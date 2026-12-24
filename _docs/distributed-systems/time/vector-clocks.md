@@ -74,7 +74,8 @@ A vector is for one situation: several places accept writes *without asking each
 | Who accepts the writes? | What you need |
 | --- | --- |
 | One place: a single database, or one [leader](/distributed-systems/replication/leader-follower/) | A plain version number. The second writer is refused and has to look again, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/). |
-| Several places on their own: phones without a connection, two data centers that must both go on working | A vector to notice the conflict, and a rule for merging. |
+| Phones that work without a connection, and all of them save to *one* server later | Still a version number. The phone remembers which version it started from and what was in it, and sends both along. If the server has moved on, it merges, as [below](#at-work-merging-without-bringing-things-back). |
+| Several places that all accept writes: two data centers that must both go on working, phones that exchange data with each other | A vector to notice the conflict, and a rule for merging. |
 
 And if there is no sensible way to merge? Two halves of a bank balance cannot be added up to the truth. Then do not accept writes in several places. Let one place decide, or give each place a share in advance that it may use up on its own.
 
@@ -87,6 +88,8 @@ laptop saves, based on {X: 1}     X bumps its entry     {X: 2}   book, lamp
 phone saves,  based on {X: 1}     X bumps its entry     {X: 2}   book, pen
 ```
 
+Why does the phone's cart get {X: 2}, when X has just given out its 2? Because X adds one to the vector that came *with the write*. Counting on to {X: 3} would be even worse. It would say "I have seen number 2", so the phone's cart would count as the newer one, and replace the lamp everywhere.
+
 The two vectors are equal, and the carts are not. Server Y, which receives both, keeps one and drops the other. The lamp or the pen is gone, and no alarm goes off.
 
 What went wrong? The vector has two jobs here. It is the *name* of this write, and it says what the writer *had seen*. The fix is to keep the two apart:
@@ -98,11 +101,13 @@ What went wrong? The vector has two jobs here. It is the *name* of this write, a
 laptop:  dot X2, context {X: 1}      phone:  dot X3, context {X: 1}
 ```
 
-Now the rule is easy to say. A version may be thrown away only if somebody has *seen* it and written something new: if its dot lies inside the context of another version. X2 is not inside `{X: 1}`, and neither is X3. So both stay, as siblings. This is what the name **dotted version vectors** stands for, and Riak, a database in the style of Dynamo, works like this.
+Now the rule is easy to say. A version may be thrown away only if somebody has *seen* it and written something new: if its dot lies inside the context of another version. X2 is not inside `{X: 1}`, and neither is X3. So both stay, as siblings. This is what the name **dotted version vectors** stands for, and the database Riak works like this.
 
 ### Step 7: The cost
 
 A vector has one entry per machine that ever wrote. With three servers, that is nothing. With a counter for every phone and laptop, it grows without limit, and systems would have to prune old entries and accept some false conflicts. This is why practical designs count per server, and why they need the dots.
+
+There is another way out for thousands of small devices. If you only need to know what a message *answers*, let it carry the names of the messages that it directly follows, as on the last page. That is one or two names, however many devices there are. Git does this: each commit carries the names of its parents, and everything else can be found by walking back.
 
 ## What people get wrong
 
@@ -285,9 +290,10 @@ Laptop and phone sent the same context, and neither version is inside it. So bot
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **Two thousand random runs.** Write a second store that uses plain vectors, with one entry per server and no dots. Then let three devices read and write at random through two servers that sync now and then. Each device adds one item at a time to the cart that it last saw. In how many runs does an item get lost? (With plain vectors in about two of three runs. With dots never)
+1. **Two thousand random runs.** Write a second store that uses plain vectors, with one entry per server and no dots. Then let three devices read and write at random through two servers that sync now and then. Each device adds one item at a time to the cart that it last saw. Keep a list of everything that was ever added, and look at the end whether the merged cart has it all. In how many runs is something missing? (With plain vectors in more than nine of ten runs. With dots never)
 2. **A form with three fields.** Two people change the same customer record. One changes the city and the phone number, the other the name and the phone number. Merge field by field, with the help of the version that both started from. (City and name are both taken over, and the phone number is reported as a conflict)
-3. **Fifty servers, and pruning.** Bump a clock 1,000 times through 50 random servers and count the entries. Then keep only the 10 entries that were used last. What does `compare` say about an old version and its pruned successor? (50 entries. "Before" becomes "concurrent")
+3. **Fifty servers, and pruning.** Bump a clock 1,000 times through 50 random servers and count the entries. Then keep only the 10 entries that were used last. What does `compare` say about an old version and its pruned successor? Then let the next write go through a server whose entry was cut. (50 entries. "Before" becomes "concurrent". And the newest version of all looks *older* than the one before it)
+4. **Who can have caused it?** So far you have only stored versions. Now follow the rules for *messages* in Step 2. Write a class `Machine` with `local`, `send` and `receive`, and let it note each event with its vector. Then play this: `web` deploys and sends to `shop`. `bank` changes its settings. `shop` receives, writes a price, and sends to `bank`. `web` clears its cache. `bank` receives, and then has an error. Which events can have caused the error, and which cannot? (All but one: clearing the cache is concurrent with it)
 
 <details class="check" markdown="1">
 <summary>Solution 1: two thousand random runs</summary>
@@ -326,7 +332,7 @@ class PlainStore:
 
 
 def loses_something(kind: type, seed: int) -> bool:
-    rng, stores = random.Random(seed), [kind("X"), kind("Y")]
+    rng, stores, added = random.Random(seed), [kind("X"), kind("Y")], set()
     devices = {name: (set(), {}) for name in ("laptop", "phone", "tablet")}
     for n in range(12):
         device, store = rng.choice(list(devices)), rng.choice(stores)
@@ -335,6 +341,7 @@ def loses_something(kind: type, seed: int) -> bool:
             devices[device] = (set().union(*carts), context)
         else:
             cart, context = devices[device]
+            added.add(f"item {n}")
             cart = cart | {f"item {n}"}
             store.put(cart, context)  # and add one thing
             devices[device] = (cart, context)
@@ -342,8 +349,7 @@ def loses_something(kind: type, seed: int) -> bool:
             stores[0].sync(stores[1])
     stores[0].sync(stores[1])
     left = set().union(*stores[0].get()[0])
-    wanted = set().union(*(cart for cart, _ in devices.values()))
-    return not wanted <= left
+    return not added <= left
 
 
 if __name__ == "__main__":
@@ -353,11 +359,11 @@ if __name__ == "__main__":
 ```
 
 ```text
-PlainStore lost an item in 1268 of 2000 runs
+PlainStore lost an item in 1880 of 2000 runs
 Store      lost an item in 0 of 2000 runs
 ```
 
-Three devices, two servers, twelve steps, and nothing ever crashes. That is an ordinary afternoon for a shopping cart. The plain vectors work well as long as each server has one client, and that is the trouble with such a bug: the first test always passes.
+Three devices, two servers, twelve steps, and nothing ever crashes. (Did you find only about two of three runs? Then you have looked for the items that the devices show at the end. A device that has looked again no longer shows the lost item either. That is what makes such a loss so quiet.) That is an ordinary afternoon for a shopping cart. The plain vectors work well as long as each server has one client, and that is the trouble with such a bug: the first test always passes.
 
 </details>
 
@@ -422,15 +428,79 @@ if __name__ == "__main__":
     print("old against new:             ", compare(clock, newer))
     small = prune(newer, last_used, keep=10)
     print("old against the pruned new:  ", compare(clock, small))
+
+    cut = next(node for node in newer if node not in small)
+    newest = bump(small, cut)  # the next write goes through a forgotten server
+    print("newest against the one before:", compare(newest, newer))
+    newest = {**small, cut: newer[cut] + 1}  # the server knows its own number
+    print("... if it knows its number:  ", compare(newest, newer))
 ```
 
 ```text
 50 entries, sum 1000
 old against new:              before
 old against the pruned new:   concurrent
+newest against the one before: before
+... if it knows its number:   concurrent
 ```
 
-The old version knows of forty servers that the pruned one has forgotten. So the new version no longer looks newer, and the store keeps both. That is a false conflict. It costs a merge, and nothing is lost. Pruning makes mistakes only in this direction, which is why systems dare to do it.
+The old version knows of forty servers that the pruned one has forgotten. So the new version no longer looks newer, and the store keeps both. That is a false conflict. It costs a merge, and nothing is lost.
+
+The third line is worse. The server that was cut starts again at 1. The newest version of all now looks *older* than the one it replaces, and the next sync throws it away. So there is a condition: a server must keep its own number in a safe place, and never take it from the vector alone. Then the only mistake that is left is the harmless one, and that is why systems dare to prune.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: who can have caused it?</summary>
+
+```python
+# Goes below the program from "In code".
+class Machine:
+    log: list[tuple[str, Clock]] = []  # one list for all machines
+
+    def __init__(self, name: str) -> None:
+        self.name, self.clock = name, {}
+
+    def local(self, what: str) -> Clock:
+        self.clock = bump(self.clock, self.name)
+        Machine.log.append((f"{self.name}: {what}", self.clock))
+        return self.clock
+
+    def send(self) -> Clock:
+        return self.local("sends")  # the whole vector travels along
+
+    def receive(self, clock: Clock) -> None:
+        self.clock = merge(self.clock, clock)
+        self.local("receives")
+
+
+if __name__ == "__main__":
+    web, shop, bank = Machine("web"), Machine("shop"), Machine("bank")
+    web.local("deploys")
+    to_shop = web.send()
+    bank.local("changes its settings")
+    shop.receive(to_shop)
+    shop.local("writes a price")
+    to_bank = shop.send()
+    web.local("clears its cache")
+    bank.receive(to_bank)
+    error = bank.local("ERROR")
+    for what, clock in Machine.log[:-1]:
+        print(f"{what:27} {compare(clock, error)}")
+```
+
+```text
+web: deploys                before
+web: sends                  before
+bank: changes its settings  before
+shop: receives              before
+shop: writes a price        before
+shop: sends                 before
+web: clears its cache       concurrent
+bank: receives              before
+```
+
+This is how you use vectors when you look for a fault: they don't tell you the cause, but they tell you what *cannot* have been the cause. The cache is out, however close the two lines stand in the log. All the others are still in, the deploy on another machine included.
 
 </details>
 
@@ -634,7 +704,7 @@ Colin Fidge in Australia and Friedemann Mattern in Germany published the same id
 ## Limits
 
 - **Size.** One entry per writer. Thousands of writers means thousands of entries on every value.
-- **Pruning causes false conflicts.** Dropping an old entry can make an ancestor look concurrent with its descendant. You get a harmless but annoying sibling.
+- **Pruning causes false conflicts.** Dropping an old entry can make an ancestor look concurrent with its descendant. You get a harmless but annoying sibling, as long as every server remembers its own number (exercise 3).
 - **Siblings have to be merged by someone.** A cart can take the union. A bank balance cannot. If the application has no sensible merge, detecting the conflict has only moved the problem.
 - **Deletes are subtle.** With a union merge, an item removed on one device comes back from the other. Dynamo's paper admits deleted cart items could resurface. A three-way merge avoids it as long as you know the common base. Without one, you need [CRDTs](/distributed-systems/replication/crdts/).
 

@@ -47,11 +47,23 @@ Most programs talk over TCP, a protocol in the operating system that numbers eve
 - **Lie.** Send wrong or contradictory messages, through a bug or an attacker. This is a **Byzantine** fault. Most systems inside one company assume it doesn't happen. It gets [its own page](/distributed-systems/consensus/byzantine-faults/).
 - **Be half broken.** This one is the most common and the most annoying. A disk is dying, and every answer takes four seconds in place of four milliseconds. Or a firewall rule is wrong, and the machine can be reached from one side and not from the other. It answers the health check with "I am fine", because the health check is tiny and comes from the good side.
 
-A dead machine is replaced within seconds, because everybody agrees that it is dead. A half broken one can hurt you for hours. So judge a server by the answers that its real callers get, and how long they take. Do not judge it by what it says about itself.
+A dead machine answers nobody, so everybody soon treats it as dead, and it is replaced within seconds. A half broken one can hurt you for hours. So judge a server by the answers that its real callers get, and how long they take. Do not judge it by what it says about itself.
 
 ### Step 4: Slow and dead look the same
 
 A crashed machine sends nothing. A slow or cut-off machine also sends nothing, for a while. No test can separate them, because the test is itself a message that may be delayed. So a "failure detector" is always a guess with a timeout attached. Guess too quickly and you declare healthy machines dead. Guess too slowly and you wait on corpses.
+
+No number of seconds is right, so good systems do something else as well. **They make a wrong guess harmless.** Suppose that one computer steers a machine, and a second one takes over when the first has been silent for ten seconds. Whoever takes over gets a number that is one higher than the last. The number goes along with every order, and the machine itself refuses any order that carries a lower number than one it has already seen:
+
+```text
+computer A, number 7:   "open"      done
+A is silent for 10 seconds. B takes over, with number 8.
+computer B, number 8:   "close"     done
+A was only slow. It wakes up and goes on:
+computer A, number 7:   "open"      refused, 8 has been here
+```
+
+It is the version check once more. And it only works because the thing that is steered does the checking. A cannot do it, because A knows nothing of its own sleep. You will build this in [locks and leases](/distributed-systems/consensus/locks-and-leases/).
 
 A network fault that splits machines into groups that cannot reach each other is a **partition**. Each side sees the other as dead.
 
@@ -84,7 +96,7 @@ The lesson is not despair. It is a change of goal: stop trying to know what happ
 
 ## What people get wrong
 
-- **"No reply means it did not happen."** No reply means you do not know. The request, the work and the reply can each fail separately, and only one of those leaves the work undone.
+- **"No reply means it did not happen."** No reply means you do not know. The request, the work and the reply can each fail separately. In the first two cases nothing was done. In the third, everything was, and you cannot tell which case you are in.
 - **"A longer timeout gives a surer answer."** It gives fewer false alarms and slower detection of real failures. No length of timeout turns silence into knowledge.
 - **"TCP makes the network reliable."** Within a live connection it hides loss, duplication and reordering. It cannot tell you whether the other program acted on your bytes, and when the connection breaks it cannot tell you what got through.
 - **"A crashed process is the hard case."** A crash is clean: the process stops acting. The hard case is the process that pauses for twenty seconds and then carries on as if nothing had happened, acting on decisions that are no longer true.
@@ -162,8 +174,9 @@ The last three lines answer the question that matters to the caller: given that 
 Each exercise has its result in brackets. The solutions are below.
 
 1. **A server that is only slow.** Let one server in twenty answer after the client has given up. The client sees a timeout, and the card is charged all the same. (About 2,700 timeouts, and 45% of them had charged)
-2. **One more try.** Let the client try once more after a timeout. How many customers are charged twice, how many not at all, and how many have paid and still see an error? (Of 10,000: about 720 twice and 210 not at all. About 300 see a timeout and have paid)
+2. **One more try.** Take the first program again, without the slow server, and let the client try once more after a timeout. How many customers are charged twice, how many not at all, and how many have paid and still see an error? (Of 10,000: about 720 twice and 210 not at all. About 300 see a timeout and have paid)
 3. **How long to wait?** Forget lost messages. Let the way there and the way back each take a random time between 0 and 100 milliseconds, and let the client give up after 190, 150, 100, 50 or 10. Print three things: how often it gives up, how many of those cards are charged at that moment, and how many are charged in the end. (At 190 ms it hardly ever gives up, and then the card is already charged. At 10 ms it nearly always gives up, and only 10% are charged at that moment. In the end it is always 100%)
+4. **Choose a timeout from what you have measured.** Make 1,000 answer times: 980 of them random between 50 and 150 milliseconds, 18 between 300 and 800, and 2 between 4,000 and 9,000. Print the average, and for timeouts of 100, 200, 1,000 and 10,000 milliseconds the share of healthy answers that you would throw away. Which one do you take? (The average is about 120. The false alarms are about 50%, 2%, 0.2% and none)
 
 <details class="check" markdown="1">
 <summary>Solutions 1 and 2: a slow server, and one more try</summary>
@@ -245,6 +258,37 @@ timeout  gave up  of these: charged by then   charged in the end
 In this exercise no message is ever lost. Every single timeout is a false alarm, and every card is charged in the end. A short timeout does not change that. It only means that you give up more often, and often before the server has even begun. If you look at that moment, the card has not been charged, and you may feel safe. A little later it is.
 
 That is why "I checked, and nothing had happened" is no proof either, as long as the request may still be on its way.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: a timeout from what you have measured</summary>
+
+```python
+import random
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    times = [rng.uniform(50, 150) for _ in range(980)]
+    times += [rng.uniform(300, 800) for _ in range(18)]
+    times += [rng.uniform(4_000, 9_000) for _ in range(2)]
+    print(f"average: {sum(times) / len(times):.0f} ms")
+    for timeout in (100, 200, 1_000, 10_000):
+        late = sum(t > timeout for t in times)
+        print(f"timeout {timeout:6} ms: {late / 10:4.1f}% false alarms")
+```
+
+```text
+average: 123 ms
+timeout    100 ms: 53.6% false alarms
+timeout    200 ms:  2.0% false alarms
+timeout   1000 ms:  0.2% false alarms
+timeout  10000 ms:  0.0% false alarms
+```
+
+A timeout near the average throws away every second healthy answer. 200 milliseconds loses one in fifty, and each of them comes back as a retry. One second loses 2 in 1,000 and still notices a dead server after a second. Ten seconds loses nothing, and everybody waits ten seconds for a corpse. So one second is a good choice here. If a person is waiting who gets nervous after half a second, take less and accept the retries.
+
+You find the number quickly on real data: sort the times, look at the one that 99.9% of them stay below, and go a little higher.
 
 </details>
 
@@ -330,6 +374,10 @@ class Payments(BaseHTTPRequestHandler):
         charged.add(self.path)
         if self.path == "/no-answer":
             return  # crashes after the charge, before the reply
+        if self.path == "/error":
+            self.send_response(500)  # charged, and then something else failed
+            self.end_headers()
+            return
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b"ok")
@@ -342,9 +390,11 @@ def call(url: str) -> str:
     try:
         with urllib.request.urlopen(url, data=b"", timeout=0.1) as reply:
             return reply.read().decode()
-    except urllib.error.URLError as error:  # the connection was never made
+    except urllib.error.HTTPError as error:  # an answer came, and it says no
+        return f"status {error.code}"
+    except urllib.error.URLError as error:  # trouble before all of it was sent
         return type(error.reason).__name__
-    except OSError as error:  # the connection was there, and the answer did not come
+    except OSError as error:  # all was sent, and the answer did not come
         return type(error).__name__
 
 
@@ -352,7 +402,8 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer(("127.0.0.1", 0), Payments)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://127.0.0.1:{server.server_port}"
-    results = {path: call(address + path) for path in ("/ok", "/slow", "/no-answer")}
+    paths = ("/ok", "/slow", "/no-answer", "/error")
+    results = {path: call(address + path) for path in paths}
     time.sleep(0.5)  # look again a little later
     server.shutdown()
     server.server_close()
@@ -365,10 +416,13 @@ if __name__ == "__main__":
 /ok           client sees ok                      card charged: True
 /slow         client sees TimeoutError            card charged: True
 /no-answer    client sees RemoteDisconnected      card charged: True
+/error        client sees status 500              card charged: True
 /server-gone  client sees ConnectionRefusedError  card charged: False
 ```
 
-Two of these errors look like failures, and the card was charged. The last one is different: nobody was there to receive the request, so nothing can have happened. This is the question to ask of every error: **could the other side have got my request before this went wrong?**
+(You may also see a long complaint that ends in `BrokenPipeError`. That is the server, which tried to answer a client that had already hung up. Nothing is wrong with your program.)
+
+Three of these answers look like failures, and the card was charged. The last one is different: nobody was there to receive the request, so nothing can have happened. This is the question to ask of every error: **could the other side have got my request before this went wrong?**
 
 | What you see | Did it happen? |
 | --- | --- |
@@ -376,12 +430,13 @@ Two of these errors look like failures, and the card was charged. The last one i
 | Timeout while waiting for the answer | You do not know. |
 | The connection broke before the answer | You do not know. |
 | Status 500, "internal error" | You do not know. The server failed somewhere in the middle. |
-| Status 400 or 404, "I do not accept this" | No, and trying again will not help. |
+| Status 502 or 504, "bad gateway", "gateway timeout" | You do not know. A machine in front of the server passed your request on, and got no answer either. |
+| Status 400 or 404, "I do not accept this" | No, and trying again will not help. One exception: when you repeat a deletion, 404 may mean that your first try did it. |
 | Status 429 or 503, "too busy" | Almost always no. Try again later. |
 
-**Always set a timeout.** Many clients have none unless you ask for it, among them `urllib` and the popular library `requests`. Without one, a single server that never answers holds your thread for ever, and soon all your threads.
+**Always set a timeout.** Many clients have none unless you ask for it, among them `urllib` and the popular library `requests`. Without one, a single server that never answers holds your thread for ever, and soon all your threads. (Read what the number means, too. With `urllib` and `requests` it limits each single wait. A server that sends one byte every now and then can keep you much longer.)
 
-**How long?** Look at how long good answers take. If 999 of 1,000 arrive within 300 milliseconds, a timeout of one second gives few false alarms and still notices a dead server quickly. Do not take the average. And ask who is waiting: if a person gives up after five seconds, a timeout of thirty helps nobody.
+**How long?** Look at how long good answers take. If 999 of 1,000 arrive within 300 milliseconds, a timeout of one second gives few false alarms and still notices a dead server quickly. Do not take the average. Exercise 4 lets you choose one. And ask who is waiting: if a person gives up after five seconds, a timeout of thirty helps nobody.
 
 ## Where it shows up
 

@@ -55,7 +55,7 @@ Copies only help if they hold the same data. Keeping copies the same while machi
 
 You cannot judge whether you need a second machine without a feeling for a few sizes. Nobody needs the exact figures. What matters is how many zeros they have.
 
-| What happens | About how long | Compared with one second |
+| What happens | About how long | Fits into one second |
 | --- | --- | --- |
 | Read something from memory | 100 nanoseconds | 10,000,000 times |
 | Read something from an SSD | 100 microseconds | 10,000 times |
@@ -205,7 +205,7 @@ Each exercise has its result in brackets. The solutions are below.
 1. **Measure it.** Replace the formulas with a simulation of 200,000 hours, in which each of 3 machines is down at random. Use `p = 0.9`. With 0.999, outages are so rare that your result depends on luck. (All: about 0.73. A majority: 0.97. Any: 0.999. The formulas say 0.7290, 0.9720 and 0.9990)
 2. **A whole rack fails.** With a probability of 0.0001, all the machines go down together. What does "need any of 3" at `p = 0.999` still promise? (52.6 minutes a year in place of a fraction of a second)
 3. **Which part decides?** A request needs four services, one after the other, and then a majority of 3 database machines. Everything is up 99.9% of the time. Which part causes the downtime, and what is the cheapest repair? (The database 1.6 minutes a year, the services 35 hours. Two copies of each service bring the whole down to 3.7 minutes)
-4. **Back of an envelope.** A photo service has 3 million users. Each looks at 40 photos a day and uploads one a week. A photo is 2 MB. At the busiest moment there are five times as many as on average. How many views and uploads a second is that, and how much new storage in a year? Which of the three reasons for more machines applies? (No program needed)
+4. **Back of an envelope.** A photo service has 3 million users. Each looks at 40 photos a day and uploads one a week. A photo is 2 MB. At the busiest moment there are five times as many as on average. How many views and uploads a second is that, and how much new storage in a year? Which of the three reasons for more machines applies? (1,400 views and 5 uploads a second on average, and five times as many at the busiest moment. 310 TB a year. One of the three reasons decides, and it isn't the one that most people look at first. No program needed)
 
 <details class="check" markdown="1">
 <summary>Solutions 1 and 2: a simulated year, and a rack that fails</summary>
@@ -287,7 +287,7 @@ The database is the part that everybody worries about, and it is not the problem
 
 Looking up 7,000 entries a second is nothing special for one database, and 25 uploads even less. But no single machine sends 14 GB every second to the whole world, and none holds 310 TB more every year. So the photos themselves go to a storage service with copies near the users, and the list of who owns which photo can stay in one ordinary database, with a second machine ready in case the first one dies.
 
-That is the use of such a sum. It does not only say "more machines". It says for which part.
+So the reason is **scale**, and for the photos only. Copies near the users also bring latency down, and they survive the death of one machine. That comes on top. And that is the use of such a sum. It does not only say "more machines". It says for which part.
 
 </details>
 
@@ -370,6 +370,8 @@ need majority of 4    99.9994008%  down     3.1 minutes a year
 need majority of 5    99.9999990%  down     0.3 seconds a year
 ```
 
+All of these are averages. "8.8 hours a year" does not mean 44 minutes in every month. It means nothing at all for a year, and then nine hours on a Saturday. So before you promise a customer "never more than one hour a month", ask how long a single outage lasts, and not only how much they add up to.
+
 A majority of 4 is slightly worse than a majority of 3: four machines still tolerate only one failure, and there are more machines to fail.
 
 <div class="callout callout-warn" markdown="1">
@@ -405,7 +407,8 @@ def busiest_second(people: int, actions_per_day: float, peak: float = 10) -> flo
 
 if __name__ == "__main__":
     pages = busiest_second(500_000, actions_per_day=5)
-    print(f"needed at the busiest moment: {pages:.0f} pages, {5 * pages:.0f} reads a second")
+    reads_needed = 5 * pages  # our page asks the database five times
+    print(f"at the busiest moment: {pages:.0f} pages, {reads_needed:.0f} reads a second")
 
     db = sqlite3.connect(os.path.join(tempfile.mkdtemp(), "shop.db"))
     db.execute("CREATE TABLE product (id INTEGER PRIMARY KEY, price INTEGER)")
@@ -425,15 +428,19 @@ if __name__ == "__main__":
 
     reads = per_second(20_000, read)
     saves = per_second(300, write_and_save)
-    writes = per_second(300, write)
-    db.commit()
-    print("this machine can do ten times that many reads:", reads > 50 * pages)
+
+    start = time.perf_counter()
+    for n in range(20_000):
+        write(n)
+    db.commit()  # all of them saved with one wait
+    writes = 20_000 / (time.perf_counter() - start)
+    print("this machine can do ten times as many:", reads > 10 * reads_needed)
     print("saving after every write is over 10 times slower:", saves < writes / 10)
 ```
 
 ```text
-needed at the busiest moment: 289 pages, 1447 reads a second
-this machine can do ten times that many reads: True
+at the busiest moment: 289 pages, 1447 reads a second
+this machine can do ten times as many: True
 saving after every write is over 10 times slower: True
 ```
 
@@ -441,11 +448,42 @@ On the computer that checked this page it was about 190,000 reads a second, and 
 
 So the answer to the half million customers is: one machine is enough for the work. It is still not enough for the shop, because at 2 a.m. it may die. That is a different reason, and it leads to a different design: a second machine that stands ready with a copy of the data, and not a cluster that shares out the load.
 
-Before you add machines for load, try the cheap things in this order: an index for the slow query, a [cache](/distributed-systems/scaling/caches/) for what is read again and again, a bigger machine, and [copies for reading](/distributed-systems/replication/leader-follower/). Splitting the data over [several machines](/distributed-systems/scaling/partitioning/) comes last.
+Before you add machines for load, try the cheap things in this order: an **index** for the slow query, a [cache](/distributed-systems/scaling/caches/) for what is read again and again, a bigger machine, and [copies for reading](/distributed-systems/replication/leader-follower/). Splitting the data over [several machines](/distributed-systems/scaling/partitioning/) comes last.
+
+An index is a second, sorted list that the database keeps for you, like the one at the back of a book. Without it, the question "which products cost 389?" makes the database read the whole table. Try it at the end of the program above:
+
+```python
+import sqlite3
+import time
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE product (id INTEGER PRIMARY KEY, price INTEGER)")
+rows = ((n, n * 7919 % 100_000) for n in range(100_000))
+db.executemany("INSERT INTO product VALUES (?, ?)", rows)
+
+
+def answers_per_second(count: int) -> float:
+    start = time.perf_counter()
+    for price in range(count):
+        db.execute("SELECT id FROM product WHERE price = ?", (price,)).fetchall()
+    return count / (time.perf_counter() - start)
+
+
+if __name__ == "__main__":
+    without = answers_per_second(200)
+    db.execute("CREATE INDEX by_price ON product (price)")
+    print("over 100 times faster with an index:", answers_per_second(20_000) > 100 * without)
+```
+
+```text
+over 100 times faster with an index: True
+```
+
+Here it went from about 400 answers a second to more than 400,000, with one line of SQL. It has a price: every write now has to update the list as well. To find the query that needs one, put `EXPLAIN QUERY PLAN` in front of it (in PostgreSQL and MySQL it is `EXPLAIN`). If it says that a table is *scanned*, everything is read.
 
 ## Where it shows up
 
-- **Any web app.** A browser, a load balancer, two app servers, a database and a cache are already a distributed system with five kinds of partial failure.
+- **Any web app.** A browser, a **load balancer** (the machine in front that hands each request to one of the servers, and leaves out those that don't answer), two app servers, a database and a cache are already a distributed system with five kinds of partial failure.
 - **Databases with replicas.** PostgreSQL with a standby, MongoDB replica sets and MySQL with read replicas trade simplicity for availability and read scale.
 - **Large fleets.** Google described clusters of thousands of machines where several fail every day. At that size failure is normal operation, and the software has to treat it that way.
 - **Content delivery networks.** Cloudflare and Akamai put copies of content in hundreds of cities purely for latency.

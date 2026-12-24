@@ -143,6 +143,16 @@ Many threads count visits with `fetch_add` on one counter. No update is lost and
 
 The cure is not a better instruction. It is to stop sharing. Give every thread a counter of its own, which nobody else touches. Whoever wants the total adds them up.
 
+There is a trap in it. Memory doesn't travel between the cores number by number, but in blocks of 64 bytes or more. Sixteen counters side by side in one list sit in the same few blocks, and so the cores still pass them around. In a test with Go, four threads added five million times each:
+
+```text
+one counter for all four:            420 ms
+four counters, side by side:         430 ms   nothing gained
+four counters, 128 bytes apart:       55 ms
+```
+
+So either keep the counters apart, or do what is simpler still: let every thread count in an ordinary local variable, and hand in its sum at the end or once a second.
+
 ```text
 one counter:       16 threads take turns on it, every time
 16 counters:       each thread adds to its own, nobody waits
@@ -171,7 +181,7 @@ Hold on to "write only if nothing changed since I looked". It is the most reused
 
 ## What people get wrong
 
-- **"Lock-free means faster."** It means that some thread always makes progress, even if others are paused. Under heavy contention a retry loop can waste more work than a lock would have made threads wait.
+- **"Lock-free means faster."** It means that some thread always makes progress, even if others are paused. Whether it is faster depends on what a failed attempt throws away. For adding 1 that is nothing worth mentioning. If each attempt first computes for a while, the losers do all of it again, and a lock is the better choice.
 - **"Lock-free means nobody waits."** One particular thread can fail its compare-and-swap again and again while others succeed. The guarantee is about the system as a whole. A guarantee for every thread is the stronger property called wait-free.
 - **"If the value is the same, nothing changed."** That is the ABA problem. The value went from A to B and back, and everything else you had read about the structure may now be false. Compare a version, not a value.
 - **"Atomic variables make my code thread-safe."** Each operation on one is indivisible. Two of them in a row are not, and neither is an atomic read followed by a decision.
@@ -296,7 +306,8 @@ for check in (False, True):
     lost = 0
     for seed in range(10_000):
         doc = Document()
-        run({"a": editor(doc, "ann ", check), "b": editor(doc, "ben ", check)}, random.Random(seed))
+        team = {"a": editor(doc, "ann ", check), "b": editor(doc, "ben ", check)}
+        run(team, random.Random(seed))
         lost += len(doc.text.split()) < 2
     print(f"two editors, version check {check!s:5}: an edit was lost in {lost} of 10,000 runs")
 ```
@@ -403,7 +414,7 @@ Each exercise has its result in brackets. The solutions are below.
 <details class="check" markdown="1">
 <summary>Hints for 5 and 6</summary>
 
-- **5:** Open the connections with `sqlite3.connect(file, timeout=30, isolation_level=None)`. With `isolation_level=None` every statement is saved at once. The one statement is an `UPDATE` whose `WHERE` asks for a seat without an owner, and `rowcount` tells you whether you got it.
+- **5:** Open the connections with `sqlite3.connect(file, timeout=30, isolation_level=None)`. With `isolation_level=None` every statement is saved at once. The one statement is an `UPDATE` whose `WHERE` asks for a seat without an owner (`owner IS NULL`, because `owner = NULL` is never true in SQL), and `rowcount` tells you whether you got it.
 - **6:** Give each node a `next` that is a `Cell`. An adder reads `tail`, then reads that node's `next`. If `next` is empty, it tries `next.cas(None, node)`, and then moves `tail` with a second CAS. If `next` is *not* empty, somebody is in the middle of adding. A thread that only waits for them waits for ever. What could it do for them, with one CAS, using only what it has read?
 
 </details>
@@ -504,7 +515,7 @@ def story(pushed_back: str) -> None:
     finish(stack.pop())
     finish(stack.push(pushed_back))
     finish(slow)
-    print(f"push {pushed_back}: gave out {stack.popped}, left {stack.contents()}")
+    print(f"push {pushed_back}: out {stack.popped}, left {stack.contents()}")
 
 
 if __name__ == "__main__":
@@ -513,8 +524,8 @@ if __name__ == "__main__":
 ```
 
 ```text
-push A: gave out ['A', 'B', 'A'], left ['B', 'C']
-push A2: gave out ['A', 'B', 'A2'], left ['C']
+push A: out ['A', 'B', 'A'], left ['B', 'C']
+push A2: out ['A', 'B', 'A2'], left ['C']
 ```
 
 With the new node the CAS fails as it should, because `head` is `A2` and not `A`. The slow thread looks again, and pops `A2`. This is why programs in Java or Go seldom meet the ABA problem: `push(value)` makes a new node every time. A program that keeps its nodes and reuses them, to save memory, has the problem back.
@@ -830,7 +841,8 @@ if __name__ == "__main__":
         lost = 0
         for seed in range(10_000):
             doc = Document()
-            run({"a": editor(doc, "ann ", check), "b": editor(doc, "ben ", check)}, random.Random(seed))
+            team = {"a": editor(doc, "ann ", check), "b": editor(doc, "ben ", check)}
+            run(team, random.Random(seed))
             lost += len(doc.text.split()) < 2
         print(f"two editors, version check {check!s:5}: an edit was lost in {lost} of 10,000 runs")
 
@@ -897,6 +909,8 @@ Ben again: True
 ('Agenda. Budget. Lunch.', 9)
 ```
 
+Read the `UPDATE` slowly once. Each `?` is a gap, and the values in the brackets below fill the gaps in their order: the new text, and the version that the person has seen. So for Ben it says: "Put in his text and make the version one higher, in the row that has id 1 *and still has version 7*."
+
 The whole trick is `WHERE ... AND version = ?` together with the look at `rowcount`. If somebody else has saved in between, no row fits, nothing is changed, and `rowcount` is 0. Forget to look at it, and Ben's save fails without a word. That is the most common mistake with this pattern.
 
 **First ask whether one statement is enough.** Reading a balance, subtracting in Python and writing it back needs a version check. Letting the database do the sum needs none:
@@ -919,9 +933,9 @@ Web interfaces speak the same language. The server sends the version in a header
 
 - **Counters and flags.** Metrics, reference counts and "has this started yet" flags are atomics in every runtime.
 - **Inside locks.** Taking an uncontended lock is a single CAS from "free" to "held". Locks are built from this page.
-- **Concurrent collections.** Java's `ConcurrentHashMap` and `ConcurrentLinkedQueue`, Go's `sync/atomic`, Rust's `crossbeam`.
+- **Concurrent collections.** Java's `ConcurrentHashMap` and `ConcurrentLinkedQueue`, Go's `sync.Map`, Rust's `crossbeam`.
 - **Databases.** Optimistic transactions read without locking and check at commit time that nothing they read has changed. The [isolation page](/distributed-systems/transactions/isolation/) returns to this.
-- **Every conditional write in the rest of the track**, as listed in Step 8.
+- **Every conditional write in the rest of the track**, as listed in Step 10.
 
 ## The paper
 
@@ -931,12 +945,12 @@ For the theory of why compare-and-swap is enough to build everything else, see H
 
 ## Limits
 
-- **Retries can pile up.** When many threads fight over one location, most CAS attempts fail and the work is thrown away. Under heavy contention a lock, which makes threads queue, is often faster.
+- **Retries can pile up.** When many threads fight over one location, most CAS attempts fail, and what they have computed is thrown away. The longer the computing takes, the more a lock is worth, because it lets each thread compute only once.
 - **One location at a time.** CAS changes one word of memory. An update that must change two things together needs a clever design, like the helping in the paper above, or a lock.
 - **ABA and memory reclamation.** Knowing when it is safe to free a node that other threads may still be looking at is the hardest part of lock-free code in languages without a garbage collector.
 - **Very hard to get right.** Published lock-free algorithms have contained bugs that took years to find. Use a library's structures. Write your own only to learn, and then test it the way the [testing page](/distributed-systems/operations/testing/) describes.
 - **It depends on the memory model.** Atomics come with [ordering guarantees](/distributed-systems/concurrency/memory-visibility/) that plain variables do not have. Mixing atomic and plain access to the same data brings back every problem on that page.
-- **Speed is not the reason to use it.** In a test with Go, 32 threads added two million times to one number in 83 ms with a CAS loop, and in 120 ms with a lock. With two threads it was 74 and 65. If many threads fight over one number, change the design, as Step 9 does.
+- **Speed is not the reason to use it.** In a test with Go, 32 threads added two million times to one number in 83 ms with a CAS loop, and in 120 ms with a lock. With two threads it was 74 and 65. So for a small change the two are close. If many threads fight over one number, change the design, as Step 9 does.
 
 ## Check yourself
 

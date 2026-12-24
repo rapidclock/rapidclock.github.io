@@ -450,6 +450,10 @@
 - term: "incarnation number"
   home: /distributed-systems/scaling/gossip/
   definition: "A number that only the node itself can raise. With it, the node refutes the rumor that it is dead."
+- term: "index"
+  auto: false
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "A second, sorted list that a database keeps so that it can find rows without reading the whole table. Every write has to update it too."
 - term: "interleaving"
   also: ["interleavings"]
   home: /distributed-systems/concurrency/threads-and-races/
@@ -512,6 +516,10 @@
 - term: "liveness"
   home: /distributed-systems/concurrency/locks-and-deadlock/
   definition: "A property of the form \"something good eventually happens\", such as \"every request eventually gets an answer\"."
+- term: "load balancer"
+  also: ["load balancers"]
+  home: /distributed-systems/foundations/why-distributed/
+  definition: "The machine in front of several equal servers. It hands each request to one of them and leaves out those that don't answer."
 - term: "load shedding"
   home: /distributed-systems/operations/overload/
   definition: "Deliberately rejecting some requests early so that the rest can still be served well."

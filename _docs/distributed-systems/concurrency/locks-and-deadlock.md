@@ -61,9 +61,9 @@ So a lock does not remove the need for an indivisible step. It takes the one tin
 - **Hold it across the whole unit.** In check-then-act, the check and the act must sit inside one acquire and release. Locking each separately protects nothing.
 - **Hold it briefly.** Every other thread that needs the data is waiting. Do slow work, such as network calls, outside the lock. Step 5 shows what to do when the slow work stands between the check and the act.
 - **Always release.** If the code inside can fail, release in a `finally` block, or with Python's `with` statement, which releases for you however the block ends.
-- **A lock works inside one process.** It is an object in that process's memory. A web server that runs as four processes has four separate locks, and each of them keeps out only its own threads. In a test, two threads with one lock kept all of 4,000 additions to a file, and two processes running the same code kept about half. Data that several processes share needs a lock in a place that they all share, such as the [database](/distributed-systems/transactions/isolation/).
+- **A lock works inside one process.** It is an object in that process's memory. A web server that runs as four processes has four separate locks, and each of them keeps out only its own threads. In a test, two threads with one lock kept all of 4,000 additions to a file. Two processes running the same code lost more than a thousand of them, each time. Data that several processes share needs a lock in a place that they all share, such as the [database](/distributed-systems/transactions/isolation/).
 
-How much one lock should guard is a real trade. One lock around everything, **coarse-grained** locking, is easy to get right and makes threads queue. Many small locks, **fine-grained** locking, let threads work side by side and lead to the next problem.
+How much one lock should guard is a real trade. One lock around everything, **coarse-grained** locking, is easy to get right and makes threads queue. Many small locks, **fine-grained** locking, let threads work side by side and lead to the next problem. Begin with one lock. Split it when you see that many threads really stand in front of it. A lock that is held for a few microseconds hardly ever has a line.
 
 ### Step 5: When the slow part is in the middle
 
@@ -84,11 +84,18 @@ release(m)
 
 charge the card                   # slow, and nobody waits
 
-if the charge failed:
+if the charge failed, for whatever reason:
     acquire(m); put the hat back; release(m)
 ```
 
-The check and the act stand side by side again, and the lock is held for a moment. You will meet the same three moves later in this track with whole services in place of threads. There they are called a [saga](/distributed-systems/transactions/sagas/).
+The check and the act stand side by side again, and the lock is held for a moment.
+
+Two things about the way back:
+
+- **What has failed?** If it was the customer's card, the hat goes back on the shelf. If the thing itself is broken, put it aside. Otherwise the next customer gets the same broken thing, and the one after that, too.
+- **It has a price.** While the hat is reserved, everybody else hears "sold out". Perhaps the card is refused a second later, and the hat is back.
+
+ You will meet the same three moves later in this track with whole services in place of threads. There they are called a [saga](/distributed-systems/transactions/sagas/).
 
 ### Step 6: Deadlock
 
@@ -137,7 +144,7 @@ Dijkstra's first paper on this already separated the two demands a solution must
 - **"Deadlock means the program crashed."** A deadlocked program is alive, uses no processor time and reports no error. From outside it looks idle, which is why it is usually found by a user and not by a monitor. [At work](#at-work-locks-in-python) shows how to look inside.
 - **"Deadlock is bad luck with timing."** It needs four specific conditions at once. Remove any one by design, usually with a global lock order, and no timing can produce it.
 - **"A timeout on the lock fixes deadlock."** It converts deadlock into a retry. If both threads time out and retry in step, they collide again for ever: livelock. The retry needs a random delay.
-- **"Locks only matter for writes to memory."** Holding a lock while calling the network or the disk makes every other thread wait on that device too. The longest thing done under a lock sets the speed of everything that needs it.
+- **"It doesn't matter for how long I hold a lock."** Holding a lock while calling the network or the disk makes every other thread wait on that device too. The longest thing done under a lock sets the speed of everything that needs it.
 
 ## Try it yourself
 
@@ -277,6 +284,7 @@ Each exercise has its result in brackets. Hints for the harder ones and all the 
 4. **Let go and try again.** Add a request "try", which fails at once if the lock is held. Write a transfer that lets go of everything when that happens, and starts over. The search now needs a limit on the length of a schedule. (With a limit of 14 turns: 18 finished, 3,332 gave up, no deadlock. Then find the schedule that goes on for ever)
 5. **Who waits for whom?** Build the picture that databases use: a dictionary from each waiting thread to the thread that holds the lock it wants. A deadlock is a cycle in it. Compare your answer with the search at every end of the ring. (They agree at 234 of 234)
 6. **The last hat.** Use real threads. Five customers want one hat, and charging a card takes 0.05 seconds. Write the sale in the three ways of Step 5, and let a visitor who only wants to see the stock come in the middle. (One lock: 1 charged, and the visitor waits. Two locks: 5 charged, and the stock is -4. Reserving: 1 charged, and nobody waits)
+7. **Make it hang.** Use real threads again. Two accounts have a lock each. One thread moves 10 from the first to the second, and another one 10 back. Put a short `time.sleep` between the two locks, so that they meet. Let Python tell you where the threads stand, as shown in [At work](#at-work-locks-in-python). Then repair it. (Both threads hang, each at the line of its second lock. After the repair, both finish, and both accounts have what they had)
 
 <details class="check" markdown="1">
 <summary>Hints for 1, 2, 4 and 5</summary>
@@ -592,6 +600,63 @@ reserve    charged 1, stock 0, visitor had to wait: False
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Solution 7: make it hang</summary>
+
+```python
+import threading
+import time
+
+
+class Account:
+    def __init__(self, number: int) -> None:
+        self.number, self.balance = number, 100
+        self.lock = threading.Lock()
+
+
+def as_it_comes(source: Account, target: Account) -> None:
+    with source.lock:
+        time.sleep(0.05)  # make the gap wide enough to meet in it
+        with target.lock:
+            source.balance -= 10
+            target.balance += 10
+
+
+def in_order(source: Account, target: Account) -> None:
+    first, second = sorted((source, target), key=lambda a: a.number)
+    with first.lock:
+        time.sleep(0.05)
+        with second.lock:
+            source.balance -= 10
+            target.balance += 10
+
+
+if __name__ == "__main__":
+    for way in (as_it_comes, in_order):
+        one, two = Account(1), Account(2)
+        # daemon: the program may end although these threads still hang
+        threads = [
+            threading.Thread(target=way, args=(one, two), daemon=True),
+            threading.Thread(target=way, args=(two, one), daemon=True),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=1)
+        stuck = sum(thread.is_alive() for thread in threads)
+        print(f"{way.__name__:11}  {stuck} threads hang, "
+              f"balances {one.balance} and {two.balance}")
+```
+
+```text
+as_it_comes  2 threads hang, balances 100 and 100
+in_order     0 threads hang, balances 100 and 100
+```
+
+With `faulthandler.dump_traceback_later(0.5)` at the start, Python prints the position of every thread after half a second. Both stand in `as_it_comes`, at the line `with target.lock:`. This is what a deadlock looks like from inside: each waits at its *second* lock.
+
+</details>
+
 ## In code
 
 A lock cannot be explored with the simple scheduler from the last page, because a thread may now be unable to run. This scheduler lets a thread say what it wants to do next, and only schedules threads that are able to proceed. Then it tries every possible schedule.
@@ -699,6 +764,8 @@ import time
 
 def charge_card(customer: int) -> bool:
     time.sleep(0.05)  # a slow call to the bank
+    if customer % 10 == 5:
+        raise ConnectionError("the bank is not there")
     return customer % 4 != 0  # every fourth card is refused
 
 
@@ -712,11 +779,17 @@ class Shop:
             if self.stock == 0:
                 return
             self.stock -= 1
-        if charge_card(customer):  # slow, so no lock is held here
+        paid = False
+        try:
+            paid = charge_card(customer)  # slow, so no lock is held here
+        except ConnectionError:
+            pass  # a real shop tells the customer
+        finally:
+            if not paid:  # refused, or an error: give it back
+                with self.lock:
+                    self.stock += 1
+        if paid:
             sold.append(customer)  # list.append is a single step in Python
-            return
-        with self.lock:  # the charge failed: give it back
-            self.stock += 1
 
 
 if __name__ == "__main__":
@@ -733,15 +806,20 @@ if __name__ == "__main__":
 ```
 
 ```text
-sold 45, left 55
+sold 39, left 61
 60 customers took less time than 60 charges: True
 ```
 
-Five habits cover most of what you need:
+Every fourth card is refused, and for six customers the bank isn't there at all. Still, no hat is gone: 100 are sold or on the shelf. **A reservation needs the same care as a lock.** Whatever happens in between, it has to be given back, and `finally` runs in every case. In a version that only did `if not paid` after the call, without the `try`, an error would end the thread, and its hat would be lost for ever.
+
+(Here, "the bank is not there" is a clear no. When the bank *doesn't answer*, it may have taken the money. The page about [partial failure](/distributed-systems/foundations/partial-failure/) is about that.)
+
+Six habits cover most of what you need:
 
 - **Write next to the lock what it guards**, as in the comment above. A lock whose data nobody can name is a lock that somebody will forget.
 - **Always use `with`.** A thread that fails between `acquire()` and `release()` dies alone. The lock stays taken, and every other thread waits for ever.
 - **Look at every slow call under a lock.** Network, disk, `sleep`, and a call into code that you do not know, because it may take a lock of its own.
+- **A method that is called while the lock is held must not take it.** `withdraw` takes the lock and calls `get_balance`, which takes the same lock. The thread waits for itself, for ever. So split it in two: `_balance()` expects that somebody has the lock already, and `get_balance()` takes it and calls `_balance()`. (Python also has `threading.RLock()`, which one thread may take several times. It helps in old code. But then nobody can see any more at which line the data is free.)
 - **Two locks need an order.** Sort them before you take them: `first, second = sorted((a, b), key=lambda account: account.number)`.
 - **Ask how many processes run the code.** If it is more than one, this lock is not enough.
 

@@ -168,7 +168,7 @@ FENCED = [
 ]
 ```
 
-Each core's program is a list of instructions. A write always stores 1, which keeps the model small. The `fence` of Step 6 is an instruction too, and the third list has one after each write.
+Each core's program is a list of instructions. A write always stores 1, which keeps the model small. The `fence` of Step 6 is an instruction too, and `FENCED` is the same puzzle with a fence after each write.
 
 ### Build 2: The state of the machine
 
@@ -272,18 +272,48 @@ print("store buffers, fence after a write:", sorted(outcomes(FENCED)))
 ### Check it
 
 - No buffers: `(0, 1)`, `(1, 0)` and `(1, 1)`. Buffers: those three and `(0, 0)`. Buffers with a fence: back to three.
-- Print `s.memory` where `explore` notes a result. Whatever the settings, it ends with both variables at 1. The disagreement is only ever about what each core *saw*.
+- Print `s.memory` where `explore` notes a result. Whatever the settings, it ends with both variables at 1. (With fences, there is also an entry without a name. That is the fence itself, and it means nothing.) The disagreement is only ever about what each core *saw*.
 - Break it on purpose: let a read ignore the core's own buffer, `value = s.memory[var]`. Then give core 0 a third instruction, `("read", "x")`. The outcomes now include some whose middle number is 0, such as `(1, 0, 1)`: core 0 has written `x` and does not see it. No real processor allows that. With the correct line, the middle number is 1 in every outcome.
 
 ### Take it further
 
-Each exercise has its result in brackets. The solutions are below.
+Each exercise has its result in brackets. A hint for the last one and the solutions are below.
 
 1. **Rare or common?** Print how many orders lead to each outcome of the puzzle, without and with buffers. On real hardware `(0, 0)` is rare. Do your numbers explain that? (Without: 1, 1 and 4 of 6 orders. With: `(0, 0)` 18, `(0, 1)` 22, `(1, 0)` 22 and `(1, 1)` 18 of 80. So no)
 2. **Two observers.** Take four cores. Core 0 writes `x`, core 1 writes `y`, core 2 reads `x` and then `y`, core 3 reads `y` and then `x`. Can the two observers disagree about which write came first? That would be the outcome `(1, 0, 1, 0)`. (2,520 orders, and 15 of the 16 combinations come up. This one does not)
 3. **Fill in, then publish.** Core 0 writes `data` and then `ready`. Core 1 reads `ready` and then `data`. The accident is `(1, 0)`: ready, and still the old data. It cannot happen on the machine you built. Now let *any* buffered write drain, not only the oldest, as ARM processors may. Then repair it. (The accident appears, and a fence between the two writes removes it)
 4. **The compiler.** Go back to the generators of the [first page](/distributed-systems/concurrency/threads-and-races/). Write a loop that reads `done` on every turn, and one that reads it once at the start, as the compiler of Step 3 would have it. A second thread sets `done` after three turns. Run 300 random schedules of at most 10,000 turns. (The first loop ends in all 300, and the second is still looping in 280)
 5. **Catch the real thing.** Start two processes that share a few bytes through `multiprocessing.shared_memory`. Give them a common start signal, let each write its own flag and read the other's, and count how often both read 0. Then take a lock between the write and the read. (It comes up a few hundred times in two million turns, and never with the lock)
+
+<details class="check" markdown="1">
+<summary>Hint for 5: how two processes share memory</summary>
+
+A process is a program with a memory of its own. You start one almost like a thread, and a `SharedMemory` is a row of bytes that both can open by its name:
+
+```python
+from multiprocessing import Process
+from multiprocessing.shared_memory import SharedMemory
+
+
+def child(name: str) -> None:
+    shared = SharedMemory(name=name)  # the same bytes, opened by name
+    shared.buf[0] = 1
+    shared.close()
+
+
+if __name__ == "__main__":
+    shared = SharedMemory(create=True, size=16)
+    process = Process(target=child, args=(shared.name,))
+    process.start()
+    process.join()
+    print("the child has written:", shared.buf[0])
+    shared.close()
+    shared.unlink()  # throw it away
+```
+
+Now give each of two children a loop. Wait until byte 0 has changed, which is the start signal. Write your own flag. Read the other's flag, and write down what you saw. Say that you are ready. The parent sets everything back to 0, gives the signal, waits for both, and counts. Put the bytes 256 places apart. Neighbours travel together between the cores, and that would disturb the experiment.
+
+</details>
 
 <details class="check" markdown="1">
 <summary>Solutions 1 and 2: how many orders, and four cores</summary>
@@ -673,7 +703,11 @@ one object:    wrong pairs seen: 0
 
 **Stopping.** `threading.Event` is a flag with everything built in: `set()`, `is_set()`, and `wait()`, which sleeps until somebody sets it. A worker that does something every ten seconds should write `while not stop.wait(10):` and not `time.sleep(10)`. Then it stops at once when it is told to.
 
-**Changing settings.** Do not change several fields in place. Build a complete new object, and replace the old one with a single assignment. A reader takes the object once, at the start of its work, and keeps to it. It gets all of the old settings or all of the new ones. No lock is needed, however many readers there are. The same trick, "copy, change, publish", appears inside databases as [snapshots](/distributed-systems/transactions/isolation/).
+**Changing settings.** Do not change several fields in place. Build a complete new object, and replace the old one with a single assignment. A reader takes the object once, at the start of its work, and keeps to it. It gets all of the old settings or all of the new ones. No lock is needed, however many readers there are. It has two prices. For a moment, both versions are in memory. And whoever has begun with the old one finishes with the old one.
+
+But look out if *two* threads may change the settings. Both copy, both change their copy, both publish, and one change is gone. It is the lost update again. Then put a lock around copy, change and publish. The readers still need none.
+
+The same trick, "copy, change, publish", appears inside databases as [snapshots](/distributed-systems/transactions/isolation/).
 
 In other languages the rule from Step 5 applies in full, and an ordinary variable will not do. This is the right tool for the flag and for the published object:
 
@@ -687,7 +721,7 @@ In other languages the rule from Step 5 applies in full, and an ordinary variabl
 
 ## Where it shows up
 
-- **`volatile` in Java and C#**, **atomics in C++, Rust and Go**, and Go's rule that "you should not have a data race" all exist because of what this page describes.
+- **`volatile` in Java and C#**, and **atomics in C++, Rust and Go**, exist because of what this page describes.
 - **Double-checked locking**, a once-popular way to create an object lazily without always taking a lock, was broken for years in Java and C++ for exactly these reasons.
 - **Race detectors.** Go's `-race` flag and ThreadSanitizer for C, C++ and Rust watch a running program and report any two accesses that are not ordered by happens-before. They find data races even on runs where nothing visibly went wrong.
 - **Lock-free data structures** must reason about this directly, as the [next page](/distributed-systems/concurrency/atomics-and-cas/) does.

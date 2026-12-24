@@ -115,6 +115,10 @@ If the data has to be shared, look at how it is used:
 
 When two of them fit, take the one higher up in the table. A lock around three quick lines is not a mistake, and turning it into an actor makes the program longer without making it safer.
 
+Now choose yourself. Every one of these programs has more than one thread, and none of them tells you what it needs.
+
+{% include drill.html id="ds-con-which" %}
+
 ### Step 9: One step from a distributed system
 
 Look at what an actor program is: independent units with private state, which can only affect each other by sending messages. That is also a description of a set of servers on a network.
@@ -130,7 +134,7 @@ Put the actors on different machines and all three go. A message can be lost, or
 The rest of this track is about that world. Every tool from this stage returns in it with a new name: locks become [leases](/distributed-systems/consensus/locks-and-leases/), version checks become [fencing tokens](/distributed-systems/consensus/locks-and-leases/) and ballot numbers, "what can another thread see" becomes [consistency models](/distributed-systems/replication/consistency-models/), and the single owner with a mailbox becomes the [leader with a log](/distributed-systems/consensus/replicated-log/).
 
 <div class="callout callout-warn" markdown="1">
-**In Python.** Message passing is how Python has long worked around its global lock. `multiprocessing` runs separate processes that share no memory and talk through queues and pipes. `asyncio` runs many tasks on one thread, switching only at an `await`, which is the same idea as the `yield` in this stage's hand-made scheduler. Between two `await`s nobody interrupts a task. Across an `await` anything can happen, even inside a single statement: when 2,000 tasks each ran `total += await f()`, the total in one test was 1,000 too low, because the old total had been read before the wait. So every bug in Step 6 is still possible, and [At work](#at-work-an-owner-in-asyncio) shows the usual one with its repair. For more on the tools themselves, see [Concurrency](/languages/general/detailed-concurrency/) in the Languages track.
+**In Python.** Message passing is how Python has long worked around its global lock. `multiprocessing` runs separate processes that share no memory and talk through queues and pipes. `asyncio` runs many tasks on one thread, switching only at an `await`, which is the same idea as the `yield` in this stage's hand-made scheduler. Between two `await`s nobody interrupts a task. Across an `await` anything can happen, even inside a single statement: when 2,000 tasks each ran `total += await f()`, and `f` waited for something, the total was 1 at the end instead of 2,000. All of them had read the old total, a zero, before the wait. So every bug in Step 6 is still possible, and [At work](#at-work-an-owner-in-asyncio) shows the usual one with its repair. For more on the tools themselves, see [Concurrency](/languages/general/detailed-concurrency/) in the Languages track.
 </div>
 
 ## What people get wrong
@@ -306,7 +310,7 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **Which answer belongs to which question?** A customer sends three withdrawals of 10, 20 and 30 at once to an account that holds 40, and wants to know what became of each. Another customer withdraws 10 in between. Let the account answer, and find a way to match the answers to the wishes. (In all 1,000 schedules: 10 ok, 20 ok, 30 refused)
 2. **A mailbox with a limit.** The account's mailbox holds at most 4 messages. `send` returns `False` when it is full. What does a teller have to do then? (If it tries again on its next turn: always 100. If it does not: between 29 and 75)
-3. **Two actors that wait for each other.** Each sends a request, and then reads nothing but the reply. Let the scheduler report when no actor can go on. (Stuck in about half of the schedules. When they keep answering while they wait: never)
+3. **Two actors that wait for each other.** Each is told to start, notes that down, and on its next turn sends a request to the other. From then on it reads nothing but the reply. Let the scheduler report when no actor can go on. (Stuck in four to five of ten schedules, depending on how your scheduler picks the next message. When they keep answering while they wait: never)
 4. **A supervisor.** Let the account fail with an error on a negative amount. Catch it in the scheduler, and put a fresh account in its place. Where does the money go, and how do you save it? (100 good deposits and a bad one leave 25 to 67. With a journal outside the actor, always 100)
 5. **A hostile network.** Let each deposit be lost one time in ten, then arrive twice one time in ten, then both. (On average 90, 110 and 100. But with both, exactly 100 only in about one run of ten.) Repairing this is the subject of the [next stage](/distributed-systems/foundations/retries-and-idempotency/)
 6. **Repairs in asyncio.** Repair `withdraw` from [At work](#at-work-an-owner-in-asyncio) in two more ways, by reserving first and with an `asyncio.Lock`. Then find out what a `threading.Lock` does there. Use `lock.acquire(timeout=1)`, or your program will hang. (10 payments and 0 left, both times. With the wrong lock, the second task waits a full second for nothing)
@@ -451,6 +455,8 @@ class Partner:
 
     def handle(self, message: Message, send: Send) -> None:
         if message.what == "start":
+            send(self.name, Message("ask"))  # a note to itself: on my next turn
+        elif message.what == "ask":
             self.waiting = True
             send(self.other, Message("request", sender=self.name))
         elif message.what == "request":
@@ -487,11 +493,11 @@ if __name__ == "__main__":
 ```
 
 ```text
-stubborn True : {'both done': 505, 'no actor can make progress': 495}
+stubborn True : {'no actor can make progress': 385, 'both done': 615}
 stubborn False: {'both done': 1000}
 ```
 
-The stubborn pair is stuck in only part of the runs. If one partner answers before it has asked anything itself, all goes well, and that makes such a bug hard to find. The cure is the second line: go on answering requests while you wait for your own reply. In a real system you would also give the wait a time limit.
+The stubborn pair is stuck in only part of the runs. If one partner answers before it has asked anything itself, all goes well, and that makes such a bug hard to find. (Did yours get stuck every time? Then your actors send the request at once when they start, and there is no moment in between.) The cure is the second line: go on answering requests while you wait for your own reply. In a real system you would also give the wait a time limit.
 
 </details>
 
@@ -801,7 +807,7 @@ A hundred deposits give 100 in every schedule, with no lock in the program. The 
 
 ## At work: an owner in asyncio
 
-In Python you will meet this pattern most often in a program built on `asyncio`, such as a web server that handles many requests on one thread. An `async def` function is a task that can pause. At every `await` it gives up its turn, and the others go on.
+In Python you will meet this pattern most often in a program built on `asyncio`, such as a web server that handles many requests on one thread. An `async def` function is a task that can pause. At an `await` it may have to wait, and then the others go on.
 
 The program below pays from an account twice. First every task touches the balance itself. Then the balance gets an owner.
 
@@ -833,11 +839,14 @@ class Request(NamedTuple):
 async def owner(mailbox: asyncio.Queue) -> None:
     mine = 500  # nobody else can reach it
     while (request := await mailbox.get()) is not None:
-        enough = mine >= request.amount
-        if enough:
-            await bank_transfer()  # nothing else happens to `mine` meanwhile
-            mine -= request.amount
-        request.reply.set_result(enough)
+        try:
+            enough = mine >= request.amount
+            if enough:
+                await bank_transfer()  # nobody touches `mine` meanwhile
+                mine -= request.amount
+            request.reply.set_result(enough)
+        except Exception as error:  # the asker gets it, the owner lives on
+            request.reply.set_exception(error)
     print("with an owner: left", mine)
 
 
@@ -874,6 +883,61 @@ with an owner: left 0
 There is only one thread here, and still 20 withdrawals of 50 went through on an account that held 500. The check and the act stand on two sides of an `await`. That is the whole bug, and it is the most frequent one in `asyncio` programs. Look for it like this: read a value, `await`, use the value.
 
 A **future** is an empty box that will be filled later. It turns two messages back into something that looks like a function call: `await ask(mailbox, 50)` sends the request and waits for the answer.
+
+**Why the `try`?** Because one owner serves everybody. If the bank gives an error at the third request and nothing catches it, the owner is gone. The other 17 wait for an answer that nobody will ever write. With the `try`, the error goes into the box of the one who asked, and the owner takes the next request.
+
+One question stays open, and no `try` answers it. When a transfer fails with an error, has the money gone out or not? The [first page of the next stage](/distributed-systems/foundations/partial-failure/) is about nothing else.
+
+### The same with threads
+
+A program with threads does it in the same way. The mailbox is a `queue.Queue`, and the empty box for the answer is a queue with a single place:
+
+```python
+import queue
+import threading
+
+
+def owner(mailbox: queue.Queue) -> None:
+    mine = 500  # only this thread can reach it
+    while (request := mailbox.get()) is not None:
+        amount, reply = request
+        enough = mine >= amount
+        if enough:
+            mine -= amount
+        reply.put(enough)
+    print("left", mine)
+
+
+def ask(mailbox: queue.Queue, amount: int) -> bool:
+    reply: queue.Queue = queue.Queue(maxsize=1)
+    mailbox.put((amount, reply))
+    return reply.get(timeout=5)  # queue.Empty, if the owner is silent
+
+
+if __name__ == "__main__":
+    mailbox: queue.Queue = queue.Queue(maxsize=100)
+    account = threading.Thread(target=owner, args=(mailbox,))
+    account.start()
+    answers: list[bool] = []
+    askers = [
+        threading.Thread(target=lambda: answers.append(ask(mailbox, 50)))
+        for _ in range(20)
+    ]
+    for thread in askers:
+        thread.start()
+    for thread in askers:
+        thread.join()
+    mailbox.put(None)
+    account.join()
+    print("paid", sum(answers), "times")
+```
+
+```text
+left 0
+paid 10 times
+```
+
+For a balance alone, that is too much. A lock around three lines does it, says the table in Step 8. The owner pays off when it holds something that only one can use at a time, such as a printer, a serial port or the one connection to an old system.
 
 An owner is one of three repairs. The other two are often shorter:
 

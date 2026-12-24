@@ -63,7 +63,7 @@ The answer is stamped 3 and the question 1, whatever order they reached Carol in
 
 ### Step 4: What the numbers promise
 
-If `a → b`, then `L(a) < L(b)`. Causes always get smaller numbers than their effects.
+Write `L(a)` for the stamp of the event `a`. If `a → b`, then `L(a) < L(b)`. Causes always get smaller numbers than their effects.
 
 The reverse does **not** hold. `L(a) < L(b)` does not mean `a` happened before `b`. They might be concurrent, with numbers that happen to differ. A Lamport timestamp can tell you an order that is consistent with causality. It cannot tell you whether two events were actually related.
 
@@ -88,6 +88,8 @@ Carol's phone receives (1, Alice): show it. Now show (3, Bob) as well.
 ```
 
 The pair `(stamp, sender)` is of use here too. No two messages have the same pair, so it is a perfect name for a message. Showing a message only after everything that it depends on is called **causal delivery**.
+
+The name does a second job. Messages that are sent again when no answer came, or that reach a phone on two ways, arrive twice. If the phone already has a message with this name, it drops the second one.
 
 ### Step 7: When may you act on the sorted list?
 
@@ -636,7 +638,8 @@ class Shipping:
     def __init__(self, clock: Callable[[], float]) -> None:
         self.clock = clock
         self.address: dict[int, str] = {}
-        self.parked: dict[int, float] = {}  # paid orders nobody told us about, and since when
+        self.parked: dict[int, float] = {}  # paid, but unknown so far, since when
+        self.done: set[int] = set()
         self.shipped: list[str] = []
 
     def ordered(self, order: int, address: str) -> None:
@@ -645,13 +648,17 @@ class Shipping:
             self.paid(order)  # its cause is here now, so take it up again
 
     def paid(self, order: int) -> None:
+        if order in self.done:
+            return  # the same event again, and events do come twice
         if order in self.address:
+            self.done.add(order)
             self.shipped.append(f"{order} to {self.address[order]}")
         else:
-            self.parked[order] = self.clock()
+            self.parked.setdefault(order, self.clock())
 
     def overdue(self, seconds: float) -> list[int]:
-        return [order for order, since in self.parked.items() if self.clock() - since > seconds]
+        now = self.clock()
+        return [order for order, since in self.parked.items() if now - since > seconds]
 
 
 if __name__ == "__main__":
@@ -660,6 +667,7 @@ if __name__ == "__main__":
     shipping.paid(17)  # too early
     shipping.ordered(18, "Hill Road 5")
     shipping.paid(18)
+    shipping.paid(18)  # delivered twice
     shipping.ordered(17, "New Street 9")
     shipping.paid(19)  # its order never comes
     print("shipped:", shipping.shipped)
@@ -674,7 +682,7 @@ waiting for more than a minute: [19]
 
 The last method is the part that people forget. Sometimes the cause never comes, because it was lost, or because somebody made a mistake. Then a parked event waits for ever, and nobody knows. So look regularly for events that have waited too long, and tell a person.
 
-For all of this to work, an event has to carry the name of its cause. Decide on that before you write the first event, because later it is hard to add. The same names help you when you read the logs of five services. Follow "this caused that", and not the timestamps.
+For all of this to work, an event has to carry the name of its cause. Decide on that before you write the first event, because later it is hard to add. The same names help you when you read the logs of five services. Give every request a name at the door, let each service pass it on with every call, and write it into every line of the log. Then you search for one name, and you have the whole story, without the lines of a thousand others in between. Within the story, follow "this caused that", and not the timestamps. The page on [hybrid clocks](/distributed-systems/time/hybrid-clocks/#at-work-which-clock-for-which-question) shows a program that sorts such lines.
 
 ## Where it shows up
 
@@ -712,8 +720,8 @@ For all of this to work, an event has to carry the name of its cause. Decide on 
 </details>
 
 <details class="check">
-<summary>Three processes start at 0. A sends m1 to B. B then sends m2 to C. Separately, C does two local events before m2 arrives. What is every stamp, and which pairs of events are concurrent?</summary>
-<p>A's send is 1. B's receive is max(0, 1) + 1 = 2 and its send of m2 is 3. C's local events are 1 and 2, and its receive of m2 is max(2, 3) + 1 = 4. C's two local events are concurrent with everything at A and B before the receive: no message reached C until then. Note that C's event 1 and A's send both carry the number 1, which is why ties need the process id.</p>
+<summary>Three processes start at 0. C does three things on its own and then sends m1 to B. Meanwhile, A sends m2 to B. B receives m2 first, and then m1. What is every stamp, and with which events is A's send concurrent?</summary>
+<p>C's own events are 1, 2 and 3, and its send of m1 is 4. A's send is 1. B receives m2 at max(0, 1) + 1 = 2, and m1 at max(2, 4) + 1 = 5. A's send is concurrent with all four events of C, because no message connects the two. That includes the send with the number 4, although 1 is smaller than 4. The two receipts at B come after it.</p>
 </details>
 
 <details class="check">

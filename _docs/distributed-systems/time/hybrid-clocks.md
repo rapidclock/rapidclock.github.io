@@ -67,7 +67,7 @@ When clocks are well synchronized, the physical clock keeps moving `l` forward a
 ### Step 3: What HLC gives you
 
 - If `a` happened before `b`, then `HLC(a) < HLC(b)`. The Lamport guarantee.
-- So a picture "as of 12:00" always fits together. If a payment is in it, the order has a smaller stamp, and is in it too.
+- So a picture "as of 12:00" fits together. If a payment is in it, the order has a smaller stamp, and is in it too. (Only take it late enough. A server whose clock is behind would hand over its list, and then go on stamping things before noon. So ask at 12:01, when no clock can still show 11:59. Databases let the question itself carry the stamp 12:00. A hybrid clock that hears it moves past noon at once.)
 - `l` never strays from true time by more than the clock error. Timestamps stay meaningful.
 - It fits in 64 bits, so it can replace a plain timestamp column.
 
@@ -81,7 +81,7 @@ Databases that use HLC handle this with an **uncertainty window**. Say a read st
 
 | Stamp of the value | What the read can conclude | What it does |
 | --- | --- | --- |
-| 900 | It was written before me. | Take it. |
+| 900 | It was written before me. Or a slow clock wrote it a moment ago. Then it is there all the same, and does no harm. | Take it. |
 | 1,100 | Perhaps it was written after me. Perhaps it was written before me, by a node whose clock is fast. I cannot tell. | Start again, at timestamp 1,100. Now the value counts. |
 | 1,400 | No clock is wrong by 400 ms. It was written after I started. | Ignore it. |
 
@@ -392,7 +392,7 @@ same order:     True
 counter full:   (1001, 0)
 ```
 
-It works like the digits of a number. `l` stands on the left and decides first, `c` stands on the right. If the counter is full, one more event carries over into `l`, exactly as 1,999 is followed by 2,000. The stamp is then a millisecond ahead of the clock, and still larger than the one before. (The node must take over the carried value into its own `l` and `c`, or it will hand out `(1001, 0)` a second time.) That happens only with 65 million events in a second on one machine.
+It works like the digits of a number. `l` stands on the left and decides first, `c` stands on the right. If the counter is full, one more event carries over into `l`, exactly as 1,999 is followed by 2,000. The stamp is then a millisecond ahead of the clock, and still larger than the one before. (The node must take over the carried value into its own `l` and `c`, or it will hand out `(1001, 0)` a second time.) While `l` keeps up with the clock, that takes 65 million events in a second on one machine. But if a message from a fast clock has pushed `l` ahead, the counter goes on counting until real time has caught up. For an `l` that is an hour ahead, 20 events a second are enough. That is one more reason for the check in exercise 1.
 
 </details>
 
@@ -625,6 +625,8 @@ The two places where you meet the last lines are databases and logs.
 
 **In a database.** CockroachDB lets you ask `SELECT … AS OF SYSTEM TIME '-10s'`, and other databases of its kind have something similar. That is the picture of noon. It is ideal for reports and backups. It fits together, it disturbs nobody who writes, and any nearby copy can answer it.
 
+**And the shop from the top of this page,** with two ordinary databases? It borrows the idea and leaves out the rest. The message to the payment server carries the order's time along. A payment gets the later of two times: the server's own, or the order's time and one millisecond. Then no payment is ever older than its order. And the report for 12:00 is made at 12:05.
+
 **In logs.** You collect the logs of three services in one place, sorted by time, and look for the reason why a payment failed. The order of the lines is only as good as the clocks:
 
 ```python
@@ -715,8 +717,8 @@ For Spanner, the TrueTime part is Sections 3 and 4.1. The rest of the paper is t
 </details>
 
 <details class="check">
-<summary>A database assumes clocks are within 250 ms of each other. A read at timestamp 1,000 finds a value stamped 1,100 and another stamped 1,400. What does it do with each?</summary>
-<p>The value at 1,100 is within 250 ms of the read's timestamp, so it might have been written before the read began by a node with a fast clock. The read cannot tell, so it restarts at a timestamp above 1,100 and will then see it. The value at 1,400 is beyond the uncertainty window. It was certainly written after the read began and is ignored.</p>
+<summary>A database assumes that clocks are within 500 ms of each other. A read at timestamp 20,000 finds values stamped 19,700, 20,400 and 20,700. What does it do?</summary>
+<p>20,400 is less than 500 ms ahead, so it may have been written before the read began, by a node with a fast clock. The read cannot tell, so it starts again at 20,400 and takes this value. What about 20,700, which is now only 300 ms ahead? It is still ignored. The limit is counted from the moment when the read really began, and that was 20,000 by its clock. Whatever is stamped later than 20,500 was certainly written after that. If the limit moved along with every restart, a read on a busy record might never end.</p>
 </details>
 
 <details class="check">

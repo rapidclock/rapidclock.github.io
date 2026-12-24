@@ -56,7 +56,7 @@ Both threads read 0. Both computed 1. The second write did not add to the first,
 
 ### Step 4: Count the interleavings
 
-Two threads of three steps each make six steps in total. An interleaving is a choice of which three of the six slots belong to thread A, and there are 20 ways to choose.
+Two threads of three steps each make six steps in total. An interleaving is a choice of which three of the six slots belong to thread A, and there are 20 ways to choose. (With a third thread, there are nine slots. A's three can be chosen in 84 ways, and for each of them B's three in 20 ways out of the six that are left. That makes 84 × 20 = 1,680.)
 
 Only 2 of the 20 give the right answer: all of A then all of B, or all of B then all of A. In the other 18, the second thread reads before the first has written, and one update is lost.
 
@@ -120,6 +120,11 @@ You are the scheduler. Step thread A and thread B yourself. First set **Incremen
 4. Switch the program to **Atomic increment**, where the increment is a single step, and try to break it.
 5. Go back to the first program and set **Increments per thread** to 2. What is the smallest value you can reach now?
 
+<details class="check">
+<summary>The smallest value, with two increments each</summary>
+<p>It is 2. A reads 0 and is stopped. B does one whole increment, so the counter is 1. Now A writes its old 1 over it. B begins its second increment and reads this 1, and is stopped. A does its second increment whole. Then B writes 1 + 1 = 2, over everything that A has done. It can't be 1: for that, the very last write would have to come from a thread that has read a 0. But whoever writes last is in its second increment, and has read what its own first one or somebody else left behind, which is at least 1.</p>
+</details>
+
 ## Build it by hand
 
 You will build a tiny scheduler that runs two "threads" one step at a time in any order you give it, and then use it to try every possible order. Real threads would show the same bug, but rarely and never the same way twice. A scheduler you control shows it on demand.
@@ -155,6 +160,8 @@ def increment(s: Shared) -> Iterator[None]:
     yield
     s.counter = tmp  # write
 ```
+
+(The notes `s: Shared` and `-> Iterator[None]` say what goes in and what comes out. They are for people who read the program. Python itself ignores them, here and on all other pages.)
 
 Three steps, exactly the read, compute and write from Step 2. `tmp` is the thread's private copy. The bug lives in the gap between reading `s.counter` and writing it back.
 
@@ -233,10 +240,7 @@ Each exercise has its result in brackets, so that you can check your own program
 
 ```python
 # Goes below the program from "In code".
-from itertools import permutations
-
-
-def run_three(schedule: tuple[str, ...]) -> int:
+def run_three(schedule: list[str]) -> int:
     shared = Shared()
     threads = {name: increment(shared) for name in "ABC"}
     for name in schedule:
@@ -244,16 +248,33 @@ def run_three(schedule: tuple[str, ...]) -> int:
     return shared.counter
 
 
+def schedules_of_three(steps: int) -> list[list[str]]:
+    result = []
+    for a_turns in combinations(range(3 * steps), steps):
+        left = [i for i in range(3 * steps) if i not in a_turns]
+        for b_turns in combinations(left, steps):
+            schedule = ["C"] * (3 * steps)
+            for i in a_turns:
+                schedule[i] = "A"
+            for i in b_turns:
+                schedule[i] = "B"
+            result.append(schedule)
+    return result
+
+
 if __name__ == "__main__":
-    three = set(permutations("AAABBBCCC"))  # a set drops the repeats
-    print(len(three), "schedules:", sorted(Counter(map(run_three, three)).items()))
+    three = schedules_of_three(3)
+    results = Counter(map(run_three, three))
+    print(len(three), "schedules:", sorted(results.items()))
 ```
 
 ```text
 1680 schedules: [(1, 1404), (2, 270), (3, 6)]
 ```
 
-Only 6 schedules in 1,680 are right, one for each order in which three threads can run whole.
+First choose A's turns among all nine. Then choose B's among those that are left, and C gets the rest. Only 6 schedules in 1,680 are right, one for each order in which three threads can run whole.
+
+The number grows fast. With five steps for each thread there are 756,756.
 
 </details>
 
@@ -310,10 +331,11 @@ def run_lazily(p: float, rng: random.Random) -> int:
     threads = {"A": increment(shared), "B": increment(shared)}
     now = rng.choice("AB")
     while threads:
-        if next(threads[now], "done") == "done":
+        if next(threads[now], "done") == "done":  # it has finished
             del threads[now]
-        if threads and (now not in threads or rng.random() < p):
-            now = next((t for t in threads if t != now), now)
+        others = [name for name in threads if name != now]
+        if others and (now not in threads or rng.random() < p):
+            now = others[0]
     return shared.counter
 
 
@@ -334,11 +356,13 @@ if __name__ == "__main__":
 
 ```text
 p = 0.1: 5 runs, 1 / (2p) = 5
-p = 0.01: 52 runs, 1 / (2p) = 50
-p = 0.001: 552 runs, 1 / (2p) = 500
+p = 0.01: 49 runs, 1 / (2p) = 50
+p = 0.001: 512 runs, 1 / (2p) = 500
 ```
 
-There are two gaps in which a switch does harm, so a run loses an update with a probability of about 2p. A real switch lands in one given gap perhaps once in a hundred thousand times. That is the reason why ten thousand green test runs say so little.
+`next(thread, "done")` gives `None` when the thread pauses at a `yield`, and `"done"` when it is over. That is how the scheduler sees the end.
+
+There are two gaps in which a switch does harm, so a run loses an update with a probability of about 2p. And if something happens in one of ten runs, you wait ten runs for it on average. So it takes about 1 / (2p) runs. A real switch lands in one given gap perhaps once in a hundred thousand times. That is the reason why ten thousand green test runs say so little.
 
 </details>
 
@@ -378,7 +402,7 @@ if __name__ == "__main__":
 cache: {'ann': 'ANN'} loads: 5
 ```
 
-It is the check-then-act race again. Whether it does harm depends on `load`. Here it only wastes work. If `load` charged a card, there would be five charges. And when a thousand threads miss at the same moment, the database gets a thousand equal questions, which can bring it down.
+It is the check-then-act race again. Whether it does harm depends on `load`. Here it only wastes work. If `load` charged a card, there would be five charges. And when a thousand threads miss at the same moment, the database gets a thousand equal questions, which can bring it down. The repair is that one of them asks and the others wait for its answer. You can build it after [the next but one page](/distributed-systems/concurrency/waiting-and-signalling/), and [Caches](/distributed-systems/scaling/caches/#step-7-six-hundred-ask-at-once) shows it at work.
 
 </details>
 
@@ -540,7 +564,7 @@ Both tricks in it are worth remembering.
 
 **The call between the read and the write.** Write `counter += 1` in the loop, and the standard Python counts to exactly 2,000,000 nearly every time. The bug is still there, and the box about the GIL above says why it stays hidden. Real code seldom reads and writes in one breath. It calls something in between, and then six runs of this loop ended between 1,320,843 and 1,712,126.
 
-**The sleep in the gap.** This is the quickest way to test a suspicion in code that you did not write. Find the line that decides and the line that acts on the decision. Put a short `time.sleep` between them, and start the function twice. If the result is wrong with the sleep, then it is wrong without it as well, only more rarely.
+**The sleep in the gap.** This is the quickest way to test a suspicion in code that you did not write. Find the line that decides and the line that acts on the decision. Put a short `time.sleep` between them, and let two threads call the function at the same moment, as `two_at_once` does. If the result is wrong with the sleep, then it is wrong without it as well, only more rarely.
 
 ## Where it shows up
 

@@ -403,6 +403,7 @@ The NTP estimate is 5 ms off, which is half of the 10 ms difference between the 
 | --- | --- | --- |
 | measure how long something took | `time.monotonic()`, or `time.perf_counter()` for very short times | the difference of two `time.time()` |
 | wait, or expire something after 30 seconds | a duration, on the monotonic clock of the machine that waits | "expires at 12:00:30", compared with another machine's clock |
+| let one machine write an end, and another one judge it: a login, a voucher, a link that is good for a day | one clock for both, for example the database's: it writes `now() + 1 day`, and later it is asked `WHERE valid_until > now()` | a monotonic value. It counts from the start of one computer, and means nothing on another one, or after a restart |
 | show a person when something happened | the time of day, stored in UTC: `datetime.now(timezone.utc)` | local time without a time zone. In autumn, 2:30 in the morning happens twice |
 | decide which of two changes is newer | a version number, or a number that one database gives out | a timestamp |
 
@@ -452,6 +453,12 @@ the real clock: True
 
 After twenty minutes, the login on the time of day is good for longer than when it was new. In a program that is running you would never see why. In the test it takes one line to set the clock back.
 
+### Is a clock wrong? How to look
+
+Clocks go wrong without an error message, so you have to ask. On a Linux server, `timedatectl` says whether the clock is synchronized at all. `chronyc tracking` says by how much it is off at this moment. (That works if the server uses the program chrony, as many do.) Let your monitoring ask this of every server, and tell a person when one of them is off by more than you can bear.
+
+What about yesterday? Then look for effects that come before their causes. If replies from server B are stored up to three seconds *before* the questions from server A, the two clocks were at least three seconds apart. No reply travels backwards, so this is a proof, and not a guess. One such pair is enough.
+
 ## Where it shows up
 
 - **Cassandra** resolves conflicting writes by timestamp, cell by cell. Its documentation tells operators to keep clocks tightly synchronized for exactly this reason.
@@ -494,5 +501,5 @@ After twenty minutes, the login on the time of day is good for longer than when 
 
 <details class="check">
 <summary>A cache stores each entry with "expires at 12:00:30" and one server's time-of-day clock is 40 seconds fast. What does that server do with fresh entries, and how should expiry have been written?</summary>
-<p>It believes every entry written in the last 30 seconds expired 10 seconds ago and discards them all, so its cache is useless. Expiry should be a duration, "30 seconds from when I received this", measured on the receiving machine's monotonic clock, which is unaffected by skew between machines.</p>
+<p>Even an entry that was written this very moment looks as if it had expired 10 seconds ago. So the server discards every entry, so its cache is useless. Expiry should be a duration, "30 seconds from when I received this", measured on the receiving machine's monotonic clock, which is unaffected by skew between machines.</p>
 </details>

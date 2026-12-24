@@ -272,13 +272,22 @@ print("first failing seed with 'if':", next(s for s in range(2000) if run(s, Fal
 
 ### Take it further
 
-Each exercise has its result in brackets. The solutions are below.
+Each exercise has its result in brackets. A hint and the solutions are below.
 
 1. **One condition for both.** Let producers and consumers sleep in the same list. One changed line in `Monitor` is enough. How often is everyone asleep at the end, and what changes when a notify wakes every sleeper? (330 of 2,000 runs, and 0)
 2. **A semaphore.** Build it from the monitor: a counter, a `take` that waits while the counter is zero, a `give` that adds one and notifies. Send five threads through a semaphore of 2. (All runs end, and there are never more than 2 threads inside)
 3. **A buffer from two semaphores.** Build the bounded buffer a second time, without any condition of your own. One semaphore counts the free slots, and the other counts the items. (With two producers, two consumers and two slots, all six items arrive in 2,000 of 2,000 runs)
-4. **Real threads.** Write the buffer with `threading.Lock` and `threading.Condition`, and send 1,000 items through it. Then throw your class away and use `queue.Queue(maxsize=1)`. Read the source of `queue.Queue.get` in the standard library afterwards. You will recognise it. (Every item arrives once)
+4. **Real threads.** Write the buffer with `threading.Lock` and `threading.Condition`, as in the second program under [At work](#waiting-for-something-that-isnt-a-queue), and send 1,000 items through it. Then throw your class away and use `queue.Queue(maxsize=1)`. Read the source of `queue.Queue.get` in the standard library afterwards. You will recognise it. (Every item arrives once)
 5. **Five at once, or five a second?** A supplier allows five calls a second, and a call takes 10 milliseconds. Guard the calls with `threading.Semaphore(5)` and count how many get through in a second. Then write a `RateLimit` that keeps the promise. (About 450, and 5)
+
+<details class="check" markdown="1">
+<summary>Hint for 5</summary>
+
+Keep a list of the moments at which the last five calls have begun. The next one may begin one second after the oldest of them. So a caller looks at the list under a lock, works out how long it has to sleep, lets the lock go, sleeps, and looks *again*. Somebody else may have been faster.
+
+Write the class first with a method `wait_for_turn()`. If you call it `__enter__` and add an empty `__exit__`, then `with limit:` works, as it does for a semaphore.
+
+</details>
 
 <details class="check" markdown="1">
 <summary>Solution 1: one condition for both</summary>
@@ -683,26 +692,40 @@ def read(lines: list[str], q: queue.Queue, workers: int) -> None:
         q.put(STOP)  # one for each worker
 
 
-def parse(q: queue.Queue, results: list[int]) -> None:
-    while (line := q.get()) is not STOP:  # get() waits while the queue is empty
-        time.sleep(0.001)  # parsing takes longer than reading
-        results.append(len(line))
+def length(line: str) -> int:
+    time.sleep(0.001)  # parsing takes longer than reading
+    if not line:
+        raise ValueError("an empty line")
+    return len(line)
+
+
+def parse(q: queue.Queue, results: list[int], bad: list[str]) -> None:
+    while True:
+        line = q.get()  # waits while the queue is empty
+        if line is STOP:
+            return
+        try:
+            results.append(length(line))
+        except Exception as error:  # one bad line must not end the worker
+            bad.append(str(error))
 
 
 if __name__ == "__main__":
     lines = ["x" * n for n in range(100)]
     q: queue.Queue = queue.Queue(maxsize=3)
     results: list[int] = []
+    bad: list[str] = []
     threads = [
         threading.Thread(target=read, args=(lines, q, 2)),
-        threading.Thread(target=parse, args=(q, results)),
-        threading.Thread(target=parse, args=(q, results)),
+        threading.Thread(target=parse, args=(q, results, bad)),
+        threading.Thread(target=parse, args=(q, results, bad)),
     ]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join()
-    print(len(results), "lines parsed, and every thread has ended")
+    print(len(results), "lines parsed, bad:", bad)
+    print("every thread has ended")
 
     small: queue.Queue = queue.Queue(maxsize=1)
     small.put("first job")
@@ -713,13 +736,16 @@ if __name__ == "__main__":
 ```
 
 ```text
-100 lines parsed, and every thread has ended
+99 lines parsed, bad: ['an empty line']
+every thread has ended
 full: ask the caller to come back later
 ```
 
-No lock and no condition is in sight. What remains for you are two decisions, and most hanging programs got one of them wrong.
+No lock and no condition is in sight. What remains for you are three decisions, and most hanging programs got one of them wrong.
 
 **How do the workers learn that nothing more will come?** Without the `STOP` values, the two parsers wait in `get()` for ever after the last line, and the program never ends. Each worker takes one `STOP` and leaves, so there has to be one for each.
+
+Careful with two queues in a row, where six workers pass on their results to one writer. If each of the six passes on its `STOP` as well, the writer must not leave at the first one. The other five are still working, and their last results would be lost without an error. So the writer counts, and leaves at the sixth.
 
 **What happens when the queue is full?** You have three choices, and the right one depends on who is waiting:
 
@@ -731,7 +757,72 @@ No lock and no condition is in sight. What remains for you are two decisions, an
 
 Two traps wait in the standard library. `queue.Queue()` without a `maxsize` has no bound at all. And a `ThreadPoolExecutor` puts your jobs into an inner queue that has no bound either, so `submit()` never waits and never refuses, however far behind the workers are.
 
-One more habit: put a `try` around the work inside the loop. A worker that dies of one bad line takes nothing more out of the queue. When all have died, the queue is full, the reader waits in `put()`, and the whole program stands still for a reason that nobody sees.
+**What happens to a worker that meets an error?** Leave out the `try`, and it dies of the first bad line, and takes nothing more out of the queue. When all workers have died, the queue is full, the reader waits in `put()`, and the whole program stands still for a reason that nobody sees.
+
+### Waiting for something that isn't a queue
+
+On the [first page](/distributed-systems/concurrency/threads-and-races/), five threads wanted the same answer at the same moment, and the database was asked five times. One of them should ask, and the others should wait until the answer is there. That is a condition. And suppose that the database can't take more than two questions at once. That is a semaphore.
+
+```python
+import threading
+import time
+
+
+class Answers:
+    def __init__(self) -> None:
+        self.known: dict[str, str] = {}
+        self.under_way: set[str] = set()
+        self.changed = threading.Condition()  # a lock and its waiting room
+        self.places = threading.Semaphore(2)  # two questions at once
+        self.asked: list[str] = []
+
+    def ask_database(self, key: str) -> str:
+        with self.places:  # waits while two others are in here
+            self.asked.append(key)
+            time.sleep(0.05)
+            return key.upper()
+
+    def get(self, key: str) -> str:
+        with self.changed:  # takes the lock
+            while key in self.under_way:  # somebody is asking already
+                if not self.changed.wait(timeout=2):
+                    raise TimeoutError(f"still no answer for {key}")
+            if key in self.known:
+                return self.known[key]
+            self.under_way.add(key)  # reserved: this question is mine
+        try:
+            answer = self.ask_database(key)  # slow, and no lock is held
+            with self.changed:
+                self.known[key] = answer
+            return answer
+        finally:  # after an error, too, or the others wait for nothing
+            with self.changed:
+                self.under_way.discard(key)
+                self.changed.notify_all()
+
+
+if __name__ == "__main__":
+    answers = Answers()
+    wanted = ["ann", "ben", "cy", "di"] * 5
+    threads = [threading.Thread(target=answers.get, args=(w,)) for w in wanted]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    print(len(threads), "threads,", len(answers.asked), "questions")
+    print("known now:", sorted(answers.known.values()))
+```
+
+```text
+20 threads, 4 questions
+known now: ['ANN', 'BEN', 'CY', 'DI']
+```
+
+You know every line of it by now. `with self.changed:` takes the lock. `wait()` lets it go, sleeps, and takes it again before it goes on. So the question stands in a `while`. And there are three things to copy:
+
+- **`wait(timeout=2)`** gives `False` when the time is over. Without a limit, a mistake somewhere else lets this thread sleep for ever.
+- **The `finally`.** If the database gives an error, the note "under way" has to go, and the others have to wake up. Then one of them asks again.
+- **`with threading.Semaphore(2):`** is all that it takes for "at most two at once". It also closes the second trap from above: call `acquire()` before `pool.submit(...)`, and `release()` when the job is done. Then never more than so many jobs wait in the pool.
 
 ## Where it shows up
 

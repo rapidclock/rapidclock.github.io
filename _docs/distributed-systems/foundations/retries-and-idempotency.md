@@ -32,15 +32,19 @@ What you can have is **exactly-once effect**: deliver at least once, and make re
 
 ### Step 2: Some operations are already harmless to repeat
 
-An operation is **idempotent** if doing it twice leaves the same result as doing it once.
+An operation is **idempotent** if doing it twice leaves things in the same state as doing it once.
 
 | Idempotent | Not idempotent |
 | --- | --- |
 | `set balance = 50` | `balance = balance - 50` |
 | `delete order 17` | `append "paid" to the log` |
-| `PUT /users/7` | `POST /payments` |
+| `PUT /users/7` (put this user there) | `POST /payments` (make a new payment) |
 
-If you can phrase the request as "make it so" instead of "change it by", repeats do no harm. One trap is left. A repeat can arrive *late*, after somebody has made another change:
+If you can phrase the request as "make it so" instead of "change it by", repeats do no harm. Two traps are left.
+
+**The answer is not the same.** Delete order 17 twice, and it is gone, as you wanted. But the second answer is "there is no order 17". At the door of a concert it is worse. "Mark ticket 71 as used, and tell me whether it was unused" leaves the same state however often you send it. If the first answer gets lost, the second one is "already used", and a guest with a good ticket is sent home. So whoever asks again has to get the *first* answer again. That takes a memory of answers, and Step 3 builds it.
+
+**It can come late.** can arrive after somebody has made another change:
 
 ```text
 set address = Old Street 1       sent, and it seems to be lost
@@ -52,7 +56,7 @@ Now the old address is back. If that can happen, send along which version you sa
 
 ### Step 3: For everything else, a key
 
-A payment cannot be phrased as "make it so". So give the action a name. The client invents a unique **idempotency key** and sends it with every attempt. The server keeps a table of the keys it has seen, with the reply it gave.
+A payment cannot be phrased as "make it so". So give the action a name. The client invents a unique **idempotency key**, for example with `str(uuid.uuid4())` in Python, and sends it with every attempt. The server keeps a table of the keys it has seen, with the reply it gave.
 
 ```text
 first time it sees key K:   do the work, store (K, reply), send reply
@@ -92,7 +96,14 @@ Two charges, and no crash anywhere. "Look whether the key is there, then do the 
 
 The cure is to **claim the key before the work begins**. Write it into the table at once, with the note "in progress". The writing itself has to be a single step that only one request can win, and a database does this too: declare the key to be unique, and a second row with the same key is refused.
 
-What should request 2 be told in the meantime? The truth: "I have this one, and I am still working on it. Ask again in a moment." (Over HTTP that is usually status 409.) The client then asks again with the same key, and at some point it gets the reply.
+How that looks depends on where the work happens, and there are two designs:
+
+| The work is ... | Then ... | An early retry ... |
+| --- | --- | --- |
+| a change in *your* database | claim, work and reply go into one transaction | waits until the first one is decided |
+| a call to somebody else, such as the bank | claim and save, *then* call, then save the reply | finds the note "in progress" |
+
+Don't hold a transaction open while you wait for a bank. Everybody else who needs those rows would wait with you. So the second design saves the claim first, and others can see it. What should request 2 be told in the meantime? The truth: "I have this one, and I am still working on it. Ask again in a moment." (Over HTTP that is usually status 409.) The client then asks again with the same key, and at some point it gets the reply. [At work](#at-work-the-key-and-the-work-in-one-transaction) builds both.
 
 ### Step 6: Effects that no transaction can reach
 
@@ -107,7 +118,7 @@ Better than choosing is to hand the problem on. Many services accept an idempote
 
 ### Step 7: Pick the timeout on purpose
 
-Too short, and healthy-but-busy servers are treated as dead, which adds retries exactly when the server is struggling. Too long, and users stare at a spinner. A reasonable start is a little above the slowest normal response you see (for example the 99.9th percentile, the time that only one request in a thousand exceeds). Pass a **deadline** along with the request so downstream services stop working on something the caller has already given up on.
+Too short, and healthy-but-busy servers are treated as dead, which adds retries exactly when the server is struggling. Too long, and users stare at a spinner. A reasonable start is a bit above the time that only one request in a thousand exceeds. (That time is called the 99.9th percentile.) Pass a **deadline** along with the request so downstream services stop working on something the caller has already given up on.
 
 ### Step 8: Retry politely
 
@@ -115,7 +126,7 @@ Imagine that a server drops a thousand connections at once. If all those clients
 
 - **Exponential backoff.** Wait 100 ms, then 200, then 400, up to a cap.
 - **Jitter.** Wait a random time between zero and that value, so that clients which failed together do not come back together.
-- **Limits.** Cap the number of attempts, and retry only errors that can be transient. A "card declined" will be declined again.
+- **Limits.** Cap the number of attempts, and retry only errors that can go away by themselves. A "card declined" will be declined again. And count the timeouts as well as the waits. Five attempts with a timeout of five seconds each keep a person waiting for almost half a minute.
 
 And after the last attempt? The honest result is "unknown", and not "failed". So do not tell the customer that the payment failed, or the customer will pay again somewhere else. Say "we are checking your payment", keep the key, and let a background job ask again later with the *same* key. It will get either the old reply or a new one, and both are fine.
 
@@ -286,7 +297,7 @@ for claim_first in (False, True):
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **A thousand clients.** At second 0 a thousand clients lose their connection. The server is back after 2 seconds. Each client waits 0.1 seconds, then 0.2, 0.4 and so on, until it succeeds. How many requests come in the busiest 10 milliseconds, without jitter and with it? (1,000, and about 19)
+1. **A thousand clients.** At second 0 a thousand clients lose their connection. The server is back after 2 seconds. Each client waits 0.1 seconds, then 0.2, 0.4 and so on, but never more than 2 seconds, until it succeeds. With jitter, each wait is a random time between zero and that value. Count only the requests that succeed, which is one for each client. How many of them come in the busiest 10 milliseconds, without jitter and with it? (1,000, and about 19)
 2. **How long to keep a key?** Let the server forget keys after 24 hours. The same purchase is sent at hour 0, 1, 23 and 25. What is charged? And how long would be long enough? (50, 50, 50, 100)
 3. **An email and a crash.** The email cannot be part of a transaction. Try both orders of "note" and "send", with a crash after each step and a retry. How many emails go out? (Note first: 1, 0, 1. Send first: 1, 2, 1. The middle number is the crash between the two)
 4. **Over a real network.** Build it with `http.server` and `urllib`, starting from the program on the [previous page](/distributed-systems/foundations/partial-failure/#at-work-what-an-error-tells-you). Send the key in a header called `Idempotency-Key`. Let the first two answers come too late. (3 attempts both times. Without a key 150 is charged, and with it 50)
@@ -665,7 +676,7 @@ Lost replies are repaired by the table. A slow server needs more: the key has to
 
 ## At work: the key and the work in one transaction
 
-Now with a real database. SQLite comes with Python, and the same statements work in PostgreSQL or MySQL. A shop sends parcels. One table holds the parcels, and one holds the keys.
+Now with a real database. SQLite comes with Python. In PostgreSQL or MySQL the idea is the same, and a few words differ. (PostgreSQL wants `number INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY`, and `RETURNING number` in place of `lastrowid`.) A shop sends parcels. One table holds the parcels, and one holds the keys.
 
 ```python
 import os
@@ -735,14 +746,105 @@ Three things are at work, and each solves one of the problems above.
 - **`PRIMARY KEY`** makes the key unique. A second `INSERT` with the same key raises `IntegrityError`, and that is how a repeat is noticed. There is no "look first, then insert", so there is no gap for a race.
 - **The early retry waits.** The first transaction is still open, so the second `INSERT` has to wait until it is decided. Then the key is there, and the stored reply is returned. If the first one had failed, the second would have won the key and done the work.
 
-One thing cannot go into this transaction, and that is the email to the customer. Write it into a third table in the same transaction, "email to be sent", and let a separate program send what it finds there. This is called an outbox, and the page on [sagas](/distributed-systems/transactions/sagas/) builds one.
+One thing cannot go into this transaction, and that is the email to the customer. Write it into a third table in the same transaction, "email to be sent", and let a separate program send what it finds there. This is called an outbox, and the page on [sagas](/distributed-systems/transactions/sagas/) builds one. That program can crash as well, between sending and noting that it has sent. So an email may go out twice, but none is ever forgotten. That is "send first, then note" from Step 6.
+
+### When the work is a call to somebody else
+
+The shop now charges a card, and the bank is a server far away. No transaction reaches it. So the claim is saved first, with the time. The call comes second, with no transaction open. The reply is saved third.
+
+```python
+import os
+import sqlite3
+import tempfile
+
+FILE = os.path.join(tempfile.mkdtemp(), "shop.db")
+PATIENCE = 60  # seconds after which a claim counts as abandoned
+
+
+class Bank:
+    """Somebody else's server. It may know keys, or not."""
+
+    def __init__(self, knows_keys: bool) -> None:
+        self.knows_keys, self.taken = knows_keys, 0
+        self.seen: dict[str, str] = {}
+
+    def charge(self, amount: int, key: str) -> str:
+        if self.knows_keys and key in self.seen:
+            return self.seen[key]
+        self.taken += amount
+        self.seen[key] = f"receipt for {amount}"
+        return self.seen[key]
+
+
+def pay(bank: Bank, key: str, amount: int, now: float, crash: bool = False) -> str:
+    db = sqlite3.connect(FILE)
+    try:
+        try:
+            with db:  # 1. claim, and save the claim
+                db.execute("INSERT INTO request VALUES (?, NULL, ?)", (key, now))
+        except sqlite3.IntegrityError:  # somebody has claimed it before
+            reply, since = db.execute(
+                "SELECT reply, since FROM request WHERE key = ?", (key,)
+            ).fetchone()
+            if reply:
+                return reply
+            if now - since < PATIENCE:
+                return "in progress, ask again"
+            with db:  # it has been silent for too long: only one may take over
+                won = db.execute(
+                    "UPDATE request SET since = ? WHERE key = ? AND since = ?",
+                    (now, key, since),
+                ).rowcount
+            if not won:
+                return "in progress, ask again"
+        reply = bank.charge(amount, key)  # 2. the slow call, nothing is locked
+        if crash:
+            raise RuntimeError("power cut")
+        with db:  # 3. save the reply
+            db.execute("UPDATE request SET reply = ? WHERE key = ?", (reply, key))
+        return reply
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    for knows_keys in (True, False):
+        with sqlite3.connect(FILE) as db:
+            db.execute("DROP TABLE IF EXISTS request")
+            db.execute(
+                "CREATE TABLE request (key TEXT PRIMARY KEY, reply TEXT, since REAL)"
+            )
+        bank = Bank(knows_keys)
+        try:
+            pay(bank, "order-1", 50, now=0, crash=True)
+        except RuntimeError as error:
+            print(f"the bank knows keys: {knows_keys}. {error} after the charge")
+        print("  5 seconds later:  ", pay(bank, "order-1", 50, now=5))
+        print("  100 seconds later:", pay(bank, "order-1", 50, now=100))
+        print("  the bank has taken", bank.taken)
+```
+
+```text
+the bank knows keys: True. power cut after the charge
+  5 seconds later:   in progress, ask again
+  100 seconds later: receipt for 50
+  the bank has taken 50
+the bank knows keys: False. power cut after the charge
+  5 seconds later:   in progress, ask again
+  100 seconds later: receipt for 50
+  the bank has taken 100
+```
+
+The claim keeps two requests from working at the same moment. It cannot say what has become of a claim whose owner is dead. After the patience has run out, somebody takes over and asks the bank again. If the bank knows the key, that is safe. If it doesn't, the customer has paid twice.
+
+So there is one question to ask about every service that you call: **does it accept a key?** If yes, pass yours along. If no, don't take over by yourself. Look first whether the bank has a payment with your order number, or give the case to a person.
 
 When you write or review such code, ask these five questions:
 
 1. What does the key name, and is it chosen before the first attempt?
 2. Does it survive a restart of the client?
 3. Is the key claimed in one step, before the work begins?
-4. Are the key and the work in one transaction? If not, which of the two mistakes did you choose?
+4. Are the key and the work in one transaction? If not, does the other side know the key, and who clears up after a crash?
 5. What does the customer see when the last attempt has failed?
 
 ## Where it shows up
@@ -762,7 +864,7 @@ When you write or review such code, ask these five questions:
 ## Limits
 
 - **The key table grows.** Keys have to expire eventually (Stripe keeps them for at least 24 hours). A retry after expiry is a new request.
-- **A claim whose owner has died.** If the work happens outside a transaction, a server can claim a key and crash. The key then says "in progress" for ever. Such a claim needs a time limit, after which somebody else may take over, and that opens a new question: what if the first one was only slow? The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) answers it.
+- **A claim whose owner has died.** If the work happens outside a transaction, a server can claim a key and crash. The key then says "in progress" for ever, unless it has a time limit, as in the second program above. And a time limit opens a new question: what if the first one was only slow? The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) answers it.
 - **Same key, different request.** A client bug that reuses a key for a different amount should get an error, not the old reply.
 - **Retries multiply.** The app calls a service, which calls a second one, which calls the database. If each of the three tries once and then retries three times, one failure at the bottom becomes 4 × 4 × 4 = 64 requests. Let only one layer retry.
 - **Side effects outside your database** cannot join your transaction. Step 6 is the best you can do, and it is a choice between two small evils.
@@ -795,6 +897,6 @@ When you write or review such code, ask these five questions:
 </details>
 
 <details class="check">
-<summary>With exponential backoff starting at 100 ms and doubling, capped at 5 attempts, how long after the first failure is the last retry sent, at most? What does full jitter change?</summary>
-<p>The waits are 100, 200, 400 and 800 ms before the second to fifth attempts: 1.5 seconds in total. With full jitter each wait is a random time between zero and that value, so on average the total is about half, and, more to the point, a thousand clients that failed together no longer retry together.</p>
+<summary>With exponential backoff starting at 100 ms and doubling, capped at 5 attempts, and with a timeout of 500 ms for each attempt, how long after the first failure is the last retry sent, at most? What does full jitter change?</summary>
+<p>The waits are 100, 200, 400 and 800 ms before the second to fifth attempts: 1.5 seconds in total. Attempts two, three and four may each use up their 500 ms as well, so it is 3 seconds. People often forget the timeouts in this sum. With long timeouts they are the largest part of it. With full jitter each wait is a random time between zero and that value, so on average the waits are about half as long, and, more to the point, a thousand clients that failed together no longer retry together.</p>
 </details>
