@@ -1906,7 +1906,8 @@ extra() {
       for n in /sys/class/ieee80211/*; do
         n=${n##*/}
         case "$old " in *" $n "*) continue ;; esac      # a real radio of this machine
-        iw phy "$n" set netns name $s
+        iw phy "$n" set netns name $s 2>/dev/null ||
+          die "the simulated radio $n does not let itself be moved into '$s'. 'fix' removes what is left"
         v=$(on $s iw dev | awk '$1 == "Interface" { print $2; exit }')
         [ "$v" = wlan0 ] || ip -n $s link set "$v" name wlan0
         s=sta

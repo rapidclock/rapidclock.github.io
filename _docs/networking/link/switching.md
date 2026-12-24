@@ -104,6 +104,8 @@ sw1$ bridge fdb show br br0 | grep -v permanent
 
 Three machines, three ports. The ports are named after the machines behind them, so you can read it at a glance. The phone is switched off and is not there. On a large hardware switch you would see the same three columns: address, port, network.
 
+This table also finds a device in a building. Ask the first switch behind which port its address lives. If this port has many addresses, there is no desk behind it, but another switch. Go there and ask again. The device is at the port with a single address. (The address itself comes from [`ip neigh`](/networking/link/arp/) on the router.)
+
 Now a loop. The office has none, so the lab builds a small network beside it: two switches, `swa` and `swb`, with two cables between them and STP turned on. `pca` hangs on one switch and `pcb` on the other.
 
 ```text
@@ -128,9 +130,64 @@ swb$ bridge link
 120: pcb@if121: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
 ```
 
-`swb` won the election, so all its ports are `forwarding`. `swa` keeps `link1` and has put `link2` in the state `blocking`. One end is enough to break the loop.
+`swb` won the election and is the root, so all its ports are `forwarding`. `swa` keeps `link1` and has put `link2` in the state `blocking`. One end is enough to break the loop.
 
-A port does not go from `blocking` to `forwarding` at once. It first listens for other switches and then learns addresses, and a real switch with classic STP spends 15 seconds on each, so a new cable carries nothing for half a minute. The lab's two switches are set to 2 seconds each, so that you do not have to wait.
+A port does not go from `blocking` to `forwarding` at once. It first listens for other switches and then learns addresses, and a real switch with classic STP spends 15 seconds on each, so a new cable carries nothing for half a minute. The lab's two switches are set to 2 seconds each, so that you do not have to wait. Pull the cable of `pcb` and put it back, and ask once a second:
+
+```text
+swb$ ip link set pcb down; ip link set pcb up; for i in 1 2 3 4 5 6; do bridge link show dev pcb | grep -o 'state [a-z]*'; sleep 1; done
+state listening
+state listening
+state learning
+state learning
+state forwarding
+state forwarding
+```
+
+Now you know what it looks like when somebody says "every morning my computer has no network for half a minute". The port of a desk doesn't have to wait, because there is no switch behind it. On such a port you switch the waiting off. The setting is called *edge port* or `portfast`, and it belongs together with *BPDU guard*, which shuts the port at once if somebody plugs a switch into it after all.
+
+### Who is the root, and who should be?
+
+Four ports in the state `forwarding` were a hint. This is how you ask:
+
+```text
+swa$ ip -d link show br0 | grep -o 'root_port [0-9]*\|priority [0-9]*'
+priority 32768
+root_port 1
+swb$ ip -d link show br0 | grep -o 'root_port [0-9]*\|priority [0-9]*'
+priority 32768
+root_port 0
+```
+
+`root_port` is the port that leads to the root. A switch that says 0 has none, because it *is* the root. And why `swb`? Both have the same priority, 32768, and then the smaller hardware address wins:
+
+```text
+swa$ cat /sys/class/net/br0/bridge/root_id /sys/class/net/br0/bridge/bridge_id
+8000.020000000b00
+8000.02000000aa00
+```
+
+The first line is the root, the second is `swa` itself. (8000 is 32768, written in base 16.) If nobody sets a priority, chance decides, and quite often it chooses the *oldest* switch in the building, because small addresses were given out first. Then all the traffic goes through the box in the broom cupboard.
+
+So decide yourself. The smaller number wins, and it goes in steps of 4096:
+
+```text
+swa$ ip link set br0 type bridge priority 4096
+swa$ ip -d link show br0 | grep -o 'root_port [0-9]*'
+root_port 0
+swa$ bridge link
+25: link1@if24: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+27: link2@if26: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+28: pca@if29: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+swb$ bridge link
+24: link1@if25: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+26: link2@if27: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state blocking priority 32 cost 2
+30: pcb@if31: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+```
+
+`swa` is the root now, and the blocked port has moved to the other end of the cable. (It takes a few seconds, and in between you see `listening` and `learning` again.) Before you do this in a real building, choose a quiet hour: when the root changes, the network stands still for a moment. Put it back with `priority 32768` before you go on.
+
+On a switch that you have bought, the words are different, and the questions are the same. On Cisco and many others: `show spanning-tree` says "This bridge is the root", `spanning-tree vlan 1 priority 4096` sets it, and `show mac address-table` is the table of addresses. What you type on a Linux bridge is gone after a restart. On a bought switch it is gone too, until you save it (`copy running-config startup-config`).
 
 ### Cause a storm, and stop it
 
@@ -169,7 +226,7 @@ swa$ ip -s link show link1
 Seventy thousand frames in five seconds, and nobody is sending anything. `pcb` hears the same question again and again. In one second it received 1,654 frames, and these are the first two of them:
 
 ```text
-pcb$ tcpdump -n -e -i eth0
+pcb$ tcpdump -n -e -i eth0 arp
 04:53:28.579430 02:00:00:00:77:01 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.77.0.2 (ff:ff:ff:ff:ff:ff) tell 10.77.0.1, length 28
 04:53:28.581295 02:00:00:00:77:02 > 02:00:00:00:77:01, ethertype ARP (0x0806), length 42: Reply 10.77.0.2 is-at 02:00:00:00:77:02, length 28
 ```
@@ -184,7 +241,19 @@ PING 10.77.0.2 (10.77.0.2) 56(84) bytes of data.
 3 packets transmitted, 0 received, 100% packet loss, time 2073ms
 ```
 
-The circling frames keep telling each switch that `pca` is behind a different port, so the answers are sent the wrong way. In the lab each cable takes a millisecond, which holds the storm at some ten thousand frames a second. Real switches forward millions a second, and that is why a real storm takes a building down.
+Why not? Ask `swb` once a second where `pca` lives:
+
+```text
+swb$ for i in 1 2 3 4 5 6; do bridge fdb show br br0 | grep 77:01; sleep 1; done
+02:00:00:00:77:01 dev link2 master br0
+02:00:00:00:77:01 dev link2 master br0
+02:00:00:00:77:01 dev link1 master br0
+02:00:00:00:77:01 dev link2 master br0
+02:00:00:00:77:01 dev link2 master br0
+02:00:00:00:77:01 dev link1 master br0
+```
+
+The circling frames keep telling the switch that `pca` is behind a different port, so the answers are sent the wrong way. The log of a bought switch calls this **MAC flapping**, and it names the two ports. That is the first line to look for in a storm. In the lab each cable takes a millisecond, which holds the storm at some ten thousand frames a second. Real switches forward millions a second, and that is why a real storm takes a building down.
 
 Now the repair. Turn the tree back on, and five seconds later one port is blocked again, the counters stand still, and the ping works:
 
@@ -519,9 +588,9 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | The whole network stops at once, all lights blink together | A loop | Unplug the cables between switches one by one. Look for a port that changed today |
 | A machine is unreachable for some minutes after being moved, then fine | An old entry in a table | `bridge fdb show`, or make the machine send something |
-| Short outages whenever someone plugs in a laptop | STP makes a new port wait 30 seconds | Mark ports for desks as edge ports (often called portfast) |
-| An address jumps between two ports in the log ("MAC flapping") | A loop, or the same address twice | Find out what is behind both ports |
-| Traffic takes a strange detour through an old switch | It was elected root | Set the priority on purpose |
+| No network for half a minute after a cable is plugged in | STP makes a new port wait 30 seconds | `bridge link` shows the port as `listening` or `learning`. Repair: mark ports for desks as edge ports (portfast) |
+| An address jumps between two ports in the log ("MAC flapping") | A loop, or the same address twice | `bridge fdb show`, several times: does the port change? Then find out what is behind both ports |
+| Traffic takes a strange detour through an old switch | It was elected root | `ip -d link show br0`: whose `root_port` is 0? Repair: a smaller priority for the switch in the middle |
 
 ## The paper behind this
 

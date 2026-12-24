@@ -128,7 +128,10 @@ test_that() { # test_that "what should work" COMMAND ...
   local what=$1; shift
   if "$@" > /dev/null 2>&1; then echo "  works        $what"; else echo "  DOES NOT     $what"; BAD=1; fi
 }
-nobody_can() { ! "$@"; }
+must_fail() { # must_fail "the good news" "the bad news" COMMAND ...: this one must NOT work
+  local good=$1 bad=$2; shift 2
+  if "$@" > /dev/null 2>&1; then echo "  OPEN         $bad"; BAD=1; else echo "  closed       $good"; fi
+}
 opens() { on "$1" curl -s -m 5 "$2" | grep -q "$3"; }          # opens MACHINE URL TEXT
 
 down() {
@@ -310,7 +313,7 @@ check2() {
   test_that "mia has the internet" opens mia http://203.0.113.50/ Weather
   test_that "tom opens the drawing server" opens tom http://10.5.10.5/ Drawings
   test_that "the workshop's machine has the internet" opens cnc http://203.0.113.50/ Weather
-  test_that "the workshop can NOT see the office" nobody_can opens cnc http://10.5.10.5/ Drawings
+  must_fail "the workshop does not see the office" "the workshop sees the office's drawings" opens cnc http://10.5.10.5/ Drawings
 }
 
 # ------------------------------------------------------------------ 3: a chain in containers
@@ -550,7 +553,7 @@ X
 six_clicks() { local i; for i in 1 2 3 4 5 6; do opens user "http://10.40.0.10/?$i" "17 orders" || return 1; done; }
 check5() {
   test_that "six clicks in a row, all good" six_clicks
-  test_that "a user can NOT reach the api directly" nobody_can on user nc -z -w 2 10.40.7.20 9000
+  must_fail "a user can't go past the web server" "a user reaches the api directly, past the web server" on user nc -z -w 2 10.40.7.20 9000
 }
 
 # ------------------------------------------------------------------ 6: two houses, one number

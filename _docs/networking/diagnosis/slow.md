@@ -98,7 +98,54 @@ The connection is there after 30 ms, and the first byte comes after two seconds.
 
 Say this in a way that can be checked: "One round trip takes 30 ms, and the answer begins after 1,900. In between, your server is working." With such a sentence nobody sends you back to the network department.
 
+And how does the one who runs the server find out what it is doing? The next section is for them.
+
 One trap: test **the same** request that is slow. The front page is fast, and the search is slow? Then measure the search.
+
+#### Processor, memory or disk?
+
+You are on the server now, and it is slow. One command shows nearly everything. `vmstat 1 5` prints a line each second. (The first line is the average since the start. Ignore it.) This is a machine with four processors that has nothing to do:
+
+```text
+web$ vmstat 1 3
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 0  0      0 2806976  23188 541692    0    0    15    25 1969    1 23 13 64  0  0  0
+ 0  0      0 2806976  23188 541732    0    0     0     0  361  166  1  2 98  0  0  0
+ 0  0      0 2809040  23188 541732    0    0     0     0  583  204  3  3 94  0  0  0
+```
+
+Six columns are enough. `r`: how many programs want a processor now. `b`: how many wait for the disk. `si` and `so`: memory that is being moved to the disk and back. `id`: percent of the time without work. `wa`: percent of waiting for the disk. Now the same machine with six programs that only calculate, and after that with four that write to the disk as fast as they can:
+
+```text
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 7  0      0 2807088  23188 541732    0    0     0   552 3218  639 99  1  0  0  0  0
+ 7  0      0 2808156  23196 541732    0    0     0    32 3446  859 97  3  0  0  0  0
+
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 1  4      0 2622892  35304 583700    0    0     0 602112 3462 1358 24 61  0 15  0  0
+ 6  0      0 2623144  35304 583716    0    0     0 410624 3151 1343 19 50  2 30  0  0
+```
+
+| What you see | The narrow place is | Who is it? |
+| --- | --- | --- |
+| `r` larger than `nproc` for a long time, `id` near 0 | The **processor** | `top`, the first line of the list |
+| `b` above 0, `wa` high, `bo` or `bi` large | The **disk** | `sudo iotop -o`. How long it takes: `iostat -dx 1`, columns `r_await` and `w_await` (milliseconds) |
+| `si` and `so` not 0, again and again | The **memory** is too small, and the disk has to help out | `top`, then the key M |
+| None of these, `id` high | Neither. The program **waits for somebody else** | `ss -tnp`: to whom is it connected? Then go on [along the chain](/networking/diagnosis/a-chain-of-machines/) |
+
+The last line is the most frequent one, and the one that surprises people: a slow server that is bored. More processors would change nothing.
+
+For a copy that is slow, there is one more test: each part by itself. What does the disk manage without a network, and what does the line manage without a disk?
+
+```text
+web$ dd if=/dev/zero of=/var/tmp/scratch bs=1M count=300 oflag=direct
+314572800 bytes (315 MB, 300 MiB) copied, 1.35403 s, 232 MB/s
+web$ dd if=/var/tmp/scratch of=/dev/null bs=1M iflag=direct
+314572800 bytes (315 MB, 300 MiB) copied, 0.327565 s, 960 MB/s
+```
+
+(`direct` means: without the help of the memory, otherwise you measure the memory. Take a folder on the disk in question, and delete the file afterwards.) `iperf3` measures the line, and it never touches a disk. The smaller of the two numbers is what a copy can reach at best. Mind the units: 232 *megabytes* per second are 1,856 megabits. If the copy is much slower than both, it is the program between them. It waits after each block, or it copies [one small file after the other](/networking/services/file-transfer/).
 
 ### Step 5: The transfer
 
@@ -137,7 +184,7 @@ laptop$ iperf3 -c 192.0.2.80 -t 5 -R
 
 The same line carried fifty when nothing was lost. And look at how brutal the root is: with **one** loss in a hundred it would still be only 5 Mbit/s, even on a line of a gigabit. So 1% loss is not "nearly fine". It is a disaster. Where it is lost is shown on the page about [mtr](/networking/tools/traceroute/), and why on the page about [intermittent faults](/networking/diagnosis/intermittent/).
 
-**No loss, not full, and still slow.** Then it is the window. Remember: speed is window divided by round trip. A program that never has more than 64 KB on the way gets 5 Mbit/s at 100 ms, however thick the line is.
+**No loss, not full, and still slow.** Then it is the window. Remember: speed is window divided by round trip. A program that never has more than 64 KB on the way gets 5 Mbit/s at 100 ms, however thick the line is. (In the recording below it is a little more, because Linux takes `-w 64K` generously.)
 
 You can build this case yourself. In a healthy lab, make the world bigger: `sudo ./netlab.sh run gw tc qdisc add dev eth0 root netem delay 80ms limit 10000` moves the web server to another continent. Then `-w 64K` lets `iperf3` behave like an old program with a small window:
 
@@ -172,9 +219,13 @@ So these three kinds of slow transfer can be told apart by two numbers:
 
 | `Retr` | Eight connections together | So it is | The repair |
 | --- | --- | --- | --- |
-| hardly any | no faster than one | The line is **full**, or simply narrow | Find out who fills it. A fair queue ([tc](/networking/tools/tc/)), or a thicker line |
+| hardly any, or many | no faster than one | The line is **full**, or simply narrow. Is it the speed that you pay for? Then all is well | Find out who fills it. A fair queue ([tc](/networking/tools/tc/)), or a thicker line |
 | many | much faster than one | The line **loses** packets | Find the place: cable, Wi-Fi, provider. No setting on your side heals it |
 | hardly any | much faster than one | The **window** is too small | A larger window, or several connections, or a program that does not wait |
+
+So begin with the second column. If one connection already gets everything that the line can carry, a high `Retr` is no illness. It is the full queue in front of the line, which throws away what doesn't fit. That is how TCP finds out how fast it may be. (The healthy line above had 235.)
+
+**"Find out who fills it"** is easily said. Three places tell you. `ss -tin` on a machine shows its own connections. `ip -s link` on the router, twice with ten seconds between, shows [which cable](/networking/link/switching/) the bytes come from. And the router's [flow records](/networking/services/monitoring/) say who it was, even yesterday.
 
 ### Half speed, exactly
 
@@ -191,6 +242,104 @@ Some numbers give the cause away at once:
 | Everything fast, one site slow | That site, or the way there. Try from another network |
 
 ## Practise
+
+### Five kinds of slow, five repairs
+
+Two scripts, both next to `netlab.sh`. The first one is your stopwatch. It loads the first megabyte of a large file and prints the four pieces of the time. Then it measures the line, once with one connection and once with eight:
+
+```bash
+# measure.sh: the first megabyte of a large file in four pieces, then the line itself
+on() { sudo ./netlab.sh run "$@"; }
+on laptop curl -4 -sS -m 60 -r 0-999999 -o /dev/null http://web.harbor.example/big.bin \
+  -w 'name %{time_namelookup}  connected %{time_connect}  first byte %{time_starttransfer}  all %{time_total}\n'
+for n in 1 8; do
+  echo "$n at the same time:"
+  on laptop iperf3 -c 192.0.2.80 -R -t 6 -P $n | grep 'sender\|receiver' | tail -n 2
+done
+```
+
+Run `bash measure.sh` in a healthy lab first, with `sudo ./netlab.sh run web iperf3 -s -D` before it, and write the result down. Without a healthy number, every number is a riddle:
+
+```text
+name 0.188424  connected 0.221012  first byte 0.268639  all 0.505050
+1 at the same time:
+[  5]   0.00-6.03   sec  37.0 MBytes  51.5 Mbits/sec   27             sender
+[  5]   0.00-6.00   sec  33.8 MBytes  47.2 Mbits/sec                  receiver
+8 at the same time:
+[SUM]   0.00-6.03   sec  37.5 MBytes  52.1 Mbits/sec   69             sender
+[SUM]   0.00-6.01   sec  33.6 MBytes  47.0 Mbits/sec                  receiver
+```
+
+The second script hides one of five causes. Save it as `hide-slow.sh`, copy it without reading it closely, and run it with `bash hide-slow.sh`:
+
+```bash
+lab="sudo ./netlab.sh"; on() { $lab run "$@"; }
+$lab fix > /dev/null 2>&1
+{ case $((RANDOM % 5)) in
+0) on laptop sh -c 'printf "nameserver 192.168.10.53\nnameserver 192.168.10.1\n" > /etc/resolv.conf' ;;
+1) $lab break loss ;;
+2) $lab break slow-line ;;
+3) on gw tc qdisc add dev eth0 root netem delay 80ms limit 10000
+   on web sysctl -w net.ipv4.tcp_wmem='4096 16384 32768' ;;
+4) sudo sed -i 's/^http {/http { limit_rate 250k;/' /run/netlab/nginx.conf
+   $lab reload nginx ;;
+esac
+on web iperf3 -s -D; } > /dev/null 2>&1
+echo 'The complaint: "The pictures from the web server take for ever."'
+```
+
+1. Run `bash measure.sh`, once. **Say which of the five kinds it is before you touch anything:** the name, a narrow line, a lossy line, a window, or the program.
+2. Name the machine on which you have to repair it.
+3. Repair it, and measure again. The numbers have to be the healthy ones.
+
+<details class="solution" markdown="1">
+<summary>The five pictures, and their repairs</summary>
+
+**`name 3.65`, and the line is perfect.** The time is gone before the first packet has left for the web server. `dig` on the laptop shows that the first name server is silent, and `/etc/resolv.conf` has a server in it that doesn't exist.
+
+```text
+laptop$ echo nameserver 192.168.10.1 > /etc/resolv.conf
+```
+
+**One connection 3.3, eight 21.8, and `Retr` is 71.** The line loses packets. Sometimes `name` or `connected` also shows whole seconds, because a lost question has to be asked again. Fifty pings to each station say where: clean up to 203.0.113.1, dirty behind it. The provider has to change a cable, and in the lab you are the provider:
+
+```text
+isp1$ tc qdisc replace dev eth1 root netem delay 9ms limit 1000
+isp2$ tc qdisc replace dev eth0 root netem delay 9ms limit 1000
+```
+
+**One connection 3.7, eight 3.0, `Retr` 0.** Eight are no faster than one. So the line is narrow, or it is full. Nobody else is using it, for the byte counters of the router stand still when you stop. The provider has set the wrong speed:
+
+```text
+isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 1000
+```
+
+**One connection 8.6, eight 44.5, `Retr` 0, and `connected` takes 0.11 instead of 0.03.** The server has moved far away, and a single connection doesn't have enough on the way. 32 KB per 106 ms is not much. Who is holding it back? The one who sends, so look at `web`:
+
+```text
+web$ sysctl net.ipv4.tcp_wmem
+net.ipv4.tcp_wmem = 4096	16384	32768
+web$ sysctl -w net.ipv4.tcp_wmem='4096 16384 4194304'
+```
+
+After it, one connection reaches 43.8. The distance stays, and so does the long first piece. No setting repairs geography. (The end of the page about [reused connections](/networking/transport/reusing-connections/) says how large the window has to be.)
+
+**The line is perfect, and `all` takes 4 seconds for one megabyte.** The first three pieces are healthy too. So the network could do it, and the program doesn't. Ask again, and it takes 4 seconds again, almost to the tenth. A line is never so regular. Somebody has decided this. Here it is a limit in the web server's settings:
+
+```text
+web$ grep -n limit_rate /run/netlab/nginx.conf
+```
+
+```bash
+sudo sed -i 's/ limit_rate 250k;//' /run/netlab/nginx.conf
+sudo ./netlab.sh reload nginx
+```
+
+This is the case in which most people order a faster line.
+
+</details>
+
+### Three more questions
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, start <code>iperf3 -s</code> on <code>web</code>, then <code>break loss</code> and later <code>break slow-line</code>. Both times, a download is slow. With which <strong>one</strong> number in the output of <code>iperf3 -R</code> do you tell them apart?</summary>

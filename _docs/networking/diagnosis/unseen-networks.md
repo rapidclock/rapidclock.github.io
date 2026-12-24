@@ -52,7 +52,7 @@ There is no `fix` and no `reveal`. If you have made a mess, `up` builds it again
 5. **Repair as little as possible.** One or two lines are enough each time (in number 2 it is four). If you need ten, you are repairing something that was not broken.
 6. **`check`**, and then the question that is not in the script: how do we prevent the next one?
 
-Allow yourself 45 minutes for each. If you are stuck, there are two hints. The first tells you *where to look*, the second *what to compare*.
+Allow yourself 45 minutes for each, and take them on six different days. If you are stuck, there are two hints. The first tells you *where to look*, the second *what to compare*.
 
 ### Network 1: the white page
 
@@ -257,7 +257,7 @@ On `r2`, the line for `vrrp` is missing. Somebody "tidied up", and took it for s
 r2$ nft insert rule inet filter input iifname lan ip protocol vrrp accept
 ```
 
-A few seconds later, `r2` hears that somebody with a higher priority is there, and gives the address back.
+(`insert` puts the rule at the top. `add` would put it at the end, [behind the line that drops everything](/networking/machines/firewalls/), and nothing would change.) A few seconds later, `r2` hears that somebody with a higher priority is there, and gives the address back.
 
 A wrong repair that would also calm things down: switch `r2` off. Then nothing breaks off any more, until the day when `r1` dies and nobody takes over.
 
@@ -314,7 +314,7 @@ Only 10.40.1.0/24 may ask the api. Somebody thought of the rule from the balance
 fw$ nft insert rule inet filter forward ip saddr 10.40.2.0/24 ip daddr 10.40.7.20 tcp dport 9000 accept
 ```
 
-As narrow as the old rule: this network, this machine, this port. With "allow everything to 10.40.7.20", the users could call the api as well, and `check` would object.
+As narrow as the old rule: this network, this machine, this port. And `insert` again, so that it stands in front of the `drop`. With "allow everything to 10.40.7.20", the users could call the api as well, and `check` would object.
 
 And why did "press reload" help? Because the next one in turn was `web1`. The people who looked at the new machine were right too: the program ran, and it did not crash. It waited.
 
@@ -384,12 +384,12 @@ And for the company? The real repair is another prefix for the *office*, one tha
 
 <details class="check">
 <summary>Build number 5 once more, and this time repair it wrongly on purpose: <code>nft insert rule inet filter forward ip daddr 10.40.7.20 accept</code>. What does <code>check</code> say, and why is that not only fussy?</summary>
-<p>"DOES NOT a user can NOT reach the api directly". The clicks work, and at the same time every user can now ask the api past the web server, with its passwords, limits and logs. A repair that opens too much is a new fault, and nobody will call you about this one.</p>
+<p>"OPEN: a user reaches the api directly, past the web server". The clicks work, and at the same time every user can now ask the api past the web server, with its passwords, limits and logs. A repair that opens too much is a new fault, and nobody will call you about this one.</p>
 </details>
 
 <details class="check">
 <summary>Now you. Take one of the six, and change something in it on the command line so that there is another fault. Give it to a colleague, or to yourself in a week.</summary>
-<p>Good ones: a wrong prefix length on one side of a cable. A default route on a server that points to the wrong router. MTU 1400 on one cable. Whoever can build a fault that is hard to find has understood where faults live.</p>
+<p>Good ones: a wrong prefix length on one side of a cable. A default route on a server that points to the wrong router. MTU 1400 on one cable. First write down the one command that shows your fault, and run it before and after you put it in: it must work before, and fail after. The same command proves the repair. (<code>check</code> only knows the old complaint, so it can't judge a fault of your own.) Whoever can build a fault that is hard to find has understood where faults live.</p>
 </details>
 
 ## Check yourself

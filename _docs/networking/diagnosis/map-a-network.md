@@ -41,6 +41,8 @@ The mistake is to start at the top left and look at every box. After three minut
 5. **What if this is gone?** Do this with every box that is there only once. You know this from [shapes of networks](/networking/design/topologies/).
 6. **What is not in the drawing?** Its date. Which VLANs run over which cable. Which ports a firewall lets through. Where the addresses come from.
 
+And if there are numbers in the drawing, check them. More about that below.
+
 After that you can say one sentence about the network, and this is the test: "Two floors and a server room, two cores route between them, two lines out, and floor 2 hangs on a single cable." If you can say it, you have understood it.
 
 ### Way two: make one
@@ -58,6 +60,8 @@ You have a laptop and a socket in the wall. Paper on the table, write everything
 | 7 | What are they called, and whose are they? | `dig +short -x ADDRESS`, `whois` | the same |
 | 8 | What do they do? | `nmap -F ADDRESS` | the same |
 | 9 | Which switch, which socket? | `lldpcli show neighbors` | `tcpdump`, see [All Commands](/networking/tools/reference/) |
+
+(In the lab, two of these are missing. For number 3, look into `/etc/resolv.conf`. For number 9, you may ask the switch itself: `sudo ./netlab.sh run sw1 bridge fdb show br br0` lists which hardware address is behind which socket.)
 
 Here are the two that bring the most, in the lab. The first one finds the neighbours:
 
@@ -91,6 +95,36 @@ How to read such a list as a map:
 - **The time jumps**: 9 ms, 26 ms. The two have a long cable between them. A large jump of 80 ms or more is an ocean.
 - **Names give away more than they should.** `fra-core2-ae1` is a core router in Frankfurt, on a bundle of cables.
 - **Each line shows only the near side** of a router. Its other addresses you find by coming from another direction.
+
+#### Which addresses belong to the same box?
+
+That last point is the difficult one. A router has an address on each of its legs, and traceroute shows only one of them. If you draw a box for every address, your map gets twice as many routers as there are. So ask from the other end as well:
+
+```text
+laptop$ traceroute -n -q 1 192.0.2.80
+ 1  192.168.10.1  2.926 ms
+ 2  203.0.113.1  16.812 ms
+ 3  198.51.100.2  54.910 ms
+ 4  192.0.2.80  55.158 ms
+web$ traceroute -n -q 1 203.0.113.2
+ 1  192.0.2.1  0.998 ms
+ 2  198.51.100.1  18.826 ms
+ 3  203.0.113.2  23.266 ms
+```
+
+There are seven addresses, and only three routers. One rule puts them together:
+
+> The last line before a machine, and the first line *from* this machine, are the same router.
+
+Before `web` stands 198.51.100.2, and `web` itself begins with 192.0.2.1. So these two are one box. It stands in the network of `web`, for it must have a leg there. Then work inwards. 198.51.100.1 and 198.51.100.2 are the two ends of one cable, for they are in the same small network. So 198.51.100.1 is the next box. From the laptop's side, the box in front of 198.51.100.2 was 203.0.113.1, so this is the same one. What remains is our own router, with 192.168.10.1 and 203.0.113.2:
+
+```text
+laptop --- .10.1 [gw] 203.0.113.2 --- 203.0.113.1 [isp1] 198.51.100.1
+                                                               |
+            web --- 192.0.2.1 [isp2] 198.51.100.2 -------------+
+```
+
+If the way there and the way back are not the same, the rule only holds for the two ends. In the middle, write a question mark until somebody has run `ip -br addr` on the box.
 
 ### Ask the machines themselves
 
@@ -128,6 +162,52 @@ Two drawings are better than one, because they answer different questions:
 - **The networks** (layer 3): only routers and prefixes, no switches. You need it for all questions of the kind "why can A not reach B?"
 
 Write on each line what is really there: the interface name on both sides, the prefix, the VLAN number, the speed. Mark everything you have only been **told** in another colour. And put the date on it.
+
+### Check the numbers of a plan
+
+A plan can be wrong before anybody has plugged in a cable, and you can see that at your desk. Write down the first and the last address of **every** block, one below the other, the far sites too. Then ask three questions. Do two blocks overlap? Does every router live in its own block? Does everybody have a line that leads to everybody else?
+
+This is the plan of a school: office 10.20.0.0/22, phones 10.20.3.0/24, computer labs 10.20.8.0/23 with the router 10.20.10.1, servers 10.20.24.0/24, and a branch in the next town with 10.20.16.0/20. It looks tidy. Can you find the three mistakes before the program does?
+
+```python
+# plan.py: compares every block with every other, and every router with its own block
+from ipaddress import ip_address, ip_network
+
+plan = {"office": ("10.20.0.0/22", "10.20.0.1"), "phones": ("10.20.3.0/24", "10.20.3.1"),
+        "labs": ("10.20.8.0/23", "10.20.10.1"), "servers": ("10.20.24.0/24", "10.20.24.1"),
+        "branch": ("10.20.16.0/20", "10.20.16.1")}
+
+blocks = {name: ip_network(block) for name, (block, _) in plan.items()}
+for name, (_, router) in plan.items():
+    block = blocks[name]
+    print(f"{name:8} {block[0]!s:11} to {block[-1]}")
+    if ip_address(router) not in block:
+        print(f"         its router {router} is not in there")
+    for other in blocks:
+        if other != name and block.subnet_of(blocks[other]):
+            print(f"         lies inside the block of {other}")
+```
+
+```text
+office   10.20.0.0   to 10.20.3.255
+phones   10.20.3.0   to 10.20.3.255
+         lies inside the block of office
+labs     10.20.8.0   to 10.20.9.255
+         its router 10.20.10.1 is not in there
+servers  10.20.24.0  to 10.20.24.255
+         lies inside the block of branch
+branch   10.20.16.0  to 10.20.31.255
+```
+
+Each of them has its own complaint, and none of the complaints says "address":
+
+| The mistake | What people say | Why |
+| --- | --- | --- |
+| The phones lie inside the office | "Some computers in the office have no internet. The others are fine" | Those with an address that begins with 10.20.3. Answers for them go to the phones, because the longer prefix wins |
+| The router of the labs isn't in their block | "In the lab we only reach each other" | A computer can only hand something to a router that is on its own cable |
+| The servers lie inside the *branch* | "The branch can't reach the servers", and in the head office all is well | In the branch, the servers look like neighbours. Everybody calls for them on the local cable, and nothing ever enters the tunnel |
+
+The third one is the meanest. In the head office, each command shows a healthy network. You have to stand in the branch and ask there: `ip route get 10.20.24.5`. (There is more about cutting blocks on the page about [addresses](/networking/ip/addresses-and-subnets/).)
 
 ### Compare it with the drawing
 
@@ -191,12 +271,12 @@ Cover the solutions. Say your answer aloud before you look, with the *reason*.
 2. `a` calls `b` on port 80, where a program listens. Which line decides about the answer? What does `a` see: "refused", "timed out" or "no route to host"?
 3. Now `b` calls `a`. It does not work either. Does `b` see the same message as `a`?
 4. Which **one** change repairs both?
-5. Somebody types a wrong address, 10.1.7.7. Where does the packet go? Follow it for six steps.
+5. On the server, somebody types a wrong address, 10.1.7.7. Where does the packet go? Follow it for six steps.
 
 <details class="solution" markdown="1">
 <summary>What the two drawings say</summary>
 
-**The hotel.** (1) The modem, `fw`, and the till, which has a card in the office and one in the cellar. The till is the danger: whoever gets into it stands behind the firewall, without having passed it. It was surely convenient for the backup. (2) `10.60.20.1/23` has 512 addresses, minus the first, the last and the router: 509. (3) Till and locks still work, because they are in the same network as reception and don't need a router. The nas does not. But the till can reach the nas, over its second card. (4) In two: the modem has to pass port 443 on to 192.168.178.2, and `fw` has to pass it on to 10.60.99.10 and allow it. But before you set it: a nas that is open to the whole internet is a bad idea, a [VPN](/networking/machines/tunnels-and-vpns/) is a better one. (5) No. The modem sees only its own small network, and `fw` is the only machine in it. So `fw` translates all addresses, and the modem translates them once more: NAT twice. (6) For example: may guests reach the office and the door locks? Can one guest reach the other? A drawing shows cables. The answer is in the firewall's rules.
+**The hotel.** (1) The modem, `fw`, and the till, which has a card in the office and one in the cellar. The till is the danger: whoever gets into it stands behind the firewall, without having passed it. It was surely convenient for the backup. (2) `10.60.20.1/23` has 512 addresses, minus the first, the last and the router: 509. And minus one for each access point, for these hang in the same network and have addresses too. So about 495. (3) Till and locks still work, because they are in the same network as reception and don't need a router. The nas does not. But the till can reach the nas, over its second card. (4) In two: the modem has to pass port 443 on to 192.168.178.2, and `fw` has to pass it on to 10.60.99.10 and allow it. But before you set it: a nas that is open to the whole internet is a bad idea, a [VPN](/networking/machines/tunnels-and-vpns/) is a better one. (5) No. The modem sees only its own small network, and `fw` is the only machine in it. So `fw` translates all addresses, and the modem translates them once more: NAT twice. (6) For example: may guests reach the office and the door locks? Can one guest reach the other? A drawing shows cables. The answer is in the firewall's rules.
 
 **The two shops.** (1) Yes, both. There: `default` to hq, and hq has the server on its own cable. Back: hq has a line for 10.1.0.0/16 and one for 10.2.0.0/24. The strange line on `rb` does not matter here.
 

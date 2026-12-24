@@ -51,7 +51,7 @@ At 600 Mbit/s, the 1,500 bytes themselves take 20. So the packet needs 20 micros
 
 The way out is to send more per turn. Modern Wi-Fi collects dozens of packets and sends them in one go, and at 40 packets per turn the same link delivers 480 Mbit/s. This works for downloads. A video call sends one small packet every 20 ms and has nothing to collect.
 
-As a rule of thumb, expect half of the number your laptop shows, and that is for all the devices together.
+Real traffic is a mixture of both: large downloads that fill a turn, and small packets that waste one. As a rule of thumb, expect about half of the number that your laptop shows. And that is not for your laptop. It is for all the devices on this channel *together*.
 
 ### Step 4: The far laptop
 
@@ -239,6 +239,94 @@ Connected to 02:00:00:00:00:00 (on wlan0)
 
 `signal` is what you compare with the table above. `tx bitrate` is the speed of the last turn, and changes from second to second. Leave the network with `kill $(cat wpa.pid)`, and `iw dev wlan0 link` says `Not connected.` again.
 
+### One access point, two networks
+
+An office wants two names in the air: `Harbor` for the staff, and `Harbor-Guests` for visitors, who must not see the printers. Do you need two access points on every floor? No. One radio can send out several names, and each name leads into [a VLAN of its own](/networking/link/vlans-and-bonding/). Between the access point and the switch, there is a single cable, and it is a **trunk**:
+
+```text
+  Harbor         )))                +---------------+
+                      [ ap ]========| switch swv    |--- pc1, pc3  VLAN 10
+  Harbor-Guests  )))     one cable, |               |--- pc2       VLAN 20
+                         10 and 20  +---------------+
+```
+
+The lab can do it, with the small network from the VLAN page. Build both with `sudo ./netlab.sh extra vlans` and `sudo ./netlab.sh extra wifi`. Then this script, `two-names.sh`, does what you would click together on the page of a bought access point:
+
+```bash
+#!/bin/bash
+# two-names.sh: one access point, two networks, one cable to the switch
+on() { sudo ./netlab.sh run "$@"; }
+# the cable: a trunk for both numbers, at both ends
+sudo ip link add up0 netns ap type veth peer name port5 netns swv
+on ap ip link add br0 type bridge vlan_filtering 1
+on ap ip link set br0 up
+for end in "swv port5" "ap up0"; do
+  set -- $end
+  on $1 ip link set $2 master br0 up
+  on $1 bridge vlan del dev $2 vid 1
+  for v in 10 20; do on $1 bridge vlan add dev $2 vid $v; done
+done
+# the radio: a second name beside the first
+sudo tee -a /run/netlab/wifi/hostapd.conf > /dev/null <<'H'
+bridge=br0
+
+bss=guests
+bssid=02:00:00:00:00:04
+ssid=Harbor-Guests
+bridge=br0
+wpa=2
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+wpa_passphrase=welcome aboard
+H
+on ap pkill hostapd; sleep 1
+on ap ip addr flush dev wlan0
+on ap hostapd -B -f /run/netlab/wifi/hostapd.log /run/netlab/wifi/hostapd.conf
+# each name leads into its own VLAN
+on ap bridge vlan del dev wlan0 vid 1
+on ap bridge vlan add dev wlan0 vid 10 pvid untagged
+on ap bridge vlan del dev guests vid 1
+on ap bridge vlan add dev guests vid 20 pvid untagged
+```
+
+Look at the three steps, for they are the same everywhere. The port on the switch must let both numbers pass, with tags. The access point must do the same on its side. And each name must be tied to one number. Here is the result, seen from the access point and from the air:
+
+```text
+ap$ bridge vlan show
+port              vlan-id
+wlan0             10 PVID Egress Untagged
+up0               10
+                  20
+br0               1 PVID Egress Untagged
+guests            20 PVID Egress Untagged
+sta$ iw dev wlan0 scan | grep '^BSS\|SSID: '
+BSS 02:00:00:00:00:00(on wlan0)
+	SSID: Harbor
+BSS 02:00:00:00:00:04(on wlan0)
+	SSID: Harbor-Guests
+```
+
+`wlan0` and `guests` are like the ports of two desks, and `up0` is the trunk. Each name has its own BSSID, although it is one box. Now a visitor joins, and gets an address from the guests' range:
+
+```text
+sta$ cd /run/netlab/wifi; wpa_passphrase Harbor-Guests 'welcome aboard' > guests.conf
+sta$ wpa_supplicant -B -i wlan0 -c guests.conf -f wpa.log -P wpa.pid
+sta$ ip addr add 10.0.20.50/24 dev wlan0; ip route add default via 10.0.20.1
+sta$ ping -c 1 10.0.20.12
+64 bytes from 10.0.20.12: icmp_seq=1 ttl=64 time=3.28 ms
+sta$ ping -c 1 10.0.10.11
+64 bytes from 10.0.10.11: icmp_seq=1 ttl=63 time=4.02 ms
+```
+
+(Only the lines with the answers are shown.) `pc2` is in VLAN 20 as well and answers as a neighbour, `ttl=64`. `pc1` is staff, and the answer has come through the router, `ttl=63`. This is the only door between the two, and the rule "guests may not go to 10.0.10.0/24" belongs [on this router](/networking/machines/firewalls/). (The lab's router has no rules, so the visitor gets through.) On the cable, the visitor's packets carry the number:
+
+```text
+swv$ tcpdump -t -e -n -i port5 icmp
+02:00:00:00:01:00 > 02:00:00:00:00:12, ethertype 802.1Q (0x8100), length 102: vlan 20, … 10.0.20.50 > 10.0.20.12: ICMP echo request, …
+```
+
+So if somebody says "on the guests' Wi-Fi I get no address, and the staff's works", you know where to look. The radio is fine, or the other name would not work either. Number 20 is missing somewhere: on the trunk at the switch, on the access point's side, or on the next trunk after it.
+
 On your own laptop, the same commands show your real network. `iw dev` prints the name of the interface, which is often `wlp` and some digits. `iw dev NAME link` and `sudo iw dev NAME scan` then show what you saw here, with a real signal and the neighbours' networks. On a Mac, hold the Option key and click the Wi-Fi symbol for the same numbers, or run `sudo wdutil info`.
 
 ## Build it by hand
@@ -367,7 +455,7 @@ two that do not
 - Line 1 is the price of a turn, and line 2 is the cure.
 - Four laptops, one of them slow: all four end up between 3 and 4 Mbit/s, and one uses 79% of the air.
 - Thirty laptops together get less than one alone, and half of all their attempts collide.
-- **Break it on purpose:** let `again` always choose from 16, whatever happened. Three laptops hardly notice. For the thirty, the share of collisions climbs. The doubling is what keeps a crowd from choking.
+- **Break it on purpose:** let `again` always choose from 16, whatever happened. Three laptops hardly notice. For the thirty, the share of collisions climbs from 53% to about 93%, and all together get 17 Mbit/s in place of 48. The doubling is what keeps a crowd from choking.
 
 ### Take it further
 

@@ -33,9 +33,11 @@ As long as "sometimes" is a feeling, you can't work with it. Let the computer tr
 while true; do
   printf '%s ' "$(date +%T)"
   curl -s -o /dev/null -m 10 -w '%{exitcode} %{remote_ip} %{time_connect} %{time_total}\n' https://web.harbor.example/
-  sleep 10
+  sleep 3
 done | tee attempts.txt
 ```
+
+(For a whole day, `sleep 60` is enough.)
 
 ```text
 14:48:20 0 192.0.2.80 0.264592 0.543216
@@ -88,7 +90,7 @@ web$ tcpdump -ni eth0 tcp port 80
 00:38:00.475358 IP 192.0.2.80.80 > 203.0.113.2.48352: Flags [.], seq 1:1449, ack 81, win 509, length 1448
 ```
 
-The question has arrived. The server answers with several large packets, and none is ever confirmed. So it sends the first piece, `seq 1:1449`, again: at 59.0, at 59.5, at 60.5, and it waits twice as long each time. It will go on like this for minutes, and the client sees nothing at all.
+(`length 2896` is larger than any packet on this line may be. The card cuts it into pieces of 1448 after tcpdump has seen it, which is [offloading](/networking/machines/cables-and-cards/).) The question has arrived. The server answers with several large packets, and none is ever confirmed. So it sends the first piece, `seq 1:1449`, again: at 59.0, at 59.5, at 60.5, and it waits twice as long each time. It will go on like this for minutes, and the client sees nothing at all.
 
 **The cure:** allow the ICMP message "too big" on every firewall. That is the provider's job here. Until they do it, help yourself, and make the packets smaller. Your own router can write a smaller size into the first packet of every connection (*MSS clamping*):
 
@@ -98,7 +100,9 @@ laptop$ curl -4 -m 20 -o /dev/null -sS -w '%{size_download} bytes in %{time_tota
 20000000 bytes in 3.674195 s
 ```
 
-Before this line, the same command brought 0 bytes in ten seconds. With a tunnel, a smaller MTU on the tunnel's card does the same.
+Before this line, the same command brought 0 bytes in ten seconds. Where does the 1360 come from? From the largest ping that gets through. Try smaller ones until it works: here it is `-s 1372`. Add 28 for the headers of ping, and you know that the line carries packets of 1400 bytes. Subtract 40 for the headers of IP and TCP, and that leaves 1360.
+
+You have helped yourself, but you have not healed the line. A ping with 1472 bytes still gets no answer, and `check` still complains about it. The new line only changes TCP. (QUIC and tunnels don't profit from it either.) What heals it is the provider's job. In the lab, you are the provider: `run isp1 nft delete table ip hide`, and the same on `isp2`, lets the message "too big" through again. With a tunnel, a smaller MTU on the tunnel's card does the same.
 
 {% include viz.html type="packet-walk" what="tcp" fault="blackhole" title="Small packets pass, and large ones vanish" %}
 
@@ -132,7 +136,7 @@ curl: (28) Connection timed out after 10002 milliseconds
 28 10.005578
 ```
 
-**The cure:** now it is an ordinary fault of one of the two. `traceroute -6` shows how far it gets, and the router behind the last line has a wrong route. (In the lab: `run isp1 ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2`.) What does not help is to switch off IPv6 on the laptop. Then the fault is still there, and nobody sees it any more.
+**The cure:** now it is an ordinary fault of one of the two. `traceroute -6` shows how far it gets, and the last router that answers, or the one behind it, has the wrong route. Ask both: `ip -6 route get`. (In the lab: `run isp1 ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2`.) What does not help is to switch off IPv6 on the laptop. Then the fault is still there, and nobody sees it any more.
 
 ### 4. It depends on who else is there
 
@@ -209,7 +213,7 @@ Something is full. It might be the line ([slow](/networking/diagnosis/slow/)), b
 | The number of open files | "Too many open files" in the log |
 | The pool of addresses | New devices get 169.254 addresses, and old ones work |
 
-**The test:** count, while it is bad. Compare with the same number when it is good.
+**The test:** count, while it is bad. Compare with the same number when it is good. If it is the line, `ip -s link` on the router shows how much goes through, and [flow records](/networking/services/monitoring/) show who it is, even hours later.
 
 **The cure** has two halves. Raise the limit, and you have peace today: `sysctl -w net.netfilter.nf_conntrack_max=262144` for the firewall, `ulimit -n` for the open files, a larger range for DHCP. But ask at once **who** uses so many. Usually it is one program that opens and never closes, and it fills the larger table as well, next month.
 
@@ -253,7 +257,7 @@ Clean up to the provider's first router, and dirty behind it. It is not your cab
 
 | It depends on | The sign | The quickest test |
 | --- | --- | --- |
-| 1 the size | connected, and then nothing | `ping -M do -s 1472`, then smaller |
+| 1 the size | connected, and then nothing | `ping -M do -s 1472`, then smaller. If it passes, look at [both ends](/networking/diagnosis/cannot-connect/): a firewall may see only half of the conversation |
 | 2 which one you get | exactly one in two, or one in three | ask each machine by itself |
 | 3 IPv4 or IPv6 | one program works, another does not | `curl -4`, `curl -6` |
 | 4 who else is there | a neighbour comes and goes | `arping -c 4`: two hardware addresses |
@@ -272,6 +276,68 @@ sudo tcpdump -ni eth0 -s 128 -C 100 -W 20 -w trap.pcap host 192.0.2.80
 Twenty files of 100 MB, and after that it starts again with the first. Agree on one thing with the person who has the fault: "When it happens, write down the time, to the second." This is the most valuable note in the whole search. Then you open the right file in [Wireshark](/networking/tools/wireshark/), and go to that second.
 
 ## Practise
+
+### Sometimes, and you don't know why
+
+Save this as `hide-some.sh` next to `netlab.sh`, and run it with `bash hide-some.sh`. It hides one of five of the causes above, and all you get is the complaint:
+
+```bash
+lab="sudo ./netlab.sh"
+$lab fix > /dev/null 2>&1
+case $((RANDOM % 5)) in
+0) $lab break mtu ;;
+1) $lab break ipv6-only-broken ;;
+2) $lab break duplicate-ip ;;
+3) $lab break loss ;;
+4) $lab run gw sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=20 ;;
+esac > /dev/null 2>&1
+echo 'The complaint: "Sometimes it works, and sometimes it does not."'
+```
+
+1. Write down the order in which you test, *before* you begin. Cheap tests first.
+2. Go through your list until one test says no. Say which of the seven it is, and on which machine you will repair it.
+3. Repair it. Prove it with the test that failed, and then with `sudo ./netlab.sh check`.
+
+<details class="solution" markdown="1">
+<summary>One good order, and the five repairs</summary>
+
+All the tests together take less than a minute, if they stand in this order:
+
+```bash
+for v in 4 6; do
+  sudo ./netlab.sh run laptop curl -$v -sS -m 6 -o /dev/null -w "IPv$v: %{exitcode} after %{time_total} s\n" https://web.harbor.example/
+done
+sudo ./netlab.sh run laptop ping -c 2 -M do -s 1472 192.0.2.80
+sudo ./netlab.sh run laptop arping -c 3 -I eth0 192.168.10.30
+sudo ./netlab.sh run laptop ping -c 50 -i 0.2 -q 192.0.2.80
+```
+
+**IPv4 gets a timeout and IPv6 works, and the ping with 1472 is lost.** Number 1, the size. Look at both results: the first one alone would lead you to number 3. HTTPS fails here even for a small page, because the server's certificate is already larger than one packet. The help is the line with `maxseg` on `gw`, and the cure is `nft delete table ip hide` on `isp1` and `isp2`.
+
+**IPv6 gets a timeout and IPv4 works, and the ping passes.** Number 3. `traceroute -6 -n 2001:db8:80::80` ends at your own router, and its route is right. So it is the next one:
+
+```text
+isp1$ ip -6 route get 2001:db8:80::80
+isp1$ ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2
+```
+
+**`arping` gets four answers to three questions, from two hardware addresses.** Number 4. The one that ends in `10:40` is the phone: `run phone ip address del 192.168.10.30/24 dev eth0`, and `ip neigh flush dev eth0` on the laptop.
+
+**Some of the fifty pings are lost.** Number 7. Three times fifty, one for each station: clean to 203.0.113.1, dirty behind it. The provider changes the cable: `tc qdisc replace dev eth1 root netem delay 9ms limit 1000` on `isp1`, and the same for `eth0` on `isp2`.
+
+**Everything is perfect.** Even `check` finds nothing, because every one of its tests is short. Then only the causes are left that no quick test can see: a break (5), or a crowd (6). Do the experiment with `nc` from number 5, or ask the router how long it remembers:
+
+```text
+gw$ sysctl net.netfilter.nf_conntrack_tcp_timeout_established
+net.netfilter.nf_conntrack_tcp_timeout_established = 20
+gw$ sysctl -w net.netfilter.nf_conntrack_tcp_timeout_established=432000
+```
+
+"I have tested everything, and it works" is not the end of the search. It is a finding: now you know that it depends on *time* or on *load*.
+
+</details>
+
+### Three more questions
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run <code>break mtu</code>. Then try <code>curl -4 http://192.0.2.80/</code> and <code>curl -4 -m 10 -o /dev/null http://192.0.2.80/big.bin</code>. Find the largest <code>ping -s</code> that gets through.</summary>

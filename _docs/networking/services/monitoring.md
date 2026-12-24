@@ -118,6 +118,56 @@ Clocks matter for more than comparing logs. With a wrong clock, [certificates](/
 
 [The lab](/networking/foundations/the-lab/) does not watch itself, unless you ask for it. `sudo apt install snmpd snmp rsyslog chrony softflowd nfdump` and `sudo ./netlab.sh extra watch` start all of it: the router answers questions and writes the telephone bill, `files` collects log lines and bills, and three computers offer the time. One of the three lies. None of it touches the clock of your own computer.
 
+### A test every minute
+
+The first of the four memories is the easiest one to build, and you can do it on your first day. It is a script that asks three stations and writes one line for each: your own router, the provider's first one, and a server far away. Save it as `/tmp/pings.sh`:
+
+```bash
+#!/bin/sh
+# pings.sh: one line for each station. Lost packets, and the average time.
+for station in 192.168.10.1 203.0.113.1 192.0.2.80; do
+  ping -c 5 -i 0.2 -W 1 -q "$station" | awk -F '[,/ ]+' \
+    -v head="$(date '+%F %T') $station" \
+    '/loss/ {lost = $6} /^rtt/ {ms = $8} END {print head, "lost", lost, ms, "ms"}'
+done
+```
+
+`awk` picks two numbers out of ping's last lines and prints them behind the time and the station. Now somebody has to start it every minute. On Linux this is the job of **cron**, and its timetable is opened with `crontab -e`. In the lab, put this line into it, with the folder of your `netlab.sh`:
+
+```text
+* * * * * cd /home/you/lab && sudo ./netlab.sh run laptop sh /tmp/pings.sh >> /tmp/pings.txt 2>&1
+```
+
+The five fields in front say when: minute, hour, day of the month, month, day of the week. A `*` means every. So `0 22 * * *` is every day at 22:00, and `*/5 * * * *` every five minutes. (Here `sudo` must not ask for a password. The simplest way is to put the line into the timetable of the administrator, `sudo crontab -e`.)
+
+In the second and the third minute, `files` was downloading as much as it could:
+
+```text
+$ cat /tmp/pings.txt
+2026-12-24 18:36:02 192.168.10.1 lost 0% 3.636 ms
+2026-12-24 18:36:03 203.0.113.1 lost 0% 7.921 ms
+2026-12-24 18:36:04 192.0.2.80 lost 0% 29.680 ms
+2026-12-24 18:37:02 192.168.10.1 lost 0% 0.726 ms
+2026-12-24 18:37:03 203.0.113.1 lost 0% 117.085 ms
+2026-12-24 18:37:04 192.0.2.80 lost 0% 173.364 ms
+2026-12-24 18:38:02 192.168.10.1 lost 0% 1.815 ms
+2026-12-24 18:38:03 203.0.113.1 lost 0% 15.956 ms
+2026-12-24 18:38:04 192.0.2.80 lost 0% 38.484 ms
+2026-12-24 18:39:02 192.168.10.1 lost 0% 1.096 ms
+2026-12-24 18:39:02 203.0.113.1 lost 0% 6.132 ms
+2026-12-24 18:39:03 192.0.2.80 lost 0% 26.006 ms
+```
+
+At 18:37, your own router answers as quickly as ever, and everything behind it takes seventeen times as long. So the queue is between the two: on the line to the provider. That is why there are three stations and not one. Tomorrow, when somebody says "yesterday evening it was terrible", you have the minute.
+
+Three things about cron catch everybody once:
+
+- **It knows nothing about your shell.** Its `PATH` is short, and variables such as a [proxy](/networking/services/proxies/) are not set. Write whole paths.
+- **Nobody sees its output.** What a job prints is sent by mail to the owner of the timetable, if the machine can send mail at all. `MAILTO=you@harbor.example` in the first line of the timetable says to whom. So a good alarm prints *nothing* when all is well, and then every mail means something.
+- **A job that doesn't run is silent too.** Look now and then whether the file is still growing.
+
+(Take the line out again when you have finished.)
+
 ### Ask the router
 
 `snmpget` asks for one value. What is your name?

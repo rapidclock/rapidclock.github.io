@@ -32,7 +32,7 @@ There is a better way, and it does not need more knowledge. It needs an **order*
 - **Since when?** What happened shortly before? Nearly always, somebody has changed something.
 - **Always?** Every time, sometimes, only with large files, only in the morning?
 
-Now it says: "On the laptop, the old till program says *connection timed out* for `web.harbor.example`, since ten past nine, every time." Then reproduce it, as a single command:
+Now it says: "On the laptop, the old till program says *connection timed out* for `web.harbor.example`, since ten past nine, every time." Then reproduce it, as a single command. (If you want to type along, `sudo ./netlab.sh break firewall` puts exactly this fault into the lab. Try to forget the name.)
 
 ```text
 laptop$ curl -4 -sS -m 10 https://web.harbor.example/
@@ -63,6 +63,7 @@ In our case:
 laptop$ ping -c 3 -W 1 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=26.0 ms
+…
 ```
 
 ```text
@@ -75,7 +76,7 @@ laptop$ curl http://192.0.2.80/
 <h1>Harbor</h1>
 ```
 
-Same laptop, same server, same second. Ping comes through, port 80 comes through, port 443 does not. With three commands you have cleared the laptop, both routers, all cables, the provider and the server's power supply. **What is left is something that knows what a port is.**
+Same laptop, same server, same second. Ping comes through, port 80 comes through, port 443 does not. With three commands you have cleared *the way*: the cables, the routes, the provider's line, the server's power supply. Not the machines on it, mind you. Any of these routers can still have a rule. **What is left is something that knows what a port is.**
 
 ### Step 3: Draw the path
 
@@ -114,7 +115,7 @@ Not every answer is worth the same.
 
 - **An answer proves a lot.** If the server answers a ping, then the way there works, the way back works, and the server is running. All of it at once.
 - **Silence proves almost nothing.** The question may have been lost, or the answer. Or somebody has decided not to answer pings. So never conclude from a single silence. Ask in another way.
-- **A refusal is an answer.** `Connection refused` came from somebody. The network is fine, all the way.
+- **A refusal is an answer.** `Connection refused` came from somebody. Nearly always it was the machine itself, and then the network is fine, all the way. But a firewall in between can say it in the machine's name. `tcpdump` on the server decides: did the question ever arrive?
 - **What a machine believes is not what is true.** A routing table can be wrong. A diagram usually is.
 
 When what they say does not fit together, [listen](/networking/tools/tcpdump/). Packets do not lie. Put yourself in the middle here too: if the packet is seen in front of the router and not behind it, you have your place.
@@ -220,14 +221,14 @@ Start in the middle if you like: if number 5 works, 1 to 4 are fine too, because
 
 <details class="check">
 <summary>You suspect that the server's firewall blocks you. Which observation would prove you <em>wrong</em>?</summary>
-<p>If the same port also fails when you try it on the server itself. Or if tcpdump on the server never sees your packet arrive. In both cases the server's firewall has nothing to do with it.</p>
+<p>If tcpdump on the server never sees your packet arrive: tcpdump listens in front of the firewall, so the packet was lost before. Or if the port says "refused" on the server itself: then nobody is listening. (A <em>timeout</em> on the server itself proves nothing for you. A firewall can block the machine's own attempts too.)</p>
 </details>
 
 ## Check yourself
 
 <details class="check">
 <summary>Why is "refused" better news than "timed out"?</summary>
-<p>Because it is an answer. The packet has reached the machine, and the machine's answer has reached you. Everything between you is working, and what is missing is only the program. With "timed out", you know nothing of this kind.</p>
+<p>Because it is an answer. Nearly always, the packet has reached the machine, and the machine's answer has reached you. So everything between you is working, and only the program is missing. In the rare other case, a firewall has answered, and that is a clear trace too. With "timed out", you know nothing of this kind.</p>
 </details>
 
 <details class="check">

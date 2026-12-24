@@ -5,7 +5,7 @@ description: The most common complaint of all, as a path with five gates. The me
 level: Intermediate
 time: 60 min
 prereqs:
-  - /networking/diagnosis/error-messages/
+  - /networking/diagnosis/the-method/
   - /networking/tools/netcat/
   - /networking/tools/tcpdump/
 next:
@@ -93,6 +93,27 @@ sudo traceroute -n -T -p 443 192.0.2.80
 sudo traceroute -n -e -P tcp -p 443 192.0.2.80
 ```
 
+This is how it looks with `break firewall`, first with the port that fails and then with one that works:
+
+```text
+laptop$ traceroute -n -T -p 443 -m 6 -q 1 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  192.168.10.1  4.514 ms
+ 2  *
+ 3  *
+ 4  *
+ 5  *
+ 6  *
+laptop$ traceroute -n -T -p 80 -m 6 -q 1 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  192.168.10.1  1.196 ms
+ 2  203.0.113.1  12.910 ms
+ 3  198.51.100.2  48.986 ms
+ 4  192.0.2.80  50.388 ms
+```
+
+Who is guilty, if the last answer comes from 192.168.10.1? **The last one that answers, or the next one.** A router answers traceroute *before* it looks at its rules for passing on. So its own firewall may have swallowed the packet (as here), or it was sent on properly and died one station further. Look at both: `tcpdump` on the last one that answers shows whether the packet leaves it.
+
 **And in the end, listen in two places.** Everything up to here was a guess about silence. If you can get to both ends, two windows with tcpdump decide it:
 
 ```bash
@@ -133,7 +154,7 @@ IP 192.0.2.80.443 > 203.0.113.2.34342: Flags [S.]
 
 At the laptop there is only `[S]`, and again, and again. From here you cannot know more. But at the server, in the same seconds, `[S]` arrives, and `[S.]` goes out. The server is working. **The way there is fine, and the way back is broken.** Nobody would have found that from the laptop.
 
-This picture always has one of five shapes:
+As long as there is no connection, this picture always has one of five shapes:
 
 | At the client | At the server | The fault is |
 | --- | --- | --- |
@@ -146,6 +167,43 @@ This picture always has one of five shapes:
 In the third shape, one question on the server separates the reasons: `ip route get 203.0.113.2`, with the address that it has seen as the sender. If it says "Network is unreachable", the server would like to answer and does not know where to. If it names a way, look at the server's own firewall with `nft list ruleset`.
 
 And look at the **sender's address** when it arrives at the server. If it is still a private one such as 192.168.10.20, the [NAT](/networking/ip/nat/) has not done its work, and the answer goes into the void.
+
+#### Connected, and then silence
+
+There is a harder case. `nc` says "succeeded", and then nothing comes. The first three packets have passed, so the way is fine in both directions, and still the conversation dies. Two causes look the same from your chair, and the server's window tells them apart. The laptop asks for a page over port 80. (With names in place of the addresses, and only the flags and the length.)
+
+```text
+== laptop                         == web
+laptop > web  [S]                 laptop > web  [S]
+web > laptop  [S.]                web > laptop  [S.]
+laptop > web  [.]                 laptop > web  [.]
+laptop > web  [P.] length 80      laptop > web  [P.] length 80
+web > laptop  [.]                 web > laptop  [.]
+                                  web > laptop  [.] length 1448
+                                  web > laptop  [.] length 1448
+                                  web > laptop  [.] length 1448
+```
+
+The question has arrived. The server repeats a **full-size** packet, and it never reaches the laptop. Small ones pass, large ones don't: this is the [packet size](/networking/diagnosis/intermittent/) (`break mtu`). And now the other one:
+
+```text
+== laptop                         == web
+laptop > web  [S]                 laptop > web  [S]
+web > laptop  [S.]                web > laptop  [S.]
+laptop > web  [.]
+laptop > web  [P.] length 73
+laptop > web  [P.] length 73
+laptop > web  [P.] length 73
+web > laptop  [S.]                web > laptop  [S.]
+```
+
+The question is only 73 bytes long, and it never arrives. The server doesn't even know that the connection stands, and repeats its `S.` So somebody in between has let the *first* packet pass and stops everything after it. That is what a firewall with a memory does if it sees **only one half of the conversation**: the way there leads through it, and the way back doesn't. It has never seen the `S.`, so the third packet makes no sense to it, and it throws it away as `invalid`. Draw both ways, there and back, with `ip route get` on every router. They must pass the same firewall, or none.
+
+| At the client | At the server | The fault is |
+| --- | --- | --- |
+| Connected, asks, waits | The question arrives, and a packet of 1448 bytes is repeated | The packet size, on the way back |
+| Connected, asks, repeats the question | The question never arrives, and `S.` is repeated | A firewall that sees only one half. Two different ways |
+| Connected, asks, waits | The question arrives, and nothing is sent | The program is thinking: gate 5 |
 
 **The repair** belongs to the place that you have found. On the way there or in between: the rule, on the router that has it. On the way back: the missing route, on the last router that still has the answer. On the server: its rule or its default route. The commands are on the pages about [nft](/networking/tools/nft/) and [ip](/networking/tools/ip/), and you will need them in the exercise below.
 
@@ -168,7 +226,7 @@ sudo lsof -nP -iTCP -sTCP:LISTEN
 ```
 
 - **The port is not in the list.** The program is not running. Read its log before you start it again: `journalctl -u nginx -n 30`, and then `sudo systemctl start nginx`. (In the lab it is `sudo ./netlab.sh start nginx`.)
-- **It says `127.0.0.1:443`.** It listens only for its own machine. Set it to `0.0.0.0` or `[::]` in its settings, and **restart** the program. For nginx, a reload is not enough here.
+- **It says `127.0.0.1:443`.** It listens only for its own machine. Set it to `0.0.0.0` or `[::]` in its settings, and **restart** the program. For nginx, a reload is not enough here. (Try it: `sudo ./netlab.sh break localhost-only`. The settings of the lab's nginx are in `/run/netlab/nginx.conf`, and `sudo ./netlab.sh restart nginx` is the restart. `check` tells you whether you got all four lines.)
 - **It says `0.0.0.0:443`, and you are still refused.** Then you are not talking to this machine. Check the number, a port forwarding, a load balancer. Or there is a rule with `reject with tcp reset`.
 - **In a container** the program sees its own network, not yours. Is the port published? If it says `127.0.0.1` inside the container, publishing does not help. See [container networks](/networking/machines/container-networks/).
 

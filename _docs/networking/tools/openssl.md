@@ -62,6 +62,8 @@ DONE
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
+(About ten lines are left out above. One of them sounds frightening and isn't: `Secure Renegotiation IS NOT supported`. TLS 1.3 has simply given up renegotiation.)
+
 Two parts of the command are easy to forget:
 
 - **`-servername`** says which name you want. One server often has many sites with many certificates. With a name behind `-connect`, openssl sends this name by itself. With an *address* there it can't, and you may be shown the wrong certificate and go looking for a fault that does not exist. So make it a habit.
@@ -256,6 +258,11 @@ Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options
 - **"A valid certificate means that the site is honest."** It means that you are really talking to the owner of this name. The owner may still be a crook.
 
 ## Practise
+
+<details class="check">
+<summary>Let the lab choose: <code>sudo ./netlab.sh break $(shuf -n 1 -e expired-cert half-chain) &gt; /dev/null</code>. Look at <code>www.harbor.example:443</code> from the laptop. What is wrong, and who has to do what?</summary>
+<p>Code 10, and a <code>NotAfter</code> in the past: the certificate has expired. The owner of the server has to renew it, and then reload the web server. Code 20 or 21, and an <code>i:</code> line with an authority whose certificate isn't sent: the owner has to install the full chain. In both cases it is the server, and nothing on your laptop has to change. <code>bash alarm.sh</code> before and after <code>sudo ./netlab.sh fix</code> proves it.</p>
+</details>
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run the one-line check for <code>192.0.2.80:443</code> without <code>-servername</code>. Do you get the same certificate? What would happen with a server that has fifty sites?</summary>

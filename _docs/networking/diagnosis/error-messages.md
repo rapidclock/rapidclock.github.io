@@ -41,7 +41,7 @@ It took no time at all, because no packet has left the laptop. (Put the route ba
 
 ```text
 laptop$ curl http://192.0.2.80:81/
-curl: (7) Failed to connect to 192.0.2.80 port 81 after 124 ms: Couldn't connect to server
+curl: (7) Failed to connect to 192.0.2.80 port 81 after 36 ms: Couldn't connect to server
 ```
 
 After about one round trip. The server itself says: nobody lives on port 81.
@@ -150,22 +150,40 @@ This is a rule with a wide reach: **a server is somebody's client.** The web ser
 
 ### When the connection is there, and then ends
 
-To see all three endings yourself, you need a server with bad manners. Save this next to `netlab.sh`, start it with `sudo ./netlab.sh run web python3 $PWD/rude.py reset`, and stop it with Ctrl+C before you try the next one:
+To see all the endings yourself, you need a server with bad manners. Save this next to `netlab.sh`, start it with `sudo ./netlab.sh run web python3 $PWD/rude.py crash`, and stop it with Ctrl+C before you try the next one:
 
 ```python
-# rude.py: three ways to be a bad server. rude.py reset | hangup | silent
-import socket, struct, sys, time
+# rude.py: four ways to be a bad server. rude.py crash | hangup | reset | silent
+import os, socket, struct, sys, time
 
 door = socket.create_server(("", 8081))
 while True:
     guest, _ = door.accept()
     guest.recv(1000)                      # the request arrives, and then ...
+    if sys.argv[1] == "crash":
+        os.abort()                        # ... the program dies in the middle of its work
     if sys.argv[1] == "silent":
-        time.sleep(60)                    # ... the program hangs
-    if sys.argv[1] == "reset":            # ... the program crashes
+        time.sleep(60)                    # ... it hangs
+    if sys.argv[1] == "reset":            # ... it cuts the line
         guest.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
     guest.close()                         # ... it hangs up without a word
 ```
+
+With `crash`, and with `hangup`:
+
+```text
+laptop$ curl http://192.0.2.80:8081/
+curl: (52) Empty reply from server
+```
+
+The same message twice, for a program that has died in the middle of its work, and for one that has decided to say nothing. Your machine can't tell them apart, because the kernel over there says goodbye politely even for a dead program. Ask a second time. After the crash, nobody listens any more:
+
+```text
+laptop$ curl http://192.0.2.80:8081/
+curl: (7) Failed to connect to 192.0.2.80 port 8081 after 36 ms: Couldn't connect to server
+```
+
+(In real life, a service manager starts it again within a second, and then only its log knows.)
 
 With `reset`:
 
@@ -174,16 +192,7 @@ laptop$ curl http://192.0.2.80:8081/
 curl: (56) Recv failure: Connection reset by peer
 ```
 
-The connection was made. Then somebody cut it off with a reset. This is a program that has crashed, or a firewall or balancer in between that has forgotten the connection.
-
-With `hangup`:
-
-```text
-laptop$ curl http://192.0.2.80:8081/
-curl: (52) Empty reply from server
-```
-
-This time it hung up politely, but without a word. The program is there and has decided to say nothing. Look in its log.
+The connection was made, and then somebody cut it off without a goodbye. This is a firewall or balancer in between that has forgotten the connection, or a program that stopped before it had read all that you had sent.
 
 With `silent`:
 
@@ -194,7 +203,7 @@ curl: (28) Operation timed out after 4002 milliseconds with 0 bytes received
 
 And this time the connection stands, and nothing comes. Pay attention to the wording: **"Operation timed out"** with "0 bytes received" is not the same as "**Connection** timed out". The connection was there! The program over there is hanging, or a large packet can't get through.
 
-SSH has its own version of this. `Connection closed by remote host` before you were asked for anything: the server has refused you on purpose, or it has no more room. `Permission denied (publickey)`: the network is fine, your key is not. `Host key verification failed`: somebody else is answering at this address. Take this one seriously, and find out why.
+SSH has its own version of this. `Connection closed by remote host` before you were asked for anything: the server has refused you on purpose, or it has no more room. `Permission denied (publickey)`: the network is fine, your key is not. `Host key verification failed`: another machine is answering at this address, or the same one has been installed again. The second is far more frequent. Take it seriously all the same, and [ask the person who runs it](/networking/services/ssh/) before you delete the old key.
 
 ### When programs hide it
 

@@ -197,35 +197,42 @@ It is still an error. But it comes earlier, it is honest, and it names the guilt
 
 ### Step 6: Slow work, or a long queue?
 
-A question can be slow for two reasons: it takes long, or it has to wait until others are finished. The repairs are opposites, so look closely. `data` needs 1 second for each question, and can work on 2 at the same time. Eight visitors come at once:
+A question can be slow for two reasons: it takes long, or it has to wait until others are finished. The repairs are opposites, so look closely. `data` needs 1.2 seconds for each question, and can work on 2 at the same time. Six visitors come at once:
 
 ```text
-data$ sed -i 's/^thinks .*/thinks   = 1/; s/^places .*/places   = 2/' /run/netlab/cloud/data.conf
+data$ sed -i 's/^thinks .*/thinks   = 1.2/; s/^places .*/places   = 2/' /run/netlab/cloud/data.conf
 $ sudo ./netlab.sh restart data
-laptop$ for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' http://192.0.2.90/price/tea & done; wait
-200 after 1.933102 s
-200 after 1.993033 s
-200 after 2.900763 s
-200 after 2.892256 s
-200 after 3.946726 s
-200 after 3.901938 s
-200 after 4.887194 s
-200 after 4.950517 s
+laptop$ for i in 1 2 3 4 5 6; do curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' http://192.0.2.90/price/tea & done; wait
+200 after 1.838026 s
+200 after 2.094757 s
+200 after 3.242920 s
+200 after 3.462725 s
+200 after 4.305821 s
+200 after 4.144315 s
 $ tail -q -n 1 /run/netlab/cloud/app.log /run/netlab/cloud/data.log
-16:38:25 id=2b53fc2f /price/tea 200 total=4.129 queue=0.000 data=4.129
-16:38:25 id=2b53fc2f tea total=3.997 queue=2.995
+18:21:34 id=7adff1de /price/tea 200 total=3.717 queue=0.000 data=3.717
+18:21:34 id=7adff1de tea total=3.608 queue=2.407
 ```
 
-The staircase is the sign of a queue: always two finish together, then the next two. The last visitor has waited 3 seconds for one second of work. `queue` in the log says so. If a program doesn't log this number, all you see is "the database takes 4 seconds", and somebody will spend a week on making a question faster that only takes one.
+The staircase is the sign of a queue: always two finish together, then the next two. The last visitor has waited 2.4 seconds for 1.2 seconds of work. `queue` in the log says so. If a program doesn't log this number, all you see is "the database takes 4 seconds", and somebody will spend a week on making a question faster that only takes one.
 
-Now the same crowd, and only `app` is different. It asks no more than 2 questions at the same time:
+Now let `app` ask no more than 2 questions at the same time, and send eight visitors:
 
 ```text
 app$ sed -i 's/^places .*/places   = 2/' /run/netlab/cloud/app.conf
 $ sudo ./netlab.sh restart app
+laptop$ for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' http://192.0.2.90/price/tea & done; wait
+200 after 1.439421 s
+200 after 1.477155 s
+200 after 2.435030 s
+200 after 2.642548 s
+200 after 3.563730 s
+200 after 3.360539 s
+200 after 4.507167 s
+200 after 4.415396 s
 ```
 
-The visitors see the same staircase. But the queue is somewhere else, and with a small program that does the subtraction for us, you see it at a glance. Save it as `chain.py`. Without any files it shows you the examples from above.
+The visitors see the same kind of staircase, with one step more. But the queue is somewhere else, and with a small program that does the subtraction for us, you see it at a glance. Save it as `chain.py`. Without any files it shows you the examples from above.
 
 ```python
 import re
@@ -256,10 +263,10 @@ def read(text):
     found = {}
     for line in text.splitlines():
         numbers = dict(re.findall(r"(total|app|queue|data)=([\d.]+)", line))
-        if numbers:
-            number = re.search(r"id=(\S{8})", line)[1]
-            found.setdefault(number, []).append({k: float(v) for k, v in numbers.items()})
-            found[number][-1]["code"] = (re.search(r" ([1-5]\d\d) ", line) or " -")[1]
+        number = re.search(r"id=(\w{8})", line)        # a health check has none
+        if numbers and number:
+            found.setdefault(number[1], []).append({k: float(v) for k, v in numbers.items()})
+            found[number[1]][-1]["code"] = (re.search(r" ([1-5]\d\d) ", line) or " -")[1]
     return found
 
 
@@ -269,7 +276,7 @@ def cut(front, app, data):
     if app:
         parts[1] -= app["total"]
         parts += [app["queue"], app["total"] - app["queue"] - app["data"], app["data"]]
-    if data:
+    if app and data:
         parts[4] -= data["total"]
         parts += [data["queue"], data["total"] - data["queue"]]
     return parts
@@ -277,6 +284,8 @@ def cut(front, app, data):
 
 def verdict(parts, front, app):
     """Whoever has no line has never heard of it. Otherwise: the longest part."""
+    if app and app["data"] == 0:
+        return "app itself. It never asked data"
     if len(parts) < 7:
         return NAMES[len(parts) - 1] + f". {'data' if app else 'app'} has no line about it"
     text = NAMES[parts.index(max(parts))]
@@ -305,43 +314,43 @@ id       code  total |  front  way 1  queue    app  way 2  queue   data
 88d6db19 503    0.07 |   0.00   0.06   0.00   0.00   0.01                between app and data. data has no line about it
 ```
 
-`way 1` and `way 2` are the parts between two machines. Like you, the program can only know what has been written, so let the last requests finish before you run it. You recognise Step 2, Step 5 and the stopped database. And this is the crowd, once with 2 places in `app`, and once with 8:
+`way 1` and `way 2` are the parts between two machines. Like you, the program can only know what has been written, so let the last requests finish before you run it. You recognise Step 2, Step 5 and the stopped database. And this is the crowd of eight, with 2 places in `app`:
 
 ```text
 $ python3 chain.py /run/netlab/cloud/{front,app,data}.log
 id       code  total |  front  way 1  queue    app  way 2  queue   data
-0a89ba08 200    1.28 |   0.00   0.13   0.00   0.00   0.14   0.00   1.01  data itself
-ce093616 200    1.30 |   0.00   0.15   0.00   0.00   0.15   0.00   1.00  data itself
-aadafe71 200    2.23 |   0.00   0.08   1.13   0.00   0.02   0.00   1.00  the queue in app
-a9c588b0 200    2.33 |   0.00   0.15   1.15   0.00   0.03   0.00   1.00  the queue in app
-48c3f463 200    3.29 |   0.00   0.15   2.12   0.00   0.03   0.00   1.00  the queue in app
-7e517bf5 200    3.30 |   0.00   0.16   2.10   0.00   0.02   0.00   1.02  the queue in app
-80f53b56 200    4.72 |   0.00   0.23   3.12   0.00   0.14   0.00   1.24  the queue in app
-82b25804 200    4.72 |   0.00   0.22   3.10   0.00   0.13   0.00   1.26  the queue in app
+266687bf 200    1.35 |   0.00   0.03   0.00   0.00   0.11   0.00   1.20  data itself
+5ce04122 200    1.39 |   0.00   0.04   0.00   0.00   0.16   0.00   1.20  data itself
+62e1432b 200    2.33 |   0.00   0.06   0.98   0.01   0.06   0.00   1.22  data itself
+46191636 200    2.53 |   0.00   0.07   1.15   0.00   0.10   0.00   1.20  data itself
+b65c3bc4 200    3.26 |   0.00   0.03   2.00   0.00   0.03   0.00   1.20  the queue in app
+872869fc 200    3.47 |   0.00   0.02   2.18   0.00   0.07   0.00   1.20  the queue in app
+e0401e83 200    4.42 |   0.00   0.02   3.18   0.00   0.02   0.00   1.20  the queue in app
+f2e5ec70 200    4.31 |   0.00   0.02   3.06   0.00   0.02   0.00   1.21  the queue in app
 ```
 
 "The queue is in `app`, so give `app` more places!" This is the most tempting repair of all. Set `places` back to 8, restart `app`, and send the crowd again:
 
 ```text
-4965bb5b 200    1.34 |   0.00   0.12   0.00   0.00   0.21   0.00   1.01  data itself
-cca8bf2f 200    1.43 |   0.00   0.19   0.00   0.00   0.23   0.00   1.01  data itself
-def12b94 200    2.23 |   0.00   0.05   0.00   0.00   0.17   1.01   1.00  the queue in data
-10021241 200    2.23 |   0.00   0.06   0.00   0.00   0.15   1.02   1.00  the queue in data
-e74d5c82 200    3.37 |   0.00   0.15   0.00   0.00   0.20   2.01   1.00  the queue in data
-e210ec40 200    3.21 |   0.00   0.09   0.00   0.00   0.12   2.00   1.00  the queue in data
-6574f2e3 503    4.16 |   0.00   0.09   0.00   0.00   0.06   3.00   1.00  the queue in data
-3b574c37 503    4.19 |   0.00   0.08   0.00   0.00   0.12   2.99   1.00  the queue in data
+195955d3 200    1.39 |   0.00   0.09   0.00   0.00   0.09   0.00   1.21  data itself
+e7526c07 200    1.27 |   0.00   0.05   0.00   0.00   0.01   0.00   1.20  data itself
+b652cd8f 200    2.22 |   0.00   0.03   0.00   0.00   0.02   0.98   1.20  data itself
+e346e7c4 200    2.31 |   0.00   0.03   0.00   0.00   0.02   1.06   1.20  data itself
+e64579bd 200    3.36 |   0.00   0.03   0.00   0.00   0.03   2.10   1.20  the queue in data
+adc94d6e 200    3.22 |   0.00   0.03   0.00   0.00   0.03   1.95   1.21  the queue in data
+7df544d9 503    4.06 |   0.00   0.03   0.00   0.00   0.00   3.04   1.20  the queue in data
+35b0dac9 503    4.03 |   0.00   0.02   0.00   0.00   0.00   2.99   1.20  the queue in data
 ```
 
-Nobody is served faster. The queue has only moved one machine further. And the last two visitors, who had got their tea after 4.7 seconds before, now get an error. While they wait in `data`, the patience of `app` is running, and it wasn't running in `app`'s own queue.
+Nobody is served faster. The queue has only moved one machine further. And the last two visitors, who had got their tea after 4.4 seconds before, now get an error. While they wait in `data`, the patience of `app` is running (4 seconds), and it wasn't running in `app`'s own queue.
 
 > A queue is never the fault. Follow it to its front end, and look at who works there.
 
-Here, two questions of 1 second at a time are 2 per second, and not one more, whatever you set in front of it. (This is [Little's law](/networking/transport/reusing-connections/) again.) Only two things help: less work for each question, or more hands *at the narrowest place*.
+Here, two questions of 1.2 seconds at a time are 1.7 per second, and not one more, whatever you set in front of it. (This is [Little's law](/networking/transport/reusing-connections/) again.) Only two things help: less work for each question, or more hands *at the narrowest place*.
 
 ### Step 7: The shop that stays dead
 
-Now the fault that costs companies whole days. `data` can do 2 questions per second. For six seconds, 5 visitors per second come. Common sense says: it can't serve all of them, but it will serve 2 per second. Try it. Give `app` enough places that it doesn't get in the way, and 2 seconds of patience, and save this as `crowd.sh`:
+Now the fault that costs companies whole days. This time `data` needs 1 second, so it can do 2 questions per second. For six seconds, 5 visitors per second come. Common sense says: it can't serve all of them, but it will serve 2 per second. Try it. Give `app` enough places that it doesn't get in the way, and 2 seconds of patience, and save this as `crowd.sh`:
 
 ```bash
 # crowd.sh: 30 visitors, about five each second. How many of the first, the
@@ -362,10 +371,12 @@ echo "the shop works again, $((SECONDS - last)) s after the last of them came"
 ```
 
 ```text
+data$ sed -i 's/^thinks .*/thinks   = 1/' /run/netlab/cloud/data.conf
 app$ sed -i 's/^patience.*/patience = 2/; s/^places .*/places   = 90/' /run/netlab/cloud/app.conf
+$ sudo ./netlab.sh restart data
 $ sudo ./netlab.sh restart app
 laptop$ bash crowd.sh
-served: 6, 0 and 0 of 10
+served: 4, 0 and 0 of 10
 the shop works again, 10 s after the last of them came
 ```
 
@@ -379,14 +390,15 @@ Now somebody has had a good idea some time ago: "If there is an error, `app` sho
 app$ sed -i 's/^tries .*/tries    = 3/' /run/netlab/cloud/app.conf
 $ sudo ./netlab.sh restart app
 $ sudo ./netlab.sh restart data
+data$ : > /run/netlab/cloud/data.log
 laptop$ bash crowd.sh
 served: 5, 0 and 0 of 10
-the shop works again, 40 s after the last of them came
+the shop works again, 41 s after the last of them came
 data$ wc -l < /run/netlab/cloud/data.log
-94
+95
 ```
 
-The crowd is gone, the shop is empty, and it stays dead for another 40 seconds. 30 visitors have become more than 90 questions. If `front` tried three times too, it would be nine questions for each visitor. And real people press "reload". This is a **retry storm**, and it explains the strangest sentence of all emergency calls: "The load is normal again, but it doesn't recover." The cause has gone. The fault now feeds itself.
+(`: >` empties the log, so that only this crowd is counted.) The crowd is gone, the shop is empty, and it stays dead for another 41 seconds. 30 visitors have become more than 90 questions. If `front` tried three times too, it would be nine questions for each visitor. And real people press "reload". This is a **retry storm**, and it explains the strangest sentence of all emergency calls: "The load is normal again, but it doesn't recover." The cause has gone. The fault now feeds itself.
 
 ### First aid
 
@@ -419,14 +431,14 @@ app$ sed -i 's/^places .*/places   = 2/; s/^line .*/line     = 1/; s/^tries .*/t
 $ sudo ./netlab.sh restart app
 $ sudo ./netlab.sh restart data
 laptop$ bash crowd.sh
-served: 6, 5 and 6 of 10
-the shop works again, 3 s after the last of them came
+served: 7, 6 and 4 of 10
+the shop works again, 2 s after the last of them came
 app$ tail -n 2 /run/netlab/cloud/app.log
 16:51:03 id=78e08ead /price/tea 503 total=0.000 queue=0.000 data=0.000 too many are waiting already, tries=0
 16:51:04 id=e03827ab /price/tea 200 total=1.711 queue=0.690 data=1.021
 ```
 
-The same database, the same crowd. 17 visitors have their tea, not 6, and the others know after a few milliseconds where they stand. This is called **load shedding**. Together with it belong four habits:
+The same database, the same crowd. 17 visitors have their tea, not 4, and the others know after a few milliseconds where they stand. This is called **load shedding**. Together with it belong four habits:
 
 - **Timeouts in the right order**, and one for every question that leaves a machine. A question without a timeout is a promise to wait forever.
 - **Retry in one place only**, the outermost that can repeat the question without harm. At most once or twice, with a pause that gets longer and is a little random, so that not everybody comes back in the same second. And never what must not happen twice, such as [an order](/networking/transport/reusing-connections/).
@@ -475,6 +487,14 @@ for i in 1 2 3 4 5 6; do visit & done; wait
 ```
 
 The complaint has two parts: what one visitor gets who is alone in the shop, and what six get who come together. Write down, before you open any log, what the two parts tell you. Then find the station with one request and its number, repair it, and prove it with the same two tests.
+
+You need to know what healthy looks like. In a fresh shop, both tests give only `200`, in less than 0.3 seconds, and these are its settings:
+
+| File | Healthy settings |
+| --- | --- |
+| `data.conf` | `listen = 0.0.0.0:5432`, `thinks = 0.02`, `places = 4` |
+| `app.conf` | `patience = 4`, `tries = 1`, `places = 8`, `line = 1000` |
+| `cloud.conf` | `sg-data` allows port 5432 |
 
 <details class="solution" markdown="1">
 <summary>The six faults, and what gives each of them away</summary>

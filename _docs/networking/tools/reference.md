@@ -10,7 +10,7 @@ description: "Every command from the nineteen tool pages in one place. Say what 
 
 ## The commands that change something
 
-Looking does no harm. These commands do something, at once and without asking. Before you use one of them, read the second column: it takes the change back. And everything in the first column is gone after the next restart, which is good while you are trying things out. If the change shall stay, the third column says where to write it down.
+Looking does no harm. These commands do something, at once and without asking. Before you use one of them, read the second column: it takes the change back. And nearly everything in the first column is gone after the next restart, which is good while you are trying things out. If the change shall stay, the third column says where to write it down. (Where it says "it stays", the command has changed a file, and then the restart changes nothing.)
 
 Try them in [the lab](/networking/foundations/the-lab/) first. There, `sudo ./netlab.sh fix` takes everything back.
 
@@ -23,7 +23,7 @@ Try them in [the lab](/networking/foundations/the-lab/) first. There, `sudo ./ne
 | **Forget the neighbours:** `ip neigh flush dev eth0` | Not needed. They are asked again | | [ARP](/networking/link/arp/) |
 | **The largest packet of a card:** `ip link set eth0 mtu 1400` | `ip link set eth0 mtu 1500` | netplan or NetworkManager | [The IP packet](/networking/ip/the-ip-packet/) |
 | **A card in a VLAN:** `ip link add link eth0 name eth0.10 type vlan id 10`, then `ip link set eth0.10 up` | `ip link del eth0.10` | netplan or NetworkManager | [VLANs](/networking/link/vlans-and-bonding/) |
-| **A firewall rule:** `nft insert rule inet filter forward tcp dport 8080 accept` | `nft -a list chain inet filter forward` shows its number, then `nft delete rule inet filter forward handle 9` | `/etc/nftables.conf`, and the service `nftables` switched on | [Firewalls](/networking/machines/firewalls/), [nft](/networking/tools/nft/) |
+| **A firewall rule:** `nft insert rule inet filter forward tcp dport 8080 accept` | `nft -a list chain inet filter forward` shows its number, then `nft delete rule inet filter forward handle 9`. (`insert` puts a rule at the top. `add` puts it at the end, where it comes too late behind a `drop`) | `/etc/nftables.conf`, and the service `nftables` switched on | [Firewalls](/networking/machines/firewalls/), [nft](/networking/tools/nft/) |
 | **Forget the open connections of one machine:** `conntrack -D -s 192.168.10.20` | Not possible. The connections break, and are opened again | | [Firewalls](/networking/machines/firewalls/) |
 | **A tunnel:** `wg-quick up wg0` | `wg-quick down wg0` | `systemctl enable --now wg-quick@wg0` | [Tunnels and VPNs](/networking/machines/tunnels-and-vpns/) |
 | **An artificially bad line:** `tc qdisc replace dev eth0 root netem delay 80ms` | `tc qdisc del dev eth0 root` | Better not | [tc](/networking/tools/tc/) |
