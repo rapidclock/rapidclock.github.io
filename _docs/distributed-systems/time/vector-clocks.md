@@ -3,7 +3,7 @@ title: Vector Clocks and Detecting Conflicts
 description: Tell whether two versions of the same data are old-and-new or genuinely in conflict, by keeping one counter per machine instead of one counter overall.
 kind: concept
 level: Intermediate
-time: 18 min
+time: 42 min
 prereqs:
   - /distributed-systems/time/lamport-clocks/
 next:
@@ -49,9 +49,11 @@ Compared with Lamport's rule, the only change is "larger value for each entry" i
 If `V` has a larger entry somewhere and `W` has a larger entry somewhere else, each knows something the other does not. They are **concurrent**.
 
 ```text
-{X: 1}        vs  {X: 2}          before      (safe to overwrite)
-{X: 2}        vs  {X: 1, Y: 1}    concurrent  (X is ahead on X, behind on Y)
-{X: 2, Y: 1}  vs  {X: 2, Y: 1}    equal
+left              right
+{X: 1}        vs  {X: 2}         before      (overwrite the left one)
+{X: 2}        vs  {X: 1, Y: 1}   concurrent  (left knows more of X,
+                                              right knows more of Y)
+{X: 2, Y: 1}  vs  {X: 2, Y: 1}   equal
 ```
 
 Unlike Lamport clocks, this works in both directions: `a` happened before `b` **exactly when** `V(a)` is before `V(b)`.
@@ -63,11 +65,44 @@ Attach a vector to each stored value. A server bumps its own entry when it accep
 - One vector is before the other: keep the later version.
 - They are concurrent: **keep both**. These are called **siblings**. Hand them to the application, or to the user, to merge.
 
-For a shopping cart the merge is easy: take the union of the items. The merged cart gets a vector that is the entry-wise maximum of the two, so it is now "after" both.
+For a shopping cart the merge is easy: take the union of the items. The merged cart gets the larger value for each entry of the two vectors, **and one more** on the entry of the server that does the merging. The merge is a new write, so it needs a number of its own. Suppose X and Y both merged without it, and one of them kept an item that the other dropped. Then two different carts would carry the same vector, and nobody would ever notice.
 
-### Step 5: The cost
+### Step 5: Do you need a vector at all?
 
-The vector has one entry per machine that ever wrote. With three servers, that is nothing. With a counter per client device, it grows without limit, and systems have to prune old entries and accept occasional false conflicts. Practical designs count per server, not per client, and use a refinement called dotted version vectors to keep that correct.
+A vector is for one situation: several places accept writes *without asking each other*. Look at your system before you reach for one.
+
+| Who accepts the writes? | What you need |
+| --- | --- |
+| One place: a single database, or one [leader](/distributed-systems/replication/leader-follower/) | A plain version number. The second writer is refused and has to look again, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/). |
+| Several places on their own: phones without a connection, two data centers that must both go on working | A vector to notice the conflict, and a rule for merging. |
+
+And if there is no sensible way to merge? Two halves of a bank balance cannot be added up to the truth. Then do not accept writes in several places. Let one place decide, or give each place a share in advance that it may use up on its own.
+
+### Step 6: Two devices, one server
+
+There is a trap in "one counter per server". Alice's laptop and her phone both show the cart `{X: 1}`. The laptop adds a lamp, and the write goes through X. The phone, which has not looked again, adds a pen, and its write goes through X as well.
+
+```text
+laptop saves, based on {X: 1}     X bumps its entry     {X: 2}   book, lamp
+phone saves,  based on {X: 1}     X bumps its entry     {X: 2}   book, pen
+```
+
+The two vectors are equal, and the carts are not. Server Y, which receives both, keeps one and drops the other. The lamp or the pen is gone, and no alarm goes off.
+
+What went wrong? The vector has two jobs here. It is the *name* of this write, and it says what the writer *had seen*. The fix is to keep the two apart:
+
+- the **dot**: the name of this one write, "number 3 from X". The server gives each write a fresh one.
+- the **context**: what the writer had seen when it wrote, "everything from X up to number 1". The client got it with its last read, and sends it back.
+
+```text
+laptop:  dot X2, context {X: 1}      phone:  dot X3, context {X: 1}
+```
+
+Now the rule is easy to say. A version may be thrown away only if somebody has *seen* it and written something new: if its dot lies inside the context of another version. X2 is not inside `{X: 1}`, and neither is X3. So both stay, as siblings. This is what the name **dotted version vectors** stands for, and Riak, a database in the style of Dynamo, works like this.
+
+### Step 7: The cost
+
+A vector has one entry per machine that ever wrote. With three servers, that is nothing. With a counter for every phone and laptop, it grows without limit, and systems would have to prune old entries and accept some false conflicts. This is why practical designs count per server, and why they need the dots.
 
 ## What people get wrong
 
@@ -91,13 +126,15 @@ The same space-time diagram as on the Lamport page, now with a vector beside eve
 
 ## Build it by hand
 
-You will build vector clocks as four small functions on plain dictionaries, then use them to detect that two edits of a shopping cart conflict, and to merge them.
+You will build vector clocks as four small functions on plain dictionaries, then use them to detect that two edits of a shopping cart conflict, and to merge them. Then you will build a small store that also survives two devices behind one server.
 
 ### Build 1: Choose a representation
 
 A vector clock is one counter per node. A dictionary from node name to count does it, and a missing name counts as zero, so new nodes cost nothing.
 
 ```python
+from typing import NamedTuple
+
 Clock = dict[str, int]
 ```
 
@@ -174,17 +211,228 @@ print("phone vs merged:", compare(phone_clock, merged_clock))
 
 `laptop vs phone` comes out concurrent, so the program keeps both edits: it unions the items and merges the clocks. The extra `bump` after the merge records that the merge was itself a new write. Afterwards the merged clock is after both parents, so any replica holding either one can safely replace it.
 
+### Build 6: Versions with dots
+
+```python
+class Version(NamedTuple):
+    items: frozenset[str]
+    dot: tuple[str, int]  # the name of this write: which server, and its number there
+    context: Clock  # what the writer had seen
+
+
+def seen(dot: tuple[str, int], context: Clock) -> bool:
+    server, number = dot
+    return number <= context.get(server, 0)
+```
+
+A `Version` keeps the name of the write apart from what its writer had seen. `seen` answers the only question that matters: does this context include that write?
+
+### Build 7: A store that loses nothing
+
+```python
+class Store:
+    """One server. It keeps every version that nobody has knowingly replaced."""
+
+    def __init__(self, name: str) -> None:
+        self.name, self.count = name, 0
+        self.versions: list[Version] = []
+
+    def get(self) -> tuple[list[frozenset[str]], Clock]:
+        context: Clock = {}
+        for v in self.versions:
+            context = merge(merge(context, v.context), dict([v.dot]))
+        return [v.items for v in self.versions], context
+
+    def put(self, items: set[str], context: Clock) -> None:
+        self.count = max(self.count, context.get(self.name, 0)) + 1
+        self.versions = [v for v in self.versions if not seen(v.dot, context)]
+        self.versions.append(Version(frozenset(items), (self.name, self.count), context))
+
+    def sync(self, other: "Store") -> None:
+        both = {v.dot: v for v in self.versions + other.versions}.values()
+        kept = [v for v in both if not any(seen(v.dot, w.context) for w in both)]
+        self.versions, other.versions = list(kept), list(kept)
+```
+
+- **`get`** returns all the current versions, and one context that includes all of them. The client keeps the context and hands it back with its next `put`. (`dict([v.dot])` turns the pair `("X", 3)` into `{"X": 3}`.)
+- **`put`** gives the write a fresh number. Then it throws away exactly the versions that the client had seen, and keeps the others.
+- **`sync`** puts the versions of two servers together, and drops each one that somebody has seen and replaced.
+
+```python
+print("both through X: ", compare(bump(base_clock, "X"), bump(base_clock, "X")))
+x, y = Store("X"), Store("Y")
+x.put({"book"}, {})
+_, context = x.get()  # laptop and phone both read the cart here
+x.put({"book", "lamp"}, context)
+x.put({"book", "pen"}, context)
+x.sync(y)
+carts, context = y.get()
+print("with dots, Y has:", [sorted(cart) for cart in carts], context)
+y.put(set().union(*carts), context)
+print("after the merge: ", [sorted(cart) for cart in y.get()[0]], y.get()[1])
+```
+
+Laptop and phone sent the same context, and neither version is inside it. So both survive, even the way to server Y. The next one who reads the cart gets both, merges them, and writes the result with a context that covers both. Then there is one version again.
+
 ### Check it
 
 - `compare(c, c)` is "equal" for any clock. If `compare(a, b)` is "before" then `compare(b, a)` must be "after".
 - `base vs laptop` is "before". `laptop vs phone` is "concurrent". `phone vs merged` is "before".
-- Break it on purpose: make `merge` return `b` when `b` has the larger total count. It now looks like last-write-wins, and the lamp or the pen disappears.
+- In the last part, both carts must arrive at Y, and the merged cart must hold three things.
+- Break it on purpose: in `Store.put`, keep nothing of the old versions, `self.versions = []`. That is last write wins. The phone's write replaces the laptop's, and the lamp is gone.
 
 ### Take it further
 
-1. Wrap it in a small store: `put(key, value, context)` and `get(key)` that returns all current versions with their clocks. A `put` whose context is before an existing version must not overwrite it. This is the shape of the Dynamo API.
-2. Remove an item in one branch and see it come back after the merge. That is the problem the [CRDT page](/distributed-systems/replication/crdts/) solves.
-3. Count entries after a thousand writes through fifty different nodes. Then implement pruning of the oldest entries and find a case where pruning turns "before" into a false "concurrent".
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Two thousand random runs.** Write a second store that uses plain vectors, with one entry per server and no dots. Then let three devices read and write at random through two servers that sync now and then. Each device adds one item at a time to the cart that it last saw. In how many runs does an item get lost? (With plain vectors in about two of three runs. With dots never)
+2. **A form with three fields.** Two people change the same customer record. One changes the city and the phone number, the other the name and the phone number. Merge field by field, with the help of the version that both started from. (City and name are both taken over, and the phone number is reported as a conflict)
+3. **Fifty servers, and pruning.** Bump a clock 1,000 times through 50 random servers and count the entries. Then keep only the 10 entries that were used last. What does `compare` say about an old version and its pruned successor? (50 entries. "Before" becomes "concurrent")
+
+<details class="check" markdown="1">
+<summary>Solution 1: two thousand random runs</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+
+class PlainStore:
+    """Vector clocks without dots: the name and the context are one."""
+
+    def __init__(self, name: str) -> None:
+        self.name, self.versions = name, []  # [(items, clock)]
+
+    def get(self) -> tuple[list[frozenset[str]], Clock]:
+        context: Clock = {}
+        for _, clock in self.versions:
+            context = merge(context, clock)
+        return [items for items, _ in self.versions], context
+
+    def put(self, items: set[str], context: Clock) -> None:
+        self.add(frozenset(items), bump(context, self.name))
+
+    def add(self, items: frozenset[str], clock: Clock) -> None:
+        if any(leq(clock, other) for _, other in self.versions):
+            return  # old, or "equal"
+        kept = [(i, c) for i, c in self.versions if not leq(c, clock)]
+        self.versions = kept + [(items, clock)]
+
+    def sync(self, other: "PlainStore") -> None:
+        for items, clock in list(self.versions):
+            other.add(items, clock)
+        for items, clock in list(other.versions):
+            self.add(items, clock)
+
+
+def loses_something(kind: type, seed: int) -> bool:
+    rng, stores = random.Random(seed), [kind("X"), kind("Y")]
+    devices = {name: (set(), {}) for name in ("laptop", "phone", "tablet")}
+    for n in range(12):
+        device, store = rng.choice(list(devices)), rng.choice(stores)
+        if rng.random() < 0.5:
+            carts, context = store.get()  # look at the cart
+            devices[device] = (set().union(*carts), context)
+        else:
+            cart, context = devices[device]
+            cart = cart | {f"item {n}"}
+            store.put(cart, context)  # and add one thing
+            devices[device] = (cart, context)
+        if rng.random() < 0.3:
+            stores[0].sync(stores[1])
+    stores[0].sync(stores[1])
+    left = set().union(*stores[0].get()[0])
+    wanted = set().union(*(cart for cart, _ in devices.values()))
+    return not wanted <= left
+
+
+if __name__ == "__main__":
+    for kind in (PlainStore, Store):
+        lost = sum(loses_something(kind, seed) for seed in range(2000))
+        print(f"{kind.__name__:10} lost an item in {lost} of 2000 runs")
+```
+
+```text
+PlainStore lost an item in 1268 of 2000 runs
+Store      lost an item in 0 of 2000 runs
+```
+
+Three devices, two servers, twelve steps, and nothing ever crashes. That is an ordinary afternoon for a shopping cart. The plain vectors work well as long as each server has one client, and that is the trouble with such a bug: the first test always passes.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: a form with three fields</summary>
+
+```python
+def merge_form(base: dict, mine: dict, theirs: dict) -> tuple[dict, list[str]]:
+    """Returns the merged form, and the fields that a person must look at."""
+    result, conflicts = {}, []
+    for field in base:
+        if mine[field] == theirs[field] or mine[field] == base[field]:
+            result[field] = theirs[field]  # the same, or only they changed it
+        elif theirs[field] == base[field]:
+            result[field] = mine[field]  # only I changed it
+        else:
+            result[field] = theirs[field]
+            conflicts.append(field)
+    return result, conflicts
+
+
+if __name__ == "__main__":
+    base = {"name": "Ann Lee", "city": "Bonn", "phone": "123"}
+    laptop = base | {"city": "Berlin", "phone": "456"}
+    phone = base | {"name": "Ann Lee-Moore", "phone": "789"}
+    print(merge_form(base, laptop, phone))
+```
+
+```text
+({'name': 'Ann Lee-Moore', 'city': 'Berlin', 'phone': '789'}, ['phone'])
+```
+
+The new city and the new name do not disturb each other, and both survive. Only the phone number needs a person. Without the base you could not tell a field that was *changed* from one that was only *different*, and everything would look like a conflict.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: fifty servers, and pruning</summary>
+
+```python
+# Goes below the program from "In code".
+import random
+
+
+def prune(clock: Clock, last_used: dict[str, int], keep: int) -> Clock:
+    """Keep only the entries that were bumped most recently."""
+    recent = sorted(clock, key=last_used.get)[-keep:]
+    return {node: clock[node] for node in recent}
+
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    clock: Clock = {}
+    last_used: dict[str, int] = {}
+    for step in range(1_000):
+        node = f"n{rng.randrange(50)}"
+        clock, last_used[node] = bump(clock, node), step
+    print(len(clock), "entries, sum", sum(clock.values()))
+
+    newer = bump(clock, "n7")
+    last_used["n7"] = 1_000
+    print("old against new:             ", compare(clock, newer))
+    small = prune(newer, last_used, keep=10)
+    print("old against the pruned new:  ", compare(clock, small))
+```
+
+```text
+50 entries, sum 1000
+old against new:              before
+old against the pruned new:   concurrent
+```
+
+The old version knows of forty servers that the pruned one has forgotten. So the new version no longer looks newer, and the store keeps both. That is a false conflict. It costs a merge, and nothing is lost. Pruning makes mistakes only in this direction, which is why systems dare to do it.
+
+</details>
 
 ## In code
 
@@ -200,12 +448,18 @@ compare(V, W):
 
 merge(V, W):
     for each machine i: result[i] = max(V[i], W[i])
+
+put(value, context), on server X:
+    drop every stored version whose dot is inside context
+    store (value, dot = next number of X, context)
 ```
 
 </div>
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from typing import NamedTuple
+
 Clock = dict[str, int]
 
 
@@ -231,6 +485,41 @@ def compare(a: Clock, b: Clock) -> str:
     return "concurrent"
 
 
+class Version(NamedTuple):
+    items: frozenset[str]
+    dot: tuple[str, int]  # the name of this write: which server, and its number there
+    context: Clock  # what the writer had seen
+
+
+def seen(dot: tuple[str, int], context: Clock) -> bool:
+    server, number = dot
+    return number <= context.get(server, 0)
+
+
+class Store:
+    """One server. It keeps every version that nobody has knowingly replaced."""
+
+    def __init__(self, name: str) -> None:
+        self.name, self.count = name, 0
+        self.versions: list[Version] = []
+
+    def get(self) -> tuple[list[frozenset[str]], Clock]:
+        context: Clock = {}
+        for v in self.versions:
+            context = merge(merge(context, v.context), dict([v.dot]))
+        return [v.items for v in self.versions], context
+
+    def put(self, items: set[str], context: Clock) -> None:
+        self.count = max(self.count, context.get(self.name, 0)) + 1
+        self.versions = [v for v in self.versions if not seen(v.dot, context)]
+        self.versions.append(Version(frozenset(items), (self.name, self.count), context))
+
+    def sync(self, other: "Store") -> None:
+        both = {v.dot: v for v in self.versions + other.versions}.values()
+        kept = [v for v in both if not any(seen(v.dot, w.context) for w in both)]
+        self.versions, other.versions = list(kept), list(kept)
+
+
 if __name__ == "__main__":
     # The cart with a book, written through server X and copied to Y.
     base_items, base_clock = {"book"}, bump({}, "X")
@@ -250,6 +539,19 @@ if __name__ == "__main__":
     merged_clock = bump(merge(laptop_clock, phone_clock), "X")
     print("merged ", merged_clock, sorted(merged_items))
     print("phone vs merged:", compare(phone_clock, merged_clock))
+
+    # The same story, but both devices write through X.
+    print("both through X: ", compare(bump(base_clock, "X"), bump(base_clock, "X")))
+    x, y = Store("X"), Store("Y")
+    x.put({"book"}, {})
+    _, context = x.get()  # laptop and phone both read the cart here
+    x.put({"book", "lamp"}, context)
+    x.put({"book", "pen"}, context)
+    x.sync(y)
+    carts, context = y.get()
+    print("with dots, Y has:", [sorted(cart) for cart in carts], context)
+    y.put(set().union(*carts), context)
+    print("after the merge: ", [sorted(cart) for cart in y.get()[0]], y.get()[1])
 ```
 
 </div>
@@ -265,7 +567,54 @@ base vs laptop:  before
 laptop vs phone: concurrent
 merged  {'X': 3, 'Y': 1} ['book', 'lamp', 'pen']
 phone vs merged: before
+both through X:  equal
+with dots, Y has: [['book', 'lamp'], ['book', 'pen']] {'X': 3}
+after the merge:  [['book', 'lamp', 'pen']] {'X': 3, 'Y': 1}
 ```
+
+"Both through X" says "equal", and that is the trap of Step 6: two different carts, and vectors that call them the same. With dots, both reach Y, and the merge finds them.
+
+## At work: merging without bringing things back
+
+A union never forgets. Alice removes the lamp on her laptop, her phone adds a pen, and the union of the two carts holds the lamp again. There is a better merge, and you have used it if you have ever used Git. Remember the version that both changes started from, the **base**. Then you can tell what each side *did*, and not only what it has.
+
+```python
+def three_way_merge(base: set[str], mine: set[str], theirs: set[str]) -> set[str]:
+    """Take what the others have now, and repeat on it what I did."""
+    added, removed = mine - base, base - mine
+    return (theirs | added) - removed
+
+
+if __name__ == "__main__":
+    base = {"book", "lamp"}
+    laptop = {"book"}  # removed the lamp
+    phone = {"book", "lamp", "pen"}  # added a pen
+    print("union:    ", sorted(laptop | phone))
+    print("three-way:", sorted(three_way_merge(base, laptop, phone)))
+    print("other way:", sorted(three_way_merge(base, phone, laptop)))
+```
+
+```text
+union:     ['book', 'lamp', 'pen']
+three-way: ['book', 'pen']
+other way: ['book', 'pen']
+```
+
+It works for sets, for the fields of a form, and for the lines of a text file. If both sides changed the *same* field or the same line, no rule can know what is meant, and a person has to look. That is what Git calls a merge conflict.
+
+This is also the right repair when a single database refuses your save because of a version number. Do not just load the new text and save the old screen again. Repeat your *change* on the new version.
+
+Before you choose a database, ask what it does when two places accept a write at the same moment:
+
+| System | What happens to two concurrent writes |
+| --- | --- |
+| PostgreSQL, MySQL or MongoDB with one leader | It cannot happen. The leader puts them in order. |
+| Cassandra, and by default DynamoDB with several regions | Last write wins, by timestamp. One of them is dropped without a word. |
+| CouchDB | Both are kept. One is shown, and the other is marked as a conflict that you can look up. |
+| Riak | Both are handed to you as siblings. |
+| Git | Both are kept, and you merge. |
+
+The second row is the one to know about. Nobody gets an error there.
 
 ## Where it shows up
 
@@ -287,7 +636,7 @@ Colin Fidge in Australia and Friedemann Mattern in Germany published the same id
 - **Size.** One entry per writer. Thousands of writers means thousands of entries on every value.
 - **Pruning causes false conflicts.** Dropping an old entry can make an ancestor look concurrent with its descendant. You get a harmless but annoying sibling.
 - **Siblings have to be merged by someone.** A cart can take the union. A bank balance cannot. If the application has no sensible merge, detecting the conflict has only moved the problem.
-- **Deletes are subtle.** With a union merge, an item removed on one device comes back from the other. Dynamo's paper admits deleted cart items could resurface. Fixing that properly leads to [CRDTs](/distributed-systems/replication/crdts/).
+- **Deletes are subtle.** With a union merge, an item removed on one device comes back from the other. Dynamo's paper admits deleted cart items could resurface. A three-way merge avoids it as long as you know the common base. Without one, you need [CRDTs](/distributed-systems/replication/crdts/).
 
 ## Check yourself
 

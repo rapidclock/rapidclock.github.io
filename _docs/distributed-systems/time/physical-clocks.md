@@ -3,7 +3,7 @@ title: Why You Cannot Trust the Clock
 description: Computer clocks drift, jump and disagree. See how far apart they get, how NTP pulls them back, and how ordering events by timestamp silently loses data.
 kind: concept
 level: Beginner
-time: 16 min
+time: 30 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:
@@ -22,7 +22,7 @@ Server B's clock is a fifth of a second behind server A's. The second save gets 
 
 ### Step 1: Every clock drifts
 
-A computer keeps time by counting the vibrations of a quartz crystal. Crystals are cheap and slightly wrong, and their speed changes with temperature. A typical server's clock runs fast or slow by tens of parts per million (ppm). This steady error in speed is called **drift**. Google assumes up to 200 ppm when designing Spanner. That is 17 seconds a day.
+A computer keeps time by counting the vibrations of a quartz crystal. Crystals are cheap and slightly wrong, and their speed changes with temperature. A typical server's clock runs fast or slow by tens of parts per million (ppm). This steady error in speed is called **drift**. Google assumes up to 200 ppm in the design of Spanner, its worldwide database. That is 17 seconds a day.
 
 ### Step 2: Synchronizing helps, up to a point
 
@@ -37,12 +37,12 @@ t3  client receives it           (client's clock)
 offset = ((t1 - t0) + (t2 - t3)) / 2
 ```
 
-If the two directions were not equally fast, the estimate is off by half the difference. Over the internet, NTP usually gets within a few milliseconds. Inside a data center it can reach well under a millisecond. When it is misconfigured or blocked, clocks can be off by minutes and nobody notices.
+If the two directions were not equally fast, the estimate is off by half the difference. Over the internet, NTP usually gets within some tens of milliseconds. On a good local network it can reach a millisecond or less. When the program that does this has died, or a firewall blocks it, clocks can be off by minutes and nobody notices.
 
 ### Step 3: A machine has two clocks
 
-- The **time-of-day clock** answers "what time is it?". NTP may move it forwards or backwards at any moment.
-- The **monotonic clock** answers "how long since some arbitrary point?". It only moves forwards and means nothing to another machine.
+- The **time-of-day clock** answers "what time is it?". NTP may move it forwards or backwards at any moment. In Python it is `time.time()` and `datetime.now()`.
+- The **monotonic clock** answers "how long since some arbitrary point?". It only moves forwards and means nothing to another machine. In Python it is `time.monotonic()`.
 
 Use the monotonic clock for durations and timeouts. Use the time-of-day clock to show humans a date. Mixing them up produces negative durations, and those have taken down production systems.
 
@@ -52,10 +52,11 @@ If two clocks may differ by 10 ms, then two events on different machines closer 
 
 Last write wins turns that uncertainty into data loss: a write with a "too early" timestamp is dropped as if it were old.
 
-### Step 5: Two ways out
+### Step 5: Three ways out
 
-1. **Stop using physical time for ordering.** Count events instead. That gives [logical clocks](/distributed-systems/time/lamport-clocks/), the next page.
-2. **Keep physical time, but admit the error.** If you know the clock is right to within 5 ms, you can wait out the doubt. That is the idea behind [TrueTime](/distributed-systems/time/hybrid-clocks/).
+1. **Let the write say what it is based on.** This repairs the story at the top of the page, and it needs no clock at all. The first save gets a number back, say version 7. The browser keeps the number and sends it along with the next save: "this one comes after version 7". Server B now knows that it holds the newer value, whatever its clock says. Build 5 does this.
+2. **Stop using physical time for ordering, everywhere.** The first way works because one browser saw both saves. For events all over a system, count instead of looking at the clock. That gives [logical clocks](/distributed-systems/time/lamport-clocks/), the next page.
+3. **Keep physical time, but admit the error.** If you know the clock is right to within 5 ms, you can wait out the doubt. That is the idea behind [TrueTime](/distributed-systems/time/hybrid-clocks/).
 
 ## What people get wrong
 
@@ -64,7 +65,7 @@ Last write wins turns that uncertainty into data loss: a write with a "too early
 - **"A later timestamp means it happened later."** Only if the gap between the events is larger than the gap between the clocks. Below that, timestamp order is a coin toss that looks like a fact.
 - **"Time only moves forwards."** The time-of-day clock is adjusted, and an adjustment can be backwards. Code that subtracts two readings of it can get a negative duration.
 - **"Last write wins loses a write only when two users collide."** It can lose a single user's second save, as on this page. The condition is skew between two servers, and no conflict is needed.
-- **"Better clocks would make the problem go away."** They shrink the window. Atomic clocks and GPS get the error down to about a millisecond, and events closer together than that are still unordered. The honest fix is to count events, or to carry the error bound with the timestamp.
+- **"Better clocks would make the problem go away."** They shrink the window. Atomic clocks and GPS get the error down to about a millisecond or less, and events closer together than that are still unordered. The honest fix is to count events, or to carry the error bound with the timestamp.
 
 ## Try it yourself
 
@@ -79,13 +80,16 @@ Two servers, each with a clock that runs slightly fast or slow, and a true-time 
 
 ## Build it by hand
 
-You will build two small things: a pair of servers with wrong clocks that lose a write under "last write wins", and the four-timestamp calculation NTP uses to estimate how wrong a clock is.
+You will build three small things: a pair of servers with wrong clocks that lose a write under "last write wins", the four-timestamp calculation NTP uses to estimate how wrong a clock is, and the repair that needs no clock.
 
 ### Build 1: A server with a clock that is off
 
 Give each server a fixed error, its **skew**: the difference between what its clock says and the true time. Positive means fast. The server never sees true time. It only sees `clock()`.
 
 ```python
+from dataclasses import dataclass
+
+
 @dataclass
 class Server:
     name: str
@@ -150,17 +154,146 @@ print(f"NTP estimates the offset as {ntp_offset(t0, t1, t2, t3)} ms; the truth i
 
 Here the request takes 20 ms and the reply 30 ms. The estimate is off by 5 ms, which is half the difference between the two delays. No amount of arithmetic can remove that error, because the client has no way to measure each direction on its own.
 
+### Build 5: Repair it without a clock
+
+```python
+def save(via: Server, value: str, seen: int) -> int:
+    """No clock. The client says which version it has seen, and gets the new one."""
+    via.value, via.stamp = value, max(seen, via.stamp) + 1
+    return via.stamp
+
+
+def compare_notes(a: Server, b: Server) -> None:
+    """Later the two servers talk, and both keep the higher version."""
+    newer = max(a, b, key=lambda server: server.stamp)
+    for server in (a, b):
+        server.value, server.stamp = newer.value, newer.stamp
+```
+
+```python
+a = Server("A", skew_ms=+120)
+b = Server("B", skew_ms=-90)
+seen = save(a, "alice@old.example", seen=0)  # the browser keeps the number
+seen = save(b, "alice@new.example", seen)  # and sends it with the next save
+compare_notes(a, b)
+print(f"with version numbers: {a.value!r}, version {a.stamp}")
+```
+
+The clocks are as wrong as before, and nobody asks them. Look at what server B knows when the second save arrives: nothing. It has not heard of the first one yet. It gives out number 2 all the same, because the *browser* carried the number 1 from A to B. The order travels with the message.
+
 ### Check it
 
-- The stored value must be the old address.
+- The stored value after the first two writes must be the old address.
+- After the two saves with numbers it must be the new one, with version 2. If you send `seen=0` both times, both servers give out version 1, and the order is lost again.
 - With equal delays in both directions, `ntp_offset` must return exactly 250.
-- Break it on purpose: give both servers the same skew. The write is no longer lost. It is the *difference* between clocks that hurts, not their distance from true time.
+- Break it on purpose: give both servers the same skew in Build 3. The write is no longer lost. It is the *difference* between clocks that hurts, not their distance from true time.
 
 ### Take it further
 
-1. Add drift: make skew grow by a few milliseconds per simulated second, and run `ntp_offset` every ten seconds to pull it back. Plot the sawtooth.
-2. Find the smallest gap between two writes that last-write-wins orders correctly, as a function of the two skews.
-3. Use both of your machine's real clocks: time a `time.sleep(1)` with `time.time()` and with `time.monotonic()`, and read the documentation for why only the second is safe for measuring durations.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **The sawtooth.** Let a clock lose 3 ms in every second, and correct it with `ntp_offset` every ten seconds. The request takes 20 ms and the reply 30 ms. Print the error before and after every correction. (It climbs to 30, later 35, and falls back to 5 each time. Never to 0)
+2. **The smallest gap.** How far apart must two writes be, so that last write wins keeps the right one? Take the skews +120 and -90, and then find a formula. (211 ms. The first skew minus the second, plus 1)
+3. **Set back during a measurement.** Time a request that takes 0.3 seconds with a clock that is set back by 3.5 seconds in the middle. (-3.2 seconds)
+4. **Two devices.** Repeat Build 5, but let a phone and a laptop both start from version 1 and save different addresses, through different servers. Which one is kept? (Both get version 2, and it is a coin toss)
+
+<details class="check" markdown="1">
+<summary>Solutions 1 and 2: the sawtooth, and the smallest gap</summary>
+
+```python
+# Goes below the program from "In code".
+def survives(gap_ms: int, skew_a: int, skew_b: int) -> bool:
+    """Is the write kept that comes gap_ms later, through the other server?"""
+    return gap_ms + skew_b > skew_a
+
+
+if __name__ == "__main__":
+    error = 0.0  # how far the client's clock is behind the server, in ms
+    for second in range(0, 41, 5):
+        if second and second % 10 == 0:
+            t1 = 0 + error + 20
+            measured = ntp_offset(0, t1, t1 + 2, 20 + 2 + 30)
+            print(f"second {second}: {error:3.0f} ms behind", end=", ")
+            error -= measured
+            print(f"after the correction {error:3.0f}")
+        error += 5 * 3  # it loses 3 ms in every second
+
+    gap = next(g for g in range(1_000) if survives(g, +120, -90))
+    print("smallest gap for skews +120 and -90:", gap, "ms")
+```
+
+```text
+second 10:  30 ms behind, after the correction   5
+second 20:  35 ms behind, after the correction   5
+second 30:  35 ms behind, after the correction   5
+second 40:  35 ms behind, after the correction   5
+smallest gap for skews +120 and -90: 211 ms
+```
+
+The error climbs, is corrected, and climbs again. But the correction never ends at 0. It ends at 5, half the difference between the 20 ms there and the 30 ms back. NTP cannot see that error, so it corrects to the wrong value with great care.
+
+For the gap: the second stamp must be larger than the first, so the gap must be larger than 120 + 90 = 210. At exactly 210 the stamps are equal, and "keep it only if it is higher" drops the new one.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: set back during a measurement</summary>
+
+```python
+# Goes below the program from "In code".
+class Clock:
+    def __init__(self, now: float) -> None:
+        self.now = now
+
+
+def measure(clock: Clock, correction: float) -> float:
+    start = clock.now
+    clock.now += 0.3  # the request takes 0.3 seconds
+    clock.now += correction  # NTP corrects the clock in the meantime
+    return clock.now - start
+
+
+if __name__ == "__main__":
+    print(f"time of day: {measure(Clock(50_000), correction=-3.5):.1f} seconds")
+    print(f"monotonic:   {measure(Clock(700), correction=0):.1f} seconds")
+```
+
+```text
+time of day: -3.2 seconds
+monotonic:   0.3 seconds
+```
+
+A negative duration is the lucky case, because somebody notices. If the clock is set *forward* by 3.5 seconds, the request seems to have taken 3.8 seconds. It is counted as a timeout, somebody looks for a slow server, and there is none.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: two devices</summary>
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    a, b = Server("A", 0), Server("B", 0)
+    seen = save(a, "alice@old.example", seen=0)
+    compare_notes(a, b)  # both servers have version 1, and so do both devices
+
+    phone = save(a, "alice@phone.example", seen)
+    laptop = save(b, "alice@laptop.example", seen)
+    print("phone was given version", phone, "and the laptop version", laptop)
+    compare_notes(a, b)
+    print("kept:", a.value)
+```
+
+```text
+phone was given version 2 and the laptop version 2
+kept: alice@phone.example
+```
+
+Both changes are based on version 1, and neither knows of the other. Both get the number 2. `max` then keeps the first of the two that it sees, and that is as good as tossing a coin.
+
+A number can say "this comes after that". Here nothing came after anything. The two changes are side by side, and a single number has no way to say so. The page on [vector clocks](/distributed-systems/time/vector-clocks/) builds a clock that can.
+
+</details>
 
 ## In code
 
@@ -177,6 +310,11 @@ last write wins, on each replica:
 
 NTP offset:
     offset = ((t1 - t0) + (t2 - t3)) / 2
+
+versions in place of clocks:
+    client sends (value, seen)      seen = the last version it was given
+    server: version = max(seen, my version) + 1
+            store (value, version), and send version back
 ```
 
 </div>
@@ -209,6 +347,19 @@ def ntp_offset(t0: int, t1: int, t2: int, t3: int) -> float:
     return ((t1 - t0) + (t2 - t3)) / 2
 
 
+def save(via: Server, value: str, seen: int) -> int:
+    """No clock. The client says which version it has seen, and gets the new one."""
+    via.value, via.stamp = value, max(seen, via.stamp) + 1
+    return via.stamp
+
+
+def compare_notes(a: Server, b: Server) -> None:
+    """Later the two servers talk, and both keep the higher version."""
+    newer = max(a, b, key=lambda server: server.stamp)
+    for server in (a, b):
+        server.value, server.stamp = newer.value, newer.stamp
+
+
 if __name__ == "__main__":
     a = Server("A", skew_ms=+120)
     b = Server("B", skew_ms=-90)
@@ -222,6 +373,13 @@ if __name__ == "__main__":
     t2 = t1 + 2
     t3 = t0 + 20 + 2 + 30
     print(f"NTP estimates the offset as {ntp_offset(t0, t1, t2, t3)} ms; the truth is 250")
+
+    a = Server("A", skew_ms=+120)
+    b = Server("B", skew_ms=-90)
+    seen = save(a, "alice@old.example", seen=0)  # the browser keeps the number
+    seen = save(b, "alice@new.example", seen)  # and sends it with the next save
+    compare_notes(a, b)
+    print(f"with version numbers: {a.value!r}, version {a.stamp}")
 ```
 
 </div>
@@ -234,9 +392,65 @@ true time 1000: write 'alice@old.example' via A, stamped 1120
 true time 1100: write 'alice@new.example' via B, stamped 1010
 stored: 'alice@old.example'  (the newer write was dropped)
 NTP estimates the offset as 245.0 ms; the truth is 250
+with version numbers: 'alice@new.example', version 2
 ```
 
-The NTP estimate is 5 ms off, which is half of the 10 ms difference between the two directions.
+The NTP estimate is 5 ms off, which is half of the 10 ms difference between the two directions. With version numbers the newer address survives, although the clocks have not changed.
+
+## At work: which clock for what
+
+| You want to | Use | Never |
+| --- | --- | --- |
+| measure how long something took | `time.monotonic()`, or `time.perf_counter()` for very short times | the difference of two `time.time()` |
+| wait, or expire something after 30 seconds | a duration, on the monotonic clock of the machine that waits | "expires at 12:00:30", compared with another machine's clock |
+| show a person when something happened | the time of day, stored in UTC: `datetime.now(timezone.utc)` | local time without a time zone. In autumn, 2:30 in the morning happens twice |
+| decide which of two changes is newer | a version number, or a number that one database gives out | a timestamp |
+
+Code that depends on time is hard to test, unless you can hand it a clock. So let the clock be a parameter. Then a test can turn the hands:
+
+```python
+import time
+from collections.abc import Callable
+
+
+class FakeClock:
+    """A clock for tests. It shows what you tell it to show."""
+
+    def __init__(self, now: float) -> None:
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class Login:
+    """Good for 30 minutes."""
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self.clock, self.started = clock, clock()
+
+    def minutes_left(self) -> float:
+        return 30 - (self.clock() - self.started) / 60
+
+
+if __name__ == "__main__":
+    time_of_day, monotonic = FakeClock(50_000), FakeClock(700)
+    logins = {"time of day": Login(time_of_day), "monotonic": Login(monotonic)}
+    for clock in (time_of_day, monotonic):
+        clock.now += 20 * 60  # twenty minutes pass
+    time_of_day.now -= 60 * 60  # and somebody corrects the time of day by an hour
+    for name, login in logins.items():
+        print(f"{name:12} {login.minutes_left():.0f} minutes left")
+    print("the real clock:", Login().minutes_left() > 29.9)
+```
+
+```text
+time of day  70 minutes left
+monotonic    10 minutes left
+the real clock: True
+```
+
+After twenty minutes, the login on the time of day is good for longer than when it was new. In a program that is running you would never see why. In the test it takes one line to set the clock back.
 
 ## Where it shows up
 

@@ -3,7 +3,7 @@ title: Hybrid Clocks and TrueTime
 description: Two ways to get timestamps that are close to real time and still safe to order by. Hybrid logical clocks patch a physical clock with a counter, and TrueTime waits out its own uncertainty.
 kind: concept
 level: Advanced
-time: 20 min
+time: 45 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/time/lamport-clocks/
@@ -16,12 +16,24 @@ papers:
 
 ## The problem
 
-You now have two kinds of clock, each with half of what a database wants.
+Your shop takes orders on one server and payments on another. For a report you need the data "as of 12:00". Each server hands over everything that it stamped up to noon, and the report shows a payment for an order that does not exist.
 
-- **Physical clocks** mean something. You can ask for "the data as of 12:00:05". But they are wrong by milliseconds, so they can order events incorrectly.
+Nothing was lost. The clock of the order server runs 50 ms fast, and the clock of the payment server 50 ms slow.
+
+```text
+                  really happened     stamped by its server
+order             11:59:59.980        12:00:00.030     after noon
+its payment       11:59:59.990        11:59:59.940     before noon
+```
+
+The picture of noon holds the effect without its cause. A backup made like this would not fit together either.
+
+You now have two kinds of clock, each with half of what is needed here.
+
+- **Physical clocks** mean something. You can ask for "the data as of 12:00". But they are wrong by milliseconds, so they can put an effect before its cause.
 - **Logical clocks** never order a cause after its effect. But "event 48121" means nothing to a person, and two machines that have not exchanged messages have unrelated counters.
 
-A database spread over several regions wants both: timestamps that look like wall-clock time, and an order it can trust.
+A database spread over several servers wants both: timestamps that look like wall-clock time, and an order it can trust.
 
 ## Building the idea
 
@@ -55,14 +67,25 @@ When clocks are well synchronized, the physical clock keeps moving `l` forward a
 ### Step 3: What HLC gives you
 
 - If `a` happened before `b`, then `HLC(a) < HLC(b)`. The Lamport guarantee.
+- So a picture "as of 12:00" always fits together. If a payment is in it, the order has a smaller stamp, and is in it too.
 - `l` never strays from true time by more than the clock error. Timestamps stay meaningful.
 - It fits in 64 bits, so it can replace a plain timestamp column.
 
 ### Step 4: What HLC cannot give you
 
+(In what follows, a transaction is a group of changes that count all together or not at all, and it *commits* at the moment when they begin to count. A later stage of this track is about nothing else.)
+
 Take two transactions on different nodes with **no message between them**. T1 finishes, and a moment later in real time T2 starts. If T2's node has a slow clock, T2 can get the smaller timestamp. Anyone reading "as of T2's time" will not see T1, even though T1 was already finished. Order by timestamp no longer matches order in real time.
 
-Databases that use HLC handle this with an **uncertainty window**. If a read finds a value stamped slightly in its future, within the maximum clock error, it cannot tell whether that value was really written earlier. So it restarts at a later timestamp. This is correct and occasionally slow.
+Databases that use HLC handle this with an **uncertainty window**. Say a read starts at timestamp 1,000, and the administrator has promised that no two clocks differ by more than 250 ms. The read meets three values:
+
+| Stamp of the value | What the read can conclude | What it does |
+| --- | --- | --- |
+| 900 | It was written before me. | Take it. |
+| 1,100 | Perhaps it was written after me. Perhaps it was written before me, by a node whose clock is fast. I cannot tell. | Start again, at timestamp 1,100. Now the value counts. |
+| 1,400 | No clock is wrong by 400 ms. It was written after I started. | Ignore it. |
+
+The read never guesses. When it does not know, it moves itself to a later moment, where there is no doubt. That is correct, and now and then it is slow.
 
 ### Step 5: TrueTime admits the uncertainty
 
@@ -82,7 +105,7 @@ To commit a transaction, Spanner:
 2. **Waits** until `TT.now().earliest > s`. Now true time is certainly past `s`.
 3. Only then releases locks and tells the client "committed".
 
-Any transaction that starts after this one finished will ask for the time after that wait, and so will get a timestamp larger than `s`. Timestamp order now matches real-time order, everywhere on Earth, with no message between the two transactions. Spanner calls this **external consistency**.
+Any transaction that starts after this one finished will ask for the time after that wait. True time is past `s` by then. The other node's `latest` lies past true time, because that is what the interval promises. So the new timestamp is larger than `s`. Timestamp order now matches real-time order, everywhere on Earth, with no message between the two transactions. Spanner calls this **external consistency**.
 
 The price is the wait: about the width of the interval on every read-write transaction. That is why Google spends money on clocks. **Better clocks mean shorter waits.**
 
@@ -95,7 +118,7 @@ To order two events you can either talk (exchange messages, as in logical clocks
 - **"A hybrid clock is a more accurate clock."** It is exactly as accurate as the physical clocks under it. What it adds is that timestamps never contradict the messages that were actually exchanged.
 - **"HLC orders any two events correctly."** Only events connected by messages. Two events on nodes that have not talked are ordered by their physical clocks, with all the error that implies.
 - **"TrueTime means Google's clocks are perfect."** It means they are honest. The API's whole point is to say how wrong the clock might be, and the database waits out exactly that much.
-- **"Commit wait slows every operation."** It delays read-write transactions by about the width of the interval. Reads at a timestamp do not wait at all, and that is the bulk of most workloads.
+- **"Commit wait slows every operation."** It delays transactions that write, by about the width of the interval. A read as of some moment in the past does not wait at all. A read as of now waits at most until the copy it asks has caught up.
 - **"If the clock bound is ever violated, things just get a little slower."** Slowness is what happens when the bound is wide. If the *true* error exceeds the bound the system assumes, the guarantee itself fails and a read can miss a committed write. That is why these systems monitor clock offset and stop a node that drifts.
 - **"Talking or waiting is a property of the clock."** It is a property of the problem. To know that one event came after another, information must have had time to get there. A message carries it, or enough waiting stands in for it.
 
@@ -112,14 +135,17 @@ Two transactions on two continents, each drawn against a band of clock uncertain
 
 ## Build it by hand
 
-You will build a hybrid logical clock: a class with two numbers and two methods. It is the Lamport clock from two pages ago with one change, which is that it reads the machine's own clock first and only falls back to counting when that clock would break the ordering.
+You will build a hybrid logical clock: a class with two numbers and two methods. It is the Lamport clock from two pages ago with one change, which is that it reads the machine's own clock first and only falls back to counting when that clock would break the ordering. Then you will take the picture of noon with it, and at the end you will build the other way, the one that waits.
 
 ### Build 1: The state
 
 A stamp is a pair. `l` is the largest physical time this node has seen anywhere, in milliseconds. `c` is a counter that separates events sharing the same `l`.
 
 ```python
+from collections.abc import Callable
+
 Stamp = tuple[int, int]  # (l, c)
+
 
 class HLC:
     def __init__(self, physical: Callable[[], int]) -> None:
@@ -202,18 +228,223 @@ print(f"true {true_time}: slow node, much later {slow.now()}   (physical time ha
 
 The slow node's own clock says 55 when the message stamped 150 arrives. It jumps to `(150, 1)`. Its next event is `(150, 2)`: still counting, because its physical clock has not reached 150. By true time 300 its clock reads 250, which is past 150, and the stamp snaps back to physical time with the counter at zero.
 
+### Build 5: The picture of noon
+
+Now the story from the top of the page. Orders arrive on one server and payments on another, the clocks are up to 50 ms wrong in either direction, and somebody takes a picture at a random moment.
+
+```python
+import random
+
+
+def wrong_picture(hybrid: bool, seed: int) -> bool:
+    """100 orders and payments, one picture. A payment without its order?"""
+    rng, true_time = random.Random(seed), 0
+    skew_a, skew_b = rng.randint(-50, 50), rng.randint(-50, 50)
+    order_server = HLC(lambda: true_time + skew_a)
+    payment_server = HLC(lambda: true_time + skew_b)
+    pairs = []
+    for _ in range(100):
+        true_time += rng.randint(1, 20)
+        order = order_server.now()
+        true_time += rng.randint(1, 20)  # the message travels
+        if hybrid:
+            payment = payment_server.update(order)  # looks at the order's stamp
+        else:
+            payment = payment_server.now()  # looks at its own clock only
+        pairs.append((order[0], payment[0]))
+    noon = rng.randint(0, true_time)
+    return any(payment <= noon < order for order, payment in pairs)
+```
+
+```python
+for name, hybrid in (("ordinary clocks", False), ("hybrid clocks", True)):
+    wrong = sum(wrong_picture(hybrid, seed) for seed in range(2000))
+    print(f"{name:15} {wrong:4} of 2000 pictures show a payment without its order")
+```
+
+The two versions differ in one line. The hybrid one looks at the stamp that came with the message. The ordinary one looks at its own clock. Three in ten of the ordinary pictures are wrong, and none of the others.
+
+### Build 6: The other way, waiting
+
+No message this time. `World` holds the true time, which no node can see. A node's clock is wrong by `error`, and it knows only that the error is at most `bound`.
+
+```python
+class World:
+    time = 0  # true time in ms, which no node can see
+
+
+class TrueTime:
+    """A clock that says how wrong it may be."""
+
+    def __init__(self, world: World, error: int, bound: int = 3) -> None:
+        self.world, self.error, self.bound = world, error, bound
+
+    def now(self) -> tuple[int, int]:
+        clock = self.world.time + self.error
+        return clock - self.bound, clock + self.bound  # (earliest, latest)
+
+
+def commit(clock: TrueTime, wait: bool) -> int:
+    stamp = clock.now()[1]  # it cannot be later than this
+    while wait and clock.now()[0] <= stamp:
+        clock.world.time += 1  # sleep for a millisecond
+    return stamp
+```
+
+`commit` takes the latest time that it could be, and then it sits still until even the earliest possible time is past that.
+
+```python
+def wrong_order(wait: bool, seed: int, real_error: int = 3) -> bool:
+    """T2 starts after T1 has answered. Does T2 get the smaller stamp?"""
+    rng, world = random.Random(seed), World()
+    one, two = (TrueTime(world, rng.randint(-real_error, real_error)) for _ in range(2))
+    first = commit(one, wait)
+    world.time += rng.randint(0, 5)
+    return commit(two, wait) <= first
+```
+
+```python
+for name, wait in (("no wait", False), ("commit wait", True)):
+    wrong = sum(wrong_order(wait, seed) for seed in range(2000))
+    print(f"{name:15} {wrong:4} of 2000 pairs are stamped in the wrong order")
+```
+
+The second transaction never hears of the first one. It gets the larger stamp all the same, because the first one did not say "done" until its own stamp was certainly in the past.
+
 ### Check it
 
 - Every stamp a node issues must be greater than its previous one.
 - A receive must return a stamp greater than the message's stamp.
 - `l` must never exceed the largest physical clock reading in the system. Here that bounds the gap between `l` and true time by the clock error, 50 ms.
-- Break it on purpose: in the second branch of `update`, set `self.c = 0`. Send two messages with the same `l` and counters 0 and 1. The receiver can now issue the same stamp twice.
+- The picture must never be wrong with hybrid clocks, and the order must never be wrong with commit wait.
+- Break it on purpose: in the second branch of `update`, set `self.c = 0`. Then send the slow node a message stamped `(150, 1)`. It stamps the receipt `(150, 0)`, which is before the message was sent.
 
 ### Take it further
 
-1. Refuse messages whose `l` is too far ahead of your physical clock, say 500 ms. CockroachDB does this so that one node with a badly wrong clock cannot drag the whole cluster's timestamps into the future.
-2. Pack `(l, c)` into one 64-bit integer, with 48 bits for milliseconds and 16 for the counter, so it fits where a plain timestamp did.
-3. Build commit wait: a `TrueTime` class whose `now()` returns `(earliest, latest)`, and a `commit` that picks `latest` and sleeps until `earliest` has passed it. Show two transactions on nodes with different clock errors always getting stamps in their real order.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Refuse a message from the far future.** A message whose `l` is more than 500 ms ahead of the node's own clock comes from a broken clock. Let `update` raise an error. CockroachDB does this so that one bad node cannot drag the timestamps of the whole cluster along. Try it with a node at time 1000 and a message from a clock that is one hour fast. (Without the check the node jumps to `(3601000, 1)`. With it, it goes on with `(1000, 0)`)
+2. **One number.** Databases keep the stamp in one 64-bit integer: `l * 65_536 + c`. Write `pack` and `unpack` and check that packed stamps sort in the same order. What happens when the counter is full? (Same order for 10,000 random stamps. After `(1000, 65535)` comes `(1001, 0)`)
+3. **Take, restart or ignore.** Write the read of Step 4. It gets the stamps of a record's versions, its own start timestamp and the maximum error. Which part must *not* change on a restart? (With versions 900, 1,100 and 1,400 it restarts once and finds 1,100. With 900 and 1,400 it does not restart, and finds 900)
+4. **Worse than promised.** Let the clocks in Build 6 be wrong by up to 9 ms while the program goes on believing 3. (256 of 2,000 pairs are in the wrong order)
+
+<details class="check" markdown="1">
+<summary>Solution 1: refuse a message from the far future</summary>
+
+```python
+# Goes below the program from "In code".
+class CarefulHLC(HLC):
+    def update(self, message: Stamp) -> Stamp:
+        ahead = message[0] - self.physical()
+        if ahead > 500:
+            raise ValueError(f"refused, {ahead} ms ahead of my clock")
+        return super().update(message)
+
+
+if __name__ == "__main__":
+    one_hour_fast = (1000 + 3_600_000, 0)
+    plain, careful = HLC(lambda: 1000), CarefulHLC(lambda: 1000)
+    print("plain node:   ", plain.update(one_hour_fast))
+    try:
+        careful.update(one_hour_fast)
+    except ValueError as reason:
+        print("careful node: ", reason)
+    print("goes on with: ", careful.now())
+```
+
+```text
+plain node:    (3601000, 1)
+careful node:  refused, 3600000 ms ahead of my clock
+goes on with:  (1000, 0)
+```
+
+The plain node will now count for an hour, `(3601000, 2)`, `(3601000, 3)` and so on, until its own clock has caught up. And it infects everyone it talks to. The careful one loses one message and tells you about it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: one number</summary>
+
+```python
+# Goes below the program from "In code".
+def pack(stamp: Stamp) -> int:
+    return stamp[0] * 65_536 + stamp[1]
+
+
+def unpack(number: int) -> Stamp:
+    return divmod(number, 65_536)
+
+
+if __name__ == "__main__":
+    rng = random.Random(1)
+    stamps = [
+        (rng.randrange(2**48), rng.randrange(65_536)) for _ in range(10_000)
+    ]
+    print("there and back:", all(unpack(pack(s)) == s for s in stamps))
+    packed = sorted(pack(s) for s in stamps)
+    print("same order:    ", [unpack(n) for n in packed] == sorted(stamps))
+    print("counter full:  ", unpack(pack((1000, 65_535)) + 1))
+```
+
+```text
+there and back: True
+same order:     True
+counter full:   (1001, 0)
+```
+
+It works like the digits of a number. `l` stands on the left and decides first, `c` stands on the right. If the counter is full, one more event carries over into `l`, exactly as 1,999 is followed by 2,000. The stamp is then a millisecond ahead of the clock, and still larger than the one before. (The node must take over the carried value into its own `l` and `c`, or it will hand out `(1001, 0)` a second time.) That happens only with 65 million events in a second on one machine.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: take, restart or ignore</summary>
+
+```python
+def read(stamps: list[int], start: int, max_error: int) -> str:
+    now, limit, restarts = start, start + max_error, 0
+    while in_doubt := [s for s in stamps if now < s <= limit]:
+        now, restarts = max(in_doubt), restarts + 1
+    found = max(s for s in stamps if s <= now)
+    return f"found {found}, reading at {now}, restarts: {restarts}"
+
+
+if __name__ == "__main__":
+    print(read([900, 1400], start=1000, max_error=250))
+    print(read([900, 1100, 1400], start=1000, max_error=250))
+    print(read([900, 1100, 1250, 1300], start=1000, max_error=250))
+```
+
+```text
+found 900, reading at 1000, restarts: 0
+found 1100, reading at 1100, restarts: 1
+found 1250, reading at 1250, restarts: 1
+```
+
+The important line is the one with `limit`. It is computed once, when the read starts, and it does not move. Whatever is stamped above 1,250 was certainly written after the read began, however often the read has restarted since. If the limit moved along, a busy record would keep a reader running for ever.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: worse than promised</summary>
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    for real_error in (3, 4, 6, 9):
+        wrong = sum(wrong_order(True, seed, real_error) for seed in range(2000))
+        print(f"really up to {real_error} ms: {wrong:3} of 2000 in the wrong order")
+```
+
+```text
+really up to 3 ms:   0 of 2000 in the wrong order
+really up to 4 ms:  20 of 2000 in the wrong order
+really up to 6 ms: 109 of 2000 in the wrong order
+really up to 9 ms: 256 of 2000 in the wrong order
+```
+
+Nothing gets slower, and nobody sees an error. The order is simply wrong now and then. That is why the operators of such systems watch their clocks as closely as others watch their disks, and why a node whose clock is off has to stop itself.
+
+</details>
 
 ## In code
 
@@ -221,6 +452,15 @@ The slow node's own clock says 55 when the message stamped 150 arrives. It jumps
 <div class="tab-panel" data-lang="pseudocode" markdown="1">
 
 ```text
+now(), for an event or a send:
+    if my clock > l:  l, c = my clock, 0
+    else:             c = c + 1
+
+receive(ml, mc):
+    l' = largest of l, ml and my clock
+    c  = 0 if only my clock is that large
+         otherwise 1 + the counter that belongs to l' (the larger, if both)
+
 commit(transaction):
     s = TT.now().latest
     apply writes with timestamp s
@@ -233,6 +473,7 @@ commit(transaction):
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+import random
 from collections.abc import Callable
 
 Stamp = tuple[int, int]  # (l, c)
@@ -268,6 +509,57 @@ class HLC:
         return (self.l, self.c)
 
 
+def wrong_picture(hybrid: bool, seed: int) -> bool:
+    """100 orders and payments, one picture. A payment without its order?"""
+    rng, true_time = random.Random(seed), 0
+    skew_a, skew_b = rng.randint(-50, 50), rng.randint(-50, 50)
+    order_server = HLC(lambda: true_time + skew_a)
+    payment_server = HLC(lambda: true_time + skew_b)
+    pairs = []
+    for _ in range(100):
+        true_time += rng.randint(1, 20)
+        order = order_server.now()
+        true_time += rng.randint(1, 20)  # the message travels
+        if hybrid:
+            payment = payment_server.update(order)  # looks at the order's stamp
+        else:
+            payment = payment_server.now()  # looks at its own clock only
+        pairs.append((order[0], payment[0]))
+    noon = rng.randint(0, true_time)
+    return any(payment <= noon < order for order, payment in pairs)
+
+
+class World:
+    time = 0  # true time in ms, which no node can see
+
+
+class TrueTime:
+    """A clock that says how wrong it may be."""
+
+    def __init__(self, world: World, error: int, bound: int = 3) -> None:
+        self.world, self.error, self.bound = world, error, bound
+
+    def now(self) -> tuple[int, int]:
+        clock = self.world.time + self.error
+        return clock - self.bound, clock + self.bound  # (earliest, latest)
+
+
+def commit(clock: TrueTime, wait: bool) -> int:
+    stamp = clock.now()[1]  # it cannot be later than this
+    while wait and clock.now()[0] <= stamp:
+        clock.world.time += 1  # sleep for a millisecond
+    return stamp
+
+
+def wrong_order(wait: bool, seed: int, real_error: int = 3) -> bool:
+    """T2 starts after T1 has answered. Does T2 get the smaller stamp?"""
+    rng, world = random.Random(seed), World()
+    one, two = (TrueTime(world, rng.randint(-real_error, real_error)) for _ in range(2))
+    first = commit(one, wait)
+    world.time += rng.randint(0, 5)
+    return commit(two, wait) <= first
+
+
 if __name__ == "__main__":
     true_time = 0
     fast = HLC(lambda: true_time + 50)  # this node's clock runs 50 ms ahead
@@ -286,6 +578,13 @@ if __name__ == "__main__":
 
     true_time = 300
     print(f"true {true_time}: slow node, much later {slow.now()}   (physical time has caught up)")
+
+    for name, hybrid in (("ordinary clocks", False), ("hybrid clocks", True)):
+        wrong = sum(wrong_picture(hybrid, seed) for seed in range(2000))
+        print(f"{name:15} {wrong:4} of 2000 pictures show a payment without its order")
+    for name, wait in (("no wait", False), ("commit wait", True)):
+        wrong = sum(wrong_order(wait, seed) for seed in range(2000))
+        print(f"{name:15} {wrong:4} of 2000 pairs are stamped in the wrong order")
 ```
 
 </div>
@@ -298,9 +597,83 @@ true 100: fast node sends       (150, 0)
 true 105: slow node receives    (150, 1)   (its own clock says 55)
 true 110: slow node, next event (150, 2)
 true 300: slow node, much later (250, 0)   (physical time has caught up)
+ordinary clocks  605 of 2000 pictures show a payment without its order
+hybrid clocks      0 of 2000 pictures show a payment without its order
+no wait          527 of 2000 pairs are stamped in the wrong order
+commit wait        0 of 2000 pairs are stamped in the wrong order
 ```
 
 The slow node's own clock read 55 when the message arrived. A plain physical timestamp would have placed the receive 95 ms before the send. The hybrid clock keeps it after.
+
+The last four lines are the two answers of this page. If a message connects the events, carry the stamp along. If nothing connects them, wait until your own stamp is past.
+
+## At work: which clock for which question
+
+You will rarely write a hybrid clock yourself. You will often have to decide what "before" means in a system, and now you have all the clocks to choose from. Begin with the question, not with the clock.
+
+| The question | What answers it |
+| --- | --- |
+| How long did this take? | The monotonic clock of one machine |
+| When was that, for a person to read? | The time of day, in UTC |
+| Is this change based on the newest version? | A version number, if one place decides |
+| In which order do I process the events of many machines, causes first? | A Lamport clock |
+| Did these two know of each other, or did they happen side by side? | A vector clock |
+| What did all the servers look like at 12:00? | A hybrid clock |
+| Must the order match real time, even between two parties that never exchanged a message? | One server that hands out the numbers, or clocks with a known error and a wait |
+
+The two places where you meet the last lines are databases and logs.
+
+**In a database.** CockroachDB lets you ask `SELECT … AS OF SYSTEM TIME '-10s'`, and other databases of its kind have something similar. That is the picture of noon. It is ideal for reports and backups. It fits together, it disturbs nobody who writes, and any nearby copy can answer it.
+
+**In logs.** You collect the logs of three services in one place, sorted by time, and look for the reason why a payment failed. The order of the lines is only as good as the clocks:
+
+```python
+# Goes below the program from "In code".
+def handle_request(use_hybrid: bool) -> list[tuple[Stamp, str]]:
+    true_time, log = 1000, []
+    web = HLC(lambda: true_time + 40)
+    orders = HLC(lambda: true_time)
+    payments = HLC(lambda: true_time - 35)
+    header = None  # travels with the request
+    for service, clock, line in (
+        ("web", web, "customer presses Buy"),
+        ("orders", orders, "order 7 saved"),
+        ("payments", payments, "card refused"),
+        ("orders", orders, "order 7 cancelled"),
+        ("web", web, "customer sees: card refused"),
+    ):
+        true_time += 5
+        stamp = clock.update(header) if use_hybrid and header else clock.now()
+        header = stamp
+        log.append((stamp, f"{service}: {line}"))
+    return sorted(log)
+
+
+if __name__ == "__main__":
+    for use_hybrid in (False, True):
+        print("sorted by hybrid stamps" if use_hybrid else "sorted by clock time")
+        for stamp, line in handle_request(use_hybrid):
+            print("  ", stamp if use_hybrid else stamp[0], line)
+```
+
+```text
+sorted by clock time
+   980 payments: card refused
+   1010 orders: order 7 saved
+   1020 orders: order 7 cancelled
+   1045 web: customer presses Buy
+   1065 web: customer sees: card refused
+sorted by hybrid stamps
+   (1045, 0) web: customer presses Buy
+   (1045, 1) orders: order 7 saved
+   (1045, 2) payments: card refused
+   (1045, 3) orders: order 7 cancelled
+   (1065, 0) web: customer sees: card refused
+```
+
+In the first list the card is refused before anybody has pressed "Buy". Whoever trusts it will look for the fault in the wrong service. The hybrid stamps put the lines in the order in which they really followed from each other, and they cost one header.
+
+Tracing tools get the same result in another way. Every request carries an id for the whole journey and the id of the step that called it, for example in the standard header `traceparent`. Then the tool can draw the steps as a tree, whatever the clocks say. If your system has no tracing yet, a request id in every log line is the first step, and it helps more than better clocks.
 
 ## Where it shows up
 
@@ -338,7 +711,7 @@ For Spanner, the TrueTime part is Sections 3 and 4.1. The rest of the paper is t
 
 <details class="check">
 <summary>Why does commit wait make timestamp order match real-time order without any messages between transactions?</summary>
-<p>A transaction is not reported as finished until true time is definitely past its timestamp. Any transaction that starts afterwards reads a clock interval that lies entirely after that timestamp, so it must pick a larger one.</p>
+<p>A transaction is not reported as finished until true time is definitely past its timestamp. Any transaction that starts afterwards picks the upper end of its own interval. That end lies past true time, and true time is already past the first timestamp. So it must pick a larger one.</p>
 </details>
 
 <details class="check">
