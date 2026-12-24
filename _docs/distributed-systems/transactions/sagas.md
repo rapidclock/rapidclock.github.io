@@ -1194,7 +1194,7 @@ Three more things that you will need:
 
 - **An index for the relay:** `CREATE INDEX ON outbox (id) WHERE NOT sent`. It contains only what still has to be sent, so it stays small. Delete the letters that have been sent, for example once a day.
 - **One relay at a time.** Two relays can overtake each other. Then "order 17 is cancelled" arrives before "order 17 is new". Let one relay work and a second one stand by, with a [lease](/distributed-systems/consensus/locks-and-leases/). If one is not fast enough, divide the letters by the number of the order, so that all letters of one order go through the same relay.
-- **Or no relay at all.** The database already keeps a log of all its changes, for its [replicas](/distributed-systems/replication/leader-follower/). A program can read this log and pass on every new row of the outbox. This is called *change data capture*, and Debezium is a well-known program for it. You save the asking again and again, and you have one more system to look after.
+- **Or no relay at all.** The database already keeps a log of all its changes, for its [replicas](/distributed-systems/replication/leader-follower/). A program can read this log and pass on every new row of the outbox. This is called **change data capture**, and Debezium is a well-known program for it. You save the asking again and again, and you have one more system to look after.
 
 ## Where it shows up
 

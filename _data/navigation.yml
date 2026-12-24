@@ -394,7 +394,7 @@
     url: /networking/reading-list/
 - title: Distributed Systems
   url: /distributed-systems/
-  summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and the state of the field in 2026.'
+  summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and practice on problems that don''t say what they are about.'
   children:
   - title: Concurrency on One Machine
     url: /distributed-systems/concurrency/

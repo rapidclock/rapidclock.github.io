@@ -102,7 +102,7 @@ The price is that two leaders can change the same thing at the same moment, and 
 
 Somebody wants to delete customer 17, and presses Enter too early: `DELETE FROM customers`. The leader deletes all of them. Less than a second later, so have the followers. They do what they are there for. How should they know that it wasn't meant like this?
 
-Copies help when a *machine* breaks. When a *command* was wrong, you need something from before: a **backup**. It is from last night, so you also need the log of everything that has happened since then. Load the backup onto a new machine. Then play the log up to the moment just before the mistake, and stop. This is called *point-in-time recovery*, and [further down](#at-work-back-to-1609), you do it with a real database.
+Copies help when a *machine* breaks. When a *command* was wrong, you need something from before: a **backup**. It is from last night, so you also need the log of everything that has happened since then. Load the backup onto a new machine. Then play the log up to the moment just before the mistake, and stop. This is called **point-in-time recovery**, and [further down](#at-work-back-to-1609), you do it with a real database.
 
 Two numbers tell you how good a backup is:
 

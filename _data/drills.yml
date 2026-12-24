@@ -1,4 +1,4 @@
-# Click exercises for the workshops. A page shows one with
+# Click exercises. A page shows one with
 #   {% include drill.html id="ice-why" %}
 # and assets/js/drill.js makes it clickable. docs/authoring.md describes the
 # keys. In short:
@@ -8,6 +8,8 @@
 #          order   the lines are an argument in a right order. `after` names the
 #                  lines that have to come before. A line with a `reply` does
 #                  not belong in it. `mixed` is the order on the page
+#          sort    every line belongs to one of the groups in `bins`. `bin` is
+#                  the key of its group, `hint` answers a wrong choice
 #   text   what stands above the lines. [gap] is filled with the right line
 #   ask    the question
 #   done   the last words, shown when it is solved

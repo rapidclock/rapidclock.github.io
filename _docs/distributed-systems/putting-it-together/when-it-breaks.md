@@ -1370,18 +1370,18 @@ This is the end of the chain. And it's the line that most people overlook, becau
 
 | On this page | In books and tools |
 | --- | --- |
-| the four numbers at a door | *the four golden signals* |
-| the meter with buckets | *histogram* |
-| number 99 of 100 | *p99*, a *percentile* |
-| the number that travels along | *trace id*, *request id*, *correlation id* |
-| one piece of work with its line | *span* |
-| the picture | *trace*, *waterfall* |
-| keep only some of the visits | *sampling* |
-| the photo | *stack dump*, *thread dump*. Many photos: a *profiler* |
-| "99.9% of all visits work" | *service level objective*, SLO |
-| what may still go wrong this month | *error budget* |
-| the one who types nothing | *incident commander* |
-| the report of the day after | *postmortem* |
+| the four numbers at a door | the four **golden signals** |
+| the meter with buckets | **histogram** |
+| number 99 of 100 | **p99**, a **percentile** |
+| the number that travels along | **trace id**, request id, correlation id |
+| one piece of work with its line | **span** |
+| the picture | **trace**, waterfall |
+| keep only some of the visits | **sampling** |
+| the photo | **stack dump**, thread dump. Many photos: a **profiler** |
+| "99.9% of all visits work" | **service level objective**, SLO |
+| what may still go wrong this month | **error budget** |
+| the one who types nothing | **incident commander** |
+| the report of the day after | **postmortem** |
 
 ## Where it shows up
 

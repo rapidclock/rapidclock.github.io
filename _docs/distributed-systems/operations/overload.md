@@ -175,7 +175,7 @@ After a few seconds, all 50 places are taken by requests that wait for recommend
 Little's law tells you why. 20 requests a second × 30 seconds need 600 places, and you have 50. There are three things that you can do.
 
 - **Be impatient.** With a timeout of 1 second, 20 places are taken, and the shop lives. With 5 seconds, it would need 100 places, and it is as dead as before. So a timeout isn't a matter of taste. *Places ÷ requests per second* is the longest that you can afford.
-- **Give each neighbor a limit.** At most 10 of the 50 places may wait for recommendations. Whoever comes as number 11 does without them. Then the neighbor may hang for as long as it likes. This is called a *bulkhead*, after the walls in a ship that keep a leak in one room.
+- **Give each neighbor a limit.** At most 10 of the 50 places may wait for recommendations. Whoever comes as number 11 does without them. Then the neighbor may hang for as long as it likes. This is called a **bulkhead**, after the walls in a ship that keep a leak in one room.
 - **Stop asking.** After some failures in a row, a **circuit breaker** opens, like the one in your house. For the next seconds, it answers "no" to everybody by itself. Then it lets one request through as a test. The customers don't have to wait for the timeout, and the neighbor has time to get up again.
 
 And think *before that evening* what the page looks like without recommendations. A shop without them still sells.
@@ -203,7 +203,7 @@ So on that evening, you need a *switch* that turns away 80 or 90 of 100 customer
 
 - **Cells.** Don't build one big system for all customers. Build ten small ones next to each other, each with its own servers and its own database. If one goes down, nine of ten customers don't notice.
 - **Throw out what matters least.** When the line is half full, take only orders. No recommendations, no statistics, no pictures of cats.
-- **Go on with what you know.** A service hands out the settings to all others, and now it is down. Then work with the settings of this morning. The part that does the work should not need the part that *decides* how the work is done. The books call the first one the *data path*, and the second one the *control path*. A system that goes on like this is *statically stable*.
+- **Go on with what you know.** A service hands out the settings to all others, and now it is down. Then work with the settings of this morning. The part that does the work should not need the part that *decides* how the work is done. The books call the first one the *data path*, and the second one the *control path*. A system that goes on like this is **statically stable**.
 - **Mind the cache.** If your database can carry the load only with a full cache, then an empty cache is a push over the hill. [Caches](/distributed-systems/scaling/caches/#step-8-when-the-cache-is-gone) shows this, with four remedies.
 
 Even on a good day, some answers are slow. Of 100 requests, one may take ten times as long as the others. This slow end is called the **tail latency**. It looks harmless. But a page that asks 100 services and waits for all of them meets a slow one in 63 of 100 cases. One trick against it is the **hedged request**: if an answer is late, ask a second server, and take whoever answers first. It is a retry before the failure. So it needs a budget, too.

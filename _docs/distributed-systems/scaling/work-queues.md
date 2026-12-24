@@ -121,7 +121,7 @@ no limit    0 of 180 good jobs done,  0 set aside
 3 tries   180 of 180 good jobs done, 20 set aside
 ```
 
-Without a limit, *not one* good job gets done. The workers are busy, and all alarms that look at busy workers are quiet. A job like this is called a **poison** job. Three rules help.
+Without a limit, *not one* good job gets done. The workers are busy, and all alarms that look at busy workers are quiet. A job like this is called a **poison job**. Three rules help.
 
 1. **Count the tries.** After the third or the fifth, the job is set aside, into a line of its own. This is the **dead-letter queue**.
 2. **Wait longer after each try.** When the mail server is down for ten minutes, five tries in five seconds are worth nothing. Wait 10 seconds, then 20, then 40, as you do with [retries](/distributed-systems/foundations/retries-and-idempotency/). Otherwise a short outage puts thousands of healthy jobs aside (exercise 3).

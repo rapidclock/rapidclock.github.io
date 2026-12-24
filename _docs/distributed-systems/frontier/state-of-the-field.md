@@ -7,7 +7,7 @@ time: 60 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/raft-log-replication/
-  - /distributed-systems/operations/overload/
+  - /distributed-systems/scaling/partitioning/
 next:
   - /distributed-systems/putting-it-together/choosing-the-tool/
 ---

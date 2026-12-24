@@ -15,12 +15,41 @@ columns:
   - { id: frontier, title: The 2026 frontier }
   - { id: putting-it-together, title: Putting it together }
 routes:
-  - id: short
-    title: "The short route"
-    blurb: "16 pages, about 5 hours. The spine of the subject."
+  - id: work
+    title: "For work: one database, many servers"
+    blurb: "About 31 hours. For people who build on a database that others have written. Retries, transactions, caches, queues, overload, and then three pages of practice. No Paxos, no Raft."
     pages:
       - /distributed-systems/concurrency/threads-and-races/
       - /distributed-systems/concurrency/locks-and-deadlock/
+      - /distributed-systems/concurrency/atomics-and-cas/
+      - /distributed-systems/foundations/why-distributed/
+      - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/time/physical-clocks/
+      - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/replication/consistency-models/
+      - /distributed-systems/consensus/the-problem/
+      - /distributed-systems/consensus/locks-and-leases/
+      - /distributed-systems/scaling/partitioning/
+      - /distributed-systems/scaling/consistent-hashing/
+      - /distributed-systems/scaling/caches/
+      - /distributed-systems/scaling/the-log/
+      - /distributed-systems/scaling/work-queues/
+      - /distributed-systems/transactions/isolation/
+      - /distributed-systems/transactions/two-phase-commit/
+      - /distributed-systems/transactions/sagas/
+      - /distributed-systems/operations/waiting-and-capacity/
+      - /distributed-systems/operations/overload/
+      - /distributed-systems/operations/changing-a-running-system/
+      - /distributed-systems/operations/testing/
+      - /distributed-systems/putting-it-together/choosing-the-tool/
+      - /distributed-systems/putting-it-together/designing-a-system/
+      - /distributed-systems/putting-it-together/when-it-breaks/
+  - id: short
+    title: "The short route"
+    blurb: "About 12 hours. The spine of the subject: why it is hard, how copies agree, and what your database promises you."
+    pages:
+      - /distributed-systems/concurrency/threads-and-races/
       - /distributed-systems/foundations/why-distributed/
       - /distributed-systems/foundations/partial-failure/
       - /distributed-systems/foundations/retries-and-idempotency/
@@ -33,11 +62,11 @@ routes:
       - /distributed-systems/consensus/raft-leader-election/
       - /distributed-systems/consensus/raft-log-replication/
       - /distributed-systems/scaling/partitioning/
-      - /distributed-systems/operations/overload/
+      - /distributed-systems/transactions/isolation/
       - /distributed-systems/frontier/state-of-the-field/
   - id: breadth
     title: "Breadth first"
-    blurb: "All 41 pages, one layer of the graph at a time."
+    blurb: "One layer of the graph at a time."
     pages:
       - /distributed-systems/concurrency/threads-and-races/
       - /distributed-systems/foundations/why-distributed/
@@ -82,12 +111,16 @@ routes:
       - /distributed-systems/consensus/after-raft/
       - /distributed-systems/transactions/distributed-sql/
       - /distributed-systems/operations/overload/
+      - /distributed-systems/frontier/state-of-the-field/
       - /distributed-systems/consensus/raft-server/
       - /distributed-systems/operations/changing-a-running-system/
-      - /distributed-systems/frontier/state-of-the-field/
+      - /distributed-systems/putting-it-together/choosing-the-tool/
+      - /distributed-systems/putting-it-together/designing-a-system/
+      - /distributed-systems/putting-it-together/when-it-breaks/
+      - /distributed-systems/putting-it-together/field-test/
   - id: arc
     title: "Concurrency to consensus to today"
-    blurb: "22 pages, about 8 hours. Concurrency on one machine, then Paxos and Raft, then modern problems."
+    blurb: "About 32 hours. Concurrency on one machine, then Paxos and Raft, then the problems of 2026."
     pages:
       - /distributed-systems/concurrency/threads-and-races/
       - /distributed-systems/concurrency/locks-and-deadlock/
@@ -107,9 +140,16 @@ routes:
       - /distributed-systems/consensus/raft-log-replication/
       - /distributed-systems/consensus/raft-in-production/
       - /distributed-systems/consensus/raft-server/
+      - /distributed-systems/consensus/locks-and-leases/
+      - /distributed-systems/consensus/after-raft/
+      - /distributed-systems/scaling/partitioning/
+      - /distributed-systems/scaling/the-log/
+      - /distributed-systems/scaling/work-queues/
+      - /distributed-systems/transactions/isolation/
+      - /distributed-systems/transactions/two-phase-commit/
+      - /distributed-systems/transactions/sagas/
       - /distributed-systems/operations/waiting-and-capacity/
       - /distributed-systems/operations/overload/
-      - /distributed-systems/operations/changing-a-running-system/
       - /distributed-systems/operations/testing/
       - /distributed-systems/frontier/object-storage/
       - /distributed-systems/frontier/durable-execution/
@@ -126,8 +166,10 @@ routes:
       - /distributed-systems/concurrency/message-passing/
   - id: agreement
     title: "Depth first: agreement"
-    blurb: "How do machines agree? From a failed leader to Paxos, Raft and beyond."
+    blurb: "About 15 hours. How do machines agree? From a simple lock to Paxos, Raft and beyond."
     pages:
+      - /distributed-systems/concurrency/threads-and-races/
+      - /distributed-systems/concurrency/locks-and-deadlock/
       - /distributed-systems/foundations/why-distributed/
       - /distributed-systems/foundations/partial-failure/
       - /distributed-systems/foundations/retries-and-idempotency/
@@ -147,18 +189,27 @@ routes:
     title: "Depth first: time"
     blurb: "What does \"before\" mean without a shared clock?"
     pages:
+      - /distributed-systems/foundations/why-distributed/
       - /distributed-systems/foundations/partial-failure/
       - /distributed-systems/time/physical-clocks/
       - /distributed-systems/time/lamport-clocks/
       - /distributed-systems/time/vector-clocks/
       - /distributed-systems/time/hybrid-clocks/
-      - /distributed-systems/replication/crdts/
   - id: data
     title: "Depth first: data at scale"
-    blurb: "Where does the data live, and how does it move?"
+    blurb: "About 17 hours. Where does the data live, and how does it move?"
     pages:
+      - /distributed-systems/concurrency/threads-and-races/
+      - /distributed-systems/concurrency/locks-and-deadlock/
+      - /distributed-systems/concurrency/atomics-and-cas/
+      - /distributed-systems/foundations/why-distributed/
+      - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/foundations/retries-and-idempotency/
       - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/replication/consistency-models/
       - /distributed-systems/replication/quorums/
+      - /distributed-systems/consensus/the-problem/
+      - /distributed-systems/consensus/locks-and-leases/
       - /distributed-systems/scaling/partitioning/
       - /distributed-systems/scaling/consistent-hashing/
       - /distributed-systems/scaling/caches/
@@ -169,21 +220,30 @@ routes:
       - /distributed-systems/frontier/object-storage/
   - id: transactions
     title: "Depth first: transactions"
-    blurb: "How do several changes become one?"
+    blurb: "About 7 hours. How do several changes become one? After the route on agreement as well, read Distributed SQL."
     pages:
       - /distributed-systems/concurrency/threads-and-races/
+      - /distributed-systems/foundations/why-distributed/
+      - /distributed-systems/foundations/partial-failure/
+      - /distributed-systems/foundations/retries-and-idempotency/
       - /distributed-systems/transactions/isolation/
       - /distributed-systems/transactions/two-phase-commit/
       - /distributed-systems/transactions/sagas/
-      - /distributed-systems/transactions/distributed-sql/
       - /distributed-systems/frontier/durable-execution/
   - id: operations
     title: "Depth first: keeping it running"
-    blurb: "Why do working systems fall over, and how do we know they are correct?"
+    blurb: "About 13 hours. Why do working systems fall over, and how do you change and test them?"
     pages:
+      - /distributed-systems/concurrency/threads-and-races/
+      - /distributed-systems/foundations/why-distributed/
+      - /distributed-systems/foundations/partial-failure/
       - /distributed-systems/foundations/retries-and-idempotency/
+      - /distributed-systems/replication/leader-follower/
+      - /distributed-systems/replication/consistency-models/
+      - /distributed-systems/scaling/partitioning/
+      - /distributed-systems/scaling/the-log/
+      - /distributed-systems/scaling/work-queues/
       - /distributed-systems/operations/waiting-and-capacity/
       - /distributed-systems/operations/overload/
       - /distributed-systems/operations/changing-a-running-system/
       - /distributed-systems/operations/testing/
-      - /distributed-systems/frontier/state-of-the-field/

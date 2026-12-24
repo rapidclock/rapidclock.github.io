@@ -189,9 +189,10 @@ that are ideas rather than data structures. Required, in order:
 5. **Build it by hand**: see below.
 6. **In code**: `pseudocode` and `python` tabs. The Python tab holds the
    complete program the walkthrough built.
-7. **Where it shows up** (any heading starting "Where"): real systems.
-8. **Limits** (or **Drawbacks**, **What goes wrong**).
-9. **Check yourself**.
+7. **At work: ...** (Distributed Systems): see [From the demo to real work](#from-the-demo-to-real-work).
+8. **Where it shows up** (any heading starting "Where"): real systems.
+9. **Limits** (or **Drawbacks**, **What goes wrong**).
+10. **Check yourself**.
 
 Papers the page explains go between "Where it shows up" and "Limits", each as
 a [paper callout](#papers).
@@ -261,7 +262,8 @@ One paragraph: what you will build and how long it is.
 - **Break it on purpose:** change one thing, say what happens. (Run it for real.)
 
 ### Take it further
-1. Extensions, each a sentence or two.
+1. Extensions, each a sentence or two, with the result to compare with in brackets.
+(then one box with hints, and one box for each solution)
 ```
 
 On topic pages, the fragments are shown in Python, Rust and Go tabs, and
@@ -304,6 +306,55 @@ numbers there and the pages' text, programs and visuals no longer agree. A page
 of pure practice, such as the
 [workshop](../_docs/ai/neural-networks/backpropagation-workshop.md), uses
 `kind: list`.
+
+#### Exercises with answers
+
+Every exercise under `### Take it further` gives the reader something to compare with:
+a number, a sentence, or the lines that must come out, in brackets at its end. Below the
+list stand a box with hints, and one `<details class="check" markdown="1">` box for each
+solution. A solution is a program with its real output, and with a sentence about what
+it shows. Begin it with `# Goes below the program from "In code".`, and leave out what is
+there already. CI puts the two together and runs them.
+
+A question that needs no program gets a box with the answer and the reason. An exercise
+nobody can check ("think about what happens if...") is not an exercise.
+
+#### From the demo to real work
+
+A simulation shows every step and can be stopped, so it is the best place to understand
+an idea. But a reader who has only seen the simulation doesn't know what to type on
+Monday. So each page of the Distributed Systems track has a section `## At work: ...`
+between "In code" and "Where it shows up". It shows the same idea with the real thing:
+real threads, a real database, processes that get killed.
+
+- **It runs on the reader's machine with the standard library.** `sqlite3`, `threading`,
+  `asyncio`, `multiprocessing` and `http.server` go a long way. The program is complete
+  and has a main guard, so CI runs it.
+- **It shows the fault first.** Twenty customers get the same seat, and then one line
+  changes. Print both counts.
+- **What the program can't show stands in a table**: what the setting is called in
+  PostgreSQL, Kafka or Redis, and what it is if nobody changes it. Say where it is
+  documented. If a claim is about real software, try it with that software first.
+- **It ends with practice**: a few situations from ordinary work, and a decision for each.
+
+#### Pages that name no topic
+
+At work, nobody says "this is a problem about fencing tokens". The last stage of the
+Distributed Systems track trains the step before the tool: which kind of trouble is this?
+The pages are of `kind: list`, and there are rules for them besides those for
+[workshops](#workshops-kind-list):
+
+- **A story names nothing.** No term from the track, no hint in the title, and nothing in
+  the names of the program. Ask somebody who has read only the story what it is about.
+- **Some need nothing new.** If every story needs the strongest tool, readers learn to
+  reach for it. In a few of them the right answer is to leave things as they are, or one
+  line in the database they have.
+- **The reader decides before looking**: what is the trouble, what is the cheapest thing
+  that holds, and what does it still not catch? Each has a box of its own.
+- **An answer says why the others don't hold**, with a number from a program where there
+  is one. If the answer changes when one sentence of the story changes, say which one.
+- **A broken program comes with a judge.** The judge prints what is wrong in the words of a
+  user, and doesn't say where. The solution is a complete program that the judge accepts.
 
 Before writing a protocol visual, write the protocol as plain functions with a
 seeded test, then draw it. `raft-core.js` and `paxos.js` are written this way,
@@ -616,13 +667,14 @@ question says where its answer leads. See the map in
 {% include drill.html id="ice-why" %}
 ```
 
-The exercise with this id is in `_data/drills.yml`. There are three kinds:
+The exercise with this id is in `_data/drills.yml`. There are four kinds:
 
 | `kind` | The reader |
 | --- | --- |
 | `pick` | chooses the one line that is right. `[gap]` in `text` is filled with it |
 | `flaw` | reads an argument, and finds the first line that is not true |
 | `order` | builds an argument, one sentence after the other |
+| `sort` | gives each line the group that it belongs to |
 
 | Key | What it holds |
 | --- | --- |
@@ -638,6 +690,14 @@ belong in the argument at all. `mixed` is the order in which the page shows the 
 If the lines are steps to take and not sentences of an argument, write two texts of
 your own: `first` stands in the empty place before the first click, and `early` answers
 a click that comes too early.
+
+A `sort` exercise has `bins`, a short key and a name for each group (`old: Old news`).
+Each line has the key of its group in `bin`, and two answers: `reply` for the right
+group, and `hint` for a wrong one. The hint asks the next question. It never names the
+group.
+
+Concept pages use click exercises, too, one or two each. They belong in the middle of
+"Building the idea", right after the step whose idea they need.
 
 `assets/js/drill.js` makes the lines clickable, and remembers in the browser what is
 solved. An empty `<p class="drill-score"></p>` near the top of a page shows the count.
@@ -754,6 +814,10 @@ page (`{% include learning-map.html track="..." %}`)
 draws every page in its column with lines from its `prereqs`, and remembers
 which pages the reader has visited. The validator checks that every route
 page exists and that `prereqs` never point forward in the reading order.
+
+A route must be closed: if a page is on it, the pages in its `prereqs` are on it, too,
+and before it. Otherwise the reader meets words that nobody has explained. A page that
+doesn't fit either stays off the route, or the blurb says what to read first.
 
 ## Writing a visualization
 

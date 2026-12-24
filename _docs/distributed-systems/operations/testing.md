@@ -135,7 +135,7 @@ So an evening takes as long as its computing takes, and that is a hundred-thousa
 
 Our program finds a double charge at seed 2. Its plan has three faults, and its story has 14 messages. That is a lot to read. Is all of it needed?
 
-There are two ways to a short story. You can take away one fault after the other and look whether it still goes wrong. This is called *shrinking*. (For seed 2, one of the three faults is enough.) Or you begin with the short plans: first no fault, then every plan with one, then every plan with two. Then the first find is also the shortest story. Here it is, with the plan `{2: "slow"}`:
+There are two ways to a short story. You can take away one fault after the other and look whether it still goes wrong. This is called **shrinking**. (For seed 2, one of the three faults is enough.) Or you begin with the short plans: first no fault, then every plan with one, then every plan with two. Then the first find is also the shortest story. Here it is, with the plan `{2: "slow"}`:
 
 ```text
 0.0   1  shop -> payments: pay 42
