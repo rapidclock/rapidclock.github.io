@@ -1833,3 +1833,111 @@ ds-2pc-need:
         sure that the decision can't get lost.
   done: |-
     It needs participants that can promise, that belong to you, and a rule that allows nothing in between.
+
+# "Sagas and the Outbox Pattern": taking back, the order of steps, two places
+
+ds-saga-undo:
+  kind: pick
+  text: |-
+    A customer has a gift card with 80 on it. The first step of the saga takes 50, so 30 are left. While the saga is running, the customer buys a cup for 10 in another shop, and 20 are left. Now the courier service says no.
+  ask: What must the way back do with the gift card?
+  lines:
+    - text: "Set it to 80, as it was before the saga."
+      reply: >-
+        Then the cup was free. The value from before the saga is out of date, because others have used the card in the
+        meantime.
+    - text: "Add 50."
+      right: true
+      reply: >-
+        Yes, and the card shows 70: 80 minus the cup. Adding is right whatever has happened in between.
+    - text: "Set it to 30, as it was after the first step."
+      reply: >-
+        This takes back the cup and keeps the 50. Setting a value always overwrites what others have done since you read it.
+    - text: "First ask how much was used in the meantime, then calculate the right value and set it."
+      reply: >-
+        Between your question and your writing, somebody can use the card again. And why the trouble? You know exactly what
+        *you* have taken.
+  done: |-
+    Take back your own change, and nothing else. For numbers this means: add, don't set.
+
+ds-saga-order:
+  kind: order
+  ask: |-
+    A travel agency books a trip. Click the step that comes next. There is more than one good order, and one step doesn't belong here at all.
+  first: "The trip grows here. Which step comes first?"
+  early: "Not yet. Look at the steps that are left. Which of them can say no, and which can be taken back?"
+  lines:
+    - id: room
+      text: Reserve the hotel room. Often full. It can be cancelled free of charge until the evening before.
+    - id: car
+      text: Reserve a rental car. There are always some left, and cancelling costs nothing.
+      after: [room]
+    - id: flight
+      text: Buy the flight. It can be sold out, and nobody takes it back.
+      after: [room, car]
+    - id: mail
+      text: Send the mail "Your trip is booked".
+      after: [flight]
+    - id: points
+      text: Give the customer 200 bonus points. They can spend them at once.
+      after: [flight]
+    - id: back
+      text: If the hotel is full, give the flight back.
+      reply: >-
+        Nobody takes this flight back. That is why it must not be bought before the hotel is certain.
+  mixed: [mail, flight, points, car, back, room]
+  done: |-
+    First what can be taken back, and among these the one that says no most often. Then the flight, the point of no return. Then what can't say no. The mail and the points can go out in either order.
+
+ds-saga-half:
+  kind: pick
+  text: |-
+    Four programs do two things in two places. The power can fail between the two.
+  ask: Which one needs more than a good order of its two halves?
+  lines:
+    - text: "Upload a photo, and write a row with its address into the database."
+      reply: >-
+        First the photo, then the row. In the worst case, there is a photo that no row points to. That is harmless, and you
+        can sweep up now and then.
+    - text: "Save a new price in the database, and delete the old one from the cache. Every entry in the cache ends by itself after a minute."
+      reply: >-
+        First the price, then the cache. In the worst case, somebody sees the old price for one more minute. If the shop can
+        live with that, you are done.
+    - text: "Save an order, and tell the warehouse to pack it."
+      right: true
+      reply: >-
+        Yes. An order that nobody packs is bad. A parcel for an order that doesn't exist is bad too. Neither half is harmless
+        on its own, so both must be saved in one place first.
+    - text: "Save an order, and write a line for the programmers into a log file."
+      reply: >-
+        If the line is missing, nobody is harmed. Save the order first, and that is enough.
+  done: |-
+    Look at each half on its own: what if only this one has happened? If one of them is harmless, do that one first. Otherwise, use the outbox.
+
+ds-saga-trap:
+  kind: flaw
+  text: |-
+    A colleague explains the outbox of a big shop to you. Many orders are saved at the same time. One of the sentences leads to lost letters.
+  ask: Which one?
+  lines:
+    - text: "The order and its letter are written in one transaction."
+      reply: >-
+        That is the heart of the outbox. Both are there, or neither is.
+    - text: "The database numbers the letters: 1, 2, 3 and so on."
+      reply: >-
+        That is fine. A number is needed, and it doesn't matter if one is missing. But when does a transaction *get* its
+        number, and when can others see its letter?
+    - text: "The relay remembers the greatest number that it has sent, and asks every second for all letters with a greater one."
+      right: true
+      reply: >-
+        Yes. Two orders are saved at the same time. The first gets number 5, the second gets number 6, and the second one is
+        finished earlier. The relay sees 6, sends it, and remembers 6. A moment later, 5 is finished as well. Nobody will ever
+        ask for it. Numbers are given at the beginning, and letters become visible at the end.
+    - text: "If the relay crashes, it asks again from the last number that it has written down."
+      reply: >-
+        Then some letters go out twice, and the receiver knows them by their number. Twice is not lost.
+    - text: "The receiver writes down each number together with its own work."
+      reply: >-
+        That is right. This is how it notices a letter that comes twice.
+  done: |-
+    Don't ask "what is newer than the last one?". Ask "what have I not sent yet?". For that, each letter needs a mark of its own, such as the column `sent`.

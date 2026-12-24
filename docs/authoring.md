@@ -608,6 +608,9 @@ The lines of an `order` exercise are written in a right order, and each one has 
 `after` names the lines that it builds on. The reader may put them in any order that
 respects this, so think about which lines are free. A line with a `reply` does not
 belong in the argument at all. `mixed` is the order in which the page shows the lines.
+If the lines are steps to take and not sentences of an argument, write two texts of
+your own: `first` stands in the empty place before the first click, and `early` answers
+a click that comes too early.
 
 `assets/js/drill.js` makes the lines clickable, and remembers in the browser what is
 solved. An empty `<p class="drill-score"></p>` near the top of a page shows the count.
