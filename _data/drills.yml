@@ -3123,3 +3123,175 @@ ds-ch-t6:
       reply: One worker is enough for it to go wrong. It pays, it stops, it starts again, and it finds the job still lying there.
   done: |-
     Ask of every promise **where it ends**. *Exactly once* in a queue, *atomic* in a database, *a lock* in a program: each holds inside, and the gap is at the door.
+
+# ---------------------------------------------------------------- #
+# Distributed Systems: "Designing a System"                         #
+# ---------------------------------------------------------------- #
+
+ds-de-promise:
+  kind: sort
+  text: You sit down with the people from the festival and go through what they wish for. For each wish you ask what happens on a bad day.
+  ask: Into which basket does it go?
+  bins:
+    never: Must never be broken
+    late: May come late
+    now: May fail now and then
+  lines:
+    - text: There are never more tickets than 20,000.
+      bin: never
+      hint: Think of the fire department, and of somebody who stands in front of the gate with a real ticket.
+      reply: The meadow has room for 20,000. One ticket too many is one person who has paid and can't come in.
+    - text: Whoever has paid has tickets.
+      bin: never
+      hint: What would you say to the person on the phone?
+      reply: This is the worst thing that can happen to a shop. It also has another side. Whoever has tickets has paid, and has paid only once.
+    - text: The mail with the tickets is there as soon as somebody has paid.
+      bin: late
+      hint: Would anybody be hurt if it came an hour later?
+      reply: An hour later is fine, as long as it does come. This little word "late" will save you a lot of work.
+    - text: The page shows how many tickets are left.
+      bin: late
+      hint: Does anybody get anything because of this number?
+      reply: The number may be some seconds old. It is there to be looked at. The sale itself doesn't believe it.
+    - text: Everybody who comes at ten gets into the shop at once.
+      bin: now
+      hint: There are 150,000 people and 20,000 tickets. Which of them do you really have to serve at ten?
+      reply: Most of them will have to wait, and many will hear a no. That can't be changed. But they may expect to be told so at once, and not after two hours with a white page.
+    - text: A ticket that nobody has paid for can be bought by somebody else.
+      bin: late
+      hint: How long may it lie around before somebody notices?
+      reply: Ten minutes later is good enough. But it must not get lost for ever. Otherwise there are empty places on the meadow.
+    - text: Nobody gets in with a photo of somebody else's ticket.
+      bin: now
+      hint: Ask them what happens if there are three. And if there are three hundred.
+      reply: They laugh at three, and three hundred would be a disaster. So it needn't be perfect, but it has to be hard. You only find that out by asking.
+  done: |-
+    Only two of the seven wishes are in the hard basket, and most of the work of this design will go into them. If you put all of them there, you build something that is dear and slow, and still can't do it. **Ask of each wish: what happens on a bad day, and who is hurt?**
+
+ds-de-bracket:
+  kind: pick
+  text: |-
+    A colleague wants to be on the safe side. "**One transaction around everything.** Take the tickets off the stock, charge the card, write the order. Then nothing can be half done." The stock is one row, and all orders change it. The bank needs about three seconds for each card.
+  ask: How long does it take to sell the 10,000 orders?
+  lines:
+    - text: A few minutes. The database can do thousands of transactions in a second.
+      reply: It can, if they are short. How long is this one, and who has to wait while it is open?
+    - text: About half an hour, because of the slow bank.
+      reply: The bank could serve many cards at the same time. But will it ever get two at the same time from this program?
+    - text: More than eight hours.
+      right: true
+      reply: Yes. Each order locks the row of the stock, and keeps it for three seconds. All others wait. That makes 10,000 times three seconds, one after the other, and that is 30,000 seconds.
+  done: |-
+    **No transaction stays open while you wait for somebody outside**, neither for a bank nor for a person. And it wouldn't even have been safe. If the server stops after the card was charged, the database undoes its part, and the bank doesn't.
+
+ds-de-order:
+  kind: order
+  text: One customer wants two tickets. These are the steps of the shop, all mixed up. Two of them have no place in it.
+  ask: What comes first, and what comes then?
+  first: Nothing has happened yet. What does the shop do first?
+  early: Not yet. Suppose the server stopped right after this step. What would be missing?
+  lines:
+    - id: hold
+      text: "In one transaction: take two tickets off the stock, and write the order as \"held until 10:14\"."
+    - id: card
+      after: [hold]
+      text: Let the customer look for the credit card.
+    - id: paying
+      after: [card]
+      text: Change the order from "held" to "paying", but only if it is still "held".
+    - id: bank
+      after: [paying]
+      text: Ask the bank for 80 euros, with the number of the order as the key.
+    - id: paid
+      after: [bank]
+      text: "In one transaction: change the order to \"paid\", and write down that a mail has to be sent."
+    - id: show
+      after: [paid]
+      text: Show "The tickets are yours".
+    - id: mail
+      after: [paid]
+      text: Send the mail.
+    - id: lock
+      text: Lock the row of the stock until the customer has paid.
+      reply: Then nobody else can buy anything for three minutes. No lock stays open while a person thinks, or while another company does.
+    - id: back
+      text: If the bank gives no answer, put the tickets back.
+      reply: No answer isn't a no. Perhaps the card has been charged. The order stays "paying", and a helper asks the bank once more.
+  mixed: [bank, lock, mail, hold, show, paying, back, paid, card]
+  done: |-
+    Read it once more, and stop the server in your mind after each step. After "held", the tickets come back by themselves after ten minutes. After "paying", a helper finds the order and asks the bank. After "paid", another helper finds the mail. **After every step, the database knows enough for somebody else to go on.** That is the whole secret of this design.
+
+ds-de-burn:
+  kind: sort
+  text: It is 10:02 on March 1, and the sale is running. Now go through the boxes, and let each of them burn. So far, there is only one database, with a backup from last night.
+  ask: What happens?
+  bins:
+    fine: Hardly anybody notices
+    waits: The sale waits
+    lost: Something is lost
+  lines:
+    - text: One of the five web servers.
+      bin: fine
+      hint: What does a web server know that isn't in the database?
+      reply: Nothing. That was a decision. A few hundred people press the button again and land on another server.
+    - text: The mail service, for an hour.
+      bin: fine
+      hint: Where are the mails that have to be sent?
+      reply: They are in a table, and a helper tries again and again. All mails come an hour later. The tickets are on the page anyway.
+    - text: The bank, for ten minutes.
+      bin: waits
+      hint: May anybody buy a ticket without paying?
+      reply: Nobody can pay. So the board stands still, and nobody new is let in. Whoever is in "paying" keeps the tickets until there is an answer.
+    - text: The database.
+      bin: lost
+      hint: Where are the orders of the last two minutes?
+      reply: Gone. There are people who have paid, and nobody knows for what. This box can't be made again from any other one. So this is the one that needs a copy.
+    - text: The program that moves the number on the board.
+      bin: waits
+      hint: What do the people in the waiting room see?
+      reply: They wait in front of a number that doesn't move any more. So let it run on two machines. The one statement takes care that the number doesn't go up twice.
+    - text: The scanner of gate 2, on the day of the festival at noon. A new one gets the list of the morning.
+      bin: lost
+      hint: What did the old one know that isn't on the list?
+      reply: Which tickets have been used already. For the rest of the day, a photo of a used ticket works at gate 2 once more. You may accept that, but you should have decided it.
+  done: |-
+    **From what is this box made again?** For most of them there is an answer. The one box without an answer is where the truth is, and there you spend your money. Here it is the database. It gets a copy in another building, and "paid" is said only when both have it.
+
+ds-de-box:
+  kind: sort
+  text: A colleague has looked at your design and has drawn some more boxes into it.
+  ask: Which of them has a reason, here, for this festival?
+  bins:
+    yes: It has a reason
+    no: It has none here
+  lines:
+    - text: A queue between the web servers and the database, so that the database isn't flooded.
+      bin: no
+      hint: How many orders come in per second? And what does the customer wait for?
+      reply: There are 150 writes in a second, and that is little. Besides, the customer has to know at once whether the tickets are held. With a queue in between, you would wait for the answer of the queue.
+    - text: A second database in another building, which has every order before the customer reads "paid".
+      bin: yes
+      hint: Which promise breaks if the database burns?
+      reply: Whoever has paid has tickets. Without the copy, this promise burns together with the building.
+    - text: Partitions, split by the number of the order.
+      bin: no
+      hint: How much data is there?
+      reply: Ten megabytes. It fits on a phone. And the one row that all of them need would still lie on one machine.
+    - text: A cache in front of the number on the board.
+      bin: yes
+      hint: How many people ask for it, and how many different answers are there?
+      reply: There are 5,000 questions a second and only one answer. With a cache that keeps it for a second, only a few of these questions reach your own program.
+    - text: Kubernetes, so that we can go up to a hundred servers.
+      bin: no
+      hint: Which work grows if ten times as many people come?
+      reply: Only the asking for one small number, and the cache does that. The sale itself can't get any faster than the bank. Two people with six weeks have better things to do.
+    - text: Five machines that elect a leader, and the leader looks after the stock.
+      bin: no
+      hint: Is there already a place that all orders have to pass?
+      reply: The row in the database is that place. A second one would only be one more thing that can be of another opinion.
+    - text: A table with the mails that have to be sent, and a small program that sends them.
+      bin: yes
+      hint: What if the server stops right after "paid"?
+      reply: Then the mail is still in the table. Without the table, it would exist only in the memory of a server that is gone.
+  done: |-
+    None of these boxes is bad. Each of them is right somewhere. But a box has to answer one question: **which promise breaks without it?** If nobody can say, it only makes the system harder to understand, and that costs you something every day.

@@ -10,7 +10,7 @@ prereqs:
   - /distributed-systems/consensus/locks-and-leases/
   - /distributed-systems/operations/overload/
 next:
-  - /distributed-systems/operations/changing-a-running-system/
+  - /distributed-systems/putting-it-together/designing-a-system/
 ---
 
 On every page until now, you knew what it was about before you had read the first line. The page was called *Caches*, so the answer had something to do with a cache. At work, nobody gives you the title. You get a message like this one:

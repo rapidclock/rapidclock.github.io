@@ -520,6 +520,8 @@
     children:
     - title: Choosing the Tool
       url: /distributed-systems/putting-it-together/choosing-the-tool/
+    - title: Designing a System
+      url: /distributed-systems/putting-it-together/designing-a-system/
   - title: Reading List
     url: /distributed-systems/papers/
   - title: Glossary
