@@ -202,7 +202,12 @@ def main() -> int:
                     print(f"FAIL {rel} [{lang} block {i}]\n{wrong}")
                     continue
             with tempfile.TemporaryDirectory() as tmp:
-                result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [], lab_folders(text))
+                try:
+                    result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [], lab_folders(text))
+                except subprocess.TimeoutExpired as slow:  # say which program, and check the rest
+                    failures += 1
+                    print(f"FAIL {rel} [{lang} block {i}]\ndid not end within {slow.timeout:.0f} seconds")
+                    continue
             if result.returncode != 0:
                 failures += 1
                 print(f"FAIL {rel} [{lang} block {i}]")

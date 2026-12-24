@@ -1157,7 +1157,7 @@ the safe way has 14 steps
 
 ## At work: the same change, on a real table
 
-Four threads are the servers now, and `sqlite3` holds the orders. All the time, new orders come in, some of them are changed, and others are shown. The program knows the right price of every order, so it can tell what a customer would notice.
+Four threads are the servers now, and `sqlite3` holds the orders. All the time, new orders come in, some of them are changed, and others are shown. The program knows the right price of every order, so it can tell what a customer would notice. This shop lives for a few seconds in a temporary folder, so `PRAGMA synchronous = NORMAL` tells SQLite not to wait for the disk after every write. With real orders, think twice about that line: after a power cut the last writes can be missing.
 
 ```python
 # This one stands alone.
@@ -1193,12 +1193,17 @@ class Shop:
         for order, cents in self.right.items():
             self.db.execute("INSERT INTO orders VALUES (?, ?)", (order, cents / 100))
         self.db.execute("COMMIT")
-        self.threads = [threading.Thread(target=self.serve, args=(i,)) for i in range(4)]
+        self.threads = [
+            threading.Thread(target=self.serve, args=(i,), daemon=True)
+            for i in range(4)
+        ]
         for thread in self.threads:
             thread.start()
 
     def connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(self.path, isolation_level=None, timeout=10)
+        db = sqlite3.connect(self.path, isolation_level=None, timeout=10)
+        db.execute("PRAGMA synchronous = NORMAL")  # don't wait for the disk
+        return db
 
     def recent_order(self) -> int:
         return random.choice(self.numbers[-20:])
@@ -1246,13 +1251,14 @@ class Shop:
             time.sleep(0.1)
 
     def copy_old_orders(self, which: str, portion: int = 1000) -> None:
+        # "Old" ends at the newest order of this moment. New ones keep coming.
+        newest = self.db.execute("SELECT max(id) FROM orders").fetchone()[0]
         last = -1
-        while True:
+        while last < newest:
             rows = self.db.execute(
-                "SELECT id FROM orders WHERE id > ? ORDER BY id LIMIT ?", (last, portion)
+                "SELECT id FROM orders WHERE id > ? AND id <= ?"
+                " ORDER BY id LIMIT ?", (last, newest, portion)
             ).fetchall()
-            if not rows:
-                return
             first, last = rows[0][0], rows[-1][0]
             self.db.execute(
                 "UPDATE orders SET cents = round(price * 100)"
@@ -1313,11 +1319,12 @@ in small steps, and copy where they don't fit
    customers noticed nothing. Lost for ever: no prices
 ```
 
-Three things in it are worth taking along.
+Four things in it are worth taking along.
 
 - **`while self.running[i] != version`.** The program doesn't believe that an update has worked. It waits until each server *says* that it runs the new version. Leave these two lines out, and once in a while the column is dropped while the last V3 is still at work. In a real shop, let every server show its version on a page such as `/version`, and ask all of them before the next step. That would have saved Knight Capital.
 - **`copy_old_orders` works in portions** of 1,000, with a pause after each one. One large `UPDATE` locks out everybody who wants to write.
-- **`cents IS NOT round(price * 100)`.** This line decides whether a price gets lost. The second way in the output does everything right, except for this. It repairs only what is empty, and a price that V1 has changed after V2 stays wrong. In our runs, about 10 of 23,000 prices were lost in this way. Look at the word *nothing* before it. Nobody has seen a wrong price while the program was running, because people look at new orders, and these are older. You would find out months later. (`IS NOT` in SQLite also finds the empty ones. In PostgreSQL, write `IS DISTINCT FROM`.) And because it finds only what doesn't fit, you can stop the copying and start it again at any time.
+- **`while last < newest`.** Before it starts, the copy asks which order is the newest, and there it ends. An earlier form of this program copied "until none is left". That is a race against the customers, who never stop ordering. On a fast disk it ended at once. On a disk that needs 2 ms longer for each write, it was still copying after three minutes, because a new order had always come in in the meantime. In the small steps nothing is missing at the end, because version 2 fills in both columns of every order that comes later.
+- **`cents IS NOT round(price * 100)`.** This line decides whether a price gets lost. The second way in the output does everything right, except for this. It repairs only what is empty, and a price that V1 has changed after V2 stays wrong. In our runs, about 150 of 24,000 prices were lost in this way. Look at the word *nothing* before it. Nobody has seen a wrong price while the program was running, because people look at new orders, and these are older. You would find out months later. (`IS NOT` in SQLite also finds the empty ones. In PostgreSQL, write `IS DISTINCT FROM`.) And because it finds only what doesn't fit, you can stop the copying and start it again at any time.
 
 Notice that the database compares and copies in *one* command. If your program reads a price, computes, and writes the cents with a second command, then a customer can get in between, and you overwrite the newer price with the older one. Then the second command needs one condition more: *only if the price is still the one that I have read.*
 
