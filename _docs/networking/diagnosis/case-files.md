@@ -54,7 +54,7 @@ The first nine or so need two or three commands. If you are stuck, take a hint. 
 The cases above are recordings. In the lab, you can do the same live, and there you have to think of the command yourself:
 
 ```bash
-sudo ./netlab.sh break       # one of the 18, at random
+sudo ./netlab.sh break       # one of the 19, at random
 sudo ./netlab.sh shell laptop
 ```
 

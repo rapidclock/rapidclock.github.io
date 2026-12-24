@@ -207,7 +207,7 @@ sudo ./netlab.sh fix        # put everything back
 
 One warning. The lab speaks IPv4 **and** IPv6, like most networks today, and many of the faults hit only one of the two. Programs then switch to the other one and say nothing. So test both: `curl -4` and `curl -6`, `ping -4` and `ping -6`.
 
-Do not start with this. The [diagnosis pages](/networking/diagnosis/) say when. Until then, you can cause a fault by name, as many pages will ask you to: `break mtu`, `break stale-arp`. `faults` lists all 18.
+Do not start with this. The [diagnosis pages](/networking/diagnosis/) say when. Until then, you can cause a fault by name, as many pages will ask you to: `break mtu`, `break stale-arp`. `faults` lists all 19.
 
 `fix` takes the whole network down and builds it again. It takes a few seconds, and it repairs anything that you did yourself, so you do not have to be careful.
 

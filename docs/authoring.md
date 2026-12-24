@@ -328,7 +328,7 @@ the practice network that `assets/labs/netlab.sh` builds. The laptop is always
 practice network (`sudo ./netlab.sh up`, then `run MACHINE COMMAND`) and paste
 what it printed. Where a line is shortened, say so. If you can't record
 something, such as the output of a Mac, describe it in words instead.
-`netlab.sh break <fault>` causes one of 18 faults, so the "When it breaks"
+`netlab.sh break <fault>` causes one of 19 faults, so the "When it breaks"
 section can be recorded too.
 
 #### Concept pages (`network`, the default)

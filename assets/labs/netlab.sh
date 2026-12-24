@@ -408,7 +408,17 @@ ssh_files() {
 
 # ---------------------------------------------------------------- faults
 
-FAULTS="mask gateway resolver duplicate-ip firewall service-down localhost-only no-nat return-route mtu loss slow-line stale-arp ipv6-only-broken loop wrong-record expired-cert dns-drop"
+FAULTS="mask gateway resolver duplicate-ip firewall service-down localhost-only no-nat return-route mtu loss slow-line stale-arp ipv6-only-broken loop wrong-record expired-cert half-chain dns-drop"
+
+# A new certificate for the web server, in three files as real authorities hand
+# them out. This time an intermediate authority has signed it.
+new_certificate() {
+  (cd $RUN/tls && printf 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n' > middle.ext
+   openssl req -newkey rsa:2048 -nodes -subj "/CN=Harbor Lab Intermediate" -keyout middle.key -out middle.csr
+   openssl x509 -req -in middle.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 1000 -extfile middle.ext -out new-chain.pem
+   openssl x509 -req -in site.csr -CA new-chain.pem -CAkey middle.key -CAcreateserial -days 90 -extfile san -out new-cert.pem
+   cat new-cert.pem new-chain.pem > new-fullchain.pem) >/dev/null 2>&1
+}
 
 # `openssl ca` is the one command that can back-date a certificate in every
 # version of OpenSSL.
@@ -464,6 +474,8 @@ N
                      kill -HUP "$(cat $RUN/dnsmasq.pid)" ;;   # and so does the office's router
     expired-cert)    old_certificate || die "openssl could not make the expired certificate"
                      sed -i 's/site.crt/old.crt/' $RUN/nginx.conf; service reload nginx ;;
+    half-chain)      new_certificate || die "openssl could not make the new certificate"
+                     sed -i 's/site.crt/new-cert.pem/' $RUN/nginx.conf; service reload nginx ;;
     dns-drop)        kill -HUP "$(cat $RUN/dnsmasq.pid)"      # forget what the office had cached
                      on gw nft insert rule inet filter forward udp dport 53 drop
                      on gw nft -f - <<'N'
@@ -494,6 +506,7 @@ explain() {
     loop)            say "The second provider sends the web server's traffic back to the first: a routing loop." ;;
     wrong-record)    say "The name web.harbor.example points at 192.0.2.88, where nothing lives." ;;
     expired-cert)    say "The web server is using a certificate that has expired." ;;
+    half-chain)      say "The web server sends its new certificate without the intermediate one that links it to the authority." ;;
     dns-drop)        say "The office router drops DNS traffic going out to the internet." ;;
   esac
 }
