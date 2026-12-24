@@ -161,7 +161,7 @@ A Mac has this built in: `networkQuality` measures both at once, with a server o
 | You see | It means | Do next |
 | --- | --- | --- |
 | About 94% of the promised speed, steady | All is well | The reason is somewhere else: disk, program, server |
-| One connection slow, several fast, `Retr` low | The window is too small for the distance | Buffer settings. [Congestion control](/networking/transport/tcp-congestion/) |
+| One connection slow, several fast, `Retr` low | The window is too small for the distance | Which buffer is too small, and who has set it? `ss -ti` says it: [Reused connections and buffers](/networking/transport/reusing-connections/) |
 | One connection slow, several faster, `Retr` high | Losses | [mtr](/networking/tools/traceroute/) to find where, [ethtool](/networking/tools/ethtool/) for the cards |
 | About 94 Mbit/s on a gigabit line | One link has fallen back to 100 | [ethtool](/networking/tools/ethtool/): cable |
 | Fast at first, and after a few seconds much slower | The provider's brake, or an overheated device | Longer test, `-t 120` |

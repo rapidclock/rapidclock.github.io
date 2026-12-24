@@ -72,6 +72,9 @@
 - term: "bandwidth"
   home: /networking/foundations/what-a-network-does/
   definition: "How many bits per second fit through a line. The width of the pipe, not its length."
+- term: "bandwidth-delay product"
+  home: /networking/transport/reusing-connections/
+  definition: "Speed times round trip time: the number of bytes that are on the way when a line is full. Both buffers need at least this size."
 - term: "bastion"
   home: /networking/services/ssh/
   definition: "The only machine that can be reached from outside, and through which you jump to the others."
@@ -154,6 +157,10 @@
   also: ["connection IDs"]
   home: /networking/transport/quic/
   definition: "A number that identifies a QUIC connection, so that it survives a change from Wi-Fi to mobile."
+- term: "connection pool"
+  also: ["connection pools", "pool"]
+  home: /networking/transport/reusing-connections/
+  definition: "A shelf of open connections. A program takes one for a question and puts it back afterwards, instead of opening a new one."
 - term: "connection tracking"
   also: ["conntrack"]
   home: /networking/machines/firewalls/
@@ -181,6 +188,9 @@
 - term: "defence in depth"
   home: /networking/design/attacks-and-defences/
   definition: "Several locks behind each other, so that one mistake does not open everything."
+- term: "delayed ACK"
+  home: /networking/transport/reusing-connections/
+  definition: "A receiver waits a moment before it confirms, in case its program has an answer with which the confirmation can travel."
 - term: "DF"
   home: /networking/ip/the-ip-packet/
   definition: "\"Don't fragment.\" A bit in the IP header that forbids routers to cut the packet up."
@@ -330,6 +340,10 @@
 - term: "ICMP"
   home: /networking/ip/icmp/
   definition: "Internet Control Message Protocol. The network's own messages: \"too big\", \"unreachable\", \"time exceeded\", and ping's question and answer."
+- term: "idle timeout"
+  also: ["idle timeouts"]
+  home: /networking/transport/reusing-connections/
+  definition: "How long a connection may rest in silence before somebody closes or forgets it."
 - term: "IGMP"
   home: /networking/ip/broadcast-multicast-anycast/
   definition: "The protocol with which a machine says that it wants to hear a multicast group."
@@ -619,6 +633,10 @@
   also: ["security groups"]
   home: /networking/machines/firewalls/
   definition: "The firewall around a virtual machine in a cloud."
+- term: "send buffer"
+  also: ["send buffers"]
+  home: /networking/transport/reusing-connections/
+  definition: "The memory in which the operating system keeps bytes until the other side has confirmed them. send() only copies into it."
 - term: "sequence number"
   also: ["sequence numbers"]
   home: /networking/transport/tcp-reliability/

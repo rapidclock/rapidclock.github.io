@@ -279,6 +279,8 @@
       url: /networking/transport/tcp-reliability/
     - title: "TCP: Congestion"
       url: /networking/transport/tcp-congestion/
+    - title: Reused Connections and Buffers
+      url: /networking/transport/reusing-connections/
     - title: QUIC
       url: /networking/transport/quic/
   - title: What People Use

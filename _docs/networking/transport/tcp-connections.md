@@ -376,7 +376,7 @@ laptop$ sysctl -w net.ipv4.ip_local_port_range="32768 60999"
 net.ipv4.ip_local_port_range = 32768 60999
 ```
 
-Three pages, one connection, one port. In programs this is called a *connection pool* or a *session*. It also saves the round trip of each handshake.
+Three pages, one connection, one port. In programs this is called a *connection pool* or a *session*. It also saves the round trip of each handshake. Kept connections have faults of their own, and [a later page](/networking/transport/reusing-connections/) is about them.
 
 ## Build it by hand
 

@@ -6,6 +6,7 @@ time: 45 min
 prereqs:
   - /networking/transport/tcp-reliability/
 next:
+  - /networking/transport/reusing-connections/
   - /networking/transport/quic/
   - /networking/diagnosis/slow/
 papers:
