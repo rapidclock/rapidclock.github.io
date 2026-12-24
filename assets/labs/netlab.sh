@@ -18,12 +18,14 @@
 #   sudo ./netlab.sh down              remove the network
 #
 # Needs: iproute2, nftables, openssl, bind9, dnsmasq, nginx, openssh-server.
-# Four extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
-# ospf and bgp (frr), quic (python3-aioquic).
+# Some extras need more, and say so: wifi (iw, hostapd, wpasupplicant),
+# ospf and bgp (frr), quic (python3-aioquic), ftp (vsftpd), share (samba,
+# smbclient, nfs-kernel-server).
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
-# two exceptions. While the lab is up, the kernel may write the log lines of
-# the lab's firewalls into its log (net.netfilter.nf_log_all_netns). And
-# "extra wifi" loads the kernel's simulated radios (mac80211_hwsim) until down.
+# three exceptions. While the lab is up, the kernel may write the log lines of
+# the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
+# wifi" loads the kernel's simulated radios (mac80211_hwsim) until down. And
+# "extra share" loads the kernel's NFS server (nfsd), which then stays loaded.
 # On a Mac, run it inside any Linux virtual machine.
 set -euo pipefail
 
@@ -223,6 +225,8 @@ start_services() {
 # The four server programs of the lab. Each is started by hand, with its
 # settings in $RUN, so the copies that your system may run are not touched.
 SERVICES="named dnsmasq nginx sshd"
+# And those that an extra brings along: vsftpd on web, smbd and nfs on files.
+EXTRA_SERVICES="vsftpd smbd nfs"
 
 program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1"; fi; }
 
@@ -234,8 +238,12 @@ service() {
     dnsmasq) pid=$RUN/dnsmasq.pid ;;
     nginx)   pid=$RUN/nginx.pid ;;
     sshd)    pid=$RUN/ssh/pid ;;
-    *)       die "no service called '$name'. There are: $SERVICES" ;;
+    vsftpd)  pid=$RUN/ftp/pid ;;
+    smbd)    pid=$RUN/share/samba/smbd.pid ;;
+    nfs)     pid=$RUN/share/nfs.pid ;;
+    *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
   esac
+  [ -d "${pid%/*}" ] || die "$name is not here yet. First: $0 extra $([ "$name" = vsftpd ] && echo ftp || echo share)"
   case $what in
     start)
       [ ! -s "$pid" ] || ! kill -0 "$(cat "$pid")" 2>/dev/null || die "$name is running already"
@@ -244,8 +252,15 @@ service() {
         dnsmasq) unconfined gw dnsmasq -C $RUN/dnsmasq.conf ;;
         nginx)   on web nginx -c $RUN/nginx.conf ;;
         sshd)    on files "$(program sshd)" -f $RUN/ssh/sshd_config -E $RUN/ssh/log ;;
+        vsftpd)  (exec ip netns exec web setsid vsftpd $RUN/ftp/vsftpd.conf) < /dev/null > $RUN/ftp/errors 2>&1 &
+                 echo $! > "$pid"; sleep 0.5
+                 kill -0 "$(cat "$pid")" 2>/dev/null || die "vsftpd did not start: $(cat $RUN/ftp/errors)" ;;
+        smbd)    unconfined files smbd -D -s $RUN/share/smb.conf ;;
+        nfs)     nfs_start; echo $! > "$pid"; sleep 1
+                 kill -0 "$(cat "$pid")" 2>/dev/null || die "nfs did not start: $(cat $RUN/share/nfs.log)" ;;
       esac ;;
     stop)
+      if [ "$name" = nfs ] && [ -s "$pid" ]; then (in_nfs rpc.nfsd 0) 2>/dev/null || true; fi
       [ -s "$pid" ] && kill "$(cat "$pid")" 2>/dev/null || { say "$name was not running"; return 0; }
       while [ -e "$pid" ] && kill -0 "$(cat "$pid" 2>/dev/null)" 2>/dev/null && [ $tries -lt 15 ]; do
         sleep 0.2; tries=$((tries + 1))
@@ -259,11 +274,106 @@ service() {
                    die "named keeps its old settings"; } ;;
         nginx)   nginx -t -q -c $RUN/nginx.conf || die "nginx keeps its old settings" ;;
         sshd)    "$(program sshd)" -t -f $RUN/ssh/sshd_config || die "sshd keeps its old settings" ;;
+        smbd)    testparm -s $RUN/share/smb.conf > /dev/null 2>&1 || die "smbd keeps its old settings (see: testparm $RUN/share/smb.conf)" ;;
+        nfs)     cat $RUN/share/exports > /etc/netns/files/exports; in_nfs exportfs -r; return ;;
+        vsftpd)  die "vsftpd reads its settings only when it starts: use restart" ;;
         dnsmasq) say "dnsmasq forgets what it has cached, but reads its settings only when it starts: use restart for those" ;;
       esac
       [ -s "$pid" ] && kill -HUP "$(cat "$pid")" || die "$name is not running" ;;
     restart) service stop "$name" >/dev/null; service start "$name" ;;
   esac
+}
+
+# The NFS server is a part of the kernel, and its helpers keep their notes in
+# /var/lib/nfs. Those of the lab see the lab's own folder there. They run in a
+# world of their own, and in_nfs runs a command in the same one.
+nfs_start() {
+  cat $RUN/share/exports > /etc/netns/files/exports
+  # shellcheck disable=SC2016
+  (exec ip netns exec files setsid sh -c 'mount --bind "$1" /var/lib/nfs && mount -t nfsd nfsd /proc/fs/nfsd &&
+    exportfs -r && rpc.nfsd -N 3 -G 10 -L 10 4 && { echo Y > /proc/fs/nfsd/v4_end_grace || true; } &&
+    exec rpc.mountd -F -N 3' sh $RUN/share/nfs) < /dev/null > $RUN/share/nfs.log 2>&1 &
+}
+in_nfs() {
+  local pid; pid=$(cat $RUN/share/nfs.pid)
+  [ "/proc/$pid/ns/net" -ef /run/netns/files ] || die "nfs is not running"
+  nsenter -t "$pid" -m -n "$@"
+}
+
+ftp_files() {
+  mkdir -p $RUN/ftp/pub/scans $RUN/ftp/empty
+  printf 'welcome aboard\n' > $RUN/ftp/pub/readme.txt
+  chown ftp $RUN/ftp/pub/scans
+  cat > $RUN/ftp/vsftpd.conf <<C
+# On a server of your own: /etc/vsftpd.conf
+listen=YES
+listen_ipv6=NO
+background=NO
+anonymous_enable=YES
+local_enable=NO
+write_enable=YES
+anon_upload_enable=YES
+anon_root=$RUN/ftp/pub
+secure_chroot_dir=$RUN/ftp/empty
+pasv_min_port=50000
+pasv_max_port=50009
+connect_timeout=5
+accept_timeout=20
+xferlog_enable=YES
+log_ftp_protocol=YES
+vsftpd_log_file=$RUN/ftp/log
+C
+}
+
+share_files() {
+  local h
+  mkdir -p $RUN/share/{plans,public,books,samba,nfs/v4recovery,nfs/sm}
+  touch $RUN/share/nfs/{etab,rmtab}
+  # Ann is user 5001 on the file server and on the laptop. On desk, the same
+  # number belongs to Ben.
+  for h in files laptop; do
+    { cat /etc/passwd; echo "ann:x:5001:5001:Ann:/:/bin/sh"; echo "ben:x:5002:5002:Ben:/:/bin/sh"; } > "/etc/netns/$h/passwd"
+  done
+  { cat /etc/passwd; echo "ben:x:5001:5001:Ben:/:/bin/sh"; } > /etc/netns/desk/passwd
+  printf 'Monday: paint the hull\n' > $RUN/share/plans/plan.txt
+  printf 'salary: 4200\n' > $RUN/share/plans/ann.txt
+  printf 'all well on board\n' > $RUN/share/public/report.txt
+  printf 'fuel;1200\nrope;80\n' > $RUN/share/books/2026.csv
+  chmod 777 $RUN/share/plans; chmod 600 $RUN/share/plans/ann.txt
+  chown -R 5001:5001 $RUN/share/plans/ann.txt $RUN/share/books
+  cat > $RUN/share/exports <<C
+# Which folder, for whom, and what they may do. On a server of your own: /etc/exports
+$RUN/share/plans 192.168.10.20(rw,sync,no_subtree_check,fsid=0)
+C
+  cat > $RUN/share/smb.conf <<C
+# On a server of your own: /etc/samba/smb.conf
+[global]
+  server role = standalone server
+  server string = files
+  map to guest = Bad User
+  disable netbios = yes
+  smb ports = 445
+  load printers = no
+  printcap name = /dev/null
+  disable spoolss = yes
+  log file = $RUN/share/samba/log
+  private dir = $RUN/share/samba
+  lock directory = $RUN/share/samba
+  state directory = $RUN/share/samba
+  cache directory = $RUN/share/samba
+  pid directory = $RUN/share/samba
+  ncalrpc dir = $RUN/share/samba/ncalrpc
+[public]
+  comment = for everybody, only to read
+  path = $RUN/share/public
+  guest ok = yes
+  read only = yes
+[books]
+  comment = only for Ann
+  path = $RUN/share/books
+  valid users = ann
+  read only = no
+C
 }
 
 dns_files() {
@@ -528,7 +638,7 @@ explain() {
 
 # Small networks beside the office, for what the office does not have. Each
 # is built by: extra NAME. They vanish with down and fix.
-EXTRAS="loop vlans bond wifi ospf bgp quic"
+EXTRAS="loop vlans bond wifi ospf bgp quic ftp share"
 
 # host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
 host() {
@@ -1069,6 +1179,27 @@ C
       done
       say "web speaks HTTP/3 now, on UDP port 443. Its log is $RUN/quic.log"
       say "Try: run laptop h3get /index.html" ;;
+    ftp)
+      # No network either: an FTP server on web, out in the data centre.
+      command -v vsftpd > /dev/null || die "the extra 'ftp' needs: apt install vsftpd"
+      ftp_files
+      service start vsftpd
+      say "web is an FTP server now, too. Its settings are in $RUN/ftp/vsftpd.conf, its log is $RUN/ftp/log"
+      say "Try: run laptop curl ftp://192.0.2.80/" ;;
+    share)
+      # Shared folders on files: one over NFS, two over SMB.
+      for s in smbd smbclient exportfs mount.nfs4; do
+        command -v $s > /dev/null || die "the extra 'share' needs: apt install samba smbclient nfs-kernel-server"
+      done
+      modprobe nfsd 2> /dev/null || true
+      grep -q nfsd /proc/filesystems || die "this kernel has no NFS server. On Ubuntu: apt install linux-modules-extra-$(uname -r)"
+      share_files
+      printf 'sunny day\nsunny day\n' | on files smbpasswd -c $RUN/share/smb.conf -a -s ann > /dev/null
+      service start smbd
+      service start nfs
+      say "files shares three folders now: plans over NFS (for the laptop), and public and books"
+      say "over SMB. Ann's password is: sunny day"
+      say "Try: run laptop smbclient -N -L //192.168.20.5" ;;
     *) die "no extra network called '$name'. There are: $EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
@@ -1178,10 +1309,15 @@ down() {
   # The usual machines always, and what the list has besides. A build that was
   # interrupted leaves a short list, and what is not on it would stay for ever.
   all=$({ printf '%s\n' $HOSTS $SWITCHES; cat $RUN/machines 2>/dev/null || true; } | sort -u)
+  [ ! -s $RUN/share/nfs.pid ] || (in_nfs rpc.nfsd 0) 2>/dev/null || true
   for h in $all; do
     for p in $(ip netns pids "$h" 2>/dev/null); do kill "$p" 2>/dev/null || true; done
   done
   sleep 0.3
+  # What waits for a file server that is gone hears only this signal.
+  for h in $all; do
+    for p in $(ip netns pids "$h" 2>/dev/null); do kill -KILL "$p" 2>/dev/null || true; done
+  done
   for h in $all; do
     ip netns del "$h" 2>/dev/null || true
     rm -rf "/etc/netns/$h"
@@ -1209,7 +1345,7 @@ case $cmd in
   extras) for f in $EXTRAS; do say "$f"; done ;;
   start|stop|reload|restart)
           [ -e $RUN/up ] || die "build the lab first: up"
-          [ $# = 1 ] || die "usage: $cmd SERVICE. The services are: $SERVICES"; service "$cmd" "$1" ;;
+          [ $# = 1 ] || die "usage: $cmd SERVICE. The services are: $SERVICES, and with an extra: $EXTRA_SERVICES"; service "$cmd" "$1" ;;
   faults) for f in $FAULTS; do say "$f"; done ;;
   break)  [ -e $RUN/up ] || die "build the lab first: up"
           [ ! -e $RUN/fault ] || die "something is already broken. Repair it (check says when it works again), or: fix"
@@ -1218,5 +1354,5 @@ case $cmd in
             fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
           else fault "$1"; explain "$1"; fi ;;
   reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
-  *)      sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *)      sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
