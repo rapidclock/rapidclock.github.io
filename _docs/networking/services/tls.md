@@ -7,6 +7,7 @@ prereqs:
   - /networking/transport/tcp-connections/
   - /networking/services/dns/
 next:
+  - /networking/services/certificates/
   - /networking/services/http/
   - /networking/tools/openssl/
 ---
@@ -277,6 +278,8 @@ laptop$ curl -sS https://www.harbor.example/
 ```
 
 Now the chain can be followed: site, intermediate, and the laptop has the root. **It is proven** with `curl`, and not with a browser. For your own site on the internet, test it from a machine that has never been there.
+
+How to get a certificate of your own, run a small authority for the office, and let everything renew itself is on the next page, [Certificates in practice](/networking/services/certificates/).
 
 ## Build it by hand
 

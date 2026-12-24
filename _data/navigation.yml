@@ -292,6 +292,8 @@
       url: /networking/services/dns-in-practice/
     - title: TLS and Certificates
       url: /networking/services/tls/
+    - title: Certificates in Practice
+      url: /networking/services/certificates/
     - title: HTTP
       url: /networking/services/http/
     - title: SSH
@@ -304,6 +306,8 @@
       url: /networking/services/email/
     - title: "Monitoring: SNMP, NTP"
       url: /networking/services/monitoring/
+    - title: Changing a Running Service
+      url: /networking/services/changing-a-service/
   - title: Inside the Machine
     url: /networking/machines/
     children:

@@ -151,7 +151,7 @@ This one is mean, because it does not fail everywhere. Many browsers have seen t
 
 You also get the same message with a private authority that this machine does not know. Then `-CAfile` is the cure for the test, and [telling the machine about the authority](/networking/services/tls/) is the cure for good.
 
-The lab can cause both: `break expired-cert` and `break half-chain`. The [TLS page](/networking/services/tls/) repairs both, with every command: a new certificate, the right file, the reload, and the proof.
+The lab can cause both: `break expired-cert` and `break half-chain`. The [TLS page](/networking/services/tls/) repairs both, with every command: a new certificate, the right file, the reload, and the proof. And on [Certificates in practice](/networking/services/certificates/) you make a key, a request and a small authority of your own, with this same tool.
 
 ### Level 3: Not only for the web
 
