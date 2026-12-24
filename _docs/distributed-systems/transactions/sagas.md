@@ -84,7 +84,7 @@ So ask again until there is an answer. That is only safe if the payment company 
 
 Some partners take no key. Then give them the number of your order as a reference, and before every attempt *look* whether there is already a booking with this reference. Exercise 4 does it.
 
-The steps on the way back follow the same rule, and one more. They must not end with a no. You ask for the refund until it has worked, for days if need be. If the answer really is no, for example because the card doesn't exist any more, a person has to take over. From the way back there is no second way back.
+The steps on the way back follow the same rule, and one more. They must not end with a no. You ask for the refund until it has worked, for days if need be. (Services often forget a key after 24 hours. So after a day, first look whether the refund has arrived, and don't just ask again. Exercise 4 shows how.) If the answer really is no, for example because the card doesn't exist any more, a person has to take over. From the way back there is no second way back.
 
 ### Step 4: The whole memory is one word
 
@@ -284,6 +284,22 @@ class World:
 
 `call` is the way to the service and back. You choose which reply gets lost. Look at the last line: the work *has been done*, and still the caller hears nothing.
 
+Try the worst case at once. The very first answer gets lost, and we ask again with the same key:
+
+```python
+# Try what you have so far.
+world = World(couriers=1, loses=1)
+for attempt in (1, 2):
+    print(world.call("order-17/charge", CALLS["charge"]), world.data["charged"])
+```
+
+```text
+silence 50
+yes 50
+```
+
+At the first attempt, the money is taken and nobody says so. At the second one, the service knows the key. It says yes, and takes nothing.
+
 ### Build 3: Power cuts at your command
 
 ```python
@@ -362,7 +378,7 @@ With a courier, the order is shipped. Without one, the customer gets their money
 ### Check it
 
 - With a courier: 0 of 31 runs end wrong. Without one, the way is longer: 0 of 71.
-- Print `notebook` in every turn of the loop of `run`. For the order without a courier, you read: charge, courier, refund, release, `CANCELLED`.
+- Print `notebook` in every turn of the loop of `run`, and call `run` once by itself, as in the first lines of Build 5. (`try_everything` calls it hundreds of times.) For the order without a courier, you read: charge, courier, refund, release, `CANCELLED`.
 - Now break it on purpose. After each change, look at the numbers, and undo the change again.
 
 | Break | With a courier | Without a courier |
@@ -381,10 +397,10 @@ Each exercise has its result in brackets. The solutions are below.
 1. **Let the program write the table.** Nobody wants to write `NEXT` by hand for a saga with ten steps. Write a function that gets a list of steps, each with what it does and how to take it back, and returns `CALLS` and `NEXT`. Compare with the tables from Build 1. Then put a step "wrap it in gift paper" in second place. (The same tables. With the fourth step, `NEXT` has 11 lines.)
 2. **When the way back is blocked.** The customer has closed the card in the meantime, and the refund says no. Add a plan for this case: the order waits for a person. The person finds out the number of the new card. Then the order goes on where it was. (First `CALL A PERSON`, with 50 charged and nothing refunded. After the repair `CANCELLED`, with 50 refunded, and 5 guitars in stock.)
 3. **Which step first?** 100 orders come in at the same moment. There are 80 guitars and 60 couriers. All orders move on together, one step at a time. Count who hears a no, and how much is refunded. Then write a second table in which the courier comes first. (Guitar first: 20 hear "sold out", 20 are charged and refunded, and in the end 20 guitars stand on the shelf. Courier first: 40 hear no at once, and nothing has to be refunded.)
-4. **A partner without keys.** The courier service takes no key. If you call `book` twice, two couriers come. But you can give a reference, and ask whether there is a booking with this reference. Write the step so that lost replies and power cuts do no harm. (Without looking, 13 of 48 runs don't end with exactly one courier. With looking, 0.)
-5. **Giving up.** The payment company has been silent for an hour, and you want to cancel the order. The charge has perhaps happened, perhaps not, and perhaps it is still on its way. What must "cancel" do on the side of the payment company? Try all orders in which two attempts to charge and one cancel can arrive. (If "cancel" only refunds what it finds, 4 of the 6 orders of arrival take 50 for a cancelled order. If it also remembers the key, none does.)
+4. **A partner without keys.** The courier service takes no key. If you call `book` twice, two couriers come. But you can give a reference, and ask whether there is a booking with this reference. Write the step so that lost replies and power cuts do no harm. (Without looking, many runs don't end with exactly one courier, in our solution 13 of 48. With looking, none does.)
+5. **Giving up.** The payment company has been silent for an hour, and you want to cancel the order. The charge has perhaps happened, perhaps not, and perhaps it is still on its way. What must "cancel" do on the side of the payment company? Begin with a company that pays back what it finds under the key, and forgets the key with it. Try all orders in which two attempts to charge and one cancel can arrive. (If "cancel" only refunds what it finds, 4 of the 6 orders of arrival take 50 for a cancelled order. If it also remembers the key, none does.)
 6. **Hold, then take.** Rebuild the two tables. The bank holds the money, then the courier is booked, and only then is the money taken. (With a courier: 50 charged. Without one: 0 charged and 0 refunded.)
-7. **The customer presses "cancel".** This can happen at any moment, also during a power cut. The wish stands in the notebook, next to the word. When and how does the driver turn round? Test it with all lost replies, power cuts and moments. (There are only two good ends: shipped and paid, or nothing paid and no guitar gone. A hasty solution misses both in 30 of 864 runs.)
+7. **The customer presses "cancel".** This can happen at any moment, also during a power cut. The wish stands in the notebook, next to the word. When and how does the driver turn round? Test it with all lost replies, power cuts and moments. (There are only two good ends: shipped and paid, or nothing paid and no guitar gone. A hasty solution misses both now and then, in our count in 30 of 864 runs.)
 
 <details class="check" markdown="1">
 <summary>Hints: I don't know how to begin</summary>
@@ -537,7 +553,7 @@ courier first: {'stock': 20, 'charged': 3000, 'refunded': 0, 'couriers': 0}
     heard a no: {'courier': 40}
 ```
 
-Both sell 60 guitars. But with the courier first, all 40 who can't get one hear it at the first step. Nobody is charged and refunded, and nobody hears "sold out" while guitars are on the shelf. (`NEXT` has no line for "the last step needs no way back" any more, because now the charge comes last. In return, the courier needs one: `call off`.)
+Both sell 60 guitars. But with the courier first, all 40 who can't get one hear it at the first step. Nobody is charged and refunded, and nobody hears "sold out" while guitars are on the shelf. (There is no `refund` any more, because the charge comes last, and nothing after it can fail. In return, the courier needs a way back: `call off`.)
 
 Is it always better this way round? If couriers are plentiful and guitars are rare, no. Begin with what is scarce.
 
@@ -669,7 +685,7 @@ remembers what was cancelled: True
     cancel, charge again, charge -> 0
 ```
 
-Without the memory, four of the six orders of arrival take money for an order that was cancelled. The refund came first, found nothing, and was content. Then the charge arrived.
+Without the memory, four of the six orders of arrival take money for an order that was cancelled. In two of them, the cancel came first, found nothing, and was content. Then the charge arrived. In the other two, it stood in the middle. It paid the first charge back and forgot the key, so the second charge looked like a new one.
 
 So taking back a step whose answer you never got is a special case. It must say "whatever has happened under this key, or still will, is void". If your partner offers something like this, it is usually called *cancel* or *void*, and it takes the key or the reference of the original request. If they don't, keep asking until you have an answer, and only then take it back.
 
@@ -1033,12 +1049,14 @@ It prints:
 382 calls, 13 seconds
 ```
 
+Why 4,050 and 1,050, when exercise 3 has 4,000 and 1,000? Here, answers get lost. One order was told "sold out" and never heard it. It asked again a second later, and by then a guitar had come back. So 81 were charged, and 21 got their money back. The end is the same: 60 paid, 60 shipped.
+
 Look at four places.
 
 - **`place` writes one row.** With the order, the first word is saved too. There is no moment at which the order exists and its saga doesn't.
 - **The call stands outside the transaction.** A payment company may take five seconds to answer. An open transaction would hold its locks for that long.
 - **Silence is written down as well.** The step stays the same, the number of attempts goes up, and the next attempt is due in 1, 2, 4, 8 seconds. In the meantime, the worker takes care of other orders.
-- **`AND step = ?`** is a [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/). If two workers have taken the same order by accident, both ask with the same key, and only the first one moves the word. If you want several workers, let them take their rows as in [Work Queues](/distributed-systems/scaling/work-queues/#at-work-a-table-of-jobs).
+- **`AND step = ?`** is a [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/). If two workers have taken the same order by accident, both ask with the same key, and only the first one moves the word. That is a safety net, and it has a hole. The first one hears "sold out" and moves the word, a guitar comes back in the same second, and the other one hears yes. Now a guitar is gone for a cancelled order. So if you want several workers, let them take their rows as in [Work Queues](/distributed-systems/scaling/work-queues/#at-work-a-table-of-jobs).
 
 And this is what you get for free. Somebody calls and asks where their order is: `SELECT step, tries FROM orders WHERE number = 'order-17'`. You want to know at night whether something is stuck: `SELECT step, count(*) FROM orders WHERE tries > 8 GROUP BY step`. If the answer is "charge: 300", you know at once who to call.
 

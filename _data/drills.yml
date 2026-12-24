@@ -2162,7 +2162,7 @@ ds-2pc-notasked:
 ds-2pc-morning:
   kind: pick
   text: |-
-    Since three o'clock at night, all withdrawals of one customer have been hanging. Reading the balance works. In PostgreSQL you find this in the table `pg_prepared_xacts`: `transfer-4711`, prepared at 02:58. The machine with the coordinator crashed at that time, and has been replaced.
+    Since three o'clock at night, all withdrawals of one customer have been hanging. Reading the balance works. In PostgreSQL you find this in the table `pg_prepared_xacts`: `transfer-4711`, prepared at 02:58. The machine with the coordinator crashed at that time. Since four o'clock it has been running again, but the program was not started.
   ask: What do you do first?
   lines:
     - text: "`ROLLBACK PREPARED 'transfer-4711'`, so that the customer can go on."
@@ -2180,7 +2180,7 @@ ds-2pc-morning:
       reply: >-
         Deleting needs the lock, too. So this hangs like all the others.
   done: |-
-    First find out what was decided. Then give all of them the same end.
+    First find out what was decided. Then give all of them the same end. (And if the log had been lost with the machine? Then an empty new one would tell you nothing. Only the other shard could.)
 
 ds-2pc-need:
   kind: pick
@@ -2199,13 +2199,13 @@ ds-2pc-need:
       reply: >-
         They will not hold their rows locked until your server is back. Here you book one after the other, and cancel if
         something goes wrong.
-    - text: "Two databases of our own bank. The books of the two must agree at every moment, and both know `PREPARE TRANSACTION`."
+    - text: "Two databases of our own bank. A transfer between them must never end half, and booking it back the next day is not allowed. Both know `PREPARE TRANSACTION`."
       right: true
       reply: >-
-        Yes. Both sides can keep a promise, both belong to you, and half a transfer is not allowed for a second. Now make
-        sure that the decision can't get lost.
+        Yes. Both sides can keep a promise, both belong to you, and undoing is not allowed. Now make sure that the decision
+        can't get lost.
   done: |-
-    It needs participants that can promise, that belong to you, and a rule that allows nothing in between.
+    It needs participants that can promise, that belong to you, and a rule that forbids undoing things later.
 
 # "Sagas and the Outbox Pattern": taking back, the order of steps, two places
 
@@ -2964,7 +2964,7 @@ ds-obj-merge:
 ds-obj-delete:
   kind: pick
   text: |-
-    Your cleaner deletes every file that is on no list and more than one hour old.
+    Your cleaner deletes every file that has been on no list for more than one hour.
   ask: What must be true so that it never deletes something that is still needed?
   lines:
     - text: Nothing more. What is on no list isn't needed.
@@ -2984,7 +2984,7 @@ ds-obj-delete:
         That doesn't stop anybody. The server with the new file reads the list again, adds its file, and replaces it. A
         condition protects the *list*. It doesn't protect the files.
   done: |-
-    Whoever deletes must be more patient than everybody who writes or reads. Write down both limits in the same place, or somebody will change only one of them.
+    Whoever deletes must be more patient than everybody who writes or reads. Write down both limits in the same place, or somebody will change only one of them. And count the hour from the moment in which the file *left* the list. "More than one hour old" would be wrong: a file from last year may have left the list a minute ago, and somebody is still reading it.
 
 ds-obj-fit:
   kind: pick

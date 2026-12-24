@@ -49,6 +49,8 @@ The database makes four promises about the bracket. Their initials spell **ACID*
 - **Isolation.** Transactions that run at the same time do not disturb each other.
 - **Durability.** Once committed, the data survives a crash.
 
+What if you write no `BEGIN` at all? Then every statement is a transaction of its own. It becomes valid at once, and nothing holds it together with the next one. Libraries call this *autocommit*.
+
 The next step shows how the first and the last promise are kept. The rest of the page is about the third one, because that one comes in several strengths.
 
 ### Step 2: All or nothing, even if the power fails
@@ -179,13 +181,13 @@ The deposits write the *same row*. The doctors have nothing in common.
 
 So all repairs are one repair. They give the two something to bump into.
 
-| Repair | In SQL | What they bump into |
-| --- | --- | --- |
-| **One statement** | `SET balance = balance + 10` | the row itself. The database reads and writes it in one step |
-| **A unique constraint** | `UNIQUE (flight, seat)` | the entry "flight 88, 14C". The second one gets an error |
-| **Lock a row that both need** | `SELECT … FROM flight WHERE no = 88 FOR UPDATE` | the row of the flight. The second one waits |
-| **A version number** | `… WHERE id = 7 AND version = 3` | the number, which the first one has raised ([compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/)) |
-| **Serializable** | `BEGIN ISOLATION LEVEL SERIALIZABLE` | what each of them has read. The second one is aborted |
+| Repair | In SQL | What they bump into | What it costs |
+| --- | --- | --- | --- |
+| **One statement** | `SET balance = balance + 10` | the row itself. The database reads and writes it in one step | nearly nothing |
+| **A unique constraint** | `UNIQUE (flight, seat)` | the entry "flight 88, 14C". The second one gets an error | you have to catch the error |
+| **Lock a row that both need** | `SELECT … FROM flight WHERE no = 88 FOR UPDATE` | the row of the flight. The second one waits | all who want this flight stand in line, for as long as your transaction takes |
+| **A version number** | `… WHERE id = 7 AND version = 3` | the number, which the first one has raised ([compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/)) | whoever comes second has to begin again, or ask a person |
+| **Serializable** | `BEGIN ISOLATION LEVEL SERIALIZABLE` | what each of them has read. The second one is aborted | the program must be able to begin again, and everybody has to take part |
 
 `FOR UPDATE` means: read this row, and lock it until I commit. It is the most popular of the five, and it has two traps. We ran both on PostgreSQL 16.
 
@@ -204,10 +206,13 @@ Go through your transaction and ask:
 | What they have in common | Repair |
 | --- | --- |
 | They change the **same row**, and the new value is a short sum | one statement |
+| They change the **same row**, and your program works out the new value | lock that row first, or a version number |
 | They change the **same row**, and a person thinks in between | a version number |
 | They add a row that **isn't there yet**, and "the same" means "equal" | a unique constraint |
-| They touch **different rows**, but one row stands for the rule: the flight, the shift, the customer | lock that row first |
+| They touch **different rows**, but one row stands for the rule: the flight, the shift, the customer | at "read committed": lock that row first. With a snapshot: *change* that row, for example `SET sold = sold + 1` |
 | Different rows, and nothing stands for the rule | serializable, and start again |
+
+Look at the two halves of the fifth line once more, because the wrong half gives no error. We let a student sign up for two courses at the same moment, with a limit of three and two courses already taken. At "read committed", with the student's row locked first, there were 3 courses in the end. At "repeatable read", with exactly the same lines, there were 4. With `SET courses = courses + 1` in place of the lock, there were 3 again, and one of the two was refused.
 
 If several fit, take the one that is higher up. A unique constraint is the best friend you have. It also protects you against the program that a colleague will write next year.
 
@@ -347,6 +352,26 @@ Read it as three levels.
 
 If nothing has changed, the clock ticks once, and all my writes get the same time. That is why others see all of them or none.
 
+Before you go on, look at it. Two deposits of 10 at the same time, at each of the three levels:
+
+```python
+# Try what you have so far.
+for level in LEVELS:
+    store = Store({"balance": 100})
+    a, b = Transaction(store, level), Transaction(store, level)
+    for t in (a, b):
+        t.write("balance", t.read("balance") + 10)
+    print(f"{level:15}", a.commit(), b.commit(), store.read("balance", store.clock))
+```
+
+```text
+read committed  True True 110
+snapshot        True False 110
+serializable    True False 110
+```
+
+At "read committed", both are told that all is well, and ten are gone. At the other two, the second one hears no. Its ten are missing as well, but now it *knows*, and can begin again.
+
 ### Build 4: Four stories
 
 Each story is a function with a `yield` where another transaction may come in between, as you know it from the [concurrency pages](/distributed-systems/concurrency/threads-and-races/).
@@ -461,7 +486,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **Something to bump into.** Repair the doctors and the seat without changing the level. Let both transactions change one common row. (With a snapshot: 0 of 20 wrong)
 3. **The price.** Count how often a transaction has to start again, for each story and level. (Deposits: 0, 18, 18. Doctors and seat: 0, 0, 18. The report: 0, 0, 9)
 4. **Let the reader through.** The report changes nothing. Does it need the check at all? Change `commit`, and see whether the result is still right. (0 wrong, and nobody is sent back)
-5. **Less careful, and still right.** Hard. One transaction copies x to y, and another sets x. Our check refuses 9 times in 20 orders, although no order is wrong. PostgreSQL's rule, from the second paper below, refuses only a transaction that would have to be *before* one and *after* another. Build it. (Copying: 9 refused becomes 0. Doctors and seat: 18, as before)
+5. **Less careful, and still right.** Hard. One transaction copies x to y, and another sets x. Our check refuses 9 times in 20 orders, although no order is wrong. PostgreSQL's rule, from the second paper below, refuses only a transaction that would have to be *before* one and *after* another. Build it. Be careful: with two transactions you can't see every mistake. So try three as well: P reads x. O sets x and commits. R reads x and y. P sets y and commits. R sets z. (Copying: 9 refused becomes 0. Doctors and seat: 18, as before. Of the three, R must be refused)
 6. **Sweeping up.** Old versions have to go some day. Which ones can nobody see any more? Do 1,000 deposits, once alone and once while a long transaction is open. (1 version is left. With the open transaction: 1,001. After it ends: 1)
 
 <details class="check" markdown="1">
@@ -731,7 +756,9 @@ two people, one seat         18 refused, 0 wrong   18 refused, 0 wrong
 one copies x, one sets x      9 refused, 0 wrong    0 refused, 0 wrong
 ```
 
-A copy that has read x *before* the change can simply be placed before the change, whoever commits first. That is no reason to refuse anybody. It gets dangerous only when a transaction has to be before one and after another, because then there may be a circle, as with the doctors: Alice before Bob before Alice. This is PostgreSQL's rule. It still refuses some transactions without need, because being in the middle does not always mean a circle.
+A copy that has read x *before* the change can simply be placed before the change, whoever commits first. That is no reason to refuse anybody. It gets dangerous only when a transaction has to be before one and after another, because then there may be a circle, as with the doctors: Alice before Bob before Alice.
+
+Why does `commit` need the second `if`? Take the three from the exercise. P has read the old x, so P comes *before* O. R has read the new x, so R comes *after* O. And R has read the old y, so R comes before P. That is a circle: P, O, R, P. When P commits, it only looks as if it came before O, and that is allowed. When R commits, it only seems to come before P. Neither of them stands in the middle *at its own commit*. But if R commits, it puts P in the middle, and P is through already. So whoever comes last has to look at the others as well, and is refused. This is PostgreSQL's rule. It still refuses some transactions without need, because being in the middle does not always mean a circle.
 
 </details>
 
@@ -1033,7 +1060,7 @@ def rush(way, table: str, customers: int = 20) -> int:
     """20 customers, each with a connection of their own, want the same seat."""
     path = os.path.join(FOLDER, f"{way.__name__}.db")
     with sqlite3.connect(path) as db:
-        db.execute("PRAGMA journal_mode = WAL")
+        db.execute("PRAGMA journal_mode = WAL")  # readers don't wait for a writer
         db.execute(table)
 
     def customer(n: int) -> None:
@@ -1070,7 +1097,7 @@ start_again       sells 14C more than once: False
 
 **`lock_then_look`** begins with `BEGIN IMMEDIATE`. In SQLite, that locks the whole database for all other writers. Then it looks. While one customer is in there, nineteen wait at the door.
 
-**`start_again`** takes a photograph and hopes for the best. If somebody has written in the meantime, SQLite refuses the `INSERT`, and the function starts again from `BEGIN`. The new look finds the seat taken. (In this mode, SQLite is always serializable. It makes it easy for itself: only one transaction can write at a time.)
+**`start_again`** takes a photograph and hopes for the best. If somebody has written in the meantime, SQLite refuses the `INSERT`, and the function starts again from `BEGIN`. The new look finds the seat taken. (Inside of a `BEGIN`, SQLite is always serializable. It makes it easy for itself: only one transaction can write at a time.)
 
 ### The same in PostgreSQL
 
@@ -1095,10 +1122,18 @@ def in_transaction(db: psycopg.Connection, work, tries: int = 5):
     raise RuntimeError(f"refused {tries} times")
 
 
+def go_off_call(db: psycopg.Connection) -> None:
+    question = "SELECT count(*) FROM doctor WHERE on_call"
+    if db.execute(question).fetchone()[0] >= 2:
+        db.execute("UPDATE doctor SET on_call = false WHERE name = 'alice'")
+
+
 db = psycopg.connect("dbname=hospital", autocommit=True)
 db.isolation_level = psycopg.IsolationLevel.SERIALIZABLE
 in_transaction(db, go_off_call)
 ```
+
+`autocommit=True` sounds like the opposite of a transaction. It only means that the library doesn't write a `BEGIN` behind your back. The one that counts is written by `db.transaction()`, and you can see where it begins and ends.
 
 We let two doctors go off call 200 times, each time at the same moment. At `REPEATABLE_READ`, nobody was on call afterwards, 200 times out of 200. At `SERIALIZABLE`, never. One of the two was refused each time, started again, and was told to stay.
 
@@ -1114,10 +1149,26 @@ Three things to remember about it:
 | --- | --- | --- | --- |
 | PostgreSQL, Oracle, SQL Server | read committed | wrong | wrong |
 | MySQL | repeatable read | wrong | wrong |
-| SQLite | serializable | aborted, start again | aborted, start again |
+| SQLite | serializable, but only after a `BEGIN` of your own | aborted, start again | aborted, start again |
 | CockroachDB, Spanner | serializable or stricter | aborted, start again | aborted, start again |
 
-You can test your own in five minutes, and you should. Open two windows with the command line of your database, and type the two doctors line by line, once here, once there.
+You can test your own in five minutes, and you should. Open two windows with the command line of your database. In one of them, prepare the hospital:
+
+```sql
+CREATE TABLE doctor (name text, on_call boolean);
+INSERT INTO doctor VALUES ('alice', true), ('bob', true);
+```
+
+Then type these four lines, line by line and in turn, once here, once there. In the second window, write `'bob'`.
+
+```sql
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT count(*) FROM doctor WHERE on_call;
+UPDATE doctor SET on_call = false WHERE name = 'alice';
+COMMIT;
+```
+
+In PostgreSQL, nobody is on call afterwards. Begin again with `SERIALIZABLE` in the first line, and the second `COMMIT` is refused: "could not serialize access". (In MySQL, set the level first, with `SET SESSION TRANSACTION ISOLATION LEVEL …`, and then write `BEGIN;` alone.)
 
 And if you don't write SQL yourself, the repairs are there under other names:
 

@@ -149,6 +149,8 @@ But look at the loop. It goes back to 2, reads the new list, adds its file, and 
 
 So the list gets one more line: the number of the writer, its *epoch*. Whoever takes over makes it larger by one. And the loop gets one more rule: **if there is a larger number on the list than mine, then I am the old one. Stop.** It is the [fencing token](/distributed-systems/consensus/locks-and-leases/) again. And because number and names are in the same object, nobody can change one of them between your look and your write. The tag protects both.
 
+One number for the whole list is right if there is one writer. What if eight servers may write, as in Step 5, and *one* of them gets replaced? Then a larger number would shut out the seven others, too, and they are healthy. So give each of the eight *places* a number of its own: `{"place 3": 2, "place 4": 1, …}`. The new server at place 3 raises only the number of place 3. And name the files after the work and not after the server, for example `monday-batch-7`. Then the new server finds on the list what the old one has already done.
+
 ### Step 8: How often can a list change?
 
 One change needs two trips, so about 0.2 seconds. The next one can only begin when it is done. So a list can change about *five times a second*, however many servers you have.
@@ -168,6 +170,8 @@ Old files cost money, so a cleaner deletes what is on no list. When is that safe
 "We wait for a day" sounds safe. But a day alone protects nobody. If a writer sleeps for two days and then adds its file to the list, then the list names a file that isn't there any more. For a table, this is the worst that can happen.
 
 There have to be two limits, and they belong together: *everybody who reads or writes gives up after an hour, and the cleaner waits for a day.* Whoever deletes must be more patient than all others.
+
+A day from when? Not from the birth of the file! A file may be three months old, and a merge has taken it off the list *a minute ago*. Somebody who began to read two minutes ago still needs it. So the day begins when the file *leaves* the list. The list has to say so. Whoever takes a name off writes it into a second part, "dropped", together with the time. Only for a file that has never been on a list does the day begin when it was put.
 
 {% include drill.html id="ds-obj-delete" %}
 
@@ -264,6 +268,26 @@ The bucket keeps all versions of an object, and the last one counts. (S3 can do 
 `put` has one single `if`, and the whole page rests on it. The check and the write are one step. Nobody can come in between, because it happens *inside* the bucket.
 
 `lose_answer_of` is for the test. The bucket does what it has been asked, but nobody hears about it.
+
+Try it. Two servers have read the same list, and both want to replace it:
+
+```python
+# Try what you have so far.
+bucket = Bucket()
+bucket.put("list", {"files": []})
+tag, _ = bucket.get("list")
+print(bucket.put("list", {"files": ["a1"]}, if_tag=tag))
+print(bucket.put("list", {"files": ["b1"]}, if_tag=tag))
+print(bucket.get("list"))
+```
+
+```text
+True
+False
+(2, {'files': ['a1']})
+```
+
+The second one hears no, and the list is still that of the first.
 
 ### Build 2: Change the list
 
@@ -420,7 +444,7 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **One list for one question.** Ann and Bob have 100 dollars each, in two files. Ann gives 30 to Bob: two new files take the place of the old ones, in one change. Meanwhile, somebody adds up both accounts, one file after the other. Let the reader fetch the newest list before every file. Then let it take the list only once. (230 dollars in 10 of 35 orders, then always 200)
 2. **Merge while others write.** Make one file out of all files that are on the list, while somebody else adds a new one. The merge must not begin again for that, and nothing may get lost or become old. (35 of 35 orders end with Rome. If the merged file stands at the wrong end of the list, only 16)
-3. **Two limits.** A writer puts a file into the bucket, stops for 30, 90, 4,000 or 90,000 seconds, and then adds it to the list. When is the file gone? Try a cleaner that waits for a minute, one that waits for a day, and then a writer who gives up after an hour. (Three, one and no lost files)
+3. **Two limits.** A writer puts a file into the bucket, stops for 30, 90, 4,000 or 90,000 seconds, and then adds it to the list. When is the file gone? Try a cleaner that waits for a minute, one that waits for a day, and then a writer who gives up after an hour. Then look at the reader. A report begins and takes the list. A minute later, a merge takes a file off the list that is 90 days old. The report needs this file after ten minutes. When may the cleaner delete it? (Three, one and no lost files. A cleaner that goes by the age of the file deletes it under the reader's eyes)
 4. **A list of lists.** With every change, the whole list is written again. How many names are written for 2,000 changes? Now divide it into pieces of 100 names, and let the list name the pieces. (2,001,000 and 122,000)
 5. **How long do you collect?** Write a program for the table in Step 2: 2,000 orders a second, 0.15 seconds and half a thousandth of a cent for each trip. Which row would you choose for your shop? (864 dollars a day for one by one, 4.32 for 0.1 seconds)
 6. **A crowd at one list.** 100 servers want to change the list at the same moment. A trip takes 0.1 seconds. Count tries and seconds. Then let everybody who was refused wait a random time first. (5,050 tries in 20 seconds. With up to one second of waiting, 910 tries)
@@ -560,12 +584,24 @@ def story(pause: int, gives_up_after: int, delete_after: int) -> str:
     return "fine"
 
 
+def report(counts_from: str) -> str:
+    """The report begins at 0. At 60, a merge drops a file that is 90 days old."""
+    starts = {"the birth of the file": -90 * DAY, "the end on the list": 60}
+    for now in range(60, 600, 60):  # the cleaner comes by every minute
+        if now - starts[counts_from] > DAY:
+            return f"LOST at {now} s, and the report needs it at 600 s"
+    return "fine"
+
+
 if __name__ == "__main__":
     for gives_up, delete in (NEVER, 60), (NEVER, DAY), (HOUR, DAY):
         patience = "never" if gives_up == NEVER else f"after {gives_up} s"
         print(f"The cleaner deletes after {delete} s, the writer gives up {patience}:")
         for pause in (30, 90, 4_000, 90_000):
             print(f"  pause of {pause:6} s: {story(pause, gives_up, delete)}")
+    print("A report, and a cleaner that waits for a day,")
+    for start in ("the birth of the file", "the end on the list"):
+        print(f"  counted from {start}: {report(start)}")
 ```
 
 ```text
@@ -584,11 +620,16 @@ The cleaner deletes after 86400 s, the writer gives up after 3600 s:
   pause of     90 s: fine
   pause of   4000 s: fine, the writer has given up
   pause of  90000 s: fine, the writer has given up
+A report, and a cleaner that waits for a day,
+  counted from the birth of the file: LOST at 60 s, and the report needs it at 600 s
+  counted from the end on the list: fine
 ```
 
 60 seconds or a day, that only changes how rarely it goes wrong. As long as the writer may sleep for as long as it likes, there is always a pause that is too long.
 
 With both limits, no pause is dangerous any more. The writer looks at its own clock before it changes the list: "Has more than an hour gone by since I put my file into the bucket? Then I put it there again, under a new name." And because a clock can be wrong, and a trip can take long, there are many hours between the two limits, and not five minutes.
+
+The last two lines are easy to get wrong, because "older than a day" sounds so careful. But the age of a file says nothing about how long it has been *unused*.
 
 </details>
 
@@ -1038,7 +1079,7 @@ version 7 can still be read: 14 rows
 
 Three programs write at the same time, each one 50 orders, and a fourth one reads all the time. No order gets lost, and nobody ever sees half an order. When we counted, the programs needed between 300 and 375 tries for their 150 changes. So more than half of all tries were refused, and nobody noticed.
 
-Now break it: take `os.replace(draft, path)` in place of `os.link`. This one doesn't ask whether the name is free. In four runs, between 65 and 83 of the 150 orders were left. All 150 had been confirmed.
+Now break it: take `os.replace(draft, path)` in place of `os.link`, and `draft.unlink(missing_ok=True)` in the last line of `put_new`, because `replace` has already taken the draft away. This one doesn't ask whether the name is free. In six runs, between 62 and 70 of the 150 orders were left. All 150 had been confirmed.
 
 This is not a toy idea. [Delta Lake](https://github.com/delta-io/delta/blob/master/PROTOCOL.md), in which many companies keep their largest tables, works in the same way. In each table, there is a folder `_delta_log` with files such as `00000000000000000007.json`, and whoever creates the next number first has won. (It writes only what is new into each file, and from time to time a summary. That is [exercise 4](#take-it-further).)
 
@@ -1052,7 +1093,7 @@ Our `Bucket` has only two methods. This class has the same two, for a real bucke
 import json
 
 import boto3
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 
 class S3Bucket:
@@ -1074,9 +1115,11 @@ class S3Bucket:
             if error.response["ResponseMetadata"]["HTTPStatusCode"] in (409, 412):
                 return False  # somebody was faster
             raise
+        except BotoCoreError:  # even after several attempts, no answer at all
+            raise NoAnswer
 ```
 
-Put it in place of our `Bucket`, and `change`, `add`, `take_over` and `read` work without a single change. S3 answers 412 if the tag doesn't fit, and 409 if somebody else is writing in this very moment. Both mean: read again. For "only if there is no such object yet", there is `IfNoneMatch="*"`.
+Put it below our program and use it in place of `Bucket`. Then `change`, `add`, `take_over` and `read` work without a single change. (Only the very first list has to be put there once by hand: `bucket.put("list", {"epoch": 1, "files": []})`.) S3 answers 412 if the tag doesn't fit, and 409 if somebody else is writing in this very moment. Both mean: read again. For "only if there is no such object yet", there is `IfNoneMatch="*"`.
 
 We have tried it with a server that speaks the language of S3, and with a cable in between that swallows answers. Three programs added ten files each. In the end, every one of the 30 files was on the list exactly once.
 

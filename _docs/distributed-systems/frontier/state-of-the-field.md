@@ -74,6 +74,8 @@ The storage is made again from a snapshot and the journal. The adjudicator only 
 
 Now you can answer the question from Monday, in three sentences. "For bookings of 10,000 different hotels it is fine, if we write the loop that begins again. For ticket sales with thousands of people at one row, it is the wrong tool. And where a rule goes over several rows, we have to read them with `FOR UPDATE`, so that they are checked at the commit as well."
 
+(The last sentence isn't in the description. It comes from the [manual of this database](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-concurrency-control.html), and it is a good example of a word that means something else in a new place. In PostgreSQL, `FOR UPDATE` *locks* the row, and others wait. Here, nobody waits. The word only puts the row on the list of those that the adjudicator looks at. So read what a familiar word does in the system in front of you.)
+
 That took an hour. You didn't learn the system, and you don't have to. You know what it promises and what it asks of you.
 
 ## Now you
@@ -143,6 +145,8 @@ What happens if a message gets lost? What happens if the controller does the sam
 
 And **a lost message**? It doesn't matter, because the controller looks at everything again anyway. This is the great idea in this system. It doesn't work off a list of *events*, but always looks at the *difference*. You can do that, too, in many programs of your own: not "add one", but "make it three".
 
+And **two controllers**? `resourceVersion` doesn't help here, because each of them starts a *new* object. Both see two copies, both start one, and now there are four. So Kubernetes lets only one of them work at a time, with a [lease](/distributed-systems/consensus/locks-and-leases/), and the other one waits. If there are two for a moment all the same, the next look finds four and stops one. It isn't always right, but it always gets right again. That is enough for web servers, and not for payments.
+
 </details>
 
 ### Fast and always there
@@ -186,6 +190,15 @@ This one has no computers. It has been in use for more than a hundred years.
 The interesting part is that nothing here is clever. The person with the red armband is a leader, elected with the agreement of *both* sides. When you design something yourself, ask in the same way: which mistake may never happen, and what do we do by hand if the machine can't go on?
 
 </details>
+
+### And your own
+
+The sixth system is the one that you work on, and here nobody can give you a solution. Take a sheet of paper and draw it: one box for each program, each database, each queue and each cache, and an arrow wherever one talks to another. Ten boxes are enough. Then take two of the seven questions, and go round with them:
+
+- **Each box:** if it burns now, from what is it made again, and has anybody ever tried it?
+- **Each arrow:** what if this arrives twice, and what if no answer comes back?
+
+Write a question mark wherever you don't know. Most people find three or four of them in the first half hour, and usually one that they want to repair the same week. The page about [when it breaks](/distributed-systems/putting-it-together/when-it-breaks/) will be glad about this drawing as well.
 
 ## Where things stand
 

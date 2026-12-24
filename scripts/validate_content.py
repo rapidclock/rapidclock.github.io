@@ -274,6 +274,8 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
             if frag.startswith('"""'):
                 continue    # a second complete program: it stands alone, and check_examples.py runs it
             errors.append(f"{rel}: Build fragment {n} contains the main guard; check_examples.py would run it as a program")
+        if frag.startswith("# Try what you have so far.\n"):
+            continue    # a look at the pieces so far, not a part of the program: check_examples.py runs it
         lines = [l.rstrip() for l in frag.splitlines() if l.strip()]
         # A fragment may also be shown with a fixed indentation removed, for
         # code from inside a function such as main(): every line must then

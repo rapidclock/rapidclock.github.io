@@ -128,6 +128,8 @@ The weak spot is that a single machine knows the decision. So let a group know i
 
 Here is a trap. The other one, the **standby**, looks into the log and finds no decision. May it tell everybody to abort? Not yet! The old coordinator is perhaps not dead, only slow, and writes "commit" in the next moment. So the standby must not only *read* that there is nothing. It has to *write* "abort", in one step that works only if nothing is there yet. That is a [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/). From then on, the old one comes too late, whatever it does (exercise 3).
 
+And there is a second trap. "No decision in the log" means no only as long as it is *the same log*. If the disk has burned, and a new machine with an empty log takes over, that log is silent about everything. It would call transactions aborted that have long been committed on one shard. So keep the log in several places, and if it is lost all the same, stop every program that cleans up by itself, before you do anything else. "At work" shows how to find out what has happened then.
+
 All large distributed databases work like this. Each participant is a group with a majority, and so is the coordinator. To block it, you would have to lose the majority of a group.
 
 ### Step 8: Atomic commit is not consensus
@@ -147,7 +149,9 @@ The best two-phase commit is the one that you can avoid. Go through this list fr
 2. **Are both in one database that spans many machines?** Then write `BEGIN` and `COMMIT`. It does everything on this page [for you](/distributed-systems/transactions/distributed-sql/).
 3. **Is the second thing a message, a mail, an entry in a search index?** Then write it down in the first database, and deliver it later. That is the [outbox](/distributed-systems/transactions/sagas/).
 4. **Does the second one belong to somebody else?** They will not keep their rows locked until your server is back. Do one after the other, and undo what went wrong: a [saga](/distributed-systems/transactions/sagas/).
-5. **Two databases of your own, and not even for a second may only one of them be changed?** This is the case for two-phase commit.
+5. **Two databases of your own, a transfer must never *end* half, and booking back later is not allowed?** This is the case for two-phase commit.
+
+Read number 5 closely. Two-phase commit promises something about the *end*. It doesn't hide the way there. In the moment after shard 1 has been told and before shard 2 has, one is changed and the other is not, and whoever adds up both sees a wrong sum. If nobody may ever see that, the two belong into one database. A [distributed SQL database](/distributed-systems/transactions/distributed-sql/) is one, too, and there you will see what it does about this moment.
 
 You have met a polite relative of it in a hotel. When you arrive, the hotel *reserves* 200 on your card. The bank has said yes, and has set the money aside. When you leave, the hotel takes it, or lets it go. This is a prepare, with one difference: the reservation ends by itself after some days. A promise with an end never blocks anybody for ever. In return, you can't rely on it for ever, either.
 
@@ -246,6 +250,27 @@ class Coordinator:
 
 Find the commit point: it is the line that writes `self.log`. The loop after it only delivers the news.
 
+Look at what you have so far. Without a crash, this happens:
+
+```python
+# Try what you have so far.
+coordinator = Coordinator([Shard("shard-1"), Shard("shard-2")])
+for moment in coordinator.run():
+    states = [shard.state for shard in coordinator.shards]
+    print(f"{moment:22} {states}  log: {coordinator.log}")
+```
+
+```text
+nobody asked yet       ['working', 'working']  log: None
+shard-1 has voted      ['prepared', 'working']  log: None
+shard-2 has voted      ['prepared', 'prepared']  log: None
+decision on the disk   ['prepared', 'prepared']  log: committed
+shard-1 has been told  ['committed', 'prepared']  log: committed
+shard-2 has been told  ['committed', 'committed']  log: committed
+```
+
+Go down the lines and ask at each one: who could still say no here?
+
 ### Build 3: The coordinator comes back
 
 ```python
@@ -321,9 +346,9 @@ The line with `assert` is the promise of the protocol. Never may one shard be co
 Each exercise has its result in brackets. The solutions are below.
 
 1. **Impatience.** Shard 2 is prepared, hears nothing for a minute, and aborts by itself. Then the coordinator comes back. At which moments of the crash does this end in half a transfer? (At 2 of the 6: when the decision is on the disk, and when shard 1 has been told)
-2. **The third answer.** Now shards crash as well. A shard that restarts and finds itself prepared asks the coordinator: "What was decided?" But the coordinator may still be collecting votes. Let it answer "aborted" in that case, in 20,000 random runs with three shards. Then repair it. (About 2,600 runs end half. With the answer "not decided yet": 0)
+2. **The third answer.** Now shards crash as well. A shard that restarts and finds itself prepared asks the coordinator: "What was decided?" But the coordinator may still be collecting votes. Let it answer "aborted" in that case, in 20,000 random runs with three shards. After each step of the coordinator, each shard goes down with a chance of 15%, and one that is down comes back with a chance of 50%. Then repair it. (About 2,600 runs end half. With the answer "not decided yet": 0)
 3. **Read, or claim?** Put the decision into a register that a standby can see. The coordinator is not dead, only slow. At each of the six moments, the standby steps in, tells shard 1 the outcome, and then the old coordinator goes on. (If the standby only reads: half a transfer at 2 of 6 moments. If it claims: never)
-4. **How one stuck transfer spreads.** 1,000 accounts, and in each tick one new transfer between two of them. It locks the first account, then the second. Two accounts belong to a transfer in doubt. How many transfers are stuck after 1,000, 2,000, 3,000, 4,000 and 5,000 ticks? What if each one gives up after 20 ticks? (About 8, 30, 84, 216, 505. With giving up: none)
+4. **How one stuck transfer spreads.** 1,000 accounts, and in each tick one new transfer between two of them. It locks the first account, then the second, and is done in the third tick, if nobody is in its way. Two accounts belong to a transfer in doubt. How many transfers are stuck after 1,000, 2,000, 3,000, 4,000 and 5,000 ticks? The runs differ a lot, so take the average of 20. What if each one gives up after 20 ticks? (About 8, 30, 84, 216, 505. With giving up: none)
 
 <details class="check" markdown="1">
 <summary>Hints for exercises 2 and 3</summary>
@@ -673,7 +698,7 @@ shard-2 has been told      committed  committed  committed     committed
 
 PostgreSQL knows the part of the participant. `PREPARE TRANSACTION 'name'` is the yes. After it, the transaction belongs to nobody. It survives a crash of your program and a restart of the database, and any connection can end it, with `COMMIT PREPARED 'name'` or `ROLLBACK PREPARED 'name'`.
 
-What you have to bring yourself is the coordinator. Here it is, with the library `psycopg`. The decision goes into a table on the first database.
+What you have to bring yourself is the coordinator. Here it is, with the library `psycopg`. The decision goes into a table on the first database, `CREATE TABLE decision (name TEXT PRIMARY KEY, outcome TEXT)`. The words `PRIMARY KEY` are important. They are what makes sure that there is only *one* decision for each name.
 
 ```python
 def decide(one: psycopg.Connection, name: str, wish: str) -> str:
@@ -696,31 +721,37 @@ def transfer(one, two, name: str, amount: int) -> None:
         db.execute(f"{outcome} PREPARED '{name}/{db.info.dbname}'")
 
 
-def clean_up(one, two) -> None:
+def clean_up(one, two, older_than: str = "1 minute") -> None:
     """For transactions whose coordinator does not come back."""
     for db in (one, two):
         found = db.execute(
             "SELECT gid FROM pg_prepared_xacts WHERE database = current_database()"
+            " AND prepared < now() - %s::interval", (older_than,)
         )
         for (gid,) in found.fetchall():
             outcome = decide(one, gid.split("/")[0], "ROLLBACK")
             db.execute(f"{outcome} PREPARED '{gid}'")
 ```
 
-The two connections are opened with `autocommit=True`, and both servers need `max_prepared_transactions` above 0. It is 0 unless you change it, and that is a hint. The [manual](https://www.postgresql.org/docs/current/sql-prepare-transaction.html) says: unless you're writing a transaction manager, you probably shouldn't use this command.
+The two connections are opened with `autocommit=True`. That sounds like the opposite of a transaction, and it only means: each statement counts by itself, *until I write `BEGIN`*. Without it, `psycopg` writes a `BEGIN` of its own, and the two get in each other's way. And both servers need `max_prepared_transactions` above 0. It is 0 unless you change it, and that is a hint. The [manual](https://www.postgresql.org/docs/current/sql-prepare-transaction.html) says: unless you're writing a transaction manager, you probably shouldn't use this command.
 
-We killed the program in two places, with 90 on the first account and 10 on the second, in the middle of a transfer of 10.
+We killed the program in three places, with 90 on the first account and 10 on the second, in the middle of a transfer of 10.
 
 | The program dies | The balances | Another `UPDATE` | After `clean_up` |
 | --- | --- | --- | --- |
 | before `decide` | 90 and 10 | waits | 90 and 10 |
 | right after `decide` | 90 and 10 | waits | 80 and 20 |
+| after the first `COMMIT PREPARED` | **80 and 10** | waits on the second one | 80 and 20 |
 
-You can see the whole page in these forty lines:
+The last line is the moment from Step 9. Until `clean_up` comes by, everybody can see that ten are missing.
+
+You can see the whole page in these lines:
 
 - **`decide` is the only place where anything is decided.** The coordinator calls it with "COMMIT", the cleaner with "ROLLBACK". Whoever comes first wins, and the other one gets the same answer. So the cleaner may run while a coordinator is only slow. It is the compare-and-swap of Step 7.
 - **Nothing in the table means: not committed.** That is called **presumed abort**. Therefore the coordinator has to write only its commits, and a crash before that leaves nothing behind.
-- **Somebody has to call `clean_up`.** Every minute, and for transactions that are older than a minute. A prepared transaction that everybody has forgotten keeps its locks until the end of days, and stops the database from [sweeping up old versions](/distributed-systems/transactions/isolation/#take-it-further). Let an alarm look at `pg_prepared_xacts`.
+- **Somebody has to call `clean_up`.** Every minute, for transactions that are older than a minute. A prepared transaction that everybody has forgotten keeps its locks until the end of days, and stops the database from [sweeping up old versions](/distributed-systems/transactions/isolation/#take-it-further). Let an alarm look at `pg_prepared_xacts`.
+
+**And if the table `decision` is lost?** We deleted it after the first `COMMIT PREPARED`, and let `clean_up` run. It found no decision, wrote "ROLLBACK", and undid the second half: 80 and 10, for ever. So this is the one time when `clean_up` must be switched off first. Then you have to find out what the other database has done. `pg_prepared_xacts` doesn't tell you. A transaction that is no longer in there may have been committed or rolled back. It helps if every transfer leaves a trace of its own: one more line in `transfer`, before the `PREPARE`, that writes its name into a table `done` on each of the two databases. If the name is there, it was committed.
 
 ### Practice: in doubt
 

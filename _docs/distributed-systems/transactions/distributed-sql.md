@@ -258,6 +258,25 @@ No majority: nothing can be saved. An intent of somebody else: wait your turn. A
 
 If the transaction was committed, its intents become versions with the time of the commit. If it was aborted, they just disappear.
 
+Try the three reasons to say no. Two transactions want Alice's row, and a third one comes too late:
+
+```python
+# Try what you have so far.
+row = Range({"alice": 100})
+print(row.prepare("t1", "alice", 70, read_at=0), row.intents)
+print(row.prepare("t2", "alice", 90, read_at=0), "somebody is at work on it")
+row.tidy_up("t1", commit_time=1)
+print(row.prepare("t3", "alice", 90, read_at=0), "it has changed since I looked")
+print(row.versions)
+```
+
+```text
+True {'alice': ('t1', 70)}
+False somebody is at work on it
+False it has changed since I looked
+{'alice': [(0, 100), (1, 70)]}
+```
+
 ### Build 4: The reader asks how it ended
 
 ```python
@@ -297,7 +316,7 @@ And "nothing yet"? This program doesn't wait, and gets away with it, because her
                 self.records[txn] = None
                 break
             yield f"intent on {key}"
-        else:
+        else:  # the loop had no `break`, so all have accepted
             self.clock += 1
             self.records[txn] = self.clock  # the one word that decides
         yield "aborted" if self.records[txn] is None else "committed"
@@ -306,7 +325,7 @@ And "nothing yet"? This program doesn't wait, and gets away with it, because her
             yield f"tidied up {key}"
 ```
 
-Read it along the steps of the page. Look at the rows as of now. Calculate. Put down the intents, one after the other. If all of them were accepted, draw a time and write down the one word. If one was refused, the word is "aborted". Then tidy up in both ranges, whatever the word is.
+Read it along the steps of the page. Look at the rows as of now. Calculate. Put down the intents, one after the other. If all of them were accepted, draw a time and write down the one word. (The `else` belongs to the `for`, and not to the `if`. Python runs it only if the loop came to its end without a `break`.) If one was refused, the word is "aborted". Then tidy up in both ranges, whatever the word is.
 
 Each `yield` is a place where others can do something. (You know generators from [Threads and Races](/distributed-systems/concurrency/threads-and-races/).)
 
@@ -368,14 +387,14 @@ First you see one transfer from the inside. The new balances count from the word
 | No look at intents: delete the second `if` in `prepare` | 826 | 805 of 924 |
 | Two different commit times: `tidy_up` gets `+ 1` for Bob's row | 0 | 924 of 924 |
 
-The second line is the most dangerous one. In 826 of 924 orders, nothing goes wrong. You would find it after weeks, in a report, as a difference that nobody can explain.
+The second line is the most dangerous one. In only 98 of 924 orders does anything go wrong. You would find it after weeks, in a report, as a difference that nobody can explain.
 
 ### Take it further
 
 Each exercise has its result in brackets. The solutions are below.
 
 1. **Begin again.** 20 customers want to pay at the same time, each from one random account to another. Whoever is refused begins again, with a new name. Let a random one of the running transfers take the next step, again and again, until all have paid. How many attempts does it take with 1,000, 40, 4 and 2 accounts? (On average 21, 37, 167 and 287 attempts.)
-2. **The coordinator dies.** Let a transfer stop for ever after 1, 2, … 6 steps. Then somebody else wants to pay from the same account. Repair the database so that this always works, and so that the totals stay right even if the dead one wakes up again. (Before: in 4 of 6 cases, nobody can pay any more. After: in none.)
+2. **The coordinator dies.** Let a transfer stop for ever after 1, 2, … 6 steps. Then somebody else wants to pay from the same account. Repair the database so that this always works, and so that the totals stay right even if the dead one wakes up again. Try it with a second payment from Alice to Bob. (Before: in 4 of 6 cases, nobody can pay any more. After: in none.)
 3. **Draw first, write later.** Put a `yield` between drawing the time and writing the word. A photographer takes pictures of the past: after each step, they read both rows as of time 0, as of time 1, and so on. Find a photo that changes afterwards. Then repair the reader. (The photo of time 1 changes from 100, 50 to 70, 80. If the reader waits, no photo changes.)
 4. **Cut a range in two.** Alice and Bob live in one range. In the middle of the transfer, the range is cut between them. What has to move along? Try it at each of the six steps. (The total is always 150. If you forget the intents, it is 120 at two of the steps.)
 5. **Predict the time.** Write a function that predicts the numbers of the table in Step 7. It gets the region of the program, the region of the leader, the number of statements, and the regions of the copies. The distances: Europe to east 66, west to east 68, Europe to west 146, within a region 1. (The predictions differ from the measured times by a few milliseconds at most.)
@@ -386,7 +405,7 @@ Each exercise has its result in brackets. The solutions are below.
 1. Keep a list of wishes and a dictionary of running transfers. `next(steps, "end")` takes one step. Afterwards, `db.records[name]` tells you how it ended.
 2. Who can find out what became of an old intent, and where does it say so? And if it doesn't say anything there, who may decide?
 3. Keep an album: for each time, the first photo. Compare every new photo of the same time with it. For the repair, the reader needs a way to say "not yet", for example an exception.
-4. You need something that looks like the dictionary `ranges`, but finds the range with `bisect`, as in [Partitioning](/distributed-systems/scaling/partitioning/).
+4. Put both keys into one `Range`, and let `db.ranges` point to it twice. To cut it, make an empty second `Range`, move everything of Bob's over, and change the entry for Bob.
 5. Statements plus one, times the distance to the leader. Then add the distance from the leader to the nearest other copy that is still needed for a majority.
 
 </details>
@@ -605,37 +624,23 @@ Between the drawing and the writing, the reader met the intent, found no word, a
 
 ```python
 # Goes below the program from "In code".
-from bisect import bisect_right
-
-
-class Routing(dict):
-    """Looks up the range of a key. Knows only the first key of each range."""
-
-    def __init__(self, first_keys: list[str], ranges: list[Range]) -> None:
-        self.first_keys, self.ranges = first_keys, ranges
-
-    def __getitem__(self, key: str) -> Range:
-        return self.ranges[bisect_right(self.first_keys, key) - 1]
-
-    def split(self, at: str, forget_intents: bool = False) -> None:
-        old = self[at]
-        new = Range({})
-        for key in [key for key in old.versions if key >= at]:
-            new.versions[key] = old.versions.pop(key)
-            intent = old.intents.pop(key, None)
-            if intent and not forget_intents:
-                new.intents[key] = intent
-        place = bisect_right(self.first_keys, at)
-        self.first_keys.insert(place, at)
-        self.ranges.insert(place, new)
+def split(db: Database, key: str, forget_intents: bool) -> None:
+    """The row `key` moves into a new range of its own."""
+    old, new = db.ranges[key], Range({})
+    new.versions[key] = old.versions.pop(key)
+    intent = old.intents.pop(key, None)
+    if intent and not forget_intents:
+        new.intents[key] = intent
+    db.ranges[key] = new  # from now on, everybody finds it there
 
 
 def split_during_a_transfer(step: int, forget_intents: bool) -> int:
-    db = Database(Routing(["a"], [Range({"alice": 100, "bob": 50})]))
+    both = Range({"alice": 100, "bob": 50})
+    db = Database({"alice": both, "bob": both})
     for number, _ in enumerate(db.transfer("t1", "alice", "bob", 30)):
         if number == step:
-            db.ranges.split("b", forget_intents)
-    return db.read("alice", db.clock) + db.read("bob", db.clock)
+            split(db, "bob", forget_intents)
+    return sum(look(db))
 
 
 if __name__ == "__main__":
@@ -803,7 +808,7 @@ class Database:
                 self.records[txn] = None
                 break
             yield f"intent on {key}"
-        else:
+        else:  # the loop had no `break`, so all have accepted
             self.clock += 1
             self.records[txn] = self.clock  # the one word that decides
         yield "aborted" if self.records[txn] is None else "committed"
@@ -966,7 +971,7 @@ Vitess and Citus are close relatives with a different aim. They spread an ordina
 
 <details class="check">
 <summary>Your three replicas are in Virginia, Frankfurt and Singapore. Roughly what is the minimum latency of a single-range write, and why?</summary>
-<p>About one round trip from the leader to the nearest other replica, since a majority of three is two. With the leader in Virginia, that is the Virginia to Frankfurt round trip, around 90 ms. No software change can remove it.</p>
+<p>About one round trip from the leader to the nearest other replica, since a majority of three is two. With the leader in Virginia, that is the Virginia to Frankfurt round trip: 65 ms for the light, and around 90 ms on usual cables. No software change can remove it.</p>
 </details>
 
 <details class="check">

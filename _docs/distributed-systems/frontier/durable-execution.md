@@ -117,7 +117,7 @@ The list `way_back` is only a variable in memory. But that is fine, because afte
 
 It only works if the gate writes down the no as well, and throws it again in the next life. The function must get to hear *everything* a second time, also what it didn't like.
 
-And if there is no answer at all? You know from the saga that silence isn't a no. The gate asks again, with the same key, and waits a little longer each time. The function doesn't notice any of this. Only if the gate gives up, after ten tries or after an hour, does it write something down: a no.
+And if there is no answer at all? You know from the saga that silence isn't a no. The gate asks again, with the same key, and waits a little longer each time. The function doesn't notice any of this. Only if the gate gives up, after ten tries or after an hour, does it write something down: a no. (The small gate that you build below doesn't ask again, because in its little world everybody answers. The engine under "At work" does.)
 
 {% include drill.html id="ds-dur-no" %}
 
@@ -299,6 +299,24 @@ If not, the step is really done. A no from the other side is caught here and bec
 
 Look at the two calls of `moment`. The first one is the gap from Step 4: done, but not written down.
 
+Try the gate. In the second life, the bank isn't asked again:
+
+```python
+# Try what you have so far.
+journal = []
+first_life = Context("order-17", journal, Power())
+print(first_life.step("charge", lambda key: f"receipt for {key}"))
+second_life = Context("order-17", journal, Power())
+print(second_life.step("charge", lambda key: "the bank is asked again!"))
+print(journal)
+```
+
+```text
+receipt for order-17/0
+receipt for order-17/0
+[('charge', 'yes', 'receipt for order-17/0')]
+```
+
 ### Build 3: The world
 
 ```python
@@ -400,7 +418,7 @@ for engine in Context, NoKey, ForgetsNo:
 - With the whole engine, all 60 runs are fine.
 - Without a fixed key, something happens twice in 38 of 60 runs.
 - Without the no in the journal, 23 of 59 runs get stuck. In each of these, a guitar stays reserved that nobody will ever buy.
-- Break it on purpose: let `order` throw a coin before it charges, with `if random.random() < 0.5: ctx.step("gift wrap", world.do("gift wrap"))`. Now some runs get stuck with the whole engine, too. Then put the coin itself into a step.
+- Break it on purpose: let `order` throw a coin before it charges, with `if random.random() < 0.5: ctx.step("gift wrap", world.do("gift wrap"))`. Now some runs get stuck with the whole engine, too, and in some, a thing even happens twice. How can that be, with a key? The key is the *place* in the journal, "step 1". In the first life, "gift wrap" stood at this place, and in the second one "charge" does. A key protects you only as long as the same step always stands at the same place. Then put the coin itself into a step.
 
 ### Take it further
 
@@ -408,9 +426,9 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **The function that looks at the clock.** A sign-up before noon gets an account, and later only a trial. Everything takes an hour, and the first life begins at ten. Let the power fail at each of the six moments. How many end well? Then put the choice into a step. (Two are fine, three are stuck, and one is wrong without a sign. Then all eight are fine)
 2. **Five questions in a loop.** An agent asks a model five questions, and each step has the name "ask". Take the name of the step as the key, and count what the model really gets. Then take the place. (1 question, then 5)
-3. **Three days that end.** Write `sleep` for this engine. All servers are started again every night at three o'clock. When does the mail go out? What happens if you write down "three days" and not the hour? (After 72 hours and 5 starts. Without the hour, never)
+3. **Three days that end.** Write `sleep` for this engine. All servers are started again every night at three o'clock. When does the mail go out? What happens if the hour isn't in the journal, and every life counts three days from its own beginning? (After 72 hours and 5 starts. Without the hour, never)
 4. **Kim says yes, but too late.** Write `wait_for` with a limit of seven days. On day 7, nobody has answered, and the money goes back. The power fails, and on day 8, Kim says yes. (Stuck, if "nobody has answered" isn't in the journal. "given back", if it is)
-5. **One more step on Tuesday.** Add a step "check address" after "charge". On Monday, four customers have come as far as 0, 1, 2 and 3 steps. Which ones get stuck on Tuesday? Then write `ctx.changed`, so that old ones stay on their old way. (Two of four, then none)
+5. **One more step on Tuesday.** A workflow has three steps: "charge", "account" and "mail". Add a step "check address" after "charge". On Monday, four customers have come as far as 0, 1, 2 and 3 steps. Which ones get stuck on Tuesday? Then write `ctx.changed`, so that old ones stay on their old way. (Two of four, then none)
 6. **The loop that mixes.** Start Python ten times and let it run over a `set` with five names. In how many different orders does it go? How do you repair a workflow that does this? (10, and with one word)
 7. **A report for ten years.** A workflow sends a report every morning and then sleeps until the next one. Each morning, it runs through its whole journal. How many lines does it read in ten years? And with a new journal every 30 days? (13,318,850 and 105,650)
 8. **What a journal is worth.** An agent asks 300 questions at 40 cents, and it dies after one question in fifty. What does it cost on average, with a journal and without one? (122 and 8,554 dollars)
@@ -1009,16 +1027,17 @@ from collections.abc import Callable
 
 LOAN = 1.0  # seconds, then a worker is taken for dead
 TABLES = """
-CREATE TABLE workflow (id TEXT PRIMARY KEY, function TEXT, due REAL, answer TEXT);
+CREATE TABLE workflow (id TEXT PRIMARY KEY, function TEXT, due REAL, answer TEXT,
+                       tries INTEGER DEFAULT 0, trouble TEXT);
 CREATE TABLE journal (workflow TEXT, place INTEGER, name TEXT, kind TEXT, value TEXT,
                       PRIMARY KEY (workflow, place));
 CREATE TABLE letter (workflow TEXT, name TEXT, value TEXT, PRIMARY KEY (workflow, name));
 CREATE TABLE world (key TEXT PRIMARY KEY, what TEXT, asked INTEGER);
 """
 TAKE = """
-UPDATE workflow SET due = :now + :loan
+UPDATE workflow SET due = :now + :loan, tries = tries + 1
 WHERE id = (SELECT id FROM workflow WHERE due <= :now ORDER BY due LIMIT 1)
-RETURNING id, function, due
+RETURNING id, function, due, tries
 """
 
 
@@ -1079,6 +1098,8 @@ class Context:
             self.db.execute("INSERT INTO world VALUES (?, ?, 1) "
                             "ON CONFLICT DO UPDATE SET asked = asked + 1", (key, what))
             time.sleep(0.01)  # it is done, but the answer is still on its way
+            if random.random() < 0.2:
+                raise TimeoutError(f"{what}: no answer")  # and never arrives
             return "done"
 
         return self.step(what, action)
@@ -1103,7 +1124,7 @@ def connect(path: str) -> sqlite3.Connection:
 
 
 def start(db: sqlite3.Connection, workflow: str, function: str) -> None:
-    db.execute("INSERT OR IGNORE INTO workflow VALUES (?, ?, ?, NULL)",
+    db.execute("INSERT OR IGNORE INTO workflow (id, function, due) VALUES (?, ?, ?)",
                (workflow, function, time.time()))
 
 
@@ -1121,14 +1142,18 @@ def worker(path: str) -> None:
         if row is None:
             time.sleep(0.02)
             continue
-        workflow, function, mine = row
+        workflow, function, mine, tries = row
         try:
             answer = FUNCTIONS[function](Context(db, workflow))
         except Pause as pause:
-            db.execute("UPDATE workflow SET due = ? WHERE id = ? AND due = ?",
+            db.execute("UPDATE workflow SET due = ?, tries = 0 WHERE id = ? AND due = ?",
                        (pause.args[0], workflow, mine))
         except sqlite3.IntegrityError:
             pass  # somebody else has written this place, so leave the rest to them
+        except Exception as error:  # no answer. Ask again, and wait longer each time
+            again = time.time() + min(0.01 * 2**tries, 1.0)  # at work: 1 s up to 1 hour
+            db.execute("UPDATE workflow SET due = ?, trouble = ? WHERE id = ? AND due = ?",
+                       (again, str(error), workflow, mine))
         else:
             db.execute("UPDATE workflow SET due = NULL, answer = ? WHERE id = ?",
                        (answer, workflow))
@@ -1172,15 +1197,16 @@ send a mail          40 times
 send a reminder      20 times
 ```
 
-There are 40 sign-ups and four worker processes. Every 50 milliseconds, one of the four is killed without a warning, and a new one is started. In our runs, that was about 75 times, in the middle of whatever they were doing. A few requests were sent a second time because of it, and the keys took care of that. In the end, everybody had an account, had paid once, and only those who hadn't logged in got a reminder.
+There are 40 sign-ups and four worker processes. Every 50 milliseconds, one of the four is killed without a warning, and a new one is started, in the middle of whatever they were doing. And the bank and the others leave one request in five without an answer. 140 requests would have been enough. In our runs, between 184 and 195 were sent, one of them seven times, and the keys took care of that. In the end, everybody had an account, had paid once, and only those who hadn't logged in got a reminder.
 
-Three places in this program are worth a second look:
+Four places in this program are worth a second look:
 
 - **`PRIMARY KEY (workflow, place)`** is the condition from Step 7. If two workers have the same workflow, only one of them can write place 4. The other one gets an `IntegrityError` and lets go.
 - **`wait_for`** looks for the letter *inside* a step. So "nobody has answered" is written down, and a letter that comes too late doesn't change the way any more.
+- **`except Exception`** in `worker` is for silence, and for mistakes in the function. Nothing goes into the journal, `trouble` says what has happened, and the workflow is due again a little later, each time twice as late. Without these lines, the first bank that doesn't answer would kill the first worker, and then the next one, until all are dead.
 - **`AND due = ?`** closes a tiny gap. The worker has looked and found no letter. Before it writes "wake me on Sunday", the letter comes, and `send` writes "due now". Without this condition, the worker would overwrite that, and the letter would lie there until Sunday. This is the lost wake-up from [Waiting and Signalling](/distributed-systems/concurrency/waiting-and-signalling/). We have made the gap five milliseconds longer and sent 600 letters. One of them was only found at the end of the waiting time.
 
-For real work, some things are missing. A step that takes longer than the loan has to renew it. A workflow that kills every worker has to be set aside after a few tries. Both are on the page about [work queues](/distributed-systems/scaling/work-queues/). And somebody has to delete the journals of last year.
+For real work, some things are missing. A step that takes longer than the loan has to renew it. A workflow that is still in trouble after twenty tries needs a person: `SELECT id, trouble FROM workflow WHERE tries > 20` belongs into an alarm, and such a workflow should no longer be taken. Both are on the page about [work queues](/distributed-systems/scaling/work-queues/). And somebody has to delete the journals of last year.
 
 ## At work: with a library
 

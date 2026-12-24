@@ -278,6 +278,11 @@ a program. So write the program first, then cut it into fragments. The one
 exception is a second complete program, one that opens with a docstring and
 runs on its own. It is not compared with the first, and CI runs it.
 
+Don't let the reader type 80 lines before the first output. Put a few lines in
+between that use the pieces so far, and show what they print. Such a block
+begins with the line `# Try what you have so far.`. It is not a part of the
+program, and `check_examples.py` runs it below the pieces that stand before it.
+
 #### From idea to code
 
 Understanding an idea and being able to write it are two skills, and the
