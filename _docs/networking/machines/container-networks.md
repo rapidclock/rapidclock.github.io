@@ -60,7 +60,7 @@ Two traps are waiting here.
 
 ### Step 5: By name
 
-Containers come and go, and with each start they may get a different address. So they call each other by name. Docker runs a small DNS server for this, at 127.0.0.11 inside each container. It works on networks that you have created yourself, not on the default one.
+Containers come and go, and with each start they may get a different address. So they call each other by name. Docker runs a small DNS server for this, at 127.0.0.11 inside each container. It works on networks that you have created yourself, not on the default one. (One catch: a program that asks for the name only at its start keeps the old address after an update. nginx does that. [How to notice it, and what helps](/networking/machines/load-balancers/#the-name-that-is-asked-for-only-once).)
 
 ### Step 6: On many computers
 

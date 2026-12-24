@@ -146,6 +146,39 @@ state forwarding
 
 Now you know what it looks like when somebody says "every morning my computer has no network for half a minute". The port of a desk doesn't have to wait, because there is no switch behind it. On such a port you switch the waiting off. The setting is called *edge port* or `portfast`, and it belongs together with *BPDU guard*, which shuts the port at once if somebody plugs a switch into it after all.
 
+### A stranger at the socket: switch the guard on
+
+Somebody has found an old switch in the cellar and takes it to their desk, because there are not enough sockets. Nobody has cleaned it, and it still has the settings from its last job. One of them says: "I am the root." Without a guard, your whole building would believe it.
+
+Switch the guard on, on the port that leads to `pca`. Then let `pca` play the old switch. A Linux computer can do that: it gets a bridge of its own, with a priority that wins every election, and its network card becomes a port of it.
+
+```text
+swa$ bridge link set dev pca guard on
+pca$ ip link add br0 type bridge stp_state 1 priority 4096
+pca$ ip link set eth0 master br0; ip link set br0 up
+swa$ bridge link show dev pca | grep -o 'state [a-z]*'
+state disabled
+swa$ dmesg | grep br0 | tail -n 2
+[  216.109801] br0: BPDU received on blocked port 3(pca)
+[  216.110030] br0: port 3(pca) entered disabled state
+```
+
+The first call of the stranger was enough, and the port is off. The rest of the building has noticed nothing. Only this one desk calls you: "My network is dead."
+
+**Find it:** the state is `disabled`, although the cable is in, and the log says why. (On Cisco the state is called `err-disabled`.) **Repair it:** first the cause, then the port. The port stays off even when the stranger has gone, because somebody should look at it. **Prove it:**
+
+```text
+pca$ ip link del br0
+swa$ bridge link show dev pca | grep -o 'state [a-z]*'
+state disabled
+swa$ ip link set pca down; ip link set pca up; sleep 6; bridge link show dev pca | grep -o 'state [a-z]*'
+state forwarding
+pca$ ping -c 1 -W 1 10.77.0.2 | grep loss
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+If you only switch the port on again and leave the stranger there, it goes off again after a second or two. On a Cisco switch, the two settings of a desk port are `spanning-tree portfast` and `spanning-tree bpduguard enable`, and `shutdown` followed by `no shutdown` brings the port back. Never set them on a port that leads to one of your own switches.
+
 ### Who is the root, and who should be?
 
 Four ports in the state `forwarding` were a hint. This is how you ask:

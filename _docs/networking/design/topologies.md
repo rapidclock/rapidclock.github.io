@@ -43,6 +43,8 @@ The word for such a shape is **topology**. It means only: what is connected to w
 
 Why does not everybody build a mesh? Count the cables. Six computers in a star need 6, in a mesh 15. A hundred need 100 and 4,950.
 
+And if one cable may break without anybody noticing, what is the cheapest shape? Every place then needs at least two ways out, so two cable ends. Six places have twelve ends, and that is six cables: the **ring**. With five you get a tree, and then every single cable is the only one for somebody. So a ring costs *one* cable more than the cheapest network that exists at all. This is why cities, railway lines and companies with four or five sites so often have rings. The price comes later: after the first broken cable it is a line, and the next one cuts it in two. And in a ring of 30, the farthest place is 15 cables away, and everybody in between has to pass your packets on.
+
 ### Step 2: Follow the people
 
 A tree with a router, a switch in the middle (the **core**) and one switch on each floor. 48 people work on the first floor and 40 on the second.

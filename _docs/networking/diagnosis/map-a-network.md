@@ -213,6 +213,22 @@ The third one is the meanest. In the head office, each command shows a healthy n
 
 Now lay both side by side. Each difference is a find: a router that nobody knew about. An address range that was given up two years ago and still has three machines in it. **The fault that you were called for is quite often one of the differences.**
 
+### Something is there that nobody knows
+
+The scan finds five things that are on no list. You can only follow up one at a time. Which one first? Not the one with the most open ports. Ask three questions about each, in this order:
+
+1. **Is it doing harm at this moment, to everybody?** A second box that gives out addresses ([DHCP](/networking/services/dhcp/)), or one that uses the address of your router. Every minute, one more computer gets a wrong setting. This comes first, and here you may cut it off before you ask.
+2. **Does it open a second way in?** A router or an access point that somebody has brought along, a computer with one leg in the office and one in another network, a door that can be reached from the internet. Your firewall guards the front door, and this is a hole in the back wall.
+3. **What does somebody get who walks up to it?** The whole computer: remote desktop (port 3389, 5900) and SSH (22) with a weak password, or Telnet (23), which sends the password readable over the cable. Data without any password: often Redis (6379), MongoDB (27017), Elasticsearch (9200). A page for its settings (80, 8080) with the password from the manual.
+
+Only then comes what is merely old or badly labelled.
+
+The ports give you the *kind*. Port 53 and a page called "Router setup" on one box: that is a home router, and it surely has a DHCP server too. So it belongs to question 1 *and* 2, although it has only two open ports. Check it, instead of guessing: `sudo nmap --script broadcast-dhcp-discover` asks aloud who gives out addresses.
+
+Then find the place, always in the same three steps. The address leads to the hardware address (`ip neigh` on the router, or the line `MAC Address` of the scan). The hardware address leads to the socket ([ask the switches, one after the other](/networking/link/switching/)). The socket leads to a room, and in the room is a person. The first half of the hardware address also names the maker, which helps when you stand in front of a shelf.
+
+**Go there before you pull the plug**, except for question 1. An unknown box is surprisingly often the door opener, the alarm, or the heating, and the person who knew that has left. If it looks like a break-in, leave it running, take it off the network at the switch (`ip link set PORT down`, on bought switches `shutdown`), and get help: what is in its memory is gone when the power is. And at the end, write it on the drawing. Otherwise the next one starts from the beginning.
+
 ## Practise
 
 ### Two drawings that you have never seen
@@ -332,6 +348,11 @@ A loop, and nobody notices it, because nobody uses this address. Until the day w
 </details>
 
 ## Check yourself
+
+<details class="check">
+<summary>Three things in a doctor's office are on no list. <strong>.41</strong>: ports 80 and 443, the page says "Coffee machine, service menu". <strong>.77</strong>: ports 80 and 8291, two addresses, one of them is 192.168.88.1. <strong>.90</strong>: port 27017. In which order do you follow them up?</summary>
+<p>.77 first. Two addresses mean two legs, and a box with two legs is a router: a second way in, and perhaps a second DHCP server, so also harm at this moment. Look at once whether anybody has got an address from it. Then .90: 27017 is MongoDB, a database. Try from another machine whether it answers without a password, because in a doctor's office these may be patients. The coffee machine is last. It belongs in a network of its own, but it can wait until tomorrow.</p>
+</details>
 
 <details class="check">
 <summary>A box in the drawing is called "firewall", and it touches 10.1.0.0/24 and 10.2.0.0/24. What is it as well?</summary>

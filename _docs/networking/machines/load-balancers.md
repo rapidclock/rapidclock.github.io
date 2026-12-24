@@ -469,6 +469,93 @@ shop-b: tea 3.00. You are 10.0.0.254, X-Forwarded-For: 203.0.113.2
 
 Zero open requests, and b's visitor has their answer. Only *now* b is restarted. Do this with one server after the other, and you can update a whole site in the middle of the day.
 
+### The name that is asked for only once
+
+So far, the settings contain addresses. Often there is a name instead: `proxy_pass http://app:8000`. That sounds safer, because after an update the program may have a new address, and the name goes with it. It is safer. But there is a trap in it, and it closes exactly on the evening of the update.
+
+Give the tea shop a name with a short memory of five seconds, and let a second, very small nginx use it. Save this on your computer as `/tmp/tea.conf`. (The lab's machines share its folders.)
+
+```text
+pid /tmp/tea.pid;
+error_log /tmp/tea.log;
+events { }
+http {
+  access_log off;
+  server {
+    listen 8090;
+    proxy_connect_timeout 2s;
+    location / { proxy_pass http://tea.harbor.example:8000; }
+  }
+}
+```
+
+```text
+dns$ sed -i 's/^web     IN A .*/&\ntea     5 IN A 10.0.0.1/; s/2026120101/2026120102/' /run/netlab/named/harbor.zone
+$ sudo ./netlab.sh reload named
+web$ nginx -c /tmp/tea.conf
+laptop$ curl -s http://192.0.2.80:8090/
+shop-a: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
+```
+
+Now the update. The shop moves to another machine, the name follows, and the old machine is switched off:
+
+```text
+dns$ sed -i 's/^tea .*/tea     5 IN A 10.0.0.2/; s/2026120102/2026120103/' /run/netlab/named/harbor.zone
+$ sudo ./netlab.sh reload named
+$ sudo ./netlab.sh stop shop-a
+```
+
+Wait ten seconds, so that nobody can blame DNS.
+
+```text
+laptop$ curl -s -o /dev/null -w '%{http_code}\n' http://192.0.2.80:8090/
+502
+web$ dig +short tea.harbor.example
+10.0.0.2
+web$ curl -s http://tea.harbor.example:8000/
+shop-b: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
+```
+
+A strange picture. DNS is right. On the *same machine*, `curl` with the *same name* gets its page. And nginx says 502. **Find it:** ask nginx itself where it goes.
+
+```text
+web$ tail -n 1 /tmp/tea.log
+21:07:39 [error] connect() failed (111: Connection refused) while connecting to upstream,
+    request: "GET / HTTP/1.1", upstream: "http://10.0.0.1:8000/"
+```
+
+(Shortened, as above.) It goes to the *old* address. nginx looks up the name **once, when it reads its settings**, and never again. The five seconds do not interest it. **Repair it** by letting it read them again, and **prove it.** (nginx answers with `signal process started`. That is no error.)
+
+```text
+web$ nginx -c /tmp/tea.conf -s reload
+laptop$ curl -s http://192.0.2.80:8090/
+shop-b: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
+```
+
+**So that it does not come back,** there are two ways. The simple one: every update ends with a reload of the proxy. Write it into the script that does the update, not into a wiki. The other one makes nginx ask again and again. It needs two things, the address of a name server and a variable, because a name in a variable can only be looked up when a question arrives:
+
+```text
+web$ sed -i 's|location / .*|resolver 192.0.2.53 valid=5s;\n    set $tea tea.harbor.example;\n    location / { proxy_pass http://$tea:8000; }|' /tmp/tea.conf
+web$ sed -n '/listen/,/location/p' /tmp/tea.conf
+    listen 8090;
+    proxy_connect_timeout 2s;
+    resolver 192.0.2.53 valid=5s;
+    set $tea tea.harbor.example;
+    location / { proxy_pass http://$tea:8000; }
+web$ nginx -c /tmp/tea.conf -s reload
+dns$ sed -i 's/^tea .*/tea     5 IN A 10.0.0.3/; s/2026120103/2026120104/' /run/netlab/named/harbor.zone
+$ sudo ./netlab.sh reload named
+```
+
+Ten seconds later, and without another reload:
+
+```text
+laptop$ curl -s http://192.0.2.80:8090/
+shop-c: tea 3.00. You are 10.0.0.254, X-Forwarded-For: None
+```
+
+(With Docker, the name server is `127.0.0.11`.) nginx is not alone in this. Many programs that run for months ask for a name at the start and keep the answer, databases' clients too. **The sign is always the same: `dig` and `curl` on that machine are right, and only the one long-running program goes to the old address.** Clean up with `nginx -c /tmp/tea.conf -s stop` on web and `sudo ./netlab.sh start shop-a`.
+
 ### Who is really asking?
 
 ```text

@@ -324,6 +324,8 @@ laptop$ for i in 1 2 3; do curl -4 -s -o /dev/null -w '%{time_namelookup} %{time
 
 **Read the numbers.** The page itself takes 0.07 seconds. The name takes 5.05, and it does so *every* time. Real slowness varies. A number that is this round and this constant is a **waiting time that somebody has written into a program**. Here it is the system's own: ask the first name server on the list, wait five seconds, ask the second one. The system does not remember that the first one was silent, so every lookup pays again.
 
+(It is not always five. If the machine of the first name server is switched off altogether, it is about three: nobody answers the ARP question for it, and after three seconds the system is told so. With two silent ones on a list of three it is eight, because Linux gives the second one only three seconds. So do not search for the number five. Search for a number that is **always the same**.)
+
 **Find it.** Ask each server on the list by itself:
 
 ```text
