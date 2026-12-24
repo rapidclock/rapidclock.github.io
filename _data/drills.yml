@@ -1048,3 +1048,211 @@ alg-table:
         more difficult one.
   done: |-
     "Find one, or say that there is none" and few things: then try, and go back early. That is [backtracking](/algorithms/techniques/backtracking/).
+
+# ---------------------------------------------------------------- #
+# Distributed Systems                                              #
+# ---------------------------------------------------------------- #
+
+# "Consistency Models": the same five contracts, and four different cases.
+
+ds-contract-order:
+  kind: pick
+  text: |-
+    A customer cancels an order, and the shop says "cancelled". Then the customer goes back to the list of their orders. The list comes from a follower that is usually a second behind.
+  ask: What is the smallest promise that is enough for this list?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        Then the order still stands in the list as if nothing had happened, and the customer cancels again, or calls you. It
+        happens to exactly the person who is looking.
+    - text: "**Read your writes**: you always see what you did yourself"
+      right: true
+      reply: >-
+        Yes. Only one person must see the change at once, the one who made it. Send their reads to the leader for some
+        seconds, or let the browser remember the position of the change. Everybody else may see it later.
+    - text: "**Causal**: never an effect without its cause"
+      reply: >-
+        That would do, because your own actions are causes of what you see next. But there is a smaller promise that is
+        enough here, and it is cheaper to keep.
+    - text: "**Linearizable**: as if there were only one copy"
+      reply: >-
+        That would do. But you would pay for it with every read of every customer, although only one of them needs it, and
+        only for a few seconds.
+    - text: "**No read is enough**: check and change in one step"
+      reply: >-
+        The *cancelling* should be one step, because the parcel may already have left. But the question is about the list,
+        and the list changes nothing.
+  done: |-
+    First question: **who** must see the change? If it is only the one who made it, you need very little.
+
+ds-contract-comments:
+  kind: pick
+  text: |-
+    Under an article, somebody asks "Can I bring my dog?", and somebody answers "Yes, but only on Sundays". Thousands of people read along. The pages come from copies on three continents.
+  ask: What is the smallest promise that is enough for the readers?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        Then some of them see "Yes, but only on Sundays" with no question above it. The two comments traveled on different
+        ways, and the answer was faster.
+    - text: "**Read your writes**: you always see what you did yourself"
+      reply: >-
+        Good for the two who write. The thousands who only read get no promise from it at all.
+    - text: "**Causal**: never an effect without its cause"
+      right: true
+      reply: >-
+        Yes. The person who answered had seen the question, so whoever sees the answer must see the question too. Two comments
+        that know nothing of each other may appear in any order.
+    - text: "**Linearizable**: as if there were only one copy"
+      reply: >-
+        Nobody would see an answer without its question. But every reader would have to wait for a message from another
+        continent, and nobody minds if an unrelated comment is two seconds old.
+    - text: "**No read is enough**: check and change in one step"
+      reply: >-
+        Nobody takes anything away from anybody here. Both comments can simply be there.
+  done: |-
+    "It may be old, but it must make sense." That is the sound of causal consistency.
+
+ds-contract-access:
+  kind: pick
+  text: |-
+    A hospital takes away the right of an account to open patient files, and the system says "done". A minute later, somebody opens a file with this account. For every file, the server looks into a copy of the list of rights.
+  ask: What is the smallest promise that is enough for this look into the list?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        "Some day" is the trouble. As long as this copy is behind, the files are open, and nobody has promised how long that
+        can last.
+    - text: "**Read your writes**: you always see what you did yourself"
+      reply: >-
+        The administrator would see the change at once. But the question is asked on behalf of **somebody else**, over another
+        connection.
+    - text: "**Causal**: never an effect without its cause"
+      reply: >-
+        The person with the file has not heard of the change, and no message connects the two. So causal order lets the old
+        list through.
+    - text: "**Linearizable**: as if there were only one copy"
+      right: true
+      reply: >-
+        Yes. "Done" has to mean: it is in force, for everybody, from now on. So ask the leader for every check. Or decide
+        that "at most 60 seconds later" is good enough, build that, and write it down where the hospital can read it.
+    - text: "**No read is enough**: check and change in one step"
+      reply: >-
+        Opening a file changes nothing in the list. You would pay for something that you do not need.
+  done: |-
+    Second question: from **when on** must they see it? "Everybody, from the moment when it was confirmed" is linearizable, by definition.
+
+ds-contract-ticket:
+  kind: pick
+  text: |-
+    There is one ticket left. Two people open the page, both read "1 left", and both press "Buy".
+  ask: What do you need, so that the ticket is sold only once?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        All copies will agree in the end. They will agree that it was sold twice.
+    - text: "**Read your writes**: you always see what you did yourself"
+      reply: >-
+        Each of them sees their own ticket. That is exactly the problem.
+    - text: "**Causal**: never an effect without its cause"
+      reply: >-
+        The two do not know of each other, so there is no order between them that anybody could respect.
+    - text: "**Linearizable**: as if there were only one copy"
+      reply: >-
+        The most frequent wrong answer. With a single perfect copy, both read "1 left", and both reads are **true**. A
+        moment later both act on it. The newest value is old as soon as you begin to use it.
+    - text: "**No read is enough**: check and change in one step"
+      right: true
+      reply: >-
+        Yes. "Take one, if there is one left" has to be a single step at a single place. The one who comes second gets a
+        no, and not an old number.
+  done: |-
+    Third question: does somebody **act** on what they read, and would it hurt if two did? Then do not look for a better read. Put the check into the write.
+
+# "CAP and PACELC": the same five ways to get through the bad hour, three cases.
+
+ds-cut-rights:
+  kind: pick
+  text: |-
+    A bank keeps the list of people who may open the vault, in two data centers. The link between them is down, probably for an hour. In the smaller of the two, somebody wants to add a name to the list.
+  ask: What should the smaller side do?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      right: true
+      reply: >-
+        Yes. An hour without this change is a nuisance. Two lists that contradict each other are a security problem, and the
+        person at the vault would find out first. So the smaller side says no, and it says it clearly.
+    - text: "**Accept on both sides**, and merge afterwards"
+      reply: >-
+        What is the merge of "added" on one side and "all rights suspended" on the other? If there is no answer that is
+        surely right, do not get into this position.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      reply: >-
+        A good idea if there were one list for each building. Here, one list counts for everybody, and it cannot be cut into
+        pieces.
+    - text: "**Accept the request**, and decide later"
+      reply: >-
+        Possible, if the form says "requested" and not "done". But then nobody may enter before it is decided, so for the
+        person in front of the vault it is the same as a no. Do not make them hope.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        What would you do to make up for a robbery? This way is for mistakes that have a price, and a small one.
+  done: |-
+    Refusing is not a defeat. For rights, passwords and "who is in charge" it is the answer that you want.
+
+ds-cut-doses:
+  kind: pick
+  text: |-
+    300 doses of a vaccine lie in one cold store. Two call centers, each with its own database, give out appointments for them. You know that the link between the two fails about once a month.
+  ask: What do you prepare?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      reply: >-
+        Then one of the two call centers stands still, once a month, although there are enough doses for everybody. Safe, but
+        there is something better.
+    - text: "**Accept on both sides**, and merge afterwards"
+      reply: >-
+        The merged list may hold 340 appointments for 300 doses. A union never says no, and here somebody has to.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      right: true
+      reply: >-
+        Yes. Each center gets 150 doses that are its own, and needs nobody's permission for them. While the link works, a
+        center that runs low asks the other one for some more. While it does not, both go on.
+    - text: "**Accept the request**, and decide later"
+      reply: >-
+        That works, and it is the second choice. But the caller wants to know the day and the hour now, and most of the time
+        you *can* tell them, if you have prepared for it.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        Somebody has taken a day off, stands there, and there is no dose left. You could do that with seats on a plane, for
+        money. Not here.
+  done: |-
+    If it can be counted, it can be shared out. Then the question "whose turn is it?" has been answered before the link breaks.
+
+ds-cut-couch:
+  kind: pick
+  text: |-
+    A shop sells couches that are made to order and take six weeks. The link between the web shop and the factory's system is down. A customer presses "Order".
+  ask: What should the web shop do?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      reply: >-
+        The customer has chosen the color, typed in the address, and now goes to another shop. For six weeks of waiting,
+        one hour more or less makes no difference to anybody.
+    - text: "**Accept on both sides**, and merge afterwards"
+      reply: >-
+        There are not two sides that both write here. Only the shop has something new to say.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      reply: >-
+        That helps if there is a limited number of something. Here the question is only whether the factory can do it, and
+        nobody knows that today.
+    - text: "**Accept the request**, and decide later"
+      right: true
+      reply: >-
+        Yes. "We have received your order, and we will confirm it by mail." This is true, and it can be said without the
+        factory. The order lies in a safe place in the shop, and is sent on when the link is back.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        Close. But you do not even have to take a risk, because the customer does not expect a final answer now.
+  done: |-
+    Listen to the words. "Received" is a fact that you can know alone. "Confirmed" is one that you can only know together.

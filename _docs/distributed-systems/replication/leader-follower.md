@@ -3,7 +3,7 @@ title: Leader and Follower Replication
 description: Keep copies of your data on several machines by sending every change through one leader. Covers synchronous and asynchronous replication, replication lag, failover, and the ways failover goes wrong.
 kind: concept
 level: Beginner
-time: 19 min
+time: 45 min
 prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/
 next:
@@ -33,6 +33,8 @@ Same starting point, same changes, same order: the copies end up identical. Read
 - **Asynchronous.** The leader answers at once and ships the change in the background. Fast, and unaffected by slow followers. But if the leader dies, recent writes that were acknowledged may exist nowhere else.
 - **Semi-synchronous.** Wait for one follower, not all. One other copy is always current. This is the common middle ground.
 
+Which one? Any one that answers. Do not name a fixed follower to wait for, or its death stops every write, exactly as if you waited for all. After a crash you look for the follower with the longest log, and that one has everything that was ever confirmed. The only way to lose a write is that the leader and that follower are both lost at the same time.
+
 ### Step 3: Followers lag, and readers notice
 
 With asynchronous shipping, a follower is always slightly behind. Usually by milliseconds. Under load, by seconds or minutes. Reading from followers then produces oddities:
@@ -40,7 +42,15 @@ With asynchronous shipping, a follower is always slightly behind. Usually by mil
 - **You don't see your own write.** You post a comment, the page reloads from a follower, and the comment is missing.
 - **Time goes backwards.** One read hits an up-to-date follower and the next hits a lagging one. A comment appears, then disappears.
 
-Common fixes: read your own recent changes from the leader, pin a user to one follower, or have the client remember the log position of its last write and wait for a follower to reach it.
+There are three cures, and they do not all help against both. In the log every entry has a **position**: 1, 2, 3 and so on. The third cure uses it.
+
+| Cure | Own write missing? | Time goes backwards? | What it costs |
+| --- | --- | --- | --- |
+| **Pin** each user to one follower | Still happens | Cured | Nothing, until that follower dies |
+| **Read your own from the leader**: for some seconds after you wrote something, or always for your own profile | Cured | Cured for your own things | The leader gets some of the reads back |
+| **Remember the position**: "ok, that was entry 48,121". The next read says "at least 48,121, please", and a follower that is not there yet waits, or sends you on | Cured | Cured, if you also remember the position of what you have *read* | The number has to travel with the user, in a cookie or a session |
+
+You will measure this in Build 5. Pinning is the cure that people reach for first, and it leaves half of the missing comments missing.
 
 ### Step 4: The leader dies
 
@@ -50,17 +60,43 @@ Common fixes: read your own recent changes from the leader, pin a user to one fo
 2. **Promote.** Choose the follower with the most complete log as the new leader.
 3. **Redirect.** Tell clients and the other followers where the leader now is.
 
+How do the clients find the new one? There are three usual ways. A name such as `db.internal` always points to the leader, and failover changes where it points. Or a small program stands in front of the database, a **proxy**, and asks every machine again and again "are you the leader?". Or every client has the list of all machines and asks around itself. In all three ways some clients will talk to the wrong machine for a few seconds. So a follower must *refuse* writes, and not try to be helpful.
+
+And what if the old leader comes back? It has to come back as a follower. Its log may hold entries that it never sent to anybody, and the new leader has written other things in the meantime. So the old one goes back to the last entry that both logs share, throws away the rest, and copies from there. What it throws away may include writes that a client was told were safe. A careful system puts them into a file, so that a person can look at them.
+
 ### Step 5: How failover goes wrong
 
 - **Lost writes.** With asynchronous replication, the new leader may be missing the old leader's last writes. Clients were told those writes succeeded.
 - **Split brain.** The old leader was not dead, only slow or cut off. It comes back still believing it is the leader. Now two machines accept writes and the copies diverge.
 - **False alarms.** A timeout is a guess. A short one triggers failovers during every network hiccup. A long one means long outages.
 
-Look closely at split brain. It happens because two machines each decided, on their own, who the leader is. The machines need to **agree**. Getting a group of machines to agree on one fact, despite failures, is called [consensus](/distributed-systems/consensus/the-problem/), and it has a stage of this track to itself.
+### Step 6: Shut out the old leader
 
-### Step 6: A variation worth knowing
+The old leader does not know that it is old. Nobody can tell it, because the network between you and it is broken. So the *others* must stop listening to it, and it must be able to *notice*. That takes two things together.
 
-**Chain replication** arranges the copies in a line. Writes enter at the head and pass down the chain. Reads are served by the tail, which only ever holds changes every node has seen. It gives strong consistency with simple logic, at the cost of write latency that grows with the chain.
+**A number that only goes up.** Every time a leader is chosen, the number goes up by one. It is called the **epoch**. The leader puts it on everything it sends. A follower remembers the highest epoch it has seen, and refuses anything with a lower one. When the old leader returns with epoch 1 and the followers are at 2, they turn it away.
+
+**Waiting for a majority.** The number alone is not enough. A leader that says "ok" without waiting for anybody will never find out that it was refused. A leader that waits for *one* follower can still be fooled, if that one follower has not heard of the new leader either. So the leader waits until **more than half of all machines**, itself included, have the entry. The new leader was also chosen by more than half. Two groups of more than half always share at least one machine, and that machine has seen the higher number. The old leader can no longer finish a single write.
+
+```text
+five machines:       a    b    c    d    e
+old leader a, epoch 1, reaches c:             a and c. Two of five, no "ok"
+new leader b, epoch 2, reaches d and e:       b, d and e. Three of five, "ok"
+```
+
+One question is left. Who decides that b is the new leader, and what if d is chosen at the same moment? The machines have to **agree**. How a group of machines agrees on one fact, despite failures, is called [consensus](/distributed-systems/consensus/the-problem/), and it has a stage of this track to itself. You have just met its two main ideas, the number and the majority.
+
+### Step 7: Several leaders at once
+
+One leader is one place. If your users live in Europe and in America, half of them wait for a trip across the ocean on every write. And if the cable breaks, half of them cannot write at all.
+
+So some systems have a leader in each region, and each leader sends its changes to the others. This is called **multi-leader** replication. A calendar on your phone works like that too: the phone is a leader that is often offline.
+
+The price is that two leaders can change the same thing at the same moment, and nobody has put the changes in an order. You need [a way to notice it](/distributed-systems/time/vector-clocks/) and a way to [merge](/distributed-systems/replication/crdts/). Before you go there, try the simpler design: give every record a **home**. The account of a customer in Berlin is only ever changed in Europe, and America sends such writes over. Then there are two leaders, and still only one for each record.
+
+### Step 8: A variation worth knowing
+
+**Chain replication** arranges the copies in a line. Writes enter at the head and pass down the chain. Reads are served by the tail, which only ever holds changes every node has seen. So a read always returns the newest confirmed value, and the logic stays simple. The cost is a write latency that grows with the chain.
 
 ## What people get wrong
 
@@ -85,7 +121,7 @@ A leader and two followers, each showing its log. A client sends numbered writes
 
 ## Build it by hand
 
-You will build a leader with two followers as three Python lists, write five entries, kill the leader, and count which acknowledged writes survive. One parameter, how many followers the leader waits for, decides everything.
+You will build a leader with two followers as three Python lists, write five entries, kill the leader, and count which acknowledged writes survive. One parameter, how many followers the leader waits for, decides everything. Then you will measure the three cures for stale reads, and shut out an old leader.
 
 ### Build 1: Three logs
 
@@ -116,7 +152,7 @@ For each write, the leader appends to its own log, then each follower copies the
         acknowledged.append(entry)  # the client is told ok
 ```
 
-The decision is in one line: `behind = 0 if rank < wait_for else lag[name]`. The first `wait_for` followers are **synchronous**: the leader waits for them, so they have everything. The rest are **asynchronous**: they catch up when they can. With `wait_for=0` nobody is waited for.
+The decision is in one line: `behind = 0 if rank < wait_for else lag[name]`. The first `wait_for` followers are **synchronous**: the leader waits for them, so they have everything. The rest are **asynchronous**: they catch up when they can. With `wait_for=0` nobody is waited for. (To keep the program short, it always waits for the same follower. A real leader waits for any one, see exercise 4.)
 
 `log[:] = ...` replaces the contents of the follower's list in place, which stands in for the follower receiving and storing entries.
 
@@ -143,16 +179,250 @@ scenario(wait_for=1)
 
 With no waiting, the best follower was two entries behind, so two acknowledged writes vanish. Waiting for one follower costs latency on every write and loses nothing.
 
+### Build 5: Which cure for which symptom?
+
+Somebody saves a comment and looks at the page four times within the next second. Four followers serve the page, and they are 20, 80, 300 and 900 ms behind.
+
+```python
+import random
+
+
+LAG = [20, 80, 300, 900]  # four followers, and how many ms each one is behind
+
+
+def visit(cure: str, seed: int) -> tuple[bool, bool]:
+    """Save a comment, then look at the page four times within a second."""
+    rng = random.Random(seed)
+    pinned = rng.choice(LAG)
+    seen = []
+    for time in sorted(rng.uniform(30, 1000) for _ in range(4)):
+        lag = pinned if cure == "pin to one follower" else rng.choice(LAG)
+        if cure == "read from the leader":
+            lag = 0
+        if cure == "remember the position":
+            time = max(time, lag)  # the follower waits until it has the entry
+        seen.append(time >= lag)
+    missing = not all(seen)
+    backwards = any(before and not after for before, after in zip(seen, seen[1:]))
+    return missing, backwards
+```
+
+`seen` holds one answer per look at the page: is the comment there? If any look misses it, that is the first symptom. If it was there and then was not, that is the second.
+
+```python
+print("of 2000 visits:            own comment missing   there, then gone")
+for cure in ("nothing", "pin to one follower", "read from the leader", "remember the position"):
+    visits = [visit(cure, seed) for seed in range(2000)]
+    missing, backwards = (sum(column) for column in zip(*visits))
+    print(f"{cure:24} {missing:14} {backwards:18}")
+```
+
+Without a cure, three of four visits show the page without the new comment at least once. Pinning cures the jumping back and forth, as it should. But if you are pinned to a slow follower, your comment is missing on every look, in half of all visits.
+
+### Build 6: Shut out the old leader
+
+Now five machines, each with an epoch and a log.
+
+```python
+class Replica:
+    def __init__(self) -> None:
+        self.epoch = 1
+        self.log: list[str] = []
+
+    def receive(self, epoch: int, log: list[str]) -> bool:
+        """A leader sends its log. A leader from an older epoch is refused."""
+        if epoch < self.epoch:
+            return False
+        self.epoch, self.log = epoch, list(log)
+        return True
+```
+
+`write` is the leader's side. It counts who has the entry, itself included, and says "ok" only if that is enough.
+
+```python
+def write(leader: Replica, reachable: list[Replica], entry: str, needed: int) -> bool:
+    """May the client be told ok? The leader itself counts as one."""
+    leader.log.append(entry)
+    have_it = 1 + sum(r.receive(leader.epoch, leader.log) for r in reachable)
+    return have_it >= needed
+```
+
+Then the accident. The network breaks in two. The old leader `a` still reaches `c`. On the other side `b` takes over with epoch 2 and reaches `d` and `e`. Both sides have clients.
+
+```python
+def split_brain(needed: int) -> None:
+    a, b, c, d, e = (Replica() for _ in range(5))
+    # a leads. The network breaks: a and c here, b, d and e there. b takes over.
+    b.epoch = 2
+    old_ok = write(a, [c], "old", needed)
+    new_ok = write(b, [d, e], "new", needed)
+    write(b, [a, c, d, e], "later", needed)  # the network is back
+    lost = [w for w, ok in (("old", old_ok), ("new", new_ok)) if ok and w not in b.log]
+    print(f"needs {needed} of 5: old leader says ok: {old_ok!s:5} confirmed and lost: {lost}")
+```
+
+```python
+for needed in (1, 2, 3):
+    split_brain(needed)
+```
+
+With 1 or 2 the old leader confirms a write that nobody will ever see again. With 3 of 5 it cannot, and its client gets an error, which is the honest answer. Look at the epoch check in `receive` as well: when the network is back, `b` with its higher number overwrites what `a` and `c` had. Without the number, the last one to speak would win.
+
 ### Check it
 
 - `wait_for=0` must lose `w4` and `w5`. `wait_for=1` must lose nothing.
 - Break it on purpose: promote the follower with the *shortest* log. More writes are lost, and even `wait_for=1` now loses data. Choosing which follower to promote is part of the protocol, not an operational detail.
+- In Build 6, only the last line may show an empty list. Then let the old leader reach `[c, d]` in place of `[c]`. Now it has three of five, it says ok, and the entry is lost all the same. The program let `b` take over although `d` held an entry that `b` had never seen. So the majority must also look at the logs when it chooses: nobody may lead who is missing something that a voter has.
 
 ### Take it further
 
-1. Give each replica a class with `append`, `replicate_to` and a `position`, and have followers pull from the leader by position, the way real replication streams work.
-2. Add reads from followers. Write, then immediately read from the most lagged follower, and build "read your writes" (a client always sees its own earlier writes) by having the client remember the position of its last write and refusing any replica that is behind it.
-3. Bring the old leader back still believing it leads, and let it accept a write. You now have two histories. Add an **epoch** number that increases on every promotion and make followers reject entries from an older epoch. You have just built a fencing token, which the [locks page](/distributed-systems/consensus/locks-and-leases/) covers.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Followers that pull.** Real followers are not pushed. They ask the leader for "everything after position 2". Write a class with a log and a method `pull_from(leader)`. Let n3 pull only one entry on every second write. (After five writes n3 has 2 entries. One pull brings the other 3, and the logs are equal)
+2. **Read your writes.** Write a client that remembers the position of its last write and does not accept an answer from a copy that is behind it. Alice writes five times, and Bob never. The copies are at 2 and 3. (Bob gets `c2` from the first copy. Alice is sent on twice and gets `c5` from the leader)
+3. **The old leader comes back.** Its log is `w1 w2 w3 w4 w5`. The new leader has `w1 w2 w3 x4 x5 x6`. Write the function that decides what the old leader keeps and what it must put aside. (It puts aside `w4` and `w5`)
+4. **Any one, not a fixed one.** The first follower is dead. How many of five writes are confirmed if the leader waits for that one, and how many if it waits for any one? What does this change about the choice of the next leader? (0 and 5. You have to ask all of them before you choose)
+
+<details class="check" markdown="1">
+<summary>Solution 1: followers that pull</summary>
+
+```python
+class Copy:
+    def __init__(self) -> None:
+        self.log: list[str] = []
+
+    def entries_after(self, position: int) -> list[str]:
+        return self.log[position:]
+
+    def pull_from(self, leader: "Copy", at_most: int | None = None) -> int:
+        """Ask for everything after my own position. Returns how many came."""
+        new = leader.entries_after(len(self.log))[:at_most]
+        self.log.extend(new)
+        return len(new)
+
+
+if __name__ == "__main__":
+    leader, n2, n3 = Copy(), Copy(), Copy()
+    for i in range(1, 6):
+        leader.log.append(f"w{i}")
+        n2.pull_from(leader)
+        if i % 2 == 0:
+            n3.pull_from(leader, at_most=1)  # slow
+    print("leader", len(leader.log), " n2", len(n2.log), " n3", len(n3.log))
+    print("n3 catches up on", n3.pull_from(leader), "entries")
+    print("equal:", n3.log == leader.log)
+```
+
+```text
+leader 5  n2 5  n3 2
+n3 catches up on 3 entries
+equal: True
+```
+
+The follower's position is the length of its own log, and it is the only thing the two have to talk about. A follower that was switched off for an hour needs no special treatment. It asks for everything after its position, like always. PostgreSQL, MySQL and Kafka work like this.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: read your writes</summary>
+
+```python
+class Client:
+    def __init__(self, leader: list[str]) -> None:
+        self.leader, self.position = leader, 0
+
+    def write(self, value: str) -> None:
+        self.leader.append(value)
+        self.position = len(self.leader)
+
+    def read(self, copies: dict[str, list[str]]) -> str:
+        for name, log in copies.items():
+            if len(log) >= self.position:
+                self.position = len(log)  # from now on, nothing older than this
+                return f"{name} answers {log[-1]}"
+            print(f"  {name} is at {len(log)}, I need {self.position}")
+        return f"the leader answers {self.leader[-1]}"
+
+
+if __name__ == "__main__":
+    log = []
+    alice, bob = Client(log), Client(log)
+    for i in range(1, 6):
+        alice.write(f"c{i}")
+    copies = {"n3": log[:2], "n2": log[:3]}
+    print("bob: ", bob.read(copies))
+    print("alice:", alice.read(copies))
+```
+
+```text
+bob:  n3 answers c2
+  n3 is at 2, I need 5
+  n2 is at 3, I need 5
+alice: the leader answers c5
+```
+
+Bob has written nothing, so any copy is good enough for him. Alice needs position 5. Both followers are behind, and she ends up at the leader.
+
+The line that sets the position on a *read* cures the second symptom. Bob has now seen entry 2, and no later read will show him less than that.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: the old leader comes back</summary>
+
+```python
+def rejoin(old: list[str], new: list[str]) -> tuple[list[str], list[str]]:
+    """Returns the log it goes on with, and the entries it has to give up."""
+    same = 0
+    while same < min(len(old), len(new)) and old[same] == new[same]:
+        same += 1
+    return list(new), old[same:]
+
+
+if __name__ == "__main__":
+    old = ["w1", "w2", "w3", "w4", "w5"]
+    new = ["w1", "w2", "w3", "x4", "x5", "x6"]
+    log, set_aside = rejoin(old, new)
+    print("goes on with ", log)
+    print("puts aside   ", set_aside)
+```
+
+```text
+goes on with  ['w1', 'w2', 'w3', 'x4', 'x5', 'x6']
+puts aside    ['w4', 'w5']
+```
+
+The two logs are alike up to `w3`. After that, both have an entry number 4, and they are different entries. So the length of a log is not enough to compare two logs. You have to know *where they part*. Raft, later in this track, solves this by writing the epoch next to every entry.
+
+`w4` and `w5` were confirmed to a client. MongoDB writes such entries into a file and calls it a rollback. Somebody has to read that file. After its accident in 2018, GitHub had such a list too, and had to find out for each write whether it could still be applied or whether a customer had to be told.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 4: any one, not a fixed one</summary>
+
+```python
+def confirmed(answers: dict[str, bool], rule: str) -> bool:
+    if rule == "n2 must answer":
+        return answers["n2"]
+    return any(answers.values())
+
+
+if __name__ == "__main__":
+    n2_is_dead = {"n2": False, "n3": True}
+    for rule in ("n2 must answer", "any one must answer"):
+        ok = sum(confirmed(n2_is_dead, rule) for _ in range(5))
+        print(f"{rule:20} {ok} of 5 writes are confirmed")
+```
+
+```text
+n2 must answer       0 of 5 writes are confirmed
+any one must answer  5 of 5 writes are confirmed
+```
+
+And after a crash of the leader? With "any one" you do not know beforehand who has everything. It may be n2 for one write and n3 for the next. But one follower received its entries in order, like all the others, so the one with the longest log has all the earlier entries too. You have to ask *every* follower that could have the longest log before you promote one. If one of them does not answer, you cannot be sure.
+
+</details>
 
 ## In code
 
@@ -177,6 +447,9 @@ failover:
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+import random
+
+
 def scenario(wait_for: int) -> None:
     """wait_for is how many followers must confirm before the client hears ok."""
     leader: list[str] = []
@@ -199,9 +472,69 @@ def scenario(wait_for: int) -> None:
     print(f"{mode:20} new leader {new_leader} has {followers[new_leader]}, lost {lost}")
 
 
+LAG = [20, 80, 300, 900]  # four followers, and how many ms each one is behind
+
+
+def visit(cure: str, seed: int) -> tuple[bool, bool]:
+    """Save a comment, then look at the page four times within a second."""
+    rng = random.Random(seed)
+    pinned = rng.choice(LAG)
+    seen = []
+    for time in sorted(rng.uniform(30, 1000) for _ in range(4)):
+        lag = pinned if cure == "pin to one follower" else rng.choice(LAG)
+        if cure == "read from the leader":
+            lag = 0
+        if cure == "remember the position":
+            time = max(time, lag)  # the follower waits until it has the entry
+        seen.append(time >= lag)
+    missing = not all(seen)
+    backwards = any(before and not after for before, after in zip(seen, seen[1:]))
+    return missing, backwards
+
+
+class Replica:
+    def __init__(self) -> None:
+        self.epoch = 1
+        self.log: list[str] = []
+
+    def receive(self, epoch: int, log: list[str]) -> bool:
+        """A leader sends its log. A leader from an older epoch is refused."""
+        if epoch < self.epoch:
+            return False
+        self.epoch, self.log = epoch, list(log)
+        return True
+
+
+def write(leader: Replica, reachable: list[Replica], entry: str, needed: int) -> bool:
+    """May the client be told ok? The leader itself counts as one."""
+    leader.log.append(entry)
+    have_it = 1 + sum(r.receive(leader.epoch, leader.log) for r in reachable)
+    return have_it >= needed
+
+
+def split_brain(needed: int) -> None:
+    a, b, c, d, e = (Replica() for _ in range(5))
+    # a leads. The network breaks: a and c here, b, d and e there. b takes over.
+    b.epoch = 2
+    old_ok = write(a, [c], "old", needed)
+    new_ok = write(b, [d, e], "new", needed)
+    write(b, [a, c, d, e], "later", needed)  # the network is back
+    lost = [w for w, ok in (("old", old_ok), ("new", new_ok)) if ok and w not in b.log]
+    print(f"needs {needed} of 5: old leader says ok: {old_ok!s:5} confirmed and lost: {lost}")
+
+
 if __name__ == "__main__":
     scenario(wait_for=0)
     scenario(wait_for=1)
+
+    print("of 2000 visits:            own comment missing   there, then gone")
+    for cure in ("nothing", "pin to one follower", "read from the leader", "remember the position"):
+        visits = [visit(cure, seed) for seed in range(2000)]
+        missing, backwards = (sum(column) for column in zip(*visits))
+        print(f"{cure:24} {missing:14} {backwards:18}")
+
+    for needed in (1, 2, 3):
+        split_brain(needed)
 ```
 
 </div>
@@ -212,7 +545,78 @@ Output:
 ```text
 asynchronous         new leader n2 has ['w1', 'w2', 'w3'], lost ['w4', 'w5']
 wait for 1 follower  new leader n2 has ['w1', 'w2', 'w3', 'w4', 'w5'], lost []
+of 2000 visits:            own comment missing   there, then gone
+nothing                            1550                874
+pin to one follower                 956                  0
+read from the leader                  0                  0
+remember the position                 0                  0
+needs 1 of 5: old leader says ok: True  confirmed and lost: ['old']
+needs 2 of 5: old leader says ok: True  confirmed and lost: ['old']
+needs 3 of 5: old leader says ok: False confirmed and lost: []
 ```
+
+## At work: reads after writes
+
+In your own program, the cure usually sits in one small place: the code that decides which database connection a query gets. Here it is with the second cure. Everybody reads from the followers, except those who have just written something.
+
+```python
+import time
+from collections.abc import Callable
+
+
+class Router:
+    """Decides which copy a query goes to."""
+
+    def __init__(self, stick: float = 5.0, clock: Callable[[], float] = time.monotonic) -> None:
+        self.stick, self.clock = stick, clock
+        self.last_write: dict[str, float] = {}
+
+    def for_write(self, user: str) -> str:
+        self.last_write[user] = self.clock()
+        return "leader"
+
+    def for_read(self, user: str, before_a_write: bool = False) -> str:
+        just_wrote = self.clock() - self.last_write.get(user, float("-inf")) < self.stick
+        return "leader" if before_a_write or just_wrote else "follower"
+
+
+if __name__ == "__main__":
+    now = [100.0]
+    router = Router(clock=lambda: now[0])
+    print("alice reads:                    ", router.for_read("alice"))
+    print("alice saves a comment:          ", router.for_write("alice"))
+    now[0] += 1
+    print("alice reloads the page:         ", router.for_read("alice"))
+    print("bob reloads the page:           ", router.for_read("bob"))
+    now[0] += 10
+    print("alice reads, ten seconds later: ", router.for_read("alice"))
+    print("bob reads his balance to pay:   ", router.for_read("bob", before_a_write=True))
+```
+
+```text
+alice reads:                     follower
+alice saves a comment:           leader
+alice reloads the page:          leader
+bob reloads the page:            follower
+alice reads, ten seconds later:  follower
+bob reads his balance to pay:    leader
+```
+
+Web frameworks have this built in. Ruby on Rails, for example, sends a user's reads to the leader for two seconds after a write, unless you choose another time. With several web servers, `last_write` has to travel with the user, in the session or in a cookie, because the next request may reach another server.
+
+The last line of the program is the rule that is forgotten most often. **Never base a write on a read from a follower.** "Read the balance, subtract 50, write it back" needs the newest balance. Take it from the leader, or let the write check a version, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/).
+
+And this is what the settings of this page are called when you meet them:
+
+| System | "Wait for one more" or "for a majority" |
+| --- | --- |
+| PostgreSQL | `synchronous_standby_names = 'ANY 1 (n2, n3)'`. Without it, it waits for nobody. |
+| MySQL | the "semisynchronous replication" plugin |
+| MongoDB | `writeConcern: { w: "majority" }`, the default since version 5 |
+| Kafka | the producer sends with `acks=all`, and the topic has `min.insync.replicas=2` |
+| Redis | `WAIT 1 100` after a write: wait for one replica, but at most 100 ms. It only tells you how many have it, and takes nothing back. |
+
+Whatever you use, put the lag of every follower on a screen, in seconds, and let it raise an alarm. Every cure of Step 3 gets worse with it, and so does the pile of writes that a crash would cost you.
 
 ## Where it shows up
 
@@ -220,6 +624,7 @@ wait for 1 follower  new leader n2 has ['w1', 'w2', 'w3', 'w4', 'w5'], lost []
 - **MySQL**, **MongoDB** replica sets and **Redis** all use one writer with followers.
 - **Kafka** gives every partition a leader and a set of in-sync replicas. See [the log](/distributed-systems/scaling/the-log/).
 - **Chain replication** and its descendants run inside Microsoft Azure Storage and several other large stores.
+- **Calendars, notes and mail on your phone** are multi-leader replication. The phone accepts changes while it is offline, and sends them later.
 
 ## The paper
 
@@ -229,7 +634,7 @@ Leader and follower replication grew out of practice in the 1970s and has no sin
 
 ## Limits
 
-- **One writer.** Every write goes through one machine, so write throughput does not grow by adding followers. To scale writes you [partition](/distributed-systems/scaling/partitioning/).
+- **One writer.** Every write goes through one machine, so the number of writes per second does not grow by adding followers. To scale writes you [partition](/distributed-systems/scaling/partitioning/).
 - **Asynchronous replication can lose acknowledged data.** This is a property, not a bug, and it surprises people at the worst moment.
 - **Failover is the dangerous part.** In October 2018, GitHub's automatic failover promoted a database in another region after a 43-second network fault. The old and new leaders each held writes the other lacked. Untangling them took more than 24 hours.
 - **Automatic failover needs agreement.** Without [consensus](/distributed-systems/consensus/the-problem/) on who the leader is, two leaders are always possible. Some teams keep failover manual for that reason.

@@ -3,7 +3,7 @@ title: Quorums and Leaderless Replication
 description: Replicate without a leader by writing to several nodes and reading from several, sized so the two sets always overlap. The Dynamo design, its repair mechanisms, and what it does not guarantee.
 kind: concept
 level: Intermediate
-time: 19 min
+time: 50 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
   - /distributed-systems/replication/consistency-models/
@@ -25,7 +25,7 @@ Around 2004, Amazon decided that for the shopping cart this was unacceptable. A 
 
 ### Step 1: Write to several, don't wait for all
 
-Keep each value on **N** replicas. To write, send it to all N and call it a success once **W** of them confirm. A slow or dead replica does not hold you up, as long as W others answer.
+Keep each value on **N** replicas, often three. The cluster may have a hundred machines, but each key has its own N homes among them. To write, send the value to all N and call it a success once **W** of them confirm. A slow or dead replica does not hold you up, as long as W others answer.
 
 ### Step 2: Read from several, take the newest
 
@@ -41,9 +41,19 @@ R + W > N
 
 then any R replicas and any W replicas must share at least one member. The reader is sure to ask at least one replica that has the latest write.
 
-With `N = 3`, `W = 2`, `R = 2`: a write lands on two replicas. A read asks two. Among three replicas, two sets of two always share one.
+Why? Put a white stone on each of the W replicas that took the write, and a black stone on each of the R replicas that you ask. If there are more stones than replicas, two stones lie on the same one. That replica has the latest write, and it is asked.
 
-### Step 4: Tune it
+With `N = 3`, `W = 2`, `R = 2` there are four stones on three replicas.
+
+### Step 4: A write begins with a read
+
+"The highest version" only works if a later write really gets a higher number. With a leader this is easy, because the leader counts. Here nobody leads. So who gives out the number?
+
+The writer has to ask. It asks R replicas for their versions, takes the highest one, and adds one. Then it stores the value with this number. The stones guarantee that at least one of the R replicas has seen the last confirmed write, so the new number is higher.
+
+The obvious shortcut is wrong: ask only the replicas that you are about to write to. With `N = 5`, `W = 2`, `R = 4`, the first write lands on replicas 1 and 2 and calls itself version 1. The second write goes to 3 and 4. They have never heard of a version 1, so it calls itself version 1 as well. Now two different values carry the same number, and a reader may return the older one, although both writes were confirmed one after the other. In Build 6 this happens in 750 of 2,500 cases.
+
+### Step 5: Tune it
 
 | Setting (N = 3) | Effect |
 | --- | --- |
@@ -52,7 +62,7 @@ With `N = 3`, `W = 2`, `R = 2`: a write lands on two replicas. A read asks two. 
 | W = 1, R = 3 | Fast writes. One dead replica blocks all reads. |
 | W = 1, R = 1 | Fastest. No overlap, so reads may be stale. |
 
-### Step 5: Repair the stragglers
+### Step 6: Repair the stragglers
 
 Replicas that missed a write need to catch up. Three mechanisms do it:
 
@@ -60,27 +70,48 @@ Replicas that missed a write need to catch up. Three mechanisms do it:
 - **Anti-entropy.** A background process compares replicas and copies what is missing. Hash trees (Merkle trees), which summarise a large data set as a small tree of checksums, let two replicas find their differences without sending all the data.
 - **Hinted handoff.** If a replica is down, another node keeps the write for it and passes it on when the replica returns.
 
-### Step 6: Concurrent writes still conflict
+### Step 7: Concurrent writes still conflict
 
-Two clients write the same key at the same time through different replicas. No leader put them in order. The system must either detect the conflict with [vector clocks](/distributed-systems/time/vector-clocks/) and keep both versions, or pick one by timestamp and silently drop the other, with the [clock problems](/distributed-systems/time/physical-clocks/) that brings.
+Two clients write the same key at the *same* time. Both ask, both hear "version 1", and both store a version 2. Asking first does not help here, because neither could know of the other. The system must either detect the conflict with [vector clocks](/distributed-systems/time/vector-clocks/) and keep both versions, or choose one of them by some fixed rule, such as the later timestamp, and silently drop the other, with the [clock problems](/distributed-systems/time/physical-clocks/) that brings.
 
-### Step 7: Overlap is not linearizability
+### Step 8: Is it like one copy now?
 
-Even with `R + W > N`, a quorum store does not behave like one copy:
+Not yet. Here are three replicas, `N = 3`, `W = R = 2`, and a write that is still on its way. It has reached only the first one.
 
-- A write that reached only one replica before failing still exists there. Some readers will see it and some will not.
-- A read that overlaps a write can see the new value, and a later read can see the old one.
-- A **sloppy quorum** accepts writes on stand-in nodes when the proper replicas are unreachable. That keeps writes available and breaks the overlap.
+```text
+replica 1    replica 2    replica 3
+   new          old          old
 
-For true single-copy behaviour you need [consensus](/distributed-systems/consensus/the-problem/).
+Ann asks 1 and 2:   new, old    she sees "new"
+Bob asks 2 and 3:   old, old    he sees "old", and he came after Ann
+```
+
+That is the history that goes [back in time](/distributed-systems/replication/consistency-models/). It becomes worse if the writer crashes at this moment. Then the value sits on one replica, and whether a reader sees it depends on whom the reader asks, until somebody repairs it.
+
+The cure is one more step. **A read writes back.** Before Ann gets her answer, the newest value is stored on W replicas. Then it does not matter any more what happened to the writer. The new value is on two of three, and Bob cannot miss it. Read repair does the same work, but many stores do it later, in the background. It has to happen *before* the answer.
+
+With both rules, a write that asks first and a read that writes back, a single value on many machines behaves exactly like one copy. No leader, no election, and it goes on working as long as a majority is alive. We let 6,000 random runs go through the checker from the page about consistency models. Without the write-back 627 of them were not linearizable. With it, none.
+
+One more warning. A **sloppy quorum** accepts writes on stand-in machines when the real homes of the key are not reachable. That keeps writes possible, and it breaks the counting with the stones, because some of them now lie somewhere else.
+
+### Step 9: Where quorums end
+
+So why does anybody need more than this? Because of one kind of operation: a write that **depends on what was read**.
+
+```text
+Ann reads:    1 ticket left        Bob reads:    1 ticket left
+Ann writes:   0 tickets left       Bob writes:   0 tickets left
+```
+
+Every read and every write here was perfect, and the last ticket was sold twice. "Set the price to 29" needs a quorum. "Take one, if there is one" needs the machines to agree on *who comes first*, and that is [consensus](/distributed-systems/consensus/the-problem/). When you look at a system that has no leader, ask for each write: does it depend on what somebody read before? If not, quorums are enough.
 
 ## What people get wrong
 
-- **"R + W > N means I always read the latest value."** It means that if a write *completed* on W replicas and nothing else is going on, a read will find it. Concurrent writes, failed writes and sloppy quorums all get through that condition.
+- **"R + W > N means I always read the latest value."** It means that if a write *completed* on W replicas and nothing else is going on, a read will find it. Writes that are still on their way, writes that failed half way and sloppy quorums all get through that condition.
 - **"A quorum is a majority."** A quorum is whatever sets you chose so that the overlap you need is guaranteed. `W = 3, R = 1` on three replicas has no majorities for reads and still overlaps.
 - **"A failed write did not happen."** It may sit on one replica, and read repair may later copy it to the rest. A write that reported failure can become the value everyone sees.
 - **"The newest version wins, so nothing is lost."** "Newest" by wall-clock timestamp silently discards a concurrent write. Whether you lose data depends on how conflicts are detected, and timestamps are the lossy option.
-- **"W = 1 is a small risk for a big speed-up."** With `R = 1` as well, most reads of a recent write are stale: on five replicas a read hits the one fresh copy one time in five.
+- **"W = 1 is a small risk for a big speed-up."** With `R = 1` as well, reads right after a write are mostly stale: on five replicas a read hits the one fresh copy one time in five. Some milliseconds later the write has reached the others too. So the risk is large for a short time, and that is just when the person who wrote looks at the page.
 - **"Leaderless means no coordination problems."** It trades failover for conflicts. The work moves from the system, which no longer orders writes, to the application, which must merge them.
 
 ## Try it yourself
@@ -96,13 +127,15 @@ Five replicas in a ring, each showing its value and version. Sliders set N, W an
 
 ## Build it by hand
 
-You will build two things. First a brute-force proof of the quorum rule: try every possible write set and read set and count the reads that miss the write. Then a quorum read with read repair. Seeing the count hit exactly zero is worth more than the algebra.
+You will build a brute-force proof of the quorum rule: try every possible write set and read set and count the reads that miss the write. Then a quorum read with read repair, and in the same way the two rules that make many copies behave like one. Seeing the count hit exactly zero is worth more than the algebra.
 
 ### Build 1: What a replica holds
 
 Each replica stores a value and a version number that grows with every write. Putting the version first means Python's `max` picks the newest.
 
 ```python
+from itertools import combinations, product
+
 Replica = tuple[int, str]  # (version, value)
 ```
 
@@ -134,7 +167,7 @@ for w, r in [(3, 3), (4, 2), (2, 4), (2, 3), (2, 2), (1, 1)]:
     print(f"N={n} W={w} R={r}  {rule}  stale reads: {stale:3} of {total}")
 ```
 
-Whenever `R + W > N`, the stale count is 0 out of every possible combination. Drop to `R + W = N` and stale reads appear. This is the pigeonhole argument from Step 3, checked exhaustively.
+Whenever `R + W > N`, the stale count is 0 out of every possible combination. Drop to `R + W = N` and stale reads appear. These are the stones from Step 3, with every possible way to lay them.
 
 ### Build 4: A quorum read
 
@@ -163,18 +196,168 @@ print("replicas after read repair:", [value for _, value in replicas])
 
 The write reached replicas 0, 1 and 2. The read asks 2, 3 and 4. Replica 2 is the overlap that carries the new value, and after the read, 3 and 4 hold it too.
 
+### Build 6: Who gives out the number?
+
+`write` asks some replicas for the highest version and stores the next one. `missed` tries every combination: where the first write lands, where the second one lands, whom the writer asks, whom the reader asks. The second write comes after the first was confirmed, so the reader must always get "apple".
+
+```python
+def write(
+    replicas: list[Replica], asked: tuple[int, ...], reached: tuple[int, ...], value: str
+) -> None:
+    """Ask some replicas for the highest version, then store the next one."""
+    version = max(replicas[i] for i in asked)[0] + 1
+    for i in reached:
+        replicas[i] = (version, value)
+
+
+def missed(ask_first: bool) -> tuple[int, int]:
+    """Two confirmed writes, one after the other, then a read. N=5, W=2, R=4."""
+    pairs, fours = list(combinations(range(5), 2)), list(combinations(range(5), 4))
+    bad = total = 0
+    for first, second, asked, reader in product(pairs, pairs, fours, fours):
+        replicas: list[Replica] = [(0, "")] * 5
+        write(replicas, asked, first, "zebra")
+        write(replicas, asked if ask_first else second, second, "apple")
+        total += 1
+        bad += read(replicas, reader, repair=False)[1] != "apple"
+    return bad, total
+```
+
+```python
+for ask_first, name in ((False, "asks where it writes"), (True, "asks R replicas first")):
+    print(f"writer {name:21}  newest value missed:", "{} of {}".format(*missed(ask_first)))
+```
+
+`asked if ask_first else second` is the whole difference. If the writer asks only where it writes, both writes may get the same number, and `max` decides by the alphabet. That is as good as chance.
+
+### Build 7: A read that writes back
+
+Now the picture from Step 8. The write has arrived at none, one, two or all three of the replicas when Ann reads, and Bob reads after her.
+
+```python
+def goes_back(write_back: bool) -> tuple[int, int]:
+    """A write is still on its way. Two reads, one after the other: new, then old?"""
+    pairs = list(combinations(range(3), 2))
+    bad = total = 0
+    for arrived, ann, bob in product(range(4), pairs, pairs):
+        replicas: list[Replica] = [(2, "new")] * arrived + [(1, "old")] * (3 - arrived)
+        total += 1
+        bad += read(replicas, ann, repair=write_back) > read(replicas, bob, repair=False)
+    return bad, total
+```
+
+```python
+for write_back, name in ((False, "only looks"), (True, "writes back")):
+    print(f"read {name:11}  new, then old again:", "{} of {}".format(*goes_back(write_back)))
+```
+
+Only 2 of 36 cases go wrong, and only in the short moment while a write is on its way. That is why nobody finds this mistake in a test, and why the write-back is worth its price: every read becomes as expensive as a write.
+
 ### Check it
 
 - Every row with `R + W > N` must show 0 stale reads. `W=2, R=3` must show some.
-- `W=1, R=1` on five replicas: 20 of 25 reads are stale. That is the default of many "fast" configurations.
-- Break it on purpose: store `(value, version)` with the value first. `max` now compares strings, and "old" beats "new" alphabetically.
+- `W=1, R=1` on five replicas: 20 of 25 reads are stale. That is the moment right after the "ok". The write is on its way to the other four as well.
+- With `ask_first` and with `write_back`, the count must be exactly 0.
+- Break it on purpose: store `(value, version)` with the value first. `max` now compares strings, and "old" beats "new" alphabetically. The repair then writes "old" over the last good copy, with the best intentions.
 
 ### Take it further
 
-1. Add replica failures: mark some replicas down, and make writes and reads fail when fewer than `W` or `R` are up. Tabulate which settings survive one and two failures.
-2. Build the write path too: `write(replicas, reached, value)` that reads the current highest version first and stores version + 1.
-3. Issue two writes concurrently from the same starting version. Both get the same version number, and `max` breaks the tie on the value. Replace the integer with a vector clock and return both values as siblings.
-4. Implement a sloppy quorum: when a home replica is down, write to a stand-in with a hint, and deliver the hint when the home replica returns. Then find a read that misses a sloppy write despite `R + W > N`.
+Each exercise has its result in brackets. The solutions are below.
+
+1. **Who survives what?** For N = 5, go through all W with the smallest R that still overlaps. Which settings can still write, and which can still read, with one dead machine and with two? (With two dead, only W = 3, R = 3 can do both)
+2. **Two writers at the same moment.** Both ask before either of them has written, so both choose version 2. Let one reach replicas 0 and 1, and the other one 1 and 2. Add the writer's name, so that all readers agree. What is lost? (Every reader gets Bob's cart. Ann's was confirmed too, and it is gone)
+3. **A stand-in keeps the letter.** N = 3, W = R = 2. Two of the three homes are down, and one write is taken by the third home and a stand-in. The homes come back before the stand-in has passed the value on. What does a read of these two return? (The old value, although R + W > N)
+
+<details class="check" markdown="1">
+<summary>Solution 1: who survives what?</summary>
+
+```python
+if __name__ == "__main__":
+    n = 5
+    for w in range(1, n + 1):
+        r = n + 1 - w  # the smallest R that still overlaps
+        line = f"W={w} R={r}"
+        for dead in (1, 2):
+            write, read = n - dead >= w, n - dead >= r
+            line += f"   {dead} dead: write {write!s:5} read {read!s:5}"
+        print(line)
+```
+
+```text
+W=1 R=5   1 dead: write True  read False   2 dead: write True  read False
+W=2 R=4   1 dead: write True  read True    2 dead: write True  read False
+W=3 R=3   1 dead: write True  read True    2 dead: write True  read True
+W=4 R=2   1 dead: write True  read True    2 dead: write False read True
+W=5 R=1   1 dead: write False read True    2 dead: write False read True
+```
+
+With two dead machines, only `W = 3, R = 3` can still do both. The middle is the strongest place. That is why majorities are the usual choice, and why an odd number of replicas is: with six, a majority is four, and you survive two dead machines, exactly as with five.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 2: two writers at the same moment</summary>
+
+```python
+# Goes below the program from "In code".
+Named = tuple[int, str, str]  # (version, writer, value)
+
+
+def store(replicas: list[Named], reached: tuple[int, ...], new: Named) -> None:
+    for i in reached:
+        replicas[i] = max(replicas[i], new)  # never replace a newer one
+
+
+if __name__ == "__main__":
+    replicas: list[Named] = [(1, "shop", "empty cart")] * 3
+    seen = max(replicas)[0]  # both ask now, and both hear version 1
+    store(replicas, (0, 1), (seen + 1, "ann", "cart with a lamp"))
+    store(replicas, (1, 2), (seen + 1, "bob", "cart with a pen"))
+    for asked in combinations(range(3), 2):
+        print("asking", asked, "gives", max(replicas[i] for i in asked))
+```
+
+```text
+asking (0, 1) gives (2, 'bob', 'cart with a pen')
+asking (0, 2) gives (2, 'bob', 'cart with a pen')
+asking (1, 2) gives (2, 'bob', 'cart with a pen')
+```
+
+Without the writer's name, two different values could carry the same number, and which of them wins would depend on whom you ask. With the name the order is clear to everybody. It is the pair of number and name from the page about [Lamport clocks](/distributed-systems/time/lamport-clocks/).
+
+But look at the reader who asks 0 and 1. The lamp was confirmed to Ann, and it is gone. Nobody was told. If that hurts, a number is not enough, and the store has to keep both. How it finds out that the two are side by side is Build 7 of the page on [vector clocks](/distributed-systems/time/vector-clocks/).
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 3: a stand-in keeps the letter</summary>
+
+```python
+if __name__ == "__main__":
+    homes = {0: (1, "old"), 1: (1, "old"), 2: (1, "old")}
+    hints = []  # the stand-ins 3 and 4: (for whom, what)
+
+    print("homes 0 and 1 are down. A write needs W = 2.")
+    homes[2] = (2, "new")
+    hints.append((0, (2, "new")))  # stand-in 3 takes it for home 0
+    print("confirmed by home 2 and one stand-in")
+
+    print("0 and 1 are back. A read asks them:", max(homes[0], homes[1]))
+    for home, version in hints:
+        homes[home] = max(homes[home], version)
+    print("after the hint has been delivered: ", max(homes[0], homes[1]))
+```
+
+```text
+homes 0 and 1 are down. A write needs W = 2.
+confirmed by home 2 and one stand-in
+0 and 1 are back. A read asks them: (1, 'old')
+after the hint has been delivered:  (2, 'new')
+```
+
+`W + R > N` was true the whole time, and the read was old. One of the two white stones lay on a stand-in that no reader ever asks. So a sloppy quorum is not a quorum. It is a promise that the value is *somewhere* and will arrive.
+
+</details>
 
 ## In code
 
@@ -185,14 +368,15 @@ Try every possible choice of write set and read set, and count how often the rea
 
 ```text
 write(key, value):
-    version = newest version I know + 1
+    ask all N replicas for their version, wait for R answers
+    version = the highest one + 1
     send (value, version) to all N replicas
     succeed when W have confirmed
 
 read(key):
     ask all N replicas, wait for R answers
     newest = the answer with the highest version
-    send newest back to any replica that answered with less   (read repair)
+    send newest to the replicas, wait until W have it    (write back)
     return newest
 ```
 
@@ -200,7 +384,7 @@ read(key):
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
-from itertools import combinations
+from itertools import combinations, product
 
 Replica = tuple[int, str]  # (version, value)
 
@@ -224,6 +408,39 @@ def read(replicas: list[Replica], asked: tuple[int, ...], repair: bool) -> Repli
     return newest
 
 
+def write(
+    replicas: list[Replica], asked: tuple[int, ...], reached: tuple[int, ...], value: str
+) -> None:
+    """Ask some replicas for the highest version, then store the next one."""
+    version = max(replicas[i] for i in asked)[0] + 1
+    for i in reached:
+        replicas[i] = (version, value)
+
+
+def missed(ask_first: bool) -> tuple[int, int]:
+    """Two confirmed writes, one after the other, then a read. N=5, W=2, R=4."""
+    pairs, fours = list(combinations(range(5), 2)), list(combinations(range(5), 4))
+    bad = total = 0
+    for first, second, asked, reader in product(pairs, pairs, fours, fours):
+        replicas: list[Replica] = [(0, "")] * 5
+        write(replicas, asked, first, "zebra")
+        write(replicas, asked if ask_first else second, second, "apple")
+        total += 1
+        bad += read(replicas, reader, repair=False)[1] != "apple"
+    return bad, total
+
+
+def goes_back(write_back: bool) -> tuple[int, int]:
+    """A write is still on its way. Two reads, one after the other: new, then old?"""
+    pairs = list(combinations(range(3), 2))
+    bad = total = 0
+    for arrived, ann, bob in product(range(4), pairs, pairs):
+        replicas: list[Replica] = [(2, "new")] * arrived + [(1, "old")] * (3 - arrived)
+        total += 1
+        bad += read(replicas, ann, repair=write_back) > read(replicas, bob, repair=False)
+    return bad, total
+
+
 if __name__ == "__main__":
     n = 5
     for w, r in [(3, 3), (4, 2), (2, 4), (2, 3), (2, 2), (1, 1)]:
@@ -236,6 +453,11 @@ if __name__ == "__main__":
         replicas[i] = (2, "new")  # a write with W = 3 reached replicas 0, 1, 2
     print("read from 2, 3, 4:", read(replicas, (2, 3, 4), repair=True))
     print("replicas after read repair:", [value for _, value in replicas])
+
+    for ask_first, name in ((False, "asks where it writes"), (True, "asks R replicas first")):
+        print(f"writer {name:21}  newest value missed:", "{} of {}".format(*missed(ask_first)))
+    for write_back, name in ((False, "only looks"), (True, "writes back")):
+        print(f"read {name:11}  new, then old again:", "{} of {}".format(*goes_back(write_back)))
 ```
 
 </div>
@@ -252,9 +474,87 @@ N=5 W=2 R=2  R + W <= N  stale reads:  30 of 100
 N=5 W=1 R=1  R + W <= N  stale reads:  20 of 25
 read from 2, 3, 4: (2, 'new')
 replicas after read repair: ['new', 'new', 'new', 'new', 'new']
+writer asks where it writes   newest value missed: 750 of 2500
+writer asks R replicas first  newest value missed: 0 of 2500
+read only looks   new, then old again: 2 of 36
+read writes back  new, then old again: 0 of 36
 ```
 
-Whenever `R + W > N` there is no way to choose the sets that produces a stale read. Below that, some choices do.
+Whenever `R + W > N` there is no way to choose the sets that produces a stale read. Below that, some choices do. The last four lines are the two rules, each time without it and with it.
+
+## At work: ask five, take the first three
+
+The counting has a pleasant side effect that you can use far beyond databases. If three answers of five are enough, then the two slowest machines do not matter, and neither do two dead ones. In Python the pattern is `asyncio.as_completed`: it hands you the answers in the order in which they arrive.
+
+```python
+import asyncio
+
+
+async def ask(name: str, delay: float, version: int) -> tuple[int, str]:
+    """Stands for a request over the network."""
+    await asyncio.sleep(delay)
+    if version == 0:
+        raise ConnectionError(f"{name} is down")
+    return version, name
+
+
+async def first_answers(requests: list, needed: int, timeout: float) -> list:
+    """Send all requests at once and return the first `needed` good answers."""
+    tasks = [asyncio.create_task(request) for request in requests]
+    answers = []
+    try:
+        for next_one in asyncio.as_completed(tasks, timeout=timeout):
+            try:
+                answers.append(await next_one)
+            except ConnectionError as problem:
+                print("  ", problem)
+            if len(answers) == needed:
+                return answers
+        raise ConnectionError(f"only {len(answers)} of {needed} answered")
+    finally:
+        for task in tasks:
+            task.cancel()  # nobody waits for the slow ones any more
+
+
+async def main() -> None:
+    def replicas() -> list:
+        return [
+            ask("a", 0.01, version=1),
+            ask("b", 0.02, version=0),
+            ask("c", 0.03, version=2),
+            ask("d", 0.04, version=2),
+            ask("e", 60, version=2),
+        ]
+
+    answers = await first_answers(replicas(), needed=3, timeout=1)
+    print("three answers:", answers, "the newest:", max(answers)[0])
+    try:
+        await first_answers(replicas(), needed=4, timeout=0.2)
+    except (ConnectionError, TimeoutError) as problem:
+        print("four answers:  not possible,", type(problem).__name__)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+   b is down
+three answers: [(1, 'a'), (2, 'c'), (2, 'd')] the newest: 2
+   b is down
+four answers:  not possible, TimeoutError
+```
+
+Replica b is dead and e needs a minute, and the reader notices neither of them. With four needed, the slowest machine is back in the game, and so is the timeout.
+
+**When do you want a store like this?** Cassandra, ScyllaDB and Riak are built on this page. They fit when writes must never stop, when a value is written as a whole and not calculated from the last one, and when there is a lot of it: carts, messages, measurements, events, what somebody has watched. They fit badly for whatever has to be unique, limited or counted down. In Cassandra you choose for each query:
+
+| Setting | What it means | Good for |
+| --- | --- | --- |
+| `ONE` | The first replica that answers | Things that may be old, and data that is written once and never changed |
+| `QUORUM` for writes and reads | The rule of this page | What a user reads back |
+| `LOCAL_QUORUM` | A majority in this data center only. Fast, and the other data center may be behind | The usual choice with several data centers |
+| `INSERT … IF NOT EXISTS` | Real agreement among the replicas (Paxos), several trips over the network | The few writes that depend on a read |
 
 ## Where it shows up
 
@@ -273,7 +573,8 @@ One trap: **Amazon DynamoDB is not Dynamo.** The cloud service launched in 2012 
 
 ## Limits
 
-- **Not linearizable**, for the reasons in step 7.
+- **Not linearizable without the write-back**, and many stores do not wait for it, or let you switch it off. Ask before you rely on it.
+- **No decisions.** Whatever depends on the value before it, such as counting down or claiming a name, needs [consensus](/distributed-systems/consensus/the-problem/) or one leader.
 - **Timestamps decide conflicts in most deployments.** Cassandra keeps the write with the highest timestamp, so a server with a fast clock wins arguments it should lose.
 - **Deletes can come back.** A deleted value must be remembered as a "tombstone" until every replica has heard. Drop the tombstone too early and an out-of-date replica brings the value back.
 - **Tail latency**, the time taken by the slowest few requests. Waiting for the R-th or W-th fastest answer is good. But a request needing 3 of 3 is as slow as the slowest replica.
