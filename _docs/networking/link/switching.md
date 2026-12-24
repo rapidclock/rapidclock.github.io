@@ -93,7 +93,7 @@ Two practical points. If nobody sets a priority, the root is the switch with the
 
 ## See it for real
 
-In the practice network, `sw1` is a Linux bridge, which is a real switch in software. After a few pings, this is its table:
+In the practice network, `sw1` is a Linux bridge, which is a real switch in software. Let the laptop talk to its two neighbours (`ping -c 1 192.168.10.30` and `ping -c 1 192.168.10.1`), and then ask the switch for its table. The line holds a `|`, so type it in a shell on the machine: `sudo ./netlab.sh shell sw1`.
 
 ```text
 sw1$ bridge fdb show br br0 | grep -v permanent
@@ -104,23 +104,100 @@ sw1$ bridge fdb show br br0 | grep -v permanent
 
 Three machines, three ports. The ports are named after the machines behind them, so you can read it at a glance. The phone is switched off and is not there. On a large hardware switch you would see the same three columns: address, port, network.
 
-Now two switches with two cables between them and STP turned on. Wait a few seconds, and ask each what its ports are doing:
+Now a loop. The office has none, so the lab builds a small network beside it: two switches, `swa` and `swb`, with two cables between them and STP turned on. `pca` hangs on one switch and `pcb` on the other.
+
+```text
+$ sudo ./netlab.sh extra loop
+Two switches, swa and swb, with two cables between them (link1, link2).
+pca (10.77.0.1) hangs on swa, pcb (10.77.0.2) on swb. Try: run swa bridge link
+```
+
+Wait five seconds, and ask each switch what its ports are doing:
 
 ```text
 swa$ bridge link
-133: link1@if132: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
-135: link2@if134: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state blocking priority 32 cost 2
+115: link1@if114: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+117: link2@if116: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state blocking priority 32 cost 2
+118: pca@if119: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
 ```
 
 ```text
 swb$ bridge link
-132: link1@if133: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
-134: link2@if135: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+114: link1@if115: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+116: link2@if117: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+120: pcb@if121: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
 ```
 
-`swb` won the election, so both its ports are `forwarding`. `swa` keeps `link1` and has put `link2` in the state `blocking`. One end is enough to break the loop.
+`swb` won the election, so all its ports are `forwarding`. `swa` keeps `link1` and has put `link2` in the state `blocking`. One end is enough to break the loop.
 
-To see a storm, build the same thing without STP in a place where it can do no harm, which is exactly what namespaces are for. The exercise is under "Take it further".
+A port does not go from `blocking` to `forwarding` at once. It first listens for other switches and then learns addresses, and a real switch with classic STP spends 15 seconds on each, so a new cable carries nothing for half a minute. The lab's two switches are set to 2 seconds each, so that you do not have to wait.
+
+### Cause a storm, and stop it
+
+Here a storm can do no harm, so make one. Three things are needed. Turn the tree off on both switches. That alone changes nothing, because Linux leaves a blocked port as it is until the port comes up again. So pull the blocked cable out and put it back in:
+
+```text
+swa$ ip link set br0 type bridge stp_state 0
+swb$ ip link set br0 type bridge stp_state 0
+swa$ ip link set link2 down
+swa$ ip link set link2 up
+```
+
+Both cables forward now. Nothing has happened yet, because nobody has sent a broadcast. Send one:
+
+```text
+pca$ arping -c 1 -I eth0 10.77.0.2
+ARPING 10.77.0.2 from 10.77.0.1 eth0
+Sent 1 probes (1 broadcast(s))
+```
+
+No answer comes. Look at the counters of one of the cables, twice, five seconds apart. These are the last four lines of each answer:
+
+```text
+swa$ ip -s link show link1
+    RX:  bytes packets errors dropped  missed   mcast
+       1945348   29983      0       0       0       0
+    TX:  bytes packets errors dropped carrier collsns
+       1829020   30512      0       0       0       0
+swa$ ip -s link show link1
+    RX:  bytes packets errors dropped  missed   mcast
+       5348410  101230      0       0       0       0
+    TX:  bytes packets errors dropped carrier collsns
+       5206426  106947      0       0       0       0
+```
+
+Seventy thousand frames in five seconds, and nobody is sending anything. `pcb` hears the same question again and again. In one second it received 1,654 frames, and these are the first two of them:
+
+```text
+pcb$ tcpdump -n -e -i eth0
+04:53:28.579430 02:00:00:00:77:01 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.77.0.2 (ff:ff:ff:ff:ff:ff) tell 10.77.0.1, length 28
+04:53:28.581295 02:00:00:00:77:02 > 02:00:00:00:77:01, ethertype ARP (0x0806), length 42: Reply 10.77.0.2 is-at 02:00:00:00:77:02, length 28
+```
+
+And the two machines can no longer talk to each other, although every cable is fine:
+
+```text
+pca$ ping -c 3 -W 1 10.77.0.2
+PING 10.77.0.2 (10.77.0.2) 56(84) bytes of data.
+
+--- 10.77.0.2 ping statistics ---
+3 packets transmitted, 0 received, 100% packet loss, time 2073ms
+```
+
+The circling frames keep telling each switch that `pca` is behind a different port, so the answers are sent the wrong way. In the lab each cable takes a millisecond, which holds the storm at some ten thousand frames a second. Real switches forward millions a second, and that is why a real storm takes a building down.
+
+Now the repair. Turn the tree back on, and five seconds later one port is blocked again, the counters stand still, and the ping works:
+
+```text
+swa$ ip link set br0 type bridge stp_state 1
+swb$ ip link set br0 type bridge stp_state 1
+swa$ bridge link
+115: link1@if114: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+117: link2@if116: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state blocking priority 32 cost 2
+118: pca@if119: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
+```
+
+In a real building you often cannot reach the switches at all during a storm. Then the repair is done by hand: pull cables between switches, one at a time, until the lights stop blinking in step. The last cable you pulled closed the loop.
 
 ## Build it by hand
 
@@ -129,6 +206,8 @@ You will write a switch, connect several into a network, loop them, and then cal
 ### Build 1: What a switch remembers
 
 ```python
+from collections import deque
+
 EVERYONE = "ff:ff"
 
 
@@ -143,18 +222,18 @@ class Switch:
 ### Build 2: What a switch does
 
 ```python
-def receive(self, port: str, src: str, dst: str, now: int) -> list[str]:
-    """Learn where src is. Return the ports that the frame leaves on."""
-    if port in self.blocked:
-        return []
-    self.table[src] = (port, now)
-    known = self.table.get(dst)
-    if known and now - known[1] < self.lifetime:
-        return [known[0]] if known[0] != port else []
-    return [p for p in self.ports if p != port and p not in self.blocked]
+    def receive(self, port: str, src: str, dst: str, now: int) -> list[str]:
+        """Learn where src is. Return the ports that the frame leaves on."""
+        if port in self.blocked:
+            return []
+        self.table[src] = (port, now)
+        known = self.table.get(dst)
+        if known and now - known[1] < self.lifetime:
+            return [known[0]] if known[0] != port else []
+        return [p for p in self.ports if p != port and p not in self.blocked]
 ```
 
-Read it slowly, because this is the whole of Steps 2 to 4. The first line learns. The middle forwards. The last one floods. `return []` when the receiver is on the port that the frame came from: both are behind the same cable and have already heard it.
+This is a method of `Switch`. It is indented because it goes on where the class in Build 1 stopped. Read it slowly, because this is the whole of Steps 2 to 4. The first line learns. The middle forwards. The last one floods. `return []` when the receiver is on the port that the frame came from: both are behind the same cable and have already heard it.
 
 ### Build 3: Cables and hosts
 
@@ -175,29 +254,31 @@ class Network:
 ### Build 4: Follow a frame
 
 ```python
-def send(self, src: str, dst: str, now: int = 0, limit: int = 1000) -> tuple[list[str], int]:
-    """Send one frame. Return who received it, and how many times it was sent on."""
-    heard, handled = [], 0
-    waiting = deque([self.hosts[src]])
-    while waiting and handled < limit:
-        name, port = waiting.popleft()
-        for out in self.switches[name].receive(port, src, dst, now):
-            handled += 1
-            device, far = self.switches[name].ports[out]
-            if device in self.switches:
-                waiting.append((device, far))
-            else:
-                heard.append(device)
-    return heard, handled
+    def send(self, src: str, dst: str, now: int = 0, limit: int = 1000) -> tuple[list[str], int]:
+        """Send one frame. Return who received it, and how many times it was sent on."""
+        heard, handled = [], 0
+        waiting = deque([self.hosts[src]])
+        while waiting and handled < limit:
+            name, port = waiting.popleft()
+            for out in self.switches[name].receive(port, src, dst, now):
+                handled += 1
+                device, far = self.switches[name].ports[out]
+                if device in self.switches:
+                    waiting.append((device, far))
+                else:
+                    heard.append(device)
+        return heard, handled
 ```
 
-`limit` is there because we know what is coming. A real network has no such line.
+`send` is a method of `Network`, so it is indented like `cable` above it. `limit` is there because we know what is coming. A real network has no such line.
 
 ### Build 5: A spanning tree
 
 ```python
 def spanning_tree(net: Network) -> str:
     """Pick a root, keep each switch's best way to it, block the rest."""
+    for s in net.switches.values():
+        s.blocked.clear()                  # forget the tree from last time
     root = min(net.switches.values(), key=lambda s: (s.priority, s.name))
     distance, uplink, queue = {root.name: 0}, {}, deque([root.name])
     while queue:
@@ -215,7 +296,7 @@ def spanning_tree(net: Network) -> str:
     return root.name
 ```
 
-Real switches have no one who sees the whole network, as this function does. Each tells its neighbours "I know a root, and it is this far away", and believes the best offer it hears. The result is the same.
+The first two lines forget the old tree, so that the function can be called again when a cable has gone. Real switches have no one who sees the whole network, as this function does. Each tells its neighbours "I know a root, and it is this far away", and believes the best offer it hears. The result is the same.
 
 ### Build 6: Try it on an office
 
@@ -229,6 +310,8 @@ def office(cables: int) -> Network:
     for i in range(cables):
         net.cable("s1", f"link{i}", "s2", f"link{i}")
     return net
+
+
 net = office(cables=1)
 print("A to D, first time: ", net.send("A", "D"))
 print("D to A, the answer: ", net.send("D", "A"))
@@ -245,6 +328,8 @@ root = spanning_tree(net)
 print(f"spanning tree: root {root}, blocked", {s.name: sorted(s.blocked) for s in net.switches.values()})
 print("3 cables, tree on: ", net.send("A", EVERYONE))
 ```
+
+Put the six pieces into one file in this order, and it runs. The complete program below is the same, with the lines after `office` inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -268,9 +353,42 @@ spanning tree: root s1, blocked {'s1': [], 's2': ['link1', 'link2']}
 
 ### Take it further
 
-1. Remove `link0` after the tree is built, call `spanning_tree` again, and check that D can still be reached.
-2. Give `s2` the priority 4096. Which ports are blocked now?
-3. In the practice network: `ip netns add` two namespaces, join them with two veth pairs, put a bridge in each with `stp_state 0`, and send one `arping`. Watch `ip -s link` count. Then delete one cable, and see how suddenly it is over.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Build the tree in the office with three cables. Then remove `link0` at both ends, and send from A to D. Call `spanning_tree` again, and send once more. (With the old tree, `s2` still blocks `link1` and `link2`, and the frame reaches only B. With the new tree, `s2` blocks only `link2`, and D is reached. A network must work the tree out again whenever a cable goes.)
+2. Give `s2` the priority 4096. Which ports are blocked now? (The root is now `s2`, and `s1` blocks `link1` and `link2`. The lowest number wins, which is how an administrator chooses the root.)
+3. In the lab's loop network, let a ping run from `pca` to `pcb`, twice a second: `ping -c 24 -i 0.5 -W 1 10.77.0.2`. While it runs, pull out the cable in use: `sudo ./netlab.sh run swa ip link set link1 down`. How many pings are lost before `link2` has taken over? (Eight of 24, four seconds: two for listening and two for learning. `bridge link` then shows `link1` as `disabled` and `link2` as `forwarding`. With the 15 seconds of a real switch it would be 60 pings. Put the cable back with `ip link set link1 up`.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+def unplug(net: Network, name: str) -> None:
+    """1. Take a cable between s1 and s2 away, at both ends."""
+    for switch in net.switches.values():
+        switch.ports.pop(name, None)
+        switch.table = {a: v for a, v in switch.table.items() if v[0] != name}
+
+
+def blocked(net: Network) -> dict[str, list[str]]:
+    return {s.name: sorted(s.blocked) for s in net.switches.values()}
+
+
+if __name__ == "__main__":
+    net = office(cables=3)
+    spanning_tree(net)
+    unplug(net, "link0")
+    print("1. link0 is gone, old tree:  ", blocked(net), net.send("A", "D"))
+    spanning_tree(net)
+    print("   tree worked out again:    ", blocked(net), net.send("A", "D"))
+
+    net = office(cables=3)
+    net.switches["s2"].priority = 4096
+    print("2. root", spanning_tree(net), "blocked", blocked(net))
+```
+
+</details>
 
 ## In code
 
@@ -344,6 +462,8 @@ class Network:
 
 def spanning_tree(net: Network) -> str:
     """Pick a root, keep each switch's best way to it, block the rest."""
+    for s in net.switches.values():
+        s.blocked.clear()                  # forget the tree from last time
     root = min(net.switches.values(), key=lambda s: (s.priority, s.name))
     distance, uplink, queue = {root.name: 0}, {}, deque([root.name])
     while queue:
@@ -416,7 +536,7 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>Why does a loop of routers do less damage than a loop of switches?</summary>
-<p>Routers lower the TTL of each packet, so it dies after 64 rounds at the latest, and routers do not copy packets. Frames have no TTL, and switches multiply every broadcast.</p>
+<p>Routers lower the TTL of each packet, so it dies after 64 hops at the latest, and routers do not copy packets. Frames have no TTL, and switches multiply every broadcast.</p>
 </details>
 
 <details class="check">

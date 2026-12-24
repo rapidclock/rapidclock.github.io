@@ -495,6 +495,51 @@ explain() {
   esac
 }
 
+# ---------------------------------------------------------------- extras
+
+# Small networks beside the office, for what the office does not have. Each
+# is built by: extra NAME. They vanish with down and fix.
+EXTRAS="loop"
+
+# host NAME SWITCH ADDRESS MAC: a new machine with one cable to a switch.
+host() {
+  machine "$1"
+  plug "$1" eth0 "$4" "$2"
+  ip -n "$1" link set eth0 up
+  ip -n "$1" address add "$3" dev eth0
+}
+
+extra() {
+  local name=$1 s
+  grep -qsx "$name" $RUN/extras && die "the extra network '$name' is there already"
+  case $name in
+    loop)
+      # Two switches with two cables between them, and spanning tree on.
+      # swb has the smaller address and wins the election. Each cable takes
+      # a millisecond, so that a storm is something to watch and not to fear:
+      # a frame that goes round in circles passes 500 times a second, not a
+      # million times.
+      switch swa swb
+      ip -n swa link set br0 address 02:00:00:00:aa:00
+      ip -n swb link set br0 address 02:00:00:00:0b:00
+      for s in link1 link2; do
+        cable swa $s - swb $s -
+        ip -n swa link set $s master br0 up
+        ip -n swb link set $s master br0 up
+        on swa tc qdisc add dev $s root netem delay 1ms 2>/dev/null || true
+        on swb tc qdisc add dev $s root netem delay 1ms 2>/dev/null || true
+      done
+      # Real switches wait 15 seconds twice before a port may forward. Here: 2.
+      for s in swa swb; do ip -n $s link set br0 type bridge stp_state 1 forward_delay 200; done
+      host pca swa 10.77.0.1/24 02:00:00:00:77:01
+      host pcb swb 10.77.0.2/24 02:00:00:00:77:02
+      say "Two switches, swa and swb, with two cables between them (link1, link2)."
+      say "pca (10.77.0.1) hangs on swa, pcb (10.77.0.2) on swb. Try: run swa bridge link" ;;
+    *) die "no extra network called '$name'. There are: $EXTRAS" ;;
+  esac
+  printf '%s\n' "$name" >> $RUN/extras
+}
+
 # ----------------------------------------------------------------- check
 
 # known MACHINE: stop with a list if there is no such machine.
@@ -618,6 +663,9 @@ case $cmd in
   run)    [ $# -ge 2 ] || die "usage: run MACHINE COMMAND..."; h=$1; shift; known "$h"; exec ip netns exec "$h" "$@" ;;
   shell)  [ $# = 1 ] || die "usage: shell MACHINE"; known "$1"; PS1="$1\$ " exec ip netns exec "$1" bash --norc ;;
   check)  [ -e $RUN/up ] || die "build the lab first: up"; check ;;
+  extra)  [ -e $RUN/up ] || die "build the lab first: up"
+          [ $# = 1 ] || die "usage: extra NAME. There are: $EXTRAS"; extra "$1" ;;
+  extras) for f in $EXTRAS; do say "$f"; done ;;
   start|stop|reload|restart)
           [ -e $RUN/up ] || die "build the lab first: up"
           [ $# = 1 ] || die "usage: $cmd SERVICE. The services are: $SERVICES"; service "$cmd" "$1" ;;
