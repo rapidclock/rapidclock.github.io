@@ -2038,3 +2038,104 @@ ds-sql-need:
         That is much data and few transactions. A database for analysis, which stores columns and not rows, is the better tool.
   done: |-
     You need it if many people *change* things, more than one machine can write, or if a commit must survive the loss of a region. For everything else there are simpler tools.
+
+# "Waiting and Capacity": read the numbers, and see what comes.
+
+ds-wait-little:
+  kind: pick
+  text: |-
+    Your shop calls a payment company for each order, and has a pool of 50 connections for that. A call takes 100 ms, and 100 orders come in per second. One morning, the company gets slow, and a call takes 2 seconds. There are no errors.
+  ask: What happens in your shop?
+  lines:
+    - text: Each customer waits for 2 seconds instead of 0.1. That is annoying, but nothing worse.
+      reply: >-
+        Each call now holds a connection for 2 seconds. 50 ÷ 2 makes 25 calls a second, but 100 orders come in. The other 75
+        have to stand in a line, and in the next second there are 75 more.
+    - text: Only 25 orders a second get through. The line grows by 75 with every second.
+      right: true
+      reply: >-
+        Yes. *Places ÷ stay* is 50 ÷ 2. After one minute, 4,500 customers are waiting for a company that has never reported
+        an error.
+    - text: Nothing. 100 a second × 0.1 seconds keep 10 connections busy, so 40 are free.
+      reply: >-
+        That was true yesterday. The stay has changed, so work it out again. 100 × 2 = 200 connections would be busy now, and
+        you have 50.
+    - text: It would be fine if the pool had 100 connections instead of 50.
+      reply: >-
+        100 ÷ 2 makes 50 a second, which is half of what comes in. You would need 200 and a reserve. And think of the other
+        side. They are in trouble already, and you would send them four times as many calls at once.
+  done: |-
+    A neighbor who gets slow makes *your* limit smaller, although nothing has changed on your side. This is how one slow service brings down others that are perfectly healthy. How to protect yourself is on the [next page](/distributed-systems/operations/overload/).
+
+ds-wait-catchup:
+  kind: pick
+  text: |-
+    A new version of your workers had a mistake, and for ten minutes no job was done. Now it is repaired. On a normal day, the workers are 80% busy.
+  ask: When is the line back to normal?
+  lines:
+    - text: After ten minutes. What was lost in ten minutes is made up in ten minutes.
+      reply: >-
+        That is right only for workers who are 50% busy. New jobs keep coming in, and these take 80% of the time.
+    - text: After eight minutes. At 80% busy, ten minutes bring only eight minutes of work.
+      reply: >-
+        There are eight minutes of work in the line, that is right. But while the workers do them, new jobs come in. Only a
+        fifth of the time is left for the old ones.
+    - text: After forty minutes.
+      right: true
+      reply: >-
+        Yes. There are eight minutes of work in the line, and a fifth of the time is left for them. 8 ÷ 0.2 = 40. Or shorter:
+        10 minutes × 80 ÷ 20.
+    - text: Never. A line that has formed does not go away by itself.
+      reply: >-
+        That is so if the workers are 100% busy. These here have a fifth of their time free, and it eats up the line. Slowly.
+  done: |-
+    Work this out before you tell anybody that all will be well "in a few minutes". If it takes too long, hire more workers for one hour, or ask which of the old jobs nobody needs any more.
+
+ds-wait-lanes:
+  kind: pick
+  text: |-
+    Ten workers serve 100 requests a second from one line. Most requests take 40 ms. But one in a hundred is a big report and takes 4 seconds. All together, 8 of the workers are busy. The small requests wait for 141 ms on average, and the unlucky ones for more than 1.6 seconds.
+  ask: You have time for one change. What helps the small requests most?
+  lines:
+    - text: Two more workers.
+      reply: >-
+        That helps a lot, and you pay for it every month. They would wait for 14 ms on average then, and one in a hundred for
+        more than 354 ms. One of the other three is better, and costs nothing.
+    - text: Make the small requests twice as fast. They are 99 of 100, after all.
+      reply: >-
+        19 ms, and one in a hundred waits longer than 540 ms. They are 99 of 100 requests, but only half of the work. And
+        they are not the ones who stand in the way.
+    - text: Make the reports take 2 seconds instead of 4.
+      right: true
+      reply: >-
+        Yes. The wait falls to 3 ms, and one in a hundred waits longer than 53 ms. The rarest request makes the line. If you
+        can't make the reports faster, cut them into pieces, or give them workers of their own.
+    - text: Give each worker a line of their own, so that they don't disturb each other.
+      reply: >-
+        Then the average rises to 4 *seconds*. Whoever has bad luck stands behind a report, while other workers have nothing
+        to do.
+  done: |-
+    Before you make something faster, ask who makes the others wait. That is seldom what happens most often. It is what takes longest.
+
+ds-wait-two:
+  kind: flaw
+  text: |-
+    A colleague explains why two machines are enough for the shop.
+  ask: Which sentence is wrong?
+  lines:
+    - text: In the busiest hour, each of our two machines is 60% busy.
+      reply: >-
+        That is what was measured, and in the right hour.
+    - text: So 40% of each machine is free, even then.
+      reply: >-
+        Right. For a normal evening that is a good reserve.
+    - text: If one of them dies, the other one has to serve all customers.
+      reply: >-
+        Yes, and it will. The load balancer sends them over within seconds.
+    - text: They will fit, because 80% of a machine was free before.
+      right: true
+      reply: >-
+        Yes, this is it. 40% of the 80% died together with the machine. What is left has 40% free, and should take on 60%.
+        That makes 120%, and the line grows without end.
+  done: |-
+    Count what is left *after* the loss. Two machines must each stay below 40% to survive this well. With three it is 50%, and with ten, 70%. The more machines there are, the cheaper the spare one is.

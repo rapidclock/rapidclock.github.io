@@ -716,6 +716,24 @@ gray-1978:
   tracks: [distributed-systems]
 
 
+little-1961:
+  title: "A Proof for the Queuing Formula: L = λW"
+  authors: "Little"
+  year: 1961
+  venue: "Operations Research"
+  url: "https://doi.org/10.1287/opre.9.3.383"
+  why: "Five pages for one sentence: how many are inside is how many come, times how long they stay. It holds for every line in the world, and it is the only formula that you need to plan a system."
+  problem: |-
+    In the 1950s, people who planned telephone exchanges, factories and airports worked with formulas for waiting lines. Each formula held for one kind of line only: customers of this sort, service of that sort, first come first served. Yet one relation came out again and again, whatever the line was like. The number inside equals the number that comes per minute, times the minutes that each one stays. Philip Morse wrote it into a book and asked his readers to find a line for which it does not hold.
+  idea: |-
+    John Little showed that there is none. His argument does not ask what happens inside. It takes no notice of the number of workers, of the order in which people are served, or of how long the work takes. It only follows the total time that all customers together spend in the system, and counts it in two ways: customer by customer, and moment by moment. If the system runs for long enough and does not fill up without end, the two counts must agree.
+  impact: |-
+    It is known as Little's law today. Factories plan with it, hospitals plan their beds with it, and in computing it gives the size of every pool: threads, connections, requests under way. It is also a cheap test of your own measurements. If the three numbers on your screen do not fit together, one of them is measured wrongly.
+  read: |-
+    The first page states the claim in words. The proof itself uses heavier tools from probability than you need. The picture with the bars on this page is its core.
+  tracks: [distributed-systems]
+
+
 gray-1995:
   title: "Queues Are Databases"
   authors: "Gray"

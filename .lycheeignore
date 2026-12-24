@@ -42,3 +42,6 @@ http://localhost
 ^https://doi\.org/10\.1049/
 ^https://doi\.org/10\.1063/
 ^https://doi\.org/10\.3905/
+# INFORMS (Operations Research) answers automated checkers with 403 as well. The DOI of
+# Little's paper was confirmed against its RePEc record when it was added.
+^https://doi\.org/10\.1287/

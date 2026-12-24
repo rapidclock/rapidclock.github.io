@@ -498,6 +498,8 @@
   - title: Running Real Systems
     url: /distributed-systems/operations/
     children:
+    - title: Waiting and Capacity
+      url: /distributed-systems/operations/waiting-and-capacity/
     - title: Overload
       url: /distributed-systems/operations/overload/
     - title: Testing
