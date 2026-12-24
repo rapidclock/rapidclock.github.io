@@ -63,7 +63,7 @@ guest 5               ######
          ------------------------> time
 ```
 
-Now count the ink in two ways. Row by row, it is the number of guests times the length of a stay. Column by column, it is the number of people inside, moment by moment. It is the same ink, so both ways must give the same number. That is the whole proof.
+Now count the ink in two ways. Row by row, it is the number of guests times the length of a stay. Column by column, it is the number of people inside, moment by moment. It is the same ink, so both ways must give the same number. Divide both by the length of the evening. On one side, that makes *guests per hour times stay*, and on the other side *people inside on average*. That is the whole proof.
 
 You can use the law in three directions.
 
@@ -172,6 +172,8 @@ In a supermarket, each checkout has a line of its own, and yours is always the s
 
 In the right column, more workers don't help at all. A hundred shops with one worker each have the same trouble a hundred times. Somebody stands in a line, and two lines further on, a worker is bored. With one line for all, that can't happen. You only wait if *everybody* is busy.
 
+Do you have a pool of your own, and want to know its wait without a program? Look up in Step 2 what one worker would do, and *divide by the number of workers in the line*. 197 ÷ 4 is 49 ms, and the table says 44. For 100 workers it says 2 ms, and the truth is 0.6. So you are always on the safe side. But one thing doesn't get smaller, and that is the time to make up for a lost minute from Step 3. It depends only on how busy you are, with one worker or with two hundred.
+
 So share one line if you can: one pool of threads with one list of tasks, one work queue, one pool of connections for the whole program.
 
 Often you can't. Each server behind a load balancer has its own line. If the balancer hands out the requests at random, you are in the right column. There is a cheap way out: *look at two servers, and take the one that has less to do.* With 16 servers, that brings 192 ms down to 33 ms (exercise 4). [Load Balancers](/networking/machines/load-balancers/) builds one.
@@ -183,6 +185,8 @@ And sometimes you pay on purpose. [The log](/distributed-systems/scaling/the-log
 3.6 busy workers were happy with 5. How many do you need if 100 are busy on average? Certainly not 101, but do you need 140?
 
 If four people come in a minute on average, then a minute with eight, or with nobody, is nothing special. If four *hundred* come on average, you will hardly ever see a minute with fewer than 340 or more than 460. The number goes up and down by about its *square root*: 4 give or take 2, and 400 give or take 20. The first is half of everything. The second is a twentieth.
+
+We let the program from below count ten hours of arrivals, minute by minute. With 4 a minute on average, there were minutes with 0 and one with 10, and in every fifth minute, it was no more than 1 or at least 7. With 400 a minute, the smallest number was 346 and the largest 457. For the workers, it isn't a minute that counts, but the last 40 ms, because whoever is busy now came in this short time. The square root works there in the same way.
 
 So this much reserve is enough:
 
@@ -222,6 +226,8 @@ With this, you can plan anything in six lines.
 
 **Line 1** is where most plans go wrong. Your shop has 2.6 million requests a day. That is 30 a second on average. But at night, nobody comes, and in the evening there are three times as many, so take 90. You also want to sleep well next year. Say it grows by half, and take 135.
 
+This is right for everything that must be served *at once*. For what *piles up*, take the average instead. The pictures that your customers upload in a month need a disk for 30 a second times the seconds of a month, and it doesn't matter in which hour they came.
+
 **Line 6** is the one that people forget. Machines die. And each time you [put a new version on them](/distributed-systems/operations/changing-a-running-system/), one is missing as well. The others get its customers on top of their own.
 
 | Machines, each 60% busy | One is gone. The others are |
@@ -234,6 +240,8 @@ With this, you can plan anything in six lines.
 Two machines that are both 60% busy look like a safe setup. But neither of them can do the work alone. So they are not two chances to survive. They are two chances to fail.
 
 On a normal day, the four machines of the plan are 8% busy. Is that a waste? It pays for the evening, for next year, and for a dead machine. If it is too much for you, make line 2 smaller with faster requests, or line 1 with work that can wait until the night. Or rent machines by the minute, and let a program add some when they are needed. It takes a few minutes until they are up, so you still need a reserve for these minutes.
+
+And one warning. This plan is made for customers who ask once and then wait. When they lose their patience and ask again, a shop that is 80% busy can fall over and not get up any more. The [next page](/distributed-systems/operations/overload/) shows how, and three protections against it. With them, this plan holds. Without them, stay below 100% ÷ the number of attempts.
 
 ### Step 8: The one narrow place
 
@@ -249,7 +257,7 @@ The whole thing can do 250 a second. The narrowest place decides, and it is call
 
 So before you buy anything, work out for each station how busy it is: *per second × stay ÷ places*. At 200 requests a second, that makes 62%, 80% and 20%. The highest number is your bottleneck.
 
-Now you make the query twice as fast. The connections can do 500 a second then, and the whole thing can do 400. The *web workers* are the bottleneck now. That is normal. There is always one. Just ask before each repair whether the next station can take what will come.
+Now you make the query twice as fast, 10 ms in place of 20. The connections can do 500 a second then. And because a web worker waits for its query, it is free after 40 ms and not after 50, so the 16 of them can do 16 ÷ 0.04 = 400. That is the new limit of the whole thing. The *web workers* are the bottleneck now. That is normal. There is always one. Just ask before each repair whether the next station can take what will come.
 
 One trap is left. The 50 ms of a web worker *contain* the 20 ms of the query. If the database gets slow, the web workers wait for it, and their places fill up, too. Your screen says "web workers: 100% busy", and the processor has nothing to do. Don't add web workers. Go down the chain, station by station. **The last one that is full is the one to look at.** All those in front of it are only waiting for it.
 
@@ -330,6 +338,8 @@ def one_line(customers: Day, workers: int) -> list[float]:
 ```
 
 There is no clock, and there are no objects for the workers. One number is enough for each of them: the time at which they are free again. A heap keeps the smallest number at the front, so `free_at[0]` is the worker who is free first.
+
+`heapreplace` takes the smallest number out and puts a new one in, and the heap sorts itself. (If heaps are new to you, there is a [page about them](/data-structures/trees/heaps/). Here, `free_at` could just as well be a list, with `min` in every turn. It would only be slower.)
 
 `max(comes, free_at[0])` is all of Step 2 in one line. If the worker is free *later* than the customer comes, the customer waits. If the worker is free *earlier*, the time in between is lost.
 
@@ -427,20 +437,21 @@ print(f"100 a second x {stay:.4f} seconds: {100 * stay:.1f} inside")
 Each exercise has its result in brackets. The solutions are below.
 
 1. **The same average, four different days.** Rebuild the table of Step 4. One worker is 80% busy, and the average work is always 40 ms. Let the customers come like clockwork, then by chance. Let all need the same time, then 20 to 60 ms, and then let 99 of 100 need 20 ms and one 2 seconds. (0, 81, 87 and 1,988 ms)
-2. **How many workers?** Write `how_many(busy, share=0.05)`. It searches for the smallest number of workers with which at most 5 in 100 customers have to wait at all. Compare the reserve with two square roots. (4 busy ones need 9, 100 need 118, and 256 need 283)
-3. **A lane for the elephants.** 100 requests a second, and one in a hundred is a report that takes 4 seconds. There are 10 workers. How long do the small requests wait? Then split the workers, 5 and 5, and 6 and 4. (141 ms in one line. 12 ms with five workers of their own, and 3 ms with six. But then the reports wait for 17 seconds)
+2. **How many workers?** Write `how_many(busy, share=0.05)`. It searches for the smallest number of workers with which at most 5 in 100 customers have to wait at all. Take days with 100,000 customers, and compare the reserve with two square roots. (4 busy ones need 9, 100 need 118, and 256 need 283)
+3. **A lane for the elephants.** 100 requests a second, and one in a hundred is a report that takes 4 seconds. There are 10 workers. How long do the small requests wait? Then split the workers, 5 and 5, and 6 and 4. (141 ms in one line. 12 ms with five workers of their own, and 3 ms with six. But then the reports wait for 17 seconds. The elephants come by chance, so your numbers will differ. With other dice, we got 116 to 203 ms for the first number, and 11 to 59 seconds for the last one)
 4. **Whom do I ask?** There are 16 workers, and each has a line. Compare three ways to choose one: at random, in turn, and the better one of two random lines. Then do it again with the elephants of exercise 3 and 10 workers. (192, 21 and 33 ms. With elephants, the small ones wait for 3.8, 3.8 and 0.5 seconds)
 5. **The polite test.** A server needs 2 ms for each request, and stands still from second 50 to second 55. Test it for 100 seconds, with a request every 5 ms. One test waits for each answer before it sends the next request. The other one sends by the clock. How many requests take longer than 100 ms? (1 of 19,001, and 1,635 of 20,000)
 6. **The narrow place.** Write a function that takes the stations of Step 8 and prints how busy each one is, and what the whole thing can do at most. Then double the web workers. Then make the query take 10 ms instead of 20. (250, 250 and 400 a second)
 7. **A plan.** Turn the six lines of Step 7 into a function. What does it say if each request takes 80 ms? And for a hundred times as many customers, on machines with 64 workers each? (4, 6 and 11 machines)
 
 <details class="check" markdown="1">
-<summary>Hints for exercises 2 to 5</summary>
+<summary>Hints for exercises 2 to 6</summary>
 
 - **Exercise 2.** You need no new simulation. `one_line` returns all waits. Count how many of them are greater than 0, begin with `busy + 1` workers, and add one until few enough are left.
 - **Exercise 3.** Make the day with `day(100, 0.040)`, and then replace the work of one customer in a hundred by 4.0. For the lanes, sort the customers into two lists, and call `one_line` for each of them.
 - **Exercise 4.** Take `own_lines` and change only the line that chooses `mine`. `free_at[w]` tells you when line `w` will be done.
 - **Exercise 5.** A function `finished(comes, free_at)` is enough for the server. If the start falls into the five seconds, it moves to their end. The two tests differ in one thing only: what time do they count from?
+- **Exercise 6.** The stay of a web worker *contains* the stay at the database. What happens to the 50 ms if the query takes 10 ms less?
 
 </details>
 
@@ -965,26 +976,31 @@ class Meter:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.inside = 0  # how many are in there right now
+        self.begins = 0.0  # when those came who are inside, added up
         self.finished = 0
-        self.stayed = 0.0  # all their stays added up, in seconds
+        self.stayed = 0.0  # the stays of those who have left, added up
         self.opened = time.monotonic()
 
     @contextmanager
     def visit(self):
+        begins = time.monotonic()
         with self.lock:
             self.inside += 1
-        begins = time.monotonic()
+            self.begins += begins
         try:
             yield
         finally:  # also when the work fails
             with self.lock:
                 self.inside -= 1
+                self.begins -= begins
                 self.finished += 1
                 self.stayed += time.monotonic() - begins
 
     def average_inside(self) -> float:
         with self.lock:
-            return self.stayed / (time.monotonic() - self.opened)
+            now = time.monotonic()
+            still_there = self.inside * now - self.begins  # their stays so far
+            return (self.stayed + still_there) / (now - self.opened)
 
 
 def shop(workers: int, per_second: float, until: float) -> tuple[float, float]:
@@ -1023,6 +1039,10 @@ a fifth worker cuts the waiting to less than a third: True
 ```
 
 `average_inside` is the picture with the bars. It adds up all stays, which is the ink row by row, and divides by the time that has passed. So it says how many places were taken on average. Compare that with the number of places that you have.
+
+`still_there` is important. If a neighbor hangs, nobody leaves. A meter that counts only finished visits would say "0 places taken" on exactly the evening on which all of them are.
+
+The two numbers from the beginning are in there as well: `finished ÷ time` is how many come per second, and `stayed ÷ finished` is how long they stay. Set all of them back to 0 once a minute. An average since last Tuesday doesn't tell you anything about now.
 
 These are real threads, and here is what they said on our machine. With 4 threads, a request waited for 38 ms on average, with 5 for 5 ms, with 6 for 2 ms, and with 8 for 0.4 ms.
 

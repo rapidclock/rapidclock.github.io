@@ -2624,7 +2624,7 @@ ds-over-night:
         down now, and you can stop those without knowing how it began. Look for the beginning tomorrow.
   mixed: [restart, up, bug, down, cause, look, wait]
   done: |-
-    Turn down, empty, open up slowly. If you restart first, all those who are waiting see an error at the same moment and knock again. Three seconds later, it is as bad as before. And if there is no switch for the second step, then build one tomorrow.
+    Turn down, empty, open up slowly. If you restart first, all those who are waiting see an error at the same moment and knock again. Three seconds later, it is as bad as before. And if there is no switch for the second step, stay closed until the clients have used up their attempts. Then build one tomorrow.
 
 # "Changing a Running System": who must be able to read what, for how long, and how much a small test tells.
 

@@ -113,7 +113,7 @@ The first protection is the number from Step 1. Behind place 300, nobody has a c
 
 That sounds unfriendly. But whoever stands behind place 300 gets no answer anyway. With a quick no, they know it after a millisecond and not after 3 seconds, and the server wastes no work on them. The 300 in front get their answer. Without a limit, *nobody* does.
 
-The border is real. With a limit of 300, the shop in our program survives the rush. With 350, it is down for ever. In practice, stay far below, because the work and the way back take time, too. A good rule: **answers per second × half of the patience.** Here, that is 150.
+The border is real. With a limit of 300, the shop in our program survives the rush. With 350, it is down for ever. In practice, stay far below, because the work and the way back take time, too. A good rule: **answers per second × half of the patience.** Here, that is 150. (It doesn't have to be exact. The program on this page takes 200, and does well with it.)
 
 "But my program has no line." It has several. You haven't written them, so you don't see them, and most of them have no limit.
 
@@ -172,9 +172,9 @@ Your shop has 50 places. One in five pages asks another service for recommendati
 
 After a few seconds, all 50 places are taken by requests that wait for recommendations. Now nobody can buy anything, although your shop, your database and the payment company are all fine. In exercise 6, 97 of 100 customers get a slow page or none. And these are the customers *who don't need any recommendations at all*.
 
-Little's law tells you why. 20 requests a second × 30 seconds need 600 places, and you have 50. There are three things that you can do.
+Little's law tells you why. At 100 pages a second, 20 ask this neighbor. 20 a second × 30 seconds need 600 places, and you have 50. There are three things that you can do.
 
-- **Be impatient.** With a timeout of 1 second, 20 places are taken, and the shop lives. With 5 seconds, it would need 100 places, and it is as dead as before. So a timeout isn't a matter of taste. *Places ÷ requests per second* is the longest that you can afford.
+- **Be impatient.** With a timeout of 1 second, 20 places are taken, and the shop lives. With 5 seconds, it would need 100 places, and it is as dead as before. So a timeout isn't a matter of taste. *Places ÷ requests to this neighbor per second* is the border. Here, it is 50 ÷ 20 = 2.5 seconds, and *at* the border, every place is taken and nothing is left for the others. Stay at half of it, or less.
 - **Give each neighbor a limit.** At most 10 of the 50 places may wait for recommendations. Whoever comes as number 11 does without them. Then the neighbor may hang for as long as it likes. This is called a **bulkhead**, after the walls in a ship that keep a leak in one room.
 - **Stop asking.** After some failures in a row, a **circuit breaker** opens, like the one in your house. For the next seconds, it answers "no" to everybody by itself. Then it lets one request through as a test. The customers don't have to wait for the timeout, and the neighbor has time to get up again.
 
@@ -193,20 +193,22 @@ It has happened. The rush is long over, and the shop is down. What do you do now
 | let in nobody, until the line is empty | after 56 seconds |
 | restart, *and* let in 20 a second until the line is empty | **after 6 seconds** |
 
-- **A restart alone doesn't help.** The line is gone. But 1,680 customers were still waiting, and they all see an error at the same moment. They knock again together, and that is the next rush.
+- **A restart alone doesn't help.** The line is gone. But 1,680 requests were still waiting for an answer, and they all fail at the same moment. For most of them, it was the third attempt, so they give up. The other 480 knock again together, in the same second as 80 new customers. That is the next rush.
 - **Half of the traffic is still too much.** You have to get below the second valley. Here, that is below 33.
 - **Both together** need a few seconds.
 
-So on that evening, you need a *switch* that turns away 80 or 90 of 100 customers. It is a line in the configuration of your load balancer, and you must have tried it before. Afterwards, open up step by step: 40, 60, 80, and then all of them.
+So on that evening, you need a *switch* that turns away 80 or 90 of 100 customers. It belongs at the front door, in the load balancer, or in the first lines of your own service. [Below](#two-more-protections-in-real-code), you can see both. You must have tried it before. Afterwards, open up step by step: 40, 60, 80, and then all of them.
+
+And if there is no switch tonight? Then close the shop for a short time. Stop all servers, and wait until the clients have used up their attempts. With 3 attempts of 3 seconds each, that is 10 seconds. Then start all of them at once, not one after the other. In our program, this works as well, and the shop is fine from the first second. Real people are more stubborn than programs and press "reload" for longer, so be ready to do it a second time with a longer break.
 
 ### Step 10: Keep the damage small
 
-- **Cells.** Don't build one big system for all customers. Build ten small ones next to each other, each with its own servers and its own database. If one goes down, nine of ten customers don't notice.
-- **Throw out what matters least.** When the line is half full, take only orders. No recommendations, no statistics, no pictures of cats.
+- **Cells.** Don't build one big system for all customers. Build ten small ones next to each other, each with its own servers and its own database. If one goes down, nine of ten customers don't notice. A small table at the door says which customer lives in which cell. That is [partitioning](/distributed-systems/scaling/partitioning/), but for the whole system and not only for the data. And a new version goes to one cell first.
+- **Throw out what matters least.** When the line is half full, take only orders. No recommendations, no statistics, no pictures of cats. In exercise 9, a rush brings four times as many requests as the shop can answer. With one limit for all, 25 of 100 orders get through. With this rule, it is 98.
 - **Go on with what you know.** A service hands out the settings to all others, and now it is down. Then work with the settings of this morning. The part that does the work should not need the part that *decides* how the work is done. The books call the first one the *data path*, and the second one the *control path*. A system that goes on like this is **statically stable**.
 - **Mind the cache.** If your database can carry the load only with a full cache, then an empty cache is a push over the hill. [Caches](/distributed-systems/scaling/caches/#step-8-when-the-cache-is-gone) shows this, with four remedies.
 
-Even on a good day, some answers are slow. Of 100 requests, one may take ten times as long as the others. This slow end is called the **tail latency**. It looks harmless. But a page that asks 100 services and waits for all of them meets a slow one in 63 of 100 cases. One trick against it is the **hedged request**: if an answer is late, ask a second server, and take whoever answers first. It is a retry before the failure. So it needs a budget, too.
+Even on a good day, some answers are slow. Of 100 requests, one may take ten times as long as the others. This slow end is called the **tail latency**. It looks harmless. But a page that asks 100 services and waits for all of them meets a slow one in 63 of 100 cases. One trick against it is the **hedged request**: if an answer is late, ask a second server, and take whoever answers first. In exercise 8, one more request for every hundred brings the 63 slow pages down to 1. But it is a retry before the failure. So it needs a budget, too.
 
 ### Which of all this do you build first?
 
@@ -249,7 +251,7 @@ What pushed was a tiny race. What people noticed was everything that came after 
 - **"A longer line makes us safer."** Behind the border, everything in the line is dead already. A longer line only means more dead work.
 - **"Retries make us more reliable."** For one lost packet, yes. If the failure comes *from the load*, each retry is more of the cause.
 - **"We have found the reason and repaired it."** You have found the push. The hill is as low as before, and the valley behind it is as deep.
-- **"New machines start by themselves when it gets full."** They take minutes, and they come up with empty caches. And you don't need a quarter more of them. To get out of the second valley, you need nearly three times as many. That can work. It can also be the next push, for the database behind them.
+- **"New machines start by themselves when it gets full."** They take minutes, and they come up with empty caches. And a quarter more of them is not enough. To get out of the second valley, you need nearly three times as many. That can work. It can also be the next push, for the database behind them.
 - **"Every 'no' is a failure."** Every "no" that comes at once is the reason why somebody else gets a "yes".
 
 ## Try it yourself
@@ -381,7 +383,7 @@ def run(server: Server, clients: Clients,
     return useful
 ```
 
-In each second, requests arrive, the server works, and then some clients lose their patience. The line is in the order in which people came. So the loop over it can stop at the first one who has not waited for 3 seconds.
+In each second, requests arrive, the server works, and then some clients lose their patience. The line is in the order in which people came. So the loop over it can stop at the first one who hasn't waited long enough, because all those behind have waited for an even shorter time. Why does it say `< 2`, if the patience is 3 seconds? Whoever comes in second 10 waits through the seconds 10, 11 and 12. That makes three, and 12 − 10 is 2.
 
 ### Build 4: When is it well again?
 
@@ -423,13 +425,15 @@ for name, server, clients in (
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **The way out.** Rebuild the table of Step 9. From second 20 on, let in only 0, 20, 30 or 40 new requests a second until the line is empty. Then add a restart: the line is thrown away, and everybody who was still waiting sees an error. (Second 76, 152, 533 and never. The restart alone: never. With 20 a second: second 26)
+1. **The way out.** Rebuild the table of Step 9. From second 20 on, let in only 0, 20, 30 or 40 new requests a second until the line is empty. Then add a restart: the line is thrown away, and everybody who was still waiting sees an error. The restart comes in second 20, after the requests of this second. (Second 76, 152, 533 and never. The restart alone: never. With 20 a second: second 26)
 2. **The newest first.** Let the server take the newest request from the line, and leave out all protections. Count the answers in time. (16,700 in 200 seconds. Without protection there are 1,100, and with all three 16,228)
 3. **A circuit breaker.** Put a fuse in front of the server without protection. After 2 seconds in which no answer was in time, it refuses everything for 5 seconds. (It opens five times. The shop is well again in second 48)
 4. **Longer and longer pauses.** Let each client wait for a random time before it asks again: up to 1, 2, 4 or 8 seconds before the first retry, and twice as long before the second one. How high is the peak? Does the shop recover? Then add the budget. (The peak falls from 800 to 659, 525 and 453. It never recovers. With the budget, in about second 133)
 5. **A "no" has a price.** Let a refused request and a skipped one cost half as much work as an answer. Which shops of Step 7 survive now? (Only those with a budget: in second 133 with the budget alone, and in second 17 with all three)
-6. **One slow neighbor.** Play Step 8. There are 50 places and 100 requests a second of 40 ms. One in five also asks a neighbor, who takes 60 ms, and from second 10 on 30 seconds. How many of the *others* get no answer within a second? Try a timeout of 5 seconds, one of 1 second, and a limit of 10 places. (97%, 97%, 0% and 0%)
-7. **Where does the second valley begin?** After the rush, let less than 80 requests a second come. Up to which number does the shop without protection recover by itself, with 1, 2, 3 and 6 attempts? And with 3 attempts and the budget? (94, 44, 28, 11, and 86)
+6. **One slow neighbor.** Play Step 8. There are 50 places and 100 requests a second of 40 ms. One in five also asks a neighbor, who takes 60 ms, and from second 10 on 30 seconds. The evening ends at second 70. How many of the *others* get no answer within a second? Try a timeout of 5 seconds, one of 1 second, and a limit of 10 places. (97%, 97%, 0% and 0%)
+7. **Where does the second valley begin?** After the rush, let less than 80 requests a second come. Give it 300 seconds. Up to which number does the shop without protection recover by itself, with 1, 2, 3 and 6 attempts? And with 3 attempts and the budget? (94, 44, 28, 11, and 86)
+8. **A second request.** A page asks 100 services and waits for all of them. Each one answers after 10 ms, but in one of 100 cases after 1,000 ms. How many pages take longer than 100 ms? Now ask a second server if there is no answer after 30 ms, and take whichever comes first. How many pages are slow now, and how many requests do you pay for it? Then comes a bad evening, and 30 of 100 answers are slow. (63 of 100 pages, then 1 of 100, for 1 request more. On the bad evening, every page is slow either way, and you send 30% more to servers that are already in trouble)
+9. **Orders first.** For 60 seconds, 400 requests a second come to a server that can answer 100. Every fifth one is an order. The line holds 200. How many of the orders are answered? Now take the others only while the line is less than half full. Leave out the retries. (25%, and 98%. Of the others, 25% and 7%)
 
 <details class="check" markdown="1">
 <summary>Hints: where does each change belong?</summary>
@@ -441,6 +445,8 @@ Each exercise has its result in brackets. The solutions are below.
 - **Exercise 5.** `accept` and `work` add to a common number, `self.spent`. The second is over when it reaches 100.
 - **Exercise 6.** This is a new program. A heap with 50 times, as on [Waiting and Capacity](/distributed-systems/operations/waiting-and-capacity/), is enough for the places.
 - **Exercise 7.** Halve the range again and again, as in binary search. `Clients` takes the number of attempts.
+- **Exercise 8.** With a second request, an answer takes 30 ms plus the time of the second server, or the time of the first one. The smaller of the two counts.
+- **Exercise 9.** This is a small new program. The line only has to remember who is an order.
 
 </details>
 
@@ -820,6 +826,93 @@ Now do it for a system of your own. How many answers a second can it give? How m
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Solution 8: a second request</summary>
+
+```python
+# This one stands alone.
+import random
+
+
+def page(rnd: random.Random, slow: float, second_after: float | None):
+    """Ask 100 services, wait for all. Returns (ms, how many requests)."""
+    longest, requests = 0.0, 0
+    for _ in range(100):
+        takes = 1000.0 if rnd.random() < slow else 10.0
+        requests += 1
+        if second_after is not None and takes > second_after:
+            again = 1000.0 if rnd.random() < slow else 10.0
+            requests += 1
+            takes = min(takes, second_after + again)
+        longest = max(longest, takes)
+    return longest, requests
+
+
+if __name__ == "__main__":
+    print("slow answers   second request   slow pages   requests")
+    for slow in (0.01, 0.3):
+        for second_after in (None, 30.0):
+            rnd = random.Random(1)
+            pages = [page(rnd, slow, second_after) for _ in range(10_000)]
+            bad = sum(ms > 100 for ms, _ in pages) / len(pages)
+            sent = sum(n for _, n in pages) / len(pages)
+            when = "after 30 ms" if second_after else "never"
+            print(f"{slow:12.0%}   {when:14} {bad:12.1%} {sent:10.0f}")
+```
+
+```text
+slow answers   second request   slow pages   requests
+          1%   never                 62.9%        100
+          1%   after 30 ms            1.0%        101
+         30%   never                100.0%        100
+         30%   after 30 ms          100.0%        130
+```
+
+Two slow answers at the same place are needed now, and that happens in 1 of 10,000 cases. A page asks 100 times, so 1 of 100 pages is still slow. All that for one request more.
+
+The bad evening shows the other side. If a third of all answers is slow, then it isn't bad luck any more, but a server in trouble. The second request doesn't help anybody then, and makes the trouble worse. So give it a budget: at most 2 second requests for every 100 first ones.
+
+And think of [idempotency](/distributed-systems/foundations/retries-and-idempotency/). Both servers may do the work. For a question, that doesn't matter. For a payment, it does.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 9: orders first</summary>
+
+```python
+# This one stands alone.
+from collections import deque
+
+
+def rush(limit_for_others: int, seconds: int = 60) -> tuple[float, float]:
+    """400 requests a second, every fifth is an order. 100 answers."""
+    line: deque[bool] = deque()  # True: an order
+    served = {True: 0, False: 0}
+    for _ in range(seconds):
+        for number in range(400):
+            order = number % 5 == 0
+            if len(line) < (200 if order else limit_for_others):
+                line.append(order)
+        for _ in range(100):
+            served[line.popleft()] += 1
+    return served[True] / (80 * seconds), served[False] / (320 * seconds)
+
+
+if __name__ == "__main__":
+    for name, limit in ("one limit for all", 200), ("half full: only orders", 100):
+        orders, others = rush(limit)
+        print(f"{name:24} orders: {orders:4.0%}, others: {others:4.0%}")
+```
+
+```text
+one limit for all        orders:  25%, others:  25%
+half full: only orders   orders:  98%, others:   7%
+```
+
+The server does the same 100 answers a second in both cases. It only does other ones. As soon as the line is half full, 80 orders a second come in and 100 requests are answered, so the line gets shorter, until there is room for the others again. Not one order is refused. The missing 2% are still standing in the line when the minute is over.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">
@@ -978,6 +1071,7 @@ Until now, a second was one turn of a loop. This program uses real time. Two wor
 ```python
 # This one stands alone.
 import asyncio
+import random
 
 TRIES, PATIENCE = 3, 0.3  # each customer waits for 0.3 s, and tries 3 times
 
@@ -1033,8 +1127,10 @@ async def customer(service: Service, budget: Budget | None) -> bool:
     if budget:
         budget.new_request()
     for attempt in range(TRIES):
-        if attempt and budget and not budget.may_retry():
-            return False
+        if attempt:
+            if budget and not budget.may_retry():
+                return False
+            await asyncio.sleep(random.uniform(0, 0.1 * 2 ** attempt))
         try:
             await service.ask(asyncio.get_running_loop().time() + PATIENCE)
             return True
@@ -1080,11 +1176,119 @@ no protection        everybody some      nobody    nobody
 three protections    everybody some      everybody everybody
 ```
 
-There are three places in it that you can take over into your own programs.
+There are four places in it that you can take over into your own programs.
 
 - **`asyncio.Queue(maxsize=limit)`** and `put_nowait`. If the line is full, there is an error at once. 15 requests of 10 ms each are 0.15 seconds, which is half of the patience. Set the limit to 60, and leave out the other two protections. The service dies again. With threads, `queue.Queue(maxsize=…)` does the same.
 - **The deadline is in the line, next to the request.** So the worker can look at the clock before it begins.
-- **`Budget`** is a purse. Each new request puts in a tenth of a coin, and each retry takes out a whole one. It holds ten coins at most, so that a quiet hour doesn't pay for a storm.
+- **`Budget`** is a purse. Each new request puts in a tenth of a coin, and each retry takes out a whole one. It holds ten coins at most, so that a quiet hour doesn't pay for a storm. If your program works with threads, put a lock around its two methods.
+- **`random.uniform(0, 0.1 * 2 ** attempt)`** is the random pause before a retry. It gets longer with each attempt. You can see in the first line of the output that it doesn't save the service alone.
+
+### Two more protections, in real code
+
+A limit for each neighbor is a [semaphore](/distributed-systems/concurrency/waiting-and-signalling/) that nobody waits for. And the switch is one line at the front door. Here are both, with real threads.
+
+```python
+# This one stands alone.
+import threading
+import time
+import zlib
+from concurrent.futures import ThreadPoolExecutor
+
+
+class Neighbor:
+    """Only so many requests may wait for it. All others go on without it."""
+
+    def __init__(self, places: int) -> None:
+        self.free = threading.Semaphore(places)
+
+    def ask(self, question, otherwise):
+        if not self.free.acquire(blocking=False):
+            return otherwise  # its places are full
+        try:
+            return question()
+        except (TimeoutError, OSError):
+            return otherwise
+        finally:
+            self.free.release()
+
+
+class Door:
+    """The switch. At work, `percent` is read from a table every few seconds."""
+
+    def __init__(self) -> None:
+        self.percent = 100
+
+    def lets_in(self, customer: str) -> bool:
+        return zlib.crc32(customer.encode()) % 100 < self.percent
+
+
+def evening(places: int) -> int:
+    """100 pages a second, 10 threads. One in five asks a neighbor, who hangs."""
+    recommendations, late = Neighbor(places), []
+
+    def hangs() -> list[str]:
+        time.sleep(1)  # and then our timeout strikes
+        raise TimeoutError
+
+    def page(number: int, planned: float) -> None:
+        if number % 5 == 0:
+            recommendations.ask(hangs, otherwise=[])
+        time.sleep(0.010)  # the page itself
+        if number % 5:
+            late.append(time.monotonic() - planned > 0.3)
+
+    begins = time.monotonic()
+    with ThreadPoolExecutor(10) as pool:
+        for number in range(300):
+            planned = begins + number / 100
+            time.sleep(max(0.0, planned - time.monotonic()))
+            pool.submit(page, number, planned)
+    return 100 * sum(late) // len(late)
+
+
+if __name__ == "__main__":
+    for places in (10, 3):
+        late = evening(places)
+        words = "most are late" if late > 50 else f"{late} of 100 are late"
+        print(f"{places:2} places for the neighbor: of the others, {words}")
+    door, customers = Door(), [f"customer-{n}" for n in range(10_000)]
+    inside = {}
+    for door.percent in (20, 40):
+        inside[door.percent] = {c for c in customers if door.lets_in(c)}
+        print(f"{door.percent}%: {len(inside[door.percent])} of 10000 customers come in")
+    print("whoever was in at 20% is still in at 40%:", inside[20] <= inside[40])
+```
+
+```text
+10 places for the neighbor: of the others, most are late
+ 3 places for the neighbor: of the others, 0 of 100 are late
+20%: 2072 of 10000 customers come in
+40%: 4085 of 10000 customers come in
+whoever was in at 20% is still in at 40%: True
+```
+
+The pool has 10 threads. If the neighbor may take all 10, then nearly everybody is late, although only one page in five wants anything from it. With 3 places for the neighbor, nobody is.
+
+- **`acquire(blocking=False)`** says no at once if all places are taken. With a plain `acquire()`, the pages would wait for a place, and hold a thread while they do. Then you have gained nothing.
+- **`otherwise`** is what the page shows without the neighbor. Because it is a parameter, everybody who writes such a call must think about it.
+- **`crc32`** turns each name into a number, always the same one. So it is not a new throw of the dice for each request. The *same* customers are let in every time, and they can finish their orders. When you go from 20 to 40, all those who were in stay in. If you let in one request in five by chance, nobody would get through a shop with five pages.
+- **`percent`** must not be in the program. Put it into a table or a small file, and let each server read it every few seconds. In an outage, nobody wants to wait for a new version. And if the table can't be read, go on with the last number.
+
+A web server in front can do the same. For nginx, it looks like this. We tried it with 1,000 addresses: 223 came in, and after a change to 60%, those 223 and 219 more.
+
+```nginx
+split_clients "$remote_addr" $turned_away {
+    80%     1;
+    *       0;
+}
+
+server {
+    if ($turned_away) { return 503; }
+    # … the rest of your server
+}
+```
+
+`nginx -s reload` brings a change into effect, without a break.
 
 ### How do you say "no" on the web?
 

@@ -113,7 +113,7 @@ Who gets along with whom? Go through the pairs. One of them saves an order, the 
 
 | Pair | Side by side? |
 | --- | --- |
-| V1 and V2 | yes |
+| V1 and V2 | yes. But something is left over, see below |
 | V1 and V3 | no. V1 saves an order without cents, and V3 looks for them |
 | V1 and V4 | no, in both directions |
 | V2 and V3 | yes |
@@ -133,7 +133,19 @@ At every moment, whoever is there can read whatever is there. First the table ge
 
 Why does the copying come third, and not second? As long as one server still runs V1, it goes on saving orders without cents. If you copy before the last V1 is gone, you miss some. This is the mistake that people make most often.
 
-Behind the whole list is one rule. **Readers first, writers second.** Nobody may write the new form before everybody can read it. At the end, it is the other way round. Nobody may stop writing the old form before nobody reads it any more.
+And *which* orders do you copy? "Those without cents", most people say. That is enough only if an order never changes after it was saved. Look at a discount during the second step, while V1 and V2 stand side by side.
+
+```text
+                               price   cents
+V2 saves order 23              19.99    1999
+V1 takes 5 dollars off         14.99    1999   V1 knows nothing of cents
+copy where cents is empty      14.99    1999   it isn't empty
+V3 shows order 23                       1999   the discount is gone
+```
+
+Nobody has seen an error, and when the column `price` is dropped, the right price is gone for ever. So copy ***wherever the two don't fit together***, and not only where one of them is missing. Once is enough, because from step 2 on, every change fills in both.
+
+Behind the whole list is one rule. **Readers first, writers second.** Nobody may write *only* the new form before everybody can read it. And go on writing the old form until its last reader is gone.
 
 {% include drill.html id="ds-change-first" %}
 
@@ -166,7 +178,9 @@ So ask before each step: *can yesterday's version live with what I am going to w
 
 ### Step 9: A few customers first
 
-Tests don't find everything. Customers do, but not all of them have to help you. Give the new version to one server of a hundred, and watch it. If it makes more errors than the others, take it back. This is called a **canary**. Miners once took these birds into the mine, because a canary notices bad air before people do.
+Tests don't find everything. Customers do, but not all of them have to help you. Give the new version to one server of a hundred, and watch it. If it makes more errors than the others, or if it is slower, take it back. This is called a **canary**. Miners once took these birds into the mine, because a canary notices bad air before people do.
+
+Don't forget the time. A version that asks the database without an index may be thirty times slower, and it doesn't make a single error. With 1 of 100 servers, nobody complains. With all of them, the database goes down.
 
 How long do you have to watch? Longer than most people think.
 
@@ -195,7 +209,7 @@ else:
     show(order.price)
 ```
 
-Turn it on for your own team first, then for 1% of the customers, then for all. If something goes wrong, turn it off. That takes seconds.
+Turn it on for your own team first, then for 1% of the customers, then for all. If something goes wrong, turn it off. That takes seconds. It must always be the *same* 1%, or a customer sees another shop with every click. In exercise 8, you build `switch_is_on`. It is one line.
 
 But don't think that there is no in-between now. Each server looks at the switch every few seconds, and not all at the same moment. For this time, both ways run side by side again. A switch makes the in-between short. It doesn't remove it, so the small steps from above are still needed.
 
@@ -207,8 +221,12 @@ The database is full. It has to move to a bigger machine, and orders keep coming
 
 1. **Copy.** 1 TB at 50 MB a second takes 5.6 hours. All this time, customers write to the *old* place, 2 MB a second.
 2. **Catch up.** In 5.6 hours, 40 GB have changed. Copy these. It takes 13 minutes, and in the meantime, 1.6 GB change. Copy these, too. Each time, it is 25 times less.
-3. **Stop for a moment.** When the rest takes less than a second, refuse to write, copy the rest, and compare both places.
+3. **Stop for a moment.** When the rest takes less than a second, refuse to write, and copy the rest.
 4. **Change over.** From now on, the new place takes the orders, and the old one refuses them.
+
+How do you know *which* 40 GB have changed? The database writes it down anyway, in its own [log](/distributed-systems/scaling/the-log/). Remember the place in the log at which the copying began, and afterwards, play everything from there. The new machine does the same as a [follower](/distributed-systems/replication/leader-follower/), so in practice, you often make it one, and change over when it has caught up.
+
+And how do you know that nothing is missing? In the pause, there is only time for one question: have both places arrived at the same entry of the log? Reading everything takes 5.6 hours. So do that *before* the pause, while customers go on writing. Take portions of 1,000 rows, and compute a checksum of each one in both places, which is a short number made from all of its content. Where they differ, look again a minute later. Perhaps somebody was just changing it.
 
 Don't forget the second half of the last point. There is always a server that hasn't heard of the move. If the old place still says yes to it, its orders are lost. This is the client that fell asleep, from [Locks and Leases](/distributed-systems/consensus/locks-and-leases/). It isn't enough to tell everybody the new address. The old place has to say *no*.
 
@@ -404,7 +422,7 @@ for what in dict.fromkeys(way):
 - The safe way has 14 steps, and it is the one from Step 6: add, V2, copy, V3, V4, drop. Nobody has told the program.
 - Look at the line `V2 -> V4`. The program has found the shortcut that you were looking for in the visual. In practice, do it without the shortcut. Three clean updates are easier to follow.
 - For 1, 2 and 10 servers, it needs 5, 8 and 32 steps.
-- Break it on purpose: take `V3` out of `VERSIONS`. The search returns `None`. With V1, V2 and V4 alone, there is *no* safe way, in whatever order you do it.
+- Break it on purpose: take `V3` out of `VERSIONS`. The search returns `None`, and the `assert` stops the program. With V1, V2 and V4 alone, there is *no* safe way, in whatever order you do it.
 - Copy too early. Play the steps "add the column cents", "V1 -> V2", "copy price to cents", three times "V1 -> V2", and then "V2 -> V3" by hand, as in the direct way. The trouble comes with the last one: "V3 finds an order without cents".
 
 ### Take it further
@@ -416,8 +434,10 @@ Each exercise has its result in brackets. The solutions are below.
 3. **Who goes first?** Now it is a queue and not a table. Two servers write jobs into it, and two workers read them. The field `price` shall become `cents`. Let the search find the order. (Workers, shop, wait until the line is empty, workers again: 7 steps)
 4. **How long does the canary have to sing?** Normally, 1 of 1,000 requests fails. After *n* requests, you expect *n* ÷ 1,000 errors. Stop the update if there are more than that, plus three times the square root of it. How often does this stop a good version, one with twice as many errors, and one with ten times as many? Try 100 to 100,000 requests. (At 1,000 requests: 0%, 5% and 97%. At 40,000: 0%, 99% and 100%)
 5. **How long does it take to move?** Work out Step 11 for 1 TB that is copied at 50 MB a second. Customers change 2, 10, 40 or 60 MB a second. When is the rest small enough for a pause of less than a second? (After 5.8, 6.9 and 27.8 hours. With 60, never)
-6. **Something that you can't copy.** A shop stores passwords as an old, weak hash (SHA-1). It wants a strong one (scrypt). Nobody knows the passwords, so nobody can copy them into the new form. Write a login that moves everybody over. What do you do with those who don't come back for years? (On the first evening, no weak hash is left in the table)
+6. **Something that you can't copy.** A shop stores passwords as an old, weak hash (SHA-1). It wants a strong one (scrypt). (A *hash* is a fingerprint. You can work it out from the password, but not the other way round. So a thief who steals the table has to guess, one password after the other. With SHA-1, a computer makes billions of guesses a second. scrypt is slow on purpose, and needs a lot of memory.) Nobody knows the passwords, so nobody can copy them into the new form. Write a login that moves everybody over. What do you do with those who don't come back for years? (On the first evening, no weak hash is left in the table)
 7. **A goodbye with an end.** A server says goodbye while two orders are inside. One takes half a second, the other one a minute. Wait for one second at most. (The first one gets its answer, and one is cut off)
+8. **A switch for 1%.** Build `switch_is_on(name, customer)`. It is on for 1 of 100 customers, always for the same ones. If you turn it up to 10%, those of the first 1% must stay in. And another switch must hit other customers, or the same poor people try out everything. (Of 100,000 customers, about 1,000, and then about 10,000. About 10 of them meet both switches at 1%)
+9. **Orders that change.** Teach the search that a server can also *change* an order. If it doesn't fill in a column, the old number is left there. Is there a safe way if you copy only where the cents are missing? And if you copy wherever the two don't fit? (No. And yes, with 14 steps)
 
 <details class="check" markdown="1">
 <summary>Hints: where do you begin?</summary>
@@ -425,10 +445,12 @@ Each exercise has its result in brackets. The solutions are below.
 - **Exercise 1.** `reads` is a tuple, and `trouble` is happy if *one* of these columns is filled. So a version may look into two columns, one after the other.
 - **Exercise 2.** `safe_way` takes a function that says whether you have arrived. Here, that is "all servers run V1", whatever the table looks like. The steps are played as in the direct way: `dict(moves(shop))[what]`.
 - **Exercise 3.** `safe_way` can stay as it is. It needs a new state, and new versions of `an_hour_later`, `trouble` and `moves`. Now there are writers that read nothing, and readers that write nothing. One of the moves is "wait until the line is empty".
-- **Exercise 4.** You don't have to throw 100,000 dice for each try. The number of rare events in a large number of tries follows the *Poisson distribution*. Multiply random numbers until the product falls below e<sup>−average</sup>, and count how many you needed.
+- **Exercise 4.** You don't have to throw 100,000 dice for each try. Errors come by chance, like the customers on [Waiting and Capacity](/distributed-systems/operations/waiting-and-capacity/), on average one in every 1,000 requests. `random.expovariate(0.001)` tells you how many requests it takes until the next one. Jump from error to error.
 - **Exercise 5.** A loop with one number, `todo`. What is there to do after a round? The time of this round × what customers change per second.
-- **Exercise 6.** Python has `hashlib.scrypt`. Store the kind of the hash next to it. For those who don't come back: what do you know about them, although you don't know their password?
+- **Exercise 6.** Python has `hashlib.scrypt`. Store the kind of the hash next to it. `salt` is a random number that is stored next to it, so that two people with the same password don't have the same hash. The other numbers, `n=2**14, r=8, p=1`, say how much work and memory one guess costs. For those who don't come back: what do you know about them, although you don't know their password?
 - **Exercise 7.** Count how many are inside, with a lock. `process_request_thread` is the method that runs once for each request.
+- **Exercise 8.** `hashlib.sha256` turns a text into a large number, always into the same one. What has to be in the text, so that two switches don't hit the same people?
+- **Exercise 9.** So far, a kind of order is a set of columns, `{"price", "cents"}`. Now each column is either right or out of date: `{("price", "right"), ("cents", "old")}`. Change `an_hour_later`, `trouble` and the copying in `moves`.
 
 </details>
 
@@ -579,7 +601,7 @@ Readers first, then writers. Then wait until the oldest thing is gone, and clean
 ```python
 # This one stands alone.
 import random
-from math import exp, sqrt
+from math import sqrt
 
 NORMAL = 0.001  # 1 of 1,000 requests fails, on every day
 
@@ -588,10 +610,9 @@ def errors(requests: int, rate: float) -> int:
     """How many of so many requests fail, if chance decides?"""
     if requests * rate > 200:  # many: a bell curve is quick, and good enough
         return round(random.gauss(requests * rate, sqrt(requests * rate)))
-    count, chance = 0, random.random()
-    left = exp(-requests * rate)
-    while chance > left:
-        count, chance = count + 1, chance * random.random()
+    count, at = 0, random.expovariate(rate)  # which request is the next to fail?
+    while at <= requests:
+        count, at = count + 1, at + random.expovariate(rate)
     return count
 
 
@@ -612,7 +633,7 @@ if __name__ == "__main__":
 
 ```text
 requests   nothing wrong   twice the errors   ten times
-     100             1%                 2%          26%
+     100             0%                 2%          26%
    1,000             0%                 5%          97%
   10,000             0%                53%         100%
   40,000             0%                99%         100%
@@ -798,6 +819,123 @@ The patience should be a little shorter than what the platform gives you. In Kub
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Solution 8: a switch for 1%</summary>
+
+```python
+# This one stands alone.
+from hashlib import sha256
+
+# At work, this is a table that each server reads every few seconds.
+percent = {"show cents": 1, "new search": 1}
+
+
+def switch_is_on(name: str, customer: str) -> bool:
+    mixed = sha256(f"{name}:{customer}".encode()).digest()
+    return int.from_bytes(mixed[:8], "big") % 100 < percent.get(name, 0)
+
+
+if __name__ == "__main__":
+    customers = [f"customer-{n}" for n in range(100_000)]
+    first = {c for c in customers if switch_is_on("show cents", c)}
+    other = {c for c in customers if switch_is_on("new search", c)}
+    percent["show cents"] = 10
+    later = {c for c in customers if switch_is_on("show cents", c)}
+    print(f"1%: {len(first)}, 10%: {len(later)}")
+    print("all of the first ones are still in:", first <= later)
+    print("in both switches:", len(first & other))
+    print("a switch that nobody knows:", switch_is_on("free beer", "Ada"))
+```
+
+```text
+1%: 1019, 10%: 9881
+all of the first ones are still in: True
+in both switches: 8
+a switch that nobody knows: False
+```
+
+Each customer has a fixed number from 0 to 99, and the switch is on for all numbers below the limit. If the limit rises, nobody drops out. Nothing has to be stored for each customer, and all servers come to the same result without asking each other. The name of the switch is in the text, so that everybody gets another number for each switch.
+
+A switch that nobody knows is *off*. If the table can't be read, the old way goes on. And when the new way is on for everybody, take the switch and the old way out of the program. Knight Capital had forgotten one for nine years.
+
+On the [page before](/distributed-systems/operations/overload/#two-more-protections-in-real-code), the same idea stood at the front door and turned customers away. There, `crc32` was good enough. With two switches, it isn't. We tried it, and 32 customers met both of them instead of 10. `crc32` was made to find broken messages, not to mix.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 9: orders that change</summary>
+
+```python
+# Goes below the program from "In code".
+def saved_by(version: Version, before: frozenset = frozenset()) -> frozenset:
+    """An order after this version has saved it. `before`: what it was like."""
+    left_over = {column for column, _ in before} - version.writes
+    return frozenset({(column, "right") for column in version.writes}
+                     | {(column, "old") for column in left_over})
+
+
+def an_hour_later(shop: Shop) -> Shop:
+    """Every server has written new orders, and changed some of each kind."""
+    orders = set(shop.orders)
+    for version in shop.servers:
+        orders.add(saved_by(version))
+        orders |= {saved_by(version, order) for order in shop.orders}
+    return Shop(shop.servers, shop.columns, frozenset(orders))
+
+
+def trouble(shop: Shop) -> str | None:
+    for version in shop.servers:
+        shows = version.reads[0]
+        if not {shows, *version.writes} <= shop.columns:
+            return f"{version.name} uses a column that isn't there"
+        for order in shop.orders:
+            if (shows, "right") not in order:
+                return f"{version.name} shows no price, or an old one"
+    return None
+
+
+moves_before = moves
+only_missing = True
+
+
+def copied(order: frozenset) -> frozenset:
+    price, cents = (dict(order).get(column) for column in ("price", "cents"))
+    if price is None or (only_missing and cents):
+        return order
+    return frozenset({("price", price), ("cents", price)})
+
+
+def moves(shop: Shop) -> Iterator[tuple[str, Shop]]:
+    for what, after in moves_before(shop):
+        if what.startswith("copy"):
+            orders = frozenset(copied(order) for order in shop.orders)
+            after = Shop(shop.servers, BOTH, orders)
+        elif what.startswith("drop"):
+            after = Shop(shop.servers, NEW, frozenset(
+                frozenset(part for part in order if part[0] == "cents")
+                for order in shop.orders))
+        yield what, after
+
+
+if __name__ == "__main__":
+    start = Shop((V1,) * 4, OLD, frozenset({saved_by(V1)}))
+    for only_missing in (True, False):
+        way = safe_way(start, lambda shop: shop.servers == (V4,) * 4
+                       and shop.columns == NEW)
+        print("copy where cents is missing:" if only_missing
+              else "copy where they don't fit:  ",
+              f"{len(way)} steps" if way else "there is no safe way")
+```
+
+```text
+copy where cents is missing: there is no safe way
+copy where they don't fit:   14 steps
+```
+
+The recipe that most people know loses data as soon as orders can change, and the search proves it: whatever you do, and in whatever order, a V3 finds an order with old cents. One word in the copying makes the difference.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">
@@ -942,7 +1080,7 @@ the safe way has 14 steps
 
 ## At work: the same change, on a real table
 
-Four threads are the servers now, and `sqlite3` holds the orders. All the time, new orders come in and old ones are shown. The program knows the right price of every order, so it can tell what a customer would notice.
+Four threads are the servers now, and `sqlite3` holds the orders. All the time, new orders come in, some of them are changed, and others are shown. The program knows the right price of every order, so it can tell what a customer would notice.
 
 ```python
 # This one stands alone.
@@ -967,14 +1105,15 @@ class Shop:
     def __init__(self, path: Path, orders: int):
         self.path, self.open = path, True
         self.wanted, self.running = ["V1"] * 4, ["V1"] * 4
-        # The number of each order, and what it really costs, in cents.
-        self.right = [(order, random.randrange(99, 9999)) for order in range(orders)]
+        self.numbers = list(range(orders))
+        self.right = {n: random.randrange(99, 9999) for n in self.numbers}  # in cents
+        self.one_by_one = threading.Lock()
         self.problems: set[str] = set()
         self.db = self.connect()
         self.db.execute("PRAGMA journal_mode = WAL")  # readers don't wait for writers
         self.db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, price REAL)")
         self.db.execute("BEGIN")
-        for order, cents in self.right:
+        for order, cents in self.right.items():
             self.db.execute("INSERT INTO orders VALUES (?, ?)", (order, cents / 100))
         self.db.execute("COMMIT")
         self.threads = [threading.Thread(target=self.serve, args=(i,)) for i in range(4)]
@@ -984,42 +1123,52 @@ class Shop:
     def connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.path, isolation_level=None, timeout=10)
 
+    def recent_order(self) -> int:
+        return random.choice(self.numbers[-20:])
+
     def serve(self, i: int) -> None:
-        db, order = self.connect(), 1_000_000 * (i + 1)
+        db, new = self.connect(), 1_000_000 * (i + 1)
         while self.open:
             self.running[i] = self.wanted[i]
             reads, writes = VERSIONS[self.running[i]]
-            names, values = ", ".join(writes), ", ".join(":" + column for column in writes)
-            order += 1
-            cents = random.randrange(99, 9999)
+            new += 1
             try:
-                # A new order comes in ...
-                db.execute(
-                    f"INSERT INTO orders (id, {names}) VALUES (:id, {values})",
-                    {"id": order, "price": cents / 100, "cents": cents},
-                )
-                self.right.append((order, cents))
-                # ... and somebody looks at an order, mostly at a new one.
-                some, right = random.choice(random.choice([self.right, self.right[-50:]]))
-                found = db.execute(f"SELECT {reads} FROM orders WHERE id = ?", (some,))
-                (shown,) = found.fetchone()
-                if shown is None:
-                    self.problems.add("a customer sees no price")
-                elif shown != (right if reads == "cents" else right / 100):
-                    self.problems.add("a customer sees a wrong price")
+                with self.one_by_one:  # so that there is always one right price
+                    # A new order comes in ...
+                    db.execute("INSERT INTO orders (id) VALUES (?)", (new,))
+                    self.numbers.append(new)
+                    self.save(db, new, writes)
+                    # ... another recent one gets a new price ...
+                    self.save(db, self.recent_order(), writes)
+                    # ... and somebody looks at one.
+                    self.look(db, self.recent_order(), reads)
             except sqlite3.Error as error:
                 self.problems.add(str(error))
             time.sleep(0.001)
         db.close()
+
+    def save(self, db: sqlite3.Connection, order: int, writes: list[str]) -> None:
+        cents = self.right[order] = random.randrange(99, 9999)
+        values = {"price": cents / 100, "cents": cents, "id": order}
+        columns = ", ".join(f"{column} = :{column}" for column in writes)
+        db.execute(f"UPDATE orders SET {columns} WHERE id = :id", values)
+
+    def look(self, db: sqlite3.Connection, order: int, reads: str) -> None:
+        row = db.execute(f"SELECT {reads} FROM orders WHERE id = ?", (order,)).fetchone()
+        right = self.right[order]
+        if row[0] is None:
+            self.problems.add("no price")
+        elif row[0] != (right if reads == "cents" else right / 100):
+            self.problems.add("a wrong price")
 
     def update_to(self, version: str) -> None:
         for i in range(4):  # one server after the other
             self.wanted[i] = version
             while self.running[i] != version:  # is the old version really gone?
                 time.sleep(0.001)
-            time.sleep(0.03)
+            time.sleep(0.1)
 
-    def copy_old_orders(self, portion: int = 1000) -> None:
+    def copy_old_orders(self, which: str, portion: int = 1000) -> None:
         last = -1
         while True:
             rows = self.db.execute(
@@ -1030,7 +1179,7 @@ class Shop:
             first, last = rows[0][0], rows[-1][0]
             self.db.execute(
                 "UPDATE orders SET cents = round(price * 100)"
-                " WHERE id BETWEEN ? AND ? AND cents IS NULL", (first, last)
+                f" WHERE id BETWEEN ? AND ? AND {which}", (first, last)
             )
             time.sleep(0.001)  # let the customers through
 
@@ -1040,47 +1189,60 @@ class Shop:
             thread.join()
         in_table = dict(self.db.execute("SELECT id, cents FROM orders"))
         self.db.close()
-        lost = any(in_table[order] != cents for order, cents in self.right)
-        noticed = ", ".join(sorted(self.problems)) or "nobody has noticed anything"
-        prices = "some prices are lost for ever" if lost else "all prices are right"
-        return f"{noticed}, and {prices}"
+        lost = sum(in_table[n] != cents for n, cents in self.right.items())
+        seen = " and ".join(sorted(self.problems)) or "nothing"
+        return f"customers noticed {seen}. Lost for ever: {'some' if lost else 'no'} prices"
 
 
-def directly(shop: Shop) -> None:
+EMPTY = "cents IS NULL"
+DOES_NOT_FIT = "cents IS NOT round(price * 100)"
+
+
+def directly(shop: Shop, which: str) -> None:
     shop.db.execute("ALTER TABLE orders ADD COLUMN cents INTEGER")
-    shop.copy_old_orders()
+    shop.copy_old_orders(which)
     shop.update_to("V4")
     shop.db.execute("ALTER TABLE orders DROP COLUMN price")
 
 
-def in_small_steps(shop: Shop) -> None:
+def in_small_steps(shop: Shop, which: str) -> None:
     shop.db.execute("ALTER TABLE orders ADD COLUMN cents INTEGER")
     shop.update_to("V2")
-    shop.copy_old_orders()
+    shop.copy_old_orders(which)
     shop.update_to("V3")
     shop.update_to("V4")
     shop.db.execute("ALTER TABLE orders DROP COLUMN price")
 
 
 if __name__ == "__main__":
-    for way in (directly, in_small_steps):
+    for name, way, which in (
+        ("directly", directly, EMPTY),
+        ("in small steps, and copy where cents is empty", in_small_steps, EMPTY),
+        ("in small steps, and copy where they don't fit", in_small_steps, DOES_NOT_FIT),
+    ):
         with tempfile.TemporaryDirectory() as folder:
             shop = Shop(Path(folder) / "shop.db", orders=20_000)
-            way(shop)
+            way(shop, which)
             time.sleep(0.1)
-            print(f"{way.__name__.replace('_', ' ')}: {shop.close()}")
+            print(f"{name}\n   {shop.close()}")
 ```
 
 ```text
-directly: a customer sees no price, and some prices are lost for ever
-in small steps: nobody has noticed anything, and all prices are right
+directly
+   customers noticed a wrong price and no price. Lost for ever: some prices
+in small steps, and copy where cents is empty
+   customers noticed nothing. Lost for ever: some prices
+in small steps, and copy where they don't fit
+   customers noticed nothing. Lost for ever: no prices
 ```
 
 Three things in it are worth taking along.
 
 - **`while self.running[i] != version`.** The program doesn't believe that an update has worked. It waits until each server *says* that it runs the new version. Leave these two lines out, and once in a while the column is dropped while the last V3 is still at work. In a real shop, let every server show its version on a page such as `/version`, and ask all of them before the next step. That would have saved Knight Capital.
 - **`copy_old_orders` works in portions** of 1,000, with a pause after each one. One large `UPDATE` locks out everybody who wants to write.
-- **`AND cents IS NULL`.** So the copying can be stopped and started again, and it never overwrites what a V2 has written.
+- **`cents IS NOT round(price * 100)`.** This line decides whether a price gets lost. The second way in the output does everything right, except for this. It repairs only what is empty, and a price that V1 has changed after V2 stays wrong. In our runs, about 10 of 23,000 prices were lost in this way. Look at the word *nothing* before it. Nobody has seen a wrong price while the program was running, because people look at new orders, and these are older. You would find out months later. (`IS NOT` in SQLite also finds the empty ones. In PostgreSQL, write `IS DISTINCT FROM`.) And because it finds only what doesn't fit, you can stop the copying and start it again at any time.
+
+Notice that the database compares and copies in *one* command. If your program reads a price, computes, and writes the cents with a second command, then a customer can get in between, and you overwrite the newer price with the older one. Then the second command needs one condition more: *only if the price is still the one that I have read.*
 
 ### What stands still, and for how long?
 
@@ -1313,6 +1475,11 @@ If you say nothing about the first two numbers, a quarter of the servers may be 
 <details class="check">
 <summary>A colleague renames a column at night. It takes one second, and right after that, all servers are updated. What goes wrong?</summary>
 <p>From that second until its update, each server uses a name that isn't there, and all its customers get errors. If the update takes ten minutes, so do the errors. And there is no way back without renaming again. Add a new column instead, and take the small steps.</p>
+</details>
+
+<details class="check">
+<summary>Customers can change their address. You split the column "address" into "street" and "city", bring out a version that writes all three, and then fill in the new columns where they are empty. Whose address gets lost?</summary>
+<p>The one of customers whose address was first saved by a new server, and changed after that by an old one, before the update was through. The new columns aren't empty then, but out of date. Fill them in wherever they don't fit the old column, and only after the last old server is gone.</p>
 </details>
 
 <details class="check">

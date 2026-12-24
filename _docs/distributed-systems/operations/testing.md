@@ -63,7 +63,7 @@ run 5   ✓    ✓     ✓     ✓
 
 After every run, they ask the same two questions. Does the program say what is true? And is the old data still there? Nobody has to know in advance which step is the dangerous one. You just try them all, and when a run gets through to the end, you know that you have.
 
-[At work](#at-work-a-disk-that-is-full) does this with a real file. There are three ways to save it, and the most common one loses everything.
+[At work](#at-work-a-disk-that-is-full) does this with a real file. There are three ways to save it, and the most common one loses everything. Right after it, you find [the same for everything that isn't a file](#every-call-fails-once), in 15 lines that you can take along.
 
 ### Step 3: Why it never happens to you
 
@@ -79,7 +79,7 @@ shop       payments        bank
  |<-- 4 paid ---|            |
 ```
 
-Say that one message in 10,000 gets lost, or comes so late that nobody is waiting for it any more. Only trouble with message 2 or 3 can lead to a double charge. (You will see why in Step 7.) If you count all of it, it hits one order in 6,700. With 80 orders a day, that is one in three months.
+Say that one message in 10,000 gets lost, or comes so late that nobody is waiting for it any more. Three kinds of trouble lead to a double charge: message 2 is slow, message 3 is slow, or message 3 gets lost. (You will see why in Step 7.) If half of the trouble is "slow" and the other half "lost", then each of the three hits one order in 20,000. Together, that is one in 6,700. With 80 orders a day, it is one in three months.
 
 And your twenty tries? To see something with some certainty that happens once in *n* tries, you need about 3 × *n* tries. You know this number from the [canary](/distributed-systems/operations/changing-a-running-system/#step-9-a-few-customers-first). So you would need 20,000 orders. At one a minute, that is two weeks, day and night.
 
@@ -198,7 +198,7 @@ Don't look at the code. Look at what somebody would complain about, or at what t
 
 For the last two, wait until it is calm. While messages are still on their way, a copy may lag behind. So stop the trouble, let the clock run on for a while, and then look. (For a line that grows, do the same: [go over the limit, go back, and see](/distributed-systems/operations/overload/#limits) whether it comes back by itself.)
 
-A sentence can also be too strong. "The shop has its answer within two seconds" sounds good, but 960 of the 2,049 evenings break it, and in none of them has the program done anything wrong. The messages were lost. Nobody reads such alarms for long. "Within four seconds, if at most three messages go wrong" holds in all of them.
+A sentence can also be too strong. "The shop has its answer within two seconds" sounds good, but even with repair 3, 960 of the 2,049 evenings break it, and in none of them has the program done anything wrong. The messages were lost. Nobody reads such alarms for long. "Within four seconds, if at most three messages go wrong" holds in all of them.
 
 {% include drill.html id="ds-test-invariant" %}
 
@@ -261,7 +261,7 @@ It isn't chaos at all. It has rules:
 - **"It was green when I ran it again."** A test that is red once in a hundred runs has found something, and for free. Find out what comes from the outside, take it into your hands, and make it red every time.
 - **"All lines are covered."** Two evenings are enough to run every line of our `Payments`: one without trouble, and one in which message 4 gets lost. Both end well. The mistake isn't in a line. It is in the *order* of the lines.
 - **"You need a big system to see it."** Nearly all of the 198 failures could be shown with three machines or fewer. What they needed was a certain order of events, and that is a question of control and not of size.
-- **"A simulation is just mocks."** A mock says what you *expect* the other side to do. Here, the real shop, the real payment service and a model of the bank all run. The test only decides about messages and time.
+- **"A simulation is just mocks."** A *mock* is a stand-in for something in a test. You tell it, "when somebody asks you for a charge, say yes". So it does what you *expect* the other side to do. Here, the real shop, the real payment service and a model of the bank all run. The test only decides about messages and time.
 - **"It has run for a week under chaos, so it is right."** A real evening takes real seconds, so a week isn't as much as it sounds. And when something does go wrong, you can't repeat it.
 - **"The idea has been checked, so the system is right."** The idea and the program are two different things, made by different hands.
 
@@ -389,6 +389,8 @@ class Payments:
 
 The shop asks, and looks again after a second. If it has no answer by then, it asks once more, up to four times.
 
+What is this `answer` that is handed from one to the next? It is the return address on the letter. The one who gets the message calls `answer` when it is done, and so the reply finds the one who has asked. Because the reply must travel as well, it is handed to `send`.
+
 `Payments` keeps its notes in `paid`. It looks into them first, asks the bank only if there is nothing, and makes its note when the answer comes. Each line of it looks right.
 
 All three get the world handed in. None of them looks at a real clock or throws real dice. That is the only condition for a program that shall be tested like this.
@@ -512,30 +514,31 @@ for name, payments, bank in (
 - The shortest plan is `{2: "slow"}`, with eight messages. The bank says "charged" twice.
 - The table shows 689, 243, 474 and 0 complaints, each in another column.
 - Break it on purpose: let `Payments` ask the bank without looking into its notes. Then 1,215 of the 2,049 evenings charge twice. So the search isn't blind.
-- Break the world on purpose: remove `self.number` from the entries in `after`. Python stops with a `TypeError`, as soon as two things are due at the same time. It doesn't know which one is smaller. With a number, it does.
 
 ### Take it further
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **A shorter story.** Write `shorter(plan)`: it takes away one fault after the other, as long as the complaint stays the same. Try it with seed 2, and then with all bad seeds up to 1,000. (Seed 2: only message 3 is left. Of 286 bad seeds, 32 had a single fault before, and 238 afterwards)
+1. **A shorter story.** Write `shorter(plan)`: it goes through the faults once, and takes each one away if the complaint stays the same without it. Try it with seed 2, and then with all bad seeds up to 1,000. (Seed 2: only message 3 is left. Of 286 bad seeds, 32 had a single fault before, and 238 afterwards)
 2. **A fourth repair.** Before payments charges the card, it asks the bank whether order 42 is paid already. The bank answers yes or no. Let the search go through all plans, first with lost messages only, and then with slow ones, too. (0 of 299, and 445 of 2,049)
-3. **A crash.** Give the world a third kind of trouble. After a message with "crash", `Payments` starts again and has forgotten everything. Which of the versions survives? Combine each crash with up to one other fault. (276 plans. As it is: 58 bad ones. In progress: 49. Pass it on: 0)
+3. **A crash.** Give the world a third kind of trouble. After a message with "crash", `Payments` starts again and has forgotten everything. It doesn't even know that it has asked the bank for something, so an answer to an old question means nothing to it. Which of the versions survives? Combine each crash with up to one other fault. (276 plans. As it is: 80 bad ones. In progress: 70. Pass it on: 0)
 4. **Another program in the same world.** A lock server gives away a lock for two seconds, with a number that grows. Two programs ask for it, and each one writes once. Must hold: the numbers of the writes never go back. Then let the storage look at the number. (179 of 2,049, and then 0)
 5. **Foreign dice.** Let the shop wait a random time between 0.5 and 1.5 seconds before it asks again, with `random.random()` and not with the dice of the plan. Run every bad seed a second time. (Nearly every story is another one, and about a dozen of 290 bad seeds are suddenly fine)
 6. **Be a customer.** A value lives on two machines. Writes go to the first one, which confirms them and passes them on. Reads go to the second one. Write down only what the customers see, and find an evening in which a read brings something old. (2 of 25 plans with up to one fault)
 7. **A real cable.** Write a small program that listens on a port and passes everything on to a real web server, and the answers back. It swallows every third answer. Send ten orders through it, with a shop that asks again. (14 charges)
+8. **Eight evenings, all of them fine.** Below, under [Every call fails once](#every-call-fails-once), a shop goes wrong in 5 of 8 evenings. Repair it. You may change what it says to the customer, and you may write a `clean_up` that runs a minute later. The bank can be asked whether an order is paid. What must hold in the end: money is taken only for orders that are done, nobody is told "try again" after paying, and nobody waits for a mail that never comes. (Afterwards, none of the 8 goes wrong. In two of them, the customer gets the mail twice)
 
 <details class="check" markdown="1">
 <summary>Hints: where do you begin?</summary>
 
 - **Exercise 1.** Go through a copy of the plan's numbers, because you change the plan while you go. Compare `evening(without)[0]` with the complaint of the whole plan.
 - **Exercise 2.** You need a new method in the bank, `look(key, answer)`. It sends back yes or no. `Payments.pay` only asks, and decides when the answer comes.
-- **Exercise 3.** Let `Crashing` be a kind of `World` whose `send` looks for "crash" in the plan. Calling `payments.__init__(...)` again empties its memory. An answer that is on its way to the dead program must not arrive: throw it out of `to_do`.
+- **Exercise 3.** Let `Crashing` be a kind of `World` whose `send` looks for "crash" in the plan. Calling `payments.__init__(...)` again empties its memory. For the old answers, count the lives of `Payments`. When it asks the bank, wrap the return address into a function that remembers in which life the question was asked, and does nothing in a later one.
 - **Exercise 4.** The invariant is short: `writes == sorted(writes)`.
 - **Exercise 5.** Compare the whole story, not only the complaint.
 - **Exercise 6.** A read is wrong if it *began* after the end of a write, and still brought something older.
 - **Exercise 7.** `asyncio.start_server` calls your function for each connection. Read the whole answer from the server, and then decide whether to write it to the customer.
+- **Exercise 8.** Before the charge, a failure is harmless. After it, you don't know. So the answer to the customer must be another one. And look at the order of the steps: what does an order that is still "new" tell you after a minute?
 
 </details>
 
@@ -647,14 +650,25 @@ class Crashing(World):
     """One more kind of bad luck: payments crashes and starts again."""
 
     payments: Payments
+    life = 1
 
     def send(self, text: str, to: Callable, *args) -> None:
+        if text.startswith("payments -> bank"):
+            *question, answer = args
+            args = (*question, self.for_this_life(answer))
         super().send(text, to, *args)
         if self.plan.get(self.messages) == "crash":
             self.payments.__init__(self, self.payments.bank)  # an empty memory
-            # An answer to a dead program reaches nobody.
-            self.to_do = [due for due in self.to_do if due[2].__name__ != "charged"]
-            heapq.heapify(self.to_do)
+            self.life += 1
+
+    def for_this_life(self, answer: Callable) -> Callable:
+        """After a crash, nobody knows any more what this answer belongs to."""
+        born = self.life
+
+        def careful(*args) -> None:
+            if self.life == born:
+                answer(*args)
+        return careful
 
 
 def evening_with_crash(plan: Plan, payments: type, bank: type) -> str | None:
@@ -684,8 +698,8 @@ if __name__ == "__main__":
 
 ```text
 276 plans   charged twice  never charged  no answer
-as it is               58              0          0
-in progress            33              0         16
+as it is               80              0          0
+in progress            53              0         17
 pass it on              0              0          0
 ```
 
@@ -783,6 +797,8 @@ CarefulStorage: 0 of 2049 plans go wrong
 The world doesn't mind which programs run in it. Here, A gets the lock, and its write is slow. After two seconds, B gets the lock and writes. Then the old write of A arrives and destroys the work of B.
 
 It is the story from [Locks and Leases](/distributed-systems/consensus/locks-and-leases/), and the search has found it alone. The storage that looks at the number refuses the old write.
+
+With two programs in one world, you can also see why `World.after` puts a number into its list. Here, two things are due at 1.0: A wants to look again, and so does B. Take the number out, in `after` and in `run`, and Python stops with a `TypeError`. `heapq` compares the entries, the times are equal, so it goes on and compares two functions, and it can't say which one is smaller.
 
 </details>
 
@@ -992,6 +1008,84 @@ charged twice: ['order 3', 'order 5', 'order 7', 'order 9']
 Every third connection loses its answer. The shop asks again, and the server charges again. So four of the ten customers pay twice, and neither the shop nor the server has been changed. They don't even know that there is a cable.
 
 To test your own program, give it the port of the cable instead of the port of the server. With a different `connection`, the cable can also wait for some seconds, or cut the connection after half of the answer. The server must close the connection after each answer, as this one does. For others, you have to pass on the answer while it comes.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Solution 8: eight evenings, all of them fine</summary>
+
+```python
+# Goes below the program from "Every call fails once".
+def careful_order(order: str, world: World, outside: Outside) -> str:
+    try:
+        outside.call(world.save, order, "new")
+    except ConnectionError:
+        return "sorry, please try again"  # no money has been touched
+    try:
+        outside.call(world.charges.append, order)
+        outside.call(world.mails.append, "your order is on its way")
+        outside.call(world.save, order, "done")
+    except ConnectionError:
+        return "we are checking it, and will write to you"
+    return "thank you"
+
+
+def clean_up(world: World) -> None:
+    """A minute later. Whatever is still "new" got stuck somewhere."""
+    for order, state in list(world.orders.items()):
+        if state == "new":
+            if order in world.charges:  # ask the bank, don't guess
+                world.mails.append("your order is on its way")
+                world.save(order, "done")
+            else:
+                world.mails.append("it didn't work, please order again")
+                world.save(order, "cancelled")
+
+
+def complaints(says: str, world: World) -> str | None:
+    done = world.orders.get("42") == "done"
+    if len(world.charges) != done:
+        return "money and orders don't fit together"
+    if world.charges and "try again" in says:
+        return "money taken, and the customer shall try again"
+    if "write to you" in says and not world.mails:
+        return "the customer waits for a mail that never comes"
+    return None
+
+
+if __name__ == "__main__":
+    for n in range(1, 5):
+        for after_work in (False, True):
+            world = World()
+            says = careful_order("42", world, Outside(n, after_work))
+            clean_up(world)
+            state = world.orders.get("42", "not there")
+            when = "after " if after_work else "before"
+            print(f"call {n}, {when}: order {state}, "
+                  f"{len(world.charges)} paid, {len(world.mails)} mails, "
+                  f"{complaints(says, world) or 'fine'}")
+```
+
+```text
+call 1, before: order not there, 0 paid, 0 mails, fine
+call 1, after : order cancelled, 0 paid, 1 mails, fine
+call 2, before: order cancelled, 0 paid, 1 mails, fine
+call 2, after : order done, 1 paid, 1 mails, fine
+call 3, before: order done, 1 paid, 1 mails, fine
+call 3, after : order done, 1 paid, 2 mails, fine
+call 4, before: order done, 1 paid, 2 mails, fine
+call 4, after : order done, 1 paid, 1 mails, fine
+```
+
+There are three thoughts in it, and you can use each of them elsewhere.
+
+- **Before the money, say sorry. After it, say that you don't know.** An error from the bank doesn't mean "no". So the customer gets the only true answer.
+- **The last step is the note "done".** Whatever isn't done after a minute got stuck somewhere, and `clean_up` finds it. If "done" came before the mail, a lost mail would never be noticed.
+- **`clean_up` asks the one who knows.** It doesn't charge again and doesn't give up. It looks at the list of the bank.
+
+Two customers get the mail twice, because the mail service can't be asked. Better twice than never. You know this choice from [Work Queues](/distributed-systems/scaling/work-queues/).
+
+And it isn't the end. Here, only one thing goes wrong in each evening. `clean_up` itself can fail, and a slow request can reach the bank *after* somebody has looked. For that, you need the search over all plans, and a payment that carries an end date.
 
 </details>
 
@@ -1315,7 +1409,106 @@ save_beside
 
 The test didn't know any of this. It only tried all 41 sizes, and looked.
 
-On Windows, there is no such limit. There, and for everything that isn't a file, replace the function by one that fails. In a test, `unittest.mock.patch("builtins.open", ...)` does that for a real program from the outside. Whatever you use, count up: first call, second call, third call, until a run gets through.
+On Windows, there is no such limit. There, use the next program.
+
+### Every call fails once
+
+Most steps aren't files. They are calls to a database, to a bank, to a mail service. For all of them, one small class is enough. Every call to the outside goes through it. It counts, and call number `n` fails.
+
+And there are *two* ways to fail. The request never arrives, so nothing is done. Or the work is done, and only the answer gets lost. The caller sees the same error in both cases. So try both.
+
+```python
+"""An order in four steps. Each step fails once before its work, and once after it."""
+from itertools import count
+
+
+class Outside:
+    """All calls to the outside go through here. Call number `n` fails."""
+
+    def __init__(self, n: int, after_work: bool) -> None:
+        self.n, self.after_work, self.calls = n, after_work, 0
+
+    def call(self, what, *args):
+        self.calls += 1
+        if self.calls == self.n and not self.after_work:
+            raise ConnectionError("the request never arrived")
+        answer = what(*args)
+        if self.calls == self.n:
+            raise ConnectionError("it is done, but the answer got lost")
+        return answer
+
+
+class World:
+    """The database, the bank and the mail service."""
+
+    def __init__(self) -> None:
+        self.orders: dict[str, str] = {}
+        self.charges: list[str] = []
+        self.mails: list[str] = []
+
+    def save(self, order: str, state: str) -> None:
+        self.orders[order] = state
+
+
+def take_order(order: str, world: World, outside: Outside) -> str:
+    try:
+        outside.call(world.save, order, "new")
+        outside.call(world.charges.append, order)
+        outside.call(world.save, order, "paid")
+        outside.call(world.mails.append, order)
+    except ConnectionError:
+        return "sorry, please try again"
+    return "thank you"
+
+
+def complaint(says: str, world: World) -> str | None:
+    if world.charges and world.orders["42"] != "paid":
+        return "money taken, and the order isn't paid"
+    if world.charges and says != "thank you":
+        return "money taken, and the customer shall try again"
+    return None
+
+
+def main() -> None:
+    for n in count(1):
+        for after_work in (False, True):
+            world, outside = World(), Outside(n, after_work)
+            says = take_order("42", world, outside)
+            if outside.calls < n:
+                print(f"there is no call {n}, so that was all")
+                return
+            when = "after " if after_work else "before"
+            print(f"call {n} fails {when} its work: {complaint(says, world) or 'fine'}")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Output:
+
+```text
+call 1 fails before its work: fine
+call 1 fails after  its work: fine
+call 2 fails before its work: fine
+call 2 fails after  its work: money taken, and the order isn't paid
+call 3 fails before its work: money taken, and the order isn't paid
+call 3 fails after  its work: money taken, and the customer shall try again
+call 4 fails before its work: money taken, and the customer shall try again
+call 4 fails after  its work: money taken, and the customer shall try again
+there is no call 5, so that was all
+```
+
+This is a program with an error handler, and with a polite answer. A test with a good day and a bad day would be green. And in 5 of 8 evenings, somebody pays and is then asked to pay again. In [exercise 8](#take-it-further), you repair it.
+
+In your own program, you don't have to touch every call. In Python, `unittest.mock.patch` puts another function in the place of a real one, for the length of a test:
+
+```python
+with unittest.mock.patch("shop.bank.charge", failing_charge):
+    ...  # run one order
+```
+
+Whatever you use, count up: first call, second call, third call, until a run gets through.
 
 ## At work: a clock that doesn't wait
 
@@ -1471,7 +1664,7 @@ Payments, CarefulBank                    0           0        45 min
 - With **one at a time**, nobody pays twice any more. But now 231 customers get no answer. It is the same mistake as repair 2. One trip never ends, and everybody waits for it. (A `timeout` around the call to the bank ends the waiting. But then you don't know whether the bank has the money, and you are back at the beginning.)
 - If the **bank knows the number of the order**, the first and simplest `Payments` is right.
 
-There is a present in `JumpingClock`. If asyncio wants to sleep and nothing at all is due, then everybody waits for somebody else. A normal test would hang there for ever. This one stops and says so. It is a detector for [deadlocks](/distributed-systems/concurrency/locks-and-deadlock/).
+`JumpingClock` gives you something for free. If asyncio wants to sleep and nothing at all is due, then everybody waits for somebody else. A normal test would hang there for ever. This one stops and says so. It is a detector for [deadlocks](/distributed-systems/concurrency/locks-and-deadlock/).
 
 Other languages have this ready-made. In Go, it is the package [`testing/synctest`](https://pkg.go.dev/testing/synctest). In Rust, the library Tokio has a clock that you can [pause](https://docs.rs/tokio/latest/tokio/time/fn.pause.html). In both, time jumps as soon as everybody is waiting.
 
@@ -1479,7 +1672,7 @@ Other languages have this ready-made. In Go, it is the package [`testing/synctes
 
 Most programs look at the clock and the network in a hundred places. You don't have to change all of them on one day.
 
-1. **Today:** take the one operation that saves something important. Let every step of it fail once.
+1. **Today:** take the one operation that saves something important. [Let every call in it fail once](#every-call-fails-once).
 2. **This week:** write down three sentences that must always be true, with the six questions from Step 9. Let a small program check them every night, on the real data. This finds mistakes that have already happened, and it needs no simulation at all.
 3. **With the next feature:** hand in the clock and the network from the outside. In Python, that is one more parameter: `def __init__(self, bank, now=time.time)`. Then the test can turn the clock.
 4. **When something strange happens in the real system:** don't repair it at once. First write the plan that makes it happen. When the test is red, repair it, and let the whole search run.
