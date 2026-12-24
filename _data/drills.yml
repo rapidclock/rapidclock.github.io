@@ -2507,3 +2507,134 @@ ds-test-standby:
         awake, and you decide when it begins and when it ends.
   done: |-
     A plan that has never been tried is a guess. Try it when you want to, so that you don't have to when you don't.
+
+# "Databases on Object Storage": how much to collect, what a "no" means, in which order to merge, when to delete, and what fits.
+
+ds-obj-collect:
+  kind: pick
+  text: |-
+    10,000 sensors send one number every second. A chart shows the last 24 hours, and once in a while somebody looks at last year. A trip to the bucket takes 0.15 seconds, and 1,000 trips cost half a cent.
+  ask: How do you store the numbers?
+  lines:
+    - text: One object for each number. Then nothing has to wait.
+      reply: >-
+        That is 864 million trips a day, for more than 4,000 dollars. And whoever wants to draw the chart has to fetch
+        864 million objects again.
+    - text: One object for each sensor. Every new number is added at its end.
+      reply: >-
+        You can't add anything to an object. Each second, you would have to put 10,000 whole objects again, and they get
+        longer every time.
+    - text: Collect the numbers of all sensors for a minute, and store them as one object.
+      right: true
+      reply: >-
+        Yes. That is 1,440 trips a day, for less than one cent. A number is up to a minute late, and in a chart of 24 hours
+        nobody can see that.
+    - text: Collect for a whole day, and store everything at midnight.
+      reply: >-
+        It costs the least. But until midnight, the numbers are only in the memory of one server. If it breaks down at eleven,
+        the day is gone.
+  done: |-
+    Ask how long a value may wait, and how much you may lose if the collecting server dies. Then collect for as long as that, and no longer.
+
+ds-obj-no:
+  kind: pick
+  text: |-
+    A server says to the bucket: "Replace the list, but only if it is still version 7." The connection breaks. The library that talks to the bucket asks again by itself, and the answer is "no, it isn't version 7 any more".
+  ask: What does the server know now?
+  lines:
+    - text: Somebody else was faster. Its file isn't on the list.
+      reply: >-
+        Perhaps. But perhaps the first request has worked, and only its answer got lost. Then the list is version 8 because the
+        server *itself* has made version 8.
+    - text: Its file is on the list, because the first request got through.
+      reply: >-
+        Perhaps. But the first request may also have been lost on the way, and somebody else has made version 8.
+    - text: Nothing yet. It has to read the list, and look for its own file there.
+      right: true
+      reply: >-
+        Yes. Both stories end with the same "no". The list knows which one is true, because every file has a name that
+        nobody else uses.
+    - text: That the bucket has made a mistake. It should send the same request once more.
+      reply: The answer would be "no" again, and forever. Version 7 doesn't come back.
+  done: |-
+    After a broken connection, neither silence nor a "no" tells you what has happened. Look at the thing itself.
+
+ds-obj-merge:
+  kind: order
+  text: |-
+    A table has 500 small files. They shall become one large file, while people read the table all the time.
+  ask: What is the order? One step doesn't belong here.
+  lines:
+    - id: read
+      text: Take the list, and read the 500 files that are on it.
+    - id: write
+      text: Put the large file into the bucket, under a new name.
+      after: [read]
+    - id: swap
+      text: "Replace the list, if it is unchanged: the large file is on it, and the 500 small ones aren't."
+      after: [write]
+    - id: wait
+      text: Wait until nobody can still be reading with an older list.
+      after: [swap]
+    - id: delete
+      text: Delete the 500 small files.
+      after: [wait]
+    - id: room
+      text: Take the 500 small files off the list first, so that nobody reads them during the work.
+      reply: >-
+        Then their rows are gone until the large file is there. And if the server crashes in between, they stay gone. The old
+        files are good until the very moment in which the large one takes their place.
+  mixed: [swap, delete, read, room, wait, write]
+  done: |-
+    Build the new thing beside the old one, change over in one step, and clean up when nobody looks at the old one any more. You have seen the same order when a [running system is changed](/distributed-systems/operations/changing-a-running-system/).
+
+ds-obj-delete:
+  kind: pick
+  text: |-
+    Your cleaner deletes every file that is on no list and more than one hour old.
+  ask: What must be true so that it never deletes something that is still needed?
+  lines:
+    - text: Nothing more. What is on no list isn't needed.
+      reply: >-
+        A server has just put a file into the bucket and is about to add it to the list. In this moment, the file is on no
+        list, and it is needed very much.
+    - text: An hour is long enough. No writer takes that long.
+      reply: >-
+        Until a laptop is closed over lunch, with a program that was about to commit. It isn't the hour that protects you.
+    - text: Every writer gives up after half an hour, and nobody reads with a list that is older than that.
+      right: true
+      reply: >-
+        Yes. Now the hour means something. Whoever could still need the file has given up long before, and the other half hour
+        is for slow clocks and slow trips.
+    - text: The cleaner has to replace the list first, so that nobody else can.
+      reply: >-
+        That doesn't stop anybody. The server with the new file reads the list again, adds its file, and replaces it. A
+        condition protects the *list*. It doesn't protect the files.
+  done: |-
+    Whoever deletes must be more patient than everybody who writes or reads. Write down both limits in the same place, or somebody will change only one of them.
+
+ds-obj-fit:
+  kind: pick
+  text: |-
+    You are looking for the first system in your company that keeps its data in a bucket and nowhere else.
+  ask: Which one do you take?
+  lines:
+    - text: "The auction: 1,000 people bid for the same picture, and each one must see within 20 ms who leads."
+      reply: >-
+        A change takes two trips, so about five bids a second get through, and everybody waits for them. This belongs into the
+        memory of one server, with a log.
+    - text: "The logs of all servers: they come in all day, and once a week somebody searches them for a mistake."
+      right: true
+      reply: >-
+        Yes. It is a lot of data, it never changes, nobody minds if it is a few seconds late, and it is rarely read. This is
+        what a bucket is made for.
+    - text: "The shopping carts: every click changes one of them, and the page shows it at once."
+      reply: >-
+        It is little data with many small changes, and people are waiting. An ordinary database does each of them in a
+        millisecond.
+    - text: "The free seats of a cinema: people choose a seat, and it is theirs for ten minutes."
+      reply: >-
+        There is hardly any data here, but everybody wants to change the same few things at the same time. That is work for a
+        database with transactions.
+  done: |-
+    A lot of data, few changes to the same thing, and nobody who waits for milliseconds: then a bucket is the right place. If only one of the three is missing, look for something else, or put a fast log in front.
