@@ -446,6 +446,8 @@ IP 172.16.1.2 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 200, length 20
 
 Only one voice is left. **The two routers must be able to hear each other**, so every firewall on them needs a line that lets VRRP in: `ip protocol vrrp accept`.
 
+**What does not move.** When router2 takes over, it takes the *address*. Everything that router1 had remembered stays behind: the firewall's list of open connections, the notes of its [NAT](/networking/ip/nat/), the keys of its tunnels. So plain passing on continues after a second or three, and new connections work. But a call, a download or a login that went through a NAT or a strict firewall breaks, and has to be opened again. If that is not acceptable, the two boxes must tell each other what they know, over a cable of their own (on Linux, `conntrackd` does this). Ask this question about every pair before you buy it. And test it with a download that is running, not only with a ping.
+
 ## Practise: three drawings
 
 Put your finger on things, and follow packets. Answer first, then open.
@@ -860,7 +862,7 @@ First find out the *shape* of the failure: who is affected, and what do they hav
 Two special cases of redundancy:
 
 - **Both routers think they are in charge** (split brain). Each of them no longer hears the other. `arping` gets two answers to one question. Look at the firewall on both, and at the switches between them.
-- **The answer takes another way.** Out through router 1 and back through router 2. For routers this is fine. A firewall that has never seen the question throws the answer away. This is called **asymmetric routing**. `traceroute` from *both* ends shows it. The repair: both directions through the same box (a sync group, equal route costs), or firewalls that tell each other what they have seen.
+- **The answer takes another way.** Out through router 1 and back through router 2. For routers this is fine. A firewall that has never seen the question throws the answer away. This is called **asymmetric routing**. `traceroute` from *both* ends shows it. The repair: both directions through the same box, or firewalls that tell each other what they have seen. For the first, look at who decides each direction. If the two sides share an address each, tie them together, so that they move only together (keepalived calls this a sync group). If a routing program decides, give the way back the same cost as the way there ([OSPF](/networking/ip/ospf/) shows how costs work).
 
 ## The paper behind this
 

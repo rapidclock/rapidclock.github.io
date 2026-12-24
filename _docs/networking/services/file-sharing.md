@@ -121,7 +121,7 @@ laptop$ nfsstat -m
  Flags: rw,relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=192.168.10.20,local_lock=none,addr=192.168.20.5
 ```
 
-There is `hard` in the list, and `vers=4.2`, and `proto=tcp`. Now read a file, write one, and look who owns what. (`-n` shows the numbers instead of the names.)
+There is `hard` in the list, and `vers=4.2`, and `proto=tcp`. Now read a file, write one, and look who owns what. (`-n` shows the numbers instead of the names. `2>/dev/null` throws error messages away.)
 
 ```text
 laptop$ cat /mnt/plan.txt; echo hello > /mnt/new.txt; ls -ln /mnt 2>/dev/null

@@ -113,10 +113,12 @@ You can combine everything in one line. Use `replace` instead of `add`: it works
 For example a mobile phone on a train:
 
 ```text
-sudo tc qdisc replace dev eth0 root netem delay 60ms 30ms loss 3% rate 5mbit
+sudo tc qdisc replace dev eth0 root netem delay 120ms 60ms loss 3% rate 5mbit
 ```
 
 And now use your program. Does it show that it is waiting? Does it try again? Does it do everything twice? Usually you find something in the first five minutes.
+
+**Clean up when you have finished.** A forgotten `netem` on a server is a real fault, and people look for it for days, because every cable is fine. It has one sign that gives it away: real networks are never this regular. A delay that is always the same, and that began on one day, was typed in by somebody. `tc qdisc show` on both ends shows it.
 
 (`mbit` are megabits per second. `mbps` are mega**bytes** here, eight times as much. No other tool does it like this.)
 
@@ -233,11 +235,12 @@ laptop$ tc qdisc del dev eth0 root
 
 <details class="check">
 <summary>Look at the queues of the lab's router: <code>tc -s qdisc show dev eth2</code> on <code>gw</code>. What do you find, and what would you have to change to make the line twice as fast?</summary>
-<p>A <code>netem</code> with 2 ms and 50 Mbit/s. That is the access line. You would have to change it on both sides: on <code>gw</code> for the upload, on <code>isp1</code> for the download.</p>
+<p>A <code>netem</code> with 2 ms and 50 Mbit/s. That is the access line. You would have to change it on both sides, on <code>gw</code> for the upload and on <code>isp1</code> for the download, and keep the delay:</p>
+<p><code>gw$ tc qdisc replace dev eth2 root netem delay 2ms rate 100mbit</code><br><code>isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 100mbit</code></p>
 </details>
 
 <details class="check">
-<summary>Open your own web site with 300 ms of delay, or with "slow 3G" in the developer tools of your browser. Which part is painful?</summary>
+<summary>Open your own web site with 300 ms of delay, or with "slow 3G" in the developer tools of your browser. (No site of your own? Take any large shop or newspaper.) Which part is painful?</summary>
 <p>Usually not the large picture. It is the chain: a script that loads a script that loads a font. Each link in the chain costs a full round trip.</p>
 </details>
 

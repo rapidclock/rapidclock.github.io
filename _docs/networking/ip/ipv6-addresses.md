@@ -325,6 +325,39 @@ gw$ sysctl net.ipv6.conf.all.forwarding
 net.ipv6.conf.all.forwarding = 1
 ```
 
+### Somebody blocks ICMP: find it, repair it, prove it
+
+"ICMP is only ping, and ping is only for attackers. We block it." In IPv4, you hardly notice this rule at first. Type the same one for IPv6, and let the laptop forget its neighbours:
+
+```text
+laptop$ nft add table ip6 closed
+laptop$ nft add chain ip6 closed in '{ type filter hook input priority 0; }'
+laptop$ nft add rule ip6 closed in meta l4proto ipv6-icmp drop
+laptop$ ip -6 neigh flush dev eth0
+laptop$ curl -6 -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web.harbor.example/
+curl: (28) Connection timed out after 5002 milliseconds
+000
+laptop$ curl -4 -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web.harbor.example/
+200
+```
+
+IPv4 works, and IPv6 is dead. No rule says anything about web pages, and still no page comes. **Find it.** The first hop of every packet is the router, so ask what the laptop knows about it:
+
+```text
+laptop$ ip -6 neigh
+2001:db8:10::1 dev eth0 INCOMPLETE
+```
+
+`INCOMPLETE`: the laptop has asked "who has this address?", and no answer has come. In truth the answer has come and was thrown away, because it is an ICMPv6 message. (After a few tries the word changes to `FAILED`.) So the laptop does not know the router's card, and can send nothing at all. **Repair it and prove it:**
+
+```text
+laptop$ nft delete table ip6 closed
+laptop$ curl -6 -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web.harbor.example/
+200
+```
+
+If you want to limit ICMPv6, limit only the ping: `icmpv6 type echo-request`. Everything else in it is needed.
+
 ## Build it by hand
 
 You will build the arithmetic that your system does with these addresses: read, shorten, make one from a hardware address, name its kind, and find its question group. It is about 70 lines.
@@ -635,7 +668,7 @@ if __name__ == "__main__":
 | `URL rejected: Port number was not a decimal number` from curl | The brackets are missing | `http://[...]/` |
 | `dadfailed` next to an address | Somebody else on the cable has it | Find the other one with `ip -6 neigh` on a third machine, and give one of the two another address |
 | Two addresses that both look right | Normal: one fixed, one random | `ip -6 addr`, look for `temporary` |
-| Neighbours cannot be reached at all | A firewall blocks ICMPv6 | `ip -6 neigh` shows FAILED |
+| Neighbours cannot be reached at all | A firewall blocks ICMPv6 | `ip -6 neigh` shows INCOMPLETE or FAILED. [Take the rule out](#somebody-blocks-icmp-find-it-repair-it-prove-it) |
 | Access is refused although the address is on the list | The machine uses its random address | Allow the /64, or turn off random addresses on servers |
 
 ## Check yourself

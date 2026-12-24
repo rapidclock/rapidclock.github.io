@@ -506,6 +506,68 @@ The shout has become an ordinary packet from 10.0.20.1 to 10.0.10.11, which ever
 
 `sudo ./netlab.sh fix` ends both programs and removes the extra network.
 
+### Find it yourself
+
+Build the lab with `fix`. Save this as `hide-dhcp.sh`, next to `netlab.sh`. It breaks one of six things and does not tell you which:
+
+```bash
+lab="sudo ./netlab.sh"
+run="$lab run"
+conf=/run/netlab/dnsmasq.conf
+case $((RANDOM % 6)) in
+  0) $run gw sed -i 's/router,192.168.10.1$/router,192.168.10.11/' $conf
+     $lab restart dnsmasq ;;
+  1) $run gw sed -i 's/dns-server,192.168.10.1$/dns-server,192.168.10.5/' $conf
+     $lab restart dnsmasq ;;
+  2) $lab stop dnsmasq
+     $run gw sed -i 's/192.168.10.150/192.168.10.100/' $conf
+     $run gw sh -c 'echo "$(($(date +%s) + 3600)) 02:00:00:00:10:99 192.168.10.100 guest *" > /run/netlab/leases'
+     $lab start dnsmasq ;;
+  3) $lab stop dnsmasq ;;
+  4) $run gw nft 'add table inet door
+       add chain inet door in { type filter hook input priority 0; }
+       add rule inet door in udp dport 67 drop' ;;
+  5) $run desk ip address add 192.168.1.1/24 dev eth0
+     $run desk dnsmasq --conf-file=/dev/null --port=0 --interface=eth0 \
+       --bind-interfaces --no-ping --dhcp-range=192.168.1.100,192.168.1.150,1h \
+       --dhcp-leasefile=/tmp/box --pid-file=/tmp/box.pid ;;
+esac > /dev/null 2>&1
+```
+
+Run it with `bash hide-dhcp.sh`. Then a new guest arrives and tries to open a page:
+
+```bash
+ip link set eth0 up; dhclient -x; ip address flush dev eth0; rm -f /tmp/g
+timeout 25 dhclient -4 -v -1 -lf /tmp/g eth0
+ip route; cat /etc/resolv.conf; curl -4 -sS -m 8 http://web.harbor.example/
+```
+
+Type these three lines on the phone, before the repair and after it. You know from this page what the right answers are.
+
+<details class="solution" markdown="1">
+<summary>How to tell the six apart</summary>
+
+**The phone gets an address, and the page does not open.** Compare the four things that it was given, the address, the router, the name server and the page:
+
+| What is wrong | So | The repair |
+| --- | --- | --- |
+| The address is 192.168.1.110, and the router is 192.168.1.1 | A foreign server was faster. `ip neigh` on the phone shows its card, `...10:30`, the desk | Cut it off, as above. In the lab: `kill $(cat /tmp/box.pid)` on desk. Then ask again |
+| `default via 192.168.10.11`, and curl says `Failed to connect` | The name works, because the name server is a neighbour. The way out does not. gw is 192.168.10.1 | On gw, correct the line `dhcp-option=option:router` and restart dnsmasq. Then every device must ask again |
+| `nameserver 192.168.10.5`, and curl says `Resolving timed out` | A ping to 192.0.2.80 works, so the way is fine. Nobody has the address 192.168.10.5 | The same with the line `option:dns-server` |
+
+**The phone gets nothing.** Then go to gw and ask three questions, in this order:
+
+| The question | The answer | So, and the repair |
+| --- | --- | --- |
+| Does anybody listen? `ss -ulnp "sport = :67"` | Nobody | `start dnsmasq` |
+| Do the questions arrive, on the card? `tcpdump -t -n -i eth0 port 67` | Yes, all of them | It is not the cable |
+| And in the program? `grep DISCOVER /run/netlab/dnsmasq.log` | `no address available` | The pool is full. It has one address, and `leases` shows who has it. Make it larger again: `192.168.10.100,192.168.10.150` |
+| The same | Not a single line | Between the card and the program is only the firewall. `nft list ruleset` on gw: a rule for port 67. `nft delete table inet door` |
+
+The last one is worth remembering. **tcpdump sees a packet before the firewall does.** So "tcpdump shows it, and the program does not" always means that this machine itself has thrown it away.
+
+</details>
+
 ### On your own machine
 
 Run `sudo tcpdump -n -v 'port 67 or port 68'`, turn the Wi-Fi off and on again, and read.

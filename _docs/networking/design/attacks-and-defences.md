@@ -297,7 +297,7 @@ web$ nft list chain inet watch in | grep -o 'counter.*'
 counter packets 956 bytes 42064
 ```
 
-The visitor is not on the list, and the scanner is. 956 of the 1,000 knocks were too many. (`run web nft delete table inet watch` takes it away again.)
+(The set prints more lines, such as its size and its timeout. They are left out here.) The visitor is not on the list, and the scanner is. 956 of the 1,000 knocks were too many. (`run web nft delete table inet watch` takes it away again.)
 
 **Should the rule also block?** It is tempting: `add @scanners`, and one line below, `ip saddr @scanners drop`. Look first at *who* is on the list. 203.0.113.2 is not `desk`. It is the one address behind which the whole office sits. This is what the laptop would see, and it has done nothing:
 

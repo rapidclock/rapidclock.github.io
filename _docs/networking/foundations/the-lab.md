@@ -367,6 +367,7 @@ FRR is a routing program, and each router of `ospf` and `bgp` starts its own cop
 - **Forgetting that the names need the lab.** `web.harbor.example` exists only in there. Your browser will not find it.
 - **A `break` that is still active.** If nothing works any more, run `check`, then `reveal`, and then `fix`.
 - **A line with `&&` or `|` after `run`.** Its second half runs on your own computer. Open a shell on the machine, or put the line in `sh -c '...'`.
+- **`sudo command > file`, and "Permission denied".** Only the command runs as root. The `>` belongs to your own shell, which may not write there. Put both in one: `sudo sh -c 'command > file'`, or `command | sudo tee file`.
 - **Stopping at the first test that works again.** One fault often breaks several things. The repair is complete when `check` passes.
 - **Thinking that all is lost after a restart.** The network lives in memory. After a reboot, run `up` again.
 - **Looking for an extra network after `fix`.** `fix` builds the plain lab again. Add the extra network once more.

@@ -613,6 +613,48 @@ r1$ vtysh -c "show ip ospf database router 4.4.4.4" | grep -A1 "Stub Network"
      (Link ID) Net: 10.10.4.0
 ```
 
+### Find it yourself
+
+Now the ring hides something from you. Build it fresh (`fix`, then `extra ospf`), and write down how a healthy day looks, because you will compare with it:
+
+- r1 and r4 have two neighbours each, and every one is `Full`.
+- `traceroute -n -q 1 -w 1 -m 6 10.10.4.10` on h1 goes over 10.1.12.2, that is r2. The way back, from h4 to 10.10.1.10, goes over r2 as well.
+- `ping -c 20 -i 0.2 -q 10.10.4.10` on h1 loses nothing.
+
+Save this as `hide-ospf.sh`, next to `netlab.sh`. It breaks one of six things and does not tell you which:
+
+```bash
+run="sudo ./netlab.sh run"
+tell() { $run "$1" vtysh -c "conf t" -c "$2" -c "$3"; }
+case $((RANDOM % 6)) in
+  0) tell r2 "interface to-r1" "ip ospf hello-interval 5" ;;
+  1) $run r2 ip link set to-r1 mtu 1400 ;;
+  2) tell r4 "interface to-r2" "ip ospf passive" ;;
+  3) tell r4 "interface to-r2" "ip ospf cost 100" ;;
+  4) tell r4 "router ospf" "no network 10.0.0.0/8 area 0"
+     tell r4 "router ospf" "network 10.1.0.0/16 area 0" ;;
+  5) $run r2 tc qdisc add dev to-r4 root netem loss 40% ;;
+esac > /dev/null
+```
+
+Run it with `bash hide-ospf.sh`, wait ten seconds, and compare with your three notes. In most of the six cases, nobody in the two offices would notice anything. Find the place, repair it, and prove it with the same three notes.
+
+<details class="solution" markdown="1">
+<summary>How to tell the six apart</summary>
+
+| What you see | So | The repair |
+| --- | --- | --- |
+| h1's router says `Destination Net Unreachable` (`!N` in traceroute), and all neighbours are `Full` | Nobody announces 10.10.4.0. On r4, `show ip ospf interface lan` says `OSPF not enabled` | On r4, under `router ospf`: `network 10.10.4.0/24 area 0` |
+| Both ways go over r3. r1 lists only r3 | r1 and r2 do not accept each other's hellos. r1's log: `HelloInterval mismatch ... (expected 1, but received 5)` | On r2, `interface to-r1`: `ip ospf hello-interval 1` |
+| Both ways go over r3. r1 lists r2 with `ExStart` or `Exchange`, and it stays there | The hellos pass, and the map does not. r2's log: `MTU 1500 is larger than ... MTU 1400` | On r2: `ip link set to-r1 mtu 1500` |
+| Both ways go over r3. r4 lists only r3 | One end is silent. `tcpdump -t -n -i to-r2 proto ospf` on r4 shows only the hellos of 10.1.24.2. `show ip ospf interface to-r2` says `No Hellos (Passive interface)` | On r4, `interface to-r2`: `no ip ospf passive` |
+| All are `Full`. The way there goes over r2, and the way back over r3 | The two ends of a cable have different costs. On r4, `show ip ospf interface to-r2` says `Cost: 100`, and on r2 the same cable says 10 | On r4, `interface to-r2`: `ip ospf cost 10` |
+| All are `Full` nearly all the time, and a quarter or more of the pings is lost | A bad cable. Ping along it, one cable at a time: `ping -c 50 -i 0.1 -q 10.1.12.2` on r1 loses nothing, and `ping -c 50 -i 0.1 -q 10.1.24.4` on r2 loses 40 percent | `tc qdisc show dev to-r4` on r2 shows a forgotten test. `tc qdisc del dev to-r4 root` |
+
+Three lessons from this. A network with a spare way hides its faults, so look at the neighbours every day, and not only when somebody complains. Two ends of one cable must have the same settings, so always look at both. And OSPF does not notice a bad cable as long as one hello in four arrives. It chooses the way by cost, and the cost knows nothing of loss.
+
+</details>
+
 ### Keep what you changed
 
 What you type after `conf t` works at once, and it is forgotten when the program starts again. To keep it, save it:

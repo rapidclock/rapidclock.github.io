@@ -877,7 +877,7 @@ d is taken out. Users who suddenly have a different server:
 Try each one before you open the solutions. The results to expect are in brackets.
 
 1. Let the servers have a limit of 40 requests per second each, and send 100. What happens when b dies? (With three servers, all 100 are answered. With two, 80 are, and 20 are too much. And no health check has done anything wrong.)
-2. A server that has just been restarted has empty caches and is slow. Give it only a little work at first (**slow start**). (With a share that grows over ten seconds, b gets 4 of 90 requests in the first second, 18 in the fifth, and 30 in the tenth.)
+2. A server that has just been restarted has empty caches and is slow. Give it only a little work at first (**slow start**). One way: a server that has been up for t seconds has the share t/10, and at most 1. The next request goes to the server with the smallest (open requests + 1) / share. (With a share that grows over ten seconds, b gets 4 of 90 requests in the first second, 18 in the fifth, and 30 in the tenth.)
 3. If more than half of all servers seem to be ill, it is probably the check that is ill. Some balancers then ignore it and use all of them. Build this rule. (One of three ill: the other two are used. Two or three ill: all three are used.)
 
 <details class="check" markdown="1">

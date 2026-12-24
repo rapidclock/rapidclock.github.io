@@ -122,6 +122,8 @@ Give each group the smallest block that fits, and begin with the largest group. 
 
 The program below does this. Leave room to grow: 126 places for 100 people is a plan for one year.
 
+And what if a block is full after all? If the next one is free, one step is enough: 192.168.40.0/26 and 192.168.40.64/26 together are 192.168.40.0/25. Change the prefix on the router, then in DHCP, then on every machine with a typed-in address, and no address has to change. That works only with the *right* neighbour: a /25 must begin at 0 or 128. So when you make a plan with room to spare, leave the free space next to the groups that will grow. If the neighbour is taken, the group gets a second block somewhere else, with a router between the two.
+
 ### Step 8: Special ranges
 
 A few ranges have a fixed meaning, and to recognise them is half of a diagnosis.

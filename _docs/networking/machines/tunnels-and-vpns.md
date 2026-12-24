@@ -76,7 +76,7 @@ The server, on the other hand, cannot call Ann first, if she sits behind a NAT a
 
 **The packet has become too large.** The envelope takes up room: with WireGuard, 60 bytes, or 80 with IPv6 outside. If the way takes 1,500 bytes, only 1,440 (or 1,420) are left for the inside. If someone sends 1,500, it does not fit. The symptoms are typical: `ping` works, logging in works, and the page with the large table hangs.
 
-**The addresses exist twice.** Your home network is 192.168.1.0/24. The company's is 192.168.1.0/24. Where does a packet to 192.168.1.10 go? The routing table has only one answer. That is why companies should avoid the popular ranges.
+**The addresses exist twice.** Your home network is 192.168.1.0/24. The company's is 192.168.1.0/24. Where does a packet to 192.168.1.10 go? The routing table has only one answer. That is why companies should avoid the popular ranges. [What you can do about it](#the-address-that-exists-twice) is shown below.
 
 **The tunnel's own packets go into the tunnel.** If you send everything through the VPN, the outer packet needs an exception. Otherwise it is packed again, and again. (And DNS: if the laptop still asks the café's resolver, it does not know the company's inner names, and the café sees which names you look up.)
 
@@ -378,7 +378,16 @@ laptop$ curl -sS -m 4 http://10.20.0.1/
 <h1>Harbor's stock list</h1>
 ```
 
-This helps for one afternoon. In the long run, a company should not use the ranges that every hotel uses. (Take the address away again: `ip addr del 10.20.0.55/24 dev eth0`.)
+This helps for one afternoon, with one line for each machine that you need. Do not do it with the address of the hotel's *router*. Then the tunnel's own envelopes would have no way out, and everything would be dead at once.
+
+If the hotel's network is just as large as the company's, a /16, the two do not even fit beside each other. The second one is refused, in whichever order you type them:
+
+```text
+laptop$ ip route add 10.20.0.0/16 dev wg0
+RTNETLINK answers: File exists
+```
+
+The route for the one machine helps here as well. In the long run, a company should not use the ranges that every hotel uses. And if two whole *offices* have the same range, one longer route does not help, because the answers get lost as well. For that, see [two networks with the same addresses](/networking/ip/nat/#two-networks-with-the-same-addresses). (Take the address away again: `ip addr del 10.20.0.55/24 dev eth0`.)
 
 ### Small yes, large no
 
@@ -1015,7 +1024,7 @@ Work from the inside to the outside, or the other way round, but never both at o
 
 | Question | How to check | If not: the repair |
 | --- | --- | --- |
-| Does the packet go into the tunnel? | `ip route get 10.20.0.1` says `dev wg0` | `ip route add 10.20.0.0/16 dev wg0`. If the local network has the same addresses: a longer prefix |
+| Does the packet go into the tunnel? | `ip route get 10.20.0.1` says `dev wg0` | `ip route add 10.20.0.0/16 dev wg0`. If it says `dev eth0`, the local network has the same addresses: [a longer prefix](#the-address-that-exists-twice) |
 | Does a peer own the address? | `ping` says "Required key not available" | Add it to this peer's AllowedIPs |
 | Does something leave the real card? | `tcpdump -i eth0 udp port 51820` | The endpoint is missing or wrong, or its route leads into the tunnel: add the exception |
 | Does it arrive at the other end? | The same there | Open UDP 51820 in the firewall, forward the port in the router |

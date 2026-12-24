@@ -90,7 +90,7 @@ web$ tcpdump -ni eth0 tcp port 80
 00:38:00.475358 IP 192.0.2.80.80 > 203.0.113.2.48352: Flags [.], seq 1:1449, ack 81, win 509, length 1448
 ```
 
-(`length 2896` is larger than any packet on this line may be. The card cuts it into pieces of 1448 after tcpdump has seen it, which is [offloading](/networking/machines/cables-and-cards/).) The question has arrived. The server answers with several large packets, and none is ever confirmed. So it sends the first piece, `seq 1:1449`, again: at 59.0, at 59.5, at 60.5, and it waits twice as long each time. It will go on like this for minutes, and the client sees nothing at all.
+(`length 2896` is larger than any packet on this line may be. The card cuts it into pieces of 1448 after tcpdump has seen it, which is [offloading](/networking/link/cables-and-cards/).) The question has arrived. The server answers with several large packets, and none is ever confirmed. So it sends the first piece, `seq 1:1449`, again: at 59.0, at 59.5, at 60.5, and it waits twice as long each time. It will go on like this for minutes, and the client sees nothing at all.
 
 **The cure:** allow the ICMP message "too big" on every firewall. That is the provider's job here. Until they do it, help yourself, and make the packets smaller. Your own router can write a smaller size into the first packet of every connection (*MSS clamping*):
 

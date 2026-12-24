@@ -670,6 +670,8 @@ if __name__ == "__main__":
 | Good at night, bad in the evening | A shared line is full | Measure at both times, hop by hop with [mtr](/networking/tools/traceroute/). Only more bandwidth or less traffic helps |
 | A long line reaches only a few Mbit/s | A little loss with CUBIC | iperf3 with `-C bbr`. If that is much faster, find the loss, or use BBR on the sending side |
 
+To practise with faults that you do not know, use the five on [Slow](/networking/diagnosis/slow/#five-kinds-of-slow-five-repairs).
+
 ## The papers behind this
 
 {% include paper.html id="jacobson-1988" %}

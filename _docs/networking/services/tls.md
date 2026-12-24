@@ -635,6 +635,8 @@ if __name__ == "__main__":
 
 Expiry is the most common of all. Renewal should run automatically, and something else should warn you if fewer than 14 days are left. Two independent things, because the first one will fail silently one day.
 
+The page [Certificates in practice](/networking/services/certificates/) has a script that hides one of five certificate faults from you.
+
 ## Check yourself
 
 <details class="check">

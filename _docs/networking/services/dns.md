@@ -301,6 +301,53 @@ web.harbor.example.	300	IN	A	192.0.2.80
 
 **It is proven**, for this resolver. In real life, others still have the wrong address in their notes. The TTL of this record is 86,400 seconds, and the registry has set it and not you. So keep a server running at the old address for some days when you move a name server.
 
+### Five seconds, every time: find it, repair it, prove it
+
+"Our internet is slow." Every page takes five seconds to begin, and then it is as fast as always. Build this case. The file server gets a rule that throws questions about names away, and the laptop has this machine first on its list:
+
+```text
+files$ nft add table inet mute
+files$ nft add chain inet mute in '{ type filter hook input priority 0; }'
+files$ nft add rule inet mute in udp dport 53 drop
+laptop$ cp /etc/resolv.conf /tmp/resolv.old
+laptop$ (echo 'nameserver 192.168.20.5'; cat /tmp/resolv.old) > /etc/resolv.conf
+```
+
+curl can say how long the name took, and how long everything took:
+
+```text
+laptop$ for i in 1 2 3; do curl -4 -s -o /dev/null -w '%{time_namelookup} %{time_total}\n' http://web.harbor.example/; done
+5.048137 5.119907
+5.054001 5.126012
+5.040039 5.110203
+```
+
+**Read the numbers.** The page itself takes 0.07 seconds. The name takes 5.05, and it does so *every* time. Real slowness varies. A number that is this round and this constant is a **waiting time that somebody has written into a program**. Here it is the system's own: ask the first name server on the list, wait five seconds, ask the second one. The system does not remember that the first one was silent, so every lookup pays again.
+
+**Find it.** Ask each server on the list by itself:
+
+```text
+laptop$ cat /etc/resolv.conf
+nameserver 192.168.20.5
+nameserver 192.168.10.1
+search harbor.internal
+laptop$ for s in 192.168.20.5 192.168.10.1; do echo "$s: $(dig +short +tries=1 +time=2 @$s web.harbor.example | tail -n 1)"; done
+192.168.20.5: ;; no servers could be reached
+192.168.10.1: 192.0.2.80
+```
+
+**Repair it and prove it.** Take the silent one off the list:
+
+```text
+laptop$ cat /tmp/resolv.old > /etc/resolv.conf
+laptop$ curl -4 -s -o /dev/null -w '%{time_namelookup} %{time_total}\n' http://web.harbor.example/
+0.047703 0.117595
+```
+
+On a machine that gets its list from [DHCP](/networking/services/dhcp/), correct it on the DHCP server, because the file is written again and again. And one more measurement: if the first server is not silent but *refuses* (because the machine runs, and no name server is on it), the name takes 0.045 seconds. A clear "no" costs nothing. Silence costs five seconds.
+
+`files$ nft delete table inet mute` takes the rule away.
+
 ## Build it by hand
 
 You will build three servers that each know a little, and a resolver that finds everything and remembers it. It is about 90 lines.
@@ -723,7 +770,7 @@ if __name__ == "__main__":
 | `REFUSED` | You have asked a server that does not work for you | Look at the line `SERVER`. An authoritative server refuses names of others. Ask your resolver |
 | Some people see the old address | Their notes have not expired | Compare TTLs: `dig @resolver` against `dig @authoritative`. Wait, or clear the notes that you can reach |
 | `dig` is right, and the program is wrong | Hosts file, the system's cache, or the program's own | `getent hosts NAME`, and see [the next page](/networking/services/dns-in-practice/) |
-| Every page takes some seconds to start | The first name server is dead, the second one works | `cat /etc/resolv.conf`, ask each of them, and take the dead one out |
+| Every page takes some seconds to start | The first name server is dead, the second one works | `cat /etc/resolv.conf`, ask each of them, and [take the dead one out](#five-seconds-every-time-find-it-repair-it-prove-it) |
 
 ## The paper behind this
 

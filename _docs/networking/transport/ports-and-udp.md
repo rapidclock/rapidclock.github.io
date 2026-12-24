@@ -186,7 +186,7 @@ Connection to 192.0.2.80 443 port [tcp/https] succeeded!
 
 And `sudo ./netlab.sh check` says that all 18 tests pass. On a server of your own, the restart is `sudo systemctl restart nginx`. Other programs call the same setting `bind-address` (MySQL), `listen_addresses` (PostgreSQL) or `bind` (Redis).
 
-Before you open a service to everybody, ask whether everybody should reach it. nginx has to. For a database, one address of the inner network is better than `0.0.0.0`, with a [firewall](/networking/machines/firewalls/) in front.
+Before you open a service to everybody, ask whether everybody should reach it. nginx has to. For a database, one address of the inner network is better than `0.0.0.0`, with a [firewall](/networking/machines/firewalls/) in front. And some services have a guest list of their own behind the door. PostgreSQL, for example, listens where you tell it to, and then says `no pg_hba.conf entry for host "192.168.10.20"` to a visitor who is not in that file. This is not a network fault: the connection stands, and the program speaks. The repair is one line in that file.
 
 ### Three ways in which a program does not get its door
 
@@ -657,6 +657,8 @@ if __name__ == "__main__":
 | The same words when a client connects | All ephemeral ports to this target are in use | `ss -s`, and look for many `TIME-WAIT`. Use connections again instead of opening new ones: [TCP connections](/networking/transport/tcp-connections/) shows it |
 | UDP: no answer and no error | Lost, dropped by a firewall, or the program ignored it | `tcpdump` on both sides. If it arrives, `ss -lnup` there: does somebody listen? |
 | Gaps in sound or metrics under load | The program's box is full | `nstat -az UdpRcvbufErrors`, and `ss -uanm` shows whose. Make the program fetch faster |
+
+To practise with faults that you do not know, use the six on [Cannot connect](/networking/diagnosis/cannot-connect/#six-silences-six-repairs).
 
 ## Check yourself
 

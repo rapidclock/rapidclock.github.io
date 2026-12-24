@@ -689,6 +689,8 @@ if __name__ == "__main__":
 | The network is repaired, and the connection still hangs | Its timer has doubled to a long time | Open a new connection. The old one recovers by itself when the timer runs out |
 | *Dup ACK* and *Out-of-order*, but no loss | Packets take different ways and overtake each other | Usually harmless. Look for load balancing over several links |
 
+To practise with faults that you do not know, use the five on [Slow](/networking/diagnosis/slow/#five-kinds-of-slow-five-repairs).
+
 ## The paper behind this
 
 {% include paper.html id="saltzer-1984" %}

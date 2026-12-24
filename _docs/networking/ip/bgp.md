@@ -841,7 +841,19 @@ south$ grep NOTIFICATION /run/netlab/frr/south/bgpd.log | tail -n 1
 2026/12/24 09:30:05 BGP: [HZN6M-XRM1G] %NOTIFICATION: received from neighbor 10.0.2.2 2/2 (OPEN Message Error/Bad Peer AS) 2 bytes fd fc
 ```
 
-`Bad Peer AS`: office hung up, because south introduced itself with another number than the one in office's settings. Which one is right? south's log has the number at the end, in hexadecimal: `fd fc` is 65020. Correct it. After some seconds the two have found each other again:
+`Bad Peer AS`: office hung up, because south introduced itself with another number than the one in office's settings. Which one is right? south's log has the number at the end, in hexadecimal: `fd fc` is 65020. If you cannot read the neighbour's log, because the neighbour is another company, let the wire tell you. Each side introduces itself with its number:
+
+```text
+office$ timeout 20 tcpdump -l -t -v -n -i to-south tcp port 179 | grep "my AS"
+	  Version 4, my AS 65001, Holdtime 3s, ID 10.0.1.2
+	  Version 4, my AS 65020, Holdtime 3s, ID 10.0.2.1
+	  Version 4, my AS 65020, Holdtime 3s, ID 10.0.2.1
+	  Version 4, my AS 65001, Holdtime 3s, ID 10.0.1.2
+```
+
+65001 is office itself, and the other one is what south says of itself.
+
+Correct it. After some seconds the two have found each other again:
 
 ```text
 office$ vtysh -c "conf t" -c "router bgp 65001" -c "neighbor 10.0.2.1 remote-as 65020"
@@ -929,6 +941,57 @@ rtt min/avg/max/mdev = 0.624/0.752/0.995/0.171 ms
 ```
 
 Two incidents, one symptom. In the hijack, office's *own table* was wrong. Here, office's table is right, and the others know nothing of office. `show ip bgp ADDRESS` on your side tells you about the way there. For the way back, you have to ask somebody on the other side.
+
+### Find it yourself
+
+Build the four organisations fresh (`fix`, then `extra bgp`), and wait fifteen seconds. A healthy day looks like this:
+
+- `show ip bgp summary` on office and on harbor has two lines each, and at the end of every line `1` and `1`: one block heard, one block told.
+- `show ip bgp` on office has two paths to 192.0.2.0/24, `65010 65030` and `65020 65030`.
+- `ping -c 3 192.0.2.80` on clerk gets three answers.
+
+Save this as `hide-bgp.sh`, next to `netlab.sh`. It breaks one of five things and does not tell you which:
+
+```bash
+run="sudo ./netlab.sh run"
+tell() { $run "$1" vtysh -c "conf t" -c "$2" -c "$3"; }
+case $((RANDOM % 5)) in
+  0) tell harbor "router bgp 65030" "neighbor 10.0.4.1 remote-as 65002" ;;
+  1) tell harbor "router bgp 65030" "no network 192.0.2.0/24" ;;
+  2) $run office vtysh -c "conf t" -c "ip prefix-list OWN seq 5 permit 203.0.112.0/24" ;;
+  3) tell north "router bgp 65010" "neighbor 10.0.3.2 shutdown" ;;
+  4) $run office vtysh -c "conf t" -c "ip prefix-list IN seq 5 deny 10.0.0.0/8 le 32"
+     tell office "router bgp 65001" "neighbor 10.0.1.1 prefix-list IN in"
+     tell office "router bgp 65001" "neighbor 10.0.2.1 prefix-list IN in" ;;
+esac > /dev/null
+```
+
+Run it with `bash hide-bgp.sh`, wait fifteen seconds, and begin with the clerk's ping. In a real network you could log in at only one of the four, so ask as few routers as you can.
+
+<details class="solution" markdown="1">
+<summary>How to tell the five apart</summary>
+
+**The ping says `Destination Net Unreachable`.** office's own router knows no way. Its summary shows `0` blocks heard, from both neighbours. Is nobody telling, or is office not listening? Ask on harbor how much it has told (the last number, `PfxSnt`):
+
+| harbor's `PfxSnt` | So | The repair |
+| --- | --- | --- |
+| 0 | harbor announces nothing. Its settings have no `network` line | On harbor, `router bgp 65030`: `network 192.0.2.0/24` |
+| 1 | harbor has told it, and office throws it away. `show running-config` on office has a list `IN` for both neighbours, with one line, a `deny`. What fits no line is refused, so this list refuses everything | On office: `ip prefix-list IN seq 10 permit 0.0.0.0/0 le 24`, and then `vtysh -c "clear ip bgp * soft in"`. The second command asks the neighbours to tell everything again. Without it, nothing happens, because office has not kept what it refused |
+
+**The ping is silent.** The way there exists, and the way back does not. office's summary says `0` in the last column: it tells nobody of its block. The line `network 203.0.113.0/24` is there. But both neighbours have the list `OWN` in the direction `out`, and it permits 203.0.**112**.0/24. The repair on office: `ip prefix-list OWN seq 5 permit 203.0.113.0/24`.
+
+**The ping works.** Then a spare way is gone, and nobody has noticed. harbor's summary has a word where a number should be:
+
+| The word | So | The repair |
+| --- | --- | --- |
+| `Idle` for 10.0.4.1 | harbor's log says `Bad Peer AS`. The summary shows which number harbor expects: 65002. south is 65020 | On harbor, `router bgp 65030`: `neighbor 10.0.4.1 remote-as 65020` |
+| `Active` for 10.0.3.1 | harbor keeps trying. Its log says `received from neighbor 10.0.3.1 ... Administrative Shutdown`: somebody at north has switched this neighbour off on purpose. north's summary says `Idle (Admin)` | Nothing that harbor could do alone. Call north. In the lab, on north, `router bgp 65010`: `no neighbor 10.0.3.2 shutdown` |
+
+office can see the last two as well, without asking anybody. One of its two paths has become longer: `65020 65010 65030` says that south goes to harbor by way of north, so the cable between south and harbor carries nothing. (In the other case it is `65010 65020 65030`.)
+
+**The proof** is all three lines of the healthy day, and not only the ping.
+
+</details>
 
 ### Keep it, and look at the real thing
 

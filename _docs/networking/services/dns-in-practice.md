@@ -40,7 +40,7 @@ The rule follows from the TTL, and it is simple. Say your TTL is one day.
 
 1. **More than a day before** the move, lower the TTL to 300 seconds. The old notes with the long TTL need up to a day to disappear.
 2. **Make the move:** change the address. Within five minutes, everybody asks again.
-3. **Keep the old server running** for a day. There are always some who do not follow the rule.
+3. **Keep the old server running** for a day. There are always some who do not follow the rule. But watch out if both servers accept orders or messages: then the late visitors write their data into the old one, where nobody looks any more. So let the old server do nothing itself, and pass every visitor on to the new one (`proxy_pass` in nginx, see [proxies](/networking/services/proxies/)).
 4. Raise the TTL again.
 
 The mistake is always the same: lowering the TTL an hour before. It does not help. Those who asked in the morning have a note that is good until tomorrow, and they do not know that you have changed your mind.
@@ -323,6 +323,66 @@ laptop$ curl -sS https://web.harbor.example/
 ```
 
 **Proven.** But ask who has written this rule, and why. Many companies forbid DNS to the outside on purpose, so that everybody uses the company's resolver. Then the right repair is to let the *router's* questions through, and to leave the other rule where it is.
+
+### Find it yourself
+
+Build the lab again with `fix`. Save this as `hide-dns.sh`, next to `netlab.sh`. It breaks one of seven things and does not tell you which:
+
+```bash
+lab="sudo ./netlab.sh"
+run="$lab run"
+zone=/run/netlab/named/harbor.zone
+case $((RANDOM % 7)) in
+  0) $run dns sed -i 's/^web     IN A .*/web     IN A   192.0.2.88/' $zone
+     $lab restart named ;;
+  1) $run dns sed -i '/^web /d' $zone
+     $lab restart named ;;
+  2) $run gw sh -c 'echo address=/web.harbor.example/192.0.2.88 >> /run/netlab/dnsmasq.conf' ;;
+  3) $run gw nft 'add table inet closed
+       add chain inet closed out { type filter hook output priority 0; }
+       add rule inet closed out udp dport 53 drop' ;;
+  4) $lab stop named ;;
+  5) $run laptop sh -c 'printf "nameserver 192.168.10.99\nnameserver 192.168.10.1\n" > /etc/resolv.conf' ;;
+  6) $run laptop sh -c 'echo 192.0.2.88 web.harbor.example >> /etc/hosts' ;;
+esac > /dev/null
+$lab restart dnsmasq > /dev/null
+```
+
+Run it with `bash hide-dns.sh`. The complaint is always the same: "The shop, `https://web.harbor.example/`, does not work on the laptop." (In one of the seven cases it works, and everybody complains about something else.) Try `curl -4` first and read what it says. Then ask the servers one after the other, from the source to the user:
+
+```bash
+for s in 192.0.2.103 192.0.2.53 192.168.10.1; do
+  echo "== $s"; dig +noall +comments +answer +tries=1 +time=2 @$s web.harbor.example
+done
+getent ahostsv4 web.harbor.example
+```
+
+**Prove it** with the same lines after your repair, and with `curl`.
+
+<details class="solution" markdown="1">
+<summary>How to tell the seven apart</summary>
+
+**An address comes, and it is wrong.** curl says `Failed to connect`. Whoever is the first in the row to say 192.0.2.88 has the fault:
+
+| Who says 192.0.2.88 | So | The repair |
+| --- | --- | --- |
+| All three servers | The record at the source is wrong | On dns, correct the line `web IN A` in the zone file and raise the serial number. `reload named`, then `reload dnsmasq` |
+| Only the router, 192.168.10.1, and with a TTL of 0 | Not an old note, because that would have a TTL that counts down. Somebody has typed it in: `grep address= /run/netlab/dnsmasq.conf` on gw | Delete the line, `restart dnsmasq` |
+| No server. Only `getent` and curl | The laptop does not even ask. `/etc/hosts` has a line for the name | Delete the line. `sed -i` cannot do that in the lab, so write the file again: `grep -v harbor /etc/hosts > /tmp/h; cat /tmp/h > /etc/hosts` |
+
+**No address comes.** curl says `Could not resolve host`. The word after `status:` decides:
+
+| What you see | So | The repair |
+| --- | --- | --- |
+| `NXDOMAIN` from all three | The source says that this name does not exist. The two lines `web` are missing in the zone file | Write them again, with a new serial number: `web IN A 192.0.2.80` and `web IN AAAA 2001:db8:80::80` |
+| `connection refused` from 192.0.2.103 and 192.0.2.53, and silence from the router | The machine is there, and no name server runs on it | `start named` |
+| The first two answer the laptop correctly. The router says `REFUSED` | The router cannot ask. `nft list ruleset` on gw shows a rule for port 53 in a chain of the type `output` | `nft delete table inet closed` |
+
+**The address is right, and everything is slow.** Every name takes seconds, and the page then comes at once: `curl -4 -s -o /dev/null -w '%{time_namelookup} %{time_total}\n' https://web.harbor.example/`. The first server in the laptop's `/etc/resolv.conf`, 192.168.10.99, does not exist. Take the line out.
+
+Two of these are traps that catch experienced people. `dig` never reads `/etc/hosts`, so with a line in there `dig` is right and every program is wrong. And a machine that has no neighbour with the address of its name server waits in silence, and shows no error at all.
+
+</details>
 
 ### Two more questions that you will ask often
 
