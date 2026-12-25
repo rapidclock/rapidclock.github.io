@@ -600,7 +600,7 @@ fischer-1985:
   impact: |-
     It ended the search for a perfect protocol and redirected the field towards asking which assumption to relax. Every practical consensus algorithm is shaped by the answer it gives: keep safety always, and rely on timeouts, randomness or a failure detector to finish. The paper won the Dijkstra Prize as one of the most influential in distributed computing. It is also widely misquoted as "consensus is impossible", which it does not say.
   read: |-
-    The paper is six pages. The introduction states the result and what it means in plain words, and the conclusion already points to the ways out: the model is deliberately harsh, and real systems have timing assumptions and randomness that the proof does not allow. The two central lemmas are worth working through once, slowly, with a diagram. You do not need them to use the result.
+    The paper is nine pages. The introduction states the result and what it means in plain words, and the conclusion already points to the ways out: the model is deliberately harsh, and real systems have timing assumptions and randomness that the proof does not allow. The two central lemmas are worth working through once, slowly, with a diagram. You do not need them to use the result.
   tracks: [distributed-systems]
 
 
@@ -713,6 +713,80 @@ gray-1978:
     Much of the vocabulary of transactions comes from Gray and his colleagues: the properties later named ACID, the write-ahead log, degrees of isolation. Two-phase commit as described here is the protocol behind distributed transactions in every major database and in the XA standard. Gray received the Turing Award in 1998 for this body of work.
   read: |-
     These are long notes and most readers want two places. The two generals appear in the discussion of commit protocols, and the two-phase commit protocol is in Section 5.8.3. Read both together: the puzzle explains why the protocol has the shape it has.
+  tracks: [distributed-systems]
+
+
+rae-2013:
+  title: "Online, Asynchronous Schema Change in F1"
+  authors: "Rae, Rollins, Shute, Sodhi, Vingralek"
+  year: 2013
+  venue: "VLDB"
+  url: "https://doi.org/10.14778/2536222.2536229"
+  why: "How Google changes the tables of its advertising database while hundreds of servers use them: as a row of small steps, in which each step can stand next to the one before it."
+  problem: |-
+    F1 is the database behind Google's advertising business. Its data are shared, and hundreds of servers work on them. A server keeps a copy of the schema (which tables, columns and indexes there are), and the servers do not get a new schema at the same moment. Suppose that some servers know a new index and others do not. A server with the new schema adds a row and its index entry. A server with the old schema deletes the row, knows nothing of the index, and leaves the entry behind. Now the index points to a row that does not exist. Stopping all servers for each change was out of the question.
+  idea: |-
+    The authors ask which two schemas may be in use at the same time without damaging the data. "No index" and "index" may not. So they put states in between. In the first, *delete-only*, a server removes entries from the index, but adds none. In the second, *write-only*, it adds and removes entries, but nobody reads the index yet. Then the old rows are filled in, and only then may queries use the index. Each state can stand next to the one before it. The system makes sure that at any moment, at most two neighboring states are in use, and it does that with time: a server that has not been able to renew its schema for long enough stops working.
+  impact: |-
+    Changes of the schema became an everyday matter at Google, without a pause and without locks on whole tables. Distributed SQL databases such as TiDB took over the protocol. Outside databases, the same thought is known as expand and contract, or parallel change.
+  read: |-
+    The introduction and the part on intermediate states are enough for the idea. Read the example with the index, and find out for each pair of states what would go wrong. The proofs make sure that no pair was forgotten.
+  tracks: [distributed-systems]
+
+
+zhang-2021:
+  title: "Understanding and Detecting Software Upgrade Failures in Distributed Systems"
+  authors: "Zhang, Yang, Jin, Sethi, Rodrigues, Lu, Yuan"
+  year: 2021
+  venue: "SOSP"
+  url: "https://doi.org/10.1145/3477132.3483577"
+  why: "123 real failures during an update, in eight well-known systems. Two of three came from data that one version had written and the other could not read, or understood differently."
+  problem: |-
+    An update is the moment in which a system is changed on purpose while it is needed. If it goes wrong, the outage of the update and the outage of the failure add up. Everybody knew that this is dangerous, but nobody had looked at a large number of cases and asked what they have in common.
+  idea: |-
+    The authors collected 123 upgrade failures that users of eight systems had reported, among them Cassandra, HBase, HDFS and Kafka. About two thirds of them come from data that cross the border between two versions. Six in ten of these data were on a disk, and the others were messages in the network. Often the form had changed, and in the other cases the form was the same but its meaning had changed. Most of these failures were catastrophic, far more often than other bugs. And yet they are easy to trigger: three machines are always enough, and hardly any of them depends on luck. Most had simply not been tried before the release.
+  impact: |-
+    From this follow two tools. One takes the tests that a project already has, and runs them while a small cluster is updated from one version to the next. It found 20 new failures in four systems. The other compares the formats of two versions without running anything, and found more than 800 places where they do not fit.
+  read: |-
+    The findings are printed as short numbered sentences. Read these first, and then two or three of the cases in detail. Ask of each one: who wrote it, and who could not read it?
+  tracks: [distributed-systems]
+
+
+little-1961:
+  title: "A Proof for the Queuing Formula: L = λW"
+  authors: "Little"
+  year: 1961
+  venue: "Operations Research"
+  url: "https://doi.org/10.1287/opre.9.3.383"
+  why: "Five pages for one sentence: how many are inside is how many come, times how long they stay. It holds for every line in the world, and it is the only formula that you need to plan a system."
+  problem: |-
+    In the 1950s, people who planned telephone exchanges, factories and airports worked with formulas for waiting lines. Each formula held for one kind of line only: customers of this sort, service of that sort, first come first served. Yet one relation came out again and again, whatever the line was like. The number inside equals the number that comes per minute, times the minutes that each one stays. Philip Morse wrote it into a book and asked his readers to find a line for which it does not hold.
+  idea: |-
+    John Little showed that there is none. His argument does not ask what happens inside. It takes no notice of the number of workers, of the order in which people are served, or of how long the work takes. It only follows the total time that all customers together spend in the system, and counts it in two ways: customer by customer, and moment by moment. If the system runs for long enough and does not fill up without end, the two counts must agree.
+  impact: |-
+    It is known as Little's law today. Factories plan with it, hospitals plan their beds with it, and in computing it gives the size of every pool: threads, connections, requests under way. It is also a cheap test of your own measurements. If the three numbers on your screen do not fit together, one of them is measured wrongly.
+  read: |-
+    The first page states the claim in words. The proof itself uses heavier tools from probability than you need. The picture with the bars on this page is its core.
+  tracks: [distributed-systems]
+
+
+gray-1995:
+  title: "Queues Are Databases"
+  authors: "Gray"
+  year: 1995
+  venue: "Microsoft Research, HPTS position paper"
+  url: "https://arxiv.org/abs/cs/0701158"
+  why: "A few pages with a claim in the title: whoever builds a good queue builds a database on the way. It also names the one new thing that a database needs for it."
+  problem: |-
+    In the 1990s, message queues became an industry of their own. Large companies bought special products that sat beside their databases, with their own storage, their own recovery and their own rules. Jim Gray had spent his life on transactions, and asked whether this was a new kind of system at all.
+  idea: |-
+    Look at what a queue has to do. It must not lose anything in a crash. It must hand out each entry once, although many ask at the same time. It has to join the taking of a job with the results of the job, so that both happen or neither. It needs access rights, backups, statistics and somebody who repairs it. A database has all of this already. So a queue should be a table with a few special operations, not a second system.
+
+    One thing was missing. If each worker locks the first row of the table, all others wait for it, and only one can work at a time. A worker does not want the first row. It wants the first one that *nobody else has*. So Gray asks for **read past**: a way of reading that skips rows which others have locked.
+  impact: |-
+    The databases have learned it. SQL Server calls it `READPAST`, and in PostgreSQL, MySQL and Oracle it is `SKIP LOCKED`. A table of jobs with these two words is what many teams use today instead of a second system. The paper is also the shortest answer to a question that comes up in every company: do we need a message queue for this?
+  read: |-
+    It is short and has no formulas. Read the four claims at the beginning, and then the part on concurrency control. The rest is about products that have disappeared.
   tracks: [distributed-systems]
 
 
@@ -832,7 +906,7 @@ hoare-1978:
   year: 1978
   venue: "Communications of the ACM"
   url: "https://doi.org/10.1145/359576.359585"
-  why: "Communicating Sequential Processes. Proposes that programs be built from processes that share nothing and interact only by sending and receiving messages."
+  why: "Proposes that programs be built from processes that share nothing and interact only by sending and receiving messages."
   tier: landmark
   problem: |-
     Languages of the 1970s offered assignment, conditionals and loops, and treated concurrency and input and output as extras provided by libraries, each with its own conventions: semaphores, monitors, coroutines, procedure calls between tasks. Shared variables guarded by these mechanisms were hard to reason about. Hoare asked whether one simple primitive could take their place.
@@ -863,7 +937,7 @@ howard-2016:
 
     So the requirement is only that every phase-1 quorum overlaps every phase-2 quorum. With counting quorums that is `Q1 + Q2 > N`. Phase 2 can then be made small, at the price of a large phase 1, and since phase 1 runs only when the leader changes, the steady state gets cheaper. The paper also notes that quorums need not be defined by counting at all, and gives a grid arrangement as an example.
   impact: |-
-    It changed how people talk about quorums: "majority" stopped being a law and became a default. The idea was taken up by later protocols and applies to Raft as much as to Paxos. It also explains designs that predate it, where a small, variable set of replicas acknowledges writes and a separate mechanism handles leader changes.
+    It changed how people talk about quorums: "majority" stopped being a law and became a default. The idea was taken up by later protocols. In Raft you can use only half of it: elections may be larger than a majority, never smaller. A Raft term belongs to whoever collects the votes, so two small election groups could each elect a leader in the same term. In Paxos, every ballot belongs to one proposer from the start, and that cannot happen. The idea also explains designs that predate it, where a small, variable set of replicas acknowledges writes and a separate mechanism handles leader changes.
   read: |-
     The whole paper is short and needs only Paxos as background. The key observation and its justification come early. The rest explores what the freedom can be used for.
   tracks: [distributed-systems]
@@ -989,7 +1063,7 @@ kreps-2011:
 
     Delivery is at least once. The paper says plainly that applications needing more must deduplicate.
   impact: |-
-    Kafka became the standard backbone for moving data between systems, and its protocol outlived its original implementation. The design choices in this short paper, offsets held by consumers and retention by time, are what made the log reusable for replay, for rebuilding derived systems and for stream processing. Replication between brokers came a year after the paper.
+    Kafka became the standard backbone for moving data between systems, and its protocol outlived its original implementation. The design choices in this short paper, offsets held by consumers and retention by time, are what made the log reusable for replay, for rebuilding derived systems and for stream processing. Copies on several brokers are not in the paper. They came two and a half years later, with Kafka 0.8 at the end of 2013.
   read: |-
     Sections 3.1 and 3.2, the storage design and the coordination of consumers. They are the product. The performance comparison is dated and makes the point.
   tracks: [distributed-systems]
@@ -1301,7 +1375,7 @@ moraru-2013:
 
     For three and five replicas, the common sizes, the fast quorum is no larger than a majority.
   impact: |-
-    It set the direction for leaderless consensus, and for the wider idea of ordering only what needs ordering. It is also a cautionary tale. The recovery procedure is intricate, later researchers found errors in it, and a 2021 follow-up, "EPaxos Revisited", corrected and re-evaluated the protocol. Apache Cassandra's transaction protocol, Accord, is a leaderless design in this family.
+    It set the direction for leaderless consensus, and for the wider idea of ordering only what needs ordering. It is also a cautionary tale. The recovery procedure is intricate, and in 2019 Pierre Sutra found a [mistake in it](https://arxiv.org/abs/1906.10917) that lets replicas disagree. A follow-up from 2021, "EPaxos Revisited", measured the speed again. The usual command is as fast as promised, but under conflicts the slowest ones are far slower than reported. In 2025 a [simpler version](https://arxiv.org/abs/2511.02743) came with a complete proof. Apache Cassandra's transaction protocol, Accord, is a leaderless design in this family.
   read: |-
     Sections 1 to 3 for the case against a single leader and for the fast path, which is the idea worth having. Treat the recovery details as something to study only if you intend to build one, and read the follow-up work alongside.
   tracks: [distributed-systems]
@@ -1350,6 +1424,29 @@ newcombe-2015:
     Writing a TLA+ or similar specification before building a consensus or replication protocol is now common practice, and new protocols are routinely published with one.
   read: |-
     All of it. It is short and written for practitioners. The table of systems, with what was specified and what was found in each, is the evidence, and the section on what formal specification is not good for is as valuable as the rest.
+  tracks: [distributed-systems]
+
+
+nishtala-2013:
+  title: "Scaling Memcache at Facebook"
+  authors: "Nishtala, Fugal, Grimm, Kwiatkowski, Lee, Li, McElroy, Paleczny, Peek, Saab, Stafford, Tung, Venkataramani"
+  year: 2013
+  venue: "USENIX NSDI"
+  url: "https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala"
+  why: "How a table in the memory of one machine became a cache that answers billions of questions a second, and every way in which it went wrong on the way."
+  tier: landmark
+  problem: |-
+    One popular page at Facebook was put together from 521 small pieces on average, and a billion people were asking for pages. The databases could never have answered that. Memcached could, but it is only a hash table in the memory of one machine. It knows nothing about other machines, about the database behind it, or about who else is asking the same thing. The paper asks what has to be added when you put thousands of them in front of your databases.
+  idea: |-
+    Keep the cache simple, and make the clients and a few helpers clever. A program looks in the cache, asks the database if nothing is there, and stores the answer. When something changes, it writes to the database and then **deletes** the entry. The authors delete because a delete can be repeated without harm.
+
+    Two troubles remain, and one small mechanism repairs both. Whoever finds nothing gets a **lease**, a number that belongs to this entry. An answer can be stored only with a valid lease, and a delete makes it invalid, so an old value cannot come back. And the cache gives out only one lease per entry every ten seconds. Everybody else is told to wait a moment and look again. For entries that were often asked for by many at once, this cut the peak from 17,000 database questions a second to 1,300.
+
+    The rest of the paper follows one principle: protect the databases. A small spare pool of about 1% of the machines takes over when a cache server dies. A helper reads the database's own list of changes and sends out the deletes, so that none is forgotten. And a new, empty group of servers first asks a full one instead of the database, which makes it ready in hours instead of days.
+  impact: |-
+    This is the description of a cache that engineers still point to when they design one. Its way of thinking has spread further than its code: how likely an old value is, the authors say, is a knob to turn, like speed, and not a mistake to rule out. Memcached itself later got commands that tell exactly one client to fetch a missing entry.
+  read: |-
+    Easy to read from beginning to end. If you have half an hour, take Section 2, then 3.2.1 on leases, 3.3 on what happens when servers fail, and 4.3 on starting with an empty cache.
   tracks: [distributed-systems]
 
 
@@ -1490,6 +1587,29 @@ shapiro-2011:
   tracks: [distributed-systems]
 
 
+sigelman-2010:
+  title: "Dapper, a Large-Scale Distributed Systems Tracing Infrastructure"
+  authors: "Sigelman, Barroso, Burrows, Stephenson, Plakal, Beaver, Jaspan, Shanbhag"
+  year: 2010
+  venue: "Google Technical Report"
+  url: "https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/"
+  why: "Dapper, the system with which Google follows one request through all of its servers. Every tracing tool of today, and the words trace and span, go back to it."
+  tier: landmark
+  problem: |-
+    One search on the web touched hundreds or thousands of machines at Google, and the programs on them were written by many teams. When a search was slow, nobody could say which of these programs was to blame, and nobody knew all of them. A tool that shows the way of one request has to be everywhere, because a gap on the way makes the picture useless. And it has to be always on, because the strange cases are the ones that you can't repeat.
+  idea: |-
+    Give each request a number, the **trace id**, and pass it along with every call. Each piece of work, a **span**, writes down when it began, when it ended, and the number of the span that asked for it. Together, the spans of a request form a tree, and the tree can be drawn as a picture with time from left to right.
+
+    The hard part isn't the idea, it is to get it into every program. Dapper does this without asking the teams. At Google, nearly all programs use the same few libraries for threads and for calls to other machines. The numbers are passed along *inside of these libraries*, so the programs don't have to be changed at all.
+
+    To stay cheap, it doesn't keep everything. For web search, keeping each request would have made the answers 16% slower. So the decision is made once, at the front door: this one is kept, and that one isn't, and the number that travels along says so. For a service with much traffic, one request in a thousand turned out to be enough. The lines go to a file on the machine first, and a small program collects them from there, out of the way of the real work.
+  impact: |-
+    Twitter built Zipkin after this paper, and Uber built Jaeger. Their successor OpenTelemetry is what most programs use today, and the header `traceparent`, a web standard, carries Dapper's two numbers from one company's program to another's.
+  read: |-
+    Section 2 with its first figures shows the tree and the picture that every tool still draws. The section on overhead explains why one request in a thousand is enough. Then read the experiences near the end. They tell what engineers really used it for, and what it can't show.
+  tracks: [distributed-systems]
+
+
 taft-2020:
   title: "CockroachDB: The Resilient Geo-Distributed SQL Database"
   authors: "Taft, Sharif, Matei, VanBenschoten, and others"
@@ -1543,7 +1663,7 @@ vanrenesse-2004:
   problem: |-
     Large storage services of the early 2000s assumed a forced choice. Strong consistency required heavyweight protocols and cost throughput, so services aiming for scale and availability settled for weaker guarantees and pushed the consequences onto applications.
   idea: |-
-    Constrain the shape. The replicas of an object form a **chain**. Every update goes to the **head**, which applies it and passes it to its successor, and so on to the **tail**. Only the tail replies to the client, and only the tail answers queries. An update has, by construction, reached every replica before anyone is told of it, and a query sees only updates that every replica has. That is linearizability, from an arrangement with no voting and no quorums.
+    Constrain the shape. The replicas of an object form a **chain**. Every update goes to the **head**, which applies it and passes it to its successor, and so on to the **tail**. Only the tail replies to the client, and only the tail answers queries. An update has, by construction, reached every replica before anyone is told of it, and a query sees only updates that every replica has. That is the strongest promise about reads that there is (the [next page](/distributed-systems/replication/consistency-models/) calls it linearizability), and nobody had to vote for it.
 
     Failures are handled case by case, and each case is small. If the head fails, its successor becomes head. If the tail fails, its predecessor becomes tail. If a middle node fails, its neighbours are joined, and the predecessor resends anything the successor had not received. A new node is added at the tail. Deciding who is in the chain is the job of a separate **master** service, which is itself replicated with a consensus protocol.
   impact: |-

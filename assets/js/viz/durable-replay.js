@@ -1,231 +1,257 @@
-// Durable execution: a workflow whose steps are journaled. After a crash
-// the code runs again from line 1; steps found in the journal return their
-// recorded result instead of running. Same rules as the page's Context.step.
+// Durable execution: one function, several lives. The reader takes every
+// step, and may pull the plug at any moment. After a restart the function
+// begins at its first line, and the journal gives back the old answers.
+// The three rules are added one by one, as on the page.
 import { Recorder, inputError } from "./engine.js";
 
-const W = 720;
-const H = 400;
-const KEY = "signup-42";
+const W = 560;
+const H = 440;
 
-const CODE = {
-  det: [
-    "def signup(ctx):",
-    '  receipt = ctx.step("charge", charge_card)',
-    '  account = ctx.step("account", create_account)',
-    '  ctx.step("email", send_email)',
-    '  return "done"',
-  ],
-  nondet: [
-    "def signup(ctx):",
-    '  receipt = ctx.step("charge", charge_card)',
-    '  plan = "account" if now() < noon else "trial"',
-    "  ctx.step(plan, create_account_or_trial)",
-    '  ctx.step("email", send_email)',
-  ],
+const RULES = [
+  { value: "1", label: "1: write the answers down" },
+  { value: "2", label: "1 and 2: a key for each step" },
+  { value: "3", label: "1, 2 and 3: write down a no, too" },
+];
+
+const DONE = { charge: "card charged", account: "account", trial: "trial account", mail: "mail sent", reserve: "guitar reserved", refund: "money back", release: "guitar free" };
+
+// Each program is a list of lines, and a generator that asks for one step
+// after the other. It gets "yes" or "no" back, or true/false for the clock.
+const PROGRAMS = {
+  signup: {
+    label: "a sign-up",
+    lines: ["def sign_up(ctx):", "  ctx.step(charge)", "  ctx.step(account)", "  ctx.step(mail)", "  return \"done\""],
+    *run() {
+      yield { line: 1, step: "charge" };
+      yield { line: 2, step: "account" };
+      yield { line: 3, step: "mail" };
+      return { line: 4, says: "done" };
+    },
+  },
+  clock: {
+    label: "a sign-up that looks at the clock",
+    lines: ["def sign_up(ctx):", "  ctx.step(charge)", "  if hour() < 12:", "    ctx.step(account)", "  else:", "    ctx.step(trial)", "  ctx.step(mail)", "  return \"done\""],
+    *run() {
+      yield { line: 1, step: "charge" };
+      if (yield { line: 2, clock: true }) yield { line: 3, step: "account" };
+      else yield { line: 5, step: "trial" };
+      yield { line: 6, step: "mail" };
+      return { line: 7, says: "done" };
+    },
+  },
+  order: {
+    label: "an order, and the courier says no",
+    lines: ["def order(ctx):", "  try:", "    ctx.step(reserve)", "    ctx.step(charge)", "    ctx.step(courier)", "  except Refused:", "    ctx.step(refund)", "    ctx.step(release)", "  return \"cancelled\""],
+    *run() {
+      yield { line: 2, step: "reserve" };
+      yield { line: 3, step: "charge" };
+      if ((yield { line: 4, step: "courier" }) === "no") {
+        yield { line: 6, step: "refund" };
+        yield { line: 7, step: "release" };
+      }
+      return { line: 8, says: "cancelled" };
+    },
+  },
 };
 
-const EFFECT = { charge: "card charged", account: "account created", trial: "trial started", email: "welcome email sent" };
-
 function newState(params) {
-  return {
-    idem: params.steps === "idempotent",
-    nondet: params.code === "nondet",
-    journal: [], // { name, result }
-    world: [], // { text, dup, ignored }
-    crash: null, // "after2" | "between"
-    life: 1, // process incarnation
-    clock: "11:59",
-    line: 0,
-    pos: 0,
-    status: "ready", // ready | crashed | done | failed
-    executed: 0,
-    replayed: 0,
-    lifeExecuted: 0,
-    lifeReplayed: 0,
-    flash: {},
-    keys: new Set(),
+  const s = {
+    program: PROGRAMS[params.program] ?? PROGRAMS.signup,
+    rules: Number(params.rules) || 1,
+    journal: [], // { name, answer }
+    world: [], // { name, key, times }
+    life: 0,
+    hour: 11,
+    status: "alive", // alive | dead | stuck | over
+    undone: null, // a step that is done, but not written down
+    flash: null,
   };
+  begin(s);
+  return s;
 }
 
-function code(s) {
-  return s.nondet ? CODE.nondet : CODE.det;
+/** A new life: the function starts at its first line and knows nothing. */
+function begin(s) {
+  s.life++;
+  s.place = 0;
+  s.run = s.program.run();
+  s.status = "alive";
+  s.undone = null;
+  s.last = false;
+  s.want = s.run.next().value;
 }
+
+function advance(s, answer) {
+  const next = s.run.next(answer);
+  s.want = next.value;
+  if (next.done) s.last = true;
+  else s.last = false;
+}
+
+const twice = (s) => s.world.filter((e) => e.times > 1).length;
 
 function draw(s) {
   const scene = [];
-  const lines = code(s);
-  scene.push({ k: "text", id: "code-t", x: 20, y: 40, text: `workflow code (process life ${s.life}, clock ${s.clock})`, anchor: "start", size: 12, variant: "muted" });
-  lines.forEach((ln, i) => {
-    const cur = i === s.line && s.status !== "done";
-    scene.push({ k: "text", id: `ln${i}`, x: 20, y: 70 + i * 28, text: `${cur ? "▶" : "\u00a0"} ${i + 1}\u00a0\u00a0${ln.replace(/^ +/, (m) => "\u00a0".repeat(m.length * 2))}`, anchor: "start", size: 11, variant: "mono", state: cur ? (s.status === "failed" ? "warn" : s.status === "crashed" ? "muted" : "active") : undefined });
+  const alive = s.status === "alive" || s.status === "over";
+  scene.push({ k: "text", id: "life", x: 14, y: 40, text: `life ${s.life}`, anchor: "start", variant: "title", size: 17 });
+  if (s.program === PROGRAMS.clock) scene.push({ k: "text", id: "hour", x: 74, y: 40, text: `it is ${s.hour} o'clock`, anchor: "start", size: 16 });
+
+  s.program.lines.forEach((text, i) => {
+    const here = i === s.want.line;
+    const indent = text.length - text.trimStart().length;
+    const state = here ? (s.status === "dead" ? "muted" : s.status === "stuck" ? "warn" : "active") : s.status === "dead" ? "muted" : undefined;
+    if (here && s.status !== "dead") scene.push({ k: "text", id: "marker", x: 12, y: 84 + i * 27, text: "▶", anchor: "start", size: 13, state });
+    scene.push({ k: "text", id: `line-${i}`, x: 30 + indent * 9, y: 84 + i * 27, text: text.trimStart(), anchor: "start", size: 16, variant: "mono", state });
   });
-  if (s.status === "crashed") scene.push({ k: "node", id: "dead", shape: "rect", x: 160, y: 250, w: 190, h: 40, label: "process crashed", sub: "local variables lost", state: "warn" });
-  if (s.status === "failed") scene.push({ k: "node", id: "dead", shape: "rect", x: 160, y: 250, w: 240, h: 40, label: "replay failed", sub: "code asked for a different step", state: "warn" });
-  // The journal.
-  scene.push({ k: "text", id: "j-t", x: 460, y: 40, text: "journal (durable)", size: 12, variant: "muted" });
-  s.journal.forEach((j, i) => scene.push({ k: "node", id: `j${i}`, shape: "rect", x: 460, y: 75 + i * 56, w: 150, h: 34, label: `${j.name}: ${j.result}`, state: s.flash[`j${i}`] ?? "done" }));
-  if (!s.journal.length) scene.push({ k: "text", id: "j-empty", x: 460, y: 80, text: "empty", size: 12, variant: "muted" });
-  // The outside world.
-  scene.push({ k: "text", id: "w-t", x: 628, y: 40, text: "outside world", size: 12, variant: "muted" });
-  s.world.forEach((e, i) => scene.push({ k: "node", id: `e${i}`, shape: "rect", x: 628, y: 75 + i * 56, w: 172, h: 34, label: e.text, sub: e.ignored ? "duplicate ignored (same key)" : e.dup ? "happened twice" : "", state: e.dup ? "warn" : e.ignored ? "muted" : s.flash[`e${i}`] ?? "path" }));
+
+  const left = 312;
+  scene.push({ k: "text", id: "journal", x: left, y: 88, text: "the journal", anchor: "start", variant: "title", size: 17 });
+  s.journal.forEach((j, i) => {
+    const state = s.status === "stuck" && i === s.place ? "warn" : s.flash === `j${i}` ? "path" : s.flash === `w${i}` ? "new" : "done";
+    scene.push({ k: "node", id: `j-${i}`, shape: "rect", x: left + 116, y: 118 + i * 34, w: 232, h: 28, label: `${i}  ${j.name}: ${j.answer}`, state });
+  });
+  if (!s.journal.length) scene.push({ k: "text", id: "empty", x: left, y: 116, text: "still empty", anchor: "start", size: 16, variant: "muted" });
+  if (!alive) {
+    const label = s.status === "dead" ? "no power" : "stuck";
+    scene.push({ k: "node", id: "end", shape: "rect", x: 214, y: 40, w: 110, h: 30, label, state: "warn" });
+  }
+
+  scene.push({ k: "text", id: "world", x: 14, y: 338, text: "what has happened in the world", anchor: "start", variant: "title", size: 17 });
+  s.world.forEach((e, i) => {
+    const x = 78 + i * 134;
+    scene.push({ k: "node", id: `w-${i}`, shape: "rect", x, y: 370, w: 126, h: 30, label: DONE[e.name], state: e.times > 1 ? "warn" : s.flash === e.name ? "new" : "done" });
+    if (e.times > 1) scene.push({ k: "text", id: `t-${i}`, x, y: 400, text: `${e.times} times!`, size: 16, state: "warn" });
+  });
   return scene;
 }
 
 function panels(s) {
+  const n = twice(s);
   return [
-    { label: "Steps executed", value: s.executed },
-    { label: "Steps replayed from the journal", value: s.replayed },
-    { label: "Side effects in the outside world", value: s.world.filter((e) => !e.ignored).length, state: s.world.some((e) => e.dup) ? "warn" : undefined },
+    { label: "Lives", value: s.life },
+    { label: "Happened more than once", value: n, state: n ? "warn" : undefined },
   ];
 }
 
-// The step name the code asks for at a given line, or null for a non-step line.
-function stepAt(s, line) {
-  const ln = code(s)[line];
-  if (!ln.includes("ctx.step(")) return null;
-  if (ln.includes("ctx.step(plan")) return s.clock < "12:00" ? "account" : "trial";
-  return ln.match(/ctx\.step\("(\w+)"/)[1];
-}
-
-function doEffect(s, name) {
-  const text = EFFECT[name];
-  const seen = s.world.find((e) => e.text === text && !e.ignored);
-  if (seen && s.idem) {
-    s.world.push({ text, ignored: true });
-    return "ignored";
-  }
-  s.world.push({ text, dup: !!seen });
-  if (seen) seen.dup = true;
-  s.flash[`e${s.world.length - 1}`] = "new";
-  return seen ? "dup" : "ok";
-}
-
-// Run from the current line until the end, a crash or a replay failure.
-function run(s, rec) {
-  const lines = code(s);
-  while (s.line < lines.length) {
-    s.flash = {};
-    const name = stepAt(s, s.line);
-    if (name == null) {
-      if (s.line === 0) {
-        rec.snap(s.life === 1 ? "The workflow starts at line 1." : `The process restarts (life ${s.life}) and runs the workflow again from line 1, with the same journal. It is ${s.clock} now.`, { panels: panels(s) });
-      } else if (lines[s.line].includes("plan =")) {
-        rec.snap(`The code reads the wall clock: ${s.clock}, so plan = "${stepAt(s, s.line + 1)}". This is not a step, so the result is not journaled.`, { panels: panels(s) });
-      } else {
-        s.status = "done";
-        const dup = s.world.some((e) => e.dup);
-        rec.snap(`The workflow returns.${s.life > 1 ? ` In this life ${s.lifeReplayed} ${s.lifeReplayed === 1 ? "step came" : "steps came"} from the journal and ${s.lifeExecuted} ran for real.` : ""} ${dup ? "But one side effect happened twice." : "Every side effect happened exactly once."}`, { panels: panels(s) });
-        return;
-      }
-      s.line++;
-      continue;
-    }
-    if (s.pos < s.journal.length) {
-      const j = s.journal[s.pos];
-      if (j.name !== name) {
-        s.status = "failed";
-        s.flash[`j${s.pos}`] = "warn";
-        rec.snap(`Replay asks for step "${name}" at position ${s.pos + 1}, but the journal recorded "${j.name}" there. The clock said ${s.clock} this time, so the code took the other branch. The engine stops: replay only works if the code makes the same requests in the same order. Put now() inside a step, so its result is journaled too.`, { panels: panels(s) });
-        return;
-      }
-      s.flash[`j${s.pos}`] = "path";
-      s.replayed++;
-      s.lifeReplayed++;
-      s.pos++;
-      rec.snap(`Step "${name}": the journal already has this step, so the code gets the recorded result, "${j.result}", and the step does not run again. Nothing new happens in the outside world.`, { panels: panels(s) });
-      s.line++;
-      continue;
-    }
-    // A new step: run it for real.
-    const result = "ok";
-    const fx = doEffect(s, name);
-    s.executed++;
-    s.lifeExecuted++;
-    const keyNote = s.idem ? ` It carries idempotency key ${KEY}/${name}.` : "";
-    if (fx === "ignored") {
-      rec.snap(`Step "${name}" runs again: its journal row was never written. It carries the same key, ${KEY}/${name}, so the outside world recognises the request and ignores it. Idempotent steps make this gap harmless.`, { panels: panels(s) });
-    } else if (fx === "dup") {
-      rec.snap(`Step "${name}" runs again, because its journal row was never written. The outside world now shows "${EFFECT[name]}" twice. The engine cannot close this gap by itself; the step has to be idempotent.`, { panels: panels(s) });
-    } else {
-      rec.snap(`Step "${name}" is new, so it runs for real: ${EFFECT[name]}.${keyNote}`, { panels: panels(s) });
-    }
-    if (s.crash === "between" && s.pos === 1) {
-      s.crash = null;
-      s.status = "crashed";
-      rec.snap(`The process dies after "${name}" happened in the outside world and before its journal row was written. The journal has no record that it ran.`, { panels: panels(s) });
-      return;
-    }
-    s.journal.push({ name, result });
-    s.flash = { [`j${s.journal.length - 1}`]: "new" };
-    s.pos++;
-    rec.snap(`The result is written to the journal before moving on.`, { panels: panels(s) });
-    s.line++;
-    if (s.crash === "after2" && s.journal.length === 2) {
-      s.crash = null;
-      s.status = "crashed";
-      rec.snap(`The process dies after step 2 was journaled. Its local variables are gone. The journal survives.`, { panels: panels(s) });
-      return;
-    }
-  }
-}
-
 export default {
-  title: "Durable execution: journal and replay",
+  title: "One function, several lives",
   size: [W, H],
   layout: "wide",
   legend: [
-    ["active", "current line"],
-    ["new", "just happened"],
-    ["path", "replayed from the journal"],
-    ["warn", "duplicate effect or failed replay"],
+    ["active", "the function is here"],
+    ["path", "answer from the journal"],
+    ["new", "just now"],
+    ["warn", "something is wrong"],
   ],
   fields: [
-    { name: "steps", label: "Steps", type: "select", value: "plain", options: [{ value: "plain", label: "Plain steps" }, { value: "idempotent", label: "Idempotent steps" }] },
-    { name: "code", label: "Code", type: "select", value: "det", options: [{ value: "det", label: "Deterministic code" }, { value: "nondet", label: "Non-deterministic code" }] },
+    { name: "program", label: "Function", type: "select", value: "signup", options: Object.entries(PROGRAMS).map(([value, p]) => ({ value, label: p.label })) },
+    { name: "rules", label: "Rules of the engine", type: "select", value: "1", options: RULES },
   ],
   actions: [
-    { id: "go", label: "Run", primary: true },
-    { id: "after2", label: "Crash after step 2" },
-    { id: "between", label: "Crash between effect and journal" },
-    { id: "restart", label: "Restart" },
+    { id: "next", label: "Next", primary: true },
+    { id: "plug", label: "Pull the plug" },
+    { id: "again", label: "Start again" },
     { id: "reset", label: "Reset" },
   ],
 
   setup(params) {
     const s = newState(params);
     const rec = new Recorder(() => draw(s));
-    rec.snap(`A signup workflow with three steps. Each step's result goes into a durable journal. Press Run, or one of the crash buttons to run until that crash.${s.nondet ? " This version branches on the wall clock." : ""}`, { panels: panels(s) });
+    rec.snap("The function asks for one step after the other. On the right is the journal, and below is the world. Press Next to go on by a little, and pull the plug whenever you like.", { panels: panels(s) });
     return { state: s, frames: rec.frames };
   },
 
   act(id, s) {
     const rec = new Recorder(() => draw(s));
-    if (id === "after2" || id === "between") {
-      if (s.status !== "ready" || s.journal.length) throw inputError("Crash buttons start a fresh run. Press Reset first.");
-      // Arm the crash and run straight into it.
-      s.crash = id;
-      run(s, rec);
+    const snap = (text) => {
+      rec.snap(text, { panels: panels(s) });
       return rec.frames;
+    };
+    s.flash = null;
+
+    if (id === "plug") {
+      if (s.status === "dead") throw inputError("The power is off already. Press Start again.");
+      if (s.status === "over") throw inputError("The function has ended. There is nothing left to break. Press Reset.");
+      if (s.status === "stuck") throw inputError("The function is stuck, and that stays so after a restart. Press Reset.");
+      const undone = s.undone;
+      s.status = "dead";
+      return snap(undone
+        ? `The power is gone. "${undone.name}" is done in the world, but it isn't in the journal. Nobody here knows about it any more.`
+        : "The power is gone. The function has forgotten where it was, and all that it knew. The journal is still there.");
     }
-    if (id === "go") {
-      if (s.status === "crashed") throw inputError("The process is down. Press Restart.");
-      if (s.status === "done" || s.status === "failed") throw inputError("This run is over. Press Reset.");
-      if (s.journal.length || s.line) throw inputError("Already running. Press Reset.");
-      run(s, rec);
-      return rec.frames;
+    if (id === "again") {
+      if (s.status === "stuck") throw inputError("It would get stuck at the same line again, however often you start it. Press Reset.");
+      if (s.status !== "dead") throw inputError("It is running already. Pull the plug first.");
+      s.hour++;
+      begin(s);
+      return snap(`Life ${s.life}. The function starts at its first line, as if it had never run. ${s.journal.length ? `But the journal has ${s.journal.length} ${s.journal.length === 1 ? "answer" : "answers"}.` : "The journal is empty."}`);
     }
-    if (id === "restart") {
-      if (s.status !== "crashed") throw inputError(s.status === "done" ? "The workflow finished. Restart would replay everything and add nothing: try it after Reset and a crash." : "Nothing has crashed. Press one of the crash buttons first.");
-      s.life++;
-      s.lifeExecuted = 0;
-      s.lifeReplayed = 0;
-      s.status = "ready";
-      s.line = 0;
-      s.pos = 0;
-      if (s.nondet) s.clock = "12:01";
-      run(s, rec);
-      return rec.frames;
+    if (id !== "next") throw inputError("Unknown action.");
+
+    if (s.status === "dead") throw inputError("The power is off. Press Start again.");
+    if (s.status !== "alive") throw inputError("There is nothing more to do. Press Reset.");
+
+    // The step is done in the world. Now its answer goes into the journal.
+    if (s.undone) {
+      const { name, answer } = s.undone;
+      s.undone = null;
+      if (answer === "no" && s.rules < 3) {
+        advance(s, "no");
+        return snap("The engine writes down only what has worked. So this no is in no journal, but the function knows it. It goes to the way back.");
+      }
+      s.journal.push({ name, answer });
+      s.flash = `w${s.journal.length - 1}`;
+      s.place++;
+      advance(s, answer);
+      return snap(`Now it is in the journal, at place ${s.journal.length - 1}: ${name}, ${answer}. Only now does the function hear about it.`);
     }
-    throw inputError("Unknown action.");
+
+    if (s.last) {
+      s.status = "over";
+      const n = twice(s);
+      return snap(`The function ends after ${s.life} ${s.life === 1 ? "life" : "lives"} and says "${s.want.says}". ${n ? "But something has happened twice." : "Everything has happened once."}`);
+    }
+
+    if (s.want.clock) {
+      const morning = s.hour < 12;
+      const words = `It is ${s.hour} o'clock, so the function goes on with "${morning ? "account" : "trial"}". It hasn't asked for this through the gate, so the journal knows nothing about it.`;
+      advance(s, morning);
+      return snap(words);
+    }
+
+    const { step } = s.want;
+    const old = s.journal[s.place];
+    if (old) {
+      if (old.name !== step) {
+        s.status = "stuck";
+        return snap(`The function wants "${step}". But at place ${s.place}, the journal says "${old.name}". The function has gone another way than in its earlier life, so the old answers don't fit any more. The engine can't know what is right, and stops.`);
+      }
+      s.flash = `j${s.place}`;
+      const words = `The function wants "${step}". The journal has an answer at place ${s.place}: ${old.answer}. So the function gets it at once, and nothing happens in the world.`;
+      s.place++;
+      advance(s, old.answer);
+      return snap(words);
+    }
+
+    // Nothing is written at this place, so the step is really done.
+    if (step === "courier") {
+      s.undone = { name: step, answer: "no" };
+      return snap(`Nothing is written at place ${s.place}. So the engine asks the courier, and the courier says no: the guitar is too long.`);
+    }
+    const key = `17/${s.place}`;
+    const seen = s.world.find((e) => e.name === step);
+    let words;
+    if (seen && s.rules >= 2) {
+      words = `Nothing is written at place ${s.place}. So the engine asks for "${step}" again, with the key ${key}, as in the last life. The world knows this key. It does nothing, and only gives the old answer.`;
+    } else if (seen) {
+      seen.times++;
+      words = `Nothing is written at place ${s.place}. So the engine asks for "${step}", and the world does it a second time. How should it know that it is the same request?`;
+    } else {
+      s.world.push({ name: step, times: 1 });
+      s.flash = step;
+      words = `Nothing is written at place ${s.place}. So the engine asks for "${step}"${s.rules >= 2 ? `, with the key ${key}` : ""}, and it is done. The answer isn't written down yet.`;
+    }
+    s.undone = { name: step, answer: "yes" };
+    return snap(words);
   },
 };

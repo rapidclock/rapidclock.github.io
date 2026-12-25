@@ -1,4 +1,4 @@
-# Click exercises for the workshops. A page shows one with
+# Click exercises. A page shows one with
 #   {% include drill.html id="ice-why" %}
 # and assets/js/drill.js makes it clickable. docs/authoring.md describes the
 # keys. In short:
@@ -8,6 +8,8 @@
 #          order   the lines are an argument in a right order. `after` names the
 #                  lines that have to come before. A line with a `reply` does
 #                  not belong in it. `mixed` is the order on the page
+#          sort    every line belongs to one of the groups in `bins`. `bin` is
+#                  the key of its group, `hint` answers a wrong choice
 #   text   what stands above the lines. [gap] is filled with the right line
 #   ask    the question
 #   done   the last words, shown when it is solved
@@ -1048,6 +1050,2990 @@ alg-table:
         more difficult one.
   done: |-
     "Find one, or say that there is none" and few things: then try, and go back early. That is [backtracking](/algorithms/techniques/backtracking/).
+
+# ---------------------------------------------------------------- #
+# Distributed Systems                                              #
+# ---------------------------------------------------------------- #
+
+ds-con-which:
+  kind: sort
+  text: Seven programs, and none of them says what it needs.
+  ask: What do you take?
+  bins:
+    lock: A lock
+    version: A check at the moment of writing
+    queue: A bounded queue
+    owner: An owner with a mailbox
+    none: Nothing of these
+  lines:
+    - text: A list shows the ten pages that were opened last. Sixteen threads answer visitors, and each of them changes the list.
+      bin: lock
+      hint: All of it happens in one program. For how long does a thread need the list to itself?
+      reply: Take one out, put one in. That is two quick lines, and nobody notices the wait.
+    - text: Two people have the same wiki page open. One of them thinks for ten minutes, and then presses "Save".
+      bin: version
+      hint: Would you let the second person wait for ten minutes?
+      reply: Nobody waits, and whoever saves second is told that something has changed in the meantime. Here the check is a version number, because ten minutes lie between the look and the save.
+    - text: Photos come in faster than four threads can make them smaller.
+      bin: queue
+      hint: One part makes work, and another part does it. What happens to the photos in between?
+      reply: Each side works at its own speed. And the bound decides what happens when the photos win. Without it, they fill the memory.
+    - text: A label printer. Some want large labels and some want small ones, and after a change of paper it has to warm up first.
+      bin: owner
+      hint: How many labels can be printed at the same time, whatever you do? And how many rules are there?
+      reply: The printer can do only one thing at a time anyway. One thread owns it, takes the wishes out of its mailbox, and knows all the rules.
+    - text: All threads read a price list. At midnight, one thread brings a new one.
+      bin: none
+      hint: Does anybody change a list that somebody else is reading? Or is there simply another list?
+      reply: Build the new list completely, and then replace the old one with a single assignment. What never changes needs no protection.
+    - text: Eight threads read a file each and add up the numbers in it. In the end, you want the sum of everything.
+      bin: none
+      hint: Do they have to touch the same number at all?
+      reply: Each adds up its own file. When all have finished, one thread adds eight numbers. That is the best design there is, because nothing is shared.
+    - text: The number of seats is in a database, and five servers sell them.
+      bin: version
+      hint: A lock lives in the memory of one program. How many programs are there?
+      reply: "`UPDATE ... WHERE free > 0`, and a look at how many rows were changed. The check and the act are one step, in the one place that all five share. It needs no version number, because the statement itself tests what it changes."
+  done: "Did you notice that two of the seven needed nothing? Ask that first, every time: *does this have to be shared at all?*"
+
+ds-lag-where:
+  kind: sort
+  text: A shop has one leader and three followers, and the followers are up to two seconds behind.
+  ask: Which copy may answer?
+  bins:
+    any: Any follower
+    seen: One that has seen what this person has seen
+    leader: Only the leader
+  lines:
+    - text: The list of lamps, for somebody who has just come to the shop.
+      bin: any
+      hint: Would this person notice that a lamp is missing that was added a second ago?
+      reply: Nobody can miss what they have never seen. This is most of the traffic, and it is what followers are for.
+    - text: The page "My details", right after the customer has saved a new phone number.
+      bin: seen
+      hint: Who would notice an old answer here, and only here?
+      reply: To this one person, an old number means "it was not saved". So go to the leader for some seconds, or to a follower that has reached the position of this write.
+    - text: The 50 euros on a voucher, from which the program is about to take 20.
+      bin: leader
+      hint: What happens to the answer? Is it only shown, or does a write come out of it?
+      reply: Never base a write on a read from a follower. And even at the leader, check and take in one step.
+    - text: The report for the tax office about last month. The query runs for four minutes.
+      bin: any
+      hint: How much does last month change in two seconds?
+      reply: Nothing in it is younger than two seconds. And the leader is glad to be left alone for these four minutes.
+    - text: Page two of the comments. The reader has just looked at page one.
+      bin: seen
+      hint: Page one may have come from a quick follower. What if page two comes from a slow one?
+      reply: Then comments are missing, or some come twice, and time goes backwards. The reader has written nothing, so remember the position of what was *read*.
+    - text: Is the name "sunny" still free? If yes, the new customer gets it.
+      bin: leader
+      hint: Somebody may have taken it one second ago.
+      reply: And two may ask at the same moment, so the leader's answer is not enough either. Let a `UNIQUE` column decide at the moment of writing.
+  done: "Two questions sort them all. Does a write come out of this read? Then the leader. Would this person notice that something they know is missing? Then a copy that is far enough."
+
+# "Consistency Models": the same five contracts, and four different cases.
+
+ds-contract-order:
+  kind: pick
+  text: |-
+    A customer cancels an order, and the shop says "cancelled". Then the customer goes back to the list of their orders. The list comes from a follower that is usually a second behind.
+  ask: What is the smallest promise that is enough for this list?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        Then the order still stands in the list as if nothing had happened, and the customer cancels again, or calls you. It
+        happens to exactly the person who is looking.
+    - text: "**Read your writes**: you always see what you did yourself"
+      right: true
+      reply: >-
+        Yes. Only one person must see the change at once, the one who made it. Send their reads to the leader for some
+        seconds, or let the browser remember the position of the change. Everybody else may see it later.
+    - text: "**Causal**: never an effect without its cause"
+      reply: >-
+        That would do, because your own actions are causes of what you see next. But there is a smaller promise that is
+        enough here, and it is cheaper to keep.
+    - text: "**Linearizable**: as if there were only one copy"
+      reply: >-
+        That would do. But you would pay for it with every read of every customer, although only one of them needs it, and
+        only for a few seconds.
+    - text: "**No read is enough**: check and change in one step"
+      reply: >-
+        The *cancelling* should be one step, because the parcel may already have left. But the question is about the list,
+        and the list changes nothing.
+  done: |-
+    First question: **who** must see the change? If it is only the one who made it, you need very little.
+
+ds-contract-comments:
+  kind: pick
+  text: |-
+    Under an article, somebody asks "Can I bring my dog?", and somebody answers "Yes, but only on Sundays". Thousands of people read along. The pages come from copies on three continents.
+  ask: What is the smallest promise that is enough for the readers?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        Then some of them see "Yes, but only on Sundays" with no question above it. The two comments traveled on different
+        ways, and the answer was faster.
+    - text: "**Read your writes**: you always see what you did yourself"
+      reply: >-
+        Good for the two who write. The thousands who only read get no promise from it at all.
+    - text: "**Causal**: never an effect without its cause"
+      right: true
+      reply: >-
+        Yes. The person who answered had seen the question, so whoever sees the answer must see the question too. Two comments
+        that know nothing of each other may appear in any order.
+    - text: "**Linearizable**: as if there were only one copy"
+      reply: >-
+        Nobody would see an answer without its question. But every reader would have to wait for a message from another
+        continent, and nobody minds if an unrelated comment is two seconds old.
+    - text: "**No read is enough**: check and change in one step"
+      reply: >-
+        Nobody takes anything away from anybody here. Both comments can simply be there.
+  done: |-
+    "It may be old, but it must make sense." That is the sound of causal consistency.
+
+ds-contract-access:
+  kind: pick
+  text: |-
+    A hospital takes away the right of an account to open patient files, and the system says "done". A minute later, somebody opens a file with this account. For every file, the server looks into a copy of the list of rights.
+  ask: What is the smallest promise that is enough for this look into the list?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        "Some day" is the trouble. As long as this copy is behind, the files are open, and nobody has promised how long that
+        can last.
+    - text: "**Read your writes**: you always see what you did yourself"
+      reply: >-
+        The administrator would see the change at once. But the question is asked on behalf of **somebody else**, over another
+        connection.
+    - text: "**Causal**: never an effect without its cause"
+      reply: >-
+        The person with the file has not heard of the change, and no message connects the two. So causal order lets the old
+        list through.
+    - text: "**Linearizable**: as if there were only one copy"
+      right: true
+      reply: >-
+        Yes. "Done" has to mean: it is in force, for everybody, from now on. So ask the leader for every check. Or decide
+        that "at most 60 seconds later" is good enough, build that, and write it down where the hospital can read it.
+    - text: "**No read is enough**: check and change in one step"
+      reply: >-
+        Opening a file changes nothing in the list. You would pay for something that you do not need.
+  done: |-
+    Second question: from **when on** must they see it? "Everybody, from the moment when it was confirmed" is linearizable, by definition.
+
+ds-contract-ticket:
+  kind: pick
+  text: |-
+    There is one ticket left. Two people open the page, both read "1 left", and both press "Buy".
+  ask: What do you need, so that the ticket is sold only once?
+  lines:
+    - text: "**Eventual**: some day all copies are equal"
+      reply: >-
+        All copies will agree in the end. They will agree that it was sold twice.
+    - text: "**Read your writes**: you always see what you did yourself"
+      reply: >-
+        Each of them sees their own ticket. That is exactly the problem.
+    - text: "**Causal**: never an effect without its cause"
+      reply: >-
+        The two do not know of each other, so there is no order between them that anybody could respect.
+    - text: "**Linearizable**: as if there were only one copy"
+      reply: >-
+        The most frequent wrong answer. With a single perfect copy, both read "1 left", and both reads are **true**. A
+        moment later both act on it. The newest value is old as soon as you begin to use it.
+    - text: "**No read is enough**: check and change in one step"
+      right: true
+      reply: >-
+        Yes. "Take one, if there is one left" has to be a single step at a single place. The one who comes second gets a
+        no, and not an old number.
+  done: |-
+    Third question: does somebody **act** on what they read, and would it hurt if two did? Then do not look for a better read. Put the check into the write.
+
+# "CAP and PACELC": the same five ways to get through the bad hour, three cases.
+
+ds-cut-rights:
+  kind: pick
+  text: |-
+    A bank keeps the list of people who may open the vault, in two data centers. The link between them is down, probably for an hour. In the smaller of the two, somebody wants to add a name to the list.
+  ask: What should the smaller side do?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      right: true
+      reply: >-
+        Yes. An hour without this change is a nuisance. Two lists that contradict each other are a security problem, and the
+        person at the vault would find out first. So the smaller side says no, and it says it clearly.
+    - text: "**Accept on both sides**, and merge afterwards"
+      reply: >-
+        What is the merge of "added" on one side and "all rights suspended" on the other? If there is no answer that is
+        surely right, do not get into this position.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      reply: >-
+        A good idea if there were one list for each building. Here, one list counts for everybody, and it cannot be cut into
+        pieces.
+    - text: "**Accept the request**, and decide later"
+      reply: >-
+        Possible, if the form says "requested" and not "done". But then nobody may enter before it is decided, so for the
+        person in front of the vault it is the same as a no. Do not make them hope.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        What would you do to make up for a robbery? This way is for mistakes that have a price, and a small one.
+  done: |-
+    Refusing is not a defeat. When somebody is to *get* a right, it is the answer that you want. The next one is about taking a right away.
+
+ds-cut-stolen:
+  kind: pick
+  text: |-
+    The same bank, and the link is still down. A card that opens the vault has been stolen, and its owner reports it at the smaller side.
+  ask: What should the smaller side do with the report?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      reply: >-
+        Then the thief has an hour, and you know about it. What would go wrong if both sides wrote this card down as blocked?
+        Nothing at all.
+    - text: "**Accept on both sides**, and merge afterwards"
+      right: true
+      reply: >-
+        Yes. "Blocked cards" is a list that only grows. Two such lists never contradict each other, and their union is right.
+        At this door, the card is dead from this second on.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      reply: >-
+        Whose part would a stolen card belong to? The thief may turn up at either door.
+    - text: "**Accept the request**, and decide later"
+      reply: >-
+        What is there to decide? If the report was a mistake, the owner gets a new card tomorrow. If you wait, the vault is
+        empty tomorrow.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        There is nothing here that needs a limit. Block as many cards as people report.
+  done: |-
+    Giving a right needs both sides. Taking one away does not. One question is left: what does the *other* door do, which has not heard of it? It can trust its old list, or let nobody in until the link is back. That is a decision about risk, so ask the bank, and do it before the link breaks.
+
+ds-cut-doses:
+  kind: pick
+  text: |-
+    300 doses of a vaccine lie in one cold store. Two call centers, each with its own database, give out appointments for them. You know that the link between the two fails about once a month.
+  ask: What do you prepare?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      reply: >-
+        Then one of the two call centers stands still, once a month, although there are enough doses for everybody. Safe, but
+        there is something better.
+    - text: "**Accept on both sides**, and merge afterwards"
+      reply: >-
+        The merged list may hold 340 appointments for 300 doses. A union never says no, and here somebody has to.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      right: true
+      reply: >-
+        Yes. Each center gets 150 doses that are its own, and needs nobody's permission for them. While the link works, a
+        center that runs low asks the other one for some more. While it does not, both go on.
+    - text: "**Accept the request**, and decide later"
+      reply: >-
+        That works, and it is the second choice. But the caller wants to know the day and the hour now, and most of the time
+        you *can* tell them, if you have prepared for it.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        Somebody has taken a day off, stands there, and there is no dose left. You could do that with seats on a plane, for
+        money. Not here.
+  done: |-
+    If it can be counted, it can be shared out. Then the question "whose turn is it?" has been answered before the link breaks.
+
+ds-cut-couch:
+  kind: pick
+  text: |-
+    A shop sells couches that are made to order and take six weeks. The link between the web shop and the factory's system is down. A customer presses "Order".
+  ask: What should the web shop do?
+  lines:
+    - text: "**Refuse**, and say so: \"Not possible at the moment. Please try again later.\""
+      reply: >-
+        The customer has chosen the color, typed in the address, and now goes to another shop. For six weeks of waiting,
+        one hour more or less makes no difference to anybody.
+    - text: "**Accept on both sides**, and merge afterwards"
+      reply: >-
+        There are not two sides that both write here. Only the shop has something new to say.
+    - text: "**Share it out** beforehand, so that each side decides about its own part"
+      reply: >-
+        That helps if there is a limited number of something. Here the question is only whether the factory can do it, and
+        nobody knows that today.
+    - text: "**Accept the request**, and decide later"
+      right: true
+      reply: >-
+        Yes. "We have received your order, and we will confirm it by mail." This is true, and it can be said without the
+        factory. The order lies in a safe place in the shop, and is sent on when the link is back.
+    - text: "**Accept up to a limit**, and make up for mistakes"
+      reply: >-
+        Close. But you do not even have to take a risk, because the customer does not expect a final answer now.
+  done: |-
+    Listen to the words. "Received" is a fact that you can know alone. "Confirmed" is one that you can only know together.
+
+ds-quorum-enough:
+  kind: sort
+  text: A store without a leader, with N = 3 and W = R = 2. Both sides of the overlap are fine, and all the rules of this page are kept.
+  ask: Is a quorum enough for this write?
+  bins:
+    quorum: A quorum is enough
+    agree: The machines must agree who comes first
+  lines:
+    - text: The lamp costs 29 euros from now on. One person looks after the prices.
+      bin: quorum
+      hint: Does the new price depend on the old one?
+      reply: It is written as a whole, and it doesn't matter what was there before.
+    - text: This voucher is good for one purchase. Mark it as used, if it isn't used yet.
+      bin: agree
+      hint: Listen for the word "if".
+      reply: Two shops may both read "not used", and both write "used". Both reads and both writes were perfect, and the voucher was good for two purchases.
+    - text: Sensor 7 measured 21.4 degrees at 12:04.
+      bin: quorum
+      hint: Will anybody ever write a different value for sensor 7 at 12:04?
+      reply: Written once and never changed. Nothing can get in its way, and even a repeated message does no harm.
+    - text: One more like. There were 1,204.
+      bin: agree
+      hint: How does the program get to 1,205?
+      reply: It reads 1,204 and adds one, and so does somebody else. One like is lost. (There is a way out. Let every server count its own likes. The next page does that.)
+    - text: Somebody wants the name "sunny".
+      bin: agree
+      hint: What must not be there already?
+      reply: Unique things always depend on what was there before. "First come" needs somebody who knows who came first.
+    - text: The film was stopped at minute 41.
+      bin: quorum
+      hint: What is the worst that can happen if two devices write it at the same moment?
+      reply: One of the two minutes wins. That is a small nuisance, and the next write repairs it. Nothing was counted or used up.
+  done: "\"Set it to this\" is a job for a quorum. \"If it is still so\", \"one more\" and \"the first one\" are not."
+
+ds-crdt-fields:
+  kind: sort
+  text: A packing list for a trip with a boat. Four people have it on their phones, and there is often no connection. Go through it field by field.
+  ask: Which type does this field need?
+  bins:
+    count: A counter, one number for each phone
+    set: An OR-Set
+    lww: The last writer wins
+    both: Keep both, and ask a person
+    share: No merge can do it
+  lines:
+    - text: "The things to pack: tent, lamp, rope."
+      bin: set
+      hint: Ann adds a rope while Ben adds a lamp. And later somebody takes the tent off the list.
+      reply: Additions from both sides stay, and somebody can only remove what they have seen.
+    - text: The color of the list.
+      bin: lww
+      hint: Ann takes green while Ben takes blue. How sad would you be if one of the two is dropped?
+      reply: One of them wins, on all phones the same one. Nobody has to be asked about a color.
+    - text: "\"Used on 12 trips.\" Every phone adds one when somebody presses the button."
+      bin: count
+      hint: Two phones at 12 both press. Is it 13 or 14?
+      reply: Both count, so it is 14. Each phone raises only its own number, and the sum is what you show.
+    - text: "A field with one line of text: where the key of the boat house is."
+      bin: both
+      hint: Two people write two different places. What happens if the wrong one is dropped without a word?
+      reply: Then four people stand in front of a locked door. Show both places, and let somebody decide.
+    - text: The boat has four seats, and people put their names down for them.
+      bin: share
+      hint: What does a union of two lists with three names each look like?
+      reply: Five or six people for four seats. A limit cannot be merged. Give each side some seats beforehand, or let one place decide.
+  done: "The question was always the same: two people change this at the same time, and what should happen? Ask it for each field, not for the whole document."
+
+# "Consensus: The Problem": recognise it in everyday words.
+
+ds-needs-agreement:
+  kind: pick
+  text: |-
+    Five tasks from five different teams. All of them run on several servers. Four can be done without the servers ever agreeing on anything.
+  ask: Which one needs an agreement?
+  lines:
+    - text: Ten web servers count how often an article was read. Once an hour the total goes into a report.
+      reply: >-
+        Each server keeps its own number, and the report adds them up. Nobody has to give way to anybody. (That is the
+        counter from the page about CRDTs.)
+    - text: Two servers have the nightly invoice run in their timetable, so that it still happens if one of them is broken. It must run once each night.
+      right: true
+      reply: >-
+        Yes. "Who does it tonight?" has two possible answers, both servers would like to give one, and only one answer may
+        hold. That is consensus, although nobody on the team would use the word.
+    - text: Every new product photo must be copied to five servers.
+      reply: >-
+        The photo never changes. Send it until each of them has it, and it does not matter who gets it first or twice.
+    - text: Four people edit a packing list on their phones, partly without a connection.
+      reply: >-
+        All entries may stay, so there is nothing to decide. Merge them.
+    - text: A weather station writes a temperature every minute to three servers. Readers want the newest one.
+      reply: >-
+        One writer, and no write depends on what was read before. Store it on two of three and read from two of three. That
+        is a quorum, and it needs no decision.
+  done: |-
+    The sign to look for: **several may want it, and only one can have it.** Not "several machines", and not "much data".
+
+ds-agree-on-what:
+  kind: pick
+  text: |-
+    The network between two data centers was broken for a while. Each of them has a copy of the database, and one of the copies may take writes. Now people in both places believe that theirs is the one.
+  ask: What exactly do the machines have to agree on, so that this can never happen again?
+  lines:
+    - text: On whether the network is broken at the moment.
+      reply: >-
+        To agree on that they would need the network. And the two sides see different things: each one only knows that it
+        does not hear the other.
+    - text: On which of the writes are the right ones.
+      reply: >-
+        That is the question on the next morning, and it has no good answer. The point is that it never has to be asked.
+    - text: "On one question with one answer, and a number to it: who is the leader number 8?"
+      right: true
+      reply: >-
+        Yes. Everybody can check a claim like "I am leader number 8". If only one answer to it can ever be chosen, no second
+        one can turn up later. And leader number 7, who has been asleep, is recognised by the number.
+    - text: On what time it is.
+      reply: >-
+        That would help to *order* the writes afterwards, up to the error of the clocks. It does not stop two places from
+        writing.
+  done: |-
+    Turn a vague fear, "two leaders", into a question that gets **one answer, once, for ever**. If you can write down this question, you can give it to a system that knows how to decide.
+
+# "Partitioning": choose the key.
+
+ds-key-shops:
+  kind: pick
+  text: |-
+    A platform runs 5,000 small web shops. The table with all orders is too big for one machine. Nearly every page shows the orders of *one* shop, the newest first. Even the largest shop has less than 1% of all orders.
+  ask: By what do you cut the table?
+  lines:
+    - text: By order number, hashed.
+      reply: >-
+        The rows are spread perfectly, and that is all. The orders of one shop now lie everywhere, so every page asks all
+        machines.
+    - text: By time.
+      reply: >-
+        All new orders go to the machine with the newest rows. The others watch it work.
+    - text: By shop, and within a shop sorted by time.
+      right: true
+      reply: >-
+        Yes. "The orders of this shop, the newest first" is one stretch of rows on one machine. And 5,000 shops are enough
+        to spread the load, because none of them is a giant.
+    - text: By country of the shop.
+      reply: >-
+        There are perhaps thirty countries, and one of them may have half of all shops. A key with few values can't be
+        spread over many machines, and its largest value may not fit on one.
+  done: |-
+    Ask what the asker *knows* at that moment. Here everybody who asks knows the shop. That is the key.
+
+ds-key-sensors:
+  kind: pick
+  text: |-
+    10,000 sensors send one value per second each. Engineers look at the curve of one sensor for one day.
+  ask: By what do you cut the table?
+  lines:
+    - text: By the time of the measurement, so that a day stays together.
+      reply: >-
+        A day stays together, and that is the trouble. All 10,000 values of this second go to one machine, and so do those of
+        the next second.
+    - text: By a random number, so that everything is even.
+      reply: >-
+        It is even. But one curve is now spread over all machines, and each curve asks them all.
+    - text: By sensor, and within a sensor sorted by time.
+      right: true
+      reply: >-
+        Yes. The curve is one stretch on one machine, and the writes of one second go to 10,000 different keys. If a sensor
+        collects too much over the years, put the month into the first part as well.
+    - text: By the measured value.
+      reply: >-
+        Nobody asks for "all sensors that ever showed 21.4". And many sensors show the same few values.
+  done: |-
+    A time as the *first* part of a key makes a hot spot. As the *second* part it is exactly right.
+
+ds-key-login:
+  kind: pick
+  text: |-
+    Users are cut by user number, and nearly every request knows this number. Only at login people type their email address. Meanwhile there are 2,000 logins a second, and each one asks all 40 machines.
+  ask: What do you change?
+  lines:
+    - text: Cut the users by email address instead.
+      reply: >-
+        Now the login is quick, and all the other requests, which know only the number, ask 40 machines. You have moved the
+        problem to where it hurts more.
+    - text: Add 40 more machines.
+      reply: >-
+        Then each login asks 80. A question that goes to everybody does not get cheaper with more machines.
+    - text: Keep a small second table from email address to user number, cut by email address.
+      right: true
+      reply: >-
+        Yes. A login asks two machines: one for the number, one for the user. The price is that a new user, or a new email
+        address, is now two writes on two machines. Both must happen, so plan for the case that only the first one does.
+    - text: Turn on an index for the email address on each machine.
+      reply: >-
+        That makes each of the 40 answers quick, and you surely want it. But it is still 40 questions for each login, and the
+        slowest answer decides.
+  done: |-
+    A question that is asked often and doesn't know the key needs **a table of its own**, cut by what it does know.
+
+ds-key-likes:
+  kind: pick
+  text: |-
+    Likes are counted in one row per post, and posts are cut by post number. A star writes something, and 50,000 likes a second arrive for one post. One machine is at its limit, the others are bored.
+  ask: What helps?
+  lines:
+    - text: More machines.
+      reply: >-
+        The row is still one row, and it lies on one machine.
+    - text: A better hash function.
+      reply: >-
+        It would put the post on another machine. Then that one is at its limit.
+    - text: A cache in front of the database.
+      reply: >-
+        It helps the many people who *look* at the number. The likes are writes, and they have to arrive somewhere.
+    - text: Count this post in 32 rows, each like goes to one of them at random, and the sum is the answer.
+      right: true
+      reply: >-
+        Yes. The rows have different keys, so they land on different machines. Reading costs 32 rows now, so do it only for
+        posts that need it, and keep the sum somewhere for a second.
+  done: |-
+    Partitioning spreads *many* keys. For one hot key, first ask: is it hot from reading or from writing? Reading calls for copies, writing calls for pieces.
+
+# "Caches": what gains from one, and what may be old.
+
+ds-cache-worth:
+  kind: pick
+  text: |-
+    Four answers of a web shop come from the database. You have time to put *one* of them into a cache.
+  ask: Which one brings the most?
+  lines:
+    - text: The tax report of a customer. It takes 40 seconds, and each customer wants it once a year.
+      reply: >-
+        The slowest of all, and nobody asks twice. A cache only ever helps the *second* one who asks.
+    - text: The free text search. 300 ms, 50 times a second, and hardly two searches are the same.
+      reply: >-
+        It would fill up with answers that nobody asks for again. Look at the list of searches first. If a few of them are
+        very frequent, it is worth it for these.
+    - text: The start page. 60 ms, 900 times a second, and it changes a few times an hour.
+      right: true
+      reply: >-
+        Yes. 900 times 60 ms are 54 seconds of work in each second. With a cache that keeps it for a minute, it is 60 ms in
+        a minute.
+    - text: The number of free seats that the checkout looks at before it sells one. 5 ms, 20 times a second.
+      reply: >-
+        Something is decided here. With an old number you sell a seat twice. And 20 times 5 ms was never the trouble.
+  done: |-
+    Multiply how long it takes by how often it is asked *with the same key*. How slow a single answer is says very little.
+
+ds-cache-where:
+  kind: pick
+  text: |-
+    A shop sells tickets for concerts. It keeps "12 seats left" in a cache for 30 seconds. The number is used in four places.
+  ask: Which of them has to ask the database?
+  lines:
+    - text: The list of all concerts, with a green dot for "free" and a red one for "sold out".
+      reply: >-
+        A dot may be 30 seconds old. Whoever clicks on it will see more.
+    - text: The page of a concert, which says "12 seats left".
+      reply: >-
+        A hint for people. By the time somebody has read it, it is old anyway, with or without a cache.
+    - text: The checkout, which takes a seat and charges the card.
+      right: true
+      reply: >-
+        Yes. Here something is decided, and money moves. The database has to check and take the seat in *one* step, or two
+        people get the last one.
+    - text: The mail "Only a few seats left", which goes out at noon.
+      reply: >-
+        It is read hours later. Thirty seconds do not matter to a mail.
+  done: |-
+    **Show from the cache, decide with the database.**
+
+ds-cache-peak:
+  kind: pick
+  text: |-
+    Every night at three, a program fills the cache with all 2,000 pages. Each is good for one hour. At four, at five and at six o'clock, the database is at its limit for some seconds, and people wait. In between it has nothing to do.
+  ask: What do you change?
+  lines:
+    - text: You buy a bigger database.
+      reply: >-
+        It would be bored for 3,590 of 3,600 seconds. The work is not too much, it only comes all at once.
+    - text: The pages are good for two hours.
+      reply: >-
+        Then it happens half as often, and exactly as hard.
+    - text: Each page is good for an hour, plus or minus up to ten minutes, by chance.
+      right: true
+      reply: >-
+        Yes. They were filled in together, so they expire together. With some chance in it, the same work is spread over
+        twenty minutes.
+    - text: At most 100 questions may wait at the database, and the others are turned away.
+      reply: >-
+        A good idea on any day, since it protects the database. But now you turn people away every hour, for nothing. The
+        cause is still there.
+  done: |-
+    A peak that comes back on the hour has a clock behind it. Look for what was started together.
+
+ds-cache-back:
+  kind: pick
+  text: |-
+    A customer moves house and changes the address. The program writes it into the database, and then deletes the entry in the cache. The entry is good for 24 hours. The customer sees the new address. A moment later the *old* one is back, and it stays until the next day.
+  ask: What has happened?
+  lines:
+    - text: The database has lost the change.
+      reply: >-
+        Then the old address would stand in the database, too, and it would not go away the next day. Look there first. That
+        takes ten seconds and settles it.
+    - text: The delete never reached the cache.
+      reply: >-
+        Then the old address would never have gone away in between. But the customer has seen the new one.
+    - text: Somebody had read the old address just before the change, and stored it just after the delete.
+      right: true
+      reply: >-
+        Yes. This is the one bad order. It is rare, and with enough visitors rare things happen every day.
+    - text: The cache was full and has thrown out the new address.
+      reply: >-
+        Then the entry is missing. The next one who asks reads the database, and there stands the new address.
+  done: |-
+    A ticket closes the gap. And an entry that is good for five minutes makes *every* mistake of this kind end after five minutes.
+
+# "Work Queues": what belongs in a line, and what goes wrong there.
+
+ds-queue-what:
+  kind: pick
+  text: |-
+    Four things happen in a photo app. For one of them, a work queue is the right tool.
+  ask: Which one?
+  lines:
+    - text: Somebody logs in, and the password has to be checked.
+      reply: >-
+        They are standing at the door and need the answer now. That is a direct call.
+    - text: Every upload interests three other teams. Next year there may be a fourth, and it will want the old ones as well.
+      reply: >-
+        A job is done by *one* worker, and then it is gone. Here everybody wants to read everything, some of them later and
+        again. That is a log.
+    - text: From each uploaded photo, five smaller versions have to be made.
+      right: true
+      reply: >-
+        Yes. It is work for one worker, it takes some seconds, and nobody has to stand and wait. If it is done twice, the
+        second version simply replaces the first.
+    - text: The app shows how much space you have left.
+      reply: >-
+        A question, and the answer is needed on this very page. That is a direct call, perhaps with a cache.
+  done: |-
+    Say it as a sentence. "Tell me …" is a call. "Do this, some time soon" is a job. "This has happened" is a record in a log.
+
+ds-queue-twice:
+  kind: pick
+  text: |-
+    A queue lends jobs out, so now and then a job is done twice. You look at four jobs, just as they were written.
+  ask: Which one can stay as it is?
+  lines:
+    - text: "Add 100 points to the account of Ann."
+      reply: >-
+        Twice makes 200 points. Write down the number of the job together with the points, in one transaction, and look
+        there first.
+    - text: "Take 50 euros from the card of order 4711."
+      reply: >-
+        The most expensive one to do twice. Send the number of the job along as a key, so that the bank can tell the second
+        try from a second order.
+    - text: "Set order 4711 to 'sent'."
+      right: true
+      reply: >-
+        Yes. Afterwards it says "sent", however often you do it. A job that says how things should *be* can be repeated. One
+        that says what to *add* cannot.
+    - text: "Print a label for the parcel of order 4711."
+      reply: >-
+        Two labels, and perhaps two parcels. Store the label under the number of the order, and print it only if there is
+        none yet.
+  done: |-
+    Read each job aloud with the words "and then once more". If you flinch, it needs a key.
+
+ds-queue-busy:
+  kind: pick
+  text: |-
+    A queue lends jobs out for 60 seconds. The workers turn videos into three formats. For a month all was well. Since customers may upload longer videos, all ten workers are busy day and night, the line gets longer, and some videos are converted five times.
+  ask: What do you change first?
+  lines:
+    - text: Twenty workers instead of ten.
+      reply: >-
+        Then twice as many workers convert the same videos five times. The line does not get shorter, only the bill gets
+        longer.
+    - text: The queue deletes a job as soon as it is taken.
+      reply: >-
+        Nothing is done twice any more. But each time a worker is restarted, ten videos disappear, and nobody hears about it.
+    - text: The worker says "still at it" every 20 seconds, and each time the loan is extended.
+      right: true
+      reply: >-
+        Yes. The long videos need more than 60 seconds, so their time ran out while somebody was still working on them. Now a
+        slow worker keeps its job, and a dead one still loses it after 60 seconds.
+    - text: Three tries at most, and then the job is set aside.
+      reply: >-
+        A good rule in any case, and it would end the storm. But now the long videos are set aside, although nothing is wrong
+        with them.
+  done: |-
+    Everybody is busy, nothing gets finished, and things are done several times: compare the loan with the time that the work *really* takes.
+
+ds-queue-order:
+  kind: pick
+  text: |-
+    A customer changes the address, and a minute later the parcel is sent. Both are jobs in the same queue. A few times a week, a parcel goes to the *old* address.
+  ask: Which change removes the cause?
+  lines:
+    - text: Only one worker from now on, so that everything goes one after the other.
+      reply: >-
+        If the first job fails once, it comes back behind the second one, and the parcel goes to the old address again. And
+        now everything waits for one worker.
+    - text: The parcel waits five seconds before it is sent.
+      reply: >-
+        That makes it rarer. If the first job is tried again after ten seconds, five are too few. A guess about time is not an
+        order.
+    - text: The job says only "look after the parcel of order 4711". The worker reads the address in the database when it prints the label.
+      right: true
+      reply: >-
+        Yes. The job no longer carries a copy of the address, so no copy can be old. It does not matter any more which job
+        comes first. (The program that takes the new address has to write it into the database at once, and not by a job.)
+    - text: The job gets the address from the moment at which the customer ordered.
+      reply: >-
+        That is how it is now. The address in the job is a copy, and copies grow old.
+  done: |-
+    A job that says *where to look* is better than one that carries what was true a minute ago.
+
+# "The Log": a table, a queue, or Kafka? And who may read what?
+
+ds-log-kafka:
+  kind: pick
+  text: |-
+    Four teams ask for Kafka. For one of them, it is the right tool.
+  ask: Which one?
+  lines:
+    - text: A shop with one database and 3 orders a minute. After each order, a mail has to go out.
+      reply: >-
+        One thing has to be done by one worker, and it is gone afterwards. A table of jobs in the database that they already
+        have is enough, for years.
+    - text: A shop with one database. For each order, a table in the same database keeps the sum of the day.
+      reply: >-
+        Both sides live in one database. One transaction does both at once, and there is nothing to send.
+    - text: A bus company. 4,000 position reports a second. The map, the timetable and the statistics read all of them, each at its own speed, and next year a fourth team wants the last month once more.
+      right: true
+      reply: >-
+        Yes. Many events, several readers that know nothing of each other, and one that comes later and reads the old ones.
+        That is exactly what a log keeps apart.
+    - text: A web page asks another service for the weather and shows it.
+      reply: >-
+        A question that needs an answer on this very page. That is a direct call.
+  done: |-
+    Two questions decide it. Do *several* parties want all of it, some of them again and later? And is it more than a table in your database can carry?
+
+ds-log-key:
+  kind: pick
+  text: |-
+    A bank writes every booking into a log with 24 partitions. The reader keeps the balance of each account, and must see the bookings of an account in the order in which they happened. The biggest customer makes 3% of all bookings.
+  ask: Which key do the bookings get?
+  lines:
+    - text: The number of the booking. It is different each time, so all partitions are equally full.
+      reply: >-
+        Nice and even, but two bookings of one account land in different partitions. Nobody promises an order between
+        partitions.
+    - text: The account.
+      right: true
+      reply: >-
+        Yes. All bookings of an account are in one partition, in their order. One of 24 partitions carries about 4%, so even
+        the biggest customer still fits into one.
+    - text: The day.
+      reply: >-
+        The order is right. But everything of today goes into *one* partition, and the other 23 have a day off.
+    - text: None. One partition for everything, then the order is always right.
+      reply: >-
+        True, and with few bookings that is a good answer. But then only one reader can work at a time, and it cannot be
+        helped by a second one.
+  done: |-
+    The key is the thing whose events must stay in order, and nothing bigger. Then look whether a single one of these things is too much for one partition.
+
+# "Consistent Hashing", "Gossip and Failure Detection", "MapReduce to Stream Processing".
+
+ds-ring-which:
+  kind: pick
+  text: |-
+    A database with 40 machines cuts its data by customer. One customer alone brings a fifth of all requests, and the boss wants to put exactly this customer on a bigger machine. How should the database remember which customer lives where?
+  ask: Which way fits?
+  lines:
+    - text: "`hash(customer) % 40`"
+      reply: >-
+        The hash decides, and nobody else. And with the 41st machine, nearly everything moves.
+    - text: A ring with 200 points for each machine.
+      reply: >-
+        New machines are cheap now. But where a customer lies is still decided by the hash. You can't tell the ring "this
+        one goes over there".
+    - text: Rendezvous hashing.
+      reply: >-
+        The same as with the ring. It is made for the case where everybody must find the place alone, with nothing but a list
+        of names.
+    - text: Fixed slots, and a table that says which slot is on which machine.
+      right: true
+      reply: >-
+        Yes. Change one line in the table, move this one slot, and the giant has a machine of its own. Somebody has to keep
+        the table, but a database with 40 machines has somebody for that anyway.
+  done: |-
+    Do you want to *decide* where something lies? Then you need a table. Is it enough that everybody *finds* it? Then a hash will do.
+
+ds-ring-back:
+  kind: pick
+  text: |-
+    Ten cache servers, and every client finds the right one with a ring. Server 4 loses its network for an hour. Its keys go to the nine others. Then the network is back, and so is server 4. A few minutes later, customers see prices that were changed an hour ago.
+  ask: What was forgotten?
+  lines:
+    - text: More points for each server.
+      reply: >-
+        They only decide how evenly the keys are spread. That was not the trouble.
+    - text: To empty server 4 before it goes back on the list.
+      right: true
+      reply: >-
+        Yes. It still had all entries from an hour ago. The deletes of this hour went to the nine others, because the keys
+        lived there at that time.
+    - text: To wait longer before server 4 is taken off the list.
+      reply: >-
+        A good rule against short breaks. But after an hour, it had to go.
+    - text: To copy the entries of server 4 to the nine others before they take over.
+      reply: >-
+        It could not be reached, so nobody could copy anything. And it is a cache: the nine fetched what was missing from the
+        database.
+  done: |-
+    Whoever was away has missed all deletes. That goes for a cache server, for a copy of a database, and for a list in the memory of your program.
+
+ds-alive-check:
+  kind: pick
+  text: |-
+    A web server shows products. For the reviews, it asks another service. The load balancer calls `/health` every five seconds. After three failures in a row, it sends no more requests to this server.
+  ask: What should `/health` look at?
+  lines:
+    - text: "Everything that a request needs: the database, the reviews, the free space on the disk."
+      reply: >-
+        If the reviews are slow for a minute, *all* web servers are taken away at once, although each of them could still show
+        every product.
+    - text: Nothing. It always answers "ok".
+      reply: >-
+        Then it only says that the program is running. A server that has not loaded its files yet would get requests as well.
+    - text: "Only what belongs to this server: are its files loaded, and is its own line of waiting requests short enough?"
+      right: true
+      reply: >-
+        Yes. If the answer is no, another server can do it better, and that is the only question that the load balancer can do
+        something about.
+    - text: The database, because without it nothing works.
+      reply: >-
+        If the database is gone, it is gone for all servers. Sending the requests elsewhere helps nobody, and now even a
+        friendly "please come back in a minute" can't be shown any more.
+  done: |-
+    A check answers one question: *would another server do better?* What all servers share does not belong in it. For that, there are alarms.
+
+ds-alive-who:
+  kind: pick
+  text: |-
+    You have 60 workers in one data center, and a database. A page for your colleagues shall show which workers are alive. Being ten or twenty seconds behind is fine.
+  ask: What do you build?
+  lines:
+    - text: Each worker asks each other one every five seconds.
+      reply: >-
+        60 times 59 questions, that is about 700 a second, and then 60 different opinions. Which one goes on the page?
+    - text: Gossip, with SWIM.
+      reply: >-
+        It would work. But it is made for thousands of machines, or for places where no single one can be reached by all. Here
+        there is a database that all of them reach anyway.
+    - text: Every five seconds, each worker writes its name and "I am here" into a table. Whoever was silent for 15 seconds counts as dead.
+      right: true
+      reply: >-
+        Yes. That is twelve small writes a second and one query for the page.
+    - text: Each worker writes "I am leaving" into a table when it stops.
+      reply: >-
+        Those that crash don't write anything. And they are the ones that you want to know about.
+  done: |-
+    One list in one place, as long as all can reach it. A few thousand reports a second are no trouble for one server.
+
+ds-stream-wait:
+  kind: pick
+  text: |-
+    An electricity company gets the counts of 10,000 meters by radio. Most arrive within a minute, some an hour later. From the same stream, four things are made.
+  ask: For which one does somebody have to decide when "it is over"?
+  lines:
+    - text: A chart on the website, "use of the town, hour by hour".
+      reply: >-
+        A late count simply lifts its hour a little. One row for each hour, and every count updates its row, however late it
+        comes.
+    - text: The bill that every customer gets on the first of the month.
+      right: true
+      reply: >-
+        Yes. It goes out once. So wait until nearly all counts of the month are there, and agree beforehand on what happens to
+        those that come later still, for example a line on the next bill.
+    - text: The total of last year, for the archive.
+      reply: >-
+        By the time somebody works it out, everything has long arrived. A query at night will do.
+    - text: A list of the meters from which nothing has come for a day.
+      reply: >-
+        This needs a clock on the wall, not a window. Remember the last sign of life for each meter, and look who has been
+        silent for too long.
+  done: |-
+    Ask "may this still be corrected later?" first. Only if the answer is no do you need a watermark.
+
+ds-stream-silent:
+  kind: pick
+  text: |-
+    Three antennas pass on the alarms of machines. For each hour, a program counts them. It closes the hour five minutes after the newest alarm says that the hour is over. One night, antenna C had no connection from 1:55 to 3:25. The report for 2 to 3 o'clock was sent at 3:05 and shows a third fewer alarms than usual.
+  ask: What was wrong with the watermark?
+  lines:
+    - text: The delay was too short. One hour in place of five minutes, and nothing is lost.
+      reply: >-
+        It would have been enough this night. And every report of every other night comes an hour late.
+    - text: "It took the time of the newest alarm of all antennas, and A and B were already past three. It has to look at the antenna that is furthest behind."
+      right: true
+      reply: >-
+        Yes. One newest time for each antenna, and the *smallest* one counts. Then the hour stays open while C is silent. And
+        since C may stay silent for days, set a limit, and write "without antenna C" on the report.
+    - text: It should have used the time at which the alarms came in.
+      reply: >-
+        Then everything that C sends at 3:25 would be counted for the hour from 3 to 4. The report for 2 to 3 o'clock would
+        still be wrong, and the next one as well.
+    - text: Nothing. If alarms don't arrive, they can't be counted.
+      reply: >-
+        They did arrive, twenty minutes later. And even if not, the report could have *said* that a third of the country was
+        missing.
+  done: |-
+    A watermark is a promise, "nothing older will come". A stream made of several sources can promise only what *all* of them can promise.
+
+# "Transactions and Isolation Levels": which repair?
+
+ds-iso-likes:
+  kind: pick
+  text: |-
+    Somebody presses "Like". The program reads the number of likes, adds one, and writes the number back. On popular posts, likes get lost.
+  ask: What is the smallest repair?
+  lines:
+    - text: "Set the isolation level to serializable, and start again when a transaction is refused."
+      reply: >-
+        That is right in the end, but look at the price. On a popular post, everybody changes the same row, so nearly
+        everybody is refused, again and again.
+    - text: "`SELECT likes … FOR UPDATE`, then the `UPDATE`."
+      reply: >-
+        It works. But it takes two trips to the database, and the row is locked while your program thinks. Your program has
+        nothing to think about here.
+    - text: "`UPDATE post SET likes = likes + 1 WHERE id = 7`"
+      right: true
+      reply: >-
+        Yes. The database reads, adds and writes in one step, and there is no gap left.
+    - text: "A `UNIQUE` constraint."
+      reply: >-
+        Unique in what? No row is added here. (It becomes useful for the next wish: "one like per person". Then every like is
+        a row of its own.)
+  done: |-
+    Can the new value be worked out from the old one? Then let the database do the sum.
+
+ds-iso-room:
+  kind: pick
+  text: |-
+    A meeting room can be booked for any time. Ann books it from 10:15 to 11:45, and in the same second Ben books it from 11:00 to 12:00. Both programs look for a booking that overlaps, find none, and add their own.
+  ask: Which repair works?
+  lines:
+    - text: "`UNIQUE (room, starts_at)`"
+      reply: >-
+        The two bookings start at different times, so both are unique. This constraint knows "equal". It does not know
+        "overlaps".
+    - text: "`SELECT … FROM booking WHERE … overlaps … FOR UPDATE`"
+      reply: >-
+        There is no such booking yet, and a row that isn't there can't be locked. Both go on.
+    - text: "First lock the row of the *room*, then look, then add the booking."
+      right: true
+      reply: >-
+        Yes. The room has a row of its own, and it is always there. Ben waits for it, looks after Ann has finished, and
+        finds her booking.
+    - text: "Look twice, once at the beginning and once right before the `INSERT`."
+      reply: >-
+        The gap gets smaller, and that makes it worse. Now it happens once a month, and nobody can find out why.
+  done: |-
+    Nothing in the bookings themselves is shared by the two. So take something that is: the room. (PostgreSQL also has a constraint that knows "overlaps". It is called `EXCLUDE`.)
+
+ds-iso-article:
+  kind: pick
+  text: |-
+    An editor opens an article in the browser, works on it for ten minutes, and presses "Save". In the meantime somebody else has saved the same article. Their work is gone.
+  ask: What do you do?
+  lines:
+    - text: "Open a transaction when the page is opened, and commit it when they save."
+      reply: >-
+        Then a transaction stays open for ten minutes, or for a whole night if they go home. It holds a connection, and it
+        holds back the cleaning of old versions.
+    - text: "Serializable."
+      reply: >-
+        It protects what happens *inside* one transaction. Opening and saving are two transactions with ten minutes between
+        them.
+    - text: "Send a version number along with the article, and save only if it is still the same."
+      right: true
+      reply: >-
+        Yes. `UPDATE … WHERE id = 7 AND version = 3`. If no row was changed, somebody was faster, and you can show both texts.
+    - text: "`SELECT … FOR UPDATE` while saving."
+      reply: >-
+        Too late. The old text was read ten minutes ago, and this lock can't undo that.
+  done: |-
+    A person in the middle means two transactions. The version number is the thread between them.
+
+ds-iso-report:
+  kind: pick
+  text: |-
+    A report adds up the balances of all accounts, branch by branch, with one `SELECT` for each branch. Now and then the total is wrong by a few hundred euros. A minute later it is right again. PostgreSQL runs with its default settings.
+  ask: What helps?
+  lines:
+    - text: "Lock all accounts while the report runs."
+      reply: >-
+        The total is right, and for as long as the report runs, nobody can pay.
+    - text: "Run the whole report in one transaction at the level \"repeatable read\"."
+      right: true
+      reply: >-
+        Yes. All the `SELECT`s now look at the same photograph. Nobody waits, and nothing is refused, because the report
+        changes nothing.
+    - text: "Put `BEGIN` and `COMMIT` around it. The rest stays as it is."
+      reply: >-
+        At "read committed", each statement still sees the newest state. The money that moves between two branches is
+        counted twice, or not at all.
+    - text: "Run it at night."
+      reply: >-
+        Then it is wrong less often. Until somebody moves the batch of transfers into the same night.
+  done: |-
+    One statement always sees one moment. As soon as there are two, you need a snapshot.
+
+ds-iso-flaw:
+  kind: flaw
+  text: |-
+    A theater sells the last seats. Ten may be sold online. This transaction runs at "read committed". It has been in use for a year, and yesterday eleven were sold.
+  ask: Which line is in the wrong place?
+  lines:
+    - text: "`BEGIN;`"
+      reply: >-
+        The bracket is where it should be.
+    - text: "`SELECT count(*) FROM ticket WHERE show = 5;` The program sees 9."
+      right: true
+      reply: >-
+        This one. It looks *before* it has the lock. Two customers both see 9. The second one waits politely for the lock, gets
+        it, and never looks again.
+    - text: "`SELECT id FROM show WHERE id = 5 FOR UPDATE;`"
+      reply: >-
+        The row is well chosen. The show is always there, and every sale needs it.
+    - text: "`INSERT INTO ticket (show, name) VALUES (5, 'Ben');`"
+      reply: >-
+        It has to come after the look, and it does.
+    - text: "`COMMIT;`"
+      reply: >-
+        It gives the lock back only after the ticket is safe. That is right.
+  done: |-
+    Lock first, then look. The other way round, you decide with what you saw before you had to wait.
+
+# "Two-Phase Commit": in doubt, and do you need it?
+
+ds-2pc-allyes:
+  kind: pick
+  text: |-
+    You are shard 1 of three. You voted yes a minute ago, and the coordinator is silent. You ask the other two. Shard 2 says: "I voted yes, and I have heard nothing." Shard 3 says the same.
+  ask: What do you do?
+  lines:
+    - text: "Commit. All three have voted yes, so that must be the decision."
+      reply: >-
+        Must it? Perhaps the vote of shard 3 was slow, and the coordinator didn't want to wait any longer. Then the word
+        "abort" is in its log, and the customer has already been told that it didn't work.
+    - text: "Abort. A minute is long enough."
+      reply: >-
+        Perhaps "commit" is in the log, and the customer has been told that the money is on its way. You have promised not to
+        go back.
+    - text: "Wait, keep the locks, and ask again."
+      right: true
+      reply: >-
+        Yes. It is unpleasant, and it is the only thing that can't be wrong. The one who knows is not here.
+    - text: "Let the three vote. The majority wins."
+      reply: >-
+        A majority can agree on something new. But here it may have been decided already, and a vote can't find out what
+        stands in a log that nobody can read.
+  done: |-
+    All prepared, and nobody has heard anything: that is the only case in which asking the others doesn't help.
+
+ds-2pc-notasked:
+  kind: pick
+  text: |-
+    The same situation. This time shard 3 answers: "Which transaction? Nobody has asked me for my vote."
+  ask: What now?
+  lines:
+    - text: "Wait. The coordinator will ask it soon."
+      reply: >-
+        Perhaps, perhaps not. But you don't have to sit there and hold your locks. You know enough.
+    - text: "All abort, and shard 3 writes down that it says no if it is asked later."
+      right: true
+      reply: >-
+        Yes. Without the vote of shard 3, nobody can have been told to commit. And since shard 3 will say no from now on, that
+        stays so, even if the coordinator is not dead, but only slow.
+    - text: "All abort. Shard 3 has nothing to do, because it wasn't involved."
+      reply: >-
+        Nearly. If the coordinator is only slow, its question still comes. Shard 3 says yes, all votes are in, and the
+        decision is commit. By then, you have aborted.
+    - text: "Shard 3 votes yes now, and then all commit."
+      reply: >-
+        Its vote must reach the coordinator, because only there does it count. The coordinator may have decided "abort" long
+        ago.
+  done: |-
+    Whoever has not voted is free, and can set the others free. It only has to stay with its no.
+
+ds-2pc-morning:
+  kind: pick
+  text: |-
+    Since three o'clock at night, all withdrawals of one customer have been hanging. Reading the balance works. In PostgreSQL you find this in the table `pg_prepared_xacts`: `transfer-4711`, prepared at 02:58. The machine with the coordinator crashed at that time. Since four o'clock it has been running again, but the program was not started.
+  ask: What do you do first?
+  lines:
+    - text: "`ROLLBACK PREPARED 'transfer-4711'`, so that the customer can go on."
+      reply: >-
+        Perhaps the other shard has committed. Then you have just made money appear or disappear.
+    - text: "Restart PostgreSQL."
+      reply: >-
+        A prepared transaction survives that. It must, because it has promised to.
+    - text: "Look up in the coordinator's log, and on the other shards, what became of `transfer-4711`."
+      right: true
+      reply: >-
+        Yes. If there is a decision, carry it out. If there is none, write "abort" there first, so that nobody can decide
+        otherwise, and then roll it back everywhere.
+    - text: "Delete the row of the customer and add it again."
+      reply: >-
+        Deleting needs the lock, too. So this hangs like all the others.
+  done: |-
+    First find out what was decided. Then give all of them the same end. (And if the log had been lost with the machine? Then an empty new one would tell you nothing. Only the other shard could.)
+
+ds-2pc-need:
+  kind: pick
+  text: |-
+    Four teams want to use two-phase commit. For one of them, it is the right tool.
+  ask: Which one?
+  lines:
+    - text: "An order and the number of items in stock. Two tables, one PostgreSQL."
+      reply: >-
+        One database, one journal. An ordinary transaction does it.
+    - text: "An order in our database, and the confirmation mail."
+      reply: >-
+        A mail can't be prepared. Once it is out, it is out. Write "mail to be sent" into the same transaction as the order,
+        and let a worker send it.
+    - text: "A flight at one airline and a hotel at another company, through their web interfaces."
+      reply: >-
+        They will not hold their rows locked until your server is back. Here you book one after the other, and cancel if
+        something goes wrong.
+    - text: "Two databases of our own bank. A transfer between them must never end half, and booking it back the next day is not allowed. Both know `PREPARE TRANSACTION`."
+      right: true
+      reply: >-
+        Yes. Both sides can keep a promise, both belong to you, and undoing is not allowed. Now make sure that the decision
+        can't get lost.
+  done: |-
+    It needs participants that can promise, that belong to you, and a rule that forbids undoing things later.
+
+# "Sagas and the Outbox Pattern": taking back, the order of steps, two places
+
+ds-saga-undo:
+  kind: pick
+  text: |-
+    A customer has a gift card with 80 on it. The first step of the saga takes 50, so 30 are left. While the saga is running, the customer buys a cup for 10 in another shop, and 20 are left. Now the courier service says no.
+  ask: What must the way back do with the gift card?
+  lines:
+    - text: "Set it to 80, as it was before the saga."
+      reply: >-
+        Then the cup was free. The value from before the saga is out of date, because others have used the card in the
+        meantime.
+    - text: "Add 50."
+      right: true
+      reply: >-
+        Yes, and the card shows 70: 80 minus the cup. Adding is right whatever has happened in between.
+    - text: "Set it to 30, as it was after the first step."
+      reply: >-
+        This takes back the cup and keeps the 50. Setting a value always overwrites what others have done since you read it.
+    - text: "First ask how much was used in the meantime, then calculate the right value and set it."
+      reply: >-
+        Between your question and your writing, somebody can use the card again. And why the trouble? You know exactly what
+        *you* have taken.
+  done: |-
+    Take back your own change, and nothing else. For numbers this means: add, don't set.
+
+ds-saga-order:
+  kind: order
+  ask: |-
+    A travel agency books a trip. Click the step that comes next. There is more than one good order, and one step doesn't belong here at all.
+  first: "The trip grows here. Which step comes first?"
+  early: "Not yet. Look at the steps that are left. Which of them can say no, and which can be taken back?"
+  lines:
+    - id: room
+      text: Reserve the hotel room. Often full. It can be cancelled free of charge until the evening before.
+    - id: car
+      text: Reserve a rental car. There are always some left, and cancelling costs nothing.
+      after: [room]
+    - id: flight
+      text: Buy the flight. It can be sold out, and nobody takes it back.
+      after: [room, car]
+    - id: mail
+      text: Send the mail "Your trip is booked".
+      after: [flight]
+    - id: points
+      text: Give the customer 200 bonus points. They can spend them at once.
+      after: [flight]
+    - id: back
+      text: If the hotel is full, give the flight back.
+      reply: >-
+        Nobody takes this flight back. That is why it must not be bought before the hotel is certain.
+  mixed: [mail, flight, points, car, back, room]
+  done: |-
+    First what can be taken back, and among these the one that says no most often. Then the flight, the point of no return. Then what can't say no. The mail and the points can go out in either order.
+
+ds-saga-half:
+  kind: pick
+  text: |-
+    Four programs do two things in two places. The power can fail between the two.
+  ask: Which one needs more than a good order of its two halves?
+  lines:
+    - text: "Upload a photo, and write a row with its address into the database."
+      reply: >-
+        First the photo, then the row. In the worst case, there is a photo that no row points to. That is harmless, and you
+        can sweep up now and then.
+    - text: "Save a new price in the database, and delete the old one from the cache. Every entry in the cache ends by itself after a minute."
+      reply: >-
+        First the price, then the cache. In the worst case, somebody sees the old price for one more minute. If the shop can
+        live with that, you are done.
+    - text: "Save an order, and tell the warehouse to pack it."
+      right: true
+      reply: >-
+        Yes. An order that nobody packs is bad. A parcel for an order that doesn't exist is bad too. Neither half is harmless
+        on its own, so both must be saved in one place first.
+    - text: "Save an order, and write a line for the programmers into a log file."
+      reply: >-
+        If the line is missing, nobody is harmed. Save the order first, and that is enough.
+  done: |-
+    Look at each half on its own: what if only this one has happened? If one of them is harmless, do that one first. Otherwise, use the outbox.
+
+ds-saga-trap:
+  kind: flaw
+  text: |-
+    A colleague explains the outbox of a big shop to you. Many orders are saved at the same time. One of the sentences leads to lost letters.
+  ask: Which one?
+  lines:
+    - text: "The order and its letter are written in one transaction."
+      reply: >-
+        That is the heart of the outbox. Both are there, or neither is.
+    - text: "The database numbers the letters: 1, 2, 3 and so on."
+      reply: >-
+        That is fine. A number is needed, and it doesn't matter if one is missing. But when does a transaction *get* its
+        number, and when can others see its letter?
+    - text: "The relay remembers the greatest number that it has sent, and asks every second for all letters with a greater one."
+      right: true
+      reply: >-
+        Yes. Two orders are saved at the same time. The first gets number 5, the second gets number 6, and the second one is
+        finished earlier. The relay sees 6, sends it, and remembers 6. A moment later, 5 is finished as well. Nobody will ever
+        ask for it. Numbers are given at the beginning, and letters become visible at the end.
+    - text: "If the relay crashes, it asks again from the last number that it has written down."
+      reply: >-
+        Then some letters go out twice, and the receiver knows them by their number. Twice is not lost.
+    - text: "The receiver writes down each number together with its own work."
+      reply: >-
+        That is right. This is how it notices a letter that comes twice.
+  done: |-
+    Don't ask "what is newer than the last one?". Ask "what have I not sent yet?". For that, each letter needs a mark of its own, such as the column `sent`.
+
+# "How Distributed SQL Databases Work": count the journeys, choose the key, do you need it?
+
+ds-sql-time:
+  kind: pick
+  text: |-
+    A program in Frankfurt runs a checkout: one transaction with eight statements, one after the other. All leaders are in Virginia. A journey there and back takes 90 milliseconds. The database itself needs almost no time.
+  ask: How long does the customer wait, roughly?
+  lines:
+    - text: "90 milliseconds. A transaction is one unit."
+      reply: >-
+        For the outside world it is one unit. But your program waits for the answer to each statement before it sends the next
+        one.
+    - text: "180 milliseconds: once for the work, once for the commit."
+      reply: >-
+        That would be right for a *single* statement. Here, eight of them travel one after the other.
+    - text: "About 800 milliseconds."
+      right: true
+      reply: >-
+        Yes. Eight statements and one commit are nine journeys of 90 milliseconds: 810.
+    - text: "It depends on how many machines the cluster has."
+      reply: >-
+        Not at all. Nobody is busy here. All the time is spent in the cable.
+  done: |-
+    Count the statements that wait for each other, add one for the commit, and multiply by the distance.
+
+ds-sql-help:
+  kind: pick
+  text: |-
+    The same checkout. The customers in Frankfurt complain, and there are four proposals.
+  ask: Which one changes nothing?
+  lines:
+    - text: "Turn the eight statements into one or two."
+      reply: >-
+        This helps a lot: two or three journeys and not nine.
+    - text: "Let Frankfurt make only one call, to a small service in Virginia, and let this service run the eight statements."
+      reply: >-
+        This helps a lot as well. One journey across the ocean, and nine that take a thousandth of a second each. Take the
+        program to the data.
+    - text: "Let the rows of the European customers live in Europe, with their leaders there."
+      reply: >-
+        This helps the most: nine short journeys. The data comes to the customers. It works only if each row is mostly changed
+        from one continent.
+    - text: "Double the number of machines in Virginia."
+      right: true
+      reply: >-
+        Yes, this changes nothing. More machines can serve more customers at the same time. Each of them waits as long as
+        before.
+  done: |-
+    More machines help if the machines are busy. If the time is spent on the road, you need fewer journeys or shorter ones.
+
+ds-sql-key:
+  kind: pick
+  text: |-
+    A chat program saves all messages in one big table on 100 machines. Millions of chats are active at the same time. When somebody opens a chat, the last 50 messages are shown.
+  ask: Which key do you choose?
+  lines:
+    - text: "The time of the message."
+      reply: >-
+        Then all new messages of the world go to the end of the table, into the same range. One machine writes, and 99 watch.
+    - text: "A random number."
+      reply: >-
+        The writing is spread well. But the last 50 messages of a chat lie in 50 different places, and you need a second table
+        only to find them.
+    - text: "The chat first, and then the time."
+      right: true
+      reply: >-
+        Yes. The many chats are spread over all machines, and the messages of one chat stand next to each other in the right
+        order. Opening a chat is one short journey to one range.
+    - text: "The sender first, and then the time."
+      reply: >-
+        This is good for the question "what has this person written?". But nobody asks that. People open chats.
+  done: |-
+    First ask what is read together, and put it next to each other. Then ask whether all the writing goes to one place.
+
+ds-sql-need:
+  kind: pick
+  text: |-
+    Four teams want a distributed SQL database.
+  ask: Which one should get it?
+  lines:
+    - text: "A shop with 300 orders a minute. The boss wants to be ready for growth."
+      reply: >-
+        300 a minute are 5 a second. A single PostgreSQL on a small machine is bored by that, even a hundred times as much.
+    - text: "A news site. A million people read the same 50 articles."
+      reply: >-
+        They read, and they all read the same thing. That is a job for a [cache](/distributed-systems/scaling/caches/).
+    - text: "A payment service in America, Europe and Asia. If a whole region fails, not a single booking may be lost, and the others must go on within seconds."
+      right: true
+      reply: >-
+        Yes. Every commit must be in a second region before it counts, and somebody must take over without any quarrel about who
+        leads. This is exactly what these databases are built for, and the price is a journey per commit.
+    - text: "A report that adds up five years of sales every night."
+      reply: >-
+        That is much data and few transactions. A database for analysis, which stores columns and not rows, is the better tool.
+  done: |-
+    You need it if many people *change* things, more than one machine can write, or if a commit must survive the loss of a region. For everything else there are simpler tools.
+
+# "Waiting and Capacity": read the numbers, and see what comes.
+
+ds-wait-little:
+  kind: pick
+  text: |-
+    Your shop calls a payment company for each order, and has a pool of 50 connections for that. A call takes 100 ms, and 100 orders come in per second. One morning, the company gets slow, and a call takes 2 seconds. There are no errors.
+  ask: What happens in your shop?
+  lines:
+    - text: Each customer waits for 2 seconds instead of 0.1. That is annoying, but nothing worse.
+      reply: >-
+        Each call now holds a connection for 2 seconds. 50 ÷ 2 makes 25 calls a second, but 100 orders come in. The other 75
+        have to stand in a line, and in the next second there are 75 more.
+    - text: Only 25 orders a second get through. The line grows by 75 with every second.
+      right: true
+      reply: >-
+        Yes. *Places ÷ stay* is 50 ÷ 2. After one minute, 4,500 customers are waiting for a company that has never reported
+        an error.
+    - text: Nothing. 100 a second × 0.1 seconds keep 10 connections busy, so 40 are free.
+      reply: >-
+        That was true yesterday. The stay has changed, so work it out again. 100 × 2 = 200 connections would be busy now, and
+        you have 50.
+    - text: It would be fine if the pool had 100 connections instead of 50.
+      reply: >-
+        100 ÷ 2 makes 50 a second, which is half of what comes in. You would need 200 and a reserve. And think of the other
+        side. They are in trouble already, and you would send them four times as many calls at once.
+  done: |-
+    A neighbor who gets slow makes *your* limit smaller, although nothing has changed on your side. This is how one slow service brings down others that are perfectly healthy. How to protect yourself is on the [next page](/distributed-systems/operations/overload/).
+
+ds-wait-catchup:
+  kind: pick
+  text: |-
+    A new version of your workers had a mistake, and for ten minutes no job was done. Now it is repaired. On a normal day, the workers are 80% busy.
+  ask: When is the line back to normal?
+  lines:
+    - text: After ten minutes. What was lost in ten minutes is made up in ten minutes.
+      reply: >-
+        That is right only for workers who are 50% busy. New jobs keep coming in, and these take 80% of the time.
+    - text: After eight minutes. At 80% busy, ten minutes bring only eight minutes of work.
+      reply: >-
+        There are eight minutes of work in the line, that is right. But while the workers do them, new jobs come in. Only a
+        fifth of the time is left for the old ones.
+    - text: After forty minutes.
+      right: true
+      reply: >-
+        Yes. There are eight minutes of work in the line, and a fifth of the time is left for them. 8 ÷ 0.2 = 40. Or shorter:
+        10 minutes × 80 ÷ 20.
+    - text: Never. A line that has formed does not go away by itself.
+      reply: >-
+        That is so if the workers are 100% busy. These here have a fifth of their time free, and it eats up the line. Slowly.
+  done: |-
+    Work this out before you tell anybody that all will be well "in a few minutes". If it takes too long, hire more workers for one hour, or ask which of the old jobs nobody needs any more.
+
+ds-wait-lanes:
+  kind: pick
+  text: |-
+    Ten workers serve 100 requests a second from one line. Most requests take 40 ms. But one in a hundred is a big report and takes 4 seconds. All together, 8 of the workers are busy. The small requests wait for 141 ms on average, and the unlucky ones for more than 1.6 seconds.
+  ask: You have time for one change. What helps the small requests most?
+  lines:
+    - text: Two more workers.
+      reply: >-
+        That helps a lot, and you pay for it every month. They would wait for 14 ms on average then, and one in a hundred for
+        more than 354 ms. One of the other three is better, and costs nothing.
+    - text: Make the small requests twice as fast. They are 99 of 100, after all.
+      reply: >-
+        19 ms, and one in a hundred waits longer than 540 ms. They are 99 of 100 requests, but only half of the work. And
+        they are not the ones who stand in the way.
+    - text: Make the reports take 2 seconds instead of 4.
+      right: true
+      reply: >-
+        Yes. The wait falls to 3 ms, and one in a hundred waits longer than 53 ms. The rarest request makes the line. If you
+        can't make the reports faster, cut them into pieces, or give them workers of their own.
+    - text: Give each worker a line of their own, so that they don't disturb each other.
+      reply: >-
+        Then the average rises to 4 *seconds*. Whoever has bad luck stands behind a report, while other workers have nothing
+        to do.
+  done: |-
+    Before you make something faster, ask who makes the others wait. That is seldom what happens most often. It is what takes longest.
+
+ds-wait-two:
+  kind: flaw
+  text: |-
+    A colleague explains why two machines are enough for the shop.
+  ask: Which sentence is wrong?
+  lines:
+    - text: In the busiest hour, each of our two machines is 60% busy.
+      reply: >-
+        That is what was measured, and in the right hour.
+    - text: So 40% of each machine is free, even then.
+      reply: >-
+        Right. For a normal evening that is a good reserve.
+    - text: If one of them dies, the other one has to serve all customers.
+      reply: >-
+        Yes, and it will. The load balancer sends them over within seconds.
+    - text: They will fit, because 80% of a machine was free before.
+      right: true
+      reply: >-
+        Yes, this is it. 40% of the 80% died together with the machine. What is left has 40% free, and should take on 60%.
+        That makes 120%, and the line grows without end.
+  done: |-
+    Count what is left *after* the loss. Two machines must each stay below 40% to survive this well. With three it is 50%, and with ten, 70%. The more machines there are, the cheaper the spare one is.
+
+# "Overload": find the loop, set the limit, and get out of it at night.
+
+ds-over-loop:
+  kind: pick
+  text: |-
+    Here are four systems, and each of them gets slow one day. Ask of each one: *who does more work because it is slow?*
+  ask: Which one can stay down after the trouble is over?
+  lines:
+    - text: Each night, a program makes the invoices of the day. Tonight the disk is slow, so it isn't done at three o'clock, but at six.
+      reply: >-
+        It takes longer, and that is all. Nobody orders more invoices because the disk is slow. When the disk is fast again,
+        everything is as before.
+    - text: A load balancer asks each server every second whether it is well. Whoever answers too late gets no customers until the next good answer.
+      right: true
+      reply: >-
+        Yes. A full server answers late, and is taken out. The others get its customers, so they get full, too, and are taken
+        out. Then the first one comes back, all alone, with the customers of ten. The way out: never take out more than a
+        few. If nearly all of them look ill, then send customers to all of them.
+    - text: The workers of a work queue are 70% busy. At noon, 50,000 jobs come in at once.
+      reply: >-
+        The line is long, and it gets shorter, because 30% of the time is left for it. A job that waits makes no new jobs.
+        That is only true as long as no job is lent out for too short a time.
+    - text: In an office, 200 people work with a slow search. Each of them waits for the result before they type the next word.
+      reply: >-
+        Here slowness makes *less* work. As long as everybody waits, nobody asks again. A system like this calms down by
+        itself.
+  done: |-
+    "Who does more work because it is slow?" If the answer is a name, you have found the second valley of the system, and you know where to put a limit.
+
+ds-over-limit:
+  kind: pick
+  text: |-
+    A service has 4 workers, and each request takes 50 ms. The programs that call it wait for 2 seconds, and then give up.
+  ask: How many requests may stand in the line?
+  lines:
+    - text: 1,000, so that nobody has to be sent away.
+      reply: >-
+        Four workers do 4 ÷ 0.05 = 80 a second. Number 1,000 has its turn after more than 12 seconds. Whoever sent it has been
+        gone for 10 seconds.
+    - text: "160."
+      reply: >-
+        That is 80 a second × 2 seconds, and it is the border. Number 160 has its turn in the very moment in which its client
+        leaves. The work takes time as well, and so does the way back.
+    - text: About 80.
+      right: true
+      reply: >-
+        Yes. Whoever gets in waits for 1 second at most, and has another second for the work and the way back. Whoever doesn't
+        get in knows it at once, and can do something else.
+    - text: None at all. If no worker is free, the answer is no.
+      reply: >-
+        Then every small bunch leads to errors, although a worker would be free after a few milliseconds. A short line is a
+        good thing. It evens out what chance brings.
+  done: |-
+    *Limit = answers per second × half of the patience.* Go through your own programs, and write this number next to every place where somebody waits.
+
+ds-over-layers:
+  kind: pick
+  text: |-
+    An app on the phone tries everything 3 times. The web server behind it tries each call to the order service 3 times. The order service tries each query 3 times. One evening, the database is overloaded.
+  ask: What do you change?
+  lines:
+    - text: Nothing. Three attempts are a usual number.
+      reply: >-
+        Each of the three means well. Together, they turn one tap on a phone into 3 × 3 × 3 = 27 queries, for a database that
+        can't even do one.
+    - text: Longer pauses between the attempts, in all three places.
+      reply: >-
+        Then the 27 queries come a little later. There are still 27 of them.
+    - text: Only one of the three tries again, and it has a budget.
+      right: true
+      reply: >-
+        Yes. Usually it is the one right above the trouble, because it knows best what went wrong. The others pass the error
+        on, together with the words "don't ask again".
+    - text: Nobody tries again any more.
+      reply: >-
+        Then a single lost packet becomes an error on somebody's screen. A second attempt after a small mishap is a good
+        thing. It is the flood that does the harm.
+  done: |-
+    Attempts in several layers are *multiplied*. Draw the way from the tap to the disk once, and write the number of attempts next to each arrow.
+
+ds-over-night:
+  kind: order
+  ask: |-
+    It is twenty past eight. The shop answers nobody, and all servers are at 100%. You are on duty. What do you do, one step after the other? One thing doesn't belong here tonight.
+  first: "The phone rings. What do you do first?"
+  early: "Not yet. Something else has to happen before that, or it won't work."
+  lines:
+    - id: look
+      text: "Look at three numbers: how many requests come in, how many answers arrive in time, and how long the line is."
+    - id: down
+      text: "Turn the traffic down at the load balancer. 20 of 100 customers get in, the others read \"Please come back in a few minutes\"."
+      after: [look]
+    - id: restart
+      text: Restart the servers, so that the line is empty.
+      after: [down]
+    - id: wait
+      text: Wait until everybody who gets in has an answer in time.
+      after: [restart]
+    - id: up
+      text: Let in more of them, 40, 60, 80, and then all. Look at the numbers after each step.
+      after: [wait]
+    - id: cause
+      text: Find out what started it, and what kept it going.
+      after: [up]
+    - id: bug
+      text: Find the mistake that started all this, and repair it. Everything else has to wait.
+      reply: >-
+        What started it was a rush of five seconds, twenty minutes ago. It is over. The line and the retries keep the shop
+        down now, and you can stop those without knowing how it began. Look for the beginning tomorrow.
+  mixed: [restart, up, bug, down, cause, look, wait]
+  done: |-
+    Turn down, empty, open up slowly. If you restart first, all those who are waiting see an error at the same moment and knock again. Three seconds later, it is as bad as before. And if there is no switch for the second step, stay closed until the clients have used up their attempts. Then build one tomorrow.
+
+# "Changing a Running System": who must be able to read what, for how long, and how much a small test tells.
+
+ds-change-health:
+  kind: pick
+  text: |-
+    A platform asks each server two questions. If the answer to `/alive` is no, it kills the server and starts a new one. If the answer to `/ready` is no, it sends no customers there for now. Your server needs a database for its work.
+  ask: What do the two answers depend on?
+  lines:
+    - text: Both ask the database. If it doesn't answer, my server can't work.
+      reply: >-
+        One slow minute of the database, and every server says "I'm not alive". The platform kills all of them at the same
+        moment. They come back with empty caches and all connect to the slow database at once. That is a loop, as on the page
+        about overload.
+    - text: "`/alive` says yes if the program can answer at all. `/ready` says yes if the start is over and nobody has told the server to stop."
+      right: true
+      reply: >-
+        Yes. A new copy would not make the database any faster, so nobody is killed for it. Customers get an error for a
+        minute, and when the database is back, everything goes on.
+    - text: "`/alive` asks the database. `/ready` always says yes, so that no server is lost."
+      reply: >-
+        Both are the wrong way round. A slow database gets healthy servers killed, and a server that has only just started
+        gets customers at once.
+    - text: Both always say yes. Then nothing can go wrong with them.
+      reply: >-
+        A server that hangs would stay in service for ever. And during an update, customers would go to servers that are still
+        starting.
+  done: |-
+    Ask of each answer: *what does the platform do if I say no, and does that help?* A new copy helps a program that hangs. It doesn't help a database.
+
+ds-change-first:
+  kind: pick
+  text: |-
+    A web shop puts jobs into a queue, and workers make invoices from them. Until now, all prices were in dollars. From now on, each job shall say in which `currency` the customer pays. The shop writes this field, and the workers read it.
+  ask: Which of the two do you update first?
+  lines:
+    - text: The shop. Before that, there is nothing to read for the new workers.
+      reply: >-
+        Then jobs come in with a field that the old workers don't know. They ignore it, as always. The customer in Tokyo has
+        ordered for 5,000 yen and gets an invoice for 5,000 dollars.
+    - text: The workers. If the field is missing, the new ones take dollars.
+      right: true
+      reply: >-
+        Yes. Readers first, writers second. The new workers understand both kinds of jobs, so the shop can begin to write the
+        new kind whenever it likes.
+    - text: Both in the same minute, at night, when nobody orders anything.
+      reply: >-
+        Jobs from the evening may still wait in the line, and they have no currency. And there is no "same minute". One of the
+        servers is always the last.
+    - text: It doesn't matter, if both have been tested well.
+      reply: >-
+        Each of them is right on its own. The trouble comes from an old one and a new one together, and no test has looked at
+        this pair.
+  done: |-
+    Nobody may write the new form before everybody can read it. Say this sentence whenever two programs share a format, and you know who goes first.
+
+ds-change-cookie:
+  kind: pick
+  text: |-
+    After the login, your shop gives the browser a cookie. It is good for 30 days. Now its format has to change. By March 1, all servers can read both formats. By March 3, all of them write the new one.
+  ask: When may you remove the code that reads the old format?
+  lines:
+    - text: On March 3, when the last server has been updated.
+      reply: >-
+        The servers are new, but a million browsers still have an old cookie. All these customers would have to log in again,
+        on the same day.
+    - text: On March 31, 30 days after all servers could read the new format.
+      reply: >-
+        Nearly. But what counts is the last *writer*, not the last reader. On March 2, some server has still written an old
+        cookie, and it is good until April 1.
+    - text: On April 2, 30 days after the last old cookie was written.
+      right: true
+      reply: >-
+        Yes. After that day, no old cookie is good any more, wherever it is. Wait for a few days longer, because nothing
+        hurries you.
+    - text: Never. Some browser may always have an old one.
+      reply: >-
+        It may, but after 30 days the cookie isn't good any more, and the customer has to log in anyway. That is what an end
+        date is good for. Without one, "never" would be right.
+  done: |-
+    Look for the oldest thing that can still turn up, and count from the day on which the last one was made.
+
+ds-change-field:
+  kind: order
+  text: |-
+    Ten shops call your payment service. From now on, each call must say for which `country` the payment is. In the end, a call without it shall be refused.
+  ask: What is the order? One step doesn't belong here.
+  lines:
+    - id: accept
+      text: "The payment service reads `country`, and still works if it is missing."
+    - id: send
+      text: "One shop after the other begins to send `country`."
+      after: [accept]
+    - id: look
+      text: "Look into the log of the payment service, until there has been no call without `country` for two weeks."
+      after: [send]
+    - id: refuse
+      text: "The payment service refuses calls without `country`."
+      after: [look]
+    - id: same
+      text: Update the payment service and all ten shops in the same night.
+      reply: >-
+        Eleven updates in one night, and for hours old and new are mixed all the same. If one of them goes wrong at three
+        o'clock, you have to take back all the others as well.
+  mixed: [refuse, same, send, look, accept]
+  done: |-
+    First become more generous, then let everybody move at their own pace, then look, and only then become strict. It takes weeks, and nobody has to get up at night for it.
+
+ds-change-canary:
+  kind: pick
+  text: |-
+    100 servers run the shop. One of them gets the new version. After ten minutes, it has answered 600 requests, and there was no error.
+  ask: What do you know now?
+  lines:
+    - text: The new version works.
+      reply: >-
+        It worked 600 times. Suppose that one request in 1,000 goes wrong. Then more than half of all such tests don't see
+        an error either.
+    - text: Fewer than about 1 in 200 requests go wrong.
+      right: true
+      reply: >-
+        Yes, 3 ÷ 600. If more of them went wrong, you would very likely have seen one. A smaller mistake can still be in it.
+    - text: Fewer than 1 in 600 requests go wrong.
+      reply: >-
+        That sounds right, and it is too good. If exactly 1 in 600 goes wrong, then every third test of this kind sees
+        nothing. You had three times fewer requests than you need for that sentence.
+    - text: Nothing. 600 requests are far too few.
+      reply: >-
+        You know a lot. Many bad updates break something for everybody, and that is out of the question now. What you don't
+        know is whether something rare goes wrong.
+  done: |-
+    No error in *n* requests means: fewer than about 3 in *n* go wrong. So ask first how rare the mistake is that you want to rule out, and then you know how long you have to wait.
+
+# "Testing Distributed Systems": what to ask for, whether a test can see anything, and which technique fits.
+
+ds-test-invariant:
+  kind: pick
+  text: |-
+    A cinema sells its seats on a website. A search shall go through thousands of evenings in which messages get lost, and after each evening it shall check one sentence.
+  ask: Which sentence is a good one to check?
+  lines:
+    - text: No seat is sold to two people.
+      right: true
+      reply: >-
+        Yes. It must hold in every evening, no matter how bad the network is. And a look at the list of sold seats is enough
+        to decide it.
+    - text: Every visitor gets an answer within one second.
+      reply: >-
+        One slow message breaks it, and no program can prevent that. The search would show you a thousand evenings in which
+        the program has done nothing wrong. Soon nobody reads its messages any more. What you can ask: once the network is
+        calm again, does everybody get an answer in the end?
+    - text: The program doesn't crash.
+      reply: >-
+        Check it as well, it costs nothing. But a program can sell the same seat ten times without a single crash.
+    - text: The page shows how many seats are free.
+      reply: >-
+        It always shows some number. Whether it is the right one, this sentence doesn't ask. Better: the free seats and the
+        sold ones are 200 together.
+  done: |-
+    A good sentence holds in *every* evening, also in the worst one, and a program can decide it alone. Think of what somebody would complain about, or of what the accountant counts.
+
+ds-test-green:
+  kind: flaw
+  text: |-
+    A colleague has repaired a double charge and explains why the work is done. One of the four sentences doesn't follow from the others.
+  ask: Which one?
+  lines:
+    - text: With seed 2, the old program charged the card more than once.
+      reply: That is what the search has found. Anybody can see it again with the same seed.
+    - text: The repaired program sends other messages than the old one, or in another order.
+      reply: >-
+        True for nearly every repair. Keep it in mind for a moment. What does it mean for the note that says "message 3 gets
+        lost"?
+    - text: With seed 2, the repaired program charges the card once.
+      reply: That is what the colleague has seen, and it is true.
+    - text: So the mistake is gone.
+      right: true
+      reply: >-
+        Here it is. Message 3 is now another message, so seed 2 tells a new story, and perhaps the mistake never got its
+        chance in it. One good evening says nothing about the others. After a repair, the whole search has to run again.
+  done: |-
+    A seed repeats an evening only as long as the program stays the same. To *understand* a mistake, run its seed. To *trust* a repair, run all of them.
+
+ds-test-nothing:
+  kind: pick
+  text: |-
+    A new colleague has written a simulation of your job queue. "It has gone through a million evenings and hasn't found anything", says the message.
+  ask: What do you do first?
+  lines:
+    - text: I put the queue into service. A million evenings are more than we will ever see.
+      reply: >-
+        Perhaps not one message got lost in all of them, because somebody forgot to switch that on. You don't know what the
+        search has looked at.
+    - text: I let it run over the weekend. A million may still be too few.
+      reply: >-
+        If the search is blind for some kind of trouble, then it is still blind after a billion evenings.
+    - text: I take one rule out of the queue on purpose, and see whether the search notices it.
+      right: true
+      reply: >-
+        Yes. Let the queue forget to give a lost job back, for example. If the search doesn't notice that either, its million
+        evenings were worth nothing. If it does, "nothing found" begins to mean something.
+    - text: I make the trouble worse. From now on, every second message gets lost.
+      reply: >-
+        Too much trouble can make it blind as well. Nearly no job would ever get so far that something interesting can go
+        wrong. First find out whether the search can see anything at all.
+  done: |-
+    "Nothing found" is only worth something if the search *could* have found something. Plant a mistake, and count how often the dangerous moment came up.
+
+ds-test-board:
+  kind: pick
+  text: |-
+    Two colleagues have a plan on the whiteboard for moving a customer's data from one server to another while the customer is working. It has seven steps, and each server can crash after each of them. Nothing is programmed yet.
+  ask: What finds a mistake in this plan soonest?
+  lines:
+    - text: The whole team goes through the plan once more, step by step.
+      reply: >-
+        Worth an hour, and it will find something. But nobody goes through hundreds of orders at a whiteboard without
+        skipping the ones that "can't happen". The mistake sits in one of those.
+    - text: Write the rules down as a small model, and let a search go through every order of steps and crashes.
+      right: true
+      reply: >-
+        Yes. There are only a few steps, so the search is done in a second, and it doesn't skip anything. If the idea is wrong,
+        you know it this afternoon, and not after three months of programming.
+    - text: Program it, and then test it from the outside while servers are switched off.
+      reply: >-
+        That will be needed, too. But by then, the wrong idea is in 5,000 lines of code, and each find says only "a customer has
+        lost data", and not which step was wrong.
+    - text: Try it with a few customers first, and watch.
+      reply: >-
+        A canary finds what goes wrong soon and often. A crash between step 4 and step 5 comes up once in ten thousand moves.
+  done: |-
+    A mistake in the *idea* is cheapest to find before there is any code. A few rules, a few steps, a few crashes: a computer goes through all of it while you get a coffee.
+
+ds-test-standby:
+  kind: pick
+  text: |-
+    If your main database fails, a second machine shall take over within 30 seconds. That is what the plan says. It has never been tried since the two were set up two years ago.
+  ask: How do you find out whether it is still true?
+  lines:
+    - text: A simulation of the change-over, with 10,000 seeds.
+      reply: >-
+        It tells you whether the *rules* are right. But what goes wrong after two years is a password that has expired, or a disk
+        that has become too small. Neither is in your simulation.
+    - text: I read the manual of the database again, very carefully.
+      reply: The manual describes the database. The question is about your two machines.
+    - text: I wait. When it really happens, we will see.
+      reply: >-
+        You will, at three in the morning, on the day with the most orders. And whoever set it up two years ago has left.
+    - text: I switch the main database off, on a Tuesday at ten, first in the test system, then in the real one.
+      right: true
+      reply: >-
+        Yes. Only the real machines know what is wrong with them. At ten on a Tuesday, everybody who can repair something is
+        awake, and you decide when it begins and when it ends.
+  done: |-
+    A plan that has never been tried is a guess. Try it when you want to, so that you don't have to when you don't.
+
+# "Databases on Object Storage": how much to collect, what a "no" means, in which order to merge, when to delete, and what fits.
+
+ds-obj-collect:
+  kind: pick
+  text: |-
+    10,000 sensors send one number every second. A chart shows the last 24 hours, and once in a while somebody looks at last year. A trip to the bucket takes 0.15 seconds, and 1,000 trips cost half a cent.
+  ask: How do you store the numbers?
+  lines:
+    - text: One object for each number. Then nothing has to wait.
+      reply: >-
+        That is 864 million trips a day, for more than 4,000 dollars. And whoever wants to draw the chart has to fetch
+        864 million objects again.
+    - text: One object for each sensor. Every new number is added at its end.
+      reply: >-
+        You can't add anything to an object. Each second, you would have to put 10,000 whole objects again, and they get
+        longer every time.
+    - text: Collect the numbers of all sensors for a minute, and store them as one object.
+      right: true
+      reply: >-
+        Yes. That is 1,440 trips a day, for less than one cent. A number is up to a minute late, and in a chart of 24 hours
+        nobody can see that.
+    - text: Collect for a whole day, and store everything at midnight.
+      reply: >-
+        It costs the least. But until midnight, the numbers are only in the memory of one server. If it breaks down at eleven,
+        the day is gone.
+  done: |-
+    Ask how long a value may wait, and how much you may lose if the collecting server dies. Then collect for as long as that, and no longer.
+
+ds-obj-no:
+  kind: pick
+  text: |-
+    A server says to the bucket: "Replace the list, but only if it is still version 7." The connection breaks. The library that talks to the bucket asks again by itself, and the answer is "no, it isn't version 7 any more".
+  ask: What does the server know now?
+  lines:
+    - text: Somebody else was faster. Its file isn't on the list.
+      reply: >-
+        Perhaps. But perhaps the first request has worked, and only its answer got lost. Then the list is version 8 because the
+        server *itself* has made version 8.
+    - text: Its file is on the list, because the first request got through.
+      reply: >-
+        Perhaps. But the first request may also have been lost on the way, and somebody else has made version 8.
+    - text: Nothing yet. It has to read the list, and look for its own file there.
+      right: true
+      reply: >-
+        Yes. Both stories end with the same "no". The list knows which one is true, because every file has a name that
+        nobody else uses.
+    - text: That the bucket has made a mistake. It should send the same request once more.
+      reply: The answer would be "no" again, and forever. Version 7 doesn't come back.
+  done: |-
+    After a broken connection, neither silence nor a "no" tells you what has happened. Look at the thing itself.
+
+ds-obj-merge:
+  kind: order
+  text: |-
+    A table has 500 small files. They shall become one large file, while people read the table all the time.
+  ask: What is the order? One step doesn't belong here.
+  lines:
+    - id: read
+      text: Take the list, and read the 500 files that are on it.
+    - id: write
+      text: Put the large file into the bucket, under a new name.
+      after: [read]
+    - id: swap
+      text: "Replace the list, if it is unchanged: the large file is on it, and the 500 small ones aren't."
+      after: [write]
+    - id: wait
+      text: Wait until nobody can still be reading with an older list.
+      after: [swap]
+    - id: delete
+      text: Delete the 500 small files.
+      after: [wait]
+    - id: room
+      text: Take the 500 small files off the list first, so that nobody reads them during the work.
+      reply: >-
+        Then their rows are gone until the large file is there. And if the server crashes in between, they stay gone. The old
+        files are good until the very moment in which the large one takes their place.
+  mixed: [swap, delete, read, room, wait, write]
+  done: |-
+    Build the new thing beside the old one, change over in one step, and clean up when nobody looks at the old one any more. You have seen the same order when a [running system is changed](/distributed-systems/operations/changing-a-running-system/).
+
+ds-obj-delete:
+  kind: pick
+  text: |-
+    Your cleaner deletes every file that has been on no list for more than one hour.
+  ask: What must be true so that it never deletes something that is still needed?
+  lines:
+    - text: Nothing more. What is on no list isn't needed.
+      reply: >-
+        A server has just put a file into the bucket and is about to add it to the list. In this moment, the file is on no
+        list, and it is needed very much.
+    - text: An hour is long enough. No writer takes that long.
+      reply: >-
+        Until a laptop is closed over lunch, with a program that was about to commit. It isn't the hour that protects you.
+    - text: Every writer gives up after half an hour, and nobody reads with a list that is older than that.
+      right: true
+      reply: >-
+        Yes. Now the hour means something. Whoever could still need the file has given up long before, and the other half hour
+        is for slow clocks and slow trips.
+    - text: The cleaner has to replace the list first, so that nobody else can.
+      reply: >-
+        That doesn't stop anybody. The server with the new file reads the list again, adds its file, and replaces it. A
+        condition protects the *list*. It doesn't protect the files.
+  done: |-
+    Whoever deletes must be more patient than everybody who writes or reads. Write down both limits in the same place, or somebody will change only one of them. And count the hour from the moment in which the file *left* the list. "More than one hour old" would be wrong: a file from last year may have left the list a minute ago, and somebody is still reading it.
+
+ds-obj-fit:
+  kind: pick
+  text: |-
+    You are looking for the first system in your company that keeps its data in a bucket and nowhere else.
+  ask: Which one do you take?
+  lines:
+    - text: "The auction: 1,000 people bid for the same picture, and each one must see within 20 ms who leads."
+      reply: >-
+        A change takes two trips, so about five bids a second get through, and everybody waits for them. This belongs into the
+        memory of one server, with a log.
+    - text: "The logs of all servers: they come in all day, and once a week somebody searches them for a mistake."
+      right: true
+      reply: >-
+        Yes. It is a lot of data, it never changes, nobody minds if it is a few seconds late, and it is rarely read. This is
+        what a bucket is made for.
+    - text: "The shopping carts: every click changes one of them, and the page shows it at once."
+      reply: >-
+        It is little data with many small changes, and people are waiting. An ordinary database does each of them in a
+        millisecond.
+    - text: "The free seats of a cinema: people choose a seat, and it is theirs for ten minutes."
+      reply: >-
+        There is hardly any data here, but everybody wants to change the same few things at the same time. That is work for a
+        database with transactions.
+  done: |-
+    A lot of data, few changes to the same thing, and nobody who waits for milliseconds: then a bucket is the right place. If only one of the three is missing, look for something else, or put a fast log in front.
+
+# "Durable Execution": what belongs into a step, a no after a restart, how a sleep works, a change on Monday, and when an engine is worth it.
+
+ds-dur-gate:
+  kind: pick
+  text: |-
+    These four lines are in a function that runs in an engine. After a crash, it starts again from its first line, perhaps on another day and on another server.
+  ask: Which line has to go through the gate, as a step?
+  lines:
+    - text: "`total = price * amount`"
+      reply: >-
+        Price and amount are the same in every life, so the total is, too. The engine may compute this as often as it likes.
+    - text: "`if total > 100:`"
+      reply: >-
+        This looks dangerous, because the function can go two ways here. But if `total` is the same, it always goes the same
+        way.
+    - text: "`price = shop.price_of(\"guitar\")`"
+      right: true
+      reply: >-
+        Yes. Tomorrow, the guitar may cost less. Then the same function would go another way after a restart, or charge
+        something else than it has written into the mail. As a step, the price is asked for once, and stays.
+    - text: "`for name in [\"reserve\", \"charge\"]:`"
+      reply: >-
+        The list is written into the program, in this order. So the loop is the same every time.
+  done: |-
+    Ask of every line: would I get the same answer tomorrow, on another server? If not, it goes through the gate.
+
+ds-dur-no:
+  kind: pick
+  text: |-
+    The courier has said no. The engine throws an exception into the function, but writes nothing into the journal, because "nothing has happened". The function gives the money back, and this is written down. Then the power fails.
+  ask: What happens after the restart?
+  lines:
+    - text: The courier is asked again. If it says no again, all is well.
+      reply: >-
+        It doesn't even come to that. The journal already has an answer at the place of the courier: the one for the money.
+    - text: The function wants the courier, but at this place, the journal says "money back". It is stuck, and the guitar stays reserved.
+      right: true
+      reply: >-
+        Yes. And it is hard to find, because the function has no mistake. A no is an answer like any other, and it belongs into
+        the journal.
+    - text: The money is given back a second time.
+      reply: >-
+        No, this step is written down. The trouble is where it is written down: one place too early.
+    - text: Nothing bad. The function knows that it is on the way back.
+      reply: It knows nothing. All that it knew was in its memory, and that is gone.
+  done: |-
+    Everything that the function gets to hear must be in the journal: a yes, a no, and also "nobody has answered".
+
+ds-dur-sleep:
+  kind: order
+  text: |-
+    The function calls `ctx.sleep` for three days. In these three days, all servers will be started again several times.
+  ask: What happens, in which order? One line doesn't belong here.
+  lines:
+    - id: write
+      text: The engine writes "wake me on Sunday at 10" into the journal.
+    - id: stop
+      text: The function ends. Its worker takes care of others.
+      after: [write]
+    - id: due
+      text: On Sunday at 10, a worker sees that this one is due.
+      after: [stop]
+    - id: again
+      text: The function starts from its first line. All earlier steps are answered by the journal.
+      after: [due]
+    - id: past
+      text: "It comes to `ctx.sleep`. The time on the journal is over, so it goes on."
+      after: [again]
+    - id: three
+      text: The engine begins to wait for three days.
+      reply: >-
+        After each restart, the three days would begin again. With a restart every night, they never end. Not "three days" has
+        to be in the journal, but the moment in which they are over.
+  mixed: [due, three, again, write, past, stop]
+  done: |-
+    Nobody waits. There is only a line with a time, and somebody who looks every now and then whether one of these times is over.
+
+ds-dur-monday:
+  kind: pick
+  text: |-
+    4,000 sign-ups are asleep. Some wait for their third day, others for a week. On Monday, you want to add a new step between "charge" and "account".
+  ask: What do you do?
+  lines:
+    - text: Deploy it at night, when nobody signs up.
+      reply: >-
+        The 4,000 are asleep, not gone. When they wake up, they start from the first line of the *new* function, and at the
+        second place, their journals say "account".
+    - text: Empty the 4,000 journals, so that everybody begins again with the new function.
+      reply: Then 4,000 people pay a second time. The journals are the only thing that knows that they have paid.
+    - text: Ask in the function whether this sign-up is old or new, and write the answer into its journal.
+      right: true
+      reply: >-
+        Yes. The old ones stay on their old way, and the new ones get the new step. When the last old one has ended, you take
+        the question out again.
+    - text: Add the new step at the end, where it can't do any harm.
+      reply: >-
+        For sign-ups that aren't at the end yet, this works. But you wanted the step *before* the account, and this must have
+        had a reason.
+  done: |-
+    A function that sleeps for weeks meets every version that you deploy in these weeks. It is the question from the page about [changing a running system](/distributed-systems/operations/changing-a-running-system/): what is the oldest thing that can still turn up?
+
+ds-dur-which:
+  kind: pick
+  text: |-
+    You may use such an engine for one of these four. For the others, it would be too much, or too slow.
+  ask: Where is it worth it?
+  lines:
+    - text: "Every picture that somebody uploads is made smaller."
+      reply: >-
+        This is one step, and it may be done twice. A [work queue](/distributed-systems/scaling/work-queues/) is enough.
+    - text: "Money goes from one account to another. Both are in the same database."
+      reply: One transaction does this, in a millisecond and without any way back. Nothing is better than that.
+    - text: "Somebody reports a broken window. An expert is asked and has four weeks to answer, then the money is paid, or somebody has to say why not."
+      right: true
+      reply: >-
+        Yes. Several steps in several places, weeks between them, people who don't answer, and two ways to the end. As a
+        function, this is fifteen lines that anybody can read.
+    - text: "The start page of a shop is put together from six services, in 200 milliseconds."
+      reply: >-
+        If this one fails, the browser asks again. Nobody needs a journal for it, and to write one would take longer than the
+        page may take.
+  done: |-
+    An engine is worth it when four things come together: several steps, in several places, over a longer time, and it would be bad to begin from the start.
+
+# "The Field in 2026": reading a description of a system that you have never seen.
+
+ds-field-done:
+  kind: pick
+  text: |-
+    These four sentences come from descriptions of four databases. Each company is proud of its sentence.
+  ask: Which one tells you that a confirmed order can be lost?
+  lines:
+    - text: "All data is kept in three separate buildings."
+      reply: >-
+        This says *where* the copies are in the end. It doesn't say whether they are there when you hear "done". So it is a
+        good reason to ask, but not an answer.
+    - text: "Copies are updated asynchronously, so writing is as fast as on a single machine."
+      right: true
+      reply: >-
+        Yes. "As fast as on a single machine", because it asks only a single machine. It says "done", and sends the copies
+        afterwards. If this machine dies in between, the order is gone, and the customer has a receipt.
+    - text: "If the leader fails, a new one takes over in less than ten seconds."
+      reply: >-
+        This is about the time *without* a leader. What the new one knows is another question, and the sentence avoids it.
+    - text: "A write is confirmed as soon as a majority of the copies has it."
+      reply: >-
+        This is the sentence that you want to read. The next leader needs a majority as well, and two majorities share a
+        member. So somebody there knows the order.
+  done: |-
+    Look for the word "asynchronous", and for sentences that say how fast something is. Then ask: how many machines have it when I hear "done"?
+
+ds-field-again:
+  kind: pick
+  text: |-
+    The same four companies on another page of their documentation.
+  ask: After which sentence do you have to write a loop into your program?
+  lines:
+    - text: "Conflicts are detected at commit time, without any locks."
+      right: true
+      reply: >-
+        Yes. Nobody waits here. If two transactions want the same row, one of them hears "no" at the very end, and has to do
+        everything again. The database can't do that for you, because it doesn't know what your program did in between.
+    - text: "A transaction waits until the row is free."
+      reply: >-
+        Then you don't need a loop, but patience, and a limit for it. (And if two of them wait for each other, one is thrown
+        out. For this case, a loop is a good idea here, too.)
+    - text: "Reads never block writes."
+      reply: >-
+        This is good news and asks nothing of you. A reader simply sees the table as it was a moment ago.
+    - text: "Every row has exactly one owner."
+      reply: >-
+        This tells you who decides, and nothing about what happens to the one who loses. Read on.
+  done: |-
+    A short word such as "optimistic", "lock-free" or "at commit time" means work for you: a loop that begins again, with pauses, and with a limit.
+
+ds-field-parts:
+  kind: pick
+  text: |-
+    In Aurora DSQL, a query processor runs your SQL and keeps everything that you write to itself, until you say `COMMIT`. In the middle of your transaction, this query processor breaks down.
+  ask: What is lost?
+  lines:
+    - text: The table is damaged. Half of the changes are in it.
+      reply: >-
+        Nothing has left the query processor yet. Nobody else has heard about your changes, so there is no half.
+    - text: Your transaction. You have to begin it again, and everything else is as before.
+      right: true
+      reply: >-
+        Yes. It hadn't been confirmed, so nobody was promised anything. This is why there may be thousands of them, and why
+        nobody has to repair one.
+    - text: Everything that other people had written through this query processor before.
+      reply: >-
+        These transactions were committed, so they are in the journal, and the journal is somewhere else.
+    - text: Nothing. Another query processor goes on where this one has stopped.
+      reply: >-
+        It can't. What you had written was only in the memory of the first one. But that isn't bad, because you know it: your
+        connection is broken, and you have heard no "done".
+  done: |-
+    Ask it of every box in a picture: if this one burns, what is gone, and from what is it made again? The box for which there is no answer is the one that has to be copied.
+
+# ---------------------------------------------------------------- #
+# Distributed Systems: "Choosing the Tool"                          #
+# ---------------------------------------------------------------- #
+
+ds-ch-kind:
+  kind: sort
+  text: Eight messages from one Monday morning. No story is told yet, but each of them carries a sign.
+  ask: Which kind of trouble would you look at first?
+  bins:
+    two: Two at once
+    half: Half done
+    old: Old news
+    much: Too much
+  lines:
+    - text: "\"Two people from support had the same customer open at ten. The new phone number that I typed in is gone.\""
+      bin: two
+      hint: Nothing broke, and nobody read an old copy. Suppose the second person had opened the customer only after the first one was finished.
+      reply: Both read the customer, both changed something, and whoever saved last wrote over the other one. One at a time, and nothing gets lost.
+    - text: "\"We put a new version live yesterday at four. Now there are twelve people who have paid and have no ticket. All twelve bought it at four o'clock.\""
+      bin: half
+      hint: Look at the time. What happens to a server when a new version goes live, and where was it in its work?
+      reply: The servers were switched off in the middle of twelve sales. And it stays wrong until somebody repairs it.
+    - text: "\"I deleted my comment and reloaded the page, and there it was again. I reloaded once more, and it was gone. What's wrong with you people?\""
+      bin: old
+      hint: It went away by itself. Which kind of trouble does that?
+      reply: The second page came from a copy that hadn't heard of it yet. New, old, new is the sign of several copies.
+    - text: "\"On the last day of the month, the salary page takes 40 seconds. On all other days, it takes one.\""
+      bin: much
+      hint: What is different on this day?
+      reply: Every step is right, and each is as quick as always. There are only more of them in line than on any other day.
+    - text: "\"The newsletter went out three times today. By the way, we have three servers since Friday.\""
+      bin: two
+      hint: Nothing stopped in the middle here. Who thinks that sending the newsletter is their job?
+      reply: The job starts at eight on every server, and none of them knows about the others. One after the other, and the second would see that it has been sent.
+    - text: "\"The app said 'no answer, please try again'. So I tried again. Now I have two train tickets.\""
+      bin: half
+      hint: Why did this customer try again?
+      reply: The first try had worked, and only its answer got lost. The app couldn't know. If every question got its answer, nobody would ask twice.
+    - text: "\"The page says 'three left'. I press the button, and it says 'sold out'.\""
+      bin: old
+      hint: Was too much sold? Or was somebody only told something that wasn't true any more?
+      reply: The page shows a number from a while ago. But look what happened then. The sale itself has noticed. Nothing was sold that isn't there, so this may even be fine.
+    - text: "\"Somebody started an import of two million rows on Friday. It is still running, and since then no picture gets a thumbnail.\""
+      bin: much
+      hint: What are the workers doing that should make the thumbnails?
+      reply: The import has filled the line that all jobs share. Each job is done as quickly as ever, once its turn comes.
+  done: |-
+    You didn't need the whole story for this. **When** does it happen, and does it **go away by itself**? These two questions often show where to look first. But they are only signs. Before you repair anything, tell the story and take one thing away from it.
+
+ds-ch-race:
+  kind: sort
+  text: Five times two at once.
+  ask: Which is the lowest rung that holds?
+  bins:
+    one: One statement
+    rule: Lock the row of the rule
+    version: Version number
+    hold: Reserve first
+    lease: Lease with a number
+  lines:
+    - text: "The code FRIDAY takes 10 euros off, and may be used 500 times. The table has the row `FRIDAY, used: 0`. In the evening it says 500, and there are 517 orders with the code."
+      bin: one
+      hint: Where does the decision fall that somebody may still have it? How many rows does that take?
+      reply: "`UPDATE code SET used = used + 1 WHERE name = 'FRIDAY' AND used < 500`, and then look if a row was changed. All of them pass this one row, and there they are counted one at a time."
+    - text: Two people have the same article open for half an hour. Whoever saves last wins, and the work of the other one is gone.
+      bin: version
+      hint: No transaction and no lock may stay open for half an hour.
+      reply: Give the article a version, and save only `WHERE version = 7`. The second one is told that something has changed, and decides what to do about it.
+    - text: A team may order for 1,000 euros a month. The orders are a table with many rows. Two people looked, both saw that 600 euros were left, and each ordered for 500.
+      bin: rule
+      hint: The two orders are two different new rows, so the two people never meet. What could they both have to touch?
+      reply: The rule is about a sum over many rows. So both first lock the row of the team, and only then add up. Now the second one sees the order of the first.
+    - text: Somebody chooses a seat and looks for the credit card. When the number is typed in at last, the seat has been sold.
+      bin: hold
+      hint: Between looking and buying there are two minutes, and then a call to another company.
+      reply: The seat gets the state "held until 12:10" in a short transaction. Then the customer has time. If nobody has paid by then, the seat is free again.
+    - text: The program that drives the crane runs on two machines, so that one can take over if the other one dies. Yesterday both of them drove the crane.
+      bin: lease
+      hint: There is no row here. The harm is done at the crane. What would the crane have to know?
+      reply: Whoever drives gets a number that grows with every change of driver, and sends it along. The crane remembers the highest number it has seen, and refuses anybody with a lower one.
+  done: |-
+    Each time, the question was the same. **Where do they all have to pass?** At a row, let the row decide. If they never meet, give them something to meet at. And if it is a thing in the world, the thing itself has to look at the number.
+
+ds-ch-half:
+  kind: sort
+  text: Five times half done.
+  ask: Which is the lowest rung that holds?
+  bins:
+    tx: One transaction
+    key: Ask again, same key
+    first: Harmless half first
+    outbox: Outbox
+    saga: Saga
+  lines:
+    - text: Twenty chairs were taken off the list of warehouse A, and never came onto the list of warehouse B. Both lists are in the same database.
+      bin: tx
+      hint: Where do the two halves live?
+      reply: Both changes go into one bracket. Then there are both or none of them, and there is nothing to invent.
+    - text: "The interface of the bank didn't answer. Has the salary of Kim been paid, or not?"
+      bin: key
+      hint: You can't know it from here. How could you ask a second time without any danger?
+      reply: Send the same order again with the same key, for example `salary-kim-2026-12`. If the bank knows it, it only says so. If it doesn't, it pays now.
+    - text: Somebody uploads a bill as a PDF. The table says that there is a bill, but the file is nowhere to be found.
+      bin: first
+      hint: A row without a file is a page with an error on it. What is a file without a row?
+      reply: Store the file first and the row second. If it stops in between, a file is left over that nobody ever sees. It costs next to nothing, and is thrown away one day.
+    - text: Somebody has become a customer. Our database knows it, but the company that writes our newsletters has never heard of them.
+      bin: outbox
+      hint: One half is in our database, and the other half is a message to somebody else. Nobody can say no here.
+      reply: Write the message into a table, in the same transaction as the customer. A small program sends what it finds there, for as long as it takes to get an answer.
+    - text: The hall for the party is booked and paid. The band has said no, and the cook hasn't answered for two days.
+      bin: saga
+      hint: Three companies, and each of them can refuse. What has to happen to the hall now?
+      reply: Every step needs a way back, and somebody has to remember how far things are. If the band says no, the hall is given back.
+  done: |-
+    **What is left behind if it stops here, and who will notice?** One database: a bracket. One question without an answer: the same key. A half that harms nobody: do it first. A message to somebody else: write it down together with the change. And only if others can say no, you need the way back.
+
+ds-ch-old:
+  kind: sort
+  text: Five times old news.
+  ask: Which is the lowest rung that holds?
+  bins:
+    leave: Leave it
+    own: Show them their own change
+    check: Let the write check it
+    number: Number the messages
+    ask: Ask the one in charge
+  lines:
+    - text: For about a minute, two phones show a different number of likes under the same photo.
+      bin: leave
+      hint: Who is hurt by it?
+      reply: Nobody. This is the lowest rung, and it is forgotten most often. A number like this may come from any copy and any cache.
+    - text: A customer changes the address, sees the old one on the next page, and types it all in again.
+      bin: own
+      hint: Does everybody have to see the new address at once? Or only one person?
+      reply: Only this customer. So for some seconds after a change, their pages come from the main database. All others may read from any copy.
+    - text: The page says "two rooms left". A moment later, three people have booked.
+      bin: check
+      hint: However new the number on the page is, it is some seconds old when the button is pressed.
+      reply: "The page may stay as it is. What matters is the booking: `... SET free = free - 1 WHERE free > 0`. The third one gets a no, and that is right."
+    - text: "The warehouse first hears \"order 17 is cancelled\" and then \"order 17 is ready to pack\". It was sent the other way around."
+      bin: number
+      hint: Both messages are true. How could the warehouse know which of the two is the newer one?
+      reply: The shop counts the messages of order 17. The warehouse keeps the highest number that it has seen for this order, and drops what is lower.
+    - text: Somebody was fired at nine, and their card was blocked at once. The door of the server room asks a copy that is a few minutes behind.
+      bin: ask
+      hint: Somebody is hurt by it. And there is no write in the end that could check it.
+      reply: For this one door, a few minutes are too much. It asks where the list is kept. That costs some milliseconds for each time it opens, and the door stays shut if the line is cut. Somebody has to want that.
+  done: |-
+    **How old may it be, and who is hurt?** Most of the time nobody is. **Do they only look, or do they decide with it?** If they decide, it doesn't help to make the reading newer. Let the write check. Only what is left over after these two questions needs the newest value, and pays for it.
+
+ds-ch-much:
+  kind: sort
+  text: Six times too much.
+  ask: Which is the lowest rung that holds?
+  bins:
+    less: Do less
+    cache: Cache
+    queue: Queue
+    no: Say no early
+    limit: Limit who waits
+    split: Split the data
+  lines:
+    - text: To show a list of 50 orders, the page asks the database 51 times. Once for the list, and once more for each order.
+      bin: less
+      hint: Before you buy anything, count what happens for one page.
+      reply: One question can bring all 50 with it. The page gets quicker, and the database hears one question instead of 51. That costs an afternoon of work.
+    - text: The start page is put together anew for each of 2,000 visitors a second. It changes about once an hour.
+      bin: cache
+      hint: How many different answers are there?
+      reply: One answer for everybody. Make it once a second, and keep it. Then the work no longer depends on the number of visitors.
+    - text: Whoever signs up waits for eight seconds, until a picture is made smaller and a mail is on its way.
+      bin: queue
+      hint: Which part of this does the customer really have to wait for?
+      reply: None of it. Write down what is to be done, say "welcome", and let a worker do the rest.
+    - text: On one day of the year, ten times as many people come as you can serve. In the end, nobody gets anything, because everyone waits too long.
+      bin: no
+      hint: You can't serve all of them, whatever you do that day. What would you rather have, one happy customer in ten, or none?
+      reply: Let in as many as you can serve, and tell the others at once to come back later. That is hard, and still the kindest thing to do.
+    - text: The weather service needs 30 seconds for each answer today. Every page of ours shows a little sun in the corner, and no page comes up any more.
+      bin: limit
+      hint: What are your own workers doing in these 30 seconds?
+      reply: All of them stand there and wait for the weather. Give it 200 milliseconds, let only a few wait at the same time, and show the page without the sun.
+    - text: Three million meters send a value every quarter of an hour, and nothing may be thrown away. This year's values don't fit on one machine any more.
+      bin: split
+      hint: This isn't about speed. It has no room.
+      reply: Several machines, and each has some of the meters. The meter is the key, because almost every question is about one meter.
+  done: |-
+    **What runs out first?** Only when you know that, a rung can fit. And look at the order. Doing less costs an afternoon. Splitting the data changes every program that uses them, for ever.
+
+ds-ch-t1:
+  kind: pick
+  text: |-
+    "The payment company sometimes takes longer than five seconds. Then we give up and tell the customer that it hasn't worked. But some of them have been charged. **I'd say we wait for 30 seconds instead of five.**"
+  ask: What do you answer?
+  lines:
+    - text: Good idea, but better take 60. Then we are on the safe side.
+      reply: There is no safe side. For every limit, there is an answer that comes one second later. Which question do you still have, once the time is up?
+    - text: It happens less often then. But when it does, we know just as little as today.
+      right: true
+      reply: Yes. After 30 seconds without an answer, the card may or may not have been charged. The gap is still there. What closes it is a second question with the same key. And as long as nobody knows, the customer should read "we are still checking", not "it hasn't worked".
+    - text: We shouldn't tell the customer anything at all.
+      reply: Then the customer tries again, with a second payment. What they are told is a real mistake here, but silence doesn't repair it.
+  done: |-
+    A longer limit is the most popular repair for a missing answer. It turns something that happens daily into something that happens monthly, and is much harder to find. **Rarer is not gone.**
+
+ds-ch-t2:
+  kind: pick
+  text: |-
+    "The same seat was sold twice. That's a race, we had it in the first chapter. **I've put a lock around `sell`, and with a hundred threads, it never happens again.** Since last month, we have three servers, and they need it all the more."
+  ask: What do you answer?
+  lines:
+    - text: A lock is too slow for this. All customers would have to wait for each other.
+      reply: It may be slow, and there is a remedy for it, one lock per seat. But it doesn't even do its work. Look at the last sentence.
+    - text: The test is too short. It should run for a whole night.
+      reply: It could run for a year and find nothing. The test runs in one program, and there the lock is right.
+    - text: The lock lives in the memory of one server. Each of the three has a lock of its own.
+      right: true
+      reply: Right. Two customers on two servers take two different locks. They have to meet somewhere that all servers share, and that is the row of the seat in the database. Then the lock isn't needed any more.
+  done: |-
+    A tool only works **where all of them pass**. The memory of a program is such a place for its threads. For several servers it isn't, and with the second server, a right program becomes a wrong one.
+
+ds-ch-t3:
+  kind: pick
+  text: |-
+    "The search has been slow since noon, and many people see an error because we give up after two seconds. **I'll let the page try five times instead of two. Then almost everybody gets through.**"
+  ask: What do you answer?
+  lines:
+    - text: The search is slow because it has too much to do. Five tries give it even more.
+      right: true
+      reply: Yes. Each try that is given up has cost the search work, and nobody has got anything from it. Trying again helps against bad luck. It doesn't help against too much.
+    - text: Between the tries there should be a pause that gets longer and longer.
+      reply: That is good manners, and it moves the tries to a later moment. But if the search is still slow by then, they come on top. How many more questions does the search get in total?
+    - text: Two seconds are too short. Give it ten.
+      reply: Then each of your own servers holds five times as many open questions, and soon they stand still, too. And hardly anybody waits ten seconds for a search.
+  done: |-
+    The same tool heals one kind of trouble and feeds the other. **Trying again is made for half done. For too much, it is poison.** That is why you ask for the kind first.
+
+ds-ch-t4:
+  kind: pick
+  text: |-
+    "Everything waits for one row, the counter with the tickets that are sold today. **We spread the database over eight machines. Then it can do eight times as much.**"
+  ask: What do you answer?
+  lines:
+    - text: Eight machines are too expensive for one counter.
+      reply: True, but money isn't the reason. Even as a present, they wouldn't help. Where does the row live afterwards?
+    - text: One row lies on one machine. The other seven will have nothing to do.
+      right: true
+      reply: Right. Splitting shares out the rows, and here there is only one. Give the counter 20 rows, add to any one of them, and sum them up when somebody looks. Or ask if a number that is a few seconds old would do. Then one program can count and write once a second.
+    - text: First we should put a cache in front of it.
+      reply: A cache takes away reading. Here everybody writes.
+  done: |-
+    Before you add machines, ask **what runs out**. If it is one row, one lock or one customer who has more than all the others together, more machines stand around that one and watch.
+
+ds-ch-t5:
+  kind: pick
+  text: |-
+    "Twice this week, we have sold more than we had. That's because the page shows an old number out of the cache. **So I throw out the cache, and we always read the stock from the main database.**"
+  ask: What do you answer?
+  lines:
+    - text: That is right. A cache has no place in front of a stock.
+      reply: It feels tidy. But suppose the page always showed the newest number. Ann and Ben both see "one left", and both think for a minute. What happens then?
+    - text: The database won't stand it, if every page asks for the stock.
+      reply: Perhaps not. But the proposal has a hole even if the database is quick enough. How old is the number when somebody presses the button?
+    - text: However new the number is, it is old when somebody presses the button. The sale itself has to check it.
+      right: true
+      reply: Yes. `UPDATE ... SET in_stock = in_stock - 1 WHERE in_stock > 0`, and a look at whether a row was changed. After that, the cache may stay. Now and then somebody sees "one left" and gets a no, and nobody gets a promise that can't be kept.
+  done: |-
+    The page was old news, and the sale was two at once. Somebody took the first one away, because it is the one that you can see. **Reading more freshly never closes a gap between looking and acting.** It only makes it narrower.
+
+ds-ch-t6:
+  kind: pick
+  text: |-
+    "Our queue promises *exactly once*. It costs more than the others, but it's worth it. **The worker that pays out the money needs no key and no table for it.** That would be the same thing twice."
+  ask: What do you answer?
+  lines:
+    - text: Exactly once is impossible. The company is lying.
+      reply: It isn't lying. Within its own walls, the queue can do it, by taking the reading and the writing into one bracket. But the money doesn't stay within these walls.
+    - text: The queue can only promise it for what happens inside of the queue. The payment is outside.
+      right: true
+      reply: Right. The worker pays, and the power goes before it can say "done". The queue knows nothing about the payment, and so it hands out the job again. The promise ends where the queue ends. For the payment, you need a key that the bank knows.
+    - text: It works, as long as we have only one worker.
+      reply: One worker is enough for it to go wrong. It pays, it stops, it starts again, and it finds the job still lying there.
+  done: |-
+    Ask of every promise **where it ends**. *Exactly once* in a queue, *atomic* in a database, *a lock* in a program: each holds inside, and the gap is at the door.
+
+# ---------------------------------------------------------------- #
+# Distributed Systems: "Designing a System"                         #
+# ---------------------------------------------------------------- #
+
+ds-de-promise:
+  kind: sort
+  text: You sit down with the people from the festival and go through what they wish for. For each wish you ask what happens on a bad day.
+  ask: Into which basket does it go?
+  bins:
+    never: Must never be broken
+    late: May come late
+    now: May fail now and then
+  lines:
+    - text: There are never more tickets than 20,000.
+      bin: never
+      hint: Think of the fire department, and of somebody who stands in front of the gate with a real ticket.
+      reply: The meadow has room for 20,000. One ticket too many is one person who has paid and can't come in.
+    - text: Whoever has paid has tickets.
+      bin: never
+      hint: What would you say to the person on the phone?
+      reply: This is the worst thing that can happen to a shop. It also has another side. Whoever has tickets has paid, and has paid only once.
+    - text: The mail with the tickets is there as soon as somebody has paid.
+      bin: late
+      hint: Would anybody be hurt if it came an hour later?
+      reply: An hour later is fine, as long as it does come. This little word "late" will save you a lot of work.
+    - text: The page shows how many tickets are left.
+      bin: late
+      hint: Does anybody get anything because of this number?
+      reply: The number may be some seconds old. It is there to be looked at. The sale itself doesn't believe it.
+    - text: Everybody who comes at ten gets into the shop at once.
+      bin: now
+      hint: There are 150,000 people and 20,000 tickets. Which of them do you really have to serve at ten?
+      reply: Most of them will have to wait, and many will hear a no. That can't be changed. But they may expect to be told so at once, and not after two hours with a white page.
+    - text: A ticket that nobody has paid for can be bought by somebody else.
+      bin: late
+      hint: How long may it lie around before somebody notices?
+      reply: Ten minutes later is good enough. But it must not get lost for ever. Otherwise there are empty places on the meadow.
+    - text: Nobody gets in with a photo of somebody else's ticket.
+      bin: now
+      hint: Ask them what happens if there are three. And if there are three hundred.
+      reply: They laugh at three, and three hundred would be a disaster. So it needn't be perfect, but it has to be hard. You only find that out by asking.
+  done: |-
+    Only two of the seven wishes are in the hard basket, and most of the work of this design will go into them. If you put all of them there, you build something that is dear and slow, and still can't do it. **Ask of each wish: what happens on a bad day, and who is hurt?**
+
+ds-de-bracket:
+  kind: pick
+  text: |-
+    A colleague wants to be on the safe side. "**One transaction around everything.** Take the tickets off the stock, charge the card, write the order. Then nothing can be half done." The stock is one row, and all orders change it. The bank needs about three seconds for each card.
+  ask: How long does it take to sell the 10,000 orders?
+  lines:
+    - text: A few minutes. The database can do thousands of transactions in a second.
+      reply: It can, if they are short. How long is this one, and who has to wait while it is open?
+    - text: About half an hour, because of the slow bank.
+      reply: The bank could serve many cards at the same time. But will it ever get two at the same time from this program?
+    - text: More than eight hours.
+      right: true
+      reply: Yes. Each order locks the row of the stock, and keeps it for three seconds. All others wait. That makes 10,000 times three seconds, one after the other, and that is 30,000 seconds.
+  done: |-
+    **No transaction stays open while you wait for somebody outside**, neither for a bank nor for a person. And it wouldn't even have been safe. If the server stops after the card was charged, the database undoes its part, and the bank doesn't.
+
+ds-de-order:
+  kind: order
+  text: One customer wants two tickets. These are the steps of the shop, all mixed up. Two of them have no place in it.
+  ask: What comes first, and what comes then?
+  first: Nothing has happened yet. What does the shop do first?
+  early: Not yet. Suppose the server stopped right after this step. What would be missing?
+  lines:
+    - id: hold
+      text: "In one transaction: take two tickets off the stock, and write the order as \"held until 10:14\"."
+    - id: card
+      after: [hold]
+      text: Let the customer look for the credit card.
+    - id: paying
+      after: [card]
+      text: Change the order from "held" to "paying", but only if it is still "held".
+    - id: bank
+      after: [paying]
+      text: Ask the bank for 80 euros, with the number of the order as the key.
+    - id: paid
+      after: [bank]
+      text: "In one transaction: change the order to \"paid\", and write down that a mail has to be sent."
+    - id: show
+      after: [paid]
+      text: Show "The tickets are yours".
+    - id: mail
+      after: [paid]
+      text: Send the mail.
+    - id: lock
+      text: Lock the row of the stock until the customer has paid.
+      reply: Then nobody else can buy anything for three minutes. No lock stays open while a person thinks, or while another company does.
+    - id: back
+      text: If the bank gives no answer, put the tickets back.
+      reply: No answer isn't a no. Perhaps the card has been charged. The order stays "paying", and a helper asks the bank once more.
+  mixed: [bank, lock, mail, hold, show, paying, back, paid, card]
+  done: |-
+    Read it once more, and stop the server in your mind after each step. After "held", the tickets come back by themselves after ten minutes. After "paying", a helper finds the order and asks the bank. After "paid", another helper finds the mail. **After every step, the database knows enough for somebody else to go on.** That is the whole secret of this design.
+
+ds-de-burn:
+  kind: sort
+  text: It is 10:02 on March 1, and the sale is running. Now go through the boxes, and let each of them burn. So far, there is only one database, with a backup from last night.
+  ask: What happens?
+  bins:
+    fine: Hardly anybody notices
+    waits: The sale waits
+    lost: Something is lost
+  lines:
+    - text: One of the five web servers.
+      bin: fine
+      hint: What does a web server know that isn't in the database?
+      reply: Nothing. That was a decision. A few hundred people press the button again and land on another server.
+    - text: The mail service, for an hour.
+      bin: fine
+      hint: Where are the mails that have to be sent?
+      reply: They are in a table, and a helper tries again and again. All mails come an hour later. The tickets are on the page anyway.
+    - text: The bank, for ten minutes.
+      bin: waits
+      hint: May anybody buy a ticket without paying?
+      reply: Nobody can pay. So the board stands still, and nobody new is let in. Whoever is in "paying" keeps the tickets until there is an answer.
+    - text: The database.
+      bin: lost
+      hint: Where are the orders of the last two minutes?
+      reply: Gone. There are people who have paid, and nobody knows for what. This box can't be made again from any other one. So this is the one that needs a copy.
+    - text: The program that moves the number on the board. So far, it runs on one machine.
+      bin: waits
+      hint: What do the people in the waiting room see?
+      reply: They wait in front of a number that doesn't move any more. So let it run on two machines. The one statement takes care that the number doesn't go up twice.
+    - text: The scanner of gate 2, on the day of the festival at noon. A new one gets the list of the morning.
+      bin: lost
+      hint: What did the old one know that isn't on the list?
+      reply: Which tickets have been used already. For the rest of the day, a photo of a used ticket works at gate 2 once more. You may accept that, but you should have decided it.
+    - text: Nothing burns. Somebody wants to delete the test orders, and the date in the command is wrong.
+      bin: lost
+      hint: The database is well and does what it is told. What is left from before?
+      reply: The backup of last night, so the orders of these two minutes are gone, and the paid ones among them. A copy in another building would not have helped. It would have deleted them in the same second. Against a wrong command you need the past.
+  done: |-
+    **From what is this box made again?** For most of them there is an answer. The one box without an answer is where the truth is, and there you spend your money. Here it is the database. It needs a copy in another building, against the fire. And it needs its past, against the wrong command.
+
+ds-de-box:
+  kind: sort
+  text: A colleague has looked at your design and has drawn some more boxes into it.
+  ask: Which of them has a reason, here, for this festival?
+  bins:
+    yes: It has a reason
+    no: It has none here
+  lines:
+    - text: A queue between the web servers and the database, so that the database isn't flooded.
+      bin: no
+      hint: How many orders come in per second? And what does the customer wait for?
+      reply: There are 150 writes in a second, and that is little. Besides, the customer has to know at once whether the tickets are held. With a queue in between, you would wait for the answer of the queue.
+    - text: Copies of the database in two other buildings. One of them has every order before the customer reads "paid".
+      bin: yes
+      hint: Which promise breaks if the database burns?
+      reply: Whoever has paid has tickets. Without the copy, this promise burns together with the building.
+    - text: Partitions, split by the number of the order.
+      bin: no
+      hint: How much data is there?
+      reply: Ten megabytes. It fits on a phone. And the one row that all of them need would still lie on one machine.
+    - text: A cache in front of the number on the board.
+      bin: yes
+      hint: How many people ask for it, and how many different answers are there?
+      reply: There are 5,000 questions a second and only one answer. With a cache that keeps it for a second, only a few of these questions reach your own program.
+    - text: Kubernetes, so that we can go up to a hundred servers.
+      bin: no
+      hint: Which work grows if ten times as many people come?
+      reply: Only the asking for one small number, and the cache does that. The sale itself can't get any faster than the bank. Two people with six weeks have better things to do.
+    - text: Five machines that elect a leader, and the leader looks after the stock.
+      bin: no
+      hint: Is there already a place that all orders have to pass?
+      reply: The row in the database is that place. A second one would only be one more thing that can be of another opinion.
+    - text: A table with the mails that have to be sent, and a small program that sends them.
+      bin: yes
+      hint: What if the server stops right after "paid"?
+      reply: Then the mail is still in the table. Without the table, it would exist only in the memory of a server that is gone.
+  done: |-
+    None of these boxes is bad. Each of them is right somewhere. But a box has to answer one question: **which promise breaks without it?** If nobody can say, it only makes the system harder to understand, and that costs you something every day.
+
+# ---------------------------------------------------------------- #
+# Distributed Systems: "When It Breaks"                             #
+# ---------------------------------------------------------------- #
+
+ds-br-ninetynine:
+  kind: pick
+  text: |-
+    The shop has four servers. Of 100 visits to server A, 99 are done after 100 ms. It is the same with B and with C. For D, it is 5,000 ms.
+  ask: How long does it take in the whole shop, for 99 of 100 visits?
+  lines:
+    - text: 1,325 ms. That is the average of the four numbers.
+      reply: You can work it out, but what does it mean? Suppose D is a new server that has served 20 visits today, and each of the others 100,000. How many visits out of 100 are slow then?
+    - text: 5,000 ms. The worst server decides.
+      reply: It would, if D got enough visits. But if D gets only one visit out of a thousand, then even 99 of 100 in the whole shop never come near it.
+    - text: These four numbers can't tell me.
+      right: true
+      reply: Right. It depends on how many visits each of them has had, and how slow they were. These four numbers have thrown that away.
+  done: |-
+    **You can't add up or average a p99.** What you can add up is counters. If each server counts "so many up to 50 ms, so many up to 100 ms, so many up to 200 ms", then you add these buckets, and read the p99 off the sum. Exercise 1 does this with both kinds of server D.
+
+ds-br-shape:
+  kind: sort
+  text: Eight requests that took too long. You see only what stands in their lines.
+  ask: Which shape is it?
+  bins:
+    bar: One long bar
+    stairs: A staircase
+    gap: A gap
+    limit: A time limit
+  lines:
+    - text: The page took 2.1 seconds. The search took 2.0 of them.
+      bin: bar
+      hint: How many pieces of work are slow here?
+      reply: One single piece takes nearly all of the time. Go through this door, and look what is behind it.
+    - text: The page took 900 ms. It asked the database 60 times, and got an answer after 14 ms each time.
+      bin: stairs
+      hint: Is a single one of these questions slow?
+      reply: 60 quick questions, one after the other. No list of slow questions will ever show this. Ask for all 60 things in one question.
+    - text: The page took 4 seconds. Its only question to the database took 12 ms, and the processor had nothing to do.
+      bin: gap
+      hint: 12 ms are explained. Who has written a line about the rest?
+      reply: Nobody has. The server must have waited for something that doesn't write any line, for example for a free connection. Measure that, too.
+    - text: The page took 1.2 seconds. It asked five services, one after the other, and each of them needed 230 ms. None of them needs the answer of another one.
+      bin: stairs
+      hint: They stand one behind the other. Do they have to?
+      reply: Five steps, and none of them is really slow. If you ask all five at the same time, the page takes 230 ms.
+    - text: The page began at 14:02:00 and asked its first question at 14:02:03. There is nothing in between.
+      bin: gap
+      hint: What can happen between the first line and the first question?
+      reply: Three seconds without a line. Perhaps the program did stand still, or it waited for a lock. Take a photo while it happens.
+    - text: The order took 6 seconds. The question to the bank took 5.8 of them, and the bank says that it was busy with it for 5.8 seconds.
+      bin: bar
+      hint: Both sides of the door say the same.
+      reply: It is one long bar, and since both sides agree, the time is lost inside the bank and not on the way. The repair is on your side all the same. Don't wait for it.
+    - text: The page took 6.1 seconds. In it, there are three questions to the mail service, of 2,003, 2,001 and 2,002 ms.
+      bin: limit
+      hint: How likely is it that somebody works for nearly the same time, three times in a row?
+      reply: Nobody has worked for two seconds. Somebody has waited for two seconds, has given up, and has asked again, twice. How long the mail service really needs, you can only see in its own log.
+    - text: The page took 640 ms. It asked for the weather in three towns, one after the other, and that took 180, 240 and 210 ms.
+      bin: stairs
+      hint: Three times, too. But look at the numbers.
+      reply: These are three times of real work, each a little different. If you ask for all three at the same time, the page takes 240 ms.
+  done: |-
+    **One long bar:** go inside. **A staircase:** ask once, or ask all at the same time. **A gap:** somebody waits for something that you don't measure yet. **The same round number, again and again:** somebody gives up and asks again. So the shape tells you what to do next, before you know the cause.
+
+ds-br-common:
+  kind: pick
+  text: |-
+    Since three o'clock, some orders have been taking a very long time. A colleague has looked at 60 slow orders. "48 of the 60 came by server A. That's 80%! It's server A."
+  ask: What do you answer?
+  lines:
+    - text: Then let's take server A out of the shop.
+      reply: Wait a moment. Suppose that A is a large machine, and 80% of *all* orders come by it, also the quick ones. What would you expect to see among the slow ones then?
+    - text: 80% isn't enough. If it was server A, all 60 would have come by it.
+      reply: Not even a sick server has to be the only cause of slowness. Some orders are always slow. The number 80% isn't too small. It is only half of the story.
+    - text: How many of the quick orders came by server A?
+      right: true
+      reply: Yes, this is the question. Server A is the large machine, and 80% of the quick orders came by it as well. So A has nothing to do with it.
+  done: |-
+    **What the bad ones have in common means nothing until you have looked at the good ones.** Turn it around: of those who come by A, how many are slow? And of the others? If both shares are the same, it isn't A.
+
+ds-br-aid:
+  kind: sort
+  text: Six calls. You don't know the cause yet, and you don't need it. People are being hurt at this moment.
+  ask: Which handle do you pull first?
+  bins:
+    back: Take it back
+    out: Take it out
+    off: Switch it off
+    fewer: Let fewer in
+  lines:
+    - text: "\"Since 14:02, all prices are shown without tax. By the way, the new version went live at 14:00.\""
+      bin: back
+      hint: Two minutes after a change. Do you have to understand it first?
+      reply: The way back takes a minute, and it can't make things worse. You can look for the mistake in the new version afterwards, with a cup of coffee.
+    - text: "\"One of our eight servers answers every request with an error, after two milliseconds.\""
+      bin: out
+      hint: There are seven others.
+      reply: Take it off the list. And do it quickly, because it answers so fast that the balancer thinks it is free, and sends it more and more visitors.
+    - text: "\"The box 'others also bought' takes 20 seconds today, and every page with a lamp waits for it.\""
+      bin: off
+      hint: Does anybody need this box in order to buy a lamp?
+      reply: A page without this box is a good page. If you have built a switch for it, that is one click.
+    - text: "\"Somebody famous has shown our lamp. We have six times as many visitors as yesterday, and each of them waits for 40 seconds.\""
+      bin: fewer
+      hint: Nothing is broken. What would have to become less?
+      reply: Now nobody gets a page. If one in six gets in and the others see "please come back in ten minutes", then those who are inside can buy.
+    - text: "\"One of the three copies of the database is two hours behind. People see their old orders.\""
+      bin: out
+      hint: There are two others that are right.
+      reply: No more questions to this copy, until it has caught up. The other two can carry its part, if you have planned for it.
+    - text: "\"On Monday, somebody has changed 'keep for 10m' to 'keep for 10' in the settings of the cache. Since then, the database has been full.\""
+      bin: back
+      hint: A setting is a change, too.
+      reply: Ten seconds instead of ten minutes. Settings go live without a test in many companies, and this is why they belong on the same list as new versions.
+  done: |-
+    Nobody has found a cause here, except by chance, and all six stop hurting. **First aid asks what hurts, and which handle stops it.** The cause can wait for ten minutes. The customers can't.
+
+ds-br-first:
+  kind: order
+  text: "\"Nobody can pay!\" The phone doesn't stop ringing. These are the next minutes, all mixed up. Two of the lines have no place in them."
+  ask: What comes first, and what comes then?
+  first: You don't know anything yet, except that somebody is angry. What do you need to know first?
+  early: Not yet. What do you have to know, or to have done, before this makes sense?
+  lines:
+    - id: who
+      text: "Look at the numbers: who is hurt, since when, and is it all of them or only some?"
+    - id: change
+      after: [who]
+      text: "Look at the list of changes. What happened shortly before that?"
+    - id: say
+      after: [change]
+      text: "Write down: \"I think it's the new version. If I take it back, the errors are gone within two minutes.\""
+    - id: pull
+      after: [say]
+      text: Take the new version back, and nothing else.
+    - id: look
+      after: [pull]
+      text: Look at the errors for two minutes. Are they gone?
+    - id: news
+      after: [look]
+      text: "Tell everybody: \"Paying works again since 14:31. We are looking for the cause.\""
+    - id: cause
+      after: [news]
+      text: Find out what was wrong with the version.
+    - id: restart
+      text: Start all servers again, to be on the safe side.
+      reply: Then you will never know what has helped. And all traces are gone, and the caches are empty. It is a last resort, and only after a photo.
+    - id: blame
+      text: Find out who has put this version live.
+      reply: What would you do with this name? Whoever has made the change can help you to take it back. But if they have to be afraid of you, nobody will say next time "that was me, five minutes ago".
+  mixed: [restart, news, pull, blame, change, cause, look, who, say]
+  done: |-
+    The first look goes to the people who are hurt, and not to the machines. Then comes one guess that could turn out to be wrong, one handle, one look. If it hadn't helped, the version would go live again, and you would try the next guess. And the search for the cause comes last, when nobody is bleeding any more.
+
+ds-br-photo:
+  kind: pick
+  text: |-
+    The shop hangs. A server has 12 workers and 3 connections to the database. A photo shows what the 12 do right now: 9 wait for a free connection, and 3 have one and wait for the bank. The database is 2% busy.
+  ask: What is the best repair?
+  lines:
+    - text: More connections. 30 instead of 3.
+      reply: That would be quiet for a while. But what do those do who get a connection and buy something? How long until all 30 are lying at the bank as well?
+    - text: A larger database. Nine workers are waiting for it.
+      reply: They wait for a *connection*. The database itself has nothing to do. If you make it larger, it will be 1% busy.
+    - text: Ask the bank while no connection is held, and give up after a second or two.
+      right: true
+      reply: Yes. Then a slow bank takes a few workers, and no connections at all. The nine others can go on showing lamps.
+  done: |-
+    **Go along the chain: who waits for whom?** Nine wait for a connection. Three hold the connections, and they wait for the bank. The bank waits for nobody. That is the end of the chain, and there you repair something. In the middle, you only make the line longer.
+
+ds-br-report:
+  kind: flaw
+  text: "The day after. A colleague has written the report."
+  ask: Which sentence will let it happen again?
+  lines:
+    - text: At 14:02, the bank began to need 30 seconds for an answer instead of 0.3.
+      reply: That is what started it, with a time. You can't change much about it. Banks get slow.
+    - text: At 14:04, no page of the shop opened any more, because all pages share the same workers, and all workers were waiting for the bank.
+      reply: This is what made it big. It is the most valuable sentence of the report, because this one is in your hands.
+    - text: We noticed it at 14:21, when customer service called.
+      reply: This is what made it long. 17 minutes in which nobody knew anything. An alarm for "2% of all visits fail" would have come at 14:05.
+    - text: "The cause: a developer had left out the time limit for the question to the bank. We have talked to them, and they will be more careful."
+      right: true
+      reply: Here it is. The next one who forgets it will be somebody else. Why could a question go live without a limit, and nobody noticed? If the library gives each question a limit, then nobody has to be careful.
+    - text: "Next steps: at most 3 of 12 workers may wait for the bank (Kim, by Friday), and an alarm at 2% of errors (Lou, by Thursday)."
+      reply: Two steps that hold even if nobody is careful, each with a name and a day.
+  done: |-
+    **"They will be more careful" is not a repair.** People make mistakes, and they will do so next year as well. So don't ask who made the mistake. Ask why it could get so far. There is a second reason for it. If people are blamed, they stop telling you things, and next time you will search for hours.
+
+ds-ct-list:
+  kind: pick
+  text: |-
+    The program kept no list. Before anything is sent again, you have to know who has today's letter.
+  ask: Where do you get that list?
+  lines:
+    - text: "From the last line on the program's screen: \"52,000 sent\". So skip the first 52,000 addresses."
+      reply: "The number says how many it has handed over, give or take a few. And \"the first 52,000\" only helps if the addresses come in the same order as this morning. The program reads them with a question that has no `ORDER BY`, so nobody has promised that."
+    - text: From the mail company. It writes down every mail that it has taken, with the address.
+      right: true
+      reply: Yes. The damage isn't in your database, so the list isn't there either. Look for the one who watched it happen. Here that is the mail company, and it gives you its log as a file.
+    - text: There is no list, so start from the beginning. Twice is better than never.
+      reply: Then 52,000 people get the letter twice, and some of them leave for good. Before you give up on a list, ask who else was watching.
+  done: |-
+    **How do I find all of it?** Often somebody else's log knows more than your own tables.
+
+ds-ct-side:
+  kind: pick
+  text: |-
+    The mail company takes a mail and sends it. It knows nothing about keys, and you can't change that. So the program can always die between sending a mail and writing its row.
+  ask: "\"Send, then note\" or \"note, then send\"? Decide for the newsletter, and for a mail with a link to set a new password."
+  lines:
+    - text: Note, then send, for both. Then nobody ever gets a mail twice.
+      reply: And after a crash, one person never gets the password mail. Nobody will find out, because the table says that it has gone. A silent "never" is the worst of the outcomes here.
+    - text: Send, then note, for both. After a crash, one address gets its mail twice. Twice is a nuisance here, and never is a harm.
+      right: true
+      reply: Yes. You can't close the gap, so you choose on which side it lies. Ask each time which is worse, twice or never. For money that leaves an account, the answer would be the other one.
+    - text: It doesn't matter. A crash between two lines almost never happens.
+      reply: The program passes this gap 80,000 times each Friday, which is four million times a year. And this morning's crash fell into it.
+  done: |-
+    **What can't I change?** If the other side has no key, you can't have "exactly once". You can still choose which mistake you get.
+
+ds-ct-steps:
+  kind: order
+  text: It is 10:35. These are steps that people in the room have called out. Two of them have no place in the plan.
+  ask: What comes first, and what comes then?
+  first: Nothing has happened yet. What do you do first?
+  early: Not yet. Suppose the program started right after this step. What would it send?
+  lines:
+    - id: table
+      text: "Make the table `sent`, with the issue and the address."
+    - id: fill
+      after: [table]
+      text: Fill it with the 52,000 addresses from the mail company's log.
+    - id: swap
+      after: [table]
+      text: Put the new program in the place of the old one, also where the timer starts it on Fridays.
+    - id: start
+      after: [fill, swap]
+      text: Start the new program.
+    - id: count
+      after: [start]
+      text: "When it has finished, ask the table how many addresses have today's letter. It has to say 80,000."
+    - id: old
+      text: Start the old program once more, for the 28,000 that are left.
+      reply: The old program can't start in the middle. "From the beginning" is all it knows.
+    - id: sorry
+      text: Write to the 52,000 and say sorry.
+      reply: Nobody got it twice yet. And if somebody had, this would be their third mail of the morning.
+  mixed: [start, sorry, fill, count, old, table, swap]
+  done: |-
+    **First the table knows the past, then somebody trusts it.** A new program on an empty table would have sent all 80,000 again. And the last step is the question from the first look, asked once more: it proves that the repair has worked.
+
+ds-ct-twice:
+  kind: flaw
+  text: "The new program runs. A colleague explains why nothing can go wrong any more."
+  ask: Which sentence is the first one that isn't true?
+  lines:
+    - text: The program looks into the table before each mail, and writes the row after it.
+      reply: That is what it does.
+    - text: So after a crash, a new start sends at most one letter a second time.
+      reply: "True. Only the mail between \"sent\" and \"noted\" can go out again."
+    - text: And two starts at the same time do no harm either, because each of them looks first.
+      right: true
+      reply: "Here. Both look, both find nothing, and both send. That is \"look, then act\" from the page on races, with a tenth of a second between the two. Nearly every address that is left gets two letters."
+    - text: So the timer may start it every Friday at nine, even if last week's run should still be going.
+      reply: This follows from the sentence before, and falls with it.
+  done: |-
+    **Let two come at once.** The table protects against a start *after* a crash. It doesn't protect against a start *next to* a program that is alive. For that, a start has to see that another one is running: one row for each issue, "being sent since 9:00", which only one program can write. The page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) says what to do when the owner of such a row dies.
+
+ds-ct-sum:
+  kind: pick
+  text: |-
+    The new program asks the table before each mail and writes a row after it. Somebody says: "Two calls to the database for each mail, 160,000 for one issue. **That makes it far too slow.**"
+  ask: What do you answer?
+  lines:
+    - text: Right. Let's collect the rows, and write them all at the end.
+      reply: Then a crash at 10:27 leaves an empty table behind, and you are back at this morning.
+    - text: Let's do the sum. A call takes about a millisecond, so 160,000 of them take under three minutes. The mail company's ten a second make it two hours and a quarter anyway.
+      right: true
+      reply: Yes. The slowest part decides, and that is the mail company. After a year the table has four million rows, which is small.
+    - text: It doesn't matter how slow it is, as long as it is right.
+      reply: It does matter, only not here. With 80 million addresses, the sum comes out differently. So do it every time.
+  done: |-
+    **Which number decides?** A worry without a number isn't a reason. Multiply, and then compare with the slowest part.
+
+ds-ct-back:
+  kind: sort
+  text: Six steps of this morning, and each of them might turn out to be a mistake.
+  ask: Is there a way back?
+  bins:
+    back: There is a way back
+    gone: There is none
+  lines:
+    - text: "Make the table `sent`."
+      bin: back
+      hint: What would be left of it if you dropped it again?
+      reply: Drop it, and everything is as it was.
+    - text: Fill the table from the mail company's log.
+      bin: back
+      hint: The log is still there. What can you do with the table?
+      reply: Empty it and fill it again, as often as you like. The log is the truth, and the table is a copy.
+    - text: Put the new program in the place of the old one.
+      bin: back
+      hint: Where is the old program now?
+      reply: The old one is still on the disk. Keep it there for a few weeks.
+    - text: Send the 28,000 mails that are left.
+      bin: gone
+      hint: Where is a mail a minute after it was sent?
+      reply: A mail can't be taken out of a mailbox. So this step comes after everything that can be checked.
+    - text: Delete the mail company's log file, once the table is filled.
+      bin: gone
+      hint: What is the table, and what is the file?
+      reply: The file is what the mail company saw. The table is your copy of it, made by a program that you wrote this morning in a hurry. Keep the one that can't be made again.
+    - text: Write to all 80,000 that there was a mistake today.
+      bin: gone
+      hint: How many of them have noticed anything?
+      reply: It can't be taken back, and 28,000 of them would hear about a mistake that never reached them.
+  done: |-
+    **Steps without a way back go last,** after everything that you can still check. And nobody throws away the only thing that saw what really happened.
+
+ds-ct-plan:
+  kind: sort
+  text: Seven things about the plan.
+  ask: Which look finds something here?
+  bins:
+    here: What is here already?
+    way: How do I get there?
+    work: What happens at work?
+    fine: Nothing to find
+  lines:
+    - text: The rule is switched on today, while the old doubles are still in the table.
+      bin: here
+      hint: What does a database say to a rule that its table already breaks?
+      reply: It refuses the rule at noon, as with the parcels. The old damage comes first.
+    - text: Next week, the old doubles are deleted.
+      bin: here
+      hint: Were these meals cooked?
+      reply: They were cooked, brought and paid for. A table that says otherwise is wrong in a new way. Mark them, and delete nothing.
+    - text: The rule comes today, and the new server comes tomorrow.
+      bin: way
+      hint: Write down the state of tonight. What does a customer see whose answer got lost?
+      reply: For one evening, old servers run with the rule. A repeat gets an error for a meal that is being cooked. First all can live with the new, then it comes.
+    - text: If anything goes wrong, the old server is put back.
+      bin: way
+      hint: Where does that lead, if the rule is on?
+      reply: To an old server with the rule, the one state that hurts customers. The way back has an order, too. The rule goes first.
+    - text: The key is a number that the app counts.
+      bin: work
+      hint: "Say it as a sentence that begins with \"This works as long as\". Who makes this number?"
+      reply: This works as long as no customer ever uses a counter twice. A program on a phone does the counting, and on a new phone it begins at 1 again. The box below shows what happens then.
+    - text: It all begins at noon.
+      bin: work
+      hint: At what time of day does an app that brings food earn its money?
+      reply: This is the sum. An hour of trouble costs the most at noon. At three in the afternoon, the same work has a tenth of the risk.
+    - text: The new server answers a repeat with the meal that is there.
+      bin: fine
+      hint: You have watched this one work.
+      reply: This is the repair, and it is right. A plan with holes isn't a wrong idea. Nearly all of its holes are on the way, and not in the idea.
+  done: |-
+    A plan that somebody is sure about has usually been tried on an empty table. Your yes is worth something when you have looked in all three directions first.
 
 # ---------------------------------------------------------------- #
 # Networking: "IP Addresses and Subnets"                            #
