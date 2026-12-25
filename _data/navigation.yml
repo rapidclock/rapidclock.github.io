@@ -1000,6 +1000,8 @@
       url: /math/trigonometry/angles-and-radians/
     - title: Right Triangles
       url: /math/trigonometry/right-triangles/
+    - title: The Unit Circle
+      url: /math/trigonometry/the-unit-circle/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

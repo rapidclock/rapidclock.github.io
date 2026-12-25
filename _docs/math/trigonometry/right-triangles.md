@@ -9,7 +9,7 @@ prereqs:
   - /math/algebra-refresher/fractions-ratios-percentages/
   - /math/functions/inverse-functions/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/the-unit-circle/
 ---
 
 ## The problem

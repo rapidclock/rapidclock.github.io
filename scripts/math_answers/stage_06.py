@@ -193,3 +193,93 @@ def _(a):
 
     rise, away = two_sights(24, 32, 50.0)
     a("code", _all(((height(25.0, 36, 1.6), "19.76"), (height(25.0, 37, 1.6), "20.44"), (height(25.0, 38, 1.6), "21.13"), (rise, "77.4"), (away, "123.9"))), says="77.4 123.9")
+
+
+# ----- 6.3 the unit circle -----
+
+
+def _by_reference(degrees):
+    """Cosine and sine from the quadrant and the reference angle, as in Step 5 of lesson 6.3."""
+    turn = degrees % 360
+    if turn <= 90:
+        ref, sx, sy = turn, 1, 1
+    elif turn <= 180:
+        ref, sx, sy = 180 - turn, -1, 1
+    elif turn <= 270:
+        ref, sx, sy = turn - 180, -1, -1
+    else:
+        ref, sx, sy = 360 - turn, 1, -1
+    return sx * math.cos(math.radians(ref)), sy * math.sin(math.radians(ref))
+
+
+@page(S + "the-unit-circle/")
+def _(a):
+    rad, deg, pi = math.radians, math.degrees, math.pi
+    r2, r3 = math.sqrt(2), math.sqrt(3)
+
+    def sin(x):
+        return math.sin(rad(x))
+
+    def cos(x):
+        return math.cos(rad(x))
+
+    def wheel(minutes):
+        return 50 * cos(12 * minutes), 50 * sin(12 * minutes)
+
+    every = range(-720, 721)
+    # the opening: the big wheel
+    a("wheel", close(360 / 30, 12) and _all(((wheel(4)[1], "37.2"), (wheel(4)[0], "33.5"), (50 * sin(180 - 132), "37.2"), (50 * cos(180 - 132), "33.5"), (50 * sin(240 - 180), "43.3"), (50 * cos(240 - 180), "25.0"))) and close(4 * 12, 48) and close(11 * 12, 132) and close(20 * 12, 240), says="Three moments took three drawings")
+    # Step 1 to Step 3: the definition
+    a("define", all(close(cos(x), cos(x + 360)) and close(sin(x), sin(x + 360)) for x in every) and close(cos(240), cos(600)) and close(sin(240), sin(-120)) and [(round(cos(x)), round(sin(x))) for x in (0, 90, 180, 270, 360)] == [(1, 0), (0, 1), (-1, 0), (0, -1), (1, 0)] and all(-1 <= cos(x) <= 1 and -1 <= sin(x) <= 1 for x in every), says="**sine and cosine always lie between −1 and 1**")
+    # Step 4 and Step 5: sign and size
+    a("reference", all(close(cos(x), _by_reference(x)[0], abs_=1e-12) and close(sin(x), _by_reference(x)[1], abs_=1e-12) for x in every) and _all(((cos(150), "-0.866"), (sin(150), "0.5"), (cos(240), "-0.5"), (sin(240), "-0.866"), (cos(315), "0.707"), (sin(315), "-0.707"), (50 * cos(240), "-25.0"), (50 * sin(240), "-43.3"))) and 1000 - 720 == 280 and -130 + 360 == 230 and close(cos(1000), cos(280)) and close(sin(-130), sin(230)), says="To the left and below, with no words needed.")
+    # Step 6: symmetries
+    a("mirrors", all(close(cos(-x), cos(x)) and close(sin(-x), -sin(x)) and close(cos(180 - x), -cos(x)) and close(sin(180 - x), sin(x)) and close(cos(x + 180), -cos(x)) and close(sin(x + 180), -sin(x)) and close(cos(90 - x), sin(x)) and close(sin(90 - x), cos(x)) and close(cos(x + 90), -sin(x)) and close(sin(x + 90), cos(x)) for x in every), says="a quarter turn moves the point")
+    # Step 7: the special angles
+    table = ((0, 0, 1, 0), (30, pi / 6, r3 / 2, 1 / 2), (45, pi / 4, r2 / 2, r2 / 2), (60, pi / 3, 1 / 2, r3 / 2), (90, pi / 2, 0, 1), (120, 2 * pi / 3, -1 / 2, r3 / 2), (135, 3 * pi / 4, -r2 / 2, r2 / 2), (150, 5 * pi / 6, -r3 / 2, 1 / 2), (180, pi, -1, 0))
+    a("special", all(close(rad(x), t) and close(cos(x), c, abs_=1e-12) and close(sin(x), s, abs_=1e-12) for x, t, c, s in table) and all(close(sin(x), math.sqrt(k) / 2) for k, x in enumerate((0, 30, 45, 60, 90))) and rounds_to(r2 / 2, "0.707") and rounds_to(r3 / 2, "0.866") and close(r2 / 2, 1 / r2), says="The cosines are the same list backwards.")
+    # Step 8: radians
+    a("radians", _all(((math.sin(2), "0.909"), (math.cos(2), "-0.416"), (deg(2), "114.6"), (sin(2), "0.035"), (2 * pi, "6.28"))) and 90 < deg(2) < 180, says="**When an angle has no degree sign, it is in radians.**")
+    # Step 9: two angles
+    a("two", close(sin(30), 0.5) and close(sin(150), 0.5) and close(deg(math.asin(0.5)), 30) and all(-90 <= deg(math.asin(v / 10)) <= 90 and 0 <= deg(math.acos(v / 10)) <= 180 for v in range(-10, 11)) and all(close(sin(180 - x), sin(x)) and close(cos(360 - x), cos(x)) for x in every), says="decided by the problem and never by the calculator")
+    a("formula", all(close(cos(x) ** 2 + sin(x) ** 2, 1) for x in every), says="it holds all the way round")
+    # the three worked examples
+    x27, y27 = wheel(27)
+    a("ex1", 27 * 12 == 324 and 360 - 324 == 36 and _all(((cos(36), "0.809"), (sin(36), "0.588"), (cos(324), "0.809"), (sin(324), "-0.588"), (x27, "40.5"), (50 * 0.809, "40.5"), (y27, "-29.4"), (50 * 0.588, "29.4"), (55 + y27, "25.6"), (55 - 29.4, "25.6"), (55 + wheel(4)[1], "92.2"), (55 + wheel(11)[1], "92.2"), (math.sin(324), "-0.404"))) and close(180 - 48, 132), says="**Answer:** 40.5 m to the right of the axle and 29.4 m below it, 25.6 m above the ground.")
+    a("ex2", 90 - 220 == -130 and -130 + 360 == 230 and 230 - 180 == 50 and _all(((cos(50), "0.6428"), (sin(50), "0.7660"), (120 * 0.6428, "77.1"), (120 * 0.7660, "91.9"), (120 * cos(-130), "-77.1"), (120 * sin(-130), "-91.9"), (math.hypot(77.1, 91.9), "120.0"))) and abs(120 * sin(-130)) > abs(120 * cos(-130)), says="**Answer:** 91.9 km south and 77.1 km west of the port.")
+    up = deg(math.asin(0.6))
+    a("ex3", close((85 - 55) / 50, 0.6) and _all(((up, "36.87"), (180 - up, "143.13"), (180 - 2 * up, "106.26"), (106.26 / 12, "8.9"), (36.87 / 12, "3.1"), (143.13 / 12, "11.9"), (55 + 50 * sin(143.13), "85.0"), (90 - 36.87, "53.13"), (53.13 / 12, "4.4"))) and close(30 / 2, 15) and 0 < 106.26 / 12 < 15, says="**Answer:** about 8.9 minutes of the 30, from 3.1 to 11.9 minutes after the start.")
+    a("mistakes", _all(((cos(120), "-0.5"), (sin(120), "0.866"), (math.sin(2), "0.909"), (sin(2), "0.035"), (sin(30) ** 2, "0.25"))) and close(sin(90), 1) and 180 - 120 == 60, says="A point at 120° is high up, so its sine is large, 0.866 and not 0.5.")
+    # the thirteen problems
+    a(1, close(sin(150), 1 / 2) and close(cos(225), -r2 / 2) and close(sin(300), -r3 / 2) and close(cos(-60), 1 / 2) and close(math.sin(7 * pi / 6), -1 / 2) and close(math.cos(11 * pi / 6), r3 / 2) and close(sin(810), 1) and close(deg(7 * pi / 6), 210) and close(deg(11 * pi / 6), 330) and 810 - 720 == 90 and _all(((cos(225), "-0.707"), (sin(300), "-0.866"), (math.cos(11 * pi / 6), "0.866"))), says="(a) 1/2. (b) −√2/2. (c) −√3/2. (d) 1/2. (e) −1/2. (f) √3/2. (g) 1.")
+    a(2, cos(100) < 0 < sin(100) and cos(200) < 0 and sin(200) < 0 and cos(350) > 0 > sin(350) and -100 + 360 == 260 and cos(-100) < 0 and sin(-100) < 0 and pi < 4 < 3 * pi / 2 and rounds_to(3 * pi / 2, "4.71") and 1000 - 720 == 280 and _all(((math.cos(4), "-0.654"), (math.sin(4), "-0.757"), (cos(1000), "0.174"), (sin(1000), "-0.985"))), says="(a) second: −, +. (b) third: −, −. (c) fourth: +, −. (d) third: −, −. (e) third: −, −. (f) fourth: +, −.")
+    second = 180 - deg(math.asin(0.28))
+    a(3, close(0.28**2, 0.0784) and close(1 - 0.0784, 0.9216) and close(math.sqrt(0.9216), 0.96) and close(1 - 0.6**2, 0.64) and close(math.sqrt(0.64), 0.8) and rounds_to(second, "163.7") and rounds_to(cos(163.7), "-0.960") and close(cos(second), -0.96) and close(0.0784 + 0.9216, 1), says="(a) −0.96. (b) 0.8 or −0.8: not decided by what is given.")
+    a(4, _all(((sin(200), "-0.342"), (-sin(20), "-0.342"), (cos(310), "0.643"), (cos(50), "0.643"), (sin(-75), "-0.966"), (-sin(75), "-0.966"), (pi - 3, "0.1416"), (math.cos(3), "-0.990"), (-math.cos(0.1416), "-0.990"))) and pi / 2 < 3 < pi, says="(a) −sin 20° = −0.342. (b) cos 50° = 0.643. (c) −sin 75° = −0.966. (d) −cos 0.1416 = −0.990.")
+    a(5, 90 - 6 * 20 == -30 and 90 - 6 * 50 == -210 and -210 + 360 == 150 and _all(((12 * cos(-30), "10.39"), (12 * sin(-30), "-6.00"), (12 * cos(150), "-10.39"), (12 * sin(150), "6.00"), (12 * cos(30), "10.39"))) and close(50 - 20, 30), says="(b) (10.39, −6.00) cm. (c) (−10.39, 6.00) cm, the opposite point.")
+    east, north = 2.0 * sin(70) + 3.0 * sin(200), 2.0 * cos(70) + 3.0 * cos(200)
+    a(6, all(close(cos(90 - x), sin(x)) and close(sin(90 - x), cos(x)) for x in range(360)) and _all(((2.0 * sin(70), "1.879"), (2.0 * cos(70), "0.684"), (3.0 * sin(200), "-1.026"), (3.0 * cos(200), "-2.819"), (east, "0.853"), (north, "-2.135"), (east, "0.85"), (-north, "2.14"), (math.hypot(0.853, 2.135), "2.30"), (math.hypot(east, north), "2.30"))) and 1 < math.hypot(east, north) < 5, says="(b) 0.85 km east and 2.14 km south. (c) 2.30 km.")
+    blades = (-45, 75, 195)
+    tips = [90 + 40 * sin(x) for x in blades]
+    a(7, _all(zip([sin(x) for x in blades], ("-0.7071", "0.9659", "-0.2588"), strict=True)) and _all(zip([cos(x) for x in blades], ("0.7071", "0.2588", "-0.9659"), strict=True)) and _all(zip(tips, ("61.7", "128.6", "79.6"), strict=True)) and close(sum(sin(x) for x in blades), 0, abs_=1e-12) and close(sum(cos(x) for x in blades), 0, abs_=1e-12) and all(close(sum(sin(x + k * 120) for k in range(3)), 0, abs_=1e-12) for x in range(360)) and rounds_to((61.7 + 128.6 + 79.6) / 3, "90.0") and close(-0.7071 + 0.9659 - 0.2588, 0) and close(0.7071 + 0.2588 - 0.9659, 0), says="(a) −45°, 75° and 195°. (b) 61.7 m, 128.6 m and 79.6 m. (c) Both sums are 0.")
+    a(8, close(400 + 150 * cos(60), 475) and _all(((150 * sin(60), "129.9"), (300 - 150 * sin(60), "170.1"), (300 + 150 * sin(60), "429.9"), (150 * cos(20), "141.0"), (400 + 150 * cos(200), "259.0"), (150 * sin(20), "51.3"), (300 - 150 * sin(200), "351.3"))) and 20 * 10 == 200 and close(300 - 150 * sin(-60), 300 + 150 * sin(60)), says="(a) (475, 170.1). (b) (475, 429.9), the direction −60° for the player. (c) (259.0, 351.3).")
+    holes = [(60 * cos(x), 60 * sin(x)) for x in (90, 162, 234, 306, 378)]
+    shown = (("0", "60.00"), ("-57.06", "18.54"), ("-35.27", "-48.54"), ("35.27", "-48.54"), ("57.06", "18.54"))
+    a(9, close(360 / 5, 72) and 378 - 360 == 18 and all((abs(x) < 1e-9 if sx == "0" else rounds_to(x, sx)) and rounds_to(y, sy) for (x, y), (sx, sy) in zip(holes, shown, strict=True)) and _all(((60 * cos(18), "57.06"), (60 * sin(18), "18.54"), (60 * cos(54), "35.27"), (60 * sin(54), "48.54"), (2 * 60 * sin(36), "70.53"), (math.hypot(57.06, 60 - 18.54), "70.53"))) and close(sum(x for x, _ in holes), 0, abs_=1e-9) and close(sum(y for _, y in holes), 0, abs_=1e-9) and close(60 + 18.54 - 48.54 - 48.54 + 18.54, 0), says="(b) 70.53 mm.")
+    a(10, all(close(sin(x - 90), -cos(x)) for x in every) and _all(((55 - 50 * cos(48), "21.5"), (50 * cos(48), "33.5"), (55 - 50 * cos(132), "88.5"), (55 - 50 * cos(240), "80.0"))) and close(55 - 50 * cos(0), 5) and close(55 - 50 * cos(180), 105), says="(b) 21.5 m, 88.5 m and 80.0 m. (c) 5 m at boarding and 105 m at the top.")
+    a(11, 180 - 120 == 60 and close(0.80 * cos(120), -0.40) and _all(((0.80 * sin(120), "0.69"), (0.80 * cos(30), "0.69"), (0.80 * sin(30), "0.40"), (math.hypot(0.40, 0.69), "0.80"))), says="(b) (−0.40, 0.69) m.")
+    a(12, close(sum(sin(k) for k in range(1, 360)), 0, abs_=1e-9) and close(sum(cos(k) for k in range(360)), 0, abs_=1e-9) and close(sum(sin(k) ** 2 for k in range(1, 90)), 44.5) and len(range(1, 45)) == 44 and close(sin(45) ** 2, 0.5) and close(89 / 2, 44.5) and close(sin(180), 0, abs_=1e-12), says="(a) 0. (b) 0. (c) 44.5.")
+
+    def inner(p, q):
+        return cos(p) * cos(q) + sin(p) * sin(q)
+
+    def chord2(p, q):
+        return (cos(p) - cos(q)) ** 2 + (sin(p) - sin(q)) ** 2
+
+    a(13, all(close(chord2(p, q), 2 - 2 * inner(p, q)) and close(inner(p, q), cos(p - q), abs_=1e-12) for p in range(0, 360, 7) for q in range(0, 360, 11)) and close(chord2(75, 15), 1) and close(inner(75, 15), 0.5) and _all(((cos(130), "-0.6428"), (cos(70), "0.3420"), (sin(130), "0.7660"), (sin(70), "0.9397"), (cos(130) * cos(70), "-0.2198"), (sin(130) * sin(70), "0.7198"), (inner(130, 70), "0.5000"), (inner(90, 30), "0.5"))) and close(-0.2198 + 0.7198, 0.5), says="(d) It is the cosine of the difference, cos(α − β).")
+    # the paper: Box and Muller
+    length = math.sqrt(-2 * math.log(0.3))
+    x1, x2 = length * math.cos(2 * pi * 0.7), length * math.sin(2 * pi * 0.7)
+    a("paper", close(0.7 * 360, 252) and 252 - 180 == 72 and _all(((-2 * math.log(0.3), "2.408"), (length, "1.552"), (cos(72), "0.309"), (sin(72), "0.951"), (1.552 * 0.309, "0.480"), (1.552 * 0.951, "1.476"), (x1, "-0.480"), (x2, "-1.476"), (0.480**2 + 1.476**2, "2.409"), (math.exp(-2), "0.135"), (100 * math.exp(-4.5), "1.1"))) and close(x1 * x1 + x2 * x2, -2 * math.log(0.3)) and math.log(0.3) < 0, says="So 13.5% of the points lie further than 2 from the origin")
+    rows = [(m, 12 * m, *wheel(m)) for m in (4, 11, 20, 27)]
+    a("code", [f"{m:2d} {t:3d} {x:6.1f} {y:6.1f} {55 + y:5.1f}" for m, t, x, y in rows] == [" 4  48   33.5   37.2  92.2", "11 132  -33.5   37.2  92.2", "20 240  -25.0  -43.3  11.7", "27 324   40.5  -29.4  25.6"] and -130 % 360 == 230 and f"{x1:.3f} {x2:.3f}" == "-0.480 -1.476", says="27 324   40.5  -29.4  25.6")

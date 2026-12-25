@@ -528,3 +528,261 @@ def _():
     f.text(sx + 26, 82, "Earth to Moon", "compare", 12.5, "start", bold=True)
     f.text(sx + 26, 100, "÷ Earth to Sun", "ink", 12.5, "start")
     return f
+
+
+# -- 6.3 the unit circle ------------------------------------------------------
+
+
+def _unit(f, cx, cy, r, ext=20, names=True):
+    """A circle round (cx, cy) with the two axes through its centre."""
+    f.line(cx - r - ext, cy, cx + r + ext, cy, "muted", 1.2, arrow=True)
+    f.line(cx, cy + r + ext, cx, cy - r - ext, "muted", 1.2, arrow=True)
+    f.circle(cx, cy, r, "ink", None, 1.6)
+    if names:
+        f.text(cx + r + ext + 8, cy + 1, "*x*", "muted", 13, "start")
+        f.text(cx, cy - r - ext - 10, "*y*", "muted", 13)
+
+
+@figure("uc-wheel")
+def _():
+    f = Fig(660, 330, "A big wheel seen from the side, with its axle 55 metres above the ground and a radius of 50 metres. A cabin is shown at three moments: after 4 minutes at 48 degrees, up and to the right of the axle; after 11 minutes at 132 degrees, up and to the left; after 20 minutes at 240 degrees, down and to the left. At each position a right triangle is drawn between the spoke and the level line through the axle.")
+    k, cx, cy = 2.2, 210, 150
+    r, ground = 50 * k, cy + 55 * k
+    f.line(40, ground, 620, ground, "ink", 1.6)
+    f.line(cx, cy, cx - 34, ground, "muted", 2)
+    f.line(cx, cy, cx + 34, ground, "muted", 2)
+    f.circle(cx, cy, r, "ink", None, 1.8)
+    f.line(cx - r - 22, cy, cx + r + 22, cy, "muted", 1.2, dash=True)
+    for deg, minutes, colour in ((48, 4, "path"), (132, 11, "compare"), (240, 20, "done")):
+        px, py = _at(cx, cy, r, deg)
+        f.poly([(cx, cy), (px, cy), (px, py)], colour, "active", 1.2, closed=True)
+        f.line(cx, cy, px, py, colour, 2.4)
+        f.rect(px - 8, py - 7, 16, 14, colour, colour, 1.2, r=3)
+        lx, ly = _at(cx, cy, r + 30, deg)
+        if deg > 180:
+            f.text(px - 15, py - 2, f"{minutes} min", colour, 12.5, "end", bold=True)
+        else:
+            f.text(lx, ly, f"{minutes} min", colour, 12.5, bold=True)
+    f.arc(cx, cy, 24, 0, 48, "path", 1.3)
+    f.arc(cx, cy, 34, 0, 132, "compare", 1.3)
+    f.arc(cx, cy, 44, 0, 240, "done", 1.3)
+    f.dot(cx + r, cy, "ink", 4.5)
+    f.text(cx + r + 10, cy + 14, "start", "muted", 12, "start")
+    f.dot(cx, cy, "ink", 4)
+    tx = 410
+    f.text(tx, 78, "4 min, 48°", "path", 13, "start", bold=True)
+    f.text(tx, 97, "37.2 m up, 33.5 m right", "ink", 12.5, "start")
+    f.text(tx, 134, "11 min, 132°", "compare", 13, "start", bold=True)
+    f.text(tx, 153, "37.2 m up, 33.5 m left", "ink", 12.5, "start")
+    f.text(tx, 190, "20 min, 240°", "done", 13, "start", bold=True)
+    f.text(tx, 209, "43.3 m down, 25.0 m left", "ink", 12.5, "start")
+    f.text(tx, 246, "axle 55 m up, radius 50 m", "muted", 12, "start")
+    return f
+
+
+@figure("uc-define")
+def _():
+    f = Fig(660, 310, "Two unit circles with axes. On the left a point at an angle theta of about 40 degrees: a level segment from the origin, labelled cos theta, and an upright segment up to the point, labelled sin theta, with the radius 1 as the third side. On the right a point at about 140 degrees: its level segment runs to the left of the origin, so the cosine is negative, and its upright segment is above the axis, so the sine is positive.")
+    r, cy = 105, 162
+    for cx, deg in ((150, 40), (480, 140)):
+        _unit(f, cx, cy, r)
+        px, py = _at(cx, cy, r, deg)
+        f.line(cx, cy, px, cy, "compare", 3.4)
+        f.line(px, cy, px, py, "path", 3.4)
+        f.line(cx, cy, px, py, "ink", 2)
+        f.arc(cx, cy, 30 if deg < 90 else 24, 0, deg, "ink", 1.3)
+        f.dot(px, py, "ink", 5)
+        mx, my = _at(cx, cy, r / 2, deg)
+        if deg < 90:
+            f.text(cx + 40, cy - 12, "*θ*", "ink", 13.5, "start")
+            f.text(mx - 10, my - 10, "1", "ink", 13.5, bold=True)
+            f.text(px + 8, py - 12, "*P*(*θ*)", "ink", 13.5, "start", bold=True)
+            f.text((cx + px) / 2, cy + 17, "cos *θ*", "compare", 13.5, bold=True)
+            f.text(cx + r + 6, (cy + py) / 2 + 4, "sin *θ*", "path", 13.5, "start", bold=True)
+        else:
+            f.text(cx + 14, cy - 30, "*θ*", "ink", 13.5, "start")
+            f.text(mx + 12, my - 8, "1", "ink", 13.5, bold=True)
+            f.text(px - 8, py - 12, "*P*(*θ*)", "ink", 13.5, "end", bold=True)
+            f.text((cx + px) / 2, cy + 17, "cos *θ* < 0", "compare", 13, bold=True)
+            f.text(cx - r - 6, (cy + py) / 2 + 4, "sin *θ* > 0", "path", 13, "end", bold=True)
+    return f
+
+
+@figure("uc-signs")
+def _():
+    f = Fig(660, 300, "Three unit circles. In the first the radius at 150 degrees makes a reference angle of 30 degrees with the negative x-axis; the cosine is negative and the sine positive. In the second the radius at 240 degrees makes a reference angle of 60 degrees with the negative x-axis; both are negative. In the third the radius at 315 degrees makes a reference angle of 45 degrees with the positive x-axis; the cosine is positive and the sine negative.")
+    r, cy = 78, 142
+    for cx, deg, a0, a1, ref, signs in ((112, 150, 150, 180, "30°", "cos −, sin +"), (330, 240, 180, 240, "60°", "cos −, sin −"), (548, 315, 315, 360, "45°", "cos +, sin −")):
+        _unit(f, cx, cy, r, 14, names=False)
+        px, py = _at(cx, cy, r, deg)
+        f.arc(cx, cy, 46, a0, a1, "warn", 1.2, fill="warn")
+        f.arc(cx, cy, 20, 0, deg, "muted", 1.3)
+        f.line(cx, cy, px, py, "ink", 2.2)
+        f.dot(px, py, "ink", 4.5)
+        f.text(cx, 26, f"{deg}°", "ink", 14, bold=True)
+        f.text(cx, cy + r + 40, "reference angle " + ref, "warn", 12.5, bold=True)
+        f.text(cx, cy + r + 59, signs, "ink", 12.5)
+    return f
+
+
+@figure("uc-mirror")
+def _():
+    f = Fig(660, 330, "A unit circle with a point at the angle theta in the first quadrant and its three mirror images: at 180 degrees minus theta in the second quadrant, at theta plus 180 degrees in the third and at minus theta in the fourth. The four points are the corners of a rectangle. Their coordinates are x and y with all four combinations of signs.")
+    cx, cy, r, deg = 330, 165, 122, 35
+    _unit(f, cx, cy, r)
+    corners = [_at(cx, cy, r, a) for a in (deg, 180 - deg, 180 + deg, -deg)]
+    f.poly(corners, "muted", "active", 1.2, closed=True, dash=True)
+    rows = ((deg, "path", "*θ*", "(*x*, *y*)"), (180 - deg, "compare", "180° − *θ*", "(−*x*, *y*)"), (180 + deg, "done", "*θ* + 180°", "(−*x*, −*y*)"), (-deg, "warn", "−*θ*", "(*x*, −*y*)"))
+    for a, colour, name, coords in rows:
+        px, py = _at(cx, cy, r, a)
+        f.line(cx, cy, px, py, colour, 2)
+        f.dot(px, py, colour, 5)
+        right = px > cx
+        tx = px + (14 if right else -14)
+        up = -1 if py < cy else 1
+        f.text(tx, py + up * 12, name, colour, 13.5, "start" if right else "end", bold=True)
+        f.text(tx, py + up * 12 + 18, coords, "ink", 13, "start" if right else "end")
+    f.arc(cx, cy, 34, 0, deg, "path", 1.3)
+    return f
+
+
+@figure("uc-special")
+def _():
+    f = Fig(660, 480, "The unit circle with the sixteen special angles marked: 0, 30, 45, 60, 90 degrees and so on round to 330 degrees, each with its measure in radians. The coordinates are written out for the first quadrant: root 3 over 2 and one half at 30 degrees, root 2 over 2 twice at 45 degrees, one half and root 3 over 2 at 60 degrees. The four points on the axes are (1, 0), (0, 1), (−1, 0) and (0, −1).")
+    cx, cy, r = 330, 240, 150
+    _unit(f, cx, cy, r, 62, names=False)
+    rad = {0: "0", 30: "π/6", 45: "π/4", 60: "π/3", 90: "π/2", 120: "2π/3", 135: "3π/4", 150: "5π/6", 180: "π", 210: "7π/6", 225: "5π/4", 240: "4π/3", 270: "3π/2", 300: "5π/3", 315: "7π/4", 330: "11π/6"}
+    for deg, name in rad.items():
+        px, py = _at(cx, cy, r, deg)
+        on_axis = deg % 90 == 0
+        f.line(cx, cy, px, py, "muted", 0.8, dash=not on_axis)
+        f.dot(px, py, "ink" if on_axis else ("path" if deg % 45 else "compare"), 4.5)
+        ox, oy = _at(cx, cy, r + 21, deg + (9 if on_axis else 0))
+        f.text(ox, oy + 1, f"{deg}°", "ink", 12.5, bold=True)
+        ix, iy = _at(cx, cy, r - 27, deg + (9 if on_axis else 0))
+        f.text(ix, iy + 1, name, "muted", 11)
+    for deg, coords in ((30, "(√3/2, 1/2)"), (45, "(√2/2, √2/2)"), (60, "(1/2, √3/2)")):
+        ox, oy = _at(cx, cy, r + 46, deg)
+        f.text(ox - 6, oy, coords, "path" if deg % 45 else "compare", 13, "start", bold=True)
+    f.text(cx + r + 12, cy + 18, "(1, 0)", "ink", 12.5, "start")
+    f.text(cx - r - 12, cy - 18, "(−1, 0)", "ink", 12.5, "end")
+    f.text(cx - 12, cy - r - 44, "(0, 1)", "ink", 12.5, "end")
+    f.text(cx - 12, cy + r + 44, "(0, −1)", "ink", 12.5, "end")
+    return f
+
+
+@figure("uc-wrap")
+def _():
+    f = Fig(660, 310, "The unit circle with the points reached by walking the arc lengths 1, 2, 3, 4, 5 and 6 from the point (1, 0), counter-clockwise. The point for the arc length 2 is in the second quadrant, with the coordinates minus 0.416 and 0.909. Half a turn is pi, about 3.14, and the full turn is 2 pi, about 6.28.")
+    cx, cy, r = 170, 158, 108
+    _unit(f, cx, cy, r, 16)
+    f.arc(cx, cy, r, 0, math.degrees(2), "path", 4)
+    for t in range(1, 7):
+        deg = math.degrees(t)
+        px, py = _at(cx, cy, r, deg)
+        f.dot(px, py, "path", 4.5)
+        ox, oy = _at(cx, cy, r + 17, deg)
+        f.text(ox, oy + 1, str(t), "path", 14, bold=True)
+    f.dot(cx + r, cy, "ink", 5)
+    f.text(cx + r + 9, cy - 15, "0", "ink", 13, "start", bold=True)
+    px, py = _at(cx, cy, r, math.degrees(2))
+    f.line(cx, cy, px, py, "ink", 1.8)
+    f.line(px, py, px, cy, "muted", 1.2, dash=True)
+    tx = 370
+    f.text(tx, 70, "walk the arc length *t* from (1, 0)", "ink", 13, "start")
+    f.text(tx, 100, "*t* = 2:", "path", 13.5, "start", bold=True)
+    f.text(tx, 121, "cos 2 = −0.416,  sin 2 = 0.909", "ink", 13, "start")
+    f.text(tx, 160, "half a turn: π ≈ 3.14", "muted", 13, "start")
+    f.text(tx, 182, "full turn: 2π ≈ 6.28", "muted", 13, "start")
+    f.text(tx, 221, "an arc of length 1 is the angle", "muted", 13, "start")
+    f.text(tx, 241, "of 1 radian, about 57.3°", "muted", 13, "start")
+    return f
+
+
+@figure("uc-bearing")
+def _():
+    f = Fig(660, 320, "A compass rose with north at the top and east on the right. A course runs from the port at the centre towards the south-west. Its bearing, 220 degrees, is the arc measured clockwise from north. Its angle in the usual sense, minus 130 degrees, is the arc measured clockwise from east. The ship ends 77.1 kilometres west and 91.9 kilometres south of the port.")
+    cx, cy, r = 220, 150, 118
+    f.line(cx - r - 14, cy, cx + r + 14, cy, "muted", 1.2, arrow=True)
+    f.line(cx, cy + r + 14, cx, cy - r - 14, "muted", 1.2, arrow=True)
+    f.text(cx, cy - r - 26, "N", "ink", 13.5, bold=True)
+    f.text(cx + r + 26, cy + 1, "E", "ink", 13.5, bold=True)
+    f.text(cx, cy + r + 27, "S", "ink", 13.5, bold=True)
+    f.text(cx - r - 26, cy + 1, "W", "ink", 13.5, bold=True)
+    px, py = _at(cx, cy, r, -130)
+    f.arc(cx, cy, 62, -130, 90, "path", 2)
+    hx, hy = _at(cx, cy, 62, -130)
+    f.head(hx + 9, hy - 6, hx, hy, "path")
+    f.arc(cx, cy, 34, -130, 0, "compare", 2)
+    f.line(cx, cy, px, py, "ink", 2.4, arrow=True)
+    f.line(px, py, px, cy, "muted", 1.2, dash=True)
+    f.line(px, py, cx, py, "muted", 1.2, dash=True)
+    f.dot(cx, cy, "ink", 4.5)
+    f.text(cx + 9, cy - 11, "port", "muted", 12, "start")
+    f.text(cx + 58, cy - 52, "bearing 220°", "path", 13, "start", bold=True)
+    f.text(cx + 54, cy + 64, "−130°", "compare", 13, "start", bold=True)
+    f.text((cx + px) / 2, py + 15, "77.1 km west", "ink", 12.5)
+    f.text(px - 8, (cy + py) / 2, "91.9 km south", "ink", 12.5, "end")
+    tx = 420
+    f.text(tx, 96, "bearing: from north,", "path", 13, "start", bold=True)
+    f.text(tx, 115, "clockwise", "path", 13, "start", bold=True)
+    f.text(tx, 152, "usual angle: from east,", "compare", 13, "start", bold=True)
+    f.text(tx, 171, "counter-clockwise", "compare", 13, "start", bold=True)
+    f.text(tx, 208, "*θ* = 90° − bearing", "ink", 13.5, "start")
+    return f
+
+
+@figure("uc-two-angles")
+def _():
+    f = Fig(660, 300, "A unit circle and a level line at the height 0.6. The line cuts the circle at two points, at 36.87 degrees on the right and at 143.13 degrees on the left, mirror images in the y-axis. The arc of the circle between the two points, over the top, lies above the line.")
+    cx, cy, r = 200, 160, 112
+    _unit(f, cx, cy, r, 16)
+    a = math.degrees(math.asin(0.6))
+    y = cy - 0.6 * r
+    f.line(cx - r - 30, y, cx + r + 30, y, "warn", 1.6, dash=True)
+    f.arc(cx, cy, r, a, 180 - a, "path", 4.5)
+    for deg, colour in ((a, "path"), (180 - a, "compare")):
+        px, py = _at(cx, cy, r, deg)
+        f.line(cx, cy, px, py, colour, 2)
+        f.dot(px, py, colour, 5)
+    f.arc(cx, cy, 30, 0, a, "path", 1.3)
+    f.arc(cx, cy, 44, 0, 180 - a, "compare", 1.3)
+    f.text(cx + r + 36, y, "height 0.6", "warn", 12.5, "start", bold=True)
+    f.text(cx + r * 0.8 + 12, y - 16, "36.87°", "path", 13, "start", bold=True)
+    f.text(cx - r * 0.8 - 12, y - 16, "143.13°", "compare", 13, "end", bold=True)
+    tx = 430
+    f.text(tx, 132, "sin *θ* = 0.6 at two angles", "ink", 13, "start")
+    f.text(tx, 156, "sin *θ* > 0.6 on the arc", "path", 13, "start", bold=True)
+    f.text(tx, 175, "between them", "path", 13, "start", bold=True)
+    f.text(tx, 212, "143.13° = 180° − 36.87°", "compare", 13, "start", bold=True)
+    return f
+
+
+@figure("uc-chord")
+def _():
+    f = Fig(660, 300, "Left: a unit circle with the point A at 75 degrees and the point B at 15 degrees, the two radii and the chord from A to B. The angle between the radii is alpha minus beta. Right: the same picture turned clockwise until B lies at the point (1, 0). A is now at the angle alpha minus beta, and the chord has the same length.")
+    r, cy = 100, 158
+    for cx, turn in ((140, 0), (490, 15)):
+        _unit(f, cx, cy, r, 14, names=False)
+        ax, ay = _at(cx, cy, r, 75 - turn)
+        bx, by = _at(cx, cy, r, 15 - turn)
+        f.poly([(cx, cy), (ax, ay), (bx, by)], "muted", "active", 1, closed=True)
+        f.line(cx, cy, ax, ay, "ink", 1.8)
+        f.line(cx, cy, bx, by, "ink", 1.8)
+        f.line(ax, ay, bx, by, "path", 3.4)
+        f.arc(cx, cy, 34, 15 - turn, 75 - turn, "compare", 1.6)
+        f.dot(ax, ay, "ink", 5)
+        f.dot(bx, by, "ink", 5)
+        f.text(ax + 4, ay - 14, "*A*", "ink", 14, bold=True)
+        mx, my = _at(cx, cy, 52, 45 - turn)
+        f.text(mx + 4, my, "*α* − *β*", "compare", 12.5, "start", bold=True)
+        if turn:
+            f.text(bx + 10, by + 16, "*B* = (1, 0)", "ink", 13, "start", bold=True)
+        else:
+            f.text(bx + 12, by - 2, "*B*", "ink", 14, "start", bold=True)
+        dx, dy = _at(cx, cy, r + 4, 45 - turn)
+        f.text(dx + 12, dy - 8, "*d*", "path", 14, "start", bold=True)
+    f.line(278, cy - 30, 342, cy - 30, "ink", 1.4, arrow=True)
+    f.text(310, cy - 46, "turn by −*β*", "muted", 12.5)
+    f.text(310, cy - 8, "*d* stays", "muted", 12.5)
+    return f
