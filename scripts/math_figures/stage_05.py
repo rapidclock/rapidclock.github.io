@@ -570,3 +570,226 @@ def _():
     f.text(400, 226, "With more and more slices this", "ink", 13, "start")
     f.text(400, 244, "comes to one third of the circle.", "ink", 13, "start", bold=True)
     return f
+
+
+# ---------------------------------------------------------------- lesson 5.4
+
+
+@figure("inf-cans")
+def _():
+    f = Fig(660, 190, "A long bar that stands for 3,333 cans. From the left it is filled by blocks that get shorter: 1,000 cans, then 700, then 490, then 343, and so on. Each block is 0.7 times as long as the one before. The blocks come closer and closer to the right end of the bar and never pass it. A bracket marks what is still missing after three rounds: 1,143 cans.")
+    x0, y, h, wide = 40, 62, 44, 580
+    total = 1000 / 0.3
+    x = x0
+    amount = 1000.0
+    for k in range(14):
+        w = amount / total * wide
+        f.rect(x, y, w, h, "ink", "path" if k % 2 == 0 else "active", 1)
+        if k < 5:
+            f.text(x + w / 2, y + h / 2 + 1, ["1,000", "700", "490", "343", "240"][k], "ink", 12.5 if k < 4 else 11)
+        x += w
+        amount *= 0.7
+    f.rect(x0, y, wide, h, "ink", None, 1.6)
+    f.line(x0 + wide, y - 26, x0 + wide, y + h + 8, "compare", 1.6, dash=True)
+    f.text(x0 + wide, y - 34, "3,333", "compare", 13, "end", bold=True)
+    f.text(x0, y - 34, "cans made, round after round", "muted", 12.5, "start")
+    done = (1000 + 700 + 490) / total * wide
+    f.brace(x0 + done + 2, x0 + wide - 2, y + h + 12, "", "compare", True, 12.5)
+    f.text(x0 + wide, y + h + 46, "still missing after 3 rounds: 1,143 cans, which is 0.7³ of the whole", "compare", 12.5, "end")
+    return f
+
+
+@figure("inf-square")
+def _():
+    f = Fig(660, 290, "A square cut into pieces. The left half is one piece, marked one half. The upper half of what is left is the next piece, marked one quarter. Half of what is then left is marked one eighth, and so on. Every piece is half of what was still empty, and the pieces close in on one corner of the square.")
+    x0, y0, s = 40, 30, 230
+    pieces = [(0, 0, 0.5, 1, "1/2"), (0.5, 0, 0.5, 0.5, "1/4"), (0.5, 0.5, 0.25, 0.5, "1/8"), (0.75, 0.5, 0.25, 0.25, "1/16"), (0.75, 0.75, 0.125, 0.25, "1/32"), (0.875, 0.75, 0.125, 0.125, ""), (0.875, 0.875, 0.0625, 0.125, ""), (0.9375, 0.875, 0.0625, 0.0625, "")]
+    fills = ["path", "compare", "active", "done", "new", "path", "compare", "active"]
+    for (px, py, pw, ph, label), col in zip(pieces, fills):
+        f.rect(x0 + px * s, y0 + py * s, pw * s, ph * s, "ink", col, 1)
+        if label:
+            f.text(x0 + (px + pw / 2) * s, y0 + (py + ph / 2) * s + 1, label, "ink", 15 if pw >= 0.25 else 11)
+    f.rect(x0, y0, s, s, "ink", None, 1.8)
+    tx = x0 + s + 50
+    f.text(tx, 62, "1/2 + 1/4 + 1/8 + 1/16 + … = 1", "ink", 16, "start", bold=True)
+    for i, line in enumerate(["Each piece is half of what was still empty.", "After n pieces the empty part is (1/2)ⁿ of the square.", "", "No point of the square stays empty for ever,", "and no piece reaches outside it.", "So the pieces add up to the whole square."]):
+        f.text(tx, 98 + 21 * i, line, "ink", 13, "start")
+    return f
+
+
+@figure("inf-cases")
+def _():
+    f = Fig(660, 225, "Five small charts of running totals of 1 + r + r squared and so on, for five values of r. For r = 0.5 the totals climb towards 2 and level off. For r = minus 0.5 they hop above and below two thirds and close in on it. For r = 1 they climb in a straight line without end. For r = minus 1 they jump between 1 and 0 for ever. For r = 1.5 they climb faster and faster.")
+    cases = [(0.5, "r = 0.5", "settles on 2", 2.0, (0, 2.4)), (-0.5, "r = −0.5", "settles on 2/3", 2 / 3, (0, 1.2)), (1.0, "r = 1", "climbs for ever", None, (0, 9)), (-1.0, "r = −1", "jumps for ever", None, (-0.3, 1.3)), (1.5, "r = 1.5", "climbs ever faster", None, (0, 55))]
+    w, gap, top, hh = 108, 20, 44, 120
+    for i, (r, title, note, limit, (lo, hi)) in enumerate(cases):
+        x0 = 22 + i * (w + gap)
+        f.rect(x0, top, w, hh, "muted", None, 1)
+        f.text(x0 + w / 2, top - 14, title, "ink", 14, bold=True)
+        Y = lambda v: top + hh - (v - lo) / (hi - lo) * hh
+        if limit is not None:
+            f.line(x0, Y(limit), x0 + w, Y(limit), "compare", 1.4, dash=True)
+        total, pts = 0.0, []
+        for k in range(8):
+            total += r**k
+            pts.append((x0 + 10 + k * (w - 20) / 7, Y(total)))
+        f.poly(pts, "path", None, 1.6)
+        for px, py in pts:
+            f.dot(px, py, "path", 3.2)
+        settles = limit is not None
+        f.text(x0 + w / 2, top + hh + 22, note, "compare" if settles else "warn", 12.5, bold=True)
+        f.text(x0 + w / 2, top + hh + 42, "a sum" if settles else "no sum", "ink", 12.5)
+    return f
+
+
+@figure("inf-nines")
+def _():
+    f = Fig(660, 230, "Three number lines, one below the other. The first runs from 0 to 1 and marks 0.9, which leaves a gap of 0.1 up to 1. The second line is that gap made ten times larger. It runs from 0.9 to 1 and marks 0.99, which leaves a gap of 0.01. The third line enlarges that gap again and marks 0.999, with a gap of 0.001. On every line the picture is the same.")
+    x0, x1 = 60, 520
+    rows = [(46, "0", "0.9", "gap 0.1"), (116, "0.9", "0.99", "gap 0.01"), (186, "0.99", "0.999", "gap 0.001")]
+    for i, (y, left, mark, gap) in enumerate(rows):
+        xm = x0 + 0.9 * (x1 - x0)
+        f.line(x0, y, x1, y, "ink", 1.8)
+        for x in (x0, xm, x1):
+            f.line(x, y - 6, x, y + 6, "ink", 1.5)
+        f.line(x0, y, xm, y, "path", 4)
+        f.text(x0, y + 22, left, "ink", 13)
+        f.text(xm, y + 22, mark, "path", 13, bold=True)
+        f.text(x1, y + 22, "1", "ink", 13)
+        f.brace(xm + 2, x1 - 2, y - 12, gap, "compare", False, 12.5)
+    f.text(x1 + 22, 120, "ten times", "muted", 12.5, "start")
+    f.text(x1 + 22, 138, "larger each", "muted", 12.5, "start")
+    f.text(x1 + 22, 156, "time", "muted", 12.5, "start")
+    return f
+
+
+@figure("inf-chase")
+def _():
+    f = Fig(660, 330, "A chart of place against time. The cyclist's line starts at 0 metres and rises steeply. The jogger's line starts at 100 metres and rises slowly. They cross after 20 seconds at 160 metres. Between the two lines a staircase marks the stages of the argument: the cyclist reaches the 100 metre mark after 12.5 seconds, then the jogger's next place after 4.7 more seconds, and so on. The steps get smaller and close in on the crossing point.")
+    ax = Axes(f, (64, 26, 540, 260), (0, 24), (0, 200), grid=(4, 40), ticks=(4, 40), xname="", yname="")
+    f.text(604, 318, "seconds", "ink", 12.5, "end")
+    f.text(74, 14, "metres from the cyclist's start", "ink", 12.5, "start")
+    ax.plot(lambda t: 8 * t, "path", 2.4, domain=(0, 24))
+    ax.plot(lambda t: 100 + 3 * t, "compare", 2.4, domain=(0, 24))
+    t, x = 0.0, 100.0
+    for k in range(6):
+        t2 = x / 8
+        ax.seg(t, x, t2, x, "ink", 1.2, dash=True)
+        x2 = 100 + 3 * t2
+        ax.seg(t2, x, t2, x2, "ink", 1.2, dash=True)
+        t, x = t2, x2
+    ax.dot(20, 160, "ink")
+    ax.label(20, 160, "they meet: 20 s, 160 m", "ink", 13, anchor="end", dx=-10, dy=-12, bold=True)
+    ax.label(6.2, 100, "stage 1: 12.5 s", "ink", 12, dy=16)
+    ax.label(12.8, 137.5, "+ 4.7 s", "ink", 12, anchor="start", dy=16)
+    ax.label(5, 40, "cyclist, 8 m/s", "path", 13, anchor="start", dx=10)
+    ax.label(2, 106, "jogger, 3 m/s", "compare", 13, anchor="start", dy=-22)
+    return f
+
+
+@figure("inf-ball")
+def _():
+    f = Fig(660, 310, "A chart of the height of a bouncing ball against time. The ball falls from 2 metres and hits the floor after 0.64 seconds. Each bounce is an arch that is lower and shorter than the one before: 1.5 metres, 1.125 metres, and so on. The arches crowd together and end at 8.9 seconds, where a dashed line marks that the ball is at rest.")
+    ax = Axes(f, (64, 26, 540, 240), (0, 10), (0, 2.2), grid=(1, 0.5), ticks=(1, 0.5), xname="", yname="")
+    f.text(604, 298, "seconds", "ink", 12.5, "end")
+    f.text(74, 14, "height in metres", "ink", 12.5, "start")
+    t0 = math.sqrt(2 / 4.9)
+    rho = math.sqrt(0.75)
+    pts = [(i * t0 / 30, 2 - 4.9 * (i * t0 / 30) ** 2) for i in range(31)]
+    start, half, peak = t0, t0 * rho, 1.5
+    for k in range(60):
+        steps = 24 if k < 12 else 6
+        for i in range(1, steps + 1):
+            u = 2 * half * i / steps
+            pts.append((start + u, max(0.0, peak - 4.9 * (u - half) ** 2)))
+        start += 2 * half
+        half *= rho
+        peak *= 0.75
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in pts], "path", None, 2)
+    end = t0 * (1 + 2 * rho / (1 - rho))
+    ax.seg(end, 0, end, 2.1, "compare", 1.5, dash=True)
+    ax.label(end, 1.9, "at rest after 8.9 s", "compare", 13, anchor="end", dx=-8, bold=True)
+    ax.label(0, 2, "2 m", "ink", 12.5, anchor="start", dx=8, dy=-4)
+    ax.label(t0 + t0 * rho, 1.5, "1.5 m", "ink", 12.5, dy=-10)
+    ax.label(t0 + 2 * t0 * rho + t0 * rho**2, 1.125, "1.125 m", "ink", 12.5, dy=-10)
+    return f
+
+
+def _koch(points, depth):
+    """One more level of the snowflake on a closed list of corner points."""
+    for _ in range(depth):
+        out = []
+        for (ax_, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+            dx, dy = (bx - ax_) / 3, (by - ay) / 3
+            px, py = ax_ + dx, ay + dy
+            qx, qy = ax_ + 2 * dx, ay + 2 * dy
+            tx = px + dx * 0.5 + dy * math.sqrt(3) / 2
+            ty = py + dy * 0.5 - dx * math.sqrt(3) / 2
+            out += [(ax_, ay), (px, py), (tx, ty), (qx, qy)]
+        points = out
+    return points
+
+
+@figure("inf-koch")
+def _():
+    f = Fig(660, 250, "Four shapes in a row. The first is a triangle with three equal sides. In the second, the middle third of every side carries a small triangle, which gives a six-pointed star with 12 sides. In the third and fourth the same is done again to every side, which gives 48 and then 192 sides. The outline gets more and more ragged, and the shape hardly grows.")
+    side = 112
+    notes = [("3 sides", "perimeter 3"), ("12 sides", "perimeter 4"), ("48 sides", "perimeter 5.33"), ("192 sides", "perimeter 7.11")]
+    for i, (sides, per) in enumerate(notes):
+        cx, cy = 90 + i * 160, 108
+        hgt = side * math.sqrt(3) / 2
+        tri = [(cx - side / 2, cy + hgt / 3), (cx, cy - 2 * hgt / 3), (cx + side / 2, cy + hgt / 3)]
+        f.poly(_koch(tri, i), "path", "path", 1.4, closed=True)
+        f.text(cx, 204, sides, "ink", 13, bold=True)
+        f.text(cx, 224, per, "ink", 12.5)
+    return f
+
+
+@figure("inf-panes")
+def _():
+    f = Fig(660, 290, "Two upright panes of glass, side by side with a gap between them. A ray of light comes from the left. At the first pane a small part turns back and the rest goes on. At the second pane most of it passes to the right. A small part turns back, crosses the gap, turns again at the first pane and then passes the second pane as a second, much weaker ray. A third ray, weaker again, follows in the same way.")
+    p1, p2, top, bot = 250, 400, 30, 250
+    for x in (p1, p2):
+        f.rect(x - 5, top, 10, bot - top, "ink", "active", 1.4)
+    f.text(p1, top - 10, "pane 1", "ink", 12.5)
+    f.text(p2, top - 10, "pane 2", "ink", 12.5)
+    slope = 0.22
+    y = 66.0
+    f.line(60, y - (p1 - 60) * slope, p1, y, "path", 3.4, arrow=True)
+    f.line(p1, y, 90, y + (p1 - 90) * slope, "compare", 1.4, arrow=True)
+    widths = [3.0, 1.6, 0.9]
+    out = ["0.8464", "0.0054", "0.00003"]
+    back = ["0.0677", "0.0004"]
+    for k in range(3):
+        y2 = y + (p2 - p1) * slope
+        f.line(p1, y, p2, y2, "path", widths[k])
+        f.line(p2, y2, 560, y2 + (560 - p2) * slope, "path", widths[k], arrow=True)
+        f.text(570, y2 + (560 - p2) * slope + 4, out[k], "path", 12.5, "start", bold=True)
+        if k < 2:
+            y3 = y2 + (p2 - p1) * slope
+            f.line(p2, y2, p1, y3, "compare", widths[k + 1])
+            f.line(p1, y3, 90, y3 + (p1 - 90) * slope, "compare", widths[k + 1] * 0.8, arrow=True)
+            f.text(82, y3 + (p1 - 90) * slope + 4, back[k], "compare", 12.5, "end", bold=True)
+            y = y3
+    f.text(82, 66 + (p1 - 90) * slope + 4, "0.08", "compare", 12.5, "end", bold=True)
+    f.text(96, 18, "light: 1", "path", 12.5, "start", bold=True)
+    f.text(570, 116, "passes:", "path", 12.5, "start")
+    f.text(82, 84, "sent back:", "compare", 12.5, "end")
+    return f
+
+
+@figure("inf-discount")
+def _():
+    f = Fig(660, 300, "Two falling curves over the number of steps into the future, from 0 to 500. The curve for the factor 0.9 drops steeply and is close to zero after 50 steps. The curve for the factor 0.99 falls slowly: it is at 0.61 after 50 steps, 0.37 after 100 steps and reaches 0.01 after 459 steps.")
+    ax = Axes(f, (64, 26, 540, 230), (0, 500), (0, 1.05), grid=(100, 0.25), ticks=(100, 0.25), xname="", yname="")
+    f.text(604, 288, "steps into the future", "ink", 12.5, "end")
+    f.text(74, 14, "weight of a reward", "ink", 12.5, "start")
+    ax.plot(lambda k: 0.99**k, "path", 2.4, domain=(0, 500))
+    ax.plot(lambda k: 0.9**k, "compare", 2.4, domain=(0, 500))
+    ax.dot(100, 0.99**100, "path")
+    ax.label(100, 0.99**100, "0.37 after 100 steps", "path", 12.5, anchor="start", dx=10, dy=-6)
+    ax.dot(459, 0.99**459, "path")
+    ax.label(459, 0.99**459, "0.01 after 459 steps", "path", 12.5, anchor="end", dx=6, dy=-14)
+    ax.label(150, 0.86, "factor 0.99: all the weights add up to 100", "path", 13, anchor="start", bold=True)
+    ax.label(150, 0.74, "factor 0.9: they add up to 10", "compare", 13, anchor="start", bold=True)
+    return f

@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/advanced-algebra/arithmetic-and-geometric-sequences/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/infinite-geometric-series/
 ---
 
 ## The problem

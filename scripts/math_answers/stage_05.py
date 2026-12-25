@@ -197,3 +197,52 @@ def _(a):
     # the paper and the program
     a("archimedes", 6 * 25 + 1 * 15 == 165 == 3 * 55 and 4 * 36 + 2 * 12 == 168 == 3 * (4 + 16 + 36) and all((n + 1) * n * n + _s1(n) == 3 * _s2(n) and 3 * _s2(n - 1) < n**3 < 3 * _s2(n) for n in N) and [_s2(9), _s2(10), _s2(99), _s2(100)] == [285, 385, 328350, 338350], says="0.32835")
     a("program", [_s2(30), _s2(13), _s2(14), _s2(30) - _s2(10), _s2(20), _s2(1000)] == [9455, 819, 1015, 9070, 2870, 333833500] and rounds_to(sum(1 / k for k in range(1, 1001)), "7.485") and rounds_to(sum(1 / k for k in range(1, 10**6 + 1)), "14.393") and rounds_to(math.log(1000), "6.9"), says="333833500 333333333")
+
+
+def _inf(a, r):
+    return a / (1 - r)
+
+
+@page(S + "infinite-geometric-series/")
+def _(a):
+    N = range(1, 31)
+    cans = lambda n: 1000 * (1 - 0.7**n) / 0.3
+    a("table", [round(cans(n), 1) for n in (1, 2, 3, 4, 5, 10, 20, 30, 40)] == [1000.0, 1700.0, 2190.0, 2533.0, 2773.1, 3239.2, 3330.7, 3333.3, 3333.3] and all(cans(n) < 3333.4 for n in range(1, 200)) and 1000 / 0.3 - cans(10) < 100 < 1000 / 0.3 - cans(9) and 1000 / 0.3 - cans(20) < 3 < 1000 / 0.3 - cans(19) and 1000 / 0.3 - cans(30) < 0.1 < 1000 / 0.3 - cans(29), says="3,239.2")
+    a("sum", rounds_to(_inf(1000, 0.7), "3333.3") and rounds_to(0.7**10, "0.028") and rounds_to(0.7**20, "0.0008") and close(0.7**3, 0.343) and rounds_to(0.343 * 1000 / 0.3, "1143.3") and rounds_to(1000 / 0.3 - 2190, "1143.3"), says="1,143.3")
+    a("balance", close(0.3 * _inf(1000, 0.7), 1000) and close(_inf(1000, 0.7), 1000 + 0.7 * _inf(1000, 0.7)), says="0.3\\,T = 1000")
+    a("square", _inf(F(1, 2), F(1, 2)) == 1 and all(1 - sum(F(1, 2**k) for k in range(1, n + 1)) == F(1, 2**n) for n in N), says="\\frac{1/2}{1 - 1/2} = 1")
+    a("cases", [sum(1.5**k for k in range(n)) for n in (1, 2, 3, 4)] == [1, 2.5, 4.75, 8.125] and [sum((-1) ** k for k in range(n)) for n in (1, 2, 3, 4)] == [1, 0, 1, 0] and [sum(F(-1, 2) ** k for k in range(n)) for n in (1, 2, 3, 4, 5)] == [1, F(1, 2), F(3, 4), F(5, 8), F(11, 16)] and float(F(11, 16)) == 0.6875 and _inf(1, F(-1, 2)) == F(2, 3) and _inf(1, 2) == -1, says="0.6875")
+    a("how many", rounds_to(math.log(1 / 3333.3) / math.log(0.7), "22.7") and 3333.3 * 0.7**23 < 1 < 3333.3 * 0.7**22 and rounds_to(0.5**10, "0.001") and rounds_to(100 * 0.99**100, "37") and 0.99**459 < 0.01 < 0.99**458 and all(r ** (1 / (1 - r)) < 0.37 and r ** (5 / (1 - r)) < 0.01 for r in (0.1, 0.5, 0.7, 0.9, 0.99, 0.999)), says="22.7")
+    a("decimals", _inf(F(3, 10), F(1, 10)) == F(1, 3) and _inf(F(27, 100), F(1, 100)) == F(27, 99) == F(3, 11) and F(1, 10) + _inf(F(6, 100), F(1, 10)) == F(1, 6) and _inf(F(6, 100), F(1, 10)) == F(1, 15), says="\\frac{1}{10} + \\frac{1}{15} = \\frac16")
+    a("nines", _inf(F(9, 10), F(1, 10)) == 1 and all(1 - sum(F(9, 10**k) for k in range(1, n + 1)) == F(1, 10**n) for n in N), says="0.999\\ldots = \\frac{9/10}{1 - 1/10}")
+    # Example 1
+    r = 1 / 1.04
+    a("scholarship", [round(12000 / 1.04**k) for k in (1, 2, 3)] == [11538, 11095, 10668] and rounds_to(r, "0.9615") and close(_inf(12000 / 1.04, r), 300000) and rounds_to(r**50, "0.1407") and rounds_to(300000 * (1 - r**50), "257786") and rounds_to(300000 * r**50, "42214") and 0.04 * 300000 == 12000 and rounds_to(12000 / 1.04**100, "238") and rounds_to(100 * r**50, "14"), says="257{,}786")
+    # Example 2
+    a("chase", 100 / 8 == 12.5 and 3 * 12.5 == 37.5 and rounds_to(37.5 / 8, "4.69") and rounds_to(3 * 37.5 / 8, "14.06") and rounds_to(14.0625 / 8, "1.76") and 3 / 8 == 0.375 and _inf(12.5, 0.375) == 20 and _inf(100, 0.375) == 160 and 8 * 20 == 100 + 3 * 20 == 160, says="\\frac{12.5}{0.625} = 20")
+    # Example 3
+    t0 = math.sqrt(2 / 4.9)
+    rho = math.sqrt(0.75)
+    a("ball", _inf(2, 0.75) == 8 and rounds_to(2 + 2 * (1.5 + 1.125 + 0.84375), "8.94") and 2 + 2 * _inf(1.5, 0.75) == 14 == 2 * 8 - 2 and rounds_to(t0, "0.639") and rounds_to(rho, "0.866") and rounds_to(2 * rho / (1 - rho), "12.93") and rounds_to(t0 * (1 + 2 * rho / (1 - rho)), "8.90") and rounds_to(2 * t0 * rho, "1.107") and rounds_to(2 * t0 * rho**2, "0.958") and rounds_to(0.639 + 1.107 + 0.958, "2.70"), says="8.90 \\text{ seconds}")
+    a("wrong", _inf(1, F(-1, 3)) == F(3, 4) and _inf(1, F(1, 3)) == F(3, 2) and [round(float(sum(F(-1, 3) ** k for k in range(n))), 2) for n in (1, 2, 3)] == [1, 0.67, 0.78], says="1, 0.67, 0.78")
+    # problems
+    a(1, _inf(8, 0.5) == 16 and _inf(1, F(-1, 3)) == F(3, 4) and close(3.3 / 3, 1.1) and close(3.63 / 3.3, 1.1) and _inf(F(2, 3), F(2, 3)) == 2 and _inf(5, F(-1, 5)) == F(25, 6) and rounds_to(25 / 6, "4.17") and [8, 12, 14, 15] == [sum(8 / 2**k for k in range(n)) for n in (1, 2, 3, 4)] and [round(sum((2 / 3) ** k for k in range(1, n + 1)), 2) for n in (1, 2, 3, 4)] == [0.67, 1.11, 1.41, 1.6] and [round(sum(5 * (-0.2) ** k for k in range(n)), 2) for n in (1, 2, 3, 4)] == [5, 4, 4.2, 4.16] and rounds_to(1 - 1 / 3 + 1 / 9 - 1 / 27, "0.74"), says="(f) $$\\tfrac{25}{6}$$")
+    a(2, close(1 - 6 / 15, 0.6) and 10 * 1.5 == 15 and 1 - F(4, 3) == F(-1, 3) and 1 - F(4) / F(3, 2) == F(-5, 3) and _inf(4, F(-1, 3)) == 3 and [round(float(sum(4 * F(-1, 3) ** k for k in range(n))), 2) for n in (1, 2, 3, 4)] == [4, 2.67, 3.11, 2.96], says="(d) There is no such series")
+    a(3, _inf(F(7, 10), F(1, 10)) == F(7, 9) and _inf(F(45, 100), F(1, 100)) == F(5, 11) and _inf(F(23, 1000), F(1, 100)) == F(23, 990) and F(1, 10) + F(23, 990) == F(122, 990) == F(61, 495) and F(24, 10) + _inf(F(9, 100), F(1, 10)) == F(5, 2) and _inf(F(142857, 10**6), F(1, 10**6)) == F(1, 7) and 7 * 142857 == 999999, says="(c) $$\\tfrac{61}{495}$$")
+    a(4, rounds_to(0.5**9, "0.00195") and rounds_to(0.5**10, "0.00098") and _inf(100, 0.9) > 999.99 and rounds_to(math.log(0.001) / math.log(0.9), "65.6") and rounds_to(1000 * 0.9**65, "1.06") and rounds_to(1000 * 0.9**66, "0.96") and rounds_to(math.log(0.01) / math.log(0.999), "4602.9") and close(1 / (1 - 0.999), 1000, 1e-6), says="(c) 4,603 terms")
+    a(5, close(1 + 0.02 + 0.0004, 1.0204) and rounds_to(1 / 0.98, "1.020408") and rounds_to(0.02**3, "0.000008") and rounds_to(1 / 0.98 - 1.0204, "0.000008") and _inf(1, 0.5) == 2 == 1 / (4 - 3.5), says="1.0204, off by 0.000008")
+    a(6, close(_inf(1000, 0.8), 5000) and close(_inf(1000, 0.9), 10000) and rounds_to(math.log(0.05) / math.log(0.8), "13.4") and rounds_to(0.8**13, "0.055") and rounds_to(0.8**14, "0.044") and close(0.2 * 5000, 1000), says="(c) After 14 rounds")
+    a(7, F(5, 6) ** 2 * F(1, 6) == F(25, 216) and F(5, 6) ** 4 * F(1, 6) == F(625, 7776) and _inf(F(1, 6), F(25, 36)) == F(6, 11) and rounds_to(6 / 11, "0.545") and _inf(F(5, 36), F(25, 36)) == F(5, 11) and F(5, 6) * F(6, 11) == F(5, 11) and F(6, 11) == F(1, 6) + F(25, 36) * F(6, 11) and 54 < 100 * 6 / 11 < 55 and 45 < 100 * 5 / 11 < 46, says="(b) $$\\tfrac{6}{11}$$")
+    T = 0.92**2 / (1 - 0.08**2)
+    R = 0.08 + 0.92 * 0.08 * 0.92 / (1 - 0.08**2)
+    a(8, close(0.92**2, 0.8464) and rounds_to(0.92 * 0.08 * 0.08 * 0.92, "0.0054") and close(0.08**2, 0.0064) and rounds_to(T, "0.8519") and rounds_to(0.92 * 0.08 * 0.92, "0.0677") and rounds_to(0.0677 / 0.9936, "0.0681") and rounds_to(R, "0.1481") and close(T + R, 1) and close(T, 23 / 27) and rounds_to(100 * (T - 0.8464), "0.55") and rounds_to(100 * T, "85.2") and rounds_to(100 * R, "14.8"), says="(c) About 85.2%")
+    a(9, close(_inf(5 / 1.08, 1.03 / 1.08), 100) and rounds_to(1.03 / 1.08, "0.954") and rounds_to(1.06 / 1.08, "0.981") and close(5 / (1.08 - 1.06), 250) and rounds_to(5 / 1.08, "4.63") and close(5 / (1.08 - 1.09), -500) and close(5 / 0.01, 500) and [round(5 * 1.03**k / 1.08 ** (k + 1), 2) for k in (0, 1, 2)] == [4.63, 4.42, 4.21] and rounds_to(100 * 0.954**100, "0.9"), says="(b) 250 dollars")
+    a(10, _inf(F(1, 2), F(1, 2)) == 1 and F(1, 16) + F(1, 32) == F(3, 32) and _inf(F(3, 32), F(1, 16)) == F(1, 10) and 0.1 + 0.2 != 0.3 and repr(0.1 + 0.2) == "0.30000000000000004" and rounds_to(3 / 32, "0.0938") and rounds_to(3 / 32 + 3 / 512, "0.0996") and rounds_to(3 / 32 + 3 / 512 + 3 / 8192, "0.09998"), says="0.30000000000000004")
+    a(11, [sum(2**k for k in range(n)) for n in range(1, 7)] == [1, 3, 7, 15, 31, 63] and [sum((-1) ** k for k in range(n)) for n in range(1, 7)] == [1, 0, 1, 0, 1, 0] and _inf(1, F(1, 2)) == 2 and [float(sum(F(1, 2**k) for k in range(n))) for n in (1, 2, 3, 4)] == [1, 1.5, 1.75, 1.875], says="1, 3, 7, 15, 31, 63")
+    area = lambda n: 1 + sum(F(3 * 4 ** (k - 1), 9**k) for k in range(1, n + 1))
+    a(12, [round(3 * (4 / 3) ** n, 2) for n in (0, 1, 2, 3)] == [3, 4, 5.33, 7.11] and rounds_to(math.log(100 / 3) / math.log(4 / 3), "12.2") and 3 * (4 / 3) ** 12 < 100 < 3 * (4 / 3) ** 13 and F(3, 9) == F(1, 3) and F(12, 81) == F(4, 27) and all(F(3 * 4 ** (k - 1), 9**k) == F(1, 3) * F(4, 9) ** (k - 1) for k in N) and 1 + _inf(F(1, 3), F(4, 9)) == F(8, 5) and [round(float(area(n)), 3) for n in (1, 2, 3)] == [1.333, 1.481, 1.547] and rounds_to(float(area(10)), "1.5998"), says="(c) $$\\tfrac85$$")
+    mean = lambda n: sum(k * (5 / 6) ** (k - 1) / 6 for k in range(1, n + 1))
+    a(13, all((1 - x) * sum(k * x ** (k - 1) for k in range(1, n + 1)) == sum(x**k for k in range(n)) - n * x**n for n in N for x in (F(5, 6), F(-1, 3))) and rounds_to(10 * (5 / 6) ** 10, "1.6") and rounds_to(50 * (5 / 6) ** 50, "0.0055") and rounds_to(100 * (5 / 6) ** 100, "0.0000012") and close(mean(3000), 6) and 1 / F(1, 6) ** 2 == 36 and close(1 / 0.02, 50) and rounds_to((5 / 6) ** 6, "0.335") and rounds_to(mean(6), "1.98") and rounds_to(mean(20), "5.32") and rounds_to(mean(100), "5.999999"), says="(c) 6 throws")
+    # the paper and the program
+    a("atari", close(1 / (1 - 0.99), 100) and rounds_to(0.99**50, "0.605") and rounds_to(0.99**500, "0.0066") and rounds_to(math.log(0.01) / math.log(0.99), "458.2") and 60 / 4 == 15 and rounds_to(459 / 15, "31") and close(1 / (1 - 0.9), 10) and rounds_to(math.log(0.01) / math.log(0.9), "43.7") and rounds_to(44 / 15, "3") and rounds_to(100 * 0.9**50, "0.5") and rounds_to(0.99**100, "0.37"), says="458.2")
+    a("program", [round(cans(n), 1) for n in range(1, 7)] == [1000.0, 1700.0, 2190.0, 2533.0, 2773.1, 2941.2] and F(1, 10) + _inf(F(23, 1000), F(1, 100)) == F(61, 495) and F(4, 10) + _inf(F(9, 100), F(1, 10)) == F(1, 2), says="61/495 1/7 1/2")
