@@ -3423,3 +3423,490 @@ def _():
         f.text(p[0] + dx, p[1] + dy, name, "ink", 14, bold=True)
     f.text(ell[0] + 4, ell[1] + 22, "landmark", "muted", 12)
     return f
+
+
+# -- 6.11 adding waves --------------------------------------------------------
+
+
+def _vec(f, p, q, colour="ink", width=2.4, dash=False):
+    """An arrow from the screen point p to the screen point q."""
+    f.line(p[0], p[1], q[0], q[1], colour, width, dash=dash, arrow=True)
+
+
+def _plain(fig, box, xr, yr):
+    """Axes without grid, ticks or names."""
+    return Axes(fig, box, xr, yr, grid=0, ticks=0, xname="", yname="", tick_labels=False)
+
+
+@figure("wav-headphone")
+def _():
+    f = Fig(660, 300, "Two panels, each with three curves over two periods. Left, at 100 hertz: the noise wave, a copy turned upside down that comes 3.6 degrees late and looks like an exact mirror image, and their sum, which is an almost flat line. Right, at 2000 hertz: the upside-down copy comes 72 degrees late, and the sum is a wave a little taller than the noise.")
+    for x0, late, title in ((36, 3.6, "100 Hz: the copy is 3.6° late"), (356, 72, "2000 Hz: the copy is 72° late")):
+        ax = _plain(f, (x0, 44, 262, 190), (0, 720), (-1.5, 1.5))
+        ax.plot(_sin, "path", 1.8, domain=(0, 720))
+        ax.plot(lambda x, late=late: -_sin(x - late), "done", 1.8, domain=(0, 720), dash=True)
+        ax.plot(lambda x, late=late: _sin(x) - _sin(x - late), "warn", 2.8, domain=(0, 720))
+        f.text(x0 + 131, 22, title, "ink", 13, bold=True)
+    for x, colour, label in ((150, "path", "the noise"), (290, "done", "the late copy, upside down"), (510, "warn", "their sum")):
+        f.line(x - 34, 276, x - 8, 276, colour, 2.4, dash=colour == "done")
+        f.text(x, 276, label, colour, 12.5, "start", bold=True)
+    return f
+
+
+@figure("wav-pointwise")
+def _():
+    f = Fig(660, 310, "The graphs of sine x and cosine x from 0 to 360 degrees, both between minus 1 and 1, and a taller third curve, their sum. The sum is marked with dots every 45 degrees: 1, 1.414, 1, 0, minus 1, minus 1.414, minus 1, 0 and 1. Its highest point is at 45 degrees.")
+    ax = Axes(f, (72, 26, 540, 230), (0, 360), (-1.7, 1.7), grid=(45, 0.5), ticks=(45, 1), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(0, 361, 45), -1.7, (-1, 1), 0)
+    ax.plot(_sin, "path", 1.8, domain=(0, 360))
+    ax.plot(_cos, "done", 1.8, domain=(0, 360))
+    ax.plot(lambda x: _sin(x) + _cos(x), "warn", 2.8, domain=(0, 360))
+    for x in range(0, 361, 45):
+        ax.dot(x, _sin(x) + _cos(x), "warn")
+    ax.label(45, 1.414, "1.414 at 45°", "warn", 12.5, "start", dx=10, dy=-6, bold=True)
+    ax.label(100, 0.985, "sin x", "path", 12.5, "start", dx=12, dy=14, bold=True)
+    ax.label(336, 0.914, "cos x", "done", 12.5, "end", dx=-10, dy=-4, bold=True)
+    ax.label(222, -1.41, "the sum", "warn", 12.5, "start", dx=14, dy=10, bold=True)
+    return f
+
+
+@figure("wav-arrows")
+def _():
+    f = Fig(660, 300, "Two drawings of the same bent chain of two arrows of equal length, at the angles x equal to 20 degrees and 70 degrees. The first arrow starts at the centre. The second starts at its tip and stands at a right angle to it. A third arrow runs from the centre straight to the far tip, 45 degrees ahead of the first arrow. A dashed line shows the height of the far tip above the level line. Between the two drawings the whole chain has turned by 50 degrees and kept its shape.")
+    u = 100
+    for cx, x in ((170, 20), (490, 70)):
+        o = (cx, 246)
+        f.line(cx - 150, 246, cx + 150, 246, "muted", 1.2)
+        t1 = _at(o[0], o[1], u, x)
+        t2 = _at(t1[0], t1[1], u, x + 90)
+        side = 1 if x < 45 else -1
+        mx = cx + side * 128
+        f.line(t2[0], t2[1], mx, t2[1], "muted", 1.3, dash=True)
+        f.line(mx, 246, mx, t2[1], "ink", 1.4, arrow=True)
+        f.line(mx, t2[1], mx, 246, "ink", 1.4, arrow=True)
+        _vec(f, o, t1, "path")
+        _vec(f, t1, t2, "done")
+        _vec(f, o, t2, "warn", 2.8)
+        ux, uy = math.cos(math.radians(x)), -math.sin(math.radians(x))
+        _corner(f, t1[0], t1[1], -ux, -uy, uy, -ux, 10, "ink")
+        f.arc(o[0], o[1], 30, x, x + 45, "warn", 1.4)
+        lx, ly = _at(o[0], o[1], 46, x + 22)
+        f.text(lx, ly, "45°", "warn", 12, bold=True)
+        f.arc(o[0], o[1], 54, 0, x, "path", 1.4)
+        lx, ly = _at(o[0], o[1], 68, x / 2)
+        f.text(lx, ly, "x", "path", 13, bold=True)
+        f.dot(o[0], o[1], "ink", 3.5)
+        f.text(cx, 24, f"x = {x}°", "ink", 14, bold=True)
+        f.text((t2[0] + mx) / 2, t2[1] - 11, "sin x + cos x", "ink", 12)
+    for x, colour, label in ((150, "path", "the arrow of sin x"), (310, "done", "the arrow of cos x"), (470, "warn", "the arrow of the sum")):
+        f.line(x - 34, 282, x - 8, 282, colour, 2.6)
+        f.text(x, 282, label, colour, 12.5, "start", bold=True)
+    return f
+
+
+@figure("wav-recipe")
+def _():
+    f = Fig(660, 300, "A right triangle of arrows on a pair of axes. The first arrow runs 3 units to the right from the origin. The second runs 4 units straight up from its tip and ends at the point 3, 4. The closing arrow from the origin to that point has the length 5 and rises at 53.13 degrees. Beside the triangle: R is the root of a squared plus b squared, and phi is the direction of the point a, b.")
+    o, u = (150, 250), 44
+    f.line(110, 250, 400, 250, "muted", 1.2, arrow=True)
+    f.line(150, 280, 150, 40, "muted", 1.2, arrow=True)
+    a, b = (o[0] + 3 * u, o[1]), (o[0] + 3 * u, o[1] - 4 * u)
+    _vec(f, o, a, "path")
+    _vec(f, a, b, "done")
+    _vec(f, o, b, "warn", 2.8)
+    _corner(f, a[0], a[1], -1, 0, 0, -1, 11, "ink")
+    f.arc(o[0], o[1], 40, 0, 53.13, "warn", 1.4)
+    f.text(o[0] + 62, o[1] - 22, "φ = 53.13°", "warn", 12.5, "start", bold=True)
+    f.text((o[0] + a[0]) / 2, o[1] + 18, "a = 3", "path", 13, bold=True)
+    f.text(a[0] + 12, (a[1] + b[1]) / 2, "b = 4", "done", 13, "start", bold=True)
+    f.text((o[0] + b[0]) / 2 - 14, (o[1] + b[1]) / 2 - 12, "R = 5", "warn", 13, "end", bold=True)
+    f.dot(b[0], b[1], "ink", 4)
+    f.text(b[0] + 10, b[1] - 12, "(3, 4)", "ink", 13, "start", bold=True)
+    f.text(440, 110, "R = √(a² + b²)", "ink", 14, "start", bold=True)
+    f.text(440, 140, "φ = the direction of (a, b)", "ink", 14, "start", bold=True)
+    f.text(440, 186, "3 sin x + 4 cos x", "muted", 13, "start")
+    f.text(440, 210, "= 5 sin(x + 53.13°)", "muted", 13, "start")
+    return f
+
+
+@figure("wav-quadrants")
+def _():
+    f = Fig(660, 340, "A pair of axes with four arrows of length 5 from the origin to the points 3, 4 and minus 3, 4 and minus 3, minus 4 and 3, minus 4. Their directions are 53.13 degrees, 126.87 degrees, minus 126.87 degrees and minus 53.13 degrees. A dashed line through the origin joins the points minus 3, 4 and 3, minus 4, which lie opposite each other.")
+    o, u = (330, 170), 30
+    f.line(120, 170, 540, 170, "muted", 1.2, arrow=True)
+    f.line(330, 325, 330, 15, "muted", 1.2, arrow=True)
+    f.line(o[0] - 3 * u, o[1] - 4 * u, o[0] + 3 * u, o[1] + 4 * u, "muted", 1.3, dash=True)
+    for (a, b), colour, label, anchor in (((3, 4), "path", "(3, 4): 53.13°", "start"), ((-3, 4), "compare", "(−3, 4): 126.87°", "end"), ((-3, -4), "done", "(−3, −4): −126.87°", "end"), ((3, -4), "warn", "(3, −4): −53.13°", "start")):
+        p = (o[0] + a * u, o[1] - b * u)
+        _vec(f, o, p, colour)
+        f.dot(p[0], p[1], colour, 4)
+        f.text(p[0] + (10 if a > 0 else -10), p[1] + (-12 if b > 0 else 14), label, colour, 13, anchor, bold=True)
+    f.arc(o[0], o[1], 34, 0, 126.87, "compare", 1.3)
+    f.arc(o[0], o[1], 48, 0, -53.13, "warn", 1.3)
+    f.text(548, 186, "sine part a", "muted", 12, "end")
+    f.text(338, 22, "cosine part b", "muted", 12, "start")
+    return f
+
+
+@figure("wav-triangle")
+def _():
+    f = Fig(660, 310, "A triangle of three arrows. The first has the length 3 and points to the right. The second has the length 5, starts at the tip of the first and rises at 60 degrees to its direction, which is drawn on as a dashed line. The angle inside the triangle at the joint is 120 degrees. The closing arrow from the start to the far tip has the length 7.")
+    o, u = (120, 262), 46
+    a = (o[0] + 3 * u, o[1])
+    b = _at(a[0], a[1], 5 * u, 60)
+    f.line(a[0], a[1], a[0] + 120, a[1], "muted", 1.3, dash=True)
+    _vec(f, o, a, "path")
+    _vec(f, a, b, "done")
+    _vec(f, o, b, "warn", 2.8)
+    f.arc(a[0], a[1], 44, 0, 60, "done", 1.4)
+    f.text(a[0] + 62, a[1] - 26, "δ = 60°", "done", 13, "start", bold=True)
+    f.arc(a[0], a[1], 26, 60, 180, "ink", 1.4)
+    f.text(a[0] - 22, a[1] - 40, "120°", "ink", 13, bold=True)
+    f.text((o[0] + a[0]) / 2, o[1] + 18, "A = 3", "path", 13, bold=True)
+    f.text((a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2 + 4, "B = 5", "done", 13, "start", bold=True)
+    _side(f, o, b, "R = 7", "warn", 16)
+    f.text(480, 120, "R² = A² + B² + 2AB cos δ", "ink", 13.5, "start", bold=True)
+    f.text(480, 146, "= 9 + 25 + 30 · 0.5 = 49", "muted", 13, "start")
+    return f
+
+
+@figure("wav-leftover")
+def _():
+    f = Fig(660, 300, "Left: an arrow that points to the right, and from its tip a second arrow of the same length that points back almost to the start but misses it, because it is turned by a small angle epsilon. A short arrow from the start to the end of the chain is what is left. Right: a graph of what is left of a tone against its frequency, from 0 to 5000 hertz. The curve rises from 0 through 0.063 at 100 hertz, 0.618 at 1000 hertz, the level 1 at 1667 hertz and 1.176 at 2000 hertz to 2 at 5000 hertz.")
+    o = (40, 190)
+    a = (o[0] + 220, o[1])
+    b = _at(a[0], a[1], 220, 180 - 18)
+    _vec(f, o, a, "path")
+    _vec(f, a, b, "done")
+    _vec(f, o, b, "warn", 3)
+    f.arc(a[0], a[1], 120, 162, 180, "ink", 1.3)
+    f.text(a[0] - 136, a[1] - 20, "ε", "ink", 14, bold=True)
+    f.text((o[0] + a[0]) / 2 + 30, o[1] + 18, "the noise", "path", 12.5, bold=True)
+    f.text((a[0] + b[0]) / 2 + 20, (a[1] + b[1]) / 2 - 16, "the late copy", "done", 12.5, bold=True)
+    f.text(o[0] + 4, b[1] - 16, "what is left", "warn", 12.5, "start", bold=True)
+    ax = Axes(f, (372, 30, 250, 214), (0, 5000), (0, 2.2), grid=(1000, 0.5), ticks=(1000, 1), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (1000, 2000, 3000, 4000, 5000), (1, 2), 0, 0)
+    ax.seg(0, 1, 5000, 1, "muted", 1.5, dash=True)
+    ax.plot(lambda v: 2 * _sin(0.018 * v), "warn", 2.8, domain=(0, 5000))
+    for v in (100, 500, 1000, 1667, 2000, 5000):
+        ax.dot(v, 2 * _sin(0.018 * v), "warn")
+    ax.label(100, 0.063, "100 Hz: 0.063", "ink", 11.5, "start", dx=42, dy=-4)
+    ax.label(2000, 1.176, "2000 Hz: 1.176", "ink", 11.5, "end", dx=-10, dy=-10)
+    ax.label(5000, 1, "1: nothing gained", "muted", 11.5, "end", dx=-4, dy=13)
+    f.text(497, 280, "frequency in Hz", "muted", 12)
+    return f
+
+
+@figure("wav-beats")
+def _():
+    f = Fig(660, 330, "Above: two waves of equal height, one with 10 cycles and one with 12 cycles across the picture. Below: their sum. It is twice as tall at the left edge, in the middle and at the right edge, where the two waves are in step, and it shrinks to nothing a quarter and three quarters of the way across, where they are opposite. A dashed outline follows the swelling.")
+    top = _plain(f, (56, 14, 560, 96), (0, 1), (-1.3, 1.3))
+    top.plot(lambda t: _sin(3600 * t), "path", 1.6, domain=(0, 1), samples=900)
+    top.plot(lambda t: _sin(4320 * t), "done", 1.6, domain=(0, 1), samples=900)
+    ax = _plain(f, (56, 138, 560, 160), (0, 1), (-2.4, 2.4))
+    ax.plot(lambda t: 2 * _cos(360 * t), "muted", 1.5, domain=(0, 1), dash=True)
+    ax.plot(lambda t: -2 * _cos(360 * t), "muted", 1.5, domain=(0, 1), dash=True)
+    ax.plot(lambda t: _sin(3600 * t) + _sin(4320 * t), "warn", 2.2, domain=(0, 1), samples=1200)
+    for t, label in ((0.25, "opposite"), (0.75, "opposite")):
+        ax.label(t, -2.4, label, "muted", 12, dy=14)
+    for t, label, anchor in ((0.0, "in step", "start"), (0.5, "in step", "middle"), (1.0, "in step", "end")):
+        ax.label(t, -2.4, label, "ink", 12, anchor, dy=14, bold=True)
+    f.text(62, 122, "10 cycles and 12 cycles", "muted", 12, "start")
+    f.text(610, 122, "their sum", "warn", 12.5, "end", bold=True)
+    return f
+
+
+@figure("wav-circuit")
+def _():
+    f = Fig(660, 320, "Three waves over one period, from 0 to 360 degrees. The voltage across the resistor is a sine wave with the peak 120 at 90 degrees. The voltage across the coil is a cosine wave with the peak 50 at 0 degrees. Their sum is a taller wave with the peak 130 at 67.38 degrees.")
+    ax = Axes(f, (72, 26, 540, 240), (0, 360), (-150, 150), grid=(30, 50), ticks=(90, 50), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(0, 361, 90), -150, (-100, -50, 50, 100), 0)
+    ax.plot(lambda x: 120 * _sin(x), "path", 1.8, domain=(0, 360))
+    ax.plot(lambda x: 50 * _cos(x), "done", 1.8, domain=(0, 360))
+    ax.plot(lambda x: 130 * _sin(x + 22.62), "warn", 2.8, domain=(0, 360))
+    ax.dot(90, 120, "path")
+    ax.dot(67.38, 130, "warn")
+    ax.dot(0, 50, "done")
+    ax.dot(360, 50, "done")
+    ax.label(67.38, 130, "both: 130 V at 67.38°", "warn", 12.5, "start", dx=-30, dy=-14, bold=True)
+    ax.label(128, 124, "resistor: 120 V at 90°", "path", 12.5, "start", bold=True)
+    ax.label(360, 50, "coil: 50 V at 0° and at 360°", "done", 12.5, "end", dx=-24, dy=-16, bold=True)
+    f.text(342, 302, "the angle x of the current; a full turn is 20 ms", "muted", 12)
+    return f
+
+
+def _tide_size(day):
+    """Amplitude of the tide in the made-up harbour, in metres."""
+    return math.sqrt(2.5 + 1.5 * _cos(360 * day / 14.79))
+
+
+@figure("wav-tides")
+def _():
+    f = Fig(660, 310, "A graph of the amplitude of the tide against the day, from day 0 to day 30. The curve starts at 2.0 metres, falls to 1.0 metre after 7.4 days, returns to 2.0 metres at day 14.79 and reaches 2.0 metres again shortly before day 30. Two points are marked: 1.71 metres after 3 days and 1.5 metres after 4.09 days.")
+    ax = Axes(f, (72, 26, 540, 226), (0, 30), (0, 2.4), grid=(5, 0.5), ticks=(5, 0.5), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (5, 10, 15, 20, 25, 30), (0.5, 1, 1.5, 2), 0, 0)
+    ax.seg(0, 2, 30, 2, "muted", 1.3, dash=True)
+    ax.seg(0, 1, 30, 1, "muted", 1.3, dash=True)
+    ax.plot(_tide_size, "path", 2.8, domain=(0, 30))
+    ax.dot(3, _tide_size(3), "warn")
+    ax.dot(4.09, 1.5, "warn")
+    ax.label(3, _tide_size(3), "day 3: 1.71 m", "warn", 12, "start", dx=10, dy=-8, bold=True)
+    ax.label(4.09, 1.5, "day 4.09: 1.5 m", "warn", 12, "start", dx=12, dy=4, bold=True)
+    ax.label(14.79, 2, "spring tide, day 14.79", "ink", 12.5, dy=-12, bold=True)
+    ax.label(7.4, 1, "neap tide", "ink", 12.5, dy=14, bold=True)
+    ax.label(22.2, 1, "neap tide", "ink", 12.5, dy=14, bold=True)
+    f.text(342, 290, "days after the two waves were in phase", "muted", 12)
+    f.text(20, 14, "m", "muted", 12, "start")
+    return f
+
+
+@figure("wav-wheel")
+def _():
+    f = Fig(660, 330, "Two drawings of the same wheel with a mark at its right edge. In both, a heavy spot sits on the rim 126.87 degrees ahead of the mark, up and to the left. In the left drawing the balance weight sits on the opposite side of the centre, 53.13 degrees behind the mark, and a dashed line joins the two through the centre. In the right drawing, the wrong turn, the weight sits on the heavy spot.")
+    r = 112
+    for cx, good in ((178, True), (482, False)):
+        c = (cx, 180)
+        f.circle(c[0], c[1], r, "ink", None, 2)
+        f.circle(c[0], c[1], r - 22, "muted", None, 1)
+        f.dot(c[0], c[1], "ink", 3.5)
+        f.line(c[0], c[1], c[0] + r + 14, c[1], "muted", 1.3)
+        f.line(c[0] + r - 8, c[1], c[0] + r + 8, c[1], "ink", 4)
+        f.text(c[0] + r + 14, c[1] - 14, "mark", "ink", 12, "start", bold=True)
+        h = _at(c[0], c[1], r, 126.87)
+        w = _at(c[0], c[1], r, 306.87)
+        f.line(c[0], c[1], h[0], h[1], "warn", 1.6)
+        f.dot(h[0], h[1], "warn", 7)
+        f.arc(c[0], c[1], 34, 0, 126.87, "warn", 1.4)
+        f.text(c[0] + 26, c[1] - 44, "126.87°", "warn", 12, "start", bold=True)
+        if good:
+            f.line(c[0], c[1], w[0], w[1], "done", 1.6, dash=True)
+            f.rect(w[0] - 7, w[1] - 7, 14, 14, "done", "solid-done", 1)
+            f.text(w[0] + 14, w[1] + 18, "weight", "done", 12.5, "start", bold=True)
+            f.text(h[0] - 12, h[1] - 14, "heavy spot", "warn", 12.5, "end", bold=True)
+            f.text(cx, 24, "right: the weight opposite the heavy spot", "done", 13, bold=True)
+        else:
+            f.rect(h[0] - 18, h[1] - 18, 14, 14, "ink", "solid-ink", 1)
+            f.text(h[0] - 24, h[1] - 22, "weight on the heavy spot", "ink", 12.5, "end", bold=True)
+            f.text(cx, 24, "the wrong turn", "warn", 13, bold=True)
+    return f
+
+
+@figure("wav-threephase")
+def _():
+    f = Fig(660, 290, "Three drawings. Left: three arrows of equal length from one centre, 120 degrees apart, named v1, v2 and v3. Middle: the same three arrows placed tip to tail. They make a triangle with three equal sides and end where they began. Right: the arrow v1 with the arrow of minus v2 on its tip. The closing arrow is 1.732 times as long as each and rises at 30 degrees.")
+    u = 74
+    c = (110, 150)
+    for k, (colour, name) in enumerate((("path", "v1"), ("compare", "v2"), ("done", "v3"))):
+        tip = _at(c[0], c[1], u, -120 * k)
+        _vec(f, c, tip, colour)
+        lx, ly = _at(c[0], c[1], u + 16, -120 * k)
+        f.text(lx, ly, name, colour, 13, bold=True)
+    f.arc(c[0], c[1], 24, -120, 0, "muted", 1.2)
+    f.text(c[0] + 34, c[1] + 26, "120°", "muted", 12)
+    p = (252, 150)
+    for k, colour in enumerate(("path", "compare", "done")):
+        q = _at(p[0], p[1], u, -120 * k)
+        _vec(f, p, q, colour)
+        p = q
+    f.text(289, 132, "v1", "path", 13, bold=True)
+    f.text(324, 190, "v2", "compare", 13, bold=True)
+    f.text(254, 190, "v3", "done", 13, bold=True)
+    f.text(289, 250, "sum: 0", "ink", 13, bold=True)
+    o = (430, 214)
+    a = (o[0] + u, o[1])
+    b = _at(a[0], a[1], u, 60)
+    _vec(f, o, a, "path")
+    _vec(f, a, b, "compare")
+    _vec(f, o, b, "warn", 2.8)
+    f.arc(o[0], o[1], 40, 0, 30, "warn", 1.3)
+    f.text(o[0] + 58, o[1] - 13, "30°", "warn", 12, bold=True)
+    f.text((o[0] + a[0]) / 2, o[1] + 16, "v1", "path", 13, bold=True)
+    f.text(b[0] + 6, (a[1] + b[1]) / 2 + 8, "−v2", "compare", 13, "start", bold=True)
+    f.text(b[0] - 40, b[1] - 12, "v1 − v2", "warn", 13, "end", bold=True)
+    f.text(510, 250, "1.732 times as long", "warn", 13, bold=True)
+    for x, label in ((110, "the three voltages"), (289, "tip to tail"), (510, "between two wires")):
+        f.text(x, 22, label, "ink", 13, bold=True)
+    return f
+
+
+@figure("wav-antennas")
+def _():
+    f = Fig(660, 310, "Two antennas, P on the left and Q on the right, on a level line at the distance d. From each a ray leaves towards a laptop far away, up and to the right, at the angle theta from the line straight ahead. The two rays are parallel. A dashed line from Q meets the ray from P at a right angle. The stretch of the ray from P up to that point is marked: it is the extra path, d times sine theta.")
+    p, q = (250, 262), (390, 262)
+    f.line(190, 262, 450, 262, "muted", 1.2)
+    f.line(p[0], p[1], p[0], 40, "muted", 1.3, dash=True)
+    ep, eq = _at(p[0], p[1], 250, 60), _at(q[0], q[1], 250, 60)
+    _vec(f, p, ep, "path", 2)
+    _vec(f, q, eq, "path", 2)
+    foot = _at(p[0], p[1], 70, 60)
+    f.line(q[0], q[1], foot[0], foot[1], "ink", 1.4, dash=True)
+    f.line(p[0], p[1], foot[0], foot[1], "warn", 4.5)
+    _foot(f, foot, p, ep, 10)
+    f.arc(p[0], p[1], 104, 60, 90, "ink", 1.4)
+    f.text(p[0] + 31, p[1] - 118, "θ", "ink", 14, bold=True)
+    for pt, name in ((p, "P"), (q, "Q")):
+        f.rect(pt[0] - 5, pt[1] - 5, 10, 10, "ink", "solid-ink", 1)
+        f.text(pt[0], pt[1] + 20, name, "ink", 13, bold=True)
+    f.brace(p[0] + 8, q[0] - 8, 282, "d, half a wavelength", "ink")
+    f.text(p[0] - 14, (p[1] + foot[1]) / 2 - 6, "d sin θ", "warn", 13, "end", bold=True)
+    f.text(p[0] - 8, 46, "straight ahead", "muted", 12, "end")
+    f.text(eq[0] + 10, eq[1] + 6, "to the laptop", "path", 12.5, "start", bold=True)
+    return f
+
+
+@figure("wav-ellipse")
+def _():
+    f = Fig(660, 240, "Four small pictures of the trace on the screen. For a phase difference of 0 degrees it is a straight line that rises to the right. For 30 degrees it is a narrow ellipse that leans to the right and crosses the vertical axis at half of its greatest height. For 90 degrees it is a circle. For 150 degrees it is a narrow ellipse that leans to the left.")
+    u = 58
+    for k, delta in enumerate((0, 30, 90, 150)):
+        cx, cy = 90 + 160 * k, 126
+        f.line(cx - 70, cy, cx + 70, cy, "muted", 1.1)
+        f.line(cx, cy + 70, cx, cy - 70, "muted", 1.1)
+        pts = [(cx + u * _sin(t), cy - u * _sin(t + delta)) for t in range(0, 361, 4)]
+        f.poly(pts, "path", None, 2.4)
+        if delta in (30, 150):
+            f.dot(cx, cy - u * 0.5, "warn", 4)
+            f.dot(cx, cy + u * 0.5, "warn", 4)
+            f.line(cx - 66, cy - u, cx + 66, cy - u, "muted", 1, dash=True)
+        f.text(cx, 22, f"δ = {delta}°", "ink", 13.5, bold=True)
+    f.text(330, 226, "dots: the crossings of the vertical axis, at sin δ times the greatest height", "muted", 12)
+    return f
+
+
+@figure("wav-comb")
+def _():
+    f = Fig(660, 310, "A graph of the amplitude at the microphone against the frequency, from 0 to 4000 hertz. The curve swings evenly between 1.8 and 0.2. It is 1.8 at 0, 1000, 2000, 3000 and 4000 hertz, and it has sharp notches down to 0.2 at 500, 1500, 2500 and 3500 hertz. A dashed line at 1 marks the direct sound alone.")
+    ax = Axes(f, (72, 26, 540, 226), (0, 4000), (0, 2.1), grid=(500, 0.5), ticks=(500, 0.5), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (500, 1000, 1500, 2000, 2500, 3000, 3500, 4000), (0.5, 1, 1.5, 2), 0, 0)
+    ax.seg(0, 1, 4000, 1, "muted", 1.4, dash=True)
+    ax.plot(lambda v: math.sqrt(1.64 + 1.6 * _cos(0.36 * v)), "path", 2.8, domain=(0, 4000), samples=800)
+    ax.dot(250, 1.28, "warn")
+    ax.dot(500, 0.2, "warn")
+    ax.dot(1000, 1.8, "warn")
+    ax.label(250, 1.28, "1.28", "warn", 12, "start", dx=10, dy=-4, bold=True)
+    ax.label(500, 0.2, "0.2", "warn", 12, "start", dx=10, dy=2, bold=True)
+    ax.label(1000, 1.8, "1.8", "warn", 12, dy=-12, bold=True)
+    f.text(612, 13, "dashed: the direct sound alone", "muted", 12, "end")
+    f.text(342, 290, "frequency in Hz", "muted", 12)
+    return f
+
+
+@figure("wav-qam")
+def _():
+    f = Fig(660, 360, "Sixteen points in a square pattern on a pair of axes, with the coordinates minus 3, minus 1, 1 and 3 in each direction. Three dashed circles about the origin pass through them: a small one through the four inner points, a middle one through eight points and a large one through the four corners. Dashed border lines run at plus and minus 2. The point 3, 1 is shown again turned by 20 degrees about the origin. It lands at 2.477, 1.966, just below the border at 2.")
+    o, u = (220, 180), 36
+    f.line(40, 180, 400, 180, "muted", 1.2, arrow=True)
+    f.line(220, 350, 220, 12, "muted", 1.2, arrow=True)
+    for v in (-2, 2):
+        f.line(o[0] + v * u, 30, o[0] + v * u, 330, "muted", 1, dash=True)
+        f.line(70, o[1] - v * u, 370, o[1] - v * u, "muted", 1, dash=True)
+    for r, colour in ((math.sqrt(2), "compare"), (math.sqrt(10), "path"), (math.sqrt(18), "done")):
+        f.circle(o[0], o[1], r * u, colour, None, 1.2, dash=True)
+    for a in (-3, -1, 1, 3):
+        for b in (-3, -1, 1, 3):
+            size = a * a + b * b
+            colour = "compare" if size == 2 else "path" if size == 10 else "done"
+            f.dot(o[0] + a * u, o[1] - b * u, colour, 5)
+    f.arc(o[0], o[1], math.sqrt(10) * u, 18.43, 38.43, "warn", 2)
+    t = (o[0] + 2.477 * u, o[1] - 1.966 * u)
+    f.hollow(t[0], t[1], "warn", 5.5)
+    f.text(o[0] + 3 * u + 10, o[1] - u + 14, "(3, 1)", "path", 12, "start", bold=True)
+    f.text(408, 186, "a", "muted", 13, "start")
+    f.text(228, 16, "b", "muted", 13, "start")
+    f.text(440, 70, "three amplitudes", "ink", 13.5, "start", bold=True)
+    for y, colour, label in ((98, "compare", "1.414: 4 bursts"), (122, "path", "3.162: 8 bursts"), (146, "done", "4.243: 4 bursts")):
+        f.dot(448, y, colour, 5)
+        f.text(462, y, label, colour, 13, "start", bold=True)
+    f.hollow(448, 196, "warn", 5.5)
+    f.text(462, 196, "(3, 1) turned by 20°:", "warn", 13, "start", bold=True)
+    f.text(462, 218, "(2.477, 1.966)", "warn", 13, "start", bold=True)
+    f.text(440, 262, "dashed lines: the borders", "muted", 12.5, "start")
+    f.text(440, 282, "between the allowed values", "muted", 12.5, "start")
+    return f
+
+
+@figure("wav-polygon")
+def _():
+    f = Fig(660, 320, "Left: a chain of eight short arrows of equal length. Each is turned 10 degrees to the left of the one before, so the chain bends evenly upwards along a circle. Two dashed lines run from the centre of that circle to the start and to the end of the chain and enclose 80 degrees. The closing arrow from the start to the end is almost as long as the eight arrows together. Right: eight arrows that turn by 45 degrees each. They make a closed octagon.")
+    side = 38
+    r = side / (2 * _sin(5))
+    start = (56, 286)
+    centre = (start[0] + side / 2, start[1] - r * _cos(5))
+    p = start
+    pts = [p]
+    for k in range(8):
+        q = _at(p[0], p[1], side, 10 * k)
+        _vec(f, p, q, "path", 2.2)
+        pts.append(q)
+        p = q
+    f.line(centre[0], centre[1], start[0], start[1], "muted", 1.2, dash=True)
+    f.line(centre[0], centre[1], p[0], p[1], "muted", 1.2, dash=True)
+    f.arc(centre[0], centre[1], 46, -95, -15, "muted", 1.3)
+    f.text(centre[0] + 34, centre[1] + 56, "80°", "muted", 12.5, bold=True)
+    f.dot(centre[0], centre[1], "muted", 3)
+    _vec(f, start, p, "warn", 2.8)
+    _side(f, start, p, "7.38", "warn", -18)
+    f.text(150, 304, "N = 8, δ = 10°", "ink", 13, bold=True)
+    side = 54
+    p = (455, 262)
+    for k in range(8):
+        q = _at(p[0], p[1], side, 45 * k)
+        _vec(f, p, q, "path", 2.2)
+        p = q
+    f.text(482, 304, "N = 8, δ = 45°: the chain closes", "ink", 13, bold=True)
+    return f
+
+
+@figure("wav-sidebands")
+def _():
+    f = Fig(660, 340, "Above: a fast wave whose height swells and shrinks slowly between 0.5 and 1.5, with a dashed outline. Below: a frequency axis with three vertical lines. The tall middle line stands at 1000 kilohertz and has the height 1. Two short lines at 995 and at 1005 kilohertz have the height 0.25 each.")
+    ax = _plain(f, (56, 14, 560, 150), (0, 2), (-1.7, 1.7))
+    ax.plot(lambda t: 1 + 0.5 * _cos(360 * t), "muted", 1.5, domain=(0, 2), dash=True)
+    ax.plot(lambda t: -1 - 0.5 * _cos(360 * t), "muted", 1.5, domain=(0, 2), dash=True)
+    ax.plot(lambda t: (1 + 0.5 * _cos(360 * t)) * _sin(360 * 14 * t), "path", 1.8, domain=(0, 2), samples=1400)
+    ax.label(0, 1.5, "1.5", "muted", 11.5, "end", dx=-6)
+    ax.label(0.5, 0.5, "0.5", "muted", 11.5, dy=-11)
+    base = 300
+    f.line(120, base, 560, base, "ink", 1.5, arrow=True)
+    for x, height, label, colour in ((230, 0.25, "995 kHz", "compare"), (330, 1, "1000 kHz", "path"), (430, 0.25, "1005 kHz", "compare")):
+        f.line(x, base, x, base - 96 * height, colour, 5)
+        f.text(x, base + 16, label, "ink", 12, bold=True)
+        if height == 1:
+            f.text(x + 10, base - 90, "1", colour, 12.5, "start", bold=True)
+        else:
+            f.text(x, base - 96 * height - 12, "0.25", colour, 12.5, bold=True)
+    f.text(560, base + 16, "frequency", "muted", 12, "end")
+    f.text(120, 190, "the same signal as three steady waves", "ink", 13, "start", bold=True)
+    return f
+
+
+@figure("wav-ligo")
+def _():
+    f = Fig(660, 320, "A sketch of the detector. A laser on the left sends a beam to the right to a beam splitter in the middle. From there one arm of 4 kilometres continues to the right to a mirror, and a second arm of 4 kilometres goes straight up to another mirror. Below the splitter sits the light sensor. Beside the sketch, two long arrows point in almost opposite directions, and a very short arrow shows what is left of their sum.")
+    s = (250, 190)
+    f.rect(30, 172, 70, 36, "ink", None, 1.5, r=4)
+    f.text(65, 190, "laser", "ink", 12.5, bold=True)
+    f.line(100, 190, 430, 190, "path", 2.4)
+    f.line(250, 190, 250, 42, "path", 2.4)
+    f.line(250, 190, 250, 262, "warn", 1.6, dash=True)
+    f.line(232, 208, 268, 172, "ink", 3)
+    f.line(430, 170, 430, 210, "ink", 5)
+    f.line(230, 42, 270, 42, "ink", 5)
+    f.rect(226, 262, 48, 30, "ink", None, 1.5, r=4)
+    f.text(250, 277, "sensor", "ink", 12, bold=True)
+    f.text(s[0] - 14, s[1] + 26, "splitter", "ink", 12, "end")
+    f.text(440, 190, "mirror", "ink", 12, "start")
+    f.text(250, 26, "mirror", "ink", 12)
+    f.text(340, 176, "arm, 4 km", "path", 12.5, bold=True)
+    f.text(262, 110, "arm, 4 km", "path", 12.5, "start", bold=True)
+    o = (490, 110)
+    a = (o[0] + 130, o[1])
+    b = _at(a[0], a[1], 130, 180 - 7)
+    _vec(f, o, a, "path", 2.2)
+    _vec(f, a, b, "done", 2.2)
+    f.line(o[0], o[1], b[0], b[1], "warn", 4)
+    f.text(555, 70, "the two returning waves", "ink", 12.5, bold=True)
+    f.text(o[0] - 8, o[1] - 8, "what is left", "warn", 12.5, "end", bold=True)
+    f.text(555, 150, "in the real detector the gap", "muted", 12)
+    f.text(555, 168, "is 14 parts in a billion", "muted", 12)
+    return f

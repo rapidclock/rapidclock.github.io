@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/right-triangles/
   - /math/trigonometry/trigonometric-equations/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/adding-waves/
 ---
 
 ## The problem
