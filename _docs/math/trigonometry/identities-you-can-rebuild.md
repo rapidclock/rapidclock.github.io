@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/inverse-trigonometric-functions/
   - /math/trigonometry/sine-waves/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/angle-sums/
 ---
 
 ## The problem

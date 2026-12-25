@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from . import Axes, Fig, figure, n, show  # noqa: F401
+from . import Axes, Fig, figure, n, show
 
 
 def _at(cx, cy, r, deg):
@@ -2049,4 +2049,421 @@ def _():
     ax.dot(25, _cosine_run(25), "ink", "pass 25: 0.0073", dx=-10, dy=7, anchor="end", size=12)
     ax.label(35, 0, "passes through the training data", "muted", 12.5, dy=32)
     ax.label(0, 0.06, "learning rate", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    return f
+
+
+# ----- 6.8 angle sums -----
+
+
+def _turn(x, y, deg):
+    """The point (x, y) turned by deg about the origin, counter-clockwise."""
+    c, s = _cos(deg), _sin(deg)
+    return x * c - y * s, x * s + y * c
+
+
+def _jet(theta):
+    """The distance in metres of a jet of 12 m/s at the angle theta, in degrees."""
+    return 144 / 9.81 * _sin(2 * theta)
+
+
+def _motor_power(ms):
+    """The power in watts of the motor of Example 1 at the time ms, in milliseconds."""
+    return 650 - 812.5 * _cos(36 * ms - 36.87)
+
+
+def _box(f, cx, cy, w, h, lines, colour="ink", fill=None):
+    """A rounded box round (cx, cy) with one or two lines of text."""
+    f.rect(cx - w / 2, cy - h / 2, w, h, colour, fill, 1.4, r=6)
+    if len(lines) == 1:
+        f.text(cx, cy, lines[0], colour, 12.5, bold=True)
+    else:
+        f.text(cx, cy - 9, lines[0], colour, 12.5, bold=True)
+        f.text(cx, cy + 9, lines[1], colour, 11.5)
+
+
+@figure("asum-photo")
+def _():
+    f = Fig(660, 330, "A sketch, not to scale. A grey rectangle stands for the photo before the turn and a blue rectangle for the photo after a turn by 30 degrees against the clock about its centre. A pixel at 120, 50 moves along an arc of radius 130 to the place 78.92, 103.30. The angle between its old and its new direction is 30 degrees.")
+    cx, cy, w, h, k = 290, 168, 128, 96, 0.5
+    f.rect(cx - w, cy - h, 2 * w, 2 * h, "muted", None, 1.4)
+    corners = [_turn(sx * w, sy * h, 30) for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+    f.poly([(cx + x, cy - y) for x, y in corners], "path", None, 1.8, closed=True)
+    px, py = cx + 120 * k, cy - 50 * k
+    qx, qy = cx + 78.92 * k, cy - 103.30 * k
+    f.line(cx, cy, px, py, "muted", 1.4)
+    f.line(cx, cy, qx, qy, "path", 1.6)
+    f.arc(cx, cy, 130 * k, 22.62, 52.62, "warn", 1.8)
+    f.arc(cx, cy, 34, 22.62, 52.62, "ink", 1.3)
+    f.text(cx + 42, cy - 27, "30°", "ink", 12)
+    f.dot(cx, cy, "ink", 3.5)
+    f.text(cx - 8, cy + 12, "centre", "muted", 11.5, "end")
+    f.dot(px, py, "muted", 5)
+    f.dot(qx, qy, "path", 5)
+    f.text(px + 8, py + 4, "(120, 50)", "muted", 12, "start", bold=True)
+    f.text(qx - 16, qy + 12, "(78.92, 103.30)", "path", 12, "end", bold=True)
+    f.text((cx + px) / 2 + 10, (cy + py) / 2 + 13, "130", "muted", 11.5)
+    f.text(506, 60, "before the turn", "muted", 12.5, "start")
+    f.line(478, 60, 500, 60, "muted", 1.6)
+    f.text(506, 82, "after the turn", "path", 12.5, "start")
+    f.line(478, 82, 500, 82, "path", 1.8)
+    f.text(478, 110, "not to scale", "muted", 11.5, "start")
+    return f
+
+
+@figure("asum-grid")
+def _():
+    f = Fig(660, 318, "Two grids of squares with the same corner. The grey grid lies level. The blue grid is the grey one turned by the angle beta, 30 degrees. The arrow from the corner to 1, 0 has turned to cos beta, sin beta, and the arrow to 0, 1 has turned to minus sin beta, cos beta. The point 3, 2 of the grey grid has moved with the sheet: it is reached by 3 steps along the first blue arrow and 2 steps along the second.")
+    ox, oy, u, b = 236, 272, 50, 30
+    for i in range(5):
+        f.line(ox + i * u, oy, ox + i * u, oy - 3 * u, "muted", 0.8)
+    for j in range(4):
+        f.line(ox, oy - j * u, ox + 4 * u, oy - j * u, "muted", 0.8)
+
+    def at(x, y):
+        tx, ty = _turn(x, y, b)
+        return ox + tx * u, oy - ty * u
+
+    for i in range(5):
+        f.line(*at(i, 0), *at(i, 3), "path", 1.0)
+    for j in range(4):
+        f.line(*at(0, j), *at(4, j), "path", 1.0)
+    f.line(ox, oy, *at(3, 0), "warn", 2.6)
+    f.line(*at(3, 0), *at(3, 2), "warn", 2.6)
+    f.line(ox, oy, ox + u, oy, "muted", 2.6, arrow=True)
+    f.line(ox, oy, ox, oy - u, "muted", 2.6, arrow=True)
+    f.line(ox, oy, *at(1, 0), "ink", 2.8, arrow=True)
+    f.line(ox, oy, *at(0, 1), "ink", 2.8, arrow=True)
+    f.arc(ox, oy, 40, 0, b, "ink", 1.3)
+    bx, by = _at(ox, oy, 54, 14)
+    f.text(bx, by, "β", "ink", 13)
+    f.hollow(ox + 3 * u, oy - 2 * u, "muted", 5)
+    hx, hy = at(3, 2)
+    f.dot(hx, hy, "warn", 5)
+    sx, sy = at(1.5, 0)
+    f.text(sx + 18, sy + 16, "3 steps", "warn", 12, "start")
+    tx, ty = at(3, 1)
+    f.text(tx + 12, ty + 4, "2 steps", "warn", 12, "start")
+    f.text(ox - 36, oy - 28, "(−sin β, cos β)", "ink", 12.5, "end", bold=True)
+    f.text(ox + 30, oy + 26, "(cos β, sin β)", "ink", 12.5, "start", bold=True)
+    f.line(ox + 52, oy + 17, at(1, 0)[0] + 2, at(1, 0)[1] + 6, "ink", 0.9)
+    f.hollow(482, 196, "muted", 5)
+    f.text(494, 196, "the point (3, 2) before", "muted", 12, "start")
+    f.dot(482, 218, "warn", 5)
+    f.text(494, 218, "the point (3, 2) after", "warn", 12, "start", bold=True)
+    f.text(476, 250, "grey: the sheet before the turn", "muted", 12, "start")
+    f.text(476, 270, "blue: the sheet turned by β", "path", 12, "start")
+    return f
+
+
+@figure("asum-stack")
+def _():
+    f = Fig(660, 306, "A drawing for alpha 35 degrees and beta 25 degrees. From the point O a line rises at the angle alpha to the point Q, at the distance cos beta. From Q a line of length sin beta goes at a right angle to the point P, which lies at the distance 1 from O and at the angle alpha plus beta. The height of P is in two pieces: the height of Q, sin alpha cos beta, 0.5198, and the rise from Q to P, cos alpha sin beta, 0.3462. Together 0.8660, the sine of 60 degrees.")
+    ox, oy, k = 60, 270, 240
+    px, py = ox + 0.5 * k, oy - 0.8660 * k
+    qx, qy = ox + 0.7424 * k, oy - 0.5198 * k
+    f.line(ox, oy, ox + 250, oy, "muted", 1.2)
+    ex, ey = _at(ox, oy, 262, 35)
+    f.line(qx, qy, ex, ey, "muted", 1.0, dash=True)
+    f.line(px, qy, qx, qy, "muted", 1.1, dash=True)
+    f.line(qx, qy, qx, oy, "compare", 1.3, dash=True)
+    f.line(px, oy, px, qy, "compare", 3.2)
+    f.line(px, qy, px, py, "warn", 3.2)
+    f.line(ox, oy, px, py, "muted", 1.4)
+    f.line(ox, oy, qx, qy, "ink", 2.2)
+    f.line(qx, qy, px, py, "path", 2.2)
+    ux, uy = -math.cos(math.radians(35)), math.sin(math.radians(35))
+    vx, vy = -math.sin(math.radians(35)), -math.cos(math.radians(35))
+    _corner(f, qx, qy, ux, uy, vx, vy, 10)
+    f.arc(ox, oy, 46, 0, 35, "ink", 1.3)
+    f.text(ox + 58, oy - 16, "α", "ink", 13)
+    f.arc(ox, oy, 70, 35, 60, "path", 1.3)
+    f.text(ox + 62, oy - 62, "β", "path", 13)
+    f.arc(px, py, 30, 270, 305, "ink", 1.2)
+    f.text(px + 12, py + 44, "α", "ink", 12)
+    f.dot(ox, oy, "ink", 3.5)
+    f.dot(qx, qy, "ink", 4)
+    f.dot(px, py, "path", 4.5)
+    f.text(ox - 10, oy + 4, "O", "ink", 13, "end", bold=True)
+    f.text(qx + 12, qy + 4, "Q", "ink", 13, "start", bold=True)
+    f.text(px - 6, py - 12, "P", "path", 13, bold=True)
+    mx, my = (ox + qx) / 2, (oy + qy) / 2
+    f.text(mx + 60, my - 10, "cos β", "ink", 12)
+    f.text((px + qx) / 2 + 22, (py + qy) / 2 - 6, "sin β", "path", 12)
+    f.text((ox + px) / 2 - 14, (oy + py) / 2 - 6, "1", "muted", 12)
+    lx = 350
+    f.text(lx, 52, "The height of P is sin(α + β).", "ink", 13, "start", bold=True)
+    f.line(lx, 84, lx + 22, 84, "compare", 3.2)
+    f.text(lx + 30, 84, "the height of Q: sin α cos β = 0.5198", "compare", 12.5, "start")
+    f.line(lx, 110, lx + 22, 110, "warn", 3.2)
+    f.text(lx + 30, 110, "from Q up to P: cos α sin β = 0.3462", "warn", 12.5, "start")
+    f.text(lx, 140, "Together 0.8660, which is sin 60°.", "ink", 12.5, "start")
+    f.text(lx, 182, "Sideways: cos α cos β = 0.7424 to the", "muted", 12, "start")
+    f.text(lx, 200, "right, then sin α sin β = 0.2424 back.", "muted", 12, "start")
+    f.text(lx, 218, "That leaves 0.5, which is cos 60°.", "muted", 12, "start")
+    return f
+
+
+@figure("asum-slopes")
+def _():
+    f = Fig(660, 262, "Two straight lines from one point. The steeper one, the roof, rises 9 for a run of 12, the slope three quarters, at 36.87 degrees. The flatter one, the dormer, rises 5 for the same run, the slope five twelfths, at 22.62 degrees. The angle between them is 14.25 degrees, and its tangent is 16 over 63.")
+    ox, oy, u = 70, 232, 22
+    rx = ox + 12 * u
+    f.line(ox, oy, rx + 30, oy, "muted", 1.2, dash=True)
+    f.line(rx, oy, rx, oy - 9 * u, "muted", 1.2, dash=True)
+    f.line(ox, oy, rx, oy - 9 * u, "ink", 2.4)
+    f.line(ox, oy, rx, oy - 5 * u, "path", 2.4)
+    f.arc(ox, oy, 96, 0, 22.62, "path", 1.3)
+    f.text(ox + 122, oy - 20, "22.62°", "path", 12)
+    f.arc(ox, oy, 168, 22.62, 36.87, "warn", 2.0)
+    wx, wy = _at(ox, oy, 186, 29.7)
+    f.text(wx, wy, "φ", "warn", 13.5, bold=True)
+    f.text((ox + rx) / 2, oy + 16, "12", "muted", 12.5)
+    f.text(rx + 10, oy - 2.5 * u, "5", "path", 12.5, "start")
+    f.text(rx + 10, oy - 7 * u, "9 in all", "ink", 12.5, "start")
+    f.text(ox + 150, oy - 142, "roof, slope 3/4", "ink", 12.5, "end", bold=True)
+    f.text(rx - 8, oy - 42, "dormer, slope 5/12", "path", 12.5, "end", bold=True)
+    f.text(430, 70, "tan φ comes from the slopes:", "ink", 12.5, "start")
+    f.text(430, 96, "(3/4 − 5/12) over (1 + 3/4 · 5/12)", "ink", 12.5, "start")
+    f.text(430, 122, "= 16/63 = 0.2540", "ink", 12.5, "start", bold=True)
+    f.text(430, 152, "so φ = 14.25°", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("asum-double")
+def _():
+    f = Fig(660, 318, "A graph of the distance of the jet in metres against its angle from 0 to 90 degrees. The curve rises from 0 to a peak of 14.68 metres at 45 degrees and falls back to 0 in the same shape. A level line at 8 metres cuts it at 16.51 and at 73.49 degrees. The points at 30 and 60 degrees are both at 12.71 metres.")
+    ax = Axes(f, (72, 28, 540, 226), (0, 90), (0, 16), grid=(15, 4), ticks=(15, 4), xname="", yname="", tick_labels=False)
+    for v in range(0, 91, 15):
+        ax.label(v, 0, f"{v}°", "muted", 11, dy=14)
+    for v in (4, 8, 12, 16):
+        ax.label(0, v, str(v), "muted", 11, "end", dx=-8)
+    ax.seg(45, 0, 45, _jet(45), "muted", 1.2, dash=True)
+    ax.seg(0, 8, 90, 8, "warn", 1.3, dash=True)
+    ax.plot(_jet, "path", 2.8, domain=(0, 90))
+    ax.dot(45, _jet(45), "ink", "45°: 14.68 m", dx=10, dy=-10, size=12.5)
+    ax.dot(16.51, 8, "warn", "16.51°", dx=9, dy=13, size=12)
+    ax.dot(73.49, 8, "warn", "73.49°", dx=-9, dy=13, anchor="end", size=12)
+    ax.dot(30, _jet(30), "ink", "30°: 12.71 m", dx=-9, dy=-8, anchor="end", size=12)
+    ax.dot(60, _jet(60), "ink", "60°: 12.71 m", dx=9, dy=-8, size=12)
+    ax.label(45, 0, "angle of the jet", "muted", 12.5, dy=34)
+    ax.label(0, 16, "distance in m", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    return f
+
+
+@figure("asum-square")
+def _():
+    f = Fig(660, 306, "A graph from 0 to 360 degrees with two curves. The sine wave swings once between minus 1 and 1 about 0. Its square swings twice between 0 and 1 about the dashed midline at one half, and never goes below 0. It is 0 where the sine is 0 and 1 where the sine is 1 or minus 1.")
+    ax = Axes(f, (72, 26, 540, 222), (0, 360), (-1.2, 1.2), grid=(45, 0.5), ticks=(90, 0.5), xname="", yname="", tick_labels=False)
+    for v in range(0, 361, 90):
+        ax.label(v, -1.2, f"{v}°", "muted", 11, dy=14)
+    for v in (-1, -0.5, 0.5, 1):
+        ax.label(0, v, _minus(v), "muted", 11, "end", dx=-8)
+    ax.seg(0, 0.5, 360, 0.5, "warn", 1.3, dash=True)
+    ax.plot(_sin, "muted", 2.0, domain=(0, 360))
+    ax.plot(lambda x: _sin(x) ** 2, "path", 2.9, domain=(0, 360))
+    ax.label(180, 0.5, "midline ½", "warn", 12, dy=-10)
+    ax.label(228, -0.86, "sin x", "muted", 12.5, "end")
+    ax.label(98, 1.0, "sin² x", "path", 13, "start", dx=6, dy=-8, bold=True)
+    return f
+
+
+@figure("asum-product")
+def _():
+    f = Fig(660, 356, "Two graphs over one second. The upper one shows the product of a wave of 5 hertz and a wave of 3 hertz: a wiggly curve whose size grows and shrinks. The lower one shows the two waves that add up to it: a slow wave of 2 hertz and a fast wave of 8 hertz, each with the amplitude one half.")
+    two = 2 * math.pi
+    top = Axes(f, (72, 22, 540, 128), (0, 1), (-1.1, 1.1), grid=(0.25, 0.5), ticks=(0.25, 0.5), xname="", yname="", tick_labels=False)
+    for v in (-1, 0, 1):
+        top.label(0, v, _minus(v), "muted", 11, "end", dx=-8)
+    top.plot(lambda t: math.cos(two * 5 * t) * math.cos(two * 3 * t), "ink", 2.4, domain=(0, 1), samples=600)
+    top.label(0.25, 1.1, "5 Hz times 3 Hz", "ink", 12.5, dy=13, bold=True)
+    low = Axes(f, (72, 182, 540, 128), (0, 1), (-1.1, 1.1), grid=(0.25, 0.5), ticks=(0.25, 0.5), xname="", yname="", tick_labels=False)
+    for v in (-1, 0, 1):
+        low.label(0, v, _minus(v), "muted", 11, "end", dx=-8)
+    for v in (0, 0.25, 0.5, 0.75, 1):
+        low.label(v, -1.1, show(v), "muted", 11, dy=14)
+    low.plot(lambda t: 0.5 * math.cos(two * 8 * t), "warn", 1.8, domain=(0, 1), samples=600)
+    low.plot(lambda t: 0.5 * math.cos(two * 2 * t), "path", 2.8, domain=(0, 1), samples=400)
+    low.label(1, 1.1, "half of 8 Hz", "warn", 12.5, "end", dx=-8, dy=13, bold=True)
+    low.label(0, 1.1, "half of 2 Hz", "path", 12.5, "start", dx=10, dy=13, bold=True)
+    low.label(0.5, -1.1, "time in seconds", "muted", 12.5, dy=34)
+    return f
+
+
+@figure("asum-family")
+def _():
+    f = Fig(660, 318, "A chart of boxes joined by arrows. At the top the two sum formulas, with their differences. Arrows lead from it to four boxes: the turning rule, by multiplying with r; the tangent of a sum, by dividing; the double angle, by setting beta equal to alpha; and products into sums, by adding and subtracting. From the double angle an arrow leads to lowering a power, by solving for the square, and from there to the half angle, by writing theta over 2 for alpha.")
+    _box(f, 330, 40, 290, 50, ["sin(α ± β) and cos(α ± β)", "the sum formulas; −β gives the differences"], "path", "active")
+    row = 148
+    xs = (86, 246, 412, 574)
+    names = (["the turning rule", "x′, y′ from x, y"], ["tangent of a sum", "angle between slopes"], ["double angle", "sin 2α, cos 2α"], ["products into sums", "sin α cos β and others"])
+    moves = ("times r", "divide", "β = α", "add, subtract")
+    starts = (230, 300, 360, 430)
+    for x, lines, move, sx in zip(xs, names, moves, starts):
+        _box(f, x, row, 150, 46, lines)
+        f.line(sx, 65, x, row - 23, "muted", 1.4, arrow=True)
+        mx, my = (sx + x) / 2, (65 + row - 23) / 2
+        f.text(mx + (16 if x > 330 else -16), my - 2, move, "muted", 11.5, "start" if x > 330 else "end")
+    _box(f, 412, 262, 150, 46, ["lowering a power", "sin² α, cos² α"])
+    f.line(412, row + 23, 412, 262 - 23, "muted", 1.4, arrow=True)
+    f.text(404, (row + 262) / 2, "solve for the square", "muted", 11.5, "end")
+    _box(f, 586, 262, 132, 46, ["half angle", "sign by the quadrant"])
+    f.line(487, 262, 520, 262, "muted", 1.4, arrow=True)
+    f.text(503, 232, "θ/2 for α", "muted", 11.5)
+    return f
+
+
+@figure("asum-power")
+def _():
+    f = Fig(660, 372, "Two graphs over 20 milliseconds. The upper one shows the voltage as a sine wave and the current as a sine wave of the same period that runs about 2 milliseconds behind it. The lower one shows their product, the power: a wave with two periods in the same time, between minus 162.5 and 1462.5 watts, about the dashed average of 650 watts. It is below 0 from 0 to 2.05 milliseconds and again from 10 to 12.05 milliseconds.")
+    top = Axes(f, (78, 22, 534, 118), (0, 20), (-1.2, 1.5), grid=(2.5, 0.5), ticks=(5, 1), xname="", yname="", tick_labels=False)
+    for v in (-1, 0, 1):
+        top.label(0, v, _minus(v), "muted", 11, "end", dx=-8)
+    top.plot(lambda t: _sin(18 * t), "ink", 2.4, domain=(0, 20))
+    top.plot(lambda t: _sin(18 * t - 36.87), "path", 2.4, domain=(0, 20))
+    top.label(3.4, 1.26, "voltage", "ink", 12.5, bold=True)
+    top.label(9.4, 1.26, "current", "path", 12.5, bold=True)
+    top.label(20, 1.26, "each as a share of its peak", "muted", 11.5, "end", dx=-8)
+    low = Axes(f, (78, 176, 534, 150), (0, 20), (-400, 2000), grid=(2.5, 400), ticks=(5, 400), xname="", yname="", tick_labels=False)
+    for v in (-400, 0, 400, 800, 1200, 1600):
+        low.label(0, v, _minus(v), "muted", 11, "end", dx=-8)
+    for v in (0, 5, 10, 15, 20):
+        low.label(v, -400, str(v), "muted", 11, dy=14)
+    low.seg(0, 0, 20, 0, "ink", 1.2)
+    low.seg(0, 650, 20, 650, "warn", 1.3, dash=True)
+    low.plot(_motor_power, "path", 2.8, domain=(0, 20))
+    low.label(11, 650, "average 650 W", "warn", 12, dy=12, bold=True)
+    low.label(6.02, 1462.5, "1462.5 W", "ink", 11.5, dy=-10)
+    low.label(1.02, -162.5, "−162.5 W", "ink", 11.5, "start", dx=8, dy=13)
+    low.label(11.02, -162.5, "below 0", "ink", 11.5, "start", dx=8, dy=13)
+    low.label(10, -400, "time in milliseconds", "muted", 12.5, dy=34)
+    low.label(0, 2000, "power in W", "ink", 12.5, "start", dx=8, dy=12, bold=True)
+    return f
+
+
+@figure("asum-mixer")
+def _():
+    f = Fig(660, 300, "Two lines of frequency from 0 to 240 megahertz, one above the other. On the upper line, before the mixer, stand the wanted station at 98.5, the radio's own wave at 109.2 and the image at 119.9. A shaded strip marks the FM band from 87.5 to 108, and the image lies outside it. On the lower line, after the mixer, both the station and the image have landed on 10.7. Their sums lie at 207.7 and 229.1.")
+    x0, k, ya, yb = 46, 2.4, 112, 236
+
+    def x(freq):
+        return x0 + freq * k
+
+    for y in (ya, yb):
+        f.line(x0, y, x(240) + 14, y, "ink", 1.3, arrow=True)
+        for v in range(0, 241, 50):
+            f.line(x(v), y - 4, x(v), y + 4, "ink", 1.1)
+            f.text(x(v), y + 16, str(v), "muted", 11)
+    f.rect(x(87.5), ya - 12, x(108) - x(87.5), 12, "muted", "active", 0.8)
+    f.text(x(87.5) - 6, ya - 6, "FM band", "muted", 11.5, "end")
+    f.line(x(98.5), ya, x(10.7), yb - 52, "ink", 1.0, dash=True)
+    f.line(x(119.9), ya, x(10.7) + 3, yb - 52, "warn", 1.0, dash=True)
+    f.line(x(98.5), ya, x(207.7), yb - 34, "ink", 1.0, dash=True)
+    f.line(x(119.9), ya, x(229.1), yb - 34, "warn", 1.0, dash=True)
+    f.line(x(98.5), ya, x(98.5), ya - 46, "ink", 3)
+    f.line(x(109.2), ya, x(109.2), ya - 76, "path", 3)
+    f.line(x(119.9), ya, x(119.9), ya - 46, "warn", 3)
+    f.text(x(98.5) - 7, ya - 50, "station 98.5", "ink", 12, "end", bold=True)
+    f.text(x(109.2), ya - 86, "the radio's own wave, 109.2", "path", 12, bold=True)
+    f.text(x(119.9) + 7, ya - 50, "image 119.9", "warn", 12, "start", bold=True)
+    f.line(x(10.7) - 1.5, yb, x(10.7) - 1.5, yb - 50, "ink", 3)
+    f.line(x(10.7) + 1.5, yb, x(10.7) + 1.5, yb - 50, "warn", 3)
+    f.line(x(207.7), yb, x(207.7), yb - 32, "ink", 3)
+    f.line(x(229.1), yb, x(229.1), yb - 32, "warn", 3)
+    f.text(x(10.7) + 12, yb - 30, "10.7: both land here", "ink", 12, "start", bold=True)
+    f.text(x(207.7) - 6, yb - 13, "207.7", "ink", 11.5, "end")
+    f.text(x(229.1) + 6, yb - 13, "229.1", "warn", 11.5, "start")
+    f.text(x(240) + 14, ya - 14, "before the mixer", "muted", 12, "end")
+    f.text(x(240) + 14, yb + 34, "after the mixer, in MHz", "muted", 12, "end")
+    return f
+
+
+@figure("asum-gear")
+def _():
+    f = Fig(660, 300, "Two unit circles. The left one is the motor shaft: one point at 0.28, minus 0.96, which is the angle minus 73.74 degrees and also 286.26 degrees. The right one is the arm: two points at opposite ends of a diameter, 0.8, minus 0.6 at minus 36.87 degrees and minus 0.8, 0.6 at 143.13 degrees.")
+    r = 96
+    for cx, title in ((168, "the motor shaft: θ"), (476, "the arm: θ/2")):
+        _unit(f, cx, 160, r, 18, names=False)
+        f.text(cx, 22, title, "ink", 13, bold=True)
+    cx, cy = 168, 160
+    px, py = _at(cx, cy, r, -73.74)
+    f.line(cx, cy, px, py, "path", 2.2)
+    f.dot(px, py, "path", 5)
+    f.text(px + 10, py + 12, "(0.28, −0.96)", "path", 12.5, "start", bold=True)
+    f.arc(cx, cy, 30, -73.74, 0, "ink", 1.3)
+    f.text(cx + 46, cy + 30, "−73.74°", "ink", 11.5, "start")
+    f.arc(cx, cy, 40, 0, 286.26, "muted", 1.2)
+    lx, ly = _at(cx, cy, 66, 140)
+    f.text(lx, ly, "286.26°", "muted", 11.5)
+    cx = 476
+    ax_, ay_ = _at(cx, cy, r, -36.87)
+    bx_, by_ = _at(cx, cy, r, 143.13)
+    f.line(ax_, ay_, bx_, by_, "muted", 1.2, dash=True)
+    f.line(cx, cy, ax_, ay_, "path", 2.2)
+    f.line(cx, cy, bx_, by_, "warn", 2.2)
+    f.dot(ax_, ay_, "path", 5)
+    f.dot(bx_, by_, "warn", 5)
+    f.text(ax_ + 12, ay_ + 14, "(0.8, −0.6)", "path", 12.5, "start", bold=True)
+    f.text(ax_ + 12, ay_ + 31, "−36.87°", "path", 11.5, "start")
+    f.text(bx_ - 12, by_ - 30, "(−0.8, 0.6)", "warn", 12.5, "end", bold=True)
+    f.text(bx_ - 12, by_ - 13, "143.13°", "warn", 11.5, "end")
+    f.line(290, 160, 350, 160, "muted", 1.4, arrow=True)
+    f.text(320, 146, "halved", "muted", 12)
+    return f
+
+
+@figure("asum-arm")
+def _():
+    f = Fig(660, 290, "A robot arm from the side. The upper arm, 0.50 metres long, rises from the shoulder at the angle alpha, 40 degrees, to the elbow. The forearm, 0.40 metres long, goes on from the elbow in a direction that is beta, 30 degrees, steeper than the upper arm, to the hand. A dashed line r joins the shoulder and the hand.")
+    ox, oy, k = 96, 256, 300
+    ex, ey = ox + 0.3830 * k, oy - 0.3214 * k
+    hx, hy = ox + 0.5198 * k, oy - 0.6973 * k
+    f.line(ox, oy, ox + 250, oy, "muted", 1.2, dash=True)
+    dx, dy = _at(ex, ey, 84, 40)
+    f.line(ex, ey, dx, dy, "muted", 1.2, dash=True)
+    f.line(ox, oy, hx, hy, "warn", 1.4, dash=True)
+    f.line(ox, oy, ex, ey, "ink", 4)
+    f.line(ex, ey, hx, hy, "path", 4)
+    f.arc(ox, oy, 54, 0, 40, "ink", 1.3)
+    f.text(ox + 68, oy - 22, "α = 40°", "ink", 12, "start")
+    f.arc(ex, ey, 46, 40, 70, "path", 1.3)
+    f.text(dx + 7, dy - 2, "β = 30°", "path", 12, "start")
+    for x, y, c in ((ox, oy, "ink"), (ex, ey, "ink"), (hx, hy, "path")):
+        f.dot(x, y, c, 5)
+    f.text(ox - 10, oy + 14, "shoulder", "ink", 12, "end")
+    f.text(ex + 12, ey + 14, "elbow", "ink", 12, "start")
+    f.text(hx + 10, hy - 6, "hand", "path", 12.5, "start", bold=True)
+    f.text(ox + 0.7 * (ex - ox) + 10, oy + 0.7 * (ey - oy) + 17, "0.50 m", "ink", 12, "start")
+    f.text(ex + 0.75 * (hx - ex) + 12, ey + 0.75 * (hy - ey), "0.40 m", "path", 12, "start")
+    f.text((ox + hx) / 2 - 14, (oy + hy) / 2 - 12, "*r*", "warn", 13, "end")
+    f.text(410, 96, "The forearm points in the", "muted", 12.5, "start")
+    f.text(410, 116, "direction α + β = 70°.", "muted", 12.5, "start")
+    return f
+
+
+@figure("asum-cordic")
+def _():
+    f = Fig(660, 312, "A drawing of the five steps. The point starts at 1, 0 on the unit circle. It jumps to 1, 1 at 45 degrees, then to 1.5, 0.5 at 18.4 degrees, then to 1.375, 0.875 at 32.5 degrees, and on to two more points that lie ever closer to the dashed line of 30 degrees, on alternating sides. Every point lies further from the centre than the one before. The last one lies near the dashed arc of radius 1.6457.")
+    ox, oy, k = 70, 282, 200
+    f.line(ox, oy, ox + 370, oy, "muted", 1.2)
+    f.line(ox, oy, ox, oy - 250, "muted", 1.2)
+    f.arc(ox, oy, k, 0, 62, "muted", 1.2)
+    f.arc(ox, oy, 1.6457 * k, 8, 52, "muted", 1.1)
+    tx, ty = _at(ox, oy, 1.95 * k, 30)
+    f.line(ox, oy, tx, ty, "warn", 1.3, dash=True)
+    f.text(tx + 6, ty - 2, "30°", "warn", 13, "start", bold=True)
+    pts = [(1, 0), (1, 1), (1.5, 0.5), (1.375, 0.875), (1.484375, 0.703125), (1.440430, 0.795898)]
+    pix = [(ox + x * k, oy - y * k) for x, y in pts]
+    for i in range(len(pix) - 1):
+        f.line(*pix[i], *pix[i + 1], "path", 1.6)
+    f.dot(*pix[0], "ink", 4.5)
+    for p in pix[1:]:
+        f.dot(*p, "path", 4)
+    f.text(pix[0][0] + 4, pix[0][1] + 16, "start (1, 0)", "ink", 12, "start")
+    f.text(pix[1][0] - 10, pix[1][1] - 6, "step 0: (1, 1)", "path", 12, "end")
+    f.text(pix[2][0] + 10, pix[2][1] + 8, "step 1: (1.5, 0.5)", "path", 12, "start")
+    f.text(pix[3][0] - 4, pix[3][1] - 14, "step 2", "path", 12)
+    f.text(pix[4][0] + 10, pix[4][1] + 11, "step 3", "path", 12, "start")
+    f.text(pix[5][0] + 12, pix[5][1] - 1, "step 4", "path", 12, "start")
+    f.text(ox + k - 36, oy - 46, "radius 1", "muted", 11.5, "end")
+    f.text(ox + 1.6457 * k * 0.99 + 8, oy - 1.6457 * k * 0.139 - 4, "radius 1.6457", "muted", 11.5, "start")
     return f

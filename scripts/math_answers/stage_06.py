@@ -697,3 +697,155 @@ def _(a):
     # the code section
     gap, day = max((abs(left(n) - right(n)), n) for n in range(1, 366))
     a("code", rounds_to(gap, "0.1009") and day == 81 and close(math.sin(1e-8) / (1 + math.cos(1e-8)), 5e-9) and (1 - math.cos(1e-8)) / math.sin(1e-8) == 0 and all(close(sqrt(1 - cos(x) ** 2), abs(sin(x))) for x in angles) and not all(close(math.sin(x - pi / 2), math.cos(x)) for x in (0.3, 1.0, 2.0)), says="0.1009 degrees on day 81")
+
+
+# ----- 6.8 angle sums -----
+
+
+@page(S + "angle-sums/")
+def _(a):
+    rad, deg, pi, sqrt = math.radians, math.degrees, math.pi, math.sqrt
+    angles = (-250, -91, -20, 7, 35, 50, 130, 200, 250, 340, 415)
+    pairs = [(x, y) for x in angles for y in (-130, -40, 15, 25, 77, 160, 290)]
+
+    def sin(x):
+        return math.sin(rad(x))
+
+    def cos(x):
+        return math.cos(rad(x))
+
+    def tan(x):
+        return math.tan(rad(x))
+
+    def atan(x):
+        return deg(math.atan(x))
+
+    def turn(x, y, b):
+        return x * cos(b) - y * sin(b), x * sin(b) + y * cos(b)
+
+    def same(p, q):
+        return close(p[0], q[0], abs_=1e-9) and close(p[1], q[1], abs_=1e-9)
+
+    # the opening: one pixel of the photo
+    ang = deg(math.atan2(50, 120))
+    a("opening", close(math.hypot(120, 50), 130) and 4000 * 3000 == 12_000_000 and 4 * 12 == 48 and _all(((ang, "22.62"), (22.62 + 30, "52.62"), (cos(52.62), "0.6071"), (sin(52.62), "0.7946"), (130 * 0.6071, "78.92"), (130 * 0.7946, "103.30"), (cos(30), "0.8660"), (0.8660 * 120, "103.92"), (0.5 * 50, "25"), (103.92 - 25, "78.92"), (0.5 * 120, "60"), (0.8660 * 50, "43.30"), (60 + 43.30, "103.30"), (sin(22.62), "0.3846"), (0.3846 + 0.5, "0.8846"))) and same(turn(120, 50, 30), (130 * cos(ang + 30), 130 * sin(ang + 30))), says="The same place, from four multiplications.")
+    # Step 1
+    a("step1", close(sin(30), 0.5) and close(sin(150), 0.5) and close(sin(180), 0, abs_=1e-12) and rounds_to(sin(60), "0.866") and cos(30) > 0 > cos(150), says="The new height needs both old coordinates.")
+    # Step 2: the turning rule
+    pts = ((120, 50), (3, 2), (-4, 1.5), (0.3, -7), (-2, -2))
+    a("turning", all(same(turn(x, y, b), (math.hypot(x, y) * cos(deg(math.atan2(y, x)) + b), math.hypot(x, y) * sin(deg(math.atan2(y, x)) + b))) for x, y in pts for b in angles) and all(same(turn(x, y, 0), (x, y)) and same(turn(x, y, 90), (-y, x)) and same(turn(x, y, 180), (-x, -y)) and same(turn(x, y, -40), (x * cos(40) + y * sin(40), -x * sin(40) + y * cos(40))) for x, y in pts) and same(turn(1, 0, 30), (cos(30), sin(30))) and same(turn(0, 1, 30), (-sin(30), cos(30))), says="and it is the rule of the photo editor")
+    # Step 3
+    a("sum", all(close(cos(x + y), cos(x) * cos(y) - sin(x) * sin(y), abs_=1e-12) and close(sin(x + y), sin(x) * cos(y) + cos(x) * sin(y), abs_=1e-12) for x, y in pairs) and _all((((sqrt(6) + sqrt(2)) / 4, "0.9659"), ((sqrt(6) - sqrt(2)) / 4, "0.2588"), (sin(75), "0.9659"), (cos(75), "0.2588"), (0.9659**2, "0.9330"), (0.2588**2, "0.0670"), (0.9330 + 0.0670, "1"), (sin(35) * cos(25), "0.5198"), (cos(35) * sin(25), "0.3462"), (0.5198 + 0.3462, "0.8660"), (cos(35) * cos(25), "0.7424"), (sin(35) * sin(25), "0.2424"), (0.7424 - 0.2424, "0.5"))) and close(sqrt(2) / 2 * sqrt(3) / 2 + sqrt(2) / 2 / 2, (sqrt(6) + sqrt(2)) / 4), says="These are the **sum formulas**.")
+    # Step 4
+    a("difference", all(close(cos(x - y), cos(x) * cos(y) + sin(x) * sin(y), abs_=1e-12) and close(sin(x - y), sin(x) * cos(y) - cos(x) * sin(y), abs_=1e-12) for x, y in pairs) and all(close(cos(x) ** 2 + sin(x) ** 2, 1) and close(sin(x + 90), cos(x), abs_=1e-12) and close(cos(x + 180), -cos(x), abs_=1e-12) and close(sin(90 - x), cos(x), abs_=1e-12) for x in angles) and not close(cos(50) ** 2 - sin(50) ** 2, 1), says="**Set β equal to α.**")
+    # Step 5
+    ok = [(x, y) for x, y in pairs if abs(cos(x)) > 0.05 and abs(cos(y)) > 0.05 and abs(cos(x + y)) > 0.05 and abs(cos(x - y)) > 0.05]
+    phi = (F(3, 4) - F(5, 12)) / (1 + F(3, 4) * F(5, 12))
+    a("tangent", len(ok) > 30 and all(close(tan(x + y), (tan(x) + tan(y)) / (1 - tan(x) * tan(y)), rel=1e-9) and close(tan(x - y), (tan(x) - tan(y)) / (1 + tan(x) * tan(y)), rel=1e-9) for x, y in ok) and phi == F(16, 63) and F(3, 4) - F(5, 12) == F(1, 3) and 1 + F(3, 4) * F(5, 12) == F(21, 16) and _all(((16 / 63, "0.2540"), (atan(16 / 63), "14.25"), (atan(3 / 4), "36.87"), (atan(5 / 12), "22.62"), (36.87 - 22.62, "14.25"), (0.2 / 0.99, "0.2020"), (1 / 0.75, "1.333"), (1 - 0.1 * 0.1, "0.99"))) and close(1 + 2 * -0.5, 0), says="**slopes do not add**")
+    # Step 6
+    table = {15: ("11.591", "0.633", "7.34"), 30: ("10.392", "1.223", "12.71"), 45: ("8.485", "1.730", "14.68"), 60: ("6.000", "2.119", "12.71"), 75: ("3.106", "2.363", "7.34")}
+    a("double", all(close(sin(2 * x), 2 * sin(x) * cos(x), abs_=1e-12) and close(cos(2 * x), cos(x) ** 2 - sin(x) ** 2, abs_=1e-12) and close(cos(2 * x), 2 * cos(x) ** 2 - 1, abs_=1e-12) and close(cos(2 * x), 1 - 2 * sin(x) ** 2, abs_=1e-12) for x in angles) and all(close(tan(2 * x), 2 * tan(x) / (1 - tan(x) ** 2), rel=1e-9) for x in (7, 35, 50, 130, 200)) and rounds_to(2 * 0.5 * 0.8660, "0.8660") and all(rounds_to(12 * cos(th), v) and rounds_to(2 * 12 * sin(th) / 9.81, tm) and rounds_to(float(v) * float(tm), d) and rounds_to(144 * sin(2 * th) / 9.81, d) for th, (v, tm, d) in table.items()) and all(144 * sin(2 * th) / 9.81 <= 144 / 9.81 + 1e-12 for th in range(91)) and close(sin(2 * 16.51), sin(2 * 73.49), rel=1e-9) and close(16.51 + 73.49, 90), says="So the best angle is 45°, for every speed.")
+    # Step 7
+    mean = sum(sin(k + 0.5) ** 2 for k in range(360)) / 360
+    a("squares", all(close(cos(x) ** 2, 0.5 * (1 + cos(2 * x)), abs_=1e-12) and close(sin(x) ** 2, 0.5 * (1 - cos(2 * x)), abs_=1e-12) and close(0.5 * (1 + cos(x)), cos(x / 2) ** 2, abs_=1e-12) and close(abs(cos(x / 2)), sqrt((1 + cos(x)) / 2), abs_=1e-12) and close(abs(sin(x / 2)), sqrt((1 - cos(x)) / 2), abs_=1e-12) for x in angles) and all(close(tan(x / 2), sin(x) / (1 + cos(x)), rel=1e-9) and close(tan(x / 2), (1 - cos(x)) / sin(x), rel=1e-9) for x in (-250, -91, 7, 35, 50, 130, 200)) and close(mean, 0.5) and _all((((1 - 0.8660) / 2, "0.0670"), (sqrt(0.0670), "0.2588"), (sin(15), "0.2588"), (0.5 / 1.8660, "0.268"), (tan(15), "0.268"), (1 + 0.8660, "1.8660"))), says="**The square of a sine wave is again a wave.**")
+    # Step 8
+    ts = (0, 0.013, 0.1, 0.27, 0.5, 0.81)
+    two = 2 * pi
+    a("products", all(close(sin(x) * cos(y), 0.5 * (sin(x + y) + sin(x - y)), abs_=1e-12) and close(cos(x) * cos(y), 0.5 * (cos(x - y) + cos(x + y)), abs_=1e-12) and close(sin(x) * sin(y), 0.5 * (cos(x - y) - cos(x + y)), abs_=1e-12) for x, y in pairs) and all(close(math.cos(two * 5 * t) * math.cos(two * 3 * t), 0.5 * math.cos(two * 2 * t) + 0.5 * math.cos(two * 8 * t), abs_=1e-12) for t in ts) and _all(((cos(50), "0.6428"), (cos(10), "0.9848"), (0.6428 * 0.9848, "0.6330"), (cos(40), "0.7660"), (0.5 * (0.7660 + 0.5), "0.6330"), (5 - 3, "2"), (5 + 3, "8"))), says="**Multiplying two waves moves their frequencies.**")
+    a("table", all(close(tan(x) * cos(x), sin(x), abs_=1e-12) for x in (7, 35, 50)) and close(sin(40) * cos(40), 0.5 * sin(80)) and close(cos(40) ** 2 - sin(40) ** 2, cos(80)), says="a half angle, with the sign from the quadrant")
+    # the proof from the chord
+    a("proof", all(close((cos(x) - cos(y)) ** 2 + (sin(x) - sin(y)) ** 2, 2 - 2 * (cos(x) * cos(y) + sin(x) * sin(y)), abs_=1e-12) and close((cos(x - y) - 1) ** 2 + sin(x - y) ** 2, 2 - 2 * cos(x - y), abs_=1e-12) and close(sin(x + y), cos((90 - x) - y), abs_=1e-12) for x, y in pairs), says="No step asked where the two angles lie.")
+
+    # Example 1: the power of a motor
+    def volt(ms):
+        return 325 * sin(18 * ms)
+
+    def amp(ms):
+        return 5.0 * sin(18 * ms - 36.87)
+
+    def power(ms):
+        return 650 - 812.5 * cos(36 * ms - 36.87)
+
+    grid = [k / 50 for k in range(1001)]
+    a("ex1", all(close(volt(ms) * amp(ms), power(ms), abs_=0.05) for ms in grid) and _all(((325 * 5.0, "1625"), (1625 / 2, "812.5"), (cos(36.87), "0.8"), (812.5 * 0.8, "650"), (650 - 812.5, "-162.5"), (650 + 812.5, "1462.5"), (36.87 / 18, "2.05"), (90 - 36.87, "53.13"), (sin(53.13), "0.8"), (5.0 * 0.8, "4.0"), (325 * 4.0, "1300"), (180 - 36.87, "143.13"), (cos(143.13), "-0.8"), (650 + 812.5 * 0.8, "1300"), (18 * 5, "90"), (360 / 18, "20"), (1000 / 10, "100"))) and all((power(ms) < 0) == (0 < ms % 10 < 36.87 / 18) for ms in grid if abs(ms % 10) > 0.01 and abs(ms % 10 - 36.87 / 18) > 0.01) and all(close(1625 * sin(x) ** 2, 812.5 - 812.5 * cos(2 * x), abs_=1e-9) for x in angles) and close(power(3.3), power(13.3)), says="(b) 650 W. (c) 100 times a second, between −162.5 W and 1462.5 W.")
+    # Example 2: the mixer
+    a("ex2", _all(((109.2 - 98.5, "10.7"), (109.2 + 98.5, "207.7"), (101.3 + 10.7, "112.0"), (119.9 - 109.2, "10.7"), (119.9 + 109.2, "229.1"), (2 * 10.7, "21.4"), (87.5 + 21.4, "108.9"), (108 - 87.5, "20.5"), (90 + 2 * 5, "100"), (98.5 * 3.6, "354.6"), (109.2 * 3.6, "393.12"), (10.7 * 3.6, "38.52"), (207.7 * 3.6, "747.72"), (cos(354.6), "0.9956"), (cos(393.12), "0.8375"), (0.9956 * 0.8375, "0.8338"), (cos(38.52), "0.7824"), (cos(747.72), "0.8852"), (0.5 * (0.7824 + 0.8852), "0.8338"), (360 * 0.01, "3.6"))) and 87.5 + 21.4 > 108 and 2 * 10.7 > 108 - 87.5 and 87.5 < 90 + 2 * 5 < 108 and all(close(math.cos(two * 98.5 * t) * math.cos(two * 109.2 * t), 0.5 * math.cos(two * 10.7 * t) + 0.5 * math.cos(two * 207.7 * t), abs_=1e-9) and close(math.cos(two * 119.9 * t) * math.cos(two * 109.2 * t), 0.5 * math.cos(two * 10.7 * t) + 0.5 * math.cos(two * 229.1 * t), abs_=1e-9) for t in ts), says="(c) 10.7 MHz again, and 229.1 MHz, so it is heard as well.")
+    # Example 3: the gearbox
+    th = deg(math.atan2(-0.96, 0.28))
+    a("ex3", _all((((1 + 0.28) / 2, "0.64"), (sqrt(0.64), "0.8"), ((1 - 0.28) / 2, "0.36"), (sqrt(0.36), "0.6"), (th, "-73.74"), (th + 360, "286.26"), (th / 2, "-36.87"), ((th + 360) / 2, "143.13"), (cos(th / 2), "0.8"), (sin(th / 2), "-0.6"), (cos((th + 360) / 2), "-0.8"), (sin((th + 360) / 2), "0.6"), (0.64 - 0.36, "0.28"), (2 * 0.8 * -0.6, "-0.96"), (2 * -0.8 * 0.6, "-0.96"), (2 * 0.8 * 0.6, "0.96"), (atan(0.6 / 0.8), "36.87"))) and close(0.28**2 + 0.96**2, 1) and close(143.13 - -36.87, 180), says="(c) Two, opposite each other: −36.87°, with $$(0.8, -0.6)$$, and 143.13°, with $$(-0.8, 0.6)$$.")
+    a("mistakes", rounds_to(2 * sin(60), "1.73") and close(cos(0), 1) and close(sin(90), 1) and close(sin(180) / 2, 0, abs_=1e-12) and rounds_to((0.5 + 0.5) / (1 - 0.25), "1.33") and same(turn(1, 0, 90), (0, 1)), says="A slope of 0.5 on a slope of 0.5 is 1.33 and not 1.")
+
+    # problems
+    r2, r3, r6 = sqrt(2), sqrt(3), sqrt(6)
+    a(1, _all((((r6 - r2) / 4, "0.2588"), (sin(15), "0.2588"), ((r2 - r6) / 4, "-0.2588"), (cos(105), "-0.2588"), (2 + r3, "3.732"), (tan(75), "3.732"), (sin(195), "-0.2588"), (cos(255), "-0.2588"), (2 - r3, "0.2679"), (tan(15), "0.2679"), ((2 + r3) * (2 - r3), "1"))) and close((r3 + 1) / (r3 - 1), (r3 + 1) ** 2 / 2) and close((r3 - 1) / (r3 + 1), (r3 - 1) ** 2 / 2) and close((1 + 1 / r3) / (1 - 1 / r3), 2 + r3), says="(c) $$2 + \\sqrt3 \\approx 3.732$$. (f) $$2 - \\sqrt3 \\approx 0.2679$$.")
+    sa, ca, sb, cb = F(5, 13), F(12, 13), F(15, 17), F(-8, 17)
+    al, be = deg(math.asin(5 / 13)), 180 - deg(math.asin(15 / 17))
+    a(2, sa**2 + ca**2 == 1 and sb**2 + cb**2 == 1 and sa * cb + ca * sb == F(140, 221) and ca * cb - sa * sb == F(-171, 221) and sa * cb - ca * sb == F(-220, 221) and ca * cb + sa * sb == F(-21, 221) and (F(5, 12) - F(15, 8)) / (1 + F(5, 12) * F(15, 8)) == F(-140, 171) and F(5, 12) - F(15, 8) == F(-35, 24) and 1 + F(5, 12) * F(15, 8) == F(171, 96) and 13 * 17 == 221 and 140**2 + 171**2 == 221**2 == 48841 and 220**2 + 21**2 == 48841 and 140**2 == 19600 and 171**2 == 29241 and 220**2 == 48400 and _all(((al, "22.62"), (be, "118.07"), (22.62 + 118.07, "140.69"), (sin(140.69), "0.6335"), (140 / 221, "0.6335"))) and 90 < al + be < 180 and -180 < al - be < -90, says="(b) $$\\tfrac{140}{221}$$ and $$-\\tfrac{171}{221}$$, second quadrant.")
+    t3 = 180 - deg(math.asin(0.28))
+    a(3, _all(((0.28**2, "0.0784"), (1 - 0.0784, "0.9216"), (-sqrt(0.9216), "-0.96"), (2 * 0.28 * -0.96, "-0.5376"), (1 - 2 * 0.0784, "0.8432"), (-0.5376 / 0.8432, "-0.6376"), (2 * 0.8432**2 - 1, "0.4220"), ((-0.96) ** 3, "-0.884736"), (4 * -0.884736 + 2.88, "-0.6589"), (3 * 0.96, "2.88"), (t3, "163.74"), (2 * t3, "327.48"), (3 * t3, "491.22"), (491.22 - 360, "131.22"), (cos(131.22), "-0.659"), (cos(3 * t3), "-0.6589"), (cos(4 * t3), "0.4220"), (sin(2 * t3), "-0.5376"))) and all(close(cos(3 * x), 4 * cos(x) ** 3 - 3 * cos(x), abs_=1e-12) for x in angles) and 270 < 2 * t3 < 360, says="(a) −0.96. (b) −0.5376, 0.8432 and −0.6376. (c) The fourth. (d) 0.4220.")
+    a(4, _all(((sqrt(2 - r2) / 2, "0.3827"), (sin(22.5), "0.3827"), (sqrt(2 + r2) / 2, "0.9239"), (cos(22.5), "0.9239"), (r2 - 1, "0.4142"), (tan(22.5), "0.4142"), (0.3827**2, "0.1465"), (0.9239**2, "0.8536"), (0.1465 + 0.8536, "1.0001"), (sin(30) ** 4, "0.0625"), (0.375 - 0.5 * 0.5 + 0.125 * -0.5, "0.0625"))) and close(r2 / (2 + r2), r2 - 1) and all(close(cos(3 * x) ** 2, 0.5 * (1 + cos(6 * x)), abs_=1e-12) and close(sin(x) ** 2 * cos(x) ** 2, (1 - cos(4 * x)) / 8, abs_=1e-12) and close(0.5 * cos(x) ** 2 * sin(x) ** 2, sin(2 * x) ** 2 / 8, abs_=1e-12) and close(sin(x) ** 4, 3 / 8 - cos(2 * x) / 2 + cos(4 * x) / 8, abs_=1e-12) for x in angles) and close(sin(90) ** 2 / 8, 1 / 8) and close(sum(sin(k + 0.5) ** 4 for k in range(360)) / 360, 3 / 8), says="(d) 45°, one eighth.")
+    a(5, all(close(sin(5 * x) * cos(3 * x), 0.5 * (sin(8 * x) + sin(2 * x)), abs_=1e-12) and close(sin(x) * sin(x), 0.5 * (1 - cos(2 * x)), abs_=1e-12) for x in angles) and close(cos(75) * cos(15), 0.25) and close(sin(75) * sin(15), 0.25) and _all((((r3 + r2) / 4, "0.7866"), (sin(52.5) * cos(7.5), "0.7866"), (sin(52.5), "0.7934"), (cos(7.5), "0.9914"), (0.7934 * 0.9914, "0.7866"), (440 - 3, "437"), (440 + 3, "443"))) and all(close(2 * math.cos(two * 440 * t) * math.cos(two * 3 * t), math.cos(two * 437 * t) + math.cos(two * 443 * t), abs_=1e-9) for t in ts), says="(d) $$\\tfrac{\\sqrt3 + \\sqrt2}{4} \\approx 0.7866$$. (e) 437 Hz and 443 Hz.")
+    cafe = turn(250, 600, 30)
+    stat = turn(-400, 300, 30)
+    a(6, _all(((250 * 0.8660, "216.5"), (600 * 0.5, "300"), (216.5 - 300, "-83.5"), (250 * 0.5, "125"), (600 * 0.8660, "519.6"), (125 + 519.6, "644.6"), (-400 * 0.8660, "-346.4"), (300 * 0.5, "150"), (-346.4 - 150, "-496.4"), (300 * 0.8660, "259.8"), (-200 + 259.8, "59.8"), (cafe[0], "-83.5"), (cafe[1], "644.6"), (stat[0], "-496.4"), (stat[1], "59.8"), (math.hypot(250, 600), "650"), (83.5**2 + 644.6**2, "422481"), (sqrt(422481), "650.0"), (496.4**2 + 59.8**2, "249989"), (sqrt(249989), "500.0"), (math.hypot(400, 300), "500"), (atan(83.5 / 644.6), "7.38"), (deg(math.atan2(250, 600)), "22.62"), (30 - 22.62, "7.38"), (cos(20), "0.9397"), (sin(20), "0.3420"), (-83.5 * 0.9397, "-78.46"), (644.6 * 0.3420, "220.45"), (-78.46 - 220.45, "-298.9"), (-83.5 * 0.3420, "-28.56"), (644.6 * 0.9397, "605.73"), (-28.56 + 605.73, "577.2"), (cos(50), "0.6428"), (sin(50), "0.7660"), (250 * 0.6428, "160.7"), (600 * 0.7660, "459.6"), (160.7 - 459.6, "-298.9"), (250 * 0.7660, "191.5"), (600 * 0.6428, "385.7"), (191.5 + 385.7, "577.2"), (deg(math.atan2(-400, 300)), "-53.13"), (30 - -53.13, "83.13"))) and same(turn(*cafe, 20), turn(250, 600, 50)) and same(turn(*turn(3, -2, 77), 130), turn(3, -2, 207)), says="(c) 7.38° to the left. (d) $$(-298.9, 577.2)$$ both ways. (e) With the clock.")
+    hx, hy = 0.5 * cos(40) + 0.4 * cos(70), 0.5 * sin(40) + 0.4 * sin(70)
+    a(7, _all(((0.50 * cos(40), "0.3830"), (0.50 * sin(40), "0.3214"), (0.40 * cos(70), "0.1368"), (0.40 * sin(70), "0.3759"), (0.3830 + 0.1368, "0.5198"), (0.3214 + 0.3759, "0.6973"), (hx, "0.5198"), (hy, "0.6973"), (cos(40), "0.7660"), (sin(40), "0.6428"), (0.7660 * 0.8660, "0.6634"), (0.6428 * 0.5, "0.3214"), (0.6634 - 0.3214, "0.3420"), (0.6428 * 0.8660, "0.5567"), (0.7660 * 0.5, "0.3830"), (0.5567 + 0.3830, "0.9397"), (cos(70), "0.3420"), (sin(70), "0.9397"), (2 * 0.50 * 0.40, "0.40"), (0.25 + 0.16 + 0.40 * 0.8660, "0.7564"), (sqrt(0.7564), "0.8697"), (math.hypot(hx, hy), "0.8697"), (0.70**2, "0.49"), ((0.49 - 0.41) / 0.40, "0.2"), (deg(math.acos(0.2)), "78.46"), (0.5198**2 + 0.6973**2, "0.7564"), (sqrt(0.25 + 0.16 + 0.40), "0.90"), (sqrt(0.25 + 0.16 - 0.40), "0.10"))) and all(close(math.hypot(0.5 * cos(x) + 0.4 * cos(x + y), 0.5 * sin(x) + 0.4 * sin(x + y)) ** 2, 0.41 + 0.4 * cos(y), abs_=1e-12) for x, y in pairs), says="(c) r = 0.8697 m. (d) 78.46°, or −78.46°.")
+
+    def wave(kind, f, t):
+        return math.sin(two * f * t) if kind == "s" else math.cos(two * f * t)
+
+    def signal(t):
+        return 3 * wave("s", 5, t) + 2 * wave("s", 8, t)
+
+    def mean_with(kind, f):
+        return sum(signal((k + 0.5) / 2000) * wave(kind, f, (k + 0.5) / 2000) for k in range(2000)) / 2000
+
+    a(8, all(close(signal(t) * wave("s", 5, t), 1.5 - 1.5 * wave("c", 10, t) + wave("c", 3, t) - wave("c", 13, t), abs_=1e-9) and close(signal(t) * wave("s", 8, t), 1.5 * wave("c", 3, t) - 1.5 * wave("c", 13, t) + 1 - wave("c", 16, t), abs_=1e-9) and close(signal(t) * wave("s", 6, t), 1.5 * wave("c", 1, t) - 1.5 * wave("c", 11, t) + wave("c", 2, t) - wave("c", 14, t), abs_=1e-9) and close(signal(t) * wave("c", 5, t), 1.5 * wave("s", 10, t) + wave("s", 13, t) + wave("s", 3, t), abs_=1e-9) for t in ts) and close(mean_with("s", 5), 1.5, abs_=1e-9) and close(mean_with("s", 8), 1, abs_=1e-9) and close(mean_with("s", 6), 0, abs_=1e-9) and close(mean_with("c", 5), 0, abs_=1e-9) and _all(((360 * 5 * 0.05, "90"), (360 * 8 * 0.05, "144"), (sin(144), "0.5878"), (3 + 2 * 0.5878, "4.1756"), (cos(54), "0.5878"), (-cos(234), "0.5878"), (1.5 + 1.5 + 0.5878 + 0.5878, "4.1756"), (360 * 10 * 0.05, "180"), (360 * 3 * 0.05, "54"), (360 * 13 * 0.05, "234"), (2 * 1.5, "3"))), says="(c) Average 1, amplitude 2. (d) Average 0: no 6 Hz. (e) Average 0, although the tone is there.")
+
+    def view(d, lo=0.8, hi=2.0):
+        return atan(hi / d) - atan(lo / d)
+
+    best = max((view(d / 1000), d / 1000) for d in range(300, 4000))
+    kick = max((view(d / 100, 10, 15.6), d / 100) for d in range(100, 6000))
+    a(9, all(close(tan(view(d)), 1.2 * d / (d * d + 1.6), rel=1e-9) and d + 1.6 / d >= 2 * sqrt(1.6) - 1e-12 for d in (0.5, 0.8, 1.1, 1.265, 1.5, 2, 5)) and _all(((1.2 * 1.5, "1.8"), (2.25 + 1.6, "3.85"), (1.8 / 3.85, "0.4675"), (atan(0.4675), "25.06"), (view(1.5), "25.06"), (sqrt(1.6), "1.265"), (2 * sqrt(1.6), "2.52982"), (1.2 / 2.52982, "0.47434"), (atan(0.47434), "25.38"), (best[0], "25.38"), (best[1], "1.265"), (10 + 5.6, "15.6"), (10 * 15.6, "156"), (sqrt(156), "12.49"), (5.6 / (2 * 12.49), "0.2242"), (atan(0.2242), "12.64"), (kick[0], "12.64"), (kick[1], "12.49"), (view(5, 10, 15.6), "8.79"), (view(30, 10, 15.6), "9.04"), (atan(2.0 / 1.265), "57.69"), (atan(0.8 / 1.265), "32.31"), (57.69 + 32.31, "90"))), says="(d) 12.49 m back, where the angle is 12.64°.")
+    p1, p2, dl = 52.52, 48.86, 13.40 - 2.35
+    exact = math.acos(sin(p1) * sin(p2) + cos(p1) * cos(p2) * cos(dl))
+    hav = sin((p1 - p2) / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2
+    tiny = sin(0.00045)
+    a(10, close(2 * math.asin(sqrt(hav)), exact, rel=1e-9) and all(close(sin((x - y) / 2) ** 2 + cos(x) * cos(y) * sin(z / 2) ** 2, (1 - (sin(x) * sin(y) + cos(x) * cos(y) * cos(z))) / 2, abs_=1e-12) for x, y, z in ((52.52, 48.86, 11.05), (10, -35, 80), (-60, 20, 170), (0, 0, 1))) and _all(((dl, "11.05"), (sin(p1), "0.7936"), (sin(p2), "0.7531"), (cos(p1), "0.6085"), (cos(p2), "0.6579"), (cos(dl), "0.9815"), (0.7936 * 0.7531, "0.5977"), (0.6085 * 0.6579 * 0.9815, "0.3929"), (0.5977 + 0.3929, "0.9906"), (deg(math.acos(0.9906)), "7.862"), (rad(7.862), "0.13722"), (0.13722 * 6371, "874"), ((p1 - p2) / 2, "1.83"), (dl / 2, "5.525"), (sin(1.83), "0.03193"), (sin(5.525), "0.09628"), (0.03193**2, "0.001020"), (0.6085 * 0.6579 * 0.09628**2, "0.003711"), (0.001020 + 0.003711, "0.004731"), (sqrt(0.004731), "0.06878"), (deg(math.asin(0.06878)), "3.944"), (2 * 3.944, "7.888"), (rad(7.888), "0.13767"), (0.13767 * 6371, "877"), (exact * 6371, "877"), (deg(math.acos(0.9905)) - deg(math.acos(0.9906)), "0.04"), (cos(0.0009), "0.99999999988"), (tiny * 1e6, "7.854"), (rad(0.0009) * 1e5, "1.5708"), (rad(0.0009) * 6371000, "100"), (2 * pi * 6371 / 360, "111.2"), (3.66 * 111.2, "407"), (11.05 * 111.2 * 0.633, "778"), (math.hypot(407, 778), "878"), ((0.6085 + 0.6579) / 2, "0.633"))) and rad(deg(math.acos(0.9905)) - deg(math.acos(0.9906))) * 6371 > 4 and round(cos(0.0009), 8) == 1 and close(sqrt(tiny**2), tiny), says="(a) 874 km. (d) 877 km, and this is the one to trust. (e) The first gives 0 m and the second 100 m.")
+    a(11, _all(((cos(45) * cos(30) - sin(45) * sin(30), "0.2588"), (cos(45) * cos(30) + sin(45) * sin(30), "0.9659"), (cos(15), "0.9659"), (cos(75), "0.2588"), (cos(30), "0.866"), (sin(75), "0.9659"))) and cos(15) > cos(30) and not close(cos(50) ** 2 - sin(50) ** 2, 1), says="(b) The minus should be a plus, and cos 15° = 0.9659.")
+    t1 = F(1, 5)
+    t2 = 2 * t1 / (1 - t1 * t1)
+    t4 = 2 * t2 / (1 - t2 * t2)
+    a(12, (F(1, 2) + F(1, 3)) / (1 - F(1, 6)) == 1 and t2 == F(5, 12) and t4 == F(120, 119) and (t4 - 1) / (1 + t4) == F(1, 239) and F(2, 5) * F(25, 24) == F(5, 12) and F(5, 6) * F(144, 119) == F(120, 119) and 119**2 + 120**2 == 28561 == 169**2 and _all(((atan(0.2), "11.30993"), (4 * 11.30993, "45.2397"), (atan(1 / 239), "0.2397"), (45.2397 - 0.2397, "45.0000"), (4 * atan(0.2) - atan(1 / 239), "45.0000"), (atan(0.5) + atan(1 / 3), "45.0000"), (0.24 + 180, "180.24"), (0.24 - 180, "-179.76"))) and close(16 * math.atan(0.2) - 4 * math.atan(1 / 239), pi), says="(b) $$\\tfrac{5}{12}$$ and $$\\tfrac{120}{119}$$. (c) $$\\tfrac{1}{239}$$.")
+
+    def total(x, n):
+        return (cos(x / 2) - cos((n + 0.5) * x)) / (2 * sin(x / 2))
+
+    a(13, all(close(2 * sin(k * x) * sin(x / 2), cos((k - 0.5) * x) - cos((k + 0.5) * x), abs_=1e-12) for k in (1, 2, 7) for x in angles) and all(close(sum(sin(k * x) for k in range(1, n + 1)), total(x, n), abs_=1e-9) for x, n in ((30, 12), (1, 180), (60, 2), (7, 25), (130, 9))) and close(total(30, 12), 0, abs_=1e-12) and _all(((0.5 * 30, "15"), (12.5 * 30, "375"), (total(1, 180), "114.59"), (1 / tan(0.5), "114.59"), (114.59 / 180, "0.6366"), (2 / pi, "0.6366"), (sin(60) + sin(120), "1.732"), ((0.866 + 0.866) / 1, "1.732"), (2 * sin(30), "1"), (180.5 - 180, "0.5"))) and close(cos(180.5), -cos(0.5)), says="(c) 0. (d) 114.59, and the average 0.6366.")
+
+    # the paper: Volder 1959
+    x, y, reached, steps = 1.0, 0.0, 0.0, []
+    for k in range(5):
+        sign = 1 if reached < 30 else -1
+        x, y = x - sign * y / 2**k, y + sign * x / 2**k
+        reached += sign * atan(2.0**-k)
+        steps.append((sign, x, y, reached))
+    k5 = math.prod(sqrt(1 + 4.0**-k) for k in range(5))
+    k23 = math.prod(sqrt(1 + 4.0**-k) for k in range(23))
+    a("paper", [s[0] for s in steps] == [1, -1, 1, -1, 1] and [(s[1], s[2]) for s in steps[:4]] == [(1, 1), (1.5, 0.5), (1.375, 0.875), (1.484375, 0.703125)] and _all(((atan(1), "45"), (atan(0.5), "26.565"), (atan(0.25), "14.036"), (atan(0.125), "7.125"), (atan(0.0625), "3.576"), (45 - 26.565, "18.435"), (18.435 + 14.036, "32.471"), (32.471 - 7.125, "25.346"), (25.346 + 3.576, "28.922"), (steps[4][1], "1.440430"), (steps[4][2], "0.795898"), (1.5 - 0.5 / 4, "1.375"), (0.5 + 1.5 / 4, "0.875"), (k5, "1.645689"), (1 + 4.0**-3, "1.015625"), (1 + 4.0**-4, "1.00390625"), (1.440430 / 1.645689, "0.8753"), (0.795898 / 1.645689, "0.4836"), (cos(28.922), "0.8753"), (sin(28.922), "0.4836"), (k23, "1.646760258"))) and all(close(sin(x_) + cos(x_) * tan(al_), sin(x_ + al_) / cos(al_), abs_=1e-12) and close(1 / cos(al_), sqrt(1 + tan(al_) ** 2)) for x_ in angles for al_ in (45, 26.565, 7.125)) and abs(k23 - 1.646760255) < 5e-9, says="The two agree in nine digits, and the tenth differs.")
+
+    # the code section
+    def cordic(target):
+        cx, cy, got = 1.0, 0.0, 0.0
+        for k in range(24):
+            sign = 1 if got < target else -1
+            cx, cy = cx - sign * cy * 2.0**-k, cy + sign * cx * 2.0**-k
+            got += sign * atan(2.0**-k)
+        stretch = math.prod(sqrt(1 + 4.0**-k) for k in range(24))
+        return cx / stretch, cy / stretch
+
+    home = (120.0, 50.0)
+    for _ in range(12):
+        home = turn(*home, 30)
+    a("code", all(close(cordic(t)[0], cos(t), abs_=5e-7) and close(cordic(t)[1], sin(t), abs_=5e-7) for t in (30, 75, -50)) and rounds_to(math.prod(sqrt(1 + 4.0**-k) for k in range(24)), "1.646760258") and rounds_to(turn(120, 50, 30)[0], "78.92") and rounds_to(turn(120, 50, 30)[1], "103.30") and close(home[0], 120, abs_=1e-9) and close(home[1], 50, abs_=1e-9), says="stretch 1.646760258")
