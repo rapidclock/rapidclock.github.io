@@ -60,7 +60,7 @@ def centre(z: torch.Tensor) -> torch.Tensor:
 def study(teacher: torch.Tensor, student: torch.Tensor) -> None:
     n, classes = teacher.shape
     target = (centre(student) - centre(teacher)) / classes
-    assert target.norm() > 0
+    reference = target.norm()
     for t in (1, 4, 16, 64, 256):
         z = student.detach().requires_grad_()
         q = F.softmax(teacher / t, 1)
@@ -68,7 +68,11 @@ def study(teacher: torch.Tensor, student: torch.Tensor) -> None:
         actual, = torch.autograd.grad(loss, z)
         exact = t * (F.softmax(student / t, 1) - q)
         torch.testing.assert_close(actual, exact)
-        relative = (actual - target).norm() / target.norm()
+        error = (actual - target).norm()
+        if reference == 0:
+            print(t, "absolute", float(error))
+            continue
+        relative = error / reference
         shifted = student + torch.arange(n)[:, None] * 100.
         torch.testing.assert_close(centre(shifted), centre(student))
         print(t, round(float(relative), 6), float(relative) < 0.05)
@@ -94,7 +98,7 @@ Use the [pretrained folder](/ai/abliteration/pretrained-model/) and run `python 
 
 At temperature four our implementation would pass the two-word check and fail the vocabulary check. The latter compares a sharply concentrated distribution with a broad field of alternatives. A relative error above one is possible. We are comparing vectors of updates, not measuring a probability.
 
-**Break it on purpose.** Remove the multiplier `t ** 2` from the loss but leave the exact check unchanged. The check at temperature one still passes. The next one fails. Now remove the same multiplier from the reference calculation and observe how the magnitude of the unscaled update shrinks.
+**Break it on purpose.** Remove the multiplier `t ** 2` from the loss but leave the exact check unchanged. The check at temperature one still passes. The next one fails. Now use `exact = (F.softmax(student / t, 1) - q) / t` and print `float(actual.norm())` inside the loop. Observe how the unscaled update shrinks. Restore both lines before comparing with the scaled high-temperature reference.
 
 ## Write a review that could change the decision
 
@@ -147,7 +151,7 @@ def centre(z: torch.Tensor) -> torch.Tensor:
 def study(teacher: torch.Tensor, student: torch.Tensor) -> None:
     n, classes = teacher.shape
     target = (centre(student) - centre(teacher)) / classes
-    assert target.norm() > 0
+    reference = target.norm()
     for t in (1, 4, 16, 64, 256):
         z = student.detach().requires_grad_()
         q = F.softmax(teacher / t, 1)
@@ -155,7 +159,11 @@ def study(teacher: torch.Tensor, student: torch.Tensor) -> None:
         actual, = torch.autograd.grad(loss, z)
         exact = t * (F.softmax(student / t, 1) - q)
         torch.testing.assert_close(actual, exact)
-        relative = (actual - target).norm() / target.norm()
+        error = (actual - target).norm()
+        if reference == 0:
+            print(t, "absolute", float(error))
+            continue
+        relative = error / reference
         shifted = student + torch.arange(n)[:, None] * 100.
         torch.testing.assert_close(centre(shifted), centre(student))
         print(t, round(float(relative), 6), float(relative) < 0.05)

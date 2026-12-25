@@ -5,7 +5,7 @@ from math import isclose, prod
 def strings(paths: list[tuple[tuple[str, ...], float]]) -> Counter:
     mass = Counter()
     for pieces, probability in paths:
-        assert pieces[-1] == "<end>" and probability >= 0
+        assert pieces[-1] == "<end>" and probability > 0
         mass["".join(pieces[:-1])] += probability
     assert isclose(sum(mass.values()), 1.)
     return mass

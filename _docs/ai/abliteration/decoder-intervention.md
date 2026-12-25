@@ -47,7 +47,7 @@ Only two. All six first members begin “the little” and all six second member
 
 ## Set three measurements
 
-The next word has many plausible choices. Comparing just the winning word throws away changes in runner-up scores. Use the [KL comparison](/ai/distillation/soft-targets/) to measure the gap between the next-word distributions for the two adjective versions. Compute it in both directions and average the results so swapping the pair order leaves the score unchanged. This is a symmetric average of two KL values. Jensen–Shannon instead compares each distribution with their mixture.
+The next word has many plausible choices. Comparing just the winning word throws away changes in runner-up scores. Measure how surprising one distribution would be if the other supplied the words. For each word take the log of the first probability divided by the second and average using the first probabilities as weights. This is KL divergence. It is zero for identical distributions. The [soft-target lesson](/ai/distillation/soft-targets/) will use it for training. Here use it to measure the gap between the next-word distributions for the two adjective versions. Compute it in both directions and average the results so swapping the pair order leaves the score unchanged. This is a symmetric average of two KL values. Jensen–Shannon instead compares each distribution with their mixture.
 
 For the control prompts compare the original distribution with its edited counterpart on the **same** prompt. Also count changed winning words. A larger value now means greater collateral movement.
 

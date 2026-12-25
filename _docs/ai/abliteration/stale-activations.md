@@ -102,7 +102,7 @@ Run `python cache_edit.py`. The first assertion checks unedited equivalence. The
 
 The largest absolute change inside the second block's value cache was about 0.859. The top choices would pass a test even with the wrong prefix state. A future sampling or confidence threshold can depend on the whole score vector. A fresh cache fixes the implementation mismatch. It leaves eight false holds, a separate quality problem.
 
-**Break it on purpose.** Replace `copy.deepcopy(cache)` with `cache` in the first equivalence test. Print the stored prefix length just before the stale replay. It is now five. Explain why the second mismatch cannot be attributed solely to the weight edit.
+**Break it on purpose.** Replace `copy.deepcopy(cache)` with `cache` in the first equivalence test. Immediately after that test print `cache[0]["k"].shape[2]`. It is now five. Predict why the next cache comparison stops at a shape mismatch of four versus five before you can run a stale replay. Restore the deep copy before interpreting any difference as a weight effect.
 
 ## Design the serving change
 

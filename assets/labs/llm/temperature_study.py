@@ -13,7 +13,7 @@ def centre(z: torch.Tensor) -> torch.Tensor:
 def study(teacher: torch.Tensor, student: torch.Tensor) -> None:
     n, classes = teacher.shape
     target = (centre(student) - centre(teacher)) / classes
-    assert target.norm() > 0
+    reference = target.norm()
     for t in (1, 4, 16, 64, 256):
         z = student.detach().requires_grad_()
         q = F.softmax(teacher / t, 1)
@@ -21,7 +21,11 @@ def study(teacher: torch.Tensor, student: torch.Tensor) -> None:
         actual, = torch.autograd.grad(loss, z)
         exact = t * (F.softmax(student / t, 1) - q)
         torch.testing.assert_close(actual, exact)
-        relative = (actual - target).norm() / target.norm()
+        error = (actual - target).norm()
+        if reference == 0:
+            print(t, "absolute", float(error))
+            continue
+        relative = error / reference
         shifted = student + torch.arange(n)[:, None] * 100.
         torch.testing.assert_close(centre(shifted), centre(student))
         print(t, round(float(relative), 6), float(relative) < 0.05)

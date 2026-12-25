@@ -37,13 +37,13 @@ The literal teacher token begins the second and third paths, probability 0.30. E
 
 ## Give each answer one identity
 
-Write a function that accepts the four paths. Check for end markers, decode each path and add its mass to the completed text. An ordinary dictionary assignment would overwrite one path. Try that mistake and inspect the total. With these rows in order it drops to 0.70.
+Write a function that accepts the four paths. List only paths with positive probability. Check for end markers, decode each path and add its mass to the completed text. An ordinary dictionary assignment would overwrite one path. Try that mistake and inspect the total. With these rows in order it drops to 0.70.
 
 ```python
 def strings(paths: list[tuple[tuple[str, ...], float]]) -> Counter:
     mass = Counter()
     for pieces, probability in paths:
-        assert pieces[-1] == "<end>" and probability >= 0
+        assert pieces[-1] == "<end>" and probability > 0
         mass["".join(pieces[:-1])] += probability
     assert isclose(sum(mass.values()), 1.)
     return mass
@@ -137,7 +137,7 @@ from math import isclose, prod
 def strings(paths: list[tuple[tuple[str, ...], float]]) -> Counter:
     mass = Counter()
     for pieces, probability in paths:
-        assert pieces[-1] == "<end>" and probability >= 0
+        assert pieces[-1] == "<end>" and probability > 0
         mass["".join(pieces[:-1])] += probability
     assert isclose(sum(mass.values()), 1.)
     return mass

@@ -67,7 +67,7 @@ def refresh(old: torch.nn.Module, x: torch.Tensor, y: torch.Tensor,
     opt = torch.optim.AdamW(new.parameters(), lr=0.01)
     recent = y >= 5
     current = x[recent]
-    target = old(current)[:, :5]
+    target = old(current)[:, :5].detach()
     for _ in range(240):
         z = new(current)
         loss = F.cross_entropy(z, y[recent])
@@ -158,7 +158,7 @@ def refresh(old: torch.nn.Module, x: torch.Tensor, y: torch.Tensor,
     opt = torch.optim.AdamW(new.parameters(), lr=0.01)
     recent = y >= 5
     current = x[recent]
-    target = old(current)[:, :5]
+    target = old(current)[:, :5].detach()
     for _ in range(240):
         z = new(current)
         loss = F.cross_entropy(z, y[recent])
