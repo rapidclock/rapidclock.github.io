@@ -1339,6 +1339,18 @@ Then the question of the person on call, "can I just run it again?", has the ans
 
 **The question:** "if this job dies at any line, what has it already done, and what does the next try do with that?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**How many jobs does one worker hold in its hand?** Ten workers make small pictures, about a second each. To save trips to the queue, each worker takes 20 jobs at once. One morning a film of twelve minutes is among them, and 19 customers wait for twelve minutes for their pictures, while nine workers are idle.
+
+The 19 pictures are not in the line, where a free worker could take them. They are in the hand of the worker that is busy with the film. More workers change nothing. And it gets worse when the loan of ten minutes runs out: all 20 jobs go back, a free worker takes all 20, and begins with the film. The film and the 19 pictures are made twice.
+
+Count what taking 20 at once saves. One trip for each job costs 5 ms, and one trip for 20 costs 0.25 ms for each. For jobs of one second that is half a percent. For jobs of 2 ms it is 7 ms against 2.25 ms, three times as fast. So taking many at once is right for many very short jobs of about the same length, and wrong everywhere else. For the pictures: one at a time.
+
+The film needs two more things. It takes longer than the loan, so its worker has to say "still at it" every minute, or films get a line of their own with a longer loan. And ten films at once would keep all ten workers busy for twelve minutes. So films also get workers of their own, three of the ten, and somebody accepts that ten films then take about 48 minutes.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

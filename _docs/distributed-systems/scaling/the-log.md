@@ -859,6 +859,26 @@ The fill read tea at change 3. Then the price changed, the reader wrote 4.50, an
 
 **The question:** "can two writers reach this row, and what decides between them: who was later, or whose data is newer?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**How long does one fetch take, against the time after which I count as dead?** A reader sends a mail for every scan of a parcel. One morning the address service that it calls is slow, 0.8 seconds in place of 0.1. For three hours the customers at the front of the line get about thirty mails each, and nobody behind them gets any. Six more readers are started, and nothing changes.
+
+A reader fetches a number of records, works through them, and then notes its place. If it doesn't come back for more within a time limit, the group takes it for dead and gives its partitions to another reader. In Kafka the two settings are `max.poll.records`, 500 unless you change it, and `max.poll.interval.ms`, five minutes. On a normal day, 500 × 0.1 s = 50 seconds. On this morning, 500 × 0.8 s = 400 seconds, which is more than 300. The reader is taken for dead while it works. Another one begins at the last note, with the same 500 scans and the same mails, and the first one's note is refused. The place never moves. More readers don't help, since each of them fetches 500 as well.
+
+Fetch fewer: 300 / 0.8 = 375 would just fit, so take 100, which is 80 seconds. Better, don't lean on a count. The reader looks at its clock and notes its place after two minutes, however far it has got, and the call to the slow service gets a time limit. Making the five minutes an hour "to be safe" has a price: a reader that really is dead is then missed for an hour.
+
+Then do the sum for catching up. In three hours, 10 scans a second have piled up to 108,000. Six readers do 6 / 0.8 = 7.5 a second, which is less than the 10 that arrive, so they never catch up. Twelve do 15 a second: 108,000 / 5 = 6 hours. With 12 partitions, a thirteenth reader has nothing to do.
+
+**More partitions: what happens to what already waits?** A reader was down for two hours, and 14.4 million events wait in 6 partitions. Six readers do 3,000 a second, 2,000 arrive, so the backlog is gone in four hours. A colleague wants 12 partitions and 12 readers now, and counts one hour.
+
+The events that wait stay where they are, in the six old partitions, and each of those is still read by one reader. Each old partition holds 2.4 million and now receives 167 new ones a second where it had 333. That is 500 − 167 = 333 a second gained, so two hours and not one, while the six new readers have nearly nothing to do.
+
+And it does harm. With 12 partitions, half of the keys land in another partition than before. Their old events wait in the old one for up to two hours, and their new ones are handled at once in the new, empty one. "Returned" from 08:05 is shown at once, and at 09:30 the "sent" from 07:00 arrives and overwrites it. Nobody gets an error.
+
+Here, doing nothing is right: at noon everything is correct by itself, and late is better than wrong. Tell the customers that the status is some hours old. Change the number of partitions when nothing waits, or when every event carries a number that goes up for each order, so that an older one can never overwrite a newer one.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

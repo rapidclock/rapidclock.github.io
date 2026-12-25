@@ -954,6 +954,42 @@ A key that is a thousand times as busy as its neighbors makes its machine half a
 
 **The question:** "what does the machine of this key carry in all, compared with the others and with its limit?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Do two rules sort by the same thing?** A photo service has four machines with eight disks each. The machine is chosen by `n % 4` and the disk by `n % 8`, where n is the customer's number. Two disks of every machine are full, and six are empty.
+
+```python
+# This one stands alone.
+from collections import Counter
+
+MACHINES, DISKS, CUSTOMERS = 4, 8, 80_000
+
+
+def used(disk_rule) -> str:
+    on = Counter((n % MACHINES, disk_rule(n)) for n in range(CUSTOMERS))
+    disks = sorted(disk for machine, disk in on if machine == 0)
+    sizes = sorted({on[0, disk] for disk in disks})
+    return f"machine 0 uses disks {disks}, with {sizes} customers on each"
+
+
+if __name__ == "__main__":
+    print("n % 8:       ", used(lambda n: n % DISKS))
+    print("(n // 4) % 8:", used(lambda n: (n // MACHINES) % DISKS))
+```
+
+```text
+n % 8:        machine 0 uses disks [0, 4], with [10000] customers on each
+(n // 4) % 8: machine 0 uses disks [0, 1, 2, 3, 4, 5, 6, 7], with [2500] customers on each
+```
+
+Everybody on machine 0 has a number that can be divided by 4, so `n % 8` can only be 0 or 4. The first rule has used up what the second one wanted to sort by. A good hash in place of the number changes nothing as long as both rules use the *same* hash, because 4 still divides 8. Each level needs something of its own to sort by: what is left of the number after the first rule took its part, as in the second line, or a second, different hash.
+
+The same trap is in every stack of two layers: a load balancer and a partition rule that both hash the customer, or shards and the threads inside a shard. Whenever two rules sit on top of each other, count how many of the lower places one upper place really uses.
+
+Getting there is its own piece of work. With the new rule, seven of eight customers change their disk, though not their machine. New pictures go by the new rule. A picture is looked for in the new place and then in the old one, until everything has been copied. The old copy is deleted last, after a comparison.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

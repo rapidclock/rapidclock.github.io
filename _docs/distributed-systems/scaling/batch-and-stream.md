@@ -938,6 +938,16 @@ Look at the pot. It was sold on Monday and brought back on Friday. That is not l
 
 **The question:** "which day is this row about, on which day did we learn it, and does the table keep both?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**A source is silent. Has it nothing to say, or is it gone?** A fairground counts visitors at 30 gates and orders buses from the number of each hour. The rule "wait for the slowest gate" is right, and it has a hole: a gate where nobody goes through sends nothing, and looks exactly like a gate whose cable is cut. One quiet gate holds up the number of every hour.
+
+Let every source say something regularly. Each gate sends a line once a minute, also when it is empty: "still here, it is 9:40, no visitor". That line moves the gate's newest time on. Then a gate without visitors holds nothing up, and a gate that says nothing at all is broken. Such a gate is no longer waited for after ten minutes, and the number is marked "without gate 17".
+
+And set the end by when the number is needed, not by when it is complete. The buses are ordered at a quarter past, so the number comes out before that in any case, marked with what is missing. A line that arrives later is not thrown away. It leads to a corrected number for its hour.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

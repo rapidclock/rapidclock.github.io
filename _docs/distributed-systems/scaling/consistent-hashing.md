@@ -689,6 +689,16 @@ And when a stronger machine should get more, turn points into a share before you
 
 **The question:** "does this change add or remove one server, or does it change what a point *is*?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**A machine left and came back. What is still on the ones that stood in for it?** A cache machine is cut off on Tuesday for forty minutes. The script that empties a machine when it comes back runs as planned. On Thursday the same machine is away again for a moment, and customers see prices from Tuesday.
+
+While the machine was away, its keys lived on the others, and those copies stayed there when it came back. Nobody asks for them, so nobody notices. A price that changed on Wednesday was deleted where it lives, on the owner. On Thursday the same keys went to the same stand-ins, and there lay the copies from Tuesday.
+
+So a change in the group leaves two holes: the machine that comes back, and what is left on the stand-ins. Emptying the one that returns closes the first only. Remedies that close both: give every entry an end, such as ten minutes, so that nothing old lives longer than that, whatever has happened. Or delete on *all* machines at every change. Or put a number into the name of every entry that goes up whenever the group changes, so that old entries are never found again. That last one makes the whole cache cold at each change, and the database has to bear that.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

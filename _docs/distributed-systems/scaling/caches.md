@@ -1181,6 +1181,19 @@ The break is the other half. After a minute, a restarted server may know the hun
 
 **The question:** "what reaches the database while this many are empty, and what tells me that the last one is warm again?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Does the cache remember "there is no such thing"?** A shop's cache answers 97 of 100 questions for products. Then somebody asks for article numbers that were deleted, 1,000 times a second, and the database is at its limit. Doubling the cache's memory changes almost nothing.
+
+The five lines at the top of this page keep an answer only if there is one. A question for something that doesn't exist reaches the database every single time. In numbers: 3% of the 4,000 normal questions are 120 a second, plus all 1,000 for deleted numbers: 1,120. Twice the memory brings the 3% down to 1.5%, which saves 60. The trouble isn't the size.
+
+Keep the answer "doesn't exist" as well, for ten minutes. If the 1,000 questions go to 30,000 different numbers, that is at most 30,000 / 600 = 50 questions a second. Then watch for the two ways in which this note bites back:
+
+- **The thing comes into being.** Somebody looks at article 70001 two minutes before it is added, and for ten minutes the shop says that it doesn't exist. Adding an article has to delete its note, after the write to the database, like every other change. And keep such notes for a shorter time than real answers.
+- **Every question is new.** Somebody asks for random numbers, 2,000 a second. No note is ever used twice, so all of them reach the database. And 2,000 new notes a second fill a cache of 200,000 places in 100 seconds and push out the real products. Stop these before they reach the memory: check the number against a list of the numbers that exist, or against its form. Limit the questions of one sender. And give "doesn't exist" a small memory of its own, so that it can't push out anything else.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

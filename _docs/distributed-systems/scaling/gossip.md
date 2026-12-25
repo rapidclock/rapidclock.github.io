@@ -788,6 +788,20 @@ You have met this on the page about [vector clocks](/distributed-systems/time/ve
 
 **The question:** "who could still hold an older row about this node, and is my row kept for longer than they can be away?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**"Dead" decides two things. Do both need the same patience?** A storage cluster with 30 machines takes a machine for dead after 30 seconds, and then copies its 4 TB to others, so that everything has three copies again. Somebody restarts the machines one by one at night, four minutes each. The restarts take two hours, and the copying that they set off takes nearly three days.
+
+One machine is 4 TB / 500 MB a second = 8,000 seconds of copying, 2.2 hours, for a machine that is back after 4 minutes. A longer patience, 30 minutes, cures that and makes something else worse: for half an hour, requests go to a machine that doesn't answer.
+
+One number decides two things here, and they don't cost the same. **Stop asking it** is cheap and is taken back in a second if it was wrong: 30 seconds. **Copy its data** is expensive and hard to take back: 30 minutes. The price of the second number is that after a real death, the data has only two copies for half an hour longer, which is a good trade. Three more rules belong to it:
+
+- Before a planned restart, tell the group: "machine 7 is away for up to 15 minutes, don't copy."
+- If several machines disappear in the same moment, it is probably the network. Ten of thirty behind one broken switch are fewer than half, and the cluster would still begin to copy 40 TB for a part that is replaced in an hour. So the limit is "more than one or two at once: don't copy by yourself, call a person".
+- A machine is back when it has caught up with what was written while it was away. If the next one is restarted as soon as the first one answers, some data has one good copy left.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
