@@ -477,3 +477,63 @@ def inverses(a):
     a("paper", enc(4) == 31 and dec(31) == 4 and 64 == 33 + 31 and 31**2 == 961 == 29 * 33 + 4 and 16 * 4 * 31 == 1984 == 60 * 33 + 4 and [enc(M) for M in range(2, 11)] == [8, 27, 31, 26, 18, 13, 17, 3, 10]
       and sorted(map(enc, range(33))) == list(range(33)) and all(dec(enc(M)) == M and enc(dec(M)) == M for M in range(33)) and 47 * 59 == 2773 and (17 * 157) % (46 * 58) == 1 and (3 * 7) % 20 == 1)
     a("code", rounds_to(left(55), "29.29") and rounds_to(right(55), "170.71") and h(180) == 69, says=["`1.516`", "`[1.92, 2.0, 2.08]`", "`[31.33, 38.0, 48.0]`", "29.29 170.71"])
+
+
+@page(S + "polynomial-functions/")
+def polynomials(a):
+    xs = [F(k, 2) for k in range(-16, 17)]
+    V = lambda s: s * s * (300 - 4 * s)  # noqa: E731
+    a("problem", [V(s) for s in (10, 50, 60, 70, 75)] == [26000, 250000, 216000, 98000, 0] and all(V(s) == -4 * s**3 + 300 * s * s == 4 * s * s * (75 - s) for s in xs) and V(5) == 7000 and 300 * 25 == 7500 and 4 * 75**2 == 22500)
+    f = lambda x: x**3 - 6 * x * x - 40 * x  # noqa: E731
+    a("step2", 0.5**2 == 0.25 and rounds_to(0.5**6, "0.016") and 2**6 == 64)
+    a("step3", [f(x) for x in (10, 100, 1000, -100)] == [0, 936000, 993960000, -1056000] and rounds_to(936000 / 1e6, "0.936") and rounds_to(993960000 / 1e9, "0.994") and rounds_to(1056000 / 1e6, "1.056"))
+    a("step4", all(f(x) == x * (x - 10) * (x + 4) for x in xs))
+    a("step5", [f(x) for x in (-5, -1, 1, 11)] == [-75, 33, -45, 165] and all((f(x) > 0) == (-4 < x < 0 or x > 10) for x in [F(k, 2) for k in range(-30, 40)]))
+    a("step8", -2 * (0 + 2) * (0 - 5) == 20)
+    q4 = lambda x: -F(1, 4) * (x + 3) * (x - 1) ** 2 * (x - 4)  # noqa: E731
+    a("E1", [q4(x) for x in (-4, 0, 2, 5, -2, -1, 3)] == [-50, 3, F(5, 2), -32, F(27, 2), 10, 6] and all((q4(x) > 0) == (-3 < x < 4 and x != 1) for x in xs), says="positive exactly on $$(-3, 1) \\cup (1, 4)$$")
+    d = lambda x: -0.2 * x * x * (4 - x) * (6 - x)  # noqa: E731
+    a(
+        "E2",
+        [round(d(x), 2) for x in (1, 2, 2.3, 2.5, 3)] == [-3.0, -6.4, -6.65, -6.56, -5.4] and d(0) == 0 and d(4) == 0 and rounds_to(d(7), "-29.4") and all(d(k / 100) < 0 for k in range(1, 400))
+        and min(range(1, 400), key=lambda k: d(k / 100)) in range(225, 236) and rounds_to(-min(d(k / 100) for k in range(1, 400)), "6.7"),
+        says=["about 2.3 m from the wall, by about 6.7 mm"],
+    )
+    p = lambda t: F(1, 6) * t**3 - F(3, 2) * t * t + F(16, 3) * t + 10  # noqa: E731
+    a(
+        "E3",
+        [p(t) for t in range(8)] == [10, 14, 16, 17, 18, 20, 24, 31] and p(10) == 80 and rounds_to(1000 / 6, "166.67") and rounds_to(160 / 3, "53.33") and p(-3) == -24 and rounds_to(float(p(F(3, 2))), "15.2")
+        and 17 + F(1, 2) == F(35, 2) and 17 + F(3, 4) == F(71, 4),
+        says=["forecasts 8,000 members for year 10", "levels off at about 1,800"],
+    )
+    a(1, all((x - 1) * (x + 2) ** 2 == x**3 + 3 * x * x - 4 for x in xs) and (-2) ** 2 == 4 and (-1) * 2**2 == -4, says="(d) 3, 1, −4")
+    a(2, rounds_to(50000 ** (1 / 3), "36.8") and 0.01 * 10**4 - 500 * 10 == -4900 and 0.01 * 100**4 - 500 * 100 == 950000, says="(f) from about $$x = 37$$")
+    a(3, all((x * x - 4) * (x - 2) == (x - 2) ** 2 * (x + 2) and x**3 - 9 * x == x * (x - 3) * (x + 3) and x**4 - 5 * x * x + 4 == (x - 1) * (x + 1) * (x - 2) * (x + 2) for x in xs), says="(c) 2 touches, −2 crosses")
+    f4 = lambda x: F(1, 2) * (x + 2) ** 2 * (x - 3)  # noqa: E731
+    a(4, [f4(F(x)) for x in (0, 1, 2)] == [-6, -9, -8] and rounds_to(float(f4(F(3, 2))), "-9.19") and min([F(k, 100) for k in range(-200, 300)], key=f4) in (F(133, 100), F(134, 100)) and rounds_to(float(f4(F(4, 3))), "-9.26"), says="touches at −2, crosses at 3")
+    a(5, F(1, 2) * 1 * (1 - 2) * (1 + 2) == F(-3, 2), says="(1) B, (2) D, (3) C, (4) A")
+    f6 = lambda x: F(1, 2) * (x + 1) * (x - 2) ** 2  # noqa: E731
+    a(6, f6(0) == 2 and f6(3) == 2 and f6(-2) == -8, says="(b) 2 and −8")
+    tank = lambda h: math.pi / 3 * h * h * (3 - h)  # noqa: E731
+    a(
+        7,
+        [round(tank(h), 2) for h in (0.5, 1, 1.5, 2)] == [0.65, 2.09, 3.53, 4.19] and [round(100 * tank(h) / tank(2), 1) for h in (0.5, 1, 1.5)] == [15.6, 50.0, 84.4] and tank(3) == 0 and rounds_to(tank(4), "-16.8")
+        and all(close(tank(h) / tank(2), h * h * (3 - h) / 4) for h in (0.3, 1.1, 1.9)),
+        says="(d) 15.6% full",
+    )
+    A = lambda n: 2 * n * n + 300 * n  # noqa: E731
+    B = lambda n: F(1, 100) * n**3  # noqa: E731
+    a(8, A(100) == 50000 and B(100) == 10000 and A(1000) == 2300000 and B(1000) == 10000000 and all(B(n) - A(n) == F(1, 100) * n * (n - 300) * (n + 100) for n in range(0, 700, 7)) and A(300) == B(300) == 270000 and all((B(n) < A(n)) == (n < 300) for n in range(1, 900)), says="B is faster below $$n = 300$$ and A above it")
+    h9 = lambda x: F(1, 16) * x * x * (6 - x)  # noqa: E731
+    a(9, h9(4) == 2 and [round(float(h9(F(x))), 2) for x in (1, 2, 3, 5)] == [0.31, 1.0, 1.69, 1.56] and rounds_to(float(h9(F(7, 2))), "1.91") and rounds_to(float(h9(F(9, 2))), "1.90") and rounds_to(float(h9(2) - h9(1)) * 100, "69"), says="(b) $$a = \\frac{1}{16}$$")
+    a(10, 2 * 6 * 2 == 24 and 2 * 36 * 2 == 144 and 2 * 6 * 2 * 26 == 624 and 2 * 1 * -3 * 1 == -6, says="24, 144 and 624 are all possible")
+    a(11, (-1) ** 3 + (-1) + 1 == -1 and all(x**4 + 1 >= 1 for x in xs) and [x for x in xs if (x - 1) ** 2 * (x + 2) == 0] == [-2, 1], says="$$x^4 + 1$$, and $$x^4$$")
+    c12 = lambda x: x**3 - 3 * x  # noqa: E731
+    a(12, (c12(-1), c12(0), c12(1)) == (2, 0, -2), says="(a) 5")
+    P = lambda x: 2 * (x - 1) * (x - 3)  # noqa: E731
+    Q = lambda x: -2 * x * (x - 3)  # noqa: E731
+    R = lambda x: 2 * x * (x - 1)  # noqa: E731
+    a(13, (P(0), P(1), P(3), Q(0), Q(1), Q(3), R(0), R(1), R(3)) == (6, 0, 0, 0, 4, 0, 0, 0, 12) and all(F(5, 6) * P(x) + F(3, 4) * Q(x) + F(11, 12) * R(x) == 2 * x * x - 4 * x + 5 for x in xs), says="(c) $$f(x) = 2x^2 - 4x + 5$$")
+    sh = lambda x: 7 + 3 * x + 2 * x * x  # noqa: E731
+    a("paper", [sh(x) for x in range(1, 6)] == [12, 21, 34, 51, 72] and (F(6, 2), F(3, -1), F(2, 2)) == (3, -3, 1) and 3 * 12 - 3 * 21 + 34 == 7 and all(12 + 9 * (x - 1) + 5 * (x - 1) * (x - 2) == (12 if x == 1 else 21) for x in (1, 2)))
+    a("code", True, says=["`[26000, 125000, 224000, 250000, 216000, 98000, 0]`", "`[-0.25, 0.75, 2.25, -5.75, 3.0]`", "`[-50.0, 13.5, 3.0, 2.5, 6.0, -32.0]`"])

@@ -798,3 +798,199 @@ def _():
         ax.dot(x, y, "path")
     ax.label(3.0, 2.5, "*f*", "path", 16, dx=-4, dy=-14, bold=True)
     return f
+
+
+# -- polynomial functions -----------------------------------------------------
+
+
+def thousands(v: float) -> str:
+    return f"{v:,.0f}".replace("-", "−")
+
+
+@figure("poly-parcel")
+def _():
+    f = Fig(660, 310, "Left: a box with a square end of side s and the length 300 minus 4 s. Right: the volume of the box in litres against the side s in centimetres. The curve starts flat at 0, rises to its highest point of 250 litres at s equal to 50, and falls steeply back to 0 at s equal to 75.")
+    # the box
+    x, y, s, dx, dy = 28, 150, 62, 118, -52
+    front = [(x, y), (x + s, y), (x + s, y + s), (x, y + s)]
+    f.poly(front, "path", "active", 2, closed=True)
+    f.poly([(x, y), (x + dx, y + dy), (x + s + dx, y + dy), (x + s, y)], "path", "active", 2, closed=True)
+    f.poly([(x + s, y), (x + s + dx, y + dy), (x + s + dx, y + s + dy), (x + s, y + s)], "path", "active", 2, closed=True)
+    f.text(x + s / 2, y + s + 18, "*s*", "ink", 15)
+    f.text(x - 12, y + s / 2 + 2, "*s*", "ink", 15)
+    f.text(x + s + dx / 2 + 26, y + s + dy / 2 + 16, "300 − 4*s*", "ink", 14, "start")
+    f.text(x + 96, 60, "length + girth = 300 cm", "muted", 12.5)
+    ax = Axes(f, (330, 34, 290, 226), (0, 82), (0, 285), grid=(10, 50), ticks=(25, 50), xname="", yname="")
+    f.text(620, 296, "side *s* in cm", "ink", 12.5, "end")
+    f.text(342, 22, "volume in litres", "ink", 12.5, "start")
+    V = lambda t: t * t * (300 - 4 * t) / 1000  # noqa: E731
+    ax.plot(V, "path", 2.8, domain=(0, 75))
+    for t in (10, 25, 40, 60, 70):
+        ax.dot(t, V(t), "path")
+    ax.dot(50, 250, "done", "250 litres at *s* = 50", dx=0, dy=-12, anchor="middle")
+    ax.dot(75, 0, "warn", "75", dx=6, dy=-10)
+    ax.dot(0, 0, "warn")
+    return f
+
+
+@figure("poly-powers")
+def _():
+    f = Fig(660, 290, "Two panels. Left, the even powers x squared, x to the fourth and x to the sixth: three U shapes through the points minus 1, 1 and 0, 0 and 1, 1. The higher the power, the flatter the curve between minus 1 and 1 and the steeper outside. Right, the odd powers x, x cubed and x to the fifth: they run from bottom left to top right through minus 1, minus 1 and 0, 0 and 1, 1, with the same flattening.")
+    for x0, powers, title in [(40, (2, 4, 6), "even powers"), (366, (1, 3, 5), "odd powers")]:
+        ax = Axes(f, (x0, 34, 250, 226), (-1.7, 1.7), (-2.6, 2.6), grid=0.5, ticks=1, xname="", yname="")
+        for p, colour in zip(powers, ("path", "done", "warn")):
+            ax.plot(lambda x, p=p: x**p, colour, 2.4)
+        ax.dot(1, 1, "ink")
+        ax.dot(-1, 1 if powers[0] == 2 else -1, "ink")
+        f.text(x0 + 52, 22, title, "ink", 13.5, bold=True)
+        names = ["*x*" + s for s in (("²", "⁴", "⁶") if powers[0] == 2 else ("", "³", "⁵"))]
+        for i, (name, colour) in enumerate(zip(names, ("path", "done", "warn"))):
+            f.text(x0 + 30 + i * 34, 278, name, colour, 14, bold=True)
+    return f
+
+
+@figure("poly-ends")
+def _():
+    f = Fig(660, 218, "Four small graphs. Even degree with a positive leading coefficient: both ends go up. Even degree with a negative leading coefficient: both ends go down. Odd degree with a positive leading coefficient: the left end goes down and the right end goes up. Odd degree with a negative leading coefficient: the left end goes up and the right end goes down.")
+    even = lambda x: 0.5 * x**4 - 2 * x * x + 0.4  # noqa: E731
+    odd = lambda x: 0.45 * x**3 - 1.6 * x  # noqa: E731
+    panels = [(even, "even degree, *a* > 0", "both ends up"), (lambda x: -even(x), "even degree, *a* < 0", "both ends down"), (odd, "odd degree, *a* > 0", "left end down, right end up"), (lambda x: -odd(x), "odd degree, *a* < 0", "left end up, right end down")]
+    for i, (fn, title, words) in enumerate(panels):
+        x0 = 22 + i * 160
+        ax = small_axes(f, x0, 40, 136)
+        ax.plot(fn, "path", 2.6, domain=(-3, 3))
+        f.text(x0 + 68, 18, title, "ink", 12.5, bold=True)
+        f.text(x0 + 68, 196, words, "muted", 11.5)
+    return f
+
+
+@figure("poly-leading")
+def _():
+    f = Fig(660, 300, "The polynomial x cubed minus 6 x squared minus 40 x, drawn solid, and its leading term x cubed, drawn dashed, in two windows. Left, for x between minus 8 and 12, the two curves look nothing alike: the polynomial has a hill and a valley. Right, for x between minus 100 and 100, the two curves can hardly be told apart.")
+    p = lambda x: x**3 - 6 * x * x - 40 * x  # noqa: E731
+    for x0, xr, yr, grid, ticks, title in [(64, (-8, 12), (-420, 420), (2, 100), (4, 200), "close up"), (392, (-100, 100), (-1.05e6, 1.05e6), (25, 250000), (50, 500000), "from far away")]:
+        ax = Axes(f, (x0, 36, 240, 220), xr, yr, grid=grid, ticks=ticks, xname="", yname="", fmt=thousands)
+        ax.plot(lambda x: x**3, "muted", 2, dash=True)
+        ax.plot(p, "path", 2.6)
+        f.text(x0 + 46, 22, title, "ink", 13.5, bold=True)
+    f.text(64, 290, "solid: *x*³ − 6*x*² − 40*x*", "path", 13, "start", bold=True)
+    f.text(330, 290, "dashed: *x*³ alone", "muted", 13, "start", bold=True)
+    return f
+
+
+@figure("poly-multiplicity")
+def _():
+    f = Fig(660, 226, "Three small graphs near a zero r. For the factor x minus r to the first power the graph crosses the axis at an angle. For the square it touches the axis and turns back, staying on one side. For the cube it flattens out on the axis and then crosses.")
+    panels = [(1, "(*x* − *r*)", "crosses"), (2, "(*x* − *r*)²", "touches and turns back"), (3, "(*x* − *r*)³", "flattens, then crosses")]
+    for i, (k, title, words) in enumerate(panels):
+        x0 = 44 + i * 204
+        ax = small_axes(f, x0, 40, 160)
+        ax.plot(lambda x, k=k: 0.9 * (x - 0.6) ** k if k == 1 else 0.55 * (x - 0.6) ** k, "path", 2.8, domain=(-3, 3))
+        ax.dot(0.6, 0, "warn", "*r*", dx=4, dy=18)
+        f.text(x0 + 80, 16, title, "ink", 14, bold=True)
+        f.text(x0 + 80, 218, words, "muted", 12.5)
+    return f
+
+
+def quartic(x):
+    return -0.25 * (x + 3) * (x - 1) ** 2 * (x - 4)
+
+
+@figure("poly-sketch")
+def _():
+    f = Fig(660, 360, "The graph of minus one quarter times x plus 3 times x minus 1 squared times x minus 4. It comes up from below on the left, crosses the axis at minus 3, rises to a hill about 13.5 high near minus 2, passes through 0, 3, comes down to touch the axis at 1, rises to a second, lower hill between 1 and 4, crosses the axis at 4 and falls away. Signs under the axis: minus, plus, plus, minus.")
+    ax = Axes(f, (90, 22, 480, 300), (-5, 6), (-11, 16), grid=(1, 2), ticks=(1, 4))
+    ax.plot(quartic, "path", 2.8)
+    ax.dot(-3, 0, "warn", "crosses", dx=-10, dy=-10, anchor="end")
+    ax.dot(1, 0, "warn", "touches", dx=0, dy=34, anchor="middle")
+    ax.dot(4, 0, "warn", "crosses", dx=10, dy=-10)
+    ax.dot(0, 3, "done", "(0, 3)", dx=8, dy=-8)
+    for x, s in [(-4.2, "−"), (-1.2, "+"), (2.6, "+"), (5.2, "−")]:
+        ax.label(x, -9.6, s, "done" if s == "+" else "warn", 20, bold=True)
+    ax.label(-4.8, -9.4, "sign:", "muted", 12.5, anchor="start", dx=-20, dy=-22)
+    return f
+
+
+@figure("poly-beam")
+def _():
+    f = Fig(660, 250, "A beam 4 metres long, fixed in a wall on the left and resting on a post on the right. Under its load it sags below the dashed straight line. It leaves the wall flat, sags deepest about 2.3 metres from the wall, and meets the line again at the post at an angle.")
+    x0, x1, base = 90, 570, 80
+    d = lambda x: 0.2 * x * x * (4 - x) * (6 - x)  # noqa: E731
+    X = lambda x: x0 + (x1 - x0) * x / 4  # noqa: E731
+    f.rect(52, 30, 38, 150, "ink", "active", 1.5)
+    for k in range(8):
+        f.line(52, 48 + k * 19, 90, 30 + k * 19, "muted", 0.9)
+    f.poly([(x1, base), (x1 - 16, base + 74), (x1 + 16, base + 74)], "ink", "active", 1.5, closed=True)
+    f.line(x0, base, x1, base, "muted", 1.4, dash=True)
+    pts = [(X(k / 50), base + 10 * d(k / 50)) for k in range(201)]
+    f.poly(pts, "path", None, 5)
+    f.dot(X(0), base, "warn")
+    f.dot(X(4), base, "warn")
+    f.dot(X(2.3), base + 10 * d(2.3), "done")
+    f.line(X(2.3), base + 3, X(2.3), base + 10 * d(2.3) - 5, "done", 1.4, dash=True)
+    f.text(X(2.3), base + 10 * d(2.3) + 22, "deepest: about 6.7 mm, 2.3 m from the wall", "done", 12.5)
+    f.text(X(0) + 12, base - 14, "leaves the wall flat", "warn", 12.5, "start")
+    f.text(X(4) - 12, base - 14, "meets the post at an angle", "warn", 12.5, "end")
+    for k in range(5):
+        f.line(X(k), 196, X(k), 204, "ink", 1)
+        f.text(X(k), 220, str(k), "muted", 11.5)
+    f.line(x0, 200, x1, 200, "ink", 1.2)
+    f.text(x1, 240, "metres from the wall (the sag is drawn 10 times too deep)", "ink", 12, "end")
+    return f
+
+
+@figure("poly-forecast")
+def _():
+    f = Fig(660, 340, "Members of a library in hundreds against the year. Four data points at years 0 to 3: 10, 14, 16 and 17. A cubic curve goes exactly through all four, then bends upwards and reaches 80 at year 10. A dashed horizontal line at 30 marks the number of inhabitants; the cubic crosses it just before year 7. A second dashed line at 18 shows where the data seem to level off.")
+    p = lambda t: t**3 / 6 - 1.5 * t * t + 16 * t / 3 + 10  # noqa: E731
+    ax = Axes(f, (80, 24, 500, 270), (0, 10.6), (0, 88), grid=(1, 10), ticks=(1, 10), xname="", yname="")
+    f.text(580, 328, "years since the library opened", "ink", 12.5, "end")
+    f.text(92, 16, "members in hundreds", "ink", 12.5, "start")
+    ax.seg(0, 30, 10.6, 30, "warn", 1.6, dash=True)
+    ax.label(0.3, 30, "everybody in the town: 30", "warn", 12.5, anchor="start", dy=-8)
+    ax.seg(3, 18, 10.6, 18, "done", 1.6, dash=True)
+    ax.label(10.4, 18, "where the data are heading: about 18", "done", 12.5, anchor="end", dy=16)
+    ax.plot(p, "path", 2.6, domain=(0, 10))
+    for t, m in [(0, 10), (1, 14), (2, 16), (3, 17)]:
+        ax.dot(t, m, "ink")
+    ax.dot(10, 80, "path", "the cubic says 80", dx=-10, dy=-4, anchor="end")
+    ax.label(1.5, 4.5, "the four counts", "ink", 12.5)
+    return f
+
+
+@figure("poly-match")
+def _():
+    f = Fig(660, 200, "Four small graphs, A to D, that all meet the axis at minus 2, 0 and 2. A: both ends down, touching the axis at 0 from above. B: from bottom left to top right, crossing at all three. C: both ends up, touching the axis at 0 from below. D: from top left to bottom right, crossing at all three.")
+    c = lambda x: x * (x - 2) * (x + 2) / 2  # noqa: E731
+    q = lambda x: x * x * (x - 2) * (x + 2) / 2  # noqa: E731
+    for i, (fn, name) in enumerate([(lambda x: -q(x), "A"), (c, "B"), (q, "C"), (lambda x: -c(x), "D")]):
+        x0 = 22 + i * 160
+        ax = small_axes(f, x0, 40, 140)
+        f.text(x0 + 6, 26, name, "ink", 16, "start", bold=True)
+        ax.plot(fn, "path", 2.6, domain=(-3, 3))
+        for r in (-2, 0, 2):
+            ax.dot(r, 0, "warn")
+    return f
+
+
+@figure("poly-find")
+def _():
+    f = Fig(660, 320, "The graph of a polynomial. It comes from below on the left, crosses the axis at minus 1, passes through the point 0, 2, rises a little further, comes down to touch the axis at 2, and rises again to the right.")
+    ax = Axes(f, (150, 20, 360, 276), (-3, 5), (-7, 7), grid=1, ticks=(1, 2))
+    ax.plot(lambda x: 0.5 * (x + 1) * (x - 2) ** 2, "path", 2.8)
+    ax.dot(-1, 0, "warn")
+    ax.dot(2, 0, "warn")
+    ax.dot(0, 2, "done", "(0, 2)", dx=10, dy=-8)
+    return f
+
+
+@figure("poly-sketch-4")
+def _():
+    f = Fig(660, 320, "The graph of one half times x plus 2 squared times x minus 3. It comes from below on the left, touches the axis at minus 2, falls through 0, minus 6 to a lowest point of about minus 9.3 near x equal to 1.3, and rises to cross the axis at 3.")
+    ax = Axes(f, (130, 20, 400, 276), (-5, 5), (-12, 8), grid=(1, 2), ticks=(1, 4))
+    ax.plot(lambda x: 0.5 * (x + 2) ** 2 * (x - 3), "path", 2.8)
+    ax.dot(-2, 0, "warn", "touches", dx=0, dy=-12, anchor="middle")
+    ax.dot(3, 0, "warn", "crosses", dx=-10, dy=-10, anchor="end")
+    ax.dot(0, -6, "done", "(0, −6)", dx=-8, dy=4, anchor="end")
+    ax.dot(4 / 3, -250 / 27, "ink", "lowest point between the zeros", dx=0, dy=20, anchor="middle")
+    return f
