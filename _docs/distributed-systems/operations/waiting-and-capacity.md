@@ -1144,6 +1144,137 @@ So send by the clock, whether answers have come or not, and count each time from
 
 {% include drill.html id="ds-wait-two" %}
 
+## Pitfalls at work
+
+The steps above end in a plan with a reserve: one machine more, "because one may be missing". This section is about the two days for which that reserve was not made: more than one is missing, and more customers come than the plan knows. Each heading is a question that somebody with experience asks of any capacity plan. Ask it of your own first. Then read what it finds.
+
+### What else is gone when this one is gone?
+
+**It shows itself like this.** A shop has twelve machines in three rooms, each 60% busy. One evening a room loses its power while a release is under way. The eight machines that are left can carry the work, says the plan. Within minutes the line is longer than anybody has ever seen it, and it doesn't shrink.
+
+Line 6 of [the plan](#step-7-the-plan) counts machines that fail one at a time, each for its own reason. Many things that look like twelve are one: the room they stand in, the release that visits them, and the setting that all of them read.
+
+```python
+# This one stands alone.
+def rest_is_busy(machines: int, busy: float, gone: int) -> str:
+    """The work stays the same. Fewer machines carry it."""
+    left = machines - gone
+    if left == 0:
+        return "nothing is left"
+    now = machines * busy / left
+    if now >= 1:
+        return f"{now:4.0%} busy: the line only grows"
+    return f"{now:4.0%} busy: a lost minute takes {now / (1 - now):.0f} minutes"
+
+
+if __name__ == "__main__":
+    print("12 machines in 3 rooms, each 60% busy. What is gone?")
+    for what, gone in (
+        ("one machine", 1),
+        ("two machines, for a release", 2),
+        ("one room", 4),
+        ("one room, during a release", 5),
+        ("two rooms", 8),
+        ("a wrong setting, on all", 12),
+    ):
+        print(f"  {what:28} {rest_is_busy(12, 0.60, gone)}")
+```
+
+```text
+12 machines in 3 rooms, each 60% busy. What is gone?
+  one machine                   65% busy: a lost minute takes 2 minutes
+  two machines, for a release   72% busy: a lost minute takes 3 minutes
+  one room                      90% busy: a lost minute takes 9 minutes
+  one room, during a release   103% busy: the line only grows
+  two rooms                    180% busy: the line only grows
+  a wrong setting, on all      nothing is left
+```
+
+One room is a third of the machines, and the rest is at 90%. That is the line of [Step 3](#step-3-how-long-does-it-take-to-make-up-for-a-lost-minute) where every lost minute costs nine. The plan would have called this evening safe. It was one machine short, the one that the release had taken out in another room.
+
+A reserve is only a reserve if it doesn't go away together with what it stands in for. So list what your machines share, and size the reserve for the *largest* thing on that list.
+
+| They share | So they can be gone together |
+| --- | --- |
+| a room, a rack, a power line, a zone of the cloud | plan for the loss of the largest one |
+| a release | never on all at once, and never more at a time than the reserve |
+| a setting, a certificate, a flag | bring a change to a few first, like a release |
+| something that they all call | when it is slow, all of them are full. That is [Step 8](#step-8-the-one-narrow-place) |
+| the same heavy request | a second copy is slow on the same row for the same reason |
+
+With rooms, the sum is short. Two rooms have to stay below 50% each, and three below 67%, before the reserve for anything else.
+
+**The question:** "what is the largest group of my machines that one event can take away, and what are the others busy with then?"
+
+### More come than the plan knows. How long is the line, and when is it gone?
+
+**It shows itself like this.** A shop is mentioned on television at 20:15. For five minutes, three times as many people come as on the busiest evening. At 20:20 the rush is over. At 20:24 the pages are still slow, and somebody asks whether a machine is broken.
+
+Step 3 works out what a *standstill* costs. A rush above what you can answer is the same thing with other numbers. Every second, the part that is too much goes into the line. Afterward, only the part that is *free* takes it away.
+
+```python
+# This one stands alone.
+CAN, USUAL = 275, 135  # the shop of Step 7: 11 workers of 40 ms each
+
+
+def rush(per_second: int, minutes: int) -> str:
+    line = max(0, per_second - CAN) * minutes * 60
+    if line == 0:
+        return "no line"
+    waits = line / CAN  # the last one in the line, when the rush ends
+    gone = line / (CAN - USUAL)  # afterward, only what is free shrinks it
+    return (f"line {line:6,}, the last waits {waits:3.0f} s, "
+            f"gone after {gone:3.0f} s")
+
+
+if __name__ == "__main__":
+    print("a rush of five minutes, and then the usual 135 a second:")
+    for per_second in (135, 250, 300, 400, 600):
+        print(f"  {per_second} a second: {rush(per_second, 5)}")
+```
+
+```text
+a rush of five minutes, and then the usual 135 a second:
+  135 a second: no line
+  250 a second: no line
+  300 a second: line  7,500, the last waits  27 s, gone after  54 s
+  400 a second: line 37,500, the last waits 136 s, gone after 268 s
+  600 a second: line 97,500, the last waits 355 s, gone after 696 s
+```
+
+Up to 275 a second, nothing happens at all. That is the reserve of the plan at work. At 400 a second, 125 a second are too many. After five minutes that is a line of 37,500, and whoever comes last waits for more than two minutes. When the rush is over, 140 a second are free, so the line needs another four and a half minutes. The shop was slow for nearly twice as long as the rush lasted, and nothing was broken.
+
+Now read the middle column again. Who waits for 136 seconds for a page? Nobody. Those customers left long ago, and their requests are still in the line and will be answered for nobody. So in a real shop this evening ends worse than the sum says, unless the shop refuses what it can't serve in time. The next page, [Overload](/distributed-systems/operations/overload/), is about that.
+
+**What to do.** Do this sum for the plan before the evening comes: what is the largest rush that somebody could cause, such as a mail to all customers, an advertisement, or a job that starts on the hour for everybody? Spread what you cause yourself. For the rest, decide what the shop gives up first: the line has a longest length, and what doesn't fit gets a quick "not now". And if a program adds machines for you, count the minutes until they are up. They come after the line has formed.
+
+**The question:** "what is too much per second, for how many seconds, and how much is free afterward to take it away?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A program adds machines when the processors have been above 80% for five minutes, and a new machine needs three minutes to start. Every Monday at nine, when everybody opens the app, it is slow for twenty minutes. By the time the new machines are up, says the team, the worst is over.</summary>
+
+*How long is the line, and when is it gone?* Eight minutes pass before any help arrives: five of watching and three of starting. Say the app can answer 300 a second, and at nine there are 400. Then 100 a second go into the line for 480 seconds: 48,000 requests. The new machines then have to carry the 400 *and* take the line away, with whatever they add above 400. Monday at nine is not a surprise. Add the machines at ten to nine by the calendar. Keep the rule for the surprises, and make it faster: watch the length of the line and not five minutes of processor.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Twenty servers are 45% busy on average, and the screen is green. The customers of one large company get timeouts every afternoon.</summary>
+
+Neither question above finds this. Ask what the number on the screen is an average *of*. Here it is an average over servers. If all requests of the large company go to one server, because they are spread by customer, that one is full in the afternoon and the nineteen others are at 42%. The average hides it, as it hid the slow hundredth in the page's first steps. Show the busiest server beside the average, and the slowest hundredth for each customer. Then spread the large customer over several servers, or give it machines of its own.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team keeps a second data center as a reserve. It gets no customers and has never been used. On the day when the first one fails, the second takes over, and is so slow for the first half hour that most customers give up.</summary>
+
+*What else is gone when this one is gone?* The machines of the reserve were there. What went with the first data center was everything warm: full caches, open connections, programs that had run for weeks. A reserve that never works starts cold, and all customers arrive in the same second. Send a small share of the real traffic through the reserve all the time. Then its caches are warm, and you know every day that it works. And practise the switch on a quiet afternoon, not on that day.
+
+</details>
+
 ## Where it shows up
 
 - **Telephones.** This is where it all began. From 1909 on, A. K. Erlang worked out for the telephone company of Copenhagen how many lines an exchange needs, so that hardly any call has to wait. Call centers still plan with his formulas.

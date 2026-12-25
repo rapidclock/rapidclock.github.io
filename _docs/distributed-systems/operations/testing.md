@@ -843,7 +843,7 @@ if __name__ == "__main__":
 
 These numbers are different each time you run it, and that is the point. Of about 290 bad seeds, nearly all tell another story the second time. About a dozen are suddenly fine. You would send one of them to your colleague, and your colleague would write back: "It works for me."
 
-The repair is one line. The shop asks the dice of the world, `world.rng.uniform(0.5, 1.5)`, and the world makes them from the seed.
+The repair is one line. The shop asks the dice of the world, `world.rng.uniform(0.5, 1.5)`, and the world makes them from the seed. The `World` of this page has no dice yet, so it needs one more line in its `__init__`: `self.rng = random.Random(seed)`, with a seed that the test hands in beside the plan.
 
 </details>
 
@@ -1724,6 +1724,170 @@ Most programs look at the clock and the network in a hundred places. You don't h
 3. **With the next feature:** hand in the clock and the network from the outside. In Python, that is one more parameter: `def __init__(self, bank, now=time.time)`. Then the test can turn the clock.
 4. **When something strange happens in the real system:** don't repair it at once. First write the plan that makes it happen. When the test is red, repair it, and let the whole search run.
 
+## Pitfalls at work
+
+The steps above search a program for the evenings on which it goes wrong. This section is about what the search never gets to see, because the test world was built smaller than the real one, or because a part of the system only runs on the day of an emergency. Each heading is a question that somebody with experience asks of any test that is green. Ask it of your own first. Then read what it finds.
+
+### In the test there is one of everything. What changes when there are three?
+
+**It shows itself like this.** A shop sends parcels to old addresses, a few every day. The test for exactly this case has been green for a year: change the address, then ship, and check where the parcel goes. On a laptop it never fails, however often it runs.
+
+A test system is a small copy of the real one, and the first thing that is made small is the *number* of everything: one server, one partition, one copy of the data, one clock. Many promises hold with one of something and end with two. The order of all records in a [log](/distributed-systems/scaling/the-log/) is such a promise.
+
+```python
+# This one stands alone.
+import random
+import zlib
+
+
+def partition_of(key: str, partitions: int) -> int:
+    return zlib.crc32(key.encode()) % partitions
+
+
+def evening(partitions: int, both_by_order: bool, rng: random.Random) -> int:
+    """For each of 20 orders, the shop writes 'new address' and then 'ship'.
+    The warehouse reads each partition in order, and the partitions in turns
+    that nobody can foretell. Returns the parcels sent to an old address."""
+    logs: list[list[tuple[str, int]]] = [[] for _ in range(partitions)]
+    for order in range(20):
+        key = f"order {order}" if both_by_order else f"customer {order % 7}"
+        logs[partition_of(key, partitions)].append(("address", order))
+        logs[partition_of(f"order {order}", partitions)].append(("ship", order))
+    has_address, wrong = set(), 0
+    while any(logs):
+        kind, order = rng.choice([log for log in logs if log]).pop(0)
+        if kind == "address":
+            has_address.add(order)
+        elif order not in has_address:
+            wrong += 1
+    return wrong
+
+
+def bad_evenings(partitions: int, both_by_order: bool = False) -> int:
+    rng = random.Random(1)
+    return sum(evening(partitions, both_by_order, rng) > 0 for _ in range(200))
+
+
+if __name__ == "__main__":
+    print("evenings of 200 with a parcel to an old address")
+    print("  1 partition, as in the test:      ", bad_evenings(1))
+    print("  3 partitions, as at work:         ", bad_evenings(3))
+    print("  3, both records keyed by the order:", bad_evenings(3, True))
+```
+
+```text
+evenings of 200 with a parcel to an old address
+  1 partition, as in the test:       0
+  3 partitions, as at work:          200
+  3, both records keyed by the order: 0
+```
+
+With one partition, everything that is written first is read first, whatever key it has. So the test could not fail, and it was green for the wrong reason. With three partitions, the address goes by the number of the customer into one of them and the parcel by the number of the order into another, and nobody promises an order between two partitions.
+
+The repair of the program is the last line: what must stay in order gets the same key. The repair of the *test* is the lesson. It would have found this in its first run, with three partitions.
+
+**What to do.** Go through the test system and count. Wherever the answer is "one" and the real system has more, the test is blind to everything that happens between the two.
+
+| In the test | At work | What the test can't see |
+| --- | --- | --- |
+| one partition | twelve | order between partitions |
+| one database | a leader and followers | [reading something old](/distributed-systems/replication/consistency-models/) right after writing |
+| one server | forty | two servers that do the same job at once |
+| one version | two, during every release | [the old one reading what the new one wrote](/distributed-systems/operations/changing-a-running-system/) |
+| one clock | one for each machine | [times that disagree](/distributed-systems/time/physical-clocks/) |
+| one region | three | the [journeys](/distributed-systems/transactions/distributed-sql/) |
+
+You don't need the size of production. Three is nearly always enough to end a promise that held for one. The page said so in other words: nearly all failures in the study needed three machines or fewer.
+
+**The question:** "of what does my test have one, where the real system has several?"
+
+### What do we count on in an emergency that has never been run?
+
+**It shows itself like this.** A disk dies on a Thursday. The shop has made a backup every night for three years, and the job has been green every night. The backup of Wednesday is put back. It opens without complaint, and it has no orders in it.
+
+Tests run the code that runs every day. The code for the bad day runs once a year at most: putting back a backup, changing over to the follower, going back to the old version, the alarm itself. Whatever is never run breaks without anybody noticing, and it is found broken on the day when it is needed.
+
+```python
+# This one stands alone.
+import shutil
+import sqlite3
+import tempfile
+from pathlib import Path
+
+
+def orders_in(path: Path) -> str:
+    """The test that nobody ran: open the backup, and count."""
+    try:
+        with sqlite3.connect(path) as db:
+            return str(db.execute("SELECT count(*) FROM orders").fetchone()[0])
+    except sqlite3.DatabaseError as error:
+        return f"can't be read: {error}"
+
+
+if __name__ == "__main__":
+    folder = Path(tempfile.mkdtemp())
+    shop = sqlite3.connect(folder / "shop.db")
+    shop.execute("PRAGMA journal_mode = WAL")  # the journal is a second file
+    shop.execute("CREATE TABLE orders (n INTEGER)")
+    shop.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    rows = [[n] for n in range(1000)]
+    shop.executemany("INSERT INTO orders VALUES (?)", rows)
+    shop.commit()  # confirmed to the customers. The shop goes on running
+
+    shutil.copy(folder / "shop.db", folder / "copied.db")  # the nightly job
+    with sqlite3.connect(folder / "asked.db") as target:
+        shop.backup(target)  # the database is asked for a copy of itself
+
+    print("orders in the shop:             ", orders_in(folder / "shop.db"))
+    print("in the file that was copied:    ", orders_in(folder / "copied.db"))
+    print("in the copy made by the database:", orders_in(folder / "asked.db"))
+```
+
+```text
+orders in the shop:              1000
+in the file that was copied:     0
+in the copy made by the database: 1000
+```
+
+The nightly job copied a file, and the copy worked. But this database keeps what was written last in a second file, its journal, and the job didn't know that. So every backup for three years held the table and none of the recent orders. The job was green because it tested *that a file was copied*. Nobody had ever tested *that orders come back*.
+
+The third line asks the database for a copy of itself. Every database has such a way, and it knows about its own journal. But the tool is not the point. The function `orders_in` is. It is four lines long, and it would have been red on the first morning.
+
+**What to do.** Make a list of what you count on for the bad day, and give each line a date on which it last *ran*.
+
+- **The backup:** put last night's back into an empty database every morning, by a program, and compare a few counts with the real one. A backup that was never put back is only a hope.
+- **The change to the follower:** do it on purpose, on a quiet afternoon, a few times a year. Better still, give the reserve a part of the daily work, so that it is never cold and never forgotten.
+- **The way back of a release:** go back once in the test system for every release that changes a form, with data that the new version has written.
+- **The alarm:** cause it. Stop a test service and see whether the phone rings, and whose.
+- **What runs out:** certificates, passwords of service accounts, and disks that fill up have a date. Put the date on a screen.
+
+**The question:** "when was this last run for real, and what did we compare the result with?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A new page shows customers their order right after they have placed it. It works in every test and in the test system. In production, about one customer in thirty sees "order not found" and then finds it after a reload.</summary>
+
+*Of what does the test have one?* Of the database. The test system has a single one, so what was written is there at the next read. Production reads from followers, which are a moment behind, and one click in thirty is faster than they are. Give the test system a follower, or put a small wrapper around the test database that answers reads with the state of one write ago. Then the test is red today. The repair is on the page about [consistency](/distributed-systems/replication/consistency-models/): read your own write from the leader, or wait for the follower to reach it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>When the main data center lost its network, the change to the second one failed. Its certificate had run out eight months before. The second data center had never served a customer.</summary>
+
+*What has never been run?* The whole second data center. Everything in it was installed once and then left alone, and things that are left alone still change: certificates run out, passwords are changed elsewhere, and settings of the first data center move on. Nobody saw it, because nothing was asked of it. Send a small share of the real traffic there every day. Then a certificate that runs out is an alarm on an ordinary Tuesday, for one request in a hundred, and not a second outage on top of the first.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>All tests of a shop run against a stand-in for the payment company, which the team wrote two years ago. Since March, customers with a card that has run out get an error page and not the message "please use another card". The tests are green.</summary>
+
+Neither question above finds this, and the page's [Limits](#limits) name it: the outside is a model. The stand-in does what the payment company did two years ago. In March the real one changed its answer for this case, and the stand-in still gives the old one. A model of somebody else gets old without any change on your side. So compare it with the real thing on a schedule. Run the same short list of requests against the stand-in and against the company's own test system every night, and let a difference ring. And compare your list of payments with theirs every night, as the page says under "This week". That finds what no model has.
+
+</details>
+
 ## Where it shows up
 
 - **FoundationDB** was built the other way round. Before the database existed, its makers wrote the world in which it would be tested. TigerBeetle does the same.
@@ -1746,7 +1910,7 @@ Most programs look at the clock and the network in a hundred places. You don't h
 - **You only find what you ask for.** All of these techniques need a sentence that says what is right. The best search in the world is silent about a complaint that nobody has thought of.
 - **You only see the trouble that you have built in.** Our world has no message that arrives twice and no program that crashes. (Exercise 3 adds the crash.)
 - **It breaks easily.** One look at the real clock, one more thread, and the same seed tells another story. (Exercise 5.)
-- **The outside is a model.** Our bank does what *we* think that banks do. For the real one, you need its own test system.
+- **The outside is a model.** Our bank does what *we* think that banks do. For the real one, you need its own test system. The cheap daily help is the one from [above](#what-if-my-program-isnt-like-that): compare your list with the bank's list every night.
 - **Nothing found isn't a proof.** You have looked at 2,049 evenings with up to three faults. Nobody has looked at those with four.
 
 ## Check yourself

@@ -138,6 +138,8 @@ A retry is a good thing if one request had bad luck. If *everything* fails, it i
 
 Work out the second valley once more. In the worst case, each customer now sends 1.1 requests. 100 ÷ 1.1 is 91. So up to 91 customers a second, *there is no second valley any more*. The other two protections clear up behind the storm. This one takes away its cause.
 
+Ten percent is not a law. It follows from this sum: customers × (1 + budget) has to stay below what the server can answer. At 80 customers a second, any budget below 25% will do. At 95, ten percent is already too much, because 95 × 1.1 is more than 100.
+
 Are longer and longer pauses between the attempts not enough? You know them as *backoff*. No, they are not. They spread the requests, but don't make them fewer. In the program, the peak falls from 800 to 453 requests a second, and the shop goes down for ever all the same (exercise 4). You need both: the budget, so that there are few of them, and random pauses, so that those few don't come all at once.
 
 And try again *in one place only*.
@@ -210,7 +212,7 @@ And if there is no switch tonight? Then close the shop for a short time. Stop al
 - **Go on with what you know.** A service hands out the settings to all others, and now it is down. Then work with the settings of this morning. The part that does the work should not need the part that *decides* how the work is done. The books call the first one the *data path*, and the second one the *control path*. A system that goes on like this is **statically stable**.
 - **Mind the cache.** If your database can carry the load only with a full cache, then an empty cache is a push over the hill. [Caches](/distributed-systems/scaling/caches/#step-8-when-the-cache-is-gone) shows this, with four remedies.
 
-Even on a good day, some answers are slow. Of 100 requests, one may take ten times as long as the others. This slow end is called the **tail latency**. It looks harmless. But a page that asks 100 services and waits for all of them meets a slow one in 63 of 100 cases. One trick against it is the **hedged request**: if an answer is late, ask a second server, and take whoever answers first. In exercise 8, one more request for every hundred brings the 63 slow pages down to 1. But it is a retry before the failure. So it needs a budget, too.
+Even on a good day, some answers are slow. Of 100 requests, one may take ten times as long as the others. This slow end is called the **tail latency**. It looks harmless. But a page that asks 100 services and waits for all of them meets a slow one in 63 of 100 cases. One trick against it is the **hedged request**: if an answer is late, ask a second server, and take whoever answers first. In exercise 8, one more request for every hundred brings the 63 slow pages down to 1. That sum holds if the second server is slow only by bad luck of its own. [The first pitfall](#these-two-are-slow-at-the-same-moment-what-do-they-have-in-common) shows what is left of it when the two are slow for the same reason. And it is a retry before the failure. So it needs a budget, too.
 
 ### Which of all this do you build first?
 
@@ -1478,6 +1480,153 @@ my_wait, an answer takes 30 ms:  33 a second in time
 So the plan changes: the limit is a time, and the server works out the places from its own speed. If your server only takes a number of places, take the number for the slow day, which is 50. On a good day that is half a second of line, and the server still gives its 100 answers a second.
 
 **Which number decides?** What a "no" costs. 2,000 a second came, and the eight servers answer 800. Suppose that a "no" costs half as much as an answer, as in [Step 7](#step-7-which-one-is-enough). Then saying "no" to *everybody* costs as much as 1,000 answers a second, and the shop has 800. It can't even refuse them all. So this "no" can't come from your program. It has to be given in front of it, by the proxy at the door, where it costs nearly nothing. Measure that before the next concert: send the door 2,000 requests a second on a quiet morning, and look at what is left for the buyers.
+
+</details>
+
+## Pitfalls at work
+
+The steps above give each server three protections and each client a budget. This section is about what happens *between* them: two copies that are slow together, and layers whose patience doesn't fit into each other. Each heading is a question that somebody with experience asks of any chain of services. Ask it of your own first. Then read what it finds.
+
+### These two are slow at the same moment. What do they have in common?
+
+**It shows itself like this.** A team adds the second request of [Step 10](#step-10-keep-the-damage-small) to its search page. The sum promised that slow pages would fall from 63 in 100 to 1. They fall to 11. Nothing is wrong with the code, and the dice were not unlucky.
+
+The sum multiplies: one slow answer in a hundred, times one in a hundred for the second copy, is one in ten thousand. Multiplying is only allowed if the second copy is slow *for a reason of its own*.
+
+```python
+# This one stands alone.
+import random
+
+
+def slow_pages(shared: float, pages: int = 20_000) -> float:
+    """A page asks 100 services and waits for all of them. Each answer is
+    slow one time in a hundred. A slow one gets a second request, to another
+    copy. `shared` is the chance that the second copy is slow for the same
+    reason as the first. How many pages of 100 are slow?"""
+    rng, slow = random.Random(1), 0
+    for _ in range(pages):
+        for _ in range(100):
+            if rng.random() < 0.01:  # the first copy is slow
+                same_reason = rng.random() < shared
+                bad_luck = rng.random() < 0.01
+                if same_reason or bad_luck:
+                    slow += 1
+                    break
+    return 100 * slow / pages
+
+
+if __name__ == "__main__":
+    print("slow for the same reason    slow pages of 100")
+    for shared in (0, 0.1, 0.5, 1):
+        print(f"{shared:14.0%} {slow_pages(shared):24.0f}")
+```
+
+```text
+slow for the same reason    slow pages of 100
+            0%                        1
+           10%                       11
+           50%                       40
+          100%                       63
+```
+
+If one slow answer in ten has a cause that the second copy shares, the result is eleven times worse than the sum. If the cause is always shared, the second request buys nothing at all, and it doubles the work for exactly the requests that were heavy already.
+
+What do two copies share? Most of all, the request itself. A search for a very common word is slow on every copy. So is a customer with ten thousand orders, and so is the row that everybody wants. Then come the things from the [page before](/distributed-systems/operations/waiting-and-capacity/#what-else-is-gone-when-this-one-is-gone): the same full disk behind both, the same nightly job, the same release, the same neighbor that both of them call.
+
+**What to do.** When a result is much worse than the sum, don't look for a mistake in the sum. Look for what the two have in common. Sort the slow requests by *what was asked* and not by who answered. If the same few requests are slow everywhere, a second copy is the wrong tool: make that request cheaper, keep its answer, or give it a lane of its own. This holds wherever chances are multiplied: two copies, a spare machine, two data centers, a retry. The sum is right for bad luck, and wrong for causes.
+
+**The question:** "if this one is slow or gone, is the other one more likely to be slow or gone too, and why?"
+
+### Who waits for how long, and does everything below fit into it?
+
+**It shows itself like this.** The database is slow for one hour in the afternoon. No more customers come than usual. The database sees three times its normal load, then nine times, and falls over. Each team says that its settings are sensible: wait for two seconds, try three times.
+
+The [click exercise](#step-6-a-budget-for-retries) of Step 6 has the number: three layers that each try three times make 27 queries out of one tap. A colleague will answer that they have measured it, and that retries add 11%. Both are right.
+
+```python
+# This one stands alone.
+def queries(fail: float, layers: int = 3, tries: int = 3) -> float:
+    """Queries at the database for one tap on a phone, if each query fails
+    with this chance and every layer tries up to three times."""
+    cost = 1.0
+    for _ in range(layers):
+        cost *= sum(fail**n for n in range(tries))
+        fail = fail**tries  # this layer fails only if all its tries fail
+    return cost
+
+
+def nest(layers: list[tuple[str, float, int]]) -> None:
+    """From the inside to the outside: (who, patience for one try, tries).
+    A caller has to wait longer than everything below it can take."""
+    below = 0.0
+    for who, patience, tries in layers:
+        verdict = "fits" if patience > below else "GIVES UP while they work"
+        print(f"  {who:8} waits {patience:3} s,", end=" ")
+        print(f"below it up to {below:3.1f} s: {verdict}")
+        below = patience * tries
+
+
+if __name__ == "__main__":
+    for fail in (0.01, 0.1, 0.5, 0.9, 1.0):
+        cost = queries(fail)
+        print(f"{fail:4.0%} of the queries fail: {cost:5.2f} for a tap")
+    print("everybody waits 2 seconds and tries 3 times:")
+    nest([("service", 2, 3), ("gateway", 2, 3), ("app", 2, 3)])
+    print("one place tries again, and the patience grows outward:")
+    nest([("service", 0.5, 2), ("gateway", 1.2, 1), ("app", 1.5, 1)])
+```
+
+```text
+  1% of the queries fail:  1.01 for a tap
+ 10% of the queries fail:  1.11 for a tap
+ 50% of the queries fail:  2.00 for a tap
+ 90% of the queries fail:  9.42 for a tap
+100% of the queries fail: 27.00 for a tap
+everybody waits 2 seconds and tries 3 times:
+  service  waits   2 s, below it up to 0.0 s: fits
+  gateway  waits   2 s, below it up to 6.0 s: GIVES UP while they work
+  app      waits   2 s, below it up to 6.0 s: GIVES UP while they work
+one place tries again, and the patience grows outward:
+  service  waits 0.5 s, below it up to 0.0 s: fits
+  gateway  waits 1.2 s, below it up to 1.0 s: fits
+  app      waits 1.5 s, below it up to 1.2 s: fits
+```
+
+On a normal day, one query in a hundred fails, and the retries cost 1%. Nobody will find this setup by measuring it on a good day. The cost is not a property of the setup. It depends on how many queries fail, and it is highest when the database can least afford it.
+
+The lower half is a second mistake in the same settings. The gateway waits for two seconds, and below it the service may be busy for six. So the gateway gives up, and asks again, while the service is still working on the first try. Now two trees of work are running for one customer, and soon three. The work that was given up is not stopped. It is only no longer waited for.
+
+**What to do.**
+
+1. **Try again in one place**, as Step 6 says, and give that place a budget.
+2. **Let the patience grow outward.** Whoever calls has to wait longer than everything below it can take, with all tries and pauses. Write the numbers of all layers on one page. Nobody has ever seen them side by side, because each team knows only its own.
+3. **Better: hand down the time that is left**, as in [Step 5](#step-5-look-at-the-clock-before-you-begin). Then nobody below works for a caller who has gone, and no table of settings has to be kept in step.
+4. **Test it on a bad day.** Let half of the queries fail in a test, and count what arrives at the bottom.
+
+**The question:** "when the bottom layer gets slow, how many requests does it get for one customer, and who is still waiting for them?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A service keeps every row on three copies and reads from the one that answers first. One read in a thousand is still very slow. The slow ones come in groups, a few times a day, for some minutes.</summary>
+
+*What do they have in common?* The time. If three copies are slow in the same minutes, something that all three share is busy in those minutes: a job that tidies up the storage on all of them at the same hour, a backup, or one disk system behind all three. Asking a second and a third copy can't help against that. Find the job, and let it run on one copy at a time. Then two copies are always fast, and "the one that answers first" works again.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team has copied "a budget of 10% for retries" from an article. Their service runs at 47 requests a second and can answer 50. After a short hiccup, the line never goes away again.</summary>
+
+Neither question above finds this. The sum of [Step 6](#step-6-a-budget-for-retries) does. In the worst case every customer sends 1.1 requests, and 47 × 1.1 is 51.7, which is more than 50. So the second valley is still there. Ten percent is not a law. The budget has to be smaller than *what the server can answer ÷ what comes on a normal day*, minus one: here 50 ÷ 47 is 1.06, so 6% at most, and less to be safe. The honest finding is another one, though. A service at 94% has no room for any protection, and needs more workers.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>An app waits 10 seconds for an answer. The gateway waits 3 seconds and tries twice. The order service waits 5 seconds for the payment service. Customers sometimes see "failed" and find the order paid.</summary>
+
+*Does everything below fit into it?* The gateway waits 3 seconds, and below it the order service may wait 5. So the gateway gives up while the payment is still under way, and says "failed", or tries again and starts a second order. The payment of the first try finishes a second later, for nobody. Make the order service's patience shorter than the gateway's, or hand down the time that is left. And this is a payment, so a try that was given up is not a no. It is [the third answer](/distributed-systems/transactions/sagas/#step-3-there-are-three-answers): ask what became of it, under the same key, before anybody says "failed".
 
 </details>
 

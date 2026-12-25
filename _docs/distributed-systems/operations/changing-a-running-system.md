@@ -96,7 +96,7 @@ V1 shows order 23:   "no price"
 
 Every order is saved by one server and shown by another. So it isn't enough that the new version can read what the old one has written. The old one must also be able to read what the new one writes. And the old one is finished. You can't teach it anything any more.
 
-Couldn't V4 simply write `1999` into the old column `price`? Then V1 shows a price of 1,999.00 dollars. That is worse. There is no error, only a price that is a hundred times too high. **Never give an old name a new meaning.** A new meaning needs a new name.
+Couldn't V4 simply write `1999` into the old column `price`? Then V1 shows a price of 1,999.00 dollars. That is worse. There is no error, only a price that is a hundred times too high. **Never give an old name a new meaning.** A new meaning needs a new name. A new *value* in an old column is the same mistake in a quieter form, and [the first pitfall](#a-new-value-in-an-old-field-what-does-every-old-reader-make-of-it) plays it.
 
 ### Step 6: Small steps
 
@@ -205,9 +205,9 @@ The rule is *3 ÷ requests*. If 1 in 100 goes wrong, then 300 requests bring 3 e
 
 Often some errors are normal, say 1 in 1,000. Then compare the canary with the other servers, in the same minutes. Ten times as many errors show up within 1,000 requests. To see that errors have doubled, you need about 40,000 (exercise 4).
 
-And when do you stop? Have the rule ready before you begin, or you will argue about it while the errors come in. From the other servers, you know how many errors to expect in so many requests. Chance moves that number up and down by about its square root. So stop if the canary shows more than *expected + 3 × the root of expected*. After 10,000 requests with 1 error in 1,000, you expect 10, and you stop above 10 + 3 × 3.2, which is from 20 errors on. A good version nearly never gets there. Do the same sum for the time: write down how slow the slowest request in a hundred may be.
+And when do you stop? Have the rule ready before you begin, or you will argue about it while the errors come in. From the other servers, you know how many errors to expect in so many requests. Chance moves that number up and down by about its square root. So stop if the canary shows more than *expected + 3 × the root of expected*. After 10,000 requests with 1 error in 1,000, you expect 10, and you stop above 10 + 3 × 3.2, which is from 20 errors on. A good version nearly never gets there, if you look once. Each further look is another chance to be unlucky, so look at a few fixed counts and not every minute. The third case under [Find it yourself](#find-it-yourself) has the numbers. Do the same sum for the time: write down how slow the slowest request in a hundred may be.
 
-And some things a canary never shows: a memory that fills up in three days, the report on the first of the month, and everything that only happens if *all* servers run the new version. So go on in stages: one server, 10%, half, all, with a pause after each one.
+And some things a canary never shows: a memory that fills up in three days, the report on the first of the month, and everything that only happens if *all* servers run the new version. It also doesn't show, on itself, what it does to the *old* servers. That is [the second pitfall](#the-new-version-looks-healthy-who-reads-what-it-writes). So go on in stages: one server, 10%, half, all, with a pause after each one.
 
 {% include drill.html id="ds-change-canary" %}
 
@@ -1522,6 +1522,186 @@ If you say nothing about the first two numbers, a quarter of the servers may be 
 ### Practice: a new field
 
 {% include drill.html id="ds-change-field" %}
+
+## Pitfalls at work
+
+The steps above change a column while servers of two versions work side by side, and all of those servers are yours. This section is about the readers that are not: a phone app from two years ago, a partner's program, a cache that outlives the release. Each heading is a question that somebody with experience asks before any change of a form. Ask it of your own first. Then read what it finds.
+
+### A new value in an old field. What does every old reader make of it?
+
+**It shows itself like this.** A shop adds a third state to its orders: "on hold", for an address that has to be checked. The column keeps its name, and no meaning of an old value changes. On the first evening, customers call because the app says "delivered" and nothing has come. The partner's nightly import has stopped. And the revenue of the day is too high.
+
+[Step 5](#step-5-two-versions-at-the-same-time) says: never give an old name a new meaning. A new *value* doesn't look like a new meaning. But every old reader was written when there were two values, and each one decided in its own way what "anything else" is.
+
+```python
+# This one stands alone.
+def old_app(order: dict) -> str:
+    """Two years old, on a million phones. Nobody can change it."""
+    if order["status"] == "open":
+        return "on its way"
+    return "delivered"  # there were only two states when it was written
+
+
+def partner_import(order: dict) -> str:
+    """A partner's nightly program. They change it twice a year."""
+    return {"open": "to do", "done": "invoice"}[order["status"]]
+
+
+def report(order: dict) -> str:
+    return "counts as revenue" if order["status"] != "open" else "not yet"
+
+
+def new_app(order: dict) -> str:
+    if order["status"] == "on hold" or order.get("hold"):
+        return "waiting, the address is being checked"
+    return old_app(order)
+
+
+def ask(reader, order: dict) -> str:
+    try:
+        return reader(order)
+    except KeyError as unknown:
+        return f"stops with an error: {unknown}"
+
+
+if __name__ == "__main__":
+    ways = {
+        "a third value in the old column": {"status": "on hold"},
+        "the old column stays true, the new fact beside it":
+            {"status": "open", "hold": "address"},
+    }
+    for way, order in ways.items():
+        print(way)
+        for reader in (old_app, partner_import, report, new_app):
+            print(f"   {reader.__name__:15} {ask(reader, order)}")
+```
+
+```text
+a third value in the old column
+   old_app         delivered
+   partner_import  stops with an error: 'on hold'
+   report          counts as revenue
+   new_app         waiting, the address is being checked
+the old column stays true, the new fact beside it
+   old_app         on its way
+   partner_import  to do
+   report          not yet
+   new_app         waiting, the address is being checked
+```
+
+Three readers, three different mistakes, and only one of them is loud. The app has an `else` that meant "done". The partner's table of two entries stops at the third. The report asks "is it still open?", and "on hold" is not "open".
+
+The second way writes nothing that an old reader has not seen before. The old column gets one of its **old values**, and the new fact goes **beside it**, in a field that old readers don't look at. Which old value? The one whose misreading does the least harm. An order on hold is not delivered and brings no money yet. So "open" is nearly true, and "done" would be a lie with consequences.
+
+This is not a step on the way to something cleaner. [Step 7](#step-7-what-is-the-oldest-thing-that-can-still-turn-up) asks for the oldest thing that can still turn up, and for phone apps and partners the answer is "for years", or "we can't know". So the recipe of the page changes at its end: there is no last step that drops the old form. The old field stays true for as long as anybody reads it.
+
+**What to do.**
+
+1. **List the readers that you can't update**: apps on phones, partners, reports, exports, and scripts of other teams. The log of the database or of the gateway shows who really asks.
+2. **For each new value, play each old reader**, as the program does. Look for `else`, for "not equal", and for tables with a fixed list.
+3. **Old values in old fields. New facts beside them.**
+4. **Count who still reads in the old way**, and let that number say when the old field may go, not the calendar. With partners, a date has to be agreed. Somebody has to own that talk.
+5. **In what you write from now on, decide what an unknown value means**, and say it to those who read you: "treat a state that you don't know as open". Then the next new value is cheaper.
+
+**The question:** "who reads this field and can't be changed by me, and what does their program do with a value that it has never seen?"
+
+### The new version looks healthy. Who reads what it writes?
+
+**It shows itself like this.** A release goes to one server of a hundred, as [Step 9](#step-9-a-few-customers-first) says. That server is watched for half an hour: no errors, and no slower than the others. Meanwhile, the error rate of the whole shop has crept up. Somebody takes the new server back to be safe. The errors go on for another hour.
+
+Step 9 compares the canary with the others, to see whether the canary is worse. Step 5 has shown where the damage of a new version falls: on the *old* servers, which can't read what the new one writes. Put the two together.
+
+```python
+# This one stands alone.
+import random
+
+LIFE = 60  # an entry of the cache lives for 60 minutes
+
+
+def release(key_has_version: bool) -> list[int]:
+    """Server 0 gets the new version at minute 0 and is taken back at
+    minute 30. All 100 servers share a cache of 5,000 entries. Each minute,
+    every server reads 200 of them, and writes one again if its time is up.
+    Returns the errors of the 99 old servers, for each quarter of an hour."""
+    rng = random.Random(1)
+    cache = {entry: ("old", rng.randrange(LIFE)) for entry in range(5000)}
+    errors = [0] * 8
+    for minute in range(120):
+        for server in rng.sample(range(100), 100):
+            mine = "new" if server == 0 and minute < 30 else "old"
+            for _ in range(200):
+                entry = rng.randrange(5000)
+                version, until = cache[entry]
+                if key_has_version and version != mine:
+                    until = -1  # under my key, there is nothing
+                if until <= minute:
+                    cache[entry] = (mine, minute + LIFE)
+                elif version == "new" and mine == "old":
+                    errors[minute // 15] += 1  # old can't read the new form
+    return errors
+
+
+if __name__ == "__main__":
+    print("The new server itself: 0 errors, in both runs.")
+    print("Errors of the 99 old servers, one cache for both versions:")
+    for quarter, errors in enumerate(release(key_has_version=False)):
+        taken_back = "   <- the new one is taken back" if quarter == 2 else ""
+        print(f"   from minute {quarter * 15:3}: {errors:5,}{taken_back}")
+    print("With the version as a part of the key:", sum(release(True)))
+```
+
+```text
+The new server itself: 0 errors, in both runs.
+Errors of the 99 old servers, one cache for both versions:
+   from minute   0:   524
+   from minute  15: 1,291
+   from minute  30: 1,339   <- the new one is taken back
+   from minute  45: 1,356
+   from minute  60:   803
+   from minute  75:    79
+   from minute  90:     0
+   from minute 105:     0
+With the version as a part of the key: 0
+```
+
+The new server reads the old form and its own, so it never fails. The 99 others meet entries in a form that they don't know. By the rule "take it back if it makes more errors than the others", this canary is the best server in the building.
+
+And look at the lines after minute 30. The new server is gone, and what it wrote is still there, for as long as an entry lives. Going back took a program away. It didn't take away what the program had left behind. A reader of Step 7's table can say how long that is for each kind of thing: an hour for this cache, a week for a log, the end date for a cookie.
+
+**What to do.**
+
+- **Watch the old servers too**, against their own numbers of the hour before, and not only the new one against the old ones.
+- **Watch for as long as what the new one writes can live**, or make it short-lived on purpose while you test.
+- **Keep the forms apart where you can.** With the version in the key, each version reads only its own entries. The price is a cache that starts empty for the new version. With one server of a hundred that is nothing. With all of them at once it is [a push over the hill](/distributed-systems/scaling/caches/#step-8-when-the-cache-is-gone), so go in stages.
+- **Before you go back, ask what stays behind.** Entries that the old version can't read have to be removed or to run out. Removing the whole cache to get rid of them is the same push.
+- **Readers first, writers second.** If the first release had only *read* the new form, and a second one had begun to write it, no old server would ever have met it.
+
+**The question:** "which servers will read what this one writes, for how long after it is gone, and am I watching them?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A new version is given to two servers of sixty. In the next hour, customers complain that they are signed out again and again. The two new servers show no errors, and their customers stay signed in while they are there.</summary>
+
+*Who reads what it writes?* The new version writes the cookie of the session in a new form. The next click of the same customer lands on one of the 58 old servers, which can't read the cookie and asks them to sign in. Then an old server writes an old cookie, and all is well until a new server gets a click. The damage is on the old servers, and it will not end when the two are taken back: the new cookies are in the browsers until their end date. First bring out a version that can *read* both forms, on all servers. Only then let one begin to write the new one.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>An interface for partners returns the way an order was paid: "card" or "transfer". The shop adds gift cards and returns "gift card" for them. One partner's accounts no longer add up, and they can change their program only in the spring.</summary>
+
+*What does every old reader make of it?* This partner's program has two cases and puts everything that is not "card" under transfers. Their sums are now wrong without any error. You can't update them, so write nothing that they have not seen: return the old value whose misreading hurts least, and put the new fact beside it in a new field, "paid with: gift card". Which old value is least wrong is a question for the partner and not for you. Ask them. And agree, for the spring, on what an unknown value shall mean from then on.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A release tool watches the canary from its first request and looks every hundred requests. It stops when the errors are above "expected plus three times the root of expected". Of the last forty releases it has stopped three, and each time the same version passed on the second try.</summary>
+
+Neither question above finds this. The rule of Step 9 is right for *one* look. Every further look is another chance for a good version to be unlucky, and the early looks are the worst: after 300 requests you expect 0.3 errors, and two are already "too many". We let 20,000 good versions run, each with one error in a thousand. With a look every hundred requests from the start, 7.6% were stopped. With the first look at 1,000 requests, 3.5%. With the first at 3,000 and then every thousand, 1.4%. With a single look at 10,000, 0.4%. So look for the first time when you expect at least a few errors, and then at a few fixed counts. A real disaster shows itself in the first hundred requests anyway, and for that a second, coarse rule is enough: "stop at once if one request in ten fails".
+
+</details>
 
 ## Where it shows up
 
