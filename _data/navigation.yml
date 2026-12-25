@@ -825,6 +825,10 @@
       url: /ai/abliteration/testing-an-intervention/
     - title: "Project: Open a Pretrained Transformer"
       url: /ai/abliteration/pretrained-model/
+    - title: "Workshop: Which Head Carries the Change?"
+      url: /ai/abliteration/attention-heads/
+    - title: "Workshop: A Signal Comes Back"
+      url: /ai/abliteration/returning-signal/
   - title: Model Distillation
     url: /ai/distillation/
     children:

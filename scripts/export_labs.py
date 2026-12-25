@@ -8,6 +8,8 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/erase.py": "_docs/ai/abliteration/returning-signal.md",
+    "llm/heads.py": "_docs/ai/abliteration/attention-heads.md",
     "llm/agreement.py": "_docs/ai/abliteration/pretrained-model.md",
     "digits.py": "_docs/ai/distillation/handwritten-digits.md",
     "llm/trace_blocks.py": "_docs/ai/abliteration/testing-an-intervention.md",

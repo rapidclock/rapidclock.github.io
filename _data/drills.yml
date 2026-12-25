@@ -4366,3 +4366,16 @@ prefix-credit:
     - text: Both second rows because the first word is fixed.
       reply: Every recorded example visits the row after Checked, so that row does receive an update.
   done: Look at which prefixes reached the loss calculation before interpreting a training curve.
+
+head-slope:
+  kind: pick
+  ask: A head has two entries with slopes 3 and −2. The donor changes them by +0.2 and +0.1. What change in the gap do you predict?
+  lines:
+    - text: "+0.4"
+      right: true
+      reply: The first entry contributes 0.6 and the second subtracts 0.2.
+    - text: "+0.8"
+      reply: The second entry increases but its slope is negative.
+    - text: "Exactly +0.4 on every replay"
+      reply: The slope describes a small move. Later operations can curve the response.
+  done: Use the estimate to choose what to replay and check its error.
