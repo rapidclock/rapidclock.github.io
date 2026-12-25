@@ -3910,3 +3910,637 @@ def _():
     f.text(555, 150, "in the real detector the gap", "muted", 12)
     f.text(555, 168, "is 14 parts in a billion", "muted", 12)
     return f
+
+
+def _map(ox, oy, u):
+    """A function from plane coordinates to screen points, with the plane's origin at (ox, oy)."""
+    return lambda x, y: (ox + u * x, oy - u * y)
+
+
+def _arr(f, m, a, b, colour="ink", width=2.4, dash=False):
+    """An arrow between two plane points under the map m."""
+    _vec(f, m(*a), m(*b), colour, width, dash)
+
+
+def _wind_power(angle):
+    """Watts against the air for a rider at 8 m/s in a wind of 6 m/s from `angle` degrees off the nose."""
+    c = _cos(angle)
+    return 0.2 * 8 * (8 + 6 * c) * math.sqrt(100 + 96 * c)
+
+
+@figure("vec-cyclist")
+def _():
+    f = Fig(660, 300, "Two drawings. Left: a road that runs north, seen from above, with a rider on it and an arrow pointing north along the road. Four arrows cross the picture from the west to the east: the wind. Right: three arrows that meet at the rider. One points north, the rider's velocity of 8 metres per second. One points east, the wind of 6 metres per second. The third is the longest. It comes from ahead and from the left and ends at the rider: the felt wind of 10 metres per second, 36.87 degrees off the nose.")
+    f.rect(118, 30, 64, 246, "muted", "muted", 1)
+    f.line(150, 30, 150, 276, "muted", 1, dash=True)
+    for y in (70, 130, 190, 250):
+        _vec(f, (26, y), (98, y), "done", 2)
+    f.dot(150, 214, "path", 6)
+    _vec(f, (150, 206), (150, 120), "path", 2.8)
+    f.text(194, 168, "rider, 8 m/s", "path", 12.5, "start", bold=True)
+    f.text(62, 52, "wind, 6 m/s", "done", 12.5, bold=True)
+    _vec(f, (286, 84), (286, 44), "muted", 1.4)
+    f.text(286, 100, "north", "muted", 12)
+    r, u = (480, 250), 22
+    _vec(f, r, (r[0], r[1] - 8 * u), "path", 2.6)
+    _vec(f, r, (r[0] + 6 * u, r[1]), "done", 2.6)
+    _vec(f, (r[0] - 6 * u, r[1] - 8 * u), r, "warn", 3.6)
+    f.dot(r[0], r[1], "ink", 5)
+    f.arc(r[0], r[1], 46, 90, 126.87, "warn", 1.4)
+    f.text(r[0] - 34, r[1] - 22, "36.87°", "warn", 12, "end", bold=True)
+    f.text(r[0] + 10, 140, "rider, 8 m/s", "path", 12.5, "start", bold=True)
+    f.text(r[0] + 66, r[1] + 20, "wind, 6 m/s", "done", 12.5, bold=True)
+    f.text(r[0] - 84, 150, "felt wind,", "warn", 12.5, "end", bold=True)
+    f.text(r[0] - 84, 167, "10 m/s", "warn", 12.5, "end", bold=True)
+    f.text(480, 22, "seen from the saddle", "ink", 13, bold=True)
+    f.text(150, 22, "seen from above", "ink", 13, bold=True)
+    return f
+
+
+@figure("vec-same")
+def _():
+    f = Fig(660, 220, "Two drawings. Left: three arrows at different places, all with the same length and all pointing up and to the right at the same angle. Right: two arrows of equal length from one point. One points north and one points east, and each is labelled 50 kilometres per hour.")
+    for x, y in ((36, 176), (176, 112), (214, 196)):
+        _vec(f, (x, y), (x + 110, y - 60), "path", 2.6)
+    f.text(178, 26, "one vector, drawn three times", "ink", 13, bold=True)
+    o = (470, 186)
+    _vec(f, o, (470, 66), "path", 2.6)
+    _vec(f, o, (590, 186), "compare", 2.6)
+    f.dot(o[0], o[1], "ink", 4)
+    f.text(460, 126, "50 km/h", "path", 12.5, "end", bold=True)
+    f.text(532, 206, "50 km/h", "compare", 12.5, bold=True)
+    f.text(506, 26, "same length, two vectors", "ink", 13, bold=True)
+    return f
+
+
+@figure("vec-components")
+def _():
+    f = Fig(660, 290, "Two drawings. Left: an arrow of length 10 from the origin at 30 degrees above the x-axis. Its part along the x-axis is 8.660 and its part along the y-axis is 5.000, and the three form a right triangle. Right: a compass picture with north up. An arrow of 20 kilometres points to the lower left, at the azimuth 240 degrees, counted clockwise from north. Its part towards east is minus 17.321 kilometres and its part towards north is minus 10.000 kilometres.")
+    o, u = (56, 246), 22
+    _vec(f, (36, o[1]), (306, o[1]), "muted", 1.3)
+    _vec(f, (o[0], 266), (o[0], 96), "muted", 1.3)
+    f.text(312, o[1] + 4, "x", "muted", 12, "start")
+    f.text(o[0], 86, "y", "muted", 12)
+    tip = (o[0] + 8.66 * u, o[1] - 5 * u)
+    f.line(o[0], o[1], tip[0], o[1], "done", 3)
+    f.line(tip[0], o[1], tip[0], tip[1], "done", 3)
+    _corner(f, tip[0], o[1], -1, 0, 0, -1, 10, "muted")
+    _vec(f, o, tip, "path", 3)
+    f.arc(o[0], o[1], 44, 0, 30, "ink", 1.3)
+    f.text(o[0] + 62, o[1] - 10, "30°", "ink", 12)
+    f.text(o[0] + 86, o[1] - 70, "10", "path", 13, bold=True)
+    f.text(o[0] + 96, o[1] + 20, "10 cos 30° = 8.660", "done", 12.5, bold=True)
+    f.text(tip[0] + 10, o[1] - 50, "10 sin 30°", "done", 12.5, "start", bold=True)
+    f.text(tip[0] + 10, o[1] - 34, "= 5.000", "done", 12.5, "start", bold=True)
+    f.text(170, 24, "from the x-axis, counter-clockwise", "ink", 13, bold=True)
+    q, k = (540, 112), 6.5
+    _vec(f, q, (q[0], 44), "muted", 1.3)
+    _vec(f, q, (q[0] + 84, q[1]), "muted", 1.3)
+    f.text(q[0] + 10, 52, "north", "muted", 12, "start")
+    f.text(q[0] + 88, q[1] + 16, "east", "muted", 12, "end")
+    end = (q[0] - 17.321 * k, q[1] + 10 * k)
+    f.line(q[0], q[1], end[0], q[1], "done", 2.4, dash=True)
+    f.line(end[0], q[1], end[0], end[1], "done", 2.4, dash=True)
+    _vec(f, q, end, "path", 3)
+    f.arc(q[0], q[1], 30, -150, 90, "ink", 1.3)
+    f.text(q[0] + 30, q[1] + 34, "240°", "ink", 12, "start")
+    f.text(q[0] - 42, q[1] + 56, "20 km", "path", 13, "start", bold=True)
+    f.text(q[0] - 12, q[1] - 10, "20 sin 240° = −17.321", "done", 12.5, "end", bold=True)
+    f.text(end[0] - 8, q[1] + 30, "20 cos 240°", "done", 12.5, "end", bold=True)
+    f.text(end[0] - 8, q[1] + 46, "= −10.000", "done", 12.5, "end", bold=True)
+    f.text(480, 24, "an azimuth: from north, clockwise", "ink", 13, bold=True)
+    return f
+
+
+@figure("vec-add")
+def _():
+    f = Fig(660, 290, "Two drawings. Left: from one point, the arrow (4, 1) followed by the arrow (1, 3), and in dashes the arrow (1, 3) followed by the arrow (4, 1). The two chains form a parallelogram and both end at the point (5, 4). A thick arrow from the start to that point is the sum. Right: the same sum taken apart. Along the bottom lie the east parts 4 and 1, together 5. Up the right side lie the north parts 1 and 3, together 4.")
+    m = _map(46, 252, 36)
+    _arr(f, m, (0, 0), (1, 3), "done", 1.8, dash=True)
+    _arr(f, m, (1, 3), (5, 4), "path", 1.8, dash=True)
+    _arr(f, m, (0, 0), (4, 1), "path", 2.6)
+    _arr(f, m, (4, 1), (5, 4), "done", 2.6)
+    _arr(f, m, (0, 0), (5, 4), "warn", 3.4)
+    x, y = m(2.2, 0.5)
+    f.text(x, y + 20, "(4, 1)", "path", 13, bold=True)
+    x, y = m(4.5, 2.4)
+    f.text(x + 12, y + 4, "(1, 3)", "done", 13, "start", bold=True)
+    x, y = m(5, 4)
+    f.text(x + 8, y - 10, "sum (5, 4)", "warn", 13, "start", bold=True)
+    m = _map(392, 252, 36)
+    _arr(f, m, (0, 0), (4, 1), "path", 1.4, dash=True)
+    _arr(f, m, (4, 1), (5, 4), "done", 1.4, dash=True)
+    for a, b, colour in (((0, 0), (4, 0), "path"), ((4, 0), (5, 0), "done"), ((5, 0), (5, 1), "path"), ((5, 1), (5, 4), "done")):
+        p, q = m(*a), m(*b)
+        f.line(p[0], p[1], q[0], q[1], colour, 4)
+    _arr(f, m, (0, 0), (5, 4), "warn", 3.4)
+    for (x, y), s, colour, dx, dy in (((2, 0), "4", "path", 0, 20), ((4.5, 0), "1", "done", 0, 20), ((5, 0.5), "1", "path", 14, 5), ((5, 2.5), "3", "done", 14, 5)):
+        px, py = m(x, y)
+        f.text(px + dx, py + dy, s, colour, 13, bold=True)
+    f.text(398, 44, "east: 4 + 1 = 5", "ink", 13, "start", bold=True)
+    f.text(398, 64, "north: 1 + 3 = 4", "ink", 13, "start", bold=True)
+    return f
+
+
+@figure("vec-felt")
+def _():
+    f = Fig(660, 300, "Three drawings. Left: two arrows a and b from one point, and a third arrow from the tip of b to the tip of a, labelled a minus b. Middle: the rider's velocity, 8 up, and the wind from the west, 6 to the right, drawn from one point. The felt wind runs from the tip of the rider's arrow to the tip of the wind's arrow, down and to the right. Right: the same with the wind from the south-west, an arrow up and to the right. The felt wind again runs from the tip of the rider's arrow to the tip of the wind's arrow, and again it points down and to the right.")
+    o = (34, 250)
+    _vec(f, o, (190, 196), "path", 2.6)
+    _vec(f, o, (84, 96), "done", 2.6)
+    _vec(f, (84, 96), (190, 196), "warn", 3.2)
+    f.text(124, 244, "a", "path", 14, bold=True)
+    f.text(46, 166, "b", "done", 14, bold=True)
+    f.text(150, 136, "a − b", "warn", 14, "start", bold=True)
+    f.text(112, 26, "the difference", "ink", 13, bold=True)
+    u = 22
+    for ox, wind, title, lx in ((292, (6, 0), "wind from the west", 356), (500, (4.243, 4.243), "wind from the south-west", 560)):
+        o = (ox, 256)
+        top = (ox, 256 - 8 * u)
+        tip = (ox + wind[0] * u, 256 - wind[1] * u)
+        _vec(f, o, top, "path", 2.6)
+        _vec(f, o, tip, "done", 2.6)
+        _vec(f, top, tip, "warn", 3.2)
+        f.dot(o[0], o[1], "ink", 4)
+        f.text(ox - 8, 170, "rider", "path", 12.5, "end", bold=True)
+        f.text(lx, 26, title, "ink", 13, bold=True)
+    f.text(360, 276, "wind", "done", 12.5, bold=True)
+    f.text(372, 150, "felt wind", "warn", 12.5, "start", bold=True)
+    f.text(566, 226, "wind", "done", 12.5, "start", bold=True)
+    f.text(560, 112, "felt wind", "warn", 12.5, "start", bold=True)
+    return f
+
+
+@figure("vec-shadow")
+def _():
+    f = Fig(660, 330, "A straight road that rises to the upper right, and an arrow for the wind that starts on the road and points a little less steeply. The wind is also drawn as a chain: a step to the east, then a step to the north. Dashed lines drop from the end of each step at right angles onto the road. The shadow of the east step on the road is 2.546 long, the shadow of the north step is 3.394 long, and the two lie end to end. Together they are 5.940, the shadow of the wind.")
+    m = _map(190, 300, 46)
+    p, q = m(-0.5, -0.667), m(4.5, 6.0)
+    f.line(p[0], p[1], q[0], q[1], "muted", 7)
+    foot1, foot2 = (1.527, 2.037), (3.564, 4.752)
+    a, b = m(4.243, 0), m(*foot1)
+    f.line(a[0], a[1], b[0], b[1], "path", 1.3, dash=True)
+    a, b = m(4.243, 4.243), m(*foot2)
+    f.line(a[0], a[1], b[0], b[1], "done", 1.3, dash=True)
+    a, b, c = m(0, 0), m(*foot1), m(*foot2)
+    f.line(a[0], a[1], b[0], b[1], "path", 5)
+    f.line(b[0], b[1], c[0], c[1], "done", 5)
+    _corner(f, b[0], b[1], -0.6, 0.8, 0.8, 0.6, 9, "muted")
+    _corner(f, c[0], c[1], -0.6, 0.8, 0.8, 0.6, 9, "muted")
+    _arr(f, m, (0, 0), (4.243, 0), "path", 2.4)
+    _arr(f, m, (4.243, 0), (4.243, 4.243), "done", 2.4)
+    _arr(f, m, (0, 0), (4.243, 4.243), "warn", 3.2)
+    x, y = m(2.1, 0)
+    f.text(x, y + 20, "east step", "path", 12.5, bold=True)
+    x, y = m(4.243, 2.0)
+    f.text(x + 12, y + 4, "north step", "done", 12.5, "start", bold=True)
+    x, y = m(2.5, 2.5)
+    f.text(x + 12, y + 18, "wind", "warn", 13, "start", bold=True)
+    x, y = m(0.76, 1.02)
+    f.text(x - 14, y - 2, "shadow 2.546", "path", 12.5, "end", bold=True)
+    x, y = m(2.55, 3.39)
+    f.text(x - 14, y - 2, "shadow 3.394", "done", 12.5, "end", bold=True)
+    x, y = m(3.9, 5.2)
+    f.text(x - 14, y - 2, "together 5.940", "ink", 12.5, "end", bold=True)
+    f.text(q[0] + 10, q[1] + 8, "road", "muted", 12.5, "start", bold=True)
+    return f
+
+
+@figure("vec-sign")
+def _():
+    f = Fig(660, 220, "Three drawings of two arrows from one point. One arrow lies level and points right. In the first drawing the other arrow rises at 50 degrees, and its shadow on the level line falls to the right, forwards: positive. In the second it rises at 90 degrees, and its shadow is a single point: zero. In the third it rises at 130 degrees, and its shadow falls to the left, backwards: negative.")
+    for x0, angle, title, colour in ((20, 50, "below 90°: positive", "path"), (235, 90, "90°: zero", "ink"), (450, 130, "above 90°: negative", "warn")):
+        o = (x0 + 100, 168)
+        f.line(o[0] - 92, o[1], o[0] + 98, o[1], "muted", 1.2)
+        _vec(f, o, (o[0] + 88, o[1]), "ink", 2.4)
+        tip = _at(o[0], o[1], 104, angle)
+        _vec(f, o, tip, "done", 2.6)
+        f.line(tip[0], tip[1], tip[0], o[1] + 10, "muted", 1.2, dash=True)
+        if angle == 90:
+            f.dot(o[0], o[1] + 10, colour, 4.5)
+        else:
+            f.line(o[0], o[1] + 10, tip[0], o[1] + 10, colour, 5)
+        f.arc(o[0], o[1], 24, 0, angle, "muted", 1.2)
+        lx, ly = _at(o[0], o[1], 40, angle / 2)
+        f.text(lx + 4, ly + 4, f"{angle}°", "muted", 12)
+        f.text(o[0], 28, title, colour, 13, bold=True)
+        f.text(o[0] + (tip[0] - o[0]) / 2, o[1] + 34, "shadow", colour, 12.5, bold=True)
+    return f
+
+
+@figure("vec-hill")
+def _():
+    f = Fig(660, 300, "A car parked on a road that rises to the right. From the middle of the car an arrow points straight down: the weight of 11,772 newtons. It is the diagonal of a rectangle whose sides are two more arrows from the same point. A short one points down the road: 1,403 newtons along the road. A long one points into the road at a right angle: 11,688 newtons across the road.")
+    c20, s20 = _cos(20), _sin(20)
+    f.line(40, 252, 600, 252, "muted", 1.3)
+    f.poly([(60, 252), (60 + 520 * c20, 252 - 520 * s20), (60 + 520 * c20, 252)], "ink", "muted", 2, closed=True)
+    b = (60 + 270 * c20, 252 - 270 * s20)
+    d, nrm = (c20, -s20), (-s20, -c20)
+    body = [(b[0] + i * d[0] + j * nrm[0], b[1] + i * d[1] + j * nrm[1]) for i, j in ((-44, 8), (44, 8), (44, 26), (22, 40), (-26, 40), (-44, 26))]
+    f.poly(body, "ink", "active", 1.6, closed=True)
+    for i in (-26, 26):
+        f.circle(b[0] + i * d[0] + 8 * nrm[0], b[1] + i * d[1] + 8 * nrm[1], 8, "ink", "solid-ink", 1)
+    c = (b[0] + 22 * nrm[0], b[1] + 22 * nrm[1])
+    w = 104
+    tip = (c[0], c[1] + w)
+    along = (c[0] - w * s20 * c20, c[1] + w * s20 * s20)
+    across = (c[0] + w * c20 * s20, c[1] + w * c20 * c20)
+    f.line(along[0], along[1], tip[0], tip[1], "muted", 1.2, dash=True)
+    f.line(across[0], across[1], tip[0], tip[1], "muted", 1.2, dash=True)
+    _vec(f, c, across, "path", 2.8)
+    _vec(f, c, along, "warn", 2.8)
+    _vec(f, c, tip, "ink", 3.2)
+    f.text(tip[0] - 10, tip[1] + 20, "weight: 11,772 N", "ink", 12.5, bold=True)
+    f.text(along[0] - 12, along[1] - 12, "along the road: 1,403 N", "warn", 12.5, "end", bold=True)
+    f.text(across[0] + 12, across[1] - 4, "across the road:", "path", 12.5, "start", bold=True)
+    f.text(across[0] + 12, across[1] + 12, "11,688 N", "path", 12.5, "start", bold=True)
+    f.text(60, 44, "road sign: 12%", "ink", 13, "start", bold=True)
+    f.text(60, 64, "a rise of 12 m for every 100 m level", "muted", 12, "start")
+    return f
+
+
+@figure("vec-legs")
+def _():
+    f = Fig(660, 370, "A map with north up. From the harbour three arrows follow one another: 12 kilometres to the north-north-east, then 8 kilometres to the south-east, then 10 kilometres to the south-south-west. A fourth, shorter arrow continues from there almost due south: the drift of 4 kilometres. A thick arrow leads from the end of the drift back to the harbour, 12.38 kilometres to the north-west. A dashed line leads from the end of the third leg to the harbour: the way home by the log alone.")
+    m = _map(230, 196, 16)
+    pts = [(0, 0), (6.0, 10.392), (11.142, 4.264), (7.722, -5.133), (8.417, -9.072)]
+    a, b = m(*pts[3]), m(0, 0)
+    f.line(a[0], a[1], b[0], b[1], "muted", 1.4, dash=True)
+    for i in range(3):
+        _arr(f, m, pts[i], pts[i + 1], "path", 2.6)
+    _arr(f, m, pts[3], pts[4], "done", 2.6)
+    _arr(f, m, pts[4], pts[0], "warn", 3.4)
+    f.dot(b[0], b[1], "ink", 5.5)
+    f.text(b[0] - 10, b[1] + 4, "harbour", "ink", 13, "end", bold=True)
+    x, y = m(3, 5.2)
+    f.text(x - 12, y - 2, "leg 1: 12 km", "path", 12.5, "end", bold=True)
+    x, y = m(8.6, 7.3)
+    f.text(x + 12, y - 2, "leg 2: 8 km", "path", 12.5, "start", bold=True)
+    x, y = m(9.4, -0.4)
+    f.text(x + 12, y + 4, "leg 3: 10 km", "path", 12.5, "start", bold=True)
+    x, y = m(8.1, -7.1)
+    f.text(x + 12, y + 4, "drift: 4 km", "done", 12.5, "start", bold=True)
+    x, y = m(4.2, -4.5)
+    f.text(x - 14, y + 16, "way home: 12.38 km", "warn", 12.5, "end", bold=True)
+    x, y = m(3.9, -2.6)
+    f.text(x, y - 16, "by the log", "muted", 12)
+    _vec(f, (600, 80), (600, 36), "muted", 1.4)
+    f.text(600, 96, "north", "muted", 12)
+    return f
+
+
+@figure("vec-lamp")
+def _():
+    f = Fig(660, 290, "Two drawings. Left: a lamp hangs on a wire between two walls. From the lamp the wire rises to the left at 10 degrees and to the right at 25 degrees. Three arrows start at the lamp: 237 newtons along the wire to the left, 258 newtons along the wire to the right, and 150 newtons straight down. Right: the same three arrows placed tip to tail. They form a closed triangle.")
+    f.line(40, 40, 40, 262, "ink", 3)
+    f.line(320, 40, 320, 262, "ink", 3)
+    lamp = (200, 186)
+    left = (40, lamp[1] - 160 * math.tan(math.radians(10)))
+    right = (320, lamp[1] - 120 * math.tan(math.radians(25)))
+    f.line(110, lamp[1], 296, lamp[1], "muted", 1.1, dash=True)
+    f.line(left[0], left[1], lamp[0], lamp[1], "ink", 1.6)
+    f.line(lamp[0], lamp[1], right[0], right[1], "ink", 1.6)
+    f.circle(lamp[0], lamp[1] + 16, 12, "ink", "active", 1.6)
+    t1 = (lamp[0] - 100 * _cos(10), lamp[1] - 100 * _sin(10))
+    t2 = (lamp[0] + 108.6 * _cos(25), lamp[1] - 108.6 * _sin(25))
+    _vec(f, lamp, t1, "path", 3.2)
+    _vec(f, lamp, t2, "done", 3.2)
+    _vec(f, lamp, (lamp[0], lamp[1] + 63), "ink", 3.2)
+    f.arc(lamp[0], lamp[1], 62, 170, 180, "muted", 1.2)
+    f.arc(lamp[0], lamp[1], 50, 0, 25, "muted", 1.2)
+    f.text(lamp[0] - 70, lamp[1] + 16, "10°", "muted", 12)
+    f.text(lamp[0] + 66, lamp[1] - 6, "25°", "muted", 12)
+    f.text(144, 158, "237 N", "path", 13, bold=True)
+    f.text(238, 146, "258 N", "done", 13, bold=True)
+    f.text(lamp[0] + 12, lamp[1] + 62, "150 N", "ink", 13, "start", bold=True)
+    s, k = (440, 66), 0.75
+    a = (s[0], s[1] + 150 * k)
+    b = (a[0] + 257.54 * k * _cos(25), a[1] - 257.54 * k * _sin(25))
+    _vec(f, s, a, "ink", 3.2)
+    _vec(f, a, b, "done", 3.2)
+    _vec(f, b, s, "path", 3.2)
+    f.text(s[0] - 10, s[1] + 62, "150 N", "ink", 13, "end", bold=True)
+    f.text((a[0] + b[0]) / 2 + 14, (a[1] + b[1]) / 2 + 24, "258 N", "done", 13, "start", bold=True)
+    f.text((b[0] + s[0]) / 2, (b[1] + s[1]) / 2 - 14, "237 N", "path", 13, bold=True)
+    f.text(530, 28, "the three forces, tip to tail", "ink", 13, bold=True)
+    f.text(180, 28, "the forces on the lamp", "ink", 13, bold=True)
+    return f
+
+
+@figure("vec-bounce")
+def _():
+    f = Fig(660, 340, "A straight wall that rises to the right, and a ball that comes down onto it from above. The arrow of the ball's velocity before the bounce is split into a long dashed part that meets the wall at a right angle and a short part along the wall. After the bounce the arrow leaves the wall to the upper left. Its part along the wall is the same as before, and its part across the wall points away from the wall.")
+    m = _map(340, 212, 24)
+    p, q = m(-6.4, -4.8), m(5.6, 4.2)
+    f.line(p[0], p[1], q[0], q[1], "ink", 4.5)
+    a, b = m(-2, 6), m(1.6, 1.2)
+    f.line(a[0], a[1], b[0], b[1], "compare", 1.8, dash=True)
+    _corner(f, b[0], b[1], -0.8, 0.6, -0.6, -0.8, 9, "muted")
+    a, b = m(-1.6, -1.2), m(-5.2, 3.6)
+    f.line(a[0], a[1], b[0], b[1], "compare", 1.8, dash=True)
+    a, b, c = m(1.6, 1.2), m(0, 0), m(-1.6, -1.2)
+    f.line(a[0], a[1], b[0], b[1], "done", 4.5)
+    f.line(b[0], b[1], c[0], c[1], "done", 4.5)
+    _arr(f, m, (-2, 6), (0, 0), "path", 3.2)
+    _arr(f, m, (0, 0), (-5.2, 3.6), "warn", 3.2)
+    x, y = m(-2, 6)
+    f.text(x - 10, y + 4, "before: (2, −6)", "path", 13, "end", bold=True)
+    x, y = m(-5.2, 3.6)
+    f.text(x - 10, y + 4, "after: (−5.2, 3.6)", "warn", 13, "end", bold=True)
+    x, y = m(-0.9, 5.3)
+    f.text(x + 12, y, "across the wall: 6.0", "compare", 12.5, "start", bold=True)
+    x, y = m(0.9, 0.3)
+    f.text(x + 12, y + 22, "along the wall: 2.0", "done", 12.5, "start", bold=True)
+    x, y = m(5.6, 4.2)
+    f.text(x + 10, y + 16, "wall", "ink", 13, "start", bold=True)
+    return f
+
+
+@figure("vec-runway")
+def _():
+    f = Fig(660, 330, "Two drawings with north up. Left: runway 24, a strip that runs from the upper right to the lower left, with an arrow for the landing direction towards the lower left. From the middle of the strip an arrow for the wind of 25 knots points to the right and slightly down. It is split into a part of 19.15 knots along the strip, against the landing direction, and a part of 16.07 knots across it. Right: runway 30, a strip from the lower right to the upper left, landing towards the upper left. The same wind is split into 23.49 knots along the strip, against the landing direction, and 8.55 knots across it.")
+    k = 4
+    wind = (24.620 * k, 4.341 * k)
+    for c, d, along, name, head, cross in (((170, 186), (-0.86603, 0.5), 19.151, "runway 24", "headwind 19.15", "crosswind 16.07"), ((450, 186), (-0.86603, -0.5), 23.492, "runway 30", "headwind 23.49", "crosswind 8.55")):
+        f.line(c[0] - 132 * d[0], c[1] - 132 * d[1], c[0] + 132 * d[0], c[1] + 132 * d[1], "muted", 20)
+        _vec(f, (c[0] + 44 * d[0], c[1] + 44 * d[1]), (c[0] + 118 * d[0], c[1] + 118 * d[1]), "path", 2.8)
+        mid = (c[0] - along * k * d[0], c[1] - along * k * d[1])
+        tip = (c[0] + wind[0], c[1] + wind[1])
+        _vec(f, c, mid, "warn", 2.6)
+        _vec(f, mid, tip, "compare", 2.6)
+        _vec(f, c, tip, "done", 3.2)
+        f.dot(c[0], c[1], "ink", 4)
+        if name == "runway 24":
+            f.text(64, 274, name, "ink", 13, "start", bold=True)
+            f.text(110, 196, "landing", "path", 12.5, "end", bold=True)
+            f.text(200, 112, head, "warn", 12.5, bold=True)
+            f.text(tip[0] - 4, tip[1] - 30, cross, "compare", 12.5, "start", bold=True)
+            f.text(tip[0] - 40, tip[1] + 22, "wind 25", "done", 12.5, bold=True)
+        else:
+            f.text(586, 274, name, "ink", 13, "end", bold=True)
+            f.text(404, 118, "landing", "path", 12.5, "start", bold=True)
+            f.text(mid[0] - 30, mid[1] + 24, head, "warn", 12.5, "end", bold=True)
+            f.text(tip[0] + 8, tip[1] + 22, cross, "compare", 12.5, "start", bold=True)
+            f.text(tip[0] - 30, tip[1] - 16, "wind 25", "done", 12.5, bold=True)
+    _vec(f, (318, 70), (318, 30), "muted", 1.4)
+    f.text(318, 86, "north", "muted", 12)
+    return f
+
+
+@figure("vec-rope")
+def _():
+    f = Fig(660, 230, "A car on the left and a tree on the right, joined by a rope. The middle of the rope is pushed to the side, so that the rope has a shallow bend there. Each half is 10 metres long and the middle is 0.5 metres off the straight line. At the bend three arrows start: a push of 400 newtons to the side, and a pull along each half of the rope, one towards the car and one towards the tree.")
+    car, tree, mid = (104, 156), (588, 156), (346, 100)
+    f.rect(30, 136, 74, 40, "ink", "active", 1.6, r=7)
+    f.circle(606, 156, 18, "done", "done", 1.6)
+    f.line(car[0], car[1], tree[0], tree[1], "muted", 1.2, dash=True)
+    f.line(mid[0], car[1], mid[0], mid[1], "muted", 1.2, dash=True)
+    f.line(car[0], car[1], mid[0], mid[1], "ink", 2)
+    f.line(mid[0], mid[1], tree[0], tree[1], "ink", 2)
+    length = math.hypot(mid[0] - car[0], mid[1] - car[1])
+    for end in (car, tree):
+        ux, uy = (end[0] - mid[0]) / length, (end[1] - mid[1]) / length
+        _vec(f, mid, (mid[0] + 112 * ux, mid[1] + 112 * uy), "path", 3.2)
+    _vec(f, mid, (mid[0], mid[1] - 56), "warn", 3.2)
+    f.dot(mid[0], mid[1], "ink", 4)
+    f.text(mid[0] + 10, mid[1] - 36, "push 400 N", "warn", 13, "start", bold=True)
+    f.text(250, 100, "pull T", "path", 13, bold=True)
+    f.text(450, 100, "pull T", "path", 13, bold=True)
+    f.text(67, 124, "car", "ink", 12.5, bold=True)
+    f.text(606, 124, "tree", "ink", 12.5, bold=True)
+    f.text(224, 176, "10 m", "muted", 12)
+    f.text(468, 176, "10 m", "muted", 12)
+    f.text(mid[0] + 8, 140, "0.5 m", "muted", 12, "start")
+    return f
+
+
+@figure("vec-river")
+def _():
+    f = Fig(660, 300, "Three drawings of a river that flows to the right, each with a swimmer who starts at the near bank. Left: the swimmer's arrow points straight across, the current's arrow is added at its tip, and the sum points across and downstream. The swimmer lands 45 metres downstream. Middle: the swimmer's arrow points across and upstream at 48.59 degrees. With the current added, the sum points straight across and is shorter, 0.661. Right: the current's arrow is longer than the swimmer's. A half circle around the tip of the current shows every velocity the swimmer can reach. The arrow from the start that touches the half circle is the velocity with the least drift, and it meets the swimmer's arrow at a right angle.")
+    near, far, u = 250, 90, 80
+    for x0, w in ((20, 196), (236, 196), (452, 196)):
+        f.rect(x0, far, w, near - far, "muted", "path", 1)
+    s = (48, near)
+    f.line(s[0], s[1], s[0] + 120, far, "muted", 1.3, dash=True)
+    _vec(f, s, (s[0], s[1] - u), "path", 2.8)
+    _vec(f, (s[0], s[1] - u), (s[0] + 0.75 * u, s[1] - u), "done", 2.8)
+    _vec(f, s, (s[0] + 0.75 * u, s[1] - u), "warn", 3.2)
+    f.dot(s[0] + 120, far, "warn", 4.5)
+    f.text(s[0] - 8, s[1] - 36, "1.0", "path", 12.5, "end", bold=True)
+    f.text(s[0] + 30, s[1] - u - 8, "0.75", "done", 12.5, bold=True)
+    f.text(s[0] + 44, s[1] - 30, "1.25", "warn", 12.5, "start", bold=True)
+    f.text(s[0] + 60, far - 10, "45 m downstream", "muted", 12)
+    f.text(118, 30, "heading straight across", "ink", 13, bold=True)
+    f.text(150, 240, "flow", "muted", 12, "end")
+    _vec(f, (156, 236), (204, 236), "muted", 1.4)
+    s = (340, near)
+    f.line(s[0], s[1], s[0], far, "muted", 1.3, dash=True)
+    top = (s[0] - 0.75 * u, s[1] - 0.66144 * u)
+    _vec(f, s, top, "path", 2.8)
+    _vec(f, top, (s[0], top[1]), "done", 2.8)
+    _vec(f, s, (s[0], top[1]), "warn", 3.2)
+    f.dot(s[0], far, "warn", 4.5)
+    f.arc(s[0], s[1], 26, 90, 138.59, "muted", 1.2)
+    f.text(s[0] - 42, s[1] - 10, "1.0", "path", 12.5, "end", bold=True)
+    f.text(s[0] - 30, top[1] - 8, "0.75", "done", 12.5, bold=True)
+    f.text(s[0] + 8, s[1] - 22, "0.661", "warn", 12.5, "start", bold=True)
+    f.text(s[0] - 6, s[1] + 18, "48.59° from straight across", "muted", 11.5)
+    f.text(334, 30, "heading upstream", "ink", 13, bold=True)
+    s = (464, near)
+    c = (s[0] + 1.25 * u, near)
+    pts = [(c[0] + u * _cos(a), c[1] - u * _sin(a)) for a in range(0, 181, 4)]
+    f.poly(pts, "muted", None, 1.3, dash=True)
+    t = (s[0] + 0.45 * u, s[1] - 0.6 * u)
+    f.line(s[0], s[1], s[0] + 120, far, "muted", 1.3, dash=True)
+    _vec(f, s, c, "done", 2.8)
+    _vec(f, c, t, "path", 2.8)
+    _vec(f, s, t, "warn", 3.2)
+    _corner(f, t[0], t[1], 0.8, 0.6, -0.6, 0.8, 8, "muted")
+    f.dot(s[0] + 120, far, "warn", 4.5)
+    f.text(s[0] + 50, near + 18, "1.25", "done", 12.5, bold=True)
+    f.text(s[0] + 76, s[1] - 30, "1.0", "path", 12.5, "start", bold=True)
+    f.text(s[0] + 60, far - 10, "45 m downstream", "muted", 12)
+    f.text(550, 30, "a current of 1.25 m/s", "ink", 13, bold=True)
+    return f
+
+
+@figure("vec-guard")
+def _():
+    f = Fig(660, 380, "A map. A guard stands at the point (2, 1) and looks up and to the right. The region the guard sees is a slice of a circle of radius 10 metres, 60 degrees to either side of the direction of view. The intruders A and B lie inside the slice. D lies in the direction of view but beyond the circle. E lies exactly to the guard's left, C lies behind and to the right, and F lies straight behind.")
+    m = _map(140, 284, 22)
+    g = m(2, 1)
+    f.arc(g[0], g[1], 220, -6.87, 113.13, "path", 1.2, fill="path")
+    f.arc(g[0], g[1], 38, -6.87, 53.13, "muted", 1.2)
+    f.arc(g[0], g[1], 46, 53.13, 113.13, "muted", 1.2)
+    _vec(f, g, (g[0] + 84 * 0.6, g[1] - 84 * 0.8), "path", 3.2)
+    f.dot(g[0], g[1], "ink", 6)
+    f.text(g[0] - 10, g[1] + 20, "guard", "ink", 13, "end", bold=True)
+    f.text(g[0] + 58, g[1] - 22, "60°", "muted", 12)
+    f.text(g[0] + 6, g[1] - 60, "60°", "muted", 12)
+    for name, p, colour in (("A", (6, 9), "done"), ("B", (10, 2), "done"), ("C", (5, -3), "warn"), ("D", (9, 9), "warn"), ("E", (-2, 4), "warn"), ("F", (-1, -3), "warn")):
+        x, y = m(*p)
+        f.dot(x, y, colour, 5.5)
+        f.text(x + 10, y - 8, name, colour, 14, "start", bold=True)
+    x, y = _at(g[0], g[1], 150, -6.87)
+    f.text(x, y + 18, "10 m", "muted", 12)
+    f.text(450, 150, "seen: A and B", "done", 13, "start", bold=True)
+    f.text(450, 174, "outside the angle: C, E and F", "warn", 13, "start", bold=True)
+    f.text(450, 198, "too far away: D", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("vec-cpa")
+def _():
+    f = Fig(660, 300, "A map. A rock lies at the upper right, with a dashed circle of 0.5 kilometres around it. A ship lies far to the lower left and sails towards the upper right along a dashed line that passes just above the rock, inside the circle. An arrow leads from the rock to the ship. It is split into a short part of 0.4615 kilometres from the rock to the nearest point of the course, at a right angle to the course, and a long part of 6.308 kilometres along the course from that point back to the ship.")
+    m = _map(560, 118, 70)
+    rock, ship, near = m(0, 0), m(-6, -2), m(-0.1775, 0.426)
+    end = m(0.9, 0.875)
+    f.circle(rock[0], rock[1], 35, "muted", None, 1.2, dash=True)
+    f.line(ship[0], ship[1], end[0], end[1], "muted", 1.3, dash=True)
+    _vec(f, rock, ship, "ink", 1.8)
+    _vec(f, near, ship, "path", 2.6)
+    _vec(f, rock, near, "warn", 3.2)
+    _corner(f, near[0], near[1], -0.92308, 0.38462, 0.38462, 0.92308, 8, "muted")
+    _arr(f, m, (-6, -2), (-4.523, -1.385), "done", 3.4)
+    f.dot(rock[0], rock[1], "ink", 5.5)
+    f.dot(ship[0], ship[1], "done", 5.5)
+    f.text(rock[0] + 10, rock[1] + 20, "rock", "ink", 13, "start", bold=True)
+    f.text(ship[0], ship[1] + 24, "ship at noon", "done", 13, bold=True)
+    f.text(250, 190, "(12, 5) km/h", "done", 12.5, "end", bold=True)
+    f.text(340, 152, "along the course: 6.308 km", "path", 12.5, "end", bold=True)
+    f.text(near[0] - 12, near[1] - 12, "across: 0.4615 km", "warn", 12.5, "end", bold=True)
+    f.text(rock[0] + 40, rock[1] + 46, "0.5 km", "muted", 12, "start")
+    f.text(372, 214, "the arrow from the rock to the ship", "ink", 12.5, "start", bold=True)
+    return f
+
+
+@figure("vec-area")
+def _():
+    f = Fig(660, 300, "Two drawings. Left: a triangle spanned by the arrows (4, 1) and (2, 5) from one corner. A dashed line drops from the tip of the second arrow at a right angle onto the first: the height. The area is 9. Right: a plot of land with the four corners (0, 0), (40, 5), (48, 32) and (10, 38). A dashed line from the first corner to the third cuts it into two triangles of 520 and 752 square metres. Well 1 lies inside the plot near the lower border, and well 2 lies just outside that border.")
+    m = _map(46, 256, 38)
+    f.poly([m(0, 0), m(4, 1), m(2, 5)], "muted", "active", 1.2, closed=True)
+    foot = (52 / 17, 13 / 17)
+    a, b = m(2, 5), m(*foot)
+    f.line(a[0], a[1], b[0], b[1], "warn", 1.6, dash=True)
+    _corner(f, b[0], b[1], -0.9701, 0.2425, -0.2425, -0.9701, 9, "muted")
+    _arr(f, m, (0, 0), (4, 1), "path", 3)
+    _arr(f, m, (0, 0), (2, 5), "done", 3)
+    x, y = m(2.2, 0.55)
+    f.text(x + 6, y + 22, "(4, 1)", "path", 13, bold=True)
+    x, y = m(1, 2.5)
+    f.text(x - 12, y, "(2, 5)", "done", 13, "end", bold=True)
+    x, y = m(2.6, 2.6)
+    f.text(x + 12, y, "height", "warn", 12.5, "start", bold=True)
+    x, y = m(1.65, 1.75)
+    f.text(x, y, "area 9", "ink", 13, bold=True)
+    m = _map(376, 262, 4.7)
+    pts = [(0, 0), (40, 5), (48, 32), (10, 38)]
+    f.poly([m(*p) for p in pts], "ink", "active", 2, closed=True)
+    a, b = m(0, 0), m(48, 32)
+    f.line(a[0], a[1], b[0], b[1], "muted", 1.3, dash=True)
+    x, y = m(33, 13)
+    f.text(x, y, "520 m²", "ink", 13, bold=True)
+    x, y = m(19, 25)
+    f.text(x, y, "752 m²", "ink", 13, bold=True)
+    x, y = m(20, 10)
+    f.dot(x, y, "done", 5)
+    f.text(x - 8, y - 8, "well 1", "done", 12.5, "end", bold=True)
+    x, y = m(30, 2)
+    f.dot(x, y, "warn", 5)
+    f.text(x, y + 20, "well 2", "warn", 12.5, bold=True)
+    for p, dx, dy, anchor in (((0, 0), -6, 18, "middle"), ((40, 5), 10, 16, "start"), ((48, 32), 54, 26, "end"), ((10, 38), 0, -10, "middle")):
+        x, y = m(*p)
+        f.text(x + dx, y + dy, f"({p[0]}, {p[1]})", "muted", 12, anchor)
+    return f
+
+
+@figure("vec-thales")
+def _():
+    f = Fig(660, 270, "Three drawings. Left: a rhombus with its two diagonals, which cross at a right angle. Middle: a circle with a level diameter. Two triangles stand on the diameter, each with its third corner on the circle, and each has a right angle at that corner. Right: a triangle with a line from each corner to the middle of the opposite side. The three lines cross in one point, (3, 3).")
+    m = _map(28, 206, 17)
+    f.poly([m(0, 0), m(5, 0), m(8, 4), m(3, 4)], "ink", "path", 2, closed=True)
+    a, b = m(0, 0), m(8, 4)
+    f.line(a[0], a[1], b[0], b[1], "warn", 2)
+    a, b = m(5, 0), m(3, 4)
+    f.line(a[0], a[1], b[0], b[1], "done", 2)
+    c = m(4, 2)
+    _corner(f, c[0], c[1], 0.8944, -0.4472, -0.4472, -0.8944, 9, "ink")
+    f.text(98, 244, "a rhombus", "ink", 13, bold=True)
+    o, r = (330, 150), 85
+    f.circle(o[0], o[1], r, "ink", None, 1.6)
+    left, right = (o[0] - r, o[1]), (o[0] + r, o[1])
+    f.line(left[0], left[1], right[0], right[1], "ink", 2)
+    f.dot(o[0], o[1], "ink", 3)
+    for p, colour in (((3, 4), "path"), ((-4, 3), "done")):
+        x, y = o[0] + 17 * p[0], o[1] - 17 * p[1]
+        f.line(left[0], left[1], x, y, colour, 2)
+        f.line(x, y, right[0], right[1], colour, 2)
+        la = math.hypot(left[0] - x, left[1] - y)
+        lb = math.hypot(right[0] - x, right[1] - y)
+        _corner(f, x, y, (left[0] - x) / la, (left[1] - y) / la, (right[0] - x) / lb, (right[1] - y) / lb, 9, colour)
+        f.dot(x, y, colour, 4)
+    f.text(330, 256, "over a diameter", "ink", 13, bold=True)
+    m = _map(470, 238, 30)
+    f.poly([m(1, 1), m(5, 2), m(3, 6)], "ink", "path", 2, closed=True)
+    for corner, middle in (((1, 1), (4, 4)), ((5, 2), (2, 3.5)), ((3, 6), (3, 1.5))):
+        a, b = m(*corner), m(*middle)
+        f.line(a[0], a[1], b[0], b[1], "muted", 1.5)
+    c = m(3, 3)
+    f.dot(c[0], c[1], "warn", 5)
+    f.text(c[0] + 10, c[1] - 8, "(3, 3)", "warn", 13, "start", bold=True)
+    f.text(560, 256, "the three medians", "ink", 13, bold=True)
+    return f
+
+
+@figure("vec-words")
+def _():
+    f = Fig(660, 350, "Nine points in a plane, each with a word. Man and boy lie low on the right. King and prince lie above them. Woman and girl lie on the left, and queen and princess lie high above them. Apple lies alone at the far left. An arrow leads from man up to king, and an arrow of nearly the same length and direction leads from woman up to queen. A marked point X lies right next to queen.")
+    m = _map(150, 312, 44)
+    a, b = m(-2.2, 0), m(5.2, 0)
+    _vec(f, a, b, "muted", 1.2)
+    a, b = m(-2.2, 0), m(-2.2, 6.5)
+    _vec(f, a, b, "muted", 1.2)
+    for v in range(-2, 6):
+        x, y = m(v, 0)
+        f.line(x, y - 3, x, y + 3, "muted", 1.2)
+        f.text(x, y + 18, _minus(v), "muted", 11)
+    for v in range(1, 7):
+        x, y = m(-2.2, v)
+        f.line(x - 3, y, x + 3, y, "muted", 1.2)
+        f.text(x - 8, y + 4, str(v), "muted", 11, "end")
+    _arr(f, m, (3.0, 1.0), (4.2, 3.6), "path", 2.6)
+    _arr(f, m, (1.2, 3.0), (2.2, 5.8), "path", 2.6)
+    words = (("man", (3.0, 1.0), 10, 5, "start"), ("woman", (1.2, 3.0), -10, 5, "end"), ("king", (4.2, 3.6), 10, 5, "start"), ("queen", (2.2, 5.8), -10, -2, "end"), ("boy", (2.2, 0.6), 10, 5, "start"), ("girl", (0.4, 2.2), -10, 5, "end"), ("prince", (3.2, 3.4), -10, 5, "end"), ("princess", (1.4, 5.0), -10, 5, "end"), ("apple", (-1.5, 0.5), 10, 5, "start"))
+    for word, p, dx, dy, anchor in words:
+        x, y = m(*p)
+        f.dot(x, y, "ink", 4.5)
+        f.text(x + dx, y + dy, word, "ink", 13, anchor, bold=True)
+    x, y = m(2.4, 5.6)
+    f.hollow(x, y, "warn", 5)
+    f.text(x + 10, y + 8, "X", "warn", 14, "start", bold=True)
+    f.text(430, 120, "king − man = (1.2, 2.6)", "path", 13, "start", bold=True)
+    f.text(430, 144, "queen − woman = (1.0, 2.8)", "path", 13, "start", bold=True)
+    f.text(430, 184, "X = king − man + woman", "warn", 13, "start", bold=True)
+    f.text(448, 206, "= (2.4, 5.6)", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("vec-power")
+def _():
+    f = Fig(660, 310, "A graph of the power against the air, in watts, by the direction the wind comes from, from 0 degrees, straight ahead, to 180 degrees, straight behind. The curve starts at 313.6 watts, falls through 128.0 watts at 90 degrees and ends at 6.4 watts. A dashed level line marks the power in still air, 102.4 watts. The curve crosses it at 99.7 degrees.")
+    ax = Axes(f, (72, 26, 540, 226), (0, 180), (0, 340), grid=(30, 50), ticks=(30, 50), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (0, 30, 60, 90, 120, 150, 180), (50, 100, 150, 200, 250, 300), 0, 0, unit="°")
+    ax.seg(0, 102.4, 180, 102.4, "muted", 1.4, dash=True)
+    ax.plot(_wind_power, "path", 2.8, domain=(0, 180))
+    ax.dot(0, 313.6, "path")
+    ax.dot(90, 128.0, "path")
+    ax.dot(180, 6.4, "path")
+    ax.dot(99.7, 102.4, "warn")
+    ax.label(0, 313.6, "313.6 W", "path", 12, "start", dx=10, dy=24, bold=True)
+    ax.label(90, 128.0, "128.0 W", "path", 12, "end", dx=-8, dy=16, bold=True)
+    ax.label(180, 6.4, "6.4 W", "path", 12, "end", dx=-8, dy=-8, bold=True)
+    ax.label(99.7, 102.4, "99.7°", "warn", 12, "start", dx=8, dy=-10, bold=True)
+    ax.label(150, 102.4, "still air: 102.4 W", "muted", 12, dy=-8, bold=True)
+    f.text(342, 292, "direction the wind comes from, counted from the nose", "muted", 12)
+    f.text(20, 14, "W", "muted", 12, "start")
+    return f

@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/angle-sums/
   - /math/trigonometry/any-triangle/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/vectors-in-the-plane/
 ---
 
 ## The problem
