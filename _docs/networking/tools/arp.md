@@ -20,7 +20,7 @@ One table on your own machine answers most of this, and you do not have to ask t
 
 So the table of learned addresses is a list of witnesses. An entry with a hardware address says: this machine was alive, on this cable, a moment ago. An entry without one says: I called, and nobody answered.
 
-This page is about three small tools. `arp` shows the table and exists everywhere. `ip neigh` is its modern form on Linux. `arping` asks the question by itself.
+This page is about three small tools. `arp` shows the table and exists on every system. (On a new Linux it is not installed any more: `sudo apt install net-tools`.) `ip neigh` is its modern form on Linux. `arping` asks the question by itself.
 
 ## Your first run
 
@@ -131,7 +131,7 @@ Sent 3 probes (1 broadcast(s))
 Received 4 response(s)
 ```
 
-Look at the hardware addresses in the square brackets. **One question, two different answers.** That is the proof, and there is no other explanation for it. From now on it depends on chance who gets your packets: each answer overwrites the one before it in everybody's table.
+Look at the hardware addresses in the square brackets. **One question, two different answers.** That is the proof, and there is no other explanation for it. From now on it depends on chance who gets your packets. On Linux, the answer that comes *first* is taken, and one that follows right behind it is ignored. Other systems take the last. Either way it is a race, and it is run again every few minutes, whenever the entry is renewed.
 
 There is a special form that asks "is this address in use?" without disturbing anyone. Use it **before** you give an address to a machine:
 
@@ -141,12 +141,26 @@ ARPING 192.168.10.30 from 0.0.0.0 eth0
 Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.426ms
 Sent 1 probes (1 broadcast(s))
 Received 1 response(s)
-exit 1
+laptop$ echo $?
+1
 ```
 
-It says that somebody is there, so choose another one. Its exit code is 1 in this case, so a script can use it as well.
+It says that somebody is there, so choose another one. The exit code (`echo $?`) is 1 in this case, so a script can use it as well.
 
-Then you want to find the second machine. The hardware address leads you to it. On your switch, look up on which port this address was learned, and follow the cable. On a Linux switch, that is `bridge fdb show`, as on [the page about switches](/networking/link/switching/).
+Then you want to find the second machine. The hardware address leads you to it. On your switch, look up on which port this address was learned, and follow the cable. On a Linux switch, that is `bridge fdb show`, as on [the page about switches](/networking/link/switching/). The real desk ends in :30, so you are looking for :40. **Repair it, and prove it:**
+
+```text
+sw1$ bridge fdb show br br0 | grep 10:40
+02:00:00:00:10:40 dev phone master br0
+phone$ ip address del 192.168.10.30/24 dev eth0
+laptop$ arping -c 1 -I eth0 192.168.10.30
+ARPING 192.168.10.30 from 192.168.10.20 eth0
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  11.996ms
+Sent 1 probes (1 broadcast(s))
+Received 1 response(s)
+```
+
+One question, one answer.
 
 ### Level 4: Clean up
 

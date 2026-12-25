@@ -95,7 +95,7 @@ iperf3 -c 192.0.2.80 -t 30 -O 3
 
 ### Level 2: Find the reason
 
-The number is too small. What is holding it back? There are only a few possibilities, and iperf3 can tell them apart. In the lab, we made each of them on purpose:
+The number is too small. What is holding it back? There are only a few possibilities, and iperf3 can tell them apart. In the lab, we made each of them on purpose. (For the last column: `sudo ./netlab.sh break loss`. For BBR, first `sudo modprobe tcp_bbr`.)
 
 | Test | Normal line | Small window (`-w 64K`) | 4 % loss |
 | --- | --- | --- | --- |
@@ -106,7 +106,7 @@ The number is too small. What is holding it back? There are only a few possibili
 All numbers in Mbit/s, as the receiver saw them. Read the columns:
 
 - **Normal line.** One connection fills it. Four together get no more. This is a line at its limit, and that is what you want to see.
-- **Small window.** One connection reaches less than half, four fill the line. So the line has room, and **a single** connection does not use it. A window of 64 kilobytes and 24 ms of distance allow no more than about 21 Mbit/s: one full window for every round trip. Usually an old program with a fixed buffer is to blame, or a firewall that interferes.
+- **Small window.** One connection reaches less than half, four fill the line. So the line has room, and **a single** connection does not use it. A window of 64 kilobytes and 24 ms of distance allow no more than about 21 Mbit/s: one full window for every round trip. (You may see up to 25. Linux makes the buffer a little larger than you asked.) Usually an old program with a fixed buffer is to blame, or a firewall that interferes.
 - **Losses.** Out of 47, less than 3 are left. It is the same line, with 4 packets in 100 missing. TCP takes each loss for a sign that the line is full, and slows down. Several connections recover part of it. BBR is a method that does not get so frightened, and it recovers more.
 
 From this, a rule for the first minute: **is `-P 4` much faster than one connection? Then the line is not the limit.** Look at the column `Retr` next. If the number is high, there are losses. If it is low, it is the window.
@@ -121,7 +121,7 @@ laptop$ iperf3 -c 192.0.2.80 -u -b 5M -t 4
 [  5]   0.00-4.06   sec  2.38 MBytes  4.91 Mbits/sec  3.088 ms  0/1723 (0%)  receiver
 ```
 
-5 Mbit/s, about what a good call needs, and nothing is lost. The [jitter](/networking/transport/ports-and-udp/) says how irregularly the packets arrive. Below 20 ms, nobody hears it.
+5 Mbit/s, about what a good call needs, and nothing is lost. The jitter says how irregularly the packets arrive: 3 ms means that one packet needs about 3 ms more or less than the one before it. A program for calls keeps each packet for a moment, so that it can play them evenly. If the jitter is larger than this reserve, the late packets are useless, although none was lost. Below 20 ms, nobody hears it.
 
 Now far too much:
 
@@ -144,7 +144,13 @@ laptop$ ping 192.0.2.80             in one window
 laptop$ iperf3 -c 192.0.2.80 -t 30  in the other
 ```
 
-If the time stays near 25 ms, all is well. If it climbs to several hundred, you have found [bufferbloat](/networking/transport/tcp-congestion/), and a call will be miserable as soon as somebody uploads something.
+If the time stays near 25 ms, all is well. If it climbs to several hundred, you have found [bufferbloat](/networking/transport/tcp-congestion/), and a call will be miserable as soon as somebody uploads something. The lab lies between the two:
+
+```text
+rtt min/avg/max/mdev = 140.805/169.738/219.039/22.733 ms
+```
+
+That is a queue of moderate length, about 150 ms. You notice it in a call, and it is still bearable. `sudo ./netlab.sh break slow-line` shows the bad case.
 
 A Mac has this built in: `networkQuality` measures both at once, with a server of Apple's. Under the name *Responsiveness* it tells you how the line behaves when it is full.
 
@@ -161,7 +167,7 @@ A Mac has this built in: `networkQuality` measures both at once, with a server o
 | You see | It means | Do next |
 | --- | --- | --- |
 | About 94% of the promised speed, steady | All is well | The reason is somewhere else: disk, program, server |
-| One connection slow, several fast, `Retr` low | The window is too small for the distance | Buffer settings. [Congestion control](/networking/transport/tcp-congestion/) |
+| One connection slow, several fast, `Retr` low | The window is too small for the distance | Which buffer is too small, and who has set it? `ss -ti` says it: [Reused connections and buffers](/networking/transport/reusing-connections/) |
 | One connection slow, several faster, `Retr` high | Losses | [mtr](/networking/tools/traceroute/) to find where, [ethtool](/networking/tools/ethtool/) for the cards |
 | About 94 Mbit/s on a gigabit line | One link has fallen back to 100 | [ethtool](/networking/tools/ethtool/): cable |
 | Fast at first, and after a few seconds much slower | The provider's brake, or an overheated device | Longer test, `-t 120` |

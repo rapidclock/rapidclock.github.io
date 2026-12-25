@@ -279,6 +279,8 @@
       url: /networking/transport/tcp-reliability/
     - title: "TCP: Congestion"
       url: /networking/transport/tcp-congestion/
+    - title: Reused Connections and Buffers
+      url: /networking/transport/reusing-connections/
     - title: QUIC
       url: /networking/transport/quic/
   - title: What People Use
@@ -292,8 +294,12 @@
       url: /networking/services/dns-in-practice/
     - title: TLS and Certificates
       url: /networking/services/tls/
+    - title: Certificates in Practice
+      url: /networking/services/certificates/
     - title: HTTP
       url: /networking/services/http/
+    - title: Proxies
+      url: /networking/services/proxies/
     - title: SSH
       url: /networking/services/ssh/
     - title: Moving Files
@@ -304,6 +310,8 @@
       url: /networking/services/email/
     - title: "Monitoring: SNMP, NTP"
       url: /networking/services/monitoring/
+    - title: Changing a Running Service
+      url: /networking/services/changing-a-service/
   - title: Inside the Machine
     url: /networking/machines/
     children:
@@ -317,6 +325,8 @@
       url: /networking/machines/tunnels-and-vpns/
     - title: Container Networks
       url: /networking/machines/container-networks/
+    - title: Cloud Networks
+      url: /networking/machines/cloud-networks/
   - title: The Whole Picture
     url: /networking/design/
     children:
@@ -384,8 +394,12 @@
       url: /networking/diagnosis/slow/
     - title: Sometimes It Works
       url: /networking/diagnosis/intermittent/
+    - title: A Chain of Machines
+      url: /networking/diagnosis/a-chain-of-machines/
     - title: Case Files
       url: /networking/diagnosis/case-files/
+    - title: Networks You Have Never Seen
+      url: /networking/diagnosis/unseen-networks/
     - title: The Final Challenge
       url: /networking/diagnosis/final-challenge/
   - title: Glossary

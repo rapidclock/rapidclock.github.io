@@ -26,7 +26,7 @@ There are only a few possible reasons: the certificate has expired, it was made 
 {% capture out %}
 
 ```text
-laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example -CAfile ca.crt </dev/null
+laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.example </dev/null
 depth=1 CN = [[Harbor Lab CA]]
 verify return:1
 depth=0 CN = www.harbor.example
@@ -62,16 +62,19 @@ DONE
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-Three parts of the command are easy to forget:
+(About ten lines are left out above. One of them sounds frightening and isn't: `Secure Renegotiation IS NOT supported`. TLS 1.3 has simply given up renegotiation.)
 
-- **`-servername`** says which name you want. One server often has many sites with many certificates. Without it, you may be shown the wrong one, and you go looking for a fault that does not exist.
+Two parts of the command are easy to forget:
+
+- **`-servername`** says which name you want. One server often has many sites with many certificates. With a name behind `-connect`, openssl sends this name by itself. With an *address* there it can't, and you may be shown the wrong certificate and go looking for a fault that does not exist. So make it a habit.
 - **`</dev/null`** means: I have nothing to say. Without it, `s_client` waits for you to type something, and seems to hang.
-- **`-CAfile ca.crt`** is needed only for a private authority, as in the lab. For public web sites, leave it out.
+
+And one thing you need only for a private authority: `-CAfile ca.crt`, with the certificate of the authority. The lab has already told its machines about its own one (it is in `/run/netlab/tls/ca.crt`). For public web sites you never need it.
 
 If the page is too long for you, `-brief` gives you nine lines:
 
 ```text
-laptop$ openssl s_client -brief -connect web.harbor.example:443 -servername web.harbor.example -CAfile ca.crt </dev/null
+laptop$ openssl s_client -brief -connect web.harbor.example:443 -servername web.harbor.example </dev/null
 CONNECTION ESTABLISHED
 Protocol version: TLSv1.3
 Ciphersuite: TLS_AES_256_GCM_SHA384
@@ -127,18 +130,30 @@ notAfter=Apr  1 00:00:00 2026 GMT
 
 Clear. But often somebody says: "I have renewed it last week!" Then the new file is on the disk, and the server is still showing the old one, because it reads the file only when it starts. **Look at what the server shows, not at the file.** The cure is to reload the service.
 
-**It is for another name.** The certificate is good, and your name is not in the list. Typical cases: `harbor.example` is in it and `www.harbor.example` is not. Or there is a star. `*.harbor.example` fits `www.harbor.example`, but neither `harbor.example` nor `a.b.harbor.example`.
+**It is for another name.** The certificate is good, and your name is not in the list. Typical cases: `harbor.example` is in it and `www.harbor.example` is not. Or there is a star. `*.harbor.example` fits `www.harbor.example`, but neither `harbor.example` nor `a.b.harbor.example`. Be careful: `s_client` does not look at the name unless you tell it to.
 
-**Something is missing in the middle.** Most authorities do not sign with their main certificate. They sign with an intermediate one, which is signed by the main one. The server has to send both, its own and the intermediate one. If it sends only its own, you get this:
+```text
+laptop$ openssl s_client -connect web.harbor.example:443 -servername shop.harbor.example </dev/null 2>&1 | grep "Verify return\|verify error"
+Verify return code: 0 (ok)
+laptop$ openssl s_client -connect web.harbor.example:443 -verify_hostname shop.harbor.example </dev/null 2>&1 | grep "Verify return\|verify error"
+verify error:num=62:hostname mismatch
+Verify return code: 62 (hostname mismatch)
+```
+
+The first says that all is well, although `shop.harbor.example` is not in the list. The second gives the browser's opinion.
+
+**Something is missing in the middle.** Run `netlab.sh break half-chain`. Most authorities do not sign with their main certificate. They sign with an intermediate one, which is signed by the main one. The server has to send both, its own and the intermediate one. If it sends only its own, you get this:
 
 ```text
 verify error:num=20:unable to get local issuer certificate
 verify error:num=21:unable to verify the first certificate
 ```
 
-This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory. Command line tools and phones don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, the middle one is missing.
+This one is mean, because it does not fail everywhere. Many browsers have seen the missing piece on another site and fill it in from memory. Command line tools and phones don't. **"It works in my browser and not in the app"** is nearly always this. Count the certificates in the chain with `-showcerts`. If there is only number 0, look at its `i:` line, the issuer. If that is an intermediate authority, its certificate is missing. (In the healthy lab there is only number 0 as well, and that is right: the lab's authority signs without anybody in between.)
 
-You also get the same message with a private authority that this machine does not know. In the lab, that is the reason, and `-CAfile` is the cure.
+You also get the same message with a private authority that this machine does not know. Then `-CAfile` is the cure for the test, and [telling the machine about the authority](/networking/services/tls/) is the cure for good.
+
+The lab can cause both: `break expired-cert` and `break half-chain`. The [TLS page](/networking/services/tls/) repairs both, with every command: a new certificate, the right file, the reload, and the proof. And on [Certificates in practice](/networking/services/certificates/) you make a key, a request and a small authority of your own, with this same tool.
 
 ### Level 3: Not only for the web
 
@@ -170,15 +185,36 @@ laptop$ openssl s_client -connect web.harbor.example:443 -servername web.harbor.
 Certificate will not expire
 ```
 
-The exit code is 0 for "still good" and 1 for "no longer". One line in a nightly job is a complete alarm:
+The exit code is 0 for "still good" and 1 for "no longer". But the date is only one of the four things that can be wrong. A good alarm asks the same questions as a browser, and then the date:
 
 ```bash
+#!/bin/bash
+# alarm.sh: says nothing as long as all is well
 for site in www.harbor.example mail.harbor.example:465; do
   case $site in *:*) at=$site ;; *) at=$site:443 ;; esac
-  openssl s_client -connect "$at" -servername "${site%%:*}" </dev/null 2>/dev/null |
-    openssl x509 -noout -checkend 1209600 >/dev/null || echo "$site: less than 14 days, or no answer"
+  name=${site%%:*}
+  answer=$(timeout 10 openssl s_client -connect "$at" -servername "$name" \
+    -verify_hostname "$name" -verify_return_error </dev/null 2>&1) || {
+    why=$(echo "$answer" | grep -m 1 'verify error\|errno\|error')
+    echo "$site: ${why:-no answer within 10 seconds}"; continue; }
+  echo "$answer" | openssl x509 -noout -checkend 1209600 >/dev/null ||
+    echo "$site: less than 14 days left"
 done
 ```
+
+`-verify_return_error` is the important word. With it, openssl stops at the first "no" with an exit code of its own, instead of only mentioning it. And `timeout 10` is as important. Without it, one server that takes the connection and then says nothing would hold up the whole alarm. It would print nothing, and nothing means "all is well". Try the alarm before you trust it, once for every kind of trouble:
+
+```text
+$ sudo ./netlab.sh break half-chain
+laptop$ bash alarm.sh
+www.harbor.example: verify error:num=20:unable to get local issuer certificate
+$ sudo ./netlab.sh fix
+$ sudo ./netlab.sh break expired-cert
+laptop$ bash alarm.sh
+www.harbor.example: verify error:num=10:certificate has expired
+```
+
+(A second line about `mail…:465` appears every time: `Connection refused`. Nobody in the lab listens on this port. Put a server of your own in its place.) Two kinds of trouble are left, and you can make them without breaking anything. Ask for a name that isn't in the certificate: in the list, write `api.harbor.example` in place of `www.harbor.example`. And let the days run out sooner, with `-checkend 9000000`, which is 104 days. How to let it run every night, and how the answer reaches a person, is on the page about [watching a network](/networking/services/monitoring/).
 
 Certificates live [for a shorter and shorter time](/networking/design/where-networking-stands/). Renewing them by hand will soon no longer be possible, and renewing them automatically works so well that nobody notices when it stops. That is why you need the alarm **as well**.
 
@@ -223,6 +259,11 @@ Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options
 - **"A valid certificate means that the site is honest."** It means that you are really talking to the owner of this name. The owner may still be a crook.
 
 ## Practise
+
+<details class="check">
+<summary>Let the lab choose: <code>sudo ./netlab.sh break $(shuf -n 1 -e expired-cert half-chain) &gt; /dev/null</code>. Look at <code>www.harbor.example:443</code> from the laptop. What is wrong, and who has to do what?</summary>
+<p>Code 10, and a <code>NotAfter</code> in the past: the certificate has expired. The owner of the server has to renew it, and then reload the web server. Code 20 or 21, and an <code>i:</code> line with an authority whose certificate isn't sent: the owner has to install the full chain. In both cases it is the server, and nothing on your laptop has to change. <code>bash alarm.sh</code> before and after <code>sudo ./netlab.sh fix</code> proves it.</p>
+</details>
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run the one-line check for <code>192.0.2.80:443</code> without <code>-servername</code>. Do you get the same certificate? What would happen with a server that has fifty sites?</summary>

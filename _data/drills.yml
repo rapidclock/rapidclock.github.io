@@ -4034,3 +4034,230 @@ ds-ct-plan:
       reply: This is the repair, and it is right. A plan with holes isn't a wrong idea. Nearly all of its holes are on the way, and not in the idea.
   done: |-
     A plan that somebody is sure about has usually been tried on an empty table. Your yes is worth something when you have looked in all three directions first.
+
+# ---------------------------------------------------------------- #
+# Networking: "IP Addresses and Subnets"                            #
+# ---------------------------------------------------------------- #
+
+mask-block:
+  kind: pick
+  ask: The machine is `192.168.10.77/26`. Which network is it in?
+  lines:
+    - text: "`192.168.10.0/26`"
+      reply: >-
+        That block ends at .63. A /26 has 64 addresses, so the blocks begin at 0, 64, 128 and 192, and 77 is past
+        the first one.
+    - text: "`192.168.10.64/26`"
+      right: true
+      reply: >-
+        Yes. A block has 64 addresses, so the blocks begin at 0, 64, 128 and 192. **77 lies between 64 and 127.**
+    - text: "`192.168.10.76/26`"
+      reply: >-
+        A block can only begin at a multiple of its size, and 76 is not a multiple of 64.
+    - text: "`192.168.10.128/26`"
+      reply: >-
+        That block holds .128 to .191. 77 is below it.
+  done: |-
+    The size of the block first, then count in steps of that size. You did not need a binary number.
+
+mask-third:
+  kind: pick
+  ask: The machine is `10.4.9.200/22`. Which network is it in?
+  lines:
+    - text: "`10.4.9.0/22`"
+      reply: >-
+        That would be right for a /24, where the cut is on a dot. A /22 cuts inside the third number, and 9 is not
+        a place where a block begins.
+    - text: "`10.4.8.0/22`"
+      right: true
+      reply: >-
+        Yes. A /22 leaves 2 bits of the third number to the machines, so the third number counts in steps of 4:
+        0, 4, 8, 12. **9 lies between 8 and 11.** The network holds 10.4.8.0 to 10.4.11.255.
+    - text: "`10.4.0.0/22`"
+      reply: >-
+        That block holds 10.4.0.0 to 10.4.3.255. The third number here is 9.
+    - text: "`10.4.9.192/22`"
+      reply: >-
+        You counted in the last number. From /17 to /24 the cut is in the third number, and the whole last number
+        belongs to the machine.
+  done: |-
+    Ask first in which of the four numbers the cut falls: up to /8 in the first, up to /16 in the second, up to /24 in the third, and beyond that in the fourth. The step is then 2 to the power of the bits that are left in that number.
+
+mask-second:
+  kind: pick
+  ask: The machine is `172.20.200.9/12`. Which network is it in?
+  lines:
+    - text: "`172.16.0.0/12`"
+      right: true
+      reply: >-
+        Yes. A /12 cuts in the second number and leaves 4 of its bits, so it counts in steps of 16: 0, 16, 32.
+        **20 lies between 16 and 31.** This is the private range 172.16.0.0 to 172.31.255.255.
+    - text: "`172.20.0.0/12`"
+      reply: >-
+        That would be a /16. With /12, the second number counts in steps of 16, and 20 is not a multiple of 16.
+    - text: "`172.0.0.0/12`"
+      reply: >-
+        That block holds 172.0 to 172.15. The second number here is 20.
+    - text: "`172.20.200.0/12`"
+      reply: >-
+        That would be a /24. A /12 leaves 20 bits to the machine: a part of the second number, and all of the
+        third and the fourth.
+  done: |-
+    The same method in another number. This is how you check whether an address is one of the private ones.
+
+mask-dotted:
+  kind: pick
+  ask: The settings of a printer say `255.255.255.240`. Which prefix length is that?
+  lines:
+    - text: /27
+      reply: >-
+        A /27 is 255.255.255.224, with blocks of 32.
+    - text: /28
+      right: true
+      reply: >-
+        Yes. 256 minus 240 is 16, so a block has 16 addresses. That is 4 bits for the machine, and **32 minus 4
+        is 28**.
+    - text: /29
+      reply: >-
+        A /29 is 255.255.255.248, with blocks of 8.
+    - text: /30
+      reply: >-
+        A /30 is 255.255.255.252, with blocks of 4.
+  done: |-
+    256 minus the last number of the mask is the size of the block. It works the other way round as well: a block of 16 has the mask 256 minus 16, which is 240.
+
+mask-neighbour:
+  kind: pick
+  ask: The laptop is `192.168.10.20/27`, and it sends to `192.168.10.33`. Directly, or through the router?
+  lines:
+    - text: Directly. The first three numbers are the same.
+      reply: >-
+        That is the rule for a /24 only. With /27 the cut is inside the last number.
+    - text: Through the router. 33 is in the next block.
+      right: true
+      reply: >-
+        Yes. Blocks of 32: the laptop is in 0 to 31, and **33 is in 32 to 63**.
+    - text: Directly. Both are below 64.
+      reply: >-
+        64 is where a /26 has its border. A /27 has blocks of 32.
+    - text: It depends on the mask of the other machine.
+      reply: >-
+        No. The laptop decides with its own address and its own mask, and it never sees the settings of the
+        other machine. That is why one wrong mask is enough to break one direction.
+  done: |-
+    The sender decides alone. For the answer, the other machine decides again, with its own mask.
+
+mask-broadcast:
+  kind: pick
+  ask: Which is the broadcast address of the network that holds `10.1.5.9/23`?
+  lines:
+    - text: "`10.1.4.255`"
+      reply: >-
+        That is in the middle of this network, and an ordinary address for a machine. A /23 holds two values of
+        the third number, 4 and 5.
+    - text: "`10.1.5.255`"
+      right: true
+      reply: >-
+        Yes. A /23 counts the third number in steps of 2, so the network begins at 10.1.4.0 and **ends at
+        10.1.5.255**.
+    - text: "`10.1.6.255`"
+      reply: >-
+        With 6 in the third number, the next block has begun: 10.1.6.0/23.
+    - text: "`10.1.255.255`"
+      reply: >-
+        That is the end of 10.1.0.0/16.
+  done: |-
+    In this network, 10.1.4.255 and 10.1.5.0 are ordinary addresses for machines, although they end in 255 and in 0. Only the first and the last address of the whole block are taken.
+
+mask-count:
+  kind: pick
+  ask: How many machines fit into a /29?
+  lines:
+    - text: "8"
+      reply: >-
+        A /29 has 8 addresses. Two of them are not for machines: the first names the network, and the last is
+        the broadcast address.
+    - text: "6"
+      right: true
+      reply: >-
+        Yes. 3 bits for the machine give 8 addresses, **minus the first and the last**. One of the 6 is usually
+        the router.
+    - text: "7"
+      reply: >-
+        Two addresses are taken, not one: the first and the last.
+    - text: "30"
+      reply: >-
+        That is a /27. Each bit more in the prefix halves the block: a /27 has 32, a /28 has 16, a /29 has 8.
+  done: |-
+    Addresses: 2 to the power of 32 minus the prefix. Machines: two fewer.
+
+mask-size:
+  kind: pick
+  ask: A new floor gets 60 desks, and the router needs an address there as well. Which is the smallest block that fits?
+  lines:
+    - text: /27
+      reply: >-
+        30 places for machines. You need 61.
+    - text: /26
+      right: true
+      reply: >-
+        Yes. 64 addresses, 62 of them for machines, and **you need 61**. It fits with one place to spare, so in
+        real life you would take the /25.
+    - text: /25
+      reply: >-
+        It fits, with 126 places, but it is not the smallest.
+    - text: /24
+      reply: >-
+        It fits, and a quarter of it would be enough.
+  done: |-
+    Count the router, add two, and go up to the next power of two. Then ask how many people will sit there next year.
+
+mask-short:
+  kind: pick
+  text: |-
+    Somebody typed `192.168.10.20/16` on the laptop, and it should be /24. The file server is 192.168.20.5, behind the router.
+  ask: What does a ping from the laptop to the file server say?
+  lines:
+    - text: "`Destination Host Unreachable`, from the laptop's own address"
+      right: true
+      reply: >-
+        Yes. With /16 the server looks like a neighbour. So the laptop asks with ARP on its own cable, hears
+        nothing, and **reports that itself**.
+    - text: "`Network is unreachable`"
+      reply: >-
+        You get that when no line of the routing table fits. Here a line fits, the wrong one: 192.168.0.0/16
+        on eth0.
+    - text: Nothing changes, because the /24 lies inside the /16
+      reply: >-
+        For the machines in 192.168.10.x nothing changes. For everything else in 192.168.x.x, the laptop no
+        longer uses the router.
+    - text: "`Destination Host Unreachable`, from the router"
+      reply: >-
+        The router never sees a packet. Look at the address behind `From`: it tells you who gave up.
+  done: |-
+    A mask that is too short turns strangers into neighbours. The internet still works, and one internal network does not.
+
+mask-long:
+  kind: pick
+  text: |-
+    Now the opposite mistake. The laptop has `192.168.10.20/28`, and its router is 192.168.10.1.
+  ask: What can the laptop still reach?
+  lines:
+    - text: Everything, by a detour
+      reply: >-
+        That is what happens when the router is still inside the small block, as it would be with a /27 here:
+        the router passes the neighbours' packets on. With /28 the router itself is outside.
+    - text: The addresses 192.168.10.17 to .30, and nothing else
+      right: true
+      reply: >-
+        Yes. Blocks of 16: the laptop takes 16 to 31 for its network. **The router at .1 is a stranger, and a
+        stranger cannot be the way out.** Linux refuses such a route with `Nexthop has invalid gateway`, and
+        everything else is `Network is unreachable`.
+    - text: The internet, but not its neighbours
+      reply: >-
+        The way to the internet is the router, and the router is outside the laptop's block.
+    - text: Nothing at all
+      reply: >-
+        Its nearest neighbours, .17 to .30, are still inside its block, and it reaches them directly.
+  done: |-
+    A mask that is too long turns neighbours into strangers. If the router is one of them, the machine is alone with its block.

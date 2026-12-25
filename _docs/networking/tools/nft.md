@@ -60,7 +60,7 @@ table ip nat {
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-Read such a list from top to bottom, like the kernel. **The first rule that fits and says `accept` or `drop` decides, and the rest is not read.** So in one sentence: whoever starts a conversation from the office may do so, and nobody from outside may start one.
+Read such a list from top to bottom, like the kernel. **The first rule that fits and says `accept` or `drop` decides, and the rest is not read.** So in one sentence: whoever starts a conversation from the office may do so, and nobody from outside may start one. (One exception: `meta l4proto ipv6-icmp accept`. IPv6 cannot work without its ICMP messages, so a ping over IPv6 comes in. And `ct state invalid drop` throws away what belongs to no conversation and does not begin one either.)
 
 ## What happens underneath
 
@@ -135,21 +135,22 @@ The classic mistake is in the second line. If the list ends with a rule that dro
 
 `drop` or `reject`? With `drop`, the caller waits for minutes and doesn't know why. With `reject`, they get a clear no at once. For your own people, `reject` is friendlier, and it saves everybody hours of searching. Towards the internet, most use `drop`.
 
-And: **a new rule does not end old conversations.** The line with `established` lets them go on. If you want to throw somebody out immediately, you also have to delete their entry in the memory (Level 5).
+And: **a new rule does not end old conversations.** The line with `established` lets them go on. If you want to throw somebody out immediately, your rule has to stand *above* this line, at the very top: `nft insert rule inet guard input ip saddr ADDRESS drop`. It is not enough to delete their entry in the memory (Level 5). If your own machine is the one that is sending, because they are downloading from you, its next packet writes the entry again.
 
 ### Level 4: Files, and a safety rope
 
-What you type is gone after the next restart. What stays is in `/etc/nftables.conf`. A good list for a server fits on ten lines:
+What you type is gone after the next restart. What stays is in `/etc/nftables.conf`. A good list for a server is a dozen lines long:
 
 ```text
 web$ cat /etc/nftables.conf
+flush ruleset
 table inet guard {
   chain input {
     type filter hook input priority filter; policy drop;
     ct state established,related accept
     iif lo accept
     icmp type echo-request accept
-    icmpv6 type { echo-request, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
+    icmpv6 type { echo-request, packet-too-big, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
     tcp dport { 80, 443 } accept
     counter log prefix "refused: "
   }
@@ -163,17 +164,20 @@ sudo nft -c -f /etc/nftables.conf      only check
 sudo nft -f /etc/nftables.conf         load
 ```
 
-A file is loaded completely or not at all. If there is a mistake in line 9, the old rules stay as they were. That is a great step forward from the old `iptables` scripts, which stopped in the middle. (Write `flush ruleset` in the first line of the file, otherwise the new rules are added to the old ones.)
+A file is loaded completely or not at all. If there is a mistake in line 9, the old rules stay as they were. That is a great step forward from the old `iptables` scripts, which stopped in the middle. (`flush ruleset` in the first line empties everything first. Without it, the new rules are added to the old ones, and after the second loading each rule is there twice.)
 
 <div class="callout callout-warn" markdown="1">
-**If you are connected over SSH, tie a rope around yourself first.** Save the old rules and have them come back by themselves:
+**If you are connected over SSH, tie a rope around yourself first.** Save the old rules, with `flush ruleset` in front of them, and *look at the file*. Then set a timer that brings them back:
 
-```text
-sudo nft list ruleset > /root/old.nft
-sudo sh -c 'sleep 300; nft flush ruleset; nft -f /root/old.nft' &
+```bash
+sudo sh -c '(echo "flush ruleset"; nft list ruleset) > /root/old.nft'
+sudo cat /root/old.nft
+sudo nohup sh -c 'sleep 300; nft -f /root/old.nft' > /dev/null 2>&1 &
 ```
 
-Then load the new ones. If you can still open a **second** SSH session, stop the timer. If not, get yourself a coffee. In five minutes, everything is as it was.
+Then load the new ones. If you can still open a **second** SSH session, stop the timer with `sudo pkill -f old.nft`. If not, get yourself a coffee. In five minutes, everything is as it was.
+
+(Why `sudo sh -c '…'` around the first line? In `sudo nft list ruleset > /root/old.nft`, your own shell opens the file, and not `sudo`. It is not allowed to, and says `Permission denied`. Without the file, the timer would have nothing to bring back.)
 </div>
 
 ### Level 5: The memory
@@ -197,7 +201,7 @@ sudo conntrack -C
 sysctl net.netfilter.nf_conntrack_max
 ```
 
-`conntrack -E` shows live how conversations begin and end. And `conntrack -D -s 192.168.10.20` forgets all of one machine.
+`conntrack -E` shows live how conversations begin and end. And `conntrack -D -s 192.168.10.20` forgets all of one machine. That is useful after you have changed a translation rule. It does not lock anybody out, because the next packet may write a new entry.
 
 ### Level 6: The old names
 
@@ -211,7 +215,7 @@ nft add rule inet filter input ip saddr 192.168.10.0/24 tcp dport 22 accept
 `iptables-translate` does this for you. On a modern system, `iptables` is only another mouth for the same firewall. You can see it here:
 
 ```text
-$ iptables --version
+$ iptables --version                    # sudo apt install iptables, if it is not there
 iptables v1.8.10 (nf_tables)
 ```
 
@@ -240,7 +244,7 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 | `policy accept` and no rules | Everything may pass | On a server at the internet: is that intended? |
 | A counter that does not grow | No packet gets here | An earlier rule has decided. Or it doesn't even arrive: [tcpdump](/networking/tools/tcpdump/) |
 | `ct state established` is missing | Answers are thrown away | One of the first lines of every list |
-| No rule for `icmpv6` | IPv6 breaks in strange ways | [Allow at least neighbour discovery and "too big"](/networking/ip/ipv6-in-practice/) |
+| No rule for `icmpv6` | IPv6 breaks in strange ways | [Allow at least neighbour discovery and `packet-too-big`](/networking/ip/ipv6-addresses/) |
 | `Error: syntax error`, with a small arrow | Look **just before** the arrow | A typing mistake, or a missing semicolon |
 | `No such file or directory` | There is no table or chain with this name | `nft list ruleset` |
 | `iptables -L` is empty, and it is still blocked | The rules are made with `nft` | `nft list ruleset` |
@@ -279,7 +283,7 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 
 <details class="check">
 <summary>You block an attacker's address. In the log you still see how they download data. Why, and what do you do?</summary>
-<p>Their conversation already exists, and the rule <code>established</code> lets it through before yours is read. Put your rule in front of it, or delete their entries with <code>conntrack -D -s ADDRESS</code>.</p>
+<p>Their conversation already exists, and the rule <code>established</code> lets it through before yours is read. Put your rule at the very top, above <code>established</code>: <code>nft insert rule ...</code> without a handle. Deleting their entries with <code>conntrack -D -s ADDRESS</code> does not help here. Your server is the one that sends, and its next packet writes the entry again.</p>
 </details>
 
 <details class="check">

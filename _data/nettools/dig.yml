@@ -68,7 +68,7 @@ tasks:
     note: "Asks everybody itself and uses no memory. This shows where a delegation is broken."
   - want: "Do all responsible servers say the same?"
     linux: "dig +nssearch harbor.example"
-    note: "Prints the serial number of each one."
+    note: "Prints the serial number of each one. (Not in the lab, where it finds no server. There, ask by number: `dig @192.0.2.103 SOA harbor.example +short`.)"
   - group: "Finding trouble"
     want: "Give up quickly"
     linux: "dig +time=1 +tries=1 web.harbor.example"

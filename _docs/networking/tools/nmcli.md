@@ -45,7 +45,7 @@ lo      loopback  [[unmanaged]]  --
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-If you get `NetworkManager is not running`, look further:
+If you get `NetworkManager is not running`, or `command not found`, look further. (Ubuntu's *server*, so probably your lab's computer, has no `nmcli`. There, go to Level 3, which you can type along. The recordings with `nmcli` come from another virtual machine.)
 
 | Try | If it answers, this one is in charge | It writes to |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ nmcli connection modify office +ipv4.routes '10.7.0.0/16 10.0.2.2'
 
 ### Level 3: Ubuntu servers
 
-There it is written in a file, `/etc/netplan/`*something*`.yaml`:
+There it is written in a file, `/etc/netplan/`*something*`.yaml`. A fresh server has one that is called `50-cloud-init.yaml`. Leave it alone, because the program that made it may write it again. Put your own settings into a file with a *higher* number, such as `60-office.yaml`. Later files win.
 
 ```text
 host$ cat /etc/netplan/01-office.yaml
@@ -156,7 +156,11 @@ network:
         addresses: [192.168.10.1]
 ```
 
-The indentation is part of the language. One space too many, and:
+(`sudo chmod 600` on this file, or netplan warns you each time: `Permissions … are too open`. There may be passwords in it.)
+
+Two additions that you will need one day. A second address stands in the same brackets: `addresses: [10.2.0.15/24, 10.2.0.25/24]`. This is how a machine moves without anybody losing it: first both, and when everybody uses the new one, the old one goes. And a route to one single network is one more entry under `routes:`, with the network in place of `default`: `- to: 10.77.200.0/24`, and below it `via: 10.2.0.9`.
+
+The indentation is part of the language. One space too few in front of `routes:`, and:
 
 ```text
 /etc/netplan/01-office.yaml:6:6: Invalid YAML: inconsistent indentation:
@@ -185,7 +189,43 @@ And now the most beautiful command of this page:
 sudo netplan try
 ```
 
-It uses the new settings and asks: "Do you want to keep them?" If you don't answer within two minutes, **because you have just locked yourself out**, it puts the old ones back. Over SSH, never use anything else.
+It uses the new settings and asks: "Do you want to keep these settings?" If you don't answer within two minutes, **because you have just locked yourself out**, it puts the old ones back. Over SSH, never use anything else.
+
+**Try it.** You can do that on your lab's computer without any danger, with a card that exists only in software. Write this file, `/etc/netplan/99-office.yaml`:
+
+```yaml
+network:
+  version: 2
+  dummy-devices:
+    office0:
+      addresses: [10.99.0.1/24]
+```
+
+```text
+$ sudo chmod 600 /etc/netplan/99-office.yaml; sudo netplan apply
+$ ip -4 -br addr show dev office0
+office0          UNKNOWN        10.99.0.1/24
+$ sudo ip addr add 10.99.0.2/24 dev office0
+$ ip -4 -br addr show dev office0
+office0          UNKNOWN        10.99.0.1/24 10.99.0.2/24
+$ sudo systemctl restart systemd-networkd; sleep 3
+$ ip -4 -br addr show dev office0
+office0          UNKNOWN        10.99.0.1/24
+```
+
+The address from the file has come back, and the one that you typed with `ip` is gone. That is this whole page in six commands. Now change the address in the file to 10.99.0.7, type `sudo netplan try --timeout 20`, and do **not** press Enter. Look at the card from a second window, once at the beginning and once after half a minute:
+
+```text
+office0          UNKNOWN        10.99.0.7/24
+office0          UNKNOWN        10.99.0.1/24
+```
+
+The old address is back. **But open the file: it still says 10.99.0.7.** `try` saves the running network. It does not correct your file. If you leave it like this, the next restart brings the mistake again, and then nobody asks. So after a try that has failed, repair the file at once. (At the end, delete the file, and then `sudo netplan apply` and `sudo ip link del office0`.)
+
+Two things about `try` that you only notice in an emergency:
+
+- **If the change is the address itself,** the window in which `try` waits for your Enter dies with the old address. So the change is *always* taken back, even if it was right. You have to say yes from outside. Log in to the *new* address within the two minutes, and type `sudo pkill -USR1 -f 'netplan try'`. It answers `Configuration accepted.` Or go in two steps: write both addresses into the file (`addresses: [10.99.0.1/24, 10.99.0.7/24]`), move everybody over, and take the old one out next week.
+- **With some settings, it refuses.** A bond with `parameters:` is one of them. Then you need [a timer of your own](/networking/link/vlans-and-bonding/#so-that-it-is-still-there-tomorrow).
 
 NetworkManager has a similar rope, in a somewhat hidden place: `nmcli device modify` changes only the running card, and not the file. If it goes wrong, a restart brings back the old state.
 
@@ -233,7 +273,7 @@ defaultrouter="192.168.10.1"
 | `connecting (getting IP configuration)`, for a long time | No DHCP server answers | [DHCP](/networking/services/dhcp/), VLAN, cable |
 | `Error: unknown connection 'office'` | There is no set with this name | `nmcli connection show` |
 | `CONNECTIVITY limited` | An address, but no way to the internet | Router, or a login page of a hotel |
-| `Invalid YAML` | The indentation | The line **before** the one that is shown |
+| `Invalid YAML` | The indentation | The line that is shown, or the one **before** it |
 
 ## What people get wrong
 
@@ -250,8 +290,8 @@ defaultrouter="192.168.10.1"
 </details>
 
 <details class="check">
-<summary>In a virtual machine: give a card a second address with <code>ip addr add</code>, and then use the set again with <code>nmcli connection up</code>. Is your address still there?</summary>
-<p>No. NetworkManager puts the card into exactly the state that is in its file. Everything else goes.</p>
+<summary>Do the experiment of Level 3. Then write the second address into the file as well. What is different after a restart?</summary>
+<p>Both addresses are there. A program such as networkd or NetworkManager puts the card into exactly the state that is in its file. Everything else goes, and everything that is in the file comes. (With NetworkManager, the restart is <code>nmcli connection up</code>.)</p>
 </details>
 
 ## Check yourself
@@ -263,7 +303,7 @@ defaultrouter="192.168.10.1"
 
 <details class="check">
 <summary>You have to change the address of a server that is 500 km away. There is only SSH. How do you do it?</summary>
-<p>On Ubuntu with <code>netplan try</code>, which takes the change back by itself. Elsewhere with a timer that restores the old state, for example <code>sleep 180; nmcli connection up old</code> in the background. Then log in with the new address from a second window, and only after that stop the timer.</p>
+<p>On Ubuntu with <code>netplan try</code>, which takes the change back by itself. But your window dies with the old address, so log in with the new one within two minutes, and confirm from there: <code>sudo pkill -USR1 -f 'netplan try'</code>. Elsewhere with a timer that restores the old state, for example <code>sleep 180; nmcli connection up old</code> in the background. Log in with the new address from a second window, and only after that stop the timer. The calmest way is to add the new address beside the old one, and to remove the old one another day.</p>
 </details>
 
 <details class="check">

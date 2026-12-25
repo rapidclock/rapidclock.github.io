@@ -94,30 +94,38 @@ IPv6 has no ARP. It uses **Neighbour Discovery**, which asks the same question i
 
 ## See it for real
 
-An empty table, and the first ping to the desk:
+Start with an empty table, so that the laptop has to ask. This command forgets everything the laptop has learned on its interface:
+
+```text
+laptop$ ip neigh flush dev eth0
+```
+
+Now start `tcpdump` on the laptop in a second terminal, and send two pings to the desk in the first:
 
 ```text
 laptop$ ping -c 2 192.168.10.30
 PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.
-64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=18.6 ms
-64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=1.82 ms
+64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=11.3 ms
+64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=1.05 ms
 
 --- 192.168.10.30 ping statistics ---
 2 packets transmitted, 2 received, 0% packet loss, time 1003ms
-rtt min/avg/max/mdev = 1.816/10.231/18.647/8.415 ms
+rtt min/avg/max/mdev = 1.049/6.173/11.297/5.124 ms
 ```
 
-The first reply took 18.6 ms and the second 1.8. The difference is the question. This is what crossed the cable:
+The first reply took 11.3 ms and the second 1.05. The difference is the question. This is what crossed the cable:
 
 ```text
 laptop$ tcpdump -t -e -n -i eth0 'arp or icmp'
 02:00:00:00:10:20 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 192.168.10.30 tell 192.168.10.20, length 28
 02:00:00:00:10:30 > 02:00:00:00:10:20, ethertype ARP (0x0806), length 42: Reply 192.168.10.30 is-at 02:00:00:00:10:30, length 28
-02:00:00:00:10:20 > 02:00:00:00:10:30, ethertype IPv4 (0x0800), length 98: 192.168.10.20 > 192.168.10.30: ICMP echo request, id 9334, seq 1, length 64
-02:00:00:00:10:30 > 02:00:00:00:10:20, ethertype IPv4 (0x0800), length 98: 192.168.10.30 > 192.168.10.20: ICMP echo reply, id 9334, seq 1, length 64
+02:00:00:00:10:20 > 02:00:00:00:10:30, ethertype IPv4 (0x0800), length 98: 192.168.10.20 > 192.168.10.30: ICMP echo request, id 3994, seq 1, length 64
+02:00:00:00:10:30 > 02:00:00:00:10:20, ethertype IPv4 (0x0800), length 98: 192.168.10.30 > 192.168.10.20: ICMP echo reply, id 3994, seq 1, length 64
+02:00:00:00:10:20 > 02:00:00:00:10:30, ethertype IPv4 (0x0800), length 98: 192.168.10.20 > 192.168.10.30: ICMP echo request, id 3994, seq 2, length 64
+02:00:00:00:10:30 > 02:00:00:00:10:20, ethertype IPv4 (0x0800), length 98: 192.168.10.30 > 192.168.10.20: ICMP echo reply, id 3994, seq 2, length 64
 ```
 
-The first line goes to `ff:ff:ff:ff:ff:ff`, and everything after it to one card. Now try an address that nobody has, look something up outside, and see the table:
+The first line goes to `ff:ff:ff:ff:ff:ff`, and everything after it to one card. The second ping needed no question. Now try an address that nobody has, then a machine outside the office, and look at the table:
 
 ```text
 laptop$ ping -c 1 192.168.10.77
@@ -125,32 +133,168 @@ PING 192.168.10.77 (192.168.10.77) 56(84) bytes of data.
 From 192.168.10.20 icmp_seq=1 Destination Host Unreachable
 
 --- 192.168.10.77 ping statistics ---
-1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 1ms
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
 ```
+
+```text
+laptop$ ping -c 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=55.2 ms
+```
+
+(The summary of the second ping is left out.)
 
 ```text
 laptop$ ip neigh
 192.168.10.30 dev eth0 lladdr 02:00:00:00:10:30 REACHABLE
-192.168.10.77 dev eth0 FAILED
 192.168.10.1 dev eth0 lladdr 02:00:00:00:10:01 REACHABLE
+192.168.10.77 dev eth0 FAILED
 fe80::ff:fe00:1001 dev eth0 lladdr 02:00:00:00:10:01 router STALE
 ```
 
 - `.30` was confirmed a moment ago.
+- `.1` is the router. It is there because of the ping to 192.0.2.80, which itself is nowhere in the table.
 - `.77` was asked for three times and has `FAILED`. The error message above came from `192.168.10.20`: the laptop's own address.
-- `.1` is the router. It is there because of a ping to 192.0.2.80, which itself is nowhere in the table.
 - The last line is an IPv6 neighbour. The router announces itself, so the laptop knows it without asking.
 
-And this is the desk's address when a second machine has taken it (`break duplicate-ip` in the practice network). `arping` asks with ARP and shows every answer:
+### Two machines with one address
+
+Let a second machine take the desk's address: `sudo ./netlab.sh break duplicate-ip`. `arping` asks with ARP and shows every answer:
 
 ```text
 laptop$ arping -c 3 -I eth0 192.168.10.30
 ARPING 192.168.10.30 from 192.168.10.20 eth0
-Unicast reply from 192.168.10.30 [02:00:00:00:10:40]  2.058ms
-Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  6.289ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:40]  4.858ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  6.334ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  1.034ms
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  0.885ms
+Sent 3 probes (1 broadcast(s))
+Received 4 response(s)
 ```
 
-One address, two cards. If you ever see two different hardware addresses in answers to one question, you have found your fault.
+Three questions, four answers. The first question went to everyone, and two cards answered it: `...10:40` and `...10:30`. arping sent the other two questions only to the card that answered last. **If you ever see two different hardware addresses in answers to one question, you have found your fault.**
+
+Which of the two does the laptop talk to? Empty the table, send one ping, and look:
+
+```text
+laptop$ ip neigh flush dev eth0
+laptop$ ping -c 1 192.168.10.30
+64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=4.51 ms
+laptop$ ip neigh show 192.168.10.30
+192.168.10.30 dev eth0 lladdr 02:00:00:00:10:40 REACHABLE
+```
+
+(Only the line with the answer is shown.) The ping was answered, and by the wrong machine. Nothing on the laptop reports an error.
+
+In the lab, the map says that `...10:40` is the phone. In a real office you have a hardware address and no idea where that device stands. The switch knows, because it [remembers behind which port it has seen each address](/networking/link/switching/):
+
+```text
+sw1$ bridge fdb show | grep 10:40
+02:00:00:00:10:40 dev phone master br0
+```
+
+It is behind the port `phone`. On a switch that you buy, the command is usually `show mac address-table`, the port has a number, and the number leads you along the cable to a room. The first half of the address helps too: it names the maker of the card, and "that is a printer" is often enough.
+
+The repair is on the machine that took the address. It has to give it back, and the neighbours have to forget what they learned:
+
+```text
+phone$ ip addr del 192.168.10.30/24 dev eth0
+laptop$ ip neigh flush dev eth0
+```
+
+`sudo ./netlab.sh check` says whether the office is healthy again.
+
+A machine can also ask **before** it takes an address. With `-D`, arping asks "does anybody have this?" without claiming to be anyone (`from 0.0.0.0`), and its exit code is 1 when somebody answers:
+
+```text
+laptop$ arping -D -c 2 -I eth0 192.168.10.30; echo "exit code $?"
+ARPING 192.168.10.30 from 0.0.0.0 eth0
+Unicast reply from 192.168.10.30 [02:00:00:00:10:30]  4.748ms
+Sent 1 probes (1 broadcast(s))
+Received 1 response(s)
+exit code 1
+```
+
+For a free address such as 192.168.10.99 it prints `Received 0 response(s)` and `exit code 0`. [DHCP](/networking/services/dhcp/) clients ask this question before they use an address that they were given.
+
+### Change the table yourself
+
+Three commands change the table, and each one is the cause or the repair of a real fault. Bring the office back to health first: `sudo ./netlab.sh fix`.
+
+**An entry that never gets old.** Somebody once typed the desk's hardware address in by hand, and then the desk got a new card. Do the same with a wrong address:
+
+```text
+laptop$ ip neigh replace 192.168.10.30 lladdr 02:00:00:00:10:99 dev eth0 nud permanent
+laptop$ ping -c 2 -W 1 192.168.10.30
+PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.
+
+--- 192.168.10.30 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1023ms
+
+laptop$ ip neigh show 192.168.10.30
+192.168.10.30 dev eth0 lladdr 02:00:00:00:10:99 PERMANENT
+```
+
+There is no `Destination Host Unreachable` this time. The laptop has an address, so it sends, and nobody takes the frame. `PERMANENT` is the word to look for: such an entry is never asked for again, and never corrected by what the laptop hears. (If you have deleted it and it is back after a restart, then a file sets it each time. Search for both addresses: `sudo grep -rn '192.168.10.30\|02:00:00:00:10:99' /etc`. In the files of systemd-networkd, such an entry has the heading `[Neighbor]`.) Delete it, and the laptop asks like everyone else:
+
+```text
+laptop$ ip neigh del 192.168.10.30 dev eth0
+laptop$ ping -c 1 192.168.10.30
+64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=1.62 ms
+laptop$ ip neigh show 192.168.10.30
+192.168.10.30 dev eth0 lladdr 02:00:00:00:10:30 REACHABLE
+```
+
+**A replaced card.** Let a ping run from the laptop to the desk, one a second for 75 seconds. After five seconds, give the desk's card another hardware address. That is what a replaced card looks like to the neighbours:
+
+```text
+desk$ ip link set eth0 address 02:00:00:00:10:31
+```
+
+This is what the laptop's ping says at the end:
+
+```text
+laptop$ ping -c 75 -i 1 -W 1 192.168.10.30
+75 packets transmitted, 44 received, 41.3333% packet loss, time 75254ms
+```
+
+(Only the summary is shown.) Pings 1 to 5 were answered, pings 6 to 36 were lost, and from ping 37 on everything worked again. For 31 seconds the laptop sent frames to a card that no longer exists, with no error. Then its entry got old, it asked that card three times, gave up, and asked everyone. Nobody repaired anything. On Linux the wait can be close to a minute: an entry counts as confirmed for 15 to 45 seconds, then come five seconds of patience and three questions to the old card. Some routers keep an entry for four hours.
+
+**The announcement.** The desk can end that wait itself, by saying to everyone, without being asked, where its address is now. Do it once more, and this time let the desk announce itself five seconds after the change:
+
+```text
+desk$ ip link set eth0 address 02:00:00:00:10:32
+desk$ arping -U -c 1 -I eth0 192.168.10.30
+ARPING 192.168.10.30 from 192.168.10.30 eth0
+Sent 1 probes (1 broadcast(s))
+Received 0 response(s)
+```
+
+```text
+laptop$ ping -c 16 -i 1 -W 1 192.168.10.30
+PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.
+64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=0.668 ms
+64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=0.693 ms
+64 bytes from 192.168.10.30: icmp_seq=3 ttl=64 time=0.562 ms
+64 bytes from 192.168.10.30: icmp_seq=4 ttl=64 time=0.439 ms
+64 bytes from 192.168.10.30: icmp_seq=5 ttl=64 time=0.402 ms
+64 bytes from 192.168.10.30: icmp_seq=11 ttl=64 time=1.64 ms
+64 bytes from 192.168.10.30: icmp_seq=12 ttl=64 time=1.10 ms
+64 bytes from 192.168.10.30: icmp_seq=13 ttl=64 time=0.552 ms
+64 bytes from 192.168.10.30: icmp_seq=14 ttl=64 time=0.599 ms
+64 bytes from 192.168.10.30: icmp_seq=15 ttl=64 time=0.391 ms
+64 bytes from 192.168.10.30: icmp_seq=16 ttl=64 time=0.379 ms
+
+--- 192.168.10.30 ping statistics ---
+16 packets transmitted, 11 received, 31.25% packet loss, time 15143ms
+rtt min/avg/max/mdev = 0.379/0.674/1.635/0.360 ms
+laptop$ ip neigh show 192.168.10.30
+192.168.10.30 dev eth0 lladdr 02:00:00:00:10:32 REACHABLE
+```
+
+Pings 6 to 10 are missing, and ping 11 is the first one after the announcement. `-U` is the gratuitous ARP from Step 5. `Received 0 response(s)` is right: nobody is meant to answer an announcement. Most systems send one by themselves when an interface comes up. When a machine is unreachable for a while after a replacement or a move, this command on that machine, or `ip neigh flush dev eth0` on the neighbour that cannot reach it, ends the wait.
+
+`sudo ./netlab.sh fix` gives the desk its old card back.
 
 ## Build it by hand
 
@@ -201,34 +345,42 @@ Everyone hears it. The machine with that address answers and learns who asked. T
 
 ### Build 3: Sending
 
+A second method for `Network`. It goes below `ask`, indented in the same way:
+
 ```python
-def send(self, sender: Machine, ip: str, text: str, fresh: int = 60) -> str:
-    known = sender.cache.get(ip)
-    if not known or self.now - known[1] > fresh:
-        sender.cache.pop(ip, None)
-        if not self.ask(sender, ip):
-            return "Destination Host Unreachable"
-        known = sender.cache[ip]
-    for m in self.machines:
-        if m.mac == known[0]:
-            m.received.append(text)
-            return f"{m.name} received it" + ("" if m.ip == ip else f", but it was for {ip}")
-    return "sent, and nobody took it"
+    def send(self, sender: Machine, ip: str, text: str, fresh: int = 60) -> str:
+        known = sender.cache.get(ip)
+        if not known or self.now - known[1] > fresh:
+            sender.cache.pop(ip, None)
+            if not self.ask(sender, ip):
+                return "Destination Host Unreachable"
+            known = sender.cache[ip]
+        for m in self.machines:
+            if m.mac == known[0]:
+                m.received.append(text)
+                return f"{m.name} received it" + ("" if m.ip == ip else f", but it was for {ip}")
+        return "sent, and nobody took it"
 ```
 
 This is what the kernel does for each packet on the local network: a look in the table, a question if necessary, and then a frame to whatever card the table says. The last lines are the interesting ones. The frame goes to the *card*, whether or not that is the right machine.
 
 ### Build 4: An announcement
 
+The third method of `Network`, below `send`:
+
 ```python
-def announce(self, sender: Machine, ip: str) -> None:
-    """A message nobody asked for: 'this address is at my card'."""
-    for m in self.machines:
-        if m is not sender and ip in m.cache:
-            m.cache[ip] = (sender.mac, self.now)
+    def announce(self, sender: Machine, ip: str) -> None:
+        """A message nobody asked for: 'this address is at my card'."""
+        for m in self.machines:
+            if m is not sender and ip in m.cache:
+                m.cache[ip] = (sender.mac, self.now)
 ```
 
+Only machines that already have an entry for the address change it. That is what Linux does with the announcement you sent in the lab.
+
 ### Build 5: Five situations
+
+These lines are not part of the class, so they start at the left edge again.
 
 ```python
 laptop = Machine("laptop", "192.168.10.20", "02:00:00:00:10:20")
@@ -262,6 +414,8 @@ print("the laptop:   ", lan.send(laptop, router.ip, "my password"))
 print("the thief has:", thief.received)
 ```
 
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -289,9 +443,81 @@ the thief has: ['my password']
 
 ### Take it further
 
-1. Let the machines refuse an announcement for an address whose entry is less than 30 seconds old. Does that stop the thief? For how long?
-2. Let the thief pass everything on to the router. Now the laptop notices nothing at all. How could it find out?
-3. Send ARP for real: `sudo ./netlab.sh run laptop arping -c 3 192.168.10.1`, and watch it with tcpdump on the router.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Let the machines refuse an announcement for an address whose entry is less than 30 seconds old. Does that stop the thief? For how long? (For 30 seconds, once. Let the laptop send a packet a second for ten minutes while the thief announces once a second. In every second the thief announces first, and then the laptop sends. Without the rule the router gets 1 packet, the one before the first announcement, and the thief 599. With the rule the router gets 30 and the thief 570, because from then on the rule protects the thief's entry. If your thief announces after the laptop's packet and not before it, the numbers shift by one.)
+2. Let the thief pass everything on to the router. Now the laptop notices nothing at all. How could it find out? (The router has `['before', 'my password']` and the thief has `['my password']`. Two things give it away. The laptop's entry for the router is not the hardware address on the router's label. And once the laptop has talked to the thief's own address, its table has one card for two addresses: `{'02:00:00:00:10:66': ['192.168.10.1', '192.168.10.66']}`. Encryption is the protection that works even when nobody looks.)
+3. Send ARP for real: `sudo ./netlab.sh run laptop arping -c 3 -I eth0 192.168.10.1`, and watch it on the router with `sudo ./netlab.sh run gw tcpdump -t -e -n -i eth0 arp`. (Three questions and three answers. Only the first question goes to `ff:ff:ff:ff:ff:ff`. arping sends the second and the third straight to the card that answered, `02:00:00:00:10:01`. A few seconds later a fourth pair appears: the router asks the laptop's card `who-has 192.168.10.20`, to confirm its own entry.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+class CarefulNetwork(Network):
+    """1. An entry younger than 30 seconds cannot be announced away."""
+
+    def announce(self, sender: Machine, ip: str) -> None:
+        for m in self.machines:
+            if m is sender or ip not in m.cache:
+                continue
+            if self.now - m.cache[ip][1] >= 30:
+                m.cache[ip] = (sender.mac, self.now)
+
+
+def ten_minutes(lan: Network) -> tuple[int, int]:
+    """The laptop sends one packet a second. The thief announces
+    once a second as well. Who gets how many of the 600 packets?"""
+    laptop, router, thief = lan.machines
+    for second in range(600):
+        lan.now = second
+        lan.announce(thief, router.ip)
+        lan.send(laptop, router.ip, "a packet")
+    return len(router.received), len(thief.received)
+
+
+def office() -> list[Machine]:
+    return [Machine("laptop", "192.168.10.20", "02:00:00:00:10:20"),
+            Machine("router", "192.168.10.1", "02:00:00:00:10:01"),
+            Machine("thief", "192.168.10.66", "02:00:00:00:10:66")]
+
+
+def passing_on(lan: Network, thief: Machine, real: Machine) -> None:
+    """2. The thief reads everything, and then gives it to the router."""
+    for text in thief.received:
+        if text not in real.received:
+            real.received.append(text)
+
+
+def one_card_twice(machine: Machine) -> dict[str, list[str]]:
+    """Hardware addresses that the table has for more than one address."""
+    seen: dict[str, list[str]] = {}
+    for ip, (mac, _) in machine.cache.items():
+        seen.setdefault(mac, []).append(ip)
+    return {mac: ips for mac, ips in seen.items() if len(ips) > 1}
+
+
+if __name__ == "__main__":
+    print("1. packets for the router and for the thief, in ten minutes")
+    print("   as the page has it: ", ten_minutes(Network(*office())))
+    print("   with the new rule:  ", ten_minutes(CarefulNetwork(*office())))
+
+    print("2. the thief passes everything on")
+    laptop, router, thief = office()
+    lan = Network(laptop, router, thief)
+    lan.send(laptop, router.ip, "before")
+    lan.announce(thief, router.ip)
+    lan.send(laptop, router.ip, "my password")
+    passing_on(lan, thief, router)
+    print("   the router has:", router.received)
+    print("   the thief has: ", thief.received)
+    written_down = "02:00:00:00:10:01"       # from the label on the router
+    print("   the table is wrong:", laptop.cache[router.ip][0] != written_down)
+    lan.send(laptop, thief.ip, "hello")      # the thief's own address
+    print("   one card, two addresses:", one_card_twice(laptop))
+```
+
+</details>
 
 ## In code
 
@@ -412,10 +638,10 @@ if __name__ == "__main__":
 | What you see | Likely cause | How to check |
 | --- | --- | --- |
 | `Destination Host Unreachable` from your own address | Nobody answers ARP | `ip neigh` shows `FAILED`. Machine off, wrong address, wrong VLAN |
-| Works, stops, works, on one machine | Two machines with its address | [arping](/networking/tools/arp/) and look for two hardware addresses |
-| Unreachable for a minute or more after a replacement | Old entries on the neighbours | `ip neigh flush dev eth0` on one of them. If that helps, you know |
+| Works, stops, works, on one machine | Two machines with its address | [arping](/networking/tools/arp/) and look for two hardware addresses. Repair: one of the two gets another address, then `ip neigh flush dev eth0` on the neighbours |
+| Unreachable for a minute or more after a replacement | Old entries on the neighbours | `ip neigh flush dev eth0` on one of them. If that helps, you know. Or announce the new card from the replaced machine: `arping -U -c 1 -I eth0 ITS-ADDRESS` |
 | Everyone on a floor is suddenly slow, the router's entry changed | A machine claims to be the router | Compare the router's real hardware address with the table |
-| One machine cannot reach the router, all others can | A permanent, wrong entry | `ip neigh` shows `PERMANENT` |
+| One machine cannot reach the router, all others can | A permanent, wrong entry | `ip neigh` shows `PERMANENT`. Repair: `ip neigh del ADDRESS dev eth0` |
 
 ## Check yourself
 

@@ -15,17 +15,17 @@ This track makes you that person. You need no previous knowledge of networks. Yo
 
 **The tools.** [Nineteen commands](/networking/tools/), from `ping` to `wireshark`. Every tool page has two sides. *Learn* takes you by the hand from the first run. *Reference* is for the day you are in a hurry: every task with its command, and a switch between Linux and macOS. You can paste in any command and have every part of it explained. And there is [one page with all of them](/networking/tools/reference/), with a search field.
 
-**The faults.** [Finding faults](/networking/diagnosis/) brings both together: a method, a path for each of the great complaints, and [18 recorded cases](/networking/diagnosis/case-files/) that you solve in your browser.
+**The faults.** [Finding faults](/networking/diagnosis/) brings both together: a method, a path for each of the great complaints, [18 recorded cases](/networking/diagnosis/case-files/) that you solve in your browser, and [six networks that you have never seen](/networking/diagnosis/unseen-networks/), each with something wrong in it.
 
 {% include learning-map.html track="networking" %}
 
 ## How to read it
 
-- **The main road.** 34 pages, about 16 hours. Concepts and tools take turns: you learn what a route is, and then you look at yours. If you are new to all this, take this one.
+- **The main road.** 34 pages, about 22 hours. Concepts and tools take turns: you learn what a route is, and then you look at yours. If you are new to all this, take this one.
 - **I have to repair something now.** Go directly to [Finding faults](/networking/diagnosis/). You can come back later.
-- **I program, and the network is a riddle to me.** 15 pages from the port to HTTP and QUIC, with `curl` and `tcpdump`. About 7 hours.
-- **I look after servers or containers.** What the kernel does with packets, firewalls, tunnels, balancers and container networks.
-- **Everything, in order.** 69 pages and about 34 hours of reading. The list on the left is the order.
+- **I program, and the network is a riddle to me.** 18 pages from the port to HTTP and QUIC, with `curl` and `tcpdump`. About 15 hours.
+- **I look after servers or containers.** What the kernel does with packets, firewalls, tunnels, balancers, and the networks of containers and clouds. 18 pages, about 16 hours.
+- **Everything, in order.** 76 pages and about 61 hours of reading. The list on the left is the order.
 
 The times are for reading. If you type along in [the practice network](/networking/foundations/the-lab/), it takes about twice as long, and that is where you really learn it.
 

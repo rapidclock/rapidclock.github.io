@@ -16,7 +16,7 @@ columns:
 routes:
   - id: road
     title: "The main road"
-    blurb: "34 pages, about 16 hours. Concepts and tools take turns. What everybody should know, from the first cable to the first solved cases."
+    blurb: "34 pages, about 22 hours. Concepts and tools take turns. What everybody should know, from the first cable to the first solved cases."
     pages:
       - /networking/foundations/what-a-network-does/
       - /networking/foundations/layers/
@@ -54,7 +54,7 @@ routes:
       - /networking/diagnosis/case-files/
   - id: faults
     title: "I have to repair something"
-    blurb: "15 pages, about 11 hours. The method, the five tools that find most faults, and a path for each of the great complaints."
+    blurb: "17 pages, about 19 hours. The method, the five tools that find most faults, and a path for each of the great complaints."
     pages:
       - /networking/foundations/what-a-network-does/
       - /networking/foundations/layers/
@@ -69,11 +69,13 @@ routes:
       - /networking/diagnosis/slow/
       - /networking/diagnosis/intermittent/
       - /networking/diagnosis/map-a-network/
+      - /networking/diagnosis/a-chain-of-machines/
       - /networking/diagnosis/case-files/
+      - /networking/diagnosis/unseen-networks/
       - /networking/diagnosis/final-challenge/
   - id: programmer
     title: "I write programs"
-    blurb: "15 pages, about 7 hours. From the port to HTTP and QUIC: why your request is slow, refused or silent, and how to see it."
+    blurb: "18 pages, about 15 hours. From the port to HTTP and QUIC: why your request is slow, refused or silent, and how to see it."
     pages:
       - /networking/foundations/what-a-network-does/
       - /networking/foundations/layers/
@@ -81,36 +83,43 @@ routes:
       - /networking/transport/tcp-connections/
       - /networking/transport/tcp-reliability/
       - /networking/transport/tcp-congestion/
+      - /networking/transport/reusing-connections/
       - /networking/services/dns/
       - /networking/services/dns-in-practice/
       - /networking/services/tls/
       - /networking/services/http/
+      - /networking/services/proxies/
       - /networking/transport/quic/
       - /networking/tools/curl/
       - /networking/tools/tcpdump/
       - /networking/diagnosis/error-messages/
       - /networking/diagnosis/slow/
+      - /networking/diagnosis/a-chain-of-machines/
   - id: servers
     title: "I run servers and containers"
-    blurb: "14 pages, about 7 hours. What the kernel does with a packet, and what is built from that."
+    blurb: "18 pages, about 16 hours. What the kernel does with a packet, and what is built from that."
     pages:
       - /networking/ip/routing/
       - /networking/ip/nat/
       - /networking/tools/ip/
       - /networking/tools/ss/
+      - /networking/services/changing-a-service/
+      - /networking/services/certificates/
       - /networking/machines/a-packet-in-the-kernel/
       - /networking/machines/firewalls/
       - /networking/tools/nft/
       - /networking/machines/load-balancers/
       - /networking/machines/tunnels-and-vpns/
       - /networking/machines/container-networks/
+      - /networking/machines/cloud-networks/
       - /networking/tools/tcpdump/
       - /networking/tools/tc/
       - /networking/diagnosis/cannot-connect/
       - /networking/diagnosis/intermittent/
+      - /networking/diagnosis/a-chain-of-machines/
   - id: internet
     title: "Side quest: how the internet holds together"
-    blurb: "7 pages, about 3 hours. Nobody is in charge, and it works. How routers and providers tell each other where to go."
+    blurb: "7 pages, about 4 hours. Nobody is in charge, and it works. How routers and providers tell each other where to go."
     pages:
       - /networking/ip/routing/
       - /networking/ip/ospf/
@@ -140,7 +149,7 @@ routes:
       - /networking/tools/arp/
   - id: office
     title: "Side quest: the office"
-    blurb: "6 pages, about 2 hours. Addresses, remote login, files, e-mail and a wall of green lights."
+    blurb: "6 pages, about 6 hours. Addresses, remote login, files, e-mail and a wall of green lights."
     pages:
       - /networking/services/dhcp/
       - /networking/services/ssh/
@@ -150,7 +159,7 @@ routes:
       - /networking/services/monitoring/
   - id: security
     title: "Side quest: attack and defence"
-    blurb: "8 pages, about 4 hours. How networks are attacked, and which locks help."
+    blurb: "8 pages, about 6 hours. How networks are attacked, and which locks help."
     pages:
       - /networking/link/arp/
       - /networking/services/tls/
@@ -162,5 +171,5 @@ routes:
       - /networking/design/attacks-and-defences/
   - id: all
     title: "Everything, in order"
-    blurb: "All 69 pages, about 34 hours."
+    blurb: "All 76 pages, about 61 hours."
     pages: all

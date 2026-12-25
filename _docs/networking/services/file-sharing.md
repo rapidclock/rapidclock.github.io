@@ -2,7 +2,7 @@
 title: "Shared folders: NFS and SMB"
 description: What happens when a folder is really on another machine, why programs then hang for ever, and why two people see different versions of the same file.
 level: Intermediate
-time: 25 min
+time: 55 min
 prereqs:
   - /networking/services/file-transfer/
   - /networking/transport/tcp-reliability/
@@ -90,79 +90,237 @@ Neither belongs on the internet. For files outside your own network, there are V
 
 ## See it for real
 
-First NFS. What does the server offer, and to whom?
+[The lab](/networking/foundations/the-lab/) has no shared folders by itself. `sudo apt install samba smbclient nfs-kernel-server` and `sudo ./netlab.sh extra share` start both kinds of server on `files`. (Your own computer then runs a copy of each for itself, too. `sudo systemctl disable --now smbd nmbd nfs-server` switches those off.)
+
+### The server's side of NFS
+
+A server shares nothing by itself. There is a list: which folder, for whom, and what they may do. On a real server it is the file `/etc/exports`.
 
 ```text
-laptop$ showmount -e 192.168.20.5
-Export list for 192.168.20.5:
-/srv/share 192.168.10.0/24
+files$ cat /run/netlab/share/exports
+# Which folder, for whom, and what they may do. On a server of your own: /etc/exports
+/run/netlab/share/plans 192.168.10.20(rw,sync,no_subtree_check,fsid=0)
+files$ ss -ltn 'sport = :2049 or sport = :445'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      64           0.0.0.0:2049      0.0.0.0:*
+LISTEN 0      50           0.0.0.0:445       0.0.0.0:*
+LISTEN 0      64              [::]:2049         [::]:*
+LISTEN 0      50              [::]:445          [::]:*
 ```
 
-Then mount it and use it. `-v` shows what is being tried:
+One folder, for one address: the laptop. `rw` means read and write, and `sync` that the server says "done" only when the data is safe. (`fsid=0` makes this folder the top one, so that the laptop can simply ask for `/`.) The two ports, 2049 for NFS and 445 for SMB, are the first thing to check if nothing works.
+
+### Use it from the laptop
+
+Open one shell with `sudo ./netlab.sh shell laptop` and stay in it. In the lab, a mounted folder belongs to the shell in which you have mounted it, and vanishes with it.
 
 ```text
-laptop$ mount -v -t nfs4 192.168.20.5:/ /mnt/s
-mount.nfs4: timeout set for Tue Dec 22 23:28:18 2026
-mount.nfs4: trying text-based options 'vers=4.2,addr=192.168.20.5,clientaddr=192.168.10.20'
+laptop$ mount -t nfs4 192.168.20.5:/ /mnt
 laptop$ nfsstat -m
-/mnt/s from 192.168.20.5:/
- Flags: rw,relatime,vers=4.2,rsize=524288,wsize=524288,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=192.168.10.20,local_lock=none,addr=192.168.20.5
+/mnt from 192.168.20.5:/
+ Flags: rw,relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=192.168.10.20,local_lock=none,addr=192.168.20.5
 ```
 
-There is `hard` in the list, and `vers=4.2`, port 2049 and nothing else. (The old version 3 needed several more ports, and `rpcinfo -p` lists them.) A new file, written by the laptop's administrator, belongs to somebody else:
+There is `hard` in the list, and `vers=4.2`, and `proto=tcp`. Now read a file, write one, and look who owns what. (`-n` shows the numbers instead of the names. `2>/dev/null` throws error messages away.)
 
 ```text
-laptop$ echo hello > /mnt/s/new.txt; ls -l /mnt/s
-total 8
--rw-r--r-- 1 nobody nogroup  6 Dec 22 23:26 new.txt
--rw-r--r-- 1 root   root    17 Dec 22 23:25 report.txt
+laptop$ cat /mnt/plan.txt; echo hello > /mnt/new.txt; ls -ln /mnt 2>/dev/null
+Monday: paint the hull
+total 12
+-rw------- 1  5001  5001 13 Dec 24 11:35 ann.txt
+-rw-r--r-- 1 65534 65534  6 Dec 24 11:36 new.txt
+-rw-r--r-- 1     0     0 23 Dec 24 11:35 plan.txt
 ```
 
-This is root squash. And now the file server's cable is pulled. A simple `ls`:
+The laptop's administrator has written `new.txt`, and it belongs to user 65534, whose name is `nobody`. This is root squash. It has a second effect:
 
 ```text
-laptop$ time timeout 6 ls /mnt/s
-(nothing, for 6 seconds)
+laptop$ cat /mnt/ann.txt
+cat: /mnt/ann.txt: Permission denied
+laptop$ setpriv --reuid=ann cat /mnt/ann.txt
+salary: 4200
 ```
 
-Without `timeout`, which stopped it after six seconds, it would still be standing there. There was no error message. After the cable was plugged in again, `ls` worked, without mounting anything again.
+`ann.txt` is only for Ann, user 5001. The administrator is turned into `nobody` and gets nothing. But with one short command, they become Ann. No password was asked. The server hears "I am number 5001" and believes it.
 
-Now SMB. The list of shares, and then one file:
+### "Access denied by server": find it, repair it, prove it
+
+The computer `desk` would like to have the folder, too:
+
+```text
+desk$ mount -t nfs4 192.168.20.5:/ /mnt
+mount.nfs4: access denied by server while mounting 192.168.20.5:/
+```
+
+**Find it.** The message says it itself: the *server* has answered, and it says no. So the network and the port are fine, and it is about the list. There is only the laptop in it.
+
+**Repair it.** Add the second address to the line. (You can use an editor instead of `sed`.)
+
+```text
+files$ sed -i 's/192.168.10.20(.*/& 192.168.10.30(rw,sync,no_subtree_check,fsid=0)/' /run/netlab/share/exports
+files$ tail -1 /run/netlab/share/exports
+/run/netlab/share/plans 192.168.10.20(rw,sync,no_subtree_check,fsid=0) 192.168.10.30(rw,sync,no_subtree_check,fsid=0)
+desk$ mount -t nfs4 192.168.20.5:/ /mnt
+mount.nfs4: access denied by server while mounting 192.168.20.5:/
+```
+
+Still no. The list has changed, and the server has not read it. On a real server the command is `sudo exportfs -ra`. In the lab:
+
+```text
+$ sudo ./netlab.sh reload nfs
+desk$ mount -t nfs4 192.168.20.5:/ /mnt && cat /mnt/plan.txt
+Monday: paint the hull
+```
+
+The page is there, and this is **the proof**. But look at what else you have allowed:
+
+```text
+desk$ id ben
+uid=5001(ben) gid=5001 groups=5001
+desk$ setpriv --reuid=ben cat /mnt/ann.txt
+salary: 4200
+```
+
+On `desk`, number 5001 belongs to Ben. Nobody has done anything bad, and Ben can read Ann's salary. The numbers have to be the same on all machines (large companies keep one list of users for all), or you use SMB or Kerberos, where people have to prove who they are.
+
+### The server vanishes
+
+Before you pull the cable, put a new file on the server. (The laptop may still show files that it has read before, from its own copies.)
+
+```text
+files$ echo 'Friday: set sail' > /run/netlab/share/plans/friday.txt
+sw2$ ip link set files down
+laptop$ timeout 5 cat /mnt/friday.txt; echo "exit code $?"
+exit code 124
+```
+
+For five seconds, nothing. There was no error message, and without `timeout` it would still be standing there. (Exit code 124 is how `timeout` says that it had to stop the program.) Now let one wait in the background, and look at it:
+
+```text
+laptop$ cat /mnt/friday.txt &
+laptop$ ps -o pid,stat,args -C cat
+    PID STAT COMMAND
+  48189 D    cat /mnt/friday.txt
+```
+
+**`D` is the sign to remember.** It means: this program waits for a disk, or for something that looks like a disk. If a computer "hangs", and `ps` shows several programs with a `D`, look for a network folder, and not for a fault in the programs. A restart of the computer does not help, and the programs do not need a repair. The server does:
+
+```text
+sw2$ ip link set files up
+laptop$ time wait
+Friday: set sail
+
+real	0m3.170s
+```
+
+Three seconds after the cable was back, the program got its answer. It does not know that anything has happened.
+
+And the same with a soft mount, which gives up:
+
+```text
+laptop$ mount -t nfs4 -o soft,timeo=10,retrans=1 192.168.20.5:/ /mnt
+files$ echo 'Sunday: rest' > /run/netlab/share/plans/sunday.txt
+sw2$ ip link set files down
+laptop$ time cat /mnt/sunday.txt
+cat: /mnt/sunday.txt: Input/output error
+
+real	0m12.090s
+```
+
+Twelve seconds, and then an error that looks like a broken disk. `cat` reports it. A program that is just writing its data, and does not look, loses them.
+
+### A stale handle
+
+The laptop's shell stands in a folder, and on the server somebody deletes it:
+
+```text
+files$ mkdir /run/netlab/share/plans/old
+laptop$ cd /mnt/old
+files$ rm -r /run/netlab/share/plans/old
+laptop$ ls
+ls: cannot open directory '.': Stale file handle
+```
+
+The cure is to leave the folder, and to enter it again: `cd /; cd /mnt`. If even the top folder is stale (the server has a new disk), then `umount -l /mnt`, and mount again.
+
+### SMB
+
+What does the server offer? `-N` means "without a password":
 
 ```text
 laptop$ smbclient -N -L //192.168.20.5
-
-	Sharename       Type      Comment
-	---------       ----      -------
-	public          Disk
-	books           Disk
-	IPC$            IPC       IPC Service (files)
+ Sharename       Type      Comment
+ ---------       ----      -------
+ public          Disk      for everybody, only to read
+ books           Disk      only for Ann
+ IPC$            IPC       IPC Service (files)
 SMB1 disabled -- no workgroup available
+laptop$ smbclient -N //192.168.20.5/public -c 'ls; get report.txt /tmp/report.txt'
+getting file \report.txt of size 18 as /tmp/report.txt (0.4 KiloBytes/sec) (average 0.4 KiloBytes/sec)
+  .                                   D        0  Thu Dec 24 11:35:55 2026
+  ..                                  D        0  Thu Dec 24 11:35:55 2026
+  report.txt                          N       18  Thu Dec 24 11:35:55 2026
 ```
 
-```text
-laptop$ smbclient -N //192.168.20.5/public -c ls; get report.txt /tmp/h/report.txt
-getting file \report.txt of size 17 as /tmp/h/report.txt (0.3 KiloBytes/sec) (average 0.3 KiloBytes/sec)
-  .                                   D        0  Tue Dec 22 23:19:30 2026
-  ..                                  D        0  Tue Dec 22 23:19:30 2026
-  report.txt                          N       17  Tue Dec 22 23:25:25 2026
-
-		1484440 blocks of size 1024. 1484436 blocks available
-```
-
-There are two errors that you will see often. The first means that the password is wrong, and the second that there is no share with this name:
+`books` is only for Ann. Here the server does not believe a number. It wants a password:
 
 ```text
-laptop$ smbclient -U ann%wrong //192.168.20.5/books -c ls
+laptop$ smbclient -U 'ann%sunny day' //192.168.20.5/books -c 'get 2026.csv -'
+fuel;1200
+rope;80
+getting file \2026.csv of size 18 as - (0.6 KiloBytes/sec) (average 0.6 KiloBytes/sec)
+laptop$ smbclient -U 'ann%rainy day' //192.168.20.5/books -c ls
 session setup failed: NT_STATUS_LOGON_FAILURE
-```
-
-```text
+laptop$ smbclient -N //192.168.20.5/books -c ls
+tree connect failed: NT_STATUS_ACCESS_DENIED
 laptop$ smbclient -N //192.168.20.5/nosuch -c ls
 tree connect failed: NT_STATUS_BAD_NETWORK_NAME
 ```
 
-Both came from the server. So the network, port 445 and Samba are all right.
+These are the three errors that you will see most: wrong name or password (`LOGON_FAILURE`), right person but not allowed (`ACCESS_DENIED`), and no share with this name (`BAD_NETWORK_NAME`). All three came from the server. So the network, port 445 and Samba are all right.
+
+To use a share like a disk, install `cifs-utils`, and then `mount -t cifs //192.168.20.5/books /mnt -o username=ann`.
+
+### Two locks on one door: find it, repair it, prove it
+
+From today, everybody shall be able to put files into `public`:
+
+```text
+laptop$ smbclient -N //192.168.20.5/public -c 'put /etc/hostname note.txt'
+NT_STATUS_ACCESS_DENIED opening remote file \note.txt
+```
+
+**Find it.** The share says `read only = yes`. Change it in the server's settings (on a real server: `/etc/samba/smb.conf`), and let the server read them again:
+
+```text
+files$ sed -i '/^\[public\]/,/^\[books\]/s/read only = yes/read only = no/' /run/netlab/share/smb.conf
+$ sudo ./netlab.sh reload smbd
+laptop$ smbclient -N //192.168.20.5/public -c 'put /etc/hostname note.txt'
+NT_STATUS_ACCESS_DENIED opening remote file \note.txt
+```
+
+The same message. Most people now go back to the settings and try one thing after the other. But there is a second lock. The server itself is only a program that writes into a folder, and the folder has rights of its own:
+
+```text
+files$ ls -ld /run/netlab/share/public
+drwxr-xr-x 2 root root 60 Dec 24 11:35 /run/netlab/share/public
+```
+
+Only `root` may write here, and a guest is `nobody`. **Repair it and prove it:**
+
+```text
+files$ chown nobody /run/netlab/share/public
+laptop$ smbclient -N //192.168.20.5/public -c 'put /etc/hostname note.txt; ls'
+putting file /etc/hostname as \note.txt (0.2 kb/s) (average 0.2 kb/s)
+  .                                   D        0  Thu Dec 24 11:36:48 2026
+  ..                                  D        0  Thu Dec 24 11:36:48 2026
+  note.txt                            A        7  Thu Dec 24 11:36:48 2026
+  report.txt                          N       18  Thu Dec 24 11:35:55 2026
+```
+
+Remember this order for every "access denied" on a shared folder: *Who does the server think I am? What does the share allow? What does the folder allow?* All three have to say yes. The strictest one wins.
+
+Clean up with `sudo ./netlab.sh fix`.
 
 ## Build it by hand
 
@@ -171,6 +329,9 @@ You will build a file server that keeps no notes about its clients, and a client
 ### Build 1: A server without a memory
 
 ```python
+from dataclasses import dataclass, field
+
+
 @dataclass
 class File:
     data: bytes = b""
@@ -203,37 +364,39 @@ class Server:
 
 ### Build 2: What you can ask it
 
+These functions belong to the class `Server`, so they are indented.
+
 ```python
-def lookup(self, name: str) -> int | str:
-    return self.names.get(name, "No such file or directory")
+    def lookup(self, name: str) -> int | str:
+        return self.names.get(name, "No such file or directory")
 
-def create(self, name: str) -> int:
-    self.names[name] = self.next
-    self.files[self.next] = File()
-    self.next += 1
-    return self.names[name]
+    def create(self, name: str) -> int:
+        self.names[name] = self.next
+        self.files[self.next] = File()
+        self.next += 1
+        return self.names[name]
 
-def age(self, handle: int) -> int | str:
-    return self.files[handle].changed if handle in self.files else "Stale file handle"
+    def age(self, handle: int) -> int | str:
+        return self.files[handle].changed if handle in self.files else "Stale file handle"
 
-def read(self, handle: int, at: int, size: int) -> bytes | str:
-    return self.files[handle].data[at:at + size] if handle in self.files else "Stale file handle"
+    def read(self, handle: int, at: int, size: int) -> bytes | str:
+        return self.files[handle].data[at:at + size] if handle in self.files else "Stale file handle"
 
-def write(self, handle: int, at: int, data: bytes) -> str:
-    """Says where to write. Twice is the same as once."""
-    f = self.files[handle]
-    f.data, f.changed = f.data[:at].ljust(at, b"\0") + data + f.data[at + len(data):], f.changed + 1
-    return "ok"
+    def write(self, handle: int, at: int, data: bytes) -> str:
+        """Says where to write. Twice is the same as once."""
+        f = self.files[handle]
+        f.data, f.changed = f.data[:at].ljust(at, b"\0") + data + f.data[at + len(data):], f.changed + 1
+        return "ok"
 
-def append(self, handle: int, data: bytes) -> str:
-    """The tempting version. Twice is not the same as once."""
-    f = self.files[handle]
-    f.data, f.changed = f.data + data, f.changed + 1
-    return "ok"
+    def append(self, handle: int, data: bytes) -> str:
+        """The tempting version. Twice is not the same as once."""
+        f = self.files[handle]
+        f.data, f.changed = f.data + data, f.changed + 1
+        return "ok"
 
-def remove(self, name: str) -> str:
-    del self.files[self.names.pop(name)]
-    return "ok"
+    def remove(self, name: str) -> str:
+        del self.files[self.names.pop(name)]
+        return "ok"
 ```
 
 Compare `write` and `append`. The whole idea lies in the difference.
@@ -259,26 +422,28 @@ class Client:
 
 ### Build 4: Copies, and when to trust them
 
-```python
-def open(self, name: str) -> int | str:
-    """Opening asks: has it changed? Only this makes my copy trustworthy."""
-    handle = self.call("lookup", name)
-    if isinstance(handle, int):
-        now = self.call("age", handle)
-        if handle in self.copy and self.copy[handle][0] != now:
-            del self.copy[handle]
-    return handle
+And these two belong to the class `Client`:
 
-def read(self, handle: int) -> bytes | str:
-    if handle in self.copy:
-        return self.copy[handle][1]              # no question to the server
-    data = self.call("read", handle, 0, 10 ** 6)
-    if isinstance(data, bytes):
-        self.copy[handle] = (self.call("age", handle), data)
-    return data
+```python
+    def open(self, name: str) -> int | str:
+        """Opening asks: has it changed? Only this makes my copy trustworthy."""
+        handle = self.call("lookup", name)
+        if isinstance(handle, int):
+            now = self.call("age", handle)
+            if handle in self.copy and self.copy[handle][0] != now:
+                del self.copy[handle]
+        return handle
+
+    def read(self, handle: int) -> bytes | str:
+        if handle in self.copy:
+            return self.copy[handle][1]              # no question to the server
+        data = self.call("read", handle, 0, 10 ** 6)
+        if isinstance(data, bytes):
+            self.copy[handle] = (self.call("age", handle), data)
+        return data
 ```
 
-### Build 5: A bad day
+### Build 5: Use it
 
 ```python
 s = Server()
@@ -318,6 +483,8 @@ ben.copy.clear()
 print("ann deletes the file, and ben still has it open:", ben.read(b))
 ```
 
+This is a bad day at the office. Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -342,9 +509,78 @@ ann deletes the file, and ben still has it open: Stale file handle
 
 ### Take it further
 
-1. Let the server remember its latest answers by a number that the client sends along. Then even `append` is safe to repeat.
-2. Add a lease: the server notes who has a file, and asks them back when someone else comes. What happens if this client is switched off?
-3. Measure how many questions (`asked`) are needed to open and read 1,000 files. Multiply by 0.5 ms and by 20 ms.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Let the server remember its latest answers by a number that the client sends along. Then even `append` is safe to repeat. (With a lost reply, the file contains `100 euros;` once, and not twice.)
+2. Add a lease: the server notes who has a file, and asks them back when someone else comes. What happens if this client is switched off? (The other one has to wait until the lease has run out. That is why a lease has an end: 30 seconds, for example, and whoever still needs it asks again in time.)
+3. Count how many questions (`asked`) are needed to open and read 1,000 files. Multiply by 0.5 ms and by 20 ms. (4,000 questions. 2 seconds in the office, 80 seconds from the branch, for the same files over a line of the same speed.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+
+
+class Remembering(Server):
+    """1. Every question has a number. A number that comes again gets the
+    old answer, and nothing is done twice."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.answers: dict[tuple[str, int], object] = {}
+
+    def once(self, who: str, number: int, what: str, *args):
+        if (who, number) not in self.answers:
+            self.answers[who, number] = getattr(self, what)(*args)
+        if self.lose_reply:
+            self.lose_reply = False
+            raise Lost
+        return self.answers[who, number]
+
+
+class Lease:
+    """2. A right that is lent out, and that ends by itself."""
+
+    def __init__(self, seconds: int) -> None:
+        self.seconds, self.holder, self.until = seconds, "", 0
+
+    def want(self, who: str, now: int, holder_answers: bool) -> str:
+        if self.holder not in ("", who) and now < self.until:
+            if not holder_answers:
+                return f"{who} waits {self.until - now} s"
+            print(f"   {self.holder} gives it back")
+        self.holder, self.until = who, now + self.seconds
+        return f"{who} has it"
+
+
+s = Remembering()
+h = s.create("money.txt")
+s.lose_reply = True
+for attempt in (1, 2):
+    try:
+        print("1.", s.once("ann", 7, "append", h, b"100 euros;"),
+              s.read(h, 0, 99), "after question", attempt)
+    except Lost:
+        print("1. no reply to question", attempt)
+
+lease = Lease(30)
+print("2.", lease.want("ann", 0, True))
+print("2.", lease.want("ben", 10, True))
+print("2.", lease.want("ann", 20, False), "(ben's computer is off)")
+print("2.", lease.want("ann", 40, False))
+
+s, names = Server(), [f"{n}.txt" for n in range(1000)]
+for name in names:
+    s.create(name)
+ann = Client(s)
+for name in names:
+    ann.read(ann.open(name))
+for trip in (0.5, 20):
+    print(f"3. {s.asked} questions, {s.asked * trip / 1000:.0f} s at {trip} ms")
+```
+
+</details>
 
 ## In code
 
@@ -509,18 +745,17 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | What to do |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| `ls` hangs, Ctrl+C has no effect for a while | Server or network gone, hard mount | `ping` the server, `nc -zv server 2049` |
-| `Stale file handle` | File deleted, or the server has a new disk | Leave the folder and enter it again; `umount -l`, then mount |
-| `access denied by server while mounting` | Your address is not in the export list | `showmount -e`; are you behind a NAT? |
+| A program hangs, Ctrl+C has no effect for a while | Server or network gone, hard mount | `ps` shows `D`. `ping` the server, `nc -zv server 2049`. Repair the server or the way to it, and the program goes on |
+| `Stale file handle` | Folder deleted, or the server has a new disk | Leave the folder and enter it again. `umount -l`, then mount |
+| `access denied by server while mounting` | Your address is not in the server's list | On the server: `/etc/exports`, then `sudo exportfs -ra`. Are you behind a NAT? Then the server sees another address |
 | `Permission denied` as root | Root squash | Work as a normal user |
-| Files belong to `nobody` or to a strange number | User numbers do not agree | `id` on both machines |
-| Mounting takes 30 seconds, and then all is fine | The server looks up your name in DNS and gets no answer | Reverse DNS for your address, or `/etc/hosts` |
-| `NT_STATUS_LOGON_FAILURE` | Name or password | Try another user with `smbclient` |
+| Files belong to `nobody` or to a strange number | User numbers do not agree | `id` on both machines. Give people the same number everywhere |
+| Mounting takes 30 seconds, and then all is fine | The server looks up your name in DNS and gets no answer | Reverse DNS for your address (`dig -x ADDRESS`, see [DNS](/networking/services/dns/)), or `/etc/hosts` on the server |
+| `NT_STATUS_LOGON_FAILURE` | Name or password | Try it with `smbclient`. On the server, `smbpasswd ann` sets a new one |
+| `NT_STATUS_ACCESS_DENIED` | One of the two locks | The share in `smb.conf`, then the rights of the folder. `testparm` checks the settings for typing mistakes |
 | SMB from home: timed out | Providers block port 445 | Use a VPN |
-
-The sixth is no invention. It happened in our lab. The NFS server gave no answer at all, although the port was open, until the laptop's address had a name.
 
 ## Check yourself
 

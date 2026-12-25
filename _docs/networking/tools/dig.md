@@ -108,36 +108,42 @@ There is no way to ask for "everything". `dig ANY` once did that, and most serve
 
 ```text
 laptop$ dig nosuch.harbor.example
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> nosuch.harbor.example
+;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 14331
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 23197
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
 
 ;; OPT PSEUDOSECTION:
 ; EDNS: version: 0, flags:; udp: 1232
-; COOKIE: ad5b263734ac9f1d010000006b2b0decb3fef388a38e8a18 (good)
+; COOKIE: c949574bba514d65010000006b2d2b4ddc8a4e09ea5a1585 (good)
 ;; QUESTION SECTION:
 ;nosuch.harbor.example.		IN	A
 
 ;; AUTHORITY SECTION:
+harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-Somebody who knows has said: there is no such name. Look for a typing mistake, or for a record that was never made. The `SOA` line below it says who is responsible, and the last number in it, 60, says how long this "no" will be remembered. If you create the record now, people who have just asked will not see it for another minute.
+Somebody who knows has said: there is no such name. Look for a typing mistake, or for a record that was never made. The `SOA` line at the end says who is responsible, and the last number in it, 60, says how long this "no" will be remembered. If you create the record now, people who have just asked will not see it for another minute.
 
 **The name exists, but not in this way.** The verdict is `NOERROR`, and the answer is empty:
 
 ```text
 laptop$ dig TXT web.harbor.example
+; <<>> DiG 9.18.39-0ubuntu0.24.04.9-Ubuntu <<>> TXT web.harbor.example
+;; global options: +cmd
 ;; Got answer:
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 35100
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 28433
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 1, ADDITIONAL: 1
 
 ;; OPT PSEUDOSECTION:
 ; EDNS: version: 0, flags:; udp: 1232
-; COOKIE: 4d9d774106398191010000006b2b0dedea0100e8f203779a (good)
+; COOKIE: 1d326c1d7516a13a010000006b2d2b4ec684f4fbb52879a6 (good)
 ;; QUESTION SECTION:
 ;web.harbor.example.		IN	TXT
 
 ;; AUTHORITY SECTION:
+harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
 This confuses everybody the first time. No error, no answer. It means: yes, I know this name, and it has no TXT record. The usual case is a name that has an IPv4 address and no IPv6 one.
@@ -159,7 +165,49 @@ There is no verdict, because nobody has said anything. This is not about the nam
 
 **Nobody is listening there.** The same, but with `connection refused`. The machine is on, and no name server is running on it.
 
-**`SERVFAIL`.** The server has tried, and has not got an answer that it can use. Its own way to the outside may be broken. Or the domain is signed with DNSSEC, and the signature is wrong. To find out, ask again with `+cd`, which means "don't check". If it works now, it is the signature.
+**`SERVFAIL`.** The server has tried, and has not got an answer that it can use. This is the hardest of the five, because the one who answers you is not the one who has the problem. Make one in the lab: take away the address of the domain's own server with `sudo ./netlab.sh run dns ip address del 192.0.2.103/24 dev eth0`, and ask for a name that nobody has asked for before:
+
+```text
+laptop$ dig one.harbor.example
+;; communications error to 192.168.10.1#53: timed out
+;; communications error to 192.168.10.1#53: timed out
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 22103
+;; flags: qr rd ra; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+;; QUESTION SECTION:
+;one.harbor.example.		IN	A
+;; Query time: 119 msec
+;; SERVER: 192.168.10.1#53(192.168.10.1) (UDP)
+```
+
+Who is the sick one? The last line names the server that you have asked, and it is alive, because it has told you something. It could not find out. There are two usual reasons, and one question separates them:
+
+```text
+laptop$ dig +cd two.harbor.example | grep status
+;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 2367
+```
+
+`+cd` means "don't check the signature". If it worked now, the domain's signature (DNSSEC) would be wrong. It still fails, so somebody further up does not answer. Then walk the way yourself. Level 5 shows how, and here is its last part:
+
+```text
+laptop$ dig +trace +nodnssec three.harbor.example
+(...)
+harbor.example.		86400	IN	NS	ns1.harbor.example.
+couldn't get address for 'ns1.harbor.example': failure
+dig: couldn't get address for 'ns1.harbor.example': no more
+```
+
+The level above knows the domain, and says who is responsible: `ns1.harbor.example`. Then `dig` wants to know the *address* of this server, and for that it asks your usual server once more, which can't find out anything about this domain at the moment. So ask the level above yourself. Its answer has the address in it. Then ask this address:
+
+```text
+laptop$ dig +norec @192.0.2.102 three.harbor.example | grep -A 1 'ADDITIONAL SECTION'
+;; ADDITIONAL SECTION:
+ns1.harbor.example.	86400	IN	A	192.0.2.103
+laptop$ dig +time=1 +tries=1 @192.0.2.103 three.harbor.example | tail -n 1
+;; no servers could be reached
+```
+
+It points to 192.0.2.103, and there nobody is at home. (If you have used `+trace` for this domain a little earlier, your usual server still has the address in its notes. Then the end looks different: `communications error to 192.0.2.103#53: timed out`. It means the same.) **Repair it** (`run dns ip address add 192.0.2.103/24 dev eth0`), **and prove it** with a name that has not been asked for yet: a failure is remembered for a few seconds too.
 
 ### Level 3: Ask somebody else
 
@@ -195,7 +243,7 @@ With `+trace`, `dig` does the running about by itself. It starts at the root of 
 ```text
 laptop$ dig +trace +nodnssec www.harbor.example
 .			86378	IN	NS	a.root.example.
-;; Received 99 bytes from 192.0.2.53#53(192.0.2.53) in 41 ms
+;; Received 99 bytes from 192.168.10.1#53(192.168.10.1) in 41 ms
 
 example.		86400	IN	NS	a.nic.example.
 ;; Received 125 bytes from 192.0.2.101#53(a.root.example) in 33 ms
@@ -213,7 +261,20 @@ Read it from top to bottom. The root says: ask `a.nic.example` about `example`. 
 
 Use it when a domain "has disappeared". The step at which it breaks off shows who has to do something. If the second level does not know your domain, it has expired, or was never registered. If the third level does not answer, your own name servers have a problem.
 
-And remember: **`+trace` does not ask your usual server.** It can work perfectly while your usual server is broken, and the other way round.
+One thing about `+trace` surprises people. It does need your usual server, but only at the beginning: that is where it asks for the root servers, and for the address of each server that it meets. The first `Received … from` line shows it. So if your usual server is dead, `+trace` fails as well. In the lab, after `break resolver`:
+
+```text
+laptop$ dig +trace +nodnssec www.harbor.example
+;; communications error to 192.168.10.53#53: timed out
+;; communications error to 192.168.10.53#53: timed out
+;; communications error to 192.168.10.53#53: timed out
+;; no servers could be reached
+laptop$ dig @192.0.2.103 +noall +answer www.harbor.example
+www.harbor.example.	300	IN	CNAME	web.harbor.example.
+web.harbor.example.	300	IN	A	192.0.2.80
+```
+
+The second command goes straight to the domain's own server, and it answers. **To leave your usual server out completely, write `@` and a number.** The answers in between, however, `+trace` fetches itself. So an old copy of *the name* in your usual server cannot deceive you. (An old copy of a name server's *address* can, because `+trace` looks these addresses up in the usual way. If the last step ends in a timeout, ask the server with its number.)
 
 ### Level 6: What the browser really does
 
@@ -279,11 +340,12 @@ If `dig` and this command disagree, look into `/etc/hosts` first. It is embarras
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run <code>netlab.sh break resolver</code>. The laptop finds no names. Prove with two commands that the name servers in the world are fine.</summary>
 <p><code>dig web.harbor.example</code> times out, and the last lines name the server: 192.168.10.53. <code>dig @192.168.10.1 web.harbor.example</code> gets an answer at once. So the laptop asks the wrong address. It stands in <code>/etc/resolv.conf</code>.</p>
+<p><strong>Repair and proof:</strong> in the lab, <code>run laptop sh -c 'echo "nameserver 192.168.10.1" &gt; /etc/resolv.conf'</code>, then <code>netlab.sh check</code>. On a real machine, look at the first lines of the file before you change it. Often they say "generated by NetworkManager" or "systemd-resolved". Then your line is gone after the next start, and you have to tell the program instead: <a href="/networking/tools/nmcli/"><code>nmcli con mod NAME ipv4.dns 192.168.10.1</code></a>. And if the address came from the DHCP server, repair it there, for everybody.</p>
 </details>
 
 <details class="check">
 <summary>Run <code>netlab.sh break wrong-record</code>. <code>curl -4 http://web.harbor.example/</code> fails. Where is the mistake, and how do you prove that it is not a stored copy?</summary>
-<p><code>dig web.harbor.example</code> says 192.0.2.88. The domain's own server says the same: <code>dig @192.0.2.103 web.harbor.example</code>, with the flag <code>aa</code>. So the record itself is wrong. Waiting will not help. (The IPv6 record is still right, and so many programs notice nothing.)</p>
+<p><code>dig web.harbor.example</code> says 192.0.2.88. The domain's own server says the same: <code>dig @192.0.2.103 web.harbor.example</code>, with the flag <code>aa</code>. So the record itself is wrong. Waiting will not help. The <a href="/networking/services/dns-in-practice/">repair</a> is a line in the zone, a higher serial number, and a reload. (The IPv6 record is still right, and so many programs notice nothing.)</p>
 </details>
 
 <details class="check">

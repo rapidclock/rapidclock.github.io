@@ -141,6 +141,16 @@ function start() {
     const select = make("select", { id: pickId }, [make("option", { value: "", textContent: "Choose…" }), ...Object.entries(data.causes).map(([k, v]) => make("option", { value: k, textContent: v }))]);
     const say = make("div", { className: "case-verdict" });
     say.setAttribute("aria-live", "polite");
+    // The same fault in the lab: the reader repairs it, and then compares.
+    const repair = (cause) => {
+      const lines = data.repairs?.[cause];
+      if (!lines) return [];
+      const theirs = data.provider?.includes(cause) ? " In real life, only the provider can do this. In the lab, you are the provider too." : "";
+      return [
+        make("p", {}, [make("strong", { textContent: "Now with your own hands. " }), "Cause it in the lab with ", make("code", { textContent: `sudo ./netlab.sh break ${cause}` }), ". On which machine will you type what? Do it, and prove it with ", make("code", { textContent: "sudo ./netlab.sh check" }), `.${theirs}`]),
+        make("details", { className: "case-repair" }, [make("summary", { textContent: "Compare your commands" }), make("pre", {}, make("code", { textContent: lines.join("\n") }))]),
+      ];
+    };
     const solution = () => {
       const n = c.proof.length;
       return [
@@ -151,8 +161,9 @@ function start() {
           return make("li", {}, [b, make("p", {}, rich(text))]);
         })),
         make("p", {}, [make("strong", { textContent: "Repair it. " }), rich(c.fix)]),
+        ...repair(c.cause),
         make("p", { className: "case-lesson" }, [make("strong", { textContent: "Remember. " }), rich(c.lesson)]),
-        make("p", { className: "case-try" }, [`These ${amount(n)} were enough. `, rich(words.tryit.replace("CAUSE", c.cause))]),
+        make("p", { className: "case-try" }, [`These ${amount(n)} were enough to find it.`, ...(data.repairs?.[c.cause] ? [] : [" ", rich(words.tryit.replace("CAUSE", c.cause))])]),
         ...(i + 1 < cases.length ? [nextButton(i)] : []),
       ];
     };

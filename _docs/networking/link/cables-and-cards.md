@@ -98,7 +98,7 @@ Now you can read the numbers. Each belongs to one place on the path.
 
 ## See it for real
 
-The cables in the practice network are virtual, so they have no speed and never break. This is a real Intel gigabit card, emulated in a virtual machine. `ethtool` talks to the card's driver.
+The cables in the practice network are virtual, so they have no speed and never break. This is a real Intel gigabit card, emulated in a virtual machine. `host$` is that computer itself, not a machine of the lab. `ethtool` talks to the card's driver. On your own computer, use the name that `ip -br link` shows for your card in place of `eth0`. (If your computer is a rented server or a virtual machine, its card is made of software too. It then says `Unknown!` or shows a made-up number.)
 
 ```text
 host$ ethtool eth0
@@ -110,27 +110,68 @@ Settings for eth0:
 	Supported pause frame use: Symmetric Receive-only
 	Supports auto-negotiation: Yes
 	Supported FEC modes: Not reported
-	Advertised link modes:  Not reported
-	Advertised pause frame use: No
-	Advertised auto-negotiation: No
+	Advertised link modes:  10baseT/Half 10baseT/Full
+	                        100baseT/Half 100baseT/Full
+	                        1000baseT/Full
+	Advertised pause frame use: Symmetric Receive-only
+	Advertised auto-negotiation: Yes
 	Advertised FEC modes: Not reported
 	Link partner advertised link modes:  10baseT/Half 10baseT/Full
 	                                     100baseT/Half 100baseT/Full
 	                                     1000baseT/Half 1000baseT/Full
 	Link partner advertised pause frame use: Symmetric
-	Link partner advertised auto-negotiation: No
+	Link partner advertised auto-negotiation: Yes
 	Link partner advertised FEC modes: Not reported
-	Speed: 100Mb/s
-	Duplex: Half
-	Auto-negotiation: off
+	Speed: 1000Mb/s
+	Duplex: Full
+	Auto-negotiation: on
 	Port: Twisted Pair
 	PHYAD: 1
 	Transceiver: internal
+	MDI-X: off (auto)
+	Supports Wake-on: d
+	Wake-on: d
+        Current message level: 0x00000007 (7)
+                               drv probe link
+	Link detected: yes
 ```
 
 The line that matters is `Speed: 1000Mb/s`, but only next to the others. The card supports 1000, the partner advertises 1000, and 1000 is what they agreed on. If both could do 1000 and the speed said 100, you would order a new cable.
 
-The driver and the firmware are separate programs with separate versions, and both have faults that vendors fix:
+Now the fault that Step 2 warned about. Somebody sets this side by hand, and the same card reports something else. `ethtool -s` changes a card's settings, so try it only on a machine whose network you can do without for a moment:
+
+```text
+host$ ethtool -s eth0 speed 100 duplex half autoneg off
+host$ ethtool eth0
+Settings for eth0:
+	...
+	Advertised link modes:  Not reported
+	Advertised pause frame use: No
+	Advertised auto-negotiation: No
+	...
+	Speed: 100Mb/s
+	Duplex: Half
+	Auto-negotiation: off
+	...
+	Link detected: yes
+```
+
+(The lines that did not change are left out.) The link is up, and nothing in the list of interfaces looks wrong. The three lines `100Mb/s`, `Half` and `off` are the whole evidence: a gigabit card at a tenth of its speed that no longer talks to its partner about it. The repair is to hand the decision back to the two cards, on **both** ends:
+
+```text
+host$ ethtool -s eth0 autoneg on
+```
+
+The kernel writes every such change into its log, with the time in seconds since the start:
+
+```text
+host$ dmesg | grep 'Link is'
+[   36.835087] e1000e 0000:00:03.0 eth0: NIC Link is Up 1000 Mbps Full Duplex, Flow Control: Rx/Tx
+[   43.646340] e1000e 0000:00:03.0 eth0: NIC Link is Up 100 Mbps Half Duplex, Flow Control: None
+[   48.607812] e1000e 0000:00:03.0 eth0: NIC Link is Up 1000 Mbps Full Duplex, Flow Control: Rx/Tx
+```
+
+The driver and the firmware are separate programs with separate versions, and both have faults that vendors fix. These are the first three lines of the answer:
 
 ```text
 host$ ethtool -i eth0
@@ -139,7 +180,7 @@ version: 6.8.0-163-generic
 firmware-version: 2.1-0
 ```
 
-The ring, with its largest possible size and the size in use:
+The ring, with its largest possible size and the size in use. The last lines, which this card does not support, are left out:
 
 ```text
 host$ ethtool -g eth0
@@ -154,30 +195,24 @@ Current hardware settings:
 RX:			256
 RX Mini:		n/a
 RX Jumbo:		n/a
+TX:			256
 ```
 
 And the counters. Run this twice, some seconds apart, and compare:
 
 ```text
 host$ ip -s -s link show eth0
-2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
+3: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc pfifo_fast state UP mode DEFAULT group default qlen 1000
     link/ether 52:54:00:12:34:56 brd ff:ff:ff:ff:ff:ff
     RX:  bytes packets errors dropped  missed   mcast
-           386       4      0       0       0       1
+           602       6      0       0       0       2
     RX errors:  length    crc   frame    fifo overrun
                      0      0       0       0       0
     TX:  bytes packets errors dropped carrier collsns
-           880      10      0       0       0       0
+          1056      12      0       0       0       0
     TX errors: aborted   fifo  window heartbt transns
                      0      0       0       0       2
-[   11.469761] e1000e: Intel(R) PRO/1000 Network Driver
-[   11.469873] e1000e: Copyright(c) 1999 - 2015 Intel Corporation.
-[   11.930729] e1000e 0000:00:03.0: Interrupt Throttling Rate (ints/sec) set to dynamic conservative mode
-[   11.984743] e1000e 0000:00:03.0 0000:00:03.0 (uninitialized): registered PHC clock
-[   12.070907] e1000e 0000:00:03.0 eth0: (PCI Express:2.5GT/s:Width x1) 52:54:00:12:34:56
-[   12.071098] e1000e 0000:00:03.0 eth0: Intel(R) PRO/1000 Network Connection
-[   12.071874] e1000e 0000:00:03.0 eth0: MAC: 3, PHY: 8, PBA No: 000000-000
-[   14.523808] e1000e 0000:00:03.0 eth0: NIC Link is Up 1000 Mbps Full Duplex, Flow Control: Rx/Tx
+    altname enp0s3
 ```
 
 On a healthy machine the error columns stay at zero for years.
@@ -189,6 +224,9 @@ You will simulate the ring between a card and a CPU, and find out why fast syste
 ### Build 1: Traffic comes in bursts
 
 ```python
+from collections import deque
+
+
 def arrivals(per_burst: int, bursts: int, gap: int) -> list[int]:
     """Bursts of packets, one per microsecond, with silence in between."""
     times = []
@@ -197,7 +235,7 @@ def arrivals(per_burst: int, bursts: int, gap: int) -> list[int]:
     return times
 ```
 
-Real traffic is never even. Someone clicks, a hundred packets arrive back to back, and then nothing happens.
+The program starts with its one import: a `deque` is a list that is fast at both ends, which is what a ring needs. Real traffic is never even. Someone clicks, a hundred packets arrive back to back, and then nothing happens.
 
 ### Build 2: The card and its ring
 
@@ -251,6 +289,8 @@ def run(times: list[int], slots: int, wake: float, each: float, batch: int) -> d
 ```python
 def show(name: str, r: dict[str, float]) -> None:
     print(f"{name:34} missed {r['missed']:4}   wakes {r['wakes']:5}   CPU {r['busy']:4.0%}   wait {r['delay']:6.1f} us")
+
+
 print("500 bursts of 100 packets, then 100 us of silence")
 load = arrivals(100, 500, 100)
 show("one interrupt per packet, 64 slots", run(load, 64, wake=2.0, each=0.8, batch=1))
@@ -262,6 +302,8 @@ for size in (64, 1518):
     wire = size + 8 + 12                  # preamble before, silence after
     print(f"  {size:5} byte frame takes {wire:5} bytes: {1e9 / (wire * 8):10,.0f} a second, {wire * 8 / 1e9 * 1e6:6.2f} us each")
 ```
+
+Put the four pieces into one file in this order, and it runs. The complete program below is the same, with the lines after `show` inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -282,9 +324,74 @@ size on the wire, and frames per second at 1 Gbit/s
 
 ### Take it further
 
-1. Raise `each` to 1.2, more than a packet's share of the burst, and find the smallest ring that survives a burst of 100.
-2. Add a second CPU with its own ring, and send each packet to the ring chosen by `hash(connection) % 2`. That is called receive-side scaling, and it is how one card feeds 32 cores.
-3. Print the longest wait, not only the average. That is the number a game or a phone call would notice.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Raise `each` to 1.2, more than a packet's share of the burst, and find the smallest ring that survives the bursts of 100 with 64 packets per wake. (20 slots. With 19, packets are missed.)
+2. Add a second CPU with its own ring, and send each packet to the ring chosen by `hash(connection) % 2`. That is called receive-side scaling, and it is how one card feeds 32 cores. (Make the work heavy first, 2.5 us a packet. One CPU then misses 10,470 packets at 100% load. Let packet number `i` belong to connection `i % 8`, and two CPUs with 64 slots each receive 25,000 packets each, miss none, and are busy 64% of the time.)
+3. Print the longest wait, not only the average. That is the number a game or a phone call would notice. (With one interrupt per packet and 512 slots, the longest wait is 1433.6 us. With 64 packets per wake and 64 slots it is 2.0 us.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+def smallest_ring(times: list[int], each: float) -> int:
+    """1. Try one size after another until no packet is missed."""
+    slots = 1
+    while run(times, slots, wake=2.0, each=each, batch=64)["missed"]:
+        slots += 1
+    return slots
+
+
+def two_rings(times: list[int], connections: int, each: float) -> list[dict]:
+    """2. Each packet goes to the ring that its connection's number chooses."""
+    rings: list[list[int]] = [[], []]
+    for i, now in enumerate(times):
+        connection = i % connections           # packet i belongs to this one
+        rings[hash(connection) % 2].append(now)
+    return [run(ring, 64, wake=2.0, each=each, batch=64) for ring in rings]
+
+
+def longest_wait(times: list[int], slots: int, wake: float, each: float,
+                 batch: int) -> float:
+    """3. The same loop as run, but it remembers the worst wait."""
+    card, due = Card(slots), deque(times)
+    clock, longest = 0.0, 0.0
+    while due or card.ring:
+        while due and due[0] <= clock:
+            card.packet(due.popleft())
+        if not card.ring:
+            clock = float(due[0])
+            continue
+        clock += wake
+        for _ in range(batch):
+            while due and due[0] <= clock:
+                card.packet(due.popleft())
+            if not card.ring:
+                break
+            longest = max(longest, clock - card.ring.popleft())
+            clock += each
+    return longest
+
+
+if __name__ == "__main__":
+    load = arrivals(100, 500, 100)
+    print("1. smallest ring with 1.2 us a packet:", smallest_ring(load, 1.2))
+
+    alone = run(load, 64, wake=2.0, each=2.5, batch=64)
+    print(f"2. 2.5 us a packet, one CPU: missed {alone['missed']},",
+          f"CPU {alone['busy']:.0%}")
+    for number, r in enumerate(two_rings(load, 8, 2.5)):
+        print(f"   CPU {number}: received {r['received']},",
+              f"missed {r['missed']}, CPU {r['busy']:.0%}")
+
+    for name, batch, slots in [("one per wake, 512 slots", 1, 512),
+                               ("64 per wake, 64 slots", 64, 64)]:
+        worst = longest_wait(load, slots, 2.0, 0.8, batch)
+        print(f"3. {name}: longest wait {worst:.1f} us")
+```
+
+</details>
 
 ## In code
 
@@ -381,7 +488,7 @@ if __name__ == "__main__":
 | What you see | Likely cause | How to check |
 | --- | --- | --- |
 | No link at all | Unplugged, switch port off, wrong transceiver | `ip -br link` says `NO-CARRIER`. Try another port, then another cable |
-| 100 instead of 1000 | A broken wire in the cable | [ethtool](/networking/tools/ethtool/), then swap the cable |
+| 100 instead of 1000 | A broken wire in the cable, or one side set by hand | [ethtool](/networking/tools/ethtool/): `Auto-negotiation: off` means set by hand, and `ethtool -s eth0 autoneg on` on both ends repairs it. Otherwise swap the cable |
 | Slow, and `crc` errors grow | Cable, dirty fibre, duplex mismatch | `ip -s -s link`, twice. Check the duplex on both ends |
 | Slow, `missed` grows, no errors | The computer is too slow in bursts | CPU load per core, ring size with `ethtool -g` |
 | The link goes up and down | Loose plug, failing transceiver, power saving | `dmesg` shows every change with its time |

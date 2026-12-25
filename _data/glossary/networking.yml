@@ -33,6 +33,9 @@
   also: ["acknowledgements"]
   home: /networking/transport/tcp-reliability/
   definition: "The receiver's message about what has arrived."
+- term: "ACME"
+  home: /networking/services/certificates/
+  definition: "The protocol in which a program gets a certificate by itself. It proves that it controls the name by putting a given text on the web server or into DNS."
 - term: "amplification"
   home: /networking/transport/ports-and-udp/
   definition: "An attacker asks a small question with a false sender's address, and the victim gets the large answer."
@@ -69,6 +72,9 @@
 - term: "bandwidth"
   home: /networking/foundations/what-a-network-does/
   definition: "How many bits per second fit through a line. The width of the pipe, not its length."
+- term: "bandwidth-delay product"
+  home: /networking/transport/reusing-connections/
+  definition: "Speed times round trip time: the number of bytes that are on the way when a line is full. Both buffers need at least this size."
 - term: "bastion"
   home: /networking/services/ssh/
   definition: "The only machine that can be reached from outside, and through which you jump to the others."
@@ -131,6 +137,10 @@
 - term: "CIDR"
   home: /networking/ip/addresses-and-subnets/
   definition: "Classless inter-domain routing. Networks can have any size, written as address and prefix length."
+- term: "circuit breaker"
+  also: ["circuit breakers"]
+  home: /networking/diagnosis/a-chain-of-machines/
+  definition: "A program that stops asking a failing service for a while, says no at once, and then tries a single question."
 - term: "ClientHello"
   home: /networking/services/tls/
   definition: "The first message of TLS: the methods I know, half of the key, and the name I want."
@@ -144,10 +154,17 @@
   also: ["congestion windows"]
   home: /networking/transport/tcp-congestion/
   definition: "The sender's own limit for how much may be on the way, found by careful trying."
+- term: "CONNECT"
+  home: /networking/services/proxies/
+  definition: "A question to a proxy: open a TCP connection to this name and port, and then only pass on bytes. It is how TLS gets through a proxy."
 - term: "connection ID"
   also: ["connection IDs"]
   home: /networking/transport/quic/
   definition: "A number that identifies a QUIC connection, so that it survives a change from Wi-Fi to mobile."
+- term: "connection pool"
+  also: ["connection pools", "pool"]
+  home: /networking/transport/reusing-connections/
+  definition: "A shelf of open connections. A program takes one for a question and puts it back afterwards, instead of opening a new one."
 - term: "connection tracking"
   also: ["conntrack"]
   home: /networking/machines/firewalls/
@@ -155,6 +172,10 @@
 - term: "CRC"
   home: /networking/link/ethernet/
   definition: "A check number at the end of each frame. Frames that were damaged on the cable are recognised by it and thrown away."
+- term: "CSR"
+  also: ["CSRs"]
+  home: /networking/services/certificates/
+  definition: "Certificate signing request: your names and your public key, signed with your private key. You send it to an authority and get a certificate back."
 - term: "CUBIC"
   home: /networking/transport/tcp-congestion/
   definition: "The usual way of TCP to find its speed. After a loss it goes back quickly to just below the old value, and then feels its way."
@@ -171,6 +192,9 @@
 - term: "defence in depth"
   home: /networking/design/attacks-and-defences/
   definition: "Several locks behind each other, so that one mistake does not open everything."
+- term: "delayed ACK"
+  home: /networking/transport/reusing-connections/
+  definition: "A receiver waits a moment before it confirms, in case its program has an answer with which the confirmation can travel."
 - term: "DF"
   home: /networking/ip/the-ip-packet/
   definition: "\"Don't fragment.\" A bit in the IP header that forbids routers to cut the packet up."
@@ -254,6 +278,14 @@
 - term: "flooding"
   home: /networking/link/switching/
   definition: "A switch that does not know where an address is sends the frame out of all ports except the one it came from."
+- term: "flow log"
+  also: ["flow logs"]
+  home: /networking/machines/cloud-networks/
+  definition: "A cloud's record of conversations: who, to whom, which port, and whether a guard accepted or rejected it."
+- term: "forward proxy"
+  also: ["forward proxies"]
+  home: /networking/services/proxies/
+  definition: "A program that fetches pages in the name of the visitors. Every program has to be told to ask it."
 - term: "forward secrecy"
   home: /networking/services/tls/
   definition: "Whoever steals the server's key later still can't read old recordings."
@@ -316,6 +348,10 @@
 - term: "ICMP"
   home: /networking/ip/icmp/
   definition: "Internet Control Message Protocol. The network's own messages: \"too big\", \"unreachable\", \"time exceeded\", and ping's question and answer."
+- term: "idle timeout"
+  also: ["idle timeouts"]
+  home: /networking/transport/reusing-connections/
+  definition: "How long a connection may rest in silence before somebody closes or forgets it."
 - term: "IGMP"
   home: /networking/ip/broadcast-multicast-anycast/
   definition: "The protocol with which a machine says that it wants to hear a multicast group."
@@ -325,6 +361,9 @@
 - term: "IMAP"
   home: /networking/services/email/
   definition: "The protocol with which a mail program looks into a mailbox on the server."
+- term: "internet gateway"
+  home: /networking/machines/cloud-networks/
+  definition: "The way from a cloud network to the internet. It translates each public address into the private address of one machine, and back."
 - term: "interrupt"
   also: ["interrupts"]
   home: /networking/link/cables-and-cards/
@@ -369,6 +408,9 @@
   also: ["load balancers"]
   home: /networking/machines/load-balancers/
   definition: "A machine that distributes requests over several servers behind it."
+- term: "load shedding"
+  home: /networking/diagnosis/a-chain-of-machines/
+  definition: "Turning away at once whoever can't be served in time, so that the others are served."
 - term: "longest prefix match"
   home: /networking/ip/routing/
   definition: "If several routes fit, the most precise one wins, the one with the longest prefix."
@@ -409,6 +451,10 @@
 - term: "NAT"
   home: /networking/ip/nat/
   definition: "Network address translation. A router replaces the private address in a packet by its own public one, and remembers whom the answer belongs to."
+- term: "NAT gateway"
+  also: ["NAT gateways"]
+  home: /networking/machines/cloud-networks/
+  definition: "A translator of the cloud provider, through which many private machines get out with one public address. Nobody can begin a conversation from outside."
 - term: "NAT64"
   home: /networking/ip/ipv6-in-practice/
   definition: "A translator that lets machines with only IPv6 reach servers with only IPv4."
@@ -421,6 +467,10 @@
 - term: "neighbour solicitation"
   home: /networking/ip/ipv6-addresses/
   definition: "The question \"who has this IPv6 address?\", asked to a small group instead of everybody."
+- term: "network ACL"
+  also: ["network ACLs"]
+  home: /networking/machines/cloud-networks/
+  definition: "A numbered list of allow and deny lines at the border of a cloud subnet. It is stateless, so answers need a line of their own."
 - term: "network byte order"
   home: /networking/foundations/layers/
   definition: "Numbers in headers are written with the largest byte first, on every machine."
@@ -442,6 +492,9 @@
   also: ["NICs"]
   home: /networking/link/cables-and-cards/
   definition: "Network interface card. The part of a computer that puts packets on the cable or into the air."
+- term: "no_proxy"
+  home: /networking/services/proxies/
+  definition: "The list of names and addresses to which a program goes directly, without asking the proxy."
 - term: "NTP"
   home: /networking/services/monitoring/
   definition: "Network Time Protocol. Sets clocks right over the network, to within a few milliseconds."
@@ -539,6 +592,10 @@
 - term: "retransmission timeout"
   home: /networking/transport/tcp-reliability/
   definition: "How long the sender waits for an acknowledgement before it sends again. It doubles each time."
+- term: "retry storm"
+  also: ["retry storms"]
+  home: /networking/diagnosis/a-chain-of-machines/
+  definition: "A slow service gets even more work, because everybody who gives up asks again. It can last long after the crowd has gone."
 - term: "reverse proxy"
   also: ["reverse proxies"]
   home: /networking/services/http/
@@ -564,6 +621,10 @@
   also: ["route leaks"]
   home: /networking/ip/bgp/
   definition: "A network passes on routes that it should have kept to itself, and suddenly traffic flows through it that doesn't belong there."
+- term: "route table"
+  also: ["route tables"]
+  home: /networking/machines/cloud-networks/
+  definition: "In a cloud, the routing table of a subnet. It belongs to the network and not to a machine, so no command on the machine shows it."
 - term: "router"
   also: ["routers"]
   home: /networking/foundations/what-a-network-does/
@@ -602,6 +663,10 @@
   also: ["security groups"]
   home: /networking/machines/firewalls/
   definition: "The firewall around a virtual machine in a cloud."
+- term: "send buffer"
+  also: ["send buffers"]
+  home: /networking/transport/reusing-connections/
+  definition: "The memory in which the operating system keeps bytes until the other side has confirmed them. send() only copies into it."
 - term: "sequence number"
   also: ["sequence numbers"]
   home: /networking/transport/tcp-reliability/
@@ -719,6 +784,11 @@
   also: ["topologies"]
   home: /networking/design/topologies/
   definition: "The shape of a network: what is connected to what."
+- term: "trace"
+  also: ["traces"]
+  home: /networking/diagnosis/a-chain-of-machines/
+  auto: false
+  definition: "The way of one request through all the programs that worked for it, with the time that each of them needed. It needs one number that everybody writes down and passes on."
 - term: "transceiver"
   also: ["transceivers"]
   home: /networking/link/cables-and-cards/
@@ -748,6 +818,10 @@
   also: ["VLAN"]
   home: /networking/link/vlans-and-bonding/
   definition: "Virtual LANs. One switch behaves like several separate ones, and a number says which port belongs to which."
+- term: "VPC"
+  also: ["VPCs"]
+  home: /networking/machines/cloud-networks/
+  definition: "A private network of your own in a cloud. You choose its range of addresses and cut it into subnets. The letters stand for virtual private cloud."
 - term: "VPN"
   also: ["VPNs"]
   home: /networking/machines/tunnels-and-vpns/

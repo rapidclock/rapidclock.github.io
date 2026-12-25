@@ -1,8 +1,8 @@
 ---
 title: "Moving files: SCP, SFTP, rsync, FTP"
-description: Choose the right way to copy files, understand why FTP and firewalls never got along, and send 300 bytes instead of 400,000.
+description: Choose the right way to copy files, understand why FTP and firewalls never got along, and send 5 new bytes instead of 400,000.
 level: Intermediate
-time: 25 min
+time: 50 min
 prereqs:
   - /networking/services/ssh/
   - /networking/ip/nat/
@@ -76,7 +76,7 @@ One block per round trip: on a LAN at 0.5 ms that is fast enough, and over a lin
 - **"rsync is always faster."** For many files that have hardly changed. For the first copy it has nothing to save, and between two disks in the same computer it does not even try.
 - **"`rsync a b` and `rsync a/ b` are the same."** With the slash it copies the *contents* of `a`, and without it the folder itself, to `b/a`.
 - **"The transfer is slow, so the line is slow."** With 40,000 small files, the round trips count, not the bytes. Pack them into one file, or use rsync, which sends them in one stream.
-- **"`--delete` tidies up."** It removes everything on the far side that is missing here. If the source folder was empty by mistake, the copy is empty too. Try it with `--dry-run` first.
+- **"`--delete` tidies up."** It removes everything on the far side that is missing here. If the source folder was empty by mistake, the copy is empty too. Try it with `--dry-run` first, and keep [older nights](#a-mirror-is-not-a-backup).
 
 ## Try it yourself
 
@@ -88,46 +88,193 @@ One block per round trip: on a LAN at 0.5 ms that is fast enough, and over a lin
 
 ## See it for real
 
-The first copy with rsync, five files of 400,000 bytes:
+### rsync sends only what is new
+
+You need [the lab](/networking/foundations/the-lab/), and one login with SSH from the laptop to the file server, so that the laptop knows its key. Then make a folder with five files of 400,000 random bytes, and copy it. (`--stats` prints a long list. Here are the lines that count.)
 
 ```text
-laptop$ rsync -av --stats proj/ root@192.168.20.5:/srv/share/in/proj/
+laptop$ mkdir /tmp/photos; for n in 1 2 3 4 5; do head -c 400000 /dev/urandom > /tmp/photos/f$n; done
+laptop$ rsync -av --stats /tmp/photos/ root@192.168.20.5:/tmp/backup/
+sending incremental file list
+created directory /tmp/backup
+./
+f1
+f2
+f3
+f4
+f5
 Number of regular files transferred: 5
 Total file size: 2,000,000 bytes
 Literal data: 2,000,000 bytes
 Matched data: 0 bytes
-Total bytes sent: 2,000,819
-Total bytes received: 155
+Total bytes sent: 2,000,813
+Total bytes received: 148
 total size is 2,000,000  speedup is 1.00
 ```
 
-Then five bytes are added to the front of one of the files, and the same command runs again:
+The same command again. Nothing has changed, so 115 bytes are enough to find that out:
 
 ```text
-laptop$ rsync -av --stats proj/ root@192.168.20.5:/srv/share/in/proj/
+laptop$ rsync -av /tmp/photos/ root@192.168.20.5:/tmp/backup/
+sending incremental file list
+sent 115 bytes  received 12 bytes  50.80 bytes/sec
+total size is 2,000,000  speedup is 15,748.03
+```
+
+Now five bytes are added to the front of one of the files. Every byte in it has moved:
+
+```text
+laptop$ (printf hello; cat /tmp/photos/f3) > /tmp/new; mv /tmp/new /tmp/photos/f3
+laptop$ rsync -av --stats /tmp/photos/ root@192.168.20.5:/tmp/backup/
+sending incremental file list
+./
 f3
 Number of regular files transferred: 1
 Total file size: 2,000,005 bytes
-Literal data: 305 bytes
-Matched data: 399,700 bytes
-Total bytes sent: 2,762
-Total bytes received: 3,467
-total size is 2,000,005  speedup is 321.08
+Literal data: 5 bytes
+Matched data: 400,000 bytes
+Total bytes sent: 2,464
+Total bytes received: 3,470
+total size is 2,000,005  speedup is 337.04
 ```
 
-`Literal data` is what really had to be sent: 305 bytes. `Matched data` was already there. The five new bytes and the last, shorter block are all that crossed the line as content. You will get exactly this number yourself in a moment.
+`Literal data` is what really had to be sent: 5 bytes. `Matched data` was already there. rsync sent 2,464 bytes and received 3,470: the list of files, the checksums of the old file, and the recipe.
 
-Now FTP, in passive mode. `curl -v` shows the conversation (without its own remarks, which begin with `*`):
+Before you use `--delete`, let rsync say what it *would* do. `-n` means "only pretend":
 
 ```text
-laptop$ curl -v ftp://192.168.20.5/readme.txt
-< 220 (vsFTPd 3.0.5)
+laptop$ rm /tmp/photos/f5; rsync -avn --delete /tmp/photos/ root@192.168.20.5:/tmp/backup/
+sending incremental file list
+deleting f5
+./
+sent 119 bytes  received 21 bytes  56.00 bytes/sec
+total size is 1,600,005  speedup is 11,428.61 (DRY RUN)
+```
+
+### "It copies everything, every night"
+
+This is the most common complaint about rsync. Here it is, with `-r`, which many people use because it means "with all folders" to them. Begin with an empty target, as on the first night. Then copy the folder twice, and change nothing in between:
+
+```text
+files$ rm -r /tmp/backup
+laptop$ rsync -r /tmp/photos/ root@192.168.20.5:/tmp/backup/
+laptop$ rsync -ri /tmp/photos/ root@192.168.20.5:/tmp/backup/
+<f..T...... f1
+<f..T...... f2
+<f..T...... f3
+<f..T...... f4
+```
+
+**Find it.** `-i` shows the reason for each file, as a row of letters. `<f` is a file that is sent. A `T` says: the dates differ. `-r` alone does not carry the dates along, so every copy gets the time of copying. The next night, rsync compares size *and date*, finds a difference in each file, and starts again.
+
+**Repair it** with `-t` (keep the times), or with `-a`, which contains `-r`, `-t` and more. The first run still has to put the dates right. **The proof** is the second run, which says nothing:
+
+```text
+laptop$ rsync -rti /tmp/photos/ root@192.168.20.5:/tmp/backup/
+.d..t...... ./
+<f..t...... f1
+<f..t...... f2
+<f..t...... f3
+<f..t...... f4
+laptop$ rsync -rti /tmp/photos/ root@192.168.20.5:/tmp/backup/
+```
+
+### Every night, and only at night
+
+A new film of 400 GB does not fit into one night. The copy has to stop in the morning, and go on the next evening where it stopped. Three words do it. `--bwlimit=2500` leaves room on the line for others (2,500 kilobytes per second, so 20 Mbit/s). `--partial` keeps a file that is only half done; without it, rsync deletes it and begins again. And `timeout` in front of the command ends it after a time. Here it is small, with a file of 40 MB and six seconds:
+
+```text
+laptop$ mkdir -p /tmp/films; head -c 40000000 /dev/urandom > /tmp/films/party.mp4
+laptop$ timeout 6 rsync -a --partial --bwlimit=2500 /tmp/films/ root@192.168.20.5:/tmp/backup/; echo "exit code $?"
+rsync error: unexplained error (code 255) at rsync.c(895) [sender=3.2.8]
+exit code 124
+files$ ls -l /tmp/backup/
+total 8288
+-rw-r--r-- 1 root root 8486912 Jan  1  1970 party.mp4
+```
+
+(If the photos are still there, they are in this list too.) Eight of the forty megabytes are there. (The date of 1970 is a mark: this file isn't finished.) `timeout` answers with exit code 124, "I had to stop it". That is what you want at six in the morning, but a script must not mistake it for "done". Now the next evening:
+
+```text
+laptop$ timeout 30 rsync -a --partial --bwlimit=2500 --stats /tmp/films/ root@192.168.20.5:/tmp/backup/ | grep data
+Literal data: 31,514,432 bytes
+Matched data: 8,485,568 bytes
+```
+
+(Behind a `|`, `$?` would be the exit code of `grep` and not of `timeout`. In a script, write the output into a file and ask for `$?` directly after the command.) The eight megabytes were already there ("matched"), and only the rest had to travel. In real life, one line in the timetable of the machine starts this every evening at ten and stops it after eight hours: `0 22 * * * timeout 8h rsync -a --partial --bwlimit=2500 /srv/films/ backup@192.0.2.80:/srv/films/`. How to read and write such a line is on the page about [watching a network](/networking/services/monitoring/).
+
+### A mirror is not a backup
+
+`rsync -a --delete` every night makes a **mirror**: what is gone here is gone there, one night later. A folder that somebody deleted by mistake on Tuesday can't be fetched back on Friday. And it can be much worse. Suppose that the drawings lie on a disk of their own, and after a restart this disk is not attached ("mounted"). Then its folder is still there, but empty. rsync does its work perfectly, and in the morning the copy is empty too.
+
+So a nightly copy needs two things that a mirror doesn't have: a look at whether the source is there at all, and older nights to go back to. This is `keep.sh`:
+
+```bash
+#!/bin/sh
+# keep.sh : a folder of its own for each night
+from=/srv/plans
+host=root@192.168.20.5
+to=/srv/keep
+night=${1:-$(date '+%F')}      # today's date, if you don't name one
+mountpoint -q "$from" || { echo "keep: $from is not mounted. Nothing done."; exit 1; }
+rsync -a --link-dest="$to/last/" "$from/" "$host:$to/$night/" || { echo "keep: rsync failed"; exit 1; }
+ssh -n "$host" "ln -sfn $night $to/last"
+```
+
+`mountpoint` asks whether a disk is really attached at this folder. `--link-dest` says: "Compare with last night's folder. What has not changed, don't copy, but let the new folder point to the same file." And at the end, `last` is a sign that points to the newest night.
+
+Play three nights in the lab. A piece of the memory stands in for the disk (`tmpfs`). Before the third night, one drawing is deleted and one is changed:
+
+```text
+files$ mkdir -p /srv/keep
+laptop$ mkdir -p /srv/plans; mount -t tmpfs plans /srv/plans
+laptop$ for i in 1 2 3; do head -c 1000000 /dev/urandom > /srv/plans/house$i; done
+laptop$ sh keep.sh 2026-12-21; echo "exit code $?"
+--link-dest arg does not exist: /srv/keep/last
+exit code 0
+laptop$ sh keep.sh 2026-12-22
+laptop$ rm /srv/plans/house2; echo changed > /srv/plans/house3
+laptop$ sh keep.sh 2026-12-23
+files$ du -sh /srv/keep/*
+2.9M	/srv/keep/2026-12-21
+4.0K	/srv/keep/2026-12-22
+8.0K	/srv/keep/2026-12-23
+0	/srv/keep/last
+```
+
+(The remark in the first night is right: there is no last night yet.) Each folder looks like a complete copy, and only the first one costs space. **Prove it, twice.** First the night without the disk, and then the drawing that is missed:
+
+```text
+laptop$ umount /srv/plans; ls /srv/plans
+laptop$ sh keep.sh 2026-12-24; echo "exit code $?"
+keep: /srv/plans is not mounted. Nothing done.
+exit code 1
+laptop$ mount -t tmpfs plans /srv/plans
+laptop$ rsync -a root@192.168.20.5:/srv/keep/2026-12-22/house2 /srv/plans/; ls -l /srv/plans
+total 980
+-rw-r--r-- 1 root root 1000000 Dec 25 04:13 house2
+```
+
+Without this second proof you don't have a backup, you have a hope. Repeat it every few months, with a real file. Three more things belong to it:
+
+- **The disk itself.** Somebody attached it by hand, and nothing typed by hand survives a restart. Its place is a line in `/etc/fstab`. `sudo mount -a` tries this file at once, and `findmnt /srv/plans` shows whether it worked.
+- **Old nights must go**, or the disk fills up in the end. On `files`, this line keeps the last thirty: `cd /srv/keep && ls -d 20* | head -n -30 | xargs -r rm -r`. The files that a newer night still needs stay, because a file only disappears when no folder points to it any more.
+- **Who can delete the copies?** Here, everybody who can log in from the laptop. If that machine is broken into, the copies are gone as well. It is safer if the backup machine comes and *fetches* the files, and the other one has no key for it.
+
+### FTP and its second connection
+
+The lab has no FTP server by itself. `sudo apt install vsftpd` and `sudo ./netlab.sh extra ftp` start one on `web`, out in the data centre. (Your computer then runs one more copy for itself. `sudo systemctl disable --now vsftpd` switches that one off.) `curl -v` shows the conversation. First in passive mode, which is what curl does by itself:
+
+```text
+laptop$ curl -v ftp://192.0.2.80/readme.txt 2>&1 | grep '^[<>a-z]'
 > USER anonymous
+< 331 Please specify the password.
+> PASS ftp@example.com
 < 230 Login successful.
 > PWD
 < 257 "/" is the current directory
 > EPSV
-< 229 Entering Extended Passive Mode (|||50009|)
+< 229 Entering Extended Passive Mode (|||50004|)
 > TYPE I
 < 200 Switching to Binary mode.
 > SIZE readme.txt
@@ -135,27 +282,108 @@ laptop$ curl -v ftp://192.168.20.5/readme.txt
 > RETR readme.txt
 < 150 Opening BINARY mode data connection for readme.txt (15 bytes).
 < 226 Transfer complete.
+welcome aboard
 ```
 
-`(|||50009|)` means "I am waiting on port 50009". In active mode, it is the other way round:
+`(|||50004|)` means "I am waiting on port 50004". Now active, from the same laptop, which is behind the office's NAT:
 
 ```text
-laptop$ curl -v --ftp-port - ftp://192.168.20.5/readme.txt
-> EPRT |1|192.168.10.20|47003|
+laptop$ curl -v --ftp-port - ftp://192.0.2.80/readme.txt 2>&1 | grep '^[<>a-z]'
+< 220 (vsFTPd 3.0.5)
+> USER anonymous
+< 331 Please specify the password.
+> PASS ftp@example.com
+< 230 Login successful.
+> PWD
+< 257 "/" is the current directory
+> EPRT |1|192.168.10.20|40479|
+< 500 Illegal EPRT command.
+> PORT 192,168,10,20,172,85
+< 500 Illegal PORT command.
+curl: (30) Failed to do PORT
+```
+
+The laptop says "come to 192.168.10.20". The server sees that this is not the address the question came from, and refuses. (Many other servers would simply try, and then nothing happens for a minute.) From the machine `dns`, which is in the same network as `web`, active mode works:
+
+```text
+dns$ curl -v --ftp-port - ftp://192.0.2.80/readme.txt 2>&1 | grep '^[<>a-z]'
+< 220 (vsFTPd 3.0.5)
+> USER anonymous
+< 331 Please specify the password.
+> PASS ftp@example.com
+< 230 Login successful.
+> PWD
+< 257 "/" is the current directory
+> EPRT |1|192.0.2.53|34569|
 < 200 EPRT command successful. Consider using EPSV.
+...
 ```
 
-These are the first packets of the four connections. Look at who starts the last one:
+Who opens the second connection? Let `tcpdump` on `web` show only the first packet of each connection, while the laptop fetches the file in passive mode, and after that `dns` in active mode. (The ends of the lines are left out.)
 
 ```text
-laptop$ tcpdump -t -n -i eth0 'tcp[tcpflags] & (tcp-syn|tcp-ack) == tcp-syn'
-IP 192.168.10.20.43488 > 192.168.20.5.21: Flags [S]
-IP 192.168.10.20.33864 > 192.168.20.5.50009: Flags [S]
-IP 192.168.10.20.48554 > 192.168.20.5.21: Flags [S]
-IP 192.168.20.5.39163 > 192.168.10.20.47003: Flags [S]
+web$ tcpdump -t -n -i eth0 'tcp[tcpflags] & (tcp-syn|tcp-ack) == tcp-syn'
+IP 203.0.113.2.45262 > 192.0.2.80.21: Flags [S]
+IP 203.0.113.2.45332 > 192.0.2.80.50007: Flags [S]
 ```
 
-The fourth comes *from* the server to port 47003 of the laptop. In the office this works. From behind a NAT, it would never arrive.
+```text
+web$ tcpdump -t -n -i eth0 'tcp[tcpflags] & (tcp-syn|tcp-ack) == tcp-syn'
+IP 192.0.2.53.40782 > 192.0.2.80.21: Flags [S]
+IP 192.0.2.80.40647 > 192.0.2.53.43369: Flags [S]
+```
+
+The last line is the one to remember. In active mode, the second connection comes *from the server*.
+
+And this is what somebody on the way hears, here on the office's router, when the scanner logs in with the password `harbor7`:
+
+```text
+gw$ tcpdump -l -n -A -i eth2 'tcp port 21' | grep --line-buffered -E -o '(USER|PASS) .*'
+USER anonymous
+PASS harbor7
+```
+
+### The scanner hangs: find it, repair it, prove it
+
+Somebody has "secured" the web server with a firewall that lets in only port 21. (The first line allows the answers to connections that exist already.)
+
+```text
+web$ nft 'add table ip guard; add chain ip guard in { type filter hook input priority 0; policy drop; }; add rule ip guard in ct state established accept; add rule ip guard in tcp dport 21 accept'
+laptop$ curl -sS -m 6 -T /etc/hostname ftp://192.0.2.80/scans/
+curl: (28) Operation timed out after 6002 milliseconds with 0 bytes received
+```
+
+The scanner cannot deliver its page. **Find it.** How far does it get?
+
+```text
+laptop$ curl -v -m 4 ftp://192.0.2.80/ 2>&1 | grep '^[<>a-z]'
+< 220 (vsFTPd 3.0.5)
+> USER anonymous
+< 331 Please specify the password.
+> PASS ftp@example.com
+< 230 Login successful.
+> PWD
+< 257 "/" is the current directory
+> EPSV
+< 229 Entering Extended Passive Mode (|||50001|)
+curl: (28) Operation timed out after 4002 milliseconds with 0 bytes received
+web$ tcpdump -t -n -i eth0 'tcp dst portrange 50000-50009'
+IP 203.0.113.2.50920 > 192.0.2.80.50006: Flags [S]
+IP 203.0.113.2.50920 > 192.0.2.80.50006: Flags [S]
+IP 203.0.113.2.50920 > 192.0.2.80.50006: Flags [S]
+```
+
+The login works. After `EPSV`, silence. (The two commands ran one after the other, and so the port is another one.) On the server you see the same first packet three times, to a port from the server's own range. A client repeats it only if nobody has answered. So the packets arrive at the machine, and the firewall on it drops them.
+
+**Repair it.** Which ports does the server offer? Its settings say so (`grep pasv /run/netlab/ftp/vsftpd.conf`): 50000 to 50009. Allow exactly these, and not "everything above 1024". **The proof** is a page in the folder:
+
+```text
+web$ nft add rule ip guard in tcp dport 50000-50009 accept
+laptop$ curl -sS -m 6 -T /etc/hostname ftp://192.0.2.80/scans/; curl -sS ftp://192.0.2.80/scans/
+-rw-------    1 109      109             7 Dec 24 11:33 hostname
+```
+
+If a server names no fixed range, give it one first. Then take the firewall away again with `web$ nft delete table ip guard`.
 
 ## Build it by hand
 
@@ -164,6 +392,10 @@ You will build rsync's trick: find out what is new in a file without seeing the 
 ### Build 1: Two checksums
 
 ```python
+import hashlib
+from random import Random
+
+
 def weak(block: bytes) -> tuple[int, int]:
     """Two running sums. Cheap, and quick to move along by one byte."""
     a = sum(block) % 65536
@@ -233,7 +465,7 @@ def cost(recipe: list[int | bytes]) -> int:
     return sum(4 if isinstance(p, int) else len(p) for p in recipe)
 ```
 
-### Build 5: Five kinds of change
+### Build 5: Use it
 
 ```python
 size = 700
@@ -255,6 +487,8 @@ for label, new in (
     print(f"{label:34}{plain:10,}{cost(recipe) + fingerprints:10,}")
 ```
 
+These are five kinds of change. Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -268,16 +502,67 @@ the two halves swapped                 1,000    10,132
 a completely different file          400,000   406,852
 ```
 
-- With five bytes at the front, 305 new bytes are sent. This is the number that the real rsync gave above.
+- With five bytes at the front, 305 new bytes are sent. The real rsync needed only 5. It also describes the last block, which is shorter than the others. That is the first exercise below.
 - Swapping the two halves costs almost nothing. The blocks are found wherever they are.
 - With a completely different file, it costs *more* than simply copying. rsync cannot save anything here.
-- **Break it on purpose:** look only at the positions 0, 700, 1400: in the `else` part, move on by `size` instead of 1. Add up what "5 bytes added at the front" costs now. Nearly the whole file has to be sent again.
+- **Break it on purpose:** look only at the positions 0, 700, 1400. Replace the four lines after `else:` with `plain += new[at:at + size]`, `at += size` and `a, b = weak(new[at:at + size])`. Now "5 bytes added at the front" costs 400,005 new bytes, the whole file. The one changed byte in the middle still costs only 1,000, because nothing has moved there.
 
 ### Take it further
 
-1. The last block is shorter than 700 bytes, and is always sent. Describe it as well.
-2. What is the best block size for a file of 1 GB, if about ten places have changed? (rsync takes roughly the square root of the size.)
-3. A file is encrypted before it is copied. Then one letter in it changes. What can rsync still save? Why do people who make backups care about the order "compress, encrypt, copy"?
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. The last block is shorter than 700 bytes, and is always sent. Describe it as well. (Now "nothing" costs 0 new bytes, and "5 bytes at the front" costs 5, as with the real rsync.)
+2. What is the best block size for a file of 1 GB, if about ten places have changed? Small blocks need many checksums, and large ones send a lot for each change. (About 34,600 bytes. Then 0.7 MB are sent, instead of 17 MB with blocks of 700. rsync takes roughly the square root of the size, which is almost as good.)
+3. A file is encrypted before it is copied. Then one letter in it changes. What can rsync still save? (Nothing. Good encryption looks completely different every time, so all 400,000 bytes are sent. This is why backup programs first cut into blocks and compare, then compress, and encrypt last.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+from math import isqrt
+
+
+def describe_all(old: bytes, size: int) -> tuple[dict, bytes]:
+    """1. The same table, and besides it the short block at the end."""
+    return describe(old, size), old[len(old) - len(old) % size:]
+
+
+def delta_all(new: bytes, table: dict, last: bytes, size: int) -> int:
+    """How many bytes are really new, if the end is known as well?"""
+    recipe = delta(new, table, size)
+    fresh = sum(len(p) for p in recipe if isinstance(p, bytes))
+    at_the_end = new.endswith(last) and isinstance(recipe[-1], bytes)
+    return fresh - (len(last) if at_the_end else 0)
+
+
+def sent(length: int, places: int, size: int) -> int:
+    """2. 12 bytes describe a block, and each changed place costs a block."""
+    return length // size * 12 + places * size
+
+
+def scramble(data: bytes, start: int) -> bytes:
+    """3. A toy cipher. Real ones take a new start for every file, too."""
+    noise = Random(start).randbytes(len(data))
+    return bytes(x ^ y for x, y in zip(data, noise))
+
+
+size, old = 700, Random(1).randbytes(400_000)
+table, last = describe_all(old, size)
+for label, new in (("nothing", old), ("5 bytes at the front", b"hello" + old)):
+    print(f"1. {label}: {delta_all(new, table, last, size)} new bytes")
+
+GB = 10 ** 9
+best = min(range(1000, 200_000, 100), key=lambda s: sent(GB, 10, s))
+for s in (700, isqrt(GB), best):
+    print(f"2. blocks of {s:6,} bytes: {sent(GB, 10, s):10,} bytes sent")
+
+new = b"X" + old[1:]
+recipe = delta(scramble(new, 8), describe(scramble(old, 7), size), size)
+print(f"3. one letter changed, then encrypted: {cost(recipe):,} bytes")
+```
+
+</details>
 
 ## In code
 
@@ -387,15 +672,17 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | What to do |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| FTP: login works, `ls` hangs | The second connection is blocked | Passive mode; allow the server's range of passive ports |
-| FTP: `227 Entering Passive Mode (192,168,...)` from the internet | The server names its private address | Set its public address in the server's configuration |
-| rsync copies everything every night | Dates or owners cannot be kept on the far side | `rsync -i` shows the reason for each file; `--modify-window=1` for FAT |
-| `rsync: command not found` | It must be installed on **both** sides | Install it, or `--rsync-path` |
-| `protocol version mismatch -- is your shell clean?` | The login prints a greeting | `ssh host true` must print nothing |
-| scp: large files stop halfway | MTU, or a line that breaks | `rsync --partial`, and find the cause |
-| TFTP: the request arrives, and no answer comes back | The answer comes from a new port | The firewall has to know TFTP |
+| FTP: login works, `ls` hangs | The second connection is blocked | `curl -v`: silence after `EPSV` or `PASV`. Allow the server's range of passive ports in its firewall |
+| FTP: `500 Illegal PORT command` | Active mode through a NAT | Switch the client to passive |
+| FTP: `227 Entering Passive Mode (192,168,...)` from the internet | The server names its private address | Set its public address in its settings (`pasv_address` for vsftpd) |
+| rsync copies everything every night | The dates are not kept, or cannot be kept on the far side | `rsync -i` shows the reason for each file. `-t` or `-a`. For USB sticks with FAT: `--modify-window=1` |
+| `rsync: command not found` | It must be installed on **both** sides | Install it there, too |
+| `protocol version mismatch -- is your shell clean?` | The login prints a greeting | `ssh host true` must print nothing. Remove the greeting from the far side's `.bashrc` |
+| `Permission denied` on the far side | You may log in, and not write there | `ssh host ls -ld /the/folder` |
+| Large files stop halfway | MTU, or a line that breaks | `rsync --partial` goes on where it stopped. Then find the cause |
+| TFTP: the request arrives, and no answer comes back | The answer comes from a new port | The firewall has to know TFTP: on Linux the helper `nf_conntrack_tftp`, on a router you buy a setting called *ALG* or *helper* |
 
 ## Check yourself
 

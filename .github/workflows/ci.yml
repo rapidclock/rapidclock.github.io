@@ -34,7 +34,7 @@ jobs:
         run: node scripts/check_break_games.mjs
 
       - name: Practice network script
-        run: bash -n assets/labs/netlab.sh && shellcheck -S warning assets/labs/netlab.sh
+        run: for f in netlab netcases; do bash -n "assets/labs/$f.sh" && shellcheck -S warning "assets/labs/$f.sh" || exit 1; done
 
   examples:
     runs-on: ubuntu-latest

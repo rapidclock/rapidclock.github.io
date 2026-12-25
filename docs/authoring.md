@@ -26,6 +26,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
+| `assets/labs/netcases.sh` | Six more small networks, each with one fault, for the page of networks that the reader has never seen. |
 | `_data/dscases.yml`, `assets/labs/lampshop.py` | The case files of the Distributed Systems track, and the simulated shop behind them. See [Case files](#case-files). |
 | `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`. |
 
@@ -283,6 +284,14 @@ between that use the pieces so far, and show what they print. Such a block
 begins with the line `# Try what you have so far.`. It is not a part of the
 program, and `check_examples.py` runs it below the pieces that stand before it.
 
+On the Networking pages, each task under `### Take it further` says in brackets
+which result to expect, so that readers can check their own work. The solutions
+follow the tasks: one Python program in a `<details class="check" markdown="1">`
+block that begins with `# Goes below the program from "In code".` and prints
+those results. CI puts it below the page's program and runs it, and the
+validator does not take it for a fragment. Keep its lines at 80 characters or
+less.
+
 #### From idea to code
 
 Understanding an idea and being able to write it are two skills, and the
@@ -443,7 +452,7 @@ the practice network that `assets/labs/netlab.sh` builds. The laptop is always
 practice network (`sudo ./netlab.sh up`, then `run MACHINE COMMAND`) and paste
 what it printed. Where a line is shortened, say so. If you can't record
 something, such as the output of a Mac, describe it in words instead.
-`netlab.sh break <fault>` causes one of 18 faults, so the "When it breaks"
+`netlab.sh break <fault>` causes one of 19 faults, so the "When it breaks"
 section can be recorded too.
 
 #### Concept pages (`network`, the default)
@@ -527,6 +536,14 @@ the proof of each case, and `assets/data/net-cases/<id>.json` what each command
 printed while that fault was active. To add a case, cause the fault, record
 the same commands as in the other files, and write the entry. The same commands
 must be there for every case, or an extra one would give the answer away.
+`repairs` in the same file holds the commands that repair each fault of the lab.
+They are shown after the reader has named the cause. Test them: `break`, the
+commands, and then `netlab.sh check` must pass.
+
+The networks on `/networking/diagnosis/unseen-networks/` are in
+`assets/labs/netcases.sh`. Each has a `story`, an `up` and a `check` function.
+Test a change with `up`, `check` (must fail), the repair from the page, and
+`check` again (must pass).
 
 #### Case files
 
@@ -544,7 +561,8 @@ the heading level of a case. A set may bring some things of its own:
 - `groups`: the menu, as a list of `[name, [ids of the recordings]]`
 - `words`: what one recording is called (`one`, `many`), and the line that is
   shown before the first one (`empty`) and after the last one (`tryit`, in which
-  `CAUSE` becomes the name of the cause)
+  `CAUSE` becomes the name of the cause; it is left out for a cause that has
+  commands under `repairs`)
 - `signs`: for each cause, what the reader *would* have seen if it were the right
   one. It answers a wrong choice, after the words "No. If that were the cause, "
 

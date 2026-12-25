@@ -58,7 +58,11 @@ How does the receiver know that UDP is inside and not TCP? Every header has a fi
 - IP has a **protocol** number: 6 is TCP, 17 is UDP, 1 is ICMP.
 - TCP and UDP have a **port**: 80 is a web server, 53 is DNS.
 
+Three names in that list are new. **UDP** and **TCP** are the two ways to hand a message to a program: UDP sends it and hopes, and TCP makes sure that it arrives. **ICMP** is the network talking about itself. Machines use it to report trouble ("nobody lives at that address"), and `ping` uses it to ask "are you there?". Each of the three has its own page later.
+
 A port is a number that says which program on the machine a message is for. The machine has one address, and thousands of ports.
+
+What if a header names something that is not there? Then the layer that notices says so. If a UDP message arrives for a port where no program listens, the machine sends back an ICMP message called **port unreachable**. The sender learns two things from it: the machine is there, and that port is empty.
 
 ### Step 4: One envelope is replaced at every router
 
@@ -79,7 +83,9 @@ Each kind of device looks only as deep as its job needs.
 | **Firewall** | and usually ports | See inside encrypted text |
 | The two ends | Everything | |
 
-Now turn that round, and you have the most useful tool of this whole track. **If ping to a machine works, then everything up to layer 3 works, in both directions.** The cable, the switches, the routing, the addresses: all proved by one command. Whatever is still broken sits above, in ports, in encryption or in the application. You have just removed most of the suspects.
+Now turn that round, and you have the most useful tool of this whole track. **If ping to a machine works, then the cables, the switches, the routing and the addresses work, in both directions.** All of that is proved by one command. Whatever is still broken usually sits above, in ports, in encryption or in the application. You have just removed most of the suspects.
+
+Keep one exception in mind, because it catches experienced people. A ping is a **small** packet. A line that carries small packets and loses large ones lets every ping through and no web page, and that fault sits in layer 3. The lab can show it to you (`break mtu`), and the [ping page](/networking/tools/ping/) shows how to send a ping of full size.
 
 ### Step 6: The seven layers you will hear about
 
@@ -122,7 +128,7 @@ Now look at real bytes. These packets were recorded in the practice network.
 
 ## See it for real
 
-One ping travels from the laptop to web, and three machines record it as it passes. `tcpdump` shows packets, and `-e` adds the Ethernet header.
+One ping travels from the laptop to web, and three machines record it as it passes. `tcpdump` shows packets, and `-e` adds the Ethernet header. Open four terminals in the [lab](/networking/foundations/the-lab/). Start the three recordings below in three of them, and then send one ping from the fourth: `sudo ./netlab.sh run laptop ping -c 1 192.0.2.80`. The lines here are shortened to the request, and yours will show the answer as well.
 
 ```text
 laptop$ tcpdump -t -e -n -i eth0 icmp
@@ -153,12 +159,17 @@ You will wrap a message in real headers, byte for byte the way a kernel does it,
 ### Build 1: The link layer
 
 ```python
+import struct
+
+
 def ethernet(dst: str, src: str, kind: int, payload: bytes) -> bytes:
     mac = lambda text: bytes.fromhex(text.replace(":", ""))
     return mac(dst) + mac(src) + struct.pack("!H", kind) + payload
 ```
 
-An Ethernet header is 14 bytes: six for the destination, six for the source, two for the type. The `!` in `"!H"` means **network byte order**, the most significant byte first. Every number in every header on this track is written that way.
+An Ethernet header is 14 bytes: six for the destination, six for the source, two for the type.
+
+`struct.pack` turns numbers into bytes, and its first argument says how. Each letter stands for one field: `B` is a number in one byte, `H` a number in two bytes, `I` a number in four, and `4s` is four bytes taken as they are. The `!` in front means **network byte order**, the most significant byte first. Every number in every header on this track is written that way. `struct.unpack` reads the same pattern backwards, from bytes to numbers.
 
 ### Build 2: The network layer
 
@@ -224,7 +235,31 @@ def route(frame: bytes, my_mac: str, next_mac: str) -> bytes:
     return ethernet(next_mac, my_mac, 0x0800, bytes(packet))
 ```
 
-Five lines, and that is the core of what a router does to a packet. It did not look at UDP at all.
+Five lines, and that is the core of what a router does to a packet. It did not look at UDP at all. `packet[8]` is the **TTL**, short for time to live: a counter that starts at 64 and that every router lowers by one. A packet whose counter reaches zero is thrown away, so that a packet going in circles cannot do so forever.
+
+### Build 6: Send one message
+
+```python
+message = b"hello, web"
+segment = udp(50000, 7, message)
+packet = ip("192.168.10.20", "192.0.2.80", 17, segment)
+frame = ethernet("02:00:00:00:10:01", "02:00:00:00:10:20", 0x0800, packet)
+print(f"message {len(message)}, in UDP {len(segment)}, in IP {len(packet)}, in Ethernet {len(frame)} bytes")
+
+print("\nleaving the laptop")
+for name, says, _ in unwrap(frame):
+    print(f"  {name:12} {says}")
+
+later = route(frame, "02:00:00:00:71:02", "02:00:00:00:71:01")
+print("\nafter one router")
+for name, says, _ in unwrap(later):
+    print(f"  {name:12} {says}")
+
+print("\nchanged by the router:", [a for (a, _, x), (_, _, y) in zip(unwrap(frame), unwrap(later)) if x != y])
+print("header checksum still adds up:", checksum(later[14:34]) == 0)
+```
+
+Wrap from the inside out, as in Step 2: the message goes into UDP, that into IP, that into Ethernet. Then unwrap it, pass it through one router, and unwrap it again. The last two lines compare the two frames layer by layer, and add up the IP header once more. Put the six pieces into one file in this order, and it runs. The complete program below is the same, with these last lines inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -253,9 +288,83 @@ header checksum still adds up: True
 
 ### Take it further
 
-1. Read a real capture. A `.pcap` file is a 24-byte header, and then a 16-byte header before each frame. Feed each frame to `unwrap`.
-2. Add TCP to `unwrap`. Its ports are in the same place as UDP's.
-3. Wrap an IP packet inside another IP packet with protocol number 4. You have just built the simplest [tunnel](/networking/machines/tunnels-and-vpns/).
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Read a real capture. A `.pcap` file is a 24-byte header, and then a 16-byte header before each frame, in which the third number of four bytes is the frame's length. Feed each frame to `unwrap`. (Write the page's two frames into such a file first. For the 24 bytes at the beginning, take `struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)`: a fixed number by which programs recognise the format, version 2.4, two empty fields, the largest frame, and 1 for Ethernet. The file has 24 + 2 × (16 + 52) = 160 bytes, reading it gives the same two frames back, and `tcpdump -n -e -r two.pcap` in the lab prints both, each as `192.168.10.20.50000 > 192.0.2.80.7: UDP, length 10`.)
+2. Add TCP to `unwrap`. Its ports are in the same place as UDP's. (A packet with protocol 6 and `GET /` inside is read as `TCP          port 50000 to 80`.)
+3. Wrap an IP packet inside another IP packet with protocol number 4. You have just built the simplest [tunnel](/networking/machines/tunnels-and-vpns/). (The 38 bytes become 58. Reading the frame gives two IP lines, first `203.0.113.2 to 192.0.2.1, ttl 64, protocol 4` and then the old one, and the message is still inside.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+def write_capture(frames: list[bytes]) -> bytes:
+    """1. A capture file: 24 bytes at the start, 16 before each frame."""
+    out = struct.pack("!IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
+    for number, frame in enumerate(frames):
+        out += struct.pack("!IIII", number, 0, len(frame), len(frame))
+        out += frame
+    return out
+
+
+def read_capture(data: bytes) -> list[bytes]:
+    order = "!" if data[:4] == b"\xa1\xb2\xc3\xd4" else "<"   # who wrote it?
+    frames, at = [], 24
+    while at < len(data):
+        kept = struct.unpack(order + "IIII", data[at:at + 16])[2]
+        frames.append(data[at + 16:at + 16 + kept])
+        at += 16 + kept
+    return frames
+
+
+def tcp(sport: int, dport: int, payload: bytes) -> bytes:
+    """2. A TCP header of 20 bytes with nothing set but the ports."""
+    head = struct.pack("!HHIIBBHHH", sport, dport, 0, 0, 5 << 4, 0, 0, 0, 0)
+    return head + payload
+
+
+def unwrap_more(frame: bytes) -> list[tuple[str, str, bytes]]:
+    """2 and 3. Like unwrap, and it also knows TCP (6) and IP in IP (4)."""
+    layers = unwrap(frame)
+    if len(layers) != 2:                       # unwrap knew the whole way
+        return layers
+    packet = frame[14:]
+    inside = packet[(packet[0] & 15) * 4:]
+    if packet[9] == 6:
+        sport, dport = struct.unpack("!HH", inside[:4])
+        layers.append(("TCP", f"port {sport} to {dport}", inside[:20]))
+    elif packet[9] == 4:                       # an IP packet in an IP packet
+        without_outer = frame[:14] + inside
+        layers += unwrap_more(without_outer)[1:]
+    return layers
+
+
+if __name__ == "__main__":
+    message = b"hello, web"
+    packet = ip("192.168.10.20", "192.0.2.80", 17, udp(50000, 7, message))
+    frame = ethernet("02:00:00:00:10:01", "02:00:00:00:10:20", 0x0800, packet)
+    later = route(frame, "02:00:00:00:71:02", "02:00:00:00:71:01")
+
+    capture = write_capture([frame, later])
+    back = read_capture(capture)
+    # open("two.pcap", "wb").write(capture) makes a file for tcpdump -r two.pcap
+    print(f"capture file of {len(capture)} bytes, {len(back)} frames,",
+          "the same as before:", back == [frame, later])
+
+    web = ip("192.168.10.20", "192.0.2.80", 6, tcp(50000, 80, b"GET /"))
+    to_gw = ethernet("02:00:00:00:10:01", "02:00:00:00:10:20", 0x0800, web)
+    for name, says, _ in unwrap_more(to_gw):
+        print(f"  {name:12} {says}")
+
+    tunnel = ip("203.0.113.2", "192.0.2.1", 4, packet)
+    print(f"in IP {len(packet)} bytes, in IP in IP {len(tunnel)} bytes")
+    to_isp = ethernet("02:00:00:00:71:01", "02:00:00:00:71:02", 0x0800, tunnel)
+    for name, says, _ in unwrap_more(to_isp):
+        print(f"  {name:12} {says}")
+```
+
+</details>
 
 ## In code
 
@@ -385,7 +494,7 @@ Work from the bottom to the top, and let each test clear everything beneath it.
 
 <details class="check">
 <summary>Ping to a server works. The website on it does not load. Which layers have you cleared, and what is left?</summary>
-<p>Layers 1 to 3 work in both directions, because the ping went there and its answer came back. What is left: the port may be blocked by a firewall, the program may not be running (layer 4), or encryption or the application may fail (above).</p>
+<p>Layers 1 to 3 work in both directions for small packets, because the ping went there and its answer came back. What is left: the port may be blocked by a firewall, the program may not be running (layer 4), or encryption or the application may fail (above).</p>
 </details>
 
 <details class="check">

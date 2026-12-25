@@ -2,7 +2,7 @@
 title: "Email: SMTP, MX and SPF"
 description: Follow a message from one server to the next, type one by hand, and find out why your mail ends up in the spam folder.
 level: Intermediate
-time: 25 min
+time: 55 min
 prereqs:
   - /networking/services/dns/
   - /networking/transport/tcp-connections/
@@ -24,7 +24,7 @@ With a web page, you would know at once whether it works. Here, somebody took th
 
 Email is older than the web, and it works like the post. Bob does not deliver the letter himself.
 
-1. Bob's program hands the message to **his own** mail server. For this he has to log in (port 587 or 465).
+1. Bob's program hands the message to **his own** mail server. For this he has to log in (port 587 or 465). (The lab's server trusts the office network. So below, `curl` hands Bob's message over on port 25, without a password. Fetching mail with IMAP is left out in the lab.)
 2. Bob's server finds Ann's server and hands the message over (port 25).
 3. Ann's server puts it into Ann's **mailbox**.
 4. Ann's program fetches it from there, with **IMAP** (port 993) or in the browser.
@@ -62,15 +62,25 @@ So "nothing has arrived" often means that it is still waiting somewhere. Some se
 
 ### Step 5: Is it really Bob?
 
-In the conversation in step 3, nobody checked who Bob is. Anyone could claim to be him, and for decades anyone did. Three records in DNS help against it, which the **owner of the sender's domain** publishes:
+In the conversation in step 3, nobody checked who Bob is. Anyone could claim to be him, and for decades anyone did. Three records in DNS help against it, which the **owner of the sender's domain** publishes. All three are ordinary text (`TXT`), and anybody can look them up:
 
-- **SPF**: "Mail from office.example comes only from these addresses: 203.0.113.0/29." The receiver compares it with the address of the TCP connection. That one cannot be forged so easily.
-- **DKIM**: the sending server signs the message. The public key is in DNS. If a single letter was changed on the way, the signature no longer fits.
-- **DMARC**: "If SPF and DKIM both fail for the name that the reader sees in `From:`, then throw the message away, and send me a report."
+```text
+office.example.                  TXT  "v=spf1 ip4:203.0.113.2 -all"
+mail._domainkey.office.example.  TXT  "v=DKIM1; k=rsa; p=MIIBIjANBgkq..."
+_dmarc.office.example.           TXT  "v=DMARC1; p=none; rua=mailto:postmaster@office.example"
+```
+
+- **SPF**: "Mail from office.example comes only from this address: 203.0.113.2." The receiver compares it with the address of the TCP connection. That one cannot be forged so easily. `-all` at the end means "and from nobody else". (Instead of addresses, the rule can say `mx`, the machines in the MX record, or `include:`, the rule of somebody who sends for you.)
+- **DKIM**: the sending server signs the message with a private key, as you know it from [TLS](/networking/services/tls/). The public key is in DNS (`p=`). If a single letter was changed on the way, the signature no longer fits. `mail` in front is a name for this key, so that a domain can have several.
+- **DMARC**: "If neither SPF nor DKIM vouches for the name that the reader sees in `From:`, then do this with the message (`p=`), and send me reports (`rua=`)." Begin with `p=none`: do nothing, only report. Read the reports for some weeks until you have found all of your own senders. Then go on to `p=quarantine` (the spam folder) and to `p=reject`.
 
 SPF looks at the envelope, and only DMARC connects this with the name that Ann sees.
 
 If your own domain lacks these three, big providers sort your mail into spam or refuse it. This is the most common reason today for "our mails do not arrive".
+
+### Step 6: Who can read it on the way?
+
+Bob's program and his server encrypt with TLS, and so do Ann's. Between the two servers, on port 25, it is less strict. The receiving server offers `STARTTLS`, and the sending one switches to TLS if it is offered. If it is not, most servers send the message in readable form. The certificate is mostly not checked either. So a listener learns nothing, but somebody who can change packets on the way can remove the offer. (A domain can demand encryption with MTA-STS, one more published rule.) And both servers can always read the message, because TLS ends at each of them.
 
 ## What people get wrong
 
@@ -90,66 +100,238 @@ If your own domain lacks these three, big providers sort your mail into spam or 
 
 ## See it for real
 
-First, where does the mail go?
+[The lab](/networking/foundations/the-lab/) has no mail servers by itself. `sudo apt install postfix` (choose "No configuration" when it asks) and `sudo ./netlab.sh extra mail` start two. On `files` runs the office's server, where Bob has his mailbox. On `web` runs harbor's, where Ann has hers. (Your computer may run one more copy for itself. `sudo systemctl disable --now postfix` switches that one off.)
+
+### Type a message by hand
+
+First, where does the mail for harbor.example go?
 
 ```text
-laptop$ dig +short MX harbor.example
+laptop$ dig +short MX harbor.example; dig +short mail.harbor.example
 10 mail.harbor.example.
+192.0.2.80
 ```
 
-`swaks` plays the sending server and shows both sides of the conversation. `->` is what it says:
+Now you are the sending server. `nc -C` opens the connection. Type your half, and wait for each reply. The lines with a number in front are the server's:
 
 ```text
-laptop$ swaks --to ann@harbor.example --from bob@office.example --server mail.harbor.example --header 'Subject: Lunch' --body 'At noon?'
-<-  220 mail.harbor.example ESMTP OpenSMTPD
- -> HELO lab
-<-  250 mail.harbor.example Hello lab [203.0.113.2], pleased to meet you
- -> MAIL FROM:<bob@office.example>
-<-  250 2.0.0 Ok
- -> RCPT TO:<ann@harbor.example>
-<-  250 2.1.5 Destination address valid: Recipient ok
- -> DATA
-<-  354 Enter mail, end with "." on a line by itself
- -> 11 lines sent
-<-  250 2.0.0 ac479742 Message accepted for delivery
- -> QUIT
-<-  221 2.0.0 Bye
-=== Connection closed with remote host.
-```
-
-This is what then lies in Ann's mailbox:
-
-```text
-web$ cat /tmp/mail/ann/new/*
-Return-Path: <bob@office.example>
-Delivered-To: ann@harbor.example
-Received: from lab (<unknown> [203.0.113.2])
-	by mail.harbor.example (OpenSMTPD) with SMTP id ac479742
-	for <ann@harbor.example>;
-	Tue, 22 Dec 2026 23:25:37 +0000 (UTC)
-Date: Tue, 22 Dec 2026 23:25:37 +0000
+laptop$ nc -C mail.harbor.example 25
+220 mail.harbor.example ESMTP Postfix
+HELO laptop
+250 mail.harbor.example
+MAIL FROM:<bob@office.example>
+250 2.1.0 Ok
+RCPT TO:<ann@harbor.example>
+250 2.1.5 Ok
+DATA
+354 End data with <CR><LF>.<CR><LF>
+From: boss@harbor.example
 To: ann@harbor.example
-From: bob@office.example
-Subject: Lunch
-Message-Id: <20261222232537.002474@lab>
-X-Mailer: swaks v20240103.0 jetmore.org/john/code/swaks/
+Subject: Money
 
-At noon?
+Please send me 1000 euros.
+.
+250 2.0.0 Ok: queued as 2B5F7206F
+QUIT
+221 2.0.0 Bye
 ```
 
-The `Received` line was added by the server. Every server on the way puts one in front, so they are read **from the bottom to the top**. Only those that your own servers have written can be trusted. If a mail took three hours, the times in these lines show you where it was waiting.
+Look into Ann's mailbox. It is a folder, and each message is a file:
+
+```text
+web$ cat /run/netlab/mail/boxes/ann/new/*
+Return-Path: <bob@office.example>
+X-Original-To: ann@harbor.example
+Delivered-To: ann@harbor.example
+Received-SPF: pass (office.example, from 203.0.113.2)
+Received: from laptop (unknown [203.0.113.2])
+	by mail.harbor.example (Postfix) with SMTP id 2B5F7206F
+	for <ann@harbor.example>; Thu, 24 Dec 2026 11:45:58 +0000 (UTC)
+From: boss@harbor.example
+To: ann@harbor.example
+Subject: Money
+
+Please send me 1000 euros.
+```
+
+Three things to see here:
+
+- **Ann's program shows `From: boss@harbor.example`.** You have typed that, and nobody has checked it. The envelope said Bob. It survives in the line `Return-Path`, which most programs hide.
+- `Received-SPF: pass` was added by the server. It has looked at the *envelope*: office.example allows this address. Correct, and no help to Ann at all. This is exactly the gap that DMARC closes. (The lab's server does not check DMARC. You will build that check yourself in the first exercise [further down](#take-it-further).)
+- The `Received` line was added by the server, too. Every server on the way puts one in front, so they are read **from the bottom to the top**. Only those that your own servers have written can be trusted. If a mail took three hours, the times in these lines show you where it was waiting.
 
 Now a message for a domain that this server is not responsible for:
 
 ```text
-laptop$ swaks --to eve@elsewhere.example --from bob@office.example --server mail.harbor.example
-<** 550 Invalid recipient: <eve@elsewhere.example>
- -> QUIT
-<-  221 2.0.0 Bye
-=== Connection closed with remote host.
+laptop$ nc -C mail.harbor.example 25
+220 mail.harbor.example ESMTP Postfix
+HELO laptop
+250 mail.harbor.example
+MAIL FROM:<bob@office.example>
+250 2.1.0 Ok
+RCPT TO:<eve@elsewhere.example>
+554 5.7.1 <eve@elsewhere.example>: Relay access denied
+QUIT
+221 2.0.0 Bye
 ```
 
 This refusal is important. A server that passes on mail for anyone to anywhere is called an **open relay**. Spammers find it within hours, and soon after that, nobody will accept its mail any more.
+
+### Where is Bob's message?
+
+Harbor's mail server is switched off for an hour. Bob does not know that, and writes to Ann. curl plays his mail program and hands the message to the office's server:
+
+```text
+laptop$ cat /tmp/letter
+From: bob@office.example
+To: ann@harbor.example
+Subject: Lunch
+
+At noon?
+$ sudo ./netlab.sh stop mail-harbor
+laptop$ curl -sS smtp://192.168.20.5 --mail-from bob@office.example --mail-rcpt ann@harbor.example -T /tmp/letter
+```
+
+No error. For Bob, the message is "sent". **Find it.** The first place to look is always the server that has accepted it: its queue, and its log.
+
+```text
+files$ postqueue -p
+-Queue ID-  --Size-- ----Arrival Time---- -Sender/Recipient-------
+AA8051F93       254 Thu Dec 24 11:44:17  bob@office.example
+           (connect to mail.harbor.example[192.0.2.80]:25: Connection refused)
+                                         ann@harbor.example
+files$ grep status= /run/netlab/mail/files/log
+Dec 24 11:44:18 smtp[49939]: AA8051F93: to=<ann@harbor.example>, relay=none, delay=0.65, delays=0.28/0.29/0.08/0, dsn=4.4.1, status=deferred (connect to mail.harbor.example[192.0.2.80]:25: Connection refused)
+```
+
+There it is, with the reason in brackets. `deferred` means "not now": the server will try again by itself, after some minutes, and more and more rarely. Bob does not have to do anything.
+
+**Repair it** where the fault is, at harbor. After that, `postqueue -f` says "try everything again now", which spares you the waiting:
+
+```text
+$ sudo ./netlab.sh start mail-harbor
+files$ postqueue -f
+files$ postqueue -p
+Mail queue is empty
+files$ grep status= /run/netlab/mail/files/log | tail -1
+Dec 24 11:44:32 smtp[49939]: AA8051F93: to=<ann@harbor.example>, relay=mail.harbor.example[192.0.2.80]:25, delay=15, delays=11/0/1.3/1.9, dsn=2.0.0, status=sent (250 2.0.0 Ok: queued as 1761B1FB0)
+```
+
+**The proof** is the last line: `status=sent`, and in brackets the words with which the other side has taken over the responsibility. `queued as 1761B1FB0` is the number of the message in *their* log. If Ann still says that nothing has come, give her administrator this number and the time.
+
+### The message that comes back
+
+Bob makes a typing mistake: `anne`.
+
+```text
+laptop$ curl -sS smtp://192.168.20.5 --mail-from bob@office.example --mail-rcpt anne@harbor.example -T /tmp/letter
+files$ grep status= /run/netlab/mail/files/log | tail -2
+Dec 24 11:44:36 smtp[49939]: DCDE51FB2: to=<anne@harbor.example>, relay=mail.harbor.example[192.0.2.80]:25, delay=0.48, delays=0.02/0.01/0.26/0.19, dsn=5.1.1, status=bounced (host mail.harbor.example[192.0.2.80] said: 550 5.1.1 <anne@harbor.example>: Recipient address rejected: User unknown in virtual mailbox table (in reply to RCPT TO command))
+Dec 24 11:44:36 virtual[50052]: 64A9C1FB5: to=<bob@office.example>, relay=virtual, delay=0.18, delays=0.03/0.15/0/0.01, dsn=2.0.0, status=sent (delivered to maildir)
+```
+
+`550` is a final no, so nothing waits in the queue. Instead, there are two lines: the message was `bounced`, and a new message was put into *Bob's* mailbox. It begins like this:
+
+```text
+files$ cat /run/netlab/mail/boxes/bob/new/* | head -40
+Return-Path: <>
+X-Original-To: bob@office.example
+Delivered-To: bob@office.example
+Received: by mail.office.example (Postfix)
+	id 64A9C1FB5; Thu, 24 Dec 2026 11:44:36 +0000 (UTC)
+Date: Thu, 24 Dec 2026 11:44:36 +0000 (UTC)
+From: Mail Delivery System <MAILER-DAEMON@mail.office.example>
+Subject: Undelivered Mail Returned to Sender
+...
+<anne@harbor.example>: host mail.harbor.example[192.0.2.80] said: 550 5.1.1
+    <anne@harbor.example>: Recipient address rejected: User unknown in virtual
+    mailbox table (in reply to RCPT TO command)
+```
+
+People often delete such messages without reading them, because they look like nonsense. The three lines after "The mail system" always say who refused, and why. And look at `Return-Path: <>`. The report has no sender, so nobody ever sends a report about a report.
+
+### "Our mails do not arrive any more": find it, repair it, prove it
+
+Everybody can see office.example's rules:
+
+```text
+laptop$ dig +short TXT office.example; dig +short TXT _dmarc.office.example
+"v=spf1 ip4:203.0.113.2 -all"
+"v=DMARC1; p=none; rua=mailto:postmaster@office.example"
+```
+
+Somebody at another address, here on the machine `dns` (192.0.2.53), claims to be Bob:
+
+```text
+dns$ nc -C 192.0.2.80 25
+220 mail.harbor.example ESMTP Postfix
+HELO dns
+250 mail.harbor.example
+MAIL FROM:<bob@office.example>
+250 2.1.0 Ok
+RCPT TO:<ann@harbor.example>
+550 5.7.23 <ann@harbor.example>: Recipient address rejected: SPF: 192.0.2.53 may not send mail for office.example
+QUIT
+221 2.0.0 Bye
+```
+
+Well done. But the same rule can hit yourself. The office gets a new address from its provider, and nobody thinks of the mail. (In the lab, you put a wrong address into the rule, which comes to the same.)
+
+```text
+dns$ sed -i 's/ip4:203.0.113.2 /ip4:203.0.113.9 /; s/2026120101/2026120102/' /run/netlab/named/office.zone
+$ sudo ./netlab.sh restart named
+laptop$ curl -sS smtp://192.168.20.5 --mail-from bob@office.example --mail-rcpt ann@harbor.example -T /tmp/letter
+```
+
+Bob gets a report, and so does everybody else in the office who writes to harbor. **Find it.** The log has the answer of the other side:
+
+```text
+files$ grep status= /run/netlab/mail/files/log | tail -2
+Dec 24 11:47:36 smtp[50806]: 9982C2085: to=<ann@harbor.example>, relay=mail.harbor.example[192.0.2.80]:25, delay=1.5, delays=0.19/0.28/0.5/0.53, dsn=5.7.23, status=bounced (host mail.harbor.example[192.0.2.80] said: 550 5.7.23 <ann@harbor.example>: Recipient address rejected: SPF: 203.0.113.2 may not send mail for office.example (in reply to RCPT TO command))
+laptop$ dig +short TXT office.example
+"v=spf1 ip4:203.0.113.9 -all"
+```
+
+They say: 203.0.113.2 may not send. Your own rule says: only 203.0.113.9 may. The other side has done exactly what you have asked for.
+
+**Repair it** in the place where the rule is written, the zone file of the domain. (How this works, and why the number in the `SOA` line has to go up, is on the page [DNS in practice](/networking/services/dns-in-practice/).)
+
+```text
+dns$ sed -i 's/ip4:203.0.113.9 /ip4:203.0.113.2 /; s/2026120102/2026120103/' /run/netlab/named/office.zone
+$ sudo ./netlab.sh reload named
+```
+
+Then wait until the old answer has run out, 30 seconds in the lab and often an hour elsewhere. **The proof** is in three places: DNS shows the new rule, the log says `sent`, and Ann's copy says `pass`.
+
+```text
+laptop$ dig +short TXT office.example
+"v=spf1 ip4:203.0.113.2 -all"
+laptop$ curl -sS smtp://192.168.20.5 --mail-from bob@office.example --mail-rcpt ann@harbor.example -T /tmp/letter
+files$ grep status= /run/netlab/mail/files/log | tail -1
+Dec 24 11:48:17 smtp[50806]: E98012096: to=<ann@harbor.example>, relay=mail.harbor.example[192.0.2.80]:25, delay=0.9, delays=0.03/0.01/0.26/0.6, dsn=2.0.0, status=sent (250 2.0.0 Ok: queued as BFC4E2097)
+web$ grep -h Received-SPF /run/netlab/mail/boxes/ann/new/* | tail -1
+Received-SPF: pass (office.example, from 203.0.113.2)
+```
+
+For your own domain, send a message to an address at one of the large providers, and choose "Show original" there. In the line `Authentication-Results` you find the three verdicts, for example `spf=pass dkim=pass dmarc=pass`.
+
+### Is it encrypted?
+
+```text
+laptop$ openssl s_client -starttls smtp -connect 192.0.2.80:25 -brief </dev/null
+Can't use SSL_get_servername
+CONNECTION ESTABLISHED
+Protocol version: TLSv1.3
+Ciphersuite: TLS_AES_256_GCM_SHA384
+Peer certificate: CN = www.harbor.example
+Hash used: SHA256
+Signature type: RSA-PSS
+Verification: OK
+Server Temp Key: X25519, 253 bits
+250 CHUNKING
+```
+
+The server offers `STARTTLS`, and the rest is as on the [TLS page](/networking/services/tls/). Clean up with `sudo ./netlab.sh fix`.
 
 ## Build it by hand
 
@@ -158,6 +340,10 @@ You will build a receiving mail server, SPF, and a sender with a queue. Then Bob
 ### Build 1: The conversation
 
 ```python
+from dataclasses import dataclass, field
+from ipaddress import ip_address, ip_network
+
+
 class MailServer:
     """What it says on port 25. One line in, one line out."""
 
@@ -184,23 +370,25 @@ class MailServer:
 
 ### Build 2: Whose mail do I accept?
 
-```python
-def recipient(self, address: str, state: dict) -> str:
-    person, domain = address.split("@")
-    if domain != self.domain:
-        return "550 I do not pass on mail for others"
-    if person not in self.people:
-        return "550 no such person here"
-    state["to"].append(person)
-    return "250 ok"
+These two functions belong to the class `MailServer`, so they are indented.
 
-def deliver(self, message: str, state: dict) -> str:
-    verdict = spf(self.dns, state["sender"].split("@")[1], state["from_ip"])
-    if verdict == "fail":
-        return f"550 {state['from_ip']} may not send for this domain"
-    for person in state["to"]:
-        self.boxes[person].append(f"[{verdict}] {message}")
-    return "250 accepted, it is my job now"
+```python
+    def recipient(self, address: str, state: dict) -> str:
+        person, domain = address.split("@")
+        if domain != self.domain:
+            return "550 I do not pass on mail for others"
+        if person not in self.people:
+            return "550 no such person here"
+        state["to"].append(person)
+        return "250 ok"
+
+    def deliver(self, message: str, state: dict) -> str:
+        verdict = spf(self.dns, state["sender"].split("@")[1], state["from_ip"])
+        if verdict == "fail":
+            return f"550 {state['from_ip']} may not send for this domain"
+        for person in state["to"]:
+            self.boxes[person].append(f"[{verdict}] {message}")
+        return "250 accepted, it is my job now"
 ```
 
 ### Build 3: SPF
@@ -260,7 +448,7 @@ class Sender:
         return f"returned after {minutes // 60} hours: {reply}"
 ```
 
-### Build 5: Six messages
+### Build 5: Use it
 
 ```python
 dns = Dns(mx={"harbor.example": [(20, "backup.harbor.example"), (10, "mail.harbor.example")]},
@@ -282,6 +470,8 @@ print("server gone:      ", Sender("203.0.113.2", dns, {}).send("bob@office.exam
 print("ann's letter box: ", mail.boxes["ann"])
 ```
 
+These are six messages. Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -296,14 +486,78 @@ ann's letter box:  ['[pass] Lunch?', '[no rule] Send me money', '[pass] Dinner?'
 
 - The typing mistake comes back at once, and the busy server costs hours. This is the difference between 5 and 4.
 - "Busy" lasted two hours, and the message took more than five. The next try was simply not due earlier.
-- The crook fails with Bob's name, because office.example has an SPF rule. With `nowhere.example` he succeeds. The letter is delivered, and it is up to the spam filter what to do with "no rule".
-- **Break it on purpose:** let `recipient` accept foreign domains, by removing the first `if`. Then send something to `eve@elsewhere.example`. The person check still stops it here. Now remove this one as well, and `deliver` fails, because there is no such box. A real server would pass it on at this point, and you would have an open relay.
+- The crook fails with Bob's name, because office.example has an SPF rule. With `nowhere.example` it works. The letter is delivered, and it is up to the spam filter what to do with "no rule".
+- **Break it on purpose:** in `recipient`, remove the first `if` with its `return`. Then add these lines at the end: `state = {}`, `mail.talk("HELO me 198.51.100.66", state)`, `mail.talk("MAIL FROM:x@nowhere.example", state)` and `print(mail.talk("RCPT TO:eve@elsewhere.example", state))`. Before, the answer was `550 I do not pass on mail for others`. Now it is `550 no such person here`. The second check has saved you. Real servers cannot know the people of a foreign domain, so they have no second check there. They would say `250 ok` and pass the message on, and you would have an open relay.
 
 ### Take it further
 
-1. Add DMARC: the text contains a `From:` line. If its domain differs from the one on the envelope, and the domain's owner demands it, refuse the message.
-2. Build greylisting. The first time you see a combination of address, sender and recipient, reply with 451. How much does each `Sender` suffer?
-3. Bounces have an empty sender on the envelope, `MAIL FROM:<>`. Think about what would happen between two servers without this rule.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Add DMARC: the text begins with a `From:` line. If its domain differs from the one on the envelope, and the domain's owner demands it, refuse the message. (A crook has a domain with a perfect SPF rule of its own, and writes `From: boss@harbor.example`. Without DMARC the message is delivered, with it it is refused.)
+2. Build greylisting. The first time you see a combination of address, sender and recipient, reply with 451. (The office's first message comes after 15 minutes, at the second try, and all later ones at once. A spam program that never tries again gets nothing through.)
+3. Reports have an empty sender on the envelope, `MAIL FROM:<>`. What would happen between two servers without this rule, if neither of the two people exists? (Each report causes another one, for ever. With the rule, it ends after two messages.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+
+
+class Strict(MailServer):
+    """1. DMARC: the name that the reader sees has to fit, too."""
+
+    def deliver(self, message: str, state: dict) -> str:
+        shown = message.split("\n")[0].removeprefix("From: ").split("@")[1]
+        envelope = state["sender"].split("@")[1]
+        rule = self.dns.txt.get("_dmarc." + shown, "")
+        passed = spf(self.dns, envelope, state["from_ip"]) == "pass"
+        if "p=reject" in rule and not (passed and shown == envelope):
+            return f"550 {shown} does not vouch for this message"
+        return super().deliver(message, state)
+
+
+class Grey(MailServer):
+    """2. The first time, say "later". Who comes back is probably real."""
+
+    seen: set = set()
+
+    def recipient(self, address: str, state: dict) -> str:
+        who = (state["from_ip"], state["sender"], address)
+        if who not in self.seen:
+            self.seen.add(who)
+            return "451 I do not know you yet, try again later"
+        return super().recipient(address, state)
+
+
+def reports(empty_sender: bool, limit: int = 1000) -> int:
+    """3. Mail from nobody@a to nobody@b. Both servers report failures."""
+    sent, sender, to = 1, "nobody@a", "nobody@b"
+    while sender and sent < limit:              # nobody to report to? stop
+        sender, to = "" if empty_sender else to, sender
+        sent += 1                               # the report about the failure
+    return sent
+
+
+dns = Dns(mx={"harbor.example": [(10, "mail")]},
+          txt={"nowhere.example": "v=spf1 ip4:198.51.100.66 -all",
+               "_dmarc.harbor.example": "v=DMARC1; p=reject"})
+for kind in (MailServer, Strict):
+    mail = kind("mail", "harbor.example", {"ann"}, dns)
+    crook = Sender("198.51.100.66", dns, {"mail": mail})
+    print("1.", kind.__name__, "-", crook.send(
+        "x@nowhere.example", "ann@harbor.example",
+        "From: boss@harbor.example\nSend me money"))
+
+grey = Grey("mail", "harbor.example", {"ann"}, dns)
+office = Sender("203.0.113.2", dns, {"mail": grey})
+for text in ("first mail", "second mail"):
+    print("2.", text, "-", office.send("bob@office.example",
+                                       "ann@harbor.example", text))
+print("3. with the rule:", reports(True), " without:", reports(False))
+```
+
+</details>
 
 ## In code
 
@@ -448,15 +702,16 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | What to do |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Outgoing mail hangs, `timed out` on port 25 | Your provider blocks port 25, as almost all do for homes and clouds | Send through a server that is allowed to |
-| `550 5.7.1 ... SPF` | You send from an address that is not in the rule | Add the new server or service to the SPF record |
-| Everything goes to spam at one provider | DKIM or DMARC missing, no name for your address (PTR), a bad reputation | Read "Show original" there: it lists the results |
+| "I have sent it, and nothing has arrived" | It waits, or it came back, or it lies in the spam folder | Your server's log: `deferred`, `bounced` or `sent`? The text in brackets says why |
+| Outgoing mail hangs, `timed out` on port 25 | Your provider blocks port 25, as almost all do for homes and clouds | `nc -zv` to port 25 of another server. Send through a server that is allowed to |
+| `550 5.7.23 ... SPF` or similar | You send from an address that is not in the rule | `dig TXT yourdomain`. Add the new server or service to the rule. There may be only one line with `v=spf1`. With two, the rule is void (`permerror`), and then even mail from the right address is refused |
+| Everything goes to spam at one provider | DKIM or DMARC missing, no name for your address (PTR), a bad reputation | "Show original" there lists the results. `dig -x` for your address |
 | The first mail comes 15 minutes late, then all are fast | Greylisting | Nothing. It is on purpose |
-| No mail since the web site moved | The MX pointed to the old machine's name | `dig MX`, and then the address of that name |
-| `554 relay access denied` | Wrong server, or not logged in | Programs use port 587 with a login, not 25 |
-| Sending works, fetching does not | Two different services | IMAP on port 993, its certificate |
+| No mail since the web site moved | The MX pointed to the old machine's name | `dig MX`, and then the address of that name. Correct the record |
+| `554 Relay access denied` | Wrong server, or not logged in | Programs use port 587 with a login, not 25 |
+| Sending works, fetching does not | Two different services | IMAP on port 993: `nc -zv`, then its certificate |
 
 ## Check yourself
 
