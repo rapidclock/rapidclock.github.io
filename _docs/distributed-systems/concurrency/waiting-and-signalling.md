@@ -1018,6 +1018,60 @@ Think of the other direction too. If the *producer* dies of an error, nobody put
 
 **The question:** for every line that waits, who wakes it on the last day? And who does it if that somebody has crashed?
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The line is full. How old is what comes out of it?** A camera at a gate takes 10 pictures a second, and the program that reads the number plates manages 8. Between them is a queue with 600 places. After a few minutes the gate opens for cars that drove away long ago.
+
+A bounded queue protects the memory. It does not make a slow reader fast. Do the sum: the line grows by 10 − 8 = 2 pictures a second, so it is full after 600 / 2 = 300 seconds. From then on, every picture waits behind 600 others that leave at 8 a second: 600 / 8 = **75 seconds**, and it stays like that. Somebody proposes 6,000 places. Then it is full after 50 minutes, and every picture is 6,000 / 8 = 750 seconds old, which is twelve and a half minutes. A longer line is the same fault, later and worse.
+
+So ask what an old item is worth. If only the newest counts, as with pictures, positions and prices, keep one place and let a new item replace the one that lies there. Two pictures in ten are thrown away, and the one that is read is a fraction of a second old. If every item counts, as with a paid ticket that opens the exit, nothing may be dropped. Then the line may be long for a while, `put` waits, and a line that grows all day needs more readers. The same choice from the sender's side is on the page about [message passing](/distributed-systems/concurrency/message-passing/#if-one-receiver-is-slow-who-waits).
+
+**Do the jobs in this pool wait for other jobs in the same pool?** A shipping program has a pool of 8 threads. Each "order" job hands a "label" job to the same pool and waits for it. On the busiest Friday of the year, everything stands still. The processor is idle, and no error is logged.
+
+Eight orders hold the eight threads, and each waits for a label that only one of these eight threads could make. It is a deadlock, and the thing that is held is a place in the pool.
+
+```python
+# This one stands alone.
+import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError
+
+made: list[str] = []
+
+
+def label(n: int) -> str:
+    time.sleep(0.2)
+    made.append(f"label {n}")
+    return made[-1]
+
+
+def order(pool: ThreadPoolExecutor, n: int) -> str:
+    time.sleep(0.1)  # by now, every order is under way
+    try:
+        return "got " + pool.submit(label, n).result(timeout=1)
+    except TimeoutError:
+        return f"order {n} gave up"
+
+
+if __name__ == "__main__":
+    for orders in (1, 2):
+        made.clear()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(order, pool, n) for n in range(orders)]
+            print(f"{orders} at once:", [job.result() for job in jobs])
+        print("   labels made in the end:", made)
+```
+
+```text
+1 at once: ['got label 0']
+   labels made in the end: ['label 0']
+2 at once: ['order 0 gave up', 'order 1 gave up']
+   labels made in the end: ['label 0', 'label 1']
+```
+
+With two threads, one order at a time works and two don't. A pool of N threads carries at most N − 1 such jobs. That is why it ran for years: on a normal day one thread was always free. More threads only move the day on which it happens. Giving up after a while, as here, frees the threads, and they make labels for orders that have already failed. Three repairs hold for any number. The order makes its label itself, with an ordinary call, since its thread was only waiting anyway. Or the labels get a pool of their own, whose jobs never wait for another job. Or the order doesn't wait at all, and the label job is followed by a job that does the rest. Take the first unless there is a reason against it.
+
 ### Find it yourself
 
 Three complaints. For each, say which question finds it and what you would change. Then open the box.

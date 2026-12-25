@@ -673,6 +673,16 @@ With the sleep in gap 2 the program looks healthy, and somebody could call it te
 
 **The question:** "which gap did this test hold open?" If nobody can say, the test has shown that the program works when the threads are polite.
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**How many quiet days prove that it is gone?** A double booking came about once in 40,000 bookings. Somebody added a log line, there were ten quiet days, and the ticket was closed.
+
+With 5,000 bookings a day, the fault came once in 8 days on average. Ten days are 50,000 bookings. The chance that a fault which is still there stays quiet that long is (1 − 1/40,000)^50,000 = 29%. So in more than one case out of four, ten quiet days are luck. For a chance below 1 in 100 you need 37 quiet days. As a rule of thumb: wait about **4.6 times the usual gap** between two faults for 1%, and 3 times for 5%.
+
+Nobody wants to wait that long, and the log line makes the wait worthless anyway. It takes time, and the log lets the threads in one after the other, so they now meet in other places. Look and write are still two steps. So don't count quiet days. Write the program that forces the two threads into the gap, as under [Does a clean run prove anything?](#does-a-clean-run-prove-anything), and show that it fails before the repair and passes after it.
+
 ### Find it yourself
 
 Two complaints. For each, say which question finds it and what you would change. Then open the box.

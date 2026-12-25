@@ -1111,6 +1111,18 @@ Alone, the report saves every time. Beside three people who each make a small ed
 
 **The question:** how long is the gap for each kind of writer, and how often does somebody else save? If the gap is longer than the time between two saves of the others, this writer will not get through.
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The check is repaired. Whom did the old one harm, and what does my code do when the new one says no?** A nightly job looked at 400 bikes, worked for 200 seconds, and then ended every rental that was "still rented". Some of those were new rentals that had begun in between. The check now compares the number of the rental.
+
+Two things are still open after such a repair. First, the damage that is there already. Ask what the faulty step could never rightly have touched, and search for exactly that: rentals that the job ended although they had begun after the job looked. If the job's writes were not recorded, compare the times at which rentals ended with the times of its runs. Then correct the bills.
+
+Second, the "no". A check that fails is an answer, and the code has to read it. An `UPDATE ... WHERE rental = 5512` that changes no row, or an `INSERT` that a unique rule refuses, is a failed compare-and-swap. Sometimes the right move is to read again and try again (a new number for a raffle ticket). Sometimes it is to do nothing, because what the job knew belonged to the old state (the bike). Never go on as if it had worked: look at the number of rows that were changed before you charge anybody.
+
+When the rule goes into a database that already holds doubles, the order matters. Stop the source of new doubles first, even by a blunt step such as one process in place of four. List the doubles and settle them with the people whom they concern. Only then can the unique rule be added, because the database refuses it while doubles exist. Then release the new code, and only then go back to four processes.
+
 ### Find it yourself
 
 Three complaints. For each, say which question finds it and what you would change. Then open the box.

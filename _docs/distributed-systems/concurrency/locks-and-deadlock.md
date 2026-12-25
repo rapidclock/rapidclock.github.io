@@ -1064,6 +1064,72 @@ After `move_v1`, the lock is free, and 30 have left Ann's account and arrived no
 
 **The question:** put your finger on each line inside the `with` and say: "an error here". What does the next thread find?
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Did I get the lock? And is the lock that I give back mine?** A slip printer that three threads share prints lines of three orders mixed together, and it goes on doing that for as long as orders wait. A year ago somebody added `acquire(timeout=5)`, because one evening the program had hung.
+
+`acquire(timeout=5)` does not raise an error when the time is up. It answers `False`. Code that throws the answer away goes on without the lock. And at its end it calls `release()` on a lock that somebody else holds. A `threading.Lock` lets any thread do that.
+
+```python
+# This one stands alone.
+import threading
+import time
+
+lock = threading.Lock()
+inside: list[str] = []
+
+
+def job(name: str, patience: float) -> None:
+    lock.acquire(timeout=patience)  # the answer is thrown away
+    print(f"{name} goes in. Inside already: {inside}")
+    inside.append(name)
+    time.sleep(0.2)
+    inside.remove(name)
+    try:
+        lock.release()
+    except RuntimeError as error:
+        print(f"{name}: {error}")
+
+
+if __name__ == "__main__":
+    threads = []
+    for name, patience in [("A", 1), ("B", 0.05), ("C", 1), ("D", 1), ("E", 1)]:
+        threads.append(threading.Thread(target=job, args=(name, patience)))
+        threads[-1].start()
+        time.sleep(0.02)
+    for thread in threads:
+        thread.join()
+```
+
+```text
+A goes in. Inside already: []
+B goes in. Inside already: ['A']
+C goes in. Inside already: ['B']
+D goes in. Inside already: ['C']
+E goes in. Inside already: ['D']
+E: release unlocked lock
+```
+
+Only B lost patience, and nobody was alone after that. B went in without the lock. When B left, it opened the lock that C held, so D came in next to C. When C left, it opened D's lock for E. Each one that leaves lets in the next, and this goes on until a quiet moment, when a `release()` finds the lock open and fails. (Which of the waiting threads comes next can differ on your machine.)
+
+The timeout also hid the real fault of that evening. An error had jumped over `release()`, and the lock stayed taken for ever. The repair for that was `with lock:`. So when you find a timeout on a lock, ask what it was added for. Then write it so that every way out is covered:
+
+```python
+def print_order(lines: list[str]) -> bool:
+    if not lock.acquire(timeout=5):
+        return False  # nothing was printed, and there is nothing to give back
+    try:
+        for line in lines:
+            printer.write(line)
+    finally:
+        lock.release()  # after an error, too
+    return True
+```
+
+And decide where an order goes that got `False`: onto a list that is tried again, and to a person who hears "the printer does not answer".
+
 ### Find it yourself
 
 Three complaints. For each, say which of the four questions finds it and what you would change. Then open the box.

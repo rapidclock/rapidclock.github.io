@@ -1229,6 +1229,48 @@ If the transfer then fails, the asker sends one more message, "give 50 back". Th
 
 **The question:** read the owner's loop and mark every `await` and every slow call. Each one is a place where the whole line stands. Can the owner decide quickly and leave the waiting to somebody else?
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Did I send the thing, or a copy of it?** An import reads a file of 1,050 prices and hands them to a writer thread in packs of 100. The table ends up with the last 50 prices, eleven times. No error is raised.
+
+Between two machines a message is copied, because it travels as bytes. Inside one program it is not. `box.put(batch)` puts the list itself into the queue, and the sender still holds it.
+
+```python
+# This one stands alone.
+import queue
+
+
+def packs(fresh_list: bool) -> list[list[int]]:
+    box: queue.Queue = queue.Queue()
+    batch: list[int] = []
+    for row in range(1, 8):
+        batch.append(row)
+        if len(batch) == 3:
+            box.put(batch)
+            if fresh_list:
+                batch = []  # the old list now belongs to the receiver
+            else:
+                batch.clear()  # empties the list that lies in the queue
+    box.put(batch)
+    return [box.get() for _ in range(3)]
+
+
+if __name__ == "__main__":
+    print("batch.clear():", packs(fresh_list=False))
+    print("batch = []:   ", packs(fresh_list=True))
+```
+
+```text
+batch.clear(): [[7], [7], [7]]
+batch = []:    [[1, 2, 3], [4, 5, 6], [7]]
+```
+
+With `clear()`, all three entries of the queue are one and the same list, and they show whatever the sender did to it last. A lock around the list does not help: the sender still empties it before the receiver's turn. The rule that helps is about ownership. **What has been put into a queue belongs to the receiver.** The sender makes a new list, or sends a copy (`box.put(list(batch))`), or sends something that can't be changed, such as a tuple.
+
+When a fault like this has run for weeks, the repair of the code is half of the work. The rows that were never written are still missing. Read the old files in again, in the order of their dates, in a way that can't add doubles (one row for each product, or remove the rows of those imports first), and compare the number of rows with the number of lines after every import from now on. That is the first look of [Carrying It Through](/distributed-systems/foundations/carrying-it-through/): what is here already?
+
 ### Find it yourself
 
 Three complaints. For each, say which question finds it and what you would change. Then open the box.
@@ -1271,7 +1313,7 @@ Three complaints. For each, say which question finds it and what you would chang
 
 ## Limits
 
-- **Copying costs.** A message is usually copied from sender to receiver. For large data, sharing memory under a lock can be much faster.
+- **Copying costs.** Between processes and machines, a message is copied from sender to receiver. For large data, sharing memory under a lock can be much faster. Inside one program, a queue hands over the object itself, and the sender has to let go of it: see [Did I send the thing, or a copy of it?](#more-pitfalls-in-short)
 - **A reply is no longer a return value.** Asking a question and getting the answer takes two messages and some bookkeeping to match them up.
 - **Harder to follow.** The path of one request is spread across several handlers and mailboxes, and a debugger's call stack shows only the current one.
 - **Order between senders is not defined.** Two messages from the same sender stay in order. Messages from different senders can arrive either way round.
