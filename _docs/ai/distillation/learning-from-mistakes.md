@@ -9,6 +9,7 @@ prereqs:
   - /ai/distillation/training-a-student/
   - /ai/transformers/sampling/
 next:
+  - /ai/distillation/sampling-the-student/
   - /ai/distillation/checking-the-working/
 papers:
   - agarwal-2023
@@ -253,7 +254,7 @@ A teacher can be another model, or the same model given extra evidence during tr
 
 ## Limits
 
-If the feedback contains the answer, evaluate again with that information withheld. Keep prompts and target tokens aligned when the teacher receives additional context. If you have only completed text and an answer checker, the [next workshop](/ai/distillation/checking-the-working/) builds a training set without requiring token probabilities.
+If the feedback contains the answer, evaluate again with that information withheld. Keep prompts and target tokens aligned when the teacher receives additional context. To test finite batches and different losses, [sample the student during training](/ai/distillation/sampling-the-student/). If you have only completed text and an answer checker, the [next workshop](/ai/distillation/checking-the-working/) builds a training set without requiring token probabilities.
 
 ## Check yourself
 

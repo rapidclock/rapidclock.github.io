@@ -842,6 +842,8 @@
       url: /ai/distillation/learning-from-hidden-states/
     - title: Learning from Mistakes
       url: /ai/distillation/learning-from-mistakes/
+    - title: "Sampling the Student During Training"
+      url: /ai/distillation/sampling-the-student/
     - title: "Workshop: Checking the Working"
       url: /ai/distillation/checking-the-working/
     - title: "Workshop: What Survived the Data Filter?"
