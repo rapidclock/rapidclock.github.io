@@ -962,6 +962,11 @@
       url: /math/exponentials-and-logarithms/mixed-practice/
     - title: "Paper Lab: Moore and Faloutsos"
       url: /math/exponentials-and-logarithms/paper-lab/
+  - title: "5 Advanced Algebra"
+    url: /math/advanced-algebra/
+    children:
+    - title: Sum and Product Notation
+      url: /math/advanced-algebra/sum-and-product-notation/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

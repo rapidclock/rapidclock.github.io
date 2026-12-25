@@ -8,6 +8,7 @@ columns:
   - { id: reading-and-reasoning, title: "2 Reading and Reasoning" }
   - { id: functions, title: "3 Functions" }
   - { id: exponentials-and-logarithms, title: "4 Exponentials and Logarithms" }
+  - { id: advanced-algebra, title: "5 Advanced Algebra" }
 routes:
   - id: all
     title: "Stage by stage"

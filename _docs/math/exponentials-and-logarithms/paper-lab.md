@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/exponentials-and-logarithms/mixed-practice/
 next:
-  - /math/exponentials-and-logarithms/
+  - /math/advanced-algebra/
 ---
 
 The first paper lab rebuilt numbers, the second an argument and the third a fit. This one reads plots. Each of the two papers rests on a straight line drawn on a logarithmic axis. The first line says that something doubles every year. The other lines say that the Internet obeys power laws. Every tool is from this stage: growth by a factor, the logarithm as the exponent you are looking for, equations with the unknown in the exponent, power laws, and above all [lesson 4.7](/math/exponentials-and-logarithms/log-scales/) on what a log axis shows and what it hides.
