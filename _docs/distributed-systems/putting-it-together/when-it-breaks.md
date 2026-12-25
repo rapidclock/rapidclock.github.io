@@ -196,6 +196,8 @@ What next? The halves from above. A few visitors are hit hard, and the others no
 
 </details>
 
+**A number that got better is a finding, too.** Ten workers read letters, and a letter takes ten seconds. One morning the average run takes 4.4 seconds, the line is gone, and the processors have less to do. Nobody has made anything faster, so take the average apart. In ten minutes there were 990 runs, which is 990 × 4.4 = 4,356 seconds of work. If a real run still takes 10 seconds and the others end at once, that is about 430 real letters and 560 runs that did nothing. In the same time 556 letters arrived, so about 130 are neither read nor in the line. An average that falls without a reason is a mix of two kinds of runs, and the new kind is failing fast. The look that decides is again "by what do they differ?": runs and failures for each worker. [One worker that fails within a moment](/distributed-systems/scaling/work-queues/#more-pitfalls-in-short) takes most of the work.
+
 ### Step 6: Is it working, or is it waiting?
 
 You have found the machine. A page takes three seconds there. What does the machine do in these three seconds? There are only two answers: it works, or it waits.

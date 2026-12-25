@@ -1351,6 +1351,66 @@ Count what taking 20 at once saves. One trip for each job costs 5 ms, and one tr
 
 The film needs two more things. It takes longer than the loan, so its worker has to say "still at it" every minute, or films get a line of their own with a longer loan. And ten films at once would keep all ten workers busy for twelve minutes. So films also get workers of their own, three of the ten, and somebody accepts that ten films then take about 48 minutes.
 
+**One worker fails within a moment. How many of the jobs does it get?** Ten workers read letters, ten seconds for each. A letter that has failed three times is set aside as hopeless. One morning the screen looks better than ever: the line is gone, a run takes 4.3 seconds on average, and the processors are at 72% where they were at 93%. In fact, more than one letter in five is being thrown out.
+
+One of the ten workers is broken, with a full disk, and fails on every letter within a tenth of a second. A healthy worker is busy for ten seconds with each letter. The broken one is free again at once, so whenever a letter arrives, the broken one is nearly always among the free ones. A failed letter goes back into the line, where the broken one is again the first to have time.
+
+```python
+# This one stands alone.
+import random
+
+BROKEN = 7  # this worker fails on every letter, within a tenth of a second
+
+
+def hour(stop_after: int | None) -> str:
+    rnd = random.Random(1)
+    line: list[int] = []  # for each waiting letter: how often it has failed
+    busy: dict[int, tuple[int, int]] = {}  # worker: (free again at, fails)
+    came = read = aside = runs = broken_runs = in_a_row = 0
+    for tick in range(36_000):  # an hour in steps of 0.1 s
+        if rnd.random() < 56 / 600:  # 56 letters a minute
+            line.append(0)
+            came += 1
+        for worker in [w for w in busy if busy[w][0] <= tick]:
+            fails = busy.pop(worker)[1]
+            runs += 1
+            if worker != BROKEN:
+                read += 1
+            else:
+                broken_runs += 1
+                in_a_row += 1
+                if fails == 2:
+                    aside += 1  # failed three times: "hopeless"
+                else:
+                    line.append(fails + 1)
+        stopped = stop_after is not None and in_a_row >= stop_after
+        free = [w for w in range(10) if w not in busy]
+        free = [w for w in free if not (w == BROKEN and stopped)]
+        rnd.shuffle(free)
+        for worker in free[: len(line)]:
+            needs = 1 if worker == BROKEN else 100
+            busy[worker] = (tick + needs, line.pop(0))
+    share = broken_runs / runs
+    return (f"{came} came, {read} read, {aside} set aside, "
+            f"{share:.0%} of all runs failed")
+
+
+if __name__ == "__main__":
+    print("now: ", hour(None))
+    print("rule:", hour(5))  # a worker stops after 5 failures in a row
+```
+
+```text
+now:  3386 came, 2576 read, 801 set aside, 57% of all runs failed
+rule: 3419 came, 3227 read, 0 set aside, 0% of all runs failed
+```
+
+A tenth of the workers takes more than half of the runs and spoils nearly a quarter of the letters, each of which was healthy. The second line is the same hour with one rule: a worker that fails five times in a row stops taking letters and calls for help.
+
+Three things follow. A letter is "hopeless" only after it has failed on *different* workers. The screen counts read letters and failures apart, with the failures by worker, and there is an alarm on the number that is set aside. And when all workers begin to fail, the cause is something that they share, such as a new version. Then they must not go through the line and set everything aside. They stop, leave the letters where they are without counting failures, call a person, and try a single letter now and then.
+
+The letters are not lost. They are in the table of those set aside, with the reason. Put back the ones that failed only because of the broken worker, with their count at zero, after that worker is out, and little by little: nine workers read 54 letters a minute while 56 arrive, so the line is growing again, and that is the honest number.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

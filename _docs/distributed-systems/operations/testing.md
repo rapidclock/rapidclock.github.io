@@ -1863,6 +1863,16 @@ The third line asks the database for a copy of itself. Every database has such a
 
 **The question:** "when was this last run for real, and what did we compare the result with?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The backup is from Sunday. What was done since then that must not be undone?** On Monday a customer asks for their data to be deleted, and it is. On Tuesday the database is put back from Sunday's backup after a fault. The customer's data is there again, and nobody knows.
+
+A restore takes back everything that happened after the backup: new customers and orders, which people notice, and also the things that were *removed*, which nobody notices. Deletions that the law demands, people who took their name off a list, a block on a stolen card.
+
+So a restore has a step after the data is back and before anybody is let in. Keep a list of deletions outside of this database, with a number and a date and no more, and **carry it out again after every restore**. For the rest, compare what was written between the backup and the fault, from the log, the mails or the requests, and decide about each kind. Then look for the other cases of those days, since the database itself no longer knows them. Put this step into the rehearsal of the restore, or it won't exist on the day.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
