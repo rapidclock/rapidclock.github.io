@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/identities-you-can-rebuild/
   - /math/trigonometry/the-unit-circle/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/trigonometric-equations/
 ---
 
 ## The problem

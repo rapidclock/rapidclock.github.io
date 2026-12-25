@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import math
 
 from . import F, close, page, rounds_to, sig
@@ -849,3 +850,182 @@ def _(a):
     for _ in range(12):
         home = turn(*home, 30)
     a("code", all(close(cordic(t)[0], cos(t), abs_=5e-7) and close(cordic(t)[1], sin(t), abs_=5e-7) for t in (30, 75, -50)) and rounds_to(math.prod(sqrt(1 + 4.0**-k) for k in range(24)), "1.646760258") and rounds_to(turn(120, 50, 30)[0], "78.92") and rounds_to(turn(120, 50, 30)[1], "103.30") and close(home[0], 120, abs_=1e-9) and close(home[1], 50, abs_=1e-9), says="stretch 1.646760258")
+
+
+# ----- 6.9 trigonometric equations -----
+
+
+def _zeros(fn, lo=0.0, hi=360.0, eps=2e-3):
+    """The places in [lo, hi) where fn is zero, to one decimal, from a scan in steps of 0.01."""
+    hit = [lo + i / 100 for i in range(round((hi - lo) * 100)) if abs(fn(lo + i / 100)) < eps]
+    groups = []
+    for x in hit:
+        if groups and x - groups[-1][-1] < 0.02:
+            groups[-1].append(x)
+        else:
+            groups.append([x])
+    if len(groups) > 1 and groups[0][0] == lo and hi - groups[-1][-1] < 0.02:
+        groups[0] = [x - (hi - lo) for x in groups.pop()] + groups[0]
+    return [round((g[0] + g[-1]) / 2, 1) + 0.0 for g in groups]
+
+
+def _crossings(fn, lo, hi, parts=20000):
+    """How often fn changes its sign between lo and hi."""
+    values = [fn(lo + (hi - lo) * (i + 0.5) / parts) for i in range(parts)]
+    return sum(1 for i in range(1, parts) if (values[i - 1] > 0) != (values[i] > 0))
+
+
+def _clock(t):
+    """Hours after midnight as a clock time."""
+    minutes = round(t * 60)
+    return f"{minutes // 60 % 24:02d}:{minutes % 60:02d}"
+
+
+@page(S + "trigonometric-equations/")
+def _(a):
+    rad, deg, pi, sqrt = math.radians, math.degrees, math.pi, math.sqrt
+    angles = (-250, -91, -20, 7, 35, 50, 130, 200, 250, 340, 415)
+    pairs = [(x, y) for x in angles for y in (-130, -40, 15, 25, 77, 160, 290)]
+
+    def sin(x):
+        return math.sin(rad(x))
+
+    def cos(x):
+        return math.cos(rad(x))
+
+    def tan(x):
+        return math.tan(rad(x))
+
+    def asin(x):
+        return deg(math.asin(x))
+
+    def acos(x):
+        return deg(math.acos(x))
+
+    def atan(x):
+        return deg(math.atan(x))
+
+    def tide(t):
+        return 3.0 + 2.0 * cos(28.8 * (t - 1.5))
+
+    def grid(lo, hi, step=0.25):
+        return [lo + i * step for i in range(round((hi - lo) / step) + 1)]
+
+    def away(x, *marks):
+        return all(abs(x - m) > 0.02 for m in marks)
+
+    # the opening
+    day = [1.5 + (107.46 + 360 * k) / 28.8 for k in (0, 1)] + [1.5 + (-107.46 + 360 * k) / 28.8 for k in (1, 2)]
+    a("opening", close(28.8 * 12.5, 360) and _all(((acos(-0.3), "107.46"), (107.46 / 28.8, "3.731"), (1.5 + 3.731, "5.231"), (tide(12), "4.07"), (tide(1.5), "5.0"), ((2.4 - 3.0) / 2.0, "-0.3"))) and [_clock(t) for t in sorted(day)] == ["05:14", "10:16", "17:44", "22:46"] and all(close(tide(t), 2.4, abs_=0.001) for t in day) and _crossings(lambda t: tide(t) - 2.4, 0, 24) == 4 and tide(10.5) > 2.4, says="by noon it stands at 4.07 m")
+    # Steps 2 and 3: the basic equations
+    a("basic", _all(((asin(0.8), "53.13"), (180 - 53.13, "126.87"), (asin(-0.3), "-17.46"), (180 + 17.46, "197.46"), (-17.46 + 360, "342.54"), (-107.46 + 360, "252.54"), (atan(2), "63.43"), (63.43 + 180, "243.43"), (sin(126.87), "0.8"), (cos(72.54), "0.3"), (sin(197.46), "-0.3"), (cos(252.54), "-0.3"), (tan(243.43), "2.00"))) and _zeros(lambda x: sin(x) - 0.8) == [53.1, 126.9] and _zeros(lambda x: sin(x) + 0.3) == [197.5, 342.5] and _zeros(lambda x: cos(x) + 0.3) == [107.5, 252.5] and _zeros(lambda x: tan(x) - 2) == [63.4, 243.4] and _zeros(lambda x: sin(x) - 1) == [90.0] and _zeros(lambda x: sin(x) + 1) == [270.0] and _zeros(sin) == [0.0, 180.0] and _zeros(lambda x: sin(x) - 1.2) == [], says="You do not have to learn the table.")
+    # Step 4: an angle in disguise
+    a("inner", _all(((1.5 + 107.46 / 28.8, "5.231"), (1.5 - 107.46 / 28.8, "-2.231"), (360 / 28.8, "12.5"))) and _zeros(lambda x: sin(3 * x) - 0.5) == [10.0, 50.0, 130.0, 170.0, 250.0, 290.0] and close(30 / 3, 10) and close(150 / 3, 50) and close(360 / 3, 120), says="Six solutions.")
+    # Step 5: the window
+    a("window", _all(((5.231 + 12.5, "17.731"), (5.231 + 25, "30.231"), (5.231 - 12.5, "-7.269"), (-2.231 + 12.5, "10.269"), (-2.231 + 25, "22.769"), (28.8 * 6.5, "187.2"), (3.0 + 2.0 * cos(187.2), "1.02"))) and [_clock(t) for t in (5.231, 10.269, 17.731, 22.769, -2.231 + 24)] == ["05:14", "10:16", "17:44", "22:46", "21:46"] and len(_zeros(lambda x: sin(5 * x) - 0.2)) == 10 and close(2 * 12.5, 25), says="Never assume that it starts at 0.")
+    # Step 6: algebra first
+    a("algebra", _zeros(lambda x: 2 * sin(x) ** 2 - sin(x) - 1) == [90.0, 210.0, 330.0] and _zeros(lambda x: 2 * cos(x) ** 2 + 3 * sin(x) - 3) == [30.0, 90.0, 150.0] and _zeros(lambda x: sin(2 * x) - sin(x)) == [0.0, 60.0, 180.0, 300.0] and all(close((2 * s + 1) * (s - 1), 2 * s * s - s - 1) and close((2 * s - 1) * (s - 1), 2 * s * s - 3 * s + 1) for s in (-0.7, 0.2, 0.5, 1.3)), says="one function of one angle on the left, a number on the right")
+    # Step 7: moves that lose and moves that invent
+    a("traps", _zeros(lambda x: 2 * cos(x) - 1) == [60.0, 300.0] and _zeros(lambda x: sin(x) - cos(x)) == [45.0, 225.0] and _zeros(lambda x: sin(x) + cos(x) - 1) == [0.0, 90.0] and _zeros(lambda x: sin(2 * x)) == [0.0, 90.0, 180.0, 270.0] and _zeros(lambda x: sin(x) + cos(x) + 1) == [180.0, 270.0] and all(close((sin(x) + cos(x)) ** 2, 1 + sin(2 * x), abs_=1e-12) for x in angles) and close(2 * sin(90), 2) and close(cos(90), 0, abs_=1e-12), says="So this equation has no solution.")
+    # Step 8: the same function on both sides
+    a("same", _zeros(lambda x: cos(3 * x) - cos(x)) == [0.0, 90.0, 180.0, 270.0] and _zeros(lambda x: sin(2 * x) - cos(x)) == [30.0, 90.0, 150.0, 270.0] and _zeros(lambda x: cos(x) * (2 * sin(x) - 1)) == [30.0, 90.0, 150.0, 270.0] and all(close(cos(x), sin(90 - x), abs_=1e-12) for x in angles), says="Two roads to one answer are a good check.")
+    # Step 9: inequalities
+    a("inequality", _all(((252.54 - 107.46, "145.08"), (145.08 / 28.8, "5.04"), (100 * 145.08 / 360, "40.3"), (107.46 + 360, "467.46"))) and all((tide(t) < 2.4) == (5.231 < t < 10.269 or 17.731 < t < 22.769) for t in grid(0, 24, 0.01) if away(t, 5.231, 10.269, 17.731, 22.769)) and all((sin(x) > 0.5) == (30 < x < 150) for x in grid(0, 360) if away(x, 30, 150)) and all((cos(x) > -0.3) == (-107.46 < x < 107.46) for x in grid(-180, 180) if away(x, -107.46, 107.46)) and all((tan(x) > 1) == (45 < x < 90 or 225 < x < 270) for x in grid(0, 360) if away(x, 45, 90, 225, 270)), says="solve the equation, mark the crossings, test one point in every stretch")
+    # Step 10: no algebra
+    seq = [1.0]
+    for _ in range(200):
+        seq.append(math.cos(seq[-1]))
+    in_degrees = 1.0
+    for _ in range(200):
+        in_degrees = cos(in_degrees)
+    a("fixed", _all(((math.cos(0.7), "0.7648"), (math.cos(0.8), "0.6967"), (math.cos(0.75), "0.7317"), (math.cos(0.725), "0.7485"), (math.cos(1), "0.54"), (seq[1], "0.5403"), (seq[2], "0.8576"), (seq[3], "0.6543"), (seq[4], "0.7935"), (seq[5], "0.7014"), (seq[-1], "0.7391"), (deg(0.7391), "42.35"), (in_degrees, "0.99985"))) and _crossings(lambda x: math.cos(x) - x, -20, 20) == 1 and math.cos(0.75) < 0.75 and math.cos(0.725) > 0.725, says="As an angle that is 42.35°.")
+    # the proof
+    a("proof", all(close(sin(x) - sin(y), 2 * cos((x + y) / 2) * sin((x - y) / 2), abs_=1e-12) and close(cos(x) - cos(y), -2 * sin((x + y) / 2) * sin((x - y) / 2), abs_=1e-12) and close(sin(x) * cos(y) - cos(x) * sin(y), sin(x - y), abs_=1e-12) and close(sin(x + y) - sin(x - y), 2 * cos(x) * sin(y), abs_=1e-12) for x, y in pairs), says="there is no third factor that could hide another solution")
+
+    # Example 1: the wiper
+    def blade(t):
+        return 55 - 55 * cos(240 * t)
+
+    a("ex1", _all(((-20 / 55, "-0.3636"), (acos(-0.3636), "111.32"), (111.32 / 240, "0.4638"), (360 / 240, "1.5"), (0.4638 + 1.5, "1.964"), (0.4638 + 3, "3.464"), (-0.4638 + 1.5, "1.036"), (-0.4638 + 3, "2.536"), (-0.4638 + 4.5, "4.036"), (1.036 - 0.464, "0.572"), (1.964 - 1.036, "0.928"), (0.572 + 0.928, "1.5"), (360 - 111.32, "248.68"), (248.68 - 111.32, "137.36"), (137.36 / 360, "0.382"), (240 * 0.4638, "111.31"), (cos(111.31), "-0.3634"), (55 + 55 * 0.3634, "74.99"), (blade(0.75), "110"))) and _crossings(lambda t: blade(t) - 75, 0, 4) == 5 and all(close(blade(t), 75, abs_=0.05) for t in (0.464, 1.036, 1.964, 2.536, 3.464)) and all(close(blade(t), 55, abs_=1e-9) for t in (0.375, 1.125, 1.875)) and sum(1 for t in grid(0, 1.5, 0.0005) if blade(t) > 75) / 3000 < 0.385, says="(a) 0.464 s, 1.036 s, 1.964 s, 2.536 s and 3.464 s. (b) 0.572 s and 0.928 s in turn.")
+
+    # Example 2: a tone and its octave
+    def octave(u):
+        return cos(u) + cos(2 * u)
+
+    a("ex2", _zeros(octave) == [60.0, 180.0, 300.0] and _all(((360 * 220 / 1000, "79.2"), (60 / 79.2, "0.758"), (180 / 79.2, "2.273"), (300 / 79.2, "3.788"), (360 / 79.2, "4.545"), (cos(170), "-0.9848"), (cos(340), "0.9397"), (-0.9848 + 0.9397, "-0.045"), (octave(190), "-0.045"), (2 * -1 - 1, "-3"))) and octave(50) > 0 > octave(70) and octave(290) < 0 < octave(310) and all(octave(u) <= 1e-12 for u in grid(150, 210)) and all(close(octave(u), (2 * cos(u) - 1) * (cos(u) + 1), abs_=1e-12) for u in angles), says="(b) At 0.758 ms, 2.273 ms and 3.788 ms.")
+
+    # Example 3: the weight on the spring
+    def weight(u):
+        return 3 * sin(u) + 4 * cos(u)
+
+    a("ex3", _zeros(lambda u: weight(u) - 4) == [0.0, 73.7] and _zeros(lambda u: 3 * sin(u) - 4 * cos(u) - 4) == [106.3, 180.0] and _all(((asin(0.96), "73.74"), (180 - 73.74, "106.26"), (3 * 0.96, "2.88"), (4 * 0.28, "1.12"), (2.88 + 1.12, "4"), (2.88 - 1.12, "1.76"), (weight(180), "-4"), (weight(106.26), "1.76"), (73.74 / 720, "0.1024"), (0.1024 + 0.5, "0.6024"), (106.26 / 720, "0.148"), (180 / 720, "0.25"), (cos(53.13), "0.6"), (sin(53.13), "0.8"), (126.87 - 53.13, "73.74"), (24 / 25, "0.96"))) and close(0.96**2 + 0.28**2, 1) and all(close(16 * (1 - s * s) - (4 - 3 * s) ** 2, -(25 * s * s - 24 * s)) for s in (-0.5, 0.3, 0.96)) and all(close(weight(u), 5 * sin(u + 53.13), abs_=1e-3) for u in angles) and max(weight(u) for u in grid(0, 360)) < 5.0001, says="(a) At 0.102 s, 0.5 s, 0.602 s and 1 s. (b) Twice.")
+
+    # problems
+    a(1, _zeros(lambda x: sin(x) - sqrt(3) / 2) == [60.0, 120.0] and _zeros(lambda x: cos(x) + 0.5) == [120.0, 240.0] and _zeros(lambda x: tan(x) + 1) == [135.0, 315.0] and _zeros(lambda x: sin(x) + 0.3) == [197.5, 342.5] and _zeros(lambda x: cos(x) - 1.2) == [] and _zeros(lambda x: sin(x) + 1) == [270.0] and _all(((asin(-0.3), "-17.46"), (180 + 17.46, "197.46"), (360 - 17.46, "342.54"), (sin(120), "0.866"), (cos(240), "-0.5"), (tan(315), "-1"), (sin(197.46), "-0.3"), (atan(-1), "-45"))), says="(a) 60° and 120°. (b) 120° and 240°. (c) 135° and 315°. (d) 197.46° and 342.54°.")
+    a(2, _zeros(lambda x: sin(2 * x) - 0.5) == [15.0, 75.0, 195.0, 255.0] and _zeros(lambda x: cos(3 * x - 30), 0, 180.01) == [40.0, 100.0, 160.0] and _zeros(lambda x: tan(x / 2) - 1, 0, 720) == [90.0, 450.0] and _zeros(lambda x: 2 * cos(x + 20) - 1) == [40.0, 280.0] and len(_zeros(lambda x: sin(4 * x) + 0.9)) == 8 and _zeros(lambda x: cos(x / 3) - 0.5) == [180.0] and _all(((sin(510), "0.5"), (3 * 160 - 30, "450"), (tan(225), "1"), (2 * cos(300), "1"))), says="(a) 15°, 75°, 195° and 255°. (b) 40°, 100° and 160°. (c) 90° and 450°. (d) 40° and 280°. (e) Eight, and one.")
+    a(3, _zeros(lambda x: 2 * cos(x) ** 2 - cos(x) - 1) == [0.0, 120.0, 240.0] and _zeros(lambda x: sin(x) ** 2 - sin(x)) == [0.0, 90.0, 180.0] and _zeros(lambda x: 2 * sin(x) ** 2 + 3 * cos(x) - 3) == [0.0, 60.0, 300.0] and _zeros(lambda x: tan(x) ** 2 - 3) == [60.0, 120.0, 240.0, 300.0] and _zeros(lambda x: cos(2 * x) + 3 * sin(x) - 2) == [30.0, 90.0, 150.0] and _zeros(lambda x: 2 * sin(x) ** 2 - 5 * sin(x) + 2) == [30.0, 150.0] and _all(((2 * 0.25 + 0.5 - 1, "0"), (2 * 0.75 + 1.5, "3"), (cos(60) + 3 * 0.5, "2"), (2 * 0.25 - 2.5 + 2, "0"))) and all(close((2 * s - 1) * (s - 2), 2 * s * s - 5 * s + 2) for s in (-1, 0.3, 2.5)), says="(a) 0°, 120° and 240°. (b) 0°, 90° and 180°. (c) 0°, 60° and 300°. (d) 60°, 120°, 240° and 300°.")
+    a(4, _zeros(lambda x: sin(3 * x) - sin(x)) == [0.0, 45.0, 135.0, 180.0, 225.0, 315.0] and _zeros(lambda x: cos(2 * x) - cos(x + 30)) == [30.0, 110.0, 230.0, 350.0] and _zeros(lambda x: sin(x) - cos(x)) == [45.0, 225.0] and _zeros(lambda x: tan(2 * x) - tan(x + 40)) == [40.0, 220.0] and _zeros(lambda x: sin(x) - cos(x) - 1) == [90.0, 180.0] and _all(((sin(135), "0.7071"), (sin(405), "0.7071"), (cos(220), "-0.766"), (cos(140), "-0.766"))) and close(tan(440), tan(80)) and close(tan(260), tan(80)) and all(close((sin(x) - cos(x)) ** 2, 1 - sin(2 * x), abs_=1e-12) for x in angles), says="(a) 0°, 45°, 135°, 180°, 225° and 315°. (b) 30°, 110°, 230° and 350°. (c) 45° and 225°. (d) 40° and 220°. (e) 90° and 180°.")
+    a(5, _all(((acos(-0.2), "101.54"), (360 - 101.54, "258.46"), (258.46 - 101.54, "156.92"), (tan(60), "1.73"), (tan(120), "-1.73"), (tan(240), "1.73"), (tan(20), "0.36"), (sqrt(0.5), "0.7071"))) and all((sin(x) >= 0.5) == (30 <= x <= 150) for x in grid(0, 360) if away(x, 30, 150)) and all((cos(x) < -0.2) == (101.54 < x < 258.46) for x in grid(0, 360) if away(x, 101.54, 258.46)) and all((tan(x) > 1) == (45 < x < 90 or 225 < x < 270) for x in grid(0, 360) if away(x, 45, 90, 225, 270)) and all((2 * sin(x) ** 2 < 1) == (x < 45 or 135 < x < 225 or x > 315) for x in grid(0, 360) if away(x, 45, 135, 225, 315)) and all((sin(2 * x) > 0) == (0 < x < 90 or 180 < x < 270) for x in grid(0, 360) if away(x, 0, 90, 180, 270, 360)) and all((2 * sin(x) ** 2 < 1) == (cos(2 * x) > 0) for x in grid(0, 360) if away(x, 45, 135, 225, 315)), says="(b) $$101.54° < x < 258.46°$$.")
+    start = datetime.date(2025, 1, 1)
+    dates = [(start + datetime.timedelta(days=n - 1)).strftime("%-d %B") for n in (103, 240, 12, 331)]
+
+    def length(d):
+        return 12.24 + 4.59 * sin(360 / 365 * (d - 80))
+
+    a(6, dates == ["13 April", "28 August", "12 January", "27 November"] and _all(((1.76 / 4.59, "0.38344"), (asin(0.38344), "22.55"), (180 - 22.55, "157.45"), (80 + 365 / 360 * 22.55, "102.86"), (80 + 365 / 360 * 157.45, "239.64"), (239.64 - 102.86, "136.8"), ((8 - 12.24) / 4.59, "-0.92375"), (asin(-0.92375), "-67.48"), (180 + 67.48, "247.48"), (80 + 365 / 360 * -67.48, "11.58"), (80 + 365 / 360 * 247.48, "330.92"), (11.58 + 365, "376.58"), (376.58 - 330.92, "45.7"), ((17 - 12.24) / 4.59, "1.037"), (12.24 + 4.59, "16.83"), (80 + 91.25, "171.25"), (171.25 - 102.86, "68.39"), (239.64 - 171.25, "68.39"), (sin(22.55), "0.3835"), (12.24 + 4.59 * 0.3835, "14.00"), (365 / 4, "91.25"))) and close(length(102.86), 14, abs_=0.01) and close(length(330.92), 8, abs_=0.01) and sum(1 for d in range(1, 366) if length(d) > 14) == 137 and sum(1 for d in range(1, 366) if length(d) < 8) in (45, 46), says="(a) About 13 April and 28 August. (b) About 137 days. (c) About 12 January and 27 November, and about 46 days. (d) Never.")
+    a(7, _all(((360 * 440 / 1000, "158.4"), (12 / 15, "0.8"), (asin(0.8), "53.13"), (180 - 53.13, "126.87"), (180 + 53.13, "233.13"), (360 - 53.13, "306.87"), (53.13 / 158.4, "0.335"), (126.87 / 158.4, "0.801"), (233.13 / 158.4, "1.472"), (306.87 / 158.4, "1.937"), (360 / 158.4, "2.273"), (126.87 - 53.13, "73.74"), (2 * 73.74 / 360, "0.41"), (12 / 12.5, "0.96"), (asin(0.96), "73.74"), (180 - 73.74, "106.26"), (106.26 - 73.74, "32.52"), (2 * 32.52 / 360, "0.181"), (233.13 - 53.13, "180"))) and close(sum(1 for u in grid(0, 360, 0.01) if abs(15 * sin(u)) > 12) / 36000, 0.4097, abs_=0.001) and close(sum(1 for u in grid(0, 360, 0.01) if abs(12.5 * sin(u)) > 12) / 36000, 0.1807, abs_=0.001) and all(abs(12 * sin(u)) <= 12 for u in grid(0, 360)), says="(b) 41%. (c) No. (d) About 18%, and it ends at 12 V.")
+    orders = {lam: [m for m in range(-9, 10) if abs(m * lam / 1666.7) <= 1] for lam in (532, 650)}
+    a(8, _all(((1e6 / 600, "1666.7"), (532 / 1666.7, "0.3192"), (asin(0.3192), "18.61"), (2 * 0.3192, "0.6384"), (asin(0.6384), "39.67"), (3 * 0.3192, "0.9576"), (asin(0.9576), "73.26"), (4 * 0.3192, "1.2768"), (tan(18.61), "0.3367"), (2.0 * 0.3367, "0.67"), (tan(39.67), "0.8293"), (2.0 * 0.8293, "1.66"), (tan(73.26), "3.3247"), (2.0 * 3.3247, "6.65"), (650 / 1666.7, "0.39"), (asin(0.39), "22.95"), (2 * 0.39, "0.78"), (asin(0.78), "51.26"), (3 * 0.39, "1.17"), (1e6 / 532, "1880"), (1666.7 / 532, "3.13"), (1666.7 / 650, "2.56"))) and len(orders[532]) == 7 and len(orders[650]) == 5 and orders[532][-1] == 3 and orders[650][-1] == 2, says="(b) Seven. (c) 0.67 m, 1.66 m and 6.65 m. (d) Five. (e) More than 1880.")
+    cands = [5.25 + 15 * k for k in range(10)]
+    a(9, _all(((360 * 2 / 30, "24"), (126 / 24, "5.25"), (360 / 24, "15"), (360 * 2 / 300, "2.4"), (47 / 2.4, "19.58"), (51 / 2.4, "21.25"), (2 / 2.4, "0.83"), (2 / 24, "0.083"), (7.5 * 2.4, "18"), (24 * 20.25, "486"), (486 - 360, "126"), (2.4 * 20.25, "48.6"), (360 / 2.4, "150"))) and cands[:4] == [5.25, 20.25, 35.25, 50.25] and [d for d in cands if 19.58 <= d <= 21.25] == [20.25] and all(close(24 * d % 360, 126) for d in cands), says="(b) From 19.58 m to 21.25 m. (c) 20.25 m.")
+
+    def bottom(x):
+        return cos(x) + 0.75 * sin(x)
+
+    a(10, _all(((40 * 9.81, "392.4"), (0.75 * 392.4, "294.3"), (294.3 / 1.2, "245.25"), (294.3 / 0.75, "392.4"), (0.75**2, "0.5625"), (1.2**2, "1.44"), (2 * 1.2 * 0.75, "1.8"), (1.8**2, "3.24"), (4 * 1.5625 * 0.44, "2.75"), (sqrt(3.24 - 2.75), "0.7"), (2 * 1.5625, "3.125"), ((1.8 + 0.7) / 3.125, "0.8"), ((1.8 - 0.7) / 3.125, "0.352"), (asin(0.8), "53.13"), (asin(0.352), "20.61"), (cos(20.61), "0.936"), (0.75 * 0.352, "0.264"), (0.936 + 0.264, "1.2"), (0.6 + 0.75 * 0.8, "1.2"), (0.8 + 0.75 * 0.6, "1.25"), (294.3 / 1.25, "235.4"), (tan(36.87), "0.75"), (acos(0.96), "16.26"), (36.87 + 16.26, "53.13"), (36.87 - 16.26, "20.61"), (53.13 - 36.87, "16.26"), (180 - 53.13, "126.87"), (180 - 20.61, "159.39"), (cos(36.87), "0.8"), (sin(36.87), "0.6"), (1.2 / 1.25, "0.96"))) and _zeros(lambda x: bottom(x) - 1.2, 0, 90) == [20.6, 53.1] and close(bottom(126.87), 0, abs_=1e-3) and all(close(bottom(x), 1.25 * cos(x - 36.87), abs_=1e-4) for x in angles) and all((294.3 / bottom(x) < 245.25) == (20.61 < x < 53.13) for x in grid(0, 90) if away(x, 20.61, 53.13)) and max(bottom(x) for x in grid(0, 90, 0.01)) < 1.25 + 1e-9, says="(b) At 20.61° and at 53.13°. (c) Between those two angles. (d) At 36.87°, with 235.4 N.")
+    a(11, _zeros(lambda x: cos(2 * x) - 0.5) == [30.0, 150.0, 210.0, 330.0] and _zeros(lambda x: 2 * sin(x) * cos(x) - cos(x)) == [30.0, 90.0, 150.0, 270.0] and _zeros(lambda x: cos(x) - sin(x) - 1) == [0.0, 270.0] and all((cos(x) > 0.5) == (x < 60 or x > 300) for x in grid(0, 360) if away(x, 60, 300)) and _all(((cos(300), "0.5"), (cos(90) - sin(90), "-1"), (cos(180) - sin(180), "-1"), (cos(270) - sin(270), "1"), (cos(180), "-1"), (300 - 60, "240"), (360 / 3, "120"))), says="(a) 30°, 150°, 210° and 330°. (b) 30°, 90°, 150° and 270°. (c) 0° and 270°.")
+
+    def gap(x):
+        return math.sin(x) - x / 10
+
+    lo, hi = 2.8, 2.9
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if gap(mid) > 0 else (lo, mid)
+    a(12, _crossings(gap, -12, 12, 24001) == 7 and _all(((pi, "3.14"), (2 * pi, "6.28"), (3 * pi, "9.42"), (4 * pi, "12.57"), (pi / 10, "0.31"), (2 * pi / 10, "0.63"), (2.5 * pi, "7.85"), (2.5 * pi / 10, "0.79"), (3 * pi / 10, "0.94"), (math.sin(2.8), "0.3350"), (math.sin(2.9), "0.2392"), (math.sin(2.85), "0.2875"), (math.sin(2.875), "0.2634"), (math.sin(2.86), "0.2779"), (lo, "2.85"), (math.sin(1), "0.8415"), (1 + 0.2056 * 0.8415, "1.1730"), (math.sin(1.1730), "0.9219"), (1 + 0.2056 * 0.9219, "1.1895"), (math.sin(1.1895), "0.9282"), (1 + 0.2056 * 0.9282, "1.1908"), (math.sin(1.1908), "0.9287"), (1 + 0.2056 * 0.9287, "1.1909"), (math.sin(1.1909), "0.9287"), (deg(1.1909), "68.23"), (deg(1), "57.30"), (0.2056 * 57.30, "11.78"), (0.2056 * 0.9287, "0.1909"), (1.1909 - 0.1909, "1.0000"))) and gap(2.8) > 0 > gap(2.9) and gap(2.85) > 0 > gap(2.86) and gap(2.875) < 0 and gap(7.0) < 0 < gap(7.1) and gap(8.4) > 0 > gap(8.5), says="(a) Seven. (b) 2.85. (c) E = 1.1909, or 68.23°.")
+
+    def samples(f, count=17):
+        return [sin(45 * f * n) for n in range(count)]
+
+    def same(p, q):
+        return all(close(x, y, abs_=1e-9) for x, y in zip(p, q, strict=True))
+
+    one = samples(1)
+    a(13, all(same(samples(1 + 8 * k), one) for k in range(5)) and all(close(samples(3 + 8 * k)[1], one[1], abs_=1e-9) and not same(samples(3 + 8 * k), one) for k in range(5)) and all(same(samples(7 + 8 * k), [-v for v in one]) for k in range(5)) and not same(samples(5), [-v for v in one]) and [f / 100 for f in range(400) if same(samples(f / 100), one)] == [1.0] and _all(((sin(270), "-1"), (sin(810), "1"), (sin(945), "-0.7071"), (sin(225), "-0.7071"), (-sin(135), "-0.7071"), (sin(1215), "0.7071"), (45 * 21, "945"), (45 * 27, "1215"), (180 - 45, "135"))), says="(d) $$f = 7 + 8k$$: 7 Hz, 15 Hz, 23 Hz and so on. (e) Only 1 Hz.")
+
+    # the paper: Boyer, Brassard, Hoyer and Tapp 1996
+    def rule(n, steps):
+        k = ell = 1 / sqrt(n)
+        out = []
+        for _ in range(steps + 1):
+            out.append((k, ell))
+            k, ell = ((n - 2) * k + 2 * (n - 1) * ell) / n, ((n - 2) * ell - 2 * k) / n
+        return out
+
+    th = asin(0.25)
+    shown = ("14.48", "43.43", "72.39", "101.34", "130.30", "159.25", "188.21")
+    chance = ("0.0625", "0.473", "0.908", "0.961", "0.582", "0.125", "0.020")
+    formula_ok = all(close(k, sin((2 * j + 1) * asin(1 / sqrt(n))), abs_=1e-9) and close(ell, cos((2 * j + 1) * asin(1 / sqrt(n))) / sqrt(n - 1), abs_=1e-9) for n in (4, 16, 64, 1024) for j, (k, ell) in enumerate(rule(n, 30)))
+    lemma_ok = all(close(sum(sin((2 * j + 1) * asin(1 / sqrt(n))) ** 2 for j in range(m)) / m, 0.5 - sin(4 * m * asin(1 / sqrt(n))) / (4 * m * sin(2 * asin(1 / sqrt(n)))), abs_=1e-9) for n in (16, 64, 1000) for m in (1, 4, 9))
+    big, four = asin(1 / 1024), asin(1 / 512)
+    a("paper", formula_ok and lemma_ok and rounds_to(th, "14.4775") and all(rounds_to((2 * j + 1) * 14.4775, s) and rounds_to(sin((2 * j + 1) * th) ** 2, c) for j, (s, c) in enumerate(zip(shown, chance, strict=True))) and _all(((14 / 16 * 0.25 + 30 / 16 * 0.25, "0.6875"), (14 / 16 * 0.25 - 2 / 16 * 0.25, "0.1875"), (0.6875**2, "0.473"), (2 * th, "28.96"), (90 / (2 * th) - 0.5, "2.61"), (180 / (2 * th), "6.22"), (2.61 + 6.22, "8.8"), (2.61 + 2 * 6.22, "15.0"), (45 / 14.4775, "3.11"), (big, "0.055953"), (45 / 0.055953, "804.2"), (1609 * 0.055953, "90.03"), (3217 * 0.055953, "180.00"), (four, "0.111906"), (1609 * 0.111906, "180.057"), (sin(0.057) ** 2 * 1e8, "99"), ((0.0625 + 0.473 + 0.908 + 0.961) / 4, "0.601"), (-sin(16 * th), "0.7841"), (sin(2 * th), "0.4841"), (0.5 + 0.7841 / (16 * 0.4841), "0.601"), (2 * 804 + 1, "1609"), (2 * 1608 + 1, "3217"), (1 / 16, "0.0625"))) and sin(13 * th) ** 2 < 1 / 16 and math.floor(45 / th) == 3 and math.floor(45 / big) == 804 and sin(1609 * four) ** 2 < 1e-6 and sin(3217 * big) ** 2 < 1e-6 and close(2**20, 1024**2), says="less than one in a million")
+
+    # the code section
+    found = []
+    for angle, word in ((107.46, "opens"), (-107.46, "closes")):
+        for k in range(-1, 6):
+            t = 1.5 + (angle + 360 * k) * 12.5 / 360
+            if 0 <= t < 48:
+                found.append((t, word))
+    board = [f"day {int(t // 24) + 1}  {_clock(t)} {word}" for t, word in sorted(found)]
+    a("code", board == ["day 1  05:14 opens", "day 1  10:16 closes", "day 1  17:44 opens", "day 1  22:46 closes", "day 2  06:14 opens", "day 2  11:16 closes", "day 2  18:44 opens", "day 2  23:46 closes"] and [f"{k * k:.4f}" for k, _ in rule(16, 6)] == ["0.0625", "0.4727", "0.9084", "0.9613", "0.5817", "0.1255", "0.0204"], says="day 2  23:46 closes")

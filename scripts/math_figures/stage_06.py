@@ -2467,3 +2467,410 @@ def _():
     f.text(ox + k - 36, oy - 46, "radius 1", "muted", 11.5, "end")
     f.text(ox + 1.6457 * k * 0.99 + 8, oy - 1.6457 * k * 0.139 - 4, "radius 1.6457", "muted", 11.5, "start")
     return f
+
+
+# ----- 6.9 trigonometric equations -----
+
+
+def _tide(t):
+    """The water height of lesson 6.9 in metres, t hours after midnight."""
+    return 3.0 + 2.0 * _cos(28.8 * (t - 1.5))
+
+
+def _ring(f, x, y, colour="warn"):
+    """A ring round a point, to single it out."""
+    f.circle(x, y, 9.5, colour, None, 1.7)
+
+
+def _pair(f, cx, first, second):
+    """Two legend entries under a circle: the calculator's angle and the second one."""
+    f.dot(cx - 62, 242, "path", 4)
+    f.text(cx - 53, 242, first, "path", 12.5, "start", bold=True)
+    f.dot(cx - 14, 242, "compare", 4)
+    f.text(cx - 5, 242, second, "compare", 12.5, "start", bold=True)
+
+
+def _degree_ticks(ax, xs, bottom, ys, left):
+    """Angle labels below the box and plain numbers to its left."""
+    for v in xs:
+        ax.label(v, bottom, _minus(v) + "°", "muted", 11, dy=14)
+    for v in ys:
+        ax.label(left, v, _minus(v), "muted", 11, "end", dx=-8)
+
+
+@figure("teq-causeway")
+def _():
+    f = Fig(660, 326, "A graph of the water height over 24 hours: a wave between 1 and 5 metres with its high points at 01:30 and 14:00. A dashed line marks the road at 2.4 metres. The wave passes the line at 05:14, 10:16, 17:44 and 22:46, and the two stretches where the water is below the road are shaded.")
+    ax = Axes(f, (72, 26, 540, 226), (0, 24), (0, 6), grid=(3, 1), ticks=(3, 1), xname="", yname="", tick_labels=False)
+    for v in range(0, 25, 3):
+        ax.label(v, 0, f"{v:02d}:00", "muted", 11, dy=14)
+    for v in range(1, 7):
+        ax.label(0, v, f"{v} m", "muted", 11, "end", dx=-8)
+    for a, b in ((5.231, 10.269), (17.731, 22.769)):
+        pts = [(a + (b - a) * i / 40, _tide(a + (b - a) * i / 40)) for i in range(41)]
+        ax.area(pts, "done")
+        ax.label((a + b) / 2, 1.75, "road open", "done", 12, bold=True)
+    ax.seg(0, 2.4, 24, 2.4, "warn", 1.5, dash=True)
+    ax.plot(_tide, "path", 2.8, domain=(0, 24))
+    ax.label(0, 2.4, "road, 2.4 m", "warn", 12, "start", dx=6, dy=13)
+    for t, name, dx, anchor in ((5.231, "05:14", -8, "end"), (10.269, "10:16", 8, "start"), (17.731, "17:44", -8, "end"), (22.769, "22:46", 8, "start")):
+        ax.dot(t, 2.4, "ink")
+        ax.label(t, 2.4, name, "ink", 12, anchor, dx=dx, dy=14, bold=(name == "05:14"))
+    ax.label(1.5, 5.0, "high water 01:30", "path", 12, "start", dx=-16, dy=-13)
+    f.text(342, 304, "time of day", "muted", 12)
+    return f
+
+
+@figure("teq-crossings")
+def _():
+    f = Fig(660, 312, "A cosine wave from minus 360 to 720 degrees with a dashed level line at minus 0.3. The wave meets the line six times. Three of the meeting points, one period apart, are marked in one colour, and the three others in a second colour.")
+    ax = Axes(f, (72, 26, 540, 200), (-360, 720), (-1.3, 1.3), grid=(90, 0.5), ticks=(180, 0.5), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(-360, 721, 180), -1.3, (-1, 1), -360)
+    ax.seg(-360, -0.3, 720, -0.3, "warn", 1.5, dash=True)
+    ax.plot(_cos, "ink", 2.4, domain=(-360, 720))
+    ax.label(720, -0.3, "−0.3", "warn", 12, "start", dx=6)
+    for k in (-1, 0, 1):
+        ax.dot(107.46 + 360 * k, -0.3, "path")
+        ax.dot(-107.46 + 360 * (k + 1), -0.3, "compare")
+    ax.label(107.46, -0.3, "107.46°", "path", 12, "end", dx=-9, dy=-12, bold=True)
+    ax.label(252.54, -0.3, "252.54°", "compare", 12, "start", dx=9, dy=-12, bold=True)
+    y = ax.Y(-1.06)
+    f.line(ax.X(107.46), y, ax.X(467.46), y, "path", 1.3, arrow=True)
+    f.line(ax.X(467.46), y, ax.X(107.46), y, "path", 1.3, arrow=True)
+    ax.label(287.46, -1.06, "+ 360°", "path", 11.5, dy=-9, bold=True)
+    f.dot(150, 278, "path")
+    f.text(162, 278, "107.46° + 360° k: on the way down", "path", 12.5, "start")
+    f.dot(150, 298, "compare")
+    f.text(162, 298, "−107.46° + 360° k: on the way up", "compare", 12.5, "start")
+    return f
+
+
+@figure("teq-circles")
+def _():
+    f = Fig(660, 300, "Three unit circles. In the first a level line meets the circle in two points at equal heights, at the angles x1 and 180 degrees minus x1. In the second an upright line meets it in two points, one above the other, at x1 and minus x1. In the third a line through the centre meets it in two opposite points, at x1 and x1 plus 180 degrees.")
+    r, cy = 80, 132
+    # the sine: a level line
+    cx = 112
+    _unit(f, cx, cy, r, 16, names=False)
+    hy = cy - 0.6 * r
+    f.line(cx - r - 14, hy, cx + r + 14, hy, "warn", 1.6)
+    for deg, colour in ((36.87, "path"), (143.13, "compare")):
+        px, py = _at(cx, cy, r, deg)
+        f.line(cx, cy, px, py, colour, 1.8)
+        f.dot(px, py, colour)
+    f.arc(cx, cy, 26, 0, 36.87, "path", 1.4)
+    f.text(cx + 7, hy - 10, "c", "warn", 12.5, "start", bold=True)
+    _pair(f, cx, "x₁", "180° − x₁")
+    f.text(cx, 266, "sin x = c", "ink", 14, bold=True)
+    f.text(cx, 285, "mirror images left and right", "muted", 11.5)
+    # the cosine: an upright line
+    cx = 330
+    _unit(f, cx, cy, r, 16, names=False)
+    vx = cx + 0.5 * r
+    f.line(vx, cy - r - 14, vx, cy + r + 14, "warn", 1.6)
+    for deg, colour in ((60, "path"), (-60, "compare")):
+        px, py = _at(cx, cy, r, deg)
+        f.line(cx, cy, px, py, colour, 1.8)
+        f.dot(px, py, colour)
+    f.arc(cx, cy, 26, 0, 60, "path", 1.4)
+    f.text(vx + 7, cy + 13, "c", "warn", 12.5, "start", bold=True)
+    _pair(f, cx, "x₁", "−x₁")
+    f.text(cx, 266, "cos x = c", "ink", 14, bold=True)
+    f.text(cx, 285, "mirror images above and below", "muted", 11.5)
+    # the tangent: a line through the centre
+    cx = 548
+    _unit(f, cx, cy, r, 16, names=False)
+    ax_, ay_ = _at(cx, cy, r + 16, 36.87)
+    bx_, by_ = _at(cx, cy, r + 16, 216.87)
+    f.line(bx_, by_, ax_, ay_, "warn", 1.6)
+    for deg, colour in ((36.87, "path"), (216.87, "compare")):
+        px, py = _at(cx, cy, r, deg)
+        f.dot(px, py, colour)
+    f.arc(cx, cy, 28, 0, 36.87, "path", 1.4)
+    f.text(ax_ - 4, ay_ - 24, "slope c", "warn", 12, "end", bold=True)
+    _pair(f, cx, "x₁", "x₁ + 180°")
+    f.text(cx, 266, "tan x = c", "ink", 14, bold=True)
+    f.text(cx, 285, "opposite points", "muted", 11.5)
+    return f
+
+
+@figure("teq-inner")
+def _():
+    f = Fig(660, 292, "The graph of the sine of 3 x from 0 to 360 degrees: three full waves. A dashed level line at 0.5 meets it at 10, 50, 130, 170, 250 and 290 degrees. The points at 10 and 50 degrees are ringed.")
+    ax = Axes(f, (72, 30, 540, 208), (0, 360), (-1.3, 1.3), grid=(30, 0.5), ticks=(90, 0.5), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(0, 361, 90), -1.3, (-1, 1), 0)
+    ax.seg(0, 0.5, 360, 0.5, "warn", 1.5, dash=True)
+    ax.plot(lambda x: _sin(3 * x), "ink", 2.4, domain=(0, 360), samples=600)
+    for x, colour in ((10, "path"), (130, "path"), (250, "path"), (50, "compare"), (170, "compare"), (290, "compare")):
+        ax.dot(x, 0.5, colour)
+        ringed = x in (10, 50)
+        side = -1 if (colour == "path") != ringed else 1
+        ax.label(x, 0.5, f"{x}°", colour, 11.5, dy=24 if ringed else -14, dx=14 * side, bold=True)
+    _ring(f, ax.X(10), ax.Y(0.5))
+    _ring(f, ax.X(50), ax.Y(0.5))
+    ax.label(360, 0.5, "0.5", "warn", 12, "start", dx=6)
+    f.dot(208, 274, "path")
+    f.text(219, 274, "10° + 120° k", "path", 12.5, "start")
+    f.dot(368, 274, "compare")
+    f.text(379, 274, "50° + 120° k", "compare", 12.5, "start")
+    return f
+
+
+@figure("teq-squared")
+def _():
+    f = Fig(660, 300, "The graph of sine x plus cosine x from 0 to 360 degrees, a wave between about minus 1.41 and 1.41. A dashed line at 1 meets it at 0, 90 and 360 degrees, marked with filled dots. A second dashed line at minus 1 meets it at 180 and 270 degrees, marked with hollow dots.")
+    ax = Axes(f, (72, 26, 540, 222), (0, 360), (-1.7, 1.7), grid=(45, 0.5), ticks=(90, 1), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(0, 361, 90), -1.7, (-1, 1), 0)
+    ax.seg(0, 1, 360, 1, "done", 1.5, dash=True)
+    ax.seg(0, -1, 360, -1, "warn", 1.5, dash=True)
+    ax.plot(lambda x: _sin(x) + _cos(x), "ink", 2.5, domain=(0, 360))
+    for x in (0, 90, 360):
+        ax.dot(x, 1, "done")
+    for x in (180, 270):
+        ax.dot(x, -1, "warn", hollow=True)
+    ax.label(250, 1, "level 1: the equation", "done", 12, dy=-11, bold=True)
+    ax.label(0, -1, "level −1: let in by the squaring", "warn", 12, "start", dx=8, dy=-11, bold=True)
+    ax.label(180, -1, "180°", "warn", 11.5, "start", dx=9, dy=-12)
+    ax.label(270, -1, "270°", "warn", 11.5, "end", dx=-9, dy=-12)
+    ax.label(90, 1, "90°", "done", 11.5, "start", dx=8, dy=-11)
+    ax.label(42, 1.42, "sin x + cos x", "ink", 12.5, "start", dx=8, dy=-8)
+    return f
+
+
+@figure("teq-ineq")
+def _():
+    f = Fig(660, 300, "On the left, a sine wave from 0 to 360 degrees with a dashed level line at 0.5. The part of the wave above the line, from 30 to 150 degrees, is shaded, and a thick bar on the axis marks that stretch. Test points at 90 and at 270 degrees are marked. On the right, a unit circle with the same level line and the arc above it drawn thick.")
+    ax = Axes(f, (58, 28, 372, 208), (0, 360), (-1.3, 1.3), grid=(30, 0.5), ticks=(90, 0.5), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(0, 361, 90), -1.3, (-1, 1), 0)
+    pts = [(30 + 120 * i / 40, _sin(30 + 120 * i / 40)) for i in range(41)]
+    ax.area(pts, "done")
+    ax.seg(0, 0.5, 360, 0.5, "warn", 1.5, dash=True)
+    ax.plot(_sin, "ink", 2.4, domain=(0, 360))
+    ax.seg(30, 0, 150, 0, "done", 5)
+    ax.dot(30, 0.5, "ink")
+    ax.dot(150, 0.5, "ink")
+    ax.label(30, 0.5, "30°", "ink", 11.5, "end", dx=-7, dy=-11)
+    ax.label(150, 0.5, "150°", "ink", 11.5, "start", dx=7, dy=-11)
+    ax.dot(90, 1, "done")
+    ax.label(90, 1, "test 90°: 1, above", "done", 11.5, "start", dx=9, dy=-9)
+    ax.dot(270, -1, "warn", hollow=True)
+    ax.label(270, -1, "test 270°: −1, below", "warn", 11.5, dy=17)
+    f.text(244, 276, "30° < x < 150°", "done", 13, bold=True)
+    cx, cy, r = 548, 130, 82
+    _unit(f, cx, cy, r, 14, names=False)
+    hy = cy - 0.5 * r
+    f.line(cx - r - 12, hy, cx + r + 12, hy, "warn", 1.5, dash=True)
+    f.arc(cx, cy, r, 30, 150, "done", 5)
+    for deg in (30, 150):
+        px, py = _at(cx, cy, r, deg)
+        f.dot(px, py, "ink")
+    f.text(cx + 78, hy + 13, "30°", "ink", 11.5, "start")
+    f.text(cx - 78, hy + 13, "150°", "ink", 11.5, "end")
+    f.text(cx, 276, "the arc above the line", "done", 12.5, bold=True)
+    return f
+
+
+@figure("teq-fixed")
+def _():
+    f = Fig(660, 336, "A graph with the falling curve of the cosine and the rising line y equals x, for x from 0 to 1.2 in radians. They cross at 0.7391. A path of upright and level steps starts at x equals 1 and winds inwards round the crossing. Beside the graph the values 1, 0.5403, 0.8576, 0.6543, 0.7935 and 0.7014 are listed.")
+    ax = Axes(f, (64, 22, 300, 270), (0, 1.2), (0, 1.2), grid=(0.2, 0.2), ticks=(0.2, 0.2), xname="", yname="", tick_labels=False)
+    for v in (0.2, 0.4, 0.6, 0.8, 1.0):
+        ax.label(v, 0, show(v), "muted", 11, dy=14)
+        ax.label(0, v, show(v), "muted", 11, "end", dx=-8)
+    ax.plot(lambda x: x, "muted", 1.8, domain=(0, 1.2))
+    ax.plot(math.cos, "path", 2.8, domain=(0, 1.2))
+    x = 1.0
+    ax.seg(x, 0, x, math.cos(x), "warn", 1.3)
+    for _i in range(9):
+        y = math.cos(x)
+        ax.seg(x, y, y, y, "warn", 1.3)
+        ax.seg(y, y, y, math.cos(y), "warn", 1.3)
+        x = y
+    ax.dot(0.7391, 0.7391, "ink")
+    ax.label(0.7391, 0.7391, "0.7391", "ink", 12.5, "start", dx=12, dy=2, bold=True)
+    ax.label(0.16, 1.0, "y = cos x", "path", 12.5, "start", dy=-12, bold=True)
+    ax.label(1.08, 1.08, "y = x", "muted", 12.5, "end", dx=-10)
+    ax.label(1.0, 0, "start", "warn", 11.5, dy=27)
+    f.text(214, 322, "x in radians", "muted", 12)
+    lx = 410
+    f.text(lx, 60, "Press the cosine key again and again:", "ink", 12.5, "start", bold=True)
+    values = ("1", "0.5403", "0.8576", "0.6543", "0.7935", "0.7014", "0.7640", "0.7221")
+    for i, v in enumerate(values):
+        f.text(lx + 10, 88 + 22 * i, v, "warn" if i == 0 else "ink", 12.5, "start", mono=True)
+    f.text(lx + 10, 88 + 22 * len(values), "…", "ink", 12.5, "start")
+    f.text(lx + 10, 110 + 22 * len(values), "0.7391", "ink", 12.5, "start", bold=True, mono=True)
+    f.text(lx + 76, 110 + 22 * len(values), "and it stays there", "muted", 12, "start")
+    return f
+
+
+@figure("teq-wiper")
+def _():
+    f = Fig(660, 318, "On the left, the sweep of a wiper blade as a sector from 0 to 110 degrees, with the blade drawn part of the way and a small camera at 75 degrees. On the right, a graph of the blade's angle over 4 seconds: a wave between 0 and 110 degrees with a dashed line at 75 degrees. The wave passes the line at 0.464, 1.036, 1.964, 2.536 and 3.464 seconds, with gaps of 0.572 and 0.928 seconds in turn.")
+    px, py, r = 100, 250, 150
+    f.arc(px, py, r, 0, 110, "muted", 1.3, fill="active")
+    f.line(px, py, px + r, py, "muted", 1.3)
+    ex, ey = _at(px, py, r, 110)
+    f.line(px, py, ex, ey, "muted", 1.3)
+    bx, by = _at(px, py, r, 38)
+    f.line(px, py, bx, by, "ink", 4)
+    cxm, cym = _at(px, py, 112, 75)
+    gx, gy = _at(px, py, r + 6, 75)
+    f.line(px, py, gx, gy, "warn", 1.4, dash=True)
+    f.rect(cxm - 9, cym - 7, 18, 14, "warn", "solid-warn", 1.2, r=3)
+    f.dot(px, py, "ink", 4)
+    f.text(px + r + 4, py + 14, "0°, parked", "muted", 11.5, "end")
+    f.text(ex - 6, ey - 9, "110°", "muted", 11.5)
+    f.text(gx + 6, gy - 9, "camera, 75°", "warn", 12, "start", bold=True)
+    f.text(bx + 8, by + 2, "blade", "ink", 12, "start")
+    ax = Axes(f, (322, 30, 300, 214), (0, 4), (0, 120), grid=(0.5, 30), ticks=(1, 30), xname="", yname="", tick_labels=False)
+    for v in range(5):
+        ax.label(v, 0, f"{v} s", "muted", 11, dy=14)
+    for v in (30, 60, 90, 120):
+        ax.label(0, v, f"{v}°", "muted", 11, "end", dx=-7)
+    ax.seg(0, 75, 4, 75, "warn", 1.5, dash=True)
+    ax.plot(lambda t: 55 - 55 * _cos(240 * t), "ink", 2.4, domain=(0, 4), samples=500)
+    for t in (0.4638, 1.9638, 3.4638):
+        ax.dot(t, 75, "path")
+    for t in (1.0362, 2.5362):
+        ax.dot(t, 75, "compare")
+    ax.label(0.75, 75, "0.572 s", "path", 11, dy=13)
+    ax.label(1.5, 75, "0.928 s", "compare", 11, dy=13)
+    ax.label(2.25, 75, "0.572 s", "path", 11, dy=13)
+    ax.label(3.0, 75, "0.928 s", "compare", 11, dy=13)
+    f.dot(332, 286, "path")
+    f.text(343, 286, "on the way out", "path", 12, "start")
+    f.dot(476, 286, "compare")
+    f.text(487, 286, "on the way back", "compare", 12, "start")
+    return f
+
+
+@figure("teq-octave")
+def _():
+    f = Fig(660, 300, "The graph of cosine u plus cosine 2 u from 0 to 360 degrees. It starts at 2, passes through zero at 60 degrees, dips to about minus 1.1, rises to touch zero at 180 degrees without passing it, dips again, passes through zero at 300 degrees and returns to 2.")
+    ax = Axes(f, (72, 26, 540, 214), (0, 360), (-1.5, 2.3), grid=(30, 0.5), ticks=(60, 1), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(0, 361, 60), -1.5, (-1, 1, 2), 0)
+    ax.seg(0, 0, 360, 0, "muted", 1.4)
+    ax.plot(lambda u: _cos(u) + _cos(2 * u), "path", 2.8, domain=(0, 360))
+    ax.dot(60, 0, "ink")
+    ax.dot(300, 0, "ink")
+    ax.dot(180, 0, "warn", hollow=True)
+    ax.label(60, 0, "passes: 0.758 ms", "ink", 12, "start", dx=10, dy=-12, bold=True)
+    ax.label(300, 0, "passes: 3.788 ms", "ink", 12, "end", dx=-10, dy=-12, bold=True)
+    ax.label(180, 0, "touches: 2.273 ms", "warn", 12, dy=-16, bold=True)
+    f.text(342, 284, "the angle u; one period lasts 4.545 ms", "muted", 12)
+    return f
+
+
+@figure("teq-spring")
+def _():
+    f = Fig(660, 312, "A graph over one swing, the angle u from 0 to 360 degrees. A solid wave between minus 5 and 5 starts at 4, rises to 5, and meets the dashed level 4 again at 73.74 degrees and at 360 degrees: filled dots. A second, dashed wave meets the level 4 at 106.26 and at 180 degrees: hollow dots.")
+    ax = Axes(f, (72, 26, 540, 222), (0, 360), (-6, 6), grid=(30, 2), ticks=(90, 2), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, range(0, 361, 90), -6, (-4, -2, 2, 4), 0)
+    ax.seg(0, 4, 360, 4, "warn", 1.5, dash=True)
+    ax.plot(lambda u: 3 * _sin(u) - 4 * _cos(u), "muted", 1.7, domain=(0, 360), dash=True)
+    ax.plot(lambda u: 3 * _sin(u) + 4 * _cos(u), "path", 2.8, domain=(0, 360))
+    for u in (0, 73.74, 360):
+        ax.dot(u, 4, "done")
+    for u in (106.26, 180):
+        ax.dot(u, 4, "warn", hollow=True)
+    ax.label(73.74, 4, "73.74°", "done", 11.5, "end", dx=-4, dy=14, bold=True)
+    ax.label(106.26, 4, "106.26°", "warn", 11.5, "start", dx=4, dy=14)
+    ax.label(180, 4, "180°", "warn", 11.5, "start", dx=9, dy=14)
+    ax.label(0, -5.1, "the motion: 3 sin u + 4 cos u", "path", 12.5, "start", dx=10, bold=True)
+    ax.label(248, 2.3, "the mirror wave", "muted", 12, "start", dx=12)
+    ax.label(360, 4, "4 cm", "warn", 12, "start", dx=6)
+    f.dot(196, 290, "done")
+    f.text(207, 290, "solutions", "done", 12, "start")
+    f.hollow(310, 290, "warn")
+    f.text(321, 290, "let in by the squaring", "warn", 12, "start")
+    return f
+
+
+@figure("teq-grating")
+def _():
+    f = Fig(660, 318, "A laser beam comes from the left and meets a grating, drawn as an upright bar. Behind the grating seven beams fan out: one straight on, and three on each side at 18.61, 39.67 and 73.26 degrees.")
+    gx, gy = 170, 160
+    f.line(30, gy, gx, gy, "done", 3, arrow=True)
+    f.text(96, gy - 14, "laser, 532 nm", "done", 12)
+    for m, deg in ((0, 0), (1, 18.61), (2, 39.67), (3, 73.26), (-1, -18.61), (-2, -39.67), (-3, -73.26)):
+        c, s = _cos(deg), _sin(deg)
+        length = {0: 440, 1: 300, 2: 208, 3: 138}[abs(m)]
+        ex, ey = gx + length * c, gy - length * s
+        f.line(gx, gy, ex, ey, "done", 2.4 if m == 0 else 1.9)
+        name = f"m = {_minus(m)}"
+        angle = "" if m == 0 else f", {_minus(deg)}°"
+        f.text(ex + 8, ey + (0 if m == 0 else 3 if m > 0 else -3), name + angle, "ink", 12, "start")
+    f.rect(gx - 4, 22, 8, 276, "ink", "solid-ink", 1)
+    f.text(gx - 12, 34, "grating", "ink", 12, "end")
+    f.text(gx - 12, 51, "600 lines per mm", "muted", 11.5, "end")
+    return f
+
+
+@figure("teq-range")
+def _():
+    f = Fig(660, 190, "A number line of distances from 0 to 55 metres. Dots mark the candidates of the fast wave at 5.25, 20.25, 35.25 and 50.25 metres. A narrow band from 19.58 to 21.25 metres marks the window of the slow wave. Only the dot at 20.25 metres lies in the band.")
+    x0, y0, k = 60, 104, 10
+    f.rect(x0 + 19.58 * k, y0 - 34, (21.25 - 19.58) * k, 44, "warn", "warn", 1.2)
+    f.line(x0, y0, x0 + 56 * k, y0, "ink", 1.5, arrow=True)
+    for v in range(0, 56, 5):
+        f.line(x0 + v * k, y0 - 4, x0 + v * k, y0 + 4, "ink", 1.2)
+        if v % 10 == 0:
+            f.text(x0 + v * k, y0 + 18, f"{v} m", "muted", 11)
+    for d in (5.25, 20.25, 35.25, 50.25):
+        chosen = d == 20.25
+        f.dot(x0 + d * k, y0, "done" if chosen else "path", 5.5 if chosen else 4.5)
+        f.text(x0 + d * k, y0 - 16 if not chosen else y0 - 50, f"{d} m", "done" if chosen else "path", 12.5, bold=chosen)
+    f.brace(x0 + 5.25 * k, x0 + 20.25 * k, y0 - 30, "15 m", "path", below=False, size=11.5)
+    f.text(x0 + 20.4 * k, y0 + 46, "slow wave: 19.58 m to 21.25 m", "warn", 12, bold=True)
+    f.text(x0 + 43 * k, y0 - 44, "fast wave: 5.25 m + 15 m · k", "path", 12, bold=True)
+    return f
+
+
+@figure("teq-count")
+def _():
+    f = Fig(660, 296, "The sine wave and the straight line y equals x over 10, for x from minus 12 to 12 in radians. The line meets the wave seven times: at 0, at about plus and minus 2.85, 7.07 and 8.42. Dashed upright lines at x equals 10 and minus 10 show where the line leaves the range of the sine.")
+    ax = Axes(f, (64, 26, 548, 216), (-12, 12), (-1.5, 1.5), grid=(2, 0.5), ticks=(2, 0.5), xname="", yname="", tick_labels=False)
+    for v in range(-12, 13, 4):
+        ax.label(v, -1.5, _minus(v), "muted", 11, dy=14)
+    for v in (-1, 1):
+        ax.label(-12, v, _minus(v), "muted", 11, "end", dx=-8)
+    for v in (-10, 10):
+        ax.seg(v, -1.5, v, 1.5, "warn", 1.3, dash=True)
+    ax.plot(math.sin, "ink", 2.3, domain=(-12, 12), samples=600)
+    ax.plot(lambda x: x / 10, "path", 2.3, domain=(-12, 12))
+    for x in (-8.42, -7.07, -2.85, 0, 2.85, 7.07, 8.42):
+        ax.dot(x, x / 10, "done")
+    ax.label(2.85, 0.285, "2.85", "done", 11.5, "start", dx=8, dy=10, bold=True)
+    ax.label(7.07, 0.707, "7.07", "done", 11.5, "end", dx=-8, dy=-10, bold=True)
+    ax.label(8.42, 0.842, "8.42", "done", 11.5, "start", dy=-18, bold=True)
+    ax.label(10, -1.5, "x = 10", "warn", 11.5, "end", dx=-6, dy=-10)
+    ax.label(-10, 1.5, "x = −10", "warn", 11.5, "start", dx=6, dy=12)
+    ax.label(11.6, 1.16, "x/10", "path", 12, "end", dx=-4, dy=-14, bold=True)
+    f.text(338, 280, "x in radians", "muted", 12)
+    return f
+
+
+@figure("teq-grover")
+def _():
+    theta = math.degrees(math.asin(0.25))
+    f = Fig(660, 318, "A graph of the chance of success against the number of steps from 0 to 16. A smooth wave between 0 and 1 carries a dot at every whole number of steps. The dots rise from 0.0625 at no steps to 0.961 at three steps, fall to 0.02 at six steps, rise again to nearly 1 at nine steps and fall again. A dashed line marks the chance of a blind guess, one sixteenth.")
+
+    def chance(j):
+        return _sin((2 * j + 1) * theta) ** 2
+
+    ax = Axes(f, (72, 28, 540, 222), (0, 16), (0, 1.15), grid=(1, 0.25), ticks=(2, 0.5), xname="", yname="", tick_labels=False)
+    for v in range(0, 17, 2):
+        ax.label(v, 0, str(v), "muted", 11, dy=14)
+    for v in (0.5, 1):
+        ax.label(0, v, show(v), "muted", 11, "end", dx=-8)
+    ax.seg(0, 0.0625, 16, 0.0625, "warn", 1.4, dash=True)
+    ax.plot(chance, "muted", 1.8, domain=(0, 16), samples=500)
+    for j in range(17):
+        ax.dot(j, chance(j), "done" if j == 3 else "path")
+    ax.label(3, chance(3), "3 steps: 0.961", "done", 12, "start", dx=10, dy=-10, bold=True)
+    ax.seg(6, 0.07, 6, 0.3, "path", 1.1)
+    ax.label(5.9, 0.45, "6 steps:", "path", 12)
+    ax.label(5.9, 0.36, "0.020", "path", 12)
+    ax.label(16, 0.0625, "a blind guess, 1/16", "warn", 11.5, "end", dx=-6, dy=-9)
+    f.text(342, 296, "number of steps j", "muted", 12)
+    return f
