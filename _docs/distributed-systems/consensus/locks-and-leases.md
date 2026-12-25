@@ -1013,6 +1013,14 @@ This is the heartbeat of [Partial Failure](/distributed-systems/foundations/part
 
 **The question:** "what does the renewal prove: that a process is alive, or that the work moves?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The work is stuck. Who ends it, and who sees it from outside?** Tying the renewal to progress, as above, lets the lease run out. Two things are still missing. The stuck request is still there, and hours later it may go on, with a lease that somebody else holds by then. So when the sign of progress is missing, the program does more than stop renewing: it **ends itself**. Give every single request a time limit as well, a few seconds, after which it is tried again.
+
+And measure the result, not the process. "The lease is renewed" and "the server is up" were both true all night. What was not true is that alarms went out. So watch the age of the oldest alarm that has not been sent, and ring after a minute. On a quiet night nothing would show at all, so send a test alarm every few minutes and check that it arrived.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

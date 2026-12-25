@@ -812,6 +812,27 @@ With c as the leader, every write travels the long way twice: from the client to
 
 **The question:** "if the worst-placed machine wins the next election, what does a write cost, and who would notice?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**A longer wait: does it change the share of the time without a leader, or only the size of the pieces?** A firewall change lets machine C send, and blocks everything that others send to it. C hears no leader, raises the term and asks for votes. It can't win, because its log is old. But its higher term makes the healthy leader step down, again and again. Somebody makes all waits ten times as long, and as many requests fail as before.
+
+Both lengths hang on the same setting: how long C waits before it disturbs again, and how long A and B wait before one of them stands. A simulation of this rule for one hour gives:
+
+```text
+wait 1 to 2 s:     1798 changes an hour, nobody leads for 67% of the time
+wait 10 to 20 s:    180 changes an hour, nobody leads for 67% of the time
+```
+
+A tenth of the changes, each ten times as long. The share stays where it was, and a leader that really dies is now missed for 10 to 20 seconds. More patience helps against a signal that is *late*, as in Step 3. It does nothing against a machine that will *never* hear.
+
+In the next five minutes, take C out: switch it off, or cut it off in both directions. A and B are two of three and work without trouble, but until C is back, neither of them may fail. Then repair the firewall. The rule that prevents it is [pre-vote](/distributed-systems/consensus/raft-in-production/): a machine asks "would you vote for me?" before it raises the term, and the others say no while they hear from a leader. And "all three are green" has to mean that each machine reaches each other one in both directions. A machine that runs and answers the dashboard has shown neither.
+
+**Where do the leader's signs of life come from?** The leader's disk hangs. No entry is finished any more, and every client waits. The followers do nothing, because the signs of life keep arriving on time: they are sent by a part of the program that never touches the disk.
+
+It is the mistake of the [lease that a small thread renews](/distributed-systems/consensus/locks-and-leases/#who-renews-the-lease-and-does-that-one-know-whether-the-work-goes-on), one level down. The followers can't see it, so the leader has to judge itself: it measures its own writes, and when one takes longer than a few seconds, it steps down and stops sending signs of life. Then the two others elect one of themselves.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -963,6 +963,16 @@ etcd is the example that most people meet. It keeps every old version of every k
 
 **The question:** "which limit do all members reach at the same moment, and who is watching it?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The list names a member that doesn't exist. Is there a mild way out?** Somebody added the new machine before removing the dead one, and mistyped its address. Now the list has four members, three are needed, and only A and B are there. Even taking the wrong entry off is a change that needs three of four, so it hangs.
+
+Before you force a new list, as described under [The majority is gone](#the-majority-is-gone), try to **make the wrong address true**. Start the new machine at exactly the address that is on the list, or point that name to it. Then three of four are there, the store decides again, and the dead member can be removed in the proper way. Only if no machine can have that address is the rough way left, with its two dangers: an entry that was confirmed may be on only one of the two machines that remain, and a machine that is started later with its old list can become a second store.
+
+And four members bear one missing machine, the same as three. The fourth adds nothing to that, and it is one more that can fail.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

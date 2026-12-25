@@ -802,6 +802,16 @@ A hard swap refuses yesterday's honest repeats, and those were the forty orders.
 
 **The question:** "if this secret were known to a stranger tonight, what would I do, step by step, and what would I lose?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Two sources are left, and they disagree. What does the program do?** A shop takes its gold price as the middle one of five price services. Three of them buy their numbers from one supplier, so one mistake there is three wrong prices, and the middle one is wrong. Count one vote for each *origin*, not for each service. Here there are three origins, and three bear one mistake.
+
+Then one origin is silent, and the two that are left say 64.08 and 6.41. The program can't know which one is right, and no rule about majorities helps with two. It stops selling, or sells only by hand, and calls a person. If the two agree within a small margin, it goes on and reports the silent one.
+
+Be careful with the rule that sounds safest: "if the new price is more than 5% away from the last one, keep the last one and go on". It catches a jump of 90% in a minute, whatever number of sources agree on it. But if the price really moves by 7%, every new price is more than 5% away from the kept one. The shop stays at the old price for ever, and customers buy at the shop's loss. A value that is kept needs an end: after a minute without a price that it believes, the program stops and asks.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -859,6 +859,20 @@ The page said it in another place: a number says how *many* you have, not *which
 
 **The question:** "if every answer came twice and one came from last week, what would my count say?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**One entry for each trip to the disks. How many entries fit into one trip?** A shop needs 5,000 orders a second from a store with three machines. Each order takes 1 ms on the way and 2 ms on the follower's disk, and the store manages 333 a second.
+
+One order after the other is 1,000 / 3 = 333 a second, and the usual three proposals don't get there. Five machines: still 333, since every order still goes to all of them, and now two answers are needed. Disks that are twice as fast: 1 + 1 = 2 ms, so 500. Answering before the disk has finished: 1,000, and the promise is gone, because after a power cut orders are missing that customers saw as "saved".
+
+The disk needs about as long for 15 KB as for 1 KB. So put many entries into one trip: **whatever came in while the last trip was under way goes out together**, as one message and one write. At 5,000 orders a second, 15 arrive in 3 ms. With 100 in a trip there is room for about 33,000 a second. An order waits for the end of the trip that is under way and then for its own: about 6 ms.
+
+Don't add a timer for this ("collect for 50 ms, then send"). In quiet hours every order would wait 50 ms for nothing. The trip that is under way is the timer. When it ends, take what is there, even if it is a single order.
+
+The promise stays what it was. "Saved" is said when the trip that holds this order is on two of three disks, and then to all customers of that trip. If the leader dies in the middle, the next leader has all of the trip, the first part of it, or nothing, and none of these customers has heard "saved". They ask again with the same order number.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
