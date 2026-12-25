@@ -643,3 +643,112 @@ def rationals(a):
     a("paper", [round(m(s), 3) for s in (0.4, 1, 4, 20, 100, 400)] == [0.109, 0.24, 0.6, 1.0, 1.154, 1.188] and round(100 * (m(400) / m(100) - 1)) == 3 and close(0.3 * 0.4, 0.12), says=["against the exact 0.109"])
     spd = lambda t: (4.9 * t * t - 19.6) / (t - 2)  # noqa: E731
     a("code", [round(spd(2 + 10.0**-j), 6) for j in (1, 3, 5, 7, 9)] == [20.09, 19.6049, 19.600049, 19.600001, 19.6], says=["15 16.0", "hole at the height 19.6"])
+
+
+def tax38(x):
+    if x <= 12000:
+        return F(0)
+    if x <= 50000:
+        return F(2, 10) * (x - 12000)
+    return 7600 + F(4, 10) * (x - 50000)
+
+
+@page(S + "functions-in-pieces/")
+def pieces(a):
+    fl, ce = math.floor, math.ceil
+    T = tax38
+    grid = range(0, 90001, 250)
+    a("problem", T(49000) == 7400 and T(52000) == 8400 and F(2, 10) * 49000 == 9800 and F(4, 10) * 52000 == 20800 and 20800 - 9800 == 11000 and 3000 - (8400 - 7400) == 2000, says=["The rise of 3,000 costs 1,000 in tax and leaves 2,000"])
+    a("step1", (T(9000), T(30000), T(80000)) == (0, 3600, 19600) and F(2, 10) * 38000 == 7600)
+    a("step2", T(12000) == 0 and T(50000) == 7600 and 7600 + F(4, 10) * 0 == 7600 and round(100 * 8400 / 52000) == 16 and all(0 <= T(x + 1) - T(x) <= F(4, 10) for x in range(0, 90000, 137)))
+    a("step4", all(T(x) == F(2, 10) * max(0, x - 12000) + F(2, 10) * max(0, x - 50000) for x in grid) and all(abs(2 * x - 6) == (2 * x - 6 if x >= 3 else 6 - 2 * x) for x in [F(k, 4) for k in range(-40, 41)]))
+    a("step5", [fl(x) for x in (2.7, 2, 0.4, -0.4, -2, -2.7)] == [2, 2, 0, -1, -2, -3] and [ce(x) for x in (2.7, 2, 0.4, -0.4, -2, -2.7)] == [3, 2, 1, 0, -2, -2] and int(-2.7) == -2 and ce(130 / 48) == 3 and fl(130 / 48) == 2 and rounds_to(130 / 48, "2.71") and fl(2.4 + 0.5) == 2 and fl(2.5 + 0.5) == 3 and all(2 * ce(t) == (2 if t <= 1 else 4) for t in (0.2, 1, 1.01, 2)))
+    a("step6", 17 == 3 * 5 + 2 and (22 + 9) % 24 == 7 and fl(-7 / 3) == -3 and -7 % 3 == 2 and -7 - 3 * int(-7 / 3) == -1 and (31 - 7) % 24 == 0)
+    a("step7", 100 // 7 == 14 and fl(7.2) - ce(2.5) + 1 == 5 and all(n == n // 2 + ce(n / 2) for n in range(-50, 51)) and all(ce(n / k) == (n + k - 1) // k for n in range(0, 400) for k in range(1, 30)) and (130 + 47) // 48 == 3 and rounds_to(177 / 48, "3.69"))
+    N = lambda x: x - T(x)  # noqa: E731
+    a(
+        "E1",
+        all(N(x) == (x if x <= 12000 else F(8, 10) * x + 2400 if x <= 50000 else F(6, 10) * x + 12400) for x in grid) and N(12000) == 12000 and N(50000) == 42400 and (N(9000), N(47000), N(60000)) == (9000, 40000, 48400)
+        and T(47000) == 7000 and T(60000) == 11600 and (48400 - 2400) / F(8, 10) == 57500 and N(57500) == 46900 and all(N(x + 250) > N(x) for x in grid),
+        says=["The three people earned 9,000, 47,000 and 60,000"],
+    )
+    A = lambda g: 10 if g <= 5 else 10 + 3 * ce(g - 5)  # noqa: E731
+    use = [F("4.2"), F("6.5"), F("8.3"), F("9.6"), F("5.0"), F("10.4")]
+    gs = [F(k, 20) for k in range(0, 260)]
+    a(
+        "E2",
+        [A(F(g)) for g in ("4.2", "5", "5.1", "8", "9.3", "8.5")] == [10, 10, 13, 19, 25, 22] and all((A(g) < 22) == (g <= 8) and (A(g) == 22) == (8 < g <= 9) for g in gs) and [A(g) for g in use] == [10, 16, 22, 25, 10, 28]
+        and sum(A(g) for g in use) == 111 and 6 * 22 == 132 and rounds_to(float(sum(use) / 6), "7.33") and 6 * A(sum(use) / 6) == 114,
+        says=["Over the six months plan A would have cost 111 against 132"],
+    )
+    a("E3", (3 - 5) % 24 == 22 and fl(-2 / 24) == -1 and int(-2 / 24) == 0 and -2 - 24 * int(-2 / 24) == -2 and (-2 + 24) % 24 == 22 and (22 + 24) % 24 == 22 and (3 + 9) % 24 == 12 and (7 - 5) % 24 == 2, says=["gives 22 in both languages"])
+    f1 = lambda x: x * x if x < 1 else (3 - x if x < 4 else 2)  # noqa: E731
+    xs = [F(k, 8) for k in range(-80, 120)]
+    a(1, [f1(F(x)) for x in ("-2", "0.5", "1", "3.9", "4", "10")] == [4, F(1, 4), 2, F(-9, 10), 2, 2] and [x for x in xs if f1(x) == 1] == [-1, 2] and min(f1(x) for x in xs) > -1 and f1(F(399, 100)) < F(-98, 100), says="(c) $$x = -1$$ and $$x = 2$$. (d) $$(-1, \\infty)$$")
+    a(
+        2,
+        all(abs(2 * x + 4) == (2 * x + 4 if x >= -2 else -2 * x - 4) and x + abs(x) == (2 * x if x >= 0 else 0) == 2 * max(0, x) and abs(x - 1) - abs(x + 1) == (2 if x < -1 else -2 * x if x <= 1 else -2) and max(x, 2 - x) == (x if x >= 1 else 2 - x) for x in xs),
+        says="(c) 2 for $$x < -1$$, $$-2x$$ for $$-1 \\le x \\le 1$$, −2 for $$x > 1$$",
+    )
+    v3 = (3.99, 3.01, -0.5, -4, 3.5, -3.5)
+    a(3, [fl(x) for x in v3] == [3, 3, -1, -4, 3, -4] and [ce(x) for x in v3] == [4, 4, 0, -4, 4, -3] and [fl(x + 0.5) for x in (2.5, 2.49, -2.5)] == [3, 2, -2] and all(ce(x) - fl(x) == (0 if x == int(x) else 1) for x in xs), says="(b) 3, 2 and −2")
+    a(4, (47 % 5, 100 % 7, -1 % 7, -15 % 4, 109 % 24, 102 % 7, -98 % 7) == (2, 2, 6, 1, 13, 4, 0) and 109 == 4 * 24 + 13 and 100 == 14 * 7 + 2 and fl(-15 / 4) == -4, says="(e) 13 o'clock. (f) A Friday, and a Monday")
+    c5 = lambda m: m // 2 if m % 2 == 0 else 3 * m + 1  # noqa: E731
+    a(5, 2 + 1 != 2 * 2 and 2 + 2 == 2 * 2 and [c5(6), c5(3), c5(10), c5(5), c5(16), c5(8), c5(4), c5(2)] == [3, 10, 5, 16, 8, 4, 2, 1], says="(b) and (d) are functions on the sets given")
+    f6 = lambda x: x + 4 if x < 0 else (2 if x <= 2 else 4 - x)  # noqa: E731
+    d6 = [F(k, 8) for k in range(-24, 41)]
+    a(6, (f6(-3), f6(0), f6(2), f6(5)) == (1, 2, 2, -1) and min(f6(x) for x in d6) == -1 and max(f6(x) for x in d6) < 4 and f6(F(-1, 8)) == F(31, 8), says="the domain $$[-3, 5]$$ and the range $$[-1, 4)$$")
+    P = lambda h: 18 * h if h <= 40 else 720 + 27 * (h - 40)  # noqa: E731
+    a(
+        7,
+        all(P(h) == 18 * h + 9 * max(0, h - 40) for h in [F(k, 4) for k in range(0, 300)]) and (P(35), P(40), P(46), P(49), P(30)) == (630, 720, 882, 963, 540) and all(P(h) == 27 * h - 360 for h in range(41, 90))
+        and rounds_to(882 / 46, "19.17") and P(60) / 60 == 21 and 18 * 46 + 9 * 6 == 882,
+        says="(d) 49 hours and 30 hours",
+    )
+    a(
+        8,
+        ce(1234 / 25) == 50 and 49 * 25 == 1225 and 1234 % 25 == 9 and (1000 // 25, 1000 % 25, 1233 // 25, 1233 % 25) == (40, 0, 49, 8) and 1234 // 25 + 1 == 50 and 1250 // 25 + 1 == 51 and ce(1250 / 25) == 50 and 0 // 25 + 1 == 1
+        and ((1250 + 24) // 25, (1234 + 24) // 25, 24 // 25) == (50, 50, 0) and rounds_to(1274 / 25, "50.96") and rounds_to(1258 / 25, "50.32") and [m for m in range(1, 200) if m // 25 + 1 != ce(m / 25)] == [25, 50, 75, 100, 125, 150, 175],
+        says="(c) It is wrong for 1,250 and for every other multiple of 25",
+    )
+    R = lambda x: x + 2400 if x <= 30000 else x  # noqa: E731
+    R2 = lambda x: x + max(0, 2400 - F(4, 10) * (x - 30000)) if x >= 30000 else x + 2400  # noqa: E731
+    es = range(20000, 45001, 100)
+    a(
+        9,
+        R(30000) == 32400 and R(31500) == 31500 and 32400 - 31500 == 900 and all((R(x) < R(30000)) == (x < 32400) for x in es if x > 30000) and R2(36000) == 36000 and R2(30000) == 32400
+        and all(R2(x) == (x + 2400 if x <= 30000 else F(6, 10) * x + 14400 if x <= 36000 else x) for x in es) and all(R2(x + 100) > R2(x) for x in es) and R2(31500) == 33300 and F(6, 10) * 1500 == 900,
+        says="(c) For earnings above 30,000 and below 32,400",
+    )
+    bucket = lambda t: 300 * fl(t / 300)  # noqa: E731
+    wrong = lambda t: 300 * int(t / 300)  # noqa: E731
+    a(10, [bucket(t) for t in (1000, 299, 300, -100, -300, -301)] == [900, 0, 300, -300, -300, -600] and [t for t in range(-700, 700) if wrong(t) == 0] == list(range(-299, 300)) and len(range(-299, 300)) == 599 and [t for t in range(-700, 700) if bucket(t) == 0] == list(range(0, 300)) and [t for t in range(-700, 700) if bucket(t) == -300] == list(range(-300, 0)), says="(c) The 599 seconds from −299 to 299")
+    reals = [k / 16 for k in range(-80, 81)]
+    a(
+        11,
+        all(ce(x) == -fl(-x) for x in reals) and all(fl(x + m) == fl(x) + m for x in reals for m in range(-5, 6)) and fl(0.5 + 0.5) == 1 and fl(0.5) + fl(0.5) == 0 and fl(2 * 0.5) == 1 and 2 * fl(0.5) == 0
+        and all(fl(x) + fl(y) <= fl(x + y) <= fl(x) + fl(y) + 1 for x in reals for y in reals[::7]) and fl(2.3) == 2 and fl(-2.7) + 5 == 2,
+        says="(a) and (b) are true. (c) and (d) are false",
+    )
+    halvings, m = 0, 1000
+    seq = [m]
+    while m > 1:
+        m //= 2
+        seq.append(m)
+        halvings += 1
+    both = [k for k in range(1, 101) if k % 7 == 0 or k % 11 == 0]
+    a(
+        12,
+        1000 // 7 == 142 and 1000 // 11 == 90 and 1000 // 77 == 12 and len([k for k in range(1, 1001) if k % 7 == 0 or k % 11 == 0]) == 220 and len([k for k in range(-5, 100) if 13.2 <= k <= 57.9]) == 44 == fl(57.9) - ce(13.2) + 1
+        and seq == [1000, 500, 250, 125, 62, 31, 15, 7, 3, 1] and halvings == 9 and both == [7, 11, 14, 21, 22, 28, 33, 35, 42, 44, 49, 55, 56, 63, 66, 70, 77, 84, 88, 91, 98, 99] and len(both) == 22 and 2**9 == 512 and 2**10 == 1024,
+        says="(a) 142. (b) 220. (c) 44.",
+    )
+    frac = lambda x: x - fl(x)  # noqa: E731
+    a(
+        13,
+        [round(float(frac(F(x))), 2) for x in ("2.7", "5", "-2.7", "-0.25")] == [0.7, 0, 0.3, 0.75] and all((fl(x / 3) == 4) == (12 <= x < 15) and (ce(2 * x) == 7) == (3 < x <= F(7, 2)) for x in [F(k, 16) for k in range(0, 320)])
+        and all((fl(x) == 4 and fl(x + F(1, 2)) == 5) == (F(9, 2) <= x < 5) for x in [F(k, 16) for k in range(0, 160)]) and all(0 <= frac(x) < 1 and frac(x + 1) == frac(x) for x in xs),
+        says="(c) $$12 \\le x < 15$$, and $$3 < x \\le 3.5$$",
+    )
+    a("paper", [(k - 1) // 3 for k in range(1, 11)] == [0, 0, 0, 1, 1, 1, 2, 2, 2, 3] and all((3 * f < k) == (f <= (k - 1) // 3) for k in range(1, 60) for f in range(0, 30)) and 4 - 2 * 1 > 1 and not 3 - 2 * 1 > 1 and 3 // 3 == 1, says=["provided at most"])
+    a("code", divmod(-7, 3) == (-3, 2) and int(-7 / 3) == -2, says=["-7 (-3, 2) (-2, -1) (-3, 2)", "[9000, 40000, 48400]"])

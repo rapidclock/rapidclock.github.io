@@ -793,6 +793,7 @@ Task: write `solve(points, level)` that returns the inputs at which a table reac
 <summary>Solution</summary>
 
 ```python
+# Goes below the program above.
 RIDE = [(0, 0), (20, 9), (40, 17), (60, 24), (90, 33), (120, 40), (180, 51)]
 
 

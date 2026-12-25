@@ -1187,3 +1187,189 @@ def _():
     ax.dot(2, 4 / 3, "path", "(2, 4/3)", dx=8, dy=-8)
     ax.dot(-2, -4 / 3, "path", "(−2, −4/3)", dx=-8, dy=16, anchor="end")
     return f
+
+
+# ---------------------------------------------------------------- 3.8 functions in pieces
+
+
+def step(ax, x1, x2, y, colour="path", left="hollow", right="dot", width=2.8):
+    """One horizontal piece of a staircase, with the kind of dot at each end (hollow, dot or None)."""
+    ax.seg(x1, y, x2, y, colour, width)
+    for x, kind in ((x1, left), (x2, right)):
+        if kind:
+            ax.dot(x, y, colour, hollow=(kind == "hollow"))
+
+
+TAX = [(0, 0), (12000, 0), (50000, 7600), (70000, 15600)]
+
+
+@figure("piece-tax")
+def _():
+    f = Fig(660, 330, "The tax against the income in a year. The graph is in three straight pieces that join up: flat at zero up to 12,000, rising gently to 7,600 at 50,000, and rising twice as steeply after that. At 49,000 the tax is 7,400 and at 52,000 it is 8,400. A separate open circle far above the graph, at 52,000 and 20,800, marks the tax that the worker feared.")
+    ax = Axes(f, (84, 34, 520, 240), (0, 70000), (0, 24000), grid=(10000, 2000), ticks=(10000, 4000), xname="", yname="", fmt=thousands)
+    f.text(604, 318, "income in a year", "ink", 12.5, "end")
+    f.text(96, 20, "tax", "ink", 12.5, "start")
+    for x in (12000, 50000):
+        ax.seg(x, 0, x, 24000, "muted", 1.2, dash=True)
+    ax.label(6000, 22700, "0%", "muted", 12.5)
+    ax.label(31000, 22700, "20% of this part", "muted", 12.5)
+    ax.label(60000, 22700, "40% of this part", "muted", 12.5)
+    curve(ax, TAX, "path", 2.8)
+    ax.dot(12000, 0, "path")
+    ax.dot(50000, 7600, "path")
+    ax.dot(49000, 7400, "done", "49,000: tax 7,400", dx=-10, dy=-12, anchor="end")
+    ax.dot(52000, 8400, "done", "52,000: tax 8,400", dx=12, dy=8)
+    ax.dot(52000, 20800, "warn", hollow=True)
+    ax.label(52000, 20800, "the fear: 40% of all 52,000 is 20,800", "warn", 12.5, anchor="end", dx=-12, dy=4)
+    return f
+
+
+@figure("piece-steps")
+def _():
+    f = Fig(660, 290, "The fee of a car park against the hours parked. Four flat pieces at rising heights, like stairs: 2 up to one hour, 4 up to two hours, 6 up to four hours, and 10 for longer. Each piece has an open circle at its left end and a filled dot at its right end.")
+    ax = Axes(f, (70, 34, 520, 200), (0, 6.5), (0, 12), grid=(1, 2), ticks=(1, 2), xname="", yname="")
+    f.text(590, 278, "hours parked", "ink", 12.5, "end")
+    f.text(82, 20, "fee", "ink", 12.5, "start")
+    step(ax, 0, 1, 2)
+    step(ax, 1, 2, 4)
+    step(ax, 2, 4, 6)
+    step(ax, 4, 6.5, 10, right=None)
+    ax.label(1.0, 4, "at exactly 1 hour the fee is still 2", "ink", 12.5, anchor="start", dx=44, dy=-44)
+    f.line(ax.X(1.0) + 40, ax.Y(4) - 36, ax.X(1.0) + 6, ax.Y(2) - 8, "ink", 1.2, arrow=True)
+    ax.label(5.2, 10, "more than 4 hours: day ticket", "path", 12.5, dy=-12)
+    return f
+
+
+@figure("piece-abs")
+def _():
+    f = Fig(660, 250, "Three small graphs made of straight pieces. First, the absolute value of x: a V with its corner at the origin. Second, the larger of 0 and x: flat at zero on the left of the origin and the line y equals x on the right. Third, x kept between minus 1 and 1: flat at minus 1 on the left, the line y equals x in the middle, and flat at 1 on the right.")
+    panels = [
+        (30, lambda x: abs(x), "the absolute value of *x*"),
+        (240, lambda x: max(0.0, x), "max(0, *x*)"),
+        (450, lambda x: min(max(x, -1.0), 1.0), "*x* kept between −1 and 1"),
+    ]
+    for x0, fn, title in panels:
+        ax = small_axes(f, x0, 14, 180)
+        ax.plot(fn, "path", 2.8)
+        f.text(x0 + 90, 218, title, "ink", 13, bold=True)
+    f.text(120, 238, "corner at 0", "muted", 12)
+    f.text(330, 238, "corner at 0", "muted", 12)
+    f.text(540, 238, "corners at −1 and 1", "muted", 12)
+    return f
+
+
+@figure("piece-floor")
+def _():
+    f = Fig(660, 310, "Two staircase graphs. Left, the floor of x: on each stretch from a whole number n up to, but not including, n plus 1 the value is n. Each stair has a filled dot at its left end and an open circle at its right end. Right, the ceiling of x: on each stretch from above n minus 1 up to and including n the value is n. Each stair has an open circle at its left end and a filled dot at its right end. A dashed line y equals x runs through both: the floor never lies above it and the ceiling never lies below it.")
+    for x0, kind in ((50, "floor"), (370, "ceiling")):
+        ax = Axes(f, (x0, 40, 240, 240), (-3.5, 3.5), (-3.5, 3.5), grid=1, ticks=1, xname="", yname="")
+        ax.seg(-3.5, -3.5, 3.5, 3.5, "muted", 1.2, dash=True)
+        for k in range(-3, 4):
+            if kind == "floor":
+                step(ax, k, min(k + 1, 3.5), k, left="dot", right="hollow" if k < 3 else None)
+            else:
+                step(ax, max(k - 1, -3.5), k, k, left="hollow" if k > -3 else None, right="dot")
+        f.text(x0 + 120, 24, "the floor of *x*" if kind == "floor" else "the ceiling of *x*", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("piece-mod")
+def _():
+    f = Fig(660, 200, "A table with three rows for the whole numbers a from minus 7 to 7. First row: a itself. Second row: the remainder of a on division by 3 with the floor. It runs 2, 0, 1, 2, 0, 1 and so on without a break through zero. Third row: the remainder after cutting off the decimals, as the per cent sign of C, Java and JavaScript gives it. For a of zero or more it agrees with the second row. For negative a it gives minus 1, 0, minus 2, minus 1, 0, minus 2, minus 1: the pattern is mirrored and the values are negative.")
+    xs = [176 + 31 * i for i in range(15)]
+    f.text(160, 40, "*a*", "ink", 13.5, "end", bold=True)
+    f.text(160, 88, "with the floor", "path", 13, "end", bold=True)
+    f.text(160, 136, "by cutting off", "warn", 13, "end", bold=True)
+    f.line(170, 56, 632, 56, "muted", 1)
+    for i, a in enumerate(range(-7, 8)):
+        f.text(xs[i], 40, n(a), "ink", 13.5)
+        f.text(xs[i], 88, n(a % 3), "path", 14, bold=True)
+        cut = a - 3 * int(a / 3)
+        f.text(xs[i], 136, n(cut), "warn" if cut < 0 else "ink", 14, bold=cut < 0)
+    f.line(xs[7] - 15.5, 24, xs[7] - 15.5, 150, "muted", 1, dash=True)
+    f.text(xs[3], 178, "negative *a*: the two disagree", "warn", 12.5)
+    f.text(xs[11], 178, "*a* ≥ 0: the two agree", "ink", 12.5)
+    return f
+
+
+@figure("piece-net")
+def _():
+    f = Fig(660, 340, "The income after tax against the gross income. Three straight pieces that join up, each flatter than the one before: the line y equals x up to 12,000, then on to the point 50,000 and 42,400, then on to 70,000 and 54,400. A dashed horizontal line at 40,000 meets the middle piece above 47,000. A dashed line y equals x shows what the income would be without tax.")
+    ax = Axes(f, (84, 30, 500, 256), (0, 70000), (0, 64000), grid=(10000, 8000), ticks=(10000, 8000), xname="", yname="", fmt=thousands)
+    f.text(584, 330, "gross income", "ink", 12.5, "end")
+    f.text(96, 18, "income after tax", "ink", 12.5, "start")
+    ax.seg(0, 0, 64000, 64000, "muted", 1.2, dash=True)
+    ax.label(56000, 56000, "no tax", "muted", 12.5, anchor="end", dx=-10, dy=-2)
+    curve(ax, [(0, 0), (12000, 12000), (50000, 42400), (70000, 54400)], "path", 2.8)
+    ax.dot(12000, 12000, "path", "(12,000, 12,000)", dx=12, dy=8)
+    ax.dot(50000, 42400, "path", "(50,000, 42,400)", dx=10, dy=12)
+    ax.seg(0, 40000, 47000, 40000, "done", 1.8, dash=True)
+    ax.seg(47000, 40000, 47000, 0, "done", 1.8, dash=True, arrow=True)
+    ax.dot(47000, 40000, "done")
+    ax.label(0, 40000, "40,000 after tax", "done", 12.5, anchor="start", dx=8, dy=-8)
+    ax.label(47000, 4000, "47,000", "done", 13, anchor="start", dx=8, bold=True)
+    return f
+
+
+@figure("piece-plan")
+def _():
+    f = Fig(660, 320, "The monthly cost of two phone plans against the data used in gigabytes. Plan A is flat at 10 up to 5 gigabytes and then climbs in stairs of 3 for each started gigabyte: 13, 16, 19, 22, 25 and so on. Plan B is a flat line at 22. The stairs of plan A lie below the line up to 8 gigabytes, lie on it between 8 and 9, and lie above it after 9.")
+    ax = Axes(f, (70, 30, 520, 236), (0, 12), (0, 36), grid=(1, 4), ticks=(1, 4), xname="", yname="")
+    f.text(590, 310, "gigabytes used in the month", "ink", 12.5, "end")
+    f.text(82, 18, "cost in the month", "ink", 12.5, "start")
+    ax.seg(0, 22, 12, 22, "compare", 2.6)
+    ax.label(1.2, 22, "plan B: 22", "compare", 13, dy=-10, bold=True)
+    step(ax, 0, 5, 10, left="dot")
+    for k in range(1, 8):
+        step(ax, 4 + k, 5 + k, 10 + 3 * k)
+    ax.label(2.5, 10, "plan A", "path", 13, dy=-10, bold=True)
+    ax.label(8, 19, "8 GB: A costs 19", "done", 12.5, anchor="start", dx=10, dy=14)
+    ax.label(9.2, 25, "over 9 GB: 25 and more", "warn", 12.5, anchor="end", dx=-34, dy=-8)
+    return f
+
+
+@figure("piece-find")
+def _():
+    f = Fig(660, 300, "A graph in three straight pieces. The first rises from a filled dot at minus 3, 1 to an open circle at 0, 4. The second is flat at the height 2, from a filled dot at 0, 2 to 2, 2. The third falls from 2, 2 to a filled dot at 5, minus 1.")
+    ax = Axes(f, (90, 20, 480, 250), (-4, 6), (-2, 5.2), grid=1, ticks=1, xname="", yname="")
+    ax.seg(-3, 1, 0, 4, "path", 2.8)
+    ax.dot(-3, 1, "path")
+    ax.dot(0, 4, "path", hollow=True)
+    ax.seg(0, 2, 2, 2, "path", 2.8)
+    ax.dot(0, 2, "path")
+    ax.seg(2, 2, 5, -1, "path", 2.8)
+    ax.dot(2, 2, "path")
+    ax.dot(5, -1, "path")
+    return f
+
+
+@figure("piece-cliff")
+def _():
+    f = Fig(660, 330, "What a family has in a year against what it earns, for earnings from 24,000 to 40,000. Up to 30,000 the solid line lies 2,400 above the dashed line y equals x and ends in a filled dot at 30,000 and 32,400. Just above 30,000 it drops to an open circle at 30,000 and 30,000 and then follows y equals x. It is back at the height 32,400 only at earnings of 32,400. A second, dashed green line starts at the filled dot and rises more gently, meeting y equals x at 36,000.")
+    ax = Axes(f, (84, 30, 500, 250), (24000, 40000), (24000, 42000), grid=(2000, 2000), ticks=(4000, 4000), xname="", yname="", fmt=thousands)
+    f.text(584, 322, "earned in a year", "ink", 12.5, "end")
+    f.text(96, 18, "earned plus benefit", "ink", 12.5, "start")
+    ax.seg(24000, 24000, 40000, 40000, "muted", 1.2, dash=True)
+    ax.seg(30000, 32400, 36000, 36000, "done", 2.2, dash=True)
+    ax.label(33000, 34200, "benefit taken away step by step", "done", 12.5, anchor="end", dx=-10, dy=-10)
+    ax.seg(24000, 26400, 30000, 32400, "path", 2.8)
+    ax.seg(30000, 30000, 40000, 40000, "path", 2.8)
+    ax.dot(30000, 32400, "path")
+    ax.dot(30000, 30000, "path", hollow=True)
+    ax.seg(30000, 32400, 32400, 32400, "warn", 1.8, dash=True)
+    ax.dot(32400, 32400, "warn", "level again at 32,400", dx=12, dy=14)
+    ax.label(30000, 30000, "the drop: 2,400", "warn", 12.5, anchor="start", dx=12, dy=12)
+    return f
+
+
+@figure("piece-saw")
+def _():
+    f = Fig(660, 220, "The graph of x minus the floor of x. It is a row of equal teeth: on each stretch from a whole number n to n plus 1 it rises in a straight line from a filled dot at the height 0 to an open circle at the height 1, and then starts again at 0.")
+    ax = Axes(f, (60, 20, 540, 170), (-3, 3.6), (-0.4, 1.4), grid=(1, 0.5), ticks=(1, 0.5), xname="", yname="")
+    for k in range(-3, 4):
+        end = min(k + 1, 3.6)
+        ax.seg(k, 0, end, end - k, "path", 2.8)
+        ax.dot(k, 0, "path")
+        if k < 3:
+            ax.dot(k + 1, 1, "path", hollow=True)
+    return f
