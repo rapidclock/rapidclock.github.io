@@ -8,7 +8,7 @@ prereqs:
   - /math/reading-and-reasoning/reading-a-formula-aloud/
   - /math/exponentials-and-logarithms/laws-of-logarithms/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/arithmetic-and-geometric-sequences/
 ---
 
 ## The problem

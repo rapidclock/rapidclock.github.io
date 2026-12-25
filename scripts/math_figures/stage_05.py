@@ -209,3 +209,174 @@ def _():
     f.text(455, 214, "at A: from C.   At B: from A.", "ink", 13.5, "start")
     f.text(455, 236, "At C: from A and from B.", "ink", 13.5, "start")
     return f
+
+
+# -- 5.2 arithmetic and geometric sequences -----------------------------------
+
+
+@figure("seq-two-kinds")
+def _():
+    f = Fig(660, 310, "Two plots of the first six terms of a sequence against the position n. On the left, the arithmetic sequence 7, 11, 15, 19, 23, 27: the points lie on a straight line, and each step up is 4. On the right, the geometric sequence 3, 6, 12, 24, 48, 96: the points lie on a curve that bends upwards, and each term is twice the one before.")
+    ax = Axes(f, (52, 44, 240, 216), (0, 6.6), (0, 32), grid=(1, 4), ticks=(1, 8), xname="", yname="")
+    ax.plot(lambda x: 3 + 4 * x, "muted", 1.5, domain=(0.4, 6.4), dash=True)
+    for k in range(1, 7):
+        ax.dot(k, 3 + 4 * k, "path")
+        if k < 6:
+            ax.seg(k, 3 + 4 * k, k + 1, 3 + 4 * k, "path", 1.2)
+            ax.seg(k + 1, 3 + 4 * k, k + 1, 7 + 4 * k, "path", 1.2)
+    ax.label(3, 15, "+4", "path", 12.5, anchor="start", dx=4, dy=-8)
+    ax.label(4, 19, "+4", "path", 12.5, anchor="start", dx=4, dy=-8)
+    ax.label(5, 23, "+4", "path", 12.5, anchor="start", dx=4, dy=-8)
+    f.text(172, 20, "arithmetic: add the same step", "path", 13.5, bold=True)
+    f.text(292, 290, "n", "ink", 13)
+    bx = Axes(f, (384, 44, 240, 216), (0, 6.6), (0, 104), grid=(1, 12), ticks=(1, 24), xname="", yname="")
+    bx.plot(lambda x: 1.5 * 2**x, "muted", 1.5, domain=(0.4, 6.08), dash=True)
+    for k in range(1, 7):
+        bx.dot(k, 1.5 * 2**k, "compare")
+    bx.label(4, 24, "×2", "compare", 12.5, anchor="start", dx=9, dy=2)
+    bx.label(5, 48, "×2", "compare", 12.5, anchor="start", dx=9, dy=2)
+    bx.label(6, 96, "×2", "compare", 12.5, anchor="end", dx=-10, dy=0)
+    f.text(504, 20, "geometric: multiply by the same factor", "compare", 13.5, bold=True)
+    f.text(624, 290, "n", "ink", 13)
+    return f
+
+
+@figure("seq-staircase")
+def _():
+    f = Fig(660, 300, "Five columns of blocks. In each column, a lower part shows a term of the sequence 3, 5, 7, 9, 11 from left to right, and an upper part shows the same sequence backwards, 11, 9, 7, 5, 3. Every column is 14 blocks high, so the two copies together fill a rectangle of 5 columns by 14 blocks.")
+    x0, y0, w, u = 190, 262, 46, 15
+    seq = [3, 5, 7, 9, 11]
+    for i, v in enumerate(seq):
+        x = x0 + i * (w + 8)
+        back = seq[4 - i]
+        f.rect(x, y0 - v * u, w, v * u, "path", "path", 1.5)
+        f.rect(x, y0 - (v + back) * u, w, back * u, "compare", "compare", 1.5)
+        f.text(x + w / 2, y0 - v * u / 2, str(v), "path", 15, bold=True)
+        f.text(x + w / 2, y0 - (v + back / 2) * u, str(back), "compare", 15, bold=True)
+        f.text(x + w / 2, y0 - 14 * u - 14, "14", "ink", 14, bold=True)
+        f.text(x + w / 2, y0 + 16, f"k = {i + 1}", "muted", 12)
+    f.text(x0 - 18, y0 - 2.5 * u, "the sequence", "path", 13, "end")
+    f.text(x0 - 18, y0 - 10.5 * u, "the same,", "compare", 13, "end")
+    f.text(x0 - 18, y0 - 10.5 * u + 17, "backwards", "compare", 13, "end")
+    xr = x0 + 5 * (w + 8) + 10
+    f.poly([(xr, y0), (xr + 8, y0), (xr + 8, y0 - 14 * u), (xr, y0 - 14 * u)], "ink", None, 1.2)
+    f.text(xr + 18, y0 - 7 * u - 9, "first + last", "ink", 13, "start")
+    f.text(xr + 18, y0 - 7 * u + 9, "= 3 + 11 = 14", "ink", 13, "start")
+    return f
+
+
+@figure("seq-odd-square")
+def _():
+    f = Fig(660, 250, "A square of five by five small squares, built in layers. The corner square is layer 1. Around it lies an L-shaped layer of 3 squares, then one of 5, one of 7 and one of 9. Beside it: 1 plus 3 plus 5 plus 7 plus 9 equals 25, which is 5 squared.")
+    x0, y0, s = 120, 30, 38
+    cols = ["path", "compare", "active", "done", "new"]
+    for i in range(5):
+        for j in range(5):
+            layer = max(i, j)
+            f.rect(x0 + j * s, y0 + i * s, s, s, "ink", cols[layer], 1)
+    for k in range(5):
+        f.text(x0 + k * s + s / 2, y0 + k * s + s / 2 + 1, str(2 * k + 1), "ink", 14, bold=True)
+    f.text(360, 80, "1 + 3 + 5 + 7 + 9 = 25 = 5²", "ink", 17, "start", bold=True)
+    f.text(360, 116, "Each new layer is an L with two more", "ink", 13, "start")
+    f.text(360, 134, "squares than the layer before.", "ink", 13, "start")
+    f.text(360, 168, "After n layers the square has", "ink", 13, "start")
+    f.text(360, 186, "n rows and n columns.", "ink", 13, "start")
+    return f
+
+
+@figure("seq-geo-shift")
+def _():
+    f = Fig(660, 200, "Two rows of boxes. The upper row is the sum S: a, ar, ar squared, ar cubed, ar to the fourth. The lower row is r times S, and it is drawn one place to the right: ar, ar squared, ar cubed, ar to the fourth, ar to the fifth. Four boxes of the upper row stand exactly above four equal boxes of the lower row. Only the first box of the upper row, a, and the last box of the lower row, ar to the fifth, have no partner.")
+    x0, w, h = 150, 74, 40
+    top = ["a", "ar", "ar²", "ar³", "ar⁴"]
+    bot = ["ar", "ar²", "ar³", "ar⁴", "ar⁵"]
+    f.text(x0 - 20, 60, "S  =", "ink", 16, "end", bold=True)
+    f.text(x0 - 20, 124, "r S  =", "ink", 16, "end", bold=True)
+    for i, s in enumerate(top):
+        _cell(f, x0 + i * w + 4, 40, w - 8, h, s, "ink", "path" if i == 0 else None, 16, i == 0, edge="path" if i == 0 else "muted")
+    for i, s in enumerate(bot):
+        _cell(f, x0 + (i + 1) * w + 4, 104, w - 8, h, s, "ink", "compare" if i == 4 else None, 16, i == 4, edge="compare" if i == 4 else "muted")
+    for i in range(1, 5):
+        f.line(x0 + i * w + w / 2, 82, x0 + i * w + w / 2, 102, "muted", 1.2)
+        f.text(x0 + i * w + w / 2 + 14, 92, "equal", "muted", 11, "start")
+    f.text(x0 + w / 2, 22, "stays", "path", 12.5)
+    f.text(x0 + 5 * w + w / 2, 162, "stays", "compare", 12.5)
+    f.text(x0 + 2.5 * w, 184, "S − r S = a − ar⁵: everything between cancels", "ink", 14, bold=True)
+    return f
+
+
+@figure("seq-dose")
+def _():
+    f = Fig(660, 330, "The amount of a drug in the body, in milligrams, against the time in hours from 0 to 80. A tablet of 200 milligrams is taken every 8 hours. At each tablet the curve jumps up by 200, and between tablets it falls by 40 percent. The peaks are 200, 320, 392, 435, 461 and so on, and they come closer and closer to a dashed line at 500 without reaching it. The lowest points come closer to a dashed line at 300. A line at 600 marks the harmful level, which is never reached.")
+    ax = Axes(f, (64, 30, 560, 250), (0, 82), (0, 660), grid=(8, 100), ticks=(8, 100), xname="", yname="")
+    f.text(624, 312, "hours", "ink", 12.5, "end")
+    f.text(74, 16, "mg in the body", "ink", 12.5, "start")
+    ax.seg(0, 600, 82, 600, "warn", 1.5, dash=True)
+    ax.label(81, 600, "harmful above 600", "warn", 12.5, anchor="end", dy=-10)
+    ax.seg(0, 500, 82, 500, "compare", 1.3, dash=True)
+    ax.label(81, 500, "500", "compare", 12.5, anchor="end", dy=-9)
+    ax.seg(0, 300, 82, 300, "compare", 1.3, dash=True)
+    ax.label(81, 300, "300", "compare", 12.5, anchor="end", dy=11)
+    pts = [(0, 0)]
+    level = 0.0
+    for k in range(10):
+        level += 200
+        pts.append((8 * k, level))
+        for i in range(1, 17):
+            pts.append((8 * k + i / 2, level * 0.6 ** (i / 16)))
+        level *= 0.6
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in pts], "path", None, 2.4)
+    for k, v in enumerate([200, 320, 392, 435.2, 461.12]):
+        ax.dot(8 * k, v, "path")
+    ax.label(0, 200, "200", "path", 12, anchor="start", dx=7, dy=-9)
+    ax.label(8, 320, "320", "path", 12, anchor="start", dx=7, dy=-9)
+    ax.label(16, 392, "392", "path", 12, anchor="start", dx=7, dy=-9)
+    ax.label(24, 435.2, "435", "path", 12, anchor="start", dx=7, dy=-9)
+    ax.label(32, 461.12, "461", "path", 12, anchor="start", dx=7, dy=-9)
+    return f
+
+
+@figure("seq-roll")
+def _():
+    f = Fig(660, 280, "On the left, a roll of paper seen from the side: rings around an empty core. The core has a radius of 2 centimetres and the whole roll a radius of 6 centimetres. On the right, the turns of the paper laid out flat as bars below each other. The innermost turn is 12.6 centimetres long, the outermost 37.7 centimetres, and the bars grow by the same small amount from one to the next, so their ends form a straight slope.")
+    cx, cy = 150, 140
+    for i in range(11):
+        r = 36 + i * 7.2
+        f.circle(cx, cy, r, "path" if i in (0, 10) else "muted", None, 1.6 if i in (0, 10) else 1)
+    f.line(cx, cy, cx + 36, cy, "ink", 1.3)
+    f.text(cx + 18, cy - 9, "2 cm", "ink", 12)
+    f.line(cx, cy, cx - 108 * 0.7071, cy + 108 * 0.7071, "ink", 1.3)
+    f.text(cx - 30, cy + 52, "6 cm", "ink", 12, "start")
+    f.text(cx, 264, "400 turns of paper, each 0.1 mm thick", "muted", 12.5)
+    x0, y0 = 330, 44
+    for i in range(12):
+        length = 90 + i * (270 - 90) / 11
+        f.rect(x0, y0 + i * 16, length, 10, "path", "path", 1)
+    f.text(x0 + 192, y0 + 5, "turn 1: 12.6 cm", "path", 12.5, "start")
+    f.text(x0 + 270 - 4, y0 + 11 * 16 + 26, "turn 400: 37.7 cm", "path", 12.5, "end")
+    f.line(x0 + 180, y0 - 6, x0 + 180, y0 + 11 * 16 + 14, "compare", 1.3, dash=True)
+    f.text(x0 + 184, y0 + 11 * 16 + 48, "the mean of the first and the last: 25.1 cm", "compare", 12.5, "middle")
+    return f
+
+
+@figure("seq-storage")
+def _():
+    f = Fig(660, 320, "Bars for seven years. For each year a tall bar shows the storage used in that year: 1, 2, 4, 8, 16, 32 and 64 petabytes. Beside it a grey bar shows the total of all earlier years: 0, 1, 3, 7, 15, 31 and 63. In every year the bar of the year is taller than the bar of all earlier years together, by 1.")
+    x0, y0, u = 78, 270, 3.4
+    use = [1, 2, 4, 8, 16, 32, 64]
+    for i, v in enumerate(use):
+        x = x0 + i * 80
+        before = sum(use[:i])
+        f.rect(x, y0 - before * u, 26, max(before * u, 0.5), "muted", "muted", 1)
+        f.rect(x + 30, y0 - v * u, 26, v * u, "path", "path", 1.5)
+        f.text(x + 13, y0 - before * u - 10, str(before), "muted", 12.5)
+        f.text(x + 43, y0 - v * u - 10, str(v), "path", 13.5, bold=True)
+        f.text(x + 28, y0 + 16, f"year {i + 1}", "ink", 12.5)
+    f.line(x0 - 12, y0, x0 + 7 * 80 - 10, y0, "ink", 1.5)
+    f.rect(96, 26, 14, 14, "path", "path", 1.5)
+    f.text(118, 34, "used in that year, in petabytes", "path", 13, "start")
+    f.rect(96, 50, 14, 14, "muted", "muted", 1)
+    f.text(118, 58, "used in all earlier years together", "muted", 13, "start")
+    f.text(x0 + 4 * 80 - 20, y0 + 38, "now: the end of year 4", "ink", 12.5)
+    f.line(x0 + 4 * 80 - 20, y0 - 2, x0 + 4 * 80 - 20, y0 - 150, "ink", 1.2, dash=True)
+    return f

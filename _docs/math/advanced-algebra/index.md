@@ -9,4 +9,6 @@ So far an expression had a handful of terms, and you could see all of them. From
 
 The stage opens with [Sum and Product Notation](/math/advanced-algebra/sum-and-product-notation/). Stage 2 taught you to read a sum sign as a loop and to carry it out. This lesson teaches you to calculate with a sum that you cannot carry out, because it has n terms or because you were never given them: to take factors out, to split it, to shift its index, to peel a term off, and to add a table by rows or by columns, also when its rows have different lengths.
 
+[Arithmetic and Geometric Sequences](/math/advanced-algebra/arithmetic-and-geometric-sequences/) takes the two simplest rules for a list of numbers, the same step every time and the same factor every time. It derives the sum of each kind from a copy of the sum, backwards in one case and multiplied in the other. It shows why a drug that is taken every eight hours settles at a level, why the mean of growth factors is not their ordinary mean, and why a quantity that doubles every year uses more in each year than in all the years before.
+
 The stage needs [Stage 2](/math/reading-and-reasoning/), above all the reading of formulas and the first proofs, and [Stage 4](/math/exponentials-and-logarithms/) for powers and logarithms.
