@@ -8,6 +8,7 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/agreement.py": "_docs/ai/abliteration/pretrained-model.md",
     "digits.py": "_docs/ai/distillation/handwritten-digits.md",
     "llm/trace_blocks.py": "_docs/ai/abliteration/testing-an-intervention.md",
     "llm/router.py": "_docs/ai/distillation/release-workshop.md",

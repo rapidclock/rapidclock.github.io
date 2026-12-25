@@ -823,6 +823,8 @@
       url: /ai/abliteration/several-directions/
     - title: "Workshop: Testing an Intervention"
       url: /ai/abliteration/testing-an-intervention/
+    - title: "Project: Open a Pretrained Transformer"
+      url: /ai/abliteration/pretrained-model/
   - title: Model Distillation
     url: /ai/distillation/
     children:
