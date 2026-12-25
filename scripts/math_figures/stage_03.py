@@ -994,3 +994,196 @@ def _():
     ax.dot(0, -6, "done", "(0, −6)", dx=-8, dy=4, anchor="end")
     ax.dot(4 / 3, -250 / 27, "ink", "lowest point between the zeros", dx=0, dy=20, anchor="middle")
     return f
+
+
+# -- rational functions -------------------------------------------------------
+
+
+def branches(ax, fn, breaks, colour="path", width=2.6, gap=0.012, dash=False):
+    """Plot a function that breaks at the given x values, piece by piece."""
+    edges = [ax.xr[0]] + sorted(breaks) + [ax.xr[1]]
+    for lo, hi in zip(edges, edges[1:]):
+        a = lo + (gap if lo in breaks else 0)
+        b = hi - (gap if hi in breaks else 0)
+        ax.plot(fn, colour, width, domain=(a, b), dash=dash, samples=600)
+
+
+@figure("ratio-desk")
+def _():
+    f = Fig(660, 330, "The average wait in minutes against the number of calls per hour. The curve is nearly flat at first: 12 minutes at 5 calls, 30 minutes at 8 calls. Then it turns upwards: 60 minutes at 9 calls and 120 minutes at 9.5 calls, climbing without bound towards the dashed vertical line at 10 calls per hour. A dashed straight line through the first two points reaches only 39 minutes at 9.5 calls.")
+    ax = Axes(f, (80, 26, 500, 256), (0, 10.6), (0, 138), grid=(1, 20), ticks=(1, 20), xname="", yname="")
+    f.text(580, 316, "calls per hour", "ink", 12.5, "end")
+    f.text(92, 16, "average wait in minutes", "ink", 12.5, "start")
+    ax.seg(10, 0, 10, 138, "warn", 1.8, dash=True)
+    ax.label(10, 132, "the limit: 10", "warn", 12.5, anchor="end", dx=-6)
+    ax.seg(2, -6, 9.5, 39, "muted", 1.6, dash=True)
+    ax.plot(lambda x: 60 / (10 - x), "path", 2.8, domain=(0, 9.57))
+    for x, y, dx, dy, anchor in [(5, 12, 0, -12, "middle"), (8, 30, -8, -10, "end"), (9, 60, -10, -4, "end"), (9.5, 120, -10, 0, "end")]:
+        ax.dot(x, y, "path", f"{y} min", dx=dx, dy=dy, anchor=anchor)
+    ax.dot(9.5, 39, "muted", hollow=True)
+    ax.label(4.3, 50, "a straight line through 12 and 30 would give 39 min", "muted", 12.5)
+    return f
+
+
+@figure("ratio-one-over-x")
+def _():
+    f = Fig(660, 340, "The graph of 1 over x. It has two branches. For positive x it falls from very high near the y-axis and flattens towards the x-axis, passing through one half, 2 and 1, 1 and 2, one half. For negative x it is the same shape turned upside down through the origin. The curve never meets either axis.")
+    ax = Axes(f, (150, 20, 360, 290), (-4.5, 4.5), (-3.6, 3.6), grid=1, ticks=1)
+    branches(ax, lambda x: 1 / x, [0], gap=0.05)
+    for x, y in [(0.5, 2), (1, 1), (2, 0.5), (-1, -1)]:
+        ax.dot(x, y, "path")
+    ax.label(1, 1, "(1, 1)", "path", 12.5, anchor="start", dx=8, dy=-8)
+    ax.label(0.5, 2, "(½, 2)", "path", 12.5, anchor="start", dx=8, dy=-6)
+    ax.label(2, 0.5, "(2, ½)", "path", 12.5, anchor="start", dx=4, dy=-10)
+    ax.label(3.2, 0.3, "levels off towards 0", "done", 12.5, dy=48)
+    ax.label(0.25, 3.1, "blows up near 0", "warn", 12.5, anchor="start", dx=10)
+    return f
+
+
+@figure("ratio-vertical")
+def _():
+    f = Fig(660, 262, "Two small graphs with a dashed vertical line at x equals r. Left, 1 over x minus r: the curve goes down without bound on the left of the line and up without bound on the right. Right, 1 over x minus r squared: the curve goes up without bound on both sides.")
+    for i, (fn, title, words) in enumerate([(lambda x: 0.8 / (x - 0.5), "1 / (*x* − *r*)", "the two sides go opposite ways"), (lambda x: 0.6 / (x - 0.5) ** 2, "1 / (*x* − *r*)²", "the two sides go the same way")]):
+        x0 = 110 + i * 270
+        ax = small_axes(f, x0, 40, 170)
+        ax.seg(0.5, -3, 0.5, 3, "warn", 1.6, dash=True)
+        branches(ax, fn, [0.5], gap=0.03)
+        ax.label(0.5, -3, "*r*", "warn", 13, dy=16)
+        f.text(x0 + 85, 20, title, "ink", 14, bold=True)
+        f.text(x0 + 85, 250, words, "muted", 12.5)
+    return f
+
+
+@figure("ratio-far")
+def _():
+    f = Fig(660, 240, "Three small graphs. First, 5 x over x squared plus 1: the bottom has the higher degree, and the curve settles towards 0 at both ends. Second, 2 x squared minus 1 over x squared plus 1: equal degrees, and the curve settles towards the dashed line y equals 2. Third, x cubed over x squared plus 1: the top has the higher degree, and the curve keeps growing, close to the dashed line y equals x.")
+    panels = [
+        (lambda x: 5 * x / (x * x + 1), lambda x: 0, "bottom has the higher degree", "settles towards 0"),
+        (lambda x: (2 * x * x - 1) / (x * x + 1), lambda x: 2, "equal degrees", "settles towards 2 ÷ 1"),
+        (lambda x: x**3 / (x * x + 1), lambda x: x, "top has the higher degree", "keeps growing"),
+    ]
+    for i, (fn, far, title, words) in enumerate(panels):
+        x0 = 30 + i * 210
+        ax = Axes(f, (x0, 44, 180, 150), (-8, 8), (-5, 5), grid=2, ticks=0, xname="", yname="", tick_labels=False)
+        ax.plot(far, "warn", 1.6, dash=True)
+        ax.plot(fn, "path", 2.6, samples=600)
+        f.text(x0 + 90, 24, title, "ink", 12.5, bold=True)
+        f.text(x0 + 90, 222, words, "muted", 12.5)
+    return f
+
+
+@figure("ratio-hole")
+def _():
+    f = Fig(660, 300, "Two graphs whose formulas both divide by x minus 2. Left: x squared minus 4, over x minus 2. The graph is the straight line y equals x plus 2 with one point missing, an open circle at 2, 4. Right: x squared minus 3, over x minus 2. The graph breaks at the dashed vertical line x equals 2, going down without bound on its left and up without bound on its right.")
+    for x0, fn, title, hole in [(50, lambda x: x + 2, "a hole", True), (370, lambda x: (x * x - 3) / (x - 2), "a vertical asymptote", False)]:
+        ax = Axes(f, (x0, 40, 240, 230), (-2, 6), (-4, 12), grid=(1, 2), ticks=(2, 4), xname="", yname="")
+        if hole:
+            ax.plot(fn, "path", 2.6)
+            ax.dot(2, 4, "warn", "nothing at (2, 4)", dx=12, dy=6, hollow=True)
+        else:
+            ax.seg(2, -4, 2, 12, "warn", 1.6, dash=True)
+            branches(ax, fn, [2], gap=0.02)
+        f.text(x0 + 150, 24, title, "ink", 13.5, bold=True)
+    f.text(50, 292, "(*x*² − 4) / (*x* − 2)", "path", 13, "start", bold=True)
+    f.text(370, 292, "(*x*² − 3) / (*x* − 2)", "path", 13, "start", bold=True)
+    return f
+
+
+@figure("ratio-saturation")
+def _():
+    f = Fig(660, 330, "A saturation curve y equals a times x over x plus b. It leaves the origin along a dashed straight line of slope a over b, bends over, reaches half of a at x equals b and nine tenths of a at x equals 9 b, and levels off below the dashed line at the height a.")
+    a, b = 20, 10
+    ax = Axes(f, (80, 26, 500, 256), (0, 112), (0, 23), grid=(10, 5), ticks=0, xname="", yname="", tick_labels=False)
+    ax.seg(0, a, 112, a, "warn", 1.8, dash=True)
+    ax.label(108, a, "the ceiling *a*", "warn", 13, anchor="end", dy=-8, bold=True)
+    ax.seg(0, 0, 10.5, 21, "muted", 1.6, dash=True)
+    ax.label(11, 21.4, "start: slope *a* / *b*", "muted", 12.5, anchor="start", dx=4)
+    ax.plot(lambda x: a * x / (x + b), "path", 2.8, domain=(0, 112))
+    ax.seg(b, 0, b, a / 2, "done", 1.4, dash=True)
+    ax.seg(0, a / 2, b, a / 2, "done", 1.4, dash=True)
+    ax.dot(b, a / 2, "done", "half of *a*, reached at *x* = *b*", dx=10, dy=14)
+    ax.seg(9 * b, 0, 9 * b, 0.9 * a, "ink", 1.2, dash=True)
+    ax.dot(9 * b, 0.9 * a, "ink", "90% of *a* at *x* = 9*b*", dx=-10, dy=22, anchor="end")
+    ax.label(b, 0, "*b*", "done", 13, dy=16, bold=True)
+    ax.label(9 * b, 0, "9*b*", "ink", 13, dy=16)
+    ax.label(0, a / 2, "*a* / 2", "done", 13, anchor="end", dx=-6, dy=4)
+    ax.label(0, a, "*a*", "warn", 13, anchor="end", dx=-6, dy=4, bold=True)
+    return f
+
+
+def two_poles(x):
+    return (x * x - 4) / (x * x - 2 * x - 3)
+
+
+@figure("ratio-sketch")
+def _():
+    f = Fig(660, 380, "The graph of x squared minus 4, over x squared minus 2 x minus 3. Dashed vertical lines at x equals minus 1 and x equals 3, and a dashed horizontal line at y equals 1. Left branch: just below the horizontal line far left, through the zero at minus 2, then down without bound at minus 1. Middle branch: comes down from above at minus 1, passes through 0, four thirds, crosses the horizontal line at one half, passes through the zero at 2, and goes down without bound at 3. Right branch: comes down from above at 3 and settles towards the horizontal line from above.")
+    ax = Axes(f, (80, 22, 500, 320), (-7, 9), (-5, 6), grid=1, ticks=(1, 1))
+    for r in (-1, 3):
+        ax.seg(r, -5, r, 6, "warn", 1.6, dash=True)
+    ax.seg(-7, 1, 9, 1, "done", 1.6, dash=True)
+    branches(ax, two_poles, [-1, 3], gap=0.02)
+    ax.dot(-2, 0, "ink")
+    ax.dot(2, 0, "ink")
+    ax.dot(0, 4 / 3, "ink", "(0, 4/3)", dx=10, dy=-12)
+    ax.dot(0.5, 1, "done", hollow=True)
+    ax.label(-5.6, 1, "*y* = 1", "done", 12.5, dy=-8)
+    ax.label(-1, -4.4, "*x* = −1", "warn", 12.5, anchor="end", dx=-6)
+    ax.label(3, -4.4, "*x* = 3", "warn", 12.5, anchor="start", dx=6)
+    return f
+
+
+@figure("ratio-mix")
+def _():
+    f = Fig(660, 310, "The share of juice in the drink in per cent against the litres of concentrate added. The curve starts at 20 per cent, rises quickly at first, passes 50 per cent at 10 litres and 70 per cent at 50 litres, and flattens out below the dashed line at 80 per cent, which it never reaches.")
+    ax = Axes(f, (80, 26, 500, 240), (0, 105), (0, 92), grid=(10, 10), ticks=(10, 20), xname="", yname="")
+    f.text(580, 300, "litres of concentrate added", "ink", 12.5, "end")
+    f.text(92, 16, "juice in per cent", "ink", 12.5, "start")
+    ax.seg(0, 80, 105, 80, "warn", 1.8, dash=True)
+    ax.label(100, 80, "the concentrate itself: 80%", "warn", 12.5, anchor="end", dy=-8)
+    ax.plot(lambda x: 100 * (2 + 0.8 * x) / (10 + x), "path", 2.8, domain=(0, 105))
+    ax.dot(0, 20, "path", "20%", dx=10, dy=6)
+    ax.dot(10, 50, "done", "50% at 10 litres", dx=10, dy=8)
+    ax.dot(50, 70, "done", "70% at 50 litres", dx=0, dy=22, anchor="middle")
+    return f
+
+
+@figure("ratio-speed")
+def _():
+    f = Fig(660, 320, "The average speed of a falling stone between second 2 and second t, against t. The points lie on a straight line that rises from 9.8 at t equals 0 to 29.4 at t equals 4. At t equals 2 the line has an open circle at the height 19.6: the formula gives no value there.")
+    ax = Axes(f, (90, 26, 480, 250), (0, 4.3), (0, 33), grid=(0.5, 5), ticks=(1, 10), xname="", yname="")
+    f.text(570, 308, "*t* in seconds", "ink", 12.5, "end")
+    f.text(102, 16, "average speed between 2 and *t*, in m/s", "ink", 12.5, "start")
+    ax.plot(lambda t: 4.9 * (t + 2), "path", 2.6, domain=(0, 4.2))
+    for t in (1, 1.5, 1.9, 2.1, 2.5, 3):
+        ax.dot(t, 4.9 * (t + 2), "path")
+    ax.seg(2, 0, 2, 19.6, "warn", 1.3, dash=True)
+    ax.seg(0, 19.6, 2, 19.6, "warn", 1.3, dash=True)
+    ax.dot(2, 19.6, "warn", "no value at *t* = 2", dx=12, dy=14, hollow=True)
+    ax.label(0, 19.6, "19.6", "warn", 12.5, anchor="start", dx=6, dy=-6, bold=True)
+    return f
+
+
+@figure("ratio-find")
+def _():
+    f = Fig(660, 340, "A graph with two branches. A dashed vertical line at x equals minus 1 and a dashed horizontal line at y equals 2. The right branch comes up from below next to the vertical line, passes through 0, minus 2 and the zero at 1, 0, and settles towards the horizontal line from below. The left branch lies above the horizontal line and goes up without bound next to the vertical line.")
+    ax = Axes(f, (130, 20, 400, 296), (-7, 7), (-5, 9), grid=1, ticks=(1, 1))
+    ax.seg(-1, -5, -1, 9, "warn", 1.6, dash=True)
+    ax.seg(-7, 2, 7, 2, "done", 1.6, dash=True)
+    branches(ax, lambda x: 2 - 4 / (x + 1), [-1], gap=0.02)
+    ax.dot(1, 0, "ink")
+    ax.dot(0, -2, "ink")
+    return f
+
+
+@figure("ratio-sketch-4")
+def _():
+    f = Fig(660, 340, "The graph of 2 x over x squared minus 1, in three branches, with dashed vertical lines at x equals minus 1 and x equals 1. Far left the curve lies just below the x-axis and goes down without bound at minus 1. The middle branch comes down from above at minus 1, passes through the origin, and goes down without bound at 1. The right branch comes down from above at 1 and settles towards the x-axis from above.")
+    ax = Axes(f, (130, 20, 400, 296), (-5, 5), (-5, 5), grid=1, ticks=1)
+    for r in (-1, 1):
+        ax.seg(r, -5, r, 5, "warn", 1.6, dash=True)
+    branches(ax, lambda x: 2 * x / (x * x - 1), [-1, 1], gap=0.02)
+    ax.dot(0, 0, "ink")
+    ax.dot(2, 4 / 3, "path", "(2, 4/3)", dx=8, dy=-8)
+    ax.dot(-2, -4 / 3, "path", "(−2, −4/3)", dx=-8, dy=16, anchor="end")
+    return f

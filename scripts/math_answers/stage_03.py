@@ -537,3 +537,109 @@ def polynomials(a):
     sh = lambda x: 7 + 3 * x + 2 * x * x  # noqa: E731
     a("paper", [sh(x) for x in range(1, 6)] == [12, 21, 34, 51, 72] and (F(6, 2), F(3, -1), F(2, 2)) == (3, -3, 1) and 3 * 12 - 3 * 21 + 34 == 7 and all(12 + 9 * (x - 1) + 5 * (x - 1) * (x - 2) == (12 if x == 1 else 21) for x in (1, 2)))
     a("code", True, says=["`[26000, 125000, 224000, 250000, 216000, 98000, 0]`", "`[-0.25, 0.75, 2.25, -5.75, 3.0]`", "`[-50.0, 13.5, 3.0, 2.5, 6.0, -32.0]`"])
+
+
+@page(S + "rational-functions/")
+def rationals(a):
+    xs = [F(k, 4) for k in range(-40, 41)]
+    W = lambda lam: 60 / (10 - lam)  # noqa: E731
+    a("problem", [round(W(x), 6) for x in (5, 8, 9, 9.5, 9.9)] == [12, 30, 60, 120, 600] and (30 - 12) / 3 == 6 and 30 + 1.5 * 6 == 39, says=["so 39 minutes", "which is ten hours"])
+    a("step1", all(F(1) / x * x == 1 for x in (F(1, 100), F(1, 10), 1, 10, 100)))
+    f2 = lambda x: (x + 1) / (x - 2)  # noqa: E731
+    a(
+        "step2",
+        [round(f2(x)) for x in (1.9, 1.99, 1.999, 2.001, 2.01, 2.1)] == [-29, -299, -2999, 3001, 301, 31] and [round(3 / (x - 2)) for x in (1.9, 1.99, 1.999, 2.001, 2.01, 2.1)] == [-30, -300, -3000, 3000, 300, 30]
+        and all(f2(x) - 3 / (x - 2) == 1 for x in xs if x != 2),
+    )
+    a("step3", (f2(F(-2)), f2(F(0)), f2(F(3))) == (F(1, 4), F(-1, 2), 4) and all((f2(x) > 0) == (x < -1 or x > 2) for x in xs if x != 2) and not all((f2(x) > 0) == (x > -1) for x in xs if x != 2))
+    a("step4", rounds_to(5 * 100 / (100**2 + 1), "0.049995") and rounds_to((2 * 100**2 - 1) / (100**2 + 1), "1.9997") and rounds_to(100**3 / (100**2 + 1), "99.99") and 5 * 0 / 1 == 0)
+    a("step5", all((x * x - 4) / (x - 2) == x + 2 for x in xs if x != 2) and 2 * 2 - 3 == 1 and all((x - 2) / (x - 2) ** 2 == 1 / (x - 2) for x in xs if x != 2))
+    f6 = lambda x: (2 * x + 1) / (x - 3)  # noqa: E731
+    a("step6", all(f6(x) == 2 + 7 / (x - 3) for x in xs if x != 3) and (F(7, 10 - 3), F(7, 73 - 3), F(7, 703 - 3)) == (1, F(1, 10), F(1, 100)))
+    a("step7", all(F(p, 100) / (1 - F(p, 100)) == m for p, m in ((50, 1), (75, 3), (90, 9), (95, 19), (99, 99))) and all(F(m) / (m + 1) == F(p, 100) for p, m in ((50, 1), (90, 9), (99, 99))) and 99 - 9 == 90)
+    a("why", rounds_to((3 * 1000**2 + 5) / (2 * 1000**2 - 1000), "1.50075"))
+    f = lambda x: (x * x - 4) / (x * x - 2 * x - 3)  # noqa: E731
+    ok = [x for x in xs if x not in (-1, 3)]
+    a(
+        "E1",
+        all(f(x) == (x - 2) * (x + 2) / ((x - 3) * (x + 1)) for x in ok) and f(F(0)) == F(4, 3) and f(F(-3)) == F(5, 12) and rounds_to(float(f(F(-3, 2))), "-0.78") and rounds_to(float(f(F(5, 2))), "-1.29") and f(F(4)) == F(12, 5)
+        and all((f(x) > 0) == (x < -2 or -1 < x < 2 or x > 3) for x in ok) and f(F(1, 2)) == 1 and [x for x in ok if f(x) == 1] == [F(1, 2)] and f(F(10)) == F(96, 77) and f(F(-10)) == F(96, 117)
+        and rounds_to(96 / 77, "1.25") and rounds_to(96 / 117, "0.82"),
+        says=["It crosses its horizontal asymptote at $$x = 0.5$$"],
+    )
+    c = lambda x: (2 + F(8, 10) * x) / (10 + x)  # noqa: E731
+    a(
+        "E2",
+        c(0) == F(1, 5) and c(10) == F(1, 2) and c(50) == F(7, 10) and all(c(x) == F(8, 10) - F(6, 10 + x) for x in range(0, 700, 7)) and c(590) == F(79, 100) and all(F(1, 5) <= c(x) < F(8, 10) for x in range(0, 5000, 13))
+        and 2 + F(8, 10) * F(-5, 2) == 0,
+        says=["Ten litres of concentrate give 50% and fifty litres give 70%", "which is $$x = 590$$ litres"],
+    )
+    A = lambda t: (F(49, 10) * t * t - F(196, 10)) / (t - 2)  # noqa: E731
+    a(
+        "E3",
+        all(A(F(t)) == F(49, 10) * (F(t) + 2) for t in ("3", "2.5", "2.1", "2.01", "1.99", "1.9")) and [float(A(F(t))) for t in ("3", "2.5", "2.1", "2.01", "1.99", "1.9")] == [24.5, 22.05, 20.09, 19.649, 19.551, 19.11]
+        and F(49, 10) * (F("2.01") ** 2 - F("1.99") ** 2) == F("0.392") and F(98, 10) * 2 == F(196, 10),
+        says=["settle on 19.6 m/s"],
+    )
+    a(1, (-2 + 2) == 0 and F(1, -2 - 2) == F(-1, 4) and rounds_to(-0.01 / (2.01**2 - 4), "-0.249") and round(0.01 / 0.01**2) == 100 and all(x * x - 5 * x + 6 == (x - 2) * (x - 3) and x * x - 2 * x + 1 == (x - 1) ** 2 for x in xs), says="(c) $$x \\neq \\pm 2$$, asymptote $$x = 2$$, hole $$\\left(-2, -\\frac{1}{4}\\right)$$")
+    g2 = lambda x: (7 - 2 * x**3) / (x**3 + 100 * x * x)  # noqa: E731
+    a(
+        2,
+        rounds_to(3999 / 2007, "1.993") and rounds_to(1005 / 999999, "0.001") and rounds_to((3e6 - 1000) / (5 - 1e6), "-2.999") and rounds_to((1e9 + 1) / (1e6 + 1), "999.999") and rounds_to(1999 * 1003 / (1001 * 3995), "0.501")
+        and 7 - 2 * 1000**3 == -1999999993 and 1000**3 + 100 * 1000**2 == 1100000000 and rounds_to(g2(1000), "-1.818") and rounds_to(g2(100000), "-1.998") and rounds_to(g2(100), "-1.0"),
+        says="(f) towards −2, but at 1,000 it is only at −1.818",
+    )
+    a(
+        3,
+        all((3 * x + 5) / (x + 1) == 3 + 2 / (x + 1) and x / (x + 1) == 1 - 1 / (x + 1) for x in xs if x != -1) and all((3 - 4 * x) / (x + 2) == -4 + 11 / (x + 2) for x in xs if x != -2)
+        and all((2 * x - 2) / (2 * x + 1) == 1 - F(3, 2) / (x + F(1, 2)) for x in xs if x != F(-1, 2)),
+        says="(c) $$-4 + \\frac{11}{x + 2}$$",
+    )
+    f4 = lambda x: 2 * x / (x * x - 1)  # noqa: E731
+    ok4 = [x for x in xs if x not in (-1, 1)]
+    a(4, (f4(F(-2)), f4(F(-1, 2)), f4(F(1, 2)), f4(F(2))) == (F(-4, 3), F(4, 3), F(-4, 3), F(4, 3)) and all(f4(-x) == -f4(x) for x in ok4) and all((f4(x) > 0) == (-1 < x < 0 or x > 1) for x in ok4) and [x for x in ok4 if f4(x) == 0] == [0], says="crosses its horizontal asymptote at the origin")
+    f5 = lambda x: 2 - 4 / (x + 1)  # noqa: E731
+    a(5, f5(F(1)) == 0 and f5(F(0)) == -2 and all(f5(x) == (2 * x - 2) / (x + 1) for x in xs if x != -1), says="$$f(x) = 2 - \\dfrac{4}{x + 1} = \\dfrac{2x - 2}{x + 1}$$")
+    g = lambda x: (x * x + x - 6) / (x - 2)  # noqa: E731
+    h = lambda x: (x * x + x - 5) / (x - 2)  # noqa: E731
+    pts = [F(s) for s in ("1.9", "1.99", "2.01", "2.1")]
+    a(6, [float(g(x)) for x in pts] == [4.9, 4.99, 5.01, 5.1] and [float(h(x)) for x in pts] == [-5.1, -95.01, 105.01, 15.1] and all(g(x) == x + 3 and h(x) == g(x) + 1 / (x - 2) for x in xs if x != 2), says="g has a hole at $$(2, 5)$$")
+    w = lambda x: 80 * x / (x + 6)  # noqa: E731
+    a(7, w(6) == 40 and rounds_to(w(12), "53.3") and w(54) == 72 and 72 == 0.9 * 80 and w(24) == 64 and rounds_to(80 / 6, "13.3") and rounds_to(w(0.5), "6.2") and rounds_to(13.3 * 0.5, "6.7") and round(2 * w(12)) == 107, says="The model says 64")
+    P = lambda i, top=24, half=200: top * i / (i + half)  # noqa: E731
+    a(
+        8,
+        P(100) == 8 and P(600) == 18 and rounds_to(P(2000), "21.8") and rounds_to(P(1200), "20.6") and round(100 * (P(1200) / 18 - 1)) == 14 and P(100, 16, 100) == 8 and P(200) == 12 and round(100 * P(2000) / 24) == 91
+        and 6 * 4800 == 28800 and 6 * 8 == 48,
+        says="(a) $$a = 24$$ and $$b = 200$$",
+    )
+    v = lambda u: 50 * u / (u - 50)  # noqa: E731
+    a(
+        9,
+        all(close(v(u), 50 + 2500 / (u - 50)) and close(1 / u + 1 / v(u), 1 / 50) for u in (60, 100, 150, 450, 1000, 5000, 25)) and (v(100), v(150), v(55), v(51), v(450), v(25)) == (100, 75, 550, 2550, 56.25, -50)
+        and rounds_to(v(1000), "52.6") and rounds_to(v(5000), "50.5") and 2500 / 6.25 == 400 and F(1, 450) + F(8, 450) == F(1, 50) and 1 / F("56.25") == F(8, 450),
+        says="(d) 450 mm",
+    )
+    f10 = lambda x: (x * x - 9) / (x * x - 2 * x - 3)  # noqa: E731
+    ok10 = [x for x in xs if x not in (-1, 3)]
+    a(10, all(f10(x) == (x + 3) / (x + 1) for x in ok10) and F(6, 4) == F(3, 2) and f10(F(0)) == 3 and not [x for x in ok10 if f10(x) == 1] and [x for x in ok10 if f10(x) == 0] == [-3] and rounds_to(6.01 / 4.01, "1.499"), says="4 right, but the reason is false")
+    k = lambda x: (x * x + 1) / x  # noqa: E731
+    a(11, all(k(x) == x + 1 / x and k(x) - 2 == (x - 1) ** 2 / x and k(x) >= 2 for x in xs if x > 0) and (k(F(1, 2)), k(F(1)), k(F(2)), k(F(10))) == (F(5, 2), 2, F(5, 2), F(101, 10)), says="The square, with a perimeter of 4 m")
+    cases = [(2, 1, 1, -3), (3, 5, 1, 1), (2, -2, 2, 1), (-4, 3, 1, 2), (5, 7, -3, 4)]
+    a(
+        12,
+        all((p * x + q) / (r * x + s) == F(p, r) + F(q * r - p * s, r * r) / (x + F(s, r)) for p, q, r, s in cases for x in xs if r * x + s != 0)
+        and all((-s * ((p * x + q) / (r * x + s)) + q) / (r * ((p * x + q) / (r * x + s)) - p) == x for p, q, r, s in cases for x in xs if r * x + s != 0)
+        and F(2 * 4 + 1, 4 - 3) == 9 and F(3 * 9 + 1, 9 - 2) == 4 and all((2 * x + 4) / (x + 2) == 2 for x in xs if x != -2),
+        says="with the two asymptotes exchanged",
+    )
+    a(
+        13,
+        rounds_to(60 / (10 - 9.5 * 0.95), "61.5") and close(60 / (10.5 - 9.5), 60) and 2 * 10 - 9.5 == 10.5 and 2 * 10 - 5 == 15 and [round(1 / (1 - r)) for r in (0.5, 0.8, 0.9, 0.95, 0.99)] == [2, 5, 10, 20, 100]
+        and [round(6 / (1 - r)) for r in (0.5, 0.8, 0.9, 0.95, 0.99)] == [12, 30, 60, 120, 600] and rounds_to(1 / (1 - 0.88), "8.3") and 0.99 * 1.1 > 1,
+        says="(b) $$\\mu' = 2\\mu - \\lambda$$",
+    )
+    m = lambda s: 1.2 * s / (4 + s)  # noqa: E731
+    a("paper", [round(m(s), 3) for s in (0.4, 1, 4, 20, 100, 400)] == [0.109, 0.24, 0.6, 1.0, 1.154, 1.188] and round(100 * (m(400) / m(100) - 1)) == 3 and close(0.3 * 0.4, 0.12), says=["against the exact 0.109"])
+    spd = lambda t: (4.9 * t * t - 19.6) / (t - 2)  # noqa: E731
+    a("code", [round(spd(2 + 10.0**-j), 6) for j in (1, 3, 5, 7, 9)] == [20.09, 19.6049, 19.600049, 19.600001, 19.6], says=["15 16.0", "hole at the height 19.6"])

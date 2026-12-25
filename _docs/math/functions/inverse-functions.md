@@ -681,11 +681,13 @@ The answer lies between 1.515 and 1.52. To two decimal places, $$f^{-1}(5) \appr
 
 ## In a paper
 
-> $$D(E(M)) = M \qquad\qquad E(D(M)) = M$$
+> (a) Deciphering the enciphered form of a message M yields M. Formally, $$D(E(M)) = M$$.
+>
+> (d) If a message M is first deciphered and then enciphered, M is the result. Formally, $$E(D(M)) = M$$.
 
-R. L. Rivest, A. Shamir and L. Adleman, "A Method for Obtaining Digital Signatures and Public-Key Cryptosystems", *Communications of the ACM*, 1978, in the paper's notation. This is the paper that introduced the method now called RSA, which protects a large part of the traffic on the internet. M is a message, written as a number. E is the procedure that enciphers it, and D the one that deciphers. The two lines are the first and the last of four properties that the paper demands of the pair.
+R. L. Rivest, A. Shamir and L. Adleman, "A Method for Obtaining Digital Signatures and Public-Key Cryptosystems", *Communications of the ACM*, 1978, section II. This is the paper that introduced the method now called RSA, which protects a large part of the traffic on the internet. M is a message, written as a number. E is the procedure that enciphers it, and D the one that deciphers. The two sentences are the first and the last of four properties that the paper demands of the pair.
 
-Read them with this lesson. They are the two checks of Step 5: D undoes E, and E undoes D. The paper is asking for a function with an inverse, and for nothing else, in these two lines. The other two properties say what makes the pair useful: E and D must be easy to compute, and publishing E must not give away an easy way to compute D. The paper's name for such an E is a "trap-door one-way function".
+Read them with this lesson. They are the two checks of Step 5: D undoes E, and E undoes D. In these two sentences the paper is asking for a function with an inverse, and for nothing else. The properties (b) and (c) say what makes the pair useful: both E and D are easy to compute, and by publicly revealing E the user does not reveal an easy way to compute D. The paper's name for an E with the properties (a) to (c) is a "trap-door one-way function".
 
 The paper's own functions are, with two whole numbers e and d and a large whole number n,
 
@@ -705,7 +707,7 @@ A few more values of E:
 
 No value occurs twice, and that stays true for all 33 messages: E is one-to-one on the set from 0 to 32, and its outputs are again all the numbers from 0 to 32. In the words of Step 8, E is a bijection from this set to itself.
 
-Now the point of the paper. Everybody may know E, that is, the numbers 3 and 33. Its inverse exists, as you have just seen. But to *find* the inverse, to find the 7, one has to know that $$33 = 3 \times 11$$. For 33 anybody can see that. The paper's small example uses $$n = 2773 = 47 \times 59$$, with $$e = 17$$ and $$d = 157$$. For an n with several hundred digits no known method finds the two factors in a lifetime. Problem 13 showed an inverse that exists without a formula. Here is an inverse that exists, has a simple formula, and still cannot be found by anyone who does not hold the secret.
+Now the point of the paper. Everybody may know E, that is, the numbers 3 and 33. Its inverse exists, as you have just seen. But to *find* the inverse, to find the 7, one has to know that $$33 = 3 \times 11$$. For 33 anybody can see that. The paper's own "small example" uses $$n = 47 \cdot 59 = 2773$$, with $$e = 17$$ and $$d = 157$$. For an n with several hundred digits no known method finds the two factors in a lifetime. Problem 13 showed an inverse that exists without a formula. Here is an inverse that exists, has a simple formula, and still cannot be found by anyone who does not hold the secret.
 
 ## In code
 
