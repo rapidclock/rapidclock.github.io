@@ -140,7 +140,7 @@ We measured it with a CockroachDB on nine machines in three regions. (The machin
 
 Read the right-hand column from top to bottom. It is the same database on the same machines. Between 402 and 2, there is no faster processor. There is only the question how often somebody has to travel, and how far.
 
-Can you explain each number? One `UPDATE` with `balance = balance - 30` reads the row and then writes it: one journey for the reading, one for the commit, 2 × 66. Five of them, one after the other: 6 × 66 = 396. With copies in three regions, every commit also waits for the nearest other region. In return, a whole region may burn down, and not a single commit is lost.
+Can you explain each number? One `UPDATE` with `balance = balance - 30` is one statement, and then its commit: two journeys, 2 × 66. (The journey of the statement fetches the row, and the journey of the commit carries the new value.) Five of them, one after the other: 6 × 66 = 396. With copies in three regions, every commit also waits for the nearest other region. In return, a whole region may burn down, and not a single commit is lost. The table has no line for a transaction whose rows live in *two* regions. You find it, measured, under [Pitfalls at work](#which-rows-does-this-transaction-touch-and-where-does-each-of-them-live).
 
 {% include drill.html id="ds-sql-time" %}
 
@@ -936,6 +936,89 @@ Nobody writes in the past any more. So the report waits for nobody, nobody has t
 | YugabyteDB | depends on the version and how it was installed: read committed or snapshot | yes |
 
 If the answer is yes, you need the [repairs](/distributed-systems/transactions/isolation/) that you know: a common row, or a rule of the table.
+
+## Pitfalls at work
+
+The steps above count journeys when all leaders are in one place. This section moves the rows home, each to the region of its customer, which is what these databases are bought for. Then some journeys are easy to see and others are hidden. Each heading is a question that somebody with experience asks of any statement on such a database. Ask it of your own first. Then read what it finds.
+
+All numbers are measured, on the nine machines of [Step 7](#step-7-count-the-journeys) and with the same distances. This time each row lives in the region that is written in its first column. In CockroachDB such a table is called `REGIONAL BY ROW`. The program is in Europe.
+
+### Which rows does this transaction touch, and where does each of them live?
+
+**It shows itself like this.** A bank has moved every account to the continent of its owner, and the average transfer now takes 7 milliseconds. The dashboard is green. Support has forty complaints from the same few customers about a transfer page that hangs. All of them send money to relatives overseas.
+
+| A transfer, written as two `UPDATE`s and a commit | Milliseconds |
+| --- | --- |
+| both accounts in Europe | 3 |
+| one in Europe, one in the east of the USA | 139 |
+| both in the east of the USA | 199 |
+| one in Europe, one in the west of the USA | 273 |
+| one in the east, one in the west | 363 |
+| twelve statements, all in Europe | 14 |
+| twelve statements, six of them on the account in the east | 477 |
+
+Read the first two lines. One row far away costs two long journeys: the statement that touches it, and the commit, which now has to reach both regions. It doesn't help to write the transfer as a single statement. We measured 140 for that. The rules of Step 7 still hold. They now have to be counted for each row.
+
+And look at what the average does. If 97 transfers in 100 stay on one continent and 3 don't, the average is 0.97 × 3 + 0.03 × 139, which is 7 milliseconds. No customer ever waits 7. Most wait 3, and a few wait 139 or, with a chattier program, 477, and they are the same people every time. An average over fast and slow requests describes nobody. Look at the slowest hundredth, and split the numbers by "one region" and "more than one".
+
+**What to do.**
+
+1. **Keep together what changes together.** [Step 8](#step-8-the-key-decides-where-a-row-lives) said it for ranges. It holds for regions. An order and its items live with the customer.
+2. **Say the region when you know it.** The next question shows what it costs if you don't.
+3. **Fewer statements on the far row.** Each one is a journey. From 477 to 139 there is only a better program.
+4. **Or don't cross in one transaction at all.** Take the money from Ann's account and write it to a row "on its way", in her region, in 3 milliseconds. A second transaction, in Bob's region, takes it from there. That is a [saga](/distributed-systems/transactions/sagas/) with two steps, and "on its way" is a place that a report can add up. Ann gets her answer at once. The price is that for a moment the money is in neither account, and that your program has to finish the second step.
+
+**The question:** "which regions does this transaction have to reach before it can say yes, and how often?"
+
+### What does the database have to ask in other regions before it can say yes?
+
+**It shows itself like this.** A sign-up form in Europe takes 150 milliseconds to save one row. The row is stored in Europe, the program is in Europe, and no transaction touches anything else. A colleague says that the database is simply slow.
+
+Some journeys are in no statement of yours. The database makes them to keep a promise that you asked for when you made the table.
+
+| From Europe | Milliseconds | Why |
+| --- | --- | --- |
+| add a note with a random key | 2 | nothing to ask |
+| add a person with a name as the key | 150 | a name may exist only once *in the world*, so every region is asked |
+| read a person in Europe by name | 1 | found at home |
+| read a person in the east by name | 149 | not at home, so all other regions are asked, and the farthest one sets the time |
+| read a name that doesn't exist | 149 | the same |
+| read a person in the east, with the region | 66 | one journey, to the right place |
+| read the same person as of some seconds ago | 2 | a copy at home can answer |
+| add an order that points to a product, products live in the east | 68 | is there such a product? The east is asked |
+| the same without the reference | 2 | |
+| the same, with products as a table for all regions | 1 | every region has a copy that may answer |
+
+Three promises cost a journey here. *Unique* means unique everywhere. A *reference* to another table means a look into that table, where it lives. And a row that is asked for *without its region* has to be searched for. The database tells you if you ask it. In front of the slow statement, write `EXPLAIN`. For the insert it prints a line `uniqueness check`. For the read by name it shows two searches, first Europe and then the other two regions together.
+
+**What to do.** A key that is drawn at random needs no check, because nobody else can have drawn it. If "unique within a region" is enough, make the region a part of the rule. If it must be unique in the world, as an e-mail address at sign-up must be, then pay the 150 milliseconds knowingly, once for each customer, and not in something that happens on every click. For tables that everybody reads and that rarely change, such as products or prices, ask for a copy that answers in every region. CockroachDB calls that a `GLOBAL` table. It has its own price: a *change* to a product took 841 milliseconds in our measurement.
+
+**The question:** "which promise of this table can only be kept by asking somewhere else?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A shop has its orders in the region of each customer and one table of vouchers in the USA. In Europe, every order with a voucher takes 70 milliseconds longer than one without. A voucher is used up by the order that takes it.</summary>
+
+*What has to be asked elsewhere?* The voucher. But this one is not only read: it is changed, so a copy in every region doesn't help, and would make the change very slow. Now the first question applies: *which rows does the transaction touch?* An order in Europe and a voucher in the USA. Either the voucher lives where its customer lives, which is possible if a voucher belongs to one customer. Or the order doesn't wait for it: the order is saved with "voucher asked for", and a second step uses up the voucher and confirms or corrects the price. Which of the two is right depends on whether a voucher has one owner.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team shows that their database answers in 10 milliseconds on average, and wants to promise "under 50 milliseconds" in a contract. Rows live in three regions. One request in twenty touches two of them.</summary>
+
+Ask for the slowest twentieth and not for the average. The 10 is made of nineteen requests that take 3 milliseconds and one that takes 140: 0.95 × 3 + 0.05 × 140. Nobody waits 10. The promise would be broken for one request in twenty, and always for the same customers. Split the measurement by "one region" and "two", promise a number for each, or change the slow kind so that it answers at home and finishes elsewhere afterward.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A page for support staff looks up a customer by e-mail address. In the office in Ireland it takes 150 milliseconds for some customers and 1 for others, and nobody can say which will be slow.</summary>
+
+*What has to be asked elsewhere?* The address is not the key, and the page doesn't know the region. The database looks at home first. That is the 1. If the customer lives elsewhere, it asks all other regions and waits for the farthest. That is the 150. The slow ones are simply the customers of other continents. If the page may show data that is a few seconds old, let it read in the past, and a copy in Ireland answers for everybody. If not, keep a small table for all regions that maps the address to the region, and read the customer with the region.
+
+</details>
 
 ## Where it shows up
 

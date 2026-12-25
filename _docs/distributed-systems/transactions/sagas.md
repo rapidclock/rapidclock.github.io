@@ -1211,25 +1211,25 @@ We ran this on a PostgreSQL with 20 writers whose transactions took up to 4 thou
 Three more things that you will need:
 
 - **An index for the relay:** `CREATE INDEX ON outbox (id) WHERE NOT sent`. It contains only what still has to be sent, so it stays small. Delete the letters that have been sent, for example once a day.
-- **One relay at a time.** Two relays can overtake each other. Then "order 17 is cancelled" arrives before "order 17 is new". Let one relay work and a second one stand by, with a [lease](/distributed-systems/consensus/locks-and-leases/). If one is not fast enough, divide the letters by the number of the order, so that all letters of one order go through the same relay.
+- **One relay at a time.** Two relays can overtake each other. Then "order 17 is cancelled" arrives before "order 17 is new". Let one relay work and a second one stand by, with a [lease](/distributed-systems/consensus/locks-and-leases/). If one is not fast enough, divide the letters by the number of the order, so that all letters of one order go through the same relay. And don't let the receiver depend on it: [the first pitfall](#two-letters-are-about-the-same-order-what-if-they-arrive-the-other-way-round) shows a receiver that bears any order of arrival.
 - **Or no relay at all.** The database already keeps a log of all its changes, for its [replicas](/distributed-systems/replication/leader-follower/). A program can read this log and pass on every new row of the outbox. This is called **change data capture**, and Debezium is a well-known program for it. You save the asking again and again, and you have one more system to look after.
 
 ## Carry it through: the shop gets its notebook
 
 This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
 
-> The guitar shop has been running for three years without a notebook. A program makes three calls one after the other: set the guitar aside, take the money, order the courier. If it dies in between, nothing remembers where it was. About fifteen orders a week are found that are paid and have no courier, and somebody in the office repairs them by hand. The repair is decided: the saga of this page, with the column `step` and a driver that goes forward or back.
+> The guitar shop has been running for three years without a notebook. A program makes three calls one after the other: set the guitar aside, take the money, order the courier. If it dies in between, nothing remembers where it was. About fifteen orders a week are found that are paid and have no courier, and somebody in the office repairs them by hand. The payment company takes a key with each call. The courier's service takes none. The repair is decided: the saga of this page, with the column `step` and a driver that goes forward or back.
 
 Write down what each of the three looks finds. Then open the boxes.
 
 <details class="check" markdown="1">
 <summary>What is here already?</summary>
 
-**What is already wrong?** Orders that stopped in the middle, and they have no `step`, because the column is new. *Find them* in what the others know: the payment company says "paid" and the courier has no order, or a guitar is set aside and nobody has paid. Guitars of the second kind stand on the shelf and count as sold.
+**What is already wrong?** Orders that stopped in the middle, and they have no `step`, because the column is new. Do the sum first: fifteen a week for three years are about 2,300 orders, and each of them was repaired by a person. *Find them* in what the others know: the payment company says "paid" and the courier has no order, or a guitar is set aside and nobody has paid. Guitars of the second kind stand on the shelf and count as sold.
 
 *Repair them, and the records stay true.* It is tempting to give each of them a `step` and let the new driver finish the job. Don't. For three years, people have repaired such orders by hand. Some customers got their money back by a bank transfer, and others got a courier who was called by phone. Your table knows none of that. If the driver takes an order that the office gave money back for and sends the guitar, the shop has given it away. So the old ones go on a list for a person, with what the payment company and the courier say about each. *Who else has a copy of the mistake?* Here it is the other way around: somebody else has a copy of the *repair*, in a mailbox.
 
-**What can't I change?** The two partners. The saga asks again when an answer is missing, so every call needs a name that the partner remembers. The payment company takes one. Suppose the courier doesn't. Then "order a courier" twice means two couriers at the door. So before the driver repeats that call, it asks the courier: "Do you have an order for our number 4711?" If the courier can't even answer that, a silent courier goes to a person and is not asked again.
+**What can't I change?** The two partners. The saga asks again when an answer is missing, so every call needs a name that the partner remembers. The payment company takes one, and the courier doesn't. Then "order a courier" twice means two couriers at the door. So before the driver repeats that call, it asks the courier: "Do you have an order for our number 4711?" If the courier can't even answer that, a silent courier goes to a person and is not asked again.
 
 **Work that is on its way.** At the moment of the change, some orders are in the middle of the old program. They have no `step`, and the old program is still working on them. If the new driver adopted them, two would drive one order. So an order without a `step` belongs to the old world, and the driver never touches it.
 
@@ -1261,7 +1261,168 @@ Before step 4, the driver only goes forward by itself. When it wants to go back,
 **Which number decides?** Two of them.
 
 - *When does that alarm ring?* The payment company usually answers in 2 seconds, and the courier in 30. So an order that is `PENDING` after ten minutes is not slow any more. It is stuck.
-- *What does going back cost?* In the page's evening before Christmas, 20 of 100 customers paid and got their money back. Each time, the payment company keeps a fee, and the customer sees two lines on the statement. At 30 cents and 20 orders in a hundred, taking the money first is the wrong order. A hold costs nothing when it is let go. The sum sends you back to [Step 5](#step-5-which-step-comes-first).
+- *What does going back cost?* In the page's evening before Christmas, 20 of 100 customers paid and got their money back. Each time, the payment company keeps a fee, and the customer sees two lines on the statement. At 30 cents and 20 orders in a hundred, that is 6 euros for every hundred orders, and twenty customers who read their statement twice. Taking the money first is the wrong order. A hold costs nothing when it is let go. The sum sends you back to [Step 5](#step-5-which-step-comes-first).
+
+</details>
+
+## Pitfalls at work
+
+The steps above get every letter to the other side at least once, and the receiver throws away what it has seen before. This section is about two things that the letter itself doesn't say: which of two letters is the newer one, and how long a name is remembered. Each heading is a question that somebody with experience asks of any two services that send each other messages. Ask it of your own first. Then read what it finds.
+
+### Two letters are about the same order. What if they arrive the other way round?
+
+**It shows itself like this.** A customer cancels an order one minute after paying. Two days later the guitar is at the door. The shop's table says "cancelled". The warehouse's table says "paid", and the warehouse has done what its table said. Both programs have handled every letter exactly once.
+
+The page has [said](#when-the-database-has-many-writers) that two relays can overtake each other, and it has given the cure on the sending side. A log with several partitions, a retry after a timeout and a second data center do the same thing, and the receiver has to live with all of them.
+
+```python
+# This one stands alone.
+from collections import Counter
+from itertools import permutations
+
+# What the shop sends about order 17: (letter, version of the order, state).
+# The second letter is delivered twice.
+LETTERS = [(1, 1, "new"), (2, 2, "paid"), (2, 2, "paid"), (3, 3, "cancelled")]
+
+
+class Repeats:
+    """Throws away a letter that it has seen. Then it does what it says."""
+
+    def __init__(self) -> None:
+        self.seen: set[int] = set()
+        self.orders: dict[int, str] = {}
+
+    def receive(self, letter: int, version: int, state: str) -> None:
+        if letter in self.seen:
+            return
+        self.seen.add(letter)
+        if state == "new":
+            self.orders[17] = "new"
+        elif 17 in self.orders:  # an UPDATE that finds no row changes nothing
+            self.orders[17] = state
+
+
+class Versions:
+    """Keeps the number of the newest letter that it has used, per order."""
+
+    def __init__(self) -> None:
+        self.orders: dict[int, tuple[int, str]] = {}
+
+    def receive(self, letter: int, version: int, state: str) -> None:
+        have, _ = self.orders.get(17, (0, "never heard of it"))
+        if version > have:  # also if I have never heard of the order
+            self.orders[17] = (version, state)
+
+
+if __name__ == "__main__":
+    arrivals = sorted(set(permutations(LETTERS)))
+    print(len(arrivals), "ways in which the four letters can arrive.")
+    print("In the end, the warehouse says about order 17:")
+    for kind in (Repeats, Versions):
+        ends: Counter = Counter()
+        for arrival in arrivals:
+            warehouse = kind()
+            for letter in arrival:
+                warehouse.receive(*letter)
+            end = warehouse.orders[17]
+            ends[end[1] if isinstance(end, tuple) else end] += 1
+        counts = ", ".join(f"{state} {n}" for state, n in ends.most_common())
+        print(f"   {kind.__name__:8} {counts}")
+```
+
+```text
+12 ways in which the four letters can arrive.
+In the end, the warehouse says about order 17:
+   Repeats  cancelled 5, new 5, paid 2
+   Versions cancelled 12
+```
+
+The first warehouse does everything that the page has taught, and it is right in 5 of 12 cases. "New, cancelled, paid" ends as paid, because the last letter wins. "Cancelled, new" is worse to look at: the cancellation finds no order and changes nothing, and then the order arrives and stays for ever.
+
+The second warehouse needs two things from the shop. Every letter carries a **number that counts the changes of this one order**, and it carries the **whole state**, "order 17 is now cancelled", not "something was added". Then the rule is one line: use a letter only if its number is higher than the one I have. A repeat has the same number and falls away by the same rule. And a cancellation for an order that the warehouse has never heard of is *kept*, as a row that says "17, version 3, cancelled", so that the late "new" finds something newer than itself.
+
+**What to do.** Let the shop raise a version on the order in the same transaction that writes the letter. Let every receiver keep the version beside its copy. Where a letter can't carry the whole state, because it is one step of many, the receiver has to wait for the missing numbers, and that is the harder program. And don't delete the row of a cancelled order while an older letter about it can still arrive. You have met that row on the page about [vector clocks](/distributed-systems/time/vector-clocks/#does-a-delete-survive-until-everybody-has-heard-of-it).
+
+**The question:** "if these two letters swap places, does the receiver end in the same state?"
+
+### For how long does the other side remember my key?
+
+**It shows itself like this.** The payment company had a bad Friday evening. The shop's driver stopped over the weekend for another reason. On Monday it goes on with the orders that are `PENDING`, and tries each open charge again, with the same key as on Friday, as the page says. Eleven customers are charged twice.
+
+[Step 3](#step-3-there-are-three-answers) rests on a key: ask again under the same name, and the other side answers without doing it twice. That is a promise of the other side, and it has an end. Stripe's documentation says that keys can be removed once they are at least 24 hours old, and that a key which is used after that makes a new request.
+
+```python
+# This one stands alone.
+class PaymentCompany:
+    """Takes a key with each charge, and remembers it for 24 hours."""
+
+    def __init__(self) -> None:
+        self.keys: dict[str, int] = {}  # key -> the hour of its first use
+        self.charges: list[tuple[str, int]] = []  # (for which order, euros)
+
+    def charge(self, key: str, order: str, euros: int, hour: int) -> None:
+        first = self.keys.get(key)
+        if first is not None and hour - first < 24:
+            return  # known: the answer of the first time, and no new charge
+        self.keys[key] = hour
+        self.charges.append((order, euros))
+
+    def charged(self, order: str) -> bool:
+        """A question, and not a request. It can be asked at any time."""
+        return any(known == order for known, _ in self.charges)
+
+
+def saga(again_at: int, ask_first: bool) -> int:
+    bank = PaymentCompany()
+    bank.charge("order-17/charge", "order 17", 50, hour=0)  # the answer is lost
+    # The order stays PENDING, and the driver comes back to it later.
+    if not (ask_first and bank.charged("order 17")):
+        bank.charge("order-17/charge", "order 17", 50, hour=again_at)
+    return len(bank.charges)
+
+
+if __name__ == "__main__":
+    print("tries again after  1 hour: ", saga(1, ask_first=False), "charge")
+    print("tries again after 30 hours:", saga(30, ask_first=False), "charges")
+    print("asks first, after 30 hours:", saga(30, ask_first=True), "charge")
+```
+
+```text
+tries again after  1 hour:  1 charge
+tries again after 30 hours: 2 charges
+asks first, after 30 hours: 1 charge
+```
+
+After one hour, the key did its work. After thirty, the same call with the same key was a new charge. The third line doesn't trust the key any more. It asks a *question* first, "is there a charge for order 17?", and a question can be asked at any age.
+
+**What to do.** Find the number in your partner's documentation and write it beside the call. Repeat a request only while the key is certain to be remembered. After that, ask first, by something of your own that the partner stores, such as your order number. If the partner can't be asked, the order goes to a person. And where you are the one who remembers, the same holds the other way round: keep the keys for longer than any sender can still repeat. For money, keep them as long as the order. A unique rule on the order's number never forgets, and a cache with a time limit does.
+
+A key is good if it names the thing that may happen once ("the charge of order 17"), if it is the same in every try, and if the other side still knows it. Check all three.
+
+**The question:** "what is the latest moment at which this request can be repeated, and does the other side still know the key then?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>Customers get the mail "your parcel has been delivered", and an hour later the mail "your parcel is on its way". The service that sends the mails throws away every message that it has seen before.</summary>
+
+*What if they arrive the other way round?* They did. The two messages came through two partitions, or one of them was repeated after a timeout, and the mail service sends what it reads. Give every message the number of the parcel's change, and let the mail service keep the highest number that it has acted on for each parcel. "On its way" with number 2 after "delivered" with number 3 is old, and no mail goes out. For a mail, dropping the old one is right. For a booking you would have to think about what the skipped step meant.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A phone app saves a payment while it has no network, and sends it when the network is back, with a key that it made up at the first try. The server keeps keys in a cache for one day. A hiker is charged twice for a hut.</summary>
+
+*For how long does the other side remember the key?* For a day. The first try did reach the server, from the valley, and only its answer was lost. The second came three days later, from the next valley, and the key was gone. The app can't ask first if it has no network, so the server has to remember for as long as an app can be away: keep the key in the table of payments with a unique rule, not in a cache. And let the request say until when it is meant, so that a payment from last week is refused and not carried out.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Since 14:02, no service has received anything from the shop. The outbox has 90,000 rows that are not sent. The relay is running, and its log repeats one line: "message too large".</summary>
+
+Neither question above finds this one. The page about work queues has it: *the job that nobody can do*. The relay takes the oldest row, fails, and takes the oldest row again, and 90,000 healthy letters wait behind it. It may not simply skip the row, because a later letter about the same order would then arrive without the one before it. So set aside that row *and the later rows of the same order*, tell a person, and let all other orders go on. With versions on the letters, the receivers can bear the hole. And watch the age of the oldest row that is not sent. It would have rung at 14:03.
 
 </details>
 

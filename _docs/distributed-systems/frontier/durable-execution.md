@@ -164,6 +164,8 @@ This is the hardest part in real life. There are three ways, and most teams use 
 - **Ask in the function.** `if ctx.changed("with address"):` writes into the journal whether this workflow is old or new. Later, when all the old ones have ended, you take the question out.
 - **Try it before.** Take a few hundred real journals and run the *new* function against them, without doing anything in the world. If it gets stuck on one of them, you know it now, and not on Monday night.
 
+All three are about a journal that doesn't fit the new function. A release can also change what a step *sends*, with no new step at all. That one is [the first pitfall](#the-new-version-sends-something-else-for-a-step-who-has-already-sent-the-old-one).
+
 ### Step 9: Journals get long
 
 A workflow sends a report every morning, for ten years. These are 7,300 lines, and every morning, the function runs through all of them again. The usual way out is to end the workflow after 100 days, and to let it start a fresh one, which gets what it needs as its input. The fresh one needs **a name of its own**, such as `report-17/2`. Under the old name, every key of [Step 4](#step-4-done-but-not-written-down) would come a second time, and the partners would answer from their memory and do nothing. (Temporal, the best-known engine, [stops a workflow](https://docs.temporal.io/workflow-execution/limits) at 51,200 entries.)
@@ -447,7 +449,7 @@ Each exercise has its result in brackets. The solutions are below.
 4. **Kim says yes, but too late.** Write `wait_for` with a limit of seven days. On day 7, nobody has answered, and the money goes back. The power fails, and on day 8, Kim says yes. (Stuck, if "nobody has answered" isn't in the journal. "given back", if it is)
 5. **One more step on Tuesday.** A workflow has three steps: "charge", "account" and "mail". Add a step "check address" after "charge". On Monday, four customers have come as far as 0, 1, 2 and 3 steps. Which ones get stuck on Tuesday? Then write `ctx.changed`, so that old ones stay on their old way. (Two of four, then none)
 6. **The loop that mixes.** Start Python ten times and let it run over a `set` with five names. In how many different orders does it go? How do you repair a workflow that does this? (10, and with one word)
-7. **A report for ten years.** A workflow sends a report every morning and then sleeps until the next one. Each morning, it runs through its whole journal. How many lines does it read in ten years? And with a new journal every 30 days? (13,318,850 and 105,650)
+7. **A report for ten years.** A workflow sends a report every morning and then sleeps until the next one. Each morning, it runs through its whole journal. How many lines does it read in ten years? And with a new journal every 30 days? Count two lines a day, and each morning the lines of the days before. (13,318,850 and 105,650)
 8. **What a journal is worth.** An agent asks 300 questions at 40 cents, and it dies after one question in fifty. What does it cost on average, with a journal and without one? (122 and 8,554 dollars)
 
 <details class="check" markdown="1">
@@ -1309,7 +1311,7 @@ Whichever you take, look up four things first: What is the key of a step? How of
 
 This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
 
-> The sign-up from the top of this page, in the form that it has in most companies: a column `status`, a job at night that looks for customers who have waited for three days, and another one for those who haven't logged in. 400 customers sign up each day. The repair is decided: the seven lines become a workflow, with a library that keeps its journals in your database.
+> The sign-up from the top of this page, in the form that it has in most companies: a column `status`, a job at night that looks for customers who have waited for three days, and another one for those who haven't logged in. 400 customers sign up each day. The payment company takes a key with each request, and the mail service takes none. A support tool shows the `status` of a customer, and a monthly report counts the rows with `status = 'active'`. The repair is decided: the seven lines become a workflow, with a library that keeps its journals in your database.
 
 Write down what each of the three looks finds. Then open the boxes.
 
@@ -1362,6 +1364,204 @@ The job at night asks: "Who was charged three days ago and has had no mail?" A c
 **Which number decides?** How long both worlds run. That is the longest time that a sign-up can take: 3 days of sleep and 7 days of waiting are 10, and a few more for mails that had to be tried again. Say 14. So step 4 comes two weeks after step 3 at the earliest, and a count decides it, not the calendar: zero unfinished rows with `world = 'old'`.
 
 Now change one number in the story. The workflow is a subscription, and it is renewed after a year. Then the two worlds would live side by side for a year, and the made-up journal that you refused above becomes worth its risk. You would write it for a hundred customers first, and run the new function against these journals without doing anything in the world, as in Step 8. The same question gets another answer when one number changes. So that number, how long the longest one takes, is the first one to ask for.
+
+</details>
+
+## Pitfalls at work
+
+The steps above make a function survive any crash, as long as the journal and the function stay what they were. This section is about the two days on which one of them changes: a release, and a restore. Each heading is a question that somebody with experience asks of any workflow that lives longer than a day. Ask it of your own first. Then read what it finds.
+
+### The new version sends something else for a step. Who has already sent the old one?
+
+**It shows itself like this.** On Monday a small release adds one step in front of the charge: it checks the address. The test that plays old journals against the new function passes. By Tuesday, three customers have been charged twice. All three signed up on Monday, during the minutes of the release.
+
+[Step 8](#step-8-the-function-changes-on-monday) is about a journal that no longer fits the function. These three had a journal that was *shorter* than the world. Their charge was done and not yet written down, as in [Step 4](#step-4-done-but-not-written-down), when the servers were restarted with the new program.
+
+```python
+# This one stands alone.
+class PowerCut(Exception):
+    pass
+
+
+class Bank:
+    def __init__(self) -> None:
+        self.charges: dict[str, int] = {}  # key -> euros
+
+    def charge(self, key: str, euros: int) -> str:
+        self.charges.setdefault(key, euros)  # a known key changes nothing
+        return f"receipt for {key}"
+
+
+class Gate:
+    """The gate of this page: an answer from the journal, or do it and write."""
+
+    def __init__(self, name: str, journal: list, dies_in: str = "") -> None:
+        self.name, self.journal, self.dies_in = name, journal, dies_in
+        self.place = 0
+
+    def step(self, step: str, do) -> str:
+        key = f"{self.name}/{self.place}"  # the key that the engine gives
+        if self.place == len(self.journal):
+            answer = do(key)
+            if step == self.dies_in:
+                raise PowerCut  # done, but not written down
+            self.journal.append(answer)
+        self.place += 1
+        return self.journal[self.place - 1]
+
+
+def charge(gate: Gate, bank: Bank, own_key: bool):
+    def do(key: str) -> str:
+        if own_key:
+            key = f"{gate.name}/first charge"  # names what may happen once
+        return bank.charge(key, 50)
+
+    return do
+
+
+def old(gate: Gate, bank: Bank, own_key: bool) -> None:
+    gate.step("charge", charge(gate, bank, own_key))
+    gate.step("account", lambda key: "ok")
+
+
+def new(gate: Gate, bank: Bank, own_key: bool) -> None:
+    gate.step("check the address", lambda key: "ok")  # Monday's new step
+    gate.step("charge", charge(gate, bank, own_key))
+    gate.step("account", lambda key: "ok")
+
+
+def two_lives(second, own_key: bool) -> int:
+    bank, journal = Bank(), []
+    try:
+        old(Gate("customer-17", journal, dies_in="charge"), bank, own_key)
+    except PowerCut:
+        pass
+    second(Gate("customer-17", journal), bank, own_key)  # after the release
+    return len(bank.charges)
+
+
+if __name__ == "__main__":
+    print("the old function goes on:", two_lives(old, False), "charge")
+    print("the new function goes on:", two_lives(new, False), "charges")
+    print("the new one, and the charge has a name of its own:",
+          two_lives(new, True), "charge")
+```
+
+```text
+the old function goes on: 1 charge
+the new function goes on: 2 charges
+the new one, and the charge has a name of its own: 1 charge
+```
+
+With the old function, the second life sends the charge under the key `customer-17/0`, the bank knows it, and nothing happens. With the new function, the charge is the *second* step. Its key is `customer-17/1`, and to the bank that is a new request. The journal could not warn anybody. It was empty, so there was no line that didn't fit.
+
+The key "name and place" is only as stable as the places are. A key that names the thing which may happen once, "the first charge of customer 17", doesn't move when the function changes around it. And the key is only one part of what a step sends. A release that changes the *amount*, from 50 to 59.50 with tax, sends a different request under the same key. Some banks refuse that, and the workflow is stuck. Others give back the old receipt, and your books say 59.50 where 50 was taken.
+
+**What to do.**
+
+- **Give a name of its own to everything that costs money or can't be taken back.** The place in the journal is good enough for a question that may be asked twice.
+- **Work out what you will send in one step, and send it in the next.** Then the amount is in the journal before the charge leaves, and a new version reads 50 from there.
+- **Treat a change of a key or of an input like a new step.** Old workflows keep the old way, with `ctx.changed(...)` from Step 8.
+- **Let the test compare what is sent.** "Try it before" finds a function that asks for another step. It doesn't find one that asks for the same step with another key, unless it compares the requests as well.
+- **Know your engine.** Some write a line "about to charge, with this key" *before* the step runs. Then the new function meets a line that doesn't fit, and stops.
+
+**The question:** "for a workflow that is in the middle of this step right now, does the new version send exactly what the old one sent?"
+
+### The engine's database was put back from a backup. What has the world done that the journals no longer know?
+
+**It shows itself like this.** A disk fails on Tuesday, and the database with the journals is restored from Monday's backup. Everything looks healthy. In the following days, some customers get their welcome mail a second time. A few write that they have paid and never heard from the company again. No workflow can be found for them.
+
+The journal is the memory of every function. A backup is an older memory, and the world outside has not gone back with it.
+
+```python
+# This one stands alone.
+class World:
+    """What has really happened. A restore of the engine doesn't change it."""
+
+    def __init__(self) -> None:
+        self.charges: dict[str, int] = {}
+        self.mails: list[str] = []
+
+    def charge(self, key: str) -> str:
+        self.charges.setdefault(key, 50)  # the bank takes a key
+        return "receipt"
+
+    def mail(self, text: str) -> str:
+        self.mails.append(text)  # the mail service takes none
+        return "sent"
+
+
+def go_on(name: str, journal: list, world: World, steps: int = 3) -> None:
+    """The gate in three lines: an answer from the journal, or do and write."""
+    todo = [
+        lambda: world.charge(f"{name}/first charge"),
+        lambda: world.mail(f"{name}: welcome"),
+        lambda: world.mail(f"{name}: how do you like it?"),  # three days later
+    ]
+    for place in range(len(journal), steps):
+        journal.append(todo[place]())
+
+
+if __name__ == "__main__":
+    world = World()
+    journals: dict[str, list] = {"ann": []}
+    go_on("ann", journals["ann"], world, steps=1)  # Monday 10:00: charged
+    backup = {name: list(lines) for name, lines in journals.items()}  # 10:01
+    go_on("ann", journals["ann"], world, steps=2)  # 10:02, her welcome mail
+    journals["ben"] = []
+    go_on("ben", journals["ben"], world, steps=2)  # 11:00, Ben signs up
+
+    journals = backup  # Tuesday: the engine's database is lost and put back
+    for name, journal in journals.items():  # it goes on with what it has
+        go_on(name, journal, world)
+
+    print("the engine knows:", ", ".join(journals))
+    charged = [key.split("/")[0] for key in world.charges]
+    print("the bank has charged:", ", ".join(charged))
+    for mail in sorted(set(world.mails)):
+        print(f"   {world.mails.count(mail)} x {mail}")
+```
+
+```text
+the engine knows: ann
+the bank has charged: ann, ben
+   1 x ann: how do you like it?
+   2 x ann: welcome
+   1 x ben: welcome
+```
+
+There are two kinds of damage, and the second is the bad one.
+
+*Ann's workflow has forgotten a step.* Her journal ends after the charge, so the welcome mail goes out again. A step with a key would have been harmless, as long as the partner [still knows the key](/distributed-systems/transactions/sagas/#for-how-long-does-the-other-side-remember-my-key).
+
+*Ben's workflow doesn't exist.* He signed up after the backup. The bank has his money, the mail service has sent his welcome, and the engine has never heard of him. Nothing will ever go on for him, and nothing will fail either. He is invisible to every alarm that looks at workflows.
+
+**What to do.** Before the engine is started on a restored database, find out the time of the backup. Everything that the world did after that time is not in the journals. Find the forgotten workflows in what *others* know: the bank's list of charges since that time, compared with the workflows that exist. Start those again by hand, under their old names, and their keys will keep the bank from charging twice. Go through the steps without a key and decide which may happen twice. And then make the gap small: the journals deserve the same care as the [database behind a leader](/distributed-systems/replication/leader-follower/), with a copy that is seconds behind, not a day.
+
+**The question:** "if the journals went back by a day, which steps would be done twice, and which customers would have no workflow at all?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>The dashboard counts 1,600 sign-ups a day. The table of customers grows by 400 a day. The counter is one line at the top of the sign-up workflow, and it has no bug.</summary>
+
+Neither question above finds this. [Step 2](#step-2-one-gate-and-a-journal) does: the function is started *from its first line* in every life. This workflow sleeps three times, so it lives four times, and the line at the top runs four times. Everything outside a step is done again at each replay: counters, log lines, a mail that somebody sent directly. Put the counter into a step. Then it is written down once, and the later lives read it from the journal.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Since Monday's release, which added tax to the price, twelve workflows are stuck. The payment company answers each of them with "this key was used with a different request".</summary>
+
+*Does the new version send exactly what the old one sent?* No. The twelve were in the middle of their charge during the release. The old function had sent 50 under their key, and the new one sends 59.50 under the same key. Be glad about this partner. It refused, where another one would have given back the old receipt without a word. The twelve go on in the old way: let the function ask `ctx.changed("with tax")`, which is false for them. For next time, work out the amount in a step of its own, so that it is in the journal before the charge.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The engine was down for six hours. When it comes back, 40,000 workflows whose sleep has ended wake up in the same minute. The mail service blocks the account for sending too fast, and the payment company answers slowly for an hour.</summary>
+
+Nothing was lost, and every workflow is right by itself. Together they are a rush that the engine has made. A sleep says "not before", and it never said "all at once". Let the engine wake a limited number a second, the oldest first, at a rate that the partners have agreed to. The page about [overload](/distributed-systems/operations/overload/) has the same story for requests, and the one about [work queues](/distributed-systems/scaling/work-queues/#these-jobs-were-set-aside-last-night-are-they-still-true) for jobs that are put back. And look at what the sleepers wanted. A reminder that is six hours late is fine. An offer that ended at noon should not be sent at four.
 
 </details>
 

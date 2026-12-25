@@ -375,7 +375,7 @@ def every_order(start: Callable, lose: Iterable = range(12)) -> Iterator[tuple[B
                 yield bucket, said
 ```
 
-`order` is a list such as `[0, 1, 1, 0]`: first server 0 makes a step, then server 1 makes two, and so on. The function begins with the empty order. If somebody still has something to do, it makes a longer order for each of them. In the end, it has gone through all of them, and with `lose`, once for every answer that can get lost.
+`order` is a list such as `[0, 1, 1, 0]`: first server 0 makes a step, then server 1 makes two, and so on. Each server is a generator, and `next` lets it run to its next `yield`. When a generator reaches its `return`, Python raises `StopIteration`, and the returned value is in that error's `value`. That is how `said` gets what each server answered in the end. The function begins with the empty order. If somebody still has something to do, it makes a longer order for each of them. In the end, it has gone through all of them, and with `lose`, once for every answer that can get lost.
 
 It starts from the beginning each time. That isn't clever, but it is short, and it takes a tenth of a second.
 
@@ -1215,7 +1215,7 @@ Now break it: take `os.replace(draft, path)` in place of `os.link`, and `draft.u
 
 This is not a toy idea. [Delta Lake](https://github.com/delta-io/delta/blob/master/PROTOCOL.md), in which many companies keep their largest tables, works in the same way. In each table, there is a folder `_delta_log` with files such as `00000000000000000007.json`, and whoever creates the next number first has won. (It writes only what is new into each file, and from time to time a summary. That is [exercise 4](#take-it-further).)
 
-Two things are missing for real work. For a power cut, the files have to be on the disk before you say "done" (`os.fsync`, as on the page about [testing](/distributed-systems/operations/testing/)). And somebody has to merge and clean up, as in Step 9.
+Three things are missing for real work. For a power cut, the files have to be on the disk before you say "done" (`os.fsync`, as on the page about [testing](/distributed-systems/operations/testing/)). Somebody has to merge and clean up, as in Step 9. And once there is a cleaner, `add` needs the writer's half of the two limits: right before it writes the list, it looks at the clock. If more than an hour has gone by since it put its file into the folder, it puts the file there again under a new name, and only then goes on. The solution of [exercise 3](#take-it-further) has the lines.
 
 ## At work: the same on S3
 
@@ -1256,6 +1256,166 @@ Put it below our program and use it in place of `Bucket`. Then `change`, `add`, 
 We have tried it with a server that speaks the language of S3, and with a cable in between that swallows answers. Three programs added ten files each. In the end, every one of the 30 files was on the list exactly once.
 
 But look at what else happened. Between 3 and 11 times, the answer was "no", although the change had been *made*. Why? `boto3` is polite. If it gets no answer, it asks again by itself, and tells you nothing about it. The first request has worked, and the second one gets the "no", because the tag has changed. So the case from Step 6 isn't rare at all. Without the rule "look for your own file", these files would be on the list twice.
+
+## Pitfalls at work
+
+The steps above rest on one sentence: a file belongs to the table if it is on the list, and not a moment before. Every program on this page keeps to it. This section is about the ones that don't know the sentence, because they were written by somebody else, or are not programs at all. Each heading is a question that somebody with experience asks of any table that is kept as files. Ask it of your own first. Then read what it finds.
+
+### Who reads this folder without reading the list?
+
+**It shows itself like this.** The monthly revenue in the partner's report is more than twice what the shop's own numbers say. Last month the two agreed to the cent. The partner's script has not been changed for a year: it reads every file in the folder and adds them up.
+
+For a year, that was the same as reading the list. Then the table got a merge, as [Step 9](#step-9-throwing-away) asks for.
+
+```python
+# Goes below the program from "At work: a table in a folder".
+def merge(table: Table) -> None:
+    """One file in place of many. The old ones stay for a while, for
+    readers who still work with an older list."""
+    version = table.version()
+    name = f"{uuid.uuid4().hex}.json"
+    put_new(table.folder / name, table.rows(version))
+    put_new(table.folder / "lists" / f"{version + 1:06}.json", [name])
+
+
+def every_file(folder: Path) -> list[dict]:
+    """What a script does that knows nothing of the list."""
+    rows = []
+    for path in folder.glob("*.json"):
+        rows += json.loads(path.read_text())
+    return rows
+
+
+def euros(rows: list[dict]) -> int:
+    return sum(row["euros"] for row in rows)
+
+
+if __name__ == "__main__":
+    table = Table(Path(tempfile.mkdtemp()))
+    for n in range(3):
+        table.add([{"order": n, "euros": 50}])
+    for story in ("three orders", "a writer dies before the list", "a merge"):
+        if story.startswith("a writer"):
+            lost = table.folder / f"{uuid.uuid4().hex}.json"
+            put_new(lost, [{"order": 3, "euros": 50}])
+        if story == "a merge":
+            merge(table)
+        by_list = euros(table.rows())
+        all_files = euros(every_file(table.folder))
+        print(f"{story:30} by the list {by_list}, every file {all_files}")
+```
+
+```text
+three orders                   by the list 150, every file 150
+a writer dies before the list  by the list 150, every file 200
+a merge                        by the list 150, every file 350
+```
+
+Nothing here is a mistake of the table. A file whose writer died before the list is not part of it, and the cleaner will take it away tomorrow. After a merge, the old files stay for a day on purpose, for readers who still hold yesterday's list. The folder is the table's workshop, with drafts and leftovers in it. Whoever reads the workshop reads those too.
+
+The readers who do this are rarely your own programs. It is the partner's script, a query tool that somebody pointed at "the folder with the files", a copy job, or a colleague who counts with a command line.
+
+**What to do.** You can't make every reader learn the list, so give the others a door of their own.
+
+- **One file under a fixed name.** After each change that they should see, write everything they need into a single object and put it under the same name as before. A put replaces an object as a whole. A reader gets the old one or the new one, and never a mixture.
+- **A folder that holds one list's files and nothing else.** A small job copies exactly the files of the newest list there and removes the others. Tools that can only read "all files of a folder" then read the right ones. Table formats have this built in under names such as *manifest*.
+- **And close the workshop.** Give the right to list and read the table's folder only to the programs that go through the list. Then the next script fails on its first day, and not in its second year.
+
+**The question:** "what does somebody see who lists this folder and knows nothing else?"
+
+### What deletes files here, and does it ask the list?
+
+**It shows itself like this.** On the first of March, every query on the orders table fails with "file not found". Nobody has touched the table. A month earlier, somebody set a rule on the bucket to save money: "delete objects that are older than 30 days".
+
+Step 9 gave the table a cleaner that waits, and that counts from the moment a file *leaves* the list. A bucket has other things that delete, and none of them has read Step 9.
+
+```python
+# Goes below the program from "At work: a table in a folder".
+import time
+
+DAY = 86_400
+
+
+def days_old(path: Path) -> float:
+    return (time.time() - path.stat().st_mtime) / DAY
+
+
+def rule_by_age(table: Table, days: int) -> int:
+    """'Delete every file that is older than 30 days.'"""
+    old = [p for p in table.folder.glob("*.json") if days_old(p) > days]
+    for path in old:
+        path.unlink()
+    return len(old)
+
+
+def cleaner(table: Table, days: int) -> int:
+    """Deletes what is on no list, and has been for long enough."""
+    in_use = set(table.files(table.version()))
+    old = [p for p in table.folder.glob("*.json")
+           if p.name not in in_use and days_old(p) > days]
+    for path in old:
+        path.unlink()
+    return len(old)
+
+
+def a_table_with_a_past() -> Table:
+    table = Table(Path(tempfile.mkdtemp()))
+    table.add([{"order": 1, "month": "January"}])
+    put_new(table.folder / "left-behind.json", [{"order": 2}])  # on no list
+    for path in table.folder.glob("*.json"):
+        january = time.time() - 60 * DAY
+        os.utime(path, (january, january))  # both files are 60 days old
+    table.add([{"order": 3, "month": "March"}])
+    return table
+
+
+if __name__ == "__main__":
+    for tidy in (rule_by_age, cleaner):
+        table = a_table_with_a_past()
+        print(f"{tidy.__name__}: {tidy(table, 30)} deleted. ", end="")
+        try:
+            print("The table has", len(table.rows()), "orders")
+        except FileNotFoundError:
+            print("The table can't be read: a file is gone")
+```
+
+```text
+rule_by_age: 2 deleted. The table can't be read: a file is gone
+cleaner: 1 deleted. The table has 2 orders
+```
+
+The rule deleted two files. One was the leftover, and nobody misses it. The other was January's orders: 60 days old, on the list, and read every day. To a rule that only sees the age, they look the same. In a table that only gets new files, the oldest file is the one that has been right for the longest time.
+
+The same happens with a copy job that removes "what is not in the source", pointed the wrong way. With a colleague who tidies up by hand. And with the cleaner of *another* table whose settings name this folder, because a test system was set up as a copy of the real one. That cleaner asks a list. It is the wrong list, and so every file here is a leftover to it.
+
+**What to do.** One program deletes in this folder: the table's own cleaner, and it alone has the right to. Rules by age belong on other folders. Give every environment a bucket of its own, so that a wrong setting can't reach the real data. And switch on what the bucket offers against a bad day: with *versioning*, a deleted object can be brought back for some days. The page's [oops button](#take-it-further) only helps while the files that the old list names are still there.
+
+**The question:** "if I list everything that may delete in this bucket, which of them knows which files are in use?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A team points a query tool at the folder of its table, as "a folder of data files". The row counts were right for months. Since Tuesday, some orders appear twice, and the count changes from hour to hour.</summary>
+
+*What does somebody see who lists the folder?* Since Tuesday, a merge has been running every hour. Right after it, the folder holds the merged file and the small ones that it replaced, so those orders are there twice. A day later the cleaner removes the small ones, and the count falls. The tool has to read through the list. Most query tools can, if the table is registered in its real format. If this one can't, give it the folder that holds exactly one list's files.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The test system was built by copying the settings of production. Two days later, production loses files that are on its list. The cleaner of production has not run in that time.</summary>
+
+*What deletes here, and which list does it ask?* The cleaner of the test system. Its settings still name the folder of production, and its own list is nearly empty. So to it, every file there is on no list, and after its waiting time it deletes them. The waiting time is why it took two days. Bring the files back from the bucket's versions if they are kept. Then separate the two: a bucket for each environment, and rights that don't let a program of one delete in the other.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A backup job copies the table's folder to another bucket every night, file by file, for forty minutes. When the backup is needed, the newest list in it names three files that the backup doesn't have.</summary>
+
+The copy job is a reader without the list, and a slow one. It copied the data files first and the lists later, or the other way round, while writers went on. So the copy holds a list from 02:40 and data files as they were at 02:05. A backup of such a table is *one list and the files that it names*. Read a list first. Copy the files that it names. They never change, so forty minutes do no harm as long as the cleaner waits for longer. Write the list last. Then the backup holds a table that once existed.
+
+</details>
 
 ## Where it shows up
 

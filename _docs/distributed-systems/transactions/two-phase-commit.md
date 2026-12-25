@@ -348,7 +348,7 @@ The line with `assert` is the promise of the protocol. Never may one shard be co
 Each exercise has its result in brackets. The solutions are below.
 
 1. **Impatience.** Shard 2 is prepared, hears nothing for a minute, and aborts by itself. Then the coordinator comes back. At which moments of the crash does this end in half a transfer? (At 2 of the 6: when the decision is on the disk, and when shard 1 has been told)
-2. **The third answer.** Now shards crash as well. A shard that restarts and finds itself prepared asks the coordinator: "What was decided?" But the coordinator may still be collecting votes. Let it answer "aborted" in that case, in 20,000 random runs with three shards. After each step of the coordinator, each shard goes down with a chance of 15%, and one that is down comes back with a chance of 50%. Then repair it. (About 2,600 runs end half. With the answer "not decided yet": 0)
+2. **The third answer.** Now shards crash as well. A shard that restarts and finds itself prepared asks the coordinator: "What was decided?" But the coordinator may still be collecting votes. Let it answer "aborted" in that case, in 20,000 random runs with three shards. A shard that is down at the moment when its vote is asked for counts as a no. If it is back before that moment, it votes like the others. After each step of the coordinator, each shard goes down with a chance of 15%, and one that is down comes back with a chance of 50%. Then repair it. (About 2,600 runs end half. With the answer "not decided yet": 0)
 3. **Read, or claim?** Put the decision into a register that a standby can see. The coordinator is not dead, only slow. At each of the six moments, the standby steps in, tells shard 1 the outcome, and then the old coordinator goes on. (If the standby only reads: half a transfer at 2 of 6 moments. If it claims: never)
 4. **How one stuck transfer spreads.** 1,000 accounts, and in each tick one new transfer between two of them. It locks the first account, then the second, and is done in the third tick, if nobody is in its way. Two accounts belong to a transfer in doubt. How many transfers are stuck after 1,000, 2,000, 3,000, 4,000 and 5,000 ticks? The runs differ a lot, so take the average of 20. What if each one gives up after 20 ticks? (About 8, 30, 84, 216, 505. With giving up: none)
 
@@ -700,9 +700,13 @@ shard-2 has been told      committed  committed  committed     committed
 
 PostgreSQL knows the part of the participant. `PREPARE TRANSACTION 'name'` is the yes. After it, the transaction belongs to nobody. It survives a crash of your program and a restart of the database, and any connection can end it, with `COMMIT PREPARED 'name'` or `ROLLBACK PREPARED 'name'`.
 
-What you have to bring yourself is the coordinator. Here it is, with the library `psycopg`. The decision goes into a table on the first database, `CREATE TABLE decision (name TEXT PRIMARY KEY, outcome TEXT)`. The words `PRIMARY KEY` are important. They are what makes sure that there is only *one* decision for each name.
+What you have to bring yourself is the coordinator. Here it is, with the library `psycopg`. The decision goes into a table on the first database, `CREATE TABLE decision (name TEXT PRIMARY KEY, outcome TEXT)`. The words `PRIMARY KEY` are important. They are what makes sure that there is only *one* decision for each name. Each of the two databases also gets a table `done (name TEXT PRIMARY KEY)`, in which every half leaves its own trace.
 
 ```python
+import psycopg
+from psycopg.errors import UndefinedObject
+
+
 def decide(one: psycopg.Connection, name: str, wish: str) -> str:
     """Writes my wish if nobody has decided yet. Returns what has been decided."""
     one.execute(
@@ -713,14 +717,34 @@ def decide(one: psycopg.Connection, name: str, wish: str) -> str:
     ).fetchone()[0]
 
 
+def end(db: psycopg.Connection, outcome: str, gid: str) -> None:
+    """Ends one half as decided. If it is gone, finds out which way it went."""
+    try:
+        db.execute(f"{outcome} PREPARED '{gid}'")
+    except UndefinedObject:  # somebody has ended it before me
+        trace = db.execute("SELECT 1 FROM done WHERE name = %s", (gid,))
+        was = "COMMIT" if trace.fetchone() else "ROLLBACK"
+        if was != outcome:
+            raise RuntimeError(f"{gid} ended with {was}, decided was {outcome}")
+
+
 def transfer(one, two, name: str, amount: int) -> None:
+    prepared, wish = [], "COMMIT"
     for db, change in ((one, -amount), (two, amount)):
-        db.execute("BEGIN")
-        db.execute("UPDATE account SET balance = balance + %s", (change,))
-        db.execute(f"PREPARE TRANSACTION '{name}/{db.info.dbname}'")  # yes
-    outcome = decide(one, name, "COMMIT")  # the commit point
-    for db in (one, two):
-        db.execute(f"{outcome} PREPARED '{name}/{db.info.dbname}'")
+        gid = f"{name}/{db.info.dbname}"
+        try:
+            db.execute("BEGIN")
+            db.execute("UPDATE account SET balance = balance + %s", (change,))
+            db.execute("INSERT INTO done VALUES (%s)", (gid,))  # my own trace
+            db.execute(f"PREPARE TRANSACTION '{gid}'")  # yes
+            prepared.append((db, gid))
+        except psycopg.Error:  # this one says no
+            db.execute("ROLLBACK")
+            wish = "ROLLBACK"
+            break
+    outcome = decide(one, name, wish)  # the commit point
+    for db, gid in prepared:
+        end(db, outcome, gid)
 
 
 def clean_up(one, two, older_than: str = "1 minute") -> None:
@@ -732,7 +756,7 @@ def clean_up(one, two, older_than: str = "1 minute") -> None:
         )
         for (gid,) in found.fetchall():
             outcome = decide(one, gid.split("/")[0], "ROLLBACK")
-            db.execute(f"{outcome} PREPARED '{gid}'")
+            end(db, outcome, gid)
 ```
 
 The two connections are opened with `autocommit=True`. That sounds like the opposite of a transaction, and it only means: each statement counts by itself, *until I write `BEGIN`*. Without it, `psycopg` writes a `BEGIN` of its own, and the two get in each other's way. And both servers need `max_prepared_transactions` above 0. It is 0 unless you change it, and that is a hint. The [manual](https://www.postgresql.org/docs/current/sql-prepare-transaction.html) says: unless you're writing a transaction manager, you probably shouldn't use this command.
@@ -749,11 +773,13 @@ The last line is the moment from Step 9. Until `clean_up` comes by, everybody ca
 
 You can see the whole page in these lines:
 
-- **`decide` is the only place where anything is decided.** The coordinator calls it with "COMMIT", the cleaner with "ROLLBACK". Whoever comes first wins, and the other one gets the same answer. So the cleaner may run while a coordinator is only slow. It is the compare-and-swap of Step 7.
+- **`decide` is the only place where anything is decided.** The coordinator calls it with "COMMIT", the cleaner with "ROLLBACK". Whoever comes first wins, and the other one gets the same answer. So the cleaner may run while a coordinator is only slow. It is the compare-and-swap of Step 7. We tried that: the cleaner rolled back the first half while the coordinator was still preparing the second. The coordinator asked for "COMMIT", got "ROLLBACK" back, found its first half gone already, and rolled back the second. The balances were 90 and 10.
+- **A no is an outcome, too.** If the second database refuses, for example because a balance would fall below zero, the first one is prepared already and holds its lock. So the `except` writes "ROLLBACK" as the decision, and the loop below it ends the first half at once. If a connection breaks during a `PREPARE`, the program can't know whether that half is prepared. It decides "ROLLBACK" as well, and `clean_up` finds the half later and ends it in the same way.
+- **`end` doesn't take "it is gone" for "it is done".** PostgreSQL gives the same error for a half that was committed, one that was rolled back, and one that never existed. The trace in `done` tells them apart, because it is written inside the half and lives or dies with it. The [first pitfall](#it-is-gone-from-the-list-which-way-did-it-go) below shows what happens without it.
 - **Nothing in the table means: not committed.** That is called **presumed abort**. Therefore the coordinator has to write only its commits, and a crash before that leaves nothing behind.
 - **Somebody has to call `clean_up`.** Every minute, for transactions that are older than a minute. A prepared transaction that everybody has forgotten keeps its locks until the end of days, and stops the database from [sweeping up old versions](/distributed-systems/transactions/isolation/#take-it-further). Let an alarm look at `pg_prepared_xacts`.
 
-**And if the table `decision` is lost?** We deleted it after the first `COMMIT PREPARED`, and let `clean_up` run. It found no decision, wrote "ROLLBACK", and undid the second half: 80 and 10, for ever. So this is the one time when `clean_up` must be switched off first. Then you have to find out what the other database has done. `pg_prepared_xacts` doesn't tell you. A transaction that is no longer in there may have been committed or rolled back. It helps if every transfer leaves a trace of its own: one more line in `transfer`, before the `PREPARE`, that writes its name into a table `done` on each of the two databases. If the name is there, it was committed.
+**And if the table `decision` is lost?** We deleted it after the first `COMMIT PREPARED`, and let `clean_up` run. It found no decision, wrote "ROLLBACK", and undid the second half: 80 and 10, for ever. So this is the one time when `clean_up` must be switched off first. Then you have to find out what the other database has done. `pg_prepared_xacts` doesn't tell you. A transaction that is no longer in there may have been committed or rolled back. This is the second use of the trace that every half leaves in `done`. If the name is there, that half was committed.
 
 ### Practice: in doubt
 
@@ -764,6 +790,98 @@ You can see the whole page in these lines:
 {% include drill.html id="ds-2pc-morning" %}
 
 {% include drill.html id="ds-2pc-need" %}
+
+## Pitfalls at work
+
+The steps above keep two halves together as long as everybody follows the protocol. This section is about the day when somebody doesn't: a person with a command line, a restored backup, or a program that guesses. Each heading is a question that somebody with experience asks of any commit over two systems. Ask it of your own first. Then read what it finds.
+
+### It is gone from the list. Which way did it go?
+
+**It shows itself like this.** After a night with a bad network, the books of two banks differ by ten euros. Nothing is prepared anywhere, and no program has reported an error. The log of the coordinator has one line that looked harmless at the time: "t7/two is finished already."
+
+A coordinator that comes back goes through its list and ends each half as it was decided. Sometimes a half is not there any more. PostgreSQL then says the following, and it says it three times in the same words:
+
+```text
+COMMIT PREPARED 't1/one';   -- it was committed last week
+ERROR:  prepared transaction with identifier "t1/one" does not exist
+COMMIT PREPARED 't2/one';   -- somebody has rolled it back by hand
+ERROR:  prepared transaction with identifier "t2/one" does not exist
+COMMIT PREPARED 't3/one';   -- there never was one
+ERROR:  prepared transaction with identifier "t3/one" does not exist
+```
+
+Most programs meet the first case first, when a coordinator repeats itself after a crash. So somebody writes the line that makes the error go away:
+
+```python
+def end_by_guessing(db: psycopg.Connection, outcome: str, gid: str) -> None:
+    try:
+        db.execute(f"{outcome} PREPARED '{gid}'")
+    except UndefinedObject:
+        pass  # it is gone, so somebody has done it already
+```
+
+We tried it on PostgreSQL 16. A transfer of 10 was decided as "COMMIT", and its first half was committed. Then the coordinator died. On the second database, somebody lost patience with a lock and typed `ROLLBACK PREPARED 't7/two'`. Then the coordinator came back.
+
+| The coordinator ends with | `t7/one` | `t7/two` | Balances |
+| --- | --- | --- | --- |
+| the guess | "gone, so it is done" | "gone, so it is done" | 80 and 10 |
+| [`end`](#at-work-two-real-databases), which reads `done` | ended before, in the same way | **ended with ROLLBACK, decided was COMMIT** | 80 and 10 |
+
+The money is wrong in both lines. No program can bring back a half that a person has thrown away. The difference is that in the second line somebody knows it, one minute later and with the name of the transfer. In the first, the bank learns it from a customer.
+
+**What to do.** Treat "I don't know this transaction" as an answer that needs a reason, and never as a yes. Let every half leave a trace that lives or dies with it, as `done` does here. And count as a participant everything that can *forget*: a database that was restored from last night's backup has also lost the halves that it had promised. It will answer "does not exist" to every one of them.
+
+**The question:** "when the other side says that it doesn't know this transaction, which of three things does that mean, and how do I find out?"
+
+### Both halves are prepared, and the decision can't be read. What may a person do?
+
+**It shows itself like this.** The first database is in a data center that has been cut off since six in the morning. It holds the table of decisions. On the second database, forty transfers are prepared. Their accounts can't be changed, and more requests queue behind them every minute. At nine, the manager asks why nobody simply ends those forty.
+
+[Step 5](#step-5-ask-the-others) has the answer of the protocol: all that can be asked have said yes, nobody has heard a decision, so nobody can know. The protocol has no fourth line for "and now it is nine o'clock". People have one, and it helps to know its price before the day comes.
+
+| What you can still find out | Then |
+| --- | --- |
+| The decision can be read after all, from a copy or a backup that is newer than the transfer | Follow it. Use the same function as the cleaner, so that it is written where the coordinator will look |
+| Another participant has committed its half, or rolled it back | Then that was the decision. Do the same |
+| Nothing | You are choosing between two kinds of damage |
+
+**Waiting** costs what is locked: the accounts of these forty transfers, everybody who queues behind them, and old row versions that can't be swept up. It grows by the hour, and it ends by itself with nothing to repair.
+
+**Guessing** frees the locks now. A guess of this kind has a name in the manuals, a *heuristic* decision, and the name is a warning. Some of the forty may have been decided the other way, and the first database may already have carried that out. If you guess, do it so that the mistake can be found:
+
+1. **One end for all, with the owner of the other side.** Not this half so and that half so, by two people in two offices.
+2. **Write down each one**: which name, which way, who, when. On paper if you must.
+3. **When the decisions can be read again, compare** before any program runs. Where a decision says the opposite of what you did, the books are wrong by a known amount. Repair that with a new booking that says why, and don't edit the old one.
+4. **Let the returning coordinator find your work.** It will try to end the same forty. With the guess from above it would say "done already" forty times. With `end` it raises forty alarms, and that is the list for step 3.
+
+And then ask why the decision was in one place. [Step 7](#step-7-a-decision-that-cant-get-lost) puts it where a majority keeps it, and then this morning doesn't happen.
+
+**The question:** "if the place of the decision is out of reach for a day, what is locked, who may end it by hand, and how would we find a wrong guess afterward?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A shop writes orders to its database and a message to a broker in one two-phase commit. On Tuesday the broker was restored from Monday night's backup. Since then, forty orders exist whose messages never arrived, and the log of the shop has forty warnings "unknown transaction, ignored".</summary>
+
+*Which way did it go?* Neither. The broker has forgotten. It had said yes to forty halves, and the backup is from before those promises. When the shop came to commit them, the broker knew nothing, and the library took that for "done already". A restore makes a participant break its word without knowing it. After every restore of a participant, go through the coordinator's decisions since the time of the backup, and send again what was decided. And turn that warning into an alarm.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A transfer service tells the customer "failed, please try again" whenever a call to one of the two banks times out. Some customers have sent the same money twice.</summary>
+
+Look at *which* call timed out. Before the decision is written, "failed" is true: nothing has been decided, and the cleaner will roll back what is prepared. After the decision, the transfer has happened, whatever the calls behind it do. They only carry the news, and the cleaner will carry it if the service doesn't. So the answer to the customer comes from the decision and not from the last call: "done" if it says commit, also when the second bank hasn't heard yet. And give each transfer a name that the customer's second try carries again, so that a repeat is found.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The disk of a database grows by a few gigabytes every week, although the amount of data stays the same. The sweeper runs every night and frees almost nothing. Nobody has changed anything since March.</summary>
+
+Ask the database for its prepared transactions, with their age: `SELECT gid, prepared FROM pg_prepared_xacts`. One from March is enough. A half that everybody has forgotten keeps its locks, and it keeps the sweeper from removing any row version that was still in use when it began, in every table. Nothing fails, so nobody looks. Find its decision and end it as decided. If no decision exists and no other participant knows the name, nobody can have committed, and it can be rolled back. Then put an alarm on the age of the oldest prepared transaction, with a limit of minutes.
+
+</details>
 
 ## Where it shows up
 

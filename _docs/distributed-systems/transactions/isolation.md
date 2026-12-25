@@ -348,7 +348,7 @@ Read it as three levels.
 
 - **Read committed** checks nothing.
 - **Snapshot** checks the rows that I am about to *write*. If one of them has a version that is newer than my photograph, somebody was faster, and I have to start again.
-- **Serializable** checks in addition what I have *read*, and all rows that belong to the answer of a question I *asked*. That includes rows that did not exist when I asked.
+- **Serializable** checks in addition what I have *read*, and all rows that belong to the answer of a question I *asked*. That includes rows that did not exist when I asked. (`startswith` takes a tuple of several beginnings and says yes if one of them fits. With an empty tuple, nothing fits.)
 
 If nothing has changed, the clock ticks once, and all my writes get the same time. That is why others see all of them or none.
 
@@ -486,7 +486,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **Something to bump into.** Repair the doctors and the seat without changing the level. Let both transactions change one common row. (With a snapshot: 0 of 20 wrong)
 3. **The price.** Count how often a transaction has to start again, for each story and level. (Deposits: 0, 18, 18. Doctors and seat: 0, 0, 18. The report: 0, 0, 9)
 4. **Let the reader through.** The report changes nothing. Does it need the check at all? Change `commit`, and see whether the result is still right. (0 wrong, and nobody is sent back)
-5. **Less careful, and still right.** Hard. One transaction copies x to y, and another sets x. Our check refuses 9 times in 20 orders, although no order is wrong. PostgreSQL's rule, from the second paper below, refuses only a transaction that would have to be *before* one and *after* another. Build it. Be careful: with two transactions you can't see every mistake. So try three as well: P reads x. O sets x and commits. R reads x and y. P sets y and commits. R sets z. (Copying: 9 refused becomes 0. Doctors and seat: 18, as before. Of the three, R must be refused)
+5. **Less careful, and still right.** Hard. One transaction copies x to y, and another sets x. Our check refuses 9 times in 20 orders, although no order is wrong. PostgreSQL's rule, from the second paper below, refuses only a transaction that would have to be *before* one and *after* another. "Before" is not about the clock here. If T has read something that another one has written since T's photograph, T has to count as the earlier of the two, because it saw the old value. Build it. Be careful: with two transactions you can't see every mistake. So try three as well: P reads x. O sets x and commits. R reads x and y. P sets y and commits. R sets z. (Copying: 9 refused becomes 0. Doctors and seat: 18, as before. Of the three, R must be refused)
 6. **Sweeping up.** Old versions have to go some day. Which ones can nobody see any more? Do 1,000 deposits, once alone and once while a long transaction is open. (1 version is left. With the open transaction: 1,001. After it ends: 1)
 
 <details class="check" markdown="1">
@@ -1153,7 +1153,7 @@ We let two doctors go off call 200 times, each time at the same moment. At `REPE
 
 Three things to remember about it:
 
-- **`work` may run several times.** So it must not send a mail or call a payment service. (For that there is the [outbox](/distributed-systems/transactions/sagas/).)
+- **`work` may run several times.** So it must not send a mail or call a payment service. (For that there is the [outbox](/distributed-systems/transactions/sagas/). What happens without it is [below](#this-function-may-run-twice-or-be-undone-what-has-it-already-said-to-the-outside).)
 - **Everybody has to take part.** If one of the two runs at a weaker level, PostgreSQL does not notice the conflict, and both go home.
 - **Don't catch the error further down.** After it, the whole transaction is lost. Only a new `BEGIN` helps.
 
@@ -1206,6 +1206,206 @@ The dangerous line looks harmless: `post.likes += 1`, and then `post.save()`. It
 {% include drill.html id="ds-iso-report" %}
 
 {% include drill.html id="ds-iso-flaw" %}
+
+## Pitfalls at work
+
+The steps above make a transaction right when others run beside it. This section is about its two edges: what it does outside the database, and how long it stays open. Each heading is a question that somebody with experience asks of any function that opens a transaction. Ask it of your own first. Then read what it finds.
+
+### This function may run twice, or be undone. What has it already said to the outside?
+
+**It shows itself like this.** A concert opens its sale at ten. At one minute past, nineteen people write to support with the same mail in their hands: "Seat 14C is yours." The database has one ticket for 14C, as it should. Every test of the booking function passes.
+
+The function is the good one from [above](#at-work-one-seat-twenty-customers): it looks, sells, and starts again when the database refuses. Somebody added one line to it.
+
+```python
+# This one stands alone.
+import os
+import random
+import sqlite3
+import tempfile
+import threading
+import time
+
+FOLDER = tempfile.mkdtemp()
+TABLES = """
+PRAGMA journal_mode = WAL;
+CREATE TABLE ticket (seat TEXT, who TEXT);
+CREATE TABLE outbox (mail TEXT);
+"""
+
+
+def book(db: sqlite3.Connection, who: str, sent: list, inside: bool) -> None:
+    """Looks, sells, and starts again if the database refuses."""
+    mail = f"{who}: seat 14C is yours"
+    for attempt in range(10):
+        try:
+            db.execute("BEGIN")
+            [(sold,)] = db.execute("SELECT count(*) FROM ticket")
+            time.sleep(0.01)  # the program does this and that
+            if sold == 0:
+                if inside:
+                    sent.append(mail)  # it leaves now, and can't come back
+                else:
+                    db.execute("INSERT INTO outbox VALUES (?)", [mail])
+                db.execute("INSERT INTO ticket VALUES ('14C', ?)", [who])
+            db.execute("COMMIT")
+            return
+        except sqlite3.OperationalError:  # refused: somebody wrote in between
+            db.execute("ROLLBACK")
+            time.sleep(random.uniform(0, 0.02))
+
+
+def rush(inside: bool) -> str:
+    path = os.path.join(FOLDER, f"{inside}.db")
+    sqlite3.connect(path).executescript(TABLES)
+    sent: list[str] = []
+
+    def customer(n: int) -> None:
+        db = sqlite3.connect(path, timeout=30, isolation_level=None)
+        book(db, f"customer {n}", sent, inside)
+        db.close()
+
+    crowd = [threading.Thread(target=customer, args=[n]) for n in range(20)]
+    for thread in crowd:
+        thread.start()
+    for thread in crowd:
+        thread.join()
+    db = sqlite3.connect(path)
+    sent += [mail for (mail,) in db.execute("SELECT mail FROM outbox")]
+    [(tickets,)] = db.execute("SELECT count(*) FROM ticket")
+    return f"{tickets} ticket, {len(sent)} mails 'seat 14C is yours'"
+
+
+if __name__ == "__main__":
+    print("sent inside the transaction:", rush(inside=True))
+    print("a row in the transaction:   ", rush(inside=False))
+```
+
+```text
+sent inside the transaction: 1 ticket, 20 mails 'seat 14C is yours'
+a row in the transaction:    1 ticket, 1 mails 'seat 14C is yours'
+```
+
+The database did everything right. Twenty customers looked at the same moment and saw a free seat. Nineteen were refused at the `INSERT` and undone. But a `ROLLBACK` takes back rows. It doesn't take back a mail, a charge, a text message, or a call to another service. Whatever a transaction says to the outside before its `COMMIT` is said, also when the transaction never happens. And a function that starts again says it again.
+
+In the second line the mail is a *row*, written in the same transaction as the ticket. Nineteen rows were undone with their tickets. One stayed, and a small program sends what it finds in that table. This is the **outbox**, and the page about [sagas](/distributed-systems/transactions/sagas/) builds it.
+
+**What to do.** Inside a transaction, talk only to the database. Everything else comes after the `COMMIT`, driven by a row that the transaction wrote. If a call must come *before* the decision, such as asking the payment company, then split the work: reserve in a first transaction, call with a key, finish in a second one. Then go through the function and mark every line that leaves the database. Logs and counters count too: nineteen lines "booking confirmed" in a log will mislead whoever reads it at night.
+
+**The question:** "if this transaction is undone after this line, who has already heard of it?"
+
+### For how long does this transaction hold what others need?
+
+**It shows itself like this.** Every night at three, the shop stands still for a few minutes. Customers in other time zones see a turning wheel, and some give up. The database is not busy: one job is running, and it raises prices.
+
+A transaction is all or nothing, and to keep that promise it holds on to things until its end: locks on the rows that it has written, and [old versions](#step-5-snapshot-isolation-work-from-a-photograph) that it may still want to read. For a transaction of 20 milliseconds, nobody notices. Here is one of two seconds.
+
+```python
+# This one stands alone.
+import os
+import sqlite3
+import tempfile
+import threading
+import time
+
+ROWS = 2000
+RAISE = "UPDATE item SET cents = cents * 1.01 WHERE id = ?"
+
+
+def tidy_up(path: str, batch: int, dies_at: int = 0) -> None:
+    """Raises every price by 1%, `batch` rows in each transaction."""
+    db = sqlite3.connect(path, timeout=30, isolation_level=None)
+    for first in range(0, ROWS, batch):
+        db.execute("BEGIN IMMEDIATE")
+        for row in range(first, min(first + batch, ROWS)):
+            if row == dies_at - 1:
+                return  # the machine is gone, with the transaction still open
+            db.execute(RAISE, [row])
+            time.sleep(0.001)  # the job does this and that
+        db.execute("COMMIT")
+        time.sleep(0.005)  # let the others in
+
+
+def shop(path: str, waits: list[float], stop: threading.Event) -> None:
+    """A customer buys something every 20 ms. How long does each one wait?"""
+    db = sqlite3.connect(path, timeout=0, isolation_level=None)
+    while not stop.is_set():
+        start = time.perf_counter()
+        while True:
+            try:
+                db.execute("INSERT INTO sale VALUES (1)")
+                break
+            except sqlite3.OperationalError:  # locked: somebody else writes
+                time.sleep(0.001)
+        waits.append(time.perf_counter() - start)
+        time.sleep(0.02)
+
+
+def one_night(batch: int) -> str:
+    path = os.path.join(tempfile.mkdtemp(), "shop.db")
+    db = sqlite3.connect(path)
+    db.executescript("""PRAGMA journal_mode = WAL;
+        CREATE TABLE item (id INTEGER PRIMARY KEY, cents REAL);
+        CREATE TABLE sale (item INTEGER);""")
+    items = [[n] for n in range(ROWS)]
+    db.executemany("INSERT INTO item VALUES (?, 500)", items)
+    db.commit()
+    waits: list[float] = []
+    stop = threading.Event()
+    customers = threading.Thread(target=shop, args=[path, waits, stop])
+    customers.start()
+    tidy_up(path, batch)
+    stop.set()
+    customers.join()
+    tidy_up(path, batch, dies_at=1200)  # a second night, and this time it dies
+    [(done,)] = db.execute("SELECT count(*) FROM item WHERE cents > 506")
+    longest = max(waits)
+    return f"longest wait {longest:4.2f} s, {done:5,} rows done when killed"
+
+
+if __name__ == "__main__":
+    for batch in (ROWS, 100, 10):
+        print(f"{batch:5,} rows at a time: {one_night(batch)}")
+```
+
+```text
+2,000 rows at a time: longest wait 2.29 s,     0 rows done when killed
+  100 rows at a time: longest wait 0.12 s, 1,100 rows done when killed
+   10 rows at a time: longest wait 0.01 s, 1,190 rows done when killed
+```
+
+In one transaction, a customer waited for more than two seconds, which is as long as the job took. (The times differ a little from run to run.) With 100 rows at a time, the longest wait was a tenth of a second, and with 10 rows nobody could feel it. SQLite lets only one transaction write at a time, so here every customer waits. In PostgreSQL only those wait who want a row that the job has already changed. A job that changes every row gets to all of them in the end.
+
+Now the right column. Small transactions gave up "all or nothing" for the job as a whole. After the kill, 1,100 rows have the new price and 900 the old one. So a job in pieces needs what every [job that can die halfway](/distributed-systems/scaling/work-queues/#how-much-of-this-job-is-done-when-it-fails-in-the-middle) needs: it must know where it was. And look at what this job does. "Raise by 1%" can't simply be run again from the top, or 1,100 rows are raised twice. Write "done up to row 1,099" in the same transaction as each piece, or give each row a mark.
+
+**What to do.** Keep transactions short: no call to another service inside, no waiting for a person, and no loop over a million rows. Cut large jobs into pieces of a few hundred or thousand rows, each with its note. Set limits in the database, so that a forgotten one ends itself. In PostgreSQL they are `statement_timeout` for how long a statement may run, `lock_timeout` for how long it may wait for a lock, and `idle_in_transaction_session_timeout` for a transaction that somebody opened and left. And look at the oldest open transaction now and then. The solution of exercise 6, under [Take it further](#take-it-further), shows what a single forgotten one does.
+
+**The question:** "what is the longest that this transaction can stay open, and who stands behind it for that time?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>When somebody signs up, one transaction creates the account and asks a partner company to create a mailbox. Now and then the partner has a mailbox that belongs to no account, and sends a bill for it.</summary>
+
+*Who has already heard of it?* The partner. The call went out, and then the transaction was undone, perhaps because the name was taken a moment before, or because the database asked the function to start again. The partner knows nothing of a `ROLLBACK`. Create the account first, with a row that says "mailbox wanted", and commit. A second step asks the partner, with the account's number as a key, and notes the answer. If that step dies, it finds its row again and asks once more under the same key.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A job deletes all sign-ins that are older than thirty days, every night, in one statement. It has grown to 30 million rows. At three in the morning, people can't sign in for four minutes, and the copies of the database fall four minutes behind.</summary>
+
+*For how long does it hold what others need?* For four minutes, and it holds a great deal. Delete 5,000 rows, commit, and do it again until nothing is left. This job is easy to cut, because "delete what is older than thirty days" can be run again at any time and needs no note. The copies are a second reason. On MySQL a copy starts to apply a transaction only when the leader has committed it, so a statement of four minutes puts every copy four minutes behind, and with it everybody who [reads from a copy](/distributed-systems/replication/leader-follower/).
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team has set the level to serializable, with a function that starts again. The test with two doctors passes. In production, twice a month, nobody is on call. The count of doctors is read through a helper that all reports use.</summary>
+
+Neither question above finds this. The page's first one does: *is the look inside?* The helper takes its own connection, and at this company it leads to a copy of the database. So the count is not part of the transaction at all. Serializable watches what one transaction reads and writes, on one connection. It can't see a look that went another way, and the copy may be a little behind as well. Pass the connection of the transaction into everything that reads for a decision. In a test, it passed because the test's helper used the same connection.
+
+</details>
 
 ## Where it shows up
 
