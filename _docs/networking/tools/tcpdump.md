@@ -150,6 +150,19 @@ laptop$ tcpdump -n -i eth0 tcp port 25
 
 Look at `seq`: always 3652191924. It is one and the same call, repeated. A firewall that swallows, or nobody there.
 
+But is it really silence? The filter `tcp port 25` shows only TCP. If a router or a firewall on the way refuses, it does that with an ICMP message, and from its *own* address. This filter has thrown it away. So always add `or icmp`:
+
+```text
+laptop$ tcpdump -t -n -i eth0 'host 192.0.2.99 or icmp'
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
+IP 192.168.10.20.36548 > 192.0.2.99.25: Flags [S], seq 2496093449, win 64240, options [mss 146
+IP 198.51.100.2 > 192.168.10.20: ICMP host 192.0.2.99 unreachable, length 68
+```
+
+It is not silence at all. After three seconds, the last router before the goal has said that nobody lives there.
+
 **The name server answers, but slowly.**
 
 ```text
@@ -171,7 +184,7 @@ laptop$ sudo tcpdump -n -i eth0 host 192.0.2.80 and tcp port 443
 web$    sudo tcpdump -n -i eth0 host 203.0.113.2 and tcp port 443
 ```
 
-Now try the connection once, and compare.
+Now try the connection once, for example with `curl -4 -m 5 https://web.harbor.example/`, and compare. (The `-4` matters. Without it, the laptop prefers IPv6, and then not one packet fits the filter `host 192.0.2.80`. Both windows stay empty, although everything works.)
 
 | Laptop sees | Server sees | So |
 | --- | --- | --- |
@@ -227,10 +240,12 @@ You read it with `-r`, with any filter, as often as you like, and on another mac
 What about a fault that comes twice a week, at night? Let it run in a circle. This keeps ten files of 100 megabytes each and always overwrites the oldest:
 
 ```text
-sudo tcpdump -n -i eth0 -W 10 -C 100 -w ring.pcap 'port 443 or port 53'
+sudo tcpdump -n -i eth0 -W 10 -C 100 -w /tmp/ring.pcap 'port 443 or port 53'
 ```
 
-When it has happened, stop it. The last gigabyte is in your files. If you need only the headers, `-s 128` keeps the first 128 bytes of each packet. That saves space, and other people's secrets don't end up in your file.
+(Write such a ring into `/tmp`, and not into your own folder. After it has started, tcpdump gives up its rights as administrator and becomes a user of its own. That user may not make new files in your folder, and the recording ends at once with `Permission denied`. Look after a minute whether the files are there, before you go home.)
+
+When it has happened, stop it. The last gigabyte is in your files. If you need only the headers, `-s 128` keeps the first 128 bytes of each packet. That saves much space. But it is not a protection of secrets. The headers take 66 bytes with IPv4 and 86 with IPv6, and what follows is content: the beginning of a request, with a password in its address if somebody was careless, and every name that was looked up. Handle the file like any other recording.
 
 <div class="callout callout-warn" markdown="1">
 **A recording contains what people have written, clicked and typed**, as far as it was not encrypted. Treat it like a letter that belongs to somebody else. Record as little as possible, delete it when you are done, and do not attach it to a public ticket.
@@ -262,7 +277,7 @@ On a Mac, the cards have other names (`en0`), and there is one special thing: Ap
 ## What people get wrong
 
 - **"I see it in tcpdump, so the firewall lets it through."** You see it **before** the firewall. Look for an answer.
-- **"I don't see it, so it was not sent."** First check that you see anything. Wrong card, a tunnel, and a VLAN are the usual reasons.
+- **"I don't see it, so it was not sent."** First check that you see anything. Wrong card, a tunnel, a VLAN, and IPv6 are the usual reasons. `host 192.0.2.80` finds nothing if the two are talking over IPv6. Try `tcp port 443` alone.
 - **"With tcpdump I can see what my neighbours do."** Not on a [switch](/networking/link/switching/). It gives you only your own packets. You have to listen at the router or at a mirror port.
 - **"There are repeated packets, so that is the problem."** A few are normal. Ten in a hundred are not.
 - **"I'll just let it run on the production server."** A recording without a filter on a fast line fills a disk in minutes. Use `-c`, or `-W` and `-C`.
@@ -271,7 +286,8 @@ On a Mac, the cards have other names (`en0`), and there is one special thing: Ap
 
 <details class="check">
 <summary>In <a href="/networking/foundations/the-lab/">the lab</a>, run <code>netlab.sh break return-route</code>. Listen on <code>web</code> and on <code>laptop</code> while the laptop pings 192.0.2.80. What do you see at each place?</summary>
-<p>On <code>web</code>, the requests arrive and the answers go out. On <code>laptop</code>, only the requests go out. So it is lost on the way back. Go to <code>isp2</code> next: there the answers come in on one card and never go out on the other. It has no route for them.</p>
+<p>On <code>web</code>, the requests arrive and the answers go out. On <code>laptop</code>, only the requests go out. So it is lost on the way back. The window on <code>web</code> even names the place, if your filter lets ICMP through: <code>IP 192.0.2.1 &gt; 192.0.2.80: ICMP net 203.0.113.2 unreachable</code>. 192.0.2.1 is <code>isp2</code>. Go there next: there the answers come in on one card and never go out on the other. It has no route for them.</p>
+<p><strong>Repair and proof:</strong> <code>run isp2 ip route add 203.0.113.0/29 via 198.51.100.1</code>, then <code>netlab.sh check</code>. This router belongs to the provider. In real life you cannot repair it, but you can send them exactly these two observations.</p>
 </details>
 
 <details class="check">

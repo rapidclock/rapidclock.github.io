@@ -39,11 +39,20 @@ There is no output, and that means success. Now ping it:
 ```text
 laptop$ ping -c 5 192.168.10.30
 PING 192.168.10.30 (192.168.10.30) 56(84) bytes of data.
-64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=108 ms
-64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=108 ms
-64 bytes from 192.168.10.30: icmp_seq=3 ttl=64 time=106 ms
-64 bytes from 192.168.10.30: icmp_seq=4 ttl=64 time=94.9 ms
-64 bytes from 192.168.10.30: icmp_seq=5 ttl=64 time=99.6 ms
+64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=200 ms
+64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=100 ms
+64 bytes from 192.168.10.30: icmp_seq=3 ttl=64 time=96.1 ms
+64 bytes from 192.168.10.30: icmp_seq=4 ttl=64 time=91.9 ms
+64 bytes from 192.168.10.30: icmp_seq=5 ttl=64 time=94.3 ms
+```
+
+(The first one takes twice as long, because the desk first has to answer the question for its hardware address, and this answer waits for 100 ms too.) Now let the line lose one packet in ten as well. `replace` puts new settings in the place of the old ones:
+
+```text
+desk$ tc qdisc replace dev eth0 root netem delay 100ms 10ms loss 10%
+laptop$ ping -c 100 -i 0.2 192.168.10.30 | tail -n 2
+100 packets transmitted, 87 received, 13% packet loss, time 19978ms
+rtt min/avg/max/mdev = 90.953/100.870/111.187/5.925 ms
 ```
 
 And look at what you have set, together with its counters:
@@ -52,8 +61,8 @@ And look at what you have set, together with its counters:
 
 ```text
 desk$ tc -s qdisc show dev eth0
-qdisc [[netem]] 801d: [[root]] refcnt 4 [[limit 1000]] [[loss 10%]]
- Sent 9646 bytes 99 pkt ([[dropped 7]], overlimits 0 requeues 0)
+qdisc [[netem]] 8559: [[root]] refcnt 5 [[limit 1000]] [[delay 100ms  10ms loss 10%]]
+ Sent 9100 bytes 94 pkt ([[dropped 13]], overlimits 0 requeues 0)
  [[backlog 0b 0p]] requeues 0
 ```
 
@@ -63,8 +72,8 @@ qdisc [[netem]] 801d: [[root]] refcnt 4 [[limit 1000]] [[loss 10%]]
 1. The kind of queue. `netem` ("network emulator") is the one that imitates bad networks. On an ordinary card you see `fq_codel`, `mq` or `noqueue`.
 2. For everything that leaves through this card.
 3. No more than 1,000 packets may wait. With a long delay and a high speed, this is quickly full, and then packets are lost that you did not want to lose.
-4. What you have asked for. In this recording, the delay had already been replaced by a loss.
-5. What it has really done: 7 of 106. Chance is not a clockwork.
+4. What you have asked for.
+5. What it has really done: 13 of 107, and not exactly 10 %. Chance is not a clockwork.
 6. What is waiting at this moment: 0 bytes in 0 packets.
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
@@ -104,10 +113,12 @@ You can combine everything in one line. Use `replace` instead of `add`: it works
 For example a mobile phone on a train:
 
 ```text
-sudo tc qdisc replace dev eth0 root netem delay 60ms 30ms loss 3% rate 5mbit
+sudo tc qdisc replace dev eth0 root netem delay 120ms 60ms loss 3% rate 5mbit
 ```
 
 And now use your program. Does it show that it is waiting? Does it try again? Does it do everything twice? Usually you find something in the first five minutes.
+
+**Clean up when you have finished.** A forgotten `netem` on a server is a real fault, and people look for it for days, because every cable is fine. It has one sign that gives it away: real networks are never this regular. A delay that is always the same, and that began on one day, was typed in by somebody. `tc qdisc show` on both ends shows it.
 
 (`mbit` are megabits per second. `mbps` are mega**bytes** here, eight times as much. No other tool does it like this.)
 
@@ -127,14 +138,14 @@ desk$ tc qdisc add dev eth0 parent 1:3 handle 30: netem delay 200ms
 desk$ tc filter add dev eth0 parent 1: protocol ip u32 match ip sport 80 0xffff flowid 1:3
 ```
 
-The first line makes the lanes. The second puts a delay into lane 3. The third says who has to use it: whoever comes from port 80. The difference:
+(`desk$ python3 -m http.server 80 > /dev/null 2>&1 &` gives the desk a web server first.) The first line makes the lanes. The second puts a delay into lane 3. The third says who has to use it: whoever comes from port 80. The difference:
 
 ```text
 laptop$ ping -c 2 192.168.10.30
-64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=3.75 ms
-64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=2.26 ms
+64 bytes from 192.168.10.30: icmp_seq=1 ttl=64 time=2.24 ms
+64 bytes from 192.168.10.30: icmp_seq=2 ttl=64 time=0.761 ms
 laptop$ curl -s -o /dev/null -w '%{time_connect}\n' http://192.168.10.30/
-0.227644
+0.212922
 ```
 
 Ping is as fast as before, and the web server is 200 ms away. The language for the filters is not pretty. Copy this one and change the number of the port.
@@ -171,14 +182,46 @@ You can't change the modem. But you can take care that its queue never fills up.
 sudo tc qdisc replace dev eth0 root cake bandwidth 18mbit
 ```
 
-`cake` gives everybody a fair share, and lets the small and the rare ones go first. In the lab, a file was sent over a line limited to 10 Mbit/s, once with a simple brake and once with `cake`. At the same time, the laptop pinged:
+`cake` gives everybody a fair share, and lets the small and the rare ones go first. See it in the lab. First a simple brake of 10 Mbit/s with a long queue (`tbf`), as in a cheap modem. The laptop sends as fast as it can, and pings at the same time:
 
-| Queue | Ping during the upload | Speed of the upload |
-| --- | --- | --- |
-| Simple brake (`tbf … latency 400ms`) | 42 to 58 ms | 9.4 Mbit/s |
-| `cake bandwidth 10mbit` | **0.6 to 1.8 ms** | 9.4 Mbit/s |
+```text
+desk$ iperf3 -s > /dev/null 2>&1 &
+laptop$ tc qdisc replace dev eth0 root tbf rate 10mbit burst 32kb latency 400ms
+laptop$ iperf3 -c 192.168.10.30 -t 8 > /tmp/upload &
+laptop$ ping -c 5 192.168.10.30 | tail -n 1
+rtt min/avg/max/mdev = 41.229/69.797/93.244/17.806 ms
+laptop$ grep receiver /tmp/upload
+[  5]   0.00-8.12   sec  9.25 MBytes  9.56 Mbits/sec                  receiver
+```
 
-**The same speed, and forty times less waiting.** It costs one line. Many home routers have this as a setting, often under the name *SQM* or *Smart Queue*.
+(Wait until the eight seconds are over before you type the last line.) Now the same with `cake`:
+
+```text
+laptop$ tc qdisc replace dev eth0 root cake bandwidth 10mbit
+laptop$ iperf3 -c 192.168.10.30 -t 8 > /tmp/upload &
+laptop$ ping -c 5 192.168.10.30 | tail -n 1
+rtt min/avg/max/mdev = 0.961/1.399/1.911/0.331 ms
+laptop$ grep receiver /tmp/upload
+[  5]   0.00-8.04   sec  9.12 MBytes  9.53 Mbits/sec                  receiver
+laptop$ tc qdisc del dev eth0 root
+```
+
+**The same speed, and fifty times less waiting.** It costs one line. Many home routers have this as a setting, often under the name *SQM* or *Smart Queue*.
+
+**And the download?** That is the more frequent complaint, and `tc` only works on packets that leave. What comes from the provider arrives, and it has already waited in the provider's queue. The way out is a detour: a card that exists only in software, `ifb0`. Everything that comes in is first sent *out* through it, and there you can brake it. In the lab, `eth2` is gw's port to the provider:
+
+```text
+laptop$ iperf3 -c 192.0.2.80 -R -t 6 | grep receiver
+[  5]   0.00-6.00   sec  33.8 MBytes  47.2 Mbits/sec                  receiver
+gw$ ip link add ifb0 type ifb; ip link set ifb0 up
+gw$ tc qdisc add dev eth2 handle ffff: ingress
+gw$ tc filter add dev eth2 parent ffff: matchall action mirred egress redirect dev ifb0
+gw$ tc qdisc add dev ifb0 root cake bandwidth 20mbit
+laptop$ iperf3 -c 192.0.2.80 -R -t 6 | grep receiver
+[  5]   0.00-6.00   sec  12.6 MBytes  17.6 Mbits/sec                  receiver
+```
+
+The second line makes a place where arriving packets can be handled. The third leads all of them (`matchall`) to `ifb0`. The fourth is the brake that you know. How can it help to brake what has already arrived? The packets that `cake` holds back or drops are not confirmed, so the senders out there slow down. After a moment, a little less arrives than the line can carry, and the queue at the *provider* stays empty. That is why the number has to be smaller than your line: take 90 percent of what you measure. To undo it: `tc qdisc del dev eth2 ingress; ip link del ifb0`.
 
 ## Reading the answer
 
@@ -196,7 +239,22 @@ sudo tc qdisc replace dev eth0 root cake bandwidth 18mbit
 - **"I have set 50 ms, so a ping takes 100 ms."** Only if it is set on both sides. On one side, it is 50.
 - **"1% loss is nearly nothing."** For a web page on a good line, almost. For a large file over a long distance, it takes away most of the speed. Try it, with `iperf3`.
 - **"I test with a delay. That is enough."** Real bad lines are **irregular**. Add the second number to `delay`, and a little `loss`. The bugs come out then.
-- **"It has been working for a while, so I leave it."** Restarting the machine removes everything that `tc` has set. If your router needs it, it belongs in a file that is run at the start.
+- **"It has been working for a while, so I leave it."** Restarting the machine removes everything that `tc` has set. If your router needs it, it belongs in a file that is run at the start. Put your lines into `/usr/local/sbin/queue.sh` (with `#!/bin/sh` on top, and `chmod 755`), and write a second file, `/etc/systemd/system/queue.service`:
+
+  ```text
+  [Unit]
+  After=network-online.target
+  Wants=network-online.target
+
+  [Service]
+  Type=oneshot
+  ExecStart=/usr/local/sbin/queue.sh
+
+  [Install]
+  WantedBy=multi-user.target
+  ```
+
+  `sudo systemctl enable --now queue` runs it now and at every start. The proof is `tc qdisc show` after a restart.
 
 ## Practise
 
@@ -207,11 +265,12 @@ sudo tc qdisc replace dev eth0 root cake bandwidth 18mbit
 
 <details class="check">
 <summary>Look at the queues of the lab's router: <code>tc -s qdisc show dev eth2</code> on <code>gw</code>. What do you find, and what would you have to change to make the line twice as fast?</summary>
-<p>A <code>netem</code> with 2 ms and 50 Mbit/s. That is the access line. You would have to change it on both sides: on <code>gw</code> for the upload, on <code>isp1</code> for the download.</p>
+<p>A <code>netem</code> with 2 ms and 50 Mbit/s. That is the access line. You would have to change it on both sides, on <code>gw</code> for the upload and on <code>isp1</code> for the download, and keep the delay:</p>
+<p><code>gw$ tc qdisc replace dev eth2 root netem delay 2ms rate 100mbit</code><br><code>isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 100mbit</code></p>
 </details>
 
 <details class="check">
-<summary>Open your own web site with 300 ms of delay, or with "slow 3G" in the developer tools of your browser. Which part is painful?</summary>
+<summary>Open your own web site with 300 ms of delay, or with "slow 3G" in the developer tools of your browser. (No site of your own? Take any large shop or newspaper.) Which part is painful?</summary>
 <p>Usually not the large picture. It is the chain: a script that loads a script that loads a font. Each link in the chain costs a full round trip.</p>
 </details>
 

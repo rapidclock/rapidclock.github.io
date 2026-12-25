@@ -24,6 +24,65 @@ causes:
   service-down: "The program on the server is not running"
   localhost-only: "The program on the server listens only for its own machine"
   expired-cert: "The certificate has expired"
+  half-chain: "The server sends only half of its certificate chain"
+
+# The repair of each fault in the lab, tested: break, these commands, and then
+# `netlab.sh check` passes. The numbers of rules (handles) may differ.
+repairs:
+  mask:
+    - 'laptop$ ip address add 192.168.10.20/24 dev eth0'
+    - 'laptop$ ip address del 192.168.10.20/16 dev eth0'
+  gateway:
+    - 'laptop$ ip route replace default via 192.168.10.1'
+  resolver:
+    - 'laptop$ echo "nameserver 192.168.10.1" > /etc/resolv.conf'
+  stale-arp:
+    - 'laptop$ ip neigh del 192.168.10.1 dev eth0'
+  duplicate-ip:
+    - 'phone$ ip address del 192.168.10.30/24 dev eth0'
+    - 'laptop$ ip neigh flush dev eth0'
+  no-nat:
+    - 'gw$ nft add rule ip nat postrouting ip saddr 192.168.0.0/16 oifname eth2 masquerade'
+  firewall:
+    - 'gw$ nft -a list chain inet filter forward | grep 443'
+    - 'gw$ nft delete rule inet filter forward handle 8'
+  dns-drop:
+    - 'gw$ nft delete table inet block'
+    - 'gw$ nft -a list chain inet filter forward | grep "dport 53"'
+    - 'gw$ nft delete rule inet filter forward handle 8'
+  return-route:
+    - 'isp2$ ip route add 203.0.113.0/29 via 198.51.100.1'
+  loop:
+    - 'isp2$ ip route del 192.0.2.80/32'
+  mtu:
+    - 'isp1$ ip link set eth1 mtu 1500'
+    - 'isp2$ ip link set eth0 mtu 1500'
+    - 'laptop$ ip route flush cache'
+    - 'web$ ip route flush cache'
+  loss:
+    - 'isp1$ tc qdisc replace dev eth1 root netem delay 9ms limit 1000'
+    - 'isp2$ tc qdisc replace dev eth0 root netem delay 9ms limit 1000'
+  slow-line:
+    - 'isp1$ tc qdisc replace dev eth0 root netem delay 2ms rate 50mbit limit 1000'
+  ipv6-only-broken:
+    - 'isp1$ ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2'
+  wrong-record:
+    - 'dns$ sed -i ''s/^web     IN A .*/web     IN A   192.0.2.80/; s/2026120101/2026120102/'' /run/netlab/named/harbor.zone'
+    - '$ sudo ./netlab.sh restart named'
+    - '$ sudo ./netlab.sh reload dnsmasq'
+  service-down:
+    - '$ sudo ./netlab.sh start nginx'
+  localhost-only:
+    - 'web$ sed -i ''s/127.0.0.1:/0.0.0.0:/g; s/\[::1\]/[::]/g'' /run/netlab/nginx.conf'
+    - '$ sudo ./netlab.sh restart nginx'
+  expired-cert:
+    - 'web$ cd /run/netlab/tls; openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -days 90 -extfile san -out old.crt'
+    - '$ sudo ./netlab.sh reload nginx'
+  half-chain:
+    - 'web$ sed -i s/new-cert.pem/new-fullchain.pem/ /run/netlab/nginx.conf'
+    - '$ sudo ./netlab.sh reload nginx'
+# In real life, only the provider can repair these.
+provider: [return-route, loop, mtu, loss, slow-line, ipv6-only-broken]
 
 cases:
   - id: shop-down

@@ -13,7 +13,7 @@ next:
 
 ## The problem
 
-A packet from the laptop crosses four routers to reach web. Nobody has drawn it a map. The laptop has never heard of the providers. The first router has never heard of the last one. And if you ask each of them for "the route to 192.0.2.80", not one can tell you.
+A packet from the laptop crosses three routers to reach web. Nobody has drawn it a map. The laptop has never heard of the providers. The first router has never heard of the last one. And if you ask each of them for "the route to 192.0.2.80", not one can tell you.
 
 And still the packet arrives, a million times out of a million. **How does something get to the right place when nobody involved knows the way?**
 
@@ -108,7 +108,7 @@ Now the whole path, with something wrong:
 
 ## See it for real
 
-Four tables, and not one of them contains the whole way. The office router:
+Three routers, three tables, and not one of them contains the whole way. The office router:
 
 ```text
 gw$ ip route
@@ -136,16 +136,32 @@ isp2$ ip route
 203.0.113.0/29 via 198.51.100.1 dev eth0
 ```
 
+Each line answers Step 3's question, where it came from, in its own words:
+
+| In the line | It means |
+| --- | --- |
+| `via 203.0.113.1` | Give the packet to this neighbour |
+| `dev eth2` | Through this card |
+| `scope link` | No neighbour needed: the block is on this cable |
+| `proto kernel` | The kernel wrote the line itself, when the card got its address. This is "connected" |
+| no `proto` at all | Somebody typed it with `ip route add`. Here it was the lab's script |
+| `proto static` | The system's network settings wrote it, from a file that a person filled in |
+| `proto dhcp` | It came with the address from DHCP |
+| `proto ospf`, `proto bgp` | A routing program learned it from other routers |
+| `metric 100` | The cost. It decides only between two lines for the same block |
+
 Ask any machine what it would do with an address:
 
 ```text
 gw$ ip route get 192.168.20.5
 192.168.20.5 dev eth1 src 192.168.20.1 uid 0
+    cache
 ```
 
 ```text
 gw$ ip route get 8.8.8.8
 8.8.8.8 via 203.0.113.1 dev eth2 src 203.0.113.2 uid 0
+    cache
 ```
 
 And here is a small mystery with a lesson. The laptop pings 192.168.30.9, which exists nowhere:
@@ -156,46 +172,264 @@ PING 192.168.30.9 (192.168.30.9) 56(84) bytes of data.
 From 203.0.113.1 icmp_seq=1 Destination Net Unreachable
 ```
 
-The error comes from 203.0.113.1. That is the internet provider. The office router had no line for 192.168.30.x, so it used its default route and sent a packet for a private address out to the world. The provider had no line either, and no default, and said so. A tidy network has a line for its own private ranges that throws such packets away.
+(On this page, the summary at the end of a ping is left out where it says nothing new.) The error comes from 203.0.113.1. That is the internet provider. The office router had no line for 192.168.30.x, so it used its default route and sent a packet for a private address out to the world. The provider had no line either, and no default, and said so. A tidy network has a line for its own private ranges that throws such packets away.
 
-Now the fault from Step 5. `break return-route` removes the second provider's way back:
+### Change a table yourself
+
+So make the office tidy. One line on the office router says "whatever in 192.168.x.x has no better line does not exist":
+
+```text
+gw$ ip route add unreachable 192.168.0.0/16
+gw$ ip route
+default via 203.0.113.1 dev eth2
+unreachable 192.168.0.0/16
+192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.1
+192.168.20.0/24 dev eth1 proto kernel scope link src 192.168.20.1
+203.0.113.0/29 dev eth2 proto kernel scope link src 203.0.113.2
+laptop$ ping -c 1 -W 1 192.168.30.9
+PING 192.168.30.9 (192.168.30.9) 56(84) bytes of data.
+From 192.168.10.1 icmp_seq=1 Destination Host Unreachable
+laptop$ ping -c 1 192.168.20.5
+64 bytes from 192.168.20.5: icmp_seq=1 ttl=63 time=2.77 ms
+```
+
+The error comes from the office's own router now, and nothing leaves the building. The file server still answers, although 192.168.20.5 lies inside 192.168.0.0/16 as well: its /24 is the longer prefix, and wins. That is Step 2 at work. Take the line out again with `ip route del unreachable 192.168.0.0/16`.
+
+The three commands for ordinary lines are `add`, `replace` and `del`:
+
+```text
+laptop$ ip route add 192.168.30.0/24 via 192.168.10.1 proto static metric 50
+laptop$ ip route
+default via 192.168.10.1 dev eth0
+192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.20
+192.168.30.0/24 via 192.168.10.1 dev eth0 proto static metric 50
+laptop$ ip route replace 192.168.30.0/24 via 192.168.10.30 proto static metric 50
+laptop$ ip route get 192.168.30.9
+192.168.30.9 via 192.168.10.30 dev eth0 src 192.168.10.20 uid 0
+    cache
+laptop$ ip route del 192.168.30.0/24
+```
+
+`add` refuses if the line exists. `replace` changes the line if it exists and adds it if not, which makes it the safer habit. `proto static metric 50` is not needed. It is there to show you where these words in other people's tables come from.
+
+Two lines for the same block, and the metric decides:
+
+```text
+laptop$ ip route add default via 192.168.10.30 metric 200
+laptop$ ip route
+default via 192.168.10.1 dev eth0
+default via 192.168.10.30 dev eth0 metric 200
+192.168.10.0/24 dev eth0 proto kernel scope link src 192.168.10.20
+laptop$ ip route get 192.0.2.80
+192.0.2.80 via 192.168.10.1 dev eth0 src 192.168.10.20 uid 0
+    cache
+laptop$ ip route del default via 192.168.10.30
+```
+
+The first default has no metric, which counts as 0, and so it wins. And one error that you will meet: a next hop has to be a neighbour.
+
+```text
+laptop$ ip route add 192.168.30.0/24 via 192.168.99.1
+Error: Nexthop has invalid gateway.
+```
+
+The laptop has no line that makes 192.168.99.1 a neighbour, so it could never hand a packet to it. What you type with `ip route` lasts until the machine restarts. Where the lasting settings are is on [IP Addresses and Subnets](/networking/ip/addresses-and-subnets/).
+
+### The one setting that makes a router
+
+Step 4, on the office router. Switch forwarding off:
+
+```text
+gw$ sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 1
+gw$ sysctl -w net.ipv4.ip_forward=0
+net.ipv4.ip_forward = 0
+laptop$ ping -c 1 -W 1 192.168.10.1
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1.05 ms
+laptop$ ping -c 2 -W 1 192.168.20.5
+PING 192.168.20.5 (192.168.20.5) 56(84) bytes of data.
+
+--- 192.168.20.5 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+```
+
+The router itself answers, and nothing behind it does: not the file server in the next room, and not the internet. There is no error message either. A machine that does not forward is not a router that says no. It is a machine that received a packet for somebody else, and it drops such packets without a word. Switch it on again:
+
+```text
+gw$ sysctl -w net.ipv4.ip_forward=1
+net.ipv4.ip_forward = 1
+laptop$ ping -c 1 192.0.2.80
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=59.7 ms
+```
+
+`sysctl -w` lasts until the restart as well. To keep it, the line `net.ipv4.ip_forward = 1` goes into a file in `/etc/sysctl.d/`. IPv6 has its own switch, `net.ipv6.conf.all.forwarding`.
+
+### The way back is missing
+
+Now the fault from Step 5. `sudo ./netlab.sh break return-route` removes the second provider's way back:
 
 ```text
 laptop$ ping -c 3 -W 1 192.0.2.80
 PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 
 --- 192.0.2.80 ping statistics ---
-3 packets transmitted, 0 received, 100% packet loss, time 2006ms
+3 packets transmitted, 0 received, 100% packet loss, time 2078ms
 ```
 
 ```text
-laptop$ traceroute -n -q 1 -w 1 -m 12 192.0.2.80
-traceroute to 192.0.2.80 (192.0.2.80), 12 hops max, 60 byte packets
- 1  192.168.10.1  2.217 ms
- 2  203.0.113.1  8.146 ms
+laptop$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 6 hops max, 60 byte packets
+ 1  192.168.10.1  2.019 ms
+ 2  203.0.113.1  5.973 ms
  3  *
  4  *
  5  *
  6  *
- 7  *
- 8  *
- 9  *
-10  *
-11  *
-12  *
 ```
 
-The first two hops answer, and then there is nothing. It looks as if the packets stop at the second provider. They do not. Here is web at the same moment, while the laptop tries to open a page:
+The first two hops answer, and then there is nothing. It looks as if the packets stop at the second provider. They do not. Hop 3 is silent for the same reason as web: its own message to the laptop needs the way back that is missing. **A star in a traceroute means "no answer came back", never "the packet did not get there".** Here is web at the same moment, while the laptop tries to open a page for three seconds (`curl -m 3 http://192.0.2.80/`):
 
 ```text
 web$ tcpdump -n -i eth0 net 203.0.113.0/24
-22:38:55.794095 IP 203.0.113.2.52646 > 192.0.2.80.80: Flags [S], seq 3284637040, win 64240, options [mss 1460,sackOK,TS val 515613170 ecr 0,nop,wscale 7], length 0
-22:38:55.794495 IP 192.0.2.80.80 > 203.0.113.2.52646: Flags [S.], seq 1026675636, ack 3284637041, win 65160, options [mss 1460,sackOK,TS val 2226931368 ecr 515613170,nop,wscale 7], length 0
-22:38:56.837747 IP 203.0.113.2.52646 > 192.0.2.80.80: Flags [S], seq 3284637040, win 64240, options [mss 1460,sackOK,TS val 515614215 ecr 0,nop,wscale 7], length 0
-22:38:56.837956 IP 192.0.2.80.80 > 203.0.113.2.52646: Flags [S.], seq 1042981644, ack 3284637041, win 65160, options [mss 1460,sackOK,TS val 2226932411 ecr 515614215,nop,wscale 7], length 0
+05:45:34.112695 IP 203.0.113.2.60856 > 192.0.2.80.80: Flags [S], seq 543232306, win 64240, options [mss 1460,sackOK,TS val 1550133376 ecr 0,nop,wscale 7], length 0
+05:45:34.113482 IP 192.0.2.80.80 > 203.0.113.2.60856: Flags [S.], seq 978732396, ack 543232307, win 65160, options [mss 1460,sackOK,TS val 3468867217 ecr 1550133376,nop,wscale 7], length 0
+05:45:35.148191 IP 203.0.113.2.60856 > 192.0.2.80.80: Flags [S], seq 543232306, win 64240, options [mss 1460,sackOK,TS val 1550134411 ecr 0,nop,wscale 7], length 0
+05:45:35.148464 IP 192.0.2.80.80 > 203.0.113.2.60856: Flags [S.], seq 994906976, ack 543232307, win 65160, options [mss 1460,sackOK,TS val 3468868252 ecr 1550134411,nop,wscale 7], length 0
+05:45:36.170461 IP 203.0.113.2.60856 > 192.0.2.80.80: Flags [S], seq 543232306, win 64240, options [mss 1460,sackOK,TS val 1550135435 ecr 0,nop,wscale 7], length 0
+05:45:36.170755 IP 192.0.2.80.80 > 203.0.113.2.60856: Flags [S.], seq 1010879940, ack 543232307, win 65160, options [mss 1460,sackOK,TS val 3468869274 ecr 1550135435,nop,wscale 7], length 0
 ```
 
-The requests arrive, and web answers each one. The answers are lost on the way back.
+The requests arrive, one a second, and web answers each one. The answers are lost on the way back.
+
+So follow the answer. It is addressed to 203.0.113.2, and its first stop is web's router, isp2. Ask that router what it would do with it:
+
+```text
+isp2$ ip route get 203.0.113.2
+RTNETLINK answers: Network is unreachable
+isp2$ ip route
+192.0.2.0/24 dev eth1 proto kernel scope link src 192.0.2.1
+198.51.100.0/30 dev eth0 proto kernel scope link src 198.51.100.2
+```
+
+There is the place. The table has no line for the office's block, and no default. Compare it with the healthy table above: the third line is gone. Put it back, and prove it:
+
+```text
+isp2$ ip route add 203.0.113.0/29 via 198.51.100.1
+laptop$ ping -c 2 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=24.6 ms
+64 bytes from 192.0.2.80: icmp_seq=2 ttl=61 time=24.5 ms
+```
+
+`sudo ./netlab.sh check` ends with `All 18 tests pass, so the fault is repaired.` This is the method for every "no reply": **find out with tcpdump whether the request arrives. If it does, walk the way back, and ask each router `ip route get` for the address that the answer is going to.**
+
+### Now you: a network behind the desk
+
+Somebody in the office sets up a small test network, 192.168.50.0/24, with the desk as its router. In the lab you can do that in two lines. `lab` is a card without a cable, which only exists inside the desk and stands for the new network:
+
+```text
+desk$ ip link add lab type dummy; ip addr add 192.168.50.1/24 dev lab; ip link set lab up
+desk$ sysctl -w net.ipv4.ip_forward=1
+net.ipv4.ip_forward = 1
+desk$ ping -c 2 -W 1 -I 192.168.50.1 192.168.20.5
+PING 192.168.20.5 (192.168.20.5) from 192.168.50.1 : 56(84) bytes of data.
+
+--- 192.168.20.5 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1038ms
+```
+
+`-I 192.168.50.1` sends the ping with the new network's address as the sender. The file server does not answer. An ordinary ping from the desk works.
+
+Three questions, in this order. Does the request arrive? Where does each machine on the way back send the answer? Which one of them is wrong, and what one line repairs it?
+
+<details class="solution" markdown="1">
+<summary>Find it, repair it, prove it</summary>
+
+The request arrives, and the file server answers it. Record in a second terminal while you ping:
+
+```text
+files$ tcpdump -t -n -i eth0 icmp
+IP 192.168.50.1 > 192.168.20.5: ICMP echo request, id 14482, seq 1, length 64
+IP 192.168.20.5 > 192.168.50.1: ICMP echo reply, id 14482, seq 1, length 64
+```
+
+So it is the way back. Ask each machine on it, beginning with the one that answers:
+
+```text
+files$ ip route get 192.168.50.1
+192.168.50.1 via 192.168.20.1 dev eth0 src 192.168.20.5 uid 0
+    cache
+gw$ ip route get 192.168.50.1
+192.168.50.1 via 203.0.113.1 dev eth2 src 203.0.113.2 uid 0
+    cache
+```
+
+files is right: everything that it does not know goes to gw. gw is wrong. It has no line for the new network, so its default route sends the answer out to the provider. Nobody had told it that the desk is a router now:
+
+```text
+gw$ ip route add 192.168.50.0/24 via 192.168.10.30
+desk$ ping -c 2 -W 1 -I 192.168.50.1 192.168.20.5
+PING 192.168.20.5 (192.168.20.5) from 192.168.50.1 : 56(84) bytes of data.
+64 bytes from 192.168.20.5: icmp_seq=1 ttl=63 time=1.49 ms
+64 bytes from 192.168.20.5: icmp_seq=2 ttl=63 time=1.11 ms
+```
+
+The fault in the exercise before announced itself: isp2 said `Network is unreachable`. This one does not. gw has an answer to everything, because it has a default route, and the answer is wrong. **On a machine with a default route, a missing line never causes an error message. It causes a wrong direction.** So do not wait for an error. Read where the answer goes, and compare it with the map.
+
+`sudo ./netlab.sh fix` takes the test network away again.
+
+</details>
+
+### A loop
+
+`sudo ./netlab.sh break loop` is Step 6:
+
+```text
+laptop$ ping -c 2 -W 1 192.0.2.80
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+From 203.0.113.1 icmp_seq=1 Time to live exceeded
+From 203.0.113.1 icmp_seq=2 Time to live exceeded
+```
+
+```text
+laptop$ traceroute -n -q 1 -w 1 -m 8 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 8 hops max, 60 byte packets
+ 1  192.168.10.1  0.972 ms
+ 2  203.0.113.1  5.182 ms
+ 3  198.51.100.2  24.094 ms
+ 4  203.0.113.1  23.725 ms
+ 5  198.51.100.2  42.455 ms
+ 6  203.0.113.1  42.616 ms
+ 7  198.51.100.2  60.269 ms
+ 8  203.0.113.1  61.438 ms
+```
+
+A ping that ends in `Time to live exceeded`, and a traceroute with the same two addresses in turn. The two routers are isp1 (203.0.113.1) and isp2 (198.51.100.2). One of them sends the packet the wrong way, and the traceroute cannot say which: from outside, a loop looks the same from both ends. So ask both, and hold each answer against the map:
+
+```text
+isp1$ ip route get 192.0.2.80
+192.0.2.80 via 198.51.100.2 dev eth1 src 198.51.100.1 uid 0
+    cache
+isp2$ ip route get 192.0.2.80
+192.0.2.80 via 198.51.100.1 dev eth0 src 198.51.100.2 uid 0
+    cache
+isp2$ ip route
+192.0.2.0/24 dev eth1 proto kernel scope link src 192.0.2.1
+192.0.2.80 via 198.51.100.1 dev eth0
+198.51.100.0/30 dev eth0 proto kernel scope link src 198.51.100.2
+203.0.113.0/29 via 198.51.100.1 dev eth0
+```
+
+isp1 hands it to isp2. On the map, web is behind isp2, so that is right. isp2 hands it back to isp1, although web is on isp2's own cable. That is wrong, so the fault is here. The second line of its table is why: a line for this one address, a /32, which `ip route` prints without its length. It is the longest prefix there is, so it beats the correct /24 above it. Delete it:
+
+```text
+isp2$ ip route del 192.0.2.80/32
+isp2$ ip route get 192.0.2.80
+192.0.2.80 dev eth1 src 192.0.2.1 uid 0
+    cache
+```
+
+No `via` any more: web is a neighbour again, and `check` passes.
 
 ## Build it by hand
 
@@ -219,15 +453,17 @@ class Table:
 
 ### Build 2: Look up
 
+A method for `Table`. It goes below `__init__`, indented in the same way:
+
 ```python
-def lookup(self, address: str) -> tuple[str, str] | None:
-    """The most specific line that covers the address."""
-    best = None
-    for start, length, via, block in self.routes:
-        shift = 32 - length
-        if number(address) >> shift == start >> shift and (best is None or length > best[0]):
-            best = (length, via, block)
-    return best and (best[1], best[2])
+    def lookup(self, address: str) -> tuple[str, str] | None:
+        """The most specific line that covers the address."""
+        best = None
+        for start, length, via, block in self.routes:
+            shift = 32 - length
+            if number(address) >> shift == start >> shift and (best is None or length > best[0]):
+                best = (length, via, block)
+        return best and (best[1], best[2])
 ```
 
 `>> shift` pushes the machine bits out on the right, so that only the network part is compared. For /0 everything is pushed out, zero equals zero, and the line always matches. The default route needs no special case.
@@ -311,6 +547,8 @@ net["edge"].table = Table(("0.0.0.0/0", "10.9.2.1"))
 there_and_back(net, "laptop", "web")
 ```
 
+Put the six pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -338,9 +576,101 @@ two routers point at each other
 
 ### Take it further
 
-1. Real routers have a million lines. Replace the list with a binary tree, in which each step looks at one bit of the address. How many steps does a lookup take at most?
-2. Add a second provider and a metric for each line. What should happen when a link breaks?
-3. Let the laptop have two cards, a cable and Wi-Fi, both with a default route. Which one is used, and which source address do the packets carry?
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Real routers have a million lines. Replace the list with a binary tree, in which each step looks at one bit of the address. How many steps does a lookup take at most? (32, one for each bit, whether the table has four lines or a million. For the four lines of the VPN table, the lookups of the page take 6, 11, 19 and 24 steps and give the same answers.)
+2. Add a second provider and a metric for each line. What should happen when a link breaks? (With both links up, the line with the lower metric wins: `('10.9.1.1', 'eth2')`. When the first link breaks, its line has to be taken out, and the other one is used: `('10.8.1.1', 'eth3')`. Somebody has to notice the break and take the line out, a person or a program. That is the job of the routing protocols on the next pages.)
+3. Let the laptop have two cards, a cable and Wi-Fi, both with a default route. Which one is used, and which source address do the packets carry? (The line with the lower metric. A Linux desktop gives the cable 100 and Wi-Fi 600, so the packets leave through the cable and carry the cable's address. Pull the cable, and new connections leave through Wi-Fi with the other address. Connections that were open break, because they belong to the old address.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+class Tree:
+    """1. One step for each bit of the address: 32 at most."""
+
+    def __init__(self) -> None:
+        self.root = {}
+
+    def add(self, block: str, via: str) -> None:
+        address, length = block.split("/")
+        node = self.root
+        for i in range(int(length)):
+            bit = number(address) >> (31 - i) & 1
+            node = node.setdefault(bit, {})
+        node["via"] = (via, block)
+
+    def lookup(self, address: str) -> tuple:
+        """Walk down bit by bit. The last line that was passed wins."""
+        node, best, steps = self.root, self.root.get("via"), 0
+        for i in range(32):
+            node = node.get(number(address) >> (31 - i) & 1)
+            if node is None:
+                break
+            steps += 1
+            best = node.get("via", best)
+        return best, steps
+
+
+class Choice:
+    """2. and 3. Several lines for one block, each with a cost."""
+
+    def __init__(self) -> None:
+        self.lines = []                  # (block, via, card, metric)
+
+    def add(self, block: str, via: str, card: str, metric: int) -> None:
+        self.lines.append((block, via, card, metric))
+
+    def lookup(self, address: str) -> tuple | None:
+        best = None
+        for block, via, card, metric in self.lines:
+            start, length = block.split("/")
+            shift = 32 - int(length)
+            if number(address) >> shift != number(start) >> shift:
+                continue
+            key = (-int(length), metric)   # longest first, then cheapest
+            if best is None or key < best[0]:
+                best = (key, via, card)
+        return best and best[1:]
+
+    def link_down(self, card: str) -> None:
+        self.lines = [line for line in self.lines if line[2] != card]
+
+
+if __name__ == "__main__":
+    tree = Tree()
+    lines = [("0.0.0.0/0", "home router"), ("10.0.0.0/8", "tunnel"),
+             ("10.20.0.0/16", "branch"), ("10.20.30.0/24", "lab")]
+    for block, via in lines:
+        tree.add(block, via)
+    print("1.")
+    for address in ("8.8.8.8", "10.7.7.7", "10.20.5.5", "10.20.30.40"):
+        (via, block), steps = tree.lookup(address)
+        assert (via, block) == Table(*lines).lookup(address)
+        print(f"   {address:12} goes to {via:12} after {steps:2} steps")
+
+    print("2. two providers")
+    gw = Choice()
+    gw.add("0.0.0.0/0", "10.9.1.1", "eth2", 100)     # the first provider
+    gw.add("0.0.0.0/0", "10.8.1.1", "eth3", 200)     # the second, dearer
+    print("   both links up:    ", gw.lookup("10.5.1.80"))
+    gw.link_down("eth2")
+    print("   the first is down:", gw.lookup("10.5.1.80"))
+
+    print("3. a cable and Wi-Fi")
+    own = {"eth0": "192.168.10.20", "wlan0": "192.168.10.57"}
+    laptop = Choice()
+    laptop.add("0.0.0.0/0", "192.168.10.1", "eth0", 100)
+    laptop.add("0.0.0.0/0", "192.168.10.1", "wlan0", 600)
+    via, card = laptop.lookup("10.5.1.80")
+    print(f"   leaves through {card}, from {own[card]}")
+    laptop.link_down("eth0")
+    via, card = laptop.lookup("10.5.1.80")
+    print(f"   cable pulled: through {card}, from {own[card]}")
+```
+
+</details>
 
 ## In code
 
@@ -459,11 +789,11 @@ if __name__ == "__main__":
 | What you see | Likely cause | How to check |
 | --- | --- | --- |
 | `Network is unreachable`, at once | No line matches. Usually no default route | [ip route](/networking/tools/ip/) |
-| `Destination Net Unreachable` from some router | *That* router has no line | The address behind "From" |
-| No reply, traceroute stops in the middle | A dropped packet, there **or** back | tcpdump at the far end |
-| The same two routers in turn | A loop | [traceroute](/networking/tools/traceroute/) |
+| `Destination Net Unreachable` from some router | *That* router has no line | The address behind "From". Repair: `ip route add BLOCK via NEIGHBOUR` on that router |
+| No reply, traceroute stops in the middle | A dropped packet, there **or** back | tcpdump at the far end. If the request arrives, ask each router on the way back: `ip route get` for the address of the sender |
+| The same two routers in turn, `Time to live exceeded` | A loop | [traceroute](/networking/tools/traceroute/), then `ip route get` on both. Repair: `ip route del` or `ip route replace` for the line that points the wrong way |
 | With the VPN on, one site is unreachable | The VPN has brought a more specific line | `ip route get ADDRESS` before and after |
-| A new router passes nothing on | Forwarding is off | `sysctl net.ipv4.ip_forward` |
+| A new router answers itself and passes nothing on, without any error | Forwarding is off | `sysctl net.ipv4.ip_forward`. Repair: `sysctl -w net.ipv4.ip_forward=1`, and a file in `/etc/sysctl.d/` to keep it |
 
 ## Check yourself
 

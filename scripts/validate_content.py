@@ -287,6 +287,8 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
         return None
 
     for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
+        if frag.startswith("# Goes below the program"):
+            continue    # the solutions of "Take it further": check_examples.py runs them below the page's program
         if MAIN_GUARD in frag:
             if frag.startswith('"""'):
                 continue    # a second complete program: it stands alone, and check_examples.py runs it
