@@ -6810,3 +6810,37 @@ hubotter-2026:
   read: |-
     Compare the two contexts supplied to the model. Look at the experiments on code and ask what information is available only after a program has been tried.
   tracks: [ai]
+
+meng-2022:
+  title: "Locating and Editing Factual Associations in GPT"
+  authors: "Meng, Bau, Andonian, Belinkov"
+  year: 2022
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2202.05262"
+  why: "Connects a causal tracing experiment with a concrete way to change a factual association in a transformer."
+  problem: |-
+    An answer can depend on many internal components. Changing a prediction for one wording is a weak test if paraphrases still give the old answer or unrelated subjects also change.
+  idea: |-
+    Restore selected internal states from a clean run in a corrupted one and measure how much the answer recovers. ROME then treats a feed-forward projection as an associative memory. It estimates a key and a desired value and changes the projection to write that association while protecting typical previous inputs.
+  impact: |-
+    The work separates success on the requested change, generalisation to related prompts and specificity on neighbouring examples. Those checks remain useful even for an ordinary software rule.
+  read: |-
+    Trace the interventions in the first part before reading the editing algorithm. In Appendix A identify the constraint that makes the single requested mapping exact in the linear subproblem.
+  tracks: [ai]
+
+meng-2023:
+  title: "Mass-Editing Memory in a Transformer"
+  authors: "Meng, Sen Sharma, Andonian, Belinkov, Bau"
+  year: 2023
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/2210.07229"
+  why: "Investigates what changes when many factual associations have to be written to a shared model."
+  problem: |-
+    A later change can disturb an earlier one. A useful batch update must balance prior associations against a collection of requested values.
+  idea: |-
+    MEMIT constructs targets for a batch of associations and distributes the work across a range of layers. At a layer it estimates the outstanding changes and solves a regularised linear problem for the update. Each subsequent step sees the model as edited so far.
+  impact: |-
+    The study makes interference and the choice of evaluation neighbourhood important parts of a large edit. The linear system alone cannot establish that the final text will express the requested facts.
+  read: |-
+    Work from equations 9 to 14 with two keys. Then follow Algorithm 1 and list the parts that require a real transformer, especially how the remaining residual is distributed.
+  tracks: [ai]

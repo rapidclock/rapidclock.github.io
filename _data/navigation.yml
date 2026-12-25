@@ -823,6 +823,8 @@
       url: /ai/abliteration/several-directions/
     - title: "Which Edit Preserves the Most?"
       url: /ai/abliteration/preserving-the-background/
+    - title: "Workshop: Changing an Association Without Breaking Its Neighbour"
+      url: /ai/abliteration/editing-associations/
     - title: "Workshop: Testing an Intervention"
       url: /ai/abliteration/testing-an-intervention/
     - title: "Workshop: When Yesterday's Activations Survive an Edit"
@@ -858,6 +860,8 @@
       url: /ai/distillation/checking-the-working/
     - title: "Workshop: What Survived the Data Filter?"
       url: /ai/distillation/auditing-a-corpus/
+    - title: "Workshop: A Teacher and Student With Different Tokenizers"
+      url: /ai/distillation/different-tokenizers/
     - title: "Project: Distil a Pretrained Language Model"
       url: /ai/distillation/pretrained-teacher/
     - title: "Workshop: Does the Student Need an Assistant?"
