@@ -8,6 +8,9 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "handwriting/update_digits.py": "_docs/ai/distillation/updating-a-student.md",
+    "handwriting/extra_view.py": "_docs/ai/distillation/privileged-inputs.md",
+    "llm/feedback.py": "_docs/ai/distillation/different-feedback.md",
     "llm/different_tokens.py": "_docs/ai/distillation/different-tokenizers.md",
     "llm/edit_requests.py": "_docs/ai/abliteration/editing-associations.md",
     "llm/attention_student.py": "_docs/ai/distillation/matching-relations.md",
@@ -54,6 +57,7 @@ LABS.update({f"llm/{name}": f"_docs/ai/capstone/{page}.md" for name, page in CAP
 
 def main() -> int:
     (ROOT / "assets/labs/llm").mkdir(exist_ok=True)
+    (ROOT / "assets/labs/handwriting").mkdir(exist_ok=True)
     return max(write_or_check(ROOT / "assets/labs" / name, program_source(ROOT / page), "scripts/export_labs.py")
                for name, page in LABS.items())
 

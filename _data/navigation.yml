@@ -858,6 +858,8 @@
       url: /ai/distillation/token-budget/
     - title: "Workshop: Checking the Working"
       url: /ai/distillation/checking-the-working/
+    - title: "Workshop: Examples, Preferences or Rewards?"
+      url: /ai/distillation/different-feedback/
     - title: "Workshop: What Survived the Data Filter?"
       url: /ai/distillation/auditing-a-corpus/
     - title: "Workshop: A Teacher and Student With Different Tokenizers"
@@ -874,6 +876,10 @@
       url: /ai/distillation/reproducing-distillation/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
+    - title: "Project: When Only the Teacher Gets the Notes"
+      url: /ai/distillation/privileged-inputs/
+    - title: "Project: A Student That Forgets"
+      url: /ai/distillation/updating-a-student/
     - title: "Release Workshop: A Smaller Ticket Router"
       url: /ai/distillation/release-workshop/
   - title: The Frontier, December 2026
