@@ -740,7 +740,7 @@ def one_day(arrivals: list, delay: int, follow_the_clock: bool) -> tuple[int, in
             newest = max(newest, now - 10)
         while (minute + 1) * 60 <= newest - delay:  # this minute is over
             if counts[minute] < 8 and minute * 60 in OUTAGE:
-                noticed = noticed or now - NOON
+                noticed = noticed or now - NOON  # keep the first time only
             elif counts[minute] < 8:
                 false_alarms += 1
             minute += 1
@@ -776,13 +776,192 @@ Go down the middle columns. Waiting costs time and saves false alarms. From 0 to
 
 Now look at the last column. Without the clock, the alarm goes off after about ten minutes, whatever the delay. That is when the shop was up again. During the outage no order came in, so nothing moved the watermark, and the alarm slept through exactly what it was made for.
 
-**And do you need a stream engine?** For one database and a few hundred events a second, a small program that reads a [table of events](/distributed-systems/scaling/the-log/) and keeps its counts in another table will do. For yesterday's report, a query at two in the morning will do, late enough that nearly everything has arrived. An engine such as Flink is worth it when the events come from many partitions, when the state no longer fits on one machine, or when several streams must be joined.
+**And do you need a stream engine?** For one database and a few hundred events a second, a small program that reads a [table of events](/distributed-systems/scaling/the-log/) and keeps its counts in another table will do. For yesterday's report, a query at two in the morning will do, late enough that nearly everything has arrived, and written so that it [can be started twice](#the-nightly-job-stopped-halfway-and-was-started-again-what-is-in-the-table-now). An engine such as Flink is worth it when the events come from many partitions, when the state no longer fits on one machine, or when several streams must be joined.
 
 ### Practice: when is it over?
 
 {% include drill.html id="ds-stream-wait" %}
 
 {% include drill.html id="ds-stream-silent" %}
+
+## Pitfalls at work
+
+The steps above run jobs on a thousand machines and windows over streams that never end. The batch job that you will meet first is smaller: a program that fills a table of yesterday's sales at two in the morning. This section is about its two bad days. Each heading is a question that somebody with experience asks of any job that runs by the clock. Ask it of your own first. Then read what it finds.
+
+### The nightly job stopped halfway and was started again. What is in the table now?
+
+**It shows itself like this.** Monday's revenue in the report is 1.7 times that of a usual Monday. Nobody remembers a sale. The log of the job says that the machine was restarted at 02:14, and that somebody started the job again at 07:30.
+
+[Step 3](#step-3-fault-tolerance-by-doing-it-again) says that a task without side effects can always be done again. Your nightly job *is* a side effect: it adds rows to a table. Whether it can be done again depends on how it writes.
+
+```python
+# This one stands alone.
+import sqlite3
+
+SHOP = """
+CREATE TABLE orders (id INTEGER PRIMARY KEY, day TEXT, item TEXT, euros INT);
+CREATE TABLE sales (day TEXT, item TEXT, euros INT);
+"""
+ADD = "INSERT INTO sales SELECT day, item, euros FROM orders WHERE id = ?"
+ALIKE = """DELETE FROM sales WHERE rowid NOT IN
+           (SELECT min(rowid) FROM sales GROUP BY day, item, euros)"""
+
+
+def v1(db: sqlite3.Connection, day: str, dies_at: int = 0) -> None:
+    """Row by row, and each row is saved at once."""
+    ids = db.execute("SELECT id FROM orders WHERE day = ?", [day]).fetchall()
+    for n, (order,) in enumerate(ids, 1):
+        if n == dies_at:
+            raise RuntimeError("the machine is restarted")
+        db.execute(ADD, [order])
+        db.commit()
+
+
+def v2(db: sqlite3.Connection, day: str, dies_at: int = 0) -> None:
+    """The whole day is taken out and put in, in one transaction."""
+    ids = db.execute("SELECT id FROM orders WHERE day = ?", [day]).fetchall()
+    with db:  # all of it or nothing
+        db.execute("DELETE FROM sales WHERE day = ?", [day])
+        for n, (order,) in enumerate(ids, 1):
+            if n == dies_at:
+                raise RuntimeError("the machine is restarted")
+            db.execute(ADD, [order])
+
+
+def monday(db: sqlite3.Connection) -> str:
+    count = "SELECT count(*), sum(euros) FROM sales"
+    rows, euros = db.execute(count).fetchone()
+    return f"{rows:3} rows, {euros:4} euros"
+
+
+if __name__ == "__main__":
+    for job in (v1, v2):
+        db = sqlite3.connect(":memory:")
+        db.executescript(SHOP)
+        for n in range(100):  # Monday: 100 orders, most of them a tea for 4
+            item, euros = ("pot", 19) if n % 10 == 0 else ("tea", 4)
+            order = (n, "Mon", item, euros)
+            db.execute("INSERT INTO orders VALUES (?, ?, ?, ?)", order)
+        db.commit()
+        try:
+            job(db, "Mon", dies_at=71)
+        except RuntimeError:
+            db.rollback()
+        job(db, "Mon")  # somebody starts it again
+        print(f"{job.__name__}, died at row 71, started again:", monday(db))
+        if job is v1:
+            db.execute(ALIKE)
+            print("    then 'delete the rows that look alike':", monday(db))
+        else:
+            job(db, "Mon")
+            print("    and once more, by mistake:            ", monday(db))
+    print("true:                                     100 rows,  550 euros")
+```
+
+```text
+v1, died at row 71, started again: 170 rows,  935 euros
+    then 'delete the rows that look alike':   2 rows,   23 euros
+v2, died at row 71, started again: 100 rows,  550 euros
+    and once more, by mistake:             100 rows,  550 euros
+true:                                     100 rows,  550 euros
+```
+
+The first version had saved 70 rows when it died. The second start added all 100. Then comes the repair that everybody thinks of first, "delete the rows that look alike", and it is far worse than the mistake: 90 customers bought a tea for 4 euros on Monday, and they all look alike. Real sales look alike all the time.
+
+The second version can die anywhere and be started as often as you like. Three things make it so.
+
+- **The day is an input.** The job is told "Monday". It does not work out "yesterday" from the clock, or a second start on Tuesday night would fill the wrong day.
+- **The whole day is replaced, in one transaction.** Take out everything about that day and put in what the source says now. If the job dies, the transaction is undone and the old state stands. Nobody ever reads half a day.
+- **A row has a name of its own.** If the table keeps single sales, give it the number of the order with a unique rule. Then "the same row twice" is something that the database can see, and refuses.
+
+**What to do.** Write every job that runs by the clock in this shape, also when its table is a file: write the new file beside the old one, and rename it at the end. Let each run leave a line: which day, from which source, when, how many rows. That is the small form of the *lineage* from [Step 4](#step-4-what-came-next), and it answers "where does this number come from?" on the day when somebody asks. And run the job twice on purpose before it goes live.
+
+**The question:** "if this job is started a second time, for the same day, what is different afterward?"
+
+### The day is closed. Where does later news about it go?
+
+**It shows itself like this.** The owner writes: "Why does Monday keep changing? On Tuesday it was 10,400, on Wednesday 10,650, today it is 10,120. Which one did we give the bank?"
+
+This is the late event of [Step 6](#step-6-event-time-and-processing-time), in a business. "Decide beforehand what happens to those that come later" has a usual answer there, and it is older than computers.
+
+```python
+# This one stands alone.
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+# (what, the day it happened, the day we heard of it, euros)
+NEWS = [
+    ("sales", "Mon", "Mon", 10_400),
+    ("sales", "Mon", "Wed", 250),  # shop 3 was offline until Wednesday
+    ("return", "Mon", "Fri", -530),  # a pot from Monday is brought back
+]
+
+
+def one_number(today: str) -> int:
+    """Monday is one number, and all news about Monday changes it."""
+    known = DAYS[: DAYS.index(today) + 1]
+    return sum(euros for _, _, heard, euros in NEWS if heard in known)
+
+
+def book() -> list[tuple[str, str, int]]:
+    """Rows are only added: (about, booked on, euros). A late sale is
+    about its own day. A return is an event of the day when it comes."""
+    return [(heard if what == "return" else day, heard, euros)
+            for what, day, heard, euros in NEWS]
+
+
+if __name__ == "__main__":
+    print("one number for Monday, read on each evening:")
+    print("  ", ", ".join(f"{d} {one_number(d):,}" for d in DAYS))
+    print("a book that only grows:")
+    for about, booked, euros in book():
+        late = "" if about == booked else "   <- late, a row of its own"
+        print(f"   about {about}, booked on {booked}: {euros:7,}{late}")
+    closed = sum(e for a, b, e in book() if a == b == "Mon")
+    now = sum(e for a, _, e in book() if a == "Mon")
+    print(f"   Monday as it was closed: {closed:,}. As known today: {now:,}")
+```
+
+```text
+one number for Monday, read on each evening:
+   Mon 10,400, Tue 10,400, Wed 10,650, Thu 10,650, Fri 10,120
+a book that only grows:
+   about Mon, booked on Mon:  10,400
+   about Mon, booked on Wed:     250   <- late, a row of its own
+   about Fri, booked on Fri:    -530
+   Monday as it was closed: 10,400. As known today: 10,650
+```
+
+With one number for Monday, each piece of news overwrites the answer, and yesterday's answer is gone. Nobody can say what the bank was told, or why it changed. In the book, nothing is ever changed. Each row carries **two days**: the day it is about, and the day on which it was booked. Then both questions have an answer. "What do we know about Monday today?" is all rows about Monday. "What did we know on Tuesday?" is those that were booked by Tuesday.
+
+Look at the pot. It was sold on Monday and brought back on Friday. That is not late news about Monday. On Monday, the pot *was* sold. The return is a new event that happened on Friday, and it belongs to Friday. A sale from a shop that was offline is different: it did happen on Monday, and we only heard of it later.
+
+**What to do.** Close a day at a fixed time, late enough for nearly everything to have arrived. The page's [program](#at-work-how-long-do-you-wait) shows how to find that time. After that, the day's own rows stay as they are. Late news becomes a new row with both days on it, and a report shows it as a correction: "Monday 10,400, later 250 more". Whoever got a number can be told what changed and when.
+
+**The question:** "which day is this row about, on which day did we learn it, and does the table keep both?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A nightly job loads "yesterday". On Saturday night it failed. On Monday morning somebody saw the red mark and started it again, and it ran through. At the end of the month, one Saturday has no sales at all.</summary>
+
+*What is different after a second start?* Here: the day. Started on Monday, "yesterday" is Sunday. So Sunday was loaded a second time, and Saturday never. Look whether Sunday is double now: with a job that replaces the day it is not. The day must be an input, and the start on Monday must say "Saturday". Add a watch that does not depend on anybody's memory: a list of the days that must have rows, compared with the days that have. A day that is missing is as wrong as a day that is double, and much quieter.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The screen in the office counts the day's revenue as it happens. The monthly report comes from a job that reads the orders at night. The two differ by one or two percent, and every meeting begins with the question which one is right.</summary>
+
+Two programs work out one number, and nobody has said which of them is the truth. Say it: the nightly one. It has waited for the late ones and it reads the source itself. The quick one is a first look and should say so on the screen, "so far". Then compare the two every morning for the day that was closed. A small difference is the share of late orders, and you know its usual size. A jump in the difference is a mistake in one of the two programs, found on the next day and not in the meeting. That comparison is why running both is worth the trouble.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A running app gives a badge for seven days in a row. People who run in the woods without a signal lose their row of days, although they ran. Their run shows up in the app one day later, on the right day, and the badge is gone all the same.</summary>
+
+*Which day is it about, and on which day did we learn it?* The run is about Tuesday. It arrived on Wednesday. The job that judges the row of days ran on Tuesday at midnight, saw no run, and ended the row. That decision was final, and nothing looks at it again when the late run comes. Either the judgment waits, a day or two, as an alarm waits for its minute. Or it can be corrected: when a run arrives for a day that is closed, the rows of days that touch this day are worked out again, and the badge is given late. For a badge, late is fine. Say which of the two you chose, because the person who writes to support will ask.
+
+</details>
 
 ## Where it shows up
 

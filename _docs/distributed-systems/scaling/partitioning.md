@@ -172,7 +172,7 @@ Even a perfect hash cannot split a single key. A star with fifty million followe
 | What is hot | What helps |
 | --- | --- |
 | Very many people *read* the same thing | a [cache](/distributed-systems/scaling/caches/) in front, or followers |
-| One customer is much bigger than all others, but would fit on one machine | give this customer's slot a machine of its own. With fixed slots or ranges that is easy |
+| One customer is much bigger than all others, but would fit on one machine | give this customer's slot a machine of its own. With fixed slots or ranges that is easy. First add up what its machine carries: [it is often less than you fear](#one-key-is-much-hotter-than-the-others-is-its-machine) |
 | So many *writes* to one key that no machine can take them | split the key: write to one of 32 rows, `likes:17#0` to `likes:17#31`, chosen at random. Whoever reads has to add up all 32 |
 
 The last one is not free. A write gets cheaper, and every read costs 32 times as much. So do it only for the few keys that need it.
@@ -845,6 +845,140 @@ Four things to take with you.
 - **In PostgreSQL, a number can appear late.** Here, the numbers become visible in their order. In a database where many transactions run at the same time, change 41 may be committed *after* change 42. If the copy is at 42 by then, 41 is lost, without any error. The page about [the log](/distributed-systems/scaling/the-log/) has the whole story, and the SQL. One more step makes the move safe in any case. After the stop, wait until all transactions that began before it have ended. Then compare number and change of *every* row of the slot on both sides, and copy what differs. That also finds the deleted ones.
 - **You will need this more often than partitioning.** An old database is replaced by a new one. One table moves into a service of its own. It is always the same problem, and always the same four steps: copy, catch up, stop for a moment, change over. The page about [changing a running system](/distributed-systems/operations/changing-a-running-system/) comes back to it.
 
+## Pitfalls at work
+
+The steps above choose a key, and move one slot from one machine to another. This section is about the day when the key itself turns out to be wrong, and about a cure that is applied before anybody has done the sum. Each heading is a question that somebody with experience asks of data that is spread over machines. Ask it of your own first. Then read what it finds.
+
+### The key was wrong. In which order do readers, writers and the old rows move?
+
+**It shows itself like this.** A table of sensor readings is cut by month. Every question is "the last day of sensor 4711", and each one has to ask all the parts. The team builds the new layout, cut by sensor, copies everything over on a weekend, and switches on Monday. On Tuesday, readings from the weekend are missing.
+
+Limits says that a poor key is hard to undo: all the data must be written again. Step 10 shows the order for one slot. For a whole table and a new key, the order is the same idea with one more step, and it is the order that goes wrong.
+
+```python
+# This one stands alone.
+def missed(steps: list[str]) -> list[int]:
+    """A table moves from an old layout to a new one while 100 rows are
+    written during every step. How many rows does a reader fail to find?"""
+    tables: dict[str, set[int]] = {"old": set(), "new": set()}
+    read_from, write_to = ["old"], "old"
+    written: list[int] = []
+    result = []
+    for step in steps:
+        if step == "readers: both":
+            read_from = ["old", "new"]
+        elif step == "writers: new":
+            write_to = "new"
+        elif step == "copy":
+            tables["new"] |= tables["old"]
+        elif step == "readers: new":
+            read_from = ["new"]
+        elif step == "delete old":
+            tables["old"] = set()
+        for _ in range(100):  # the customers don't wait for us
+            written.append(len(written))
+            tables[write_to].add(written[-1])
+        found = set().union(*(tables[name] for name in read_from))
+        result.append(len(written) - len(found))
+    return result
+
+
+if __name__ == "__main__":
+    plans = {
+        "copy first": ["copy", "writers: new", "readers: new", "delete old"],
+        "writers first": ["writers: new", "copy", "readers: new", "delete old"],
+        "readers first": ["readers: both", "writers: new", "copy",
+                          "readers: new", "delete old"],
+    }
+    for name, steps in plans.items():
+        print(f"{name:14} rows not found after each step: {missed(steps)}")
+```
+
+```text
+copy first     rows not found after each step: [0, 100, 100, 100]
+writers first  rows not found after each step: [100, 200, 0, 0]
+readers first  rows not found after each step: [0, 0, 0, 0, 0]
+```
+
+"Copy first" is the weekend plan. The rows that were written to the old layout after the copy never reach the new one, and after the last step they are gone. "Writers first" loses nothing in the end, but for two steps the readers look where the new rows are not. Only the last plan has a zero after every step: readers learn to look in both layouts *before* any writer moves, the writers switch, and only then is the old part copied, because now it no longer changes.
+
+**What to do.** Five steps, each one live for a while before the next.
+
+1. Readers look in both layouts. A row that is in both counts once.
+2. Writers write to the new layout.
+3. Copy the old rows over. They are finished, so nothing can overtake the copy. A row that is already in the new layout is never overwritten by the copy.
+4. Compare: count the rows, and their sums, on both sides. Then let readers look in the new layout only.
+5. Delete the old layout last, some days later. Until then there is a way back.
+
+This is the general shape of the page about [changing a running system](/distributed-systems/operations/changing-a-running-system/): first everybody can live with the new, then the new begins.
+
+**The question:** "at every step of this move, is there a row that a reader looks for in a place where it isn't?"
+
+### One key is much hotter than the others. Is its machine?
+
+**It shows itself like this.** A team learns that one customer makes a thousand times the requests of an ordinary one, spends two weeks on splitting that customer's key into a hundred parts, and makes "all orders of this customer" a hundred times as expensive. The machine that held the customer was never in trouble.
+
+Step 8 has three cures for a hot key. Each of them costs something for ever. So do the sum first: a machine carries its share of all ordinary keys, and the hot key on top of that.
+
+```python
+# This one stands alone.
+KEYS, MACHINES = 50_000, 24
+
+
+def hot_machine(times_the_load: int) -> float:
+    """One key carries many times the load of an ordinary key. How much
+    does its machine carry, compared with an average machine?"""
+    total = KEYS - 1 + times_the_load
+    average = total / MACHINES
+    its_machine = (KEYS - 1) / MACHINES + times_the_load
+    return its_machine / average
+
+
+if __name__ == "__main__":
+    for times in (100, 1000, 10_000, 100_000):
+        machine = hot_machine(times)
+        print(f"the key has {times:7,} times the load of others,",
+              f"its machine {machine:4.1f} times")
+```
+
+```text
+the key has     100 times the load of others, its machine  1.0 times
+the key has   1,000 times the load of others, its machine  1.5 times
+the key has  10,000 times the load of others, its machine  4.8 times
+the key has 100,000 times the load of others, its machine 16.3 times
+```
+
+A key that is a thousand times as busy as its neighbors makes its machine half again as busy as the others. That is worth watching, and no reason for surgery. At ten thousand times, the machine carries five times the average, and now the key should get a machine of its own. At a hundred thousand, ask whether one machine can carry this key at all. If it can't, the key must be split.
+
+**What to do.** Measure the load of each machine, and of the busiest keys on it. Compare a machine with the average and with what one machine can carry. Then take the mildest cure that is enough: nothing, a machine of its own, or a split. A split key changes every question that needs the whole of it, so look at those questions first, as in Step 6.
+
+**The question:** "what does the machine of this key carry in all, compared with the others and with its limit?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>User accounts were moved from one database to eight, cut by user id. Each of the eight still has its rule "an email address may exist only once". A month later, support finds addresses with two accounts.</summary>
+
+The rule is checked by each database for its own rows, and two accounts with one address can lie on two machines. The key is the user id, and the address is "something else", as in [Step 7](#step-7-finding-rows-by-something-else). A rule about the whole needs one place that sees the whole: a small table of its own, cut by email address, into which the address is written first, with the unique rule there. Before that goes live, the pairs that exist already have to be found and merged.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team moves a table to a new layout. The copy job runs for three days. The new layout already takes all writes, and readers look in both. After the copy, some rows show values from three days ago.</summary>
+
+*In which order?* The order was right, and step 3 was not: the copy overwrote. A row that a customer changed on the second day stood in the new layout with its new value, and on the third day the copy job arrived with the old one. The copy may only add what is missing. In SQL, that is an `INSERT` that does nothing when the row is there. Or each row carries a version, and the higher one stays.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A chat system is cut by room. One room, the company's "general" room with 40,000 members, makes its machine slow at nine every morning. Somebody suggests more machines.</summary>
+
+*Is its machine hot?* Yes, and more machines do nothing for it, because one key lives on one machine whatever their number is. Do the sum: what does this room need at nine, and can one machine alone carry it? If yes, give it a machine of its own. If not, the room has to be split, and then "the last 50 messages of the room" must still be answered from one place, so split by time within the room and not at random.
+
+</details>
+
 ## Where it shows up
 
 - **Redis Cluster** uses 16,384 fixed hash slots. A node that does not own the slot answers `MOVED` and names the node that does.
@@ -859,7 +993,7 @@ Four things to take with you.
 
 ## Limits
 
-- **A poor partition key is hard to undo.** Changing it means rewriting all the data.
+- **A poor partition key is hard to undo.** Changing it means rewriting all the data. [The order in which to do it](#the-key-was-wrong-in-which-order-do-readers-writers-and-the-old-rows-move) is above.
 - **Hot keys defeat every scheme.** Partitioning spreads many keys. It cannot spread one.
 - **Rebalancing is real work.** Moving a partition copies gigabytes while the system is serving traffic. Copy slowly and on purpose, or the cure hurts more than the overload. And begin before the machines are full.
 - **Cross-partition queries are slow.** A query that asks every partition is as slow as the slowest one and uses the whole cluster for one request.

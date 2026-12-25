@@ -192,7 +192,7 @@ The other lines show what helps.
 - **Fill in the favourites first**, before visitors are let in. But work out how many! 500 favourites answer 83 of 100 visitors. The other 17 of 100 are 170 questions a second, and the database can do 100. So this shop falls down, too. With 1,000 favourites, 85 questions a second are left, and it survives.
 - **Several cache servers**, so that a restart costs only a part of the entries. [Consistent hashing](/distributed-systems/scaling/consistent-hashing/) keeps the rest in place.
 
-Ask one question before it happens: *what does our database do if the cache is switched off now?* When the answer is "it dies", the cache is no longer an extra. It is a part of the system that needs the same care as the database: several machines, an alarm on the hit rate, and restarts one machine at a time, with a break in between.
+Ask one question before it happens: *what does our database do if the cache is switched off now?* When the answer is "it dies", the cache is no longer an extra. It is a part of the system that needs the same care as the database: several machines, an alarm on the hit rate, and restarts one machine at a time, with a break in between. [How many at a time, and how long the break is](#how-many-cache-servers-may-be-empty-at-the-same-time), is a sum further down.
 
 ### Step 9: Where do you put it?
 
@@ -1013,16 +1013,24 @@ STORE = cache.register_script("""
         redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
         redis.call('DEL', KEYS[2])
     end""")
+DROP = cache.register_script("""
+    if redis.call('GET', KEYS[1]) == ARGV[1] then  -- only my own note
+        redis.call('DEL', KEYS[1])
+    end""")
 
 
 def get(key: str, load, keep: int = 60) -> str:
     note, my_name = f"{key}:asking", uuid.uuid4().hex
-    for _ in range(60):
+    for _ in range(80):  # 80 looks are 4 seconds: longer than a note lives
         value = cache.get(key)
         if value is not None:
             return value
         if cache.set(note, my_name, nx=True, px=3000):  # only if there is no note yet
-            value = load(key)  # ask the database
+            try:
+                value = load(key)  # ask the database
+            except Exception:
+                DROP(keys=[note], args=[my_name])  # let the next one ask
+                raise
             STORE(keys=[key, note], args=[my_name, value, keep])
             return value
         time.sleep(0.05)  # somebody is asking already. Look again
@@ -1037,7 +1045,7 @@ Read it next to the class above. `cache.get` and the expiry time `EX` replace th
 
 We ran it with four processes of 25 threads each, all of which want `price:tea` at the same moment: 100 answers, 1 question to the database.
 
-Two numbers in it are decisions. If the one who asks dies, the note must go away by itself, here after `px=3000` milliseconds. It is a [lease](/distributed-systems/consensus/locks-and-leases/). So `load` must be done in 3 seconds. And `socket_timeout` says how long you wait for the cache itself. What do you do if it doesn't answer at all? Look at Step 8 before you write "then we ask the database".
+Three numbers in it are decisions. If the one who asks dies, the note must go away by itself, here after `px=3000` milliseconds. It is a [lease](/distributed-systems/consensus/locks-and-leases/). So `load` must be done in 3 seconds. The others look for 4 seconds, which is on purpose longer than the note lives: if they gave up at the very moment when the note ends, nobody would be left to take over from one who died. (We tried it: with the first one dead, the others had their answer after 3.03 seconds.) And if `load` fails, the one who asked takes its own note away, so that the next one can ask at once and the others don't wait three seconds for nothing. And `socket_timeout` says how long you wait for the cache itself. What do you do if it doesn't answer at all? Look at Step 8 before you write "then we ask the database".
 
 ### The same idea in the tools
 
@@ -1068,6 +1076,135 @@ For browsers and CDNs, your server says it with the answer, in the header `Cache
 {% include drill.html id="ds-cache-peak" %}
 
 {% include drill.html id="ds-cache-back" %}
+
+## Pitfalls at work
+
+The steps above count what goes wrong between one cache and one database. At work there is seldom one cache. This section is about copies that nobody counted, and about the one sum to do before a cache is restarted. Each heading is a question that somebody with experience asks of a system with a cache. Ask it of your own first. Then read what it finds.
+
+### How many copies of this entry are there, and who tells each of them?
+
+**It shows itself like this.** A price is changed. The person who changed it reloads the page and sees the new price. Then the old one. Then the new one again. An hour of looking finds nothing wrong in the database or in the cache server.
+
+The table in Step 9 has it in one cell: a copy in the memory of your program is deleted "on this server. The 19 others still have their copy." Here is what a customer sees then.
+
+```python
+# This one stands alone.
+import random
+
+
+def reloads(tell_all: bool, seed: int = 1) -> str:
+    """20 web servers. Each keeps the price in its own memory for 60 s.
+    At second 100 the price changes. A customer reloads every 2 seconds."""
+    rng = random.Random(seed)
+    # When each server last fetched the price. Server 0 made the change,
+    # and it deleted its own copy.
+    fetched = [100.0] + [rng.uniform(40, 100) for _ in range(19)]
+    if tell_all:
+        fetched = [100.0] * 20  # a message made every server delete its copy
+    seen = ""
+    for reload in range(12):
+        now = 101 + 2 * reload
+        server = rng.randrange(20)  # each reload lands on some server
+        if now - fetched[server] >= 60:
+            fetched[server] = now  # its copy has run out: it asks the database
+        seen += "N" if fetched[server] >= 100 else "o"
+    return seen
+
+
+if __name__ == "__main__":
+    print("twelve reloads. o: the old price, N: the new one")
+    print("   the server that wrote deletes its copy:", reloads(tell_all=False))
+    print("   a message tells all 20 to delete:      ", reloads(tell_all=True))
+```
+
+```text
+twelve reloads. o: the old price, N: the new one
+   the server that wrote deletes its copy: NNNoNoooNooN
+   a message tells all 20 to delete:       NNNNNNNNNNNN
+```
+
+Each reload lands on another of the 20 servers. One of them has deleted its copy, some have fetched a fresh one because theirs ran out, and the rest answer with the old price until their minute is over. No single server is wrong. Each one is at most 60 seconds old, as designed. The customer sees them one after another, and that looks like a price that jumps.
+
+**What to do.** First count the copies: the memory of each program, the cache server, the servers at the edge of the network, the browser. Then choose, for each kind of entry.
+
+| Way | Price |
+| --- | --- |
+| One shared cache, and no copy in the programs | Every read costs a trip to the cache server |
+| A message tells all 20 to delete | One more thing that can be lost. Keep the expiry time as the net below it |
+| A short time in the programs, such as 5 seconds | More questions to the cache behind. The jumping lasts 5 seconds |
+| Leave it | Right for what may be old: a list of categories, a picture |
+
+Sending a user always to the same server makes the jumping invisible to that user. Two people who compare their screens still see two prices.
+
+**The question:** "where are all the copies of this value, and how does each one learn of a change?"
+
+### How many cache servers may be empty at the same time?
+
+**It shows itself like this.** A new version of the cache software is rolled out to the ten cache servers, two at a time, with a minute between. At the second pair, the database stops answering, and the shop is down for twenty minutes.
+
+Step 8 says to restart one machine at a time, with a break. How many is safe, and how long the break must be, is a sum with three numbers that you have.
+
+```python
+# This one stands alone.
+SERVERS, READS, HIT_RATE = 10, 20_000, 0.98
+
+
+def database_load(empty: int) -> float:
+    """Reads a second that reach the database while some of the cache
+    servers have just been restarted and know nothing yet."""
+    each = READS / SERVERS
+    warm = (SERVERS - empty) * each * (1 - HIT_RATE)
+    return warm + empty * each  # an empty one passes everything on
+
+
+if __name__ == "__main__":
+    limit = 3000  # what the database can answer in a second
+    for empty in range(4):
+        load = database_load(empty)
+        verdict = "fine" if load <= limit else "TOO MUCH"
+        print(f"{empty} of 10 are empty: {load:5.0f} reads a second",
+              f"reach the database: {verdict}")
+```
+
+```text
+0 of 10 are empty:   400 reads a second reach the database: fine
+1 of 10 are empty:  2360 reads a second reach the database: fine
+2 of 10 are empty:  4320 reads a second reach the database: TOO MUCH
+3 of 10 are empty:  6280 reads a second reach the database: TOO MUCH
+```
+
+An empty cache server passes on everything that it is asked, and a warm one passes on 2 in 100. So one empty server sends more to the database than nine warm ones together. One at a time fits under the limit here, and two don't.
+
+The break is the other half. After a minute, a restarted server may know the hundred most popular pages and still pass on a third of its reads. If the next one is emptied then, the sum is the same as for two at once.
+
+**What to do.** Do the sum with your own numbers, for the busiest hour, before the first restart. Then make the break a condition and not a time: go on when the hit rate of the restarted server is back near its old value, or when the database's load is back to normal. If even one empty server is too much, fill it before it takes traffic, or let it take a small share first.
+
+**The question:** "what reaches the database while this many are empty, and what tells me that the last one is warm again?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A feature is switched off in the admin page at 10:00. Until 10:05, some requests still use it and some don't, "at random".</summary>
+
+*How many copies are there?* Each web server keeps the switches in its own memory for five minutes, and each fetched them at another moment. So for five minutes the answer depends on the server that a request reaches. For a switch that must take hold at once, such as turning off something broken, five minutes of "at random" is the wrong contract. Send a message to all servers on a change, and keep the five minutes as the net for a server that missed it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The cache servers get more memory. The plan: stop all of them at three in the night, when traffic is a tenth of the day's, change the settings, start them. At six the site is slow, and at eight it is down.</summary>
+
+*How many may be empty at once?* At three, all of them could be: a tenth of the traffic fits the database even without any cache. But an empty cache fills only with what is asked for, and at night little is asked. At six the morning traffic met caches that knew only the night's few pages. The sum has to be done for the hour in which the caches are still cold, and that is the morning and not the moment of the restart. Restart one at a time during the day, or fill each one with the popular keys before morning.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>After a product's name is corrected, the product page shows the new name and the search results show the old one, for a day.</summary>
+
+Another copy that nobody counted. The search index is a cache, too: a second form of the same data, filled from the database at some time. Nothing deletes or renews its entry when the product changes, and it is rebuilt every night. Count it among the copies. Then it gets what every copy needs: a way to learn of a change, here a message for each changed product, and a longest age if that message is lost.
+
+</details>
 
 ## Where it shows up
 

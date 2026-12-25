@@ -126,7 +126,7 @@ Without a limit, *not one* good job gets done. The workers are busy, and all ala
 
 1. **Count the tries.** After the third or the fifth, the job is set aside, into a line of its own. This is the **dead-letter queue**.
 2. **Wait longer after each try.** When the mail server is down for ten minutes, five tries in five seconds are worth nothing. Wait longer each time, as you do with [retries](/distributed-systems/foundations/retries-and-idempotency/). And do the sum: **the pauses have to add up to more than an outage takes.** With five tries there are four pauses. 10, 20, 40 and 80 seconds add up to 150 seconds, which is far too little for ten minutes. One minute, then 2, 4 and 8 add up to 15 minutes, and that is enough. Otherwise a short outage puts thousands of healthy jobs aside (exercise 3).
-3. **Tell a person.** A dead-letter queue that nobody looks at is a slow way of deleting things. Let the first entry ring an alarm. When the cause is repaired, the jobs go back into the line.
+3. **Tell a person.** A dead-letter queue that nobody looks at is a slow way of deleting things. Let the first entry ring an alarm. When the cause is repaired, the jobs go back into the line, but [look at them first](#these-jobs-were-set-aside-last-night-are-they-still-true).
 
 ### Step 6: The order is gone
 
@@ -1021,7 +1021,7 @@ Five places are worth a second look.
 - **`place_order`** writes the order and the job in one transaction. This is the end of the question in Step 8.
 - **`TAKE`** finds a free job, counts the try and hides the job, all in *one* statement. If it were a `SELECT` followed by an `UPDATE`, two workers could find the same job. You know this gap from [threads](/distributed-systems/concurrency/threads-and-races/).
 - **`INSERT OR IGNORE`** makes the work repeatable. The table allows one invoice for each order. Whoever comes second changes nothing.
-- **`except Exception`** keeps the worker alive when a job fails. Leave it out, and Łukasz stops the whole shop, because each worker that picks up his job dies of it. With 200 orders, all three workers were dead after two seconds, and 139 jobs were still waiting. With it, the job waits 0.2 seconds, then 0.4, then 0.8, and then it is set aside. In your program, take seconds or minutes. The column `trouble` tells the person who looks at it what went wrong.
+- **`except Exception`** keeps the worker alive when a job fails. Leave it out, and Łukasz stops the whole shop, because each worker that picks up his job dies of it. With 200 orders, A is killed as before, B and C die of his job one after the other, and after one second nobody works any more. 176 jobs were still waiting. (Without the kill of A it takes two seconds, and 137 are left.) With it, the job waits 0.2 seconds, then 0.4, then 0.8, and then it is set aside. In your program, take seconds or minutes. The column `trouble` tells the person who looks at it what went wrong.
 - **`tries > 3`** stands *before* the work, not in the `except`. Some jobs don't raise an error, they kill the process, for example because they need too much memory. Then no `except` runs any more. But the try has already been counted.
 
 A was killed with a job in its hands. Nobody told the queue. One second later, the loan was over, and B or C took the job.
@@ -1180,6 +1180,187 @@ One thing has to be there before all of that: the answer for a missing small ver
 - But nobody who uploads asks when the line is empty. They ask: *when is my picture ready?* That is another sum: jobs ahead of me ÷ jobs that the workers finish. Four workers finish 2,400 jobs an hour. Whoever uploads at nine finds 4,800 ahead and sees small pictures at eleven. The worst moment is just before ten: 9,600 ahead, so four hours, until two in the morning. "Empty at six" and "four hours at the worst" are two different numbers, and the plan needs both.
 
 So "four workers" was a number that nobody had worked out. The plan needs 12 workers in the evening and a few to spare, or the web servers go on making the small pictures themselves whenever the line is long.
+
+</details>
+
+## Pitfalls at work
+
+The steps above bring a job to a worker, and back into the line when the worker fails. This section is about what the *job* has become by then: older than its reason, or half done. Each heading is a question that somebody with experience asks of any line of jobs. Ask it of your own first. Then read what it finds.
+
+### These jobs were set aside last night. Are they still true?
+
+**It shows itself like this.** The payment company was down for ten minutes at two in the morning. At nine, somebody finds 3,000 jobs in the dead-letter queue, sees that the payment company is back, and puts them into the line again. By ten, support has a customer who was charged for an order that she cancelled at half past seven, and another whose address is the old one again.
+
+[Step 5](#step-5-a-job-that-nobody-can-do) ends with "the jobs go back into the line". A job is a note from the past. It says what somebody wanted at ten past two. Seven hours later, the world has gone on.
+
+```python
+# This one stands alone.
+from dataclasses import dataclass
+
+
+@dataclass
+class Job:
+    kind: str
+    about: str  # which order or which customer
+    written: int  # minutes after midnight
+    good_for: int = 10**6  # minutes. After that, nobody wants it any more
+
+
+NOW = 9 * 60  # it is 09:00. The outage was at 02:10
+STATE = {"order 11": "open", "order 12": "cancelled", "order 16": "open"}
+CHANGED = {"customer 7": 8 * 60}  # this row was last changed at 08:00
+PILE = [
+    Job("charge", "order 11", 130),
+    Job("charge", "order 12", 130),
+    Job("sign-in code", "customer 3", 131, good_for=10),
+    Job("new address", "customer 7", 132),
+    Job("invoice", "order 16", 133),
+]
+
+
+def reason_to_drop(job: Job) -> str | None:
+    if NOW - job.written > job.good_for:
+        return f"{NOW - job.written} minutes old, good for {job.good_for}"
+    if STATE.get(job.about) == "cancelled":
+        return "cancelled in the meantime"
+    if CHANGED.get(job.about, 0) > job.written:
+        return "the row is newer than the job"
+    return None
+
+
+if __name__ == "__main__":
+    for look_first in (False, True):
+        print("look first:" if look_first else "as the notes say:")
+        for job in PILE:
+            why = reason_to_drop(job) if look_first else None
+            what = f"dropped, {why}" if why else "done"
+            print(f"  {job.kind:12} {job.about:11} {what}")
+```
+
+```text
+as the notes say:
+  charge       order 11    done
+  charge       order 12    done
+  sign-in code customer 3  done
+  new address  customer 7  done
+  invoice      order 16    done
+look first:
+  charge       order 11    done
+  charge       order 12    dropped, cancelled in the meantime
+  sign-in code customer 3  dropped, 409 minutes old, good for 10
+  new address  customer 7  dropped, the row is newer than the job
+  invoice      order 16    done
+```
+
+Three of the five notes were no longer true. No retry setting and no key helps here, because each job is done exactly once. It is just done too late. So the worker has to ask three things of the present before it acts on the past.
+
+| Ask | How the worker can tell |
+| --- | --- |
+| Is it still wanted? | The job reads the state of its order *now*. "Cancelled" ends it |
+| Is it too old to be worth anything? | Each kind of job has a time that it is good for. A sign-in code is good for ten minutes, an invoice for a year |
+| Has something newer passed it? | The row has a time or a version. A job that is older than the row doesn't write |
+
+The best place for these checks is the worker itself and not the person at nine o'clock. A job that waits for an hour in a full line needs them as much as one from the pile.
+
+**What to do**, when you stand in front of the pile.
+
+1. **Is the cause gone?** Put ten jobs back and watch them. If you put back all of them and the cause is still there, they use up their tries once more.
+2. **Count the tries from zero.** A job that comes back with four tries on its counter is set aside again by the first worker that takes it.
+3. **Go slowly.** 3,000 jobs at once stand in front of everything that customers do now. And the service that has just come back gets the whole night in one minute.
+4. **Don't take the pile for the list of what is missing.** It holds what the queue knows. Requests that failed before a job was written are not in it. Ask the data: "orders older than an hour without an invoice" finds them all, whatever the reason.
+
+**The question:** "if this job runs a day late, what does it do, and who would want that?"
+
+### How much of this job is done when it fails in the middle?
+
+**It shows itself like this.** The newsletter goes out as one job, "send issue 41 to all subscribers". On Tuesday some readers get it three times, and most get nothing. The job is in the dead-letter queue with the note "no @ in the address".
+
+[Step 3](#step-3-so-a-job-can-be-done-twice) made the work safe to repeat. That was said of a job that does one thing. This job does 80,000 things, and "try again" means all of them.
+
+```python
+# This one stands alone.
+from collections import Counter
+
+BAD = "customer 7"  # an address that makes the mail program raise an error
+
+
+def send(to: str, sent: Counter) -> None:
+    if to == BAD:
+        raise ValueError("no @ in the address")
+    sent[to] += 1
+
+
+def one_big_job(people: list[str], tries: int) -> Counter:
+    sent: Counter = Counter()
+    for _ in range(tries):
+        try:
+            for person in people:  # from the start, each time
+                send(person, sent)
+            break
+        except ValueError:
+            pass  # the queue lends the job out again
+    return sent
+
+
+def one_job_each(people: list[str], tries: int) -> Counter:
+    sent: Counter = Counter()
+    for person in people:  # each person is a job of their own
+        for _ in range(tries):
+            try:
+                send(person, sent)
+                break
+            except ValueError:
+                pass
+    return sent
+
+
+if __name__ == "__main__":
+    people = [f"customer {n}" for n in range(1, 11)]
+    print("mails to customer   1 2 3 4 5 6 7 8 9 10")
+    for plan in (one_big_job, one_job_each):
+        sent = plan(people, tries=3)
+        print(f"{plan.__name__:19}", " ".join(str(sent[p]) for p in people))
+```
+
+```text
+mails to customer   1 2 3 4 5 6 7 8 9 10
+one_big_job         3 3 3 3 3 3 0 0 0 0
+one_job_each        1 1 1 1 1 1 0 1 1 1
+```
+
+The big job was tried three times, and each time it began at the top. Six people got three mails. The three people behind the bad address got none, and they never will, because the job is set aside as a whole. With a job for each person, the bad address is a problem of one job. It is set aside alone, with its reason, and nobody else notices.
+
+**What to do.** There are two shapes, and both are in use.
+
+- **One job for each part.** The big job only writes the small ones, and it writes them so that a second run adds nothing: a table of jobs with a unique rule on (issue, subscriber) is enough. Now each part has its own tries and its own place in the pile.
+- **One job that notes where it is.** When the parts belong together, such as the rows of one export file, the job writes "done up to row 40,000" after each piece, in the same step as the piece where that is possible. A second run reads the note and goes on from there.
+
+Then the question of the person on call, "can I just run it again?", has the answer yes. If you can't give that answer for a job, the job is not finished.
+
+**The question:** "if this job dies at any line, what has it already done, and what does the next try do with that?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>The company that sends text messages was down for an hour in the evening. In the morning an operator put 20,000 set-aside jobs back. Customers got sign-in codes from last night, and the company blocked the account for sending too fast.</summary>
+
+*Are they still true?* A sign-in code is good for ten minutes. Nobody wants one twelve hours later, and it frightens people who didn't ask for one just now. Give each kind of job the time that it is good for, and let the worker drop what is older, with a count that somebody sees. The block is the other half: 20,000 jobs at once are a rush that you made yourself. Put them back at a rate that the other side has agreed to, behind the jobs of today.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The job "close the month" works out 3,000 invoices, charges each customer, and mails each invoice. It stopped at customer 1,811 with a timeout. It is four in the morning, and the person on call asks whether it can simply be started again.</summary>
+
+*How much is done when it fails in the middle?* Find out what a second run does with the first 1,810. If an invoice has a unique rule on (customer, month), if each charge goes out with that pair as its key, and if a table knows which mails have left, the second run passes over all of them and goes on at 1,811. Then the answer is yes. If one of the three is missing, that part happens twice, and for the charge that is not acceptable. Then run only the customers who have no invoice yet, and build the three guards before next month.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>To clear a backlog of 2 million jobs, a team went from 4 workers to 40. The backlog shrank nicely. The pages of the shop took ten seconds, and orders were lost.</summary>
+
+Neither question above finds this one. A third does: *what do the workers lean on that others need too?* Here it is the database. Say it carries 2,000 queries a second, and the pages need 1,200. A worker at full speed asks 50 a second. Four workers ask 200, and nobody notices. Forty ask 2,000, and the pages wait behind them. The room that is left is 800, which is 16 workers, and 10 if you keep a reserve. With five queries a job, ten workers clear 100 jobs a second, and 2 million jobs in five and a half hours. The backlog could wait that long. The customers could not. Count the workers by what the shared thing can carry, not by how many jobs are waiting.
 
 </details>
 

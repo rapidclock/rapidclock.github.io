@@ -51,7 +51,7 @@ This is a **gossip** or **epidemic** protocol. The mathematics is the same as fo
 Usually a table with one row per node: its address, its status and a **version number**. When two nodes meet, they compare their tables, and for each row both keep the newer one. Which one is newer?
 
 - The row with the **higher number** wins, always.
-- Only the node itself may raise the number of its row. Nobody else knows its new address, so nobody else can invent a newer row.
+- Only the node itself may raise the number of its row. Nobody else knows its new address, so nobody else can invent a newer row. So the node must never forget its number, or it can't speak for itself any more: see [the first pitfall](#a-node-starts-again-which-number-does-it-give-its-own-row).
 - The others can say one thing about it: "I can't reach it." They mark the row as *suspect* or *dead*, and leave the number as it is. **At the same number, dead beats suspect, and suspect beats alive.**
 
 Let us play it through. Node 7 has the row *number 4, alive*. Somebody can't reach it and spreads *number 4, suspect*. That beats "number 4, alive", so everybody hears about the suspicion. Node 7 hears it too. If it is alive, it raises its number and spreads *number 5, alive*. That beats everything with a 4 in it. And if node 7 says nothing for a while, the others *treat* it as dead. That is still a guess (Step 1). Perhaps it is only cut off from everybody.
@@ -554,7 +554,7 @@ Output:
   node 7 objected:     100 of 100 nodes say (3, 'alive', '10.0.9.9')
 ```
 
-A thousand times more nodes costs only a few times more rounds. Losing 30% of messages adds a round or two.
+A thousand times more nodes costs only a few times more rounds. Losing 30% of messages adds one to three rounds.
 
 ## At work: who is alive?
 
@@ -691,6 +691,127 @@ When do you need gossip, then? When there are many thousands of nodes, or when t
 {% include drill.html id="ds-alive-check" %}
 
 {% include drill.html id="ds-alive-who" %}
+
+## Pitfalls at work
+
+The steps above spread a table of members until everybody has the same one. This section is about two rows that are wrong on every node, with everybody in full agreement. Each heading is a question that somebody with experience asks of any list of "who is there". Ask it of your own first. Then read what it finds.
+
+### A node starts again. Which number does it give its own row?
+
+**It shows itself like this.** A server was restarted after a crash. It runs, it answers when you ask it directly, and it sends its gossip. The rest of the cluster lists it as dead and sends it no work. That has been so for two days.
+
+Step 4 says that only the node itself may raise the number of its row. That makes the node the only source of news about itself, and after a restart the source has forgotten where it was.
+
+```python
+# This one stands alone.
+Row = tuple[int, int]  # (the node's own number, 0 for alive or 1 for dead)
+WORDS = {0: "alive", 1: "dead"}
+
+
+def merge(mine: dict[str, Row], theirs: dict[str, Row]) -> None:
+    """Keep the larger row: the higher number, and at the same number, dead."""
+    for node, row in theirs.items():
+        if node not in mine or row > mine[node]:
+            mine[node] = row
+
+
+if __name__ == "__main__":
+    for kept_its_number in (False, True):
+        others: dict[str, Row] = {"n3": (6, 1)}  # n3 died at number 6
+        number = 7 if kept_its_number else 1  # n3 is started again
+        merge(others, {"n3": (number, 0)})  # and says "I am alive"
+        believed = WORDS[others["n3"][1]]
+        print(f"n3 comes back with number {number}: the others say {believed}")
+```
+
+```text
+n3 comes back with number 1: the others say dead
+n3 comes back with number 7: the others say alive
+```
+
+The others hold "n3, number 6, dead". The restarted node says "n3, number 1, alive". To them that is old news, far older than its death, and the rule keeps the larger row. The node can repeat it for ever. It is the restart of the page about [Lamport clocks](/distributed-systems/time/lamport-clocks/#what-number-does-it-give-out-after-a-restart-and-after-a-restore), in a table of members.
+
+**What to do.** A node must come back with a number above every number that it ever used. There are three ways, and real systems use the first two together.
+
+- Save the number on the disk, and add one at every start.
+- Put the time of the start in front of the counter. Then a later start is larger without any file, as long as the clock doesn't go back by more than a restart takes.
+- At the start, listen first. If the node hears a row about itself, it goes one above that row before it says anything.
+
+A machine that is replaced by an empty one under the old name has no file. It needs the second or the third way.
+
+**The question:** "after this node starts again, is its first word about itself newer than what the others last heard?"
+
+### When may a row be forgotten?
+
+**It shows itself like this.** A server was taken out of service in March. In June it is on the list again, as alive, and one request in forty goes to an address where nothing answers. Somebody removes it by hand. A week later it is back.
+
+Tables that only grow become a problem at some size, so every system tidies up: rows of nodes that are gone are deleted after a while. But "gone" is news like any other, and it has to outlive everybody who still holds the old news.
+
+```python
+# This one stands alone.
+Row = tuple[int, int]  # (the node's own number, 0 for alive or 1 for gone)
+
+
+def merge(mine: dict[str, Row], theirs: dict[str, Row]) -> None:
+    for node, row in theirs.items():
+        if node not in mine or row > mine[node]:
+            mine[node] = row
+
+
+def after_a_cut(forget_after_s: int) -> str:
+    """Node x was switched off for good. Node c was cut off for ten
+    minutes, and in its table x is still alive."""
+    a: dict[str, Row] = {"x": (6, 1)}  # a has heard: x is gone
+    c: dict[str, Row] = {"x": (6, 0)}
+    if forget_after_s < 600:
+        del a["x"]  # a has tidied up its table in the meantime
+    merge(a, c)  # c is back, and tells what it knows
+    return "alive" if a["x"][1] == 0 else "gone"
+
+
+if __name__ == "__main__":
+    for seconds in (30, 86_400):
+        print(f"rows of nodes that are gone are kept for {seconds:6,} s:",
+              f"x is {after_a_cut(seconds)}")
+```
+
+```text
+rows of nodes that are gone are kept for     30 s: x is alive
+rows of nodes that are gone are kept for 86,400 s: x is gone
+```
+
+While node a still had the row "x, number 6, gone", the late "x, number 6, alive" lost against it. After a had forgotten the row, the same late news was simply new, and a believed it. Then a told the others. One node that was away for longer than the rows are kept is enough to bring a dead member back, again and again.
+
+You have met this on the page about [vector clocks](/distributed-systems/time/vector-clocks/#does-a-delete-survive-until-everybody-has-heard-of-it): a delete has to survive until everybody has heard of it.
+
+**What to do.** Keep the rows of nodes that are gone for longer than any node can be away and still come back with its old table. A day is a common choice, and a week is not too much. A node that was away for longer may not merge its table. It throws it away and starts as a new member. And where addresses are used again, let every message carry the *name* of the node that is meant, so that a newcomer at an old address can say "that is not me".
+
+**The question:** "who could still hold an older row about this node, and is my row kept for longer than they can be away?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A machine with a broken disk was replaced by a new one with the same name and address. The new one runs, and the cluster has called it dead ever since.</summary>
+
+*Which number does it give its own row?* It began at 1, with an empty disk, and the others hold a much higher number together with "dead". Nothing that it says about itself can win. Let a node listen for its own row at the start and go one above it. Or put the start time in front of the counter. Or give the replacement a new name, which is the cleanest: it *is* a new member.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A cluster has run in two data centers. The link between them was down for two hours. Since then there are two clusters, each of which lists only its own half, although the link has long been back.</summary>
+
+Each half called the other one dead, and after a while it tidied those rows away. Gossip goes to members of the table. Nobody on either side has a row of the other side any more, so nobody ever tries. The two halves agree perfectly, each within itself. A table can't repair this from the inside. Keep a short fixed list of addresses from *both* data centers, and let every node try them now and then for ever, also when it believes that it knows everybody. And keep dead rows, and go on trying them, for longer than a link is ever down.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The address of an old reporting server was given to a new billing server. Now and then the billing server gets requests for reports, and members of the old cluster show a server "reports-4" as alive.</summary>
+
+*When may a row be forgotten?* Not while the address can still answer. The row for "reports-4" was still around on some node, a ping went to the old address, and the billing server answered it, because something answers there. So the row stayed alive. A ping must name whom it means, and the receiver must refuse a name that is not its own. Then the row dies properly, and it stays dead for as long as the rows are kept.
+
+</details>
 
 ## Where it shows up
 

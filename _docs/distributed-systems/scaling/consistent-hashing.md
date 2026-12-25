@@ -596,6 +596,124 @@ What you do have to think about is the **list of servers**. Three rules.
 
 {% include drill.html id="ds-ring-back" %}
 
+## Pitfalls at work
+
+The steps above promise that a change disturbs only the keys that it must. This section is about what "disturbs" means for those keys, and about changes that are not on the list of the gentle ones. Each heading is a question that somebody with experience asks of a ring in use. Ask it of your own first. Then read what it finds.
+
+### A key has a new owner. What does that owner say when it is asked?
+
+**It shows itself like this.** Before a busy weekend, a fifth server is added to the ring that holds the sessions. Within the next minute, one user in five is asked to log in again, and some baskets are empty.
+
+The page says that only the *ownership* moves, and that the new owners start empty. For a cache, an empty answer is harmless: the value is fetched once more from the database. For anything that is *stored* on the ring, "I don't have it" is a wrong answer, because the former owner still has it.
+
+```python
+# Goes below the program from "In code".
+def logged_out(ask_former_owner: bool) -> int:
+    """5,000 sessions on four servers. Server E joins. Everybody comes back."""
+    users = [f"user:{i}" for i in range(5000)]
+    old, new = Ring(200, "ABCD"), Ring(200, "ABCDE")
+    stores: dict[str, set[str]] = {server: set() for server in "ABCDE"}
+    for user in users:
+        stores[old.lookup(user)].add(user)
+    out = 0
+    for user in users:
+        home, former = new.lookup(user), old.lookup(user)
+        if user in stores[home]:
+            continue
+        if ask_former_owner and user in stores[former]:
+            stores[home].add(user)  # found: now it lives at its new home
+        else:
+            out += 1  # "please log in again"
+    return out
+
+
+if __name__ == "__main__":
+    print("the new owner says 'no such session':", logged_out(False))
+    print("it asks the former owner first:      ", logged_out(True))
+```
+
+```text
+the new owner says 'no such session': 912
+it asks the former owner first:       0
+```
+
+The ring did what it promised: about a fifth of the keys moved, and no more. Each of these users met a server that had never heard of them.
+
+**What to do.** While data is moving, keep the old ring next to the new one.
+
+- A server that doesn't find a key asks the **former owner** before it says "there is none". What it finds, it stores, and from then on the key lives at its new home.
+- A background job copies the rest. The copy **never overwrites** something that is already at the new home, because that is newer.
+- The old ring is dropped only when the copy is complete and has been compared.
+
+This is the order of the page about [partitioning](/distributed-systems/scaling/partitioning/#the-key-was-wrong-in-which-order-do-readers-writers-and-the-old-rows-move), applied to a ring. And if replicas hold each key, as in Step 5, a read that asks all homes of the key meets at least one that has it.
+
+**The question:** "for a key that has just moved: who is asked, who has it, and how do the two find each other?"
+
+### Which changes move almost everything?
+
+**It shows itself like this.** A team reads Step 4 and gives its ten cache servers 200 points each, in place of one. The change is one number in a settings file. For twenty minutes the database carries nearly all reads alone, which is the outage from the top of this page.
+
+A ring is gentle when a server joins or leaves. It is not gentle when the *ring itself* changes: the number of points, the names of the servers, the hash.
+
+```python
+# Goes below the program from "In code".
+def moves(before: Ring, after: Ring) -> str:
+    """The share of keys whose machine is another one afterward."""
+    keys = [f"user:{i}" for i in range(50_000)]
+    moved = sum(before.lookup(k) != after.lookup(k).upper() for k in keys)
+    return f"{moved / len(keys):4.0%} of the keys move"
+
+
+if __name__ == "__main__":
+    ten = "ABCDEFGHIJ"
+    ring = Ring(200, ten)
+    print("one server more:                ", moves(ring, Ring(200, ten + "K")))
+    print("from 1 point each to 200:       ", moves(Ring(1, ten), ring))
+    print("from 200 points each to 300:    ", moves(ring, Ring(300, ten)))
+    renamed = Ring(200, ten.lower())  # the same machines, called a to j
+    print("every server gets a new name:   ", moves(ring, renamed))
+```
+
+```text
+one server more:                  10% of the keys move
+from 1 point each to 200:         89% of the keys move
+from 200 points each to 300:      31% of the keys move
+every server gets a new name:     91% of the keys move
+```
+
+A point on the ring is the hash of a name and a number. Change the count of points, and many points appear between the old ones. Change the names, and every point is somewhere else, although no machine has changed. Names change more easily than one thinks: a server that is called by its address gets a new address, and a container gets a new name at every release.
+
+**What to do.** Treat three things as a stored format that every client must share and that can't be changed in place: the hash, the number of points for each server, and the names. Give each server a name that stays, such as "cache-3", whatever machine is behind it. Choose the number of points on the first day. If one of the three must change, it is a move from an old ring to a new one, done with the steps of the first question. For a cache, warm the new ring before the old one is switched off, a part of the traffic at a time.
+
+And when a stronger machine should get more, turn points into a share before you type them: 400 points among 2,400 in all are a sixth of the keys.
+
+**The question:** "does this change add or remove one server, or does it change what a point *is*?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A cache runs in containers. After every release, the site is slow for a quarter of an hour, although the cache servers keep their memory during the release.</summary>
+
+*Which changes move almost everything?* The containers get new names at a release, and the clients build the ring from the names. So every point lands somewhere else, and each key is looked for on a server that doesn't have it. The data is all there, in the wrong places. Give each cache server a name that survives a release, and build the ring from those.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Half of the web servers have got a new version of the client library. Since then, the share of cache misses has doubled, and it stays there.</summary>
+
+Two rings are in use. The new library places the points a little differently, with another default number or another way to write "name#number". Each half of the web servers fills the cache at its own places and misses at the other half's. Limits says that the members of the ring must be agreed. The same holds for everything a point is made from. Pin the hash, the count and the format in your own settings, and don't leave them to a library's default.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A store of uploaded files on a ring gets two more servers. For some hours, a part of the files answers "not found". Then they are all back.</summary>
+
+*What does the new owner say when it is asked?* "Not found", until the background copy has reached that file. Nothing was lost, and for some hours the store gave a wrong answer. A new owner asks the former one before it says no. Or the two new servers take no reads until the copy for their part is complete, and are put on the readers' ring only then.
+
+</details>
+
 ## Where it shows up
 
 - **Cassandra, ScyllaDB and Riak** place data on a token ring with virtual nodes.

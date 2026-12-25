@@ -741,6 +741,149 @@ The first two mails went out twice. No transaction reaches into the mail service
 
 {% include drill.html id="ds-log-key" %}
 
+## Pitfalls at work
+
+The steps above have a reader that saves its place and finds it again. This section is about the two times when that doesn't hold: the place is gone, or there never was one. Each heading is a question that somebody with experience asks of any reader of a log. Ask it of your own first. Then read what it finds.
+
+### My place is older than the oldest record that is left. Who tells me?
+
+**It shows itself like this.** The report of a shop is 4% below the bank statement for three days in March. There is no error in any log. Somebody remembers that the reader of the payments was switched off for ten days during a move, and that the topic keeps one week.
+
+A log deletes old records without asking who has read them. That is [what makes it simple](#step-1-a-log). The other half is that a reader can come back to a place that no longer exists, and most logs answer that politely.
+
+```python
+# This one stands alone.
+class Log:
+    def __init__(self) -> None:
+        self.oldest = 0  # the number of the oldest record that is still kept
+        self.records: list[int] = []
+
+    def trim(self, keep: int) -> None:
+        drop = max(0, len(self.records) - keep)
+        self.records, self.oldest = self.records[drop:], self.oldest + drop
+
+    def read_from(self, number: int) -> tuple[int, list[int]]:
+        """Like most logs: a position that is too old is moved up, quietly."""
+        start = max(number, self.oldest)
+        return start, self.records[start - self.oldest :]
+
+
+def catch_up(log: Log, bookmark: int, database: list[int], check: bool) -> str:
+    start, records = log.read_from(bookmark)
+    note = "no complaint"
+    if check and start > bookmark:  # the log no longer has my place
+        records = database[bookmark:start] + records  # ask who wrote them
+        note = f"a hole from {bookmark} to {start - 1}, filled by the database"
+    return f"{len(records)} of {len(database) - bookmark} applied, {note}"
+
+
+if __name__ == "__main__":
+    database = list(range(100))  # every change that was ever made
+    log = Log()
+    log.records = list(database)
+    log.trim(keep=30)  # the log keeps a week. The reader was away for longer
+    print("v1:", catch_up(log, 40, database, check=False))
+    print("v2:", catch_up(log, 40, database, check=True))
+```
+
+```text
+v1: 30 of 60 applied, no complaint
+v2: 60 of 60 applied, a hole from 40 to 69, filled by the database
+```
+
+The first version asked for record 40 and was handed record 70. Half of what it had missed was applied, the other half never, and no line of its code could have noticed. Kafka does this by default, and by default it is worse than here: the setting `auto.offset.reset` decides, and its default `latest` jumps to the *newest* record. With `earliest` it is the oldest one that is left, as in the program. Only with `none` does the reader get an error, and then also at its very first start.
+
+The second version compares what it asked for with what it got. Then the hole has two ends, and that is all that a repair needs.
+
+**What to do.**
+
+- **Compare at every start.** If the saved place is below the oldest record that is left, stop or raise an alarm. Don't go on quietly.
+- **Fill the hole from whoever wrote the records.** That is the database, for exactly the range of the hole. It has the values of today and not every step between, so write whole values and not differences. If the log was the only place that had those records, they are gone. A log that is [the only truth](#step-8-a-log-that-is-also-a-table) must never throw away the last record of a key.
+- **Watch the lag as a time.** A reader that is three days behind on a log that keeps seven needs somebody today. An alarm at half of what is kept leaves the other half for the repair.
+- **Keep records for longer than a reader can be away, and do the sum first.** 5,000 records a second of 1 KB are 432 GB a day and 3 TB a week. On three copies that is 9 TB, and 39 TB if you ask for thirty days.
+
+The opposite is on the page about [leader and followers](/distributed-systems/replication/leader-follower/#what-does-a-follower-that-is-away-cost-the-leader): a store that keeps everything for a reader that is away will fill its disk. There is no setting without a price. You choose which of the two you want to be woken for.
+
+**The question:** "what does this reader get if it asks for a place that isn't there, and would anybody see that?"
+
+### A view is filled while its reader already runs. Which write comes last?
+
+**It shows itself like this.** A new search index was built last month. A job copied all 200,000 products from the database, while the reader of the log already applied the changes of the day. Since then, thirty products show an old price, and four that were deleted can still be found. A new change to a product repairs it.
+
+That fill is the promise of [Step 8](#step-8-a-log-that-is-also-a-table) put to work. Two writers now write the same rows, and one of them carries values that it read a while ago.
+
+```python
+# This one stands alone.
+Row = tuple[int, str | None]  # (the number of the change, the price or None)
+
+
+def put(index: dict[str, Row], key: str, row: Row, compare: bool) -> None:
+    if compare and key in index and index[key][0] >= row[0]:
+        return  # what is there is newer
+    index[key] = row
+
+
+def fill(compare: bool, deletes_leave_a_row: bool) -> str:
+    """A new search index is filled from a copy of the database, while a
+    reader of the log already keeps it up to date."""
+    index: dict[str, Row] = {}
+    copy: dict[str, Row] = {"tea": (3, "4.00"), "milk": (5, "1.20")}
+    put(index, "tea", (8, "4.50"), compare)  # live: tea has a new price
+    if deletes_leave_a_row:
+        put(index, "milk", (9, None), compare)  # live: milk is sold no more
+    else:
+        index.pop("milk", None)
+    for key, row in copy.items():  # the fill arrives with what it read earlier
+        put(index, key, row, compare)
+    milk = "found" if index.get("milk", (0, None))[1] else "not found"
+    return f"tea {index['tea'][1]}, milk {milk}"
+
+
+if __name__ == "__main__":
+    print("the database:                           tea 4.50, milk not found")
+    print("the fill writes whatever it has:       ", fill(False, False))
+    print("every write compares the numbers:      ", fill(True, False))
+    print("and a delete leaves a row with a number:", fill(True, True))
+```
+
+```text
+the database:                           tea 4.50, milk not found
+the fill writes whatever it has:        tea 4.00, milk found
+every write compares the numbers:       tea 4.50, milk found
+and a delete leaves a row with a number: tea 4.50, milk not found
+```
+
+The fill read tea at change 3. Then the price changed, the reader wrote 4.50, and after that the fill arrived with its 4.00. So every row needs the number of the change that wrote it, and every write is "only if mine is newer". That is the third line. It still gets the milk wrong: the delete removed the row, and with the row its number, so the old milk from the fill was simply new. A delete has to leave a row that says "gone at change 9", until the fill is over.
+
+**What to do.** Give every row of the view the position of the change that wrote it: the offset, or a version number from the database. Let every writer compare. Many stores can do it for you. Elasticsearch takes the number with `version_type=external` and refuses an older write. And ask how long your store remembers a delete: Elasticsearch keeps the number of a deleted document for 60 seconds (`index.gc_deletes`) unless you change it, and a fill takes longer than that.
+
+**The question:** "can two writers reach this row, and what decides between them: who was later, or whose data is newer?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>In a cleanup, a developer renamed the consumer group "mailer" to "mail-service". After the next release, 400,000 customers got the order confirmations of the last week once more.</summary>
+
+*What does this reader get if it asks for a place that isn't there?* The bookmark is saved under the name of the group. A new name has no bookmark, and that is the same case as a bookmark that is too old: `auto.offset.reset` decides. Here it was `earliest`, so the reader began with the oldest record that was left. With `latest` nobody would have got a second mail, and everybody who ordered during the release would have got none. Copy the positions to the new name before the switch. And a mailer should not depend on it: with a table of the order numbers that it has sent, the second pass sends nothing.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team builds a second copy of its customer table in another database. The copy job and the reader of the changes ran together for one night. The counts are equal. A sample of 1,000 customers finds 3 with an old address.</summary>
+
+*Which write comes last?* Three customers changed their address during the night. The reader wrote the new one, and then the copy job arrived with the row as it had read it hours before. Equal counts can't show that, because no row is missing. Give the copy a column with the number of the change, and let both writers write only if their number is higher. To repair it now, compare that column, or all the columns, with the source for every row that changed since the copy began, and write those again.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A topic with payments gets 1,000 records a second and keeps them for seven days. Its reader was slow for a month. The lag was on a dashboard, as a number of records, and went from 2 million to 520 million. Nobody acted. On day 36 the totals began to be wrong.</summary>
+
+"520 million records" says nothing to a person who doesn't have the rate in mind. Divided by 1,000 a second it says: six days behind, on a log that keeps seven. The fifth question under [Check yourself](#check-yourself) does the same sum with other numbers. Put the lag on the dashboard as the age of the next record that the reader will read, beside the time that the log keeps, with an alarm at half. Then let the reader compare its place with the oldest record at every start, and fill what is missing from the database of the payments.
+
+</details>
+
 ## Where it shows up
 
 - **Change data capture.** Tools such as Debezium read a database's replication log and publish every row change to Kafka, feeding caches, search indexes and warehouses without touching application code.
@@ -758,7 +901,7 @@ The first two mails went out twice. No transaction reaches into the mail service
 
 - **No order across partitions.** If two related events have different keys, consumers may see them in either order.
 - **One bad record can block a partition.** A consumer that crashes on record 42 crashes again after every restart. You need a plan: skip, or park it in a separate "dead letter" topic. Think about what comes after it, too. If event 42 of an account is parked, event 43 of the same account may build on it. So park by key: as long as one event of account 77 is parked, the later ones of account 77 go to the same place, in their order, and all other accounts go on. And tell a person, because a parked event is a customer who is waiting.
-- **Consumer lag.** A slow consumer falls behind. If it falls behind further than the retention period, it loses data.
+- **Consumer lag.** A slow consumer falls behind. If it falls behind further than the retention period, it loses data. Nobody tells it: see [the first pitfall](#my-place-is-older-than-the-oldest-record-that-is-left-who-tells-me).
 - **Rebalances pause work.** When group membership changes, partitions are reassigned and consumption stops briefly.
 - **Partition count is hard to change.** Adding partitions changes which partition a key maps to, which breaks per-key ordering for existing data.
 - **Not a database.** You cannot query a log by anything but offset. Build a table from it when you need lookups.
