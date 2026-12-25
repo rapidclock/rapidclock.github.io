@@ -246,3 +246,147 @@ def _(a):
     # the paper and the program
     a("atari", close(1 / (1 - 0.99), 100) and rounds_to(0.99**50, "0.605") and rounds_to(0.99**500, "0.0066") and rounds_to(math.log(0.01) / math.log(0.99), "458.2") and 60 / 4 == 15 and rounds_to(459 / 15, "31") and close(1 / (1 - 0.9), 10) and rounds_to(math.log(0.01) / math.log(0.9), "43.7") and rounds_to(44 / 15, "3") and rounds_to(100 * 0.9**50, "0.5") and rounds_to(0.99**100, "0.37"), says="458.2")
     a("program", [round(cans(n), 1) for n in range(1, 7)] == [1000.0, 1700.0, 2190.0, 2533.0, 2773.1, 2941.2] and F(1, 10) + _inf(F(23, 1000), F(1, 100)) == F(61, 495) and F(4, 10) + _inf(F(9, 100), F(1, 10)) == F(1, 2), says="61/495 1/7 1/2")
+
+
+def _omega(limit):
+    """Number of prime factors, counted with repeats, of 0..limit."""
+    spf = list(range(limit + 1))
+    for p in range(2, int(limit**0.5) + 1):
+        if spf[p] == p:
+            for q in range(p * p, limit + 1, p):
+                if spf[q] == q:
+                    spf[q] = p
+    om = [0] * (limit + 1)
+    for n in range(2, limit + 1):
+        om[n] = om[n // spf[n]] + 1
+    return om
+
+
+def _hanoi_least(n):
+    """Least number of moves for n discs, by a search through all positions."""
+    start, goal = (0,) * n, (2,) * n
+    seen, layer, moves = {start}, [start], 0
+    while goal not in seen:
+        nxt = []
+        for s in layer:
+            tops = {}
+            for disc, peg in enumerate(s):  # disc 0 is the smallest
+                tops.setdefault(peg, disc)
+            for peg, disc in tops.items():
+                for to in range(3):
+                    if to != peg and tops.get(to, n) > disc:
+                        t = s[:disc] + (to,) + s[disc + 1 :]
+                        if t not in seen:
+                            seen.add(t)
+                            nxt.append(t)
+        layer, moves = nxt, moves + 1
+    return moves
+
+
+def _ltile(size, hole, x0=0, y0=0, out=None):
+    """L-shaped pieces that cover a size by size board without the square hole."""
+    out = [] if out is None else out
+    if size == 1:
+        return out
+    h = size // 2
+    quarters = [(x0, y0), (x0 + h, y0), (x0, y0 + h), (x0 + h, y0 + h)]
+    centre = [(x0 + h - 1, y0 + h - 1), (x0 + h, y0 + h - 1), (x0 + h - 1, y0 + h), (x0 + h, y0 + h)]
+    piece = []
+    for (qx, qy), c in zip(quarters, centre):
+        inside = qx <= hole[0] < qx + h and qy <= hole[1] < qy + h
+        if not inside:
+            piece.append(c)
+        _ltile(h, hole if inside else c, qx, qy, out)
+    out.append(piece)
+    return out
+
+
+def _ltile_ok(size, hole):
+    pieces = _ltile(size, hole)
+    squares = [sq for p in pieces for sq in p]
+    is_l = all(len(set(p)) == 3 and max(x for x, _ in p) - min(x for x, _ in p) == 1 and max(y for _, y in p) - min(y for _, y in p) == 1 for p in pieces)
+    board = {(x, y) for x in range(size) for y in range(size)} - {hole}
+    return is_l and len(squares) == len(set(squares)) and set(squares) == board and len(pieces) == (size * size - 1) // 3
+
+
+def _breaks(rows, cols, rng):
+    """Break a bar into single squares in a random order and count the breaks."""
+    pieces, count = [(rows, cols)], 0
+    while any(r * c > 1 for r, c in pieces):
+        i = rng.choice([j for j, (r, c) in enumerate(pieces) if r * c > 1])
+        r, c = pieces.pop(i)
+        cuts = [("r", k) for k in range(1, r)] + [("c", k) for k in range(1, c)]
+        way, k = rng.choice(cuts)
+        pieces += [(k, c), (r - k, c)] if way == "r" else [(r, k), (r, c - k)]
+        count += 1
+    return count
+
+
+@page(S + "induction/")
+def _(a):
+    import random
+
+    N = range(1, 41)
+    om = _omega(10**6)
+    odd, lead, ahead = [0] * (10**6 + 1), 0, True
+    for n in range(1, 10**6 + 1):
+        lead += 1 if om[n] % 2 else -1
+        odd[n] = odd[n - 1] + om[n] % 2
+        ahead = ahead and (n < 2 or lead >= 0)
+    a("polya", om[1:11] == [0, 1, 1, 2, 1, 2, 1, 3, 2, 2] and [odd[n] for n in (10, 100, 1000, 10**6)] == [5, 51, 507, 500265] and [n - odd[n] for n in (10, 100, 1000, 10**6)] == [5, 49, 493, 499735] and ahead, says="500,265 against 499,735")
+    R = lambda n: 1 + math.comb(n, 2) + math.comb(n, 4)
+    prime = lambda n: n > 1 and all(n % d for d in range(2, int(n**0.5) + 1))
+    a("patterns", [R(n) for n in range(1, 7)] == [1, 2, 4, 8, 16, 31] and all(prime(2 ** (2**n) + 1) for n in range(5)) and 2**32 + 1 == 641 * 6700417 and all(prime(n * n + n + 41) for n in range(40)) and 40 * 40 + 40 + 41 == 41**2, says="31 regions, not 32")
+    a("odd sum", all(sum(2 * i - 1 for i in range(1, n + 1)) == n * n and n * n + 2 * n + 1 == (n + 1) ** 2 for n in N), says="k^2 + 2k + 1 = (k + 1)^2")
+    a("powers", [2**n > n * n for n in range(1, 7)] == [True, False, False, False, True, True] and [(2**n, n * n) for n in range(1, 7)] == [(2, 1), (4, 4), (8, 9), (16, 16), (32, 25), (64, 36)] and all(2 * k * k - (k + 1) ** 2 == (k - 1) ** 2 - 2 for k in N) and [k for k in N if (k - 1) ** 2 - 2 <= 0] == [1, 2] and all(2**n > n * n for n in range(5, 300)), says="(k - 1)^2 - 2")
+    a("divisible", [4**n - 1 for n in range(1, 5)] == [3, 15, 63, 255] and all((4**n - 1) % 3 == 0 for n in N) and all(4 * (3 * m + 1) - 1 == 3 * (4 * m + 1) for m in N), says="3\\,(4m + 1)")
+    lines = lambda n: 1 + n * (n + 1) // 2
+    a("lines", [lines(n) for n in range(5)] == [1, 2, 4, 7, 11] and all(lines(k) + k + 1 == 1 + (k + 1) * (k + 2) // 2 for k in range(60)), says="1 + \\frac{(k+1)(k+2)}{2}")
+    made = lambda p, q, top: {p * i + q * j for i in range(top) for j in range(top)}
+    a("stamps", [n for n in range(1, 300) if n not in made(3, 5, 100)] == [1, 2, 4, 7] and 8 == 3 + 5 and 9 == 3 + 3 + 3 and 10 == 5 + 5, says="9 = 3 + 3 + 3")
+    # Example 1
+    xs = [F(-1), F(-995, 1000), F(-1, 2), F(-5, 1000), F(0), F(5, 100), F(1), F(7, 2)]
+    a("bernoulli", all((1 + x) ** n >= 1 + n * x for x in xs for n in N) and all((1 + k * x) * (1 + x) == 1 + (k + 1) * x + k * x * x for x in xs for k in N) and rounds_to(0.995**20, "0.9046") and close(1 - 20 * 0.005, 0.9) and rounds_to(100 * 0.995**20, "90.46") and rounds_to(1.05**10, "1.6289") and close(0.995**2, 0.990025) and close(0.005**2, 0.000025) and (-2) ** 5 == -32 and 1 + 5 * (-3) == -14, says="0.995^{20} \\approx 0.9046")
+    # Example 2
+    M = [0, 1]
+    for k in range(1, 64):
+        M.append(2 * M[k] + 1)
+    years = (2**64 - 1) / (365.25 * 86400)
+    a("hanoi", all(M[n] == 2**n - 1 for n in range(1, 65)) and [_hanoi_least(n) for n in (1, 2, 3, 4, 5)] == [1, 3, 7, 15, 31] and 2**64 - 1 == 18446744073709551615 and 365.25 * 86400 == 31557600 and rounds_to((2**64 - 1) / 1e19, "1.845") and rounds_to(years / 1e11, "5.845") and rounds_to(years / 1e9, "584.5") and rounds_to(years / 13.8e9, "42") and 2**4 == 16 and 3 + 1 + 3 == 7, says="18{,}446{,}744{,}073{,}709{,}551{,}615")
+    # problems
+    a(1, all(sum(3 * i - 2 for i in range(1, n + 1)) * 2 == n * (3 * n - 1) and 3 * n * n + 5 * n + 2 == (n + 1) * (3 * n + 2) for n in N) and 1 + 4 + 7 + 10 == 22 == 4 * 11 // 2, says="\\tfrac{4 \\cdot 11}{2} = 22")
+    a(2, all((5**n - 1) % 4 == 0 and (n**3 + 2 * n) % 3 == 0 and (7**n - 2**n) % 5 == 0 for n in N) and all((k + 1) ** 3 + 2 * (k + 1) == (k**3 + 2 * k) + 3 * k * k + 3 * k + 3 and 7 * 7**k - 2 * 2**k == 7 * (7**k - 2**k) + 5 * 2**k for k in N) and 5**3 - 1 == 124 == 4 * 31 and 4**3 + 8 == 72 == 3 * 24 and 7**3 - 2**3 == 335 == 5 * 67, says="335 = 5 \\cdot 67")
+    a(3, all(2**n >= n + 1 for n in range(300)) and [(3**n, n**3) for n in range(1, 6)] == [(3, 1), (9, 8), (27, 27), (81, 64), (243, 125)] and [n for n in range(1, 300) if not 3**n > n**3] == [3] and [k for k in N if not (k + 1) ** 3 <= 3 * k**3] == [1, 2] and all(3 * k * k <= k**3 and 3 * k + 1 <= 4 * k <= k**3 for k in range(3, 60)) and 3**6 == 729 and 6**3 == 216 and 2**5 == 32, says="3^6 = 729 > 216 = 6^3")
+    a(4, 100 - 7 == 93 and 20 - 12 == 8, says="93 times")
+    a(5, all(sum(2 * i for i in range(1, n + 1)) == n * n + n for n in N) and [(n * n + n, n * n + n + 1) for n in (1, 2, 3)] == [(2, 3), (6, 7), (12, 13)] and all((k * k + k + c) + (2 * k + 2) == (k + 1) ** 2 + (k + 1) + c == k * k + 3 * k + 2 + c for k in N for c in (0, 1, 5)), says="12 and 13")
+    a(6, [lines(n) for n in (3, 7, 13, 14)] == [7, 29, 92, 106] and 13 * 14 == 182 < 198 <= 14 * 15 == 210 and 2 * 3 == 6, says="(b) 14 cuts")
+    rng = random.Random(5)
+    a(7, all(_breaks(r, c, rng) == r * c - 1 for r, c in [(2, 3), (4, 6), (1, 7), (5, 5), (3, 8)] for _ in range(20)) and 1 + 2 + 2 == 5 == 2 + 3 and 24 - 1 == 23, says="23 breaks")
+    worst = [0, 1]
+    for n in range(2, 5000):
+        worst.append(1 + worst[n // 2])  # the larger side has n // 2 names
+    a(8, all(worst[n] <= m for m in range(1, 13) for n in range(2**m)) and 2**20 - 1 == 1048575 >= 10**6 and 2**30 - 1 == 1073741823 >= 10**9 and rounds_to(math.log2(1000001), "19.93") and 2**19 - 1 == 524287 < 10**6 and all((2 ** (k + 1) - 2) // 2 == 2**k - 1 for k in N), says="19.93")
+    a(9, [n for n in range(1, 300) if n not in made(4, 5, 80)] == [1, 2, 3, 6, 7, 11] and [12, 13, 14, 15] == [4 * 3, 4 * 2 + 5, 4 + 5 * 2, 5 * 3] and 23 == 5 * 3 + 4 * 2 and all((11 - 5 * j) % 4 for j in range(3)), says="23 = 5 + 5 + 5 + 4 + 4")
+    six = [135.0, 120.5, 141.0, 118.5, 132.5, 124.0]
+    a(10, (7 - 2) * 180 == 900 and sum(six) == 771.5 and 900 - sum(six) == 128.5 and close(sum(six) + 129.3, 900.8) and 135 + 120.5 + 141 == 396.5 and 118.5 + 132.5 + 124 == 375 and (4 - 2) * 180 == 360, says="128.5°")
+    a(11, 2**1 == 2 and all(k + k - (k - 1) == k + 1 for k in N) and all(F(2) ** k * F(2) ** k / F(2) ** (k - 1) == F(2) ** (k + 1) for k in range(0, 12)), says="a^{-1}")
+    grow = lambda n: n + n * (n - 1) * (n - 2) // 6
+    a(12, [R(n) for n in range(1, 11)] == [1, 2, 4, 8, 16, 31, 57, 99, 163, 256] and all(R(n) == 1 + n * (n - 1) // 2 + n * (n - 1) * (n - 2) * (n - 3) // 24 for n in N) and [grow(n) for n in range(1, 7)] == [1, 2, 4, 8, 15, 26] and all(sum((i - 1) * (n - i) + 1 for i in range(1, n + 1)) == grow(n) == R(n + 1) - R(n) for n in N) and [grow(n) == R(n) for n in range(1, 6)] == [True, True, True, True, False] and 1 + 45 + 210 == 256 == 2**8 and 31 + 26 == 57, says="R(10) = 1 + 45 + 210 = 256")
+    a(13, [(4**n - 1) // 3 for n in range(1, 5)] == [1, 5, 21, 85] and all(1 + 4 * (4**k - 1) // 3 == (4 ** (k + 1) - 1) // 3 for k in N) and all(_ltile_ok(s, (x, y)) for s in (2, 4, 8) for x in range(s) for y in range(s)) and _ltile_ok(16, (5, 11)) and 63 // 3 == 21, says="21 for 8 by 8")
+    # the paper and the program
+    def divide(x, y):
+        r, q, trace = x, 0, [(x, 0)]
+        while y <= r:
+            r, q = r - y, q + 1
+            trace.append((r, q))
+        return trace
+
+    a("paper", divide(17, 5) == [(17, 0), (12, 1), (7, 2), (2, 3)] and 17 == 2 + 5 * 3 and all(x == r + y * q for x in range(40) for y in range(1, 9) for r, q in divide(x, y)) and all(0 <= divide(x, y)[-1][0] < y and len(divide(x, y)) - 1 <= x for x in range(40) for y in range(1, 9)), says="Quotient 3, remainder 2")
+    def pay(n):
+        base = {8: (1, 1), 9: (3, 0), 10: (0, 2)}
+        if n in base:
+            return base[n]
+        t, f = pay(n - 3)
+        return t + 1, f
+
+    a("program", 2**10 - 1 == 1023 and pay(47) == (14, 1) and all(3 * pay(n)[0] + 5 * pay(n)[1] == n for n in range(8, 200)), says="(14, 1)")

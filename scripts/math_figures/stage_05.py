@@ -793,3 +793,259 @@ def _():
     ax.label(150, 0.86, "factor 0.99: all the weights add up to 100", "path", 13, anchor="start", bold=True)
     ax.label(150, 0.74, "factor 0.9: they add up to 10", "compare", 13, anchor="start", bold=True)
     return f
+
+
+# ---------------------------------------------------------------- lesson 5.5
+
+
+@figure("ind-circle")
+def _():
+    f = Fig(660, 240, "Three circles. On the first, 4 points are joined in pairs by straight lines, which cut the disc into 8 regions. On the second, 5 points give 16 regions. On the third, 6 points give 31 regions, one less than the 32 that the pattern 1, 2, 4, 8, 16 promises.")
+    sets = [([20, 110, 205, 290], "4 points: 8 regions"), ([-90, -18, 54, 126, 198], "5 points: 16 regions"), ([8, 70, 128, 197, 251, 322], "6 points: 31, not 32")]
+    for i, (angles, label) in enumerate(sets):
+        cx, cy, r = 112 + i * 218, 104, 84
+        f.circle(cx, cy, r, "ink", "path", 1.6)
+        pts = [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in angles]
+        for a in range(len(pts)):
+            for b in range(a + 1, len(pts)):
+                f.line(pts[a][0], pts[a][1], pts[b][0], pts[b][1], "path", 1.3)
+        for px, py in pts:
+            f.dot(px, py, "ink", 4)
+        f.text(cx, 222, label, "warn" if i == 2 else "ink", 13.5, bold=True)
+    return f
+
+
+def _domino(f, x, y, w, h, tilt, fill):
+    """An upright block on the ground at (x, y), tipped to the right by tilt degrees."""
+    px, py = x + w, y
+    c, s = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+    pts = []
+    for ax_, ay in [(x, y), (x + w, y), (x + w, y - h), (x, y - h)]:
+        dx, dy = ax_ - px, ay - py
+        pts.append((px + dx * c - dy * s, py + dx * s + dy * c))
+    f.poly(pts, "ink", fill, 1.5, closed=True)
+
+
+@figure("ind-dominoes")
+def _():
+    f = Fig(660, 250, "A row of upright dominoes. The first one is tipping over and leans on the second, which has begun to tip as well. Below the row stands a chain of boxes: P of 1, P of 2, P of 3, and so on to P of k and P of k plus 1, with an arrow from each box to the next. The first box is marked as the base case, and the arrows are marked as the step.")
+    y, w, h, gap = 118, 13, 72, 56
+    tilts = [50, 30, 12, 0, 0, 0, 0, 0, 0]
+    for i, t in enumerate(tilts):
+        _domino(f, 52 + i * gap, y, w, h, t, "compare" if i == 0 else "path")
+    f.line(30, y, 600, y, "ink", 1.6)
+    f.text(608, y - 30, "…", "ink", 20, "start")
+    f.text(52, 26, "the first one falls", "compare", 13, "start", bold=True)
+    f.text(250, 26, "each one that falls knocks over the next", "path", 13, "start", bold=True)
+    names = ["P(1)", "P(2)", "P(3)", "…", "P(k)", "P(k+1)", "…"]
+    xs = [70, 160, 250, 328, 406, 506, 590]
+    for i, (name, x) in enumerate(zip(names, xs)):
+        if name != "…":
+            wide = 70 if name == "P(k+1)" else 56
+            f.rect(x - wide / 2, 160, wide, 32, "compare" if i == 0 else "ink", "compare" if i == 0 else None, 1.4, r=6)
+        f.text(x, 177, name, "ink", 14)
+        if i < len(names) - 1:
+            a = x + (35 if name == "P(k+1)" else 28 if name != "…" else 14)
+            b = xs[i + 1] - (35 if names[i + 1] == "P(k+1)" else 28 if names[i + 1] != "…" else 14)
+            f.line(a + 3, 176, b - 3, 176, "path", 1.8, arrow=True)
+    f.text(70, 216, "base case", "compare", 12.5, bold=True)
+    f.text(456, 216, "the step: if P(k), then P(k+1)", "path", 12.5, bold=True)
+    return f
+
+
+@figure("ind-powers")
+def _():
+    f = Fig(660, 300, "Two rows of points over n from 1 to 6. The points of 2 to the power n are 2, 4, 8, 16, 32, 64. The points of n squared are 1, 4, 9, 16, 25, 36. The two agree at n = 2 and at n = 4. At n = 3 the square is ahead, 9 against 8. From n = 5 on the power of 2 is ahead and pulls away.")
+    ax = Axes(f, (64, 26, 540, 230), (0, 6.6), (0, 70), grid=(1, 10), ticks=(1, 10), xname="", yname="")
+    f.text(604, 288, "n", "ink", 13, "end")
+    pw = [(k, 2**k) for k in range(1, 7)]
+    sq = [(k, k * k) for k in range(1, 7)]
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in sq], "compare", None, 1.4)
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in pw], "path", None, 1.4)
+    for a, b in sq:
+        ax.dot(a, b, "compare")
+    for a, b in pw:
+        ax.dot(a, b, "path")
+    ax.label(6, 64, "2ⁿ", "path", 15, anchor="end", dx=-12, bold=True)
+    ax.label(6, 36, "n²", "compare", 15, anchor="end", dx=-12, dy=-6, bold=True)
+    ax.label(3, 9, "n = 3: 9 against 8", "ink", 12.5, anchor="end", dx=-8, dy=-16)
+    ax.label(4, 16, "equal at 2 and 4", "ink", 12.5, anchor="start", dx=2, dy=22)
+    ax.label(5, 32, "from 5 on, 2ⁿ is ahead", "ink", 12.5, anchor="end", dx=-12, dy=-10)
+    return f
+
+
+@figure("ind-lines")
+def _():
+    f = Fig(660, 290, "A rectangle crossed by three straight lines, no two of them parallel and no three through one point. They cut it into 7 regions. A fourth line, drawn dashed, crosses each of the three old lines once. The three crossing points cut the new line into four pieces, and each piece splits one old region in two.")
+    x0, y0, x1, y1 = 40, 30, 400, 250
+    f.rect(x0, y0, x1 - x0, y1 - y0, "muted", "path", 1.2)
+    f.line(40, 80, 400, 210, "ink", 2)
+    f.line(40, 220, 400, 60, "ink", 2)
+    f.line(120, 30, 230, 250, "ink", 2)
+    new = lambda x: 185 + 0.05 * (x - 40)
+    f.line(40, new(40), 400, new(400), "compare", 2.6, dash=True)
+    for x in (110.8, 201.5, 377.5):
+        f.dot(x, new(x), "compare", 5)
+    for x, label in ((72, "1"), (156, "2"), (290, "3"), (390, "4")):
+        f.text(x, new(x) - 10, label, "compare", 13, bold=True)
+    lines = [("3 lines: 7 regions", True, "ink"), ("", False, "ink"), ("The 4th line crosses the", False, "ink"), ("3 old lines in 3 points.", False, "ink"), ("The points cut it into", False, "ink"), ("4 pieces, and each piece", False, "ink"), ("splits one region in two.", False, "ink"), ("", False, "ink"), ("7 + 4 = 11 regions", True, "compare")]
+    for i, (s, bold, col) in enumerate(lines):
+        f.text(430, 60 + 22 * i, s, col, 13.5, "start", bold=bold)
+    return f
+
+
+def _pegs(f, x, y, stacks):
+    """Three pegs on a base at (x, y). stacks: for each peg a list of disc sizes, bottom first."""
+    f.line(x, y, x + 190, y, "ink", 2)
+    for p in range(3):
+        px = x + 32 + p * 63
+        f.line(px, y, px, y - 72, "ink", 2.4)
+        for level, size in enumerate(stacks[p]):
+            wide = 14 + 11 * size
+            f.rect(px - wide / 2, y - 13 * (level + 1), wide, 12, "ink", "compare" if size == 4 else "path", 1.2, r=3)
+
+
+@figure("ind-hanoi")
+def _():
+    f = Fig(660, 240, "Three drawings of three pegs. In the first, the largest disc is alone on the left peg, and the three smaller discs are stacked on the middle peg. In the second, the largest disc has moved to the right peg. In the third, the three smaller discs are stacked on top of the largest disc on the right peg.")
+    states = [([4], [3, 2, 1], []), ([], [3, 2, 1], [4]), ([], [], [4, 3, 2, 1])]
+    notes = [("1. Move the k smaller discs", "to the spare peg: 2ᵏ − 1 moves"), ("2. Move the largest disc:", "1 move"), ("3. Move the k discs", "on top of it: 2ᵏ − 1 moves")]
+    for i, (state, (l1, l2)) in enumerate(zip(states, notes)):
+        x = 22 + i * 216
+        _pegs(f, x, 130, state)
+        f.text(x + 95, 164, l1, "ink", 12.5)
+        f.text(x + 95, 182, l2, "ink", 12.5, bold=True)
+    f.text(330, 224, "together: (2ᵏ − 1) + 1 + (2ᵏ − 1) = 2ᵏ⁺¹ − 1 moves", "compare", 14, bold=True)
+    f.text(22, 26, "k + 1 discs, shown for k = 3", "muted", 12.5, "start")
+    return f
+
+
+@figure("ind-horses")
+def _():
+    f = Fig(660, 270, "Two rows of numbered circles that stand for horses. The upper row has five horses. A bracket above marks horses 1 to 4 as one group, a bracket below marks horses 2 to 5 as another group, and horses 2, 3 and 4 lie in both. The lower row has two horses. The bracket above marks horse 1 alone, the bracket below marks horse 2 alone, and no horse lies in both groups.")
+    y = 82
+    for i in range(5):
+        both = 1 <= i <= 3
+        f.circle(70 + i * 62, y, 21, "ink", "compare" if both else "path", 1.5)
+        f.text(70 + i * 62, y + 1, str(i + 1), "ink", 14, bold=True)
+    f.brace(46, 280, y - 30, "the first 4: one colour", "path", False, 12.5)
+    f.brace(108, 342, y + 30, "the last 4: one colour", "path", True, 12.5)
+    f.text(376, y - 16, "5 horses: horses 2, 3 and 4", "ink", 13, "start", bold=True)
+    f.text(376, y + 4, "are in both groups. They tie", "ink", 13, "start")
+    f.text(376, y + 24, "the two colours together.", "ink", 13, "start")
+    y = 204
+    for i in range(2):
+        f.circle(70 + i * 62, y, 21, "ink", "path", 1.5)
+        f.text(70 + i * 62, y + 1, str(i + 1), "ink", 14, bold=True)
+    f.brace(46, 94, y - 30, "the first 1", "path", False, 12.5)
+    f.brace(108, 156, y + 30, "the last 1", "path", True, 12.5)
+    f.text(376, y - 16, "2 horses: no horse is in both", "warn", 13, "start", bold=True)
+    f.text(376, y + 4, "groups. Nothing ties the two", "ink", 13, "start")
+    f.text(376, y + 24, "colours together.", "ink", 13, "start")
+    return f
+
+
+@figure("ind-stamps")
+def _():
+    f = Fig(660, 200, "A row of boxes for the amounts 8 to 16 cents. Under each stands a way to pay it with stamps of 3 and 5 cents: 8 is 3 plus 5, 9 is three threes, 10 is two fives. These three are marked as base cases. Curved arrows lead from each amount to the amount 3 cents higher: from 8 to 11, from 9 to 12, from 10 to 13, and so on.")
+    x0, w, y = 34, 66, 88
+    pay = ["3+5", "3+3+3", "5+5", "8 + 3", "9 + 3", "10 + 3", "11 + 3", "12 + 3", "13 + 3"]
+    for i in range(9):
+        base = i < 3
+        _cell(f, x0 + i * w, y, w, 34, str(8 + i), "ink", "compare" if base else "path", 15, True, "ink")
+        f.text(x0 + i * w + w / 2, y + 54, pay[i], "compare" if base else "ink", 12.5, bold=base)
+    for i in range(6):
+        xa, xb = x0 + i * w + w / 2, x0 + (i + 3) * w + w / 2
+        lift = 34 + 8 * (i % 3)
+        f.poly([(xa + (xb - xa) * t / 20, y - 4 - lift * math.sin(math.pi * t / 20)) for t in range(21)], "path", None, 1.3)
+        f.head(xb - 4, y - 14, xb, y - 3, "path")
+    f.text(x0 + 1.5 * w, y + 80, "three base cases", "compare", 12.5, bold=True)
+    f.text(x0 + 6 * w, y + 80, "every later amount: an amount 3 lower, plus a 3", "ink", 12.5)
+    return f
+
+
+def _ltiles(size, hole):
+    """Tile a size-by-size board without the square hole with L-shaped pieces. Returns (level, cells) pairs."""
+    out = []
+
+    def go(x, y, s, hx, hy):
+        if s == 1:
+            return
+        half = s // 2
+        mids = [(x + half - 1, y + half - 1), (x + half, y + half - 1), (x + half - 1, y + half), (x + half, y + half)]
+        corners = [(x, y), (x + half, y), (x, y + half), (x + half, y + half)]
+        piece = []
+        for (qx, qy), (mx, my) in zip(corners, mids):
+            if qx <= hx < qx + half and qy <= hy < qy + half:
+                go(qx, qy, half, hx, hy)
+            else:
+                piece.append((mx, my))
+                go(qx, qy, half, mx, my)
+        out.append((s, piece))
+
+    go(0, 0, size, hole[0], hole[1])
+    return out
+
+
+def _board(f, x0, y0, c, size, hole, pieces, quads):
+    owner = {}
+    fills = {8: "compare", 4: "active", 2: "path"}
+    for idx, (level, cells) in enumerate(pieces):
+        for cell in cells:
+            owner[cell] = idx
+            f.rect(x0 + cell[0] * c, y0 + cell[1] * c, c, c, "muted", fills[level], 0.6)
+    for i in range(size):
+        for j in range(size):
+            if (i, j) not in owner and (i, j) != hole:
+                f.rect(x0 + i * c, y0 + j * c, c, c, "muted", None, 0.6)
+    hx, hy = x0 + hole[0] * c, y0 + hole[1] * c
+    f.rect(hx, hy, c, c, "ink", "ink", 1.6)
+    f.line(hx + 4, hy + 4, hx + c - 4, hy + c - 4, "ink", 1.8)
+    f.line(hx + c - 4, hy + 4, hx + 4, hy + c - 4, "ink", 1.8)
+    for i in range(size):
+        for j in range(size):
+            me = owner.get((i, j), -1 if (i, j) != hole else -2)
+            if i + 1 < size:
+                other = owner.get((i + 1, j), -1 if (i + 1, j) != hole else -2)
+                if me != other and (me >= 0 or other >= 0):
+                    f.line(x0 + (i + 1) * c, y0 + j * c, x0 + (i + 1) * c, y0 + (j + 1) * c, "ink", 1.8)
+            if j + 1 < size:
+                other = owner.get((i, j + 1), -1 if (i, j + 1) != hole else -2)
+                if me != other and (me >= 0 or other >= 0):
+                    f.line(x0 + i * c, y0 + (j + 1) * c, x0 + (i + 1) * c, y0 + (j + 1) * c, "ink", 1.8)
+    f.rect(x0, y0, size * c, size * c, "ink", None, 2)
+    if quads:
+        f.line(x0 + size * c / 2, y0, x0 + size * c / 2, y0 + size * c, "ink", 1.4, dash=True)
+        f.line(x0, y0 + size * c / 2, x0 + size * c, y0 + size * c / 2, "ink", 1.4, dash=True)
+
+
+@figure("ind-ltile")
+def _():
+    f = Fig(660, 300, "Two boards of 8 by 8 squares, each with the same one square missing. On the left board, dashed lines cut the board into four quarters of 4 by 4, and one L-shaped piece of three squares lies at the centre so that it covers one square of each quarter that has no missing square. On the right board the whole board is covered by 21 L-shaped pieces.")
+    hole = (5, 2)
+    pieces = _ltiles(8, hole)
+    centre = [p for p in pieces if p[0] == 8]
+    _board(f, 34, 34, 27, 8, hole, centre, True)
+    _board(f, 410, 34, 27, 8, hole, pieces, False)
+    f.text(34 + 108, 276, "one piece at the centre", "ink", 13, bold=True)
+    f.text(410 + 108, 276, "the same again in every quarter", "ink", 13, bold=True)
+    f.line(270, 142, 392, 142, "ink", 1.8, arrow=True)
+    f.text(331, 120, "each quarter now", "ink", 12.5)
+    f.text(331, 166, "lacks one square", "ink", 12.5)
+    return f
+
+
+@figure("ind-polygon")
+def _():
+    f = Fig(660, 250, "A polygon with seven corners. A dashed line joins two corners that are next but one to each other and cuts off a triangle, which is shaded. What is left is a polygon with six corners.")
+    pts = [(150, 36), (252, 60), (296, 142), (240, 214), (120, 220), (52, 150), (68, 72)]
+    f.poly(pts, "ink", "path", 2, closed=True)
+    f.poly([pts[1], pts[2], pts[3]], "ink", "compare", 2, closed=False)
+    f.line(pts[1][0], pts[1][1], pts[3][0], pts[3][1], "ink", 1.8, dash=True)
+    for px, py in pts:
+        f.dot(px, py, "ink", 4)
+    f.text(150, 138, "k corners", "ink", 14, bold=True)
+    lines = [("A polygon with k + 1 corners is a polygon", False), ("with k corners and the triangle that the", False), ("dashed line cuts off.", False), ("", False), ("angles: (k − 2) · 180° + 180°", True), ("= ((k + 1) − 2) · 180°", True)]
+    for i, (s, bold) in enumerate(lines):
+        f.text(350, 84 + 24 * i, s, "ink", 13.5, "start", bold=bold)
+    return f

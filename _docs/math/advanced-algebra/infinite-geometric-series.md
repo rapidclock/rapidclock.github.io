@@ -8,7 +8,7 @@ prereqs:
   - /math/advanced-algebra/sums-worth-knowing/
   - /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/induction/
 ---
 
 ## The problem
