@@ -254,3 +254,87 @@ def _():
     ax.label(10, 12 * math.exp(-5), "after 10 s: 0.08 V", "path", 12.5, anchor="end", dx=6, dy=-12)
     ax.label(2.4, -2.2, "the line 12 − 6*t*", "warn", 12.5, anchor="start", dx=10, dy=4)
     return f
+
+
+# -- 4.3 logarithms -------------------------------------------------------------
+
+
+@figure("log-mirror")
+def _():
+    f = Fig(660, 440, "Two curves and a dashed diagonal line. The curve of 2 to the power x passes through 0 and 1, 1 and 2, 2 and 4, 3 and 8. The curve of the logarithm to base 2 passes through 1 and 0, 2 and 1, 4 and 2, 8 and 3. Each is the mirror image of the other in the diagonal.")
+    ax = Axes(f, (110, 20, 420, 380), (-2.4, 9), (-2.4, 9), grid=1, ticks=2, xname="", yname="")
+    ax.seg(-2.2, -2.2, 8.8, 8.8, "muted", 1.4, dash=True)
+    ax.plot(lambda x: 2**x, "compare", 2.6, domain=(-2.4, 3.17))
+    ax.plot(lambda x: math.log2(x), "path", 2.8, domain=(0.19, 9))
+    for x, y in ((0, 1), (1, 2), (2, 4), (3, 8)):
+        ax.dot(x, y, "compare")
+        ax.dot(y, x, "path")
+        ax.seg(x, y, y, x, "muted", 1.0, dash=True)
+    ax.label(3, 8, "(3, 8)", "compare", 12.5, anchor="end", dx=-9, dy=2)
+    ax.label(8, 3, "(8, 3)", "path", 12.5, anchor="middle", dx=0, dy=20)
+    ax.label(1.9, 6.4, "2 to the power *x*", "compare", 13, anchor="end", dx=-12, dy=0, bold=True)
+    ax.label(6.2, 2.1, "log to base 2 of *x*", "path", 13, anchor="middle", dx=10, dy=24, bold=True)
+    ax.label(7.2, 7.2, "the line *y* = *x*", "muted", 12.5, anchor="start", dx=6, dy=10)
+    return f
+
+
+@figure("log-three-bases")
+def _():
+    f = Fig(660, 360, "The graphs of the logarithm to base 2, the natural logarithm and the logarithm to base 10, for inputs from just above 0 to 11. There is no graph at or left of 0. All three pass through the point 1, 0. Left of it they are negative and fall steeply along the vertical axis. Right of it they are positive and rise ever more slowly. The base 2 curve reaches the height 1 at 2, the natural logarithm at e, and the base 10 curve at 10.")
+    ax = Axes(f, (70, 20, 540, 300), (-0.6, 11.2), (-3.2, 3.8), grid=(1, 1), ticks=(1, 1), xname="*x*", yname="")
+    ax.seg(0, 1, 11.2, 1, "muted", 1.2, dash=True)
+    for fn, col, w in ((math.log2, "done", 2.2), (math.log, "path", 2.8), (math.log10, "compare", 2.2)):
+        ax.plot(fn, col, w, domain=(0.02, 11.2), samples=900)
+    ax.dot(1, 0, "ink")
+    for x, col in ((2, "done"), (math.e, "path"), (10, "compare")):
+        ax.dot(x, 1, col)
+    ax.label(10.9, math.log2(10.9), "base 2", "done", 13, anchor="end", dx=-4, dy=-10, bold=True)
+    ax.label(10.9, math.log(10.9), "base *e*: ln", "path", 13, anchor="end", dx=-4, dy=-10, bold=True)
+    ax.label(8.2, math.log10(8.2), "base 10", "compare", 13, anchor="end", dx=0, dy=20, bold=True)
+    ax.label(1, 0, "(1, 0)", "ink", 12.5, anchor="start", dx=10, dy=36)
+    ax.label(4.2, -2.3, "inputs between 0 and 1: negative", "muted", 12.5, anchor="start")
+    ax.seg(4.1, -2.2, 0.75, -1.2, "muted", 1.0)
+    ax.label(0.3, 3.3, "no logarithm for *x* ≤ 0", "warn", 12.5, anchor="start")
+    return f
+
+
+@figure("log-ladder")
+def _():
+    f = Fig(660, 200, "Two rows of numbers joined by vertical lines. The top row is 0.01, 0.1, 1, 10, 100, 1,000, 10,000, and each step to the right multiplies by 10. The bottom row is minus 2, minus 1, 0, 1, 2, 3, 4, and each step to the right adds 1.")
+    tops = ("0.01", "0.1", "1", "10", "100", "1,000", "10,000")
+    xs = [86 + i * 82 for i in range(7)]
+    y1, y2 = 62, 142
+    f.text(20, y1 + 5, "*y*", "path", 14, "start", bold=True)
+    f.text(20, y2 + 5, "log", "done", 13, "start", bold=True)
+    for i, x in enumerate(xs):
+        f.text(x, y1 + 5, tops[i], "path", 14.5, bold=True)
+        f.text(x, y2 + 5, show(i - 2), "done", 14.5, bold=True)
+        f.line(x, y1 + 14, x, y2 - 14, "muted", 1.2, dash=True)
+        if i < 6:
+            f.line(x + 24, y1 - 18, xs[i + 1] - 24, y1 - 18, "path", 1.5, arrow=True)
+            f.text((x + xs[i + 1]) / 2, y1 - 26, "× 10", "path", 12)
+            f.line(x + 24, y2 + 24, xs[i + 1] - 24, y2 + 24, "done", 1.5, arrow=True)
+            f.text((x + xs[i + 1]) / 2, y2 + 42, "+ 1", "done", 12)
+    return f
+
+
+@figure("log-bracket")
+def _():
+    f = Fig(660, 170, "A scale marked with the powers of ten from 1 to 100,000, evenly spaced and labelled below with their exponents 0 to 5. The number 4,700 sits between 1,000 and 10,000, about two thirds of the way along, at the exponent 3.67.")
+    x0, step, y = 60, 108, 78
+    f.line(x0 - 20, y, x0 + 5 * step + 30, y, "ink", 1.6, arrow=True)
+    names = ("1", "10", "100", "1,000", "10,000", "100,000")
+    for k in range(6):
+        x = x0 + k * step
+        f.line(x, y - 7, x, y + 7, "ink", 1.6)
+        f.text(x, y - 16, names[k], "ink", 13.5, bold=True)
+        f.text(x, y + 28, f"10^{k}".replace("^0", "⁰").replace("^1", "¹").replace("^2", "²").replace("^3", "³").replace("^4", "⁴").replace("^5", "⁵"), "muted", 13)
+        f.text(x, y + 50, str(k), "done", 14, bold=True)
+    f.text(x0 - 34, y + 54, "log", "done", 12.5, "end")
+    xv = x0 + math.log10(4700) * step
+    f.dot(xv, y, "path", 5)
+    f.line(xv, y - 10, xv, y - 34, "path", 1.4)
+    f.text(xv, y - 42, "4,700", "path", 14, bold=True)
+    f.line(xv, y + 10, xv, y + 62, "path", 1.2, dash=True)
+    f.text(xv, y + 80, "3.67", "path", 14, bold=True)
+    return f

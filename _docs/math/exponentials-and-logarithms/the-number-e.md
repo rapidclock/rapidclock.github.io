@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/exponentials-and-logarithms/exponential-growth-and-decay/
 next:
-  - /math/exponentials-and-logarithms/
+  - /math/exponentials-and-logarithms/logarithms/
 ---
 
 ## The problem
