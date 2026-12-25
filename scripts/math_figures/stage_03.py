@@ -1517,3 +1517,48 @@ def _():
         ax.dot(x, y, "done")
         ax.label(x, y, label, "done", 12.5, anchor="end" if x == 48 else "start", dx=10 if x == 48 else 12, dy=24 if x == 48 else -4, bold=True)
     return f
+
+
+# -- mixed practice -----------------------------------------------------------
+
+
+@figure("mix3-bikes")
+def _():
+    f = Fig(660, 330, "The number of bikes at a station against the time of day, from 6 to 19 hours. The graph falls in a straight line from 20 bikes at 6 to 2 bikes at 9, stays at 2 until 11, jumps to 16 at 11, stays at 16 until 13, falls in a straight line to 10 at 16 and rises in a straight line to 22 at 19. At 11 there is a hollow dot at 2 and a filled dot at 16.")
+    ax = Axes(f, (70, 34, 540, 236), (6, 19.6), (0, 25), grid=(1, 2), ticks=(1, 4), xname="", yname="")
+    f.text(610, 318, "time of day, in hours", "ink", 12.5, "end")
+    f.text(82, 20, "bikes at the station", "ink", 12.5, "start")
+    pts = [(6, 20), (9, 2), (11, 2)]
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        ax.seg(x1, y1, x2, y2, "path", 2.8)
+    pts = [(11, 16), (13, 16), (16, 10), (19, 22)]
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        ax.seg(x1, y1, x2, y2, "path", 2.8)
+    ax.seg(11, 2, 11, 16, "muted", 1.2, dash=True)
+    ax.dot(11, 2, "path", hollow=True)
+    ax.dot(11, 16, "path")
+    ax.dot(6, 20, "path")
+    ax.dot(19, 22, "path")
+    return f
+
+
+@figure("mix3-match")
+def _():
+    f = Fig(660, 210, "Four small graphs on grids of unit squares. Graph A is a smooth curve through the origin that rises to a hill at minus 1 with the height 2, falls to a valley at 1 with the height minus 2 and rises again. Graph B has two branches on either side of a dashed vertical line at 1 and approaches a dashed horizontal line at the height 1; the left branch passes through minus 1 on the horizontal axis. Graph C is a V with its corner at the point 1, minus 2. Graph D is a single smooth hump with its top at the height 3 above the origin; it stays above the horizontal axis and flattens towards it on both sides.")
+    names = ["A", "B", "C", "D"]
+    for i, name in enumerate(names):
+        ax = Axes(f, (12 + 162 * i, 20, 150, 150), (-4, 4), (-4, 4), grid=1, ticks=0, xname="", yname="", tick_labels=False)
+        f.text(16 + 162 * i, 194, name, "ink", 15, "start", bold=True)
+        if name == "A":
+            ax.plot(lambda x: x**3 - 3 * x, "path", 2.6, domain=(-2.19, 2.19), samples=300)
+        elif name == "B":
+            ax.seg(1, -4, 1, 4, "muted", 1.3, dash=True)
+            ax.seg(-4, 1, 4, 1, "muted", 1.3, dash=True)
+            ax.plot(lambda x: (x + 1) / (x - 1), "path", 2.6, domain=(-4, 0.6), samples=300)
+            ax.plot(lambda x: (x + 1) / (x - 1), "path", 2.6, domain=(1.667, 4), samples=300)
+        elif name == "C":
+            ax.seg(-4, 3, 1, -2, "path", 2.6)
+            ax.seg(1, -2, 4, 1, "path", 2.6)
+        else:
+            ax.plot(lambda x: 3 / (x * x + 1), "path", 2.6, samples=300)
+    return f

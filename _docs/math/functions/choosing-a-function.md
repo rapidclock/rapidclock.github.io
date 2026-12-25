@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/functions/functions-in-pieces/
 next:
-  - /math/functions/
+  - /math/functions/mixed-practice/
 ---
 
 ## The problem

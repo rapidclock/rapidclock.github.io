@@ -875,3 +875,173 @@ def choosing(a):
         says=["1,398, 1,412.5, 1,414, 1,411.5, 1,406 and 1,410.75", "0, 0.31, 0.50, 0.56, 0.50 and 1.06", "−0.21, 0.11, 0.18, 0.14, −0.13 and 0.22"],
     )
     a("code", rounds_to(float(sum(prod) / 6), "1408.8"), says=["[76, 148, 244, 364] [72, 96, 120]", "1408.8 [-0.22, 0.09, 0.16, 0.11, -0.17, 0.16]"])
+
+
+@page(S + "mixed-practice/")
+def mixed3(a):
+    fl, ce = math.floor, math.ceil
+    d, r = _diffs, _ratios
+    rate = lambda n: F(30 + n, 100 + n)  # noqa: E731
+    a(1, rate(40) == F(1, 2) and rate(600) == F(9, 10) and rate(0) == F(3, 10) and all(rate(n) < 1 for n in range(0, 5000, 7)) and F(30, 100 + 10**6) < F(1, 10**4), says="(b) 40 throws for 50%, and 600 throws for 90%")
+    f2 = lambda x: x * x - 3 * x  # noqa: E731
+    xs = [F(k, 4) for k in range(-20, 21)]
+    a(
+        2,
+        f2(-2) == 10 and all(f2(t + 1) == t * t - t - 2 for t in xs) and all(f2(2 * x) == 4 * x * x - 6 * x and ((f2(2 * x) == 2 * f2(x)) == (x == 0)) for x in xs)
+        and all((f2(x + h) - f2(x)) / h == 2 * x + h - 3 for x in xs for h in (F(1, 10), F(-1, 3), 2)) and f2(F("4.1")) == F("4.51") and (f2(F("4.1")) - f2(4)) / F(1, 10) == F("5.1"),
+        says="(d) $$2x + h - 3$$. (e) 5.1 both ways",
+    )
+    row = lambda n: (n - 1) // 24 + 1  # noqa: E731
+    place = lambda n: (n - 1) % 24 + 1  # noqa: E731
+    a(
+        3,
+        (row(157), place(157)) == (7, 13) and (row(144), place(144)) == (6, 24) and 157 == 6 * 24 + 13 and all(row(n) == ce(F(n, 24)) and 24 * (row(n) - 1) + place(n) == n and 1 <= place(n) <= 24 for n in range(1, 301))
+        and row(300) == 13 and place(300) == 12 and (row(1), place(1), row(24), place(24), row(25), place(25)) == (1, 1, 1, 24, 2, 1),
+        says="(a) Row 7, place 13. (b) Row 6, place 24",
+    )
+    g4 = lambda x: 6 - 3 * math.sqrt(x + 4)  # noqa: E731
+    a(4, g4(-4) == 6 and g4(0) == 0 and close(g4(5), -3) and close(18 - 3 * math.sqrt(0 + 4), 12) and all(g4(x) <= 6 for x in (-4, -3, 0, 12, 96)), says="(a) $$y = 6 - 3\\sqrt{x + 4}$$")
+    strings = [(65, 110), (52, F("137.5")), (44, F("162.5")), (F("32.5"), 220), (26, 275)]
+    a(
+        5,
+        r([F(1, 10), F(2, 10), F(4, 10), F(8, 10), F(16, 10)]) == [2] * 4 and F(1, 10) * 2**10 == F("102.4") and all(length * hz == 7150 for length, hz in strings) and rounds_to(7150 / 330, "21.7")
+        and [F(6, 10) * v * v for v in (10, 20, 30, 40)] == [60, 240, 540, 960] and F(6, 10) * 25**2 == 375 and F(6, 10) * 50**2 == 1500,
+        says="with 375 N at 25 m/s and 1,500 N at 50 m/s",
+    )
+    f6 = lambda x: F(2 * x + 3) / F(x - 1)  # noqa: E731
+    i6 = lambda x: F(x + 3) / F(x - 2)  # noqa: E731
+    a(
+        6,
+        f6(4) == F(11, 3) and i6(F(11, 3)) == 4 and i6(5) == F(8, 3) and f6(F(8, 3)) == 5 and all(i6(f6(x)) == x for x in xs if x != 1) and all(f6(i6(x)) == x for x in xs if x != 2) and all(f6(x) != 2 for x in xs if x != 1),
+        says="(d) No input gives 2",
+    )
+
+    def bikes(t):
+        t = F(t)
+        if t <= 9:
+            return 20 - 6 * (t - 6)
+        if t < 11:
+            return F(2)
+        if t <= 13:
+            return F(16)
+        if t <= 16:
+            return 16 - 2 * (t - 13)
+        return 10 + 4 * (t - 16)
+
+    ts = [F(k, 60) for k in range(6 * 60, 19 * 60 + 1)]
+    a(
+        7,
+        (bikes(8), bikes(14), bikes(11), bikes(19), bikes(9)) == (8, 14, 16, 22, 2) and (bikes(9) - bikes(6)) / 3 == -6 and (bikes(19) - bikes(16)) / 3 == 4 and rounds_to(float((bikes(19) - bikes(6)) / 13), "0.15")
+        and [t for t in ts if bikes(t) == 10] == [F(23, 3), 16] and F(23, 3) == 7 + F(40, 60) and 16 - 2 == 14,
+        says="(e) At 7:40 and at 16:00",
+    )
+    f8 = lambda x: 2 * x + 1  # noqa: E731
+    g8 = lambda x: x * x - 4  # noqa: E731
+    a(
+        8,
+        all(f8(g8(x)) == 2 * x * x - 7 and g8(f8(x)) == 4 * x * x + 4 * x - 3 and f8(g8(x)) != g8(f8(x)) and g8(f8(x)) - f8(g8(x)) == 2 * ((x + 1) ** 2 + 1) for x in xs) and f8(g8(1)) == -5 and g8(f8(1)) == 5
+        and all(0 < 1 / math.sqrt(x * x + 1) <= 1 for x in (-50, -1, 0, 0.3, 7)),
+        says="(b) For no x",
+    )
+    p9 = lambda x: 2 * (x + 1) * (x - 2) * (x - 5)  # noqa: E731
+    a(9, p9(0) == 20 and p9(-1) == p9(2) == p9(5) == 0 and -(4 - 1) * (4 - 3) == -3 and all(x**4 + 1 >= 1 for x in xs) and [x for x in range(-9, 10) if (x - 1) ** 2 * (x - 3) == 0] == [1, 3], says="(a) true. (b) false. (c) true. (d) false. (e) true. (f) true")
+
+    def bill(x):
+        x = F(x)
+        return F(3, 2) * x if x <= 10 else 15 + F(5, 2) * (x - 10) if x <= 30 else 65 + 4 * (x - 30)
+
+    a(
+        10,
+        (bill(8), bill(24), bill(40), bill(10), bill(30)) == (12, 50, 105, 15, 65) and bill(F("31.25")) == 70 and F(105, 40) == F("2.625") and 40 * 4 == 160
+        and all(bill(x) == F(3, 2) * x + max(0, x - 10) + F(3, 2) * max(0, x - 30) for x in [F(k, 4) for k in range(0, 240)]),
+        says="(b) 12, 50 and 105. (c) 31.25 cubic metres",
+    )
+    a(11, (-3) ** 2 == 9 == 3**2 and len({x**3 for x in range(-20, 21)}) == 41, says="Of these only (f) has an inverse function")
+    chirp = [(60, F("12.8")), (90, F("17.0")), (120, F("21.0")), (150, F("25.3")), (180, F("29.4"))]
+    m12 = (chirp[4][1] - chirp[0][1]) / 120
+    T12 = lambda n: chirp[0][1] + m12 * (n - 60)  # noqa: E731
+    a(
+        12,
+        d([t for _, t in chirp]) == [F("4.2"), F("4.0"), F("4.3"), F("4.1")] and rounds_to(float(m12), "0.1383") and T12(0) == F("4.5") and [T12(n) for n in (90, 120, 150)] == [F("16.95"), F("21.1"), F("25.25")]
+        and [chirp[k][1] - T12(chirp[k][0]) for k in (1, 2, 3)] == [F("0.05"), F("-0.1"), F("0.05")] and round(float((20 - F("4.5")) / m12)) == 112 and rounds_to(4.5 + 0.1383 * 112, "20.0"),
+        says="(d) About 112",
+    )
+    r13 = lambda x: F(2 * x * x - 8) / F(x * x - x - 2)  # noqa: E731
+    dom13 = [x for x in [F(k, 8) for k in range(-80, 81)] if x not in (-1, 2)]
+    a(
+        13,
+        all(r13(x) == 2 * (x + 2) / (x + 1) for x in dom13) and F(2 * 4, 3) == F(8, 3) and r13(0) == 4 and r13(-2) == 0 and r13(-3) == 1 and r13(F(-3, 2)) == -2 and all(r13(x) != 2 for x in dom13)
+        and all((r13(x) > 0) == (x < -2 or x > -1) for x in dom13) and abs(r13(10**6) - 2) < F(1, 10**5),
+        says="(f) $$(-\\infty, -2) \\cup (-1, 2) \\cup (2, \\infty)$$",
+    )
+    a(14, 13 + 6 == 19 and F(1140, 60) == 19 and 21 - 2 == 19 and F(11, 10) * 800 == 880 and 800 + 50 == 850 and 1000 * 800 == 800000, says="(c) $$D(s + 6)$$: 800 at $$s = 13$$")
+    P15 = lambda p: -20 * p * p + 200 * p - 320  # noqa: E731
+    inv15 = lambda q: 5 - math.sqrt((180 - q) / 20)  # noqa: E731
+    a(
+        15,
+        (P15(2), P15(5), P15(8), P15(3), P15(7)) == (0, 180, 0, 100, 100) and all(P15(p) == -20 * (p - 5) ** 2 + 180 for p in xs) and close(inv15(135), 3.5) and P15(F(7, 2)) == 135 and close(inv15(0), 2) and close(inv15(180), 5)
+        and close(inv15(100), 3) and all(close(inv15(float(P15(p))), float(p)) for p in [F(k, 10) for k in range(20, 51)]),
+        says="(e) 3.50",
+    )
+    a(
+        16,
+        1 - 3 == -2 and F(0 + 1, 0 - 1) == -1 and abs(3 - 1) - 2 == 0 and F(3, 1 + 1) == F(3, 2) and rounds_to(3**0.5, "1.7") and abs(1 - 1) - 2 == -2 and (-1) ** 3 - 3 * (-1) == 2 and 3 * 2 - 2**3 < 0 < 2**3 - 3 * 2,
+        says="A is (1), B is (3), C is (5) and D is (7)",
+    )
+    A17 = lambda t: 30000 + 1200 * t  # noqa: E731
+    B17 = lambda t: 30000 * F(104, 100) ** t  # noqa: E731
+    a(
+        17,
+        [A17(t) for t in range(4)] == [30000, 31200, 32400, 33600] and [B17(t) for t in range(4)] == [30000, 31200, 32448, F("33745.92")] and A17(10) == 42000 and round(float(B17(10))) == 44407
+        and [round(float(B17(t)), 2) for t in (4, 5, 6, 7)] == [35095.76, 36499.59, 37959.57, 39477.95] and [round(float(B17(t) - A17(t)), 2) for t in (4, 5, 6, 7)] == [295.76, 499.59, 759.57, 1077.95]
+        and min(t for t in range(40) if B17(t) - A17(t) > 1000) == 7 and F(4, 100) * 31200 == 1248 and rounds_to(1.04**10, "1.48024"),
+        says="(d) In the year 7",
+    )
+    h18 = lambda x: 1 / F(x * x - 9)  # noqa: E731
+    k18 = lambda x: F(x - 3) / F(x * x - 9)  # noqa: E731
+    dom18 = [x for x in [F(k, 16) for k in range(-160, 161)] if x not in (-3, 3)]
+    a(
+        18,
+        all(h18(x) > 0 or h18(x) <= F(-1, 9) for x in dom18) and h18(0) == F(-1, 9) and all(k18(x) == 1 / (x + 3) and k18(x) not in (0, F(1, 6)) for x in dom18) and 6 - 2 * 3 == 0 and -20 + 9 == -11,
+        says="range all real numbers except 0 and $$\\frac{1}{6}$$",
+    )
+    T19 = lambda v: 100 * v - 50  # noqa: E731
+    H19 = lambda t: min(2000, max(0, 150 * (21 - t)))  # noqa: E731
+    vs = [F(k, 1000) for k in range(300, 901)]
+    a(
+        19,
+        (T19(F("0.30")), T19(F("0.90"))) == (-20, 40) and (H19(23), H19(15), H19(5)) == (0, 900, 2000) and F(2000, 150) == 13 + F(1, 3) and 21 - F(40, 3) == 7 + F(2, 3)
+        and all(H19(T19(v)) == min(2000, max(0, 10650 - 15000 * v)) and (H19(T19(v)) == 0) == (v >= F("0.71")) and (H19(T19(v)) == 2000) == (v <= F(8650, 15000)) for v in vs) and rounds_to(8650 / 15000, "0.577")
+        and H19(T19(F("0.65"))) == 900 and T19(F("0.71")) == 21 and rounds_to(float(T19(F("0.577"))), "7.7"),
+        says="(b) 0, 900 and 2,000 watts",
+    )
+    p20 = lambda x: -x * (x - 2) ** 2 * (x + 3)  # noqa: E731
+    a(
+        20,
+        (p20(-4), p20(-1), p20(1), p20(3)) == (-144, 18, -4, -18) and all((p20(x) >= 0) == (-3 <= x <= 0 or x == 2) for x in [F(k, 8) for k in range(-80, 81)]) and p20(10**3) < 0 and p20(-(10**3)) < 0,
+        says="(d) $$[-3, 0] \\cup \\{2\\}$$",
+    )
+    leap = lambda y: 1 if y % 400 == 0 else 0 if y % 100 == 0 else 1 if y % 4 == 0 else 0  # noqa: E731
+    a(
+        21,
+        [leap(y) for y in (1900, 2000, 2024, 2100)] == [0, 1, 1, 0] and sum(leap(y) for y in range(1901, 2101)) == 49 and 2100 // 4 - 1900 // 4 == 50 and 2100 // 100 - 1900 // 100 == 2 and 2100 // 400 - 1900 // 400 == 1
+        and all(sum(leap(y) for y in range(s, s + 400)) == 97 for s in (1, 1583, 1901, 2000)) and 365 + F(97, 400) == F("365.2425") and (2096 - 1904) // 4 + 1 == 49,
+        says="(c) 49. (d) 97 leap years, and 365.2425 days on average",
+    )
+    a(22, all((2 * x) ** 3 == 8 * x**3 and x**3 * 2 * x == 2 * x**4 for x in xs) and 1 + 1 == 2 and (-1) ** 2 + (-1) == 0 and (-2) ** 2 == 2**2, says="(c) Neither in general")
+    S23 = lambda n: F(n * (n + 1) * (2 * n + 1), 6)  # noqa: E731
+    counts = [1, 5, 14, 30, 55]
+    a(
+        23,
+        [S23(n) for n in range(1, 6)] == counts and d(counts) == [4, 9, 16, 25] and d(d(counts)) == [5, 7, 9] and d(d(d(counts))) == [2, 2] and [c - F(n**3, 3) for n, c in zip(range(1, 6), counts)] == [F(2, 3), F(7, 3), 5, F(26, 3), F(40, 3)]
+        and [c - F(n**3, 3) - F(n * n, 2) for n, c in zip(range(1, 6), counts)] == [F(n, 6) for n in range(1, 6)] and S23(8) == 204 == sum(k * k for k in range(1, 9)) and all(S23(n) - S23(n - 1) == n * n for n in range(1, 60))
+        and all(S23(n) == sum((n - k + 1) ** 2 for k in range(1, n + 1)) for n in range(1, 30)) and 9 + 4 + 1 == 14,
+        says="(c) 204",
+    )
+    W24 = lambda dd: F(60, dd + 10)  # noqa: E731
+    a(
+        24,
+        all(W24(dd) == 6 / (1 + F(dd, 10)) for dd in range(0, 60)) and (W24(0), W24(10), W24(20), W24(30)) == (6, 3, 2, F(3, 2)) and all(F(60) / W24(dd) - 10 == dd for dd in range(0, 60))
+        and (W24(20) - W24(30)) / (20 - 30) == F(-5, 100) and (W24(0) - W24(10)) / (0 - 10) == F(-3, 10) and F(3, 10) / F(5, 100) == 6 and 6 * (1 + F(30, 10)) == 24,
+        says="(c) $$d = \\frac{60}{W} - 10$$, and 20 m for 2 litres",
+    )
