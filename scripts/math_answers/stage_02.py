@@ -339,3 +339,62 @@ def direct_proof(a):
         says=["61{,}917{,}364{,}224 = 144^5", "95{,}800^4 + 217{,}519^4 + 414{,}560^4 = 422{,}481^4"],
     )
     a("code", all(k**5 % 10 == k % 10 for k in range(10_000)), says="`(27, 84, 110, 133, 144)`")
+
+
+@page(S + "contradiction-and-contrapositive/")
+def indirect(a):
+    table_rows = [(7, 5), (17, 12), (99, 70), (577, 408)]
+    a(
+        "problem",
+        [(p * p, 2 * q * q) for p, q in table_rows] == [(49, 50), (289, 288), (9801, 9800), (332929, 332928)]
+        and close(7 / 5, 1.4)
+        and close(49 / 25, 1.96)
+        and rounds_to(17 / 12, "1.41667")
+        and rounds_to(289 / 144, "2.00694")
+        and rounds_to(99 / 70, "1.4142857")
+        and rounds_to(9801 / 4900, "2.000204")
+        and rounds_to(577 / 408, "1.4142157")
+        and rounds_to(332929 / 166464, "2.000006")
+        and abs(99 / 70 - math.sqrt(2)) * 1000 < 0.1
+        and not any(math.isqrt(2 * q * q) ** 2 == 2 * q * q for q in range(1, 100_000)),
+    )
+    R = range(-40, 41)
+    a("step1", all((k * k) % 2 == 1 for k in R if k % 2) and all(k % 2 == 0 for k in R if (k * k) % 2 == 0))
+    lists = {(2, 3, 5): 31, (2, 3, 5, 7, 11, 13): 30031}
+    a("step5", all(math.prod(ps) + 1 == v for ps, v in lists.items()) and is_prime(31) and 59 * 509 == 30031 and is_prime(59) and is_prime(509) and all(30031 % p == 1 for p in (2, 3, 5, 7, 11, 13)), says="30{,}031 = 59 \\times 509")
+    a("E1", 7 * 10 == 70 and 0 + 0 + 3 + 41 + 22 + 6 + 4 == 76, says="has the total 76")
+    a("E2", all((k * k) % 3 == 1 for k in R if k % 3) and (16, 25) == (3 * 5 + 1, 3 * 8 + 1) and not any(p * p == 3 * q * q for q in range(1, 3000) for p in [math.isqrt(3 * q * q)]), says="q^2 = 3r^2")
+    a("E3", math.isqrt(4) == 2 and divides(4, 2 * 2) and not divides(4, 2), says="**Answer:** the line \"hence p is divisible by 4\"")
+    a(1, 8 * 10 == 80 <= 100 and all((m * k) % 2 == 1 for m in R if m % 2 for k in R if k % 2), says="(d) If m is odd and n is odd, then $$mn$$ is odd.")
+    a(2, all(k % 2 == 0 for k in R if (3 * k + 2) % 2 == 0) and 3 * 5 + 2 == 17 == 2 * (3 * 2 + 2) + 1, says="2\\,(3k + 2) + 1")
+    a.words(3, 11)
+    a(4, F(1, 1000) / 2 == F(1, 2000), says="Halving does not stay inside the integers")
+    a(5, rounds_to(1 + math.sqrt(2), "2.41421"), says="\\sqrt{2} + (-\\sqrt{2}) = 0")
+    pairs12 = [(u, v) for u in range(1, 13) for v in range(u, 13) if u * v == 12]
+    a(
+        6,
+        4**2 - 2**2 == 12
+        and pairs12 == [(1, 12), (2, 6), (3, 4)]
+        and not any(x * x - y * y == 10 for x in range(60) for y in range(60))
+        and [(u, v) for u in range(1, 11) for v in range(u, 11) if u * v == 10] == [(1, 10), (2, 5)],
+        says="The case $$2 \\times 6$$ is missing",
+    )
+    a(7, 400 > 366 and 10_000 > 8_192 and 300 <= 366 and rounds_to(10_000 / 8_192, "1.22"), says="\\approx 1.22")
+    a(8, close(12 * 84.5, 1014) and 12 * 80 == 960 and 11 * 84 + 90 == 1014, says="(i) and (iii) follow, (ii) does not")
+    ring = {(ring_, i) for ring_ in "ab" for i in range(5)}
+    cables = {frozenset({(r_, i), (r_, (i + 1) % 5)}) for r_ in "ab" for i in range(5)} | {frozenset({("a", i), ("b", i)}) for i in range(5)}
+    a(9, 9 * 3 == 27 and 27 % 2 == 1 and len(cables) == 15 and all(sum(node in c for c in cables) == 3 for node in ring) and 10 * 3 == 30 == 2 * 15, says="15 cables")
+    a(10, [math.prod(ps) + 1 for ps in ((2, 3), (2, 3, 5, 7), (3, 5), (2, 7))] == [7, 211, 16, 15] and is_prime(7) and is_prime(211) and 16 == 2**4 and 15 == 3 * 5 and 17**2 == 289 and 16 % 3 == 1 and 16 % 5 == 1, says="7, 211, 16 and 15")
+    board = [(r_, c) for r_ in range(8) for c in range(8) if (r_, c) not in ((0, 0), (7, 7))]
+    a(12, sum((r_ + c) % 2 == 1 for r_, c in board) == 32 and sum((r_ + c) % 2 == 0 for r_, c in board) == 30 and 32 + 30 == 62 == 2 * 31, says="32 of one and 30 of the other")
+    r = math.sqrt(2) + math.sqrt(3)
+    a(13, rounds_to(r, "3.14626") and rounds_to(r * r, "9.89898") and rounds_to(2 * r, "6.29253") and close((r * r - 1) / (2 * r), math.sqrt(2)) and rounds_to(8.89898 / 6.29253, "1.41421"), says="\\frac{r^2 - 1}{2r}")
+    misses = [(p, q) for q in range(1, 1000) for p in (math.isqrt(2 * q * q), math.isqrt(2 * q * q) + 1) if abs(p * p - 2 * q * q) == 1]
+    step = lambda pq: (pq[0] + 2 * pq[1], pq[0] + pq[1])  # noqa: E731
+    a(
+        "code",
+        misses == [(1, 1), (3, 2), (7, 5), (17, 12), (41, 29), (99, 70), (239, 169), (577, 408), (1393, 985)]
+        and all(step(u) == v for u, v in zip(misses, misses[1:]))
+        and all((p + 2 * q) ** 2 - 2 * (p + q) ** 2 == -(p * p - 2 * q * q) for p in R for q in R),
+        says="`[(1, 1), (3, 2), (7, 5), (17, 12), (41, 29), (99, 70), (239, 169), (577, 408), (1393, 985)]`",
+    )

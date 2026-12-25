@@ -435,3 +435,46 @@ def _():
     f.text(400, 172, "31 regions,", "warn", 19, "start", bold=True)
     f.text(400, 196, "and not 32", "warn", 15, "start")
     return f
+
+
+# -- contradiction and contrapositive ----------------------------------------
+
+
+@figure("proofs-contradiction-shape")
+def _():
+    f = Fig(660, 196, "Four boxes in a row, joined by arrows. First: suppose the claim is false. Second and third: correct steps. Fourth: something impossible. An arrow leads back from the fourth box to the first, labelled: so the supposition is false, and the claim is true.")
+    y, h = 34, 62
+    boxes = [(14, 150, "warn", ["Suppose that", "the claim is false"]), (198, 116, "muted", ["a correct", "step"]), (348, 116, "muted", ["a correct", "step"]), (498, 148, "warn", ["something", "impossible"])]
+    for x, w, colour, lines in boxes:
+        f.rect(x, y, w, h, colour, colour, 1.8, r=8)
+        two_lines(f, x + w / 2, y + 27, lines[0], lines[1], "ink", 13.5)
+    for (x, w, _, _), (x2, _, _, _) in zip(boxes, boxes[1:]):
+        f.line(x + w + 4, y + h / 2, x2 - 6, y + h / 2, "ink", 1.8, arrow=True)
+    xa, xb, yb = 498 + 74, 14 + 75, 150
+    f.poly([(xa, y + h + 4), (xa, yb), (xb, yb)], "done", None, 2)
+    f.line(xb, yb, xb, y + h + 7, "done", 2, arrow=True)
+    f.text((xa + xb) / 2, yb + 22, "So the supposition is false: the claim is true.", "done", 14, bold=True)
+    return f
+
+
+@figure("proofs-chessboard")
+def _():
+    f = Fig(660, 300, "A chessboard of 8 by 8 squares in two colours. The top left and the bottom right corner squares, both light, are cut off. One domino lies on two neighbouring squares, one dark and one light. Beside the board: 32 dark squares, 30 light squares, 31 dominoes.")
+    x0, y0, s = 40, 22, 32
+    for row in range(8):
+        for col in range(8):
+            if (row, col) in ((0, 0), (7, 7)):
+                f.rect(x0 + col * s, y0 + row * s, s, s, "muted", None, 1, dash=True)
+                continue
+            dark = (row + col) % 2 == 1
+            f.rect(x0 + col * s, y0 + row * s, s, s, "ink", "solid-muted" if dark else None, 1)
+    f.rect(x0 + 3 * s + 4, y0 + 4 * s + 4, 2 * s - 8, s - 8, "path", "active", 2.4, r=7)
+    f.text(x0 + 4 * s, y0 + 4 * s + s / 2 + 5, "domino", "path", 12, bold=True)
+    f.text(x0 + s / 2, y0 + s / 2 + 4, "cut", "muted", 11)
+    f.text(x0 + 7.5 * s, y0 + 7.5 * s + 4, "cut", "muted", 11)
+    tx = 350
+    f.text(tx, 96, "32 dark squares", "ink", 16, "start", bold=True)
+    f.text(tx, 124, "30 light squares", "ink", 16, "start", bold=True)
+    f.text(tx, 164, "31 dominoes would cover", "muted", 14, "start")
+    f.text(tx, 186, "31 dark and 31 light squares.", "muted", 14, "start")
+    return f

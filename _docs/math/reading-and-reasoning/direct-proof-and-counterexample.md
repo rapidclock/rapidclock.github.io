@@ -632,7 +632,7 @@ if __name__ == "__main__":
     print(search(150))
 ```
 
-It prints `(27, 84, 110, 133, 144)` in about a second. Task: test the statement "$$n^5$$ and n end in the same digit" for every n below 10,000. Then say whether your test is a proof, and what would be.
+It prints `(27, 84, 110, 133, 144)` in well under a second. Task: test the statement "$$n^5$$ and n end in the same digit" for every n below 10,000. Then say whether your test is a proof, and what would be.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
