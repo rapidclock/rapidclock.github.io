@@ -104,7 +104,7 @@ def batch(vocab, frame: str) -> torch.Tensor:
 
 The first check rules out unknown words and splits. The next two check the exact locations of the noun and mask. The final check compares the suffixes across each pair. A missing word can cause tensor construction to fail even earlier if the rows now have unequal lengths.
 
-Try inserting “little” after “the” in the frame. The noun check catches the change. Moving both indices by one fixes this particular template. With variable-length inputs find the mask in each row and check that there is exactly one.
+Try inserting “little” after “the” in the frame. The noun check catches the change. Move both indices, the suffix slice and the position used in `model(ids).logits[:, 3]` one place to the right for this template. With variable-length inputs find the mask in each row and check that there is exactly one.
 
 </details>
 
@@ -129,7 +129,7 @@ Give a teammate the first 12 pairs for development. Reserve the other 12 for che
 <details class="check" markdown="1">
 <summary>Challenge and suggested protocol</summary>
 
-Suppose a teammate claims the model simply checks for a final letter s. Predict what that explanation says for child/children and for singular nouns such as glass. Use the identical suffix, inspect the tokens and count results separately. A correct irregular pair rules out a deterministic suffix-only explanation of that pair. It leaves room for a mixture of lexical memory and other cues.
+Suppose a teammate claims the model simply checks for a final letter s. Predict what that explanation says for child/children and for singular nouns such as glass. Use the identical suffix, inspect the tokens and count results separately. A correct irregular pair rules out a rule that looks only for a final s on that pair. It leaves room for a mixture of lexical memory and other cues.
 
 Write down a new frame, new noun families and the metric before opening another checkpoint. Keep each singular and plural in the same split. Give the model plausible sentences too. “The river is on the road” illustrates why mechanical combinations can introduce a second problem.
 

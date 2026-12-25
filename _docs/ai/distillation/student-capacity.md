@@ -93,7 +93,7 @@ Within each scale the assistant fits the training gaps more closely. The staged 
 <details class="check" markdown="1">
 <summary>Interpret a result without overclaiming</summary>
 
-If longer training closes the fit gap but leaves evaluation unchanged, a better fit alone did not fix transfer. If increasing width helps, repeat with multiple initialisations and a matched training budget before attributing the gain. The collision is a fixed upper bound on that two-word challenge regardless of width.
+In a CPU check with 500 updates only for the assistant, its seed 1 gap error at scale one fell from 0.030 to 0.026. Both final students still got 7, 5 and 5 pairs correct. If longer training closes the fit gap but leaves evaluation unchanged, a better fit alone did not fix transfer. If increasing width helps, repeat with multiple initialisations and a matched training budget before attributing the gain. The collision is a fixed upper bound on that two-word challenge regardless of width.
 
 A teacher made with reviewed labels has privileged information about its original errors. Include the original label-only model and a second control using the teacher's own winners at constant confidence. This separates corrected answers from changed confidence.
 

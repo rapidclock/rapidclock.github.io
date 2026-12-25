@@ -829,6 +829,8 @@
       url: /ai/abliteration/attention-heads/
     - title: "Workshop: A Signal Comes Back"
       url: /ai/abliteration/returning-signal/
+    - title: "Workshop: Did the Feature Cause the Change?"
+      url: /ai/abliteration/feature-audit/
   - title: Model Distillation
     url: /ai/distillation/
     children:

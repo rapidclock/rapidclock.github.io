@@ -63,7 +63,10 @@ if __name__ == "__main__":
         x = batch(tok, "the {} [MASK] here .")
         for depth in (0, 1):
             scores = probe(model, tok, x, depth)
-            for part in (scores[:, :24], scores[:, 24:]):
+            groups = [scores[:, :24]]
+            if "--development" not in sys.argv:
+                groups.append(scores[:, 24:])
+            for part in groups:
                 print(depth, part.mean(1))
                 print("interaction", float((part[2] - part[0] - part[1])[:, 1].mean()))
     else:

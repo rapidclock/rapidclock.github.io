@@ -75,7 +75,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 154 pages, about 74 hours of reading, in sidebar order."
+    blurb: "All 155 pages, about 75 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -227,7 +227,7 @@ routes:
       - /ai/safety/a-safeguarded-assistant/
   - id: model-changes
     title: "Side quest: abliteration and distillation"
-    blurb: "18 pages, about 12 hours. Trace a decision, test an edit, teach a smaller model and decide what to ship. Includes a project on real handwriting."
+    blurb: "19 pages, about 13 hours. Trace a decision, test an edit, teach a smaller model and decide what to ship. Includes a project on real handwriting."
     pages:
       - /ai/abliteration/removing-a-direction/
       - /ai/abliteration/tracing-a-decision/
@@ -237,6 +237,7 @@ routes:
       - /ai/abliteration/pretrained-model/
       - /ai/abliteration/attention-heads/
       - /ai/abliteration/returning-signal/
+      - /ai/abliteration/feature-audit/
       - /ai/distillation/soft-targets/
       - /ai/distillation/training-a-student/
       - /ai/distillation/learning-from-hidden-states/

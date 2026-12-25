@@ -4392,3 +4392,16 @@ archive-gaps:
     - text: Whether dropping hard questions from the test improves agreement.
       reply: That changes what you are testing and hides the gap.
   done: Count opportunities, attempts and verified examples in each group separately.
+
+dictionary-control:
+  kind: pick
+  ask: You removed a feature from a reconstruction. Which run isolates the cost of that removal inside the reconstruction?
+  lines:
+    - text: The original model.
+      reply: Moving from the original to the edited reconstruction also discards the reconstruction error.
+    - text: The same reconstruction with the feature still present.
+      right: true
+      reply: Both runs discard the same error. Only the feature differs.
+    - text: A reconstruction trained with more units.
+      reply: Changing the dictionary changes the reference point too.
+  done: Change one thing between the two runs you compare.

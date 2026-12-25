@@ -112,7 +112,7 @@ def make() -> list[Row]:
                    replace(rows[2], reply="is because it is one book")]
 ```
 
-Run `python corpus.py`. The ten training attempts give six accepted rows, two incorrect answers, one duplicate and one format error. Two held-out rows never enter those counts. Compare the four families before celebrating six correct labels.
+If building from fragments, append the `if __name__` block from “In code” below. Run `python corpus.py`. The ten training attempts give six accepted rows, two incorrect answers, one duplicate and one format error. Two held-out rows never enter those counts. Compare the four families before celebrating six correct labels.
 
 | Family | Singular kept | Plural kept |
 | --- | --- | --- |

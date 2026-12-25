@@ -13,7 +13,7 @@ prereqs:
 
 The two-layer model changes its verb scores when dog becomes dogs. A teammate wants to highlight the attention head that looks most often at the noun. Suppose that head reads a feature that is identical for dog and dogs. Even if it sends all its attention there, what information about number reaches the blank?
 
-We will follow a particular piece of the computation, the message a head **writes** at the blank. We will test the message twice, first with a cheap prediction and then by actually swapping it. Reuse [agreement.py](/assets/labs/llm/agreement.py) and the environment from the [checkpoint project](/ai/abliteration/pretrained-model/). Save [heads.py](/assets/labs/llm/heads.py) beside it. Work in that folder. Run `python heads.py` for the isolation test, then `python heads.py --local` with the downloaded weights.
+We will follow a particular piece of the computation, the message a head **writes** at the blank. We will test the message twice, first with a cheap prediction and then by actually swapping it. Reuse [agreement.py](/assets/labs/llm/agreement.py) and the environment from the [checkpoint project](/ai/abliteration/pretrained-model/). Save [heads.py](/assets/labs/llm/heads.py) beside it. Work in that folder. Run `python heads.py` for the isolation test, then `python heads.py --local --development` with the downloaded weights. This hides the second group until you choose a head.
 
 ## Find the point before mixing
 
@@ -126,7 +126,7 @@ Run both heads together as well. If swapping one moves the score by 2, the other
 
 </details>
 
-Use only the first twelve noun pairs to nominate a head. For each block the program prints the development table followed by the remaining twelve pairs. Each has rows for head 0, head 1 and both. Cover the last two columns of this reference until you have selected your candidate.
+Use only the first twelve noun pairs to nominate a head. Record your choice, then run `python heads.py --local`. For each block the program prints the development table followed by the remaining twelve pairs. Each has rows for head 0, head 1 and both. Cover the last two columns of this reference until you have selected your candidate.
 
 | Block | Heads | Development estimate | Development replay | Other nouns estimate | Other nouns replay |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -148,7 +148,7 @@ The strongest single message in this test is head 0 in block 1. On the remaining
 <details class="check" markdown="1">
 <summary>What would convince another engineer?</summary>
 
-The shorter move usually stays closer to the original slope. Check the errors individually before averaging. A small signed mean can conceal large opposite errors.
+The shorter move usually stays closer to the original slope. In a transfer test with “still here”, mean absolute error over block 1 dropped from about 0.255 to 0.0035. Check the errors individually before averaging. A small signed mean can conceal large opposite errors.
 
 We swapped a whole message arriving at the mask. It could carry evidence from many positions. To test a specific route, save the first block's outputs for both runs. In a fresh recipient run replace just its noun row there. Capture the resulting second-block head message. Run the unchanged recipient again, injecting only that captured message into the winning head. Compare with the same procedure using the first block's mask row. This is a form of **path patching**. The last replay keeps other routes into the answer at their recipient values. Check a self-donor first. Neither route alone has to explain the entire change.
 
@@ -237,7 +237,10 @@ if __name__ == "__main__":
         x = batch(tok, "the {} [MASK] here .")
         for depth in (0, 1):
             scores = probe(model, tok, x, depth)
-            for part in (scores[:, :24], scores[:, 24:]):
+            groups = [scores[:, :24]]
+            if "--development" not in sys.argv:
+                groups.append(scores[:, 24:])
+            for part in groups:
                 print(depth, part.mean(1))
                 print("interaction", float((part[2] - part[0] - part[1])[:, 1].mean()))
     else:
