@@ -10,7 +10,7 @@ prereqs:
   - /math/advanced-algebra/sum-and-product-notation/
   - /math/advanced-algebra/arithmetic-and-geometric-sequences/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/partial-fractions/
 ---
 
 ## The problem

@@ -952,3 +952,101 @@ def _(a):
     plain = [100000 * k * r for k, r in zip((3, 20, 100), rounds)]
     a("paper", lemma1 and lemma2 and any(_dist(b, c) >= 2 * _dist(x, b) for x, b, c in pts) and [d >= 2 * 5 for d in (12, 9, 30)] == [True, False, True] and 12 - 5 == 7 and 30 - 5 == 25 and 9 - 5 == 4 and min(4, 5) == 4 and 20 - 3 == 17 and plain == [5100000, 76000000, 560000000] and [5.100e06, 7.600e07, 5.600e08] == plain and all(rounds_to(p / f, s) for p, f, s in zip(plain, fast, ("11.3", "70.0", "351"))) and [4.495e05, 1.085e06, 1.597e06] == list(fast) and 100000 * 56 == 5600000 and rounds_to(1597000 / 5600000, "0.29") and rounds_to(5100000 / 449500, "11.35") and 100000 * 100 == 10_000_000, says=("5,100,000", "560,000,000", "= 0.29", "= 11.35"))
     a("program", 20 * 19 // 2 == 190 and 5000 * 20 == 100000 and 20 * 250 == 5000 and round(100 * (1 - 30403 / 100000)) == 70 and round(100 * (1 - 37351 / 100000)) == 63 and close(abs(3.59 - 5.19), 1.6) and close(abs(3.59) - abs(5.19), -1.6), says=("plain 100000 | fast 30403", "plain 100000 | fast 37351", "saved: 63 %"))
+
+
+# ----- lesson 5.11: partial fractions -----
+
+
+def _series(top, bottom, count):
+    """First coefficients of top / bottom as a series. Lists start with the constant term."""
+    out = []
+    for k in range(count):
+        c = F(top[k]) if k < len(top) else F(0)
+        for j in range(1, min(k, len(bottom) - 1) + 1):
+            c -= bottom[j] * out[k - j]
+        out.append(c / bottom[0])
+    return out
+
+
+def _same(f, g, values):
+    """Two functions agree at every one of the given values (exact fractions)."""
+    return all(f(F(x)) == g(F(x)) for x in values)
+
+
+@page(S + "partial-fractions/")
+def _(a):
+    import itertools
+
+    g, R = 9.81, 6371.0
+    weight = lambda r: g * (R / r) ** 2
+
+    def stairs(steps, h=400.0):
+        d = h / steps
+        rs = [R + k * d for k in range(steps + 1)]
+        up = sum(weight(x) for x in rs[:-1]) * d
+        lo = sum(weight(x) for x in rs[1:]) * d
+        mid = sum(g * R * R * d / (x * y) for x, y in itertools.pairwise(rs))
+        return lo, mid, up
+
+    lo4, mid4, up4 = stairs(4)
+    lo400, mid400, up400 = stairs(400)
+    exact = g * R * 400 / (R + 400)
+    w5 = [weight(R + 100 * k) for k in range(5)]
+    a("lift", close(9.81 * 400, 3924) and rounds_to(weight(6771), "8.685") and rounds_to(8.685 * 400, "3474") and [round(x, 3) for x in w5] == [9.81, 9.509, 9.222, 8.948, 8.685] and close(9.810 + 9.509 + 9.222 + 8.948, 37.489) and close(9.509 + 9.222 + 8.948 + 8.685, 36.364) and rounds_to(up4, "3749") and rounds_to(lo4, "3636") and rounds_to(lo400, "3691.6") and rounds_to(up400, "3692.8") and rounds_to(exact, "3692.2") and close(mid4, exact) and close(mid400, exact) and lo4 < exact < up4 and lo400 < exact < up400 and close(g * R * R * (1 / R - 1 / (R + 400)), exact), says=("37.489 \\cdot 100 = 3749", "36.364 \\cdot 100 = 3636", "= 3692.2 \\ \\text{kJ}"))
+    f1 = lambda x: (5 * x - 4) / ((x - 2) * (x + 1))
+    f2 = lambda x: (4 * x * x - 5 * x - 3) / (x * (x - 1) * (x + 3))
+    a("cover", _same(f1, lambda x: 2 / (x - 2) + 3 / (x + 1), (0, 1, 3, 5, -4)) and 2 + 3 == 5 and 2 - 2 * 3 == -4 and F(5 * 2 - 4, 2 + 1) == 2 and F(-5 - 4, -1 - 2) == 3 and _same(f2, lambda x: 1 / x - 1 / (x - 1) + 4 / (x + 3), (2, 3, 5, -1, -2)) and F(-3, -3) == 1 and F(4 - 5 - 3, 4) == -1 and F(36 + 15 - 3, 12) == 4 and 1 - 1 + 4 == 4, says=("A - 2B = -4", "C = \\frac{36 + 15 - 3}{(-3)(-4)} = 4"))
+    a("pole", rounds_to(f1(2.1), "20.97") and rounds_to(3 / 3.1, "0.97") and rounds_to(f1(2.01), "201.00") and rounds_to(f1(2.001), "2001.00") and rounds_to(f1(1.99), "-199.00") and rounds_to(3 / 2.99, "1.00") and close(2 / 0.1, 20) and close(2 / -0.01, -200), says=("| 2.01 | 201.00 | 200 | 1.00 |", "| 1.99 | −199.00 | −200 | 1.00 |"))
+    f4 = lambda x: (x**3 + 2) / (x * x - 1)
+    a("heavy", f4(F(2)) == F(10, 3) and F(3, 2) - F(1, 6) == F(4, 3) and F(10, 3) - F(4, 3) == 2 and f4(F(3)) == F(29, 8) and F(3, 4) - F(1, 8) == F(5, 8) and F(29, 8) - F(5, 8) == 3 and _same(f4, lambda x: x + F(3, 2) / (x - 1) - F(1, 2) / (x + 1), (0, 2, 3, 5, -3)) and _pdiv([1, 0, 0, 2], [1, 0, -1]) == ([1, 0], [1, 2]), says=("\\frac{3}{2} - \\frac{1}{6} = \\frac{4}{3}", "x + \\frac{3/2}{x - 1} - \\frac{1/2}{x + 1}"))
+    a("double", _same(lambda x: (x + 3) / (x - 1) ** 2, lambda x: 1 / (x - 1) + 4 / (x - 1) ** 2, (0, 2, 3, -1)) and close(1 / 0.01, 100) and close(1 / 0.01**2, 10000), says=("\\frac{1}{x - 1} + \\frac{4}{(x - 1)^2}",))
+    f6 = lambda x: (3 * x * x + 2 * x - 1) / ((x - 1) * (x * x + 1))
+    a("quad", _same(f6, lambda x: 2 / (x - 1) + (x + 3) / (x * x + 1), (0, 2, 3, -1, 5)) and f6(F(2)) == 3 and F(3 + 2 - 1, 1 + 1) == 2 and 25 - 24 > 0 and _pmul([1, -2], [1, -3]) == [1, -5, 6], says=("\\frac{2}{x - 1} + \\frac{x + 3}{x^2 + 1}",))
+    s3 = lambda m: sum(F(1, (3 * k - 2) * (3 * k + 1)) for k in range(1, m + 1))
+    a("sum", all(s3(m) == F(m, 3 * m + 1) for m in range(1, 40)) and F(1, 4) + F(1, 28) + F(1, 70) == F(3, 10) and all(F(1, (3 * k - 2) * (3 * k + 1)) == F(1, 3) * (F(1, 3 * k - 2) - F(1, 3 * k + 1)) for k in range(1, 20)), says=("\\frac{1}{3}\\left(1 - \\frac{1}{3n + 1}\\right) = \\frac{n}{3n + 1}",))
+    a("series", _series([1], [1, -3, 2], 6) == [2 ** (k + 1) - 1 for k in range(6)] and _pmul([-2, 1], [-1, 1]) == [2, -3, 1] and F(1) / (1 - F(1, 2)) == 2 and F(1, 1 - 2) == -1 and 4 + 2 + 1 == 7, says=("1,\\ 3,\\ 7,\\ 15,\\ 31,",))
+    a("gap", close(9.810 - 8.685, 1.125) and close(1.125 * 100, 112.5) and rounds_to(up4 - lo4, "112.5") and rounds_to(up400 - lo400, "1.125") and close(up4 - lo4, 100 * (weight(R) - weight(R + 400))), says=("9.810 - 8.685 = 1.125",))
+
+    # worked examples
+    pyr = lambda m: sum(F(6, k * (k + 1) * (k + 2)) for k in range(1, m + 1))
+    a("E1", [F(k * (k + 1) * (k + 2), 6) for k in range(1, 6)] == [1, 4, 10, 20, 35] and all(F(6, k * (k + 1) * (k + 2)) == F(3, k) - F(6, k + 1) + F(3, k + 2) for k in range(1, 30)) and 3 - 6 + 3 == 0 and all(pyr(m) == F(3, 2) - F(3, (m + 1) * (m + 2)) for m in range(1, 60)) and pyr(1) == 1 and pyr(2) == F(5, 4) and pyr(5) == F(10, 7) and rounds_to(pyr(100), "1.4997") and 3 - F(3, 2) - F(3, 6) + F(3, 7) == F(10, 7), says=("\\frac{3}{2} - \\frac{3}{42} = \\frac{10}{7}", "After 100 terms it is 1.4997"))
+    f8 = lambda x: (2 * x**3 - 3 * x * x - 2 * x + 4) / (x**3 - 2 * x * x + x)
+    a("E2", _pdiv([2, -3, -2, 4], [1, -2, 1, 0]) == ([2], [1, -4, 4]) and _pmul([1, 0], _pmul([1, -1], [1, -1])) == [1, -2, 1, 0] and _same(f8, lambda x: 2 + 4 / x - 3 / (x - 1) + 1 / (x - 1) ** 2, (2, 3, -1, 5, -2)) and f8(F(-1)) == F(-1, 4) and 2 - 4 + 1.5 + 0.25 == -0.25 and 4 - 3 == 1, says=("2 - 4 + 1.5 + 0.25 = -0.25", "f(x) = 2 + \\dfrac{4}{x} - \\dfrac{3}{x - 1} + \\dfrac{1}{(x - 1)^2}"))
+    r8 = lambda x: float(f"{x:.7e}")
+    one, two = r8(1 / 6371000), r8(1 / 6371010)
+    a("E3", one == 1.5696123e-07 and two == 1.5696098e-07 and close(one - two, 2.5e-13, rel=1e-6) and rounds_to(g * 6371000.0**2 / 1e14, "3.98184") and rounds_to(2.5e-13 * 3.98184e14, "99.5") and close(9.81 * 10, 98.1) and rounds_to(6371000 / 6371010, "0.9999984") and rounds_to(98.1 * 6371000 / 6371010, "98.0998") and rounds_to(98.1 * (6371000 / 6371010) ** 2, "98.0997") and close(1 / 25, 0.04), says=("= 98.1 \\cdot 0.9999984 = 98.0998", "that is 99.5 J"))
+
+    # problems
+    a(1, _same(lambda x: (7 * x - 1) / ((x - 1) * (x + 2)), lambda x: 2 / (x - 1) + 5 / (x + 2), (0, 2, 3, -1)) and _same(lambda x: 1 / (x * x - 9), lambda x: F(1, 6) / (x - 3) - F(1, 6) / (x + 3), (0, 1, 2, 5)) and _same(lambda x: (x + 5) / (x * x + x), lambda x: 5 / x - 4 / (x + 1), (1, 2, 3, -3)) and _same(lambda x: (x * x + 2) / (x * (x - 1) * (x + 1)), lambda x: -2 / x + F(3, 2) / (x - 1) + F(3, 2) / (x + 1), (2, 3, -2, 5)) and F(-1, -2) == F(1, 2) and -2 + 2.5 == 0.5 and F(-1, 18) * 2 == F(-1, 9) and 2 + 5 == 7, says=("-2 + 2.5 = 0.5", "-\\frac{1}{18} - \\frac{1}{18} = -\\frac{1}{9}"))
+    a(2, _same(lambda x: (2 * x + 1) / (x - 3), lambda x: 2 + 7 / (x - 3), (0, 1, 2, 5)) and _same(lambda x: (x * x + 1) / (x * x - 1), lambda x: 1 + 1 / (x - 1) - 1 / (x + 1), (0, 2, 3, 5)) and _same(lambda x: x**3 / (x * x - 4), lambda x: x + 2 / (x - 2) + 2 / (x + 2), (0, 1, 3, 5)) and F(27, 5) == F(54, 10) and 3 + 2 + 0.4 == 5.4, says=("3 + 2 + 0.4 = 5.4", "1 + 1 - \\frac{1}{3} = \\frac{5}{3}"))
+    a(3, _same(lambda x: (3 * x - 1) / (x - 2) ** 2, lambda x: 3 / (x - 2) + 5 / (x - 2) ** 2, (0, 1, 3, 5)) and _same(lambda x: 1 / (x * x * (x + 1)), lambda x: -1 / x + 1 / (x * x) + 1 / (x + 1), (1, 2, 3, -2)) and _same(lambda x: (x * x + 3) / (x * (x * x + 1)), lambda x: 3 / x - 2 * x / (x * x + 1), (1, 2, 3, -2)) and 3 + 1 + 2 + 2 == 8 == 3 + 1 + 4 and -F(1, 2) + F(1, 4) + F(1, 3) == F(1, 12), says=("3 + 1 + 2 + 2 = 8", "-\\frac{1}{2} + \\frac{1}{4} + \\frac{1}{3} = \\frac{1}{12}"))
+    sa = lambda m: sum(F(1, (2 * k - 1) * (2 * k + 1)) for k in range(1, m + 1))
+    sb = lambda m: sum(F(1, k * (k + 3)) for k in range(1, m + 1))
+    a(4, all(sa(m) == F(m, 2 * m + 1) for m in range(1, 40)) and all(sb(m) == F(1, 3) * (F(11, 6) - F(1, m + 1) - F(1, m + 2) - F(1, m + 3)) for m in range(1, 40)) and sa(3) == F(3, 7) == F(45, 105) and sb(3) == F(73, 180) and F(1, 3) * F(11, 6) == F(11, 18) and close(float(sb(4000)), 11 / 18, abs_=1e-3), says=("\\frac{45}{105} = \\frac{3}{7}", "\\frac{1}{3} \\cdot \\frac{11}{6} = \\frac{11}{18}"))
+    f5 = lambda x: (x * x + 3 * x + 1) / (x * x - 1)
+    a(5, f5(F(0)) == -1 and -F(5, 2) + F(1, 2) == -2 and F(1 + 3 + 1, 2) == F(5, 2) and F(1 - 3 + 1, -2) == F(1, 2) and _pdiv([1, 3, 1], [1, 0, -1]) == ([1], [3, 2]) and _same(f5, lambda x: 1 + F(5, 2) / (x - 1) + F(1, 2) / (x + 1), (0, 2, 3, 5)) and f5(F(2)) == F(11, 3) and 1 + F(5, 2) + F(1, 6) == F(11, 3), says=("1 + \\frac{5}{2} + \\frac{1}{6} = \\frac{11}{3}", "-\\frac{5}{2} + \\frac{1}{2} = -2"))
+    pair = lambda m: 100 * m / (100 + m)
+    a(6, all(close(pair(m), 100 - 100**2 / (m + 100)) for m in (10, 1000, 10000, 1e6)) and rounds_to(100 / 1100 * 100, "9.1") and rounds_to(100 / 10100 * 100, "0.99") and 999 * 100 == 99900 and rounds_to(pair(1000), "90.9") and close(100 / (99900 + 100), 0.001), says=("\\frac{100}{1100} = 9.1\\%", "\\frac{100}{10{,}100} = 0.99\\%", "99{,}900"))
+    lift = lambda h: g * R * h / (R + h)
+    a(7, 6371 + 35786 == 42157 and rounds_to(lift(35786), "53,054") and rounds_to(lift(35786) / 1000, "53.1") and rounds_to(g * R, "62,500", ) and rounds_to(g * R / 1000, "62.5") and all(close(lift(h), g * R - g * R * R / (h + R)) for h in (1, 400, 1e5)) and rounds_to(R / 99, "64.4") and rounds_to(64.4 / 6435.4, "0.0100") and rounds_to(lift(35786) / (g * R) * 100, "85") and rounds_to(400 / 6771 * 100, "5.9") and rounds_to(3924 * (1 - 0.059), "3692") and lift(1e9) < g * R, says=("= 53{,}054", "\\frac{R}{99} = 64.4", "9.81 \\cdot 6371 = 62{,}500"))
+    hn = lambda m: sum(F(1, k) for k in range(1, m + 1))
+    cn = [F(0)]
+    for m in range(1, 40):
+        cn.append(m - 1 + F(2, m) * sum(cn))
+    a(8, all(F(2 * (k - 1), k * (k + 1)) == F(4, k + 1) - F(2, k) for k in range(1, 40)) and all(cn[m] == 2 * (m + 1) * hn(m) - 4 * m for m in range(1, 40)) and all(F(cn[m], m + 1) == sum(F(2 * (k - 1), k * (k + 1)) for k in range(1, m + 1)) for m in range(1, 40)) and cn[1:4] == [0, 1, F(8, 3)] and rounds_to(float(hn(1000)), "7.4855") and rounds_to(2 * 1001 * 7.4855 - 4000, "10,986") and 1000 * 999 // 2 == 499500 and rounds_to(10986 / 499500 * 100, "2.2") and F(4, 3) - 1 == F(1, 3), says=("C_n = 2\\,(n + 1)\\,H_n - 4n", "= 10{,}986", "499{,}500"))
+    f9 = lambda x: (x * x - 4 * x) / (x * x + x - 2)
+    a(9, _same(f9, lambda x: 1 - 1 / (x - 1) - 4 / (x + 2), (0, 2, 3, 4, -1)) and f9(F(0)) == 0 and f9(F(4)) == 0 and _pmul([1, -1], [1, 2]) == [1, 1, -2] and _same(lambda x: (-5 * x + 2) / (x * x + x - 2), lambda x: -1 / (x - 1) - 4 / (x + 2), (0, 2, 3, 4)) and F(2, 5) == F(4, 10) and F(1 - 4, 1 + 2) == -1 and F(4 + 8, -2 - 1) == -4, says=("x^2 - 4x", "\\frac{-5x + 2}{x^2 + x - 2}"))
+    g10 = lambda x: (x * x + 4 * x) / (x * x - 4)
+    a(10, _same(g10, lambda x: 1 + (4 * x + 4) / (x * x - 4), (0, 1, 3, 5)) and _same(g10, lambda x: 1 + 3 / (x - 2) + 1 / (x + 2), (0, 1, 3, 5)) and g10(F(0)) == 0 and g10(F(-4)) == 0 and g10(F(-1)) == 1 and rounds_to(g10(1e6), "1.000004") and rounds_to(g10(2.001), "3001.2499") and close(3000 + 1 + 0.25, 3001.25) and rounds_to(g10(1.9), "-28.7") and close(3.61 + 7.6, 11.21), says=("g(2.001) = 3001.2499", "= -28.7", "g = 1.000004"))
+    t11 = lambda m: sum(F(3 * k + 1, k * (k + 1) * (k + 2)) for k in range(1, m + 1))
+    u11 = lambda m: sum(F(k * k + 1, k * (k + 1) * (k + 2)) for k in range(1, m + 1))
+    a(11, all(F(3 * k + 1, k * (k + 1) * (k + 2)) == F(1, 2) / k + F(2, k + 1) - F(5, 2) / (k + 2) for k in range(1, 30)) and F(1, 2) + 2 - F(5, 2) == 0 and F(1, 2) + F(5, 2) * F(1, 2) == F(7, 4) and rounds_to(float(t11(2)), "0.958") and rounds_to(float(t11(2000)), "1.7485") and float(u11(4000)) > 7 and all(F(1, (x - 5) * (x + 2)) == F(1, 7) * (F(1, x - 5) - F(1, x + 2)) for x in (0, 1, 3, 9)), says=("= \\frac{7}{4}", "after 2,000 terms the sum is 1.7485"))
+    a(12, _series([0, 1], [1, -3, 2], 12) == [2**k - 1 for k in range(12)] and _hanoi_least(4) == 15 and F(1, 2) / (1 - F(1, 2)) == 1 and F(1, 1 - 2) == -1 and _pmul([-1, 1], [-2, 1]) == [2, -3, 1], says=("h_n = 2^n - 1",))
+    part = lambda m: sum(1 / k**2 for k in range(1, m + 1))
+    a(13, rounds_to(part(5), "1.4636") and rounds_to(1.4636 + 1 / 6, "1.6303") and rounds_to(1.4636 + 1 / 5.5, "1.6454") and 21.5 * 22 == 473 and 22.5 * 23 == 517.5 and 1 / 22.5 - 1 / 23 < 0.001 < 1 / 21.5 - 1 / 22 and rounds_to(math.pi**2 / 6, "1.6449") and all(part(m) + 1 / (m + 1) < math.pi**2 / 6 < part(m) + 1 / (m + 0.5) for m in (1, 2, 5, 10, 22, 100)) and all(F(1, 1) / ((k - F(1, 2)) * (k + F(1, 2))) == 1 / (k - F(1, 2)) - 1 / (k + F(1, 2)) for k in range(1, 20)) and rounds_to(part(2) + 1 / 3, "1.583") and rounds_to(part(2) + 1 / 2.5, "1.650") and rounds_to(part(10) + 1 / 11, "1.6407") and rounds_to(part(10) + 1 / 10.5, "1.6450"), says=("1.4636 + \\frac{1}{6} = 1.6303", "1.4636 + \\frac{1}{5.5} = 1.6454", "it is 517.5"))
+
+    # the paper and the program
+    e2 = _series([1, -1], [1, -5, 6], 8)
+    e5 = _series([1], [1, -1, -1, 1], 12)
+    a("paper", e2 == [2 * 3**k - 2**k for k in range(8)] and e2[:7] == [1, 4, 14, 46, 146, 454, 1394] and _pmul([-2, 1], [-3, 1]) == [6, -5, 1] and (1 - F(1, 2)) / (1 - F(3, 2)) == -1 and (1 - F(1, 3)) / (1 - F(2, 3)) == 2 and 5 * 454 - 6 * 146 == 1394 == 2 * 729 - 64 and e5 == [F(2 * k + 3 + (-1) ** k, 4) for k in range(12)] and e5[:8] == [1, 1, 2, 2, 3, 3, 4, 4] and _pmul(_pmul([-1, 1], [-1, 1]), [1, 1]) == [1, -1, -1, 1] and F(1, 2) + F(1, 4) + F(1, 4) == 1 and 3 + 3 - 2 == 4, says=("c_n = 2 \\cdot 3^n - 2^n", "5 \\cdot 454 - 6 \\cdot 146 = 1394", "\\frac{2n + 3 + (-1)^n}{4}"))
+    a("program", rounds_to(lo4 / 1000, "3.6364") and rounds_to(up4 / 1000, "3.7489") and rounds_to(stairs(40)[0] / 1000, "3.6866") and rounds_to(stairs(40)[2] / 1000, "3.6978") and rounds_to(lo400 / 1000, "3.6916") and rounds_to(up400 / 1000, "3.6928") and rounds_to(exact / 1000, "3.6922") and e2[6:8] == [1394, 4246] and F(6, 4) != F(4, 2) + F(4, 2), says=("400 steps: 3.6916 < 3.6922 < 3.6928", "[1, 1] gives 4  4 | agrees at x = 3: False"))

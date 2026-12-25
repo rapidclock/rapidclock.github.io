@@ -2150,3 +2150,155 @@ def _():
     f.text(cx + 3.6 * u, cy - 6.4 * u, "radius 6: half of 12", "done", 12.5, "start")
     f.text(cx - 4.6 * u, cy + 4.6 * u, "radius 4.5: half of 9", "compare", 12.5, "end")
     return f
+
+
+# ----- lesson 5.11: partial fractions -----
+
+
+def _runs(ax, fn, lo, hi, ymin, ymax, colour, width, dash=False, samples=1600):
+    """Plot fn on the stretches of lo..hi where its value stays inside ymin..ymax."""
+    start, last = None, None
+    for k in range(samples + 1):
+        x = lo + (hi - lo) * k / samples
+        try:
+            y = fn(x)
+            ok = ymin <= y <= ymax
+        except ZeroDivisionError:
+            ok = False
+        if ok and start is None:
+            start = x
+        if not ok and start is not None:
+            if last > start:
+                ax.plot(fn, colour, width, domain=(start, last), dash=dash, samples=200)
+            start = None
+        if ok:
+            last = x
+    if start is not None and last > start:
+        ax.plot(fn, colour, width, domain=(start, last), dash=dash, samples=200)
+
+
+@figure("pf-lift")
+def _():
+    f = Fig(660, 330, "The weight of one kilogram against the height above the ground, from 0 to 400 kilometres. The curve falls from 9.81 newtons at the ground to 8.69 newtons at 400 kilometres. The climb is cut into four steps of 100 kilometres. On each step an upper level line stands at the weight at the start of the step and a lower level line at the weight at the end of the step. The true curve runs between the two staircases. The weights at 0, 100, 200, 300 and 400 kilometres are 9.81, 9.51, 9.22, 8.95 and 8.69 newtons.")
+    ax = Axes(f, (76, 30, 530, 236), (0, 400), (8.4, 10), grid=(100, 0.2), ticks=(100, 0.2), xname="", yname="")
+    weight = lambda h: 9.81 * (6371 / (6371 + h)) ** 2
+    for k in range(4):
+        a, b = 100 * k, 100 * (k + 1)
+        ax.area([(a, weight(b)), (b, weight(b)), (b, weight(a)), (a, weight(a))], "compare")
+        ax.seg(a, weight(a), b, weight(a), "compare", 2.2)
+        ax.seg(a, weight(b), b, weight(b), "done", 2.2)
+    ax.plot(weight, "path", 2.8, domain=(0, 400))
+    for k in range(5):
+        ax.dot(100 * k, weight(100 * k), "path", show(round(weight(100 * k), 2)), dx=6, dy=-10 if k < 4 else 18)
+    f.text(ax.X(395), ax.Y(9.86), "upper bound: the weight at the start of each step", "compare", 12.5, "end", bold=True)
+    f.text(ax.X(8), ax.Y(8.52), "lower bound: the weight at the end of each step", "done", 12.5, "start", bold=True)
+    f.text(ax.X(0) + 10, 22, "weight of 1 kg, in newtons (the axis starts at 8.4)", "muted", 12.5, "start")
+    f.text(ax.X(400), ax.Y(8.4) + 34, "height above the ground, in km", "muted", 12.5, "end")
+    return f
+
+
+@figure("pf-pieces")
+def _():
+    f = Fig(660, 400, "The graph of f(x) = (5x − 4) divided by (x − 2)(x + 1), with its two pieces drawn as dashed curves: 2 over (x − 2), which blows up at x = 2, and 3 over (x + 1), which blows up at x = −1. Near x = 2 the graph of f runs alongside the first piece, shifted by about 1. Near x = −1 it runs alongside the second piece. Far out on both sides all three curves come close to the x-axis.")
+    ax = Axes(f, (60, 24, 560, 330), (-5, 7), (-8, 8), grid=(1, 2), ticks=(1, 2), xname="x", yname="")
+    whole = lambda x: (5 * x - 4) / ((x - 2) * (x + 1))
+    ax.seg(-1, -8, -1, 8, "muted", 1.2, dash=True)
+    ax.seg(2, -8, 2, 8, "muted", 1.2, dash=True)
+    _runs(ax, lambda x: 2 / (x - 2), -5, 7, -8, 8, "compare", 1.8, dash=True)
+    _runs(ax, lambda x: 3 / (x + 1), -5, 7, -8, 8, "done", 1.8, dash=True)
+    _runs(ax, whole, -5, 7, -8, 8, "path", 2.8)
+    f.text(ax.X(2) + 34, ax.Y(7.2), "pole at 2", "muted", 12.5, "start")
+    f.text(ax.X(-1) - 8, ax.Y(7.2), "pole at −1", "muted", 12.5, "end")
+    f.text(ax.X(4.2), ax.Y(3.4), "f", "path", 16, bold=True)
+    f.text(ax.X(6.9), ax.Y(-2.6), "piece 2 ∕ (x − 2)", "compare", 13, "end", bold=True)
+    f.text(ax.X(-4.9), ax.Y(2.6), "piece 3 ∕ (x + 1)", "done", 13, "start", bold=True)
+    return f
+
+
+@figure("pf-improper")
+def _():
+    f = Fig(660, 400, "The graph of f(x) = (x cubed + 2) divided by (x squared − 1). It has poles at x = −1 and x = 1. Far out on both sides the curve runs along the dashed straight line y = x, which is the polynomial part found by division. The two simple pieces only matter near the poles.")
+    ax = Axes(f, (60, 24, 560, 330), (-6, 6), (-8, 10), grid=(1, 2), ticks=(1, 2), xname="x", yname="")
+    whole = lambda x: (x**3 + 2) / (x * x - 1)
+    ax.seg(-1, -8, -1, 10, "muted", 1.2, dash=True)
+    ax.seg(1, -8, 1, 10, "muted", 1.2, dash=True)
+    ax.seg(-6, -6, 6, 6, "compare", 1.8, dash=True)
+    _runs(ax, whole, -6, 6, -8, 10, "path", 2.8)
+    f.text(ax.X(5.9), ax.Y(1.0), "the polynomial part: y = x", "compare", 13, "end", bold=True)
+    f.text(ax.X(-5.9), ax.Y(3.0), "far out, f follows the line", "muted", 12.5, "start")
+    f.text(ax.X(2.4), ax.Y(8.6), "f", "path", 16, bold=True)
+    return f
+
+
+@figure("pf-double")
+def _():
+    f = Fig(660, 340, "Two curves near the point x = 1. The curve 1 over (x − 1) goes down without bound on the left of 1 and up without bound on the right: it changes sign. The curve 1 over (x − 1) squared goes up without bound on both sides, and close to 1 it is far steeper than the first curve.")
+    ax = Axes(f, (60, 24, 560, 270), (-2, 4), (-8, 12), grid=(1, 2), ticks=(1, 2), xname="x", yname="")
+    ax.seg(1, -8, 1, 12, "muted", 1.2, dash=True)
+    _runs(ax, lambda x: 1 / (x - 1), -2, 4, -8, 12, "path", 2.6)
+    _runs(ax, lambda x: 1 / (x - 1) ** 2, -2, 4, -8, 12, "compare", 2.6)
+    f.text(ax.X(1.75), ax.Y(10.4), "1 ∕ (x − 1)²: up on both sides", "compare", 13, "start", bold=True)
+    f.text(ax.X(-1.9), ax.Y(-3.4), "1 ∕ (x − 1): changes sign", "path", 13, "start", bold=True)
+    return f
+
+
+@figure("pf-method")
+def _():
+    f = Fig(660, 392, "A flow chart of the method of partial fractions in five boxes from top to bottom. One: if the top has a degree that is not lower than the degree of the bottom, divide first; the quotient is the polynomial part. Two: factor the bottom completely. Three: write the form, with one piece for each power of each factor and a top of degree one for a quadratic factor. Four: find the numbers, first by putting in the zeros, then by other values of x or by comparing coefficients. Five: check with one value of x that was not used. Beside the boxes stand short notes: the pieces die away far out, the zeros of the bottom are the poles, count as many unknowns as the degree of the bottom.")
+    rows = [
+        (["1  Top-heavy? Divide first", "quotient + remainder ∕ bottom"], "path", "the pieces die away far out,", "so they cannot give a polynomial part"),
+        (["2  Factor the bottom", "down to factors that have no zeros"], "path", "each zero of the bottom is a pole", ""),
+        (["3  Write the form", "one piece for each power of each factor"], "active", "as many unknown numbers", "as the degree of the bottom"),
+        (["4  Find the numbers", "put in the zeros, then other values"], "active", "a zero gives one number at once", ""),
+        (["5  Check", "one value of x that was not used"], "done", "both sides must agree", ""),
+    ]
+    for k, (lines, colour, note1, note2) in enumerate(rows):
+        y = 16 + 74 * k
+        _flow(f, 40, y, 300, 52, lines, colour, colour)
+        if k < 4:
+            f.line(190, y + 52, 190, y + 72, "ink", 1.4, arrow=True)
+        f.text(372, y + (22 if note2 else 31), note1, "muted", 12.5, "start")
+        if note2:
+            f.text(372, y + 40, note2, "muted", 12.5, "start")
+    return f
+
+
+@figure("pf-collapse")
+def _():
+    f = Fig(660, 330, "A table that adds the first five terms of the sum, each split into three pieces: 3 over k, minus 6 over (k + 1), plus 3 over (k + 2). The columns stand for the fractions 1, one half, one third and so on up to one seventh. The row for k = 1 holds 3, −6 and 3 in the first three columns, and each following row is shifted one column to the right. In every inner column the entries 3, −6 and 3 add up to 0. What is left over: 3 in the first column, −3 in the second, −3 in the sixth and 3 in the seventh.")
+    x0, y0, cw, rh = 150, 58, 66, 34
+    heads = ["1", "1∕2", "1∕3", "1∕4", "1∕5", "1∕6", "1∕7"]
+    f.text(x0 - 16, y0 - 22, "number of", "muted", 12.5, "end")
+    for c, head in enumerate(heads):
+        f.text(x0 + cw * c + cw / 2, y0 - 22, head, "ink", 14, bold=True)
+    f.line(x0 - 100, y0 - 8, x0 + cw * 7, y0 - 8, "muted", 1.2)
+    for r in range(5):
+        y = y0 + rh * r + 14
+        f.text(x0 - 16, y + 5, "k = " + str(r + 1), "muted", 13, "end")
+        for c, (val, colour) in enumerate((("3", "path"), ("−6", "compare"), ("3", "path"))):
+            f.text(x0 + cw * (r + c) + cw / 2, y + 5, val, colour, 14)
+    ys = y0 + rh * 5 + 10
+    f.line(x0 - 100, ys - 4, x0 + cw * 7, ys - 4, "ink", 1.4)
+    f.text(x0 - 16, ys + 22, "left over", "ink", 13, "end", bold=True)
+    for c, val in enumerate(["3", "−3", "0", "0", "0", "−3", "3"]):
+        if val == "0":
+            f.text(x0 + cw * c + cw / 2, ys + 22, val, "muted", 14)
+        else:
+            f.rect(x0 + cw * c + 10, ys + 4, cw - 20, 26, "active", fill="active", r=5)
+            f.text(x0 + cw * c + cw / 2, ys + 22, val, "ink", 14, bold=True)
+    f.text(330, ys + 66, "3 − 3∕2 − 3∕6 + 3∕7 = 10∕7, and the inner columns give 3 − 6 + 3 = 0", "ink", 13.5)
+    return f
+
+
+@figure("pf-squeeze")
+def _():
+    f = Fig(660, 250, "A number line from 1.56 to 1.76 with three bars above it. Each bar is a stretch that must contain the sum of the inverse squares. Adding the first 2 terms exactly gives the stretch from 1.583 to 1.650. The first 5 terms give 1.6303 to 1.6454. The first 10 terms give 1.6407 to 1.6450. A mark at 1.6449 shows the true value, which lies inside all three bars.")
+    X = f.number_line(50, 196, 560, 1.56, 1.76, step=0.02)
+    bars = [(1.58333, 1.65, "first 2 terms exact: 1.583 to 1.650", "compare"), (1.63028, 1.64543, "first 5 terms: 1.6303 to 1.6454", "active"), (1.64068, 1.64501, "first 10 terms: 1.6407 to 1.6450", "done")]
+    for k, (lo, hi, label, colour) in enumerate(bars):
+        y = 46 + 44 * k
+        f.rect(X(lo), y, X(hi) - X(lo), 14, colour, fill=colour, r=3)
+        f.text(X(1.66), y + 12, label, colour, 13, "start", bold=True)
+    f.line(X(1.64493), 34, X(1.64493), 196, "ink", 1.2, dash=True)
+    f.text(X(1.64493) - 8, 30, "true value 1.6449…", "ink", 12.5, "end")
+    return f
