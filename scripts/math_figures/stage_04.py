@@ -394,3 +394,144 @@ def _():
     f.line(xa, y + 8, xa, y + 44, "warn", 1.6)
     f.text(xa, y + 60, "mean: 333,700", "warn", 13, bold=True)
     return f
+
+
+# -- 4.5 exponential and logarithmic equations ---------------------------------
+
+
+@figure("eq-uranium")
+def _():
+    f = Fig(660, 320, "The share of uranium-235 in natural uranium in percent, against the time before today in billions of years, from 0 to 2.6. The curve starts at 0.72 percent today and climbs faster and faster. It crosses a horizontal line at 3 percent at 1.75 billion years before today.")
+    r0 = 0.0072 / 0.9928
+    k = 1 / 0.704 - 1 / 4.468
+
+    def share(t):
+        r = r0 * 2 ** (k * t)
+        return 100 * r / (1 + r)
+
+    ax = Axes(f, (70, 30, 540, 234), (0, 2.65), (0, 6.2), grid=(0.25, 1), ticks=(0.5, 1), xname="", yname="")
+    f.text(610, 306, "billions of years before today", "ink", 12.5, "end")
+    f.text(82, 18, "share of uranium-235 in percent", "ink", 12.5, "start")
+    ax.seg(0, 3, 2.65, 3, "warn", 1.8)
+    ax.label(0.04, 3, "as in the fuel of a power reactor: 3", "warn", 12.5, anchor="start", dy=-8)
+    ax.plot(share, "path", 2.8, domain=(0, 2.6))
+    ax.dot(0, 0.72, "done")
+    ax.label(0.05, 0.72, "today: 0.72", "done", 12.5, anchor="start", dx=8, dy=17)
+    ax.seg(1.749, 0, 1.749, 3, "path", 1.4, dash=True)
+    ax.dot(1.749, 3, "path")
+    ax.label(1.749, 3, "1.75", "path", 13, anchor="start", dx=8, dy=18, bold=True)
+    return f
+
+
+@figure("eq-co2")
+def _():
+    f = Fig(660, 300, "The carbon dioxide in a room in parts per million against the minutes after a meeting, from 0 to 62. The curve starts at 1,200 and falls, fast at first and then more slowly, towards a dashed line at 420, the air outside. It crosses a horizontal line at 600 after 22 minutes.")
+    ax = Axes(f, (70, 30, 540, 214), (0, 63), (0, 1300), grid=(5, 100), ticks=(10, 200), xname="", yname="", fmt=thousands)
+    f.text(610, 286, "minutes after the meeting", "ink", 12.5, "end")
+    f.text(82, 18, "carbon dioxide in parts per million", "ink", 12.5, "start")
+    ax.seg(0, 420, 63, 420, "muted", 1.6, dash=True)
+    ax.label(62, 420, "outside: 420", "muted", 12.5, anchor="end", dy=16)
+    ax.seg(0, 600, 63, 600, "warn", 1.8)
+    ax.label(62, 600, "the target: 600", "warn", 12.5, anchor="end", dy=-8)
+    ax.plot(lambda t: 420 + 780 * math.exp(-t / 15), "path", 2.8, domain=(0, 62))
+    ax.seg(22, 0, 22, 600, "path", 1.4, dash=True)
+    ax.dot(22, 600, "path")
+    ax.label(22, 600, "22 minutes", "path", 13, anchor="start", dx=8, dy=-10, bold=True)
+    ax.dot(0, 1200, "done")
+    ax.label(0, 1200, "1,200 when the meeting ends", "done", 12.5, anchor="start", dx=10, dy=-4)
+    return f
+
+
+@figure("eq-chain")
+def _():
+    f = Fig(660, 280, "A chain hangs between two posts. Its lowest point is in the middle, 10 metres above the ground. A dashed horizontal line at 12.5 metres meets the chain at two points, 6.93 metres to the left and 6.93 metres to the right of the middle.")
+    ax = Axes(f, (60, 26, 560, 204), (-13, 13), (0, 19.5), grid=(1, 2.5), ticks=(2, 0), xname="", yname="")
+    f.text(620, 270, "metres from the middle", "ink", 12.5, "end")
+    f.text(350, 16, "height in metres", "ink", 12.5, "start")
+    chain = lambda x: 5 * (math.exp(x / 10) + math.exp(-x / 10))  # noqa: E731
+    ax.plot(chain, "path", 3, domain=(-12, 12))
+    for x in (-12, 12):
+        ax.seg(x, 0, x, chain(x), "muted", 3)
+    ax.seg(-13, 12.5, 13, 12.5, "warn", 1.6, dash=True)
+    ax.label(-3, 12.5, "12.5 metres", "warn", 12.5, dy=-7)
+    for x in (-6.931, 6.931):
+        ax.seg(x, 0, x, 12.5, "done", 1.3, dash=True)
+        ax.dot(x, 12.5, "done")
+    ax.label(-6.931, 12.5, "−6.93", "done", 13, anchor="end", dx=-8, dy=18, bold=True)
+    ax.label(6.931, 12.5, "6.93", "done", 13, anchor="start", dx=8, dy=18, bold=True)
+    ax.dot(0, 10, "path")
+    ax.label(0, 10, "lowest point: 10", "path", 12.5, anchor="start", dx=8, dy=18)
+    return f
+
+
+@figure("eq-strangers")
+def _():
+    f = Fig(660, 330, "Two curves and a horizontal line at height 4. Right of the dashed vertical line at 6, a solid curve rises from far below and crosses the line at 8: this is the left side of the equation, and also the single logarithm that replaces it. Left of 0, a dashed curve falls from the upper left and crosses the line at minus 2: this branch belongs only to the single logarithm. Between 0 and 6 there is no curve.")
+    ax = Axes(f, (50, 30, 570, 250), (-7, 13), (-2.5, 7.5), grid=(1, 1), ticks=(2, 2), xname="x", yname="")
+    ax.seg(-7, 4, 13, 4, "muted", 1.6)
+    ax.label(12.9, 4, "4", "muted", 13, anchor="end", dy=-7, bold=True)
+    ax.seg(6, -2.5, 6, 7.5, "muted", 1.2, dash=True)
+    ax.plot(lambda x: math.log2(x * (x - 6)) if x < 0 else None, "warn", 2.4, domain=(-7, -0.02), dash=True)
+    ax.plot(lambda x: math.log2(x) + math.log2(x - 6) if x > 6 else None, "path", 3, domain=(6.02, 13))
+    ax.dot(8, 4, "path")
+    ax.label(8, 4, "8: a solution", "path", 13, anchor="start", dx=9, dy=18, bold=True)
+    ax.dot(-2, 4, "warn", hollow=True)
+    ax.label(-2, 4, "−2: a stranger", "warn", 13, anchor="end", dx=-10, dy=20, bold=True)
+    ax.label(9.4, 7.0, "both sides exist: *x* > 6", "path", 12.5, anchor="start")
+    ax.label(-6.8, 7.0, "only the single logarithm", "warn", 12.5, anchor="start")
+    ax.label(3, -1.6, "no curve at all", "muted", 12.5)
+    return f
+
+
+@figure("eq-storage")
+def _():
+    f = Fig(660, 320, "Terabytes against the years from now, from 0 to 12.5. A straight line, the capacity, rises from 400 to about 2,300. A curve, the demand, starts at 50, stays far below the line for eight years, then bends upward and crosses the line at 10.6 years, at about 2,000 terabytes.")
+    ax = Axes(f, (70, 30, 540, 234), (0, 12.7), (0, 3300), grid=(1, 250), ticks=(2, 500), xname="", yname="", fmt=thousands)
+    f.text(610, 306, "years from now", "ink", 12.5, "end")
+    f.text(82, 18, "terabytes", "ink", 12.5, "start")
+    ax.plot(lambda t: 400 + 150 * t, "compare", 2.2, domain=(0, 12.6))
+    ax.plot(lambda t: 50 * 2 ** (t / 2), "path", 2.8, domain=(0, 12.05))
+    ax.label(1.0, 1400, "capacity: 400 + 150*t*", "compare", 12.5, anchor="start")
+    ax.label(11.7, 3150, "demand: 50 · 2 to the power *t*/2", "path", 12.5, anchor="end")
+    ax.seg(10.64, 0, 10.64, 1996, "done", 1.4, dash=True)
+    ax.dot(10.64, 1996, "done")
+    ax.label(10.64, 1996, "10.6", "done", 13, anchor="end", dx=-8, dy=-8, bold=True)
+    return f
+
+
+@figure("eq-fish")
+def _():
+    f = Fig(660, 320, "The number of fish in a lake against the years, from 0 to 17. An S-shaped curve starts at 400, rises slowly, then fast, then slowly again, and flattens just below a dashed line at 12,000. It passes 6,000 after 5.6 years and 11,000 after 9.6 years.")
+    ax = Axes(f, (70, 30, 540, 234), (0, 17.3), (0, 13500), grid=(1, 1000), ticks=(2, 2000), xname="", yname="", fmt=thousands)
+    f.text(610, 306, "years", "ink", 12.5, "end")
+    f.text(82, 18, "fish", "ink", 12.5, "start")
+    ax.seg(0, 12000, 17.3, 12000, "muted", 1.6, dash=True)
+    ax.label(0.3, 12000, "what the lake can feed: 12,000", "muted", 12.5, anchor="start", dy=-8)
+    fish = lambda t: 12000 / (1 + 29 * math.exp(-0.6 * t))  # noqa: E731
+    ax.plot(fish, "path", 2.8, domain=(0, 17))
+    for t, v, name in ((5.612, 6000, "5.6 years"), (9.609, 11000, "9.6 years")):
+        ax.seg(t, 0, t, v, "done", 1.3, dash=True)
+        ax.seg(0, v, t, v, "done", 1.3, dash=True)
+        ax.dot(t, v, "done")
+        ax.label(t, v, name, "done", 13, anchor="start", dx=9, dy=16, bold=True)
+    ax.dot(0, 400, "path")
+    ax.label(0, 400, "400", "path", 12.5, anchor="start", dx=8, dy=-17)
+    return f
+
+
+@figure("eq-lakes")
+def _():
+    f = Fig(660, 320, "The solvent in the lower lake in micrograms per litre against the years after the spill, from 0 to 12.5. The curve starts at 0, rises steeply to its highest value of 12.7 after about a year and a half, and then falls slowly. A horizontal line at 5 meets it twice: on the way up after 0.23 years and on the way down after 6.93 years. A dashed curve, the slow term alone, starts at 20 and joins the solid curve from about 3 years on.")
+    ax = Axes(f, (70, 30, 540, 234), (0, 12.7), (0, 21), grid=(1, 2.5), ticks=(2, 5), xname="", yname="")
+    f.text(610, 306, "years after the spill", "ink", 12.5, "end")
+    f.text(82, 18, "micrograms per litre", "ink", 12.5, "start")
+    ax.seg(0, 5, 12.7, 5, "warn", 1.8)
+    ax.label(12.6, 5, "the limit: 5", "warn", 12.5, anchor="end", dy=-8)
+    ax.plot(lambda t: 20 * math.exp(-0.2 * t), "compare", 1.8, domain=(0, 12.6), dash=True)
+    ax.plot(lambda t: 20 * (math.exp(-0.2 * t) - math.exp(-1.5 * t)), "path", 2.8, domain=(0, 12.6))
+    ax.label(1.2, 17.2, "the slow term alone", "compare", 12.5, anchor="start", dx=6)
+    ax.dot(0.2337, 5, "done")
+    ax.label(0.2337, 5, "0.23", "done", 13, anchor="start", dx=9, dy=17, bold=True)
+    ax.dot(6.931, 5, "done")
+    ax.label(6.931, 5, "6.93", "done", 13, anchor="start", dx=6, dy=-10, bold=True)
+    return f

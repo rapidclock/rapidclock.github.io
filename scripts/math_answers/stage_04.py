@@ -161,3 +161,61 @@ def _(a):
     a(12, close((2 - 0.3010) / 2, 0.8495) and rounds_to((3 * 0.3010 + 0.4771 + 2) / 4, "0.8450") and rounds_to(lg(7), "0.84510") and rounds_to(0.8495 - lg(7), "0.0044") and rounds_to(lg(7) - 0.8450, "0.0001") and rounds_to(50 / 49 - 1, "0.0204") and rounds_to(0.0204 / 2.303, "0.0089") and rounds_to(10**0.8450, "6.998") and rounds_to(10**0.8495, "7.071") and rounds_to(100 * (1 - 2400 / 2401), "0.04"), says="0.8495 and 0.8450")
     a(13, rounds_to(math.exp(-1), "0.3679") and rounds_to(ln(1.3679), "0.3133") and rounds_to(-1000 + ln(1 + math.exp(-1)), "-999.687") and rounds_to(e**5, "148.4") and rounds_to(1 + e**5, "149.4") and rounds_to(2 * e**2.5, "24.4"), says="−999.687")
     a("paper", rounds_to(1 / 0.3010, "3.322") and abs(10 / 3 / lb(10) - 1) < 0.004 and rounds_to(6 * 3.322, "19.9") and 2**20 == 1048576, says="3.32 \\log_{10} M")
+
+
+@page(S + "exponential-and-logarithmic-equations/")
+def _(a):
+    ln, lg, lb, e, exp = math.log, math.log10, math.log2, math.e, math.exp
+    # the lesson's own numbers
+    r0 = 7.2 / 992.8
+    k = 1 / 0.704 - 1 / 4.468
+
+    def share(t):
+        r = r0 * 2 ** (k * t)
+        return 100 * r / (1 + r)
+
+    a("opening", rounds_to(share(1), "1.6") and rounds_to(share(2), "3.7") and close(7.2 / 1000, 0.0072) and 30 + 970 == 1000, says="for $$t = 2$$ as 3.7%")
+    co2 = lambda t: 420 + 780 * exp(-t / 15)  # noqa: E731
+    a("step 1", rounds_to(180 / 780, "0.2308") and rounds_to(ln(0.2308), "-1.466") and rounds_to(15 * 1.466, "22.0") and rounds_to(co2(22), "599.9") and 3 * 2**4 == 48 and close(ln(3) + 4 * ln(2), ln(48)), says="t \\approx 15 \\cdot 1.466 \\approx 22.0")
+    a("step 2", 4**20 == 2**40 and 8**2 == 64 == 4**3 and close(9**-1.5, 1 / 27) and abs(2**40 / 1e12 - 1) < 0.1, says="n = 20")
+    x = ln(5) / ln(1.5)
+    a("step 3", rounds_to(ln(5), "1.6094") and rounds_to(ln(1.5), "0.4055") and rounds_to(x, "3.969") and rounds_to(5 * 2**3.969, "78.3") and rounds_to(3**3.969, "78.3"), says="\\approx 3.969")
+    t = lb(0.03093 / 0.007252) / 1.1966
+    a("uranium", rounds_to(1 / 0.704, "1.4205") and rounds_to(1 / 4.468, "0.2238") and rounds_to(k, "1.1966") and rounds_to(r0, "0.007252") and rounds_to(30 / 970, "0.03093") and rounds_to(0.03093 / 0.007252, "4.265") and rounds_to(ln(4.265) / ln(2), "2.093") and rounds_to(2.093 / 1.1966, "1.75") and rounds_to(t, "1.75") and rounds_to(share(1.75), "3.0") and rounds_to(1 / 1.1966, "0.84") and rounds_to(0.0309 / 0.00725, "4.3") and rounds_to(2 * 0.84, "1.7") and rounds_to(share(2), "3.7"), says="1.1966\\,t = \\frac{\\ln 4.265}{\\ln 2} \\approx 2.093")
+    chain = lambda v: 5 * (exp(v / 10) + exp(-v / 10))  # noqa: E731
+    a("step 4", chain(0) == 10 and close((2.5 + 1.5) / 2, 2) and close((2.5 - 1.5) / 2, 0.5) and 6.25 - 4 == 1.5**2 and rounds_to(ln(2), "0.693") and rounds_to(10 * ln(2), "6.93") and close(chain(10 * ln(2)), 12.5) and close(chain(-10 * ln(2)), 12.5) and close(5**2 - 3 * 5 - 10, 0) and rounds_to(ln(5), "1.609"), says="x = \\ln 5 \\approx 1.609")
+    a("step 5", rounds_to(9.4 / 3.1, "3.032") and rounds_to(e**3.032, "20.7") and rounds_to(100 / 20.7, "4.8") and rounds_to(9.4 / 4.4, "2.136") and rounds_to(e**2.136, "8.5") and round(100 * (1 - 1 / e**2.136)) == 88 and round(10**2.5) == 316 and rounds_to(e**3, "20.09") and rounds_to((e**3 + 1) / 2, "10.54") and lb(-2.5 + 3) == -1 and rounds_to(e ** (1 / 3.1), "1.38"), says="e^{3.032} \\approx 20.7")
+    a("step 6", 420 - 400 == 20 and 780 * exp(-1000 / 15) > 0 and not (5 < 2), says="e^{-t/15} = -\\frac{20}{780}")
+    a("step 7", 8 * (8 - 6) == 16 == (-2) * (-2 - 6) and lb(8) + lb(2) == 4 and rounds_to(e**2, "7.39") and close(ln((-(e**2)) ** 2), 4) and close(ln(4**2 - 8), ln(2 * 4)) and (-2) ** 2 - 8 == 2 * -2, says="(x - 8)(x + 2) = 0")
+    demand = lambda v: 50 * 2 ** (v / 2)  # noqa: E731
+    cap = lambda v: 400 + 150 * v  # noqa: E731
+    a("step 8", [round(demand(v)) for v in (0, 4, 8, 10, 11, 12)] == [50, 200, 800, 1600, 2263, 3200] and [cap(v) for v in (0, 4, 8, 10, 11, 12)] == [400, 1000, 1600, 1900, 2050, 2200] and [round(demand(v)) for v in (10.5, 10.75, 10.625, 10.6875)] == [1903, 2075, 1987, 2030] and [math.floor(cap(v) + 0.5) for v in (10.5, 10.75, 10.625, 10.6875)] == [1975, 2013, 1994, 2003] and demand(10.625) < cap(10.625) and demand(10.6875) > cap(10.6875), says="about 10.6 to 10.7 years")
+    fish = lambda v: 12000 / (1 + 29 * exp(-0.6 * v))  # noqa: E731
+    a("example 1", close(fish(0), 400) and rounds_to(ln(29), "3.367") and rounds_to(3.367 / 0.6, "5.61") and rounds_to(ln(319), "5.765") and rounds_to(5.765 / 0.6, "9.61") and 11 * 29 == 319 and rounds_to(exp(-3.366), "0.03453") and round(12000 / (1 + 29 * 0.03453)) == 5996 and rounds_to(exp(-5.766), "0.003132") and round(12000 / (1 + 29 * 0.003132)) == 11001, says="t \\approx \\frac{3.367}{0.6} \\approx 5.61")
+    a("example 2", (6 - 2) * (6 - 5) == 4 == (1 - 2) * (1 - 5) and lb(6 - 2) + lb(6 - 5) == 2 and (6 + 2) / (6 - 5) == 8 and (2 - 4) * (1 - 2) == 2 == (3 - 4) * (1 - 3) and not any(v > 4 and v < 1 for v in (2, 3)), says="Candidates: 2 and 3")
+    lake = lambda v: 20 * (exp(-0.2 * v) - exp(-1.5 * v))  # noqa: E731
+    a("example 3", rounds_to(ln(0.25), "-1.386") and rounds_to(-1.386 / 1.3, "-1.07") and rounds_to(exp(0.214), "1.239") and rounds_to(exp(1.605), "4.978") and round(20 * (1.239 - 4.978)) == -75 and close(1.5 / 0.2, 7.5) and [round(lake(v), 2) for v in (0.2, 0.3, 1, 2, 6, 7)] == [4.40, 6.08, 11.91, 12.41, 6.02, 4.93] and rounds_to(exp(-9), "0.0001") and rounds_to(exp(-1.2), "0.301") and rounds_to(ln(4) / 0.2, "6.93") and rounds_to(lake(6.93), "5.00") and [round(lake(v), 2) for v in (0.25, 0.225, 0.2375)] == [5.28, 4.85, 5.07] and round(0.23 * 52) == 12, says="t = \\frac{\\ln 4}{0.2} \\approx 6.93")
+    a("mistakes", 3 * 2**2 == 12 and 6**2 == 36 and rounds_to(ln(7) / ln(3), "1.771") and rounds_to(ln(7 / 3), "0.847") and rounds_to(exp(-7.2), "0.00075") and rounds_to(exp(-0.0866 * 80), "0.00098") and round(100 * (1 - exp(-7.2) / exp(-0.0866 * 80))) == 24 and round(100 * (0.09 / 0.0866 - 1)) == 4 and lg(4) + lg(3) == lg(12) or close(lg(4) + lg(3), lg(12)), says="e^{-7.2} \\approx 0.00075")
+
+    a(1, 5 * 3**4 == 405 and rounds_to(ln(10) / 0.4, "5.756") and close(200 * exp(-0.4 * ln(10) / 0.4) + 30, 50) and close(4 ** (2.75 + 1), 8 ** (2 * 2.75 - 3)) and rounds_to(lg(7), "0.8451") and rounds_to((1 + lg(7)) / 2, "0.9225"), says="(a) $$x = 4$$. (b) $$t \\approx 5.76$$. (c) $$x = 2.75$$. (d) $$x \\approx 0.9225$$.")
+    xa, tb, xc = ln(3) / ln(1.5), ln(3.5) / ln(1.25), ln(25 / 3) / ln(1.6)
+    a(2, rounds_to(xa, "2.7095") and close(2**xa, 3 ** (xa - 1)) and rounds_to(2**2.7095, "6.541") and rounds_to(tb, "5.614") and close(7 * 1.2**tb, 2 * 1.5**tb) and rounds_to(7 * 1.2**5.614, "19.48") and rounds_to(xc, "4.511") and close(5 ** (xc + 2), 3 * 2 ** (3 * xc)) and rounds_to(ln(25 / 3), "2.1203") and rounds_to(ln(1.6), "0.4700") and rounds_to(ln(3.5), "1.2528") and rounds_to(ln(1.25), "0.2231") and round(5 ** (4.511 + 2), -1) == 35560 == round(3 * 2 ** (3 * 4.511), -1), says="(a) $$x \\approx 2.7095$$. (b) $$t \\approx 5.614$$. (c) $$x \\approx 4.511$$.")
+    a(3, lg(3 * 33 + 1) == 2 and rounds_to(exp(-1), "0.3679") and rounds_to(4 + exp(-1), "4.368") and lb(8**2) == 6 == lb((-8) ** 2) and rounds_to(e**3 / 2, "10.04") and close(3 * ln(2 * e**3 / 2) + 1, 10), says="(c) $$x = 8$$ or $$x = -8$$")
+    a(4, 5 * (5 - 3) == 10 == -2 * (-2 - 3) and close(lg(5) + lg(2), 1) and (2 + 2) / (2 - 1) == 4 and -4 - 1 == 2 * -4 + 3 and 3 * (3 + 6) == 27 == -9 * (-9 + 6), says="(a) $$x = 5$$. (b) $$x = 2$$. (c) No solution. (d) $$x = 3$$.")
+    a(5, 9 - 21 + 12 == 0 == 16 - 28 + 12 and rounds_to(ln(3), "1.099") and rounds_to(ln(4), "1.386") and 4**2 - 2 ** (2 + 1) - 8 == 0 and close(2 + 6 / 2, 5) and close(3 + 6 / 3, 5) and (-1) ** 2 + 3 * -1 + 2 == 0 == (-2) ** 2 + 3 * -2 + 2, says="(d) No solution.")
+    g = 1.08 / 0.97
+    a(6, rounds_to(g, "1.1134") and rounds_to(ln(49), "3.8918") and rounds_to(ln(1.1134), "0.10742") and rounds_to(ln(49) / ln(g), "36.2") and rounds_to(ln(441), "6.0890") and rounds_to(ln(441) / ln(g), "56.7") and rounds_to(ln(2) / ln(g), "6.45") and rounds_to(2 * 1.08**36.2, "32.4") and rounds_to(98 * 0.97**36.2, "32.5") and rounds_to(56.7 - 36.2, "20.5") and 3 * 6.45 < 20.5, says="half after about 36 days, 90% after about 57 days")
+    z = lambda p: ln(p / (1 - p))  # noqa: E731
+    a(7, z(0.5) == 0 and rounds_to(z(0.9), "2.197") and rounds_to(z(0.99), "4.595") and rounds_to(z(0.999), "6.907") and rounds_to(exp(-2.197), "0.1111") and close(1 / (1 + exp(-z(0.9))), 0.9) and rounds_to(z(0.99) - z(0.9), "2.4") and rounds_to(ln(10), "2.3"), says="The scores are 0, 2.197 and 4.595")
+    ER = 50000 / 8.314
+    a(8, round(ER) == 6014 and rounds_to(1 / 298, "0.0033557") and rounds_to(1 / 308, "0.0032468") and rounds_to(6014 * 0.0001089, "0.655") and rounds_to(exp(ER * (1 / 298 - 1 / 308)), "1.93") and rounds_to(0.6931 / 6014, "0.0001152") and close(0.0033557 - 0.0001152, 0.0032405) and rounds_to(1 / 0.0032405, "308.6") and rounds_to(1 / (1 / 298 - ln(2) / ER), "308.6") and rounds_to(1 / 277, "0.0036101") and close(0.0036101 - 0.0001152, 0.0034949) and rounds_to(1 / 0.0034949, "286.1") and rounds_to(1 / (1 / 277 - ln(2) / ER) - 277, "9.1") and rounds_to(6014 * (0.0033557 - 0.0032405), "0.693"), says="(a) 1.93 times as fast. (b) At 308.6 K, 10.6 degrees warmer.")
+    a(9, 3**2 == 3 + 6 and (-2) ** 2 == -2 + 6 and close(2 * ln(3), ln(9)) and rounds_to(2 * 1.0986, "2.1972") and rounds_to(ln(9), "2.1972"), says="the only solution is $$x = 3$$")
+    v = lambda s: 55 * (1 - exp(-s / 5.6))  # noqa: E731
+    a(10, rounds_to(ln(11), "2.398") and rounds_to(5.6 * ln(11), "13.43") and rounds_to(v(13.43), "50.0") and rounds_to(exp(-13.43 / 5.6), "0.0909") and rounds_to(5.6 * ln(10), "12.89") and rounds_to(5.6 * ln(100), "25.79") and v(10**6) <= 55, says="(a) after about 13.4 seconds. (b) Never")
+    kk = -ln(0.8) / 2
+    a(11, rounds_to(-ln(0.8), "0.2231") and rounds_to(kk, "0.1116") and rounds_to(ln(2) / kk, "6.21") and rounds_to(ln(4) / 0.1116, "12.4") and rounds_to(ln(2) / 0.1116, "6.2") and close(0.8**3, 0.512), says="It cannot be decided from what is given")
+    n1 = 1e9 / 30
+    a(12, rounds_to(n1 / 1e7, "3.3") and rounds_to(lb(3.33e7), "24.99") and rounds_to(1e9 / 24.99 / 1e7, "4.00") and rounds_to(lb(4.00e7), "25.25") and rounds_to(1e9 / 25.25 / 1e7, "3.96") and rounds_to(lb(3.96e7), "25.24") and rounds_to(1e9 / 25.24 / 1e7, "3.96") and rounds_to(lb(3.9e7), "25.22") and rounds_to(3.9e7 * lb(3.9e7) / 1e8, "9.83") and rounds_to(4.0e7 * lb(4.0e7) / 1e9, "1.010") and round(100 * (3.96 - 3.33) / 3.96) == 16 and round(100 * (25.24 - 24.99) / 25.24) == 1, says="about 40 million items")
+    a(13, 4**2 == 16 and close(4**-1.5, 1 / 8) and close(8 ** (2 / 3), 4) and rounds_to(e**2, "7.389") and rounds_to(1 / e, "0.368") and 2**2 - 2 - 2 == 0 == (-1) ** 2 + 1 - 2 and lb(math.log(9, 3)) == 1 and close(lb(math.log(math.sqrt(3), 3)), -1) and rounds_to(math.sqrt(3), "1.732"), says="(a) $$x = 4$$ in both. (b) $$x = e^2$$ or $$x = e^{-1}$$. (c) $$x = 9$$, and $$x = \\sqrt{3}$$.")
+    a("paper", close(1 - 0.999, 0.001) and rounds_to(ln(0.01), "-4.6052") and rounds_to(ln(0.9), "-0.10536") and rounds_to(ln(0.999), "-0.0010005") and rounds_to(ln(0.01) / ln(0.9), "43.7") and rounds_to(ln(0.01) / ln(0.999), "4602.9") and 0.9**44 <= 0.01 < 0.9**43 and 0.999**4603 <= 0.01 < 0.999**4602 and rounds_to(ln(0.5) / ln(0.999), "692.8"), says="from step 4,603 on")
+    a("code", rounds_to(ln(4) / 0.2, "6.9315") and round((6.9315 - 6.9309) * 365 * 24) == 5, says="a difference of five hours in seven years")

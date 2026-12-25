@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/exponentials-and-logarithms/logarithms/
 next:
-  - /math/exponentials-and-logarithms/
+  - /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
 ---
 
 ## The problem
