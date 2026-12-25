@@ -44,7 +44,7 @@ The fourth move is the one that people skip, and it is the one that separates an
 
 ## The stages
 
-The track has twenty stages. **Stages 1 to 4 are here now**, and the others follow in this order.
+The track has twenty stages. **Stages 1 to 5 are here now**, and the others follow in this order.
 
 | Stage | What it gives you |
 | --- | --- |
@@ -52,7 +52,7 @@ The track has twenty stages. **Stages 1 to 4 are here now**, and the others foll
 | 2 [Reading and reasoning](/math/reading-and-reasoning/) | How to read a formula aloud, sets, logic, and what a proof is |
 | 3 [Functions](/math/functions/) | Graphs, transformations, inverses, and choosing a function for a situation |
 | 4 [Exponentials, logarithms and power laws](/math/exponentials-and-logarithms/) | Growth and decay, the number e, logarithms, power laws, log scales |
-| 5 Advanced algebra | Sums, sequences, induction, counting, the binomial theorem, polynomials |
+| 5 [Advanced algebra](/math/advanced-algebra/) | Sums, sequences, induction, counting, the binomial theorem, polynomials |
 | 6 Trigonometry | The unit circle, waves, identities, triangles, polar coordinates |
 | 7 Complex numbers | Why i exists, the complex plane, Euler's formula, rotating arrows |
 | 8 to 11 Calculus in one variable | Limits, differential calculus, integral calculus, series and approximation |

@@ -2564,3 +2564,240 @@ def _():
     f.text(ax.X(0.45), ax.Y(0.5) - 12, "1.41", "compare", 12.5, "end", bold=True)
     f.text(ax.X(-0.95), ax.Y(0.85) - 8, "2.45", "done", 12.5, "start", bold=True)
     return f
+
+
+# ----- paper lab 5: Hamming 1950 and May 1976 -----
+
+
+def _may(a, x):
+    return a * x * (1 - x)
+
+
+def _settled(a, count, wait=3000):
+    """The values that May's rule takes in turn after a long wait, sorted."""
+    x = 0.5
+    for _ in range(wait):
+        x = _may(a, x)
+    values = []
+    for _ in range(count):
+        x = _may(a, x)
+        values.append(x)
+    return sorted(values)
+
+
+@figure("lab5-checks")
+def _():
+    f = Fig(660, 262, "A grid with seven columns for the positions 1 to 7 and three rows for the three checks. Above each column stands the position in binary: 001, 010, 011, 100, 101, 110, 111. The first check covers positions 1, 3, 5 and 7. The second covers 2, 3, 6 and 7. The third covers 4, 5, 6 and 7. Positions 1, 2 and 4 each lie in one check only and hold the check digits. Positions 3, 5, 6 and 7 hold the information.")
+    x0, y0, cw, ch = 176, 76, 62, 40
+    rows = (("first check", 1), ("second check", 2), ("third check", 4))
+    for col in range(1, 8):
+        cx = x0 + (col - 1) * cw + cw / 2
+        f.text(cx, 38, str(col), "ink", 15, bold=True)
+        f.text(cx, 58, format(col, "03b"), "muted", 12.5, mono=True)
+    for r, (name, bit) in enumerate(rows):
+        y = y0 + r * (ch + 6)
+        f.text(x0 - 14, y + ch / 2 + 5, name, "ink", 13, "end")
+        for col in range(1, 8):
+            x = x0 + (col - 1) * cw
+            if col & bit:
+                colour = "compare" if col in (1, 2, 4) else "path"
+                f.rect(x + 4, y, cw - 8, ch, colour, colour, 1.5, r=4)
+            else:
+                f.rect(x + 4, y, cw - 8, ch, "muted", None, 0.8, dash=True, r=4)
+    f.text(x0 - 14, 38, "position", "ink", 13, "end")
+    f.text(x0 - 14, 58, "in binary", "muted", 12.5, "end")
+    yl = y0 + 3 * (ch + 6) + 10
+    f.rect(x0 + 40, yl, 16, 16, "compare", "compare", 1.5, r=3)
+    f.text(x0 + 64, yl + 13, "holds a check digit", "compare", 12.5, "start")
+    f.rect(x0 + 232, yl, 16, 16, "path", "path", 1.5, r=3)
+    f.text(x0 + 256, yl + 13, "holds information", "path", 12.5, "start")
+    return f
+
+
+@figure("lab5-spheres")
+def _():
+    f = Fig(660, 300, "A grid of 16 columns and 8 rows, 128 cells in all. The columns carry the values 0 to 15. The top cell of each column is marked as the code symbol. The seven cells under it are the rows of digits that differ from that code symbol in one position. No cell is left over.")
+    x0, y0, cw, ch = 138, 58, 31, 24
+    for v in range(16):
+        x = x0 + v * cw
+        f.text(x + cw / 2 - 1.5, y0 - 10, str(v), "ink", 12)
+        f.rect(x, y0, cw - 3, ch - 3, "compare", "compare", 1.5, r=3)
+        for r in range(1, 8):
+            f.rect(x, y0 + r * ch + 4, cw - 3, ch - 3, "path", "path", 1, r=3)
+    f.text(x0 - 12, y0 + 15, "code symbol", "compare", 12.5, "end", bold=True)
+    f.text(x0 - 12, y0 + 4 * ch + 12, "one digit", "path", 12.5, "end", bold=True)
+    f.text(x0 - 12, y0 + 4 * ch + 28, "flipped", "path", 12.5, "end", bold=True)
+    f.text(x0 - 12, y0 - 10, "value", "ink", 12, "end")
+    f.text(x0 + 8 * cw, y0 + 8 * ch + 30, "16 code symbols and 16 · 7 = 112 neighbours: all 128 rows", "ink", 13)
+    return f
+
+
+@figure("lab5-cube")
+def _():
+    f = Fig(660, 300, "A cube drawn with its eight corners labelled 000, 100, 010, 110, 001, 101, 011 and 111. Two corners are joined by an edge when their labels differ in one digit. The corners 001, 010, 100 and 111 are marked. A path of two edges leads from 001 over 101 to 100.")
+    base, ex, ey, ez = (170, 250), (190, 0), (100, -60), (0, -140)
+
+    def at(b1, b2, b3):
+        return (base[0] + b1 * ex[0] + b2 * ey[0] + b3 * ez[0], base[1] + b1 * ex[1] + b2 * ey[1] + b3 * ez[1])
+
+    corners = [(b1, b2, b3) for b1 in (0, 1) for b2 in (0, 1) for b3 in (0, 1)]
+    for p in corners:
+        for q in corners:
+            if p < q and sum(u != v for u, v in zip(p, q)) == 1:
+                hidden = (0, 1, 0) in (p, q)
+                f.line(*at(*p), *at(*q), "muted" if hidden else "ink", 1.2 if hidden else 1.6, dash=hidden)
+    f.line(*at(0, 0, 1), *at(1, 0, 1), "path", 4.5)
+    f.line(*at(1, 0, 1), *at(1, 0, 0), "path", 4.5)
+    marked = ((0, 0, 1), (0, 1, 0), (1, 0, 0), (1, 1, 1))
+    place = {
+        (0, 0, 0): (-12, 18, "end"), (1, 0, 0): (12, 18, "start"), (0, 1, 0): (-10, -9, "end"), (1, 1, 0): (13, 5, "start"),
+        (0, 0, 1): (-13, 5, "end"), (1, 0, 1): (12, 20, "start"), (0, 1, 1): (-10, -9, "end"), (1, 1, 1): (13, 5, "start"),
+    }
+    for p in corners:
+        x, y = at(*p)
+        dx, dy, anchor = place[p]
+        if p in marked:
+            f.dot(x, y, "compare", 6.5)
+        else:
+            f.hollow(x, y, "ink", 5)
+        f.text(x + dx, y + dy, "".join(map(str, p)), "compare" if p in marked else "ink", 14, anchor, bold=p in marked, mono=True)
+    f.text(560, 120, "from 001 to 100:", "path", 12.5)
+    f.text(560, 138, "two edges", "path", 12.5)
+    f.text(560, 240, "marked corners:", "compare", 12.5)
+    f.text(560, 258, "all 2 apart", "compare", 12.5)
+    return f
+
+
+@figure("lab5-orbits")
+def _():
+    f = Fig(660, 400, "Four small charts of the population against the step, from step 0 to step 30, each starting at 0.5. For a = 2.707 the values swing around 0.63 and close in on it. For a = 3.2 they alternate between 0.513 and 0.7995. For a = 3.5 they repeat four values: 0.875, 0.383, 0.827 and 0.501. For a = 3.9 they jump between 0.1 and 0.98 without a pattern.")
+    panels = ((2.707, "a = 2.707: closes in on one value", "done", 56, 40), (3.2, "a = 3.2: two values in turn", "path", 380, 40),
+              (3.5, "a = 3.5: four values in turn", "compare", 56, 228), (3.9, "a = 3.9: no pattern", "warn", 380, 228))
+    for a, title, colour, left, top in panels:
+        ax = Axes(f, (left, top, 250, 124), (0, 30), (0, 1), grid=(10, 0.5), ticks=(10, 0.5), xname="", yname="")
+        x, pts = 0.5, [(0, 0.5)]
+        for step in range(1, 31):
+            x = _may(a, x)
+            pts.append((step, x))
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], colour, None, 1.3)
+        for u, v in pts:
+            f.dot(ax.X(u), ax.Y(v), colour, 2.6)
+        f.text(left + 125, top - 10, title, "ink", 12.5, bold=True)
+        f.text(left + 125, top + 124 + 34, "step", "muted", 11.5)
+    return f
+
+
+@figure("lab5-map")
+def _():
+    f = Fig(660, 336, "Two square charts with the next value against this value, both from 0 to 1, and the diagonal. In the left chart the curve for a = 2.707 is a hump of height 0.68 that crosses the diagonal at 0.63. A dashed line through the crossing shows the steepness there, −0.707, flatter than the diagonal. In the right chart the curve for a = 3.414 is a hump of height 0.85 that crosses the diagonal at 0.71. The dashed line there has the steepness −1.414, steeper than the diagonal.")
+    for a, left, title, colour in ((2.707, 62, "a = 2.707: the factor is −0.707", "done"), (3.414, 372, "a = 3.414: the factor is −1.414", "warn")):
+        ax = Axes(f, (left, 44, 236, 236), (0, 1), (0, 1), grid=(0.5, 0.5), ticks=(0.5, 0.5), xname="", yname="")
+        ax.seg(0, 0, 1, 1, "muted", 1.3)
+        ax.plot(lambda x, a=a: _may(a, x), "path", 2.6)
+        star = 1 - 1 / a
+        half = 0.17 if a < 3 else 0.12
+        ax.seg(star - half, star + (a - 2) * half, star + half, star - (a - 2) * half, colour, 2, dash=True)
+        ax.dot(star, star, colour)
+        f.text(ax.X(star) + 12, ax.Y(star) - 12, f"fixed point {star:.2f}", colour, 12.5, "start", bold=True)
+        f.text(left + 118, 30, title, "ink", 12.5, bold=True)
+        f.text(left + 118, 44 + 236 + 36, "this value", "muted", 11.5)
+        f.text(ax.X(0.2), ax.Y(0.2) + 22, "diagonal", "muted", 11.5, "start")
+    f.text(26, 104, "next", "muted", 11.5)
+    f.text(26, 118, "value", "muted", 11.5)
+    return f
+
+
+@figure("lab5-f2")
+def _():
+    f = Fig(660, 336, "Two square charts with the value after two steps against this value, both from 0 to 1, and the diagonal. In the left chart, for a = 2.707, the curve has a flat top with a shallow dip and crosses the diagonal once, at the fixed point 0.63. In the right chart, for a = 3.414, the curve has two humps with a deep valley between them and crosses the diagonal three times: at 0.45, at the fixed point 0.71 and at 0.84. The outer two crossings are the two values that take turns.")
+    for a, left, title in ((2.707, 62, "a = 2.707: one crossing"), (3.414, 372, "a = 3.414: three crossings")):
+        ax = Axes(f, (left, 44, 236, 236), (0, 1), (0, 1), grid=(0.5, 0.5), ticks=(0.5, 0.5), xname="", yname="")
+        ax.seg(0, 0, 1, 1, "muted", 1.3)
+        ax.plot(lambda x, a=a: _may(a, _may(a, x)), "path", 2.6)
+        star = 1 - 1 / a
+        if a < 3:
+            ax.dot(star, star, "done")
+            f.text(ax.X(0.72), ax.Y(0.45), "fixed point", "done", 12.5, bold=True)
+            f.text(ax.X(0.72), ax.Y(0.45) + 16, f"{star:.2f}", "done", 12.5, bold=True)
+        else:
+            root = math.sqrt((a + 1) * (a - 3))
+            low, high = (a + 1 - root) / (2 * a), (a + 1 + root) / (2 * a)
+            ax.dot(star, star, "warn", hollow=True)
+            ax.dot(low, low, "compare")
+            ax.dot(high, high, "compare")
+            f.text(ax.X(low) + 10, ax.Y(low) + 16, f"{low:.2f}", "compare", 12.5, "start", bold=True)
+            f.text(ax.X(high) - 10, ax.Y(high) - 9, f"{high:.2f}", "compare", 12.5, "end", bold=True)
+            f.text(ax.X(star) + 11, ax.Y(star) + 15, f"{star:.2f}", "warn", 12.5, "start", bold=True)
+        f.text(left + 118, 30, title, "ink", 12.5, bold=True)
+        f.text(left + 118, 44 + 236 + 36, "this value", "muted", 11.5)
+    f.text(26, 92, "value", "muted", 11.5)
+    f.text(26, 106, "after", "muted", 11.5)
+    f.text(26, 120, "2 steps", "muted", 11.5)
+    return f
+
+
+@figure("lab5-fork")
+def _():
+    f = Fig(660, 350, "A chart of the values that the population settles into, from 0.3 to 0.9, against a from 2.7 to 3.6. Up to a = 3 there is one curve, the fixed point, rising from 0.63 to 0.67. At a = 3 it splits into two branches, which reach 0.44 and 0.85 at a = 3.449. There each branch splits again into two, and at a = 3.544 each of the four splits once more. Dashed curves continue the fixed point and the two branches after they have stopped attracting. A vertical line at a = 3.57 marks where the doublings pile up.")
+    ax = Axes(f, (62, 40, 560, 250), (2.7, 3.6), (0.3, 0.9), grid=(0.1, 0.1), ticks=(0.1, 0.1), xname="", yname="", fmt=lambda v: f"{v:.1f}")
+
+    def draw(points, colour, width, dash=False):
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in points], colour, None, width, False, dash)
+
+    def pair(a):
+        root = math.sqrt(max((a + 1) * (a - 3), 0.0))
+        return (a + 1 - root) / (2 * a), (a + 1 + root) / (2 * a)
+
+    t2, t4, t8 = 1 + math.sqrt(6), 3.54409, 3.564407
+    steps = 60
+    draw([(a, 1 - 1 / a) for a in (2.7 + 0.3 * i / steps for i in range(steps + 1))], "done", 2.8)
+    draw([(a, 1 - 1 / a) for a in (3 + 0.6 * i / steps for i in range(steps + 1))], "muted", 1.3, True)
+    for side in (0, 1):
+        draw([(a, pair(a)[side]) for a in (3 + (t2 - 3) * (i / steps) ** 2 for i in range(steps + 1))], "path", 2.8)
+        draw([(a, pair(a)[side]) for a in (t2 + (3.6 - t2) * i / steps for i in range(steps + 1))], "muted", 1.3, True)
+    for count, lo, hi, colour in ((4, t2, t4, "compare"), (8, t4, t8, "warn")):
+        grid = [lo + (hi - lo) * (0.004 + 0.996 * (i / 40) ** 2) for i in range(41)]
+        sets = [_settled(a, count, 6000) for a in grid]
+        starts = pair(lo) if count == 4 else None
+        for branch in range(count):
+            pts = [(a, values[branch]) for a, values in zip(grid, sets)]
+            if starts:
+                pts.insert(0, (lo, starts[branch // 2]))
+            draw(pts, colour, 2.4)
+    for a, label in ((3, "3"), (t2, "3.449"), (t4, "3.544")):
+        ax.seg(a, 0.3, a, 0.9, "ink", 0.9, dash=True)
+        f.text(ax.X(a), 32, label, "ink", 12)
+    ax.seg(3.57, 0.3, 3.57, 0.9, "ink", 1.6)
+    f.text(ax.X(3.57) + 6, ax.Y(0.57), "3.57", "ink", 12, "start", bold=True)
+    f.text(ax.X(2.85), ax.Y(0.68), "one value", "done", 12.5, bold=True)
+    f.text(ax.X(3.22), ax.Y(0.86), "two values", "path", 12.5, bold=True)
+    f.text(ax.X(3.495), ax.Y(0.60), "four", "compare", 12.5, bold=True)
+    f.text(ax.X(3.3), ax.Y(0.655), "fixed point, repelling", "muted", 11.5)
+    f.text(342, 290 + 38, "a", "muted", 12.5)
+    return f
+
+
+@figure("lab5-windows")
+def _():
+    f = Fig(660, 164, "A horizontal axis for a from 3.55 to 4. A short stretch at the left end, up to 3.57, belongs to the doublings of the fixed point. Beyond it nine windows are marked with their periods. Three have a visible width: period 6 at 3.63, period 5 at 3.74 and period 3 at 3.83 to 3.85, which is the widest. Period 5 at 3.906 and period 4 at 3.960 are hairlines. Four more, of periods 6, 6, 5 and 6 between 3.94 and 4, are too narrow to draw and are shown as marks.")
+    x0, x1, y = 40, 620, 96
+
+    def px(a):
+        return x0 + (a - 3.55) / 0.45 * (x1 - x0)
+
+    f.line(x0, y, x1, y, "ink", 1.5)
+    for tick in (3.6, 3.7, 3.8, 3.9, 4.0):
+        f.line(px(tick), y, px(tick), y + 7, "ink", 1.2)
+        f.text(px(tick), y + 24, f"{tick:.1f}", "ink", 12.5)
+    f.rect(x0, y - 26, px(3.57) - x0, 26, "done", "done", 1)
+    f.text(x0, y - 52, "up to 3.57: the doublings", "done", 11.5, "start")
+    wide = (("6", 3.6265, 3.6327), ("5", 3.7382, 3.7430), ("3", 3.8284, 3.8495), ("5", 3.9056, 3.9065), ("4", 3.9601, 3.9612))
+    for label, lo, hi in wide:
+        f.rect(px(lo), y - 26, max(px(hi) - px(lo), 1.2), 26, "path", "path", 0.6)
+        f.text((px(lo) + px(hi)) / 2, y - 34, label, "path", 13, bold=True)
+    thin = (("6", 3.937516, 34), ("6", 3.977760, 34), ("5", 3.99026, 50), ("6", 3.997583, 34))
+    for label, a, up in thin:
+        f.line(px(a), y - 26, px(a), y, "warn", 0.8)
+        f.text(px(a), y - up, label, "warn", 12)
+    f.text(330, y + 52, "a", "muted", 12.5)
+    return f

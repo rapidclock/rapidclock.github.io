@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/advanced-algebra/conic-sections/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/paper-lab/
 ---
 
 In the lessons of this stage the title told you which tool to take. A lesson on counting asks you to count. At work, a question arrives as a budget, a loop in a program, a map or a line in a report, and nothing says whether it wants a sum, a recurrence, a binomial coefficient or a bound. Seeing that is a skill of its own, and it is trained only by problems that do not announce their kind.
@@ -662,4 +662,4 @@ Several problems appear more than once, because they need two or three lessons a
 
 </details>
 
-With 19 or more right you are ready for the paper lab of this stage.
+With 19 or more right you are ready for the [paper lab](/math/advanced-algebra/paper-lab/) of this stage.

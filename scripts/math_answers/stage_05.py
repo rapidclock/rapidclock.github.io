@@ -1230,3 +1230,192 @@ def _(a):
     good = [c for c in itertools.combinations(range(11), 4) if any(people[i] == "w" for i in c)]
     by_women = [sum(1 for c in good if sum(people[i] == "w" for i in c) == k) for k in (1, 2, 3, 4)]
     a(24, comb(11, 4) == 330 and comb(5, 4) == 5 and len(good) == 325 and by_women == [60, 150, 100, 15] and 6 * comb(10, 3) == 720 and 60 + 300 + 300 + 60 == 720, says="325 committees.")
+
+
+# ----- paper lab 5: Hamming 1950 and May 1976 -----
+
+
+def _ham(v):
+    """Hamming's seven-position code symbol for a value from 0 to 15, as a list of digits."""
+    d = [0] * 8
+    d[3], d[5], d[6], d[7] = [(v >> s) & 1 for s in (3, 2, 1, 0)]
+    d[1] = (d[3] + d[5] + d[7]) % 2
+    d[2] = (d[3] + d[6] + d[7]) % 2
+    d[4] = (d[5] + d[6] + d[7]) % 2
+    return d[1:]
+
+
+def _ham_number(row):
+    """The checking number of a row of seven digits."""
+    d = [0, *row]
+    return 4 * ((d[4] + d[5] + d[6] + d[7]) % 2) + 2 * ((d[2] + d[3] + d[6] + d[7]) % 2) + (d[1] + d[3] + d[5] + d[7]) % 2
+
+
+def _ham_fix(row):
+    """The row after the receiver's repair, and the value it then holds."""
+    row = [int(c) for c in row]
+    s = _ham_number(row)
+    if s:
+        row[s - 1] ^= 1
+    return "".join(map(str, row)), 8 * row[2] + 4 * row[4] + 2 * row[5] + row[6]
+
+
+def _apart(x, y):
+    return sum(u != v for u, v in zip(x, y, strict=True))
+
+
+def _mayf(a, x):
+    return a * x * (1 - x)
+
+
+def _may_run(a, x, steps):
+    out = [x]
+    for _ in range(steps):
+        x = _mayf(a, x)
+        out.append(x)
+    return out
+
+
+def _may_cycle(a, x, k):
+    """A point of period k near x, by Newton's method, and the factor of one round of its cycle."""
+    m = 1.0
+    for _ in range(80):
+        y, m = x, 1.0
+        for _ in range(k):
+            m *= a * (1 - 2 * y)
+            y = _mayf(a, y)
+        step = (y - x) / (m - 1)
+        x -= step
+        if abs(step) < 1e-14:
+            break
+    y, m = x, 1.0
+    for _ in range(k):
+        m *= a * (1 - 2 * y)
+        y = _mayf(a, y)
+    return x, m
+
+
+def _may_doubling(k, lo, hi):
+    """The a between lo and hi at which the factor of the cycle of period k reaches -1."""
+    x = _may_run(lo, 0.5, 20000)[-1]
+    x, m = _may_cycle(lo, x, k)
+    a, step = lo, (hi - lo) / 400
+    while m > -1 and a < hi:
+        a += step
+        x, m = _may_cycle(a, x, k)
+    low, high = a - step, a
+    for _ in range(45):
+        mid = (low + high) / 2
+        xm, mm = _may_cycle(mid, x, k)
+        if mm > -1:
+            low, x = mid, xm
+        else:
+            high = mid
+    return (low + high) / 2
+
+
+@page(S + "paper-lab/")
+def _(a):
+    import itertools
+
+    comb, sqrt = math.comb, math.sqrt
+    bits = lambda s: [int(c) for c in s]
+    text = lambda row: "".join(map(str, row))
+    code = [text(_ham(v)) for v in range(16)]
+    # 1: one check digit
+    par = lambda s: s + str(s.count("1") % 2)
+    a(1, par("1011001") == "10110010" and par("0100110") == "01001101" and [s.count("1") % 2 for s in ("11010110", "10011001", "01100101")] == [1, 0, 0] and 2**7 == 128 and rounds_to(8 / 7, "1.143") and rounds_to(32 / 31, "1.032") and rounds_to(1000 / 999, "1.001"), says="(a) `10110010` and `01001101`. (b) Only `11010110` is certainly wrong. (c) 128. (d) 1.143, 1.032 and 1.001.")
+    # 2: Hamming's 1/e and 1/2e
+    pr = lambda j: comb(100, j) * 0.01**j * 0.99 ** (100 - j)
+    passes = sum(pr(j) for j in range(2, 101, 2))
+    a(2, rounds_to(pr(0), "0.3660") and rounds_to(pr(1), "0.3697") and rounds_to(pr(2), "0.1849") and comb(100, 2) == 4950 and rounds_to(0.99**98, "0.3735") and rounds_to(1 / math.e, "0.3679") and rounds_to(1 / (2 * math.e), "0.1839") and rounds_to(pr(4), "0.0149") and rounds_to(0.3660 + 0.3697 + 0.1849, "0.9206") and rounds_to(1 - 0.9206, "0.0794") and round(1000 * pr(0)) == 366 and round(1000 * pr(1)) == 370 and round(1000 * pr(2)) == 185 and round(1000 * pr(4)) == 15 and round(1000 * passes) == 200 and 0.30 < passes / (1 - pr(0)) < 0.34 and close((1 - 1 / 10**6) ** (10**6 - 1) / 2, 1 / (2 * math.e), 1e-5), says="(a) 0.3660. (b) 0.3697 and 0.1849.")
+    # 3: Table I, as printed in the paper
+    printed_m = [0, 0, 1, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11, 11]
+    printed_k = [1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5]
+    ks = [next(k for k in range(1, 9) if 2**k >= length + 1) for length in range(1, 17)]
+    ms = [length - k for length, k in zip(range(1, 17), ks, strict=True)]
+    best_m = [max(m for m in range(length + 1) if 2**m * (length + 1) <= 2**length) for length in range(1, 17)]
+    red = [(length, max(m for m in range(length) if 2**m * (length + 1) <= 2**length)) for length in (7, 15, 31, 63, 127)]
+    a(3, ks == printed_k and ms == printed_m and best_m == printed_m and [m for _, m in red] == [4, 11, 26, 57, 120] and all(rounds_to(length / m, shown) for (length, m), shown in zip(red, ("1.75", "1.364", "1.192", "1.105", "1.058"), strict=True)) and 2**6 < 64 + 6 + 1 == 71 and 2**7 >= 64 + 7 + 1 == 72, says="(d) 1.75, 1.364, 1.192, 1.105 and 1.058. (e) 7 check digits.")
+    # 4: three rows of Table III, and the positions of the checks
+    table3 = ["0000000", "1101001", "0101010", "1000011", "1001100", "0100101", "1100110", "0001111", "1110000", "0011001", "1011010", "0110011", "0111100", "1010101", "0010110", "1111111"]
+    a(4, code == table3 and (code[5], code[9], code[12]) == ("0100101", "0011001", "0111100") and [comb(3, j) for j in (1, 2, 3)] == [3, 3, 1] and [comb(4, j) for j in (1, 2, 3, 4)] == [4, 6, 4, 1] and [q.bit_count() for q in (1, 2, 4)] == [1, 1, 1] and [q.bit_count() for q in (3, 5, 6)] == [2, 2, 2], says="(a) `0100101`, `0011001` and `0111100`, as in the paper. (c) 7 = 3 + 4 and 15 = 4 + 11.")
+    # 5: four received symbols, and the paper's own example
+    got = {s: (_ham_number(bits(s)), *_ham_fix(s)) for s in ("0111000", "0011011", "0000101", "0010110", "1000010")}
+    counts = lambda s: [sum(int(s[q - 1]) for q in group) for group in ((1, 3, 5, 7), (2, 3, 6, 7), (4, 5, 6, 7))]
+    a(5, got["0111000"] == (5, "0111100", 12) and got["0011011"] == (6, "0011001", 9) and got["0000101"] == (2, "0100101", 5) and got["0010110"] == (0, "0010110", 14) and got["1000010"] == (7, "1000011", 3) and [counts(s) for s in ("0011011", "0000101", "0010110", "1000010")] == [[2, 3, 3], [2, 1, 2], [2, 2, 2], [1, 1, 1]], says="(a) Position 6, value 9. (b) Position 2, value 5. (c) No error, value 14. (d) Position 7, value 3.")
+    # 6: nothing left over
+    rows = [text(r) for r in itertools.product((0, 1), repeat=7)]
+    near = [sum(1 for c in code if _apart(c, r) <= 1) for r in rows]
+    a(6, 2**4 == 16 and 2**7 - 16 == 112 and 16 * 7 == 112 and set(near) == {1} and 16 * (1 + 7) == 128 and all(_ham_fix(r)[0] in code for r in rows), says="16 · 8 = 128")
+    # 7: two errors
+    flip = lambda s, *where: "".join(str(int(c) ^ (q in where)) for q, c in enumerate(s, 1))
+    a(7, flip(code[12], 3, 5) == "0101000" and _ham_number(bits("0101000")) == 6 and _ham_fix("0101000") == ("0101010", 2) and _apart("0101010", code[12]) == 3 and flip(code[9], 1, 2) == "1111001" and counts("1111001") == [3, 3, 2] and _ham_fix("1111001") == ("1101001", 1) and all(_ham_number(bits(flip(c, i, j))) == i ^ j for c in code for i in range(1, 8) for j in range(i + 1, 8)) and 3 ^ 5 == 6 and 1 ^ 2 == 3, says="(b) The value 2 is delivered where 12 was sent, three positions wrong. (c) 1 is delivered where 9 was sent.")
+    # 8: the eighth digit, Table IV as printed
+    table4 = [0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1]
+    ext = [c + str(c.count("1") % 2) for c in code]
+    verdict = lambda s: (_ham_number(bits(s[:7])), s.count("1") % 2)
+    a(8, [c.count("1") for c in code] == [0, 4, 3, 3, 3, 3, 4, 4, 3, 3, 4, 4, 4, 4, 3, 7] and [int(e[7]) for e in ext] == table4 and "10110100" == ext[10] and verdict("10110100") == (0, 0) and verdict("00111110") == (3, 1) and flip("00111110", 3) == ext[7] == "00011110" and verdict("01010000") == (6, 0) and verdict("10011000") == (0, 1) and flip("10011000", 8) == ext[4] and verdict("00101011") == (1, 0) and verdict("10000101") == (7, 1) and flip("10000101", 7) == ext[3] == "10000111" and ext[2] == "01010101" and flip(ext[2], 1, 2, 4) == "10000101" and min(_apart(x, y) for x, y in itertools.combinations(ext, 2)) == 4, says="(a) 0, 0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1.")
+    # 9: distance
+    cube = ("001", "010", "100", "111")
+    a(9, comb(4, 2) == 6 and [_apart(x, y) for x, y in itertools.combinations(cube, 2)] == [2] * 6 and _apart(code[12], code[2]) == 3 and _apart(code[12], code[0]) == 4 and _apart(code[2], code[0]) == 3 and min(_apart(x, y) for x, y in itertools.combinations(code, 2)) == 3 and all(_apart(x, z) <= _apart(x, y) + _apart(y, z) for x in rows[::9] for y in rows[::7] for z in rows[::11]), says="(a) 6 pairs, all at distance 2: single error detection. (b) 3, 4 and 3.")
+    # 10: bounds
+    heavy = [r for r in rows if r.count("1") >= 5]
+    three = ("00000000", "11111000", "00011111")
+    a(10, close(2**4 / 5, 3.2) and 1 + 7 + comb(7, 2) == 29 and rounds_to(128 / 29, "4.41") and not any(_apart(x, y) >= 5 for x, y in itertools.combinations(heavy, 2)) and all(_apart(x, y) + _apart(y, z) + _apart(x, z) <= 14 for x in rows[::5] for y in rows[::7] for z in rows[::3]) and [_apart(x, y) for x, y in itertools.combinations(three, 2)] == [5, 5, 6] and _apart("0000000", "1111100") == 5 and 1 + 23 + comb(23, 2) + comb(23, 3) == 2048 == 2**11 and (comb(23, 2), comb(23, 3)) == (253, 1771), says="(b) 29 points, a bound of 4.41, so four.")
+    # 11: May's rule
+    run = _may_run(4.2, 0.5, 4)
+    a(11, close(run[1], 1.05) and close(run[2], -0.2205) and rounds_to(run[3], "-1.1303") and rounds_to(run[4], "-10.113") and all(close(_mayf(q, x), q * (0.25 - (x - 0.5) ** 2)) for q in (0.7, 2.5, 4) for x in (0.1, 0.5, 0.83)) and all(close((q / b) * _mayf(q, b * pop / q), pop * (q - b * pop)) for q, b, pop in ((2.5, 0.01, 40.0), (3.7, 0.002, 900.0))), says="(d) 1.05, −0.2205, −1.1303, −10.113.")
+    # 12: iterating by hand
+    shown = {2.707: ("0.6767", "0.5922", "0.6537", "0.6128", "0.6423", "0.6219"), 3.2: ("0.8", "0.512", "0.7995", "0.5129", "0.7995", "0.5130"), 3.5: ("0.875", "0.3828", "0.8269", "0.5009", "0.8750", "0.3828"), 3.9: ("0.975", "0.0951", "0.3355", "0.8695", "0.4426", "0.9622")}
+    one, two = _may_run(3.9, 0.3, 15), _may_run(3.9, 0.301, 15)
+    a(12, all(rounds_to(x, s) for q, row in shown.items() for x, s in zip(_may_run(q, 0.5, 6)[1:], row, strict=True)) and all(rounds_to(one[t], s) for t, s in ((4, "0.1811"), (8, "0.5791"), (12, "0.9479"), (15, "0.9306"))) and all(rounds_to(two[t], s) for t, s in ((4, "0.1729"), (8, "0.4769"), (12, "0.8980"), (15, "0.3649"))) and all(rounds_to(abs(one[t] - two[t]), s) for t, s in ((4, "0.008"), (8, "0.102"), (12, "0.050"), (15, "0.566"))) and rounds_to(_may_run(2.707, 0.3, 12)[-1], "0.6317") and rounds_to(_may_run(2.707, 0.301, 12)[-1], "0.6317"), says="The difference grows from 0.001 to 0.566 in 15 steps.")
+    # 13: the fixed point and the gap
+    star = 1 - 1 / 2.707
+    gaps = [x - star for x in _may_run(2.707, 0.5, 6)]
+    a(13, rounds_to(star, "0.6306") and rounds_to(1 - 1 / 3.414, "0.7071") and all(rounds_to(g, s) for g, s in zip(gaps, ("-0.1306", "0.0462", "-0.0384", "0.0232", "-0.0178", "0.0117", "-0.0087"), strict=True)) and all(rounds_to(gaps[t + 1] / gaps[t], s) for t, s in enumerate(("-0.35", "-0.83", "-0.60", "-0.77", "-0.66", "-0.74"))) and all(close(gaps[t + 1], (2 - 2.707) * gaps[t] - 2.707 * gaps[t] ** 2, abs_=1e-12) for t in range(6)) and rounds_to(-0.707 * 0.0462, "-0.03266") and rounds_to(2.707 * 0.0462**2, "0.00578") and close(2 + 1 / sqrt(2), 2.707, abs_=0.0002) and close(2 + sqrt(2), 3.414, abs_=0.0003), says="0.6306 and 0.7071")
+    # 14: two values that take turns
+    ident = all(close(_mayf(q, _mayf(q, x)) - x, x * (q * x - q + 1) * (-q * q * x * x + q * (q + 1) * x - (q + 1)), abs_=1e-9) for q in (1.7, 2.9, 3.2, 3.9) for x in (-0.4, 0.13, 0.5, 0.77, 1.3))
+    cubic = all(close(q * q * (1 - x) * (1 - q * x + q * x * x) - 1, -(q**3) * x**3 + 2 * q**3 * x * x - q * q * (q + 1) * x + q * q - 1, abs_=1e-9) for q in (1.7, 3.2) for x in (-0.4, 0.13, 0.77))
+    pair = lambda q: (((q + 1) - sqrt((q + 1) * (q - 3))) / (2 * q), ((q + 1) + sqrt((q + 1) * (q - 3))) / (2 * q))
+    lo, hi = pair(3.2)
+    a(14, ident and cubic and rounds_to(sqrt(0.84), "0.9165") and rounds_to(lo, "0.5130") and rounds_to(hi, "0.7995") and close(_mayf(3.2, lo), hi) and close(_mayf(3.2, hi), lo) and close(pair(3.5)[0], 3 / 7) and close(pair(3.5)[1], 6 / 7) and F(7, 2) * F(3, 7) * F(4, 7) == F(6, 7) and F(7, 2) * F(6, 7) * F(1, 7) == F(3, 7) and close(pair(3)[0], 2 / 3) and close(pair(3)[1], 2 / 3), says="(d) 0.5130 and 0.7995, then 3/7 and 6/7.")
+    # 15: when the two values attract
+    prod = lambda q: 4 + 2 * q - q * q
+    a(15, all(close(q * q * (1 - 2 * pair(q)[0]) * (1 - 2 * pair(q)[1]), prod(q)) for q in (3.0, 3.2, 3.414, 3.5, 3.8)) and prod(3) == 1 and close(prod(3.2), 0.16) and rounds_to(prod(3.414), "-0.83") and close(prod(3.5), -1.25) and rounds_to((2 - 2.707) ** 2, "0.5") and rounds_to((2 - 3.414) ** 2, "2.0") and rounds_to(1 + sqrt(5), "3.236") and rounds_to(1 + sqrt(6), "3.449") and close(prod(1 + sqrt(6)), -1) and close(prod(1 + sqrt(5)), 0, abs_=1e-12) and all(close(_mayf(q, p + g), _mayf(q, p) + q * (1 - 2 * p) * g - q * g * g) for q in (2.2, 3.7) for p in (0.2, 0.6) for g in (-0.05, 0.01)), says="(e) For a between 3 and 1 + √6 = 3.449.")
+    # 16: where the doublings pile up
+    t2, t4, t8 = 1 + sqrt(6), _may_doubling(4, 3.47, 3.56), _may_doubling(8, 3.55, 3.568)
+    a(16, rounds_to(t2, "3.4495") and rounds_to(t4, "3.5441") and rounds_to(t8, "3.5644") and close(3.4495 - 3, 0.4495) and close(3.5441 - 3.4495, 0.0946) and close(3.5644 - 3.5441, 0.0203) and rounds_to(0.4495 / 0.0946, "4.75") and rounds_to(0.0946 / 0.0203, "4.66") and rounds_to(1 / 4.66, "0.2146") and rounds_to(0.0203 / 0.7854, "0.0258") and close(3.5441 + 0.0258, 3.5699) and rounds_to(0.0203 / 4.66, "0.0044") and rounds_to(0.0203 / 4.66**2, "0.0009") and rounds_to(0.0203 / 4.66**3, "0.0002") and rounds_to(3.5644 + 0.0044 + 0.0009, "3.5697"), says="(b) At about 3.5699, against 3.5700 in the paper.")
+    # 17 and 18: Table 2, as printed in the paper
+    row1 = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
+    row2 = [2, 2, 6, 12, 30, 54, 126, 240, 504, 990, 2046, 4020]
+    row3 = [2, 3, 4, 6, 8, 14, 20, 36, 60, 108, 188, 352]
+    row4 = [2, 1, 2, 3, 6, 9, 18, 30, 56, 99, 186, 335]
+    row5 = [1, 1, 1, 2, 3, 5, 9, 16, 28, 51, 93, 170]
+    row6 = [1, 0, 1, 1, 3, 4, 9, 14, 28, 48, 93, 165]
+    pts, cyc, tot, stable, basic = {}, {}, {}, {1: 1}, {1: 1}
+    for k in range(1, 13):
+        pts[k] = 2**k - sum(pts[d] for d in range(1, k) if k % d == 0)
+        cyc[k] = pts[k] // k
+        tot[k] = sum(cyc[d] for d in range(1, k + 1) if k % d == 0)
+        if k > 1:
+            harm = stable[k // 2] if k % 2 == 0 else 0
+            basic[k] = (cyc[k] - harm) // 2
+            stable[k] = basic[k] + harm
+    a(17, [2**k for k in range(1, 13)] == row1 and [pts[k] for k in range(1, 13)] == row2 and all(pts[k] % k == 0 for k in pts) and [cyc[k] for k in range(1, 13)] == row4 and [tot[k] for k in range(1, 13)] == row3 and 64 - 10 == 54 and 2 + 2 + 6 + 12 + 54 + 4020 == 4096 and 2 + 1 + 2 + 3 + 9 + 335 == 352, says="Row 2: 126, 240, 504, 990, 2,046, 4,020. Row 4: 18, 30, 56, 99, 186, 335. Row 3: 20, 36, 60, 108, 188, 352.")
+    a(18, [stable[k] for k in range(1, 13)] == row5 and [basic[k] for k in range(1, 13)] == row6 and all((cyc[k] - (stable[k // 2] if k % 2 == 0 else 0)) % 2 == 0 for k in range(2, 13)) and [stable[k // 2] if k % 2 == 0 else 0 for k in range(5, 13)] == [0, 1, 0, 2, 0, 3, 0, 5] and (basic[6], stable[6], cyc[6], tot[6]) == (4, 5, 9, 14) and (1 + 8) * 6 == 54 and sum(row6) == 367, says="Row 6: 3, 4, 9, 14, 28, 48, 93, 165. Row 5: 3, 5, 9, 16, 28, 51, 93, 170.")
+    # 19: Table 3, as printed in the paper
+    table = [("1", "1.0000", "3.5700", "2.5700"), ("3", "3.8284", "3.8495", "0.0211"), ("4", "3.9601", "3.9612", "0.0011"), ("5", "3.7382", "3.7430", "0.0048"), ("5", "3.9056", "3.9065", "0.0009"), ("5", "3.99026", "3.99032", "0.00006"), ("6", "3.6265", "3.6327", "0.0062"), ("6", "3.937516", "3.937649", "0.000133"), ("6", "3.977760", "3.977800", "0.000040"), ("6", "3.997583", "3.997586", "0.000003")]
+    order = [period for period, first, _, _ in sorted(table[1:], key=lambda r: float(r[1]))]
+    widths = sum(F(w) for _, _, _, w in table[1:])
+    a(19, all(F(last) - F(first) == F(w) for _, first, last, w in table) and order == ["6", "5", "3", "5", "6", "4", "6", "5", "6"] and [p for p in order if p != "4"] == ["6", "5", "3", "5", "6", "6", "5", "6"] and rounds_to(1 + sqrt(8), "3.8284") and rounds_to(float(widths), "0.0343") and rounds_to(0.0343 / 0.43, "0.080") and F("0.0211") > widths / 2, says="(e) About 8%.")
+    # 20: the recipe for the first odd period
+    two = lambda q: _mayf(q, _mayf(q, q / 4))
+    r2, gold = sqrt(2), (1 + sqrt(5)) / 2
+    tent = lambda q, x: q * x if x < 0.5 else q * (1 - x)
+    x3 = gold / (gold * gold + gold + 1)
+    a(20, rounds_to(_mayf(3.6, 0.9), "0.3240") and rounds_to(two(3.6), "0.7885") and rounds_to(1 - 1 / 3.6, "0.7222") and rounds_to(two(3.6) - (1 - 1 / 3.6), "0.0663") and rounds_to(_mayf(3.6786, 0.91965), "0.27183") and rounds_to(two(3.6786), "0.72813") and rounds_to(1 - 1 / 3.6786, "0.72816") and rounds_to(two(3.6786) - (1 - 1 / 3.6786), "-0.00003") and rounds_to(_mayf(3.7, 0.925), "0.2567") and rounds_to(two(3.7), "0.7060") and rounds_to(1 - 1 / 3.7, "0.7297") and rounds_to(two(3.7) - (1 - 1 / 3.7), "-0.0238") and close(tent(r2, tent(r2, r2 / 2)), r2 / (1 + r2)) and close(r2**3 - r2**2 - 2 * r2 + 2, 0, abs_=1e-12) and rounds_to(r2, "1.4142") and rounds_to(r2 - 1, "0.414") and rounds_to(gold, "1.6180") and rounds_to(x3, "0.3090") and close(tent(gold, x3), 0.5) and rounds_to(tent(gold, 0.5), "0.8090") and close(tent(gold, tent(gold, tent(gold, x3))), x3) and all(close(tent(q, tent(q, tent(q, q / (q * q + q + 1)))), q / (q * q + q + 1)) for q in (1.65, 1.8, 1.95)), says="(a) The two sides agree at 3.6786 to four decimals. (c) a = √2.")
+    # 21: the sentence about the Fibonacci series
+    printed = [2, 4, 5, 8, 12, 19, 30, 48, 77, 124, 200, 323]
+    psi = (1 - sqrt(5)) / 2
+    a(21, not any(printed[i] == printed[i - 1] + printed[i - 2] for i in range(2, 12)) and all(printed[i] == printed[i - 1] + printed[i - 2] - 1 for i in range(2, 12)) and [v - 1 for v in printed] == [1, 3, 4, 7, 11, 18, 29, 47, 76, 123, 199, 322] and all(round(gold**k + psi**k) + 1 == printed[k - 1] for k in range(1, 13)) and rounds_to(gold**12, "321.997") and rounds_to(psi**12, "0.003") and close(gold + psi, 1) and close(gold**2 + psi**2, 3) and rounds_to(100 * 323 / 4096, "8"), says="(e) 323 of 4,096, about 8%.")
