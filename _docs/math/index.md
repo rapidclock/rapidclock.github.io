@@ -44,12 +44,12 @@ The fourth move is the one that people skip, and it is the one that separates an
 
 ## The stages
 
-The track has twenty stages. **Stage 1 is here now**, and the others follow in this order.
+The track has twenty stages. **Stages 1 and 2 are here now**, and the others follow in this order.
 
 | Stage | What it gives you |
 | --- | --- |
 | 1 [Algebra refresher](/math/algebra-refresher/) | Fractions, powers, equations, lines, quadratics, units and the habit of checking |
-| 2 Reading and reasoning | How to read a formula aloud, sets, logic, and what a proof is |
+| 2 [Reading and reasoning](/math/reading-and-reasoning/) | How to read a formula aloud, sets, logic, and what a proof is |
 | 3 Functions | Graphs, transformations, inverses, and choosing a function for a situation |
 | 4 Exponentials, logarithms and power laws | Growth and decay, the number e, log scales |
 | 5 Advanced algebra | Sums, sequences, induction, counting, the binomial theorem, polynomials |

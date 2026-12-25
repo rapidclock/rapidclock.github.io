@@ -5,6 +5,7 @@ title: Mathematics
 root: /math/
 columns:
   - { id: algebra-refresher, title: "1 Algebra Refresher" }
+  - { id: reading-and-reasoning, title: "2 Reading and Reasoning" }
 routes:
   - id: all
     title: "Stage by stage"

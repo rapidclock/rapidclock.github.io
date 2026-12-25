@@ -433,7 +433,7 @@ It is the square of the even number between them.
 
 **Check.** (a) 7 + 8 + 9 = 24 = 3 × 8. (b) 5 × 7 + 1 = 36 = 6².
 
-Checking examples would never settle these, because there are infinitely many cases. The algebra settles all of them. This is your first proof, and [Stage 2](/math/) is about what makes it one.
+Checking examples would never settle these, because there are infinitely many cases. The algebra settles all of them. This is your first proof, and [Stage 2](/math/reading-and-reasoning/) is about what makes it one.
 
 **Answer:** (a) the sum is $$3(n + 1)$$, (b) the result is $$(2n)^2$$
 

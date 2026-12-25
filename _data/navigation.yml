@@ -858,6 +858,17 @@
       url: /math/algebra-refresher/mixed-practice/
     - title: "Paper Lab: Amdahl and Gustafson"
       url: /math/algebra-refresher/paper-lab/
+  - title: "2 Reading and Reasoning"
+    url: /math/reading-and-reasoning/
+    children:
+    - title: Reading a Formula Aloud
+      url: /math/reading-and-reasoning/reading-a-formula-aloud/
+    - title: Sets and Intervals
+      url: /math/reading-and-reasoning/sets-and-intervals/
+    - title: "Statements: And, Or, Not, If-Then"
+      url: /math/reading-and-reasoning/statements/
+    - title: "For All, There Exists"
+      url: /math/reading-and-reasoning/quantifiers/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

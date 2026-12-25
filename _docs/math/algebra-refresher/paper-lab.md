@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/algebra-refresher/mixed-practice/
 next:
-  - /math/
+  - /math/reading-and-reasoning/
 ---
 
 Every stage of this track ends with a paper lab. You take a result that was published, and you rebuild its numbers by hand with the mathematics of the stage and nothing else.
