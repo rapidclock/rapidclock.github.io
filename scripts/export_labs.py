@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the downloadable copies of the two long projects from the programs on their pages.
+"""Write the downloadable copies of the lab projects from the programs on their pages.
 
     python3 scripts/export_labs.py            write assets/labs/*.py
     python3 scripts/export_labs.py --check    fail if a copy differs from its page (CI)
@@ -8,6 +8,7 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/router.py": "_docs/ai/distillation/release-workshop.md",
     "image_generator.py": "_docs/ai/images/build-an-image-generator.md",
     "vision_language_model.py": "_docs/ai/multimodal/build-a-vision-language-model.md",
 }

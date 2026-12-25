@@ -14,6 +14,8 @@ columns:
   - { id: images, title: "Image Models" }
   - { id: multimodal, title: "Multimodal Models" }
   - { id: safety, title: "Safety Engineering" }
+  - { id: abliteration, title: "Model Abliteration" }
+  - { id: distillation, title: "Model Distillation" }
   - { id: frontier, title: "The Frontier, December 2026" }
   - { id: capstone, title: "Capstone: Build Your Own LLM" }
 routes:
@@ -73,7 +75,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 136 pages, about 62 hours of reading, in sidebar order."
+    blurb: "All 141 pages, about 65 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -223,6 +225,15 @@ routes:
       - /ai/safety/safe-image-generation/
       - /ai/safety/red-teaming/
       - /ai/safety/a-safeguarded-assistant/
+  - id: model-changes
+    title: "Side quest: abliteration and distillation"
+    blurb: "Five lessons after the maths and transformer basics. Edit a model, teach a smaller one and test both on the same support desk."
+    pages:
+      - /ai/abliteration/removing-a-direction/
+      - /ai/abliteration/editing-weights/
+      - /ai/distillation/soft-targets/
+      - /ai/distillation/training-a-student/
+      - /ai/distillation/release-workshop/
   - id: hood
     title: "Side quest: under the hood"
     blurb: "Why a 2026 model is fast and affordable to serve."

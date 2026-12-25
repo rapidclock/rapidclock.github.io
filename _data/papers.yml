@@ -6674,3 +6674,37 @@ schick-2023:
   read: |-
     Figure 2 and Section 2 for the method, the filtering formula above all. Section 4.2 with Tables 3 to 5 for the results, Section 4.4 with Figure 4 for the size of the model, and Section 7 for the limits.
   tracks: [ai]
+
+arditi-2024:
+  title: "Refusal in Language Models Is Mediated by a Single Direction"
+  authors: "Arditi, Obeso, Syed, Paleka, Panickssery, Gurnee, Nanda"
+  year: 2024
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2406.11717"
+  why: "Tests an explanation of refusal by intervening on a direction inside each of 13 chat models."
+  problem: |-
+    A chat model can answer one request and decline another. Where in the calculation does the decision depend on how it represents the request?
+  idea: |-
+    Look for a direction that separates two groups of prompts. Then intervene. Across 13 chat models the authors found a direction for each model whose removal reduced refusal and whose addition could induce refusals on harmless requests. They also studied an edit to the weights that made an intervention persist.
+  impact: |-
+    The experiment showed how fragile a learned refusal can be. It establishes neither a universal direction across models nor that changing this behaviour removes the knowledge behind an answer.
+  read: |-
+    Start with the diagram of the two interventions. Compare how the authors select a direction with how they evaluate it, and look for the tests of unrelated capabilities.
+  tracks: [ai]
+
+kim-rush-2016:
+  title: "Sequence-Level Knowledge Distillation"
+  authors: "Yoon Kim, Alexander M. Rush"
+  year: 2016
+  venue: "EMNLP"
+  url: "https://aclanthology.org/D16-1139/"
+  why: "Shows how to teach a translation model using whole translations produced by a stronger model."
+  problem: |-
+    A translation system has to choose a sequence of words. Even a smaller network can be expensive to run if it has to keep many candidate translations alive at each step.
+  idea: |-
+    Use a teacher to search for a high-scoring translation of each training sentence. Train a student on the chosen sentences. This approximates learning from the teacher's distribution over entire translations, which would be far too large to enumerate.
+  impact: |-
+    On the tasks studied, the students could often choose one word at a time with little loss in translation quality compared with a wider search. This offers a way to save work in decoding as well as in the network itself.
+  read: |-
+    Compare word-level and sequence-level training in the methods section. Then look at the difference between greedy decoding and beam search for each student in the results.
+  tracks: [ai]

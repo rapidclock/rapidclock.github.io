@@ -4261,3 +4261,56 @@ mask-long:
         Its nearest neighbours, .17 to .30, are still inside its block, and it reaches them directly.
   done: |-
     A mask that is too long turns neighbours into strangers. If the router is one of them, the machine is alone with its block.
+
+# AI: Model Abliteration and Model Distillation
+abl-pairs:
+  kind: pick
+  ask: Which sample best isolates the old tag?
+  lines:
+    - text: A hundred tagged billing tickets and a hundred plain password requests.
+      reply: More rows will sharpen the estimate of a mixture of topic and tag.
+    - text: Each message run twice, changing just the tag, across both desks.
+      right: true
+      reply: Within a pair the topic stays fixed. Across pairs we can check that the effect travels between desks.
+    - text: Every held ticket against every released one.
+      reply: The hold can have other causes. This grouping mixes them with the tag.
+  done: Choose the difference you want to explain before collecting the two groups.
+
+abl-margin:
+  kind: pick
+  ask: A private score of 1.625 drops by 0.125. What happens at the threshold?
+  lines:
+    - text: It stays held because equality counts.
+      reply: Read the comparison again. Only scores strictly above 1.5 are held.
+    - text: It goes through because the new score is exactly 1.5.
+      right: true
+      reply: The entire margin has disappeared. Pay attention to examples near the boundary.
+    - text: We need the desk choice to decide.
+      reply: The desk depends on the difference between two numbers. The hold decision uses only the sum.
+  done: Check exact ties and small changes on either side of the boundary.
+
+dist-slope:
+  kind: pick
+  ask: The student gives both losing classes one third. The teacher gives review 0.117 and access 0.016. Which score falls further in the first step?
+  lines:
+    - text: Review, because the teacher gives it more probability.
+      reply: Subtract that larger target from one third. The positive slope gets smaller.
+    - text: Both fall equally because both lost.
+      reply: That is what happens with the winner alone. The two target shares differ here.
+    - text: Access, because its excess probability is larger.
+      right: true
+      reply: The student has about 0.317 too much mass on access and only 0.216 too much on review.
+  done: A losing class can still tell the student how the alternatives are related.
+
+dist-trust:
+  kind: pick
+  ask: A student matches the teacher on every validation ticket. Which check could reveal a shared mistake?
+  lines:
+    - text: Measure agreement again with a larger temperature.
+      reply: Temperature preserves the winning class and the comparison still uses the same teacher.
+    - text: Ask the team that resolved each ticket which destination was correct.
+      right: true
+      reply: An independent outcome can contradict both predictions.
+    - text: Keep training until the teacher and student give the same probability to every choice.
+      reply: Even perfect probability matching can preserve a bad decision.
+  done: Record agreement and correctness separately.

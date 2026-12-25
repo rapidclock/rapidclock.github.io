@@ -810,6 +810,22 @@
       url: /ai/safety/red-teaming/
     - title: A Safeguarded Assistant
       url: /ai/safety/a-safeguarded-assistant/
+  - title: Model Abliteration
+    url: /ai/abliteration/
+    children:
+    - title: Removing a Direction
+      url: /ai/abliteration/removing-a-direction/
+    - title: Editing Weights and Auditing the Damage
+      url: /ai/abliteration/editing-weights/
+  - title: Model Distillation
+    url: /ai/distillation/
+    children:
+    - title: Soft Targets
+      url: /ai/distillation/soft-targets/
+    - title: Training and Testing a Smaller Student
+      url: /ai/distillation/training-a-student/
+    - title: "Release Workshop: A Smaller Ticket Router"
+      url: /ai/distillation/release-workshop/
   - title: The Frontier, December 2026
     url: /ai/frontier/
     children:
