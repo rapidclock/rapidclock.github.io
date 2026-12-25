@@ -733,6 +733,23 @@ With 90 people in the west and 10 in the east, 60 to 40 sells 70 seats. Thirty p
 
 **The question:** "what happens on the side whose share runs out first, while the other side still has plenty?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The list is suddenly empty. Do I believe it?** Gateways ask a directory for the addresses of 40 servers. A line to the directory is cut for two minutes, and the whole site is down, although every server is fine and every gateway can reach them. When the line is back, the site stays down for a little longer.
+
+Two pieces of code did the same thing. The gateway turned "no answer" into "there are no servers". And the directory, which had heard from no server for 30 seconds, deleted all 40, and then answered "none" until they had reported again. More machines for the directory would not have helped. It had not failed. It could not be reached.
+
+For a question like "where are the servers?", an old answer is nearly always almost right, and no answer is the worst one. So:
+
+- **No answer:** keep the last list, go on with it, and raise an alarm.
+- **A sudden 0, or a list that loses a large part at once:** don't believe it. It is far more likely that the one who answers has a problem than that 40 servers died in the same second. Keep the old list, try the servers directly, and tell a person. The directory can have the same rule: if nearly all reports stop at once, the fault is probably its own line, so it deletes nothing.
+
+The price is small. If one of 40 servers really is dead, one request in 40 goes to a dead address first, notices, and tries another.
+
+The choice is made for each question, not for the directory as a whole. "Who may run the billing?" gets the opposite rule: an old answer there can mean that two servers run it, so without a fresh answer nobody starts, and whoever is running stops when their permission has run out.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

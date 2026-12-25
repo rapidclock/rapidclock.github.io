@@ -533,6 +533,20 @@ The job starts at midnight. One server's clock was a fifth of a second slow, so 
 
 **The question:** "can two of them, meaning the same thing, ever build two different keys for it?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Is the one I ask a witness, or only reachable?** Two computers steer a pump: a main one and a spare. To keep the spare from taking over when only its own cable is broken, somebody adds a rule: "take over if you hear nothing from the main one *and* you can reach the router".
+
+The rule repairs one case, the spare that has lost all its connections. It doesn't repair the dangerous one. If the cable between the two breaks, both reach the router, and both steer. The router says "yes, I am here" to everybody who asks. It says it to both, and it remembers nothing. Its answer shows that a line works. It is not a vote on who may steer. A second cable between the two makes the case rarer and settles nothing, because the spare still can't tell "dead" from "can't be heard".
+
+A witness needs two properties that a router doesn't have. It says yes to only one at a time, and it remembers to whom, also after a restart. A small third machine with a vote does that, and then two of three decide. One more half belongs to it: the main computer stops steering by itself when it can no longer get its permission renewed, because by then the spare may have it.
+
+**Who compares what was done with what should have been done?** A decision can go wrong in a quiet way: the winner dies in the middle, or a lost answer makes the winner believe that somebody else has won, and then nobody does the job. Neither raises an error, since a job that doesn't run logs nothing.
+
+So check the result, and check it against a list. Every job writes a mark "done" when it has finished. At a fixed time in the morning, something compares the marks with the timetable of jobs that should have run: 14 jobs, 14 marks. The alarm also has to ring when there is nothing at all to compare, which is the case that a check of "errors in the log" never sees.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -836,6 +836,39 @@ One replica had the write. The first read didn't ask it. The second did, saw a n
 
 **The question:** "after this error, on how many machines can the write be, and who brings it to none or to all?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**N has changed. With which W was the old data written?** A store with three machines writes to two and reads from two. Two machines are added, and the settings become "write 3, read 3 of 5". The same afternoon, some users find their profile empty.
+
+The rule R + W > N holds for writes that were made *with these settings*. The old profiles were written to two of the three old machines, and the new machines have nothing.
+
+```python
+# This one stands alone.
+from itertools import combinations
+
+OLD, NEW = ["A", "B", "C"], ["D", "E"]
+profile_is_on = {"A", "B"}  # written with W = 2 while N was 3
+
+if __name__ == "__main__":
+    for r in (3, 4):
+        groups = list(combinations(OLD + NEW, r))
+        blind = [g for g in groups if not profile_is_on & set(g)]
+        print(f"R = {r}: {len(blind)} of {len(groups)} read groups miss it", blind)
+```
+
+```text
+R = 3: 1 of 10 read groups miss it [('C', 'D', 'E')]
+R = 4: 0 of 5 read groups miss it []
+```
+
+One read in ten of such a profile finds nothing. That alone would pass, once the copying has caught up. What makes it a loss is the code that follows the read: "not found, so create an empty profile". The empty one has the newest time, wins everywhere, and the copy job spreads it. A new profile is made when a user signs up, never because a read found nothing.
+
+Going back at once is no cure either. A write since noon counts with three of five machines, and those may be the two new ones and a single old one. A read of two old machines then misses it in one case of three.
+
+So change N in an order in which the data arrives before anybody counts on it. Add the machines so that they receive new writes, while reads and the counting of writes still lean on the old three. Copy everything. Compare. Only then switch. For the time between, the output shows a bridge: with W = 2 behind you and N = 5, read from 4, because 2 + 4 is more than 5. It costs something: reads then bear only one dead machine.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -787,6 +787,16 @@ v2, OneWriteBehind welcome, ann
 
 **The question:** "if every read in this function came one write too early, which line would break?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The fault raised no error. Which of the results are wrong?** A worker makes small pictures from uploaded photos, and it reads the photo from a copy that is sometimes behind. For a new item it finds nothing, logs an error and tries again. For a *replaced* photo it finds the old one, which is a perfectly good photo, and makes a small picture from it. For weeks, about ten items a day have shown the picture of something else.
+
+Repairing the reader is the first half: read from the leader, or let the message carry the version that the copy must have. The second half is the damage, and the log is no help with it, because the wrong ones are exactly those that raised no error. When wrong results can't be told from right ones, all results that *could* be wrong are made again: here, the small picture of every photo that was replaced in those weeks, slowly in the background, read from the leader. Do it after the repair, or the new ones go wrong in the same way.
+
+So when you find a stale read, ask what it does when the old value is a *valid* value. A missing row is the lucky case. An old row is the one that stays.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -968,6 +968,22 @@ The same question has a second answer if the leader *waits* for a follower befor
 
 **The question:** "what does the leader do for this follower while it is away, and for how long can it afford that?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The follower is gone for good. Does the leader know?** The cure for the full disk above is one line, and people reach for three other things first. A restart changes nothing, because the setting and the kept log are still there. More disk buys the same number of hours once more. Deleting the log files by hand is dangerous: the database needs its own files to start again after a crash, and a healthy follower may still need the newest ones.
+
+Tell the leader to forget the follower. In PostgreSQL that is `SELECT pg_drop_replication_slot('trial');`, and the view `pg_replication_slots` shows every follower that the leader is keeping log for. The leader then removes the kept log by itself. So taking a machine out of service has one more step than switching it off: take it off the leader's list. And the alarm belongs on "how much is kept for each follower", in GB or minutes. "Disk 90% full" comes when there are hours left.
+
+**How much of each copy is used up by the changes alone?** A database has one leader and three copies for reading. Each machine can do 10,000 operations a second. The reads grow from 15,000 to 20,000 a second, and without any error, users begin to see data that is minutes old.
+
+A copy has to carry out every change that the leader carries out, before it can serve a single read. With 4,000 changes a second, each copy has 6,000 left. At 15,000 reads, each copy does 4,000 + 5,000 = 9,000. At 20,000 reads it would be 4,000 + 6,667 = 10,667, which it can't. The reads take their 6,667, the changes get 3,333 of the 4,000 that arrive, and each copy falls behind by 667 changes a second. Turn that into time: after half an hour it is 1.2 million changes, which is 300 seconds of changes. The data is five minutes old and gets older.
+
+The leader, meanwhile, is at 40%. So the quick relief is to send part of the reads there, and the lasting one is more copies: with five, each does 4,000 + 4,000 = 8,000, and 9,000 when one of them is lost. Always count with one copy lost, or the loss of one tips the others over.
+
+**More copies add room for reads, never for changes.** At 8,000 changes a second, each copy has 2,000 left for reads, and 20,000 reads need ten copies. Beyond 10,000 changes, no number of copies helps, because the leader alone can't do it either. Then the changes have to become fewer or cheaper, the machines stronger, or the data has to be split, which is [partitioning](/distributed-systems/scaling/partitioning/).
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
