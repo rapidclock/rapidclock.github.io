@@ -88,7 +88,7 @@ Ignoring prompts and headers, twelve times six 64-bit target IDs take 576 bytes.
 
 ## Change one source of supervision
 
-Use a fresh model per run. Both students get the same teacher-generated prefixes, the same optimiser, the same 60 updates and matching initial weights per seed. The hard student predicts the winning ID. The soft student minimises forward KL at temperature one using all classes. Neither sees independent labels.
+Use a fresh model per run. Both students get the same teacher-generated prefixes, the same optimiser, the same 60 updates and matching initial weights per seed. The hard student predicts the winning ID. The soft student minimises forward KL at temperature one using all classes. Neither sees independent labels. The shared program keeps `guide` in both runs for its vocabulary size and the archive check. An ID-only training job would run the check once at archive creation, pass the vocabulary size from the tokenizer and omit the teacher table from training entirely.
 
 <details class="check" markdown="1">
 <summary>Check the cuts and the loss</summary>

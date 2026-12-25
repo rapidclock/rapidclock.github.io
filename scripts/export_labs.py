@@ -8,6 +8,8 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/shift.py": "_docs/ai/abliteration/intervention-drift.md",
+    "llm/routes.py": "_docs/ai/abliteration/path-patching.md",
     "llm/refresh.py": "_docs/ai/distillation/refreshing-prefixes.md",
     "llm/story_student.py": "_docs/ai/distillation/generative-student.md",
     "llm/story_model.py": "_docs/ai/abliteration/decoder-intervention.md",

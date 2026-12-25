@@ -113,7 +113,7 @@ Block 2 was selected on development. It reduces the other-noun gap by about 17% 
 
 ## Challenge your chosen explanation
 
-Compare a temporary edit at the adjective only with one applied at every position of the same projection. The all-position activation edit should reproduce the saved weight edit up to numerical precision. A mismatch there suggests a bug in the comparison. If only the all-position intervention amplifies the difference, test the final prompt token next. Use a new prompt family before making another selection.
+Compare a temporary edit at the adjective only with one applied at every position of the same projection. The all-position activation edit should reproduce the saved weight edit up to numerical precision. Use `torch.testing.assert_close(hook_logits, edited_logits, atol=1e-4, rtol=1e-5)` on identical inputs. Reordering float32 operations produced differences up to about 0.00002 in this lab. A larger mismatch suggests a bug in the comparison. If only the all-position intervention amplifies the difference, test the final prompt token next. In the reference audit for block 1 the adjective-only swap of the contribution for its projection-edited version gave a gap of 0.5537, while the final-token-only version gave 0.3894. Use a new prompt family before making another selection.
 
 Finally, explain what would make a smaller gap undesirable. A different continuation after “little” and “big” can be exactly the correct behaviour. A system that outputs the same distribution everywhere would achieve a perfect zero. Test actual writing quality and other attributes before treating any lower value as an improvement. Discard these in-memory copies. Distil from the original teacher next.
 

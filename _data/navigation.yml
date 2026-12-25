@@ -833,6 +833,8 @@
       url: /ai/abliteration/pretrained-model/
     - title: "Workshop: Which Head Carries the Change?"
       url: /ai/abliteration/attention-heads/
+    - title: "Workshop: Trace a Route Through One Head"
+      url: /ai/abliteration/path-patching/
     - title: "Workshop: A Signal Comes Back"
       url: /ai/abliteration/returning-signal/
     - title: "Workshop: Did the Feature Cause the Change?"
@@ -841,6 +843,8 @@
       url: /ai/abliteration/reproducing-superposition/
     - title: "Project: An Edit That Amplifies the Signal"
       url: /ai/abliteration/decoder-intervention/
+    - title: "Workshop: Does the Edit Travel?"
+      url: /ai/abliteration/intervention-drift/
   - title: Model Distillation
     url: /ai/distillation/
     children:
