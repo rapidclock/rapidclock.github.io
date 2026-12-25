@@ -1250,6 +1250,18 @@ Now read the middle column again. Who waits for 136 seconds for a page? Nobody. 
 
 **The question:** "what is too much per second, for how many seconds, and how much is free afterward to take it away?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**What does the rule that adds and removes servers measure: work, or fullness?** Eight servers with 20 places each serve 240 pages a second. Every page asks a partner for prices, which takes 0.2 of its 0.25 seconds. A rule removes a server when the processors are below 30%. One morning the partner needs 3 seconds, and within half an hour the rule has taken away six of the eight servers, in the middle of the outage.
+
+On a normal day, 240 × 0.25 s = 60 places are in use. With pages of 3.05 seconds, 240 × 3.05 = 732 would be needed, and the 160 that exist give 160 / 3.05 = 52 answers a second. But the servers don't work. They wait. Each one finishes 6.6 pages a second where it used to finish 30, so its processor falls from 50% to about 11%. The rule reads "nothing to do" and stops a server, every five minutes. With fewer servers, each is just as full and just as idle, so the rule never stops by itself. When the partner is quick again, two servers are left, which can compute 120 pages a second at the most, and the rule adds one every five minutes.
+
+The processor says how much is computed. It does not say how full the servers are. So a rule of this kind looks at the places in use, or at the wait, or at the line. It removes servers slowly, and never while requests wait or fail. It can add several at once. And it has a lowest number that carries a normal day.
+
+The opposite reflex is no better. Forty servers would hold the 732 requests, and then about 730 of them would want the partner at the same moment, which takes 200. The site would pay for 40 servers and every page would still need 3 seconds. What helps is at the call: a time limit of half a second and the page without the partner's prices, and at most 60 calls to the partner at once from the whole site.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

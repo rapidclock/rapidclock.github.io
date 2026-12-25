@@ -1678,6 +1678,25 @@ And look at the lines after minute 30. The new server is gone, and what it wrote
 
 **The question:** "which servers will read what this one writes, for how long after it is gone, and am I watching them?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The change takes 20 ms. Who is in front of it, and who waits behind it?** The table above ended with `SET lock_timeout = '1s'`. On a busy table, one second can be too long, and the right number comes from a sum.
+
+A report uses the table until 11:15. At 11:02 somebody adds a column. The change waits for the report, and everybody who wants to read the table waits behind the change, although the report alone would not have disturbed them. Each of those requests keeps its database connection while it waits. If 90 connections are free and 120 requests a second arrive, all of them are taken after 90 / 120 = **0.75 seconds**. From then on no page gets a connection, not even one that never touches this table. The processor is idle, because everybody waits.
+
+So the limit has to be clearly below the time in which the free connections run out: here 0.3 seconds, in which 36 requests wait for a moment and nobody notices. If the change gives up, wait until the line has emptied and try again, as often as it takes. Look first whether something long is using the table, and wait for its end. At three at night it is no better if the backup reads every table until four. What counts is that nobody holds the table for long, whatever the hour.
+
+And if it has happened: cancel the *change*. The readers go on at once, next to the report, and nothing is lost. Stopping the report frees the line too, and destroys somebody's work.
+
+**Stop, change, start: at what time do I give up, and when is going back no longer easy?** A school moves its booking system to a new database on a Sunday evening. Closing for an hour costs about three bookings, which those people make an hour later. Four weeks of writing to both databases would cost far more, and can leave two truths. So [Step 1](#step-1-stop-change-start) is the right choice here. It still needs four things that are easy to leave out.
+
+- **Everything that reads or writes.** List it before the day: the web program, the job that sends reminders, the reports of the payment company, the computer of the accountant. Stop each one or let it answer "not now".
+- **The old machine refuses writes.** This is enforced, not agreed: read-only, or switched off after the copy. A program that was forgotten would write there without any error. One that only reads there, with the old address, would read old data for weeks and nobody would notice, so switch the old machine off and let it get a loud error.
+- **A time to give up, decided beforehand.** "If the comparison isn't right or the test booking fails by 22:15, we open again on the old machine and try next Sunday." At 22:10, with customers waiting, nobody decides that well.
+- **The point after which going back costs something.** It is the first real write on the new machine, so the moment when the shop opens. Before it, the old machine has everything. After it, going back means losing bookings or carrying them over by hand. So every check comes before the opening: number of rows, sums, the newest entries, a test booking and a test payment.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

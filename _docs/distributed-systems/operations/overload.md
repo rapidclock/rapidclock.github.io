@@ -1605,6 +1605,18 @@ The lower half is a second mistake in the same settings. The gateway waits for t
 
 **The question:** "when the bottom layer gets slow, how many requests does it get for one customer, and who is still waiting for them?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**A customer needs six answers in a row. Whom do I refuse?** A shop sells shirts on one evening. Its servers can give 1,000 answers a second, 400 people a second begin an order of six steps, and the limit refuses one request in four, whichever it is. The servers are busy all evening, and few orders get through.
+
+An order needs six times "yes". With three in four each time, that is 0.75 to the power of 6, which is 18%: 71 orders a second. The servers could have carried 1,000 / 6 = 166 whole orders. Of their 1,000 answers a second, 71 × 6 = 426 went to orders that were finished, and more than half went to people who were then turned away at a later step, with nothing.
+
+The mistake is not that the shop says "no". It says it to anybody, at any step. **Say no at the first step only.** Let about 150 people a second begin, give each of them a mark, and always answer a request that carries the mark. Everybody else hears at once "not now, come back at 20:15". The mark has to run out after some minutes without a request, or the places fill up with people who have left.
+
+Then ask who else comes through the same door. The bank's report "this order is paid" was refused like any other request, one time in four, and the bank sends it only once. Those customers were charged and have no order. Such a report gets a door of its own that is never closed, and a job looks up every order that has waited for its payment for some minutes in the bank's list, because a report can get lost in other ways as well.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
