@@ -958,6 +958,8 @@
       url: /math/exponentials-and-logarithms/power-laws-and-scaling/
     - title: Log Scales
       url: /math/exponentials-and-logarithms/log-scales/
+    - title: Mixed Practice
+      url: /math/exponentials-and-logarithms/mixed-practice/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

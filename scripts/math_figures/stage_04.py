@@ -991,3 +991,33 @@ def _():
     ax.label(5.3, math.log10(50) + 5.3, "50 *n* alone", "compare", 12, anchor="start", dx=4, dy=14)
     ax.label(2.5, math.log10(0.02) + 5, "0.02 *n*² alone", "new", 12, anchor="start", dx=10, dy=6)
     return f
+
+
+# -- mixed practice -------------------------------------------------------------
+
+
+@figure("mix4-users")
+def _():
+    f = Fig(660, 356, "A chart of the users of a service against the months since its launch, from 0 to 22, with a log axis for the users from 1,000 to above a million. The chart is one straight rising line. It crosses the first small mark above 1,000 at month 0 and the first small mark above 100,000 at month 20.")
+    ax = Axes(f, (92, 34, 518, 268), (0, 22.5), (3, 6.25), grid=(2, 1), ticks=(2, 0), xname="", yname="", fmt=year)
+    _logaxis(f, ax, "y", ((1e3, "1,000"), (1e4, "10,000"), (1e5, "100,000"), (1e6, "1 million")), minor=[v for v in _minor(3, 7) if v < 1.7e6], grid=True)
+    f.text(104, 18, "users, on a log axis", "ink", 12.5, "start")
+    f.text(610, 342, "months since the launch", "ink", 12.5, "end")
+    ax.plot(lambda t: math.log10(2000) + t / 10, "path", 2.8, domain=(0, 22.2))
+    return f
+
+
+@figure("mix4-cropped")
+def _():
+    f = Fig(660, 250, "Left: a screenshot of a plot with one straight rising line. The numbers on both axes have been cut off. Right: the same line with the numbers restored. The marks on the horizontal axis read 1, 2 and 3 and are equally spaced. The marks on the vertical axis read 10, 100 and 1,000 and are equally spaced.")
+    for i, (x, title) in enumerate(((60, "the screenshot"), (380, "with the marks restored"))):
+        f.text(x + 110, 22, title, "ink", 13, bold=True)
+        ax = Axes(f, (x, 50, 220, 150), (0, 3.6), (0, 3.6), grid=0, ticks=0, xname="", yname="")
+        ax.seg(0.3, 0.6, 3.4, 3.2, "path", 2.8)
+        if i == 1:
+            for k, label in ((1, "10"), (2, "100"), (3, "1,000")):
+                f.line(ax.ax_x - 4, ax.Y(k), ax.ax_x + 4, ax.Y(k), "ink", 1)
+                f.text(ax.ax_x - 9, ax.Y(k), label, "muted", 11, "end")
+                f.line(ax.X(k), ax.ax_y - 4, ax.X(k), ax.ax_y + 4, "ink", 1)
+                f.text(ax.X(k), ax.ax_y + 15, str(k), "muted", 11)
+    return f

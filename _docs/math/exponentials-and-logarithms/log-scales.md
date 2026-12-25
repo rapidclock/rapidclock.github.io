@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/exponentials-and-logarithms/power-laws-and-scaling/
 next:
-  - /math/exponentials-and-logarithms/
+  - /math/exponentials-and-logarithms/mixed-practice/
 ---
 
 ## The problem
