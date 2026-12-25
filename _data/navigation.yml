@@ -846,6 +846,8 @@
       url: /ai/distillation/learning-from-mistakes/
     - title: "Sampling the Student During Training"
       url: /ai/distillation/sampling-the-student/
+    - title: "Workshop: When a Training Batch No Longer Fits"
+      url: /ai/distillation/token-budget/
     - title: "Workshop: Checking the Working"
       url: /ai/distillation/checking-the-working/
     - title: "Workshop: What Survived the Data Filter?"
@@ -854,6 +856,10 @@
       url: /ai/distillation/pretrained-teacher/
     - title: "Workshop: Does the Student Need an Assistant?"
       url: /ai/distillation/student-capacity/
+    - title: "Project: A Classifier in 90 Bytes"
+      url: /ai/distillation/packing-a-student/
+    - title: "Workshop: Replay a Release Without PyTorch"
+      url: /ai/distillation/shadow-replay/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
     - title: "Release Workshop: A Smaller Ticket Router"
