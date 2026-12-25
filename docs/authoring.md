@@ -367,6 +367,41 @@ in a new way, write one:
   on the page.
 - Link the new case from the table under "Where it goes on" on the method page.
 
+#### The pitfalls of this topic: "Pitfalls at work"
+
+"Carry it through" teaches a method. It doesn't know what goes wrong with *this* tool. So
+every topic page of the track has a section `## Pitfalls at work`, just before "Where it
+shows up" (after "Carry it through", if the page has one). The steps of a page show the
+idea working and the faults that it was built for. This section is about what the steps
+leave out: the faults that come from where the tool is put to use. Readers of a page that
+has no such section solved unseen problems about its happy path and missed its pitfalls,
+nearly every time.
+
+- **An opening paragraph** that says what the steps covered and what this section adds, and
+  that each heading is a question which somebody with experience asks.
+- **Two pitfalls, each under a heading that is a question** to ask of one's own system:
+  "My place is older than the oldest record that is left. Who tells me?" The reader takes
+  the question along, and not the story.
+- **Each pitfall in the same four parts.** *It shows itself like this*: the complaint as it
+  arrives, with no cause in it. Then why it happens, with a program that stands alone, makes
+  it happen and prints the fault and the repair side by side. The output on the page comes
+  from a run. Where a program can't show it, measure it on the real software and say on
+  which. Then *What to do*, as steps, with the names of the settings in real products. Then
+  *The question*, in one sentence.
+- **`### Find it yourself`** with three complaints in `<details class="check" markdown="1">`
+  boxes. The answer names, in italics, the question that finds it. One of the three may be
+  found by neither question, and says so: the two questions are not the whole list.
+- **Choose pitfalls that are this page's own.** If the same text would fit on another page,
+  it belongs on that page, or on Carrying It Through.
+- Link each pitfall from the step whose rule it bends, so that a reader of the step meets it.
+- Count about 20 minutes for the section in the page's `time`.
+
+Don't call the section "What goes wrong ...": the validator takes a heading that begins
+like that for the page's "Limits".
+
+The pages of the last stage have no such section. What readers miss there goes into the
+ladders of Choosing the Tool, the cases of the lamp shop, or a story of the Field Test.
+
 A program on a page must end by itself on a slow disk too. One that copies "until
 nothing is left" while other threads add rows ended at once here and never on GitHub's
 machines. Give such a loop an end that doesn't depend on speed, and keep demos from
