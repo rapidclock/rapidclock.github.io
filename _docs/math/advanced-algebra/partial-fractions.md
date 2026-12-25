@@ -10,7 +10,7 @@ prereqs:
   - /math/advanced-algebra/infinite-geometric-series/
   - /math/advanced-algebra/polynomials-in-depth/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/conic-sections/
 ---
 
 ## The problem

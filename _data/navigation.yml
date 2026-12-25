@@ -987,6 +987,8 @@
       url: /math/advanced-algebra/inequalities-as-tools/
     - title: Partial Fractions
       url: /math/advanced-algebra/partial-fractions/
+    - title: Conic Sections
+      url: /math/advanced-algebra/conic-sections/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

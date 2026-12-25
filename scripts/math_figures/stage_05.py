@@ -2302,3 +2302,265 @@ def _():
     f.line(X(1.64493), 34, X(1.64493), 196, "ink", 1.2, dash=True)
     f.text(X(1.64493) - 8, 30, "true value 1.6449…", "ink", 12.5, "end")
     return f
+
+
+# ----- lesson 5.12: conic sections -----
+
+
+def _oval(cx, cy, a, b, steps=160, t0=0.0, t1=2 * math.pi):
+    """Points of an ellipse with centre (cx, cy) and half axes a and b."""
+    return [(cx + a * math.cos(t0 + (t1 - t0) * k / steps), cy + b * math.sin(t0 + (t1 - t0) * k / steps)) for k in range(steps + 1)]
+
+
+def _trace(ax, points, colour="path", width=2.5, dash=False, fill=None, closed=False):
+    """Draw a list of points given in the units of the axes."""
+    ax.f.poly([(ax.X(x), ax.Y(y)) for x, y in points], colour, fill, width, closed, dash)
+
+
+@figure("conic-boats")
+def _():
+    f = Fig(660, 300, "A map of a straight coast with the sea above it. Lifeboat station A lies at 0 kilometres and station B at 30 kilometres. A half circle with its centre on the coast at 40 kilometres and a radius of 20 kilometres is shaded: inside it the slow boat from B arrives first. On its edge lie the points 20 and 60 on the coast and the points (24, 12), (28, 16), (40, 20), (52, 16) and (56, 12). A yacht at (24, 10) lies inside the half circle. A yacht at (20, 15) lies outside it, although it is nearer to B than to A.")
+    ax = Axes(f, (50, 50, 560, 192), (-4, 66), (0, 24), grid=(10, 10), ticks=(10, 10), xname="", yname="")
+    half = _oval(40, 0, 20, 20, 90, 0, math.pi)
+    _trace(ax, half, "active", 1, fill="active", closed=True)
+    _trace(ax, half, "active", 2.8)
+    for x, y in ((24, 12), (28, 16), (40, 20), (52, 16), (56, 12), (20, 0), (60, 0)):
+        ax.dot(x, y, "active")
+    ax.seg(40, 0, 40, 20, "muted", 1.2, dash=True)
+    f.text(ax.X(40) - 6, ax.Y(13), "20 km", "muted", 12, "end")
+    ax.dot(40, 0, "ink", hollow=True)
+    f.text(ax.X(40), ax.Y(0) + 32, "centre (40, 0)", "ink", 12.5, bold=True)
+    ax.dot(0, 0, "path")
+    f.text(ax.X(0) + 2, ax.Y(0) + 32, "A: 50 km/h", "path", 12.5, bold=True)
+    ax.dot(30, 0, "compare")
+    f.text(ax.X(28), ax.Y(0) + 32, "B: 25 km/h", "compare", 12.5, bold=True)
+    ax.dot(24, 10, "ink", "B is first", dx=8, dy=14, size=12)
+    ax.dot(20, 15, "ink")
+    f.text(ax.X(20) - 9, ax.Y(15) - 5, "A is first,", "ink", 12, "end")
+    f.text(ax.X(20) - 9, ax.Y(15) + 11, "though B is nearer", "ink", 12, "end")
+    f.text(ax.X(49.5), ax.Y(7), "the slow boat from B", "ink", 12.5)
+    f.text(ax.X(49.5), ax.Y(7) + 17, "arrives first", "ink", 12.5)
+    f.text(ax.X(-4), 30, "km out to sea", "muted", 12.5, "start")
+    f.text(ax.X(66), ax.Y(0) + 52, "km along the coast", "muted", 12.5, "end")
+    return f
+
+
+@figure("conic-stretch")
+def _():
+    f = Fig(660, 420, "The circle of radius 1 around the origin, dashed, and the ellipse that it becomes when every point is moved 3 times as far from the y-axis and 2 times as far from the x-axis. Arrows carry four points of the circle to the ellipse, for example (0.6, 0.8) to (1.8, 1.6). The ellipse crosses the x-axis at 3 and −3 and the y-axis at 2 and −2.")
+    ax = Axes(f, (90, 40, 480, 360), (-4, 4), (-3, 3), grid=1, ticks=1)
+    _trace(ax, _oval(0, 0, 1, 1), "muted", 1.8, dash=True)
+    _trace(ax, _oval(0, 0, 3, 2), "path", 3)
+    for x, y in ((0.6, 0.8), (-0.8, 0.6), (-0.6, -0.8), (0.8, -0.6)):
+        ax.seg(x, y, 3 * x, 2 * y, "compare", 1.6, arrow=True)
+        ax.dot(x, y, "muted")
+        ax.dot(3 * x, 2 * y, "path")
+    f.text(ax.X(1.8) + 10, ax.Y(1.6) - 10, "(1.8, 1.6)", "path", 12.5, "start", bold=True)
+    f.text(ax.X(-0.15), ax.Y(1.25), "(0.6, 0.8)", "muted", 12, "end")
+    f.brace(ax.X(0), ax.X(3), ax.Y(-2.2), "a = 3", "path")
+    ax.seg(-3.5, 0, -3.5, 2, "path", 1.4)
+    ax.seg(-3.6, 0, -3.4, 0, "path", 1.4)
+    ax.seg(-3.6, 2, -3.4, 2, "path", 1.4)
+    f.text(ax.X(-3.5) - 8, ax.Y(1), "b = 2", "path", 13, "end")
+    return f
+
+
+@figure("conic-string")
+def _():
+    c = math.sqrt(5)
+    f = Fig(660, 370, "The ellipse with half axes 3 and 2. Two pins sit on the long axis at the foci, 2.24 to the left and to the right of the centre. A string runs from one pin to the point P = (2.4, 1.2) on the ellipse and on to the other pin. Its two parts are 4.79 and 1.21 long, together 6. A second, dashed string runs to the top point (0, 2). Its two parts are both 3 long, and with the half axis 2 and the distance 2.24 each part closes a right triangle.")
+    ax = Axes(f, (90, 40, 480, 300), (-4, 4), (-2.5, 2.5), grid=1, ticks=1)
+    _trace(ax, _oval(0, 0, 3, 2), "path", 3)
+    ax.seg(-c, 0, 0, 2, "muted", 1.6, dash=True)
+    ax.seg(c, 0, 0, 2, "muted", 1.6, dash=True)
+    ax.seg(-c, 0, 2.4, 1.2, "compare", 2.4)
+    ax.seg(c, 0, 2.4, 1.2, "compare", 2.4)
+    ax.dot(-c, 0, "ink")
+    ax.dot(c, 0, "ink")
+    f.text(ax.X(-2.62), ax.Y(0) + 32, "pin (−2.24, 0)", "ink", 12.5, "start", bold=True)
+    f.text(ax.X(2.62), ax.Y(0) + 32, "pin (2.24, 0)", "ink", 12.5, "end", bold=True)
+    ax.dot(2.4, 1.2, "compare", "P = (2.4, 1.2)", dx=8, dy=-10)
+    ax.dot(0, 2, "muted")
+    f.text(ax.X(0.9), ax.Y(0.45), "4.79", "compare", 13, bold=True)
+    f.text(ax.X(2.22), ax.Y(0.6), "1.21", "compare", 13, "end", bold=True)
+    f.text(ax.X(-1.3), ax.Y(1.25), "a = 3", "muted", 12.5, "end")
+    f.text(ax.X(1.0), ax.Y(1.45), "a = 3", "muted", 12.5, "start")
+    f.text(ax.X(0) + 8, ax.Y(1.25), "b = 2", "muted", 12.5, "start")
+    f.brace(ax.X(0), ax.X(c), ax.Y(-0.95), "c = 2.24", "muted")
+    return f
+
+
+@figure("conic-parabola")
+def _():
+    f = Fig(660, 420, "The parabola y = x squared over 4 with its focus F at (0, 1) and the dashed line y = −1 below it, the directrix. From three points of the parabola one line runs to the focus and one straight down to the directrix. The two lines from a point have the same length: 5 and 5 at (−4, 4), 2 and 2 at (2, 1), 3.56 and 3.56 at (3.2, 2.56).")
+    ax = Axes(f, (80, 40, 500, 350), (-5, 5), (-2, 5), grid=1, ticks=1)
+    ax.plot(lambda x: x * x / 4, "path", 3, domain=(-4.47, 4.47))
+    ax.seg(-5, -1, 5, -1, "ink", 1.8, dash=True)
+    f.text(ax.X(-4.9), ax.Y(-1) + 18, "directrix y = −1", "ink", 12.5, "start", bold=True)
+    for x, lab, side in ((-4, "5", -1), (2, "2", 1), (3.2, "3.56", 1)):
+        y = x * x / 4
+        ax.seg(x, y, 0, 1, "compare", 2)
+        ax.seg(x, y, x, -1, "done", 2)
+        ax.dot(x, y, "path")
+        ax.dot(x, -1, "done")
+        f.text(ax.X(x) + side * 8, ax.Y(-0.62) if x == 2 else ax.Y((y - 1) / 2), lab, "done", 13, "start" if side > 0 else "end", bold=True)
+    f.text(ax.X(-2.2), ax.Y(2.9), "5", "compare", 13, bold=True)
+    f.text(ax.X(1.0), ax.Y(1.25), "2", "compare", 13, bold=True)
+    f.text(ax.X(1.45), ax.Y(2.15), "3.56", "compare", 13, bold=True)
+    ax.dot(0, 1, "ink")
+    f.text(ax.X(0) - 9, ax.Y(1) + 19, "F", "ink", 14, "end", bold=True)
+    return f
+
+
+@figure("conic-hyperbola")
+def _():
+    a, b = 255.0, math.sqrt(500.0**2 - 255.0**2)
+    f = Fig(660, 500, "A map with two microphones on the x-axis, A at −500 metres and B at 500 metres. The right branch of a hyperbola is drawn solid: every point on it is 510 metres nearer to B than to A. It crosses the x-axis at 255 metres and bends away to the upper right and the lower right, where it comes close to two dashed straight lines through the origin with the slopes 1.69 and −1.69. The left branch, dashed, holds the points that are 510 metres nearer to A. A dotted box reaches 255 metres to each side and 430 metres up and down, and the dashed lines run through its corners. From the point P = (400, 520) on the right branch the distance to A is 1,039 metres and the distance to B is 529 metres.")
+    ax = Axes(f, (60, 40, 540, 420), (-900, 900), (-700, 700), grid=250, ticks=250, xname="", yname="")
+    ax.seg(-415, -700, 415, 700, "muted", 1.4, dash=True)
+    ax.seg(-415, 700, 415, -700, "muted", 1.4, dash=True)
+    f.poly([(ax.X(-a), ax.Y(b)), (ax.X(a), ax.Y(b)), (ax.X(a), ax.Y(-b)), (ax.X(-a), ax.Y(-b))], "muted", None, 1, True, True)
+    branch = [(a * math.sqrt(1 + (y / b) ** 2), y) for y in [-700 + 10 * k for k in range(141)]]
+    _trace(ax, branch, "path", 3)
+    _trace(ax, [(-x, y) for x, y in branch], "muted", 1.8, dash=True)
+    py = b * math.sqrt(400.0**2 / a**2 - 1)
+    ax.seg(-500, 0, 400, py, "compare", 2)
+    ax.seg(500, 0, 400, py, "done", 2)
+    ax.dot(400, py, "path", "P", dx=-10, dy=-8, anchor="end")
+    ax.dot(-500, 0, "ink")
+    ax.dot(500, 0, "ink")
+    f.text(ax.X(-500), ax.Y(0) + 32, "microphone A", "ink", 12.5, bold=True)
+    f.text(ax.X(560), ax.Y(0) + 32, "microphone B", "ink", 12.5, bold=True)
+    f.text(ax.X(-340), ax.Y(175), "1,039 m", "compare", 12.5, "end", bold=True)
+    f.text(ax.X(470), ax.Y(250), "529 m", "done", 12.5, "start", bold=True)
+    ax.dot(255, 0, "path")
+    f.text(ax.X(255) - 6, ax.Y(0) - 10, "255", "path", 12.5, "end", bold=True)
+    f.text(ax.X(365), ax.Y(-655), "slope −1.69", "muted", 12, "end")
+    f.text(ax.X(365), ax.Y(645), "slope 1.69", "muted", 12, "end")
+    f.text(ax.X(900), ax.Y(0) + 52, "metres", "muted", 12.5, "end")
+    return f
+
+
+@figure("conic-centre")
+def _():
+    c = math.sqrt(5)
+    f = Fig(660, 440, "The ellipse 4 x squared + 9 y squared − 16 x + 54 y + 61 = 0 drawn on a grid. Its centre is the point (2, −3). It reaches 3 to the left and to the right of the centre, to (−1, −3) and (5, −3), and 2 up and down, to (2, −1) and (2, −5). The two foci lie on the long axis at (−0.24, −3) and (4.24, −3).")
+    ax = Axes(f, (110, 40, 440, 385), (-2, 6), (-6, 1), grid=1, ticks=1)
+    ax.seg(-1, -3, 5, -3, "muted", 1.4, dash=True)
+    ax.seg(2, -1, 2, -5, "muted", 1.4, dash=True)
+    _trace(ax, _oval(2, -3, 3, 2), "path", 3)
+    for x, y, lab, dx, dy, anc in ((-1, -3, "(−1, −3)", -8, -10, "end"), (5, -3, "(5, −3)", 8, -10, "start"), (2, -1, "(2, −1)", 8, -10, "start"), (2, -5, "(2, −5)", 8, 18, "start")):
+        ax.dot(x, y, "path", lab, dx=dx, dy=dy, anchor=anc)
+    ax.dot(2, -3, "ink", "centre (2, −3)", dx=8, dy=-10)
+    ax.dot(2 - c, -3, "compare", hollow=True)
+    ax.dot(2 + c, -3, "compare", hollow=True)
+    f.text(ax.X(2 + c), ax.Y(-3) + 20, "focus", "compare", 12)
+    f.text(ax.X(-0.12), ax.Y(-3) + 20, "focus", "compare", 12, "end")
+    f.text(ax.X(0.9), ax.Y(-3) - 7, "3", "muted", 13, bold=True)
+    f.text(ax.X(2) - 9, ax.Y(-2), "2", "muted", 13, bold=True)
+    return f
+
+
+@figure("conic-cone")
+def _():
+    f = Fig(660, 356, "Four side views of a double cone, which looks like a large X with a ring at the top and at the bottom. In each view a straight cut runs through the cone, and the outline of the cut face is drawn below. A level cut through one half gives a circle. A tilted cut that still crosses both sides of one half gives an ellipse. A cut parallel to one side of the cone gives a parabola. A cut steeper than the side goes through both halves and gives a hyperbola with two branches.")
+    names = ("circle", "ellipse", "parabola", "hyperbola")
+    notes = ("level cut", "tilted cut", "parallel to the side", "steeper than the side")
+    for i in range(4):
+        cx = 90 + 160 * i
+        for sign in (-1, 1):
+            f.line(cx, 120, cx + sign * 55, 30, "ink", 1.5)
+            f.line(cx, 120, cx + sign * 55, 210, "ink", 1.5)
+        f.poly(_oval(cx, 30, 55, 8), "muted", None, 1.1)
+        f.poly(_oval(cx, 210, 55, 8), "muted", None, 1.1)
+        if i == 0:
+            f.line(cx - 46, 170, cx + 46, 170, "path", 3)
+            f.poly(_oval(cx, 270, 22, 22), "path", None, 2.5)
+        elif i == 1:
+            f.line(cx - 30, 144.4, cx + 60, 205.6, "path", 3)
+            f.poly(_oval(cx, 270, 34, 18), "path", None, 2.5)
+        elif i == 2:
+            f.line(cx + 27.5, 135, cx - 18.4, 210, "path", 3)
+            f.poly([(cx + t, 250 + t * t / 22) for t in range(-30, 31, 2)], "path", None, 2.5)
+        else:
+            f.line(cx + 22, 22, cx + 22, 218, "path", 3)
+            f.poly([(cx + t, 268 - 14 * (math.sqrt(1 + (t / 12.0) ** 2) - 1)) for t in range(-24, 25, 2)], "path", None, 2.5)
+            f.poly([(cx + t, 278 + 14 * (math.sqrt(1 + (t / 12.0) ** 2) - 1)) for t in range(-24, 25, 2)], "path", None, 2.5)
+        f.text(cx, 322, names[i], "ink", 14, bold=True)
+        f.text(cx, 341, notes[i], "muted", 12)
+    return f
+
+
+@figure("conic-tangent")
+def _():
+    f = Fig(660, 500, "The parabola y = x squared over 4 with its focus F at (0, 1) and its directrix, the line y = −1. P is the point (3, 2.25) on the parabola and D is the point (3, −1) straight below it on the directrix. The lines from P to F and from P to D are both 3.25 long. A straight line through P and through the middle M of F and D touches the parabola at P. A ray that comes straight down to P is turned by the parabola towards F. A second point Q on the touching line is as far from F as from D, but nearer to the directrix: the point E straight below it is closer than D.")
+    ax = Axes(f, (80, 40, 495, 440), (-3, 6), (-2, 6), grid=1, ticks=1)
+    ax.plot(lambda x: x * x / 4, "path", 3, domain=(-3, 4.9))
+    ax.seg(-3, -1, 6, -1, "ink", 1.8, dash=True)
+    f.text(ax.X(-2.9), ax.Y(-1) + 18, "directrix", "ink", 12.5, "start", bold=True)
+    line = lambda x: 1.5 * (x - 3) + 2.25
+    ax.seg(0.9, line(0.9), 5.4, line(5.4), "compare", 2.2)
+    ax.seg(3, 5.9, 3, 2.25, "active", 2.2, arrow=True)
+    ax.seg(3, 2.25, 0, 1, "active", 2.2, arrow=True)
+    ax.seg(3, 2.25, 3, -1, "done", 2)
+    ax.seg(0, 1, 3, -1, "muted", 1.3, dash=True)
+    ax.seg(4, 3.75, 0, 1, "muted", 1.2, dash=True)
+    ax.seg(4, 3.75, 3, -1, "muted", 1.2, dash=True)
+    ax.seg(4, 3.75, 4, -1, "muted", 1.2, dash=True)
+    ax.dot(0, 1, "ink", "F", dx=-10, dy=-8, anchor="end")
+    ax.dot(3, 2.25, "path", "P", dx=-9, dy=-10, anchor="end")
+    ax.dot(3, -1, "done", "D", dx=-4, dy=20, anchor="end")
+    ax.dot(1.5, 0, "compare", "M", dx=-9, dy=-7, anchor="end")
+    ax.dot(4, 3.75, "muted", "Q", dx=9, dy=4)
+    ax.dot(4, -1, "muted", "E", dx=4, dy=20)
+    f.text(ax.X(1.4), ax.Y(1.95), "3.25", "active", 12.5, bold=True)
+    f.text(ax.X(3) + 7, ax.Y(0.5), "3.25", "done", 12.5, "start", bold=True)
+    f.text(ax.X(5.45), ax.Y(5.75), "touching line", "compare", 12.5, "start", bold=True)
+    f.text(ax.X(3) + 8, ax.Y(5.4), "ray", "active", 12.5, "start", bold=True)
+    return f
+
+
+@figure("conic-arch")
+def _():
+    f = Fig(660, 240, "Two drawings of a road arch in the shape of half an ellipse, 10 metres wide at the road and 4 metres high in the middle. Left: a truck 2.6 metres wide and 3.4 metres high drives in the middle of the road. The arch is 3.86 metres high above its edges, so it passes. Right: the same truck drives in its lane, with its inner side 0.4 metres from the middle and its outer side 3 metres from the middle. There the arch is only 3.2 metres high, so the upper outer corner of the truck hits the arch.")
+    for i, (x0, lo, hi, colour, note, height) in enumerate(((165, -1.3, 1.3, "done", "in the middle: it passes", "3.86 m"), (495, 0.4, 3.0, "warn", "in its lane: it hits the arch", "3.2 m"))):
+        X = lambda v, x0=x0: x0 + 28 * v
+        Y = lambda v: 180 - 28 * v
+        f.line(X(-5.6), Y(0), X(5.6), Y(0), "ink", 1.6)
+        f.poly([(X(x), Y(y)) for x, y in _oval(0, 0, 5, 4, 90, 0, math.pi)], "path", None, 3)
+        f.line(X(0), Y(0), X(0), Y(4), "muted", 1, dash=True)
+        f.rect(X(lo), Y(3.4), 28 * (hi - lo), 28 * 3.4, colour, colour, 1.6)
+        edge = hi
+        top = 4 * math.sqrt(1 - edge * edge / 25)
+        f.line(X(edge), Y(0), X(edge), Y(top), "ink", 1.2, dash=True)
+        f.dot(X(edge), Y(top), "ink", 3.5)
+        f.text(X(edge) + 8, Y(top) - 8, height, "ink", 12.5, "start", bold=True)
+        f.text(X((lo + hi) / 2), Y(1.6), "3.4 m", "ink", 12.5)
+        f.text(X(0), Y(0) + 22, note, colour, 13, bold=True)
+        f.text(X(0), Y(0) + 42, "10 m wide, 4 m high in the middle" if i == 0 else "outer side 3 m from the middle", "muted", 12)
+    return f
+
+
+@figure("conic-turned")
+def _():
+    f = Fig(660, 420, "The ellipse x squared + x y + y squared = 3 on a grid. It is turned: its long axis lies along the dashed line y = −x and its short axis along the dashed line y = x. The ends of the short axis are (1, 1) and (−1, −1), at the distance 1.41 from the centre. The ends of the long axis are (1.73, −1.73) and (−1.73, 1.73), at the distance 2.45 from the centre.")
+    ax = Axes(f, (150, 40, 360, 360), (-3, 3), (-3, 3), grid=1, ticks=1)
+    ax.seg(-2.6, -2.6, 2.6, 2.6, "muted", 1.3, dash=True)
+    ax.seg(-2.6, 2.6, 2.6, -2.6, "muted", 1.3, dash=True)
+    r = math.sqrt(12)
+    pts = []
+    for k in range(161):
+        t = 2 * math.pi * k / 160
+        u, v = 2 * math.cos(t), r * math.sin(t)
+        pts.append(((u + v) / 2, (u - v) / 2))
+    _trace(ax, pts, "path", 3)
+    q = math.sqrt(3)
+    ax.dot(1, 1, "compare", "(1, 1)", dx=9, dy=-8)
+    ax.dot(-1, -1, "compare")
+    ax.dot(q, -q, "done", "(1.73, −1.73)", dx=9, dy=14)
+    ax.dot(-q, q, "done")
+    f.text(ax.X(2.65), ax.Y(2.65) - 4, "u = x + y", "muted", 12.5, "start")
+    f.text(ax.X(2.65), ax.Y(-2.65) + 12, "v = x − y", "muted", 12.5, "start")
+    f.text(ax.X(0.45), ax.Y(0.5) - 12, "1.41", "compare", 12.5, "end", bold=True)
+    f.text(ax.X(-0.95), ax.Y(0.85) - 8, "2.45", "done", 12.5, "start", bold=True)
+    return f
