@@ -1317,3 +1317,247 @@ def _():
     f.rect(213, 230, 10, 10, "ink", "compare", 1)
     f.text(234, 236, "an addition of two blocks: s² operations", "ink", 12.5, "start")
     return f
+
+
+# ---------------------------------------------------------------- lesson 5.7
+
+
+def _keypad(f, x0, y0, worn, title, note):
+    keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]
+    w, h, gap = 46, 36, 8
+    f.rect(x0 - 14, y0 - 14, 3 * w + 2 * gap + 28, 4 * h + 3 * gap + 28, "muted", None, 1.2, r=10)
+    for i, key in enumerate(keys):
+        x, y = x0 + (i % 3) * (w + gap), y0 + (i // 3) * (h + gap)
+        hit = key in worn
+        f.rect(x, y, w, h, "active" if hit else "muted", "active" if hit else None, 1.6 if hit else 1, r=6)
+        f.text(x + w / 2, y + h / 2 + 1, key, "ink" if hit else "muted", 16, bold=hit)
+    mid = x0 + (3 * w + 2 * gap) / 2
+    f.text(mid, y0 - 30, title, "ink", 13.5, bold=True)
+    f.text(mid, y0 + 4 * h + 3 * gap + 34, note, "active", 13)
+
+
+@figure("cnt-keypad")
+def _():
+    f = Fig(660, 290, "Two door keypads with the keys 1 to 9, star, 0 and hash. On the left keypad four keys are worn from use: 2, 5, 7 and 9. On the right keypad only three keys are worn: 2, 5 and 7. Under each stands the question how many codes of four presses fit the worn keys.")
+    _keypad(f, 96, 62, {"2", "5", "7", "9"}, "four worn keys", "how many codes fit?")
+    _keypad(f, 410, 62, {"2", "5", "7"}, "three worn keys", "how many codes fit?")
+    return f
+
+
+def _tree(f, x0, y0, first, second, title, total):
+    """A tree of two choices: `second[a]` lists what may follow `a`."""
+    leaves = sum(len(second[a]) for a in first)
+    step = 22
+    height = (leaves - 1) * step
+    f.text(x0 + 100, y0 - 26, title, "ink", 13.5, bold=True)
+    f.dot(x0, y0 + height / 2, "ink", 4)
+    row = 0
+    for a in first:
+        kids = second[a]
+        ya = y0 + (row + (len(kids) - 1) / 2) * step
+        f.line(x0, y0 + height / 2, x0 + 84, ya, "path", 1.3)
+        f.circle(x0 + 96, ya, 11, "path", "path", 1.2)
+        f.text(x0 + 96, ya + 1, a, "ink", 13, bold=True)
+        for b in kids:
+            yb = y0 + row * step
+            f.line(x0 + 108, ya, x0 + 176, yb, "compare", 1.2)
+            f.circle(x0 + 187, yb, 10, "compare", "compare", 1.2)
+            f.text(x0 + 187, yb + 1, b, "ink", 12.5, bold=True)
+            f.text(x0 + 226, yb + 1, a + " " + b, "ink", 13, mono=True)
+            row += 1
+    f.text(x0 + 96, y0 + height + 34, "first press", "path", 12)
+    f.text(x0 + 187, y0 + height + 34, "second", "compare", 12)
+    f.text(x0 + 100, y0 + height + 60, total, "ink", 14, bold=True)
+
+
+@figure("cnt-tree")
+def _():
+    f = Fig(660, 300, "Two trees for a code of two presses on the keys 1, 2 and 3. Left, a key may be pressed twice: each of the three first presses has three second presses, which gives the nine codes 11, 12, 13, 21, 22, 23, 31, 32, 33. Right, the two presses must differ: after 1 come 2 or 3, after 2 come 1 or 3, after 3 come 1 or 2. The keys on offer change from branch to branch, but there are always two of them, which gives six codes.")
+    every = {a: ["1", "2", "3"] for a in "123"}
+    other = {a: [b for b in "123" if b != a] for a in "123"}
+    _tree(f, 50, 52, "123", every, "a key may be used twice", "3 × 3 = 9 codes")
+    _tree(f, 380, 85, "123", other, "two different keys", "3 × 2 = 6 codes")
+    return f
+
+
+@figure("cnt-divide")
+def _():
+    import itertools
+
+    f = Fig(660, 318, "Sixty ordered choices of three flavours out of A, B, C, D, E, written as words of three letters and sorted into ten rows. Each row holds the six orders of the same three flavours: the first row is ABC, ACB, BAC, BCA, CAB, CBA. At the end of each row stands the one group that all six belong to, such as A, B, C. Six orders for each group: 60 divided by 6 is 10 groups.")
+    x0, y0, dx, dy = 40, 58, 58, 23
+    f.text(x0 + 3 * dx - 10, 24, "60 choices with an order (cone)", "path", 13.5, bold=True)
+    f.text(548, 24, "10 groups (cup)", "compare", 13.5, bold=True)
+    for r, group in enumerate(itertools.combinations("ABCDE", 3)):
+        y = y0 + r * dy
+        if r % 2 == 0:
+            f.rect(x0 - 16, y - 11, 6 * dx + 12, dy, None, "path", 0)
+        for c, word in enumerate(itertools.permutations(group)):
+            f.text(x0 + c * dx + 18, y + 1, "".join(word), "ink", 13, mono=True)
+        f.line(x0 + 6 * dx + 6, y, 478, y, "muted", 1.1, arrow=True)
+        f.text(548, y + 1, "{" + ", ".join(group) + "}", "compare", 13, bold=True)
+    f.text(330, y0 + 10 * dy + 14, "every group stands 3 · 2 · 1 = 6 times on the left:   60 ÷ 6 = 10", "ink", 13.5)
+    return f
+
+
+@figure("cnt-stars")
+def _():
+    f = Fig(660, 262, "Three cups of three scoops, each written as a row of seven places that hold three stars and four bars. The four bars cut the row into five sections for the flavours A to E, and the stars in a section are the scoops of that flavour. Star, bar, bar, star, star, bar, bar is one scoop of A and two of C. Bar, star, star, star, bar, bar, bar is three scoops of B. Star, bar, bar, bar, star, bar, star is one scoop each of A, D and E. Choosing the three places for the stars out of seven gives 35 cups.")
+    rows = [("*||**||", "A, C, C"), ("|***|||", "B, B, B"), ("*|||*|*", "A, D, E")]
+    x0, y0, w, dy = 150, 50, 44, 56
+    f.text(x0 + 3.5 * w, 22, "7 places: 3 stars (scoops) and 4 bars (walls between the flavours)", "ink", 13)
+    for r, (word, cup) in enumerate(rows):
+        y = y0 + r * dy
+        flavour = 0
+        start = x0
+        for i, ch in enumerate(word + "|"):
+            x = x0 + i * w
+            if ch == "|" or i == 7:
+                f.text((start + x) / 2, y + 40, "ABCDE"[flavour], "muted", 11.5)
+                flavour += 1
+                start = x + w
+            if i == 7:
+                break
+            f.rect(x + 3, y, w - 6, 28, "compare" if ch == "*" else "muted", "compare" if ch == "*" else None, 1.2, r=5)
+            f.text(x + w / 2, y + 15, "★" if ch == "*" else "|", "ink", 15, bold=ch == "|")
+        f.text(x0 - 16, y + 15, "cup " + str(r + 1), "muted", 12.5, "end")
+        f.line(x0 + 7 * w + 6, y + 14, x0 + 7 * w + 40, y + 14, "muted", 1.1, arrow=True)
+        f.text(x0 + 7 * w + 50, y + 15, cup, "compare", 14, "start", bold=True)
+    f.text(330, y0 + 3 * dy + 26, "choose 3 of the 7 places for the stars: 35 cups", "ink", 13.5, bold=True)
+    return f
+
+
+def _code(f, x, y, digits, marks=None, size=17):
+    for i, d in enumerate(digits):
+        colour = "ink" if not marks else marks[i]
+        f.text(x + i * 20, y, d, colour, size, bold=bool(marks) and marks[i] != "ink", mono=True)
+
+
+@figure("cnt-same")
+def _():
+    import itertools
+
+    f = Fig(660, 268, "Left: the two fives of the code 2 5 5 7 are painted in two colours. Painted, 2 5 5 7 can be written in two ways that differ only in which five comes first, and both are the same code. So the 24 orders of four painted digits fall into pairs, which leaves 12 codes. Right: the twelve codes with one 2, two 5s and one 7, from 2557 to 7552.")
+    f.text(150, 26, "paint the two 5s: 4! = 24 orders", "ink", 13.5, bold=True)
+    _code(f, 60, 74, "2557", ["ink", "path", "compare", "ink"], 20)
+    _code(f, 60, 118, "2557", ["ink", "compare", "path", "ink"], 20)
+    f.line(150, 74, 196, 92, "muted", 1.2, arrow=True)
+    f.line(150, 118, 196, 100, "muted", 1.2, arrow=True)
+    _code(f, 210, 96, "2557", None, 20)
+    f.text(150, 164, "each code appears twice:", "ink", 13)
+    f.text(150, 186, "24 ÷ 2 = 12 codes", "active", 15, bold=True)
+    f.text(150, 226, "the doubled key can be 2, 5 or 7:", "ink", 13)
+    f.text(150, 248, "3 · 12 = 36 codes", "active", 15, bold=True)
+    codes = sorted(set("".join(p) for p in itertools.permutations("2557")))
+    f.text(486, 26, "the 12 codes with two 5s", "ink", 13.5, bold=True)
+    f.rect(346, 44, 280, 4 * 46 + 12, "muted", None, 1, r=8)
+    for i, code in enumerate(codes):
+        _code(f, 372 + (i % 3) * 92, 76 + (i // 3) * 46, code, None, 17)
+    return f
+
+
+@figure("cnt-subsets")
+def _():
+    import itertools
+
+    f = Fig(660, 256, "The sixteen words of four bits, sorted into five columns by their number of ones. No ones: 0000. One 1: 1000, 0100, 0010, 0001. Two ones: six words from 1100 to 0011. Three ones: 1110, 1101, 1011, 0111. Four ones: 1111. The columns hold 1, 4, 6, 4 and 1 words, which add up to 16.")
+    words = ["".join(w) for w in itertools.product("10", repeat=4)]
+    x0, dx, y0, dy = 76, 112, 62, 24
+    counts = []
+    for k in range(5):
+        col = [w for w in words if w.count("1") == k]
+        counts.append(len(col))
+        x = x0 + k * dx
+        f.text(x, 24, f"{k} ones" if k != 1 else "1 one", "path", 13, bold=True)
+        f.rect(x - 44, 40, 88, 6 * dy + 10, "muted", None, 1, r=8)
+        for i, w in enumerate(col):
+            f.text(x, y0 + i * dy, w, "ink", 14.5, mono=True)
+        f.text(x, y0 + 6 * dy + 22, str(len(col)), "active", 18, bold=True)
+        if k < 4:
+            f.text(x + dx / 2, y0 + 6 * dy + 22, "+", "ink", 16)
+    f.text(x0 + 4 * dx + 58, y0 + 6 * dy + 22, "= 16", "ink", 16, "start", bold=True)
+    return f
+
+
+@figure("cnt-grid")
+def _():
+    f = Fig(660, 306, "A street grid, six blocks wide and four blocks high. The start S is the bottom left corner and the goal G the top right corner. One shortest route is drawn: east, east, north, east, north, north, east, east, north, east. Every shortest route is a word of six letters E and four letters N. The crossing C, three blocks east and two blocks north of the start, is marked.")
+    x0, y0, u = 150, 232, 48
+    for i in range(7):
+        f.line(x0 + i * u, y0, x0 + i * u, y0 - 4 * u, "muted", 1)
+    for j in range(5):
+        f.line(x0, y0 - j * u, x0 + 6 * u, y0 - j * u, "muted", 1)
+    route = "EENENNEENE"
+    x, y = 0, 0
+    pts = [(x0, y0)]
+    for step in route:
+        x, y = (x + 1, y) if step == "E" else (x, y + 1)
+        pts.append((x0 + x * u, y0 - y * u))
+    f.poly(pts, "active", None, 3.2, closed=False)
+    f.dot(x0, y0, "ink", 5)
+    f.text(x0 - 14, y0 + 4, "S", "ink", 15, "end", bold=True)
+    f.dot(x0 + 6 * u, y0 - 4 * u, "ink", 5)
+    f.text(x0 + 6 * u + 14, y0 - 4 * u - 2, "G", "ink", 15, "start", bold=True)
+    f.hollow(x0 + 3 * u, y0 - 2 * u, "compare", 6)
+    f.text(x0 + 3 * u + 12, y0 - 2 * u + 16, "C", "compare", 15, "start", bold=True)
+    f.text(x0 + 3 * u, y0 + 26, "6 blocks east", "muted", 12.5)
+    f.text(x0 + 6 * u + 20, y0 - 2 * u, "4 blocks", "muted", 12.5, "start")
+    f.text(x0 + 6 * u + 20, y0 - 2 * u + 17, "north", "muted", 12.5, "start")
+    f.text(x0 + 3 * u, y0 + 52, "this route:  E E N E N N E E N E", "active", 14, bold=True, mono=True)
+    return f
+
+
+@figure("cnt-overcount")
+def _():
+    f = Fig(660, 250, "One panel reached by two routes. Route one: pick the designer Dana first, then add Dev, Eli and Eve from the other eleven people. Route two: pick the designer Dev first, then add Dana, Eli and Eve. Both routes end at the same panel of Dana, Dev, Eli and Eve. The method counts this panel twice, once for each designer on it.")
+
+    def chip(x, y, name, colour):
+        f.rect(x, y, 58, 28, colour, colour, 1.3, r=14)
+        f.text(x + 29, y + 15, name, "ink", 13, bold=True)
+
+    for r, (lead, rest) in enumerate([("Dana", ["Dev", "Eli", "Eve"]), ("Dev", ["Dana", "Eli", "Eve"])]):
+        y = 60 + r * 96
+        f.text(22, y + 15, "route " + str(r + 1), "muted", 12.5, "start")
+        chip(84, y, lead, "compare")
+        f.text(113, y - 14, "the designer", "compare", 11.5)
+        f.text(162, y + 15, "+", "ink", 15)
+        for i, name in enumerate(rest):
+            chip(182 + i * 64, y, name, "compare" if name in ("Dana", "Dev") else "path")
+        f.text(182 + 93, y - 14, "three of the other eleven", "muted", 11.5)
+        f.line(378, y + 14, 446, 122 + (10 if r == 0 else 18), "muted", 1.3, arrow=True)
+    f.rect(452, 96, 190, 82, "active", None, 1.8, r=10)
+    f.text(547, 114, "the same panel", "active", 12.5, bold=True)
+    for i, name in enumerate(["Dana", "Dev", "Eli", "Eve"]):
+        f.text(476 + i * 47, 146, name, "ink", 13, bold=True)
+    f.text(547, 204, "counted twice:", "ink", 12.5)
+    f.text(547, 222, "once for each designer on it", "ink", 12.5)
+    return f
+
+
+@figure("cnt-chess")
+def _():
+    f = Fig(660, 236, "The 64 squares of a chessboard written as one row of 64 places, shown in two lines of 32. The places are sorted by what stands on them: 32 empty squares, 8 white pawns, 8 black pawns, then six pairs of like pieces (two rooks, two knights and two bishops of each colour), and last the four single pieces, the two kings and the two queens. Swapping two like things changes nothing, which gives the divisors 32 factorial, 8 factorial twice, and 2 factorial six times.")
+    x0, w = 42, 18
+    y1, y2 = 62, 150
+    f.text(330, 22, "a position is a word of 64 letters", "ink", 13.5, bold=True)
+    for i in range(32):
+        f.rect(x0 + i * w, y1, w - 2, w - 2, "muted", None, 1)
+    f.brace(x0, x0 + 32 * w - 2, y1 + w + 4, "32 empty squares:  divide by 32!", "muted", True, 12.5)
+    groups = [(8, "path", "8 white pawns: 8!"), (8, "compare", "8 black pawns: 8!")]
+    x = x0
+    for n, colour, label in groups:
+        for i in range(n):
+            f.rect(x + i * w, y2, w - 2, w - 2, colour, colour, 1)
+        f.brace(x, x + n * w - 2, y2 + w + 4, label, colour, True, 12.5)
+        x += n * w
+    start = x
+    for pair in range(6):
+        for i in range(2):
+            f.rect(x + i * w, y2, w - 2, w - 2, "active", "active" if pair % 2 == 0 else None, 1.3)
+        x += 2 * w
+    f.brace(start, x - 2, y2 - 6, "six pairs: 2! each", "active", False, 12.5)
+    single = x
+    for i in range(4):
+        f.rect(x + i * w, y2, w - 2, w - 2, "done", "done", 1)
+    f.brace(single, single + 4 * w - 2, y2 + w + 4, "4 single", "done", True, 12.5)
+    return f

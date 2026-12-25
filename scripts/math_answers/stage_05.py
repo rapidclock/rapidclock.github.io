@@ -523,3 +523,105 @@ def _(a):
     usual = 1024**3 + 1024**2 * 1023
     a("paper", all(_strassen(m, k) == (m**3 * 7**k, (5 + m) * m * m * 7**k - 6 * (m * 2**k) ** 2) for m in range(1, 9) for k in range(9)) and 2 + 1 + 1 + 1 + 1 + 2 + 2 == 10 and 3 + 1 + 1 + 3 == 8 and 18 - 4 == 14 and all(7 * ((5 + m) * 7**k - 6 * 4**k) + 18 * 4**k == (5 + m) * 7 ** (k + 1) - 6 * 4 ** (k + 1) and 18 * (7**k - 4**k) // 3 == 6 * 7**k - 6 * 4**k for m in range(1, 9) for k in range(9)) and 24 == 42 - 18 and 1024**3 == 1073741824 and 1024**2 * 1023 == 1072693248 and usual == 2146435072 and _strassen(1, 10) == (282475249, 1688560038) and sum(_strassen(1, 10)) == 1971035287 and rounds_to(100 * 1971035287 / usual, "92") and _strassen(16, 6) == (481890304, 626189568) and sum(_strassen(16, 6)) == 1108079872 and rounds_to(100 * 1108079872 / usual, "52") and rounds_to(4.7 * 7**10, "1327633670") and _strassen(1, 1) == (7, 18) and _strassen(1024, 0) == (1024**3, 1024**2 * 1023), says="together 1,108,079,872")
     a("program", [round(b) for b in _run(1.005, -1200, 200_000, 360)[:4]] == [200000, 199800, 199599, 199397] and round(_run(1.005, -1200, 200_000, 360)[240]) == 107592 == round(_gap(1.005, -1200, 200_000, 240)) and rounds_to(ln((30_000 - 40_000) / (10_000 - 40_000)) / ln(0.95), "21.4") and lo[21] < 30_000 <= lo[22] and sum(_strassen(1024, 0)) == 2146435072 and 8 * 9 == 72, says="1 10 1971035287")
+
+
+def _fit(keys, presses=4):
+    """How many codes use every one of the keys and no other key."""
+    import itertools
+
+    return sum(1 for c in itertools.product(keys, repeat=presses) if set(c) == set(keys))
+
+
+def _routes(east, north, closed=None):
+    """Shortest routes through a grid, counted corner by corner."""
+    ways = {(0, 0): 1}
+    for x in range(east + 1):
+        for y in range(north + 1):
+            if (x, y) == (0, 0):
+                continue
+            ways[(x, y)] = 0 if (x, y) == closed else ways.get((x - 1, y), 0) + ways.get((x, y - 1), 0)
+    return ways[(east, north)]
+
+
+def _shares(total, bins, least=0):
+    """Ways to share `total` like things among `bins` places, each getting at least `least`."""
+    if bins == 1:
+        return 1 if total >= least else 0
+    return sum(_shares(total - first, bins - 1, least) for first in range(least, total + 1))
+
+
+@page(S + "counting/")
+def _(a):
+    import itertools as it
+
+    C, fact, ln = math.comb, math.factorial, math.log
+    digits = "0123456789"
+    codes = list(it.product(digits, repeat=4))
+    # the opening and the steps
+    a("keypad", len(codes) == 10**4 == 10000 and 10000 * 2 == 20000 and rounds_to(20000 / 3600, "5.6") and _fit("2579") == 24 and _fit("257") == 36 and 3**4 == 81 and 24 * 2 == 48 and 36 * 2 == 72, says="the second door has 36")
+    pairs = list(it.product("123", repeat=2))
+    a("product", len(pairs) == 9 and sum(1 for p in pairs if p[0] != p[1]) == 6 and 2**8 == 256 and 26**3 == 17576 and 4 * 5 * 2 == 40 and [sum(1 for d in digits if d > f) for f in "019"] == [9, 8, 0] and sum(1 for p in it.product(digits, repeat=2) if p[1] > p[0]) == 45 == C(10, 2), says="26^3 = 17{,}576")
+    first7, last7 = {c for c in codes if c[0] == "7"}, {c for c in codes if c[3] == "7"}
+    a("sum", len(first7) == 1000 and sum(1 for c in codes if c[0] in "78") == 2000 and len(first7 & last7) == 100 and len(first7 | last7) == 1900 and sum(1 for c in codes if "7" in c) == 3439 == 10**4 - 9**4 and 9**4 == 6561, says="10{,}000 - 6561 = 3439")
+    shuffles = 8e9 * 13.8e9 * 365.25 * 86400
+    a("orders", len(list(it.permutations("2579"))) == 24 == fact(4) and [fact(n) for n in range(1, 11)] == [1, 2, 6, 24, 120, 720, 5040, 40320, 362880, 3628800] and sig(fact(20), 3) == 2.43e18 and sig(fact(52), 3) == 8.07e67 and sig(shuffles, 2) == 3.5e27 and fact(0) == 1, says="8.07 \\times 10^{67}")
+    a("ordered", len(list(it.permutations(range(8), 3))) == 336 == 8 * 7 * 6 == fact(8) // fact(5) and sum(1 for c in codes if len(set(c)) == 4) == 5040 == 10 * 9 * 8 * 7 and all(fact(n) // fact(n - k) == math.prod(range(n - k + 1, n + 1)) for n in range(1, 12) for k in range(n + 1)), says="\\frac{8!}{5!}")
+    a("combinations", len(list(it.permutations("ABCDE", 3))) == 60 and len(list(it.combinations("ABCDE", 3))) == 10 and fact(3) == 6 and C(20, 4) == 4845 == 5 * 19 * 3 * 17 and C(9, 7) == C(9, 2) == 36 and all(C(n, 2) * 2 == n * (n - 1) and C(n, 0) == C(n, n) == 1 and C(n, 1) == n for n in range(1, 40)) and C(49, 6) == 13983816 and 49 * 48 * 47 * 46 * 45 * 44 == 10068347520 == 720 * 13983816, says="13{,}983{,}816")
+    cones = list(it.product("ABCDE", repeat=3))
+    cups = {tuple(sorted(c)) for c in cones}
+    made = lambda cup: sum(1 for c in cones if tuple(sorted(c)) == cup)
+    a("repeats", len(cones) == 125 and 125 % 6 != 0 and [made(tuple(c)) for c in ("ABC", "AAB", "AAA")] == [6, 3, 1] and len(cups) == 35 == C(7, 3) == 7 * 6 * 5 // 6 and [sum(1 for c in cups if len(set(c)) == d) for d in (3, 2, 1)] == [10, 20, 5] and all(len(list(it.combinations_with_replacement(range(n), k))) == C(n + k - 1, k) for n in range(1, 6) for k in range(5)), says="10 + 20 + 5 = 35")
+    orders = lambda word: len(set(it.permutations(word)))
+    a("alike", orders("2557") == 12 == 24 // 2 and orders("2257") + orders("2557") + orders("2577") == 36 == _fit("257") and orders("LEVEL") == 30 == fact(5) // 4 and all(orders("1" * k + "0" * (n - k)) == C(n, k) for n in range(1, 8) for k in range(n + 1)), says="3 \\cdot 12 = 36")
+    words4 = ["".join(w) for w in it.product("01", repeat=4)]
+    a("subsets", all(sum(C(n, k) for k in range(n + 1)) == 2**n for n in range(25)) and [sum(1 for w in words4 if w.count("1") == k) for k in range(5)] == [1, 4, 6, 4, 1] and len(words4) == 16 and _routes(6, 4) == 210 == C(10, 4) == 10 * 9 * 8 * 7 // 24 and "EENENNEENE".count("E") == 6 and "EENENNEENE".count("N") == 4, says="210 \\text{ routes}")
+    # Example 1
+    share = lambda k: F(C(17, k), C(20, k))
+    a("sample", C(20, 4) == 4845 and C(17, 4) == 2380 == 17 * 16 * 15 * 14 // 24 and rounds_to(2380 / 4845, "0.491") and C(17, 3) == 680 and 3 * 680 == 2040 and all(share(k) == F((20 - k) * (19 - k) * (18 - k), 6840) == F(C(20 - k, 3), C(20, 3)) for k in range(18)) and 20 * 19 * 18 == 6840 and [(20 - k) * (19 - k) * (18 - k) for k in (4, 6, 8, 10, 11)] == [3360, 2184, 1320, 720, 504] and all(rounds_to(100 * share(k), s) for k, s in zip((4, 6, 8, 10, 11), ("49.1", "31.9", "19.3", "10.5", "7.4"))) and min(k for k in range(18) if share(k) < F(1, 10)) == 11 and [C(3, j) * C(17, 4 - j) for j in range(4)] == [2380, 2040, 408, 17] and 2380 + 2040 + 408 + 17 == 4845, says="2380 + 2040 + 408 + 17")
+    # Example 2: K keynote, A and B by one speaker, I before V
+    talks = list(it.permutations("KABIVX"))
+    apart = lambda o, x, y: abs(o.index(x) - o.index(y)) != 1
+    three = list(it.permutations("ABC"))
+    a("talks", len(talks) == 720 and sum(1 for o in talks if o[0] == "K") == 120 and sum(1 for o in talks if not apart(o, "A", "B")) == 240 == fact(5) * 2 and sum(1 for o in talks if apart(o, "A", "B")) == 480 and sum(1 for o in talks if o.index("I") < o.index("V")) == 360 and sorted("".join(o) for o in three if apart(o, "A", "B")) == ["ACB", "BCA"] and sorted("".join(o) for o in three if o.index("A") < o.index("B")) == ["ABC", "ACB", "CAB"] and fact(3) - 2 * 2 == 2, says="720 - 240 = 480")
+    # Example 3: people 0 to 4 are the designers
+    panels = list(it.combinations(range(12), 4))
+    des = lambda p: sum(1 for x in p if x < 5)
+    by = [sum(1 for p in panels if des(p) == j) for j in range(5)]
+    a("panel", len(panels) == 495 == C(12, 4) and C(11, 3) == 165 and 5 * 165 == 825 and by == [35, 175, 210, 70, 5] and sum(by[1:]) == 460 == 495 - 35 and C(7, 4) == C(7, 3) == 35 and [C(5, j) * C(7, 4 - j) for j in range(1, 5)] == [175, 210, 70, 5] and sum(des(p) for p in panels) == 825 == 175 + 420 + 210 + 20, says="175 + 420 + 210 + 20 = 825")
+    # problems
+    a(1, fact(7) == 5040 == 7 * 720 and fact(10) // fact(7) == 720 == fact(6) and C(9, 2) == C(9, 7) == 36 and C(30, 3) == 4060 == 5 * 29 * 28 and orders("COFFEE") == 180 == 720 // 4, says="4060")
+    a(2, 10**6 == 1000000 and len(list(it.permutations(range(15), 3))) == 2730 == 15 * 14 * 13 and C(15, 3) == 455 and len(list(it.combinations_with_replacement(range(4), 6))) == 84 == C(9, 6) == C(9, 3) and fact(7) == 5040 and C(15, 2) == 105 and 455 * 6 == 2730, says="455 \\cdot 6 = 2730")
+    a(3, 4**3 == 64 and 4**2 == 16 < 21 <= 64 and 2**6 == 64 and 26**2 == 676 < 1000 <= 26**3 == 17576 and rounds_to(ln(1000) / ln(26), "2.12"), says="16 < 21 \\le 64")
+    four = [n for n in range(1000, 10000) if len(set(str(n))) == 4]
+    two = [n for n in range(10, 100) if len(set(str(n))) == 2]
+    a(4, len(four) == 4536 == 9 * 9 * 8 * 7 == 5040 - 504 and 9 * 8 * 7 == 504 and len(two) == 81 == 9 * 9 == 90 - 9 and len(range(10, 100)) == 90, says="9 \\cdot 9 \\cdot 8 \\cdot 7 = 4536")
+    fits = [_fit(digits[:w]) for w in (1, 2, 3, 4)]
+    a(5, fits == [1, 14, 36, 24] and 2**4 - 2 == 14 == 8 + 6 and C(4, 2) == 6 and all(_fit(keys) == fits[len(keys) - 1] for keys in ("38", "257", "2579", "06", "149")) and [C(10, w) * fits[w - 1] for w in (1, 2, 3, 4)] == [10, 630, 4320, 5040] and 10 + 630 + 4320 + 5040 == 10000 and [sum(1 for c in codes if len(set(c)) == w) for w in (1, 2, 3, 4)] == [10, 630, 4320, 5040], says="10 + 630 + 4320 + 5040 = 10{,}000")
+    a(6, C(12, 2) == 66 and C(13, 2) == 78 == 66 + 12 and max(n for n in range(2, 100) if C(n, 2) <= 1000) == 45 and C(45, 2) == 990 and 45 * 44 == 1980 and 46 * 45 == 2070 and 12 - 1 == 11, says="990 lines")
+    year = 365.25 * 86400
+    a(7, fact(10) == 3628800 and rounds_to(fact(10) / 1e6, "3.6") and sig(fact(15), 3) == 1.31e12 and rounds_to(fact(15) / 1e6 / 86400, "15") and sig(fact(20), 3) == 2.43e18 and sig(year, 3) == 3.16e7 and sig(fact(20) / 1e6 / year, 2) == 77000 and 15 * 86400 == 1296000 and sig(15 * 86400 * 1e9, 2) == 1.3e15 and [sig(fact(n), 3) for n in (16, 17, 18)] == [2.09e13, 3.56e14, 6.40e15] and fact(17) <= 15 * 86400 * 1e9 < fact(18) and 16 * 17 == 272 < 1000 < 272 * 18 == 4896, says="77,000 years")
+    a(8, 2**12 == 4096 and 4096 * 2 == 8192 and rounds_to(8192 / 60 / 24, "5.7") and C(12, 3) == 220 and 1 + 12 + C(12, 2) + 220 == 299 and C(12, 2) == 66 and 299 * 2 == 598 and rounds_to(598 / 60, "10") and 2**30 == 1073741824 and sig(2**30 * 2 / 60 / 24 / 365.25, 3) == 4080 and 1 + 30 + C(30, 2) == 466 and C(30, 2) == 435 and 466 * 2 == 932 and rounds_to(932 / 60, "15.5") and sig(2**30, 3) == 1.07e9 and sig(365.25 * 24 * 60, 3) == 526000, says="1 + 12 + 66 + 220 = 299")
+    people = "ABCDEF"
+    named = [(t, tuple(x for x in people if x not in t)) for t in it.combinations(people, 3)]
+    unnamed = {frozenset(map(frozenset, s)) for s in named}
+
+    def pairings(group):
+        if not group:
+            return [[]]
+        head, rest = group[0], group[1:]
+        return [[(head, x)] + more for x in rest for more in pairings(tuple(y for y in rest if y != x))]
+
+    a(9, len(named) == 20 == C(6, 3) and len(unnamed) == 10 and len(pairings(tuple(people))) == 15 and 15 * fact(3) == 90 == C(6, 2) * C(4, 2) and len(pairings(tuple("ABCD"))) == 3 == C(4, 2) // 2, says="\\tfrac{90}{6} = 15")
+    sent = "1011001"
+    w7 = ["".join(w) for w in it.product("01", repeat=7)]
+    far = lambda w: sum(1 for x, y in zip(w, sent) if x != y)
+    dist = [sum(1 for w in w7 if far(w) == k) for k in range(8)]
+    a(10, len(w7) == 128 and dist == [1, 7, 21, 35, 35, 21, 7, 1] == [C(7, k) for k in range(8)] and 1 + 7 + 21 == 29 and sum(dist) == 128 and sum(dist[0::2]) == 64, says="1 + 7 + 21 = 29")
+    a(11, _shares(10, 4) == 286 == C(13, 3) and _shares(10, 4, 1) == 84 == C(9, 3) and _shares(10, 4, 2) == 10 == C(5, 3) == 4 + C(4, 2) and 4**10 == 1048576 and _shares(2, 2) == 3 == C(3, 1), says="1{,}048{,}576")
+    a(12, _routes(3, 2) == 10 == C(5, 2) and _routes(6, 4) == 210 and _routes(6, 4, closed=(3, 2)) == 110 == 210 - 100 and rounds_to(100 / 210, "0.476") and all(_routes(x, y) == C(x + y, x) == C(x + y, y) for x in range(8) for y in range(8)) and _routes(2, 2) == 6 and _routes(2, 2, closed=(1, 1)) == 2 and C(2, 1) ** 2 == 4, says="210 - 100 = 110")
+    a(13, all(C(n, k) == C(n - 1, k - 1) + C(n - 1, k) and k * C(n, k) == n * C(n - 1, k - 1) for n in range(1, 40) for k in range(1, n + 1)) and C(7, 3) == 35 == C(6, 2) + C(6, 3) and (C(6, 2), C(6, 3)) == (15, 20) and 3 * 35 == 105 == 7 * 15, says="3 \\cdot 35 = 105")
+    # the paper and the program
+    pos = fact(64) // (fact(32) * fact(8) ** 2 * 2**6)
+    logs = [math.log10(fact(64)), math.log10(fact(32)), math.log10(fact(8)), math.log10(2)]
+    a("paper", 30 * 30 == 900 and 3 * 40 == 120 and 120 - 6 == 114 and rounds_to(1e114 / year / 1e106, "3") and 1e114 / year / 1e90 > 1e16 and all(rounds_to(v, s) for v, s in zip(logs, ("89.10", "35.42", "4.61", "0.30"))) and close(89.10 - 35.42 - 2 * 4.61 - 6 * 0.30, 42.66) and rounds_to(math.log10(pos), "42.67") and rounds_to(pos / 1e42, "4.6") and rounds_to(10**0.66, "4.6") and 32 + 8 + 8 + 12 + 4 == 64 and sig(4.8e44 / pos, 1) == 100 and 2**3 == 8 < 13 <= 2**4 == 16 and 64 * 4 == 256 and rounds_to(64 * math.log2(13), "236.8") and 1e9 * 1e-6 == 1000 == 16 * 60 + 40 and sig(13.8e9, 2) == 1.4e10, says="42.66")
+    a("program", (len(cones), 60, 10, len(cups)) == (125, 60, 10, 35) == (5**3, fact(5) // fact(2), C(5, 3), C(7, 3)) and ["".join(c) for c in it.product("257", repeat=4) if set(c) == set("257")][:5] == ["2257", "2275", "2527", "2557", "2572"] and sum(C(10, w) * fits[w - 1] for w in (1, 2, 3, 4)) == 10000, says="(125, 60, 10, 35) (125, 60, 10, 35)")

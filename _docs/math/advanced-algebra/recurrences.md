@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/arithmetic-and-geometric-sequences/
   - /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/counting/
 ---
 
 ## The problem
