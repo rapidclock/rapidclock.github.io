@@ -284,7 +284,7 @@ Each exercise has its result in brackets. Hints for the harder ones and all the 
 4. **Let go and try again.** Add a request "try", which fails at once if the lock is held. Write a transfer that lets go of everything when that happens, and starts over. The search now needs a limit on the length of a schedule. (With a limit of 14 turns: 18 finished, 3,332 gave up, no deadlock. Then find the schedule that goes on for ever)
 5. **Who waits for whom?** Build the picture that databases use: a dictionary from each waiting thread to the thread that holds the lock it wants. A deadlock is a cycle in it. Compare your answer with the search at every end of the ring. (They agree at 234 of 234)
 6. **The last hat.** Use real threads. Five customers want one hat, and charging a card takes 0.05 seconds. Write the sale in the three ways of Step 5, and let a visitor who only wants to see the stock come in the middle. (One lock: 1 charged, and the visitor waits. Two locks: 5 charged, and the stock is -4. Reserving: 1 charged, and nobody waits)
-7. **Make it hang.** Use real threads again. Two accounts have a lock each. One thread moves 10 from the first to the second, and another one 10 back. Put a short `time.sleep` between the two locks, so that they meet. Let Python tell you where the threads stand, as shown in [At work](#at-work-locks-in-python). Then repair it. (Both threads hang, each at the line of its second lock. After the repair, both finish, and both accounts have what they had)
+7. **Make it hang.** Use real threads again. Two accounts have a lock each. One thread moves 10 from the first to the second, and another one 10 back. Put a short `time.sleep` between the two locks, so that they meet. Start the threads with `daemon=True` and wait for them with `join(timeout=1)`, so that the program can end although they hang. Let Python tell you where the threads stand, as shown in [At work](#at-work-locks-in-python). Then repair it. (Both threads hang, each at the line of its second lock. After the repair, both finish, and both accounts have what they had)
 
 <details class="check" markdown="1">
 <summary>Hints for 1, 2, 4 and 5</summary>
@@ -403,6 +403,8 @@ For two threads you can work it out. Whoever goes first takes its lock. Then a c
 
 <details class="check" markdown="1">
 <summary>Solution 4: let go and try again</summary>
+
+One piece of Python may be new here. `match` compares a value with several shapes. `case ("lock", name):` fits a pair whose first part is `"lock"`, and puts its second part into `name`.
 
 ```python
 # Goes below the program from "In code".
@@ -819,7 +821,7 @@ Six habits cover most of what you need:
 - **Write next to the lock what it guards**, as in the comment above. A lock whose data nobody can name is a lock that somebody will forget.
 - **Always use `with`.** A thread that fails between `acquire()` and `release()` dies alone. The lock stays taken, and every other thread waits for ever.
 - **Look at every slow call under a lock.** Network, disk, `sleep`, and a call into code that you do not know, because it may take a lock of its own. The most dangerous kind are calls that wait for *another thread*: `queue.put` on a full queue, `queue.get`, `join`, `event.wait`. That thread may need the very lock that you hold. So a full queue can be the second lock of a deadlock. The rule for all of them: before you wait for somebody, let go of everything that they might need.
-- **A method that is called while the lock is held must not take it.** `withdraw` takes the lock and calls `get_balance`, which takes the same lock. The thread waits for itself, for ever. So split it in two: `_balance()` expects that somebody has the lock already, and `get_balance()` takes it and calls `_balance()`. (Python also has `threading.RLock()`, which one thread may take several times. It helps in old code. But then nobody can see any more at which line the data is free.)
+- **A method that is called while the lock is held must not take it.** `withdraw` takes the lock and calls `get_balance`, which takes the same lock. The thread waits for itself, for ever. So split it in two: `_balance()` expects that somebody has the lock already, and `get_balance()` takes it and calls `_balance()`. (Python also has `threading.RLock()`, which one thread may take several times. It helps in old code. But then nobody can see any more at which line the data is free, and [three troubles stay](#what-does-this-code-call-while-it-holds-the-lock).)
 - **Two locks need an order.** Sort them before you take them: `first, second = sorted((a, b), key=lambda account: account.number)`.
 - **Ask how many processes run the code.** If it is more than one, this lock is not enough.
 
@@ -832,6 +834,260 @@ faulthandler.dump_traceback_later(10)  # still running after 10 seconds? Print e
 ```
 
 For a deadlock, two threads will each point at a line that takes a lock. The two lines tell you which order is broken. For a program that already runs, the tool py-spy does the same from outside: `py-spy dump --pid 1234`.
+
+## Pitfalls at work
+
+The steps above show a lock while it works. This section is about the days when it doesn't. Each heading is a question that somebody with experience asks when they read code with a lock in it. Ask it of your own program first. Then read what it finds.
+
+### What does this code call while it holds the lock?
+
+**It shows itself like this.** A shop has run for a year. Then somebody adds a small feature: when a book is sold, the screen at the counter shows how many are left. From that day the program stands still at the first sale. No error, no load, nothing in the log.
+
+The page said that a call into code that you do not know is dangerous under a lock. Here is that danger, and the way out.
+
+```python
+# This one stands alone.
+import threading
+
+
+class Shelf:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.books = 3
+        self.listeners = []
+
+    def left(self) -> int:
+        with self.lock:
+            return self.books
+
+    def sell_v1(self) -> None:
+        with self.lock:
+            self.books -= 1
+            for tell in self.listeners:
+                tell(self)  # somebody else's code, and the lock is held
+
+    def sell_v2(self) -> None:
+        with self.lock:
+            self.books -= 1
+            to_tell = list(self.listeners)  # copy while it is held
+        for tell in to_tell:  # the lock is free again
+            tell(self)
+
+
+def screen(shelf: Shelf) -> None:  # written a year later
+    print("   screen: books left", shelf.left())
+
+
+if __name__ == "__main__":
+    for sell in ("sell_v1", "sell_v2"):
+        shelf = Shelf()
+        shelf.listeners.append(screen)
+        seller = threading.Thread(target=getattr(shelf, sell), daemon=True)
+        seller.start()
+        seller.join(timeout=1)
+        print(sell, "hangs" if seller.is_alive() else "is done")
+```
+
+```text
+sell_v1 hangs
+   screen: books left 2
+sell_v2 is done
+```
+
+`sell_v1` holds the lock and calls `screen`. `screen` asks `left()`, which wants the same lock. The thread waits for itself, for ever. Nobody wrote a wrong line. Two right pieces were put together.
+
+**The first repair that a colleague will propose** is `threading.RLock()`, a lock that the thread that holds it may take again. The hang is gone. Three things are not:
+
+- The listener runs *in the middle* of the change. If `sell` has two more fields to update after the call, the listener sees half of a sale.
+- A listener that hands its work to another thread and waits for the result hangs as before, because that other thread is not the holder.
+- A slow listener, such as one that sends a mail, holds the lock for as long as it takes, and every other seller waits.
+
+**What to do.** `sell_v2`: change the data and copy what you need while the lock is held, let go, and call then. It costs something, and you should know what. Between "let go" and "call", another sale can happen. So the news can be out of date, and two pieces of news can arrive in the wrong order. If the listener needs the number, hand it the number that belonged to *this* sale, and don't let it ask again.
+
+**The question for every lock:** list the calls inside the `with`. For each one, ask whether you can read its code today, and whether you will still know it in a year. A function that was handed in from outside, a method that a subclass may replace, a log handler, a callback: let go first.
+
+### Does a reader hold everything that it compares?
+
+**It shows itself like this.** Two warehouses, each with its own lock, and pallets move between them. The nightly report adds up both, and now and then it is off by one pallet. At the yearly count, nothing is ever missing.
+
+Every access takes a lock, so the first rule of the page is kept. But the report takes the two locks *one after the other*, and a move can happen between the two looks.
+
+```python
+# This one stands alone.
+import threading
+
+
+class Warehouse:
+    def __init__(self, pallets: int) -> None:
+        self.lock = threading.Lock()
+        self.pallets = pallets
+
+
+def move(a: Warehouse, b: Warehouse) -> None:
+    with a.lock, b.lock:  # always north first, then south
+        a.pallets -= 1
+        b.pallets += 1
+
+
+def report_v1(a: Warehouse, b: Warehouse, between) -> int:
+    with a.lock:
+        first = a.pallets
+    between()  # the lorry leaves at just this moment
+    with b.lock:
+        return first + b.pallets
+
+
+def report_v2(a: Warehouse, b: Warehouse, between) -> int:
+    with a.lock, b.lock:  # both, in the same order as everybody
+        first, second = a.pallets, b.pallets
+    between()
+    return first + second
+
+
+if __name__ == "__main__":
+    for report in (report_v1, report_v2):
+        north, south = Warehouse(10), Warehouse(10)
+        total = report(north, south, lambda: move(north, south))
+        print(report.__name__, "counts", total, "of 20")
+```
+
+```text
+report_v1 counts 21 of 20
+report_v2 counts 20 of 20
+```
+
+The first report saw the north before the lorry left and the south after it arrived, so it counted the pallet twice. With the lorry going the other way, it would have missed one.
+
+**What to do.** Whoever compares or adds two things holds both locks for the moment of the reading, taken in the same order as every writer, and copies the values out. Then it lets go and works with the copies.
+
+**The question:** for each reader, write down what it puts side by side. A sum, a comparison, "is A in the list and is B free": everything in that sentence has to come from one moment.
+
+### If it is running already, do I wait or do I go away?
+
+**It shows itself like this.** A cleanup runs every night and can also be started with a button. It takes four minutes. An impatient person presses the button five times. The cleanup now runs five times in a row, for twenty minutes, and the button seems broken.
+
+A plain `with lock:` only knows how to wait. For "one at a time, and the others should give up", a lock can also be asked without waiting:
+
+```python
+# This one stands alone.
+import threading
+
+cleaning = threading.Lock()
+
+
+def clean(who: str, begun: threading.Event, done: threading.Event) -> None:
+    if not cleaning.acquire(blocking=False):  # ask, and don't wait
+        print(f"{who} goes away: it is running already")
+        return
+    try:
+        print(f"{who} cleans")
+        begun.set()
+        done.wait()  # four minutes of work
+    finally:
+        cleaning.release()  # after an error, too
+
+
+if __name__ == "__main__":
+    begun, done = threading.Event(), threading.Event()
+    timer = threading.Thread(target=clean, args=("the timer", begun, done))
+    timer.start()
+    begun.wait()
+    clean("the button", begun, done)
+    done.set()
+    timer.join()
+    clean("the button, later", begun, done)
+```
+
+```text
+the timer cleans
+the button goes away: it is running already
+the button, later cleans
+```
+
+`acquire(blocking=False)` answers `True` or `False` at once. `acquire(timeout=2)` waits for at most two seconds and then answers `False`. Both need the `try` and `finally` that a `with` would have written for you. This works inside one program. For two machines, it becomes the lease of [a later page](/distributed-systems/consensus/locks-and-leases/).
+
+**The question:** what should the second one do? Wait, go away, or wait a little and then say so? Each is one line, and `with lock:` is only the first of them.
+
+### What does the data look like if a line in the middle fails?
+
+**It shows itself like this.** Once a month, a customer has a wrong balance. Each time, the log shows an error for some *other* customer a few minutes before.
+
+A `with` gives the lock back when an error flies through it. It does not give the *data* back. If the error came between the two halves of a change, the next thread gets the lock and finds data that no rule ever allowed.
+
+```python
+# This one stands alone.
+import threading
+
+lock = threading.Lock()
+accounts = {"ann": 100, "ben": 100}
+
+
+def fee(name: str) -> int:
+    if name == "ben":
+        raise ValueError("no fee table for ben")
+    return 1
+
+
+def move_v1(a: str, b: str, amount: int) -> None:
+    with lock:
+        accounts[a] -= amount
+        accounts[b] += amount - fee(b)  # can fail, and a is changed
+
+
+def move_v2(a: str, b: str, amount: int) -> None:
+    with lock:
+        arrives = amount - fee(b)  # everything that can fail comes first
+        accounts[a] -= amount
+        accounts[b] += arrives
+
+
+if __name__ == "__main__":
+    for move in (move_v1, move_v2):
+        accounts.update(ann=100, ben=100)
+        try:
+            move("ann", "ben", 30)
+        except ValueError as error:
+            print(move.__name__, "failed:", error)
+        print("   lock free:", not lock.locked(), " the books:", accounts)
+```
+
+```text
+move_v1 failed: no fee table for ben
+   lock free: True  the books: {'ann': 70, 'ben': 100}
+move_v2 failed: no fee table for ben
+   lock free: True  the books: {'ann': 100, 'ben': 100}
+```
+
+After `move_v1`, the lock is free, and 30 have left Ann's account and arrived nowhere.
+
+**What to do.** Inside the lock, first do everything that can fail: look things up, work things out, check. Then change the data in lines that can't fail. If that isn't possible, change a copy and put it in place with one assignment at the end.
+
+**The question:** put your finger on each line inside the `with` and say: "an error here". What does the next thread find?
+
+### Find it yourself
+
+Three complaints. For each, say which of the four questions finds it and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A chat server keeps a lock for each room. <code>broadcast()</code> takes it and sends the message to every member, one after the other. When one member's phone goes into a tunnel, nobody in that room can write for a minute.</summary>
+
+*What does it call while it holds the lock?* A send over the network, which can wait as long as the other side likes. Copy the list of members while the lock is held, let go, and send then. That frees the room. It doesn't free the *sender*, who still waits for the phone in the tunnel. So each member also gets a queue of their own with a bound, and a slow one only fills their own queue. [Message Passing](/distributed-systems/concurrency/message-passing/#pitfalls-at-work) builds that.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A cache has <code>get(key)</code> and <code>refresh(key, load)</code>, both under one lock. <code>refresh</code> calls the function <code>load</code> that it was given. A new loader reads the settings with <code>cache.get("settings")</code>. In the test with one thread, it hangs at once.</summary>
+
+The same question again. `load` comes from outside and runs under the lock, and it asks the cache, which wants the lock. An `RLock` would make this test pass, and the next loader, which fetches in a thread pool, would hang again. And while one slow `load` runs, every `get` for every key waits. Reserve the key under the lock ("somebody is loading this"), let go, load, and take the lock again to store the result. That is the reserving step of [Step 5](#step-5-when-the-slow-part-is-in-the-middle).
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A library lends books, and each book has its own lock. A screen shows "books out: 212, on the shelves: 787" for a library of 1,000 books. A minute later it says 213 and 787.</summary>
+
+*Does a reader hold everything that it compares?* The screen counts the books that are out and the books on the shelves at two different moments, and a loan happened in between. Nothing is lost, and the next reading may be right. Take both counts in one moment: hold whatever protects both, copy the two numbers, and let go. If a count over all books is too slow for that, keep two running totals that `lend()` changes under one lock, and let the screen read those.
+
+</details>
 
 ## Where it shows up
 
@@ -857,8 +1113,8 @@ For a deadlock, two threads will each point at a line that takes a lock. The two
 ## Check yourself
 
 <details class="check">
-<summary>A class protects its balance with a lock. One method, <code>get_balance</code>, reads the balance without taking the lock, "because it only reads". What can go wrong?</summary>
-<p>The reader can see a value from the middle of someone else's critical section, for example between the two halves of a transfer. Any decision based on it is a check-then-act race. A lock protects data only if every access takes it.</p>
+<summary>A class protects two balances, checking and savings, with one lock. One method, <code>get_total</code>, adds them up without taking the lock, "because it only reads". What can go wrong?</summary>
+<p>The reader can see values from the middle of someone else's critical section. A move from checking to savings takes 100 from one and gives it to the other. A reader between these two lines finds a total that is 100 too low, although no money was ever missing. Any decision based on it, such as "may this customer borrow?", is a check-then-act race. A lock protects data only if every access takes it.</p>
 </details>
 
 <details class="check">

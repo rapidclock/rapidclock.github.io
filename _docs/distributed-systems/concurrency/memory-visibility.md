@@ -283,7 +283,7 @@ Each exercise has its result in brackets. A hint for the last one and the soluti
 
 1. **Rare or common?** Print how many orders lead to each outcome of the puzzle, without and with buffers. On real hardware `(0, 0)` is rare. Do your numbers explain that? (Without: 1, 1 and 4 of 6 orders. With: `(0, 0)` 18, `(0, 1)` 22, `(1, 0)` 22 and `(1, 1)` 18 of 80. So no)
 2. **Two observers.** Take four cores. Core 0 writes `x`, core 1 writes `y`, core 2 reads `x` and then `y`, core 3 reads `y` and then `x`. Can the two observers disagree about which write came first? That would be the outcome `(1, 0, 1, 0)`. (2,520 orders, and 15 of the 16 combinations come up. This one does not)
-3. **Fill in, then publish.** Core 0 writes `data` and then `ready`. Core 1 reads `ready` and then `data`. The accident is `(1, 0)`: ready, and still the old data. It cannot happen on the machine you built. Now let *any* buffered write drain, not only the oldest, as ARM processors may. Then repair it. (The accident appears, and a fence between the two writes removes it)
+3. **Fill in, then publish.** Core 0 writes `data` and then `ready`. Core 1 reads `ready` and then `data`. The accident is `(1, 0)`: ready, and still the old data. It cannot happen on the machine you built. Now let *any* buffered write drain, not only the oldest, as ARM processors may. Then repair it. (The accident appears, and a fence between the two writes removes it. On a real ARM processor the reading side needs its half as well, because two reads may be reordered too. That is why both sides use the atomic flag, and not only the writer)
 4. **The compiler.** Go back to the generators of the [first page](/distributed-systems/concurrency/threads-and-races/). Write a loop that reads `done` on every turn, and one that reads it once at the start, as the compiler of Step 3 would have it. A second thread sets `done` after three turns. Run 300 random schedules of at most 10,000 turns. (The first loop ends in all 300, and the second is still looping in 280)
 5. **Catch the real thing.** Start two processes that share a few bytes through `multiprocessing.shared_memory`. Give them a common start signal, let each write its own flag and read the other's, and count how often both read 0. Then take a lock between the write and the read. (It comes up a few hundred times in two million turns, and never with the lock)
 
@@ -726,6 +726,225 @@ In other languages the rule from Step 5 applies in full, and an ordinary variabl
 | Go | a `context`, or a channel that is closed | `atomic.Pointer` |
 | Rust | `AtomicBool` | `Arc` inside a lock, or the crate arc-swap |
 | C++ | `std::atomic<bool>` | `std::atomic<std::shared_ptr<T>>` |
+
+## Pitfalls at work
+
+The steps above show the rule while it is kept. This section is about the days when it isn't. Each heading is a question that somebody with experience asks when they read code in which threads share data. Ask it of your own program first. Then read what it finds.
+
+### Is there a way to the data that skips the lock?
+
+**It shows itself like this.** A table of countries is loaded at the first use, because loading takes a second and not every run needs it. A lock makes sure that it is loaded once. And still, on a busy morning, one request in a million answers "unknown country: fr".
+
+The code has a quick look in front of the lock, so that later calls don't pay for it. It has a name, *double-checked locking*, and it is the best-known mistake of this page.
+
+```python
+# This one stands alone.
+import threading
+
+lock = threading.Lock()
+table = None  # loaded at the first use
+
+
+def load() -> dict[str, str]:
+    return {"de": "Berlin", "fr": "Paris"}
+
+
+def capital_v1(country: str, pause=lambda: None) -> str | None:
+    global table
+    if table is None:  # the quick look, without the lock
+        with lock:
+            if table is None:  # the careful look
+                table = {}  # published, and still empty
+                pause()
+                table.update(load())
+    return table.get(country)
+
+
+def capital_v2(country: str, pause=lambda: None) -> str | None:
+    global table
+    if table is None:
+        with lock:
+            if table is None:
+                fresh = load()  # fill it where nobody can see it
+                pause()
+                table = fresh  # publish it finished, in one assignment
+    return table.get(country)
+
+
+if __name__ == "__main__":
+    for capital in (capital_v1, capital_v2):
+        table = None
+        in_the_middle, go_on = threading.Event(), threading.Event()
+        answers: list = []
+
+        def first_pause() -> None:
+            in_the_middle.set()
+            go_on.wait()
+
+        first = threading.Thread(target=capital, args=("de", first_pause))
+        second = threading.Thread(
+            target=lambda: answers.append(capital("fr")), daemon=True
+        )
+        first.start()
+        in_the_middle.wait()  # the first caller is half-way through
+        second.start()
+        second.join(timeout=0.5)
+        waited = second.is_alive()
+        go_on.set()
+        first.join()
+        second.join()
+        how = "waited for the lock" if waited else "did not wait"
+        print(f"{capital.__name__}: the second caller {how}, got {answers[0]}")
+```
+
+```text
+capital_v1: the second caller did not wait, got None
+capital_v2: the second caller waited for the lock, got Paris
+```
+
+In `capital_v1`, the second caller took the quick look, found a table, and read from it while it was still empty. **Why didn't the lock help?** Because the second caller never took it. A lock puts two threads in an order only if *both* of them take it. The quick look is a way to the data that goes around the lock, and whatever you publish on that way has to be finished.
+
+`capital_v2` fills the table where nobody can see it, and publishes it with one assignment. In Python, that is enough. In Java or C++, it is not: there, the plain assignment of the pointer may become visible to another core *before* the writes that filled the object, exactly as in [Step 3](#step-3-the-compiler-rearranges-your-code). The field also has to be `volatile` or atomic, as in the table above. That missing word is why this pattern was broken in so many programs for so many years.
+
+**What to do,** from the simplest on:
+
+1. Load it when the program starts. Then no thread ever sees it unfinished, and there is nothing to check. Most tables can be loaded at the start.
+2. Take the lock every time, and measure what it costs before you call it slow. The last program of this section does that.
+3. Keep the quick look only if a measurement asks for it, and then with both halves: fill first and publish last, and in other languages a field that is made for publishing.
+
+**The question:** for every shared name, list the lines that read it. Does each of them take the lock? If one doesn't, what is the least finished thing that it can find?
+
+### Does one piece of work look more than once?
+
+**It shows itself like this.** A shop publishes a new price list at noon, as one finished object, exactly as this page taught. Every day, a few customers complain: the screen said 10 euros, and the bill says 12.
+
+"Take it once and keep to it" was the rule for one function. But this piece of work is *two requests*, one that shows the price and one that buys. Nothing carries the first look over to the second.
+
+```python
+# This one stands alone.
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Prices:
+    version: int
+    lamp: int
+
+
+class Shop:
+    def __init__(self) -> None:
+        self.prices = Prices(version=1, lamp=10)
+
+    def show(self) -> tuple[int, int]:
+        now = self.prices
+        return now.version, now.lamp
+
+    def buy_v1(self) -> str:
+        return f"charged {self.prices.lamp}"
+
+    def buy_v2(self, based_on: int) -> str:
+        now = self.prices  # one look
+        if based_on != now.version:
+            return f"not charged: the price is {now.lamp} now"
+        return f"charged {now.lamp}"
+
+
+if __name__ == "__main__":
+    shop = Shop()
+    version, price = shop.show()
+    print("the screen says", price)
+    shop.prices = Prices(version=2, lamp=12)  # noon
+    print("buy_v1:", shop.buy_v1())
+    print("buy_v2:", shop.buy_v2(based_on=version))
+```
+
+```text
+the screen says 10
+buy_v1: charged 12
+buy_v2: not charged: the price is 12 now
+```
+
+**What to do.** Let the first answer say which version it came from, and let the second request send that number along. Then the server can choose. It can refuse and show the new price, as here. Or it can keep the old object for ten minutes and honor it. A finished object that never changes costs nothing to keep. This is the version check of the [next page](/distributed-systems/concurrency/atomics-and-cas/#step-8-compare-a-version-not-the-value), carried from a write over to a read.
+
+**The question:** where does this piece of work begin and end? If a person, a second request or a second service stands between two looks, the version has to travel with the work.
+
+### What does the lock really cost?
+
+**It shows itself like this.** Somebody removes a lock around a read "because locks are slow", or builds the quick look from above "for speed". Nobody measured anything, and a month later the first strange answer arrives.
+
+So measure. This takes a lock that nobody else wants a million times:
+
+```python
+# This one stands alone.
+import threading
+import time
+
+lock = threading.Lock()
+table = {"fr": "Paris"}
+LOOKS = 1_000_000
+
+
+def plain() -> None:
+    for _ in range(LOOKS):
+        table.get("fr")
+
+
+def locked() -> None:
+    for _ in range(LOOKS):
+        with lock:
+            table.get("fr")
+
+
+def nanoseconds(job) -> float:
+    start = time.perf_counter()
+    job()
+    return (time.perf_counter() - start) / LOOKS * 1e9
+
+
+if __name__ == "__main__":
+    without, with_lock = nanoseconds(plain), nanoseconds(locked)
+    print(f"a look without the lock: {without:4.0f} ns")
+    print(f"a look with the lock:    {with_lock:4.0f} ns")
+    per_ms = 1e6 / (with_lock - without)
+    print(f"locks that fit into one millisecond: {per_ms:,.0f}")
+```
+
+```text
+a look without the lock:   33 ns
+a look with the lock:     139 ns
+locks that fit into one millisecond: 9,467
+```
+
+Your numbers will differ, and the size will not. A lock that nobody else wants cost about a tenth of a microsecond here, and most of that is Python's `with`. A request that takes five milliseconds could take it a hundred times, and that would add less than one part in 400. What makes a lock slow is *waiting* for it, and that depends on how long the others hold it, which the [page about locks](/distributed-systems/concurrency/locks-and-deadlock/#step-5-when-the-slow-part-is-in-the-middle) is about.
+
+**It works on my laptop** is the other half of this question. Your laptop is one processor, one compiler and one build of Python. An x86 processor reorders very little, and the standard build of Python hides the rest. The same code on an ARM server, or in the free-threaded build, has never been tested by you. Where the language has a race detector, let it run with your tests (`go test -race`, or ThreadSanitizer for C, C++ and Rust). It reports two accesses without an order even in a run in which nothing went wrong.
+
+**The question:** before a lock is taken out for speed, ask for the number. And ask on which machines the version without the lock has run.
+
+### Find it yourself
+
+Three complaints. For each, say which question finds it and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A Java service keeps its settings in a field <code>config</code>. <code>get()</code> says: if <code>config</code> is null, take the lock, look again, and create it. It ran for three years. Since the move to new ARM servers, about once a week a request finds a settings object whose fields are all zero.</summary>
+
+*Is there a way to the data that skips the lock?* The first look at `config` is outside the lock. On the old servers the pointer and the contents of the object happened to arrive together. The new processors reorder more, and a thread on the quick way can see the pointer before the fields. Nothing in the code changed, only the machine. The simplest repair is to create the object when the class is loaded (`static final`), which Java makes safe. If it has to stay lazy, the field must be `volatile`.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A worker thread sends a report every ten minutes: <code>while running: send_report(); time.sleep(600)</code>. Every deployment of this service takes ten minutes longer than the others, and sometimes a report arrives cut off in the middle.</summary>
+
+This is the stop flag of [At work](#at-work-a-stop-flag-and-settings-that-change), with a worker that can't hear it. It sleeps for ten minutes without looking at `running`. The deployment waits, loses patience, and kills the process, sometimes in the middle of a report. Use `stop = threading.Event()` and `while not stop.wait(600): send_report()`. `wait(600)` sleeps for ten minutes *or* until somebody calls `stop.set()`, whichever comes first. Then the worker ends within the time of one report.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A travel site shows "3 seats left at 80 euros". The customer fills in the names of three travelers, which takes four minutes, and presses "book". Sometimes the booking costs 95 euros a seat, and nobody was told.</summary>
+
+*Does one piece of work look more than once?* Showing and booking are two requests with four minutes between them, and each takes the price list of its own moment. Send the version of the list with the offer, and let "book" say which version it is based on. If the list has changed, the server either says so before any money moves, or it keeps the old list for a few minutes and honors it. Which of the two is right is a question for the business, and the version makes it possible to ask it.
+
+</details>
 
 ## Where it shows up
 

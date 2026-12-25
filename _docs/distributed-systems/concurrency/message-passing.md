@@ -101,7 +101,7 @@ Erlang turned this into a design rule known as **let it crash**. Do not write co
 
 ### Step 8: Lock, version, queue or owner?
 
-This stage has shown four ways to keep threads from hurting each other. Before you choose one, ask whether you need any. Data that never changes needs no protection, and neither does data that only one thread can see. If each worker can collect its own results and somebody adds them up at the end, that is the best design of all.
+This stage has shown four large ways to keep threads from hurting each other, and a few small ones. Before you choose one, ask whether you need any. Data that never changes needs no protection, and neither does data that only one thread can see. If each worker can collect its own results and somebody adds them up at the end, that is the best design of all.
 
 If the data has to be shared, look at how it is used:
 
@@ -112,8 +112,12 @@ If the data has to be shared, look at how it is used:
 | One part produces work and another part does it | a [bounded queue](/distributed-systems/concurrency/waiting-and-signalling/) | Each works at its own speed, and a full queue slows the faster one down. |
 | Many rules guard one piece of state, or the thing itself can do only one job at a time, such as a printer or a connection | an owner with a mailbox | All the rules stand in one place, in one handler, in order. |
 | Everybody only adds to a number | an atomic add, or a counter for each thread | There is nothing to check. |
+| At most so many may do it at once: five calls to a supplier, ten connections | a [semaphore](/distributed-systems/concurrency/waiting-and-signalling/#step-6-semaphores) | It counts free places, and whoever finds none waits. |
+| Many read a table that changes now and then | a finished object, [published with one assignment](/distributed-systems/concurrency/memory-visibility/#at-work-a-stop-flag-and-settings-that-change) | The readers need nothing at all. |
+| One thread has to tell the others "stop" or "it is ready" | an `Event`, on the same page | It is a flag with the waiting built in. |
+| If it is running already, the second one should go away | a lock that is [asked without waiting](/distributed-systems/concurrency/locks-and-deadlock/#if-it-is-running-already-do-i-wait-or-do-i-go-away) | A plain lock can only wait. |
 
-When two of them fit, take the one higher up in the table. A lock around three quick lines is not a mistake, and turning it into an actor makes the program longer without making it safer.
+When two of the first four fit, take the one higher up in the table. A lock around three quick lines is not a mistake, and turning it into an actor makes the program longer without making it safer.
 
 Now choose yourself. Every one of these programs has more than one thread, and none of them tells you what it needs.
 
@@ -435,7 +439,7 @@ limit      4, try again True : up to 4 waiting, balance 100 to 100
 limit      4, try again False: up to 4 waiting, balance 29 to 75
 ```
 
-A limit alone loses deposits. The sender has to look at the answer of `send` and act on it. Trying again on the next turn is right for a teller. Somebody else might tell the customer, or drop the least important message.
+A limit alone loses deposits. The sender has to look at the answer of `send` and act on it. Trying again on the next turn is right for a teller. Somebody else might tell the customer, or drop the least important message. (`nonlocal fullest` tells Python that the inner function changes the variable `fullest` of the function around it, and doesn't make a new one of its own.)
 
 </details>
 
@@ -937,6 +941,8 @@ with an owner: left 0
 
 There is only one thread here, and still 20 withdrawals of 50 went through on an account that held 500. The check and the act stand on two sides of an `await`. That is the whole bug, and it is the most frequent one in `asyncio` programs. Look for it like this: read a value, `await`, use the value.
 
+`request := await mailbox.get()` takes a message, gives it the name `request`, and compares it with `None` in the same line.
+
 A **future** is an empty box that will be filled later. It turns two messages back into something that looks like a function call: `await ask(mailbox, 50)` sends the request and waits for the answer.
 
 **Why the `try`?** Because one owner serves everybody. If the bank gives an error at the third request and nothing catches it, the owner is gone. The other 17 wait for an answer that nobody will ever write. With the `try`, the error goes into the box of the one who asked, and the owner takes the next request.
@@ -997,9 +1003,256 @@ For a balance alone, that is too much. A lock around three lines does it, says t
 An owner is one of three repairs. The other two are often shorter:
 
 - **Reserve first.** Subtract before the `await`, and give back if the transfer fails. It is the rule of the [locks page](/distributed-systems/concurrency/locks-and-deadlock/).
-- **`async with lock:`** with an `asyncio.Lock` around the check and the act. Then all withdrawals queue up behind one slow transfer.
+- **`async with lock:`** with an `asyncio.Lock` around the check and the act. Then all withdrawals queue up behind one slow transfer. The owner above has the same price, because it awaits the transfer inside its loop. Only reserving avoids it, and [a program below](#what-stands-in-the-owners-line-behind-a-slow-request) measures the difference.
 
 Do not use a `threading.Lock` here. The task that holds it goes to sleep at the `await`, and the next task stops the only thread there is while it waits for the lock. The whole program stands still. Exercise 6 shows it.
+
+## Pitfalls at work
+
+The steps above show owners and mailboxes while they work. This section is about the days when they don't. Each heading is a question that somebody with experience asks when they read code that sends messages. Ask it of your own program first. Then read what it finds.
+
+### If one receiver is slow, who waits?
+
+**It shows itself like this.** A chat room with forty people works well. Then one of them walks into a lift, and for half a minute every message in the room arrives late for *everybody*. Or, in the version with a queue: nothing is late, and the server's memory grows all day until it is restarted.
+
+The first version sends each message to all phones and waits until all of them have it. "Waits until all of them are finished" is what `gather` does, and so the slowest phone sets the speed of the room.
+
+```python
+# This one stands alone.
+import asyncio
+import time
+
+
+class Phone:
+    def __init__(self, name: str, seconds: float) -> None:
+        self.name, self.seconds = name, seconds  # seconds for one message
+        self.got: list[str] = []
+
+    async def send(self, text: str) -> None:
+        await asyncio.sleep(self.seconds)  # the way to this phone
+        self.got.append(text)
+
+
+async def room_v1(phones: list[Phone], messages: list[str]) -> None:
+    for text in messages:
+        await asyncio.gather(*(phone.send(text) for phone in phones))
+
+
+async def writer(phone: Phone, mailbox: asyncio.Queue) -> None:
+    while (text := await mailbox.get()) is not None:
+        await phone.send(text)
+
+
+async def room_v2(phones: list[Phone], messages: list[str]) -> None:
+    boxes = {phone: asyncio.Queue(maxsize=2) for phone in phones}
+    tasks = {p: asyncio.create_task(writer(p, box)) for p, box in boxes.items()}
+    for text in messages:
+        for phone in list(boxes):
+            try:
+                boxes[phone].put_nowait(text)  # never wait for a phone
+            except asyncio.QueueFull:
+                print(f"   {phone.name} is too far behind: hung up")
+                tasks.pop(phone).cancel()
+                del boxes[phone]
+        await asyncio.sleep(0.05)  # the next message is written
+    for box in boxes.values():
+        await box.put(None)  # nothing more will come
+    await asyncio.gather(*tasks.values())
+
+
+async def main() -> None:
+    messages = [f"message {n}" for n in range(1, 7)]
+    for room in (room_v1, room_v2):
+        phones = [Phone("ann", 0.01), Phone("ben", 0.01), Phone("cy", 0.5)]
+        start = time.monotonic()
+        await room(phones, messages)
+        took = time.monotonic() - start
+        got = ", ".join(f"{p.name} has {len(p.got)}" for p in phones)
+        print(f"{room.__name__}: all six sent after {took:.1f} s. {got}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+room_v1: all six sent after 3.0 s. ann has 6, ben has 6, cy has 6
+   cy is too far behind: hung up
+room_v2: all six sent after 0.3 s. ann has 6, ben has 6, cy has 0
+```
+
+`room_v2` gives every phone **a mailbox of its own and a writer of its own**. The room only drops the message into each box and goes on. A slow phone now fills its own box and hurts nobody else. That is all that "backpressure" means on a server with many receivers: the pressure stays with the one who causes it.
+
+The box has a bound, and that forces the decision that the first version hid. What happens when it is full? There are three honest answers, and you have to pick one for each kind of news:
+
+- **Hang up,** as here. The phone connects again and asks for what it missed. This fits a chat, where nothing may be left out.
+- **Throw away the oldest.** This fits positions and prices, where only the newest counts.
+- **Make the sender wait,** with `await box.put(text)`. This fits only when there is one receiver, or when all of them really must keep up.
+
+The fourth answer, a box without a bound, is the memory that grows all day.
+
+**The question:** draw the receivers. For each one, ask where its unsent messages are right now, how many there can be, and who else stands still while they wait.
+
+### How long does this line wait at the most?
+
+**It shows itself like this.** A page that collects answers from twelve services takes 30 seconds once a day, when one of them hangs. Or a payment is reported as failed, and the customer is charged all the same.
+
+`await` has no time limit of its own, and `gather` has two habits that surprise people.
+
+```python
+# This one stands alone.
+import asyncio
+
+log: list[str] = []
+
+
+async def service(name: str, seconds: float, fails: bool = False) -> str:
+    await asyncio.sleep(seconds)
+    if fails:
+        raise ConnectionError(f"{name} is down")
+    log.append(f"{name} did its work")
+    return f"{name}: ok"
+
+
+async def limited(name: str, seconds: float) -> str:
+    try:
+        async with asyncio.timeout(0.5):  # at most half a second
+            return await service(name, seconds)
+    except TimeoutError:
+        return f"{name}: no answer in time"
+
+
+async def main() -> None:
+    try:
+        await asyncio.gather(
+            service("mail", 0.1, fails=True), service("payment", 0.2)
+        )
+    except ConnectionError as error:
+        print("the caller hears:", error)
+    await asyncio.sleep(0.2)
+    print("and a moment later:", log)
+
+    answers = await asyncio.gather(limited("search", 0.1), limited("ads", 60))
+    print(answers)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+the caller hears: mail is down
+and a moment later: ['payment did its work']
+['search: ok', 'ads: no answer in time']
+```
+
+Read the first two lines of the output. The mail service failed, `gather` handed that error to the caller at once, and the caller gave up. But `gather` did not stop the other task. The payment went on and did its work, for a caller who had already told the customer "failed". An error in one of several tasks says nothing about the others.
+
+The last line shows a limit. `async with asyncio.timeout(0.5):` ends whatever is waiting inside after half a second, with a `TimeoutError`. (It is there since Python 3.11. Before that, write `await asyncio.wait_for(service(...), timeout=0.5)`.) Each call has its own limit here, so the page shows the search results and leaves the place for the ads empty.
+
+Two things to know about such a limit. It works by *cancelling* the task, which raises `asyncio.CancelledError` at the `await` where the task is waiting. So clean up in a `finally`, and never swallow that error with a bare `except:`. And a limit only ends *your waiting*. Whether the other side has done the work, you don't know. That question has its own page, [Partial Failure](/distributed-systems/foundations/partial-failure/).
+
+**What to do.** Give every `await` that leaves your program a limit. When several tasks belong together, decide what one failure means for the rest. If they must all succeed or none, use `async with asyncio.TaskGroup() as group:` and `group.create_task(...)`, which cancels the others when one fails. If each stands alone, catch the error inside each task, as `limited` does.
+
+**The question:** for each `await`, how long can it take in the worst case, and who notices? For each `gather`, what are the others doing after the first error?
+
+### What stands in the owner's line behind a slow request?
+
+**It shows itself like this.** An account got an owner, as this page taught, and every balance is right. But on the first busy day, payments take ten seconds. The processor is idle.
+
+The owner handles one message at a time, and that is why it is safe. So whatever it waits for inside a message, everybody behind waits for as well. The page said this of the `asyncio.Lock`. It is just as true of the owner.
+
+```python
+# This one stands alone.
+import asyncio
+import time
+
+
+async def bank_transfer() -> None:
+    await asyncio.sleep(0.1)  # a slow call over the network
+
+
+async def owner_v1(mailbox: asyncio.Queue) -> None:
+    mine = 500
+    while (request := await mailbox.get()) is not None:
+        amount, reply = request
+        if mine >= amount:
+            await bank_transfer()  # everybody else waits behind this
+            mine -= amount
+        reply.set_result(mine)
+
+
+async def owner_v2(mailbox: asyncio.Queue) -> None:
+    mine = 500
+    while (request := await mailbox.get()) is not None:
+        amount, reply = request
+        if mine >= amount:
+            mine -= amount  # reserve: quick, and no await in it
+        reply.set_result(mine)
+
+
+async def pay_v1(mailbox: asyncio.Queue, amount: int) -> None:
+    reply = asyncio.get_running_loop().create_future()
+    await mailbox.put((amount, reply))
+    await reply
+
+
+async def pay_v2(mailbox: asyncio.Queue, amount: int) -> None:
+    await pay_v1(mailbox, amount)  # the owner has reserved it
+    await bank_transfer()  # the slow part, outside the line
+
+
+async def main() -> None:
+    for owner, pay in ((owner_v1, pay_v1), (owner_v2, pay_v2)):
+        mailbox: asyncio.Queue = asyncio.Queue(maxsize=100)
+        account = asyncio.create_task(owner(mailbox))
+        start = time.monotonic()
+        await asyncio.gather(*(pay(mailbox, 50) for _ in range(10)))
+        took = time.monotonic() - start
+        print(f"{owner.__name__}: ten payments in {took:.1f} s")
+        await mailbox.put(None)
+        await account
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+owner_v1: ten payments in 1.0 s
+owner_v2: ten payments in 0.1 s
+```
+
+`owner_v1` awaits the bank inside its loop. Ten payments of a tenth of a second each stand in a line, and the last one waits a second. `owner_v2` only *reserves*: it subtracts and answers, without an `await` in between. The slow call is made by the one who asked, outside the line, and all ten run side by side.
+
+If the transfer then fails, the asker sends one more message, "give 50 back". This is the reserving step of the [page about locks](/distributed-systems/concurrency/locks-and-deadlock/#step-5-when-the-slow-part-is-in-the-middle) again, and it has the same price: for a moment, money is held that may come back.
+
+**The question:** read the owner's loop and mark every `await` and every slow call. Each one is a place where the whole line stands. Can the owner decide quickly and leave the waiting to somebody else?
+
+### Find it yourself
+
+Three complaints. For each, say which question finds it and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A server pushes the position of 2,000 delivery vans to a map in the browser, once a second for each van. Each browser has a queue on the server. On a slow hotel network, a browser shows vans where they were ten minutes ago, and the server's memory grows.</summary>
+
+*If one receiver is slow, who waits?* Nobody waits, and that is the trouble: the queue for the slow browser has no bound, so it holds ten minutes of positions that nobody wants any more. Give the box a bound, and choose the rule for a full box. For positions, only the newest counts. So throw away the oldest, or better, keep one place for each van and overwrite it. Then the browser is at most one message behind for each van, however slow it is.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A web shop built on <code>asyncio</code> asks three services for each page with <code>gather</code>: prices, stock and recommendations. When the recommendations are slow, every page is slow. When they fail, the page shows an error, although prices and stock were fine.</summary>
+
+*How long does this line wait at the most?* The page waits for the slowest of the three, without a limit, and one error becomes the answer for all. Decide what each part is worth. Prices and stock are needed, so they get a limit and an error page if it runs out. Recommendations are a decoration: give them a short limit of their own, catch the error inside that task, and show the page without them.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A program has one task that owns the connection to a label printer. Requests go into its mailbox. Printing a label takes two seconds. People who only want to know whether the printer has paper wait for minutes on busy days.</summary>
+
+*What stands in the owner's line behind a slow request?* The question about the paper is quick, and it stands behind thirty labels. The printer itself can only do one thing at a time, so here the owner is right, and the line of labels can't be avoided. But what the owner *knows* need not wait in it. Let the owner publish its state, "paper: yes, labels waiting: 30", as a finished object after every message, as on the page about [memory](/distributed-systems/concurrency/memory-visibility/#at-work-a-stop-flag-and-settings-that-change). Then anybody can read it without asking.
+
+</details>
 
 ## Where it shows up
 

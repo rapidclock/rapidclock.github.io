@@ -566,6 +566,131 @@ Both tricks in it are worth remembering.
 
 **The sleep in the gap.** This is the quickest way to test a suspicion in code that you did not write. Find the line that decides and the line that acts on the decision. Put a short `time.sleep` between them, and let two threads call the function at the same moment, as `two_at_once` does. If the result is wrong with the sleep, then it is wrong without it as well, only more rarely.
 
+## Pitfalls at work
+
+The steps above show a race in a program that you wrote to have one. This section is about the days when you didn't mean to. Each heading is a question that somebody with experience asks about code that "has no threads". Ask it of your own program first. Then read what it finds.
+
+### Who else runs this function, and on which thread?
+
+**It shows itself like this.** A small web application keeps the user of the current request in a variable of the module, because that was easy. On the developer's machine it works. In production, about once a day, somebody sees another person's name at the top of the page.
+
+Nobody in this team started a thread. The server did. A production server answers several requests at the same time, each on a thread of its own, and all of them run the same function and share the same module.
+
+```python
+# This one stands alone.
+import threading
+
+current_user = None  # one variable for the whole program
+here = threading.local()  # one for each thread
+
+
+def page_v1(user: str, meet: threading.Barrier) -> str:
+    global current_user
+    current_user = user  # the login
+    meet.wait()  # the database is asked, and another request comes in
+    return f"{user} sees: Hello, {current_user}"
+
+
+def page_v2(user: str, meet: threading.Barrier) -> str:
+    here.user = user
+    meet.wait()
+    return f"{user} sees: Hello, {here.user}"
+
+
+if __name__ == "__main__":
+    for page in (page_v1, page_v2):
+        meet = threading.Barrier(2)  # lets both go on when both are here
+        said: list[str] = []
+        requests = [
+            threading.Thread(target=lambda u=u: said.append(page(u, meet)))
+            for u in ("ann", "ben")
+        ]
+        for request in requests:
+            request.start()
+        for request in requests:
+            request.join()
+        print(page.__name__, sorted(said))
+```
+
+```text
+page_v1 ['ann sees: Hello, ben', 'ben sees: Hello, ben']
+page_v2 ['ann sees: Hello, ann', 'ben sees: Hello, ben']
+```
+
+The `Barrier` holds each request at the place where a real one would wait for the database, until both have arrived. Then both read the variable, and it holds whoever wrote last.
+
+**What to do.** The best repair is to have no such variable: hand `user` to every function that needs it, as an argument. Where a framework doesn't let you, `threading.local()` gives every thread its own copy, as `page_v2` shows. (In a program built on `asyncio`, many requests share *one* thread, and the same job is done by `contextvars.ContextVar`.)
+
+**Where else do threads come from without being asked for?** A timer. A pool that a library starts for its callbacks. A signal handler. A test runner that runs tests side by side. And two *processes* of the same program, such as the web server and a nightly job, meet in the files and the database in the same way, with no thread anywhere.
+
+**The question:** for every variable that lives longer than one call, a global, a field of a shared object or a default argument such as `seen=[]`, ask: "who else can be in here while I am?"
+
+### Does a clean run prove anything?
+
+**It shows itself like this.** Somebody puts a `sleep` into the gap, runs the program, sees the right result, and removes a lock "because the test passed". Or a race is "fixed" by a change that only makes it rarer, and it comes back two months later on a machine with more cores.
+
+The page showed the sleep in the gap as a way to *find* a race: if the result is wrong with the sleep, it is wrong without it, only more rarely. The opposite doesn't hold. A right result with a sleep proves nothing. Perhaps the sleep stands in the wrong gap.
+
+```python
+# This one stands alone.
+import threading
+import time
+
+
+def run(sleep_in: str) -> int:
+    seats = {"left": 1, "sold": 0}
+
+    def buy() -> None:
+        if seats["left"] > 0:  # gap 1 lies after this line
+            if sleep_in == "gap 1":
+                time.sleep(0.05)
+            seats["left"] -= 1
+            if sleep_in == "gap 2":  # gap 2 lies here
+                time.sleep(0.05)
+            seats["sold"] += 1
+
+    buyers = [threading.Thread(target=buy) for _ in range(2)]
+    for buyer in buyers:
+        buyer.start()
+    for buyer in buyers:
+        buyer.join()
+    return seats["sold"]
+
+
+if __name__ == "__main__":
+    for where in ("gap 2", "gap 1"):
+        print(f"a sleep in {where}: {run(where)} sold, and there was 1 seat")
+```
+
+```text
+a sleep in gap 2: 1 sold, and there was 1 seat
+a sleep in gap 1: 2 sold, and there was 1 seat
+```
+
+With the sleep in gap 2 the program looks healthy, and somebody could call it tested. The harmful gap is the one between the look and the change, and only a sleep *there* shows the race.
+
+**What to do.** Don't try to find the right gap by luck. Find it by reading: mark every place where the code *looks at* shared data and every place where it *acts on* what it saw. Each pair with something in between is a gap, and each gap gets its sleep, one at a time. And where a tool exists that watches the accesses themselves, use it: Go has `go test -race`, and C, C++ and Rust have ThreadSanitizer. They report a race even in a run in which nothing went wrong. Python has no such tool, so the reading is all you have.
+
+**The question:** "which gap did this test hold open?" If nobody can say, the test has shown that the program works when the threads are polite.
+
+### Find it yourself
+
+Two complaints. For each, say which question finds it and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A function builds an invoice number: <code>def next_number(counter={"n": 0}): counter["n"] += 1; return counter["n"]</code>. It has worked for years in a script. Since it was moved into the web application, two invoices a month carry the same number.</summary>
+
+*Who else runs this function, and on which thread?* The default argument is made once, when the function is defined, and every call shares it. In the script there was one caller. In the web application every request thread runs it, and `+= 1` is the three steps of this page. Two requests read the same number. A lock around the two lines repairs it inside one process. But a web application usually runs as *several* processes, and each has its own counter and its own lock. So the number has to come from the one place that all of them share: a sequence in the database.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team has a test that starts 50 threads, lets each add 1,000 to a shared counter, and checks for 50,000. It has passed every night for a year. A new colleague says that the counter has no lock. The team answers that the test would have found it.</summary>
+
+*Does a clean run prove anything?* No. Each thread is done with its 1,000 additions before the next one has properly started, so they hardly ever overlap, and Python switches threads only every few milliseconds. The test holds no gap open. Put a `time.sleep(0)` or a `Barrier` between the read and the write of the addition, and it fails on the first run. Then add the lock, and keep the test with the barrier.
+
+</details>
+
 ## Where it shows up
 
 - **Lost updates in web apps.** Two requests read a row, change it in memory and write it back. The page on [isolation levels](/distributed-systems/transactions/isolation/) is about this bug inside a database.

@@ -312,7 +312,7 @@ for check in (False, True):
     print(f"two editors, version check {check!s:5}: an edit was lost in {lost} of 10,000 runs")
 ```
 
-Without the check, about half of the runs lose an edit. With it, none does.
+Without the check, about half of the runs lose an edit. With it, none does. (In the `print`, `{check!s:5}` writes `True` or `False` as text, in a column five characters wide, so that the two lines stand under each other.)
 
 ### Build 5: A stack whose only shared word is `head`
 
@@ -408,7 +408,7 @@ Each exercise has its result in brackets. The solutions are below.
 2. **The largest so far.** Build "raise this value to mine, if mine is larger" from the same loop. Let three threads offer 3, 9 and 5. Then write it without CAS and compare. (Always 9. Without CAS, 9 in about 6,100 of 10,000 runs)
 3. **A counter for each thread.** Repeat exercise 1 with 8 threads and 8 cells, one for each, and add them up at the end. (No failure at all, and the sum is 8)
 4. **Does a garbage collector help?** In `aba`, push a new node "A2" in place of the old "A". (Without stamps: handed out A, B, A2, and C is left, which is right)
-5. **Ten people, one seat.** Use `sqlite3` with a file, a table `seat (id, owner)`, and ten threads, each with its own connection. First let each one look whether the seat is free, sleep 0.05 seconds, and then write its name. Then do it in one statement. How many are told that the seat is theirs? (10, and 1)
+5. **Ten people, one seat.** Read [At work](#at-work-only-if-nobody-changed-it) first, which has the SQL that you need. Use `sqlite3` with a file, a table `seat (id, owner)`, and ten threads, each with its own connection. First let each one look whether the seat is free, sleep 0.05 seconds, and then write its name. Then do it in one statement. How many are told that the seat is theirs? (10, and 1)
 6. **A queue without a lock.** This one is hard. Build a queue with a `head`, a `tail` and an empty node in front, and only the operation `add`. Adding takes two steps: link the new node behind the last one, then move `tail`. Find out what goes wrong when a thread is paused between the two, and repair it as the paper below does. (With the repair, a second thread is done after 7 turns, although the first one never wakes up. Without it, never)
 
 <details class="check" markdown="1">
@@ -928,6 +928,213 @@ This is the check and the act in one step, and again `rowcount` tells you whethe
 - The change no longer makes sense. Somebody else has booked the seat. Say so, and do not try again.
 
 Web interfaces speak the same language. The server sends the version in a header, `ETag: "7"`. The browser saves with `If-Match: "7"`, and gets the answer 412, "precondition failed", if somebody was faster.
+
+## Pitfalls at work
+
+The steps above show the check while it works. This section is about the days when it doesn't. Each heading is a question that somebody with experience asks when they read code that says "only if nobody changed it". Ask it of your own program first. Then read what it finds.
+
+### Is the check part of the write?
+
+**It shows itself like this.** A shop counts what is left of each article in an atomic number, "so it is thread-safe". After a busy evening, one article shows minus three.
+
+Each operation on an atomic number is one step. "Look whether one is left" and "take one" are two steps, and the page said that two in a row are not safe. Here is that mistake, and the loop that repairs it. The threads are generators again, and each `yield` is a place where another thread can run.
+
+```python
+# This one stands alone.
+class Number:
+    """A model of an atomic number. Each method is one indivisible step."""
+
+    def __init__(self, value: int) -> None:
+        self.value = value
+
+    def load(self) -> int:
+        return self.value
+
+    def add(self, n: int) -> int:
+        self.value += n
+        return self.value
+
+    def cas(self, seen: int, new: int) -> bool:
+        if self.value != seen:
+            return False
+        self.value = new
+        return True
+
+
+def buyer_v1(left: Number, log: list, who: str):
+    if left.load() > 0:  # look ...
+        yield
+        left.add(-1)  # ... and take, as a second step
+        log.append(f"{who} bought")
+    else:
+        log.append(f"{who}: sold out")
+
+
+def buyer_v2(left: Number, log: list, who: str):
+    while True:
+        seen = left.load()
+        if seen == 0:
+            log.append(f"{who}: sold out")
+            return
+        yield
+        if left.cas(seen, seen - 1):  # take, but only if it is still so
+            log.append(f"{who} bought")
+            return
+
+
+def both_look_then_both_take(buyer) -> tuple[int, list]:
+    left, log = Number(1), []
+    threads = [buyer(left, log, "ann"), buyer(left, log, "ben")]
+    for turn in (0, 1, 0, 1, 0, 1):
+        next(threads[turn], None)  # None: this thread has finished
+    return left.load(), log
+
+
+if __name__ == "__main__":
+    for buyer in (buyer_v1, buyer_v2):
+        left, log = both_look_then_both_take(buyer)
+        print(f"{buyer.__name__}: {left} left, {log}")
+```
+
+```text
+buyer_v1: -1 left, ['ann bought', 'ben bought']
+buyer_v2: 0 left, ['ann bought', 'ben: sold out']
+```
+
+`buyer_v2` is the retry loop of [Step 3](#step-3-the-retry-loop), with one line more: the check stands *inside* the loop, so it is made again after every failed attempt. Ben's first attempt failed, he looked again, saw zero, and went away.
+
+In a database, the same repair is one statement, and At work has shown it: `UPDATE article SET left = left - 1 WHERE id = ? AND left > 0`, and then a look at `rowcount`.
+
+**The question:** say the rule in one sentence, "take one, but never below zero". Every word after "but" has to be inside the one step that writes.
+
+### Who else writes this number, and what do my corrections lean on?
+
+**It shows itself like this.** Somebody repaired the minus three in another way: subtract first, and if the result is below zero, add one back. It looks fine and passes every test. Weeks later, the count says 11 where 10 are on the shelf, always on a morning after a delivery.
+
+```python
+# Goes below the program from "Is the check part of the write?".
+def buyer_v3(left: Number, log: list, who: str):
+    after = left.add(-1)  # take first ...
+    if after < 0:
+        yield
+        left.add(1)  # ... and give it back if that was one too many
+        log.append(f"{who}: sold out, gave it back")
+    else:
+        log.append(f"{who} bought")
+
+
+if __name__ == "__main__":
+    left, log = Number(0), []
+    ben = buyer_v3(left, log, "ben")
+    next(ben)  # 0 becomes -1, and Ben is about to give it back
+    left.value = 10  # the delivery: somebody counts the shelf and SETS 10
+    next(ben, None)  # Ben's "+1" arrives now
+    print(f"buyer_v3: 10 on the shelf, the number says {left.load()}")
+    print("  ", log)
+```
+
+```text
+buyer_v3: 10 on the shelf, the number says 11
+   ['ben: sold out, gave it back']
+```
+
+Ben's correction leaned on something: "the minus one that I caused is still in there". The delivery wiped it out, and the correction then added a book that doesn't exist. An undo is a second step, and the world can move between a step and its undo.
+
+**What to do.** Two rules, and either would have saved this number.
+
+- **Don't write a wrong value and repair it afterwards.** `buyer_v2` never writes anything that needs to be taken back, so no correction can arrive late. And nobody else ever sees the minus one.
+- **A number that many correct is never *set* by anybody.** The delivery should add ten, not write ten. A `set` throws away everything that is on its way. If it really has to set, because somebody has counted the shelf, then it is a writer like all the others: it needs the version, and the buyers need to check it.
+
+**The question:** list everybody who writes this value, including the job that runs once a month and the tool that support uses. Does any of them *set* it? Does any of them write something that it plans to correct later?
+
+### How long is the gap, and how many others are in it?
+
+**It shows itself like this.** A document is saved with a version check. Small edits go through all day. The monthly report, which reads the document, computes for a while and saves, fails every single time with "somebody else has changed it". Its author tries for an hour and then writes to support.
+
+Between the read and the write lies a gap, and a save succeeds only if nobody else saved in that gap. Count it in ticks of a clock:
+
+```python
+# This one stands alone.
+import random
+
+
+def saves(ticks: int, writers: dict[str, tuple[int, int]]) -> None:
+    """writers: name -> (pause before a read, gap from read to save)."""
+    dice = random.Random(1)
+    version = 0
+    reads_at = {name: 1 for name in writers}
+    saves_at: dict[str, int] = {}
+    based_on: dict[str, int] = {}
+    tried = {name: 0 for name in writers}
+    done = {name: 0 for name in writers}
+    for tick in range(1, ticks + 1):
+        for name, (pause, gap) in writers.items():
+            if reads_at.get(name) == tick:
+                based_on[name] = version
+                saves_at[name] = tick + gap
+            if saves_at.get(name) == tick:
+                tried[name] += 1
+                if based_on[name] == version:  # the version check
+                    version += 1
+                    done[name] += 1
+                reads_at[name] = tick + 1 + dice.randint(0, 2 * pause)
+    for name in writers:
+        print(f"   {name:7} saved {done[name]:3} of {tried[name]:3} tries")
+
+
+if __name__ == "__main__":
+    print("the report alone:")
+    saves(2000, {"report": (0, 50)})
+    print("with three people who make small edits:")
+    saves(2000, {"report": (0, 50), "ann": (30, 3), "ben": (30, 3),
+                 "cy": (30, 3)})
+```
+
+```text
+the report alone:
+   report  saved  39 of  39 tries
+with three people who make small edits:
+   report  saved   0 of  39 tries
+   ann     saved  46 of  54 tries
+   ben     saved  46 of  57 tries
+   cy      saved  40 of  50 tries
+```
+
+Alone, the report saves every time. Beside three people who each make a small edit now and then, it never gets through, in 39 tries. The three lose a save to each other now and then, try again, and hardly notice. Nothing is broken. The check is correct, every refusal is correct, and one writer starves. The page called this the price of "lock-free": *somebody* always gets through, and it need not be you.
+
+**What to do.** In this order:
+
+1. **Make the gap small.** Do the long computation first, and read the version as late as you can, just before the save.
+2. **Make fewer meet.** Give each chapter its own version, and the report collides only with edits of the chapter that it writes. A counter that everybody adds to should be one statement, `likes = likes + 1`, which has no gap at all.
+3. **Give the long one a turn.** When the gap can't shrink, the optimistic way is the wrong tool for this writer. Let it reserve the document for a minute, which is a lock with an end, as in [the page about locks](/distributed-systems/concurrency/locks-and-deadlock/#step-5-when-the-slow-part-is-in-the-middle).
+4. **Don't start over on a refusal.** If the two changes touch different lines, merge them and keep the work.
+
+**The question:** how long is the gap for each kind of writer, and how often does somebody else save? If the gap is longer than the time between two saves of the others, this writer will not get through.
+
+### Find it yourself
+
+Three complaints. For each, say which question finds it and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A wiki saves a page with <code>UPDATE page SET text = ? WHERE id = ? AND updated_at = ?</code>, where <code>updated_at</code> is the time of the last save in whole seconds. Once in a while an edit vanishes, and both people saw "saved".</summary>
+
+*Is the check part of the write?* It is, but it compares the wrong thing. Two saves in the same second give the row the same `updated_at`. Ann and Ben both read at 12:00:05, shortly after a save in that second. Ann saves at 12:00:05 as well, so the time doesn't change, and Ben's check still fits. This is the ABA problem of [Step 7](#step-7-the-aba-problem) with a clock: the same value does not mean that nothing happened. Use a number that goes up by one with every save. A finer clock makes it rarer and doesn't end it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Each article has a column <code>likes</code>. The program reads the number and the version, adds one, and saves with a version check, in a loop until it works. When a famous person shares an article, the database is at 100% and the number of likes hardly moves.</summary>
+
+*How long is the gap, and how many others are in it?* Hundreds of clicks a second read the same version, and one of them wins. All the others have made a round trip for nothing and make another one. The work grows with the square of the visitors. This change is a short sum, so it needs no version at all: `UPDATE article SET likes = likes + 1 WHERE id = ?`. The database does one after the other, and there is no gap.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>The price of each product has a version, and the shop's screens for the staff check it on every save. Every Monday morning, a few price changes from Friday evening are gone. On Sunday night, a job loads the supplier's new list.</summary>
+
+*Who else writes this number?* The Sunday job. It writes with a plain `UPDATE ... SET price = ?`, without the check and without raising the version. So it overwrites whatever the staff saved since it read the list, and because the version stands still, a screen that was left open on Friday can save its old price on top on Monday. A version protects only if *every* writer checks it and raises it. Put the check into the one function that all of them must use, or into the database itself.
+
+</details>
 
 ## Where it shows up
 
