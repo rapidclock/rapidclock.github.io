@@ -1,0 +1,209 @@
+---
+title: "Workshop: Teaching a Smaller Attention Layer"
+description: "Distil two attention heads into one. Train on relationships between examples, then construct a case where both matching tests pass but the answers disagree."
+kind: list
+level: Advanced
+time: 40 min
+lab: llm
+requires:
+  python: [torch]
+prereqs:
+  - /ai/distillation/learning-from-hidden-states/
+  - /ai/transformers/attention/
+  - /ai/images/pytorch/
+---
+
+The [temporary bridge](/ai/distillation/learning-from-hidden-states/) let us compare hidden rows of different widths. Your new student has one attention head where its teacher has two. Could we compare where the models look, or which tickets they consider alike, without ever aligning their hidden coordinates?
+
+A team reports that both comparisons pass to within one part in a million. Your task is to construct two teachers that pass those tests and still disagree on half the decisions. Use [attention_student.py](/assets/labs/llm/attention_student.py) with PyTorch. It trains two small components in isolation so you can see exactly what the targets convey.
+
+## Follow one message
+
+A ticket has two evidence tokens. The first carries a topic signal and the second carries urgency. The query reads both. For the first example the value rows are (1, 0) and (0, 1). In other examples we reverse one or both signs.
+
+| Reader | Weight on topic token | Weight on urgency token | Message on first example |
+| --- | ---: | ---: | --- |
+| Head 0 | 0.9 | 0.1 | (0.9, 0.1) |
+| Head 1 | 0.1 | 0.9 | (0.1, 0.9) |
+| One head matching the average | 0.5 | 0.5 | (0.5, 0.5) |
+
+The teacher concatenates the first two messages into four entries. The student produces two. Averaging the two teacher attention distributions gives a training target with the same length as the student's attention distribution. This is one possible form of **attention distillation**.
+
+Before you implement it, describe what the average throws away. If the heads exchanged places, would it change? What if both heads already put equal weight on the two tokens?
+
+## Teach where to look
+
+In this controlled experiment every query has the same target. Train just two attention scores shared by all examples. Start at (1, −1), use softmax to turn the scores into proportions and minimise forward KL against the average. In an actual transformer the scores come from the current query and keys. This small test isolates the loss and alignment.
+
+Write the tensor shapes on paper. The values have shape (4 examples, 2 tokens, 2 features). The teacher attention has shape (4, 2 heads, 2 tokens). After averaging keep the head dimension with length one, so the matrix product still works.
+
+<details class="check" markdown="1">
+<summary>Build the attention update</summary>
+
+```python
+def study() -> None:
+    # Two tokens per example. The two features are topic and urgency.
+    values = torch.tensor([[[1., 0.], [0., 1.]], [[1., 0.], [0., -1.]],
+                           [[-1., 0.], [0., 1.]], [[-1., 0.], [0., -1.]]])
+    teacher = torch.tensor([[0.9, 0.1], [0.1, 0.9]]).expand(4, -1, -1)
+    target = teacher.mean(1, keepdim=True)
+    hints = messages(values, teacher)
+    torch.testing.assert_close(relations(hints), relations(hints.flip(1)))
+    logits = torch.tensor([[1., -1.]], requires_grad=True)
+    opt = torch.optim.SGD([logits], lr=1.)
+    for _ in range(40):
+        logp = logits.log_softmax(1).expand_as(target)
+        loss = F.kl_div(logp, target, reduction="sum") / len(values)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    a = logits.detach().softmax(1).expand_as(target)
+```
+
+After 40 steps the two attention weights are approximately equal. Dividing by four averages the loss over examples. Using the same reduction on variable-length sequences requires masking invalid query positions and excluding padding from the key probabilities.
+
+</details>
+
+## Teach which inputs belong together
+
+Suppose the teacher thinks ticket A resembles ticket B much more than ticket C. Can a small student preserve that ordering without using the same coordinates? In **relational distillation** we teach comparisons between examples.
+
+Give each example a row of length one by dividing by its norm. Take every row's dot product with every other row. Four tickets give a four-by-four table for either model. For nonzero rows a diagonal entry is one. Opposite rows give minus one. This table records cosine similarities. A permutation of all feature columns leaves every entry unchanged.
+
+For the first two student rows (0.5, 0.5) and (0.5, −0.5), the products cancel. Their similarity is zero. What should happen if a broken student shrinks every urgency signal by a factor of five?
+
+<details class="check" markdown="1">
+<summary>Check the mistaken neighbourhood</summary>
+
+The rows become (0.5, 0.1) and (0.5, −0.1). Their similarity is 0.24 / 0.26, about 0.923. A pair of signals the teacher treats as perpendicular now looks almost identical.
+
+```python
+def messages(values: torch.Tensor, attention: torch.Tensor) -> torch.Tensor:
+    return (attention @ values).flatten(1)
+
+
+def relations(h: torch.Tensor) -> torch.Tensor:
+    unit = F.normalize(h, dim=1)
+    return unit @ unit.T
+```
+
+The helper flattens all heads for each example. It preserves the batch order. A shuffled student batch paired with an unshuffled teacher table would reward the wrong relationships even if both shapes matched.
+
+</details>
+
+## Recover the missing scale
+
+Freeze the attention result and give this second student one trainable gain for urgency. Initialise it to 0.2. Use the mean squared difference between the two four-by-four relationship tables. Predict whether the loss can distinguish a gain of 1 from a gain of −1.
+
+```python
+    # A different student has just one trainable gain for its second feature.
+    gain = torch.tensor(0.2, requires_grad=True)
+    opt = torch.optim.Adam([gain], lr=0.05)
+    for _ in range(200):
+        student = h * torch.stack([torch.ones_like(gain), gain])
+        loss = F.mse_loss(relations(student), relations(hints))
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    print("learned gain", round(float(gain.detach()), 3))
+    assert abs(float(gain.detach()) - 1) < 0.01
+```
+
+Run `python attention_student.py`. Expect attention near (0.5, 0.5), a maximum relationship difference near zero before damaging the gain and a learned gain near 1 after fitting. Start the gain at −0.2 and change the assertion to check magnitude. The alternative solution is near −1. Flipping an entire feature axis preserves dot products but reverses the meaning of that coordinate.
+
+## Defeat both tests
+
+Build the other teacher by giving both heads equal weights. The averaged attention is exactly the same. For these four signed examples, each teacher also devotes the same total squared strength to the topic as to urgency. Their tables of normalised relationships coincide. Verify this directly before comparing their outputs.
+
+The downstream instruction reads “does the first head supply more topic evidence than the second?” It compares entries 0 and 2. On the original teacher the results are true, true, false, false. On the replacement they are all false. The student cannot identify which teacher it saw from these two training signals.
+
+{% include drill.html id="relations-output" %}
+
+## Design a fair trial on real sequences
+
+1. Keep a label-only baseline. Add attention supervision alone, relationship supervision alone, then both. Hold the student, seed, eligible examples and update count fixed.
+2. Align tokens using the underlying text. A teacher token spanning two student pieces does not have an obvious one-to-one attention target. If alignment is unreliable, compare sequence-level representations on matched examples instead.
+3. Check padding, causal masks and head grouping. If some keys are invisible to the student, a target assigning them probability is impossible to match.
+4. Report task decisions on new examples, including negatives that differ only in urgency. Remove every training-only comparison from serving. Time the resulting student.
+
+A full comparison table has a cost. With 4,096 examples there are over 16 million entries before gradients. Try blocks of rows or a fixed sample of partners and verify the approximation on a batch where the complete result fits.
+
+## In code
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+average the teacher heads on a shared pair of tokens
+fit one attention distribution
+compare normalised relationships across four examples
+recover a distorted feature scale with a relational loss
+construct two indistinguishable targets with different task decisions
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+import torch
+from torch.nn import functional as F
+
+
+def messages(values: torch.Tensor, attention: torch.Tensor) -> torch.Tensor:
+    return (attention @ values).flatten(1)
+
+
+def relations(h: torch.Tensor) -> torch.Tensor:
+    unit = F.normalize(h, dim=1)
+    return unit @ unit.T
+
+
+def study() -> None:
+    # Two tokens per example. The two features are topic and urgency.
+    values = torch.tensor([[[1., 0.], [0., 1.]], [[1., 0.], [0., -1.]],
+                           [[-1., 0.], [0., 1.]], [[-1., 0.], [0., -1.]]])
+    teacher = torch.tensor([[0.9, 0.1], [0.1, 0.9]]).expand(4, -1, -1)
+    target = teacher.mean(1, keepdim=True)
+    hints = messages(values, teacher)
+    torch.testing.assert_close(relations(hints), relations(hints.flip(1)))
+    logits = torch.tensor([[1., -1.]], requires_grad=True)
+    opt = torch.optim.SGD([logits], lr=1.)
+    for _ in range(40):
+        logp = logits.log_softmax(1).expand_as(target)
+        loss = F.kl_div(logp, target, reduction="sum") / len(values)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    a = logits.detach().softmax(1).expand_as(target)
+    h = messages(values, a)
+    print("attention", a[0], "message", h[0])
+    print("relation error", float((relations(h) - relations(hints)).abs().max()))
+    assert torch.allclose(a, target, atol=1e-5)
+    assert torch.allclose(relations(h), relations(hints), atol=1e-5)
+    # A different student has just one trainable gain for its second feature.
+    gain = torch.tensor(0.2, requires_grad=True)
+    opt = torch.optim.Adam([gain], lr=0.05)
+    for _ in range(200):
+        student = h * torch.stack([torch.ones_like(gain), gain])
+        loss = F.mse_loss(relations(student), relations(hints))
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    print("learned gain", round(float(gain.detach()), 3))
+    assert abs(float(gain.detach()) - 1) < 0.01
+    other = torch.tensor([[0.5, 0.5], [0.5, 0.5]]).expand_as(teacher)
+    torch.testing.assert_close(other.mean(1, keepdim=True), target)
+    for heads in [teacher, other]:
+        out = messages(values, heads)
+        torch.testing.assert_close(relations(out), relations(hints))
+        decision = out[:, 0] > out[:, 2]
+        print("first head has more topic evidence", decision.tolist())
+
+
+if __name__ == "__main__":
+    torch.set_num_threads(1)
+    study()
+```
+
+</div>
+</div>

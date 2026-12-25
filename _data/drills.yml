@@ -4405,3 +4405,16 @@ dictionary-control:
     - text: A reconstruction trained with more units.
       reply: Changing the dictionary changes the reference point too.
   done: Change one thing between the two runs you compare.
+
+relations-output:
+  kind: pick
+  ask: The attention averages and pair similarities match. Which addition can distinguish the two teachers in this experiment?
+  lines:
+    - text: More copies of these exact similarity targets.
+      reply: Identical information remains identical no matter how often it is observed.
+    - text: Ask for the actual downstream decisions on the first two examples.
+      right: true
+      reply: One teacher says true and the other says false on both inputs.
+    - text: Make the loss on average attention ten times larger.
+      reply: Both teachers already give exactly the same target.
+  done: Choose a training signal that contains the distinction required at serving time.

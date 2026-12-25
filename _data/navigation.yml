@@ -825,6 +825,8 @@
       url: /ai/abliteration/preserving-the-background/
     - title: "Workshop: Testing an Intervention"
       url: /ai/abliteration/testing-an-intervention/
+    - title: "Workshop: When Yesterday's Activations Survive an Edit"
+      url: /ai/abliteration/stale-activations/
     - title: "Project: Open a Pretrained Transformer"
       url: /ai/abliteration/pretrained-model/
     - title: "Workshop: Which Head Carries the Change?"
@@ -844,6 +846,8 @@
       url: /ai/distillation/training-a-student/
     - title: Learning from Hidden States
       url: /ai/distillation/learning-from-hidden-states/
+    - title: "Workshop: Teaching a Smaller Attention Layer"
+      url: /ai/distillation/matching-relations/
     - title: Learning from Mistakes
       url: /ai/distillation/learning-from-mistakes/
     - title: "Sampling the Student During Training"
