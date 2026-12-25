@@ -1703,3 +1703,350 @@ def _():
         f.text(x + 10, (y1 + y2) / 2, label, "ink", 12.5, "start")
     f.text(wall + 22, top - 14, "painting", "path", 12.5, "start", bold=True)
     return f
+
+
+# -- 6.7 identities you can rebuild --
+
+
+def _sin(x):
+    """The sine of an angle in degrees."""
+    return math.sin(math.radians(x))
+
+
+def _cos(x):
+    """The cosine of an angle in degrees."""
+    return math.cos(math.radians(x))
+
+
+def _decl(n):
+    """The Sun's declination on day n by the sine form of Cooper's formula."""
+    return 23.45 * _sin(360 * (n + 284) / 365)
+
+
+def _cosine_run(t):
+    """The learning rate of the paper's schedule with runs of 10, 20 and 40 passes."""
+    for start, length in ((0, 10), (10, 20), (30, 40)):
+        if t < start + length or start == 30:
+            return 0.025 * (1 + math.cos(math.pi * (t - start) / length))
+    return 0.0
+
+
+@figure("idn-decl")
+def _():
+    f = Fig(660, 306, "A graph of the Sun's declination over one year by the sine form of the formula. It is one period of a sine wave. It starts at minus 23 degrees on 1 January, crosses zero on day 81, the 22nd of March, reaches 23.45 degrees on day 172, the 21st of June, crosses zero again in late September and is back at minus 23.45 degrees on day 355, the 21st of December. Day 100 is marked, where the two sides of the formula give 7.53 and 7.44 degrees.")
+    ax = Axes(f, (64, 26, 552, 222), (0, 365), (-30, 30), grid=(365, 10), ticks=(365, 10), xname="", yname="", tick_labels=False)
+    for v in (-20, -10, 10, 20):
+        ax.label(0, v, _minus(v) + "°", "muted", 11, "end", dx=-8)
+    for day, name in ((1, "1 Jan"), (81, "22 Mar"), (172, "21 Jun"), (266, "23 Sep"), (355, "21 Dec")):
+        ax.seg(day, -30, day, 30, "muted", 1, dash=True)
+        ax.label(day, -30, name, "muted", 11, dy=14)
+        ax.label(day, -30, f"day {day}", "muted", 11, dy=29)
+    ax.plot(_decl, "path", 2.8, domain=(1, 365))
+    ax.dot(100, _decl(100), "ink", "day 100: 7.53° or 7.44°?", dx=12, dy=4, size=12)
+    ax.label(0, 30, "declination of the Sun", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    return f
+
+
+@figure("idn-pythagoras")
+def _():
+    f = Fig(660, 300, "The unit circle with the point of 130 degrees in the second quadrant, at minus 0.6428, 0.7660. A right triangle hangs under the point: its level side runs along the negative x-axis and is 0.6428 long, its upright side is 0.7660 long, and its long side is the radius of length 1 from the centre to the point.")
+    cx, cy, r = 330, 168, 112
+    _unit(f, cx, cy, r, 22)
+    px, py = _at(cx, cy, r, 130)
+    f.poly([(cx, cy), (px, cy), (px, py)], "path", "active", 2, closed=True)
+    _corner(f, px, cy, 1, 0, 0, -1, 10, "path")
+    f.arc(cx, cy, 30, 0, 130, "muted", 1.4)
+    f.text(cx + 30, cy - 30, "130°", "muted", 12.5)
+    f.dot(px, py, "ink", 5)
+    f.text(px - 10, py - 12, "P = (−0.6428, 0.7660)", "ink", 12.5, "end", bold=True)
+    f.text((cx + px) / 2, cy + 14, "0.6428", "path", 12.5, bold=True)
+    f.line(px - 4, (cy + py) / 2, px - 40, (cy + py) / 2, "muted", 1)
+    f.text(px - 44, (cy + py) / 2, "0.7660", "path", 12.5, "end", bold=True)
+    f.text((cx + px) / 2 + 12, (cy + py) / 2 - 8, "1", "path", 13.5, "start", bold=True)
+    return f
+
+
+@figure("idn-mirrors")
+def _():
+    f = Fig(660, 268, "Three unit circles, each with the point of 35 degrees and one mirror image of it. In the first the mirror is the x-axis and the image lies at minus 35 degrees, with the coordinates x and minus y. In the second the mirror is the y-axis and the image lies at 145 degrees, with minus x and y. In the third the mirror is the diagonal line y equals x and the image lies at 55 degrees, with the coordinates y and x swapped.")
+    r, cy = 72, 108
+    data = ((118, -35, "(*x*, −*y*)", "mirror in the x-axis", "θ becomes −θ"), (330, 145, "(−*x*, *y*)", "mirror in the y-axis", "θ becomes 180° − θ"), (542, 55, "(*y*, *x*)", "mirror in the diagonal", "θ becomes 90° − θ"))
+    for i, (cx, ang, name, title, sub) in enumerate(data):
+        f.line(cx - r - 16, cy, cx + r + 16, cy, "muted", 1.1)
+        f.line(cx, cy + r + 16, cx, cy - r - 16, "muted", 1.1)
+        f.circle(cx, cy, r, "muted", None, 1.2)
+        if i == 0:
+            f.line(cx - r - 16, cy, cx + r + 16, cy, "compare", 2.4, dash=True)
+        elif i == 1:
+            f.line(cx, cy + r + 16, cx, cy - r - 16, "compare", 2.4, dash=True)
+        else:
+            f.line(cx - r * 0.86, cy + r * 0.86, cx + r * 0.86, cy - r * 0.86, "compare", 2.4, dash=True)
+        px, py = _at(cx, cy, r, 35)
+        qx, qy = _at(cx, cy, r, ang)
+        f.line(cx, cy, px, py, "ink", 1.6)
+        f.line(cx, cy, qx, qy, "path", 1.6)
+        f.line(px, py, qx, qy, "muted", 1, dash=True)
+        f.dot(px, py, "ink", 4.5)
+        f.dot(qx, qy, "path", 4.5)
+        if i == 0:
+            f.text(px + 8, py - 8, "(*x*, *y*)", "ink", 12, "start")
+            f.text(qx + 8, qy + 10, name, "path", 12, "start", bold=True)
+        elif i == 1:
+            f.text(px + 8, py - 8, "(*x*, *y*)", "ink", 12, "start")
+            f.text(qx - 4, qy - 14, name, "path", 12, bold=True)
+        else:
+            f.text(px + 8, py + 4, "(*x*, *y*)", "ink", 12, "start")
+            f.text(qx + 6, qy - 10, name, "path", 12, "start", bold=True)
+        f.text(cx, cy + r + 36, title, "ink", 12.5, bold=True)
+        f.text(cx, cy + r + 54, sub, "muted", 12)
+    return f
+
+
+@figure("idn-turns")
+def _():
+    f = Fig(660, 304, "Two unit circles. In the left one the point of 35 degrees and the right triangle under it are turned by a quarter turn to 125 degrees. The turned triangle stands on the y-axis: its upright side has the length of the old level side, and its level side points to the left with the length of the old upright side. The new point is minus y, x. In the right one the point is turned by half a turn to 215 degrees, the opposite point of the circle, minus x, minus y.")
+    r, cy = 96, 138
+    for cx, turn in ((170, 90), (490, 180)):
+        f.line(cx - r - 18, cy, cx + r + 18, cy, "muted", 1.1)
+        f.line(cx, cy + r + 18, cx, cy - r - 18, "muted", 1.1)
+        f.circle(cx, cy, r, "muted", None, 1.2)
+        px, py = _at(cx, cy, r, 35)
+        qx, qy = _at(cx, cy, r, 35 + turn)
+        f.poly([(cx, cy), (px, cy), (px, py)], "ink", "active", 1.6, closed=True)
+        if turn == 90:
+            f.poly([(cx, cy), (cx, qy), (qx, qy)], "path", "active", 1.8, closed=True)
+            f.arc(cx, cy, 34, 35, 125, "path", 1.5)
+            f.text(cx + 14, cy - 46, "90°", "path", 12, "start", bold=True)
+            f.text(qx - 8, qy - 10, "(−*y*, *x*)", "path", 12.5, "end", bold=True)
+            f.text(cx, cy + r + 40, "a quarter turn: θ becomes θ + 90°", "ink", 12.5, bold=True)
+        else:
+            f.poly([(cx, cy), (qx, cy), (qx, qy)], "path", "active", 1.8, closed=True)
+            f.arc(cx, cy, 34, 35, 215, "path", 1.5)
+            f.text(cx - 26, cy - 36, "180°", "path", 12, "end", bold=True)
+            f.text(qx - 8, qy + 12, "(−*x*, −*y*)", "path", 12.5, "end", bold=True)
+            f.text(cx, cy + r + 40, "half a turn: θ becomes θ + 180°", "ink", 12.5, bold=True)
+        f.dot(px, py, "ink", 4.5)
+        f.dot(qx, qy, "path", 4.5)
+        f.text(px + 8, py - 8, "(*x*, *y*)", "ink", 12.5, "start")
+    return f
+
+
+@figure("idn-shift")
+def _():
+    f = Fig(660, 300, "The graphs of the sine and of the cosine from minus 180 to 540 degrees. They are the same wave. Every point of the cosine curve lies 90 degrees to the left of the matching point of the sine curve: the top of the cosine is at 0 degrees and the top of the sine at 90 degrees. An arrow from the top of the sine to the top of the cosine is marked 90 degrees to the left.")
+    ax = Axes(f, (56, 26, 564, 216), (-180, 540), (-1.5, 1.5), grid=(90, 0.5), ticks=(90, 0.5), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (-180, -90, 90, 180, 270, 360, 450, 540), (-1, 1), -1.5, -180, "°")
+    ax.plot(_sin, "path", 2.8)
+    ax.plot(_cos, "compare", 2.8)
+    ax.seg(90, 1.18, 4, 1.18, "ink", 1.4, arrow=True)
+    ax.label(98, 1.18, "90° to the left", "ink", 12, "start")
+    ax.dot(90, 1, "path")
+    ax.dot(0, 1, "compare")
+    ax.label(270, -1.27, "sin θ", "path", 13, bold=True)
+    ax.label(360, 1.27, "cos θ", "compare", 13, bold=True)
+    ax.label(180, -1.5, "θ", "muted", 12.5, dy=32)
+    return f
+
+
+@figure("idn-rebuild")
+def _():
+    f = Fig(660, 312, "The unit circle with two points. The point of 20 degrees lies far to the right and a little up, at 0.94, 0.34. The point of 250 degrees, which is 270 degrees minus 20 degrees, lies far down and a little to the left, at minus 0.34, minus 0.94. Dashed lines show the coordinates of both. The height of the second point has the size of the first point's x and a minus sign.")
+    cx, cy, r = 330, 152, 112
+    _unit(f, cx, cy, r, 22)
+    px, py = _at(cx, cy, r, 20)
+    qx, qy = _at(cx, cy, r, 250)
+    f.line(px, py, px, cy, "ink", 1.2, dash=True)
+    f.line(cx, cy, px, py, "ink", 1.8)
+    f.line(qx, qy, cx, qy, "path", 1.2, dash=True)
+    f.line(qx, qy, qx, cy, "path", 1.2, dash=True)
+    f.line(cx, cy, qx, qy, "path", 1.8)
+    f.arc(cx, cy, 44, 0, 20, "ink", 1.4)
+    f.text(cx + 60, cy - 10, "20°", "ink", 12)
+    f.arc(cx, cy, 26, 250, 270, "path", 1.4)
+    f.text(cx + 8, cy + 38, "20° before 270°", "path", 11.5, "start")
+    f.dot(px, py, "ink", 5)
+    f.dot(qx, qy, "path", 5)
+    f.text(px + 10, py - 8, "20°: (0.94, 0.34)", "ink", 12.5, "start", bold=True)
+    f.text(qx - 10, qy + 12, "250°: (−0.34, −0.94)", "path", 12.5, "end", bold=True)
+    f.text((cx + px) / 2, cy + 13, "0.94", "ink", 12)
+    f.text(px + 6, (cy + py) / 2, "0.34", "ink", 12, "start")
+    f.text(cx + 8, (cy + qy) / 2 + 30, "0.94 down", "path", 12, "start")
+    f.text(qx - 6, cy + 12, "0.34", "path", 12, "end")
+    return f
+
+
+@figure("idn-polar")
+def _():
+    f = Fig(660, 250, "Three round filters in a row with a beam of light passing through them from left to right. The axis of the first filter is upright. The axis of the middle filter is turned by the angle theta against it. The axis of the last filter is level, at 90 degrees to the first. Under the gaps the fraction of the lamp's light is written: one half after the first filter, one half cosine squared theta after the middle one, and one half cosine squared theta sine squared theta after the last.")
+    cy, r = 112, 46
+    f.line(30, cy, 636, cy, "muted", 1.2, arrow=True)
+    names = ("first filter", "middle filter", "last filter")
+    for i, cx in enumerate((150, 330, 510)):
+        f.circle(cx, cy, r, "ink", "active", 1.6)
+        ang = (90, 55, 0)[i]
+        ax_, ay_ = _at(cx, cy, r + 10, ang)
+        bx, by = _at(cx, cy, r + 10, ang + 180)
+        f.line(ax_, ay_, bx, by, "path", 3)
+        f.text(cx, cy - r - 40, names[i], "ink", 12.5, bold=True)
+    f.line(330, cy, 330, cy - 66, "muted", 1.1, dash=True)
+    f.arc(330, cy, 60, 55, 90, "done", 1.6)
+    f.text(330 + 22, cy - 70, "θ", "done", 13.5, bold=True)
+    f.arc(330, cy, 30, 0, 55, "compare", 1.5)
+    f.text(330 + 54, cy - 18, "90° − θ", "compare", 12, "start", bold=True)
+    f.text(60, cy + 20, "lamp", "muted", 12)
+    f.text(240, cy + r + 34, "½", "ink", 13.5)
+    f.text(420, cy + r + 34, "½ cos² θ", "ink", 13.5)
+    f.text(590, cy + r + 34, "½ cos² θ sin² θ", "ink", 13.5)
+    for x in (240, 420, 590):
+        f.line(x, cy + 8, x, cy + r + 20, "muted", 1, dash=True)
+    return f
+
+
+@figure("idn-holes")
+def _():
+    f = Fig(660, 312, "One curve for both sides of the identity, from minus 360 to 360 degrees. It passes through zero at 0 degrees, rises ever more steeply towards a dashed upright asymptote at 180 degrees and falls towards another at minus 180 degrees. Beyond the asymptotes further branches run to zero at 360 and at minus 360 degrees. Hollow circles at 0, 360 and minus 360 degrees mark where the left side has no value while the right side is 0.")
+    ax = Axes(f, (60, 26, 560, 232), (-360, 360), (-4, 4), grid=(90, 1), ticks=(90, 1), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (-360, -270, -90, 90, 270, 360), (-3, -2, -1, 1, 2, 3), -4, -360, "°")
+    for v in (-180, 180):
+        ax.seg(v, -4, v, 4, "warn", 1.3, dash=True)
+        ax.label(v, -4, _minus(v) + "°", "warn", 11, dy=14)
+
+    def half(x):
+        return math.tan(math.radians(x / 2))
+
+    for a, b in ((-360, -208.1), (-151.9, 151.9), (208.1, 360)):
+        ax.plot(half, "path", 2.8, domain=(a, b))
+    for v in (-360, 0, 360):
+        ax.dot(v, 0, "path", hollow=True)
+    ax.label(0, 0, "at 0° the left side", "ink", 11.5, "start", dx=14, dy=40)
+    ax.label(0, 0, "is 0 divided by 0,", "ink", 11.5, "start", dx=14, dy=55)
+    ax.label(0, 0, "the right side is 0", "ink", 11.5, "start", dx=14, dy=70)
+    ax.label(180, 3.4, "no value", "warn", 11.5, "start", dx=8)
+    ax.label(180, 2.9, "on either side", "warn", 11.5, "start", dx=8)
+    ax.label(0, -4, "θ", "muted", 12.5, dy=32)
+    return f
+
+
+@figure("idn-tracker")
+def _():
+    f = Fig(660, 312, "A compass seen from above with north at the top. The Sun is shown at two places: at 9 in the morning on the bearing 120 degrees, in the south-east, and at 3 in the afternoon on the bearing 240 degrees, in the south-west. The two places are mirror images in the dashed north-south line. A solid arrow from the centre points to the afternoon Sun. A dashed arrow shows where the program points at 3 in the afternoon: to the south-east, at the place of the morning Sun.")
+    cx, cy, r = 330, 138, 104
+    f.circle(cx, cy, r, "muted", None, 1.2)
+    f.line(cx, cy + r + 40, cx, cy - r - 12, "compare", 1.6, dash=True)
+    f.line(cx - r - 12, cy, cx + r + 12, cy, "muted", 1.1)
+    f.text(cx, cy - r - 22, "N", "muted", 13, bold=True)
+    f.text(cx + r + 22, cy, "E", "muted", 13, bold=True)
+    f.text(cx - r - 22, cy, "W", "muted", 13, bold=True)
+    f.text(cx, cy + r + 52, "S", "muted", 13, bold=True)
+    mx, my = _at(cx, cy, r + 22, -30)
+    ax_, ay_ = _at(cx, cy, r + 22, -150)
+    m2x, m2y = _at(cx, cy, r, -30)
+    a2x, a2y = _at(cx, cy, r, -150)
+    f.line(cx, cy, a2x, a2y, "done", 2.6, arrow=True)
+    f.line(cx, cy, m2x, m2y, "warn", 2.4, dash=True, arrow=True)
+    for x, y in ((mx, my), (ax_, ay_)):
+        f.circle(x, y, 13, "ink", "active", 1.6)
+    f.text(mx + 22, my - 8, "9 in the morning,", "ink", 12.5, "start")
+    f.text(mx + 22, my + 9, "bearing 120°", "ink", 12.5, "start", bold=True)
+    f.text(ax_ - 22, ay_ - 8, "3 in the afternoon,", "ink", 12.5, "end")
+    f.text(ax_ - 22, ay_ + 9, "bearing 240°", "ink", 12.5, "end", bold=True)
+    f.text(mx + 22, my + 44, "where the program", "warn", 12.5, "start", bold=True)
+    f.text(mx + 22, my + 61, "points at 3", "warn", 12.5, "start", bold=True)
+    f.dot(cx, cy, "ink", 5)
+    f.text(cx + 10, cy - 12, "panel", "ink", 12, "start")
+    return f
+
+
+@figure("idn-crank")
+def _():
+    f = Fig(660, 280, "A crank of length r turns about a shaft at the origin and stands at the angle theta above the x-axis. A rod of length l runs from the end of the crank down to a piston that slides along the x-axis inside a cylinder. A dashed upright line from the end of the crank to the axis has the length r sine theta. Along the axis, the stretch from the shaft to the foot of that line is r cosine theta, and the stretch from the foot to the piston is the square root of l squared minus r squared sine squared theta. The distance x runs from the shaft to the piston.")
+    ox, oy, k, th = 110, 112, 1.9, 50
+    rr, ll = 40 * k, 140 * k
+    pin = _at(ox, oy, rr, th)
+    foot = pin[0]
+    px = foot + math.sqrt(ll**2 - (oy - pin[1]) ** 2)
+    f.line(60, oy, 630, oy, "muted", 1.1, dash=True)
+    f.circle(ox, oy, rr, "muted", None, 1.1, dash=True)
+    f.line(350, oy - 24, 630, oy - 24, "ink", 1.6)
+    f.line(350, oy + 24, 630, oy + 24, "ink", 1.6)
+    f.rect(px - 8, oy - 21, 56, 42, "ink", "active", 1.8, r=3)
+    f.line(pin[0], pin[1], foot, oy, "muted", 1.3, dash=True)
+    f.line(ox, oy, pin[0], pin[1], "path", 4)
+    f.line(pin[0], pin[1], px, oy, "done", 4)
+    f.arc(ox, oy, 28, 0, th, "path", 1.4)
+    f.text(ox + 38, oy - 15, "θ", "path", 13, bold=True)
+    f.dot(ox, oy, "ink", 5)
+    f.dot(pin[0], pin[1], "ink", 4.5)
+    f.dot(px, oy, "ink", 4.5)
+    f.text((ox + pin[0]) / 2 - 12, (oy + pin[1]) / 2 - 10, "*r*", "path", 13.5, "end", bold=True)
+    f.text((pin[0] + px) / 2 + 6, (pin[1] + oy) / 2 - 13, "rod, *l*", "done", 13, "start", bold=True)
+    f.text(foot + 7, (oy + pin[1]) / 2 + 10, "*r* sin θ", "muted", 12, "start")
+    f.text(px + 20, oy - 38, "piston", "ink", 12.5)
+    f.brace(ox, foot, oy + rr + 12, "*r* cos θ", "path", True, 12)
+    f.brace(foot, px, oy + rr + 12, "√(*l*² − *r*² sin² θ)", "done", True, 12)
+    f.line(ox, oy + rr + 62, px, oy + rr + 62, "ink", 1.2, arrow=True)
+    f.line(ox, oy + rr + 54, ox, oy + rr + 70, "ink", 1.2)
+    f.text((ox + px) / 2, oy + rr + 76, "*x*", "ink", 13.5, bold=True)
+    f.text(ox - 12, oy - 12, "shaft", "ink", 12, "end")
+    return f
+
+
+@figure("idn-power")
+def _():
+    f = Fig(660, 240, "Two right triangles for the power factor 0.8. In each the level side is the working power P, 80 kilowatts, and the long side is the apparent power S, 100 kilovolt-amperes, at the angle phi to it. In the left triangle the third side Q, 60 kilovars, points up: the current is behind the voltage. In the right triangle it points down: the current is ahead. The two triangles are mirror images in the level side.")
+    k = 1.55
+    for ox, oy, sign, title in ((70, 170, 1, "current behind: *Q* = 60 kvar"), (400, 77, -1, "current ahead: *Q* = −60 kvar")):
+        bx, cy_ = ox + 80 * k, oy - sign * 60 * k
+        f.poly([(ox, oy), (bx, oy), (bx, cy_)], "ink", "active", 1.8, closed=True)
+        _corner(f, bx, oy, -1, 0, 0, -sign, 10, "ink")
+        a0, a1 = (0, 36.87) if sign == 1 else (-36.87, 0)
+        f.arc(ox, oy, 38, a0, a1, "path", 1.5)
+        f.text(ox + 52, oy - sign * 15, "φ", "path", 13.5, bold=True)
+        f.text((ox + bx) / 2, oy + sign * 15, "*P* = 80 kW", "ink", 12.5)
+        f.text(bx + 10, (oy + cy_) / 2, "*Q*", "done", 13.5, "start", bold=True)
+        f.text((ox + bx) / 2 - 14, (oy + cy_) / 2 - sign * 14, "*S* = 100 kVA", "ink", 12.5, "end")
+        f.text((ox + bx) / 2 + 20, 216, title, "ink", 12.5, bold=True)
+    return f
+
+
+@figure("idn-scope")
+def _():
+    f = Fig(660, 214, "Four small screens. On the first the spot draws a straight line that rises to the right: the two signals are in step. On the second it draws a circle: the second signal is 90 degrees late. On the third it draws a straight line that falls to the right: 180 degrees late. On the fourth it draws an ellipse that is wider than high: 90 degrees late, with a lower second signal.")
+    names = (("in step", "(e)"), ("90° late", "(a) and (c)"), ("180° late", "(d)"), ("90° late, lower", "(b)"))
+    for i, (name, part) in enumerate(names):
+        cx, cy, h = 98 + i * 155, 86, 62
+        f.rect(cx - h, cy - h, 2 * h, 2 * h, "ink", "active", 1.6, r=10)
+        f.line(cx - h + 8, cy, cx + h - 8, cy, "muted", 1)
+        f.line(cx, cy - h + 8, cx, cy + h - 8, "muted", 1)
+        k = 15
+        if i == 0:
+            f.line(cx - 3 * k, cy + 3 * k, cx + 3 * k, cy - 3 * k, "path", 2.8)
+        elif i == 1:
+            f.circle(cx, cy, 3 * k, "path", None, 2.8)
+        elif i == 2:
+            f.line(cx - 3 * k, cy - 3 * k, cx + 3 * k, cy + 3 * k, "path", 2.8)
+        else:
+            pts = [(cx + 3 * k * _cos(a), cy - 2 * k * _sin(a)) for a in range(0, 361, 6)]
+            f.poly(pts, "path", None, 2.8, closed=True)
+        f.text(cx, cy + h + 20, name, "ink", 12.5, bold=True)
+        f.text(cx, cy + h + 38, part, "muted", 12)
+    return f
+
+
+@figure("idn-sgdr")
+def _():
+    f = Fig(660, 306, "A graph of the learning rate against the number of passes through the training data, from 0 to 70. It has three pieces. Each starts at 0.05 and falls along half a cosine wave to 0: the first over 10 passes, the second over 20 passes and the third over 40 passes. At passes 10 and 30 the rate jumps back up to 0.05. The point at pass 25 is marked, with the rate 0.0073.")
+    ax = Axes(f, (72, 26, 544, 216), (0, 70), (0, 0.06), grid=(10, 0.01), ticks=(10, 0.01), xname="", yname="", tick_labels=False)
+    for v in range(0, 71, 10):
+        ax.label(v, 0, str(v), "muted", 11, dy=14)
+    for v in (0.01, 0.02, 0.03, 0.04, 0.05):
+        ax.label(0, v, f"{v:.2f}", "muted", 11, "end", dx=-8)
+    for a, b in ((0, 9.999), (10, 29.999), (30, 70)):
+        ax.plot(_cosine_run, "path", 2.8, domain=(a, b))
+    for v in (10, 30):
+        ax.seg(v, 0, v, 0.05, "warn", 1.4, dash=True)
+        ax.label(v, 0.055, "restart", "warn", 11.5)
+    ax.dot(25, _cosine_run(25), "ink", "pass 25: 0.0073", dx=-10, dy=7, anchor="end", size=12)
+    ax.label(35, 0, "passes through the training data", "muted", 12.5, dy=32)
+    ax.label(0, 0.06, "learning rate", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    return f

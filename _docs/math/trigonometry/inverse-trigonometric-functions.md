@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/tangent-and-reciprocal-functions/
   - /math/functions/inverse-functions/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/identities-you-can-rebuild/
 ---
 
 ## The problem

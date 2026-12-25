@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from . import F, close, page, rounds_to, sig  # noqa: F401
+from . import F, close, page, rounds_to, sig
 
 S = "/math/trigonometry/"
 
@@ -599,3 +599,101 @@ def _(a):
     shown = {(7.2, 9.6): ("36.87", "36.87"), (-7.2, 9.6): ("143.13", "323.13"), (-7.2, -9.6): ("36.87", "216.87"), (7.2, -9.6): ("143.13", "143.13")}
     days = {0: ("12.00", "12.00"), 52.5: ("16.59", "7.41"), 66.5: ("23.42", "0.58"), 69.65: ("24.00", "0.00")}
     a("code", all(rounds_to(naive(e, n), w) and rounds_to(bearing(e, n), r) for (e, n), (w, r) in shown.items()) and all(rounds_to(day(lat, 23.44), j) and rounds_to(day(lat, -23.44), d) for lat, (j, d) in days.items()) and rounds_to(asin(sin(150)), "30.00") and 1.33 * sin(60) > 1, says="asin(1.152): math domain error")
+
+
+# ----- 6.7 identities you can rebuild -----
+
+
+@page(S + "identities-you-can-rebuild/")
+def _(a):
+    rad, deg, pi, sqrt = math.radians, math.degrees, math.pi, math.sqrt
+    angles = (-250, -91, -20, 7, 35, 50, 130, 200, 250, 340, 415)
+
+    def sin(x):
+        return math.sin(rad(x))
+
+    def cos(x):
+        return math.cos(rad(x))
+
+    def tan(x):
+        return math.tan(rad(x))
+
+    def left(n):
+        return 23.45 * sin(360 * (n + 284) / 365)
+
+    def right(n):
+        return -23.45 * cos(360 * (n + 10) / 365)
+
+    # the opening: the two sides of the library's formula
+    table = {1: ("-23.01", "-23.03"), 50: ("-11.93", "-12.02"), 100: ("7.53", "7.44"), 172: ("23.45", "23.45"), 266: ("-1.01", "-0.91"), 355: ("-23.45", "-23.45")}
+    a("opening", all(rounds_to(left(n), u) and rounds_to(right(n), v) for n, (u, v) in table.items()) and _all(((360 / 365 * 384, "378.74"), (sin(378.74), "0.3213"), (23.45 * 0.3213, "7.53"), (360 / 365 * 110, "108.49"), (cos(108.49), "-0.3171"), (-23.45 * -0.3171, "7.44"))) and 31 + 28 + 31 + 10 == 100 and 31 + 19 == 50 and 151 + 21 == 172 and 243 + 23 == 266 and 334 + 21 == 355, says="Close, and not equal.")
+    # Step 1
+    a("identity", _all(((sin(60), "0.866"), (2 * sin(30), "1"))) and all(close(sin(2 * x), 2 * sin(x), abs_=1e-12) for x in (0, 180, 360)) and all(close(sin(x + 360), sin(x)) for x in angles) and close(sin(30), 0.5) and close(sin(150), 0.5), says="Three angles agree, and the fourth does not.")
+    # Step 2
+    a("pythagoras", all(close(cos(x) ** 2 + sin(x) ** 2, 1) and close(tan(x) ** 2 + 1, 1 / cos(x) ** 2) and close(1 + 1 / tan(x) ** 2, 1 / sin(x) ** 2) for x in angles) and _all(((cos(130), "-0.6428"), (sin(130), "0.7660"), (0.6428**2, "0.4132"), (0.7660**2, "0.5868"), (0.4132 + 0.5868, "1.0000"), (tan(130), "-1.192"), (1 / cos(130), "-1.556"), (1 + 1.192**2, "2.421"), (1.556**2, "2.421"))), says="The x is negative, and its square does not care")
+    # Step 3
+    a("mirrors", all(close(cos(-x), cos(x)) and close(sin(-x), -sin(x)) and close(sin(180 - x), sin(x)) and close(cos(180 - x), -cos(x)) and close(sin(90 - x), cos(x)) and close(cos(90 - x), sin(x)) for x in angles) and _all(((cos(35), "0.8192"), (sin(35), "0.5736"), (sin(-35), "-0.5736"), (cos(145), "-0.8192"), (sin(55), "0.8192"), (cos(55), "0.5736"), (sin(145), "0.5736"), (cos(-35), "0.8192"))), says="Each mirror gives a pair of identities.")
+    # Step 4
+    a("turns", all(close(sin(x + 180), -sin(x)) and close(cos(x + 180), -cos(x)) and close(tan(x + 180), tan(x)) and close(cos(x + 90), -sin(x)) and close(sin(x + 90), cos(x)) and close(cos(x - 90), sin(x)) and close(sin(x - 90), -cos(x)) and close(sin(x - 180), sin(x + 180)) for x in angles), says="On a graph a turn is a shift.")
+    # Step 5
+    rows = {"-x": (-1, "s", 1, "c"), "90-x": (1, "c", 1, "s"), "90+x": (1, "c", -1, "s"), "180-x": (1, "s", -1, "c"), "180+x": (-1, "s", -1, "c"), "270-x": (-1, "c", -1, "s"), "270+x": (-1, "c", 1, "s"), "360-x": (-1, "s", 1, "c")}
+    new = {"-x": lambda x: -x, "90-x": lambda x: 90 - x, "90+x": lambda x: 90 + x, "180-x": lambda x: 180 - x, "180+x": lambda x: 180 + x, "270-x": lambda x: 270 - x, "270+x": lambda x: 270 + x, "360-x": lambda x: 360 - x}
+
+    def part(kind, x):
+        return sin(x) if kind == "s" else cos(x)
+
+    a("rebuild", all(close(sin(new[k](x)), s1 * part(f1, x)) and close(cos(new[k](x)), s2 * part(f2, x)) for k, (s1, f1, s2, f2) in rows.items() for x in angles) and _all(((cos(20), "0.94"), (sin(20), "0.34"), (sin(250), "-0.9397"), (cos(20), "0.9397"), (270 - 20, "250"))), says="Large means cos θ, and negative means a minus sign.")
+    # Step 6
+    worst = max(abs(left(n / 20) - right(n / 20)) for n in range(20, 7301))
+    a("library", all(close(left(n), 23.45 * sin(360 * (n - 81) / 365)) and close(right(n), 23.45 * sin(360 * (n - 81.25) / 365)) for n in (1, 50, 100, 172, 266, 355)) and _all(((365 - 81, "284"), (365 / 4, "91.25"), (10 - 91.25, "-81.25"), (23.45 * 2 * pi / 365, "0.40"), (23.45 * 2 * pi / 365 / 4, "0.10"), (worst, "0.10"), (0.25 * 24, "6"), (0.10 / 0.53, "0.2"))) and 31 + 28 + 22 == 81, says="The right side is the left side six hours later.")
+    # Step 7
+    a("moves", all(close((sin(x) + cos(x)) ** 2, 1 + 2 * sin(x) * cos(x)) and close(1 / cos(x) - cos(x), sin(x) * tan(x)) and close(1 - cos(x) ** 2, (1 - cos(x)) * (1 + cos(x))) for x in angles) and close((-1) ** 2, 1**2), says="So arriving at something true proves nothing about the place where you started.")
+    # Step 8
+    a("limits", all(close(sqrt(1 - sin(x) ** 2), abs(cos(x))) for x in angles) and any(sqrt(1 - sin(x) ** 2) > cos(x) + 0.1 for x in angles) and all(close(tan(x) * (1 / tan(x)), 1) for x in angles) and close(sin(0), 0) and not close(sin(60), 2 * sin(30)) and close(sin(0 + 90), cos(0)) and not close(sin(0 + 90), sin(0) + sin(90) + 1), says="The identity gives the size of the cosine.")
+    a("formula", all(close(sin(x + 90), sin(90 - (-x))) and close(sin(90 - (-x)), cos(-x)) and close(cos(-x), cos(x)) for x in angles), says="So the quarter-turn identities follow from two mirror identities")
+    # the three worked examples
+    frac = {0: "0", 15: "0.031", 30: "0.094", 45: "0.125", 60: "0.094", 75: "0.031", 90: "0"}
+    a("ex1", all(rounds_to(0.5 * cos(x) ** 2 * sin(x) ** 2, s) for x, s in frac.items()) and _all(((cos(15) ** 2, "0.933"), (sin(15) ** 2, "0.067"), (cos(30) ** 2, "0.75"), (sin(30) ** 2, "0.25"), (cos(75) ** 2, "0.067"))) and all(close(cos(90 - x), sin(x)) for x in angles) and all(0.5 * cos(x) ** 2 * sin(x) ** 2 <= 0.125 + 1e-12 for x in range(91)) and close(F(1, 2) * F(1, 2) * F(1, 2), F(1, 8)), says="At 45°, and then one eighth of the lamp's light passes.")
+    a("ex2", all(close((1 - cos(x)) / sin(x), sin(x) / (1 + cos(x))) for x in angles) and _all(((cos(50), "0.6428"), (sin(50), "0.7660"), ((1 - 0.6428) / 0.7660, "0.4663"), (0.7660 / 1.6428, "0.4663"), (1 + 0.6428, "1.6428"))), says="As recipes for a calculation they are not.")
+    tiny = rad(0.001)
+    a("ex2-digits", rounds_to(math.cos(tiny), "0.9999999998") and rounds_to(math.sin(tiny) * 1e5, "1.745329252") and close(1 - 0.9999999998, 2e-10, rel=1e-6) and rounds_to(2e-10 / 0.00001745329252 * 1e5, "1.146") and rounds_to(0.00001745329252 / 1.9999999998 * 1e6, "8.727") and rounds_to(math.tan(tiny / 2) * 1e6, "8.727") and rounds_to(1.146e-5 / 8.727e-6, "1.31") and close(sin(0) / (1 + cos(0)), 0), says="the two results differ by 31%")
+    a("ex3", _all(((cos(120), "-0.5"), (sqrt(1 - 0.25), "0.866"), (sin(120), "0.866"), (cos(240), "-0.5"), (sin(240), "-0.866"), (0.75 + 0.25, "1"), (0.866**2, "0.75"))) and all(close(sqrt(1 - cos(x) ** 2), sin(x)) for x in (0, 30, 90, 120, 180)) and all(sqrt(1 - cos(x) ** 2) > sin(x) + 0.1 for x in (190, 240, 300, 350)) and all(sin(x) >= 0 for x in range(181)), says="For bearings from 0° to 180°.")
+    # problems
+    a(1, all(close(sin(180 + x), -sin(x)) and close(cos(360 - x), cos(x)) and close(sin(x - 90), -cos(x)) and close(cos(270 + x), sin(x)) and close(tan(180 - x), -tan(x)) and close(cos(x - 180), -cos(x)) and close(sin(450 + x), cos(x)) and close(tan(90 + x), -1 / tan(x)) for x in angles) and _all(((cos(290), "0.3420"), (sin(20), "0.3420"), (tan(110), "-2.747"), (-1 / tan(20), "-2.747"), (470 - 360, "110"))), says="(a) −sin θ. (b) cos θ. (c) −cos θ. (d) sin θ. (e) −tan θ. (f) −cos θ. (g) cos θ. (h) −cot θ.")
+    a(2, _all(((sin(160), "0.3420"), (cos(200), "-0.9397"), (sin(110), "0.9397"), (cos(290), "0.3420"), (sin(-70), "-0.9397"), (tan(250), "2.75"), (0.9397 / 0.3420, "2.75"), (cos(1100), "0.9397"), (sin(340), "-0.3420"), (3 * 360 + 20, "1100"), (0.3420**2, "0.1170"), (0.9397**2, "0.8830"), (0.1170 + 0.8830, "1.0000"))), says="(a) 0.3420. (b) −0.9397. (c) 0.9397. (d) 0.3420. (e) −0.9397. (f) 2.75. (g) 0.9397. (h) −0.3420.")
+    a(3, all(close((1 - sin(x) ** 2) / cos(x), cos(x)) and close(sin(x) * (cos(x) / sin(x)), cos(x)) and close(sin(x) ** 4 - cos(x) ** 4, sin(x) ** 2 - cos(x) ** 2) and close((sin(x) + cos(x)) ** 2 + (sin(x) - cos(x)) ** 2, 2) and close(cos(x) / (1 - sin(x)) - tan(x), 1 / cos(x)) and close(sin(90 - x) ** 2 + sin(180 - x) ** 2, 1) for x in angles) and _all(((cos(40), "0.7660"), (sin(40), "0.6428"), (tan(40), "0.8391"), (0.7660 / (1 - 0.6428) - 0.8391, "1.305"), (1 / cos(40), "1.305"))), says="(a) cos θ. (b) cos θ. (c) sin² θ − cos² θ. (d) 2. (e) sec θ. (f) 1.")
+    a(4, close(cos(0 + 90), 0, abs_=1e-12) and close(cos(0) + cos(90), 1) and all(close(cos(x) ** 2 - sin(x) ** 2, 1 - 2 * sin(x) ** 2) and close((1 + tan(x) ** 2) * cos(x) ** 2, 1) and close(sin(x + 180), sin(x - 180)) for x in angles) and _all(((sin(45) + cos(45), "1.414"), (sin(0) + cos(0), "1"), (sin(90) + cos(90), "1"), (sqrt(cos(180) ** 2), "1"), (cos(180), "-1"), (cos(40) ** 2 - sin(40) ** 2, "0.1736"), (1 + tan(40) ** 2, "1.7041"), (cos(40) ** 2, "0.5868"), (1.7041 * 0.5868, "1.0000"), (sin(220), "-0.6428"), (sin(-140), "-0.6428"))), says="(b), (e) and (f) are identities. (a) fails at 0°, (c) at 45° and (d) at 180°.")
+    a(5, all(close(tan(x) + 1 / tan(x), 1 / (sin(x) * cos(x))) and close(1 / (1 - sin(x)) + 1 / (1 + sin(x)), 2 / cos(x) ** 2) and close((1 - tan(x) ** 2) / (1 + tan(x) ** 2), cos(x) ** 2 - sin(x) ** 2) for x in angles) and _all(((tan(40), "0.8391"), (1 / tan(40), "1.1918"), (0.8391 + 1.1918, "2.031"), (1 / cos(40), "1.3054"), (1 / sin(40), "1.5557"), (1.3054 * 1.5557, "2.031"), (2 / cos(40) ** 2, "3.408"), (1 / (1 - sin(40)) + 1 / (1 + sin(40)), "3.408"), (cos(40) ** 2 - sin(40) ** 2, "0.1736"))), says="The three chains above.")
+
+    def tide(k, t):
+        x = 30 * t
+        return {"A": 2.1 + 1.4 * sin(x), "B": 2.1 + 1.4 * cos(30 * (t - 3)), "C": 2.1 - 1.4 * sin(30 * (t - 6)), "D": 2.1 + 1.4 * cos(30 * (t + 3)), "E": 2.1 + 1.4 * sin(30 * (t + 12))}[k]
+
+    hours = (0, 0.7, 2, 3, 5.5, 9, 11.2)
+    a(6, all(close(tide(k, t), tide("A", t)) for k in "BCE" for t in hours) and not close(tide("D", 2), tide("A", 2)) and all(close(tide("D", t), 2.1 + 1.4 * sin(30 * (t - 6))) and close(tide("D", t) + tide("A", t), 4.2) for t in hours) and _all(((sin(60), "0.8660"), (2.1 + 1.4 * 0.8660, "3.31"), (2.1 - 1.4 * 0.8660, "0.89"), (tide("D", 2), "0.89"), (3.31 + 0.89, "4.20"), (30 * 3, "90"), (30 * 12, "360"))), says="(a) B, C and E. (b) A gives 3.31 m and D gives 0.89 m.")
+
+    def piston(x):
+        return 40 * cos(x) + sqrt(140**2 - (40 * sin(x)) ** 2)
+
+    mid = deg(math.acos(1 / 7))
+    a(7, _all(((piston(0), "180"), (piston(60), "155.65"), (piston(90), "134.16"), (piston(180), "100"), (sqrt(18400), "135.65"), (sqrt(18000), "134.16"), (140**2 - (40 * sin(60)) ** 2, "18400"), (140**2 - 40**2, "18000"), (mid, "81.79"), (piston(mid), "140.00"), (40 / 7, "5.71"), (1 - 1 / 49, "0.9796"), (1600 * 0.9796, "1567.4"), (sqrt(19600 - 1567.4), "134.29"), (5.71 + 134.29, "140.00"), (140**2 - 1600, "18000"), (2 * 140 * 40, "11200"), (1600 / 11200, "0.1429"))) and all(close(piston(-x), piston(x)) for x in angles) and piston(90) < 140, says="(b) 180 mm, 155.65 mm, 134.16 mm and 100 mm.")
+    a("p7-middle", close(piston(mid), 140) and close(piston(-mid), 140) and mid < 90, says="(d) At 81.79°.")
+    a(8, _all(((80 / 0.8, "100"), (1 - 0.8**2, "0.36"), (sqrt(0.36), "0.6"), (100 * 0.6, "60"), (deg(math.acos(0.8)), "36.87"), (60 - 60, "0"), (-60 - 60, "-120"), (sqrt(80**2 + 120**2), "144.2"), (80**2 + 120**2, "20800"), (80 / 144.2, "0.555"), (80**2 + 60**2, "10000"), ((144.2 / 100 - 1) * 100, "44"), ((1 - 80 / 100) * 100, "20"))) and all(close((100 * cos(x)) ** 2 + (100 * sin(x)) ** 2, 100**2) for x in angles) and close(cos(-36.87), cos(36.87)), says="(e) 144.2 kVA and the power factor 0.555.")
+    ts = (0, 25, 60, 135, 250, 333)
+    a(9, all(close((3 * cos(t)) ** 2 + (3 * sin(t)) ** 2, 9) and close((3 * cos(t)) ** 2 / 9 + (2 * sin(t)) ** 2 / 4, 1) and close(3 * cos(t - 90), 3 * sin(t)) and close(3 * cos(t + 180), -3 * cos(t)) for t in ts) and _all(((3 * cos(60), "1.5"), (3 * cos(-30), "2.598"), (1.5**2 + 2.598**2, "9.00"))), says="(d) $$y = -x$$, a falling line. (e) $$y = x$$, a rising line.")
+    x1, v1 = 0.03 * math.cos(1), -0.6 * math.sin(1)
+    a(10, _all(((sqrt(200 / 0.5), "20"), (0.03 * 20, "0.6"), (0.5 * 0.5, "0.25"), (0.5 * 200, "100"), (100 * 0.0009, "0.09"), (20 * 0.05, "1"), (x1, "0.01621"), (v1, "-0.5049"), (0.25 * 0.5049**2, "0.0637"), (100 * 0.01621**2, "0.0263"), (0.0637 + 0.0263, "0.0900"), (0.25 * 0.36, "0.09"), (100 * 0.0001, "0.01"), (0.09 - 0.01, "0.08"), (0.08 / 0.25, "0.32"), (sqrt(0.32), "0.566"), (sqrt(0.09 / 0.25), "0.6"))) and all(close(0.25 * (0.6 * math.sin(20 * t)) ** 2 + 100 * (0.03 * math.cos(20 * t)) ** 2, 0.09) for t in (0, 0.05, 0.1, 0.33, 1.7)), says="(b) The sum is 0.09 J at every moment. (c) 0.566 m/s.")
+    a(11, close(cos(0), 1) and close(sin(0 - 90), -1) and all(close(sin(90 - x), -sin(x - 90)) and close(cos(x), -sin(x - 90)) and close(cos(x), sin(x + 90)) and close(cos(90 - x), cos(x - 90)) for x in angles) and _all(((sin(150), "0.5"), (cos(60), "0.5"), (-sin(-90), "1"))), says="(c) $$\\cos\\theta = \\sin(\\theta + 90°)$$, a shift to the left.")
+    px, py = cos(35), sin(35)
+    a(12, close(cos(125), -py) and close(sin(125), px) and close(cos(-55), py) and close(sin(-55), -px) and close(cos(215), -px) and close(sin(215), -py) and _all(((-py, "-0.5736"), (px, "0.8192"), (90 - -35, "125"), (-(90 - 35), "-55"), (180 - -35, "215"), (-(180 - 35), "-145"), (215 - 360, "-145"))) and all(close(cos(x + 90), cos(90 - (-x))) and close(cos(90 - (-x)), sin(-x)) and close(sin(-x), -sin(x)) for x in angles), says="(a) To $$(-y, x)$$, a quarter turn. (b) To $$(y, -x)$$, a quarter turn back.")
+    product = 1.0
+    for k in range(1, 90):
+        product *= tan(k)
+    twelve = [sin(x) ** 2 for x in range(0, 360, 30)]
+    a(13, all(close(sin(x) ** 2 + sin(90 - x) ** 2, 1) and close(sin(x) ** 2 + sin(x + 90) ** 2, 1) and close(tan(x) * tan(90 - x), 1) for x in angles) and close(sum(sin(k) ** 2 for k in range(1, 90)), 44.5) and close(sum(twelve), 6) and close(sum(twelve) / 12, 0.5) and close(product, 1) and _all(((sin(45) ** 2, "0.5"), (44 + 0.5, "44.5"), (tan(1), "0.01746"), (tan(89), "57.29"), (0.01746 * 57.29, "1.000"), (2 * 44 + 1, "89"))), says="(b) 44.5. (c) Six pairs that each add up to 1. (d) 1.")
+    # the paper: Loshchilov and Hutter 2017
+    sched = {0: ("1", "1", "0.05"), 0.25: ("0.7071", "0.8536", "0.0427"), 0.5: ("0", "0.5", "0.025"), 0.75: ("-0.7071", "0.1464", "0.0073"), 1: ("-1", "0", "0")}
+    a("paper", all(rounds_to(math.cos(q * pi), c) and rounds_to(0.5 * (1 + math.cos(q * pi)), h) and rounds_to(0.05 * 0.5 * (1 + math.cos(q * pi)), e) for q, (c, h, e) in sched.items()) and _all(((0.8536 + 0.1464, "1.0000"), (10 + 20, "30"), (10 + 20 + 40, "70"), (25 - 10, "15"), (15 / 20, "0.75"), ((1 - 0.8536) * 100, "15"))) and all(close(math.cos(pi - x), -math.cos(x)) and close(0.5 * (1 + math.cos(x)) + 0.5 * (1 + math.cos(pi - x)), 1) for x in (0, 0.3, 1.1, 2.5)), says="The values at ¼ and at ¾ add up to exactly 1.")
+    # the code section
+    gap, day = max((abs(left(n) - right(n)), n) for n in range(1, 366))
+    a("code", rounds_to(gap, "0.1009") and day == 81 and close(math.sin(1e-8) / (1 + math.cos(1e-8)), 5e-9) and (1 - math.cos(1e-8)) / math.sin(1e-8) == 0 and all(close(sqrt(1 - cos(x) ** 2), abs(sin(x))) for x in angles) and not all(close(math.sin(x - pi / 2), math.cos(x)) for x in (0.3, 1.0, 2.0)), says="0.1009 degrees on day 81")
