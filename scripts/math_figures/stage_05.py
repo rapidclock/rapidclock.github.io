@@ -1762,3 +1762,224 @@ def _():
     f.text(x0 + 5.5 * w, y0 + 38, "number of heads k in 10 flips", "muted", 12.5)
     f.text(x0 + 5.5 * w, 22, "sequences of 10 flips with k heads: 1,024 in all", "ink", 13.5, bold=True)
     return f
+
+
+# ---------------------------------------------------------------- lesson 5.9
+
+
+@figure("div-volume")
+def _():
+    f = Fig(660, 330, "The volume of the parcel box in litres against the side s of its square end, from 0 to 75 centimetres. The curve rises from 0 to a peak of 250 litres at s = 50 and falls back to 0 at s = 75. A level line at 216 litres crosses the curve twice: at s = 38.4, on the way up, and at s = 60, on the way down. The second crossing is the cube. The first is a slimmer box that holds the same.")
+    ax = Axes(f, (72, 26, 540, 252), (0, 80), (0, 260), grid=(10, 50), ticks=(10, 50), xname="s", yname="")
+    ax.plot(lambda s: s * s * (300 - 4 * s) / 1000, "path", 2.8, domain=(0, 75))
+    ax.seg(0, 216, 75, 216, "compare", 1.6, dash=True)
+    s1 = (15 + 3825**0.5) / 2
+    ax.seg(s1, 0, s1, 216, "muted", 1, dash=True)
+    ax.seg(60, 0, 60, 216, "muted", 1, dash=True)
+    ax.dot(s1, 216, "active", "s = 38.4", dx=-10, dy=-12, anchor="end")
+    ax.dot(60, 216, "active", "s = 60, the cube", dx=10, dy=-10)
+    ax.dot(50, 250, "path", "the largest box: 250 litres", dx=0, dy=-12, anchor="middle")
+    f.text(ax.X(3), ax.Y(216) - 8, "216 litres", "compare", 13, "start", bold=True)
+    f.text(34, 20, "litres", "muted", 12.5)
+    f.text(ax.X(80), ax.Y(0) + 34, "side of the square end, in cm", "muted", 12.5, "end")
+    return f
+
+
+def _tab(f, x, y, items, colour="ink", bold=False, size=14.5):
+    """One row of a division: (column, text) pairs, each right-aligned at its column."""
+    for col, s in items:
+        f.text(x + col, y, s, colour, size, "end", bold=bold, mono=True)
+
+
+@figure("div-long")
+def _():
+    f = Fig(660, 360, "The long division of s cubed minus 75 s squared plus 0 s plus 54,000 by s minus 60, in three rounds. Round one: s cubed divided by s is s squared; s squared times the divisor is s cubed minus 60 s squared; subtracting leaves minus 15 s squared plus 0 s. Round two: minus 15 s squared divided by s is minus 15 s; times the divisor it is minus 15 s squared plus 900 s; subtracting leaves minus 900 s plus 54,000. Round three: minus 900 s divided by s is minus 900; times the divisor it is minus 900 s plus 54,000; subtracting leaves 0. The quotient is s squared minus 15 s minus 900 and the remainder is 0.")
+    x0, dy = 96, 27
+    c1, c2, c3, c4 = 60, 150, 240, 350
+    y = 40
+    _tab(f, x0, y, [(c2, "s²"), (c3, "− 15s"), (c4, "− 900")], "active", True)
+    f.text(x0 + c4 + 24, y, "the quotient", "active", 12.5, "start")
+    f.line(x0 - 6, y + 12, x0 + c4 + 8, y + 12, "ink", 1.4)
+    f.line(x0 - 6, y + 12, x0 - 6, y + 40, "ink", 1.4)
+    y += dy + 6
+    f.text(x0 - 18, y, "s − 60", "ink", 14.5, "end", mono=True)
+    _tab(f, x0, y, [(c1, "s³"), (c2, "− 75s²"), (c3, "+ 0s"), (c4, "+ 54,000")])
+    rounds = [
+        ("path", [(c1, "s³"), (c2, "− 60s²")], "s² · (s − 60)", [(c2, "− 15s²"), (c3, "+ 0s")], c1 - 34, c2),
+        ("compare", [(c2, "− 15s²"), (c3, "+ 900s")], "− 15s · (s − 60)", [(c3, "− 900s"), (c4, "+ 54,000")], c2 - 60, c3),
+        ("done", [(c3, "− 900s"), (c4, "+ 54,000")], "− 900 · (s − 60)", [(c4, "0")], c3 - 60, c4),
+    ]
+    for colour, sub, note, left, la, lb in rounds:
+        y += dy
+        _tab(f, x0, y, sub, colour)
+        f.text(x0 + c4 + 24, y, "subtract " + note, colour, 12.5, "start")
+        f.line(x0 + la, y + 9, x0 + lb + 6, y + 9, colour, 1.3)
+        y += dy
+        _tab(f, x0, y, left, "ink", bold=left == [(c4, "0")])
+    f.text(x0 + c4 + 24, y, "the remainder", "ink", 12.5, "start", bold=True)
+    f.text(x0 + 200, y + 44, "each round: divide the leading terms, multiply back, subtract", "muted", 13)
+    return f
+
+
+@figure("div-scheme")
+def _():
+    f = Fig(660, 276, "The short scheme for dividing s cubed minus 75 s squared plus 0 s plus 54,000 by s minus 60. Top row: the number 60, then the coefficients 1, minus 75, 0 and 54,000. Bottom row: bring down the 1. Multiply it by 60 and write 60 under minus 75; add to get minus 15. Multiply by 60 and write minus 900 under 0; add to get minus 900. Multiply by 60 and write minus 54,000 under 54,000; add to get 0. The bottom row 1, minus 15, minus 900 holds the coefficients of the quotient, and its last entry, 0, is the remainder, which is the value of the polynomial at 60.")
+    xs = [210, 320, 430, 550]
+    top = ["1", "− 75", "0", "54,000"]
+    mid = ["", "60", "− 900", "− 54,000"]
+    bot = ["1", "− 15", "− 900", "0"]
+    y1, y2, y3 = 62, 112, 176
+    f.text(120, y1 + 5, "60", "compare", 17, "end", bold=True, mono=True)
+    f.line(140, y1 - 22, 140, y2 + 22, "ink", 1.4)
+    f.line(140, y2 + 22, 600, y2 + 22, "ink", 1.4)
+    for i, x in enumerate(xs):
+        f.text(x, y1 + 5, top[i], "ink", 16, "end", mono=True)
+        if mid[i]:
+            f.text(x, y2 + 5, mid[i], "compare", 16, "end", mono=True)
+        last = i == len(xs) - 1
+        if last:
+            f.rect(x - 44, y3 - 17, 56, 32, "active", "active", 1.3, r=6)
+        f.text(x, y3 + 5, bot[i], "ink", 16, "end", bold=True, mono=True)
+        if i < len(xs) - 1:
+            f.line(x + 8, y3 - 8, xs[i + 1] - 62, y2 + 12, "compare", 1.3, arrow=True)
+            f.text((x + xs[i + 1]) / 2 - 10, (y3 + y2) / 2 + 12, "· 60", "compare", 12, "start")
+    f.line(xs[0] - 6, y1 + 16, xs[0] - 6, y3 - 18, "muted", 1.2, arrow=True)
+    f.text(42, y1 + 5, "c =", "muted", 13, "start")
+    f.text(612, y1 + 5, "f", "muted", 13, "start")
+    f.text(612, y2 + 5, "add", "muted", 13, "start")
+    f.brace(xs[0] - 24, xs[2] + 8, y3 + 22, "the quotient: s² − 15s − 900", "path")
+    f.brace(xs[3] - 46, xs[3] + 14, y3 + 22, "the remainder: f(60)", "active")
+    return f
+
+
+@figure("div-candidates")
+def _():
+    f = Fig(660, 330, "The graph of 2 x cubed minus 3 x squared minus 11 x plus 6 for x from minus 3.5 to 4. On the x-axis the candidates for a rational zero are marked: minus 3, minus 2, minus 3 halves, minus 1, minus 1 half, 1 half, 1, 3 halves, 2 and 3. The curve crosses the axis at three of them, minus 2, one half and 3, which are drawn as filled dots. At the other candidates the curve is above or below the axis, and they are drawn hollow. The candidates 6 and minus 6 lie outside the picture.")
+    ax = Axes(f, (60, 24, 560, 262), (-3.5, 4), (-30, 30), grid=(1, 10), ticks=(1, 10), xname="x", yname="")
+    fn = lambda x: 2 * x**3 - 3 * x**2 - 11 * x + 6
+    ax.plot(fn, "path", 2.6)
+    for c in (-3, -1.5, -1, -0.5, 1, 1.5, 2):
+        ax.dot(c, 0, "muted", hollow=True)
+    ax.dot(-2, 0, "active", "− 2", dx=-8, dy=-12, anchor="end")
+    ax.dot(0.5, 0, "active", "½", dx=8, dy=-12)
+    ax.dot(3, 0, "active", "3", dx=-10, dy=-12, anchor="end")
+    f.text(ax.X(-3.3), ax.Y(26), "hollow: a candidate that is not a zero", "muted", 12.5, "start")
+    f.text(ax.X(-3.3), ax.Y(21), "filled: a candidate that is a zero", "active", 12.5, "start", bold=True)
+    return f
+
+
+def _flow(f, x, y, w, h, lines, colour="ink", fill=None):
+    f.rect(x, y, w, h, colour, fill, 1.4, r=9)
+    y0 = y + h / 2 - (len(lines) - 1) * 8.5 + 4.5
+    for i, s in enumerate(lines):
+        f.text(x + w / 2, y0 + i * 17, s, "ink", 13, bold=i == 0)
+
+
+@figure("div-method")
+def _():
+    f = Fig(660, 356, "A flow chart of the method for the zeros of a polynomial with whole-number coefficients. Box one: list the candidates p over q, where p divides the constant term and q divides the leading coefficient. Box two: test a candidate c with the short scheme. If the remainder is not 0, try the next candidate. If the remainder is 0, c is a zero: go on with the quotient, whose degree is one lower, and test the same c again. When the quotient has degree 2, finish with the quadratic formula. If no candidate works, there is no rational zero: look for a change of sign and close in on the zero.")
+    _flow(f, 30, 20, 260, 62, ["1  List the candidates", "p ∕ q: p divides the constant term,", "q divides the leading coefficient"], "path", "path")
+    _flow(f, 30, 126, 260, 50, ["2  Test a candidate c", "with the short scheme"], "path", "path")
+    _flow(f, 30, 222, 260, 62, ["3  Remainder 0: c is a zero", "go on with the quotient,", "and test the same c again"], "active", "active")
+    _flow(f, 380, 222, 250, 62, ["4  Quotient of degree 2", "finish with the", "quadratic formula"], "done", "done")
+    _flow(f, 380, 120, 250, 62, ["No candidate works", "no rational zero: find a change", "of sign and close in"], "warn", "warn")
+    f.line(160, 82, 160, 124, "ink", 1.4, arrow=True)
+    f.line(160, 176, 160, 220, "ink", 1.4, arrow=True)
+    f.text(168, 203, "remainder 0", "active", 12.5, "start", bold=True)
+    f.line(290, 151, 378, 151, "ink", 1.4, arrow=True)
+    f.text(334, 142, "all fail", "warn", 12.5, bold=True)
+    f.line(290, 253, 378, 253, "ink", 1.4, arrow=True)
+    f.poly([(30, 253), (12, 253), (12, 151), (28, 151)], "ink", None, 1.4)
+    f.head(12, 151, 28, 151, "ink")
+    f.text(334, 244, "degree 2", "done", 12.5, bold=True)
+    f.text(30, 308, "while the degree is above 2: back to step 2", "muted", 12.5, "start")
+    f.text(330, 340, "every zero that is found lowers the degree by one", "ink", 13)
+    return f
+
+
+@figure("div-bisect")
+def _():
+    f = Fig(660, 342, "Closing in on a zero of s cubed minus 75 s squared plus 50,000 between 35 and 36 by halving. Six rows show the stretch that still holds the zero. At the start: 35 to 36, where the polynomial is plus 1000 on the left and minus 544 on the right. The middle 35.5 gives plus 220, so the zero is in the right half. After step 1: 35.5 to 36; the middle 35.75 gives minus 164, so the zero is in the left half. After step 2: 35.5 to 35.75; the middle 35.625 gives plus 28. After step 3: 35.625 to 35.75; the middle 35.6875 gives minus 68. After step 4: 35.625 to 35.6875; the middle 35.65625 gives minus 20. After step 5: 35.625 to 35.65625. The stretch halves with every step, and the zero is near 35.64.")
+    x0, x1, y0, dy = 150, 600, 62, 42
+    X = lambda v: x0 + (v - 35) * (x1 - x0)
+    rows = [(35, 36, "+ 1000", "− 544"), (35.5, 36, "+ 220", "− 544"), (35.5, 35.75, "+ 220", "− 164"), (35.625, 35.75, "+ 28", "− 164"), (35.625, 35.6875, "+ 28", "− 68"), (35.625, 35.65625, "+ 28", "− 20")]
+    last = len(rows) - 1
+    for v in (35, 35.25, 35.5, 35.75, 36):
+        f.line(X(v), y0 - 26, X(v), y0 + last * dy + 20, "muted", 0.8, dash=True)
+        f.text(X(v), y0 - 34, show(v), "muted", 12.5)
+    for i, (a, b, fa, fb) in enumerate(rows):
+        y = y0 + i * dy
+        f.text(28, y + 5, "start" if i == 0 else "after step " + str(i), "muted", 12.5, "start")
+        f.rect(X(a), y - 9, X(b) - X(a), 18, "path", "path", 1.4, r=4)
+        f.text(X(a) - 6, y + 5, fa, "done", 12, "end", bold=True)
+        f.text(X(b) + 6, y + 5, fb, "warn", 12, "start", bold=True)
+        if i < last:
+            m = (a + b) / 2
+            f.line(X(m), y - 9, X(m), y + 9, "ink", 1.6)
+    zero = 35.64296
+    f.line(X(zero), y0 - 14, X(zero), y0 + last * dy + 14, "active", 1.6)
+    f.text(X(zero), y0 + last * dy + 38, "the zero, 35.64…", "active", 13, bold=True)
+    f.text(28, y0 - 34, "s in cm", "muted", 12.5, "start")
+    return f
+
+
+def _mod2(bits, div):
+    """The rows of a long division with bits: [(offset, row bits)], and the remainder."""
+    b, rows = list(bits), []
+    for i in range(len(b) - len(div) + 1):
+        if b[i]:
+            rows.append((i, list(div)))
+            for j, d in enumerate(div):
+                b[i + j] ^= d
+            last = len(b) - len(div)
+            nxt = next((p for p in range(i + 1, last + 1) if b[p]), None)
+            rows.append((i + 1, b[i + 1 : nxt + len(div)] if nxt is not None else b[last + 1 :]))
+    return rows, b[-(len(div) - 1) :]
+
+
+@figure("div-crc")
+def _():
+    f = Fig(660, 520, "A long division with bits. The dividend is 100010010100000, the message 1000100101 with five zeros appended, and the divisor is 110101. In each step the divisor is written under the leading 1 of what is left, and the two rows are added bit by bit without carry: equal bits give 0, different bits give 1. There are seven such steps. What is left at the end is 00011, the remainder: these five bits are the check bits. The quotient is not written down, because it is not needed.")
+    dividend = [1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0]
+    divisor = [1, 1, 0, 1, 0, 1]
+    rows, _rem = _mod2(dividend, divisor)
+    x0, dx, y, dy = 188, 26, 66, 26
+    f.text(x0 - 32, y, "110101", "compare", 15, "end", bold=True, mono=True)
+    f.line(x0 - 20, y - 20, x0 - 20, y + 8, "ink", 1.4)
+    f.line(x0 - 20, y - 20, x0 + 15 * dx - 8, y - 20, "ink", 1.4)
+    for i, v in enumerate(dividend):
+        f.text(x0 + i * dx, y, str(v), "muted" if i >= 10 else "ink", 15, bold=True, mono=True)
+    f.brace(x0 - 8, x0 + 9 * dx + 8, y - 30, "the message", "ink", below=False)
+    f.brace(x0 + 10 * dx - 8, x0 + 14 * dx + 8, y - 30, "five zeros", "muted", below=False)
+    f.text(x0 - 32, y + 22, "the divisor", "compare", 12, "end")
+    step = 0
+    for k, (off, bits) in enumerate(rows):
+        y += dy if k % 2 == 0 else dy - 4
+        is_div = k % 2 == 0
+        if is_div:
+            step += 1
+        for j, v in enumerate(bits):
+            f.text(x0 + (off + j) * dx, y, str(v), "compare" if is_div else "ink", 15, mono=True, bold=not is_div and k == len(rows) - 1)
+        if is_div:
+            f.line(x0 + off * dx - 10, y + 7, x0 + (off + len(bits) - 1) * dx + 10, y + 7, "compare", 1.1)
+            f.text(x0 + 15 * dx + 14, y, "step " + str(step), "muted", 12, "start")
+    f.rect(x0 + 10 * dx - 12, y - 17, 5 * dx - 2, 25, "active", None, 1.6, r=6)
+    f.text(x0 + 12 * dx, y + 30, "the remainder: the five check bits", "active", 12.5, bold=True)
+    f.text(24, 150, "add without carry:", "muted", 12.5, "start")
+    f.text(24, 168, "1 + 1 = 0", "muted", 12.5, "start")
+    return f
+
+
+@figure("div-double")
+def _():
+    f = Fig(660, 300, "Two parabolas close to x = 1, for x from 0.97 to 1.03. The first, x squared minus 2 x plus 1, touches the x-axis at x = 1, a double zero. The second, x squared minus 2 x plus 0.9999, is the same curve moved down by 0.0001. It crosses the axis at 0.99 and at 1.01. A shift of one ten-thousandth in the constant term has moved the zeros by one hundredth, a hundred times as far.")
+    fmt = lambda v: "0" if abs(v) < 1e-12 else f"{v:.4f}".rstrip("0").rstrip(".")
+    ax = Axes(f, (86, 24, 520, 232), (0.97, 1.03), (-0.0002, 0.0009), grid=(0.01, 0.0002), ticks=(0.01, 0.0002), xname="x", yname="", fmt=fmt)
+    ax.plot(lambda x: (x - 1) ** 2, "path", 2.6)
+    ax.plot(lambda x: (x - 1) ** 2 - 0.0001, "compare", 2.6)
+    ax.dot(1, 0, "path")
+    ax.dot(0.99, 0, "compare")
+    ax.dot(1.01, 0, "compare")
+    f.text(ax.X(1), ax.Y(0.00078), "x² − 2x + 1: one double zero at 1", "path", 13, bold=True)
+    f.text(ax.X(1), ax.Y(0.00064), "x² − 2x + 0.9999: zeros at 0.99 and 1.01", "compare", 13, bold=True)
+    return f

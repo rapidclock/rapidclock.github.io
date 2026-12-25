@@ -737,3 +737,142 @@ def _(a):
     part = lambda m, x, count: float(sum(c * x**k for k, c in enumerate(_newton(m, count))))
     need = next(c for c in range(1, 61) if abs(part(F(60), F(3, 100), c) / 1.03**60 - 1) <= 0.01)
     a("program", [C(2, 0) * 2**4 * 1, -96, 216, -216, 81] == [16, -96, 216, -216, 81] and _newton(half, 6)[5] == F(7, 256) and [round(part(half, F(21, 100), c), 6) for c in range(2, 7)] == [1.105, 1.099487, 1.100066, 1.09999, 1.100002] and need == 6 and round(part(F(60), F(3, 100), 6), 4) == 5.8446 and round(1.03**60, 4) == 5.8916, says="6 5.8446 5.8916")
+
+
+def _pdiv(f, d):
+    """Quotient and remainder of f by d. Coefficient lists, highest power first."""
+    left = [F(x) for x in f]
+    quotient = []
+    while len(left) >= len(d):
+        term = left[0] / d[0]
+        quotient.append(term)
+        for i, x in enumerate(d):
+            left[i] -= term * x
+        left.pop(0)
+    return quotient, left
+
+
+def _sch(f, c):
+    """The bottom row of the short scheme for a division by x - c."""
+    row = [f[0]]
+    for x in f[1:]:
+        row.append(x + c * row[-1])
+    return row
+
+
+def _pmul(f, g):
+    out = [0] * (len(f) + len(g) - 1)
+    for i, x in enumerate(f):
+        for j, y in enumerate(g):
+            out[i + j] += x * y
+    return out
+
+
+def _cands(f):
+    """Every fraction that can be a zero of f."""
+    div = lambda m: [k for k in range(1, abs(m) + 1) if m % k == 0]
+    return {s * F(p, q) for p in div(f[-1]) for q in div(f[0]) for s in (1, -1)}
+
+
+def _halve(f, lo, hi, steps):
+    """Halving: the middles, the values there and the stretch that is kept."""
+    lo, hi, out = F(lo), F(hi), []
+    for _i in range(steps):
+        mid = (lo + hi) / 2
+        value = _sch(f, mid)[-1]
+        if (value > 0) == (_sch(f, hi)[-1] > 0):
+            hi = mid
+        else:
+            lo = mid
+        out.append((mid, value, lo, hi))
+    return out
+
+
+def _bitrem(bits, divisor):
+    """Remainder of a division of bit strings with 1 + 1 = 0."""
+    left = [int(b) for b in bits]
+    d = [int(b) for b in divisor]
+    for i in range(len(left) - len(d) + 1):
+        if left[i]:
+            for j, b in enumerate(d):
+                left[i + j] ^= b
+    return "".join(str(b) for b in left[-(len(d) - 1) :])
+
+
+@page(S + "polynomials-in-depth/")
+def _(a):
+    root = math.sqrt
+    val = lambda f, x: _sch(f, x)[-1]
+    par = [1, -75, 0, 54000]
+    # the opening and the steps
+    s1, s2 = (15 + root(3825)) / 2, (15 - root(3825)) / 2
+    a("parcel", val(par, 60) == 0 == 216000 - 270000 + 54000 and 60**2 * (300 - 240) == 216000 and _pdiv(par, [1, -60]) == ([1, -15, -900], [0]) and (-60) * (-900) == 54000 and 225 + 3600 == 3825 and rounds_to(s1, "38.42") and rounds_to(s2, "-23.42") and close(300 - 4 * 38.42, 146.32) and rounds_to(38.42**2 * 146.32, "215982") and close(s1**2 * (300 - 4 * s1), 216000), says=("38.42^2 \\cdot 146.32 = 215{,}982", "(s - 60)(s^2 - 15s - 900)"))
+    f2, d2 = [2, -3, 0, 1, -5], [1, -2, 3]
+    q2, r2 = _pdiv(f2, d2)
+    a("remainder", q2 == [2, 1, -4] and r2 == [-10, 7] and _pmul(d2, q2) == [2, -3, 0, 11, -12] and val(f2, 1) == -5 and val(d2, 1) == 2 and val(q2, 1) == -1 and val(r2, 1) == -3 and 2 * (-1) + (-3) == -5 and _pdiv([2, -3, 0, 1, -5], [2, 0, 0])[0] == [1, F(-3, 2), 0], says=("2x^4 - 3x^3 + 0x^2 + 11x - 12", "(x^2 - 2x + 3)(2x^2 + x - 4) + (-10x + 7)"))
+    a("scheme", _sch(par, 60) == [1, -15, -900, 0] and -75 + 60 == -15 and 60 * (-15) == -900 and 54000 + 60 * (-900) == 0 and _sch([1, 4, 0, -5], -2) == [1, 2, -4, 3] and _pdiv([1, 4, 0, -5], [1, 2]) == ([1, 2, -4], [3]) and 2 * (-4) + 3 == -5, says="x^2 + 2x - 4")
+    a("value", _sch(par, 50) == [1, -25, -1250, -8500] and 125000 - 187500 + 54000 == -8500 and 50 * 50 * 100 == 250000 and (216000 - 250000) / 4 == -8500 and (-1) ** 50 + 1 == 2 and _pdiv([1] + [0] * 49 + [1], [1, 1])[1] == [2], says="125{,}000 - 187{,}500 + 54{,}000 = -8500")
+    c5 = [2, -3, -11, 6]
+    twelve = {F(1), F(-1), F(2), F(-2), F(3), F(-3), F(6), F(-6), F(1, 2), F(-1, 2), F(3, 2), F(-3, 2)}
+    a("candidates", _cands(c5) == twelve and len(twelve) == 12 and [val(c5, x) for x in (1, -1, 2, -2)] == [-6, 12, -12, 0] and _sch(c5, -2) == [2, -7, 3, 0] and _pmul([2, -1], [1, -3]) == [2, -7, 3] and {x for x in twelve if val(c5, x) == 0} == {F(-2), F(1, 2), F(3)}, says="f(-2) = -16 - 12 + 22 + 6 = 0")
+    a("zeros", {x for x in twelve if val(c5, x) == 0} == {F(-2), F(1, 2), F(3)} and {x for x in twelve if -1 < x < 1} == {F(1, 2), F(-1, 2)} and _pmul([1, F(-1, 2), F(-1, 2)], [2]) == [2, -1, -1] and [val([1, 0, -2], x) for x in (1, -1, 2, -2)] == [-1, -1, 2, 2], says="(x + 2)(2x - 1)(x - 3)")
+    m6 = [1, -2, 2, -2, 1]
+    a("method", _cands(m6) == {1, -1} and sum(m6) == 0 and _sch(m6, 1) == [1, -1, 1, -1, 0] and _sch([1, -1, 1, -1], 1) == [1, 0, 1, 0] and _pmul(_pmul([1, -1], [1, -1]), [1, 0, 1]) == m6 and _sch(c5, F(1, 2)) == [2, -2, -12, 0] and _pmul([2, -1], [1, -1, -6]) == c5, says=("(x - 1)^2\\,(x^2 + 1)", "(2x - 1)(x^2 - x - 6)"))
+    z = [F(-2), F(1, 2), F(3)]
+    pairs = lambda r: r[0] * r[1] + r[0] * r[2] + r[1] * r[2]
+    a("vieta", sum(z) == F(3, 2) == F(3, 2) and pairs(z) == F(-11, 2) and z[0] * z[1] * z[2] == -3 and close(60 + s1 + s2, 75) and close(60 * s1 * s2, -54000) and close(s1 + s2, 15) and close(s1 * s2, -900) and 60 * 15 - 900 == 0 and F(3, 2) - (-2) - 3 == F(1, 2) and sum(x * x for x in z) == F(53, 4) == F(9, 4) + 11 and _pmul([1, -1], [1, 1, 1]) == [1, 0, 0, -1] and 1 - 4 == -3, says="\\frac{9}{4} + 11 = \\frac{53}{4}")
+    n8 = [1, 0, -2, -5]
+    h8 = _halve(n8, 2, 3, 10)
+    a("halving", [val(n8, x) for x in (1, -1, 5, -5)] == [-6, -4, 110, -120] and val(n8, 2) == -1 and val(n8, 3) == 16 and [float(m) for m, _v, _l, _h in h8[:5]] == [2.5, 2.25, 2.125, 2.0625, 2.09375] and all(rounds_to(v, t) for (_m, v, _l, _h), t in zip(h8, ["5.625", "1.891", "0.346", "-0.351", "-0.009"])) and (h8[4][2], h8[4][3]) == (F(2.09375), F(2.125)) and rounds_to((h8[4][2] + h8[4][3]) / 2, "2.109") and rounds_to((h8[4][3] - h8[4][2]) / 2, "0.016") and float(h8[9][2]) == 2.09375 and float(h8[9][3]) == 2.0947265625 and F("2.0937") < h8[9][2] and h8[9][3] < F("2.0948") and h8[9][2] < F("2.0945") < h8[9][3] and abs(val(n8, 2.0945515)) < 1e-6 and _sch(n8, 2.5) == [1, 2.5, 4.25, 5.625] and 2**10 == 1024, says=("x = 2.109 \\pm 0.016", "between 2.0937 and 2.0948"))
+    # the examples
+    e1 = [1000, 1000, 1000, -3641]
+    box = {x for x in _cands(e1) if 1 < x < F(12, 10)}
+    a("E1", val(e1, 1) == -641 and close(val(e1, 1.2), 727) and 1728 + 1440 + 1200 - 3641 == 727 and 11 * 331 == 3641 and all(331 % k for k in range(2, 19)) and len(_cands(e1)) == 128 and box == {F(11, 10)} and _sch(e1, F(11, 10)) == [1000, 2100, 3310, 0] and 2100**2 - 4 * 1000 * 3310 == -8830000 and 1331 + 1210 + 1100 == 3641 and rounds_to(641 / 6000 * 100, "10.7") and rounds_to(11 / 1.2, "9.2") and rounds_to(331 / 1.2, "276"), says=("1331 + 1210 + 1100 = 3641", "2100^2 - 4 \\cdot 1000 \\cdot 3310 = -8{,}830{,}000"))
+    e2 = [1, -3, -3, 11, -6]
+    a("E2", sum(e2) == 0 and _sch(e2, 1) == [1, -2, -5, 6, 0] and _sch([1, -2, -5, 6], 1) == [1, -1, -6, 0] and _pmul(_pmul(_pmul([1, -1], [1, -1]), [1, 2]), [1, -3]) == e2 and 1 + 1 - 2 + 3 == 3 and 1 * 1 * (-2) * 3 == -6 and [val(e2, x) for x in (-3, 0, 2, 4)] == [96, -6, -4, 54] and all((val(e2, F(k, 10)) < 0) == (-2 < F(k, 10) < 3 and k != 10) for k in range(-60, 61)), says=("(x - 1)^2\\,(x + 2)(x - 3)", "f(-3) = 96"))
+    e3 = [1, -75, 0, 50000]
+    h1, h2 = _halve(e3, 35, 36, 5), _halve(e3, 61, 62, 5)
+    true3 = sorted(x for x in [35.64296373, 61.98744736, -22.63041109])
+    a("E3", 2**4 * 5**5 == 50000 and [k for k in range(1, 75) if 50000 % k == 0] == [1, 2, 4, 5, 8, 10, 16, 20, 25, 40, 50] and 75 * 25**2 == 46875 and val(e3, 40) == -6000 and val(e3, 50) == -12500 and not any(val(e3, x) == 0 for x in _cands(e3)) and val(e3, 25) > 0 and val(e3, 35) == 1000 and val(e3, 36) == -544 and val(e3, 61) == -2094 and val(e3, 62) == 28 and all(rounds_to(v, t) for (_m, v, _l, _h), t in zip(h1, ["220.1", "-164.0", "27.6", "-68.3", "-20.4"])) and [float(m) for m, _v, _l, _h in h1] == [35.5, 35.75, 35.625, 35.6875, 35.65625] and (float(h1[4][2]), float(h1[4][3])) == (35.625, 35.65625) and rounds_to((h1[4][2] + h1[4][3]) / 2, "35.64") and (h1[4][3] - h1[4][2]) / 2 == F(1, 64) and rounds_to(1 / 64, "0.016") and all(rounds_to(v, t) for (_m, v, _l, _h), t in zip(h2, ["-1060.4", "-523.1", "-249.3", "-111.1", "-41.6"])) and [float(m) for m, _v, _l, _h in h2] == [61.5, 61.75, 61.875, 61.9375, 61.96875] and (float(h2[4][2]), float(h2[4][3])) == (61.96875, 62.0) and rounds_to((h2[4][2] + h2[4][3]) / 2, "61.98") and close(75 - 35.64 - 61.98, -22.62) and rounds_to(35.64 * 61.98 * (-22.62), "-49967") and abs(-49967 + 50000) / 50000 < 0.001 and close(300 - 4 * 35.64, 157.44) and close(300 - 4 * 61.98, 52.08) and rounds_to(35.64**2 * 157.44, "199982") and rounds_to(61.98**2 * 52.08, "200066") and all(abs(val(e3, x)) < 1e-3 for x in true3) and abs(true3[1] - 35.64) < 0.02 and abs(true3[2] - 61.98) < 0.02 and abs(199982 - 200000) < 100 and abs(200066 - 200000) < 100, says=("35.64 \\cdot 61.98 \\cdot (-22.62) = -49{,}967", "35.64^2 \\cdot 157.44 = 199{,}982", "61.98^2 \\cdot 52.08 = 200{,}066"))
+    # the problems
+    a(1, _sch([2, 3, -8, 5], -3) == [2, -3, 1, 2] and 3 * 1 + 2 == 5 and _sch([1, 0, 0, 0, -1], 1) == [1, 1, 1, 1, 0] and 2**4 - 1 == 15 == 8 + 4 + 2 + 1 and _pdiv([6, -1, -5, 4], [2, 1, -1]) == ([3, -2], [0, 2]) and 6 - 1 - 5 + 4 == 4 and _pdiv([1, 0, 2, -7], [1, 0, 1]) == ([1, 0], [1, -7]) and 1 + 2 - 7 == -4 == 2 * 1 + (1 - 7), says=("2x^2 - 3x + 1", "x^3 + x^2 + x + 1", "-4x^2 - 2x + 4"))
+    p2 = [1, -4, 0, 2, 1]
+    a(2, _sch(p2, 3) == [1, -1, -3, -7, -20] and _sch(p2, -2) == [1, -6, 12, -22, 45] and _sch(p2, 1) == [1, -3, -3, -1, 0] and _sch(p2, -1) == [1, -5, 5, -3, 4] and 81 - 108 + 6 + 1 == -20 and 16 + 32 - 4 + 1 == 45 and [val([1, -3, -3, -1], x) for x in (1, -1)] == [-6, -2], says=("1, −1, −3, −7, −20", "1, −6, 12, −22, 45", "(x - 1)(x^3 - 3x^2 - 3x - 1)"))
+    p3b, p3d, p3e = [2, 1, -13, 6], [3, -1, 3, -1], [1, 0, -1, -1]
+    a(3, _sch([1, -6, 11, -6], 1) == [1, -5, 6, 0] and _pmul(_pmul([1, -1], [1, -2]), [1, -3]) == [1, -6, 11, -6] and val(p3b, 1) == -4 and _sch(p3b, 2) == [2, 5, -3, 0] and _pmul(_pmul([1, -2], [2, -1]), [1, 3]) == p3b and 2 + F(1, 2) - 3 == F(-1, 2) and _sch([1, 0, -3, 2], 1) == [1, 1, -2, 0] and _pmul(_pmul([1, -1], [1, -1]), [1, 2]) == [1, 0, -3, 2] and val(p3d, 1) == 4 and val(p3d, -1) == -8 and _sch(p3d, F(1, 3)) == [3, 0, 3, 0] and _pmul([3, -1], [1, 0, 1]) == p3d and [val(p3e, x) for x in (1, -1, 2)] == [-1, -1, 5] and val(p3e, 1.5) == 0.875 and rounds_to(val(p3e, 1.25), "-0.297") and abs(1.3247 - 1.375) < 0.125, says=("(3x - 1)(x^2 + 1) = 3x^3 + 3x - x^2 - 1", "f(1.25) = -0.297"))
+    a(4, _sch([1, 0, -7, 6], 2) == [1, 2, -3, 0] and 8 - 14 + 6 == 0 and _pmul(_pmul([1, -2], [1, 3]), [1, -1]) == [1, 0, -7, 6] and 2 - 3 + 1 == 0 and 2 * (-3) * 1 == -6 and _sch([1, -7, 6], 2) == [1, -5, -4], says=("1, 2, −3, 0", "(x - 2)(x + 3)(x - 1)"))
+    p5, z5 = [2, -5, -4, 3], [F(-1), F(1, 2), F(3)]
+    a(5, val(p5, 1) == -4 and _sch(p5, -1) == [2, -7, 3, 0] and all(val(p5, x) == 0 for x in z5) and sum(z5) == F(5, 2) and pairs(z5) == -2 and z5[0] * z5[1] * z5[2] == F(-3, 2) and sum(x * x for x in z5) == F(41, 4) == F(25, 4) + 4 and sum(1 / x for x in z5) == F(4, 3) == F(-2) / F(-3, 2), says=("\\frac{25}{4} + 4 = \\frac{41}{4}", "= \\frac{4}{3}"))
+    t6, g6 = [1, 1, -2, -140], [1, 1, -2, -150]
+    a(6, _pmul(_pmul([1, 0], [1, 2]), [1, -1]) == [1, 1, -2, 0] and _sch(t6, 5) == [1, 6, 28, 0] and 36 - 112 == -76 and 5 * 7 * 4 == 140 and val(g6, 5) == -10 and val(g6, 6) == 90 and rounds_to(val(g6, 5.1), "-1.539") and rounds_to(val(g6, 5.2), "7.248") and rounds_to(val(g6, 5.15), "2.813") and rounds_to(5.125 * 7.125 * 4.125, "150.6") and rounds_to(5.1 * 7.1 * 4.1, "148.5") and rounds_to(5.15 * 7.15 * 4.15, "152.8") and not any(val(g6, x) == 0 for x in _cands(g6)), says=("5.125 \\cdot 7.125 \\cdot 4.125 = 150.6", "g(5.15) = 2.813"))
+    p7 = [1, -9, 24, -16]
+    a(7, sum(p7) == 0 and _sch(p7, 1) == [1, -8, 16, 0] and _pmul(_pmul([1, -1], [1, -4]), [1, -4]) == p7 and [val(p7, t) for t in range(7)] == [-16, 0, 4, 2, 0, 4, 20] and 1 + 4 + 4 == 9 and 1 * 4 * 4 == 16 and 5 * 4 == 20, says="s(t) = (t - 1)(t - 4)^2")
+    p8 = [5, -2, -2, -2]
+    c8 = [F(1), F(-1), F(2), F(-2), F(1, 5), F(-1, 5), F(2, 5), F(-2, 5)]
+    debt, interest = [1000.0], []
+    for _i in range(3):
+        interest.append(debt[-1] * 0.097)
+        debt.append(debt[-1] * 1.097 - 400)
+    a(8, _pmul([200], p8) == [1000, -400, -400, -400] and _cands(p8) == set(c8) and [float(val(p8, x)) for x in c8] == [-1, -7, 26, -46, -2.44, -1.72, -2.8, -1.84] and rounds_to(val(p8, 1.1), "0.035") and rounds_to(val(p8, 1.09), "-0.081") and rounds_to(val(p8, 1.095), "-0.023") and abs(val(p8, 1.09701)) < 1e-4 and rounds_to(debt[1], "697") and rounds_to(debt[2], "365") and abs(debt[3]) < 1 and [round(x) for x in interest] == [97, 68, 35] and 97 + 68 + 35 == 200 and 1000 + 697 + 365 == 2062 and rounds_to(200 / 2062 * 100, "9.7") and 200 / 3000 < 0.07 and close((9.5 + 10) / 2, 9.75), says=("\\frac{200}{2062} = 9.7\\%", "5x^3 - 2x^2 - 2x - 2 = 0"))
+    lists = {"A": (2.5, -1.2, 0.8), "B": (2.5, -1.2, 0.9), "C": (2.4, -1.2, 0.9)}
+    three = {k: (round(sum(v), 4), round(pairs(v), 4), round(v[0] * v[1] * v[2], 4)) for k, v in lists.items()}
+    a(9, three == {"A": (2.1, -1.96, -2.4), "B": (2.2, -1.83, -2.7), "C": (2.1, -1.8, -2.592)} and (105 / 50, -98 / 50, -120 / 50) == (2.1, -1.96, -2.4) and all(abs(val([50, -105, -98, 120], x)) < 1e-9 for x in lists["A"]) and -12 / (2 * (-3)) == 2 and _pmul(_pmul([1, -2], [1, -2]), [1, 3]) == [1, -1, -8, 12] and 2 + 2 - 3 == 1 and 4 - 6 - 6 == -8, says=("x^3 - x^2 - 8x + 12", "−2.592"))
+    q10 = lambda x: x * x - 2 * x + 0.9999
+    a(10, close(q10(0.99), 0, abs_=1e-12) and close(q10(1.01), 0, abs_=1e-12) and close(0.01 / 0.0001, 100) and close(9 - 4 * 1.9999, 1.0004) and close(1.0002**2, 1.00040004) and rounds_to((3 + root(1.0004)) / 2, "2.0001") and rounds_to((3 - root(1.0004)) / 2, "0.9999") and close(0.9025 - 1.9 + 0.9999, 0.0024) and close(1.1025 - 2.1 + 0.9999, 0.0024) and close(q10(0.95), 0.0024) and close(q10(1.05), 0.0024) and close(root(0.0001), 0.01) and close(0.99 * 1.01, 0.9999) and rounds_to(2.0001 * 0.9999, "1.9999") and close(1.01 - 0.99, 0.02), says=("1.0002^2 = 1.00040004", "0.99 \\cdot 1.01 = 0.9999"))
+    x11 = root(2) + root(3)
+    phi = (1 + root(5)) / 2
+    a(11, [val([1, 0, 0, -5], x) for x in (1, -1, 5, -5)] == [-4, -6, 120, -130] and close(phi**2, phi + 1) and [val([1, -1, -1], x) for x in (1, -1)] == [-1, 1] and close(x11**2, 5 + 2 * root(6)) and close((x11**2 - 5) ** 2, 24) and abs(val([1, 0, -10, 0, 1], x11)) < 1e-9 and [val([1, 0, -10, 0, 1], x) for x in (1, -1)] == [-8, -8] and rounds_to(x11, "3.1463") and rounds_to(x11**2, "9.899") and rounds_to(x11**4, "97.99") and close(97.99 - 98.99 + 1, 0, abs_=1e-9), says=("x^4 - 10x^2 + 1 = 0", "97.99 - 98.99 + 1 = 0"))
+    big = [1] + [0] * 100
+    a(12, _pdiv(big, [1, -1])[1] == [1] and _pdiv(big, [1, 1])[1] == [1] and _pdiv(big, [1, 0, -1])[1] == [0, 1] and _pdiv([1] + [0] * 101, [1, 0, -1])[1] == [1, 0] and _pdiv(big, [1, -3, 2])[1] == [2**100 - 1, 2 - 2**100] and _pmul([1, -1], [1, -2]) == [1, -3, 2] and _pdiv([1, 0, 0, 0], [1, -3, 2]) == ([1, 3], [7, -6]) and (2**100 - 1) + (2 - 2**100) == 1 and 2 * (2**100 - 1) + 2 - 2**100 == 2**100, says=("7x - 6", "a = 2^{100} - 1"))
+    a(13, _sch([1, 0, 0, 0, -16], 2) == [1, 2, 4, 8, 0] and all(_sch([1] + [0] * (k - 1) + [-(c**k)], c) == [c**i for i in range(k)] + [0] for k in range(1, 9) for c in (2, -3, F(1, 2))) and all(sum(c ** (k - 1) for _i in range(k)) == k * c ** (k - 1) for k in range(1, 9) for c in (2, 5)) and all((val([1] + [0] * (k - 1) + [3**k], -3) == 0) == (k % 2 == 1) for k in range(1, 10)) and _sch([1, 0, 0, 8], -2) == [1, -2, 4, 0] and 81 - 16 == 65 == 27 + 18 + 12 + 8 and 27 + 8 == 35 == 5 * (9 - 6 + 4), says=("1, 2, 4, 8, 0", "x^3 + 8 = (x + 2)(x^2 - 2x + 4)"))
+    # the paper and the program
+    bits = lambda powers, top: "".join("1" if k in powers else "0" for k in range(top, -1, -1))
+    G, P = {0, 2, 5, 9}, "110101"
+    shifted = {k + 5 for k in G}
+    code = shifted | {0, 1}
+    err = {3, 6, 7}
+    recv = code ^ err
+    low = lambda powers, top: "".join("1" if k in powers else "0" for k in range(top + 1))
+    missed = [k for k in range(1, 2**15) if _bitrem(format(k, "015b"), P) == "00000"]
+    a("paper", low(G, 9) == "1010010001" and bits(shifted, 14) == "100010010100000" and bits({5, 4, 2, 0}, 5) == P and _bitrem(bits(shifted, 14), P) == "00011" and low(code, 14) == "110001010010001" and len(code) == 6 and _bitrem(bits(code, 14), P) == "00000" and bits(err, 7) == "11001000" and _bitrem(bits(err, 7), P) == "11100" == _bitrem(bits(recv, 14), P) and recv == {0, 1, 3, 5, 6, 10, 14} and len(recv) == 7 and int("110010", 2) ^ int("110101", 2) == int("000111", 2) and all(k.bit_count() % 2 == 0 for k in missed) and 15 - 10 == 5, says=("110001010010001", "100010010100000", "X^4 + X^3 + X^2"))
+    a("program", _pdiv(par, [1, -60]) == ([1, -15, -900], [0]) and _bitrem("1000100101" + "00000", P) == "00011" and _bitrem("1000100101" + "00011", P) == "00000" and len(missed) == 1023 == 2**10 - 1 and 2**15 - 1 == 32767 and min(k.bit_count() for k in missed) == 4 and format(min(k for k in missed if k.bit_count() == 4), "015b") == "000000000110101" and rounds_to(32767 / 1023, "32"), says=("1023 of 32767", "000000000110101"))

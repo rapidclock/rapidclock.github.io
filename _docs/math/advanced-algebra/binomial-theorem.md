@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/induction/
   - /math/algebra-refresher/expressions/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/polynomials-in-depth/
 ---
 
 ## The problem
