@@ -108,7 +108,7 @@ Four sets of numbers have fixed names, written in a letter with a double stroke.
 
 {% include figure.html name="sets-numbers" caption="Each set of numbers lies inside the next. The numbers shown are in the box where they first appear." %}
 
-Each lies inside the next: $$\mathbb{N} \subseteq \mathbb{Z} \subseteq \mathbb{Q} \subseteq \mathbb{R}$$. Every integer is a fraction with denominator 1, and every fraction is a point of the line. The real numbers that are not fractions, such as $$\sqrt{2}$$ and $$\pi$$, are called **irrational**. That $$\sqrt{2}$$ really is not a fraction is proved in [lesson 2.7](/math/reading-and-reasoning/). A fifth set, the complex numbers $$\mathbb{C}$$, is the subject of Stage 7.
+Each lies inside the next: $$\mathbb{N} \subseteq \mathbb{Z} \subseteq \mathbb{Q} \subseteq \mathbb{R}$$. Every integer is a fraction with denominator 1, and every fraction is a point of the line. The real numbers that are not fractions, such as $$\sqrt{2}$$ and $$\pi$$, are called **irrational**. That $$\sqrt{2}$$ really is not a fraction is proved in [lesson 2.7](/math/reading-and-reasoning/contradiction-and-contrapositive/). A fifth set, the complex numbers $$\mathbb{C}$$, is the subject of Stage 7.
 
 One warning. **Authors disagree about whether 0 belongs to the natural numbers.** In this track $$\mathbb{N}$$ starts at 1, and $$\mathbb{N}_0$$ means "with 0". Many texts, above all in computer science, start $$\mathbb{N}$$ at 0. When it matters, look for the place where the text says which.
 

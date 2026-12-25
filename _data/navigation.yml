@@ -869,6 +869,10 @@
       url: /math/reading-and-reasoning/statements/
     - title: "For All, There Exists"
       url: /math/reading-and-reasoning/quantifiers/
+    - title: "Definitions, Theorems and Proofs"
+      url: /math/reading-and-reasoning/definitions-theorems-proofs/
+    - title: Direct Proof and Counterexample
+      url: /math/reading-and-reasoning/direct-proof-and-counterexample/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

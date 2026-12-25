@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/reading-and-reasoning/statements/
 next:
-  - /math/reading-and-reasoning/
+  - /math/reading-and-reasoning/definitions-theorems-proofs/
 ---
 
 ## The problem
@@ -51,7 +51,7 @@ Read: "for all x in D, P of x". The sign $$\forall$$ is an A turned upside down,
 - $$\forall x \in \mathbb{R}:\ x^2 \ge 0$$ is true. No real number has a negative square.
 - $$\forall x \in \mathbb{R}:\ x^2 > 0$$ is false. It fails for $$x = 0$$.
 
-The second line shows how a "for all" dies. **One element for which P fails is enough.** Such an element is called a **counterexample**. To *prove* a "for all", examples are never enough when D is infinite: a million cases that work say nothing about the next one. That takes an argument, and [lesson 2.6](/math/reading-and-reasoning/) shows how.
+The second line shows how a "for all" dies. **One element for which P fails is enough.** Such an element is called a **counterexample**. To *prove* a "for all", examples are never enough when D is infinite: a million cases that work say nothing about the next one. That takes an argument, and [lesson 2.6](/math/reading-and-reasoning/direct-proof-and-counterexample/) shows how.
 
 ### Step 3: There exists
 

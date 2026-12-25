@@ -233,3 +233,109 @@ def quantifiers(a):
     a("p12", all(read[s] for s in read) and all({"K", "L"} - read[s] for s in read) and not any(not read[s] for s in read))
     a(13, all(False for _ in []) is True and any(True for _ in []) is False, says="(a) true, (b) false, (c) true and worthless")
     a("paper", all(5 * k + 20 <= 6 * k for k in range(20, 5000)) and not 5 * 19 + 20 <= 6 * 19 and all(5 * k + 20 <= 25 * k for k in range(1, 5000)) and all(max(n0, C + 1) ** 2 > C * max(n0, C + 1) for C in (1, 10, 1000) for n0 in (1, 50, 10**6)))
+
+
+def is_prime(n: int) -> bool:
+    return n > 1 and all(n % d for d in range(2, math.isqrt(n) + 1))
+
+
+def proper_divisor_sum(n: int) -> int:
+    return sum(d for d in range(1, n) if n % d == 0)
+
+
+def squarefree(n: int) -> bool:
+    return not any(n % (d * d) == 0 for d in range(2, math.isqrt(n) + 1))
+
+
+@page(S + "definitions-theorems-proofs/")
+def proofs_reading(a):
+    a("globe", 3 * 90 == 270)
+    values = [k * k + k + 41 for k in range(41)]
+    a("step4", values[:10] == [41, 43, 47, 53, 61, 71, 83, 97, 113, 131] and all(is_prime(v) for v in values[:40]) and values[40] == 1681 == 41 * 41 and not is_prime(1681), says="1681 = 41 \\times 41")
+    a("step5", all(((2 * k) ** 2) == 2 * (2 * k * k) for k in range(-50, 50)))
+    a("E1", [proper_divisor_sum(n) for n in (6, 12, 28, 1, 7)] == [6, 16, 28, 0, 1] and not any(proper_divisor_sum(p) == p for p in range(2, 2000) if is_prime(p)), says="6 and 28 are perfect. 12, 1 and 7 are not.")
+    a("E2", close(2.4**2, 5.76) and close(3.2**2, 10.24) and close(2.4**2 + 3.2**2, 16.0) and close(4.1**2, 16.81) and close(0.8 * 3, 2.4) and close(0.8 * 4, 3.2) and close(0.8 * 5, 4.0), says=["5.76 + 10.24 = 16.00", "4.1^2 = 16.81"])
+    x = y = 3
+    lines = [x == y, x * x == x * y, x * x - y * y == x * y - y * y, (x - y) * (x + y) == y * (x - y), x + y == y]
+    a("E3", lines == [True, True, True, True, False] and (x - y) == 0 and (x * x, x * y, 0 * 6, 3 * 0, x + y) == (9, 9, 0, 0, 6), says="**Answer:** line 5")
+    a(1, 0 == 2 * 0 and -7 == 2 * (-4) + 1 and 2 * (-3) + 1 == -5 and 10**6 + 1 == 2 * 500_000 + 1 and -10 == 2 * (-5), says="even, odd, odd, neither, even")
+    a(2, [squarefree(n) for n in (10, 12, 30, 49, 1, 97)] == [True, False, True, False, True, True] and is_prime(97), says="10, 30, 1 and 97 are squarefree")
+    a(3, F(1, -1) + F(-1, 1) == -2 and F(2, 3) + F(3, 2) == F(13, 6) and rounds_to(13 / 6, "2.17") and all(F(p, q) + F(q, p) >= 2 for p in range(1, 30) for q in range(1, 30)), says="\\frac{13}{6} \\approx 2.17")
+    a.words(4)
+    mersenne = [2**n - 1 for n in (2, 3, 5, 7, 11)]
+    a(5, mersenne == [3, 7, 31, 127, 2047] and [is_prime(m) for m in mersenne] == [True, True, True, True, False] and 23 * 89 == 2047 and 23 * 90 - 23 == 2047, says="2047 = 23 \\times 89")
+    a(6, [(p * p < q * q) for p, q in ((3, 5), (-5, 3), (-2, 3), (0.5, 0.6))] == [True, False, True, True] and close(0.5**2, 0.25) and close(0.6**2, 0.36), says="false in (b) and true in (c)")
+
+    def search(items, target):
+        lo, hi = 0, len(items) - 1
+        while lo <= hi:
+            mid = (lo + hi) // 2  # the left one of two middle elements
+            if items[mid] == target:
+                return mid + 1
+            if target > items[mid]:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return "absent"
+
+    unsorted = [3, 9, 4, 12, 7]
+    a(7, search(unsorted, 4) == 3 and search(unsorted, 9) == "absent" and unsorted.index(9) + 1 == 2 and sorted(unsorted) == [3, 4, 7, 9, 12] and search(sorted(unsorted), 9) == 4, says="(a) found, at position 3. (b) \"absent\", which is wrong")
+    a(8, 80**2 + 200**2 == 46_400 and rounds_to(math.sqrt(46_400), "215.4"), says="\\sqrt{46{,}400} \\approx 215.4")
+    a(9, [(k - 2) * 180 for k in (3, 4, 5)] == [180, 360, 540] and 4 * 90 == 360, says="(a) 360°, (b) 540°, (c) $$(n - 2) \\times 180°$$")
+    half9 = F(9, 2)
+    a(10, 16 - 36 == 25 - 45 == -20 and 16 - 36 + F(81, 4) == F(1, 4) == 25 - 45 + F(81, 4) and (4 - half9) ** 2 == (5 - half9) ** 2 == F(1, 4) and 4 - half9 == -F(1, 2) and 5 - half9 == F(1, 2), says="**Answer:** line 5")
+    a(11, 2 * 2 * 3 == 12 == 1 * 2 * 2 * 3, says="2 \\times 2 \\times 3")
+    a(12, math.sqrt((-3) ** 2) == 3 and F(1, -2) < F(1, 3) and F(1, 2) > F(1, 3) and -F(1, 3) > -F(1, 2), says="(a) $$x \\neq 0$$, (b) $$x \\ge 0$$, (c) a and b have the same sign")
+    a(13, 0 == 5 * 0 and all(False for _ in []) is True, says="yes, yes, yes, no")
+    a("paper", 180 - 50 - 60 == 70 and 180 - 70 == 110 == 50 + 60)
+    fermat = [2 ** (2**k) + 1 for k in range(6)]
+    first = next(k for k in range(1000) if not is_prime(k * k + k + 41))
+    a("code", first == 40 and fermat[:5] == [3, 5, 17, 257, 65537] and all(is_prime(f) for f in fermat[:5]) and fermat[5] == 4294967297 == 641 * 6_700_417 and min(d for d in range(2, 1000) if fermat[5] % d == 0) == 641, says=["`40 1681`", "`5 4294967297 641`"])
+
+
+def divides(p: int, q: int) -> bool:
+    return q % p == 0
+
+
+@page(S + "direct-proof-and-counterexample/")
+def direct_proof(a):
+    regions = [1 + math.comb(k, 2) + math.comb(k, 4) for k in range(1, 7)]
+    a("circle", regions == [1, 2, 4, 8, 16, 31] and math.comb(6, 2) == 15 and 2**5 == 32)
+    R = range(-40, 41)
+    odd = [k for k in R if k % 2]
+    a("step1", F(1, 2) ** 2 == F(1, 4) < F(1, 2) and all(F(k, 7) ** 2 >= F(k, 7) for k in range(7, 200)))
+    a("step3", all((m + k) % 2 == 0 for m in odd for k in odd))
+    a("step5", divides(3, 12) and not divides(5, 12) and close(12 / 5, 2.4) and divides(7, 0) and divides(4, 12) and divides(12, 600) and divides(4, 600) and all(divides(p, r) for p in range(1, 30) for q in range(1, 200) for r in range(q, 400, q) if divides(p, q)))
+    a("step6", all((k * k + k) % 2 == 0 for k in R) and all((2 * k) ** 2 + 2 * k == 2 * (2 * k * k + k) and (2 * k + 1) ** 2 + 2 * k + 1 == 2 * (2 * k * k + 3 * k + 1) for k in R))
+    a("step7", 6 * (-2) + 15 * 1 == 3 and not any(6 * x + 15 * y == 1 for x in R for y in R))
+    a("why", 7 + 11 == 2 * (3 + 5 + 1) == 18)
+    a("E1", 4187 * 2963 == 12_406_081 and (7 * 3) % 10 == 1 and 23 * 14 == 10 * (20 + 8 + 3) + 12 == 322 and all((m * k) % 10 == ((m % 10) * (k % 10)) % 10 for m in range(0, 300, 7) for k in range(0, 300, 11)), says=["4{,}187 \\times 2{,}963 = 12{,}406{,}081", "10\\,(10ab + as + br) + rs"])
+    totals = sorted({6 * x + 15 * y for x in range(40) for y in range(20)})
+    a("E2", all(divides(3, 6 * x + 15 * y) for x in R for y in R) and 200 == 3 * 66 + 2 and 200 not in totals and 6 * 31 + 15 == 201 and 9 not in totals and totals[:6] == [0, 6, 12, 15, 18, 21] and 6 * 4 + 15 * 2 == 54 == 3 * 18, says=["200 = 3 \\times 66 + 2", "186 = 6 \\times 31"])
+    a("E3", 1 + 2 + 3 + 4 == 10 and all((4 * k + 6) % 4 == 2 for k in R) and -2 - 1 + 0 + 1 == -2 == 4 * (-1) + 2, says="always leaves the remainder 2 on division by 4")
+    a(1, not 0 > 0 and not -2 > -1 and divides(4, 2 * 2) and not divides(4, 2) and -3 < 2 and not 9 < 4 and [k for k in range(1, 12) if not 2**k > k * k] == [2, 3, 4], says="(e) $$n = 2$$")
+    a(2, all((m + k) % 2 == 1 for m in R if m % 2 == 0 for k in odd) and 2 * (5 + 3) + 1 == 17, says="2\\,(j + k) + 1")
+    a(3, 700 - 21 == 679 == 7 * 97 and 100 - 3 == 97, says="679 = 7 \\times 97")
+    a(4, 2 * 4 == 8 and math.isqrt(8) ** 2 != 8 and all(divides(4, m * k) for m in R if m % 2 == 0 for k in R if k % 2 == 0), says="divisible by 4")
+    a(5, all((k * k + 5 * k + 1) % 2 == 1 for k in R) and 4 + 10 + 1 == 15 and 9 + 15 + 1 == 25 and 1 - 5 + 1 == -3, says="2\\,(2k^2 + 7k + 3) + 1")
+    a(6, all(divides(5, 5 * k + 10) for k in R) and divides(4, 2 * 2) and not divides(4, 2) and all(divides(16, (4 * k) ** 2) for k in R) and all(k * k >= k for k in R) and 3 + 4 + 5 + 6 + 7 == 25 and 144 == 16 * 9, says="(a) true, (b) false with $$n = 2$$, (c) true, (d) depends on the domain")
+    swaps = sorted({tuple(sorted((p, q))) for p in range(10) for q in range(10) if abs(9 * (p - q)) == 63})
+    a(7, all((10 * p + q) - (10 * q + p) == 9 * (p - q) for p in range(10) for q in range(10)) and swaps == [(0, 7), (1, 8), (2, 9)] and 74 - 47 == 27 and 81 - 18 == 63, says="0 and 7, 1 and 8, or 2 and 9")
+    a(8, all(divides(9, k - sum(map(int, str(k)))) for k in range(100, 1000)) and all(divides(3, k) == divides(3, sum(map(int, str(k)))) for k in range(100, 1000)) and 852 == 3 * 284 and 853 % 3 == 1, says="852 = 3 \\times 284")
+    a(9, close(0.02 * 900 + 0.06 * 100, 24) and close(24 / 1000, 0.024) and close((0.02 * 500 + 0.06 * 500) / 1000, 0.04), says="which gives 2.4%")
+    a(10, all(F(k, 7) + F(7, k) >= 2 for k in range(1, 100)) and close(4 + 1 / 4, 4.25) and -1 + 1 / -1 == -2, says="In the division by x")
+    a(11, all((k * k + 1) % 3 != 0 for k in R) and [(k * k + 1) % 3 for k in (3, 4, 5)] == [1, 2, 2] and (17, 26, 37) == (3 * 5 + 2, 3 * 8 + 2, 3 * 12 + 1), says="the remainders are 1, 2 and 2")
+    a(12, all((k * k) % 8 == 1 for k in odd) and 1_000_003 == 8 * 125_000 + 3 and math.isqrt(1_000_003) ** 2 != 1_000_003 and (49, 121, 25) == (8 * 6 + 1, 8 * 15 + 1, 8 * 3 + 1), says="8 \\times 125{,}000 + 3")
+    a(13, 41**2 + 41 + 41 == 41 * 43 == 1763 and all(c * c + c + c == c * (c + 2) for c in range(2, 100)), says="41 \\times 43")
+    powers = [27**5, 84**5, 110**5, 133**5]
+    a(
+        "paper",
+        powers == [14_348_907, 4_182_119_424, 16_105_100_000, 41_615_795_893]
+        and sum(powers) == 61_917_364_224 == 144**5
+        and [d**5 for d in range(10)] == [0, 1, 32, 243, 1024, 3125, 7776, 16807, 32768, 59049]
+        and all(d**5 % 10 == d for d in range(10))
+        and 11**5 == 161_051
+        and 95_800**4 + 217_519**4 + 414_560**4 == 422_481**4,
+        says=["61{,}917{,}364{,}224 = 144^5", "95{,}800^4 + 217{,}519^4 + 414{,}560^4 = 422{,}481^4"],
+    )
+    a("code", all(k**5 % 10 == k % 10 for k in range(10_000)), says="`(27, 84, 110, 133, 144)`")

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 
 from . import Axes, Fig, figure, n, show  # noqa: F401
@@ -299,4 +300,138 @@ def _():
 
     grid(110, 58, {(0, 0), (1, 1), (2, 2), (3, 0)}, "Ana: for every test, some machine", "a cross in every row")
     grid(430, 58, {(i, 1) for i in range(4)}, "Ben: some machine, for every test", "one column full of crosses", column=1)
+    return f
+
+
+# -- definitions, theorems, proofs -------------------------------------------
+
+
+@figure("proofs-sphere-triangle")
+def _():
+    f = Fig(660, 300, "A globe, tilted so that the North Pole is visible. A triangle runs from the Pole down one line of longitude to the equator, along the equator for a quarter of the way round, and up another line of longitude back to the Pole. Each of its three corners is marked 90 degrees.")
+    cx, cy, R, tilt = 330, 150, 132, math.radians(24)
+
+    def at(lat, lon):
+        la, lo = math.radians(lat), math.radians(lon)
+        x, y, z = math.cos(la) * math.sin(lo), math.sin(la), math.cos(la) * math.cos(lo)
+        y2, z2 = y * math.cos(tilt) - z * math.sin(tilt), y * math.sin(tilt) + z * math.cos(tilt)
+        return (cx + R * x, cy - R * y2), z2
+
+    f.circle(cx, cy, R, "muted", "muted", 1.5)
+    # the equator: the part at the back is dashed
+    front = [at(0, lo)[0] for lo in range(-90, 91, 3)]
+    back = [at(0, lo)[0] for lo in range(90, 271, 3)]
+    f.poly(back, "muted", None, 1.2, dash=True)
+    f.poly(front, "muted", None, 1.5)
+    for lon in (-75, 15, 105):  # a few more lines of longitude, faint
+        f.poly([at(la, lon)[0] for la in range(-90, 91, 3) if at(la, lon)[1] > 0], "muted", None, 0.8)
+    w, e = -30, 60
+    side1 = [at(la, w)[0] for la in range(90, -1, -3)]
+    side2 = [at(0, lo)[0] for lo in range(w, e + 1, 3)]
+    side3 = [at(la, e)[0] for la in range(0, 91, 3)]
+    f.poly(side1 + side2 + side3, "path", "active", 2.6, closed=True)
+    d = 8
+    for corner in ([(d, w), (d, w + d), (0, w + d)], [(d, e), (d, e - d), (0, e - d)], [(90 - d, w), (90 - 1.4 * d, (w + e) / 2), (90 - d, e)]):
+        f.poly([at(*p)[0] for p in corner], "ink", None, 1.3)
+    pole, a, b = at(90, 0)[0], at(0, w)[0], at(0, e)[0]
+    f.dot(*pole, "path", 4)
+    f.dot(*a, "path", 4)
+    f.dot(*b, "path", 4)
+    f.text(pole[0], pole[1] - 16, "North Pole", "ink", 13)
+    f.text(pole[0] + 4, pole[1] + 34, "90°", "ink", 13)
+    f.text(a[0] + 26, a[1] - 22, "90°", "ink", 13)
+    f.text(b[0] - 24, b[1] - 20, "90°", "ink", 13)
+    f.text(cx - R - 12, at(0, -90)[0][1] + 18, "equator", "muted", 13, "end")
+    m1, m3 = at(42, w)[0], at(42, e)[0]
+    f.text(m1[0] - 12, m1[1] + 4, "south", "path", 12.5, "end")
+    f.text((a[0] + b[0]) / 2 + 8, (a[1] + b[1]) / 2 + 30, "a quarter of the way round", "path", 12.5)
+    f.text(m3[0] + 12, m3[1] + 4, "north", "path", 12.5, "start")
+    return f
+
+
+@figure("proofs-triangle-parallel")
+def _():
+    f = Fig(660, 262, "A triangle with corners A and B at the bottom and C at the top, with angles alpha, beta and gamma. A line through C is parallel to the side A B. At C, on the left between that line and the side to A, is a second angle alpha. On the right, between the line and the side to B, is a second angle beta. Alpha, gamma and beta at C lie along the straight line.")
+    A, B, C = (130, 216), (480, 216), (350, 76)
+    al = math.degrees(math.atan2(A[1] - C[1], C[0] - A[0]))  # direction A to C
+    be = 180 - math.degrees(math.atan2(B[1] - C[1], B[0] - C[0]))  # direction B to C
+    f.arc(A[0], A[1], 40, 0, al, "path", 2, fill="path")
+    f.arc(B[0], B[1], 40, be, 180, "done", 2, fill="done")
+    f.arc(C[0], C[1], 44, 180, 180 + al, "path", 2, fill="path")
+    f.arc(C[0], C[1], 44, 180 + al, 180 + be, "active", 2, fill="active")
+    f.arc(C[0], C[1], 44, 180 + be, 360, "done", 2, fill="done")
+    f.line(90, C[1], 600, C[1], "ink", 1.5, dash=True)
+    f.poly([A, B, C], "ink", None, 2.2, closed=True)
+    for (x, y), name, dx, dy in ((A, "A", -16, 8), (B, "B", 16, 8), (C, "C", 0, -16)):
+        f.dot(x, y, "ink", 3.5)
+        f.text(x + dx, y + dy, name, "ink", 15, bold=True)
+    f.text(A[0] + 58, A[1] - 13, "α", "path", 17, bold=True)
+    f.text(B[0] - 54, B[1] - 16, "β", "done", 17, bold=True)
+    f.text(C[0] - 62, C[1] + 15, "α", "path", 17, bold=True)
+    f.text(C[0] - 8, C[1] + 60, "γ", "active", 17, bold=True)
+    f.text(C[0] + 62, C[1] + 21, "β", "done", 17, bold=True)
+    f.text(596, C[1] - 14, "parallel to AB", "muted", 13, "end")
+    f.text((A[0] + B[0]) / 2, A[1] + 26, "α + γ + β fill one side of the straight line at C", "ink", 13)
+    return f
+
+
+# -- direct proof and counterexample -----------------------------------------
+
+
+def circle_points(cx, cy, r, angles):
+    return [(cx + r * math.cos(math.radians(t)), cy - r * math.sin(math.radians(t))) for t in angles]
+
+
+def chord_regions(points, cx, cy, r, grid=260):
+    """The middle of every region that the chords between the points cut a disc into."""
+    chords = list(itertools.combinations(points, 2))
+    groups = {}
+    for i in range(grid):
+        for j in range(grid):
+            x = cx - r + 2 * r * (i + 0.5) / grid
+            y = cy - r + 2 * r * (j + 0.5) / grid
+            if (x - cx) ** 2 + (y - cy) ** 2 >= r * r:
+                continue
+            key = tuple((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]) > 0 for p, q in chords)
+            g = groups.setdefault(key, [0, 0.0, 0.0])
+            g[0] += 1
+            g[1] += x
+            g[2] += y
+    middles = [(sx / n, sy / n) for n, sx, sy in groups.values()]
+    return sorted(middles, key=lambda m: (round(m[1] / 26), m[0]))
+
+
+@figure("proofs-circle-pattern")
+def _():
+    f = Fig(660, 176, "Five circles. On the first there is 1 point and the disc is 1 region. With 2 points joined by a line there are 2 regions, with 3 points 4 regions, with 4 points 8 regions and with 5 points 16 regions.")
+    counts = [1, 2, 4, 8, 16]
+    for i, count in enumerate(counts):
+        n, cx, cy, r = i + 1, 70 + i * 130, 66, 50
+        f.circle(cx, cy, r, "ink", "active", 1.8)
+        pts = circle_points(cx, cy, r, [90 + 360 * k / n for k in range(n)])
+        for p, q in itertools.combinations(pts, 2):
+            f.line(p[0], p[1], q[0], q[1], "ink", 1.3)
+        for p in pts:
+            f.dot(p[0], p[1], "path", 4)
+        f.text(cx, 144, str(count), "ink", 19, bold=True)
+        f.text(cx, 164, "1 point" if n == 1 else f"{n} points", "muted", 12.5)
+    return f
+
+
+@figure("proofs-circle-six")
+def _():
+    f = Fig(660, 310, "A circle with 6 points, each joined to every other by a straight line: 15 lines. The regions are numbered from 1 to 31.")
+    cx, cy, r = 200, 155, 138
+    f.circle(cx, cy, r, "ink", "active", 1.8)
+    pts = circle_points(cx, cy, r, [87, 6, -39, -108, -155, 141])
+    for p, q in itertools.combinations(pts, 2):
+        f.line(p[0], p[1], q[0], q[1], "ink", 1.2)
+    for p in pts:
+        f.dot(p[0], p[1], "path", 4.5)
+    for number, (x, y) in enumerate(chord_regions(pts, cx, cy, r), start=1):
+        f.text(x, y + 3.5, str(number), "path", 10.5, bold=True)
+    f.text(400, 112, "6 points", "ink", 15, "start", bold=True)
+    f.text(400, 138, "15 lines", "ink", 15, "start")
+    f.text(400, 172, "31 regions,", "warn", 19, "start", bold=True)
+    f.text(400, 196, "and not 32", "warn", 15, "start")
     return f
