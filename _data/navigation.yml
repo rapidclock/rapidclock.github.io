@@ -918,6 +918,11 @@
       url: /math/functions/mixed-practice/
     - title: "Paper Lab: Hubble"
       url: /math/functions/paper-lab/
+  - title: "4 Exponentials and Logarithms"
+    url: /math/exponentials-and-logarithms/
+    children:
+    - title: Exponential Growth and Decay
+      url: /math/exponentials-and-logarithms/exponential-growth-and-decay/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

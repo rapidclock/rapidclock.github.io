@@ -1,0 +1,12 @@
+---
+title: "Stage 4: Exponentials, Logarithms and Power Laws"
+layout: section
+permalink: /math/exponentials-and-logarithms/
+description: "Change by a constant factor, and the tools for it: exponential growth and decay, the number e, logarithms and their laws, equations with the unknown in an exponent, power laws, and the log scales on which papers draw all of them."
+---
+
+Stage 3 ended with a way to choose a family of functions from data: equal steps in the input, and then a look at differences and ratios. Constant differences meant a line. Constant ratios meant an exponential, and that family was only named there. This stage is about it, about its inverse, the logarithm, and about the power laws that are so often mistaken for it.
+
+The stage opens with [Exponential Growth and Decay](/math/exponentials-and-logarithms/exponential-growth-and-decay/): what it means that a quantity is multiplied by the same factor in every equal step, why half of a half-life does not remove a quarter, and why "half gone in 8 days" never means "all gone in 16".
+
+The stage needs [Stage 3](/math/functions/), above all inverse functions and the reading of graphs, and the rules for powers from [Stage 1](/math/algebra-refresher/powers-roots-scientific-notation/).
