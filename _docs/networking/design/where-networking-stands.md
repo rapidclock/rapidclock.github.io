@@ -116,7 +116,21 @@ Satellites used to be 36,000 km up, and a ping took more than half a second. The
 
 ### Inside the machine
 
-Here, much has already been settled. With **eBPF** you can load small, checked programs into the running Linux kernel. They can look at every packet, count it, redirect it or throw it away, without a new kernel and without a restart. Many container networks and load balancers are built this way, and so are good diagnostic tools (`bpftrace`, `pwru`). In the case of a fault, this means: `nft list ruleset` may be empty, and *still* somebody is throwing packets away. Look with `bpftool net` too.
+Here, much has already been settled. With **eBPF** you can load small, checked programs into the running Linux kernel. They can look at every packet, count it, redirect it or throw it away, without a new kernel and without a restart. Many container networks and load balancers are built this way, and so are good diagnostic tools (`bpftrace`, `pwru`). In the case of a fault, this means: `nft list ruleset` may be empty, and *still* somebody is throwing packets away. This is what it looks like. On `web`, a program of five lines was loaded that swallows everything that arrives:
+
+```text
+laptop$ ping -c 1 -W 1 192.0.2.80 | grep loss
+1 packets transmitted, 0 received, 100% packet loss, time 1ms
+web$ nft list ruleset
+web$ tcpdump -n -i eth0 -c 2
+0 packets captured
+web$ ip link show dev eth0
+24: eth0@if23: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 xdpgeneric qdisc noqueue state UP
+    link/ether 02:00:00:00:02:80 brd ff:ff:ff:ff:ff:ff link-netns sw3
+    prog/xdp id 156 name swallow tag 57cd311f2e27366b jited
+```
+
+There are no rules, and even `tcpdump` sees nothing, because this program sits *before* it. Everything says "nothing arrives here", and you would look for the fault outside. The proof stands in the last line of `ip link show`: `prog/xdp`, and the program's name. `ip link set eth0 xdpgeneric off` takes it off the card, and the ping works again. (If the first line says `xdp` and not `xdpgeneric`, write `xdp off`.) But first find out who has put it there. Usually it is the software of your container network or your protection against floods, and it will put it back. `sudo bpftool net` lists all such programs on a machine.
 
 And the network card is becoming a computer of its own (**SmartNIC** or **DPU**), with its own processor and its own Linux. In large clouds, the firewall and the virtual network run there. The server does not even notice them.
 
@@ -126,7 +140,7 @@ Numbers in a text are somebody else's numbers. You can measure most of this from
 
 | Question | Command | What to look for |
 | --- | --- | --- |
-| Do I reach it over IPv6 at all? | `curl -6 -sI https://SITE` | An answer, or `Could not resolve host` (it has no IPv6 address), or `Network is unreachable` (*you* have none) |
+| Do I reach it over IPv6 at all? | `curl -6 -sSI https://SITE` | An answer, or `Could not resolve host` (it has no IPv6 address), or `Failed to connect ... Couldn't connect to server` at once (*you* have none. `ip -6 route` shows no `default`) |
 | How long does its certificate live? | <code>echo &#124; openssl s_client -connect SITE:443 -servername SITE 2&gt;/dev/null &#124; openssl x509 -noout -dates</code> | The days between the two dates. 200 or fewer since March 2026 |
 | Does it offer HTTP/3? | <code>curl -sI https://SITE &#124; grep -i alt-svc</code> | `h3=":443"` |
 | Does it offer to hide its name? | `dig +short HTTPS SITE` | `ech=` in the answer. `alpn="h3,h2"` is the offer of HTTP/3, once more |

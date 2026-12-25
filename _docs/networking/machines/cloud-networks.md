@@ -845,7 +845,7 @@ if __name__ == "__main__":
 
 ### Somebody has tidied up the cloud
 
-This script hides one of six faults in the settings. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+This script hides one of six faults in the settings. Save it as `hide-cloud.sh` next to `netlab.sh`, and run it with `bash hide-cloud.sh`:
 
 ```bash
 lab="sudo ./netlab.sh"; conf=/run/netlab/cloud/cloud.conf

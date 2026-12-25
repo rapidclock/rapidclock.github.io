@@ -115,7 +115,13 @@ procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu----
  0  0      0 2809040  23188 541732    0    0     0     0  583  204  3  3 94  0  0  0
 ```
 
-Six columns are enough. `r`: how many programs want a processor now. `b`: how many wait for the disk. `si` and `so`: memory that is being moved to the disk and back. `id`: percent of the time without work. `wa`: percent of waiting for the disk. Now the same machine with six programs that only calculate, and after that with four that write to the disk as fast as they can:
+Six columns are enough. `r`: how many programs want a processor now. `b`: how many wait for the disk. `si` and `so`: memory that is being moved to the disk and back. `id`: percent of the time without work. `wa`: percent of waiting for the disk. Now the same machine with six programs that only calculate, and after that with four that write to the disk as fast as they can. (You can make both loads yourself. They end after ten seconds.)
+
+```bash
+for i in 1 2 3 4 5 6; do timeout 10 sh -c 'while :; do :; done' & done
+for i in 1 2 3 4; do timeout 10 dd if=/dev/zero of=/var/tmp/s$i bs=1M count=3000 oflag=direct & done
+rm /var/tmp/s[1-4]     # afterwards
+```
 
 ```text
  r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
@@ -129,8 +135,8 @@ Six columns are enough. `r`: how many programs want a processor now. `b`: how ma
 
 | What you see | The narrow place is | Who is it? |
 | --- | --- | --- |
-| `r` larger than `nproc` for a long time, `id` near 0 | The **processor** | `top`, the first line of the list |
-| `b` above 0, `wa` high, `bo` or `bi` large | The **disk** | `sudo iotop -o`. How long it takes: `iostat -dx 1`, columns `r_await` and `w_await` (milliseconds) |
+| `r` larger than the number of processors (`nproc` prints it) for a long time, `id` near 0 | The **processor** | `top`, the first line of the list |
+| `b` above 0, `wa` high, `bo` or `bi` large | The **disk** | `sudo iotop -o` (`sudo apt install iotop`). How long it takes: `iostat -dx 1`, columns `r_await` and `w_await` (milliseconds) |
 | `si` and `so` not 0, again and again | The **memory** is too small, and the disk has to help out | `top`, then the key M |
 | None of these, `id` high | Neither. The program **waits for somebody else** | `ss -tnp`: to whom is it connected? Then go on [along the chain](/networking/diagnosis/a-chain-of-machines/) |
 

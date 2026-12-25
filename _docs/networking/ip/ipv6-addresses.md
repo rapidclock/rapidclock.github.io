@@ -327,7 +327,7 @@ net.ipv6.conf.all.forwarding = 1
 
 ### Somebody blocks ICMP: find it, repair it, prove it
 
-"ICMP is only ping, and ping is only for attackers. We block it." In IPv4, you hardly notice this rule at first. Type the same one for IPv6, and let the laptop forget its neighbours:
+"ICMP is only ping, and ping is only for attackers. We block it." In IPv4, you hardly notice this rule at first. Type the same one for IPv6, and let the laptop forget its neighbours. (Otherwise it lives on its old notes for some seconds, and the fault begins later than its cause.)
 
 ```text
 laptop$ nft add table ip6 closed
@@ -348,7 +348,29 @@ laptop$ ip -6 neigh
 2001:db8:10::1 dev eth0 INCOMPLETE
 ```
 
-`INCOMPLETE`: the laptop has asked "who has this address?", and no answer has come. In truth the answer has come and was thrown away, because it is an ICMPv6 message. (After a few tries the word changes to `FAILED`.) So the laptop does not know the router's card, and can send nothing at all. **Repair it and prove it:**
+`INCOMPLETE`: the laptop has asked "who has this address?", and no answer has come. (After a few tries the word changes to `FAILED`.) So the laptop does not know the router's card, and can send nothing at all. Is the router silent, or is the laptop deaf? Watch the cable while you try again in a second window:
+
+```text
+laptop$ tcpdump -t -n -i eth0 icmp6
+IP6 2001:db8:10::20 > ff02::1:ff00:1: ICMP6, neighbor solicitation, who has 2001:db8:10::1, length 32
+IP6 2001:db8:10::1 > 2001:db8:10::20: ICMP6, neighbor advertisement, tgt is 2001:db8:10::1, length 32
+IP6 2001:db8:10::20 > ff02::1:ff00:1: ICMP6, neighbor solicitation, who has 2001:db8:10::1, length 32
+IP6 2001:db8:10::1 > 2001:db8:10::20: ICMP6, neighbor advertisement, tgt is 2001:db8:10::1, length 32
+```
+
+The router answers every time, and the laptop asks again as if it had heard nothing. tcpdump sees a packet *before* the machine's own rules do. So what tcpdump shows and the machine ignores was thrown away inside this machine. Look at the rules:
+
+```text
+laptop$ nft list ruleset
+table ip6 closed {
+        chain in {
+                type filter hook input priority filter; policy accept;
+                meta l4proto ipv6-icmp drop
+        }
+}
+```
+
+**Repair it and prove it:**
 
 ```text
 laptop$ nft delete table ip6 closed
@@ -357,6 +379,51 @@ laptop$ curl -6 -sS -m 5 -o /dev/null -w '%{http_code}\n' http://web.harbor.exam
 ```
 
 If you want to limit ICMPv6, limit only the ping: `icmpv6 type echo-request`. Everything else in it is needed.
+
+### Small pages come, large files don't: find it, repair it, prove it
+
+Somebody reads this and writes a better rule. Neighbours and routers are allowed by name, and the rest of ICMPv6 is dropped. A day later: "The page opens, and the download hangs. Only with some visitors, and only with IPv6."
+
+In the lab, make the line between the two providers narrow, and type this rule on the web server:
+
+```text
+isp1$ ip link set eth1 mtu 1400
+isp2$ ip link set eth0 mtu 1400
+web$ nft add table inet strict
+web$ nft add chain inet strict in '{ type filter hook input priority 0; }'
+web$ nft add rule inet strict in icmpv6 type '{ nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert }' accept
+web$ nft add rule inet strict in meta l4proto ipv6-icmp drop
+laptop$ curl -6 -sS -m 8 -o /dev/null -w '%{size_download} bytes\n' http://web.harbor.example/
+16 bytes
+laptop$ curl -6 -sS -m 8 -o /dev/null -w '%{size_download} bytes\n' http://web.harbor.example/big.bin
+curl: (28) Operation timed out after 8003 milliseconds with 0 bytes received
+0 bytes
+laptop$ curl -4 -sS -m 8 -o /dev/null -w '%{size_download} bytes\n' http://web.harbor.example/big.bin
+20000000 bytes
+```
+
+**Find it.** The sender of the large packets is the web server, so watch there while the laptop tries again:
+
+```text
+web$ tcpdump -t -n -i eth0 icmp6
+IP6 2001:db8:80::1 > 2001:db8:80::80: ICMP6, packet too big, mtu 1400, length 1240
+IP6 2001:db8:80::1 > 2001:db8:80::80: ICMP6, packet too big, mtu 1400, length 1240
+IP6 2001:db8:80::1 > 2001:db8:80::80: ICMP6, packet too big, mtu 1400, length 1240
+```
+
+A router tells the server the size that fits, again and again, and the server throws the message away. This message is more important here than in IPv4. An IPv4 router may cut a packet that is too large into pieces, if the sender has allowed it. **An IPv6 router never cuts.** The sender must make its packets smaller, and `packet-too-big` is the only way in which it can learn that. (IPv4 works in this example only because the rule doesn't touch its ICMP.)
+
+**Repair it and prove it:** the message gets its place in the list.
+
+```text
+web$ nft flush chain inet strict in
+web$ nft add rule inet strict in icmpv6 type '{ packet-too-big, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert }' accept
+web$ nft add rule inet strict in meta l4proto ipv6-icmp drop
+laptop$ curl -6 -sS -m 8 -o /dev/null -w '%{size_download} bytes\n' http://web.harbor.example/big.bin
+20000000 bytes
+```
+
+So these four names are the least that a machine with IPv6 needs. A list that begins with `ct state established,related accept`, as on the [firewall page](/networking/machines/firewalls/), lets the message through as well, because it belongs to a connection that the machine knows. Write it down all the same: the next person to read the list then sees that it matters. `sudo ./netlab.sh fix` puts the wide line back.
 
 ## Build it by hand
 
@@ -666,8 +733,9 @@ if __name__ == "__main__":
 | No answer from an fe80 address, on a machine with several cards | The card is missing, and the system asked on the wrong cable | Add the card: `%eth1` |
 | `Egress device not specified` | A route through an fe80 address without its card | Add `dev eth0` |
 | `URL rejected: Port number was not a decimal number` from curl | The brackets are missing | `http://[...]/` |
-| `dadfailed` next to an address | Somebody else on the cable has it | Find the other one with `ip -6 neigh` on a third machine, and give one of the two another address |
+| `dadfailed` next to an address | Somebody else on the cable has it | From a third machine on the same cable: `ping -c 1 ADDRESS`, and then `ip -6 neigh` shows the other one's hardware address. Give one of the two another address |
 | Two addresses that both look right | Normal: one fixed, one random | `ip -6 addr`, look for `temporary` |
+| Small pages load over IPv6, large ones hang | Somebody drops the message `packet-too-big` | `tcpdump -n icmp6` at the sender. [Allow it](#small-pages-come-large-files-dont-find-it-repair-it-prove-it) |
 | Neighbours cannot be reached at all | A firewall blocks ICMPv6 | `ip -6 neigh` shows INCOMPLETE or FAILED. [Take the rule out](#somebody-blocks-icmp-find-it-repair-it-prove-it) |
 | Access is refused although the address is on the list | The machine uses its random address | Allow the /64, or turn off random addresses on servers |
 

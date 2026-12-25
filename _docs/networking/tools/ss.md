@@ -130,7 +130,8 @@ So when something hangs, look at this twice, a few seconds apart:
 | --- | --- |
 | `Recv-Q` here | The program on this machine. It does not read. Is it overloaded, or stuck? |
 | `Send-Q` here | The network, or the program on the other machine. Look at `Recv-Q` *over there*: if it is full, it is the program. If it is 0, the bytes never arrived, and it is the network |
-| Neither | Nobody is sending. One of the two programs is thinking, or waiting for something else |
+| Neither, and nothing moves | Nobody is sending. One of the two programs is thinking, or waiting for something else |
+| `Recv-Q` here is 0, and the data comes, but slowly | The program here is quick enough. Ask the *sender's* side with `ss -ti`: the line behind the connection says what holds it back, for example `rwnd_limited` or many `retrans`. [Reliability](/networking/transport/tcp-reliability/) shows how to read it |
 
 In ten seconds you know whether to call the network people or the programmers. Hardly any other two numbers settle so many arguments.
 
@@ -183,7 +184,17 @@ ESTAB 0      0      192.168.10.20:55216   192.0.2.80:http
 
 ### Level 6: When is the next attempt?
 
-A program hangs, and you want to know whether the kernel is still trying. `-o` shows its clock. Here somebody has pulled the cable of the web server, and the laptop has just sent six bytes:
+A program hangs, and you want to know whether the kernel is still trying. `-o` shows its clock. Here the laptop has sent six bytes, and nobody confirms them. To repeat it, open a connection, then let the office router swallow every answer, and only then type `hello`:
+
+```text
+web$ nc -l 9000
+laptop$ nc 192.0.2.80 9000
+gw$ nft add table ip cut
+gw$ nft add chain ip cut f '{ type filter hook forward priority 0; }'
+gw$ nft add rule ip cut f tcp sport 9000 drop
+```
+
+And in one more window on the laptop, twice within a second:
 
 ```text
 laptop$ ss -tno 'dport = :9000'
@@ -200,7 +211,7 @@ There are three things in the brackets:
 - **How long until it rings.** This is a trap. `1.858ms` means 1.858 *seconds*, because `ss` puts the seconds in front of the point. Only a number without a point, such as `056ms`, is in milliseconds.
 - **How often it has rung already.** 3, and a moment later 4. Six bytes have been sent and four times repeated, and no answer came. The connection still says `ESTAB`, but the other side cannot be reached.
 
-If you put the cable back now, the text arrives at the next ring, and not before. The [pauses double each time](/networking/transport/tcp-reliability/).
+If you take the rule away now (`gw$ nft delete table ip cut`), the numbers go back to 0 at the next ring, and not before. (Six bytes for `hello`, because the Enter key counts too.) The [pauses double each time](/networking/transport/tcp-reliability/).
 
 ### Level 7: On a Mac
 
@@ -249,7 +260,7 @@ The star in `*:80` means the same as `0.0.0.0`: on every address.
 
 ### Whose fault is it? Find out in ten seconds
 
-A download on the laptop has stopped. The network people say it is the program, and the programmers say it is the network. This hides one of three faults. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+A download on the laptop has stopped. The network people say it is the program, and the programmers say it is the network. This hides one of three faults. Save it as `hide-queue.sh` next to `netlab.sh`, and run it with `bash hide-queue.sh`:
 
 ```bash
 run="sudo ./netlab.sh run"

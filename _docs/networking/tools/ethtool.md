@@ -53,7 +53,7 @@ Settings for eth0:
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-(Some lines are left out. This is a real card's driver, and not the lab: virtual cables have no speed.)
+(Some lines are left out. This is a real card's driver, and not the lab. The lab's virtual cables have no speed. Their driver, `veth`, answers with a made-up `Speed: 10000Mb/s` and `Auto-negotiation: off`. So in the lab you can try the commands that look, `ethtool eth0`, `-i`, `-S` and `-k`. What changes the speed or the queues, says `Operation not supported`. For real numbers, use your own computer.)
 
 On a Mac, `ifconfig en0` shows the same in two lines: `media: autoselect (1000baseT <full-duplex>)` and `status: active`.
 
@@ -144,16 +144,16 @@ If the fault goes away, look for a newer driver or firmware. `ethtool -i eth0` t
 The bars at the top of the screen are a drawing. These are the numbers behind it:
 
 ```text
-sta$ iw dev wlan1 link
-Connected to 02:00:00:00:00:00 (on wlan1)
+sta$ iw dev wlan0 link
+Connected to 02:00:00:00:00:00 (on wlan0)
         SSID: Harbor
-        freq: 5180.0
-        signal: -27 dBm
-        rx bitrate: 6.0 MBit/s
-        tx bitrate: 26.0 MBit/s VHT-MCS 0 VHT-NSS 4
+        freq: 2437.0
+        signal: -30 dBm
+        rx bitrate: 54.0 MBit/s
+        tx bitrate: 54.0 MBit/s
 ```
 
-(This is a simulated radio inside one computer, so the signal is better than you will ever see.) The most important line is `signal`. It is always negative, and **closer to zero is better**:
+(Some lines are left out. This is the lab's `sudo ./netlab.sh extra wifi`, after the device has [joined](/networking/link/wifi/). It is a simulated radio inside one computer, so the signal is better than you will ever see.) `freq` is the channel: 2437 is channel 6. The most important line is `signal`. It is always negative, and **closer to zero is better**:
 
 | Signal | In words |
 | --- | --- |
@@ -167,7 +167,16 @@ Three decibels less are half the power. That is why one wall changes so much.
 
 The first line shows **which** access point you are connected to. In an office with twenty of them, phones and laptops often cling to a distant one, although there is another one right above them. If the signal is bad and an access point is hanging above your head, you have found it: switch Wi-Fi off and on again.
 
-And `station dump` tells you how much has to be repeated: `tx retries` and `tx failed`. If the signal is good and many packets are repeated, the air is full. Then another channel helps, and not another access point. [The page about Wi-Fi](/networking/link/wifi/) explains why.
+And `station dump` tells you how much has to be repeated:
+
+```text
+sta$ iw dev wlan0 station dump | grep -E 'tx (packets|retries|failed)'
+        tx packets:     30
+        tx retries:     0
+        tx failed:      0
+```
+
+`tx retries` counts the repeated ones, and `tx failed` those that were given up. In the lab's perfect air, nothing is repeated. In a real room, some retries are normal. If the signal is good and many packets are repeated, the air is full. Then another channel helps, and not another access point. [The page about Wi-Fi](/networking/link/wifi/) explains why.
 
 On a Mac: `sudo wdutil info`, or hold the Option key and click the Wi-Fi symbol. The small program `airport` from older instructions no longer exists.
 

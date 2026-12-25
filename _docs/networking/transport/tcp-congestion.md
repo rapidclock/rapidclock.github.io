@@ -161,7 +161,7 @@ Now the same with BBR. The sender chooses the method, so BBR has to be in web's 
 sudo modprobe tcp_bbr
 ```
 
-`-C bbr` asks for it, for this one test:
+`-C bbr` asks for it. (The server that you started with `iperf3 -s` keeps this choice for *all later* tests. So stop it with Ctrl+C after this one, and start it again.)
 
 ```text
 laptop$ ping -i 0.5 -c 24 192.0.2.80
@@ -259,7 +259,7 @@ laptop$ iperf3 -c 192.0.2.80 -R -t 8 | tail -n 4
 [  5]   0.00-8.00   sec  3.12 MBytes  3.28 Mbits/sec                  receiver
 ```
 
-A tenth of the speed is the price, and the waiting is gone. The queue forms in *your* router now, where you decide who goes first. The [tc](/networking/tools/tc/) page has more about `cake`. (On this router, `eth0` is the cable to the office network. What arrives from the internet leaves there. The brake also slows down what the office copies from its own file server, so on a real router one uses the port to the provider for uploads, and a detour called `ifb` for downloads.)
+A tenth of the speed is the price, and the waiting is gone. The queue forms in *your* router now, where you decide who goes first. The [tc](/networking/tools/tc/) page has more about `cake`. (On this router, `eth0` is the cable to the office network. What arrives from the internet leaves there. The brake also slows down what the office copies from its own file server, so on a real router one uses the port to the provider for uploads, and a detour called `ifb` for downloads. The tc page has the [four lines for it](/networking/tools/tc/#level-5-the-useful-side).)
 
 Undo it with `sudo ./netlab.sh fix`, and start `iperf3 -s` on web once more.
 

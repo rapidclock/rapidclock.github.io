@@ -216,16 +216,17 @@ error www.mybank.example.crt: verification failed
 
 The signature on the false bank is genuine. It is refused all the same, because this authority may not speak about banks. Without the line with `nameConstraints`, it would say `OK`.
 
-Finally, every machine of the office has to be told. Until then it is a stranger:
+Finally, every machine of the office has to be told. Until then it is a stranger. (The first line starts a small test server on `files`.)
 
 ```text
+files$ openssl s_server -accept 8443 -cert files.harbor.internal.crt -key files.harbor.internal.key -www &
 laptop$ curl https://files.harbor.internal:8443/
 curl: (60) SSL certificate problem: unable to get local issuer certificate
 laptop$ curl -o /dev/null -w '%{http_code}\n' --cacert /run/netlab/office-ca/ca.crt https://files.harbor.internal:8443/
 200
 ```
 
-(The test server for this is `openssl s_server -accept 8443 -cert files.harbor.internal.crt -key files.harbor.internal.key -www`.) To trust it for good:
+To trust it for good:
 
 | System | How |
 | --- | --- |

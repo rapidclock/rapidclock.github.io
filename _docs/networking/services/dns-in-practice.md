@@ -40,7 +40,7 @@ The rule follows from the TTL, and it is simple. Say your TTL is one day.
 
 1. **More than a day before** the move, lower the TTL to 300 seconds. The old notes with the long TTL need up to a day to disappear.
 2. **Make the move:** change the address. Within five minutes, everybody asks again.
-3. **Keep the old server running** for a day. There are always some who do not follow the rule. But watch out if both servers accept orders or messages: then the late visitors write their data into the old one, where nobody looks any more. So let the old server do nothing itself, and pass every visitor on to the new one (`proxy_pass` in nginx, see [proxies](/networking/services/proxies/)).
+3. **Keep the old server running** for a day. There are always some who do not follow the rule. But watch out if both servers accept orders or messages: then the late visitors write their data into the old one, where nobody looks any more. So let the old server do nothing itself, and pass every visitor on to the new one (`proxy_pass` in nginx, see [proxies](/networking/services/proxies/)). When may you switch it off? Read its access log. When a whole day shows only search engines and other robots, nobody is left who needs it.
 4. Raise the TTL again.
 
 The mistake is always the same: lowering the TTL an hour before. It does not help. Those who asked in the morning have a note that is good until tomorrow, and they do not know that you have changed your mind.
@@ -50,7 +50,7 @@ The mistake is always the same: lowering the TTL an hour before. It does not hel
 When someone gets a wrong address, ask in this order, from the source to the user:
 
 1. The **authoritative server**: `dig @ns1.harbor.example web.harbor.example`. Is it wrong here? Then your record is wrong. You will repair one further down.
-2. **Their resolver**: `dig @192.168.10.1 web.harbor.example`. Is it wrong only here? Then it is an old note. Its TTL tells you how long it will last.
+2. **Their resolver**: `dig @192.168.10.1 web.harbor.example`. Is it wrong only here? Then it is an old note. Its TTL tells you how long it will last. But ask twice: a note counts down. If the TTL stays the same, for example 0, it is not a note. Then somebody has typed this answer into the resolver's own settings (`address=/web.harbor.example/...` in dnsmasq), and no waiting helps.
 3. **Their system**: `getent hosts web.harbor.example` on Linux, `dscacheutil -q host -a name web.harbor.example` on macOS. Is it wrong only here? The hosts file or the system's notes.
 4. The **program**. Restart it.
 
@@ -215,7 +215,13 @@ End with `sudo ./netlab.sh fix`.
 
 ### Move a name, without preparation and with it
 
-Now move `api` to a new server. Web gets a second address, which plays that server. The TTL of `api` is 60 seconds:
+Now move `api` to a new server. The TTL of `api` is 60 seconds. First open a second window and start this. It asks every ten seconds:
+
+```bash
+while true; do echo "$(date +%T)  $(dig +noall +answer api.harbor.example)"; sleep 10; done
+```
+
+Then make the move in the first window. Web gets a second address, which plays the new server:
 
 ```text
 web$ ip address add 192.0.2.81/24 dev eth0
@@ -223,7 +229,7 @@ dns$ sed -i 's/^api .*/api     60 IN A 192.0.2.81/; s/2026120101/2026120102/' /r
 $ sudo ./netlab.sh reload named
 ```
 
-Before you do that, start this in a second window. It asks every ten seconds:
+The second window shows what the laptop hears:
 
 ```text
 laptop$ while true; do echo "$(date +%T)  $(dig +noall +answer api.harbor.example)"; sleep 10; done
@@ -326,7 +332,7 @@ laptop$ curl -sS https://web.harbor.example/
 
 ### Find it yourself
 
-Build the lab again with `fix`. Save this as `hide-dns.sh`, next to `netlab.sh`. It breaks one of seven things and does not tell you which:
+Build the lab again with `fix`. Save this as `hide-dns.sh`, next to `netlab.sh`. It breaks one of seven things and does not tell you which. (If you want to change `/etc/hosts` or `/etc/resolv.conf` in the lab, write the whole file with `>`. `sed -i` fails there with `Device or resource busy`, because the lab has put these two files over the real ones.)
 
 ```bash
 lab="sudo ./netlab.sh"

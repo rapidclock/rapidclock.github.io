@@ -280,7 +280,7 @@ table inet guard {
 
 ### Do not lock yourself out
 
-You change the rules of a server that you can only reach over SSH. You load the new file, and your own connection is dead, because the new rules forget you. The computer center is 300 km away.
+You change the rules of a server that you can only reach over SSH. You load the new file, and it has no line that lets you in. The computer center is 300 km away.
 
 Here is a new list, `/tmp/new.nft`. Can you see who is locked out by it?
 
@@ -310,7 +310,7 @@ laptop$ nc -zv -w 3 192.168.20.5 22
 nc: connect to 192.168.20.5 port 22 (tcp) timed out: Operation now in progress
 ```
 
-(Take 120 seconds on a real machine. `nohup` keeps the timer alive if your connection dies.) You are out. Now you do not telephone anyone. You wait, and after 20 seconds:
+(Take 120 seconds on a real machine. `nohup` keeps the timer alive if your connection dies.) You are out. **Do not be fooled by the window in which you typed this.** It may go on working, because its connection is in the memory, and the list begins with `established,related accept`. This proves nothing. Only a *new* connection, from a second window, tells you whether you can still get in. If you believe the first window, stop the timer and log out, you never come back. Now you do not telephone anyone. You wait, and after 20 seconds:
 
 ```text
 laptop$ nc -zv -w 3 192.168.20.5 22
@@ -611,7 +611,7 @@ rules that can never do anything: [2, 4]
 - With a memory, the answer gets through without any rule for it. Without one, the *policy* throws it away, and nobody in the office can open a web page.
 - After the restart, running connections are dead, although all rules are right.
 - Rule 2 and rule 4 of the messy list never do anything. One of them is a mistake, and the other is just superfluous. To know which is which, you have to know what was intended.
-- **Break it on purpose:** in `see`, remove the check `if not p.first`, so that packets from the middle of an unknown connection go on to the rules. The restarted firewall still stops the web site's answer. Now let the *office* send the next packet of the old connection (`Packet(OFFICE, WORLD, 443, first=False)`). It is accepted, and the connection lives again. Real firewalls have a switch for exactly this.
+- **Break it on purpose:** in `see`, remove the check `if not p.first`, so that packets from the middle of an unknown connection go on to the rules. The restarted firewall still stops the web site's answer. Now let the *office* send the next packet of the old connection (`Packet(OFFICE, WORLD, 443, first=False)`). It is accepted, and the connection lives again. Real firewalls have a switch for exactly this. On Linux it is `net.netfilter.nf_conntrack_tcp_loose`, and it is on.
 
 ### Take it further
 

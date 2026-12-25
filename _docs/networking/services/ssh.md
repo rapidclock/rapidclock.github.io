@@ -85,7 +85,7 @@ There are three forms:
 | `-R 8080:127.0.0.1:3000` | The server | Your computer | Show something on your computer to the other side |
 | `-D 1080` | Your computer, as a SOCKS proxy | The server, to anywhere | A whole browser that looks out from there |
 
-With `-R` there is a surprise. The server opens the port only for *itself*, on 127.0.0.1. If a colleague is to reach it from their own computer, the server's settings have to say `GatewayPorts yes`, or `clientspecified`.
+With `-R` there is a surprise. The server opens the port only for *itself*, on 127.0.0.1. If a colleague is to reach it from their own computer, the server's settings have to say `GatewayPorts yes`, which opens every such port to everybody, or `clientspecified`, which lets the one who calls decide: `-R 0.0.0.0:8080:...` for everybody, and without an address only for the server itself.
 
 ### Step 5: Through one machine to the next
 
@@ -290,15 +290,16 @@ And ask the server what it has understood: `sudo sshd -T | grep -i passwordauth`
 
 ### Take a right away
 
-Ann leaves the company:
+Ann leaves the company. She has left a tunnel open. (What the options mean comes further down.)
 
 ```text
+laptop$ ssh -F /tmp/my.conf -f -N -L 8080:127.0.0.1:9999 files
 files$ sed -i '/ann@laptop/d' /run/netlab/ssh/authorized
 laptop$ ssh -F /tmp/my.conf files 'echo it works'
 root@192.168.20.5: Permission denied (publickey).
 ```
 
-One line less. It counts from the next login on. A session that is already open stays open, and so does a tunnel. Look for both. `who` lists only people with a terminal, so ask for the connections instead. Suppose that Ann had left a tunnel open:
+One line less. It counts from the next login on. A session that is already open stays open, and so does a tunnel. Look for both. `who` lists only people with a terminal, so ask for the connections instead:
 
 ```text
 files$ ss -tnp 'sport = :22'
@@ -307,7 +308,7 @@ ESTAB 0      0       192.168.20.5:22   192.168.10.20:41584 users:(("sshd",pid=11
 files$ kill 117444
 ```
 
-One process of `sshd` for each connection. If you end it, this connection is gone, and nobody else notices.
+One process of `sshd` for each connection. If you end it, this connection is gone, and nobody else notices. With ten people logged in, there are ten lines. Which one is Ann's? The log knows it. At each login it has written a line such as `Accepted publickey for root from 192.168.10.20 port 41584 ... SHA256:...`. The port at the end is the port in this list, and the letters behind `SHA256` are the fingerprint of her key (`ssh-keygen -lf mykey.pub`).
 
 ### The server has changed
 

@@ -201,7 +201,7 @@ Literal data: 31,514,432 bytes
 Matched data: 8,485,568 bytes
 ```
 
-(Behind a `|`, `$?` would be the exit code of `grep` and not of `timeout`. In a script, write the output into a file and ask for `$?` directly after the command.) The eight megabytes were already there ("matched"), and only the rest had to travel. In real life, one line in the timetable of the machine starts this every evening at ten and stops it after eight hours: `0 22 * * * timeout 8h rsync -a --partial --bwlimit=2500 /srv/films/ backup@…:/films/`. How to read and write such a line is on the page about [watching a network](/networking/services/monitoring/).
+(Behind a `|`, `$?` would be the exit code of `grep` and not of `timeout`. In a script, write the output into a file and ask for `$?` directly after the command.) The eight megabytes were already there ("matched"), and only the rest had to travel. In real life, one line in the timetable of the machine starts this every evening at ten and stops it after eight hours: `0 22 * * * timeout 8h rsync -a --partial --bwlimit=2500 /srv/films/ backup@192.0.2.80:/srv/films/`. How to read and write such a line is on the page about [watching a network](/networking/services/monitoring/).
 
 ### FTP and its second connection
 

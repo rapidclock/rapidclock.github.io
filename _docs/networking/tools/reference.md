@@ -24,7 +24,7 @@ Try them in [the lab](/networking/foundations/the-lab/) first. There, `sudo ./ne
 | **The largest packet of a card:** `ip link set eth0 mtu 1400` | `ip link set eth0 mtu 1500` | netplan or NetworkManager | [The IP packet](/networking/ip/the-ip-packet/) |
 | **A card in a VLAN:** `ip link add link eth0 name eth0.10 type vlan id 10`, then `ip link set eth0.10 up` | `ip link del eth0.10` | netplan or NetworkManager | [VLANs](/networking/link/vlans-and-bonding/) |
 | **A firewall rule:** `nft insert rule inet filter forward tcp dport 8080 accept` | `nft -a list chain inet filter forward` shows its number, then `nft delete rule inet filter forward handle 9`. (`insert` puts a rule at the top. `add` puts it at the end, where it comes too late behind a `drop`) | `/etc/nftables.conf`, and the service `nftables` switched on | [Firewalls](/networking/machines/firewalls/), [nft](/networking/tools/nft/) |
-| **Forget the open connections of one machine:** `conntrack -D -s 192.168.10.20` | Not possible. The connections break, and are opened again | | [Firewalls](/networking/machines/firewalls/) |
+| **Forget the open connections of one machine** (this doesn't lock it out): `conntrack -D -s 192.168.10.20` | Not possible. The connections break, and are opened again | | [Firewalls](/networking/machines/firewalls/) |
 | **A tunnel:** `wg-quick up wg0` | `wg-quick down wg0` | `systemctl enable --now wg-quick@wg0` | [Tunnels and VPNs](/networking/machines/tunnels-and-vpns/) |
 | **An artificially bad line:** `tc qdisc replace dev eth0 root netem delay 80ms` | `tc qdisc del dev eth0 root` | Better not | [tc](/networking/tools/tc/) |
 | **Forget the names:** `resolvectl flush-caches` | Not needed | | [DNS in practice](/networking/services/dns-in-practice/) |

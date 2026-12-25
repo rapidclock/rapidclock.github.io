@@ -98,7 +98,7 @@ Now you can read the numbers. Each belongs to one place on the path.
 
 ## See it for real
 
-The cables in the practice network are virtual, so they have no speed and never break. This is a real Intel gigabit card, emulated in a virtual machine. `host$` is that computer itself, not a machine of the lab. `ethtool` talks to the card's driver. On your own computer, use the name that `ip -br link` shows for your card in place of `eth0`.
+The cables in the practice network are virtual, so they have no speed and never break. This is a real Intel gigabit card, emulated in a virtual machine. `host$` is that computer itself, not a machine of the lab. `ethtool` talks to the card's driver. On your own computer, use the name that `ip -br link` shows for your card in place of `eth0`. (If your computer is a rented server or a virtual machine, its card is made of software too. It then says `Unknown!` or shows a made-up number.)
 
 ```text
 host$ ethtool eth0
@@ -138,7 +138,7 @@ Settings for eth0:
 
 The line that matters is `Speed: 1000Mb/s`, but only next to the others. The card supports 1000, the partner advertises 1000, and 1000 is what they agreed on. If both could do 1000 and the speed said 100, you would order a new cable.
 
-Now the fault that Step 3 warned about. Somebody sets this side by hand, and the same card reports something else. `ethtool -s` changes a card's settings, so try it only on a machine whose network you can do without for a moment:
+Now the fault that Step 2 warned about. Somebody sets this side by hand, and the same card reports something else. `ethtool -s` changes a card's settings, so try it only on a machine whose network you can do without for a moment:
 
 ```text
 host$ ethtool -s eth0 speed 100 duplex half autoneg off

@@ -225,7 +225,7 @@ phone$ tcpdump -t -e -n -i eth0 udp port 5000
 
 The desk gets the packet. The phone's capture stays empty. This is the whole gain of snooping: the cables of those who did not ask stay quiet.
 
-The list lives only as long as somebody asks. Here is the question, and the desk's answer:
+The list lives only as long as somebody asks. Here is the question, and the desk's answer. (`v2` is the version of the protocol, IGMP. The switch asked in version 2, so the desk answers in version 2. Without a question from an older switch, Linux speaks version 3, and the line looks a little different.)
 
 ```text
 sw1$ tcpdump -t -e -n -i br0 -c 3 igmp

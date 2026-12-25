@@ -346,9 +346,7 @@ laptop$ curl -4 -s -o /dev/null -w '%{time_namelookup} %{time_total}\n' http://w
 0.047703 0.117595
 ```
 
-On a machine that gets its list from [DHCP](/networking/services/dhcp/), correct it on the DHCP server, because the file is written again and again. And one more measurement: if the first server is not silent but *refuses* (because the machine runs, and no name server is on it), the name takes 0.045 seconds. A clear "no" costs nothing. Silence costs five seconds.
-
-`files$ nft delete table inet mute` takes the rule away.
+On a machine that gets its list from [DHCP](/networking/services/dhcp/), correct it on the DHCP server, because the file is written again and again. And one more measurement. What if the first server is not silent, but *refuses*, because the machine runs and no name server is on it? Take the rule away with `files$ nft delete table inet mute`, put 192.168.20.5 into the first line again, and measure once more: the name takes 0.045 seconds. A clear "no" costs nothing. Silence costs five seconds.
 
 ## Build it by hand
 

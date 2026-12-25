@@ -193,15 +193,16 @@ The exit code is 0 for "still good" and 1 for "no longer". But the date is only 
 for site in www.harbor.example mail.harbor.example:465; do
   case $site in *:*) at=$site ;; *) at=$site:443 ;; esac
   name=${site%%:*}
-  answer=$(openssl s_client -connect "$at" -servername "$name" \
-    -verify_hostname "$name" -verify_return_error </dev/null 2>&1) ||
-    { echo "$site: $(echo "$answer" | grep -m 1 'verify error\|errno\|error')"; continue; }
+  answer=$(timeout 10 openssl s_client -connect "$at" -servername "$name" \
+    -verify_hostname "$name" -verify_return_error </dev/null 2>&1) || {
+    why=$(echo "$answer" | grep -m 1 'verify error\|errno\|error')
+    echo "$site: ${why:-no answer within 10 seconds}"; continue; }
   echo "$answer" | openssl x509 -noout -checkend 1209600 >/dev/null ||
     echo "$site: less than 14 days left"
 done
 ```
 
-`-verify_return_error` is the important word. With it, openssl stops at the first "no" with an exit code of its own, instead of only mentioning it. Try the alarm before you trust it, once for every kind of trouble:
+`-verify_return_error` is the important word. With it, openssl stops at the first "no" with an exit code of its own, instead of only mentioning it. And `timeout 10` is as important. Without it, one server that takes the connection and then says nothing would hold up the whole alarm. It would print nothing, and nothing means "all is well". Try the alarm before you trust it, once for every kind of trouble:
 
 ```text
 $ sudo ./netlab.sh break half-chain
@@ -213,7 +214,7 @@ laptop$ bash alarm.sh
 www.harbor.example: verify error:num=10:certificate has expired
 ```
 
-(A second line about `mail…` appears as well, because the lab has no mail server until you add one with `extra mail`.) How to let it run every night, and how the answer reaches a person, is on the page about [watching a network](/networking/services/monitoring/).
+(A second line about `mail…:465` appears every time: `Connection refused`. Nobody in the lab listens on this port. Put a server of your own in its place.) Two kinds of trouble are left, and you can make them without breaking anything. Ask for a name that isn't in the certificate: in the list, write `api.harbor.example` in place of `www.harbor.example`. And let the days run out sooner, with `-checkend 9000000`, which is 104 days. How to let it run every night, and how the answer reaches a person, is on the page about [watching a network](/networking/services/monitoring/).
 
 Certificates live [for a shorter and shorter time](/networking/design/where-networking-stands/). Renewing them by hand will soon no longer be possible, and renewing them automatically works so well that nobody notices when it stops. That is why you need the alarm **as well**.
 

@@ -139,7 +139,7 @@ The first two lines are the same packet, once up and once down, and the last two
 
 ### Change it yourself
 
-Reading a switch is half of the work. Here is the other half: three changes that people who run networks make every week, with the proof for each.
+Reading a switch is half of the work. Here is the other half: four changes that people who run networks make again and again, with the proof for each.
 
 **Move a device to another VLAN.** pc3 is to become a guest. Take its port out of VLAN 10 and put it into VLAN 20:
 
@@ -195,6 +195,24 @@ port4             10
 
 Forget the first line, and you have the most common VLAN fault there is: the VLAN works on one switch and ends at the trunk. The table under "When it breaks" has it.
 
+**The same VLAN, and still apart.** Sometimes a VLAN is not enough. All guests of a hotel are in one VLAN, and the rules of the router keep them away from the office. But between two guests, there is no router. They are neighbours, and one of them can try every door of the other's laptop. The same is true for fifty cameras, of which one has been broken into. They all have to reach the router, and none of them has to reach another one.
+
+A switch can do that without a VLAN for each device. You mark ports as *isolated*. An isolated port exchanges frames with every port that is not isolated, and with no other isolated one. Undo the last changes with `sudo ./netlab.sh fix` and `sudo ./netlab.sh extra vlans`, and mark the ports of pc1 and pc3, which are both in VLAN 10:
+
+```text
+pc1$ ping -c 1 -W 1 10.0.10.13
+64 bytes from 10.0.10.13: icmp_seq=1 ttl=64 time=1.62 ms
+swv$ bridge link set dev port1 isolated on; bridge link set dev port3 isolated on
+swv$ bridge -d link show dev port1 | grep -o 'isolated [a-z]*'
+isolated on
+pc1$ ping -c 1 -W 1 10.0.10.13
+1 packets transmitted, 0 received, 100% packet loss, time 1ms
+pc1$ ping -c 1 -W 1 10.0.10.1
+64 bytes from 10.0.10.1: icmp_seq=1 ttl=64 time=0.744 ms
+```
+
+The router still answers, and the neighbour doesn't. (The port to the router must not be isolated, or nobody gets anywhere.) On bought switches, look for *protected port*, *port isolation* or *private VLAN*. On an access point it is called *client isolation*, and [the Wi-Fi page](/networking/link/wifi/) shows it.
+
 **One word that decides everything.** A Linux bridge only looks at the numbers if you have told it to. The switch of the lab's *office*, `sw1`, doesn't. Put `desk` into another VLAN there, and look at the table. It is perfect:
 
 ```text
@@ -227,21 +245,24 @@ swv$ bridge vlan show dev port4
 port              vlan-id
 port4             10 PVID Egress Untagged
                   20
+rtr$ ip neigh flush dev eth0.10
 pc1$ ping -c 2 -W 1 10.0.10.1
-2 packets transmitted, 0 received, 100% packet loss, time 1034ms
+2 packets transmitted, 0 received, 100% packet loss, time 1033ms
 pc2$ ping -c 1 -W 1 10.0.20.1
-64 bytes from 10.0.20.1: icmp_seq=1 ttl=64 time=2.20 ms
+64 bytes from 10.0.20.1: icmp_seq=1 ttl=64 time=0.963 ms
 ```
 
-VLAN 20 works, VLAN 10 is dead, and both numbers are on the trunk. The recording on the router's cable shows why. The questions from `pc1` arrive there *without* a tag, and the router waits for them on `eth0.10`. When the router asks something itself, it does write the tag:
+(The second line makes the router forget where pc1 is. Without it, the ping goes on working for a few seconds, until the router's note is too old. That is what makes this fault so confusing in real life: it begins some time after the change.)
+
+VLAN 20 works, VLAN 10 is dead, and both numbers are on the trunk. The recording on the router's cable shows why. The router wants to answer and asks where pc1 is. It writes the tag. pc1 answers at once, and the switch sends this answer out *without* a tag:
 
 ```text
 rtr$ tcpdump -t -e -n -i eth0 arp
-02:00:00:00:00:11 > ff:ff:ff:ff:ff:ff, ethertype ARP (0x0806), length 42: Request who-has 10.0.10.1 tell 10.0.10.11, length 28
-02:00:00:00:00:01 > ff:ff:ff:ff:ff:ff, ethertype 802.1Q (0x8100), length 46: vlan 10, p 0, ethertype ARP (0x0806), Request who-has 10.0.10.11 tell 10.0.10.1
+02:00:00:00:00:01 > ff:ff:ff:ff:ff:ff, ethertype 802.1Q (0x8100), length 46: vlan 10, p 0, ethertype ARP (0x0806), Request who-has 10.0.10.11 tell 10.0.10.1, length 28
+02:00:00:00:00:11 > 02:00:00:00:00:01, ethertype ARP (0x0806), length 42: Reply 10.0.10.11 is-at 02:00:00:00:00:11, length 28
 ```
 
-Two languages on one cable. The repair makes both ends equal: `bridge vlan add dev port4 vid 10`, without the last two words. In a building, where the other end is a second switch with another native number, those frames don't just disappear. They come out in the *wrong VLAN*.
+The router waits for the answer on `eth0.10`, and it arrives on `eth0`. So it asks again, second after second. Two languages on one cable. The repair makes both ends equal: `bridge vlan add dev port4 vid 10`, without the last two words. In a building, where the other end is a second switch with another native number, those frames don't just disappear. They come out in the *wrong VLAN*.
 
 **Undo it.** `bridge vlan del dev port4 vid 30` takes the VLAN off the trunk, and `ip link del eth0.30` removes the router's interface. `sudo ./netlab.sh fix` puts everything back, the office too.
 
@@ -293,7 +314,7 @@ sudo ./netlab.sh run swv bridge vlan del dev port3 vid 20
 sudo ./netlab.sh run swv bridge vlan add dev port3 vid 10 pvid untagged
 ```
 
-In the other fault, the port is right (10), and the machine has 10.0.**20**.13. Then change the machine: `ip addr del 10.0.20.13/24 dev eth0`, `ip addr add 10.0.10.13/24 dev eth0`, and its default route, which was lost with the address: `ip route add default via 10.0.10.1`.
+In the other fault, the port is right (10), and the machine has 10.0.**20**.13. Then change the machine: `ip addr del 10.0.20.13/24 dev eth0`, `ip addr add 10.0.10.13/24 dev eth0`, and its default route, which was lost with the address: `ip route add default via 10.0.10.1`. The four pings do not notice if you forget this route, because pc3 is only asked by a neighbour. So prove this repair with a fifth one, which has to pass the router: `pc3$ ping -c 1 10.0.20.12`.
 
 **`pc2` doesn't reach its router, and VLAN 10 is fine.** One VLAN ends at the trunk. `bridge vlan show dev port4` lists only the 10.
 
@@ -317,7 +338,7 @@ sudo ./netlab.sh run swv bridge vlan add dev port4 vid 10
 
 ### So that it is still there tomorrow
 
-What you type with `ip` and `bridge` is gone after a restart. On a bought switch, save your changes (`copy running-config startup-config`, or the button "Save"). On a Linux machine, they go into a file. On Ubuntu that is [netplan](/networking/tools/nmcli/), and this is a server with two cables that act as one, and with a VLAN on top of them:
+What you type with `ip` and `bridge` is gone after a restart. On a bought switch, save your changes (`copy running-config startup-config`, or the button "Save"). On a Linux machine, they go into a file. On Ubuntu that is [netplan](/networking/tools/nmcli/), with a file such as `/etc/netplan/60-bond.yaml`, and this is a server with two cables that act as one, and with a VLAN on top of them:
 
 ```yaml
 network:
@@ -341,7 +362,28 @@ network:
       addresses: [10.0.30.1/24]
 ```
 
-`sudo netplan try` tests it and takes it back by itself if you lose the connection. (The next section shows what a bond is. The numbers on the ports of a Linux *switch* can't be said in netplan. For these, use the files of `systemd-networkd`, or a small script that runs at the start.)
+`sudo netplan try` tests such a file and takes the change back by itself if you lose the connection. But not with this one. A bond with `parameters:` makes it refuse:
+
+```text
+$ sudo netplan try
+bond0: reverting custom parameters for bridges and bonds is not supported
+
+Please carefully review the configuration and use 'netplan apply' directly.
+```
+
+`netplan apply` has no way back. So make your own rope first: a timer that puts the old file back after three minutes (it may take a minute longer), whatever happens to your connection.
+
+```bash
+sudo cp /etc/netplan/60-bond.yaml /root/60-bond.old
+# now write the new file, and then:
+sudo systemd-run --unit=rope --on-active=3min \
+    bash -c 'cp /root/60-bond.old /etc/netplan/60-bond.yaml; netplan apply'
+sudo netplan apply
+# from a second window: can you still log in? Then cut the rope.
+sudo systemctl stop rope.timer
+```
+
+(If there was no such file before, let the timer delete the new one, with `rm` in place of `cp`. The next section shows what a bond is. The numbers on the ports of a Linux *switch* can't be said in netplan. For these, use the files of `systemd-networkd`, or a small script that runs at the start.)
 
 ### Two cables that act as one
 
@@ -752,10 +794,13 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | A device gets an address from the wrong range | Its port is in the wrong VLAN | The addresses say "same network", and the switch says "different". Compare its address with the plan, and then look at `bridge vlan show`, or the switch's port list. Repair: `bridge vlan del` and `bridge vlan add ... pvid untagged`, as above |
 | One VLAN works on this floor and not on the next | The number is missing on a trunk | List the allowed VLANs at **both** ends of every trunk on the way. Repair: `bridge vlan add dev PORT vid NUMBER` |
+| One VLAN is dead across the trunk, although its number is on it. The others work | It is the native VLAN at one end only: one side writes the tag, the other does not | The words behind the number: `PVID Egress Untagged` at one end. Repair: `bridge vlan add dev PORT vid NUMBER`, without these words |
 | Two VLANs that should be separate can see each other | The two ends of a trunk name different native VLANs | Compare the untagged VLAN (`PVID`) of the trunk port at both ends |
 | The table is right, and nothing is separated | The Linux bridge ignores the numbers | `ip -d link show br0` must say `vlan_filtering 1` |
 | A device gets no address at all | Port in a VLAN that has no DHCP server | Record at the port: do requests go out, does anything come back? |
-| About half of all connections fail | One end has a bond, the other has not | `/proc/net/bonding/bond0`: is the number of ports as large as it should be, and is the `Partner Mac Address` a real one? If it is all zeros, nobody over there speaks LACP |
+| About half of all connections fail | One end spreads its connections over both cables without asking the other, which does not know of a bond | `/proc/net/bonding/bond0`: `Bonding Mode` is not `802.3ad` at one of the ends. Repair: LACP at both ends |
+| All works, but only one of the two cables is used | LACP at one end only. It notices that nobody answers, and uses one cable | In the same file, `Number of ports` is 1, or the `Partner Mac Address` is all zeros. Switch LACP on at the other end |
+| Two machines in the same VLAN can't reach each other, and both reach the router | Their ports are isolated, perhaps on purpose | `bridge -d link show dev PORT`, the word `isolated`. On an access point: client isolation |
 | Large packets fail across a trunk | An old device counts the tag as part of the 1,500 bytes | `ping -M do -s 1472` |
 
 ## Check yourself

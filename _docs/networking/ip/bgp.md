@@ -146,7 +146,7 @@ Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down Sta
 Total number of neighbors 2
 ```
 
-A *number* under `State/PfxRcd` is good: it says how many blocks that neighbour has told you about. A *word* there, such as `Active` or `Idle`, is bad. In spite of its name, `Active` means that the router is trying to connect and does not get through.
+A *number* under `State/PfxRcd` is good: it says how many blocks that neighbour has told you about. A *word* there, such as `Active` or `Idle`, is bad. In spite of its name, `Active` means that the router is trying to connect and does not get through. (`Connect` is the moment before: the call has gone out, and it is waiting for the other side to pick up. The two words take turns.)
 
 ### Two ways to harbor, and the choice
 
@@ -331,7 +331,7 @@ Paths: (2 available, best #1, table default)
       Last update: Thu Dec 24 09:16:27 2026
 ```
 
-(`clear ip bgp ... in` asks the neighbour to say everything again, so that the new rule sees it. The connection stays up.) Look at the ways there and back:
+(`clear ip bgp ... in` asks the neighbour to say everything again, so that the new rule sees it. The connection stays up. In other people's instructions you will also find `clear ip bgp ... soft in`. In FRR, the two do the same.) Look at the ways there and back:
 
 ```text
 clerk$ traceroute -n -q 1 -w 1 -m 6 192.0.2.80
@@ -853,7 +853,7 @@ office$ timeout 20 tcpdump -l -t -v -n -i to-south tcp port 179 | grep "my AS"
 
 65001 is office itself, and the other one is what south says of itself.
 
-Correct it. After some seconds the two have found each other again:
+Correct it. The two find each other again after some seconds, sometimes after half a minute, because each side waits a little before it calls again:
 
 ```text
 office$ vtysh -c "conf t" -c "router bgp 65001" -c "neighbor 10.0.2.1 remote-as 65020"
@@ -985,7 +985,7 @@ Run it with `bash hide-bgp.sh`, wait fifteen seconds, and begin with the clerk's
 | The word | So | The repair |
 | --- | --- | --- |
 | `Idle` for 10.0.4.1 | harbor's log says `Bad Peer AS`. The summary shows which number harbor expects: 65002. south is 65020 | On harbor, `router bgp 65030`: `neighbor 10.0.4.1 remote-as 65020` |
-| `Active` for 10.0.3.1 | harbor keeps trying. Its log says `received from neighbor 10.0.3.1 ... Administrative Shutdown`: somebody at north has switched this neighbour off on purpose. north's summary says `Idle (Admin)` | Nothing that harbor could do alone. Call north. In the lab, on north, `router bgp 65010`: `no neighbor 10.0.3.2 shutdown` |
+| `Active` for 10.0.3.1 | harbor keeps trying. `grep NOTIFICATION /run/netlab/frr/harbor/bgpd.log`, piped into `tail -n 1`, shows `received from neighbor 10.0.3.1 ... Administrative Shutdown`: somebody at north has switched this neighbour off on purpose, with the word `shutdown` in the settings. north's summary says `Idle (Admin)` | Nothing that harbor could do alone. Call north. In the lab, on north, `router bgp 65010`: `no neighbor 10.0.3.2 shutdown` |
 
 office can see the last two as well, without asking anybody. One of its two paths has become longer: `65020 65010 65030` says that south goes to harbor by way of north, so the cable between south and harbor carries nothing. (In the other case it is `65010 65020 65030`.)
 
@@ -1436,7 +1436,7 @@ if __name__ == "__main__":
 
 | What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Neighbour stays in `Active` or `Connect` | TCP port 179 does not get through, a wrong address, or a password that only one side has | `nc -vz ADDRESS 179`. If it times out, open the port in the firewall, or correct the `neighbor` address. If it succeeds, compare the passwords |
+| Neighbour stays in `Active` or `Connect` | TCP port 179 does not get through, a wrong address, or a password that only one side has | `nc -vz ADDRESS 179`. **It times out:** a firewall, a wrong `neighbor` address, or the *neighbour* wants a password and ignores everybody who sends none or a wrong one. **It succeeds:** look for `NOTIFICATION` in the log. `Administrative Shutdown` means that the other side has switched you off. If there is no such line, *you* have a password set and the other side has none. Agree on one by telephone |
 | Neighbour stays in `Idle`, and the log says `Bad Peer AS` | The AS number is mistyped on one side | The number that the neighbour sent is in its log. Correct `neighbor ... remote-as` |
 | `(Policy)` in place of the number of blocks | FRR wants you to say what may come in and go out, and drops everything until you do. (The lab switches this off.) | Give the neighbour a `prefix-list` or a `route-map` in both directions |
 | Neighbour is up, with 0 blocks received | The other side announces nothing, or your filter refuses all | Ask them for `show ip bgp neighbors YOU advertised-routes`. Then look at your own `in` filter |

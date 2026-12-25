@@ -91,7 +91,7 @@ eth0@if3   DOWN   02:00:00:00:10:20 <NO-CARRIER,BROADCAST,MULTICAST,UP>
 eth0@if3   DOWN   02:00:00:00:10:20 <BROADCAST,MULTICAST>
 ```
 
-`UP` in the brackets means "somebody has switched this card on", and `LOWER_UP` means "there is a signal on the cable". The second line has `UP` and `NO-CARRIER`: the card is on and hears nothing, so look at the cable, or at the port on the other side. (In the lab: `sw1$ ip link set laptop down`.) The third line has no `UP` at all. The cable may be perfect. Somebody has switched the card off here, and `ip link set eth0 up` switches it on. The IPv4 address is still there after that. The IPv6 address and the default routes are gone. On most real machines the network service (NetworkManager, systemd-networkd) puts them back, and in the lab you do it by hand: `ip route add default via 192.168.10.1`.
+`UP` in the brackets means "somebody has switched this card on", and `LOWER_UP` means "there is a signal on the cable". The second line has `UP` and `NO-CARRIER`: the card is on and hears nothing, so look at the cable, or at the port on the other side. (In the lab: `sw1$ ip link set laptop down`.) The third line has no `UP` at all. The cable may be perfect. Somebody has switched the card off here, and `ip link set eth0 up` switches it on. The IPv4 address is still there after that. The IPv6 address and the default routes are gone. On most real machines the network service (NetworkManager, systemd-networkd) puts them back, and in the lab you do it by hand: `ip route add default via 192.168.10.1`. The addresses and the route for IPv6 come back with the router's next announcement, or at once with `sudo ./netlab.sh fix`.
 
 The fourth question is the one that people skip. The kernel does not let you type such a route by hand:
 
@@ -200,7 +200,7 @@ Deleted local 192.168.10.21 dev eth0 table local proto kernel scope host src 192
 Deleted 10.7.0.0/16 via 192.168.10.30 dev eth0
 ```
 
-Two changes and their undoing: an address, and a route. The lines with `table local` are the kernel's own notes. It keeps a second table with every address that is *this machine*, and writes a line there for each new address.
+These are four commands, typed in a second window: `ip addr add 192.168.10.21/24 dev eth0`, the same with `del`, then `ip route add 10.7.0.0/16 via 192.168.10.30`, and this with `del` again. Two changes and their undoing. The lines with `table local` are the kernel's own notes. It keeps a second table with every address that is *this machine*, and writes a line there for each new address.
 
 A VPN that adds a route, a DHCP client that takes an address away: here you see it in the second in which it happens.
 

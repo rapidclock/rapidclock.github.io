@@ -273,9 +273,10 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      5          127.0.0.1:80        0.0.0.0:*
 ```
 
-Inside `a` it works. One step further out, on the laptop with the container's own address, it is refused already. So the published port is not to blame, and neither is any firewall. The last command says why: the program listens on 127.0.0.1, which means "only for those who live in here". **Repair it** by letting it listen on all addresses, and **prove it** from the place where it matters, the colleague's desk:
+Inside `a` it works. One step further out, on the laptop with the container's own address, it is refused already. So the published port is not to blame, and neither is any firewall. The last command says why: the program listens on 127.0.0.1, which means "only for those who live in here". **Repair it** by letting it listen on all addresses, and **prove it** from the place where it matters, the colleague's desk. (Stop the first program before you start the second, or the port is still taken: `Address already in use`.)
 
 ```text
+a$ kill %1
 a$ python3 /tmp/hello.py a 0.0.0.0 80 &
 desk$ curl -sS -m 3 http://192.168.10.20:8080/
 hello from a, you are 192.168.10.30

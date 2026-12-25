@@ -158,9 +158,10 @@ gw$ nft delete rule inet filter forward handle 8
 
 ### When only the timer is left
 
-Now let *nothing* through for a while. A program on web waits a few seconds and then sends the word `hello`. Just before that, the way there is cut, and 14 seconds later it is repaired. This needs four windows, and the cut has to come within six seconds after the `nc`. So type all lines first, and then press Enter in this order:
+Now let *nothing* through for a while. A program on web waits a few seconds and then sends the word `hello`. Just before that, the way there is cut, and 14 seconds later it is repaired. This needs four windows, and the cut has to come within six seconds after the `nc`. So type all lines first, and then press Enter in this order. The first one is a recording that you will read afterwards:
 
 ```text
+web$ tcpdump -n -i eth0 -w /tmp/timer.pcap tcp port 9100
 web$ socat TCP-LISTEN:9100,reuseaddr SYSTEM:'sleep 6; echo hello; sleep 40'
 laptop$ nc -d 192.0.2.80 9100 | while read word; do echo "$word $(date +%T)"; done
 gw$ nft insert rule inet filter forward tcp sport 9100 drop; date +%T
@@ -171,7 +172,7 @@ gw$ nft delete rule inet filter forward handle 11; date +%T
 10:02:52
 ```
 
-At 10:02:56, `hello` appears on the laptop, four seconds after the repair. Why not at once? This is what web has recorded in the meantime, with `tcpdump -n -i eth0 -w /tmp/timer.pcap tcp port 9100`:
+At 10:02:56, `hello` appears on the laptop, four seconds after the repair. Why not at once? Stop the recording with Ctrl+C, because until then the file may still be empty, and read it:
 
 ```text
 web$ tcpdump -ttttt -n -r /tmp/timer.pcap
@@ -186,7 +187,7 @@ web$ tcpdump -ttttt -n -r /tmp/timer.pcap
  00:00:21.235348 IP 203.0.113.2.36638 > 192.0.2.80.9100: Flags [.], ack 7, win 502, length 0
 ```
 
-Six bytes, sent eight times. Calculate the pauses: 0.2 s twice, then 0.5, 0.9, 1.9, 3.6, and 7.7. (The first repetition is not the timer yet. It is a *probe*, which you will build below.) From then on, each pause is twice as long as the one before. While it waits, `ss` shows the state of the timer:
+Six bytes, sent eight times. Calculate the pauses: 0.2 s twice, then 0.5, 0.9, 1.9, 3.6, and 7.7. (The first repetition is not the timer yet. It is a *probe*, which you will build below.) From then on, each pause is twice as long as the one before. While it waits, `ss` shows the state of the timer (from a fifth window):
 
 ```text
 web$ ss -tnoi 'sport = :9100'
@@ -241,7 +242,7 @@ Go through the list of suspects:
 
 Now use the formula of Step 2. 47,348 bytes per 126 ms are 376,000 bytes per second, so 4 million bytes take almost 11 seconds. That is what the user sees. **The line could carry more, but nobody lets it.** The largest receive buffer is the third number of `tcp_rmem`.
 
-How large should it be? As much as the line holds, speed times round trip, and then **twice as much**. The kernel does not turn the whole buffer into a window, because its own bookkeeping needs room too: here 65,536 bytes of buffer have become a window of 47,348. This line carries 50 Mbit/s, and the round trip is 126 ms: 6,250,000 bytes per second × 0.126 s = 790,000 bytes on the way, so at least 1.6 million. The usual setting has 6 million, which is enough. Repair it, and prove it:
+How large should it be? As much as the line holds, speed times round trip, and then **twice as much**. The kernel does not turn the whole buffer into a window, because its own bookkeeping needs room too: here 65,536 bytes of buffer have become a window of 47,348. This line carries 50 Mbit/s, and the round trip is 126 ms: 6,250,000 bytes per second × 0.126 s = 790,000 bytes on the way, so at least 1.6 million. The usual setting has 6 million, which is enough. Repair it, and prove it. (On a real machine, the bad line stands in a file and comes back at the next start. Look for it with `grep -r tcp_rmem /etc/sysctl.conf /etc/sysctl.d/`, and take it out there.)
 
 ```text
 laptop$ sysctl -w net.ipv4.tcp_rmem='4096 131072 6291456'
@@ -681,7 +682,7 @@ if __name__ == "__main__":
 
 | What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| Slow over a long distance, no loss | The window is too small | `ss -ti` on the sender: `rwnd_limited`, while `Recv-Q` on the receiver is 0. Speed = window × 8 / round trip. Repair: a larger third number in `net.ipv4.tcp_rmem` on the receiver, twice what the line holds (and `tcp_wmem` on the sender). Look also for a buffer size in the settings of the program itself |
+| Slow over a long distance, no loss | The window is too small | `ss -ti` on the sender: `rwnd_limited`, while `Recv-Q` on the receiver is 0. Speed = window × 8 / round trip. Repair: a larger third number in `net.ipv4.tcp_rmem` on the receiver, twice what the line holds. If the word is `sndbuf_limited` instead, it is the *sender's* buffer: the same with `net.ipv4.tcp_wmem` there. Look also for a buffer size in the settings of the program itself |
 | *Zero window* in a capture, `Recv-Q` large | The receiving program reads too slowly | Look at that program: disk, CPU, a database that it waits for. A larger buffer only delays it |
 | Many retransmissions | Loss: Wi-Fi, a bad cable, a full line | `nstat -z TcpRetransSegs`, twice, then the error counters on each link (`ip -s link`). Repair the link. TCP itself is doing the right thing already |
 | Pauses of 200 ms and more | Losses that only the timer repairs, mostly at the end of short answers | Gaps in the time column of [tcpdump](/networking/tools/tcpdump/), and `TcpExtTCPTimeouts` grows. Repair the loss, or keep connections open, so that fewer packets are "the last one" |

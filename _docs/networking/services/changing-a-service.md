@@ -48,7 +48,7 @@ nginx: master process nginx -c /run/netlab/nginx.conf
 | Which files does the program really read, all of them together? | `nginx -T`, `sshd -T`, `named-checkconf -p`, `postconf -n` |
 | Where does it write what it thinks? | `journalctl -u nginx -n 30`, or a file under `/var/log` |
 
-The second line is the most valuable. Big programs collect their settings from a dozen files, and the *last* one may take back what the first one says. `-T` prints what the program has understood in the end:
+The second line is the most valuable. Big programs collect their settings from a dozen files, and the *last* one may take back what the first one says. (For `sshd` it is the other way round: the *first* value counts.) `-T` prints what the program has understood in the end:
 
 ```text
 web$ nginx -T -c /run/netlab/nginx.conf 2>/dev/null | grep "listen\|server_name\|root \|error_log"
@@ -112,6 +112,8 @@ Line 10, and the word where it stumbled. The mistake is usually just *before* th
 | sshd | `sshd -t` | "PermitRot": `line 6: Bad configuration option: PermitRotLogin` |
 | nftables | `nft -c -f rules.nft` | the line, with a mark under the word |
 | haproxy | `haproxy -c -f haproxy.cfg` | the line, and what it had expected |
+
+Mind which file is being checked. Without a name, each of them reads its usual file under `/etc`, and says "all is well" about a file that you have not touched. It is the mistake from Step 1 once more. In the lab, the files are in `/run/netlab`, so name them: `nginx -t -c FILE`, `dnsmasq --test -C FILE`, `sshd -t -f FILE`, and `named-checkconf FILE`.
 
 One thing no check can do: it does not know what you *want*. A wrong address that looks like an address goes through.
 
@@ -234,6 +236,8 @@ dns$ curl -sS -o /dev/null -w '%{http_code}\n' http://www.harbor.example/admin/
 403
 ```
 
+One question is left for you. The file server also belongs to the office, and it still gets a 403 if it asks by name. Why, and which word is missing? (It comes from the other office network, `2001:db8:20::/64`. "The office" was two networks all the time.)
+
 > Test it the way the users do it: from their place, and with exactly what they type.
 
 ### Step 6: Will it survive the night?
@@ -266,7 +270,7 @@ And one more rule, for changes to the network or to SSH on a machine that is far
 
 ### Somebody has improved something
 
-This script hides one of five mistakes in the settings of one of the lab's programs, and makes the program read them. Copy it without reading it, because the mistakes are written in it. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+This script hides one of five mistakes in the settings of one of the lab's programs, and makes the program read them. Copy it without reading it, because the mistakes are written in it. Save it as `hide-setting.sh` next to `netlab.sh`, and run it with `bash hide-setting.sh`:
 
 ```bash
 lab="sudo ./netlab.sh"; web=/run/netlab/nginx.conf

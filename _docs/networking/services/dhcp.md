@@ -171,6 +171,7 @@ The first line is the pool, with the lease at its end. The next two are the opti
 ```text
 gw$ cat /run/netlab/leases
 1798112645 02:00:00:00:10:40 192.168.10.110 netlab *
+duid 00:01:00:01:32:c0:6f:0b:02:00:00:00:10:01
 gw$ grep -o 'DHCP[A-Z]*(.*' /run/netlab/dnsmasq.log
 DHCPDISCOVER(eth0) 02:00:00:00:10:40
 DHCPOFFER(eth0) 192.168.10.110 02:00:00:00:10:40
@@ -178,7 +179,7 @@ DHCPREQUEST(eth0) 192.168.10.110 02:00:00:00:10:40
 DHCPACK(eth0) 192.168.10.110 02:00:00:00:10:40 netlab
 ```
 
-In the list, the first number is the time at which the lease ends, in seconds since 1970 (`date -d @1798112645` makes it readable). Then come the hardware address, the address and the name. **The diary is the first place to look for every DHCP fault**: it shows whether a question arrived at all, and what the server thought of it.
+In the list, the first number is the time at which the lease ends, in seconds since 1970 (`date -d @1798112645` makes it readable). Then come the hardware address, the address and the name. (The line `duid` is the server's own name in IPv6's DHCP. You don't need it here.) **The diary is the first place to look for every DHCP fault**: it shows whether a question arrived at all, and what the server thought of it.
 
 When the phone comes back later, it does not start from the beginning. It asks for its old address, and two messages are enough. (`dhclient -x` ends the client that is still running, without giving the address back. `dhclient -r` would give it back.)
 
@@ -282,6 +283,7 @@ Take the reservation out again, and make the pool so small that it has only one 
 gw$ sed -i '/^dhcp-host/d' /run/netlab/dnsmasq.conf
 gw$ sed -i 's/192.168.10.150/192.168.10.100/' /run/netlab/dnsmasq.conf
 $ sudo ./netlab.sh restart dnsmasq
+phone$ dhclient -x; ip address flush dev eth0
 phone$ dhclient -4 -v -lf /tmp/guest3 eth0
 DHCPDISCOVER on eth0 to 255.255.255.255 port 67 interval 3 (xid=0x5a94f02c)
 DHCPOFFER of 192.168.10.100 from 192.168.10.1
@@ -326,7 +328,32 @@ The last line gives the phone its own card back.
 
 A server is installed again, or its disk is replaced. The settings are back, and the list of leases is empty. What happens? Nothing at first: every device keeps what it has. But the server does not know that any more. It believes that the whole pool is free, and may give a guest an address that somebody has been using since the morning. Then two machines answer for one address, and both lose half of their connections, as on the [ARP](/networking/link/arp/) page.
 
-Two things protect you. The server sends a ping to an address before it offers it, which is why the offer took three seconds above. (Do not switch that off, and remember that a device which does not answer pings is not found this way.) And the list belongs in the backup, just as the settings do. On a server of your own it is `/var/lib/misc/dnsmasq.leases`, or `/var/lib/dhcp/dhcpd.leases` for ISC's server. If the list is lost, restart the devices or let them ask again. Each of them asks for its old address, and that fills the list.
+Two things protect you. The server sends a ping to an address before it offers it, which is why the offer took three seconds above. (Do not switch that off, and remember that a device which does not answer pings is not found this way.) And the list belongs in the backup, just as the settings do. On a server of your own it is `/var/lib/misc/dnsmasq.leases`, or `/var/lib/dhcp/dhcpd.leases` for ISC's server. If the list is lost today, and there is no backup, you have two good ways. Both of them need no walk through the building.
+
+**Let the list fill itself.** Every device asks for its own address again when half of its lease is over. A careful server says no to a device that it does not know. With one more line, it says yes and writes the device down. That line is for a server that is the only one in its network:
+
+```text
+$ sudo ./netlab.sh stop dnsmasq
+gw$ rm /run/netlab/leases
+gw$ echo dhcp-authoritative >> /run/netlab/dnsmasq.conf
+$ sudo ./netlab.sh start dnsmasq
+gw$ grep -o 'DHCP[A-Z]*(.*' /run/netlab/dnsmasq.log | tail -n 2
+DHCPREQUEST(eth0) 192.168.10.110 02:00:00:00:10:40
+DHCPACK(eth0) 192.168.10.110 02:00:00:00:10:40 netlab
+```
+
+(The two lines come half an hour after the start, because the lease is one hour long. For this recording it was set to two minutes, with `2m` in place of `1h`.) After half a lease, everybody who is switched on is in the list again.
+
+**Give new guests addresses that nobody can have.** Until the list is full, a guest who comes now could still get an address of somebody who is asleep. So move the pool to a part of the network that was never given out, here from .100-.150 to .151-.199. This works without the line above, too. Then the server answers the old devices with a no, `DHCPNAK ... lease not found`, and they ask anew and move over, one after the other:
+
+```text
+gw$ sed -i 's/192.168.10.100,192.168.10.150/192.168.10.151,192.168.10.199/' /run/netlab/dnsmasq.conf
+$ sudo ./netlab.sh restart dnsmasq
+gw$ cat /run/netlab/leases
+1798157181 02:00:00:00:10:40 192.168.10.151 netlab *
+```
+
+**The proof** is the list itself: after one whole lease, count its lines and compare them with the devices that answer, for example with `nmap -sn 192.168.10.0/24`. When all are in it, the pool may grow again.
 
 ### A foreign server in your network
 
@@ -435,12 +462,17 @@ Step 6 in the lab. The extra `vlans` has a switch with two VLANs and a router be
 
 ```text
 $ sudo ./netlab.sh extra vlans
+pc1$ rm -f /tmp/pc1.log /tmp/pc1.leases /tmp/relay.log
 pc1$ dnsmasq --conf-file=/dev/null --port=0 --interface=eth0 --bind-interfaces \
     --no-ping --dhcp-leasefile=/tmp/pc1.leases --pid-file=/tmp/pc1.pid \
     --log-dhcp --log-facility=/tmp/pc1.log \
-    --dhcp-range=10.0.10.100,10.0.10.150,255.255.255.0,1h \
-    --dhcp-range=10.0.20.100,10.0.20.150,255.255.255.0,1h
+    --dhcp-range=set:ten,10.0.10.100,10.0.10.150,255.255.255.0,1h \
+    --dhcp-option=tag:ten,option:router,10.0.10.1 \
+    --dhcp-range=set:twenty,10.0.20.100,10.0.20.150,255.255.255.0,1h \
+    --dhcp-option=tag:twenty,option:router,10.0.20.1
 ```
+
+`set:ten` gives everybody from the first pool a label, and `tag:ten` says that an option is only for those with this label. So each VLAN hears of its own router. If you leave the two option lines out, dnsmasq names *itself* as the router. pc1 passes nothing on, and pc3 would have a good address and no way out. (The first line removes the files of an earlier try. The server refuses to start if it can't write its diary.)
 
 pc3 is in the same VLAN as the server. It forgets its typed-in address and asks:
 
@@ -452,6 +484,9 @@ DHCPOFFER of 10.0.10.112 from 10.0.10.11
 DHCPREQUEST for 10.0.10.112 on eth0 to 255.255.255.255 port 67 (xid=0x5537aa09)
 DHCPACK of 10.0.10.112 from 10.0.10.11 (xid=0x9aa3755)
 bound to 10.0.10.112 -- renewal in 1531 seconds.
+pc3$ ip route
+default via 10.0.10.1 dev eth0
+10.0.10.0/24 dev eth0 proto kernel scope link src 10.0.10.112
 ```
 
 pc2 is in VLAN 20:
@@ -491,7 +526,7 @@ default via 10.0.20.1 dev eth0
 10.0.20.0/24 dev eth0 proto kernel scope link src 10.0.20.111
 ```
 
-An address from the *second* pool, and the right router. How did the server know? This is what the relay sent it:
+An address from the *second* pool, and the right router. How did the server know? This is what the relay sent it. (To see it yourself, start this recording in a second window, and then let pc2 ask once more.)
 
 ```text
 rtr$ tcpdump -t -v -n -i eth0.10 -c 1 udp port 67
@@ -502,7 +537,7 @@ IP (tos 0xc0, ttl 64, id 55141, offset 0, flags [none], proto UDP (17), length 3
 ...
 ```
 
-The shout has become an ordinary packet from 10.0.20.1 to 10.0.10.11, which every router can pass on. And `Gateway-IP 10.0.20.1` was filled in by the relay. The server looks for the pool that this address belongs to, and sends its answer back to it. **So a new VLAN needs two things: a relay on its router, and a pool on the server.** If the relay is there and the pool is missing, the questions arrive, and the server's diary says `no address range available for DHCP request via 10.0.20.1`.
+The shout has become an ordinary packet from 10.0.20.1 to 10.0.10.11, which every router can pass on. And `Gateway-IP 10.0.20.1` was filled in by the relay. The server looks for the pool that this address belongs to, and sends its answer back to it. **So a new VLAN needs three things: a relay on its router, a pool on the server, and the address of its router as an option of this pool.** If the relay is there and the pool is missing, the questions arrive, and the server's diary says `no address range available for DHCP request via 10.0.20.1`.
 
 `sudo ./netlab.sh fix` ends both programs and removes the extra network.
 
@@ -542,7 +577,7 @@ timeout 25 dhclient -4 -v -1 -lf /tmp/g eth0
 ip route; cat /etc/resolv.conf; curl -4 -sS -m 8 http://web.harbor.example/
 ```
 
-Type these three lines on the phone, before the repair and after it. You know from this page what the right answers are.
+Type these three lines on the phone, before the repair and after it. You know from this page what the right answers are. (`check` can say that all is well while the fault is there, because it does not ask the phone. Here, the phone is the test.) One more thing that you will need: `tcpdump` on a machine sees a packet *before* that machine's own firewall does.
 
 <details class="solution" markdown="1">
 <summary>How to tell the six apart</summary>

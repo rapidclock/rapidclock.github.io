@@ -186,7 +186,7 @@ Two islands: {laptop, desk} and the rest. `files` still reaches everything. So t
 
 ### Practise: read the pattern
 
-This hides one of six faults in the lab. Save it as `hide.sh` next to `netlab.sh`, run it with `bash hide.sh`, and then look *only* at the table. Say which box or cable it is, and why. Then prove it with one or two commands, repair it, and prove that too (`sudo ./netlab.sh check`).
+This hides one of six faults in the lab. Save it as `hide-plan.sh` next to `netlab.sh`, run it with `bash hide-plan.sh`, and then look *only* at the table. Say which box or cable it is, and why. Then prove it with one or two commands, repair it, and prove that too (`sudo ./netlab.sh check`).
 
 ```bash
 run="sudo ./netlab.sh run"
@@ -381,6 +381,40 @@ pc$ ping -c 2 -W 1 172.16.2.80
 
 **The proof**: the cable is still broken, and the server can be reached. `router2` carries *both* addresses. This is why you test a spare not only by switching something off completely. Machines rarely die completely. (Plug the cable in again: `run swout ip link set router1 up`.)
 
+One more kind of half dead is still open. Each router has its own provider, and `router1`'s provider fails, somewhere behind a cable that is perfectly healthy. Nothing in VRRP notices that. `router1` still calls out, still carries both addresses, and leads everybody into nothing. The two routers only watch *each other*. So one of them must look further, and you tell it where. This goes to the top of both files, and the line `track_script` into both instances, below `advert_int 1`:
+
+```text
+global_defs {
+  enable_script_security
+  script_user root
+}
+vrrp_script world {
+  script "/usr/bin/ping -c 1 -W 1 172.16.2.80"
+  interval 2
+  fall 3
+  rise 3
+}
+...
+  track_script { world }
+```
+
+Every two seconds, each router pings something that lies *behind* its provider. Here it is the server. After three failures it gives its addresses away, and after three successes it may have them again. **Prove it** by making only this ping fail, on `router1`:
+
+```text
+router1$ nft add table ip dead
+router1$ nft add chain ip dead out '{ type filter hook output priority 0; }'
+router1$ nft add rule ip dead out ip daddr 172.16.2.80 icmp type echo-request drop
+(12 seconds later)
+router1$ ip -4 -br addr
+lan  UP             172.16.1.2/24
+wan  UP             172.16.2.2/24
+router2$ ip -4 -br addr
+lan  UP             172.16.1.3/24 172.16.1.1/24
+wan  UP             172.16.2.3/24 172.16.2.1/24
+```
+
+All cables are fine, and `router2` has taken over. (`nft delete table ip dead` ends the experiment.) Choose the target with care, and better two or three of them. If you ping one single server and that server is switched off, both routers give up at the same moment.
+
 ### Two in charge: find it, repair it, prove it
 
 Somebody has tidied up the firewall of `router2`:
@@ -448,7 +482,35 @@ IP 172.16.1.2 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 200, length 20
 
 Only one voice is left. **The two routers must be able to hear each other**, so every firewall on them needs a line that lets VRRP in: `ip protocol vrrp accept`.
 
-**What does not move.** When router2 takes over, it takes the *address*. Everything that router1 had remembered stays behind: the firewall's list of open connections, the notes of its [NAT](/networking/ip/nat/), the keys of its tunnels. So plain passing on continues after a second or three, and new connections work. But a call, a download or a login that went through a NAT or a strict firewall breaks, and has to be opened again. If that is not acceptable, the two boxes must tell each other what they know, over a cable of their own (on Linux, `conntrackd` does this). Ask this question about every pair before you buy it. And test it with a download that is running, not only with a ping.
+**What does not move.** When router2 takes over, it takes the *address*. Everything that router1 had remembered stays behind: the firewall's list of open connections, the notes of its [NAT](/networking/ip/nat/), the keys of its tunnels. So plain passing on continues after a second or three, and new connections work. But a call, a download or a login that went through a NAT or a strict firewall breaks, and has to be opened again.
+
+See it with your own eyes. Build the pair again (`fix`, `extra pair`), and hide the `pc` behind the routers' addresses, on *both* routers. Then let the `pc` send a line every half second over one long connection, and pull both cables of `router1` in the middle of it:
+
+```text
+router1$ nft add table ip hide
+router1$ nft add chain ip hide post '{ type nat hook postrouting priority srcnat; }'
+router1$ nft add rule ip hide post oifname wan masquerade
+(the same three lines on router2)
+server$ nc -l 9000 > /tmp/lines &
+pc$ (for i in $(seq 100); do echo line $i; sleep 0.5; done) | nc 172.16.2.80 9000 &
+server$ wc -l < /tmp/lines
+8
+(pull the cables, as above, and wait ten seconds)
+server$ wc -l < /tmp/lines
+8
+pc$ ping -c 3 -W 1 172.16.2.80 | grep loss
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+```
+
+Every ping arrives, and the connection is dead. Nobody has told it: it will hang for minutes. The reason is the word `masquerade`. It means "use the address of the card on which the packet leaves". That was .2 on `router1`, and it is .3 on `router2`. For the server, that is a stranger. So give the connection an address that moves with the pair, the *shared* one:
+
+| The rule on both routers | Before | 10 s after | 15 s after |
+| --- | --- | --- | --- |
+| none, packets are only passed on | 8 lines | 26 | 39 |
+| `oifname wan masquerade` | 8 lines | 8 | 8 |
+| `oifname wan snat to 172.16.2.1` | 7 lines | 26 | 39 |
+
+With `snat to` and the shared address, the connection stops for a few seconds and then goes on. This helps with a simple pair and a simple rule. It doesn't help if the rules are strict and only let a connection *begin* in the proper way, because the second router has not seen the beginning. Then the two boxes must tell each other what they know, over a cable of their own (on Linux, `conntrackd` does this). Ask this question about every pair before you buy it. And test it with a download that is running, not only with a ping.
 
 ## Practise: three drawings
 

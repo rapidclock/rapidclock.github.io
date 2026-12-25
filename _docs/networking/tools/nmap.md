@@ -57,7 +57,16 @@ Nmap done: 1 IP address (1 host up) scanned in 2.26 seconds
 {% endcapture %}
 {% include anatomy.html out=out notes=notes %}
 
-(For this example, two rules were added to the lab's web server: one that swallows port 443, and one that refuses 8080.)
+For this example, two rules were added to the lab's web server: one that swallows port 443, and one that refuses 8080. Type them, if you want to see all four answers:
+
+```text
+web$ nft add table inet show
+web$ nft add chain inet show in '{ type filter hook input priority 0; }'
+web$ nft add rule inet show in tcp dport 443 drop
+web$ nft add rule inet show in tcp dport 8080 reject
+```
+
+(`nft delete table inet show` takes them away again.)
 
 ## What happens underneath
 
@@ -159,7 +168,7 @@ sudo nmap -n -oX today.xml 192.168.10.0/24
 ndiff yesterday.xml today.xml
 ```
 
-`ndiff` prints only what has changed: a new machine, a new open port. On most days it prints nothing. On the day on which somebody has connected a wireless router of his own, it prints a line.
+`ndiff` (on Ubuntu a package of its own, `sudo apt install ndiff`) prints only what has changed: a new machine, a new open port. On most days it prints nothing. On the day on which somebody has connected a wireless router of his own, it prints a line.
 
 And there are about 600 small programs for special questions. For networks, these are the useful ones: `ssl-enum-ciphers` (which TLS versions does this server accept?), `ssl-cert` (when does the certificate expire?), and `broadcast-dhcp-discover` (which DHCP servers answer? If there are two, you have [found your problem](/networking/services/dhcp/)). You start one with `--script NAME`. Read first what it does. Some of them attack.
 

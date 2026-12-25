@@ -150,7 +150,7 @@ laptop$ iperf3 -c 192.168.10.30 -t 4
 [  5]   3.00-4.02   sec  0.00 Bytes  0.00 bits/sec    0   69.9 KBytes
 ```
 
-(The summary at the end is left out.) The connection opens, a little data gets through in the first moment, and then nothing at all, for as long as you wait. Small packets pass: the ones that open the connection, and a few small pieces of data. The full ones do not, and TCP sends the first of them again and again. So the question is: up to which size does it work? `ping` can ask that. `-s` sets the number of bytes in the ping, and `-M do` forbids everybody on the way to cut the packet into smaller pieces.
+(The summary at the end is left out.) The connection opens, a little data gets through in the first moment, and then nothing at all, for as long as you wait. Small packets pass: the ones that open the connection, and a few small pieces of data. The full ones do not, and TCP tries the first of them again and again. (The column `Retr`, which counts packets sent again, stays at 0 all the same. The lab's cable refuses the frame before it has left the card. On a real cable, the frame leaves, the other side throws it away, and the number grows.) So the question is: up to which size does it work? `ping` can ask that. `-s` sets the number of bytes in the ping, and `-M do` forbids everybody on the way to cut the packet into smaller pieces. `-W 1` waits one second for an answer, and not longer.
 
 The number for `-s` is not the MTU, because the MTU counts the two headers around the ping's contents as well: 20 bytes for IP and 8 for ICMP.
 
@@ -207,7 +207,7 @@ PING 192.168.10.1 (192.168.10.1) 3000(3028) bytes of data.
 1 packets transmitted, 0 received, 100% packet loss, time 0ms
 ```
 
-That is why jumbo frames belong into a network of their own, in which *every* card has them, and not into an office. `sudo ./netlab.sh fix` puts the 1500 back.
+That is why jumbo frames belong in a network of their own, in which *every* card has them, and not into an office. `sudo ./netlab.sh fix` puts the 1500 back.
 
 ## Build it by hand
 

@@ -99,7 +99,7 @@ laptop$ curl -sS -m 3 http://192.0.2.99/
 curl: (28) Connection timed out after 3002 milliseconds
 laptop$ curl -sS https://web.harbor.example:80/
 curl: (35) OpenSSL/3.0.13: error:0A00010B:SSL routines::wrong version number
-laptop$ env -u CURL_CA_BUNDLE curl -sS https://web.harbor.example/
+laptop$ env -u CURL_CA_BUNDLE -u SSL_CERT_FILE curl -sS https://web.harbor.example/
 curl: (60) SSL certificate problem: unable to get local issuer certificate
 ```
 
@@ -121,7 +121,7 @@ Two things in this list deserve a second look. `wrong version number` has nothin
 
 ### Level 2: Set a time limit, always
 
-Without a limit, curl waits as long as the kernel does. In a script that runs every minute, you then have a hundred of them waiting after two hours. So:
+Without a limit, curl waits very long. While the connection is being opened, the kernel gives up after about two minutes. After that, nobody gives up. If a server takes the connection and then says nothing, curl waits for ever, and a script that runs every minute has a hundred of them waiting after two hours. So:
 
 ```text
 curl -sS --connect-timeout 3 -m 10 https://www.harbor.example/

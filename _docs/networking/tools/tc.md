@@ -208,6 +208,21 @@ laptop$ tc qdisc del dev eth0 root
 
 **The same speed, and fifty times less waiting.** It costs one line. Many home routers have this as a setting, often under the name *SQM* or *Smart Queue*.
 
+**And the download?** That is the more frequent complaint, and `tc` only works on packets that leave. What comes from the provider arrives, and it has already waited in the provider's queue. The way out is a detour: a card that exists only in software, `ifb0`. Everything that comes in is first sent *out* through it, and there you can brake it. In the lab, `eth2` is gw's port to the provider:
+
+```text
+laptop$ iperf3 -c 192.0.2.80 -R -t 6 | grep receiver
+[  5]   0.00-6.00   sec  33.8 MBytes  47.2 Mbits/sec                  receiver
+gw$ ip link add ifb0 type ifb; ip link set ifb0 up
+gw$ tc qdisc add dev eth2 handle ffff: ingress
+gw$ tc filter add dev eth2 parent ffff: matchall action mirred egress redirect dev ifb0
+gw$ tc qdisc add dev ifb0 root cake bandwidth 20mbit
+laptop$ iperf3 -c 192.0.2.80 -R -t 6 | grep receiver
+[  5]   0.00-6.00   sec  12.6 MBytes  17.6 Mbits/sec                  receiver
+```
+
+The second line makes a place where arriving packets can be handled. The third leads all of them (`matchall`) to `ifb0`. The fourth is the brake that you know. How can it help to brake what has already arrived? The packets that `cake` holds back or drops are not confirmed, so the senders out there slow down. After a moment, a little less arrives than the line can carry, and the queue at the *provider* stays empty. That is why the number has to be smaller than your line: take 90 percent of what you measure. To undo it: `tc qdisc del dev eth2 ingress; ip link del ifb0`.
+
 ## Reading the answer
 
 | You see | It means | Do next |

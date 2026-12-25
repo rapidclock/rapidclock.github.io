@@ -232,7 +232,7 @@ laptop$ for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -w '%{http_code} after
 200 after 4.415396 s
 ```
 
-The visitors see the same kind of staircase, with one step more. But the queue is somewhere else, and with a small program that does the subtraction for us, you see it at a glance. Save it as `chain.py`. Without any files it shows you the examples from above.
+The visitors see the same kind of staircase, with one step more. But the queue is somewhere else, and with a small program that does the subtraction for us, you see it at a glance. Save it as `chain.py`. Without any files it shows you the examples from above. With the lab's files it shows the last twelve requests, so you will see some older ones above those of the crowd.
 
 ```python
 import re
@@ -462,7 +462,7 @@ Afterwards, put everything back: `sudo ./netlab.sh fix`, and `extra cloud` gives
 
 ## Practise
 
-This script hides one of six faults in the chain. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+This script hides one of six faults in the chain. Save it as `hide-chain.sh` next to `netlab.sh`, and run it with `bash hide-chain.sh`:
 
 ```bash
 lab="sudo ./netlab.sh"; dir=/run/netlab/cloud
@@ -488,7 +488,7 @@ for i in 1 2 3 4 5 6; do visit & done; wait
 
 The complaint has two parts: what one visitor gets who is alone in the shop, and what six get who come together. Write down, before you open any log, what the two parts tell you. Then find the station with one request and its number, repair it, and prove it with the same two tests.
 
-You need to know what healthy looks like. In a fresh shop, both tests give only `200`, in less than 0.3 seconds, and these are its settings:
+You need to know what healthy looks like. In a fresh shop, both tests give only `200`, in less than 0.3 seconds (the very first request may take a second), and these are its settings:
 
 | File | Healthy settings |
 | --- | --- |

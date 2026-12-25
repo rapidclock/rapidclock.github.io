@@ -177,7 +177,7 @@ pca$ ping -c 1 -W 1 10.77.0.2 | grep loss
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 ```
 
-If you only switch the port on again and leave the stranger there, it goes off again after a second or two. On a Cisco switch, the two settings of a desk port are `spanning-tree portfast` and `spanning-tree bpduguard enable`, and `shutdown` followed by `no shutdown` brings the port back. Never set them on a port that leads to one of your own switches.
+If you only switch the port on again and leave the stranger there, it goes off again after a second or two. On a Cisco switch, the two settings of a desk port are `spanning-tree portfast` and `spanning-tree bpduguard enable`, and `shutdown` followed by `no shutdown` brings the port back. Never set them on a port that leads to one of your own switches. (A Linux bridge has only the guard. It has no setting that skips the waiting, so the lab makes you wait. `bridge -d link show dev pca` tells you whether the guard is on.)
 
 ### Who is the root, and who should be?
 
@@ -218,7 +218,7 @@ swb$ bridge link
 30: pcb@if31: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 master br0 state forwarding priority 32 cost 2
 ```
 
-`swa` is the root now, and the blocked port has moved to the other end of the cable. (It takes a few seconds, and in between you see `listening` and `learning` again.) Before you do this in a real building, choose a quiet hour: when the root changes, the network stands still for a moment. Put it back with `priority 32768` before you go on.
+`swa` is the root now, and the blocked port has moved to the other end of the cable. (It takes a few seconds, and in between you see `listening` and `learning` again.) Before you do this in a real building, choose a quiet hour: when the root changes, the network stands still for a moment. Put it back with `priority 32768` before you go on. That takes longer, about 20 seconds: `swb` has written down that there is a better root, and it believes this note until it has heard nothing of that root for 20 seconds.
 
 On a switch that you have bought, the words are different, and the questions are the same. On Cisco and many others: `show spanning-tree` says "This bridge is the root", `spanning-tree vlan 1 priority 4096` sets it, and `show mac address-table` is the table of addresses. What you type on a Linux bridge is gone after a restart. On a bought switch it is gone too, until you save it (`copy running-config startup-config`).
 
@@ -256,7 +256,7 @@ swa$ ip -s link show link1
        5206426  106947      0       0       0       0
 ```
 
-Seventy thousand frames in five seconds, and nobody is sending anything. `pcb` hears the same question again and again. In one second it received 1,654 frames, and these are the first two of them:
+Seventy thousand frames in five seconds, and nobody is sending anything. `pcb` hears the same question again and again. In one second, `tcpdump` saw 1,654 frames on its card. Half of them are the question, and the other half are the answers that `pcb` sends to each one. These are the first two:
 
 ```text
 pcb$ tcpdump -n -e -i eth0 arp

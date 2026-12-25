@@ -122,7 +122,7 @@ Give each group the smallest block that fits, and begin with the largest group. 
 
 The program below does this. Leave room to grow: 126 places for 100 people is a plan for one year.
 
-And what if a block is full after all? If the next one is free, one step is enough: 192.168.40.0/26 and 192.168.40.64/26 together are 192.168.40.0/25. Change the prefix on the router, then in DHCP, then on every machine with a typed-in address, and no address has to change. That works only with the *right* neighbour: a /25 must begin at 0 or 128. So when you make a plan with room to spare, leave the free space next to the groups that will grow. If the neighbour is taken, the group gets a second block somewhere else, with a router between the two.
+And what if a block is full after all? If the next one is free, one step is enough: 192.168.40.0/26 and 192.168.40.64/26 together are 192.168.40.0/25. Change the prefix on the router, then on the server that hands out the addresses ([DHCP](/networking/services/dhcp/)), then on every machine with a typed-in address, and no address has to change. That works only with the *right* neighbour: a /25 must begin at 0 or 128. So when you make a plan with room to spare, leave the free space next to the groups that will grow. If the neighbour is taken, the group gets a second block somewhere else, with a router between the two.
 
 ### Step 8: Special ranges
 
@@ -301,7 +301,26 @@ The address is back, and the kernel has written its own line again. The way out 
 laptop$ ip route add default via 192.168.10.1
 ```
 
-On a server that you reach over this very interface, the wrong order locks you out. Add first, delete second.
+On a server that you reach over this very interface, the wrong order locks you out. If only the *mask* is wrong, as here, add first and delete second.
+
+**Do you want another address in the same network? Then this order is the trap.** Linux marks the second address of a network as `secondary`, and it throws the secondary ones away together with the first:
+
+```text
+laptop$ ip addr add 192.168.10.21/24 dev eth0
+laptop$ ip -4 addr show dev eth0 | grep inet
+    inet 192.168.10.20/24 scope global eth0
+    inet 192.168.10.21/24 scope global secondary eth0
+laptop$ ip addr del 192.168.10.20/24 dev eth0
+laptop$ ip -br -4 addr show dev eth0; ip -4 route
+```
+
+The last two commands print nothing. One address was deleted, both are gone, and the routes with them. So write the whole change on one line. It runs to its end, even if your own connection breaks in the middle:
+
+```bash
+ip addr del 192.168.10.20/24 dev eth0; ip addr add 192.168.10.21/24 dev eth0; ip route add default via 192.168.10.1
+```
+
+(Or tell the kernel before you begin that the next one shall move up: `sysctl -w net.ipv4.conf.all.promote_secondaries=1`.)
 
 What you type with `ip` lasts until the machine restarts. A real machine reads its address from its settings when it starts, or gets it from [DHCP](/networking/services/dhcp/). So after a repair by hand, find the place where the wrong mask is written down, or the fault comes back with the next restart. On an Ubuntu server that is a file in `/etc/netplan/`, put into force with `sudo netplan apply`. On a desktop, NetworkManager keeps it: `nmcli connection show` lists the connections, and `nmcli connection modify` changes one. If the address comes from DHCP, the mask is wrong on the DHCP server, and every machine on that network has it.
 

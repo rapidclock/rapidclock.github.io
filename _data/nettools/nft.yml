@@ -145,7 +145,7 @@ tasks:
   - want: "Forget one machine's connections"
     linux: "sudo conntrack -D -s 192.168.10.20"
     macos: "sudo pfctl -k 192.168.10.20"
-    note: "Existing connections survive new rules. This ends them."
+    note: "For example after changing a translation rule. It does not lock anybody out: a download from you goes on, because your next packet writes the entry again. To throw somebody out, put a `drop` for their address at the very top."
   - want: "Translate an old iptables line"
     linux: "iptables-translate -A INPUT -p tcp --dport 22 -j ACCEPT"
     macos: "none"

@@ -193,15 +193,21 @@ laptop$ dig +cd two.harbor.example | grep status
 laptop$ dig +trace +nodnssec three.harbor.example
 (...)
 harbor.example.		86400	IN	NS	ns1.harbor.example.
-;; Received 111 bytes from 192.0.2.102#53(a.nic.example) in 40 ms
+couldn't get address for 'ns1.harbor.example': failure
+dig: couldn't get address for 'ns1.harbor.example': no more
+```
 
-;; communications error to 192.0.2.103#53: timed out
-;; communications error to 192.0.2.103#53: timed out
-;; communications error to 192.0.2.103#53: timed out
+The level above knows the domain, and says who is responsible: `ns1.harbor.example`. Then `dig` wants to know the *address* of this server, and for that it asks your usual server once more, which can't find out anything about this domain at the moment. So ask the level above yourself. Its answer has the address in it. Then ask this address:
+
+```text
+laptop$ dig +norec @192.0.2.102 three.harbor.example | grep -A 1 'ADDITIONAL SECTION'
+;; ADDITIONAL SECTION:
+ns1.harbor.example.	86400	IN	A	192.0.2.103
+laptop$ dig +time=1 +tries=1 @192.0.2.103 three.harbor.example | tail -n 1
 ;; no servers could be reached
 ```
 
-The level above knows the domain and points to 192.0.2.103, and there nobody is at home. **Repair it** (`run dns ip address add 192.0.2.103/24 dev eth0`), **and prove it** with a name that has not been asked for yet: a failure is remembered for a few seconds too.
+It points to 192.0.2.103, and there nobody is at home. (If you have used `+trace` for this domain a little earlier, your usual server still has the address in its notes. Then the end looks different: `communications error to 192.0.2.103#53: timed out`. It means the same.) **Repair it** (`run dns ip address add 192.0.2.103/24 dev eth0`), **and prove it** with a name that has not been asked for yet: a failure is remembered for a few seconds too.
 
 ### Level 3: Ask somebody else
 
@@ -237,7 +243,7 @@ With `+trace`, `dig` does the running about by itself. It starts at the root of 
 ```text
 laptop$ dig +trace +nodnssec www.harbor.example
 .			86378	IN	NS	a.root.example.
-;; Received 99 bytes from 192.0.2.53#53(192.0.2.53) in 41 ms
+;; Received 99 bytes from 192.168.10.1#53(192.168.10.1) in 41 ms
 
 example.		86400	IN	NS	a.nic.example.
 ;; Received 125 bytes from 192.0.2.101#53(a.root.example) in 33 ms
@@ -268,7 +274,7 @@ www.harbor.example.	300	IN	CNAME	web.harbor.example.
 web.harbor.example.	300	IN	A	192.0.2.80
 ```
 
-The second command goes straight to the domain's own server, and it answers. **To leave your usual server out completely, write `@` and a number.** The answers in between, however, `+trace` fetches itself. So an old copy in your usual server cannot deceive you.
+The second command goes straight to the domain's own server, and it answers. **To leave your usual server out completely, write `@` and a number.** The answers in between, however, `+trace` fetches itself. So an old copy of *the name* in your usual server cannot deceive you. (An old copy of a name server's *address* can, because `+trace` looks these addresses up in the usual way. If the last step ends in a timeout, ask the server with its number.)
 
 ### Level 6: What the browser really does
 

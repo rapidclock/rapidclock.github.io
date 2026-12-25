@@ -82,7 +82,7 @@ The other two that speed things up: `-q 1` asks once per hop instead of three ti
  3  * * *
 ```
 
-Three attempts, no answer. This is the line that people misread most. It does **not** mean that the network is broken at hop 3. It means that hop 3 has not said anything. In the lab, isp1 was told not to send such messages:
+Three attempts, no answer. This is the line that people misread most. It does **not** mean that the network is broken at hop 3. It means that hop 3 has not said anything. In the lab, isp1 was told not to send such messages. (You can do the same. Type `nft add table ip mum`, `nft add chain ip mum out '{ type filter hook output priority 0; }'` and `nft add rule ip mum out icmp type time-exceeded drop` on `isp1`, and `nft delete table ip mum` afterwards.)
 
 ```text
 laptop$ traceroute -n -w 1 192.0.2.80
@@ -97,7 +97,7 @@ Hop 2 is silent, and hops 3 and 4 answer. They can only answer because hop 2 for
 
 **A star in the middle means nothing. Stars down to the end mean something.**
 
-Compare a real break. Here isp2 has lost its route back to the office:
+Compare a real break. Here isp2 has lost its route back to the office (`sudo ./netlab.sh break return-route`):
 
 ```text
 laptop$ traceroute -n -w 1 -m 6 192.0.2.80
@@ -178,7 +178,7 @@ HOST: lab                         Loss%   Snt   Last   Avg  Best  Wrst StDev
   4.|-- 192.0.2.80                 7.0%   100   26.1  29.3  24.4  53.9   5.5
 ```
 
-Here the line between two providers loses packets. Look at the column `Loss%` from top to bottom. The first two hops lose nothing. Then it begins at hop 3, **and it is still there in the last line.** So the line between hop 2 and hop 3 is the bad one. How bad? The last line tells you: 7 in 100. The 17 of hop 3 is too high, for a reason that you will see at once.
+Here the line between two providers loses packets (`break loss` in the lab). Look at the column `Loss%` from top to bottom. The first two hops lose nothing. Then it begins at hop 3, **and it is still there in the last line.** So the line between hop 2 and hop 3 is the bad one. How bad? The last line tells you: 7 in 100. The 17 of hop 3 is too high, for a reason that you will see at once.
 
 Now a different report, from a network that was perfectly healthy:
 
@@ -215,9 +215,22 @@ laptop$ tracepath -n 192.0.2.80
      Resume: pmtu 1400 hops 4 back 4
 ```
 
-Up to hop 2 it is 1500 bytes. Then router 203.0.113.1 reports that the next line carries only 1400. If large transfers hang and small ones work, this is [the first thing to check](/networking/ip/the-ip-packet/).
+Up to hop 2 it is 1500 bytes. Then router 203.0.113.1 reports that the next line carries only 1400. (For this list, the line was made narrow by hand: `ip link set eth1 mtu 1400` on isp1, `ip link set eth0 mtu 1400` on isp2.)
 
-And sometimes the list does not end at all:
+But this list shows a **healthy** network. The router has said "1400", the message has arrived, and every sender makes its packets smaller. Large transfers hang only if this message gets lost. Then tracepath doesn't get it either. With `sudo ./netlab.sh break mtu` it falls silent from the narrow line on, prints `no reply` for every hop after 203.0.113.1, and ends with `pmtu 1500`, which is wrong. And an ordinary traceroute, with its small packets, goes through to the end:
+
+```text
+laptop$ traceroute -n -q 1 192.0.2.80
+traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
+ 1  192.168.10.1  1.100 ms
+ 2  203.0.113.1  5.442 ms
+ 3  198.51.100.2  23.611 ms
+ 4  192.0.2.80  23.572 ms
+```
+
+**This difference is the finding:** small packets pass, large ones disappear, and nobody says why. The narrow line is the one after the last hop that tracepath could name. `ping -M do -s` then gives you the size, and [the page about the IP packet](/networking/ip/the-ip-packet/) the repair.
+
+And sometimes the list does not end at all (`break loop`):
 
 ```text
 laptop$ traceroute -n -q 1 -w 1 -m 12 192.0.2.80

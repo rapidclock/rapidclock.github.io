@@ -290,7 +290,7 @@ header checksum still adds up: True
 
 Try each one before you open the solutions. The results to expect are in brackets.
 
-1. Read a real capture. A `.pcap` file is a 24-byte header, and then a 16-byte header before each frame, in which the third number of four bytes is the frame's length. Feed each frame to `unwrap`. (Write the page's two frames into such a file first. It has 24 + 2 × (16 + 52) = 160 bytes, reading it gives the same two frames back, and `tcpdump -n -e -r two.pcap` in the lab prints both, each as `192.168.10.20.50000 > 192.0.2.80.7: UDP, length 10`.)
+1. Read a real capture. A `.pcap` file is a 24-byte header, and then a 16-byte header before each frame, in which the third number of four bytes is the frame's length. Feed each frame to `unwrap`. (Write the page's two frames into such a file first. For the 24 bytes at the beginning, take `struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)`: a fixed number by which programs recognise the format, version 2.4, two empty fields, the largest frame, and 1 for Ethernet. The file has 24 + 2 × (16 + 52) = 160 bytes, reading it gives the same two frames back, and `tcpdump -n -e -r two.pcap` in the lab prints both, each as `192.168.10.20.50000 > 192.0.2.80.7: UDP, length 10`.)
 2. Add TCP to `unwrap`. Its ports are in the same place as UDP's. (A packet with protocol 6 and `GET /` inside is read as `TCP          port 50000 to 80`.)
 3. Wrap an IP packet inside another IP packet with protocol number 4. You have just built the simplest [tunnel](/networking/machines/tunnels-and-vpns/). (The 38 bytes become 58. Reading the frame gives two IP lines, first `203.0.113.2 to 192.0.2.1, ttl 64, protocol 4` and then the old one, and the message is still inside.)
 

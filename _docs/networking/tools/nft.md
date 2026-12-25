@@ -135,7 +135,7 @@ The classic mistake is in the second line. If the list ends with a rule that dro
 
 `drop` or `reject`? With `drop`, the caller waits for minutes and doesn't know why. With `reject`, they get a clear no at once. For your own people, `reject` is friendlier, and it saves everybody hours of searching. Towards the internet, most use `drop`.
 
-And: **a new rule does not end old conversations.** The line with `established` lets them go on. If you want to throw somebody out immediately, you also have to delete their entry in the memory (Level 5).
+And: **a new rule does not end old conversations.** The line with `established` lets them go on. If you want to throw somebody out immediately, your rule has to stand *above* this line, at the very top: `nft insert rule inet guard input ip saddr ADDRESS drop`. It is not enough to delete their entry in the memory (Level 5). If your own machine is the one that is sending, because they are downloading from you, its next packet writes the entry again.
 
 ### Level 4: Files, and a safety rope
 
@@ -150,7 +150,7 @@ table inet guard {
     ct state established,related accept
     iif lo accept
     icmp type echo-request accept
-    icmpv6 type { echo-request, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
+    icmpv6 type { echo-request, packet-too-big, nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } accept
     tcp dport { 80, 443 } accept
     counter log prefix "refused: "
   }
@@ -201,7 +201,7 @@ sudo conntrack -C
 sysctl net.netfilter.nf_conntrack_max
 ```
 
-`conntrack -E` shows live how conversations begin and end. And `conntrack -D -s 192.168.10.20` forgets all of one machine.
+`conntrack -E` shows live how conversations begin and end. And `conntrack -D -s 192.168.10.20` forgets all of one machine. That is useful after you have changed a translation rule. It does not lock anybody out, because the next packet may write a new entry.
 
 ### Level 6: The old names
 
@@ -244,7 +244,7 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 | `policy accept` and no rules | Everything may pass | On a server at the internet: is that intended? |
 | A counter that does not grow | No packet gets here | An earlier rule has decided. Or it doesn't even arrive: [tcpdump](/networking/tools/tcpdump/) |
 | `ct state established` is missing | Answers are thrown away | One of the first lines of every list |
-| No rule for `icmpv6` | IPv6 breaks in strange ways | [Allow at least neighbour discovery and "too big"](/networking/ip/ipv6-in-practice/) |
+| No rule for `icmpv6` | IPv6 breaks in strange ways | [Allow at least neighbour discovery and `packet-too-big`](/networking/ip/ipv6-addresses/) |
 | `Error: syntax error`, with a small arrow | Look **just before** the arrow | A typing mistake, or a missing semicolon |
 | `No such file or directory` | There is no table or chain with this name | `nft list ruleset` |
 | `iptables -L` is empty, and it is still blocked | The rules are made with `nft` | `nft list ruleset` |
@@ -283,7 +283,7 @@ A Mac also has a second firewall, the one in the System Settings. It has nothing
 
 <details class="check">
 <summary>You block an attacker's address. In the log you still see how they download data. Why, and what do you do?</summary>
-<p>Their conversation already exists, and the rule <code>established</code> lets it through before yours is read. Put your rule in front of it, or delete their entries with <code>conntrack -D -s ADDRESS</code>.</p>
+<p>Their conversation already exists, and the rule <code>established</code> lets it through before yours is read. Put your rule at the very top, above <code>established</code>: <code>nft insert rule ...</code> without a handle. Deleting their entries with <code>conntrack -D -s ADDRESS</code> does not help here. Your server is the one that sends, and its next packet writes the entry again.</p>
 </details>
 
 <details class="check">

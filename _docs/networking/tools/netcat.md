@@ -66,16 +66,17 @@ laptop$ nc -zv -w 2 192.0.2.80 81
 nc: connect to 192.0.2.80 port 81 (tcp) failed: Connection refused
 ```
 
-This is good news, although it does not sound like it. The packet has arrived at the machine, and the machine has said: "nobody lives behind this door". So the network works in both directions. Either the program is not running, or it is listening on [another address or port](/networking/tools/ss/).
+This is good news, although it does not sound like it. The packet has arrived at the machine, and the machine has said: "nobody lives behind this door". So the packets get there and back. Either the program is not running, or it is listening on [another address or port](/networking/tools/ss/).
 
-**Silence.**
+**Silence.** For this one, the lab needs a firewall that swallows port 443:
 
 ```text
+$ sudo ./netlab.sh break firewall
 laptop$ nc -zv -w 2 192.0.2.80 443
 nc: connect to 192.0.2.80 port 443 (tcp) timed out: Operation now in progress
 ```
 
-(`Operation now in progress` is only a clumsy way to say that the attempt was still running when the time was up.) Nobody has said anything. Almost always, a firewall is throwing the packets away. Sometimes the machine is off, or its answers get lost.
+(`Operation now in progress` is only a clumsy way to say that the attempt was still running when the time was up.) Nobody has said anything. Almost always, a firewall is throwing the packets away. Sometimes the machine is off, or its answers get lost. (`sudo ./netlab.sh fix` takes the firewall's rule away again.)
 
 Learn these as a reflex: **refused means the program, silence means the network.**
 
@@ -128,7 +129,7 @@ In the first window, the line appears:
 hello from the laptop
 ```
 
-This has tested everything: routes, firewalls, address translation, in both directions. `-N` means: hang up when there is nothing more to send. On a Mac, leave it out.
+This has tested everything for connections that begin on this side: routes, firewalls, address translation. (The other beginning is another question. A firewall with a memory lets the answers through, and may still refuse a call from there.) `-N` means: hang up when there is nothing more to send. On a Mac, leave it out.
 
 This trick answers the most common question between two teams. "Is it your firewall or our server?" Stop the real service, start `nc -l` on the same port, and try again. If it works now, the network is fine.
 
@@ -149,6 +150,7 @@ The second line is the lie. **A UDP port that "succeeded" may be behind a firewa
 ```text
 files$ nc -v -u -l 9001
 Bound on 0.0.0.0 9001
+laptop$ echo ping | nc -u -w 1 192.168.20.5 9001
 Connection received on 192.168.10.20 51753
 ping
 ```

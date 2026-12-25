@@ -170,7 +170,7 @@ And look at the **sender's address** when it arrives at the server. If it is sti
 
 #### Connected, and then silence
 
-There is a harder case. `nc` says "succeeded", and then nothing comes. The first three packets have passed, so the way is fine in both directions, and still the conversation dies. Two causes look the same from your chair, and the server's window tells them apart. The laptop asks for a page over port 80. (With names in place of the addresses, and only the flags and the length.)
+There is a harder case. `nc` says "succeeded", and then nothing comes. The first three packets have passed, so the way is fine in both directions, and still the conversation dies. Two causes look the same from your chair, and the server's window tells them apart. The laptop asks for a large file: `curl -4 -m 10 -o /dev/null http://192.0.2.80/big.bin`, after `sudo ./netlab.sh break mtu`. (With names in place of the addresses, only the flags and the length, and without a few packets of `length 2896`. Those are two in one, before the card cuts them.)
 
 ```text
 == laptop                         == web
@@ -184,7 +184,7 @@ web > laptop  [.]                 web > laptop  [.]
                                   web > laptop  [.] length 1448
 ```
 
-The question has arrived. The server repeats a **full-size** packet, and it never reaches the laptop. Small ones pass, large ones don't: this is the [packet size](/networking/diagnosis/intermittent/) (`break mtu`). And now the other one:
+The question has arrived. The server repeats a **full-size** packet, and it never reaches the laptop. Small ones pass, large ones don't: this is the [packet size](/networking/diagnosis/intermittent/). And now the other one. The lab has no fault of its own for it, but one rule on the office router imitates it (after `fix`): `gw$ nft 'insert rule inet filter forward ip daddr 192.0.2.80 tcp flags & syn == 0 drop'`. Then ask for a page, `curl -4 -m 4 http://192.0.2.80/`:
 
 ```text
 == laptop                         == web
@@ -226,7 +226,7 @@ sudo lsof -nP -iTCP -sTCP:LISTEN
 ```
 
 - **The port is not in the list.** The program is not running. Read its log before you start it again: `journalctl -u nginx -n 30`, and then `sudo systemctl start nginx`. (In the lab it is `sudo ./netlab.sh start nginx`.)
-- **It says `127.0.0.1:443`.** It listens only for its own machine. Set it to `0.0.0.0` or `[::]` in its settings, and **restart** the program. For nginx, a reload is not enough here. (Try it: `sudo ./netlab.sh break localhost-only`. The settings of the lab's nginx are in `/run/netlab/nginx.conf`, and `sudo ./netlab.sh restart nginx` is the restart. `check` tells you whether you got all four lines.)
+- **It says `127.0.0.1:443`.** It listens only for its own machine. Set it to `0.0.0.0` or `[::]` in its settings, and **restart** the program. For nginx, a reload is not enough here. (Try it: `sudo ./netlab.sh break localhost-only`. The settings of the lab's nginx are in `/run/netlab/nginx.conf`, and `sudo ./netlab.sh restart nginx` is the restart. There are four such lines in it, two for each port. `check` doesn't try all of them, so look yourself: `ss -ltn` has to show four lines with `0.0.0.0` or `[::]`.)
 - **It says `0.0.0.0:443`, and you are still refused.** Then you are not talking to this machine. Check the number, a port forwarding, a load balancer. Or there is a rule with `reject with tcp reset`.
 - **In a container** the program sees its own network, not yours. Is the port published? If it says `127.0.0.1` inside the container, publishing does not help. See [container networks](/networking/machines/container-networks/).
 
@@ -266,7 +266,7 @@ If you have no time at all, start with what is most frequent. In an office or a 
 
 ### Six silences, six repairs
 
-Now without help. This script hides one of six faults. In all of them, `https://web.harbor.example/` does not open over IPv4. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+Now without help. This script hides one of six faults. In all of them, `https://web.harbor.example/` does not open over IPv4. Save it as `hide-connect.sh` next to `netlab.sh`, and run it with `bash hide-connect.sh`:
 
 ```bash
 on() { sudo ./netlab.sh run "$@"; }

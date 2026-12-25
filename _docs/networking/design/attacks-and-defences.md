@@ -198,7 +198,7 @@ Sent 1 probes (1 broadcast(s))
 Received 2 response(s)
 ```
 
-Two answers. Which one the laptop believes is a race between them, every time anew. The switch can end it, because it is the only one who knows *where* an answer comes from. One rule: "I am 192.168.10.1" may only be said on the port `gw`.
+Two answers. Which one the laptop believes is a race between them, every time anew. The switch can end it, because it is the only one who knows *where* an answer comes from. One rule: "I am 192.168.10.1" may only be said on the port `gw`. (This rule and `arpwatch` know only ARP, so only IPv4. In IPv6, the same lie is told with other messages, those of [Neighbor Discovery](/networking/ip/ipv6-addresses/). Close that door too, or the first one is no use. On bought switches the settings are called *RA guard*, against a false router, and *IPv6 snooping* or *ND inspection*, against a false neighbour.)
 
 ```text
 sw1$ nft add table bridge guard

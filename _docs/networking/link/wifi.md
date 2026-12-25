@@ -325,6 +325,32 @@ swv$ tcpdump -t -e -n -i port5 icmp
 02:00:00:00:01:00 > 02:00:00:00:00:12, ethertype 802.1Q (0x8100), length 102: vlan 20, … 10.0.20.50 > 10.0.20.12: ICMP echo request, …
 ```
 
+### Two guests who must not meet
+
+The guests are apart from the staff now. They are not apart from each other. All of them are in one network, and an access point passes a frame from one guest straight on to another. A stranger in the lobby can try every open port of every laptop there. Guests want the internet, and nothing from each other.
+
+So every access point has a switch for this. It is called *client isolation* or *AP isolation*, and in the file of `hostapd` it is one line in the guests' part, below `bss=guests`:
+
+```ini
+ap_isolate=1
+```
+
+**Prove it** with two guests, and with a ping that must fail. (The lab has only one device with a radio. For this recording it was given a second one, and the two have the addresses .50 and .51. The access point is .1.) First without the line, then with it:
+
+```text
+guest1$ ping -c 2 -W 1 10.66.6.51
+2 packets transmitted, 2 received, 0% packet loss, time 1003ms
+guest1$ ping -c 2 -W 1 10.66.6.51
+2 packets transmitted, 0 received, 100% packet loss, time 1016ms
+guest1$ ping -c 1 -W 1 10.66.6.1
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+The way out still works, and the neighbour is out of reach. Two things to know before you switch it on:
+
+- **It ends at the access point.** If a building has ten of them, a guest on the first can still reach a guest on the second, over the cable. The switch between them needs the same rule for the ports of the access points, or the controller of the system does it for you. See ["The same VLAN, and still apart"](/networking/link/vlans-and-bonding/).
+- **It also separates things that belong together.** A phone that sends a film to a television, or a laptop that prints to a printer in the same Wi-Fi: with isolation, they don't find each other. So use it for guests, and not for the network of a family. If somebody says "I am in the Wi-Fi, and the television is in the Wi-Fi, and they don't see each other", this switch is the first thing to look at.
+
 So if somebody says "on the guests' Wi-Fi I get no address, and the staff's works", you know where to look. The radio is fine, or the other name would not work either. Number 20 is missing somewhere: on the trunk at the switch, on the access point's side, or on the next trunk after it.
 
 On your own laptop, the same commands show your real network. `iw dev` prints the name of the interface, which is often `wlp` and some digits. `iw dev NAME link` and `sudo iw dev NAME scan` then show what you saw here, with a real signal and the neighbours' networks. On a Mac, hold the Option key and click the Wi-Fi symbol for the same numbers, or run `sudo wdutil info`.

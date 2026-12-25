@@ -356,6 +356,8 @@ After the silence, web cannot reach the laptop. The router has no note any more,
 laptop$ wg set wg0 peer $(wg show wg0 peers) persistent-keepalive 25
 ```
 
+**And if the other side dies?** WireGuard has no alarm, and no word such as "connected". There are only two signs. `latest handshake` in `wg show` grows older than three minutes, although packets are being sent. And your data gets no answer: then WireGuard waits 15 seconds and begins with a new greeting, by itself, again and again, until somebody answers. This is useful if a tunnel ends at [two routers that share one address](/networking/design/topologies/#two-routers-share-one-address). Give both routers the same private key, and let the peers call the *shared* address. When the first router fails, the second one takes the address, does not understand the old packets, and answers the next greeting. In the lab, such a tunnel was silent for 15 seconds after both cables of the first router were pulled. Then it worked again, and nobody had to touch it. (For this to happen, the far side must be sending something. That is one more reason for `persistent-keepalive`.)
+
 ### The address that exists twice
 
 You take the laptop to a hotel, whose network happens to be 10.20.0.0/24. Give the laptop a second address, as the hotel would:
@@ -378,11 +380,12 @@ laptop$ curl -sS -m 4 http://10.20.0.1/
 <h1>Harbor's stock list</h1>
 ```
 
-This helps for one afternoon, with one line for each machine that you need. Do not do it with the address of the hotel's *router*. Then the tunnel's own envelopes would have no way out, and everything would be dead at once.
+This helps for one afternoon, with one line for each machine that you need. Do not do it with the address of the hotel's *router*. The tunnel would survive that, because the default route has its card written behind it. But whatever you ask the router itself would now go into the tunnel and get lost, and in most hotels the router is also the name server. Then no name works any more.
 
-If the hotel's network is just as large as the company's, a /16, the two do not even fit beside each other. The second one is refused, in whichever order you type them:
+If the hotel's network is just as large as the company's, a /16, it depends on who comes first. If the tunnel is up already and the hotel's address comes later, both lines stand in the table, and the older one wins, the tunnel. But usually you join the hotel's Wi-Fi first and switch the tunnel on afterwards. Then the tunnel's line is refused, and everything goes to the hotel:
 
 ```text
+laptop$ ip addr add 10.20.0.77/16 dev eth0
 laptop$ ip route add 10.20.0.0/16 dev wg0
 RTNETLINK answers: File exists
 ```
@@ -542,7 +545,7 @@ laptop$ wg-quick up /run/netlab/tunnel/laptop/wg0.conf
 [#] ip -4 route add 10.20.0.0/16 dev wg0
 ```
 
-You know every one of these lines. The route is made from the AllowedIPs. (On your own server, the file is `/etc/wireguard/wg0.conf`, readable for root only, and `sudo systemctl enable --now wg-quick@wg0` starts it with every boot. A line `DNS = 10.20.0.53` in the first part would also change the name server, and so close the first leak.)
+You know every one of these lines. The route is made from the AllowedIPs. (On your own server, the file is `/etc/wireguard/wg0.conf`, readable for root only, and `sudo systemctl enable --now wg-quick@wg0` starts it with every boot. A line `DNS = 10.20.0.53` in the first part would also change the name server, and so close the first leak. And what you repaired by hand under "Small yes, large no" belongs here as well, on both ends: a line `MTU = 1340` in the first part. Without it, `wg-quick` sets 1420 again at the next start, and the large files hang again.)
 
 Take it down with `wg-quick down` and the same file. Now change the line to `AllowedIPs = 0.0.0.0/0, ::/0`, and do it again:
 
@@ -586,10 +589,10 @@ web$ ip link add gre1 type gre local 192.0.2.80 remote 203.0.113.2
 web$ ip link set gre1 up
 ```
 
-(Build the lab again first: `fix`, then `extra tunnel`, without starting WireGuard.) There is no peer's list here, but the other walls are the same: a route into the tunnel, somebody who passes on, and a way back. Which routes are missing until `ping 10.20.0.1` works on the laptop? Three machines need one line each. Try it before you look.
+(Build the lab again first: `fix`, then `extra tunnel`, without starting WireGuard.) There is no peer's list here, but the other walls are the same: a route into the tunnel, somebody who passes on, and a way back. What is missing until `ping 10.20.0.1` works on the laptop? Three machines need a route, and one of them also needs a switch turned on. Try it before you look.
 
 <details class="solution" markdown="1">
-<summary>The three routes</summary>
+<summary>Three routes and one switch</summary>
 
 ```text
 laptop$ ping -c 1 -W 1 10.20.0.1
@@ -597,13 +600,14 @@ From 203.0.113.1 icmp_seq=1 Destination Net Unreachable
 gw$ ip route add 10.20.0.0/16 dev gre1
 web$ ip route add 192.168.10.0/24 dev gre1
 core$ ip route add 192.168.10.0/24 via 10.20.0.254
+web$ sysctl -w net.ipv4.ip_forward=1
 laptop$ ping -c 1 -W 2 10.20.0.1
 64 bytes from 10.20.0.1: icmp_seq=1 ttl=61 time=35.3 ms
 laptop$ curl -sS -m 5 http://10.20.0.1/
 <h1>Harbor's stock list</h1>
 ```
 
-At first the provider answers, so gw has sent the packet to the internet and not into the tunnel. Then web needs the way back into the tunnel, and core has to know that the office is behind web.
+At first the provider answers, so gw has sent the packet to the internet and not into the tunnel. Then web needs the way back into the tunnel, and core has to know that the office is behind web. And web is a server, not a router: it throws away what is not for itself until `ip_forward` is 1. All three routes can be right, and the ping stays silent.
 
 </details>
 
@@ -620,7 +624,7 @@ Inner addresses, inner ports, and even the page that was asked for.
 
 ## Practise: which wall is it?
 
-Build the lab again (`fix`, `extra tunnel`, `start tunnel`), and make sure that `curl http://10.20.0.1/` works on the laptop. Save this as `hide.sh`, next to `netlab.sh`. It breaks one of six things and does not tell you which:
+Build the lab again (`fix`, `extra tunnel`, `start tunnel`), and make sure that `curl http://10.20.0.1/` works on the laptop. Save this as `hide-tunnel.sh`, next to `netlab.sh`. It breaks one of six things and does not tell you which:
 
 ```bash
 run="sudo ./netlab.sh run"

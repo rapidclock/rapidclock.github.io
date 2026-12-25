@@ -126,13 +126,15 @@ The first of the four memories is the easiest one to build, and you can do it on
 #!/bin/sh
 # pings.sh: one line for each station. Lost packets, and the average time.
 for station in 192.168.10.1 203.0.113.1 192.0.2.80; do
-  ping -c 5 -i 0.2 -W 1 -q "$station" | awk -F '[,/ ]+' \
-    -v head="$(date '+%F %T') $station" \
-    '/loss/ {lost = $6} /^rtt/ {ms = $8} END {print head, "lost", lost, ms, "ms"}'
+  ping -c 5 -i 0.2 -W 1 -q "$station" 2> /dev/null |
+    awk -v head="$(date '+%F %T') $station" '
+      match($0, /[0-9.]+% packet loss/) {lost = substr($0, RSTART, RLENGTH - 12)}
+      /^rtt/ {split($0, t, "/"); ms = t[5]}
+      END {print head, "lost", (lost ? lost : "?"), (ms ? ms " ms" : "no answer")}'
 done
 ```
 
-`awk` picks two numbers out of ping's last lines and prints them behind the time and the station. Now somebody has to start it every minute. On Linux this is the job of **cron**, and its timetable is opened with `crontab -e`. In the lab, put this line into it, with the folder of your `netlab.sh`:
+`awk` picks two numbers out of ping's last lines and prints them behind the time and the station: the loss, which is what stands before `% packet loss`, and the average, which is the fifth piece if you cut the last line at every `/`. It would be shorter to say "the sixth word of the line". But on a bad day, ping writes one word more (`+4 errors`), and then the sixth word is another one. A log that is right on good days and wrong on the bad one is worse than none. So try your script with the cable out before you trust it. Now somebody has to start it every minute. On Linux this is the job of **cron**, and its timetable is opened with `crontab -e`. In the lab, put this line into it, with the folder of your `netlab.sh`:
 
 ```text
 * * * * * cd /home/you/lab && sudo ./netlab.sh run laptop sh /tmp/pings.sh >> /tmp/pings.txt 2>&1
@@ -140,7 +142,7 @@ done
 
 The five fields in front say when: minute, hour, day of the month, month, day of the week. A `*` means every. So `0 22 * * *` is every day at 22:00, and `*/5 * * * *` every five minutes. (Here `sudo` must not ask for a password. The simplest way is to put the line into the timetable of the administrator, `sudo crontab -e`.)
 
-In the second and the third minute, `files` was downloading as much as it could:
+During the second minute, `files` was downloading as much as it could (`files$ timeout 60 sh -c 'while :; do curl -s -o /dev/null http://192.0.2.80/big.bin; done'`):
 
 ```text
 $ cat /tmp/pings.txt
@@ -158,13 +160,23 @@ $ cat /tmp/pings.txt
 2026-12-24 18:39:03 192.0.2.80 lost 0% 26.006 ms
 ```
 
-At 18:37, your own router answers as quickly as ever, and everything behind it takes seventeen times as long. So the queue is between the two: on the line to the provider. That is why there are three stations and not one. Tomorrow, when somebody says "yesterday evening it was terrible", you have the minute.
+At 18:37, your own router answers as quickly as ever. The provider's router takes 110 ms longer than a minute before, and the far server 140 ms longer. So both have got about the *same* waiting time on top, although one was near before and the other far. That is how you recognise a queue. Everything behind it waits in it once. And the queue is between your router, which has nothing on top, and the provider's: on the line to the provider. That is why there are three stations and not one. Tomorrow, when somebody says "yesterday evening it was terrible", you have the minute.
 
 Three things about cron catch everybody once:
 
 - **It knows nothing about your shell.** Its `PATH` is short, and variables such as a [proxy](/networking/services/proxies/) are not set. Write whole paths.
 - **Nobody sees its output.** What a job prints is sent by mail to the owner of the timetable, if the machine can send mail at all. `MAILTO=you@harbor.example` in the first line of the timetable says to whom. So a good alarm prints *nothing* when all is well, and then every mail means something.
 - **A job that doesn't run is silent too.** Look now and then whether the file is still growing.
+
+What else should you ask every minute? Ping only says that a machine is alive. **Ask each service the question that its users ask, and ask every machine that stands behind a common name by itself.** Otherwise a spare hides the fault, and you learn of the first failure on the day of the second one:
+
+| You have | Ask regularly |
+| --- | --- |
+| Two name servers | Both: `dig @192.168.10.1 web.harbor.example +short +time=2 +tries=1`, and the same with the other address |
+| A [balancer](/networking/machines/load-balancers/) with three machines | Each of the three, with its own address: `curl -s -m 5 -o /dev/null -w '%{http_code}\n' http://ADDRESS/` |
+| Two routers that share an address | Each router's own address, not only the shared one |
+| A [bond](/networking/link/vlans-and-bonding/) of two cables | `Number of ports` in `/proc/net/bonding/bond0` |
+| A DHCP server | How many addresses are left in the pool, from its list of leases |
 
 (Take the line out again when you have finished.)
 
@@ -236,7 +248,7 @@ gw$ grep rocommunity /run/netlab/watch/snmpd.conf
 rocommunity harbor 192.168.10.0/24
 ```
 
-Only the network 192.168.10.0/24 may ask, and `files` has the address 192.168.20.5. **Repair it** with one more line, and tell the program. (On a device of your own, the file is `/etc/snmp/snmpd.conf`, and the command is `sudo systemctl restart snmpd`.)
+Only the network 192.168.10.0/24 may ask, and `files` has the address 192.168.20.5. **Repair it** with one more line, and tell the program. (On a device of your own, the file is `/etc/snmp/snmpd.conf`, and the command is `sudo systemctl restart snmpd`. On Debian and Ubuntu there is one more trap in it: the line `agentaddress 127.0.0.1,[::1]`. With it, the program listens only for its own machine, and every question from outside ends in `Timeout`, with the right community, too. Change it to `agentaddress udp:161`. `ss -lunp` shows where it listens.)
 
 ```text
 gw$ echo "rocommunity harbor 192.168.20.5" >> /run/netlab/watch/snmpd.conf
@@ -275,7 +287,7 @@ files$ cat /run/netlab/watch/logs/192.168.10.20.log
 2026-12-24T11:54:59.066278+00:00 err backup: disk full on /srv
 ```
 
-`<27>` is `daemon.err` as a number: `daemon` is kind 3, `err` is severity 3, and 3 × 8 + 3 = 27. The collector has made `err` out of it again, and the time in front is the collector's. There is one file for each sender. On a server of your own, the program is `rsyslogd`, its settings are in `/etc/rsyslog.conf`, and most distributions keep the lines in `/var/log/syslog`.
+`<27>` is `daemon.err` as a number: `daemon` is kind 3, `err` is severity 3, and 3 × 8 + 3 = 27. The collector has made `err` out of it again, and the time in front is the collector's. There is one file for each sender. On a server of your own, the program is `rsyslogd`, its settings are in `/etc/rsyslog.conf`, and most distributions keep the lines in `/var/log/syslog`. (On the machine itself, you can ask for a time of day: `journalctl --since 11:05 --until 11:30`, and with `-u nginx` for one program. For yesterday, write the date in front: `--since '2026-12-23 11:05'`.) As it is installed, it doesn't listen to the network at all. The two lines for that, `module(load="imudp")` and `input(type="imudp" port="514")`, stand in the file with a `#` in front. Take it away and restart the program. (`--rfc3164` above asks `logger` for the older form of the line, which every collector can read.)
 
 Now stop the collector, with `sudo ./netlab.sh stop rsyslogd`, and send another line:
 
@@ -482,7 +494,7 @@ On Windows, `w32tm /query /status` shows the source, and `w32tm /resync` asks it
 
 ### A night to investigate
 
-You have learned the four kinds of memory. Now use them together. The office has a line of 50 Mbit/s. In the morning, the owner of the web shop writes: "From three o'clock on, my customers got errors for more than ten minutes. It must be the provider." This is what you have collected:
+You have learned the four kinds of memory. Now use them together. The office has a line of 50 Mbit/s. The web shop runs on a machine in this office, 192.168.20.7. In the morning, its owner writes: "From three o'clock on, my customers got errors for more than ten minutes. It must be the provider." This is what you have collected:
 
 ```text
 The line to the internet, incoming plus outgoing, average of five minutes

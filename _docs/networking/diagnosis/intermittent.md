@@ -100,9 +100,23 @@ laptop$ curl -4 -m 20 -o /dev/null -sS -w '%{size_download} bytes in %{time_tota
 20000000 bytes in 3.674195 s
 ```
 
-Before this line, the same command brought 0 bytes in ten seconds. Where does the 1360 come from? From the largest ping that gets through. Try smaller ones until it works: here it is `-s 1372`. Add 28 for the headers of ping, and you know that the line carries packets of 1400 bytes. Subtract 40 for the headers of IP and TCP, and that leaves 1360.
+Before this line, the same command brought 0 bytes in twenty seconds. Where does the 1360 come from? From the largest ping that gets through. Try smaller ones until it works: here it is `-s 1372`. Add 28 for the headers of ping, and you know that the line carries packets of 1400 bytes. Subtract 40 for the headers of IP and TCP, and that leaves 1360.
 
-You have helped yourself, but you have not healed the line. A ping with 1472 bytes still gets no answer, and `check` still complains about it. The new line only changes TCP. (QUIC and tunnels don't profit from it either.) What heals it is the provider's job. In the lab, you are the provider: `run isp1 nft delete table ip hide`, and the same on `isp2`, lets the message "too big" through again. With a tunnel, a smaller MTU on the tunnel's card does the same.
+You have helped yourself, but you have not healed the line. A ping with 1472 bytes still gets no answer, and `check` still complains about it. The new line only changes TCP. (QUIC and tunnels don't profit from it either.) What heals it is the provider's job. In the lab, you are the provider: `run isp1 nft delete table ip hide`, and the same on `isp2`, lets the message "too big" through again.
+
+**And how do you see that it is healed?** Not by the large ping. The line is still narrow, and that is allowed. What has changed is that somebody *says* so now:
+
+```text
+laptop$ ping -c 2 -s 1472 -M do 192.0.2.80
+From 203.0.113.1 icmp_seq=1 Frag needed and DF set (mtu = 1400)
+ping: local error: message too long, mtu=1400
+laptop$ curl -4 -m 20 -o /dev/null -sS -w '%{size_download} bytes in %{time_total} s\n' http://192.0.2.80/big.bin
+20000000 bytes in 3.515394 s
+```
+
+An error with a number in place of silence, and the large file arrives (without the line on `gw`, too). That is the proof. Only `check` is still not content, because the lab's line used to be wider. To please it as well, give the line its old size back, and let the laptop forget the number that it has just learned: `run isp1 ip link set eth1 mtu 1500`, `run isp2 ip link set eth0 mtu 1500`, `run laptop ip route flush cache`.
+
+With a tunnel, a smaller MTU on the tunnel's card does the same.
 
 {% include viz.html type="packet-walk" what="tcp" fault="blackhole" title="Small packets pass, and large ones vanish" %}
 
@@ -270,7 +284,7 @@ Clean up to the provider's first router, and dirty behind it. It is not your cab
 You can't stand next to it for three days. But a computer can. `tcpdump` with a ring of files records everything and keeps only the last hours:
 
 ```bash
-sudo tcpdump -ni eth0 -s 128 -C 100 -W 20 -w trap.pcap host 192.0.2.80
+sudo tcpdump -ni eth0 -s 128 -C 100 -W 20 -w /tmp/trap.pcap host 192.0.2.80
 ```
 
 Twenty files of 100 MB, and after that it starts again with the first. Agree on one thing with the person who has the fault: "When it happens, write down the time, to the second." This is the most valuable note in the whole search. Then you open the right file in [Wireshark](/networking/tools/wireshark/), and go to that second.
@@ -312,12 +326,15 @@ sudo ./netlab.sh run laptop arping -c 3 -I eth0 192.168.10.30
 sudo ./netlab.sh run laptop ping -c 50 -i 0.2 -q 192.0.2.80
 ```
 
-**IPv4 gets a timeout and IPv6 works, and the ping with 1472 is lost.** Number 1, the size. Look at both results: the first one alone would lead you to number 3. HTTPS fails here even for a small page, because the server's certificate is already larger than one packet. The help is the line with `maxseg` on `gw`, and the cure is `nft delete table ip hide` on `isp1` and `isp2`.
+**IPv4 gets a timeout and IPv6 works, and the ping with 1472 is lost.** Number 1, the size. Look at both results: the first one alone would lead you to number 3. HTTPS fails here even for a small page, because the server's certificate is already larger than one packet. The help is the line with `maxseg` on `gw`, and the cure is `nft delete table ip hide` on `isp1` and `isp2`. The proof is the page, and a ping that names the size (`mtu=1400`) in place of silence. For `check`, the line also needs its old width: the three commands at the end of number 1.
 
 **IPv6 gets a timeout and IPv4 works, and the ping passes.** Number 3. `traceroute -6 -n 2001:db8:80::80` ends at your own router, and its route is right. So it is the next one:
 
 ```text
 isp1$ ip -6 route get 2001:db8:80::80
+RTNETLINK answers: Invalid argument
+isp1$ ip -6 route show 2001:db8:80::/64
+blackhole 2001:db8:80::/64 dev lo metric 1024 pref medium
 isp1$ ip -6 route replace 2001:db8:80::/64 via 2001:db8:fe::2
 ```
 

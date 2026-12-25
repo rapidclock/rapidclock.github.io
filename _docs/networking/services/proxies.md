@@ -1110,7 +1110,7 @@ if __name__ == "__main__":
 
 ### Somebody stands in front of the kiosk
 
-This script hides one of six faults on the way from the kiosk to the page. Save it as `hide.sh` next to `netlab.sh`, and run it with `bash hide.sh`:
+This script hides one of six faults on the way from the kiosk to the page. Save it as `hide-proxy.sh` next to `netlab.sh`, and run it with `bash hide-proxy.sh`:
 
 ```bash
 lab="sudo ./netlab.sh"; conf=/run/netlab/proxy/squid.conf

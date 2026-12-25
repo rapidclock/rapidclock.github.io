@@ -181,7 +181,7 @@ web$ tail -n 1 /run/netlab/lb/error.log
     request: "GET /?1 HTTP/1.1", upstream: "http://10.0.0.2:8000/?1"
 ```
 
-(Here and below, the lines of the logs are shortened. A real one begins with the date and has the numbers of the process and the connection in it.) So a balancer needs somebody who watches it. The page about [monitoring](/networking/services/monitoring/) shows how. Start the shop again: `sudo ./netlab.sh start shop-b`.
+(Here and below, the lines of the logs are shortened. A real one begins with the date and has the numbers of the process and the connection in it.) So a balancer needs somebody who watches it, and who asks each machine behind it by its own address, not only the balancer. The page about [watching a network](/networking/services/monitoring/) shows how to ask every minute, and how to be woken up only once. Start the shop again: `sudo ./netlab.sh start shop-b`.
 
 ### Every third request fails: find it, repair it, prove it
 
@@ -784,7 +784,7 @@ Seven lines from the logs of different balancers. (The ones of lines 1 to 3 neve
 
 </details>
 
-Now live. Build the lab again (`fix`, then `extra balancer`), and save this as `hide.sh`, next to `netlab.sh`. It hides one of four faults, and does not tell you which. Run it with `bash hide.sh`.
+Now live. Build the lab again (`fix`, then `extra balancer`), and save this as `hide-balancer.sh`, next to `netlab.sh`. It hides one of four faults, and does not tell you which. Run it with `bash hide-balancer.sh`.
 
 ```bash
 case $((RANDOM % 4)) in

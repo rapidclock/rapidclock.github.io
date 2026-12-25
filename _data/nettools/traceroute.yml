@@ -50,6 +50,7 @@ tasks:
     linux: "tracepath -n 192.0.2.80"
     macos: "none"
     macos_note: "Try sizes with `ping -D -s 1472`, or with `traceroute -F host 1500`."
+    note: "`pmtu 1400` in the list: the router said so, and all is well. Silence from one hop on, while `traceroute` goes through: the message is lost, and large transfers hang."
   - want: "Start only at the fifth router"
     linux: "traceroute -n -f 5 192.0.2.80"
   - want: "Which company does each router belong to?"

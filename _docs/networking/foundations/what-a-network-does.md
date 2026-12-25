@@ -132,7 +132,7 @@ Each line is one answer. `time` is the way there **and** back, `icmp_seq` number
 
 The first reply is slower in both, because the machines have to find each other's hardware addresses before they can start ([ARP](/networking/link/arp/)). After that, the neighbour answers in about a millisecond, and all of that is equipment. The far one settles at 24 ms, and nearly all of that is distance. A time that holds steady like this tells you that the path is quiet.
 
-Now ask for something big, and look at how fast it goes:
+Now ask for something big, and look at how fast it goes. `curl` fetches a page or a file, like a browser without a window. `-s` keeps it quiet, `-o /dev/null` throws the file away, and `-w` prints what you want to know at the end, here the time and the speed:
 
 ```text
 laptop$ curl -s -o /dev/null -w 'total %{time_total}s, %{speed_download} bytes/s\n' http://192.0.2.80/big.bin

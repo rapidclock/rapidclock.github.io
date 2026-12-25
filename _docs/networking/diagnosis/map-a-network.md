@@ -61,7 +61,7 @@ You have a laptop and a socket in the wall. Paper on the table, write everything
 | 8 | What do they do? | `nmap -F ADDRESS` | the same |
 | 9 | Which switch, which socket? | `lldpcli show neighbors` | `tcpdump`, see [All Commands](/networking/tools/reference/) |
 
-(In the lab, two of these are missing. For number 3, look into `/etc/resolv.conf`. For number 9, you may ask the switch itself: `sudo ./netlab.sh run sw1 bridge fdb show br br0` lists which hardware address is behind which socket.)
+(In the lab, two of these are missing. For number 3, look into `/etc/resolv.conf`. For number 9, you may ask the switch itself: `sudo ./netlab.sh run sw1 bridge fdb show br br0 | grep -v permanent` lists which hardware address is behind which socket. The lines with `permanent` are the switch's own.)
 
 Here are the two that bring the most, in the lab. The first one finds the neighbours:
 
@@ -98,7 +98,7 @@ How to read such a list as a map:
 
 #### Which addresses belong to the same box?
 
-That last point is the difficult one. A router has an address on each of its legs, and traceroute shows only one of them. If you draw a box for every address, your map gets twice as many routers as there are. So ask from the other end as well:
+That last point is the difficult one. A router has an address on each of its legs, and traceroute shows only one of them. If you draw a box for every address, your map gets twice as many routers as there are. So ask from the other end as well. From there, you can't call the laptop, because its address is private. Call the address that the other end *sees* when the laptop calls, here 203.0.113.2. (`web$ tcpdump -n -i eth0 port 80` shows it while the laptop loads a page. In real life, `curl https://ifconfig.me` tells you your own.)
 
 ```text
 laptop$ traceroute -n -q 1 192.0.2.80
@@ -124,7 +124,7 @@ laptop --- .10.1 [gw] 203.0.113.2 --- 203.0.113.1 [isp1] 198.51.100.1
             web --- 192.0.2.1 [isp2] 198.51.100.2 -------------+
 ```
 
-If the way there and the way back are not the same, the rule only holds for the two ends. In the middle, write a question mark until somebody has run `ip -br addr` on the box.
+If the way there and the way back are not the same, the rule only holds for the two ends. In the middle, write a question mark until somebody has run `ip -br addr` on the box. There is also a test from outside. Suppose that 10.9.0.2 stands in the second line from here, and 10.9.0.5 comes from the other end. Are they one box? Call the doubtful address itself, `traceroute -n 10.9.0.5`. If it ends in line 2, it is the same box as 10.9.0.2. If it ends in line 3, there is one more box in between.
 
 ### Ask the machines themselves
 
@@ -205,7 +205,7 @@ Each of them has its own complaint, and none of the complaints says "address":
 | --- | --- | --- |
 | The phones lie inside the office | "Some computers in the office have no internet. The others are fine" | Those with an address that begins with 10.20.3. Answers for them go to the phones, because the longer prefix wins |
 | The router of the labs isn't in their block | "In the lab we only reach each other" | A computer can only hand something to a router that is on its own cable |
-| The servers lie inside the *branch* | "The branch can't reach the servers", and in the head office all is well | In the branch, the servers look like neighbours. Everybody calls for them on the local cable, and nothing ever enters the tunnel |
+| The servers lie inside the *branch* | "The branch can't reach the servers", and in the head office all is well | In the branch, the servers look like neighbours. Everybody calls for them on the local cable, and nothing ever goes to the router, and so to the head office |
 
 The third one is the meanest. In the head office, each command shows a healthy network. You have to stand in the branch and ask there: `ip route get 10.20.24.5`. (There is more about cutting blocks on the page about [addresses](/networking/ip/addresses-and-subnets/).)
 
@@ -225,7 +225,7 @@ Only then comes what is merely old or badly labelled.
 
 The ports give you the *kind*. Port 53 and a page called "Router setup" on one box: that is a home router, and it surely has a DHCP server too. So it belongs to question 1 *and* 2, although it has only two open ports. Check it, instead of guessing: `sudo nmap --script broadcast-dhcp-discover` asks aloud who gives out addresses.
 
-Then find the place, always in the same three steps. The address leads to the hardware address (`ip neigh` on the router, or the line `MAC Address` of the scan). The hardware address leads to the socket ([ask the switches, one after the other](/networking/link/switching/)). The socket leads to a room, and in the room is a person. The first half of the hardware address also names the maker, which helps when you stand in front of a shelf.
+Then find the place, always in the same three steps. The address leads to the hardware address (`ip neigh` on the router, or the line `MAC Address` of the scan). (If two hardware addresses answer for the router's number, which one is the stranger? Ask the router itself: `ip -br link` shows the address of its own card. The other one is the stranger.) The hardware address leads to the socket ([ask the switches, one after the other](/networking/link/switching/)). The socket leads to a room, and in the room is a person. The first half of the hardware address also names the maker, which helps when you stand in front of a shelf.
 
 **Go there before you pull the plug**, except for question 1. An unknown box is surprisingly often the door opener, the alarm, or the heating, and the person who knew that has left. If it looks like a break-in, leave it running, take it off the network at the switch (`ip link set PORT down`, on bought switches `shutdown`), and get help: what is in its memory is gone when the power is. And at the end, write it on the drawing. Otherwise the next one starts from the beginning.
 
@@ -292,7 +292,7 @@ Cover the solutions. Say your answer aloud before you look, with the *reason*.
 <details class="solution" markdown="1">
 <summary>What the two drawings say</summary>
 
-**The hotel.** (1) The modem, `fw`, and the till, which has a card in the office and one in the cellar. The till is the danger: whoever gets into it stands behind the firewall, without having passed it. It was surely convenient for the backup. (2) `10.60.20.1/23` has 512 addresses, minus the first, the last and the router: 509. And minus one for each access point, for these hang in the same network and have addresses too. So about 495. (3) Till and locks still work, because they are in the same network as reception and don't need a router. The nas does not. But the till can reach the nas, over its second card. (4) In two: the modem has to pass port 443 on to 192.168.178.2, and `fw` has to pass it on to 10.60.99.10 and allow it. But before you set it: a nas that is open to the whole internet is a bad idea, a [VPN](/networking/machines/tunnels-and-vpns/) is a better one. (5) No. The modem sees only its own small network, and `fw` is the only machine in it. So `fw` translates all addresses, and the modem translates them once more: NAT twice. (6) For example: may guests reach the office and the door locks? Can one guest reach the other? A drawing shows cables. The answer is in the firewall's rules.
+**The hotel.** (1) The modem, `fw`, and the till, which has a card in the office and one in the cellar. The till is the danger: whoever gets into it stands behind the firewall, without having passed it. It was surely convenient for the backup. (2) `10.60.20.1/23` has 512 addresses, minus the first, the last and the router: 509. And minus one for each access point, for these hang in the same network and have addresses too. So about 495. (3) Till and locks still work, because they are in the same network as reception and don't need a router. The nas does not. But the till can reach the nas, over its second card. (4) In two: the modem has to pass port 443 on to 192.168.178.2, and `fw` has to pass it on to 10.60.99.10 and allow it. But before you set it: a nas that is open to the whole internet is a bad idea, a [VPN](/networking/machines/tunnels-and-vpns/) is a better one. (5) No. The modem sees only its own small network, and `fw` is the only machine in it. So `fw` translates all addresses, and the modem translates them once more: NAT twice. (6) For example: may guests reach the office and the door locks? Can one guest reach the other? A drawing shows cables, and not what is allowed. The first answer is in the firewall's rules. The second is not. Two guests are in the same network, so what one sends to the other never passes the firewall. Only the access points can stop it, with a setting called [client isolation](/networking/link/wifi/#two-guests-who-must-not-meet). Ask whether it is switched on.
 
 **The two shops.** (1) Yes, both. There: `default` to hq, and hq has the server on its own cable. Back: hq has a line for 10.1.0.0/16 and one for 10.2.0.0/24. The strange line on `rb` does not matter here.
 

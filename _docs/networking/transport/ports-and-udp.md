@@ -186,7 +186,13 @@ Connection to 192.0.2.80 443 port [tcp/https] succeeded!
 
 And `sudo ./netlab.sh check` says that all 18 tests pass. On a server of your own, the restart is `sudo systemctl restart nginx`. Other programs call the same setting `bind-address` (MySQL), `listen_addresses` (PostgreSQL) or `bind` (Redis).
 
-Before you open a service to everybody, ask whether everybody should reach it. nginx has to. For a database, one address of the inner network is better than `0.0.0.0`, with a [firewall](/networking/machines/firewalls/) in front. And some services have a guest list of their own behind the door. PostgreSQL, for example, listens where you tell it to, and then says `no pg_hba.conf entry for host "192.168.10.20"` to a visitor who is not in that file. This is not a network fault: the connection stands, and the program speaks. The repair is one line in that file.
+Before you open a service to everybody, ask whether everybody should reach it. nginx has to. For a database, one address of the inner network is better than `0.0.0.0`, with a [firewall](/networking/machines/firewalls/) in front. And some services have a guest list of their own behind the door. PostgreSQL, for example, listens where you tell it to, and then says `no pg_hba.conf entry for host "192.168.10.20"` to a visitor who is not in that file. This is not a network fault: the connection stands, and the program speaks. The repair is one line in that file. `SHOW hba_file;` in `psql` tells you where it is, and this line lets the office in, with a password:
+
+```text
+host  all  all  192.168.10.0/24  scram-sha-256
+```
+
+The columns are: a connection over the network, which database, which user, from where, and how they prove who they are. Write the names instead of `all` if you know them. Then the server has to read the file again, with `SELECT pg_reload_conf();` or `sudo systemctl reload postgresql`. Until then, nothing changes.
 
 ### Three ways in which a program does not get its door
 
@@ -679,5 +685,5 @@ To practise with faults that you do not know, use the six on [Cannot connect](/n
 
 <details class="check">
 <summary>You send a UDP packet and hear nothing. List what may have happened.</summary>
-<p>The question was lost. The machine does not exist. A firewall dropped it. The program got it and does not care to answer. The answer was lost. Or it was blocked on the way back. If the port were simply closed, you would usually have got "port unreachable".</p>
+<p>The question was lost. The machine does not exist. A firewall dropped it. The program was too slow, its box of waiting packets was full, and the kernel threw yours away. The program got it and does not care to answer. The answer was lost. Or it was blocked on the way back. If the port were simply closed, you would usually have got "port unreachable".</p>
 </details>

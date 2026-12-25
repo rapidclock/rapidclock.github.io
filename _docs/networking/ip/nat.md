@@ -552,7 +552,7 @@ desk-b$ ip route del 10.0.0.10/32
 ```text
 gw-a$ nft add table ip nat
 gw-a$ nft add chain ip nat pre '{ type nat hook prerouting priority dstnat; }'
-gw-a$ nft add rule ip nat pre iifname line tcp dport 80 dnat to 10.0.0.10
+gw-a$ nft 'add rule ip nat pre iifname "line" tcp dport 80 dnat to 10.0.0.10'
 desk-b$ curl -sS -m 3 http://172.31.0.1/
 curl: (28) Connection timed out after 3003 milliseconds
 ```
@@ -562,7 +562,7 @@ That is only half. desk-b can name the server now, as 172.31.0.1. But files-a st
 ```text
 gw-b$ nft add table ip nat
 gw-b$ nft add chain ip nat post '{ type nat hook postrouting priority srcnat; }'
-gw-b$ nft add rule ip nat post oifname line masquerade
+gw-b$ nft 'add rule ip nat post oifname "line" masquerade'
 desk-b$ curl -sS -m 3 http://172.31.0.1/
 price list of firm A
 desk-b$ curl -sS -m 3 http://10.0.0.10/
@@ -590,9 +590,25 @@ desk-b$ curl -sS -m 3 http://10.101.0.10/
 price list of firm A
 ```
 
-The first half of the address is exchanged, and the second half stays: 10.101.0.10 is 10.0.0.10 over there, 10.101.7.33 would be 10.0.7.33. If machines of firm A must also start connections to firm B, gw-b needs the same rule with another spare range.
+Read the rule from its end. `{ 10.101.0.0/16 : 10.0.0.0/16 }` is a small table: "what was sent to this range, belongs in that one". `to ip daddr map` looks the destination of the packet up in it. And `ip prefix` says that only the front half, the prefix, is exchanged. The second half stays: 10.101.0.10 is 10.0.0.10 over there, 10.101.7.33 would be 10.0.7.33.
 
-**What this costs.** Every address now has two names, and people must know which of them to use where. A name in DNS gives the inside address, so firm B needs answers of its own for firm A's names. Logs on files-a show 172.31.0.2 for everybody in firm B. Programs that write addresses into their data break, as in Step 6. So this is a bridge for some weeks or months. The cure is that one of the two moves to other addresses, network by network. The smaller one is the cheaper one to move, and [DHCP](/networking/services/dhcp/) does most of the work.
+**The other direction.** So far only firm B can begin a connection. If machines of firm A must reach firm B as well, everything is needed a second time, mirrored: a name for firm B's range, a route to it, and the hiding of the senders. Let the second spare range be 10.102.0.0/16:
+
+```text
+gw-b$ nft add chain ip nat pre '{ type nat hook prerouting priority dstnat; }'
+gw-b$ nft 'add rule ip nat pre iifname "line" dnat ip prefix to ip daddr map { 10.102.0.0/16 : 10.0.0.0/16 }'
+gw-a$ ip route add 10.102.0.0/16 via 172.31.0.2
+files-a$ curl -sS -m 3 http://10.102.0.10/
+curl: (28) Connection timed out after 3002 milliseconds
+gw-a$ nft add chain ip nat post '{ type nat hook postrouting priority srcnat; }'
+gw-a$ nft 'add rule ip nat post oifname "line" masquerade'
+files-a$ curl -sS -m 3 http://10.102.0.10/
+price list of firm B
+```
+
+Without the last rule, it is the old story: the machine in firm B sees a visitor from 10.0.0.10, takes it for a neighbour, and shouts for it on its own cable.
+
+**What this costs.** Every address now has two names, and people must know which of them to use where. A name in DNS gives the inside address, so firm B needs answers of its own for firm A's names: in firm B, `files.firm-a.example` must be 10.101.0.10. Don't skip this and tell people the number. A page with `https://` checks [the name](/networking/services/certificates/), and with a number in the address bar the browser refuses it. Logs on files-a show 172.31.0.2 for everybody in firm B. Programs that write addresses into their data break, as in Step 6. So this is a bridge for some weeks or months. The cure is that one of the two moves to other addresses, network by network. The smaller one is the cheaper one to move, and [DHCP](/networking/services/dhcp/) does most of the work.
 
 And if you plan a network today: do not take 10.0.0.0/16 or 192.168.1.0/24, which everybody takes. A block from the middle, such as 10.83.0.0/16, costs nothing and saves you all this.
 
@@ -951,7 +967,7 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | Nobody in the office reaches the internet by IPv4, but the router does | The NAT rule is missing or names the wrong card | `nft list table ip nat`. tcpdump on the outside card shows private source addresses, and `conntrack -L` shows `[UNREPLIED]` with an inside address in the second half. Add the rule again |
 | An idle connection is dead after a while, or is reset at the first word | The note expired | `conntrack -L` on the router has no line for it. Set a keepalive that is shorter than the router's time |
-| A forwarded port gives "refused" from outside | No rule translated the packet: wrong card, port or protocol in the rule | `nft list table ip nat` |
+| A forwarded port gives "refused" from outside | No rule translated the packet, and the router itself says no: wrong card, port or protocol in the rule. Or the packet was translated, and nobody listens on the inside machine | `nft list table ip nat`. Then `curl` from the inside, straight to the inside address |
 | A forwarded port gives silence from outside | It is translated and then dropped by the firewall. Or the server's default route is not this router. Or the provider has a NAT of its own | The firewall's log names the inside address. Compare the router's outside address with what a website shows |
 | It works from outside, not from inside | No hairpin NAT | A capture on the client: the answer comes from the server's inside address. Use the inside address, a DNS name that gives it, or add the hairpin rule |
 | Two joined networks: you reach a machine of your own instead of the other side's, or nobody | Both use the same addresses | `ip route get ADDRESS` says "on my own cable". [Two translations](#two-networks-with-the-same-addresses) for now, and other addresses for one side later |

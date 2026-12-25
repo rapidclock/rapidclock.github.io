@@ -77,7 +77,8 @@ Then, inside Linux (these names are for Ubuntu and Debian):
 sudo apt update
 sudo apt install -y iproute2 nftables openssl bind9 bind9-dnsutils dnsmasq nginx \
   openssh-server tcpdump traceroute mtr-tiny nmap iperf3 netcat-openbsd curl ethtool \
-  conntrack tshark iputils-ping iputils-arping iputils-tracepath isc-dhcp-client
+  conntrack tshark iputils-ping iputils-arping iputils-tracepath isc-dhcp-client \
+  net-tools socat sysstat iotop ndiff
 sudo systemctl disable --now nginx named dnsmasq 2>/dev/null
 
 curl -O https://rapidclock.github.io/assets/labs/netlab.sh
@@ -279,7 +280,7 @@ The laptop's default gateway is 192.168.10.254, where nothing lives.
 
 (The first 16 lines are left out here. They all say `works`.) Now you can break the next thing. As long as a fault is still there, `break` refuses, so that two faults never hide behind each other.
 
-`check` asks what people need. A second command, `sudo ./netlab.sh reach`, asks who can ping whom, and prints one table for the whole network. [Shapes of networks](/networking/design/topologies/) shows how to read a fault's place from it.
+`check` asks what people need. A second command, `sudo ./netlab.sh reach`, asks who can ping whom, and prints one table for the whole network. (In a healthy lab, 16 of its fields are a `-`: the providers and the data centre do not reach into the office. That is how it should be.) [Shapes of networks](/networking/design/topologies/) shows how to read a fault's place from it.
 
 A repair is complete when `check` passes, and not when your one test command works again. Many faults break several things at once, and a repair can cure one of them and leave another. The pages of this track show the repair for each of the 19 faults. The [case files](/networking/diagnosis/case-files/) have all of them in one place.
 
@@ -294,7 +295,7 @@ Sooner or later a repair means changing a file or restarting a program. On a rea
 | The names of harbor.example, and the name server's settings | `/run/netlab/named/harbor.zone`, `/run/netlab/named/named.conf` |
 | The office router's settings for DHCP and names, its log, the addresses it has lent | `/run/netlab/dnsmasq.conf`, `/run/netlab/dnsmasq.log`, `/run/netlab/leases` |
 | The laptop's SSH key; the file server's SSH settings, the keys that it accepts, its log | `/run/netlab/ssh/id`; `/run/netlab/ssh/sshd_config`, `/run/netlab/ssh/authorized`, `/run/netlab/ssh/log` |
-| Which name server a machine asks | `/etc/netns/laptop/resolv.conf`, and the same for every other machine. On the machine itself it appears as `/etc/resolv.conf`. |
+| Which name server a machine asks | `/etc/netns/laptop/resolv.conf`, and the same for every other machine. On the machine itself it appears as `/etc/resolv.conf`. Change it with `>`, as in `echo nameserver 192.168.10.1 > /etc/resolv.conf`. `sed -i` fails there, and with `/etc/hosts` as well: `Device or resource busy`. |
 | What the office router's firewall refuses | The kernel's log of your computer: <code>sudo dmesg &#124; grep gw-drop</code> |
 
 Four server programs run in the lab: `nginx` on web, `named` on dns, `dnsmasq` on gw and `sshd` on files. A program reads its settings when it starts. After you change a file, you have to tell it:
@@ -386,7 +387,7 @@ FRR is a routing program, and each router of `ospf` and `bgp` starts its own cop
 
 <details class="check">
 <summary>After a fault, <code>check</code> says that the laptop reaches the router and the web server, that names work, and that the page arrives by HTTP but not by HTTPS, on IPv4 and IPv6 alike, and not from the desk either. Where do you look first, and where not at all?</summary>
-<p>Not on the laptop, and not on the way: the desk has the same trouble, ping gets through, and HTTP arrives from the same server. What is left is what only HTTPS needs: port 443 and the certificate. So ask the web server (<code>curl -v https://web.harbor.example/</code> shows how far the conversation gets), and look at its settings in <code>/run/netlab/nginx.conf</code>. The fault <code>expired-cert</code> looks exactly like this.</p>
+<p>Not on the laptop, because the desk has the same trouble. And not at the line or the routes, because ping and HTTP arrive from the same server. What is left is what only HTTPS needs. That is three things: a rule on the way that names port 443, the program on the server that listens on this port, and the certificate. <code>curl -v https://web.harbor.example/</code> tells them apart. Silence until the time is up means a rule. <code>Connection refused</code> means that nobody listens. A complaint about the certificate means the certificate, as with the fault <code>expired-cert</code>.</p>
 </details>
 
 <details class="check">

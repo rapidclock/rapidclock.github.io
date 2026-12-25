@@ -152,7 +152,7 @@ PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 rtt min/avg/max/mdev = 17.956/24.787/31.164/3.497 ms
 ```
 
-A rule of thumb: to see a loss rate of 1 in N, send at least 5 × N probes. On a wired network, any steady loss is worth chasing. On Wi-Fi, a percent or two is common.
+A rule of thumb: to see a loss rate of 1 in N, send at least 5 × N probes. For 5 percent, which is 1 in 20, that is 100. With 50, you will probably notice that something is lost, but not how much. On a wired network, any steady loss is worth chasing. On Wi-Fi, a percent or two is common.
 
 Then find **where** it is lost, with the ladder from level 1. Loss to your own router means the local network. No loss to the router and 8% beyond it means the line or the provider.
 
