@@ -395,9 +395,24 @@ Routing entry for 10.10.1.0/24
 
 (Hop 3 looks odd in both listings. A Linux router answers a traceroute with the address of the card through which its *answer* leaves. r4's answer to h1 leaves towards r2. So r4 appears as `10.1.24.4`, although the packet had reached it from r3.)
 
-To empty a cable in both directions, raise the cost on both ends. Now put it back:
+**This is how you empty a cable before somebody works on it.** Raise the cost on *both* ends, and the traffic leaves it while the old way still works. How gentle is that? Here h1 and h4 ping each other fifty times per second, and in the middle of it, r1 and r2 get the cost 100 for their common cable:
 
 ```text
+r1$ vtysh -c "conf t" -c "interface to-r2" -c "ip ospf cost 100"
+r2$ vtysh -c "conf t" -c "interface to-r1" -c "ip ospf cost 100"
+h1$ ping -i 0.02 -c 700 -q 10.10.4.10
+700 packets transmitted, 700 received, 0% packet loss, time 14897ms
+h4$ ping -i 0.02 -c 700 -q 10.10.1.10
+700 packets transmitted, 700 received, 0% packet loss, time 14897ms
+r1$ tcpdump -t -n -i to-r2
+IP 10.1.12.1 > 224.0.0.5: OSPFv2, Hello, length 48
+IP 10.1.12.2 > 224.0.0.5: OSPFv2, Hello, length 48
+```
+
+Not one packet is lost. And only when `tcpdump` shows nothing but hellos on the cable do you say "now you can pull it". (Look before that whether the other way is wide enough for the additional load.) If somebody pulls it without this, you lose at least what is on the way, and [much more](#a-cable-that-fails-without-a-word) if the cards don't notice. Afterwards, wait for `Full`, and then put the costs back, on both ends:
+
+```text
+r2$ vtysh -c "conf t" -c "interface to-r1" -c "ip ospf cost 10"
 r1$ vtysh -c "conf t" -c "interface to-r2" -c "ip ospf cost 10"
 r1$ vtysh -c "show ip route 10.10.4.0/24"
 Routing entry for 10.10.4.0/24

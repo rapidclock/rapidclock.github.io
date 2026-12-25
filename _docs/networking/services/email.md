@@ -706,7 +706,7 @@ if __name__ == "__main__":
 | --- | --- | --- |
 | "I have sent it, and nothing has arrived" | It waits, or it came back, or it lies in the spam folder | Your server's log: `deferred`, `bounced` or `sent`? The text in brackets says why |
 | Outgoing mail hangs, `timed out` on port 25 | Your provider blocks port 25, as almost all do for homes and clouds | `nc -zv` to port 25 of another server. Send through a server that is allowed to |
-| `550 5.7.23 ... SPF` or similar | You send from an address that is not in the rule | `dig TXT yourdomain`. Add the new server or service to the rule. There may be only one line with `v=spf1` |
+| `550 5.7.23 ... SPF` or similar | You send from an address that is not in the rule | `dig TXT yourdomain`. Add the new server or service to the rule. There may be only one line with `v=spf1`. With two, the rule is void (`permerror`), and then even mail from the right address is refused |
 | Everything goes to spam at one provider | DKIM or DMARC missing, no name for your address (PTR), a bad reputation | "Show original" there lists the results. `dig -x` for your address |
 | The first mail comes 15 minutes late, then all are fast | Greylisting | Nothing. It is on purpose |
 | No mail since the web site moved | The MX pointed to the old machine's name | `dig MX`, and then the address of that name. Correct the record |

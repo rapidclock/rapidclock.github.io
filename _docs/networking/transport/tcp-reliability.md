@@ -61,7 +61,7 @@ So the receiver adds a list: "I want 5, and I already have 6, 8 and 10." This is
 
 How long should the timer wait? On a local network the answer comes in 0.2 ms, and from the other side of the world in 300 ms. So TCP measures. It keeps an average of the round-trip times and of how much they vary, and waits for the average plus four times the variation. Linux counts the second part as at least 200 ms. So with a round trip of 24 ms, the timer stands at about 225 ms, and with 110 ms at about 310.
 
-If the timer runs out, and then runs out again, the waiting time doubles each time: 0.2 s, 0.4, 0.8, and so on. On Linux, it goes on for about 15 minutes. That is why a connection to a machine that has vanished seems to "hang". And there is a second effect: when the network is repaired, the connection does not notice. It goes on when its timer runs out the next time, and that can take another minute.
+If the timer runs out, and then runs out again, the waiting time doubles each time: 0.2 s, 0.4, 0.8, and so on, up to two minutes. On Linux, it goes on for about 15 minutes. That is why a connection to a machine that has vanished seems to "hang". And there is a second effect: when the network is repaired, the connection does not notice. It goes on when its timer runs out the next time, and that can take another minute.
 
 ## What people get wrong
 

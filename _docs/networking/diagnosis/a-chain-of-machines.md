@@ -438,10 +438,25 @@ app$ tail -n 2 /run/netlab/cloud/app.log
 16:51:04 id=e03827ab /price/tea 200 total=1.711 queue=0.690 data=1.021
 ```
 
-The same database, the same crowd. 17 visitors have their tea, not 4, and the others know after a few milliseconds where they stand. This is called **load shedding**. Together with it belong four habits:
+The same database, the same crowd. 17 visitors have their tea, not 4, and the others know after a few milliseconds where they stand. This is called **load shedding**. Together with it belong five habits:
 
 - **Timeouts in the right order**, and one for every question that leaves a machine. A question without a timeout is a promise to wait forever.
 - **Retry in one place only**, the outermost that can repeat the question without harm. At most once or twice, with a pause that gets longer and is a little random, so that not everybody comes back in the same second. And never what must not happen twice, such as [an order](/networking/transport/reusing-connections/).
+- **A door for each neighbour.** Suppose that a program can do 40 things at once, and three visitors per second ask for something that a slow neighbour needs 25 seconds for. That would be 75 places. After a quarter of a minute, *all* 40 are waiting for this one neighbour, and pages that don't need it at all die as well. So let only a part of the places, 15 for example, wait for the same neighbour. The sixteenth gets its "no" at once:
+
+  ```py
+  door = threading.Semaphore(15)
+
+
+  def ask_neighbour(question):
+      if not door.acquire(blocking=False):      # don't wait: take a place, or go
+          return 503, "too many are asking already"
+      try:
+          return ask(question, timeout=4)
+      finally:
+          door.release()
+  ```
+
 - **A circuit breaker.** If the last twenty questions to `data` have failed, don't ask the twenty-first. Say no for ten seconds, and then try a single one.
 - **Pass on how much time is left.** If the visitor has already waited five of six seconds, nobody has to begin a job of two seconds.
 

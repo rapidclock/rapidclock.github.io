@@ -136,7 +136,7 @@ rm /var/tmp/s[1-4]     # afterwards
 | What you see | The narrow place is | Who is it? |
 | --- | --- | --- |
 | `r` larger than the number of processors (`nproc` prints it) for a long time, `id` near 0 | The **processor** | `top`, the first line of the list |
-| `b` above 0, `wa` high, `bo` or `bi` large | The **disk** | `sudo iotop -o` (`sudo apt install iotop`). How long it takes: `iostat -dx 1`, columns `r_await` and `w_await` (milliseconds) |
+| `b` above 0, `wa` high, `bo` or `bi` large | The **disk** | `sudo iotop -o` (`sudo apt install iotop`), or `pidstat -d 1`: the column `kB_wr/s` names the one who writes. How long it takes: `iostat -dx 1`, columns `r_await` and `w_await` (milliseconds) |
 | `si` and `so` not 0, again and again | The **memory** is too small, and the disk has to help out | `top`, then the key M |
 | None of these, `id` high | Neither. The program **waits for somebody else** | `ss -tnp`: to whom is it connected? Then go on [along the chain](/networking/diagnosis/a-chain-of-machines/) |
 

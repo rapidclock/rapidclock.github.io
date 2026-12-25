@@ -342,6 +342,70 @@ The text arrives, and neither program has noticed anything but a pause. But it d
 
 Two settings help a program to notice sooner. **Keepalive** sends an empty question when nobody has said anything for a while. `sysctl net.ipv4.tcp_keepalive_time` says after how long (7,200 seconds), and SSH has its own: `ServerAliveInterval 30` in `~/.ssh/config`. And a limit for data that nobody confirms, `TCP_USER_TIMEOUT`, is set by the program for its own connection.
 
+**A server needs this more than anybody else.** Its visitors go away without a goodbye: a phone loses the network, a van is switched off. The server has nothing to send to them, so it never notices. Its list of connections grows by some lines each day, until one morning it says "too many open files". Many people then type `sysctl -w net.ipv4.tcp_keepalive_time=...` and nothing changes, because the kernel only asks for programs that *want* it. `ss -o` shows whether this one does:
+
+```text
+web$ nc -lk 9001 > /dev/null &
+laptop$ sleep 1000 | nc 192.0.2.80 9001 &
+web$ sysctl -w net.ipv4.tcp_keepalive_time=10
+web$ ss -tno state established '( sport = :9001 )'
+Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+0      0         192.0.2.80:9001  203.0.113.2:53762
+```
+
+No `timer` at the end of the line, so nobody will ever ask. A program asks for it with four lines for each visitor. Here is a small server that does. Save it as `/tmp/vans.py`:
+
+```py
+import socket
+import threading
+
+
+def visitor(connection):
+    connection.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    for name, value in ((socket.TCP_KEEPIDLE, 10),    # quiet for 10 s: ask
+                        (socket.TCP_KEEPINTVL, 3),    # no answer: again after 3 s
+                        (socket.TCP_KEEPCNT, 3)):     # three times, then give up
+        connection.setsockopt(socket.IPPROTO_TCP, name, value)
+    try:
+        while connection.recv(1000):
+            pass
+        print("said goodbye", flush=True)
+    except OSError as error:
+        print("lost:", error.strerror, flush=True)
+    connection.close()
+
+
+server = socket.create_server(("", 9000))
+while True:
+    connection, _ = server.accept()
+    threading.Thread(target=visitor, args=(connection,), daemon=True).start()
+```
+
+(The numbers are small for the experiment. In real life, take one or two minutes for the first.) A visitor connects, and then the router swallows everything in both directions. For the server, that is a van that has been switched off:
+
+```text
+web$ python3 /tmp/vans.py > /tmp/vans.log &
+laptop$ sleep 1000 | nc 192.0.2.80 9000 &
+web$ ss -tno state established '( sport = :9000 )'
+Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+0      0         192.0.2.80:9000  203.0.113.2:49996 timer:(keepalive,8.988ms,0)
+gw$ nft add table ip cut
+gw$ nft add chain ip cut f '{ type filter hook forward priority 0; }'
+gw$ nft add rule ip cut f tcp dport 9000 drop
+gw$ nft add rule ip cut f tcp sport 9000 drop
+(12 seconds later)
+web$ ss -tno state established '( sport = :9000 )'
+Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+0      0         192.0.2.80:9000  203.0.113.2:49996 timer:(keepalive,2.481ms,2)
+(and 10 seconds after that)
+web$ ss -tno state established '( sport = :9000 )'
+Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+web$ cat /tmp/vans.log
+lost: Connection timed out
+```
+
+First the timer, then two questions without an answer, and then the line is gone. The program has heard of it and has tidied up. **That is also how you test it:** cut the visitor off. Do not end its program, for then the kernel would still say goodbye politely.
+
 ### Out of doors
 
 A connection in TIME-WAIT still occupies its port. Normally the laptop has 28,232 of them. Give it only two, and see what happens to somebody who opens a new connection for every small thing:

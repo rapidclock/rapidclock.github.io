@@ -239,7 +239,22 @@ The second line makes a place where arriving packets can be handled. The third l
 - **"I have set 50 ms, so a ping takes 100 ms."** Only if it is set on both sides. On one side, it is 50.
 - **"1% loss is nearly nothing."** For a web page on a good line, almost. For a large file over a long distance, it takes away most of the speed. Try it, with `iperf3`.
 - **"I test with a delay. That is enough."** Real bad lines are **irregular**. Add the second number to `delay`, and a little `loss`. The bugs come out then.
-- **"It has been working for a while, so I leave it."** Restarting the machine removes everything that `tc` has set. If your router needs it, it belongs in a file that is run at the start.
+- **"It has been working for a while, so I leave it."** Restarting the machine removes everything that `tc` has set. If your router needs it, it belongs in a file that is run at the start. Put your lines into `/usr/local/sbin/queue.sh` (with `#!/bin/sh` on top, and `chmod 755`), and write a second file, `/etc/systemd/system/queue.service`:
+
+  ```text
+  [Unit]
+  After=network-online.target
+  Wants=network-online.target
+
+  [Service]
+  Type=oneshot
+  ExecStart=/usr/local/sbin/queue.sh
+
+  [Install]
+  WantedBy=multi-user.target
+  ```
+
+  `sudo systemctl enable --now queue` runs it now and at every start. The proof is `tc qdisc show` after a restart.
 
 ## Practise
 

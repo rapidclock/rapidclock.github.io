@@ -608,6 +608,19 @@ price list of firm B
 
 Without the last rule, it is the old story: the machine in firm B sees a visitor from 10.0.0.10, takes it for a neighbour, and shouts for it on its own cable.
 
+With `masquerade`, everybody from the other firm looks like one single machine. If you must be able to tell them apart (cameras, recorders, a log), exchange only the prefix of the sender as well. This line on gw-b stands *in place of* its `masquerade`:
+
+```text
+gw-b$ nft 'add rule ip nat post oifname "line" snat ip prefix to ip saddr map { 10.0.0.0/16 : 10.102.0.0/16 }'
+desk-b$ curl -sS -m 3 http://10.101.0.10/
+price list of firm A
+files-a$ tcpdump -t -n -i eth0 'tcp[tcpflags] & tcp-syn != 0'
+IP 10.102.0.77.48336 > 10.0.0.10.80: Flags [S], seq 2168337225, win 64240, length 0
+IP 10.0.0.10.80 > 10.102.0.77.48336: Flags [S.], seq 2891760061, ack 2168337226, win 65160, length 0
+```
+
+files-a sees `10.102.0.77`: firm B, and there desk-b with its .77. (gw-a needs the route to 10.102.0.0/16 for this, which you have already typed.)
+
 **What this costs.** Every address now has two names, and people must know which of them to use where. A name in DNS gives the inside address, so firm B needs answers of its own for firm A's names: in firm B, `files.firm-a.example` must be 10.101.0.10. Don't skip this and tell people the number. A page with `https://` checks [the name](/networking/services/certificates/), and with a number in the address bar the browser refuses it. Logs on files-a show 172.31.0.2 for everybody in firm B. Programs that write addresses into their data break, as in Step 6. So this is a bridge for some weeks or months. The cure is that one of the two moves to other addresses, network by network. The smaller one is the cheaper one to move, and [DHCP](/networking/services/dhcp/) does most of the work.
 
 And if you plan a network today: do not take 10.0.0.0/16 or 192.168.1.0/24, which everybody takes. A block from the middle, such as 10.83.0.0/16, costs nothing and saves you all this.

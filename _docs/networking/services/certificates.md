@@ -275,7 +275,15 @@ web$ sh renew.sh
 Certificate will not expire
 ```
 
-**A renewal that you have never seen working is only a hope.** With `certbot`, the test is `sudo certbot renew --dry-run`, and `systemctl list-timers | grep certbot` shows when it runs next. The reload does not come by itself if you use certbot without its nginx part: `--deploy-hook "systemctl reload nginx"`.
+**A renewal that you have never seen working is only a hope.** With `certbot`, the test is `sudo certbot renew --dry-run`, and `systemctl list-timers | grep certbot` shows when it runs next. The reload does not come by itself if you use certbot without its nginx part. For this, certbot has a folder. It runs every program in there after each renewal, no matter who started it:
+
+```bash
+sudo sh -c 'printf "#!/bin/sh\nsystemctl reload nginx dovecot\n" > /etc/letsencrypt/renewal-hooks/deploy/reload.sh'
+sudo chmod 755 /etc/letsencrypt/renewal-hooks/deploy/reload.sh
+sudo certbot renew --dry-run --run-deploy-hooks
+```
+
+Name **every** program that uses the certificate. The mail server is the one that is forgotten most often (here `dovecot`), and then the web site works and the mail says "expired". The last word of the third line matters: a plain `--dry-run` tries everything *except* these programs. (These three lines are from [certbot's manual](https://eff-certbot.readthedocs.io/en/stable/using.html). The lab can't reach a real authority.)
 
 How often? As a rule of thumb, renew when a third of the time is left. Then a fault has weeks to be noticed. In December 2026, Let's Encrypt gives certificates for 90 days, or for 6 days if you want, and [by February 2028 it will be 45](https://letsencrypt.org/docs/cert-lifetimes/). At six days nobody will do it by hand any more, and that is the intention.
 

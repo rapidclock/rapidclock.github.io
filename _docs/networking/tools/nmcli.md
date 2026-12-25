@@ -158,6 +158,8 @@ network:
 
 (`sudo chmod 600` on this file, or netplan warns you each time: `Permissions … are too open`. There may be passwords in it.)
 
+Two additions that you will need one day. A second address stands in the same brackets: `addresses: [10.2.0.15/24, 10.2.0.25/24]`. This is how a machine moves without anybody losing it: first both, and when everybody uses the new one, the old one goes. And a route to one single network is one more entry under `routes:`, with the network in place of `default`: `- to: 10.77.200.0/24`, and below it `via: 10.2.0.9`.
+
 The indentation is part of the language. One space too few in front of `routes:`, and:
 
 ```text

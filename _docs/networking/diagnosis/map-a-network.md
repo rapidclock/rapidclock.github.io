@@ -219,7 +219,7 @@ The scan finds five things that are on no list. You can only follow up one at a 
 
 1. **Is it doing harm at this moment, to everybody?** A second box that gives out addresses ([DHCP](/networking/services/dhcp/)), or one that uses the address of your router. Every minute, one more computer gets a wrong setting. This comes first, and here you may cut it off before you ask.
 2. **Does it open a second way in?** A router or an access point that somebody has brought along, a computer with one leg in the office and one in another network, a door that can be reached from the internet. Your firewall guards the front door, and this is a hole in the back wall.
-3. **What does somebody get who walks up to it?** The whole computer: remote desktop (port 3389, 5900) and SSH (22) with a weak password, or Telnet (23), which sends the password readable over the cable. Data without any password: often Redis (6379), MongoDB (27017), Elasticsearch (9200). A page for its settings (80, 8080) with the password from the manual.
+3. **What does somebody get who walks up to it?** The whole computer: remote desktop (port 3389, 5900) and SSH (22) with a weak password, or Telnet (23), which sends the password readable over the cable. Data without any password: often Redis (6379), MongoDB (27017), Elasticsearch (9200). A printer that prints whatever anybody sends to it (9100, nmap says `jetdirect`). A page for its settings (80, 8080) with the password from the manual.
 
 Only then comes what is merely old or badly labelled.
 

@@ -76,7 +76,7 @@ One block per round trip: on a LAN at 0.5 ms that is fast enough, and over a lin
 - **"rsync is always faster."** For many files that have hardly changed. For the first copy it has nothing to save, and between two disks in the same computer it does not even try.
 - **"`rsync a b` and `rsync a/ b` are the same."** With the slash it copies the *contents* of `a`, and without it the folder itself, to `b/a`.
 - **"The transfer is slow, so the line is slow."** With 40,000 small files, the round trips count, not the bytes. Pack them into one file, or use rsync, which sends them in one stream.
-- **"`--delete` tidies up."** It removes everything on the far side that is missing here. If the source folder was empty by mistake, the copy is empty too. Try it with `--dry-run` first.
+- **"`--delete` tidies up."** It removes everything on the far side that is missing here. If the source folder was empty by mistake, the copy is empty too. Try it with `--dry-run` first, and keep [older nights](#a-mirror-is-not-a-backup).
 
 ## Try it yourself
 
@@ -202,6 +202,64 @@ Matched data: 8,485,568 bytes
 ```
 
 (Behind a `|`, `$?` would be the exit code of `grep` and not of `timeout`. In a script, write the output into a file and ask for `$?` directly after the command.) The eight megabytes were already there ("matched"), and only the rest had to travel. In real life, one line in the timetable of the machine starts this every evening at ten and stops it after eight hours: `0 22 * * * timeout 8h rsync -a --partial --bwlimit=2500 /srv/films/ backup@192.0.2.80:/srv/films/`. How to read and write such a line is on the page about [watching a network](/networking/services/monitoring/).
+
+### A mirror is not a backup
+
+`rsync -a --delete` every night makes a **mirror**: what is gone here is gone there, one night later. A folder that somebody deleted by mistake on Tuesday can't be fetched back on Friday. And it can be much worse. Suppose that the drawings lie on a disk of their own, and after a restart this disk is not attached ("mounted"). Then its folder is still there, but empty. rsync does its work perfectly, and in the morning the copy is empty too.
+
+So a nightly copy needs two things that a mirror doesn't have: a look at whether the source is there at all, and older nights to go back to. This is `keep.sh`:
+
+```bash
+#!/bin/sh
+# keep.sh : a folder of its own for each night
+from=/srv/plans
+host=root@192.168.20.5
+to=/srv/keep
+night=${1:-$(date '+%F')}      # today's date, if you don't name one
+mountpoint -q "$from" || { echo "keep: $from is not mounted. Nothing done."; exit 1; }
+rsync -a --link-dest="$to/last/" "$from/" "$host:$to/$night/" || { echo "keep: rsync failed"; exit 1; }
+ssh -n "$host" "ln -sfn $night $to/last"
+```
+
+`mountpoint` asks whether a disk is really attached at this folder. `--link-dest` says: "Compare with last night's folder. What has not changed, don't copy, but let the new folder point to the same file." And at the end, `last` is a sign that points to the newest night.
+
+Play three nights in the lab. A piece of the memory stands in for the disk (`tmpfs`). Before the third night, one drawing is deleted and one is changed:
+
+```text
+files$ mkdir -p /srv/keep
+laptop$ mkdir -p /srv/plans; mount -t tmpfs plans /srv/plans
+laptop$ for i in 1 2 3; do head -c 1000000 /dev/urandom > /srv/plans/house$i; done
+laptop$ sh keep.sh 2026-12-21; echo "exit code $?"
+--link-dest arg does not exist: /srv/keep/last
+exit code 0
+laptop$ sh keep.sh 2026-12-22
+laptop$ rm /srv/plans/house2; echo changed > /srv/plans/house3
+laptop$ sh keep.sh 2026-12-23
+files$ du -sh /srv/keep/*
+2.9M	/srv/keep/2026-12-21
+4.0K	/srv/keep/2026-12-22
+8.0K	/srv/keep/2026-12-23
+0	/srv/keep/last
+```
+
+(The remark in the first night is right: there is no last night yet.) Each folder looks like a complete copy, and only the first one costs space. **Prove it, twice.** First the night without the disk, and then the drawing that is missed:
+
+```text
+laptop$ umount /srv/plans; ls /srv/plans
+laptop$ sh keep.sh 2026-12-24; echo "exit code $?"
+keep: /srv/plans is not mounted. Nothing done.
+exit code 1
+laptop$ mount -t tmpfs plans /srv/plans
+laptop$ rsync -a root@192.168.20.5:/srv/keep/2026-12-22/house2 /srv/plans/; ls -l /srv/plans
+total 980
+-rw-r--r-- 1 root root 1000000 Dec 25 04:13 house2
+```
+
+Without this second proof you don't have a backup, you have a hope. Repeat it every few months, with a real file. Three more things belong to it:
+
+- **The disk itself.** Somebody attached it by hand, and nothing typed by hand survives a restart. Its place is a line in `/etc/fstab`. `sudo mount -a` tries this file at once, and `findmnt /srv/plans` shows whether it worked.
+- **Old nights must go**, or the disk fills up in the end. On `files`, this line keeps the last thirty: `cd /srv/keep && ls -d 20* | head -n -30 | xargs -r rm -r`. The files that a newer night still needs stay, because a file only disappears when no folder points to it any more.
+- **Who can delete the copies?** Here, everybody who can log in from the laptop. If that machine is broken into, the copies are gone as well. It is safer if the backup machine comes and *fetches* the files, and the other one has no key for it.
 
 ### FTP and its second connection
 

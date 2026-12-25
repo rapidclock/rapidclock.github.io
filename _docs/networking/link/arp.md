@@ -235,7 +235,7 @@ laptop$ ip neigh show 192.168.10.30
 192.168.10.30 dev eth0 lladdr 02:00:00:00:10:99 PERMANENT
 ```
 
-There is no `Destination Host Unreachable` this time. The laptop has an address, so it sends, and nobody takes the frame. `PERMANENT` is the word to look for: such an entry is never asked for again, and never corrected by what the laptop hears. Delete it, and the laptop asks like everyone else:
+There is no `Destination Host Unreachable` this time. The laptop has an address, so it sends, and nobody takes the frame. `PERMANENT` is the word to look for: such an entry is never asked for again, and never corrected by what the laptop hears. (If you have deleted it and it is back after a restart, then a file sets it each time. Search for both addresses: `sudo grep -rn '192.168.10.30\|02:00:00:00:10:99' /etc`. In the files of systemd-networkd, such an entry has the heading `[Neighbor]`.) Delete it, and the laptop asks like everyone else:
 
 ```text
 laptop$ ip neigh del 192.168.10.30 dev eth0

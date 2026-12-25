@@ -413,7 +413,22 @@ lan  UP             172.16.1.3/24 172.16.1.1/24
 wan  UP             172.16.2.3/24 172.16.2.1/24
 ```
 
-All cables are fine, and `router2` has taken over. (`nft delete table ip dead` ends the experiment.) Choose the target with care, and better two or three of them. If you ping one single server and that server is switched off, both routers give up at the same moment.
+All cables are fine, and `router2` has taken over. (`nft delete table ip dead` ends the experiment.) Choose the target with care, and better two or three of them. If you ping one single server and that server is switched off, both routers give up at the same moment, and nobody has the addresses any more.
+
+There is a cure for that too: don't let a router give up, let it only *lose points*. With one more line in `vrrp_script`, `weight -150`, a failed test takes 150 from the priority. `router1` falls from 200 to 50, `router2` has 100, and takes over. If the test then fails on `router2` as well, that one falls to -50, which keepalived counts as 1, and `router1` is ahead again. In the lab, with the ping forbidden first on one and then on both:
+
+```text
+(only router1's ping fails)
+router2$ ip -4 -br addr
+lan  UP             172.16.1.3/24 172.16.1.1/24
+wan  UP             172.16.2.3/24 172.16.2.1/24
+(both pings fail)
+router1$ ip -4 -br addr
+lan  UP             172.16.1.2/24 172.16.1.1/24
+wan  UP             172.16.2.2/24 172.16.2.1/24
+```
+
+On a machine of your own, the file is `/etc/keepalived/keepalived.conf`. Before each restart, `sudo keepalived -t` reads it and complains about mistakes. And the test itself must be over before the next one begins: here it waits one second at most, and starts every two.
 
 ### Two in charge: find it, repair it, prove it
 
