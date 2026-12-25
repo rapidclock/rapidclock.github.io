@@ -633,3 +633,168 @@ def _():
     f.dot(X(6), 84, "warn", 5)
     f.text(X(6) + 14, 120, "6: the level that stays", "warn", 12.5, "end")
     return f
+
+
+# -- inverse functions --------------------------------------------------------
+
+WATER = [(0, 999.84), (1, 999.90), (2, 999.94), (3, 999.96), (4, 999.97), (5, 999.96), (6, 999.94), (7, 999.90), (8, 999.85), (9, 999.78), (10, 999.70)]
+
+
+@figure("undo-sensor")
+def _():
+    f = Fig(660, 290, "The same straight line twice, with the temperature from minus 10 to 50 degrees on the horizontal axis and the voltage from 0.3 to 1.1 volts on the vertical axis. Left, read forwards: from 23 degrees up to the line and across to 0.73 volts. Right, read backwards: from 0.73 volts across to the line and down to 23 degrees.")
+    for x0, forwards in [(56, True), (384, False)]:
+        ax = Axes(f, (x0, 40, 250, 200), (-10, 50), (0.3, 1.1), grid=(10, 0.1), ticks=(10, 0.2), xname="", yname="")
+        ax.plot(lambda t: 0.5 + 0.01 * t, "path", 2.6)
+        colour = "done" if forwards else "warn"
+        if forwards:
+            ax.seg(23, 0.3, 23, 0.715, colour, 2, dash=True, arrow=True)
+            ax.seg(23, 0.73, -8.2, 0.73, colour, 2, dash=True, arrow=True)
+        else:
+            ax.seg(-10, 0.73, 21.2, 0.73, colour, 2, dash=True, arrow=True)
+            ax.seg(23, 0.73, 23, 0.318, colour, 2, dash=True, arrow=True)
+        ax.dot(23, 0.73, colour)
+        f.text(x0 + 125, 24, "forwards: the temperature is known" if forwards else "backwards: the voltage is known", colour, 13.5, bold=True)
+        f.text(x0 + 250, 278, "temperature in °C", "ink", 12.5, "end")
+        f.text(x0 + 50, 50, "volts", "ink", 12.5, "start")
+        ax.label(23, 0.3, "23", colour, 12.5, dx=14, dy=-8, bold=True)
+        ax.label(-10, 0.73, "0.73", colour, 12.5, anchor="end", dx=-5, dy=4, bold=True)
+    return f
+
+
+@figure("undo-water")
+def _():
+    f = Fig(660, 300, "The density of water from 0 to 10 degrees. The curve rises from 999.84 at 0 degrees to its highest point, 999.97 at 4 degrees, and falls to 999.70 at 10 degrees. A horizontal dashed line at 999.94 meets the curve twice: at 2 degrees and at 6 degrees.")
+    ax = Axes(f, (96, 30, 480, 220), (0, 10.4), (999.66, 1000.0), grid=(1, 0.05), ticks=(1, 0.1), xname="", yname="", fmt=lambda v: f"{v:.1f}" if v > 100 else show(v))
+    f.text(576, 286, "temperature of the water in °C", "ink", 12.5, "end")
+    f.text(108, 18, "density in kg/m³", "ink", 12.5, "start")
+    ax.plot(smooth(WATER), "path", 2.6, domain=(0, 10))
+    ax.seg(0, 999.94, 10.4, 999.94, "warn", 1.8, dash=True)
+    for t, rho in WATER:
+        ax.dot(t, rho, "path")
+    ax.dot(2, 999.94, "warn", "2 °C", dx=-10, dy=-12, anchor="end")
+    ax.dot(6, 999.94, "warn", "or 6 °C", dx=10, dy=-12)
+    ax.dot(4, 999.97, "done", "densest at 4 °C", dx=0, dy=-14, anchor="middle")
+    ax.label(9.2, 999.94, "999.94", "warn", 12.5, dy=-9, bold=True)
+    return f
+
+
+@figure("undo-lines")
+def _():
+    f = Fig(660, 240, "Three small graphs, each with a horizontal dashed line. First, a rising curve: every horizontal line meets it once, so it can be undone. Second, a parabola: a horizontal line meets it twice, so it cannot be undone. Third, a falling curve: every horizontal line meets it once, so it can be undone.")
+    panels = [
+        (lambda x: x**3 / 9 + x / 3, "done", "meets once: can be undone", 1.2),
+        (lambda x: x * x / 1.6 - 2.2, "warn", "meets twice: cannot be undone", 0.6),
+        (lambda x: 2.4 - 0.9 * (x + 3) ** 0.75 * 1.0 if x > -3 else 2.4, "done", "meets once: can be undone", -0.4),
+    ]
+    for i, (fn, colour, words, level) in enumerate(panels):
+        x0 = 32 + i * 212
+        ax = small_axes(f, x0, 34, 172)
+        ax.plot(fn, "path", 2.6, domain=(-3, 3))
+        ax.seg(-3, level, 3, level, colour, 1.8, dash=True)
+        lo, hits = -3.0, []
+        for k in range(1, 601):
+            hi = -3 + k / 100
+            if (fn(lo) - level) * (fn(hi) - level) < 0:
+                hits.append((lo + hi) / 2)
+            lo = hi
+        for h in hits:
+            ax.dot(h, level, colour)
+        f.text(x0 + 86, 226, words, colour, 12.5, bold=True)
+    return f
+
+
+@figure("undo-steps")
+def _():
+    f = Fig(660, 200, "Top row, from left to right: 4 goes into the machine times 3 and comes out as 12, which goes into the machine minus 5 and comes out as 7. Bottom row, from right to left: 7 goes into the machine plus 5 and comes out as 12, which goes into the machine divided by 3 and comes out as 4. Each machine of the bottom row stands under the machine that it undoes.")
+    xs = [200, 390]
+    for (top, bottom), x in zip([("× 3", "÷ 3"), ("− 5", "+ 5")], xs):
+        f.rect(x, 36, 96, 40, "path", "active", 2, r=8)
+        f.text(x + 48, 57, top, "path", 14, bold=True)
+        f.rect(x, 124, 96, 40, "warn", "warn", 2, r=8)
+        f.text(x + 48, 145, bottom, "warn", 14, bold=True)
+        f.line(x + 48, 82, x + 48, 118, "muted", 1.2, dash=True)
+    for a, b in [(112, 192), (304, 382), (494, 572)]:
+        f.line(a, 56, b, 56, "ink", 1.8, arrow=True)
+        f.line(b, 144, a, 144, "ink", 1.8, arrow=True)
+    for x, v in [(96, "4"), (343, "12"), (590, "7")]:
+        f.text(x, 44 if v == "12" else 57, v, "ink", 15, bold=v != "12")
+        f.text(x, 132 if v == "12" else 145, v, "ink", 15, bold=v != "12")
+    f.text(20, 57, "*f*", "path", 16, "start", bold=True)
+    f.text(20, 145, "*f* ⁻¹", "warn", 16, "start", bold=True)
+    f.text(330, 190, "the last step of *f* is undone first", "muted", 12.5)
+    return f
+
+
+@figure("undo-mirror")
+def _():
+    f = Fig(660, 380, "The right half of the parabola y equals x squared and the curve y equals the square root of x, which are mirror images in the dashed line y equals x. The point 2, 4 on the parabola and the point 4, 2 on the root curve are joined by a line that crosses the mirror at a right angle. The left half of the parabola is drawn dashed: it was cut away.")
+    ax = Axes(f, (150, 20, 360, 324), (-2.5, 5.5), (-1.6, 5.6), grid=1, ticks=1)
+    ax.seg(-1.6, -1.6, 5.5, 5.5, "muted", 1.4, dash=True)
+    ax.plot(lambda x: x * x, "warn", 1.8, domain=(-2.36, 0), dash=True)
+    ax.plot(lambda x: x * x, "path", 2.8, domain=(0, 2.36))
+    ax.plot(math.sqrt, "done", 2.8, domain=(0, 5.5))
+    ax.seg(2, 4, 4, 2, "ink", 1.2, dash=True)
+    ax.dot(2, 4, "path", "(2, 4)", dx=-10, dy=-6, anchor="end")
+    ax.dot(4, 2, "done", "(4, 2)", dx=8, dy=20)
+    ax.dot(1, 1, "ink")
+    ax.label(1.35, 2.9, "*y* = *x*²", "path", 13, anchor="end", dx=-8)
+    ax.label(5.0, 2.24, "*y* = √*x*", "done", 13, dy=-14)
+    ax.label(4.9, 4.9, "*y* = *x*", "muted", 12.5, dx=-26, dy=-4)
+    ax.label(-1.9, 2.6, "cut away", "warn", 12.5, dx=-6, anchor="end")
+    return f
+
+
+@figure("undo-bridge")
+def _():
+    f = Fig(660, 300, "A bridge seen from the side. The road is 200 metres long between two towers 105 metres high. The cable hangs from the tops of the towers in a parabola whose lowest point is 5 metres above the middle of the road. Two hangers 30 metres long are marked, 50 metres and 150 metres from the left tower.")
+    ax = Axes(f, (70, 24, 520, 226), (-12, 212), (0, 118), grid=(50, 25), ticks=(50, 25), xname="", yname="")
+    f.text(590, 284, "metres from the left tower", "ink", 12.5, "end")
+    f.text(102, 16, "metres above the road", "ink", 12.5, "start")
+    ax.seg(-12, 0, 212, 0, "ink", 4)
+    for x in (0, 200):
+        ax.seg(x, 0, x, 105, "ink", 5)
+    for x in range(10, 200, 10):
+        if x not in (50, 60, 70, 130, 140, 150):
+            ax.seg(x, 0, x, 0.01 * (x - 100) ** 2 + 5, "muted", 0.9)
+    ax.plot(lambda x: 0.01 * (x - 100) ** 2 + 5, "path", 2.8, domain=(0, 200))
+    for x in (50, 150):
+        ax.seg(x, 0, x, 30, "warn", 2.6)
+        ax.dot(x, 30, "warn")
+        ax.label(x, 14, "30 m", "warn", 13, anchor="start" if x == 50 else "end", dx=8 if x == 50 else -8, bold=True)
+    ax.dot(100, 5, "done", "lowest point: 5 m", dx=0, dy=-14, anchor="middle")
+    return f
+
+
+@figure("undo-assay")
+def _():
+    f = Fig(660, 330, "A curve that rises steeply from 0 and flattens towards the dashed line at the reading 10. A reading of 5, give or take 0.1, leads back to a narrow band of concentrations around 2. A reading of 9.5, give or take 0.1, leads back to a wide band of concentrations from about 31 to 48.")
+    r = lambda c: 10 * c / (c + 2)  # noqa: E731
+    back = lambda y: 2 * y / (10 - y)  # noqa: E731
+    ax = Axes(f, (80, 26, 510, 256), (0, 52), (0, 10.8), grid=(5, 1), ticks=(10, 2), xname="", yname="")
+    f.text(590, 316, "concentration in mg/L", "ink", 12.5, "end")
+    f.text(92, 16, "reading", "ink", 12.5, "start")
+    ax.seg(0, 10, 52, 10, "muted", 1.4, dash=True)
+    ax.label(44, 10, "the reading never reaches 10", "muted", 12, dy=-8)
+    for mid, colour in [(5.0, "done"), (9.5, "warn")]:
+        lo, hi = mid - 0.1, mid + 0.1
+        ax.area([(0, lo), (back(lo), lo), (back(lo), 0), (back(hi), 0), (back(hi), hi), (0, hi)], colour)
+        ax.seg(0, mid, back(mid), mid, colour, 1.6, dash=True)
+        ax.seg(back(mid), mid, back(mid), 0, colour, 1.6, dash=True, arrow=True)
+    ax.plot(r, "path", 2.8, domain=(0, 52))
+    ax.dot(2, 5, "done", "5.0 ± 0.1 gives 1.92 to 2.08", dx=14, dy=18)
+    ax.dot(38, 9.5, "warn")
+    ax.label(30, 7.4, "9.5 ± 0.1 gives 31 to 48", "warn", 13, anchor="end")
+    return f
+
+
+@figure("undo-graph")
+def _():
+    f = Fig(660, 330, "A graph made of straight pieces that rises from left to right, through the points minus 4, minus 3; minus 1, minus 1; 1, 0; 2, 2 and 4, 3.")
+    pts = [(-4, -3), (-1, -1), (1, 0), (2, 2), (4, 3)]
+    ax = Axes(f, (170, 20, 320, 284), (-5, 5), (-4.4, 4.4), grid=1, ticks=1)
+    curve(ax, pts, "path", 2.8)
+    for x, y in pts:
+        ax.dot(x, y, "path")
+    ax.label(3.0, 2.5, "*f*", "path", 16, dx=-4, dy=-14, bold=True)
+    return f

@@ -388,3 +388,92 @@ def composing(a):
     for _ in range(12):
         seq.append(0.5 * seq[-1] + 3)
     a("code", [round(x, 3) for x in seq][5:] == [5.812, 5.906, 5.953, 5.977, 5.988, 5.994, 5.997, 5.999], says=["`45.0 40.0`", "`[5.0, 5.0, 5.0, 5.0]`", "`False True`"])
+
+
+@page(S + "inverse-functions/")
+def inverses(a):
+    xs = [F(k, 3) for k in range(-12, 13)]
+    V = lambda T: F(1, 2) + F(1, 100) * T  # noqa: E731
+    Vinv = lambda v: (v - F(1, 2)) / F(1, 100)  # noqa: E731
+    a("problem", Vinv(F(73, 100)) == 23 and V(23) == F(73, 100) and [V(T) for T in (0, 10, 20, 23, 30)] == [F(k, 100) for k in (50, 60, 70, 73, 80)])
+    a("step3", all((3 * x - 5 + 5) / 3 == x for x in xs) and 3 * 4 - 5 == 7)
+    f4 = lambda x: (2 * x + 1) / (x - 3)  # noqa: E731
+    g4 = lambda y: (3 * y + 1) / (y - 2)  # noqa: E731
+    a("step4", f4(F(4)) == 9 and g4(F(9)) == 4 and all(g4(f4(x)) == x for x in xs if x != 3) and all(f4(g4(y)) == y for y in xs if y != 2))
+    a("step5", V(-40) == F(1, 10) and V(125) == F(175, 100) and Vinv(F(23, 10)) == 180 and math.sqrt((-3) ** 2) == 3)
+    a("step7", all((2 + math.sqrt(y + 4)) ** 2 - 4 * (2 + math.sqrt(y + 4)) - y < 1e-9 and abs((2 - math.sqrt(y + 4)) ** 2 - 4 * (2 - math.sqrt(y + 4)) - y) < 1e-9 for y in (-4, -3, 0, 5, 12)))
+    a("step8", F(4, 2) == 2 and F(1, 2 * 4) == F(1, 8))
+    a("wrong", F(125, 100) * F(75, 100) == F(9375, 10000) and 1 - 1 / F(125, 100) == F(1, 5) and F(7, 3) + 5 != 4)
+    f1 = lambda x: math.sqrt(2 * x - 6) + 1  # noqa: E731
+    g1 = lambda y: ((y - 1) ** 2 + 6) / 2  # noqa: E731
+    a("E1", f1(5) == 3 and g1(3) == 5 and g1(0) == 3.5 and f1(3.5) == 2 and all(close(f1(g1(y)), y) for y in (1, 1.5, 4, 9)) and all(close(g1(f1(x)), x) for x in (3, 4, 7.5)), says="with the domain $$[1, \\infty)$$ and the range $$[3, \\infty)$$")
+    h = lambda x: 0.01 * (x - 100) ** 2 + 5  # noqa: E731
+    left = lambda y: 100 - 10 * math.sqrt(y - 5)  # noqa: E731
+    right = lambda y: 100 + 10 * math.sqrt(y - 5)  # noqa: E731
+    a(
+        "E2",
+        h(50) == 30 and h(150) == 30 and h(100) == 5 and h(0) == 105 and h(200) == 105 and left(30) == 50 and right(30) == 150 and rounds_to(left(55), "29.3") and rounds_to(right(55), "170.7")
+        and rounds_to(10 * math.sqrt(50), "70.7") and rounds_to(10 * math.sqrt(105), "102.5") and rounds_to(h(29.3), "55.0") and all(close(h(left(y)), y) and close(h(right(y)), y) for y in (5, 30, 77, 105)),
+        says=["at 29.3 m or at 170.7 m", "$$5 \\le y \\le 105$$"],
+    )
+    r = lambda c: 10 * c / (c + 2)  # noqa: E731
+    back = lambda y: 2 * y / (10 - y)  # noqa: E731
+    a(
+        "E3",
+        [round(back(y), 2) for y in (4.9, 5.0, 5.1)] == [1.92, 2.0, 2.08] and [round(back(y), 1) for y in (9.4, 9.5, 9.6)] == [31.3, 38.0, 48.0] and round(back(10.1)) == -202
+        and rounds_to(back(6.55), "3.80") and rounds_to(10 * back(6.45), "36.3") and rounds_to(10 * back(6.65), "39.7") and r(2) == 5 and r(38) == 9.5 and rounds_to(r(3.8), "6.55")
+        and all(close(back(r(c)), c) and close(10 - 20 / (c + 2), r(c)) for c in (0, 0.5, 2, 38, 400)) and rounds_to(0.08 / 2 * 100, "4") and rounds_to((39.7 - 36.3) / 2, "1.7"),
+        says=["between 31 and 48", "known to about 1.7 up or down"],
+    )
+    f = {1: 4, 2: 7, 3: 1, 4: 9, 5: 3}
+    g = {1: 5, 2: 3, 3: 5, 4: 2, 5: 8}
+    fi = {v: k for k, v in f.items()}
+    a(1, is_function(list(fi.items())) and len(set(g.values())) < 5 and (fi[7], fi[1], fi[f[4]], f[fi[3]]) == (2, 3, 4, 3) and 5 not in fi and f[5] == 3 and fi[fi[4]] == 3, says="(a) only f, (b) 2, 3, 4 and 3, (c) not defined, (d) $$x = 3$$, (e) 3")
+    cbrt = lambda v: math.copysign(abs(v) ** (1 / 3), v)  # noqa: E731
+    fd = lambda x: (3 * x - 1) / (x + 2)  # noqa: E731
+    gd = lambda y: (2 * y + 1) / (3 - y)  # noqa: E731
+    a(
+        2,
+        all((4 * x - 7 + 7) / 4 == x for x in xs) and all(close(cbrt((2 * x**3 + 1 - 1) / 2), x) for x in (-2.0, -0.5, 0.0, 1.5, 2.0)) and all(1 / (1 / (x + 4)) - 4 == x for x in xs if x != -4)
+        and all(gd(fd(x)) == x for x in xs if x != -2) and all(fd(gd(y)) == y for y in xs if y != 3) and all(close((5 - (5 - math.sqrt(x))) ** 2, x) for x in (0, 1, 9, 30)) and fd(F(1)) == F(2, 3)
+        and (5 - 7) ** 2 == 4 and 5 - math.sqrt(4) == 3 and 2 * 2**3 + 1 == 17 and F(1, -2 + 4) == F(1, 2),
+        says="(d) $$\\frac{2y + 1}{3 - y}$$, $$y \\neq 3$$",
+    )
+    a(3, (-2) ** 2 + 1 == 2**2 + 1 == 5 and abs(0 - 2) == abs(4 - 2) == 2 and [x * x for x in (-3, -2, -1)] == [9, 4, 1], says="(a) no (b) yes (c) no (d) yes (e) no (f) yes (g) yes")
+    pts = [(-4, -3), (-1, -1), (1, 0), (2, 2), (4, 3)]
+    ff = broken_line(pts)
+    inv = broken_line([(y, x) for x, y in pts])
+    a(4, (inv(2), inv(0), inv(-1)) == (2, 1, -1) and inv(-2) == F(-5, 2) and inv(F(5, 2)) == 3 and ff(F(-5, 2)) == -2 and ff(3) == F(5, 2) and rate(inv, 0, 2) == F(1, 2) and rate(ff, 1, 2) == 2 and rate(ff, -4, -1) == F(2, 3) and rate(ff, 2, 4) == F(1, 2), says="(b) −2.5 and 3")
+    a(5, all(F(1, 2) * (2 * x + 6) - 3 == x and 2 * (x / 2 - 3) + 6 == x and 5 - (5 - x) == x and (3 * x - 5) / 3 + 5 == x + F(10, 3) for x in xs) and close(cbrt((3 - 1) ** 3) - 1, 1) and F(7, 3) + 5 == F(22, 3), says="(b) false, the inverse is $$\\sqrt[3]{x} + 1$$")
+    f6 = lambda x: x * x + 6 * x  # noqa: E731
+    a(6, f6(0) == f6(-6) == 0 and all(x * x + 6 * x == (x + 3) ** 2 - 9 for x in xs) and -3 + math.sqrt(16) == 1 and -3 - math.sqrt(16) == -7 and f6(1) == f6(-7) == 7 and all(close(f6(-3 + math.sqrt(y + 9)), y) and close(f6(-3 - math.sqrt(y + 9)), y) for y in (-9, -5, 0, 7, 40)), says="(d) 1 and −7")
+    E = lambda d: F(92, 100) * (d - 3)  # noqa: E731
+    B = lambda e: F(104, 100) * (e - 3)  # noqa: E731
+    Einv = lambda e: e / F(92, 100) + 3  # noqa: E731
+    a(
+        7,
+        rounds_to(float(Einv(500)), "546.48") and E(500) == F(45724, 100) and rounds_to(float(B(E(500))), "472.41") and rounds_to(500 - float(B(E(500))), "27.59") and Einv(E(500)) == 500 and rounds_to(1 / 0.92, "1.087")
+        and all(B(E(d)) == F(9568, 10000) * d - F(59904, 10000) for d in (F(3), F(500), F(1234))) and rounds_to(0.9568 * 500, "478.40") and rounds_to(float(E(F(54648, 100))), "500.00") and rounds_to(500 / 0.92, "543.48"),
+        says=["(b) 546.48 dollars", "(c) 472.41 dollars"],
+    )
+    a(8, F(24) / F(3, 2) == 16 and (24 - 9) / F(3, 2) == 10 and -1 / F(3, 2) == F(-2, 3) and F(2, 3) * 60 == 40 and rounds_to((24 - 26) / 1.5, "-1.33") and 24 - F(3, 2) * 10 == 9, says="(c) 10 hours")
+    rad = lambda vol: (3 * vol / (4 * math.pi)) ** (1 / 3)  # noqa: E731
+    a(9, rounds_to(150 / (4 * math.pi), "11.94") and rounds_to(rad(50), "2.29") and rounds_to(2 ** (1 / 3), "1.26") and close(rad(100) / rad(50), 2 ** (1 / 3)) and rounds_to(1.1**3, "1.331") and rounds_to(4 / 3 * math.pi * 2.285**3, "49.97"), says="(b) about 2.29 m")
+    phi = math.radians(48)
+    day = [round(24 / math.pi * math.acos(-math.tan(phi) * math.tan(math.radians(-23.44 * math.cos(2 * math.pi * m / 12)))), 1) for m in range(13)]
+    a(10, day == [8.2, 8.8, 10.2, 12.0, 13.8, 15.2, 15.8, 15.2, 13.8, 12.0, 10.2, 8.8, 8.2] and day.count(13.8) == 2 and day[:12].count(15.8) == 1 and day[:12].count(8.2) == 1 and max(day) < 16.5 and all(day[k] > day[k + 1] for k in range(6, 12)), says="(a) cannot be decided: 21 April or 21 August")
+    f11 = lambda x: (2 * x + 3) / (x - 2)  # noqa: E731
+    a(11, all(f11(f11(x)) == x for x in xs if x != 2) and f11(F(3)) == 9 and f11(F(9)) == 3 and all(-(-x + 4) + 4 == x for x in xs), says="every line $$f(x) = -x + c$$")
+    odd = lambda x: x**3 - x  # noqa: E731
+    a(12, odd(0) == odd(1) == odd(-1) == 0 and all(odd(-x) == -odd(x) for x in xs), says="(c) false")
+    f13 = lambda x: x**3 + x  # noqa: E731
+    lo, hi = 1.0, 2.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if f13(mid) < 5 else (lo, mid)
+    a(13, (f13(2), f13(0), f13(-1), f13(3)) == (10, 0, -2, 30) and [round(f13(x), 3) for x in (1.5, 1.6, 1.51, 1.52, 1.515)] == [4.875, 5.696, 4.953, 5.032, 4.992] and rounds_to(lo, "1.52") and rounds_to(lo, "1.516") and rounds_to(f13(1.516), "5.0002"), says="(c) about 1.52")
+    enc = lambda M: M**3 % 33  # noqa: E731
+    dec = lambda C: C**7 % 33  # noqa: E731
+    a("paper", enc(4) == 31 and dec(31) == 4 and 64 == 33 + 31 and 31**2 == 961 == 29 * 33 + 4 and 16 * 4 * 31 == 1984 == 60 * 33 + 4 and [enc(M) for M in range(2, 11)] == [8, 27, 31, 26, 18, 13, 17, 3, 10]
+      and sorted(map(enc, range(33))) == list(range(33)) and all(dec(enc(M)) == M and enc(dec(M)) == M for M in range(33)) and 47 * 59 == 2773 and (17 * 157) % (46 * 58) == 1 and (3 * 7) % 20 == 1)
+    a("code", rounds_to(left(55), "29.29") and rounds_to(right(55), "170.71") and h(180) == 69, says=["`1.516`", "`[1.92, 2.0, 2.08]`", "`[31.33, 38.0, 48.0]`", "29.29 170.71"])

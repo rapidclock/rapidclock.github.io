@@ -190,7 +190,7 @@ The base shape is $$\sqrt{x}$$, with the key points $$(0, 0)$$, $$(1, 1)$$ and $
 
 The domain and the range move with the graph. The root needs $$x + 3 \ge 0$$, so the domain is $$[-3, \infty)$$. The outputs of $$\sqrt{x}$$ are at least 0. Times −2 makes them at most 0, and plus 1 makes them at most 1: the range is $$(-\infty, 1]$$.
 
-You have met this before. The vertex form of a quadratic in [lesson 1.9](/math/algebra-refresher/quadratics/), $$y = a\,(x - h)^2 + k$$, is the graph of $$x^2$$ with its turning point moved from $$(0, 0)$$ to $$(h, k)$$. It was the first three moves of this lesson all along.
+You have met this before. The vertex form of a quadratic in [lesson 1.8](/math/algebra-refresher/quadratics/), $$y = a\,(x - h)^2 + k$$, is the graph of $$x^2$$ with its turning point moved from $$(0, 0)$$ to $$(h, k)$$. It was the first three moves of this lesson all along.
 
 ### Step 8: Mirror images: even and odd functions
 
