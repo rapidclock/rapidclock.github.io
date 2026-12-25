@@ -902,6 +902,8 @@
       url: /math/functions/choosing-a-function/
     - title: Mixed Practice
       url: /math/functions/mixed-practice/
+    - title: "Paper Lab: Hubble"
+      url: /math/functions/paper-lab/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

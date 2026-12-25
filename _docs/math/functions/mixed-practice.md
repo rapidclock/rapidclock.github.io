@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/functions/choosing-a-function/
 next:
-  - /math/functions/
+  - /math/functions/paper-lab/
 ---
 
 In the lessons of this stage the title told you which tool to take. A lesson on inverse functions asks for inverses. In a paper, or at work, a function arrives without that label: as a sentence, a table, a graph or a formula that somebody else wrote. You have to see what kind of thing it is before you can do anything with it.
@@ -762,4 +762,4 @@ Several problems appear more than once, because they need two or three lessons a
 
 </details>
 
-With 19 or more right you are ready for the paper lab of this stage, in which a table of 24 galaxies from 1929 is fitted by hand.
+With 19 or more right you are ready for the [paper lab](/math/functions/paper-lab/), in which a table of 24 galaxies from 1929 is fitted by hand.

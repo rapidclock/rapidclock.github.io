@@ -1562,3 +1562,63 @@ def _():
         else:
             ax.plot(lambda x: 3 / (x * x + 1), "path", 2.6, samples=300)
     return f
+
+
+# -- paper lab: Hubble 1929 ---------------------------------------------------
+
+HUBBLE = [(0.032, 170), (0.034, 290), (0.214, -130), (0.263, -70), (0.275, -185), (0.275, -220), (0.45, 200), (0.5, 290), (0.5, 270), (0.63, 200), (0.8, 300), (0.9, -30), (0.9, 650), (0.9, 150), (0.9, 500), (1.0, 920), (1.1, 450), (1.1, 500), (1.4, 500), (1.7, 960), (2.0, 500), (2.0, 850), (2.0, 800), (2.0, 1090)]
+
+
+def hubble_fmt(v: float) -> str:
+    return thousands(v) if abs(v) >= 10 or v == 0 else f"{v:g}"
+
+
+def hubble_axes(f):
+    ax = Axes(f, (80, 34, 520, 250), (0, 2.25), (-320, 1250), grid=(0.25, 100), ticks=(0.5, 200), xname="", yname="", fmt=hubble_fmt)
+    f.text(600, 322, "distance in millions of parsecs", "ink", 12.5, "end")
+    f.text(92, 20, "velocity in km/s", "ink", 12.5, "start")
+    return ax
+
+
+@figure("lab-hubble-points")
+def _():
+    f = Fig(660, 334, "Hubble's 24 nebulae as points, with the distance from 0 to 2 million parsecs on the horizontal axis and the velocity from minus 300 to 1,200 kilometres a second on the vertical axis. Five points lie below the horizontal axis, all at distances under 1. The points rise from lower left to upper right as a wide, loose band. Four points stand above one another at the distance 2, between 500 and 1,090.")
+    ax = hubble_axes(f)
+    for r, v in HUBBLE:
+        ax.dot(r, v, "path")
+    ax.label(2.0, 1090, "four in the Virgo cluster", "muted", 12, anchor="end", dx=-12, dy=-4)
+    ax.label(0.275, -220, "approaching", "muted", 12, anchor="start", dx=12, dy=14)
+    return f
+
+
+@figure("lab-hubble-fit")
+def _():
+    f = Fig(660, 334, "The same 24 points, drawn pale. Three large dots mark the averages of the near, the middle and the far group, at about 0.22 and 8, 0.78 and 361, and 1.66 and 706. A solid line from the origin with the slope 424 passes close to the middle and the far dot and above the near one. A dashed line from the origin with the slope 500 lies above it.")
+    ax = hubble_axes(f)
+    for r, v in HUBBLE:
+        ax.dot(r, v, "muted", size=3.2)
+    ax.seg(0, 0, 2.2, 500 * 2.2, "compare", 1.8, dash=True)
+    ax.seg(0, 0, 2.2, 424 * 2.2, "path", 2.6)
+    for r, v in ((0.22, 8), (0.78, 361), (1.66, 706)):
+        ax.dot(r, v, "done", size=6.5)
+    ax.label(0.22, 8, "near", "done", 12.5, anchor="start", dx=10, dy=18, bold=True)
+    ax.label(0.78, 361, "middle", "done", 12.5, anchor="start", dx=10, dy=18, bold=True)
+    ax.label(1.66, 706, "far", "done", 12.5, anchor="start", dx=10, dy=18, bold=True)
+    ax.label(1.35, 500 * 1.35, "*K* = 500", "compare", 12.5, anchor="end", dx=-6, dy=-12)
+    ax.label(1.95, 424 * 1.95, "*K* = 424", "path", 12.5, anchor="start", dx=4, dy=30)
+    return f
+
+
+@figure("lab-hubble-parabola")
+def _():
+    f = Fig(660, 300, "The sum of the squared misses for the three group points, plotted against the slope K from 200 to 650. The curve is a parabola that opens upwards. Its lowest point is at K about 426, at a height of about 8,000. At K equal to 300 it is at about 63,000 and at K equal to 600 at about 111,000.")
+    ax = Axes(f, (86, 34, 500, 216), (200, 660), (0, 200000), grid=(50, 25000), ticks=(100, 50000), xname="", yname="", fmt=thousands)
+    f.text(586, 290, "slope *K* tried", "ink", 12.5, "end")
+    f.text(98, 20, "sum of the squared misses", "ink", 12.5, "start")
+    ax.plot(lambda k: 3.4124 * k * k - 2910.6 * k + 628821, "path", 2.8, domain=(205, 648))
+    ax.seg(426.5, 0, 426.5, 8173, "done", 1.6, dash=True)
+    ax.dot(426.5, 8173, "done")
+    ax.label(426.5, 8173, "lowest at *K* ≈ 426", "done", 12.5, anchor="middle", dx=0, dy=-14, bold=True)
+    for k in (300, 500, 600):
+        ax.dot(k, 3.4124 * k * k - 2910.6 * k + 628821, "path", hollow=True)
+    return f

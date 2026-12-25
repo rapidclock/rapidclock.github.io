@@ -1045,3 +1045,91 @@ def mixed3(a):
         and (W24(20) - W24(30)) / (20 - 30) == F(-5, 100) and (W24(0) - W24(10)) / (0 - 10) == F(-3, 10) and F(3, 10) / F(5, 100) == 6 and 6 * (1 + F(30, 10)) == 24,
         says="(c) $$d = \\frac{60}{W} - 10$$, and 20 m for 2 litres",
     )
+
+
+HUBBLE = [
+    ("S. Mag.", "0.032", 170), ("L. Mag.", "0.034", 290), ("6822", "0.214", -130), ("598", "0.263", -70), ("221", "0.275", -185), ("224", "0.275", -220), ("5457", "0.45", 200), ("4736", "0.5", 290),
+    ("5194", "0.5", 270), ("4449", "0.63", 200), ("4214", "0.8", 300), ("3031", "0.9", -30), ("3627", "0.9", 650), ("4826", "0.9", 150), ("5236", "0.9", 500), ("1068", "1.0", 920),
+    ("5055", "1.1", 450), ("7331", "1.1", 500), ("4258", "1.4", 500), ("4151", "1.7", 960), ("4382", "2.0", 500), ("4472", "2.0", 850), ("4486", "2.0", 800), ("4649", "2.0", 1090),
+]  # fmt: skip
+
+
+@page(S + "paper-lab/")
+def hubble_lab(a):
+    H = [(n, F(r), v) for n, r, v in HUBBLE]
+    by = {n: (r, v) for n, r, v in H}
+    sr, sv = sum(r for _, r, _ in H), sum(v for _, _, v in H)
+    srr, srv = sum(r * r for _, r, _ in H), sum(r * v for _, r, v in H)
+    a("table", len(H) == 24 and sr == F("21.873") and sv == 8955)
+    neg = [n for n, _, v in H if v < 0]
+    a(1, neg == ["6822", "598", "221", "224", "3031"] and min(v for _, _, v in H) == -220 == by["224"][1] and round(32000 * 3.26, -3) == 104000 and rounds_to(2.0 * 3.26, "6.5") and F(2) / F("0.032") == F("62.5") and 24 / 46 > 0.5 and [n for n, r, _ in H if r == 2] == ["4382", "4472", "4486", "4649"], says="(a) Five, and 224 fastest at 220 km/s")
+    at = lambda x: [v for _, r, v in H if r == F(x)]  # noqa: E731
+    a(2, at("0.9") == [-30, 650, 150, 500] and len(at("2.0")) == 4 and len(at("0.275")) == len(at("0.5")) == len(at("1.1")) == 2 and 650 + 30 == 680 and 680 > sv / 24, says="(b) 680 km/s")
+    a(3, 500 * 0 == 0, says="(a) $$v = K\\,r$$, proportional, one parameter")
+    near, mid, far = [x for x in H if x[1] < F("0.5")], [x for x in H if F("0.5") <= x[1] <= 1], [x for x in H if x[1] > 1]
+    g = lambda grp: (sum(r for _, r, _ in grp), sum(v for _, _, v in grp), len(grp))  # noqa: E731
+    a(
+        4,
+        g(near) == (F("1.543"), 55, 7) and g(mid) == (F("7.03"), 3250, 9) and g(far) == (F("13.3"), 5650, 8) and [round(float(x[0] / x[2]), 2) for x in map(g, (near, mid, far))] == [0.22, 0.78, 1.66]
+        and [round(x[1] / x[2]) for x in map(g, (near, mid, far))] == [8, 361, 706] and [round(float(x[1] / x[0])) for x in map(g, (near, mid, far))] == [36, 462, 425] and abs(462 - 425) / 425 < 0.1
+        and 500 * F("0.22") == 110 and 500 * F("1.66") == 830 and 280 > 2 * 110 and 2.9 < 830 / 280 < 3.1,
+        says="(b) 36, 462 and 425",
+    )
+    q = [v / r for _, r, v in H]
+    a(
+        5,
+        round(150 / 0.9) == 167 and 920 / 1 == 920 and round(-30 / 0.9) == -33 and int(170 / 0.032) == 5312 and int(290 / 0.034) == 8529 and round(float(sum(q) / 24)) == 812 and round(float(sum(q[2:]) / 22)) == 257
+        and round(float((q[0] + q[1]) / sum(q)) * 100) == 71 and abs(24 * 812 - 19490) < 5 and 5312 + 8529 == 13841,
+        says="(a) 167, 920 and −33",
+    )
+    a(6, round(float(sv / sr)) == 409 and rounds_to(float(sr / 24), "0.91") and round(sv / 24) == 373 and round(409 * 21.873) == 8946, says="(a) $$K \\approx 409$$")
+    G = [(F("0.22"), 8), (F("0.78"), 361), (F("1.66"), 706)]
+    Sg = lambda k: sum((v - k * r) ** 2 for r, v in G)  # noqa: E731
+    grr, grv, gvv = sum(r * r for r, _ in G), sum(r * v for r, v in G), sum(v * v for _, v in G)
+    a(
+        7,
+        (Sg(300), Sg(400), Sg(500)) == (62757, 10565, 26621) and (grr, grv, gvv) == (F("3.4124"), F("1455.3"), 628821) and [r * r for r, _ in G] == [F("0.0484"), F("0.6084"), F("2.7556")]
+        and [r * v for r, v in G] == [F("1.76"), F("281.58"), F("1171.96")] and all(Sg(k) == grr * k * k - 2 * grv * k + gvv for k in range(0, 900, 37)) and rounds_to(float(grv / grr), "426.5")
+        and rounds_to(float(srr), "29.518") and rounds_to(float(srv), "12513.7") and round(float(srv / srr)) == 424 and round(12513.7 / 29.518) == 424 and all(Sg(grv / grr) <= Sg(k) for k in range(0, 900)),
+        says="(c) $$K \\approx 426.5$$",
+    )
+    a(8, (415 <= 424 <= 515) and not (453 <= 424 <= 573) and 453 - 424 == 29 and 24 - 4 == 20 and 9 - 4 == 5 and 500 * F("0.275") - 300 == F("-162.5"), says="(c) −162.5 km/s")
+    virgo = H[20:]
+    vrr, vrv = sum(r * r for _, r, _ in virgo), sum(r * v for _, r, v in virgo)
+    a(
+        9,
+        (vrr, vrv) == (16, 6480) and rounds_to(float(srr - vrr), "13.518") and rounds_to(float(srv - vrv), "6033.7") and round(float((srv - vrv) / (srr - vrr))) == 446 and round(float(vrr / srr) * 100) == 54
+        and F(3240, 8) == 405 and round((13.518 * 446 + 16 * 405) / 29.518) == 424 and 513 > 465 and 446 > 424,
+        says="(b) $$K \\approx 446$$",
+    )
+    res = [v - 424 * r for _, r, v in H]
+    signs = "".join("+" if x > 0 else "−" for x in res)
+    a(
+        10,
+        [round(float(by[n][1] - 424 * by[n][0])) for n in ("224", "3031", "1068", "5055", "4382", "4649")] == [-337, -412, 496, -16, -348, 242] and round(float(sum(abs(x) for x in res) / 24)) == 178
+        and signs.count("+") == 12 and signs == "++−−−−+++−−−+−++−+−+−+−+" and sum(1 for x, y in zip(signs, signs[1:]) if x != y) == 14 and round(424 * 0.91) == 386 and 920 > 2 * 424 and 242 + 348 == 1090 - 500
+        and [round(424 * float(by[n][0])) for n in ("224", "3031", "5055")] == [117, 382, 466],
+        says="(a) −337, −412, +496, −16, −348 and +242",
+    )
+    a(
+        11,
+        F(1800 - 75, 500) == F("3.45") and F(1300 - 115, 500) == F("2.37") and F(650 + 110, 500) == F("1.52") and F(-25 + 65, 500) == F("0.08") and F(300 + 10, 500) == F("0.62") and F(150, 500) == F("0.3")
+        and round(0.3 / 3.45 * 100) == 9 and 0.45 < 0.3 / 0.62 < 0.5 and (40 - 150, 40 + 150) == (-110, 190) and F(190, 500) == F("0.38"),
+        says="(b) 3.45, 2.37 and 1.52, as printed",
+    )
+    a(12, F(3910, 500) == F("7.82") and rounds_to(7.82 / 2.0, "3.9") and rounds_to(3910 / 1090, "3.6") and round(3910 / 7) == 559 and round((559 - 500) / 500 * 100) == 12 and round(745 / 1.4) == 532, says="(a) 7.82")
+    secs = 3.086e19 / 500
+    a(13, sig(secs, 3) == 6.17e16 and rounds_to(secs / 3.156e7 / 1e9, "1.96") and 4.5 > 2 * 1.96, says="(b) About 2 thousand million years")
+    a(14, round(500 / 7) == 71 and rounds_to(7 * 1.96, "13.7") and 3 < 13.7 / 4.5 < 3.1, says="(b) Still proportional, with $$K \\approx 71$$")
+
+    def tot(c):
+        k = sum(r * (v - c) for _, r, v in H) / srr
+        return sum((v - c - k * r) ** 2 for _, r, v in H), k
+
+    best = min(range(-200, 201, 10), key=lambda c: tot(c)[0])
+    a(
+        "code",
+        best == -40 and round(float(tot(best)[1])) == 454 and round(float(tot(0)[0])) == 1206403 and round(float(tot(best)[0])) == 1193447 and 0.005 < 1 - float(tot(best)[0] / tot(0)[0]) < 0.015
+        and round(float((srv - vrv) / (srr - vrr))) == 446 and [round(float(sum(abs(v - k * r) for _, r, v in H) / 24)) for k in (424, 500)] == [178, 196] and sum(1 for _, r, v in H if v - 500 * r > 0) == 9,
+        says=["`409 424`, then `446`, then `424 178 12 12` and `500 196 9 15`", "`-40 454` and then `1206403 1193447`"],
+    )
