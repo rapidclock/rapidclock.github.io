@@ -8,6 +8,9 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/refresh.py": "_docs/ai/distillation/refreshing-prefixes.md",
+    "llm/story_student.py": "_docs/ai/distillation/generative-student.md",
+    "llm/story_model.py": "_docs/ai/abliteration/decoder-intervention.md",
     "handwriting/update_digits.py": "_docs/ai/distillation/updating-a-student.md",
     "handwriting/extra_view.py": "_docs/ai/distillation/privileged-inputs.md",
     "llm/feedback.py": "_docs/ai/distillation/different-feedback.md",

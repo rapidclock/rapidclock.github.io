@@ -839,6 +839,8 @@
       url: /ai/abliteration/feature-audit/
     - title: "Research Lab: Two Features, One Hidden Unit"
       url: /ai/abliteration/reproducing-superposition/
+    - title: "Project: An Edit That Amplifies the Signal"
+      url: /ai/abliteration/decoder-intervention/
   - title: Model Distillation
     url: /ai/distillation/
     children:
@@ -874,6 +876,10 @@
       url: /ai/distillation/shadow-replay/
     - title: "Research Lab: When Can We Match Scores Directly?"
       url: /ai/distillation/reproducing-distillation/
+    - title: "Project: Distil a Story Generator"
+      url: /ai/distillation/generative-student/
+    - title: "Workshop: Let the Generator Write the Training Context"
+      url: /ai/distillation/refreshing-prefixes/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
     - title: "Project: When Only the Teacher Gets the Notes"
