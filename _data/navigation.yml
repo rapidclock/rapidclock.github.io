@@ -954,6 +954,8 @@
       url: /math/exponentials-and-logarithms/laws-of-logarithms/
     - title: Exponential and Logarithmic Equations
       url: /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
+    - title: Power Laws and Scaling
+      url: /math/exponentials-and-logarithms/power-laws-and-scaling/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

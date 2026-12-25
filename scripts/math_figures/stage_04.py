@@ -535,3 +535,133 @@ def _():
     ax.dot(6.931, 5, "done")
     ax.label(6.931, 5, "6.93", "done", 13, anchor="start", dx=6, dy=-10, bold=True)
     return f
+
+
+# -- 4.6 power laws and scaling ---------------------------------------------------
+
+
+def _ladder(f, x0, y0, title, top, bottom, top_step, bottom_step, colour):
+    """Two rows of boxes with the step between neighbours written over the gaps."""
+    f.text(x0, y0 - 20, title, "ink", 13.5, "start", bold=True)
+    w, gap, h = 42, 16, 30
+    for row, (name, values, step, tone) in enumerate((("x", top, top_step, "muted"), ("y", bottom, bottom_step, colour))):
+        y = y0 + row * 74
+        f.text(x0 - 14, y + h / 2, f"*{name}*", "ink", 14, "end")
+        for i, v in enumerate(values):
+            x = x0 + i * (w + gap)
+            f.rect(x, y, w, h, tone, None, 1.6, r=4)
+            f.text(x + w / 2, y + h / 2, v, "ink", 13.5)
+            if i:
+                f.text(x - gap / 2, y + h + 15, step, tone, 12, bold=True)
+                f.line(x - gap + 2, y + h / 2, x - 3, y + h / 2, tone, 1.3, arrow=True)
+
+
+@figure("pow-ladders")
+def _():
+    f = Fig(660, 210, "Two pairs of rows of numbers. Left, a power law, y equals x squared: x goes 1, 2, 4, 8, 16, times 2 at each step, and y goes 1, 4, 16, 64, 256, times 4 at each step. Right, an exponential, y equals 2 to the power x: x goes 0, 1, 2, 3, 4, plus 1 at each step, and y goes 1, 2, 4, 8, 16, times 2 at each step.")
+    _ladder(f, 30, 44, "A power law: *y* = *x* squared", ("1", "2", "4", "8", "16"), ("1", "4", "16", "64", "256"), "×2", "×4", "path")
+    _ladder(f, 364, 44, "An exponential: *y* = 2 to the power *x*", ("0", "1", "2", "3", "4"), ("1", "2", "4", "8", "16"), "+1", "×2", "compare")
+    return f
+
+
+@figure("pow-family")
+def _():
+    f = Fig(660, 340, "Four curves of the form y equals x to the power p, for x from 0 to 3.3. All pass through the point 1 and 1. For p equal to 2 the curve bends upwards and leaves the picture at x equal to 2.1. For p equal to 1 it is a straight line. For p equal to one half it rises and flattens. For p equal to minus 1 it falls from far above on the left and flattens towards the axis.")
+    ax = Axes(f, (60, 24, 540, 280), (0, 3.35), (0, 4.4), grid=(0.5, 0.5), ticks=(1, 1), xname="x", yname="y")
+    ax.plot(lambda x: x**2, "path", 2.8, domain=(0, 2.09))
+    ax.plot(lambda x: x, "ink", 2.0, domain=(0, 3.3))
+    ax.plot(lambda x: x**0.5, "done", 2.6, domain=(0, 3.3))
+    ax.plot(lambda x: 1 / x, "warn", 2.6, domain=(0.228, 3.3))
+    ax.dot(1, 1, "ink")
+    ax.label(2.09, 4.3, "*p* = 2", "path", 13, anchor="start", dx=8, bold=True)
+    ax.label(2.85, 3.25, "*p* = 1", "ink", 13, anchor="end", bold=True)
+    ax.label(3.3, 3.3**0.5, "*p* = ½", "done", 13, anchor="end", dy=-10, bold=True)
+    ax.label(3.3, 1 / 3.3, "*p* = −1", "warn", 13, anchor="end", dy=-17, bold=True)
+    return f
+
+
+def _iso(f, x, y, n_cubes, s, colour):
+    """A cube of n by n by n small cubes with edge s, seen from the front right. (x, y) is the lower front left corner."""
+    side = n_cubes * s
+    dx, dy = 0.5 * side, -0.32 * side
+    f.poly([(x, y), (x + side, y), (x + side, y - side), (x, y - side)], colour, None, 1.8, closed=True)
+    f.poly([(x, y - side), (x + dx, y - side + dy), (x + side + dx, y - side + dy), (x + side, y - side)], colour, None, 1.8, closed=True)
+    f.poly([(x + side, y), (x + side + dx, y + dy), (x + side + dx, y - side + dy), (x + side, y - side)], colour, None, 1.8, closed=True)
+    for i in range(1, n_cubes):
+        t = i * s
+        f.line(x + t, y, x + t, y - side, colour, 1)
+        f.line(x, y - t, x + side, y - t, colour, 1)
+        f.line(x + t, y - side, x + t + dx, y - side + dy, colour, 1)
+        f.line(x + dx * i / n_cubes, y - side + dy * i / n_cubes, x + side + dx * i / n_cubes, y - side + dy * i / n_cubes, colour, 1)
+        f.line(x + side, y - t, x + side + dx, y - t + dy, colour, 1)
+        f.line(x + side + dx * i / n_cubes, y + dy * i / n_cubes, x + side + dx * i / n_cubes, y - side + dy * i / n_cubes, colour, 1)
+
+
+@figure("pow-cube")
+def _():
+    f = Fig(660, 250, "Left: a small square and a square with twice the side, which is divided into 4 squares of the small size. Right: a small cube and a cube with twice the edge, which is divided into 8 cubes of the small size.")
+    s = 44
+    y = 196
+    f.rect(40, y - s, s, s, "path", None, 1.8)
+    f.rect(122, y - 2 * s, 2 * s, 2 * s, "path", None, 1.8)
+    f.line(122 + s, y - 2 * s, 122 + s, y, "path", 1)
+    f.line(122, y - s, 122 + 2 * s, y - s, "path", 1)
+    f.text(40 + s / 2, y + 20, "side 1", "ink", 12.5)
+    f.text(122 + s, y + 20, "side 2", "ink", 12.5)
+    f.text(125, 40, "area: 4 times", "path", 13.5, bold=True)
+    _iso(f, 340, y, 1, s, "done")
+    _iso(f, 440, y, 2, s, "done")
+    f.text(340 + s / 2, y + 20, "edge 1", "ink", 12.5)
+    f.text(440 + s, y + 20, "edge 2", "ink", 12.5)
+    f.text(470, 40, "volume: 8 times", "done", 13.5, bold=True)
+    f.text(470, 60, "surface: 4 times", "done", 12.5)
+    return f
+
+
+@figure("pow-vs-exp")
+def _():
+    f = Fig(660, 330, "The graphs of x squared and of 2 to the power x for x from 0 to 6.6. They cross at x equal to 2, where both are 4, and at x equal to 4, where both are 16. Between 2 and 4 the square is a little larger. After 4 the exponential pulls away: at 6 it is 64 against 36.")
+    ax = Axes(f, (60, 24, 540, 262), (0, 6.75), (0, 72), grid=(1, 8), ticks=(1, 16), xname="x", yname="")
+    ax.plot(lambda x: x**2, "path", 2.8, domain=(0, 6.65))
+    ax.plot(lambda x: 2**x, "compare", 2.8, domain=(0, 6.15))
+    for x, y in ((2, 4), (4, 16)):
+        ax.dot(x, y, "ink")
+    ax.label(2, 4, "equal at 2", "ink", 12.5, anchor="end", dx=-8, dy=-12)
+    ax.label(4, 16, "equal at 4", "ink", 12.5, anchor="start", dx=10, dy=12)
+    ax.dot(6, 36, "path")
+    ax.dot(6, 64, "compare")
+    ax.label(6, 36, "*x* squared: 36", "path", 13, anchor="start", dx=10, dy=14, bold=True)
+    ax.label(6, 64, "2 to the power *x*: 64", "compare", 13, anchor="end", dx=-10, dy=-4, bold=True)
+    return f
+
+
+@figure("pow-moons")
+def _():
+    f = Fig(660, 320, "The time for one orbit in days against the distance from Jupiter in thousands of kilometres, for the four large moons. Io is at 422 and 1.8 days, Europa at 671 and 3.6 days, Ganymede at 1,070 and 7.2 days, Callisto at 1,883 and 16.7 days. A curve that bends upwards passes through all four. A hollow point on the curve at 1,000 marks 6.5 days.")
+    ax = Axes(f, (70, 30, 540, 234), (0, 2050), (0, 19), grid=(250, 2), ticks=(500, 4), xname="", yname="", fmt=thousands)
+    f.text(610, 306, "distance from Jupiter in thousands of kilometres", "ink", 12.5, "end")
+    f.text(82, 18, "days for one orbit", "ink", 12.5, "start")
+    ax.plot(lambda r: 1.769 * (r / 421.7) ** 1.5, "path", 2.4, domain=(0, 2030))
+    for name, r, t, dx, dy, anchor in (("Io", 421.7, 1.769, 0, -12, "middle"), ("Europa", 671.1, 3.551, -8, -10, "end"), ("Ganymede", 1070.4, 7.155, -10, -8, "end"), ("Callisto", 1882.7, 16.689, -10, -6, "end")):
+        ax.dot(r, t, "done")
+        ax.label(r, t, name, "done", 12.5, anchor=anchor, dx=dx, dy=dy, bold=True)
+    ax.dot(1000, 6.46, "warn", hollow=True)
+    ax.label(1000, 6.46, "at 1,000: 6.5 days", "warn", 12.5, anchor="start", dx=10, dy=14)
+    return f
+
+
+@figure("pow-benchmark")
+def _():
+    f = Fig(660, 330, "The running time of a program in seconds against the number of rows, from 0 to 6,600. Seven measured points lie on a solid curve that bends upwards and reaches 1,139 seconds at 6,400 rows. A dashed curve through the first two points is almost a straight line and reaches only 417 seconds at 6,400 rows.")
+    ax = Axes(f, (70, 30, 540, 244), (0, 6700), (0, 1250), grid=(800, 100), ticks=(1600, 200), xname="", yname="", fmt=thousands)
+    f.text(610, 316, "rows", "ink", 12.5, "end")
+    f.text(82, 18, "seconds", "ink", 12.5, "start")
+    time = lambda rows: (50 * rows + 0.02 * rows * rows) / 1000  # noqa: E731
+    p = math.log2(time(200) / time(100))
+    ax.plot(lambda rows: 5.2 * (rows / 100) ** p if rows > 0 else 0, "warn", 2.0, domain=(0, 6600), dash=True)
+    ax.plot(time, "path", 2.8, domain=(0, 6500))
+    for rows in (100, 200, 400, 800, 1600, 3200, 6400):
+        ax.dot(rows, time(rows), "done")
+    ax.label(6400, time(6400), "measured: 1,139", "done", 13, anchor="end", dx=-12, dy=-2, bold=True)
+    ax.label(6550, 110, "the power law from the first two points: 417", "warn", 12.5, anchor="end")
+    return f
