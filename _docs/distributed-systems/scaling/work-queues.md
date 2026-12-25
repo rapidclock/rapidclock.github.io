@@ -986,9 +986,11 @@ if __name__ == "__main__":
         crew = {}
         for name in "ABC":
             crew[name] = multiprocessing.Process(target=work, args=(path, name, third_job))
-            crew[name].start()
+        crew["A"].start()  # A begins alone, so that its third job is sure to come
         third_job.wait()
         crew["A"].kill()
+        crew["B"].start()
+        crew["C"].start()
         for process in crew.values():
             process.join()
 
@@ -1021,7 +1023,7 @@ Five places are worth a second look.
 - **`place_order`** writes the order and the job in one transaction. This is the end of the question in Step 8.
 - **`TAKE`** finds a free job, counts the try and hides the job, all in *one* statement. If it were a `SELECT` followed by an `UPDATE`, two workers could find the same job. You know this gap from [threads](/distributed-systems/concurrency/threads-and-races/).
 - **`INSERT OR IGNORE`** makes the work repeatable. The table allows one invoice for each order. Whoever comes second changes nothing.
-- **`except Exception`** keeps the worker alive when a job fails. Leave it out, and Łukasz stops the whole shop, because each worker that picks up his job dies of it. With 200 orders, A is killed as before, B and C die of his job one after the other, and after one second nobody works any more. 176 jobs were still waiting. (Without the kill of A it takes two seconds, and 137 are left.) With it, the job waits 0.2 seconds, then 0.4, then 0.8, and then it is set aside. In your program, take seconds or minutes. The column `trouble` tells the person who looks at it what went wrong.
+- **`except Exception`** keeps the worker alive when a job fails. Leave it out, and Łukasz stops the whole shop, because each worker that picks up his job dies of it. With 200 orders, A is killed as before, B and C die of his job one after the other, and after one second nobody works any more. 176 jobs were still waiting. (Without the kill of A it takes two seconds, and 135 are left.) With it, the job waits 0.2 seconds, then 0.4, then 0.8, and then it is set aside. In your program, take seconds or minutes. The column `trouble` tells the person who looks at it what went wrong.
 - **`tries > 3`** stands *before* the work, not in the `except`. Some jobs don't raise an error, they kill the process, for example because they need too much memory. Then no `except` runs any more. But the try has already been counted.
 
 A was killed with a job in its hands. Nobody told the queue. One second later, the loan was over, and B or C took the job.
