@@ -1014,6 +1014,8 @@
       url: /math/trigonometry/angle-sums/
     - title: Trigonometric Equations
       url: /math/trigonometry/trigonometric-equations/
+    - title: Any Triangle
+      url: /math/trigonometry/any-triangle/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

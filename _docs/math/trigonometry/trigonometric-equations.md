@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/inverse-trigonometric-functions/
   - /math/trigonometry/angle-sums/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/any-triangle/
 ---
 
 ## The problem

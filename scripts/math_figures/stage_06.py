@@ -2874,3 +2874,552 @@ def _():
     ax.label(16, 0.0625, "a blind guess, 1/16", "warn", 11.5, "end", dx=-6, dy=-9)
     f.text(342, 296, "number of steps j", "muted", 12)
     return f
+
+
+# -- 6.10 any triangle ----------------------------------------------------------
+
+
+def _dir(p, q):
+    """The direction from p to q in degrees, counter-clockwise from the right, for screen points."""
+    return math.degrees(math.atan2(p[1] - q[1], q[0] - p[0]))
+
+
+def _mark(f, v, p, q, r, label, colour="ink", size=13, off=15, bold=True):
+    """An arc at the corner v between the directions to p and to q, the short way round, with a label."""
+    a0, a1 = _dir(v, p), _dir(v, q)
+    d = (a1 - a0) % 360
+    if d > 180:
+        a0, d = a1, 360 - d
+    f.arc(v[0], v[1], r, a0, a0 + d, colour, 1.4)
+    tx, ty = _at(v[0], v[1], r + off, a0 + d / 2)
+    f.text(tx, ty, label, colour, size, bold=bold)
+
+
+def _side(f, p, q, label, colour="ink", off=14, size=13, bold=True):
+    """A label next to the middle of the stretch from p to q, off pixels to its left."""
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    length = math.hypot(dx, dy)
+    f.text((p[0] + q[0]) / 2 + off * dy / length, (p[1] + q[1]) / 2 - off * dx / length, label, colour, size, bold=bold)
+
+
+def _foot(f, p, a, b, size=10, colour="ink"):
+    """The right-angle mark at p, the foot on the line from a to b of a perpendicular that rises to the left of a to b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy)
+    _corner(f, p[0], p[1], dx / length, dy / length, dy / length, -dx / length, size, colour)
+
+
+def _cross(p, a, q, b):
+    """Where the line through p in the direction a meets the line through q in the direction b (degrees, screen points)."""
+    ux, uy = math.cos(math.radians(a)), -math.sin(math.radians(a))
+    vx, vy = math.cos(math.radians(b)), -math.sin(math.radians(b))
+    t = ((q[0] - p[0]) * vy - (q[1] - p[1]) * vx) / (ux * vy - uy * vx)
+    return p[0] + t * ux, p[1] + t * uy
+
+
+def _tower(f, p, name, dx=0, dy=20):
+    f.rect(p[0] - 5, p[1] - 5, 10, 10, "ink", "solid-ink", 1)
+    f.text(p[0] + dx, p[1] + dy, name, "ink", 13, bold=True)
+
+
+@figure("tri-towers")
+def _():
+    f = Fig(660, 364, "Two towers on a level line, tower A on the left and tower B 12.0 kilometres to its right. At each tower a dashed line points north. From tower A the line of sight to the smoke leans 38 degrees to the right of north. From tower B it leans to the left of north, at the azimuth 337 degrees. The two lines of sight meet at the smoke. Inside the triangle the angle at tower A is 52 degrees, the angle at tower B is 67 degrees, and the angle at the smoke is 61 degrees.")
+    a, b = (150, 300), (450, 300)
+    c = (150 + 25 * 7.7755, 300 - 25 * 9.9522)
+    f.line(60, 300, 600, 300, "muted", 1.2)
+    for p in (a, b):
+        f.line(p[0], p[1], p[0], p[1] - 96, "muted", 1.2, dash=True, arrow=True)
+        f.text(p[0], p[1] - 106, "N", "muted", 12)
+    f.line(a[0], a[1], c[0], c[1], "path", 2)
+    f.line(b[0], b[1], c[0], c[1], "compare", 2)
+    f.line(a[0], a[1], b[0], b[1], "ink", 2.2)
+    f.arc(a[0], a[1], 74, 52, 90, "muted", 1.3)
+    f.text(a[0] + 24, a[1] - 86, "38°", "muted", 12.5)
+    f.arc(b[0], b[1], 22, 90, -247, "muted", 1.3)
+    f.text(b[0] + 26, b[1] - 30, "337°", "muted", 12.5, "start")
+    _mark(f, a, b, c, 40, "52°", "path")
+    _mark(f, b, a, c, 40, "67°", "compare")
+    _mark(f, c, a, b, 34, "61°", "ink")
+    f.dot(c[0], c[1], "warn", 5)
+    f.text(c[0] + 12, c[1] - 6, "smoke", "warn", 13, "start", bold=True)
+    _tower(f, a, "tower A", -34, 4)
+    _tower(f, b, "tower B", 62, 4)
+    f.brace(a[0], b[0], 330, "12.0 km", "ink")
+    return f
+
+
+@figure("tri-names")
+def _():
+    f = Fig(660, 250, "A triangle with the corners A at the lower left, B at the lower right and C at the top. The side a runs from B to C and faces the corner A. The side b runs from A to C and faces the corner B. The side c runs from A to B and faces the corner C. Each side is drawn in the colour of the angle that faces it.")
+    a, b, c = (120, 205), (540, 205), (400, 50)
+    f.line(b[0], b[1], c[0], c[1], "path", 3)
+    f.line(a[0], a[1], c[0], c[1], "compare", 3)
+    f.line(a[0], a[1], b[0], b[1], "active", 3)
+    _mark(f, a, b, c, 34, "*A*", "path", 15)
+    _mark(f, b, a, c, 30, "*B*", "compare", 15)
+    _mark(f, c, a, b, 28, "*C*", "active", 15)
+    _side(f, b, c, "*a*", "path", -16, 16)
+    _side(f, a, c, "*b*", "compare", 16, 16)
+    _side(f, a, b, "*c*", "active", -16, 16)
+    for p, name, dx, dy in ((a, "A", -14, 8), (b, "B", 14, 8), (c, "C", 0, -14)):
+        f.dot(p[0], p[1], "ink", 3.5)
+        f.text(p[0] + dx, p[1] + dy, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("tri-height")
+def _():
+    f = Fig(660, 250, "A triangle with the corners A, B and C, and the height from C down to the side c. The height meets the side at a right angle and cuts the triangle into two right triangles. The left one has the hypotenuse b and the angle A. The right one has the hypotenuse a and the angle B. The height h belongs to both.")
+    a, b, c = (90, 205), (470, 205), (330, 50)
+    d = (330, 205)
+    f.poly([a, d, c], "path", "path", 1, closed=True)
+    f.poly([d, b, c], "compare", "compare", 1, closed=True)
+    f.poly([a, b, c], "ink", None, 2.2, closed=True)
+    f.line(c[0], c[1], d[0], d[1], "warn", 2, dash=True)
+    _foot(f, d, a, b)
+    _mark(f, a, b, c, 36, "*A*", "path", 15)
+    _mark(f, b, a, c, 32, "*B*", "compare", 15)
+    _side(f, a, c, "*b*", "ink", 15, 15)
+    _side(f, b, c, "*a*", "ink", -15, 15)
+    f.text(d[0] + 11, 138, "*h*", "warn", 15, "start", bold=True)
+    for p, name, dx, dy in ((a, "A", -14, 8), (b, "B", 14, 8), (c, "C", 0, -14)):
+        f.text(p[0] + dx, p[1] + dy, name, "ink", 14, bold=True)
+    f.text(520, 110, "*h* = *b* sin *A*", "path", 14, "start", bold=True)
+    f.text(520, 140, "*h* = *a* sin *B*", "compare", 14, "start", bold=True)
+    return f
+
+
+@figure("tri-obtuse")
+def _():
+    f = Fig(660, 240, "Tower A on the left, tower B 12 kilometres to its right, and a smoke far to the right. The angle of the triangle at tower A is 10 degrees, at tower B 165 degrees, and at the smoke 5 degrees. The height from the smoke meets the line of the towers beyond tower B, outside the triangle. Between that line and the side from B to the smoke lies the outside angle of 15 degrees.")
+    k = 14
+    a = (60, 195)
+    b = (60 + 12 * k, 195)
+    c = (60 + 35.635 * k * _cos(10), 195 - 35.635 * k * _sin(10))
+    d = (c[0], 195)
+    f.line(b[0], b[1], d[0] + 30, 195, "muted", 1.3, dash=True)
+    f.poly([a, b, c], "ink", "active", 2, closed=True)
+    f.line(c[0], c[1], d[0], d[1], "warn", 2, dash=True)
+    _corner(f, d[0], d[1], -1, 0, 0, -1)
+    f.arc(a[0], a[1], 64, 0, 10, "ink", 1.4)
+    f.text(a[0] + 74, a[1] - 24, "10°", "ink", 12.5, bold=True)
+    f.arc(b[0], b[1], 20, 15, 180, "ink", 1.4)
+    f.text(b[0] - 6, b[1] - 32, "165°", "ink", 12.5, bold=True)
+    f.arc(b[0], b[1], 74, 0, 15, "compare", 1.4)
+    f.text(b[0] + 94, b[1] - 11, "15°", "compare", 12.5, bold=True)
+    f.text(c[0] - 62, c[1] + 4, "5°", "ink", 12.5, bold=True)
+    f.dot(c[0], c[1], "warn", 5)
+    f.text(c[0], c[1] - 14, "smoke", "warn", 13, bold=True)
+    f.text(d[0] + 10, (c[1] + 195) / 2, "*h*", "warn", 15, "start", bold=True)
+    _side(f, b, c, "*a*", "ink", -15, 15)
+    _tower(f, a, "A", 0, 22)
+    _tower(f, b, "B", 0, 22)
+    f.text((a[0] + b[0]) / 2, 217, "12 km", "muted", 12)
+    return f
+
+
+@figure("tri-cosine")
+def _():
+    f = Fig(660, 260, "A triangle with the corner C at the lower left, B at the lower right and A at the top. The angle C lies between the sides a, along the bottom, and b. The height from A meets the side a at a right angle. To the left of its foot lies the piece b cos C, and to the right the piece a minus b cos C. The height itself is b sin C. The side c runs from A to B and is the hypotenuse of the right triangle on the right.")
+    c, b, a = (110, 190), (540, 190), (280, 45)
+    d = (280, 190)
+    f.poly([d, b, a], "path", "path", 1, closed=True)
+    f.poly([c, b, a], "ink", None, 2.2, closed=True)
+    f.line(a[0], a[1], b[0], b[1], "path", 3)
+    f.line(a[0], a[1], d[0], d[1], "warn", 2, dash=True)
+    _foot(f, d, c, b)
+    _mark(f, c, b, a, 36, "*C*", "ink", 15)
+    _side(f, c, a, "*b*", "ink", 15, 15)
+    _side(f, a, b, "*c*", "path", 15, 16)
+    f.text(d[0] + 10, 125, "*b* sin *C*", "warn", 13.5, "start", bold=True)
+    f.brace(c[0], d[0], 200, "*b* cos *C*", "ink")
+    f.brace(d[0], b[0], 200, "*a* − *b* cos *C*", "ink")
+    for p, name, dx, dy in ((c, "C", -15, 4), (b, "B", 15, 4), (a, "A", 0, -14)):
+        f.text(p[0] + dx, p[1] + dy, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("tri-hinge")
+def _():
+    f = Fig(660, 270, "A hinge with a long stick of the length 8 lying to the right and a short stick of the length 5 that is shown at five angles: 30, 60, 90, 120 and 150 degrees. From the free end of the short stick a dashed line runs to the free end of the long stick. Its length grows with the angle: 4.44, 7, 9.43, 11.36 and 12.58.")
+    h = (250, 225)
+    k = 30
+    far = (h[0] + 8 * k, h[1])
+    f.arc(h[0], h[1], 5 * k, 0, 180, "muted", 1.1)
+    f.line(h[0], h[1], far[0], far[1], "ink", 3)
+    for ang, dist, colour in ((30, "4.44", "path"), (60, "7", "path"), (90, "9.43", "warn"), (120, "11.36", "path"), (150, "12.58", "path")):
+        e = _at(h[0], h[1], 5 * k, ang)
+        f.line(h[0], h[1], e[0], e[1], "ink", 2)
+        f.line(e[0], e[1], far[0], far[1], colour, 1.5, dash=True)
+        f.dot(e[0], e[1], colour, 4)
+        lx, ly = _at(h[0], h[1], 5 * k + 14, ang + (7 if ang > 90 else 0))
+        f.text(lx, ly - 6, f"{ang}°: {dist}", colour, 12.5, "start" if ang < 90 else ("middle" if ang == 90 else "end"), bold=True)
+    f.dot(h[0], h[1], "ink", 5)
+    f.dot(far[0], far[1], "ink", 4)
+    f.text(h[0], h[1] + 20, "hinge", "muted", 12)
+    f.text((h[0] + far[0]) / 2 + 40, h[1] + 20, "the long stick, 8", "muted", 12)
+    f.text(h[0] - 96, h[1] + 20, "the short stick, 5", "muted", 12)
+    return f
+
+
+@figure("tri-swing")
+def _():
+    f = Fig(660, 300, "Four small drawings of the same angle of 30 degrees at A, with C marked on the upper arm at the distance 10. A circle round C stands for the side a. With a equal to 4 the circle stays above the lower arm. With a equal to 5 it touches the arm at one point. With a equal to 6 it cuts the arm at two points. With a equal to 12 it cuts the arm at one point to the right, and the second crossing lies to the left of A, behind the corner.")
+    k, base = 8, 150
+    for ax, side, word in ((34, 4, "none"), (180, 5, "one"), (326, 6, "two"), (486, 12, "one")):
+        c = (ax + 80 * _cos(30), base - 80 * _sin(30))
+        reach = 172 if side == 12 else 122
+        if side == 12:
+            f.line(ax - 34, base, ax, base, "muted", 1.2, dash=True)
+        f.line(ax, base, ax + reach, base, "ink", 1.8)
+        f.line(ax, base, ax + 96 * _cos(30), base - 96 * _sin(30), "ink", 1.8)
+        r = side * k
+        f.arc(c[0], c[1], r, 180, 360, "compare", 1.3)
+        if side == 4:
+            f.line(c[0], c[1], c[0], base, "warn", 1.4, dash=True)
+            f.text(c[0], base + 14, "*h* = 5", "warn", 11.5)
+            f.line(c[0], c[1], c[0] + r * _cos(-60), c[1] - r * _sin(-60), "path", 1.8)
+        else:
+            reachx = math.sqrt(max(r * r - 40 * 40, 0))
+            for sign in ((0,) if side == 5 else (1, -1)):
+                bx = c[0] + sign * reachx
+                inside = bx > ax
+                f.line(c[0], c[1], bx, base, "path" if inside else "muted", 1.8, dash=not inside)
+                (f.dot if inside else f.hollow)(bx, base, "path" if inside else "warn", 4)
+        f.dot(c[0], c[1], "ink", 3.5)
+        f.text(c[0] - 2, c[1] - 12, "C", "ink", 12.5, bold=True)
+        f.text(ax - (2 if side == 12 else 9), base + (17 if side == 12 else 4), "A", "ink", 12.5, bold=True)
+        f.arc(ax, base, 26, 0, 30, "ink", 1.2)
+        if side == 4:
+            f.text(ax + 38, base - 8, "30°", "ink", 10.5)
+        f.text(ax + (78 if side == 12 else 62), 262, f"*a* = {side}", "compare", 13.5, bold=True)
+        f.text(ax + (78 if side == 12 else 62), 282, word, "ink", 13, bold=True)
+    return f
+
+
+@figure("tri-thin")
+def _():
+    f = Fig(660, 300, "The two towers and both smokes on one map. Each line of sight is drawn as a narrow wedge, half a degree to either side. For the near smoke the wedges cross at 61 degrees, and the patch that they share is a small dot. For the far smoke the wedges cross at 5 degrees, and the patch that they share is a thin sliver about 12 kilometres long.")
+    k = 13.5
+    a = (40, 262)
+    b = (40 + 12 * k, 262)
+    f.line(20, 262, 640, 262, "muted", 1.1)
+    for da, db, label, lx, ly in ((52, 113, "crossing at 61°: a small patch", 22, -134), (10, 15, "crossing at 5°: a sliver 12 km long", -190, -56)):
+        mid = _cross(a, da, b, db)
+        reach = 36 if da == 52 else 108
+        for p, ang, colour in ((a, da, "path"), (b, db, "compare")):
+            for e in (-0.5, 0.5):
+                end = _cross(p, ang + e, (mid[0] + reach * math.cos(math.radians(ang)), mid[1] - reach * math.sin(math.radians(ang))), ang + 90)
+                f.line(p[0], p[1], end[0], end[1], colour, 1)
+        patch = [_cross(a, da + ea, b, db + eb) for ea, eb in ((-0.5, -0.5), (-0.5, 0.5), (0.5, 0.5), (0.5, -0.5))]
+        f.poly(patch, "warn", "solid-warn", 1.2, closed=True)
+        if da == 52:
+            _ring(f, mid[0], mid[1])
+        f.text(mid[0] + lx, mid[1] + ly + 130, label, "warn", 12.5, "start", bold=True)
+    _tower(f, a, "A", 0, 22)
+    _tower(f, b, "B", 0, 22)
+    return f
+
+
+@figure("tri-coords")
+def _():
+    f = Fig(660, 290, "A pair of axes with the corner C of a triangle at the origin and the corner B on the positive x-axis at the distance a. The corner A lies up and to the left, at the distance b from the origin, in the direction of the obtuse angle C. A dashed line drops from A to the x-axis. It meets the axis to the left of the origin, at b cos C, which is negative here, and its length is b sin C.")
+    o = (320, 225)
+    b = (530, 225)
+    a = _at(o[0], o[1], 170, 125)
+    f.line(110, 225, 610, 225, "muted", 1.2, arrow=True)
+    f.line(o[0], 265, o[0], 30, "muted", 1.2, arrow=True)
+    f.text(618, 229, "*x*", "muted", 13, "start")
+    f.text(o[0] + 10, 32, "*y*", "muted", 13, "start")
+    f.poly([o, b, a], "ink", "active", 2.2, closed=True)
+    f.line(a[0], a[1], b[0], b[1], "path", 3)
+    f.line(a[0], a[1], a[0], 225, "warn", 1.6, dash=True)
+    f.arc(o[0], o[1], 30, 0, 125, "ink", 1.4)
+    f.text(o[0] + 22, o[1] - 40, "*C*", "ink", 15, bold=True)
+    _side(f, o, a, "*b*", "ink", -14, 15)
+    _side(f, a, b, "*c*", "path", 15, 16)
+    f.text((o[0] + b[0]) / 2, 243, "*a*", "ink", 15, bold=True)
+    f.text(a[0] - 8, 160, "*b* sin *C*", "warn", 13, "end", bold=True)
+    f.brace(a[0], o[0], 235, "*b* cos *C*", "warn")
+    f.dot(a[0], a[1], "ink", 4)
+    f.text(a[0], a[1] - 14, "A (*b* cos *C*, *b* sin *C*)", "ink", 13, bold=True)
+    f.text(b[0] + 6, 243, "B (*a*, 0)", "ink", 13, bold=True)
+    f.text(o[0] + 8, 243, "C", "ink", 13, "start", bold=True)
+    return f
+
+
+@figure("tri-tunnel")
+def _():
+    f = Fig(660, 300, "A long hill seen from above. One mouth of the planned tunnel is at its left end and the other at its right end, and the tunnel runs through the hill between them as a dashed line. Below the hill, on open ground, is the place P. From P one line of sight runs 480 metres to the first mouth and another 650 metres to the second mouth. The angle between them is 73 degrees.")
+    p = (290, 262)
+    m1 = _at(p[0], p[1], 0.42 * 480, 127)
+    m2 = _at(p[0], p[1], 0.42 * 650, 54)
+    mid = ((m1[0] + m2[0]) / 2, (m1[1] + m2[1]) / 2)
+    tilt = _dir(m1, m2)
+    hill = []
+    for i in range(48):
+        t = math.radians(i * 7.5)
+        u, v = 146 * math.cos(t), 44 * math.sin(t) * (1 + 0.18 * math.sin(3 * t))
+        hill.append((mid[0] + u * _cos(tilt) + v * _sin(tilt), mid[1] - u * _sin(tilt) + v * _cos(tilt)))
+    f.poly(hill, "muted", "muted", 1.2, closed=True)
+    f.text(mid[0] + 20, mid[1] - 22, "hill", "muted", 13, bold=True)
+    f.line(m1[0], m1[1], m2[0], m2[1], "path", 2.4, dash=True)
+    f.text(mid[0] - 10, mid[1] + 18, "tunnel", "path", 13, bold=True)
+    f.line(p[0], p[1], m1[0], m1[1], "ink", 1.8)
+    f.line(p[0], p[1], m2[0], m2[1], "ink", 1.8)
+    _mark(f, p, m1, m2, 34, "73°", "ink")
+    _side(f, p, m1, "480 m", "ink", 26, 13)
+    _side(f, p, m2, "650 m", "ink", -28, 13)
+    f.dot(p[0], p[1], "ink", 4.5)
+    f.text(p[0], p[1] + 18, "P", "ink", 14, bold=True)
+    for m, name, anchor, dx in ((m1, "first mouth", "end", -10), (m2, "second mouth", "start", 10)):
+        f.dot(m[0], m[1], "path", 5)
+        f.text(m[0] + dx, m[1] + 5, name, "path", 13, anchor, bold=True)
+    return f
+
+
+@figure("tri-lightning")
+def _():
+    f = Fig(660, 310, "You on the left and your friend 4.0 kilometres to the right, on a level line. A dashed half circle of the radius 2.74 kilometres is drawn round you. From your friend a line of sight rises to the upper left, 35 degrees above the line towards you. It cuts the half circle at two points. The near one is 1.78 kilometres from your friend, and the far one is 4.77 kilometres from your friend.")
+    k = 62
+    y, fr = (190, 268), (190 + 4.0 * k, 268)
+    near = _at(fr[0], fr[1], 1.7787 * k, 145)
+    far = _at(fr[0], fr[1], 4.7745 * k, 145)
+    end = _at(fr[0], fr[1], 5.2 * k, 145)
+    f.line(120, 268, 520, 268, "muted", 1.1)
+    f.arc(y[0], y[1], 2.74 * k, 0, 180, "compare", 1.5)
+    f.line(fr[0], fr[1], end[0], end[1], "path", 2)
+    for pt in (near, far):
+        f.line(y[0], y[1], pt[0], pt[1], "compare", 1.3, dash=True)
+        f.dot(pt[0], pt[1], "warn", 5)
+    f.arc(fr[0], fr[1], 46, 145, 180, "path", 1.4)
+    f.text(fr[0] - 62, fr[1] - 16, "35°", "path", 13, bold=True)
+    f.text(near[0] + 12, near[1] - 12, "1.78 km from your friend", "warn", 12.5, "start", bold=True)
+    f.text(far[0] + 16, far[1] - 4, "4.77 km from your friend", "warn", 12.5, "start", bold=True)
+    f.text(y[0] + 62, y[1] - 62, "2.74 km", "compare", 12.5, bold=True)
+    f.dot(y[0], y[1], "ink", 5)
+    f.dot(fr[0], fr[1], "ink", 5)
+    f.text(y[0], y[1] + 20, "you", "ink", 13, bold=True)
+    f.text(fr[0], fr[1] + 20, "your friend", "ink", 13, bold=True)
+    f.text((y[0] + fr[0]) / 2, 286, "4.0 km", "muted", 12.5)
+    f.text(fr[0] + 60, fr[1] - 150, "north is up", "muted", 12)
+    return f
+
+
+@figure("tri-arm")
+def _():
+    f = Fig(660, 330, "A robot arm seen from above, with its shoulder at the centre of a half ring. The inner edge of the ring is 0.10 metres from the shoulder and the outer edge 0.90 metres. A cup stands 0.25 metres from the shoulder. The arm is drawn in two poses that both reach the cup: in one the elbow lies up and to the left, in the other it lies to the right. The two poses are mirror images across the line from the shoulder to the cup.")
+    k = 270
+    s = (330, 300)
+    cup = (s[0] + 0.15 * k, s[1] - 0.20 * k)
+    f.arc(s[0], s[1], 0.90 * k, 0, 180, "muted", 1.2)
+    f.arc(s[0], s[1], 0.10 * k, 0, 180, "muted", 1.2)
+    f.line(s[0] - 0.90 * k - 14, s[1], s[0] + 0.90 * k + 14, s[1], "muted", 1.1)
+    f.text(s[0] - 0.90 * k + 6, s[1] - 40, "0.90 m", "muted", 12, "start")
+    f.text(s[0] - 36, s[1] - 12, "0.10 m", "muted", 11, "end")
+    far = _at(s[0], s[1], 170, 53.13)
+    f.line(s[0], s[1], far[0], far[1], "muted", 1.2, dash=True)
+    for ang, colour in ((105.54, "path"), (0.72, "compare")):
+        e = _at(s[0], s[1], 0.50 * k, ang)
+        f.line(s[0], s[1], e[0], e[1], colour, 4)
+        f.line(e[0], e[1], cup[0], cup[1], colour, 4)
+        f.dot(e[0], e[1], colour, 6)
+    e1 = _at(s[0], s[1], 0.50 * k, 105.54)
+    e2 = _at(s[0], s[1], 0.50 * k, 0.72)
+    f.arc(s[0], s[1], 40, 53.13, 105.54, "path", 1.6)
+    f.arc(s[0], s[1], 46, 0.72, 53.13, "compare", 1.6)
+    f.text(e1[0] - 12, e1[1] - 6, "elbow", "path", 13, "end", bold=True)
+    f.text(e2[0] + 10, e2[1] - 12, "elbow, second pose", "compare", 13, "start", bold=True)
+    f.dot(cup[0], cup[1], "warn", 6)
+    f.text(cup[0] + 12, cup[1] - 10, "cup", "warn", 13, "start", bold=True)
+    f.dot(s[0], s[1], "ink", 6)
+    f.text(s[0], s[1] + 20, "shoulder", "ink", 13, bold=True)
+    return f
+
+
+@figure("tri-summit")
+def _():
+    f = Fig(660, 260, "A level plain with the points P and Q, 500 metres apart, and a hill to the right. From P a line of sight rises at 21 degrees to the top of the hill. From Q, which is nearer, a line of sight rises at 35 degrees to the same top. At the top the two lines meet at an angle of 14 degrees. A dashed height drops from the top to the level of the plain.")
+    k, level = 0.32, 215
+    p = (60, level)
+    q = (60 + 500 * k, level)
+    top = (q[0] + 606.7 * k, level - 424.8 * k)
+    f.poly([(q[0] + 40, level), (q[0] + 95, level - 46), (top[0] - 46, top[1] + 34), top, (top[0] + 52, top[1] + 50), (top[0] + 130, level - 40), (top[0] + 190, level)], "muted", "muted", 1.2, closed=True)
+    f.line(30, level, 640, level, "muted", 1.3)
+    f.line(top[0], top[1], top[0], level, "warn", 1.8, dash=True)
+    _corner(f, top[0], level, -1, 0, 0, -1)
+    f.line(p[0], p[1], top[0], top[1], "compare", 2)
+    f.line(q[0], q[1], top[0], top[1], "path", 2)
+    f.arc(p[0], p[1], 60, 0, 21, "compare", 1.4)
+    f.text(p[0] + 78, level - 13, "21°", "compare", 13, bold=True)
+    f.arc(q[0], q[1], 44, 0, 35, "path", 1.4)
+    f.text(q[0] + 60, level - 15, "35°", "path", 13, bold=True)
+    f.text(top[0] - 58, top[1] + 30, "14°", "ink", 12.5, bold=True)
+    f.text(top[0] + 10, (top[1] + level) / 2, "*h*", "warn", 15, "start", bold=True)
+    f.text(top[0], top[1] - 12, "top", "ink", 13, bold=True)
+    for pt, name in ((p, "P"), (q, "Q")):
+        f.dot(pt[0], pt[1], "ink", 4.5)
+        f.text(pt[0], pt[1] - 14, name, "ink", 14, bold=True)
+    f.brace(p[0], q[0], level + 8, "500 m", "ink")
+    return f
+
+
+@figure("tri-course")
+def _():
+    f = Fig(660, 210, "A straight planned course of 400 kilometres from A on the left to B on the right. The flown course leaves A at an angle of 10 degrees above the planned one and ends after 150 kilometres at the point P. A dashed line continues the flown course beyond P. From P a new line runs down to B. The turn is the angle between the dashed line and the new line.")
+    k = 1.35
+    a = (50, 160)
+    b = (50 + 400 * k, 160)
+    p = _at(a[0], a[1], 150 * k, 10)
+    on = _at(p[0], p[1], 150, 10)
+    f.line(a[0], a[1], b[0], b[1], "muted", 2)
+    f.line(a[0], a[1], p[0], p[1], "ink", 2.4, arrow=True)
+    f.line(p[0], p[1], on[0], on[1], "muted", 1.3, dash=True)
+    f.line(p[0], p[1], b[0], b[1], "path", 2.4, arrow=True)
+    f.arc(a[0], a[1], 90, 0, 10, "ink", 1.4)
+    f.text(a[0] + 110, a[1] - 9, "10°", "ink", 12.5, bold=True)
+    f.arc(p[0], p[1], 70, _dir(p, b), 10, "warn", 1.5)
+    f.text(p[0] + 104, p[1] - 3, "the turn", "warn", 12.5, bold=True)
+    _side(f, a, p, "150 km", "ink", 13, 12.5)
+    _side(f, p, b, "?", "path", 14, 15)
+    f.text((a[0] + b[0]) / 2, 178, "planned: 400 km", "muted", 12.5)
+    for pt, name, dy in ((a, "A", 18), (b, "B", 18), (p, "P", -12)):
+        f.dot(pt[0], pt[1], "ink", 4.5)
+        f.text(pt[0], pt[1] + dy, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("tri-phone")
+def _():
+    f = Fig(660, 340, "Two masts on a level line, 5.0 kilometres apart. A dashed circle of the radius 3.2 kilometres is drawn round the first mast and a dashed circle of the radius 4.1 kilometres round the second. The circles cross at two points, one above the line of the masts and one below it, mirror images of each other. A third mast stands above the upper point, 1.4 kilometres from it.")
+    k = 36
+    m1, m2 = (200, 172), (200 + 5 * k, 172)
+    up = (m1[0] + 1.843 * k, m1[1] - 2.616 * k)
+    low = (m1[0] + 1.843 * k, m1[1] + 2.616 * k)
+    m3 = (m1[0] + 2.0 * k, m1[1] - 4.0 * k)
+    f.line(60, 172, 600, 172, "muted", 1.1)
+    f.circle(m1[0], m1[1], 3.2 * k, "path", None, 1.4, dash=True)
+    f.circle(m2[0], m2[1], 4.1 * k, "compare", None, 1.4, dash=True)
+    f.line(m1[0], m1[1], up[0], up[1], "path", 1.6)
+    f.line(m2[0], m2[1], up[0], up[1], "compare", 1.6)
+    f.line(m3[0], m3[1], up[0], up[1], "ink", 1.3, dash=True)
+    _side(f, m1, up, "3.2 km", "path", 22, 12.5)
+    _side(f, m2, up, "4.1 km", "compare", -24, 12.5)
+    f.text(m3[0] - 10, (m3[1] + up[1]) / 2, "1.4 km", "ink", 12, "end")
+    f.dot(up[0], up[1], "warn", 5.5)
+    f.hollow(low[0], low[1], "warn", 5.5)
+    f.text(low[0] + 12, low[1] + 4, "the mirror image", "warn", 12.5, "start", bold=True)
+    _tower(f, m1, "first mast", -46, 18)
+    _tower(f, m2, "second mast", 54, 18)
+    _tower(f, m3, "third mast", -50, 4)
+    return f
+
+
+@figure("tri-wind")
+def _():
+    f = Fig(660, 310, "A thin triangle that stands upright. From the start O at the bottom a long arrow of 180 kilometres points up and a little to the left: the move through the air. From its tip a short arrow of 40 kilometres points up and to the right, towards the azimuth 60 degrees: the move with the wind. It ends at Q, straight above O. A dashed arrow from O to Q is the track due north. The angle at Q is 60 degrees. The angle at O, between north and the nose, is asked for.")
+    k = 1.15
+    o = (300, 285)
+    q = (300, 285 - 196.64 * k)
+    p = _at(o[0], o[1], 180 * k, 101.096)
+    f.line(o[0], o[1], q[0], q[1], "ink", 1.6, dash=True, arrow=True)
+    f.line(o[0], o[1], p[0], p[1], "path", 2.6, arrow=True)
+    f.line(p[0], p[1], q[0], q[1], "compare", 2.6, arrow=True)
+    f.arc(o[0], o[1], 96, 90, 101.096, "warn", 1.5)
+    f.text(o[0] - 12, o[1] - 110, "?", "warn", 15, bold=True)
+    f.arc(q[0], q[1], 22, 210, 270, "ink", 1.4)
+    f.text(q[0] - 22, q[1] + 36, "60°", "ink", 12.5, bold=True)
+    f.text(p[0] - 14, (o[1] + p[1]) / 2, "180 km through the air,", "path", 12.5, "end", bold=True)
+    f.text(p[0] - 14, (o[1] + p[1]) / 2 + 17, "where the nose points", "path", 12.5, "end", bold=True)
+    f.text(p[0] - 10, p[1] - 14, "40 km with the wind", "compare", 12.5, "end", bold=True)
+    f.text(o[0] + 12, (o[1] + q[1]) / 2, "the track, due north", "ink", 12.5, "start")
+    f.dot(o[0], o[1], "ink", 4.5)
+    f.text(o[0], o[1] + 18, "O", "ink", 14, bold=True)
+    f.text(p[0] - 12, p[1] + 4, "P", "ink", 14, bold=True)
+    f.text(q[0] + 12, q[1] - 2, "Q", "ink", 14, bold=True)
+    w = (500, 200)
+    tip = _at(w[0], w[1], 70, 30)
+    f.line(w[0], w[1], tip[0], tip[1], "compare", 2, arrow=True)
+    f.line(w[0], w[1], w[0], w[1] - 60, "muted", 1.2, dash=True, arrow=True)
+    f.text(w[0], w[1] - 70, "N", "muted", 12)
+    f.arc(w[0], w[1], 34, 30, 90, "muted", 1.2)
+    f.text(w[0] + 26, w[1] - 42, "60°", "muted", 12)
+    f.text(w[0] + 36, w[1] + 18, "the wind, 40 km/h", "compare", 12.5, bold=True)
+    return f
+
+
+@figure("tri-stereo")
+def _():
+    f = Fig(660, 200, "Two cameras one above the other on the left, 12 centimetres apart, and an object far to the right. A line of sight runs from each camera to the object. The two lines meet at the object under a small angle. At each camera the angle between the line that joins the cameras and the line of sight is a little less than 90 degrees.")
+    c1, c2, obj = (110, 60), (110, 140), (570, 100)
+    f.line(c1[0], c1[1], c2[0], c2[1], "ink", 2.4)
+    f.line(c1[0], c1[1], obj[0], obj[1], "path", 1.8)
+    f.line(c2[0], c2[1], obj[0], obj[1], "compare", 1.8)
+    _mark(f, c1, c2, obj, 24, "", "path")
+    _mark(f, c2, c1, obj, 24, "", "compare")
+    f.text(c1[0] + 34, c1[1] + 25, "86.57°", "path", 12, "start", bold=True)
+    f.text(c2[0] + 34, c2[1] - 25, "86.57°", "compare", 12, "start", bold=True)
+    _mark(f, obj, c1, c2, 90, "6.86°", "warn", 12.5, 26)
+    for c in (c1, c2):
+        f.rect(c[0] - 16, c[1] - 9, 16, 18, "ink", "solid-ink", 1, r=3)
+    f.text(c1[0] - 26, 100, "12 cm", "ink", 12.5, "end", bold=True)
+    f.text(c1[0] - 8, c1[1] - 20, "camera", "muted", 12)
+    f.text(c2[0] - 8, c2[1] + 22, "camera", "muted", 12)
+    f.dot(obj[0], obj[1], "warn", 6)
+    f.text(obj[0] + 12, obj[1] + 4, "object", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("tri-circle")
+def _():
+    f = Fig(660, 310, "A triangle with the corners A at the top, B at the lower left and C at the lower right, and the circle through all three corners. From the centre O dashed lines run to the three corners. They cut the triangle into three smaller triangles, each with two equal sides. The equal angles are marked x next to the side from A to B, y next to the side from B to C, and z next to the side from C to A. The angle at O between the lines to B and to C is marked as twice the angle A. A further dashed line drops from O at a right angle onto the middle of the side from B to C.")
+    o, r = (330, 160), 122
+    a, b, c = _at(o[0], o[1], r, 100), _at(o[0], o[1], r, 215), _at(o[0], o[1], r, 325)
+    f.circle(o[0], o[1], r, "muted", None, 1.3)
+    f.poly([a, b, c], "ink", "active", 2.2, closed=True)
+    for p in (a, b, c):
+        f.line(o[0], o[1], p[0], p[1], "path", 1.5, dash=True)
+    mid = ((b[0] + c[0]) / 2, b[1])
+    f.line(o[0], o[1], mid[0], mid[1], "warn", 1.5, dash=True)
+    _foot(f, mid, b, c, 9)
+    f.arc(o[0], o[1], 22, 215, 325, "warn", 1.5)
+    f.text(o[0] + 34, o[1] + 8, "2*A*", "warn", 13.5, "start", bold=True)
+    for v, p, q, name in ((a, b, o, "*x*"), (b, a, o, "*x*"), (b, o, c, "*y*"), (c, o, b, "*y*"), (c, a, o, "*z*"), (a, o, c, "*z*")):
+        m = (_dir(v, p) + ((_dir(v, q) - _dir(v, p) + 180) % 360 - 180) / 2)
+        tx, ty = _at(v[0], v[1], 40, m)
+        f.text(tx, ty + 1, name, "path", 13.5, bold=True)
+    f.text(mid[0] + 60, mid[1] + 16, "*a*", "ink", 15, bold=True)
+    f.dot(o[0], o[1], "ink", 4)
+    f.text(o[0] - 12, o[1] - 6, "O", "ink", 13, bold=True)
+    for p, name, dx, dy in ((a, "A", -6, -14), (b, "B", -14, 10), (c, "C", 14, 10)):
+        f.text(p[0] + dx, p[1] + dy, name, "ink", 14, bold=True)
+    _side(f, o, a, "*R*", "path", 12, 13)
+    return f
+
+
+@figure("tri-forward")
+def _():
+    f = Fig(660, 300, "Four devices. A is on the left, B and C are near each other in the middle, B above C, and the landmark L is far to the right. The triangle of A, B and C has the angles 50 degrees at A, 70 degrees at B and 60 degrees at C. The triangle of B, C and L has the angles 80 degrees at B, 75 degrees at C and 25 degrees at L. A dashed line runs from A to L. The angle at A between the lines to C and to L, 29.82 degrees, is what A wants to know.")
+    k = 150
+    c = (222, 240)
+    b = (222, 240 - k)
+    a = (c[0] - 1.0623 * k, c[1] - 0.6134 * k)
+    ell = (c[0] + 2.2509 * k, c[1] - 0.6031 * k)
+    f.poly([a, b, c], "path", "path", 1.8, closed=True)
+    f.poly([b, c, ell], "compare", "compare", 1.8, closed=True)
+    f.line(a[0], a[1], ell[0], ell[1], "warn", 1.8, dash=True)
+    _mark(f, a, b, c, 46, "", "path")
+    f.text(a[0] + 66, a[1] - 11, "50°", "path", 12.5, bold=True)
+    _mark(f, b, a, c, 26, "70°", "path", 12.5, 17)
+    _mark(f, c, a, b, 26, "60°", "path", 12.5, 17)
+    _mark(f, b, c, ell, 30, "80°", "compare", 12.5, 17)
+    _mark(f, c, b, ell, 30, "75°", "compare", 12.5, 17)
+    _mark(f, ell, b, c, 70, "", "compare")
+    f.text(ell[0] - 44, ell[1] - 26, "25°", "compare", 12.5, bold=True)
+    _mark(f, a, c, ell, 96, "29.82°", "warn", 12.5, 26)
+    for p, name, dx, dy in ((a, "A", -14, 4), (b, "B", 0, -13), (c, "C", 0, 18), (ell, "L", 14, 4)):
+        f.dot(p[0], p[1], "ink", 4.5)
+        f.text(p[0] + dx, p[1] + dy, name, "ink", 14, bold=True)
+    f.text(ell[0] + 4, ell[1] + 22, "landmark", "muted", 12)
+    return f
