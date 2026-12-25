@@ -496,3 +496,106 @@ def _(a):
     # the code
     big = 2 * math.tan(2 * pi * 6 / 24)
     a("code", f"{big:.3f}" == "32662478706390740.000" and rounds_to(big / 9.461e12, "3452") and rounds_to(1e17 * (pi / 2 - 1.5707963267948966), "0") and 5e-17 < abs(math.cos(pi / 2)) < 7e-17 and rounds_to(1 / math.cos(pi / 2) / 1e16, "1.6") and f"{1 / math.cos(rad(90)):.2f}" == "16331239353195370.00" and f"{_kasten_young(89):.2f}" == "26.31", says="32,662,478,706,390,740 km, which is some 3,500 light years")
+
+
+# ----- 6.6 inverse trigonometric functions -----
+
+
+@page(S + "inverse-trigonometric-functions/")
+def _(a):
+    rad, deg, pi, sqrt = math.radians, math.degrees, math.pi, math.sqrt
+
+    def sin(x):
+        return math.sin(rad(x))
+
+    def cos(x):
+        return math.cos(rad(x))
+
+    def tan(x):
+        return math.tan(rad(x))
+
+    def asin(v):
+        return deg(math.asin(v))
+
+    def acos(v):
+        return deg(math.acos(v))
+
+    def atan(v):
+        return deg(math.atan(v))
+
+    def atan2(y, x):
+        return deg(math.atan2(y, x))
+
+    def table(y, x):
+        """atan2 by the table of Step 8, from the plain arctangent."""
+        if x > 0:
+            return atan(y / x)
+        if x < 0:
+            return atan(y / x) + (180 if y >= 0 else -180)
+        return 90 if y > 0 else -90
+
+    # the opening: the helicopter
+    a("opening", _all(((9.6 / 7.2, "1.3333"), (atan(1.3333), "53.13"), (90 - 53.13, "36.87"))) and close(atan(-9.6 / -7.2), atan(9.6 / 7.2)), says="so the app shows 36.87°")
+    # Step 1: many angles with one sine
+    a("many", _all(((asin(0.6), "36.87"), (180 - 36.87, "143.13"), (36.87 + 360, "396.87"), (143.13 - 360, "-216.87"))) and all(rounds_to(sin(x), "0.600") for x in (36.87, 143.13, 396.87, -216.87)) and close(3**2, (-3) ** 2), says="at 36.87° and at 143.13°")
+    # Step 2: the arcsine
+    a("arcsin", _all(((asin(-1), "-90"), (asin(-0.6), "-36.87"), (asin(0), "0"), (asin(0.5), "30"), (asin(0.6), "36.87"), (asin(1), "90"))) and all(close(asin(-x), -asin(x)) for x in (0.1, 0.5, 0.6, 0.93, 1)) and all(asin(x / 20) < asin((x + 1) / 20) for x in range(-20, 20)), says="A negative number gives a negative angle")
+    # Step 3: the arccosine
+    a("arccos", _all(((acos(-1), "180"), (acos(-0.6), "126.87"), (acos(-0.5), "120"), (acos(0), "90"), (acos(0.6), "53.13"), (acos(1), "0"), (36.87 + 53.13, "90.00"))) and all(close(acos(-x), 180 - acos(x)) and close(asin(x) + acos(x), 90) and close(asin(-x) + acos(-x), 90) for x in (0, 0.1, 0.5, 0.6, 0.93, 1)) and close(cos(-60), cos(60)), says="always add up to a right angle")
+    # Step 4: the arctangent
+    a("arctan", _all(((atan(0), "0"), (atan(1), "45"), (atan(sqrt(3)), "60"), (atan(-1), "-45"), (atan(10), "84.29"), (atan(100), "89.43"), (atan(1000), "89.94"), (90 - 57.3 / 1000, "89.94"), (12 / 100, "0.12"), (atan(0.12), "6.84"), (atan(2), "63.43"))) and all(close(atan(x), 90 - 57.2958 / x, abs_=0.2) for x in (10, 100, 1000)) and all(-90 < atan(x) < 90 for x in (-1e9, -5, 0, 5, 1e9)) and all(close(atan(-x), -atan(x)) for x in (0.3, 1, 7)), says="The arctangent turns a slope into an angle.")
+    # Step 5: there and back
+    back = {70: ("0.940", "70"), 150: ("0.500", "30"), 200: ("-0.342", "-20"), 400: ("0.643", "40")}
+    a("back", all(rounds_to(sin(x), s) and rounds_to(asin(sin(x)), b) for x, (s, b) in back.items()) and all(close(sin(asin(x)), x) for x in (-1, -0.3, 0, 0.3, 0.77, 1)) and all(close(asin(sin(x)), x) for x in (-90, -40, 0, 33, 90)) and _all(((acos(cos(300)), "60"), (atan(tan(135)), "-45"))), says="In went 150°, and back came 30°.")
+    # Step 6: the other angle
+    a("other", _all(((asin(0.8), "53.13"), (180 - 53.13, "126.87"), (acos(-0.4), "113.58"), (360 - 113.58, "246.42"), (atan(-2), "-63.43"), (-63.43 + 180, "116.57"), (sin(126.87), "0.8"), (cos(246.42), "-0.4"), (tan(116.57), "-2.0"))) and all(close(sin(180 - asin(c)), c) and close(cos(360 - acos(c)), c) and close(tan(atan(c) + 180), c) for c in (-0.9, -0.4, 0.28, 0.8)) and 90 < 180 - asin(0.8) < 180 and 180 < 360 - acos(-0.4) < 270 and 90 < atan(-2) + 180 < 180, says="never take the first angle on trust")
+    # Step 7: a function of an inverse function
+    a("inside", all(close(math.cos(math.asin(x)), sqrt(1 - x * x)) and close(math.sin(math.atan(x)), x / sqrt(1 + x * x)) and close(math.cos(math.atan(x)), 1 / sqrt(1 + x * x)) for x in (-0.9, -0.6, 0, 0.3, 0.6, 0.99)) and all(close(math.tan(math.asin(x)), x / sqrt(1 - x * x)) for x in (-0.9, -0.6, 0, 0.3, 0.6)) and _all(((sqrt(1 - 0.36), "0.8"), (2 / sqrt(5), "0.894"), (math.cos(math.asin(-0.6)), "0.8"), (math.sin(math.acos(-0.8)), "0.6"))), says="The triangle gives the size. The sign comes from the range.")
+    # Step 8: the two-argument arctangent
+    points = ((3, 4), (-3, 4), (-3, -4), (3, -4), (0, 2), (0, -2), (-5, 0), (5, 0), (-7.2, -9.6), (-77.1, -91.9), (1, 1000), (-1, 0.001))
+    a("atan2", all(close(table(y, x), atan2(y, x)) for x, y in points) and _all(((atan(1.3333) - 180, "-126.87"), (53.13 - 180, "-126.87"), (atan2(-9.6, -7.2), "-126.87"), (90 - -126.87, "216.87"), (sqrt(7.2**2 + 9.6**2), "12.0"), (atan2(-7.2, -9.6), "-143.13"), (-143.13 + 360, "216.87"))) and close(atan2(1, 0), 90) and all(close((90 - atan2(n, e)) % 360, atan2(e, n) % 360) for e, n in ((7.2, 9.6), (-7.2, 9.6), (-7.2, -9.6), (7.2, -9.6), (0, 5), (-4, 0))), says="That is south-west")
+    a("formula", all(close(cos(90 - asin(x)), x) and 0 <= 90 - asin(x) <= 180 and close(acos(x), 90 - asin(x)) for x in (-1, -0.7, -0.2, 0, 0.4, 1)) and all(close(math.cos(math.atan2(y, x)), x / math.hypot(x, y)) and close(math.sin(math.atan2(y, x)), y / math.hypot(x, y)) for x, y in points) and atan(-4 / 3) < 0, says="The second check is the one that people forget.")
+    # the three worked examples
+    view = {24: ("0.75", "36.870", "73.74"), 50: ("0.36", "19.799", "39.60"), 200: ("0.09", "5.143", "10.29")}
+    a("ex1", all(rounds_to(18 / f, q) and rounds_to(atan(18 / f), h) and rounds_to(2 * float(h), w) and rounds_to(2 * atan(18 / f), w) for f, (q, h, w) in view.items()) and _all(((50 * tan(19.799), "18.00"), (200 / 24, "8.3"), (73.74 / 10.29, "7.2"), (deg(2 * 0.09), "10.31"))), says="73.74° at 24 mm, 39.60° at 50 mm and 10.29° at 200 mm")
+    june = 2 * acos(-tan(52.5) * tan(23.44)) / 15
+    december = 2 * acos(tan(52.5) * tan(23.44)) / 15
+    a("ex2", _all(((tan(52.5), "1.3032"), (tan(23.44), "0.4336"), (1.3032 * 0.4336, "0.565"), (acos(-0.565), "124.40"), (2 * 124.40 / 15, "16.59"), (june, "16.59"), (acos(0.565), "55.60"), (2 * 55.60 / 15, "7.41"), (december, "7.41"), (16.59 + 7.41, "24.00"), (0.59 * 60, "35"), (0.41 * 60, "25"))) and 12 < (16 * 60 + 50) - (16 * 60 + 35) < 18 and 12 < (7 * 60 + 39) - (7 * 60 + 25) < 18 and close(124.40 + 55.60, 180), says="16.59 h on 21 June and 7.41 h on 21 December")
+    a("ex2-tromso", _all(((tan(69.65), "2.6961"), (2.6961 * 0.4336, "1.169"), (90 - 23.44, "66.56"))) and tan(69.65) * tan(23.44) > 1 and close(tan(66.56) * tan(23.44), 1, rel=1e-9) and tan(66.5) * tan(23.44) < 1, says="This is the Arctic Circle.")
+    a("ex3", _all(((sin(70), "0.9397"), (sin(110), "0.9397"), (asin(0.9397), "70.00"), (cos(110), "-0.3420"), (atan(0.9397 / -0.3420), "-70.00"), (-70.00 + 180, "110.00"), (atan2(0.9397, -0.3420), "110.00"), (0.9397 / 0.3420, "2.7477"), (atan(2.7477), "70.00"), (0.9397**2, "0.8830"), (0.3420**2, "0.1170"), (0.8830 + 0.1170, "1.0000"), (110 - 90, "20"), (90 - 70, "20"))), says="With $$\\theta = \\operatorname{atan2}(s, c)$$, which gives 110°.")
+    # problems
+    a(1, _all(((asin(0.5), "30"), (acos(-0.5), "120"), (atan(-1), "-45"), (asin(-sqrt(3) / 2), "-60"), (acos(0), "90"), (atan(sqrt(3)), "60"), (acos(sqrt(2) / 2), "45"))) and all(close(rad(d), v) for d, v in ((30, pi / 6), (120, 2 * pi / 3), (-45, -pi / 4), (-60, -pi / 3), (90, pi / 2), (60, pi / 3), (45, pi / 4))), says="(a) 30°, π/6. (b) 120°, 2π/3. (c) −45°, −π/4. (d) −60°, −π/3. (e) 90°, π/2. (f) 60°, π/3. (g) 45°, π/4. (h) None.")
+    a(2, close(sin(asin(0.3)), 0.3) and _all(((asin(sin(150)), "30"), (acos(cos(300)), "60"), (atan(tan(135)), "-45"), (acos(cos(-40)), "40"), (asin(sin(250)), "-70"), (acos(cos(200)), "160"), (math.asin(math.sin(4)), "-0.858"), (pi - 4, "-0.858"), (sin(250), "-0.940"), (sin(-70), "-0.940"), (3 * pi / 2, "4.71"))) and pi < 4 < 3 * pi / 2, says="(a) 0.3. (b) 30°. (c) 60°. (d) −45°. (e) 40°. (f) −70°. (g) 160°. (h) π − 4, which is −0.858 rad.")
+    a(3, _all(((math.cos(math.asin(0.6)), "0.8"), (sqrt(169 - 25), "12"), (math.tan(math.acos(5 / 13)), "2.4"), (math.sin(math.atan(2)), "0.894"), (math.sin(math.acos(-0.8)), "0.6"), (math.cos(math.atan(-3)), "0.316"), (1 / sqrt(10), "0.316"), (atan(2), "63.43"), (sin(63.43), "0.894"), (atan(-3), "-71.57"), (cos(-71.57), "0.316"))) and all(close(1 / math.cos(math.atan(x)), sqrt(1 + x * x)) for x in (-5, -0.4, 0, 2, 30)), says="(a) 0.8. (b) 2.4. (c) 0.894. (d) 0.6. (e) 0.316.")
+    a(4, _all(((atan(4 / 3), "53.13"), (atan2(4, 3), "53.13"), (atan2(4, -3), "126.87"), (-53.13 + 180, "126.87"), (atan2(-4, -3), "-126.87"), (53.13 - 180, "-126.87"), (atan2(-4, 3), "-53.13"), (atan2(-2, 0), "-90"), (atan2(0, -5), "180"), (atan(4 / -3), "-53.13"), (atan(-4 / -3), "53.13"), (atan(0 / -5), "0"))), says="(a) 53.13°. (b) 126.87°. (c) −126.87°. (d) −53.13°. (e) −90°. (f) 180°.")
+    a(5, _all(((asin(0.28), "16.26"), (180 - 16.26, "163.74"), (acos(-0.7), "134.43"), (360 - 134.43, "225.57"), (atan(-1.5), "-56.31"), (-56.31 + 360, "303.69"), (atan(0.75), "36.87"), (36.87 + 180, "216.87"), (sin(163.74), "0.28"), (cos(225.57), "-0.70"), (tan(303.69), "-1.50"), (tan(216.87), "0.75"), (sin(30), "0.5"), (sin(150), "0.5"))) and all(cos(x) < 0 for x in range(91, 180, 7)), says="(a) 163.74°. (b) 225.57°. (c) 303.69°. (d) 216.87°. (e) Cannot be decided: 30° or 150°. (f) No such angle.")
+    a(6, _all(((91.9 / 77.1, "1.192"), (atan(1.192), "50.0"), (90 - 50.0, "40.0"), (atan2(-91.9, -77.1), "-130.0"), (50.0 - 180, "-130.0"), (90 - -130.0, "220.0"), (77.1 / 91.9, "0.8390"), (atan(0.8390), "40.0"), (40.0 - 180, "-140.0"), (atan2(-77.1, -91.9), "-140.0"), (-140.0 + 360, "220.0"), (sqrt(91.9**2 + 77.1**2), "119.96"), (120 * sin(220), "-77.1"), (120 * cos(220), "-91.9"), (220.0 - 40.0, "180"))), says="(b) −130.0° from east, and the bearing 220.0°. (c) 220.0°. (d) 120 km.")
+    a(7, _all(((sin(50), "0.7660"), (0.7660 / 1.33, "0.576"), (asin(0.576), "35.17"), (asin(sin(50) / 1.33), "35.17"), (sin(40), "0.6428"), (1.33 * 0.6428, "0.8549"), (asin(0.8549), "58.75"), (sin(60), "0.8660"), (1.33 * 0.8660, "1.152"), (1 / 1.33, "0.7519"), (asin(0.7519), "48.8"), (asin(1 / 1.33), "48.8"), (1 / 2.42, "0.4132"), (asin(0.4132), "24.4"))) and asin(sin(50) / 1.33) < 50 and 40 < asin(1.33 * sin(40)) and 40 < asin(1 / 1.33) < 60, says="(a) 35.17°. (b) 58.75°.")
+    a("p7-limit", 1.33 * sin(60) > 1 and 1.33 * sin(48.7) < 1 < 1.33 * sin(48.8), says="(d) 48.8° for water and 24.4° for diamond.")
+    a(8, _all(((pi * 9.026, "28.356"), (1.5 / 28.356, "0.0529"), (atan(0.0529), "3.03"), (atan(1.5 / (pi * 9.026)), "3.03"), (atan(0.15), "8.53"), (0.15 * 28.356, "4.25"), (pi * 16, "50.27"), (20 / 50.27, "0.3979"), (atan(0.3979), "21.70"))) and 1.5 / 28.356 < 0.15 < 20 / 50.27 and atan(0.0529) < atan(0.15) < atan(0.3979), says="(a) 3.03°. (b) Yes, because 3.03° is less than 8.53°. (c) 4.25 mm. (d) 21.70°, and it does not hold.")
+    a(9, close(9.81 * 8 / 144, 0.545) and _all(((asin(0.545), "33.02"), (33.02 / 2, "16.51"), (180 - 33.02, "146.98"), (146.98 / 2, "73.49"), (9.81 * 16 / 144, "1.09"), (144 / 9.81, "14.68"), (16.51 + 73.49, "90.00"), (144 * sin(33.02) / 9.81, "8.00"), (144 * sin(2 * 73.49) / 9.81, "8.00"), (144 * sin(2 * 16.51) / 9.81, "8.00"))) and 144 / 9.81 < 16, says="(a) 16.51°. (b) 73.49°. (c) Not possible. (d) 14.68 m, at 45°.")
+    phase = {50: ("0.3142", "17.44"), 1000: ("6.283", "80.96"), 10000: ("62.83", "89.09")}
+    a(10, close(1000 * 0.000001, 0.001) and all(rounds_to(2 * pi * f * 0.001, x) and rounds_to(atan(2 * pi * f * 0.001), p) and rounds_to(atan(float(x)), p) for f, (x, p) in phase.items()) and _all(((2 * pi * 0.001, "0.006283"), (1 / 0.006283, "159.2"), (1000 / 50, "20"), (17.44 / 360 * 20, "0.969"), (90 - 57.3 / 62.83, "89.09"))) and close(atan(2 * pi * 159.2 * 0.001), 45, abs_=0.01), says="(a) 17.44°, 80.96° and 89.09°. (b) 159.2 Hz. (c) No. (d) 0.969 ms.")
+    fixed = [(e, n, (atan(n / e) + (180 if e < 0 else 0)) % 360, atan2(n, e) % 360) for e, n in ((3, 4), (-3, 4), (-3, -4), (3, -4))]
+    a(11, all(close(got, want) for _e, _n, got, want in fixed) and _all(((atan(4 / 3), "53.13"), (-53.13 + 180, "126.87"), (53.13 + 180, "233.13"), (233.13 - 360, "-126.87"), (atan2(5, 0), "90"), (atan2(-5, 0), "-90"))), says="(a) All four are right. (b) Any position with east = 0. (c) atan2(north, east).")
+    rows = {0.5: ("75.96", "57.99", "17.97"), 0.8: ("68.20", "45.00", "23.20"), 1.1: ("61.19", "36.03", "25.16"), 1.2: ("59.04", "33.69", "25.35"), 1.3: ("56.98", "31.61", "25.37"), 1.5: ("53.13", "28.07", "25.06"), 2: ("45.00", "21.80", "23.20"), 5: ("21.80", "9.09", "12.71")}
+    best = sqrt(0.8 * 2.0)
+    a(12, all(rounds_to(atan(2.0 / d), u) and rounds_to(atan(0.8 / d), v) and rounds_to(float(u) - float(v), w) and rounds_to(atan(2.0 / d) - atan(0.8 / d), w) for d, (u, v, w) in rows.items()) and _all(((best, "1.265"), (atan(2.0 / best), "57.69"), (atan(0.8 / best), "32.31"), (57.69 - 32.31, "25.38"), (57.69 + 32.31, "90.00"), (25.37 - 25.06, "0.31"), (2.0 / 5, "0.4"), (0.8 / 2, "0.4"), (0.8 * 2, "1.6"))) and all(atan(2.0 / best) - atan(0.8 / best) > atan(2.0 / d) - atan(0.8 / d) for d in (0.3, 1.0, 1.2, 1.26, 1.27, 1.3, 2, 9)) and all(close(atan(2.0 / d) - atan(0.8 / d), atan(2.0 / (1.6 / d)) - atan(0.8 / (1.6 / d))) for d in (0.5, 0.8, 1.1, 3)) and 25.16 > 25.37 - 1 / 3, says="(a) 17.97°, 23.20°, 23.20° and 12.71°. (b) About 1.3 m. (c) At 1.265 m the angle is 25.38°")
+    a(13, all(close(atan(x) + atan(1 / x), 90) and close(atan(-x) + atan(-1 / x), -90) for x in (0.01, 0.25, 1, 2, 4, 300)) and _all(((atan(-2), "-63.43"), (atan(-0.5), "-26.57"), (-63.43 + -26.57, "-90.00"), (atan(0.25), "14.04"), (90 - 14.04, "75.96"), (atan(4), "75.96"))), says="(c) 75.96°.")
+    # the paper: Lowe 2004
+    a("paper", _all(((sqrt(30**2 + 40**2), "50"), (atan(40 / 30), "53.13"), (atan(-40 / -30), "53.13"), (atan2(-40, -30), "-126.87"), (-126.87 + 360, "233.13"), (360 / 36, "10"))) and 50 <= atan(40 / 30) < 60 and 230 <= atan2(-40, -30) + 360 < 240, says="Thirty-six bins of 10° each cover a full turn.")
+    # the code section
+
+    def bearing(east, north):
+        return atan2(east, north) % 360
+
+    def naive(east, north):
+        return 90 - atan(north / east)
+
+    def day(lat, decl):
+        x = -tan(lat) * tan(decl)
+        return 24.0 if x <= -1 else 0.0 if x >= 1 else 2 * acos(x) / 15
+
+    shown = {(7.2, 9.6): ("36.87", "36.87"), (-7.2, 9.6): ("143.13", "323.13"), (-7.2, -9.6): ("36.87", "216.87"), (7.2, -9.6): ("143.13", "143.13")}
+    days = {0: ("12.00", "12.00"), 52.5: ("16.59", "7.41"), 66.5: ("23.42", "0.58"), 69.65: ("24.00", "0.00")}
+    a("code", all(rounds_to(naive(e, n), w) and rounds_to(bearing(e, n), r) for (e, n), (w, r) in shown.items()) and all(rounds_to(day(lat, 23.44), j) and rounds_to(day(lat, -23.44), d) for lat, (j, d) in days.items()) and rounds_to(asin(sin(150)), "30.00") and 1.33 * sin(60) > 1, says="asin(1.152): math domain error")

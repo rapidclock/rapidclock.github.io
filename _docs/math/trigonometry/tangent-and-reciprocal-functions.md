@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/sine-waves/
   - /math/trigonometry/the-unit-circle/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/inverse-trigonometric-functions/
 ---
 
 ## The problem

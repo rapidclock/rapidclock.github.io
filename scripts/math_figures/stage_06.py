@@ -1332,3 +1332,374 @@ def _():
     f.dot(lx, ly, "ink", 5)
     f.text(lx + 12, ly + 14, "lamp", "ink", 12.5, "start")
     return f
+
+
+# -- 6.6 inverse trigonometric functions --
+
+
+def _asin(x):
+    """The arcsine in degrees."""
+    return math.degrees(math.asin(max(-1.0, min(1.0, x))))
+
+
+def _acos(x):
+    """The arccosine in degrees."""
+    return math.degrees(math.acos(max(-1.0, min(1.0, x))))
+
+
+def _atan(x):
+    """The arctangent in degrees."""
+    return math.degrees(math.atan(x))
+
+
+def _june_day(lat):
+    """Hours of daylight on 21 June by the sunrise formula; 24 where the Sun does not set."""
+    x = -_tan(lat) * _tan(23.44)
+    return 24.0 if x <= -1 else 2 * _acos(x) / 15
+
+
+@figure("inv-rescue")
+def _():
+    f = Fig(660, 330, "A map with north at the top. The base is at the centre. The hiker is 7.2 kilometres west and 9.6 kilometres south of it, 12 kilometres away on the bearing 216.87 degrees. The course that the app gives points the opposite way, to the north-east, on the bearing 36.87 degrees. The two directions lie on one straight line through the base.")
+    cx, cy, k = 300, 165, 11
+    hx, hy = cx - 7.2 * k, cy + 9.6 * k
+    ax_, ay_ = cx + 7.2 * k, cy - 9.6 * k
+    f.line(cx - 190, cy, cx + 190, cy, "muted", 1, dash=True)
+    f.line(cx, cy + 140, cx, cy - 140, "muted", 1, dash=True)
+    f.text(cx, cy - 152, "N", "muted", 13, bold=True)
+    f.text(cx + 202, cy, "E", "muted", 13, bold=True)
+    f.text(cx, cy + 152, "S", "muted", 13, bold=True)
+    f.text(cx - 202, cy, "W", "muted", 13, bold=True)
+    f.line(cx, cy, hx, cy, "ink", 1.4)
+    f.line(hx, cy, hx, hy, "ink", 1.4)
+    _corner(f, hx, cy, 1, 0, 0, 1, 9, "muted")
+    f.text((cx + hx) / 2, cy - 11, "7.2 km", "ink", 12.5)
+    f.text(hx - 8, (cy + hy) / 2, "9.6 km", "ink", 12.5, "end")
+    f.line(cx, cy, hx, hy, "done", 2.4, arrow=True)
+    f.line(cx, cy, ax_, ay_, "warn", 2.4, arrow=True)
+    f.arc(cx, cy, 46, 53.13, 90, "warn", 1.4)
+    f.text(cx + 17, cy - 60, "36.87°", "warn", 12)
+    f.dot(cx, cy, "ink", 5)
+    f.text(cx + 12, cy + 14, "base", "ink", 12.5, "start")
+    f.dot(hx, hy, "done", 5)
+    f.text(hx + 12, hy + 6, "hiker: 12 km away, bearing 216.87°", "done", 12.5, "start", bold=True)
+    f.text(ax_ + 12, ay_ + 2, "the app's course: bearing 36.87°", "warn", 12.5, "start", bold=True)
+    return f
+
+
+@figure("inv-arcsin")
+def _():
+    f = Fig(660, 306, "Two graphs. On the left the sine wave from minus 360 to 360 degrees, with the piece from minus 90 to 90 degrees drawn heavily. On that piece the sine climbs from minus 1 to 1 and takes every value once. On the right the arcsine, for x from minus 1 to 1. It climbs from minus 90 degrees to 90 degrees, is flattest in the middle and stands upright at both ends.")
+    ax = Axes(f, (50, 30, 300, 220), (-360, 360), (-1.5, 1.5), grid=(90, 0.5), ticks=(90, 0.5), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (-360, -180, -90, 90, 180, 360), (-1, 1), -1.5, -360, "°")
+    ax.plot(lambda x: math.sin(math.radians(x)), "muted", 1.8)
+    ax.plot(lambda x: math.sin(math.radians(x)), "path", 3.4, domain=(-90, 90))
+    ax.dot(-90, -1, "path")
+    ax.dot(90, 1, "path")
+    ax.label(0, -1.5, "θ", "muted", 12.5, dy=32)
+    ax.label(-360, 1.5, "sin θ", "ink", 13, "start", dx=6, dy=-12, bold=True)
+    bx = Axes(f, (430, 30, 190, 220), (-1.25, 1.25), (-110, 110), grid=(0.5, 45), ticks=(0.5, 45), xname="", yname="", tick_labels=False)
+    for v in (-1, 1):
+        bx.label(v, -110, _minus(v), "muted", 11, dy=14)
+    for v in (-90, -45, 45, 90):
+        bx.label(-1.25, v, _minus(v) + "°", "muted", 11, "end", dx=-8)
+    bx.plot(_asin, "path", 3.4, domain=(-1, 1))
+    bx.dot(-1, -90, "path")
+    bx.dot(1, 90, "path")
+    bx.seg(0.5, 0, 0.5, 30, "ink", 1, dash=True)
+    bx.seg(0, 30, 0.5, 30, "ink", 1, dash=True)
+    bx.dot(0.5, 30, "ink")
+    bx.label(0.5, 0, "0.5", "ink", 11.5, dy=13)
+    bx.label(0, 30, "30°", "ink", 11.5, "end", dx=-7)
+    bx.label(0, -110, "*x*", "muted", 12.5, dy=32)
+    bx.label(-1.25, 110, "arcsin *x*", "ink", 13, "start", dx=6, dy=-12, bold=True)
+    return f
+
+
+@figure("inv-arccos-arctan")
+def _():
+    f = Fig(660, 306, "Two graphs. On the left the arccosine, for x from minus 1 to 1. It falls from 180 degrees at minus 1 through 90 degrees at 0 to 0 degrees at 1. On the right the arctangent, for x from minus 8 to 8. It climbs through 0 at 0 and 45 degrees at 1 and flattens towards two dashed level asymptotes at 90 and at minus 90 degrees, which it never reaches.")
+    ax = Axes(f, (64, 30, 210, 220), (-1.25, 1.25), (-20, 200), grid=(0.5, 45), ticks=(0.5, 45), xname="", yname="", tick_labels=False)
+    for v in (-1, 1):
+        ax.label(v, -20, _minus(v), "muted", 11, dy=14)
+    for v in (45, 90, 135, 180):
+        ax.label(-1.25, v, f"{v}°", "muted", 11, "end", dx=-8)
+    ax.plot(_acos, "path", 3.4, domain=(-1, 1))
+    ax.dot(-1, 180, "path")
+    ax.dot(1, 0, "path")
+    ax.dot(0, 90, "ink")
+    ax.label(0, -20, "*x*", "muted", 12.5, dy=32)
+    ax.label(-1.25, 200, "arccos *x*", "ink", 13, "start", dx=6, dy=-12, bold=True)
+    bx = Axes(f, (372, 30, 250, 220), (-8, 8), (-110, 110), grid=(2, 45), ticks=(2, 45), xname="", yname="", tick_labels=False)
+    for v in (-8, -4, 4, 8):
+        bx.label(v, -110, _minus(v), "muted", 11, dy=14)
+    for v in (-90, -45, 45, 90):
+        bx.label(-8, v, _minus(v) + "°", "muted", 11, "end", dx=-8)
+    bx.seg(-8, 90, 8, 90, "warn", 1.3, dash=True)
+    bx.seg(-8, -90, 8, -90, "warn", 1.3, dash=True)
+    bx.plot(_atan, "path", 3.4)
+    bx.dot(1, 45, "ink", "arctan 1 = 45°", dx=10, dy=6, size=11.5)
+    bx.label(-7.6, 90, "asymptote", "warn", 11.5, "start", dy=-10)
+    bx.label(7.6, -90, "asymptote", "warn", 11.5, "end", dy=11)
+    bx.label(0, -110, "*x*", "muted", 12.5, dy=32)
+    bx.label(-8, 110, "arctan *x*", "ink", 13, "start", dx=6, dy=-12, bold=True)
+    return f
+
+
+@figure("inv-ranges")
+def _():
+    f = Fig(660, 262, "Three unit circles. On the first the right half is drawn heavily, from minus 90 to 90 degrees: the range of the arcsine. A dashed level line at the height 0.6 cuts the circle twice. The point on the right half is filled, the other one hollow. On the second the upper half is heavy, from 0 to 180 degrees: the range of the arccosine. A dashed upright line at 0.6 cuts the circle twice. The upper point is filled. On the third the right half is heavy with hollow ends: the range of the arctangent. A dashed line of the slope 0.6 through the centre cuts the circle twice. The point on the right is filled.")
+    r, cy = 72, 112
+    for i, cx in enumerate((118, 330, 542)):
+        f.line(cx - r - 16, cy, cx + r + 16, cy, "muted", 1.1)
+        f.line(cx, cy + r + 16, cx, cy - r - 16, "muted", 1.1)
+        f.circle(cx, cy, r, "muted", None, 1.2)
+        if i == 0:
+            f.arc(cx, cy, r, -90, 90, "path", 4.5)
+            f.line(cx - r - 10, cy - 0.6 * r, cx + r + 10, cy - 0.6 * r, "ink", 1.1, dash=True)
+            f.dot(cx + 0.8 * r, cy - 0.6 * r, "path", 5)
+            f.hollow(cx - 0.8 * r, cy - 0.6 * r, "ink", 4.5)
+            f.dot(cx, cy - r, "path", 4)
+            f.dot(cx, cy + r, "path", 4)
+            f.text(cx, cy + r + 36, "arcsin: from −90° to 90°", "ink", 12.5, bold=True)
+            f.text(cx, cy + r + 54, "the point at the height *x*", "muted", 12)
+        elif i == 1:
+            f.arc(cx, cy, r, 0, 180, "path", 4.5)
+            f.line(cx + 0.6 * r, cy - r - 10, cx + 0.6 * r, cy + r + 10, "ink", 1.1, dash=True)
+            f.dot(cx + 0.6 * r, cy - 0.8 * r, "path", 5)
+            f.hollow(cx + 0.6 * r, cy + 0.8 * r, "ink", 4.5)
+            f.dot(cx + r, cy, "path", 4)
+            f.dot(cx - r, cy, "path", 4)
+            f.text(cx, cy + r + 36, "arccos: from 0° to 180°", "ink", 12.5, bold=True)
+            f.text(cx, cy + r + 54, "the point *x* to the right", "muted", 12)
+        else:
+            f.arc(cx, cy, r, -90, 90, "path", 4.5)
+            px, py = _at(cx, cy, r, 30.96)
+            qx, qy = _at(cx, cy, r, 210.96)
+            ex, ey = _at(cx, cy, r + 12, 30.96)
+            gx, gy = _at(cx, cy, r + 12, 210.96)
+            f.line(gx, gy, ex, ey, "ink", 1.1, dash=True)
+            f.dot(px, py, "path", 5)
+            f.hollow(qx, qy, "ink", 4.5)
+            f.hollow(cx, cy - r, "path", 4.5)
+            f.hollow(cx, cy + r, "path", 4.5)
+            f.text(cx, cy + r + 36, "arctan: between −90° and 90°", "ink", 12.5, bold=True)
+            f.text(cx, cy + r + 54, "the point on the line of slope *x*", "muted", 12)
+    return f
+
+
+@figure("inv-sawtooth")
+def _():
+    f = Fig(660, 300, "A graph of the arcsine of the sine of theta, for theta from minus 360 to 450 degrees. It is a zigzag between minus 90 and 90 degrees. A dashed straight line shows where the output would equal the input. The zigzag lies on that line only from minus 90 to 90 degrees. Four points are marked: 70 degrees comes back as 70, 150 as 30, 200 as minus 20 and 400 as 40.")
+    ax = Axes(f, (64, 26, 556, 218), (-360, 450), (-135, 135), grid=(90, 45), ticks=(90, 45), xname="", yname="", tick_labels=False)
+    for v in (-360, -180, -90, 90, 180, 270, 360, 450):
+        ax.label(v, -135, _minus(v) + "°", "muted", 11, dy=14)
+    for v in (-90, -45, 45, 90):
+        ax.label(-360, v, _minus(v) + "°", "muted", 11, "end", dx=-8)
+    ax.plot(lambda x: x, "muted", 1.5, dash=True)
+    ax.plot(lambda x: _asin(math.sin(math.radians(x))), "path", 2.2, samples=1600)
+    ax.plot(lambda x: x, "path", 4, domain=(-90, 90))
+    ax.dot(70, 70, "ink")
+    ax.seg(-8, 106, 62, 74, "muted", 1)
+    ax.label(-12, 110, "70° → 70°", "ink", 11.5, "end")
+    ax.dot(150, 30, "ink", "150° → 30°", dx=10, dy=-6, size=11.5)
+    ax.dot(200, -20, "ink", "200° → −20°", dx=10, dy=-4, size=11.5)
+    ax.dot(400, 40, "ink", "400° → 40°", dx=-10, dy=-12, anchor="end", size=11.5)
+    ax.label(45, -135, "θ, the angle that goes in", "muted", 12.5, dy=32)
+    ax.label(-360, 135, "arcsin(sin θ)", "ink", 13, "start", dx=6, dy=-12, bold=True)
+    return f
+
+
+@figure("inv-triangle")
+def _():
+    f = Fig(660, 226, "Two right triangles. In the left one the hypotenuse is 1, the side across from the angle theta is x, and the side next to theta is the square root of 1 minus x squared. It belongs to theta equal to the arcsine of x. In the right one the side next to theta is 1, the side across from it is x, and the hypotenuse is the square root of 1 plus x squared. It belongs to theta equal to the arctangent of x.")
+    for ox, w, h, kind in ((60, 200, 124, 0), (390, 150, 150, 1)):
+        ay = 186
+        bx, cy_ = ox + w, ay - h
+        f.poly([(ox, ay), (bx, ay), (bx, cy_)], "ink", "active", 1.8, closed=True)
+        _corner(f, bx, ay, -1, 0, 0, -1, 11, "ink")
+        ang = math.degrees(math.atan2(h, w))
+        f.arc(ox, ay, 40, 0, ang, "path", 1.6)
+        tx, ty = _at(ox, ay, 54, ang / 2)
+        f.text(tx, ty, "θ", "path", 14, bold=True)
+        f.text(bx + 12, (ay + cy_) / 2, "*x*", "ink", 14, "start")
+        mx, my = (ox + bx) / 2, (ay + cy_) / 2
+        if kind == 0:
+            f.text(mx - 12, my - 12, "1", "ink", 14, "end")
+            f.text(mx, ay + 16, "√(1 − *x*²)", "done", 14, bold=True)
+            f.text(mx, 16, "θ = arcsin *x*", "ink", 13.5, bold=True)
+        else:
+            f.text(mx - 12, my - 12, "√(1 + *x*²)", "done", 14, "end", bold=True)
+            f.text(mx, ay + 16, "1", "ink", 14)
+            f.text(mx, 16, "θ = arctan *x*", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("inv-atan2")
+def _():
+    f = Fig(660, 366, "A plane with axes through the origin and four points. The point 3, 4 has the angle 53.13 degrees and the point minus 3, minus 4 has the angle minus 126.87 degrees. They lie on one line through the origin. The point minus 3, 4 has the angle 126.87 degrees and the point 3, minus 4 has the angle minus 53.13 degrees. They lie on a second line through the origin. Each angle is drawn as an arc from the positive x-axis.")
+    cx, cy, k = 330, 183, 30
+    f.line(cx - 200, cy, cx + 200, cy, "muted", 1.2, arrow=True)
+    f.line(cx, cy + 166, cx, cy - 166, "muted", 1.2, arrow=True)
+    f.text(cx + 210, cy + 1, "*x*", "muted", 13, "start")
+    f.text(cx, cy - 175, "*y*", "muted", 13)
+    for v in (-6, -3, 3, 6):
+        f.line(cx + v * k, cy - 4, cx + v * k, cy + 4, "muted", 1)
+    for v in (-4, 4):
+        f.line(cx - 4, cy - v * k, cx + 4, cy - v * k, "muted", 1)
+    pts = ((3, 4, "path", 53.13, 40), (-3, -4, "path", -126.87, 62), (-3, 4, "compare", 126.87, 84), (3, -4, "compare", -53.13, 40))
+    for x, y, colour, ang, r in pts:
+        f.line(cx, cy, cx + x * k, cy - y * k, colour, 2.2)
+        a0, a1 = (0, ang) if ang > 0 else (ang, 0)
+        f.arc(cx, cy, r, a0, a1, colour, 1.5)
+        f.dot(cx + x * k, cy - y * k, colour, 5)
+    f.text(cx + 3 * k + 12, cy - 4 * k - 6, "(3, 4): 53.13°", "path", 12.5, "start", bold=True)
+    f.text(cx - 3 * k - 12, cy + 4 * k + 8, "(−3, −4): −126.87°", "path", 12.5, "end", bold=True)
+    f.text(cx - 3 * k - 12, cy - 4 * k - 6, "(−3, 4): 126.87°", "compare", 12.5, "end", bold=True)
+    f.text(cx + 3 * k + 12, cy + 4 * k + 8, "(3, −4): −53.13°", "compare", 12.5, "start", bold=True)
+    f.text(cx + 3 * k + 12, cy - 4 * k + 12, "arctan(4/3) = 53.13°", "muted", 11.5, "start")
+    f.text(cx - 3 * k - 12, cy + 4 * k + 26, "arctan(4/3) = 53.13° as well", "muted", 11.5, "end")
+    f.text(cx - 3 * k - 12, cy - 4 * k + 12, "arctan(−4/3) = −53.13°", "muted", 11.5, "end")
+    f.text(cx + 3 * k + 12, cy + 4 * k + 26, "arctan(−4/3) = −53.13°", "muted", 11.5, "start")
+    return f
+
+
+@figure("inv-camera")
+def _():
+    f = Fig(660, 250, "A camera seen from above. The sensor is an upright bar on the left, 36 millimetres wide. The lens is a point at the distance f to the right of its middle. A dashed axis runs through the middle of the sensor and the lens. Two rays cross in the lens: each comes from one edge of the view on the right and lands on the opposite edge of the sensor. Half of the sensor, 18 millimetres, and the focal length f form a right triangle with the angle alpha at the lens. The whole angle between the two rays on the right is 2 alpha.")
+    sx, lx, cy, half = 150, 350, 125, 72
+    f.line(60, cy, 640, cy, "muted", 1.1, dash=True)
+    f.rect(sx - 7, cy - half, 7, 2 * half, "ink", "active", 1.6)
+    for s in (-1, 1):
+        ex = 620
+        ey = cy - s * half * (ex - lx) / (lx - sx)
+        f.line(sx, cy + s * half, ex, ey, "path", 1.8)
+    f.poly([(sx, cy), (lx, cy), (sx, cy - half)], "done", None, 2.2, closed=True)
+    _corner(f, sx, cy, 1, 0, 0, -1, 10, "done")
+    f.arc(lx, cy, 58, 180 - 19.8, 180, "done", 1.6)
+    f.text(lx - 74, cy - 12, "α", "done", 14, bold=True)
+    f.arc(lx, cy, 78, -19.8, 19.8, "path", 1.6)
+    f.text(lx + 96, cy - 12, "2α", "path", 14, bold=True)
+    f.dot(lx, cy, "ink", 5)
+    f.text(lx, cy + 20, "lens", "ink", 12.5)
+    f.text(sx - 16, cy - half / 2, "18 mm", "done", 12.5, "end", bold=True)
+    f.text(sx - 16, cy + half + 4, "sensor,", "ink", 12, "end")
+    f.text(sx - 16, cy + half + 20, "36 mm wide", "ink", 12, "end")
+    f.text((sx + lx) / 2, cy + 14, "*f*", "done", 14, bold=True)
+    f.text(628, cy - half * 270 / 200 + 30, "what the", "muted", 12, "end")
+    f.text(628, cy - half * 270 / 200 + 46, "camera sees", "muted", 12, "end")
+    return f
+
+
+@figure("inv-daylight")
+def _():
+    f = Fig(660, 318, "A graph of the length of the day on 21 June against the latitude, from the equator to the North Pole. The curve starts at 12 hours at the equator, rises slowly at first and then ever faster, passes 16.59 hours at Berlin, latitude 52.5 degrees, and reaches 24 hours at 66.56 degrees, the Arctic Circle. From there to the pole the day lasts 24 hours: the arccosine has no value and the Sun does not set. Tromso at 69.65 degrees lies in that part.")
+    ax = Axes(f, (64, 26, 552, 232), (0, 90), (10, 26), grid=(10, 2), ticks=(10, 2), xname="", yname="", tick_labels=False)
+    for v in range(0, 91, 10):
+        ax.label(v, 10, f"{v}°", "muted", 11, dy=14)
+    for v in (12, 16, 20, 24):
+        ax.label(0, v, str(v), "muted", 11, "end", dx=-8)
+    ax.seg(66.56, 10, 66.56, 26, "warn", 1.3, dash=True)
+    ax.plot(_june_day, "path", 2.8, domain=(0, 66.55), samples=900)
+    ax.seg(66.56, 24, 90, 24, "warn", 2.8)
+    ax.dot(52.5, 16.59, "ink", "Berlin: 16.59 h", dx=-10, dy=-10, anchor="end", size=12)
+    ax.dot(69.65, 24, "ink", "Tromsø", dx=4, dy=-13, size=12)
+    ax.dot(0, 12, "ink", "equator: 12 h", dx=10, dy=14, size=12)
+    ax.label(66.56, 12.2, "Arctic Circle, 66.56°", "warn", 12, "end", dx=-8)
+    ax.label(78.3, 22.2, "no value:", "warn", 12)
+    ax.label(78.3, 20.8, "the Sun does not set", "warn", 12)
+    ax.label(45, 10, "latitude", "muted", 12.5, dy=32)
+    ax.label(0, 26, "hours of daylight on 21 June", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    return f
+
+
+@figure("inv-lid")
+def _():
+    f = Fig(660, 268, "A lid seen from the side, hinged at a point on a level frame. It is drawn in two positions: at 70 degrees, leaning forwards over the frame, and at 110 degrees, leaning back past the upright. The two positions are mirror images in the dashed upright line through the hinge, and their free ends are at the same height. The sensor along the lid reads 0.940 in both. The second reading is 0.342 at 70 degrees and minus 0.342 at 110 degrees.")
+    hx, hy, length = 330, 218, 170
+    f.line(120, hy, 560, hy, "ink", 2)
+    f.line(hx, hy, hx + length, hy, "muted", 3, dash=True)
+    f.text(hx + length + 8, hy - 12, "flat: 0°", "muted", 12, "start")
+    f.line(hx, hy + 6, hx, hy - length - 22, "muted", 1.2, dash=True)
+    f.text(hx, hy - length - 32, "upright: 90°", "muted", 12)
+    ax_, ay_ = _at(hx, hy, length, 70)
+    bx, by = _at(hx, hy, length, 110)
+    f.line(bx - 50, by, ax_ + 50, ay_, "muted", 1.1, dash=True)
+    f.line(hx, hy, ax_, ay_, "path", 5)
+    f.line(hx, hy, bx, by, "warn", 5)
+    f.arc(hx, hy, 52, 0, 70, "path", 1.5)
+    f.arc(hx, hy, 76, 0, 110, "warn", 1.5)
+    f.text(hx + 29, hy - 14, "70°", "path", 12.5, bold=True)
+    ux, uy = _at(hx, hy, 92, 126)
+    f.text(ux - 6, uy, "110°", "warn", 12.5, bold=True)
+    f.dot(hx, hy, "ink", 5)
+    f.text(hx, hy + 18, "hinge", "ink", 12.5)
+    f.text(ax_ + 58, ay_ - 12, "*s* = 0.940", "path", 12.5, "start", bold=True)
+    f.text(ax_ + 58, ay_ + 8, "*c* = 0.342", "path", 12.5, "start", bold=True)
+    f.text(bx - 58, by - 12, "*s* = 0.940", "warn", 12.5, "end", bold=True)
+    f.text(bx - 58, by + 8, "*c* = −0.342", "warn", 12.5, "end", bold=True)
+    return f
+
+
+@figure("inv-snell")
+def _():
+    f = Fig(660, 276, "Two pictures of a water surface seen from the side, with air above and water below and a dashed upright line through the point where a ray meets the surface. On the left a ray comes down through the air at 50 degrees to the upright line and goes on in the water at 35.17 degrees, closer to the upright line. On the right a ray comes up through the water at 60 degrees to the upright line. It does not leave the water. It is thrown back down at 60 degrees on the other side.")
+    y0, length = 132, 112
+    for ox in (30, 350):
+        f.rect(ox, y0, 280, 120, "muted", "active", 1)
+        f.line(ox, y0, ox + 280, y0, "ink", 2)
+        f.line(ox + 140, 22, ox + 140, y0 + 116, "muted", 1.2, dash=True)
+        f.text(ox + 12, y0 - 14, "air", "muted", 12.5, "start")
+        f.text(ox + 12, y0 + 104, "water", "muted", 12.5, "start")
+    px = 170
+    sx, sy = _at(px, y0, length, 140)
+    ex, ey = _at(px, y0, length, 305.17)
+    f.line(sx, sy, px, y0, "path", 2.4, arrow=True)
+    f.line(px, y0, ex, ey, "path", 2.4, arrow=True)
+    f.arc(px, y0, 40, 90, 140, "path", 1.4)
+    f.arc(px, y0, 48, 270, 305.17, "path", 1.4)
+    tx, ty = _at(px, y0, 56, 113)
+    f.text(tx, ty, "50°", "path", 12.5, bold=True)
+    ux, uy = _at(px, y0, 60, 322)
+    f.text(ux, uy, "35.17°", "path", 12.5, "start", bold=True)
+    px = 490
+    sx, sy = _at(px, y0, length, 210)
+    ex, ey = _at(px, y0, length, 330)
+    f.line(sx, sy, px, y0, "warn", 2.4, arrow=True)
+    f.line(px, y0, ex, ey, "warn", 2.4, arrow=True)
+    f.arc(px, y0, 40, 210, 270, "warn", 1.4)
+    f.arc(px, y0, 40, 270, 330, "warn", 1.4)
+    tx, ty = _at(px, y0, 56, 242)
+    f.text(tx, ty, "60°", "warn", 12.5, bold=True)
+    ux, uy = _at(px, y0, 56, 298)
+    f.text(ux, uy, "60°", "warn", 12.5, bold=True)
+    f.text(px + 12, y0 - 40, "no ray comes out:", "warn", 12.5, "start", bold=True)
+    f.text(px + 12, y0 - 22, "the sine would be 1.152", "warn", 12.5, "start")
+    return f
+
+
+@figure("inv-painting")
+def _():
+    f = Fig(660, 290, "A painting on a wall, seen from the side. The eye is at the left, at the distance d from the wall. A dashed level line runs from the eye to the wall. The lower edge of the painting is 0.8 metres above that line and the upper edge 2.0 metres above it, so the painting is 1.2 metres high. Two lines of sight run from the eye to the two edges. The angle theta between them is the angle under which the painting is seen.")
+    ex, ey, k, wall = 170, 250, 100, 420
+    top, low = ey - 2.0 * k, ey - 0.8 * k
+    f.line(wall, ey + 18, wall, 24, "ink", 2)
+    f.line(ex, ey, wall, ey, "muted", 1.2, dash=True)
+    f.rect(wall, top, 10, low - top, "path", "active", 2)
+    f.line(ex, ey, wall, top, "path", 1.8)
+    f.line(ex, ey, wall, low, "path", 1.8)
+    a_low = math.degrees(math.atan2(0.8 * k, wall - ex))
+    a_top = math.degrees(math.atan2(2.0 * k, wall - ex))
+    f.arc(ex, ey, 96, a_low, a_top, "done", 2)
+    tx, ty = _at(ex, ey, 112, (a_low + a_top) / 2)
+    f.text(tx, ty, "θ", "done", 15, bold=True)
+    f.dot(ex, ey, "ink", 5)
+    f.text(ex - 12, ey, "eye", "ink", 12.5, "end")
+    f.text((ex + wall) / 2, ey + 16, "*d*", "ink", 14)
+    for x, y1, y2, label in ((wall + 34, ey, low, "0.8 m"), (wall + 34, low, top, "1.2 m"), (wall + 118, ey, top, "2.0 m")):
+        f.line(x, y1, x, y2, "muted", 1.2)
+        f.line(x - 5, y1, x + 5, y1, "muted", 1.2)
+        f.line(x - 5, y2, x + 5, y2, "muted", 1.2)
+        f.text(x + 10, (y1 + y2) / 2, label, "ink", 12.5, "start")
+    f.text(wall + 22, top - 14, "painting", "path", 12.5, "start", bold=True)
+    return f
