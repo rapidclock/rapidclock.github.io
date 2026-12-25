@@ -8,6 +8,8 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/temperature_study.py": "_docs/ai/distillation/reproducing-distillation.md",
+    "llm/replicate.py": "_docs/ai/abliteration/reproducing-superposition.md",
     "llm/serve_suffix.py": "_docs/ai/distillation/shadow-replay.md",
     "llm/pack_student.py": "_docs/ai/distillation/packing-a-student.md",
     "llm/token_budget.py": "_docs/ai/distillation/token-budget.md",

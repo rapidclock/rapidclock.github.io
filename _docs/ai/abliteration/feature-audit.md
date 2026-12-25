@@ -12,7 +12,7 @@ prereqs:
   - /ai/images/pytorch/
 ---
 
-A team finds a hidden unit that lights up much more often on singular nouns. They remove it from a reconstruction of the blank's activation and the model loses a correct pair. They call it “the singular neuron”. You have time for two more runs. What would you ask for?
+A team selects the hidden unit with the largest absolute difference in average strength between singular and plural nouns. They remove it from a reconstruction of the blank's activation and the model loses a correct pair. They call it “the singular neuron”. You have time for two more runs. What would you ask for?
 
 Reuse [agreement.py](/assets/labs/llm/agreement.py), [erase.py](/assets/labs/llm/erase.py) and the [small pretrained model](/ai/abliteration/pretrained-model/). Save [dictionary.py](/assets/labs/llm/dictionary.py) alongside them. Run `python dictionary.py` on four artificial patterns before trying `python dictionary.py --local`.
 
@@ -72,6 +72,14 @@ Evaluate on different nouns with “on the road”. Count the average number of 
 These are reference values for seed 1. Even the best of these reconstructions leaves a large error. How can 53 entries be active on average when only 40 ever fired during training at penalty one? Check which dataset each count describes.
 
 ## Separate the two interventions
+
+Before making an intervention, print the signed difference and the number of nonzero activations in each group.
+
+```python
+        print(float(gap[j]), int((codes[::2, j] > 0).sum()), int((codes[1::2, j] > 0).sum()))
+```
+
+At penalty 0.1 the selected unit fired on one of twelve singular examples and two of twelve plurals. Mean strengths were about 0.00015 and 0.35658 respectively. The gap was **negative**. The team's “singular neuron” label was premature. Two strong responses can dominate a mean. Inspect the words that triggered them before naming the feature.
 
 The original activation is the reconstruction plus whatever the dictionary missed. Suppose the original is (4, 2), the reconstruction (3, 2) and the chosen contribution (0, 1). Compute all four possible rows.
 

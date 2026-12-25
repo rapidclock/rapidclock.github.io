@@ -42,7 +42,7 @@ def unpack(data: bytes):
         raise ValueError("Invalid model header")
 
     def gap(word: str) -> float:
-        if not (word.isascii() and word.isalpha() and word.islower()):
+        if not (isinstance(word, str) and word.isascii() and word.isalpha() and word.islower()):
             raise ValueError("Expected one lowercase English word")
         total = sum(codes[i * 26 + ord(ch) - 97] for i, ch in enumerate(word[-3:][::-1]))
         return bias + scale * total
@@ -98,7 +98,7 @@ def replay(gap) -> None:
         assert new_hits - old_hits == fixed - broken
         print(name, "fixed", fixed, "broke", broken)
         print("correct", old_hits, new_hits)
-    assert all(serve(gap, word) == "review" for word in ("", "cat!", "a dog", "CAT", "café"))
+    assert all(serve(gap, word) == "review" for word in ("", "cat!", "a dog", "CAT", "café", None, 54, b"dog"))
     assert gap("lens") == gap("hens")
 ```
 
@@ -164,7 +164,7 @@ def unpack(data: bytes):
         raise ValueError("Invalid model header")
 
     def gap(word: str) -> float:
-        if not (word.isascii() and word.isalpha() and word.islower()):
+        if not (isinstance(word, str) and word.isascii() and word.isalpha() and word.islower()):
             raise ValueError("Expected one lowercase English word")
         total = sum(codes[i * 26 + ord(ch) - 97] for i, ch in enumerate(word[-3:][::-1]))
         return bias + scale * total
@@ -196,7 +196,7 @@ def replay(gap) -> None:
         assert new_hits - old_hits == fixed - broken
         print(name, "fixed", fixed, "broke", broken)
         print("correct", old_hits, new_hits)
-    assert all(serve(gap, word) == "review" for word in ("", "cat!", "a dog", "CAT", "café"))
+    assert all(serve(gap, word) == "review" for word in ("", "cat!", "a dog", "CAT", "café", None, 54, b"dog"))
     assert gap("lens") == gap("hens")
 
 

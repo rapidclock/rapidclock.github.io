@@ -833,6 +833,8 @@
       url: /ai/abliteration/returning-signal/
     - title: "Workshop: Did the Feature Cause the Change?"
       url: /ai/abliteration/feature-audit/
+    - title: "Research Lab: Two Features, One Hidden Unit"
+      url: /ai/abliteration/reproducing-superposition/
   - title: Model Distillation
     url: /ai/distillation/
     children:
@@ -860,6 +862,8 @@
       url: /ai/distillation/packing-a-student/
     - title: "Workshop: Replay a Release Without PyTorch"
       url: /ai/distillation/shadow-replay/
+    - title: "Research Lab: When Can We Match Scores Directly?"
+      url: /ai/distillation/reproducing-distillation/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
     - title: "Release Workshop: A Smaller Ticket Router"

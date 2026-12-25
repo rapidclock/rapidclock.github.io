@@ -243,7 +243,7 @@ The toy generator gives us the true topic and matched pairs. Real activations ra
 
 <details class="check">
 <summary>What makes the second edit different from subtracting the same vector every time?</summary>
-<p>The destination changes with the observed topic and the distance moved depends on the current x. The two members of the pair move in opposite directions.</p>
+<p>The destination changes with the observed topic and the distance moved depends on the current x. When the destination lies between them, the two members move in opposite directions. With topic strength 0.2, y = 2 and the old slope one, both −0.6 and 1.4 move up to 2.</p>
 </details>
 
 <details class="check">

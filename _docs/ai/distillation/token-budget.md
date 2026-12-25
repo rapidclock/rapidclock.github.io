@@ -81,7 +81,7 @@ PyTorch adds into `w.grad` by default. Do not zero the gradient between pieces. 
 
 </details>
 
-Run `python token_budget.py`. The program compares the actual gradients, not just the displayed loss.
+If working from the fragments, append the main block from “In code”. Run `python token_budget.py`. The program compares the actual gradients, not just the displayed loss.
 
 ```text
 all five at once        mean of two means       sum over five
@@ -89,7 +89,7 @@ all five at once        mean of two means       sum over five
  0.2200  −0.2200         0.1375  −0.1375         0.2200  −0.2200
 ```
 
-**Break it on purpose.** Move the weight creation into the loop. The returned gradient now contains only the last group's contribution. Try replacing the singleton by two positions and the second group by three. The correct version still matches the reference. An equal-sized test alone can hide the bug.
+**Break it on purpose.** Move the weight creation into the loop. The returned gradient now contains only the last group's contribution. Its first row becomes (−0.12, 0.12) for the split version with the correct denominator. Try replacing the singleton by two positions and the second group by three. The correct version still matches the reference. An equal-sized test alone can hide the bug.
 
 ## Put the pieces on different workers
 
