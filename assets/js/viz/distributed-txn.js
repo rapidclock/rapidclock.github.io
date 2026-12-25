@@ -1,7 +1,8 @@
 // The distributed SQL stack in one picture: two ranges, each a consensus
 // group with one replica per region; multi-version values with intents;
 // two-phase commit across the ranges with the commit record in range 1;
-// and a clock whose uncertainty commit wait waits out.
+// and a clock whose uncertainty commit wait waits out. On request, somebody
+// else changes A in the middle, so that the transfer has to begin again.
 import { Recorder, inputError } from "./engine.js";
 
 const W = 720;
@@ -16,6 +17,7 @@ const AMOUNT = 30;
 function newState(params) {
   return {
     wait: params.commit_wait === "on",
+    meanwhile: params.meanwhile === "buys",
     eps: Number(params.uncertainty ?? 4),
     now: 1000,
     up: [[true, true, true], [true, true, true]],
@@ -72,7 +74,7 @@ function draw(s) {
   for (const m of s.msgs) scene.push({ k: "edge", id: m.id, x1: m.x1, y1: m.y1, x2: m.x2, y2: m.y2, arrow: true, label: m.label, state: m.state ?? "compare", dashed: m.dashed });
   if (s.readResult) scene.push({ k: "node", id: "reader", shape: "rect", x: 80, y: 330, w: 130, h: 46, label: `total = ${s.readResult.total}`, sub: `read @${s.readResult.ts}`, state: "path" });
   // The layer label and the clock.
-  scene.push({ k: "text", id: "layer", x: 700, y: 30, text: `layer: ${s.layer}`, anchor: "end", size: 13, state: "active" });
+  scene.push({ k: "text", id: "layer", x: 20, y: 30, text: `layer: ${s.layer}`, anchor: "start", size: 13, state: "active" });
   scene.push({ k: "text", id: "clock", x: 230, y: 385, text: `clock ${s.now} ms, uncertainty ±${s.eps} ms`, anchor: "start", size: 12, variant: "mono" });
   if (s.hold) {
     const x0 = 230;
@@ -97,7 +99,7 @@ function replicate(s, r, label) {
   const out = [{ id: `w${r}`, x1: 140, y1: 218, x2: RX[lead] - 60, y2: RY[r], label, state: "active" }];
   for (let c = 0; c < 3; c++) {
     if (c === lead) continue;
-    out.push({ id: `f${r}${c}`, x1: RX[lead] + (c > lead ? 60 : -60), y1: RY[r] + 10, x2: RX[c] + (c > lead ? -60 : 60), y2: RY[r] + 10, label: s.up[r][c] ? "append" : "no reply", state: s.up[r][c] ? "compare" : "warn", dashed: !s.up[r][c] });
+    out.push({ id: `f${r}${c}`, x1: RX[lead] + (c > lead ? 60 : -60), y1: RY[r] + 10, x2: RX[c] + (c > lead ? -60 : 60), y2: RY[r] + 10, state: s.up[r][c] ? "compare" : "warn", dashed: !s.up[r][c] });
   }
   return out;
 }
@@ -111,8 +113,10 @@ function upCount(s, r) {
   return s.up[r].filter(Boolean).length;
 }
 
-function transfer(s, rec) {
-  s.history = [];
+const OTHER = 10;
+
+function transfer(s, rec, again = false) {
+  if (!again) s.history = [];
   s.readResult = null;
   s.hold = null;
   s.now += 10;
@@ -122,12 +126,40 @@ function transfer(s, rec) {
     { id: "rA", x1: 140, y1: 208, x2: RX[LEADER[0]] - 60, y2: RY[0], label: "read A", state: "path" },
     { id: "rB", x1: 140, y1: 228, x2: RX[LEADER[1]] - 60, y2: RY[1], label: "read B", state: "path" },
   ];
-  snap(s, rec, `Move ${AMOUNT} from A to B. A lives in range 1 and B in range 2, on different machines. The coordinator picks start timestamp ${s.txn.start} and reads A = ${latest(s, "A").value} and B = ${latest(s, "B").value} from each range's leader.`);
+  if (again) snap(s, rec, `The application begins again, from the first line, with a new start timestamp ${s.txn.start}. It reads both rows once more: A = ${latest(s, "A").value}, B = ${latest(s, "B").value}. This time, nobody is faster.`);
+  else snap(s, rec, `Move ${AMOUNT} from A to B. A lives in range 1 and B in range 2, on different machines. The coordinator picks start timestamp ${s.txn.start} and reads A = ${latest(s, "A").value} and B = ${latest(s, "B").value} from each range's leader.`);
+
+  const overtaken = s.meanwhile && !again && majority(s, 0);
+  if (overtaken) {
+    s.now += 2;
+    s.layer = "versions";
+    s.versions.A.push({ value: latest(s, "A").value - OTHER, ts: s.now });
+    s.msgs = [];
+    snap(s, rec, `Meanwhile, somebody else pays ${OTHER} with A, in a small transaction of their own. It is finished at once. A now has a newer version: ${latest(s, "A").value}, from ${s.now}. Our transfer doesn't know. It still thinks that A holds ${latest(s, "A", s.txn.start).value}.`);
+  }
 
   s.now += 4;
   s.layer = "consensus";
   s.txn.status = "writing intents";
   s.msgs = [...replicate(s, 0, `intent A = ${latest(s, "A").value - AMOUNT}`), ...replicate(s, 1, `intent B = ${latest(s, "B").value + AMOUNT}`)];
+  const seen = latest(s, "A", s.txn.start);
+  if (overtaken && majority(s, 1)) {
+    s.intents.B = { value: latest(s, "B").value + AMOUNT, replicas: new Set([0, 1, 2].filter((c) => s.up[1][c])) };
+    s.msgs = [
+      { id: "w0", x1: 140, y1: 218, x2: RX[LEADER[0]] - 60, y2: RY[0], label: "refused", state: "warn" },
+      ...replicate(s, 1, `intent B = ${latest(s, "B").value + AMOUNT}`),
+    ];
+    snap(s, rec, `The transfer sends its intents. Range 2 accepts. Range 1 compares the times: the transfer has read A at ${s.txn.start}, but the newest version is from ${latest(s, "A").ts}. What it knows is out of date, so range 1 refuses. Without this check, A would become ${seen.value - AMOUNT}, and the other payment would be lost.`);
+    s.now += 6;
+    s.layer = "commit";
+    s.txn.status = "aborted";
+    delete s.intents.B;
+    s.msgs = [{ id: "abB", x1: 140, y1: 228, x2: RX[LEADER[1]] - 60, y2: RY[1], label: "remove intent", state: "warn" }];
+    snap(s, rec, "The coordinator aborts and removes the intent on B. The application gets an error that says: begin again. In CockroachDB and PostgreSQL, it has the number 40001.");
+    s.meanwhile = false;
+    transfer(s, rec, true);
+    return;
+  }
   const ok0 = majority(s, 0);
   const ok1 = majority(s, 1);
   if (ok1) s.intents.B = { value: latest(s, "B").value + AMOUNT, replicas: new Set([0, 1, 2].filter((c) => s.up[1][c])) };
@@ -171,7 +203,7 @@ function transfer(s, rec) {
   s.msgs = [
     { id: "okc", x1: 80, y1: 190, x2: 80, y2: 120, label: "reply: done", state: "done" },
   ];
-  snap(s, rec, `The client is answered, and the intents are resolved into ordinary versions: A = ${a} and B = ${b}, both at timestamp ${s.txn.commitTs}. The old versions stay, so a read at an earlier timestamp still sees the old values, with the same total.`);
+  snap(s, rec, `The client is answered, and the intents are turned into ordinary versions: A = ${a} and B = ${b}, both at timestamp ${s.txn.commitTs}. The old versions stay, so a read at an earlier timestamp still sees the old values.`);
   s.msgs = [];
 }
 
@@ -186,6 +218,7 @@ export default {
     ["ghost", "replica down"],
   ],
   fields: [
+    { name: "meanwhile", label: "At the same time", type: "select", value: "none", options: [{ value: "none", label: "Nobody else" }, { value: "buys", label: "Somebody else pays with A" }] },
     { name: "commit_wait", label: "Commit wait", type: "select", value: "off", options: [{ value: "off", label: "Off" }, { value: "on", label: "On" }] },
     { name: "uncertainty", label: "Clock uncertainty (ms)", type: "range", min: 1, max: 10, step: 1, value: 4 },
   ],
@@ -208,7 +241,8 @@ export default {
   act(id, s, params, opts) {
     const rec = new Recorder(() => draw(s));
     if (id === "go") {
-      if (latest(s, "A").value < AMOUNT) throw inputError("A has run out of money. Press Reset.");
+      if (latest(s, "A").value < AMOUNT + OTHER) throw inputError("A has run out of money. Press Reset.");
+      s.meanwhile = params.meanwhile === "buys";
       transfer(s, rec);
       s.runFrames = rec.frames;
       s.base = 0;
@@ -233,7 +267,7 @@ export default {
         committedIntents
           ? `A reader asks for A + B as of timestamp ${ts}. It meets the intents, checks the transaction's record, finds it committed at ${view.txn.commitTs}, and so counts them: A = ${val("A")}, B = ${val("B")}, total ${t}. Readers never see the money in flight.`
           : inFlight
-          ? `A reader asks for A + B as of timestamp ${ts}, in the middle of the transfer. It reads the newest committed versions at or before ${ts} and ignores the uncommitted intents: total ${t}. Readers never see the money in flight.`
+          ? `A reader asks for A + B as of timestamp ${ts}, in the middle of the transfer. It takes the newest committed versions at or before ${ts}: total ${t}. If it meets an intent whose transaction hasn't decided yet, a real database lets it wait for the decision.`
           : `A reader asks for A + B as of timestamp ${ts}: A = ${latest(view, "A", ts).value}, B = ${latest(view, "B", ts).value}, total ${t}. Before or after the transfer, the total is the same.`,
         { panels: panels(view) },
       );

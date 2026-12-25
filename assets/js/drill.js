@@ -4,6 +4,7 @@
 //   pick   choose the one line that is right
 //   flaw   the same the other way round: find the first line that is wrong
 //   order  build an argument, sentence by sentence
+//   sort   give every line the group that it belongs to
 // The page works without this file: then the answers are folded.
 const SOLVED = "cs_drills";
 
@@ -117,9 +118,10 @@ function order(box) {
     return [li.dataset.for, li];
   }));
   const built = make("ol", "drill-built");
-  built.setAttribute("aria-label", "Your argument so far");
+  built.setAttribute("aria-label", "Your order so far");
   built.setAttribute("aria-live", "polite");
-  const placeholder = make("p", "drill-empty", "Your argument grows here. Which sentence comes first?");
+  const { first, early } = box.dataset;
+  const placeholder = make("p", "drill-empty", first ?? "Your argument grows here. Which sentence comes first?");
   pool.before(placeholder, built);
 
   const placed = new Set();
@@ -143,7 +145,7 @@ function order(box) {
         return;
       }
       if (after.split(" ").some((other) => other && !placed.has(other))) {
-        mark(line, "early", ["Not yet. Something has to be said before this one. What does it build on?"]);
+        mark(line, "early", [early ?? "Not yet. Something has to be said before this one. What does it build on?"]);
         return;
       }
       placed.add(id);
@@ -167,11 +169,75 @@ function order(box) {
   box.querySelector("details").remove();
 }
 
+function sort(box) {
+  const bins = Object.entries(JSON.parse(box.querySelector(".drill-bins").textContent));
+  const answers = [...box.querySelectorAll(".drill-replies > li")];
+  let wrong = new Set();
+  let open = 0;
+  const result = make("p", "drill-result");
+  const end = ending(box, box.querySelector(".drill-done"), () => {
+    wrong = new Set();
+    lines.forEach(({ li, reply, buttons }) => {
+      li.classList.remove("is-right", "is-wrong");
+      reply.replaceChildren();
+      buttons.forEach((b) => {
+        b.disabled = false;
+        b.className = "drill-bin";
+      });
+    });
+    open = lines.length;
+    lines[0].buttons[0].focus();
+  });
+  end.prepend(result);
+
+  const lines = [...box.querySelectorAll(".drill-lines > li")].map((li, i) => {
+    const text = make("span", "drill-item");
+    text.append(...li.childNodes);
+    const reply = make("p", "drill-reply");
+    reply.setAttribute("aria-live", "polite");
+    const row = make("span", "drill-bins-row");
+    const why = answers[i].querySelector(".drill-why");
+    const hint = answers[i].querySelector(".drill-hint");
+    const buttons = bins.map(([key, name]) => {
+      const button = make("button", "drill-bin", name);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        const right = key === li.dataset.bin;
+        button.classList.add(right ? "is-right" : "is-wrong");
+        li.classList.toggle("is-right", right);
+        li.classList.toggle("is-wrong", !right);
+        if (!right) {
+          wrong.add(i);
+          button.disabled = true;
+          reply.replaceChildren(...(hint ? copyOf(hint) : ["No. Read it once more. What exactly goes wrong here?"]));
+          return;
+        }
+        buttons.forEach((b) => (b.disabled = true));
+        reply.replaceChildren(...copyOf(why));
+        open -= 1;
+        if (open) return;
+        const first = lines.length - wrong.size;
+        result.textContent = `${first} of ${lines.length} at the first try.`;
+        end.hidden = false;
+        solve(box);
+      });
+      return button;
+    });
+    row.append(...buttons);
+    li.append(text, row, reply);
+    return { li, reply, buttons };
+  });
+  open = lines.length;
+  box.querySelector("details").remove();
+}
+
+const KINDS = { order, sort, pick, flaw: pick };
+
 for (const box of boxes) {
   const badge = make("span", "drill-badge");
   box.querySelector(".drill-ask").append(badge);
   badges.set(box, badge);
-  (box.dataset.kind === "order" ? order : pick)(box);
+  KINDS[box.dataset.kind](box);
   box.classList.add("is-ready");
 }
 paint();

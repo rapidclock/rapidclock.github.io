@@ -16,6 +16,12 @@ loses its own `if __name__ == "__main__":` part:
     # Goes below the program above.                  (the one under "Implementation")
     # Goes below the program from "Who is first?".   (the one under that heading)
 
+A Python block in "Build it by hand" whose first line is
+
+    # Try what you have so far.
+
+runs below all pieces that stand before it in that section.
+
 Pages that use third-party packages declare them in front matter:
 
     requires:
@@ -75,6 +81,18 @@ def with_program_above(text: str, code: str) -> str:
         if m.group(1) == "python" and main_part:
             return m.group(2)[: main_part.start()].rstrip() + "\n\n\n" + code
     raise ValueError(f"goes below the program from {title!r}, but there is no complete Python program")
+
+
+TRY = "# Try what you have so far.\n"
+
+
+def with_pieces_before(text: str, block: re.Match) -> str:
+    """Put the pieces of "Build it by hand" that stand before a first try in front of it."""
+    start = text.rfind("\n## Build it by hand\n", 0, block.start())
+    pieces = [m.group(2) for m in FENCE.finditer(text, max(start, 0), block.start()) if m.group(1) == "python"]
+    if start < 0 or not pieces:
+        raise ValueError("a first try needs pieces before it, under '## Build it by hand'")
+    return "\n".join(p for p in pieces if not p.startswith(TRY) and not MAIN["python"].search(p)) + "\n" + block.group(2)
 
 
 def requirements(text: str) -> dict[str, list[str]]:
@@ -166,7 +184,8 @@ def main() -> int:
         missing_py = [m for m in needs.get("python", []) if importlib.util.find_spec(m) is None]
         for i, m in enumerate(FENCE.finditer(text)):
             lang, code = m.group(1), m.group(2)
-            if not MAIN[lang].search(code) or not available[lang]:
+            first_try = lang == "python" and code.startswith(TRY)
+            if not (MAIN[lang].search(code) or first_try) or not available[lang]:
                 continue
             if lang == "python" and missing_py:
                 print(f"skip {rel} [python]: not installed: {', '.join(missing_py)}")
@@ -177,13 +196,18 @@ def main() -> int:
             checked += 1
             if lang == "python":
                 try:
-                    code = with_program_above(text, code)
+                    code = with_pieces_before(text, m) if first_try else with_program_above(text, code)
                 except ValueError as wrong:
                     failures += 1
                     print(f"FAIL {rel} [{lang} block {i}]\n{wrong}")
                     continue
             with tempfile.TemporaryDirectory() as tmp:
-                result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [], lab_folders(text))
+                try:
+                    result = run(lang, code, Path(tmp), needs.get(lang, []) if lang != "python" else [], lab_folders(text))
+                except subprocess.TimeoutExpired as slow:  # say which program, and check the rest
+                    failures += 1
+                    print(f"FAIL {rel} [{lang} block {i}]\ndid not end within {slow.timeout:.0f} seconds")
+                    continue
             if result.returncode != 0:
                 failures += 1
                 print(f"FAIL {rel} [{lang} block {i}]")
