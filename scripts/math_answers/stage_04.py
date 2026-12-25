@@ -126,3 +126,38 @@ def _(a):
     a(13, f(11) == 4 and f(3.5) == 0 and inv(4) == 11 and inv(0) == 3.5 and f(4) == 1 and all(close(inv(f(x)), x) for x in (3.1, 4, 7, 50)), says="f^{-1}(x) = 2^{x - 1} + 3")
     a("paper", lb(256) == 8 and rounds_to(ln(10**4), "9.210") and rounds_to(ln(10**4) / 0.693, "13.3") and rounds_to(lb(10), "3.32") and rounds_to(lb(1000), "9.97") and 2**10 == 1024, says="13.3")
     a("code", math.floor(lb(1000)) == 9 and len(str(10**6)) == 7 and math.floor(lb(10**6)) + 1 == 20, says="`halvings(n)` is $$\\log_2 n$$ rounded down")
+
+
+@page(S + "laws-of-logarithms/")
+def _(a):
+    ln, lg, lb, e = math.log, math.log10, math.log2, math.e
+    a("opening", rounds_to(300 * lg(0.03), "-457") and 0.03**300 == 0.0 and 0.03**212 > 0 and 0.03**213 == 0.0, says="10^{-457}")
+    a("step 1", 8 * 32 == 256 and 3 + 5 == 8 and rounds_to(lg(4), "0.602") and rounds_to(lg(5), "0.699") and rounds_to(10**1.301, "20") and 512 // 16 == 32, says="1.301")
+    a("false laws", rounds_to(lg(20), "1.3") and lg(100) == 2 and lg(1000) / lg(10) == 3 and lg(1000) ** 2 == 9 and 2**3 + 2**5 == 40, says="\\log 20 \\approx 1.3")
+    a("exp ln", close(e ** (2 * ln(3)), 9) and close(e ** (-ln(5)), 0.2), says="e^{2 \\ln 3} = 9")
+    a("constants", rounds_to(ln(10), "2.303") and rounds_to(1 / ln(10), "0.4343") and rounds_to(lb(10), "3.322") and rounds_to(lg(2), "0.3010") and rounds_to(1 / ln(2), "1.443") and rounds_to(ln(2), "0.6931") and rounds_to(ln(100), "4.605") and rounds_to(ln(5), "1.609") and rounds_to(ln(100) / ln(5), "2.861"), says="| ln to $$\\log_2$$ | 1.443 |")
+    a("step 8 table", rounds_to(lg(4), "0.602") and rounds_to(lg(6), "0.778") and rounds_to(lg(8), "0.903") and rounds_to(lg(9), "0.954") and rounds_to(lg(1.5), "0.176") and rounds_to(lg(0.03), "-1.523"), says="0.477 - 0.301 = 0.176")
+    a("example 1", close(3 * 0.3010 + 2 * 0.4771, 1.8572) and close(0.4771 - 0.3010, 0.1761) and rounds_to(0.4771 / 2, "0.2386") and close(64 * 0.3010, 19.264) and 2**64 == 18446744073709551616 and len(str(2**64)) == 20 and [round(lg(v), 4) for v in (72, 0.25, 3**0.5, 1.5)] == [1.8573, -0.6021, 0.2386, 0.1761], says="18{,}446{,}744{,}073{,}709{,}551{,}616")
+    A, B = (0.2, 0.05, 0.1, 0.5), (0.1, 0.1, 0.1, 0.2)
+    pa, pb = math.prod(A), math.prod(B)
+    a("example 2", close(pa, 0.0005) and close(pb, 0.0002) and rounds_to(sum(lg(p) for p in A), "-3.301") and rounds_to(sum(lg(p) for p in B), "-3.699") and rounds_to(10**0.398, "2.5") and close(pa / pb, 2.5) and close(300 * -1.523, -456.9) and rounds_to(10**0.1, "1.26"), says="1.3 \\times 10^{-457}")
+    gm = (100 * 1000 * 1e6) ** (1 / 3)
+    a("example 3", round(gm) == 4642 and rounds_to(11 / 3, "3.667") and (100 + 1000 + 10**6) / 3 == 333700 and 1000 * (100 + 1000 + 10**6) == 1001100000 == 3000 * 333700 and round(3000 * 4642, -5) == 13900000 and round(333700 / 4642) == 72 and (1 + 100) / 2 == 50.5, says="1{,}001{,}100{,}000")
+
+    a(1, [round(v, 3) for v in (0.301 + 0.845, 0.845 - 0.301, 2 * 0.845, 0.477 + 0.845 + 1, -3 * 0.301)] == [1.146, 0.544, 1.69, 2.322, -0.903] and rounds_to(0.845 / 2, "0.423") and all(abs(x - y) < 0.002 for x, y in zip((1.146, 0.544, 1.690, 0.423, 2.322, -0.903), (lg(14), lg(3.5), lg(49), lg(7**0.5), lg(210), lg(1 / 8)))), says="1.146, 0.544, 1.690, 0.423, 2.322 and −0.903")
+    x, y = 4.0, 2.0
+    a(2, close(lb(8 * x / y), 3 + lb(x) - lb(y)) and close(ln(math.sqrt(x / y)), 0.5 * ln(x) - 0.5 * ln(y)) and close(lg(100 * x**3), 2 + 3 * lg(x)) and close(ln(1 / x**4), -4 * ln(x)) and close(ln(e**2 * x), 2 + ln(x)) and lb(16) == 4, says="2 + 3 \\log_{10} x")
+    a(3, close(ln(3) + ln(5), ln(15)) and rounds_to(ln(15), "2.7081") and close(0.5 * ln(16) - ln(2), ln(2)) and close(lb(40) - lb(5), 3) and close(3 * ln(x) + 2, ln(e**2 * x**3)) and close(lg(2) + lg(50), 2), says="$$\\ln 15$$, $$\\log_{10} \\tfrac{x^2}{y}$$, $$\\ln 2$$, 3, $$\\ln\\left(e^2 x^3\\right)$$ and 2")
+    a(4, rounds_to(ln(2), "0.693") and close(ln(e**3) ** 2, 9) and close(ln(e**3) / ln(e), 3) and close(ln(e**3 / e), 2) and close(ln(e**2), 2) and close(ln(8) / ln(2), 3) and close(ln(2) / ln(8), 1 / 3) and close(ln(5 / 7), -ln(7 / 5)), says="(b), (e) and (f) are true")
+    a(5, rounds_to(ln(10) / ln(2), "3.322") and rounds_to(ln(100) / ln(5), "2.861") and rounds_to(ln(0.5) / ln(3), "-0.631") and rounds_to(4.2 / 2.303, "1.824") and rounds_to(3 * 2.3026, "6.908") and close(16 * 0.3010, 4.816) and 2**16 == 65536, says="3.322, 2.861 and −0.631")
+    a(6, rounds_to(lg(0.03), "-1.523") and close(200 * -1.523, -304.6) and rounds_to(10**0.4, "2.5") and rounds_to(323 / 1.523, "212.1") and rounds_to(-1.523 * 212, "-322.9") and rounds_to(-1.523 * 213, "-324.4") and close(1000 * -1.523, -1523), says="213 words")
+    fs = (1.30, 0.80, 1.10, 1.25)
+    a(7, close(math.prod(fs), 1.43) and (30 - 20 + 10 + 25) / 4 == 11.25 and rounds_to(1.1125**4, "1.532") and rounds_to(1.43**0.25, "1.0935") and [round(ln(f), 4) for f in fs] == [0.2624, -0.2231, 0.0953, 0.2231] and rounds_to(sum(ln(f) for f in fs), "0.3577") and rounds_to(sum(ln(f) for f in fs) / 4, "0.0894") and rounds_to(math.exp(0.0894), "1.0935") and rounds_to(1.0935**4, "1.430") and close(0.8 * 1.25, 1), says="9.35% a year")
+    a(8, rounds_to(lb(62), "5.954") and rounds_to(8 * lb(62), "47.6") and rounds_to(lb(7776), "12.925") and rounds_to(4 * lb(7776), "51.7") and round(2**4.1) == 17 and rounds_to(62**8 / 1e14, "2.18") and rounds_to(7776**4 / 1e15, "3.66") and rounds_to(7776**4 / 62**8, "16.7"), says="about 17 times")
+    a(9, rounds_to(lb(1e6), "19.93") and rounds_to(lb(1e9), "29.9") and rounds_to(lb(1e12), "39.9") and close(lb(1e6) / 6, lb(10)), says="6 and 19.93")
+    a(10, rounds_to(lg(1100), "3.041") and rounds_to(lb(12), "3.585") and rounds_to(lb(12) / lb(4), "1.792") and close(lb(12) / lb(4), ln(12) / ln(4)) and rounds_to(4**1.792, "12.0"), says="3.041 and 1.792")
+    chain = math.prod(ln(k + 1) / ln(k) for k in range(2, 8))
+    a(11, close(chain, 3) and [round(ln(k + 1) / ln(k), 3) for k in range(2, 8)] == [1.585, 1.262, 1.161, 1.113, 1.086, 1.069], says="\\log_2 8 = 3")
+    a(12, close((2 - 0.3010) / 2, 0.8495) and rounds_to((3 * 0.3010 + 0.4771 + 2) / 4, "0.8450") and rounds_to(lg(7), "0.84510") and rounds_to(0.8495 - lg(7), "0.0044") and rounds_to(lg(7) - 0.8450, "0.0001") and rounds_to(50 / 49 - 1, "0.0204") and rounds_to(0.0204 / 2.303, "0.0089") and rounds_to(10**0.8450, "6.998") and rounds_to(10**0.8495, "7.071") and rounds_to(100 * (1 - 2400 / 2401), "0.04"), says="0.8495 and 0.8450")
+    a(13, rounds_to(math.exp(-1), "0.3679") and rounds_to(ln(1.3679), "0.3133") and rounds_to(-1000 + ln(1 + math.exp(-1)), "-999.687") and rounds_to(e**5, "148.4") and rounds_to(1 + e**5, "149.4") and rounds_to(2 * e**2.5, "24.4"), says="−999.687")
+    a("paper", rounds_to(1 / 0.3010, "3.322") and abs(10 / 3 / lb(10) - 1) < 0.004 and rounds_to(6 * 3.322, "19.9") and 2**20 == 1048576, says="3.32 \\log_{10} M")

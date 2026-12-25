@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/exponentials-and-logarithms/the-number-e/
 next:
-  - /math/exponentials-and-logarithms/
+  - /math/exponentials-and-logarithms/laws-of-logarithms/
 ---
 
 ## The problem

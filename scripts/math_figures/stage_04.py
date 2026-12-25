@@ -338,3 +338,59 @@ def _():
     f.line(xv, y + 10, xv, y + 62, "path", 1.2, dash=True)
     f.text(xv, y + 80, "3.67", "path", 14, bold=True)
     return f
+
+
+# -- 4.4 laws of logarithms ---------------------------------------------------
+
+
+@figure("laws-slide-rule")
+def _():
+    f = Fig(660, 230, "Two rulers whose marks are spaced by the logarithms of their numbers. The lower ruler runs from 1 to 100. The upper ruler runs from 1 to 10 and is pushed to the right so that its 1 stands over the 4 of the lower ruler. The 5 of the upper ruler then stands over the 20 of the lower one. Two arrows show the lengths from 1 to 4 and from 1 to 5 laid end to end, reaching 20.")
+    x0, L = 40, 290
+    X = lambda v: x0 + L * math.log10(v)  # noqa: E731
+    yl, yu = 150, 92
+    f.rect(x0 - 14, yl - 22, 2 * L + 28, 44, "ink", fill="muted", width=1.2, r=4)
+    shift = X(4) - x0
+    f.rect(x0 + shift - 14, yu - 22, L + 28, 44, "path", fill="path", width=1.2, r=4)
+    for v in list(range(1, 10)) + list(range(10, 101, 10)):
+        x = X(v)
+        f.line(x, yl - 22, x, yl - 10, "ink", 1.3)
+        if v in (1, 2, 3, 4, 5, 7, 10, 20, 30, 50, 100):
+            f.text(x, yl + 12, str(v), "ink", 13, bold=v in (4, 20))
+    for v in range(1, 11):
+        x = X(v) + shift
+        f.line(x, yu + 22, x, yu + 10, "path", 1.3)
+        if v in (1, 2, 3, 5, 7, 10):
+            f.text(x, yu - 4, str(v), "path", 13, bold=v in (1, 5))
+    f.line(X(1), yl + 40, X(4) - 3, yl + 40, "done", 2, arrow=True)
+    f.text((X(1) + X(4)) / 2, yl + 60, "log 4", "done", 13, bold=True)
+    f.line(X(4), yu - 38, X(20) - 3, yu - 38, "compare", 2, arrow=True)
+    f.text((X(4) + X(20)) / 2, yu - 46, "log 5", "compare", 13, bold=True)
+    f.line(X(20), yu - 32, X(20), yu - 23, "warn", 1.6)
+    f.line(X(20), yl + 23, X(20), yl + 48, "warn", 1.6)
+    f.text(X(20) + 8, yl + 60, "log 4 + log 5 = log 20", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("laws-geomean")
+def _():
+    f = Fig(660, 180, "A scale of powers of ten from 10 to 10 million, evenly spaced. Three samples are marked at 100, 1,000 and 1,000,000. The geometric mean, 4,642, lies among them at the balance point of the three marks. The ordinary mean, 333,700, lies close to the largest sample, far to the right of the other two.")
+    x0, step, y = 50, 93, 96
+    X = lambda v: x0 + (math.log10(v) - 1) * step  # noqa: E731
+    f.line(x0 - 15, y, x0 + 6 * step + 25, y, "ink", 1.6, arrow=True)
+    names = ("10", "100", "1,000", "10,000", "100,000", "1,000,000", "10,000,000")
+    for k in range(7):
+        x = x0 + k * step
+        f.line(x, y - 6, x, y + 6, "ink", 1.5)
+        f.text(x, y + 26, names[k], "muted", 12.5)
+    for v in (100, 1000, 1_000_000):
+        f.dot(X(v), y, "done", 6)
+    f.text(X(1000), y - 60, "three samples", "done", 12.5)
+    for v in (100, 1000, 1_000_000):
+        f.line(X(1000) + (X(v) - X(1000)) * 0.12, y - 52, X(v), y - 9, "done", 1.0)
+    xg, xa = X(4641.6), X(333700)
+    f.line(xg, y + 8, xg, y + 44, "path", 1.6)
+    f.text(xg, y + 60, "geometric mean: 4,642", "path", 13, bold=True)
+    f.line(xa, y + 8, xa, y + 44, "warn", 1.6)
+    f.text(xa, y + 60, "mean: 333,700", "warn", 13, bold=True)
+    return f
