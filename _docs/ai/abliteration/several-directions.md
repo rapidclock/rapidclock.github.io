@@ -9,6 +9,7 @@ prereqs:
   - /ai/abliteration/editing-weights/
   - /ai/math/rank-and-svd/
 next:
+  - /ai/abliteration/preserving-the-background/
   - /ai/abliteration/testing-an-intervention/
 papers:
   - wollschlager-2025

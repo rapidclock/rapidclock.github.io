@@ -821,6 +821,8 @@
       url: /ai/abliteration/editing-weights/
     - title: When One Direction Is Not Enough
       url: /ai/abliteration/several-directions/
+    - title: "Which Edit Preserves the Most?"
+      url: /ai/abliteration/preserving-the-background/
     - title: "Workshop: Testing an Intervention"
       url: /ai/abliteration/testing-an-intervention/
     - title: "Project: Open a Pretrained Transformer"
