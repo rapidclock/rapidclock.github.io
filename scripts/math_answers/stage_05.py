@@ -1122,3 +1122,111 @@ def _(a):
     fp = lambda x, y: _on(4, 9, -16, 54, 61, x, y)
     a("paper", disc(4, 0, 9) == -144 and 4 * F(1, 3) * F(3, 4) - 0 == 1 and [F(v, 12) for v in (4, 0, 9, -16, 54, 61)] == [F(1, 3), 0, F(3, 4), F(-4, 3), F(9, 2), F(61, 12)] and fp(2, -3) == -36 == 16 + 81 - 32 - 162 + 61 and fp(5, -3) == 0 and fp(6, -3) == 28 == 144 + 81 - 96 - 162 + 61 and rounds_to(28 / 12, "2.33") and -36 / 12 == -3 and 3 - 2 == 1 and disc(3, 0, -2) == 24 and rounds_to(rt(1.5), "1.22") and all(disc(p * p, 2 * p * q, q * q + r * r) == -4 * p * p * r * r for p, q, r in ((1, 2, 3), (2, -1, 5), (0, 4, 1), (3, 3, 0))) and all(disc(k * 4, 0, k * 9) == k * k * -144 for k in (2, -3, F(1, 12))), says=("F = 144 + 81 - 96 - 162 + 61 = 28", "4p^2q^2 - 4p^2\\,(q^2 + r^2) = -4p^2r^2", "\\frac{28}{12} = 2.33"))
     a("program", all(_on(4, -9, 16, 18, 43, x, y) == 4 * (x + 2) ** 2 - 9 * (y - 1) ** 2 + 36 for x, y in _PTS) and _on(4, -9, 16, 18, 43, -2, 3) == 0 and _on(4, -9, 16, 18, 43, -2, -1) == 0 and _on(0, 1, -8, -6, 1, -1, 3) == 0 and _on(1, 0, -6, 0, 5, 1, 7) == 0 and _on(1, 0, -6, 0, 5, 5, -2) == 0 and close(rt(F(9, 16)), 0.75) and disc(3, 0, -2) == 24 and disc(4, 0, 9) == -144, says=("   Example 2: hyperbola, centre (-3, 2), left and right, a = 4, b = 3", "   3x^2 - 2y^2 = 0: 24: two directions to far away, hyperbola family", " up and down: hyperbola, centre (-2, 1), up and down, a = 2, b = 3"))
+
+
+# ----- Stage 5 mixed practice -----
+
+
+def _conv(p, q):
+    """Product of two polynomials given as lists of coefficients, lowest power first."""
+    out = [0] * (len(p) + len(q) - 1)
+    for i, x in enumerate(p):
+        for j, y in enumerate(q):
+            out[i + j] += x * y
+    return out
+
+
+def _val(p, x):
+    """Value of a polynomial given as a list of coefficients, lowest power first."""
+    return sum(c * x**k for k, c in enumerate(p))
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    import itertools
+
+    ln, comb, fact = math.log, math.comb, math.factorial
+    # 1: nine songs
+    bags = {tuple(sorted(t)) for t in itertools.product(range(9), repeat=3)}
+    a(1, 9 * 8 * 7 * 6 == 3024 and comb(9, 4) == 126 and 2**9 == 512 and 9**3 == 729 and comb(11, 3) == 165 and len(bags) == 165 and 126 * 24 == 3024 and comb(9, 3) == 84 and 84 + 72 + 9 == 165, says="(a) 3,024. (b) 126. (c) 512. (d) 729. (e) 165.")
+    # 2: street trees
+    tree = lambda k: 20000 + 12000 * 0.9**k
+    a(2, close(0.9 * 32000 + 2000, 30800) and close(0.9 * 20000 + 2000, 20000) and rounds_to(ln(24), "3.178") and rounds_to(ln(1 / 0.9), "0.1054") and rounds_to(ln(24) / ln(1 / 0.9), "30.2") and close(tree(1), 30800) and round(tree(30)) == 20509 and round(tree(31)) == 20458 and tree(30) - 20000 > 500 > tree(31) - 20000 and close(0.1 * 30000, 3000), says="(a) 30,800. (b) 20,000. (c) After 31 years. (d) 3,000 a year.")
+    # 3: the constant decides
+    same = all(close(x * x + 4 * y * y - 6 * x + 8 * y + f, (x - 3) ** 2 + 4 * (y + 1) ** 2 - 13 + f, abs_=1e-9) for x in (-2, 0.5, 3, 7) for y in (-4, -1, 0.25, 2) for f in (9, 13, 14))
+    a(3, same and 25 + 4 - 30 - 8 + 9 == 0 and 13 - 9 == 4 and 13 - 13 == 0 and 13 - 14 == -1, says="then the single point (3, −1), then nothing")
+    # 4: binomial theorem three times
+    p = [1]
+    for _i in range(5):
+        p = _conv(p, [-3, 2])
+    a(4, rounds_to(1.02**5, "1.10408") and rounds_to(1.02**5, "1.1040808") and close(1 + 0.1 + 0.004 + 0.00008, 1.10408) and close(5 * 0.02**4, 0.0000008) and p[3] == 720 and comb(5, 3) * 8 * 9 == 720 and 12 - 3 * 4 == 0 and comb(6, 4) == 15, says="(a) 1.10408. (b) 720. (c) 15.")
+    # 5: the tower clock
+    a(5, sum(range(1, 13)) == 78 and 12 * 13 // 2 == 78 and 2 * 78 == 156 and 156 + 24 == 180 and 24 * 6.5 == 156, says="180 strokes.")
+    # 6: a base case that does not reach the claim
+    a(6, [fact(k) for k in (1, 2, 3, 4)] == [1, 2, 6, 24] and [2**k for k in (1, 2, 3, 4)] == [2, 4, 8, 16] and not any(fact(k) > 2**k for k in (1, 2, 3)) and all(fact(k) > 2**k for k in range(4, 80)) and fact(5) == 120, says="The claim is false for 1, 2 and 3 and proved for")
+    # 7: zeros of a cubic
+    c7 = [6, -11, -3, 2]
+    a(7, [_val(c7, x) for x in (1, -1, 2, -2)] == [-6, 12, -12, 0] and _val(c7, F(1, 2)) == 0 and _val(c7, 3) == 0 and _conv([2, 1], [3, -7, 2]) == c7 and _conv([-1, 2], [-3, 1]) == [3, -7, 2] and -2 + F(1, 2) + 3 == F(3, 2) and -2 * F(1, 2) * 3 == -3, says="(c) −6.")
+    # 8: the swing
+    a(8, close(3.0 / 0.06, 50) and rounds_to(ln(0.1), "-2.3026") and rounds_to(ln(0.94), "-0.0619") and rounds_to(ln(0.1) / ln(0.94), "37.2") and rounds_to(0.94**37, "0.1013") and rounds_to(0.94**38, "0.0952") and close(3.0 + 2.82, 5.82) and close(50 * (1 - 0.8836), 5.82) and close(0.94**2, 0.8836), says="(a) 50 m. (b) After 38 swings.")
+    # 9: the floor
+    a(9, close(12.1 * 5.1, 61.71) and close(11.9 * 4.9, 58.31) and close(0.1 * 5.1 + 12 * 0.1, 1.71) and close(61.71 - 60, 1.71) and close(60 - 58.31, 1.69) and close(1.71 / 0.01, 171), says="(a) Between 58.31 and 61.71 square metres. (b) At most 1.71 square metres.")
+    # 10: partial fractions
+    f1 = lambda x: (3 * x + 11) / (x * x - x - 6)
+    f2 = lambda x: (x * x + 1) / (x * x - x)
+    xs = (-5.5, -1, 0.5, 1, 2, 4, 9.25)
+    a(10, all(close(f1(x), 4 / (x - 3) - 1 / (x + 2)) for x in xs) and all(close(f2(x), 1 - 1 / x + 2 / (x - 1)) for x in (-5.5, -1, 0.5, 2, 4)) and close(f1(1), -7 / 3) and close(f2(2), 2.5) and rounds_to(f1(3.01), "399.8") and close(4 / 0.01, 400) and rounds_to(20.03 / (0.01 * 5.01), "399.8"), says="(c) About 399.8.")
+    # 11: squares on a Go board
+    squares = lambda m: sum(1 for s in range(1, m + 1) for _x in range(m - s + 1) for _y in range(m - s + 1))
+    a(11, sum((19 - s) ** 2 for s in range(1, 19)) == 2109 and 18 * 19 * 37 // 6 == 2109 and squares(18) == 2109 and squares(2) == 5 and 18 * 18 == 324, says="2,109 squares.")
+    # 12: sums with the sign
+    a(12, sum(2 * k - 5 for k in range(3, 11)) == 64 and len(range(3, 11)) == 8 and sum(range(3, 11)) == 52 and 104 - 40 == 64 and [sum(range(1, i + 1)) for i in (1, 2, 3, 4)] == [1, 3, 6, 10] and sum(j for i in range(1, 5) for j in range(1, i + 1)) == 20 and sum(k * k for k in range(1, 5)) == 30 and sum(range(1, 5)) ** 2 == 100 and 8 * (1 + 15) // 2 == 64 and 4 * 5 * 9 // 6 == 30, says="(a) 64. (b) 20. (c) The sum is 30.")
+    # 13: the season ticket
+    total = sum(960 * 1.03**k for k in range(10))
+    a(13, rounds_to(1.03**9, "1.30477") and rounds_to(960 * 1.03**9, "1252.58") and rounds_to(1.03**10 - 1, "0.343916") and rounds_to((1.03**10 - 1) / 0.03, "11.4639") and rounds_to(total, "11005.32") and rounds_to(960 * 1.03**10, "1290.16") and round(10 * 1252.58) == 12526 and 9600 < total < 12526, says="(a) 1,252.58. (b) 11,005.32.")
+    # 14: at least one vowel, and PEPPER
+    vowels = sum(1 for w in itertools.product("ABCDEFGHIJKLMNOPQRSTUVWXYZ", repeat=2) if set(w) & set("AEIOU"))
+    a(14, 26**4 == 456976 and 21**4 == 194481 and 456976 - 194481 == 262495 and vowels == 26**2 - 21**2 and rounds_to(262495 / 456976, "0.574") and rounds_to((21 / 26) ** 4, "0.426") and fact(6) == 720 and len(set(itertools.permutations("PEPPER"))) == 60 and comb(6, 3) * 3 == 60, says="(a) 262,495. (b) 60.")
+    # 15: three sets of points
+    para = all(close(math.hypot(x, 2 + x * x / 8 - 4), 2 + x * x / 8) for x in (-9, -4, 0, 1.5, 4, 12))
+    ell = all(close(math.hypot(5 * math.cos(t) + 3, 4 * math.sin(t)) + math.hypot(5 * math.cos(t) - 3, 4 * math.sin(t)), 10) for t in (0, 0.4, 1.3, 2.2, 3.9, 5.5))
+    diff = max(abs(math.hypot(x + 3, y) - math.hypot(x - 3, y)) for x in range(-40, 41) for y in range(-40, 41))
+    a(15, para and ell and diff <= 6 + 1e-9 and 4 * 4 == 8 * (4 - 2) and close(math.hypot(4, 0), 4) and math.sqrt(25 - 9) == 4 and math.hypot(3, 4) == 5 and 9 - 25 < 0, says="(c) No points at all.")
+    # 16: the credit card
+    low = lambda k: 750 + 250 * 1.02**k
+    high = lambda k: 1250 - 250 * 1.02**k
+    bal, months, paid = 1000.0, 0, 0.0
+    while bal > 0:
+        bal *= 1.02
+        pay = min(25, bal)
+        bal, months, paid = bal - pay, months + 1, paid + pay
+    a(16, close(0.02 * 1000, 20) and close(15 / 0.02, 750) and close(low(1), 1005) and close(low(2), 1010.10) and rounds_to(low(12), "1067.06") and close(25 / 0.02, 1250) and close(high(1), 995) and rounds_to(ln(5), "1.6094") and rounds_to(ln(1.02), "0.0198") and rounds_to(ln(5) / ln(1.02), "81.3") and rounds_to(high(81), "6.76") and rounds_to(high(81) * 1.02, "6.90") and months == 82 and rounds_to(paid, "2031.90") and close(81 * 25 + 6.90, 2031.90) and 6.8 < 82 / 12 < 7, says="(a) Never: the debt grows. (b) After 82 months")
+    # 17: a sum that collapses
+    part = lambda m: sum(F(1, k * k - 1) for k in range(2, m + 1))
+    form = lambda m: F(1, 2) * (F(3, 2) - F(1, m) - F(1, m + 1))
+    a(17, all(part(m) == form(m) for m in range(2, 60)) and part(10) == F(36, 55) and rounds_to(36 / 55, "0.6545") and part(2) == F(1, 3) and part(3) == F(11, 24) and F(3, 4) - part(5000) < F(1, 4000), says="For $$n = 10$$ it is $$\\frac{36}{55}$$")
+    # 18: three towns
+    a(18, 12 + 7 == 19 and 12 - 7 == 5 and 12 - 7 < 12 < 12 + 7, says="(a) Between 5 km and 19 km.")
+    # 19: induction
+    a(19, all(3 * sum(k * (k + 1) for k in range(1, m + 1)) == m * (m + 1) * (m + 2) for m in range(1, 120)) and 2 + 6 + 12 == 20 and all((m + 1) * (m + 2) * (F(m, 3) + 1) == F((m + 1) * (m + 2) * (m + 3), 3) for m in range(1, 40)) and all(F(m * (m + 1) * (2 * m + 1), 6) + F(m * (m + 1), 2) == F(m * (m + 1) * (2 * m + 4), 6) == F(m * (m + 1) * (m + 2), 3) for m in range(1, 40)), says="Proved by induction")
+    # 20: loops
+    loops = lambda m: sum(1 for i in range(1, m + 1) for _j in range(i, m + 1))
+    a(20, loops(3) == 6 and loops(60) == 60 * 61 // 2 and 1000 * 1001 // 2 == 500500 and 2000 * 2001 // 2 == 2001000 and rounds_to(2001000 / 500500, "3.998") and comb(1000, 3) == 166167000 and round(1000**3 / 6) == 166666667 and rounds_to(100 * (166666667 / 166167000 - 1), "0.3"), says="(a) 500,500. (b) About four times. (c) 166,167,000")
+    # 21: a factor and two remainders
+    c21 = [4, -4, -1, 1]
+    big = [1, -3] + [0] * 48 + [1]
+    a(21, 8 + 4 * (-1) - 8 + 4 == 0 and _val(c21, 2) == 0 and _conv(_conv([-1, 1], [-2, 1]), [2, 1]) == c21 and _val(big, 1) == -1 and _val(big, -1) == 5 and 1 + 2 - 2 == 1 and 1 * 2 * (-2) == -4, says="(c) −1 and 5.")
+    # 22: between 2 and 3
+    terms = [F(comb(100, k), 100**k) for k in range(101)]
+    a(22, sum(terms) == F(101, 100) ** 100 and terms[0] + terms[1] + terms[2] == F(2495, 1000) and all(terms[k] <= F(1, fact(k)) <= F(1, 2 ** (k - 1)) for k in range(1, 101)) and 2 < 1.01**100 < 3 and rounds_to(1.01**100, "2.7048") and 1.01**100 < math.e, says="It is larger than 2 and smaller than 3.")
+    # 23: a rule that looks two steps back
+    seq = [2, 1]
+    while len(seq) < 30:
+        seq.append(seq[-1] + 6 * seq[-2])
+    ratios = [seq[k + 1] / seq[k] for k in range(5)]
+    a(23, seq[:6] == [2, 1, 13, 19, 97, 211] and all(seq[k] == 3**k + (-2) ** k for k in range(30)) and 3 * 3 == 3 + 6 and (-2) ** 2 == -2 + 6 and ratios[0] == 0.5 and ratios[1] == 13 and rounds_to(ratios[2], "1.46") and rounds_to(ratios[3], "5.1") and rounds_to(ratios[4], "2.18") and rounds_to(seq[29] / seq[28], "3.000"), says="(b) $$a_n = 3^n + (-2)^n$$")
+    # 24: counted once for each woman
+    people = ["w"] * 6 + ["m"] * 5
+    good = [c for c in itertools.combinations(range(11), 4) if any(people[i] == "w" for i in c)]
+    by_women = [sum(1 for c in good if sum(people[i] == "w" for i in c) == k) for k in (1, 2, 3, 4)]
+    a(24, comb(11, 4) == 330 and comb(5, 4) == 5 and len(good) == 325 and by_women == [60, 150, 100, 15] and 6 * comb(10, 3) == 720 and 60 + 300 + 300 + 60 == 720, says="325 committees.")

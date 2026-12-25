@@ -10,7 +10,7 @@ prereqs:
   - /math/functions/transformations/
   - /math/advanced-algebra/inequalities-as-tools/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/mixed-practice/
 ---
 
 ## The problem
