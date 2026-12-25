@@ -45,3 +45,48 @@ def _(a):
     a(13, L == 20 and (50 - L) ** 2 == (80 - L) * (35 - L) and F(50 - L, 80 - L) == F(1, 2) and 20 + 7.5 == 27.5 and 20 + 3.75 == 23.75 and F(50, 80) == F(5, 8) and F(50 - 40, 80 - 40) == F(1, 4), says="27.5 and 23.75")
     a("paper", rounds_to(100 * 0.5**5, "3.1") and rounds_to(100 * 0.5**10, "0.098") and rounds_to(600 / 55.6, "10.8") and rounds_to(100 * 0.5 ** (600 / 55.6), "0.056") and rounds_to(0.5**10 / 0.5 ** (600 / 55.6), "1.7") and abs(60 / 55.6 - 1) < 0.08, says="0.056")
     a("task", close(F(90 * 648, 10) - 76 * 76, F(56)) and (90 * 64.8 - 76 * 76) / (90 + 64.8 - 152) - 20 < 1e-9, says="r_0 + r_2 - 2\\,r_1")
+
+
+@page(S + "the-number-e/")
+def _(a):
+    e = math.e
+    exp = math.exp
+    year = 365 * 24 * 3600
+    bal = [10000 * 1.12, 10000 * 1.01**12, 10000 * (1 + 0.12 / 365) ** 365, 10000 * (1 + 0.12 / year) ** year]
+    a("banks", year == 31536000 and [round(b, 2) for b in bal] == [11200.00, 11268.25, 11274.75, 11274.97] and rounds_to(bal[1] - bal[0], "68.25") and rounds_to(bal[2] - bal[1], "6.50") and round(bal[3] - bal[2], 2) == 0.22 and year / 365 == 86400 and rounds_to(10000 * exp(0.12), "11274.97"), says="11,274.97")
+    comp = lambda n: (1 + 1 / n) ** n  # noqa: E731
+    a("table n", [round(comp(n), 5) for n in (2, 4, 12, 52, 365, 8760, 10**6)] == [2.25, 2.44141, 2.61304, 2.6926, 2.71457, 2.71813, 2.71828], says="| 2 | 2.25 | 2.44141 | 2.61304 | 2.69260 | 2.71457 | 2.71813 | 2.71828 |")
+    lay = lambda x, count: sum(x**k / math.factorial(k) for k in range(count))  # noqa: E731
+    a("layers", [round(lay(1, c), 5) for c in range(2, 9)] == [2, 2.5, 2.66667, 2.70833, 2.71667, 2.71806, 2.71825] and [math.factorial(k) for k in range(2, 7)] == [2, 6, 24, 120, 720], says="| 2 | 2.5 | 2.66667 | 2.70833 | 2.71667 | 2.71806 | 2.71825 |")
+    a("rate 5%", [round((1 + 0.05 / n) ** n, 6) for n in (4, 12, 365)] == [1.050945, 1.051162, 1.051267] and rounds_to(exp(0.05), "1.051271") and rounds_to(exp(0.12), "1.127497"), says="1.051271")
+    ks = (-1, -0.5, -0.1, -0.05, 0.01, 0.05, 0.1, 0.5, 1)
+    a("table k", [round(exp(k), 4) for k in ks] == [0.3679, 0.6065, 0.9048, 0.9512, 1.0101, 1.0513, 1.1052, 1.6487, 2.7183] and [round(100 * (exp(k) - 1), 1) for k in ks] == [-63.2, -39.3, -9.5, -4.9, 1.0, 5.1, 10.5, 64.9, 171.8], says="| Factor per step, $$b = e^k$$ | 0.3679 | 0.6065 | 0.9048 | 0.9512 | 1.0101 | 1.0513 | 1.1052 | 1.6487 | 2.7183 |")
+    a("iodine", rounds_to(0.5 ** (1 / 8), "0.9170") and rounds_to(exp(-0.0866), "0.9170") and rounds_to(100 * (1 - 0.5 ** (1 / 8)), "8.30") and rounds_to(0.693 / 8, "0.0866") and rounds_to(1 / 0.0866, "11.5"), says="8.30%")
+    sc = lambda b, h: (b**h - 1) / h  # noqa: E731
+    a("slopes", [[round(sc(b, h), 4) for h in (0.1, 0.01, 0.001)] for b in (2, e, 3)] == [[0.7177, 0.6956, 0.6934], [1.0517, 1.005, 1.0005], [1.1612, 1.1047, 1.0992]], says="| for $$b = e$$ | 1.0517 | 1.0050 | 1.0005 |")
+    xs = (-1, -0.1, 0.01, 0.05, 0.1, 0.5, 1)
+    a("small x", [round(exp(x), 5) for x in (0.01, 0.05, 0.1)] == [1.01005, 1.05127, 1.10517] and [round(1 + x + x * x / 2, 5) for x in xs] == [0.5, 0.905, 1.01005, 1.05125, 1.105, 1.625, 2.5] and all(exp(x) >= 1 + x for x in xs), says="| $$1 + x + \\tfrac{x^2}{2}$$ | 0.5 | 0.905 | 1.01005 | 1.05125 | 1.105 | 1.625 | 2.5 |")
+    a("tau table", [round(100 * exp(-k), 1) for k in (1, 2, 3, 4)] == [36.8, 13.5, 5.0, 1.8] and rounds_to(100 * exp(-5), "0.67"), says="| 36.8% | 13.5% | 5.0% | 1.8% | 0.67% |")
+    a("0.693", rounds_to(exp(0.69), "1.994") and rounds_to(exp(0.70), "2.014") and rounds_to(exp(0.693), "2.000") and rounds_to(math.log(2), "0.693"), says="e^{0.693} \\approx 2")
+    a("chance", rounds_to(1 / e, "0.368") and abs(0.99**100 - 1 / e) < 0.002 and abs((1 - 1e-6) ** 1e6 - 1 / e) < 1e-6, says="37%")
+    a("example 1", rounds_to(1.04**10, "1.48024") and rounds_to(5000 * 1.04**10, "7401.22") and rounds_to((1 + 0.04 / 12) ** 120, "1.49083") and rounds_to(5000 * (1 + 0.04 / 12) ** 120, "7454.16") and rounds_to(lay(0.4, 6), "1.491819") and rounds_to(exp(0.4), "1.491825") and rounds_to(5000 * exp(0.4), "7459.12") and [round(0.4**k / math.factorial(k), 6) for k in (3, 4, 5)] == [0.010667, 0.001067, 0.000085] and round(7454.16 - 7401.22, 2) == 52.94 and round(7459.12 - 7454.16, 2) == 4.96, says="7,459.12")
+    a("example 2", rounds_to(0.0866**2 / 2, "0.00375") and rounds_to(1 - 0.0866 + 0.0866**2 / 2, "0.91715") and rounds_to(exp(-0.0866), "0.91704") and rounds_to(0.693 / 0.0866, "8.0") and rounds_to(0.0866 / 24, "0.00361") and rounds_to(100 * (1 - exp(-0.0866 / 24)), "0.36") and rounds_to(100 * (1 - exp(-0.866)), "57.9") and rounds_to(0.917**8, "0.500"), says="57.9%")
+    V = lambda t: 12 * exp(-t / 2)  # noqa: E731
+    a("example 3", [round(V(t), 2) for t in (0.1, 1, 2, 4)] == [11.41, 7.28, 4.41, 1.62] and [12 - 6 * t for t in (0.1, 1, 2, 4)] == [11.4, 6, 0, -12] and rounds_to(exp(4), "54.6") and rounds_to(exp(5), "148.4") and rounds_to(exp(4.8), "121.5") and rounds_to(12 * exp(-4.8), "0.099") and rounds_to(7.28 - 6, "1.3"), says="9.6 seconds")
+
+    a(1, F(3, 2) ** 2 == F(9, 4) and F(4, 3) ** 3 == F(64, 27) and F(5, 4) ** 4 == F(625, 256) and rounds_to(64 / 27, "2.370") and rounds_to(625 / 256, "2.441") and 0.89 < (625 / 256) / e < 0.91, says="\\tfrac{625}{256}")
+    a(2, rounds_to(2.718**2, "7.39") and rounds_to(1 / 2.718, "0.368") and rounds_to(math.sqrt(2.718), "1.65") and rounds_to(1 / 7.39, "0.135") and rounds_to(0.368 * 1.65**2, "1.00"), says="7.39, 0.368, 1.65, 1, 7.39 and 0.135")
+    a(3, close(exp(2 * 1.3) * exp(3 * 1.3), exp(5 * 1.3)) and close(exp(1.3) / exp(-1.3), exp(2.6)) and close(math.sqrt(exp(6 * 1.3)), exp(3 * 1.3)) and exp(0) + exp(0) == 2, says="$$e^{5x}$$, $$e^{2x}$$, $$e^{2x}$$, $$e^x$$, $$e^{3x}$$, and false")
+    a(4, [round(exp(x), 5) for x in (0.02, -0.03, 0.1, 0.5)] == [1.0202, 0.97045, 1.10517, 1.64872] and [round(1 + x + x * x / 2, 5) for x in (0.02, -0.03, 0.1, 0.5)] == [1.0202, 0.97045, 1.105, 1.625] and [sig(exp(x), 3) for x in (0.02, -0.03, 0.1, 0.5)] == [1.02, 0.970, 1.11, 1.65] and rounds_to(exp(0.1) - 1.1, "0.0052") and rounds_to(exp(0.5) - 1.5, "0.149"), says="| $$e^{0.5}$$ | 1.5 | 1.625 | 1.64872 |")
+    a(5, rounds_to(exp(0.3), "1.350") and rounds_to(0.693 / 0.3, "2.31") and rounds_to(exp(-0.5), "0.6065") and rounds_to(0.693 * 2, "1.39") and rounds_to(exp(0.3 * 2.31), "2.00"), says="doubles every 2.31 units")
+    a(6, rounds_to(1.06**5, "1.33823") and rounds_to(2000 * 1.06**5, "2676.45") and rounds_to(1.005**60, "1.34885") and rounds_to(2000 * 1.005**60, "2697.70") and rounds_to(exp(0.3), "1.34986") and rounds_to(2000 * exp(0.3), "2699.72") and rounds_to(exp(0.06), "1.0618") and round(2699.72 - 2697.70, 2) == 2.02 and round(2697.70 - 2676.45, 2) == 21.25, says="2,676.45, 2,697.70 and 2,699.72")
+    a(7, rounds_to(exp(-0.2), "0.819") and rounds_to(exp(-2), "0.135") and rounds_to(exp(-4), "0.0183") and rounds_to(exp(-5), "0.0067") and rounds_to(exp(-4.6), "0.01005") and close(4.6 / 0.2, 23) and rounds_to(100 * exp(-1.2), "30"), says="about 23 m")
+    lam = 0.693 / 30.1
+    a(8, rounds_to(lam, "0.0230") and rounds_to(30.1 / 0.693, "43.4") and rounds_to(1 - 0.023 + 0.023**2 / 2, "0.9773") and rounds_to(100 * (1 - exp(-lam)), "2.28") and rounds_to(lam * 40, "0.921") and rounds_to(exp(-0.921), "0.398") and rounds_to(40 / 30.1, "1.33") and rounds_to(0.5 ** (40 / 30.1), "0.398"), says="about 40% is still there")
+    a(9, rounds_to((1 - 1 / 365) ** 365, "0.3674") and rounds_to(1 / e, "0.3679") and rounds_to(0.999**1000, "0.3677") and round(1000 * 0.999**1000) == 368 and round(100 * (1 - (1 - 1 / 365) ** 365)) == 63, says="about 368 empty slots")
+    a(10, rounds_to(100 * exp(-1), "36.8") and rounds_to(100 * exp(-2), "13.5") and rounds_to(0.693 * 4, "2.8") and close(4.6 * 4, 18.4) and exp(-4.6) < 0.0101 and rounds_to(100 * exp(-5), "0.67"), says="2.8 s")
+    a(11, 0.5**2 == 0.25 and rounds_to(0.9**10, "0.3487") and rounds_to(0.99**100, "0.3660") and all(1 - F(1, n) == 1 / (1 + F(1, n - 1)) for n in range(2, 60)) and rounds_to((1 + 1 / 99) ** 100, "2.732") and rounds_to(1 / 2.732, "0.3660"), says="0.25, 0.3487 and 0.3660")
+    a(12, rounds_to(2**0.001, "1.000693387") and rounds_to(3**0.001, "1.001099216") and rounds_to(2**3.001, "8.005547100") and rounds_to(0.000693387 / 0.001, "0.6934") and rounds_to(0.001099216 / 0.001, "1.0992") and rounds_to(0.6934 * 8, "5.55") and rounds_to((8.005547100 - 8) / 0.001, "5.5471") and rounds_to(exp(0.693), "2.000") and rounds_to(exp(1.0986), "3.000"), says="0.693 and 1.099")
+    a(13, close(0.03 - 0.03**2 / 2, 0.02955) and close(0.07 - 0.07**2 / 2, 0.06755) and rounds_to(0.693 / 0.06755, "10.26") and rounds_to(math.log(2) / math.log(1.07), "10.24") and rounds_to(math.log(1.5), "0.405") and rounds_to(0.4**3 / 6, "0.011") and rounds_to(1 + 0.02955 + 0.02955**2 / 2, "1.029987") and rounds_to(exp(0.02955), "1.029991") and rounds_to(math.log(1.03), "0.0296") and rounds_to(math.log(1.07), "0.0677"), says="10.26 years")
+    soft = lambda zs, T: [exp(z / T) / sum(exp(w / T) for w in zs) for z in zs]  # noqa: E731
+    a("paper", [round(q, 3) for q in soft((2, 1, 0), 1)] == [0.665, 0.245, 0.09] and [round(q, 3) for q in soft((2, 1, 0), 2)] == [0.506, 0.307, 0.186] and rounds_to(e**2 + e + 1, "11.107") and rounds_to(e + exp(0.5) + 1, "5.367") and rounds_to(exp(0.5), "1.649") and 21000 < exp(10) < 23000, says="0.506,\\ 0.307,\\ 0.186")

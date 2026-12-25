@@ -140,3 +140,117 @@ def _():
     ax.label(60, 90 * (76 / 90) ** 12, "the readings shrink: 12", "warn", 12.5, anchor="end", dx=-6, dy=16)
     ax.label(60, 20 + 70 * 0.8**12, "the gap to the room shrinks: 25", "path", 12.5, anchor="end", dx=-6, dy=-22)
     return f
+
+
+# -- 4.2 the number e -----------------------------------------------------------
+
+
+def _steps(ax, parts, colour, width=1.8):
+    """The balance of one unit at 100% a year, paid in `parts` equal parts."""
+    value = 1.0
+    for i in range(parts):
+        t0, t1 = i / parts, (i + 1) / parts
+        ax.seg(t0, value, t1, value, colour, width)
+        new = value * (1 + 1 / parts)
+        ax.seg(t1, value, t1, new, colour, width)
+        value = new
+    return value
+
+
+@figure("e-compounding")
+def _():
+    f = Fig(660, 340, "The balance of an account over one year at 100 percent interest. Paid once, the balance stays at 1 and jumps to 2 at the end. Paid twice it reaches 2.25, paid four times 2.44, paid twelve times 2.61. A smooth curve lies above all the staircases and ends at 2.718.")
+    ax = Axes(f, (70, 24, 540, 268), (0, 1.5), (0.9, 2.85), grid=(0.25, 0.25), ticks=(0.25, 0.5), xname="", yname="")
+    f.text(430, 322, "years", "ink", 12.5, "end")
+    for parts, col in ((1, "muted"), (2, "compare"), (4, "done"), (12, "new")):
+        _steps(ax, parts, col)
+    ax.plot(lambda t: math.exp(t), "path", 2.8, domain=(0, 1))
+    for v, lab, col, dy in ((2, "once: 2", "muted", 4), (2.25, "twice: 2.25", "compare", 4), (2.4414, "4 times: 2.44", "done", 5), (2.613, "12 times: 2.61", "new", 2), (math.e, "without a pause: 2.718", "path", -2)):
+        ax.dot(1, v, col)
+        ax.label(1, v, lab, col, 12.5, anchor="start", dx=12, dy=dy)
+    return f
+
+
+@figure("e-limit")
+def _():
+    f = Fig(660, 300, "The value of one unit after a year at 100 percent, for interest paid 1, 2, 4, 12, 52, 365 and 8,760 times a year: 2, 2.25, 2.441, 2.613, 2.693, 2.7146 and 2.7181. The points rise ever more slowly towards a dashed line at 2.71828, the number e.")
+    data = ((1, "yearly", 2.0, "2"), (2, "", 2.25, "2.25"), (4, "quarterly", 2.44141, "2.441"), (12, "monthly", 2.61304, "2.613"), (52, "weekly", 2.6926, "2.693"), (365, "daily", 2.71457, "2.7146"), (8760, "hourly", 2.71813, "2.7181"))
+    y = lambda v: 232 - (v - 1.9) / 0.9 * 190  # noqa: E731
+    f.line(50, 232, 630, 232, "ink", 1.5)
+    f.line(50, y(math.e), 630, y(math.e), "warn", 1.6, dash=True)
+    f.text(56, y(math.e) - 9, "*e* = 2.71828…", "warn", 13, "start", bold=True)
+    pts = []
+    for i, (nn, name, v, lab) in enumerate(data):
+        x = 90 + i * 82
+        pts.append((x, y(v)))
+        f.line(x, 232, x, y(v), "muted", 1.2, dash=True)
+        f.text(x, 252, f"{nn:,}", "ink", 13, bold=True)
+        f.text(x, 270, name, "muted", 12)
+        f.text(x + (0 if i < 5 else 0), y(v) + (22 if i >= 4 else -12), lab, "path", 12.5)
+    f.poly(pts, "path", width=1.6)
+    for x, yy in pts:
+        f.dot(x, yy, "path")
+    f.text(50, 292, "times a year that interest is paid", "muted", 12.5, "start")
+    return f
+
+
+@figure("e-layers")
+def _():
+    f = Fig(660, 190, "A bar of total length 2.718 cut into pieces of length 1, 1, one half, one sixth, one twenty-fourth and a sliver. The pieces are named: the deposit, its interest, interest on the interest, and interest on that. A scale below runs from 0 to 3 with a mark at e.")
+    x0, u, y, h = 40, 196, 62, 40
+    parts = ((1, "path", "1"), (1, "done", "1"), (0.5, "compare", "1/2"), (1 / 6, "new", "1/6"), (1 / 24, "warn", ""), (math.e - 2.5 - 1 / 6 - 1 / 24, "muted", ""))
+    x = x0
+    for w, col, lab in parts:
+        f.rect(x, y, w * u, h, col, fill=col, width=1)
+        if lab:
+            f.text(x + w * u / 2, y + 26, lab, "ink", 14, bold=True)
+        x += w * u
+    f.text(x0 + 0.5 * u, y - 12, "the deposit", "path", 12.5)
+    f.text(x0 + 1.5 * u, y - 12, "its interest", "done", 12.5)
+    f.text(x0 + 2.25 * u, y - 28, "interest on", "compare", 12.5)
+    f.text(x0 + 2.25 * u, y - 12, "the interest", "compare", 12.5)
+    f.text(652, y - 44, "and on that:", "new", 12.5, "end")
+    f.text(652, y - 28, "1/24, 1/120, …", "new", 12.5, "end")
+    f.line(x0 + 2.62 * u, y - 4, x0 + 2.72 * u, y - 24, "new", 1.2)
+    ys = y + h + 26
+    f.line(x0, ys, x0 + 3.05 * u, ys, "ink", 1.5, arrow=True)
+    for v, lab in ((0, "0"), (1, "1"), (2, "2"), (2.5, "2.5"), (3, "3")):
+        f.line(x0 + v * u, ys - 5, x0 + v * u, ys + 5, "ink", 1.5)
+        f.text(x0 + v * u, ys + 22, lab, "muted", 12.5)
+    f.line(x0 + math.e * u, y + h, x0 + math.e * u, ys + 8, "warn", 1.6, dash=True)
+    f.text(x0 + math.e * u, ys + 40, "*e*", "warn", 14, bold=True)
+    return f
+
+
+@figure("e-slopes")
+def _():
+    f = Fig(660, 340, "Three exponential curves through the point 0, 1, for the bases 2, e and 3, and the straight line 1 plus x through the same point. The curve for base e touches the line at that point. The curve for base 2 crosses it less steeply, and the curve for base 3 more steeply.")
+    ax = Axes(f, (70, 24, 540, 270), (-1.6, 1.6), (0, 4.2), grid=(0.5, 0.5), ticks=(0.5, 1), xname="*x*", yname="")
+    ax.seg(-1, 0, 1.6, 2.6, "ink", 1.5, dash=True)
+    ax.plot(lambda x: 2**x, "done", 2.0)
+    ax.plot(lambda x: 3**x, "compare", 2.0)
+    ax.plot(lambda x: math.exp(x), "path", 3.0)
+    ax.dot(0, 1, "ink")
+    ax.label(1.25, 3**1.25, "base 3", "compare", 13, anchor="end", dx=-10, dy=0)
+    ax.label(1.36, math.exp(1.36), "base *e*", "path", 13, anchor="start", dx=8, dy=6, bold=True)
+    ax.label(-1.55, 2**-1.55, "base 2", "done", 13, anchor="start", dx=0, dy=-10)
+    ax.label(-0.6, 0.1, "the line 1 + *x*", "ink", 12.5, anchor="start")
+    ax.label(0, 1, "all pass through (0, 1)", "muted", 12.5, anchor="end", dx=-16, dy=-24)
+    return f
+
+
+@figure("e-capacitor")
+def _():
+    f = Fig(660, 290, "The voltage of a capacitor against time. A curve starts at 12 volts and falls ever more slowly: 4.4 volts after 2 seconds, 1.6 after 4 seconds, and almost nothing after 10 seconds. A dashed straight line starts with the same slope, reaches 0 after 2 seconds and goes on below the axis.")
+    ax = Axes(f, (70, 28, 540, 240), (0, 10.6), (-3, 13), grid=(1, 1), ticks=(2, 4), xname="", yname="")
+    f.text(610, 258, "seconds", "ink", 12.5, "end")
+    f.text(82, 16, "volts", "ink", 12.5, "start")
+    ax.seg(0, 12, 2.5, -3, "warn", 1.8, dash=True)
+    ax.plot(lambda t: 12 * math.exp(-t / 2), "path", 2.8, domain=(0, 10.6))
+    for t in (2, 4, 10):
+        ax.dot(t, 12 * math.exp(-t / 2), "path")
+    ax.label(2, 12 * math.exp(-1), "after 2 s: 4.4 V, 36.8%", "path", 12.5, anchor="start", dx=10, dy=-6)
+    ax.label(4, 12 * math.exp(-2), "after 4 s: 1.6 V", "path", 12.5, anchor="start", dx=8, dy=-10)
+    ax.label(10, 12 * math.exp(-5), "after 10 s: 0.08 V", "path", 12.5, anchor="end", dx=6, dy=-12)
+    ax.label(2.4, -2.2, "the line 12 − 6*t*", "warn", 12.5, anchor="start", dx=10, dy=4)
+    return f

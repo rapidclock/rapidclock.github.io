@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/functions/choosing-a-function/
 next:
-  - /math/exponentials-and-logarithms/
+  - /math/exponentials-and-logarithms/the-number-e/
 ---
 
 ## The problem
@@ -671,7 +671,7 @@ Read it with this lesson.
 - **"after an interval of"** does not say from when. It does not need to. The readings fell by the same factor in every equal interval, so any moment can serve as the start. This is the property of Step 6.
 - The measurement did not need the amount of gas in the vessel, which nobody could have weighed. A half-life can be read from the ratio of two readings alone. That is why it became the fingerprint by which radioactive substances were told apart.
 
-Rutherford wrote the law with the number e, as physicists still do. The next lesson is about that number.
+Rutherford wrote the law with the number e, as physicists still do. [The next lesson](/math/exponentials-and-logarithms/the-number-e/) is about that number.
 
 <details class="check" markdown="1">
 <summary>Work it: with a half-life of one minute, what share of the intensity is left after 2, 3, 5 and 10 minutes? Today's value of the half-life is 55.6 seconds. What does that change after 10 minutes?</summary>

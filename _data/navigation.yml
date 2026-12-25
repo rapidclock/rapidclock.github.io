@@ -923,6 +923,8 @@
     children:
     - title: Exponential Growth and Decay
       url: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+    - title: The Number e
+      url: /math/exponentials-and-logarithms/the-number-e/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
