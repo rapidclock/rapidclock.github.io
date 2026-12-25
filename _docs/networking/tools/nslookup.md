@@ -116,7 +116,7 @@ The last line is the emergency solution, and quite a good one: ping looks for na
 | `** server can't find X: SERVFAIL` | The server could not find out | [dig](/networking/tools/dig/), and ask another server |
 | `** server can't find X: REFUSED` | This server does not work for you | Ask the right one |
 | `connection timed out; no servers could be reached` | No way to the server | The address in the first line: is it right? Can it be reached? |
-| `*** Can't find X: No answer` | The name exists, but not with this kind of record | Another `-type` |
+| `*** Can't find X: No answer` | The name exists, but not with this kind of record. (Try it: `nslookup -type=txt web.harbor.example`) | Another `-type` |
 | `Non-authoritative answer` | Normal | Nothing |
 
 ## What people get wrong

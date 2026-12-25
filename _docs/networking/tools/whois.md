@@ -109,7 +109,7 @@ There are four things worth reading:
 
 Who owns it is usually not shown any more, for reasons of privacy.
 
-Domains run out more often than you might think. The credit card has expired, and the reminders go to somebody who left the company. The signs: from one minute to the next **everything** is gone, web, mail, and all names. `dig` says `NXDOMAIN`. All your servers are running, and nobody has changed anything. Put this date into your monitoring, next to the certificates.
+Domains run out more often than you might think. The credit card has expired, and the reminders go to somebody who left the company. The signs: from one minute to the next **everything** is gone, web, mail, and all names. `dig` says `NXDOMAIN`, as if the name had never existed. (On the page about [DNS](/networking/services/dns/) you can practise a relative of this fault in the lab. There, the level above still knows the domain, but it points to a server that doesn't exist.) All your servers are running, and nobody has changed anything. Put this date into your monitoring, next to the certificates.
 
 ### Level 4: The successor
 

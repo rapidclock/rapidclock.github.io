@@ -2,7 +2,7 @@
 title: "Attacks and defences"
 description: The network believes what it is told. Which lies work, how you notice them, and what stops them.
 level: Advanced
-time: 30 min
+time: 65 min
 prereqs:
   - /networking/link/arp/
   - /networking/transport/tcp-connections/
@@ -113,15 +113,16 @@ If you have time for only one thing, take the last one. Many break-ins go unnoti
 
 All of this happens in the [lab](/networking/foundations/the-lab/), on machines that belong to us. **Never try this in a network that is not yours. In most countries it is a crime**, and even a harmless scan may be against the rules of your employer.
 
+You see the attacks themselves only as recordings. The attacker's commands are left out on purpose, because you do not need them to defend a network. What you do need is here in full: the commands of the *defender*, and for each alarm and each lock a harmless way to test it in the lab. **A lock that nobody has ever tried is only a hope.**
+
 ### The stranger in between
 
-The laptop knows its colleague `desk` and its router:
+The laptop knows its router, whose hardware address ends in :01, and its colleague `desk`, ending in :30:
 
 ```text
 laptop$ ip neigh
+192.168.10.1 dev eth0 lladdr 02:00:00:00:10:01 REACHABLE
 192.168.10.30 dev eth0 lladdr 02:00:00:00:10:30 REACHABLE
-192.168.10.1 dev eth0 lladdr 02:00:00:00:10:30 REACHABLE
-fe80::ff:fe00:1001 dev eth0 lladdr 02:00:00:00:10:01 router STALE
 ```
 
 A few seconds later, on the laptop's cable:
@@ -152,19 +153,87 @@ traceroute to 192.0.2.80 (192.0.2.80), 30 hops max, 60 byte packets
  5  192.0.2.80  29.037 ms
 ```
 
-The web page opens as always. On `desk`, meanwhile, every packet runs past in plain sight. A small program called `arpwatch` would have reported it after one second:
+The web page opens as always. On `desk`, meanwhile, every packet runs past in plain sight.
+
+**The defender's work: notice it.** A small program, `arpwatch`, remembers who has which address, and reports every change. It is made for a server that runs all the time, one in each network. Start it on the laptop, in a shell of its own (`sudo ./netlab.sh shell laptop`):
+
+```bash
+sudo apt install arpwatch
+touch arp.dat
+arpwatch -d -N -i eth0 -f arp.dat
+```
+
+(`-d` prints the reports instead of sending them by mail, `-N` leaves out remarks about unusual networks, and `-f` names its notebook.)
+
+How do you test an alarm without an attacker? With an honest change that looks the same. The router gets a new network card:
 
 ```text
+gw$ ip link set eth0 address 02:00:00:00:10:77
+laptop, in the shell with arpwatch:
 Subject: changed ethernet address (gw.harbor.internal) eth0
           ip address: 192.168.10.1
-    ethernet address: 02:00:00:00:10:30
+    ethernet address: 02:00:00:00:10:77
 old ethernet address: 02:00:00:00:10:01
-               delta: 1 second
+               delta: 3 seconds
 ```
+
+It works. And you learn what this alarm *cannot* do: **it cannot tell a thief from an electrician.** A new router, a spare that has [taken over](/networking/design/topologies/), and a stranger in between all look like this. So the next question is always the same: *where* is this hardware address? The switch knows. In the recording of the attack, the address ended in :30:
+
+```text
+sw1$ bridge fdb show br br0 | grep 02:00:00:00:10:30
+02:00:00:00:10:30 dev desk master br0
+```
+
+Behind the port `desk`, and the router is not there. Now you do not have a riddle any more. You have a socket in the wall, and you can walk to it. (Put the card back: `run gw ip link set eth0 address 02:00:00:00:10:01`.)
+
+**Block it.** Let us use an accident for the test. It happens in every office at some time: somebody plugs in a device whose fixed address is the router's.
+
+```text
+desk$ ip address add 192.168.10.1/24 dev eth0
+laptop$ arping -c 1 -I eth0 192.168.10.1
+ARPING 192.168.10.1 from 192.168.10.20 eth0
+Unicast reply from 192.168.10.1 [02:00:00:00:10:01]  2.196ms
+Unicast reply from 192.168.10.1 [02:00:00:00:10:30]  3.499ms
+Sent 1 probes (1 broadcast(s))
+Received 2 response(s)
+```
+
+Two answers. Which one the laptop believes is a race between them, every time anew. The switch can end it, because it is the only one who knows *where* an answer comes from. One rule: "I am 192.168.10.1" may only be said on the port `gw`. (This rule and `arpwatch` know only ARP, so only IPv4. In IPv6, the same lie is told with other messages, those of [Neighbor Discovery](/networking/ip/ipv6-addresses/). Close that door too, or the first one is no use. On bought switches the settings are called *RA guard*, against a false router, and *IPv6 snooping* or *ND inspection*, against a false neighbour.)
+
+```text
+sw1$ nft add table bridge guard
+sw1$ nft add chain bridge guard forward '{ type filter hook forward priority 0; }'
+sw1$ nft add rule bridge guard forward iifname != gw arp saddr ip 192.168.10.1 counter drop
+laptop$ arping -c 1 -I eth0 192.168.10.1
+ARPING 192.168.10.1 from 192.168.10.20 eth0
+Unicast reply from 192.168.10.1 [02:00:00:00:10:01]  1.738ms
+Sent 1 probes (1 broadcast(s))
+Received 1 response(s)
+sw1$ nft list table bridge guard
+table bridge guard {
+	chain forward {
+		type filter hook forward priority 0; policy accept;
+		iifname != "gw" arp saddr ip 192.168.10.1 counter packets 2 bytes 56 drop
+	}
+}
+```
+
+One answer, and two lies in the bin. This is dynamic ARP inspection by hand. On a switch that you buy, it is a checkbox, and the switch fills in the list by itself from what it has seen of [DHCP](/networking/services/dhcp/). (Tidy up: `run desk ip address del 192.168.10.1/24 dev eth0`, and `run sw1 nft delete table bridge guard`.)
+
+**No switch that can do it?** Then a single important machine can be told the truth, once and for all:
+
+```text
+laptop$ ip neigh replace 192.168.10.1 lladdr 02:00:00:00:10:01 dev eth0 nud permanent
+gw$ ip link set eth0 address 02:00:00:00:10:77      # the honest new card again
+laptop$ ping -c 2 -W 1 192.168.10.1
+2 packets transmitted, 0 received, 100% packet loss, time 1033ms
+```
+
+It believes nobody now, not even the electrician. Every lock has such a price. A permanent entry fits a server that is looked after. It does not fit two hundred laptops. (`run laptop ip neigh del 192.168.10.1 dev eth0`, and the old address for the router's card, as above.)
 
 ### The scan
 
-`desk` tries the first thousand ports of our web server:
+A scan of your own machines is a tool of the defender, and [nmap](/networking/tools/nmap/) has its own page. `desk` tries the first thousand ports of our web server:
 
 ```text
 desk$ nmap -n -Pn -sS -p 1-1000 192.0.2.80
@@ -189,28 +258,77 @@ web$ tcpdump -n -i eth0 'tcp[13] == 2'
 23:46:26.185605 IP 203.0.113.2.49603 > 192.0.2.80.139: Flags [S], seq 137874254, win 1024
 ```
 
-No person does this: one sender, one source port, always the same sequence number, and a different door every time. An nftables rule can recognise this. It remembers each address that sends more than 20 SYNs per second:
+(Byte 13 of a TCP header holds the flags, and the value 2 means SYN and nothing else. So the filter shows only the first packets of new connections.) No person does this: one sender, one source port, always the same sequence number, and a different door every time.
+
+**The defender's work: notice it.** [nftables](/networking/machines/firewalls/) can keep a small meter for each caller, and write down everybody who knocks more than 20 times a second. Save this as `watch.nft`, and load it on the web server with `run web nft -f watch.nft`:
 
 ```text
-web$ nft list table inet watch
 table inet watch {
-	set knockers {
-		type ipv4_addr
-		size 65535
-		flags dynamic,timeout
-		timeout 10m
-		elements = { 203.0.113.2 limit rate over 20/second burst 30 packets timeout 10m expires 9m57s608ms }
-	}
-
-	chain in {
-		type filter hook input priority filter - 10; policy accept;
-		tcp flags syn / syn,ack ct state new update @knockers { ip saddr limit rate over 20/second burst 30 packets } log prefix "scan? " counter packets 956 bytes 42064
-	}
+  set meters   { type ipv4_addr; size 65535; flags dynamic,timeout; timeout 1m; }
+  set scanners { type ipv4_addr; size 65535; flags dynamic,timeout; timeout 10m; }
+  chain in {
+    type filter hook input priority filter - 10;
+    tcp flags syn / syn,ack ct state new \
+      update @meters { ip saddr limit rate over 20/second burst 30 packets } \
+      add @scanners { ip saddr } counter
+  }
 }
-### SYN flood
 ```
 
-956 packets have been noticed. But be careful with *blocking* automatically: senders can be faked. Whoever sends you SYNs in the name of your most important customer has you block them yourself.
+Then an ordinary visitor comes, and after them the scan:
+
+```text
+desk$ curl -s -o /dev/null http://192.0.2.80/
+web$ nft list set inet watch scanners
+table inet watch {
+	set scanners {
+		type ipv4_addr
+	}
+}
+desk$ nmap -n -Pn -sS -p 1-1000 192.0.2.80 > /dev/null
+web$ nft list set inet watch scanners
+table inet watch {
+	set scanners {
+		type ipv4_addr
+		elements = { 203.0.113.2 timeout 10m expires 9m59s202ms }
+	}
+}
+web$ nft list chain inet watch in | grep -o 'counter.*'
+counter packets 956 bytes 42064
+```
+
+(The set prints more lines, such as its size and its timeout. They are left out here.) The visitor is not on the list, and the scanner is. 956 of the 1,000 knocks were too many. (`run web nft delete table inet watch` takes it away again.)
+
+**Should the rule also block?** It is tempting: `add @scanners`, and one line below, `ip saddr @scanners drop`. Look first at *who* is on the list. 203.0.113.2 is not `desk`. It is the one address behind which the whole office sits. This is what the laptop would see, and it has done nothing:
+
+```text
+web$ nft add table inet block
+web$ nft add chain inet block in '{ type filter hook input priority 0; }'
+web$ nft add rule inet block in ip saddr 203.0.113.2 counter drop
+laptop$ curl -4 -sS -m 3 http://web.harbor.example/
+curl: (28) Connection timed out after 3003 milliseconds
+laptop$ curl -6 -sS -m 3 http://web.harbor.example/
+<h1>Harbor</h1>
+```
+
+All colleagues locked out, and over IPv6 the door still stands open. (`run web nft delete table inet block` lets them in again.) There is a second trap. Senders can be faked. Whoever sends you SYNs in the name of your most important customer has you block them yourself. So: write down automatically, block for a short time only, and never the ones you cannot do without.
+
+**The real answer to a scan** is that there is nothing to find. Look at each of your own machines from the place where the strangers are: the internet, the guests' Wi-Fi, or, as here, any desk in the office:
+
+```text
+desk$ nmap -n -p 1-1000 --open 192.168.10.1 192.168.20.5
+Nmap scan report for 192.168.10.1
+PORT   STATE SERVICE
+53/tcp open  domain
+
+Nmap scan report for 192.168.20.5
+PORT   STATE SERVICE
+22/tcp open  ssh
+
+Nmap done: 2 IP addresses (2 hosts up) scanned in 1.36 seconds
+```
+
+For every line, you must be able to say which program it is (`ss -tlnp` on the machine), who needs it, and from where. Here: names for the office, from inside only, and SSH for the administrators. What nobody can explain, you switch off, and then you scan again.
 
 ### The flood
 
@@ -230,7 +348,7 @@ Recv-Q Send-Q Local Address:Port    Peer Address:PortProcess
 0      0         192.0.2.80:80    118.221.60.151:1540
 ```
 
-The list is full. Can a customer still get in?
+The list is full. (Why 512? The program has asked for this many places. `ss -ltn` shows it under `Send-Q`: 511 for this nginx.) Can a customer still get in?
 
 ```text
 desk$ curl -s -o /dev/null -m 5 -w '%{http_code} after %{time_total} s\n' http://192.0.2.80/
@@ -257,40 +375,216 @@ curl: (28) Connection timed out after 8002 milliseconds
 000 after 8.003407 s
 ```
 
-This is the web shop from the beginning.
+This is the web shop from the beginning. **The repair is one line**, `sysctl -w net.ipv4.tcp_syncookies=1`, and one more in `/etc/sysctl.d/` so that it survives the next start.
+
+**The defender's work: see it without a flood.** With the value 2, Linux always answers with a cookie, whether the list is full or not. This is made for testing:
+
+```text
+web$ sysctl -w net.ipv4.tcp_syncookies=2
+web$ nstat -n                         # start counting from zero
+desk$ curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' http://192.0.2.80/
+200 after 0.072849 s
+web$ nstat -z TcpExtSyncookiesSent TcpExtSyncookiesRecv TcpExtSyncookiesFailed
+#kernel
+TcpExtSyncookiesSent            1                  0.0
+TcpExtSyncookiesRecv            1                  0.0
+TcpExtSyncookiesFailed          0                  0.0
+```
+
+One cookie went out, it came back, and the page arrived. Customers do not notice it. (Back to 1: `run web sysctl -w net.ipv4.tcp_syncookies=1`.)
+
+**And what does a single ghost look like?** An honest one. The laptop's colleague asks for the page, but a careless rule on their own machine throws the answers away:
+
+```text
+desk$ nft add table ip deaf
+desk$ nft add chain ip deaf in '{ type filter hook input priority 0; }'
+desk$ nft add rule ip deaf in ip saddr 192.0.2.80 counter drop
+desk$ curl -m 20 http://192.0.2.80/ &
+web$ ss -tno state syn-recv                   # after 4 seconds
+Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+0      0         192.0.2.80:80    203.0.113.2:56128 timer:(on,1.299ms,4)
+web$ ss -tno state syn-recv                   # after 70 seconds
+Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+```
+
+(`-m 20` lets curl give up after 20 seconds. If it tried for longer, it would knock again.) The server repeats its answer again and again, and gives up after about a minute. So **SYN-RECV alone does not prove an attack.** It says only: "my answers do not arrive, or nobody wants them." Look at the addresses. A flood has hundreds of different ones, and each of them only once. If it is the same few again and again, or all from *one* network, then these are customers, and their way back is broken. (Tidy up: `run desk nft delete table ip deaf`.)
 
 ### The faked sender
 
-`desk` sends three pings, with 198.51.100.99 as the sender. That is not its address. At the provider they arrive like this:
+Do lies get out of our own office? You can test this without lying. `desk` gets a second address that does not belong here, as if somebody had made a mistake, and pings with it:
 
 ```text
-isp1$ tcpdump -n -i any icmp
-23:47:12.106329 eth0  In  IP 198.51.100.99 > 192.0.2.80: ICMP echo request, id 63768, seq 0, length 8
-23:47:12.115968 eth1  Out IP 198.51.100.99 > 192.0.2.80: ICMP echo request, id 63768, seq 0, length 8
+desk$ ip address add 198.51.100.99/32 dev lo
+desk$ ping -c 3 -i 0.3 -W 1 -I 198.51.100.99 192.0.2.80
+3 packets transmitted, 0 received, 100% packet loss, time 611ms
+isp1$ tcpdump -n -i eth0 icmp                  # meanwhile, at the provider
+14:15:11.902935 IP 198.51.100.99 > 192.0.2.80: ICMP echo request, id 57823, seq 1, length 64
+14:15:12.209316 IP 198.51.100.99 > 192.0.2.80: ICMP echo request, id 57823, seq 2, length 64
+14:15:12.512334 IP 198.51.100.99 > 192.0.2.80: ICMP echo request, id 57823, seq 3, length 64
 ```
 
-The lie is passed on without any objection. On the office router we switch on the check. *Would I send an answer to this sender through the same card?* If not, throw it away:
+No answer comes back to `desk`, of course. But look at the provider: the wrong sender has been passed on without any objection. If this were a question to a DNS server, somebody at 198.51.100.99 would now receive an answer that they never asked for.
+
+**Block it** on the office router. Whatever leaves the house must have an address of this house:
 
 ```text
+gw$ nft add table ip leave
+gw$ nft add chain ip leave forward '{ type filter hook forward priority 0; }'
+gw$ nft add rule ip leave forward oifname eth2 ip saddr != 192.168.0.0/16 counter drop
+desk$ ping -c 3 -i 0.3 -W 1 -I 198.51.100.99 192.0.2.80
+3 packets transmitted, 0 received, 100% packet loss, time 613ms
+isp1$ tcpdump -n -i eth0 icmp
+gw$ nft list table ip leave
+table ip leave {
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		oifname "eth2" ip saddr != 192.168.0.0/16 counter packets 3 bytes 252 drop
+	}
+}
+```
+
+Nothing arrives at the provider any more, and the router has counted three. (For IPv6, you need the same rule with your own IPv6 network.) The kernel also has a general check, without any list: *would I send an answer to this sender through the same card?* If not, throw it away.
+
+```text
+gw$ nft delete table ip leave
 gw$ sysctl -w net.ipv4.conf.all.rp_filter=1
-```
-
-The same three pings again. At the provider: nothing. And the router has counted:
-
-```text
+desk$ ping -c 3 -i 0.3 -W 1 -I 198.51.100.99 192.0.2.80
+3 packets transmitted, 0 received, 100% packet loss, time 615ms
 gw$ nstat -z TcpExtIPReversePathFilter
 #kernel
 TcpExtIPReversePathFilter       3                  0.0
-### AMP
 ```
+
+Three again. (Tidy up: `run desk ip address del 198.51.100.99/32 dev lo`, and `rp_filter` back to 0.)
+
+### The loudspeaker: find it, repair it, prove it
+
+For amplification, the attacker needs two things: a network that lets lies out, and a server that answers *everybody*. You have just closed the first. Now the second. Does a name server of ours look for names on behalf of complete strangers? Ask it from outside, as `isp1`, which is not a customer of it:
+
+```text
+isp1$ dig @192.0.2.53 web.harbor.example
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 32840
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+web.harbor.example.	300	IN	A	192.0.2.80
+```
+
+**Found.** It answers, and the flag `ra` (*recursion available*) says that it would search for any other name too. This is an **open resolver**, and our lab has had one all the time. The reason is in its settings:
+
+```text
+dns$ grep -o "allow-recursion.*" /run/netlab/named/named.conf
+allow-recursion { any; };
+```
+
+**Repair it**: only the data centre and the office may ask. Then `named` has to read its settings again.
+
+```text
+dns$ sed -i 's|allow-recursion { any; };|allow-recursion { 192.0.2.0/24; 203.0.113.0/29; };|' /run/netlab/named/named.conf
+$ sudo ./netlab.sh reload named
+```
+
+**Prove it**, and prove both halves. The strangers are refused, and the people who need it still get their answer:
+
+```text
+isp1$ dig @192.0.2.53 web.harbor.example
+;; ->>HEADER<<- opcode: QUERY, status: REFUSED, id: 41229
+;; flags: qr rd; QUERY: 1, ANSWER: 0, AUTHORITY: 0, ADDITIONAL: 1
+;; WARNING: recursion requested but not available
+; EDE: 18 (Prohibited)
+laptop$ dig +short web.harbor.example
+192.0.2.80
+$ sudo ./netlab.sh check | tail -n 1
+All 18 tests pass.
+```
+
+`REFUSED` is as short as the question, so there is nothing left to amplify. On your own server, the same line is in `/etc/bind/named.conf.options`. The other loudspeakers work alike: a time server that tells everybody its list, a memory cache that listens to the whole world. The question is always the same: *who may ask, and is the answer larger than the question?*
+
+## Practise: attack, accident, or neither?
+
+This is the real work of a defender. Alarms are cheap, and most of them are not attacks. Here are eight findings from one week in a company. For each one, say (1) what it is, (2) which *one* thing you would check next, and (3) what you do. Cover the answers. (The lines are made up, but every form is real.)
+
+1. Monday. `ss -tn state syn-recv` on the shop's server shows 60 lines. There are only four different addresses in it, all from 198.51.100.0/24. All other customers buy as always.
+2. Monday. `ip neigh` on a server: 10.0.0.1, 10.0.0.2 and 10.0.0.254 have the same hardware address.
+3. Tuesday, 02:10. arpwatch: "changed ethernet address", for the router of the warehouse. At 02:14 it changes back.
+4. Wednesday. The line is full. `tcpdump` shows large UDP packets, all *from* port 53, from 900 different addresses. Nobody in the house has asked anything.
+5. Thursday. New laptops get the address 192.168.0.37 and have no internet. Old ones work.
+6. Friday. The log of the SSH server has 4,000 lines like `Failed password for root from 203.0.113.77`. The server accepts only keys.
+7. Friday. The log of *another* SSH server: 212 times `Failed password for backup from 203.0.113.91`, and then, at 03:12, `Accepted password for backup from 203.0.113.91`.
+8. Saturday. The website is slow. `ss -Htn state established` shows 900 connections, 850 of them from one address. They send correct requests, one after another, for all pages.
+
+<details class="solution" markdown="1">
+<summary>The answers</summary>
+
+1. **Accident.** Ghosts do not come from four addresses of one network. These are real customers who knock again and again, and the answers do not reach them. Check the way back: `traceroute` to one of them, and ask their provider or yours. Blocking them would be the worst thing to do.
+2. **Neither.** One router with three addresses. Check whether the switch shows this hardware address on the router's port. If yes, close the case. If it is behind a socket in an office, it is an attack.
+3. **Ask first.** Four minutes in the middle of the night, and back again, is what a router pair looks like when the first one gets an update. Check the calendar and the other router's log. If nobody knows of any work, look up the port on the switch, and treat it as an attack.
+4. **Attack, and you are the victim.** Amplification. A rule on your own firewall does not help, because the line in front of it is already full. Call your provider, with times and the address that is being hit, and ask them to filter or to redirect.
+5. **Accident, nearly always.** Somebody has plugged in a home router, and it hands out addresses. Find its hardware address in the offer (`tcpdump -e port 67`), find the port on the switch, and pull it. Then switch on DHCP snooping, so that this week does not come back.
+6. **Neither: the weather.** Every public address hears this all day long. With keys only, no guess can ever be right. Check that this is really so: `ssh -o PubkeyAuthentication=no` to your own server must be refused at once. If the log bothers you, let SSH in only from the addresses of the administrators.
+7. **A break-in.** One word is different: *Accepted*. Now the next section counts, step by step. And 6 and 7 differ in one line out of thousands. This is why somebody, or a program, has to look for exactly this pattern: many failures, and then a success from the same address.
+8. **Not proven.** It can be a search engine, a customer's badly written program, or a competitor who copies your prices. Look at the web server's log: who do they say they are, and in which order do they ask? Limit the number of requests for each address. Do not take away the page from the other 50.
+
+</details>
+
+### The first five minutes
+
+Number 7 is real. A stranger has a login on one of your machines. What you do in the first five minutes decides whether you will ever know what happened. Practise it once in the lab, with `desk` as the suspect, before you need it.
+
+**1. Look, and change nothing.** What will be gone after a restart? The connections, the running programs, the logged-in users. So save these first:
+
+```bash
+#!/bin/bash
+# snapshot.sh: what does this machine look like right now? Changes nothing.
+for what in "date -u" "ss -tunap" "ip -br address" "ip route" "ip neigh" \
+            "nft list ruleset" "ps -eo lstart,user,pid,args" "last -n 20"; do
+  echo "=== $what"
+  $what 2>&1
+done
+```
+
+Write the result on *another* machine, because the stranger can change files on this one. In the lab: `sudo ./netlab.sh run desk bash snapshot.sh > desk.txt`. In real life: `ssh desk 'sudo bash -s' < snapshot.sh > desk.txt`. In our case, one line stands out:
+
+```text
+=== ss -tunap
+Netid State Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess
+tcp   ESTAB 98948  0      192.168.10.30:53798 192.0.2.80:80  users:(("curl",pid=60349,fd=5))
+```
+
+This is a program that talks to the outside. Who has started it, and when? The list of programs in the same file knows.
+
+**2. Cut it off, but leave it running.** The plug is in the switch, not in the power socket:
+
+```text
+sw1$ bridge fdb show br br0 | grep 02:00:00:00:10:30
+02:00:00:00:10:30 dev desk master br0
+sw1$ ip link set desk down
+laptop$ ping -c 1 -W 1 192.168.10.30
+1 packets transmitted, 0 received, 100% packet loss, time 1ms
+desk$ ip -br link
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP>
+eth0@if4         DOWN           02:00:00:00:10:30 <NO-CARRIER,BROADCAST,MULTICAST,UP>
+```
+
+Nobody gets in or out any more, and everything in its memory is still there. (In the lab, `up` plugs it in again.)
+
+**3. Close the door that they came through, everywhere.** Here, it was a password that could be guessed. Which other machines accept passwords, and where does `backup` exist too? A change on the one machine that you happened to notice is not enough. Put new keys and passwords in place of everything that was stored on the machine.
+
+**4. Look sideways.** Where did this machine connect to in the hours after 03:12? Search the logs of the *others* for its address. A break-in rarely stays in one place.
+
+**5. Build it anew.** Do not clean it. You cannot know what else was changed. Install it from scratch, bring back the data from the time *before* the first failure, and plug it in only when the door is closed. Then write down for the next one: how did we notice it, and how could we have noticed it earlier?
 
 ## Build it by hand
 
-You will write both sides of the flood, and three small watchdogs. About 100 lines.
+You will write both sides of the flood, and three small watchdogs. About 100 lines. Put the seven pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 7 inside `if __name__ == "__main__":`.
 
 ### Build 1: The server with a list
 
 ```python
+import hashlib
+import random
+from collections import defaultdict
+from ipaddress import ip_address, ip_network
+
+
 class ListServer:
     """Notes every caller who has knocked and not yet come in. The list has only so many places."""
 
@@ -384,7 +678,7 @@ def may_leave(src: str, behind: list[str]) -> bool:
     return any(ip_address(src) in ip_network(net) for net in behind)
 ```
 
-### Build 7: Try everything
+### Build 7: Use it
 
 ```python
 print("with a list:   ", flood(ListServer()))
@@ -429,9 +723,101 @@ from the office, sender 192.0.2.80: thrown away
 
 ### Take it further
 
-1. Let `ScanWatch` also count how many of the ports were closed. Why is this a better sign than the number alone?
-2. A cookie has only 32 bits, and the server forgets everything else in the SYN too, such as the window scaling. Read in `man 7 tcp` where Linux hides it. (In the timestamps.)
-3. Build a watchdog for DHCP: who sends offers and is not our server?
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. The monitoring system asks 12 open doors every second, and `ScanWatch` raises the alarm. Count only the *closed* doors that somebody tries, and wait for an hour instead of ten seconds. (Monitoring: quiet. The patient scanner, who walked past the old alarm: caught at the fourth door, after 6 seconds.) Why is this the better sign?
+2. The server forgets *everything* in the SYN, also how large the other side's packets may be. Hide this in three of the cookie's 32 bits, as one of eight sizes. What do you pay for it? (Somebody who asked for 1430 bytes gets 1400, the next smaller size. And a guesser needs only 268 million tries instead of two billion.)
+3. Build a watchdog for DHCP: who offers addresses and is not our server? It should also notice somebody who copies the *address* of our server. (Three offers: quiet, "unknown server", "copies our server".)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+
+# 1. A program that belongs here knows its doors. Only a stranger tries
+#    closed ones. So more than three of them in an hour are an alarm.
+class DoorWatch:
+    def __init__(self, closed: int = 3, seconds: float = 3600) -> None:
+        self.watch = ScanWatch(closed, seconds)
+
+    def knock(self, now: float, src: str, port: int, is_open: bool) -> bool:
+        return not is_open and self.watch.knock(now, src, port)
+
+
+print("\n1. Monitoring asks 12 open doors in 1 second")
+by_number, by_closed = ScanWatch(), DoorWatch()
+for i, port in enumerate(range(9001, 9013)):
+    a = by_number.knock(i / 12, "10.0.0.5", port)
+    b = by_closed.knock(i / 12, "10.0.0.5", port, is_open=True)
+print("   counting doors:", "alarm" if a else "quiet",
+      "- counting closed doors:", "alarm" if b else "quiet")
+for i, port in enumerate(range(1, 101)):       # the patient one, 2 s per door
+    if by_closed.knock(i * 2, "203.0.113.9", port, is_open=port in (80, 443)):
+        print("   the patient scanner: alarm at port", port,
+              "after", i * 2, "s")
+        break
+
+
+# 2. Three of the 32 bits say which of eight packet sizes was agreed on.
+SIZES = [536, 1220, 1300, 1360, 1400, 1440, 1452, 1460]
+
+
+class SizeCookie(CookieServer):
+    def syn(self, caller, now: int, size: int = 1460) -> int:
+        choice = max(i for i, s in enumerate(SIZES) if s <= size or i == 0)
+        text = (caller, choice)
+        return self.cookie(text, now // 60) & ~7 | choice
+
+    def ack(self, caller, number: int, now: int) -> int | None:
+        text = (caller, number & 7)
+        for minute in (now // 60, now // 60 - 1):
+            if number & ~7 == self.cookie(text, minute) & ~7:
+                return SIZES[number & 7]
+        return None
+
+
+server, user = SizeCookie(), ("198.51.100.7", 40000)
+number = server.syn(user, now=100, size=1430)
+print("\n2. asked for 1430, the server remembers",
+      server.ack(user, number, 102))
+print("   somebody changes the size on the way:",
+      server.ack(user, number ^ 1, 102))
+print(f"   a guesser needs {2 ** 29 // 2:,} tries (two minutes count)")
+
+
+# 3. Who offers addresses, and is not our server?
+class OfferWatch:
+    def __init__(self, ours: dict[str, str]) -> None:
+        self.ours = ours                                # address -> hardware
+
+    def heard(self, server: str, mac: str, router: str) -> str | None:
+        if self.ours.get(server) == mac:
+            return None
+        why = "copies our server" if server in self.ours else "unknown server"
+        return f"{why} {server} at {mac}, sends people to {router}"
+
+
+offers = OfferWatch({"192.168.10.1": "02:00:00:00:10:01"})
+print("\n3.", offers.heard("192.168.10.1", "02:00:00:00:10:01", "192.168.10.1"))
+print("  ", offers.heard("192.168.10.254", "02:00:00:00:10:fe",
+                         "192.168.10.254"))
+print("  ", offers.heard("192.168.10.1", "02:00:00:00:10:66", "192.168.10.66"))
+```
+
+</details>
+
+**What Linux does.** Three bits are enough for the packet size. For the [window scaling](/networking/transport/tcp-congestion/), there is no room left in the 32 bits. Linux hides it in the TCP timestamp, which every client sends back anyway. You can see this in the lab, with a long download by `desk` and cookies always on:
+
+```text
+web$ sysctl -w net.ipv4.tcp_syncookies=2
+web$ ss -tin state established | grep -o 'wscale:[0-9,]*'
+wscale:7,7
+desk$ sysctl -w net.ipv4.tcp_timestamps=0        # and a new download
+web$ ss -tin state established | grep -o 'wscale:[0-9,]*'
+```
+
+Without the timestamp, the scaling is lost, and the window can never be larger than 64 KB. The connection works, only more slowly. This is the price of a cookie, and the reason why Linux bakes them only when the list is full.
 
 ## In code
 
@@ -566,21 +952,25 @@ if __name__ == "__main__":
 
 "Are we being attacked?" Usually not. A new version of your own app that asks too often looks exactly the same. So look first:
 
-| What you see | Command | Possible meaning |
+| What you see | Command | Possible meaning, and what to do |
 | --- | --- | --- |
-| Many connections in SYN-RECV | <code>ss -Htn state syn-recv &#124; wc -l</code> | SYN flood, or your answers do not get back |
-| Few addresses with very many connections | <code>ss -Htn &#124; awk '{print $4}'</code>, then count | One bad client. You can block it |
-| Two addresses with one hardware address | `ip neigh`, on a Mac `arp -an` | ARP spoofing, or a router with several addresses |
+| Many connections in SYN-RECV | <code>ss -Htn state syn-recv &#124; wc -l</code> | SYN flood (all addresses different): cookies on. Or your answers do not get back (the same few): repair the way back |
+| Few addresses with very many connections | The command [below this table](#who-has-how-many) | One bad client. Limit it, or block it for an hour. First ask who else sits behind this address |
+| Two addresses with one hardware address | `ip neigh`, on a Mac `arp -an` | ARP spoofing, or a router with several addresses. `bridge fdb show` on the switch says behind which port it is |
 | The line is full, and it is UDP from port 53, 123 or 11211 | `tcpdump -n -c 1000 udp` | Amplification. Call your provider |
 | New computers get a strange router | `tcpdump -n -e port 67 or port 68` | A second DHCP server. Mostly somebody's own Wi-Fi router |
 | Certificate warnings for *all* sites | `openssl s_client`, look at the issuer | Somebody in between: a company proxy, a hotel, or worse |
 
-When it is real:
+<span id="who-has-how-many"></span>**Who has how many?** One line counts the open connections for each visitor, the largest number first:
 
-1. **Write down** what you see, with times. Later you will need it.
-2. **Stop the bleeding** as close to the source as possible: provider, router, server, in this order.
-3. **Do not switch everything off** when you suspect a break-in. Take the machine off the network, but leave it running. Its memory is evidence.
-4. **Then look for the open door**, before you put it back.
+```text
+web$ ss -Htn state established | awk '{print $4}' | sed 's/:[0-9]*$//' | sort | uniq -c | sort -rn | head
+      4 203.0.113.2
+```
+
+From left to right: list the established connections without a headline, keep the fourth column (the visitor), cut off the port, sort, count equal lines, and sort by the count. Here it is one address with four connections, and behind it is not one person but a whole office with its NAT. (Leave out `state established`, and `ss` prints one column more at the front. Then the fourth one is your *own* address.)
+
+When a flood is real: **write down** what you see, with times. Then stop it **as close to the source as possible**: provider, router, server, in this order. When it is a break-in, go through [the first five minutes](#the-first-five-minutes).
 
 Two settings to know: `net.ipv4.tcp_syncookies` is 1 on Linux by default, and should stay so. `rp_filter=1` throws away packets if the way back is a different one. On a machine with two lines, these may be honest packets. The value 2 is milder: it accepts everything for which there is any way back.
 

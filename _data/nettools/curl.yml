@@ -30,7 +30,7 @@ tasks:
     linux: "curl -s -o /dev/null -w \"$FORMAT\" https://www.harbor.example/"
     note: "Set `FORMAT` first: see [Level 3](/networking/tools/curl/#level-3-where-does-the-time-go)."
   - want: "How fast is the download?"
-    linux: "curl -o /dev/null http://web.harbor.example/big.iso"
+    linux: "curl -o /dev/null http://web.harbor.example/big.bin"
   - want: "Try it ten times"
     linux: "curl -s -o /dev/null -w '%{time_total}\\n' 'http://web.harbor.example/?[1-10]'"
     note: "`[1-10]` counts up. curl makes ten requests over one connection."

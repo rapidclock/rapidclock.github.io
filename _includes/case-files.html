@@ -10,6 +10,11 @@
 <details class="check">
 <summary>{{ c.title }}. {{ c.who }}: "{{ c.says | escape }}"</summary>
 <p><strong>{{ cf.causes[c.cause] }}.</strong> {{ c.fix | markdownify | remove: "<p>" | remove: "</p>" }}</p>
+{%- if cf.repairs[c.cause] %}
+<p>In the lab:</p>
+<pre><code>{{ cf.repairs[c.cause] | join: "
+" | escape }}</code></pre>
+{%- endif %}
 </details>
 {%- endfor %}
 </div>

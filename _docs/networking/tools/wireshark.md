@@ -30,7 +30,7 @@ Don't begin with your own traffic. It is too much and too confusing. Take this r
 - [session.pcap](/assets/labs/session.pcap), the recording
 - [session.keys](/assets/labs/session.keys), the keys for its encrypted part (for Level 5)
 
-Open it, and click on line 18:
+Open it with Wireshark (on Ubuntu `sudo apt install wireshark`, for a Mac or Windows from wireshark.org), and click on line 18:
 
 ![The Wireshark window. A list of packets with line 18 selected, below it on the left the layers of this packet, and on the right its bytes](/assets/img/networking/wireshark-window.png)
 
@@ -62,7 +62,7 @@ Type into the bar at the top, and press Enter. The bar becomes green when it und
 
 | You want | Filter |
 | --- | --- |
-| One machine | `ip.addr == 192.0.2.80` |
+| One machine | `ip.addr == 192.0.2.80`, and over IPv6 `ipv6.addr == 2001:db8:80::80`. The first finds nothing if the two are talking over IPv6 |
 | One port | `tcp.port == 443` |
 | One protocol | `dns`, `http`, `icmp`, `arp`, `tls` |
 | Names that could not be found | `dns.flags.rcode != 0` |
@@ -223,7 +223,7 @@ Code 0 is fine, and code 3 is "no such name". Put `| sort | uniq -c | sort -rn` 
 ## What people get wrong
 
 - **"Red and black mean broken."** They mean "look here". In every healthy recording there are a few.
-- **"Two repetitions, so the network is bad."** Put them in relation to the whole. Two in 40,000 are nothing. Forty in 434 are a lot.
+- **"Two repetitions, so the network is bad."** Put them in relation to the whole. Two in 40,000 are nothing. Forty in 434 are a lot. Between them, it depends on the distance. One percent is hardly noticed inside a building, and over an ocean it costs most of the speed, because TCP needs many round trips [to recover from each loss](/networking/transport/tcp-congestion/).
 - **"The recording shows what is on the wire."** It shows what was there at **this** place. In front of the router, behind it, and at the other end, it looks different.
 - **"I'll record with Wireshark directly on the server."** It is a large program with a window, and a long history of security holes in its many decoders. Record with `tcpdump`, and copy the file.
 

@@ -102,7 +102,7 @@ Distance runs across, time runs down. Each band is a packet. Its **height** is t
 
 These come from the [practice network](/networking/foundations/the-lab/) that this track is built around. The laptop is in an office, and web is in a data centre behind two internet providers.
 
-First a small question, to a machine in the same room and then to web:
+First a small question, to a machine in the same room and then to web. The tool is `ping`: it sends a small packet that asks "are you there?", and measures how long the answer takes. `-c 3` asks three times.
 
 ```text
 laptop$ ping -c 3 192.168.10.30
@@ -128,9 +128,11 @@ PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
 rtt min/avg/max/mdev = 24.384/28.005/34.512/4.610 ms
 ```
 
+Each line is one answer. `time` is the way there **and** back, `icmp_seq` numbers the questions, and `ttl` is a counter that every router on the way lowers by one: 64 from the neighbour, 61 from web, so three routers lie between. The last line gives the fastest, the average and the slowest time, and `mdev` says how far the times lie apart. The [ping page](/networking/tools/ping/) reads every part of it.
+
 The first reply is slower in both, because the machines have to find each other's hardware addresses before they can start ([ARP](/networking/link/arp/)). After that, the neighbour answers in about a millisecond, and all of that is equipment. The far one settles at 24 ms, and nearly all of that is distance. A time that holds steady like this tells you that the path is quiet.
 
-Now ask for something big, and look at how fast it goes:
+Now ask for something big, and look at how fast it goes. `curl` fetches a page or a file, like a browser without a window. `-s` keeps it quiet, `-o /dev/null` throws the file away, and `-w` prints what you want to know at the end, here the time and the speed:
 
 ```text
 laptop$ curl -s -o /dev/null -w 'total %{time_total}s, %{speed_download} bytes/s\n' http://192.0.2.80/big.bin
@@ -182,7 +184,7 @@ def deliver(sizes: list[int], path: list[Cable]) -> tuple[float, float]:
     return finished, waited
 ```
 
-The two important lines are `start = max(now, cable.free_at)`, which is the queue, and `now = cable.free_at + cable.travel`, which is the rule that a router has the packet only when the last bit has landed. That rule is called **store and forward**.
+The two important lines are `start = max(now, cable.free_at)`, which is the queue, and `now = cable.free_at + cable.travel`, which is the rule that a router has the packet only when the last bit has landed. That rule is called **store and forward**. A router has three reasons for it. It can choose the outgoing cable only after it has read the destination. It can tell a damaged packet from a good one only when the check sum at the packet's end has arrived. And if the next cable is faster than the one the packet comes in on, it cannot send bits that it does not have yet.
 
 ### Build 3: Chop
 
@@ -242,9 +244,83 @@ the same one behind a photo 171.03 ms, of which 160.01 ms in a queue
 
 ### Take it further
 
-1. Give each cable a queue limit in packets, drop what does not fit, and count the losses.
-2. Add a second sender whose packets mix with the photo's. The question now waits for only some of the photo. That is what fair queueing does.
-3. Put in a satellite hop of 72,000 km, up and down. How does a page of 40 small questions feel?
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Give each cable a queue limit in packets, drop what does not fit, and count the losses. (Send the photo's 667 packets. With room for 1,000 waiting packets none is lost, with room for 100 it loses 566, and with room for 10 it loses 656. The sender in this model hands over everything in the same instant. That is why real senders do not, and [congestion control](/networking/transport/tcp-congestion/) is the art of it.)
+2. Add a second sender whose packets mix with the photo's: one packet from each sender in turn. The question now waits for only some of the photo. That is what fair queueing does. (The question is the second packet on the line, and lands after 11.27 ms where it took 171.03 ms behind the whole photo.)
+3. Put in a satellite hop of 72,000 km, up and down. How does a page of 40 small questions feel, each one sent when the answer to the one before has arrived? (Radio in empty space travels at 300,000 km a second, and `Cable` has the speed of glass built in. With the right speed, one question takes 251.03 ms one way, and the 40 questions and answers take 20.1 s. With the speed of glass you get 371.03 ms and 29.7 s, which is wrong by half.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+def deliver_limited(sizes: list[int], path: list[Cable],
+                    room: int) -> tuple[float, int]:
+    """1. Like deliver, but a cable keeps at most `room` packets waiting."""
+    starts: list[list[float]] = [[] for _ in path]
+    for cable in path:
+        cable.free_at = 0.0
+    finished, lost = 0.0, 0
+    for size in sizes:
+        now = 0.0
+        for cable, begun in zip(path, starts):
+            waiting = sum(1 for start in begun if start > now)
+            if waiting >= room:
+                lost += 1
+                break
+            start = max(now, cable.free_at)
+            begun.append(start)
+            cable.free_at = start + cable.push(size)
+            now = cable.free_at + cable.travel
+        else:
+            finished = now
+    return finished, lost
+
+
+def taking_turns(first: list[int], second: list[int]) -> list[tuple[str, int]]:
+    """2. One packet from each sender in turn, as long as both have some."""
+    order = []
+    for i in range(max(len(first), len(second))):
+        order += [("first", size) for size in first[i:i + 1]]
+        order += [("second", size) for size in second[i:i + 1]]
+    return order
+
+
+class Radio(Cable):
+    """3. A link through empty space: 300,000 km a second, not 200,000."""
+
+    def __init__(self, name: str, mbit: float, km: float) -> None:
+        super().__init__(name, mbit, km)
+        self.travel = km / 300_000
+
+
+if __name__ == "__main__":
+    office = Cable("office", 1000, 0.05)
+    access = Cable("access line", 50, 400)
+    backbone = Cable("backbone", 10_000, 1800)
+    path = [office, access, backbone]
+    photo = pieces(1_000_000, 1500)
+
+    for room in (1000, 100, 10):
+        finished, lost = deliver_limited(photo, path, room)
+        print(f"room for {room:4} waiting packets:",
+              f"{lost:3} of {len(photo)} lost")
+
+    order = taking_turns(photo, [100])
+    place = order.index(("second", 100))
+    arrives = deliver([size for _, size in order[:place + 1]], path)[0]
+    print(f"the question is packet {place + 1} on the line",
+          f"and lands after {ms(arrives).strip()}")
+
+    for name, hop in [("as glass", Cable("satellite", 50, 72_000)),
+                      ("as radio", Radio("satellite", 50, 72_000))]:
+        one_way = deliver([100], path + [hop])[0]
+        print(f"satellite {name}: one question {ms(one_way).strip()} one way,",
+              f"40 questions and answers in turn {40 * 2 * one_way:.1f} s")
+```
+
+</details>
 
 ## In code
 

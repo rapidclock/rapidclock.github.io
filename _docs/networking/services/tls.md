@@ -2,11 +2,12 @@
 title: "TLS and certificates"
 description: How two strangers agree on a secret while everyone listens, how a certificate proves a name, and what each browser warning really says.
 level: Intermediate
-time: 30 min
+time: 55 min
 prereqs:
   - /networking/transport/tcp-connections/
   - /networking/services/dns/
 next:
+  - /networking/services/certificates/
   - /networking/services/http/
   - /networking/tools/openssl/
 ---
@@ -27,7 +28,17 @@ There are calculations that are easy in one direction and hopeless in the other.
 - The bank does the same.
 - You combine the bank's half with your secret. The bank combines your half with its secret. Both arrive at **the same number**.
 
-A listener has heard both halves, and cannot do anything with them. For that they would need one of the secrets. This is called a **key exchange**, or Diffie-Hellman after two of its inventors.
+Try it with small numbers. The rule that everybody knows: multiply 5 by itself, and keep the remainder after dividing by 23.
+
+| | You | The bank |
+| --- | --- | --- |
+| Secret, told to nobody | 6 | 15 |
+| Half, sent in public | 5⁶ = 15,625, remainder **8** | 5¹⁵, remainder **19** |
+| The other's half with my own secret | 19⁶, remainder **2** | 8¹⁵, remainder **2** |
+
+Both have a 2, and the 2 was never sent. It works because both have multiplied 5 by itself 6 × 15 = 90 times in the end, only in a different order.
+
+A listener has heard 8 and 19, and cannot do anything with them. For that they would need one of the secrets. With 23 you can find it by trying. With numbers of 600 digits, or the curves that are used today, all computers on earth together would not finish. This is called a **key exchange**, or Diffie-Hellman after two of its inventors.
 
 From this number, both sides derive keys, and encrypt everything from then on. A fresh number is made for every connection. Someone who records the traffic today and steals the bank's key next year still cannot read it. This property is called **forward secrecy**.
 
@@ -51,7 +62,7 @@ A **certificate** is a small file that says: "the public key ... belongs to the 
 
 Your system has a list of a hundred or so CAs that it trusts. If one of these has signed, you believe the certificate.
 
-Most of them do not sign themselves. The key of the **root** certificate lies in a safe. With it, the CA signs the certificate of an **intermediate**, and this one signs the certificates of web sites. So there is a **chain**: site, intermediate, root. The server must send all of it except the root. You have the root already.
+The key of a CA is worth more than any other key, so it is not used for daily work. The key of the **root** certificate lies in a safe. It has signed only a few certificates, those of the CA's **intermediates**, and an intermediate signs the certificates of web sites. So there is a **chain**: site, intermediate, root. The server must send all of it except the root. You have the root already.
 
 ### Step 5: Four questions
 
@@ -88,10 +99,12 @@ The name stands in the first message in readable form. This is called **SNI** (s
 
 ## See it for real
 
-`openssl s_client` opens a TLS connection and tells you what was agreed:
+### A good connection
+
+`openssl s_client` opens a TLS connection to [the lab's](/networking/foundations/the-lab/) web server and tells you what was agreed. (`</dev/null` means: nothing to send, hang up again.)
 
 ```text
-laptop$ openssl s_client -connect www.harbor.example:443 -CAfile ca.crt -brief </dev/null
+laptop$ openssl s_client -connect www.harbor.example:443 -brief </dev/null
 CONNECTION ESTABLISHED
 Protocol version: TLSv1.3
 Ciphersuite: TLS_AES_256_GCM_SHA384
@@ -100,63 +113,173 @@ Hash used: SHA256
 Signature type: RSA-PSS
 Verification: OK
 Server Temp Key: X25519, 253 bits
-DONE
 ```
 
-`X25519` is the kind of key exchange, `RSA-PSS` the kind of signature. Who vouches for what is in the certificate:
+`X25519` is the kind of key exchange, `RSA-PSS` the kind of signature. Who vouches for what is in the certificate. The second `openssl` makes it readable:
 
 ```text
 laptop$ openssl s_client -connect www.harbor.example:443 </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName
 subject=CN = www.harbor.example
 issuer=CN = Harbor Lab CA
-notBefore=Dec 22 23:11:11 2026 GMT
-notAfter=Mar 22 23:11:11 2027 GMT
+notBefore=Dec 24 11:06:45 2026 GMT
+notAfter=Mar 24 11:06:45 2027 GMT
 X509v3 Subject Alternative Name:
     DNS:www.harbor.example, DNS:harbor.example, DNS:web.harbor.example
 ```
 
-Only the last line counts for the name. Browsers have ignored the CN in `subject` for years.
+Only the last line counts for the name. Browsers have ignored the CN in `subject` for years. The issuer is the lab's own CA. The laptop trusts it, because the lab has told curl and openssl so, as a company tells its machines about the company's CA.
 
-Now the answers "no". The lab has its own CA, which the laptop does not know at first:
+What a listener sees is this. `tcpdump -n -i eth0 -w /tmp/tls.pcap 'tcp port 443'` has recorded a `curl`, and `tshark` shows only the TLS messages of it:
 
 ```text
+laptop$ tshark -r /tmp/tls.pcap -Y tls
+    4   0.102050 192.168.10.20 → 192.0.2.80   TLSv1 583 Client Hello (SNI=www.harbor.example)
+    6   0.143375   192.0.2.80 → 192.168.10.20 TLSv1.3 1481 Server Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data
+    8   0.201273 192.168.10.20 → 192.0.2.80   TLSv1.3 146 Change Cipher Spec, Application Data
+    9   0.212324 192.168.10.20 → 192.0.2.80   TLSv1.3 152 Application Data
+   10   0.220660 192.168.10.20 → 192.0.2.80   TLSv1.3 131 Application Data
+   11   0.228673   192.0.2.80 → 192.168.10.20 TLSv1.3 369 Application Data
+...
+```
+
+After the first two messages everything is called `Application Data`. Even the certificate is hidden in there. The name in the first message is the only thing that a listener can read. That is enough for a firewall that wants to block certain sites, and for a detective.
+
+### The warning "unknown issuer"
+
+Now a machine that has never heard of the lab's CA. (`env -u` takes the two settings away for this one command.)
+
+```text
+laptop$ env -u CURL_CA_BUNDLE -u SSL_CERT_FILE curl -sS https://www.harbor.example/
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+```
+
+This is question 3 from Step 5. curl does not know who has signed. Here the reason is a **private CA**, one that only this company knows, so the machine has to be told about it. On Ubuntu, copy the CA's certificate to `/usr/local/share/ca-certificates/harbor.crt` and run `sudo update-ca-certificates`. For one command, `curl --cacert ca.crt` is enough. (The same message can have a very different reason. You will meet it below.)
+
+Many people type `curl -k` at this point, which skips the questions. Don't make that a habit, and never put it into a program. Without the questions you no longer know with whom you are talking, and somebody in the middle can read everything.
+
+### The warning "wrong name"
+
+```text
+laptop$ curl -sS https://192.0.2.80/
+curl: (60) SSL: no alternative certificate subject name matches target host name '192.0.2.80'
+laptop$ curl -sS --resolve www.harbor.example:443:192.0.2.80 https://www.harbor.example/
+<h1>Harbor</h1>
+```
+
+The certificate is for names, and you have asked for an address. Nothing is broken. If you want to test one particular machine, `--resolve` tells curl to use this address for the name, and leaves DNS out.
+
+### The warning "expired": find it, repair it, prove it
+
+```text
+$ sudo ./netlab.sh break expired-cert
+The web server is using a certificate that has expired.
+laptop$ curl -sS https://www.harbor.example/
+curl: (60) SSL certificate problem: certificate has expired
+laptop$ curl -sS http://www.harbor.example/
+<h1>Harbor</h1>
+```
+
+Without TLS, the page comes. So the network is fine, and so is the program. You could have told that from the message alone: there *was* a certificate to complain about.
+
+**Find it.** Look at the dates, and at your own clock, because a clock that is wrong gives the same message:
+
+```text
+laptop$ openssl s_client -connect www.harbor.example:443 </dev/null 2>/dev/null | openssl x509 -noout -dates; date -u
+notBefore=Jan  1 00:00:00 2026 GMT
+notAfter=Apr  1 00:00:00 2026 GMT
+Thu Dec 24 11:07:10 UTC 2026
+web$ grep ssl_certificate /run/netlab/nginx.conf
+    ssl_certificate /run/netlab/tls/old.crt; ssl_certificate_key /run/netlab/tls/site.key;
+```
+
+It ran out on 1 April, and the second command shows which file it is. **Repair it:** get a new one. In the lab, you are the CA yourself. Beside the certificate lies the request (`site.csr`: "please sign this name and this public key"), and the CA signs it once more, for 90 days:
+
+```text
+web$ cd /run/netlab/tls; openssl x509 -req -in site.csr -CA ca.crt -CAkey ca.key -days 90 -extfile san -out old.crt     # san: the names it is for
+Certificate request self-signature ok
+subject=CN = www.harbor.example
+web$ openssl x509 -noout -dates -in /run/netlab/tls/old.crt
+notBefore=Dec 24 11:07:12 2026 GMT
+notAfter=Mar 24 11:07:12 2027 GMT
+laptop$ curl -sS https://www.harbor.example/
+curl: (60) SSL certificate problem: certificate has expired
+```
+
+The new file is good, and the customers still see the old certificate. **The web server has read the file when it started, and keeps it in memory.** This is why certificates "expire although they were renewed", and it takes down large companies every year. Let the server read it again:
+
+```text
+$ sudo ./netlab.sh reload nginx
+laptop$ curl -sS https://www.harbor.example/
+<h1>Harbor</h1>
+laptop$ openssl s_client -connect www.harbor.example:443 </dev/null 2>/dev/null | openssl x509 -noout -checkend 1209600
+Certificate will not expire
+```
+
+The last command is the **proof** that you should let run every day: it asks the *server*, not the file, and complains if fewer than 14 days are left (1,209,600 seconds).
+
+With a public CA, nobody types this. A program such as `certbot` asks for the certificate, proves that you control the name, installs the file, and renews it a month before the end. What it needs from you is the reload: `sudo certbot renew --deploy-hook "systemctl reload nginx"`. This has to run by itself, because the certificates get shorter and shorter. In March 2026 the longest lifetime went down from 398 days to 200. [In March 2027 it will be 100, and in March 2029 47](https://siliconangle.com/2025/04/14/ssl-tls-certificate-lifespans-reduced-47-days-2029-new-industry-standard).
+
+### The missing link: find it, repair it, prove it
+
+The most common mistake with a *new* certificate:
+
+```text
+$ sudo ./netlab.sh break half-chain
+The web server sends its new certificate without the intermediate one that links it to the authority.
 laptop$ curl -sS https://www.harbor.example/
 curl: (60) SSL certificate problem: unable to get local issuer certificate
 ```
 
-Trusted, but called by its address instead of its name:
+The same words as with the private CA. But this laptop does know the lab's CA. **Find it:** which certificates does the server send?
 
 ```text
-laptop$ curl -sS --cacert ca.crt https://192.0.2.80/
-curl: (60) SSL: no alternative certificate subject name matches target host name '192.0.2.80'
+laptop$ openssl s_client -connect www.harbor.example:443 </dev/null 2>/dev/null | sed -n '/^Certificate chain/,/^---/p'
+Certificate chain
+ 0 s:CN = www.harbor.example
+   i:CN = Harbor Lab Intermediate
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec 24 11:07:54 2026 GMT; NotAfter: Mar 24 11:07:54 2027 GMT
+---
 ```
 
-And after `break expired-cert`:
+Read `s` as *subject*, whom the certificate is for, and `i` as *issuer*, who has signed it. There is only number 0, the site. It was signed by "Harbor Lab Intermediate", and the laptop has never heard of that one. It knows only "Harbor Lab CA", which has signed the intermediate. The link between them is missing.
+
+Your browser would perhaps open the page all the same. It remembers intermediates from other sites, or fetches them. So the owner of the site says "works for me", while programs, phones and other servers fail.
+
+**Repair it.** The CA has handed out three files, as real ones do. How many certificates are in each?
 
 ```text
-laptop$ curl -sS --cacert ca.crt https://www.harbor.example/
-curl: (60) SSL certificate problem: certificate has expired
+web$ grep "ssl_certificate " /run/netlab/nginx.conf
+    ssl_certificate /run/netlab/tls/new-cert.pem; ssl_certificate_key /run/netlab/tls/site.key;
+web$ for f in /run/netlab/tls/new*; do echo "$f: $(grep -c BEGIN $f)"; done
+/run/netlab/tls/new-cert.pem: 1
+/run/netlab/tls/new-chain.pem: 1
+/run/netlab/tls/new-fullchain.pem: 2
 ```
 
-In all three cases the network was fine: DNS, TCP and the port. You can tell by the fact that there was a certificate to complain about.
-
-What a listener sees is this. The times show the round trips, one for TCP and one for TLS:
+The configuration names `new-cert.pem`, the site's certificate alone. `new-fullchain.pem` holds the site and the intermediate, in this order. One word has to change:
 
 ```text
-laptop$ tshark -i eth0 -f 'tcp port 443'
-    1   0.000000 laptop → web TCP 94 49026 → 443 [SYN]
-    2   0.026531 web → laptop TCP 94 443 → 49026 [SYN, ACK]
-    4   0.096155 laptop → web TLSv1 603 Client Hello (SNI=www.harbor.example)
-    6   0.146675 web → laptop TLSv1.3 1501 Server Hello, Change Cipher Spec, Application Data, Application Data, Application Data, Application Data
-    8   0.272578 laptop → web TLSv1.3 166 Change Cipher Spec, Application Data
-    9   0.295340 laptop → web TLSv1.3 172 Application Data
-   10   0.307440 laptop → web TLSv1.3 151 Application Data
-   11   0.309030 web → laptop TLSv1.3 389 Application Data
+web$ sed -i s/new-cert.pem/new-fullchain.pem/ /run/netlab/nginx.conf
+$ sudo ./netlab.sh reload nginx
+laptop$ openssl s_client -connect www.harbor.example:443 </dev/null 2>/dev/null | sed -n '/^Certificate chain/,/^---/p'
+Certificate chain
+ 0 s:CN = www.harbor.example
+   i:CN = Harbor Lab Intermediate
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec 24 11:07:54 2026 GMT; NotAfter: Mar 24 11:07:54 2027 GMT
+ 1 s:CN = Harbor Lab Intermediate
+   i:CN = Harbor Lab CA
+   a:PKEY: rsaEncryption, 2048 (bit); sigalg: RSA-SHA256
+   v:NotBefore: Dec 24 11:07:53 2026 GMT; NotAfter: Sep 19 11:07:53 2029 GMT
+---
+laptop$ curl -sS https://www.harbor.example/
+<h1>Harbor</h1>
 ```
 
-(I have shortened the addresses and the TCP details.) After the first two messages everything is called `Application Data`. Even the certificate is hidden in there.
+Now the chain can be followed: site, intermediate, and the laptop has the root. **It is proven** with `curl`, and not with a browser. For your own site on the internet, test it from a machine that has never been there.
 
-The name in the first message is the only thing that a listener can read. That is enough for a firewall that wants to block certain sites, and for a detective.
+How to get a certificate of your own, run a small authority for the office, and let everything renew itself is on the next page, [Certificates in practice](/networking/services/certificates/).
 
 ## Build it by hand
 
@@ -165,6 +288,9 @@ You will build the key exchange, signatures, certificates and the browser's chec
 ### Build 1: A half in public
 
 ```python
+import hashlib
+from dataclasses import dataclass
+
 P = 2 ** 127 - 1                                    # a prime. Real ones are much larger
 G = 3
 
@@ -287,6 +413,8 @@ for label, server, name, day in (
     print(f"  {label:34}{connect(server, name, day, trusted)}")
 ```
 
+Put the six pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
+
 ### Check it
 
 ```text
@@ -306,9 +434,57 @@ both sides have the same key: True
 
 ### Take it further
 
-1. Put a man in the middle: a server that makes one key exchange with the browser and another with the real server, and passes on the certificate. At which line does it fail?
-2. Real certificates may contain `*.harbor.example`. Which names match? (One part only: `a.harbor.example` does, `a.b.harbor.example` does not.)
-3. A key is stolen today, and the certificate is valid for another 80 days. What can the CA do? Read up on revocation, and on why certificates are becoming shorter and shorter.
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Put a man in the middle: a server that makes one key exchange with the browser and another with the real server, and passes on the certificate. At which line does it fail? (At the check of `proof` in `connect`: "it does not own the key of this certificate". The real server has signed the two halves that *it* has seen, and one of them is not the browser's.)
+2. Real certificates may contain `*.harbor.example`. Which names match? (One part only: `a.harbor.example` does, `a.b.harbor.example` and `harbor.example` do not. That is why most certificates list `harbor.example` as well.)
+3. A key is stolen today, and the certificate is valid for another 80 days. What can the CA do? (It can **revoke** the certificate and publish that in a list. But many programs never look at such lists. So what really limits the harm is the date. Calculate for how long a thief can use a stolen key on average, if it is never revoked. A certificate is usually replaced some time before its end, so its key is in use for a shorter time than it is valid: take 30 days before the end for the two long ones, 15 for 47 days, and 3 for 6 days. With certificates of 398 days it is 214 days, with 90 days it is 60, with 47 days it is 32, and with 6 days it is 5.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code". It uses `web`, `c` and the keys
+# that the program has made in its last part.
+
+
+class Middleman(Server):
+    """1. One key exchange with the browser, another one with the server."""
+
+    def __init__(self, real: Server, secret: int) -> None:
+        self.real, self.secret, self.chain = real, secret, real.chain
+
+    def hello(self, client_half: int):
+        mine = half(self.secret)
+        _, chain, proof = self.real.hello(mine)     # it plays the browser there
+        return mine, chain, proof                   # and passes the rest on
+
+
+def matches(pattern: str, name: str) -> bool:
+    """2. The star stands for exactly one part, and only at the front."""
+    if not pattern.startswith("*."):
+        return pattern == name
+    first, dot, rest = name.partition(".")
+    return bool(first) and dot == "." and rest == pattern[2:]
+
+
+def days_of_harm(lifetime: int, renew_before: int) -> float:
+    """3. A key is stolen on some day, and nobody checks for revocation.
+    For how long can the thief use the certificate, on average?"""
+    in_use = lifetime - renew_before        # then a new one, with a new key
+    return sum(lifetime - day for day in range(in_use)) / in_use
+
+
+print("1.", connect(Middleman(web, 42), "www.harbor.example", 1000, trusted))
+for name in ("a.harbor.example", "a.b.harbor.example", "harbor.example"):
+    print(f"2. *.harbor.example and {name}:",
+          matches("*.harbor.example", name))
+for lifetime, before in ((398, 30), (90, 30), (47, 15), (6, 3)):
+    print(f"3. valid for {lifetime} days: "
+          f"{days_of_harm(lifetime, before):.0f} days of harm")
+```
+
+</details>
 
 ## In code
 
@@ -447,17 +623,19 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | What to do |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| `certificate has expired` | Nobody renewed it, or your clock is wrong | `openssl x509 -noout -dates`; then `date` |
-| `unable to get local issuer certificate` | The server does not send the intermediate, or it is a private CA | `s_client -showcerts`: how many certificates come? |
-| Name does not match | Wrong certificate, or the server does not know the name and shows its default | Try with and without `-servername` |
-| `wrong version number` | The port does not speak TLS | `curl http://` on the same port |
-| `handshake failure`, `no shared cipher` | One side is very old | `s_client -tls1_2`, `-tls1_3` |
+| `certificate has expired` | Nobody renewed it, it was renewed and the server not reloaded, or your clock is wrong | Compare `openssl x509 -noout -dates` for the file and for what the server sends; then `date`. Renew, *reload*, and let it run by itself |
+| `unable to get local issuer certificate` | The server does not send the intermediate, or it is a private CA | `s_client`: how many certificates are in the chain? Only one: use the full chain in the server's settings. Complete: tell your machine about the CA |
+| Name does not match | Wrong certificate, or the server does not know the name and shows its default | Try with and without `-servername`. Get a certificate that lists the name, or correct `server_name` in the settings |
+| `wrong version number` | The port does not speak TLS | `curl http://` on the same port. Often `https` was typed for port 80, or `ssl` is missing in the line `listen` |
+| `handshake failure`, `no shared cipher` | One side is very old | `s_client -tls1_2`, `-tls1_3`. Update the old side. Do not switch the new one back to old versions |
 | Connected, and then silence before the certificate | Large packets get lost on the way (MTU) | [Path MTU](/networking/ip/the-ip-packet/) |
-| Fine outside the company, a strange issuer inside | A filter that opens TLS and signs again | Look at `issuer` |
+| Fine outside the company, a strange issuer inside | A filter that opens TLS and signs again | Look at `issuer`. If the filter is meant to be there, the machine needs the company's CA |
 
 Expiry is the most common of all. Renewal should run automatically, and something else should warn you if fewer than 14 days are left. Two independent things, because the first one will fail silently one day.
+
+The page [Certificates in practice](/networking/services/certificates/) has a script that hides one of five certificate faults from you.
 
 ## Check yourself
 

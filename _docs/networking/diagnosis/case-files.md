@@ -3,13 +3,13 @@ title: "Case files"
 kind: playbook
 description: Eighteen real faults, each with a complaint and the recorded output of every command you may want to run. Find the cause with as few commands as you can.
 level: Intermediate
-time: 90 min
+time: 3 h
 prereqs:
   - /networking/diagnosis/the-method/
   - /networking/diagnosis/cannot-connect/
   - /networking/diagnosis/slow/
 next:
-  - /networking/diagnosis/final-challenge/
+  - /networking/diagnosis/unseen-networks/
 ---
 
 ## The situation
@@ -47,6 +47,8 @@ Don't click on everything. **Before each command, say what you expect.** If you 
 
 The first nine or so need two or three commands. If you are stuck, take a hint. If you are wrong, look for the output that contradicts you.
 
+And when you know the cause, the case is only half done. **Find it, repair it, prove it.** After the solution there is a line that brings the same fault into your lab. Say first on which machine you will type what, then do it, and only then open "Compare your commands". `sudo ./netlab.sh check` is the judge.
+
 {% include case-files.html %}
 
 ## Practise
@@ -54,12 +56,12 @@ The first nine or so need two or three commands. If you are stuck, take a hint. 
 The cases above are recordings. In the lab, you can do the same live, and there you have to think of the command yourself:
 
 ```bash
-sudo ./netlab.sh break       # one of the 18, at random
+sudo ./netlab.sh break       # one of the 19, at random
 sudo ./netlab.sh shell laptop
 ```
 
 <details class="check">
-<summary>Find five random faults in a row. Write down for each how many commands you needed, and which one was superfluous.</summary>
+<summary>Find five random faults in a row, repair each of them, and let <code>check</code> confirm it. Write down for each how many commands you needed, and which one was superfluous.</summary>
 <p>Three to five commands is good. If you need more than ten, look at your notes: usually you were testing one place several times, or you went on after you had already seen the answer.</p>
 </details>
 

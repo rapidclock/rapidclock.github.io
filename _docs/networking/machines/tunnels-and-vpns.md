@@ -2,10 +2,11 @@
 title: "Tunnels and VPNs"
 description: Put a packet inside a packet, sit in the office while you are in a café, and know the three things that go wrong with every VPN.
 level: Advanced
-time: 30 min
+time: 85 min
 prereqs:
   - /networking/ip/routing/
   - /networking/services/tls/
+  - /networking/machines/firewalls/
   - /networking/ip/the-ip-packet/
 next:
   - /networking/machines/container-networks/
@@ -75,7 +76,7 @@ The server, on the other hand, cannot call Ann first, if she sits behind a NAT a
 
 **The packet has become too large.** The envelope takes up room: with WireGuard, 60 bytes, or 80 with IPv6 outside. If the way takes 1,500 bytes, only 1,440 (or 1,420) are left for the inside. If someone sends 1,500, it does not fit. The symptoms are typical: `ping` works, logging in works, and the page with the large table hangs.
 
-**The addresses exist twice.** Your home network is 192.168.1.0/24. The company's is 192.168.1.0/24. Where does a packet to 192.168.1.10 go? The routing table has only one answer. That is why companies should avoid the popular ranges.
+**The addresses exist twice.** Your home network is 192.168.1.0/24. The company's is 192.168.1.0/24. Where does a packet to 192.168.1.10 go? The routing table has only one answer. That is why companies should avoid the popular ranges. [What you can do about it](#the-address-that-exists-twice) is shown below.
 
 **The tunnel's own packets go into the tunnel.** If you send everything through the VPN, the outer packet needs an exception. Otherwise it is packed again, and again. (And DNS: if the laptop still asks the café's resolver, it does not know the company's inner names, and the café sees which names you look up.)
 
@@ -103,96 +104,579 @@ You can see which one you have with a single command: `ip route get 1.1.1.1`.
 
 ## See it for real
 
-In the lab, there is a WireGuard tunnel between the laptop (10.9.0.2) and web (10.9.0.1). Behind web lies 10.20.0.1. One ping, seen from two places on the laptop. First inside, on `wg0`:
+You will build a tunnel by hand, from the laptop in the office into the inner network of a company. Then you will break it in all the ways in which VPNs break. WireGuard is part of Linux. You only need its small tool, and the lab adds the company:
 
-```text
-laptop$ tcpdump -n -t -i wg0
-IP 10.9.0.2 > 10.9.0.1: ICMP echo request, id 3856, seq 1, length 64
-IP 10.9.0.1 > 10.9.0.2: ICMP echo reply, id 3856, seq 1, length 64
+```bash
+sudo apt install wireguard-tools
+sudo ./netlab.sh extra tunnel
 ```
 
-And at the same moment on the real card:
-
 ```text
-laptop$ tcpdump -n -t -i eth0 udp port 51820
-IP 192.168.10.20.49191 > 192.0.2.80.51820: UDP, length 128
-IP 192.0.2.80.51820 > 192.168.10.20.49191: UDP, length 128
+  192.168.10.20                     192.0.2.80
+  laptop ---- gw ---- internet ---- web
+                                    10.20.0.254 ---+--- db    10.20.0.1
+                                                   |
+                                                   '--- core  10.20.0.253
 ```
 
-These are the same packets. The ping of 84 bytes has become 128 bytes of UDP content. That it was a ping can no longer be seen.
+`db` is the machine that you want to reach. `core` is the router that all inner machines use. Nobody outside knows a way there:
 
-What does WireGuard itself say?
+```text
+laptop$ ping -c 1 -W 2 10.20.0.1
+From 203.0.113.1 icmp_seq=1 Destination Net Unreachable
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+```
+
+The answer comes from the first router of the provider: "I have no road to 10.20.0.1."
+
+### Two keys, two cards
+
+Each end makes a key pair. The private key never leaves its machine. The public one is given to the other side, and does not have to be secret.
+
+```text
+web$ umask 077; wg genkey > /tmp/web.key
+web$ wg pubkey < /tmp/web.key | tee /tmp/web.pub
+4ytycHGHoJaMRzBQdcT90wy/ZNE7PVCMF5MrKdcFlTU=
+laptop$ umask 077; wg genkey > /tmp/laptop.key
+laptop$ wg pubkey < /tmp/laptop.key | tee /tmp/laptop.pub
+GEblEkbIZ+VZtgcIpo++OLRWEt/R74yr9jcnJVVs72I=
+```
+
+(`umask 077` means that nobody else on this machine may read the file. Your keys will look different.) Now web's end. A card, an address, the key, a port on which it listens, and one peer:
+
+```text
+web$ ip link add wg0 type wireguard
+web$ ip addr add 10.9.0.1/24 dev wg0
+web$ wg set wg0 private-key /tmp/web.key listen-port 51820
+web$ wg set wg0 peer $(cat /tmp/laptop.pub) allowed-ips 10.9.0.2/32
+web$ ip link set wg0 up
+```
+
+And the laptop's end. Here there is one thing more: the `endpoint`, the address *outside*, at which web can be found.
+
+```text
+laptop$ ip link add wg0 type wireguard
+laptop$ ip addr add 10.9.0.2/24 dev wg0
+laptop$ wg set wg0 private-key /tmp/laptop.key
+laptop$ wg set wg0 peer $(cat /tmp/web.pub) endpoint 192.0.2.80:51820 allowed-ips 10.9.0.1/32
+laptop$ ip link set wg0 up
+```
+
+(In a real company you would send the public keys to each other, by mail for example, and type them in place of `$(cat ...)`.) Two terminals watch, one inside and one outside. Then one ping:
+
+```text
+laptop$ ping -c 1 -W 1 10.9.0.1
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=104 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+laptop$ tcpdump -t -n -i wg0
+IP 10.9.0.2 > 10.9.0.1: ICMP echo request, seq 1, length 64
+IP 10.9.0.1 > 10.9.0.2: ICMP echo reply, seq 1, length 64
+laptop$ tcpdump -t -n -i eth0 udp port 51820
+IP 192.168.10.20.35882 > 192.0.2.80.51820: UDP, length 148
+IP 192.0.2.80.51820 > 192.168.10.20.35882: UDP, length 92
+IP 192.168.10.20.35882 > 192.0.2.80.51820: UDP, length 128
+IP 192.0.2.80.51820 > 192.168.10.20.35882: UDP, length 128
+```
+
+Inside, there is one question and one answer. Outside, there are four packets, and nothing tells you that there was a ping. The first two (148 and 92 bytes) are the **handshake**: the two ends prove who they are and agree on a fresh key. Then come the question and the answer: 84 bytes of ping have become 128 bytes of UDP content.
+
+And what does web know now?
 
 ```text
 web$ wg show
 interface: wg0
-  public key: 3k986/PcIPv/PSyQOn9R1YTb5x7s4hIfODTgVBGEZxg=
+  public key: 4ytycHGHoJaMRzBQdcT90wy/ZNE7PVCMF5MrKdcFlTU=
   private key: (hidden)
   listening port: 51820
 
-peer: hWtVYnRAKq/srtKszenBtLs1DRvXl/d9sGTTkIjjaBI=
-  endpoint: 203.0.113.2:49191
+peer: GEblEkbIZ+VZtgcIpo++OLRWEt/R74yr9jcnJVVs72I=
+  endpoint: 203.0.113.2:35882
   allowed ips: 10.9.0.2/32
-  latest handshake: 14 seconds ago
-  transfer: 564 B received, 476 B sent
+  latest handshake: 7 seconds ago
+  transfer: 276 B received, 220 B sent
 ```
 
-Web never got the laptop's address from anyone. It noted `203.0.113.2:49191` (the office's NAT) when the first correct packet arrived.
+Web never got the laptop's address from anyone. It noted `203.0.113.2` and a port, the office's NAT, when the first correct packet arrived.
 
-Where do my packets go? And where do the tunnel's own packets go?
+### Into the company: four walls, one after the other
+
+The tunnel stands. So db can be reached now?
+
+```text
+laptop$ ping -c 1 -W 1 10.20.0.1
+From 203.0.113.1 icmp_seq=1 Destination Net Unreachable
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+```
+
+**The first wall.** The answer comes from the provider's router again. So the packet did not go into the tunnel at all. A tunnel is a line in the routing table, and this line is missing:
+
+```text
+laptop$ ip route add 10.20.0.0/16 dev wg0
+laptop$ ping -c 1 -W 1 10.20.0.1
+From 10.9.0.2 icmp_seq=1 Destination Host Unreachable
+ping: sendmsg: Required key not available
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+```
+
+**The second wall**, and a strange message: `Required key not available`. The packet has reached the tunnel, and WireGuard asks: "Which of my peers owns 10.20.0.1?" Nobody does. In the list of the peer there is only 10.9.0.1. Extend the **AllowedIPs**:
+
+```text
+laptop$ wg set wg0 peer $(cat /tmp/web.pub) allowed-ips 10.9.0.1/32,10.20.0.0/16
+laptop$ ping -c 1 -W 1 10.20.0.1
+1 packets transmitted, 0 received, 100% packet loss, time 1ms
+```
+
+**The third wall** is silent. When it is silent, look where the packet still is. On web, `-i any` shows all cards at once:
+
+```text
+web$ tcpdump -t -n -i any icmp
+wg0   In  IP 10.9.0.2 > 10.20.0.1: ICMP echo request, seq 1, length 64
+web$ sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 0
+web$ sysctl -w net.ipv4.ip_forward=1
+net.ipv4.ip_forward = 1
+laptop$ ping -c 1 -W 1 10.20.0.1
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+```
+
+It came in through `wg0` and did not go out anywhere, because web does not pass packets on. That is repaired, and it is still silent. **The fourth wall.** Look on db:
+
+```text
+db$ tcpdump -t -n -i eth0 icmp
+IP 10.9.0.2 > 10.20.0.1: ICMP echo request, seq 1, length 64
+IP 10.20.0.1 > 10.9.0.2: ICMP echo reply, seq 1, length 64
+IP 10.20.0.253 > 10.20.0.1: ICMP net 10.9.0.2 unreachable, length 92
+db$ ip route
+default via 10.20.0.253 dev eth0
+10.20.0.0/16 dev eth0 proto kernel scope link src 10.20.0.1
+core$ ip route
+10.20.0.0/16 dev eth0 proto kernel scope link src 10.20.0.253
+```
+
+Now you see it all. The question arrives. db answers. But it gives the answer to its router, `core`, and core says: "net 10.9.0.2 unreachable." Nobody has told the company's router that these new addresses live behind web. One line on *one* machine repairs it for all the company's servers:
+
+```text
+core$ ip route add 10.9.0.0/24 via 10.20.0.254
+laptop$ ping -c 1 -W 1 10.20.0.1
+64 bytes from 10.20.0.1: icmp_seq=1 ttl=62 time=32.2 ms
+1 packets transmitted, 1 received, 0% packet loss, time 1ms
+laptop$ curl -s http://10.20.0.1/
+<h1>Harbor's stock list</h1>
+laptop$ traceroute -n -q 1 10.20.0.1
+traceroute to 10.20.0.1 (10.20.0.1), 30 hops max, 60 byte packets
+ 1  10.9.0.1  29.405 ms
+ 2  10.20.0.1  35.779 ms
+```
+
+**The proof.** And look at the way: only two steps. The whole internet in between has become a single cable, from 10.9.0.2 to 10.9.0.1.
+
+Remember the four walls. They are the four things that every VPN needs: **a route into the tunnel, the peer's list, somebody who passes on, and a way back.** Each of them showed itself differently: a stranger's answer, a strange message, and twice silence, which only `tcpdump` could tell apart.
+
+### The wrong key: find it, repair it, prove it
+
+The laptop is set up again, and gets a new private key. Nobody tells web. (You: `wg genkey > /tmp/new.key; wg set wg0 private-key /tmp/new.key` on the laptop.)
+
+```text
+laptop$ ping -c 1 -W 1 10.9.0.1
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+laptop$ wg show wg0
+peer: 4ytycHGHoJaMRzBQdcT90wy/ZNE7PVCMF5MrKdcFlTU=
+  endpoint: 192.0.2.80:51820
+  allowed ips: 10.9.0.1/32, 10.20.0.0/16
+  latest handshake: 28 seconds ago
+  transfer: 20.25 MiB received, 178.74 KiB sent
+web$ tcpdump -t -n -i eth0 udp port 51820
+IP 203.0.113.2.35882 > 192.0.2.80.51820: UDP, length 148
+```
+
+**Find it.** The laptop's `wg show` still looks friendly, but the last handshake is getting older and older. (A healthy tunnel in use has a new one about every two minutes.) On web, the packets do arrive: 148 bytes, the first half of a handshake. **No second half, with 92 bytes, goes back.** So the road is fine, and web does not want to talk. The only thing that web needs for an answer is a key that it knows. Compare them:
+
+```text
+laptop$ wg show wg0 public-key
+O1LEH8CeqS6bu8zv63oAONMmYyMBZKrL5yU71rNW/kU=
+web$ wg show wg0 peers
+GEblEkbIZ+VZtgcIpo++OLRWEt/R74yr9jcnJVVs72I=
+```
+
+They are different. **Repair it** by giving the laptop its old key back, or by giving web the new public one:
+
+```text
+laptop$ wg set wg0 private-key /tmp/laptop.key
+laptop$ ping -c 1 -W 1 10.9.0.1
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=59.9 ms
+1 packets transmitted, 1 received, 0% packet loss, time 1ms
+```
+
+Web does know the reason for its silence, it just does not say it to strangers. If you ask the kernel to be more talkative, it writes it into its log. (On your own computer: `echo 'module wireguard +p' | sudo tee /sys/kernel/debug/dynamic_debug/control`, then `sudo dmesg`. With `-p` it is quiet again.)
+
+```text
+$ sudo dmesg | grep wireguard | tail -n 1
+[3302.268504] wireguard: wg0: Invalid handshake initiation from 203.0.113.2:35882
+```
+
+### Moving house, and falling asleep
+
+From now on, let the lab build the tunnel with all four things: `sudo ./netlab.sh fix`, `extra tunnel`, and `start tunnel`. First, the laptop changes its port, as if it had moved to another network:
+
+```text
+web$ wg show wg0 endpoints
+jtiEvXG...  203.0.113.2:60425
+laptop$ wg set wg0 listen-port 40404
+laptop$ ping -c 1 -W 1 10.9.0.1
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=28.4 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+web$ wg show wg0 endpoints
+jtiEvXG...  203.0.113.2:40404
+```
+
+One packet, and web knows the new place. No new login, and open connections stay open.
+
+The other direction is harder. Suppose that db wants to send something to the laptop, and the laptop has been quiet for a while. The office's router forgets quiet UDP conversations, usually after two minutes. For this experiment, it forgets after five seconds. (`sudo ./netlab.sh run gw sysctl -w net.netfilter.nf_conntrack_udp_timeout=5 net.netfilter.nf_conntrack_udp_timeout_stream=5`, and `persistent-keepalive off` on the laptop.)
+
+```text
+web$ ping -c 1 -W 1 10.9.0.2
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=27.8 ms
+1 packets transmitted, 1 received, 0% packet loss, time 1ms
+(40 seconds later)
+gw$ conntrack -L -p udp --dport 51820
+conntrack v1.4.8 (conntrack-tools): 0 flow entries have been shown.
+web$ ping -c 1 -W 1 10.9.0.2
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+laptop$ ping -c 1 -W 1 10.9.0.1
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=31.2 ms
+1 packets transmitted, 1 received, 0% packet loss, time 1ms
+web$ ping -c 1 -W 1 10.9.0.2
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=29.9 ms
+1 packets transmitted, 1 received, 0% packet loss, time 1ms
+```
+
+After the silence, web cannot reach the laptop. The router has no note any more, and throws the packets away. As soon as the laptop says anything, it works again. This is a fault that disappears while you look at it. **The repair** is a small message now and then, from the side that sits behind the NAT:
+
+```text
+laptop$ wg set wg0 peer $(wg show wg0 peers) persistent-keepalive 25
+```
+
+**And if the other side dies?** WireGuard has no alarm, and no word such as "connected". There are only two signs. `latest handshake` in `wg show` grows older than three minutes, although packets are being sent. And your data gets no answer: then WireGuard waits 15 seconds and begins with a new greeting, by itself, again and again, until somebody answers. This is useful if a tunnel ends at [two routers that share one address](/networking/design/topologies/#two-routers-share-one-address). Give both routers the same private key, and let the peers call the *shared* address. When the first router fails, the second one takes the address, does not understand the old packets, and answers the next greeting. In the lab, such a tunnel was silent for 15 seconds after both cables of the first router were pulled. Then it worked again, and nobody had to touch it. (For this to happen, the far side must be sending something. That is one more reason for `persistent-keepalive`.)
+
+### The address that exists twice
+
+You take the laptop to a hotel, whose network happens to be 10.20.0.0/24. Give the laptop a second address, as the hotel would:
 
 ```text
 laptop$ ip route get 10.20.0.1
-10.20.0.1 dev wg0 src 10.9.0.2 uid 0
-    cache
+10.20.0.1 dev wg0 src 10.9.0.2
+laptop$ ip addr add 10.20.0.55/24 dev eth0
+laptop$ ip route get 10.20.0.1
+10.20.0.1 dev eth0 src 10.20.0.55
+laptop$ curl -sS -m 4 http://10.20.0.1/
+curl: (7) Failed to connect to 10.20.0.1 port 80 after 3064 ms: Couldn't connect to server
 ```
+
+**Find it** with `ip route get`. Before, it said `dev wg0`, and now `dev eth0`. The tunnel's line is for a /16, and the hotel's for a /24. The [longest prefix](/networking/ip/routing/) wins, so the laptop looks for db in the hotel. **Repair it** with an even longer one, for this one machine:
 
 ```text
-laptop$ ip route get 192.0.2.80
-192.0.2.80 via 192.168.10.1 dev eth0 src 192.168.10.20 uid 0
-    cache
+laptop$ ip route add 10.20.0.1/32 dev wg0
+laptop$ curl -sS -m 4 http://10.20.0.1/
+<h1>Harbor's stock list</h1>
 ```
 
-This is how it should be. And the size:
+This helps for one afternoon, with one line for each machine that you need. Do not do it with the address of the hotel's *router*. The tunnel would survive that, because the default route has its card written behind it. But whatever you ask the router itself would now go into the tunnel and get lost, and in most hotels the router is also the name server. Then no name works any more.
+
+If the hotel's network is just as large as the company's, a /16, it depends on who comes first. If the tunnel is up already and the hotel's address comes later, both lines stand in the table, and the older one wins, the tunnel. But usually you join the hotel's Wi-Fi first and switch the tunnel on afterwards. Then the tunnel's line is refused, and everything goes to the hotel:
+
+```text
+laptop$ ip addr add 10.20.0.77/16 dev eth0
+laptop$ ip route add 10.20.0.0/16 dev wg0
+RTNETLINK answers: File exists
+```
+
+The route for the one machine helps here as well. In the long run, a company should not use the ranges that every hotel uses. And if two whole *offices* have the same range, one longer route does not help, because the answers get lost as well. For that, see [two networks with the same addresses](/networking/ip/nat/#two-networks-with-the-same-addresses). (Take the address away again: `ip addr del 10.20.0.55/24 dev eth0`.)
+
+### Small yes, large no
 
 ```text
 laptop$ ip link show wg0
-6: wg0: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1420 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
-```
-
-```text
+2: wg0: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1420 qdisc noqueue state UNKNOWN mode DEFAULT group default qlen 1000
 laptop$ ping -c 1 -W 1 -M do -s 1393 10.9.0.1
-PING 10.9.0.1 (10.9.0.1) 1393(1421) bytes of data.
 ping: local error: message too long, mtu=1420
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
 ```
 
-1,420 bytes is the limit, and one more is refused. At least here the kernel says so at once. Now the wrong key: the laptop's key is deleted on web, and nothing else is changed.
+WireGuard has made its card a little narrower, 1,420, so that the packing fits into 1,500. And one byte more is refused honestly. So where is the problem? It comes when the *road outside* is narrower than 1,500. In the lab, narrow the road to 1,400 bytes. A packet that is too large is cut into pieces (**fragments**) by the routers, and both firewalls throw away such pieces, as many real ones do:
+
+```bash
+sudo ./netlab.sh run isp1 ip link set eth1 mtu 1400
+sudo ./netlab.sh run isp2 ip link set eth0 mtu 1400
+for m in gw web; do
+  sudo ./netlab.sh run $m nft 'table ip nofrag { chain in { type filter hook prerouting priority -450; ip frag-off & 0x3fff != 0 drop; }; }'
+done
+```
 
 ```text
-laptop$ ping -c 2 -W 1 10.9.0.1
-PING 10.9.0.1 (10.9.0.1) 56(84) bytes of data.
-
---- 10.9.0.1 ping statistics ---
-2 packets transmitted, 0 received, 100% packet loss, time 1037ms
+laptop$ curl -sS -m 4 http://10.20.0.1/
+<h1>Harbor's stock list</h1>
+laptop$ curl -sS -m 4 -o /dev/null -w '%{size_download} bytes\n' http://10.20.0.1/big.bin
+curl: (28) Operation timed out after 4003 milliseconds with 0 bytes received
+0 bytes
+laptop$ ping -c 1 -W 1 -s 1300 10.20.0.1
+1308 bytes from 10.20.0.1: icmp_seq=1 ttl=63 time=34.7 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+laptop$ ping -c 1 -W 1 -s 1392 10.20.0.1
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
 ```
 
-Silence. For comparison, a tunnel without encryption, GRE between the office router and web:
+**Find it.** This is the picture that you should recognise in your sleep: a small page works, a large file hangs without an error. A ping of 1,328 bytes comes back, and one of 1,420 does not. And what does web see of the large one?
 
 ```text
-web$ tcpdump -n -t -i eth0 ip proto 47
-IP 203.0.113.2 > 192.0.2.80: GREv0, length 88: IP 192.168.10.20 > 10.20.0.1: ICMP echo request, id 4018, seq 1, length 64
-IP 192.0.2.80 > 203.0.113.2: GREv0, length 88: IP 10.20.0.1 > 192.168.10.20: ICMP echo reply, id 4018, seq 1, length 64
+web$ tcpdump -t -n -i eth0 'udp port 51820 or ip[6:2] & 0x3fff != 0'
+IP 203.0.113.2.48854 > 192.0.2.80.51820: UDP, length 1452
+IP 203.0.113.2 > 192.0.2.80: ip-proto-17
 ```
 
-Here everyone can see what is inside.
+The question arrives in *two* pieces. The second one, without a port number, is only `ip-proto-17`. Web's firewall throws both away. **Repair it** by sending nothing that has to be cut: 1,400 of the road, minus 60 for the packing, on *both* ends:
+
+```text
+laptop$ ip link set wg0 mtu 1340
+web$ ip link set wg0 mtu 1340
+laptop$ curl -sS -m 9 -o /dev/null -w '%{size_download} bytes\n' http://10.20.0.1/big.bin
+20000000 bytes
+```
+
+**The proof** is the large file, all 20 million bytes of it. If you do not know how narrow the road is, find out *without* the tunnel, as on the page about [the IP packet](/networking/ip/the-ip-packet/): `ping -M do -s ...` to the server's outer address. Then subtract 60 (or 80, if the outside is IPv6).
+
+### Everything into the tunnel, and the snake that bites its tail
+
+Build the lab again (`fix`, `extra tunnel`, `start tunnel`). Now *all* traffic of the laptop should go through the company. So "everything" goes into the peer's list, and the default route into the tunnel:
+
+```text
+laptop$ wg set wg0 peer $(wg show wg0 peers) allowed-ips 0.0.0.0/0
+laptop$ ip route replace default dev wg0
+laptop$ ping -c 1 -W 1 10.9.0.1
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+```
+
+Nothing works any more, not even the tunnel itself. **Find it.** Ask where the *outer* packets go:
+
+```text
+laptop$ ip route get 192.0.2.80
+192.0.2.80 dev wg0 src 10.9.0.2
+```
+
+`192.0.2.80 dev wg0`. The finished envelope is addressed to web. And the way to web now leads into the tunnel, where it would be packed again. The snake has bitten its own tail. **Repair it** with an exception, a longer prefix for exactly this one address:
+
+```text
+laptop$ ip route add 192.0.2.80 via 192.168.10.1
+laptop$ ping -c 1 -W 1 10.9.0.1
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=29.3 ms
+1 packets transmitted, 1 received, 0% packet loss, time 1ms
+```
+
+The tunnel is back. But the rest of the internet, for example the name server at 192.0.2.53?
+
+```text
+laptop$ ping -c 1 -W 1 192.0.2.53
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+web$ tcpdump -t -n -i eth0 icmp
+IP 10.9.0.2 > 192.0.2.53: ICMP echo request, seq 1, length 64
+```
+
+Web passes it on, with the sender 10.9.0.2. You know this from [NAT](/networking/ip/nat/): nobody out there can answer to such an address. Web has to put its own on it:
+
+```text
+web$ nft 'table ip vpn { chain out { type nat hook postrouting priority srcnat; ip saddr 10.9.0.0/24 oifname "eth0" masquerade; }; }'
+laptop$ ping -c 1 -W 1 192.0.2.53
+64 bytes from 192.0.2.53: icmp_seq=1 ttl=63 time=50.5 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+laptop$ traceroute -n -q 1 192.0.2.53
+traceroute to 192.0.2.53 (192.0.2.53), 30 hops max, 60 byte packets
+ 1  10.9.0.1  39.125 ms
+ 2  192.0.2.53  37.225 ms
+```
+
+### What still goes past the tunnel
+
+"All my traffic is protected now." Is it? Watch the *real* card while you open a web page:
+
+```text
+laptop$ tcpdump -t -n -c 5 -i eth0 port 53 or port 80
+IP 192.168.10.20.34494 > 192.168.10.1.53: 30972+ A? web.harbor.example. (36)
+IP 192.168.10.20.34494 > 192.168.10.1.53: 53034+ AAAA? web.harbor.example. (36)
+IP 192.168.10.1.53 > 192.168.10.20.34494: 30972 1/0/0 A 192.0.2.80 (52)
+IP 192.168.10.1.53 > 192.168.10.20.34494: 53034 1/0/0 AAAA 2001:db8:80::80 (64)
+IP6 2001:db8:10::20.59884 > 2001:db8:80::80.80: Flags [S] ... length 0
+```
+
+Two leaks at once:
+
+- **The names.** The first four lines are DNS. The laptop asks 192.168.10.1, and this address is on its own street, so it needs no default route. Whoever runs this Wi-Fi reads the name of every page you open.
+- **IPv6.** The last line is the page itself! Your default route is one for IPv4. IPv6 has a routing table of its own, and nobody has touched it.
+
+`ip route get` shows both, without any capture:
+
+```text
+laptop$ ip route get 192.168.10.1
+192.168.10.1 dev eth0 src 192.168.10.20
+laptop$ ip -6 route get 2001:db8:80::80
+2001:db8:80::80 from :: via 2001:db8:10::1 dev eth0 src 2001:db8:10::20
+```
+
+**The repair**: use a name server that lies behind the tunnel, and put `::/0` into the list as well. You will see it in the next part.
+
+### A file instead of ten commands
+
+Everything you have typed is gone after a restart. So it is put into a file, one for each end, and `wg-quick` types it for you. The lab has prepared both. (Start afresh with `fix`, `extra tunnel` and `start tunnel`, and then take the laptop's end away with `ip link del wg0`.) This is the laptop's file, with the keys shortened:
+
+```text
+laptop$ cat /run/netlab/tunnel/laptop/wg0.conf
+[Interface]
+PrivateKey = COnx3Ij...
+Address = 10.9.0.2/24
+
+[Peer]
+PublicKey = YL5MloG...
+Endpoint = 192.0.2.80:51820
+AllowedIPs = 10.9.0.1/32, 10.20.0.0/16
+PersistentKeepalive = 25
+laptop$ wg-quick up /run/netlab/tunnel/laptop/wg0.conf
+[#] ip link add wg0 type wireguard
+[#] wg setconf wg0 /dev/fd/63
+[#] ip -4 address add 10.9.0.2/24 dev wg0
+[#] ip link set mtu 1420 up dev wg0
+[#] ip -4 route add 10.20.0.0/16 dev wg0
+```
+
+You know every one of these lines. The route is made from the AllowedIPs. (On your own server, the file is `/etc/wireguard/wg0.conf`, readable for root only, and `sudo systemctl enable --now wg-quick@wg0` starts it with every boot. A line `DNS = 10.20.0.53` in the first part would also change the name server, and so close the first leak. And what you repaired by hand under "Small yes, large no" belongs here as well, on both ends: a line `MTU = 1340` in the first part. Without it, `wg-quick` sets 1420 again at the next start, and the large files hang again.)
+
+Take it down with `wg-quick down` and the same file. Now change the line to `AllowedIPs = 0.0.0.0/0, ::/0`, and do it again:
+
+```text
+laptop$ wg-quick up /run/netlab/tunnel/laptop/wg0.conf
+[#] ip link add wg0 type wireguard
+[#] wg setconf wg0 /dev/fd/63
+[#] ip -4 address add 10.9.0.2/24 dev wg0
+[#] ip link set mtu 1420 up dev wg0
+[#] wg set wg0 fwmark 51820
+[#] ip -6 rule add not fwmark 51820 table 51820
+[#] ip -6 rule add table main suppress_prefixlength 0
+[#] ip -6 route add ::/0 dev wg0 table 51820
+[#] nft -f /dev/fd/63
+[#] ip -4 rule add not fwmark 51820 table 51820
+[#] ip -4 rule add table main suppress_prefixlength 0
+[#] ip -4 route add 0.0.0.0/0 dev wg0 table 51820
+[#] sysctl -q net.ipv4.conf.all.src_valid_mark=1
+[#] nft -f /dev/fd/63
+```
+
+Here is no exception for 192.0.2.80, but a more general trick. WireGuard puts an invisible mark, `51820`, on its own finished envelopes. And the rule says: "Everything *without* this mark uses table 51820", where the only road is the tunnel. The marked ones use the ordinary table. You can play both:
+
+```text
+laptop$ ip route get 192.0.2.80
+192.0.2.80 dev wg0 table 51820 src 10.9.0.2
+laptop$ ip route get 192.0.2.80 mark 51820
+192.0.2.80 via 192.168.10.1 dev eth0 src 192.168.10.20 mark 0xca6c
+```
+
+The snake is not biting any more, and it works in every Wi-Fi, whatever its router is called. IPv6 goes into the tunnel, too. (In the lab, web has no road for IPv6 inside the tunnel, so it ends there, and `curl` takes IPv4. That is what you want: rather nothing than a leak. For the IPv4 part, web needs its `masquerade` rule from above.)
+
+### For comparison: a tunnel without a lock
+
+GRE between the office's router and web. No keys, two commands on each side:
+
+```text
+gw$ ip link add gre1 type gre local 203.0.113.2 remote 192.0.2.80
+gw$ ip link set gre1 up
+web$ ip link add gre1 type gre local 192.0.2.80 remote 203.0.113.2
+web$ ip link set gre1 up
+```
+
+(Build the lab again first: `fix`, then `extra tunnel`, without starting WireGuard.) There is no peer's list here, but the other walls are the same: a route into the tunnel, somebody who passes on, and a way back. What is missing until `ping 10.20.0.1` works on the laptop? Three machines need a route, and one of them also needs a switch turned on. Try it before you look.
+
+<details class="solution" markdown="1">
+<summary>Three routes and one switch</summary>
+
+```text
+laptop$ ping -c 1 -W 1 10.20.0.1
+From 203.0.113.1 icmp_seq=1 Destination Net Unreachable
+gw$ ip route add 10.20.0.0/16 dev gre1
+web$ ip route add 192.168.10.0/24 dev gre1
+core$ ip route add 192.168.10.0/24 via 10.20.0.254
+web$ sysctl -w net.ipv4.ip_forward=1
+laptop$ ping -c 1 -W 2 10.20.0.1
+64 bytes from 10.20.0.1: icmp_seq=1 ttl=61 time=35.3 ms
+laptop$ curl -sS -m 5 http://10.20.0.1/
+<h1>Harbor's stock list</h1>
+```
+
+At first the provider answers, so gw has sent the packet to the internet and not into the tunnel. Then web needs the way back into the tunnel, and core has to know that the office is behind web. And web is a server, not a router: it throws away what is not for itself until `ip_forward` is 1. All three routes can be right, and the ping stays silent.
+
+</details>
+
+And on the way, this can be read by everyone:
+
+```text
+web$ tcpdump -t -n -i eth0 ip proto 47
+IP 203.0.113.2 > 192.0.2.80: GREv0, length 88: IP 192.168.10.20 > 10.20.0.1: ICMP echo request, seq 1, length 64
+IP 192.0.2.80 > 203.0.113.2: GREv0, length 88: IP 10.20.0.1 > 192.168.10.20: ICMP echo reply, seq 1, length 64
+IP 203.0.113.2 > 192.0.2.80: GREv0, length 128: IP 192.168.10.20.45988 > 10.20.0.1.80: Flags [P.] ... length 72: HTTP: GET / HTTP/1.1
+```
+
+Inner addresses, inner ports, and even the page that was asked for.
+
+## Practise: which wall is it?
+
+Build the lab again (`fix`, `extra tunnel`, `start tunnel`), and make sure that `curl http://10.20.0.1/` works on the laptop. Save this as `hide-tunnel.sh`, next to `netlab.sh`. It breaks one of six things and does not tell you which:
+
+```bash
+run="sudo ./netlab.sh run"
+case $((RANDOM % 6)) in
+  0) $run web sh -c 'umask 077; wg genkey > /tmp/k; wg set wg0 private-key /tmp/k' ;;
+  1) $run gw nft insert rule inet filter forward udp dport 51820 drop ;;
+  2) $run laptop sh -c 'wg set wg0 peer $(wg show wg0 peers) allowed-ips 10.9.0.1/32' ;;
+  3) $run web sysctl -w net.ipv4.ip_forward=0 ;;
+  4) $run core ip route del 10.9.0.0/24; $run db ip route flush cache ;;
+  5) $run web sh -c 'wg set wg0 peer $(wg show wg0 peers) allowed-ips 10.9.0.3/32' ;;
+esac > /dev/null
+```
+
+Start with two pings on the laptop, to 10.9.0.1 (the other end of the tunnel) and to 10.20.0.1 (db). These two already cut the six into two groups. Find the place, repair it, and prove it.
+
+<details class="solution" markdown="1">
+<summary>How to tell the six apart</summary>
+
+**Both pings are silent.** Then the tunnel itself has a problem. Watch on web with `tcpdump -t -n -i any 'udp port 51820 or icmp'`, and ping again:
+
+| What web sees | So | The repair |
+| --- | --- | --- |
+| Nothing comes in on `eth0` | Something on the way throws the envelopes away. On `gw`, `nft -a list ruleset` shows a rule for port 51820 | `nft delete rule inet filter forward handle NUMBER` |
+| Packets come in. Web sends one with 148 bytes, again and again, and never gets one with 92 | A handshake that nobody answers: the keys do not fit. `wg show` on both sides: the laptop's peer is not web's public key | On the laptop, remove the old peer (`wg set wg0 peer OLD remove`), and add the new one with endpoint and list |
+| Packets come in, and web even confirms them (32 bytes). But no ping appears on `wg0` | The key fits, and the *inner* sender is not allowed. On web, `wg show` says `allowed ips: 10.9.0.3/32` | On web: `wg set wg0 peer KEY allowed-ips 10.9.0.2/32` |
+
+**10.9.0.1 answers, and 10.20.0.1 does not.** Then the tunnel is fine, and it is about one of the other walls:
+
+| What you see | So | The repair |
+| --- | --- | --- |
+| On the laptop: `Required key not available` | The laptop's list for web lacks 10.20.0.0/16 | On the laptop: `wg set wg0 peer KEY allowed-ips 10.9.0.1/32,10.20.0.0/16` |
+| On web: in on `wg0`, and not out on `eth2` | Web does not pass on | On web: `sysctl -w net.ipv4.ip_forward=1` |
+| On web: in on `wg0`, out on `eth2`, and no answer. On db: it answers, and 10.20.0.253 says "unreachable" | `core` does not know the way back | On core: `ip route add 10.9.0.0/24 via 10.20.0.254` (see the note below) |
+
+**The proof** is always the same: `curl http://10.20.0.1/` on the laptop, and not only a ping.
+
+Two traps. After web has got a new key, the laptop's `latest handshake` still looks fresh for a minute or two. It tells of the past. If in doubt, compare the keys at once. And the script makes db forget something (`ip route flush cache`): core may have told it earlier, "send this to web directly, it is next to you". db remembers such a hint for five minutes, and in this time everything works although core's route is gone. So a network can look healthy for five minutes because somebody still remembers.
+
+</details>
 
 ## Build it by hand
 
-You will build WireGuard's idea: packing, sealing, peers with their addresses, and moving house. The encryption is only hinted at. It is about 90 lines.
+You will build WireGuard's idea: packing, sealing, peers with their addresses, and moving house. The encryption is only hinted at. It is about 90 lines. Put the five pieces into one file in this order, and it runs. (The function of Build 4 belongs to the class `Tunnel`, so it is indented.) The complete program below is the same, with the last lines of Build 5 inside `if __name__ == "__main__":`.
 
 ### Build 1: Packets, and a seal
 
 ```python
+import hashlib
+from dataclasses import dataclass, field
+from ipaddress import ip_address, ip_network
+
+
 @dataclass(frozen=True)
 class Packet:
     src: str
@@ -256,58 +740,58 @@ class Tunnel:
 ### Build 4: Unpacking, with four questions
 
 ```python
-def unpack(self, outer: Packet) -> Packet | str:
-    s = outer.content
-    peer = next((p for p in self.peers if scramble(p.key, f"{s.number}{s.inner}") == s.seal), None)
-    if not peer:
-        return "silence (not sealed with any key that I know)"
-    if s.number <= peer.highest:
-        return "silence (I have had this one already)"
-    if self.owner(s.inner.src) is not peer:
-        return f"silence ({peer.name} may not send as {s.inner.src})"
-    peer.highest = s.number
-    if peer.endpoint != outer.src:
-        self.log.append(f"{peer.name} is now at {outer.src}")
-        peer.endpoint = outer.src
-    return s.inner
+    def unpack(self, outer: Packet) -> Packet | str:
+        s = outer.content
+        peer = next((p for p in self.peers if scramble(p.key, f"{s.number}{s.inner}") == s.seal), None)
+        if not peer:
+            return "silence (not sealed with any key that I know)"
+        if s.number <= peer.highest:
+            return "silence (I have had this one already)"
+        if self.owner(s.inner.src) is not peer:
+            return f"silence ({peer.name} may not send as {s.inner.src})"
+        peer.highest = s.number
+        if peer.endpoint != outer.src:
+            self.log.append(f"{peer.name} is now at {outer.src}")
+            peer.endpoint = outer.src
+        return s.inner
 ```
 
-### Build 5: Ann travels
+### Build 5: Use it
 
 ```python
 def show(label: str, result: Packet | str) -> None:
     print(f"  {label:34}{result if isinstance(result, str) else f'{result.src} to {result.dst}, {result.size} bytes'}")
 
 
-    office = Tunnel("192.0.2.80", [Peer("ann", "k-ann", ["10.9.0.2/32"]), Peer("ben", "k-ben", ["10.9.0.3/32"])])
-    ann = Tunnel("198.51.100.7", [Peer("office", "k-ann", ["10.9.0.0/24", "10.20.0.0/16"], "192.0.2.80")])
+office = Tunnel("192.0.2.80", [Peer("ann", "k-ann", ["10.9.0.2/32"]), Peer("ben", "k-ben", ["10.9.0.3/32"])])
+ann = Tunnel("198.51.100.7", [Peer("office", "k-ann", ["10.9.0.0/24", "10.20.0.0/16"], "192.0.2.80")])
 
-    print("ann asks the database")
-    inner = Packet("10.9.0.2", "10.20.0.1", "hello", 84)
-    outer = ann.pack(inner)
-    show("on the internet:", outer)
-    show("unpacked in the office:", office.unpack(outer))
-    show("the same packet once more:", office.unpack(outer))
+print("ann asks the database")
+inner = Packet("10.9.0.2", "10.20.0.1", "hello", 84)
+outer = ann.pack(inner)
+show("on the internet:", outer)
+show("unpacked in the office:", office.unpack(outer))
+show("the same packet once more:", office.unpack(outer))
 
-    print("the way back")
-    show("before ben has ever called:", office.pack(Packet("10.20.0.1", "10.9.0.3", "hi", 84)))
-    show("to ann:", office.pack(Packet("10.20.0.1", "10.9.0.2", "hi", 84)))
+print("the way back")
+show("before ben has ever called:", office.pack(Packet("10.20.0.1", "10.9.0.3", "hi", 84)))
+show("to ann:", office.pack(Packet("10.20.0.1", "10.9.0.2", "hi", 84)))
 
-    print("ann changes from the café's Wi-Fi to her phone")
-    ann.outside = "203.0.113.77"
-    office.unpack(ann.pack(inner))
-    print("  the office notes:", office.log[-1])
-    show("the next answer goes to:", office.pack(Packet("10.20.0.1", "10.9.0.2", "hi", 84)))
+print("ann changes from the café's Wi-Fi to her phone")
+ann.outside = "203.0.113.77"
+office.unpack(ann.pack(inner))
+print("  the office notes:", office.log[-1])
+show("the next answer goes to:", office.pack(Packet("10.20.0.1", "10.9.0.2", "hi", 84)))
 
-    print("not everything gets in")
-    eve = Tunnel("198.51.100.66", [Peer("office", "k-eve", ["0.0.0.0/0"], "192.0.2.80")])
-    show("eve, without a proper key:", office.unpack(eve.pack(Packet("10.9.0.2", "10.20.0.1", "x", 84))))
-    show("ann, pretending to be ben:", office.unpack(ann.pack(Packet("10.9.0.3", "10.20.0.1", "x", 84))))
-    show("ann to a web site:", ann.pack(Packet("10.9.0.2", "203.0.113.10", "x", 84)))
+print("not everything gets in")
+eve = Tunnel("198.51.100.66", [Peer("office", "k-eve", ["0.0.0.0/0"], "192.0.2.80")])
+show("eve, without a proper key:", office.unpack(eve.pack(Packet("10.9.0.2", "10.20.0.1", "x", 84))))
+show("ann, pretending to be ben:", office.unpack(ann.pack(Packet("10.9.0.3", "10.20.0.1", "x", 84))))
+show("ann to a web site:", ann.pack(Packet("10.9.0.2", "203.0.113.10", "x", 84)))
 
-    print("large packets, on a way that takes 1,500 bytes")
-    for size in (1440, 1441, 1500):
-        print(f"  {size} inside are {ann.pack(Packet('10.9.0.2', '10.20.0.1', 'x', size)).size} outside{'' if size + EXTRA <= 1500 else ': too big'}")
+print("large packets, on a way that takes 1,500 bytes")
+for size in (1440, 1441, 1500):
+    print(f"  {size} inside are {ann.pack(Packet('10.9.0.2', '10.20.0.1', 'x', size)).size} outside{'' if size + EXTRA <= 1500 else ': too big'}")
 ```
 
 ### Check it
@@ -340,9 +824,66 @@ large packets, on a way that takes 1,500 bytes
 
 ### Take it further
 
-1. Real WireGuard fills the inner packet up to a multiple of 16 bytes. Add it, and compare with the 128 bytes above.
-2. Give Ann a third peer, a branch office with 10.20.5.0/24, while the main office has 10.20.0.0/16. Which way does a packet to 10.20.5.1 take?
-3. In the lab, build a full tunnel. Which routes do you need so that it does not swallow itself?
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Real WireGuard fills the inner packet up to a multiple of 16 bytes. Add it, and compare with the capture above. (84 bytes become 96, and 156 outside. 128 of them are the contents of UDP, just as in the capture.)
+2. Give Ann a second peer, a branch office with 10.20.5.0/24, while the main office has 10.20.0.0/16. Which way does a packet to 10.20.5.1 take? (To the branch. The longest prefix wins, here too. 10.20.6.1 goes to the main office.)
+3. In the lab, connect the *whole office* with the company, so that `desk` can open `http://10.20.0.1/` without having WireGuard. The tunnel then ends on `gw`. (`desk` gets the stock list. `traceroute` shows three steps: 192.168.10.1, 10.9.0.1, 10.20.0.1. And in db's log stands desk's real address, 192.168.10.30.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code".
+# 1: the inner packet is filled up to a multiple of 16 bytes
+class Filled(Tunnel):
+    def pack(self, p: Packet) -> Packet | str:
+        outer = super().pack(p)
+        if isinstance(outer, str):
+            return outer
+        filled = -(-p.size // 16) * 16                   # 84 becomes 96
+        return Packet(outer.src, outer.dst, outer.content, filled + EXTRA)
+
+
+print("\nfilled up")
+ann = Filled("198.51.100.7",
+             [Peer("office", "k-ann", ["10.20.0.0/16"], "192.0.2.80")])
+outer = ann.pack(Packet("10.9.0.2", "10.20.0.1", "ping", 84))
+print("  84 bytes become", outer.size, "outside,", outer.size - 28,
+      "of them are the contents of UDP")
+
+# 2: a second peer, whose addresses lie inside those of the first
+ann.peers.append(Peer("branch", "k-branch", ["10.20.5.0/24"], "192.0.2.99"))
+print("\ntwo peers")
+for dst in ("10.20.5.1", "10.20.6.1"):
+    show(f"to {dst}:", ann.pack(Packet("10.9.0.2", dst, "x", 84)))
+```
+
+For the third one, start with `fix`, `extra tunnel` and `start tunnel`. The router becomes a second peer of web. Its list on web contains not only its tunnel address, but also the office behind it. On `gw`:
+
+```text
+gw$ umask 077; wg genkey > /tmp/gw.key
+gw$ ip link add wg0 type wireguard
+gw$ ip addr add 10.9.0.3/24 dev wg0
+gw$ wg set wg0 private-key /tmp/gw.key
+gw$ wg set wg0 peer WEBS-PUBLIC-KEY endpoint 192.0.2.80:51820 allowed-ips 10.9.0.1/32,10.20.0.0/16
+gw$ ip link set wg0 up
+gw$ ip route add 10.20.0.0/16 dev wg0
+```
+
+Then the other end, and the way back:
+
+```text
+web$ wg set wg0 peer GWS-PUBLIC-KEY allowed-ips 10.9.0.3/32,192.168.10.0/24
+web$ ip route add 192.168.10.0/24 dev wg0
+core$ ip route add 192.168.10.0/24 via 10.20.0.254
+desk$ curl -sS -m 3 http://10.20.0.1/
+<h1>Harbor's stock list</h1>
+```
+
+These are the four walls again: a route into the tunnel (`gw`), the list (on *both* sides, because web has to accept senders from 192.168.10.0/24), somebody who passes on (`gw` and web do), and the way back (web and `core`). This is called a **site-to-site** VPN, and it is how branch offices are connected.
+
+</details>
 
 ## In code
 
@@ -485,16 +1026,20 @@ if __name__ == "__main__":
 
 Work from the inside to the outside, or the other way round, but never both at once:
 
-| Question | How to check | If not |
+| Question | How to check | If not: the repair |
 | --- | --- | --- |
-| Does the packet go into the tunnel? | `ip route get 10.20.0.1` says `dev wg0` | Route or AllowedIPs |
-| Does something leave the real card? | `tcpdump -i eth0 udp port 51820` | Endpoint, the tunnel's own route |
-| Does it arrive at the other end? | The same there | Firewall, port forwarding, provider |
-| Does the other end accept it? | `wg show`: `latest handshake`, `transfer` | Keys, clock |
-| Does the answer find its way back? | tcpdump on `wg0` at the other end | The servers there need a route to 10.9.0.0/24 |
-| Small works, large hangs | `ping -M do -s 1392`, then more | Set the MTU lower, or MSS clamping |
+| Does the packet go into the tunnel? | `ip route get 10.20.0.1` says `dev wg0` | `ip route add 10.20.0.0/16 dev wg0`. If it says `dev eth0`, the local network has the same addresses: [a longer prefix](#the-address-that-exists-twice) |
+| Does a peer own the address? | `ping` says "Required key not available" | Add it to this peer's AllowedIPs |
+| Does something leave the real card? | `tcpdump -i eth0 udp port 51820` | The endpoint is missing or wrong, or its route leads into the tunnel: add the exception |
+| Does it arrive at the other end? | The same there | Open UDP 51820 in the firewall, forward the port in the router |
+| Does the other end accept it? | An answer leaves, and `latest handshake` is fresh | Compare the public keys on both sides, and the clocks |
+| Does it let the inner address in? | The handshake is fresh, but `tcpdump -i wg0` there shows nothing | The sender is not in the AllowedIPs *over there* |
+| Is it passed on? | It comes in on `wg0` and does not go out on another card | `sysctl -w net.ipv4.ip_forward=1`, and look at the forward rules |
+| Does the answer find its way back? | tcpdump on the target: does the answer leave, and to whom? | A route to 10.9.0.0/24 on the *target's* router |
+| Small works, large hangs | `ping -M do -s 1392`, then less | Lower the MTU on both ends: the road's minus 60, or minus 80 over IPv6 |
+| It works, then sleeps, then works | Only after a silence, and only from outside to inside | `persistent-keepalive 25` on the side behind the NAT |
 
-The fifth is forgotten most often. The database gets a question from 10.9.0.2. Does *its* default router know that this address is behind the VPN server?
+The way back is forgotten most often. The database gets a question from 10.9.0.2. Does *its* default router know that this address is behind the VPN server?
 
 ## The paper behind this
 
@@ -504,7 +1049,7 @@ The fifth is forgotten most often. The database gets a question from 10.9.0.2. D
 
 <details class="check">
 <summary>The VPN is up. `ping 10.20.0.1` works. The wiki page at 10.20.0.1 loads up to the title and then hangs. What is it, and how do you prove it?</summary>
-<p>The MTU. Small packets get through, and full ones do not. <code>ping -M do -s 1392</code> works and <code>-s 1472</code> does not. Lower the MTU of the tunnel card, or let the router change the MSS.</p>
+<p>The MTU. Small packets get through, and full ones do not. <code>ping -M do -s 1300</code> gets its answer, and <code>-s 1392</code>, which should just fit into a tunnel with an MTU of 1,420, does not. (<code>-s 1472</code> proves nothing. It never fits.) Lower the MTU of the tunnel card, or let the router change the MSS.</p>
 </details>
 
 <details class="check">

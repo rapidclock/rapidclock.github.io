@@ -6,6 +6,7 @@ level: Advanced
 time: 3 h
 prereqs:
   - /networking/diagnosis/case-files/
+  - /networking/diagnosis/unseen-networks/
   - /networking/diagnosis/slow/
   - /networking/diagnosis/intermittent/
 ---
@@ -35,7 +36,8 @@ The complaint is always the same: "I can't use the shop properly." Test with `cu
 - Before each command, say out loud what you expect. If the result is different, *then* you have learned something.
 - Write down every command. You will need the list in task 2.
 - You may only enter other machines when you can say why you need that one.
-- When you are sure, write down your answer. Only then: `sudo ./netlab.sh reveal`.
+- When you are sure, write down your answer. Then **repair it with your own hands**, on the machine where the fault is. Not with `fix`.
+- `sudo ./netlab.sh check` is the judge. If all tests pass, it also tells you what the fault was.
 
 **The score** for each round:
 
@@ -48,7 +50,11 @@ The complaint is always the same: "I can't use the shop properly." Test with `cu
 
 And one thing costs you the round: changing something before you know the cause. If you had been wrong, there would now be two faults.
 
+If you want to be fair, count the commands of the repair separately. Two or three are enough for nearly all of them.
+
 Do ten rounds, spread over several days. The first may take half an hour. The last ones take three minutes, and *this* is the feeling that you are looking for: the message appears, and you already know the two or three places where it can be.
+
+And because you know this office by heart by now, two of the ten rounds should happen somewhere else. If you left out one of the [six networks that you have never seen](/networking/diagnosis/unseen-networks/), this is the moment.
 
 ### Task 2: A report that somebody can use
 

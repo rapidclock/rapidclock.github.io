@@ -2,7 +2,7 @@
 title: "Ports and UDP"
 description: A packet has reached the right machine, on which two hundred programs are running. Who gets it? Learn what a port really is, and meet the protocol that adds nothing else.
 level: Beginner
-time: 20 min
+time: 40 min
 prereqs:
   - /networking/ip/the-ip-packet/
 next:
@@ -48,7 +48,7 @@ A server program tells the kernel "I want everything for port 53". This is calle
 
 For each packet that comes in, the kernel looks for the entry that fits best. An entry that also names the other side beats one that names only the port. So a hundred programs can each have their own conversation with the same server.
 
-If nobody fits, the kernel answers with an ICMP message, *port unreachable*.
+If nobody fits, the kernel says no. For UDP it sends an ICMP message, *port unreachable*. For TCP it sends a TCP packet with the flag R (reset), and the program on the other side reports *connection refused*.
 
 A server also chooses **on which address** it listens. This is a common trap:
 
@@ -87,7 +87,7 @@ And since there is no opening ceremony, anybody can write a false sender on a UD
 - **"A closed port is dangerous."** A port is not a hole. If no program listens, there is nothing to attack.
 - **"The client uses port 443 too."** Only the server's side is 443. The client's port is random.
 - **"UDP is faster than TCP."** Its first packet is. For a large file, someone still has to deal with losses and with the speed, and then the difference is gone.
-- **"Netstat shows UDP as connected."** UDP has no connections. At most, a socket remembers whom it talks to.
+- **"`ss` shows a UDP socket as `ESTAB`, so UDP has connections."** It has none. The socket only remembers whom it talks to, and nobody has told the other side.
 
 ## Try it yourself
 
@@ -99,44 +99,178 @@ And since there is no opening ceremony, anybody can write a false sender on a UD
 
 ## See it for real
 
-Which programs on web are waiting for something? Ask with [ss](/networking/tools/ss/):
+### Who is listening?
+
+Which programs on [the lab's](/networking/foundations/the-lab/) web server are waiting for something? Ask with [ss](/networking/tools/ss/):
 
 ```text
-web$ ss -tlnp
+web$ ss -tlnp4
 State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
-LISTEN 0      511          0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=14348,fd=7),("nginx",pid=14347,fd=7))
-LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=14348,fd=5),("nginx",pid=14347,fd=5))
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=24188,fd=5),("nginx",pid=24187,fd=5))
+LISTEN 0      511          0.0.0.0:443       0.0.0.0:*    users:(("nginx",pid=24188,fd=7),("nginx",pid=24187,fd=7))
 ```
 
-One program, nginx, listens on 443 and 80 on all addresses.
+The letters: `t` for TCP (`u` would be UDP), `l` for those that *listen*, `n` for numbers instead of names, `p` for the program, and `4` for IPv4 only. One program, nginx, listens on 80 and 443, on all addresses.
 
-Now a service that listens on the wrong one. After `break localhost-only`, web's own view:
+### A service that listens on the wrong address: find it, repair it, prove it
 
 ```text
-web$ ss -ltn
+$ sudo ./netlab.sh break localhost-only
+The web server listens on 127.0.0.1 only, so nobody outside the machine can reach it.
+laptop$ nc -vz -w 3 192.0.2.80 443
+nc: connect to 192.0.2.80 port 443 (tcp) failed: Connection refused
+laptop$ ping -c 1 192.0.2.80 | head -n 2
+PING 192.0.2.80 (192.0.2.80) 56(84) bytes of data.
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=24.8 ms
+```
+
+`nc -vz` only tries to open a connection: `z` sends nothing, `v` says what happened, and `-w 3` gives up after three seconds. "Refused" came at once, and the ping works. So the machine is there, and nobody listens *where you knocked*.
+
+**Find it.** Go to the server, and ask there:
+
+```text
+web$ ss -tlnp4
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      511        127.0.0.1:80        0.0.0.0:*    users:(("nginx",pid=24212,fd=5),("nginx",pid=24211,fd=5))
+LISTEN 0      511        127.0.0.1:443       0.0.0.0:*    users:(("nginx",pid=24212,fd=7),("nginx",pid=24211,fd=7))
+web$ curl -sI http://127.0.0.1/ | head -n 1
+HTTP/1.1 200 OK
+```
+
+nginx is running, and on the machine itself everything works. This is why the person who set it up says "it works for me". But the address is 127.0.0.1, so only the machine itself can reach it. Where is that written? `ps aux | grep nginx` shows the settings file that a running nginx was started with (`-c`). Without a `-c` it is the usual place, `/etc/nginx/`, and `sudo nginx -T` prints all of its files at once. In the lab it is this one:
+
+```text
+web$ grep -n listen /run/netlab/nginx.conf
+10:    listen 127.0.0.1:80; listen [::1]:80; listen 127.0.0.1:443 ssl http2; listen [::1]:443 ssl http2;
+```
+
+**Repair it.** One word in a file, and it is one of the most common faults of new servers. Open the file in an editor and put `0.0.0.0` in place of `127.0.0.1`, and `[::]` in place of `[::1]`. That is what this line does:
+
+```text
+web$ sed -i 's/127.0.0.1:/0.0.0.0:/g; s/\[::1\]/[::]/g' /run/netlab/nginx.conf
+web$ grep -n listen /run/netlab/nginx.conf
+10:    listen 0.0.0.0:80; listen [::]:80; listen 0.0.0.0:443 ssl http2; listen [::]:443 ssl http2;
+$ sudo ./netlab.sh reload nginx
+web$ ss -tln4
 State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      511        127.0.0.1:80        0.0.0.0:*
 LISTEN 0      511        127.0.0.1:443       0.0.0.0:*
 ```
 
-Everything looks healthy, and from the laptop:
+The file is right, the reload has not complained, and still **nothing has changed**. Many people stop here and look for a second fault. A program that cannot use its new settings usually keeps the old ones, and says so only in its own log:
+
+```text
+web$ tail -n 4 /run/netlab/nginx/error.log
+2026/12/24 10:16:23 [emerg] 24211#24211: bind() to 0.0.0.0:80 failed (98: Address already in use)
+2026/12/24 10:16:23 [emerg] 24211#24211: bind() to [::]:80 failed (98: Address already in use)
+2026/12/24 10:16:23 [emerg] 24211#24211: bind() to 0.0.0.0:443 failed (98: Address already in use)
+2026/12/24 10:16:23 [emerg] 24211#24211: bind() to [::]:443 failed (98: Address already in use)
+```
+
+On a reload, nginx opens its new doors before it closes the old ones. While it still has 127.0.0.1:80, nobody can have "all addresses, port 80", not even nginx itself. So for this change it needs a real restart:
+
+```text
+$ sudo ./netlab.sh restart nginx
+web$ ss -tln4
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*
+LISTEN 0      511          0.0.0.0:443       0.0.0.0:*
+```
+
+**Prove it**, from where the complaint came:
 
 ```text
 laptop$ nc -vz -w 3 192.0.2.80 443
-nc: connect to 192.0.2.80 port 443 (tcp) failed: Connection refused
+Connection to 192.0.2.80 443 port [tcp/https] succeeded!
 ```
 
-"Refused" came at once, so the machine is there, and nobody is listening *on that address*. One word in a configuration file, and it is one of the most common faults of new servers.
+And `sudo ./netlab.sh check` says that all 18 tests pass. On a server of your own, the restart is `sudo systemctl restart nginx`. Other programs call the same setting `bind-address` (MySQL), `listen_addresses` (PostgreSQL) or `bind` (Redis).
 
-UDP to a port where nobody lives:
+Before you open a service to everybody, ask whether everybody should reach it. nginx has to. For a database, one address of the inner network is better than `0.0.0.0`, with a [firewall](/networking/machines/firewalls/) in front. And some services have a guest list of their own behind the door. PostgreSQL, for example, listens where you tell it to, and then says `no pg_hba.conf entry for host "192.168.10.20"` to a visitor who is not in that file. This is not a network fault: the connection stands, and the program speaks. The repair is one line in that file. `SHOW hba_file;` in `psql` tells you where it is, and this line lets the office in, with a password:
 
 ```text
-laptop$ tcpdump -t -n -i eth0 udp
-IP 192.168.10.20.45536 > 192.0.2.80.7777: UDP, length 3
-IP 192.0.2.80 > 192.168.10.20: ICMP 192.0.2.80 udp port 7777 unreachable, length 39
+host  all  all  192.168.10.0/24  scram-sha-256
 ```
 
-And whether your machine is losing UDP packets because a program is too slow:
+The columns are: a connection over the network, which database, which user, from where, and how they prove who they are. Write the names instead of `all` if you know them. Then the server has to read the file again, with `SELECT pg_reload_conf();` or `sudo systemctl reload postgresql`. Until then, nothing changes.
+
+### Three ways in which a program does not get its door
+
+```text
+web$ nc -l 80
+nc: Address already in use
+web$ ss -tlnp "sport = :80"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*    users:(("nginx",pid=24629,fd=5),("nginx",pid=24628,fd=5))
+LISTEN 0      511             [::]:80           [::]:*    users:(("nginx",pid=24629,fd=6),("nginx",pid=24628,fd=6))
+web$ nc -l 192.0.2.99 8000
+nc: Cannot assign requested address
+web$ setpriv --reuid=65534 nc -l 81
+nc: Permission denied
+```
+
+- **Address already in use.** Somebody has this port already, and `ss -tlnp 'sport = :80'` says who. Stop that program, or take another port.
+- **Cannot assign requested address.** Web has no address 192.0.2.99. Look at `ip -br address`. Usually it is a typing mistake in the configuration, or the server got a new address.
+- **Permission denied.** `setpriv --reuid=65534` runs the command as a user without rights, and 81 is below 1024.
+
+### UDP: a refusal, and two silences
+
+Watch the laptop's cable, and send two letters to a port where nobody lives (`-u` for UDP, and the third character is the line end):
+
+```text
+laptop$ tcpdump -t -n -i eth0 udp or icmp
+IP 192.168.10.20.52651 > 192.0.2.80.7777: UDP, length 3
+IP 192.0.2.80 > 192.168.10.20: ICMP 192.0.2.80 udp port 7777 unreachable, length 39
+laptop$ echo hi | nc -u -w 1 192.0.2.80 7777
+```
+
+Now start a program there. `nc` can play that role, too. Then send the same again:
+
+```text
+web$ nc -u -l 7777
+hi
+laptop$ tcpdump -t -n -i eth0 udp or icmp
+IP 192.168.10.20.39136 > 192.0.2.80.7777: UDP, length 3
+laptop$ echo hi | nc -u -w 1 192.0.2.80 7777
+```
+
+And once more with a firewall on web that throws such packets away. (You will learn to read this line on the page about [firewalls](/networking/machines/firewalls/). For now, copy it.)
+
+```text
+web$ nft add table inet guard; nft add chain inet guard in "{ type filter hook input priority 0; }"; nft add rule inet guard in udp dport 7777 drop
+laptop$ tcpdump -t -n -i eth0 udp or icmp
+IP 192.168.10.20.54629 > 192.0.2.80.7777: UDP, length 3
+laptop$ echo hi | nc -u -w 1 192.0.2.80 7777
+```
+
+Compare the last two. **On the laptop, "it has arrived" and "it was thrown away" look exactly the same.** UDP confirms nothing. Only a "port unreachable" is a clear answer. In the case of silence, you have to look at the other end: does the packet arrive in a `tcpdump` on web, and does a program have it?
+
+Take the firewall rule out again with `nft delete table inet guard` on web.
+
+### A program that is too slow
+
+What does it look like when the box of Step 6 is full? Take a shell on web (`sudo ./netlab.sh shell web`), start `nc -u -l 7777`, and press **Ctrl+Z**. That freezes the program. Its door is still open, but it does not fetch anything. Now the laptop sends a thousand small packets. (`/dev/udp/ADDRESS/PORT` is not a file. It is a trick of `bash`: what you write there leaves as UDP. Other shells do not know it.)
+
+```text
+laptop$ for i in {1..1000}; do echo "reading $i"; done > /dev/udp/192.0.2.80/7777
+web$ ss -uanm "sport = :7777"
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+UNCONN 213120 0            0.0.0.0:7777      0.0.0.0:*
+	 skmem:(r213120,rb212992,t0,tb212992,f3968,w0,o0,bl0,d778)
+web$ nstat -az UdpInDatagrams UdpInErrors UdpRcvbufErrors
+#kernel
+UdpInDatagrams                  5                  0.0
+UdpInErrors                     778                0.0
+UdpRcvbufErrors                 778                0.0
+```
+
+`Recv-Q` is what lies in the box: 213,120 bytes, and `rb212992` is its size. (Each small packet counts with 960 bytes, because the kernel also counts its own bookkeeping.) `d778` and `UdpRcvbufErrors` say how many packets found no room.
+
+Type `fg`, and the program runs again. It prints `reading 1` to `reading 222`, and nothing else ever comes. 222 and 778 are the thousand. The network has carried every one of them, the sender has seen no error, and a `tcpdump` on web would show all of them.
+
+**The repair** is in the program: fetch faster, for example with one part that only fetches and a second one that works. A bigger box helps against short bursts, but not against a program that is always too slow. The program asks for it with `SO_RCVBUF`, and the administrator sets the limit with `sudo sysctl -w net.core.rmem_max=4194304`.
+
+On your own machine, look at the counter while the trouble is there:
 
 ```bash
 nstat -az UdpInErrors UdpRcvbufErrors     # Linux
@@ -150,6 +284,10 @@ You will build the kernel's table of sockets, and let it decide for each packet 
 ### Build 1: The UDP header
 
 ```python
+import struct
+from collections import deque
+
+
 def checksum(data: bytes) -> int:
     if len(data) % 2:
         data += b"\0"
@@ -190,44 +328,81 @@ class Machine:
 ### Build 3: Take a door
 
 ```python
-def bind(self, program: str, address: str, port: int) -> Socket:
-    for s in self.sockets:
-        if s.local[1] == port and s.peer is None and (address in ("0.0.0.0", s.local[0]) or s.local[0] == "0.0.0.0"):
-            raise OSError(f"address already in use: {port} belongs to {s.program}")
-    self.sockets.append(Socket(program, (address, port)))
-    return self.sockets[-1]
+    def bind(self, program: str, address: str, port: int) -> Socket:
+        for s in self.sockets:
+            if s.local[1] == port and s.peer is None and (address in ("0.0.0.0", s.local[0]) or s.local[0] == "0.0.0.0"):
+                raise OSError(f"address already in use: {port} belongs to {s.program}")
+        self.sockets.append(Socket(program, (address, port)))
+        return self.sockets[-1]
 
-def connect(self, program: str, peer: tuple[str, int]) -> Socket:
-    port, self.next_free = self.next_free, self.next_free + 1      # any free port will do
-    self.sockets.append(Socket(program, (self.address, port), peer))
-    return self.sockets[-1]
+    def connect(self, program: str, peer: tuple[str, int]) -> Socket:
+        port, self.next_free = self.next_free, self.next_free + 1      # any free port will do
+        self.sockets.append(Socket(program, (self.address, port), peer))
+        return self.sockets[-1]
 ```
 
-`bind` is for servers, which want one particular port. `connect` is for clients, which take any.
+These two are methods of `Machine`, so they are indented. `bind` is for servers, which want one particular port. `connect` is for clients, which take any.
 
 ### Build 4: Whose is it?
 
 ```python
-def arrive(self, src: str, dst: str, packet: bytes) -> str:
-    """The kernel's question for every packet: whose is it?"""
-    sport, dport, size, _ = struct.unpack("!HHHH", packet[:8])
+    def arrive(self, src: str, dst: str, packet: bytes) -> str:
+        """The kernel's question for every packet: whose is it?"""
+        sport, dport, size, _ = struct.unpack("!HHHH", packet[:8])
 
-    def score(s: Socket) -> int:
-        if s.local[1] != dport or s.local[0] not in (dst, "0.0.0.0") or s.peer not in (None, (src, sport)):
-            return -1
-        return (s.peer is not None) * 2 + (s.local[0] == dst)       # the most exact one wins
+        def score(s: Socket) -> int:
+            if s.local[1] != dport or s.local[0] not in (dst, "0.0.0.0") or s.peer not in (None, (src, sport)):
+                return -1
+            return (s.peer is not None) * 2 + (s.local[0] == dst)       # the most exact one wins
 
-    best = max(self.sockets, key=score, default=None)
-    if best is None or score(best) < 0:
-        return "nobody: send 'port unreachable'"
-    if len(best.box) >= best.room:
-        best.dropped += 1
-        return f"{best.program}: its box is full, dropped"
-    best.box.append(packet[8:size])
-    return best.program
+        best = max(self.sockets, key=score, default=None)
+        if best is None or score(best) < 0:
+            return "nobody: send 'port unreachable'"
+        if len(best.box) >= best.room:
+            best.dropped += 1
+            return f"{best.program}: its box is full, dropped"
+        best.box.append(packet[8:size])
+        return best.program
 ```
 
 The most exact entry wins. It is the same thought as the longest prefix in routing.
+
+### Build 5: Use it
+
+```python
+server = Machine("192.0.2.53")
+server.bind("dns", "0.0.0.0", 53)
+server.bind("metrics", "127.0.0.1", 9125)
+try:
+    server.bind("second dns", "0.0.0.0", 53)
+except OSError as e:
+    print("error:", e)
+
+def send(dst: str, port: int, sport: int = 40000) -> None:
+    packet = udp("192.168.10.20", sport, dst, port, b"hello")
+    print(f"  to {dst}:{port:<6} {server.arrive('192.168.10.20', dst, packet)}")
+
+print("packets from the laptop")
+send("192.0.2.53", 53)
+send("192.0.2.53", 9125)
+send("192.0.2.53", 7777)
+
+print("two programs on the laptop ask the same server")
+laptop = Machine("192.168.10.20")
+a, b = laptop.connect("browser", ("192.0.2.53", 53)), laptop.connect("mail", ("192.0.2.53", 53))
+for s in (b, a):
+    answer = udp("192.0.2.53", 53, *s.local, b"answer")
+    print(f"  an answer to port {s.local[1]} is for:", laptop.arrive("192.0.2.53", laptop.address, answer))
+fake = udp("198.51.100.66", 53, *a.local, b"lies")
+print("  the same port, from a stranger:", laptop.arrive("198.51.100.66", laptop.address, fake))
+
+print("a program that is too slow")
+for _ in range(4):
+    send("192.0.2.53", 53)
+print("header:", udp("192.168.10.20", 40000, "192.0.2.53", 53, b"hello")[:8].hex(" "))
+```
+
+Put the five pieces into one file in this order, and it runs. The complete program below is the same, with the lines of Build 5 inside `if __name__ == "__main__":`.
 
 ### Check it
 
@@ -249,15 +424,109 @@ a program that is too slow
 header: 9c 40 00 35 00 0d 92 9a
 ```
 
+In the part about the slow program, only two of four packets fit into a box for three. The first question of the laptop, further up, is still lying in there. Nobody has fetched it.
+
 - `metrics` listens on 127.0.0.1 only. A packet to the outside address does not find it, although the port is right.
 - An answer from a stranger to a busy port is not accepted, because the socket knows whom it is talking to. A DNS program that skips this check can be fed lies.
 - **Break it on purpose:** return 0 for everything that fits in `score`, whether exact or not. Then bind a program to port 32768 on the laptop, before the browser connects. It now receives the browser's answers.
 
 ### Take it further
 
-1. Let several programs share one port, and spread the packets among them by the sender's address. Linux can do that (`SO_REUSEPORT`), and large DNS servers use it.
-2. Send real packets: Python's `socket` module with `SOCK_DGRAM` takes ten lines for a server that answers each packet with the time.
-3. Write a client that asks again after one second if no answer comes, and gives up after three tries. How does it recognise a late answer to its first question?
+Try each one before you open the solutions. The results to expect are in brackets.
+
+1. Let several programs share one port, and spread the packets among them by the sender's address and port. Linux can do that (`SO_REUSEPORT`), and large DNS servers use it. (With four programs and 10,000 senders, each program gets about 2,500, and the same sender always gets the same program. That matters as soon as a program remembers something about its visitors.)
+2. Send real packets: Python's `socket` module with `SOCK_DGRAM` takes ten lines for a server that answers each packet with the time. (Start it on web, and ask from the laptop with `echo hi | nc -u -w 1 192.0.2.80 7777`. If you stop the server and ask again, `tcpdump` shows "port unreachable".)
+3. Write a client that asks again after one second if no answer comes, and gives up after three tries. How does it recognise a late answer to its first question? (Each question needs a number, which the server sends back. With a server whose first answer takes 1.5 seconds, the client reports nothing for question 1, throws the late answer away, and takes the answer to question 2. DNS does the same: the number is the `id` in its header.)
+
+<details class="check" markdown="1">
+<summary>Solutions</summary>
+
+```python
+# Goes below the program from "In code". For 2 and 3, start it with `serve`
+# in one window, and with `ask 127.0.0.1` in another.
+import socket
+import sys
+import time
+import zlib
+
+
+class SharingMachine(Machine):
+    """1. Several programs may take the same port, if all of them say so."""
+
+    def bind_shared(self, program: str, address: str, port: int) -> Socket:
+        self.sockets.append(Socket(program, (address, port), room=10**6))
+        return self.sockets[-1]
+
+    def arrive(self, src: str, dst: str, packet: bytes) -> str:
+        sport, dport = struct.unpack("!HH", packet[:4])
+        group = [s for s in self.sockets
+                 if s.local == (dst, dport) and s.peer is None]
+        if len(group) < 2:
+            return super().arrive(src, dst, packet)
+        # The same sender gives the same number, so it gets the same program.
+        chosen = group[zlib.crc32(f"{src}:{sport}".encode()) % len(group)]
+        chosen.box.append(packet[8:])
+        return chosen.program
+
+
+def spread() -> None:
+    server = SharingMachine("192.0.2.53")
+    names = ["dns-1", "dns-2", "dns-3", "dns-4"]
+    count = {name: 0 for name in names}
+    for name in names:
+        server.bind_shared(name, "192.0.2.53", 53)
+    for i in range(10_000):
+        who = f"10.0.{i // 250}.{i % 250 + 1}"
+        packet = udp(who, 40000, "192.0.2.53", 53, b"?")
+        count[server.arrive(who, "192.0.2.53", packet)] += 1
+    print(count)
+
+
+def serve(port: int, slow: bool = False) -> None:
+    """2. Answer each packet with its own text and the time.
+    With `slow`, the first answer comes 1.5 seconds late (for 3)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.bind(("0.0.0.0", port))
+    while True:
+        text, who = s.recvfrom(1500)
+        if slow:
+            time.sleep(1.5)
+            slow = False
+        s.sendto(text + time.strftime(" %H:%M:%S").encode(), who)
+
+
+def ask(address: str, port: int, tries: int = 3) -> str:
+    """3. Ask, wait for a second, ask again. Each question has a number, and
+    the server sends it back. So an old answer cannot pass for a new one."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.connect((address, port))              # hear only this one server
+    for number in range(1, tries + 1):
+        s.send(str(number).encode())
+        end = time.monotonic() + 1
+        while (left := end - time.monotonic()) > 0:
+            s.settimeout(left)
+            try:
+                got, _, answer = s.recv(1500).decode().partition(" ")
+            except TimeoutError:
+                break
+            except ConnectionRefusedError:
+                return "port unreachable: nobody listens there"
+            if got == str(number):
+                return answer
+            print(f"  late answer to question {got}, thrown away")
+        print(f"  question {number}: nothing for a second")
+    return "gave up"
+
+
+if sys.argv[1:2] == ["serve"]:
+    serve(7777, slow="slow" in sys.argv)
+elif sys.argv[1:2] == ["ask"]:
+    print(ask(sys.argv[2], 7777))
+else:
+    spread()
+```
+
+</details>
 
 ## In code
 
@@ -384,14 +653,18 @@ if __name__ == "__main__":
 
 ## When it breaks
 
-| What you see | Likely cause | How to check |
+| What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
-| `Address already in use` | Another program has the port | `ss -lnp` shows which one |
-| Works on the machine, refused from outside | It listens on 127.0.0.1 | `ss -lnt`, first address column |
-| `Permission denied` when binding | A port below 1024 without rights | Use a higher port, or give the program the right |
-| UDP: no answer and no error | Lost, dropped by a firewall, or the program ignored it | tcpdump on both sides |
-| Gaps in sound or metrics under load | The program's box is full | `nstat -az UdpRcvbufErrors` |
-| `Cannot assign requested address` when connecting | All ephemeral ports to this target are in use | `ss -s`, and look for many `TIME-WAIT` |
+| `Address already in use` | Another program has the port | `ss -lnp 'sport = :80'` shows which one. Stop it, or take another port |
+| Works on the machine, refused from outside | It listens on 127.0.0.1 | `ss -lnt`, the address column. Change the listen address in its configuration, and *restart* it |
+| Settings changed, reloaded, no effect | The program could not use them and kept the old ones | Its error log, and `ss -lnt`. Usually a restart, or a mistake in the file |
+| `Permission denied` when binding | A port below 1024 without rights | Use a higher port, or give the program the right: `sudo setcap cap_net_bind_service=+ep /path/to/program` |
+| `Cannot assign requested address` when a server starts | The machine does not have the address that it should listen on | `ip -br address`, and correct the address in the configuration |
+| The same words when a client connects | All ephemeral ports to this target are in use | `ss -s`, and look for many `TIME-WAIT`. Use connections again instead of opening new ones: [TCP connections](/networking/transport/tcp-connections/) shows it |
+| UDP: no answer and no error | Lost, dropped by a firewall, or the program ignored it | `tcpdump` on both sides. If it arrives, `ss -lnup` there: does somebody listen? |
+| Gaps in sound or metrics under load | The program's box is full | `nstat -az UdpRcvbufErrors`, and `ss -uanm` shows whose. Make the program fetch faster |
+
+To practise with faults that you do not know, use the six on [Cannot connect](/networking/diagnosis/cannot-connect/#six-silences-six-repairs).
 
 ## Check yourself
 
@@ -412,5 +685,5 @@ if __name__ == "__main__":
 
 <details class="check">
 <summary>You send a UDP packet and hear nothing. List what may have happened.</summary>
-<p>The question was lost. The machine does not exist. A firewall dropped it. The program got it and does not care to answer. The answer was lost. Or it was blocked on the way back. If the port were simply closed, you would usually have got "port unreachable".</p>
+<p>The question was lost. The machine does not exist. A firewall dropped it. The program was too slow, its box of waiting packets was full, and the kernel threw yours away. The program got it and does not care to answer. The answer was lost. Or it was blocked on the way back. If the port were simply closed, you would usually have got "port unreachable".</p>
 </details>
