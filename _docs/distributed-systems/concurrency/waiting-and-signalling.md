@@ -784,9 +784,12 @@ class Answers:
 
     def get(self, key: str) -> str:
         with self.changed:  # takes the lock
+            give_up_at = time.monotonic() + 2
             while key in self.under_way:  # somebody is asking already
-                if not self.changed.wait(timeout=2):
+                left = give_up_at - time.monotonic()
+                if left <= 0:
                     raise TimeoutError(f"still no answer for {key}")
+                self.changed.wait(timeout=left)
             if key in self.known:
                 return self.known[key]
             self.under_way.add(key)  # reserved: this question is mine
@@ -820,7 +823,7 @@ known now: ['ANN', 'BEN', 'CY', 'DI']
 
 You know every line of it by now. `with self.changed:` takes the lock. `wait()` lets it go, sleeps, and takes it again before it goes on. So the question stands in a `while`. And there are three things to copy:
 
-- **`wait(timeout=2)`** gives `False` when the time is over. Without a limit, a mistake somewhere else lets this thread sleep for ever.
+- **A limit for the whole wait.** Without a limit, a mistake somewhere else lets this thread sleep for ever. But `wait(timeout=2)` inside the loop would not be that limit. All keys share this one waiting room, and every finished question wakes everybody. Each time, a thread would look, find its own key still under way, and begin two *new* seconds. We tried it with one question that takes 4.8 seconds while other keys are answered every 0.3 seconds: the waiting thread came back after 4.8 seconds, and no `TimeoutError` was raised. So work out the moment to give up once, before the loop, and wait only for the time that is left. With that, the same trial ends with a `TimeoutError` after 2.0 seconds.
 - **The `finally`.** If the database gives an error, the note "under way" has to go, and the others have to wake up. Then one of them asks again.
 - **`with threading.Semaphore(2):`** is all that it takes for "at most two at once". It also closes the second trap from above: call `acquire()` before `pool.submit(...)`, and `release()` when the job is done. Then never more than so many jobs wait in the pool. Give the place back in a `finally`, or with `add_done_callback`, so that a job that fails returns it as well. [Overload](/distributed-systems/operations/overload/#two-more-protections-in-real-code) has the whole class, in a dozen lines.
 

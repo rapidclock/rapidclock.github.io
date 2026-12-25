@@ -729,7 +729,7 @@ The site [raft.github.io](https://raft.github.io/) has an interactive visualizat
 
 ## Limits
 
-- **Timeouts need tuning.** Too short, and a slow disk or a busy network triggers pointless elections. You notice it by a term number that keeps climbing. Too long, and a real failure takes a long time to notice. The paper's guidance: the timeout should be about ten times the time a message takes to reach the others and be answered.
+- **Timeouts need tuning.** Too short, and a slow disk or a busy network triggers pointless elections. You notice it by a term number that keeps climbing. Too long, and a real failure takes a long time to notice. The paper's guidance: the timeout should be about ten times the time a message takes to reach the others and be answered. That rule is for the votes, which have to come back before the candidate's patience is over. For the heartbeats, the rule of Step 3 counts: longer than the longest gap between two arrivals.
 - **A returning server can disrupt a healthy cluster.** A server that was cut off keeps starting elections and raising its term. When it reconnects, its high term forces the working leader to step down. The **pre-vote** extension fixes this and is covered under [Raft in production](/distributed-systems/consensus/raft-in-production/).
 - **No leader, no progress.** During an election, typically a few hundred milliseconds, the cluster accepts no writes.
 - **Leadership is not enough.** Electing a leader says nothing yet about whose log is right. That is the [next page](/distributed-systems/consensus/raft-log-replication/).
@@ -757,8 +757,8 @@ The site [raft.github.io](https://raft.github.io/) has an interactive visualizat
 </details>
 
 <details class="check">
-<summary>Heartbeats take about 10 ms to reach followers. Someone sets the election timeout to 15 ms to make failover fast. What goes wrong?</summary>
-<p>Any heartbeat delayed by a few milliseconds looks like a dead leader. Followers start elections against a healthy leader, terms climb, and the cluster spends its time electing instead of working. The timeout must be several times the heartbeat's travel time, which is why the paper suggests 150 to 300 ms.</p>
+<summary>The leader sends a heartbeat every 10 ms. Someone sets the election timeout to 15 ms to make failover fast. What goes wrong?</summary>
+<p>A heartbeat that arrives 6 ms late leaves a gap of 16 ms, and that looks like a dead leader. Followers start elections against a healthy leader, terms climb, and the cluster spends its time electing instead of working. What counts is the gap between two arrivals (Step 3), and not how long the journey takes. So the timeout must be several times the interval between heartbeats, and longer than the longest gap that you have measured. The paper suggests 150 to 300 ms.</p>
 </details>
 
 <details class="check">

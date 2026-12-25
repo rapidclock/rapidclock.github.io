@@ -692,18 +692,18 @@ This is practice in [carrying a repair through](/distributed-systems/foundations
 
 > A notes app. Each note lives on the phone and on the server. A save sends the text and the time on the phone's clock, and the server keeps the save with the later time. Three servers run this program, for 300,000 phones and four million notes. Last month somebody's phone had its clock in the year 2031. Since then, one family can't change its shopping list any more, because every new save is "older". Support has heard of 40 such notes.
 
-**The repair is decided.** No clock decides any more. Each note gets a version number. The phone sends the number that its text is based on, and the server saves only if this is still the note's number. If it isn't, the app shows both texts. That is the first row of the table in [Step 5](#step-5-do-you-need-a-vector-at-all).
+**The repair is decided.** No clock decides any more. Each note gets a version number. The phone sends the number that its text is based on, and the server saves only if this is still the note's number. If it isn't, the app shows both texts. That is the second row of the table in [Step 5](#step-5-do-you-need-a-vector-at-all).
 
 Write down what each of the three looks finds. Then open the boxes.
 
 <details class="check" markdown="1">
 <summary>What is here already?</summary>
 
-**Already wrong, the kind that you can find.** Notes with a time from the future: `saved_at` later than now. Under the new rule nobody asks for the time, so these notes are free again on the day of the change. Count them before and after, so that you know it and don't just hope.
+**What can't I change?** Begin with this one here, because the other answers depend on it. The old apps stay. For months, saves will arrive with a time and without a number, and the server can't know what they were based on. For those it decides as today, with one cheap improvement: it never believes a time that lies in the future. It takes the earlier one of the phone's time and its own. Count the old apps every week, and set a day for the last of them.
+
+**Already wrong, the kind that you can find.** Notes with a time from the future: `saved_at` later than now. For a new app, these notes are free on the day of the change, because the new rule doesn't ask for the time. For an old app they are not. It is still judged by the time, and the stored time still says 2031. So the family with the old app stays locked out, and the plan needs one more step: set every time from the future back to now, once. Count these notes before and after, so that you know it and don't just hope. Support has heard of 40. The count will be higher, because most people don't write to support.
 
 **Already wrong, the kind that you can't find.** The saves that were thrown away because a wrong clock called them older. The server has kept nothing of them, so no question to the database brings them back. But somebody else was watching: each phone still has its own text. So the new app compares its text with the server's on its first start, and where they differ, it shows both.
-
-**What can't I change?** The old apps. For months, saves will arrive with a time and without a number, and the server can't know what they were based on. For those it decides as today, with one cheap improvement: it never believes a time that lies in the future. It takes the earlier one of the phone's time and its own. Count the old apps every week, and set a day for the last of them.
 
 </details>
 
@@ -724,37 +724,46 @@ class Note:
             self.text, self.saved_at = text, saved_at
         return f"version {self.version}"
 
-    def save_v2(self, text: str, saved_at: int) -> str:
+    def save_v2(self, text: str, saved_at: int, now: int) -> str:
         """Decides like today's server, and counts each change."""
+        saved_at = min(saved_at, now)  # no time from the future
         if saved_at > self.saved_at:
             self.text, self.saved_at = text, saved_at
             self.version += 1
         return f"version {self.version}"
 
-    def save_v3(self, text: str, based_on: int) -> str:
-        """Trusts the number. The clock is not asked any more."""
+    def save_v3(self, text: str, based_on: int, now: int) -> str:
+        """Trusts the number, and keeps the time for the old apps."""
         if text == self.text:
-            return "saved"  # the same save came twice
+            return f"saved, version {self.version}"  # it came twice
         if based_on != self.version:
             return "refused: somebody else has changed it"
         self.text, self.version = text, self.version + 1
-        return "saved"
+        self.saved_at = now  # old apps are still judged by this
+        return f"saved, version {self.version}"
+
+
+def in_between(old_server: str) -> None:
+    note = Note()  # phone A and phone B both show "milk", version 3
+    if old_server == "save_v1":
+        answer = note.save_v1("milk, eggs", saved_at=2000)
+    else:
+        answer = note.save_v2("milk, eggs", saved_at=2000, now=2000)
+    print(f"B saves through {old_server}: {answer}")
+    print("   A saves, based on 3:", note.save_v3("milk, bread", 3, 2001))
+    print("   A's app asks again: ", note.save_v3("milk, bread", 3, 2002))
+    print(f"   the note says {note.text!r}")
 
 
 if __name__ == "__main__":
-    for name in ("save_v1", "save_v2"):
-        note = Note()  # phone A and phone B both show "milk", version 3
-        other = getattr(note, name)("milk, eggs", saved_at=2000)
-        print(f"B saves through {name}: {other}")
-        print("   A saves, based on 3:", note.save_v3("milk, bread", 3))
-        print("   A's app asks again: ", note.save_v3("milk, bread", 3))
-        print(f"   the note says {note.text!r}")
+    in_between("save_v1")
+    in_between("save_v2")
 ```
 
 ```text
 B saves through save_v1: version 3
-   A saves, based on 3: saved
-   A's app asks again:  saved
+   A saves, based on 3: saved, version 4
+   A's app asks again:  saved, version 4
    the note says 'milk, bread'
 B saves through save_v2: version 4
    A saves, based on 3: refused: somebody else has changed it
@@ -769,24 +778,57 @@ So there is a release in between, `save_v2`. It decides as today, and it counts 
 | Step | The way back |
 | --- | --- |
 | 1. the column `version`, with 1 in every row | none needed |
-| 2. `save_v2` on all three servers | the old server. But then the numbers stand still again, and step 3 has to wait until `save_v2` has been everywhere once more |
-| 3. `save_v3` on all three. It trusts the number if a phone sends one, and otherwise works like `save_v2` | `save_v2` |
-| 4. the new app | none. Nobody takes an app back from 300,000 phones. So it goes last |
+| 2. `save_v2` on all three servers | the old server. But then the numbers stand still again, and step 4 has to wait until `save_v2` has been everywhere once more |
+| 3. set every `saved_at` from the future back to now, in one statement | none. Keep the list of these notes and their old times |
+| 4. `save_v3` on all three. It trusts the number if a phone sends one, and otherwise works like `save_v2` | `save_v2` |
+| 5. the new app | none. Nobody takes an app back from 300,000 phones. So it goes last |
 
-The way back from step 3 to the old server leads through step 2, and never past it.
+Step 3 comes after step 2 and not before it. As long as one server still believes any time it is given, a phone with a wrong clock can lock a note again one minute after you have cleaned up.
+
+The way back from step 4 to the old server leads through step 2, and never past it.
 
 </details>
 
 <details class="check" markdown="1">
 <summary>What happens to it at work?</summary>
 
-**Do it twice.** A's save is taken, the answer gets lost, and the app sends it again, "based on 3". By now the note is at 4, and the change is A's own. Without the first two lines of `save_v3`, the app would show A a conflict with A's own text. Take those two lines out and run it.
+**Do it twice.** A's save is taken, the answer gets lost, and the app sends it again, "based on 3". By now the note is at 4, and the change is A's own. Without the first two lines of `save_v3`, the app would show A a conflict with A's own text. Take those two lines out and run it. And look at what `save_v3` answers: the new number. The phone needs it, because A's next save has to be based on 4.
+
+**Two rules side by side.** For months, the old apps are judged by the time and the new ones by the number. Then every save has to keep *both* up to date, whichever of the two it was judged by. `save_v2` counts, for those who trust the number. And `save_v3` writes the time, for those who are judged by it. The first half is the table above. The second half is one line that is easy to forget:
+
+```python
+# Goes below the program from "Carry it through: from the clock to a number".
+if __name__ == "__main__":
+    note = Note()
+    print("new app, at 3000:", note.save_v3("milk, bread", 3, now=3000))
+    # An old app was offline. It wrote at 2000 and comes online at 4000.
+    print("old app, from 2000:", note.save_v2("milk", 2000, now=4000))
+    print(f"   the note says {note.text!r}")
+
+    locked = Note()
+    locked.saved_at = 9000  # from a phone whose clock was far ahead
+    print("old app, locked note:", locked.save_v2("tea", 5000, now=5000))
+    locked.saved_at = min(locked.saved_at, 5000)  # set back, once
+    print("after the one repair:", locked.save_v2("tea", 5001, now=5001))
+```
+
+```text
+new app, at 3000: saved, version 4
+old app, from 2000: version 4
+   the note says 'milk, bread'
+old app, locked note: version 3
+after the one repair: version 4
+```
+
+The old app's text from 2000 is dropped, as it is today, because the note was saved at 3000. Now take the line `self.saved_at = now` out of `save_v3` and run it again. The note says `'milk'`. The stored time still said 1000, so a text from 2000 looked newer than the one from 3000, and it replaced it without a word. The last two lines are step 3 of the table: the locked note, before and after the one repair.
+
+The question to ask whenever an old rule and a new rule live side by side: **what does each rule read, and does everybody who writes keep it true?**
 
 **Let two come at once.** Two phones, both based on 3, on two servers. Looking at the number and changing it must be one statement: `UPDATE note SET text = ?, version = version + 1 WHERE id = ? AND version = ?`. Then the server asks how many rows were changed. That is the compare-and-swap of [this page](/distributed-systems/concurrency/atomics-and-cas/), done by the database.
 
 **What does it lean on?** This works as long as *every* change counts. Who else writes notes? The tool that brings in notes from another app, and the tool with which support repairs a note by hand. A single writer that doesn't count brings the silent loss back. So put the counting where nobody can forget it: one function that every program has to use, or a trigger, which is a small program inside the database that runs with every change.
 
-**Which number decides?** How often will people see "somebody else has changed it"? Today the rule hides these cases. From step 3 on, each one is a screen. Nobody can work this number out at a desk, so let `save_v2` measure it: for one week, it counts how often a note gets saves from two devices within a minute. If that happens 30 times a day, a plain screen with both texts will do. If it happens 30,000 times, the app needs the [three-way merge](#at-work-merging-without-bringing-things-back) before step 3, or support will not sleep.
+**Which number decides?** How often will people see "somebody else has changed it"? Today the rule hides these cases. From step 4 on, each one is a screen. Nobody can work this number out at a desk, so let `save_v2` measure it: for one week, it counts how often a note gets saves from two devices within a minute. If that happens 30 times a day, a plain screen with both texts will do. If it happens 30,000 times, the app needs the [three-way merge](#at-work-merging-without-bringing-things-back) before step 4, or support will not sleep.
 
 </details>
 

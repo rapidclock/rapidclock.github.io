@@ -806,15 +806,64 @@ And the charges that are there from the old job have no name. The new rule, one 
 
 Two things come: the rule in the database (one charge for each customer and month, among those that aren't marked), and the new job with its lease on both machines.
 
-On the practice page the order was: first all can live with the rule, then the rule comes. Don't repeat that here without asking the question behind it. **What does the state in between do?** An old job with the rule runs into a refused charge and stops with an error. With the parcels, a customer read that error for a parcel that was on its way. Here a timer job reads it, and it stops before it can charge anybody twice. That is the outcome you want. So here **the rule comes first**, today, and the new job can follow in a quiet week.
+**The cheapest step comes first.** This job runs once a month. So take it off the timer of machine 2 today. One line in a settings file ends the double run, and it costs this: if machine 1 is down on the first, the bills are late, and somebody must be told. You can live with that for a few weeks. Ask this question first with every repair: *what can I switch off today?*
+
+On the practice page the order was: first all can live with the rule, then the rule comes. Don't repeat that here without asking the question behind it. **What does the state in between do?** An old job with the rule runs into a refused row and stops with an error. With the parcels, a customer read that error for a parcel that was on its way. Here a timer job reads it and stops. That is the outcome you want. So here **the rule comes first**, today, and the new job can follow in a quiet week.
+
+But how much has the old job done by the time it stops? That depends on two things that you have to look up. The program plays all four answers, with two old jobs and five customers.
+
+```python
+# This one stands alone.
+import sqlite3
+
+
+def two_old_jobs(rule_on: str, old_job: str) -> int:
+    """Both machines run the old job. How many charges are too many?"""
+    db = sqlite3.connect(":memory:", isolation_level=None)
+    db.execute("CREATE TABLE charge (customer INT, month TEXT, name TEXT)")
+    db.execute(f"CREATE UNIQUE INDEX one_charge ON charge ({rule_on})")
+    charged = []  # what the payment company has taken
+    row = "INSERT INTO charge (customer, month) VALUES (?, '2026-12')"
+    for machine in (1, 2):
+        try:
+            for customer in range(5):
+                if old_job == "calls first":
+                    charged.append(customer)
+                    db.execute(row, (customer,))
+                else:
+                    db.execute(row, (customer,))
+                    charged.append(customer)
+        except sqlite3.IntegrityError:
+            pass  # the rule refused a row, and the job stops with an error
+    return len(charged) - 5
+
+
+if __name__ == "__main__":
+    for rule_on in ("name", "customer, month"):
+        for old_job in ("calls first", "writes first"):
+            n = two_old_jobs(rule_on, old_job)
+            print(f"rule on {rule_on:16} old job {old_job:13} {n} too many")
+```
+
+```text
+rule on name             old job calls first   5 too many
+rule on name             old job writes first  5 too many
+rule on customer, month  old job calls first   1 too many
+rule on customer, month  old job writes first  0 too many
+```
+
+*Which columns does the rule stand on?* On the customer and the month, two columns that the old job fills. A rule on the name looks just as good on paper and protects nothing here. The old job writes no name, and a unique index lets through any number of rows whose name is empty.
+
+*Which line of the old job comes first, the call or the row?* If it writes the row first, it stops before anybody has paid twice. If it calls the payment company first, one customer has paid twice by the time the row is refused. One is far better than 12,000, and it is not none. So open the old program and read those two lines before you promise anything.
 
 | Step | The way back |
 | --- | --- |
-| 1. mark the doubles, fill in the names, switch the rule on, in one go | drop the rule. But why would you? |
-| 2. the new job with the lease, on machine 1, then on machine 2 | the old job. The rule still protects |
-| 3. the refunds, as a job with names | none. A person looks first |
+| 1. take the old job off the timer of machine 2 | put it back |
+| 2. mark the doubles, fill in the names, switch the rule on, in one go | drop the rule. But why would you? |
+| 3. the new job with the lease, on machine 1, then on machine 2 | the old job, on machine 1 only. The rule still protects |
+| 4. the refunds, as a job with names | none. A person looks first |
 
-Between the two halves of step 2, one machine asks for the lease and the other doesn't know what a lease is. A lease protects only if *everybody* asks for it. In that week, the rule is all that stands between you and December 1.
+Why does step 1 stay in the plan when the rule is there? Without it, between the two halves of step 3, one machine asks for the lease and the other doesn't know what a lease is. A lease protects only if *everybody* asks for it. Then the rule would be all that stands between you and December 1, and you have just seen that the rule can let one charge through.
 
 </details>
 

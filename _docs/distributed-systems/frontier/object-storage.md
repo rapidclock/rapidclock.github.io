@@ -1309,5 +1309,5 @@ But look at what else happened. Between 3 and 11 times, the answer was "no", alt
 
 <details class="check">
 <summary>Somebody finds out at noon that a program has deleted half of the table at eleven. 200 other changes have been made since then. Can you just go back to the list of eleven?</summary>
-<p>You can, but then the 200 changes are off the list, too. It is better to make a <em>new</em> list: take the newest one, and add the files that were on the list before eleven and disappeared at eleven. All files are still there, if the cleaner is patient enough.</p>
+<p>You can, but then the 200 changes are off the list, too. It is better to make a <em>new</em> list: take the newest one, and put back the files that were on the list before eleven and disappeared at eleven. Put them at their old places, <em>before</em> the files of the 200 changes, and not at the end. On this page a later file on the list wins. At the end, an old file would overrule what came after it: an order whose address was changed at half past eleven would show its old address again. All files are still there, if the cleaner is patient enough.</p>
 </details>

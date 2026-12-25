@@ -94,6 +94,8 @@ No engine can close this gap. The bank is one place, and the journal is another 
 
 The engine has such a key for free: the name of the workflow and the *place in the journal*, for example `customer-17/0`. Don't take the name of the step. If a function asks five questions in a loop, all five steps are called "ask", and the other side would answer only the first one.
 
+One condition hides in this key: the name has to belong to *one run*. A customer signs up once, so `customer-17` holds. But take a subscription that is charged every month under the name `sub-17`. If that workflow is ever started a second time under the same name, and Step 9 will do this on purpose, place 0 of the second run is `sub-17/0` again. The bank says "I have this one already", takes nothing, and answers yes. So every run gets a name of its own. For money there is a key that is safer still, because it says what may happen once: `sub-17/2027-01`.
+
 So this is the honest promise: every answer is *written down* once. The step itself can be *done* more than once, and your key makes that harmless.
 
 ### Step 5: No is an answer, too
@@ -119,7 +121,18 @@ It only works if the gate writes down the no as well, and throws it again in the
 
 And if there is no answer at all? You know from the saga that silence isn't a no. The gate asks again, with the same key, and waits a little longer each time. The function doesn't notice any of this. Only if the gate gives up, after ten tries or after an hour, does it write something down.
 
-But it must not write a no. A no means "nothing has happened", and nobody knows that here. Perhaps the bank took the money at the first try, and only its answers got lost. Now look at the function above. After a no from `charge`, there is no `refund` on the list, so the customer would pay for a guitar that goes back on the shelf. Giving up is a third answer: ***I don't know***. The gate writes that down, and the function has to take this step back as well. It asks for the refund under the same key, which changes nothing if no money was taken. If that gets no answer either, the order is set aside, and a person is called. (The small gate that you build below doesn't ask again, because in its little world everybody answers. The engine under "At work" does.)
+But it must not write a no. A no means "nothing has happened", and nobody knows that here. Perhaps the bank took the money at the first try, and only its answers got lost. Now look at the function above. After a no from `charge`, there is no `refund` on the list, so the customer would pay for a guitar that goes back on the shelf. Giving up is a third answer: ***I don't know***. The gate writes that down, and the function has to take this step back as well.
+
+A plain refund is not enough for that. If no money was taken, the refund changes nothing. Then the first request, which was only slow, arrives after it, and the customer has paid. So the function asks the bank to make the key *void*: whatever has happened under this key, or still will, doesn't count. [Sagas](/distributed-systems/transactions/sagas/#step-3-there-are-three-answers) plays this late charge in its exercise 5. In the function it is one more branch:
+
+```python
+except NoAnswer as gave_up:  # the gate has given up on one step
+    ctx.step("void " + gave_up.step, ...)  # counts if it arrives late
+    for name in reversed(way_back):
+        ctx.step(name, ...)
+```
+
+If the bank has no such request, go on asking about the charge until there is an answer, and only then take it back. If nothing gets an answer, the order is set aside, and a person is called. (The small gate that you build below doesn't ask again, because in its little world everybody answers. The engine under "At work" does.)
 
 {% include drill.html id="ds-dur-no" %}
 
@@ -153,7 +166,7 @@ This is the hardest part in real life. There are three ways, and most teams use 
 
 ### Step 9: Journals get long
 
-A workflow sends a report every morning, for ten years. These are 7,300 lines, and every morning, the function runs through all of them again. The usual way out is to end the workflow after 100 days, and to let it start a fresh one, which gets what it needs as its input. (Temporal, the best-known engine, [stops a workflow](https://docs.temporal.io/workflow-execution/limits) at 51,200 entries.)
+A workflow sends a report every morning, for ten years. These are 7,300 lines, and every morning, the function runs through all of them again. The usual way out is to end the workflow after 100 days, and to let it start a fresh one, which gets what it needs as its input. The fresh one needs **a name of its own**, such as `report-17/2`. Under the old name, every key of [Step 4](#step-4-done-but-not-written-down) would come a second time, and the partners would answer from their memory and do nothing. (Temporal, the best-known engine, [stops a workflow](https://docs.temporal.io/workflow-execution/limits) at 51,200 entries.)
 
 For the same reason, nothing large belongs into a journal. Put a picture into a [bucket](/distributed-systems/frontier/object-storage/), and write its name into the journal.
 
@@ -193,6 +206,8 @@ If you need one, there are two kinds.
 - **"The engine saves the memory of the function."** It saves only the answers. The memory is made again, by running the function from its first line.
 - **"Every step is done exactly once."** It is *written down* once. If the power fails before that, it is done again, and only a key makes that harmless.
 - **"My function doesn't use random numbers, so it is fine."** Look for clocks, settings, prices, and loops over a set. And look at the libraries that you call.
+- **"The key is the name and the place, so it is new every time."** Only within one run. A second run under the same name begins at place 0 again and repeats every key. The bank answers yes to each of them and takes no money. Give each run its own name, or make the key from what may happen once.
+- **"I got no answer, so I ask for a refund."** A refund for money that was never taken changes nothing, and the slow charge can still arrive after it. Ask for the key to be made void.
 - **"There was an exception, so nothing has to be written down."** The function has heard it and has gone another way because of it. So it belongs into the journal.
 - **"It is only a small new step, so I just deploy it."** The workflows that are asleep will wake up in the new function, with a journal from the old one.
 - **"Such a workflow is expensive, because it runs for months."** It hardly ever runs. It sleeps, and a line in a table costs nothing.
@@ -1256,7 +1271,23 @@ main()
 
 Start it, and kill it during the first five seconds. Then start it again. The bank doesn't get a second request, and the mails arrive. If you kill it *inside* `charge`, the bank gets the request again, with the same key `customer-ann/1`.
 
-And `max_attempts=5`? If `charge` fails five times, DBOS raises `DBOSMaxStepRetriesExceeded` in `sign_up`. That is the "I don't know" of Step 5, and not a no. Whoever catches it has to take the charge back under the same key, or call a person.
+And `max_attempts=5`? If `charge` fails five times, DBOS raises `DBOSMaxStepRetriesExceeded` in `sign_up`. That is the "I don't know" of Step 5, and not a no. Whoever catches it has to make the key void at the bank, so that a charge that arrives late doesn't count, or call a person.
+
+And the name? We let a workflow charge three months as `sub-17`. Then we started a second one under the same name for the next three months, and a third one as `sub-17/2` (DBOS 3.9.0):
+
+```text
+the bank gets a request with the key sub-17/1
+the bank gets a request with the key sub-17/2
+the bank gets a request with the key sub-17/3
+run 1: receipt for month 1, receipt for month 2, receipt for month 3
+same name: receipt for month 1, receipt for month 2, receipt for month 3
+the bank gets a request with the key sub-17/2/1
+the bank gets a request with the key sub-17/2/2
+the bank gets a request with the key sub-17/2/3
+new name: receipt for month 4, receipt for month 5, receipt for month 6
+```
+
+The second start did nothing at all. DBOS knew the name and handed back the result of the first run. That is the name doing its work: it makes *starting* safe to repeat, which you want when a click comes twice. But months 4 to 6 were not charged, and no line said so. Our small engine fails in another way with the same end: it runs the second function, and the bank answers each old key with an old yes. Whichever engine you use, try once what it does with a name that it knows.
 
 For a first try, a file for SQLite is enough. For real work, the makers recommend PostgreSQL.
 

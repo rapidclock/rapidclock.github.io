@@ -108,7 +108,7 @@ If the data has to be shared, look at how it is used:
 | What you see | Take | Because |
 | --- | --- | --- |
 | A few quick lines read and change it, inside one program | a [lock](/distributed-systems/concurrency/locks-and-deadlock/) | It is the simplest tool, and everybody can read it. |
-| A person, a slow call or another machine stands between the read and the write, or the data is in a database | a [version check](/distributed-systems/concurrency/atomics-and-cas/) | Nobody waits while somebody thinks. A collision is noticed and repaired. |
+| A person, a slow call or another machine stands between the read and the write, or the data is in a database | a check at the moment of writing: a [version number](/distributed-systems/concurrency/atomics-and-cas/), or one statement that tests and changes, such as `UPDATE ... WHERE free > 0` | Nobody waits while somebody thinks. A collision is noticed and repaired. |
 | One part produces work and another part does it | a [bounded queue](/distributed-systems/concurrency/waiting-and-signalling/) | Each works at its own speed, and a full queue slows the faster one down. |
 | Many rules guard one piece of state, or the thing itself can do only one job at a time, such as a printer or a connection | an owner with a mailbox | All the rules stand in one place, in one handler, in order. |
 | Everybody only adds to a number | an atomic add, or a counter for each thread | There is nothing to check. |

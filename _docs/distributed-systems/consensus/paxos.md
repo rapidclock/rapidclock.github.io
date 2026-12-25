@@ -113,13 +113,41 @@ One case is left. P1 is still running. It comes back with ballot 3 and sends `pr
 
 Two different values. Which must P1 propose? You know from the table that blue was chosen, but P1 does not have the table. It has two reports, and neither says "chosen". The rule is: **propose the value with the highest ballot**, here blue. The reason is the deepest idea in Paxos, and it takes three sentences.
 
-Could red have been chosen under ballot 1? Whoever ran ballot 2 sent a `prepare` to a majority before proposing anything, and if red had been chosen that majority would have reported it, and ballot 2 would have carried red. Ballot 2 carried blue. So red was not chosen, and by Step 5 it never will be.
+Could red have been chosen under ballot 1? Whoever ran ballot 2 sent a `prepare` to a majority before proposing anything, and if red had been chosen that majority would have reported it, and ballot 2 would have carried red. Ballot 2 carried blue. So red was not chosen under ballot 1, and by Step 5 it can't be chosen under that number any more.
 
-Read that again as a general statement. **A proposal with ballot `n` is a certificate that nothing different was chosen below `n`**, because its proposer already did this check. So the highest-ballot report vouches for the whole history beneath it. Every lower report is either the same value or provably dead. P1 does not need to know what happened. It only needs the highest ballot it was shown.
+Read that again as a general statement. **A proposal with ballot `n` is a certificate that nothing different was chosen below `n`**, because its proposer already did this check. So the highest-ballot report vouches for the whole history beneath it. Every lower report is either the same value, or a value that was not chosen under any number below `n`. P1 does not need to know what happened. It only needs the highest ballot it was shown.
 
 Could something have been chosen *above* the highest report, but below P1's own ballot? With 2 and 3 there is no room between them. But suppose P1 comes back with ballot 7. A value chosen under 4, 5 or 6 would sit on a majority, that majority overlaps the one P1 asked, and the shared acceptor would have reported it. So the answer is no.
 
 So P1, which wanted red, proposes blue with ballot 3. Blue is accepted again. The decision stands, and now P1 knows it too.
+
+**"Not chosen" is not "dead".** It is tempting to read the rule as "the lower value has lost for good". It hasn't, and a run shows it. Here x reaches one acceptor and y reaches another, so neither is chosen. P3 hears both and would carry y, but it crashes. Then P1 asks a1 and a3, hears only x, and must carry it.
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    print("The older value wins:")
+    a1, a2, a3 = fresh()
+    attempt("P1", 3, "x", [a1, a2], reach=[a1])  # x reaches only a1
+    attempt("P2", 5, "y", [a2, a3], reach=[a2])  # y reaches only a2
+    phase1("P3", 6, "z", [a1, a2])  # P3 hears both, and crashes
+    attempt("P1", 7, "w", [a1, a3])  # P1 hears only a1 and a3
+    print("  chosen:", chosen())
+```
+
+```text
+The older value wins:
+  P1 prepare(3): free to propose x
+  P1 accept(3, x): taken by ['a1']
+  P2 prepare(5): free to propose y
+  P2 accept(5, y): taken by ['a2']
+  P3 prepare(6): heard [(3, 'x'), (5, 'y')], must propose y
+  P1 prepare(7): heard [(3, 'x')], must propose x
+  P1 accept(7, x): taken by ['a1', 'a3']
+  chosen: ['x']
+```
+
+The older value won under a new number, although a newer one existed, and nobody was lied to: y was never on a majority, so no one was ever told "y". In Step 6's own run red really is finished, but the reason is that *blue was chosen*, and every later proposer will meet blue. The rule never says which value deserves to win. It says one thing only: **if anything has been chosen, it is the value of the highest report you were shown.** As long as nothing has been chosen, any value that still sits on an acceptor may be the one.
 
 ### Step 7: The whole algorithm
 
@@ -390,7 +418,7 @@ That is Step 4 exactly: a2 told P2 "nothing accepted" and then accepted red.
   chosen: ['blue', 'red']
 ```
 
-**Break 3: adopt the wrong report.** Change `max(seen)` to `min(seen)`, so that the proposer adopts the lowest ballot it hears. Crash mid-accept ends the same way, with both values chosen. P1 adopted `(1, red)`, the report that Step 6 showed to be dead.
+**Break 3: adopt the wrong report.** Change `max(seen)` to `min(seen)`, so that the proposer adopts the lowest ballot it hears. Crash mid-accept ends the same way, with both values chosen. P1 adopted `(1, red)`, although the higher report said that something else may have been chosen since. Here it had been.
 
 Each rule, removed alone, produces two winners in a run you can follow line by line.
 
@@ -1027,7 +1055,7 @@ Barbara Liskov and Brian Oki arrived at an equivalent protocol independently in 
 
 <details class="check">
 <summary>A proposer receives promises from a1 and a2. a1 reports (3, "x") and a2 reports (5, "y"). Which value must it propose? Could "x" have been chosen?</summary>
-<p>It must propose "y". And "x" cannot have been chosen under ballot 3: the proposer of ballot 5 asked a majority before proposing, and if "x" had been chosen it would have heard so and ballot 5 would carry "x". Ballot 5 carries "y", so "x" was not chosen and, because of the promises ballot 5 collected, never will be.</p>
+<p>It must propose "y". And "x" cannot have been chosen under ballot 3: the proposer of ballot 5 asked a majority before proposing, and if "x" had been chosen it would have heard so and ballot 5 would carry "x". Ballot 5 carries "y", so "x" was not chosen under ballot 3, and because of the promises that ballot 5 collected it can't be chosen under that number any more. That doesn't make "x" dead. If "y" has not reached a majority and this proposer crashes, a later one may hear only "x", must carry it, and "x" is chosen under a new number. That is a correct run, and Step 6 plays it.</p>
 </details>
 
 <details class="check">

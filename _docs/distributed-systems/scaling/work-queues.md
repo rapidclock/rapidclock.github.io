@@ -125,7 +125,7 @@ no limit    0 of 180 good jobs done,  0 set aside
 Without a limit, *not one* good job gets done. The workers are busy, and all alarms that look at busy workers are quiet. A job like this is called a **poison job**. Three rules help.
 
 1. **Count the tries.** After the third or the fifth, the job is set aside, into a line of its own. This is the **dead-letter queue**.
-2. **Wait longer after each try.** When the mail server is down for ten minutes, five tries in five seconds are worth nothing. Wait 10 seconds, then 20, then 40, as you do with [retries](/distributed-systems/foundations/retries-and-idempotency/). Otherwise a short outage puts thousands of healthy jobs aside (exercise 3).
+2. **Wait longer after each try.** When the mail server is down for ten minutes, five tries in five seconds are worth nothing. Wait longer each time, as you do with [retries](/distributed-systems/foundations/retries-and-idempotency/). And do the sum: **the pauses have to add up to more than an outage takes.** With five tries there are four pauses. 10, 20, 40 and 80 seconds add up to 150 seconds, which is far too little for ten minutes. One minute, then 2, 4 and 8 add up to 15 minutes, and that is enough. Otherwise a short outage puts thousands of healthy jobs aside (exercise 3).
 3. **Tell a person.** A dead-letter queue that nobody looks at is a slow way of deleting things. Let the first entry ring an alarm. When the cause is repaired, the jobs go back into the line.
 
 ### Step 6: The order is gone
@@ -1154,6 +1154,14 @@ There are two programs here, the workers and the web servers. Write down both or
 
 So **those who do the new work come before those who hand it out.** Then the web servers follow, one after the other. In between, an old server makes the small pictures itself, a new one writes a job, and both are fine.
 
+One thing has to be there before all of that: the answer for a missing small version, from the first box. An old app asks for the small picture right after its upload, and that request can land on *any* web server, not only on the one that took the upload. If that one doesn't know the new answer yet, the app shows a broken picture. So the order has three steps.
+
+| Step | The way back |
+| --- | --- |
+| 1. all web servers answer with the large picture where a small one is missing | none needed. It changes nothing as long as every small version is there |
+| 2. the four workers | stop them. The line is empty |
+| 3. the web servers write jobs, one server after the other | see below |
+
 **The way back.** The web servers go back to making small pictures themselves. But the line isn't empty at that moment. So the workers stay until it is. Going back means: first nobody writes jobs any more, then the line runs empty, and only then do the workers go.
 
 </details>
@@ -1168,7 +1176,8 @@ So **those who do the new work come before those who hand it out.** Then the web
 **Which number decides?** Workers needed = jobs a second × seconds for each job.
 
 - On a normal day: a third of a job a second × 6 seconds = 2 workers. Four are plenty.
-- In the evening: 2 × 6 = 12 workers. Four of them finish two jobs in three seconds, and six come in during that time. From eight to ten the line grows by 9,600 jobs. After ten, the four workers gain one job on the line every three seconds, so it is empty eight hours later, at six in the morning. Whoever uploads at nine sees small pictures at breakfast.
+- In the evening: 2 × 6 = 12 workers. Four of them finish two jobs in three seconds, and six come in during that time. From eight to ten the line grows by 9,600 jobs. After ten, the four workers gain one job on the line every three seconds, so it is empty eight hours later, at six in the morning.
+- But nobody who uploads asks when the line is empty. They ask: *when is my picture ready?* That is another sum: jobs ahead of me ÷ jobs that the workers finish. Four workers finish 2,400 jobs an hour. Whoever uploads at nine finds 4,800 ahead and sees small pictures at eleven. The worst moment is just before ten: 9,600 ahead, so four hours, until two in the morning. "Empty at six" and "four hours at the worst" are two different numbers, and the plan needs both.
 
 So "four workers" was a number that nobody had worked out. The plan needs 12 workers in the evening and a few to spare, or the web servers go on making the small pictures themselves whenever the line is long.
 

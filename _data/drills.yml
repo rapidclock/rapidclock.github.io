@@ -1061,7 +1061,7 @@ ds-con-which:
   ask: What do you take?
   bins:
     lock: A lock
-    version: A version check
+    version: A check at the moment of writing
     queue: A bounded queue
     owner: An owner with a mailbox
     none: Nothing of these
@@ -1073,7 +1073,7 @@ ds-con-which:
     - text: Two people have the same wiki page open. One of them thinks for ten minutes, and then presses "Save".
       bin: version
       hint: Would you let the second person wait for ten minutes?
-      reply: Nobody waits, and whoever saves second is told that something has changed in the meantime.
+      reply: Nobody waits, and whoever saves second is told that something has changed in the meantime. Here the check is a version number, because ten minutes lie between the look and the save.
     - text: Photos come in faster than four threads can make them smaller.
       bin: queue
       hint: One part makes work, and another part does it. What happens to the photos in between?
@@ -1093,7 +1093,7 @@ ds-con-which:
     - text: The number of seats is in a database, and five servers sell them.
       bin: version
       hint: A lock lives in the memory of one program. How many programs are there?
-      reply: "`UPDATE ... WHERE free > 0`, and a look at how many rows were changed. The check and the act are one step, in the one place that all five share."
+      reply: "`UPDATE ... WHERE free > 0`, and a look at how many rows were changed. The check and the act are one step, in the one place that all five share. It needs no version number, because the statement itself tests what it changes."
   done: "Did you notice that two of the seven needed nothing? Ask that first, every time: *does this have to be shared at all?*"
 
 ds-lag-where:
