@@ -204,3 +204,102 @@ def graphs(a):
     a("paper", close(fast(4 * math.log(3.2)), 0.25) and close(slow(24 * math.log(3.2)), 0.25))
     line = broken_line(DAY)
     a("code", [round(float(r), 2) for r in rs] == [-0.33, -0.33, 1.67, 1.33, 0.67, -1.0, -1.0, -0.67] and round(1 / 24, 3) == 0.042 and line(17) == 4 and rounds_to(40 + 3 / 0.35, "48.6") and rounds_to(120 + 5 * 60 / 11, "147.3"), says=["`[48.6]`, `[147.3]` and `[12, 17.0]`", "`0.042` and `[9, 21]`"])
+
+
+def moved(points, a=1, b=1, h=0, k=0):
+    """Key points of y = a f(b (x - h)) + k from the key points of y = f(x)."""
+    return [(F(p) / b + h, a * F(q) + k) for p, q in points]
+
+
+WAVE_KEY = [(0, 0), (4, 2), (6, 3), (9, 2), (12, 1), (18, 0)]
+
+
+@page(S + "transformations/")
+def transformations(a):
+    A = smooth([(-30, 0), (0, 0), (2, 0.5), (4, 2), (6, 3), (9, 2), (12, 1), (18, 0), (60, 0)])
+    times = [k / 20 for k in range(0, 521)]
+    a("problem", close(A(6), 3) and max(times, key=A) == 6 and 0.05 < 0.6 * A(16) < 0.15 and close(0.6 * A(1 + 5), 1.8) and close(A(11 - 5), 3))
+    a("step2", [A(t - 5) for t in (5, 9, 11, 14, 17, 23)] == [0, 2, 3, 2, 1, 0])
+    a("step4", close(A(2 * 3), 3) and max(times, key=lambda t: A(2 * t)) == 3)
+    B = lambda t: 0.6 * A(t - 5)  # noqa: E731
+    a(
+        "step6",
+        moved(WAVE_KEY, a=F(3, 5), h=5) == [(5, 0), (9, F(6, 5)), (11, F(9, 5)), (14, F(6, 5)), (17, F(3, 5)), (23, 0)]
+        and all((B(t) > 1.2 + 1e-9) == (9 < t < 14) for t in times if t not in (9, 14)) and max(times, key=B) == 11 and close(B(11), 1.8)
+        and all((A(t) > 2 + 1e-9) == (4 < t < 9) for t in times if t not in (4, 9)),
+        says="for 5 hours",
+    )
+    root = lambda x: -2 * math.sqrt(x + 3) + 1  # noqa: E731
+    a("step7", [(x, root(x)) for x in (-3, -2, 1)] == [(-3, 1), (-2, -1), (1, -3)] and moved([(0, 0), (1, 1), (4, 2)], a=-2, h=-3, k=1) == [(-3, 1), (-2, -1), (1, -3)] and all(root(x) <= 1 for x in (-3, 0, 5, 100)))
+    xs = [F(k, 4) for k in range(-20, 21)]
+    even = lambda f: all(f(-x) == f(x) for x in xs if x)  # noqa: E731
+    odd = lambda f: all(f(-x) == -f(x) for x in xs if x)  # noqa: E731
+    a("step8", even(lambda x: x**4 - 3 * x * x) and odd(lambda x: x**3 + x) and not even(lambda x: x * x + x) and not odd(lambda x: x * x + x) and even(lambda x: x**4 / 8 - x * x) and odd(lambda x: x**3 / 8 - F(3, 2) * x))
+    f1 = broken_line([(-2, 0), (0, 2), (2, 1), (4, -1)])
+    g1 = lambda x: -2 * f1(x + 1) + 3  # noqa: E731
+    grid = [F(k, 10) for k in range(-30, 31)]
+    a(
+        "E1",
+        moved([(-2, 0), (0, 2), (2, 1), (4, -1)], a=-2, h=-1, k=3) == [(-3, 3), (-1, -1), (1, 1), (3, 5)] and [g1(x) for x in (-3, -1, 1, 3)] == [3, -1, 1, 5]
+        and max(map(g1, grid)) == 5 and min(map(g1, grid)) == -1 and max(grid, key=g1) == 3 and min(grid, key=g1) == -1 and f1(1) == F(3, 2) and g1(0) == 0,
+        says="Its domain is $$[-3, 3]$$ and its range is $$[-1, 5]$$",
+    )
+    T = smooth(DAY)
+    Fm = lambda m: 1.8 * T(m / 60) + 32  # noqa: E731
+    a(
+        "E2",
+        close(Fm(720), 39.2) and close(Fm(900), 42.8) and close(Fm(540), 32) and close(Fm(1260), 32) and close(Fm(360), 23) and rounds_to(-32 / 1.8, "-17.8")
+        and close((Fm(720) - Fm(360)) / 360, 0.045) and close(1.5 * 1.8 / 60, 0.045) and close(0.045 * 60, 2.7) and min(Fm(m) for m in range(0, 1441, 5)) >= 23 - 1e-9,
+        says=["0.045 \\text{ °F per minute}", "(900,\\ 42.8)"],
+    )
+    a("E3", 2 * (6 - 6) == 0 and 2 * (36 - 6) == 60 and 2 * (21 - 6) == 30 and F(6, 2) == 3 and 2 * 3 - 6 == 0 and 2 * 33 - 6 == 60 and (6 + 36) / 2 == 21, says="**Answer:** $$g(t) = s\\big(2\\,(t - 6)\\big)$$")
+    pt = [(4, -2)]
+    a(
+        1,
+        [moved(pt, k=5), moved(pt, h=3), moved(pt, a=3), moved(pt, b=2), moved(pt, a=-1), moved(pt, b=-1), moved(pt, a=2, h=-1, k=-4), moved(pt, b=2, h=3)]
+        == [[(4, 3)], [(7, -2)], [(4, -6)], [(2, -2)], [(4, 2)], [(-4, -2)], [(3, -8)], [(5, -2)]] and 2 * 5 - 6 == 4,
+        says="(g) $$(3, -8)$$ (h) $$(5, -2)$$",
+    )
+    a(2, (4 - 4) ** 2 + 1 == 1 and abs(-2 + 2) - 3 == -3 and -math.sqrt(1) == -1 and F(1, 2 - 1) + 2 == 3 and (2 * F(1, 2)) ** 3 == 1 and math.sqrt(-(-1)) == 1 and all((2 * x) ** 3 == 8 * x**3 for x in xs), says="(d) $$(2, 3)$$")
+    a(3, all(3 * (abs(x) - 6) == 3 * abs(x) - 18 for x in xs) and 3 * abs(0) - 6 == -6 and F(1, 2 * (F(7, 2) - 3)) == 1 and (-5 + 5) ** 2 - 2 == -2 and math.sqrt(-(-4)) + 1 == 3, says="(c) $$3\\lvert x \\rvert - 6$$ (d) $$3\\lvert x \\rvert - 18$$")
+    key = [(-4, 0), (-2, 3), (0, 1), (2, 2), (4, -2)]
+    f4 = broken_line(key)
+    a(
+        4,
+        moved(key, k=-2) == [(-4, -2), (-2, 1), (0, -1), (2, 0), (4, -4)] and moved(key, h=-3) == [(-7, 0), (-5, 3), (-3, 1), (-1, 2), (1, -2)]
+        and moved(key, a=-1) == [(-4, 0), (-2, -3), (0, -1), (2, -2), (4, 2)] and moved(key, b=F(1, 2)) == [(-8, 0), (-4, 3), (0, 1), (4, 2), (8, -2)]
+        and moved(key, a=F(1, 2), h=1, k=1) == [(-3, 1), (-1, F(5, 2)), (1, F(3, 2)), (3, 2), (5, 0)] and f4(F(4, 2)) == 2 and F(1, 2) * f4(5 - 1) + 1 == 0,
+        says="(e) domain $$[-3, 5]$$, range $$[0, 2.5]$$",
+    )
+    a(
+        5,
+        even(lambda x: x**4 - 3 * x * x) and odd(lambda x: x**3 + x) and not even(lambda x: x * x + x) and not odd(lambda x: x * x + x) and even(abs) and even(lambda x: 1 / (x * x))
+        and not even(lambda x: 2 * x + 1) and not odd(lambda x: 2 * x + 1) and odd(lambda x: x * abs(x)) and even(lambda x: 5) and (4 + 2, 4 - 2) == (6, 2) and (2 * 2 + 1, -4 + 1) == (5, -3),
+        says="Odd: (b), (g)",
+    )
+    v = lambda c: 331 + F(6, 10) * c  # noqa: E731
+    w = lambda fahr: v(F(fahr - 32) / F(18, 10))  # noqa: E731
+    a(6, all(w(x) == 331 + F(x - 32, 3) for x in (32, 68, 0, 100)) and w(32) == 331 and w(68) == 343 == v(20) and rounds_to(float(v(F(18, 10) * 32 + 32)), "384.8") and F(6, 10) / F(18, 10) == F(1, 3), says="(b) 331 and 343 metres per second")
+    a(7, 12 - 9 == 3 and 9 + 8 == 17 and F(27, 2) - F(21, 2) == 3 and 1.25 * 240 == 300 and 10.5 + 8 == 18.5 and 13.5 - 12 == 1.5, says="maximum 300 at $$c = 13.5$$")
+    a(8, [F(p - 62, 8) for p in (62, 54, 70, 78)] == [0, -1, 1, 2] and all(8 * (z + F(31, 4)) == 8 * z + 62 for z in xs) and F(70, 8) - F(31, 4) == 1, says="(c) $$z = 2$$")
+    a(9, 2 * 5 - 6 == 4 and 2 * 8 - 6 == 10 and moved([(4, 5)], b=2, h=3) == [(5, 5)] and F(4 + 6, 2) == 5, says="the point is $$(5, 5)$$")
+    a(10, all(x * x - 6 * x + 5 == (x - 3) ** 2 - 4 for x in xs) and all(-2 * x * x + 8 * x - 3 == -2 * (x - 2) ** 2 + 5 for x in xs) and [x for x in range(-9, 10) if x * x - 6 * x + 5 == 0] == [1, 5], says="(b) $$-2\\,(x - 2)^2 + 5$$")
+    a(
+        11,
+        (-3 + 2, 6 + 2, -1 + 2, 4 + 2, 2 + 2) == (-1, 8, 1, 6, 4) and (3 * -2, 3 * 5) == (-6, 15) and (F(-3, 2), F(6, 2), F(-1, 2), F(4, 2), F(2, 2)) == (F(-3, 2), 3, F(-1, 2), 2, 1)
+        and (-5, 2) == (-(5), -(-2)) and (-2 + 1, 5 + 1) == (-1, 6),
+        says="Two entries cannot be decided",
+    )
+    d = lambda t: 9 * t  # noqa: E731
+    P = lambda t: 2 * d(F(t, 4))  # noqa: E731
+    sq = lambda x: F(x) ** 2  # noqa: E731
+    a(12, P(4) - P(0) == 18 and F(P(8) - P(0), 8) == F(9, 2) and 2 * F(1, 4) * 9 == F(9, 2) and all(rate(lambda x, b=b: sq(b * x), F(1, b), F(3, b)) == b * rate(sq, 1, 3) for b in (2, 5, F(1, 4))), says="(c) 4.5 centimetres per second")
+    cube = lambda x: (x + 1) ** 3  # noqa: E731
+    a(13, all((cube(x) + cube(-x)) / 2 == 3 * x * x + 1 and (cube(x) - cube(-x)) / 2 == x**3 + 3 * x for x in xs) and cube(2) == 27 and cube(-2) == -1 and (27 - 1) / 2 == 13 and (27 + 1) / 2 == 14, says="$$E(x) = 3x^2 + 1$$ and $$O(x) = x^3 + 3x$$")
+    batch = [2, 4, 6, 8]
+    mu = F(sum(batch), 4)
+    var = sum((x - mu) ** 2 for x in batch) / 4
+    z = [(x - mu) / math.sqrt(var) for x in batch]
+    y = [2 * v_ + 10 for v_ in z]
+    a("paper", mu == 5 and var == 5 and rounds_to(math.sqrt(5), "2.236") and [round(v_, 3) for v_ in z] == [-1.342, -0.447, 0.447, 1.342] and [round(v_, 3) for v_ in y] == [7.317, 9.106, 10.894, 12.683] and close(sum(y) / 4, 10), says="7.317")
+    a("code", moved(WAVE_KEY, a=F(3, 5), h=5)[2] == (11, F(9, 5)), says=["`[(5.0, 0.0), (9.0, 1.2), (11.0, 1.8), (14.0, 1.2), (17.0, 0.6), (23.0, 0.0)]`", "`[(-3.0, 3), (-1.0, -1), (1.0, 1), (3.0, 5)]`", "`[(5.0, 5)]`", "`10.0 2.0`"])

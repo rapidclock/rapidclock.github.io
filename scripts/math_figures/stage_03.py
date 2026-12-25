@@ -359,3 +359,171 @@ def _():
     ax.label(39, slow(39), "slow", "compare", 12.5, "end", dy=-10)
     ax.label(1.3, fast(1.3), "fast", "path", 12.5, "start", dx=8, dy=4)
     return f
+
+
+# -- transformations ----------------------------------------------------------
+
+WAVE_POINTS = [(-30, 0), (0, 0), (2, 0.5), (4, 2), (6, 3), (9, 2), (12, 1), (18, 0), (60, 0)]
+WAVE = smooth(WAVE_POINTS)
+
+
+@figure("moves-wave")
+def _():
+    f = Fig(660, 290, "A graph of the rise of the water in metres against the hours after midnight at gauge A. The curve starts at 0, climbs through 2 metres at 4 hours to a peak of 3 metres at 6 hours, and sinks through 2 metres at 9 hours and 1 metre at 12 hours back to 0 at 18 hours.")
+    ax = Axes(f, (70, 30, 520, 200), (0, 26), (0, 3.6), grid=(1, 0.5), ticks=(2, 1), xname="", yname="m")
+    f.text(590, 266, "hours after midnight", "ink", 13, "end")
+    ax.plot(WAVE, "path", 2.8)
+    for t, v in [(4, 2), (6, 3), (9, 2), (12, 1), (18, 0)]:
+        ax.dot(t, v, "path")
+    ax.label(6, 3, "the crest: 3 m at 6 o'clock", "path", 12.5, "start", dx=10, dy=-4)
+    return f
+
+
+@figure("moves-four")
+def _():
+    f = Fig(660, 430, "Four small graphs. Each shows the wave A as a dashed curve and a changed curve. First: A of t plus 1, the same curve one unit higher. Second: A of t minus 5, the same curve 5 units to the right. Third: 0.6 times A of t, the curve squeezed to six tenths of its height. Fourth: A of 2 t, the curve squeezed to half its width. In each graph an arrow shows where the crest has moved.")
+    panels = [
+        ("*A*(*t*) + 1: every height plus 1", lambda t: WAVE(t) + 1, (6, 4)),
+        ("*A*(*t* − 5): everything 5 later", lambda t: WAVE(t - 5), (11, 3)),
+        ("0.6 · *A*(*t*): every height times 0.6", lambda t: 0.6 * WAVE(t), (6, 1.8)),
+        ("*A*(2*t*): everything in half the time", lambda t: WAVE(2 * t), (3, 3)),
+    ]
+    for i, (title, fn, crest) in enumerate(panels):
+        x0, y0 = 50 + (i % 2) * 320, 36 + (i // 2) * 210
+        ax = Axes(f, (x0, y0, 260, 150), (0, 24), (0, 4.4), grid=(2, 1), ticks=(6, 1), xname="", yname="")
+        f.text(x0 + 130, y0 - 14, title, "ink", 13, bold=True)
+        ax.plot(WAVE, "muted", 1.8, dash=True)
+        ax.plot(fn, "path", 2.6)
+        ax.dot(6, 3, "muted")
+        ax.seg(6, 3, crest[0] + (0.5 if crest[0] < 6 else -0.5 if crest[0] > 6 else 0), crest[1] + (0.15 if crest[1] < 3 else -0.15 if crest[1] > 3 else 0), "warn", 1.8, arrow=True)
+        left = crest[0] < 6
+        ax.dot(crest[0], crest[1], "warn", "(" + show(crest[0]) + ", " + show(crest[1]) + ")", dx=0 if left else 10, dy=-12 if left else -6, anchor="middle" if left else "start")
+    return f
+
+
+@figure("moves-town")
+def _():
+    f = Fig(660, 300, "Two curves. The dashed one is the wave at gauge A with its crest of 3 metres at 6 hours. The solid one is the wave at town B: the same shape, 5 hours later and six tenths as high, with its crest of 1.8 metres at 11 hours. A horizontal line at 1.2 metres, the height of the quay, is crossed by the solid curve at 9 hours and at 14 hours.")
+    ax = Axes(f, (70, 30, 520, 210), (0, 26), (0, 3.6), grid=(1, 0.5), ticks=(2, 1), xname="", yname="m")
+    f.text(590, 276, "hours after midnight", "ink", 13, "end")
+    ax.plot(WAVE, "muted", 2, dash=True)
+    ax.plot(lambda t: 0.6 * WAVE(t - 5), "path", 2.8)
+    ax.seg(0, 1.2, 26, 1.2, "warn", 1.6, dash=True)
+    ax.label(25.8, 1.2, "quay: 1.2 m", "warn", 12.5, "end", dy=-6)
+    ax.dot(6, 3, "muted", "*A*: crest (6, 3)", dx=10, dy=-4)
+    ax.dot(11, 1.8, "path", "*B*: crest (11, 1.8)", dx=10, dy=-8)
+    ax.dot(9, 1.2, "warn")
+    ax.dot(14, 1.2, "warn")
+    ax.seg(9, 0, 9, 1.2, "warn", 1.4, dash=True)
+    ax.seg(14, 0, 14, 1.2, "warn", 1.4, dash=True)
+    f.line(ax.X(9), ax.Y(0), ax.X(14), ax.Y(0), "warn", 4)
+    return f
+
+
+@figure("moves-gallery")
+def _():
+    f = Fig(660, 400, "Six small graphs of basic functions. y equals x: a straight line through the origin. y equals x squared: a bowl through the origin. y equals x cubed: an S-shaped curve through the origin, rising throughout. y equals the square root of x: starts at the origin and rises ever more slowly to the right. y equals 1 over x: two branches, one in the upper right and one in the lower left, that hug the axes. y equals the absolute value of x: a V with its corner at the origin.")
+    shapes = [
+        ("*y* = *x*", lambda x: x, [(0, 0), (1, 1)]),
+        ("*y* = *x*²", lambda x: x * x, [(0, 0), (1, 1), (-1, 1)]),
+        ("*y* = *x*³", lambda x: x**3, [(0, 0), (1, 1), (-1, -1)]),
+        ("*y* = √*x*", lambda x: math.sqrt(x), [(0, 0), (1, 1)]),
+        ("*y* = 1/*x*", lambda x: 1 / x, [(1, 1), (-1, -1)]),
+        ("*y* = |*x*|", abs, [(0, 0), (1, 1), (-1, 1)]),
+    ]
+    for i, (name, fn, dots) in enumerate(shapes):
+        x0, y0 = 46 + (i % 3) * 205, 34 + (i // 3) * 190
+        ax = Axes(f, (x0, y0, 160, 140), (-3.2, 3.2), (-2.8, 2.8), grid=1, ticks=0, xname="", yname="", tick_labels=False)
+        f.text(x0 + 4, y0 - 12, name, "ink", 14, "start", bold=True)
+        if name.endswith("√*x*"):
+            ax.plot(fn, "path", 2.6, domain=(0, 3.2))
+        elif "1/" in name:
+            ax.plot(fn, "path", 2.6, domain=(0.05, 3.2))
+            ax.plot(fn, "path", 2.6, domain=(-3.2, -0.05))
+        else:
+            ax.plot(fn, "path", 2.6)
+        for x, y in dots:
+            ax.dot(x, y, "done")
+    return f
+
+
+@figure("moves-root")
+def _():
+    f = Fig(660, 330, "Two curves. The dashed one is the square root of x, starting at the origin and going through 1, 1 and 4, 2. The solid one starts at minus 3, 1 and falls to the right through minus 2, minus 1 and 1, minus 3. Arrows lead from each of the three marked points of the dashed curve to the matching point of the solid curve.")
+    ax = Axes(f, (110, 26, 440, 272), (-5, 6), (-4.2, 3.2), grid=1, ticks=1)
+    ax.plot(math.sqrt, "muted", 2, domain=(0, 6), dash=True)
+    ax.plot(lambda x: -2 * math.sqrt(x + 3) + 1, "path", 2.8, domain=(-3, 6))
+    for (p, q), (u, v) in zip([(0, 0), (1, 1), (4, 2)], [(-3, 1), (-2, -1), (1, -3)]):
+        ax.seg(p, q, u + (p - u) * 0.08, v + (q - v) * 0.08, "warn", 1.3, dash=True, arrow=True)
+        ax.dot(p, q, "muted")
+        low = v < -2
+        ax.dot(u, v, "path", "(" + show(u) + ", " + show(v) + ")", dx=10 if low else -8, dy=-8 if low else 18 if v < 0 else -10, anchor="start" if low else "end")
+    ax.label(5.2, 2.3, "*y* = √*x*", "muted", 12.5, dy=-12)
+    ax.label(2.6, -2.5, "*y* = −2√(*x* + 3) + 1", "path", 12.5, anchor="start")
+    return f
+
+
+@figure("moves-even-odd")
+def _():
+    f = Fig(660, 300, "Two graphs. Left, an even function: a W-shaped curve that is its own mirror image in the y-axis. The points minus 2, minus 2 and 2, minus 2 are joined by a level dashed line. Right, an odd function: an S-shaped curve through the origin. The points minus 2, 2 and 2, minus 2 are joined by a dashed line through the origin.")
+    a = Axes(f, (40, 46, 260, 220), (-3.6, 3.6), (-3.2, 3.2), grid=1, ticks=1, yname="")
+    even = lambda x: x**4 / 8 - x * x  # noqa: E731
+    a.plot(even, "path", 2.6)
+    a.seg(-2, -2, 2, -2, "warn", 1.5, dash=True)
+    a.dot(-2, -2, "warn", "(−2, −2)", dx=-6, dy=18, anchor="end")
+    a.dot(2, -2, "warn", "(2, −2)", dx=6, dy=18)
+    f.text(170, 20, "even: *f*(−*x*) = *f*(*x*)", "ink", 13.5, bold=True)
+    b = Axes(f, (360, 46, 260, 220), (-3.6, 3.6), (-3.2, 3.2), grid=1, ticks=1, yname="")
+    odd = lambda x: x**3 / 8 - 1.5 * x  # noqa: E731
+    b.plot(odd, "path", 2.6)
+    b.seg(-2, 2, 2, -2, "warn", 1.5, dash=True)
+    b.dot(-2, 2, "warn", "(−2, 2)", dx=-6, dy=-10, anchor="end")
+    b.dot(2, -2, "warn", "(2, −2)", dx=6, dy=18)
+    f.text(490, 20, "odd: *f*(−*x*) = −*f*(*x*)", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("moves-example")
+def _():
+    f = Fig(660, 350, "Two graphs made of straight pieces. The dashed one, f, goes through minus 2, 0; 0, 2; 2, 1 and 4, minus 1. The solid one, g, goes through minus 3, 3; minus 1, minus 1; 1, 1 and 3, 5.")
+    ax = Axes(f, (110, 26, 440, 296), (-4.5, 5.5), (-2.6, 5.8), grid=1, ticks=1)
+    old = [(-2, 0), (0, 2), (2, 1), (4, -1)]
+    new = [(-3, 3), (-1, -1), (1, 1), (3, 5)]
+    curve(ax, old, "muted", 2.2, dash=True)
+    curve(ax, new, "path", 2.8)
+    for x, y in old:
+        ax.dot(x, y, "muted")
+    for x, y in new:
+        ax.dot(x, y, "path")
+    ax.label(4, -1, "*f*", "muted", 14, "start", dx=10, dy=4, bold=True)
+    ax.label(3, 5, "*g*", "path", 14, "start", dx=10, dy=4, bold=True)
+    return f
+
+
+@figure("moves-practice")
+def _():
+    f = Fig(660, 300, "The graph of a function f made of straight pieces through the points minus 4, 0; minus 2, 3; 0, 1; 2, 2 and 4, minus 2.")
+    ax = Axes(f, (130, 26, 400, 240), (-5, 5), (-3, 4), grid=1, ticks=1, yname="")
+    f.text(ax.X(0) + 16, 22, "*y* = *f*(*x*)", "ink", 13.5, "start")
+    pts = [(-4, 0), (-2, 3), (0, 1), (2, 2), (4, -2)]
+    curve(ax, pts, "path", 2.8)
+    for x, y in pts:
+        ax.dot(x, y, "path")
+    return f
+
+
+@figure("moves-clip")
+def _():
+    f = Fig(660, 224, "Three bars over a time axis from 0 to 64 seconds. The clip as recorded: from 0 to 60. What the plan asks for: from 6 to 36. What the first formula gives: from 3 to 33.")
+    X = lambda t: 150 + t * 7.6  # noqa: E731
+    rows = [("the clip as recorded", 0, 60, "muted", "*s*(*t*)"), ("what was planned", 6, 36, "done", "*s*(2(*t* − 6))"), ("the first formula", 3, 33, "warn", "*s*(2*t* − 6)")]
+    for i, (name, lo, hi, colour, formula) in enumerate(rows):
+        y = 26 + i * 46
+        f.text(140, y + 15, name, "ink", 12.5, "end")
+        f.rect(X(lo), y, X(hi) - X(lo), 24, colour, colour, 1.6, r=4)
+        f.text((X(lo) + X(hi)) / 2, y + 16, formula, "ink", 12.5)
+        f.text(X(lo), y - 5, show(lo), colour if colour != "muted" else "ink", 11.5)
+        f.text(X(hi), y - 5, show(hi), colour if colour != "muted" else "ink", 11.5)
+    f.number_line(X(0), 176, X(64) - X(0), 0, 64, step=8, minor=2)
+    f.text(X(32), 216, "seconds after the start of the broadcast", "muted", 12)
+    return f

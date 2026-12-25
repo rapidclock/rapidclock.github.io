@@ -886,6 +886,8 @@
       url: /math/functions/what-a-function-is/
     - title: Reading a Graph
       url: /math/functions/reading-a-graph/
+    - title: Transformations
+      url: /math/functions/transformations/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
