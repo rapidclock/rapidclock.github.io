@@ -84,7 +84,7 @@ A production system needs more than the algorithm:
 - **Reads.** Serving a read without writing it to the log requires proof that you are still the leader.
 - **Disk faults.** A corrupted log entry must be detected and repaired from another replica.
 
-Google's team wrote about building Chubby on Paxos: "There are significant gaps between the description of the Paxos algorithm and the needs of a real-world system." Closing those gaps with a design people could follow was the motivation for [Raft](/distributed-systems/consensus/raft-leader-election/). All four of them are explained and built on the page [Raft in Production](/distributed-systems/consensus/raft-in-production/).
+Google's team wrote about building Chubby on Paxos: "There are significant gaps between the description of the Paxos algorithm and the needs of a real-world system." Closing those gaps with a design people could follow was the motivation for [Raft](/distributed-systems/consensus/raft-leader-election/). All four of them are explained on the page [Raft in Production](/distributed-systems/consensus/raft-in-production/). Three are built there, and the disk faults in an exercise of [Raft: Replicating the Log Safely](/distributed-systems/consensus/raft-log-replication/).
 
 ## What people get wrong
 
@@ -133,7 +133,7 @@ class Replica:
         self.last_seq: dict[str, int] = {}  # per client: last command applied
 ```
 
-`applied` is a bookmark into the log. It is what lets a slow or restarted replica continue from where it stopped.
+`applied` is a bookmark into the log. It is what lets a slow or restarted replica continue from where it stopped. A restarted one may do that only if its state and its bookmark were saved together. What happens otherwise is [further down](#were-the-state-and-the-bookmark-saved-in-one-step).
 
 ### Build 3: Apply the log, in order, once
 
@@ -601,7 +601,7 @@ The last two lines are the reason why a crash of the leader does not hurt: the n
 
 ## At work: two copies differ
 
-You will not build a replicated log at work. You will use many: the stream from a database to its copy, a queue that feeds a search index, a file of events from which a report is calculated. And one day two copies that got the same entries will differ. Then remember the rule: **same entries, same order, nothing from outside.** One of the three is broken.
+You will not build a replicated log at work. You will use many: the stream from a database to its copy, a queue that feeds a search index, a file of events from which a report is calculated. And one day two copies that got the same entries will differ. Then remember the rule: **same entries, same order, each one once, nothing from outside.** One of the four is broken.
 
 The third one is the usual suspect. These things look harmless in a command, and each of them gives every copy a different result:
 
@@ -676,9 +676,147 @@ after all entries: b92905ca bbce8221
 they part at entry 2717 ('shop', 2717, ('draw a winner', '', 0))
 ```
 
-One comparison at the end, and twelve more to find the place among 4,000 entries. (A later entry can cover up a difference again. Even then this finds a place where the two part, and that is what you want to look at.) And what if the live copies differ, but playing the log again gives the same state on both? Then the cause isn't in the log. Somebody changed a copy by hand, or an entry asked another system and got another answer that day. The search says 0 then, and doesn't name an innocent entry. Only fingerprints that were written down at the time can tell you when it happened. Systems that take this seriously do it before anybody complains: every copy writes its fingerprint down at certain positions, and a small job compares them each night.
+One comparison at the end, and twelve more to find the place among 4,000 entries. (A later entry can cover up a difference again. Even then this finds a place where the two part, and that is what you want to look at.) And what if the live copies differ, but playing the log again gives the same state on both? Then the cause isn't in the log. Somebody changed a copy by hand, or an entry asked another system and got another answer that day. Or a copy applied an entry twice after a crash, or two copies ran different versions of the program. Both are [pitfalls below](#pitfalls-at-work). The search says 0 then, and doesn't name an innocent entry. Only fingerprints that were written down at the time can tell you when it happened. Systems that take this seriously do it before anybody complains: every copy writes its fingerprint down at certain positions, and a small job compares them each night.
 
 **And how do they become equal again?** Repairing the program is not enough, because the difference is already in the state. Decide which copy is right, or repair one by hand. Then make a snapshot of it, throw away the state of the others, let them begin with this snapshot, and let them apply the rest of the log.
+
+## Pitfalls at work
+
+The steps above give the rule for copies that follow a log: same entries, same order, nothing from outside. This section is about copies that kept that rule and differ all the same. Each heading is a question that somebody with experience asks of anything that follows a log, a queue or a stream of changes. Ask it of your own program first. Then read what it finds.
+
+### Were the state and the bookmark saved in one step?
+
+**It shows itself like this.** A search index follows the queue of changes from the shop's database. After a night on which the indexing program crashed, a few products show one sale too many. Playing the queue again into an empty index gives the right numbers.
+
+Build 2 said that `applied` is a bookmark, and that it lets a restarted replica go on where it stopped. That holds only if the bookmark and the state were saved *together*. A program that follows a log keeps two things on its disk, and a crash can fall between the two writes.
+
+```python
+# This one stands alone.
+def copy_with_one_crash(order: str) -> int:
+    """Ten entries "add 1". The copy crashes once, while it saves entry 6."""
+    disk = {"total": 0, "applied": 0}  # what survives a crash
+    crashed = False
+    while disk["applied"] < 10:
+        # A start reads the disk.
+        total, applied = disk["total"], disk["applied"]
+        while applied < 10:
+            total, applied = total + 1, applied + 1  # apply the next entry
+            crash_now = applied == 6 and not crashed
+            if order == "both in one step":
+                if not crash_now:
+                    disk.update(total=total, applied=applied)
+            elif order == "the state, then the bookmark":
+                disk["total"] = total
+                if not crash_now:
+                    disk["applied"] = applied
+            else:
+                disk["applied"] = applied
+                if not crash_now:
+                    disk["total"] = total
+            if crash_now:
+                crashed = True
+                break  # the memory is gone. Only the disk is left
+    return disk["total"]
+
+
+if __name__ == "__main__":
+    for order in ("the state, then the bookmark",
+                  "the bookmark, then the state", "both in one step"):
+        total = copy_with_one_crash(order)
+        print(f"{order:29} total {total:2}, and 10 is right")
+```
+
+```text
+the state, then the bookmark  total 11, and 10 is right
+the bookmark, then the state  total  9, and 10 is right
+both in one step              total 10, and 10 is right
+```
+
+With the state saved first, the crash leaves a total that contains entry 6 and a bookmark that says 5. The restart applies entry 6 once more. With the bookmark first, it is the other way around, and entry 6 is skipped for ever. In both cases all three parts of the rule were kept: same entries, same order, nothing from outside. So the rule has a fourth part, **each entry once**, and the search of [At work](#at-work-two-copies-differ) finds nothing, because the log is innocent.
+
+**What to do.** There are three ways, in this order of preference.
+
+- **Save both in one step.** If the state lives in a database, write the bookmark into the same database, in the same transaction as the change. For a file, write state and bookmark into one new file and rename it. [A Complete Raft Server](/distributed-systems/consensus/raft-server/) does this with its snapshot.
+- **Make every entry safe to apply twice.** "Set the total to 11" can be repeated. "Add 1" can't. Then save the state first and the bookmark second, and a repeat after a crash does no harm.
+- **Let the state remember what it has seen**, such as the number of the last entry applied to each row. That is the table of Step 5 once more.
+
+Never save the bookmark first. A repeat can be made harmless, and an entry that was skipped is gone.
+
+**The question:** "if this program dies between its two writes, does the next start repeat an entry or skip one?"
+
+### Do all copies give an entry the same meaning?
+
+**It shows itself like this.** Two copies of the accounts are built from the same stream of sales. Since the week of the last release they differ by a few cents, and the difference grows slowly.
+
+"Nothing from outside" was about the clock and random numbers. The program that applies the entries is outside the log, too. During a release, one copy runs the new version for some hours or days while another still runs the old one. If the new version computes anything differently, the same entry gives two results.
+
+```python
+# This one stands alone.
+def with_tax(cents: int, rules: int) -> int:
+    if rules == 1:
+        return cents * 107 // 100  # the old rule cuts the half cent off
+    return (cents * 107 + 50) // 100  # the new one rounds it
+
+
+def replay(log: list, release_at: int, switch: str) -> int:
+    """The sum of all prices with tax, as one copy computes it. The copy
+    got the new release when it stood at the entry `release_at`."""
+    rules, total = 1, 0
+    for place, entry in enumerate(log):
+        if entry == "from here on: rules 2":
+            if switch == "an entry in the log":
+                rules = 2
+        else:
+            if switch == "the release" and place >= release_at:
+                rules = 2
+            total += with_tax(entry, rules)
+    return total
+
+
+if __name__ == "__main__":
+    log = [1050, 990, 2250, "from here on: rules 2", 1050, 3150, 410]
+    for switch in ("the release", "an entry in the log"):
+        a = replay(log, release_at=0, switch=switch)  # updated on Tuesday
+        b = replay(log, release_at=2, switch=switch)  # updated on Thursday
+        same = "the same" if a == b else "DIFFERENT"
+        print(f"the rule changes with {switch:20} A {a}, B {b}: {same}")
+```
+
+```text
+the rule changes with the release          A 9525, B 9524: DIFFERENT
+the rule changes with an entry in the log  A 9523, B 9523: the same
+```
+
+In the first line, each copy switched to the new rounding when it got the release, at a different place in the log. Entry 2 was computed by the new rule on A and by the old one on B. In the second line, the release brings the new rule and leaves it turned off. An entry *in the log* turns it on. So every copy changes at the same place, whenever it was updated, and a copy that is rebuilt from the start next year changes there too.
+
+**What to do.** A change in what an entry means goes into the log as an entry. Roll out in two steps: first a release that knows the old meaning and the new one, to all copies. Then, when no old program is left, the entry that switches. Keep the old rule in the code for as long as old entries may be played again. And compare fingerprints of the copies all the time, as the end of At work says, and not only after a complaint: then you learn of a difference in the week of the release, and not at the end of the year.
+
+**The question:** "if I rebuilt this copy from the first entry with today's program, would I get today's state?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A service reads payment events from a queue and keeps each customer's balance in its own database. It writes the balance, and then tells the queue "done up to here". After a week with several restarts, some balances are too high.</summary>
+
+*Were the state and the bookmark saved in one step?* The state is in the service's database and the bookmark is in the queue, so one step is not possible here. A crash between the two repeats the last event, and "add the amount" counts twice. Take the second or third way: store the number of the last event with the balance, in the same transaction, and skip an event whose number is not higher. The queue's own bookmark then only says where to begin reading, and it may be a little behind.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A report is rebuilt every night from the file of all events since 2019. After a release, the totals for 2021 changed by a small amount, and the accountant asks which number is right.</summary>
+
+*Do all copies give an entry the same meaning?* Here the two copies are last night's report and tonight's. The new release changed how an old kind of event is counted, and the rebuild applied the new rule to 2021. Both numbers follow from the same log, which is why nobody can say which is right. A rule belongs to a time: events before the switch are counted by the old rule for ever. Put the switch into the events, and keep the old code. And keep a fingerprint of each closed year, so that a rebuild that changes the past is noticed on the same night.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A follower of a database is built by playing the leader's log of statements. One statement was "delete the 100 oldest rows of the queue table". Since then the two tables differ.</summary>
+
+This is the rule of the page itself, "nothing from outside", in a form that is easy to miss. "The 100 oldest" depends on what each copy considers oldest when two rows have the same time. The order among equal rows is not part of the entry. The cure is the one from At work: whoever writes the entry decides, and the *result* goes into the log, here the ids of the 100 rows. Databases have this choice built in: they can log the statement, or the rows that it changed.
+
+</details>
 
 ## Where it shows up
 

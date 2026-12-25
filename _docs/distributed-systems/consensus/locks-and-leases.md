@@ -34,7 +34,7 @@ Client 1 takes the lock and crashes. On one machine, the crash would end the who
 
 So the lock gets an expiry time. A lock with an expiry is a **lease**. The holder keeps it by renewing before it runs out. If the holder dies, the lease expires and someone else can take it.
 
-From when does the holder count its ten seconds? From the moment *before* it sent the request, not from the moment the answer came in. The answer may have been on its way for a while, and the service has been counting all that time.
+From when does the holder count its ten seconds? From the moment *before* it sent the request, not from the moment the answer came in. The answer may have been on its way for a while, and the service has been counting all that time. [A small sum further down](#from-which-moment-do-i-count-my-lease) shows what the other choice costs.
 
 ### Step 3: A lock holder can pause
 
@@ -875,6 +875,166 @@ Why does step 1 stay in the plan when the rule is there? Without it, between the
 **What does it lean on?** "The database is there on the first." The lease lives in the same database as the charges. If it is down, nobody can take the lease, and nobody can write a charge either. So the bills come a day late, and no customer pays twice. Late is the outcome to choose here, and somebody must be told when it happens. And the lease leans on one clock, the database's own, which the page explained.
 
 **Which number decides?** The length of the lease. Write down the two numbers from above: how long you can wait after a crash, and how long a healthy machine may stand still. On December 1, a network that was cut for one minute was enough for the old setup. A lease of thirty seconds would have changed hands in that minute, and that is fine, because the token shuts the first machine out when it comes back.
+
+</details>
+
+## Pitfalls at work
+
+The steps above give a job one holder, an end date and a token that the storage checks. This section is about three places where that is not enough: work that is done outside, a clock that is read at the wrong moment, and a lease that is renewed for nobody. Each heading is a question that somebody with experience asks of a job behind a lease. Ask it of your own first. Then read what it finds.
+
+### The work happens outside, where nobody checks my token. What is left behind?
+
+**It shows itself like this.** The billing job died at 02:14, and another machine took over at 02:15, as planned. Next day, one customer was charged twice and another not at all.
+
+Limits says that a token works only if the protected thing checks it. A payment company, a printer and a mail server don't. Step 5 says that a token doesn't undo what is done. So for every piece of work outside, the holder leaves a trail that the next holder can read: write down what you are about to do, do it, write down that it is done.
+
+```python
+# This one stands alone.
+import sqlite3
+
+
+class Bank:
+    """The payment company. It keeps every key, and it can be asked."""
+
+    def __init__(self) -> None:
+        self.charged: dict[str, int] = {}
+
+    def charge(self, key: str, cents: int) -> None:
+        self.charged.setdefault(key, cents)  # a known key changes nothing
+
+
+def pay(db: sqlite3.Connection, bank: Bank, key: str, cents: int,
+        dies: str = "") -> None:
+    with db:  # 1. write down what you are about to do
+        db.execute("INSERT INTO charges VALUES (?, ?, 'paying')", (key, cents))
+    if dies == "before the call":
+        return
+    bank.charge(key, cents)  # 2. do it, outside
+    if dies == "after the call":
+        return
+    with db:  # 3. write down that it is done
+        db.execute("UPDATE charges SET state = 'paid' WHERE key = ?", (key,))
+
+
+def tidy_up(db: sqlite3.Connection, bank: Bank) -> None:
+    """The next holder of the lease runs this before anything new."""
+    open_ones = "SELECT key, cents FROM charges WHERE state = 'paying'"
+    for key, cents in db.execute(open_ones).fetchall():
+        known = key in bank.charged
+        found = "the bank has it" if known else "the bank has nothing"
+        bank.charge(key, cents)  # with the same key: safe in both cases
+        done = "UPDATE charges SET state = 'paid' WHERE key = ?"
+        with db:
+            db.execute(done, (key,))
+        print(f"   {key}: {found}. Now it is paid, once")
+
+
+if __name__ == "__main__":
+    db, bank = sqlite3.connect(":memory:"), Bank()
+    db.execute("CREATE TABLE charges (key PRIMARY KEY, cents, state)")
+    pay(db, bank, "ann/2027-01", 900)
+    pay(db, bank, "ben/2027-01", 900, dies="after the call")
+    pay(db, bank, "cid/2027-01", 900, dies="before the call")
+    print("left on 'paying' by the holder that died:")
+    tidy_up(db, bank)
+    print("charges at the bank:", len(bank.charged), "for 3 customers")
+```
+
+```text
+left on 'paying' by the holder that died:
+   ben/2027-01: the bank has it. Now it is paid, once
+   cid/2027-01: the bank has nothing. Now it is paid, once
+charges at the bank: 3 for 3 customers
+```
+
+Ben was charged, and the holder died before it could note that. Cid was noted, and the holder died before the call. From inside, the two look the same: a row that says "paying". The next holder can't tell them apart, and it doesn't have to. It sends each of them again under its old key. For Ben, the bank knows the key and does nothing. For Cid, it charges.
+
+Three things carry this, and each is needed.
+
+- **The row is written before the call.** Without it, nobody knows about Ben at all.
+- **The key is in the row, and it names the work, not the attempt:** this customer, this month. The page about [retries](/distributed-systems/foundations/retries-and-idempotency/) has the reasons.
+- **The next holder cleans up first.** It begins with what stayed on "paying", before it starts anything new.
+
+If the outside can't take a key, ask it first whether the thing happened, where it can say so. Where it can't even do that, as with a printer, the row decides what you prefer: note "done" before the call and risk a label that is never printed, or after it and risk one that is printed twice.
+
+**The question:** "if the holder dies right after this call, what does the next holder find, and what does it do with it?"
+
+### From which moment do I count my lease?
+
+**It shows itself like this.** Two workers wrote the same report. The lease was for ten seconds, each worker checked its own clock before every write, and both were sure that the lease was theirs.
+
+Step 2 says: count from the moment *before* you sent the request. Here is the sum behind that sentence.
+
+```python
+# This one stands alone.
+LEASE = 10.0  # seconds
+
+
+def mine_until(sent_at: float, answer_at: float, count_from: str) -> float:
+    """Up to when does the holder believe that the lease is its own?"""
+    start = sent_at if count_from == "before I asked" else answer_at
+    return start + LEASE
+
+
+if __name__ == "__main__":
+    # The request leaves at 100.0. The service handles it at 100.3 and counts
+    # from there. Its answer is slow, and arrives at 100.8.
+    service_until = 100.3 + LEASE
+    for count_from in ("when the answer came", "before I asked"):
+        holder_until = mine_until(100.0, 100.8, count_from)
+        gap = holder_until - service_until
+        if gap > 0:
+            verdict = f"writes for {gap:.1f} s after the end"
+        else:
+            verdict = f"stops {-gap:.1f} s early: safe"
+        print(f"counting from {count_from:21} {verdict}")
+```
+
+```text
+counting from when the answer came  writes for 0.5 s after the end
+counting from before I asked        stops 0.3 s early: safe
+```
+
+The service starts counting when it handles the request. The holder can't know that moment. It only knows two others: when it sent the request, which is certainly earlier, and when the answer came, which is certainly later. Whoever counts from the later one keeps writing for half a second into the next holder's lease, on every slow answer.
+
+**What to do.** Read the clock *before* you ask, and count from there. Use the clock that only goes forward, as on the page about [physical clocks](/distributed-systems/time/physical-clocks/). Stop a little before the end, because the two clocks may run at different speeds. And remember that even this is a belief: a pause can fall between the check and the write, and only the token at the storage is certain.
+
+**The question:** "which reading of my clock is surely earlier than the moment when the service began to count?"
+
+### Who renews the lease, and does that one know whether the work goes on?
+
+**It shows itself like this.** The nightly import has not run since Tuesday. No machine is down. The lease has a holder, and it is renewed punctually every three seconds.
+
+A long job renews its lease as it goes. The easy way is a small thread that does nothing else. Then the lease says "this *process* is alive". It was meant to say "this *work* is going on". On Tuesday, the import got stuck on a connection that will never answer. The thread next to it knows nothing of that and renews. No other machine may take over, because the holder is alive.
+
+**What to do.** Tie the renewal to progress. The worker renews at its own steps: after every hundred rows, after every file. If it gets stuck, the renewals stop, the lease runs out, and somebody else takes over. That one needs the trail from the first question. And give every job a longest time for the whole of it, after which the holder gives up by itself and raises an alarm.
+
+This is the heartbeat of [Partial Failure](/distributed-systems/foundations/partial-failure/) once more: a signal proves only what the one who sends it knows.
+
+**The question:** "what does the renewal prove: that a process is alive, or that the work moves?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A worker takes a lock in a cache with a time limit of 30 seconds, does its work, and deletes the lock in a `finally` block. Usually the work takes two seconds. On a slow day, three workers were inside at the same time.</summary>
+
+The first worker needed 40 seconds. After 30, its lock ran out, and a second worker took it. Then the first one finished and deleted "the lock", which was the second worker's. So a third came in. Giving a lock back must name *whose* lock it is: delete it only if it still carries my token, in one step. Exercise 1 builds exactly this. And for anything where three inside do damage, the storage has to check the token, because the first worker's late writes went through as well.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A job prints shipping labels and holds a lease with a token. The printer knows nothing about tokens. After a failover, a dozen parcels have two labels, and both labels were used.</summary>
+
+*The work happens outside. What is left behind?* Nothing was left behind here: the job printed, and noted afterward, in one batch at the end. The new holder had no trail and began the batch again. Note each label before it is printed, and mark it after. A printer can't be asked what it printed. So the rows that stayed on "printing" go to a person, a dozen at most, and not back to the printer.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team renews the lease of a long video job from a separate thread, "so that the work is not disturbed". A job that normally takes an hour has been running for four days. Everything looks healthy.</summary>
+
+*Who renews the lease, and does that one know whether the work goes on?* The thread renews, and it knows nothing. The work is stuck, and the lease protects it from the only thing that could help, which is another machine taking over. Renew from the work itself, at each finished piece, and set a longest time for the whole job.
 
 </details>
 

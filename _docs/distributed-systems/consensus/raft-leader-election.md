@@ -60,7 +60,7 @@ travel time   <   time between heartbeats   <<   election timeout
  1 to 20 ms          50 ms                        150 to 300 ms
 ```
 
-Two or three heartbeats may get lost or be late, and the follower still stays calm. If the timeout is too close to the interval, a single late message looks like a dead leader. We let a simulated cluster run for one minute with nothing failing. With ten heartbeats a second it elected one leader. With four a second, 250 ms apart, it elected 237 of them. In the other direction there is room: the timeout only has to be short enough that people do not notice the gap when a leader really dies.
+Two or three heartbeats may get lost or be late, and the follower still stays calm. If the timeout is too close to the interval, a single late message looks like a dead leader. We let a simulated cluster run for one minute with nothing failing. With ten heartbeats a second it elected one leader. With four a second, 250 ms apart, it elected 237 of them. (Exercise 4 repeats this in ticks and counts 232. It is another run.) In the other direction there is room: the timeout only has to be short enough that people do not notice the gap when a leader really dies.
 
 **And a machine that is far away?** Say that a heartbeat needs 100 ms to get there. You might think that the journey uses up most of the patience. It doesn't. If every heartbeat is 100 ms late, they still arrive 50 ms apart, and the follower stays calm for ever. What counts is the *gap between two arrivals*, and a long line makes gaps in two ways. Its travel time goes up and down by more. And when a packet is lost, the connection holds back everything behind it until that packet has been sent again, and that takes a fifth of a second or more. We let a small program count how often a follower with a patience of 150 to 300 ms loses it, while the leader is perfectly well:
 
@@ -70,6 +70,9 @@ Two or three heartbeats may get lost or be late, and the follower still stays ca
 | 100 ms, and by chance up to 150 ms more | about once a minute |
 | 100 ms, and one packet in a hundred is lost | 11 times a minute |
 | any of these, with a patience of 1 to 2 seconds | never |
+| any way, and a leader that waits 800 ms for its disk now and then | every time that it waits |
+
+The last row is the one that people meet most. Sending more often doesn't help there, because a leader that is stuck sends nothing. [A program further down](#what-can-keep-a-living-leader-from-sending) counts it.
 
 There is a second reason. A follower that has lost its patience asks for votes, and the answers need 200 ms to come back. If its patience is shorter than that, it gives up before they arrive, and begins again with a higher term. And every higher term takes the lead away from a leader that has done nothing wrong.
 
@@ -710,6 +713,129 @@ When you are the one who looks after such a cluster, the **term number** tells y
 | The term jumped by some hundreds, and then the leader changed | A machine that had been cut off came back. That is what [pre-vote](/distributed-systems/consensus/raft-in-production/) prevents |
 
 A longer timeout makes the first line disappear, and the cause stays. Look for the cause first.
+
+## Pitfalls at work
+
+The steps above show how a leader is elected when one dies. At work, most elections happen while the leader is alive, and the leader that comes out of one is not always the one you want. Each heading is a question that somebody with experience asks of a cluster that elects. Ask it of your own first. Then read what it finds.
+
+### What can keep a living leader from sending?
+
+**It shows itself like this.** Every night between two and three, writes stop for a second, four or five times. The network team finds nothing. The term number is 40 higher each morning.
+
+Step 3 explained late heartbeats by the line between the machines. The table in [At work](#at-work-your-program-during-an-election) names the more common cause: the leader itself stands still. It waits for its disk, or the machine under it is busy with something else, and for that time it sends nothing at all.
+
+```python
+# This one stands alone.
+def elections(every: int, patience: int, stuck: int) -> int:
+    """One minute, all times in ms. A healthy leader sends a heartbeat
+    at a fixed interval. Every ten seconds it waits for its disk for
+    a while, and sends nothing meanwhile."""
+    now, last_heard, count, next_stuck = 0, 0, 0, 10_000
+    while now < 60_000:
+        now += every
+        if now >= next_stuck:
+            now += stuck  # alive, and silent
+            next_stuck += 10_000
+        if now - last_heard > patience:
+            count += 1  # a follower has lost its patience
+        last_heard = now
+    return count
+
+
+if __name__ == "__main__":
+    print("heartbeat every   patience   stuck for   elections in a minute")
+    for every, patience, stuck in (
+        (50, 300, 0), (50, 300, 800), (10, 300, 800), (50, 1000, 800),
+    ):
+        count = elections(every, patience, stuck)
+        print(f"{every:12} ms {patience:7} ms {stuck:8} ms {count:10}")
+```
+
+```text
+heartbeat every   patience   stuck for   elections in a minute
+          50 ms     300 ms        0 ms          0
+          50 ms     300 ms      800 ms          6
+          10 ms     300 ms      800 ms          6
+          50 ms    1000 ms      800 ms          0
+```
+
+The third row is the one to remember. Five times as many heartbeats change nothing, because a leader that is stuck for 800 ms sends none of them. Only two things help. More patience, as in the last row: then a leader that really dies is missed for a second, and nobody can write for that long. Or a leader that doesn't get stuck.
+
+**What to do.** Look for what holds it up, in this order.
+
+- **The disk.** Measure how long a write to the disk takes at its worst, and not on average. Give the cluster a disk of its own. The backup at two in the night, or another program's log, on the same disk is the usual finding.
+- **The machine.** Too little memory, a neighbor on the same host that takes the processor, a pause in which a program tidies its memory.
+- **Large pieces of work on the leader,** such as writing a snapshot, in the same loop that sends the heartbeats.
+
+Then put two numbers on one screen: the changes of leader per day, and the longest disk write. If they rise together, you have the cause.
+
+**The question:** "what is the longest time for which the leader does nothing, and is the followers' patience longer than that?"
+
+### Which machines can win, and do I want each of them as the leader?
+
+**It shows itself like this.** Since Tuesday's routine restart, every write takes 400 ms and used to take 4. Nothing reports an error. All three machines are healthy.
+
+An election doesn't choose the best machine. It chooses the first one that is up to date and loses its patience. If one of three machines stands far away, it wins about one election in three.
+
+```python
+# This one stands alone.
+ONE_WAY = {"ab": 1, "ac": 100, "bc": 100}  # ms. a and b share a room
+CLIENT = {"a": 1, "b": 1, "c": 100}  # the web servers stand next to a and b
+
+
+def write_takes(leader: str) -> int:
+    """To the leader and back, and from there to the nearest other machine
+    and back. With the leader itself, that one makes a majority of three."""
+    others = [ms for pair, ms in ONE_WAY.items() if leader in pair]
+    return 2 * CLIENT[leader] + 2 * min(others)
+
+
+if __name__ == "__main__":
+    for leader in "abc":
+        ms = write_takes(leader)
+        print(f"the leader is {leader}: a write takes {ms:3} ms")
+```
+
+```text
+the leader is a: a write takes   4 ms
+the leader is b: a write takes   4 ms
+the leader is c: a write takes 400 ms
+```
+
+With c as the leader, every write travels the long way twice: from the client to c, and from c back to the room where the majority is. It is a hundred times slower and perfectly correct, so no alarm rings. And it stays that way until the next election, which may be weeks away.
+
+**What to do.** Put the name of the leader on the screen, next to the time of a write. Then decide which machines should lead.
+
+- Most systems can hand the lead to another machine with one command. Do it after every restart, by hand or by a script.
+- Many let you say that a machine should not lead, or should only follow without a vote. A far machine that is there for safety is a good candidate for that.
+- Don't put the machines of one cluster where the travel times differ a lot, unless you have decided what that costs. The page [Consensus After Raft](/distributed-systems/consensus/after-raft/) has the sum for it.
+
+**The question:** "if the worst-placed machine wins the next election, what does a write cost, and who would notice?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A cluster of three changes its leader several times an hour since it was moved to cheaper machines. Somebody set the heartbeat from 100 ms to 20 ms. Nothing changed.</summary>
+
+*What can keep a living leader from sending?* The cheaper machines have slower disks, or share them. A leader that waits for its disk sends no heartbeat, however short the interval is. Measure the longest disk write on the leader. If it is near the followers' patience, there is the cause. Give the cluster fast disks of its own. Longer patience hides it, and every write still waits for that same disk.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>To stop the false elections, a team sets the election timeout to 10 seconds. The false elections stop. A month later the leader's machine dies, and the shop takes no orders for 12 seconds. The promise to the business was 2.</summary>
+
+Patience has a price, and Step 3 named it: a leader that really dies is missed for that long. The team removed the sign and kept the cause, and paid with the one number that the business cares about. Work backward from the promise: 2 seconds for noticing and electing leave a patience of about one second. Then the leader must never stand still for a second, and that is a demand on the disk and the machine which can be measured and bought.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Two machines of a cluster stand in the main data center and the third in another country, "for safety". Twice a year, after maintenance, the whole application is slow for days, and then fast again after the next maintenance.</summary>
+
+*Which machines can win?* All three, and maintenance restarts the leader, so there is an election. When the far machine wins it, every write goes abroad and back. The next maintenance brings another election, and one of the near machines wins again. Show who leads, and hand the lead back after every maintenance. Better, tell the far machine that it shall not lead. It still protects the data, and that is what it is there for.
+
+</details>
 
 ## Where it shows up
 

@@ -114,7 +114,7 @@ The answer is to make a vote cost something that cannot be faked.
 
 ### Step 8: Modern protocols
 
-**HotStuff** (2019) reorganised PBFT so that each step costs a linear number of messages and the leader can rotate on every block. Tendermint, now CometBFT, did similar work for the Cosmos chains. Most proof-of-stake systems in 2026 run a protocol in this family.
+**HotStuff** (2019) reorganised PBFT so that the number of messages for each step grows with the number of nodes and not with its square, and so that the leader can change with every block. Tendermint, now CometBFT, did similar work for the Cosmos chains. Most proof-of-stake systems in 2026 run a protocol in this family.
 
 ## What people get wrong
 
@@ -690,6 +690,142 @@ A program wants to know the price of a share, and asks three sources: 14.10, 14.
 Why are three enough here, when it takes *four* generals to stand one traitor? Because this program asks all three by itself, and decides alone. You need the fourth when *several* have to come to the same decision, and a liar can tell each of them something else.
 
 And the best rule is of no use if two of them are wrong for the same reason. Three websites that all copy from the same fourth one are not three sources. They are one.
+
+## Pitfalls at work
+
+The steps above ask "who says so, and can I check it?", and At work builds the check for a message from a partner. This section is about messages that pass every check on that list and should not be acted on all the same. Each heading is a question that somebody with experience asks when a program acts on what another party tells it. Ask it of your own first. Then read what it finds.
+
+### The seal fits. Does the message say what I need it to say?
+
+**It shows itself like this.** A shop ships a sofa for 900 euros. The payment service's records show a payment of one euro for that order. Every check in the shop's code passed.
+
+A seal answers one question: did the party who holds the secret send exactly these bytes? It doesn't say that the content is what you hoped for. A partner can be honest, and the message true, and it can still be about less than you think.
+
+```python
+# This one stands alone.
+import hashlib
+import hmac
+import json
+
+SECRET = b"shared with the payment service"
+ORDERS = {17: {"cents": 90_000, "currency": "EUR"}}  # what the shop expects
+
+
+def seal(body: bytes) -> str:
+    return hmac.new(SECRET, body, hashlib.sha256).hexdigest()
+
+
+def accept_v1(body: bytes, sent_seal: str) -> str:
+    if not hmac.compare_digest(seal(body), sent_seal):
+        return "refused, the seal does not fit"
+    return f"order {json.loads(body)['order']} is paid: send the goods"
+
+
+def accept_v2(body: bytes, sent_seal: str) -> str:
+    if not hmac.compare_digest(seal(body), sent_seal):
+        return "refused, the seal does not fit"
+    said = json.loads(body)
+    mine = ORDERS[said["order"]]
+    if (said["cents"], said["currency"]) != (mine["cents"], mine["currency"]):
+        return f"not paid: {said['cents']} {said['currency']} is not the price"
+    return f"order {said['order']} is paid: send the goods"
+
+
+if __name__ == "__main__":
+    # The buyer of order 17 paid one euro. The payment service reports that,
+    # truthfully and with a seal that fits.
+    body = json.dumps({"order": 17, "cents": 100, "currency": "EUR"}).encode()
+    print("v1:", accept_v1(body, seal(body)))
+    print("v2:", accept_v2(body, seal(body)))
+```
+
+```text
+v1: order 17 is paid: send the goods
+v2: not paid: 100 EUR is not the price
+```
+
+Nobody forged anything. The buyer changed the amount in their own browser and paid one euro. The payment service reported "one euro for order 17", sealed, and the first version read only the order number. The message was *valid*, and the shop took it for *sufficient*.
+
+**What to do.** After the seal, compare everything in the message with your own record of what should happen: the amount, the currency, the order, and that the message is addressed to *your* shop and to this system. A message for the test system fits its seal just as well if both systems use one secret. Then act on your own record, which the message has confirmed. Don't act on fields of the message that you never checked.
+
+**The question:** "which fields of this message do I act on, and which of them did I compare with something that I knew before?"
+
+### Who else holds the secret, and what happens on the day when it changes?
+
+**It shows itself like this.** A developer's laptop was stolen, and the secret was on it. The team puts in a new secret at midnight. Next morning, forty paid orders stand on "waiting for payment".
+
+A secret that is used for years is in many places: in the code's settings, in a colleague's notes, in an old log. So it must be changeable, quickly, on a bad day. And the partner's honest repeats from yesterday are still on their way, sealed with the old one.
+
+```python
+# This one stands alone.
+import hashlib
+import hmac
+
+
+def seal(secret: bytes, body: bytes) -> str:
+    return hmac.new(secret, body, hashlib.sha256).hexdigest()
+
+
+def fits(secrets: list[bytes], body: bytes, sent_seal: str) -> bool:
+    """The receiver accepts every secret on its list."""
+    return any(hmac.compare_digest(seal(s, body), sent_seal) for s in secrets)
+
+
+if __name__ == "__main__":
+    old, new = b"secret of 2026", b"secret of 2027"
+    body = b'{"order": 17, "paid": true}'
+    late = seal(old, body)  # sent before the change, repeated after it
+    fresh = seal(new, body)
+    both = [new, old]
+    print("the receiver swaps old for new at midnight:")
+    print("   a repeat that was sealed yesterday:", fits([new], body, late))
+    print("the receiver knows both for a week:")
+    print("   a repeat that was sealed yesterday:", fits(both, body, late))
+    print("   a message that was sealed today:   ", fits(both, body, fresh))
+    print("after the week, the old one is taken off the list:")
+    print("   somebody who stole the old secret: ", fits([new], body, late))
+```
+
+```text
+the receiver swaps old for new at midnight:
+   a repeat that was sealed yesterday: False
+the receiver knows both for a week:
+   a repeat that was sealed yesterday: True
+   a message that was sealed today:    True
+after the week, the old one is taken off the list:
+   somebody who stole the old secret:  False
+```
+
+A hard swap refuses yesterday's honest repeats, and those were the forty orders. So the change takes two steps, as every change does that two parties can't make at the same instant: first the receiver accepts both, then the sender switches, and only then the old one goes. In the meantime the stolen secret still works. That week is the price, and you shorten it by making the partner's repeats run out sooner.
+
+**What to do.** Build the list of two secrets on the first day, and practice the change once on a quiet day. Give each system and each partner a secret of its own, so that one theft doesn't open everything. Keep secrets out of the code and out of logs. The page about [changing a running system](/distributed-systems/operations/changing-a-running-system/) has the general form of the two steps.
+
+**The question:** "if this secret were known to a stranger tonight, what would I do, step by step, and what would I lose?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A program reads the price of gold from three services and takes the middle value, as this page suggests. One afternoon all three gave the same wrong price, and the program traded on it.</summary>
+
+The three services bought their numbers from one source. The middle value protects against one source that goes wrong by itself. It can't help when the sources fail together, and Limits says the same of replicas that all run one program with one mistake. Ask each source where its numbers come from, and choose three that don't share an origin. And keep a check that doesn't depend on any of them: a price that has moved by 10% in one minute stops the trading and calls a person.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A service accepts signed requests from its partners and checks every signature. One partner's test system sent "delete all orders of customer 5" to the live address by mistake. It was carried out.</summary>
+
+*Does the message say what I need it to say?* The signature was genuine: the partner did send it. Nothing in the message said *for which system* it was meant, and the partner used one key for test and live. Put the receiver into the sealed part of every message, and refuse what is addressed elsewhere. Give test and live different keys. And a command that destroys much belongs in the last row of the page's table: it needs two people, whoever signs it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team changes the secret of its webhooks every month, by a script that swaps the value on all servers at once. On each first of the month, a few events are lost.</summary>
+
+*What happens on the day when it changes?* Events that were sealed before the swap and arrive after it are refused. Some of them are repeats that are hours old. Accept the new and the old secret together for longer than the partner's longest repeat, and only then drop the old one. If the events are lost for good after a refusal, also ask how the partner repeats, and whether you can fetch missed events yourself.
+
+</details>
 
 ## Where it shows up
 

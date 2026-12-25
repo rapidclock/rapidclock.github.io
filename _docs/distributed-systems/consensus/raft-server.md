@@ -33,6 +33,8 @@ No rule of Raft was broken. But the pages leave a few small decisions to you, an
 
 Look at the second line. The first repair seemed to do nothing at all. As long as several mistakes are in a program, one hides the other.
 
+(These numbers come from our own earlier versions of the server, one for each line. You can't repeat them with the finished program. Exercise 1 does something else: it takes single rules away from the finished server, and that gives other numbers.)
+
 This page is about these five decisions and about the test that finds them. At the end, the same program runs as three real processes on your machine. You kill the leader, and the others go on.
 
 ## Building the idea
@@ -1555,6 +1557,127 @@ Look at how thin this layer is. `serve` waits for a letter or for the next tick,
 - Then test the rules with an invented clock and an invented network, in milliseconds, with a thousand seeds.
 
 If you have ever had a test that contained `sleep(5)` and failed once a week, this is the way out. The page about testing cuts [a small program](/distributed-systems/operations/testing/#at-work-a-clock-that-doesnt-wait) in this way.
+
+## Pitfalls at work
+
+The steps above build a server and a test world that is nastier than the real one. This section is about the two ways in which such a test world lets you down all the same. Each heading is a question that somebody with experience asks of a test with an invented clock and an invented network. Ask it of your own first. Then read what it finds.
+
+### What can the real world do that my invented one can't?
+
+**It shows itself like this.** The three real processes run for weeks. Then one of them is switched off for a day. When it comes back, it never catches up, and its file stops growing. In the invented world, a server that was away always caught up.
+
+The invented network loses letters, repeats them and delivers them late. It has no idea of *size*. The real one does.
+
+```python
+# This one stands alone.
+import json
+import socket
+
+if __name__ == "__main__":
+    receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    receiver.bind(("127.0.0.1", 0))  # 0: any free port
+    sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    for behind in (10, 1000, 5000):  # how many entries the follower lacks
+        entries = [{"term": 3, "command": f"add {n}"} for n in range(behind)]
+        letter = json.dumps({"kind": "append", "entries": entries}).encode()
+        try:
+            sender.sendto(letter, receiver.getsockname())
+            result = "sent"
+        except OSError as error:
+            result = f"OSError: {error.strerror}"
+        print(f"{behind:5} entries, {len(letter):7,} bytes: {result}")
+    receiver.close()
+    sender.close()
+```
+
+```text
+   10 entries,     361 bytes: sent
+ 1000 entries,  34,921 bytes: sent
+ 5000 entries, 178,921 bytes: OSError: Message too long
+```
+
+One letter of this kind may carry about 65,000 bytes. A leader that sends a follower "everything you lack" in one letter does well for months, as long as nobody lacks much. On the day when somebody lacks 5,000 entries, the letter is too long, every time, for ever. The one situation that needs the catching-up is the one in which it can't work. Every channel has such a limit: a web server refuses a body above some megabytes, and a queue refuses a message above its size.
+
+A test only finds what its world can do. So make a list of what the real thing can do and the invented one can't, and go through it once.
+
+| The real world can | Does your invented world? |
+| --- | --- |
+| refuse a letter that is too long | Give it a limit, lower than the real one |
+| stop the whole program for 30 seconds, and then let it go on | Let the clock jump, and not only tick |
+| fail a write to the disk, or fill the disk | Let `save` raise an error now and then |
+| deliver a letter from before the receiver's restart | Keep letters across a crash |
+| be slow in one direction only | Cut and delay each direction by itself |
+
+**What to do.** For each row, decide: teach it to the invented world, or write down that it is not tested. For the size, the rule belongs in the class and not in the thin layer: "at most 100 entries in one letter". Then the invented world can check it, with a limit of its own.
+
+**The question:** "what is the largest, the latest and the most broken thing that the real channel can hand me, and has my test ever handed me one?"
+
+### Is run 57 really the same tomorrow?
+
+**It shows itself like this.** The nightly test fails with seed 4411. On your machine, seed 4411 passes, ten times of ten.
+
+Step 7 promised that a seed makes a run repeatable. That holds only if *everything* that varies comes from the seeded generator. In Python, one thing that doesn't is easy to overlook: the order in which a set of texts is walked through. It is different in every start of the program, on purpose.
+
+```python
+# This one stands alone.
+import subprocess
+import sys
+
+RUN = """
+import random
+rng = random.Random(57)  # the seed
+servers = {"n1", "n2", "n3", "n4", "n5"}
+print("crashes first:", rng.choice(%s))
+"""
+
+if __name__ == "__main__":
+    for way in ("list(servers)", "sorted(servers)"):
+        answers = set()
+        for process in range(20):  # 20 fresh starts of Python, same seed
+            command = [sys.executable, "-c", RUN % way]
+            done = subprocess.run(command, capture_output=True, text=True)
+            answers.add(done.stdout.strip())
+        same = "the same" if len(answers) == 1 else "NOT the same"
+        print(f"rng.choice({way}): {same} in all 20")
+```
+
+```text
+rng.choice(list(servers)): NOT the same in all 20
+rng.choice(sorted(servers)): the same in all 20
+```
+
+The seed is the same, and the generator gives the same number each time. But "the third element of the set" is another server in another process, so another server crashes first, and from there the whole run is another run. Sorting gives the set an order that doesn't depend on the start.
+
+The usual leaks are these: the order of sets, the real clock, a random generator that is shared with code that you don't control, threads, and anything that is read from the machine, such as a free port.
+
+**What to do.** Test the test. Run the same seed in two fresh processes and compare a fingerprint of all that happened, for example a hash of every letter in the order of sending. Do that in the same nightly job. And print the seed with every failure, together with the version of the program and of Python.
+
+**The question:** "if I run this seed twice, in two fresh starts, do I get the same letters in the same order?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>The rules for a payment live in a class that is told what happens, as this page says, and it passes 10,000 seeds. In production, a customer was charged twice after the virtual machine had been stopped for 40 seconds and went on.</summary>
+
+*What can the real world do that my invented one can't?* Stop everything and go on. In the test, time arrives in small ticks, so the class always sees "5 ms have passed". After the stop, it was told "40,000 ms have passed" in one piece. Its limit for waiting had run out, and so had the answer that was still on its way, and the rules had never met the two in the same moment. Let the invented clock jump by a random, sometimes large amount. Then this is run number so-and-so, and it can be repeated.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A test with a fixed seed fails about once in thirty nightly runs, always differently. The team has added the seed to the failure message. Running that seed again never fails.</summary>
+
+*Is run 57 really the same tomorrow?* No, and the seed in the message is of no use until it is. Something in the run doesn't come from the generator. Find it with two fresh starts of one seed and a fingerprint of the run, and look for the first letter that differs. Then look at what decided that letter: most often a set or a real clock.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A service sends each change of a customer record to another service as one message. For most customers this has worked for years. For three large customers, the other service has shown data from last spring ever since.</summary>
+
+It is the letter that is too long, in another channel. The record of a large customer grew past the limit of the queue. Since then, every message for these three is refused, and the sender writes a line into a log that nobody reads. Small things got through, so nothing looked broken. Look for the limit of every channel, and test with the largest thing that you have, and with one that is larger. And a message that can't be sent must be an alarm and not a log line.
+
+</details>
 
 ## Where it shows up
 

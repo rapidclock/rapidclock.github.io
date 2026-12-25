@@ -1010,7 +1010,9 @@ The name 'sunny' belongs to Ann
 
 Look at `ALL`. It counts the acceptors that *exist*, and not those that answer. This is a popular mistake. With five acceptors and a fixed "two are enough", Ann may win two of them and Bob two others, and the name has two owners.
 
-Bob does not get an error message. He gets the *answer*, and it is Ann. That is worth copying in your own programs: let the loser find out who has won.
+Bob does not get an error message. He gets the *answer*, and it is Ann. That is worth copying in your own programs: let the loser find out who has won. For that, the value must fit one owner only. Two people who are both called Ann would both read "Ann" here and both believe that they have won, so at work the value is an account number and not a name. [More on this below](#it-is-there-already-is-it-mine).
+
+One more thing about the loop. It tries the next ballot at once. Here that does no harm, because Ann and Bob call one after the other. Two programs that do it at the same moment can duel for ever, as [Step 8](#step-8-the-price-is-progress) showed. Real code waits a random moment before the next ballot.
 
 In practice you take this from a store that has it. It goes by many names:
 
@@ -1024,6 +1026,139 @@ In practice you take this from a store that has it. It goes by many names:
 | Redis | `SET name ann NX`. One leader decides, and a failover may forget it, so use it only where a second winner does no great harm |
 
 And there is a habit to take along, even where no machine votes. **Before you do your own thing, look for the traces of somebody who has begun, and finish theirs.** A worker that takes over a job after a crash should first ask how far the last one came. P2, who wanted blue and proposed red, is the model.
+
+## Pitfalls at work
+
+The steps above show why Paxos never decides two things. At work you rarely run it yourself. You use "create only if absent" from a store, and the pitfalls are in how you ask and whom you ask. Each heading is a question that somebody with experience asks of such a line of code. Ask it of your own first. Then read what it finds.
+
+### "It is there already." Is it mine?
+
+**It shows itself like this.** A user picks a name, the app waits a long moment, and then says "this name is taken". The user tries three others. Next day, the first name turns out to be theirs.
+
+"Create only if absent" has two outcomes: created, or there already. After a timeout you send it again, as you must. And now "there already" has two meanings. Somebody else was first, or *you* were, a moment ago, and the answer got lost.
+
+```python
+# This one stands alone.
+import sqlite3
+
+
+def claim(db: sqlite3.Connection, name: str, me: str, how: str) -> bool:
+    """Create only if absent. Do I hold the name afterward?"""
+    done = db.execute("INSERT OR IGNORE INTO names VALUES (?, ?)", (name, me))
+    if how == "did my INSERT create it?":
+        return done.rowcount == 1
+    holder = db.execute("SELECT holder FROM names WHERE name = ?", (name,))
+    return holder.fetchone()[0] == me  # "who holds it? Is that me?"
+
+
+def try_it(how: str, first: str, second: str) -> str:
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE names (name PRIMARY KEY, holder)")
+    answers = [claim(db, "sunny", who, how) for who in (first, second)]
+    return " then ".join("yours" if mine else "taken" for mine in answers)
+
+
+if __name__ == "__main__":
+    created, holder = "did my INSERT create it?", "who holds it?"
+    print("One person asks twice, because the first answer was lost:")
+    print("   did my INSERT create it? ", try_it(created, "Ann", "Ann"))
+    print("   who holds it, by name?   ", try_it(holder, "Ann", "Ann"))
+    print("Two people who are both called Ann:")
+    print("   who holds it, by name?   ", try_it(holder, "Ann", "Ann"))
+    print("   who holds it, by number? ", try_it(holder, "4711", "9020"))
+```
+
+```text
+One person asks twice, because the first answer was lost:
+   did my INSERT create it?  yours then taken
+   who holds it, by name?    yours then yours
+Two people who are both called Ann:
+   who holds it, by name?    yours then yours
+   who holds it, by number?  yours then taken
+```
+
+The first way asks "did my write create it?" and tells the owner "taken" on the second try. The second way reads who holds the name and compares. That repairs the retry. With the name "Ann" as the value, it breaks for two people called Ann: both read "Ann", and both believe that they won. Only the last line gets both cases right. The value says who holds the thing, in a way that fits one holder only and that is the same on every try of that holder.
+
+The page said: let the loser find out who has won. That includes the winner who doesn't know it yet.
+
+**What to do.** Put into the value something that belongs to one owner: an account number, or an id that the client chooses once and keeps for all its tries. After every "there already", read the holder and compare. This is the key of the page about [retries](/distributed-systems/foundations/retries-and-idempotency/), seen from the side of a decision.
+
+**The question:** "if my first try worked and I never heard of it, what does my second try tell me?"
+
+### If the store's leader dies right after "created", who holds it?
+
+**It shows itself like this.** Two servers ran last night's job at the same time. Each had asked the store, and each was told that it was the one.
+
+The table above ends with a warning for one store. It holds for every store that confirms a write before a second machine has it. On the page about [leaders and followers](/distributed-systems/replication/leader-follower/), a write that was lost in this way was an order. Here it is a decision, and a lost decision is made a second time, differently.
+
+```python
+# This one stands alone.
+class Store:
+    """A leader and one copy. Does "created" wait for the copy?"""
+
+    def __init__(self, waits_for_copy: bool) -> None:
+        self.leader: dict[str, str] = {}
+        self.copy: dict[str, str] = {}
+        self.waits_for_copy = waits_for_copy
+
+    def create_if_absent(self, key: str, value: str) -> str:
+        if key not in self.leader:
+            self.leader[key] = value
+            if self.waits_for_copy:
+                self.copy[key] = value
+        return self.leader[key]  # the holder, whoever it is
+
+    def leader_dies(self) -> None:
+        self.leader, self.copy = self.copy, {}  # the copy takes over
+
+
+if __name__ == "__main__":
+    for waits in (False, True):
+        store = Store(waits)
+        ann = store.create_if_absent("job of tonight", "server 1")
+        store.leader_dies()  # a millisecond after the answer
+        bob = store.create_if_absent("job of tonight", "server 2")
+        kind = "waits for the copy" if waits else "answers at once   "
+        print(f"{kind}: first told {ann}, second told {bob}")
+```
+
+```text
+answers at once   : first told server 1, second told server 2
+waits for the copy: first told server 1, second told server 1
+```
+
+**What to do.** Before you borrow a decision from a store, ask what "created" means there: on how many machines is it when the answer is sent? Then choose by the harm of a second winner.
+
+- If two winners only waste work, as with a job that can run twice without damage, any store will do.
+- If two winners do damage, use a store that confirms after a majority has it, and ask for that mode by name. Many stores have both modes, and the fast one is the default.
+- A check in your own code, "read, see that it is free, then write", is no decision at all, on any store. Two programs can both read "free".
+
+**The question:** "on how many machines is this decision at the moment when I am told of it?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A worker takes a job by creating the row "job 81 is taken" and gets True or False back. After a night with a slow network, some jobs were never done. Each of them has its row.</summary>
+
+*"It is there already." Is it mine?* A worker created the row, the answer was lost, and it asked again. Now it was told False, so it left the job to "the other one". There was no other one. The row has to say *which* worker holds the job, and a worker that hears "there already" has to look whether the name in it is its own.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team keeps "who is the leader" in a cache with a fast "set if not there". Once in a few months, after the cache's own machine is replaced, two leaders run for some minutes.</summary>
+
+*If the store's leader dies right after "created", who holds it?* Whoever asks next. The cache confirmed the first leader before any other machine had heard of it, the machine was replaced, and the new one knew nothing. For a leader, two winners do damage, so this decision needs a store in which a majority stands behind every answer, such as etcd or ZooKeeper. The page on [locks](/distributed-systems/consensus/locks-and-leases/) adds what even those need: a number that the old leader's late writes can be refused by.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A sign-up page checks with a `SELECT` whether an email address is free, shows a green tick, and then does a plain `INSERT`. The table has no unique rule. Support finds eleven addresses that have two accounts.</summary>
+
+Nobody decided anything here. Two requests read "free", perhaps two clicks of the same impatient person, and both wrote. A look is a hint for the user while they type, and no more. The decision is the write itself, with a rule that the store checks while it writes: a `UNIQUE` column. Before that rule can be added, the eleven pairs have to be found and merged, because the store refuses a rule that the data breaks already. That is "what is here already?" from the page about [carrying it through](/distributed-systems/foundations/carrying-it-through/).
+
+</details>
 
 ## Where it shows up
 

@@ -75,7 +75,7 @@ Why this is enough: a committed entry is on a majority. A candidate needs votes 
 Stop for a moment, because something is missing. The voter compares only the *last* entries. How can that tell it anything about an entry in the middle? Say the voter has the committed entry and gives its vote. There are two cases.
 
 - *Both last entries have the same term.* Then both logs were written by the same leader, and the longer one contains the shorter one. The candidate's log is at least as long, so it has the entry too.
-- *The candidate's last entry has a higher term.* Then a later leader wrote it. That leader had been elected by this same rule, so it already had the committed entry. And by Step 2, whoever has its last entry has everything before it.
+- *The candidate's last entry has a higher term.* Then a later leader wrote it. That leader had been elected by this same rule, so it already had the committed entry. (If there were several leaders in between, this is a chain: the first leader after the commit had the entry by this argument, the next one got it from a voter in the same way, and so on, one after the other.) And by Step 2, whoever has its last entry has everything before it.
 
 This is the same guarantee as the "adopt the highest-ballot value" rule in [Paxos](/distributed-systems/consensus/paxos/). Paxos lets anyone win and then makes the winner learn what it missed. Raft stops anyone who missed something from winning. The effect is that in Raft, data only ever flows from leader to follower.
 
@@ -756,6 +756,134 @@ With the number alone, the phone shows two orders that no longer exist, misses t
 
 You will meet both numbers under other names. A browser that reconnects to a [stream of server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events) sends the id of the last event it saw, and what you write into that id is up to you: put the epoch in. Kafka's replicas compare the *leader epoch* of their last entry before they go on copying.
 
+## Pitfalls at work
+
+The steps above prove that a committed entry is never lost. The proof leans on two things that the program must really do: every server remembers what it said yes to, and the leader counts the right answers. This section is about both. Each heading is a question that somebody with experience asks of anything that waits for "a majority has it". Ask it of your own system first. Then read what it finds.
+
+### A server has forgotten something that it confirmed. May it still vote?
+
+**It shows itself like this.** After a power cut in the server room, the cluster comes back by itself within a minute. A week later, a customer proves with a screenshot that a payment was confirmed. No server has it.
+
+Limits says that a follower which answers before its entry is on the disk can lose it. Here is what follows from that on the next morning, and what to do with such a machine.
+
+```python
+# This one stands alone.
+def after_the_power_cut(s2_saved_first: bool, s2_votes: bool) -> str:
+    """Three servers. "pay 50" is on s1 and s2, and the client was told
+    that it is saved. Then the power fails in the whole room."""
+    logs = {"s1": ["a", "b", "pay 50"], "s2": ["a", "b", "pay 50"],
+            "s3": ["a", "b"]}
+    if not s2_saved_first:
+        logs["s2"].pop()  # it was in memory only
+    # s1 checks its disk for ten minutes. s2 and s3 are up at once.
+    up = ["s2", "s3"] if s2_votes else ["s3"]
+    if len(up) < 2:
+        up.append("s1")  # no majority: nothing happens until s1 is back
+    leader = max(up, key=lambda name: len(logs[name]))
+    if len(logs[leader]) < 3:
+        logs[leader].append("pay 70")  # the next client's command
+    for name in logs:  # the leader repairs the others, as in Step 3
+        logs[name] = list(logs[leader])
+    return f"{leader} leads, and place 3 holds {logs['s1'][2]!r}"
+
+
+if __name__ == "__main__":
+    print("s2 saved before it answered:    ", after_the_power_cut(True, True))
+    print("s2 answered first, and votes:   ", after_the_power_cut(False, True))
+    print("s2 answered first, has no vote: ", after_the_power_cut(False, False))
+```
+
+```text
+s2 saved before it answered:     s2 leads, and place 3 holds 'pay 50'
+s2 answered first, and votes:    s2 leads, and place 3 holds 'pay 70'
+s2 answered first, has no vote:  s1 leads, and place 3 holds 'pay 50'
+```
+
+In the second run, s2 had said yes to "pay 50" while the entry was still in memory. After the cut it came back without it, with the same name and the same right to vote. It and s3 are a majority, both logs end at "b", and the rule of Step 4 has nothing to object to. The new leader put another command at place 3. When s1 returned with the only copy of "pay 50", the leader removed it, as Step 3 says it must. Every rule was kept. One of the servers had broken its word.
+
+In the third run, s2 has no vote. Then one server is not a majority, the cluster stands still for ten minutes until s1 is back, and nothing is lost.
+
+**What to do.**
+
+- **A server that may have lost anything comes back as a new member.** That means after a disk was replaced, after a restore from a backup, after a start from an older picture of a virtual machine, and whenever you can't be sure. Take it out of the list of members, empty it, and add it as new. It gets a new name, it is filled from the leader, and it votes only when it has caught up. [Raft in Production](/distributed-systems/consensus/raft-in-production/) shows the steps.
+- **Never start a member under its old name with older data.** The cluster has no way to see it.
+- **Test what your disk does.** [At work](#at-work-what-saved-really-means) has the table of what an OK is worth. A disk in a cheap machine or in a cloud may report "written" before it is. Cut the power in a test and compare.
+
+**The question:** "can this machine come back with less than it had when it last said yes?"
+
+### Whose yes did I count, and to what?
+
+**It shows itself like this.** A home-made copy of this scheme, "the leader waits for two of the other four", loses a confirmed entry about once a month, always on a day with a bad network.
+
+"More than half have it" sounds like counting to three. But answers arrive late, twice, and from an earlier time, and a plain count takes them all.
+
+```python
+# This one stands alone.
+Yes = tuple[str, int, int]  # (who says yes, in which term, up to which place)
+
+
+def committed_v1(answers: list[Yes]) -> bool:
+    return len(answers) >= 2  # the leader itself and two more are three of five
+
+
+def committed_v2(answers: list[Yes], term: int, place: int) -> bool:
+    others = {who for who, t, up_to in answers if t == term and up_to >= place}
+    return len(others) >= 2  # different servers, this term, this place
+
+
+if __name__ == "__main__":
+    # Five servers. The leader of term 5 has just written place 8, and waits.
+    cases = {
+        "b and c say yes to place 8": [("b", 5, 8), ("c", 5, 8)],
+        "b's yes arrives twice": [("b", 5, 8), ("b", 5, 8)],
+        "b, and a late yes of c from term 3": [("b", 5, 8), ("c", 3, 8)],
+        "b, and c says yes to place 7": [("b", 5, 8), ("c", 5, 7)],
+    }
+    for name, answers in cases.items():
+        v1, v2 = committed_v1(answers), committed_v2(answers, term=5, place=8)
+        print(f"{name:36} v1: {v1!s:5}  v2: {v2}")
+```
+
+```text
+b and c say yes to place 8           v1: True   v2: True
+b's yes arrives twice                v1: True   v2: False
+b, and a late yes of c from term 3   v1: True   v2: False
+b, and c says yes to place 7         v1: True   v2: False
+```
+
+Each of the last three rows is two messages, and `v1` sees the number two. One server answered twice, because its first answer seemed lost and it sent it again. One answer is from term 3 and speaks of what stood at place 8 *then*, which was another entry. One says yes up to place 7 only. In all three, one other server has the entry, and the leader tells the client that three do.
+
+The page said it in another place: a number says how *many* you have, not *which*. That holds for answers as well as for entries.
+
+**What to do.** Count *who*, and not how many messages: keep, for each other server, the highest place that it has confirmed in the *current* term, and compute the majority from that table. Throw away any answer that carries an older term. This is not only Raft. "Two managers must approve" has the same three traps: the same manager clicks twice, an approval is for the old version of the document, an approval is for another document.
+
+**The question:** "if every answer came twice and one came from last week, what would my count say?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A cluster of three runs in containers. To "repair" a member that misbehaves, the team deletes its container and its disk, and the platform starts a fresh one with the same name. After the second such repair in one week, some keys have old values.</summary>
+
+*May it still vote?* Each fresh container came back empty under its old name and voted. After the first repair, every entry was still on the two others. The second repair emptied one of those two before the first had caught up. Then an entry that was held by exactly those two was gone, and an empty server with a vote helped elect a leader without it. Remove the member from the list first, and add the new container as a new member. And repair one at a time, and only when all three are in step.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team turns off "sync to disk on every write" on its three database servers, "because a majority has every entry anyway, so one machine may lose its memory". The servers stand in one rack. After a short power failure, the last two seconds of orders are gone.</summary>
+
+A majority had each entry in *memory*. The table in At work has this line: it relies on the machines not losing power at the same moment, and machines in one rack do. After the cut, all three came back with less than they had confirmed, so there was nobody to ask. Either each server saves before it answers. Or the copies stand where one event can't take a majority of them, as on the page about [quorums](/distributed-systems/replication/quorums/#which-machines-fail-together). The team had neither.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A release needs "approval by two reviewers". The tool counts the rows in the table of approvals. A release went out that only one person had looked at.</summary>
+
+*Whose yes did I count, and to what?* The reviewer pressed the button, the page hung, and they pressed again. That makes two rows from one person. Or the second row was an approval of last week's version, and the code had changed since. Count different people, and only approvals that carry the id of exactly this version. A unique rule on (release, version, reviewer) stops the double click where it is written.
+
+</details>
+
 ## Where it shows up
 
 A write to **etcd** follows this page. The leader appends the entry, sends AppendEntries, waits until a majority has it on disk, advances its commit index, applies the change to its key-value store and answers the client. One detail is faster than here: the leader sends the entry [while its own disk is still writing](https://github.com/etcd-io/raft), and counts itself only when that is done. The same path runs inside CockroachDB, TiKV, Consul and Kafka's controller.
@@ -768,7 +896,7 @@ Sections 5.3 and 5.4 cover this page. The notes on the card say which figures to
 
 ## Limits
 
-- **Disk sync before reply, on every server.** A follower that acknowledges an entry before it is durably on disk can lose it in a power failure, and with it an entry the leader counted as committed. Independent testing has found exactly this bug in real systems more than once.
+- **Disk sync before reply, on every server.** A follower that acknowledges an entry before it is durably on disk can lose it in a power failure, and with it an entry the leader counted as committed. Independent testing has found exactly this bug in real systems more than once. What to do with such a machine afterward is a [pitfall above](#a-server-has-forgotten-something-that-it-confirmed-may-it-still-vote): it does not vote under its old name again.
 - **Stepping back one entry at a time is slow.** A follower that is far behind needs many round trips. Implementations have the follower report where the conflict is, so the leader can jump back in one go.
 - **Leader and majority set the pace.** Every write waits for the leader's disk and for the fastest majority. One slow follower is harmless. A slow leader hurts everyone.
 - **Applying is separate from committing.** A server must never apply an entry before it is committed, and must apply entries strictly in order. Getting either wrong breaks the state machine quietly.

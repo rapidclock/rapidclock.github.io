@@ -664,7 +664,7 @@ You will hardly ever write a consensus protocol. But if you set up a database th
 
 Ask three questions first.
 
-1. **What must we survive?** If the answer is "the loss of a whole region", then no region may hold a majority of the copies. With three copies that means three different regions.
+1. **What must we survive?** If the answer is "the loss of a whole region", then no region may hold a majority of the copies. With three copies that means three different regions. There are two reasons. Without that region, the others can't decide anything. And a write can be confirmed by the copies in that region alone, so that it burns with them.
 2. **Where are the users, and how many are where?**
 3. **Which writes and reads must be fast?** Not all of them. Nobody notices 80 ms when an order is saved. But a page that makes ten reads one after another turns 70 ms into 700.
 
@@ -738,6 +738,141 @@ Three things are worth a look.
 | Only fast reads | the leader near the readers, with a lease, or a follower whose answer may be a little old |
 | Fast writes for people everywhere | many small groups. Each user's rows belong to a group that lives near that user |
 | Never to wait for an ocean | no agreement at all. [Merge later](/distributed-systems/replication/crdts/), or copy in the background and accept that the last seconds can get lost |
+
+## Pitfalls at work
+
+The steps above show what can be had beyond plain Raft: other quorums, cheaper members, and a decision that is borrowed from a store. Each of them moves a risk to a place where it is easy to forget. Each heading is a question that somebody with experience asks of such a setup. Ask it of your own first. Then read what it finds.
+
+### The store that decides for me is silent. What may I go on doing?
+
+**It shows itself like this.** The coordination store had trouble for two minutes. In those two minutes, every service of the company stopped, including the ones that had nothing to decide.
+
+Step 5 says: don't run consensus, borrow it. Then your program depends on the lender. But it asks the store for two very different kinds of things, and they need opposite answers when the store is silent.
+
+```python
+# This one stands alone.
+CUT = range(180, 300)  # for two minutes this machine can't reach the store
+
+
+def settings(way: str) -> tuple[int, int]:
+    """One request a second for ten minutes. Each needs the settings."""
+    failed = oldest = read_at = 0
+    for second in range(600):
+        if second not in CUT:
+            read_at = second  # a fresh copy from the store
+        elif way == "ask every time":
+            failed += 1
+        oldest = max(oldest, second - read_at)
+    return failed, oldest
+
+
+def two_leaders(way: str) -> int:
+    """This machine leads, on a lease of 15 s that it renews every 5.
+    The other machines can reach the store all the time."""
+    mine_until = seconds_with_two = 0
+    for second in range(600):
+        if second < 180 and second % 5 == 0:
+            mine_until = second + 15  # renewed
+        other_leads = second in CUT and second >= mine_until
+        i_lead = second < mine_until or (second in CUT and way == "go on")
+        seconds_with_two += i_lead and other_leads
+    return seconds_with_two
+
+
+if __name__ == "__main__":
+    failed, _ = settings("ask every time")
+    print(f"settings, asked every time: {failed} requests fail")
+    failed, oldest = settings("keep a copy")
+    print(f"settings, from a kept copy: {failed} fail, up to {oldest} s old")
+    for way in ("stop", "go on"):
+        both = two_leaders(way)
+        print(f"lease, {way:5} at its end:   {both:3} s with two leaders")
+```
+
+```text
+settings, asked every time: 120 requests fail
+settings, from a kept copy: 0 fail, up to 120 s old
+lease, stop  at its end:     0 s with two leaders
+lease, go on at its end:   110 s with two leaders
+```
+
+**Settings** are things that the store *tells* you: addresses, limits, switches. An old copy of them is nearly always better than none. A service that asks the store on every request has tied each request to the store's health, for nothing. Keep the last copy, and say how old it may get, as on the page about [CAP](/distributed-systems/replication/cap-and-pacelc/#how-old-may-an-answer-be-before-this-copy-should-stop-giving-it).
+
+**A lease** is something that the store *decides*: that you lead. Here an old copy is dangerous. From your side, "the store is down" and "I am cut off from it" look the same, and in the second case the store has given your lease to another machine when it ran out. So a leader that can't renew stops at the end of its lease. That is the price of borrowing, and it is the correct behavior.
+
+**What to do.** Go through every call to the store in your code and sort it: is this something that I am told, or something that is decided? Keep copies of the first kind and serve from them. Stop on the second kind. And don't put the two into one helper function with one behavior on errors.
+
+**The question:** "when the store doesn't answer, which of my uses may go on with what they last heard, and which must stop?"
+
+### Writes go on. How many copies of the data are left?
+
+**It shows itself like this.** A database with two full copies and a witness lost one full copy in March. Everything went on, as designed. In April the disk of the other full copy failed, and the data was gone.
+
+Step 3 makes members cheaper: a witness votes and keeps no data. The cluster then survives the loss of any one machine, and the screen stays green. But "can decide" and "has copies" are two different counts, and only the first is on the screen.
+
+```python
+# This one stands alone.
+from itertools import combinations
+
+FULL, WITNESS = ("A", "B"), ("W",)  # two copies with the data, one that votes
+
+
+if __name__ == "__main__":
+    print("still up     writes go on   copies of the data")
+    members = FULL + WITNESS
+    for size in (3, 2, 1):
+        for up in combinations(members, size):
+            goes_on = "yes" if len(up) >= 2 else "no"
+            copies = sum(name in FULL for name in up)
+            note = "  <- look here" if goes_on == "yes" and copies == 1 else ""
+            print(f"{' + '.join(up):12} {goes_on:14} {copies}{note}")
+```
+
+```text
+still up     writes go on   copies of the data
+A + B + W    yes            2
+A + B        yes            2
+A + W        yes            1  <- look here
+B + W        yes            1  <- look here
+A            no             1
+B            no             1
+W            no             0
+```
+
+In the two marked rows, a majority is there and writes go on, on *one* copy of the data. From that moment, the cluster is one disk away from losing everything, and nothing in the usual checks says so. With three full copies, the same loss leaves two.
+
+The page said that a witness is a full voter that lacks the data. The other half: after the first loss, you are in a hurry, and with three full copies you would not be.
+
+**What to do.** Put two numbers on the screen: voters that are up, and full copies of the data that are up. Raise an alarm when the second one falls to one, and treat it like an outage although nothing is down. Replace a lost full copy at once, and know how many hours that takes for your amount of data. If nobody can react within those hours, a witness is the wrong saving.
+
+The same goes for a commit quorum that is smaller than a majority, as in Step 1: a committed entry may lie on only two machines.
+
+**The question:** "after the first loss, on how many disks is the newest confirmed write, and how long until it is on more again?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>Every web server of a shop reads its feature switches from the coordination store at the start of each request, "so that a change is live at once". When the store's leader changed during a busy hour, the shop showed errors for 40 seconds.</summary>
+
+*What may I go on doing?* Showing pages, with the switches that were valid a minute ago. Switches are told, not decided. Let each server keep its copy and listen for changes, and serve from the copy when the store is silent. A change is then live within a second on a good day. On a bad day the old state stays for a while, which nobody will notice.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A job scheduler holds its right to lead as a lease in a store. The team finds the pauses during store maintenance annoying and adds: "if the store can't be reached, assume that we are still the leader". Two weeks later, each nightly job ran twice.</summary>
+
+It is the last line of the output above. The scheduler was cut off from the store. The store was fine and gave the lease to the second scheduler. Both led. "I can't reach the store" must never be read as "nothing has changed". A leader that can't renew stops when its lease ends. If the pauses hurt, make the store's maintenance shorter, or the lease longer.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Three copies stand in Ireland, Frankfurt and Virginia. To make writes faster, the team lets a write count as confirmed when the leader and one other copy have it, and puts a second copy next to the leader in Ireland. A fire in the Irish data center loses the last minute of orders.</summary>
+
+*How many copies of the data are left?* For the last minute, none outside Ireland. With two copies in one place, the leader's nearest partner is always the one next door, so every confirmed write lay in Ireland first, and Frankfurt and Virginia got it a little later. The page's first question for a layout says that no region may hold a majority. This is the reason that is easy to miss: the trouble is not only that the others stand still. Confirmed writes may exist *only there*. The page about [quorums](/distributed-systems/replication/quorums/#which-machines-fail-together) has the table for it.
+
+</details>
 
 ## Where it shows up
 

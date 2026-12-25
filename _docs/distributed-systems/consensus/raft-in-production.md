@@ -43,7 +43,7 @@ Why keep the index and the term of that last entry? Because the entries after it
 3. the note about each client's last request, which keeps a repeated command from being carried out twice ([The Replicated Log](/distributed-systems/consensus/replicated-log/#step-5-clients-retry-so-deduplicate)),
 4. the list of members as it was at that entry. A change of the members is a log entry, as you will see in Step 2, so it goes away with the front of the log. A server that starts from a snapshot without the list doesn't know who may vote.
 
-**And when may the log be cut?** Only up to an entry that is committed and carried out, and only after the file is safely on the disk: written under a new name, forced to the disk, and then renamed, as on [the page before](/distributed-systems/consensus/raft-log-replication/#at-work-what-saved-really-means). If you cut first and the machine stops while it writes the file, both are gone. Many systems keep some thousand entries behind the snapshot as well, so that a follower that is a little behind gets entries and not the whole file.
+**And when may the log be cut?** Only up to an entry that is committed and carried out, and only after the file is safely on the disk: written under a new name, forced to the disk, and then renamed, as on [the page before](/distributed-systems/consensus/raft-log-replication/#at-work-what-saved-really-means). If you cut first and the machine stops while it writes the file, both are gone. Many systems keep some thousand entries behind the snapshot as well, so that a follower that is a little behind gets entries and not the whole file. How many to keep is a sum, and a wrong answer gives a follower that [never arrives](#can-a-follower-that-is-behind-ever-arrive).
 
 Two things follow. A server that restarts begins with the snapshot, so its commit index starts there and not at 0. And a follower that is so far behind that the leader has already thrown away the entries it needs is sent the snapshot itself, then the entries after it.
 
@@ -116,12 +116,13 @@ But a crash in the middle of writing also leaves a broken entry behind, and ther
 
 ## What people get wrong
 
-- **"A snapshot is a backup."** It is a replacement for the front of the log. It lives on the same machine and exists so the log can be cut. Backups are a separate job.
+- **"A snapshot is a backup."** It is a replacement for the front of the log. It lives on the same machine and exists so the log can be cut. Backups are a separate job. And a backup brings back a whole cluster. A single member is never started from one: it comes back empty, as a new member.
 - **"Adding a server makes the cluster safer straight away."** Going from three voters to four raises the majority from two to three and tolerates the same single failure. Until the new server has caught up, the cluster is *more* fragile, which is what learners are for.
 - **"The leader knows it is the leader."** It knows it *was*, at the time of the last majority reply. Every safe read is some way of closing that gap: a log entry, a round of heartbeats, or a lease backed by clocks.
 - **"Reads are harmless, so any replica can serve them."** A follower may be seconds behind, and a deposed leader may be behind without knowing. Serving reads from them is a deliberate choice of a weaker [consistency model](/distributed-systems/replication/consistency-models/), not a free speed-up.
 - **"One big Raft group scales by adding servers."** More servers mean more copies and slower commits, with still one leader taking every write. Capacity comes from more groups.
 - **"A checksum failure means the log ends there."** The entry may be committed and intact on the other servers. Truncating at the damage and carrying on can turn one bad disk block into lost data.
+- **"To change the members, edit the list in the settings and restart."** The list of members is data that the cluster agrees on. A change to it is an entry in the log, made with the store's own command, for one member at a time. Machines that read different lists from their settings files count different majorities, and that is how two leaders come about.
 
 ## Try it yourself
 
@@ -884,6 +885,108 @@ Forcing has three risks, and you should be able to name them before you do it.
 - **The lost machines must never start again with their old list.** C, D and E are three of the old five. If the workshop sends D and E back, and somebody puts a new power supply into C, the three find each other, elect a leader, and take writes. Now there are two stores with one name. So wipe their disks before they are switched on, and add them as new, empty members.
 
 Whichever way it was, write down afterwards how the list and the real machines could differ for two months. A check that compares the list of members with the machines that answer, every day, would have said so in March.
+
+## Pitfalls at work
+
+The steps above add what a Raft cluster needs in order to run for years. This section is about three things that go wrong in those years although every step was followed. Each heading is a question that somebody with experience asks when they look after such a cluster. Ask it of your own first. Then read what it finds.
+
+### Can a follower that is behind ever arrive?
+
+**It shows itself like this.** A member was away for an hour and has been "catching up" since yesterday. The leader's line is full, its disk is busy, and the screen shows the same follower receiving one snapshot after another.
+
+Step 1 says that a follower which is too far behind gets a snapshot and then the entries after it. That ends well only if those entries are still there when the snapshot has arrived. While it travels, the leader goes on writing, and it goes on cutting its log.
+
+```python
+# This one stands alone.
+def catch_up(kept: int, per_second: int, gb: int, mb_per_s: int) -> str:
+    """A follower was away for an hour. The leader keeps `kept` entries of
+    its log behind the newest snapshot, which has `gb` gigabytes. Does the
+    follower ever arrive?"""
+    send_s = gb * 1000 / mb_per_s  # seconds to send one snapshot
+    reach_s = kept / per_second  # how far back the leader's log goes
+    behind_s, snapshots = 3600.0, 0
+    while behind_s > reach_s and snapshots < 5:
+        snapshots += 1
+        behind_s = send_s  # when it has arrived, it is this old
+    if behind_s > reach_s:
+        end = "a snapshot, and another, for ever"
+    else:
+        end = f"1 snapshot, then {behind_s * per_second:,.0f} entries"
+    return f"{send_s:7.0f} s {reach_s:13.0f} s     {end}"
+
+
+if __name__ == "__main__":
+    print("to send it   the log reaches   what happens")
+    for kept, gb, mb_per_s in (
+        (1_000_000, 40, 50),
+        (2_000_000, 40, 50),  # keep more of the log
+        (1_000_000, 40, 200),  # a faster line
+        (1_000_000, 8, 50),  # a smaller state
+    ):
+        print(catch_up(kept, 2000, gb, mb_per_s))
+```
+
+```text
+to send it   the log reaches   what happens
+    800 s           500 s     a snapshot, and another, for ever
+    800 s          1000 s     1 snapshot, then 1,600,000 entries
+    200 s           500 s     1 snapshot, then 400,000 entries
+    160 s           500 s     1 snapshot, then 320,000 entries
+```
+
+In the first row, sending 40 GB at 50 MB a second takes 800 seconds. The leader writes 2,000 entries a second and keeps a million, so its log reaches back 500 seconds. When the snapshot has arrived, it is 800 seconds old, and the entries that should follow it were cut 300 seconds ago. So the leader sends the next snapshot, which is too old again when it arrives. The cluster runs with one member fewer than you think, and it spends its line and its disk on that for nothing.
+
+**What to do.** The condition is one line:
+
+```text
+entries kept  /  entries per second   >   seconds to send one snapshot
+```
+
+Work it out for your busiest hour, and leave room, because the follower also needs time to load what it got. The other rows show the three ways to meet it: keep more of the log, send faster, or keep the state small by splitting it into several groups, as in Step 5. And raise an alarm when the same follower gets a second snapshot within an hour.
+
+**The question:** "how long does the snapshot travel, and is the log behind it longer than that?"
+
+### All members hold the same data. What happens when it no longer fits?
+
+**It shows itself like this.** On a Tuesday afternoon, every write to the store fails with "database space exceeded". All three members say the same. Nothing was changed that day.
+
+Three machines protect you from the loss of one. They don't protect you from anything that depends on the *data*, because the data is the same on all three. A store that grows reaches its limit on every member within the same minute. The same holds for a command that makes the program crash: all three apply it, and all three crash.
+
+etcd is the example that most people meet. It keeps every old version of every key until it is told to throw them away, and when its file passes a limit (2 GB, unless you set another) it accepts only reads and deletes. A program that rewrites one small key ten times a second fills that in a few weeks, with a store that "holds almost nothing".
+
+**What to do.**
+
+- Put the size of the store on a screen next to its limit, and alarm at half. A disk that is 80% full can wait a day. A store at its limit has stopped.
+- Find out who throws old versions away, and how often. In etcd it is called compaction, and it can be set to run by itself. Kubernetes does it for its own etcd. A store that you set up yourself does not, unless you say so.
+- Know the way back before you need it: throw away old versions, then let each member tidy its file, one member at a time and the leader last, and only then clear the alarm. Clearing the alarm first does nothing.
+- Ask what writes the most. It is usually one program that uses the store for something it was not made for, such as a counter or a heartbeat.
+
+**The question:** "which limit do all members reach at the same moment, and who is watching it?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>One of three members had a broken disk. The team restored that machine from last night's backup of the same machine and started it. The cluster looked healthy. Days later, two members hold different values for some keys.</summary>
+
+A backup is a picture of a whole store at one moment. A single member that is started from it comes back with last night's log under its old name, and it has forgotten every entry and every vote since. That is the server that [may not vote](/distributed-systems/consensus/raft-log-replication/#a-server-has-forgotten-something-that-it-confirmed-may-it-still-vote). A member with a lost disk is removed from the list and added again, empty, and the leader fills it. The backup is for the day on which the *whole* cluster is gone, or on which somebody has deleted the wrong key on all three.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>To go from three members to five, a team writes the five names into the settings file of all machines and restarts them one after the other. During the restarts, the store had two leaders for a short time.</summary>
+
+For a while, some machines counted a majority of three and others a majority of five. That is the situation of [Step 2](#step-2-changing-the-members-safely), made by hand: two groups that don't overlap can each elect. The list of members is not a setting. It is data that the cluster agrees on, and a change to it is an entry in the log, made with the store's own command, one member at a time: add the fourth as a learner, wait until it has caught up, let it vote, and then the same for the fifth.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A member of a busy cluster is replaced. The new, empty machine has been "joining" for six hours. In that time the leader has sent it the full state eleven times.</summary>
+
+*Can a follower that is behind ever arrive?* Not with these numbers. Each snapshot is older, when it has arrived and is loaded, than the leader's log reaches back. Measure the three numbers of the condition: the size of the state and the speed of the line give the seconds, and the entries kept and the entries per second give the reach. Then raise what the leader keeps, for the time of the join if the store allows that, or join in a quiet hour of the night, when fewer entries are written each second.
+
+</details>
 
 ## Where it shows up
 

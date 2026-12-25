@@ -90,6 +90,8 @@ So real algorithms make a deliberate choice:
 
 Real networks are [partially synchronous](/distributed-systems/foundations/partial-failure/): they misbehave for a while and then recover. This middle ground is called **partial synchrony**. Algorithms use timeouts and randomness to make progress during the good periods. FLP only promises that some unlucky schedule exists. Randomness makes hitting it forever vanishingly unlikely.
 
+So this is the sentence that you may promise to somebody: "While more than half of the machines are up and can reach each other, a decision is made within about a second. While they can't, nothing is decided, and nothing wrong is decided either." The first half has a condition, and the second half has none.
+
 ### Step 7: Where this is going
 
 1. [Paxos](/distributed-systems/consensus/paxos/) agrees on a single value.
@@ -428,7 +430,133 @@ Check it against Step 1. Nobody ever hears a different answer. The answer was pr
 
 That last one is the catch. If the database is a single machine, you have built "a fixed boss decides", attempt 1 from Step 3. For an invoice run that is perfectly fine, because it can wait until the database is back. If it is not fine, use a system in which several machines stand behind the answer: etcd, ZooKeeper or Consul, a cloud store with conditional writes, or a database that replicates with Paxos or Raft. The rest of this stage shows how those do it, and what they cannot do for you.
 
-And what if s1 wins, starts, and dies in the middle? The decision is made, and the invoices are not sent. That is the next question to write down, and the page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) deals with it.
+And what if s1 wins, starts, and dies in the middle? The decision is made, and the invoices are not sent. Or it has sent them all, and is started again: then [it sends them twice](#the-decision-is-made-is-the-work-done). That is the next question to write down, and the page on [locks and leases](/distributed-systems/consensus/locks-and-leases/) deals with it.
+
+## Pitfalls at work
+
+The steps above show what a decision is and why it takes a majority. At work you borrow the decision from a database or from etcd, and the borrowing has edges of its own. Each heading is a question that somebody with experience asks when several machines must agree. Ask it of your own design first. Then read what it finds.
+
+### The decision is made. Is the work done?
+
+**It shows itself like this.** On one morning of the year, every customer has two invoices for the same night. Only one server sent them. The log shows that it was restarted at 02:14.
+
+A decision says *who*, and it never changes. That is its whole value. It does not say *how far* the winner has got. The program in [At work](#at-work-see-it-write-it-down-borrow-it) asks "who sends tonight's invoices?", and the winner goes ahead. If it is started again, it asks again and hears its own name again.
+
+```python
+# This one stands alone.
+import sqlite3
+
+
+def run(db: sqlite3.Connection, server: str, night: str, v2: bool) -> None:
+    """Decide who does tonight's invoices. The winner sends them."""
+    db.execute("INSERT OR IGNORE INTO decisions VALUES (?, ?)", (night, server))
+    asked = "SELECT answer FROM decisions WHERE question = ?"
+    if db.execute(asked, (night,)).fetchone()[0] != server:
+        return  # somebody else won
+    for customer in ("ann", "ben", "cid"):
+        row = (night, customer)
+        is_sent = "SELECT 1 FROM sent WHERE night = ? AND customer = ?"
+        if v2 and db.execute(is_sent, row).fetchone():
+            continue  # v2 asks a second question: is this one done?
+        db.execute("INSERT INTO sent VALUES (?, ?)", row)
+
+
+if __name__ == "__main__":
+    for v2 in (False, True):
+        db = sqlite3.connect(":memory:")
+        db.execute("CREATE TABLE decisions (question PRIMARY KEY, answer)")
+        db.execute("CREATE TABLE sent (night, customer)")
+        run(db, "s1", "2026-12-24", v2)
+        run(db, "s2", "2026-12-24", v2)  # leaves it to s1
+        run(db, "s1", "2026-12-24", v2)  # s1 crashed at the very end: again
+        count = db.execute("SELECT count(*) FROM sent").fetchone()[0]
+        print(f"{'v2' if v2 else 'v1'}: {count} invoices for 3 customers")
+```
+
+```text
+v1: 6 invoices for 3 customers
+v2: 3 invoices for 3 customers
+```
+
+There are two different things to keep, and the first version keeps one. "Who does it" is decided once. "What has been done" grows while the work goes on, and it has to be written down as the work goes on. The page ended with the winner that dies in the middle. The winner that *finishes* and is started again is the same trouble from the other end.
+
+**What to do.** For every decision of this kind, keep a second record: one mark for each finished piece. The winner begins every start by reading it. Then a crash in the middle and a restart at the end are the same case, "go on with what is missing". And if the winner never comes back, somebody else has to be able to take over. For that, the decision needs an end, and that is the lease of the page on [locks](/distributed-systems/consensus/locks-and-leases/).
+
+**The question:** "if the winner is started again right now, what does it do a second time?"
+
+### Do all of them ask exactly the same question?
+
+**It shows itself like this.** Two servers both sent last night's invoices. Each has a row in the table of decisions that says it won. Both rows are there, and both are right.
+
+The database decides each question once. It can't know that two questions were meant to be the same one.
+
+```python
+# This one stands alone.
+from datetime import datetime, timedelta, timezone
+
+
+def nightly_run(decisions: dict[str, str], server: str, question: str) -> str:
+    winner = decisions.setdefault(question, server)  # the first one fixes it
+    if winner == server:
+        return "sends the invoices"
+    return f"leaves it to {winner}"
+
+
+if __name__ == "__main__":
+    midnight = datetime(2026, 12, 25, tzinfo=timezone.utc)
+    clocks = {"s1": midnight - timedelta(seconds=0.2),  # a little slow
+              "s2": midnight + timedelta(seconds=0.1)}
+    print("each server asks about the day on its own clock:")
+    decisions: dict[str, str] = {}
+    for server, now in clocks.items():
+        question = f"who sends the invoices of {now:%Y-%m-%d}?"
+        print(f"   {server}: {nightly_run(decisions, server, question)}")
+    print("both ask about the run that the timetable names:")
+    decisions = {}
+    for server in clocks:
+        question = "who does invoice run 2026-12-24?"
+        print(f"   {server}: {nightly_run(decisions, server, question)}")
+```
+
+```text
+each server asks about the day on its own clock:
+   s1: sends the invoices
+   s2: sends the invoices
+both ask about the run that the timetable names:
+   s1: sends the invoices
+   s2: leaves it to s1
+```
+
+The job starts at midnight. One server's clock was a fifth of a second slow, so it asked about the 24th. The other asked about the 25th. Two questions, two winners, and no rule was broken. The same thing happens with a server in another time zone, with a name that one side writes in capitals, and with a new release that words the question a little differently from the old one while both are running.
+
+**What to do.** The wording of the question must not be made up by each server. It comes from the *work*: the number of the run from the timetable, the id of the order, the name of the file. If the question contains a time, it is the time that the work belongs to, taken from one place. And treat the wording like a format that is stored: an old and a new version of the program must build the same text for the same thing.
+
+**The question:** "can two of them, meaning the same thing, ever build two different keys for it?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>Two servers resize uploaded pictures. So that each picture is done once, a server first writes "picture 55: mine" into a table with a unique key. Now and then a picture is never resized at all.</summary>
+
+*The decision is made. Is the work done?* A server won the picture and crashed before it had finished. The row says "mine" for ever, and everybody else leaves the picture alone, as they should. The decision has no end and no mark for "done". Add both: a time after which the claim runs out unless the owner renews it, and a mark when the work is finished. Then a job can look for claims that ran out without a mark.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Three servers elect a leader by writing their name under the key "leader" in etcd, "create only if it is not there yet". It worked for months. Then the leader's machine was thrown away, and since then there is no leader, and nobody can become one.</summary>
+
+A decision never changes. That is what Step 1 asks for, and here it is the trouble: "who is the leader?" was decided once, for all time, and the answer is a machine that no longer exists. Ask a question that has a number in it, "who leads in term 8?", so that there can be a next one. Or let the answer run out by itself when its owner stops renewing it. Both are on the next pages. Deleting the key by hand works once, and it is how two leaders come about if the old one was only slow.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A release changes the key of a nightly decision from "report-2026-12-24" to "report/2026-12-24". During the night of the release, old and new servers run side by side, and the report goes out twice.</summary>
+
+*Do all of them ask exactly the same question?* For one night, they didn't. The old servers decided among themselves under the old key, the new ones under the new key, and each group had a winner. A key that several programs must build alike is a stored format, as on the page about [changing a running system](/distributed-systems/operations/changing-a-running-system/). Change it in two steps: first a release in which everybody still asks under the old key, and the change itself only when no old server is left. Or keep the old key for ever. It costs nothing.
+
+</details>
 
 ## Where it shows up
 
