@@ -1,8 +1,6 @@
 // An orchestrated saga over three services (the page's example: reserve
 // stock, charge the card, book a courier), with compensations run in
-// reverse. The reply of the charge can get lost, and the reader chooses what
-// the orchestrator makes of the silence. A second scenario shows the
-// dual-write problem and the outbox.
+// reverse, and a second scenario for the dual-write problem and the outbox.
 import { Recorder, inputError } from "./engine.js";
 
 const W = 720;
@@ -14,16 +12,12 @@ const STEPS = [
   { svc: 1, name: "charge card", undo: "refund card" },
   { svc: 2, name: "book courier", undo: "cancel booking" },
 ];
-const SERVICES = ["the warehouse", "the payment company", "the courier service"];
-const NAMES = ["warehouse", "payment company", "courier service"];
+const SERVICES = ["inventory", "payments", "shipping"];
 
 function newState(params) {
   return {
     scenario: params.scenario === "outbox" ? "outbox" : "order",
     fail: params.fail === "step3",
-    lost: params.fail === "lost", // the reply of the charge gets lost, once
-    silence: ["same", "new", "no"].includes(params.silence) ? params.silence : "same",
-    unsure: false,
     refundFails: params.refund === "fails" ? 2 : 0,
     // Order saga.
     order: "none",
@@ -57,9 +51,9 @@ function drawOrder(s) {
     if (s.undo === i) mark = "◀ ";
     return `${mark}${i + 1}. ${st.name}`;
   });
-  list.forEach((t, i) => scene.push({ k: "text", id: `step${i}`, x: 24, y: 36 + i * 20, text: t, anchor: "start", size: 12, variant: "mono", state: t.startsWith("▶") || t.startsWith("◀") ? "active" : t.startsWith("✗") ? "warn" : t.startsWith("↺") ? "path" : t.startsWith("✓") ? "done" : "muted" }));
-  SERVICES.forEach((_, i) => {
-    scene.push({ k: "node", id: `svc${i}`, shape: "rect", x: SX[i], y: 200, w: 130, h: 44, label: NAMES[i], state: s.call && s.call.svc === i ? s.call.state : undefined });
+  list.forEach((t, i) => scene.push({ k: "text", id: `step${i}`, x: 470, y: 30 + i * 20, text: t, anchor: "start", size: 12, variant: "mono", state: t.startsWith("▶") || t.startsWith("◀") ? "active" : t.startsWith("✗") ? "warn" : t.startsWith("↺") ? "path" : t.startsWith("✓") ? "done" : "muted" }));
+  SERVICES.forEach((name, i) => {
+    scene.push({ k: "node", id: `svc${i}`, shape: "rect", x: SX[i], y: 200, w: 130, h: 44, label: name, state: s.call && s.call.svc === i ? s.call.state : undefined });
     scene.push({ k: "node", id: `db${i}`, shape: "rect", x: SX[i], y: 300, w: 196, h: 40, label: s.rows[i], sub: "local database", state: s.flash[i] ?? "done" });
     scene.push({ k: "edge", id: `dbl${i}`, x1: SX[i], y1: 222, x2: SX[i], y2: 280, state: "muted" });
   });
@@ -121,50 +115,17 @@ function stepOrder(s, rec) {
   if (s.order === "none") {
     s.order = "PENDING";
     s.call = null;
-    rec.snap(`The orchestrator records order 17 as PENDING. Each of the next steps is a separate local transaction in another service, committed at once.`, { panels: panels(s) });
+    rec.snap(`The orchestrator records order 17 as PENDING. Each step it runs next is a separate local transaction in another service, committed at once.`, { panels: panels(s) });
     return;
   }
   if (s.undo == null) {
     const i = s.pc;
     const st = STEPS[i];
-    if (i === 1 && s.lost) {
-      s.lost = false;
-      s.unsure = true;
-      s.call = { svc: i, label: `${st.name}: timeout`, state: "warn" };
-      apply(s, i, true);
-      s.flash[i] = "new";
-      rec.snap("Step 2: the payment company charges the card and commits. But the reply gets lost. All that the orchestrator sees is a timeout. Was the card charged? It does not know. Three programmers would write three different things here.", { panels: panels(s) });
-      return;
-    }
-    if (s.unsure) {
-      s.unsure = false;
-      if (s.silence === "no") {
-        s.call = { svc: i, label: "timeout = no?", state: "warn" };
-        s.journal.push(`failed ${i}`);
-        s.undo = 0;
-        rec.snap("The orchestrator takes the silence for a no. So step 2 has \"failed\", and there is nothing to refund. It begins to undo step 1.", { panels: panels(s) });
-        return;
-      }
-      const twice = s.silence === "new";
-      if (twice) s.rows[1] = "charged 100, refunded 0";
-      s.call = { svc: i, label: twice ? "charge, new key" : "charge, same key", state: twice ? "warn" : "active" };
-      s.flash[i] = twice ? "warn" : undefined;
-      s.done.push(i);
-      s.committed++;
-      s.pc++;
-      rec.snap(
-        twice
-          ? "The orchestrator asks again, and makes up a new key for the new attempt. For the payment company, this is another charge. The customer has paid twice."
-          : `The orchestrator asks again with the same key, ${KEY}/charge. The payment company has seen this key. It changes nothing and sends the old answer: "charged". Now the orchestrator knows.`,
-        { panels: panels(s) },
-      );
-      return;
-    }
     if (i === 2 && s.fail) {
       s.call = { svc: i, label: st.name, state: "warn" };
       s.journal.push(`failed ${i}`);
       s.undo = 1;
-      rec.snap(`Step 3: the courier service has nobody free. It says no and changes nothing. There is no rollback across services: the two finished steps must be taken back by compensating actions, the last one first.`, { panels: panels(s) });
+      rec.snap(`Step 3: shipping has no courier available, so its local transaction fails and changes nothing. There is no rollback across services: the two committed steps must be undone by compensations, newest first.`, { panels: panels(s) });
       return;
     }
     s.call = { svc: i, label: st.name, state: "active" };
@@ -176,8 +137,7 @@ function stepOrder(s, rec) {
     if (s.pc === STEPS.length) {
       s.order = "CONFIRMED";
       s.finished = true;
-      const paidTwice = s.rows[1].startsWith("charged 100");
-      rec.snap(`Step 3: ${SERVICES[i]} commits "${st.name}". Every step succeeded, so the orchestrator marks the order CONFIRMED. ${paidTwice ? "Everything looks fine from here. Only the customer sees that they have paid twice." : "No locks were held across services at any point."}`, { panels: panels(s) });
+      rec.snap(`Step 3: ${SERVICES[i]} commits "${st.name}". Every step succeeded, so the orchestrator marks the order CONFIRMED. No locks were held across services at any point.`, { panels: panels(s) });
     } else {
       rec.snap(`Step ${i + 1}: ${SERVICES[i]} commits "${st.name}" in its own database. Other clients can already see this change.`, { panels: panels(s) });
     }
@@ -189,7 +149,7 @@ function stepOrder(s, rec) {
   if (i === 1 && s.attempt < s.refundFails) {
     s.attempt++;
     s.call = { svc: i, label: `${st.undo} (try ${s.attempt})`, state: "warn" };
-    rec.snap(`The orchestrator asks for the refund, with the key ${KEY}/refund. The payment company is silent (attempt ${s.attempt}). There is no way back from the way back, so the orchestrator will ask again until it has worked. The key makes sure that nobody is refunded twice.`, { panels: panels(s) });
+    rec.snap(`The orchestrator asks payments to refund, with idempotency key ${KEY}/refund. The payment provider times out (attempt ${s.attempt}). A compensation must not be allowed to fail for good, so the orchestrator will retry with the same key; the key makes sure a retry cannot refund twice.`, { panels: panels(s) });
     return;
   }
   s.call = { svc: i, label: s.attempt ? `${st.undo} (try ${s.attempt + 1})` : st.undo, state: "path" };
@@ -199,19 +159,12 @@ function stepOrder(s, rec) {
   s.journal.push(`undone ${i}`);
   s.undo = i - 1;
   if (i === 1) {
-    rec.snap(`${s.attempt ? `Attempt ${s.attempt + 1} succeeds. ` : ""}The payment company commits the refund. The charge has still happened, and the statement shows both. A compensating action adds something new, it does not erase anything.`, { panels: panels(s) });
+    rec.snap(`${s.attempt ? `Attempt ${s.attempt + 1} succeeds. ` : ""}Payments commits the refund. The charge still happened, and the statement shows both: a compensation adds a new fact, it does not erase history.`, { panels: panels(s) });
   } else {
     s.order = "CANCELLED";
     s.finished = true;
     s.undo = null;
-    const stolen = s.rows[1] === "charged 50, refunded 0";
-    if (stolen) s.flash[1] = "warn";
-    rec.snap(
-      stolen
-        ? "The warehouse releases the guitar, and the orchestrator marks the order CANCELLED. Look at the payment company: 50 charged, nothing refunded. The customer has paid for an order that does not exist, and no program knows about it."
-        : "The warehouse releases the guitar, and the orchestrator marks the order CANCELLED. The way back was taken in reverse order, each step as its own local commit. Everything is back, apart from a refund on the customer's statement.",
-      { panels: panels(s) },
-    );
+    rec.snap(`Inventory releases the stock, and the orchestrator marks the order CANCELLED. The compensations ran in reverse order, each as its own local commit. Everything is back, apart from a refund on the customer's statement.`, { panels: panels(s) });
   }
 }
 
@@ -277,8 +230,7 @@ export default {
   ],
   fields: [
     { name: "scenario", label: "Scenario", type: "select", value: "order", options: [{ value: "order", label: "Order saga" }, { value: "outbox", label: "Outbox" }] },
-    { name: "fail", label: "Failure", type: "select", value: "none", when: { scenario: "order" }, options: [{ value: "none", label: "Nothing fails" }, { value: "step3", label: "Fail at step 3" }, { value: "lost", label: "Reply of step 2 gets lost" }] },
-    { name: "silence", label: "After a timeout", type: "select", value: "no", when: { scenario: "order", fail: "lost" }, options: [{ value: "no", label: "Take it for a no" }, { value: "new", label: "Ask again with a new key" }, { value: "same", label: "Ask again with the same key" }] },
+    { name: "fail", label: "Failure", type: "select", value: "none", when: { scenario: "order" }, options: [{ value: "none", label: "Nothing fails" }, { value: "step3", label: "Fail at step 3" }] },
     { name: "refund", label: "Refund", type: "select", value: "works", when: { scenario: "order", fail: "step3" }, options: [{ value: "works", label: "Refund works" }, { value: "fails", label: "Refund fails twice" }] },
     { name: "outbox", label: "Outbox", type: "select", value: "off", when: { scenario: "outbox" }, options: [{ value: "off", label: "Off" }, { value: "on", label: "On" }] },
   ],
@@ -312,7 +264,7 @@ export default {
       s.flash = {};
       const st = s.order;
       if (st === "none") rec.snap("Another client asks for order 17's status: it does not exist yet.", { panels: panels(s) });
-      else if (st === "PENDING") rec.snap(`Another client reads the order: PENDING, while the warehouse shows "${s.rows[0]}" and the payment company shows "${s.rows[1]}". A saga has no isolation, so its in-between states are visible. They must be safe to see: PENDING, not CONFIRMED.`, { panels: panels(s) });
+      else if (st === "PENDING") rec.snap(`Another client reads the order: PENDING, while the stock shows "${s.rows[0]}" and payments shows "${s.rows[1]}". A saga has no isolation, so its in-between states are visible. They must be safe to see: PENDING, not CONFIRMED.`, { panels: panels(s) });
       else rec.snap(`Another client reads the order: ${st}. The saga has finished.`, { panels: panels(s) });
       return rec.frames;
     }

@@ -1,6 +1,6 @@
 // Event time against processing time. Dots sit at (when it happened, when it
 // arrived). One-minute windows are bands; the watermark (largest event time
-// seen minus a fixed delay) closes a window when it passes the
+// seen minus the allowed lateness) closes a window when it passes the
 // window's right edge. Same rule as the page's windowed_counts program.
 import { Recorder, inputError, plot } from "./engine.js";
 
@@ -195,7 +195,7 @@ export default {
   fields: [
     { name: "time", label: "Windows by", type: "select", value: "event", options: [{ value: "event", label: "Event time" }, { value: "processing", label: "Processing time" }] },
     { name: "late", label: "Late events", type: "select", value: "drop", when: { time: "event" }, options: [{ value: "drop", label: "Drop" }, { value: "update", label: "Update result" }] },
-    { name: "lateness", label: "Delay of the watermark (s)", type: "range", min: 0, max: 30, step: 1, value: 5, when: { time: "event" } },
+    { name: "lateness", label: "Allowed lateness (s)", type: "range", min: 0, max: 30, step: 1, value: 5, when: { time: "event" } },
   ],
   actions: [
     { id: "play", label: "Play", primary: true },
@@ -207,7 +207,7 @@ export default {
     const rec = new Recorder(() => draw(s));
     rec.snap(
       s.byEvent
-        ? `24 events over four minutes. A window closes when the watermark (newest event time seen, minus a delay of ${s.lateness} s) passes its right edge. Press Play.`
+        ? `24 events over four minutes. A window closes when the watermark (newest event time seen, minus ${s.lateness} s of allowed lateness) passes its right edge. Press Play.`
         : "24 events over four minutes, counted by when they arrive. A window closes when the clock reaches its end, without waiting for anything. Press Play.",
       { panels: panels(s) },
     );
@@ -229,7 +229,7 @@ export default {
     const wrongWindows = s.emitted.filter((em, w) => em.count !== TRUE_COUNTS[w]).length;
     let end;
     if (!s.byEvent) end = `The input ends. ${s.wrong} events were counted in the wrong minute, so ${wrongWindows} of 4 ${wrongWindows === 1 ? "result is" : "results are"} wrong, and a slower network would have made them more wrong.`;
-    else if (s.missed) end = `The input ends and the last window is flushed. ${s.missed === 1 ? "One event was" : `${s.missed} events were`} missed, so ${wrongWindows} of 4 ${wrongWindows === 1 ? "result is" : "results are"} wrong (true counts ${TRUE_COUNTS.join(", ")}). Raise the delay of the watermark, or choose Update result.`;
+    else if (s.missed) end = `The input ends and the last window is flushed. ${s.missed === 1 ? "One event was" : `${s.missed} events were`} missed, so ${wrongWindows} of 4 ${wrongWindows === 1 ? "result is" : "results are"} wrong (true counts ${TRUE_COUNTS.join(", ")}). Raise the allowed lateness, or choose Update result.`;
     else end = `The input ends and the last window is flushed. Every result is correct. The price: results came later, or one was corrected after it was first emitted.`;
     rec.snap(end, { panels: panels(s) });
     return rec.frames;

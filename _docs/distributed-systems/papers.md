@@ -8,6 +8,6 @@ description: Every paper and essay the Distributed Systems track explains, with 
 
 The papers behind this track, oldest first. Each links to the page that explains it, so you can read the explanation before the paper, or in its place.
 
-If you want to read some of them in the original, [The Field in 2026](/distributed-systems/frontier/state-of-the-field/) suggests with which ones to begin.
+If you want to read ten properly, the [closing page](/distributed-systems/frontier/state-of-the-field/) suggests which and in what order.
 
 {% include paper-list.html track="distributed-systems" %}

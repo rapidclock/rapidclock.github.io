@@ -26,8 +26,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
-| `_data/dscases.yml`, `assets/labs/lampshop.py` | The case files of the Distributed Systems track, and the simulated shop behind them. See [Case files](#case-files). |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`. |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -189,10 +188,9 @@ that are ideas rather than data structures. Required, in order:
 5. **Build it by hand**: see below.
 6. **In code**: `pseudocode` and `python` tabs. The Python tab holds the
    complete program the walkthrough built.
-7. **At work: ...** (Distributed Systems): see [From the demo to real work](#from-the-demo-to-real-work).
-8. **Where it shows up** (any heading starting "Where"): real systems.
-9. **Limits** (or **Drawbacks**, **What goes wrong**).
-10. **Check yourself**.
+7. **Where it shows up** (any heading starting "Where"): real systems.
+8. **Limits** (or **Drawbacks**, **What goes wrong**).
+9. **Check yourself**.
 
 Papers the page explains go between "Where it shows up" and "Limits", each as
 a [paper callout](#papers).
@@ -262,8 +260,7 @@ One paragraph: what you will build and how long it is.
 - **Break it on purpose:** change one thing, say what happens. (Run it for real.)
 
 ### Take it further
-1. Extensions, each a sentence or two, with the result to compare with in brackets.
-(then one box with hints, and one box for each solution)
+1. Extensions, each a sentence or two.
 ```
 
 On topic pages, the fragments are shown in Python, Rust and Go tabs, and
@@ -277,11 +274,6 @@ must not contain the main guard itself, or `check_examples.py` would run it as
 a program. So write the program first, then cut it into fragments. The one
 exception is a second complete program, one that opens with a docstring and
 runs on its own. It is not compared with the first, and CI runs it.
-
-Don't let the reader type 80 lines before the first output. Put a few lines in
-between that use the pieces so far, and show what they print. Such a block
-begins with the line `# Try what you have so far.`. It is not a part of the
-program, and `check_examples.py` runs it below the pieces that stand before it.
 
 #### From idea to code
 
@@ -311,121 +303,6 @@ numbers there and the pages' text, programs and visuals no longer agree. A page
 of pure practice, such as the
 [workshop](../_docs/ai/neural-networks/backpropagation-workshop.md), uses
 `kind: list`.
-
-#### Exercises with answers
-
-Every exercise under `### Take it further` gives the reader something to compare with:
-a number, a sentence, or the lines that must come out, in brackets at its end. Below the
-list stand a box with hints, and one `<details class="check" markdown="1">` box for each
-solution. A solution is a program with its real output, and with a sentence about what
-it shows. Begin it with `# Goes below the program from "In code".`, and leave out what is
-there already. CI puts the two together and runs them.
-
-A question that needs no program gets a box with the answer and the reason. An exercise
-nobody can check ("think about what happens if...") is not an exercise.
-
-#### From the demo to real work
-
-A simulation shows every step and can be stopped, so it is the best place to understand
-an idea. But a reader who has only seen the simulation doesn't know what to type on
-Monday. So each page of the Distributed Systems track has a section `## At work: ...`
-between "In code" and "Where it shows up". It shows the same idea with the real thing:
-real threads, a real database, processes that get killed.
-
-- **It runs on the reader's machine with the standard library.** `sqlite3`, `threading`,
-  `asyncio`, `multiprocessing` and `http.server` go a long way. The program is complete
-  and has a main guard, so CI runs it.
-- **It shows the fault first.** Twenty customers get the same seat, and then one line
-  changes. Print both counts.
-- **What the program can't show stands in a table**: what the setting is called in
-  PostgreSQL, Kafka or Redis, and what it is if nobody changes it. Say where it is
-  documented. If a claim is about real software, try it with that software first.
-- **It ends with practice**: a few situations from ordinary work, and a decision for each.
-
-#### The unhappy path: "Carry it through"
-
-A page that only shows its idea working teaches a third of the job. At work the system is
-already running, some of the damage has happened, and somebody can't be changed. The page
-[Carrying It Through](../_docs/distributed-systems/foundations/carrying-it-through.md)
-teaches a way to find the rest, in three looks: *what is here already* (what is already
-wrong, what can't I change, work that is on its way), *how do I get there* (the steps, in
-an order in which the system works after each one, and the way back), and *what happens
-to it at work* (attack it, say what it leans on, do the sum that decides).
-
-Each later stage has one page with a section `## Carry it through: ...`, just before
-"Where it shows up". When you add a stage, or a page whose repair meets a running system
-in a new way, write one:
-
-- **The repair is decided**, as it often is on a job, and it comes from this page. The
-  story is a quote of a few lines, with the numbers that the sums need.
-- **The reader writes first.** Three `<details class="check" markdown="1">` boxes hold the
-  answers, one for each look.
-- **It finds something that the page didn't say.** A case that only repeats the method is
-  an exercise in copying. Turn a rule from an earlier case around, or let the first idea
-  for a fix fail in a program, and say why.
-- **Every sum is written out**, and every claim that a run can decide is decided by a run
-  on the page.
-- Link the new case from the table under "Where it goes on" on the method page.
-
-#### The pitfalls of this topic: "Pitfalls at work"
-
-"Carry it through" teaches a method. It doesn't know what goes wrong with *this* tool. So
-every topic page of the track has a section `## Pitfalls at work`, just before "Where it
-shows up" (after "Carry it through", if the page has one). The steps of a page show the
-idea working and the faults that it was built for. This section is about what the steps
-leave out: the faults that come from where the tool is put to use. Readers of a page that
-has no such section solved unseen problems about its happy path and missed its pitfalls,
-nearly every time.
-
-- **An opening paragraph** that says what the steps covered and what this section adds, and
-  that each heading is a question which somebody with experience asks.
-- **Two pitfalls, each under a heading that is a question** to ask of one's own system:
-  "My place is older than the oldest record that is left. Who tells me?" The reader takes
-  the question along, and not the story.
-- **Each pitfall in the same four parts.** *It shows itself like this*: the complaint as it
-  arrives, with no cause in it. Then why it happens, with a program that stands alone, makes
-  it happen and prints the fault and the repair side by side. The output on the page comes
-  from a run. Where a program can't show it, measure it on the real software and say on
-  which. Then *What to do*, as steps, with the names of the settings in real products. Then
-  *The question*, in one sentence.
-- **`### Find it yourself`** with three complaints in `<details class="check" markdown="1">`
-  boxes. The answer names, in italics, the question that finds it. One of the three may be
-  found by neither question, and says so: the two questions are not the whole list.
-- **Choose pitfalls that are this page's own.** If the same text would fit on another page,
-  it belongs on that page, or on Carrying It Through.
-- Link each pitfall from the step whose rule it bends, so that a reader of the step meets it.
-- Count about 20 minutes for the section in the page's `time`.
-
-Don't call the section "What goes wrong ...": the validator takes a heading that begins
-like that for the page's "Limits".
-
-The pages of the last stage have no such section. What readers miss there goes into the
-ladders of Choosing the Tool, the cases of the lamp shop, or a story of the Field Test.
-
-A program on a page must end by itself on a slow disk too. One that copies "until
-nothing is left" while other threads add rows ended at once here and never on GitHub's
-machines. Give such a loop an end that doesn't depend on speed, and keep demos from
-waiting for the disk after every row (`PRAGMA synchronous = NORMAL` in SQLite, or one
-transaction). `scripts/check_examples.py` stops a program after 120 seconds and names it.
-
-#### Pages that name no topic
-
-At work, nobody says "this is a problem about fencing tokens". The last stage of the
-Distributed Systems track trains the step before the tool: which kind of trouble is this?
-The pages are of `kind: list`, and there are rules for them besides those for
-[workshops](#workshops-kind-list):
-
-- **A story names nothing.** No term from the track, no hint in the title, and nothing in
-  the names of the program. Ask somebody who has read only the story what it is about.
-- **Some need nothing new.** If every story needs the strongest tool, readers learn to
-  reach for it. In a few of them the right answer is to leave things as they are, or one
-  line in the database they have.
-- **The reader decides before looking**: what is the trouble, what is the cheapest thing
-  that holds, and what does it still not catch? Each has a box of its own.
-- **An answer says why the others don't hold**, with a number from a program where there
-  is one. If the answer changes when one sentence of the story changes, say which one.
-- **A broken program comes with a judge.** The judge prints what is wrong in the words of a
-  user, and doesn't say where. The solution is a complete program that the judge accepts.
 
 Before writing a protocol visual, write the protocol as plain functions with a
 seeded test, then draw it. `raft-core.js` and `paxos.js` are written this way,
@@ -527,32 +404,6 @@ the proof of each case, and `assets/data/net-cases/<id>.json` what each command
 printed while that fault was active. To add a case, cause the fault, record
 the same commands as in the other files, and write the entry. The same commands
 must be there for every case, or an extra one would give the answer away.
-
-#### Case files
-
-Any page can have such a desk. `{% include case-files.html %}` shows the
-networking cases, and this one shows those of the lamp shop on
-[When It Breaks](../_docs/distributed-systems/putting-it-together/when-it-breaks.md):
-
-```liquid
-{% include case-files.html data="dscases" src="ds-cases" level="4" %}
-```
-
-`data` is the file in `_data/`, `src` the folder in `assets/data/`, and `level`
-the heading level of a case. A set may bring some things of its own:
-
-- `groups`: the menu, as a list of `[name, [ids of the recordings]]`
-- `words`: what one recording is called (`one`, `many`), and the line that is
-  shown before the first one (`empty`) and after the last one (`tryit`, in which
-  `CAUSE` becomes the name of the cause)
-- `signs`: for each cause, what the reader *would* have seen if it were the right
-  one. It answers a wrong choice, after the words "No. If that were the cause, "
-
-The lamp shop is a program, `assets/labs/lampshop.py`. It plays one hour and can
-be broken in thirteen ways. After a change in the shop or in the texts, run
-`python3 scripts/check_ds_cases.py --write`. It plays all hours again, records
-their screens, and checks that whatever a proof quotes in `backticks` really
-stands on that screen.
 
 ### Survey pages
 
@@ -738,14 +589,13 @@ question says where its answer leads. See the map in
 {% include drill.html id="ice-why" %}
 ```
 
-The exercise with this id is in `_data/drills.yml`. There are four kinds:
+The exercise with this id is in `_data/drills.yml`. There are three kinds:
 
 | `kind` | The reader |
 | --- | --- |
 | `pick` | chooses the one line that is right. `[gap]` in `text` is filled with it |
 | `flaw` | reads an argument, and finds the first line that is not true |
 | `order` | builds an argument, one sentence after the other |
-| `sort` | gives each line the group that it belongs to |
 
 | Key | What it holds |
 | --- | --- |
@@ -758,17 +608,6 @@ The lines of an `order` exercise are written in a right order, and each one has 
 `after` names the lines that it builds on. The reader may put them in any order that
 respects this, so think about which lines are free. A line with a `reply` does not
 belong in the argument at all. `mixed` is the order in which the page shows the lines.
-If the lines are steps to take and not sentences of an argument, write two texts of
-your own: `first` stands in the empty place before the first click, and `early` answers
-a click that comes too early.
-
-A `sort` exercise has `bins`, a short key and a name for each group (`old: Old news`).
-Each line has the key of its group in `bin`, and two answers: `reply` for the right
-group, and `hint` for a wrong one. The hint asks the next question. It never names the
-group.
-
-Concept pages use click exercises, too, one or two each. They belong in the middle of
-"Building the idea", right after the step whose idea they need.
 
 `assets/js/drill.js` makes the lines clickable, and remembers in the browser what is
 solved. An empty `<p class="drill-score"></p>` near the top of a page shows the count.
@@ -885,10 +724,6 @@ page (`{% include learning-map.html track="..." %}`)
 draws every page in its column with lines from its `prereqs`, and remembers
 which pages the reader has visited. The validator checks that every route
 page exists and that `prereqs` never point forward in the reading order.
-
-A route must be closed: if a page is on it, the pages in its `prereqs` are on it, too,
-and before it. Otherwise the reader meets words that nobody has explained. A page that
-doesn't fit either stays off the route, or the blurb says what to read first.
 
 ## Writing a visualization
 
@@ -1087,7 +922,6 @@ node scripts/check_protocols.mjs                  # if you changed raft-core.js 
 node scripts/check_net.mjs                        # if you changed net-core.js
 node scripts/check_break_games.mjs                # if you changed break-games.js
 python3 scripts/check_tools.py                    # if you changed _data/nettools/ or _data/netcases.yml
-python3 scripts/check_ds_cases.py                 # if you changed lampshop.py or _data/dscases.yml
 ```
 
 CI runs all of these (except the visual smoke test), plus a link check over the
