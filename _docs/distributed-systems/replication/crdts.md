@@ -189,6 +189,8 @@ class ORSet:
 
 `adds` maps each item to all the tags it was ever added with. `removed` collects tags that have been cancelled. Such a record of deleted things is called a **tombstone**.
 
+A tag is unique only while `seq` never goes back and the name belongs to one device. An app that is installed again begins at 0, and what happens then is a [pitfall further down](#is-every-replicas-name-used-by-one-writer-only-for-ever).
+
 ### Build 4: Remove only what you have seen
 
 ```python
@@ -708,6 +710,166 @@ As long as the *last* report of each server arrives at some time, the sum is exa
 The same thinking helps with everything that has to be synchronized with a phone. Never delete a row that others may still have. Set a column `deleted_at`, so that the removal can travel as well. That column is a tombstone.
 
 For whole documents and texts, take a library. Yjs and Automerge have done the hard parts, and years of work are in them.
+
+## Pitfalls at work
+
+The steps above build types that merge by themselves, and every merge on this page gives all devices the same result. This section is about results on which all devices agree and which are wrong all the same. Each heading is a question that somebody with experience asks of data that merges. Ask it of your own first. Then read what it finds.
+
+### Is every replica's name used by one writer only, for ever?
+
+**It shows itself like this.** A user gets a new tablet and sets it up from the backup of their phone. Since then, the monthly count of the two devices is the same on both, and it is too low. Another user installs the app again and adds "milk" to a list. It never appears.
+
+Every type on this page leans on names. A counter keeps one number for each replica, and a tag is a replica's name with a number. Both are right only as long as a name belongs to one writer, whose own number never goes back.
+
+```python
+# Goes below the program from "In code".
+def copied_device() -> None:
+    phone = GCounter("phone")
+    phone.increment(40)  # 40 glasses of water so far this month
+    tablet = GCounter("phone")  # set up from the phone's backup, name and all
+    tablet.counts = dict(phone.counts)
+    phone.increment(3)
+    tablet.increment(2)
+    phone.merge(tablet)
+    tablet.merge(phone)
+    print("a copied device:", phone.value(), "on both. 45 were counted")
+
+
+def installed_again(new_name: bool) -> None:
+    server, phone = ORSet("server"), ORSet("phone")
+    phone.add("milk")  # its tag is (phone, 1)
+    phone.remove("milk")  # bought
+    server.merge(phone)
+    # The app is installed again.
+    phone = ORSet("phone-2" if new_name else "phone")
+    phone.merge(server)
+    phone.add("milk")  # needed again, weeks later
+    print(f"installed again as {phone.replica}: the list shows", phone.items())
+
+
+if __name__ == "__main__":
+    copied_device()
+    installed_again(new_name=False)
+    installed_again(new_name=True)
+```
+
+```text
+a copied device: 43 on both. 45 were counted
+installed again as phone: the list shows []
+installed again as phone-2: the list shows ['milk']
+```
+
+The tablet took over the name "phone" with the backup. Both devices counted under that name, one to 43 and one to 42, and `max` kept 43. Two glasses are gone, and both devices agree on it. In the second run, the app began its tags at 1 again. The tag `(phone, 1)` was on the list of removed tags from weeks ago, so the new milk was removed before anybody saw it.
+
+**What to do.** A replica's name is made new, at random, at every installation and after every restore. It must not come from the account, from the device's model or from a backup. The price is one more entry in every counter for each name that ever existed, and that is why Limits says that metadata grows. A device that is restored keeps what it *knows* and gets a new name for what it *does* from now on.
+
+**The question:** "can two writers ever use this name, or one writer use it twice from the start?"
+
+### Which fields only make sense together?
+
+**It shows itself like this.** A meeting is booked for 14:00 in room B. Another team sits there. Nobody chose this: Ann changed the room, and Ben changed the hour.
+
+Step 9 says to go through the data field by field and to choose a type for each. That is right, and it has an edge. Each field gets a merge that is sound by itself. The *pair* was checked by nobody.
+
+```python
+# This one stands alone.
+def merge_by_field(a: dict, b: dict) -> dict:
+    """Each field is a register of its own: (time, device, value)."""
+    return {name: max(a[name], b[name]) for name in a}
+
+
+def merge_as_one(a: dict, b: dict) -> dict:
+    """The whole meeting is one register. The later change takes it all."""
+    return max(a, b, key=lambda meeting: max(meeting.values()))
+
+
+if __name__ == "__main__":
+    taken = {(14, "room B")}  # another team meets there
+    meeting = {"hour": (1, "ann", 10), "room": (1, "ann", "room A")}
+    ann = {**meeting, "room": (2, "ann", "room B")}  # A is too small
+    ben = {**meeting, "hour": (3, "ben", 14)}  # he can't come at 10
+    for merge in (merge_by_field, merge_as_one):
+        merged = merge(ann, ben)
+        hour, room = merged["hour"][2], merged["room"][2]
+        free = "free" if (hour, room) not in taken else "TAKEN"
+        print(f"{merge.__name__:15} {hour}:00 in {room}, which is {free}")
+```
+
+```text
+merge_by_field  14:00 in room B, which is TAKEN
+merge_as_one    14:00 in room A, which is free
+```
+
+Ann looked: room B is free at 10. Ben looked: room A is free at 14. Each change was fine when it was made. Merged by field, the meeting has Ben's hour and Ann's room, a pair that neither of them ever saw. This is a rule about the whole, as in Step 8, hidden inside one record.
+
+Merged as one value, Ben's later change takes the whole meeting, and it is a state that a person chose. Ann's room is lost. She has to be told, because she saw "saved".
+
+**What to do.** Before you choose types, draw a line around the fields that are checked together: hour and room, amount and currency, street and town. Each such group is *one* register. Fields outside it may merge by themselves. And where a group throws a change away, keep the loser and show it: "Ben moved this meeting while you were changing the room."
+
+**The question:** "is there a pair of values here that each person would refuse, although each field alone is fine?"
+
+### What tag does data get that was there before?
+
+**It shows itself like this.** The new sync goes live. In the first week, users report that entries which they deleted come back, and only old entries do.
+
+A tag is made when an entry is added. The entries of last year were added before tags existed. On the day of the change, every device gives its old entries tags. If each device makes its own, the same old entry gets a different tag on each of them.
+
+```python
+# Goes below the program from "In code".
+def old_list(same_tag: bool) -> list[str]:
+    """Both devices hold "milk" from the days before the new app."""
+    phone, laptop = ORSet("phone"), ORSet("laptop")
+    for device in (phone, laptop):
+        if same_tag:
+            device.adds["milk"] = {("old list", 1)}  # named after the entry
+        else:
+            device.add("milk")  # each device makes a tag of its own
+    phone.remove("milk")  # bought, before the first sync
+    phone.merge(laptop)
+    laptop.merge(phone)
+    return phone.items()
+
+
+if __name__ == "__main__":
+    print("each device tags the old entries itself:", old_list(same_tag=False))
+    print("the tag comes from the old entry:       ", old_list(same_tag=True))
+```
+
+```text
+each device tags the old entries itself: ['milk']
+the tag comes from the old entry:        []
+```
+
+The phone removed the only tag that it knew. The laptop's tag for the same milk was another one, and it survived. On the page about [carrying it through](/distributed-systems/foundations/carrying-it-through/), this was the question "what is here already?".
+
+**What to do.** Derive the tag of an old entry from the entry itself, in the same way on every device: its old id, or a hash of its text and date. Then all devices give the same entry the same tag without talking to each other. Test it with two devices that both hold the old data and sync for the first time.
+
+**The question:** "on the first day, do two devices that hold the same old thing call it by the same name?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A team keeps "likes" in a counter of this page, with one entry for each web server. The servers run in containers that are called web-1 to web-8 and are replaced at every release. After each release, the number of likes on popular posts stands still for a while and then goes on.</summary>
+
+*Is every name used by one writer only?* web-3 after the release is a new writer with the old name, and its own number begins at 0. The merge keeps the larger number, which is the old one, so every like that the new web-3 counts is thrown away until it has passed the old value. [At work](#at-work-send-totals-not-steps) says it for exactly this case: give a server a new name on every start. The old names stay in the counter as numbers that no longer move.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team has two administrators and a set of this page that holds them. One evening, each of the two removes the other, at the same minute, on a phone without a connection. In the morning the team has no administrator, and nobody can add one.</summary>
+
+Both removals were valid when they were made, and the set merged them as it should. "At least one administrator" is a rule about the whole, and [Step 8](#step-8-a-rule-about-the-whole) says that no merge can keep such a rule. A removal of an administrator needs somebody who knows the whole: it goes through the server, and a phone without a connection can't do it. Or change the question, as Step 8 does: the founder of the team can't be removed at all.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>An invoice has the fields "amount" and "currency", each merged with "the later one wins". After a busy day, one invoice says 110 USD. One clerk had corrected 100 EUR to 110 EUR. Another one had changed the same invoice to 108 USD.</summary>
+
+*Which fields only make sense together?* The first clerk's amount was the later one, and the second clerk's currency was the only change to that field. So the merge took 110 from one and USD from the other, a pair that no person ever saw. An amount without its currency means nothing. The two are one value and need one register. And for money, a silent merge is the wrong tool anyway: keep both versions, and let a person choose.
+
+</details>
 
 ## Where it shows up
 

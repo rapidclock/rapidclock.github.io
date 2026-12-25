@@ -79,7 +79,7 @@ Ask one question before all others: **does the other side ever decide about this
 
 For the things that both sides really decide about, there are four ways.
 
-1. **Collect, and never take back.** If a program only ever adds things to a set, the order in which they arrive cannot change the result. Both sides go on, and in the end all copies are the same. This is the **CALM** principle: whatever only grows needs no coordination. It is the theory behind [CRDTs](/distributed-systems/replication/crdts/), and it fits carts, likes and notes.
+1. **Collect, and never take back.** If a program only ever adds things to a set, the order in which they arrive cannot change the result. Both sides go on, and in the end all copies are the same. What a reader may *not* conclude from such a set while the link is down is a [pitfall of its own](#a-list-that-only-grows-is-safe-to-merge-is-it-safe-to-read-no-from-it). This is the **CALM** principle: whatever only grows needs no coordination. It is the theory behind [CRDTs](/distributed-systems/replication/crdts/), and it fits carts, likes and notes.
 2. **Share it out beforehand.** 100 seats are for sale in two cities. Give 60 of them to one side and 40 to the other. Each side decides about its own seats alone, whether the link is up or not. While it is up, they can lend each other some.
 3. **Accept the request, and decide later.** "We have received your order" is something that one side can know alone. "Your order is confirmed" is not. Many shops say the first at once, and send the second by mail when it is certain.
 4. **Accept up to a limit, and make up for mistakes.** A cash machine without a connection may still pay out a small amount. Now and then an account goes below zero, and the bank sends a letter. That is a decision about money and risk, so somebody from the business has to make it, and not you.
@@ -221,7 +221,7 @@ for plan in ("both sides sell", "only the west sells", "shared out 60 to 40"):
     sell(plan)
 ```
 
-In the first plan 60 people will stand at the door with a ticket and without a seat. In the second one 10 seats stay empty, although 70 people wanted one. The third one gives up nothing, and it needs no link at all. The work was done before, on a calm day.
+In the first plan 60 people will stand at the door with a ticket and without a seat. In the second one 10 seats stay empty, although 70 people wanted one. The third one gives up nothing on this day, and it needs no link at all. The work was done before, on a calm day. It gave up nothing because 90 and 70 people happened to fit the shares. [On another day](#what-does-sharing-out-cost-on-a-day-when-the-demand-doesnt-fit-the-shares) its price shows: a "no" that comes too early.
 
 ### Check it
 
@@ -236,7 +236,7 @@ Each exercise has its result in brackets. The solutions are below.
 
 1. **Repair the read.** Give every copy a number that goes up with each write. A read asks all the nodes it can reach and takes the value with the highest number. Then repeat Build 6. (`n3` answers blue)
 2. **The link is back.** Write `heal()`, which makes all copies equal again. In CP mode the small side copies the big one. In AP mode, try "the newest wins" and "keep both". (For "the newest", let one clock count for both sides, 1, 2, 3 and so on. The numbers from exercise 1 won't do. Both sides would call their write number 1, and nobody could say which one is newer.) (CP: three times blue. AP: three times green, or "blue or green" everywhere)
-3. **The everyday trade.** No partition now. `n2` is 45 ms away from `n1`, and `n3` 110 ms. A write either waits until all have answered, or returns after 1 ms. Somebody reads from a random node between 0 and 200 ms after the "ok". How long does a write take, and how often is the answer old? (220 ms and never, or 1 ms and in 25% of the cases)
+3. **The everyday trade.** No partition now. `n2` is 45 ms away from `n1`, and `n3` 110 ms, one way. A write either waits until all have answered, or returns after 1 ms. Somebody reads from a random node between 0 and 200 ms after the "ok". How long does a write take, and how often is the answer old? (220 ms and never, or 1 ms and in 25% of the cases)
 4. **An honest old answer.** Let the small side of a CP cluster answer reads, but with the words "possibly old". Many real systems offer this as an option for each request. (`red (possibly old)`, and writes are still refused)
 
 <details class="check" markdown="1">
@@ -561,6 +561,8 @@ inbox:    [('order-17', 'lamp')]
 
 Two of the three answers are careful about the same thing. After a timeout you don't know whether the leader has done it. So the password page doesn't say "not saved". And the order goes into the inbox together with its [key](/distributed-systems/foundations/retries-and-idempotency/), chosen before the first attempt. If the leader did get it, it recognizes the key when the inbox is sent on, and the customer gets one lamp and not two.
 
+The inbox is a Python list here, to keep the program short. At work it is a table in your own database, and the row is written *before* the customer reads "We have received your order". A list in memory is gone after a restart, and with it the orders of people who were told that you have them.
+
 Three operations, three different branches, in one program. That is what "the choice is per operation" looks like. An `except` branch that treats all three alike, or that only writes a line into a log file, has made the choice too. Nobody knows which one.
 
 Go through the `except` branches of a program that you know, and write down for each one: what may this side do alone? What does the customer see? How do the two sides come together afterwards? Then practice on these four. The answers to choose from are the same each time.
@@ -572,6 +574,189 @@ Go through the `except` branches of a program that you know, and write down for 
 {% include drill.html id="ds-cut-doses" %}
 
 {% include drill.html id="ds-cut-couch" %}
+
+## Pitfalls at work
+
+The steps above show the choice when a link is cut, and four ways to make it hurt less. This section is about what each of those ways leaves open. Each heading is a question that somebody with experience asks of a design that must live through a cut. Ask it of your own first. Then read what it finds.
+
+### How old may an answer be before this copy should stop giving it?
+
+**It shows itself like this.** A stolen card was blocked at 14:00. The log of the back door shows that it opened the door at 14:25. The door had lost its link at 13:59, and nobody had noticed, because the door went on working.
+
+The page offers two answers for the side that hears nothing: answer from the old copy, or refuse. At work, a third answer is asked for most often: *old is fine, but never older than a minute*. The copy keeps the time at which it last heard from the center. When that is too long ago, it falls silent by itself. Nobody has to reach it to tell it so, and nobody could.
+
+```python
+# This one stands alone.
+def door(rule: str, cut_from: int, cut_until: int) -> tuple[int, int]:
+    """One door for an hour. The center sends its list of blocked cards
+    every second. A stolen card is blocked at the center in second 1000."""
+    heard_at, knows_of_the_block = 0, False
+    thief, shut = 0, 0  # seconds: the stolen card works / nobody gets in
+    for now in range(3600):
+        if not cut_from <= now < cut_until:  # the link works
+            heard_at, knows_of_the_block = now, now >= 1000
+        age = now - heard_at  # how old the door's list is
+        answers = {
+            "trust the old list": True,
+            "refuse without the link": age == 0,
+            "old, but at most 60 s": age <= 60,
+        }[rule]
+        if answers and now >= 1000 and not knows_of_the_block:
+            thief += 1
+        if not answers:
+            shut += 1
+    return thief, shut
+
+
+if __name__ == "__main__":
+    print(f"{'':25}{'a flicker of 5 s':>20}{'a cut of 30 minutes':>24}")
+    print(f"{'':25}{'thief':>10}{'shut':>10}{'thief':>14}{'shut':>10}")
+    for rule in ("trust the old list", "refuse without the link",
+                 "old, but at most 60 s"):
+        flicker, long_cut = door(rule, 500, 505), door(rule, 990, 2790)
+        print(f"{rule:25}{flicker[0]:8} s{flicker[1]:8} s"
+              f"{long_cut[0]:12} s{long_cut[1]:8} s")
+```
+
+```text
+                             a flicker of 5 s     a cut of 30 minutes
+                              thief      shut         thief      shut
+trust the old list              0 s       0 s        1790 s       0 s
+refuse without the link         0 s       5 s           0 s    1800 s
+old, but at most 60 s           0 s       0 s          50 s    1740 s
+```
+
+Read the rows as three characters. The first never shuts, and it gave a thief half an hour. The second is safe, and every flicker of the network closes the building. The third rides out the flicker, and after one minute it becomes the second.
+
+It still has to choose during a long cut. What it adds is a promise that the center can make *alone*: "this card opens no door later than 60 seconds from now." The center doesn't need to reach the door for that. It only needs to know the door's rule, and to wait a minute before it tells the owner "blocked everywhere". Add a little for clocks that run at different speeds. The same idea, with a time limit that ends by itself, is the lease on the page about [locks](/distributed-systems/consensus/locks-and-leases/).
+
+**What to do.** For every copy that answers alone, write down three things: how old its answer may be, what it does when it is older, and who decides that. For a vault, "shut" is right. For a fire door, it is "open". For a price, "show it, with its time". An engineer can build each of them, and the business has to choose.
+
+**The question:** "when did this copy last hear from the source, and at which age does it stop answering?"
+
+### A list that only grows is safe to merge. Is it safe to read "no" from it?
+
+**It shows itself like this.** A patient got a dose twice. Both wards recorded it correctly, and after the link came back the merged list was complete and right.
+
+The first of the four ways says: let both sides collect, and merge later. That is sound for *adding*. But somebody reads the list in the meantime, and the dangerous answer is the one that isn't in it.
+
+```python
+# This one stands alone.
+class Tablet:
+    """One ward's list of doses that were given. It only ever grows."""
+
+    def __init__(self) -> None:
+        self.given: set[tuple[str, str]] = set()
+        self.other_known_until = "00:00"
+
+    def sync(self, other: "Tablet", now: str) -> None:
+        both = self.given | other.given
+        self.given, other.given = set(both), set(both)
+        self.other_known_until = other.other_known_until = now
+
+    def had_it_v1(self, patient: str, dose: str) -> str:
+        return "yes" if (patient, dose) in self.given else "no"
+
+    def had_it_v2(self, patient: str, dose: str) -> str:
+        if (patient, dose) in self.given:
+            return "yes"
+        return f"not up to {self.other_known_until}. After that: unknown"
+
+
+if __name__ == "__main__":
+    ward_a, ward_b = Tablet(), Tablet()
+    ward_a.sync(ward_b, "13:40")  # the last time that the link worked
+    ward_a.given.add(("bed 12", "the dose of 14:00"))  # given at 14:05
+    print("14:20, ward B, v1:", ward_b.had_it_v1("bed 12", "the dose of 14:00"))
+    print("14:20, ward B, v2:", ward_b.had_it_v2("bed 12", "the dose of 14:00"))
+    ward_a.sync(ward_b, "15:10")
+    print("15:10, ward B, v2:", ward_b.had_it_v2("bed 12", "the dose of 14:00"))
+```
+
+```text
+14:20, ward B, v1: no
+14:20, ward B, v2: not up to 13:40. After that: unknown
+15:10, ward B, v2: yes
+```
+
+Ward B's list has no entry, and `v1` turns that into "no". But ward B hasn't heard from ward A since 13:40, and the dose was given at 14:05. "It is in my list" is a fact, whenever you read it. "It is not in my list" says something only about the time up to which you have heard from everybody.
+
+**What to do.** Keep, next to every merged list, the time up to which each other side is known. Show it wherever somebody may act on a "no": "no dose recorded. Ward A is known only up to 13:40." Then the nurse picks up the phone. It is one more line on the screen, and without it the list shows the same on both days.
+
+**The question:** "who acts on something being *absent* here, and up to when do they really know?"
+
+### What does sharing out cost on a day when the demand doesn't fit the shares?
+
+**It shows itself like this.** "Sold out," says the shop in the west at ten in the morning. In the evening, 30 seats are empty.
+
+[Build 7](#build-7-share-it-out) shared 100 seats 60 to 40, and it worked, because 90 and 70 people wanted them. Here is the same sum on another day.
+
+```python
+# This one stands alone.
+def sold(wanted: dict[str, int], shares: dict[str, int]) -> int:
+    """100 seats, no link. Each side sells from its own share only."""
+    return sum(min(wanted[side], shares[side]) for side in wanted)
+
+
+if __name__ == "__main__":
+    plans = {
+        "shared out 60 to 40": {"west": 60, "east": 40},
+        "only the west sells": {"west": 100, "east": 0},
+        "shared out 90 to 10": {"west": 90, "east": 10},
+    }
+    for wanted in ({"west": 90, "east": 70}, {"west": 90, "east": 10}):
+        west, east = wanted["west"], wanted["east"]
+        print(f"wanted: {west} in the west, {east} in the east")
+        for name, shares in plans.items():
+            print(f"   {name}: {sold(wanted, shares):3} of 100 seats sold")
+```
+
+```text
+wanted: 90 in the west, 70 in the east
+   shared out 60 to 40: 100 of 100 seats sold
+   only the west sells:  90 of 100 seats sold
+   shared out 90 to 10: 100 of 100 seats sold
+wanted: 90 in the west, 10 in the east
+   shared out 60 to 40:  70 of 100 seats sold
+   only the west sells:  90 of 100 seats sold
+   shared out 90 to 10: 100 of 100 seats sold
+```
+
+With 90 people in the west and 10 in the east, 60 to 40 sells 70 seats. Thirty people hear "no" while thirty seats lie unsold on the other side. A share is a promise to one side, and what one side holds the other can't sell. So sharing does have a price: **a "no" that comes too early.** It is still much better than a "yes" that is wrong.
+
+**What to do.**
+
+- Set the shares by yesterday's demand, and not half and half.
+- While the link works, move seats to where they run low, long before a side is empty. A side that asks only when it has nothing left asks at the worst moment.
+- Don't share out everything. Keep a part that is sold only while the link works, so that it can go wherever the demand is.
+- When a side is empty and the link is down, say "none here at the moment", and not "sold out".
+
+**The question:** "what happens on the side whose share runs out first, while the other side still has plenty?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>Each cash register of a supermarket keeps a copy of the prices, so that it can go on selling when the link to the office is down. In January, one store sold at December's sale prices for nine days.</summary>
+
+*How old may an answer be?* Nobody had said. The register's link had broken, it went on with its copy, as designed, and nothing told a person that the copy was nine days old. For prices, "go on with the old copy" is the right choice for an hour, and perhaps for a day. Give the copy an age limit and a behavior beyond it: after a day, the screen shows "prices as of 2 January" to the cashier and raises an alarm in the office. A register that stops selling would be worse here. A copy that gets older without a word is the fault.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Two offices of a bank collect "accounts that must be frozen" and merge their lists. During a cut, a clerk in office B looks up an account, sees that it is not on the list, and pays out. Office A had frozen it ten minutes before.</summary>
+
+*Is it safe to read "no" from it?* The list only grows, and taking a right away needs nobody's agreement, as the page says. So office A did the right thing. The mistake is on the reading side: "not on my list" was read as "not frozen", although office B had not heard from A for an hour. The screen has to show up to when A is known. And for paying out a large sum, the rule can be stricter: no payout above a limit while any office is unknown for more than a few minutes. That is the first question again, about the age of an answer.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team of two warehouses shares the stock of each article half and half, so that both can sell when the link is down. The link is almost never down. Customers in the north often see "out of stock" for articles of which the south has hundreds.</summary>
+
+*What does sharing cost when the demand doesn't fit?* The shares are fixed, and nobody moves them. The design is paying the price of a cut every day, although cuts are rare. Move stock between the shares all the time while the link works, so that both sides always have some days of their own demand. Or share out only a small part for the day of the cut, and sell the rest from one place while the link is there. The seats of Build 7 could "lend each other some". Here nobody built that half.
+
+</details>
 
 ## Where it shows up
 

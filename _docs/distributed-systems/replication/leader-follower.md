@@ -62,7 +62,7 @@ You will measure this in Build 5. Pinning is the cure that people reach for firs
 
 How do the clients find the new one? There are three usual ways. A name such as `db.internal` always points to the leader, and failover changes where it points. Or a small program stands in front of the database, a **proxy**, and asks every machine again and again "are you the leader?". Or every client has the list of all machines and asks around itself. In all three ways some clients will talk to the wrong machine for a few seconds. So a follower must *refuse* writes, and not try to be helpful.
 
-And what if the old leader comes back? It has to come back as a follower. Its log may hold entries that it never sent to anybody, and the new leader has written other things in the meantime. So the old one goes back to the last entry that both logs share, throws away the rest, and copies from there. What it throws away may include writes that a client was told were safe. A careful system puts them into a file, so that a person can look at them.
+And what if the old leader comes back? It has to come back as a follower. Its log may hold entries that it never sent to anybody, and the new leader has written other things in the meantime. So the old one goes back to the last entry that both logs share, throws away the rest, and copies from there. What it throws away may include writes that a client was told were safe. A careful system puts them into a file, so that a person can look at them. [What that person does with each entry](#what-did-the-old-leader-promise-that-the-new-one-has-never-heard-of) is further down.
 
 ### Step 5: How failover goes wrong
 
@@ -77,6 +77,8 @@ The old leader does not know that it is old. Nobody can tell it, because the net
 **A number that only goes up.** Every time a leader is chosen, the number goes up by one. It is called the **epoch**. The leader puts it on everything it sends. A follower remembers the highest epoch it has seen, and refuses anything with a lower one. When the old leader returns with epoch 1 and the followers are at 2, they turn it away.
 
 **Waiting for a majority.** The number alone is not enough. A leader that says "ok" without waiting for anybody will never find out that it was refused. A leader that waits for *one* follower can still be fooled, if that one follower has not heard of the new leader either. So the leader waits until **more than half of all machines**, itself included, have the entry. The new leader was also chosen by more than half. Two groups of more than half always share at least one machine, and that machine has seen the higher number. The old leader can no longer finish a single write.
+
+With three machines this is the same as "wait for one follower" from Step 2: the leader and one follower are two of three. With five machines it is not. One follower makes two of five, and a majority needs three.
 
 ```text
 five machines:       a    b    c    d    e
@@ -674,6 +676,8 @@ alice reads, ten seconds later:  follower
 bob reads his balance to pay:    leader
 ```
 
+The five seconds are a guess about the lag. They hold only while every follower is less than five seconds behind, so the lag has to be on a screen, and a follower that is further behind should get no reads at all.
+
 Web frameworks have this built in. Ruby on Rails, for example, sends a user's reads to the leader for two seconds after a write, unless you choose another time. With several web servers, `last_write` has to travel with the user, in the session or in a cookie, because the next request may reach another server.
 
 The last line of the program is the rule that is forgotten most often. **Never base a write on a read from a follower.** "Read the balance, subtract 50, write it back" needs the newest balance. Take it from the leader, or let the write check a version, as on the page about [compare-and-swap](/distributed-systems/concurrency/atomics-and-cas/).
@@ -783,7 +787,7 @@ There is one more trick. A follower can be told to stay behind on purpose, for e
 
 This is practice in [carrying a repair through](/distributed-systems/foundations/carrying-it-through/). The repair comes from this page. The work is in the three looks.
 
-> A forum. One database does everything, and at eight in the evening it is at its limit, with 4,000 reads and 200 writes a second. Two more machines have been bought. From Monday they are followers, and the reads go to them through the `Router` from [above](#at-work-reads-after-writes): after a write, a user's reads stay on the leader for five seconds.
+> A forum. One database does everything, and at eight in the evening it is at its limit, with 4,000 reads and 200 writes a second. Two more machines have been bought. From Monday they are followers, and the reads go to them through the `Router` from [above](#at-work-reads-after-writes): after a write, a user's reads stay on the leader for five seconds. Somebody who has just written loads about one page a second.
 
 **The repair is decided.** Write down what each of the three looks finds. One of them finds less than usual, and two sums are waiting. Then open the boxes.
 
@@ -821,6 +825,171 @@ And who else reads? The search index, the nightly report, the app. Each of them 
 **The second sum: one follower dies.** The two followers share 3,000 reads a second, 1,500 each. One of them dies, and the other gets 3,000. If it can carry 2,000, it falls over as well, and all reads come back to a leader that can't carry them. So ask what *one* follower can carry, and don't ask what both do together. With machines for 2,000 each, you need three.
 
 **Attack it: let one fall asleep.** A follower that stands still for a minute doesn't know it. It answers every read, quickly and with confidence, from a world that is a minute old. Slow is easy to notice, and stale is not. Only the lag on the screen shows it.
+
+</details>
+
+## Pitfalls at work
+
+The steps above show what replication does and how a failover goes. This section is about the morning after a failover, and about the numbers on the screen that were supposed to warn you. Each heading is a question that somebody with experience asks of a database with followers. Ask it of your own first. Then read what it finds.
+
+### What did the old leader promise that the new one has never heard of?
+
+**It shows itself like this.** Two days after a failover that "went fine", a customer writes: "I got a mail that my sofa has shipped. I ordered three cups."
+
+[Step 5](#step-5-how-failover-goes-wrong) named the damage: confirmed writes are missing, and order numbers are given out twice. Somebody has to clean that up, and this is how. The old leader comes back with its log. Before it throws its last entries away, compare.
+
+```python
+# This one stands alone.
+old_leader = {  # what the old leader holds when it comes back
+    1017: ("key-a7", "Ann, 2 chairs"),
+    1018: ("key-b2", "Ben, 1 lamp"),
+    1019: ("key-c9", "Cid, 1 desk"),
+    1020: ("key-d4", "Dee, 3 cups"),
+}
+new_leader = {  # it took over when it knew 1017, and went on selling
+    1017: ("key-a7", "Ann, 2 chairs"),
+    1018: ("key-x1", "Eve, 1 sofa"),
+    1019: ("key-y5", "Fay, 2 rugs"),
+}
+
+
+def bring_in(old: dict, new: dict) -> list[str]:
+    """Copy the orders that only the old leader has. Safe to start twice."""
+    report, known = [], {key for key, _ in new.values()}
+    fresh = max(max(old), max(new))  # above all that either side gave out
+    for number, (key, what) in sorted(old.items()):
+        if key in known:
+            continue  # the new leader has this order
+        fresh += 1
+        new[fresh] = (key, what)
+        report.append(f"{what}: was {number}, is now {fresh}")
+        if number in new:
+            report[-1] += f", and {number} is also {new[number][1]}"
+    return report
+
+
+if __name__ == "__main__":
+    for line in bring_in(old_leader, new_leader):
+        print(line)
+    print("a second start:", bring_in(old_leader, new_leader))
+```
+
+```text
+Ben, 1 lamp: was 1018, is now 1021, and 1018 is also Eve, 1 sofa
+Cid, 1 desk: was 1019, is now 1022, and 1019 is also Fay, 2 rugs
+Dee, 3 cups: was 1020, is now 1023
+a second start: []
+```
+
+Three things in it are easy to get wrong.
+
+- **Compare by a key that the client chose, not by the number.** The number 1018 means Ben on one side and Eve on the other. The key from [Retries and Idempotency](/distributed-systems/foundations/retries-and-idempotency/) names the order itself. It also makes a second start harmless.
+- **The fresh numbers begin above everything that *either* side gave out.** If Ben had got the next free number of the new leader, 1020, he would now share it with Dee's confirmation mail.
+- **The numbers have left the database.** Mails carry them, the warehouse has printed them, and the payment company may have got "order 1018" as the key of a payment. Then it takes Eve's payment for a repeat of Ben's and answers "already done". Each pair in the report is a list of places to check.
+
+Copying an order back in is the easy case. For each entry of the file, a person or a rule decides among three:
+
+| The lost write | What to do |
+| --- | --- |
+| It can still be done: an order, a new address. | Bring it in under a fresh number, and tell the customer the new one. |
+| Somebody else has taken it in the meantime: the last seat, a user name. | It can't be brought in. Tell the first customer, who was told "done". |
+| It has moved something outside: money was taken, a parcel was sent. | Follow it outside first. The database is corrected to fit the world, not the other way around. |
+
+**What to do before it happens.** Wait for one follower before you say "done" ([Step 2](#step-2-when-do-you-tell-the-client-done)). Then no confirmed write is lost. Where that is too slow, make the numbers safe at least: put the leader's number of [Step 6](#step-6-shut-out-the-old-leader) in front of the counter, as in 7-1018 and 8-1018, or use a random key. And never build the key for a payment from a number that the database hands out.
+
+**The question:** "which answers did the old leader give in its last seconds, and who is still acting on them?"
+
+### How is "behind" measured, and what does the number show when the copying has stopped?
+
+**It shows itself like this.** Users complain all morning that new posts don't appear. The screen that this page told you to build says: lag of every follower, 0 seconds.
+
+"Put the lag on a screen" is half of the advice. The other half is where the number comes from. There are three common ways, and two of them fail in a way that matters.
+
+```python
+# This one stands alone.
+def three_ways(writes: list[float], broke_at: float) -> tuple:
+    """What three ways of measuring say about one follower, after an hour."""
+    now, apply_takes = 3600.0, 2.0  # the follower needs 2 s to apply an entry
+    beats = [float(second) for second in range(3600)]  # the leader's heartbeat
+
+    def applied(times: list[float]) -> list[float]:
+        return [t for t in times if t < broke_at and t + apply_takes <= now]
+
+    arrived = [t for t in writes if t < broke_at]
+    waiting = len(arrived) - len(applied(writes))
+    own_view = now - applied(writes)[-1] if waiting else 0.0
+    last_write = now - applied(writes)[-1]
+    heartbeat = now - applied(beats)[-1]
+    return own_view, last_write, heartbeat
+
+
+if __name__ == "__main__":
+    all_day = [n / 2 for n in range(7200)]  # a write every half second
+    evening_only = [n / 2 for n in range(1200)]  # nothing after ten minutes
+    print(f"{'':32}{'own view':>9}{'last write':>12}{'heartbeat':>11}")
+    for name, writes, broke in (
+        ("busy and healthy", all_day, float("inf")),
+        ("a quiet night, healthy", evening_only, float("inf")),
+        ("busy, link broken for 10 min", all_day, 3000.0),
+    ):
+        own, last, beat = three_ways(writes, broke)
+        print(f"{name:32}{own:8.1f}s{last:11.1f}s{beat:10.1f}s")
+```
+
+```text
+                                 own view  last write  heartbeat
+busy and healthy                     2.0s        2.0s       2.0s
+a quiet night, healthy               0.0s     3000.5s       2.0s
+busy, link broken for 10 min         0.0s      600.5s     601.0s
+```
+
+- **The follower's own view** compares what it has received with what it has applied. When the link is broken, nothing is received, nothing waits, and the answer is a calm 0. This number can't see the one fault that you need it for. MySQL's `Seconds_Behind_Source` is of this kind.
+- **The time since the last applied write** sees the broken link. It also grows all night when nobody writes anything, so the alarm rings every night, and after a week somebody turns it off.
+- **A heartbeat** is a write that the leader makes every second, on purpose: its own time, into one row. On the follower, "now minus that row" is the lag. A quiet night shows 2 seconds, and a broken link shows 601 and climbs.
+
+**What to do.** Measure with a heartbeat row, and alarm on it. Then test the alarm: stop one follower on purpose, and see whether the screen turns red. A number that has never been seen to move proves little.
+
+**The question:** "if this follower heard nothing at all from now on, which number would change, and who would see it?"
+
+### What does a follower that is away cost the leader?
+
+**It shows itself like this.** On Monday morning the leader refuses every write: its disk is full. Nothing happened at the weekend, apart from one follower that was switched off for maintenance on Friday and forgotten.
+
+A follower that comes back needs the log from where it stopped. So the leader keeps it. At 2,000 writes a second of 500 bytes each, that is 1 MB every second, 3.6 GB every hour, and 86 GB every day. With 200 GB free on Friday at six, the disk is full on Sunday night. A machine that nobody needed has stopped the one that everybody needs.
+
+There are two settings for this, and both cost something:
+
+- **Keep without limit.** The follower can always catch up, and the leader's disk is the price. PostgreSQL does this for a follower with a replication slot, unless you set `max_slot_wal_keep_size`.
+- **Keep up to a limit.** The leader is safe. A follower that was away for longer can't catch up any more. It has to be filled again from a full copy, which takes hours for a large database.
+
+Choose the limit, because a follower can be rebuilt and a full disk on the leader stops everything. Then watch two numbers: how much log the leader is holding back for each follower, and how full its disk is.
+
+The same question has a second answer if the leader *waits* for a follower before it says "done". If it waits for one named follower and that one is away, every write hangs. Wait for "any one of two", as the table above shows for PostgreSQL.
+
+**The question:** "what does the leader do for this follower while it is away, and for how long can it afford that?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>After a failover at night, the search page of a shop shows three products that give "not found" when you click them. A week later they are still there.</summary>
+
+*What did the old leader promise that the new one has never heard of?* Three products were created on the old leader in its last seconds. The search index heard of them, and the new leader didn't. The database lost three writes, and another system still holds what followed from them. The same goes for caches, for mails and for every service that listens to changes. After a failover, compare what left the database in the minute before it with what the new leader has. And build things that follow the database so that they can be filled again from it.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team reads the lag of its followers as "seconds since the last change was applied" and alarms at 60. The alarm rang every night between two and five, so it was set to 6 hours. Last Tuesday, a follower served pages that were five hours old all afternoon.</summary>
+
+*How is "behind" measured?* By a number that can't tell "nothing was written" from "nothing arrives". The team cured the false alarms by making the alarm deaf, and the real fault fitted under the new limit. Let the leader write a heartbeat row every second. Then a quiet night shows a lag of a second or two, the alarm can go back to 60 seconds, and Tuesday afternoon would have rung after one minute.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A database waits for its one follower before it confirms a write, "so that nothing is ever lost". On Thursday the follower's disk broke, and the shop stood still for 50 minutes although the leader was healthy.</summary>
+
+*What does a follower that is away cost the leader?* Here, everything: the leader waited for a machine that could not answer. Two machines of which both must be up fail about twice as often as one. This is the sum from [Why Distributed](/distributed-systems/foundations/why-distributed/). Either add a second follower and wait for any one of the two. Or decide, and write it down, that the leader goes on alone after some seconds without its follower, and that a crash of the leader in that time loses confirmed writes. Both are honest. To wait for ever for one machine helps nobody.
 
 </details>
 

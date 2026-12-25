@@ -72,6 +72,8 @@ Replicas that missed a write need to catch up. Three mechanisms do it:
 - **Anti-entropy.** A background process compares replicas and copies what is missing. Hash trees (Merkle trees), which summarise a large data set as a small tree of checksums, let two replicas find their differences without sending all the data.
 - **Hinted handoff.** If a replica is down, another node keeps the write for it and passes it on when the replica returns.
 
+All three assume that a replica which was away still has what it had before. A machine that comes back with an empty disk is [another matter](#does-a-machine-that-comes-back-still-know-what-it-confirmed).
+
 ### Step 7: Concurrent writes still conflict
 
 Two clients write the same key at the *same* time. Both ask, both hear "version 1", and both store a version 2. Asking first does not help here, because neither could know of the other. The system must either detect the conflict with [vector clocks](/distributed-systems/time/vector-clocks/) and keep both versions, or choose one of them by some fixed rule and silently drop the other. One such rule is the later timestamp, with the [clock problems](/distributed-systems/time/physical-clocks/) that brings. A rule without a clock is the writer's name: a version is the pair of number and name, and between two equal numbers the name decides. Whatever the rule is, *every replica must apply the same one*. Otherwise some replicas keep one of the two values and some the other, both under the number 2, and nothing ever brings them together.
@@ -92,7 +94,7 @@ That is the history that goes [back in time](/distributed-systems/replication/co
 
 The cure is one more step. **A read writes back.** Before Ann gets her answer, the newest value is stored on W replicas. Then it does not matter any more what happened to the writer. The new value is on two of three, and Bob cannot miss it. Read repair does the same work, but many stores do it later, in the background. It has to happen *before* the answer.
 
-One hole is left, and it is easy to overlook. Messages can be late. Ann sets the price to 29, and Bob sets it to 35 a little later:
+**The second hole: a message that is late.** It is easy to overlook.  Ann sets the price to 29, and Bob sets it to 35 a little later:
 
 ```text
                              replica 1    replica 2    replica 3
@@ -105,7 +107,7 @@ Both writes were confirmed by two replicas. The next reader asks 1 and 3, finds 
 
 These are the three rules: a write asks first, a read writes back, and a replica refuses what is older. "Older" must mean the same to everybody, so equal numbers are decided by the writer's name, as in Step 7. With all of this, a single value on many machines behaves exactly like one copy. No leader, no election, and it goes on working as long as a majority is alive.
 
-We let 2,000 random runs go through the checker from the page about consistency models, with messages that sometimes get stuck. Without the last two rules, 112 were not linearizable. With the write-back alone it was even 1,189, because now the readers send late messages, too. With all three rules, it was none. Then we added a second writer who picks the same number at the same moment. With the number alone, 45 of 1,000 runs were not like one copy. With number and name, it was none again. [The program is below](#take-it-further).
+We let 2,000 random runs go through the checker from the page about consistency models, with messages that sometimes get stuck. Without the last two rules, 112 were not linearizable. With the write-back alone it was even 1,189, because now the readers send late messages, too. With all three rules, it was none. Then we added a second writer who picks the same number at the same moment. With the number alone, 45 of 1,000 runs were not like one copy. With number and name, it was none again. [The program for the 2,000 runs is below](#take-it-further), in a box of its own. It has one writer. The second writer is not in it.
 
 One more warning. A **sloppy quorum** accepts writes on stand-in machines when the real homes of the key are not reachable. That keeps writes possible, and it breaks the counting with the stones, because some of them now lie somewhere else.
 
@@ -688,6 +690,176 @@ Replica b is dead and e needs a minute, and the reader notices neither of them. 
 | `QUORUM` for writes and reads | The rule of this page | What a user reads back |
 | `LOCAL_QUORUM` | A majority in this data center only. Fast, and the other data center may be behind | The usual choice with several data centers |
 | `INSERT … IF NOT EXISTS` | Real agreement among the replicas (Paxos), several trips over the network | The few writes that depend on a read |
+
+## Pitfalls at work
+
+The steps above count stones: R + W > N, and every read meets every confirmed write. The counting assumes three things that are never said aloud: a machine remembers what it confirmed, machines fail one at a time, and "failed" means "didn't happen". This section takes them one by one. Each heading is a question that somebody with experience asks of a store with quorums. Ask it of your own first. Then read what it finds.
+
+### Does a machine that comes back still know what it confirmed?
+
+**It shows itself like this.** A machine's disk broke on Tuesday. It got a new one and was started again under its old name. Since then, a few customers a day see an address that they changed last week in its old form, and after a reload it is right.
+
+"Confirmed by W" means that W machines *have* the write. A machine with a new disk has nothing. If it answers reads at once, it counts as one of the R, and it brings an empty hand.
+
+```python
+# This one stands alone.
+from itertools import combinations
+
+
+def old_reads(copy_first: bool) -> tuple[int, int]:
+    """N = 3, W = R = 2. A write is confirmed by two. Then one of the two
+    gets a new, empty disk, comes back under its old name and answers."""
+    bad = total = 0
+    for wrote in combinations(range(3), 2):
+        for lost in wrote:
+            replicas = [(1, "old")] * 3
+            for i in wrote:
+                replicas[i] = (2, "new")
+            replicas[lost] = (0, "")
+            if copy_first:  # ask R others before the first answer
+                replicas[lost] = max(replicas[i] for i in range(3) if i != lost)
+            for asked in combinations(range(3), 2):
+                total += 1
+                bad += max(replicas[i] for i in asked)[1] != "new"
+    return bad, total
+
+
+if __name__ == "__main__":
+    for copy_first in (False, True):
+        bad, total = old_reads(copy_first)
+        name = "copies first" if copy_first else "answers at once"
+        print(f"the empty machine {name:16} {bad} of {total} reads are old")
+```
+
+```text
+the empty machine answers at once  6 of 18 reads are old
+the empty machine copies first     0 of 18 reads are old
+```
+
+The write was on two of three. After the new disk, it is on one of three, and a read of the other two can't find it. R + W > N was true all the time. It counts machines that confirmed, and one of them has forgotten.
+
+**What to do.** A machine that has lost its disk comes back as a *new* machine. It takes no part in reads until it has copied everything from the others, with a read that asks R of them for each key. Stores with quorums have a command for exactly this, and it is not the same as "start". And replace one machine at a time. If a second one loses its disk before the first has finished copying, a write that was confirmed by those two is gone for good.
+
+The same holds for a machine that is restored from last week's backup. It remembers something, and not what it confirmed since.
+
+**The question:** "is this machine coming back with everything that it ever said yes to?"
+
+### Which machines fail together?
+
+**It shows itself like this.** Seven machines, and any three may fail: that was the plan. Then the power of one room failed, the store stopped, and after the repair some orders of the last minutes were gone.
+
+The counting treats machines as if each failed by itself. They don't. Machines in one room share the power and the cooling. Machines in one rack share a switch. Machines with the same software get the same update on the same afternoon. So count the *groups* that fail together.
+
+```python
+# This one stands alone.
+def one_room_burns(rooms: list[int]) -> tuple[int, str, str]:
+    """Machines stand in rooms. A write needs W of them, a majority."""
+    n = sum(rooms)
+    w = n // 2 + 1
+    goes_on = "yes" if n - max(rooms) >= w else "no"
+    write_lost = "yes" if max(rooms) >= w else "no"
+    return w, goes_on, write_lost
+
+
+if __name__ == "__main__":
+    print("machines in rooms   W   goes on after a fire   a confirmed write")
+    print("                        in any one room        can burn with it")
+    for rooms in ([3], [2, 1], [1, 1, 1], [3, 2], [2, 2, 1], [4, 3], [3, 2, 2]):
+        w, goes_on, write_lost = one_room_burns(rooms)
+        layout = " + ".join(map(str, rooms))
+        print(f"{layout:19} {w}   {goes_on:22} {write_lost}")
+```
+
+```text
+machines in rooms   W   goes on after a fire   a confirmed write
+                        in any one room        can burn with it
+3                   2   no                     yes
+2 + 1               2   no                     yes
+1 + 1 + 1           2   yes                    no
+3 + 2               3   no                     yes
+2 + 2 + 1           3   yes                    no
+4 + 3               4   no                     yes
+3 + 2 + 2           4   yes                    no
+```
+
+Two things in this table are worth remembering.
+
+- **Two rooms never work.** One of them holds at least half of the machines, and when it burns, no majority is left. It takes three places. The third one may be small.
+- **The last column is the worse one.** If one room holds W machines, a write can be confirmed by that room alone. It will be, because the machines next to the writer answer first. Then the room burns with the only copies of a write that a customer was told is safe. With 3 + 2 + 2 and W = 4, every confirmed write lies in at least two rooms.
+
+**What to do.** Draw the machines in the groups that fail together: rooms, racks, zones of a cloud, and also "all that get an update at once". Then check both columns for your N and W. Tell the store about the groups. Most have a setting for it, so that the copies of each key are spread over them. And roll out an update to one group, wait, and then to the next.
+
+**The question:** "what is the largest group of machines that one event can take, and are W machines left without it?"
+
+### What does my program do after "failed"?
+
+**It shows itself like this.** Ann changes her address, and the app says "could not be saved". She shrugs and phones the office instead. Two days later, her account shows the new address after all. For a while it had shown the old one or the new one, depending on the moment.
+
+The page says that a failed write may have happened. Here is what that looks like from outside.
+
+```python
+# This one stands alone.
+Replica = tuple[int, str]  # (version, value)
+
+
+def read(replicas: list[Replica], asked: tuple[int, int]) -> str:
+    newest = max(replicas[i] for i in asked)
+    for i in asked:
+        replicas[i] = newest  # a read writes back
+    return newest[1]
+
+
+if __name__ == "__main__":
+    replicas: list[Replica] = [(1, "Hill Road 5")] * 3
+    # Ann saves a new address with W = 2. Only replica 0 gets it in time.
+    replicas[0] = (2, "New Street 9")
+    print('Ann is told: "not saved"')
+    print("a read of replicas 1 and 2:", read(replicas, (1, 2)))
+    print("a read of replicas 0 and 1:", read(replicas, (0, 1)))
+    print("a read of replicas 1 and 2:", read(replicas, (1, 2)))
+```
+
+```text
+Ann is told: "not saved"
+a read of replicas 1 and 2: Hill Road 5
+a read of replicas 0 and 1: New Street 9
+a read of replicas 1 and 2: New Street 9
+```
+
+One replica had the write. The first read didn't ask it. The second did, saw a newer version and wrote it back, as a careful read should. From then on it is everywhere. Nobody decided that. Which reader came by decided it.
+
+**What to do.** Treat "failed" as "[I don't know](/distributed-systems/foundations/partial-failure/)", and finish the write one way or the other.
+
+- **To make it happen:** send the same write again, with the same version, until W have confirmed. A replica that has it already just says yes.
+- **To take it back:** write the *old* value again as a new, higher version. A write can't be removed. It can only be beaten by a later one.
+- **On the screen:** never "not saved". Say "we can't tell yet", and show the result when you know.
+
+**The question:** "after this error, on how many machines can the write be, and who brings it to none or to all?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A store with N = 3 runs in two data centers, two machines in the first and one in the second, "so that we survive the loss of a data center". The first one loses its power. The store refuses all writes.</summary>
+
+*Which machines fail together?* Two of three, and W = 2. The one machine that is left is not a majority, so it refuses, and it is right to. Had the *second* data center failed, nobody would have noticed. So this layout survives the loss of the smaller room only. Two places can't do better, however the machines are spread. A third place with one machine does it: 1 + 1 + 1.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>To save time, a team replaces the old disks of its three machines over one weekend: stop a machine, put in the new disk, start it, go on to the next. On Monday, most of the data is gone.</summary>
+
+*Does a machine that comes back still know what it confirmed?* None of them did. Each machine came back empty and was counted as healthy. When the second one was emptied, every write that was held by the first two alone was gone. The third round took everything else that had not been copied back in the hours between. Read repair fills an empty machine only with what somebody happens to read, and the comparing in the background takes days for a large store. Replace one machine, let it copy everything, check that it has finished, and only then touch the next.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A shop writes the stock of an article with W = 2 of 3. During a bad hour for the network, many writes time out, and the program shows "please try again". Customers press the button again. Afterward the stock of several articles is lower than the orders explain.</summary>
+
+*What does my program do after "failed"?* It lets a person repeat a write that may have happened. And "take one from the stock" is a write that depends on what was there before, so the repeat takes a second one. Two things are wrong, and each has its own page. A repeat needs a [key](/distributed-systems/foundations/retries-and-idempotency/), so that it is recognized. And counting down is a decision that quorums alone can't make, as [Step 9](#step-9-where-quorums-end) says.
+
+</details>
 
 ## Where it shows up
 

@@ -250,7 +250,7 @@ And the last line: one username, two owners, and both contracts are satisfied. R
 
 Each exercise has its result in brackets. The solutions are below.
 
-1. **Think ahead.** Trying all orders is hopeless with more than ten operations. Write a search that builds the order one operation at a time, and tries as the next one only operations that start *no later* than the earliest end among the remaining ones. This is the idea of Wing and Gong, behind real checkers. (The same verdict as brute force on 3,000 random histories, and 200 operations take a blink, with an old read among them or without)
+1. **Think ahead.** Trying all orders is hopeless with more than ten operations. Write a search that builds the order one operation at a time, and tries as the next one only operations that start *no later* than the earliest end among the remaining ones. This is the idea of Wing and Gong, behind real checkers. If your search hangs on a history that is not linearizable, let it remember where it has failed before: which operations were placed, and what the value was at that point. (The same verdict as brute force on 3,000 random histories, and 200 operations take a blink, with an old read among them or without)
 2. **Writes without an answer.** A sends a write and never hears back. It may take effect at any later time, or never. Set its end to `float("inf")`, a number larger than every other, and try both. Can A look and see the old value, and B see the new one later? (Yes, that is possible. The new one first and the old one later is not)
 3. **Catch a real system.** Let three threads write and read a value that is protected by a lock, and record what they see. Then replace it with two copies, where the second one gets every write 5 ms later and each read picks one of them. (The first is never caught, the second almost always)
 
@@ -622,6 +622,196 @@ Both looked, and both saw a free name. It does no harm, because nobody trusts th
 
 When you review somebody's code, look for reads of the first kind whose result decides something.
 
+## Pitfalls at work
+
+The steps above teach the contracts, and how to choose one for an operation. This section is about the places where a contract that you chose is quietly not the one that you get. Each heading is a question that somebody with experience asks when a read can be old. Ask it of your own system first. Then read what it finds.
+
+### Can a message arrive before the data that it speaks of?
+
+**It shows itself like this.** A shop saves an order and puts a message on a queue: "pack order 17". A job takes the message and loads the order. About one message in five fails with "no such order". Run by hand a minute later, each of them works.
+
+The save went to the leader. The job reads from a follower, because "reads go to followers". And the message needs two milliseconds, while the copy to the follower needs three, or thirty. Step 4 has the promise "read your writes" for one client's session. But here the writer and the reader are two different programs, and no session connects them, unless you make one.
+
+```python
+# This one stands alone.
+import random
+
+
+def job_finds_order(way: str, rng: random.Random) -> tuple[bool, bool]:
+    """An order is saved on the leader. A message tells a job to pack it."""
+    lags = rng.choices([3, 8, 30, 400], weights=[60, 30, 8, 2])
+    on_follower_at = lags[0]  # ms after the save; mostly a few
+    job_reads_at = rng.randint(2, 30)  # the message is quick
+    if way == "read once":
+        return job_reads_at >= on_follower_at, False
+    if way == "three tries, 20 ms apart":
+        tries = [job_reads_at + 20 * n for n in range(3)]
+        return any(t >= on_follower_at for t in tries), False
+    # The message carries the position of the save. The job waits until the
+    # follower has reached it, at most 100 ms, and then asks the leader.
+    asks_leader = on_follower_at - job_reads_at > 100
+    return True, asks_leader
+
+
+if __name__ == "__main__":
+    ways = "read once", "three tries, 20 ms apart", "wait for the position"
+    for way in ways:
+        rng = random.Random(1)
+        runs = [job_finds_order(way, rng) for _ in range(1000)]
+        missing = sum(not found for found, _ in runs)
+        leader = sum(asked for _, asked in runs)
+        print(f"{way:25} {missing:3} of 1,000 not found,",
+              f"{leader:3} ask the leader")
+```
+
+```text
+read once                 186 of 1,000 not found,   0 ask the leader
+three tries, 20 ms apart   17 of 1,000 not found,   0 ask the leader
+wait for the position       0 of 1,000 not found,  17 ask the leader
+```
+
+Trying again helps a lot, and here is why it is right: **on a follower, "not found" is not an answer. It means "not yet, or never", and the follower can't tell which.** The 17 that still fail are the follower's slow moments. They come on your busiest day.
+
+The third way makes the session by hand. The leader's answer to the save says at which position of its log the save stands. The message carries that number. The job asks the follower: "have you reached this position?" It waits until the follower has, and after 100 ms it asks the leader instead. Nothing is missing, and 17 reads of 1,000 cost the leader something.
+
+**What to do.** Whenever one program tells another about data, by a message, a web address in a mail or a redirect in the browser, ask which copy the other one will read. Then choose one:
+
+- Send the data along in the message, and not only its number. Then there is nothing to read.
+- Send the position along, and wait for it.
+- Read from the leader after a "not found" on a follower.
+
+And never drop a message because a follower said "not found".
+
+**The question:** "who learns of this write through another channel than the database, and how fast is that channel?"
+
+### Through how many copies does an answer pass before a person sees it?
+
+**It shows itself like this.** "We set the cache to five minutes. Why did the old price stay on the site for six?"
+
+A contract is chosen for one store. A person's read passes through several: the database's follower, a cache, the servers at the edge of the network that keep copies of pages, the app's own memory. Each one looks at the one below it from time to time.
+
+```python
+# This one stands alone.
+import random
+
+
+def seen_after(layers: dict[str, int], rng: random.Random) -> float:
+    """Seconds until a person sees a price that has changed in the database."""
+    t = 0.0
+    for refresh_every in layers.values():
+        t += rng.uniform(0, refresh_every)  # this layer's next look below
+    return t
+
+
+if __name__ == "__main__":
+    layers = {"cache": 300, "edge servers": 60, "the app's own memory": 30}
+    rng = random.Random(1)
+    waits = sorted(seen_after(layers, rng) for _ in range(10_000))
+    print(f"the largest single number:  {max(layers.values())} s")
+    print(f"half of the readers wait:   {waits[5000]:.0f} s or more")
+    print(f"one in a hundred waits:     {waits[9900]:.0f} s or more")
+    print(f"the worst case is the sum:  {sum(layers.values())} s")
+```
+
+```text
+the largest single number:  300 s
+half of the readers wait:   196 s or more
+one in a hundred waits:     358 s or more
+the worst case is the sum:  390 s
+```
+
+The times add up. Nobody chose 390 seconds, and it is written in no setting. Each layer was added by somebody who knew only their own number.
+
+**What to do.** Draw the path of one read, from the database to the eye, and write the number next to each copy. The sum is your contract, and that sum goes into the promise that you make to the business. If it is too large, don't shorten all numbers a little. Take a layer out, or let a change push the news upward: the database write deletes the cache entry, and the cache tells the edge servers.
+
+**The question:** "which copies lie between the write and the eye, and what is the sum of their delays?"
+
+### Has any test of mine ever seen an old answer?
+
+**It shows itself like this.** All tests pass. In production, one sign-up in a few hundred ends with an error page, and the user has an account all the same.
+
+On your laptop and in the test run there is one database, and one copy can't be old. Every pitfall of this page is invisible there. So give your tests a store that is behind on purpose.
+
+```python
+# This one stands alone.
+class OneCopy:
+    def __init__(self) -> None:
+        self.log: list[tuple[str, dict]] = []
+
+    def write(self, key: str, value: dict) -> None:
+        self.log.append((key, value))
+
+    def read(self, key: str) -> dict | None:
+        return dict(self.log).get(key)
+
+
+class OneWriteBehind(OneCopy):
+    """For tests. It answers every read as a follower that lags would."""
+
+    def read(self, key: str) -> dict | None:
+        return dict(self.log[:-1]).get(key)
+
+
+def sign_up_v1(store: OneCopy, name: str) -> str:
+    store.write(f"user:{name}", {"name": name, "plan": "free"})
+    user = store.read(f"user:{name}")  # reads back what it has just written
+    return f"welcome, {user['name']}"
+
+
+def sign_up_v2(store: OneCopy, name: str) -> str:
+    user = {"name": name, "plan": "free"}
+    store.write(f"user:{name}", user)
+    return f"welcome, {user['name']}"  # uses what it has in its hand
+
+
+if __name__ == "__main__":
+    for sign_up in (sign_up_v1, sign_up_v2):
+        for store in (OneCopy(), OneWriteBehind()):
+            try:
+                result = sign_up(store, "ann")
+            except TypeError as error:
+                result = f"TypeError: {error}"
+            print(f"{sign_up.__name__[8:]}, {type(store).__name__:14}", result)
+```
+
+```text
+v1, OneCopy        welcome, ann
+v1, OneWriteBehind TypeError: 'NoneType' object is not subscriptable
+v2, OneCopy        welcome, ann
+v2, OneWriteBehind welcome, ann
+```
+
+`OneWriteBehind` is a few lines, and it is a legal follower: for a moment, every follower looks just like this. With it, the first version (`v1` in the output) fails in every run, and not in one of a few hundred. The repair, `sign_up_v2`, uses the value that it has in its hand. It doesn't ask a copy for something that it just wrote itself.
+
+**What to do.** Keep such a store next to your tests, and run the tests of everything that reads through followers or caches against it. What fails there is a place where your code assumes the strongest contract without having asked for it.
+
+**The question:** "if every read in this function came one write too early, which line would break?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A user asks for a new password. The service saves a token and sends a mail with a link. Users who click within a second or two sometimes see "this link is not valid", and when they click again it works.</summary>
+
+*Can a message arrive before the data that it speaks of?* The mail is the message, and a quick user is faster than a slow follower. The page that checks the link reads the token from a follower and says "not valid" when it finds nothing. "Not found" on a follower is not an answer. Read tokens from the leader. They are rare, and somebody acts on them at once. Or put what is needed into the link itself, signed, so that there is nothing to look up.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>An account is closed for abuse at 14:00. The database is read with the strongest contract. The user goes on posting until 14:07.</summary>
+
+*Through how many copies does an answer pass?* The database was not asked. Each web server keeps "may this user post?" in its own memory for five minutes, and a cache in front holds it for two more. For this one field, an old answer is expensive, and [Step 5](#step-5-choose-for-each-operation) says to choose for each operation. Either the check for posting goes to the database every time. Or closing an account sends a message that removes the entry from every copy, with the seven minutes as the worst case if that message is lost.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A job gets "invoice 88 was paid" and sets the order to "paid" if the invoice it reads says so. A few orders a week stay "open" for ever, although their invoices are paid.</summary>
+
+The message was faster than the copy, and the job read the invoice from a follower that still said "open". This time the read did not fail. It gave an old value, the job believed it, did nothing, and removed the message. That is worse than "not found", because nothing looks wrong. The message itself says that the invoice was paid. So trust the message, or wait for the position that it carries. And `OneWriteBehind` in a test of this job would have shown it on the first day.
+
+</details>
+
 ## Where it shows up
 
 - **etcd** and **Google Spanner** offer linearizable operations by default.
@@ -642,7 +832,7 @@ When you review somebody's code, look for reads of the first kind whose result d
 - **"Strong consistency" is not a defined term.** Vendors use it for several different models. Ask which one, and ask what happens during a network partition.
 - **Linearizability costs latency.** Before a replica may answer, it has to be sure that nothing newer exists. Usually that means a trip to a majority of the replicas, or to the one machine that decides.
 - **Weak models push work to you.** With eventual consistency the application must cope with stale reads and conflicting writes. That is real engineering effort, often underestimated.
-- **Checking is expensive.** The brute-force search above grows factorially. Real checkers handle thousands of operations with clever pruning, and for the general problem nobody knows a way that is always fast. (In the language of theory, it is NP-complete.)
+- **Checking is expensive.** The brute-force search above tries every order, and ten operations already have 3,628,800 of them. Real checkers handle thousands of operations by giving up early on orders that can't work, and for the general problem nobody knows a way that is always fast.
 
 ## Check yourself
 
