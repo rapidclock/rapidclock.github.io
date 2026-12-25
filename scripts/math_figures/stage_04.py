@@ -665,3 +665,329 @@ def _():
     ax.label(6400, time(6400), "measured: 1,139", "done", 13, anchor="end", dx=-12, dy=-2, bold=True)
     ax.label(6550, 110, "the power law from the first two points: 417", "warn", 12.5, anchor="end")
     return f
+
+
+# -- 4.7 log scales -------------------------------------------------------------
+
+# Cost of sequencing one human genome in dollars: (year, month, cost). National Human Genome
+# Research Institute, "DNA Sequencing Costs: Data", table of May 2022.
+_GENOME = (
+    (2001, 9, 95263072), (2002, 3, 70175437), (2002, 9, 61448422), (2003, 3, 53751684), (2003, 10, 40157554), (2004, 1, 28780376),
+    (2004, 4, 20442576), (2004, 7, 19934346), (2004, 10, 18519312), (2005, 1, 17534970), (2005, 4, 16159699), (2005, 7, 16180224),
+    (2005, 10, 13801124), (2006, 1, 12585659), (2006, 4, 11732535), (2006, 7, 11455315), (2006, 10, 10474556), (2007, 1, 9408739),
+    (2007, 4, 9047003), (2007, 7, 8927342), (2007, 10, 7147571), (2008, 1, 3063820), (2008, 4, 1352982), (2008, 7, 752080), (2008, 10, 342502),
+    (2009, 1, 232735), (2009, 4, 154714), (2009, 7, 108065), (2009, 10, 70333), (2010, 1, 46774), (2010, 4, 31512), (2010, 7, 31125),
+    (2010, 10, 29092), (2011, 1, 20963), (2011, 4, 16712), (2011, 7, 10497), (2011, 10, 7743), (2012, 1, 7666), (2012, 4, 5901), (2012, 7, 5985),
+    (2012, 10, 6618), (2013, 1, 5671), (2013, 4, 5550), (2013, 7, 5550), (2013, 10, 5096), (2014, 1, 4008), (2014, 4, 4920), (2014, 7, 4905),
+    (2014, 10, 5731), (2015, 1, 3970), (2015, 4, 4211), (2015, 7, 1363), (2015, 10, 1245), (2016, 5, 1176), (2016, 8, 1508), (2016, 11, 1356),
+    (2017, 2, 1015), (2017, 5, 1333), (2017, 8, 1134), (2017, 11, 1844), (2018, 2, 1232), (2018, 5, 1463), (2018, 8, 1467), (2018, 11, 1392),
+    (2019, 2, 993), (2019, 5, 606), (2019, 8, 942), (2019, 11, 695), (2020, 2, 645), (2020, 5, 702), (2020, 8, 689), (2020, 11, 512), (2021, 2, 851),
+    (2021, 5, 454), (2021, 8, 562), (2021, 11, 552), (2022, 2, 525), (2022, 5, 525),
+)
+
+# Men's world records in running as listed at the end of 2026: (metres, seconds).
+_RECORDS = ((100, 9.58), (200, 19.19), (400, 43.03), (800, 100.91), (1500, 206.0), (5000, 755.36), (10000, 1571.0), (21097.5, 3411.0), (42195, 7170.0))
+_RECORD_P = math.log(7170 / 206) / math.log(42195 / 1500)
+
+# People counted by the census of the United States, in millions, every ten years from 1790.
+_CENSUS = (3.929, 5.308, 7.240, 9.638, 12.866, 17.069, 23.192, 31.443, 38.558, 50.189, 62.980, 76.212, 92.228, 106.022, 123.203, 132.165, 151.326, 179.323, 203.212, 226.546, 248.710, 281.422, 308.746, 331.449)
+
+
+def year(v: float) -> str:
+    return str(int(round(v)))
+
+
+def _when(y: int, m: int) -> float:
+    return y + (m - 1) / 12
+
+
+def _logaxis(f, ax, axis, marks, minor=(), grid=False):
+    """Ticks and labels of a log axis. The Axes holds log10 of the values along that axis."""
+    for value in minor:
+        v = math.log10(value)
+        if axis == "y":
+            if grid:
+                f.line(ax.x, ax.Y(v), ax.x + ax.w, ax.Y(v), "muted", 0.35)
+            f.line(ax.ax_x - 2, ax.Y(v), ax.ax_x + 2, ax.Y(v), "ink", 0.8)
+        else:
+            if grid:
+                f.line(ax.X(v), ax.y, ax.X(v), ax.y + ax.h, "muted", 0.35)
+            f.line(ax.X(v), ax.ax_y - 2, ax.X(v), ax.ax_y + 2, "ink", 0.8)
+    for value, label in marks:
+        v = math.log10(value)
+        if axis == "y":
+            f.line(ax.ax_x - 4, ax.Y(v), ax.ax_x + 4, ax.Y(v), "ink", 1)
+            f.text(ax.ax_x - 9, ax.Y(v), label, "muted", 11, "end")
+        else:
+            f.line(ax.X(v), ax.ax_y - 4, ax.X(v), ax.ax_y + 4, "ink", 1)
+            f.text(ax.X(v), ax.ax_y + 15, label, "muted", 11)
+
+
+def _minor(lo: int, hi: int):
+    """The values 2, 3, ..., 9 of every decade from 10^lo up to 10^hi."""
+    return [k * 10.0**d for d in range(lo, hi) for k in range(2, 10)]
+
+
+@figure("logs-genome-plain")
+def _():
+    f = Fig(660, 320, "The cost of sequencing one human genome in millions of dollars against the year, on an ordinary axis from 0 to 100 million. The curve starts at 95 million in 2001, falls steeply to about 18 million by late 2004 and to 3 million in January 2008. From 2009 to 2022 every point lies on the horizontal axis and nothing can be read.")
+    ax = Axes(f, (70, 34, 540, 236), (2001, 2023), (0, 100), grid=(0, 20), ticks=(5, 20), xname="", yname="", fmt=year)
+    f.text(82, 18, "cost of one genome in millions of dollars", "ink", 12.5, "start")
+    f.text(610, 306, "year", "ink", 12.5, "end")
+    f.poly([(ax.X(_when(y, m)), ax.Y(c / 1e6)) for y, m, c in _GENOME], "path", None, 2.2)
+    for y, m, c in _GENOME:
+        f.dot(ax.X(_when(y, m)), ax.Y(c / 1e6), "path", 2.3)
+    ax.label(2001.67, 95.26, "September 2001: 95 million", "path", 12.5, anchor="start", dx=10, bold=True)
+    ax.label(2008, 3.06, "January 2008: 3 million", "ink", 12.5, anchor="start", dx=4, dy=-18)
+    ax.label(2015.5, 30, "from 2009 on, every point lies on the axis", "warn", 12.5, bold=True)
+    return f
+
+
+def _genome_log(rates: bool, alt: str) -> Fig:
+    f = Fig(660, 360, alt)
+    ax = Axes(f, (92, 34, 518, 272), (2001, 2023), (2, 8.3), grid=(0, 1), ticks=(5, 0), xname="", yname="", fmt=year)
+    f.text(104, 18, "cost of one genome in dollars, on a log axis", "ink", 12.5, "start")
+    f.text(610, 346, "year", "ink", 12.5, "end")
+    _logaxis(f, ax, "y", ((100, "100"), (1e3, "1,000"), (1e4, "10,000"), (1e5, "100,000"), (1e6, "1 million"), (1e7, "10 million"), (1e8, "100 million")), minor=_minor(2, 8))
+    pts = [(_when(y, m), math.log10(c)) for y, m, c in _GENOME]
+    if rates:
+        t0, v0 = pts[0]
+        ax.seg(t0, v0, 2022.4, v0 - (2022.4 - t0) * math.log10(2) / 2, "compare", 1.6, dash=True)
+        ax.label(2022.4, 7.15, "a cost that halves every 2 years, for comparison", "compare", 12, anchor="end")
+        for (ya, ma), (yb, mb) in (((2001, 9), (2007, 10)), ((2007, 10), (2010, 1)), ((2015, 10), (2022, 5))):
+            a = next(p for p, (y, m, _) in zip(pts, _GENOME) if (y, m) == (ya, ma))
+            b = next(p for p, (y, m, _) in zip(pts, _GENOME) if (y, m) == (yb, mb))
+            ax.seg(a[0], a[1], b[0], b[1], "done", 5)
+        ax.label(2004.4, 7.75, "halves every 1.6 years", "done", 12.5, anchor="start", bold=True)
+        ax.label(2010.3, 5.25, "halves every 3.7 months", "done", 12.5, anchor="start", bold=True)
+        ax.label(2019, 3.42, "halves every 5.3 years", "done", 12.5, bold=True)
+    f.poly([(ax.X(t), ax.Y(v)) for t, v in pts], "path", None, 1.6)
+    for t, v in pts:
+        f.dot(ax.X(t), ax.Y(v), "path", 2.3)
+    if not rates:
+        ax.label(2001.67, 7.979, "September 2001: 95 million", "path", 12.5, anchor="start", dx=16, dy=-10, bold=True)
+        ax.label(2008, 6.486, "January 2008: 3 million", "ink", 12.5, anchor="start", dx=12)
+        ax.label(2022.33, 2.72, "May 2022: 525", "path", 12.5, anchor="end", dx=4, dy=18, bold=True)
+    return f
+
+
+@figure("logs-genome-log")
+def _():
+    return _genome_log(False, "The same costs with a log axis for the cost: the marks 100, 1,000, 10,000 and so on up to 100 million are equally spaced. Every one of the 78 points can now be read. The points fall gently from 95 million in 2001 to 7 million in late 2007, plunge to about 8,000 by late 2011, and then fall slowly to 525 in May 2022.")
+
+
+@figure("logs-genome-rates")
+def _():
+    return _genome_log(True, "The costs on the log axis again, with three straight stretches marked. From September 2001 to October 2007 the cost halves every 1.6 years. From October 2007 to January 2010 the line is much steeper and the cost halves every 3.7 months. From October 2015 to May 2022 the line is nearly flat and the cost halves every 5.3 years. A dashed line for a cost that halves every 2 years starts at the first point and ends near 74,000 in 2022, far above the data.")
+
+
+@figure("logs-ruler")
+def _():
+    f = Fig(660, 236, "Two axes carry the same seven numbers 1, 2, 5, 10, 20, 50 and 100. On the plain axis from 0 to 100, the numbers 1, 2 and 5 crowd together at the left end and equal steps add 20. On the log axis from 1 to 100 the seven numbers are spread out: the step from 1 to 2 is as long as the step from 10 to 20, and the step from 1 to 10 is as long as the step from 10 to 100.")
+    x0, w = 60, 540
+    f.text(x0, 22, "plain axis: equal steps add the same amount", "ink", 13, "start", bold=True)
+    f.line(x0, 62, x0 + w + 12, 62, "ink", 1.5, arrow=True)
+    for v in range(0, 101, 20):
+        f.line(x0 + v * w / 100, 58, x0 + v * w / 100, 66, "ink", 1)
+        f.text(x0 + v * w / 100, 78, str(v), "muted", 11)
+    for v in (1, 2, 5, 10, 20, 50, 100):
+        f.dot(x0 + v * w / 100, 62, "path", 4)
+    f.text(x0 + 16, 44, "1, 2 and 5", "path", 12, "start")
+    f.brace(x0 + 20 * w / 100, x0 + 40 * w / 100, 62, "", "warn", below=False)
+    f.text(x0 + 30 * w / 100, 44, "+20", "warn", 12.5, bold=True)
+    f.brace(x0 + 60 * w / 100, x0 + 80 * w / 100, 62, "", "warn", below=False)
+    f.text(x0 + 70 * w / 100, 44, "+20", "warn", 12.5, bold=True)
+    f.text(x0, 116, "log axis: equal steps multiply by the same factor", "ink", 13, "start", bold=True)
+    X = lambda v: x0 + math.log10(v) * w / 2  # noqa: E731
+    f.line(x0, 160, x0 + w + 12, 160, "ink", 1.5, arrow=True)
+    for v in (1, 2, 5, 10, 20, 50, 100):
+        f.line(X(v), 156, X(v), 164, "ink", 1)
+        f.text(X(v), 176, str(v), "muted", 11)
+        f.dot(X(v), 160, "path", 4)
+    for a, b in ((1, 2), (10, 20)):
+        f.brace(X(a), X(b), 160, "", "warn", below=False)
+        f.text((X(a) + X(b)) / 2, 142, "×2", "warn", 12.5, bold=True)
+    for a, b in ((1, 10), (10, 100)):
+        f.brace(X(a) + 3, X(b) - 3, 192, "×10", "done", below=True)
+    return f
+
+
+@figure("logs-decade")
+def _():
+    f = Fig(660, 214, "One decade of a log axis, from 1,000 to 10,000, drawn large. Above each mark is its share of the way across: 2,000 sits at 0.30, 3,000 at 0.48, 4,000 at 0.60, 5,000 at 0.70, 6,000 at 0.78, 7,000 at 0.85, 8,000 at 0.90 and 9,000 at 0.95. The halfway point is 3,162, not 5,500. Two values are marked: 1,245 near the left end at 0.10 and 7,743 at 0.89.")
+    x0, w, y = 50, 560, 104
+    X = lambda v: x0 + math.log10(v / 1000) * w  # noqa: E731
+    f.text(x0, 24, "share of the way across the decade", "muted", 12, "start")
+    f.text(x0 + w / 2, 150, "value, in thousands", "muted", 12)
+    f.line(x0, y, x0 + w, y, "ink", 1.5)
+    shares = ("0", "0.30", "0.48", "0.60", "0.70", "0.78", "0.85", "0.90", "0.95", "1")
+    for k in range(1, 11):
+        f.line(X(k * 1000), y - 7, X(k * 1000), y + 7, "ink", 1.2)
+        f.text(X(k * 1000), y + 20, str(k), "ink", 12)
+        f.text(X(k * 1000), y - 20 - (13 if k in (7, 9) else 0), shares[k - 1], "muted", 11)
+    half = x0 + w / 2
+    f.line(half, y - 44, half, y + 7, "warn", 1.6, dash=True)
+    f.text(half, y - 56, "halfway is 3,162, not 5,500", "warn", 12.5, bold=True)
+    for v, label, anchor, dx in ((1245, "1,245 sits at 0.10", "start", -6), (7743, "7,743 sits at 0.89", "end", 6)):
+        f.dot(X(v), y, "done", 4.5)
+        f.line(X(v), y + 8, X(v), y + 64, "done", 1, dash=True)
+        f.text(X(v) + dx, y + 78, label, "done", 12.5, anchor, bold=True)
+    return f
+
+
+@figure("logs-records")
+def _():
+    f = Fig(660, 420, "A log-log plot of the men's world record time in seconds against the distance in metres, for nine distances from 100 metres to the marathon. Both axes have decades of the same length. The points look as if they lie on one straight line. A line is drawn through the 1500 metres and the marathon: it runs 1.449 decades across and rises 1.542 decades, so its slope is 1.064. Carried back as a dashed line, it passes above the points for 100, 200 and 400 metres.")
+    ax = Axes(f, (96, 40, 313.5, 341), (1.85, 4.7), (0.8, 3.9), grid=(1, 1), ticks=0, xname="", yname="")
+    _logaxis(f, ax, "x", ((100, "100 m"), (1000, "1 km"), (10000, "10 km")), minor=[v for v in _minor(1, 5) if 71 < v < 50000], grid=True)
+    _logaxis(f, ax, "y", ((10, "10 s"), (100, "100 s"), (1000, "1,000 s")), minor=[v for v in _minor(0, 4) if 6.4 < v < 7900], grid=True)
+    f.text(96, 18, "record time, log axis", "ink", 12.5, "start")
+    f.text(409, 410, "distance, log axis", "ink", 12.5, "end")
+    line = lambda u: math.log10(206) + _RECORD_P * (u - math.log10(1500))  # noqa: E731
+    ax.seg(2, line(2), math.log10(1500), math.log10(206), "path", 1.8, dash=True)
+    ax.seg(math.log10(1500), math.log10(206), math.log10(42195), math.log10(7170), "path", 2.6)
+    ax.seg(math.log10(1500), math.log10(206), math.log10(42195), math.log10(206), "warn", 1.2, dash=True)
+    ax.seg(math.log10(42195), math.log10(206), math.log10(42195), math.log10(7170), "warn", 1.2, dash=True)
+    ax.label(3.9, math.log10(206), "1.449 decades across", "warn", 12, dy=14)
+    ax.label(math.log10(42195), 3.05, "1.542", "warn", 12, anchor="end", dx=-6)
+    ax.label(math.log10(42195), 2.92, "up", "warn", 12, anchor="end", dx=-6)
+    for d, t in _RECORDS:
+        ax.dot(math.log10(d), math.log10(t), "done")
+    ax.label(2, math.log10(9.58), "100 m", "done", 12, anchor="start", dx=10, dy=8)
+    ax.label(math.log10(1500), math.log10(206), "1500 m", "done", 12, anchor="end", dx=-10, dy=-6)
+    ax.label(math.log10(42195), math.log10(7170), "marathon", "done", 12, anchor="end", dx=-10, dy=-8)
+    f.text(440, 60, "The records", "ink", 13, "start", bold=True)
+    rows = (("100 m", "9.58 s"), ("200 m", "19.19 s"), ("400 m", "43.03 s"), ("800 m", "1:40.91"), ("1500 m", "3:26.00"), ("5000 m", "12:35.36"), ("10,000 m", "26:11.00"), ("half marathon", "56:51"), ("marathon", "1:59:30"))
+    for i, (name, time) in enumerate(rows):
+        f.text(440, 86 + i * 22, name, "muted", 12.5, "start")
+        f.text(636, 86 + i * 22, time, "ink", 12.5, "end", mono=True)
+    f.text(440, 306, "slope of the line:", "path", 12.5, "start")
+    f.text(440, 326, "1.542 ÷ 1.449 = 1.064", "path", 13, "start", bold=True)
+    return f
+
+
+@figure("logs-three-papers")
+def _():
+    f = Fig(660, 262, "Three small plots of the same two curves: the power law y = 3 x squared and the exponential y = 1.5 times 2 to the x, for x from 1 to 8. On plain paper both curves bend upward. With a log axis for y only, the exponential is a straight line and the power law bends over. With log axes for both x and y, the power law is a straight line and the exponential bends upward.")
+    power = lambda x: 3 * x * x  # noqa: E731
+    expo = lambda x: 1.5 * 2**x  # noqa: E731
+    boxes = ((48, "plain paper", "both bend"), (263, "log axis for *y*", "the exponential is straight"), (478, "log axes for *x* and *y*", "the power law is straight"))
+    for i, (x, title, verdict) in enumerate(boxes):
+        f.text(x + 80, 22, title, "ink", 13, bold=True)
+        if i == 0:
+            ax = Axes(f, (x, 48, 160, 160), (0, 8.4), (0, 400), grid=0, ticks=0, xname="", yname="")
+            ax.plot(power, "path", 2.4, domain=(1, 8))
+            ax.plot(expo, "compare", 2.4, domain=(1, 8))
+            ax.label(8.3, 36, "power law", "path", 12, anchor="end")
+            ax.label(6.1, 330, "exponential", "compare", 12, anchor="end", dx=-6)
+        elif i == 1:
+            ax = Axes(f, (x, 48, 160, 160), (0, 8.4), (0, 2.7), grid=0, ticks=0, xname="", yname="")
+            ax.plot(lambda v: math.log10(power(v)), "path", 2.4, domain=(1, 8))
+            ax.plot(lambda v: math.log10(expo(v)), "compare", 2.4, domain=(1, 8))
+        else:
+            ax = Axes(f, (x, 48, 160, 160), (-0.06, 0.95), (0, 2.7), grid=0, ticks=0, xname="", yname="")
+            ax.plot(lambda u: math.log10(power(10**u)), "path", 2.4, domain=(0, math.log10(8)))
+            ax.plot(lambda u: math.log10(expo(10**u)), "compare", 2.4, domain=(0, math.log10(8)))
+        f.text(x + 80, 236, verdict, "ink", 12.5)
+    return f
+
+
+def _census(later: bool, alt: str) -> Fig:
+    line = lambda yr: math.log10(3.929) + (yr - 1790) * math.log10(31.443 / 3.929) / 70  # noqa: E731
+    if not later:
+        f = Fig(660, 366, alt)
+        ax = Axes(f, (80, 34, 530, 280), (1790, 1863), (math.log10(3), math.log10(42)), grid=(10, 0), ticks=(10, 0), xname="", yname="", fmt=year)
+        marks = [(v, str(v)) for v in (3, 4, 5, 6, 8, 10, 20, 30, 40)]
+        for v in (3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40):
+            f.line(ax.x, ax.Y(math.log10(v)), ax.x + ax.w, ax.Y(math.log10(v)), "muted", 0.6)
+        _logaxis(f, ax, "y", marks)
+        ax.seg(1790, line(1790), 1860, line(1860), "path", 2.4)
+        for i in range(8):
+            ax.dot(1790 + 10 * i, math.log10(_CENSUS[i]), "done")
+        f.text(92, 18, "people in millions, on a log axis", "ink", 12.5, "start")
+        f.text(610, 352, "year of the census", "ink", 12.5, "end")
+        return f
+    f = Fig(660, 380, alt)
+    ax = Axes(f, (80, 34, 530, 292), (1790, 2026), (math.log10(3), 3.72), grid=(0, 1), ticks=(50, 0), xname="", yname="", fmt=year)
+    _logaxis(f, ax, "y", ((10, "10"), (100, "100"), (1000, "1,000")), minor=[v for v in _minor(0, 4) if 3 < v < 5200])
+    ax.seg(1860, line(1860), 2020, line(2020), "warn", 2, dash=True)
+    ax.seg(1790, line(1790), 1860, line(1860), "path", 2.6)
+    for i, people in enumerate(_CENSUS):
+        ax.dot(1790 + 10 * i, math.log10(people), "done", size=13)
+    ax.dot(2020, line(2020), "warn", hollow=True)
+    ax.label(2020, line(2020), "the line carried on: 3,700 million", "warn", 12.5, anchor="end", dx=-12, bold=True)
+    ax.label(2020, math.log10(331.449), "counted in 2020: 331 million", "done", 12.5, anchor="end", dx=6, dy=58, bold=True)
+    ax.label(1838, line(1838), "the line through 1790 and 1860", "path", 12.5, anchor="start", dx=8, dy=18)
+    f.text(92, 18, "people in millions, on a log axis", "ink", 12.5, "start")
+    f.text(610, 366, "year of the census", "ink", 12.5, "end")
+    return f
+
+
+@figure("logs-census")
+def _():
+    return _census(False, "The people counted by the first eight censuses of the United States, 1790 to 1860, in millions on a log axis with marks at 3, 4, 5, 6, 8, 10, 20, 30 and 40. The eight points lie close to one straight line that starts just below 4 in 1790 and ends just above 30 in 1860.")
+
+
+@figure("logs-census-later")
+def _():
+    return _census(True, "All twenty-four censuses from 1790 to 2020 on a log axis from 3 million to 5,000 million. The line through 1790 and 1860 fits the first eight points. Carried on as a dashed line it reaches about 3,700 million in 2020. The points after 1860 fall further and further below it and reach 331 million in 2020.")
+
+
+@figure("logs-geiger")
+def _():
+    f = Fig(660, 356, "Counts per minute against time in minutes, on a log axis for the counts. The counts as measured start at 1,540 and bend: they flatten out towards a dashed level at 40, the background. With the background of 40 taken away, the points lie on a straight line from 1,500 at the start down to 7 at 20 minutes.")
+    ax = Axes(f, (80, 34, 530, 270), (0, 21), (0.6, 3.4), grid=(2, 1), ticks=(2, 0), xname="", yname="", fmt=year)
+    _logaxis(f, ax, "y", ((10, "10"), (100, "100"), (1000, "1,000")), minor=[v for v in _minor(0, 4) if 4 < v < 2500])
+    f.text(92, 18, "counts per minute, on a log axis", "ink", 12.5, "start")
+    f.text(610, 342, "minutes", "ink", 12.5, "end")
+    net = lambda t: 1500 * 2 ** (-t / 2.55)  # noqa: E731
+    ax.seg(0, math.log10(40), 20.6, math.log10(40), "muted", 1.4, dash=True)
+    ax.label(0.4, math.log10(40), "background: 40", "muted", 12, anchor="start", dy=13)
+    ax.plot(lambda t: math.log10(net(t) + 40), "warn", 2.2, domain=(0, 20.4))
+    ax.plot(lambda t: math.log10(net(t)), "done", 2.2, domain=(0, 20.4))
+    for t in (0, 2, 4, 6, 8, 10, 12, 14, 16, 20):
+        ax.dot(t, math.log10(round(net(t)) + 40), "warn")
+        ax.dot(t, math.log10(round(net(t))), "done")
+    ax.label(13, math.log10(net(13) + 40), "as counted: it bends", "warn", 12.5, anchor="start", dx=4, dy=-16, bold=True)
+    ax.label(9, math.log10(net(9)), "background taken away: straight", "done", 12.5, anchor="end", dx=-12, dy=14, bold=True)
+    return f
+
+
+@figure("logs-speed")
+def _():
+    f = Fig(660, 330, "The average speed of each world record in metres per second against the distance on a log axis. The speed is 10.4 for 100 and 200 metres, drops to 9.3 at 400 metres, 7.9 at 800 metres and 7.3 at 1500 metres, and then slides slowly to 5.9 for the marathon. The power law fitted from 1500 metres to the marathon follows the last five points and passes far below the three sprints.")
+    ax = Axes(f, (80, 34, 530, 240), (2, 4.75), (5, 11), grid=(0, 1), ticks=(0, 1), xname="", yname="", fmt=year)
+    _logaxis(f, ax, "x", ((100, "100 m"), (1000, "1 km"), (10000, "10 km")), minor=[v for v in _minor(2, 5) if v < 56000])
+    f.text(92, 18, "average speed in metres per second", "ink", 12.5, "start")
+    f.text(610, 316, "distance, log axis", "ink", 12.5, "end")
+    law = lambda u: 10**u / (206 * (10**u / 1500) ** _RECORD_P)  # noqa: E731
+    ax.plot(law, "path", 1.8, domain=(2, math.log10(1500)), dash=True)
+    ax.plot(law, "path", 2.6, domain=(math.log10(1500), math.log10(42195)))
+    for d, t in _RECORDS:
+        ax.dot(math.log10(d), d / t, "done")
+    ax.label(math.log10(200), 10.42, "100 m and 200 m: 10.4", "done", 12.5, anchor="start", dx=12, bold=True)
+    ax.label(math.log10(800), 7.93, "800 m: 7.9", "done", 12.5, anchor="start", dx=10, dy=-6)
+    ax.label(math.log10(42195), 5.885, "marathon: 5.9", "done", 12.5, anchor="end", dx=-6, dy=18, bold=True)
+    ax.label(2.05, 6.9, "the long-race law, carried back", "path", 12.5, anchor="start")
+    return f
+
+
+@figure("logs-knee")
+def _():
+    f = Fig(660, 350, "A log-log plot of the running time 50 n plus 0.02 n squared in milliseconds against the number of rows n, from 10 to a million. For small n the curve follows a dashed line of slope 1. For large n it follows a dashed line of slope 2. The two dashed lines cross at 2,500 rows, and there the curve bends from the one slope to the other.")
+    ax = Axes(f, (96, 34, 500, 262), (1, 6.1), (2.4, 10.6), grid=(1, 1), ticks=0, xname="", yname="")
+    _logaxis(f, ax, "x", ((10, "10"), (100, "100"), (1000, "1,000"), (1e4, "10,000"), (1e5, "100,000"), (1e6, "1 million")))
+    _logaxis(f, ax, "y", ((1e3, "1,000"), (1e6, "1 million"), (1e9, "1,000 million")))
+    f.text(108, 18, "milliseconds, log axis", "ink", 12.5, "start")
+    f.text(610, 336, "rows, log axis", "ink", 12.5, "end")
+    ax.plot(lambda u: math.log10(50) + u, "compare", 1.8, domain=(1, 5.6), dash=True)
+    ax.plot(lambda u: math.log10(0.02) + 2 * u, "new", 1.8, domain=(2.1, 6), dash=True)
+    ax.plot(lambda u: math.log10(50 * 10**u + 0.02 * 10 ** (2 * u)), "path", 2.8, domain=(1, 6))
+    knee = math.log10(2500)
+    ax.dot(knee, math.log10(250000), "warn")
+    ax.label(knee, math.log10(250000), "the knee: 2,500 rows", "warn", 12.5, anchor="end", dx=-12, dy=-8, bold=True)
+    ax.label(1.9, math.log10(50) + 1.9, "slope 1", "compare", 12.5, anchor="end", dx=-10, dy=-8, bold=True)
+    ax.label(5.4, math.log10(0.02) + 10.8, "slope 2", "new", 12.5, anchor="end", dx=-12, dy=-6, bold=True)
+    ax.label(5.3, math.log10(50) + 5.3, "50 *n* alone", "compare", 12, anchor="start", dx=4, dy=14)
+    ax.label(2.5, math.log10(0.02) + 5, "0.02 *n*² alone", "new", 12, anchor="start", dx=10, dy=6)
+    return f
