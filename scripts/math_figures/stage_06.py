@@ -249,3 +249,282 @@ def _():
     f.text(tx, 172, "above the chord:", "muted", 12, "start")
     f.text(tx, 193, "*d*² = (*c* ÷ 2)² + (1 − *h*)²", "done", 13.5, "start", bold=True)
     return f
+
+
+# -- 6.2 right triangles ------------------------------------------------------
+
+
+def _corner(f, x, y, ux, uy, vx, vy, size=11, colour="ink"):
+    """The small square that marks a right angle at (x, y), between the unit directions u and v."""
+    f.poly([(x + size * ux, y + size * uy), (x + size * (ux + vx), y + size * (uy + vy)), (x + size * vx, y + size * vy)], colour, None, 1.2)
+
+
+@figure("rt-tree")
+def _():
+    f = Fig(660, 300, "A tree seen from the side. An observer stands 25.0 metres from the trunk, with the eye 1.6 metres above the ground. The line of sight to the top of the tree rises at 37 degrees above the level line through the eye. A house stands 19 metres from the trunk on the other side. The height of the tree above eye level is marked as wanted.")
+    k, ground, ox = 9.0, 246, 100
+    eye = ground - 1.6 * k
+    tx = ox + 25.0 * k
+    top = eye - 25.0 * math.tan(math.radians(37)) * k
+    hx = tx + 19.0 * k
+    f.line(30, ground, 630, ground, "ink", 1.6)
+    # the tree
+    f.poly([(tx - 34, ground - 40), (tx, top), (tx + 34, ground - 40)], "done", "done", 1.2, closed=True)
+    f.line(tx, ground, tx, top, "ink", 2.4)
+    # the house
+    f.rect(hx, ground - 46, 70, 46, "ink", None, 1.6)
+    f.poly([(hx - 8, ground - 46), (hx + 35, ground - 76), (hx + 78, ground - 46)], "ink", None, 1.6, closed=True)
+    f.text(hx + 35, ground - 18, "house", "muted", 12.5)
+    # the observer and the two lines from the eye
+    f.line(ox, ground, ox, eye, "ink", 2.2)
+    f.dot(ox, eye, "ink", 4)
+    f.line(ox, eye, tx, eye, "muted", 1.2, dash=True)
+    f.line(ox, eye, tx, top, "path", 2.2)
+    f.arc(ox, eye, 52, 0, 37, "ink", 1.2)
+    f.text(ox + 66, eye - 14, "37°", "ink", 13.5, "start", bold=True)
+    f.text(ox - 10, eye + 4, "eye, 1.6 m", "muted", 12, "end")
+    _corner(f, tx, eye, -1, 0, 0, -1)
+    f.text(tx + 42, (eye + top) / 2 - 4, "height above", "path", 12.5, "start", bold=True)
+    f.text(tx + 42, (eye + top) / 2 + 13, "the eye: wanted", "path", 12.5, "start", bold=True)
+    f.text((ox + tx) / 2 - 30, (eye + top) / 2 - 6, "line of sight", "path", 12.5, "end")
+    f.brace(ox, tx, ground + 8, "25.0 m", "ink")
+    f.brace(tx, hx, ground + 8, "19 m", "ink")
+    return f
+
+
+@figure("rt-similar")
+def _():
+    f = Fig(660, 240, "Three right triangles of different sizes, each with an angle of 37 degrees. Their bases are 5, 10 and 12.5 centimetres and their heights 3.77, 7.54 and 9.42 centimetres.")
+    k, base = 18.0, 200
+    x = 24
+    for width, high in ((5, "3.77"), (10, "7.54"), (12.5, "9.42")):
+        w = width * k
+        h = w * math.tan(math.radians(37))
+        f.poly([(x, base), (x + w, base), (x + w, base - h)], "ink", "active", 1.8, closed=True)
+        _corner(f, x + w, base, -1, 0, 0, -1, 9)
+        f.arc(x, base, 30, 0, 37, "ink", 1.2)
+        f.text(x + 36, base - 7, "37°", "ink", 12, "start")
+        f.text(x + w / 2, base + 19, n(width), "compare", 13.5, bold=True)
+        f.text(x + w + 7, base - h / 2 + 5, high, "path", 13.5, "start", bold=True)
+        x += w + 46
+    return f
+
+
+@figure("rt-names")
+def _():
+    f = Fig(660, 262, "The same right triangle drawn twice. On the left the angle theta at the lower left corner is marked: the upright side across from it is the opposite side and the level side next to it is the adjacent side. On the right the angle at the top is marked: now the level side is the opposite side and the upright side is the adjacent side. The slanted side is the hypotenuse both times.")
+    w, h, base = 200, 130, 214
+    tilt = math.degrees(math.atan2(h, w))
+    for x, at_top in ((40, False), (380, True)):
+        a, b, c = (x, base), (x + w, base), (x + w, base - h)
+        f.poly([a, b, c], "muted", None, 1, closed=True)
+        level = "path" if at_top else "compare"
+        upright = "compare" if at_top else "path"
+        f.line(a[0], a[1], b[0], b[1], level, 3)
+        f.line(b[0], b[1], c[0], c[1], upright, 3)
+        f.line(a[0], a[1], c[0], c[1], "ink", 2.2)
+        _corner(f, b[0], b[1], -1, 0, 0, -1)
+        f.text(x + 84, base - 86, "hypotenuse", "ink", 13, "end")
+        f.text(x + w / 2, base + 22, "opposite" if at_top else "adjacent", level, 13.5, bold=True)
+        f.text(x + w + 9, base - h / 2 + 5, "adjacent" if at_top else "opposite", upright, 13.5, "start", bold=True)
+        if at_top:
+            f.arc(c[0], c[1], 30, 180 + tilt, 270, "ink", 1.4)
+            f.text(c[0] + 10, c[1] + 16, "90° − *θ*", "ink", 12.5, "start")
+            f.text(x + w / 2, 40, "seen from the other angle", "muted", 12.5)
+        else:
+            f.arc(a[0], a[1], 42, 0, tilt, "ink", 1.4)
+            f.text(a[0] + 50, a[1] - 9, "*θ*", "ink", 14, "start")
+            f.text(x + w / 2, 40, "seen from the angle *θ*", "muted", 12.5)
+    return f
+
+
+@figure("rt-special")
+def _():
+    f = Fig(660, 250, "Left: a square of side 1 cut along its diagonal. Each half is a right triangle with two angles of 45 degrees, short sides 1 and hypotenuse root 2. Right: a triangle with three sides of length 2, cut from the top to the middle of its base. Each half is a right triangle with the angles 30 and 60 degrees, hypotenuse 2, short side 1 and height root 3.")
+    # half a square
+    x, y, s = 70, 50, 150
+    f.rect(x, y, s, s, "muted", None, 1, dash=True)
+    f.poly([(x, y + s), (x + s, y + s), (x + s, y)], "ink", "active", 1.8, closed=True)
+    _corner(f, x + s, y + s, -1, 0, 0, -1)
+    f.arc(x, y + s, 34, 0, 45, "ink", 1.2)
+    f.text(x + 40, y + s - 9, "45°", "ink", 12, "start")
+    f.arc(x + s, y, 34, 225, 270, "ink", 1.2)
+    f.text(x + s - 13, y + 54, "45°", "ink", 12)
+    f.text(x + s / 2, y + s + 20, "1", "ink", 14, bold=True)
+    f.text(x + s + 10, y + s / 2 + 5, "1", "ink", 14, "start", bold=True)
+    f.text(x + s / 2 - 12, y + s / 2 - 8, "√2", "path", 14.5, "end", bold=True)
+    # half a triangle with three equal sides
+    k, base = 86, 210
+    left, mid, right = 370, 370 + k, 370 + 2 * k
+    top = base - k * math.sqrt(3)
+    f.poly([(left, base), (mid, top), (mid, base)], "muted", None, 1, closed=True, dash=True)
+    f.poly([(mid, base), (right, base), (mid, top)], "ink", "active", 1.8, closed=True)
+    _corner(f, mid, base, 1, 0, 0, -1)
+    f.arc(right, base, 30, 120, 180, "ink", 1.2)
+    f.text(right - 40, base - 9, "60°", "ink", 12, "end")
+    f.arc(mid, top, 46, 270, 300, "ink", 1.2)
+    f.text(mid + 14, top + 64, "30°", "ink", 12)
+    f.text((mid + right) / 2, base + 20, "1", "ink", 14, bold=True)
+    f.text((left + mid) / 2, base + 20, "1", "muted", 13)
+    f.text((mid + right) / 2 + 16, (top + base) / 2 - 4, "2", "ink", 14, "start", bold=True)
+    f.text((left + mid) / 2 - 16, (top + base) / 2 - 4, "2", "muted", 13, "end")
+    f.text(mid - 9, (top + base) / 2 + 22, "√3", "path", 14.5, "end", bold=True)
+    return f
+
+
+@figure("rt-unit")
+def _():
+    f = Fig(660, 262, "Three right triangles whose hypotenuse is 1, with the angles 20, 45 and 70 degrees. Their upright sides are 0.342, 0.707 and 0.940 long, and their level sides 0.940, 0.707 and 0.342.")
+    k, base = 172, 214
+    f.text(40, 34, "upright side = sine", "path", 13, "start", bold=True)
+    f.text(40, 54, "level side = cosine", "compare", 13, "start", bold=True)
+    for x, deg in ((40, 20), (286, 45), (490, 70)):
+        w = k * math.cos(math.radians(deg))
+        h = k * math.sin(math.radians(deg))
+        f.poly([(x, base), (x + w, base), (x + w, base - h)], "muted", "active", 1, closed=True)
+        f.line(x, base, x + w, base, "compare", 3)
+        f.line(x + w, base, x + w, base - h, "path", 3)
+        f.line(x, base, x + w, base - h, "ink", 2.2)
+        _corner(f, x + w, base, -1, 0, 0, -1, 9)
+        r = 46 if deg < 60 else 30
+        f.arc(x, base, r, 0, deg, "ink", 1.2)
+        lx, ly = _at(x, base, r + 18, deg / 2)
+        f.text(lx, ly + 5, f"{deg}°", "ink", 12.5)
+        mx, my = _at(x, base, k / 2, deg)
+        px, py = _at(mx, my, 13, deg + 90)
+        f.text(px, py + 4, "1", "ink", 13.5, bold=True)
+        f.text(x + w / 2, base + 21, f"{math.cos(math.radians(deg)):.3f}", "compare", 13.5, bold=True)
+        f.text(x + w + 8, base - h / 2 + 5, f"{math.sin(math.radians(deg)):.3f}", "path", 13.5, "start", bold=True)
+    return f
+
+
+@figure("rt-two-sights")
+def _():
+    f = Fig(660, 300, "A mast on the far side of a river. From the near bank the line of sight to its top rises at 32 degrees. From a place 50 metres further back it rises at 24 degrees. The level line through both places meets the mast at a right angle. The distance x from the bank to the mast and the height h are not known.")
+    k, level, mx = 2.3, 232, 580
+    h = 77.43 * k
+    near, far = mx - 123.9 * k, mx - 173.9 * k
+    top = level - h
+    f.rect(near + 26, level + 3, mx - near - 62, 17, "active", "active", 1)
+    f.text((near + 26 + mx - 36) / 2, level + 12, "river", "muted", 11.5)
+    f.line(40, level, 620, level, "muted", 1.4)
+    f.line(mx, level, mx, top, "ink", 3)
+    _corner(f, mx, level, -1, 0, 0, -1)
+    f.line(near, level, mx, top, "path", 2)
+    f.line(far, level, mx, top, "compare", 2)
+    f.dot(near, level, "path", 4.5)
+    f.dot(far, level, "compare", 4.5)
+    f.arc(near, level, 44, 0, 32, "path", 1.3)
+    f.text(near + 50, level - 9, "32°", "path", 13, "start", bold=True)
+    f.arc(far, level, 62, 0, 24, "compare", 1.3)
+    f.text(far + 68, level - 9, "24°", "compare", 13, "start", bold=True)
+    f.text(mx + 10, (level + top) / 2 + 5, "*h*", "ink", 15, "start", bold=True)
+    f.text(mx, top - 10, "top", "muted", 12)
+    f.brace(far, near, level + 24, "50 m", "ink")
+    f.brace(near, mx, level + 24, "*x*, not known", "ink")
+    return f
+
+
+@figure("rt-solar")
+def _():
+    f = Fig(660, 262, "Two rows of solar panels on a flat roof, seen from the side. Each panel is 1.7 metres long and tilted at 30 degrees. A ray of the low Sun, 18 degrees above the horizon, passes the upper edge of the first panel and reaches the roof at the lower edge of the second. The upper edge is 0.85 metres above the roof, the panel covers 1.47 metres of roof and the shadow behind it is 2.62 metres long.")
+    k, roof, x0 = 78.0, 190, 84
+    foot = 1.7 * math.cos(math.radians(30)) * k
+    high = 1.7 * math.sin(math.radians(30)) * k
+    shadow = high / math.tan(math.radians(18))
+    f.line(30, roof, 630, roof, "ink", 1.6)
+    for x in (x0, x0 + foot + shadow):
+        f.line(x, roof, x + foot, roof - high, "ink", 4)
+        f.line(x + foot, roof, x + foot, roof - high, "muted", 1.2, dash=True)
+    # the ray past the upper edge
+    ex, ey = x0 + foot, roof - high
+    sx, sy = ex - 150, ey - 150 * math.tan(math.radians(18))
+    tx = ex + shadow
+    f.line(sx, sy, tx, roof, "warn", 1.6, dash=True)
+    f.circle(sx - 12, sy - 4, 11, "warn", "warn", 1.2)
+    f.text(sx + 8, sy - 14, "midwinter Sun", "warn", 12, "start")
+    f.arc(tx, roof, 70, 162, 180, "warn", 1.3)
+    f.text(tx - 88, roof - 8, "18°", "warn", 12.5, "end", bold=True)
+    f.arc(x0, roof, 34, 0, 30, "ink", 1.2)
+    f.text(x0 + 40, roof - 7, "30°", "ink", 12.5, "start")
+    f.text(x0 + foot / 2 - 14, roof - high / 2 - 12, "1.7 m", "ink", 13, "end", bold=True)
+    f.text(ex + 7, roof - high / 2 + 12, "0.85 m", "path", 12.5, "start", bold=True)
+    f.brace(x0, ex, roof + 8, "1.47 m", "ink")
+    f.brace(ex, tx, roof + 8, "shadow 2.62 m", "ink")
+    f.text((x0 + tx) / 2, roof + 62, "from lower edge to lower edge: 1.47 + 2.62 = 4.09 m", "muted", 12.5)
+    return f
+
+
+@figure("rt-horizon")
+def _():
+    f = Fig(660, 340, "The Earth as a circle with its centre marked. An eye stands at the height h above the surface. The line of sight from the eye touches the circle at the horizon point and meets the radius drawn to that point at a right angle. The triangle has the corners centre, eye and horizon point. Its sides are R from the centre to the horizon point, d from the eye to the horizon point, and R plus h from the centre to the eye.")
+    cx, cy, r, h = 200, 212, 118, 62
+    theta = math.degrees(math.acos(r / (r + h)))
+    ex, ey = cx, cy - r - h
+    tx, ty = _at(cx, cy, r, 90 - theta)
+    f.circle(cx, cy, r, "muted", "active", 1.4)
+    f.poly([(cx, cy), (ex, ey), (tx, ty)], "ink", None, 1, closed=True)
+    f.line(cx, cy, tx, ty, "compare", 2.6)
+    f.line(ex, ey, tx, ty, "path", 2.6)
+    f.line(cx, cy, ex, ey, "ink", 2.2)
+    # the line of sight goes on past the horizon, and the level line through the eye
+    gx, gy = tx + 0.45 * (tx - ex), ty + 0.45 * (ty - ey)
+    f.line(tx, ty, gx, gy, "path", 1.2, dash=True)
+    f.line(ex, ey, ex + 150, ey, "muted", 1.2, dash=True)
+    f.text(ex + 156, ey + 4, "level", "muted", 12, "start")
+    f.arc(ex, ey, 58, -theta, 0, "ink", 1.2)
+    f.text(ex + 70, ey + 22, "*θ*", "ink", 13.5, "start")
+    f.arc(cx, cy, 36, 90 - theta, 90, "ink", 1.2)
+    f.text(cx + 13, cy - 44, "*θ*", "ink", 13.5, "start")
+    ux, uy = (cx - tx) / r, (cy - ty) / r
+    d = math.hypot(ex - tx, ey - ty)
+    vx, vy = (ex - tx) / d, (ey - ty) / d
+    _corner(f, tx, ty, ux, uy, vx, vy, 10)
+    f.dot(cx, cy, "ink", 4)
+    f.dot(ex, ey, "ink", 4)
+    f.dot(tx, ty, "path", 4.5)
+    f.text(cx - 10, cy + 5, "centre", "muted", 12, "end")
+    f.text(ex - 10, ey + 4, "eye", "ink", 12.5, "end", bold=True)
+    f.text(tx + 12, ty + 6, "horizon", "path", 12.5, "start", bold=True)
+    f.text(cx - 9, cy - r / 2 + 4, "*R*", "ink", 14, "end")
+    f.text(cx - 9, cy - r - h / 2 + 5, "*h*", "ink", 14, "end", bold=True)
+    f.text((cx + tx) / 2 + 12, (cy + ty) / 2 + 16, "*R*", "compare", 14, "start", bold=True)
+    f.text((ex + tx) / 2 + 12, (ey + ty) / 2 - 4, "*d*", "path", 14, "start", bold=True)
+    bx = 420
+    f.text(bx, 150, "right angle at the horizon", "ink", 13, "start")
+    f.text(bx, 176, "hypotenuse: *R* + *h*", "ink", 13, "start")
+    f.text(bx, 198, "short sides: *R* and *d*", "ink", 13, "start")
+    f.text(bx, 232, "*d*² = (*R* + *h*)² − *R*²", "path", 14, "start", bold=True)
+    f.text(bx, 258, "cos *θ* = *R* ÷ (*R* + *h*)", "compare", 14, "start", bold=True)
+    return f
+
+
+@figure("rt-aristarchus")
+def _():
+    f = Fig(660, 236, "A right triangle with the Earth, the half-lit Moon and the Sun at its corners. The right angle is at the Moon. The angle at the Earth, between the directions to the Moon and to the Sun, is labelled 87 degrees. The side from the Earth to the Sun is the hypotenuse.")
+    ex, ey, em, deg = 76, 186, 124, 72
+    mx, my = _at(ex, ey, em, deg)
+    es = em / math.cos(math.radians(deg))
+    sx, sy = ex + es, ey
+    f.poly([(ex, ey), (mx, my), (sx, sy)], "muted", "active", 1, closed=True)
+    f.line(ex, ey, mx, my, "compare", 2.6)
+    f.line(ex, ey, sx, sy, "ink", 2.2)
+    f.line(mx, my, sx, sy, "muted", 1.6)
+    ux, uy = (ex - mx) / em, (ey - my) / em
+    ms = math.hypot(sx - mx, sy - my)
+    vx, vy = (sx - mx) / ms, (sy - my) / ms
+    _corner(f, mx, my, ux, uy, vx, vy, 11)
+    f.arc(ex, ey, 34, 0, deg, "ink", 1.3)
+    f.text(ex + 40, ey - 22, "87°", "ink", 13.5, "start", bold=True)
+    f.circle(ex, ey, 9, "ink", "done", 1.4)
+    f.circle(mx, my, 9, "ink", "muted", 1.4)
+    f.circle(sx, sy, 17, "warn", "warn", 1.4)
+    f.text(ex, ey + 30, "Earth", "ink", 13, bold=True)
+    f.text(mx, my - 18, "Moon, half lit", "ink", 13, bold=True)
+    f.text(sx + 26, sy + 5, "Sun", "ink", 13, "start", bold=True)
+    f.text((ex + mx) / 2 - 12, (ey + my) / 2 + 2, "adjacent", "compare", 12.5, "end", bold=True)
+    f.text((ex + sx) / 2 + 20, ey + 22, "hypotenuse: from the Earth to the Sun", "ink", 12.5)
+    f.text(sx + 26, 60, "cos 87° =", "ink", 13, "start")
+    f.text(sx + 26, 82, "Earth to Moon", "compare", 12.5, "start", bold=True)
+    f.text(sx + 26, 100, "÷ Earth to Sun", "ink", 12.5, "start")
+    return f

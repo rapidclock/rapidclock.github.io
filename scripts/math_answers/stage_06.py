@@ -89,3 +89,107 @@ def _(a):
     wrapped = pi - (pi - rad(1000)) % (2 * pi)
     spot = [deg((267.04 + 267.04) / base) for base in (340.0, 336.17)]
     a("code", rounds_to(theta, "1.5706") and rounds_to(deg(theta), "89.99") and rounds_to(big_r, "0.9213") and round(rad(0.52) * 384400) == 3489 and rounds_to(deg(wrapped), "-80.0") and rounds_to(spot[0], "90.0") and rounds_to(spot[1], "91.03") and (267.04 - 267.04) == 0, says="1.5706 89.99 0.9213")
+
+
+# ----- 6.2 right triangles -----
+
+
+@page(S + "right-triangles/")
+def _(a):
+    rad, deg = math.radians, math.degrees
+
+    def sin(x):
+        return math.sin(rad(x))
+
+    def cos(x):
+        return math.cos(rad(x))
+
+    def tan(x):
+        return math.tan(rad(x))
+
+    def asin(x):
+        return deg(math.asin(x))
+
+    def acos(x):
+        return deg(math.acos(x))
+
+    def atan(x):
+        return deg(math.atan(x))
+
+    def tree(angle):
+        return 25.0 * tan(angle) + 1.6
+
+    # the opening: the tree by a drawing to scale
+    a("tree", close(25.0 / 2, 12.5) and _all(((5 * tan(37), "3.77"), (10 * tan(37), "7.54"), (12.5 * tan(37), "9.42"), (tan(37), "0.754"), (9.42 * 2, "18.8"), (tree(37), "20.4"))) and tree(37) > 19 and close(1 / 20, 0.05), says="It would reach the house.")
+    # Step 3: the three ratios and the table
+    table = ((10, "0.174", "0.985", "0.176"), (20, "0.342", "0.940", "0.364"), (30, "0.500", "0.866", "0.577"), (40, "0.643", "0.766", "0.839"), (50, "0.766", "0.643", "1.192"), (60, "0.866", "0.500", "1.732"), (70, "0.940", "0.342", "2.747"), (80, "0.985", "0.174", "5.671"))
+    a("ratios", 3**2 + 4**2 == 5**2 and close(3 / 5, 0.6) and close(4 / 5, 0.8) and close(3 / 4, 0.75) and all(rounds_to(sin(x), s) and rounds_to(cos(x), c) and rounds_to(tan(x), t) for x, s, c, t in table) and rounds_to(math.sin(30), "-0.988") and close(sin(30), 0.5), says="If the display shows −0.988, the calculator has taken 30 as radians.")
+    # Step 4: a side times a ratio
+    a("use", rounds_to(tan(37), "0.7536") and rounds_to(25.0 * 0.7536, "18.84") and rounds_to(18.84 + 1.6, "20.4") and rounds_to(100 * sin(10), "17.4") and rounds_to(100 * cos(10), "98.5"), says="as in the drawing, and the next tree takes one line more")
+    # Step 5: exact values
+    r2, r3 = math.sqrt(2), math.sqrt(3)
+    a("special", close(sin(45), 1 / r2) and close(cos(45), 1 / r2) and close(tan(45), 1) and close(sin(30), 0.5) and close(cos(30), r3 / 2) and close(tan(30), 1 / r3) and close(sin(60), r3 / 2) and close(cos(60), 0.5) and close(tan(60), r3) and _all(((r3 / 2, "0.866"), (1 / r3, "0.577"), (1 / r2, "0.707"), (r3, "1.732"))) and close(math.sqrt(2**2 - 1**2), r3), says="A ladder that leans at 60° reaches up 0.866 of its length.")
+    # Step 6: how the ratios change
+    a("change", all(close(cos(x), sin(90 - x)) for x in range(1, 90)) and _all(((tan(80), "5.67"), (tan(89), "57.3"), (tan(89.9), "573"), (sin(60), "0.866"))) and sin(60) < 2 * sin(30) and all(sin(x) < sin(x + 1) and cos(x) > cos(x + 1) and tan(x) < tan(x + 1) for x in range(89)), says="Twice the angle does not give twice the sine")
+    # Step 7: back to the angle
+    a("back", _all(((1 / 12, "0.0833"), (atan(1 / 12), "4.76"), (atan(0.10), "5.71"), (deg(1 / 12), "4.77"))) and close(atan(1), 45), says="A slope of 100% is 45°. It is not a vertical wall.")
+
+    def grows(x):
+        return 100 * (tan(x + 1) / tan(x) - 1)
+
+    # Step 8: the cost of one degree
+    a("error", _all(((tree(36), "19.8"), (tree(37), "20.4"), (tree(38), "21.1"), (grows(5), "20.1"), (grows(20), "5.5"), (grows(45), "3.6"), (grows(70), "5.7"), (grows(85), "25.1"))) and rounds_to(tree(38) - tree(37), "0.69") and rounds_to(100 * (tree(38) - tree(37)) / (tree(37) - 1.6), "3.7") and 0.6 < tree(37) - tree(36) < 0.7 and tree(36) > 19 and min(range(1, 89), key=grows) in (44, 45), says="stand about as far from the tree as it is tall")
+    a("formula", all(close(sin(x) ** 2 + cos(x) ** 2, 1) and close(sin(x) / cos(x), tan(x)) for x in range(1, 90)), says="**The tangent is sine by cosine.**")
+    # the three worked examples
+    a("ex1", _all(((tan(3), "0.05241"), (8000 * tan(3), "419"), (cos(3), "0.99863"), (8000 / 0.99863, "8011"), (8000 / cos(3), "8011"), (rad(3), "0.05236"), (8000 * 0.05236, "419"), (math.hypot(8000, 419), "8011"), (1852 * 0.05241, "97"), (1852 * tan(3) / 0.3048, "318"))) and close(8011 - 8000, 11), says="**Answer:** about 419 m high, with 8,011 m still to fly.")
+    lift = asin(420 / 1350)
+    a("ex2", _all(((420 / 1350, "0.3111"), (lift, "18.1"), (cos(18.1), "0.9505"), (1350 * 0.9505, "1283"), (1350 * cos(lift), "1283"), (math.sqrt(1350**2 - 420**2), "1283"), (100 * 420 / 1283, "32.7"), (tan(18.1), "0.327"))), says="**Answer:** the lift climbs at 18.1°, and the stations are 1,283 m apart on the map.")
+    mast = 50 / (1 / tan(24) - 1 / tan(32))
+    a("ex3", _all(((1 / tan(32), "1.6003"), (1 / tan(24), "2.2460"), (2.2460 - 1.6003, "0.6457"), (50 / 0.6457, "77.4"), (mast, "77.4"), (1.6003 * 77.4, "123.9"), (mast / tan(32), "123.9"), (77.4 + 1.5, "78.9"), (123.9 + 50, "173.9"), (tan(24), "0.4452"), (173.9 * 0.4452, "77.4"), (50 * tan(32), "31"))), says="**Answer:** the mast is 78.9 m tall, and its foot is 123.9 m from the bank.")
+    a("mistakes", _all(((tan(40), "0.839"), (2 * tan(20), "0.728"), (1 / sin(30), "2"))) and close(asin(0.5), 30) and close(tan(45), 1), says="The tangent of 40° is 0.839, and twice the tangent of 20° is 0.728.")
+    # the thirteen problems
+    a(1, 8**2 + 15**2 == 17**2 and 64 + 225 == 289 and _all(((8 / 17, "0.471"), (15 / 17, "0.882"), (8 / 15, "0.533"), (atan(0.533), "28.1"), (atan(8 / 15), "28.1"), (90 - 28.1, "61.9"), (0.471**2, "0.222"), (0.882**2, "0.778"), (0.471**2 + 0.882**2, "1.000"))), says="(b) 0.471, 0.882 and 0.533. (c) 28.1° and 61.9°.")
+    a(2, _all(((sin(35), "0.5736"), (12 * sin(35), "6.88"), (cos(35), "0.8192"), (12 * cos(35), "9.83"), (tan(62), "1.8807"), (7.5 * tan(62), "14.11"), (cos(62), "0.4695"), (7.5 / cos(62), "15.98"), (sin(18), "0.3090"), (4.2 / sin(18), "13.59"), (tan(18), "0.3249"), (4.2 / tan(18), "12.93"), (sin(40), "0.643"), (6.88**2 + 9.83**2, "144.0"), (7.5**2 + 14.11**2, "255.3"), (15.98**2, "255.4"), (4.2**2 + 12.93**2, "184.8"), (13.59**2, "184.7"))) and 40 + 50 == 90, says="(a) 6.88 and 9.83. (b) 14.11 and 15.98. (c) 13.59 and 12.93. (d) Not enough is given")
+    a(3, close(10 * sin(60), 5 * r3) and rounds_to(5 * r3, "8.66") and close(8 * sin(30), 4) and close(sin(60) * cos(30) + cos(60) * sin(30), 1) and close(3 / 4 + 1 / 4, 1) and rounds_to(5**2 + 8.66**2, "100"), says="(a) 5√3 ≈ 8.66. (b) 4 m. (c) 1.")
+    a(4, close(1 - 0.6**2, 0.64) and close(math.sqrt(0.64), 0.8) and close(0.6 / 0.8, 0.75) and 12**2 + 5**2 == 169 == 13**2 and close(12 / 5, 2.4) and _all(((12 / 13, "0.923"), (5 / 13, "0.385"), (0.923 / 0.385, "2.40"), (0.923**2 + 0.385**2, "1.000"))), says="(a) 0.8 and 0.75. (b) 12/13 ≈ 0.923 and 5/13 ≈ 0.385.")
+    van = asin(0.55 / 2.0)
+    a(5, close(12 * 0.76, 9.12) and _all(((math.hypot(9.12, 0.76), "9.15"), (0.55 / 2.0, "0.275"), (van, "16.0"), (van, "15.96"), (math.sqrt(2.0**2 - 0.55**2), "1.92"), (0.55 / 1.92, "0.286"), (tan(van), "0.286"), (tan(15.96), "0.286"), (100 / 12, "8.3"), (28.6 / (100 / 12), "3.4"), (atan(1 / 12), "4.764"), (sin(4.764), "0.08305"), (0.76 / 0.08305, "9.15"))), says="(a) 9.12 m on the ground and 9.15 m along the ramp. (b) 16.0°, 28.6%, about 3.4 times too steep")
+    a(6, _all(((acos(0.25), "75.5"), (sin(75.5), "0.968"), (6.0 * 0.968, "5.81"), (6.0 * sin(acos(0.25)), "5.81"), (acos(0.4), "66.4"), (sin(66.4), "0.916"), (6.0 * 0.916, "5.50"), (6.0 * sin(acos(0.4)), "5.50"), (math.sqrt(6.0**2 - 1.5**2), "5.81"), (math.sqrt(6.0**2 - 2.4**2), "5.50"))) and close(6.0 / 4, 1.5) and close(2.4 / 6.0, 0.4) and close(2.4 - 1.5, 0.9) and close(5.81 - 5.50, 0.31), says="(a) 75.5°. (b) 5.81 m. (c) 66.4° and 5.50 m.")
+    road = atan(0.12)
+    a(7, _all(((road, "6.84"), (road, "6.843"), (sin(6.843), "0.11915"), (2500 * 0.11915, "297.9"), (2500 * sin(road), "297.9"), (300 - 297.9, "2.1"), (100 * 2.1 / 297.9, "0.7"), (sin(road), "0.1191"), (2500 * cos(6.843), "2482"), (0.12 * 2500 * cos(road), "297.9"), (297.9 / 2482, "0.120"))) and close(0.12 * 2500, 300), says="(a) 6.84°. (b) 297.9 m. (c) 0.7% too much")
+    a(8, close(1.7 * sin(30), 0.85) and _all(((1.7 * cos(30), "1.47"), (tan(18), "0.3249"), (0.85 / 0.3249, "2.62"), (0.85 / tan(18), "2.62"), (1.7 * cos(30) + 0.85 / tan(18), "4.09"), (1 / tan(18), "3.08"))) and close(1.47 + 2.62, 4.09), says="(a) 0.85 m high, covering 1.47 m of roof. (b) 2.62 m. (c) 4.09 m from lower edge to lower edge.")
+    a(9, _all(((sin(3.97), "0.0692"), (56 * 0.0692, "3.88"), (56 * sin(3.97), "3.88"), (cos(3.97), "0.9976"), (56 * 0.9976, "55.87"), (56 * cos(3.97), "55.87"), (100 * (56 - 55.87), "13"), (3.88**2 + 55.87**2, "3136.5"), (sin(10), "0.174"), (cos(10), "0.985"))) and 56**2 == 3136, says="(a) 3.88 m. (b) 13 cm.")
+    d1, d2 = 40 / tan(3.2), 40 / tan(5.1)
+    a(10, _all(((tan(3.2), "0.05591"), (d1, "715"), (tan(5.1), "0.08925"), (d2, "448"), (d1 - d2, "267"), (267 / 60, "4.45"), (4.45 / 0.5144, "8.7"), ((d1 - d2) / 60 / 0.5144, "8.7"), (1 / tan(3.2), "17.89"), (1 / tan(5.1), "11.20"), (267 / (17.89 - 11.20), "39.9"))) and 715 - 448 == 267, says="(a) 715 m and 448 m. (b) 4.45 m/s, about 8.7 knots.")
+    earth = 6371000
+
+    def far(h):
+        return math.sqrt(2 * earth * h + h * h)
+
+    dip = math.acos(earth / (earth + 30))
+    a(11, 2 * earth * 30 + 900 == 382260900 and _all(((far(30), "19551"), (far(30) / 1000, "19.6"), (far(20), "15964"), (19.55 + 15.96, "35.5"), ((far(30) + far(20)) / 1000, "35.5"), (earth / (earth + 30), "0.9999953"), (deg(dip), "0.176"), (60 * deg(dip), "10.5"), (19.55 / 6371, "0.00307"), (deg(19.55 / 6371), "0.176"))) and close(math.hypot(earth, far(30)), earth + 30) and 1 / 7 < deg(dip) < 1 / 5, says="(a) 19.6 km. (b) 35.5 km. (c) 0.176°")
+    a(12, _all(((12 * sin(35), "6.9"), (tan(35), "0.7002"), (12 * 0.7002, "8.4"), (12 * tan(35), "8.4"), (12 * 0.577, "6.9"), (12 / cos(35), "14.65"), (14.65 * sin(35), "8.4"))) and 12 * tan(30) < 12 * tan(35) < 12 * tan(45) and close(12 * tan(45), 12), says="(a) The 12 m were taken for the hypotenuse. (b) 8.4 m.")
+
+    def biruni(minutes, h=321.5):
+        c = math.cos(rad(minutes / 60))
+        return h * c / (1 - c)
+
+    def gap(minutes):
+        return 1 - math.cos(rad(minutes / 60))
+
+    a(13, _all(((34 / 60, "0.5667"), (math.cos(rad(34 / 60)), "0.99995109"), (gap(34), "0.00004891"), (gap(33), "0.00004607"), (gap(35), "0.00005183"), (biruni(34) / 1000, "6573"), (biruni(33) / 1000, "6978"), (biruni(35) / 1000, "6203"), (100 * (6573 - 6371) / 6371, "3.2"), (rad(34 / 60), "0.009890"), (6573 * 0.009890, "65.0"), (math.sqrt(2 * 6573 * 0.3215), "65.0"), (100 / 432, "0.2"))) and close(sig(321.5 * 0.99995 / 0.00004891, 4), 6573000) and close(7.2 * 60, 432) and 5 < 100 * (6978 - 6573) / 6573 < 7 and 5 < 100 * (6573 - 6203) / 6573 < 7 and abs(biruni(34) / 1000 - 6371) / 6371 > 0.01, says="(b) 6,573 km. (c) 6,978 km and 6,203 km")
+    # the paper: Aristarchus
+    true_angle = acos(384400 / 149600000)
+    gain = 360 / 29.53 / 24
+    a("paper", close(90 - 90 / 30, 87) and _all(((cos(87), "0.0523"), (1 / 0.0523, "19.1"), (1 / cos(87), "19.1"), (sin(3), "0.0523"), (1 / 18, "0.0556"), (384400 / 149600000, "0.00257"), (true_angle, "89.85"), (149600000 / 384400, "389"), (gain, "0.51"), (90 - true_angle, "0.15"), ((90 - true_angle) / gain * 60, "17"), (3 / gain, "5.9"))) and 18 < 1 / cos(87) < 20 and 1 / 20 < sin(3) < 1 / 18 and 19 < 389 / 19.1 < 21, says="That lies between 18 and 20.")
+
+    def height(distance, angle, eye=0.0):
+        return distance * tan(angle) + eye
+
+    def two_sights(far_angle, near_angle, step):
+        back_far, back_near = 1 / tan(far_angle), 1 / tan(near_angle)
+        rise = step / (back_far - back_near)
+        return rise, rise * back_near
+
+    rise, away = two_sights(24, 32, 50.0)
+    a("code", _all(((height(25.0, 36, 1.6), "19.76"), (height(25.0, 37, 1.6), "20.44"), (height(25.0, 38, 1.6), "21.13"), (rise, "77.4"), (away, "123.9"))), says="77.4 123.9")

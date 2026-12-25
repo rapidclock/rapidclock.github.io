@@ -8,7 +8,7 @@ prereqs:
   - /math/algebra-refresher/units-estimates-and-checks/
   - /math/algebra-refresher/fractions-ratios-percentages/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/right-triangles/
 ---
 
 ## The problem
