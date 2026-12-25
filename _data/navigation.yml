@@ -866,6 +866,8 @@
       url: /ai/distillation/sampling-the-student/
     - title: "Workshop: When a Training Batch No Longer Fits"
       url: /ai/distillation/token-budget/
+    - title: "Workshop: What Gets Lost in a Top-k Cache?"
+      url: /ai/distillation/caching-teacher-scores/
     - title: "Workshop: Checking the Working"
       url: /ai/distillation/checking-the-working/
     - title: "Workshop: Examples, Preferences or Rewards?"
@@ -894,6 +896,10 @@
       url: /ai/distillation/privileged-inputs/
     - title: "Project: A Student That Forgets"
       url: /ai/distillation/updating-a-student/
+    - title: "Workshop: Which Scans Should We Escalate?"
+      url: /ai/distillation/review-threshold/
+    - title: "Workshop: Does the Smaller Service Pay for Itself?"
+      url: /ai/distillation/service-economics/
     - title: "Release Workshop: A Smaller Ticket Router"
       url: /ai/distillation/release-workshop/
   - title: The Frontier, December 2026

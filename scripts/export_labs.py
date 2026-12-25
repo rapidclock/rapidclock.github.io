@@ -8,6 +8,9 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/service_cost.py": "_docs/ai/distillation/service-economics.md",
+    "handwriting/escalation.py": "_docs/ai/distillation/review-threshold.md",
+    "llm/tail_cache.py": "_docs/ai/distillation/caching-teacher-scores.md",
     "llm/expert_routes.py": "_docs/ai/abliteration/routing-an-edit.md",
     "llm/probe_audit.py": "_docs/ai/abliteration/testing-a-probe.md",
     "llm/shift.py": "_docs/ai/abliteration/intervention-drift.md",
