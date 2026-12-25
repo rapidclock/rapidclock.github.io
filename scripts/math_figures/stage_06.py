@@ -786,3 +786,188 @@ def _():
     f.text(310, cy - 46, "turn by −*β*", "muted", 12.5)
     f.text(310, cy - 8, "*d* stays", "muted", 12.5)
     return f
+
+
+# -- 6.4 sine waves -----------------------------------------------------------
+
+_BERLIN = {21: 8.489, 52: 10.348, 80: 12.255, 111: 14.343, 141: 16.066, 172: 16.833, 202: 16.084, 233: 14.326, 264: 12.267, 294: 10.256, 325: 8.439, 355: 7.651}
+
+
+def _berlin(d):
+    """The sine model of lesson 6.4 for the length of the day in Berlin, in hours."""
+    return 12.24 + 4.59 * math.sin(2 * math.pi * (d - 80) / 365)
+
+
+def _zigzag(d):
+    """The first guess of lesson 6.4: straight lines between the shortest and the longest day."""
+    if d <= 172:
+        return 7.65 + 9.18 * (d + 10) / 182
+    if d <= 355:
+        return 16.83 - 9.18 * (d - 172) / 183
+    return 7.65 + 9.18 * (d - 355) / 182
+
+
+def _curve(f, fn, x0, x1, sx, sy, ox, oy, colour, width, dash=False, steps=240):
+    """The graph of fn between x0 and x1, drawn with the scales sx and sy from the origin (ox, oy)."""
+    pts = [(ox + sx * (x0 + (x1 - x0) * i / steps), oy - sy * fn(x0 + (x1 - x0) * i / steps)) for i in range(steps + 1)]
+    f.poly(pts, colour, None, width, dash=dash)
+
+
+@figure("sw-daylight")
+def _():
+    f = Fig(660, 330, "The length of the day in Berlin against the day of the year. Twelve dots from the almanac lie on a smooth wave between 7.65 hours in late December and 16.83 hours in late June. A dashed zigzag of straight lines joins the shortest and the longest day and lies well above the dots in January and February. A smooth sine curve runs close to all the dots.")
+    ax = Axes(f, (62, 26, 560, 256), (0, 365), (6, 18), grid=(50, 2), ticks=(50, 2), xname="", yname="hours")
+    ax.label(182, 6, "day of the year", "muted", 12, dy=36)
+    ax.plot(_zigzag, "muted", 1.6, dash=True)
+    ax.plot(_berlin, "path", 2.6)
+    for day, hours in _BERLIN.items():
+        ax.dot(day, hours, "ink")
+    ax.dot(21, _zigzag(21), "warn")
+    ax.label(21, _zigzag(21), "first guess, 9:13", "warn", 12.5, "start", dx=10, dy=-4, bold=True)
+    ax.label(21, 8.489, "almanac, 8:29", "ink", 12.5, "start", dx=12, dy=17)
+    ax.label(172, 16.83, "21 June, 16:50", "ink", 12.5, dy=-14)
+    ax.label(355, 7.65, "21 Dec, 7:39", "ink", 12.5, "end", dx=-6, dy=16)
+    return f
+
+
+@figure("sw-unroll")
+def _():
+    f = Fig(660, 300, "Left: a unit circle with a point at an angle of 50 degrees and its height marked. Right: a graph of the height against the angle from 0 to 360 degrees. The height of the point is carried across by a dashed level line to the graph at 50 degrees. The curve starts at 0, rises to 1 at 90 degrees, falls through 0 at 180 degrees to minus 1 at 270 degrees and returns to 0 at 360 degrees.")
+    cx, cy, r, deg = 110, 150, 82, 50
+    _unit(f, cx, cy, r, 12, names=False)
+    px, py = _at(cx, cy, r, deg)
+    f.line(cx, cy, px, py, "ink", 1.8)
+    f.line(px, cy, px, py, "path", 3.2)
+    f.arc(cx, cy, 26, 0, deg, "ink", 1.2)
+    f.text(cx + 34, cy - 12, "*θ*", "ink", 13, "start")
+    f.dot(px, py, "ink", 4.5)
+    ox, sx = 258, 1.0
+    f.line(ox - 6, cy, ox + 384, cy, "muted", 1.2, arrow=True)
+    f.line(ox, cy + r + 16, ox, cy - r - 16, "muted", 1.2, arrow=True)
+    _curve(f, lambda x: math.sin(math.radians(x)), 0, 360, sx, r, ox, cy, "path", 2.6)
+    f.line(px, py, ox + deg * sx, py, "muted", 1.2, dash=True)
+    f.line(ox + deg * sx, cy, ox + deg * sx, py, "path", 3.2)
+    f.dot(ox + deg * sx, py, "ink", 4.5)
+    f.text(ox + deg * sx, cy + 15, "*θ*", "ink", 13)
+    for a, name in ((90, "90°"), (180, "180°"), (270, "270°"), (360, "360°")):
+        f.line(ox + a * sx, cy - 4, ox + a * sx, cy + 4, "muted", 1.2)
+        f.text(ox + a * sx + (20 if a == 180 else -18 if a == 360 else 0), cy + (16 if a in (90, 360) else -14), name, "muted", 12)
+        f.dot(ox + a * sx, cy - r * math.sin(math.radians(a)), "compare", 4.5)
+    f.dot(ox, cy, "compare", 4.5)
+    f.text(ox - 10, cy - r, "1", "muted", 12, "end")
+    f.text(ox - 10, cy + r, "−1", "muted", 12, "end")
+    f.line(ox - 4, cy - r, ox + 4, cy - r, "muted", 1.2)
+    f.line(ox - 4, cy + r, ox + 4, cy + r, "muted", 1.2)
+    f.text(ox + 384, cy - 14, "angle", "muted", 12, "end")
+    f.text(ox + 90 * sx, cy - r - 14, "top", "compare", 12.5, bold=True)
+    f.text(ox + 270 * sx, cy + r + 16, "bottom", "compare", 12.5, bold=True)
+    return f
+
+
+@figure("sw-parts")
+def _():
+    f = Fig(660, 302, "A sine wave over nearly two periods with its parts labelled. A dashed level line through the middle is the midline c. An arrow from the midline up to a top is the amplitude A. A brace from one top to the next is the period T. The tops are at c plus A and the bottoms at c minus A.")
+    ox, mid, amp, per = 60, 160, 78, 300
+    f.line(ox - 10, 272, ox + 560, 272, "muted", 1.2, arrow=True)
+    f.text(ox + 560, 287, "time", "muted", 12, "end")
+    f.line(ox - 10, mid, ox + 550, mid, "muted", 1.3, dash=True)
+    _curve(f, lambda x: math.sin(2 * math.pi * x / per), 0, 540, 1.0, amp, ox, mid, "path", 2.8)
+    t1, t2 = ox + per / 4, ox + 5 * per / 4
+    f.line(t1, mid, t1, mid - amp, "compare", 2, arrow=True)
+    f.text(t1 + 8, mid - amp / 2, "*A*", "compare", 14, "start", bold=True)
+    f.text(ox - 4, mid + 34, "amplitude *A*:", "compare", 12.5, "start", bold=True)
+    f.text(ox - 4, mid + 52, "from the midline to a top", "compare", 12.5, "start")
+    f.text(ox + 554, mid - 12, "midline *c*", "muted", 12.5, "end")
+    f.line(t1, mid - amp - 12, t1, mid - amp - 30, "ink", 1)
+    f.line(t2, mid - amp - 12, t2, mid - amp - 30, "ink", 1)
+    f.line(t1, mid - amp - 24, t2, mid - amp - 24, "ink", 1.3, arrow=True)
+    f.line(t2, mid - amp - 24, t1, mid - amp - 24, "ink", 1.3, arrow=True)
+    f.text((t1 + t2) / 2, mid - amp - 38, "period *T*", "ink", 13, bold=True)
+    f.dot(t1, mid - amp, "ink", 4.5)
+    f.dot(t2, mid - amp, "ink", 4.5)
+    bx = ox + 3 * per / 4
+    f.dot(bx, mid + amp, "ink", 4.5)
+    f.text(t2 + 12, mid - amp - 8, "top: *c* + *A*", "ink", 12.5, "start")
+    f.text(bx, mid + amp + 19, "bottom: *c* − *A*", "ink", 12.5)
+    return f
+
+
+@figure("sw-phase")
+def _():
+    f = Fig(660, 290, "Two sine waves with the same amplitude and period on one pair of axes. One crosses the middle line going up at the angle 0. The other has its top there: it is a quarter of a period, 90 degrees, ahead. An arrow between the two tops marks the head start.")
+    ox, mid, amp, sx = 150, 150, 84, 1.05
+    f.line(ox - 110, mid, ox + 490, mid, "muted", 1.2, arrow=True)
+    f.line(ox, mid + amp + 22, ox, mid - amp - 30, "muted", 1.2, arrow=True)
+    _curve(f, lambda x: math.sin(math.radians(x)), -100, 450, sx, amp, ox, mid, "path", 2.6)
+    _curve(f, lambda x: math.sin(math.radians(x + 90)), -100, 450, sx, amp, ox, mid, "compare", 2.6)
+    for a, name in ((90, "90°"), (180, "180°"), (270, "270°"), (360, "360°")):
+        f.line(ox + a * sx, mid - 4, ox + a * sx, mid + 4, "muted", 1.2)
+        f.text(ox + a * sx, mid + amp + 24, name, "muted", 12)
+    f.dot(ox, mid - amp, "compare", 4.5)
+    f.dot(ox + 90 * sx, mid - amp, "path", 4.5)
+    f.line(ox + 90 * sx - 4, mid - amp - 16, ox + 4, mid - amp - 16, "ink", 1.3, arrow=True)
+    f.text(ox + 45 * sx, mid - amp - 30, "ahead by 90°", "ink", 12.5, bold=True)
+    f.text(ox + 208 * sx, mid - amp - 24, "sin *θ*", "path", 13.5, bold=True)
+    f.text(ox + 330 * sx, mid - amp - 24, "sin(*θ* + 90°) = cos *θ*", "compare", 13.5, bold=True)
+    return f
+
+
+@figure("sw-mains")
+def _():
+    f = Fig(660, 320, "One period of the voltage in a socket, from 0 to 20 milliseconds: a sine wave with the tops plus and minus 325 volts. A dashed level line at 200 volts crosses the rising curve at 2.11 milliseconds and the falling curve at 7.89 milliseconds. The top is at 5 milliseconds.")
+    ax = Axes(f, (70, 26, 540, 260), (0, 20), (-400, 400), grid=(2.5, 100), ticks=(5, 200), xname="", yname="volts")
+    ax.label(10, -400, "time in ms", "muted", 12, dy=20)
+    ax.plot(lambda t: 325 * math.sin(2 * math.pi * t / 20), "path", 2.6)
+    ax.seg(0, 200, 20, 200, "warn", 1.4, dash=True)
+    for t in (2.11, 7.89):
+        ax.seg(t, 0, t, 200, "warn", 1.2, dash=True)
+        ax.dot(t, 200, "warn")
+    ax.label(2.11, 0, "2.11", "warn", 12.5, dy=15, bold=True)
+    ax.label(7.89, 0, "7.89", "warn", 12.5, dy=15, bold=True)
+    ax.dot(5, 325, "ink")
+    ax.label(5, 325, "top: 325 V at 5 ms", "ink", 12.5, "start", dx=10, dy=-6)
+    ax.label(20, 200, "200 V", "warn", 12.5, "end", dx=-4, dy=-10, bold=True)
+    return f
+
+
+@figure("sw-breath")
+def _():
+    f = Fig(660, 312, "The volume of air in the lungs over 10 seconds, two breaths. The wave starts at its lowest value, 2.4 litres, crosses the midline of 2.65 litres going up after 1.25 seconds, reaches its top of 2.9 litres after 2.5 seconds and is at the bottom again after 5 seconds.")
+    ax = Axes(f, (70, 26, 540, 236), (0, 10), (2.2, 3.0), grid=(1.25, 0.1), ticks=(2.5, 0.2), xname="", yname="litres")
+    ax.label(5, 2.2, "time in s", "muted", 12, dy=36)
+    ax.seg(0, 2.65, 10, 2.65, "muted", 1.3, dash=True)
+    ax.plot(lambda t: 2.65 + 0.25 * math.sin(2 * math.pi * (t - 1.25) / 5), "path", 2.6)
+    ax.dot(0, 2.4, "ink")
+    ax.dot(1.25, 2.65, "compare")
+    ax.dot(2.5, 2.9, "ink")
+    ax.label(1.25, 2.65, "crossing at 1.25 s", "compare", 12.5, "start", dx=10, dy=13, bold=True)
+    ax.label(2.5, 2.9, "top: 2.9 L", "ink", 12.5, dy=-13)
+    ax.label(0, 2.4, "start: 2.4 L", "ink", 12.5, "start", dx=10, dy=12)
+    ax.label(5, 2.65, "midline 2.65 L", "muted", 12.5, dy=-11)
+    return f
+
+
+@figure("sw-graph")
+def _():
+    f = Fig(660, 310, "A sine wave on a grid, for times from minus 2 to 16. A top is marked at the time 2 with the value 7, and the next bottom at the time 8 with the value minus 1.")
+    ax = Axes(f, (60, 24, 560, 256), (-2, 16), (-2, 8), grid=(1, 1), ticks=(2, 2), xname="*t*", yname="*y*")
+    ax.plot(lambda t: 3 + 4 * math.cos(2 * math.pi * (t - 2) / 12), "path", 2.6)
+    ax.dot(2, 7, "ink")
+    ax.label(2, 7, "(2, 7)", "ink", 13, "start", dx=9, dy=-6, bold=True)
+    ax.dot(8, -1, "ink")
+    ax.label(8, -1, "(8, −1)", "ink", 13, "start", dx=9, dy=12, bold=True)
+    return f
+
+
+@figure("sw-alias")
+def _():
+    f = Fig(660, 300, "One second of a fast sine wave of 7 hertz, drawn thin, with eight measured points an eighth of a second apart. A slow wave of 1 hertz, turned upside down and drawn thick, passes through all eight points.")
+    ax = Axes(f, (60, 24, 560, 240), (0, 1), (-1.3, 1.3), grid=(0.125, 0.5), ticks=(0.25, 1), xname="", yname="")
+    ax.label(0.5, -1.3, "time in s", "muted", 12, dy=20)
+    ax.plot(lambda t: math.sin(2 * math.pi * 7 * t), "muted", 1.3, samples=900)
+    ax.plot(lambda t: -math.sin(2 * math.pi * t), "path", 2.8)
+    for k in range(9):
+        ax.dot(k / 8, -math.sin(2 * math.pi * k / 8), "warn")
+    ax.label(0.80, 1.0, "what the points suggest: 1 Hz", "path", 12.5, "end", dx=-14, dy=-12, bold=True)
+    ax.label(0.36, -1.0, "the wave that was measured: 7 Hz", "muted", 12.5, "start", dx=6, dy=20)
+    return f

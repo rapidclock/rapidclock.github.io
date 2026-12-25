@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/right-triangles/
   - /math/trigonometry/angles-and-radians/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/sine-waves/
 ---
 
 ## The problem

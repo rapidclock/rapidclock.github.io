@@ -283,3 +283,121 @@ def _(a):
     a("paper", close(0.7 * 360, 252) and 252 - 180 == 72 and _all(((-2 * math.log(0.3), "2.408"), (length, "1.552"), (cos(72), "0.309"), (sin(72), "0.951"), (1.552 * 0.309, "0.480"), (1.552 * 0.951, "1.476"), (x1, "-0.480"), (x2, "-1.476"), (0.480**2 + 1.476**2, "2.409"), (math.exp(-2), "0.135"), (100 * math.exp(-4.5), "1.1"))) and close(x1 * x1 + x2 * x2, -2 * math.log(0.3)) and math.log(0.3) < 0, says="So 13.5% of the points lie further than 2 from the origin")
     rows = [(m, 12 * m, *wheel(m)) for m in (4, 11, 20, 27)]
     a("code", [f"{m:2d} {t:3d} {x:6.1f} {y:6.1f} {55 + y:5.1f}" for m, t, x, y in rows] == [" 4  48   33.5   37.2  92.2", "11 132  -33.5   37.2  92.2", "20 240  -25.0  -43.3  11.7", "27 324   40.5  -29.4  25.6"] and -130 % 360 == 230 and f"{x1:.3f} {x2:.3f}" == "-0.480 -1.476", says="27 324   40.5  -29.4  25.6")
+
+
+# ----- 6.4 sine waves -----
+
+_ALMANAC = {21: "8:29", 52: "10:21", 80: "12:15", 111: "14:21", 141: "16:04", 172: "16:50", 202: "16:05", 233: "14:20", 264: "12:16", 294: "10:15", 325: "8:26", 355: "7:39"}
+_HOURS = {21: 8.489, 52: 10.348, 80: 12.255, 111: 14.343, 141: 16.066, 172: 16.833, 202: 16.084, 233: 14.326, 264: 12.267, 294: 10.256, 325: 8.439, 355: 7.651}
+
+
+def _mins(text):
+    """Minutes in a time written as hours:minutes."""
+    hours, mins = text.split(":")
+    return 60 * int(hours) + int(mins)
+
+
+def _day_model(d, start=80):
+    """The sine model of lesson 6.4 for the day in Berlin, in hours."""
+    return 12.24 + 4.59 * math.sin(2 * math.pi * (d - start) / 365)
+
+
+@page(S + "sine-waves/")
+def _(a):
+    rad, deg, pi = math.radians, math.degrees, math.pi
+
+    def sin(x):
+        return math.sin(rad(x))
+
+    def cos(x):
+        return math.cos(rad(x))
+
+    model = {d: round(60 * _day_model(d)) for d in _ALMANAC}
+    shown_model = ("8:20", "10:07", "12:14", "14:34", "16:13", "16:50", "16:12", "14:28", "12:07", "9:52", "8:12", "7:39")
+    shown_off = (-9, -14, -1, 13, 9, 0, 7, 8, -9, -23, -14, 0)
+    # the opening: the almanac and the first guess
+    grow = _mins("16:50") - _mins("7:39")
+    a("almanac", all(abs(60 * _HOURS[d] - _mins(t)) <= 0.5 for d, t in _ALMANAC.items()) and grow == 9 * 60 + 11 and 10 + 172 == 182 and rounds_to(grow / 182, "3") and rounds_to(31 * grow / 182, "94") and _mins("7:39") + 94 == _mins("9:13") and _mins("9:13") - _mins("8:29") == 44 and _mins("8:29") - _mins("7:39") == 50 and _mins("12:15") - _mins("10:21") == 114 and _mins("16:50") - _mins("16:04") == 46, says="The guess is wrong by 44 minutes")
+    # Step 1: the wave from the circle
+    a("wave", [round(sin(x)) for x in (0, 90, 180, 270, 360)] == [0, 1, 0, -1, 0] and all(close(sin(x + 180), -sin(x)) and close(sin(x + 90), cos(x)) and close(sin(x + 360), sin(x)) for x in range(360)), says="it begins at the top")
+    # Step 2: midline and amplitude
+    a("midline", _all((((16.83 + 7.65) / 2, "12.24"), ((16.83 - 7.65) / 2, "4.59"), (16.83 - 7.65, "9.18"), (_mins("16:50") / 60, "16.83"), (_mins("7:39") / 60, "7.65"))), says="The amplitude is half of the full swing.")
+    # Step 3: period and frequency
+    a("period", _all(((2 * pi * 50, "314"), (1000 / 440, "2.27"), (2 * pi * 440, "2765"), (2 * pi / 30, "0.209"), (2 * pi / 365, "0.0172"), (2 * pi / 4, "1.57"), (4 / (2 * pi), "0.64"))) and close(1 / 0.02, 50) and close(60 / 30, 2), says="**The number in front of t is not the frequency.**")
+    # Step 4: the start
+    angle21 = 2 * pi * (21 - 80) / 365
+    a("start", _all(((angle21, "-1.016"), (deg(angle21), "-58.2"), (math.sin(angle21), "-0.850"), (12.24 - 4.59 * 0.850, "8.34"), (_day_model(21), "8.34"))) and model[21] == _mins("8:20") and _mins("8:29") - model[21] == 9, says="The model is 9 minutes off where the straight-line guess was 44 minutes off.")
+    # Step 5: the phase
+    a("phase", _all(((-2 * pi * 80 / 365, "-1.377"), (deg(-2 * pi * 80 / 365), "-78.9"))) and all(close(_day_model(d), 12.24 + 4.59 * math.sin(2 * pi / 365 * d - 2 * pi * 80 / 365)) for d in range(366)) and all(close(sin(x + 90), cos(x)) for x in range(360)), says="The phase is an angle. The shift is a time.")
+    # Step 6: the model against the almanac
+    a("fit", tuple(f"{m // 60}:{m % 60:02d}" for m in model.values()) == shown_model and tuple(model[d] - _mins(t) for d, t in _ALMANAC.items()) == shown_off and max(abs(x) for x in shown_off) == 23 and sum(abs(x) <= 15 for x in shown_off) == 11, says="23 minutes off in October")
+    # Step 7: the fastest change
+    a("rate", _all(((4.59 * 2 * pi / 365, "0.079"), (60 * 4.59 * 2 * pi / 365, "4.7"))) and all(abs(math.sin(x) - x) < 0.001 for x in (0.05, 0.1, 0.15)), says="the fastest rate of change of a sine wave is")
+    a("formula", close(1000 * 0.02 / 4, 5) and close(365 / 4 / 30.4, 3, rel=0.01) and all(close(-sin(x), sin(x + 180)) for x in range(360)), says="a quarter of a turn is 5 ms for the socket and three months for the year")
+    # the three worked examples
+    w = 100 * pi
+    first = math.asin(200 / 325)
+    a("ex1", _all(((w, "314.2"), (w * 0.003, "0.942"), (deg(w * 0.003), "54"), (math.sin(0.942), "0.809"), (325 * 0.809, "262.9"), (325 * math.sin(w * 0.003), "262.9"), (200 / 325, "0.6154"), (first, "0.6629"), (pi - 0.6629, "2.4787"), (1000 * 0.6629 / w, "2.11"), (1000 * 2.4787 / w, "7.89"), ((2.11 + 7.89) / 2, "5.00"), (sin(0.942), "0.016"), (325 * sin(0.942), "5"))) and close(2 * pi / w, 0.02) and close(1 / 0.02, 50) and close(325 * math.sin(w * 0.00211), 200, rel=0.002), says="**Answer:** amplitude 325 V, period 20 ms, frequency 50 Hz.")
+
+    def lungs(t):
+        return 2.65 + 0.25 * math.sin(2 * pi * (t - 1.25) / 5)
+
+    a("ex2", close((2.9 + 2.4) / 2, 2.65) and close((2.9 - 2.4) / 2, 0.25) and close(60 / 12, 5) and close(5 / 4, 1.25) and _all(((2 * pi * (-0.25) / 5, "-0.314"), (math.sin(-0.314), "-0.309"), (2.65 - 0.25 * 0.309, "2.57"), (lungs(1), "2.57"), (lungs(1) - 2.4, "0.17"))) and close(lungs(0), 2.4) and close(lungs(2.5), 2.9) and all(close(lungs(t / 10), 2.65 - 0.25 * math.cos(2 * pi * t / 50)) for t in range(100)) and 0.3 < (lungs(1) - 2.4) / 0.5 < 0.37 and close(1 / 2.5, 2 / 5), says="and $$V(1) = 2.57$$ L.")
+    om = 2 * pi / 365
+    a("ex3", _all(((om, "0.017214"), (om * 80, "1.377"), (0.017214 * 172 - 1.377, "1.584"), (pi / 2, "1.571"), (math.sin(1.584), "1.000"), (12.24 + 4.59, "16.83"), (0.017214 * 172 - 80, "-77.04"), (12.24 + 4.59 * math.sin(0.017214 * 172 - 80), "7.66"), (12.24 + 4.59 * math.sin(0.017214 * 80 - 80), "12.62"))) and 12 < 80 / (2 * pi) < 13, says="**Answer:** c = 12.24 h, A = 4.59 h, ω = 0.017214 rad a day and φ = −1.377 rad.")
+    a("mistakes", close(4 / 2, 2) and rounds_to(4 / (2 * pi), "0.64"), says="A tide that rises and falls by 4 m has the amplitude 2 m.")
+    # the thirteen problems
+    a(1, _all(((pi, "3.14"), (1 / pi, "0.318"), (1 / 12, "0.083"))) and close(2 * pi / (100 * pi), 0.02) and close(2 * pi / (pi / 6), 12) and close(2 - 0.5, 1.5) and close(20 - 8, 12) and close(20 + 8, 28) and close(20 - 8 * math.sin(pi / 6 * 3), 12), says="In (d) the amplitude is 8 and not −8.")
+
+    def p2(t):
+        return 2 * math.sin(pi * t / 4) + 1
+
+    a(2, close(2 * pi / (pi / 4), 8) and [round(p2(t), 9) for t in (0, 2, 4, 6, 8)] == [1, 3, 1, -1, 1] and rounds_to(p2(1), "2.41") and rounds_to(2 * 0.707 + 1, "2.41") and p2(1) > 2, says="the points (0, 1), (2, 3), (4, 1), (6, −1) and (8, 1)")
+
+    def p3(t, shift=0.0):
+        return -1 + 4 * math.sin(2 * pi * (t - shift) / 10)
+
+    a(3, close(p3(0), -1) and p3(0.1) > -1 and close(-1 + 4 * math.cos(0), 3) and close(-1 - 4 * math.cos(0), -5) and close(p3(3, 3), -1) and p3(3.1, 3) > -1 and all(close(-1 - 4 * math.cos(2 * pi * t / 10), p3(t, 2.5)) for t in range(20)), says="For example (c) is also")
+    a(4, _all(((pi / 6, "0.524"),)) and close((pi / 3) / 2, pi / 6) and close(1.2 / 3, 0.4) and all(close(math.sin(2 * t + pi / 3), math.sin(2 * (t + pi / 6))) and close(math.sin(3 * t - 1.2), math.sin(3 * (t - 0.4))) for t in range(10)), says="(a) π/6 ≈ 0.524. (b) To the right by 0.4. (c) Not enough is given")
+    a(5, _all(((1 / 440, "0.00227"), (1000 / 440, "2.27"), (1000 / 880, "1.14"), (44100 / 440, "100.2"), (44100 / 15000, "2.94"), (440 * 2.27, "999"))), says="(a) 2.27 ms. (b) 1.14 ms. (c) About 100 values, and 2.94 values.")
+
+    def temp(d):
+        return 9.5 + 10.5 * math.sin(2 * pi * (d - 110) / 365)
+
+    warm = deg(math.asin(5.5 / 10.5))
+    a(6, close(110 + 365 / 4, 201.25) and close(201.25 + 365 / 2, 383.75) and close(383.75 - 365, 18.75) and close(temp(201.25), 20.0) and close(temp(18.75), -1.0) and _all(((2 * pi * (15 - 110) / 365, "-1.635"), (deg(2 * pi * (15 - 110) / 365), "-93.7"), (math.sin(2 * pi * (15 - 110) / 365), "-0.998"), (9.5 - 10.5 * 0.998, "-1.0"), (temp(15), "-1.0"), (5.5 / 10.5, "0.5238"), (warm, "31.59"), (180 - warm, "148.41"), (31.59 / 360 * 365, "32.0"), (148.41 / 360 * 365, "150.5"), (150.5 - 32.0, "118"), (10.5 * 2 * pi / 365, "0.18"), (7 * 10.5 * 2 * pi / 365, "1.3"), ((142.0 + 260.5) / 2, "201.25"))) and close(temp(142.0), 15, rel=0.002) and close(temp(260.5), 15, rel=0.002) and 31 + 28 + 31 + 30 + 22 == 142 and 243 + 17 == 260 and 181 + 20 == 201 and 90 + 20 == 110, says="(a) 20 July with 20.0 °C and 19 January with −1.0 °C. (b) −1.0 °C. (c) About 118 days.")
+
+    def car(t):
+        return 4 * math.sin(2 * pi * 1.2 * t)
+
+    a(7, _all(((1 / 1.2, "0.83"), (2 * pi * 0.12, "0.754"), (math.sin(0.754), "0.685"), (4 * 0.685, "2.74"), (car(0.1), "2.74"), (2 * pi * 0.6, "3.770"), (deg(2 * pi * 0.6), "216"), (-4 * sin(36), "-2.35"), (car(0.5), "-2.35"), (4 * 2 * pi * 1.2, "30.2"))) and 216 - 180 == 36, says="(a) 0.83 s. (b) 2.74 cm above and 2.35 cm below the rest position. (c) 30.2 cm/s")
+
+    def sun(d):
+        return 40 + 23.44 * math.sin(2 * pi * (d - 80) / 365)
+
+    a(8, close(40 + 23.44, 63.44) and close(40 - 23.44, 16.56) and _all(((2 * pi * (35 - 80) / 365, "-0.775"), (deg(2 * pi * (35 - 80) / 365), "-44.4"), (math.sin(2 * pi * (35 - 80) / 365), "-0.699"), (40 - 23.44 * 0.699, "23.6"), (sun(35), "23.6"), (1 / math.tan(rad(63.44)), "0.50"), (1 / math.tan(rad(16.56)), "3.36"), ((16.56 + 40) / 2, "28.3"))) and close(90 - 50, 40) and 10 + 35 == 45 and 10 + 80 == 90, says="(a) 63.44° and 16.56°. (b) 23.6°. (c) 0.50 m and 3.36 m.")
+    late = 0.20 / 343
+    a(9, _all(((late, "0.000583"), (1000 * late, "0.583"), (0.583 / 2, "0.2915"), (0.2915 * 360, "104.9"), (0.2915 * 2 * pi, "1.83"), (2 * pi * 500 * 0.000583, "1.83"), (343 / (2 * 0.20), "857.5"), (1000 / 1715, "0.583"))) and close(343 / 0.20, 1715) and close(1000 / 500, 2), says="(a) 0.583 ms. (b) 0.2915 of a period, 104.9°, 1.83 rad. (c) 857.5 Hz.")
+
+    def p10(t):
+        return 3 + 4 * math.cos(2 * pi * (t - 2) / 12)
+
+    a(10, close((7 + -1) / 2, 3) and close((7 - -1) / 2, 4) and 2 * (8 - 2) == 12 and close(p10(2), 7) and close(p10(8), -1) and close(p10(0), 5) and close(p10(5), 3) and all(close(p10(t), 3 + 4 * math.sin(2 * pi * (t + 1) / 12)) for t in range(-2, 17)) and close(360 / 12, 30) and close(deg(2 * pi * 3 / 12), 90), says="(c) 5 and 3.")
+    a(11, _all(((2 * pi / 4, "1.571"), (4 / (2 * pi), "0.637"), (8 * pi, "25.13"), (deg(4 * 0.25), "57"))), says="(b) 0.637 Hz and 1.571 s. (c) sin(8πt).")
+    squares = [sin(30 * k) ** 2 for k in range(12)]
+    a(12, [round(x, 2) for x in squares] == [0, 0.25, 0.75, 1, 0.75, 0.25, 0, 0.25, 0.75, 1, 0.75, 0.25] and close(sum(squares), 6) and close(6 / 12, 0.5) and close(325**2 / 2, 52812.5) and _all(((math.sqrt(52812.5), "229.8"), (325 / math.sqrt(2), "229.8"), (230 * math.sqrt(2), "325.3"))) and close(sum(sin(k) ** 2 for k in range(360)) / 360, 0.5), says="(c) 52,812.5, and 229.8 V.")
+
+    def lake(x, t):
+        return 0.6 * math.sin(2 * pi * x / 8 - 2 * pi * t / 4)
+
+    a(13, all(close(lake(0, t / 4), -0.6 * math.sin(2 * pi * t / 16)) and close(lake(2 + 2 * t / 4, t / 4), 0.6) for t in range(20)) and close(lake(4, 1), 0.6) and close(8 / 4, 2) and rounds_to(343 / 440, "0.78") and close(2 * pi * 4 / 8 - 2 * pi / 4, pi / 2) and all(close(lake(x + 8, 0.3), lake(x, 0.3)) for x in range(8)), says="(c) At x = 2 + 2t, moving at 2 m/s.")
+    # the paper: Shannon's sampling theorem
+    seven = [math.sin(2 * pi * 7 * k / 8) for k in range(8)]
+    one = [-math.sin(2 * pi * k / 8) for k in range(8)]
+    a("paper", all(close(x, y, abs_=1e-9) for x, y in zip(seven, one, strict=True)) and [round(x, 3) for x in seven] == [0, -0.707, -1, -0.707, 0, 0.707, 1, 0.707] and [315 * k for k in range(8)] == [0, 315, 630, 945, 1260, 1575, 1890, 2205] and close(1 / (2 * 4), 1 / 8) and close(44100 / 2, 22050) and 44100 / 15000 > 2 and close(7 / 8, 1 - 1 / 8), says="the wave of 7 Hz has exactly the values of a wave of 1 Hz turned upside down")
+
+    def worst(start):
+        return max(abs(round(60 * _day_model(d, start)) - _mins(t)) for d, t in _ALMANAC.items())
+
+    best = min(range(60, 101), key=worst)
+    a("code", worst(80) == 23 and best == 81 and worst(81) == 19 and [f"{d:3d} {t:>5} {model[d] // 60:2d}:{model[d] % 60:02d} {model[d] - _mins(t):+3d}" for d, t in _ALMANAC.items()][3] == "111 14:21 14:34 +13", says="Moving the start by one day brings the worst difference down from 23 to 19 minutes.")
