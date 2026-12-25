@@ -957,6 +957,18 @@ Databases meet this too. Cassandra keeps such notes for ten days by default (`gc
 
 **The question:** "how long can a copy be away, and what do we do with one that was away for longer?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**An old client sends no list of what it has seen. What may the server assume for it?** A game saves its state from a web page and from an old tablet app. Loading takes longer every day, and after two weeks it takes 50 seconds. The tablet's saves say "I have seen nothing", so the store can't know that a save replaces the one before it, and keeps them all: 720 saves of 5 KB in two hours of play are 3.6 MB.
+
+Two repairs suggest themselves, and both turn a slow load into a silent loss. "The last save wins" throws away what was reached on the web while the tablet was on a train. "Treat the tablet as if it had seen everything" does the same, and says so with the server's authority. The store kept too much, but it never lost anything.
+
+The safe assumption is the smallest one that is certainly true: **a device has seen its own earlier saves.** For an empty list, the server fills in exactly the versions that this device saved before, and nothing else. Then at most one version for each device is left, and what the other device did stays as a sibling to be merged.
+
+The pile that is there already is cleaned by doing what a good client does: load all versions, merge them, and save with the list of exactly those versions that were read. A save that comes in meanwhile is not on the list and stays. Don't delete "everything older than a day": the only version from the web could be among it. And clean after the server is repaired, or the pile grows again.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -163,6 +163,12 @@ Go through everything that the repair touches, and ask of each thing: can I chan
 
 This shop is lucky twice. The old app sends the basket number already, and that is all the key you need. (Case 3 below isn't so lucky.) And the rule looks at the parcels themselves. Think of the repair as the last page built it, with a new table for the keys. On the day of the change, that table is empty. It knows nothing about the order from ten seconds ago. So the repeat of that order goes through, and the repair makes a double on its first day. **A new table that has to know the past must be filled from the past, before anybody trusts it.**
 
+A new column has the same trap, and it is easier to miss. Say a job should send each invoice once, and from tomorrow it looks at a new column `sent_at`: empty means "not sent yet". On the day of the change, the column is empty in *every* row, also in the invoices from six years ago. The first run would write to everybody who ever got one. The test didn't show it, because the test had only fresh invoices. Three things belong to such a change:
+
+- **Fill the old rows before the new reader runs, and with something that is true.** Don't write today's time, as if they had been sent now. Write a mark such as "before the change", or use a second column. Leave empty what really is open: today's invoices, which are to go out tomorrow. Then count the empty rows. It must be about a day's worth.
+- **Give the job a limit that knows what is normal.** It counts first. If it would send more than 500 where 350 are usual, it sends nothing and calls a person. A mistake in the first point then costs a phone call, and not 61,000 messages.
+- **Say what going back means.** If the old job sends "all invoices of yesterday", starting it again at 08:30 writes a second time to everybody whom the new job has reached. So the way back on that morning is to let the new job finish, or to send the rest by hand, and to start the old one only on the next day.
+
 ## Second look: how do I get there?
 
 Three things have to happen: the column with its marks, the rule, and the new server on three machines. The shop stays open all the time. So there are states in between, and customers order in every one of them.

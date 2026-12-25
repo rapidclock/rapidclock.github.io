@@ -803,6 +803,66 @@ The page said that a smaller stamp doesn't mean earlier. At work this is what it
 
 **The question:** "which of two writes loses here, and would the person who made it agree that it should?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**I hold this back until its cause arrives. What if the cause never comes?** A discussion app shows an answer only after the comment that it answers. One branch of a discussion stays silent on some phones, for ever, and no error is logged.
+
+Waiting is not an error, so nothing reports it. Comment c got lost, or was deleted, or its author is blocked for this reader. Then d, which answers c, waits for ever, and so does e, which answers d. A time limit helps, and it has a trap of its own:
+
+```python
+# This one stands alone.
+ARRIVALS = [(1, "a", None), (2, "d", "c"), (3, "e", "d"), (40, "h", "a")]
+LIMIT = 30  # seconds that a comment may wait for the one it answers
+
+
+def run(look_every_second: bool) -> list[str]:
+    shown: set[str] = set()
+    waiting: dict[str, tuple[str, int]] = {}  # name: (answers, since)
+    out: list[str] = []
+
+    def show(now: int, name: str) -> None:
+        shown.add(name)
+        out.append(f"{now}s {name}")
+        for other, (answers, _) in list(waiting.items()):
+            if answers == name and other in waiting:
+                del waiting[other]
+                show(now, other)  # and whatever waited for that one
+
+    for now in range(61):
+        came = [arrival for arrival in ARRIVALS if arrival[0] == now]
+        for _, name, answers in came:
+            if answers is None or answers in shown:
+                show(now, name)
+            else:
+                waiting[name] = (answers, now)
+        if came or look_every_second:
+            for name, (answers, since) in list(waiting.items()):
+                late = now - since >= LIMIT
+                if name in waiting and answers not in waiting and late:
+                    out.append(f"{now}s [{answers} is missing]")
+                    del waiting[name]
+                    show(now, name)
+    return out
+
+
+if __name__ == "__main__":
+    print("looks when something arrives:", ", ".join(run(False)))
+    print("looks every second:          ", ", ".join(run(True)))
+```
+
+```text
+looks when something arrives: 1s a, 40s h, 40s [c is missing], 40s d, 40s e
+looks every second:           1s a, 32s [c is missing], 32s d, 32s e, 40s h
+```
+
+The first version checks the limit only when a comment arrives. That is the natural place to put the check, and it is wrong: d should appear at second 32, and it appears at second 40, because nothing came in between. Had h never come, d and e would never have appeared. **A time limit has to run by the clock, also when nothing arrives.**
+
+Better than waiting is to ask: the phone asks the server for comment c by its name, after a second or two. It gets c, or it gets "deleted" and shows that, with the answers below it.
+
+And don't expect the Lamport numbers to show the gap. They are given out more than once. Comment a is 1. Comment c, whose writer had seen nothing, is 1 as well, and d, which answers c, is 2. A phone that holds a (1) and d (2) sees no missing number. The numbers give an order. They don't say which comment is missing. For that, a comment has to carry the name of the one it answers.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

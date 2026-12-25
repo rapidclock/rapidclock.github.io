@@ -790,6 +790,52 @@ Now the second half. **Where is the price that was lost?** It is not in the data
 
 **The question:** "which pairs of writes were closer together than the clocks were apart?" Those are all the suspects, and the list is usually short.
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Has this moment happened, or is it planned?** A laundry pays its night shift from 22:00 to 06:00. Twice a year the pay is wrong by an hour. A job that orders linen at 02:30 orders twice on one night of the year, and not at all on another.
+
+```python
+# This one stands alone.
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def shift(evening: str, morning: str) -> str:
+    begin = datetime.fromisoformat(evening)
+    end = datetime.fromisoformat(morning)
+    on_the_wall = end - begin
+    begin_utc = begin.replace(tzinfo=BERLIN).astimezone(timezone.utc)
+    end_utc = end.replace(tzinfo=BERLIN).astimezone(timezone.utc)
+    return f"the wall says {on_the_wall}, worked were {end_utc - begin_utc}"
+
+
+if __name__ == "__main__":
+    print("a night in June: ", shift("2026-06-13 22:00", "2026-06-14 06:00"))
+    print("clocks go back:  ", shift("2026-10-24 22:00", "2026-10-25 06:00"))
+    print("clocks go ahead: ", shift("2027-03-27 22:00", "2027-03-28 06:00"))
+    for day in ("2026-12-01", "2027-06-01"):
+        six = datetime.fromisoformat(day + " 06:00").replace(tzinfo=BERLIN)
+        print(f"06:00 on {day} is {six.astimezone(timezone.utc):%H:%M} UTC")
+```
+
+```text
+a night in June:  the wall says 8:00:00, worked were 8:00:00
+clocks go back:   the wall says 8:00:00, worked were 9:00:00
+clocks go ahead:  the wall says 8:00:00, worked were 7:00:00
+06:00 on 2026-12-01 is 05:00 UTC
+06:00 on 2027-06-01 is 04:00 UTC
+```
+
+The time on the wall jumps twice a year. In autumn one hour comes twice, so a job set for 02:30 runs twice, and "02:10 to 02:40" can be 30 minutes or 90, and nobody can tell which. In spring one hour doesn't exist, so the job doesn't run. UTC is the time that never jumps, the same everywhere, and local time is UTC plus a distance that changes with the season.
+
+That gives two rules, and the second one is the one that people get wrong after they have learned the first. **A moment that has happened** is stored in UTC (or as local time together with its distance from UTC). Do the sums in it, and turn it into the time on the wall only to show it. **A plan** means the clock on the wall: "the shift begins at 06:00". The last two lines of the output show why it must not be turned into UTC when it is written down. The same 06:00 is 05:00 UTC in winter and 04:00 in summer, so one fixed UTC time would be an hour wrong for half of the year. Store a plan as local time and place, and compute the moment when its day comes. Put a nightly job outside of the hours that jump, and let its work carry the day that it is for, so that a second run for the same day does nothing.
+
+Old entries can be repaired where only one reading is possible: 22:00 and 06:00 exist once in each night, so those shifts can be computed again. A local time between 02:00 and 03:00 on the autumn night can't.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

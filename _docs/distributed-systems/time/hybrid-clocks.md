@@ -856,6 +856,16 @@ In the second run, nodes a and b refused every stamp that was more than half a s
 
 **The question:** "how far ahead of my own clock may a stamp from somebody else be, and what do I do with one that is further?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**What exactly does the clock promise: its distance from the true time, or from the other clocks?** Somebody reads "our clocks are good to 200 ms", sets the wait before "done" to 200 ms, and now and then a change still gets a later stamp than something that came after it. Or they set it to 400 ms, and every write is slower than it has to be.
+
+The wait has to be as long as the largest distance between *two* clocks, because the next event is stamped by another machine. So read the promise word by word. "Every clock is at most 200 ms away from the true time" allows one clock 200 ms ahead and another 200 ms behind: wait 400 ms. "Any two of our clocks are at most 200 ms apart" is the distance itself: wait 200 ms. In numbers, for the second promise: a server whose clock is 120 ms ahead stamps a change with .120 and waits until the true time is .200. A server that is 60 ms behind then stamps everything that begins afterwards with .140 or later, and .140 is after .120.
+
+Then say who pays and what it leans on. The one who writes pays, on every write, and readers pay nothing. The wait leans on the promise: a server that is 3 seconds behind breaks it, and the wait protects nothing. Passing the stamp along with the request, as the hybrid clock does, doesn't lean on any clock, but it only reaches those to whom something carries the stamp. A friend on another phone gets no stamp from your laptop. The wait covers the friend too. That is why systems that can do both, do both, and take a server out when its clock is off by more than the promise.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

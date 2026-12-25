@@ -571,6 +571,18 @@ A copy that has never worked is a hope, and its availability belongs into the su
 
 **The question:** "when did we last switch over on purpose, and how long did it take?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Is it the width of the line, or its length?** A warehouse program moves its database to a data center 14 ms away. A page that took 60 ms now takes 1.7 seconds. Somebody proposes a line with ten times the bandwidth, and somebody else a database server that is twice as fast.
+
+Do the sum for one question first. Its 1,000 bytes are 8,000 bits. On a line with 100 Mbit/s they pass in 0.08 ms, and on one with 1,000 Mbit/s in 0.008 ms. The work in the database is 0.1 ms. The way there and back is 14 ms, and neither proposal touches it. A wider line carries *more at once*. It does not carry anything *sooner*. The page asks 121 questions, one after the other: 121 × 14.1 ms = 1.7 seconds. The wider line saves 9 ms of that, and the faster server 6 ms.
+
+So count the trips, since they are what the distance multiplies. All 120 shipments in one question make two trips where there were 121: about 40 ms. A report with 45,000 questions goes from 22 seconds to more than 10 minutes, and belongs next to the database, or asks for a thousand rows at a time.
+
+Look for one more thing after such a move: **a lock that is held over several trips.** A booking locks the row of a truck, asks 15 questions and writes. That was 15 × 0.5 ms = 7.5 ms, so up to 133 bookings a second for one truck. It is now 15 × 14.1 ms = 212 ms, and one row carries at most 1 / 0.212 = 4.7 bookings a second. If 8 come in, the line grows all afternoon. Ask what you can before you take the lock, and then check and write in one statement ("only if the truck still has room").
+
 ### Find it yourself
 
 Three complaints. For each, say which question finds it and what you would change. Then open the box.

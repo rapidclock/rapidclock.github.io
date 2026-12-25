@@ -1028,6 +1028,18 @@ At 10%, nobody notices anything. At 90%, each click sends nine calls to a databa
 
 **The question:** follow one click down to the last machine and write the number of tries beside each arrow. Then multiply them.
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**Is this message a state or a change?** A swimming pool sends its water temperature to a board every 5 seconds over a radio link that loses one message in 200. An adviser wants every message confirmed, numbered and repeated until it arrives.
+
+About 86 of the day's 17,280 messages are lost, and nobody notices: the next one comes 5 seconds later and replaces it. A message that says how something *is*, and that is replaced soon, needs no receipt, no repeat and no line. The adviser's plan makes it worse. After three hours without a link, 2,160 old values wait in the line and go out first, one a second, while a new one joins every 5 seconds. The line shrinks by 0.8 a second, so the board shows old temperatures for 2,160 / 0.8 = 2,700 seconds, which is 45 minutes. Without the plan, the right value is there after 5 seconds. Here, doing nearly nothing is right. The one thing to add is that the board shows how old its value is, because an old number looks like a fresh one.
+
+A message that says what *changed* is another matter. "One person came in" must not be lost, or the count is wrong for the rest of the day. The smallest repair is to turn the change into a state: the gate sends its total, "812 came in so far today", every few seconds. A lost message is healed by the next one, and one that arrives twice does no harm. And something that is said once, such as "too much chlorine", has to be repeated until it is confirmed, or sent as a state all the time, with silence as an alarm of its own.
+
+**The client can't send a key. How wide is my guess?** For old apps that can't be changed, the server can only guess that "same customer, same amount, a moment later" is a repeat. Every guess also swallows real purchases: a second coffee for a friend gets the answer "paid" and costs nothing. So make the window no wider than the client's own repeats. If the old app tries again after 10 and after 20 seconds, 30 seconds cover it, and 5 minutes swallow far more second coffees than they stop double charges. Count both sides in money, and count what the rule still swallows after the change.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -685,6 +685,16 @@ All ten signals arrived on time. The thread that sends them was fine. The thread
 
 **The question:** "if this machine were stuck, which of its signals would stop?" If the answer is none, you have a signal for the power supply.
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**It is quiet. Is that "nothing to say", or "cut off"?** A program listens on a connection for messages from a harbor. On Monday somebody notices that nothing has come since Thursday. The connection had broken, and on a connection where one side only listens, nobody tells it.
+
+An alarm on silence doesn't work here. The harbor is silent for up to nine hours on a normal night. An alarm after ten quiet minutes would go off every night, and soon nobody would look. An alarm after nine hours comes far too late. Silence can't tell the two cases apart, so stop reading it, and **ask**. Once a minute the program asks the harbor for the number of its newest message, and compares it with the last one that it has handled. If the harbor is ahead and stays ahead, or if the question itself gets no answer within a few seconds, the program connects again and fetches everything from its last number on. If that doesn't help within minutes, it tells a person. The green light on the screen then means something: "a minute ago we asked, got an answer, and have everything up to the newest number". It no longer means "the program is running".
+
+One more thing when the gap is closed. The messages that are fetched late are old. "Gate 4 closes at 18:00" from Friday must not close a gate on Monday. Handle each number once and in order, and decide for each kind of message whether it may still cause an action or is only written down.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
