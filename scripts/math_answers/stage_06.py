@@ -401,3 +401,98 @@ def _(a):
 
     best = min(range(60, 101), key=worst)
     a("code", worst(80) == 23 and best == 81 and worst(81) == 19 and [f"{d:3d} {t:>5} {model[d] // 60:2d}:{model[d] % 60:02d} {model[d] - _mins(t):+3d}" for d, t in _ALMANAC.items()][3] == "111 14:21 14:34 +13", says="Moving the start by one day brings the worst difference down from 23 to 19 minutes.")
+
+
+# ----- 6.5 tangent and the reciprocal functions -----
+
+
+def _kasten_young(z):
+    """The air mass over a round Earth by the formula of Kasten and Young (1989), z in degrees."""
+    return 1 / (math.cos(math.radians(z)) + 0.50572 * (96.07995 - z) ** -1.6364)
+
+
+@page(S + "tangent-and-reciprocal-functions/")
+def _(a):
+    rad, deg, pi = math.radians, math.degrees, math.pi
+
+    def tan(x):
+        return math.tan(rad(x))
+
+    def sec(x):
+        return 1 / math.cos(rad(x))
+
+    def csc(x):
+        return 1 / math.sin(rad(x))
+
+    def cot(x):
+        return math.cos(rad(x)) / math.sin(rad(x))
+
+    def atan(v):
+        return deg(math.atan(v))
+
+    # the opening: the lighthouse
+    spots = [2 * tan(15 * t) for t in range(6)]
+    gains = [spots[t] - spots[t - 1] for t in range(1, 6)]
+    a("opening", _all(tuple(zip(spots[1:], ("0.536", "1.155", "2.000", "3.464", "7.464"), strict=True)) + tuple(zip(gains, ("0.536", "0.619", "0.845", "1.464", "4.000"), strict=True)) + ((5 * 0.536, "2.68"), (2 * tan(88.5), "76"), (2 * tan(89.85), "764"), (2 * tan(105), "-7.46"))) and close(360 / 24, 15) and close(15 * 5.9, 88.5) and close(15 * 5.99, 89.85), says="After 5 seconds the spot is 7.46 km from P, not 2.68 km.")
+    # Step 1: the wall
+    a("wall", _all(((tan(35), "0.70"), (tan(60), "1.73"), (tan(120), "-1.73"))), says="So the height on the wall **is** the slope.")
+    # Step 2: next to 90 degrees
+    near = ((80, "5.67"), (85, "11.43"), (89, "57.29"), (89.9, "573.0"), (89.99, "5730"), (90.01, "-5730"), (91, "-57.29"), (95, "-11.43"))
+    a("near90", all(rounds_to(tan(x), s) for x, s in near) and _all(((deg(1), "57.3"), (57.3 / 5, "11.46"), (57.3 / 0.1, "573"))) and all(close(tan(90 - e), 57.2958 / e, rel=0.003) for e in (5, 1, 0.1, 0.01)), says="Already 5° before 90° the rule gives 11.46 where the tangent is 11.43.")
+    # Step 3: signs, period, special values
+    signs = {45: "+", 135: "-", 225: "+", 315: "-"}
+    a("period", all((tan(x) > 0) == (s == "+") for x, s in signs.items()) and all(close(tan(x + 180), tan(x)) and close(tan(-x), -tan(x)) and close(tan(180 - x), -tan(x)) for x in (10, 35, 70, 130, 200, 310)) and _all(((1 / math.sqrt(3), "0.577"), (math.sqrt(3), "1.732"), (tan(210), "0.577"))) and close(tan(135), -1) and close(24 / 2, 12), says="Its **period is 180°**, or π.")
+    # Step 4: the graph and the lighthouse formula
+    a("graph", close(pi / (pi / 12), 12) and all(close(2 * math.tan(pi * t / 12), 2 * tan(15 * t)) for t in (1, 2, 3, 4, 5, 7)) and close(2 * math.tan(pi * 3 / 12), 2) and close(pi * 6 / 12, pi / 2) and close(pi * 18 / 12, pi / 2 + pi) and close(tan(45), 1) and close(tan(-45), -1) and abs(math.sin(pi * 12 / 12)) < 1e-12, says="The asymptotes are where the bracket is $$\\tfrac{\\pi}{2}$$ plus a multiple of π: at 6, 18 and 30 seconds.")
+    # Step 5: the secant
+    a("secant", close(2 * sec(60), 4) and rounds_to(2 * sec(75), "7.73") and close(1 / 0.5, 2) and close(1 / 0.1, 10) and all(abs(sec(x)) >= 1 for x in range(0, 360, 7)) and all(close(sec(x + 360), sec(x)) for x in (20, 100, 200)) and sec(120) < 0 and close(sec(120) * math.cos(rad(120)), 1) and close(sec(120) * math.sin(rad(120)), tan(120)), says="The secant **never** takes a value between −1 and 1.")
+    # Step 6: cosecant and cotangent
+    a("cot", _all(((cot(30), "1.73"), (cot(10), "5.67"), (cot(1), "57.3"), (cot(120), "-0.58"))) and close(cot(45), 1) and all(close(cot(x), tan(90 - x)) and close(csc(x), sec(90 - x)) for x in (10, 35, 70, 130, 200)) and abs(cot(90)) < 1e-12, says="But at 90° the tangent has no value, while $$\\cot 90° = \\tfrac{0}{1} = 0$$ is a perfectly good number")
+    # Step 7: three triangles
+    a("triangles", all(close(1 + tan(x) ** 2, sec(x) ** 2) and close(cot(x) ** 2 + 1, csc(x) ** 2) for x in (20, 35, 100, 250, 340)) and close(1 + 2.4**2, 6.76) and close(math.sqrt(6.76), 2.6) and _all(((-1 / 2.6, "-0.385"), (2.4 * -1 / 2.6, "-0.923"))) and close((5 / 13) ** 2 + (12 / 13) ** 2, 1) and close(12 / 5, 2.4), says="$$\\sec^2\\theta = 1 + 2.4^2 = 6.76 \\qquad \\sec\\theta = -2.6$$")
+    # Step 8: the table and the calculator
+    a("six", rounds_to(sec(35), "1.221") and close(csc(30), 2) and close(deg(math.asin(0.5)), 30) and all(close(tan(x + 180), tan(x)) and close(cot(x + 180), cot(x)) and close(csc(x + 360), csc(x)) for x in (25, 110)) and all(abs(csc(x)) >= 1 for x in range(1, 360, 7) if x % 180), says="Only the power −1 is read differently.")
+    a("formula", all(close(math.cos(rad(x)) / math.cos(rad(x)), 1) and close(math.sin(rad(x)) / math.cos(rad(x)), tan(x)) and close(math.cos(rad(x)) / math.sin(rad(x)), cot(x)) for x in (20, 35, 70)) and close(1 / 0.5, 2) and close(1 / 0.8, 1.25) and abs(tan(85) - 57.3 / 5) / tan(85) < 0.005, says="The table of Step 2 shows that 5° is small enough for two digits.")
+    # the three worked examples
+    a("ex1", _all(((tan(35), "0.7002"), (4 * tan(35), "2.80"), (math.cos(rad(35)), "0.8192"), (4 * sec(35), "4.88"), (4 * sec(35), "4.883"), (2 * 4.883 * 10, "97.7"), (4.0**2 + 2.80**2, "23.84"), (math.sqrt(23.84), "4.88"), (80 * sec(35), "97.7"), (sec(35), "1.221"), (100 * (sec(35) - 1), "22"))), says="**Answer:** the ridge is 2.80 m above the walls, a rafter is 4.88 m long, and the roof has 97.7 m².")
+    crane = atan(4 / 1.5)
+    a("ex2", close(360 / 40, 9) and close(pi / (pi / 20), 20) and _all(((4 / 1.5, "2.667"), (crane, "69.44"), (crane / 9, "7.72"), (crane / 9, "7.716"), ((crane + 180) / 9, "27.72"), (crane + 180, "249.44"), (crane + 360, "429.44"), (1.5 * tan(9 * 7.716), "4.00"), (1.5 * sec(69.44), "4.27"), (math.hypot(1.5, 4.0), "4.27"))) and close(1.5 * tan(9 * 5), 1.5) and close(1.5 * tan(9 * 25), 1.5) and close(1.5 * tan(9 * 15), -1.5) and close(1.5 * tan(9 * 35), -1.5) and (crane + 360) / 9 > 40 and all(close(1.5 * math.tan(pi * t / 20), 1.5 * tan(9 * t)) for t in (2, 5, 7, 13)), says="The spot passes the crane after 7.72 s and after 27.72 s.")
+    table = {60: ("2.00", "1.99"), 80: ("5.76", "5.59"), 85: ("11.47", "10.31"), 89: ("57.30", "26.31")}
+    a("ex3", _all(((1 / 1.5, "0.6667"), (deg(math.acos(1 / 1.5)), "48.19"), (90 - 48.19, "41.81"), (57.3 / 5, "11.46"), (_kasten_young(90), "37.92"))) and all(rounds_to(sec(z), s) and rounds_to(_kasten_young(z), k) for z, (s, k) in table.items()) and _all(((100 * (sec(60) / _kasten_young(60) - 1), "0.3"), (100 * (sec(80) / _kasten_young(80) - 1), "3"), (100 * (sec(85) / _kasten_young(85) - 1), "11"), (100 * (sec(89) / _kasten_young(89) - 1), "118"))) and sec(89) > 2 * _kasten_young(89) and close(sec(85) / _kasten_young(85), 1.1, rel=0.02), says="Over a round Earth the last two are about 10.3 and 26, and the air mass at sunset is about 38.")
+    a("mistakes", close(csc(30), 2) and abs(cot(90)) < 1e-12 and math.tan(pi / 2) > 1e16 and math.tan(pi / 2) < 2e16, says="it answers with something like 16 followed by fifteen more digits")
+    # the thirteen problems
+    a(1, close(tan(135), -1) and close(sec(60), 2) and close(csc(210), -2) and abs(cot(90)) < 1e-12 and close(sec(180), -1) and close(cot(315), -1) and close(math.tan(2 * pi / 3), -math.sqrt(3)) and close(1 / math.cos(5 * pi / 4), -math.sqrt(2)) and abs(math.cos(rad(270))) < 1e-12 and abs(math.sin(0)) < 1e-12 and _all(((math.sqrt(3), "1.732"), (math.sqrt(2), "1.414"), (math.sin(rad(120)), "0.866"), (math.sin(rad(135)), "0.707"))), says="**Answer:** (a) −1. (b) 2. (c) −2. (d) 0. (e) None. (f) −1. (g) −1. (h) None. (i) $$-\\sqrt{3}$$. (j) $$-\\sqrt{2}$$.")
+    a(2, all(close(tan(2 * (x + 90)), tan(2 * x)) and close(sec((x + 720) / 2), sec(x / 2)) and close(cot(x + 180 - 30), cot(x - 30)) for x in (7, 50, 111)) and all(close(1 / math.sin(pi * (t + 2)), 1 / math.sin(pi * t)) for t in (0.3, 0.8, 1.4)) and all(abs(math.cos(rad(2 * (45 + 90 * k)))) < 1e-9 and abs(math.cos(rad((180 + 360 * k) / 2))) < 1e-9 and abs(math.sin(pi * k)) < 1e-9 and abs(math.sin(rad(30 + 180 * k - 30))) < 1e-9 for k in range(-2, 3)), says="**Answer:** (a) 90°, and $$45° + k \\cdot 90°$$. (b) 720°, and $$180° + k \\cdot 360°$$. (c) 2, and every whole number. (d) 180°, and $$30° + k \\cdot 180°$$.")
+    q2 = 180 + atan(-0.75)
+    q4 = -deg(math.acos(1 / 3))
+    a(3, 90 < q2 < 180 and close(1 + 0.75**2, 1.5625) and close(sec(q2), -1.25) and close(math.cos(rad(q2)), -0.8) and close(math.sin(rad(q2)), 0.6) and _all(((cot(q2), "-1.333"), (csc(q2), "1.667"), (tan(q4), "-2.828"), (math.sin(rad(q4)), "-0.943"), (0.943**2, "0.889"), (0.333**2, "0.111"))) and close(sec(q4), 3) and close(3**2 - 1, 8) and close(1 / 0.8, 1.25), says="(b) tan θ = −2.828 and sin θ = −0.943. (c) There is no such angle.")
+
+    def p4(t):
+        return 3 * math.tan(pi * t / 4)
+
+    a(4, close(pi / 4 * 4, pi) and close(p4(1), 3) and abs(p4(0)) < 1e-12 and abs(p4(4)) < 1e-9 and rounds_to(p4(1.5), "7.24") and close(p4(3), -3) and close(p4(-1), -3) and close(pi * 2 / 4, pi / 2) and close(pi * 6 / 4, pi / 2 + pi) and rounds_to(deg(pi * 1.5 / 4), "67.5"), says="(b) The asymptote at t = 6 and the zero at t = 4. (c) 7.24 and −3.")
+    a(5, all(close(sec(x), 2) for x in (60, 300)) and all(close(csc(x), -2) for x in (210, 330)) and all(close(cot(x), 1) for x in (45, 225)) and all(abs(tan(x)) < 1e-12 for x in (0, 180)) and all(abs(cot(x)) < 1e-12 for x in (90, 270)) and 1 / 0.5 > 1, says="**Answer:** (a) 60° and 300°. (b) 210° and 330°. (c) 45° and 225°. (d) None. (e) 0° and 180°. (f) 90° and 270°.")
+    lat = math.sin(rad(52))
+    lines = [atan(lat * tan(15 * h)) for h in (1, 2, 3, 4, 5)]
+    seven = atan(lat * tan(105))
+    a(6, rounds_to(lat, "0.7880") and _all(tuple(zip(lines, ("11.92", "24.46", "38.24", "53.77", "71.22"), strict=True)) + tuple(zip((tan(15 * h) for h in (1, 2, 4, 5)), ("0.2679", "0.5774", "1.7321", "3.7321"), strict=True)) + tuple(zip((lat * tan(15 * h) for h in (1, 2, 3, 4, 5)), ("0.2111", "0.4550", "0.7880", "1.3649", "2.9409"), strict=True)) + ((seven, "-71.22"), (seven + 180, "108.78"), (24.46 - 11.92, "12.54"), (38.24 - 24.46, "13.78"), (53.77 - 38.24, "15.53"), (71.22 - 53.77, "17.45"))) and close(90 - 71.22, 108.78 - 90) and atan(lat * tan(89.999)) > 89.99, says="**Answer:** (a) 11.92°, 24.46° and 38.24°. (b) 53.77° and 71.22°. (c) No value. The line is at 90° to the noon line. (d) At 108.78°.")
+    a(7, _all(((sec(30), "1.155"), (sec(72), "3.236"), (sec(72) ** 2, "10.47"), (sec(15) ** 2, "1.07"), (2.17 * 10.47, "22.7"), (30.4 * 1.07, "32.5"), (22.7 / 32.5, "0.70"), (30.4 / 2.17, "14"), (deg(math.acos(1 / 3)), "70.53"), (1 / 3, "0.3333"))) and close(sec(60), 2) and close(sec(0), 1), says="(b) 10.47 and 1.07. (c) On the map Greenland looks 0.70 times as large as Africa. In truth Africa is 14 times as large. (d) 70.53°.")
+    a(8, _all(((11 * csc(30), "22.0"), (11 * csc(10), "63.35"), (11 * csc(3), "210.2"), (11 * cot(30), "19.05"), (11 * cot(10), "62.38"), (11 * cot(3), "209.9"), (63.35 / 22.0, "2.88"), (2.88**2, "8.29"), ((csc(10) / csc(30)) ** 2, "8.29"), (11 * csc(1), "630"), (math.sqrt(2 * 6371 * 11), "374"), (math.hypot(19.05, 11), "22.0"))), says="(b) 8.29 times.")
+    v80 = 80 / 3.6
+    a(9, _all(((v80, "22.22"), (v80**2, "493.8"), (9.81 * 120, "1177.2"), (v80**2 / (9.81 * 120), "0.4195"), (atan(v80**2 / 1177.2), "22.76"), (4 * v80**2 / 1177.2, "1.678"), (atan(4 * v80**2 / 1177.2), "59.21"), (59.21 / 22.76, "2.6"), (tan(40), "0.8391"), (9.81 * 150 * 0.8391, "1234.7"), (math.sqrt(1234.7), "35.14"), (3.6 * 35.14, "126.5"), (3.6 * math.sqrt(9.81 * 150 * tan(89)), "1045"))), says="**Answer:** (a) 22.76°. (b) 59.21°, which is not double. (c) 126.5 km/h.")
+    a(10, _all(((atan(1 / 40), "1.43"), (10000 / 15, "667"), (57.3 / 1.43, "40.1"))) and close(cot(atan(1 / 40)), 40) and 1200 * 40 == 48000 and close(10000 / 40, 250) and 600 - 250 == 350 and 350 - 300 == 50 and 600 * 15 == 9000 and 10000 / 15 > 600, says="(b) 1.43°. (c) 48 km. (d) The glider gets over with 50 m to spare. The hang glider is on the ground after 9 km.")
+    a(11, all(abs(cot(90 + 180 * k)) < 1e-9 for k in range(-2, 3)) and all(close(tan(x) * cot(x), 1) for x in (10, 80, 100, 170, 200, 290, 350)), says="(b) $$x = 90° + k \\cdot 180°$$. (c) For every angle that is not a multiple of 90°.")
+    k73 = 9.81 * 4.2**2 / (2 * 7.3**2)
+    disc = 4.2**2 - 4 * 1.6236 * 2.5736
+    steep, flat = (4.2 + 0.962) / 3.2472, (4.2 - 0.962) / 3.2472
+    k70 = 9.81 * 4.2**2 / (2 * 7.0**2)
+    a(12, close(3.05 - 2.10, 0.95) and _all(((9.81 * 4.2**2, "173.05"), (2 * 7.3**2, "106.58"), (k73, "1.6236"), (k73 + 0.95, "2.5736"), (disc, "0.926"), (math.sqrt(0.926), "0.962"), (2 * 1.6236, "3.2472"), (steep, "1.5897"), (flat, "0.9972"), (atan(1.5897), "57.83"), (atan(0.9972), "44.92"), (k70, "1.7658"), (k70 + 0.95, "2.7158"), (4.2**2 - 4 * 1.7658 * 2.7158, "-1.54"), (4.2 * 0.9972, "4.188"), (1.6236 * (1 + 0.9972**2), "3.238"), (4.188 - 3.238, "0.95"))) and close(2 * 7.0**2, 98) and all(close(4.2 * t - k73 * sec(atan(t)) ** 2, 0.95, rel=0.001) for t in (steep, flat)), says="(b) T = 1.5897 or 0.9972, which is 57.83° or 44.92°. (c) No angle is enough.")
+    w = 2 * pi / 24
+    light = 299792 / (2 * 0.2618)
+    a(13, _all(((w, "0.2618"), (2 * 0.2618, "0.524"), (2 * 0.2618 * 4, "2.094"), (2.094 / 0.524, "4.0"), (math.sqrt(light), "756.7"), (2 * 756.7, "1513"), (deg(math.acos(1 / 756.7)), "89.924"), (2 * tan(58.5), "3.264"), (2 * tan(61.5), "3.684"), (3.684 - 3.264, "0.420"), (0.420 / 0.2, "2.10"))) and close(light, 572560, rel=1e-5) and close(sec(60) ** 2, 4) and close(15 * 3.9, 58.5) and close(15 * 4.1, 61.5) and close(math.sqrt(756.7**2 - 1), 756.7, rel=1e-5) and close((tan(60.001) - tan(59.999)) / rad(0.002), sec(60) ** 2, rel=1e-4), says="(c) 0.524 km/s and 2.094 km/s. (d) About 1,513 km from P, at 89.924°. No law is broken.")
+    # the paper: Kannala and Brandt
+    angles = (10, 30, 45, 60, 80, 89)
+    a("paper", _all(tuple(zip((4 * tan(x) for x in angles), ("0.71", "2.31", "4.00", "6.93", "22.69", "229.2"), strict=True)) + tuple(zip((4 * rad(x) for x in (*angles, 90)), ("0.70", "2.09", "3.14", "4.19", "5.59", "6.21", "6.28"), strict=True)) + ((0.5 + 0.5**3 / 3, "0.5417"), (0.5 + 0.5**3 / 3 + 2 * 0.5**5 / 15, "0.5458"), (math.tan(0.5), "0.5463"), (4 * tan(80), "23"), (tan(85), "11.43"), (100 * (tan(10) / rad(10) - 1), "1"))), says="At 0.5 rad the first two terms give 0.5417 and the first three give 0.5458")
+    # the code
+    big = 2 * math.tan(2 * pi * 6 / 24)
+    a("code", f"{big:.3f}" == "32662478706390740.000" and rounds_to(big / 9.461e12, "3452") and rounds_to(1e17 * (pi / 2 - 1.5707963267948966), "0") and 5e-17 < abs(math.cos(pi / 2)) < 7e-17 and rounds_to(1 / math.cos(pi / 2) / 1e16, "1.6") and f"{1 / math.cos(rad(90)):.2f}" == "16331239353195370.00" and f"{_kasten_young(89):.2f}" == "26.31", says="32,662,478,706,390,740 km, which is some 3,500 light years")

@@ -1004,6 +1004,8 @@
       url: /math/trigonometry/the-unit-circle/
     - title: Sine Waves
       url: /math/trigonometry/sine-waves/
+    - title: Tangent and the Reciprocal Functions
+      url: /math/trigonometry/tangent-and-reciprocal-functions/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

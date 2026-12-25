@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/the-unit-circle/
   - /math/functions/transformations/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/tangent-and-reciprocal-functions/
 ---
 
 ## The problem

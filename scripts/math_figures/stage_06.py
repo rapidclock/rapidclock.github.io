@@ -971,3 +971,364 @@ def _():
     ax.label(0.80, 1.0, "what the points suggest: 1 Hz", "path", 12.5, "end", dx=-14, dy=-12, bold=True)
     ax.label(0.36, -1.0, "the wave that was measured: 7 Hz", "muted", 12.5, "start", dx=6, dy=20)
     return f
+
+
+# -- 6.5 tangent and the reciprocal functions --
+
+
+def _tan(x):
+    """The tangent of an angle in degrees."""
+    return math.tan(math.radians(x))
+
+
+def _sec(x):
+    """The secant of an angle in degrees."""
+    return 1 / math.cos(math.radians(x))
+
+
+def _minus(v):
+    """A number as text, with a proper minus sign."""
+    return f"{v:g}".replace("-", "−")
+
+
+def _own_ticks(ax, xs, ys, bottom, left, unit=""):
+    """Tick labels below and to the left of the box, clear of asymptotes."""
+    for v in xs:
+        ax.label(v, bottom, _minus(v) + unit, "muted", 11, dy=14)
+    for v in ys:
+        ax.label(left, v, _minus(v), "muted", 11, "end", dx=-8)
+
+
+@figure("tan-lighthouse")
+def _():
+    f = Fig(660, 262, "A lighthouse seen from above. The lamp stands on a rock 2 kilometres from a straight coast, opposite the point P. Five beams leave the lamp, 15 degrees apart, for the times 1 to 5 seconds. They meet the coast at 0.54, 1.15, 2.00, 3.46 and 7.46 kilometres from P, so the gaps between the spots grow quickly although the angles are equal. A second beam points the opposite way, out to sea.")
+    k, px, coast = 68, 96, 70
+    lx, ly = px, coast + 2 * k
+    f.rect(20, 18, 620, coast - 18, "muted", "active", 1)
+    f.line(20, coast, 640, coast, "ink", 2)
+    f.line(lx, ly, px, coast, "muted", 1.2, dash=True)
+    f.text(lx - 10, (ly + coast) / 2, "2 km", "muted", 12.5, "end")
+    f.text(px, coast - 14, "P", "ink", 12.5, bold=True)
+    f.text(px, coast - 34, "0 s", "muted", 11.5)
+    for t in range(1, 6):
+        x = px + k * 2 * _tan(15 * t)
+        f.line(lx, ly, x, coast, "path", 1.6)
+        f.dot(x, coast, "path", 4)
+        f.text(x, coast - 14, f"{2 * _tan(15 * t):.2f}" + (" km" if t == 5 else ""), "ink", 12, bold=True)
+        f.text(x, coast - 34, f"{t} s", "muted", 11.5)
+        f.arc(lx, ly, 46, 90 - 15 * t, 105 - 15 * t, "muted", 1.1)
+    f.arc(lx, ly, 150, 15, 30, "ink", 1.3)
+    tx, ty = _at(lx, ly, 168, 22.5)
+    f.text(tx, ty, "15°", "ink", 12.5)
+    bx, by = _at(lx, ly, 70, 195)
+    f.line(lx, ly, bx, by, "path", 1.4, dash=True)
+    f.text(bx + 4, by + 14, "second beam", "muted", 11.5, "start")
+    f.dot(lx, ly, "ink", 5)
+    f.text(lx + 12, ly + 14, "lamp on the rock", "ink", 12.5, "start")
+    f.text(630, coast + 16, "sea", "muted", 12, "end")
+    return f
+
+
+@figure("tan-line")
+def _():
+    f = Fig(660, 400, "A unit circle with a vertical line, the wall, touching it on the right at the point 1, 0. A line from the centre at 35 degrees meets the wall at the height 0.70. A line at 60 degrees meets it at the height 1.73. The line of the angle 120 degrees points up and to the left, away from the wall. Drawn backwards through the centre it meets the wall at the height minus 1.73, below the axis.")
+    cx, cy, r = 240, 205, 85
+    _unit(f, cx, cy, r, 24)
+    wall = cx + r
+    f.line(wall, 26, wall, 386, "ink", 2.2)
+    f.text(wall + 10, 34, "the wall", "muted", 12.5, "start")
+    for deg, colour in ((35, "path"), (60, "compare")):
+        y = cy - r * _tan(deg)
+        f.line(cx, cy, wall, y, colour, 2)
+        f.dot(wall, y, colour, 4.5)
+        f.text(wall + 12, y, f"tan {deg}° = {_tan(deg):.2f}", colour, 13, "start", bold=True)
+    px, py = _at(cx, cy, r + 34, 120)
+    f.line(cx, cy, px, py, "done", 2)
+    y = cy - r * _tan(120)
+    f.line(cx, cy, wall, y, "done", 1.6, dash=True)
+    f.dot(wall, y, "done", 4.5)
+    f.text(wall + 12, y, "tan 120° = −1.73", "done", 13, "start", bold=True)
+    f.arc(cx, cy, 30, 0, 35, "path", 1.3)
+    f.arc(cx, cy, 42, 0, 60, "compare", 1.3)
+    f.arc(cx, cy, 20, 0, 120, "done", 1.3)
+    for rad_, deg, label, colour in ((54, 18, "35°", "path"), (72, 47, "60°", "compare"), (46, 141, "120°", "done")):
+        tx, ty = _at(cx, cy, rad_, deg)
+        f.text(tx, ty, label, colour, 12)
+    f.text(cx + r / 2 + 8, cy + 14, "1", "ink", 13, bold=True)
+    f.dot(wall, cy, "ink", 4)
+    return f
+
+
+@figure("tan-graph")
+def _():
+    f = Fig(660, 350, "The graph of the tangent from minus 270 to 270 degrees. It has three branches. Each one rises from far below to far above, passes through zero at minus 180, 0 and 180 degrees, and has the values minus 1 and 1 at 45 degrees on either side of its zero. Dashed vertical asymptotes stand at minus 270, minus 90, 90 and 270 degrees. An arrow marks one period of 180 degrees between two asymptotes.")
+    ax = Axes(f, (56, 26, 560, 280), (-270, 270), (-5, 5), grid=(45, 1), ticks=(90, 1), xname="", yname="tan θ", tick_labels=False)
+    _own_ticks(ax, (-270, -180, -90, 0, 90, 180, 270), (-4, -2, 2, 4), -5, -270, "°")
+    for v in (-270, -90, 90, 270):
+        ax.seg(v, -5, v, 5, "warn", 1.3, dash=True)
+    for c in (-180, 0, 180):
+        ax.plot(_tan, "path", 2.6, domain=(c - 78.6, c + 78.6))
+    ax.dot(0, 0, "ink")
+    ax.seg(0, 1, 45, 1, "ink", 1, dash=True)
+    ax.seg(45, 0, 45, 1, "ink", 1, dash=True)
+    ax.seg(0, -1, -45, -1, "ink", 1, dash=True)
+    ax.seg(-45, 0, -45, -1, "ink", 1, dash=True)
+    ax.dot(45, 1, "ink")
+    ax.dot(-45, -1, "ink")
+    ax.label(45, 0, "45°", "ink", 11.5, dy=14)
+    ax.label(0, 1, "1", "ink", 11.5, "end", dx=-7)
+    ax.label(-45, 0, "−45°", "ink", 11.5, dy=-11)
+    ax.label(0, -1, "−1", "ink", 11.5, "start", dx=7)
+    ax.seg(180, -4.4, 268, -4.4, "muted", 1.2, arrow=True)
+    ax.seg(180, -4.4, 92, -4.4, "muted", 1.2, arrow=True)
+    ax.label(190, -4.4, "one period: 180°", "muted", 12, dy=-11)
+    ax.label(90, 5, "asymptote", "warn", 11.5, "start", dx=6, dy=10)
+    return f
+
+
+@figure("tan-sec-graph")
+def _():
+    f = Fig(660, 340, "The cosine as a dashed wave and the secant as a row of separate curves, from minus 180 to 450 degrees. Where the cosine has a hill with the top 1, the secant has a valley that rests on it with the lowest value 1. Where the cosine has a valley with the bottom minus 1, the secant has a hill that hangs below it with the highest value minus 1. Dashed vertical asymptotes stand at minus 90, 90, 270 and 450 degrees, where the cosine is zero. The secant has no values between minus 1 and 1.")
+    ax = Axes(f, (56, 26, 560, 270), (-180, 450), (-4, 4), grid=(90, 1), ticks=(90, 1), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (-180, -90, 0, 90, 180, 270, 360, 450), (-3, -1, 1, 3), -4, -180, "°")
+    for v in (-90, 90, 270, 450):
+        ax.seg(v, -4, v, 4, "warn", 1.3, dash=True)
+    ax.plot(lambda x: math.cos(math.radians(x)), "muted", 1.8, dash=True)
+    for a, b in ((-180, -104.6), (-75.4, 75.4), (104.6, 255.4), (284.6, 435.4)):
+        ax.plot(_sec, "path", 2.6, domain=(a, b))
+    for x, y in ((-180, -1), (0, 1), (180, -1), (360, 1)):
+        ax.dot(x, y, "ink")
+    ax.label(37, 3.0, "sec θ", "path", 13, bold=True)
+    ax.label(360, 0.45, "cos θ", "muted", 12.5)
+    ax.label(180, 0.45, "nothing between −1 and 1", "ink", 11.5)
+    return f
+
+
+@figure("tan-cot-line")
+def _():
+    f = Fig(660, 310, "A unit circle with a horizontal line, a second wall, touching it at the top. A line from the centre at the angle theta, here 35 degrees, meets this wall to the right of the middle. The distance from the middle of the wall to the meeting point is the cotangent of theta, and the length of the line from the centre up to the wall is the cosecant of theta. The height of the wall above the centre is 1. A second line, at 120 degrees, meets the wall to the left of the middle, where the cotangent is minus 0.58.")
+    cx, cy, r = 190, 172, 105
+    _unit(f, cx, cy, r, 22)
+    top = cy - r
+    f.line(36, top, 624, top, "ink", 2.2)
+    f.text(618, top + 16, "the wall along the top", "muted", 12.5, "end")
+    hit = cx + r / _tan(35)
+    f.line(cx, cy, hit, top, "path", 2.2)
+    f.dot(hit, top, "path", 4.5)
+    f.brace(cx, hit, top - 8, "cot θ", "path", below=False)
+    f.text((cx + hit) / 2 - 12, (cy + top) / 2 - 12, "csc θ", "path", 13.5, "end", bold=True)
+    f.arc(cx, cy, 34, 0, 35, "path", 1.3)
+    tx, ty = _at(cx, cy, 48, 17)
+    f.text(tx, ty, "θ", "path", 13)
+    f.text(cx + 9, (cy + top) / 2 + 24, "1", "ink", 13, "start", bold=True)
+    hit2 = cx + r / _tan(120)
+    f.line(cx, cy, hit2, top, "compare", 1.6)
+    f.dot(hit2, top, "compare", 4.5)
+    f.text(hit2 - 4, top - 14, "cot 120° = −0.58", "compare", 12.5, "end", bold=True)
+    return f
+
+
+@figure("tan-cot-csc-graph")
+def _():
+    f = Fig(660, 320, "Two graphs from 0 to 360 degrees. On the left the cotangent: two branches that each fall from far above to far below, with zeros at 90 and 270 degrees and dashed asymptotes at 0, 180 and 360 degrees. On the right the sine as a dashed wave and the cosecant: a valley with the lowest value 1 resting on the hill of the sine at 90 degrees, and a hill with the highest value minus 1 hanging below the valley of the sine at 270 degrees, with the same three asymptotes.")
+    left = Axes(f, (46, 30, 252, 240), (0, 360), (-4, 4), grid=(90, 1), ticks=(90, 1), xname="", yname="cot θ", tick_labels=False)
+    right = Axes(f, (372, 30, 252, 240), (0, 360), (-4, 4), grid=(90, 1), ticks=(90, 1), xname="", yname="csc θ", tick_labels=False)
+    for ax in (left, right):
+        _own_ticks(ax, (0, 90, 180, 270, 360), (-3, -1, 1, 3), -4, 0, "°")
+        for v in (0, 180, 360):
+            ax.seg(v, -4, v, 4, "warn", 1.3, dash=True)
+    for a, b in ((14.1, 165.9), (194.1, 345.9)):
+        left.plot(lambda x: 1 / _tan(x), "path", 2.6, domain=(a, b))
+    left.dot(90, 0, "ink")
+    left.dot(270, 0, "ink")
+    right.plot(lambda x: math.sin(math.radians(x)), "muted", 1.8, dash=True)
+    for a, b in ((14.5, 165.5), (194.5, 345.5)):
+        right.plot(lambda x: 1 / math.sin(math.radians(x)), "path", 2.6, domain=(a, b))
+    right.dot(90, 1, "ink")
+    right.dot(270, -1, "ink")
+    right.label(90, 0.4, "sin θ", "muted", 12)
+    return f
+
+
+@figure("tan-triangles")
+def _():
+    f = Fig(660, 236, "Three right triangles with the same angle theta of 35 degrees, drawn side by side in growing size. The first has the sides cosine theta and sine theta and the hypotenuse 1. The second has the sides 1 and tangent theta and the hypotenuse secant theta. The third has the sides cotangent theta and 1 and the hypotenuse cosecant theta.")
+    u, base, th = 120, 180, math.radians(35)
+    specs = (
+        (40, math.cos(th), math.sin(th), "cos θ", "sin θ", "1", "ends on the circle"),
+        (205, 1, math.tan(th), "1", "tan θ", "sec θ", "ends on the wall at the right"),
+        (395, 1 / math.tan(th), 1, "cot θ", "1", "csc θ", "ends on the wall along the top"),
+    )
+    for ox, w, h, below, side, hyp, note in specs:
+        ex, ey = ox + u * w, base - u * h
+        f.poly([(ox, base), (ex, base), (ex, ey)], "path", "active", 2, closed=True)
+        _corner(f, ex, base, -1, 0, 0, -1)
+        f.arc(ox, base, 28, 0, 35, "ink", 1.3)
+        f.text(ox + 40, base - 11, "θ", "ink", 12.5)
+        f.text((ox + ex) / 2 + 10, base + 14, below, "ink", 13, bold=True)
+        f.text(ex + 8, (base + ey) / 2, side, "ink", 13, "start", bold=True)
+        f.text((ox + ex) / 2 - 8, (base + ey) / 2 - 11, hyp, "ink", 13, "end", bold=True)
+        f.text((ox + ex) / 2, base + 38, note, "muted", 11.5)
+    return f
+
+
+@figure("tan-harbour")
+def _():
+    f = Fig(660, 350, "The position of the spot of a harbour light along a quay, against the time from 0 to 40 seconds. The graph is a stretched tangent with zeros at 0, 20 and 40 seconds and dashed asymptotes at 10 and 30 seconds. Halfway between it has the values 1.5 and minus 1.5 kilometres. A dashed level line at 4 kilometres, the crane, is crossed at 7.72 seconds and again at 27.72 seconds.")
+    ax = Axes(f, (62, 26, 556, 270), (0, 40), (-8, 8), grid=(5, 2), ticks=(5, 2), xname="", yname="km", tick_labels=False)
+    _own_ticks(ax, (0, 5, 10, 15, 20, 25, 30, 35, 40), (-6, -4, -2, 2, 4, 6), -8, 0)
+    ax.label(20, -8, "time in s", "muted", 12, dy=34)
+    for v in (10, 30):
+        ax.seg(v, -8, v, 8, "warn", 1.3, dash=True)
+    for a, b in ((0, 8.82), (11.18, 28.82), (31.18, 40)):
+        ax.plot(lambda t: 1.5 * _tan(9 * t), "path", 2.6, domain=(a, b))
+    ax.seg(0, 4, 40, 4, "compare", 1.3, dash=True)
+    ax.label(40, 4, "crane, 4 km", "compare", 12, "end", dx=-4, dy=-10, bold=True)
+    for t in (7.716, 27.716):
+        ax.dot(t, 4, "compare")
+        ax.label(t, 4, f"{t:.2f} s", "compare", 12, "end", dx=-8, dy=-10, bold=True)
+    for t, y in ((5, 1.5), (15, -1.5), (25, 1.5), (35, -1.5)):
+        ax.dot(t, y, "ink", size=11)
+    ax.label(10, 8, "no spot", "warn", 11.5, "start", dx=6, dy=10)
+    ax.label(30, 8, "no spot", "warn", 11.5, "start", dx=6, dy=10)
+    return f
+
+
+@figure("tan-read")
+def _():
+    f = Fig(660, 340, "Part of a stretched tangent between t equal to minus 3 and 3. The middle branch rises between dashed asymptotes at t equal to minus 2 and 2. It passes through the marked points 0, 0 and 1, 3. Pieces of the neighbouring branches show at the left and right edges.")
+    ax = Axes(f, (62, 26, 556, 270), (-3, 3), (-9, 9), grid=(1, 3), ticks=(1, 3), xname="", yname="y", tick_labels=False)
+    _own_ticks(ax, (-3, -2, -1, 0, 1, 2, 3), (-6, -3, 3, 6), -9, -3)
+    ax.label(0, -9, "t", "muted", 12.5, dy=32)
+    for v in (-2, 2):
+        ax.seg(v, -9, v, 9, "warn", 1.3, dash=True)
+    for a, b in ((-3, -2.41), (-1.59, 1.59), (2.41, 3)):
+        ax.plot(lambda t: 3 * _tan(45 * t), "path", 2.6, domain=(a, b))
+    ax.dot(0, 0, "ink", "(0, 0)", dx=10, dy=13)
+    ax.dot(1, 3, "ink", "(1, 3)", dx=10, dy=8)
+    return f
+
+
+def _kasten_young(z):
+    """The air mass over a round Earth, by the formula of Kasten and Young (1989), z in degrees."""
+    return 1 / (math.cos(math.radians(z)) + 0.50572 * (96.07995 - z) ** -1.6364)
+
+
+@figure("tan-airmass")
+def _():
+    f = Fig(660, 300, "Left: a level layer of air above flat ground. One ray of sunlight comes straight down through the layer, a way of length 1. A second ray comes in at the angle z from the vertical, and its way through the layer has the length secant z. Right: the air mass against the angle z from 60 to 90 degrees. The secant and the curve for a round Earth run together up to about 80 degrees. Then the secant shoots upward without bound, while the curve for a round Earth ends at about 38 at 90 degrees.")
+    f.rect(24, 70, 250, 120, "muted", "active", 1)
+    f.line(14, 190, 284, 190, "ink", 2.2)
+    f.text(266, 84, "air", "muted", 12.5, "end")
+    f.text(266, 206, "ground", "muted", 12.5, "end")
+    gx, gy, top = 60, 190, 70
+    f.line(gx, gy, gx, top, "done", 2.4)
+    f.line(gx, top, gx, top - 34, "done", 1.4, dash=True)
+    sx = gx + 120 * _tan(50)
+    f.line(gx, gy, sx, top, "path", 2.4)
+    ex, ey = sx + 34 * math.sin(math.radians(50)), top - 34 * math.cos(math.radians(50))
+    f.line(sx, top, ex, ey, "path", 1.4, dash=True)
+    f.text(gx - 9, 130, "1", "done", 13.5, "end", bold=True)
+    f.text((gx + sx) / 2 + 14, 142, "sec z", "path", 13.5, "start", bold=True)
+    f.arc(gx, gy, 36, 40, 90, "ink", 1.3)
+    tx, ty = _at(gx, gy, 50, 67)
+    f.text(tx, ty, "z", "ink", 13)
+    ax = Axes(f, (352, 28, 272, 220), (60, 90), (0, 40), grid=(5, 10), ticks=(10, 10), xname="", yname="air mass")
+    ax.label(75, 0, "z, the angle from the vertical, in degrees", "muted", 11.5, dy=34)
+    ax.plot(_sec, "path", 2.4, domain=(60, 88.5))
+    ax.plot(_kasten_young, "compare", 2.4, domain=(60, 90))
+    ax.dot(90, _kasten_young(90), "compare")
+    ax.label(90, 38, "about 38 at the horizon", "compare", 11.5, "end", dx=-30, dy=-9)
+    ax.label(87.6, 30, "sec z", "path", 12.5, "end", dx=-8, bold=True)
+    ax.label(89.6, 4, "round Earth", "compare", 12.5, "end", bold=True)
+    return f
+
+
+@figure("tan-camera")
+def _():
+    f = Fig(660, 336, "A pinhole camera seen from the side: a front wall with a small hole and a back wall at the distance f behind it. Rays that come in at 20, 40 and 60 degrees to the axis pass through the hole and land on the back wall at 0.36, 0.84 and 1.73 times f below the axis. A dashed ray at 85 degrees runs almost along the front wall and leaves the picture long before it reaches the back wall.")
+    hx, hy, fd = 300, 150, 90
+    plate = hx + fd
+    f.line(hx, 14, hx, hy - 7, "ink", 2.6)
+    f.line(hx, hy + 7, hx, 316, "ink", 2.6)
+    f.line(plate, 14, plate, 316, "ink", 2.6)
+    f.line(40, hy, 620, hy, "muted", 1.1, dash=True)
+    f.text(46, hy + 13, "axis", "muted", 11.5, "start")
+    for deg, colour in ((20, "done"), (40, "path"), (60, "compare")):
+        t = math.radians(deg)
+        length = min(200, (hy - 16) / math.sin(t))
+        ey = hy + fd * math.tan(t)
+        f.line(hx - length * math.cos(t), hy - length * math.sin(t), plate, ey, colour, 1.8)
+        f.dot(plate, ey, colour, 4.5)
+        f.text(plate + 12, ey, f"{deg}°: r = {math.tan(t):.2f} f", colour, 12.5, "start", bold=True)
+    t = math.radians(85)
+    length = (hy - 16) / math.sin(t)
+    f.line(hx - length * math.cos(t), hy - length * math.sin(t), hx + (316 - hy) / math.tan(t), 316, "muted", 1.5, dash=True)
+    f.text(hx + 22, 326, "85°: r = 11.43 f, far off the picture", "muted", 12, "start")
+    f.brace(hx, plate, 46, "f", "ink", below=False)
+    f.arc(hx, hy, 52, 140, 180, "path", 1.3)
+    tx, ty = _at(hx, hy, 68, 150)
+    f.text(tx, ty, "θ", "path", 13)
+    f.text(hx - 9, hy + 24, "pinhole", "ink", 12, "end")
+    f.text(plate + 12, 24, "back wall", "ink", 12, "start")
+    return f
+
+
+@figure("tan-roof")
+def _():
+    f = Fig(660, 306, "A house seen from its end, 8.0 metres wide. The left half of the roof is drawn as a right triangle: the base is 4.0 metres, half the width, the angle at the wall is 35 degrees, the height at the ridge is 2.80 metres, and the sloping side, the rafter, is 4.88 metres long. The right half of the roof is dashed.")
+    k, lx, eave, ground = 60, 90, 200, 258
+    mx, rx, ry = lx + 4 * k, lx + 8 * k, eave - 2.80 * k
+    f.poly([(lx, eave), (mx, eave), (mx, ry)], "path", "active", 2.2, closed=True)
+    f.line(mx, ry, rx, eave, "ink", 1.6, dash=True)
+    f.line(mx, eave, rx, eave, "muted", 1.2, dash=True)
+    f.line(lx, eave, lx, ground, "ink", 2.2)
+    f.line(rx, eave, rx, ground, "ink", 2.2)
+    f.line(lx - 24, ground, rx + 24, ground, "ink", 1.6)
+    _corner(f, mx, eave, -1, 0, 0, -1)
+    f.arc(lx, eave, 44, 0, 35, "ink", 1.3)
+    f.text(lx + 62, eave - 16, "35°", "ink", 12.5)
+    f.text((lx + mx) / 2 + 20, eave + 15, "4.0 m", "ink", 13, bold=True)
+    f.text(mx + 9, (eave + ry) / 2, "2.80 m", "ink", 13, "start", bold=True)
+    f.text((lx + mx) / 2 - 10, (eave + ry) / 2 - 12, "rafter, 4.88 m", "ink", 13, "end", bold=True)
+    f.text(mx, ry - 13, "ridge", "muted", 12)
+    f.brace(lx, rx, ground + 8, "8.0 m", "muted", below=True)
+    return f
+
+
+@figure("tan-speed")
+def _():
+    f = Fig(660, 336, "The lighthouse seen from above, with the beam drawn twice: at the angle theta and after a small further turn by the angle h. The first beam has the length 2 secant theta. From its end on the coast a short step s goes sideways, at right angles to the beam, across to the second beam. The two spots on the coast are the distance w apart. The step s, the piece w of the coast and the end of the second beam form a small right triangle, with the angle theta between s and w.")
+    lx, ly, coast, d = 110, 290, 70, 220
+    t1, t2 = math.radians(48), math.radians(57)
+    s1, s2 = lx + d * math.tan(t1), lx + d * math.tan(t2)
+    f.line(30, coast, 632, coast, "ink", 2)
+    f.text(626, coast - 13, "coast", "muted", 12.5, "end")
+    f.line(lx, ly, lx, coast, "muted", 1.2, dash=True)
+    f.text(lx - 9, (ly + coast) / 2, "2", "muted", 13, "end")
+    f.text(lx, coast - 13, "P", "ink", 12.5, bold=True)
+    f.line(lx, ly, s1, coast, "path", 2.2)
+    f.line(lx, ly, s2, coast, "path", 1.6, dash=True)
+    ux, uy = math.cos(t1), math.sin(t1)
+    bx, by = math.sin(t2), -math.cos(t2)
+    det = ux * by - bx * uy
+    m = (ux * (coast - ly) - uy * (s1 - lx)) / det
+    qx, qy = lx + m * bx, ly + m * by
+    f.line(s1, coast, s2, coast, "compare", 4.5)
+    f.line(s1, coast, qx, qy, "warn", 3.2)
+    _corner(f, qx, qy, -ux, -uy, bx, by, 8, "ink")
+    f.text((s1 + s2) / 2, coast - 13, "w", "compare", 14, bold=True)
+    f.text((s1 + qx) / 2 - 11, (coast + qy) / 2 + 9, "s", "warn", 14, "end", bold=True)
+    f.arc(s1, coast, 30, 312, 360, "ink", 1.2)
+    tx, ty = _at(s1, coast, 44, -20)
+    f.text(tx, ty, "θ", "ink", 12.5)
+    f.arc(lx, ly, 46, 42, 90, "ink", 1.3)
+    tx, ty = _at(lx, ly, 60, 68)
+    f.text(tx, ty, "θ", "ink", 13)
+    f.arc(lx, ly, 124, 33, 42, "ink", 1.3)
+    tx, ty = _at(lx, ly, 142, 37.5)
+    f.text(tx, ty, "h", "ink", 13)
+    f.text((lx + s1) / 2 - 10, (ly + coast) / 2 - 12, "2 sec θ", "path", 13, "end", bold=True)
+    f.dot(lx, ly, "ink", 5)
+    f.text(lx + 12, ly + 14, "lamp", "ink", 12.5, "start")
+    return f
