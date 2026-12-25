@@ -1540,6 +1540,16 @@ There are two kinds of damage, and the second is the bad one.
 
 **The question:** "if the journals went back by a day, which steps would be done twice, and which customers would have no workflow at all?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**The answer in the journal is three weeks old. Is it a promise, or a state of the world?** A subscription reads the customer, sleeps for three weeks, sends a box and charges. The box goes to an address that the customer changed two weeks ago, and one goes to a customer who has cancelled.
+
+After the sleep, the function goes on with the answers that the journal holds from day 0. That is exactly what the journal is for, and it is right for one kind of answer and wrong for another. The price was promised on day 0, so the old one in the journal is the right one. The address and "still a customer?" describe the world, and they must be as they are on the day when the box is sent. So for every answer that is used after a long sleep, ask which kind it is. A state of the world is read again, in a new step after the sleep, and the function checks it before it acts.
+
+Adding that step is a change to a function with sleepers, so the rules of Step 9 hold. One tempting way around them is to read the address *outside* of any step, so that all names in the journal still fit. Nobody is stopped. But the answer is then not in the journal, and after a restart the function reads again and may get another one. If it asks "cancelled?" in this way, a box can be sent, the server restarts, the customer has cancelled in the meantime, and the function ends before it reaches "charge". Whatever decides which way the function goes has to stand in the journal.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

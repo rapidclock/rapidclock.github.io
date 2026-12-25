@@ -1401,6 +1401,16 @@ A key is good if it names the thing that may happen once ("the charge of order 1
 
 **The question:** "what is the latest moment at which this request can be repeated, and does the other side still know the key then?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**This key was cancelled. May I book under it again?** A site books a room under the key A7, hears nothing, and cancels. The hotel does as this page says: it notes A7 as void, although it knows no booking under it, and refuses the booking when it arrives 19 seconds later. Now the customer still wants a room, and the site sends the booking once more, under A7.
+
+The hotel refuses it, and it is right to. A7 is dead for ever. A second attempt at the same purpose is a new intention and gets a new key, A8. This is the one case in which "the same key for every repeat" does not hold: a repeat of a request whose key you have cancelled yourself is not a repeat.
+
+And the notes of void keys have to live somewhere that a restart doesn't lose, for longer than any message can be under way or be sent again. A few days are cheap, and "until the date of the stay has passed" is safest.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

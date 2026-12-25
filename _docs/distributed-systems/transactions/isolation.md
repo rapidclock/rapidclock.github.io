@@ -1382,6 +1382,19 @@ Now the right column. Small transactions gave up "all or nothing" for the job as
 
 **The question:** "what is the longest that this transaction can stay open, and who stands behind it for that time?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**A person looked at this for minutes. Does the save write what they changed, or everything that they saw?** Two nurses open the record of a patient. Kim corrects the phone number and saves. Lou, whose page was filled a minute earlier, corrects the address and saves. The old phone number is back, and no error was raised.
+
+"Save" writes all the fields as they stand on Lou's page, also the ones that Lou never touched. No isolation level helps, because no transaction is open while a person looks at a page, and each of the two saves is correct by itself. The cure is the version number from the table above: the page remembers the number that it was filled with, the save says "only if it is still 7", and Lou is shown what Kim changed. Writing "only the changed fields" sounds milder and stores things that never existed: Kim corrects street and town, Lou corrects only the street on the old address, and the record holds a street of one town with the name of another. Fields that belong together are written together.
+
+Two parts of this are easy to leave out.
+
+- **The client that can't be changed.** An old app sends no version number. Then the server has to protect the record: it remembers what it last sent to this phone, and compares. Only fields that differ from that were changed by the nurse. If somebody else has changed the same field or group since, nothing is overwritten, and a person decides. "The app always wins" is no answer.
+- **The cases from before.** Go through the list of saves, record by record. Suspicious is a save by another person that puts a field back to the value that it had before the last change, a short time after that change, where the old value still stands today. The search finds only suspects, since sometimes somebody took a change back on purpose. What is right, only the patient or the person who made the change can say. So ask.
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.

@@ -1392,6 +1392,18 @@ The same happens with a copy job that removes "what is not in the source", point
 
 **The question:** "if I list everything that may delete in this bucket, which of them knows which files are in use?"
 
+### More pitfalls, in short
+
+A few more of the same kind, each in a few lines: the question that finds it, how it shows itself, and what to do.
+
+**For how long does a deleted row really live? Add up every safety net.** A customer asks to be deleted, and the law allows 30 days. The row is removed from the table on the same day. Seventy days later, an inspector finds the customer's data in the bucket.
+
+The table has three safety nets, and each of them keeps what was deleted. Old lists are kept for 30 days, so that a mistake can be undone, and they still name the old files. The cleaner that removes files which no list names runs once a week. And the bucket keeps deleted files for another 30 days, just in case. A row lives for the *sum*: 30 + 7 + 30 = 67 days. Each number looked harmless to the person who chose it.
+
+The sum has to stay below the limit, with some reserve: lists for 10 days, the cleaner every day, the bucket for 10 days is 21. The price is the reason for the nets: a mistake now has to be noticed within 10 days, or it can't be undone. Deleting the files by hand to be quick breaks things: a reader that works with an old list finds a file gone, and every old list that names the file is useless for undoing anything.
+
+Then look for the copies that no list knows: files on the servers' own disks, backups, exports and reports, and what was handed to partners. And keep the numbers of the deleted customers, only the numbers, to check every night that none of them is in the table again. A merge job that began before the deletion can put them back, as [above](#what-deletes-files-here-and-does-it-ask-the-list).
+
 ### Find it yourself
 
 Three complaints. For each, say what you would look at first and what you would change. Then open the box.
