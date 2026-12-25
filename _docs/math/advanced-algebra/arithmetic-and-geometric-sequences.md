@@ -8,7 +8,7 @@ prereqs:
   - /math/advanced-algebra/sum-and-product-notation/
   - /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/sums-worth-knowing/
 ---
 
 ## The problem

@@ -139,3 +139,61 @@ def _(a):
     # the paper and the program
     a("malthus", 225 / 25 == 9 and 2**9 == 512 and 2**12 == 4096 and sig(2**80, 2) == 1.2e24 and sig(1.2e33 / 1.5e14, 1) == 8e18 and [7 * 2**k for k in range(5)][-1] == 112 and 7 * 5 == 35 and 112 - 35 == 77 and 225 / 3 == 75, says="seventy-seven")
     a("program", rounds_to(_geo(301.2, 1.004, 120), "46273.95") and rounds_to(_geo(200, 0.6, 6), "476.67") and _geo(1, 2, 7) == 127 and _geo(5, 1, 4) == 20, says="46273.95")
+
+
+def _s1(n):
+    return n * (n + 1) // 2
+
+
+def _s2(n):
+    return n * (n + 1) * (2 * n + 1) // 6
+
+
+def _h(n):
+    return sum(F(1, k) for k in range(1, n + 1))
+
+
+@page(S + "sums-worth-knowing/")
+def _(a):
+    N = range(1, 31)
+    a("opening", [1 + 100, 4 + 81, 9 + 64] == [101, 85, 73] and [4 - 1, 9 - 4, 16 - 9, 25 - 16] == [3, 5, 7, 9] and 9 / 4 == 2.25 and rounds_to(16 / 9, "1.78") and sum(k * k for k in range(1, 11)) == 385, says="1 + 100 = 101")
+    km = [23412, 23530, 23530, 23795, 23871, 24103]
+    a("counter", [y - x for x, y in zip(km, km[1:])] == [118, 0, 265, 76, 232] and 118 + 0 + 265 + 76 + 232 == 691 == km[-1] - km[0], says="691 km")
+    a("odd", all(sum(2 * k + 1 for k in range(n)) == n * n for n in N), says="n^2 - 0^2 = n^2")
+    a("sum k", all((n + 1) ** 2 - 1 == 2 * sum(range(1, n + 1)) + n and sum(range(1, n + 1)) == _s1(n) for n in N) and 11**2 - 1 == 120 == 2 * 55 + 10, says="2 \\cdot 55 + 10 = 120")
+    a("sum k2", all((n + 1) ** 3 - 1 == 3 * _s2(n) + 3 * _s1(n) + n and _s2(n) == sum(k * k for k in range(1, n + 1)) for n in N) and [_s2(n) for n in (1, 2, 3, 4)] == [1, 5, 14, 30] and _s2(30) == 9455 and [_s2(n) for n in (12, 13, 14)] == [650, 819, 1015] and 1015 - 1000 == 15 and 1000 - 819 == 181, says="9{,}455 \\text{ oranges}")
+    a("cubes", all(sum(k**3 for k in range(1, n + 1)) == _s1(n) ** 2 for n in N), says="a surprising form")
+    a("leading", round(1000**3 / 3) == 333333333 and 1000**2 // 2 == 500000 and round(1000 / 6) == 167 and _s2(1000) == 333833500 and rounds_to(100 * (_s2(1000) - 1000**3 / 3) / _s2(1000), "0.15") and rounds_to(3000 ** (1 / 3), "14.4") and _s2(100) == 338350 and _s2(200) == 2686700 and rounds_to(_s2(200) / _s2(100), "7.94") and close(100 * 3 / 2000, 0.15) and close(100 * 3 / 20, 15) and _s2(8) == 204 and rounds_to(8**3 / 3, "171") and 8 * 8 // 2 == 32, says="7.94 times")
+    a("fractions", [sum(F(1, k * (k + 1)) for k in range(1, n + 1)) for n in (1, 2, 3, 4)] == [F(1, 2), F(2, 3), F(3, 4), F(4, 5)] and sum(F(1, k * (k + 1)) for k in range(1, 100)) == F(99, 100) and all(F(1, k) - F(1, k + 1) == F(1, k * (k + 1)) for k in N), says="\\tfrac{99}{100}")
+    a("geometric", all(sum(2**k for k in range(n)) == 2**n - 1 and (r - 1) * sum(r**k for k in range(n)) == r**n - 1 for n in N for r in (3, 5, F(1, 2))), says="2^n - 2^0 = 2^n - 1")
+    a("steps table", all((k + 1) ** 3 - k**3 == 3 * k * k + 3 * k + 1 and (k + 1) ** 2 - k * k == 2 * k + 1 and -F(1, k + 1) + F(1, k) == F(1, k * (k + 1)) for k in N), says="Its step, from k to k + 1")
+    a("harmonic", _h(1) == 1 and _h(2) == F(3, 2) and rounds_to(float(_h(3)), "1.833") and rounds_to(float(_h(4)), "2.083") and all(_h(2**m) >= 1 + F(m, 2) for m in range(11)) and 1 + 198 / 2 == 100 and rounds_to(float(_h(1000)), "7.485") and rounds_to(math.log(1000), "6.908") and rounds_to(math.log(1000) + 0.5772, "7.485"), says="6.908 + 0.577 = 7.485")
+    # Example 1
+    a("cannonballs", sum(_s1(k) for k in range(1, 13)) == 364 == (650 + 78) // 2 == 12 * 13 * 14 // 6 and _s2(12) == 650 and _s1(12) == 78 and all(sum(_s1(k) for k in range(1, n + 1)) == n * (n + 1) * (n + 2) // 6 for n in N) and [1, 1 + 3, 1 + 3 + 6] == [1, 4, 10], says="364 balls")
+    # Example 2
+    def squares(n):
+        return sum(1 for k in range(1, n + 1) for x in range(n - k + 1) for y in range(n - k + 1))
+    a("board", squares(8) == 204 == sum((9 - k) ** 2 for k in range(1, 9)) == 8 * 9 * 17 // 6 and squares(2) == 5 and squares(3) == 14 == 9 + 4 + 1 and all(squares(n) == _s2(n) for n in range(1, 12)), says="204 squares")
+    # Example 3
+    a("no top", _s2(20) == 2870 and 900 + 841 + 784 == 2525 and 2870 - 2525 == 345 and 17 * 121 > 345 and sum(k * k for k in range(11, 31)) == 9070 == 9455 - 385 == 2870 + 4200 + 2000 and 20 * _s1(20) == 4200 and 9070 / 20 == 453.5 and 9070 / 2870 > 3, says="9{,}455 - 385 = 9{,}070")
+    a("wrong", 1 + 4 == 5 and (1 + 2) ** 2 == 9 and _s2(8) == 204 and rounds_to(8**3 / 3, "171"), says="it gives 171 where the sum is 204")
+    # problems
+    a(1, _s1(200) == 20100 and _s2(20) == 2870 and sum(k * k + 3 * k for k in range(1, 16)) == 1600 == 1240 + 360 and _s2(15) == 1240 and sum(k**3 for k in range(1, 11)) == 3025 == 55**2 and all(sum(6 * k * k - 2 * k for k in range(1, n + 1)) == 2 * n * n * (n + 1) for n in N) and 4 + (24 - 4) == 24, says="(d) 3,025")
+    a(2, rounds_to(sum(math.sqrt(k + 1) - math.sqrt(k) for k in range(1, 21)), "3.583") and rounds_to(math.sqrt(21) - 1, "3.583") and close(sum(math.log10((k + 1) / k) for k in range(1, 100)), 2) and sum(F(1, k * (k + 1)) for k in range(1, 50)) == F(49, 50) and all(sum(3**k - 3 ** (k - 1) for k in range(1, n + 1)) == 3**n - 1 == 2 * sum(3 ** (k - 1) for k in range(1, n + 1)) for n in N) and 1 + 3 + 9 == 13 == (27 - 1) // 2, says="3.583")
+    a(3, sum(range(11, 41)) == 765 == 820 - 55 and sum(k * k for k in range(51, 101)) == 295425 == 338350 - 42925 and sum(k * k for k in range(2, 41, 2)) == 11480 == 4 * 2870 and sum(k * k for k in range(1, 40, 2)) == 10660 == 22140 - 11480 and _s2(40) == 22140 and 30 * 25.5 == 765, says="(d) 10,660")
+    a(4, 150**3 // 3 == 1125000 and _s2(150) == 1136275 and 1136275 - 1125000 == 11275 and rounds_to(100 * 11275 / 1136275, "0.99") and close(3 / 300, 0.01) and _s1(1999) == 1999000 and _s1(19999) == 199990000 and rounds_to(199990000 / 1999000, "100.05") and [F(n, 2) / _s1(n) for n in (9, 99, 999)] == [F(1, 10), F(1, 100), F(1, 1000)], says="0.99% short")
+    Fb = lambda n: F(n**3, 3) + F(n * n, 2)
+    a(5, all(_s1(n) ** 2 - _s1(n - 1) ** 2 == n**3 and Fb(n) - Fb(n - 1) == n * n - F(1, 6) and n * (n + 1) * (n + 2) // 3 - (n - 1) * n * (n + 1) // 3 == n * (n + 1) for n in N) and Fb(1) == F(5, 6) and 2 + 6 + 12 == 20 == 3 * 4 * 5 // 3 and Fb(2) == F(14, 3) and 5 - Fb(2) == F(2, 6), says="(a) and (c) are true")
+    a(6, _s1(10) == 55 and 55000 / 55 == 1000 and 10 + 9 + 8 + 7 == 34 and 66000 - 34000 == 32000 and 66000 - 4 * 5500 == 44000 and rounds_to(100 * 2 / 11, "18") and all(F(n, _s1(n)) == F(2, n + 1) for n in N) and (10000 + 1000) / 2 == 5500, says="(b) 32,000 dollars")
+    a(7, _h(4) / 2 == F(25, 24) and rounds_to(25 / 24, "1.04") and close(4 - 0.5772, 3.4228) and rounds_to(math.exp(3.4228), "30.7") and rounds_to(float(_h(30)), "3.995") and rounds_to(float(_h(31)), "4.027") and rounds_to(math.exp(9.4228), "12367") and sum(1 / k for k in range(1, 12367)) < 10 < sum(1 / k for k in range(1, 12368)) and 1 + 18 / 2 == 10 and 2**18 == 262144 and rounds_to(math.exp(2), "7.4"), says="(b) 31 blocks")
+    a(8, sum(k - 1 for k in range(1, 1001)) == 499500 and 999999 * 1000000 // 2 == 499999500000 and rounds_to(499999500000 / 1e8, "5000") and rounds_to(5000 / 60, "83") and rounds_to(math.log2(1e6), "19.93") and sig(1e6 * math.log2(1e6), 3) == 1.99e7 and rounds_to(1e6 * math.log2(1e6) / 1e8, "0.2") and rounds_to(math.log2(1e7), "23.25") and rounds_to(10 * 23.25 / 19.93, "11.7") and rounds_to(0.2 * 11.7, "2.3") and 5.5 < 8300 / 60 / 24 < 6, says="(a) 499,500")
+    a(9, F(21, 6) == F(7, 2) and rounds_to(91 / 6, "15.17") and F(91, 6) - F(7, 2) ** 2 == F(35, 12) and rounds_to(35 / 12, "2.917") and rounds_to(math.sqrt(35 / 12), "1.71") and all(F(_s2(n), n) - F(_s1(n), n) ** 2 == F(n * n - 1, 12) for n in N) and F(399, 12) == F(133, 4) and 399 / 12 == 33.25 and rounds_to(math.sqrt(33.25), "5.77") and sum((x - 3.5) ** 2 for x in range(1, 7)) == 17.5, says="33.25 for 20 faces")
+    a(10, 12 * 11 // 2 == 66 and (12 - 12) * (12 + 11) == 0 and rounds_to((1 + math.sqrt(801)) / 2, "14.65") and 14 * 13 // 2 == 91 and 15 * 14 // 2 == 105 and 105 - 100 == 5 and all(n * (n - 1) // 2 != 100 for n in range(200)), says="(a) 12 people")
+    true11 = sum(F(1, k * (k + 2)) for k in range(1, 51))
+    a(11, true11 == F(3875, 5304) == F(1, 2) * (1 + F(1, 2) - F(1, 51) - F(1, 52)) and rounds_to(float(true11), "0.731") and rounds_to(0.5 * (1 - 1 / 52), "0.490") and close(1 / 3 + 1 / 8 + 1 / 15, 0.525) and all(F(1, 2) * (F(1, k) - F(1, k + 2)) == F(1, k * (k + 2)) for k in N), says="\\tfrac{3875}{5304}")
+    q = lambda n: sum(1 / k**2 for k in range(1, n + 1))
+    a(12, rounds_to(q(10), "1.5498") and rounds_to(q(1000), "1.6439") and all(q(n) < 2 - 1 / n for n in range(2, 200)) and rounds_to(math.pi**2 / 6, "1.6449") and q(2) == 1.25 and 2 - 1 / 10 == 1.9, says="between 1.6439 and 2")
+    a(13, sum(2**k for k in range(11)) == 2047 and all(sum(k * 2**k for k in range(1, n + 1)) == (n - 1) * 2 ** (n + 1) + 2 for n in N) and 9 * 2048 + 2 == 18434 and rounds_to(18434 / 2047, "9.005") and 1024 + 512 == 1536 and all((k - 1) * 2 ** (k + 1) - (k - 2) * 2**k == k * 2**k for k in N), says="18,434 for n = 10")
+    # the paper and the program
+    a("archimedes", 6 * 25 + 1 * 15 == 165 == 3 * 55 and 4 * 36 + 2 * 12 == 168 == 3 * (4 + 16 + 36) and all((n + 1) * n * n + _s1(n) == 3 * _s2(n) and 3 * _s2(n - 1) < n**3 < 3 * _s2(n) for n in N) and [_s2(9), _s2(10), _s2(99), _s2(100)] == [285, 385, 328350, 338350], says="0.32835")
+    a("program", [_s2(30), _s2(13), _s2(14), _s2(30) - _s2(10), _s2(20), _s2(1000)] == [9455, 819, 1015, 9070, 2870, 333833500] and rounds_to(sum(1 / k for k in range(1, 1001)), "7.485") and rounds_to(sum(1 / k for k in range(1, 10**6 + 1)), "14.393") and rounds_to(math.log(1000), "6.9"), says="333833500 333333333")

@@ -380,3 +380,193 @@ def _():
     f.text(x0 + 4 * 80 - 20, y0 + 38, "now: the end of year 4", "ink", 12.5)
     f.line(x0 + 4 * 80 - 20, y0 - 2, x0 + 4 * 80 - 20, y0 - 150, "ink", 1.2, dash=True)
     return f
+
+
+# -- 5.3 sums worth knowing ---------------------------------------------------
+
+_KM = [23412, 23530, 23530, 23795, 23871, 24103]
+
+
+@figure("sums-telescope")
+def _():
+    f = Fig(660, 230, "A line with six marks, the readings of a car's distance counter on six evenings: 23,412, 23,530, 23,530 again, 23,795, 23,871 and 24,103 kilometres. Small arcs between neighbouring marks show the distance of each day: 118, 0, 265, 76 and 232 kilometres. One long arc from the first mark to the last shows their total, 691 kilometres, which is the last reading minus the first.")
+    x0, x1, y = 60, 610, 150
+    X = lambda v: x0 + (v - _KM[0]) / (_KM[-1] - _KM[0]) * (x1 - x0)  # noqa: E731
+    f.line(x0 - 20, y, x1 + 20, y, "ink", 1.5)
+    days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
+    seen = set()
+    for i, v in enumerate(_KM):
+        f.line(X(v), y - 6, X(v), y + 6, "ink", 1.5)
+        if v not in seen:
+            f.text(X(v), y + 22, f"{v:,}", "ink", 11.5)
+        seen.add(v)
+    f.text(X(_KM[0]), y + 40, "Sun", "muted", 11.5)
+    f.text(X(_KM[1]), y + 40, "Mon, Tue", "muted", 11.5)
+    for v, d in zip(_KM[3:], days[3:]):
+        f.text(X(v), y + 40, d, "muted", 11.5)
+    for a, b in zip(_KM, _KM[1:]):
+        if b == a:
+            f.text(X(a), y - 36, "+0", "path", 12.5, bold=True)
+            continue
+        m, r = (X(a) + X(b)) / 2, (X(b) - X(a)) / 2
+        pts = [(m - r * math.cos(math.radians(t)), y - 8 - 0.42 * r * math.sin(math.radians(t))) for t in range(0, 181, 6)]
+        f.poly(pts, "path", None, 1.6)
+        f.text(m, y - 16 - 0.42 * r, f"+{b - a}", "path", 12.5, bold=True)
+    m, r = (x0 + x1) / 2, (x1 - x0) / 2
+    pts = [(m - r * math.cos(math.radians(t)), y - 8 - 0.36 * r * math.sin(math.radians(t))) for t in range(0, 181, 3)]
+    f.poly(pts, "compare", None, 1.8, dash=True)
+    f.text(m, y - 22 - 0.36 * r, "last − first = 24,103 − 23,412 = 691", "compare", 13.5, bold=True)
+    return f
+
+
+@figure("sums-border")
+def _():
+    f = Fig(660, 250, "A square of 6 by 6 small squares. The inner 5 by 5 square is plain. The border along the right side and the bottom is coloured: a strip of 5 squares on the right, a strip of 5 squares at the bottom, and one corner square. Beside it: 6 squared minus 5 squared equals 2 times 5 plus 1.")
+    x0, y0, s = 90, 24, 32
+    for i in range(6):
+        for j in range(6):
+            fill = None
+            if i == 5 and j == 5:
+                fill = "active"
+            elif j == 5:
+                fill = "path"
+            elif i == 5:
+                fill = "compare"
+            f.rect(x0 + j * s, y0 + i * s, s, s, "muted", fill, 1)
+    f.rect(x0, y0, 5 * s, 5 * s, "ink", None, 1.8)
+    f.text(x0 + 2.5 * s, y0 + 2.5 * s, "k² squares", "ink", 14)
+    f.text(x0 + 5.5 * s, y0 - 12, "k", "path", 13, bold=True)
+    f.text(x0 - 14, y0 + 5.5 * s, "k", "compare", 13, bold=True)
+    f.text(330, 70, "(k + 1)² − k² = 2k + 1", "ink", 17, "start", bold=True)
+    f.text(330, 106, "The border of the larger square is", "ink", 13, "start")
+    f.text(330, 124, "two strips of k squares and one corner.", "ink", 13, "start")
+    f.text(330, 158, "Drawn here for k = 5:", "ink", 13, "start")
+    f.text(330, 176, "36 − 25 = 5 + 5 + 1.", "ink", 13, "start")
+    return f
+
+
+@figure("sums-pyramid")
+def _():
+    f = Fig(660, 210, "Four layers of a pyramid of oranges, seen from above and drawn side by side. The top layer is a single orange. The second layer is a square of 2 by 2 oranges, the third 3 by 3, the fourth 4 by 4. Below them the numbers 1, 4, 9 and 16, and the running totals 1, 5, 14 and 30.")
+    x = 60
+    total = 0
+    for k in range(1, 5):
+        r = 13
+        for i in range(k):
+            for j in range(k):
+                f.circle(x + r + j * 2 * r, 96 - k * r + r + i * 2 * r, r - 1.5, "active", "active", 1.5)
+        mid = x + k * r
+        total += k * k
+        f.text(mid, 170, f"layer {k}: {k * k}", "ink", 13)
+        f.text(mid, 190, f"so far: {total}", "compare", 12.5)
+        x += k * 2 * r + 60
+    return f
+
+
+@figure("sums-leading")
+def _():
+    f = Fig(660, 320, "Bars of width 1 for k = 1 to 8. The bar that ends at k has the height k squared, so the heights are 1, 4, 9, up to 64. The curve y = x squared runs through the upper right corner of every bar. The area under the curve is shaded, and the parts of the bars above the curve form a row of small three-cornered pieces.")
+    ax = Axes(f, (70, 30, 520, 240), (0, 8.4), (0, 70), grid=(1, 10), ticks=(1, 10), xname="", yname="")
+    f.text(590, 302, "k", "ink", 13, "end")
+    for k in range(1, 9):
+        f.rect(ax.X(k - 1), ax.Y(k * k), ax.X(k) - ax.X(k - 1), ax.Y(0) - ax.Y(k * k), "path", "path", 1.2)
+    pts = [(i / 20, (i / 20) ** 2) for i in range(0, 161)]
+    ax.area(pts + [(8, 0)], "compare")
+    ax.plot(lambda x: x * x, "compare", 2.4, domain=(0, 8))
+    ax.label(0.3, 64, "the bars: 1 + 4 + 9 + … + 64 = 204", "path", 13, anchor="start")
+    ax.label(0.3, 56, "under the curve y = x²: 8³ / 3 ≈ 171", "compare", 13, anchor="start")
+    return f
+
+
+@figure("sums-harmonic")
+def _():
+    f = Fig(660, 175, "A row of blocks for the terms 1, one half, one third, and so on up to one sixteenth. Brackets collect them into groups: 1 alone, one half alone, then one third and one quarter, then the four terms from one fifth to one eighth, then the eight terms from one ninth to one sixteenth. Under each group from the third on stands that it is larger than one half, because all of its terms are at least as large as its last one.")
+    x, y, h = 30, 60, 46
+    widths = [1, 1 / 2] + [1 / k for k in range(3, 17)]
+    scale = 177
+    groups = [(0, 1, "1"), (1, 2, "1/2"), (2, 4, "1/3 + 1/4"), (4, 8, "1/5 + … + 1/8"), (8, 16, "1/9 + … + 1/16")]
+    notes = ["", "", "> 2 · 1/4", "> 4 · 1/8", "> 8 · 1/16"]
+    xs = [x]
+    for w in widths:
+        xs.append(xs[-1] + w * scale)
+    for gi, (a, b, label) in enumerate(groups):
+        col = ["path", "compare", "active", "done", "new"][gi]
+        for i in range(a, b):
+            f.rect(xs[i], y, xs[i + 1] - xs[i], h, "ink", col, 1)
+        f.brace(xs[a] + 2, xs[b] - 2, y + h + 8, label, "ink", True, 12)
+        if notes[gi]:
+            f.text((xs[a] + xs[b]) / 2, y + h + 46, notes[gi] + " = 1/2", col if col != "active" else "ink", 12.5, bold=True)
+    f.text(xs[0], 36, "the width of a block is the size of its term", "muted", 12.5, "start")
+    return f
+
+
+@figure("sums-blocks")
+def _():
+    f = Fig(660, 250, "Four equal blocks stacked on the edge of a table, each pushed out further than the one below. Counted from the top, the blocks stick out over the one below by a half, a quarter, a sixth and an eighth of a block length. The top block lies completely beyond the edge of the table: its left end is to the right of the table's edge.")
+    L, h = 192, 30
+    edge, top = 250, 210
+    f.rect(40, top, edge - 40, 26, "ink", "muted", 1.5)
+    f.text(120, top + 13, "table", "ink", 13)
+    f.line(edge, top + 26, edge, 30, "muted", 1.2, dash=True)
+    offs = [1 / 8, 1 / 6, 1 / 4, 1 / 2]
+    x = edge - L
+    labels = ["1/8", "1/6", "1/4", "1/2"]
+    for i, o in enumerate(offs):
+        x += o * L
+        yb = top - (i + 1) * h
+        f.rect(x, yb, L, h, "ink", "active" if i < 3 else "path", 1.5)
+        f.text(x + L + 10, yb + h / 2, f"sticks out {labels[i]} of a length", "ink", 12, "start")
+    f.text(edge, 20, "edge of the table", "muted", 12)
+    f.line(edge, top - 4 * h - 12, x, top - 4 * h - 12, "compare", 1.5)
+    f.line(edge, top - 4 * h - 17, edge, top - 4 * h - 7, "compare", 1.5)
+    f.line(x, top - 4 * h - 17, x, top - 4 * h - 7, "compare", 1.5)
+    f.text(x + 8, top - 4 * h - 28, "the top block starts beyond the edge", "compare", 12.5, "start")
+    return f
+
+
+@figure("sums-board")
+def _():
+    f = Fig(660, 300, "A board of 8 by 8 small squares. Three larger squares are outlined on it: one of 2 by 2, one of 3 by 3 and one of 5 by 5 small squares, in different places. Beside the board a list: there are 64 squares of side 1, 49 of side 2, 36 of side 3, and so on down to 1 square of side 8.")
+    x0, y0, s = 50, 30, 29
+    for i in range(8):
+        for j in range(8):
+            f.rect(x0 + j * s, y0 + i * s, s, s, "muted", "muted" if (i + j) % 2 else None, 1)
+    f.rect(x0, y0, 8 * s, 8 * s, "ink", None, 1.5)
+    f.rect(x0 + 1 * s, y0 + 1 * s, 2 * s, 2 * s, "path", None, 3)
+    f.rect(x0 + 4 * s, y0, 3 * s, 3 * s, "compare", None, 3)
+    f.rect(x0 + 2 * s, y0 + 3 * s, 5 * s, 5 * s, "warn", None, 3)
+    f.text(340, 44, "side", "ink", 13, "start", bold=True)
+    f.text(420, 44, "places", "ink", 13, "start", bold=True)
+    for k in range(1, 9):
+        col = {2: "path", 3: "compare", 5: "warn"}.get(k, "ink")
+        f.text(350, 44 + k * 25, str(k), col, 13, "start", bold=k in (2, 3, 5))
+        f.text(420, 44 + k * 25, f"{9 - k} · {9 - k} = {(9 - k) ** 2}", col, 13, "start", bold=k in (2, 3, 5))
+    f.text(340, 284, "A square of side k fits in 9 − k places across", "muted", 12, "start")
+    return f
+
+
+@figure("sums-spiral")
+def _():
+    f = Fig(660, 330, "A circle with a spiral inside it. The spiral starts at the centre and moves outwards at a steady rate while it turns once, so that it reaches the circle exactly after one full turn. The turn is cut into 12 equal slices, and in each slice a sector of a circle is drawn that just fits inside the spiral. The radii of the sectors grow in equal steps, like the numbers 0, 1, 2 up to 11.")
+    cx, cy, R, n = 200, 168, 140, 12
+    f.circle(cx, cy, R, "ink", None, 1.6)
+    for k in range(1, n):
+        r = R * k / n
+        a0, a1 = 360 * k / n, 360 * (k + 1) / n
+        f.arc(cx, cy, r, a0, a1, "path", 1.2, fill="path")
+    pts = []
+    for i in range(0, 361, 3):
+        r = R * i / 360
+        pts.append((cx + r * math.cos(math.radians(i)), cy - r * math.sin(math.radians(i))))
+    f.poly(pts, "compare", None, 2.6)
+    f.line(cx, cy, cx + R, cy, "ink", 1.5)
+    f.text(cx + 78, cy - 12, "start and end", "muted", 11.5)
+    f.text(400, 70, "The spiral cuts off a part of the circle.", "ink", 13, "start")
+    f.text(400, 104, "Inside it: 12 slices, with the radii", "path", 13, "start")
+    f.text(400, 122, "0, 1, 2, …, 11 twelfths of the circle's.", "path", 13, "start")
+    f.text(400, 156, "The area of a slice goes with the", "ink", 13, "start")
+    f.text(400, 174, "square of its radius, so the slices", "ink", 13, "start")
+    f.text(400, 192, "add up like 0² + 1² + 2² + … + 11².", "ink", 13, "start")
+    f.text(400, 226, "With more and more slices this", "ink", 13, "start")
+    f.text(400, 244, "comes to one third of the circle.", "ink", 13, "start", bold=True)
+    return f
