@@ -4379,3 +4379,16 @@ head-slope:
     - text: "Exactly +0.4 on every replay"
       reply: The slope describes a small move. Later operations can curve the response.
   done: Use the estimate to choose what to replay and check its error.
+
+archive-gaps:
+  kind: pick
+  ask: Six verified answers survive. What should you check before buying more examples?
+  lines:
+    - text: Whether the surviving answers are spelled correctly.
+      reply: The exact allowed replies were already checked.
+    - text: Whether the missing forms share a property.
+      right: true
+      reply: All irregular plurals in the training pool disappeared. Measure coverage before scaling up.
+    - text: Whether dropping hard questions from the test improves agreement.
+      reply: That changes what you are testing and hides the gap.
+  done: Count opportunities, attempts and verified examples in each group separately.

@@ -842,6 +842,12 @@
       url: /ai/distillation/learning-from-mistakes/
     - title: "Workshop: Checking the Working"
       url: /ai/distillation/checking-the-working/
+    - title: "Workshop: What Survived the Data Filter?"
+      url: /ai/distillation/auditing-a-corpus/
+    - title: "Project: Distil a Pretrained Language Model"
+      url: /ai/distillation/pretrained-teacher/
+    - title: "Workshop: Does the Student Need an Assistant?"
+      url: /ai/distillation/student-capacity/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
     - title: "Release Workshop: A Smaller Ticket Router"
