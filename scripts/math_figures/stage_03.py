@@ -527,3 +527,109 @@ def _():
     f.number_line(X(0), 176, X(64) - X(0), 0, 64, step=8, minor=2)
     f.text(X(32), 216, "seconds after the start of the broadcast", "muted", 12)
     return f
+
+
+# -- composing functions ------------------------------------------------------
+
+
+def chain(f, x, y, items, colour="path", box_w=92, gap=70, size=13.5):
+    """A row of machines. items alternates values (strings) and boxes (strings in brackets): 'v', '[box]', 'v', ..."""
+    cx = x
+    for i, item in enumerate(items):
+        if item.startswith("["):
+            f.rect(cx, y - 20, box_w, 40, colour, "active", 2, r=8)
+            f.text(cx + box_w / 2, y + 1, item[1:-1], colour, size, bold=True)
+            cx += box_w
+        else:
+            if i == 0:
+                f.text(cx + gap / 2 - 6, y - 13, item, "ink", size)
+                f.line(cx, y, cx + gap - 8, y, "ink", 1.8, arrow=True)
+            elif i == len(items) - 1:
+                f.line(cx + 6, y, cx + gap - 4, y, "ink", 1.8, arrow=True)
+                f.text(cx + gap + 6, y + 1, item, "ink", size, "start", bold=True)
+            else:
+                f.text(cx + gap / 2, y - 13, item, "ink", size)
+                f.line(cx + 6, y, cx + gap - 8, y, "ink", 1.8, arrow=True)
+            cx += gap
+
+
+@figure("chain-till")
+def _():
+    f = Fig(660, 190, "Two chains of two machines for a price of 80. Top: first the machine minus 20 gives 60, then the machine times 0.75 gives 45. Bottom: first times 0.75 gives 60, then minus 20 gives 40.")
+    f.text(20, 50, "voucher first", "ink", 13, "start")
+    chain(f, 130, 50, ["80", "[− 20]", "60", "[× 0.75]", "45"])
+    f.text(20, 130, "percentage first", "ink", 13, "start")
+    chain(f, 130, 130, ["80", "[× 0.75]", "60", "[− 20]", "40"], colour="done")
+    return f
+
+
+@figure("chain-machines")
+def _():
+    f = Fig(660, 150, "A chain of two machines. The input x goes into the machine g. Its output, g of x, goes into the machine f, and f of g of x comes out. A note under the middle arrow says: this value must be an allowed input of f.")
+    chain(f, 60, 56, ["*x*", "[*g*]", "*g*(*x*)", "[*f*]", "*f*(*g*(*x*))"], box_w=100, gap=96, size=15)
+    f.line(304, 108, 304, 72, "warn", 1.4, arrow=True)
+    f.text(304, 122, "must be an allowed input of *f*", "warn", 12.5)
+    f.text(110, 122, "must be an allowed input of *g*", "warn", 12.5)
+    f.line(110, 108, 110, 72, "warn", 1.4, arrow=True)
+    return f
+
+
+@figure("chain-balloon")
+def _():
+    f = Fig(660, 170, "A chain of three machines. The time t in seconds goes into the first, which gives the height h in metres. The height goes into the second, which gives the temperature T in degrees Celsius. The temperature goes into the third, which gives the speed of sound v in metres per second. Under the machines stand their rates: 5 metres per second, minus 0.0065 degrees per metre, 0.6 metres per second per degree.")
+    xs = [30, 190, 350, 510]
+    names = ["*h*(*t*) = 5*t*", "*T*(*h*) = 15 − 0.0065*h*", "*v*(*T*) = 331 + 0.6*T*"]
+    rates = ["5 m per s", "−0.0065 °C per m", "0.6 m/s per °C"]
+    carry = ["*t* in s", "*h* in m", "*T* in °C", "*v* in m/s"]
+    for i in range(3):
+        x = 74 + i * 196
+        f.rect(x, 50, 150, 44, "path", "active", 2, r=8)
+        f.text(x + 75, 73, names[i], "path", 12.5, bold=True)
+        f.text(x + 75, 116, "rate: " + rates[i], "done", 12)
+    for i in range(4):
+        x = 28 + i * 196
+        f.line(x, 72, x + 40, 72, "ink", 1.8, arrow=True)
+        f.text(x + 20, 38, carry[i], "ink", 12.5)
+    f.text(330, 150, "rate of the whole chain: 5 × (−0.0065) × 0.6 = −0.0195 m/s per second", "done", 12.5, bold=True)
+    del xs
+    return f
+
+
+@figure("chain-fever")
+def _():
+    f = Fig(660, 200, "Two chains for the reading 37.6 degrees Celsius. Top: convert to Fahrenheit gives 99.68, and the comparison with 100.4 says no fever. Bottom: rounding first gives 38, converting gives 100.4, and the comparison says fever.")
+    f.text(16, 52, "version 1", "ink", 13, "start")
+    chain(f, 92, 52, ["37.6", "[convert]", "99.68", "[≥ 100.4 ?]", "no"], colour="done", box_w=104, gap=64)
+    f.text(16, 138, "version 2", "ink", 13, "start")
+    chain(f, 92, 138, ["37.6", "[round]", "38", "[convert]", "100.4", "[≥ 100.4 ?]", "yes"], colour="warn", box_w=96, gap=56)
+    return f
+
+
+@figure("chain-graphs")
+def _():
+    f = Fig(660, 300, "Two graphs made of straight pieces. Left, f: through minus 4, 2; minus 2, minus 2; 0, 0; 2, 2 and 4, 0. Right, g: through minus 4, minus 3; minus 2, 1; 0, 2; 2, 0 and 4, minus 4.")
+    for x0, pts, name in [(40, [(-4, 2), (-2, -2), (0, 0), (2, 2), (4, 0)], "*f*"), (360, [(-4, -3), (-2, 1), (0, 2), (2, 0), (4, -4)], "*g*")]:
+        ax = Axes(f, (x0, 34, 260, 234), (-5, 5), (-4.5, 4.5), grid=1, ticks=1, yname="")
+        curve(ax, pts, "path", 2.8)
+        for x, y in pts:
+            ax.dot(x, y, "path")
+        f.text(x0 + 16, 24, "the graph of " + name, "ink", 13.5, "start", bold=True)
+    return f
+
+
+@figure("chain-doses")
+def _():
+    f = Fig(660, 132, "A number line from 0 to 6. Arrows jump from 0 to 3, from 3 to 4.5, from 4.5 to 5.25 and from 5.25 to 5.625. Each jump is half as long as the one before, and the point 6 is never reached.")
+    X = f.number_line(60, 84, 540, 0, 6, step=1, minor=0.5)
+    seq = [0, 3, 4.5, 5.25, 5.625]
+    for a, b in zip(seq, seq[1:]):
+        height = min(34, (X(b) - X(a)) / 2)
+        pts = [(X(a) + (X(b) - X(a)) * s / 30, 84 - 4 * height * (s / 30) * (1 - s / 30)) for s in range(31)]
+        f.poly(pts, "path", None, 1.8)
+        f.head(pts[-3][0], pts[-3][1], X(b), 84, "path", 7)
+        f.dot(X(b), 84, "path", 4)
+        f.text((X(a) + X(b)) / 2, 84 - height - 10, "+" + str(b - a).rstrip("0").rstrip("."), "path", 12)
+    f.dot(X(0), 84, "path", 4)
+    f.dot(X(6), 84, "warn", 5)
+    f.text(X(6) + 14, 120, "6: the level that stays", "warn", 12.5, "end")
+    return f

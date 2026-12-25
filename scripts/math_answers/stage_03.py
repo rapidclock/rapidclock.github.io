@@ -303,3 +303,88 @@ def transformations(a):
     y = [2 * v_ + 10 for v_ in z]
     a("paper", mu == 5 and var == 5 and rounds_to(math.sqrt(5), "2.236") and [round(v_, 3) for v_ in z] == [-1.342, -0.447, 0.447, 1.342] and [round(v_, 3) for v_ in y] == [7.317, 9.106, 10.894, 12.683] and close(sum(y) / 4, 10), says="7.317")
     a("code", moved(WAVE_KEY, a=F(3, 5), h=5)[2] == (11, F(9, 5)), says=["`[(5.0, 0.0), (9.0, 1.2), (11.0, 1.8), (14.0, 1.2), (17.0, 0.6), (23.0, 0.0)]`", "`[(-3.0, 3), (-1.0, -1), (1.0, 1), (3.0, 5)]`", "`[(5.0, 5)]`", "`10.0 2.0`"])
+
+
+@page(S + "composing-functions/")
+def composing(a):
+    v = lambda p: p - 20  # noqa: E731
+    s = lambda p: F(3, 4) * p  # noqa: E731
+    prices = [F(k) for k in (20, 35, 80, 199, 300)]
+    a("problem", s(v(80)) == 45 and v(s(80)) == 40)
+    a("step2", all(s(v(p)) == F(3, 4) * p - 15 and v(s(p)) == F(3, 4) * p - 20 and s(v(p)) - v(s(p)) == 5 for p in prices) and F(9, 10) * F(3, 4) == F(3, 4) * F(9, 10))
+    a("step3", (3 * 5 + 2, 3 * (5 + 2), (5 + 2) * 15, 4 * 5 + 2) == (17, 21, 105, 22))
+    g4, f4 = {1: 3, 2: 1, 3: 4, 4: 6}, {1: 5, 2: 8, 3: 2, 4: 9}
+    a("step4", f4[g4[1]] == 2 and f4[1] == 5 and 5 not in g4)
+    xs = [F(k, 3) for k in range(-12, 13)]
+    a("step5", all((3 * x - 2) ** 2 + 1 == 9 * x * x - 12 * x + 5 and 3 * (x * x + 1) - 2 == 3 * x * x + 1 for x in xs) and (36 - 24 + 5, 12 + 1) == (17, 13))
+    a("step6", math.sqrt((-4) ** 2) == 4 and all(close(math.sqrt(x) ** 2, x) for x in (0, 1, 2.5, 9)))
+    a("step8", F(3, 4) ** 2 == F(9, 16) and 1 - 0.5625 == 0.4375)
+    a("why", all(2 * (3 * x + 5) + 7 == 6 * x + (2 * 5 + 7) and 3 * (2 * x + 7) + 5 == 6 * x + (3 * 7 + 5) for x in xs))
+    f1 = lambda x: 1 / (x - 2)  # noqa: E731
+    a("E1", close(f1(math.sqrt(9)), 1) and close(math.sqrt(f1(6)), 0.5) and math.sqrt(4) - 2 == 0 and f1(1) == -1 and close(1 / (math.sqrt(1) - 2), -1), says="on $$[0, 4) \\cup (4, \\infty)$$")
+    h = lambda t: 5 * t  # noqa: E731
+    T = lambda hh: 15 - F(65, 10000) * hh  # noqa: E731
+    vs = lambda TT: 331 + F(6, 10) * TT  # noqa: E731
+    ts = [F(k) for k in (0, 1, 600, 1234, 2200)]
+    a(
+        "E2",
+        all(T(h(t)) == 15 - F(325, 10000) * t and vs(T(h(t))) == 340 - F(195, 10000) * t for t in ts) and vs(T(h(600))) == F(3283, 10) and h(600) == 3000 and T(3000) == F(-9, 2)
+        and 5 * F(-65, 10000) * F(6, 10) == F(-195, 10000) and F(11000, 5) == 2200 and rounds_to(2200 / 60, "36.7"),
+        says=["340 - 0.0195\\,t", "328.3"],
+    )
+    C = lambda c: F(18, 10) * c + 32  # noqa: E731
+    R = lambda c: math.floor(c + F(1, 2))  # noqa: E731
+    D = lambda fahr: fahr >= F(1004, 10)  # noqa: E731
+    readings = [F(k, 10) for k in range(350, 420)]
+    a(
+        "E3",
+        C(F(376, 10)) == F(9968, 100) and not D(C(F(376, 10))) and R(F(376, 10)) == 38 and C(38) == F(1004, 10) and D(C(R(F(376, 10))))
+        and [c for c in readings if D(C(c)) != D(C(R(c)))] == [F(k, 10) for k in (375, 376, 377, 378, 379)] and C(37) == F(986, 10) and C(F(382, 10)) == F(10076, 100),
+        says="from 37.5 to 37.9 °C",
+    )
+    f, g = {1: 3, 2: 1, 3: 4, 4: 2}, {1: 2, 2: 4, 3: 3, 4: 7}
+    a(1, (f[g[1]], g[f[1]], f[f[2]], g[g[3]], g[f[4]]) == (1, 3, 3, 3, 4) and g[4] not in f, says="(a) 1 (b) 3 (c) 3 (d) 3 (e) not defined (f) 4")
+    f2 = lambda x: 2 * x + 3  # noqa: E731
+    g2 = lambda x: x * x - 1  # noqa: E731
+    r1, r2 = (-12 + math.sqrt(88)) / 4, (-12 - math.sqrt(88)) / 4
+    a(
+        2,
+        f2(g2(2)) == 9 and g2(f2(2)) == 48 and all(f2(g2(x)) == 2 * x * x + 1 and g2(f2(x)) == 4 * x * x + 12 * x + 8 and f2(f2(x)) == 4 * x + 9 for x in xs)
+        and rounds_to(r1, "-0.65") and rounds_to(r2, "-5.35") and close(f2(g2(r1)), g2(f2(r1))) and close(f2(g2(r2)), g2(f2(r2))),
+        says="(c) $$4x + 9$$",
+    )
+    a(3, ((2 + 3) ** 2, 2**2 + 3, 2**2 * (2 + 3), 2**2 + 2 + 3) == (25, 7, 20, 9), says="(a) $$(x + 3)^2$$, 25")
+    a(4, all(F(1) / (F(1) / x - 1) == x / (1 - x) for x in xs if x not in (0, 1)) and F(2, 1 - 2) == -2 and math.sqrt((-3) ** 2) == 3 and close(5 - math.sqrt(4), 3), says="(d) $$\\frac{x}{1 - x}$$ for $$x \\neq 0$$ and $$x \\neq 1$$")
+    a(5, (math.sqrt(4) + 1) ** 3 == 27 and F(1, (0 + 4) ** 2) == F(1, 16) and (3 * 3 - 7) ** 5 == 32 and abs(2 * -2 - 1) + 6 == 11, says="(e) a root, then plus 1, then a cube")
+    ff = broken_line([(-4, 2), (-2, -2), (0, 0), (2, 2), (4, 0)])
+    gg = broken_line([(-4, -3), (-2, 1), (0, 2), (2, 0), (4, -4)])
+    grid = [F(k, 4) for k in range(-16, 17)]
+    a(6, (ff(gg(-2)), gg(ff(-2)), ff(gg(0)), gg(ff(4))) == (1, 1, 2, 2) and [x for x in grid if ff(gg(x)) == 0] == [-4, F(-5, 2), 2, F(7, 2)] and [x for x in grid if ff(x) == 0] == [-3, 0, 4] and max(map(gg, grid)) == 2, says="(b) $$x = -4$$, $$x = -2.5$$, $$x = 2$$ or $$x = 3.5$$")
+    area = lambda t: math.pi * (50 * math.sqrt(t)) ** 2  # noqa: E731
+    a(7, all(close(area(t), 2500 * math.pi * t) for t in (0.5, 1, 4, 9)) and round(area(4)) == 31416 and rounds_to(8 / math.pi, "2.55") and round(0.55 * 60) == 33 and (150 - 50) / 8 == 12.5 and round(2500 * math.pi) == 7854 and rounds_to(50 * math.sqrt(2.55), "79.8"), says="(c) after about 2.55 hours")
+    Tx = lambda p: F(108, 100) * p  # noqa: E731
+    Dx = lambda p: F(85, 100) * p  # noqa: E731
+    Vx = lambda p: p - 5  # noqa: E731
+    import itertools
+
+    finals = {names: fns[2][1](fns[1][1](fns[0][1](F(100)))) for fns in itertools.permutations([("T", Tx), ("D", Dx), ("V", Vx)]) for names in ["".join(n_ for n_, _ in fns)]}
+    a(
+        8,
+        Tx(Dx(100)) == Dx(Tx(100)) == F(918, 10) and Tx(Vx(100)) - Vx(Tx(100)) == F(-4, 10) and min(finals, key=finals.get) == "DVT" and finals["DVT"] == F(864, 10)
+        and max(finals, key=finals.get) == "TVD" and finals["TVD"] == F(8755, 100) and finals["TDV"] == finals["DTV"] == F(868, 10) and finals["VTD"] == finals["VDT"] == F(8721, 100),
+        says="lowest 86.40",
+    )
+    a(9, all(F(2, 100) * (30 * x) ** 2 == 18 * x * x for x in xs) and 18 * 1.5**2 == 40.5 and rounds_to(math.sqrt(200 / 18), "3.33") and rounds_to(200 / 18, "11.11") and 0.02 * 45**2 == 40.5, says="(b) 40.5 ml")
+    a(10, rounds_to(math.sqrt(40 / 4.9), "2.86") and rounds_to(math.sqrt(30 / 4.9), "2.47") and rounds_to(math.sqrt(15 / 4.9), "1.75") and 30 - 35 == -5, says="$$0 \\le h \\le 30$$ in the situation")
+    nx = lambda x: F(1, 2) * x + 3  # noqa: E731
+    a(11, all(nx(nx(x)) == F(1, 4) * x + F(9, 2) and nx(nx(nx(x))) == F(1, 8) * x + F(21, 4) for x in xs) and [nx(0), nx(3), nx(F(9, 2)), nx(F(21, 4))] == [3, F(9, 2), F(21, 4), F(45, 8)] and nx(6) == 6, says="(b) 3, 4.5, 5.25 and 5.625 mg")
+    a(12, all(-2 * (-x) == 2 * x and 3 * (-x) ** 2 + 1 == 3 * x**2 + 1 for x in xs) and all((p_ < q_) == (2 * p_ < 2 * q_) for p_ in xs for q_ in xs), says="Two turns of the order cancel")
+    fl = lambda x: 2 * x - 3  # noqa: E731
+    gl = lambda x: 5 * x - 12  # noqa: E731
+    a(13, all(fl(gl(x)) == gl(fl(x)) == 10 * x - 27 for x in xs) and fl(3) == 3 and gl(3) == 3 and -20 * (F(3, 4) - 1) == 5, says="$$g(x) = 5x - 12$$")
+    rows = [(x1, x2, max(0, x1 + x2), max(0, x1 + x2 - 1)) for x1 in (0, 1) for x2 in (0, 1)]
+    a("paper", [h1 - 2 * h2 for _, _, h1, h2 in rows] == [0, 1, 1, 0] and [(h1, h2) for _, _, h1, h2 in rows] == [(0, 0), (1, 0), (1, 0), (2, 1)])
+    seq = [0.0]
+    for _ in range(12):
+        seq.append(0.5 * seq[-1] + 3)
+    a("code", [round(x, 3) for x in seq][5:] == [5.812, 5.906, 5.953, 5.977, 5.988, 5.994, 5.997, 5.999], says=["`45.0 40.0`", "`[5.0, 5.0, 5.0, 5.0]`", "`False True`"])
