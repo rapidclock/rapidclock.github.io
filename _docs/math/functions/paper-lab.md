@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/functions/mixed-practice/
 next:
-  - /math/functions/
+  - /math/exponentials-and-logarithms/
 ---
 
 The first paper lab rebuilt numbers and the second rebuilt an argument. This one rebuilds a fit. The paper holds a table of measurements with a great deal of scatter, and a claim that a simple function lies under the scatter. Every tool is from this stage: what a function is, the choice of a family, a parameter fitted from the data, residuals, the function used backwards, and the question of how far it holds.

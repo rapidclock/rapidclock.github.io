@@ -1021,3 +1021,157 @@ def _():
                 f.line(ax.X(k), ax.ax_y - 4, ax.X(k), ax.ax_y + 4, "ink", 1)
                 f.text(ax.X(k), ax.ax_y + 15, str(k), "muted", 11)
     return f
+
+
+# -- paper lab: Moore 1965 and Faloutsos 1999 -------------------------------------
+
+# Figure 3 of Moore's paper, read from the print: the year and the height of each point.
+_MOORE = ((1959, 0.0), (1962, 2.8), (1963, 4.2), (1964, 4.9), (1965, 6.0))
+
+# Figure 1 of Moore's paper, read from the print. For each curve: its lowest point, its
+# left end and its right end as (log10 of the components, log10 of the relative cost),
+# and the power with which the right branch rises.
+_MOORE_COSTS = {
+    "1962": ((math.log10(11), math.log10(9000)), (0.383, 4.457), (1.495, 4.512), 2.0),
+    "1965": ((math.log10(50), math.log10(600)), (0.383, 3.775), (2.316, 3.86), 2.0),
+    "1970": ((3.0, math.log10(32)), (0.36, 3.163), (4.425, 3.062), 2.5),
+}
+
+# The three snapshots of Faloutsos, Faloutsos and Faloutsos: name, nodes, edges, largest
+# outdegree, and the constant and the exponent of the line fitted to the rank plot.
+_INTERNET = (
+    ("November 1997", 3015, 5156, 590, 6.34763, -0.811392),
+    ("April 1998", 3530, 6432, 745, 6.62082, -0.821274),
+    ("December 1998", 4389, 8256, 979, 6.16576, -0.74496),
+)
+
+
+def _cost_curve(low, left, right, q):
+    """A curve on log-log paper that falls from `left` to its lowest point and rises to `right`."""
+    (u0, v0), (ul, vl), (ur, vr) = low, left, right
+    a = (vl - v0) / (u0 - ul) ** 1.7
+    b = (vr - v0) / (ur - u0) ** q
+    return lambda u: v0 + (a * (u0 - u) ** 1.7 if u < u0 else b * (u - u0) ** q)
+
+
+def _moore(minima: bool, alt: str) -> Fig:
+    f = Fig(660, 400, alt)
+    ax = Axes(f, (70, 34, 540, 320), (1958.5, 1975.5), (0, 16.6), grid=(1, 1), ticks=(1, 1), xname="", yname="", fmt=year)
+    f.text(82, 18, "log₂ of the number of components per integrated function", "ink", 12.5, "start")
+    f.text(610, 388, "year", "ink", 12.5, "end")
+    ax.seg(1965, 6, 1975, 16, "path", 2.2, dash=True)
+    curve(ax, _MOORE, "path", 2.6)
+    for t, v in _MOORE:
+        ax.dot(t, v, "path")
+    if not minima:
+        ax.label(1970.6, 9.2, "the dashed part holds no points", "muted", 12.5, anchor="start")
+    if minima:
+        for t, c in ((1962, 11), (1965, 50), (1970, 1000)):
+            ax.dot(t, math.log2(c), "warn", hollow=True)
+        ax.label(1962, math.log2(11), "11", "warn", 12.5, anchor="end", dx=-9, dy=-8, bold=True)
+        ax.label(1965, math.log2(50), "50", "warn", 12.5, anchor="start", dx=10, dy=10, bold=True)
+        ax.label(1970, math.log2(1000), "1,000", "warn", 12.5, anchor="start", dx=10, dy=10, bold=True)
+        ax.label(1960.2, 13.6, "rings: the lowest points of the three cost curves", "warn", 12.5, anchor="start", bold=True)
+    return f
+
+
+@figure("lab4-moore-line")
+def _():
+    return _moore(False, "Moore's third figure, redrawn. The horizontal axis shows the years 1959 to 1975. The vertical axis shows the logarithm to base 2 of the number of components per integrated function, from 0 to 16. Five points are joined by a solid line: 1959 at 0, 1962 at 2.8, 1963 at 4.2, 1964 at 4.9 and 1965 at 6. From the last point a dashed straight line runs on to 16 in the year 1975.")
+
+
+@figure("lab4-moore-both")
+def _():
+    return _moore(True, "Moore's third figure with three rings added. The rings show the number of components at the lowest point of each cost curve of his first figure: 11 in 1962 at the height 3.5, 50 in 1965 at the height 5.6, and 1,000 in 1970 at the height 10. The ring of 1962 lies above the plotted point of that year, the ring of 1965 a little below the point, and the ring of 1970 one unit below the dashed line.")
+
+
+@figure("lab4-moore-costs")
+def _():
+    f = Fig(660, 430, "Moore's first figure, redrawn on log-log paper. The horizontal axis shows the number of components per integrated circuit from 1 to 100,000, the vertical axis the relative manufacturing cost per component from 1 to 100,000. Three curves, each shaped like a hanging chain, are marked 1962, 1965 and 1970. Each falls from the upper left, reaches a lowest point and rises again. The lowest points are at about 11 components and a cost of 9,000 for 1962, 50 components and 600 for 1965, and 1,000 components and 32 for 1970.")
+    ax = Axes(f, (96, 40, 340, 340), (0, 5), (0, 5), grid=(1, 1), ticks=0, xname="", yname="")
+    marks = ((1, "1"), (10, "10"), (100, "100"), (1e3, "1,000"), (1e4, "10⁴"), (1e5, "10⁵"))
+    _logaxis(f, ax, "x", marks, minor=_minor(0, 5), grid=True)
+    _logaxis(f, ax, "y", marks, minor=_minor(0, 5), grid=True)
+    f.text(96, 18, "relative manufacturing cost per component", "ink", 12.5, "start")
+    f.text(436, 414, "components per integrated circuit", "ink", 12.5, "end")
+    for name, (low, left, right, q) in _MOORE_COSTS.items():
+        ax.plot(_cost_curve(low, left, right, q), "path", 2.6, domain=(left[0], right[0]))
+        ax.dot(low[0], low[1], "done")
+        ax.label(right[0], right[1], name, "path", 13, anchor="start", dx=7, bold=True)
+    f.text(458, 70, "Redrawn from the print.", "ink", 12.5, "start")
+    f.text(458, 92, "The dots are this page's", "muted", 12.5, "start")
+    f.text(458, 110, "addition. Each marks the", "muted", 12.5, "start")
+    f.text(458, 128, "lowest point of a curve.", "muted", 12.5, "start")
+    f.text(458, 164, "Both axes are log axes", "muted", 12.5, "start")
+    f.text(458, 182, "with decades of the", "muted", 12.5, "start")
+    f.text(458, 200, "same length.", "muted", 12.5, "start")
+    return f
+
+
+@figure("lab4-rank")
+def _():
+    f = Fig(660, 262, "Three small log-log plots side by side, for November 1997, April 1998 and December 1998. Each shows the outdegree from 1 to 1,000 against the rank from 1 to 10,000 and holds one falling straight line, the line that the paper fitted. A ring at rank 1 marks the largest outdegree in the paper's table. In the first two plots the ring sits on the start of the line, at 590 and 745. In the third plot the ring, at 979, sits clearly above the start of the line, which begins at 476.")
+    for i, (name, nodes, _, top, a, r) in enumerate(_INTERNET):
+        x = 56 + i * 204
+        ax = Axes(f, (x, 44, 180, 148.5), (0, 4), (0, 3.3), grid=(1, 1), ticks=0, xname="", yname="")
+        _logaxis(f, ax, "x", ((1, "1"), (10, "10"), (100, "100"), (1e3, "1,000"), (1e4, "")))
+        _logaxis(f, ax, "y", ((1, "1"), (10, "10"), (100, "100"), (1e3, "1,000")))
+        f.text(x + 90, 24, name, "ink", 13, bold=True)
+        end = min(math.log10(nodes), -a / math.log(10) / r)
+        ax.seg(0, a / math.log(10), end, a / math.log(10) + r * end, "path", 2.6)
+        ax.dot(0, math.log10(top), "warn", hollow=True)
+        ax.label(0, math.log10(top), f"largest: {top}", "warn", 12, anchor="start", dx=10, dy=-4, bold=True)
+        ax.label(2.0, 2.05, f"slope {r:.2f}".replace("-", "−"), "path", 12, anchor="start")
+    f.text(56, 246, "outdegree against rank, both on log axes. Line: the paper's fit. Ring: the largest outdegree in its Table 6.", "muted", 12, "start")
+    return f
+
+
+@figure("lab4-hops")
+def _():
+    f = Fig(660, 300, "Left: a ring of sixteen nodes. One node is marked as the start. The two nodes next to it are within 1 hop and the two after those within 2 hops, so 3 nodes lie within 1 hop and 5 within 2 hops. Right: a square grid of nodes. Around a marked start node, the nodes within 1 hop form a small diamond of 5, those within 2 hops a diamond of 13, and those within 3 hops a diamond of 25.")
+    cx, cy, rad = 150, 150, 92
+    pts = [(cx + rad * math.sin(2 * math.pi * k / 16), cy - rad * math.cos(2 * math.pi * k / 16)) for k in range(16)]
+    f.poly(pts, "muted", None, 1.4, closed=True)
+    for k, (px, py) in enumerate(pts):
+        hop = min(k, 16 - k)
+        f.dot(px, py, ("warn", "path", "done")[hop] if hop <= 2 else "muted", 6 if hop == 0 else 5)
+    f.text(cx, cy - 12, "a ring", "ink", 13, bold=True)
+    f.text(cx, cy + 8, "within 1 hop: 3", "path", 12.5)
+    f.text(cx, cy + 26, "within 2 hops: 5", "done", 12.5)
+    gx, gy, step = 330, 30, 30
+    for i in range(9):
+        f.line(gx, gy + i * step, gx + 8 * step, gy + i * step, "muted", 0.8)
+        f.line(gx + i * step, gy, gx + i * step, gy + 8 * step, "muted", 0.8)
+    for i in range(9):
+        for j in range(9):
+            hop = abs(i - 4) + abs(j - 4)
+            colour = ("warn", "path", "done", "compare")[hop] if hop <= 3 else "muted"
+            f.dot(gx + i * step, gy + j * step, colour, 6 if hop == 0 else (5 if hop <= 3 else 3))
+    f.text(596, 60, "a grid", "ink", 13, "start", bold=True)
+    f.text(596, 84, "1 hop: 5", "path", 12.5, "start")
+    f.text(596, 104, "2 hops: 13", "done", 12.5, "start")
+    f.text(596, 124, "3 hops: 25", "compare", 12.5, "start")
+    return f
+
+
+@figure("lab4-diameter")
+def _():
+    f = Fig(660, 330, "A log-log plot of the number of pairs of nodes within h hops against h, for December 1998. A rising straight line starts at 20,901 pairs for 1 hop and has the slope 4.71. A horizontal line marks the largest possible number of pairs, about 19.3 million. The two lines cross at 4.26 hops, which is marked as the effective diameter. The decades of the two axes do not have the same length.")
+    ax = Axes(f, (96, 40, 500, 236), (-0.04, 1.02), (4, 7.7), grid=0, ticks=0, xname="", yname="")
+    _logaxis(f, ax, "x", tuple((h, str(h)) for h in range(1, 11)), grid=False)
+    _logaxis(f, ax, "y", ((1e4, "10,000"), (1e5, "100,000"), (1e6, "1 million"), (1e7, "10 million")), minor=[v for v in _minor(4, 8) if v < 5e7], grid=True)
+    f.text(96, 18, "pairs of nodes within h hops, log axis", "ink", 12.5, "start")
+    f.text(596, 316, "hops h, log axis", "ink", 12.5, "end")
+    c, top, slope = math.log10(20901), math.log10(4389**2), 4.71
+    meet = (top - c) / slope
+    ax.seg(0, top, 1.02, top, "compare", 2.2)
+    ax.seg(0, c, meet, top, "path", 2.8)
+    ax.seg(meet, top, meet + 0.05, top + 0.05 * slope, "path", 1.6, dash=True)
+    ax.seg(meet, 4, meet, top, "warn", 1.4, dash=True)
+    ax.dot(0, c, "path")
+    ax.dot(meet, top, "warn")
+    ax.label(0, c, "1 hop: N + 2E = 20,901", "path", 12.5, anchor="start", dx=10, dy=8)
+    ax.label(0.3, 5.85, "slope 4.71", "path", 12.5, anchor="end", dx=-12, bold=True)
+    ax.label(0.99, top, "all pairs: N² = 19,263,321", "compare", 12.5, anchor="end", dy=15)
+    ax.label(meet, 4.5, "4.26 hops", "warn", 12.5, anchor="start", dx=8, bold=True)
+    return f

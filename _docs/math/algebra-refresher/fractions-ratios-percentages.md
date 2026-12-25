@@ -511,6 +511,6 @@ It prints `5/6`, `1/2`, `2`, `750` and `-20.0 %`. Try it on your answers to prob
 <details class="check" markdown="1">
 <summary>Answer</summary>
 
-$$1.1 \times 1.1 \times 1.1 = 1.331$$, a rise of 33.1%, and not 30%. Each year's 10% is 10% of a larger whole than the year before. You will meet this again in [Stage 4](/math/), where it grows into the exponential function.
+$$1.1 \times 1.1 \times 1.1 = 1.331$$, a rise of 33.1%, and not 30%. Each year's 10% is 10% of a larger whole than the year before. You will meet this again in [Stage 4](/math/exponentials-and-logarithms/), where it grows into the exponential function.
 
 </details>

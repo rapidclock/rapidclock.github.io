@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/exponentials-and-logarithms/log-scales/
 next:
-  - /math/exponentials-and-logarithms/
+  - /math/exponentials-and-logarithms/paper-lab/
 ---
 
 In the lessons of this stage the title told you which tool to take. A lesson on power laws asks about power laws. At work, the same quantity arrives as a percentage in a report, a line on somebody's chart or a formula in a paper, and nothing says whether it adds, multiplies or scales.
@@ -606,4 +606,4 @@ Several problems appear more than once, because they need two or three lessons a
 
 </details>
 
-With 19 or more right you are ready for the paper lab of this stage.
+With 19 or more right you are ready for the [paper lab](/math/exponentials-and-logarithms/paper-lab/) of this stage.
