@@ -1983,3 +1983,170 @@ def _():
     f.text(ax.X(1), ax.Y(0.00078), "x² − 2x + 1: one double zero at 1", "path", 13, bold=True)
     f.text(ax.X(1), ax.Y(0.00064), "x² − 2x + 0.9999: zeros at 0.99 and 1.01", "compare", 13, bold=True)
     return f
+
+
+# ---------------------------------------------------------------- lesson 5.10
+
+
+@figure("ineq-label")
+def _():
+    f = Fig(660, 330, "A rectangle whose sides stand for the voltage and the current, not drawn to scale. The main part is 230 volts wide and 6.5 amperes high: its area is the power, 1495 watts. A narrow strip on the right is 2 volts wide: the error of the voltage adds 6.5 times 2, which is 13 watts. A narrow strip on top is 0.1 amperes high: the error of the current adds 230 times 0.1, which is 23 watts. The small corner where the strips meet is 2 times 0.1, which is 0.2 watts. Together the three extra pieces are 36.2 watts.")
+    x0, y0, w, h, dw, dh = 110, 250, 330, 150, 70, 46
+    f.rect(x0, y0 - h, w, h, "path", "path", 1.6)
+    f.rect(x0 + w, y0 - h, dw, h, "compare", "compare", 1.6)
+    f.rect(x0, y0 - h - dh, w, dh, "active", "active", 1.6)
+    f.rect(x0 + w, y0 - h - dh, dw, dh, "done", "done", 1.6)
+    f.text(x0 + w / 2, y0 - h / 2 - 6, "U · I", "path", 15, bold=True)
+    f.text(x0 + w / 2, y0 - h / 2 + 16, "230 · 6.5 = 1495 W", "path", 14)
+    f.text(x0 + w / 2, y0 - h - dh / 2 + 5, "U · ΔI = 230 · 0.1 = 23 W", "active", 13.5, bold=True)
+    f.text(x0 + w + dw / 2, y0 - h / 2 - 6, "I · ΔU", "compare", 13.5, bold=True)
+    f.text(x0 + w + dw / 2, y0 - h / 2 + 14, "13 W", "compare", 13.5, bold=True)
+    f.text(x0 + w + dw + 10, y0 - h - dh / 2 + 5, "ΔU · ΔI = 0.2 W", "done", 13, "start", bold=True)
+    f.brace(x0, x0 + w, y0 + 8, "U = 230 V", "ink")
+    f.brace(x0 + w, x0 + w + dw, y0 + 8, "ΔU = 2 V", "compare")
+    f.text(x0 - 12, y0 - h / 2 + 5, "I = 6.5 A", "ink", 13, "end")
+    f.text(x0 - 12, y0 - h - dh / 2 + 5, "ΔI = 0.1 A", "active", 13, "end")
+    f.text(330, 318, "the three extra pieces: 23 + 13 + 0.2 = 36.2 W (not drawn to scale)", "muted", 12.5)
+    return f
+
+
+@figure("ineq-step")
+def _():
+    f = Fig(660, 250, "A number line from 0 to 10. You stand at a = 5 and take a step of length 3, the size of b, without knowing its direction. A step to the right ends at 8, which is 5 plus 3. A step to the left ends at 2, which is 5 minus 3. So the sum a + b is at most the sum of the two sizes, 8, and at least their difference, 2.")
+    X = f.number_line(70, 150, 520, 0, 10, 1)
+    f.dot(X(5), 150, "path", 6)
+    f.text(X(5), 196, "you stand at a = 5", "path", 13, bold=True)
+    f.line(X(5) + 6, 122, X(8) - 4, 122, "done", 2.4, arrow=True)
+    f.text(X(6.5), 110, "b = +3", "done", 13, bold=True)
+    f.line(X(5) - 6, 96, X(2) + 4, 96, "compare", 2.4, arrow=True)
+    f.text(X(3.5), 84, "b = −3", "compare", 13, bold=True)
+    f.hollow(X(8), 150, "done", 6)
+    f.hollow(X(2), 150, "compare", 6)
+    f.text(X(8), 60, "a + b = 8", "done", 13, bold=True)
+    f.text(X(8), 44, "the sizes add", "done", 12.5)
+    f.text(X(2), 60, "a + b = 2", "compare", 13, bold=True)
+    f.text(X(2), 44, "the sizes cancel in part", "compare", 12.5)
+    f.brace(X(2), X(8), 212, "every other step of size 3 or less ends in here", "muted")
+    return f
+
+
+@figure("ineq-semicircle")
+def _():
+    f = Fig(660, 330, "A half circle over a line of length 13, which is split into a part a = 9 and a part b = 4. The radius of the half circle is 6.5, half of 13: the arithmetic mean of 9 and 4. From the point where the two parts meet, a vertical line goes up to the half circle. Its length is 6, the square root of 9 times 4: the geometric mean. The vertical line can never be longer than the radius, and it is as long as the radius only when the two parts are equal.")
+    u, x0, y0 = 38, 83, 280
+    cx, r = x0 + 6.5 * u, 6.5 * u
+    f.arc(cx, y0, r, 0, 180, "ink", 1.8)
+    f.line(x0, y0, x0 + 13 * u, y0, "ink", 1.8)
+    xj = x0 + 9 * u
+    f.line(xj, y0, xj, y0 - 6 * u, "compare", 2.6)
+    f.line(cx, y0, cx, y0 - r, "path", 2.6)
+    f.line(cx, y0, xj, y0 - 6 * u, "muted", 1.2, dash=True)
+    f.dot(cx, y0, "ink", 3.5)
+    f.text(cx - 10, y0 - r / 2, "radius", "path", 13, "end", bold=True)
+    f.text(cx - 10, y0 - r / 2 + 18, "(a + b)/2 = 6.5", "path", 13, "end", bold=True)
+    f.text(xj + 10, y0 - 3 * u - 8, "height", "compare", 13, "start", bold=True)
+    f.text(xj + 10, y0 - 3 * u + 10, "√(a·b) = 6", "compare", 13, "start", bold=True)
+    f.brace(x0, xj, y0 + 8, "a = 9", "ink")
+    f.brace(xj, x0 + 13 * u, y0 + 8, "b = 4", "ink")
+    f.text(xj - 44, y0 - 3.4 * u, "also a radius", "muted", 12)
+    return f
+
+
+@figure("ineq-tank")
+def _():
+    f = Fig(660, 320, "The area of steel plate for an open tank of 32 cubic metres with a square base, against the side x of the base from 2 to 8 metres. The curve falls to its lowest point, 48 square metres at x = 4, and rises again. A level line at 48 touches the curve at that one point. At x = 3 the area is 51.7 and at x = 6 it is 57.3 square metres.")
+    ax = Axes(f, (76, 26, 530, 240), (2, 8), (40, 70), grid=(1, 5), ticks=(1, 5), xname="x", yname="")
+    area = lambda x: x * x + 128 / x
+    ax.plot(area, "path", 2.8, domain=(2.02, 7.6))
+    ax.seg(2, 48, 8, 48, "compare", 1.6, dash=True)
+    ax.dot(4, 48, "active", "x = 4: 48 m², the three parts are equal", dx=0, dy=22, anchor="middle")
+    ax.dot(3, area(3), "path", "51.7", dx=8, dy=-8)
+    ax.dot(6, area(6), "path", "57.3", dx=-10, dy=-8, anchor="end")
+    f.text(ax.X(7.9), ax.Y(48) - 8, "the bound: 48", "compare", 13, "end", bold=True)
+    f.text(ax.X(2) + 12, 22, "steel plate, in m²", "muted", 12.5, "start")
+    f.text(ax.X(8), ax.Y(40) + 34, "side of the base, in m", "muted", 12.5, "end")
+    return f
+
+
+@figure("ineq-order")
+def _():
+    f = Fig(660, 350, "The yearly cost of ordering against the order size q, from 50 to 500 units. A falling curve is the cost of placing the orders, 120,000 divided by q. A rising straight line is the cost of storage, 3 q. Their sum is a curve with its lowest point at q = 200, where the two parts are equal, 600 dollars each, and the total is 1200 dollars. Order sizes below 300 are shaded: the supplier does not accept them. The lowest allowed point is at q = 300 with 1300 dollars.")
+    ax = Axes(f, (80, 26, 520, 262), (0, 500), (0, 2000), grid=(100, 500), ticks=(100, 500), xname="q", yname="")
+    ax.area([(0, 0), (300, 0), (300, 2000), (0, 2000)], "warn")
+    ax.plot(lambda q: 120000 / q, "compare", 1.8, domain=(60, 500), dash=True)
+    ax.plot(lambda q: 3 * q, "done", 1.8, domain=(0, 500), dash=True)
+    ax.plot(lambda q: 120000 / q + 3 * q, "path", 2.8, domain=(66, 500))
+    ax.seg(200, 0, 200, 1200, "muted", 1, dash=True)
+    ax.dot(200, 600, "muted")
+    ax.dot(200, 1200, "active", "q = 200: 1200", dx=0, dy=24, anchor="middle")
+    ax.dot(300, 1300, "path", "q = 300: 1300", dx=4, dy=-16, anchor="middle")
+    f.text(ax.X(200), ax.Y(1860), "minimum order 300: not allowed", "warn", 13, bold=True)
+    f.text(ax.X(495), ax.Y(120000 / 495) + 22, "placing orders: 120,000/q", "compare", 12.5, "end")
+    f.text(ax.X(470), ax.Y(1410) + 36, "storage: 3q", "done", 12.5, "end")
+    f.text(ax.X(495), ax.Y(1727) - 12, "total", "path", 13, "end", bold=True)
+    f.text(ax.X(0) + 12, 20, "dollars a year", "muted", 12.5, "start")
+    f.text(ax.X(500), ax.Y(0) + 34, "units in one order", "muted", 12.5, "end")
+    return f
+
+
+@figure("ineq-circle")
+def _():
+    f = Fig(660, 400, "A circle of radius 5 round the origin, and three parallel lines 3x + 4y = c. The line for c = 15 cuts the circle in two points. The line for c = 25 touches the circle in the single point (3, 4). The line for c = 35 misses the circle. So on the circle the largest value of 3x + 4y is 25, and it is taken where the point (x, y) is proportional to (3, 4).")
+    ax = Axes(f, (150, 20, 360, 340), (-9, 9), (-8, 9), grid=3, ticks=3, xname="x", yname="y")
+    u = ax.X(1) - ax.X(0)
+    f.circle(ax.X(0), ax.Y(0), 5 * u, "path", None, 2.6)
+    for c, colour, width in ((15, "muted", 1.6), (25, "active", 2.6), (35, "compare", 1.6)):
+        xa, xb = (c - 4 * 7.9) / 3, min(8.6, (c + 4 * 7.2) / 3)
+        ax.seg(xa, 7.9, xb, (c - 3 * xb) / 4, colour, width, dash=(c == 35))
+        right = c == 35
+        f.text(ax.X(xa) + (16 if right else -8), ax.Y(7.9) - (8 if right else -4), "c = " + str(c), colour, 13, "middle" if right else "end", bold=(c == 25))
+    ax.seg(0, 0, 3, 4, "done", 2, arrow=True)
+    ax.dot(3, 4, "active", "(3, 4)", dx=10, dy=-10)
+    f.text(ax.X(-5.6), ax.Y(-6.6), "x² + y² = 25", "path", 13, bold=True)
+    f.text(ax.X(8.8), ax.Y(-7.2), "the lines 3x + 4y = c", "muted", 12.5, "end")
+    return f
+
+
+@figure("ineq-plane")
+def _():
+    f = Fig(660, 300, "Three points in the plane: P at (1, 2), Q at (9, 8) and R at (12, 4). The way from P to Q is 10 long and the way from Q to R is 5 long. The direct way from P to R is 11.2 long. The direct way is shorter than the way through Q: 11.2 is less than 10 plus 5.")
+    ax = Axes(f, (70, 20, 520, 240), (0, 13), (0, 10), grid=1, ticks=(1, 2), xname="x", yname="y")
+    P, Q, R = (1, 2), (9, 8), (12, 4)
+    ax.seg(*P, *Q, "path", 2.6)
+    ax.seg(*Q, *R, "path", 2.6)
+    ax.seg(*P, *R, "compare", 2.6)
+    ax.dot(*P, "ink", "P", dx=-10, dy=16, anchor="end")
+    ax.dot(*Q, "ink", "Q", dx=0, dy=-12, anchor="middle")
+    ax.dot(*R, "ink", "R", dx=10, dy=14)
+    f.text(ax.X(4.4), ax.Y(5.6), "10", "path", 14, bold=True)
+    f.text(ax.X(11.1), ax.Y(6.4), "5", "path", 14, bold=True)
+    f.text(ax.X(7), ax.Y(2.3), "11.2, the direct way", "compare", 14, bold=True)
+    return f
+
+
+@figure("ineq-kmeans")
+def _():
+    f = Fig(660, 360, "Lemma 1 as a picture. A point x is assigned to the centre c and is 5 away from it. A second centre, c prime, is 12 away from c. Half of 12 is 6, and a circle of radius 6 round c is drawn. The point x lies inside it, so c prime is at least 12 minus 5, which is 7, away from x: farther than c, and its distance need not be worked out. A third centre, c double prime, is 9 away from c. The circle of half that distance, 4.5, does not contain x, so nothing can be said and the distance must be worked out.")
+    u, cx, cy = 24, 250, 190
+    c2, c3, x = (cx + 12 * u, cy), (cx - 5.4 * u, cy - 7.2 * u), (cx + 3 * u, cy + 4 * u)
+    f.circle(cx, cy, 6 * u, "done", "done", 1.4, dash=True)
+    f.circle(cx, cy, 4.5 * u, "compare", None, 1.4, dash=True)
+    f.line(cx, cy, c2[0], c2[1], "muted", 1.2)
+    f.line(cx, cy, c3[0], c3[1], "muted", 1.2)
+    f.line(cx, cy, x[0], x[1], "path", 2.4)
+    f.line(x[0], x[1], c2[0], c2[1], "done", 1.6, dash=True)
+    f.dot(cx, cy, "ink", 5)
+    f.dot(c2[0], c2[1], "ink", 5)
+    f.dot(c3[0], c3[1], "ink", 5)
+    f.dot(x[0], x[1], "path", 5.5)
+    f.text(cx - 10, cy - 10, "c", "ink", 15, "end", bold=True)
+    f.text(c2[0] + 10, c2[1] - 10, "c′", "ink", 15, "start", bold=True)
+    f.text(c3[0] - 10, c3[1] - 8, "c″", "ink", 15, "end", bold=True)
+    f.text(x[0] - 14, x[1] + 6, "x", "path", 15, bold=True)
+    f.text(cx + 1.0 * u, cy + 2.6 * u, "5", "path", 14, bold=True)
+    f.text(cx + 7.6 * u, cy - 8, "12", "muted", 13)
+    f.text(cx - 3.0 * u, cy - 2.6 * u, "9", "muted", 13)
+    f.text(cx + 8.6 * u, cy + 3.5 * u, "at least 12 − 5 = 7", "done", 13, bold=True)
+    f.text(cx + 3.6 * u, cy - 6.4 * u, "radius 6: half of 12", "done", 12.5, "start")
+    f.text(cx - 4.6 * u, cy + 4.6 * u, "radius 4.5: half of 9", "compare", 12.5, "end")
+    return f

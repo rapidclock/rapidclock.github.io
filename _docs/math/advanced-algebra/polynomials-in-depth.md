@@ -9,7 +9,7 @@ prereqs:
   - /math/algebra-refresher/quadratics/
   - /math/advanced-algebra/binomial-theorem/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/inequalities-as-tools/
 ---
 
 ## The problem

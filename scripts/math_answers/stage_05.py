@@ -876,3 +876,79 @@ def _(a):
     missed = [k for k in range(1, 2**15) if _bitrem(format(k, "015b"), P) == "00000"]
     a("paper", low(G, 9) == "1010010001" and bits(shifted, 14) == "100010010100000" and bits({5, 4, 2, 0}, 5) == P and _bitrem(bits(shifted, 14), P) == "00011" and low(code, 14) == "110001010010001" and len(code) == 6 and _bitrem(bits(code, 14), P) == "00000" and bits(err, 7) == "11001000" and _bitrem(bits(err, 7), P) == "11100" == _bitrem(bits(recv, 14), P) and recv == {0, 1, 3, 5, 6, 10, 14} and len(recv) == 7 and int("110010", 2) ^ int("110101", 2) == int("000111", 2) and all(k.bit_count() % 2 == 0 for k in missed) and 15 - 10 == 5, says=("110001010010001", "100010010100000", "X^4 + X^3 + X^2"))
     a("program", _pdiv(par, [1, -60]) == ([1, -15, -900], [0]) and _bitrem("1000100101" + "00000", P) == "00011" and _bitrem("1000100101" + "00011", P) == "00000" and len(missed) == 1023 == 2**10 - 1 and 2**15 - 1 == 32767 and min(k.bit_count() for k in missed) == 4 and format(min(k for k in missed if k.bit_count() == 4), "015b") == "000000000110101" and rounds_to(32767 / 1023, "32"), says=("1023 of 32767", "000000000110101"))
+
+
+# ----- lesson 5.10: inequalities as tools -----
+
+
+def _grid(lo, hi, steps=400):
+    """Evenly spaced numbers from lo to hi, both ends included."""
+    return [lo + (hi - lo) * k / steps for k in range(steps + 1)]
+
+
+def _dist(p, q):
+    return math.hypot(p[0] - q[0], p[1] - q[1])
+
+
+@page(S + "inequalities-as-tools/")
+def _(a):
+    import itertools
+    import random
+
+    rng = random.Random(510)
+    root = math.sqrt
+    cbrt = lambda x: x ** (1 / 3)
+    pairs = [(rng.uniform(-9, 9), rng.uniform(-9, 9), rng.uniform(-9, 9)) for _i in range(2000)]
+    eps = 1e-9
+
+    # the opening and Step 3
+    a("label", close(230 * 6.5, 1495) and close(232 * 6.6, 1531.2) and close(228 * 6.4, 1459.2) and close(1531.2 - 1495, 36.2) and close(230 * 0.1 + 6.5 * 2 + 2 * 0.1, 36.2) and close(23 + 13 + 0.2, 36.2) and rounds_to(2 / 230 * 100, "0.87") and rounds_to(0.1 / 6.5 * 100, "1.54") and rounds_to(0.87 + 1.54, "2.41") and rounds_to(0.0241 * 1495, "36.0") and 2**10 == 1024 and all(abs((230 + du) * (6.5 + di) - 1495) <= 36.2 + eps for du in _grid(-2, 2, 40) for di in _grid(-0.1, 0.1, 40)), says=("232 \\cdot 6.6 = 1531.2", "23 + 13 + 0.2 = 36.2"))
+    f1 = lambda x: (3 * x + 2) / (x * x + 1)
+    a("bound", f1(1) == 2.5 and f1(2) == 1.6 and 5 / 5 == 1 and 8 / 2 == 4 and all(1.6 - eps <= f1(x) <= 2.5 + eps for x in _grid(1, 2)) and 6.5 / 2 == 3.25 and 1.5**2 + 1 == 3.25 and 8 / 3.25 < 2.47 and all(f1(x) <= 3.25 for x in _grid(1, 1.5)) and all(f1(x) <= 8 / 3.25 for x in _grid(1.5, 2)), says=("1 \\le f(x) \\le 4", "f(x) \\le 3.25"))
+    a("triangle", all(abs(x + y) <= abs(x) + abs(y) + eps and abs(x + y) >= abs(x) - abs(y) - eps and abs(x - y) >= abs(x) - abs(y) - eps for x, y, _z in pairs) and close(1000 * 0.005, 5) and abs(5 + 3) == 8 and abs(5 - 3) == 2 and all(abs(x1 * y1 - x * y) <= abs(x1) * abs(y1 - y) + abs(y) * abs(x1 - x) + eps for (x, y, x1), (y1, _u, _v) in itertools.pairwise(pairs)), says=("1000 \\cdot 0.005 = 5",))
+    p3 = lambda x: x**3 - 2 * x - 5
+    a("below", all(abs(p3(x)) >= 16 for x in _grid(3, 60) + _grid(-60, -3)) and 7 * 3 - 5 == 16 and close(3 - 0.5, 2.5) and close(1 / 2.5, 0.4) and all(1 / (3 + x) <= 0.4 + eps for x in _grid(-0.5, 0.5)) and close(10.0 - 9.8, 0.2) and close(0.1 + 0.1, 0.2) and close(10.1 - 9.7, 0.4) and close(9.9 - 9.9, 0), says=("= 7\\,\\lvert x \\rvert - 5 \\ge 16", "\\frac{1}{2.5} = 0.4"))
+    g6 = lambda x: x * x + 16 / x
+    a("means", (9 + 4) / 2 == 6.5 and root(9 * 4) == 6 and 6.5 - 4 == 2.5 and close(root(6.5**2 - 2.5**2), 6) and all(root(x * y) <= (x + y) / 2 + eps for x, y in ((abs(u), abs(v)) for u, v, _w in pairs)) and 20 * 20 / 4 == 100 and 2 * root(100) * 2 == 40 and close(3 * cbrt(64), 12) and g6(2) == 12 and all(g6(x) >= 12 - eps for x in _grid(0.2, 12, 2000)) and close(8 * root(4), 2 * root(4 * 16 / 2 * 2)), says=("\\sqrt{6.5^2 - 2.5^2} = \\sqrt{36} = 6", "3\\sqrt[3]{64} = 12"))
+    circle = [(5 * math.cos(t), 5 * math.sin(t)) for t in _grid(0, 2 * math.pi, 3600)]
+    a("cs", all((x * u + y * v) ** 2 <= (x * x + y * y) * (u * u + v * v) + 1e-6 for (x, y, u), (v, _p, _q) in itertools.pairwise(pairs)) and (2 + 6) / 2 == 4 and (4 + 36) / 2 == 20 and max(3 * x + 4 * y for x, y in circle) <= 25 + eps and 3 * 3 + 4 * 4 == 25 == 3**2 + 4**2 and all(sum(v) ** 2 <= 3 * sum(t * t for t in v) + 1e-6 for v in pairs), says=("(3^2 + 4^2)(x^2 + y^2) = 25 \\cdot 25",))
+    pp, qq, rr = (1, 2), (9, 8), (12, 4)
+    a("plane", _dist(pp, qq) == 10 and _dist(qq, rr) == 5 and rounds_to(_dist(pp, rr), "11.2") and _dist(pp, rr) < 15, says=("The direct way from P to R is 11.2",))
+
+    # worked examples
+    c1 = lambda fuel, km: 100 * fuel / km
+    a("E1", rounds_to(c1(28.6, 412), "6.94") and rounds_to(c1(28.1, 414), "6.79") and rounds_to(c1(29.1, 410), "7.10") and c1(28.1, 414) < 7.0 < c1(29.1, 410) and rounds_to(0.5 / 28.6 * 100, "1.75") and rounds_to(2 / 412 * 100, "0.49") and rounds_to(0.0224 * 6.94, "0.16") and rounds_to(c1(114.2, 1650), "6.92") and rounds_to(c1(113.7, 1652), "6.88") and rounds_to(c1(114.7, 1648), "6.96") and c1(114.7, 1648) < 7.0, says=("6.79 \\le c \\le 7.10", "6.88 \\le c \\le 6.96"))
+    plate = lambda x: x * x + 128 / x
+    a("E2", close(4 * 4 * 2, 32) and close(64 * 64, 4096) and close(3 * cbrt(4096), 48) and plate(4) == 48 and rounds_to(plate(3), "51.7") and rounds_to(plate(6), "57.3") and rounds_to(128 / 3, "42.7") and rounds_to(128 / 6, "21.3") and all(plate(x) >= 48 - eps for x in _grid(0.5, 20, 4000)) and 4 * 2 * 2 == 16, says=("3\\sqrt[3]{4096} = 3 \\cdot 16 = 48",))
+    cost = lambda q: 120000 / q + 3 * q
+    a("E3", 2400 * 50 == 120000 and 6 / 2 == 3 and close(2 * root(360000), 1200) and cost(200) == 1200 and [cost(q) for q in (250, 300, 400)] == [1230, 1300, 1500] and [120000 / q for q in (200, 250, 300, 400)] == [600, 480, 400, 300] and [3 * q for q in (200, 250, 300, 400)] == [600, 750, 900, 1200] and all(cost(q + 1) > cost(q) for q in range(200, 3000)) and all(cost(q) >= 1200 for q in range(1, 3000)) and 2400 / 300 == 8 and close(1230 / 1200, 1.025) and 1300 - 1200 == 100, says=("2\\sqrt{360{,}000} = 1200", "400 + 900 = 1300"))
+
+    # problems
+    f1b = lambda x: (2 * x + 5) / (x * x + 3)
+    a(1, close(max(abs(3 * x - 7) for x in _grid(1.9, 2.1)), 1.3) and close(min(abs(3 * x - 7) for x in _grid(1.9, 2.1)), 0.7) and close(3 * 1.9 - 7, -1.3) and close(3 * 2.1 - 7, -0.7) and rounds_to(f1b(0), "1.67") and f1b(1) == 1.75 and rounds_to(f1b(2), "1.29") and all(5 / 7 < f1b(x) < 3 for x in _grid(0, 2)) and rounds_to(5 / 7, "0.71") and max(abs(2 * x - 3 * y + 1) for x in _grid(-2, 2, 40) for y in _grid(-3, 3, 40)) == 14 and 2 * 2 - 3 * (-3) + 1 == 14, says=("0.3 + 1 = 1.3", "4 + 9 + 1 = 14"))
+    a(2, all(abs(x - y) <= abs(x) + abs(y) + eps and abs(x - y) >= abs(y) - abs(x) - eps and abs(x + y + z) <= abs(x) + abs(y) + abs(z) + eps for x, y, z in pairs) and not abs(1 + (-1)) >= abs(1) + abs(-1) and not abs(3 * 3) <= 3 + 3 and abs(5 - (-2)) == 7 == 5 + 2 and abs(-2) - abs(5) == -3 and all((abs(x - y) == abs(x) + abs(y)) == (x * y <= 0) for x in range(-4, 5) for y in range(-4, 5)), says=("$$a = b = 3$$ give $$9 \\le 6$$",))
+    a(3, 2 * root(9) == 6 and 3 + 9 / 3 == 6 and 2 + 9 / 2 == 6.5 and all(x + 9 / x >= 6 - eps for x in _grid(0.1, 30, 3000)) and (18 / 2) ** 2 == 81 and 2 * (9 + 9) == 36 and 2 * (10 + 8) == 36 and 10 * 8 == 80 and 2 * root(36) == 12 and 2 * root(16) == 8 and all(x * x + 16 / (x * x) >= 8 - eps for x in _grid(-9, -0.1) + _grid(0.1, 9)) and 2**4 == 16, says=("2\\sqrt{9} = 6", "\\left(\\frac{18}{2}\\right)^2 = 81"))
+    unit = [(math.cos(t), math.sin(t)) for t in _grid(0, 2 * math.pi, 3600)]
+    a(4, 4 + 10 + 18 == 32 and 32**2 == 1024 and 1 + 4 + 9 == 14 and 16 + 25 + 36 == 77 and 14 * 77 == 1078 and 5**2 + 12**2 == 169 == 13**2 and max(5 * x + 12 * y for x, y in unit) <= 13 + eps and min(5 * x + 12 * y for x, y in unit) >= -13 - eps and 5 * F(5, 13) + 12 * F(12, 13) == 13 and F(5, 13) ** 2 + F(12, 13) ** 2 == 1 and 20**2 / 4 == 100 and 4 * 25 == 100 and 2 + 4 + 6 + 8 == 20 and 4 + 16 + 36 + 64 == 120, says=("14 \\cdot 77 = 1078", "\\frac{169}{13} = 13"))
+    g5 = lambda x: x + 4 / (x * x)
+    a(5, g5(4) == 4.25 and 4 / root(4) == 2 and g5(2) == 3 and g5(1) == 5 and rounds_to(g5(3), "3.44") and all(g5(x) >= 3 - eps for x in _grid(0.1, 30, 3000)) and close(3 * cbrt(1), 3), says=("3\\sqrt[3]{1} = 3", "4.25"))
+    a(6, close(250 * 0.05, 12.5) and close(12.5 / 250, 0.05) and close(71.42 - 0.05, 71.37) and close(71.42 + 0.05, 71.47) and close(71.50 - 0.05, 71.45) and close(71.50 + 0.05, 71.55) and max(71.37, 71.45) < min(71.47, 71.55) and close(71.50 - 71.42, 0.08) and close(0.08 - 0.10, -0.02) and close(0.08 + 0.10, 0.18) and close(0.08 - 0.01, 0.07) and close(0.08 + 0.01, 0.09) and round(71.449, 1) == 71.4 and close(71.449 - 71.4, 0.049), says=("250 \\cdot 0.05 = 12.5", "between −0.02 and 0.18"))
+    a(7, close(152.3 - 151.8, 0.5) and close(152.5 - 151.6, 0.9) and close(152.1 - 152.0, 0.1) and rounds_to(0.2 / 152 * 100, "0.13") and close(0.4 / 0.5, 0.8) and close(0.04 / 0.5, 0.08) and close(0.4 / 5.0, 0.08), says=("152.5 - 151.6 = 0.9", "\\frac{0.4}{0.5} = 80\\%"))
+    r8 = cbrt(500 / math.pi)
+    can = lambda r: 2 * math.pi * r * r + 2000 / r
+    a(8, rounds_to(500 / math.pi, "159.15") and rounds_to(r8, "5.42") and rounds_to(1000 / (math.pi * r8 * r8), "10.84") and close(1000 / (math.pi * r8 * r8), 2 * r8) and rounds_to(3 * cbrt(2 * math.pi * 1e6), "553.6") and rounds_to(can(r8), "553.6") and rounds_to(1000 / (16 * math.pi), "19.89") and rounds_to(2 * math.pi * 16, "100.5") and rounds_to(can(4), "600.5") and rounds_to(600.5 / 553.6, "1.085") and rounds_to(2 * math.pi * 5.42**2, "184.6") and rounds_to(1000 / 5.42, "184.5") and rounds_to(2 * math.pi * 36, "226.2") and rounds_to(2000 / 6, "333.3") and rounds_to(can(6), "559.5") and all(can(r) >= can(r8) - eps for r in _grid(0.5, 30, 3000)), says=("r = 5.42", "100.5 + 500 = 600.5", "= 553.6"))
+    a(9, (4 + 36) / 2 == 20 and 4**2 == 16 and 20 / 16 == 1.25 and (1 + 16 + 49) / 3 == 22 and 22 / 16 == 1.375 and (2 + 6) / 2 == 4 == (1 + 4 + 7) / 3, says=("\\frac{4 + 36}{2} = 20", "\\frac{1 + 16 + 49}{3} = 22"))
+    a(10, [d - 12 for d in (40, 26, 20)] == [28, 14, 8] and [d - 12 > 12 for d in (40, 26, 20)] == [True, True, False] and 20 + 12 == 32 and 2 * 12 == 24 and [d >= 24 for d in (40, 20, 26)] == [True, False, True], says=("40 - 12 = 28", "20 + 12 = 32"))
+    a(11, rounds_to((158 / 3) ** 3, "146,086") and rounds_to(158 / 3, "52.7") and 78 * 50 * 30 == 117000 and 78 + 50 + 30 == 158 and rounds_to(117000 / (158 / 3) ** 3 * 100, "80") and rounds_to(7 / 3, "2.33") and close(cbrt(8), 2) and all((x + y + z) / 3 >= cbrt(x * y * z) - eps for x, y, z in ((abs(u), abs(v), abs(w)) for u, v, w in pairs)), says=("146{,}086", "78 \\cdot 50 \\cdot 30 = 117{,}000"))
+    a(12, close(2 / (1 / 40 + 1 / 60), 48) and F(1, 40) + F(1, 60) == F(5, 120) and 120 / 40 == 3 and 120 / 60 == 2 and 240 / 5 == 48 and (1 + 2 + 4) * (1 + F(1, 2) + F(1, 4)) == F(49, 4) and 1.75 * 7 == 12.25 and 14**2 == 196 and 196 / 14 == 14 and 1 + 4 + 9 == 14 and 1 + 2 * 2 + 3 * 3 == 14 and all(x * x + y * y + ((14 - x - 2 * y) / 3) ** 2 >= 14 - 1e-6 for x, y, _z in pairs) and all(sum(abs(t) + 0.1 for t in v) * sum(1 / (abs(t) + 0.1) for t in v) >= 9 - 1e-6 for v in pairs), says=("= 48 \\ \\text{km/h}", "\\frac{196}{14} = 14"))
+    e13 = lambda k: (1 + 1 / k) ** k
+    a(13, [round(e13(k), 2) for k in (1, 2, 3, 4)] == [2, 2.25, 2.37, 2.44] and all(e13(k) < e13(k + 1) < 3 for k in range(1, 400)) and all(F(k * (k + 1) + k, k * (k + 1)) == F(k + 2, k + 1) for k in range(1, 30)) and (1.5 + 1.5 + 1) / 3 == 4 / 3 and 1.5 * 1.5 == 2.25 and rounds_to((4 / 3) ** 3, "2.370"), says=("\\left(\\frac{4}{3}\\right)^3 = 2.370",))
+
+    # the paper and the program
+    pts = [((rng.uniform(0, 9), rng.uniform(0, 9)), (rng.uniform(0, 9), rng.uniform(0, 9)), (rng.uniform(0, 9), rng.uniform(0, 9))) for _i in range(3000)]
+    lemma1 = all(_dist(x, c) >= _dist(x, b) - eps for x, b, c in pts if _dist(b, c) >= 2 * _dist(x, b))
+    lemma2 = all(_dist(x, c) >= max(0, _dist(x, b) - _dist(b, c)) - eps for x, b, c in pts)
+    rounds, fast = (17, 38, 56), (449500, 1085000, 1597000)
+    plain = [100000 * k * r for k, r in zip((3, 20, 100), rounds)]
+    a("paper", lemma1 and lemma2 and any(_dist(b, c) >= 2 * _dist(x, b) for x, b, c in pts) and [d >= 2 * 5 for d in (12, 9, 30)] == [True, False, True] and 12 - 5 == 7 and 30 - 5 == 25 and 9 - 5 == 4 and min(4, 5) == 4 and 20 - 3 == 17 and plain == [5100000, 76000000, 560000000] and [5.100e06, 7.600e07, 5.600e08] == plain and all(rounds_to(p / f, s) for p, f, s in zip(plain, fast, ("11.3", "70.0", "351"))) and [4.495e05, 1.085e06, 1.597e06] == list(fast) and 100000 * 56 == 5600000 and rounds_to(1597000 / 5600000, "0.29") and rounds_to(5100000 / 449500, "11.35") and 100000 * 100 == 10_000_000, says=("5,100,000", "560,000,000", "= 0.29", "= 11.35"))
+    a("program", 20 * 19 // 2 == 190 and 5000 * 20 == 100000 and 20 * 250 == 5000 and round(100 * (1 - 30403 / 100000)) == 70 and round(100 * (1 - 37351 / 100000)) == 63 and close(abs(3.59 - 5.19), 1.6) and close(abs(3.59) - abs(5.19), -1.6), says=("plain 100000 | fast 30403", "plain 100000 | fast 37351", "saved: 63 %"))
