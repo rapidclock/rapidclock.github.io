@@ -79,25 +79,7 @@ from dataclasses import dataclass
 
 ### Take it further
 
-1. An extension the reader can now attempt alone. (What must come out.)
-
-<details class="check" markdown="1">
-<summary>Hint for exercise 1</summary>
-
-The next question to ask, not the answer.
-
-</details>
-
-<details class="check" markdown="1">
-<summary>Solution 1: what it shows</summary>
-
-```python
-# Goes below the program from "In code".
-if __name__ == "__main__":
-    print("only what is new")
-```
-
-</details>
+1. An extension the reader can now attempt alone.
 
 ## In code
 
@@ -132,13 +114,6 @@ if __name__ == "__main__":
 What goes wrong when you train this for real. One ### heading per symptom, in
 the reader's words. Show it with numbers from a program that ran, then say
 what practitioners do and what research found. See docs/authoring.md. -->
-
-<!-- Distributed Systems: the same idea with the real thing (threads, a
-database, processes). A complete program that shows the fault first and then
-the repair, a table with the names of the settings in real software, and a
-few situations to decide. See "From the demo to real work" in
-docs/authoring.md. -->
-## At work: the same with a real database
 
 ## Where it shows up
 

@@ -3,8 +3,7 @@
 // Read committed reads the newest committed version at each statement.
 // Snapshot isolation reads as of the transaction's start and aborts a commit
 // that wrote a row changed since then. Serializable also aborts a commit if a
-// row it read was changed since its start, or if a row was added that belongs
-// to the answer of a question it asked.
+// row it read was changed since its start.
 import { Recorder, inputError } from "./engine.js";
 
 const W = 720;
@@ -18,83 +17,39 @@ const EXAMPLES = {
   lost: {
     rows: { balance: 100 },
     note: "Two deposits of 10 into one account that holds 100.",
-    tx: () => [
+    tx: (name) => [
       { op: "begin", text: "BEGIN" },
       { op: "read", rows: ["balance"], text: "x = SELECT balance" },
-      { op: "write", rows: ["balance"], text: "UPDATE balance = x + 10", value: (v) => v.balance + 10 },
+      { op: "write", row: "balance", text: "UPDATE balance = x + 10", value: (v) => v.balance + 10 },
       { op: "commit", text: "COMMIT" },
     ],
   },
-  report: {
-    rows: { A: 100, B: 100 },
-    note: "T1 moves 100 from A to B. T2 adds up both accounts. The sum is always 200.",
-    tx: (name) =>
-      name === "T1"
-        ? [
-            { op: "begin", text: "BEGIN" },
-            { op: "write", rows: ["A"], text: "UPDATE A = A - 100", value: () => 0 },
-            { op: "write", rows: ["B"], text: "UPDATE B = B + 100", value: () => 200 },
-            { op: "commit", text: "COMMIT" },
-          ]
-        : [
-            { op: "begin", text: "BEGIN" },
-            { op: "read", rows: ["B"], text: "b = SELECT B" },
-            { op: "read", rows: ["A"], text: "a = SELECT A", sum: true },
-            { op: "commit", text: "COMMIT, report a + b" },
-          ],
-  },
   doctors: {
     rows: { alice: "on call", bob: "on call" },
-    common: "shift",
     note: "Rule: at least one doctor must stay on call. Alice and Bob each ask to go off call.",
     tx: (name) => {
       const me = name === "T1" ? "alice" : "bob";
       return [
         { op: "begin", text: "BEGIN" },
         { op: "read", rows: ["alice", "bob"], text: "n = count on call" },
-        { op: "write", rows: [me], text: `if n >= 2: ${me} off call`, value: (v) => (Object.values(v).filter((x) => x === "on call").length >= 2 ? "off call" : null), no: "fewer than two doctors are on call" },
-        { op: "commit", text: "COMMIT" },
-      ];
-    },
-  },
-  seat: {
-    rows: {},
-    common: "flight",
-    note: "Ann and Ben both want seat 14C. There is no booking for it yet, so there is no row, either.",
-    tx: (name) => {
-      const me = name === "T1" ? "14C Ann" : "14C Ben";
-      return [
-        { op: "begin", text: "BEGIN" },
-        { op: "ask", prefix: "14C", text: "n = count 14C" },
-        { op: "write", rows: [me], text: `if n = 0: add ${me}`, value: (v, t) => (t.found === 0 ? "sold" : null), no: "the seat is taken" },
+        { op: "write", row: me, text: `if n >= 2: ${me} off call`, value: (v) => (Object.values(v).filter((x) => x === "on call").length >= 2 ? "off call" : null) },
         { op: "commit", text: "COMMIT" },
       ];
     },
   },
 };
 
-// The repair of the page: both transactions change one row that they share.
-function withRepair(ex, steps) {
-  const row = EXAMPLES[ex].common;
-  const bump = { op: "write", rows: [row], text: `UPDATE ${row} = ${row} + 1`, value: () => 1 };
-  return [steps[0], bump, ...steps.slice(1)];
-}
-
 function newState(params) {
   const ex = EXAMPLES[params.example] ? params.example : "lost";
   const level = LEVEL_NAME[params.level] ? params.level : "rc";
-  const repair = params.repair === "common" && level === "si" && Boolean(EXAMPLES[ex].common);
   const versions = {};
-  if (repair) versions[EXAMPLES[ex].common] = [{ value: 0, ts: 0, by: "start" }];
   for (const [row, v] of Object.entries(EXAMPLES[ex].rows)) versions[row] = [{ value: v, ts: 0, by: "start" }];
-  const steps = (name) => (repair ? withRepair(ex, EXAMPLES[ex].tx(name)) : EXAMPLES[ex].tx(name));
-  const tx = (name) => ({ name, steps: steps(name), pc: 0, snap: null, readVals: {}, readTs: {}, asked: "", found: null, report: null, writes: {}, status: "not started", reason: "" });
+  const tx = (name) => ({ name, steps: EXAMPLES[ex].tx(name), pc: 0, snap: null, readVals: {}, readTs: {}, writes: {}, status: "not started", reason: "" });
   return { ex, level, versions, clock: 0, T1: tx("T1"), T2: tx("T2"), rule: "", caption: "", flash: {} };
 }
 
-const NO_ROW = { value: null, ts: 0, by: "start" };
-const latest = (s, row) => (s.versions[row] ?? [NO_ROW]).slice(-1)[0];
-const asOf = (s, row, ts) => [...(s.versions[row] ?? [])].reverse().find((v) => v.ts <= ts);
+const latest = (s, row) => s.versions[row][s.versions[row].length - 1];
+const asOf = (s, row, ts) => [...s.versions[row]].reverse().find((v) => v.ts <= ts);
 const show = (v) => (typeof v === "number" ? String(v) : v);
 
 function draw(s, params) {
@@ -112,22 +67,19 @@ function draw(s, params) {
     // What the transaction has read and its private writes.
     const lines = [];
     for (const [row, v] of Object.entries(t.readVals)) lines.push(`read ${row} = ${show(v)}${s.level === "rc" ? "" : ` (version @${t.readTs[row]})`}`);
-    if (t.found != null) lines.push(`found ${t.found} booking${t.found === 1 ? "" : "s"} of 14C`);
-    if (t.report != null) lines.push(`the report says ${t.report}`);
     for (const [row, v] of Object.entries(t.writes)) lines.push(t.status === "committed" ? `wrote ${row} = ${show(v)}` : t.status === "aborted" ? `${row} → ${show(v)} (discarded)` : `${row} → ${show(v)} (private until commit)`);
     if (t.reason) lines.push(t.reason);
-    lines.forEach((ln, i) => scene.push({ k: "text", id: `${name}-v${i}`, x: x - 96, y: (t.steps.length > 4 ? 242 : 225) + i * 20, text: ln, anchor: "start", size: 11, state: ln === t.reason || (s.rule && ln.startsWith("the report")) ? "warn" : undefined }));
+    lines.forEach((ln, i) => scene.push({ k: "text", id: `${name}-v${i}`, x: x - 96, y: 225 + i * 20, text: ln, anchor: "start", size: 11, state: ln === t.reason ? "warn" : undefined }));
   }
   // The table: the newest committed value of each row.
   const rows = Object.keys(s.versions);
   scene.push({ k: "text", id: "tbl-title", x: MID, y: 30, text: "table (committed)", size: 12, variant: "muted" });
   rows.forEach((row, i) => {
     const v = latest(s, row);
-    const bad = s.rule && (s.ex === "lost" || v.value === "off call" || v.value === "sold");
+    const bad = s.rule && (s.ex === "lost" || v.value === "off call");
     scene.push({ k: "node", id: `row-${row}`, shape: "rect", x: MID, y: 75 + i * 66, w: 170, h: 38, label: `${row}: ${show(v.value)}`, sub: `@${v.ts}${v.by === "start" ? "" : ` by ${v.by}`}`, state: bad ? "warn" : s.flash[row] ?? "done" });
   });
-  if (!rows.length) scene.push({ k: "text", id: "no-rows", x: MID, y: 75, text: "no bookings", size: 12, variant: "muted" });
-  if (params.versions === "shown" && rows.length) {
+  if (params.versions === "shown") {
     const y0 = 300;
     scene.push({ k: "text", id: "ver-title", x: MID, y: y0 - 26, text: "versions of each row (value @commit number)", size: 12, variant: "muted" });
     rows.forEach((row, ri) => {
@@ -157,8 +109,6 @@ function snap(rec, s, text) {
 function checkEnd(s) {
   if (s.T1.status !== "committed" || s.T2.status !== "committed") return "";
   if (s.ex === "lost" && latest(s, "balance").value === 110) return "lost update: one deposit is gone";
-  if (s.ex === "report" && s.T2.report !== 200) return `read skew: the report is ${200 - s.T2.report} short`;
-  if (s.ex === "seat" && s.versions["14C Ann"] && s.versions["14C Ben"]) return "one seat, two bookings";
   if (s.ex === "doctors" && latest(s, "alice").value === "off call" && latest(s, "bob").value === "off call") return "write skew: nobody is on call";
   return "";
 }
@@ -189,33 +139,19 @@ function step(s, name, rec) {
       vals.push(`${row} = ${show(v.value)}`);
     }
     t.pc++;
-    if (st.sum) t.report = Object.values(t.readVals).reduce((x, y) => x + y, 0);
     const stale = st.rows.some((row) => t.readTs[row] !== latest(s, row).ts);
     snap(rec, s, `${name} reads ${vals.join(", ")}.${stale ? ` A newer committed version exists, but ${name}'s snapshot predates it, so it reads the old one.` : other.status === "active" && Object.keys(other.writes).some((r) => st.rows.includes(r)) ? ` ${other.name}'s uncommitted write is invisible to it.` : ""}`);
     return;
   }
-  if (st.op === "ask") {
-    const upTo = s.level === "rc" ? s.clock : t.snap;
-    const all = Object.keys(s.versions).filter((row) => row.startsWith(st.prefix));
-    const found = all.filter((row) => asOf(s, row, upTo));
-    t.asked = st.prefix;
-    t.found = found.length;
-    for (const row of found) t.readTs[row] = asOf(s, row, upTo).ts;
-    t.pc++;
-    snap(rec, s, `${name} asks for all bookings of ${st.prefix} and finds ${found.length || "none"}.${found.length < all.length ? ` There is a newer booking, but it was made after ${name}'s snapshot.` : found.length ? "" : " There is no row that it could remember. All it has is the question."}`);
-    return;
-  }
   if (st.op === "write") {
-    const row = st.rows[0];
-    const v = st.value(t.readVals, t);
+    const v = st.value(t.readVals);
     t.pc++;
     if (v == null) {
-      snap(rec, s, `${name} checks the rule and changes nothing: ${st.no}.`);
+      snap(rec, s, `${name} checks the rule and changes nothing: fewer than two doctors are on call.`);
       return;
     }
-    t.writes[row] = v;
-    const common = row === EXAMPLES[s.ex].common;
-    snap(rec, s, common ? `${name} changes the row "${row}". The number in it does not matter. What matters is that ${other.name} has to change the same row.` : `${name} writes ${row} = ${show(v)}. Nobody else sees it until ${name} commits.`);
+    t.writes[st.row] = v;
+    snap(rec, s, `${name} writes ${st.row} = ${show(v)}, computed from what it read. Nobody else sees it until ${name} commits.`);
     return;
   }
   // Commit: check the level's rule, then install new versions.
@@ -225,7 +161,7 @@ function step(s, name, rec) {
         t.status = "aborted";
         t.reason = `${row}: changed after your snapshot`;
         t.pc++;
-        snap(rec, s, `${name} tries to commit. ${row} was changed by a commit after ${name}'s snapshot, so the database aborts ${name}. The first one to commit wins. The program of ${name} has to start again from BEGIN, and then it sees what ${latest(s, row).by} has done.`);
+        snap(rec, s, `${name} tries to commit. ${row} was changed by a commit after ${name}'s snapshot, so the database aborts ${name}: "this row changed after your snapshot". The application retries, reads the new value and the deposit is kept. This is first-committer-wins.`);
         return;
       }
     }
@@ -236,33 +172,22 @@ function step(s, name, rec) {
         t.status = "aborted";
         t.reason = `you read ${row}, which ${latest(s, row).by} changed`;
         t.pc++;
-        snap(rec, s, `${name} tries to commit. ${Object.keys(t.writes).length ? "No row it wrote was changed by others, but it" : "It"} read ${row}, and ${latest(s, row).by} changed ${row} after ${name}'s snapshot. What it knew is out of date, so serializable aborts it.`);
+        snap(rec, s, `${name} tries to commit. No row it wrote was changed by others, but it read ${row}, and ${latest(s, row).by} changed ${row} after ${name}'s snapshot. Its decision was based on stale data, so serializable aborts it: "you read a row that another transaction changed".`);
         return;
       }
     }
-    const added = t.asked && Object.keys(s.versions).find((row) => row.startsWith(t.asked) && latest(s, row).ts > t.snap);
-    if (added) {
-      t.status = "aborted";
-      t.reason = `you asked for ${t.asked}, and ${latest(s, added).by} added one`;
-      t.pc++;
-      snap(rec, s, `${name} tries to commit. It has read no row, but the database has kept its question: "all bookings of ${t.asked}". Since then, ${latest(s, added).by} has added a row that belongs to the answer. So ${name} is aborted.`);
-      return;
-    }
   }
-  const wrote = Object.keys(t.writes);
-  if (wrote.length) s.clock++;
+  s.clock++;
   for (const [row, v] of Object.entries(t.writes)) {
-    (s.versions[row] ??= []).push({ value: v, ts: s.clock, by: name });
+    s.versions[row].push({ value: v, ts: s.clock, by: name });
     s.flash[row] = "new";
   }
   t.status = "committed";
   t.pc++;
   s.rule = checkEnd(s);
-  let text = wrote.length ? `${name} commits as commit number ${s.clock}, creating a new version of ${wrote.join(", ")}.` : `${name} commits. It has changed nothing.`;
-  if (t.report != null && !s.rule) text += ` The report says ${t.report}, which is right.`;
+  const wrote = Object.keys(t.writes);
+  let text = `${name} commits as commit number ${s.clock}${wrote.length ? `, creating a new version of ${wrote.join(", ")}` : ""}.`;
   if (s.rule && s.ex === "lost") text += ` The balance is 110, but two deposits of 10 were made: one deposit is gone. Both read 100 before either wrote, and ${LEVEL_NAME[s.level]} let it happen.`;
-  else if (s.rule && s.ex === "report") text += ` The report says ${s.T2.report}, but the sum was 200 the whole time. T2 read B before the transfer and A after it. This is called read skew.`;
-  else if (s.rule && s.ex === "seat") text += ` Seat 14C is sold twice. Each transaction added a row of its own, so ${LEVEL_NAME[s.level]} saw no conflict. The row that turns up after you have looked is called a phantom.`;
   else if (s.rule) text += ` Both doctors are now off call. Each transaction checked the rule against its own snapshot and wrote a different row, so ${LEVEL_NAME[s.level]} saw no conflict. This anomaly is called write skew.`;
   else if (s.T1.status !== "active" && s.T2.status !== "active" && s.T1.status !== "not started" && s.T2.status !== "not started") text += " Both transactions are finished and the rule holds.";
   snap(rec, s, text);
@@ -279,9 +204,8 @@ export default {
     ["warn", "aborted, or a broken rule"],
   ],
   fields: [
-    { name: "example", label: "Example", type: "select", value: "lost", options: [{ value: "lost", label: "Lost update" }, { value: "report", label: "Report during a transfer" }, { value: "doctors", label: "Doctors on call" }, { value: "seat", label: "Seat 14C" }] },
+    { name: "example", label: "Example", type: "select", value: "lost", options: [{ value: "lost", label: "Lost update" }, { value: "doctors", label: "Doctors on call" }] },
     { name: "level", label: "Isolation level", type: "select", value: "rc", options: [{ value: "rc", label: "Read committed" }, { value: "si", label: "Snapshot isolation" }, { value: "ser", label: "Serializable" }] },
-    { name: "repair", label: "Repair", type: "select", value: "none", when: { level: "si" }, options: [{ value: "none", label: "None" }, { value: "common", label: "Both change one common row" }] },
     { name: "versions", label: "Versions", type: "select", value: "hidden", keep: true, action: "view", options: [{ value: "hidden", label: "Hidden" }, { value: "shown", label: "Shown" }] },
   ],
   actions: [

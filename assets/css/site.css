@@ -2528,6 +2528,7 @@ pre:hover .copy-btn,
 
 .glossary-entry dd a {
   font-size: 0.88rem;
+  white-space: nowrap;
 }
 
 .gloss {
@@ -3982,7 +3983,7 @@ html[data-os] .os-tag {
   scroll-margin-top: calc(var(--topbar-h) + 12px);
 }
 
-.case-desk > :is(h2, h4) {
+.case-desk > h2 {
   margin-top: 2rem;
 }
 
@@ -4129,7 +4130,7 @@ html[data-os] .os-tag {
   border-color: var(--v-warn);
 }
 
-.prose .case-verdict :is(h3, h5) {
+.prose .case-verdict h3 {
   margin-top: 0.8rem;
 }
 
@@ -4247,70 +4248,6 @@ html[data-os] .os-tag {
 
 .drill[data-kind="flaw"] .drill-line::before {
   content: counter(line);
-}
-
-/* kind "sort": the text of a line, and a small button for each group. */
-.drill[data-kind="sort"].is-ready .drill-lines > li {
-  margin-bottom: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-s);
-  background: var(--surface-2);
-}
-
-.drill[data-kind="sort"] .drill-lines > .is-right {
-  border-color: var(--v-done);
-}
-
-.drill-item {
-  display: block;
-  font-size: 0.97rem;
-}
-
-.drill-bins-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.drill-bin {
-  padding: 4px 11px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink);
-  font: 500 0.86rem/1.5 var(--font-sans);
-  cursor: pointer;
-}
-
-.drill-bin:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.drill-bin:disabled {
-  color: var(--ink-3);
-  cursor: default;
-}
-
-.drill-bin.is-right {
-  border-color: var(--v-done);
-  background: var(--v-done-soft);
-  color: var(--ink);
-}
-
-.drill-bin.is-wrong {
-  border-style: dashed;
-  text-decoration: line-through;
-}
-
-.drill[data-kind="sort"] .drill-reply:not(:empty) {
-  margin: 8px 0 2px;
-}
-
-.prose .drill-result {
-  margin: 0.7rem 0 0;
-  font-weight: 600;
 }
 
 .is-right > .drill-line {

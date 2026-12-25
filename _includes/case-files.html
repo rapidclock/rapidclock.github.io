@@ -2,14 +2,9 @@
   The interactive case files. Texts from _data/netcases.yml, recorded output
   from assets/data/net-cases/. assets/js/cases.js builds the desk. Without
   JavaScript, each case is a complaint with its solution folded away.
-  Another set of cases: data="dscases" (the file in _data) src="ds-cases"
-  (the folder in assets/data). level="4" makes the title of a case an h4, for a
-  desk below an h3. Without it, it is an h2.
 {%- endcomment -%}
-{%- assign cfdata = include.data | default: "netcases" -%}
-{%- assign cfsrc = include.src | default: "net-cases" -%}
-{%- assign cf = site.data[cfdata] -%}
-<div class="cases" data-src="{{ '/assets/data/' | append: cfsrc | append: '/' | relative_url }}" data-key="cs_{{ cfsrc | replace: '-', '_' }}" data-level="{{ include.level | default: 2 }}" data-base="{{ site.baseurl }}" data-v="{{ site.time | date: '%s' }}">
+{%- assign cf = site.data.netcases -%}
+<div class="cases" data-src="{{ '/assets/data/net-cases/' | relative_url }}" data-base="{{ site.baseurl }}" data-v="{{ site.time | date: '%s' }}">
 <div class="cases-plain">
 {%- for c in cf.cases %}
 <details class="check">
