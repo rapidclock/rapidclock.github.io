@@ -815,8 +815,14 @@
     children:
     - title: Removing a Direction
       url: /ai/abliteration/removing-a-direction/
+    - title: Tracing a Decision
+      url: /ai/abliteration/tracing-a-decision/
     - title: Editing Weights and Auditing the Damage
       url: /ai/abliteration/editing-weights/
+    - title: When One Direction Is Not Enough
+      url: /ai/abliteration/several-directions/
+    - title: "Workshop: Testing an Intervention"
+      url: /ai/abliteration/testing-an-intervention/
   - title: Model Distillation
     url: /ai/distillation/
     children:
@@ -824,6 +830,14 @@
       url: /ai/distillation/soft-targets/
     - title: Training and Testing a Smaller Student
       url: /ai/distillation/training-a-student/
+    - title: Learning from Hidden States
+      url: /ai/distillation/learning-from-hidden-states/
+    - title: Learning from Mistakes
+      url: /ai/distillation/learning-from-mistakes/
+    - title: "Workshop: Checking the Working"
+      url: /ai/distillation/checking-the-working/
+    - title: "Project: Handwritten Digits"
+      url: /ai/distillation/handwritten-digits/
     - title: "Release Workshop: A Smaller Ticket Router"
       url: /ai/distillation/release-workshop/
   - title: The Frontier, December 2026

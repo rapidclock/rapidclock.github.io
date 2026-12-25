@@ -7,8 +7,10 @@ requires:
   python: [numpy]
 prereqs:
   - /ai/abliteration/removing-a-direction/
+  - /ai/abliteration/tracing-a-decision/
   - /ai/math/vectors-and-matrices/
 next:
+  - /ai/abliteration/several-directions/
   - /ai/distillation/soft-targets/
   - /ai/distillation/release-workshop/
   - /ai/safety/teaching-a-model-to-refuse/
@@ -291,7 +293,7 @@ PyTorch's `Linear` stores weights with outputs down the rows and computes `x @ w
 
 ## Limits
 
-Projecting out a second, non-orthogonal direction can reintroduce the first. For two independent directions, remove the first one's contribution from the second, normalise what remains and only then project along both. For many directions use an orthonormal basis from [SVD](/ai/math/rank-and-svd/) and discard negligible singular values. Each additional line can take useful behaviour with it.
+Projecting out a second, non-orthogonal direction can reintroduce the first. For two independent directions, remove the first one's contribution from the second, normalise what remains and only then project along both. For many directions use an orthonormal basis from [SVD](/ai/math/rank-and-svd/) and discard negligible singular values. Each additional line can take useful behaviour with it. [When One Direction Is Not Enough](/ai/abliteration/several-directions/) works through the trade-off on two overlapping tags.
 
 For a real release, keep the original weights, model version, test fixtures and intervention settings together. Replay both versions in parallel without giving the candidate control of the queue. Review changed decisions by category. Route traffic back to the original if required holds regress. Enforce actual privacy policy outside the model with [guardrails](/ai/safety/guardrails/).
 

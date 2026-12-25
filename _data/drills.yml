@@ -4314,3 +4314,55 @@ dist-trust:
     - text: Keep training until the teacher and student give the same probability to every choice.
       reply: Even perfect probability matching can preserve a bad decision.
   done: Record agreement and correctness separately.
+
+trace-margin:
+  kind: pick
+  ask: A patch takes the hold margin from 2.5 to 0.5. The plain margin is −1.5. What did the patch recover?
+  lines:
+    - text: Nothing, because the ticket is still held.
+      reply: The threshold hides movement. Look at the scores before converting them to a decision.
+    - text: Half of the four-unit gap.
+      right: true
+      reply: The margin fell by two units and has two more to go to match the plain run.
+    - text: Four fifths of the gap, because 2 divided by 2.5 is 0.8.
+      reply: That measures progress to the decision boundary. The plain score lies another 1.5 below it.
+  done: Keep both the margin and the decision. They answer different questions.
+
+span-rank:
+  kind: pick
+  ask: A third mark adds (3, 1, 0). The first two added (2, 0, 0) and (1, 1, 0). How many independent directions do you now need to remove all three?
+  lines:
+    - text: Three, one per client.
+      reply: Add the first two arrows. What is left of the third that they cannot describe?
+    - text: One, since they all leave the last coordinate alone.
+      reply: The first arrow can only change the first entry. The second also changes the second entry.
+    - text: Two, because the new difference is the sum of the first two.
+      right: true
+      reply: The third difference stays in the same plane. Its frequency could still affect the choice of a single best line.
+  done: Count new directions by checking what each example adds beyond the existing span.
+
+hint-width:
+  kind: pick
+  ask: A student represents a ticket as (2, 1). The bridge rows are (1, 0, 1) and (0, 1, 1). Which teacher features does it predict?
+  lines:
+    - text: (2, 1, 0)
+      reply: This would append a zero. The last column receives contributions from both student numbers.
+    - text: (2, 1, 3)
+      right: true
+      reply: Double the first row and add the second row once. The last number carries their sum.
+    - text: (1, 1, 2)
+      reply: This adds the rows with equal weights. The first student number says how many copies of the first row to use.
+  done: The teacher has three coordinates, but these three vary in only two independent ways.
+
+prefix-credit:
+  kind: pick
+  ask: The recorded replies all start with Checked. The teacher gives Found a probability of 0.2 at the start. Which row gets no direct updates?
+  lines:
+    - text: The empty prefix because the first word was recorded.
+      reply: Predicting the first word still gives the empty row a loss.
+    - text: The row after Found.
+      right: true
+      reply: An alternative in a distribution over opening words is different from an opening actually used as a prefix.
+    - text: Both second rows because the first word is fixed.
+      reply: Every recorded example visits the row after Checked, so that row does receive an update.
+  done: Look at which prefixes reached the loss calculation before interpreting a training curve.

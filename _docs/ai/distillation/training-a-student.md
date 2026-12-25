@@ -10,6 +10,7 @@ prereqs:
   - /ai/math/gradient-of-a-layer/
   - /ai/ml/evaluating-models/
 next:
+  - /ai/distillation/learning-from-hidden-states/
   - /ai/distillation/release-workshop/
   - /ai/frontier/efficient-inference/
 papers:

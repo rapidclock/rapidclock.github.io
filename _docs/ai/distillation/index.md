@@ -5,6 +5,6 @@ permalink: /ai/distillation/
 description: "Train a smaller model from a larger model's predictions, measure what it picked up and decide whether to deploy it."
 ---
 
-Begin with one ticket and three scores. Work out what a second choice teaches, check your arithmetic against a program, then train a six-weight router. The last page brings [model abliteration](/ai/abliteration/) and distillation together in a release decision on a real, small transformer.
+How much can a smaller model learn from a larger one? Start with [softmax](/ai/math/softmax-and-likelihood/), [gradient descent](/ai/math/gradient-descent/) and [NumPy](/ai/math/numpy/). Follow one ticket from the teacher’s second choice to the student’s first update. Train a router, then explore what changes when you can inspect hidden states, when the student writes its own reply and when the teacher gives you only worked answers.
 
-For the first two pages you need [NumPy](/ai/math/numpy/), [softmax](/ai/math/softmax-and-likelihood/) and [gradient descent](/ai/math/gradient-descent/). The workshop introduces the extra tools it uses and links back to the [PyTorch lesson](/ai/images/pytorch/). No paid API, model download or GPU is needed.
+The [handwriting project](/ai/distillation/handwritten-digits/) tests the method on previously unseen writers. The last workshop brings back [model abliteration](/ai/abliteration/) for a release decision on a trained transformer. Both use [PyTorch](/ai/images/pytorch/) on a CPU. Only the full handwriting study needs a data download. Every program has a local run without a paid API or a model download.

@@ -8,6 +8,7 @@ requires:
 prereqs:
   - /ai/math/vectors/
 next:
+  - /ai/abliteration/tracing-a-decision/
   - /ai/abliteration/editing-weights/
 papers:
   - arditi-2024
@@ -75,7 +76,7 @@ The middle row is the **projection** onto the line. The remainder is **orthogona
 
 ### Step 5: Say exactly what changed
 
-An **ablation** experiment disables something and measures the effect. **Model abliteration** is an informal name for suppressing a behaviour by removing a direction associated with it, often by changing weights. The term is especially associated with refusal in chat models. Our hold decision stands in for refusal. This page tries the change on one running calculation. The [next page](/ai/abliteration/editing-weights/) makes it persist.
+An **ablation** experiment disables something and measures the effect. **Model abliteration** is an informal name for suppressing a behaviour by removing a direction associated with it, often by changing weights. The term is especially associated with refusal in chat models. Our hold decision stands in for refusal. This page tries the change on one running calculation. First [trace the decision](/ai/abliteration/tracing-a-decision/) to see whether that signal matters. The [weight-editing page](/ai/abliteration/editing-weights/) makes it persist.
 
 A gap between group means suggests a place to look. A few extreme messages could produce the whole gap. Check whether it predicts the tag on fresh pairs. Changing the activations and seeing the decision change shows the model uses something along that line on this input. It could use the same line for a good reason elsewhere. Even the untagged examples staying still was a gift of this dataset. We removed **everything along the line**, including any natural background value.
 

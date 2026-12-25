@@ -6708,3 +6708,105 @@ kim-rush-2016:
   read: |-
     Compare word-level and sequence-level training in the methods section. Then look at the difference between greedy decoding and beam search for each student in the results.
   tracks: [ai]
+
+zhang-nanda-2023:
+  title: "Towards Best Practices of Activation Patching in Language Models: Metrics and Methods"
+  authors: "Fred Zhang, Neel Nanda"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2309.16042"
+  why: "A change in the experiment can change which parts of a network appear important."
+  problem: |-
+    Two teams can trace the same model and disagree about the important components. They might have changed the input differently or measured a different output.
+  idea: |-
+    Repeat patching studies while varying the intervention and the scoring rule. Compare the locations each procedure singles out. A change that moves a score may be hard to see in a probability already close to one.
+  impact: |-
+    A map of patching effects needs its experimental conditions attached. It is worth checking whether a conclusion survives another metric and another choice of donor.
+  read: |-
+    Compare the metrics first. Choose one of the figures and ask which conclusion you would have drawn with only one of its settings.
+  tracks: [ai]
+
+wollschlager-2025:
+  title: "The Geometry of Refusal in Large Language Models: Concept Cones and Representational Independence"
+  authors: "Wollschläger, Elstner, Geisler, Cohen-Addad, Günnemann, Gasteiger"
+  year: 2025
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2502.17420"
+  why: "Tests what a one-direction account of refusal leaves unexplained."
+  problem: |-
+    One effective direction can coexist with others. How could we distinguish several genuinely different mechanisms from several descriptions of the same one?
+  idea: |-
+    Study multiple directions and combinations of them. Measure what intervening on one does to the others as the computation proceeds. Directions can be perpendicular in a layer and still influence one another later.
+  impact: |-
+    The experiments give a reason to test independence through behaviour. They also distinguish a cone of combinations from the entire linear space containing them.
+  read: |-
+    Start with the geometric figures. Write down the difference between a test based on a dot product and one based on a second intervention.
+  tracks: [ai]
+
+belrose-2023:
+  title: "LEACE: Perfect linear concept erasure in closed form"
+  authors: "Belrose, Schneider-Joseph, Ravfogel, Cotterell, Raff, Biderman"
+  year: 2023
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2306.03819"
+  why: "Asks how little a representation needs to change to remove a specified linear association."
+  problem: |-
+    A projection can destroy useful variation while trying to remove a concept from an embedding. Different coordinates can have very different natural scales and correlations.
+  idea: |-
+    Use the covariance of the representations and their association with the labels to construct an affine transformation. Under the paper’s assumptions it satisfies a linear erasure criterion while minimising distortion. This can give an oblique projection in the original coordinates.
+  impact: |-
+    The result makes the guarantee and the cost explicit. Information available to nonlinear methods or through other inputs needs a separate test.
+  read: |-
+    First find the definition of linear guardedness. Then compare the visual examples of distortion with simple orthogonal projection.
+  tracks: [ai]
+
+romero-2014:
+  title: "FitNets: Hints for Thin Deep Nets"
+  authors: "Romero, Ballas, Kahou, Chassang, Gatta, Bengio"
+  year: 2014
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/1412.6550"
+  why: "A student can learn from intermediate representations even when its hidden layer has a different shape."
+  problem: |-
+    Making a student thin can save work, but making it deep enough to learn the task can make optimisation harder.
+  idea: |-
+    Pick an intermediate layer in the teacher. Learn a mapping from the student’s guided layer to this hint and use it to train the early student layers. Then train the whole student with the output objective.
+  impact: |-
+    The auxiliary mapping can be left out when serving the student. It provides a way to separate what helps training from what the deployed network has to compute.
+  read: |-
+    Follow the training stages in the diagram. Mark which parameters learn in each stage and which survive into the final model.
+  tracks: [ai]
+
+agarwal-2023:
+  title: "On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes"
+  authors: "Agarwal, Vieillard, Zhou, Stanczyk, Ramos, Geist, Bachem"
+  year: 2023
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2306.13649"
+  why: "Changes who writes the prefixes the student learns from."
+  problem: |-
+    A student practises on fixed examples but generates its own history at inference time. An early choice can take it into a context absent from training.
+  idea: |-
+    Generate sequences with the current student and ask a teacher for distributions along those sequences. Generalised knowledge distillation can mix generated and recorded data and compare distributions using different losses.
+  impact: |-
+    The study separates the choice of training inputs from the choice of divergence. Student generation and teacher scoring also introduce costs that an offline experiment can miss.
+  read: |-
+    Follow one generated sequence through the algorithm. Then look for comparisons holding the divergence fixed while changing the fraction of student samples.
+  tracks: [ai]
+
+hubotter-2026:
+  title: "Reinforcement Learning via Self-Distillation"
+  authors: "Hübotter, Lübeck, Behric, Baumann, Bagatella, Marta, Hakimi, Shenfeld, Buening, Guestrin, Krause"
+  year: 2026
+  venue: "arXiv"
+  url: "https://arxiv.org/abs/2601.20802"
+  why: "Uses detailed feedback to teach individual token predictions without a separate larger teacher."
+  problem: |-
+    A failing program can return an error message that explains far more than a zero reward. How can that feedback guide many token decisions?
+  idea: |-
+    Give the model a second view of the task with feedback. Use that informed view as a teacher for the policy that must act without the feedback. The authors call the method Self-Distillation Policy Optimization.
+  impact: |-
+    The reported results motivate testing this approach where an environment supplies meaningful feedback. The quality of that feedback and the model’s ability to use it are part of the experiment.
+  read: |-
+    Compare the two contexts supplied to the model. Look at the experiments on code and ask what information is available only after a program has been tried.
+  tracks: [ai]

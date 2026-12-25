@@ -8,6 +8,8 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "digits.py": "_docs/ai/distillation/handwritten-digits.md",
+    "llm/trace_blocks.py": "_docs/ai/abliteration/testing-an-intervention.md",
     "llm/router.py": "_docs/ai/distillation/release-workshop.md",
     "image_generator.py": "_docs/ai/images/build-an-image-generator.md",
     "vision_language_model.py": "_docs/ai/multimodal/build-a-vision-language-model.md",

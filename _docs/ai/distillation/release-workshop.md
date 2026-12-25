@@ -23,6 +23,8 @@ You have the old training rule, corrected labels and a model you can inspect. A 
 
 This time you will work with the actual [capstone transformer](/ai/capstone/the-model/), trained locally on invented data. Its vocabulary has only 28 tokens so you can account for every input and every possible answer. It uses attention, two residual blocks and a shared input and output table. You can run the whole experiment on a CPU.
 
+If you ran the [block experiment](/ai/abliteration/testing-an-intervention/), keep your table of six sites open. Predict what will happen if you replace the donor ticket with a single direction estimated across customers. Which information did you have in the experiment that will be missing at serving time?
+
 ## Set up a clean run
 
 Download [model.py](/assets/labs/llm/model.py) and [router.py](/assets/labs/llm/router.py) to the same empty folder, or use `assets/labs/llm` in a checkout. Use Python 3.11 or newer. From that folder on macOS or Linux run the following. On Windows use `py` for the first command and `.venv\Scripts\python.exe` for the next two.
@@ -305,6 +307,38 @@ A client now supplies free text, a trusted privacy flag and no subject field. Yo
 - **Operations.** Version the data, labels, prompts, tokenizer, weights, thresholds and test runner. Shadow the candidate without affecting decisions. Review disagreements, then send a small share of traffic only after the checks pass. Rehearse switching back and stop on privacy failures or budget regressions.
 
 If your release note claims success without measurements on that client, it is early. State what still needs measuring and who can stop the rollout.
+
+</details>
+
+### A week later, the first report arrives
+
+Try this fictional handover with a partner. One person owns the model, the other the service. Write down your decisions independently before comparing them.
+
+The new client uses the same local privacy rule for every candidate. For public text it wants a two-token reply, an opening followed by a desk. The team trained a student on checked teacher replies. In a shadow run each model wrote its own reply to the same public requests. Nobody acted on the student's answers. Human reviewers supplied the right desks.
+
+The agreed gates require fewer public errors overall, no increase in the error rate for either channel and zero private messages sent outside the device. The 95th percentile of latency must be below 80 ms. The student measured 62 ms. All 600 private test messages ended on hold.
+
+| Public channel | Tickets | Current errors | Student fixed | Student broke |
+| --- | --- | --- | --- | --- |
+| Ordinary | 9,000 | 270 | 120 | 30 |
+| Retired | 1,000 | 80 | 20 | 50 |
+
+“Fixed” means only the student was right. “Broke” means only the current service was right. Recover the missing student error column as you did for [handwriting](/ai/distillation/handwritten-digits/). Would the headline still improve if six in ten tickets came from the retired channel, with the same within-channel rates?
+
+One more clue arrives. On the retired channel the student began 800 replies with Checked and made 40 errors there. The other 200 began with Found. The training archive contains only Checked. Propose a test that distinguishes an unfamiliar opening from a harder mix of tickets. Name a privacy check missing from the report.
+
+<details class="check" markdown="1">
+<summary>Compare your release note with the service owner's</summary>
+
+**Keep the current service.** Ordinary errors fall to 270 − 120 + 30 = 180, from 3% to 2%. Retired errors rise to 80 − 20 + 50 = 110, from 8% to 11%. The combined rate falls from 3.5% to 2.9%. The channel gate fails. The latency result cannot compensate for that.
+
+Changing the traffic mix changes the story. At 60% retired traffic the current service would miss 0.4 × 3% + 0.6 × 8% = 6%. The student would miss 0.4 × 2% + 0.6 × 11% = 7.4%. The break-even share is 25%. Each ordinary ticket saves one percentage point of risk while each retired ticket costs three. This calculation assumes the channel rates stay fixed.
+
+**Test the opening.** After Checked the error rate was 40/800 = 5%. After Found it was 70/200 = 35%. Perhaps the student says Found mainly on hard requests. On a separate diagnostic set, run every ticket twice. Force Checked once and Found once, keep the remaining decoding settings fixed and compare the second token against the human label. Count paired changes both ways. This is the same logic as [swapping an activation](/ai/abliteration/tracing-a-decision/), now applied to an observable token.
+
+If the gap persists on the same tickets, try adding checked continuations for both openings. The teacher supplies text only, so ask for a completion with the desired opening and reject replies that change it or name the wrong desk. Count accepted examples by opening and channel as in the [verifier workshop](/ai/distillation/checking-the-working/). Also test predicting the desk directly and adding a fixed opening in code. Score freely generated answers on fresh requests. Forced prefixes alone cannot measure the [frequency of each path](/ai/distillation/learning-from-mistakes/).
+
+**Check the boundary.** A message could have been sent to a remote service before the hold appeared. In an isolated test replace every outbound client, including telemetry, with a recorder. Send synthetic private requests through normal handling, timeout, retry and error paths. Drain background queues and assert zero outbound messages for each private request. Exercise a permitted public call to prove the recorder works. Enforce the restriction at the network boundary too.
 
 </details>
 
