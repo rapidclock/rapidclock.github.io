@@ -855,7 +855,8 @@ if __name__ == "__main__":
     for r in (3, 4):
         groups = list(combinations(OLD + NEW, r))
         blind = [g for g in groups if not profile_is_on & set(g)]
-        print(f"R = {r}: {len(blind)} of {len(groups)} read groups miss it", blind)
+        miss = f"{len(blind)} of {len(groups)} read groups miss it"
+        print(f"R = {r}: {miss}", blind)
 ```
 
 ```text

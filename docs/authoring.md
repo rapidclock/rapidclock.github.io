@@ -400,6 +400,12 @@ nearly every time.
 - **`### Find it yourself`** with three complaints in `<details class="check" markdown="1">`
   boxes. The answer names, in italics, the question that finds it. One of the three may be
   found by neither question, and says so: the two questions are not the whole list.
+- **`### More pitfalls, in short`** may stand before "Find it yourself", after a line that
+  says what follows. Each entry is a paragraph that begins with its question in bold, then
+  how it shows itself, why, and what to do, with the sum where a number decides. A program
+  is welcome where ten lines show it, and its output comes from a run. These entries came
+  from readers who met new problems and lacked one step, so add to them whenever that
+  happens again.
 - **Choose pitfalls that are this page's own.** If the same text would fit on another page,
   it belongs on that page, or on Carrying It Through.
 - Link each pitfall from the step whose rule it bends, so that a reader of the step meets it.

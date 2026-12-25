@@ -970,8 +970,8 @@ MACHINES, DISKS, CUSTOMERS = 4, 8, 80_000
 def used(disk_rule) -> str:
     on = Counter((n % MACHINES, disk_rule(n)) for n in range(CUSTOMERS))
     disks = sorted(disk for machine, disk in on if machine == 0)
-    sizes = sorted({on[0, disk] for disk in disks})
-    return f"machine 0 uses disks {disks}, with {sizes} customers on each"
+    most = max(on[0, disk] for disk in disks)
+    return f"machine 0 fills {len(disks)} of its {DISKS} disks, {most} on each"
 
 
 if __name__ == "__main__":
@@ -980,8 +980,8 @@ if __name__ == "__main__":
 ```
 
 ```text
-n % 8:        machine 0 uses disks [0, 4], with [10000] customers on each
-(n // 4) % 8: machine 0 uses disks [0, 1, 2, 3, 4, 5, 6, 7], with [2500] customers on each
+n % 8:        machine 0 fills 2 of its 8 disks, 10000 on each
+(n // 4) % 8: machine 0 fills 8 of its 8 disks, 2500 on each
 ```
 
 Everybody on machine 0 has a number that can be divided by 4, so `n % 8` can only be 0 or 4. The first rule has used up what the second one wanted to sort by. A good hash in place of the number changes nothing as long as both rules use the *same* hash, because 4 still divides 8. Each level needs something of its own to sort by: what is left of the number after the first rule took its part, as in the second line, or a second, different hash.

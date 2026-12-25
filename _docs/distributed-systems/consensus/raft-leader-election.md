@@ -821,8 +821,8 @@ A few more of the same kind, each in a few lines: the question that finds it, ho
 Both lengths hang on the same setting: how long C waits before it disturbs again, and how long A and B wait before one of them stands. A simulation of this rule for one hour gives:
 
 ```text
-wait 1 to 2 s:     1798 changes an hour, nobody leads for 67% of the time
-wait 10 to 20 s:    180 changes an hour, nobody leads for 67% of the time
+wait 1 to 2 s:    1798 changes an hour, no leader for 67% of the time
+wait 10 to 20 s:   180 changes an hour, no leader for 67% of the time
 ```
 
 A tenth of the changes, each ten times as long. The share stays where it was, and a leader that really dies is now missed for 10 to 20 seconds. More patience helps against a signal that is *late*, as in Step 3. It does nothing against a machine that will *never* hear.

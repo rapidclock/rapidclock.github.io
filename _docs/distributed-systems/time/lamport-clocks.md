@@ -848,13 +848,13 @@ def run(look_every_second: bool) -> list[str]:
 
 
 if __name__ == "__main__":
-    print("looks when something arrives:", ", ".join(run(False)))
-    print("looks every second:          ", ", ".join(run(True)))
+    print("on arrival:  ", ", ".join(run(False)))
+    print("every second:", ", ".join(run(True)))
 ```
 
 ```text
-looks when something arrives: 1s a, 40s h, 40s [c is missing], 40s d, 40s e
-looks every second:           1s a, 32s [c is missing], 32s d, 32s e, 40s h
+on arrival:   1s a, 40s h, 40s [c is missing], 40s d, 40s e
+every second: 1s a, 32s [c is missing], 32s d, 32s e, 40s h
 ```
 
 The first version checks the limit only when a comment arrives. That is the natural place to put the check, and it is wrong: d should appear at second 32, and it appears at second 40, because nothing came in between. Had h never come, d and e would never have appeared. **A time limit has to run by the clock, also when nothing arrives.**
