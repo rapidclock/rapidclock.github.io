@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/functions/rational-functions/
 next:
-  - /math/functions/
+  - /math/functions/choosing-a-function/
 ---
 
 ## The problem

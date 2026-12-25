@@ -1373,3 +1373,147 @@ def _():
         if k < 3:
             ax.dot(k + 1, 1, "path", hollow=True)
     return f
+
+
+# ---------------------------------------------------------------- 3.9 choosing a function
+
+BOYLE = [
+    (48, 29.125), (46, 30.5625), (44, 31.9375), (42, 33.5), (40, 35.3125), (38, 37.0), (36, 39.3125), (34, 41.625), (32, 44.1875),
+    (30, 47.0625), (28, 50.3125), (26, 54.3125), (24, 58.8125), (23, 61.3125), (22, 64.0625), (21, 67.0625), (20, 70.6875),
+    (19, 74.125), (18, 77.875), (17, 82.75), (16, 87.875), (15, 93.0625), (14, 100.4375), (13, 107.8125), (12, 117.5625),
+]
+
+
+@figure("choose-pizza")
+def _():
+    f = Fig(660, 320, "Left: three round pizzas drawn to scale, 20, 30 and 40 centimetres across, priced 6.00, 13.50 and 24.00. Right: the price against the diameter. The three prices lie on a curve that bends upwards. A dashed straight line through the first two prices reaches only 21 at 40 centimetres, 3 below the real price.")
+    x = 18
+    for d, price in ((20, "6.00"), (30, "13.50"), (40, "24.00")):
+        r = d * 1.3
+        f.circle(x + r, 262 - r, r, "path", "active", 2)
+        f.text(x + r, 262 - r + 5, price, "ink", 14, bold=True)
+        f.text(x + r, 284, f"{d} cm", "ink", 12.5)
+        x += 2 * r + 14
+    ax = Axes(f, (350, 34, 270, 230), (0, 45), (0, 28), grid=(10, 4), ticks=(10, 8), xname="", yname="")
+    f.text(620, 306, "diameter in cm", "ink", 12.5, "end")
+    f.text(362, 20, "price", "ink", 12.5, "start")
+    ax.plot(lambda d: 0.015 * d * d, "path", 2.8, domain=(0, 43))
+    ax.seg(14, 1.5, 44, 24, "warn", 1.8, dash=True)
+    for d in (20, 30, 40):
+        ax.dot(d, 0.015 * d * d, "done")
+    ax.dot(40, 21, "warn", hollow=True)
+    ax.label(40, 21, "a straight line says 21", "warn", 12.5, anchor="end", dx=-44, dy=-40)
+    return f
+
+
+@figure("choose-families")
+def _():
+    f = Fig(660, 350, "Six small graphs, one for each family. A line that rises evenly. A quadratic that bends upwards more and more. A power function, here a square root, that rises fast and then more slowly without levelling off. An exponential that starts flat and then shoots up. An inverse proportion that falls steeply and then flattens towards zero. A saturation curve that rises and levels off below a dashed ceiling.")
+    panels = [
+        (lambda x: 0.7 * x + 0.6, "line", "equal steps add the same"),
+        (lambda x: 0.24 * x * x + 0.1, "quadratic", "the additions grow evenly"),
+        (lambda x: 1.9 * x**0.5, "power", "double *x*: *y* times a fixed number"),
+        (lambda x: 0.24 * 2**x, "exponential (Stage 4)", "equal steps multiply by the same"),
+        (lambda x: 1.3 / x, "inverse proportion", "*x* times *y* stays the same"),
+        (lambda x: 4.2 * x / (x + 0.7), "saturation", "levels off below a ceiling"),
+    ]
+    for i, (fn, title, sign) in enumerate(panels):
+        x0 = 15 + 215 * (i % 3)
+        y0 = 30 + 172 * (i // 3)
+        ax = Axes(f, (x0, y0, 200, 106), (0, 4), (0, 4.2), grid=1, ticks=0, xname="", yname="", tick_labels=False)
+        if title == "saturation":
+            ax.seg(0, 3.9, 4, 3.9, "warn", 1.4, dash=True)
+        ax.plot(fn, "path", 2.8, domain=(0.32 if title == "inverse proportion" else 0.0, 4))
+        f.text(x0 + 100, y0 - 10, title, "ink", 13, bold=True)
+        f.text(x0 + 100, y0 + 126, sign, "muted", 11.5)
+    return f
+
+
+@figure("choose-turbine")
+def _():
+    f = Fig(660, 340, "The power of a wind turbine in kilowatts against the wind speed. Below 3 metres per second the power is zero. From 3 to 12 it rises along a steep curve through five measured points: 32 at 4, 108 at 6, 256 at 8, 500 at 10 and 864 at 12. From 12 to 25 it is flat at 864. Above 25 it is zero again. A dashed straight line through the first two points reaches only 336 at 12.")
+    ax = Axes(f, (80, 34, 520, 240), (0, 28), (0, 1000), grid=(2, 100), ticks=(4, 200), xname="", yname="", fmt=thousands)
+    f.text(600, 326, "wind speed in metres per second", "ink", 12.5, "end")
+    f.text(92, 20, "power in kilowatts", "ink", 12.5, "start")
+    ax.plot(lambda v: 0.5 * v**3, "muted", 1.4, domain=(12, 12.59), dash=True)
+    ax.seg(4, 32, 12, 336, "warn", 1.8, dash=True)
+    ax.dot(12, 336, "warn", hollow=True)
+    ax.label(12, 336, "a straight line through the first two: 336", "warn", 12.5, anchor="start", dx=12, dy=5)
+    ax.seg(0, 0, 3, 0, "path", 2.8)
+    ax.plot(lambda v: 0.5 * v**3, "path", 2.8, domain=(3, 12))
+    ax.seg(12, 864, 25, 864, "path", 2.8)
+    ax.seg(25, 0, 28, 0, "path", 2.8)
+    ax.dot(25, 864, "path")
+    ax.dot(25, 0, "path", hollow=True)
+    for v in (4, 6, 8, 10, 12):
+        ax.dot(v, 0.5 * v**3, "done")
+    ax.label(18.5, 864, "held at the rated power, 864", "path", 12.5, dy=-10)
+    ax.label(26.5, 0, "shut down", "path", 12, dy=-10)
+    ax.label(8, 256, "measured", "done", 12.5, anchor="end", dx=-10, dy=-2)
+    return f
+
+
+@figure("choose-cables")
+def _():
+    f = Fig(660, 190, "Five small networks with 2, 3, 4, 5 and 6 computers drawn as dots on a circle. In each one every pair of dots is joined by a line. The numbers of lines are 1, 3, 6, 10 and 15.")
+    for i, k in enumerate(range(2, 7)):
+        cx, cy, r = 72 + 129 * i, 78, 44
+        pts = [(cx + r * math.sin(2 * math.pi * j / k), cy - r * math.cos(2 * math.pi * j / k)) for j in range(k)]
+        for a in range(k):
+            for b in range(a + 1, k):
+                f.line(pts[a][0], pts[a][1], pts[b][0], pts[b][1], "path", 1.6)
+        for px, py in pts:
+            f.dot(px, py, "ink", 5)
+        f.text(cx, 150, f"*n* = {k}", "ink", 13)
+        f.text(cx, 172, f"{k * (k - 1) // 2} cable" + ("" if k == 2 else "s"), "path", 13, bold=True)
+    return f
+
+
+@figure("choose-fork")
+def _():
+    f = Fig(660, 330, "The number of users against the month. Three counts are marked: 100, 200 and 400 in months 1, 2 and 3. Two curves pass through all three. One doubles every month and reaches 800 in month 4 and 3,200 in month 6. The other is a quadratic and reaches 700 in month 4 and 1,600 in month 6.")
+    ax = Axes(f, (84, 30, 500, 244), (0, 6.6), (0, 3400), grid=(1, 400), ticks=(1, 800), xname="", yname="", fmt=thousands)
+    f.text(584, 318, "month", "ink", 12.5, "end")
+    f.text(96, 18, "users", "ink", 12.5, "start")
+    ax.plot(lambda t: 50 * 2**t, "path", 2.6, domain=(0.3, 6.08))
+    ax.plot(lambda t: 50 * t * t - 50 * t + 100, "compare", 2.6, domain=(0.3, 6.4))
+    for t, y in ((1, 100), (2, 200), (3, 400)):
+        ax.dot(t, y, "ink")
+    ax.dot(4, 800, "path", "800", dx=-10, dy=-10, anchor="end", hollow=True)
+    ax.dot(4, 700, "compare", "700", dx=10, dy=14, hollow=True)
+    ax.label(5.55, 2500, "doubling every month", "path", 12.5, anchor="end", dx=-12)
+    ax.label(6.3, 1300, "a quadratic", "compare", 12.5, anchor="end", dx=0, dy=30)
+    ax.label(2, 200, "the three counts", "ink", 12.5, anchor="start", dx=-40, dy=-60)
+    return f
+
+
+@figure("choose-residuals")
+def _():
+    f = Fig(660, 300, "Two small graphs of measured points with a fitted straight line, and a short stick from each point to the line. Left: the points lie now above and now below the line, in no order. Right: the points at the two ends lie on the line and all the points between them lie above it, in one arch.")
+    left = [(1, 1.8), (2, 1.75), (3, 2.65), (4, 2.7), (5, 3.7), (6, 3.9), (7, 4.75)]
+    right = [(1, 1.5), (2, 2.55), (3, 3.3), (4, 3.9), (5, 4.35), (6, 4.7), (7, 5.0)]
+    for x0, pts, title in ((40, left, "errors with no order: the family fits"), (360, right, "errors in a run: the wrong family")):
+        ax = Axes(f, (x0, 40, 260, 220), (0, 8), (0, 6), grid=1, ticks=0, xname="", yname="", tick_labels=False)
+        (xa, ya), (xb, yb) = (pts[0], pts[-1]) if x0 > 100 else ((1, 1.5), (7, 4.5))
+        line = lambda x: ya + (yb - ya) * (x - xa) / (xb - xa)  # noqa: E731
+        ax.seg(0.3, line(0.3), 7.7, line(7.7), "path", 2.2)
+        for x, y in pts:
+            ax.seg(x, line(x), x, y, "warn", 2.4)
+            ax.dot(x, y, "ink")
+        f.text(x0 + 130, 24, title, "ink", 13, bold=True)
+    return f
+
+
+@figure("choose-boyle")
+def _():
+    f = Fig(660, 350, "Boyle's 25 measurements of 1662: the pressure on a trapped parcel of air, in inches of mercury, against the space it takes up. The points fall from about 118 inches at 12 spaces to about 29 inches at 48 spaces along a curve of the form constant over x. Three points are marked: 48 spaces at 29 and 2 sixteenths inches, 24 spaces at 58 and 13 sixteenths, and 12 spaces at 117 and 9 sixteenths.")
+    ax = Axes(f, (80, 34, 500, 250), (8, 52), (0, 130), grid=(4, 10), ticks=(8, 20), xname="", yname="")
+    f.text(580, 336, "space taken up by the air (Boyle's column A)", "ink", 12.5, "end")
+    f.text(92, 20, "pressure in inches of mercury (column D)", "ink", 12.5, "start")
+    ax.plot(lambda x: 1398 / x, "path", 2.2, domain=(10.9, 52))
+    for x, y in BOYLE:
+        ax.dot(x, y, "ink")
+    for x, y, label in ((48, 29.125, "48 spaces: 29 2/16"), (24, 58.8125, "half the space: 58 13/16"), (12, 117.5625, "a quarter: 117 9/16")):
+        ax.dot(x, y, "done")
+        ax.label(x, y, label, "done", 12.5, anchor="end" if x == 48 else "start", dx=10 if x == 48 else 12, dy=24 if x == 48 else -4, bold=True)
+    return f

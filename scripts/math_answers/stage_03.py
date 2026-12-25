@@ -752,3 +752,126 @@ def pieces(a):
     )
     a("paper", [(k - 1) // 3 for k in range(1, 11)] == [0, 0, 0, 1, 1, 1, 2, 2, 2, 3] and all((3 * f < k) == (f <= (k - 1) // 3) for k in range(1, 60) for f in range(0, 30)) and 4 - 2 * 1 > 1 and not 3 - 2 * 1 > 1 and 3 // 3 == 1, says=["provided at most"])
     a("code", divmod(-7, 3) == (-3, 2) and int(-7 / 3) == -2, says=["-7 (-3, 2) (-2, -1) (-3, 2)", "[9000, 40000, 48400]"])
+
+
+def _diffs(v):
+    return [b - a for a, b in zip(v, v[1:])]
+
+
+def _ratios(v):
+    return [F(b) / F(a) for a, b in zip(v, v[1:])]
+
+
+BOYLE6 = [(48, 29 + F(2, 16), 29 + F(2, 16)), (40, 35 + F(5, 16), F(35)), (32, 44 + F(3, 16), 43 + F(11, 16)), (24, 58 + F(13, 16), 58 + F(2, 8)), (16, 87 + F(14, 16), 87 + F(3, 8)), (12, 117 + F(9, 16), 116 + F(4, 8))]
+
+
+@page(S + "choosing-a-function/")
+def choosing(a):
+    d, r = _diffs, _ratios
+    a("problem", F(600, 20**2) == F(1350, 30**2) == F(2400, 40**2) == F(15, 10) and F("13.5") - 6 == F("7.5") and F("13.5") + F("7.5") == 21 and F(15, 1000) * 40**2 == 24, says=["The three quotients are equal"])
+    a("step3", d([7, 10, 13, 16, 19]) == [3, 3, 3, 3] and [3 * x + 7 for x in range(5)] == [7, 10, 13, 16, 19])
+    q = [2 * x * x - x + 3 for x in range(5)]
+    a("step4", q == [3, 4, 9, 18, 31] and d(q) == [1, 5, 9, 13] and d(d(q)) == [4, 4, 4] and [y - 2 * x * x for x, y in enumerate(q)] == [3, 2, 1, 0, -1] == [3 - x for x in range(5)])
+    a("step5", [2 * 3**x for x in range(5)] == [2, 6, 18, 54, 162] and r([2, 6, 18, 54, 162]) == [3, 3, 3, 3])
+    a("step6", [3 * x * x for x in (1, 2, 4, 8)] == [3, 12, 48, 192] and r([3, 12, 48, 192]) == [4, 4, 4] and rounds_to(2**0.5, "1.41") and rounds_to(2**1.5, "2.83") and 2**-2 == F(1, 4))
+    tur = [32, 108, 256, 500, 864]
+    P = lambda v: 0 if v < 3 else F(1, 2) * v**3 if v <= 12 else 864 if v <= 25 else 0  # noqa: E731
+    a(
+        "E1",
+        d(tur) == [76, 148, 244, 364] and d(d(tur)) == [72, 96, 120] and d(d(d(tur))) == [24, 24] and F(256, 32) == 8 == F(864, 108) and [P(v) for v in (4, 6, 8, 10, 12)] == tur and F(108 - 32, 2) == 38 and 32 + 38 * 8 == 336
+        and 864 / 336 > 2.5 and round(0.5 * 11**3) == 666 and 0.5 * 25**3 == 7812.5 and P(2) == 0 and P(20) == 864 and P(26) == 0,
+        says=["The readings follow $$P = 0.5\\,v^3$$ exactly"],
+    )
+    cab = [1, 3, 6, 10, 15]
+    C = lambda n: F(n * (n - 1), 2)  # noqa: E731
+    a(
+        "E2",
+        d(cab) == [2, 3, 4, 5] and d(d(cab)) == [1, 1, 1] and [C(n) for n in range(2, 7)] == cab and [c - F(n * n, 2) for n, c in zip(range(2, 7), cab)] == [-F(n, 2) for n in range(2, 7)] and C(100) == 4950 and C(200) == 19900
+        and rounds_to(19900 / 4950, "4.02") and C(1) == 0 and [round(float(x), 2) for x in r(cab)] == [3, 2, 1.67, 1.5],
+        says=["A hundred computers need 4,950 cables against 100"],
+    )
+    U = lambda t: 100 * 2 ** (t - 1)  # noqa: E731
+    Q = lambda t: 50 * t * t - 50 * t + 100  # noqa: E731
+    a(
+        "E3",
+        [U(t) for t in (1, 2, 3)] == [100, 200, 400] == [Q(t) for t in (1, 2, 3)] and U(12) == 204800 and Q(12) == 6700 and 30 < U(12) / Q(12) < 31 and (U(4), Q(4)) == (800, 700) and [100 - 50 * t for t in (1, 2, 3)] == [50, 0, -50]
+        and Q(12) + 11 * 10 * 9 == 7690,
+        says=["cannot be decided from three counts"],
+    )
+    a(
+        1,
+        d([4, 9, 14, 19, 24]) == [5] * 4 and r([80, 40, 20, 10, 5]) == [F(1, 2)] * 4 and d([x**3 for x in range(5)]) == [1, 7, 19, 37] and d(d(d([x**3 for x in range(5)]))) == [6, 6]
+        and [x * y for x, y in zip((1, 2, 3, 4, 6), (60, 30, 20, 15, 10))] == [60] * 5 and [2 * x * x - x + 5 for x in range(5)] == [5, 6, 11, 20, 33] and d(d([5, 6, 11, 20, 33])) == [4, 4, 4]
+        and [F(3, 2) * x * x + 1 for x in (0, 2, 4, 6)] == [1, 7, 25, 55] and d(d([1, 7, 25, 55])) == [12, 12] and 8 * F(3, 2) == 12,
+        says="(e) the quadratic $$2x^2 - x + 5$$. (f) the quadratic $$1.5x^2 + 1$$",
+    )
+    a(2, 1 - F(15, 100) == F(85, 100) and 2**3 == 8, says="(e) saturation. (f) in pieces. (g) exponential decay")
+    a(
+        3,
+        [2 * x**3 for x in (1, 3, 9)] == [2, 54, 1458] and [5 * math.isqrt(x) for x in (1, 4, 9, 16)] == [5, 10, 15, 20] and [F(48, x * x) for x in (2, 4, 8)] == [12, 3, F(3, 4)] and 27 == 3**3 and close(4**0.5, 2),
+        says="(a) $$y = 2x^3$$. (b) $$y = 5\\sqrt{x}$$",
+    )
+    a(
+        4,
+        r([500, 600, 720, 864]) == [F(6, 5)] * 3 and round(500 * 1.2**6) == 1493 and rounds_to(1.2**6, "2.986") and r([F(80), F("51.2"), F("32.768")]) == [F(64, 100)] * 2 and F(8, 10) ** 2 == F(64, 100)
+        and 80 * F(8, 10) == 64 and 80 * F(8, 10) ** 3 == F("40.96") and 80 * F(8, 10) ** 4 == F("32.768"),
+        says="with 64 after 1 hour and 40.96 after 3 hours",
+    )
+    a(
+        5,
+        13 - 3 * 2 == 7 and F(-8, 10) * 5 * (5 - 10) == 20 and F(100 * 30, 60) == 50 and 500 * F(9, 10) == 450 and 5 * 2**3 == 40 and min(20, 4 * math.ceil(2.5)) == 12 and min(20, 4 * math.ceil(7)) == 20,
+        says="(a) $$13 - 3x$$. (b) $$-0.8\\,x\\,(x - 10)$$",
+    )
+    a(6, F(6 - 3, 2 - 1) == F(12 - 6, 4 - 2) == 3 and F(3, 2) * 2**1 == 3 and F(3, 2) * 2**2 == 6 and F(3, 2) * 2**4 == 24, says="The exponential does not fit")
+    boil = [F("100.0"), F("96.7"), F("93.4"), F("90.0"), F("86.8")]
+    B = lambda h: 100 - F(33, 10000) * h  # noqa: E731
+    a(
+        7,
+        d(boil) == [F("-3.3"), F("-3.3"), F("-3.4"), F("-3.2")] and (boil[4] - boil[0]) / 4000 == F(-33, 10000) and [boil[k] - B(1000 * k) for k in (1, 2, 3)] == [0, 0, F(-1, 10)] and B(2500) == F("91.75")
+        and rounds_to(float(B(8849)), "70.8") and rounds_to(0.0033 * 8849, "29.2"),
+        says="with the residuals 0, 0 and −0.1 °C",
+    )
+    a(
+        8,
+        [F(400, x * x) for x in (1, 2, 4, 5)] == [400, 100, 25, 16] and round(400 / 9) == 44 and F(400, 10**2) == 4 and F(400, 4**2) == 25 and F(400, 2**2) == 100,
+        says="(b) About 44 lux. (c) At 10 m",
+    )
+    Y = lambda x: F(6 * x, x + 40)  # noqa: E731
+    a(
+        9,
+        (Y(20), Y(60), Y(160)) == (2, F(36, 10), F(48, 10)) and F(16, 10) / 40 == F(4, 100) and F(12, 10) / 100 == F(12, 1000) and F(96) / F(24, 10) == 40 and rounds_to(float(Y(320)), "5.33")
+        and round(float((Y(320) - Y(160)) * 200)) == 107 and (Y(60) - Y(20)) * 200 == 320 and Y(40) == 3,
+        says="From 160 to 320 kg it does not, about 107 for 160",
+    )
+    xs10, ys10 = [1, 2, 4, 7, 11], [5, 8, 14, 23, 35]
+    a(10, d(ys10) == [3, 6, 9, 12] and d(xs10) == [1, 2, 3, 4] and [3 * x + 2 for x in xs10] == ys10, says="the function is the line $$y = 3x + 2$$")
+    ok11 = True
+    for (ca, cb, cc, h) in [(2, -1, 5, 1), (F(3, 2), 0, 1, 2), (-3, 7, 2, F(1, 2))]:
+        vals = [ca * (k * h) ** 2 + cb * k * h + cc for k in range(6)]
+        ok11 = ok11 and d(d(vals)) == [2 * ca * h * h] * 4
+        cub = [ca * (k * h) ** 3 + cb * (k * h) ** 2 + cc for k in range(6)]
+        ok11 = ok11 and d(d(d(cub))) == [6 * ca * h**3] * 3
+    a(11, ok11, says="so the third differences are $$6a\\,h^3$$")
+    a(
+        12,
+        40 * 3 == 120 and 20 * 2**3 == 160 and [10 * x * x + 10 * x + 20 for x in (1, 2, 3)] == [40, 80, 140] and [40 * x + 100 * (x - 1) * (x - 2) for x in (1, 2, 3)] == [40, 80, 320] and [20 * 2**x for x in (1, 2)] == [40, 80],
+        says="It cannot be decided from two counts",
+    )
+    ice = [(2, F("4.2")), (4, F("6.0")), (6, F("7.3")), (8, F("8.5"))]
+    m13 = (ice[3][1] - ice[0][1]) / 6
+    a(
+        13,
+        rounds_to(float(m13), "0.717") and rounds_to(float(ice[1][1] - (ice[0][1] + 2 * m13)), "0.37") and rounds_to(float(ice[2][1] - (ice[0][1] + 4 * m13)), "0.23") and [round(float(y * y / t), 2) for t, y in ice] == [8.82, 9.0, 8.88, 9.03]
+        and [round(float(y) - 3 * t**0.5, 2) + 0 for t, y in ice] == [-0.04, 0.0, -0.05, 0.01] and 3 * 25**0.5 == 15 and round(float(2 + (15 - ice[0][1]) / m13)) == 17 and rounds_to(float((15 - ice[0][1]) / m13), "15.07")
+        and rounds_to(6.0 / 4.2, "1.43") and rounds_to(8.5 / 6.0, "1.42") and d([y for _, y in ice]) == [F("1.8"), F("1.3"), F("1.2")],
+        says="(d) Day 25 by the root, day 17 by the line",
+    )
+    prod = [sp * dd for sp, dd, _ in BOYLE6]
+    a(
+        "paper",
+        prod == [1398, F("1412.5"), 1414, F("1411.5"), 1406, F("1410.75")] and [round(float(dd - e), 2) for _, dd, e in BOYLE6] == [0, 0.31, 0.5, 0.56, 0.5, 1.06] and all(float(dd - e) / float(dd) < 0.012 for _, dd, e in BOYLE6)
+        and F(1398, 32) == 43 + F(11, 16) and F(1398, 12) == F(233, 2) and F(1398, 40) == F("34.95") and rounds_to(float(BOYLE6[3][1] / BOYLE6[0][1]), "2.02") and rounds_to(float(BOYLE6[5][1] / BOYLE6[3][1]), "2.00")
+        and [round(float(dd) - 1408.09 / sp, 2) for sp, dd, _ in BOYLE6] == [-0.21, 0.11, 0.18, 0.14, -0.13, 0.22] and all(abs(e - F(1398, sp)) <= F(1, 16) for sp, _, e in BOYLE6),
+        says=["1,398, 1,412.5, 1,414, 1,411.5, 1,406 and 1,410.75", "0, 0.31, 0.50, 0.56, 0.50 and 1.06", "−0.21, 0.11, 0.18, 0.14, −0.13 and 0.22"],
+    )
+    a("code", rounds_to(float(sum(prod) / 6), "1408.8"), says=["[76, 148, 244, 364] [72, 96, 120]", "1408.8 [-0.22, 0.09, 0.16, 0.11, -0.17, 0.16]"])
