@@ -408,7 +408,7 @@
     url: /networking/reading-list/
 - title: Distributed Systems
   url: /distributed-systems/
-  summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and the state of the field in 2026.'
+  summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and practice on problems that don''t say what they are about.'
   children:
   - title: Concurrency on One Machine
     url: /distributed-systems/concurrency/
@@ -434,6 +434,8 @@
       url: /distributed-systems/foundations/partial-failure/
     - title: Retries and Idempotency
       url: /distributed-systems/foundations/retries-and-idempotency/
+    - title: Carrying It Through
+      url: /distributed-systems/foundations/carrying-it-through/
   - title: Time and Order
     url: /distributed-systems/time/
     children:
@@ -473,6 +475,8 @@
       url: /distributed-systems/consensus/raft-log-replication/
     - title: Raft in Production
       url: /distributed-systems/consensus/raft-in-production/
+    - title: A Complete Raft Server
+      url: /distributed-systems/consensus/raft-server/
     - title: Locks and Leases
       url: /distributed-systems/consensus/locks-and-leases/
     - title: Byzantine Faults
@@ -486,10 +490,14 @@
       url: /distributed-systems/scaling/partitioning/
     - title: Consistent Hashing
       url: /distributed-systems/scaling/consistent-hashing/
+    - title: Caches
+      url: /distributed-systems/scaling/caches/
     - title: Gossip
       url: /distributed-systems/scaling/gossip/
     - title: The Log
       url: /distributed-systems/scaling/the-log/
+    - title: Work Queues
+      url: /distributed-systems/scaling/work-queues/
     - title: Batch and Stream
       url: /distributed-systems/scaling/batch-and-stream/
   - title: Transactions
@@ -506,8 +514,12 @@
   - title: Running Real Systems
     url: /distributed-systems/operations/
     children:
+    - title: Waiting and Capacity
+      url: /distributed-systems/operations/waiting-and-capacity/
     - title: Overload
       url: /distributed-systems/operations/overload/
+    - title: Changing a Running System
+      url: /distributed-systems/operations/changing-a-running-system/
     - title: Testing
       url: /distributed-systems/operations/testing/
   - title: The 2026 Frontier
@@ -519,6 +531,17 @@
       url: /distributed-systems/frontier/durable-execution/
     - title: The Field in 2026
       url: /distributed-systems/frontier/state-of-the-field/
+  - title: Putting It Together
+    url: /distributed-systems/putting-it-together/
+    children:
+    - title: Choosing the Tool
+      url: /distributed-systems/putting-it-together/choosing-the-tool/
+    - title: Designing a System
+      url: /distributed-systems/putting-it-together/designing-a-system/
+    - title: When It Breaks
+      url: /distributed-systems/putting-it-together/when-it-breaks/
+    - title: Field Test
+      url: /distributed-systems/putting-it-together/field-test/
   - title: Reading List
     url: /distributed-systems/papers/
   - title: Glossary

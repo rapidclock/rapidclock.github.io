@@ -64,6 +64,8 @@ jobs:
         run: python3 scripts/check_math.py
       - name: Commands on the tool pages, and the recorded case files
         run: python3 scripts/check_tools.py
+      - name: The bad hours of the lamp shop play as they were recorded
+        run: python3 scripts/check_ds_cases.py
       - name: Data exported for visuals matches the programs on the pages
         run: for s in scripts/export_*.py; do python3 "$s" --check || exit 1; done
 

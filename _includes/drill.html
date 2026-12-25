@@ -4,10 +4,11 @@
   assets/js/drill.js makes the lines clickable, and gives an answer to every
   choice. Without JavaScript, the lines are a list, and the answers are folded.
   The kinds and the keys are described in docs/authoring.md.
+  (The key "first" needs brackets: Liquid takes d.first for the first pair of d.)
 {%- endcomment -%}
 {%- assign d = site.data.drills[include.id] -%}
 {%- assign gap = '<span class="drill-gap">…</span>' -%}
-<div class="drill" data-kind="{{ d.kind }}" data-id="{{ include.id }}">
+<div class="drill" data-kind="{{ d.kind }}" data-id="{{ include.id }}"{% if d["first"] %} data-first="{{ d["first"] | escape }}"{% endif %}{% if d.early %} data-early="{{ d.early | escape }}"{% endif %}>
 {%- if d.text %}
 <div class="drill-text">{{ d.text | markdownify | replace: "[gap]", gap }}</div>
 {%- endif %}
@@ -32,6 +33,22 @@
 </ul>
 <div class="drill-done">{{ d.done | markdownify }}</div>
 </details>
+{%- elsif d.kind == "sort" %}
+<ol class="drill-lines">
+{%- for line in d.lines %}
+<li data-bin="{{ line.bin }}">{{ line.text | markdownify | remove: "<p>" | remove: "</p>" | strip }}</li>
+{%- endfor %}
+</ol>
+<details class="check">
+<summary>The answers</summary>
+<ol class="drill-replies">
+{%- for line in d.lines %}
+<li><strong class="drill-bin-name">{% for bin in d.bins %}{% if bin[0] == line.bin %}{{ bin[1] }}{% endif %}{% endfor %}.</strong> <span class="drill-why">{{ line.reply | markdownify | remove: "<p>" | remove: "</p>" | strip }}</span>{% if line.hint %}<span class="drill-hint" hidden>{{ line.hint | markdownify | remove: "<p>" | remove: "</p>" | strip }}</span>{% endif %}</li>
+{%- endfor %}
+</ol>
+<div class="drill-done">{{ d.done | markdownify }}</div>
+</details>
+<script type="application/json" class="drill-bins">{{ d.bins | jsonify | replace: "</", "<\/" }}</script>
 {%- else %}
 <ol class="drill-lines">
 {%- for line in d.lines %}

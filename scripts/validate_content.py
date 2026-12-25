@@ -286,6 +286,10 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
             i += 1
         return None
 
+    # What stands under "Take it further" does not belong to the program. The
+    # solutions there are programs of their own, or go below the page's program
+    # ("# Goes below the program from "In code"."), and check_examples.py runs both.
+    sec = re.split(r"^### Take it further\b", sec, maxsplit=1, flags=re.M)[0]
     for n, frag in enumerate(re.findall(r"^```python\n(.*?)^```", sec, re.S | re.M), 1):
         if frag.startswith("# Goes below the program"):
             continue    # the solutions of "Take it further": check_examples.py runs them below the page's program
@@ -293,6 +297,8 @@ def check_build_by_hand(rel, text: str, body: str, errors: list[str], closing=("
             if frag.startswith('"""'):
                 continue    # a second complete program: it stands alone, and check_examples.py runs it
             errors.append(f"{rel}: Build fragment {n} contains the main guard; check_examples.py would run it as a program")
+        if frag.startswith("# Try what you have so far.\n"):
+            continue    # a look at the pieces so far, not a part of the program: check_examples.py runs it
         lines = [l.rstrip() for l in frag.splitlines() if l.strip()]
         # A fragment may also be shown with a fixed indentation removed, for
         # code from inside a function such as main(): every line must then
@@ -388,6 +394,8 @@ def load_drills() -> dict[str, dict[str, object]]:
             drills[top.group(1)] = {"lines": lines}
         elif kv := re.match(r"^  ([a-z]+):\s*(\S.*)$", raw):
             drills[next(reversed(drills))][kv.group(1)] = yaml_value(kv.group(2))
+        elif group := re.match(r"^    ([a-z]+):\s*(\S.*)$", raw):
+            drills[next(reversed(drills))].setdefault("bins", {})[group.group(1)] = yaml_value(group.group(2))
         elif item := re.match(r"^    - ([a-z]+):\s*(.*)$", raw):
             lines.append({item.group(1): yaml_value(item.group(2))})
         elif kv := re.match(r"^      ([a-z]+):\s*(.*)$", raw):
@@ -556,8 +564,12 @@ def check_drills(pages, errors: list[str]) -> None:
                 if not set(line.get("after", [])) <= said:
                     errors.append(f"{where}: line '{line.get('id')}' stands before a line that it builds on (after)")
                 said.add(line.get("id"))
+        elif d.get("kind") == "sort":
+            bins = d.get("bins") or {}
+            if len(bins) < 2 or not all(line.get("bin") in bins and line.get("reply") for line in lines):
+                errors.append(f"{where}: sort needs at least two bins, and for every line a bin and a reply")
         else:
-            errors.append(f"{where}: unknown kind '{d.get('kind')}' (one of pick, flaw, order)")
+            errors.append(f"{where}: unknown kind '{d.get('kind')}' (one of pick, flaw, order, sort)")
 
 
 def bold_phrases(text: str) -> set[str]:
