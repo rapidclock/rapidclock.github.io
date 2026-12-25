@@ -1,0 +1,12 @@
+{%- comment -%}
+  A static figure of the Mathematics track, drawn by scripts/export_math_figures.py.
+  Usage: {% include figure.html name="fractions-quarters" caption="Three of four equal parts." %}
+  The SVG is _includes/figures/math/<name>.svg. See docs/authoring.md ("Figures").
+{%- endcomment -%}
+{%- assign fig_file = "figures/math/" | append: include.name | append: ".svg" -%}
+<figure class="fig">
+<div class="fig-scroll">
+{% include {{ fig_file }} %}
+</div>
+{%- if include.caption %}<figcaption>{{ include.caption | markdownify | remove: "<p>" | remove: "</p>" | strip }}</figcaption>{% endif %}
+</figure>

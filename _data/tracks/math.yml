@@ -1,0 +1,12 @@
+# Learning map for the Mathematics track. Edges come from each page's
+# prereqs; see docs/authoring.md ("The learning map").
+id: math
+title: Mathematics
+root: /math/
+columns:
+  - { id: algebra-refresher, title: "1 Algebra Refresher" }
+routes:
+  - id: all
+    title: "Stage by stage"
+    blurb: "Every lesson in order, with the mixed practice and the paper lab at the end of each stage."
+    pages: all

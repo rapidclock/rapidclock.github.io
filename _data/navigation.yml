@@ -825,6 +825,39 @@
     url: /ai/reading-list/
   - title: Glossary
     url: /ai/glossary/
+- title: Mathematics
+  url: /math/
+  summary: "From a refresher of school algebra to the mathematics that research papers are written in. Every idea is built from a picture, every formula is derived, and every lesson ends with a dozen problems worked out in full."
+  children:
+  - title: "1 Algebra Refresher"
+    url: /math/algebra-refresher/
+    children:
+    - title: Self-Test
+      url: /math/algebra-refresher/self-test/
+    - title: Fractions, Ratios, Percentages
+      url: /math/algebra-refresher/fractions-ratios-percentages/
+    - title: Powers, Roots, Scientific Notation
+      url: /math/algebra-refresher/powers-roots-scientific-notation/
+    - title: Expressions
+      url: /math/algebra-refresher/expressions/
+    - title: Equations and Formulas
+      url: /math/algebra-refresher/equations-and-formulas/
+    - title: Inequalities and Absolute Value
+      url: /math/algebra-refresher/inequalities-and-absolute-value/
+    - title: Lines and the Coordinate Plane
+      url: /math/algebra-refresher/lines/
+    - title: Systems of Linear Equations
+      url: /math/algebra-refresher/systems-of-linear-equations/
+    - title: Quadratics
+      url: /math/algebra-refresher/quadratics/
+    - title: Algebraic Fractions and Roots
+      url: /math/algebra-refresher/algebraic-fractions-and-roots/
+    - title: Units, Estimates, Quick Checks
+      url: /math/algebra-refresher/units-estimates-and-checks/
+    - title: Mixed Practice
+      url: /math/algebra-refresher/mixed-practice/
+    - title: "Paper Lab: Amdahl and Gustafson"
+      url: /math/algebra-refresher/paper-lab/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

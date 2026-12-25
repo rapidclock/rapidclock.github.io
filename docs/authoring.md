@@ -26,7 +26,8 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
-| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`. |
+| `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_math.py`, `export_math_figures.py`. |
+| `scripts/math_answers/`, `scripts/math_figures/`, `_includes/figures/math/` | The Mathematics track: the second computation of every answer, the programs that draw its figures, and the drawn figures. See [Mathematics lessons](#mathematics-lessons-_docsmath). |
 
 The site is plain Jekyll with no build step for JavaScript. A visual is an ES
 module loaded on demand when it scrolls into view.
@@ -37,7 +38,7 @@ Every content page has a kind. The kind decides which sections
 `scripts/validate_content.py` requires, in order. Extra sections are welcome
 between them. The folder implies the kind (Data Structures and Algorithms are
 topic pages, except for the technique pages, Languages are guides or libraries, Distributed Systems and AI are
-concept pages, Networking has its own three kinds); `kind:` in front matter overrides it.
+concept pages, Networking has its own three kinds, Mathematics pages are lessons); `kind:` in front matter overrides it.
 
 ### Topic pages (Data Structures and Algorithms)
 
@@ -404,6 +405,100 @@ the proof of each case, and `assets/data/net-cases/<id>.json` what each command
 printed while that fault was active. To add a case, cause the fault, record
 the same commands as in the other files, and write the entry. The same commands
 must be there for every case, or an extra one would give the answer away.
+
+### Mathematics lessons (`_docs/math/`)
+
+Template: [`templates/lesson.md`](../templates/lesson.md). A lesson teaches one
+idea of mathematics by hand: no program is needed to follow it, and the
+reader works with paper and a pen. The model for voice and depth is
+[`_docs/math/algebra-refresher/quadratics.md`](../_docs/math/algebra-refresher/quadratics.md).
+
+Required sections, in this order:
+
+| Section | What goes in it |
+| --- | --- |
+| **The problem** | A real situation with real numbers in which the obvious approach fails. Ends with the question of the lesson in bold. |
+| **Building the idea** | At least two `### Step n:` headings. One idea per step, from a picture where one helps. A term is named after the reader has seen the thing. |
+| **Where the formula comes from** (or **Why it works**) | The general derivation, each line with its reason. Ends with a "Rebuild, do not memorise" callout. |
+| **Worked by hand** | At least three `### Example n:` headings, with less help each time. See below. |
+| **What people get wrong** | Each mistake as people hold it, what is true, and *How to notice:* the check that exposes it. |
+| **Your turn** | At least 8 problems (12 is usual), each followed by a folded solution. See below. |
+| **In a paper** | A line from a published paper that uses the idea, with one of its numbers rebuilt. |
+| **In code** (optional) | A short Python program with `if __name__ == "__main__":` and a small task. Nothing may depend on it. |
+
+**The three examples.** All use the same four moves, in bold: **Asked.**
+**Plan.** **Work.** **Close.** Example 1 is worked in full. In Example 2 the
+reader does the middle steps, which are folded ("Your move: ... Then open.").
+Example 3 is off the usual path: the method fails, or does not apply, or the
+problem is not in textbook form. Its solution is folded and names **The wrong
+turn** that most people take, with the check that exposes it. Half of the
+teaching is in that example, so do not make it a third plain case.
+
+**The problems.** Write each as `**3.**` at the start of a line and number them
+through the section, under `### Warm-up`, `### In the wild` and `### Stretch`.
+Use settings that the page has not used, and numbers that are not round. Each
+solution is a `<details class="check" markdown="1">` with the work, a line
+**Check.** that says which check was run and what it gave, and a line
+`**Answer:** ...`. Include at least one "find the mistake" and one case that
+has no solution, two solutions or too little information.
+
+**Maths.** Set `math: true`. Write every formula as `$$...$$`: inside a
+sentence it is set inline, and alone in a paragraph it is displayed. Break a
+long chain into lines with `aligned`, because a display wider than the text
+column has to be scrolled. Write absolute value as `\lvert x \rvert`. A bare `|`
+in a formula starts a table in kramdown, and the validator refuses it.
+
+**Figures.** A static figure is drawn by a function in
+`scripts/math_figures/stage_NN.py` and included by name:
+
+```liquid
+{% include figure.html name="quadratics-parabola" caption="What to look at." %}
+```
+
+`python3 scripts/export_math_figures.py` writes the SVG files to
+`_includes/figures/math/`, and CI fails when a file is not up to date. The
+figures use the colour classes of the visuals, so they follow the theme. Look
+at every new figure in the browser: labels that collide cannot be seen in the
+code. A graph that the reader should move is a visual:
+`{% include viz.html type="function-plot" family="quadratic" %}`
+(families are listed at the top of `assets/js/viz/function-plot.js`).
+
+**Every answer is computed twice.** For each lesson and practice page there is
+a function in `scripts/math_answers/stage_NN.py`, registered with the page's
+URL. It computes the numbers of the page again, and `says=` names the text
+that the solution must contain:
+
+```python
+@page(S + "quadratics/")
+def quadratics(a):
+    a("E1", roots_are(2, -7, 3, 3, 0.5), says="The solutions are 3 and $$\\frac{1}{2}$$")   # a worked example
+    a(4, roots_are(3, -5, -2, 2, -1 / 3), says="(a) $$x = 2$$ or $$x = -\\frac{1}{3}$$")   # problem 4
+    a.words(12)                                    # problem 12 is an argument, nothing to compute
+```
+
+`python3 scripts/check_math.py` fails when a check is false, when the text is
+not in that problem's solution, or when a numbered problem has no line. So a
+number cannot be changed on the page alone.
+
+**Papers.** Quote a paper's own sentence only when its wording has been
+checked against the paper. Otherwise restate it and say "in today's notation".
+
+### Practice pages (`kind: practice`)
+
+Template: [`templates/practice.md`](../templates/practice.md). Three pages of
+each Mathematics stage are practice pages: a **self-test** before the stage
+(two problems per lesson, and a table from missed problems to lessons), the
+**mixed practice** after it (problems from the whole stage, in no order and
+without labels), and a **paper lab** (a published result rebuilt by hand).
+Models: the three pages at the end of `_docs/math/algebra-refresher/`.
+
+Only the problems are required: numbered `**1.**`, `**2.**`, ... through the
+whole page, each followed by a folded solution. In the mixed practice every
+solution opens with **Recognise it.**, the sign in the wording that gives the
+kind of problem away, because choosing the tool is what that page trains. In
+a paper lab, set the author's own words in quotation marks and say on the page
+that everything else is the page's wording. Every problem needs its line in
+`scripts/math_answers/`, as for lessons.
 
 ### Survey pages
 
@@ -922,6 +1017,8 @@ node scripts/check_protocols.mjs                  # if you changed raft-core.js 
 node scripts/check_net.mjs                        # if you changed net-core.js
 node scripts/check_break_games.mjs                # if you changed break-games.js
 python3 scripts/check_tools.py                    # if you changed _data/nettools/ or _data/netcases.yml
+python3 scripts/check_math.py                     # if you changed a Mathematics page (needs sympy)
+python3 scripts/export_math_figures.py --check    # if you changed a figure of the Mathematics track
 ```
 
 CI runs all of these (except the visual smoke test), plus a link check over the
@@ -941,7 +1038,8 @@ built site.
 5. Write complete programs for every example and check their output with
    `check_examples.py --show`.
 6. For topic pages, add or reuse a visual (see above) and include it under
-   "Try it yourself".
+   "Try it yourself". For Mathematics pages, draw the figures and write the
+   page's function in `scripts/math_answers/`.
 7. Add official documentation links to `_data/language_references.yml` for
    Languages pages.
 8. Point related pages at the new one: add it to their `next:` lists or link

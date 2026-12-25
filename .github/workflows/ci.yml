@@ -47,7 +47,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install Python packages used by examples
-        run: pip install pyyaml pandas numpy scipy pydantic fastapi httpx requests sqlalchemy asyncssh pytest
+        run: pip install pyyaml pandas numpy scipy sympy pydantic fastapi httpx requests sqlalchemy asyncssh pytest
       - name: Install PyTorch (the CPU build is a tenth of the default download)
         run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Cache Cargo downloads and builds
@@ -60,6 +60,8 @@ jobs:
           restore-keys: examples-cargo-
       - name: Compile and run every code example
         run: python3 scripts/check_examples.py
+      - name: Answers of the Mathematics track, computed a second time
+        run: python3 scripts/check_math.py
       - name: Commands on the tool pages, and the recorded case files
         run: python3 scripts/check_tools.py
       - name: Data exported for visuals matches the programs on the pages

@@ -909,6 +909,68 @@ details.check > :last-child {
   margin-top: 8px;
 }
 
+/* Static figures of the Mathematics track (_includes/figure.html). The
+   colours are those of the visuals, so they follow the theme. */
+.fig {
+  margin: 1.4rem 0 1.6rem;
+  text-align: center;
+}
+
+.fig-scroll {
+  overflow-x: auto;
+}
+
+.fig-svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* On a phone a figure keeps a readable size and scrolls sideways. Scaled to
+   the width of the column, its labels would be about 7 px high. */
+@media (max-width: 640px) {
+  .fig-svg {
+    max-width: none;
+    width: 540px;
+  }
+}
+
+.fig figcaption {
+  font-size: 0.88rem;
+  color: var(--ink-3);
+  margin-top: 6px;
+}
+
+.fig-svg text { font-family: var(--font-sans); stroke: none; }
+.fig-svg .t-mono { font-family: var(--font-mono); }
+.fig-svg .t-bold { font-weight: 600; }
+.fig-svg .f-none { fill: none; }
+.fig-svg .f-surface { fill: var(--surface); }
+.fig-svg .s-ink { stroke: var(--ink-2); }
+.fig-svg .s-muted { stroke: var(--line-2); }
+.fig-svg .s-path { stroke: var(--v-path); }
+.fig-svg .s-active { stroke: var(--v-active); }
+.fig-svg .s-compare { stroke: var(--v-compare); }
+.fig-svg .s-done { stroke: var(--v-done); }
+.fig-svg .s-new { stroke: var(--v-new); }
+.fig-svg .s-warn { stroke: var(--v-warn); }
+.fig-svg .t-ink { fill: var(--ink); }
+.fig-svg .t-muted { fill: var(--ink-3); }
+.fig-svg .t-path, .fig-svg .f-solid-path { fill: var(--v-path); }
+.fig-svg .t-active, .fig-svg .f-solid-active { fill: var(--v-active); }
+.fig-svg .t-compare, .fig-svg .f-solid-compare { fill: var(--v-compare); }
+.fig-svg .t-done, .fig-svg .f-solid-done { fill: var(--v-done); }
+.fig-svg .t-new, .fig-svg .f-solid-new { fill: var(--v-new); }
+.fig-svg .t-warn, .fig-svg .f-solid-warn { fill: var(--v-warn); }
+.fig-svg .f-solid-ink { fill: var(--ink-2); }
+.fig-svg .f-solid-muted { fill: var(--line-2); }
+.fig-svg .f-ink, .fig-svg .f-muted { fill: var(--sunken); }
+.fig-svg .f-path { fill: var(--v-path-soft); }
+.fig-svg .f-active { fill: var(--v-active-soft); }
+.fig-svg .f-compare { fill: var(--v-compare-soft); }
+.fig-svg .f-done { fill: var(--v-done-soft); }
+.fig-svg .f-new { fill: var(--v-new-soft); }
+.fig-svg .f-warn { fill: var(--v-compare-soft); }
+
 /* Legacy step lists from pages not yet migrated: shown as a plain procedure */
 .operation-anim {
   margin: 1.4rem 0;
