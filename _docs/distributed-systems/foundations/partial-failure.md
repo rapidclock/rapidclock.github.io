@@ -63,7 +63,7 @@ For a signal that comes regularly, you can put numbers on both mistakes. A machi
 | 4 missing | 2 minutes | 0.01, one in three months | 14 |
 | 12 missing | 6 minutes | none | 0.09, one in eleven days |
 
-The second column is *misses × the time between two signals*, plus the longest time that a signal may take. The third column gets twenty times smaller with each line: three losses in a row have a chance of 0.05 × 0.05 × 0.05, and there are 2,880 signals in a day. So the choice looks easy. Take three or four.
+The second column is *misses × the time between two signals*, plus the longest time that a signal may take. That "plus" matters when you type the limit as seconds: for "2 missing", wait a little more than 60 seconds, and not exactly 60. [A program below](#what-does-the-signal-prove-and-when-exactly-is-it-late) shows what exactly 60 does. The third column gets twenty times smaller with each line: three losses in a row have a chance of 0.05 × 0.05 × 0.05, and there are 2,880 signals in a day. So the choice looks easy. Take three or four.
 
 The last column is the warning. It is the same 5%, but the losses come the way real ones do: a cable is out for five minutes, or a machine stands still for a while. Then the third and the fourth missing signal buy you nothing, because a silence that has begun goes on. So before you choose, measure how long *your* silences are, and not only how many signals get lost. Exercise 5 counts all of this.
 
@@ -437,6 +437,8 @@ Roughly four in ten timeouts hide a successful charge. A client that treats time
 
 Here is the ambiguity with a real server and a real client, both in one program. The server charges the card. Then it answers at once, or late, or not at all.
 
+The server is Python's own. `ThreadingHTTPServer` listens on a port. For every request that comes in, it makes a `Payments` object and calls its `do_POST`, because the client sent a POST. `self.path` is the part of the address behind the port, such as `/slow`. `send_response` and `end_headers` write the answer.
+
 ```python
 import threading
 import time
@@ -517,6 +519,196 @@ Three of these answers look like failures, and the card was charged. The last on
 **Always set a timeout.** Many clients have none unless you ask for it, among them `urllib` and the popular library `requests`. Without one, a single server that never answers holds your thread for ever, and soon all your threads. (Read what the number means, too. With `urllib` and `requests` it limits each single wait. A server that sends one byte every now and then can keep you much longer.)
 
 **How long?** Look at how long good answers take. If 999 of 1,000 arrive within 300 milliseconds, a timeout of one second gives few false alarms and still notices a dead server quickly. Do not take the average. Exercise 4 lets you choose one. And ask who is waiting: if a person gives up after five seconds, a timeout of thirty helps nobody.
+
+## Pitfalls at work
+
+The steps above show what silence can mean. This section is about the code that people write all the same. Each heading is a question that somebody with experience asks when they read a program that talks to another machine. Ask it of your own program first. Then read what it finds.
+
+### Where does "I don't know" go in this code?
+
+**It shows itself like this.** About twenty customers a week write to a shop: "Your site said that the payment failed. My bank says that I paid." Each of them is right.
+
+The page said that silence is not a no. Nobody on the team disagrees. And still the code says `paid = charge(card)`, with a function that answers `True` or `False`. A function with two answers has no place for the third, so somewhere inside, a timeout has to become one of the two. It becomes `False`, because that looks careful.
+
+```python
+# This one stands alone.
+import random
+
+
+def bank(dice: random.Random) -> tuple[bool, str | None]:
+    """What really happened, and what the shop heard (None is silence)."""
+    roll = dice.random()
+    if roll < 0.90:
+        return True, "yes"
+    if roll < 0.96:
+        return False, "no"  # the card was refused
+    if roll < 0.98:
+        return True, None  # charged, and the answer got lost
+    return False, None  # the request got lost
+
+
+def shop_v1(heard: str | None) -> str:
+    paid = heard == "yes"  # True or False, and silence becomes False
+    return "sent" if paid else "cancelled"
+
+
+def shop_v2(heard: str | None) -> str:
+    if heard is None:
+        return "to look up"  # the third answer has a place to go
+    return "sent" if heard == "yes" else "cancelled"
+
+
+if __name__ == "__main__":
+    for shop in (shop_v1, shop_v2):
+        dice = random.Random(7)
+        ends: dict[str, int] = {}
+        for _ in range(10_000):
+            charged, heard = bank(dice)
+            end = shop(heard) + (", charged" if charged else ", not charged")
+            ends[end] = ends.get(end, 0) + 1
+        print(shop.__name__)
+        for end, count in sorted(ends.items()):
+            print(f"   {count:5}  {end}")
+```
+
+```text
+shop_v1
+     201  cancelled, charged
+     795  cancelled, not charged
+    9004  sent, charged
+shop_v2
+     594  cancelled, not charged
+    9004  sent, charged
+     201  to look up, charged
+     201  to look up, not charged
+```
+
+In `shop_v1`, 201 customers were charged and their order was cancelled. `shop_v2` changes nothing about the network. It only gives the third answer a place of its own, and those 402 orders wait there until somebody has found out. *Finding out* means asking the bank "what became of payment 17?", again and again until it answers. For that the payment needs a name that you chose before the first try, and the [next page](/distributed-systems/foundations/retries-and-idempotency/) is about that name.
+
+**What to do.** Search your code for the places where an error from a remote call is caught. At each one, compare the error with the table [above](#at-work-what-an-error-tells-you). If it is one of the "you do not know" kinds, the code needs a third way out: a state such as "unclear" in the database, and a job that looks these up later. A `bool` can't carry it, and `except Exception: return False` throws it away.
+
+**The question:** "what does this function return when the answer never came?" If the reply is "false" or "an error, like any other", follow that value to the place where somebody acts on it.
+
+### What does the signal prove, and when exactly is it late?
+
+**It shows itself like this.** Two complaints about the same kind of alarm. In one team it rings all day, although nothing is wrong, and by now nobody looks. In the other it has never rung, also not on the day when a worker did nothing for six hours.
+
+**Late.** A signal comes every 30 seconds. Somebody sets the alarm to "30 seconds of silence". The table of Step 4 counted misses. But what you type into a setting is a number of seconds, and the two don't match by themselves.
+
+```python
+# This one stands alone.
+import random
+
+EVERY, LOST, DAYS = 30, 0.05, 400  # a signal every 30 s, 1 in 20 is lost
+
+
+def false_alarms_a_day(limit: float, dice: random.Random) -> float:
+    """The machine is healthy. How often is the gap longer than the limit?"""
+    alarms, last = 0, 0.0
+    for n in range(1, DAYS * 2880 + 1):
+        if dice.random() < LOST:
+            continue
+        arrives = n * EVERY + dice.uniform(0, 3)  # up to 3 s on the way
+        alarms += arrives - last > limit
+        last = arrives
+    return alarms / DAYS
+
+
+if __name__ == "__main__":
+    for limit in (30, 33, 60, 63, 93, 123):
+        a_day = false_alarms_a_day(limit, random.Random(1))
+        print(f"alarm after {limit:3} s of silence: {a_day:8.2f} false a day")
+```
+
+```text
+alarm after  30 s of silence:  1436.15 false a day
+alarm after  33 s of silence:   136.42 false a day
+alarm after  60 s of silence:    71.56 false a day
+alarm after  63 s of silence:     7.08 false a day
+alarm after  93 s of silence:     0.34 false a day
+alarm after 123 s of silence:     0.01 false a day
+```
+
+With a limit of exactly 30 seconds, *half of all healthy signals* raise the alarm, because each one arrives a little earlier or later than the one before. Three seconds more and only the lost ones do. The same step is there again at 60 and 63. (The lines for 33, 63, 93 and 123 seconds are the first four rows of the table in [Step 4](#step-4-slow-and-dead-look-the-same).) When `k` signals in a row are lost, the silence lasts `k + 1` times the interval. So the rule is:
+
+**To survive `k` losses in a row, wait a little more than `(k + 1)` × the interval.** "A little" is the most by which a signal can be late. Here, two losses need 93 seconds and not 60.
+
+**Proves.** The second team's worker sent "I am alive" from a thread of its own. This is what the watcher saw while the worker was stuck:
+
+```python
+# This one stands alone.
+import threading
+import time
+
+
+class Worker:
+    def __init__(self) -> None:
+        self.jobs_done = 0
+        self.signals: list[tuple[int, int]] = []  # (number, jobs done)
+        self.stuck = threading.Event()
+
+    def work(self) -> None:
+        while True:
+            if self.jobs_done == 3:
+                self.stuck.wait()  # waits for a lock that never comes
+            self.jobs_done += 1
+            time.sleep(0.02)
+
+    def heart(self) -> None:  # a thread of its own, and it is fine
+        for number in range(1, 11):
+            self.signals.append((number, self.jobs_done))
+            time.sleep(0.02)
+
+
+if __name__ == "__main__":
+    worker = Worker()
+    threading.Thread(target=worker.work, daemon=True).start()
+    heart = threading.Thread(target=worker.heart)
+    heart.start()
+    heart.join()
+    print("signals received:", len(worker.signals), "of 10")
+    print("what they said:  ", worker.signals[-4:])
+```
+
+```text
+signals received: 10 of 10
+what they said:   [(7, 3), (8, 3), (9, 3), (10, 3)]
+```
+
+All ten signals arrived on time. The thread that sends them was fine. The thread that does the work has stood still since its third job. "The process runs" and "the work gets done" are two different facts, and this signal reports the first.
+
+**What to do.** Put three things into every signal, and let the watcher look at all of them:
+
+- **A running number.** Then the watcher can see that signals were lost, and a number that begins again at 1 says that the sender was restarted.
+- **A measurement of the real work:** jobs done, or the age of the oldest job that is waiting. The watcher raises the alarm when that stands still while there is work. In the output above, the second number of each pair is the proof: it stays at 3.
+- **Something to compare with.** When a signal is missing, you don't know whether the machine or the line is at fault. A second sender on the same line answers it: if both are silent, look at the line first.
+
+**The question:** "if this machine were stuck, which of its signals would stop?" If the answer is none, you have a signal for the power supply.
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A pump station far from town reports "alive" every 10 seconds over a mobile network that loses about one message in ten. The control room raises an alarm after 20 seconds of silence. There are several false alarms an hour. Somebody proposes 30 seconds.</summary>
+
+*When exactly is it late?* Twenty seconds of silence is exactly what one lost signal makes: `(1 + 1) × 10`. Whether the alarm rings then depends on whether the next signal is a hair late. In a small simulation with up to a second on the way, it rang 18 times an hour. Thirty seconds has the same fault one step later: it sits exactly on two losses in a row, and it rang about twice an hour. So choose the number of losses first and the seconds second. To survive two in a row, wait a little more than `3 × 10` seconds, such as 32. Then only three in a row ring, about once in three hours. With 42 seconds it takes four in a row, about once in a day and a half. And put the pressure and a running number into the signal, so that "alive" also means "pumping".
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A mobile app pays for a ticket. On a timeout it shows "Payment failed, please try again." Support hears every day from people who have paid twice.</summary>
+
+*Where does "I don't know" go in this code?* Into "failed". The app tells the customer something that it doesn't know, and the customer does the natural thing. The honest message is "We are checking your payment", and the app then asks the server what became of *this* payment, by its name, until there is an answer. If the customer does press again, the same name must go along, so that the server recognizes the second try. Without the name, no message on the screen can make this safe.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A balancer asks each of eight web servers for <code>/health</code> every five seconds, and each answers "ok" in two milliseconds. For an hour, one request in eight takes six seconds. The dashboard is green.</summary>
+
+*What does the signal prove?* That a tiny request that touches nothing gets an answer. One server has a dying disk, as in [Step 3](#step-3-what-a-machine-may-do), and everything that reads a file there takes seconds. `/health` reads no file. Judge each server by what its real callers get: the balancer already sees every answer and how long it took. Let it take a server out when its real answers are much slower or fail much more often than those of the others. And let `/health` do a little of the real work, such as one small read from the disk and one from the database, with a time limit.
+
+</details>
 
 ## Where it shows up
 

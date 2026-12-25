@@ -507,7 +507,8 @@ The NTP estimate is 5 ms off, which is half of the 10 ms difference between the 
 | let one machine write an end, and another one judge it: a login, a voucher, a link that is good for a day | one clock for both, for example the database's: it writes `now() + 1 day`, and later it is asked `WHERE valid_until > now()` | a monotonic value. It counts from the start of one computer, and means nothing on another one, or after a restart |
 | show a person when something happened | the time of day, stored in UTC: `datetime.now(timezone.utc)` | local time without a time zone. In autumn, 2:30 in the morning happens twice |
 | decide which of two changes is newer | a version number, or a number that one database gives out | a timestamp |
-| measure something that begins on one machine and ends on another: a lap, a request that passes two services | one clock for both ends, if you can. If not, the two errors add up: with clocks that are right to within 20 ms each, the result is right to within 40 ms | a ranking that is finer than both errors together |
+| find what you have not handled yet: an export, a search index, a report | a mark on each row, set when it is handled | "everything newer than my last run". [A row can get its stamp before your cut and become visible after it](#is-a-time-my-cut-between-done-and-not-done-yet) |
+| measure something that begins on one machine and ends on another: a lap, a request that passes two services | one clock for both ends, if you can. If not, the two errors add up: with clocks that are right to within 20 ms each, the result is right to within 40 ms | a ranking by differences that are smaller than both errors together |
 
 One thing softens the last row. An error that stays the same is in *every* measurement, so it cancels when you compare two of them. If the clock at the finish line is 15 ms ahead all afternoon, every lap looks 15 ms too long, and the fastest one is still the fastest. That holds only as long as no clock is set in between, and that happens every few minutes without anybody telling you. So for a ranking, use the first way: both ends on one machine, on its monotonic clock.
 
@@ -579,6 +580,240 @@ After twenty minutes, the login on the time of day is good for longer than when 
 Clocks go wrong without an error message, so you have to ask. On a Linux server, `timedatectl` says whether the clock is synchronized at all. `chronyc tracking` says by how much it is off at this moment. (That works if the server uses the program chrony, as many do.) Let your monitoring ask this of every server, and tell a person when one of them is off by more than you can bear.
 
 What about yesterday? Then look for effects that come before their causes. If replies from server B are stored up to three seconds *before* the questions from server A, the two clocks were at least three seconds apart. No reply travels backwards, so this is a proof, and not a guess. One such pair is enough.
+
+## Pitfalls at work
+
+The steps above show what a clock can and can't say. This section is about the code that asks it all the same. Each heading is a question that somebody with experience asks when they see a timestamp in a program. Ask it of your own program first. Then read what it finds.
+
+### Is a time my cut between "done" and "not done yet"?
+
+**It shows itself like this.** Every ten seconds a job sends the new orders to the warehouse: "all orders that are newer than my last run". For two years nobody complains. Then a customer does, and somebody counts: about one order in 450 was never sent to the warehouse. There is no error in any log.
+
+No clock is wrong here, and there is only one machine. The mistake is to believe that a row with the stamp 12:00:00 can be *seen* at 12:00:00. The stamp is written when the order's transaction begins. Other programs see the row when the transaction commits, a little later. If the job runs in between, it misses the row, and the next run doesn't look so far back.
+
+```python
+# This one stands alone.
+import random
+
+
+def orders(seconds: int, dice: random.Random) -> list[tuple[float, float]]:
+    """(stamp, visible) for each order, 50 a second.
+
+    The stamp is taken when the order's transaction begins. Other
+    programs can see the row only when the transaction has committed.
+    """
+    rows = []
+    for n in range(seconds * 50):
+        stamp = n / 50
+        takes = dice.uniform(0.001, 0.02)  # most commit within 20 ms
+        if dice.random() < 0.01:
+            takes = dice.uniform(0.02, 0.5)  # one in a hundred is slow
+        rows.append((stamp, stamp + takes))
+    return rows
+
+
+def export(rows: list[tuple[float, float]], seconds: int, cut: str) -> int:
+    """Runs every ten seconds. Returns how many orders it never exports."""
+    exported: set[int] = set()
+    first = 0  # rows before this one are settled
+    for now in range(10, seconds + 20, 10):
+        n = first
+        while n < len(rows) and rows[n][0] <= now:
+            if rows[n][1] <= now:  # the export can see this row
+                exported.add(n)
+            n += 1
+        if cut == "newer than my last run":
+            first = n  # everything stamped up to now counts as done
+        else:  # "not marked yet": begin again at the oldest unmarked row
+            while first < len(rows) and first in exported:
+                first += 1
+    return len(rows) - len(exported)
+
+
+if __name__ == "__main__":
+    rows = orders(3600, random.Random(3))
+    for cut in ("newer than my last run", "not marked yet"):
+        lost = export(rows, 3600, cut)
+        print(f"{cut:23} {lost:4} of {len(rows):,} orders never exported")
+```
+
+```text
+newer than my last run   406 of 180,000 orders never exported
+not marked yet             0 of 180,000 orders never exported
+```
+
+**What to do.** Don't cut by time. Ask for what you have not handled, and make "handled" a fact that is stored with each row.
+
+- **A mark on each row.** The job takes the rows with `sent = 0`, sends them, and sets the mark. A row that becomes visible late has no mark, so the next run takes it. If the job dies between sending and marking, it sends that row again, so the warehouse needs the key of [the page about retries](/distributed-systems/foundations/retries-and-idempotency/).
+- **Or look back and compare.** If you can't change the table, let each run ask for the last ten minutes again, and skip what the other side has already. Then compare the two sides every night: `SELECT number FROM orders EXCEPT SELECT number FROM sent_to_warehouse` lists what is in the first set and missing in the second. It must be empty.
+
+A number that the database gives out, such as 1, 2, 3, has the same flaw as a time. Order 1001 can become visible after 1002. So "everything above the highest number that I have seen" loses rows too.
+
+**The question:** wherever a program says "since", "newer than" or "after my last run", ask: "can something get a stamp from before my cut and become visible after it?"
+
+### Whose clock wrote this time, and may it lie?
+
+**It shows itself like this.** A quiz app gives the prize to whoever answers first. Each phone sends its answer with the time that it took. The same three players win every evening, with thinking times of a tenth of a second.
+
+A time from a machine that you don't control is a claim, and here the one who makes the claim gains by it. The table above said "one clock for both ends, if you can". The server can't hold the phone's clock. But it has two readings of its own that no player can touch: when it sent the question, and when the answer arrived. The player's thinking time must fit between them.
+
+```python
+# This one stands alone.
+ROUND_TRIP = 0.2  # the longest way there and back that we have measured
+
+
+def by_claim(players: dict) -> str:
+    return min(players, key=lambda name: players[name]["claims"])
+
+
+def window(sent: float, got: float) -> tuple[float, float]:
+    """The thinking time that the server's own two readings allow."""
+    return max(0.0, got - sent - ROUND_TRIP), got - sent
+
+
+def by_window(players: dict) -> str:
+    spans = {n: window(p["sent"], p["got"]) for n, p in players.items()}
+    for name, (least, most) in spans.items():
+        others = [s for other, s in spans.items() if other != name]
+        if all(most < other_least for other_least, _ in others):
+            return name
+    return "too close to call"
+
+
+if __name__ == "__main__":
+    # sent, got: the server's clock. claims: seconds, says the phone.
+    quiz = {
+        "ann": {"sent": 100.0, "got": 101.58, "claims": 1.5},
+        "ben": {"sent": 100.0, "got": 103.08, "claims": 0.1},
+    }
+    print("by what the phones say:    ", by_claim(quiz))
+    for name, p in quiz.items():
+        least, most = window(p["sent"], p["got"])
+        print(f"   {name} thought for {least:.2f} to {most:.2f} s")
+    print("by the server's two clocks:", by_window(quiz))
+    quiz["ben"]["got"] = 101.70
+    print("and with ben's answer at 101.70:", by_window(quiz))
+```
+
+```text
+by what the phones say:     ben
+   ann thought for 1.38 to 1.58 s
+   ben thought for 2.88 to 3.08 s
+by the server's two clocks: ann
+and with ben's answer at 101.70: too close to call
+```
+
+Ben's phone says a tenth of a second. The server knows that 3.08 seconds passed between its question and his answer, and that the way there and back never takes more than 0.2. So he thought for at least 2.88 seconds, whatever his phone says. Ann's window ends before his begins, so she was faster, and that is proven.
+
+The last line is the honest part. When Ben's answer arrives at 101.70, the two windows overlap, and no method can say who was first. The server can only rank differences that are larger than its doubt. Decide before the first evening what happens then: both win, or nobody does.
+
+**What to do.** Use a foreign clock for display, never for a decision. Where you must decide, enclose the claim between two readings of a clock that you own, and call it a tie when the windows overlap.
+
+**The question:** "who gains if this number is wrong, and can they set the clock that writes it?"
+
+### A clock was wrong for an hour. Which writes do I look at?
+
+**It shows itself like this.** Three servers take price changes, and the later stamp wins. Monitoring shows that server C's clock was three seconds behind from ten to eleven. It is repaired now. The team lead asks: "Is anything wrong in the database, and if so, what?"
+
+Most people stop at "repair the clock". The first look of [Carrying It Through](/distributed-systems/foundations/carrying-it-through/) asks for more: what is already wrong, and how do I find all of it? Here that can be worked out. A change is in danger only if it came through the slow server, *after* a change to the same article through another server, and by less than three seconds. Then its stamp was the smaller one, and the newer price lost.
+
+```python
+# This one stands alone.
+import random
+
+SLOW, BEHIND = "server C", 3.0  # C's clock was 3 seconds behind
+
+
+def an_hour(dice: random.Random) -> list[dict]:
+    """Price changes: when they really happened, where, and their stamp."""
+    log: list[dict] = []
+
+    def change(article: int, at: float) -> None:
+        server = dice.choice(["server A", "server B", "server C"])
+        stamp = at - BEHIND if server == SLOW else at
+        log.append({"n": len(log), "article": article, "at": at,
+                    "server": server, "stamp": stamp})
+
+    for _ in range(2000):
+        article, at = dice.randrange(800), dice.uniform(0, 3600)
+        change(article, at)
+        if dice.random() < 0.3:  # somebody corrects a typo a moment later
+            change(article, at + dice.uniform(0.5, 8))
+    return log
+
+
+def kept(log: list[dict], order: str) -> dict[int, int]:
+    """For each article, the change that wins if `order` decides."""
+    winner: dict[int, dict] = {}
+    for change in log:
+        best = winner.get(change["article"])
+        if best is None or change[order] > best[order]:
+            winner[change["article"]] = change
+    return {article: change["n"] for article, change in winner.items()}
+
+
+def suspects(log: list[dict], database: dict[int, int]) -> list[int]:
+    """Uses only what you have at work: the logs and the stored rows."""
+    stored = {change["n"]: change for change in log}
+    found = []
+    for change in log:
+        now = stored[database[change["article"]]]
+        if (change["server"] == SLOW and now["server"] != SLOW
+                and 0 < now["stamp"] - change["stamp"] < BEHIND):
+            found.append(change["article"])
+    return found
+
+
+if __name__ == "__main__":
+    log = an_hour(random.Random(5))
+    database, truth = kept(log, "stamp"), kept(log, "at")
+    wrong = [a for a in database if database[a] != truth[a]]
+    look_at = suspects(log, database)
+    print(f"{len(log):,} changes to {len(database)} articles in the hour")
+    print(f"{len(wrong)} articles hold an old price")
+    print(f"{len(set(look_at))} suspects by the rule")
+    print("every wrong one is a suspect:", set(wrong) <= set(look_at))
+```
+
+```text
+2,599 changes to 735 articles in the hour
+21 articles hold an old price
+21 suspects by the rule
+every wrong one is a suspect: True
+```
+
+The function `suspects` uses only what is there after the hour: the servers' logs of what they were asked to write, and the rows in the database. It never looks at `at`, the true time, which nobody has. Its rule: a change through C, an article whose stored price came through another server, and two stamps less than three seconds apart.
+
+Now the second half. **Where is the price that was lost?** It is not in the database, which kept the other one. It stands in one place only: server C's log of requests. If that log is deleted after a day, the lost prices are gone, and all you can do is tell people which articles to check.
+
+**What to do.** When a clock was wrong, write down three numbers: which machine, from when to when, and by how much. Then list the changes from that machine and that time whose stamp lies within the error of a stored change from elsewhere. Repair each one from the log of the machine that took it. And for the future, do what [Step 5](#step-5-three-ways-out) said, and let a version decide, not a clock.
+
+**The question:** "which pairs of writes were closer together than the clocks were apart?" Those are all the suspects, and the list is usually short.
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A search index is kept up to date by a job that runs every minute and asks the database for all articles with <code>changed_at</code> later than the start of its last run. Now and then an article is found under its old name for weeks, until somebody edits it again.</summary>
+
+*Is a time my cut?* It is. A change that began before the job's cut and committed after it is skipped for ever. It gets worse when a long import holds its transaction open for minutes: everything in it has old stamps. Give each article a mark "must be indexed", set it in the same transaction as the change, and let the job take the marked ones and clear the mark. Until that is built, let every run look ten minutes further back than its last start. Indexing an article twice does no harm.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A homework site closes at midnight. The app sends each answer with the time on the phone, so that a slow network is not held against anybody. In the week before the holidays, a third of all answers carry the time 23:59.</summary>
+
+*Whose clock wrote this time, and may it lie?* The phone's, and its owner can set it. The server's own clock is the only one that can judge, and it sees when the answer *arrives*. If a slow network should be forgiven, forgive everybody by the same fixed amount, such as two minutes, and say so in the rules. The server can also note when it handed out the sheet. An answer can't have been written before that.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A machine comes back from a repair with its clock a whole day ahead. It runs for twenty minutes before somebody notices and sets the clock right. The system keeps, for each customer record, the change with the latest stamp. The next morning a customer says that their new address "doesn't stick".</summary>
+
+*Which writes do I look at?* Every record that this machine wrote in those twenty minutes carries a stamp from tomorrow. Until that moment has really come, every other change to such a record has a smaller stamp and is thrown away. Today the suspects are easy to find, with one question to the database: the records whose stamp is later than now. Set those stamps back to now, as exercise 5 of this page does. Then look in the servers' logs for the changes that were refused since yesterday, because the database has kept nothing of them. And for the future, never believe a stamp from the future: take the earlier one of the writer's time and your own.
+
+</details>
 
 ## Where it shows up
 

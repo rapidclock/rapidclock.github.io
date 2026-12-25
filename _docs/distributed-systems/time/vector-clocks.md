@@ -832,6 +832,156 @@ The question to ask whenever an old rule and a new rule live side by side: **wha
 
 </details>
 
+## Pitfalls at work
+
+The steps above show the vectors while every machine keeps its memory. This section is about the days when one of them doesn't. Each heading is a question that somebody with experience asks of a system in which several places accept writes. Ask it of your own system first. Then read what it finds.
+
+### A machine came back from a backup. Whose number does it write with?
+
+**It shows itself like this.** A server's disk dies on Friday, and it is restored from Sunday's backup. Everything looks healthy. But for a few days, some changes that people make through this server are gone a minute later, without an error.
+
+Exercise 3 has the condition in one sentence: a server must keep its own number in a safe place. After a restore, the safe place itself is a week old. The server goes on counting at Sunday's number, and the other servers have long seen higher numbers from it. To them, its new writes are old news.
+
+```python
+# This one stands alone.
+def newer(a: dict[str, int], b: dict[str, int]) -> bool:
+    """True if version a has seen everything that b has, and more."""
+    names = set(a) | set(b)
+    return a != b and all(a.get(n, 0) >= b.get(n, 0) for n in names)
+
+
+class Server:
+    def __init__(self, name: str) -> None:
+        self.name, self.own = name, 0  # its own number, kept on its disk
+        self.value, self.vector = "", {}
+
+    def write(self, value: str) -> None:
+        self.own += 1
+        self.value = value
+        self.vector = {**self.vector, self.name: self.own}
+
+    def sync_from(self, other: "Server") -> str:
+        if newer(other.vector, self.vector):
+            self.value, self.vector = other.value, dict(other.vector)
+            return "takes it"
+        if newer(self.vector, other.vector) or self.vector == other.vector:
+            return "throws it away as old"
+        return "keeps both: a conflict"
+
+
+if __name__ == "__main__":
+    for new_name in (False, True):
+        x, y = Server("X"), Server("Y")
+        for text in ("milk", "milk, eggs"):
+            x.write(text)
+        backup = (x.value, dict(x.vector), x.own)  # Sunday night
+        for text in ("milk, eggs, tea", "milk, eggs, tea, salt"):
+            x.write(text)
+        y.sync_from(x)  # Y has everything up to X: 4
+        x.value, x.vector, x.own = backup  # Friday: the disk died
+        if new_name:
+            x.name, x.own = "X2", 0  # a restored machine is a new writer
+        x.write("milk, eggs, candles")
+        what = y.sync_from(x)
+        print(f"restored as {x.name:2}: writes {x.vector}, and Y {what}")
+```
+
+```text
+restored as X : writes {'X': 3}, and Y throws it away as old
+restored as X2: writes {'X': 2, 'X2': 1}, and Y keeps both: a conflict
+```
+
+Restored under its old name, X wrote its third change. Y had already seen four changes from X, so "X: 3" could only be something old, and Y threw the candles away. This is the rule of [Step 3](#step-3-comparing-two-vectors) doing its work on a number that was given out twice.
+
+**What to do.** A machine that comes back from a backup is **a new writer and gets a new name**, here X2. Then its first change says "I have seen X up to 2, and this is the first from X2". Y compares, finds that neither has seen everything of the other, and reports a conflict, which is the truth: two lists grew apart. The price of the new name is one more entry in every vector, for ever. That is why the name changes only after a restore, and not at every restart. For a plain restart, the number on the disk is still right.
+
+The same holds for a phone that is set up again from an old backup, and for a server that is replaced by an empty machine with the old name.
+
+**The question:** "can a writer ever come back with less memory than it had?" If yes, how does it learn that it must not use its old name?
+
+### Does a delete survive until everybody has heard of it?
+
+**It shows itself like this.** A contact that was deleted in spring is back in summer. Nobody typed it in again.
+
+The page showed that a union brings deleted things back, and the three-way merge needs a base to repair it. Many systems do something simpler: a delete leaves a small note, "this was deleted" (often called a tombstone), and the note wins over any copy that still has the entry. That works as long as the note is still there when the last old copy turns up. But the notes pile up, so somebody adds a job that throws away notes older than 30 days.
+
+```python
+# This one stands alone.
+class Device:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.contacts: set[str] = set()
+        self.removed: set[str] = set()  # notes: "this one was deleted"
+
+    def delete(self, who: str) -> None:
+        self.contacts.discard(who)
+        self.removed.add(who)
+
+    def sync(self, other: "Device") -> None:
+        removed = self.removed | other.removed
+        both = (self.contacts | other.contacts) - removed
+        for device in (self, other):
+            device.contacts, device.removed = set(both), set(removed)
+
+
+if __name__ == "__main__":
+    for clean_up_before_the_tablet_is_back in (False, True):
+        phone, laptop, tablet = Device("phone"), Device("laptop"), Device("t")
+        for device in (phone, laptop, tablet):
+            device.contacts = {"ann", "ben", "old landlord"}
+        phone.delete("old landlord")
+        phone.sync(laptop)  # the tablet lies in a drawer
+        if clean_up_before_the_tablet_is_back:
+            phone.removed.clear()  # "these notes are 30 days old"
+            laptop.removed.clear()
+        tablet.sync(phone)  # two months later
+        print("notes cleaned up early:", clean_up_before_the_tablet_is_back)
+        print("   the phone now has", sorted(phone.contacts))
+```
+
+```text
+notes cleaned up early: False
+   the phone now has ['ann', 'ben']
+notes cleaned up early: True
+   the phone now has ['ann', 'ben', 'old landlord']
+```
+
+While the note exists, the tablet learns from it and drops the landlord. After the cleanup, there is nothing to learn from. The tablet's old copy and the phone's silence look exactly like "the tablet has a contact that the phone has never heard of", and the sync dutifully hands it over to every device.
+
+**What to do.** A note may go only when every copy has seen it. So the system has to know its copies:
+
+- Keep a list of the devices, with the time of each one's last sync. Clean up notes older than the *oldest* of those times, and never by the calendar alone.
+- A device that has been away for longer than you keep notes may not merge. It throws its own data away and takes a full copy from the others. Say so on the screen, because something that was typed only there is lost.
+
+Databases meet this too. Cassandra keeps such notes for ten days by default (`gc_grace_seconds`), and a server that was down for longer must be emptied and filled again before it rejoins.
+
+**The question:** "how long can a copy be away, and what do we do with one that was away for longer?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A store keeps both versions when two writes are concurrent and hands both to the next reader, who merges them and writes the result back with the vectors it was given. A nightly script sets the price of 500 articles with plain writes, without reading first. After a month, some articles have 30 versions, and reading them is slow.</summary>
+
+The script writes without saying what it has seen. So each of its writes is concurrent with everything that is there, and the store keeps it as one more sibling, as [Step 4](#step-4-version-vectors-for-stored-data) says it must. Nobody merges them, because the script never reads. Every writer has to hand back the vector of what it read, also a script that "only sets a value". Let it read first, merge, and write with that context. And watch the number of siblings for each key, with an alarm at three.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team replaces a broken server with a new, empty machine and gives it the old name and address, so that no settings have to change. The cluster looks fine. Over the next days, users of that server report edits that vanish.</summary>
+
+*Whose number does it write with?* The new machine begins its own count at 1, under a name whose numbers the others have seen up to, say, 80,000. Each of its writes looks ancient and is thrown away, until its count has passed 80,000. An empty machine is the hardest case of a writer that comes back with less memory. Give it a new name, or let it ask the others "what is the highest number you have seen from me?" before it accepts its first write.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A notes app syncs between devices and keeps a note "deleted" for each removed entry for 90 days. A user finds an old phone in a box after half a year, switches it on, and the next morning has 40 notes back that were deleted long ago.</summary>
+
+*Does a delete survive until everybody has heard of it?* It survived for 90 days, and the phone was away for 180. Its 40 notes look like notes that the other devices have never seen. The server knows when each device last synced. One that was away for longer than the notes are kept must not merge: it gets a full copy, after the user was asked whether anything on it should be kept. And the cleanup should go by the oldest device that is still on the list. A device that has not been seen for a year can be taken off the list, and then it falls under the first rule.
+
+</details>
+
 ## Where it shows up
 
 - **Amazon's Dynamo** used vector clocks on shopping carts in the way this page describes, returning siblings to the application to merge. See [quorums](/distributed-systems/replication/quorums/).

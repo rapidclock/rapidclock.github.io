@@ -900,6 +900,159 @@ When you write or review such code, ask these five questions:
 4. Are the key and the work in one transaction? If not, does the other side know the key, and who clears up after a crash?
 5. What does the customer see when the last attempt has failed?
 
+## Pitfalls at work
+
+The steps above show a key while it works. This section is about the days when it doesn't. Each heading is a question that somebody with experience asks when they read code that tries again. Ask it of your own program first. Then read what it finds.
+
+### What exactly does the key name?
+
+**It shows itself like this.** A shop saves every answer of the bank under the key of the purchase, also a "card declined", exactly as this page said. Since then, support hears a new complaint: "My first card was refused. I typed in another one, and it was refused as well. Then a third. I gave up." The bank has seen only the first card.
+
+A saved no is right. The trouble is what the key names. "This one purchase" was a good answer as long as a purchase had one try. With a second card, there are three things, and they need three names:
+
+- **the order:** what the customer wants, and what must be paid for at most once
+- **a payment:** one attempt to pay the order, with one card and one amount
+- **a request:** one message over the network, which may be sent five times
+
+The key belongs to the middle one. Every *request* for the same payment carries the same key. A new card is a new *payment*, so it gets a new key. And one rule holds the three together: an order may have at most one payment that is not a no.
+
+```python
+# This one stands alone.
+def bank(card: str) -> str:
+    return "declined" if card == "old card" else "receipt"
+
+
+class Shop:
+    def __init__(self) -> None:
+        self.answers: dict[str, str] = {}  # key -> what the bank said
+        self.newest: dict[str, str] = {}  # order -> key of its last payment
+        self.asked = 0
+
+    def ask_once(self, key: str, card: str) -> str:
+        if key not in self.answers:
+            self.asked += 1
+            self.answers[key] = bank(card)
+        return self.answers[key]
+
+    def pay_v1(self, order: str, card: str) -> str:
+        return self.ask_once(order, card)  # the key names the order
+
+    def pay_v2(self, order: str, payment: int, card: str) -> str:
+        key = f"{order}/payment-{payment}"  # the key names one payment
+        before = self.newest.get(order, key)
+        if before != key and self.answers.get(before) != "declined":
+            return "refused: this order has a payment that is not a no"
+        self.newest[order] = key
+        return self.ask_once(key, card)
+
+
+if __name__ == "__main__":
+    shop = Shop()
+    print("v1, the old card:  ", shop.pay_v1("order-17", "old card"))
+    print("v1, another card:  ", shop.pay_v1("order-17", "new card"))
+    print("   the bank was asked", shop.asked, "time")
+
+    shop = Shop()
+    print("v2, the old card:  ", shop.pay_v2("order-17", 1, "old card"))
+    print("v2, another card:  ", shop.pay_v2("order-17", 2, "new card"))
+    print("v2, the same again:", shop.pay_v2("order-17", 2, "new card"))
+    print("v2, a third card:  ", shop.pay_v2("order-17", 3, "third card"))
+    print("   the bank was asked", shop.asked, "times")
+```
+
+```text
+v1, the old card:   declined
+v1, another card:   declined
+   the bank was asked 1 time
+v2, the old card:   declined
+v2, another card:   receipt
+v2, the same again: receipt
+v2, a third card:   refused: this order has a payment that is not a no
+   the bank was asked 2 times
+```
+
+In `pay_v1`, the second card got the first card's answer out of the memory, and the bank was never asked. `pay_v2` asks the bank for the new card, answers a repeat from the memory, and refuses a third payment because the order is paid.
+
+Look at the test in `pay_v2` once more: the payment before must be a *no*. An answer that is still missing is not a no. If the first card's request is somewhere on the way, a second payment must wait, or the customer may pay with both cards.
+
+**What to do.** Say for each key which of the three it names, in a comment at the place where it is made. If the answer is "the order", ask what happens when the customer changes something and tries again. If the answer is "the request", you have a new key for every try, and no protection at all.
+
+**The question:** "what may the customer change between two tries, and does the key change with it?"
+
+### How many layers try again, and do they know of each other?
+
+**It shows itself like this.** A database gets slow for a minute, and one call in ten fails. That should be a small thing. Instead the database is flooded, fails completely, and stays down for half an hour after its own trouble is long over.
+
+Every layer of the system was written by somebody who had read that a careful program tries again. So the app tries three times. The service that it calls tries three times. The library for the database, which nobody configured, tries three times by default. Each layer tries again only when the layer below has given up, so the tries multiply.
+
+```python
+# This one stands alone.
+def reach_the_bottom(fails: float, tries: list[int]) -> float:
+    """Calls that reach the database for one click, on average.
+
+    fails: the share of calls to the database that fail.
+    tries: how often each layer tries, from the bottom layer up.
+    """
+    calls, chance = 1.0, fails  # one call, and its chance to fail
+    for times in tries:
+        # a layer tries again only after a failure of the layer below
+        calls = calls * sum(chance**n for n in range(times))
+        chance = chance**times
+    return calls
+
+
+if __name__ == "__main__":
+    print("the database fails   every layer tries 3 times   only the top")
+    for fails in (0.0, 0.1, 0.5, 0.9, 1.0):
+        each = reach_the_bottom(fails, [3, 3, 3])
+        top = reach_the_bottom(fails, [1, 1, 3])
+        print(f"   {fails:4.0%} of the time {each:18.1f} {top:22.1f}")
+```
+
+```text
+the database fails   every layer tries 3 times   only the top
+     0% of the time                1.0                    1.0
+    10% of the time                1.1                    1.1
+    50% of the time                2.0                    1.8
+    90% of the time                9.4                    2.7
+   100% of the time               27.0                    3.0
+```
+
+At 10%, nobody notices anything. At 90%, each click sends nine calls to a database that is already in trouble, and when it is down, 27. The load is highest exactly when the database can bear it least, and that is why it doesn't come back. With one layer that tries, the worst case is three.
+
+**What to do.**
+
+- **One layer tries again:** the one that holds the key and knows what the user is waiting for. All the others fail quickly and pass the error up. Look for layers that you didn't write: the HTTP library, the database driver, the load balancer, and the person, who presses the button once more.
+- **Give the tries a budget.** For example: tries may be at most a tenth of all calls in the last minute. Then a healthy system still hides single failures, and a sick one gets at most 10% more load, not 2,600%.
+- **Hand the remaining time down.** The first caller knows how long the user will wait. Each layer passes on what is left of it, and nobody starts work for a caller who has already gone.
+
+**The question:** follow one click down to the last machine and write the number of tries beside each arrow. Then multiply them.
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>An app sends "pay for the basket" with a key that it makes when the basket page opens. A customer presses "pay", the answer is slow, they add one more book and press "pay" again. They get the book, and they were charged the old amount.</summary>
+
+*What exactly does the key name?* It names the page, and the basket changed under it. The second request carried the same key, so the server answered it from its memory: "paid, 40 euros". A changed basket is a new payment and needs a new key. And the server should not trust the app on this: keep a fingerprint of the request next to the key, such as the amount and the list of articles. The same key with another fingerprint is an error to report, never an old answer to repeat. Before the new payment starts, the first one needs its final answer, or the customer pays for both baskets.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A service calls a supplier with a time limit of two seconds and three tries. On most days an answer takes half a second. On the day of a sale, an answer takes three seconds. The supplier's load triples, and the service gets no answers at all.</summary>
+
+*How many layers try again?* Only one, and it is enough. Each call needs three seconds and is given up after two. The supplier still finishes the work, for nobody. Then the same work is asked for a second and a third time. So the supplier does three times the work, and no answer is ever heard. A limit below the time that a good answer takes turns every call into three. Set the limit from what you have measured on a busy day, as [Step 7](#step-7-pick-the-timeout-on-purpose) says. Send a key, so that the second try finds the first one's work and waits for it. And stop trying when most calls fail: then more tries can't help.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A phone app keeps messages that could not be sent and tries again when there is a network. The server remembers keys for 24 hours. A user comes back from two weeks in the mountains, and their friends get one message twice: once from before the trip, when only the answer got lost, and once now.</summary>
+
+This is exercise 2 of this page, met at work. The repeat was on its way for fourteen days, and the server forgot the key after one. A key has to be remembered for longer than a repeat can be under way. Count every place where a request can wait: the phone's own store, a queue, a job that is retried for days. Either remember keys for longer than the longest of them, or make the old request die: put its age into the request, and let the server refuse what is older than its memory with "too old, ask the user".
+
+</details>
+
 ## Where it shows up
 
 - **Stripe** accepts an `Idempotency-Key` header on POST requests and replays the stored response for repeats.

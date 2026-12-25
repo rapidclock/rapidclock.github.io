@@ -206,6 +206,8 @@ class PatientProcess(Process):
         return shown
 ```
 
+`m[:2]` is the first two fields of a message, its stamp and its sender. Together they are the message's name, and `answers` holds such a name.
+
 One pass through the sorted messages is enough, even for a long chain of answers to answers. A cause always has a smaller stamp than its effect. So by the time the loop reaches an answer, it has already dealt with the question.
 
 ```python
@@ -684,6 +686,148 @@ The last method is the part that people forget. Sometimes the cause never comes,
 
 For all of this to work, an event has to carry the name of its cause. Decide on that before you write the first event, because later it is hard to add. The same names help you when you read the logs of five services. Give every request a name at the door, let each service pass it on with every call, and write it into every line of the log. Then you search for one name, and you have the whole story, without the lines of a thousand others in between. Within the story, follow "this caused that", and not the timestamps. The page on [hybrid clocks](/distributed-systems/time/hybrid-clocks/#at-work-which-clock-for-which-question) shows a program that sorts such lines.
 
+## Pitfalls at work
+
+The steps above show the counter while everything runs. This section is about the days when a machine restarts, or two of them don't talk for a while. Each heading is a question that somebody with experience asks when a program gives out numbers and names. Ask it of your own program first. Then read what it finds.
+
+### What number does it give out after a restart? And after a restore?
+
+**It shows itself like this.** A shared shopping list. One evening, two entries that a person typed never appear on the other phones. No error anywhere. The log shows that the sending server was restarted a minute before.
+
+A message is named by its stamp and its sender, such as `(2, B)`, and a receiver uses that name to recognize a repeat. This page said so under Limits in half a sentence: the counter must survive a restart. Here is what happens when it doesn't.
+
+```python
+# This one stands alone.
+class Sender:
+    def __init__(self, name: str, lives: bool) -> None:
+        self.name, self.lives = name, lives
+        self.counter = 0  # in memory only
+        self.life = 1  # on disk: raised by one at every start
+
+    def restart(self) -> None:
+        self.counter = 0  # the memory is gone
+        self.life += 1  # one small write to the disk, once per start
+
+    def event(self, text: str) -> tuple:
+        self.counter += 1
+        if self.lives:
+            return (self.life, self.counter, self.name), text
+        return (self.counter, self.name), text
+
+
+class Receiver:
+    def __init__(self) -> None:
+        self.seen: set[tuple] = set()
+        self.shown: list[str] = []
+
+    def receive(self, name: tuple, text: str) -> None:
+        if name in self.seen:
+            return  # a repeat of something that I have: drop it
+        self.seen.add(name)
+        self.shown.append(text)
+
+
+if __name__ == "__main__":
+    for lives in (False, True):
+        b, carol = Sender("B", lives), Receiver()
+        for text in ("flour", "eggs"):
+            carol.receive(*b.event(text))
+        b.restart()
+        for text in ("candles", "matches", "a tin"):
+            carol.receive(*b.event(text))
+        kind = "with a life number" if lives else "counter only     "
+        print(kind, carol.shown)
+```
+
+```text
+counter only      ['flour', 'eggs', 'a tin']
+with a life number ['flour', 'eggs', 'candles', 'matches', 'a tin']
+```
+
+After the restart, B began at 1 again. Its next two messages were called `(1, B)` and `(2, B)`, names that Carol had seen, and she dropped the candles and the matches as repeats. The third one had a new name and got through. Nothing in this program is wrong by itself. The receiver did what [Step 6](#step-6-what-sorting-does-not-repair) asked of it.
+
+**What to do.** There are two ways, and real systems use both.
+
+- **Save the counter before you use it.** Writing to the disk for every event is slow. So reserve a block: write "I may go up to 1,000" to the disk, give out numbers below that from memory, and after a restart begin above the saved limit. A few numbers are skipped, and that does no harm.
+- **Count the lives.** Keep a second number on the disk and raise it by one at every start. Put it in front: `(life, counter, name)`. The counter may begin at 1 again, because the name is new all the same. The program above does this.
+
+Both lean on the same thing: **the disk is newer than anything the machine has ever sent.** A restore from last week's backup breaks that. The saved limit and the life number are a week old, and the machine gives out names that it used during that week. No file on the machine can know this. So a machine that comes back from a backup gets a *new name*, such as B2, and the old name is never used again. The price is small and lasts for ever: every list of "what I have seen from whom" has one more line.
+
+**The question:** "after this machine restarts, can it produce a name that it has used before?" Ask it once for a crash and once for a restore.
+
+### When two writes never heard of each other, which one is kept, and why that one?
+
+**It shows itself like this.** Two servers hold the customers' addresses, and the write with the larger stamp wins, with the server's name to break a tie. Both always end with the same value, so everybody is content. Then the office corrects a typo in an address, sees it saved, and two days later the typo is back.
+
+Sorting by stamp makes all copies *agree*. It doesn't make them right. A stamp counts what its machine has heard of, so a busy machine has large numbers and a quiet one has small ones. As long as they exchange messages often, the counters stay close. When the line between them is down for two days, they don't.
+
+```python
+# This one stands alone.
+class Replica:
+    def __init__(self, name: str, counter: int) -> None:
+        self.name, self.counter = name, counter
+        self.value, self.stamp = "Hill Road 5", (0, "")
+
+    def write(self, value: str) -> tuple:
+        self.counter += 1
+        self.value, self.stamp = value, (self.counter, self.name)
+        return self.stamp, value
+
+    def receive(self, stamp: tuple, value: str) -> None:
+        self.counter = max(self.counter, stamp[0])
+        if stamp > self.stamp:  # the larger stamp wins
+            self.value, self.stamp = value, stamp
+
+
+if __name__ == "__main__":
+    busy = Replica("busy", counter=5000)  # serves the website all day
+    quiet = Replica("quiet", counter=10)  # serves the office
+    first = busy.write("New Street 9")  # on Monday, with a typo
+    second = quiet.write("New Street 19")  # on Tuesday, the correction
+    busy.receive(*second)  # on Wednesday the line between them is back
+    quiet.receive(*first)
+    print("stamps:", first[0], "and", second[0])
+    print("both replicas say:", busy.value, "/", quiet.value)
+```
+
+```text
+stamps: (5001, 'busy') and (11, 'quiet')
+both replicas say: New Street 9 / New Street 9
+```
+
+The correction was made a day later and got the stamp 11, because the quiet server had seen little. The typo carries 5001. When the line came back, both servers compared, both chose 5001, and both threw the correction away. They agree, and what they agree on is the older text.
+
+The page said that a smaller stamp doesn't mean earlier. At work this is what it costs: between writes that never heard of each other, **the busier machine wins**, however old its write is. And nobody is told, because the rule always produces an answer.
+
+**What to do.** First ask whether two places must accept writes at all. If one place decides, a plain version number is enough, and nothing is thrown away without a word. If two places must accept writes, then a single number can't tell "newer" from "never heard of each other". Use the vectors of the [next page](/distributed-systems/time/vector-clocks/), which can, and decide what to do with a real conflict: merge, or show both to a person.
+
+**The question:** "which of two writes loses here, and would the person who made it agree that it should?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A warehouse service gets events from an order service, each with a number that goes up by one. It remembers the highest number that it has handled and ignores everything at or below it. After the order service was moved to a new machine, the warehouse ignored all orders for six hours.</summary>
+
+*What number does it give out after a restart?* The new machine began at 1, and the warehouse remembered 48,121. For six hours, every event was "old". Then the numbers passed 48,121, and things worked again, with six hours of orders missing. The counter belongs on a disk that moves with the service, or in its database. And the warehouse should not go silent when numbers fall: a number that suddenly begins at 1 is a sign to stop and call a person. A life number in front of the counter makes the new start visible to both sides.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A team sorts the news feed of an app by Lamport stamp, "because that is the order of events". Users complain that a post from three days ago sits on top of this morning's posts.</summary>
+
+The stamp counts what a server has heard of. It is not a time, and the page said so. The old post came through a busy server with a high counter, and this morning's posts came through one that had just been restarted. For a list that people read, sort by the time of day. It can be off by a few milliseconds, and no reader minds. Keep the stamps for the one thing that they promise: a cause never comes after its effect. An answer still has to name the post that it answers, so that the screen can hold it back.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Three servers hold a counter of free seats for each concert. Each sale writes the new number, and the write with the larger stamp wins. The servers always agree. After a sold-out evening, the hall has 40 people too many.</summary>
+
+*Which write is kept, and why that one?* Two servers each sold a seat at the same moment. Each read 100, and each wrote 99. One of the two writes won, both servers agreed on 99, and two seats were gone. The rule worked as designed. It throws one of two concurrent writes away, and here each of them stood for a real person. No clock repairs this, and no vector does either, because two halves of a seat count can't be merged. The seats need one place that decides, or each server gets its own share to sell, as [Step 5 of the next page](/distributed-systems/time/vector-clocks/#step-5-do-you-need-a-vector-at-all) says.
+
+</details>
+
 ## Where it shows up
 
 - **Terms and ballots.** The term number in [Raft](/distributed-systems/consensus/raft-leader-election/) and the ballot number in [Paxos](/distributed-systems/consensus/paxos/) are Lamport-style counters: carried on every message, and a node that sees a higher one adopts it.
@@ -700,7 +844,7 @@ For all of this to work, an event has to carry the name of its cause. Decide on 
 - **Smaller number does not mean earlier.** You cannot look at two Lamport timestamps and conclude one event caused, or even preceded, the other. To detect concurrency you need [vector clocks](/distributed-systems/time/vector-clocks/).
 - **The total order is arbitrary for concurrent events.** Breaking ties by process id is consistent, not fair. Process 1 always wins.
 - **The numbers mean nothing to people.** "Event 48121" cannot answer "what did the data look like at noon?".
-- **Counters must survive restarts.** A process that reboots and starts again from 0 will reuse timestamps. Persist the counter, or make the id include a restart count.
+- **Counters must survive restarts.** A process that reboots and starts again from 0 will reuse timestamps. Persist the counter, or make the id include a restart count. [A program above](#what-number-does-it-give-out-after-a-restart-and-after-a-restore) shows what is lost otherwise, and what a restore from a backup adds.
 
 ## Check yourself
 

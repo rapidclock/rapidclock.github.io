@@ -62,6 +62,8 @@ receive a message stamped (ml, mc):
     l = l'
 ```
 
+`l'` is read "l prime". It is the new value of `l`, kept apart for a moment because the lines below still compare with the old one. [Build 3](#build-3-a-receive) asks the same thing as four plain questions, and you may find those easier.
+
 When clocks are well synchronized, the physical clock keeps moving `l` forward and `c` stays at 0. When a message arrives from a node whose clock is ahead, the receiver adopts the larger `l` and uses `c` to stay ahead of it, exactly as a Lamport clock would.
 
 ### Step 3: What HLC gives you
@@ -69,7 +71,7 @@ When clocks are well synchronized, the physical clock keeps moving `l` forward a
 - If `a` happened before `b`, then `HLC(a) < HLC(b)`. The Lamport guarantee.
 - So a picture "as of 12:00" fits together. If a payment is in it, the order has a smaller stamp, and is in it too.
 
-  There is one condition: take the picture late enough. Suppose you ask at 12:00:00 sharp, and the clock of one server still shows 11:59:58. It hands over its list. A second later, it stamps a payment with 11:59:59. That payment belongs in the picture, and it isn't in it. So ask at 12:01, when no clock can still show 11:59. Databases don't have to wait. The question itself carries the stamp 12:00, and a hybrid clock that hears it moves past noon at once.
+  There is one condition: take the picture late enough. Suppose you ask at 12:00:00 sharp, and the clock of one server still shows 11:59:58. It hands over its list. A second later, it stamps a payment with 11:59:59. That payment belongs in the picture, and it isn't in it. So ask at 12:01, when no clock can still show 11:59. Databases don't have to wait. The question itself carries the stamp 12:00, and a hybrid clock that hears it moves past noon at once. So the server that showed 11:59:58 can't stamp anything with 11:59:59 any more: its next stamp is after noon. [A program below](#can-something-still-turn-up-below-the-line-that-i-just-drew) counts what is lost without this, and shows what a picture that is taken every second needs.
 - `l` never strays from true time by more than the clock error. Timestamps stay meaningful.
 - It fits in 64 bits, so it can replace a plain timestamp column.
 
@@ -715,6 +717,169 @@ sorted by hybrid stamps
 In the first list the card is refused before anybody has pressed "Buy". Whoever trusts it will look for the fault in the wrong service. The hybrid stamps put the lines in the order in which they really followed from each other, and they cost one header.
 
 Tracing tools get the same result in another way. Every request carries an id for the whole journey and the id of the step that called it, for example in the standard header `traceparent`. Then the tool can draw the steps as a tree, whatever the clocks say. If your system has no tracing yet, a request id in every log line is the first step, and it helps more than better clocks.
+
+## Pitfalls at work
+
+The steps above show one picture of noon, taken once, with clocks that keep their promise. This section is about a picture that is taken every second, and about a clock that breaks its promise. Each heading is a question that somebody with experience asks when stamps decide what belongs together. Ask it of your own system first. Then read what it finds.
+
+### Can something still turn up below the line that I just drew?
+
+**It shows itself like this.** Every second, a job copies "all payments since the last cut" to the bookkeeping. At the end of the month, bookkeeping has a few payments fewer than the shop. Each missing payment was written close to a full second, or it was one that took unusually long to save.
+
+Step 3 said: take the picture late enough. A picture is a cut, and a cut is only right when nothing can still appear below it. Two things can. A server whose clock is behind stamps a payment "before the cut" after you have drawn it. And a payment gets its stamp when the server begins to handle it, but other programs can see it only when the write is finished. Most writes take 20 ms. One in 500 waits three seconds for a lock.
+
+```python
+# This one stands alone.
+import random
+
+
+def lost_rows(wait: int, tell_cut: bool, seed: int = 1) -> tuple[int, int]:
+    """One minute of payments on two servers, one export every second."""
+    rng = random.Random(seed)
+    skew = {"east": -30, "west": 20}  # how wrong each clock is, in ms
+    floor = {"east": 0, "west": 0}  # no new stamp may be at or below this
+    rows, exported, last_cut, longest = [], 0, 0, 0
+    for now in range(1, 60_001):  # true time in ms
+        if rng.random() < 0.1:  # a payment arrives
+            server = rng.choice(["east", "west"])
+            stamp = max(now + skew[server], floor[server] + 1)
+            slow = 3000 if rng.random() < 0.002 else rng.randint(1, 40)
+            rows.append((stamp, now + slow))  # stamped now, visible later
+        if now % 1000 == 0:  # the export runs
+            cut = now - wait
+            mine = [r for r in rows if last_cut < r[0] <= cut]
+            if tell_cut:
+                floor = {server: cut for server in floor}
+                longest = max([longest] + [seen - now for _, seen in mine])
+            else:
+                mine = [r for r in mine if r[1] <= now]  # what it can see
+            exported += len(mine)
+            last_cut = cut
+    return sum(stamp <= last_cut for stamp, _ in rows) - exported, longest
+
+
+if __name__ == "__main__":
+    for wait in (0, 100, 1000):
+        lost, _ = lost_rows(wait, tell_cut=False)
+        print(f"cut {wait:4} ms before now: {lost:3} payments never exported")
+    lost, longest = lost_rows(0, tell_cut=True)
+    print(f"the servers are told the cut: {lost} lost,",
+          f"longest answer {longest} ms")
+```
+
+```text
+cut    0 ms before now: 178 payments never exported
+cut  100 ms before now:  15 payments never exported
+cut 1000 ms before now:  15 payments never exported
+the servers are told the cut: 0 lost, longest answer 2794 ms
+```
+
+Waiting helps a great deal, from 178 to 15. Then it stops helping. The 15 are the writes that hung for three seconds, and a full second of waiting doesn't reach them. You can wait five seconds. Then a write that hangs for ten gets through. **Waiting makes the loss rare. It does not end it,** and a rare loss is found later than a frequent one.
+
+The last line has no wait at all and loses nothing. This is what "the question itself carries the stamp" means in Step 3. The export tells each server where it cuts, and the server does two things:
+
+1. It moves its clock past the cut, as a hybrid clock does with any stamp that it hears. From now on it can't give out a stamp at or below the cut.
+2. It answers only when everything that it has already stamped below the cut is finished and visible.
+
+After that, nothing can turn up below the line. The price is in the output: one answer took 2.8 seconds, because it had to wait for a write that hung.
+
+**What to do.** It depends on what you have.
+
+- **A database with hybrid stamps** does both steps for you. Ask it for the state "as of" a stamp, and don't build the cut yourself from a column of times.
+- **Ordinary databases, and you need what is new:** don't cut by time at all. Put a mark on each row and let the export take the rows without one, as [Physical Clocks](/distributed-systems/time/physical-clocks/#is-a-time-my-cut-between-done-and-not-done-yet) shows. A row that turns up late is still without a mark and goes with the next run.
+- **Ordinary databases, and you need the state at one moment,** such as the books at midnight: let every writer publish the oldest stamp that it is still working on, and never cut above the smallest of them. Tools that process streams call this number a watermark. Until you have that, cut late, build the same picture once more an hour later, and raise an alarm when the two differ.
+
+**The question:** "after I have drawn this line, who could still write something below it, and what stops them?"
+
+### One clock is far ahead. What happens to all the others?
+
+**It shows itself like this.** On Tuesday at 14:05 the report "orders as of ten seconds ago" stops growing. New orders are saved, and a plain read shows them. Their stamps carry Wednesday's date. Nobody changed any code.
+
+A hybrid clock takes over the largest stamp that it hears. That is its strength, and it is how a mistake on one machine reaches every machine. Limits says so in a sentence, and exercise 1 lets you build the defense. Here is what happens without it, and what the defense leaves for you to do.
+
+```python
+# Goes below the program from "In code".
+class CarefulHLC(HLC):
+    def update(self, message: Stamp) -> Stamp:
+        if message[0] - self.physical() > 500:
+            raise ValueError("a stamp from the far future")
+        return super().update(message)
+
+
+def one_wrong_minute(kind: type[HLC]) -> None:
+    rng, true_time, refused = random.Random(1), 0, 0
+    wrong_by = {"a": 0, "b": 3, "c": -4}
+    nodes = {n: kind(lambda n=n: true_time + wrong_by[n]) for n in "abc"}
+    for true_time in range(0, 600_000, 5):  # ten minutes, a message every 5 ms
+        # For one minute, c's clock shows the same time one day later.
+        wrong_by["c"] = 86_400_000 if 60_000 <= true_time < 120_000 else -4
+        sender, receiver = rng.sample("abc", 2)
+        try:
+            nodes[receiver].update(nodes[sender].now())
+        except ValueError:
+            refused += 1
+    print(f"{kind.__name__}: after ten minutes, {refused} messages refused")
+    for name, node in nodes.items():
+        ahead = (node.l - true_time) / 3_600_000
+        print(f"   {name}: {ahead:4.1f} hours ahead, counter at {node.c:,}")
+
+
+if __name__ == "__main__":
+    one_wrong_minute(HLC)
+    one_wrong_minute(CarefulHLC)
+```
+
+```text
+HLC: after ten minutes, 0 messages refused
+   a: 23.9 hours ahead, counter at 118,092
+   b: 23.9 hours ahead, counter at 118,093
+   c: 23.9 hours ahead, counter at 118,090
+CarefulHLC: after ten minutes, 35920 messages refused
+   a:  0.0 hours ahead, counter at 0
+   b:  0.0 hours ahead, counter at 0
+   c: 23.9 hours ahead, counter at 63,924
+```
+
+In the first run, one wrong minute on one machine was enough. Eight minutes after the clock was set right, all three nodes still stamp a day ahead, and they will until the real time has caught up, tomorrow. During that day:
+
+- A read "as of ten seconds ago" sees none of the new writes, because all of them lie in its future. That was the report that stopped growing.
+- The clocks do nothing any more. Only the counter moves, by one for each event. If the stamp is packed into one number with 16 bits for the counter, as in exercise 2, that counter is full at 65,536. The run passed that after about five minutes.
+- Anything that compares a stamp with a real time is wrong by a day, such as "delete what is older than an hour".
+
+In the second run, nodes a and b refused every stamp that was more than half a second ahead of their own clock, and they are fine. The damage stays on c. But look at c: its clock is right again, its own stamps are still a day ahead, and the others refuse everything that it sends, 35,920 messages in nine minutes. **The defense protects the healthy nodes. It does not repair the sick one.**
+
+**What to do.**
+
+- Refuse a stamp from too far ahead. The limit is the largest difference that you allow between two clocks, and a message beyond it is a fault to report, not a time to take over.
+- Let every node watch one number: its own `l` minus its own clock. It is normally a few milliseconds. A node that sees it far above the limit knows that it has been wrong or has heard something wrong. It should stop taking writes and call for a person.
+- What the wrong node stamped in its bad minute stays in the data with tomorrow's time, and it wins every comparison until then. Finding those rows is the job from [Physical Clocks](/distributed-systems/time/physical-clocks/#a-clock-was-wrong-for-an-hour-which-writes-do-i-look-at).
+
+**The question:** "how far ahead of my own clock may a stamp from somebody else be, and what do I do with one that is further?"
+
+### Find it yourself
+
+Three complaints. For each, say what you would look at first and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A team builds the report "all orders up to 12:00" at 12:00:00 sharp, from every row with a stamp up to noon. The same report, built once more at 12:05 for a check, has three orders more.</summary>
+
+*Can something still turn up below the line?* It did, three times: orders that were stamped just before noon and finished writing just after, or that came from a server whose clock was a little behind. Building the report at 12:05 makes this rare. It ends only when the servers are told the cut, or when each writer publishes the oldest stamp that it still works on. The check that found it is worth keeping: build the picture twice, some time apart, and compare.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A database of this kind runs on three virtual machines and is told that clocks differ by at most 500 ms. One night, the host moves a machine, and it stands still for two seconds. Next morning, one customer reports having seen an old balance right after a deposit.</summary>
+
+The 500 ms are a promise that the database builds on, as Limits says. For two seconds, one clock was further behind than that. A read on that machine got a stamp that was older than the deposit, and it was served without the restart that [Step 4](#step-4-what-hlc-cannot-give-you) describes, because the deposit lay outside the window in which the database looks. Nothing in the database can see this from the inside. Measure the difference between the clocks from outside, with an alarm at half the limit. And let a node that finds itself beyond the limit stop, which is what such databases do. A node that stops is a small outage. A node that goes on answers wrongly without telling anyone.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A home-made service stamps every change with a hybrid clock that it keeps in memory. After a restart, a few records show an older value than before the restart, although newer changes were saved.</summary>
+
+Before the restart, the node's `l` was ahead of its own clock, because it had heard a stamp from a machine with a faster clock. The restart threw `l` away, and the node began again at its own clock, a little *below* stamps that it had already given out. Changes after the restart got smaller stamps than changes before it, and so they lost. It is the restart question from [Lamport Clocks](/distributed-systems/time/lamport-clocks/#what-number-does-it-give-out-after-a-restart-and-after-a-restore) with a clock in it. Either write a limit to the disk from time to time ("I give out nothing above this without writing again") and begin above it after a restart. Or wait after a start for as long as two clocks may differ, before the first stamp.
+
+</details>
 
 ## Where it shows up
 

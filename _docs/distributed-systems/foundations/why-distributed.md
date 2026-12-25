@@ -149,6 +149,14 @@ def need_any(p: float, n: int) -> float:
 
 "More than half" sits between the two. The system is up when exactly 3 of 5 are up, or exactly 4, or all 5, so add those cases.
 
+Do it by hand once, with three machines that are each up 90% of the time. A majority is two.
+
+- All three are up: 0.9 × 0.9 × 0.9 = 0.729.
+- Exactly two are up, and one is down: 0.9 × 0.9 × 0.1 = 0.081. But this can happen in three ways, because the one that is down can be the first, the second or the third. That makes 3 × 0.081 = 0.243.
+- Together: 0.729 + 0.243 = 0.972.
+
+The function does the same for any number. "In how many ways" is what `comb` counts.
+
 ```python
 def need_majority(p: float, n: int) -> float:
     """More than half must be up. This is what consensus needs."""
@@ -301,7 +309,7 @@ p = chance one machine is up
 
 need all n:        p * p * ... * p            (n times)
 need any of n:     1 - (chance all n are down)
-                   = 1 - (1 - p)^n
+                   = 1 - (1 - p) to the power of n
 need a majority:   add up the chance of every case
                    where more than n/2 are up
 ```
@@ -480,6 +488,113 @@ over 100 times faster with an index: True
 ```
 
 Here it went from about 400 answers a second to more than 400,000, with one line of SQL. It has a price: every write now has to update the list as well. To find the query that needs one, put `EXPLAIN QUERY PLAN` in front of it (in PostgreSQL and MySQL it is `EXPLAIN`). If it says that a table is *scanned*, everything is read.
+
+## Pitfalls at work
+
+The steps above show the sums while they hold. This section is about the days when they don't. Each heading is a question that somebody with experience asks when a team says "we made it redundant". Ask it of your own system first. Then read what it finds.
+
+### Which part costs the most minutes?
+
+**It shows itself like this.** A team spends a quarter on a third copy of the database. The next quarter has as many outages as the one before.
+
+Everybody worries about the part that holds the data. So that part gets the work, whether it is the weakest or not. Do the sum for each part before anybody builds anything, and do it in minutes a month, because nobody feels the difference between 99.9% and 99.99%.
+
+```python
+# This one stands alone.
+MINUTES_IN_A_MONTH = 30 * 24 * 60
+
+
+def down(parts: dict[str, float]) -> float:
+    """Minutes a month in which a request fails, if it needs every part."""
+    up = 1.0
+    for share in parts.values():
+        up *= share
+    return (1 - up) * MINUTES_IN_A_MONTH
+
+
+if __name__ == "__main__":
+    parts = {
+        "the address book of the internet (DNS)": 0.9999,
+        "one load balancer": 0.999,
+        "web servers, any of three": 0.999999,
+        "one settings service": 0.998,
+        "database, two of three": 0.99999,
+    }
+    print(f"today: {down(parts):.0f} minutes a month")
+    for name in parts:
+        better = dict(parts)
+        better[name] = 1 - (1 - parts[name]) / 10  # ten times as good
+        print(f"  {down(better):4.0f} with a better part: {name}")
+```
+
+```text
+today: 134 minutes a month
+   130 with a better part: the address book of the internet (DNS)
+    95 with a better part: one load balancer
+   134 with a better part: web servers, any of three
+    57 with a better part: one settings service
+   134 with a better part: database, two of three
+```
+
+A request needs all five parts, so the chances multiply, as in [Step 3](#step-3-more-machines-means-more-failures). Making the database or the web servers ten times better changes nothing that anybody could measure. The settings service, which nobody thinks about because it holds no customer data, costs more than half of all the minutes.
+
+**What to do.** List every part that a request passes, also the boring ones: the name lookup, the balancer, the login, the settings, the certificate. Give each a number, even a rough one from last year's incidents. Then repair the largest. Then do the sum again, because now another part is the largest.
+
+**The question:** "which part costs the most minutes?" If the answer is a feeling, nobody has done the sum.
+
+### What do the copies have in common?
+
+**It shows itself like this.** Three copies of a service, each up 99% of the time. On paper, at least one of them is up 99.9999% of the time, which is half a minute of darkness a year. In the real year, all three were down together for an hour, on the day of a bad release.
+
+"Any one of three" multiplies three chances, and that is only allowed if the three fail *for different reasons*. One shared hour a year is more than a hundred times the half minute that the three copies were bought for. The shared causes decide, and the sum on paper never sees them.
+
+**What to do.** Write down what all copies share, and expect the list to be long:
+
+- the same version of the program, and so the same bug, on the same day
+- the same settings, pushed to all of them by one command
+- the same room, power line and network switch
+- the same certificate, which runs out on all of them in the same minute
+- the same database or service behind them
+- the same clock, the same full disk of logs, the same customer who sends the one request that crashes it
+
+For each line, ask whether the copies can be made to differ. The cheapest and strongest answer is time: **never change all copies at once.** New versions and new settings go to one copy first, and to the others when that one has run for a while. [Changing a Running System](/distributed-systems/operations/changing-a-running-system/) is about that. Different rooms cost money. Different days cost nothing.
+
+**The question:** "what could take all of them down in the same minute?" Every answer is a part of the chain that has no copy.
+
+### Has the spare ever done the job?
+
+**It shows itself like this.** The main database fails. There is a standby, and the plan says that it takes over in a minute. It takes four hours. The standby had an old certificate, its settings were from last spring, and the script that switches over wanted to log in to the machine that had just died.
+
+A copy that has never worked is a hope, and its availability belongs into the sum as a question mark. What decides is not that a spare exists, but how long the switch takes: four failures a year with a switch of five minutes are 20 minutes of darkness. Four failures with four hours each are 16 hours.
+
+**What to do.** Switch on purpose, on a quiet Tuesday, with everybody at their desks, and measure how long it takes. Do it again every few months, because settings drift. The same holds for the backup: a backup counts from the day on which somebody has restored it and read the data, and not before.
+
+**The question:** "when did we last switch over on purpose, and how long did it take?"
+
+### Find it yourself
+
+Three complaints. For each, say which question finds it and what you would change. Then open the box.
+
+<details class="check" markdown="1">
+<summary>A shop runs its web servers in two data centers "for safety". One night both are down for forty minutes. Each had answered every request with an error since the same minute.</summary>
+
+*What do the copies have in common?* Two rooms protect against fire and a broken cable. Both rooms ran the same program with the same settings, and a change to the settings was pushed to all servers at once. The rooms differed, and the day didn't. Send every change to one room first, wait, look, and then to the other. Then the second room is a real copy for the commonest cause of all, which is yourselves.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>An application and its database move from one room into two regions that are 20 milliseconds apart, so that a region can fail. Nothing else changes. Since the move, the page with the list of orders takes four seconds, and it used to take a quarter of a second.</summary>
+
+This one is [Step 5](#step-5-how-long-things-take-and-how-much-one-machine-can-do), and the sum finds it. The page asks the database once for the list and then once more for each of 200 orders. In one room, 200 questions of half a millisecond are a tenth of a second. With 20 milliseconds for each, they are four seconds. Nothing is broken, and no faster machine helps. Count the trips for a page before the distance grows, and ask for all 200 orders with one question.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>A company takes a backup of its database every night and has done so for three years. When a disk dies, the newest backup can't be read, and neither can the one before. The newest one that works is five weeks old.</summary>
+
+*Has the spare ever done the job?* For three years, nobody restored one. The backup program had written files every night, and since a change five weeks ago they were cut off after the first gigabyte. A backup is the same kind of copy as a standby, and it is proven in the same way. Restore one every week into an empty database, by a program, and let that program count the rows and compare them with yesterday's. Send an alarm when the restore fails, and not only when the backup does.
+
+</details>
 
 ## Where it shows up
 

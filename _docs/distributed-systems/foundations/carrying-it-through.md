@@ -139,6 +139,8 @@ if __name__ == "__main__":
 The rule is refused: UNIQUE constraint failed: parcel.basket
 ```
 
+Read `TOO_MANY` slowly once, because you will write this kind of question yourself in the cases below. `GROUP BY basket` puts the rows into heaps, one heap for each basket. `count(*)` counts each heap. `HAVING count(*) > 1` shows only the heaps with more than one row. (`WHERE` chooses rows before the heaps are made. `HAVING` chooses heaps afterwards.) For another table, only the names change: "two tickets for the same seat on the same trip" is `GROUP BY trip, seat HAVING count(*) > 1`.
+
 A few baskets got three parcels, so the last two numbers differ. And the damage of two years stands in the way of the repair. No database switches a rule on while the table breaks it. So the old damage comes first, and it brings three questions. Ask them every time.
 
 **How do I find all of it?** With one question to the database, here `TOO_MANY`. Keep it, because you need it three times. Today it counts the damage. After the repair, it proves that the repair works. And from then on it runs every night, and somebody is told if it ever finds a row again.
@@ -212,7 +214,7 @@ new server, with the rule: parcel 202062, then parcel 202062
 old server, with the rule: parcel 202063, then error 500
 ```
 
-Three names are new. `MARK` finds the first parcel of each basket, and writes its number into every later parcel of the same basket. `RULE_2` is the rule with `WHERE repeat_of IS NULL` behind it, so it only counts the parcels that are not marked. And `switch_on` marks and switches the rule on. With `one_go=False` it saves the marks first, lets one customer through, and only then tries the rule.
+Three names are new. `MARK` finds the first parcel of each basket, and writes its number into every later parcel of the same basket. Read it from the inside out. The part in brackets is a question of its own: for each basket, the smallest parcel number. `AS first` gives that list a name. The `UPDATE` then goes through the parcels, looks up the line of `first` with the same basket, and changes only the parcels whose number is higher than the first one. `RULE_2` is the rule with `WHERE repeat_of IS NULL` behind it, so it only counts the parcels that are not marked. And `switch_on` marks and switches the rule on. With `one_go=False` it saves the marks first, lets one customer through, and only then tries the rule.
 
 Read the output line by line, because each line decides something.
 
@@ -281,6 +283,8 @@ if __name__ == "__main__":
 two servers at once: ['parcel 1', 'parcel 1'], parcels: 1
 ```
 
+**Break it on purpose.** A test that can't fail proves nothing. Take out the line `sqlite3.connect(file).execute(RULE)` and run it again. It prints `['parcel 1', 'parcel 2'], parcels: 2`. So the barrier really lets the two meet, and the rule is what saved the first run.
+
 ### What does it lean on?
 
 Every repair stands on something. Say out loud what it is, and ask if it will still be there on a bad day.
@@ -293,7 +297,7 @@ Every repair stands on something. Say out loud what it is, and ask if it will st
 
 Do a sum before you build. Two of them change what you do here.
 
-**What does the trouble cost, and what does a mistake of mine cost?** There were 2,057 parcels too many in 104 weeks, which is 20 a week. A lamp with its postage is about 9 euros, so the trouble costs 180 euros a week. And one hour in which the shop takes no orders? 200,000 baskets in two years are 11 an hour. At 35 euros each, that hour costs 400 euros. One bad hour eats what the repair saves in two weeks. So this repair is worth one careful day, and it is not worth one risky night. That is the reason for four small steps and a way back from each.
+**What does the trouble cost, and what does a mistake of mine cost?** There were 2,057 parcels too many in 104 weeks, which is 20 a week. A lamp with its postage is about 9 euros, so the trouble costs 180 euros a week. And one hour in which the shop takes no orders? 200,000 baskets in two years are 11 an hour. At 35 euros each, that hour costs 400 euros. At worst, one bad hour costs more than the repair saves in two weeks. (Most of those customers come back an hour later, so the real loss is smaller. Plan with the worst.) So this repair is worth one careful day, and it is not worth one risky night. That is the reason for four small steps and a way back from each.
 
 **How long does the shop wait while the rule is switched on?** While the database builds the rule, nobody can write a parcel.
 
@@ -391,7 +395,7 @@ One question is left, and no exercise asks it: **what does it lean on?** Say it 
 
 **Gone:** the answers to choose from. The repair and the questions are still there.
 
-> A video site pays the people who make the videos: 2 euros for a thousand views. Three servers count a view like this: read the number, add one, write it back. A woman with a popular channel has counted with a tool of her own for a month. She says that the site shows 3% too few, and she is right. The site has two billion views a year. Its web servers keep a log with one line for each view, for 90 days.
+> A video site pays the people who make the videos: 2 euros for a thousand views. Three servers count a view like this: read the number, add one, write it back. A woman with a popular channel has counted with a tool of her own for a month. She says that the site shows 3% too few, and she is right. The site has two billion views a year. Its web servers keep a log with one line for each view, for 90 days. For the payments, the site also saves each video's total every midnight.
 
 You know the cause from the page on [races](/distributed-systems/concurrency/threads-and-races/), and the repair, too: the database adds, in one statement. This program shows both. Here the servers do nothing but count, so they lose far more than 3%.
 
@@ -681,7 +685,7 @@ The rule leaned on a sentence that nobody had said out loud: "a customer never u
 >
 > The shop's server has 50 workers. A worker serves one page at a time. Basket pages come 20 a second.
 
-One of the seven questions finds nothing here. Three of them find something that would have hurt. Which ones?
+One of the questions finds nothing here. One explains the whole trouble. Two find something that would have hurt. Which ones?
 
 <details class="check" markdown="1">
 <summary>A hint</summary>
@@ -692,6 +696,8 @@ Begin with a sum. Why did pages hang that never ask the supplier? How many worke
 
 <details class="check" markdown="1">
 <summary>What the looks find</summary>
+
+*Finds nothing:* what is already wrong. *Explains the trouble:* which number decides. *Would have hurt:* what it leans on, and the attack.
 
 **What is already wrong** finds nothing. No stored row is wrong, and nothing has to be repaired. That is an answer, too, and you only have it because you asked.
 
