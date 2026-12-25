@@ -3,7 +3,7 @@ title: "Consensus: The Problem"
 description: What it means for machines to agree, why agreement is the root of leader election, locks and replicated databases, why majorities are the key tool, and what the famous impossibility result does and does not rule out.
 kind: concept
 level: Intermediate
-time: 45 min
+time: 65 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
   - /distributed-systems/replication/consistency-models/

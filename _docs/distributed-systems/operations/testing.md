@@ -3,7 +3,7 @@ title: Testing Distributed Systems
 description: A mistake that shows up once in three months never shows up on your laptop. How to find it in less than a second, how to see it again as often as you like, and how to know whether your test can see anything at all.
 kind: concept
 level: Intermediate
-time: 85 min
+time: 105 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/replication/consistency-models/

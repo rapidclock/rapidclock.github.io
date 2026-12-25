@@ -3,7 +3,7 @@ title: Databases on Object Storage
 description: Nearly every new database of the last years keeps its data in a rented store and owns no disks of its own. How a store that can only replace whole objects becomes a safe table for many servers, and when it is the wrong place.
 kind: concept
 level: Advanced
-time: 85 min
+time: 105 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/locks-and-leases/

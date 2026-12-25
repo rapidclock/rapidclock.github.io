@@ -3,7 +3,7 @@ title: "The Log: Kafka and Event Streaming"
 description: An append-only, replayable log as the meeting point for all the data in a company. Offsets, partitions, consumer groups, what "exactly once" means here, and where Kafka stands in 2026.
 kind: concept
 level: Intermediate
-time: 65 min
+time: 85 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/scaling/partitioning/

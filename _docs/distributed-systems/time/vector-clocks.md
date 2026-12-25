@@ -3,7 +3,7 @@ title: Vector Clocks and Detecting Conflicts
 description: Tell whether two versions of the same data are old-and-new or genuinely in conflict, by keeping one counter per machine instead of one counter overall.
 kind: concept
 level: Intermediate
-time: 42 min
+time: 62 min
 prereqs:
   - /distributed-systems/time/lamport-clocks/
 next:

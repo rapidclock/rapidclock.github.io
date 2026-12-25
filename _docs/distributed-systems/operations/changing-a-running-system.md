@@ -3,7 +3,7 @@ title: Changing a Running System
 description: Most outages begin with a change that somebody made on purpose. How to replace programs, tables and formats while customers use them, so that nobody notices, and so that you can always go back.
 kind: concept
 level: Intermediate
-time: 85 min
+time: 105 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/

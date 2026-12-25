@@ -3,7 +3,7 @@ title: Leader and Follower Replication
 description: Keep copies of your data on several machines by sending every change through one leader. Covers synchronous and asynchronous replication, replication lag, failover, and the ways failover goes wrong.
 kind: concept
 level: Beginner
-time: 60 min
+time: 80 min
 prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/
 next:

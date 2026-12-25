@@ -3,7 +3,7 @@ title: Transactions and Isolation Levels
 description: What a transaction promises, what still goes wrong when two of them overlap, and how to repair it. The single-database groundwork for distributed transactions.
 kind: concept
 level: Intermediate
-time: 75 min
+time: 95 min
 prereqs:
   - /distributed-systems/concurrency/threads-and-races/
 next:

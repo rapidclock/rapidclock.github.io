@@ -3,7 +3,7 @@ title: How Distributed SQL Databases Work
 description: Spanner, CockroachDB and their relatives, put together part by part, each part because the last one leaves a hole. And how to predict what they are fast and slow at, before you use one.
 kind: concept
 level: Advanced
-time: 65 min
+time: 85 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/transactions/two-phase-commit/

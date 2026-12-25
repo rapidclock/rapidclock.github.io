@@ -3,7 +3,7 @@ title: "A Complete Raft Server"
 description: Join election and log into one server, take the five decisions that the paper leaves to you, test it in hundreds of invented disasters, and then run it as three real processes and kill the leader.
 kind: concept
 level: Advanced
-time: 120 min
+time: 140 min
 prereqs:
   - /distributed-systems/consensus/raft-log-replication/
   - /distributed-systems/consensus/raft-in-production/

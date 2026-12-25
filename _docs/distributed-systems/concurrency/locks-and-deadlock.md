@@ -3,7 +3,7 @@ title: Locks, Critical Sections and Deadlock
 description: How a lock turns several steps into one, what it is built from, and the new bug it brings. Deadlock, its four conditions, lock ordering, and the cousins livelock and starvation.
 kind: concept
 level: Beginner
-time: 40 min
+time: 60 min
 prereqs:
   - /distributed-systems/concurrency/threads-and-races/
 next:

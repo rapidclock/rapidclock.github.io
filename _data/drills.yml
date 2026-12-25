@@ -3627,8 +3627,12 @@ ds-de-burn:
       bin: lost
       hint: What did the old one know that isn't on the list?
       reply: Which tickets have been used already. For the rest of the day, a photo of a used ticket works at gate 2 once more. You may accept that, but you should have decided it.
+    - text: Nothing burns. Somebody wants to delete the test orders, and the date in the command is wrong.
+      bin: lost
+      hint: The database is well and does what it is told. What is left from before?
+      reply: The backup of last night, so the orders of these two minutes are gone, and the paid ones among them. A copy in another building would not have helped. It would have deleted them in the same second. Against a wrong command you need the past.
   done: |-
-    **From what is this box made again?** For most of them there is an answer. The one box without an answer is where the truth is, and there you spend your money. Here it is the database. It needs a copy in another building.
+    **From what is this box made again?** For most of them there is an answer. The one box without an answer is where the truth is, and there you spend your money. Here it is the database. It needs a copy in another building, against the fire. And it needs its past, against the wrong command.
 
 ds-de-box:
   kind: sort

@@ -3,7 +3,7 @@ title: Quorums and Leaderless Replication
 description: Replicate without a leader by writing to several nodes and reading from several, sized so the two sets always overlap. The Dynamo design, its repair mechanisms, and what it does not guarantee.
 kind: concept
 level: Intermediate
-time: 50 min
+time: 70 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
   - /distributed-systems/replication/consistency-models/

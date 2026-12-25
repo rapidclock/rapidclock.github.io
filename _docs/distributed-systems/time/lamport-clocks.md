@@ -3,7 +3,7 @@ title: Lamport Clocks and Happens-Before
 description: Order events across machines without any clock, using a counter and one rule. Covers the happens-before relation and the 1978 paper that started the field.
 kind: concept
 level: Intermediate
-time: 40 min
+time: 60 min
 prereqs:
   - /distributed-systems/time/physical-clocks/
 next:

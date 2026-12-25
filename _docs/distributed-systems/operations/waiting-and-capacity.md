@@ -3,7 +3,7 @@ title: "Waiting and Capacity"
 description: Four workers, 90% busy, and still people wait. How many are inside at the same time, why a line grows long before you are full, how much reserve is enough, and how to find the one place that holds everything up.
 kind: concept
 level: Intermediate
-time: 75 min
+time: 95 min
 prereqs:
   - /distributed-systems/scaling/work-queues/
 next:

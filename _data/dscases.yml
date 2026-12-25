@@ -14,7 +14,7 @@ words:
 
 groups:
   - ["The shop from outside", ["visitors", "pages", "bypage"]]
-  - ["Our web servers", ["servers", "doing", "slowone", "failedone", "logs"]]
+  - ["Our web servers", ["servers", "machines", "doing", "slowone", "failedone", "logs"]]
   - ["The database", ["db", "dbtop", "dbnow", "copy"]]
   - ["Cache and bank", ["cache", "bank"]]
   - ["Behind the scenes", ["queue", "workers", "payouts"]]
@@ -23,6 +23,7 @@ groups:
 causes:
   slow-bank: "The bank is slow, and all our web workers wait for it"
   sick-server: "One of the four web servers is sick"
+  slow-disk: "One web server waits for its own disk, and tells the balancer that it is fine"
   wrong-clock: "The clock of one server is wrong"
   visitors: "There really are far more visitors than usual"
   slow-search: "The new version asks the database far too often"
@@ -40,6 +41,7 @@ causes:
 signs:
   slow-bank: "**The Bank** would take seconds instead of a third of a second, and most of the web workers would be waiting for it."
   sick-server: "**Server by Server** would show one server that fails, and with every page, not only with some of them."
+  slow-disk: "**The Four Machines** would show one server whose writes take seconds. It would get far fewer pages than the others, each of them slow, and not one error."
   wrong-clock: "**Clocks and Last Starts** would show one machine that is off by minutes."
   visitors: "**Visitors** would show about three times as many as a week ago, and the database would be busy all the time with its usual questions."
   slow-search: "**What the Database Works On** would show a question that did not exist at all at 13:20, many times a second."
@@ -83,7 +85,7 @@ cases:
     proof:
       - ["servers", "Server C fails with *every* page (`100.0%`), and the others never do. And it gets `10.6/s`, more than twice as many as A with `4.5/s`. An error takes only `3 ms`, so C always looks free, and the balancer sends it even more."]
       - ["logs", "`6,335x server C: can't write to shop.log: no space left`. The disk is full."]
-    fix: "**Now:** take server C off the balancer's list. The other three have 11 of their 12 workers free. **Then** make room on the disk, and look why it is full: since 13:15 the new version `writes more into the log`, so A, B and D are next. **Later:** the balancer should ask each server for a real page every few seconds ([are you ready?](/distributed-systems/operations/changing-a-running-system/#step-4-are-you-ready)), and an alarm should come at 80 percent of a disk."
+    fix: "**Now:** take server C off the balancer's list. The other three have 11 of their 12 workers free. **Then** make room on the disk, and look why it is full: since 13:15 the new version `writes more into the log`, so A, B and D are next. **Later:** an alarm at 80 percent of a disk. And a better check. The balancer asks every ten seconds \"are you there?\", and C said yes all the time: look at **The Four Machines**. Let [the check](/distributed-systems/operations/changing-a-running-system/#step-4-are-you-ready) do what every page does *on this machine*, which is to write a line to its own disk. Don't let it ask for anything that all four share, such as the database. Otherwise one slow database [takes all four off the list](/distributed-systems/operations/overload/#step-10-keep-the-damage-small) at once."
     lesson: "Failing is quick. So a sick server looks free and gets the most visitors. The half that failed even made our times *better*: the p50 went from 15 ms down to 11 ms."
 
   - id: no-mail
@@ -249,3 +251,20 @@ cases:
       - ["logs", "Machine 1 `stood still for 47 s`. The job was lent to it for only 30, so machine 2 got it and paid the `188` who were still open. Then machine 1 woke up. For it, no time had passed, and it went on with its list: the same 188."]
     fix: "**Now:** stop tomorrow's payout, and ask the bank to take back exactly 188 payments. The log says which. **Later:** each payment gets a key, such as partner and day, and the bank or our own table [accepts each key only once](/distributed-systems/foundations/retries-and-idempotency/#step-3-for-everything-else-a-key). Or the table of payments checks the number: once 89 has written, [88 may not write any more](/distributed-systems/consensus/locks-and-leases/#step-4-fencing-tokens). A longer loan makes it rarer, and rarer isn't gone."
     lesson: "Both machines did what they should, and no screen turned red. A loan that has ended doesn't stop the one who had it. Only the place that is written to can say no."
+
+  - id: now-and-then
+    title: "Now and then it hangs"
+    cause: slow-disk
+    level: 3
+    who: "Ben, developer"
+    says: "Customers write that a page hangs for two seconds now and then, and that the next click is quick again. I can't find anything. There is not one error, the p50 is 16 ms as always, and the balancer says that all four servers are well. Version 2.82 came at 13:44. Shall I take it back?"
+    hints:
+      - "Nothing fails, and the p50 is flat. Which number can see something that happens to one visit in twenty-five? And when did it begin: with the new version?"
+      - "All four servers have the new version. Does it happen on all four? Then ask of the one that differs: is it working, or is it waiting?"
+    proof:
+      - ["pages", "No errors, and the p50 stays at `16 ms`. But the p99 is `2,213 ms`, where it used to be about 500. It began in the line of 13:50, six minutes *after* the new version."]
+      - ["servers", "All four have version 2.82, and only B is slow: a p99 of `2,796 ms`. It gets `1.0/s`, and the others get `7.7/s`. And it has `1.7 of 12` workers busy, twice as many as the others, for an eighth of the pages."]
+      - ["machines", "Its processor is at `1%`, so it isn't working. It is waiting: a write to its own disk takes `1,503 ms`, and `0.2 ms` on the others. And the balancer's check? `B 60 60`: asked sixty times, and sixty times the answer was yes. The program answers it from memory and never touches the disk."]
+      - ["slowone", "`2,593 ms writes a line into the log`. After that, the page is as quick as ever."]
+    fix: "**Now:** take server B off the balancer's list. Do the sum first: the other three then get 8 pages a second each, not 7.7, and 11 of their 12 workers are free. Leave version 2.82 where it is. **Then** look at B's machine. Its own system log will name the disk. A restart of the program changes nothing, because it isn't the program. **Later:** two things. Let the check do what every page does on this machine, which is to write a line to its own disk, with a limit of a second. And let the balancer compare the servers with each other: one whose pages take five times as long as its neighbors' gets no visitors for a while, as long as [not too many are out](/distributed-systems/operations/overload/#step-10-keep-the-damage-small) already."
+    lesson: "A server that fails is quick, looks free, and gets the most visitors. A server that is slow looks busy and gets the fewest. So this balancer hid most of the damage: one visit in 25 was hit, and with a balancer that deals in turn it would have been one in four. The check said \"ok\" sixty times. It asked whether the program was there, and it was. A dead server is easy to see. A half-dead one is found by comparing it with its neighbors."

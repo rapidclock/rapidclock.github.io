@@ -22,7 +22,7 @@ Every term is explained where it first appears, and the [glossary](/distributed-
 The map above shows every page and what it builds on. Four ways through it:
 
 - **You have work to do.** Take the route *For work*. It is for people who build on a database that others have written, which is nearly everybody. It leaves out Paxos and Raft, and has the most practice.
-- **Short on time.** Take the short route: 15 pages, about 12 hours, and you will know what the words mean and why the hard parts are hard.
+- **Short on time.** Take the short route: 15 pages, about 17 hours, and you will know what the words mean and why the hard parts are hard. If you have less, leave out the sections *Pitfalls at work* on a first pass. That saves about five hours. Come back to them before you build something.
 - **Breadth first.** Read one layer of the map at a time. You see the whole field at a shallow depth before going deep anywhere.
 - **Depth first.** Pick a question and follow it to the end: what goes wrong on one machine, how machines agree, what time means, where the data lives, how transactions work, or why working systems fall over.
 

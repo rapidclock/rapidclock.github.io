@@ -3,7 +3,7 @@ title: "Caches"
 description: Keep an answer and give it out again. Five lines that take most of the work off a database, and the four ways in which they go wrong. Wrong prices, a stampede at eight o'clock, and a shop that never comes back after a restart.
 kind: concept
 level: Intermediate
-time: 75 min
+time: 95 min
 prereqs:
   - /distributed-systems/foundations/why-distributed/
   - /distributed-systems/concurrency/atomics-and-cas/

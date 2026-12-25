@@ -3,7 +3,7 @@ title: Consensus After Raft
 description: The ideas that came after Multi-Paxos and Raft. Quorums that need not be majorities, protocols with no leader, cheap tie-breakers, and the growing habit of borrowing consensus from a storage service.
 kind: concept
 level: Advanced
-time: 50 min
+time: 70 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/paxos/

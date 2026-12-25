@@ -3,7 +3,7 @@ title: Consistency Models
 description: What a reader is allowed to see when data is copied across machines. Linearizability, causal and eventual consistency explained as contracts, with a checker you can run on small histories.
 kind: concept
 level: Intermediate
-time: 50 min
+time: 70 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
 next:

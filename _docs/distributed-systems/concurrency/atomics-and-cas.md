@@ -3,7 +3,7 @@ title: "Atomics and Compare-and-Swap: Sharing Without Locks"
 description: Instead of keeping other threads out, notice when one got in. Atomic operations, the compare-and-swap retry loop, a lock-free stack, the ABA problem, and the idea this whole track reuses under other names.
 kind: concept
 level: Advanced
-time: 45 min
+time: 65 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/concurrency/locks-and-deadlock/

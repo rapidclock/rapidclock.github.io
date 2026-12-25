@@ -3,7 +3,7 @@ title: Consistent Hashing
 description: Place keys and machines on a ring so that adding or removing a machine moves only a small share of the keys. Virtual nodes, replication around the ring, and simpler modern alternatives.
 kind: concept
 level: Intermediate
-time: 50 min
+time: 70 min
 prereqs:
   - /distributed-systems/scaling/partitioning/
 next:

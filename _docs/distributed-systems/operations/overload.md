@@ -3,7 +3,7 @@ title: Overload, Retry Storms and Metastable Failures
 description: A rush of five seconds, and an hour later the shop is still down, although nothing is broken. How impatient customers keep a system down, how you get out of it, and which protections you build first.
 kind: concept
 level: Intermediate
-time: 80 min
+time: 100 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/

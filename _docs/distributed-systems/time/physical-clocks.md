@@ -3,7 +3,7 @@ title: Why You Cannot Trust the Clock
 description: Computer clocks drift, jump and disagree. See how far apart they get, how NTP pulls them back, and how ordering events by timestamp silently loses data.
 kind: concept
 level: Beginner
-time: 30 min
+time: 50 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:

@@ -3,7 +3,7 @@ title: Partial Failure and the Unreliable Network
 description: What a network can do to a message, what a machine can do behind your back, and why a timeout never tells you what happened. The vocabulary every later page relies on.
 kind: concept
 level: Beginner
-time: 32 min
+time: 52 min
 prereqs:
   - /distributed-systems/foundations/why-distributed/
 next:

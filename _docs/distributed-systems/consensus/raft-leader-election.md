@@ -3,7 +3,7 @@ title: "Raft: Electing a Leader"
 description: The first half of Raft, the consensus algorithm designed to be understood. Terms, heartbeats, randomized timeouts and the voting rules that allow at most one leader at a time.
 kind: concept
 level: Intermediate
-time: 55 min
+time: 75 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
 next:

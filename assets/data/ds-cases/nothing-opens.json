@@ -15,6 +15,10 @@
   "Server by Server, the Last Ten Minutes",
   "server  pages  errors        p99  busy workers\nA       5.8/s   37.9%  30,000 ms    12.0 of 12\nB       6.0/s   31.9%  30,000 ms    12.0 of 12\nC       6.0/s   31.8%  30,000 ms    12.0 of 12\nD       6.1/s   32.6%  30,000 ms    12.0 of 12"
  ],
+ "machines": [
+  "The Four Machines, the Last Ten Minutes",
+  "server  processor  disk full  a write\nA              5%        41%   0.2 ms\nB              5%        41%   0.2 ms\nC              5%        41%   0.2 ms\nD              5%        41%   0.2 ms\n\nEvery ten seconds, the balancer asks each\nserver: \"Are you there?\" The program\nanswers from its memory. In ten minutes:\n\nserver  asked  answered \"yes\"\nA          60              60\nB          60              60\nC          60              60\nD          60              60"
+ ],
  "doing": [
   "What All Web Workers Do Right Now",
   "48 of 48 workers are busy, 714 visitors wait for a free one\n  47  bank: please charge this card\n   1  waits for the row: stock of lamp 0"

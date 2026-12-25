@@ -3,7 +3,7 @@ title: "Message Passing: Actors and Channels"
 description: Stop sharing the data and send messages to its one owner instead. Mailboxes, actors, channels, what this removes, what it leaves behind, and why it is the last stop before a distributed system.
 kind: concept
 level: Intermediate
-time: 48 min
+time: 68 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/concurrency/waiting-and-signalling/

@@ -3,7 +3,7 @@ title: Gossip and Failure Detection
 description: How a thousand machines keep track of who is alive and spread news without a central registry, by each telling a few random others. Epidemic protocols, the SWIM failure detector, and where gossip must not be used.
 kind: concept
 level: Intermediate
-time: 50 min
+time: 70 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:

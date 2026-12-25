@@ -3,7 +3,7 @@ title: "Work Queues"
 description: Write down what has to be done, say thank you, and let somebody else do it. How a job survives the death of a worker, why it is then sometimes done twice, and what to do with a job that nobody can do.
 kind: concept
 level: Intermediate
-time: 75 min
+time: 95 min
 prereqs:
   - /distributed-systems/foundations/retries-and-idempotency/
   - /distributed-systems/scaling/the-log/

@@ -3,7 +3,7 @@ title: Threads, Interleavings and Race Conditions
 description: Two threads, one counter and a lost update. What a thread is, why one line of code is several steps, how many ways two threads can interleave, and why this kind of bug survives testing.
 kind: concept
 level: Beginner
-time: 30 min
+time: 50 min
 as_of: 2026-12
 next:
   - /distributed-systems/concurrency/locks-and-deadlock/

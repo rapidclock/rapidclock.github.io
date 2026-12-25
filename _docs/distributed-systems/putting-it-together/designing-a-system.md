@@ -3,7 +3,7 @@ title: Designing a System
 description: "An empty sheet, 20,000 festival tickets, and 150,000 people at ten o'clock. First the promises, then the numbers, then the simplest thing that could work, and a tool only where something breaks. The finished design runs as a program on 2,000 bad days. Then you design a scooter rental with some help, and two more systems without any."
 kind: list
 level: Intermediate
-time: 180 min
+time: 225 min
 prereqs:
   - /distributed-systems/putting-it-together/choosing-the-tool/
   - /distributed-systems/operations/waiting-and-capacity/
@@ -26,7 +26,7 @@ This page goes the other way around. **A tool comes onto the paper only when you
 6. How do you **see** that it works, and how do you **change** it?
 7. Write it down on **one page**, with everything that you have ruled out.
 
-You watch it once from beginning to end, and at the end there is a program that you can attack. Then you design a second system, with some help. Then two more, with none. Take an evening for each part.
+You watch it once from beginning to end, and at the end there is a program that you can attack. Then you design a second system, with some help. Then you question a system that somebody else has built. Then two more designs, with no help. Take an evening for each part.
 
 <p class="drill-score"></p>
 
@@ -46,7 +46,7 @@ What they want is easy to see: they want to sell tickets. But a design isn't sha
 
 {% include drill.html id="ds-de-promise" %}
 
-Now write the hard ones down as short sentences that a program could check. These are our **promises**:
+Now write them down as short sentences that a program could check: the two hard ones, and the two that may come late but must not get lost. "Late" is a promise, too. It only has more time. These are our **promises**:
 
 1. There are never more tickets sold than there are.
 2. Whoever has paid has tickets, and whoever has tickets has paid, and only once.
@@ -617,6 +617,8 @@ You know the answer to both: [two buildings are not enough](/distributed-systems
 
 You don't build this by yourself. Every large provider rents out databases that do it. But you have to know what you are asking for, and [the seven questions](/distributed-systems/frontier/state-of-the-field/) from *The Field in 2026* help with any brochure. Here, it is copies in *three zones* (that is what they call their buildings), and copying that is *synchronous*, which means before the answer. Otherwise [the last seconds are lost](/distributed-systems/replication/leader-follower/#step-2-when-do-you-tell-the-client-done), and these are exactly the ones in which people have paid.
 
+**Now burn something that is not a box: the data.** Somebody wants to delete the test orders, and the command has the wrong date in it. Or the new version writes a wrong price into every order for ten minutes. All three buildings obey in the same second, and you have three copies of the mistake. Copies help against a fire. Against a wrong command only the past helps: [a backup, and the log since then](/distributed-systems/replication/leader-follower/#step-9-the-wrong-command-is-copied-too), kept in a fourth place that the password of the database can't delete. Two numbers go onto the sheet. *How much may be lost?* Of paid orders, nothing. So the log is saved all the time, and not only the backup at night. *How long does it take to put it back?* You know that number only if you have done it. Step 6 has a day for it.
+
 And there is one more witness: the bank has a list of its payments. Compare it with your orders once an hour. It costs nothing, and it finds the mistakes that nobody has thought of.
 
 ## Step 6: See it, and change it
@@ -630,7 +632,7 @@ On March 1, you will sit in front of a screen. What is on it?
 
 And before that day:
 
-- **A rehearsal**, two weeks earlier. 150,000 little programs play the crowd, and another one plays a bank that is slow and sometimes silent. In the middle of it, somebody pulls the plug of the database. What you haven't tried doesn't work.
+- **A rehearsal**, two weeks earlier. 150,000 little programs play the crowd, and another one plays a bank that is slow and sometimes silent. In the middle of it, somebody pulls the plug of the database. And afterwards, the backup of that day is put back onto an empty machine, with a watch running. What you haven't tried doesn't work.
 - **Nothing new in the last week.** Whatever comes to your mind then goes onto a list for next year.
 
 ## Step 7: One page
@@ -643,7 +645,7 @@ In the end, there is one page. Not for the drawer. The festival reads it and say
 >
 > **Numbers.** 10,000 orders, 50 a second because of the bank, 10 MB. 150,000 people who wait.
 >
-> **Design.** A waiting room with a number and a board that goes up by 50 a second. Five web servers without a memory. One database with copies in two other buildings, and one of them has everything before we say "paid". Orders are held, paying, paid, refused or expired. Three helpers: put back what is held for too long, ask the bank about open payments, send mails. Each ticket is good for one gate.
+> **Design.** A waiting room with a number and a board that goes up by 50 a second. Five web servers without a memory. One database with copies in two other buildings, and one of them has everything before we say "paid". A backup every night and the log since then, in a fourth place. It was put back in the rehearsal, and the time it took is written here. Orders are held, paying, paid, refused or expired. Three helpers: put back what is held for too long, ask the bank about open payments, send mails. Each ticket is good for one gate.
 >
 > **Ruled out.** *One transaction around the payment*: eight hours. *A queue in front of the database*: 150 writes a second, and people want to know at once. *Partitions*: 10 MB. *Scanners that talk to each other*: there is no network.
 >
@@ -758,6 +760,67 @@ Notice which way it was decided. **Without a network, a ride can end, but none c
 **Ruled out:** *a lock in the middle*, a lease for each scooter: the row in the database is already the place where all of them pass. *Partitions by district*: one ride a second. *Asking the scooter first, and then writing the ride down*: then a scooter may be open, and nobody knows for whom.
 
 **We accept:** the map is up to ten seconds old. Now and then, somebody walks to a scooter that is gone. Without a network, no ride begins.
+
+</details>
+
+## Now you: a system that is there already
+
+An empty sheet is rare. Much more often, the system exists, and what you get is a page that somebody wrote before they left. The seven steps work backwards, too. Only the question turns around. Before, a part came onto the paper when you could say what breaks without it. Now every part is on the paper already, and you ask each of them to give its reason.
+
+> **Parcel lockers, as built in 2023.** 400 stations in the city, with 60 doors each. A courier puts a parcel behind a door. The customer gets a code by SMS, types it in at the station, and the door opens. About 9,000 parcels a day.
+>
+> 1. Three web servers behind a balancer.
+> 2. One PostgreSQL database, and a follower in a second building. The copying is asynchronous. If the follower hears nothing for 30 seconds, it takes over by itself.
+> 3. A backup every night, into the same storage account as everything else.
+> 4. Redis as a cache for "which doors are free". It is filled every five minutes, and the couriers' app reads it.
+> 5. Kafka with 12 partitions, between the web servers and the service that sends the SMS.
+> 6. Each station has a small computer and a mobile network. For every code that is typed in, it asks the server. Without a network it shows "please try again later".
+> 7. A job at night that frees every door whose parcel has lain there for three days.
+> 8. A dashboard with the processor and the memory of all machines.
+
+Take 45 minutes and a sheet of paper, and answer three questions before you open anything.
+
+1. **The numbers.** How many doors are there? How many parcels in a second, on average and in the busiest hour of December?
+2. **For each of the eight parts: what breaks without it?** And what can break *because* of it?
+3. **What does the page not say?** Write down the questions that you would ask before your first night on call.
+
+<details class="check" markdown="1">
+<summary>The numbers</summary>
+
+400 × 60 = 24,000 doors. 9,000 parcels a day are one every ten seconds. Each parcel is a handful of writes: put in, SMS sent, taken out. Say that December brings three times as many, and that half of a day's parcels come in two hours. Then it is two parcels a second. The whole state, one row for each door and one for each parcel of a year, is a few gigabytes.
+
+So this is a small system. One database does it without getting warm. Keep that in mind for every part that is there "because it has to be fast".
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Part by part: what breaks without it, and because of it?</summary>
+
+1. **Three web servers.** Without them: one would do the work, and when it dies, nothing goes. So the reason is failure, and not the load. That holds, if the servers keep nothing in their own memory. Ask.
+2. **The follower.** Without it: a fire takes everything since last night. That is a good reason. But look at how it is built. *Asynchronous:* the last seconds before a crash are lost. A courier has heard "door 17, done", and after the change the database says that door 17 is free. *It takes over by itself, with two buildings:* if only the cable is cut, both go on, and now there are two truths about every door. [Two buildings are not enough](/distributed-systems/consensus/raft-in-production/#two-buildings-are-not-enough).
+3. **The backup.** Without it: a wrong command is in both buildings within a second, and nothing brings yesterday back. So it must be there. But it lies in the same account. Whoever deletes the account by mistake, or steals its password, deletes the backup as well. And the page doesn't say that anybody has ever put one back.
+4. **The cache.** Without it: the app asks the database which of 60 doors are free. That is a small question, twice a second at most. *Nothing breaks without this part.* And because of it? Old news, up to five minutes old. A courier is sent to a door that was filled four minutes ago. Whether that is only a nuisance depends on one thing: does the *write* check, "only if it is still free", or does it believe the cache?
+5. **Kafka.** Without it: a table of SMS that are still to be sent, and a helper that sends them. That is [an outbox](/distributed-systems/transactions/sagas/#at-work-an-outbox-and-a-power-cut-at-every-moment), in the database that is there anyway. For one SMS every ten seconds, *nothing breaks without this part* either. And because of it? The parcel is written to the database and the message to Kafka, and those two can't be in one transaction. If the server dies between them, a parcel lies behind a door and nobody gets a code. And somebody has to run Kafka, and to be woken up for it.
+6. **The station asks the server.** Without the network, nobody gets a parcel, although the station, the door and the customer are all there. Does it have to be like this? Each door belongs to exactly one station. So the station could know the codes of its own 60 doors, open them by itself, and tell the server later. That is the same idea as the gates of the festival: one ticket, one gate. Then the truth about "taken out" lives in the station for a while, and the page has to say so.
+7. **The job at night.** Without it: doors fill up with parcels that nobody fetches, and the stations get useless. So it is needed. But what does "frees" mean? If it only changes the row, the next courier opens a door and finds a parcel in it. Somebody has to take the parcel out first, and only then is the door free. And what if the job stops halfway, or runs twice?
+8. **The dashboard.** A processor at 20% says nothing about a customer who stands in the rain. What must always add up? Free, full and broken doors make 24,000 at each station. How old is the oldest SMS that isn't sent? How many stations haven't called for ten minutes? None of that is on the screen.
+
+Two parts have no reason: the cache and Kafka. Three have a reason and a hole: the follower, the backup, and the job. That is a usual result. Taking a part out of a running system is a change like any other, with [small steps and a way back](/distributed-systems/operations/changing-a-running-system/). So it isn't the first thing you do. The holes come first.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>What the page doesn't say</summary>
+
+- **The promises.** They are nowhere. Write them yourself, and ask whether they are right: a door never has two parcels. A door only opens for the person whose parcel is in it. A parcel that is in a door can be fetched, or somebody is told. Each of the holes above breaks one of them.
+- **"Ruled out" and "we accept".** Somebody chose asynchronous copying. Did they decide that the last seconds may be lost, or did nobody ask? Without these two parts, you can't tell a decision from an accident.
+- **What a station does when it is alone**, for a minute and for a day. And what the server does with a station that hasn't called.
+- **The clocks.** "Three days" by whose clock? And if a station's clock is wrong?
+- **Changes.** How does a new version get onto 400 small computers, some of which are offline for a week? For that long, the server has to talk to [old and new stations](/distributed-systems/operations/changing-a-running-system/#pitfalls-at-work).
+- **Who is woken up, and by what.** And what they may do by themselves: open a door from afar?
+- **The past.** What has already gone wrong? Ask for the last five incidents. They tell you more than the page.
+
+If you found four of these seven, and the two parts without a reason, you read a design the way an experienced colleague does.
 
 </details>
 
@@ -896,10 +959,12 @@ For the next empty sheet:
 2. **Numbers.** How many, how often, how big? Where is the narrow place? And if ten times as many come?
 3. **The simplest thing.** One program, one database.
 4. **Arrows.** Two at once, half done, old news, too much? Take the lowest rung that holds.
-5. **Boxes.** This one is gone. Who goes on, and from what is it made again?
+5. **Boxes.** This one is gone. Who goes on, and from what is it made again? And the data: a wrong command has reached every copy. From what do you get yesterday back, how much is lost, and how long does it take?
 6. **Seeing and changing.** What must always add up? How old is the oldest one? Where is the switch?
 7. **One page**, with "ruled out" and "we accept".
 
 And in between: write it down as a small program, leave out each part once, and look what breaks.
+
+And for a sheet that isn't empty: let each part give its reason, look for what the page doesn't say, and repair the holes before you take anything out.
 
 A design is only as good as the day on which it fails. The next page is about that day: [When It Breaks](/distributed-systems/putting-it-together/when-it-breaks/).

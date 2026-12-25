@@ -3,7 +3,7 @@ title: Why Distribute, and What It Costs
 description: The three reasons to spread a system over several machines, the new kind of failure you get in return, and how to tell whether more machines make you more reliable or less.
 kind: concept
 level: Beginner
-time: 26 min
+time: 46 min
 next:
   - /distributed-systems/foundations/partial-failure/
 papers:

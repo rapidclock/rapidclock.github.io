@@ -3,7 +3,7 @@ title: Two-Phase Commit
 description: How several databases commit or abort one transaction together, why the protocol can get stuck when its coordinator fails, and how consensus removes that weakness.
 kind: concept
 level: Intermediate
-time: 60 min
+time: 80 min
 prereqs:
   - /distributed-systems/transactions/isolation/
   - /distributed-systems/foundations/partial-failure/

@@ -3,7 +3,7 @@ title: "CRDTs: Merging Without Coordination"
 description: Data types designed so that any two copies can always be merged, in any order, with the same result. Counters, sets and the ideas behind collaborative editors and local-first apps.
 kind: concept
 level: Intermediate
-time: 50 min
+time: 70 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/time/vector-clocks/

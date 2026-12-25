@@ -3,7 +3,7 @@ title: Raft in Production
 description: What a real Raft system adds to the one-page algorithm. Snapshots, safe membership changes, reads that are never stale, pre-vote, and running thousands of Raft groups side by side.
 kind: concept
 level: Advanced
-time: 60 min
+time: 80 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/raft-log-replication/

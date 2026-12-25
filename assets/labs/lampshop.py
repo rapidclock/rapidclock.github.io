@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A small web shop for lamps that can be broken in twelve ways.
+"""A small web shop for lamps that can be broken in thirteen ways.
 
     python3 lampshop.py surprise      something is wrong. Look around, and find out what it is
     python3 lampshop.py slow-bank     an hour with this fault, and all the screens
@@ -38,6 +38,7 @@ FAULTS = {
     "poison-job": "One job stops every worker that takes it",
     "copy-lag": "The copy of the database is far behind",
     "sick-server": "One of the four web servers is sick",
+    "slow-disk": "One web server waits for its own disk, and tells the balancer that it is fine",
     "wrong-clock": "The clock of one server is wrong",
     "leak": "Connections to the database are borrowed and not given back",
     "visitors": "There really are far more visitors than usual",
@@ -193,6 +194,8 @@ class Server:
         self.name, self.workers = name, Desk(time, 12)
         self.pools = {db: Desk(time, 20) for db in databases}
         self.started, self.clock_off, self.sick = "Monday 06:10", 0.03, False
+        self.disk_full, self.slow_disk = 41, False  # the disk: so many percent are used
+        self.computed, self.writes = Counter(), []  # seconds of real work, and slow writes
 
 
 class Request:
@@ -249,6 +252,11 @@ class Shop:
         elif f == "sick-server":
             change("13:15", new + "writes more into the log")
             t.when("13:52", setattr, self.servers[2], "sick", True)
+            for s, full in zip(self.servers, (93, 96, 100, 91)):
+                s.disk_full = full
+        elif f == "slow-disk":
+            change("13:44", new + "a new picture on the page about us")
+            t.when("13:52", setattr, self.servers[1], "slow_disk", True)
         elif f == "wrong-clock":
             change("13:41", "server B: new power supply, was off for ten minutes before")
             t.when("13:41", setattr, self.servers[1], "clock_off", 372.4)
@@ -301,6 +309,10 @@ class Shop:
                 yield from self.wait(r, "writes a line into the log", t.sleep(0.003))
                 self.say(f"server {s.name}", "can't write to shop.log: no space left", page)
             else:
+                if s.slow_disk:  # the disk is dying. Every write waits, and nothing fails
+                    slow = t.sleep(self.dice.uniform(0.4, 2.6))
+                    yield from self.wait(r, "writes a line into the log", slow)
+                    s.writes.append((t.now, r.steps[-1][2]))
                 ok = yield from getattr(self, "page_" + page.replace(" ", "_"))(r, s)
             s.workers.leave()
         del self.inside[r]
@@ -378,6 +390,7 @@ class Shop:
     def draw(self, r):
         time_ = self.dice.uniform(0.008, 0.016)
         yield from self.wait(r, "puts the page together", self.time.sleep(time_))
+        r.server.computed[int(self.time.now // STEP)] += time_  # the only step that needs the processor
 
     def borrow(self, r, s, db):
         ok = yield from self.wait(r, "waits for a free connection", s.pools[db].enter(10))
@@ -582,6 +595,19 @@ class Screens:
         return "Server by Server, the Last Ten Minutes", table(
             ["server", "pages", "errors", "p99", "busy workers"], rows)
 
+    def machines(self):
+        rows = []
+        for s in self.shop.servers:
+            works = sum(s.computed[p] for p in (10, 11)) / (2 * STEP)
+            slow = [took for when, took in s.writes if when >= HOUR - 2 * STEP]
+            write = "fails" if s.sick else ms(average(slow)) if slow else "0.2 ms"
+            rows.append([s.name, f"{works:.0%}", f"{s.disk_full}%", write])
+        return "The Four Machines, the Last Ten Minutes", (
+            table(["server", "processor", "disk full", "a write"], rows)
+            + "\n\nEvery ten seconds, the balancer asks each\nserver: \"Are you there?\" The program\n"
+            "answers from its memory. In ten minutes:\n\n"
+            + table(["server", "asked", "answered \"yes\""], [[s.name, 60, 60] for s in self.shop.servers]))
+
     def doing(self):
         does = Counter(r.does.split(",")[0].split(": lamp")[0] if not r.does.startswith("waits for the row")
                        else r.does for r in self.shop.inside)
@@ -698,8 +724,8 @@ class Screens:
             *rows, ["database", "+0.01 s", "Sunday 02:00"], ["copy", "-0.02 s", "Sunday 02:10"],
             ["workers", "+0.02 s", "Monday 06:30"]])
 
-    ALL = ("visitors", "pages", "bypage", "servers", "doing", "slowone", "failedone", "logs", "db", "dbtop",
-           "dbnow", "copy", "cache", "bank", "queue", "workers", "payouts", "changes", "clocks")
+    ALL = ("visitors", "pages", "bypage", "servers", "machines", "doing", "slowone", "failedone", "logs",
+           "db", "dbtop", "dbnow", "copy", "cache", "bank", "queue", "workers", "payouts", "changes", "clocks")
 
     def all(self):
         return {name: getattr(self, name)() for name in self.ALL}

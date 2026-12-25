@@ -3,7 +3,7 @@ title: Field Test
 description: "25 stories from ordinary work, and nobody tells you which page of the course they belong to. For some of them, the first idea is wrong, and for one the right answer is to build nothing. Each has a hint, a repair that holds with the trap next to it, and what a complete answer says. Then five broken programs, and you repair them."
 kind: list
 level: Intermediate
-time: 500 min
+time: 510 min
 prereqs:
   - /distributed-systems/putting-it-together/choosing-the-tool/
   - /distributed-systems/putting-it-together/designing-a-system/
@@ -389,7 +389,7 @@ At noon on the first of March, what lies in the queue? And what does a program d
 <details class="check" markdown="1">
 <summary>What is it, and what holds?</summary>
 
-**Half done.** It can't happen in one moment. For a while there will be old and new messages, and old and new readers, in every combination. The bad thing about it is that *nobody gets an error*. A reader sees 5.4, takes it for pounds, and puts too few stamps on the parcel. [NASA lost a spacecraft](https://science.nasa.gov/mission/mars-climate-orbiter/) like that in 1999. One program wrote in English units, and the next one read them as metric.
+**Half done.** It can't happen in one moment. (Did you play the world in which nothing breaks, find the damage still there, and say *none of the four*? No program stops here, that is true. But in that world, no change is ever on its way either: all fourteen readers and every message in the queue would be new at noon. Here it is the *change* that stops in the middle. Did you say *old news*? That is near, because the old readers go by an old meaning. But no copy catches up by itself here, so that ladder has no rung for you.) For a while there will be old and new messages, and old and new readers, in every combination. The bad thing about it is that *nobody gets an error*. A reader sees 5.4, takes it for pounds, and puts too few stamps on the parcel. [NASA lost a spacecraft](https://science.nasa.gov/mission/mars-climate-orbiter/) like that in 1999. One program wrote in English units, and the next one read them as metric.
 
 Never change what a name means. Put something new next to it:
 
@@ -459,6 +459,7 @@ So [give them something to bump into](/distributed-systems/transactions/isolatio
 - **After waiting, look at everything again**, not only at the number. Say there are three owners. Ines removes Omar. Then it is Omar's turn, and there are still two left, so the number is fine. But Omar isn't an owner any more, and may not remove anybody.
 - **The other ways out.** Somebody deletes their account, or leaves the company. The same rule has to hold there. So it belongs in one function, or in the database.
 - **How many projects have no owner already?** One query tells you. Let it run every night from now on.
+- **A sum that doesn't fit.** Between the count and the commit there are perhaps 5 ms. If a project loses an owner twice a year, the chance that both fall into the same 5 ms is about one in three billion. And yet it happened. When a sum says "never" and a customer says "this morning", one of your numbers is wrong. Either the gap is much wider than you think: measure it, because a mail that is sent inside the transaction makes seconds out of it. Or the two didn't press by chance: they had an argument, and each went to remove the other. And what does the repair cost? One lock on one row for a few milliseconds, a few times a day. Nobody will ever wait for it. So "it is rare" is no reason to leave it.
 
 </details>
 
@@ -527,6 +528,7 @@ A cheaper repair would be to wait for five minutes instead of five seconds. But 
 <summary>Complete, if you also said...</summary>
 
 - **Why did the 100 die?** The players of 500 servers came to them, all at once. That's *too much*. So the moving needs a limit as well: so many players per second, and no server above 80%.
+- **Two sums.** Say that each server is half full. Then the players fill 300 servers. With no server above 80%, they need 300 / 0.8 = 375, so 225 of the 600 may go, and not one more. The 100 that were left got six times their own work. And the limit of 3%? It is 18 servers. If a server dies once in 200 days, three of the 600 die on an ordinary day, hours apart. Eighteen within five seconds don't happen by themselves. So the limit never stands in the way of a real death, and whatever goes beyond it is the watchman's own trouble, or a whole room. A person has to look at both.
 - **"Suspected" before "dead".** No new players go there, and those who are there may stay.
 - **The way back.** A server that answers again gets back onto the list by itself.
 - **A game that runs twice.** On the servers that were struck off, people were still playing. If their game is started again somewhere else, there are two of it. Give each start [a number that grows](/distributed-systems/consensus/locks-and-leases/#step-4-fencing-tokens), and let only the highest one save its result.
@@ -643,6 +645,7 @@ Are there cheaper ways?
 - **Two write at once**, "closed" and "open". The higher number wins, and the other one gets lost without a word. If somebody has to be told, you need "only if it's still version 7", and for that you need a leader.
 - **A write that reached only one server** and then failed is *not* "not done". It may turn up later. Send it again, with the same number, until two have it.
 - **No answer at all.** A lift that can't find out whether it may run stands still. Decide such things beforehand.
+- **The sum, and its price.** Count for each choice how many may be down. Writing to 2 and reading from 2: one may be down for both, and 2 + 2 is more than 3. Writing to 3 and reading from 1: none for writing. With five servers, it is 3 and 3, and two may be down. The price is that every question now goes to two servers. If each screen asks once a second for 90 lifts, 90 questions a second become 180. That is nothing. And where did the 20 seconds come from? From the passing on, which nobody waited for. Now the writer waits for it, so closing a lift takes as long as the second-fastest server needs.
 
 </details>
 

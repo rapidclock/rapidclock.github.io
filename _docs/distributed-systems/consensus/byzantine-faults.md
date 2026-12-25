@@ -3,7 +3,7 @@ title: "Byzantine Faults: When Nodes Lie"
 description: Agreement when some participants send wrong or contradictory messages. The generals story, why you need more than two thirds to be honest, PBFT, and how blockchains extend the idea to strangers.
 kind: concept
 level: Advanced
-time: 55 min
+time: 75 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/consensus/the-problem/

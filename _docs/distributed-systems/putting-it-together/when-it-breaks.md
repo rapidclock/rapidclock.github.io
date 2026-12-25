@@ -1,9 +1,9 @@
 ---
 title: When It Breaks
-description: "\"The shop is slow.\" How to find the one sick place among forty without guessing: a meter at every door, one number that travels along, a look at what everybody is waiting for, and first aid before the repair. With twelve recorded bad hours to solve."
+description: "\"The shop is slow.\" How to find the one sick place among forty without guessing: a meter at every door, one number that travels along, a look at what everybody is waiting for, and first aid before the repair. With thirteen recorded bad hours to solve."
 kind: concept
 level: Intermediate
-time: 240 min
+time: 265 min
 prereqs:
   - /distributed-systems/putting-it-together/choosing-the-tool/
   - /distributed-systems/operations/waiting-and-capacity/
@@ -24,7 +24,7 @@ There are three of you, and each of you has an idea. One is sure that it's the d
 
 What do you know now? Nothing. Perhaps one of the three changes has helped. Perhaps the trouble went away by itself. And whatever the servers could have told you was gone after the restart.
 
-Every system breaks one day, also a well-designed one. Then somebody has to find one sick place among forty, while the phone is ringing. Some people are remarkably good at this, and it looks as if they could guess well. But they guess *less* than others. They let the system tell them where to look. On this page you learn how, and then you practice it on twelve bad hours of a small shop.
+Every system breaks one day, also a well-designed one. Then somebody has to find one sick place among forty, while the phone is ringing. Some people are remarkably good at this, and it looks as if they could guess well. But they guess *less* than others. They let the system tell them where to look. On this page you learn how, and then you practice it on thirteen bad hours of a small shop.
 
 ## Building the idea
 
@@ -38,6 +38,8 @@ You can't stand next to a request and watch it. By the time somebody calls, it's
 | How many leave with an error? | Is anybody hurt? |
 | How long does it take? | Is anybody waiting? |
 | How full is it? | How many places are taken, out of how many? |
+
+Read the first number with care. "More come" doesn't have to mean more people. A visitor who waits too long presses reload, and a program that gets no answer asks again. So when *how many come* rises together with *how long does it take*, ask first: are these more people, or the same people again? Count the visitors, or count the requests that say "second try". If it is repeats, more machines are the wrong answer, and [Overload](/distributed-systems/operations/overload/#step-2-whoever-gets-no-answer-asks-again) is the right page.
 
 And **each door has two sides**. The bank says: "We answer within 220 milliseconds." You look at your own watch, and it says 1,390. Who is lying? Nobody. The bank starts its watch when it begins to work on your question. You start yours when you ask. In between is the way there, and perhaps a line in front of the bank's door that the bank can't see from inside.
 
@@ -56,6 +58,8 @@ There are two traps in it:
 {% include drill.html id="ds-br-ninetynine" %}
 
 The other trap is worse, because it hides. One slow answer in a hundred sounds harmless. But a page needs many answers, and it's ready when the *last* of them is there. With 10 questions for each page, *all ten* have to be quick. That happens in 0.99 × 0.99 × 0.99 and so on, ten times, and that makes 0.90. So 10 of 100 pages meet a slow one. With 100 questions, multiply a hundred times, and only 37 of 100 pages are quick. The other 63 aren't. So something that every single team calls "one percent" becomes the normal case for your customers. You have met this [on the page about overload](/distributed-systems/operations/overload/#step-10-keep-the-damage-small), and below you can watch it happen.
+
+And one more thing to read off a p99: a number that stands *exactly* at a limit. A visitor gives up after 30 seconds. If the p99 says 30,000 ms, line after line, then nobody took 30 seconds. They would have taken longer, or for ever, and the watch was stopped at the limit. So this number says how patient somebody was. It doesn't say how slow the other side is, and it can't get worse, whatever happens behind it.
 
 ### Step 3: One number that travels along
 
@@ -128,6 +132,26 @@ Then pull a handle:
 
 Why does the favorite of so many people stand last? A restart throws away what the machine could have told you. It empties the caches, so for some minutes, there is *more* to do. And if something had filled up, it will fill up again. If you have to restart, take the photo from Step 6 first.
 
+**Take it out: how does the balancer know who is sick?** It asks. Every few seconds it sends each server a small question, the **health check**, and whoever doesn't answer gets no more visitors. That catches a server that is dead. Two other kinds get through:
+
+- *One that fails quickly.* The program runs, and it answers the check. But every real page ends in an error after 3 ms. A server that is done so soon always looks free, so the balancer gives it more visitors than the others.
+- *One that is half dead.* The program runs, and it answers the check. But every real page waits two seconds for a disk that is dying. Nothing fails. The p50 of the shop doesn't move, because three servers of four are as quick as ever. Its processor has *less* to do than before.
+
+In both, the check asks for something that the sick part isn't needed for. So a green check proves little. **Compare the servers with each other**: pages, errors and times of each, side by side. The one that differs from its neighbors is your suspect, whatever its check says. Both kinds are among the bad hours below.
+
+What should a check ask, then? What every page needs *on this machine*: the program, its memory, its own disk. And nothing that all servers share. If the check asks the database, one slow database makes every server fail in the same second, and the balancer takes out all of them. [Overload](/distributed-systems/operations/overload/#step-10-keep-the-damage-small) has the last protection against that: a balancer that never takes out more than a few.
+
+**And do a sum before you take one out.** "The others have to carry its part" is a number. Three servers get 300 requests a second, and each of them is 30% busy. Take one out, and the two others get 150 each: 45%. That is fine. Now a second one looks sick. If it goes too, the last one gets all 300 and is 90% busy. Its free part shrinks from 70% to 10%, and [a line that forms there doesn't go away](/distributed-systems/operations/waiting-and-capacity/#step-2-why-is-exactly-enough-not-enough). So the first one may go, and the second one may not. A server that is slow is better than a shop that is full.
+
+<details class="check" markdown="1">
+<summary>Your turn: eight servers, each 55% busy. How many may go?</summary>
+
+The work is 8 × 55% = 4.4 servers. If nobody shall be above 80%, you need 4.4 / 0.8 = 5.5, so six. Two may go, and the six are then 73% busy. With five, it would be 88%.
+
+And during a release, one is out already. Then only one more may go. Do this sum for every group of machines before the bad day, and write the answer where the person on call finds it.
+
+</details>
+
 {% include drill.html id="ds-br-aid" %}
 
 ### Step 5: Search by halves
@@ -143,6 +167,34 @@ Now you may ask why. There are forty places at which it could be. Don't go from 
 Now look at the country. Of those who come by the card office with a Swiss card, 100% are slow. Of all the others, 0%. *This* is a trace. It tells the slow ones from the quick ones, at the same place.
 
 {% include drill.html id="ds-br-common" %}
+
+**Read a table before you search.** Each number on a screen can see some kinds of trouble and is blind to others. Here are 25 minutes of the lamp shop that you will meet below. Something began at about 13:52.
+
+```text
+time     come  errors  average    p50       p99
+13:40  23.9/s    0.0%   100 ms  16 ms    511 ms
+13:45  24.1/s    0.0%    99 ms  15 ms    514 ms
+13:50  24.1/s    0.0%   135 ms  16 ms  1,735 ms
+13:55  24.0/s    0.0%   165 ms  16 ms  2,225 ms
+14:00  23.9/s    0.0%   164 ms  16 ms  2,182 ms
+```
+
+Go through the five columns. Which of them can't see it, and why not? Roughly how many visitors are hit? And what do you ask next?
+
+<details class="check" markdown="1">
+<summary>What each column can see</summary>
+
+- **come** can't. As many come as before. That is worth something: it isn't a rush, and nobody has begun to ask again.
+- **errors** can't. Nothing fails. Slow is no error, until somebody's patience ends.
+- **p50** can't. The visitor in the middle is as quick as ever. That is worth something as well: more than half of them are untouched.
+- **average** sees that something is slower, and can't say for whom. Did everybody lose 65 ms, or did a few lose seconds?
+- **p99** sees it. At least one in a hundred now waits for more than two seconds.
+
+So between 1 and 50 of 100 are hit, and two columns together make it narrower. If each slow visitor loses about two seconds, then 65 ms more on average are 65 / 2,000, about 3 in 100. (It was 4 in 100, and they lost a second and a half.)
+
+What next? The halves from above. A few visitors are hit hard, and the others not at all: *what do the few have in common?* One page, one server, one kind of customer? Look at page by page and at server by server, and compare.
+
+</details>
 
 ### Step 6: Is it working, or is it waiting?
 
@@ -248,7 +300,7 @@ On the left are 100 answers of some service, sorted by how long they took. On th
 
 </details>
 
-### Twelve bad hours
+### Thirteen bad hours
 
 A small shop sells lamps. It has all that you know from this track:
 
@@ -276,7 +328,7 @@ servers A, B, C, D     12 workers each
 
 On a normal Tuesday, there are 24 visits a second. The p50 is about 15 milliseconds, and the p99 about half a second. The database is 30% busy, one of the 12 workers of each server has something to do, the bank answers within 0.3 seconds, and the queue is empty.
 
-But these are twelve bad Tuesdays. The shop is a program that plays one hour, from 13:20 to 14:20. It was broken in twelve different ways, and each time, all its screens were recorded. Somebody comes to you with a complaint. They tell you what they see, and sometimes they also tell you the cause, and are wrong.
+But these are thirteen bad Tuesdays. The shop is a program that plays one hour, from 13:20 to 14:20. It was broken in thirteen different ways, and each time, all its screens were recorded. Somebody comes to you with a complaint. They tell you what they see, and sometimes they also tell you the cause, and are wrong.
 
 **Before you open a screen, say what you expect to see.** If you just click on all of them, you learn little. Open as few as you can, and then name the cause. If you are wrong, you get to know what you would have seen. Take about ten minutes for each. The first four are the easiest.
 
@@ -290,7 +342,7 @@ One thing that you will notice in the pictures: a visitor gives up after 30 seco
 python3 lampshop.py surprise
 ```
 
-It breaks in one of the twelve ways, without telling you which. The numbers are the same as here, but nobody stands next to you with a hint.
+It breaks in one of the thirteen ways, without telling you which. The numbers are the same as here, but nobody stands next to you with a hint.
 
 ## Build it by hand
 

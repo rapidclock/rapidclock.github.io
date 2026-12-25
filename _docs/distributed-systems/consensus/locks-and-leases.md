@@ -3,7 +3,7 @@ title: Locks, Leases and Fencing Tokens
 description: How to make sure only one machine does a job at a time, why a lock with a timeout is not enough, and the token check that makes it safe. Also what Chubby, ZooKeeper and etcd are for.
 kind: concept
 level: Intermediate
-time: 55 min
+time: 75 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
   - /distributed-systems/concurrency/locks-and-deadlock/

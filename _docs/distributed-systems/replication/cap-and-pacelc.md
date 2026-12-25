@@ -3,7 +3,7 @@ title: CAP and PACELC
 description: During a network partition a replicated system must either refuse some requests or let its copies disagree. What the CAP theorem really says, what people wrongly think it says, and the latency trade that applies every day.
 kind: concept
 level: Intermediate
-time: 45 min
+time: 65 min
 prereqs:
   - /distributed-systems/replication/consistency-models/
 next:

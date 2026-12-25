@@ -514,7 +514,7 @@ the heading level of a case. A set may bring some things of its own:
   one. It answers a wrong choice, after the words "No. If that were the cause, "
 
 The lamp shop is a program, `assets/labs/lampshop.py`. It plays one hour and can
-be broken in twelve ways. After a change in the shop or in the texts, run
+be broken in thirteen ways. After a change in the shop or in the texts, run
 `python3 scripts/check_ds_cases.py --write`. It plays all hours again, records
 their screens, and checks that whatever a proof quotes in `backticks` really
 stands on that screen.

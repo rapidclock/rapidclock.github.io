@@ -3,7 +3,7 @@ title: Timeouts, Retries and Idempotency
 description: How to call another machine safely when you can never be sure the call arrived. Delivery guarantees, idempotency keys, backoff with jitter, and why "exactly once" is something you build at the ends.
 kind: concept
 level: Beginner
-time: 45 min
+time: 65 min
 prereqs:
   - /distributed-systems/foundations/partial-failure/
 next:

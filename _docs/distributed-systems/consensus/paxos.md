@@ -3,7 +3,7 @@ title: "Paxos: Agreeing on One Value"
 description: Derive Paxos by fixing a voting scheme three times. Each broken version produces two winners in a run you can trace by hand, and each fix becomes one rule of the algorithm. Then build it and break it the same three ways.
 kind: concept
 level: Advanced
-time: 60 min
+time: 80 min
 prereqs:
   - /distributed-systems/consensus/the-problem/
 next:

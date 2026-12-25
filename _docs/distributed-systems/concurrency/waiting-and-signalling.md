@@ -3,7 +3,7 @@ title: "Waiting for a Condition: Semaphores and Condition Variables"
 description: A lock keeps threads out. Sometimes a thread needs to wait until something becomes true. Bounded buffers, condition variables, why the wait goes in a loop, lost wake-ups, semaphores and backpressure.
 kind: concept
 level: Intermediate
-time: 40 min
+time: 60 min
 prereqs:
   - /distributed-systems/concurrency/locks-and-deadlock/
 next:

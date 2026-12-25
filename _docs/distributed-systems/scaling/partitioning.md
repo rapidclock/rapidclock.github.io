@@ -3,7 +3,7 @@ title: "Partitioning: Splitting Data Across Machines"
 description: When the data or the write load outgrows one machine, split it. Range and hash partitioning, why hash-mod-N is a trap, hot keys, routing, and what gets harder once data is split.
 kind: concept
 level: Intermediate
-time: 65 min
+time: 85 min
 prereqs:
   - /distributed-systems/replication/leader-follower/
 next:

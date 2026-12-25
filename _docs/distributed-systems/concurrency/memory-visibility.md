@@ -3,7 +3,7 @@ title: "Memory Models: What Another Thread Can See"
 description: Why a value written by one thread may not be visible to another, even after the write has finished. Store buffers, compiler reordering, sequential consistency, happens-before, and what a language's memory model promises.
 kind: concept
 level: Advanced
-time: 45 min
+time: 65 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/concurrency/locks-and-deadlock/

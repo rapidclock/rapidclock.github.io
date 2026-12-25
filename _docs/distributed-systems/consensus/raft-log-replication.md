@@ -3,7 +3,7 @@ title: "Raft: Replicating the Log Safely"
 description: The second half of Raft. How a leader copies its log to followers, repairs logs that have diverged, decides when an entry is committed, and why a newly elected leader can never lose committed data.
 kind: concept
 level: Advanced
-time: 60 min
+time: 80 min
 prereqs:
   - /distributed-systems/consensus/raft-leader-election/
 next:

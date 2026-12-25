@@ -3,7 +3,7 @@ title: Durable Execution
 description: Write something that takes ten days as an ordinary function of seven lines, and let it survive every crash, restart and new version in between. How such an engine works, what it asks of your code, and when it is worth it.
 kind: concept
 level: Intermediate
-time: 95 min
+time: 115 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/transactions/sagas/

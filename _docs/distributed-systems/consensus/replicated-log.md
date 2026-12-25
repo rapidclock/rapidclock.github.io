@@ -3,7 +3,7 @@ title: From One Value to a Replicated Log
 description: Turn single-value consensus into a fault-tolerant database by agreeing on a sequence of commands. State machine replication, Multi-Paxos with a stable leader, and what the papers leave for engineers to work out.
 kind: concept
 level: Advanced
-time: 50 min
+time: 70 min
 prereqs:
   - /distributed-systems/consensus/paxos/
 next:

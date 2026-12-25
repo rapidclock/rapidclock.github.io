@@ -3,7 +3,7 @@ title: Sagas and the Outbox Pattern
 description: How to bring an order through several services that belong to different people. A chain of small steps, each with a way back, that survives lost answers and power cuts, and a reliable way to save something and tell others about it.
 kind: concept
 level: Intermediate
-time: 65 min
+time: 85 min
 prereqs:
   - /distributed-systems/transactions/two-phase-commit/
   - /distributed-systems/foundations/retries-and-idempotency/

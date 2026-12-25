@@ -3,7 +3,7 @@ title: MapReduce to Stream Processing
 description: How to compute over more data than one machine can hold, on machines that fail mid-job. The MapReduce idea, what replaced it, and the three concepts stream processing adds, namely event time, windows and watermarks.
 kind: concept
 level: Intermediate
-time: 60 min
+time: 80 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/scaling/the-log/

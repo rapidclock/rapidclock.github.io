@@ -3,7 +3,7 @@ title: Choosing the Tool
 description: "Nobody at work tells you which page of the course their problem belongs to. A way from a complaint to the right tool in four steps: tell the story, take one thing away, climb a ladder, attack your own repair. Then ten messages to try it on, and six proposals that sound good and are wrong."
 kind: list
 level: Intermediate
-time: 150 min
+time: 155 min
 prereqs:
   - /distributed-systems/transactions/isolation/
   - /distributed-systems/transactions/sagas/
@@ -78,6 +78,7 @@ That is what all of these tools are for. Each of them makes one of the four kind
 
 Two things to be careful about:
 
+- **A change is a break, too.** In the second world, nothing stops in the middle. Read that widely: no program stops, *and no change is ever on its way*. A new version, a new format and a new meaning reach everybody in the same moment. In the real world they don't, and for a while there are old and new programs side by side. That is half done as well, and it has rules of its own: [Changing a Running System](/distributed-systems/operations/changing-a-running-system/).
 - **Rarer isn't gone.** With a tenth of the customers, two of them will hardly ever want the last hat in the same second. But it can still happen. *Gone* means that it can't happen any more.
 - **It may be two.** If two of the worlds help, you have two ladders, and often only one of them has a rung for you. Ask this to choose: *is something left behind, or does something only run out?* If wrong data is still there when the rush is over, begin with that. If everything is right again as soon as it is quiet, then it is only *too much*, and the other ladder has nothing for you.
 
@@ -142,6 +143,8 @@ All this is about several servers. If everything really happens in the memory of
 
 Take your list of steps, and pull the plug between every two of them. What is left lying around? Does anybody ever find it? And if you got no answer: has it been done or not?
 
+One question comes before the ladder: **was the step finished when you said that it was?** "The power went, and three orders that we had confirmed are gone" is half done, too. The half that is missing is the way to the disk, or to a second machine. No rung below repairs that, because every rung takes a step that has said "done" to be safe. So first read what your "saved" promises: the table in [what "saved" really means](/distributed-systems/consensus/raft-log-replication/#at-work-what-saved-really-means) has it for files, databases and queues, and for each of them the disaster that it survives.
+
 1. **Both halves are in the same database.** Put them into [one transaction](/distributed-systems/transactions/isolation/#step-2-all-or-nothing-even-if-the-power-fails). *It costs nothing.* This rung is skipped surprisingly often, by people who look for something more interesting.
 2. **You have asked, and there is no answer.** Ask again with [the same key](/distributed-systems/foundations/retries-and-idempotency/#step-3-for-everything-else-a-key). The other side keeps the key together with the work, and does nothing the second time. If it doesn't know keys, first ask what has been done: "Is there a payment for order 17?" But wait a little before you ask, because your first try [may still be on its way](/distributed-systems/transactions/sagas/). *You need a key that is chosen before the first try, and is still there after a crash.*
 3. **One of the halves harms nobody.** A picture without a row takes up a little space. A row without a picture is an error on the page. So do the harmless half first, and last of all the step that everybody sees. A whole [table is changed](/distributed-systems/frontier/object-storage/#step-4-which-files-count) that way. *Now and then, somebody has to sweep up what was left over, and must not sweep away what is still being written.*
@@ -173,7 +176,7 @@ And if it has happened already? The line was cut, both offices have changed the 
 
 1. **Do less.** Look at the thing that is asked for most. Does it ask the database 51 times where once would do? Does it look through a million rows because an index is missing? *It costs an afternoon.* No other rung brings so much for so little.
 2. **Many want the same answer.** Then make it once and keep it: [a cache](/distributed-systems/scaling/caches/). *Now you have old news. And you have a bad day coming, on which the cache is empty.*
-3. **Nobody waits for the result.** Write down what is to be done, and let workers do it when there is time: [a work queue](/distributed-systems/scaling/work-queues/). *It comes later, and sometimes twice. And somebody has to watch how old the oldest job is.*
+3. **Nobody waits for the result.** Write down what is to be done, and let workers do it when there is time: [a work queue](/distributed-systems/scaling/work-queues/). *It comes later, and sometimes twice. And somebody has to watch how old the oldest job is.* If the trouble is one big job behind which everybody waits, a queue alone only moves the waiting: the small jobs now stand in the queue behind the big one. Then [give the big ones a lane of their own, and cut them into pieces](/distributed-systems/operations/waiting-and-capacity/#step-4-chance-makes-the-line).
 4. **More come than you can ever serve.** [Say no early](/distributed-systems/operations/overload/#step-4-a-line-with-a-limit), and choose to whom. *Some people get a no. Without this rung, all of them do, only later.*
 5. **Somebody else is slow, and your workers stand there and wait.** Give each question a time limit, and let only a few wait [at the same time](/distributed-systems/operations/overload/#step-8-one-slow-neighbor). *While it lasts, a part of the page is missing.*
 6. **There is too much reading for one machine.** Add copies for reading. *They are a little behind, so you have old news.*
@@ -196,7 +199,7 @@ You have a repair, and it feels right. Give it ten minutes, and try to break it.
 
 Usually one of the five finds something. That isn't a bad sign, it's what the ten minutes are for.
 
-You know these questions. They are the third look from [Carrying It Through](/distributed-systems/foundations/carrying-it-through/), "what happens to it at work?", and you have used them in one case of every stage since. The other two looks belong here as well. A repair that has survived your attack still has to get into a system that is running: **what is here already**, which means the damage that is done and everything that you can't change, and **how do I get there**, step by step, with a way back. On this page the ten messages end with the choice, so that you can practise choosing. In the [Field Test](/distributed-systems/putting-it-together/field-test/), you go all the way.
+You know the first four. They are the attacks in the third look from [Carrying It Through](/distributed-systems/foundations/carrying-it-through/), "what happens to it at work?", and you have used them in one case of every stage since. That look ends with two more questions. *Which number decides?* is the fifth one here, done as a sum. And *what does it lean on?* belongs to every repair: finish the sentence "this works as long as ...", and ask whether it is still true on a bad day. The other two looks belong here as well. A repair that has survived your attack still has to get into a system that is running: **what is here already**, which means the damage that is done and everything that you can't change, and **how do I get there**, step by step, with a way back. On this page the ten messages end with the choice, so that you can practise choosing. In the [Field Test](/distributed-systems/putting-it-together/field-test/), you go all the way.
 
 ## One message, from beginning to end
 

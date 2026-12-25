@@ -3,7 +3,7 @@ title: Hybrid Clocks and TrueTime
 description: Two ways to get timestamps that are close to real time and still safe to order by. Hybrid logical clocks patch a physical clock with a counter, and TrueTime waits out its own uncertainty.
 kind: concept
 level: Advanced
-time: 45 min
+time: 65 min
 as_of: 2026-12
 prereqs:
   - /distributed-systems/time/lamport-clocks/
