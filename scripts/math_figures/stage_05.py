@@ -1561,3 +1561,204 @@ def _():
         f.rect(x + i * w, y2, w - 2, w - 2, "done", "done", 1)
     f.brace(single, single + 4 * w - 2, y2 + w + 4, "4 single", "done", True, 12.5)
     return f
+
+
+# ---------------------------------------------------------------- lesson 5.8
+
+
+@figure("bin-square")
+def _():
+    f = Fig(660, 262, "A square with side a plus b, cut by one vertical and one horizontal line into four parts: a large square a times a, two rectangles a times b, and a small square b times b. Beside it stands the equation: a plus b, squared, equals a squared plus 2ab plus b squared. The two rectangles are the part that a squared plus b squared leaves out.")
+    x0, y0, a, b = 60, 28, 150, 50
+    f.rect(x0, y0, a, a, "path", "path", 1.4)
+    f.rect(x0 + a, y0, b, a, "compare", "compare", 1.4)
+    f.rect(x0, y0 + a, a, b, "compare", "compare", 1.4)
+    f.rect(x0 + a, y0 + a, b, b, "active", "active", 1.4)
+    f.text(x0 + a / 2, y0 + a / 2, "a²", "ink", 20, bold=True)
+    f.text(x0 + a + b / 2, y0 + a / 2, "ab", "ink", 16, bold=True)
+    f.text(x0 + a / 2, y0 + a + b / 2, "ab", "ink", 16, bold=True)
+    f.text(x0 + a + b / 2, y0 + a + b / 2, "b²", "ink", 15, bold=True)
+    f.text(x0 + a / 2, y0 + a + b + 18, "a", "ink", 15)
+    f.text(x0 + a + b / 2, y0 + a + b + 18, "b", "ink", 15)
+    f.text(x0 - 16, y0 + a / 2, "a", "ink", 15)
+    f.text(x0 - 16, y0 + a + b / 2, "b", "ink", 15)
+    f.text(470, 86, "(a + b)² = a² + 2ab + b²", "ink", 19, bold=True)
+    f.text(470, 132, "the two rectangles are what", "compare", 13.5)
+    f.text(470, 151, "a² + b² leaves out", "compare", 13.5)
+    return f
+
+
+def _box(f, x, y, w, h, d, colour):
+    """A block seen from the front, a little from above and from the right."""
+    dx, dy = d * 0.62, -d * 0.42
+    f.poly([(x, y), (x + dx, y + dy), (x + w + dx, y + dy), (x + w, y)], colour, colour, 1.3, closed=True)
+    f.poly([(x + w, y), (x + w + dx, y + dy), (x + w + dx, y + h + dy), (x + w, y + h)], colour, colour, 1.3, closed=True)
+    f.rect(x, y, w, h, colour, colour, 1.3)
+
+
+@figure("bin-cube")
+def _():
+    f = Fig(660, 262, "The parts of a cube with side a plus b, laid out in a row. One large cube with sides a, a, a. Three flat slabs with sides a, a, b, which lie on three faces of the large cube. Three thin rods with sides a, b, b, which lie along three of its edges. One small cube with sides b, b, b, which fills the corner. For the tank with a = 2 and b = 0.2 the parts hold 8, then 3 times 0.8, then 3 times 0.08, then 0.008 cubic metres, which is 10.648 in all.")
+    a, b = 84, 14
+    y = 78
+    _box(f, 36, y, a, a, a, "path")
+    f.text(36 + a / 2, y + a / 2, "a³", "ink", 19, bold=True)
+    f.text(182, y + a / 2, "+", "ink", 20)
+    for i in range(3):
+        _box(f, 206 + i * 22, y, b, a, a, "compare")
+    f.text(350, y + a / 2, "+", "ink", 20)
+    for i in range(3):
+        _box(f, 374 + i * 26, y + a - b, b, b, a, "active")
+    f.text(512, y + a / 2, "+", "ink", 20)
+    _box(f, 548, y + a - b, b, b, b, "done")
+    labels = [(92, "1 cube", "a · a · a", "8"), (262, "3 slabs", "a · a · b", "3 · 0.8 = 2.4"), (432, "3 rods", "a · b · b", "3 · 0.08 = 0.24"), (560, "1 corner", "b · b · b", "0.008")]
+    for x, name, sides, tank in labels:
+        f.text(x, y + a + 26, name, "ink", 13.5, bold=True)
+        f.text(x, y + a + 46, sides, "muted", 13)
+        f.text(x, y + a + 70, tank, "ink", 13)
+    f.text(22, y + a + 70, "tank:", "muted", 12.5, "start")
+    f.text(330, 22, "(a + b)³ = a³ + 3a²b + 3ab² + b³", "ink", 17, bold=True)
+    return f
+
+
+@figure("bin-pick")
+def _():
+    import itertools
+
+    f = Fig(660, 290, "Three brackets, each holding a plus b, are multiplied out by taking one letter from each bracket. The eight ways are sorted by their number of b. No b: aaa. One b: aab, aba, baa. Two b: abb, bab, bba. Three b: bbb. Under the four groups stand the terms they give: a cubed once, a squared b three times, a b squared three times, and b cubed once.")
+    f.text(330, 26, "(a + b) · (a + b) · (a + b)", "ink", 19, bold=True)
+    f.text(330, 52, "take one letter from each bracket: 2 · 2 · 2 = 8 products", "muted", 13)
+    words = ["".join(w) for w in itertools.product("ab", repeat=3)]
+    x0, dx, y0, dy = 96, 156, 100, 26
+    terms = ["a³", "3 a²b", "3 ab²", "b³"]
+    heads = ["no b", "one b", "two b", "three b"]
+    for k in range(4):
+        col = [w for w in words if w.count("b") == k]
+        x = x0 + k * dx
+        f.text(x, 80, heads[k], "path", 13, bold=True)
+        f.rect(x - 50, 92, 100, 3 * dy + 12, "muted", None, 1, r=8)
+        for i, w in enumerate(col):
+            for j, ch in enumerate(w):
+                f.text(x - 16 + j * 16, y0 + 12 + i * dy, ch, "compare" if ch == "b" else "ink", 16, bold=ch == "b", mono=True)
+        f.line(x, 92 + 3 * dy + 18, x, 92 + 3 * dy + 40, "muted", 1.2, arrow=True)
+        f.text(x, 92 + 3 * dy + 62, terms[k], "active", 19, bold=True)
+        if k < 3:
+            f.text(x + dx / 2, 92 + 3 * dy + 62, "+", "ink", 17)
+    f.text(330, 272, "the number in front counts the ways to choose the brackets that give b", "ink", 13)
+    return f
+
+
+@figure("bin-pascal")
+def _():
+    f = Fig(660, 368, "Pascal's triangle, rows 0 to 8. Row 0 is 1. Row 1 is 1, 1. Row 2 is 1, 2, 1. Row 3 is 1, 3, 3, 1. Row 4 is 1, 4, 6, 4, 1. Row 5 is 1, 5, 10, 10, 5, 1. Row 6 is 1, 6, 15, 20, 15, 6, 1. Row 7 is 1, 7, 21, 35, 35, 21, 7, 1. Row 8 is 1, 8, 28, 56, 70, 56, 28, 8, 1. Every number inside is the sum of the two numbers above it: the 15 in row 6 is marked as 5 plus 10 from row 5. To the right of each row stands its sum: 1, 2, 4, 8, 16, 32, 64, 128, 256.")
+    cx, y0, dx, dy = 300, 34, 52, 36
+    pos = lambda n, k: (cx + (k - n / 2) * dx, y0 + n * dy)
+    f.text(48, 12, "row", "muted", 12)
+    f.text(606, 12, "sum", "muted", 12)
+    for r in range(9):
+        f.text(48, y0 + r * dy + 1, "n = " + str(r), "muted", 12.5)
+        f.text(606, y0 + r * dy + 1, str(2**r), "path", 13.5, bold=True)
+        for k in range(r + 1):
+            x, y = pos(r, k)
+            mark = (r, k) in [(5, 1), (5, 2), (6, 2)]
+            if mark:
+                f.circle(x, y, 13, "active", "active", 1.4)
+            f.text(x, y + 1, str(math.comb(r, k)), "ink", 15, bold=mark or k in (0, r))
+    for k in (1, 2):
+        x1, y1 = pos(5, k)
+        x2, y2 = pos(6, 2)
+        ux, uy = (x2 - x1) / math.hypot(x2 - x1, y2 - y1), (y2 - y1) / math.hypot(x2 - x1, y2 - y1)
+        f.line(x1 + 14 * ux, y1 + 14 * uy, x2 - 15 * ux, y2 - 15 * uy, "active", 1.6, arrow=True)
+    f.text(330, y0 + 8 * dy + 34, "each number is the sum of the two above it:  5 + 10 = 15", "active", 13.5, bold=True)
+    return f
+
+
+@figure("bin-terms")
+def _():
+    f = Fig(660, 232, "A bar that shows 1.05 to the power 12, which is about 1.796, as a sum of parts. The first part, of length 1, is the money paid in. The second, of length 0.6, is twelve times 5 percent: one year's interest, twelve times. The third, of length 0.165, is interest on interest, one share for each of the 66 pairs of years. The fourth, of length 0.0275, belongs to the 220 triples of years. The rest is a sliver of 0.0034. Below the bar stand the running totals 1, 1.6, 1.765, 1.7925 and 1.796.")
+    x0, y0, u, h = 40, 104, 318, 44
+    parts = [(1, "path", "1"), (0.6, "compare", "12 · 0.05"), (0.165, "active", ""), (0.0275, "done", ""), (0.0034, "warn", "")]
+    x = x0
+    edges = [x0]
+    for size, colour, label in parts:
+        w = size * u
+        f.rect(x, y0, w, h, colour, colour, 1.3)
+        if label:
+            f.text(x + w / 2, y0 + h / 2 + 1, label, "ink", 13.5, bold=True)
+        x += w
+        edges.append(x)
+    f.text(x0 + u / 2, y0 - 34, "the money paid in", "path", 13)
+    f.text(edges[1] + 0.3 * u, y0 - 52, "interest, year by year:", "compare", 13)
+    f.text(edges[1] + 0.3 * u, y0 - 34, "12 years, 0.05 each", "compare", 13)
+    f.line(edges[1] + 0.3 * u, y0 - 24, edges[1] + 0.3 * u, y0 - 4, "compare", 1.2, arrow=True)
+    f.line(x0 + u / 2, y0 - 24, x0 + u / 2, y0 - 4, "path", 1.2, arrow=True)
+    mid = (edges[2] + edges[3]) / 2
+    f.text(646, y0 - 88, "interest on interest:", "active", 13, "end")
+    f.text(646, y0 - 70, "66 pairs of years, 0.05² each", "active", 13, "end")
+    f.line(mid, y0 - 60, mid, y0 - 4, "active", 1.2, arrow=True)
+    f.text(646, y0 + h + 44, "220 triples of years, 0.05³ each,", "done", 12.5, "end")
+    f.text(646, y0 + h + 61, "and a sliver for the rest", "done", 12.5, "end")
+    f.line(edges[4] - 4, y0 + h + 30, edges[4] - 4, y0 + h + 4, "done", 1.2, arrow=True)
+    for e, total in zip(edges[:3], ["0", "1", "1.6"]):
+        f.line(e, y0 + h, e, y0 + h + 8, "muted", 1)
+        f.text(e, y0 + h + 22, total, "muted", 12.5)
+    f.text(edges[5] + 4, y0 + h / 2 + 1, "1.796", "ink", 13.5, "start", bold=True)
+    return f
+
+
+@figure("bin-shortcut")
+def _():
+    f = Fig(660, 330, "Three curves for the twelfth power of 1 plus x, with x from 0 to 0.1. The exact curve bends upward and reaches 3.14 at x = 0.1. The straight line 1 plus 12x stays below it and reaches only 2.2. The curve with one more term, 1 plus 12x plus 66 x squared, lies between the two and reaches 2.86. Near x = 0 the three cannot be told apart. At x = 0.05 they read 1.6, 1.765 and 1.796.")
+    ax = Axes(f, (70, 24, 420, 262), (0, 0.1), (1, 3.2), grid=(0.02, 0.5), ticks=(0.02, 0.5), xname="x", yname="")
+    ax.plot(lambda x: (1 + x) ** 12, "ink", 2.8)
+    ax.plot(lambda x: 1 + 12 * x, "path", 2.2, dash=True)
+    ax.plot(lambda x: 1 + 12 * x + 66 * x * x, "compare", 2.2, dash=True)
+    ax.seg(0.05, 1, 0.05, 1.796, "muted", 1, dash=True)
+    ax.dot(0.05, 1.6, "path")
+    ax.dot(0.05, 1.765, "compare")
+    ax.dot(0.05, 1.796, "ink")
+    f.text(506, ax.Y(3.14) + 4, "(1 + x)¹²", "ink", 14, "start", bold=True)
+    f.text(506, ax.Y(2.86) + 6, "1 + 12x + 66x²", "compare", 13.5, "start", bold=True)
+    f.text(506, ax.Y(2.2) + 4, "1 + 12x", "path", 13.5, "start", bold=True)
+    f.text(506, ax.Y(1.45), "at x = 0.05:", "muted", 12.5, "start")
+    f.text(506, ax.Y(1.45) + 18, "1.6,  1.765,  1.796", "muted", 12.5, "start")
+    return f
+
+
+def _bars(f, x0, y0, values, top, height, width, colour, title, note):
+    f.text(x0 + len(values) * width / 2, y0 - height - 54, title, "ink", 13.5, bold=True)
+    f.text(x0 + len(values) * width / 2, y0 - height - 35, note, colour, 12.5)
+    f.line(x0 - 6, y0, x0 + len(values) * width + 2, y0, "muted", 1.2)
+    for k, v in enumerate(values):
+        h = max(v / top * height, 1.5)
+        f.rect(x0 + k * width + 5, y0 - h, width - 10, h, colour, colour, 1.3)
+        f.text(x0 + k * width + width / 2, y0 - h - 9, f"{v:.3g}" if v >= 0.01 else "", "ink", 11.5)
+        f.text(x0 + k * width + width / 2, y0 + 15, str(k), "muted", 12)
+    f.text(x0 + len(values) * width / 2, y0 + 34, "term number k", "muted", 12)
+
+
+@figure("bin-traffic")
+def _():
+    f = Fig(660, 306, "Two bar charts of the first eight terms of a binomial expansion. Left, 1.05 to the power 12, where n times x is 0.6: the terms are 1, 0.6, 0.165, 0.0275 and then too small to see. They shrink from the start. Right, 1.03 to the power 60, where n times x is 1.8: the terms are 1, 1.8, 1.59, 0.924, 0.395, 0.133, 0.0365 and 0.0085. The second and third terms are larger than the first, and the terms shrink only later.")
+    left = [math.comb(12, k) * 0.05**k for k in range(8)]
+    right = [math.comb(60, k) * 0.03**k for k in range(8)]
+    _bars(f, 40, 252, left, 1.8, 150, 34, "path", "1.05¹²:  n · x = 0.6", "the terms shrink from the start")
+    _bars(f, 356, 252, right, 1.8, 150, 34, "warn", "1.03⁶⁰:  n · x = 1.8", "the terms grow before they shrink")
+    return f
+
+
+@figure("bin-heads")
+def _():
+    f = Fig(660, 290, "A bar chart of row 10 of Pascal's triangle: the number of sequences of ten coin flips with k heads, for k from 0 to 10. The bars have the heights 1, 10, 45, 120, 210, 252, 210, 120, 45, 10 and 1. The chart is symmetric, highest in the middle at 5 heads, and very low at both ends. All bars together are the 1,024 sequences.")
+    row = [math.comb(10, k) for k in range(11)]
+    x0, y0, w, top = 68, 236, 48, 170
+    f.line(x0 - 8, y0, x0 + 11 * w + 4, y0, "muted", 1.2)
+    for k, v in enumerate(row):
+        h = max(v / 252 * top, 1.5)
+        mid = 4 <= k <= 6
+        f.rect(x0 + k * w + 6, y0 - h, w - 12, h, "active" if mid else "path", "active" if mid else "path", 1.3)
+        f.text(x0 + k * w + w / 2, y0 - h - 9, str(v), "ink", 12.5, bold=mid)
+        f.text(x0 + k * w + w / 2, y0 + 16, str(k), "muted", 12.5)
+    f.text(x0 + 5.5 * w, y0 + 38, "number of heads k in 10 flips", "muted", 12.5)
+    f.text(x0 + 5.5 * w, 22, "sequences of 10 flips with k heads: 1,024 in all", "ink", 13.5, bold=True)
+    return f

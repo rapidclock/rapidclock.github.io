@@ -625,3 +625,115 @@ def _(a):
     logs = [math.log10(fact(64)), math.log10(fact(32)), math.log10(fact(8)), math.log10(2)]
     a("paper", 30 * 30 == 900 and 3 * 40 == 120 and 120 - 6 == 114 and rounds_to(1e114 / year / 1e106, "3") and 1e114 / year / 1e90 > 1e16 and all(rounds_to(v, s) for v, s in zip(logs, ("89.10", "35.42", "4.61", "0.30"))) and close(89.10 - 35.42 - 2 * 4.61 - 6 * 0.30, 42.66) and rounds_to(math.log10(pos), "42.67") and rounds_to(pos / 1e42, "4.6") and rounds_to(10**0.66, "4.6") and 32 + 8 + 8 + 12 + 4 == 64 and sig(4.8e44 / pos, 1) == 100 and 2**3 == 8 < 13 <= 2**4 == 16 and 64 * 4 == 256 and rounds_to(64 * math.log2(13), "236.8") and 1e9 * 1e-6 == 1000 == 16 * 60 + 40 and sig(13.8e9, 2) == 1.4e10, says="42.66")
     a("program", (len(cones), 60, 10, len(cups)) == (125, 60, 10, 35) == (5**3, fact(5) // fact(2), C(5, 3), C(7, 3)) and ["".join(c) for c in it.product("257", repeat=4) if set(c) == set("257")][:5] == ["2257", "2275", "2527", "2557", "2572"] and sum(C(10, w) * fits[w - 1] for w in (1, 2, 3, 4)) == 10000, says="(125, 60, 10, 35) (125, 60, 10, 35)")
+
+
+def _mul(p, q):
+    """The product of two polynomials, each given as {power: coefficient}."""
+    out = {}
+    for i, x in p.items():
+        for j, y in q.items():
+            out[i + j] = out.get(i + j, 0) + x * y
+    return {k: v for k, v in out.items() if v != 0}
+
+
+def _power(p, n):
+    """The nth power of a polynomial, by multiplying out n brackets."""
+    out = {0: 1}
+    for _ in range(n):
+        out = _mul(out, p)
+    return out
+
+
+def _newton(m, count):
+    """Newton's rule: each coefficient of (1 + x)^m from the one before."""
+    out, c = [], F(1)
+    for k in range(count):
+        out.append(c)
+        c = c * (m - k) / (k + 1)
+    return out
+
+
+def _at(p, x):
+    return sum(c * x**k for k, c in p.items())
+
+
+@page(S + "binomial-theorem/")
+def _(a):
+    import itertools as it
+
+    C, fact, ln = math.comb, math.factorial, math.log
+    row = lambda n: [C(n, k) for k in range(n + 1)]
+    terms = lambda n, x, count: [C(n, k) * x**k for k in range(count)]
+    # the opening and the steps
+    a("tank", close(2.2**3, 10.648) and close(8 * 1.1, 8.8) and close(8 * 1.3, 10.4) and rounds_to((10.648 - 10.4) * 1000, "248") and rounds_to(10.648 / 8 * 100 - 100, "33.1") and close(1.1**2, 1.21) and close(1.1**3, 1.331) and close(1.1**4, 1.4641) and rounds_to(1.05**12 * 100 - 100, "79.6"), says="2.2^3 = 10.648")
+    words = ["".join(w) for w in it.product("ab", repeat=3)]
+    a("cube", len(words) == 8 and [sum(1 for w in words if w.count("b") == k) for k in range(4)] == [1, 3, 3, 1] and close(3 * 4 * 0.2, 2.4) and close(3 * 2 * 0.04, 0.24) and close(0.2**3, 0.008) and close(8 + 2.4 + 0.24 + 0.008, 10.648) and close(0.24 + 0.008, 0.248) and close(1 + 0.3 + 0.03 + 0.001, 1.331), says="8 + 2.4 + 0.24 + 0.008 = 10.648")
+    counted = all([sum(1 for w in it.product("ab", repeat=n) if w.count("b") == k) for k in range(n + 1)] == row(n) for n in range(1, 11))
+    a("pick", counted and words == ["aaa", "aab", "aba", "abb", "baa", "bab", "bba", "bbb"] and row(4) == [1, 4, 6, 4, 1] and close(1 + 0.4 + 0.06 + 0.004 + 0.0001, 1.4641), says="1 + 0.4 + 0.06 + 0.004 + 0.0001 = 1.4641")
+    multiplied = all(_power({1: 1, 0: 1}, n) == {k: C(n, k) for k in range(n + 1)} for n in range(13))
+    a("theorem", multiplied and row(5) == [1, 5, 10, 10, 5, 1] and sum(row(5)) == 32 == 2**5 and 5 * 4 // 2 == 10 and close(1 + 0.5 + 0.1 + 0.01 + 0.0005 + 0.00001, 1.61051) and close(1.1**5, 1.61051), says="1 + 5 + 10 + 10 + 5 + 1 = 32 = 2^5")
+    rows = [[1]]
+    for _i in range(12):
+        last = rows[-1]
+        rows.append([1] + [last[i] + last[i + 1] for i in range(len(last) - 1)] + [1])
+    a("pascal", all(rows[n] == row(n) and sum(rows[n]) == 2**n for n in range(13)) and rows[5][1] + rows[5][2] == 15 == rows[6][2] and rows[5][2] == 10 and [rows[n][2] for n in range(2, 8)] == [1, 3, 6, 10, 15, 21] and C(60, 2) == 1770 == 60 * 59 // 2, says="\\tfrac{60 \\cdot 59}{2} = 1770")
+    p4 = _power({1: 2, 0: -3}, 4)
+    a("brackets", p4 == {4: 16, 3: -96, 2: 216, 1: -216, 0: 81} and 4 * 8 * (-3) == -96 and _at(p4, 1) == 1 == 16 - 96 + 216 - 216 + 81 and _at(p4, 2) == 1 == 256 - 768 + 864 - 432 + 81 and _power({1: 2, 0: -3}, 5)[3] == 720 == 10 * 8 * 9, says="16x^4 - 96x^3 + 216x^2 - 216x + 81")
+    fund = terms(12, 0.05, 13)
+    a("fund", row(12)[:5] == [1, 12, 66, 220, 495] and close(fund[1], 0.6) and close(fund[2], 0.165) and close(fund[3], 0.0275) and rounds_to(fund[4], "0.0031") and rounds_to(sum(fund[:5]), "1.7956") and len(fund) - 5 == 8 and sum(fund[5:]) < 0.0003 and rounds_to(1.05**12, "1.79586") and close(sum(fund), 1.05**12), says="1 + 0.6 + 0.165 + 0.0275 + 0.0031")
+    table = [(5, 0.01, "0.05", "1.05", "1.0510", "1.05101"), (25, 0.002, "0.05", "1.05", "1.0512", "1.05122"), (10, 0.01, "0.1", "1.1", "1.1045", "1.10462"), (12, 0.05, "0.6", "1.6", "1.765", "1.79586"), (30, 0.05, "1.5", "2.5", "3.5875", "4.32194")]
+    for n, x, nx, two, three, true in table:
+        line = f"| {n} | {x} | {nx} | {two} | {three} | {true} |"
+        a(f"table {n}", close(n * x, float(nx)) and close(1 + n * x, float(two)) and rounds_to(1 + n * x + C(n, 2) * x * x, three) and rounds_to((1 + x) ** n, true), says=line)
+    off = [(1 + x) ** n - (1 + n * x) for n, x, *_ in table]
+    a("shortcut", rounds_to(off[0], "0.001") and rounds_to(off[1], "0.001") and rounds_to(off[2], "0.005") and rounds_to(off[3], "0.2") and C(10, 2) == 45 and close(1 - 0.1 + 45 * 0.0001, 0.9045) and rounds_to(0.99**10, "0.90438") and all(C(n, 2) * x * x < (n * x) ** 2 / 2 for n, x, *_ in table), says="1 - 0.1 + 45\\,(0.0001) = 0.9045")
+    even = lambda n: sum(1 for w in it.product("01", repeat=n) if w.count("1") % 2 == 0)
+    a("identities", all(sum(row(n)) == 2**n and sum((-1) ** k * C(n, k) for k in range(n + 1)) == 0 and sum(C(n, k) * 2**k for k in range(n + 1)) == 3**n for n in range(1, 30)) and 1 - 6 + 15 - 20 + 15 - 6 + 1 == 0 and 1 + 4 * 2 + 6 * 4 + 4 * 8 + 16 == 81 == 3**4 and all(even(n) * 2 == 2**n for n in range(1, 11)) and 2**10 == 1024 and C(10, 5) == 252 and rounds_to(252 / 1024 * 100, "24.6"), says="1 - 6 + 15 - 20 + 15 - 6 + 1 = 0")
+    run = [1]
+    for k in range(10):
+        run.append(run[-1] * (10 - k) // (k + 1))
+    a("ratio", run == row(10) and run[:7] == [1, 10, 45, 120, 210, 252, 210] and all(F(C(n, k + 1), C(n, k)) == F(n - k, k + 1) for n in range(1, 30) for k in range(n)), says="\\xrightarrow{\\times \\frac{6}{5}}\\; 252")
+    bound = lambda nx, k: nx**k / fact(k)
+    a("bounds", all(C(n, k) * x**k <= (n * x) ** k / fact(k) + 1e-15 for n in (5, 12, 60) for x in (0.01, 0.05, 0.3) for k in range(n + 1)) and close(bound(0.1, 1), 0.1) and close(bound(0.1, 2), 0.005) and rounds_to(bound(0.1, 3), "0.00017") and [bound(2, 1), bound(2, 2)] == [2, 2] and rounds_to(bound(2, 3), "1.33") and rounds_to(bound(2, 4), "0.67"), says="0.00017")
+    # worked examples
+    pipe = [C(4, k) * (-0.03) ** k for k in range(5)]
+    sums = [sum(pipe[:i]) for i in (2, 3, 4)]
+    root = math.sqrt(math.sqrt(0.5))
+    a("E1", close(pipe[1], -0.12) and close(pipe[2], 0.0054) and close(pipe[3], -0.000108) and close(pipe[4], 0.00000081) and close(sum(pipe), 0.88529281) and close(0.97**4, 0.88529281) and rounds_to(100 - 88.529281, "11.47") and close(0.12**2 / 2, 0.0072) and rounds_to(0.97**4 - 0.88, "0.0053") and close(sums[0], 0.88) and close(sums[1], 0.8854) and close(sums[2], 0.885292) and sums[0] < 0.97**4 < sums[1] and sums[2] < 0.97**4 and rounds_to(math.sqrt(0.5), "0.70711") and rounds_to(root, "0.8409") and rounds_to(1 - root, "0.1591") and close((1 - 0.5) / 4, 0.125) and rounds_to(0.875**4, "0.586") and close(0.97**2, 0.9409) and rounds_to(0.8409**2, "0.7071") and rounds_to(0.7071**2, "0.5000"), says="0.88529281")
+    half = F(1, 2)
+    e2 = _power({1: 2, -2: -1}, 6)
+    a("E2", e2 == {6 - 3 * k: C(6, k) * 2 ** (6 - k) * (-1) ** k for k in range(7)} and e2[0] == 240 == 15 * 16 and e2[3] == -192 and 2 not in e2 and sorted(e2, reverse=True) == [6, 3, 0, -3, -6, -9, -12] and [e2[6 - 3 * k] for k in range(7)] == [64, -192, 240, -160, 60, -12, 1] and sum(e2.values()) == 1, says="64 - 192 + 240 - 160 + 60 - 12 + 1 = 1")
+    tr = terms(60, 0.03, 61)
+    a("E3", close(60 * 0.03, 1.8) and close(1.8**2 / 2, 1.62) and C(60, 2) == 1770 and C(60, 3) == 34220 and all(rounds_to(v, s) for v, s in zip(tr[2:7], ("1.593", "0.924", "0.395", "0.133", "0.036"))) and rounds_to(sum(tr[:7]), "5.88") and rounds_to(1 + 1.8 + 1.593 + 0.924 + 0.395 + 0.133 + 0.036, "5.88") and rounds_to(sum(tr), "5.89") and rounds_to(ln(1.03), "0.029559") and rounds_to(60 * ln(1.03), "1.7735") and rounds_to(math.exp(1.7735), "5.89") and rounds_to(ln(3), "1.0986") and rounds_to(ln(3) / ln(1.03), "37.2") and rounds_to(1.03**60 - 2.8, "3.1") and rounds_to(1.03**24, "2.03") and rounds_to(ln(2) / ln(1.03), "23.45") and rounds_to(60 / (ln(2) / ln(1.03)), "2.56") and rounds_to(2**2.56, "5.9") and rounds_to(1.03**60 / 2.8, "2"), says="1 + 1.8 + 1.593 + 0.924 + 0.395 + 0.133 + 0.036")
+    # problems
+    a(1, _power({1: 1, 0: 2}, 4) == {4: 1, 3: 8, 2: 24, 1: 32, 0: 16} and _power({0: 1, 1: -1}, 5) == {0: 1, 1: -5, 2: 10, 3: -10, 4: 5, 5: -1} and [C(3, k) * 2 ** (3 - k) for k in range(4)] == [8, 12, 6, 1] and _power({1: 1, -1: 1}, 4) == {4: 1, 2: 4, 0: 6, -2: 4, -4: 1} and 3**4 == 81 == 1 + 8 + 24 + 32 + 16 and 3**3 == 27 == 8 + 12 + 6 + 1, says="x^4 + 8x^3 + 24x^2 + 32x + 16")
+    a(2, rows[6] == [1, 6, 15, 20, 15, 6, 1] and rows[7] == [1, 7, 21, 35, 35, 21, 7, 1] and rows[8] == [1, 8, 28, 56, 70, 56, 28, 8, 1] and rows[8][3] == 56 and rows[7][4] == 35 and 2**12 == 4096 and rows[12][:4] == [1, 12, 66, 220] and F(66 * 10, 3) == 220 == C(12, 3) == 12 * 11 * 10 // 6 and 2 * (1 + 8 + 28 + 56) + 70 == 256, says="66 \\cdot \\tfrac{10}{3} = 220")
+    a(3, _power({1: 1, 0: 2}, 7)[3] == 560 == 35 * 16 and C(7, 4) == 35 and C(8, 6) == C(8, 2) == 28 and _power({1: 1, -1: 1}, 6)[0] == 20 == C(6, 3) and _power({0: 3, 1: -1}, 7)[5] == -189 == 21 * 9 * (-1) and C(7, 5) == 21 and C(7, 3) == 35, says="35 \\cdot 16 = 560")
+    p3 = _power({1: 3, 0: -2}, 3)
+    a(4, p3 == {3: 27, 2: -54, 1: 36, 0: -8} and 27 - 18 + 12 - 8 == 13 and _at(p3, 1) == 1 == 27 - 54 + 36 - 8 and _at(p3, F(2, 3)) == 0 and 27 * F(8, 27) == 8 and 54 * F(4, 9) == 24 and 36 * F(2, 3) == 24 and 3 * 9 * (-2) == -54 and 3 * 3 * 4 == 36, says="27 - 54 + 36 - 8 = 1")
+    a(5, 11**3 == 1331 == 1000 + 300 + 30 + 1 and 11**4 == 14641 == 10000 + 4000 + 600 + 40 + 1 and 11**5 == 161051 == 100000 + 50000 + 10000 + 1000 + 50 + 1 and 101**3 == 1030301 == 1000000 + 30000 + 300 + 1 and 101**4 == 104060401 and 99**3 == 970299 == 1000000 - 30000 + 300 - 1 and 121 * 11 == 1331 == 1210 + 121 and 99**2 == 9801 and 9801 * 99 == 980100 - 9801, says="970{,}299")
+    a(6, close(1.0012**2, 1.00240144) and close(0.0012**2, 0.00000144) and close(1.0012**3, 1.003604321728) and close(3 * 0.0012**2, 0.00000432) and close(0.0012**3, 0.000000001728) and rounds_to(0.240144 - 0.24, "0.00014") and rounds_to(0.3604321728 - 0.36, "0.00043") and close(1.2**3, 1.728) and close(1 + 0.6 + 0.12 + 0.008, 1.728) and close(1.00240144 * 0.0012, 0.001202881728), says="1.003604321728")
+    card = terms(12, 0.015, 13)
+    save = terms(12, 0.0025, 13)
+    a(7, close(card[1], 0.18) and close(card[2], 0.01485) and rounds_to(card[3], "0.00074") and rounds_to(sum(card[:4]), "1.19559") and rounds_to(card[4], "0.000025") and rounds_to(1.015**12, "1.19562") and rounds_to(1.015**12 * 100 - 100, "19.56") and close(save[2], 0.0004125) and rounds_to(save[3], "0.0000034") and rounds_to(sum(save[:4]), "1.030416") and rounds_to(1.0025**12 * 100 - 100, "3.04") and close(0.01485 / 0.0004125, 36) and close(1.015**2, 1.030225) and rounds_to(1.015**4, "1.061364") and rounds_to(1.061364**3, "1.19562") and rounds_to(1.015**12 - 1.18, "0.01562") and rounds_to(1.0025**12 - 1.03, "0.000416") and rounds_to(0.01562 / 0.000416, "37.5"), says="\\tfrac{0.01485}{0.0004125} = 36")
+    sheets = [sum(1 for w in it.product("01", repeat=10) if w.count("1") == k) for k in range(11)]
+    top = [C(20, k) for k in range(16, 21)]
+    a(8, sheets == row(10) == [1, 10, 45, 120, 210, 252, 210, 120, 45, 10, 1] and sum(sheets) == 1024 and sheets[4] + sheets[5] + sheets[6] == 672 and rounds_to(672 / 1024 * 100, "65.6") and sum(sheets[8:]) == 56 and rounds_to(56 / 1024 * 100, "5.5") and top == [4845, 1140, 190, 20, 1] and sum(top) == 6196 and 2**20 == 1048576 and rounds_to(6196 / 1048576 * 100, "0.59") and rounds_to(56 / 1024 / (6196 / 1048576), "9") and 2 * (1 + 10 + 45 + 120 + 210) + 252 == 1024, says="4845 + 1140 + 190 + 20 + 1 = 6196")
+    a(9, close(50.04**3 - 50**3, 300.240064, 1e-9, 1e-6) and close(3 * 2500 * 0.04, 300) and close(3 * 50 * 0.04**2, 0.24) and close(0.04**3, 0.000064) and 6 * 2500 == 15000 and close(15000 * 0.02, 300) and rounds_to(0.240064 / 300.240064 * 100, "0.08") and close(50 * 50 * 0.02, 50) and close(50 * 0.02 * 0.02, 0.02) and close(0.02**3, 0.000008) and [C(3, k) * 2**k for k in range(4)] == [1, 6, 12, 8] and 1 + 6 + 12 + 8 == 27 and close(50.04**2, 2504.0016) and close(2504.0016 * 50, 125200.08) and close(2504.0016 * 0.04, 100.160064), says="300 + 0.24 + 0.000064 = 300.240064")
+    a(10, close(12 * 0.005, 0.06) and close(0.06**2 / 2, 0.0018) and close(1.06 + 66 * 0.000025, 1.06165) and rounds_to(1.005**12, "1.06168") and rounds_to((1 - 1.06 / 1.005**12) * 100, "0.16") and rounds_to(ln(1.05), "0.04879") and close(40 * 0.04879, 1.9516) and rounds_to(math.exp(1.9516), "7.04") and rounds_to(1.05**40, "7.04") and rounds_to(0.25**2 / 2, "0.031") and rounds_to(0.031 / 0.7787 * 100, "4") and C(250, 2) == 31125 and rounds_to(0.75 + 31125 * 0.000001, "0.7811") and rounds_to(0.999**250, "0.7787") and rounds_to((1 - 0.75 / 0.999**250) * 100, "3.7") and rounds_to((0.781125 / 0.999**250 - 1) * 100, "0.3") and close(365 * 0.0001, 0.0365) and rounds_to(1.0001**365, "1.0372") and rounds_to(365 * 0.005, "1.8") and rounds_to(1.005**365, "6.2") and rounds_to(ln(0.999), "-0.0010005") and rounds_to(250 * ln(0.999), "-0.25013") and rounds_to(math.exp(-0.25013), "0.7787") and rounds_to(365 * ln(1.005), "1.8205") and rounds_to(math.exp(1.8205), "6.17"), says="0.75 + 31{,}125 \\cdot 0.000001 = 0.7811")
+    trays = lambda n: sum(1 for _w in it.product("ioh", repeat=n))
+    a(11, all(trays(n) == 3**n == sum(C(n, k) * 2**k for k in range(n + 1)) for n in range(1, 8)) and all(sum(C(n, k) * 3**k for k in range(n + 1)) == 4**n and sum(C(n, k) * (-2) ** k for k in range(n + 1)) == (-1) ** n and sum(k * C(n, k) for k in range(n + 1)) == n * 2 ** (n - 1) and F(4**n, 2 * n + 1) <= C(2 * n, n) <= 4**n and max(row(2 * n)) == C(2 * n, n) for n in range(1, 40)) and 1 + 9 + 27 + 27 == 64 and 1 - 6 + 12 - 8 == -1 and 0 + 4 + 12 + 12 + 4 == 32 and rounds_to(1024 / 11, "93.1") and C(10, 5) == 252, says="1 - 6 + 12 - 8 = -1")
+    rate = lambda f, x, h: (f(x + h) - f(x)) / h
+    cube = lambda x: x**3
+    a(12, all(rounds_to(rate(cube, 2, h), s) and close(12 + 6 * h + h * h, float(s)) for h, s in ((0.1, "12.61"), (0.01, "12.0601"), (0.001, "12.006001"))) and close(2.1**3, 9.261) and close(5 + 0.1 + 0.001 + 0.000005 + 0.00000001, 5.10100501) and 101**5 == 10510100501 == 104060401 * 101 and close(1.01**5, 1.0510100501) and rounds_to(rate(lambda x: x**5, 1, 0.01), "5.10100501") and row(5)[1:] == [5, 10, 10, 5, 1], says="5 + 0.1 + 0.001 + 0.000005 + 0.00000001 = 5.10100501")
+    ten = [C(10, k) / 10**k for k in range(11)]
+    a(13, all(2 <= (1 + F(1, n)) ** n < 3 for n in range(1, 120)) and all(F(C(n, k), n**k) <= F(1, fact(k)) <= F(1, 2 ** (k - 1)) for n in range(1, 40) for k in range(1, n + 1)) and [rounds_to(v, s) for v, s in zip(ten[:5], ("1", "1", "0.45", "0.12", "0.021"))] == [True] * 5 and rounds_to(1 / 6, "0.167") and rounds_to(1 / 24, "0.042") and rounds_to(1.1**10, "2.594") and rounds_to(1.001**1000, "2.717") and rounds_to(sum(1 / fact(k) for k in range(6)), "2.717"), says="2.594")
+    # the paper and the program
+    root = [float(c) * 0.21**k for k, c in enumerate(_newton(half, 6))]
+    shown = ("1.105", "1.0994875", "1.1000663", "1.0999903")
+    square = _mul({0: 1, 1: half, 2: F(-1, 8)}, {0: 1, 1: half, 2: F(-1, 8)})
+    three = [float(c) * 3**k for k, c in enumerate(_newton(half, 6))]
+    a("paper", [11**k for k in range(5)] == [1, 11, 121, 1331, 14641] and 11**5 == 161051 and _newton(F(4), 7) == [1, 4, 6, 4, 1, 0, 0] and _newton(F(5), 7) == [1, 5, 10, 10, 5, 1, 0] and _newton(F(6), 8) == [1, 6, 15, 20, 15, 6, 1, 0] and _newton(half, 5) == [1, half, F(-1, 8), F(1, 16), F(-5, 128)] and [(half - k) / (k + 1) for k in range(4)] == [half, F(-1, 4), F(-1, 2), F(-5, 8)] and close(root[1], 0.105) and close(root[2], -0.0055125) and rounds_to(root[3], "0.0005788") and rounds_to(root[4], "-0.0000760") and all(rounds_to(sum(root[:i]), s) for i, s in zip((2, 3, 4, 5), shown)) and square == {0: 1, 1: 1, 3: F(-1, 8), 4: F(1, 64)} and 2 * F(1, 16) == F(1, 8) and [three[0], three[1], three[2], three[3]] == [1, 1.5, -1.125, 1.6875] and rounds_to(three[4], "-3.164") and rounds_to(three[5], "6.645") and close(1.1**2, 1.21) and rounds_to(1.0999903**2, "1.20998") and rounds_to(1.0994875**2, "1.208873") and rounds_to(0.21**3 / 8, "0.0011576") and rounds_to(0.21**4 / 64, "0.0000304") and rounds_to(1.21 - 0.0011576 + 0.0000304, "1.208873"), says="1.105, 1.0994875, 1.1000663 and 1.0999903")
+    part = lambda m, x, count: float(sum(c * x**k for k, c in enumerate(_newton(m, count))))
+    need = next(c for c in range(1, 61) if abs(part(F(60), F(3, 100), c) / 1.03**60 - 1) <= 0.01)
+    a("program", [C(2, 0) * 2**4 * 1, -96, 216, -216, 81] == [16, -96, 216, -216, 81] and _newton(half, 6)[5] == F(7, 256) and [round(part(half, F(21, 100), c), 6) for c in range(2, 7)] == [1.105, 1.099487, 1.100066, 1.09999, 1.100002] and need == 6 and round(part(F(60), F(3, 100), 6), 4) == 5.8446 and round(1.03**60, 4) == 5.8916, says="6 5.8446 5.8916")

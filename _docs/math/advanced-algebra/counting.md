@@ -9,7 +9,7 @@ prereqs:
   - /math/reading-and-reasoning/sets-and-intervals/
   - /math/exponentials-and-logarithms/logarithms/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/binomial-theorem/
 ---
 
 ## The problem
