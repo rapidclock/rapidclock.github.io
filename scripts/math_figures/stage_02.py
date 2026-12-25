@@ -478,3 +478,40 @@ def _():
     f.text(tx, 164, "31 dominoes would cover", "muted", 14, "start")
     f.text(tx, 186, "31 dark and 31 light squares.", "muted", 14, "start")
     return f
+
+
+# -- paper lab: the diagonal argument ----------------------------------------
+
+LAB_ROWS = ["mmmmmm", "wwwwww", "mwmwmw", "wmmwmm", "mmwwmw", "wmwwwm"]
+
+
+@figure("lab-diagonal")
+def _():
+    f = Fig(660, 322, "A table of letters. Six rows, named E 1 to E 6, each with six letters m or w and then dots. The letters on the diagonal, m, w, m, w, m, m, are marked. Below the table is the new sequence E 0, made by changing each marked letter: w, m, w, m, w, w.")
+    x0, y0, s = 150, 30, 36
+    for col in range(6):
+        f.text(x0 + col * s + s / 2, y0 - 8, str(col + 1), "muted", 11.5)
+    for row, letters in enumerate(LAB_ROWS):
+        y = y0 + row * s
+        f.text(x0 - 16, y + s / 2 + 5, f"*E*{'₁₂₃₄₅₆'[row]}", "ink", 15, "end")
+        for col, letter in enumerate(letters):
+            x = x0 + col * s
+            if row == col:
+                f.rect(x + 3, y + 3, s - 6, s - 6, "path", "active", 2, r=6)
+            f.text(x + s / 2, y + s / 2 + 5, letter, "path" if row == col else "ink", 16, bold=row == col, mono=True)
+        f.text(x0 + 6 * s + 14, y + s / 2 + 5, "...", "muted", 15)
+    f.text(x0 + 3 * s, y0 + 6 * s + 14, "...", "muted", 15)
+    yb = y0 + 6 * s + 40
+    f.text(x0 - 16, yb + s / 2 + 5, "*E*₀", "done", 15, "end", bold=True)
+    for col in range(6):
+        x = x0 + col * s
+        new = "w" if LAB_ROWS[col][col] == "m" else "m"
+        f.rect(x + 3, yb + 3, s - 6, s - 6, "done", "done", 2, r=6)
+        f.text(x + s / 2, yb + s / 2 + 5, new, "done", 16, bold=True, mono=True)
+    f.text(x0 + 6 * s + 14, yb + s / 2 + 5, "...", "muted", 15)
+    tx = 420
+    f.text(tx, 96, "Walk down the diagonal.", "path", 14, "start", bold=True)
+    f.text(tx, 118, "Row *n*, letter *n*.", "path", 13.5, "start")
+    f.text(tx, yb + 8, "Change every letter:", "done", 14, "start", bold=True)
+    f.text(tx, yb + 30, "m becomes w, w becomes m.", "done", 13.5, "start")
+    return f

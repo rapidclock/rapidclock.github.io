@@ -122,7 +122,12 @@ Sometimes there is no single calculation that works for every object. Then split
 >
 > *Case 2: n is odd.* Then $$n = 2k + 1$$ for an integer k, and
 >
-> $$n^2 + n = (4k^2 + 4k + 1) + (2k + 1) = 4k^2 + 6k + 2 = 2\,(2k^2 + 3k + 1)$$
+> $$
+> \begin{aligned}
+> n^2 + n &= (4k^2 + 4k + 1) + (2k + 1) \\[4pt]
+> &= 4k^2 + 6k + 2 = 2\,(2k^2 + 3k + 1)
+> \end{aligned}
+> $$
 >
 > which is even. The two cases cover all integers, so the statement holds for all of them. ∎
 
@@ -154,7 +159,12 @@ Why may a proof with letters be trusted for numbers that nobody ever tried?
 
 Because the proof is a recipe. Take the proof in Step 3 and feed it two actual odd numbers, say $$m = 7$$ and $$n = 11$$. The definition gives $$j = 3$$ and $$k = 5$$. Each line of the proof becomes a line of arithmetic:
 
-$$7 + 11 = (2 \cdot 3 + 1) + (2 \cdot 5 + 1) = 2 \cdot 3 + 2 \cdot 5 + 2 = 2\,(3 + 5 + 1) = 2 \cdot 9$$
+$$
+\begin{aligned}
+7 + 11 &= (2 \cdot 3 + 1) + (2 \cdot 5 + 1) = 2 \cdot 3 + 2 \cdot 5 + 2 \\[4pt]
+&= 2\,(3 + 5 + 1) = 2 \cdot 9
+\end{aligned}
+$$
 
 It is a correct verification that 18 is even. Feed it 1,001 and 4,444,443 and it produces another correct verification, and so on for every pair. No line of the proof used anything about m and n except that they are odd, so no pair of odd numbers can make a line fail. The letters are placeholders. It is the idea of [lesson 1.3](/math/algebra-refresher/expressions/), where an expansion such as $$(a + b)^2 = a^2 + 2ab + b^2$$ holds for whatever numbers you put in.
 
@@ -391,7 +401,12 @@ Since $$j + k$$ is an integer, $$m + n$$ is odd by the definition. ∎
 
 *Case 2:* $$n = 2k + 1$$. Then
 
-$$n^2 + 5n + 1 = (4k^2 + 4k + 1) + (10k + 5) + 1 = 4k^2 + 14k + 7 = 2\,(2k^2 + 7k + 3) + 1$$
+$$
+\begin{aligned}
+n^2 + 5n + 1 &= (4k^2 + 4k + 1) + (10k + 5) + 1 \\[4pt]
+&= 4k^2 + 14k + 7 = 2\,(2k^2 + 7k + 3) + 1
+\end{aligned}
+$$
 
 which is odd. The cases cover all integers. ∎
 
@@ -585,7 +600,7 @@ Read it with the tools of this lesson.
 
 You do not have to believe the line. Check it. First with the last digits. By Example 1 the last digit of a product depends only on the last digits of the factors, so the last digit of $$n^5$$ depends only on the last digit of n, and ten cases cover all whole numbers:
 
-| last digit of n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| last digit d of n | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | $$d^5$$ | 0 | 1 | 32 | 243 | 1024 | 3125 | 7776 | 16807 | 32768 | 59049 |
 | last digit of $$n^5$$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |

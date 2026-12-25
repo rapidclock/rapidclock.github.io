@@ -398,3 +398,89 @@ def indirect(a):
         and all((p + 2 * q) ** 2 - 2 * (p + q) ** 2 == -(p * p - 2 * q * q) for p in R for q in R),
         says="`[(1, 1), (3, 2), (7, 5), (17, 12), (41, 29), (99, 70), (239, 169), (577, 408), (1393, 985)]`",
     )
+
+
+@page(S + "mixed-practice/")
+def mixed(a):
+    z = lambda count: (52.3 - 50) / (6 / math.sqrt(count))  # noqa: E731
+    a(1, close(z(36), 2.3) and close(z(144), 4.6) and close(6 / 12, 0.5), says="z doubles, to 4.6")
+    a.words(2, 14)
+    a(3, 55 + 48 - 15 == 88 > 80 and [b for b in range(0, 81) if 55 + 48 - b <= 80 and b <= min(55, 48)] == list(range(23, 49)) and 103 - 23 == 80 and 103 - 48 == 55, says="Between 23 and 48 households")
+    opens = {1: "AB", 2: "BCD", 3: "AD"}
+    a(4, all(any(lock in opens[k] for k in opens) for lock in "ABCD") and not any(all(lock in opens[k] for lock in "ABCD") for k in opens) and {lock: [k for k in opens if lock in opens[k]] for lock in "ABCD"} == {"A": [1, 3], "B": [1, 2], "C": [2], "D": [2, 3]}, says="(a) true, (b) false")
+    xs = [F(k, 2) for k in range(-12, 13)]
+    a(5, abs(1 + -1) == 0 and abs(-2 - 5) == 7 and abs(3 - 5) == 2 and all((abs(p + q) == abs(p) + abs(q)) == (not (p > 0 > q or q > 0 > p)) for p in xs for q in xs) and all(abs(p + q) <= abs(p) + abs(q) for p in xs for q in xs), says="(a) false, for example with 1 and −1")
+    closed = lambda s: all(p + q in s for p in s for q in s)  # noqa: E731
+    a(6, not closed({-1, 0, 1}) and closed({0}) and closed(set()) and 1 + 1 == 2, says="(a), (c), (e) and (f) are closed under addition")
+    a(7, all((k + 1) ** 2 - k * k == 2 * k + 1 == k + (k + 1) for k in range(-50, 50)) and 51**2 == 2500 + 101 == 2601 and 16 - 9 == 7, says="51^2 = 2601")
+    a(8, close(5 * 5.2, 26) and 6 + 6 + 6 + 4 + 4 == 26, says="(b) and (c) do not follow")
+    a(9, 6 % 2 == 0 and 6 % 4 and (-3) ** 2 > 0 and not is_prime(9) and is_prime(2), says="sufficient, necessary, both, neither")
+    partial = [sum(F(1, k * (k + 1)) for k in range(1, m + 1)) for m in range(1, 6)]
+    a(10, partial == [F(1, 2), F(2, 3), F(3, 4), F(4, 5), F(5, 6)] and F(30 + 10 + 5 + 3, 60) == F(4, 5) and F(1, 3) - F(1, 4) == F(1, 12), says="(a) $$\\frac{4}{5}$$")
+    a(11, all((k * k) % 5 == 0 for k in range(-50, 51, 5)) and all(k % 5 for k in range(-50, 51) if (k * k) % 5), says="25k^2 = 5\\,(5k^2)")
+    a(12, 9 % 3 == 0 and 9 % 6 != 0 and 0**2 == 0, says="only (c) is a valid refutation")
+    inA = lambda x: abs(x - 3) <= 2  # noqa: E731
+    inB = lambda x: x * x > 4  # noqa: E731
+    grid = [F(k, 4) for k in range(-40, 41)]
+    a(
+        13,
+        all(inA(x) == (1 <= x <= 5) for x in grid)
+        and all(inB(x) == (x < -2 or x > 2) for x in grid)
+        and all((inA(x) and inB(x)) == (2 < x <= 5) for x in grid)
+        and all((inA(x) or inB(x)) == (x < -2 or x >= 1) for x in grid),
+        says="$$A \\cap B = (2, 5]$$, $$A \\cup B = (-\\infty, -2) \\cup [1, \\infty)$$",
+    )
+    disc = lambda p, q, r: q * q - 4 * p * r  # noqa: E731
+    a(15, (disc(2, -3, -5), disc(1, 2, 1), disc(1, 1, 1)) == (49, 0, -3) and F(3 + 7, 4) == F(5, 2) and F(3 - 7, 4) == -1 and 2 * 6.25 - 7.5 - 5 == 0 and 2 + 3 - 5 == 0, says="$$x = 2.5$$ and $$x = -1$$")
+    a(16, [(d * d) % 10 for d in range(10)] == [0, 1, 4, 9, 6, 5, 6, 9, 4, 1] and 2175**2 == 4_730_625 and 2176**2 == 4_734_976 and 4_730_625 < 4_731_625 < 4_734_976 and 2175 + 2176 == 4351 and math.isqrt(4_728_367) ** 2 != 4_728_367, says="2175^2 = 4{,}730{,}625")
+    a(17, (F(1, 3) + F(1, 2)) / 2 == F(5, 12) and F(1, 3) < F(5, 12) < F(1, 2), says="m = \\frac{5}{12}")
+    a(18, 3 + 1 == 4 and 10 + 10 + 2 == 22, says="(a) 4 socks. (b) 22 socks.")
+    a(19, close(math.sqrt(0.8 / 0.2) * 0.9, 1.8) and close(0.45 / 0.2, 2.25) and close(1.5 * 0.9, 1.35) and close((2.7 / 0.9) ** 2 * 0.2, 1.8), says="(a) 1.8 s, (b) 1.35 s, (c) 1.8 kg")
+    free = lambda v, d, m: (v and d) or m  # noqa: E731
+    a(
+        20,
+        [bool(free(80 > 50, False, False)), bool(free(30 > 50, True, True)), bool(free(50 > 50, True, False))] == [False, True, False]
+        and same_truth_table(lambda v, d, m: not free(v, d, m), lambda v, d, m: (not v or not d) and not m, 3),
+        says="Ana no, Ben yes, Chen no",
+    )
+    a(21, math.isqrt(16) == 4 and close(math.sqrt(2) * math.sqrt(8), 4) and rounds_to(math.sqrt(8), "2.82843") and close(math.sqrt(2) + (1 - math.sqrt(2)), 1), says="(a), (b) and (d) are rational")
+    a(22, all(sum(2 * k - 1 for k in range(1, m + 1)) == m * m for m in range(1, 200)) and 16 + 9 == 25 and 25 + 11 == 36 and all(m * m - (m - 1) ** 2 == 2 * m - 1 for m in range(1, 200)), says="it gives 25 and 36")
+    s_set = {x for x in range(-20, 21) if x * x < 20}
+    t_set = {2 * k + 1 for k in range(0, 5)}
+    a(23, sorted(s_set) == list(range(-4, 5)) and sorted(t_set) == [1, 3, 5, 7, 9] and s_set & t_set == {1, 3} and t_set - s_set == {5, 7, 9} and len(s_set | t_set) == 12 == 9 + 5 - 2, says="(c) 12 elements")
+    A = lambda u: F(30) + F(1, 10) * u  # noqa: E731
+    B = lambda u: F(12) + F(1, 4) * u  # noqa: E731
+    a(24, A(0) == 30 and B(0) == 12 and F(18) / F(15, 100) == 120 and A(120) == B(120) == 42 and A(121) == F(421, 10) and B(121) == F(4225, 100) and A(100) == 40 and B(100) == 37 and all(A(u) < B(u) for u in range(121, 3000)), says="$$N = 120$$")
+
+
+@page(S + "paper-lab/")
+def lab(a):
+    integers = [0] + [v for k in range(1, 40) for v in (k, -k)]
+    a(1, 1000 // 2 == 500 and integers.index(7) + 1 == 14 and integers.index(-7) + 1 == 15 and all(integers.index(k) + 1 == 2 * k and integers.index(-k) + 1 == 2 * k + 1 for k in range(1, 30)), says="Positions 14 and 15")
+    fractions = [(p, s - p) for s in range(2, 40) for p in range(1, s)]
+    position = lambda p, q: (p + q - 2) * (p + q - 1) // 2 + p  # noqa: E731
+    a(2, fractions[:10] == [(1, 1), (1, 2), (2, 1), (1, 3), (2, 2), (3, 1), (1, 4), (2, 3), (3, 2), (4, 1)] and fractions.index((2, 3)) + 1 == 8 and fractions.index((3, 7)) + 1 == 39 and all(position(p, q) == i + 1 for i, (p, q) in enumerate(fractions)), says="which is 39 for $$\\frac{3}{7}$$")
+    rows = ["mmmmmm", "wwwwww", "mwmwmw", "wmmwmm", "mmwwmw", "wmwwwm"]
+    flip = lambda rs: "".join("w" if r[i] == "m" else "m" for i, r in enumerate(rs))  # noqa: E731
+    diag = "".join(r[i] for i, r in enumerate(rows))
+    e0 = flip(rows)
+    a(3, diag == "mwmwmm" and e0 == "wmwmww" and all(e0[i] != r[i] for i, r in enumerate(rows)), says="$$E_0$$ starts with w, m, w, m, w, w")
+    a.words(4, 8, 10, 11, 12, 13)
+    rows2 = [e0] + rows[:5]
+    a(5, rows2 == ["wmwmww", "mmmmmm", "wwwwww", "mwmwmw", "wmmwmm", "mmwwmw"] and "".join(r[i] for i, r in enumerate(rows2)) == "wmwwmw" and flip(rows2) == "mwmmwm", says="(a) m, w, m, m, w, m")
+    starts = ["".join(c) for length in range(1, 8) for c in itertools.product("mw", repeat=length)]
+    padded = lambda i, k: starts[i][k] if k < len(starts[i]) else "m"  # noqa: E731
+    a(6, starts[:8] == ["m", "w", "mm", "mw", "wm", "ww", "mmm", "mmw"] and starts.index("wmw") + 1 == 12 == 2 + 4 + 6 and all(padded(i, i) == "m" for i in range(len(starts))) and padded(11, 11) == "m", says="(a) position 12")
+    a(7, F(45, 10) / 9 == F(1, 2) and F(4, 10) + F(1, 10) == F(5, 10), says="$$9x = 4.5$$, so $$x = 0.5$$")
+    alpha = ["000000", "111111", "010101", "110110", "001001"]
+    beta = [1 - int(alpha[i][i]) for i in range(5)]
+    a(9, [int(alpha[i][i]) for i in range(5)] == [0, 1, 0, 1, 0] and beta == [1, 0, 1, 0, 1] and all(2 * f != 1 for f in (0, 1)) and beta[2] != int(alpha[2][2]), says="(b) 1, 0, 1, 0, 1")
+
+    def fraction_at(k):
+        s = 2
+        while k > s - 1:
+            k -= s - 1
+            s += 1
+        return k, s - k
+
+    a("code", flip(rows) == "wmwmww" and flip(rows2) == "mwmmwm" and (position(2, 3), position(3, 7)) == (8, 39) and fraction_at(8) == (2, 3) and fraction_at(39) == (3, 7) and all(position(*fraction_at(k)) == k for k in range(1, 10_000)), says=["`wmwmww`", "`mwmmwm`", "`8 39`", "`(2, 3) (3, 7)`"])
