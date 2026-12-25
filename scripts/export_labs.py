@@ -8,6 +8,8 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "llm/expert_routes.py": "_docs/ai/abliteration/routing-an-edit.md",
+    "llm/probe_audit.py": "_docs/ai/abliteration/testing-a-probe.md",
     "llm/shift.py": "_docs/ai/abliteration/intervention-drift.md",
     "llm/routes.py": "_docs/ai/abliteration/path-patching.md",
     "llm/refresh.py": "_docs/ai/distillation/refreshing-prefixes.md",

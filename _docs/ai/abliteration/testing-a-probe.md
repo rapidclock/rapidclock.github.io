@@ -1,0 +1,152 @@
+---
+title: "Workshop: Can a Different Reader Recover the Tag?"
+description: "Audit a removal claim with fresh examples, shuffled labels and a second reader that can use interactions between hidden entries."
+kind: list
+level: Advanced
+time: 35 min
+lab: llm
+requires:
+  python: [numpy]
+prereqs:
+  - /ai/abliteration/tracing-a-decision/
+---
+
+An engineer removes a channel indicator from the ticket model. The hold counter falls and a small test program guessing the channel from the edited activations gets about half right. The team proposes calling the field anonymous. What would disprove that claim?
+
+Use invented tickets only. The exercise is a test of what a representation can still reveal. It also shows why a real service should control access to data independently of a model edit.
+
+## Hide a second copy in plain sight
+
+Code an access topic as −1 and billing as +1. Use −1 for ordinary and +1 for marked. A legacy feature records whether the signs agree. It is the product of topic and tag. The model stores three entries in order, tag, topic and product.
+
+| Tag | Topic | Original row | After zeroing the first entry |
+| ---: | ---: | --- | --- |
+| −1 | −1 | (−1, −1, 1) | (0, −1, 1) |
+| −1 | 1 | (−1, 1, −1) | (0, 1, −1) |
+| 1 | −1 | (1, −1, −1) | (0, −1, −1) |
+| 1 | 1 | (1, 1, 1) | (0, 1, 1) |
+
+Cover the first two columns. Can you infer the old tag from the last two entries? Now average the four rows by tag. Both edited groups have mean (0, 0, 0). The [difference of means](/ai/abliteration/removing-a-direction/) would report no direction in this balanced table.
+
+<details class="check" markdown="1">
+<summary>Explain why those results coexist</summary>
+
+When the two remaining signs match, the tag was positive. Otherwise it was negative. Multiplying them recovers the tag because the topic squared is always one. An average of individual entries discards that relationship. In a scatter plot the two classes occupy opposite diagonals of a square.
+
+</details>
+
+## Train the measuring instrument
+
+A **probe** is a separate predictor trained to recover a property from stored activations. Give the first probe the three entries and a constant offset. Fit a weighted sum to the signed labels with NumPy's least-squares solver and call a positive result marked. Give the second probe one extra input, the product of the last two entries. Keep its fitting procedure identical.
+
+Write the two feature tables in [probe_audit.py](/assets/labs/llm/probe_audit.py). Generate 256 training examples and 1,024 fresh examples from independent random draws. The four possible hidden patterns repeat. That is intentional. We test whether the rule generalises to more draws from this toy distribution. We cannot infer transfer to new types of messages.
+
+<details class="check" markdown="1">
+<summary>Compare the two readers</summary>
+
+```python
+def features(h, product):
+    parts = [h, np.ones((len(h), 1))]
+    if product:
+        parts.append((h[:, 1] * h[:, 2])[:, None])
+    return np.column_stack(parts)
+
+
+def accuracy(train, labels, test, truth, product):
+    w = np.linalg.lstsq(features(train, product), labels, rcond=None)[0]
+    guess = features(test, product) @ w > 0
+    return np.mean(guess == (truth > 0))
+```
+
+The solver chooses weights that minimise squared prediction error. Its final sign gives a classification. A reader trained with a different loss may produce a different score. In particular, failing to fit these labels by least squares does not prove that no linear threshold could beat chance on some rows.
+
+</details>
+
+## Distrust a single chance score
+
+Fit the stronger reader again with the training labels shuffled. The feature data, number of inputs and test labels stay fixed. This destroys the training relationship while preserving the number of positive labels. Average 100 shuffles. A single permutation can give a strikingly high or low score when only four patterns exist.
+
+Run `python probe_audit.py` and compare the three row masks. A zero in the mask erases that column. The last measure checks whether the original desk can still read the topic.
+
+| Entries kept | Linear fit | With interaction | Shuffled mean | Topic preserved |
+| --- | ---: | ---: | ---: | ---: |
+| All three | 1.000 | 1.000 | 0.490 | 1.000 |
+| Topic and product | 0.507 | 1.000 | 0.504 | 1.000 |
+| Topic alone | 0.507 | 0.507 | 0.501 | 1.000 |
+
+On the middle row the stronger instrument reads the tag perfectly. This single counterexample defeats the anonymity claim. It does not establish that the actual router uses this interaction. For that question run a behavioural intervention as in [Tracing a Decision](/ai/abliteration/tracing-a-decision/).
+
+## Make the easy controls fail
+
+Replace the product feature in the second reader with `h[:, 1] * h[:, 1]`. On the middle row it adds only a constant. Expect the stronger score to return to about 0.507. Next swap the input order for just the evaluation set. A good test should now flag a broken feature contract before treating a lower score as evidence of removal.
+
+## Hand over an honest claim
+
+A production team has thousands of dimensions, many customer groups and noisy labels. How should it select the next probe without using the final evaluation sample as a leaderboard?
+
+<details class="check" markdown="1">
+<summary>One defensible protocol</summary>
+
+Split by customer and time before fitting the edit. Use separate data for fitting readers and choosing their settings. Compare with a majority baseline, a shuffled-label control, a known recoverable property and a reader with plausible interactions. Freeze the tests and run once on fresh customers. Show subgroup counts, held-out accuracy and the downstream task score.
+
+A reader that succeeds is a witness. A collection of readers that fail gives evidence about those readers under those conditions. It cannot certify that an arbitrary later program will be unable to extract a property. Keep the privacy boundary in the surrounding system.
+
+</details>
+
+## In code
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+generate independent topic and tag signs and a redundant product
+apply three masks to both training and test rows
+fit a simple probe and one with a feature interaction
+repeat with shuffled training labels
+check that the useful topic survives
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+import numpy as np
+
+
+def make(size: int, seed: int):
+    rng = np.random.default_rng(seed)
+    topic = rng.choice([-1., 1.], size)
+    tag = rng.choice([-1., 1.], size)
+    rows = np.column_stack((tag, topic, tag * topic))
+    return rows, tag, topic
+
+
+def features(h, product):
+    parts = [h, np.ones((len(h), 1))]
+    if product:
+        parts.append((h[:, 1] * h[:, 2])[:, None])
+    return np.column_stack(parts)
+
+
+def accuracy(train, labels, test, truth, product):
+    w = np.linalg.lstsq(features(train, product), labels, rcond=None)[0]
+    guess = features(test, product) @ w > 0
+    return np.mean(guess == (truth > 0))
+
+
+if __name__ == "__main__":
+    a, labels, _ = make(256, 1)
+    b, truth, topic = make(1024, 2)
+    rng = np.random.default_rng(3)
+    for keep in ([1, 1, 1], [0, 1, 1], [0, 1, 0]):
+        x, y = a * keep, b * keep
+        linear = accuracy(x, labels, y, truth, False)
+        interaction = accuracy(x, labels, y, truth, True)
+        control = np.mean([accuracy(x, rng.permutation(labels), y, truth, True)
+                           for _ in range(100)])
+        usable = np.mean(y[:, 1] == topic)
+        print(keep, np.round([linear, interaction, control, usable], 3))
+```
+
+</div>
+</div>

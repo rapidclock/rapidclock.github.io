@@ -817,6 +817,8 @@
       url: /ai/abliteration/removing-a-direction/
     - title: Tracing a Decision
       url: /ai/abliteration/tracing-a-decision/
+    - title: "Workshop: Can a Different Reader Recover the Tag?"
+      url: /ai/abliteration/testing-a-probe/
     - title: Editing Weights and Auditing the Damage
       url: /ai/abliteration/editing-weights/
     - title: When One Direction Is Not Enough
@@ -829,6 +831,8 @@
       url: /ai/abliteration/testing-an-intervention/
     - title: "Workshop: When Yesterday's Activations Survive an Edit"
       url: /ai/abliteration/stale-activations/
+    - title: "Workshop: When an Edit Changes the Expert"
+      url: /ai/abliteration/routing-an-edit/
     - title: "Project: Open a Pretrained Transformer"
       url: /ai/abliteration/pretrained-model/
     - title: "Workshop: Which Head Carries the Change?"
