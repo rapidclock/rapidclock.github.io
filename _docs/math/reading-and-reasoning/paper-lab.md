@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/reading-and-reasoning/mixed-practice/
 next:
-  - /math/
+  - /math/functions/
 ---
 
 The first paper lab rebuilt numbers. This one rebuilds an argument. Both papers here are famous for a single proof by contradiction, and it is the same proof in both. Nothing in it needs more than this stage: sets, "for all" and "there is", the exact negation, and the habit of asking what collides with what.

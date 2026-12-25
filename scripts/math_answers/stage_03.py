@@ -66,3 +66,141 @@ def what(a):
     a("paper", 0.5 * 4 + 4 == 6)
     inverse = [(c_, t) for t, c_ in LEAFLET.items()]
     a("code", is_function(LEAFLET.items()) and is_function(inverse) and not is_function([(5.6, 1), (5.5, 0.98), (5.5, 6)]) and sorted(round(240 / k + 15, 2) for k in range(1, 9)) == [45.0, 49.29, 55.0, 63.0, 75.0, 95.0, 135.0, 255.0], says="`([1, 2, 3, 4, 5, 6, 7, 8], [45.0, 49.29, 55.0, 63.0, 75.0, 95.0, 135.0, 255.0])`")
+
+
+def smooth(points):
+    """The smooth curve that the figures draw through data points (monotone cubic interpolation)."""
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    k = len(xs)
+    h = [xs[i + 1] - xs[i] for i in range(k - 1)]
+    d = [(ys[i + 1] - ys[i]) / h[i] for i in range(k - 1)]
+    m = [0.0] * k
+    m[0], m[-1] = d[0], d[-1]
+    for i in range(1, k - 1):
+        if d[i - 1] * d[i] > 0:
+            w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+
+    def f(x):
+        i = max(0, min(k - 2, next((j for j in range(k - 1) if x <= xs[j + 1]), k - 2)))
+        t = (x - xs[i]) / h[i]
+        return (2 * t**3 - 3 * t**2 + 1) * ys[i] + (t**3 - 2 * t**2 + t) * h[i] * m[i] + (-2 * t**3 + 3 * t**2) * ys[i + 1] + (t**3 - t**2) * h[i] * m[i + 1]
+
+    return f
+
+
+def broken_line(points):
+    """The function whose graph joins the points by straight pieces."""
+
+    def f(x):
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            if x1 <= x <= x2:
+                return y1 + F(y2 - y1, x2 - x1) * (x - x1)
+        raise ValueError(x)
+
+    return f
+
+
+def rate(f, p, q):
+    return F(f(q) - f(p), q - p) if not isinstance(f(p), float) else (f(q) - f(p)) / (q - p)
+
+
+def pair_rates(points):
+    return [F(q[1] - p[1]) / F(q[0] - p[0]) for p, q in zip(points, points[1:])]
+
+
+DAY = [(0, -3), (3, -4), (6, -5), (9, 0), (12, 4), (15, 6), (18, 3), (21, 0), (24, -2)]
+RIDE = [(0, 0), (20, 9), (40, 17), (60, 24), (90, 33), (120, 40), (180, 51)]
+
+
+@page(S + "reading-a-graph/")
+def graphs(a):
+    T = smooth(DAY)
+    hours = [k / 20 for k in range(0, 481)]
+    val = dict(DAY)
+    a("problem", val[0] == -3 and val[24] == -2 and val[24] - val[0] == 1 and max(val.values()) - min(val.values()) == 11)
+    a("step1", close(T(12), 4) and abs(T(17.2) - 4) < 0.1 and max(T(x) for x in hours) < 8, says="about $$t = 17.2$$")
+    a("step2", all((T(x) < 0) == (x < 9 or x > 21) for x in hours if x not in (9, 21)) and close(T(9), 0) and close(T(21), 0))
+    a("step3", all(T(p) > T(q) for p, q in zip(hours, hours[1:]) if q <= 6 or p >= 15) and all(T(p) < T(q) for p, q in zip(hours, hours[1:]) if p >= 6 and q <= 15))
+    a("step4", min(hours, key=T) == 6 and max(hours, key=T) == 15 and close(T(6), -5) and close(T(15), 6) and val[24] == -2)
+    a("step5", F(val[12] - val[6], 6) == F(3, 2) and F(val[21] - val[15], 6) == -1)
+    rs = pair_rates(DAY)
+    a("step6", rounds_to(1 / 24, "0.04") and [round(float(r), 2) for r in rs] == [-0.33, -0.33, 1.67, 1.33, 0.67, -1.0, -1.0, -0.67] and [q[1] - p[1] for p, q in zip(DAY, DAY[1:])] == [-1, -1, 5, 4, 2, -3, -3, -2] and max(rs) == rs[2], says="0.04")
+    a("step7", rs[2] > rs[3] > rs[4] > rs[5] and rs[0] <= rs[1] <= rs[2])
+    a("why", F(6, 9) * F(3, 2) + F(3, 9) * F(2, 3) == F(11, 9) == F(val[15] - val[6], 9) and rounds_to(11 / 9, "1.22") and rounds_to((1.5 + 2 / 3) / 2, "1.08"), says=["\\frac{11}{9} \\approx 1.22", "1.08"])
+    f = lambda x: F(x) ** 3 / 4 - 3 * x  # noqa: E731
+    grid = [F(k, 10) for k in range(-40, 41)]
+    a(
+        "E1",
+        f(-2) == 4 and f(2) == -4 and f(4) == 4 and f(-4) == -4 and max(f(x) for x in grid) == 4 and min(f(x) for x in grid) == -4
+        and all(f(p) < f(q) for p, q in zip(grid, grid[1:]) if q <= -2 or p >= 2) and all(f(p) > f(q) for p, q in zip(grid, grid[1:]) if p >= -2 and q <= 2)
+        and rate(f, -2, 2) == -2 and rate(f, -4, 4) == 1 and rounds_to(math.sqrt(12), "3.46") and close(float(f(F(19, 10))), -3.98525) and close(float(f(F(21, 10))), -3.98475)
+        and all((f(x) > 0) == (-math.sqrt(12) < x < 0 or x > math.sqrt(12)) for x in grid if x != 0),
+        says=["\\pm\\sqrt{12} \\approx \\pm 3.46", "f(1.9) \\approx -3.985"],
+    )
+    rr = pair_rates(RIDE)
+    a(
+        "E2",
+        F(24, 60) == F(2, 5) and F(51 - 40, 60) == F(11, 60) and rounds_to(11 / 60, "0.18") and rr == [F(9, 20), F(2, 5), F(7, 20), F(3, 10), F(7, 30), F(11, 60)]
+        and rounds_to(7 / 30, "0.23") and rounds_to(3 / 0.35, "8.6") and rounds_to(40 + 3 / 0.35, "48.6") and rounds_to(5 / (11 / 60), "27.3") and round(120 + 5 / (11 / 60)) == 147
+        and [q[1] - p[1] for p, q in zip(RIDE, RIDE[1:])] == [9, 8, 7, 9, 7, 11] and close((0.45 + 0.40 + 0.35) / 3, 0.4) and rr[0] * 60 == 27 and 24 * 3 == 72,
+        says=["about minute 48.6", "about minute 147"],
+    )
+    b = [1240, 1225, 1210, 1190, 1150]
+    a("E3", b[-1] - b[0] == -90 and F(-90, 4) == F(-45, 2) and rounds_to(90 / 1240 * 100, "7.3") and [q - p for p, q in zip(b, b[1:])] == [-15, -15, -20, -40], says="**Answer:** the number fell by 90")
+    g = broken_line([(-5, -1), (-3, 1), (-1, 3), (1, -1), (3, -3), (5, 1), (6, 4)])
+    fine = [F(k, 20) for k in range(-100, 121)]
+    a(1, g(-1) == 3 and g(1) == -1 and g(4) == -1 and [x for x in fine if g(x) == 1] == [-3, 0, 5] and not [x for x in fine if g(x) == -4] and min(map(g, fine)) == -3 and max(map(g, fine)) == 4, says="(b) $$x = -3$$, 0 or 5")
+    zs = [x for x in fine if g(x) == 0]
+    a(
+        2,
+        zs == [-4, F(1, 2), F(9, 2)] and all((g(x) > 0) == (-4 < x < F(1, 2) or x > F(9, 2)) for x in fine) and max(fine, key=g) == 6 and min(fine, key=g) == 3
+        and all((g(p) < g(q)) == (q <= -1 or p >= 3) for p, q in zip(fine, fine[1:])) and g(-5) == -1,
+        says="(a) −4, 0.5 and 4.5",
+    )
+    a(3, rate(g, -5, -1) == 1 and rate(g, -1, 3) == F(-3, 2) and rate(g, -3, 5) == 0 and rate(g, -5, 6) == F(5, 11) and rounds_to(5 / 11, "0.45") and rate(g, 3, 5) == 2 and rate(g, -5, 3) == F(-1, 4), says="\\frac{5}{11} \\approx 0.45")
+    sq = lambda x: F(x) ** 2  # noqa: E731
+    a(4, [rate(sq, 1, q) for q in (3, 2, F(3, 2), F(11, 10))] == [4, 3, F(5, 2), F(21, 10)] and all(rate(sq, 1, 1 + h) == 2 + h for h in (F(1, 7), 2, F(1, 1000))), says="(a) 4, 3, 2.5 and 2.1")
+    h = broken_line([(0, 2), (3, 6), (6, 0), (8, -2), (10, 0)])
+    other = smooth([(0, 2), (1.2, 2.6), (3, 6), (5, 3.5), (6, 0), (7, -1.7), (8, -2), (9.2, -1.6), (10, 0)])
+    tenths = [F(k, 10) for k in range(0, 101)]
+    a(
+        5,
+        [x for x in tenths if h(x) == 0] == [6, 10] and all((h(x) > 0) == (x < 6) for x in tenths) and max(tenths, key=h) == 3 and min(tenths, key=h) == 8
+        and rate(h, 0, 10) == F(-1, 5) and h(5) == 2 and close(other(5), 3.5) and all(other(float(p)) < other(float(q)) for p, q in zip(tenths, tenths[1:]) if q <= 3 or p >= 8)
+        and all(other(float(p)) > other(float(q)) for p, q in zip(tenths, tenths[1:]) if p >= 3 and q <= 8) and all(close(other(x), y) for x, y in [(0, 2), (3, 6), (6, 0), (8, -2), (10, 0)]),
+        says="(d) −0.2",
+    )
+    a(6, F(18 - 42, 12700 - 12300) == F(-6, 100) and F(51800 - 48200, 12) == 300 and F(900 - 1350, 15) == -30 and F(30, 60) == F(1, 2), says="(a) −0.06 litres per km, (b) 300 inhabitants per year, (c) −30 metres per minute")
+    gl = [(1900, F(124, 10)), (1950, F(119, 10)), (1980, F(113, 10)), (2000, F(106, 10)), (2010, F(101, 10)), (2020, F(94, 10))]
+    a(7, [r * 1000 for r in pair_rates(gl)] == [-10, -20, -35, -50, -70] and [q[1] - p[1] for p, q in zip(gl, gl[1:])] == [F(-1, 2), F(-3, 5), F(-7, 10), F(-1, 2), F(-7, 10)] and F(gl[-1][1] - gl[0][1], 120) * 1000 == -25, says="(a) −10, −20, −35, −50 and −70 metres per year")
+    a(8, F(138 - 86, 8) == F(13, 2) and 86 + 6.5 * 4 == 112 and 86 + 6.5 * 28 == 268 and 86 + 6.5 * 8 == 138, says="(b) 112 cm and 268 cm")
+    a(9, 2 * 30 + 8 * 15 == 180 and F(180, 10) == 18 and 20 + 180 == 200 and (30 + 15) / 2 == 22.5 and 20 + 22.5 * 10 == 245 and F(2, 10) * 30 + F(8, 10) * 15 == 18, says="The rate is 18 °C per minute, and the oven is at 200 °C")
+    c = {50: 5.9, 70: 5.2, 90: 5.4, 110: 6.3, 130: 7.8}
+    a(10, min(c.values()) == 5.2 and min(c, key=c.get) == 70 and close((7.8 - 5.4) / 40, 0.06) and close(40 * 0.06, 2.4), says="(a) 5.2 litres per 100 km, at 70 km per hour")
+    A = lambda t: 80 * 2 ** (-t / 2)  # noqa: E731
+    B = lambda t: 80 * 2 ** (-t / 6)  # noqa: E731
+    a(
+        11,
+        [A(t) for t in (0, 2, 4, 6, 12)] == [80, 40, 20, 10, 1.25] and rounds_to(A(18), "0.16") and rounds_to(B(2), "63.5") and rounds_to(B(4), "50.4") and [round(B(t), 9) for t in (6, 12, 18)] == [40, 20, 10]
+        and close(B(6) / A(6), 4) and close(B(12) / A(12), 16),
+        says="B is 4 times as cloudy after 6 hours and 16 times after 12",
+    )
+    bent = broken_line([(0, 1), (1, -2), (4, 13)])
+    a(12, 1 + 3 * 4 == 13 and rate(bent, 0, 4) == 3 and bent(2) == 3 and bent(F(1, 3)) == 0 and bent(F(7, 5)) == 0 and bent(1) < bent(0) and 1 + 3 * 2 == 7, says="(a) and (d) follow")
+    a(13, all(rate(lambda x, m=m, c0=c0: m * x + c0, p, q) == m for m, c0, p, q in [(3, 1, 0, 5), (F(-1, 2), 7, -3, 4), (0, 2, 1, 9)]) and all(rate(sq, p, q) == p + q for p, q in [(1, 3), (1, F(11, 10)), (-2, 5), (-3, 3)]) and rate(sq, -3, 3) == 0, says="(c) on the intervals $$[-b, b]$$")
+    tables = {"p": [2, 5, 7, 8, 8.5], "q": [100, 60, 36, 21.6, 12.96], "r": [1, 3, 5, 7, 9], "s": [0, -1, -4, -9, -16]}
+    diffs = {k: [round(y - x, 6) for x, y in zip(v, v[1:])] for k, v in tables.items()}
+    a(
+        14,
+        diffs == {"p": [3, 2, 1, 0.5], "q": [-40, -24, -14.4, -8.64], "r": [2, 2, 2, 2], "s": [-1, -3, -5, -7]}
+        and sorted(diffs["q"]) == diffs["q"] and sorted(diffs["p"], reverse=True) == diffs["p"] and sorted(diffs["s"], reverse=True) == diffs["s"]
+        and all(close(y, 0.6 * x) for x, y in zip(tables["q"], tables["q"][1:])) and tables["s"] == [-(x * x) for x in range(5)] and tables["r"] == [2 * x + 1 for x in range(5)],
+        says="q: decreasing and convex",
+    )
+    fast = lambda t: 0.8 * math.exp(-t / 4)  # noqa: E731
+    slow = lambda t: 0.8 * math.exp(-t / 24)  # noqa: E731
+    a("paper", close(fast(4 * math.log(3.2)), 0.25) and close(slow(24 * math.log(3.2)), 0.25))
+    line = broken_line(DAY)
+    a("code", [round(float(r), 2) for r in rs] == [-0.33, -0.33, 1.67, 1.33, 0.67, -1.0, -1.0, -0.67] and round(1 / 24, 3) == 0.042 and line(17) == 4 and rounds_to(40 + 3 / 0.35, "48.6") and rounds_to(120 + 5 * 60 / 11, "147.3"), says=["`[48.6]`, `[147.3]` and `[12, 17.0]`", "`0.042` and `[9, 21]`"])

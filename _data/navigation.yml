@@ -879,6 +879,13 @@
       url: /math/reading-and-reasoning/mixed-practice/
     - title: "Paper Lab: Cantor and Turing"
       url: /math/reading-and-reasoning/paper-lab/
+  - title: "3 Functions"
+    url: /math/functions/
+    children:
+    - title: What a Function Is
+      url: /math/functions/what-a-function-is/
+    - title: Reading a Graph
+      url: /math/functions/reading-a-graph/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
