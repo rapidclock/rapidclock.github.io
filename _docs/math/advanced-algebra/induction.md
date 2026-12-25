@@ -9,7 +9,7 @@ prereqs:
   - /math/reading-and-reasoning/direct-proof-and-counterexample/
   - /math/reading-and-reasoning/contradiction-and-contrapositive/
 next:
-  - /math/advanced-algebra/
+  - /math/advanced-algebra/recurrences/
 ---
 
 ## The problem

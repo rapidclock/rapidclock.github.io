@@ -262,8 +262,11 @@ def _omega(limit):
     return om
 
 
-def _hanoi_least(n):
-    """Least number of moves for n discs, by a search through all positions."""
+def _hanoi_least(n, neighbours=False):
+    """Least number of moves for n discs, by a search through all positions.
+
+    With `neighbours`, a disc may only move between pegs next to each other.
+    """
     start, goal = (0,) * n, (2,) * n
     seen, layer, moves = {start}, [start], 0
     while goal not in seen:
@@ -274,6 +277,8 @@ def _hanoi_least(n):
                 tops.setdefault(peg, disc)
             for peg, disc in tops.items():
                 for to in range(3):
+                    if neighbours and abs(to - peg) != 1:
+                        continue
                     if to != peg and tops.get(to, n) > disc:
                         t = s[:disc] + (to,) + s[disc + 1 :]
                         if t not in seen:
@@ -390,3 +395,131 @@ def _(a):
         return t + 1, f
 
     a("program", 2**10 - 1 == 1023 and pay(47) == (14, 1) and all(3 * pay(n)[0] + 5 * pay(n)[1] == n for n in range(8, 200)), says="(14, 1)")
+
+
+def _run(r, d, start, steps):
+    """The terms a_0 to a_steps of 'multiply by r, add d'."""
+    terms = [start]
+    for _ in range(steps):
+        terms.append(r * terms[-1] + d)
+    return terms
+
+
+def _gap(r, d, start, n):
+    """Term n by the fixed point and the gap."""
+    fixed = d / (1 - r)
+    return fixed + r**n * (start - fixed)
+
+
+def _months(payment, loan=200_000, rate=F(5, 1000)):
+    """How many payments clear the loan (the last may be smaller)."""
+    balance, n = F(loan), 0
+    while balance > 0:
+        balance, n = balance * (1 + rate) - payment, n + 1
+    return n
+
+
+def _mixed(r, n, first=100.0, growth=1.05):
+    """Term n of B(k+1) = r B(k) + first * growth^k, from B(0) = 0."""
+    b = 0.0
+    for k in range(n):
+        b = r * b + first * growth**k
+    return b
+
+
+def _strassen(m, k):
+    """Multiplications and additions of numbers, by the two recurrences."""
+    mult, add = m**3, m * m * (m - 1)
+    for j in range(k):
+        mult, add = 7 * mult, 7 * add + 18 * (m * 2**j) ** 2
+    return mult, add
+
+
+@page(S + "recurrences/")
+def _(a):
+    N = range(0, 41)
+    ln = math.log
+    # the loan
+    B = _run(F(1005, 1000), F(-1200), F(200_000), 360)
+    a("loan", [round(b) for b in B[:4]] == [200000, 199800, 199599, 199397] and all(B[n] == 240_000 - 40_000 * F(1005, 1000) ** n == _gap(F(1005, 1000), F(-1200), F(200_000), n) for n in range(361)) and rounds_to(200_000 / 1200, "167") and 200_000 // 200 == 1000 and close(1.005**2, 1.010025) and close(40_000 * 1.005, 40_200) and rounds_to(40_000 * 1.005**2, "40401") and F(-1200) / F(5, 1000) == -240_000 and rounds_to(ln(6) / ln(1.005), "359.2") and rounds_to(B[359], "295.51") and rounds_to(B[359] * F(1005, 1000), "296.99") and B[359] > 0 > B[360] and close(359 * 1200 + 296.99, 431096.99) and rounds_to(B[120], "167224") and rounds_to(B[240], "107592") and _months(1200) == 360, says="431{,}096.99")
+    grow = lambda p: B[0] * F(1005, 1000) - p
+    a("payments", [200 * p for p in (990, 1000, 1100, 1200, 1500, 2000)] == [198000, 200000, 220000, 240000, 300000, 400000] and grow(990) > B[0] and grow(1000) == B[0] and [_months(p) for p in (1100, 1200, 1500, 2000)] == [481, 360, 221, 139] and rounds_to(481 / 12, "40") and rounds_to(221 / 12, "18.4") and rounds_to(139 / 12, "11.6") and 200_000 * 0.005 == 1000, says="481 months, 40 years")
+    lo, hi = _run(F(95, 100), F(2000), F(10_000), 60), _run(F(95, 100), F(2000), F(70_000), 60)
+    a("subscribers", F(2000) / F(5, 100) == 40_000 and [round(x) for x in lo[1:4]] == [11500, 12925, 14279] and hi[1:3] == [68500, 67075] and all(lo[n] == _gap(F(95, 100), F(2000), F(10_000), n) and lo[n] < lo[n + 1] < 40_000 < hi[n + 1] < hi[n] for n in range(60)), says="12,925")
+    # the added amount changes
+    S_ = [F(0)]
+    for n in range(40):
+        S_.append(F(105, 100) * S_[n] + 2000 * F(103, 100) ** n)
+    mix = lambda r, s, c, a0, n: r**n * a0 + c * (r**n - s**n) / (r - s)
+    other = [F(3)]
+    for n in range(12):
+        other.append(F(1, 2) * other[n] + 5 * F(3) ** n)
+    a("saver", all(S_[n] == 100_000 * (F(105, 100) ** n - F(103, 100) ** n) == mix(F(105, 100), F(103, 100), 2000, 0, n) for n in N) and S_[1] == 2000 and S_[2] == 4160 == F(105, 100) * 2000 + 2060 and close(1.05**2, 1.1025) and close(1.03**2, 1.0609) and rounds_to(1.05**30, "4.32194") and rounds_to(1.03**30, "2.42726") and rounds_to(S_[30], "189468") and F(2000) / F(105, 100) / (1 - F(103, 105)) == 100_000 and all(other[n] == mix(F(1, 2), F(3), 5, 3, n) for n in range(13)), says="189{,}468")
+    # halving rules
+    T, C = {1: 0}, {1: 1}
+    for m in range(1, 21):
+        T[2**m] = 2 * T[2 ** (m - 1)] + 2**m
+        C[2**m] = C[2 ** (m - 1)] + 1
+    big = 2**20
+    a("halving", all(T[2**m] == m * 2**m and C[2**m] == m + 1 for m in range(21)) and big == 1048576 and T[big] == 20 * big and rounds_to(20 * big / 1e6, "21") and rounds_to(big * (big - 1) / 2 / 1e11, "5.5") and sig(big * (big - 1) / 2 / (20 * big), 2) == 26000, says="26,000 times")
+    # two steps back
+    fib = [0, 1]
+    for n in range(2, 45):
+        fib.append(fib[-1] + fib[-2])
+    ways = lambda n: 1 if n == 0 else sum(ways(n - s) for s in (1, 2) if n - s >= 0)
+    phi, psi, r5 = (1 + 5**0.5) / 2, (1 - 5**0.5) / 2, 5**0.5
+    a("fibonacci", fib[:11] == [0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55] and [ways(n) for n in range(1, 8)] == [1, 2, 3, 5, 8, 13, 21] and all(ways(n) == fib[n + 1] for n in range(1, 16)) and all(round((phi**n - psi**n) / r5) == fib[n] and (n < 1 or round(phi**n / r5) == fib[n]) for n in N) and close(phi * phi, phi + 1) and close(psi * psi, psi + 1) and rounds_to(phi, "1.618") and rounds_to(psi, "-0.618") and rounds_to(phi**10 / r5, "55.0036") and rounds_to(psi**10 / r5, "0.0036") and close(phi - psi, r5) and close(phi + psi, 1), says="55.0036")
+    # Example 1
+    g = 1.005**240
+    P = 0.005 * 200_000 * g / (g - 1)
+    a("payment", rounds_to(g, "3.3102") and rounds_to(P, "1432.86") and rounds_to(3.3102 * 1000 / 2.3102, "1432.86") and abs(_gap(1.005, -P, 200_000, 240)) < 1e-4 and rounds_to(240 * 1432.86, "343886") and sig(431_097 - 343_886, 3) == 87200 and close(1432.86 - 1200, 232.86) and close(200 * 1432.86, 286_572) and close(286_572 - 200_000, 86_572) and sig(3.3102 * 86_572, 4) == 286_600 and sig(240 * P, 4) == 343_900 and sig(431_096.99, 4) == 431_100 and P > 1000, says="1{,}432.86")
+    # Example 2
+    lake = _run(0.8, 6, 0, 20)
+    Q = lambda m: 26.78 * 0.8**m
+    a("lake", close(6 / 0.2, 30) and [round(x, 2) for x in lake[1:4]] == [6, 10.8, 14.64] and all(close(lake[n], 30 - 30 * 0.8**n) for n in range(21)) and rounds_to(0.8**10, "0.1074") and rounds_to(lake[10], "26.78") and rounds_to(30 * (1 - 0.1074), "26.78") and rounds_to(3 / 26.78, "0.1120") and rounds_to(ln(0.1120) / ln(0.8), "9.81") and rounds_to(Q(9), "3.59") and rounds_to(Q(10), "2.88") and Q(9) > 3 > Q(10) and rounds_to(lake[20], "29.65"), says="29.65")
+    # Example 3
+    up, down = _run(1.2, -100, 520, 20), _run(1.2, -100, 480, 18)
+    a("fish", close(100 / 0.2, 500) and _run(1.2, -100, 500, 20)[-1] == 500 and [round(x, 1) for x in up[1:4]] == [524, 528.8, 534.6] and [round(x, 1) for x in down[1:4]] == [476, 471.2, 465.4] and rounds_to(up[10], "624") and rounds_to(up[20], "1267") and rounds_to(down[10], "376") and rounds_to(ln(25) / ln(1.2), "17.7") and rounds_to(down[17], "56") and down[17] > 0 > down[18] and rounds_to(down[5], "450") and rounds_to(down[14], "243") and close(20 * 1.2, 24) and close(24 * 1.2, 28.8) and close(1.2 * 0.85, 1.02), says="\\frac{\\ln 25}{\\ln 1.2} \\approx 17.7")
+    # problems
+    a(1, all(_run(2, 1, 3, 12)[n] == 4 * 2**n - 1 and _run(F(1, 2), 4, F(10), 12)[n] == 8 + 2 * F(1, 2) ** n and _run(1, 7, 5, 12)[n] == 5 + 7 * n and _run(-1, 6, 1, 12)[n] == 3 - 2 * (-1) ** n for n in range(13)) and 4 * 1024 - 1 == 4095 and rounds_to(8 + 2 / 1024, "8.002") and _run(2, 1, 3, 3) == [3, 7, 15, 31] and _run(0.5, 4, 10, 3) == [10, 9, 8.5, 8.25] and _run(-1, 6, 1, 10)[10] == 1, says="4095")
+    a(2, [F(5) / (1 - F(9, 10)), F(6) / (1 + F(1, 2)), F(-20) / (1 - F(11, 10)), F(10) / 2] == [50, 4, 200, 5] and [float(x) for x in _run(F(9, 10), 5, F(100), 3)[1:]] == [95, 90.5, 86.45] and _run(F(-1, 2), 6, F(100), 5)[1:] == [-44, 28, -8, 10, 1] and [float(x) for x in _run(F(11, 10), -20, F(100), 3)[1:]] == [90, 79, 66.9] and _run(1, -3, 100, 3)[1:] == [97, 94, 91] and _run(-1, 10, 100, 4) == [100, -90, 100, -90, 100] and 4 + 96 * F(-1, 2) == -44 and close(200 - 100 * 1.1**2, 79), says="66.9")
+    dish = _run(3, -2, 2, 12)
+    a(3, dish[:5] == [2, 4, 10, 28, 82] and all(dish[n] == 3**n + 1 for n in range(13)) and all(3 * (1 + 3**k) - 2 == 1 + 3 ** (k + 1) for k in N) and dish[12] == 531442 and _run(3, -2, 1, 12)[-1] == 1, says="531{,}442")
+    seq = [None, F(100)]
+    for n in range(1, 12):
+        seq.append(F(8, 10) * seq[n] + 10)
+    a(4, close(50 + 50 * 0.8, 90) and seq[2] == 90 and all(seq[n] == 50 + 50 * F(8, 10) ** (n - 1) for n in range(1, 12)) and rounds_to(seq[10], "56.71") and rounds_to(50 + 50 * 0.8**10, "55.37") and F(10) / (1 - F(8, 10)) == 50, says="56.71")
+    fleet = _run(0.75, 300, 2000, 12)
+    a(5, close(300 / 0.25, 1200) and fleet[1:4] == [1800, 1650, 1537.5] and all(close(fleet[n], 1200 + 800 * 0.75**n) for n in range(13)) and rounds_to(ln(0.125) / ln(0.75), "7.23") and fleet[7] - 1200 > 100 >= fleet[8] - 1200 and rounds_to(fleet[8], "1280") and rounds_to(fleet[7], "1307") and close(0.25 * 2000, 500) and close(500 / 0.25, 2000), says="7.23")
+    pot, months = 300_000.0, 0
+    while pot > 0:
+        pot, months = 1.003 * pot - 2000, months + 1
+    P25 = 0.003 * 300_000 * 1.003**300 / (1.003**300 - 1)
+    a(6, rounds_to(2000 / 0.003, "666667") and rounds_to(2000 / 0.003 - 300_000, "366667") and rounds_to(666_667 / 366_667, "1.8182") and rounds_to(ln(1.8182) / ln(1.003), "199.6") and months == 200 == 16 * 12 + 8 and close(0.003 * 300_000, 900) and rounds_to(1.003**300, "2.4563") and rounds_to(P25, "1518") and rounds_to(0.003 * 300_000 * 2.4563 / 1.4563, "1518") and abs(_gap(1.003, -P25, 300_000, 300)) < 1e-3, says="199.6")
+    est, fast = _run(F(7, 8), F(300, 8), F(100), 30), _run(F(1, 2), F(150), F(100), 10)
+    a(7, F(300, 8) / (1 - F(7, 8)) == 300 and est[1] == 125 == F(7, 8) * 100 + F(300, 8) and close(7 / 8 * 100, 87.5) and close(300 / 8, 37.5) and rounds_to(est[2], "146.9") and rounds_to(est[3], "166.0") and all(est[n] == 300 - 200 * F(7, 8) ** n for n in range(31)) and rounds_to(ln(0.05) / ln(0.875), "22.4") and 300 - est[22] > 10 >= 300 - est[23] and rounds_to(est[22], "289.4") and rounds_to(est[23], "290.7") and all(fast[n] == 300 - 200 * F(1, 2) ** n for n in range(11)) and rounds_to(ln(0.05) / ln(0.5), "4.32") and 300 - fast[4] > 10 >= 300 - fast[5], says="23 measurements")
+    rules = {"a": (1, lambda n: n), "b": (2, lambda n: 1), "c": (4, lambda n: n), "d": (3, lambda n: n)}
+    cost = {key: {1: 1} for key in rules}
+    for key, (branch, extra) in rules.items():
+        for m in range(1, 13):
+            cost[key][2**m] = branch * cost[key][2 ** (m - 1)] + extra(2**m)
+    a(8, all(cost["a"][2**m] == 2 * 2**m - 1 == cost["b"][2**m] and cost["c"][2**m] == 2 * 4**m - 2**m and cost["d"][2**m] == 3 ** (m + 1) - 2 ** (m + 1) for m in range(13)) and [cost[key][1024] for key in "abcd"] == [2047, 2047, 2096128, 175099] and [[cost[key][n] for n in (2, 4)] for key in "abcd"] == [[3, 7], [3, 7], [6, 28], [5, 19]] and rounds_to(math.log2(3), "1.585") and close(3 * 1024 ** math.log2(3) - 2048, 175099, 1e-6) and 3**11 - 2**11 == 175099 and rounds_to(2096128 / 175099, "12"), says="175{,}099")
+    temp = _run(0.5, 11, 10.0, 8)
+    a(9, temp[:4] == [10, 16, 19, 20.5] and close(11 / 0.5, 22) and 10 * 0.5 + 11 == 16 and close(0.8 * 10 + 8, 16) and close(0.8 * 16 + 8, 20.8) and close(8 / 0.2, 40) and all(close(temp[n], 22 - 12 * 0.5**n) for n in range(9)) and 22 - temp[6] > 0.1 >= 22 - temp[7] and 2**6 == 64 < 120 < 2**7 == 128 and (19 - 16) / (16 - 10) == 0.5, says="20.5 °C")
+    open_ = [F(0)]
+    for n in range(30):
+        open_.append(F(8, 10) * open_[n] + 100 * F(105, 100) ** n)
+    share = lambda c, n: _mixed(1 - c, n) / (100 * 1.05**n)
+    a(10, [float(x) for x in open_[1:4]] == [100, 185, 258.25] and all(open_[n] == 400 * (F(105, 100) ** n - F(8, 10) ** n) == mix(F(8, 10), F(105, 100), 100, 0, n) for n in range(31)) and close(400 * (1.157625 - 0.512), 258.25) and close(1.05**3, 1.157625) and rounds_to(open_[20], "1057") and rounds_to(100 * 1.05**20, "265") and rounds_to(open_[20] / (100 * F(105, 100) ** 20), "3.98") and close(1 / (1.05 - 0.8), 4) and close(1 / (1.05 - 0.55), 2) and share(0.45, 200) <= 2 + 1e-9 < share(0.44, 200), says="c \\ge 0.45")
+    a(11, close((phi - psi) / r5, 1) and close(phi + 1, phi * phi) and close(psi + 1, psi * psi) and all(close(phi**k + phi ** (k - 1), phi ** (k + 1), 1e-6) for k in range(1, 30)) and fib[30] == 832040 and rounds_to(phi**30, "1860498") and rounds_to(r5, "2.236068") and rounds_to(1_860_498 / 2.236068, "832040.0") and abs(psi**30 / r5) < 1e-6 and ways(20) == fib[21] and fib[10:13] == [55, 89, 144] and close(phi * phi - psi * psi, r5), says="832{,}040")
+    x = [F(1)]
+    for n in range(3):
+        x.append((x[n] + 2 / x[n]) / 2)
+    gaps = [abs(float(v) - 2**0.5) for v in x]
+    a(12, x[1:] == [F(3, 2), F(17, 12), F(577, 408)] and rounds_to(x[2], "1.416667") and rounds_to(x[3], "1.414216") and F(3, 2) + F(4, 3) == F(17, 6) and F(17, 12) + F(24, 17) == F(577, 204) and all(rounds_to(v, shown) for v, shown in zip(gaps, ("0.4142", "0.0858", "0.00245", "0.0000021"))) and [sig(gaps[i + 1] / gaps[i], 2) for i in range(3)] == [0.21, 0.029, 0.00087] and 577**2 == 332929 and 408**2 == 166464 and rounds_to(332929 / 166464, "2.000006") and rounds_to(0.0858**2 / 2.8, "0.0026") and rounds_to(2 * 2**0.5, "2.8"), says="\\tfrac{577}{408}")
+    near = _run(3, 2, 0, 64)
+    a(13, all(_run(2, 1, 0, 64)[n] == 2**n - 1 and near[n] == 3**n - 1 for n in range(65)) and near[1:4] == [2, 8, 26] and sig(2**64 - 1, 3) == 1.84e19 and sig(3**64 - 1, 3) == 3.43e30 and sig((3**64 - 1) / (2**64 - 1), 2) == 1.9e11 and [_hanoi_least(n, neighbours=True) for n in (1, 2, 3, 4)] == [2, 8, 26, 80], says="3.43 \\times 10^{30}")
+    # the paper and the program
+    usual = 1024**3 + 1024**2 * 1023
+    a("paper", all(_strassen(m, k) == (m**3 * 7**k, (5 + m) * m * m * 7**k - 6 * (m * 2**k) ** 2) for m in range(1, 9) for k in range(9)) and 2 + 1 + 1 + 1 + 1 + 2 + 2 == 10 and 3 + 1 + 1 + 3 == 8 and 18 - 4 == 14 and all(7 * ((5 + m) * 7**k - 6 * 4**k) + 18 * 4**k == (5 + m) * 7 ** (k + 1) - 6 * 4 ** (k + 1) and 18 * (7**k - 4**k) // 3 == 6 * 7**k - 6 * 4**k for m in range(1, 9) for k in range(9)) and 24 == 42 - 18 and 1024**3 == 1073741824 and 1024**2 * 1023 == 1072693248 and usual == 2146435072 and _strassen(1, 10) == (282475249, 1688560038) and sum(_strassen(1, 10)) == 1971035287 and rounds_to(100 * 1971035287 / usual, "92") and _strassen(16, 6) == (481890304, 626189568) and sum(_strassen(16, 6)) == 1108079872 and rounds_to(100 * 1108079872 / usual, "52") and rounds_to(4.7 * 7**10, "1327633670") and _strassen(1, 1) == (7, 18) and _strassen(1024, 0) == (1024**3, 1024**2 * 1023), says="together 1,108,079,872")
+    a("program", [round(b) for b in _run(1.005, -1200, 200_000, 360)[:4]] == [200000, 199800, 199599, 199397] and round(_run(1.005, -1200, 200_000, 360)[240]) == 107592 == round(_gap(1.005, -1200, 200_000, 240)) and rounds_to(ln((30_000 - 40_000) / (10_000 - 40_000)) / ln(0.95), "21.4") and lo[21] < 30_000 <= lo[22] and sum(_strassen(1024, 0)) == 2146435072 and 8 * 9 == 72, says="1 10 1971035287")

@@ -1049,3 +1049,271 @@ def _():
     for i, (s, bold) in enumerate(lines):
         f.text(350, 84 + 24 * i, s, "ink", 13.5, "start", bold=bold)
     return f
+
+
+# ---------------------------------------------------------------- lesson 5.6
+
+
+@figure("rec-loan")
+def _():
+    f = Fig(660, 300, "The balance of a loan over 360 months. It starts at 200,000 dollars and falls slowly at first, then faster and faster, and reaches zero after 360 months. A dashed level line at 240,000 lies above it: the gap between the balance and that line is 40,000 at the start and 240,000 at the end. A dashed straight line from 200,000 down to zero at 167 months shows the guess that leaves the interest out.")
+    ax = Axes(f, (72, 26, 540, 230), (0, 380), (0, 260), grid=(60, 50), ticks=(60, 50), xname="", yname="")
+    f.text(612, 288, "months", "ink", 12.5, "end")
+    f.text(80, 14, "balance in thousand dollars", "ink", 12.5, "start")
+    ax.seg(0, 240, 380, 240, "compare", 1.5, dash=True)
+    ax.label(372, 240, "240,000: the balance that would never fall", "compare", 12.5, anchor="end", dy=-9, bold=True)
+    ax.seg(0, 200, 167, 0, "warn", 1.4, dash=True)
+    ax.label(96, 60, "no interest:", "warn", 12.5, anchor="end", dx=-6)
+    ax.label(96, 60, "167 months", "warn", 12.5, anchor="end", dx=-6, dy=17)
+    ax.plot(lambda t: 240 - 40 * 1.005**t, "path", 2.6, domain=(0, 359.25))
+    ax.dot(0, 200, "path")
+    ax.dot(359.25, 0, "path")
+    ax.label(322, 0, "paid off:", "path", 12.5, anchor="end", dx=-12, dy=-30, bold=True)
+    ax.label(322, 0, "360 months", "path", 12.5, anchor="end", dx=-12, dy=-13, bold=True)
+    ax.seg(240, 240, 240, 240 - 40 * 1.005**240, "ink", 1.2, arrow=True)
+    ax.label(240, 180, "the gap grows by", "ink", 12.5, anchor="start", dx=8)
+    ax.label(240, 180, "0.5% every month", "ink", 12.5, anchor="start", dx=8, dy=17)
+    return f
+
+
+@figure("rec-gap")
+def _():
+    f = Fig(660, 250, "A number line with a fixed point marked at the right. Four terms of a sequence lie to its left. Their distances to the fixed point are a gap, half of it, a quarter of it and an eighth of it. Arcs lead from each term to the next.")
+    y, xs, star = 96, [60, 330, 465, 532.5], 600
+    f.line(30, y, 630, y, "ink", 1.4)
+    f.line(star, y - 46, star, y + 16, "compare", 1.6, dash=True)
+    f.text(star, y - 56, "fixed point a*", "compare", 13, bold=True)
+    names = ["a₀", "a₁", "a₂", "a₃"]
+    for i, x in enumerate(xs):
+        f.dot(x, y, "path", 5)
+        f.text(x, y + 24, names[i], "path", 14, bold=True)
+    for i in range(3):
+        xa, xb = xs[i], xs[i + 1]
+        lift = 30 - 7 * i
+        f.poly([(xa + (xb - xa) * t / 20, y - 6 - lift * math.sin(math.pi * t / 20)) for t in range(21)], "path", None, 1.3)
+        f.head(xb - 5, y - 15, xb, y - 6, "path")
+    labels = ["gap", "r × gap", "r² × gap"]
+    for i in range(3):
+        f.brace(xs[i], star, y + 44 + 30 * i, labels[i], "ink", True, 12.5)
+    return f
+
+
+@figure("rec-cases")
+def _():
+    f = Fig(660, 235, "Five small charts of the first eight terms of a sequence with the rule: multiply by r and add d. For r = 0.75 the terms close in on the fixed point from one side. For r = minus 0.75 they hop across it and close in. For r = 1.25 they run away from it faster and faster. For r = minus 1 they flip between two values for ever. For r = 1 there is no fixed point and the terms climb in a straight line.")
+    cases = [(0.75, "r = 0.75", "closes in", "from one side", True), (-0.75, "r = −0.75", "closes in,", "hopping across", True), (1.25, "r = 1.25", "runs away", "", False), (-1.0, "r = −1", "flips for ever", "", False), (1.0, "r = 1", "no fixed point:", "a steady climb", False)]
+    w, gap, top, hh = 108, 20, 44, 120
+    for i, (r, title, note1, note2, settles) in enumerate(cases):
+        x0 = 22 + i * (w + gap)
+        f.rect(x0, top, w, hh, "muted", None, 1)
+        f.text(x0 + w / 2, top - 14, title, "ink", 14, bold=True)
+        if r == 1.0:
+            vals, lo, hi, star = [k * 1.0 for k in range(8)], -0.6, 7.6, None
+        else:
+            vals, star = [r**k for k in range(8)], 0.0
+            lo, hi = (-0.4, 5.2) if r > 1 else (-1.25, 1.25)
+        Y = lambda v: top + hh - (v - lo) / (hi - lo) * hh
+        if star is not None:
+            f.line(x0, Y(star), x0 + w, Y(star), "compare", 1.4, dash=True)
+        pts = [(x0 + 10 + k * (w - 20) / 7, Y(v)) for k, v in enumerate(vals)]
+        f.poly(pts, "path", None, 1.6)
+        for px, py in pts:
+            f.dot(px, py, "path", 3.2)
+        f.text(x0 + w / 2, top + hh + 22, note1, "compare" if settles else "warn", 12.5, bold=True)
+        if note2:
+            f.text(x0 + w / 2, top + hh + 40, note2, "compare" if settles else "warn", 12.5, bold=True)
+    f.text(330, top + hh + 64, "dashed line: the fixed point", "ink", 12.5)
+    return f
+
+
+def _cobweb(f, box, slope, cut, start, steps, title, note, colour):
+    """The staircase of the rule y = slope x + cut between the rule and y = x."""
+    x0, y0, s = box
+    lo, hi = 0.0, 8.0
+    X = lambda v: x0 + (v - lo) / (hi - lo) * s
+    Y = lambda v: y0 + s - (v - lo) / (hi - lo) * s
+    f.rect(x0, y0, s, s, "muted", None, 1)
+    f.line(X(lo), Y(lo), X(hi), Y(hi), "ink", 1.3)
+    f.text(X(7.1), Y(7.1) + 16, "y = x", "ink", 12.5, "start")
+    xa, xb = lo, hi
+    if slope * hi + cut > hi:
+        xb = (hi - cut) / slope
+    if cut < lo:
+        xa = (lo - cut) / slope
+    f.line(X(xa), Y(slope * xa + cut), X(xb), Y(slope * xb + cut), "path", 2.2)
+    star = cut / (1 - slope)
+    v, pts = start, [(X(start), Y(lo))]
+    for _ in range(steps):
+        nxt = slope * v + cut
+        if not lo <= nxt <= hi:
+            break
+        pts += [(X(v), Y(nxt)), (X(nxt), Y(nxt))]
+        v = nxt
+    f.poly(pts, colour, None, 1.5)
+    f.head(pts[-2][0], pts[-2][1], pts[-1][0], pts[-1][1], colour)
+    f.dot(X(star), Y(star), "compare", 5)
+    f.dot(X(start), Y(lo), colour, 4)
+    f.text(X(start), Y(lo) + 17, "start", colour, 12.5)
+    f.text(x0 + s / 2, y0 - 12, title, "ink", 13.5, bold=True)
+    f.text(x0 + s / 2, y0 + s + 40, note, colour, 12.5, bold=True)
+    return X, Y, star
+
+
+@figure("rec-cobweb")
+def _():
+    f = Fig(660, 330, "Two square charts. In each, the diagonal y = x and the straight line of the rule cross at the fixed point. A staircase starts on the horizontal axis, goes up to the line of the rule, across to the diagonal, up to the rule again, and so on. In the left chart the rule has the slope 0.5, flatter than the diagonal, and the staircase closes in on the fixed point. In the right chart the rule has the slope 1.5, steeper than the diagonal, and the staircase runs away from the fixed point.")
+    X, Y, star = _cobweb(f, (60, 34, 240), 0.5, 2.0, 0.6, 7, "the rule: y = 0.5x + 2", "flatter than y = x: the steps close in", "compare")
+    f.text(X(star) + 10, Y(star) + 16, "fixed point 4", "compare", 12.5, "start")
+    f.text(X(6.3), Y(5.15) + 20, "the rule", "path", 12.5, "start")
+    X, Y, star = _cobweb(f, (370, 34, 240), 1.5, -2.0, 4.3, 7, "the rule: y = 1.5x − 2", "steeper than y = x: the steps run away", "warn")
+    f.text(X(star) - 10, Y(star) - 10, "fixed point 4", "compare", 12.5, "end")
+    f.text(X(2.2), Y(1.3) + 4, "the rule", "path", 12.5, "start")
+    return f
+
+
+@figure("rec-subs")
+def _():
+    f = Fig(660, 290, "The number of subscribers over 60 months for two starting values. Starting at 10,000 the number climbs, quickly at first and then ever more slowly. Starting at 70,000 it falls in the same manner. Both curves close in on a dashed level line at 40,000.")
+    ax = Axes(f, (72, 26, 540, 220), (0, 62), (0, 80), grid=(12, 20), ticks=(12, 20), xname="", yname="")
+    f.text(612, 278, "months", "ink", 12.5, "end")
+    f.text(80, 14, "subscribers in thousands", "ink", 12.5, "start")
+    ax.seg(0, 40, 62, 40, "compare", 1.5, dash=True)
+    up = lambda t: 40 - 30 * 0.95**t
+    down = lambda t: 40 + 30 * 0.95**t
+    ax.plot(up, "path", 2.4, domain=(0, 60))
+    ax.plot(down, "active", 2.4, domain=(0, 60))
+    for t in range(0, 61, 6):
+        ax.dot(t, up(t), "path", size=11)
+        ax.dot(t, down(t), "active", size=11)
+    ax.label(13, up(12), "start: 10,000", "path", 12.5, anchor="start", dx=6, dy=16, bold=True)
+    ax.label(13, down(12), "start: 70,000", "active", 12.5, anchor="start", dx=6, dy=-10, bold=True)
+    ax.label(60, 40, "fixed point: 40,000", "compare", 12.5, anchor="end", dy=30, bold=True)
+    return f
+
+
+@figure("rec-lake")
+def _():
+    f = Fig(660, 290, "The amount of a pollutant in a lake over 22 years. For ten years it rises, quickly at first and then more slowly, towards a dashed level line at 30 tonnes, and reaches 26.8 tonnes. In year 10 the factory closes. From then on the amount falls by a fifth every year and passes below a second dashed line at 3 tonnes in year 20.")
+    ax = Axes(f, (64, 26, 548, 220), (0, 22.6), (0, 34), grid=(2, 5), ticks=(2, 5), xname="", yname="")
+    f.text(612, 278, "years", "ink", 12.5, "end")
+    f.text(72, 14, "pollutant in the lake, in tonnes", "ink", 12.5, "start")
+    ax.seg(0, 30, 22.6, 30, "compare", 1.4, dash=True)
+    ax.label(22.4, 30, "30 t: where it was heading", "compare", 12.5, anchor="end", dy=-8)
+    ax.seg(0, 3, 22.6, 3, "done", 1.4, dash=True)
+    ax.label(9.6, 3, "3 t", "done", 12.5, anchor="end", dy=-7, bold=True)
+    ax.seg(10, 0, 10, 34, "ink", 1.1, dash=True)
+    ax.label(10, 9, "the factory closes", "ink", 12.5, anchor="end", dx=-8)
+    top = 30 * (1 - 0.8**10)
+    rise = [(k, 30 * (1 - 0.8**k)) for k in range(11)]
+    fall = [(10 + k, top * 0.8**k) for k in range(13)]
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in rise], "warn", None, 1.6)
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in fall], "path", None, 1.6)
+    for a, b in rise:
+        ax.dot(a, b, "warn", size=11)
+    for a, b in fall[1:]:
+        ax.dot(a, b, "path", size=11)
+    ax.label(10, top, "26.8 t", "ink", 12.5, anchor="end", dx=-10, dy=-12, bold=True)
+    ax.label(20.4, top * 0.8**10, "2.9 t in year 20", "path", 12.5, anchor="middle", dy=-34, bold=True)
+    return f
+
+
+@figure("rec-fish")
+def _():
+    f = Fig(660, 300, "The stock of fish over 18 years for three starting values. Starting at 500 tonnes the stock stays level. Starting at 520 tonnes it grows, slowly at first and then faster, to more than 1,000 tonnes. Starting at 480 tonnes it shrinks, slowly at first and then faster, and reaches zero in year 18.")
+    ax = Axes(f, (72, 26, 540, 230), (0, 19), (0, 1100), grid=(2, 200), ticks=(2, 200), xname="", yname="")
+    f.text(612, 288, "years", "ink", 12.5, "end")
+    f.text(80, 14, "stock in tonnes", "ink", 12.5, "start")
+    ax.seg(0, 500, 19, 500, "compare", 1.5, dash=True)
+    for start, colour in ((520, "path"), (480, "warn")):
+        pts = [(k, 500 + (start - 500) * 1.2**k) for k in range(19)]
+        pts = [(a, b) for a, b in pts if b >= 0]
+        if start == 480:
+            pts.append((math.log(25) / math.log(1.2), 0))
+        f.poly([(ax.X(a), ax.Y(b)) for a, b in pts], colour, None, 1.7)
+        for a, b in pts[:18]:
+            ax.dot(a, b, colour, size=11)
+    ax.label(18.8, 500, "start 500: stays at 500", "compare", 12.5, anchor="end", dy=18, bold=True)
+    ax.label(13, 500 + 20 * 1.2**13, "start 520", "path", 12.5, anchor="end", dx=-10, dy=-8, bold=True)
+    ax.label(13, 500 - 20 * 1.2**13, "start 480", "warn", 12.5, anchor="end", dx=-10, dy=16, bold=True)
+    ax.label(15.3, 0, "gone in year 18", "warn", 12.5, anchor="end", dy=-10)
+    return f
+
+
+@figure("rec-tree")
+def _():
+    f = Fig(660, 312, "A tree of boxes. The top row is one list of n names. The next row is two lists of n over 2 names, the next four lists of n over 4, and so on down to n lists of one name each. Beside every row but the last stands the work of merging on that row, which is n each time. A brace at the left says that there are log base 2 of n rows with work.")
+    rows = [(1, "n"), (2, "n/2"), (4, "n/4"), (8, "n/8")]
+    left, width, top, dy, h = 118, 300, 30, 46, 26
+    for i, (count, name) in enumerate(rows):
+        gap = 8
+        w = (width - gap * (count - 1)) / count
+        for j in range(count):
+            x = left + j * (w + gap)
+            _cell(f, x, top + i * dy, w, h, name if w > 34 else "", "ink", "path", 12.5, False, "ink")
+        f.text(left + width + 18, top + i * dy + h / 2 + 1, "merging on this row: n", "ink", 12.5, "start")
+    yd = top + 4 * dy
+    f.text(left + width / 2, yd + 4, "⋮", "ink", 18)
+    yb = yd + 26
+    for j in range(32):
+        f.rect(left + j * (width / 32) + 1, yb, width / 32 - 2, 16, "ink", "compare", 1)
+    f.text(left + width + 18, yb + 9, "n lists of one name: no work", "ink", 12.5, "start")
+    f.line(left - 22, top, left - 22, top + 3 * dy + h + 22, "ink", 1.2)
+    f.line(left - 22, top, left - 14, top, "ink", 1.2)
+    f.line(left - 22, top + 3 * dy + h + 22, left - 14, top + 3 * dy + h + 22, "ink", 1.2)
+    f.text(left - 32, top + 1.5 * dy + 6, "log₂ n rows", "ink", 12.5, "end")
+    f.text(left - 32, top + 1.5 * dy + 24, "with work", "ink", 12.5, "end")
+    f.text(left + width / 2, yb + 46, "together: n · log₂ n", "compare", 14, bold=True)
+    return f
+
+
+@figure("rec-stairs")
+def _():
+    f = Fig(660, 215, "The five ways to climb four stairs with strides of one stair or two stairs, each drawn as a row of blocks of width one or two. Three ways end with a stride of one: 1 1 1 1, 2 1 1 and 1 2 1. Without the last stride they are the three ways to climb three stairs. Two ways end with a stride of two: 1 1 2 and 2 2. Without the last stride they are the two ways to climb two stairs.")
+    u, hh = 44, 26
+
+    def way(x, y, strides, last):
+        for i, s in enumerate(strides):
+            end = i == len(strides) - 1
+            f.rect(x + 2, y, s * u - 4, hh, "ink", last if end else "path", 1.2, r=5)
+            f.text(x + s * u / 2, y + hh / 2 + 1, str(s), "ink", 13, bold=end)
+            x += s * u
+
+    f.text(60 + 2 * u, 24, "the last stride is 1", "compare", 13, bold=True)
+    for i, st in enumerate([(1, 1, 1, 1), (2, 1, 1), (1, 2, 1)]):
+        way(60, 42 + i * 38, st, "compare")
+    f.text(60 + 2 * u, 42 + 3 * 38 + 14, "3 ways: the ways to climb 3 stairs,", "ink", 12.5)
+    f.text(60 + 2 * u, 42 + 3 * 38 + 32, "each with one more stride of 1", "ink", 12.5)
+    f.text(400 + 2 * u, 24, "the last stride is 2", "active", 13, bold=True)
+    for i, st in enumerate([(1, 1, 2), (2, 2)]):
+        way(400, 42 + i * 38, st, "active")
+    f.text(400 + 2 * u, 42 + 3 * 38 + 14, "2 ways: the ways to climb 2 stairs,", "ink", 12.5)
+    f.text(400 + 2 * u, 42 + 3 * 38 + 32, "each with one more stride of 2", "ink", 12.5)
+    return f
+
+
+@figure("rec-strassen")
+def _():
+    f = Fig(660, 250, "At the left a square table of order 2s cut into four square blocks of order s. At the right two rows. The usual way needs 8 products of blocks, drawn as 8 large squares, and 4 additions of blocks, drawn as 4 small squares. Strassen's way needs 7 products of blocks, drawn as 7 large squares, and 18 additions or subtractions of blocks, drawn as 18 small squares.")
+    x0, y0, s = 30, 56, 62
+    for i in range(2):
+        for j in range(2):
+            _cell(f, x0 + j * s, y0 + i * s, s, s, "order s", "ink", "path", 12, False, "ink")
+    f.text(x0 + s, y0 - 14, "a table of order 2s", "ink", 12.5, bold=True)
+    f.text(x0 + s, y0 + 2 * s + 20, "four blocks", "ink", 12.5)
+
+    def row(y, name, products, sums, colour):
+        f.text(210, y - 12, name, colour, 13, "start", bold=True)
+        for i in range(products):
+            f.rect(210 + i * 30, y, 24, 24, "ink", "path", 1.1)
+        xs = 210 + 8 * 30 + 16
+        for i in range(sums):
+            f.rect(xs + (i % 9) * 15, y + (i // 9) * 14, 10, 10, "ink", "compare", 1)
+        return xs
+
+    xs = row(64, "the usual way: 8 products of blocks, 4 additions of blocks", 8, 4, "ink")
+    row(148, "Strassen: 7 products of blocks, 18 additions of blocks", 7, 18, "compare")
+    f.rect(210, 208, 16, 16, "ink", "path", 1.1)
+    f.text(234, 217, "a product of two blocks: about 2s³ operations", "ink", 12.5, "start")
+    f.rect(213, 230, 10, 10, "ink", "compare", 1)
+    f.text(234, 236, "an addition of two blocks: s² operations", "ink", 12.5, "start")
+    return f
