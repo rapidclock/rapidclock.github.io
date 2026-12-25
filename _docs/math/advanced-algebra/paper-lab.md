@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/advanced-algebra/mixed-practice/
 next:
-  - /math/advanced-algebra/
+  - /math/trigonometry/
 ---
 
 The first paper lab rebuilt numbers, the second an argument, the third a fit, and the fourth read plots. This one rebuilds tables. Each of the two papers settles its question by counting. Richard Hamming counts how many different things a row of check digits can say, and from that count he gets the shortest code that can repair one wrong digit. Robert May counts the values that a simple rule can return to after k steps, and from that count he gets a table of all its cycles.

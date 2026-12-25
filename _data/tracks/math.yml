@@ -9,6 +9,7 @@ columns:
   - { id: functions, title: "3 Functions" }
   - { id: exponentials-and-logarithms, title: "4 Exponentials and Logarithms" }
   - { id: advanced-algebra, title: "5 Advanced Algebra" }
+  - { id: trigonometry, title: "6 Trigonometry" }
 routes:
   - id: all
     title: "Stage by stage"

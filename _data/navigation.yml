@@ -993,6 +993,11 @@
       url: /math/advanced-algebra/mixed-practice/
     - title: "Paper Lab: Hamming and May"
       url: /math/advanced-algebra/paper-lab/
+  - title: "6 Trigonometry"
+    url: /math/trigonometry/
+    children:
+    - title: Angles and Radians
+      url: /math/trigonometry/angles-and-radians/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
