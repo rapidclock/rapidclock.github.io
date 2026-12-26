@@ -112,7 +112,7 @@ With $$a = 1$$ and $$b = 0.1$$ this reads $$1 + 0.4 + 0.06 + 0.004 + 0.0001 = 1.
 >
 > $$(a + b)^n = a^n + n\,a^{n-1}b + \binom{n}{2}a^{n-2}b^2 + \cdots + n\,a\,b^{n-1} + b^n$$
 
-The right side is called the **expansion** of $$(a + b)^n$$. Read the formula for what it says about the terms.
+The right side is called the **expansion** of $$(a + b)^n$$. In it a power with the exponent 0 stands for "no factor of this kind", so it counts as 1, also when a or b is 0. Read the formula for what it says about the terms.
 
 - There are $$n + 1$$ terms, numbered by k from 0 to n. The numbering starts at 0, so the term with $$k = 2$$ is the third term.
 - The power of a falls from n to 0 while the power of b rises from 0 to n. In every term the two powers add up to n.
@@ -132,7 +132,7 @@ Three checks cost a few seconds, and each one catches a different slip.
 - **Add the powers** in each term. They must give n, here 5.
 - **Set $$a = b = 1$$.** The left side becomes $$2^n$$, so the coefficients must add up to $$2^n$$. Here $$1 + 5 + 10 + 10 + 5 + 1 = 32 = 2^5$$.
 
-The third check is a habit for the whole track. An equation between two expressions must hold for every value of the letters, so put in easy values and look.
+The third check is a habit for the whole track. An equation such as $$3x + 2 = 11$$ holds for one x only. An expansion claims more: both sides are equal for every value of the letters. So put in easy values and look.
 
 One more look at the powers of 1.1. The fifth power is
 
@@ -162,7 +162,7 @@ What to read in the triangle:
 
 Use the triangle when n is small and you want a whole row. Use the formula when you want one coefficient of a high power: $$\binom{60}{2} = \tfrac{60 \cdot 59}{2} = 1770$$ needs no 60 rows.
 
-The triangle carries the name of Blaise Pascal, who wrote a treatise on it in 1654. It is centuries older. Al-Karaji described it in Persia around the year 1000, and in China it is named after Yang Hui, who wrote about it in the 13th century.
+The triangle carries the name of Blaise Pascal, who wrote a treatise on it in 1654. It is centuries older. Al-Karaji, who worked in Baghdad, described it around the year 1000, and in China it is named after Yang Hui, who wrote about it in the 13th century.
 
 ### Step 5: Anything can stand in the brackets
 
@@ -222,7 +222,7 @@ So the quick rule of the sales office has a name and an error. It keeps the firs
 
 $$(1 + x)^n \approx 1 + nx$$
 
-The first term that it throws away is $$\binom{n}{2}x^2 = \tfrac{n(n-1)}{2}x^2$$, which is a little less than $$\tfrac{(nx)^2}{2}$$. That is the rough size of the error. Notice what it depends on. It is not x alone. It is **n times x**.
+The first term that it throws away is $$\binom{n}{2}x^2 = \tfrac{n(n-1)}{2}x^2$$, which is a little less than $$\tfrac{(nx)^2}{2}$$. As long as this is small, it is the rough size of the error, because the terms behind it are smaller still. If it comes out near 1 or above, it says only that the shortcut has failed: for a rise the true error is then larger. Notice what it depends on. It is not x alone. It is **n times x**.
 
 | n | x | n · x | 1 + nx | with the third term | true value |
 | --- | --- | --- | --- | --- | --- |
@@ -294,7 +294,7 @@ $$1 \;\xrightarrow{\times \frac{10}{1}}\; 10 \;\xrightarrow{\times \frac{9}{2}}\
 
 This is a recurrence in the sense of lesson 5.6, with the rule $$c_{k+1} = c_k \cdot \tfrac{n-k}{k+1}$$ and the start $$c_0 = 1$$. It explains the shape of every row.
 
-- While $$n - k$$ is larger than $$k + 1$$, the multiplier is larger than 1 and the numbers rise. Past the middle it is smaller than 1 and they fall.
+- While $$n - k$$ is larger than $$k + 1$$, the multiplier is larger than 1 and the numbers rise. Past the middle it is smaller than 1 and they fall. For an odd n it is exactly 1 once, and the two numbers in the middle are equal, as in 1, 5, 10, 10, 5, 1.
 - At $$k = n$$ the multiplier is $$\tfrac{0}{n+1} = 0$$. Every number after that is 0. The row ends by itself.
 
 In the expansion of $$(1 + x)^n$$ each step also brings one more factor x. So a term is the term before it times $$\tfrac{n-k}{k+1}\,x$$, and the first of these multipliers is nx. That is the reason behind the warning of Step 6. If nx is well below 1, the terms shrink from the start. If nx is above 1, the terms grow before they shrink, and cutting the sum off early throws the largest part away.
@@ -351,7 +351,7 @@ The flow is 88.53% of what it was. It has fallen by 11.47%.
 
 (b) Both quick answers are far too small. The right shortcut is $$1 + nx = 1 - 4\,(0.03) = 0.88$$, a fall of 12%. The power is 4, not 1 and not 2. Here nx is $$-0.12$$, and the estimate of the error is $$\tfrac{0.12^2}{2} = 0.0072$$. The true gap is 0.0053. For a decision about maintenance, "about 12% less" is all that is needed.
 
-Because the signs take turns, the sums of the first two, three and four terms land on both sides of the true value: 0.88 is below it, 0.8854 is above it, 0.885292 is below it again. The true value lies between any two neighbours. So you can see how good an early stop is without knowing the answer.
+The signs take turns and every term is smaller than the one before, so each step goes back over a part of the last one. That is why the sums of the first two, three and four terms land on both sides of the true value: 0.88 is below it, 0.8854 is above it, 0.885292 is below it again. The true value lies between any two neighbours. So you can see how good an early stop is without knowing the answer.
 
 (c) Solve $$(1 - x)^4 = 0.5$$. A fourth root is a square root taken twice (lesson 1.2):
 
@@ -421,7 +421,7 @@ Here is the plan. Work it before you open the solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Work.** The planner used $$(1 + x)^n \approx 1 + nx$$ with $$n = 60$$ and $$x = 0.03$$. Here $$nx = 1.8$$. That is not small. The estimate of the error, $$\tfrac{(nx)^2}{2} = 1.62$$, is as large as the growth that the note counts.
+**Work.** The planner used $$(1 + x)^n \approx 1 + nx$$ with $$n = 60$$ and $$x = 0.03$$. Here $$nx = 1.8$$. That is not small. The estimate of the error, $$\tfrac{(nx)^2}{2} = 1.62$$, is almost as large as the growth that the note counts.
 
 The first terms, with $$\binom{60}{2} = 1770$$ and $$\binom{60}{3} = 34{,}220$$:
 
@@ -796,7 +796,7 @@ The bracket is the start of a geometric series with the sum 2, and a start of it
 
 As n grows, the fractions in (b) come close to 1 and term number k comes close to $$\tfrac{1}{k!}$$. That points to $$e = 1 + 1 + \tfrac12 + \tfrac16 + \tfrac{1}{24} + \cdots$$, whose first six terms give 2.717. Stage 11 makes this exact.
 
-**Answer:** See the solution. The number e of lesson 4.2 lies between 2 and 3 because every one of these powers does.
+**Answer:** See the solution. Every one of these powers lies between 2 and 3, so the number e of lesson 4.2, which they close in on, cannot be above 3. It is not 3 either: the bound for $$k = 3$$ is $$\tfrac16$$ and not $$\tfrac14$$, so all the powers stay below $$3 - \tfrac{1}{12}$$.
 
 </details>
 

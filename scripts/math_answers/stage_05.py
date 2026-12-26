@@ -917,7 +917,7 @@ def _(a):
 
     # worked examples
     c1 = lambda fuel, km: 100 * fuel / km
-    a("E1", rounds_to(c1(28.6, 412), "6.94") and rounds_to(c1(28.1, 414), "6.79") and rounds_to(c1(29.1, 410), "7.10") and c1(28.1, 414) < 7.0 < c1(29.1, 410) and rounds_to(0.5 / 28.6 * 100, "1.75") and rounds_to(2 / 412 * 100, "0.49") and rounds_to(0.0224 * 6.94, "0.16") and rounds_to(c1(114.2, 1650), "6.92") and rounds_to(c1(113.7, 1652), "6.88") and rounds_to(c1(114.7, 1648), "6.96") and c1(114.7, 1648) < 7.0, says=("6.79 \\le c \\le 7.10", "6.88 \\le c \\le 6.96"))
+    a("E1", rounds_to(c1(28.6, 412), "6.94") and 6.78 <= c1(28.1, 414) < 6.79 and rounds_to(c1(29.1, 410), "7.10") and c1(28.1, 414) < 7.0 < c1(29.1, 410) and rounds_to(0.5 / 28.6 * 100, "1.75") and rounds_to(2 / 412 * 100, "0.49") and rounds_to(0.0224 * 6.94, "0.16") and rounds_to(c1(114.2, 1650), "6.92") and rounds_to(c1(113.7, 1652), "6.88") and rounds_to(c1(114.7, 1648), "6.96") and c1(114.7, 1648) < 7.0, says=("6.78 \\le c \\le 7.10", "6.88 \\le c \\le 6.96"))
     plate = lambda x: x * x + 128 / x
     a("E2", close(4 * 4 * 2, 32) and close(64 * 64, 4096) and close(3 * cbrt(4096), 48) and plate(4) == 48 and rounds_to(plate(3), "51.7") and rounds_to(plate(6), "57.3") and rounds_to(128 / 3, "42.7") and rounds_to(128 / 6, "21.3") and all(plate(x) >= 48 - eps for x in _grid(0.5, 20, 4000)) and 4 * 2 * 2 == 16, says=("3\\sqrt[3]{4096} = 3 \\cdot 16 = 48",))
     cost = lambda q: 120000 / q + 3 * q
@@ -1230,6 +1230,7 @@ def _(a):
     good = [c for c in itertools.combinations(range(11), 4) if any(people[i] == "w" for i in c)]
     by_women = [sum(1 for c in good if sum(people[i] == "w" for i in c) == k) for k in (1, 2, 3, 4)]
     a(24, comb(11, 4) == 330 and comb(5, 4) == 5 and len(good) == 325 and by_women == [60, 150, 100, 15] and 6 * comb(10, 3) == 720 and 60 + 300 + 300 + 60 == 720, says="325 committees.")
+    a("24, one of each", 330 - 5 - 15 == 310 == 60 + 150 + 100 and 6 * 5 * comb(9, 2) == 1080, says="there are 310.")
 
 
 # ----- paper lab 5: Hamming 1950 and May 1976 -----

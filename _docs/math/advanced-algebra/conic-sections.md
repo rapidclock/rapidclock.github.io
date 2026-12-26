@@ -112,7 +112,7 @@ This is the rule of lesson 3.3 at work: replacing x by $$\frac{x}{3}$$ stretches
 
 You can check the crossings without the picture. Put $$y = 0$$: then $$x^2 = a^2$$. Put $$x = 0$$: then $$y^2 = b^2$$.
 
-The longer of the two lines through the centre is the **long axis**, the other the **short axis**. Which is which depends only on which number is larger. The ellipse $$\frac{x^2}{4} + \frac{y^2}{25} = 1$$ stands upright: it reaches 2 to each side and 5 up and down.
+The two lines that join opposite crossings through the centre have the lengths 2a and 2b. The longer one is the **long axis**, the other the **short axis**. Which is which depends only on which number is larger. The ellipse $$\frac{x^2}{4} + \frac{y^2}{25} = 1$$ stands upright: it reaches 2 to each side and 5 up and down.
 
 An equation often arrives without the 1. Then divide by the right side. For $$4x^2 + 9y^2 = 36$$, divide by 36:
 
@@ -120,7 +120,7 @@ $$\frac{x^2}{9} + \frac{y^2}{4} = 1$$
 
 It is the ellipse of the picture. Note the trap: the larger coefficient, 9, belongs to y, and y has the shorter half axis. A large coefficient squeezes.
 
-The stretch gives the area for free. Stretching by a in one direction and by b in the other multiplies every area by ab, and the circle of radius 1 has the area π.
+The stretch gives the area for free. Think of the circle as filled with tiny squares. Stretching by a in one direction and by b in the other turns each square into a rectangle with ab times its area, so it multiplies every area by ab. And the circle of radius 1 has the area π.
 
 > **Area of an ellipse.** $$\pi\,a\,b$$
 
@@ -140,6 +140,8 @@ It is, and the two special points of the ellipse show where the pins must go. Pu
 > **The pins of an ellipse.** $$b^2 + c^2 = a^2$$, so $$c = \sqrt{a^2 - b^2}$$
 >
 > The two pin points are the **foci** of the ellipse, each one a **focus**. They lie on the long axis, at the distance c from the centre.
+
+In this rule a is the longer half axis. When an ellipse stands upright, the pins stand one above the other, and the half axis along y takes the part of a. For $$\frac{x^2}{4} + \frac{y^2}{25} = 1$$ the pins are at the height $$\sqrt{25 - 4} = 4.58$$ above and below the centre. A negative number under the root tells you that you have swapped the two.
 
 For $$a = 3$$ and $$b = 2$$ this gives $$c = \sqrt{5} = 2.236$$. Test an ordinary point. P = (2.4, 1.2) lies on the ellipse, because $$\frac{5.76}{9} + \frac{1.44}{4} = 0.64 + 0.36 = 1$$. Its distances to the pins are
 
@@ -215,9 +217,13 @@ The bang was nearer to B, so only the right branch counts.
 
 $$y = \pm\,\frac{b}{a}\,x\,\sqrt{1 - \frac{a^2}{x^2}}$$
 
-For large x the root is nearly 1. So the curve comes ever closer to the two lines $$y = \pm\frac{b}{a}\,x$$, its **asymptotes**, a word you know from lesson 3.7. For the quarry their slopes are $$\pm\frac{430.1}{255} = \pm 1.69$$. The picture shows a simple way to draw them: a box that reaches a to each side of the centre and b up and down. The asymptotes are its diagonals, and a corner of the box is as far from the centre as a focus, because $$a^2 + b^2 = c^2$$.
+For large x the root is nearly 1, so the curve runs close to the two lines $$y = \pm\frac{b}{a}\,x$$. Does the gap really close? A factor near 1 does not settle it, because it is multiplied by a large x. So measure the gap between the upper line and the right branch. Multiply and divide it by the sum $$x + \sqrt{x^2 - a^2}$$, as in lesson 1.9:
 
-This is why two microphones give a direction and not a place. A source far away lies near one of the two lines, and the pair cannot say how far out. A third microphone gives a second hyperbola, and the crossing of the two is the place. Networks that locate lightning strokes work this way, and so did the radio navigation of ships before satellites: their sea charts were printed with families of hyperbolas.
+$$\frac{b}{a}\left(x - \sqrt{x^2 - a^2}\right) = \frac{b}{a} \cdot \frac{a^2}{x + \sqrt{x^2 - a^2}} = \frac{a\,b}{x + \sqrt{x^2 - a^2}}$$
+
+The bottom grows without bound, so the gap shrinks to 0. For the quarry it is 28 m at $$x = 2000$$. The two lines are the **asymptotes** of the hyperbola, a word you know from lesson 3.7. For the quarry their slopes are $$\pm\frac{430.1}{255} = \pm 1.69$$. The picture shows a simple way to draw them: a box that reaches a to each side of the centre and b up and down. The asymptotes are its diagonals, and a corner of the box is as far from the centre as a focus, because $$a^2 + b^2 = c^2$$.
+
+This is why two microphones give a direction and not a place. A source far away lies near one of the two lines, and the pair cannot say how far out. A third microphone gives a second hyperbola, and the place is where the two cross. (Two such branches can cross twice. Then both points fit all the times, and a fourth microphone or common sense must decide.) Networks that locate lightning strokes work this way, and so did the radio navigation of ships before satellites: their sea charts were printed with families of hyperbolas.
 
 A hyperbola can also open up and down. Then y has the plus sign:
 
@@ -240,7 +246,7 @@ and the two numbers in front of the squares tell you the family before you calcu
 | one of them is 0 | parabola | $$y^2 - 8x - 6y + 1 = 0$$ |
 | opposite signs | hyperbola | $$9x^2 - 16y^2 + 54x + 64y - 127 = 0$$ |
 
-Why do the signs decide? Look far out, where x and y are large. There the squares outweigh everything else, as the highest power did in lesson 3.6. The curve can only run off to far away where $$Ax^2 + Cy^2$$ can stay near 0.
+Why do the signs decide? Look far out, where x and y are large. There the squares outweigh everything else, as the highest power did in lesson 3.6. So the curve can only run off in a direction in which the two square terms cancel or nearly cancel, so that $$Ax^2 + Cy^2$$ stays small compared with $$x^2 + y^2$$.
 
 - **Same sign.** $$Ax^2 + Cy^2$$ grows without bound in every direction. No point of the curve can be far away. The curve is closed: an ellipse or a circle.
 - **Opposite signs.** $$Ax^2 + Cy^2 = 0$$ along two directions, $$y = \pm\sqrt{-A/C}\;x$$. The curve runs off along both: a hyperbola, and these are the slopes of its asymptotes. For $$\frac{x^2}{a^2} - \frac{y^2}{b^2}$$ the root is $$\frac{b}{a}$$, as in Step 5.
@@ -305,7 +311,7 @@ which is a pair of lines through (−3, 2). A hyperbola whose right side shrinks
 
 ### Step 8: Slices of a cone, turned curves, and what each curve is good for
 
-**The name.** Greek geometers found all four curves on one solid, about 2,300 years ago. Take a double cone, two cones tip to tip, and cut it with a flat blade. The angle of the cut decides the curve.
+**The name.** Greek geometers found these curves as cuts of a cone more than 2,300 years ago, and about 2,200 years ago Apollonius of Perga got them all from one double cone. Take a double cone, two cones tip to tip, and cut it with a flat blade. The angle of the cut decides the curve.
 
 {% include figure.html name="conic-cone" caption="A double cone seen from the side, cut four ways. Only the steepest cut goes through both halves, which is why the hyperbola has two branches." %}
 
@@ -362,6 +368,12 @@ $$\frac{x^2}{a^2} + \frac{y^2}{b^2} = 1 \qquad ∎$$
 
 The line before the second squaring is worth a look of its own. Divided by a, it says that the distance from a point of the ellipse to the focus (c, 0) is $$a - \frac{c}{a}\,x = a - e\,x$$. It depends on x alone, and in the simplest way. For the point (2.4, 1.2) of Step 3 that is $$3 - 0.7454 \cdot 2.4 = 1.211$$, as measured there.
 
+**And the way back.** So far every point of the string curve obeys the equation. Does every point of the ellipse lie on the string curve? Squaring is a one-way step, so this needs a look of its own. Take any point of the ellipse and put $$y^2 = b^2\left(1 - \frac{x^2}{a^2}\right)$$ into the two distances, with $$c = e\,a$$ and $$b^2 = a^2\,(1 - e^2)$$. Both turn into perfect squares:
+
+$$(x - c)^2 + y^2 = (a - e\,x)^2 \qquad\text{and}\qquad (x + c)^2 + y^2 = (a + e\,x)^2$$
+
+On the ellipse x lies between −a and a, and e is less than 1, so both brackets are positive. The two distances are $$a - e\,x$$ and $$a + e\,x$$, and their sum is 2a. The two curves are the same.
+
 **The hyperbola comes out of the same lines.** Start with a difference of the two roots in place of the sum. After the first squaring, the only trace of the change is the sign in front of the root that is left. The second squaring removes that sign too, and you arrive at the very same line:
 
 $$(a^2 - c^2)\,x^2 + a^2 y^2 = a^2\,(a^2 - c^2)$$
@@ -380,13 +392,13 @@ $$\text{distance from Q to the directrix} < QD = QF$$
 
 Q is nearer to the directrix than to the focus. It lies outside the parabola, on the side of the directrix. So the line has exactly one point on the parabola, P, and stays outside everywhere else: it touches the parabola at P. A curved mirror acts at each point like the line that touches it there.
 
-The triangle F, P, D has two equal sides, and the line PM cuts it into two mirror halves. So the line makes the same angle with PF as with PD. Now let a ray come straight down to P, along the upright line through D. Above P it makes the same angle with the touching line as the stretch PD makes below P, because the two are parts of one straight line. That is also the angle of PF. A mirror sends a ray off at the angle at which it arrived, so the ray leaves along PF. Every ray parallel to the axis goes through the focus. ∎
+The triangle F, P, D has two equal sides, and the line PM cuts it into two mirror halves. So the line makes the same angle with PF as with PD. Now let a ray come straight down to P, along the upright line through D. Above P it makes the same angle with the touching line as the stretch PD makes below P, because the two are parts of one straight line. That is also the angle of PF. A mirror sends a ray off at the angle at which it arrived, so the ray leaves along PF. One point is left over: at the lowest point of the dish P and M are the same point. There the ray runs down the axis, meets the dish at a right angle and comes straight back through F. So every ray parallel to the axis goes through the focus. ∎
 
 **Why completing the square finds the centre.** Shifting a curve by h to the right and k upwards replaces x by $$x - h$$ and y by $$y - k$$. Multiply out one such square:
 
 $$A\,(x - h)^2 = A x^2 - 2Ah\,x + A h^2$$
 
-The shift creates a term in x and changes the constant. It never changes A. So the numbers D and E of the general form only say where the curve lies, with $$h = -\frac{D}{2A}$$ and $$k = -\frac{E}{2C}$$. The numbers A and C carry the shape. That is why the signs of A and C alone name the family, and why the constant, which the shift has changed, must be worked out before you can say more.
+The shift creates a term in x and changes the constant. It never changes A. So when neither A nor C is 0, the numbers D and E of the general form come from the shift alone, with $$h = -\frac{D}{2A}$$ and $$k = -\frac{E}{2C}$$. (In a parabola one of them does more. In $$y^2 - 8x - 6y + 1 = 0$$ the −8 is −4p.) The numbers A and C carry the shape. That is why the signs of A and C alone name the family, and why the constant, which the shift has changed, must be worked out before you can say more.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Three sentences hold the lesson. An ellipse keeps the sum of two distances fixed, a hyperbola keeps their difference fixed, and a parabola keeps the distance to a point equal to the distance to a line. When you are unsure of a formula, test it on a special point. The top of the ellipse gives $$b^2 + c^2 = a^2$$. The corner of the box gives $$a^2 + b^2 = c^2$$ for the hyperbola. The rim of a dish gives its p. And every equation in general form gives up its secrets to the same five moves: group, complete, clear, divide, read.
@@ -536,7 +548,7 @@ The largest time difference that the two microphones can ever show is $$\frac{10
 
 **Check.** Look at the border case. A difference of exactly 1,000 m is possible, but only on the straight line through A and B, beyond B. There the way to A is the way to B plus the whole distance between the two. A reading of 2.94 s would say "on that line, beyond B", and anything above it says "check the equipment".
 
-**Answer:** There is no such curve. The reading is impossible by at least 0.36 s. The right report is that the measurement is faulty, with the three things to check: the clocks, the matching of the sounds, the speed of sound.
+**Answer:** There is no such curve. The reading is impossible by at least 0.36 s. The right report is that the measurement is faulty, with the three things to check: the clocks, the matching of the sounds, and the distance between the microphones, on which the limit of 2.94 s rests.
 
 </details>
 
@@ -722,7 +734,7 @@ $$\frac{w^2}{4} = 4pd \qquad\text{so}\qquad p = \frac{w^2}{16\,d} \qquad\text{an
 **7.** A planet or a comet runs on an ellipse with the Sun at one focus. For the Earth, half the long axis is $$a = 149.598$$ million km and the eccentricity is $$e = 0.0167$$ (NASA Earth fact sheet).
 
 - (a) How far is the Sun from the centre of the orbit? What are the smallest and the largest distance between Earth and Sun?
-- (b) Find the short half axis b. On a drawing of the orbit that is 30 cm long, how much shorter is the short axis, and how far from the centre is the Sun?
+- (b) Find the short half axis b. On a drawing of the orbit that is 30 cm long, how much shorter is the short half axis than the long one, and how far from the centre is the Sun?
 - (c) Halley's comet, in rounded values for its visit of 1986, has $$a = 17.83$$ and $$e = 0.967$$, where the unit is the mean distance between Earth and Sun. Find its smallest and largest distance from the Sun and its short half axis.
 
 <details class="check" markdown="1">
@@ -742,7 +754,7 @@ That is only 0.021 million km less than a. On a drawing 30 cm long, with $$a = 1
 
 **Check.** Smallest plus largest distance must be the long axis. Earth: $$147.100 + 152.096 = 299.196 = 2 \cdot 149.598$$. Comet: $$0.59 + 35.07 = 35.66 = 2 \cdot 17.83$$. The fact sheet itself lists 147.095 and 152.100 million km. The difference in the fifth digit comes from the rounded eccentricity.
 
-**Answer:** (a) 2.498 million km off centre. Between 147.100 and 152.096 million km. (b) $$b = 149.577$$ million km. On the drawing the axes differ by 0.002 cm and the Sun is 0.25 cm off centre. (c) Between 0.59 and 35.07, with the short half axis 4.54.
+**Answer:** (a) 2.498 million km off centre. Between 147.100 and 152.096 million km. (b) $$b = 149.577$$ million km. On the drawing the half axes differ by 0.002 cm and the Sun is 0.25 cm off centre. (c) Between 0.59 and 35.07, with the short half axis 4.54.
 
 </details>
 
@@ -974,7 +986,7 @@ A little later:
 - **"Any multiple represents the same conic."** Multiply an equation by 5 and exactly the same points solve it. So six numbers describe a conic, but only their ratios count.
 - **"Unbounded fits to hyperbolae."** Bounded and unbounded are the far-out view of Step 6. An ellipse is closed. A hyperbola runs off, and a program that wanted the outline of a wheel cannot use it.
 - **"The discriminant be negative."** This is the far-out test of Step 8, quoted as well known.
-- **Why an equation in place of an inequality.** Multiply all six coefficients by k and $$4ac - b^2$$ is multiplied by $$k^2$$. Its sign cannot change. So every ellipse has exactly the right multiple to make $$4ac - b^2 = 1$$, and no hyperbola has one. Demanding the equation lets in all ellipses and nothing else, and an equation is far easier to work with than an inequality.
+- **Why an equation in place of an inequality.** Multiply all six coefficients by k and $$4ac - b^2$$ is multiplied by $$k^2$$. Its sign cannot change. So every ellipse has a multiple with $$4ac - b^2 = 1$$, and no hyperbola and no parabola has one. Demanding the equation lets in the ellipse family and keeps the other two out, and an equation is far easier to work with than an inequality. (The family still holds the single point and the "nothing" of Step 7. The test cannot see them.)
 
 How the best coefficients are then found needs the linear algebra of Stage 12. Everything up to that point is yours now.
 

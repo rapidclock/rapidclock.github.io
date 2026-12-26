@@ -26,7 +26,7 @@ The four moves stay the same, in writing:
 
 Every solution opens with a line called **Recognise it**. It says what in the wording gives the kind of problem away. Read it even where you were right.
 
-The problems are not tidy. Some answers are "never", "nothing" or "that cannot be decided", and three ask you to find somebody else's mistake.
+The problems are not tidy. Some answers are "never", "nothing" or "that cannot be decided", and six ask you to find somebody else's mistake.
 
 Do them in two sittings of twelve.
 
@@ -137,14 +137,14 @@ The next term is $$5 \cdot 0.02^4 = 0.0000008$$, too small to change the fifth d
 
 </details>
 
-**5.** A tower clock strikes the hours: once at 1 o'clock, twice at 2 o'clock, and so on up to twelve times at 12 o'clock, by day and by night. It also strikes once at every half hour. How many strokes does it make in 24 hours?
+**5.** A tower clock strikes the hours: once at 1 o'clock, twice at 2 o'clock, and so on up to twelve times at 12 o'clock, by day and by night. It also strikes once at half past every hour. How many strokes does it make in 24 hours?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 **Recognise it.** The numbers 1, 2, 3 up to 12 rise by the same step: an arithmetic sequence, and the question asks for a total, not for a term. The half hours are a plain count beside it.
 
-The hours of one round of the dial: pair the ends, $$1 + 12$$, $$2 + 11$$ and so on. Six pairs of 13 make 78. The dial goes round twice in 24 hours: $$2 \cdot 78 = 156$$. There are 24 half hours with one stroke each.
+The hours of one round of the dial: pair the ends, $$1 + 12$$, $$2 + 11$$ and so on. Six pairs of 13 make 78. The dial goes round twice in 24 hours: $$2 \cdot 78 = 156$$. "Half past" comes 24 times a day, with one stroke each.
 
 $$156 + 24 = 180$$
 
@@ -474,7 +474,7 @@ For $$n = 10$$: $$\frac{1}{2}\left(\frac{3}{2} - \frac{1}{10} - \frac{1}{11}\rig
 
 **Recognise it.** Three points and two of the three distances. Nothing fixes the third one, but the triangle inequality bounds it from both sides. The question wants a range, not a number.
 
-(a) From above: $$AC \le AB + BC = 19$$. From below: $$AC \ge AB - BC = 5$$. Every distance between 5 km and 19 km is possible.
+(a) From above: $$AC \le AB + BC = 19$$. From below: $$AC \ge AB - BC = 5$$. So no other distance can occur. And each distance between 5 km and 19 km does occur: C lies somewhere on the circle of 7 km around B, and when it walks round half of that circle, from the point nearest to A to the point farthest from A, its distance from A runs through all the values from 5 to 19.
 
 (b) It is 19 km when B lies on the straight way from A to C. It is 5 km when C lies on the straight way from A to B.
 
@@ -613,6 +613,8 @@ $$a_n = 3^n + (-2)^n$$
 
 > "First choose the woman who makes sure of the condition: 6 ways. Then choose any 3 of the 10 people who are left: 120 ways. Together $$6 \cdot 120 = 720$$ committees."
 
+Then answer a second question. How many committees have at least one woman and at least one man?
+
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
@@ -624,9 +626,11 @@ $$\binom{11}{4} - \binom{5}{4} = 330 - 5 = 325$$
 
 **The mistake.** The method counts ordered pairs, a "first woman" and three others, and not committees. A committee with two women is counted twice, once with each of them as the "first woman". One with three women is counted three times, one with four women four times.
 
-**Check.** Count by the number of women. One woman: $$6 \cdot \binom{5}{3} = 60$$. Two: $$\binom{6}{2} \cdot \binom{5}{2} = 150$$. Three: $$\binom{6}{3} \cdot 5 = 100$$. Four: $$\binom{6}{4} = 15$$. Together 325. And the faulty count is explained to the last committee: $$60 \cdot 1 + 150 \cdot 2 + 100 \cdot 3 + 15 \cdot 4 = 720$$.
+**At least one of each.** Now there are two ways to fail: men only, $$\binom{5}{4} = 5$$ committees, and women only, $$\binom{6}{4} = 15$$ committees. No committee fails in both ways, so nothing is taken away twice: $$330 - 5 - 15 = 310$$. The faulty plan would be even worse here. "One woman, one man, then any 2 of the other 9" gives $$6 \cdot 5 \cdot 36 = 1080$$.
 
-**Answer:** 325 committees. The method counts a committee once for each woman in it.
+**Check.** Count by the number of women. One woman: $$6 \cdot \binom{5}{3} = 60$$. Two: $$\binom{6}{2} \cdot \binom{5}{2} = 150$$. Three: $$\binom{6}{3} \cdot 5 = 100$$. Four: $$\binom{6}{4} = 15$$. Together 325. Without the last case, which has no man, it is 310. And the faulty count is explained to the last committee: $$60 \cdot 1 + 150 \cdot 2 + 100 \cdot 3 + 15 \cdot 4 = 720$$.
+
+**Answer:** 325 committees. The method counts a committee once for each woman in it. With at least one woman and at least one man there are 310.
 
 </details>
 
@@ -634,7 +638,7 @@ $$\binom{11}{4} - \binom{5}{4} = 330 - 5 = 325$$
 
 Mark each problem: the answer agrees, and you could defend every step. Then sort your misses.
 
-- **You took the wrong way of counting.** Order or no order, again or not again, at least one (problems 1, 14 and 24). Read the "Recognise it" lines of the misses again, and do those problems afresh in a week. Steps 3 to 7 of [lesson 5.7](/math/advanced-algebra/counting/) are the place to read again.
+- **You took the wrong way of counting.** Order or no order, again or not again, at least one (problems 1, 14 and 24). Read the "Recognise it" lines of the misses again, and do those problems afresh in a week. Steps 2 to 8 of [lesson 5.7](/math/advanced-algebra/counting/) are the place to read again: Step 2 for "at least one", Steps 3 to 7 for order and repeats, Step 8 for a yes or no for every thing.
 - **You gave a term for a total, or took the wrong n.** Problems 5, 13 and 20. Step 8 of [lesson 5.2](/math/advanced-algebra/arithmetic-and-geometric-sequences/) is the place to read again.
 - **You did not ask whether a rule settles or runs away.** Problems 2, 8 and 16 look alike and end differently, because a factor is below 1 in two of them and above 1 in the third.
 - **You stopped at the family, the formula or the proof and did not take the last look.** A constant that turns an ellipse into nothing (problem 3), a base case that does not reach the claim (problem 6), a difference that cannot be (problem 15), a count larger than everything there is to count (problem 24).

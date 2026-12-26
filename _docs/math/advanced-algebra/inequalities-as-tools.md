@@ -30,7 +30,7 @@ Both are far too small. Take the worst case, 232 V and 6.6 A. Then the power is 
 
 Trying the worst case worked here because there were only two numbers. A formula with ten measured numbers has $$2^{10} = 1024$$ corners to try, and it is not even clear that the worst case sits in a corner. A method is needed.
 
-Notice also what kind of question this is. There is no exact answer to find. The true power is not known, and it stays unknown. What can be found is a limit that the truth surely does not pass. Until now, nearly every question in this track was "what is it?". From here on, more and more questions are "how large can it be at most, and how small at least?". Outside a textbook that is the more common question, because measured numbers have errors, sums have too many terms, and the future is not known. In a paper the sign ≤ is at least as common as the sign =.
+Notice also what kind of question this is. There is no exact answer to find. The true power is not known, and it stays unknown. What can be found is a limit that the truth surely does not pass. Until now, nearly every question in this track was "what is it?". From here on, more and more questions are "how large can it be at most, and how small at least?". Outside a textbook that is the more common question, because measured numbers have errors, sums have too many terms, and the future is not known. In many papers the sign ≤ does as much of the work as the sign =.
 
 **When you cannot know a quantity exactly, what can you still say about it for certain?**
 
@@ -95,7 +95,7 @@ And a difference? $$a - b$$ is $$a + (-b)$$, and $$-b$$ has the same size as b. 
 
 The error of a product is not a sum of errors. One move turns it into one.
 
-Write the true voltage as $$230 + \Delta U$$ and the true current as $$6.5 + \Delta I$$. The sign Δ is the Greek capital delta and is read "the error of". All that is known is $$\lvert \Delta U \rvert \le 2$$ and $$\lvert \Delta I \rvert \le 0.1$$. Multiply out:
+Write the true voltage as $$230 + \Delta U$$ and the true current as $$6.5 + \Delta I$$. The sign Δ is the capital delta of lesson 2.1, where it meant "the change in". Here the change is an error: ΔU, read "delta U", is the true voltage minus the measured one. All that is known is $$\lvert \Delta U \rvert \le 2$$ and $$\lvert \Delta I \rvert \le 0.1$$. Multiply out:
 
 $$(230 + \Delta U)(6.5 + \Delta I) = 1495 + 230 \cdot \Delta I + 6.5 \cdot \Delta U + \Delta U \cdot \Delta I$$
 
@@ -270,7 +270,7 @@ And put one question to every bound: **can equality occur?** If it can, and you 
 
 ## Why it works
 
-**One fact carries all three.** A square is never negative. For the triangle inequality: $$(\lvert a \rvert + \lvert b \rvert)^2 - (a + b)^2 = 2\,(\lvert ab \rvert - ab) \ge 0$$. For the means: $$(\sqrt{a} - \sqrt{b})^2 \ge 0$$. For Cauchy-Schwarz with two pairs: $$(a_1b_2 - a_2b_1)^2 \ge 0$$. In each case the square is 0 exactly in the case of equality.
+**Two small facts carry all three.** The first: a square is never negative. For the means it is $$(\sqrt{a} - \sqrt{b})^2 \ge 0$$, and for Cauchy-Schwarz with two pairs it is $$(a_1b_2 - a_2b_1)^2 \ge 0$$. In both the square is 0 exactly in the case of equality. The second fact: no number is larger than its size. That carries the triangle inequality: $$(\lvert a \rvert + \lvert b \rvert)^2 - (a + b)^2 = 2\,(\lvert ab \rvert - ab) \ge 0$$. The two sides are equal exactly when $$ab = \lvert ab \rvert$$, so when ab is not negative: a and b have the same sign, or one of them is 0.
 
 **Cauchy-Schwarz for n pairs.** Take any number t and form the sum of squares
 
@@ -287,7 +287,7 @@ In the same way four gives eight, and eight gives sixteen. A second trick fills 
 **Why a bound built from pieces is loose.** It takes the worst case of every piece, and the worst cases need not occur together. The bound is sharp only when they can.
 
 <div class="callout callout-tip" markdown="1">
-**Rebuild, do not memorise.** All three inequalities say that some square is not negative. Triangle: add the chains $$-\lvert a \rvert \le a \le \lvert a \rvert$$ and $$-\lvert b \rvert \le b \le \lvert b \rvert$$. Means: multiply out $$(\sqrt{a} - \sqrt{b})^2$$. Cauchy-Schwarz: the sum of the squares $$(a_k t - b_k)^2$$ cannot be negative, so its discriminant cannot be positive. For the error of a product, multiply out $$(a + \Delta a)(b + \Delta b)$$. And ask of every bound whether equality can occur.
+**Rebuild, do not memorise.** The triangle inequality says that no number is larger than its size, and the other two say that some square is not negative. Triangle: add the chains $$-\lvert a \rvert \le a \le \lvert a \rvert$$ and $$-\lvert b \rvert \le b \le \lvert b \rvert$$. Means: multiply out $$(\sqrt{a} - \sqrt{b})^2$$. Cauchy-Schwarz: the sum of the squares $$(a_k t - b_k)^2$$ cannot be negative, so its discriminant cannot be positive. For the error of a product, multiply out $$(a + \Delta a)(b + \Delta b)$$. And ask of every bound whether equality can occur.
 </div>
 
 ## Worked by hand
@@ -304,7 +304,9 @@ The maker of a car claims that it uses less than 7.0 litres of fuel per 100 km. 
 
 **Work.** The measured values give $$c = \frac{100 \cdot 28.6}{412} = 6.94$$. The bounds:
 
-$$\frac{100 \cdot 28.1}{414} \le c \le \frac{100 \cdot 29.1}{410} \qquad\text{that is}\qquad 6.79 \le c \le 7.10$$
+$$\frac{100 \cdot 28.1}{414} \le c \le \frac{100 \cdot 29.1}{410} \qquad\text{that is}\qquad 6.78 \le c \le 7.10$$
+
+A bound is always rounded outwards, the lower one down and the upper one up. The left fraction is 6.787. The usual rounding would make it 6.79, and that promises too much: a car that uses 6.788 fits the measurements.
 
 The value 7.0 lies inside this stretch. The true consumption may be below it or above it. From this trip the claim cannot be decided.
 
@@ -316,9 +318,9 @@ $$\frac{100 \cdot 113.7}{1652} \le c \le \frac{100 \cdot 114.7}{1648} \qquad\tex
 
 Now the whole stretch lies below 7.0.
 
-**Close.** Check the bounds against the measured value: $$6.79 < 6.94 < 7.10$$, and for the long trip $$6.88 < 6.92 < 6.96$$. ✓ Check the direction: the upper bound used the larger amount of fuel and the shorter distance. ✓
+**Close.** Check the bounds against the measured value: $$6.78 < 6.94 < 7.10$$, and for the long trip $$6.88 < 6.92 < 6.96$$. ✓ Check the direction: the upper bound used the larger amount of fuel and the shorter distance. ✓
 
-**Answer:** one tank gives between 6.79 and 7.10 litres per 100 km, and the claim stays open. Four tanks give between 6.88 and 6.96, and the claim holds.
+**Answer:** one tank gives between 6.78 and 7.10 litres per 100 km, and the claim stays open. Four tanks give between 6.88 and 6.96, and the claim holds.
 
 ### Example 2: The least steel for a basin
 
@@ -423,6 +425,7 @@ The table shows two more things. At the lowest point the two parts of the cost a
 
 ## What people get wrong
 
+- **Multiplying or squaring bounds when the numbers can be negative.** From $$-3 \le a \le 2$$ someone concludes $$a^2 \le 4$$. But $$a = -3$$ gives 9. *How to notice:* the rule for products asks for numbers that are not negative. If a sign is not known, bound the size first: $$\lvert a \rvert \le 3$$, so $$a^2 \le 9$$.
 - **Making the bottom of a fraction larger for an upper bound.** "The top is at most 8 and the bottom is at most 5, so the fraction is at most 1.6." A larger bottom makes a fraction smaller. *How to notice:* say the rule aloud: top up, bottom down. Then test the bound with one true value.
 - **Subtracting two upper bounds.** From $$a \le 5$$ and $$b \le 3$$ nothing follows for $$a - b$$, because b can be far below 3. *How to notice:* a difference needs an upper bound for the first number and a lower bound for the second.
 - **Letting errors subtract because the numbers are subtracted.** The error of $$a - b$$ can be as large as the two errors together. *How to notice:* picture the worst case, a too large and b too small.

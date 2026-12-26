@@ -531,7 +531,7 @@ Here x is not the index. It keeps one value through the whole sum.
 
 **Check.** (a) k = 1 gives 5 and k = 20 gives 100. (b) k = 1 gives 7 and k = 47 gives 99. (c) k = 1 gives $$+\tfrac{1}{2}$$, k = 2 gives $$-\tfrac{1}{4}$$, and k = 10 gives $$(-1)^{11}$$, a minus, over 1024. (d) k = 1 gives x and k = n gives $$\tfrac{x^n}{n}$$.
 
-**Answer:** as above, with 20, 47, 10 and n terms. Other forms are right as well, as long as the first term, the last term and the count agree.
+**Answer:** as above, with 20, 47, 10 and n terms. Other forms are right as well, as long as they give the same terms. The first term, the last term and the count are a quick test: if one of them differs, the form is wrong. If all three agree, look at a term in the middle too, because Step 1 showed two rules that agree at the start and then part.
 
 </details>
 
@@ -733,7 +733,7 @@ $$\sum_{i=1}^{3}\sum_{j=1}^{4} a_{ij} = \sum_{j=1}^{4}\sum_{i=1}^{3} a_{ij} = 17
 
 (b) A colleague rounds the mean to 1,013, "because the gauge shows whole hectopascals anyway", and gets a standard deviation of about 21 hPa. All ten readings lay between 1,012 and 1,014. Reproduce the colleague's number and find the mistake.
 
-(c) A cheap logger stores each number with 7 significant figures, which is what a common number format of small processors holds. It has therefore stored the total of the squares as 10,265,750. Which s does that give?
+(c) A cheap logger stores its totals with 7 significant figures, which is about what a common number format of small processors holds. It has therefore stored the total of the squares as 10,265,750. Which s does that give, if everything after that is computed exactly?
 
 (d) The repair: the logger subtracts 1,000 from every reading before it adds anything. With $$y_i = x_i - 1{,}000$$ it then shows the total 132.0 and the total of the squares 1,745.94. Show with the rules that $$\sum(y_i - \bar{y})^2 = \sum(x_i - \bar{x})^2$$. Compute s from the new numbers, and say why 7 significant figures are now enough.
 
@@ -954,7 +954,7 @@ $$a = 0.15 + 0.85\,(0.2775 + 0.78625\,a) = 0.385875 + 0.6683125\,a$$
 
 $$a = \frac{0.385875}{0.3316875} \approx 1.1634 \qquad b \approx 0.6444 \qquad c \approx 1.1922$$
 
-A check on the first equation: $$0.15 + 0.85 \cdot 1.1922 = 1.1634$$. Page C comes first, because two pages point to it. Page A is close behind, because C passes all of its PageRank on to A. Page B gets half of A's.
+A check on the first equation: $$0.15 + 0.85 \cdot 1.1922 = 1.1634$$. Page C comes first, because two pages point to it. Page A is close behind, because C has only one link and does not divide what it hands on. Page B gets only half of what A hands on.
 
 (c) $$1.1634 + 0.6444 + 1.1922 = 3.0000$$. The total is not one. It is three, the number of pages.
 

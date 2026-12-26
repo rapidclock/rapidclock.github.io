@@ -2247,7 +2247,7 @@ def _():
     f = Fig(660, 392, "A flow chart of the method of partial fractions in five boxes from top to bottom. One: if the top has a degree that is not lower than the degree of the bottom, divide first; the quotient is the polynomial part. Two: factor the bottom completely. Three: write the form, with one piece for each power of each factor and a top of degree one for a quadratic factor. Four: find the numbers, first by putting in the zeros, then by other values of x or by comparing coefficients. Five: check with one value of x that was not used. Beside the boxes stand short notes: the pieces die away far out, the zeros of the bottom are the poles, count as many unknowns as the degree of the bottom.")
     rows = [
         (["1  Top-heavy? Divide first", "quotient + remainder ∕ bottom"], "path", "the pieces die away far out,", "so they cannot give a polynomial part"),
-        (["2  Factor the bottom", "down to factors that have no zeros"], "path", "each zero of the bottom is a pole", ""),
+        (["2  Factor the bottom", "degree 1, or degree 2 without zeros"], "path", "each zero of the bottom is a pole", ""),
         (["3  Write the form", "one piece for each power of each factor"], "active", "as many unknown numbers", "as the degree of the bottom"),
         (["4  Find the numbers", "put in the zeros, then other values"], "active", "a zero gives one number at once", ""),
         (["5  Check", "one value of x that was not used"], "done", "both sides must agree", ""),

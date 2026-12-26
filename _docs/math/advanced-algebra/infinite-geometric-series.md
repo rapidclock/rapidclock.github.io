@@ -143,9 +143,9 @@ $$3{,}333.3 \cdot 0.7^{\,n} < 1 \qquad\text{so}\qquad n > \frac{\ln(1/3{,}333.3)
 
 After 23 rounds the rest is less than one can. "Without an end" is 23 rounds for every practical purpose.
 
-How fast a series settles depends on how far the ratio is from 1. With r = 0.5, ten terms leave a thousandth. With r = 0.99, a hundred terms still leave $$0.99^{100} \approx 37\%$$, and it takes 459 terms to get the gap below 1%.
+How fast a series settles depends on how far the size of the ratio, $$\lvert r \rvert$$, is from 1. With r = 0.5, ten terms leave a thousandth. With r = 0.99, a hundred terms still leave $$0.99^{100} \approx 37\%$$, and it takes 459 terms to get the gap below 1%.
 
-A rule of thumb covers both. The number $$\tfrac{1}{1-r}$$ does two jobs. It is the factor between the first term and the sum. And it is the number of terms after which less than 37% is missing. After five times as many terms, less than 1% is missing. For r = 0.99 that says 100 terms and 500 terms.
+A rule of thumb covers both, for a positive ratio. The number $$\tfrac{1}{1-r}$$ does two jobs. It is the factor between the first term and the sum. And it is the number of terms after which less than 37% is missing. After five times as many terms, less than 1% is missing. For r = 0.99 that says 100 terms and 500 terms. The 37% is the number $$\tfrac1e$$ of lesson 4.2. Write m for $$\tfrac{1}{1-r}$$. Then $$r = 1 - \tfrac1m$$, and after m terms the share $$\left(1 - \tfrac1m\right)^m$$ is missing, which is close to $$\tfrac1e$$ for a large m and never above it. After 5m terms it is about $$\tfrac{1}{e^5}$$, less than 1%.
 
 ### Step 7: Decimals that never end
 
@@ -183,7 +183,7 @@ Suppose that 0.999… were less than 1, by some positive amount d. Every partial
 
 Two shorter ways to the same place. You accept that $$\tfrac13 = 0.333\ldots$$ Multiply both sides by 3. And: between two different numbers lies their mean. Try to write down the decimal of a number between 0.999… and 1.
 
-What this shows is a fact about writing, and it says nothing strange about numbers. The decimal system has two spellings for some numbers, as fractions have many: $$\tfrac12 = \tfrac24$$. Every ending decimal has a second spelling with nines: 1 = 0.999…, 0.5 = 0.4999…, 2.37 = 2.36999…
+What this shows is a fact about writing, and it says nothing strange about numbers. The decimal system has two spellings for some numbers, as fractions have many: $$\tfrac12 = \tfrac24$$. Every ending decimal except 0 has a second spelling with nines: 1 = 0.999…, 0.5 = 0.4999…, 2.37 = 2.36999…
 
 ## Why it works
 
@@ -193,7 +193,7 @@ With that meaning, the shortcut of Step 3 can be made honest. For the partial su
 
 $$S_{n+1} = a + r\,S_n$$
 
-In the cans: the total after the next round is the 1,000 first cans plus 70% of the total so far. If the partial sums settle on a number S, then both $$S_{n+1}$$ and $$S_n$$ come as close to S as you like, and the equation becomes $$S = a + rS$$. If they do not settle, the equation $$S = a + rS$$ still has its solution, but nothing ever comes near it. That is the −1 of the warning in Step 5.
+In the cans: the total after the next round is the 1,000 first cans plus 70% of the total so far. If the partial sums settle on a number S, then both $$S_{n+1}$$ and $$S_n$$ come as close to S as you like, and the equation becomes $$S = a + rS$$. If they do not settle, the equation $$S = a + rS$$ still has a solution for every r except 1, but the partial sums do not settle on it. That is the −1 of the warning in Step 5.
 
 Why does a geometric series get a whole lesson? Because it is the rare series whose partial sums have a formula, so that everything can be seen: whether it settles, on what, and how fast. For most series there is no such formula. Stage 11 decides about them by comparing them with a geometric series, as you compared a sum with a telescoping one in problem 12 of lesson 5.3.
 
@@ -281,7 +281,7 @@ $$8t = 100 + 3t \qquad\text{so}\qquad t = 20$$
 
 The cyclist catches up after 20 seconds, 160 metres from the start. Both numbers are the sums of the series.
 
-(c) The argument is right that there are infinitely many stages. It is wrong that infinitely many stages need an endless time. The stage times form a geometric series, and all of them together take 20 seconds. The stages describe what happens before the twentieth second, cut into finer and finer slices. That there are infinitely many slices is a property of the description. The ride itself takes 20 seconds, and in the twenty-first the cyclist is ahead.
+(c) The argument is right that there are infinitely many stages. It is wrong that infinitely many stages need an endless time. The stage times form a geometric series, and all of them together take 20 seconds. The stages describe what happens before the 20 seconds are over, cut into finer and finer slices. That there are infinitely many slices is a property of the description. The ride itself takes 20 seconds, and in the twenty-first the cyclist is ahead.
 
 **Answer:** (a) 12.5 s, 4.69 s, 1.76 s, …, with the ratio 0.375 and the sum 20 seconds. (b) After 20 seconds, at 160 metres. (c) Infinitely many stages can fit into a finite time when they shrink by a fixed factor.
 
@@ -326,7 +326,7 @@ $$0.639 + 2 \cdot 0.639 \cdot \frac{0.866}{1 - 0.866} \approx 0.639 \cdot (1 + 1
 
 ## What people get wrong
 
-- **The formula is used without a look at the ratio.** For r = 2 it gives −1, for r = 1.2 a negative number of customers. *How to notice:* say the ratio aloud before you write the fraction. If it is not between −1 and 1, there is no sum to find.
+- **The formula is used without a look at the ratio.** For 1 + 2 + 4 + … it gives −1, and for the dividends of problem 9 that grow by 9% it gives a price of −500 dollars. *How to notice:* say the ratio aloud before you write the fraction. If it is not between −1 and 1, there is no sum to find.
 - **"Infinitely many terms, so the sum is infinite."** *How to notice:* work out five partial sums and look at how much each one adds.
 - **"The terms shrink to nothing, so there is a sum."** True for a geometric series, false in general: the harmonic series. *How to notice:* test whether the ratio of neighbouring terms is the same all along.
 - **A term that does not fit the pattern is put into the series,** such as the first fall of the ball, or the sum is taken from k = 0 when the series starts at k = 1. *How to notice:* write out the first three terms. The a of the formula is the first term that is really there.
@@ -574,7 +574,7 @@ $$\frac{5/1.08}{1 - 1.03/1.08} = \frac{5}{1.08 - 1.03} = \frac{5}{0.05} = 100 \t
 
 $$\frac{3/32}{1 - 1/16} = \frac{3}{32} \cdot \frac{16}{15} = \frac{1}{10}$$
 
-(c) One tenth needs infinitely many binary digits. The computer cuts the series off and stores a number that is close to 0.1 and not equal to it. The same happens to 0.2 and 0.3, and the small errors show: on most computers 0.1 + 0.2 comes out as 0.30000000000000004.
+(c) One tenth needs infinitely many binary digits. The computer stops after 53 digits, counted from the first 1, and rounds the last of them. So it stores a number that is close to 0.1 and not equal to it, here a tiny bit too large. In the same way 0.2 is rounded up and 0.3 is rounded down, and the small errors show: on most computers 0.1 + 0.2 comes out as 0.30000000000000004.
 
 (d) An expansion that ends after n places is a whole number divided by $$2^n$$. So exactly the fractions whose denominator, in lowest terms, is a power of 2: $$\tfrac12$$, $$\tfrac38$$, $$\tfrac{5}{16}$$. One tenth has the factor 5 in its denominator.
 
@@ -677,7 +677,7 @@ $$(1 - x)\,T = \frac{1}{1 - x} \qquad\text{so}\qquad \sum_{k=1}^{\infty} k\,x^{k
 
 ## In a paper
 
-In 2013 a group at DeepMind Technologies published "Playing Atari with Deep Reinforcement Learning" (V. Mnih, K. Kavukcuoglu, D. Silver, A. Graves, I. Antonoglou, D. Wierstra and M. Riedmiller, a workshop paper that is on arXiv). One program learned to play seven video games of the Atari 2600 console. It was given the picture on the screen and the score, and nothing else. At every step it chooses an action and receives a reward r, the change of the score. What exactly should such a program try to make large? The paper says:
+In 2013 a group at DeepMind Technologies published "Playing Atari with Deep Reinforcement Learning" (V. Mnih, K. Kavukcuoglu, D. Silver, A. Graves, I. Antonoglou, D. Wierstra and M. Riedmiller, a workshop paper that is on arXiv). One program learned to play seven video games of the Atari 2600 console. It was given the picture on the screen, the score, a signal at the end of a game and the list of possible actions, and nothing else. At every step it chooses an action and receives a reward r, the change of the score. What exactly should such a program try to make large? The paper says:
 
 > The goal of the agent is to interact with the emulator by selecting actions in a way that maximises future rewards. We make the standard assumption that future rewards are discounted by a factor of γ per time-step, and define the future discounted return at time t as $$R_t = \sum_{t'=t}^{T} \gamma^{\,t'-t}\, r_{t'}$$, where T is the time-step at which the game terminates.
 
@@ -774,7 +774,7 @@ if __name__ == "__main__":
 0.30000000000000004 False
 ```
 
-The first two lines are the cans. The function tests the ratio before it divides, and for 1 + 2 + 4 + … it answers `None` where the bare formula would answer −1. The third line gives the 23 rounds of Step 6 and the 459 steps of the paper. The next two are 0.2727… and 0.999… as exact fractions. The last line is problem 10: the computer's 0.1 and 0.2 are cut-off series, and their sum is not the computer's 0.3.
+The first two lines are the cans. The function tests the ratio before it divides, and for 1 + 2 + 4 + … it answers `None` where the bare formula would answer −1. The third line gives the 23 rounds of Step 6 and the 459 steps of the paper. The next two are 0.2727… and 0.999… as exact fractions. The last line is problem 10: the computer's 0.1 and 0.2 are series that were rounded at a last digit, both upwards, and their sum is not the computer's 0.3.
 
 **Task.** Write `repeating(start, block)`, which returns the fraction for the decimal that begins 0.`start` and then repeats `block` for ever. Both are given as strings of digits, and `start` may be empty. Try it on the decimals of Step 7 and of problem 3.
 

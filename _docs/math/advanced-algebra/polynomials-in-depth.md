@@ -137,7 +137,7 @@ Why is this right? Write the quotient with unknown coefficients and multiply out
 
 $$\begin{aligned} &(x - c)(b_2x^2 + b_1x + b_0) + R \\[4pt] &\qquad = b_2x^3 + (b_1 - cb_2)\,x^2 + (b_0 - cb_1)\,x + (R - cb_0) \end{aligned}$$
 
-This has to equal $$a_3x^3 + a_2x^2 + a_1x + a_0$$ for every x, so the coefficients agree one by one:
+This has to equal $$a_3x^3 + a_2x^2 + a_1x + a_0$$ for every x, so the coefficients agree one by one. Why must they? Subtract one side from the other. If two coefficients differed, a polynomial of degree 3 or less would be left over that is 0 for every x. But lesson 3.6 showed that a polynomial of degree n has at most n zeros. So nothing is left over:
 
 $$b_2 = a_3 \qquad b_1 = a_2 + cb_2 \qquad b_0 = a_1 + cb_1 \qquad R = a_0 + cb_0$$
 
@@ -157,7 +157,7 @@ The quotient is $$x^2 + 2x - 4$$ and the remainder is 3. Check at $$x = 0$$: the
 **Two things to watch.** The number c is the one that makes the divisor zero. For $$x + 2$$ it is −2, not 2. And the scheme is for divisors of the form $$x - c$$ only. For $$x^2 + 1$$ or any other divisor, use the long division.
 </div>
 
-The scheme has several names: synthetic division, Ruffini's rule and Horner's scheme. Paolo Ruffini's method was published in 1804, and William Horner read his paper to the Royal Society in 1819. The Chinese mathematician Qin Jiushao had used the same arithmetic about 600 years before them.
+The scheme has several names: synthetic division, Ruffini's rule and Horner's scheme. Paolo Ruffini's method was published in 1804, and a paper by William Horner was read to the Royal Society in 1819. The Chinese mathematician Qin Jiushao had used the same arithmetic about 600 years before them.
 
 ### Step 4: The remainder is a value
 
@@ -225,12 +225,12 @@ $$2x^3 - 3x^2 - 11x + 6 = (x + 2)(2x^2 - 7x + 3) = (x + 2)(2x - 1)(x - 3)$$
 
 The zeros are −2, $$\frac{1}{2}$$ and 3, and all three are on the list.
 
-{% include figure.html name="div-candidates" caption="The twelve candidates for a zero of 2x³ − 3x² − 11x + 6, marked on the axis. The curve passes through three of them. It cannot cross the axis at any other fraction." %}
+{% include figure.html name="div-candidates" caption="The candidates for a zero of 2x³ − 3x² − 11x + 6, marked on the axis. Ten of the twelve are in the picture, and 6 and −6 lie outside it. The curve passes through three of them. It cannot cross the axis at any other fraction." %}
 
 The values you compute on the way are not wasted. Here $$f(-1) = 12$$ and $$f(1) = -6$$: the curve is above the axis at −1 and below it at 1, so it crosses in between. The only candidates between −1 and 1 are $$\pm\frac{1}{2}$$. A change of sign tells you where to test next.
 
 <div class="callout callout-warn" markdown="1">
-**What the list does not say.** It is a list of suspects. It does not promise that any of them is a zero. And it needs whole-number coefficients. If the equation has fractions or decimals, multiply through first: $$x^2 - 0.5x - 0.5 = 0$$ becomes $$2x^2 - x - 1 = 0$$.
+**What the list does not say.** It is a list of suspects. It does not promise that any of them is a zero. And it needs whole-number coefficients. If the equation has fractions or decimals, multiply through first: $$x^2 - 0.5x - 0.5 = 0$$ becomes $$2x^2 - x - 1 = 0$$. If the constant term is 0, then 0 is itself a zero. Take the factor x out first and list the candidates for what is left: $$x^3 - 4x = x\,(x^2 - 4)$$.
 </div>
 
 One special case is worth a line of its own. If the leading coefficient is 1, then q must be 1, and **every rational zero is a whole number that divides the constant term**. Take $$x^2 - 2$$. Its candidates are ±1 and ±2, and the values there are −1, −1, 2 and 2. None is 0. But $$\sqrt{2}$$ is a zero of $$x^2 - 2$$. So $$\sqrt{2}$$ is no fraction. Lesson 2.7 needed a proof by contradiction for this. Here it takes two tests, and problem 11 does the same for other roots.
@@ -254,7 +254,7 @@ Four habits make the method safe.
 
 - **Test a zero again.** A zero can occur twice or more, and the list of candidates does not show that. Keep testing the same number on each new quotient until it fails.
 - **Go on with the quotient,** never with the original polynomial. The zeros that are split off are gone from it, the numbers are smaller, and its constant term often has fewer divisors.
-- **Leave a quadratic without zeros as it is.** Over the real numbers, every polynomial splits into factors of degree 1 and factors of degree 2 that have no real zero. The proof needs Stage 7, where $$x^2 + 1$$ gets two zeros of a new kind. Counted with those, a polynomial of degree n has exactly n zeros.
+- **Leave a quadratic without zeros as it is.** Over the real numbers, every polynomial splits into factors of degree 1 and factors of degree 2 that have no real zero. The proof needs Stage 7, where $$x^2 + 1$$ gets two zeros of a new kind. Count those too, and list every zero as often as its multiplicity says. Then a polynomial of degree n has exactly n zeros.
 - **Count the degrees at the end.** The degrees of the factors add up to the degree of f. Here $$1 + 1 + 2 = 4$$.
 
 A zero that is a fraction gives a factor with a number in front. The scheme with $$c = \frac{1}{2}$$ turns 2, −3, −11, 6 into 2, −2, −12, 0. So $$f(x) = \left(x - \tfrac{1}{2}\right)(2x^2 - 2x - 12)$$. Move a factor 2 from the second bracket into the first to get whole numbers: $$f(x) = (2x - 1)(x^2 - x - 6)$$.
@@ -597,7 +597,7 @@ Now the zeros. $$f(1) = -4$$ and $$f(-1) = -2 - 5 + 4 + 3 = 0$$. The scheme with
 
 ### In the wild
 
-**6.** A glass tank for fish is to be 2 dm longer than it is wide and 1 dm lower than it is wide. One cubic decimetre is one litre. (a) The tank has to hold exactly 140 litres. Find its width, and say whether more than one tank fits the order. (b) Another customer wants 150 litres with the same proportions. Show that no width in whole decimetres works, and find the width to within half a centimetre.
+**6.** A glass tank for fish is to be 2 dm longer than it is wide and 1 dm lower than it is wide. One cubic decimetre is one litre. (a) The tank has to hold exactly 140 litres. Find its width, and say whether more than one tank fits the order. (b) Another customer wants 150 litres, and again a tank that is 2 dm longer and 1 dm lower than it is wide. Show that no width in whole decimetres works, and find the width to within half a centimetre.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -656,7 +656,7 @@ The second form is the first one multiplied out and divided by 200.
 
 None is 0.
 
-(c) $$f(1) = -1$$ and $$f(1.1) = 0.035$$. The zero lies between 1 and 1.1, and close to 1.1. Then $$f(1.09) = -0.081$$, so it lies between 1.09 and 1.10. Then $$f(1.095) = -0.023$$, so it lies between 1.095 and 1.10. The rate is $$9.75\% \pm 0.25\%$$.
+(c) $$f(1) = -1$$ and $$f(1.1) = 0.035$$. The zero lies between 1 and 1.1, and close to 1.1. Then $$f(1.09) = -0.081$$, so it lies between 1.09 and 1.10. Then $$f(1.095) = -0.023$$, so it lies between 1.095 and 1.10. The rate is $$9.75\% \pm 0.25\%$$. The two values say a little more: −0.023 is nearer to 0 than 0.035 is, so the zero lies in the left half of the stretch, near 1.097.
 
 Only one rate fits. Divide the equation $$1000x^3 = 400x^2 + 400x + 400$$ by $$x^3$$: it reads $$1000 = \frac{400}{x} + \frac{400}{x^2} + \frac{400}{x^3}$$. The right side falls when x grows, so it equals 1000 for one positive x only.
 
@@ -716,7 +716,7 @@ List A is right. Three numbers with this sum, this sum of pairs and this product
 
 ### Stretch
 
-**11.** (a) Prove the statement about rational zeros for any degree n: if $$\frac{p}{q}$$ in lowest terms is a zero of $$a_nx^n + \dots + a_1x + a_0$$ with whole-number coefficients, then p divides $$a_0$$ and q divides $$a_n$$. (b) Show that $$\sqrt[3]{5}$$ is no fraction. (c) The golden ratio is $$\varphi = \frac{1 + \sqrt{5}}{2}$$. Show that $$\varphi^2 = \varphi + 1$$ and that $$\varphi$$ is no fraction. (d) Find a polynomial with whole-number coefficients that has $$\sqrt{2} + \sqrt{3}$$ as a zero, and show that this number is no fraction.
+**11.** (a) Prove the statement about rational zeros for any degree n: if $$\frac{p}{q}$$ in lowest terms is a zero of $$a_nx^n + \dots + a_1x + a_0$$ with whole-number coefficients, then p divides $$a_0$$ and q divides $$a_n$$. Do it without looking back, and say where the proof needs the lowest terms. What goes wrong with $$\frac{2}{4}$$ and $$2x - 1$$? (b) Show that $$\sqrt[3]{5}$$ is no fraction. (c) The golden ratio is $$\varphi = \frac{1 + \sqrt{5}}{2}$$. Show that $$\varphi^2 = \varphi + 1$$ and that $$\varphi$$ is no fraction. (d) Find a polynomial with whole-number coefficients that has $$\sqrt{2} + \sqrt{3}$$ as a zero, and show that this number is no fraction.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -725,7 +725,7 @@ List A is right. Three numbers with this sum, this sum of pairs and this product
 
 $$a_np^n + a_{n-1}p^{n-1}q + \dots + a_1pq^{n-1} + a_0q^n = 0$$
 
-Every term except the last contains the factor p. So $$a_0q^n$$, which is minus the sum of all the others, is a multiple of p. Since p and q share no prime factor, p shares none with $$q^n$$, and p must divide $$a_0$$. Every term except the first contains the factor q. So $$a_np^n$$ is a multiple of q, and by the same reasoning q divides $$a_n$$. ∎
+Every term except the last contains the factor p. So $$a_0q^n$$, which is minus the sum of all the others, is a multiple of p. Since p and q share no prime factor, p shares none with $$q^n$$, and p must divide $$a_0$$. Every term except the first contains the factor q. So $$a_np^n$$ is a multiple of q, and by the same reasoning q divides $$a_n$$. ∎ The lowest terms are needed at the words "share no prime factor". The fraction $$\frac{2}{4}$$ is a zero of $$2x - 1$$, but 2 does not divide −1 and 4 does not divide 2: a common factor 2 sits in p and in q, and each hides it in the other.
 
 (b) $$\sqrt[3]{5}$$ is a zero of $$x^3 - 5$$. The leading coefficient is 1, so a rational zero would be a whole number that divides 5. The values at 1, −1, 5 and −5 are −4, −6, 120 and −130. None is 0.
 

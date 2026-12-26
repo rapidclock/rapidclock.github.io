@@ -147,7 +147,7 @@ $$\sum_{k=1}^{n} k^p \approx \frac{n^{p+1}}{p+1}$$
 
 {% include figure.html name="sums-leading" caption="The sum of the squares up to 8 as the area of eight bars of width 1. The area under the curve is the leading term. The corners that stick out above the curve are the rest." %}
 
-The figure shows where the leading term comes from and what it leaves out. Each bar has the width 1 and the height $$k^2$$, so the sum is the area of the bars. The curve $$y = x^2$$ passes through the top right corner of every bar. The area under it from 0 to n is $$\tfrac{n^3}{3}$$. Stage 10 shows why, and the paper at the end of this lesson found it 2,200 years ago. What the bars have more than the curve is a row of corners. Together they are about half of the last bar, $$\tfrac{n^2}{2}$$, and that is the second term of the formula.
+The figure shows where the leading term comes from and what it leaves out. Each bar has the width 1 and the height $$k^2$$, so the sum is the area of the bars. The curve $$y = x^2$$ passes through the top right corner of every bar. The area under it from 0 to n is $$\tfrac{n^3}{3}$$. Stage 10 shows why, and the paper at the end of this lesson found it 2,200 years ago. What the bars have more than the curve is a row of corners. Each corner is nearly a triangle of width 1, as high as the step from one bar to the next. By Step 1 these steps add up to the height of the last bar, $$n^2$$. A triangle is half of its box, so all the corners together are about $$\tfrac{n^2}{2}$$, and that is the second term of the formula.
 
 Three uses.
 
@@ -213,11 +213,11 @@ When a sum has no formula, the useful question changes from "what is it" to "bet
 
 $$H_8 = 1 + \frac12 + \underbrace{\frac13 + \frac14}_{\text{more than } 2 \cdot \frac14} + \underbrace{\frac15 + \frac16 + \frac17 + \frac18}_{\text{more than } 4 \cdot \frac18}$$
 
-Each group holds twice as many terms as the one before, and its smallest term is half as large. So every group adds more than $$\tfrac12$$.
+Each group holds twice as many terms as the one before, and its smallest term is half as large. The first group is $$\tfrac12$$ itself, and every later group adds more than $$\tfrac12$$.
 
 $$H_{2^m} \ge 1 + \frac{m}{2}$$
 
-Two things follow. The harmonic numbers pass every bound: to pass 100, take m = 198. And they do it very slowly: each further half needs a doubling of n. A quantity that goes up by a fixed amount when n doubles is a logarithm (lesson 4.3). Indeed, for a large n
+Two things follow. The harmonic numbers pass every bound: to pass 100, take m = 198. And they do it very slowly. To see that, bound the groups from above. The four terms from $$\tfrac15$$ to $$\tfrac18$$ are all below $$\tfrac14$$, so together they add less than 1, and it is the same for every group. So a doubling of n adds more than $$\tfrac12$$ and less than 1, however large n already is. A quantity that goes up by the same amount at every doubling is a logarithm (lesson 4.3), so $$H_n$$ must behave much like one. Indeed, for a large n
 
 $$H_n \approx \ln n + 0.5772$$
 
@@ -234,7 +234,7 @@ Here is the whole lesson as one table.
 | $$\sum_{k=1}^{n} k^2$$ | $$\dfrac{n(n+1)(2n+1)}{6}$$ | $$\dfrac{n^3}{3}$$ |
 | $$\sum_{k=1}^{n} k^3$$ | $$\left(\dfrac{n(n+1)}{2}\right)^2$$ | $$\dfrac{n^4}{4}$$ |
 | $$\sum_{k=1}^{n} (2k-1)$$ | $$n^2$$ | $$n^2$$ |
-| $$\sum_{k=0}^{n-1} r^k$$ | $$\dfrac{r^n - 1}{r - 1}$$ | $$r^n$$ if r is above 1 |
+| $$\sum_{k=0}^{n-1} r^k$$ | $$\dfrac{r^n - 1}{r - 1}$$ | $$\dfrac{r^n}{r-1}$$ if r is above 1 |
 | $$\sum_{k=1}^{n} \dfrac{1}{k(k+1)}$$ | $$\dfrac{n}{n+1}$$ | settles on 1 |
 | $$\sum_{k=1}^{n} \dfrac{1}{k}$$ | no formula | $$\ln n$$ |
 
@@ -248,7 +248,7 @@ Start with any list a and form its running totals $$S_1, S_2, S_3, \dots$$ The s
 
 This gives a test for any formula $$F(n)$$ that is claimed for a sum $$a_1 + \dots + a_n$$. It needs two checks:
 
-- the start: $$F(0) = 0$$, or what is the same, $$F(1) = a_1$$,
+- the start: $$F(1) = a_1$$, or $$F(0) = 0$$ if you test the step from n = 1 on,
 - the step: $$F(n) - F(n-1) = a_n$$ for every n.
 
 If both hold, the formula is right for every n, because the sum of the steps of F collapses to $$F(n) - F(0)$$. The test does not care how the formula was found. A guess from four cases is as good as a derivation once it has passed. Lesson 5.5 makes a method of proof out of this.
@@ -299,7 +299,7 @@ $$\begin{aligned} \frac{n(n+1)(n+2)}{6} - \frac{(n-1)\,n\,(n+1)}{6} &= \frac{n(n
 
 That is layer n, for every n. With the start it proves the formula.
 
-Look at the three formulas in a row: n, then $$\tfrac{n(n+1)}{2}$$, then $$\tfrac{n(n+1)(n+2)}{6}$$. Each is the sum of the one before. Lesson 5.7 explains the pattern.
+Look at the three formulas in a row: n, then $$\tfrac{n(n+1)}{2}$$, then $$\tfrac{n(n+1)(n+2)}{6}$$. Each is the sum of the one before. Guess the next one, $$\tfrac{n(n+1)(n+2)(n+3)}{24}$$, and prove it with the step test. In lesson 5.7 the same products come back as numbers of choices.
 
 **Answer:** (a) 364 balls. (b) $$\tfrac{n(n+1)(n+2)}{6}$$ balls in n layers.
 
@@ -506,7 +506,7 @@ $$\begin{aligned} F(n) - F(n-1) &= \frac{n^2(n+1)^2}{4} - \frac{(n-1)^2 n^2}{4} 
 
 Both checks pass. The claim is true for every n.
 
-(b) Start: $$F(1) = \tfrac13 + \tfrac12 = \tfrac56$$, and the first term is 1. The claim is false. The step shows what is missing:
+(b) Start: $$F(1) = \tfrac13 + \tfrac12 = \tfrac56$$, and the first term is 1. The claim is false. (The other start, $$F(0) = 0$$, holds here. Whoever begins there finds the fault in the step.) The step shows what is missing:
 
 $$\begin{aligned} F(n) - F(n-1) &= \frac{n^3 - (n-1)^3}{3} + \frac{n^2 - (n-1)^2}{2} \\[4pt] &= \frac{3n^2 - 3n + 1}{3} + \frac{2n - 1}{2} = n^2 - \frac16 \end{aligned}$$
 
@@ -549,7 +549,7 @@ For 10 years that is $$\tfrac{2}{11} \approx 18\%$$, against 10% for the simple 
 
 </details>
 
-**7.** Flat blocks of one size are stacked at the edge of a table so that the stack reaches out as far as it can without falling. The balance point of lesson 5.1 leads to a simple rule, which you may take as given: counted from the top, block k may stick out over what lies below it by $$\tfrac{1}{2k}$$ of a block's length.
+**7.** Flat blocks of one size are stacked at the edge of a table, one block on each level, so that the stack reaches out as far as it can without falling. The balance point of lesson 5.1 leads to a simple rule, which you may take as given: counted from the top, block k may stick out over what lies below it by $$\tfrac{1}{2k}$$ of a block's length.
 
 {% include figure.html name="sums-blocks" caption="Four blocks at the limit of balance. From the top they stick out by 1/2, 1/4, 1/6 and 1/8 of a length over the block below, the lowest over the table." %}
 
@@ -601,7 +601,7 @@ $$n = e^{10 - 0.5772} = e^{9.4228} \approx 12{,}367 \text{ blocks}$$
 
 **9.** A fair die shows each of its faces 1 to 6 equally often in the long run.
 
-(a) What is the mean of the numbers shown? (b) What is the mean of their squares? (c) The variance is the mean of the squared distances from the mean. By the shortcut of lesson 5.1 it is the mean of the squares minus the square of the mean. Find it, and the standard deviation, its square root. (d) Do the same for a die with n faces, numbered 1 to n. Simplify the variance as far as you can, and give it for a die with 20 faces.
+(a) What is the mean of the numbers shown? (b) What is the mean of their squares? (c) The variance is the mean of the squared distances from the mean. By the shortcut of lesson 5.1 it is the mean of the squares minus the square of the mean. Find it, and the standard deviation, its square root. (Here you divide by 6 and not by 5. The $$n - 1$$ of lesson 5.1 is for a sample, and the six faces are the whole die.) (d) Do the same for a die with n faces, numbered 1 to n. Simplify the variance as far as you can, and give it for a die with 20 faces.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -699,7 +699,7 @@ $$\sum_{k=1}^{n} \frac{1}{k^2} < 1 + \sum_{k=2}^{n} \frac{1}{(k-1)\,k}$$
 
 The sum on the right is the sum of Step 6 with the index moved by one: $$\tfrac{1}{1 \cdot 2} + \tfrac{1}{2 \cdot 3} + \dots + \tfrac{1}{(n-1)\,n} = 1 - \tfrac1n$$. So the whole is less than $$2 - \tfrac1n$$.
 
-(c) The sum grows with every term, so for a thousand million terms it is more than 1.6439. By (b) it is less than 2. That is all that the bound gives. It does not say which number between 1.6439 and 2 the sum comes near, or whether it comes near any number.
+(c) The sum grows with every term, so for a thousand million terms it is more than 1.6439. By (b) it is less than 2. That is all that (b) gives. It does not say which number between 1.6439 and 2 the sum comes near, or whether it comes near any number. You can get more out of (a) if you use it later: for the terms after the thousandth alone it gives less than $$\tfrac{1}{1000}$$, so the sum stays below 1.645. Lesson 5.11 comes back to this.
 
 It does settle, on 1.6449…, and the value is $$\tfrac{\pi^2}{6}$$. Leonhard Euler found that in 1734, and why a sum of fractions should know about circles is a story for Stage 17.
 

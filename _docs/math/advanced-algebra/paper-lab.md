@@ -223,7 +223,7 @@ For seven positions that leaves 3, 5, 6 and 7 for the information. Hamming write
 
 All three agree with the rows of Table III.
 
-(b) Position 1 is 001 in binary, position 2 is 010 and position 4 is 100. Each has a single 1, so each lies in one check only, and each check holds exactly one of them. So every check has its own digit to set, and no setting disturbs another check. The positions 3, 5 and 6 each lie in two checks. Setting one of them to satisfy one check would change another check, and you would have to solve three conditions at once.
+(b) Position 1 is 001 in binary, position 2 is 010 and position 4 is 100. Each has a single 1, so each lies in one check only, and each check holds exactly one of them. So every check has its own digit to set, and no setting disturbs another check. The positions 3, 5 and 6 each lie in two checks. Setting one of them to satisfy one check would change another check, so the three conditions would have to be solved together. And for half of the values they have no solution. Put 1, 0, 0, 0 into the positions 1, 2, 4 and 7. Then the first check wants different digits in 3 and 5, the second equal digits in 3 and 6, and the third equal digits in 5 and 6. No choice does all three.
 
 (c) A position is named by k binary digits, not all 0, and it lies in the checks where its digits are 1. The positions that lie in exactly j checks are those with exactly j digits equal to 1, and there are $$\binom{k}{j}$$ of them. For k = 3: $$3 + 3 + 1 = 7$$ positions, of which the 3 with a single 1 are check positions and 4 are left for information. For k = 4: $$4 + 6 + 4 + 1 = 15$$ positions, 4 for checks and 11 for information. These are the rows n = 7 and n = 15 of Table I. The sum is $$2^k - 1$$ each time, because it is all rows of k digits but the row of 0's.
 
@@ -327,7 +327,7 @@ This number is never 0, because i and j differ somewhere. It is never i or j eit
 
 *How to notice:* you cannot notice it inside this code. You can only know how often two errors happen, as in problem 2, and decide whether the code is good enough. Or you add one more digit, which is the next part.
 
-**Answer:** (b) The value 2 is delivered where 12 was sent, three positions wrong. (c) 1 is delivered where 9 was sent. (e) No.
+**Answer:** (b) The value 2 is delivered where 12 was sent, three positions wrong. (c) 1 is delivered where 9 was sent. (d) The position whose binary form has a 1 exactly where those of i and j differ. (e) No.
 
 </details>
 
@@ -455,7 +455,7 @@ The spheres must not overlap, for the reason of problem 6(c). For double error c
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$\frac{2^4}{4 + 1} = 3.2$$. The number of code symbols of a systematic code is a power of 2, and the largest power of 2 below 3.2 is 2. Table I says the same: n = 4 gives m = 1.
+(a) $$\frac{2^4}{4 + 1} = 3.2$$. The number of code symbols of a systematic code is a power of 2, and the largest power of 2 below 3.2 is 2. Table I says the same: n = 4 gives m = 1. For a code that is not systematic the bound alone would still allow three symbols. The argument of (c) rules them out: three rows that are all 3 apart would need distances with the sum 9, and with four positions the sum is at most 8.
 
 (b) The centre, the 7 rows at distance 1 and the $$\binom{7}{2} = 21$$ rows at distance 2: $$1 + 7 + 21 = 29$$ points. The bound is $$\frac{128}{29} = 4.41$$. The largest power of 2 below it is $$4 = 2^2$$. That is the paper's m = 2, a code with four code points.
 
@@ -655,7 +655,7 @@ and he remarks:
 
 For lesson 5.9 this remark is a gift. The equation has the degree 4. Two of its solutions are known, 0 and X\*. So two factors can be divided out, and what is left is a quadratic.
 
-{% include figure.html name="lab5-f2" caption="Two steps of the rule as one curve, for the two values of a in May's second and third figure. On the left the curve crosses the diagonal once. On the right it crosses three times." %}
+{% include figure.html name="lab5-f2" caption="Two steps of the rule as one curve, for the two values of a in May's second and third figure. Not counting the crossing at 0, the curve on the left crosses the diagonal once and the curve on the right three times." %}
 
 **14.** Find the two values.
 
@@ -878,7 +878,7 @@ A hump of the curve of k steps that rises until it touches the diagonal, and the
 
 $$B(k) = \frac{C(k) - S(k/2)}{2} \qquad\text{and}\qquad S(k) = B(k) + S\!\left(\frac{k}{2}\right)$$
 
-with the term $$S\!\left(\frac{k}{2}\right)$$ left out for odd k. The rule needs a start: for k = 1 there is one fixed point that can attract, X\*, so $$S(1) = B(1) = 1$$.
+with the term $$S\!\left(\frac{k}{2}\right)$$ left out for odd k. The rule needs a start: for k = 1 and a above 1 there is one fixed point that can attract, X\*, so $$S(1) = B(1) = 1$$.
 
 (b) k = 2: $$C(2) = 1$$, and that one cycle is the harmonic of X\*, the pair of problem 14. Nothing is left for new pairs, so $$B(2) = 0$$, the dash, and $$S(2) = 1$$. k = 3: $$C(3) = 2$$, an odd period, so one pair: $$B(3) = S(3) = 1$$. k = 4: $$C(4) = 3$$. One is the harmonic of the cycle of period 2, and the other two are a pair: $$B(4) = 1$$ and $$S(4) = 2$$.
 
@@ -901,7 +901,7 @@ For example k = 12: the harmonics are $$S(6) = 5$$, so $$B(12) = \frac{335 - 5}{
 
 </details>
 
-So the whole of Table 2 follows from its first row by counting. No value of a and no formula for F went into it. That is why May can say that the table holds for every rule with one hump that is steep enough.
+So the whole of Table 2 follows from its first row by counting. No value of a and no formula for F went into it. That is why the first four rows hold for every rule with one hump that is steep enough. Rows 5 and 6 need one thing more: that of each new pair one cycle attracts at first. For a smooth hump May takes that as given. For a rule with a spike, such as the one in problem 20, he points out that both cycles of a pair can repel from the start, and then no cycle attracts at all.
 
 ## Part 12: Windows
 
@@ -953,9 +953,11 @@ The stretch from 3.57 to 4 is 0.43 wide, so the share is $$\frac{0.0343}{0.43} =
 
 </details>
 
-Here lies the point of the title of the paper. By rows 5 and 6 of Table 2 there are 367 such cycles with periods up to 12 alone, and each has a window of its own. May states that for every a there is exactly one cycle that attracts. But the window of that cycle is, in his words, "extraordinarily narrow", and it takes very long to settle into. A population at a = 3.9 is, strictly, on its way to some cycle. What anyone can observe is row a = 3.9 of problem 12.
+Here lies the point of the title of the paper. Row 6 of Table 2 adds up to 367 such cycles with periods up to 12 alone, and each has a window of its own. May states that for every a there is exactly one cycle that attracts, apart from single values of a between the windows, which together have no width. But the window of a cycle is, in his words, "extraordinarily narrow", and it takes very long to settle into. What anyone can observe is row a = 3.9 of problem 12.
 
-Table 1 of the paper lists four landmarks for four different rules. One of them is the value of a at which a cycle of odd period first appears. For equation (3) the table gives 3.6786, and for a rule made of two straight pieces, 1.4142. The text gives a recipe for this landmark, his equation (13). Take the largest value that the rule can produce, apply the rule to it twice, and the result must be the fixed point:
+On one point the paper has been overtaken. In 1981 Michael Jakobson proved that the values of a at which no cycle attracts are not rare exceptions. Taken together they do have a width. So a population at a = 3.9 may be on its way to a very long cycle, or to none at all, and the row of numbers cannot tell you which.
+
+Table 1 of the paper lists five landmarks for four different rules. One of them is the value of a at which a cycle of odd period first appears. For equation (3) the table gives 3.6786, and for a rule made of two straight pieces, 1.4142. The text gives a recipe for this landmark, his equation (13). Take the largest value that the rule can produce, apply the rule to it twice, and the result must be the fixed point:
 
 $$X^* = F(F(X_{\max}))$$
 
@@ -1069,11 +1071,11 @@ May closed his paper with a sentence about more than insects:
 - **Measure from the fixed point.** The gap after one step was $$(2 - a)\,g - a\,g^2$$, by multiplying out. That gave May's "slope" and the range from 1 to 3 without any tool beyond lesson 5.6.
 - **A known solution is a factor.** The equation of degree 4 fell to a quadratic because two of its solutions were known. The sum and the product of the zeros then gave $$4 + 2a - a^2$$ without solving anything.
 - **Windows that shrink by a constant factor have a finite total.** Infinitely many doublings fit below 3.57.
-- **Rebuild a table from its own first row.** Every entry of Tables I, III and IV of the first paper and of Tables 2 and 3 of the second came out. One sentence did not: "the Fibonacci series" is off by 1.
+- **Rebuild a table from its own first row.** Every entry of Hamming's Tables I and IV and of May's Table 2 came out. So did the rows of Table III that you built, and the widths and the order in May's Table 3. The places where his windows begin and end you took from him. One sentence did not come out: "the Fibonacci series" is off by 1.
 
 ## Read the original
 
-Hamming's paper is fourteen pages, and after this lab you can read nearly all of it. Section 6 proves that no code with one check digit can hold more than half of all rows, by cutting the cube in two again and again. Section 7 uses the words "matrix" and "rank", which belong to Stage 12. Section 9 ends with a code of six symbols with six positions. Check that its minimum distance is 3, check the two parity checks that the paper names, and find the third one that the paper does not name.
+Hamming's paper is fourteen pages, and after this lab you can read nearly all of it. Section 6 proves that no code that detects every single error, however it is built, can hold more than half of all rows, by cutting the cube in two again and again. Section 7 uses the words "matrix" and "rank", which belong to Stage 12. Section 9 ends with a code of six symbols with six positions. Check that its minimum distance is 3, and check the two parity checks that the paper names. All six symbols also pass a third check, over the positions 1, 3, 4 and 6. Find out why it brings nothing new, which is what the paper means by "no third one is independent of these two". (Which positions lie in exactly one of the two checks?)
 
 May's review is nine pages. With this lab you can follow it up to the section "Fine structure of the chaotic regime", and Tables 1 to 4. For his equation (4), with $$e^{r(1 - X)}$$ in place of $$a\,(1 - X)$$, try the gap yourself: the fixed point is 1, and with $$e^x \approx 1 + x$$ from lesson 4.2 a small gap is multiplied by $$1 - r$$. That gives the 2.0000 in the second column of Table 1. The words "slope" and "tangent" get their exact meaning in Stage 9, and the paper's remarks on measure and on random processes belong to Stage 14.
 

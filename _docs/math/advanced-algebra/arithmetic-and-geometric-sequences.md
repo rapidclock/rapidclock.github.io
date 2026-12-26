@@ -112,7 +112,7 @@ Again there are $$n - 1$$ steps from the first term to the n-th, and each step i
 
 $$a_n = a_1\,r^{\,n-1}$$
 
-This is an exponential function of n (Stage 4), looked at only above the whole numbers. The test for a list: it is geometric when the ratios of neighbours are all equal. The ratio decides how the sequence behaves.
+This is an exponential function of n (Stage 4), looked at only above the whole numbers. The test for a list: it is geometric when the ratios of neighbours are all equal. The ratio decides how the sequence behaves. The table takes a positive first term.
 
 | Ratio | The terms | Example |
 | --- | --- | --- |
@@ -263,7 +263,7 @@ A roll of paper for a receipt printer has an empty core with a radius of 2 cm. T
 
 **Asked.** A length, as the total of the lengths of all turns, and the same for a part of the roll.
 
-**Plan.** Each turn is nearly a circle, and a circle with the radius R has the length $$2\pi R$$. Measure the radius to the middle of the paper. From one turn to the next the radius grows by the thickness of the paper, so the lengths of the turns grow by a fixed step: they are arithmetic. Count the turns, find the first and the last length, and use "number of terms times the mean of the first and the last".
+**Plan.** Each turn is nearly a circle, and a circle with the radius R has the length $$2\pi R$$. Measure the radius to the middle of the paper: a turn is a little shorter on its inner face and a little longer on its outer face, and the middle is the fair value between the two. From one turn to the next the radius grows by the thickness of the paper, so the lengths of the turns grow by a fixed step: they are arithmetic. Count the turns, find the first and the last length, and use "number of terms times the mean of the first and the last".
 
 **Work.**
 
@@ -547,7 +547,7 @@ $$S_7 = \frac{64\,\left(1 - \tfrac{1}{2^7}\right)}{1 - \tfrac{1}{2}} = 128 \cdot
 
 **8.** A drug is given every 12 hours. Between two doses the body removes 30% of the amount in it. The drug works above 20 mg in the body and is harmful above 50 mg.
 
-(a) Each dose is D milligrams. Show that right after the n-th dose the body holds $$\tfrac{D\,(1 - 0.7^{\,n})}{0.3}$$ mg. (b) In the long run, between which two values does the level swing? Which doses D keep it between 20 and 50 mg at all times? (c) Take D = 12 mg. After which dose is the peak above 95% of its long-run value? (d) Doctors sometimes give a larger first dose. How large must it be, with D = 12 afterwards, so that the peak is at its long-run value from the start?
+(a) Each dose is D milligrams. Show that right after the n-th dose the body holds $$\tfrac{D\,(1 - 0.7^{\,n})}{0.3}$$ mg. (b) In the long run, between which two values does the level swing? For which doses D does this long-run swing stay between 20 and 50 mg? (c) Take D = 12 mg. After which dose is the peak above 95% of its long-run value? (d) Doctors sometimes give a larger first dose. How large must it be, with D = 12 afterwards, so that the peak is at its long-run value from the start?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -645,6 +645,8 @@ The last step uses $$a_1 + (n-1)d = a_n$$.
 
 $$\begin{aligned} a_n &= 3n^2 + 5n - 3(n-1)^2 - 5(n-1) \\[4pt] &= 3n^2 + 5n - 3n^2 + 6n - 3 - 5n + 5 = 6n + 2 \end{aligned}$$
 
+For $$n = 1$$ this uses $$S_0$$, the total of no terms, which must be 0. The formula gives 0, because it has no constant term. With $$3n^2 + 5n + 1$$ the first term would be 9 and would not fit the others.
+
 The terms are 8, 14, 20 and so on: arithmetic with $$a_1 = 8$$ and $$d = 6$$.
 
 **Check.** (a) With $$a_1 = 7$$, $$d = 4$$ and $$n = 10$$: $$70 + 4 \cdot 45 = 250$$, and by Step 3, $$\tfrac{10\,(7 + 43)}{2} = 250$$. (c) $$S_1 = 8$$ and $$S_2 = 22 = 8 + 14$$.
@@ -705,7 +707,7 @@ $$S_n = \frac{a_1\,(r^{\,n} - 1)}{r - 1} = \frac{a_1 r^{\,n} - a_1}{r - 1} = \fr
 
 $$\frac{a_{n+1}\,(1.07^{10} - 1)}{0.07} = \frac{a_{n+1} \cdot 0.967}{0.07} \approx 13.8\,a_{n+1}$$
 
-By (c), the whole past is at most $$14.3\,a_{n+1}$$. The next ten years use nearly as much as all the years before them together: at least 97% of it.
+By (c), the whole past is at most $$14.3\,a_{n+1}$$. The next ten years use nearly as much as all the years before them together: at least 96.7% of it.
 
 **Check.** (a) on Example 3: $$S_4 = \tfrac{a_5 - a_1}{2 - 1} = 16 - 1 = 15$$. (d) is no accident: $$1.07^{10} \approx 1.967$$, so ten years are almost one doubling, and in one doubling time a growing quantity uses about as much as in all the time before.
 

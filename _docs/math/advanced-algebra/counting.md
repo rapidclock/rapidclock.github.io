@@ -172,7 +172,7 @@ A cup has 3 stars, one for each scoop. It has 4 bars, one fewer than the flavour
 
 $$\binom{7}{3} = \frac{7 \cdot 6 \cdot 5}{3 \cdot 2 \cdot 1} = 35 \text{ cups}$$
 
-In general: k things out of n kinds, where order does not matter and a kind may be taken again, can be chosen in $$\binom{n+k-1}{k}$$ ways. The method goes by the name **stars and bars**.
+In general a choice of k things out of n kinds is a row of k stars and $$n - 1$$ bars. The row has $$n + k - 1$$ places, and you choose which k of them hold the stars. So k things out of n kinds, where order does not matter and a kind may be taken again, can be chosen in $$\binom{n+k-1}{k}$$ ways. The method goes by the name **stars and bars**.
 
 The count can be tested by cases. Three different flavours: 10 cups. Two alike and one other: 5 choices for the double and 4 for the single, 20 cups. All three alike: 5 cups. And $$10 + 20 + 5 = 35$$.
 
@@ -241,13 +241,13 @@ Subsets of a given size, bit words with a given number of ones, and routes throu
 
 Every count in this lesson came from two moves. **Multiply** the choices of the stages. **Divide** when each thing was counted the same number of times. Adding cases and subtracting the unwanted are bookkeeping around these two.
 
-What makes a count right? Behind the product rule stands a matching: each run through the stages makes one thing. The count is right when the matching is one to one, which means two things. Every thing is made by some run, so that nothing is missed. And no thing is made by two runs, so that nothing is taken twice. Almost every wrong count fails the second half. Example 3 shows the most common way.
+What makes a count right? Behind the product rule stands a matching: each run through the stages makes one thing. The count is right when the matching is a bijection (lesson 3.5), which means two things. Every thing is made by some run, so that nothing is missed. And the matching is one-to-one: no thing is made by two runs, so that nothing is taken twice. Almost every wrong count fails the second half. Example 3 shows the most common way.
 
 The division rule repairs a matching that is many to one, as long as it is evenly so. Sixty cones match ten cups, six to each. When the groups are uneven, as with repeated flavours, division fails, and a new matching has to be found. Stars and bars is such a matching: cups on one side, rows of signs on the other, one to one.
 
 Because a wrong count looks as tidy as a right one, check every count. There are two cheap checks.
 
-- **A small case.** Shrink the problem until you can list everything, and compare the list with the formula. Five flavours became three keys in Step 1 for that reason.
+- **A small case.** Shrink the problem until you can list everything, and compare the list with the formula. In Step 1 ten keys became three, and four presses became two, for that reason.
 - **A second route.** Count again by cases, or by the opposite, and see whether the numbers agree. The 35 cups were confirmed as $$10 + 20 + 5$$.
 
 <div class="callout callout-tip" markdown="1">
@@ -284,7 +284,7 @@ The share is $$\tfrac{2380}{4845} \approx 0.491$$. Almost half of all possible s
 
 (c) Stage 1: choose the cracked housing, 3 ways. Stage 2: choose 3 of the 17 sound ones, $$\binom{17}{3} = 680$$ ways. Every sample with exactly one cracked housing is made in exactly one way, so the product rule applies: $$3 \cdot 680 = 2040$$.
 
-(d) For a sample of k housings the share that misses every crack is $$\binom{17}{k}$$ divided by $$\binom{20}{k}$$. Write both with factorials. The $$k!$$ cancels, and most of the other factors do too:
+(d) For a sample of k housings the share that misses every crack is $$\binom{17}{k}$$ divided by $$\binom{20}{k}$$. Write both with factorials. The $$k!$$ cancels. For the rest, peel three factors off the larger factorials: $$20! = 20 \cdot 19 \cdot 18 \cdot 17!$$, and in the same way $$(20-k)! = (20-k)(19-k)(18-k) \cdot (17-k)!$$. Then $$17!$$ and $$(17-k)!$$ cancel too:
 
 $$\frac{\binom{17}{k}}{\binom{20}{k}} = \frac{17!}{(17-k)!} \cdot \frac{(20-k)!}{20!} = \frac{(20-k)(19-k)(18-k)}{20 \cdot 19 \cdot 18}$$
 
@@ -678,6 +678,8 @@ $$\binom{13}{3} = \frac{13 \cdot 12 \cdot 11}{6} = 286$$
 
 $$\binom{9}{3} = \frac{9 \cdot 8 \cdot 7}{6} = 84$$
 
+Is that not the mistake of Example 3, first satisfy the condition and then fill up freely? No, because the servers are alike. Handing one to each data centre can be done in one way only, and afterwards nobody can say which server of a centre was the first one. So every allowed sharing is made exactly once: take one server away from each centre, and you are back at the one sharing of the other 6 that it came from. If the servers were told apart, as in (d), the same plan would count a sharing again for every way to name the "first" servers.
+
 (c) Give every data centre two first. That uses 8, and 2 are left: 2 stars and 3 bars, $$\binom{5}{3} = 10$$.
 
 The list: both spare servers go to the same data centre, 4 ways. Or they go to two different ones, $$\binom{4}{2} = 6$$ ways. And $$4 + 6 = 10$$.
@@ -786,7 +788,7 @@ So the number is $$10^{42.66} \approx 4.6 \times 10^{42}$$. "Roughly $$10^{43}$$
 
 (f) Left out: every position with fewer than 32 pieces on the board, which means every position after a capture, and positions in which a pawn has been turned into another piece. Counted although it cannot happen: pawns on the first or last row, two kings side by side, two bishops of one colour on squares of the same colour, and much more. The words "of the general order of" cover both.
 
-The conclusion does not depend on it. A computer study by John Tromp from 2021 estimates the number of positions that a game can really reach at about $$4.8 \times 10^{44}$$. That is about a hundred times the paper's figure. A list of $$10^{43}$$ entries is out of reach, and so is a list a hundred times as long.
+The conclusion does not depend on it. A computer study by John Tromp from 2021 estimates the number of positions that a game can really reach at about $$4.8 \times 10^{44}$$. That is about a hundred times the value of the paper's formula. A list of $$10^{43}$$ entries is out of reach, and so is a list a hundred times as long.
 
 (g) A square is empty, or it holds one of 6 kinds of white piece or one of 6 kinds of black piece. That makes 13 states. Three bits tell only $$2^3 = 8$$ states apart, and four bits tell $$2^4 = 16$$ apart, so a square needs 4 bits, and 64 squares need $$64 \cdot 4 = 256$$ bits. The paper adds that this is "not the most efficient encoding". All rows of 64 such numbers together are $$13^{64}$$ in number, and $$\log_2 13^{64} = 64 \cdot \log_2 13 \approx 236.8$$. So 237 bits would do, if the 64 numbers were packed into one large number.
 

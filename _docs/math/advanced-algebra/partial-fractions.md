@@ -236,7 +236,7 @@ Not every split collapses so neatly. In lesson 5.3, the pieces of $$\frac{1}{k(k
 
 $$\frac{A}{1 - px} = A + A\,p\,x + A\,p^2 x^2 + A\,p^3 x^3 + \dots$$
 
-The number in front of $$x^n$$ is $$A\,p^n$$. So a fraction that has been split into pieces of this kind can be written as a series, and the number in front of every power is known. Take
+This holds as long as $$px$$ lies between −1 and 1, so for every x that is close enough to 0. More is not needed here, because the goal is the numbers in front of the powers and not the value of the sum. The number in front of $$x^n$$ is $$A\,p^n$$. So a fraction that has been split into pieces of this kind can be written as a series, and the number in front of every power is known. Take
 
 $$\frac{1}{(1 - x)(1 - 2x)} = \frac{A}{1 - 2x} + \frac{B}{1 - x}$$
 
@@ -256,7 +256,7 @@ $$\frac{p(x)}{(x - a)\,r(x)} - \frac{A}{x - a} = \frac{p(x) - A\,r(x)}{(x - a)\,
 
 The new top $$p(x) - A\,r(x)$$ has the value $$p(a) - A\,r(a) = 0$$ at a. By the factor theorem of lesson 5.9 it contains the factor $$x - a$$, and this factor cancels against the one in the bottom. What is left is a proper fraction with the bottom $$r(x)$$. It has one pole fewer and a bottom of lower degree. Do the same with the next zero, and the next. After as many rounds as there are zeros, nothing is left. That is a proof by induction on the degree of the bottom, in the sense of lesson 5.5. For repeated factors and quadratic factors the idea is the same, with more to write. ∎
 
-**Why there is only one answer.** Suppose a fraction had two different sets of pieces. Their difference would be a sum of pieces that is 0 for every x. But near a pole one of these pieces runs away while the others stay calm. That cannot add up to 0, unless the number over that piece is 0. So all the numbers agree.
+**Why there is only one answer.** Suppose a fraction had two different sets of pieces. Their difference would be a sum of pieces that is 0 for every x. But near a pole one of these pieces runs away while the others stay calm. That cannot add up to 0, unless the number over that piece is 0. At a double pole two pieces run away, but the one with the square is far larger close to the pole (Step 5). So its number must be 0 first, and then the same argument reaches the other one. So the numbers at all poles agree.
 
 **Why the answer to the opening problem is exact.** On a step from a to b, two quantities lie between the same two bounds: the true work, by lesson 5.10, and the value $$gR^2\left(\frac{1}{a} - \frac{1}{b}\right)$$ that was used in its place. Added over all steps, the true work and the collapsed sum both lie between the lower and the upper staircase. How far apart are the staircases? With steps of the width d, their difference is
 
@@ -381,7 +381,7 @@ The difference is $$0.0000025 \cdot 10^{-7} = 2.5 \cdot 10^{-13}$$. Times $$3.98
 
 **The wrong turn.** "The lift takes 99.5 J." A rough value says otherwise. With the weight on the ground, the lift takes $$9.81 \cdot 10 = 98.1$$ J, and the true value must be a little less than that, because the weight falls on the way up. A result above 98.1 J cannot be right.
 
-*How to notice:* look at the two numbers that were subtracted. They are nearly equal, and their difference shows only in the last two of their 8 digits. So of 8 digits only 2 are left, the digits 25. Each number was rounded in its last place, so the difference can be off by 1 in its last place: 25 give or take 1, which is 4%. This is the cancellation of lesson 5.10. The formula is right, and the arithmetic has thrown its digits away.
+*How to notice:* look at the two numbers that were subtracted. They are nearly equal. The first five digits, 1.5696, are the same in both and cancel. Of the last three, 123 minus 098 leaves 25. So of 8 digits only 2 are left. Each number was rounded in its last place, so the difference can be off by 1 in its last place: 25 give or take 1, which is 4%. This is the cancellation of lesson 5.10. The formula is right, and the arithmetic has thrown its digits away.
 
 Now the form with one fraction:
 
@@ -748,7 +748,7 @@ $$\frac{1}{k^2 - \frac{1}{4}} = \frac{1}{k - \frac{1}{2}} - \frac{1}{k + \frac{1
 
 From below: $$\frac{1}{k^2} > \frac{1}{k\,(k + 1)} = \frac{1}{k} - \frac{1}{k + 1}$$. These collapse too, and from $$k = N + 1$$ on they add up to $$\frac{1}{N + 1}$$.
 
-(c) With $$N = 5$$: more than $$1.4636 + \frac{1}{6} = 1.6303$$ and less than $$1.4636 + \frac{1}{5.5} = 1.6454$$.
+(c) With $$N = 5$$: more than $$1.4636 + \frac{1}{6} = 1.6303$$ and less than $$1.4636 + \frac{1}{5.5} = 1.6454$$. Both numbers are rounded to four places here. Whoever has to guarantee them rounds outwards: 1.6302 and 1.6455.
 
 {% include figure.html name="pf-squeeze" caption="The stretch that must hold the sum, for 2, 5 and 10 terms added exactly. The true value lies in all of them." %}
 
@@ -790,7 +790,7 @@ His second example asks:
 - "Actual division" is the division of lesson 5.9 with the powers in rising order. There is a way to get the same numbers with less writing: call the series $$c_0 + c_1 z + c_2 z^2 + \dots$$, multiply it by the bottom, and compare with the top power by power.
 - "The fraction $$\frac{A}{1 - pz}$$ gives the series" is the geometric series of Step 8.
 - The "general term" is the formula for the nth number. Lesson 5.6 found such formulas by trying $$x^n$$. Euler needs no guess.
-- Today the fraction is called the generating function of the sequence, and engineers who work with sampled signals call the same thing a z-transform. The step from the fraction to the formula is still done by partial fractions.
+- Today the fraction is called the generating function of the sequence, and engineers who work with sampled signals use the same thing, with $$\tfrac{1}{z}$$ in the place of z, under the name z-transform. The step from the fraction to the formula is still done by partial fractions.
 
 <details class="check" markdown="1">
 <summary>Work it: divide out Euler's fraction, split it, and find the general term. Then do the same for a bottom with a repeated factor. Then open.</summary>
@@ -834,7 +834,7 @@ That gives 1, 1, 2, 2, 3, 3, 4, 4: every whole number twice. Euler remarks that 
 
 </details>
 
-Part (d) shows something that lesson 5.6 could only state. A factor that occurs twice in the bottom puts the factor $$n + 1$$ into the formula. That is where the terms of the form "n times a power" in the solution of a recurrence come from.
+Part (d) fills a hole that lesson 5.6 left open. Its method of trying $$x^n$$ asked for two different solutions, and it was silent about two equal ones. Here is the answer. A factor that occurs twice in the bottom puts the factor $$n + 1$$ into the formula. That is where the terms of the form "n times a power" in the solution of a recurrence come from.
 
 ## In code
 

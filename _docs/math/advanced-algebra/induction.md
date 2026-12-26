@@ -255,7 +255,7 @@ The two forms side by side:
 
 ## Why it works
 
-Why is this a proof and not a trick? Because of what the whole numbers are. They are exactly the numbers that you reach from 1 by adding 1 again and again. No whole number is left out, and nothing else is a whole number. Induction follows that construction. The base case is the starting number, and the step is "add 1". A statement that holds at the start and survives every "add 1" holds wherever "add 1" can take you, and that is everywhere.
+Why is this a proof and not a trick? Because of what the whole numbers from 1 on are. They are exactly the numbers that you reach from 1 by adding 1 again and again. None of them is left out, and nothing else is among them. (From 0, or from 5, it is the same with another starting number.) Induction follows that construction. The base case is the starting number, and the step is "add 1". A statement that holds at the start and survives every "add 1" holds wherever "add 1" can take you, and that is everywhere.
 
 This shows the limit of the method too. It needs a first case and a "next". The real numbers have no next number after 0.5, so there is no induction over all real x. Example 1 below has a real x in it, and the induction there runs over n while x stands still.
 
@@ -267,7 +267,7 @@ Three things that induction is not.
 
 **It does not find the statement.** You need the formula before you can prove it. It comes from small cases, from the methods of lesson 5.3 or from a good guess. Induction then tells you whether the guess is right. And when the guess is wrong, the step often shows what the right one must be, as the lines of Step 7 did: the step said "add k + 1", and the formula followed.
 
-Induction is also the reason why loops and recursion in programs can be trusted. A function that calls itself on a smaller input is an induction that runs. The input that it answers directly is the base case, and "the call on the smaller input returns the right answer" is the hypothesis. A loop that keeps some fact true on every pass keeps it true after any number of passes. The section "In a paper" reads the 1969 paper that made this a method for proving programs correct.
+Induction is also the reason why loops and recursion in programs can be trusted. A function that calls itself on a smaller input is an induction that runs. The input that it answers directly is the base case, and "the call on the smaller input returns the right answer" is the hypothesis. A loop that keeps some fact true on every pass keeps it true after any number of passes. The section "In a paper" reads the 1969 paper that turned this into a short set of rules for proving programs correct.
 
 <div class="callout callout-tip" markdown="1">
 
@@ -281,7 +281,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 ### Example 1: A rule of thumb for small losses
 
-A long fibre-optic link is made of pieces that are joined by connectors. Each connector lets 99.5% of the light through and loses 0.5%. The installers have a rule of thumb: "n connectors lose at most n times 0.5%." So 20 connectors lose at most 10%.
+A long fibre-optic link is made of pieces that are joined by welded connectors. Each connector lets 99.5% of the light through and loses 0.5%. The installers have a rule of thumb: "n connectors lose at most n times 0.5%." So 20 connectors lose at most 10%.
 
 Is the rule safe for every n, or does it only happen to work for small numbers?
 
@@ -345,7 +345,7 @@ The numbers 1, 3, 7 are each twice the one before, plus 1. Each is also 1 below 
 <details class="check" markdown="1">
 <summary>Your move: explain why a tower of k + 1 discs takes exactly 2 M(k) + 1 moves. Think about the moments when the largest disc moves. Then open.</summary>
 
-The largest disc has to move at least once, because it must end on another peg. Look at any move of the largest disc. It can be lifted only when nothing lies on it. It can be put down only on an empty peg, because every other disc is smaller. So at that moment all k smaller discs are on the third peg, as one tower of k discs.
+The largest disc has to move at least once, because it must end on another peg. Look at any move of the largest disc. It can be lifted only when nothing lies on it. It can be put down only on an empty peg, because every other disc is smaller. So the largest disc needs two pegs for itself, the one it leaves and the one it goes to. At that moment all k smaller discs are on the one peg that remains, as one tower of k discs.
 
 Before the first move of the largest disc, the k smaller discs had to get from the start peg to another peg. The largest disc was in nobody's way, since every disc may lie on it. So this was the puzzle with k discs, and it took at least $$M(k)$$ moves. After the last move of the largest disc, the k smaller discs stand on another peg and have to get on top of it. That takes at least $$M(k)$$ moves again. With at least one move of the largest disc itself, the total is at least $$2M(k) + 1$$.
 
@@ -489,11 +489,13 @@ $$(k + 1)^3 + 2(k + 1) = (k^3 + 2k) + 3k^2 + 3k + 3 = 3\,(m + k^2 + k + 1)$$
 
 $$7 \cdot 7^k - 7 \cdot 2^k + 7 \cdot 2^k - 2 \cdot 2^k = 7\,(7^k - 2^k) + 5 \cdot 2^k = 5\,(7m + 2^k)$$
 
+The way of (a) works here too. Read the hypothesis as $$7^k = 5m + 2^k$$ and put it in: $$7\,(5m + 2^k) - 2 \cdot 2^k = 35m + 5 \cdot 2^k$$. That is the same number. Why add and take away just $$7 \cdot 2^k$$? The hypothesis is about $$7^k - 2^k$$, and there are seven of the $$7^k$$. So each of the seven needs its own $$2^k$$ to go with it.
+
 In each part the bracket at the end is an integer, so the next case is divisible as claimed.
 
 **Check.** (a) $$5^3 - 1 = 124 = 4 \cdot 31$$. (b) $$4^3 + 8 = 72 = 3 \cdot 24$$. (c) $$7^3 - 2^3 = 335 = 5 \cdot 67$$.
 
-**Answer:** All three are proved. Each step made the old expression appear inside the new one. In (c) that took a term that was taken away and added again.
+**Answer:** All three are proved. Each step made the old expression appear inside the new one. In (c) you can put the hypothesis in as in (a), or take a term away and add it again.
 
 </details>
 
@@ -710,11 +712,11 @@ $$(k - 2) \cdot 180° + 180° = \big((k + 1) - 2\big) \cdot 180°$$
 
 (b) The seven angles should add up to $$(7 - 2) \cdot 180° = 900°$$. The six add up to 771.5°. So the seventh should be $$900° - 771.5° = 128.5°$$.
 
-(c) Her seven angles add up to 900.8°. The sum is 0.8° too large, so there is measuring error of 0.8° in total. It does not tell her which angle is off, or whether one angle carries all of it. The seventh angle is as likely to be right as any other.
+(c) Her seven angles add up to 900.8°. The sum is 0.8° too large, so there is measuring error of 0.8° in total. It does not tell her which angle is off, or whether one angle carries all of it. The seventh angle is as likely to be right as any other. And 0.8° is only what is left after errors up and errors down have cancelled. One angle may be 2° too large and another 1.2° too small. So even a sum of exactly 900° would not prove that every angle is right. It would only fail to show an error.
 
 **Check.** A square: four right angles make 360°, and $$(4 - 2) \cdot 180° = 360°$$. The six angles: $$135 + 120.5 + 141 = 396.5$$, and $$118.5 + 132.5 + 124 = 375$$, together 771.5.
 
-**Answer:** (a) Proved. (b) 128.5°. (c) The measurements contain 0.8° of error in total. Where it sits cannot be decided from the sum.
+**Answer:** (a) Proved. (b) 128.5°. (c) The errors do not cancel, and 0.8° is left over. Where the errors sit, and how large each one is, cannot be decided from the sum.
 
 </details>
 
@@ -792,7 +794,7 @@ $$\frac{k(k-1)(k-2)}{24}\,\big((k + 1) - (k - 3)\big) = \frac{k(k-1)(k-2)}{6}$$
 
 The two amounts are the same. So the formula holds for $$k + 1$$ points.
 
-(d) For n from 1 to 4 the new point adds 1, 2, 4 and 8 regions, and that happens to be the number of regions that were already there. So the count doubles four times. The fifth point adds 15, and not 16. $$R(10) = 1 + 45 + 210 = 256$$. That is a power of 2 once more, by accident, and it is $$2^8$$, not the $$2^9$$ that doubling would give.
+(d) For n from 1 to 4 the new point adds 1, 2, 4 and 8 regions, and that happens to be the number of regions that were already there. So the count doubles four times. The fifth point adds 15, and not 16. $$R(10) = 1 + 45 + 210 = 256$$. That is a power of 2 once more, but it is $$2^8$$, only half of the $$2^9$$ that doubling would give.
 
 **Check.** $$R(6) = 1 + 15 + 15 = 31$$ and $$R(7) = 1 + 21 + 35 = 57$$. From 6 points to 7 the formula of (b) adds $$6 + 20 = 26$$, and $$31 + 26 = 57$$.
 

@@ -227,7 +227,7 @@ The same steps with letters give a formula that covers every added amount of the
 
 $$\text{if}\quad a_{n+1} = r\,a_n + c\,s^n \quad\text{with}\quad r \ne s, \quad\text{then}\quad a_n = r^n a_0 + c\,\frac{r^n - s^n}{r - s}$$
 
-With $$s = 1$$ it is the formula of Step 2.
+With $$s = 1$$ it is the formula of Step 2. For $$r = s$$ it would divide by zero. That case is easier: divide the rule by $$r^{n+1}$$ as before, and the added amount becomes the same number $$\tfrac cr$$ in every step, so $$\tfrac{a_n}{r^n}$$ climbs evenly. The sorting method of Step 7 is of this kind.
 
 ### Step 7: Rules that halve the problem
 
@@ -235,7 +235,7 @@ Many methods solve a problem by cutting it in half. Their cost then follows a ru
 
 The halving search of lesson 5.5 makes one comparison and goes on with a list half as long. If $$C(n)$$ is the number of comparisons for n names, then $$C(n) = C\!\left(\tfrac n2\right) + 1$$.
 
-A well-known way of sorting works like this. Cut the list in halves, sort each half in the same way, and merge the two sorted halves into one sorted list. Merging takes at most n comparisons, because each comparison puts one name in its final place. If $$T(n)$$ is the number of comparisons for n names, then
+A well-known way of sorting works like this. Cut the list in halves, sort each half in the same way, and merge the two sorted halves into one sorted list. Merging takes at most n comparisons, because each comparison puts one name in its final place. Count the full n every time, so that the result is never too low. If $$T(n)$$ is this count for n names, then
 
 $$T(n) = 2\,T\!\left(\tfrac n2\right) + n \qquad T(1) = 0$$
 
@@ -285,7 +285,7 @@ This is a quadratic equation, and lesson 1.8 solves it:
 
 $$x = \frac{1 \pm \sqrt5}{2} \qquad\text{that is}\qquad \varphi \approx 1.618 \quad\text{and}\quad \psi \approx -0.618$$
 
-So $$\varphi^n$$ obeys the rule, and so does $$\psi^n$$. Neither has the right start. But the rule is linear: if two sequences obey it, so does their sum, and so does any multiple of one of them. So every sequence $$A\,\varphi^n + B\,\psi^n$$ obeys it, and the two numbers A and B are free to fit the two starting values.
+So $$\varphi^n$$ obeys the rule, and so does $$\psi^n$$. Neither has the right start. But this rule only adds earlier terms, and nothing of its own. So if two sequences obey it, you can add their two lines, $$a_{n+2} = a_{n+1} + a_n$$ and $$b_{n+2} = b_{n+1} + b_n$$, and the sum of the sequences obeys it too. In the same way you can multiply a line by any number. (With an added amount d this fails: the sum of two sequences would need 2d.) So every sequence $$A\,\varphi^n + B\,\psi^n$$ obeys it, and the two numbers A and B are free to fit the two starting values.
 
 $$F_0 = 0: \quad A + B = 0 \qquad\qquad F_1 = 1: \quad A\,\varphi + B\,\psi = 1$$
 
@@ -295,7 +295,7 @@ $$F_n = \frac{\varphi^n - \psi^n}{\sqrt5}$$
 
 A formula full of $$\sqrt5$$ gives a whole number every time. Test it for $$n = 10$$: $$\tfrac{\varphi^{10}}{\sqrt5} \approx 55.0036$$ and $$\tfrac{\psi^{10}}{\sqrt5} \approx 0.0036$$, and the difference is 55.
 
-Since $$\psi$$ lies between −1 and 1, its powers die away. So $$F_n$$ is the whole number nearest to $$\tfrac{\varphi^n}{\sqrt5}$$, and in the long run each Fibonacci number is about 1.618 times the one before. The number $$\varphi$$ is called the golden ratio. Problem 11 proves the formula by strong induction.
+Since $$\psi$$ lies between −1 and 1, its powers die away. Even at n = 0, where it is largest, the part $$\tfrac{\psi^n}{\sqrt5}$$ is only $$\tfrac{1}{\sqrt5} \approx 0.447$$, less than one half. So for every n $$F_n$$ is the whole number nearest to $$\tfrac{\varphi^n}{\sqrt5}$$, and in the long run each Fibonacci number is about 1.618 times the one before. The number $$\varphi$$ is called the golden ratio. Problem 11 proves the formula by strong induction.
 
 The method was: try $$x^n$$, solve the equation for x, combine the solutions, fit the starting values. It works for every rule $$a_{n+2} = p\,a_{n+1} + q\,a_n$$ whose quadratic equation has two different solutions. Stage 15 uses the same idea, with $$e^{\lambda t}$$ in place of $$x^n$$, to solve the equations of things that swing.
 
@@ -469,7 +469,7 @@ The slow start is what makes the mistake dangerous. After 5 years the stock has 
 
 The model has limits. A stock that grows from 520 without end is not real: a bay holds only so many fish. The falling branch needs no such correction, and it is the one that matters.
 
-What would be safe? A catch of 100 tonnes is matched by the growth only when the stock is at least 500. A rule that takes a share of the stock, say 15% of what is there, gives $$S_{n+1} = 1.2 \cdot 0.85\,S_n = 1.02\,S_n$$. That rule has no knife-edge.
+What would be safe? A catch of 100 tonnes is matched by the growth only when the stock is at least 500. A rule that takes a share of the stock, say 15% of what is there, gives $$S_{n+1} = 1.2 \cdot 0.85\,S_n = 1.02\,S_n$$. Under that rule the stock grows from every start, large or small. The edge is now in the share and not in the stock: $$1.2\,(1 - c)$$ is above 1 only when the share c is below one sixth. A share of 20% would let every stock shrink.
 
 **Answer:** The manager's fixed point is right, and the conclusion is wrong. The fixed point is unstable. From 480 tonnes the stock shrinks, slowly at first, and it is gone in year 18. From 520 tonnes it would grow, and only a stock of exactly 500 stays level.
 
@@ -531,7 +531,7 @@ Thirteen problems. Each solution is folded. Work the problem first, then open it
 
 </details>
 
-**3.** In a culture dish every cell divides into three cells each hour. After the dividing, the laboratory takes two cells out for testing. The dish starts with 2 cells, so $$a_0 = 2$$ and $$a_{n+1} = 3a_n - 2$$.
+**3.** In a culture dish the number of cells triples every hour. At the end of each hour the laboratory takes two cells out for testing. The dish starts with 2 cells, so $$a_0 = 2$$ and $$a_{n+1} = 3a_n - 2$$.
 
 (a) Work out the first five terms. (b) Find the closed form with the fixed point. (c) Prove it by induction. (d) How many cells are there after 12 hours? (e) What would happen in a dish that starts with 1 cell?
 
@@ -724,7 +724,7 @@ A shortcut for r: the steps between readings are 6 and then 3, and the gap to th
 
 $$B_0 = 0 \qquad B_{n+1} = 0.8\,B_n + 100 \cdot 1.05^n$$
 
-(a) Work out $$B_1$$, $$B_2$$ and $$B_3$$. (b) Find the closed form. (c) In the long run, how does the number of open tickets compare with the number that comes in during a week? (d) The manager wants the open tickets to stay below two weeks' worth of new tickets. What share of the open tickets must the team close every week?
+(a) Work out $$B_1$$, $$B_2$$ and $$B_3$$. (b) Find the closed form. (c) In the long run, how does the number of open tickets compare with the number that comes in during the week that follows? (d) The manager wants the open tickets to stay below two weeks' worth of new tickets, counted as in (c). What share of the open tickets must the team close every week?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -776,7 +776,7 @@ Now use what $$\varphi$$ and $$\psi$$ are: $$\varphi + 1 = \varphi^2$$ and $$\ps
 
 </details>
 
-**12.** Here is a rule for square roots that is called the Babylonian method. A clay tablet from Babylonia, written between 1800 and 1600 BC, gives $$\sqrt2$$ correct to six decimal places. Start with $$x_0 = 1$$ and take
+**12.** Here is a rule for square roots that is called the Babylonian method. A clay tablet from Babylonia, written between 1800 and 1600 BC, gives $$\sqrt2$$ with an error of less than a millionth. Start with $$x_0 = 1$$ and take
 
 $$x_{n+1} = \frac12 \left( x_n + \frac{2}{x_n} \right)$$
 
