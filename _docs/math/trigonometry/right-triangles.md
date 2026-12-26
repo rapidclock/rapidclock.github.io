@@ -351,7 +351,7 @@ $$\sin\theta = \frac{8}{17} = 0.471 \qquad \cos\theta = \frac{15}{17} = 0.882 \q
 
 (a) Opposite: $$12 \cdot \sin 35^\circ = 12 \cdot 0.5736 = 6.88$$. Adjacent: $$12 \cdot \cos 35^\circ = 12 \cdot 0.8192 = 9.83$$.
 
-(b) Opposite: $$7.5 \cdot \tan 62^\circ = 7.5 \cdot 1.8807 = 14.11$$. Hypotenuse: $$\tfrac{7.5}{\cos 62^\circ} = \tfrac{7.5}{0.4695} = 15.98$$.
+(b) Opposite: $$7.5 \cdot \tan 62^\circ = 7.5 \cdot 1.8807 = 14.11$$. Hypotenuse: $$\tfrac{7.5}{\cos 62^\circ} = \tfrac{7.5}{0.46947} = 15.98$$.
 
 (c) Hypotenuse: $$\tfrac{4.2}{\sin 18^\circ} = \tfrac{4.2}{0.3090} = 13.59$$. Adjacent: $$\tfrac{4.2}{\tan 18^\circ} = \tfrac{4.2}{0.3249} = 12.93$$.
 

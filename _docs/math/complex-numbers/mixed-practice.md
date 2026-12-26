@@ -174,11 +174,11 @@ $$x(t) = \text{Re}\left(1.2\,e^{(-0.0719 + 1.571i)\,t}\right)$$
 
 (b) $$1.2\,e^{-0.0719t} = 0.1$$ gives $$t = \tfrac{\ln 12}{0.0719} = 34.6$$ seconds. The load turns every 2 seconds, once on each side. So the turning point at 34 s is still 0.104 metres away, and the one at 36 s is the first that is closer than 0.1.
 
-(c) $$\tfrac{34.6}{4} = 8.6$$ swings. So after nine full swings it is certain.
+(c) $$\tfrac{34.6}{4} = 8.65$$ swings. So after nine full swings it is certain.
 
 **Check.** After eight swings the size is $$1.2 \cdot 0.75^8 = 0.120$$, after nine $$1.2 \cdot 0.75^9 = 0.090$$. The limit lies in between.
 
-**Answer:** (a) A = 1.2 m and $$s = -0.0719 + 1.571i$$ per second. (b) After 34.6 s. (c) 8.6 swings, so from the ninth on.
+**Answer:** (a) A = 1.2 m and $$s = -0.0719 + 1.571i$$ per second. (b) After 34.6 s. (c) 8.65 swings, so from the ninth on.
 
 </details>
 

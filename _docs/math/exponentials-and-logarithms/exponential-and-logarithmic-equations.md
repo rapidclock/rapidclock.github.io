@@ -523,9 +523,9 @@ Thirteen problems. For each one, say first what was done to the unknown and in w
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Logarithm of both sides: $$x \ln 2 = (x - 1) \ln 3$$. Multiply out and collect: $$\ln 3 = x\,(\ln 3 - \ln 2)$$, so $$x = \tfrac{\ln 3}{\ln 1.5} \approx \tfrac{1.0986}{0.4055} \approx 2.7095$$.
+(a) Logarithm of both sides: $$x \ln 2 = (x - 1) \ln 3$$. Multiply out and collect: $$\ln 3 = x\,(\ln 3 - \ln 2)$$, so $$x = \tfrac{\ln 3}{\ln 1.5} \approx \tfrac{1.09861}{0.40547} \approx 2.7095$$.
 
-(b) Divide both sides by $$1.2^t$$ and by 2: $$\left(\tfrac{1.5}{1.2}\right)^t = \tfrac{7}{2}$$, so $$1.25^t = 3.5$$ and $$t = \tfrac{\ln 3.5}{\ln 1.25} \approx \tfrac{1.2528}{0.2231} \approx 5.614$$.
+(b) Divide both sides by $$1.2^t$$ and by 2: $$\left(\tfrac{1.5}{1.2}\right)^t = \tfrac{7}{2}$$, so $$1.25^t = 3.5$$ and $$t = \tfrac{\ln 3.5}{\ln 1.25} \approx \tfrac{1.25276}{0.22314} \approx 5.614$$.
 
 (c) Write $$5^{x+2} = 25 \cdot 5^x$$ and $$2^{3x} = 8^x$$. Then $$25 \cdot 5^x = 3 \cdot 8^x$$, so $$\left(\tfrac{8}{5}\right)^x = \tfrac{25}{3}$$ and $$x = \tfrac{\ln 8.333}{\ln 1.6} \approx \tfrac{2.1203}{0.4700} \approx 4.511$$.
 

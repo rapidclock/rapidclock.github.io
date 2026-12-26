@@ -160,7 +160,7 @@ k &\approx 2.996
 \end{aligned}
 $$
 
-Only the positive root is of use, since k is a length. So the width is $$16 \times 2.996 \approx 47.9$$ inches and the height is $$9 \times 2.996 \approx 27.0$$ inches. In centimetres: $$47.9 \times 2.54 \approx 121.8$$ and $$27.0 \times 2.54 \approx 68.5$$.
+Only the positive root is of use, since k is a length. So the width is $$16 \times 2.996 \approx 47.94$$ inches and the height is $$9 \times 2.996 \approx 26.96$$ inches. In centimetres: $$47.94 \times 2.54 \approx 121.8$$ and $$26.96 \times 2.54 \approx 68.5$$.
 
 **Check.** Back into the question: $$47.94^2 + 26.96^2 \approx 2298 + 727 = 3025 = 55^2$$. Size: both sides are shorter than the diagonal, as they must be.
 

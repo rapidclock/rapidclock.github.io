@@ -577,7 +577,7 @@ The chart is a semi-log plot of the second kind: a plain axis for the logarithm.
 
 (a) For 1900, $$t = 110$$: $$2^{110/23.3} = 2^{4.721} \approx 26.4$$, and $$3.93 \cdot 26.4 \approx 104$$ million. The count was 76.2 million. The formula is 36% too high.
 
-For 2020, $$t = 230$$: $$2^{230/23.3} = 2^{9.871} \approx 937$$, and $$3.93 \cdot 937 \approx 3{,}680$$ million. The count was 331.4 million. The formula is 11 times too high.
+For 2020, $$t = 230$$: $$2^{230/23.3} = 2^{9.8712} \approx 937$$, and $$3.93 \cdot 937 \approx 3{,}680$$ million. The count was 331.4 million. The formula is 11 times too high.
 
 (b) The factor for the ten years is $$331.4/308.7 \approx 1.0735$$, and $$\log_{10} 1.0735 \approx 0.0308$$. For one year, $$1.0735^{1/10} \approx 1.0071$$: growth of 0.71% a year. The doubling time is $$10 \cdot 0.3010/0.0308 \approx 98$$ years.
 

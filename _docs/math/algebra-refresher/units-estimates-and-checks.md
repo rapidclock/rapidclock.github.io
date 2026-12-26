@@ -457,7 +457,7 @@ $$147{,}000 \div 900 \approx 163.3$$
 
 so at least 164 tiles. In practice you lay 12 rows of 14, which is 168, because the strips that are cut off the last row are too narrow to use.
 
-**The check.** *Size*, or simply sense: nobody tiles a room with two tiles of 30 cm. A second route confirms the right number: along 3.5 m fit about $$350 \div 30 \approx 11.7$$ tiles, along 4.2 m exactly 14, and $$11.7 \times 14 \approx 163$$.
+**The check.** *Size*, or simply sense: nobody tiles a room with two tiles of 30 cm. A second route confirms the right number: along 3.5 m fit about $$350 \div 30 \approx 11.7$$ tiles, along 4.2 m exactly 14, and $$11.7 \times 14 \approx 164$$.
 
 **Answer:** at least 164 tiles, and 168 if the strips that are cut off are not used
 

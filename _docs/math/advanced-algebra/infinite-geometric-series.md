@@ -256,7 +256,7 @@ A cyclist rides at 8 metres a second. A jogger runs at 3 metres a second and is 
 
 Stage 1: the cyclist rides the 100 metres to the place where the jogger was. That takes $$\tfrac{100}{8} = 12.5$$ seconds. In that time the jogger moves $$3 \cdot 12.5 = 37.5$$ metres.
 
-Stage 2: the cyclist rides those 37.5 metres, in $$\tfrac{37.5}{8} \approx 4.69$$ seconds. The jogger moves another $$3 \cdot 4.69 \approx 14.06$$ metres.
+Stage 2: the cyclist rides those 37.5 metres, in $$\tfrac{37.5}{8} = 4.6875$$ seconds. The jogger moves another $$3 \cdot 4.6875 \approx 14.06$$ metres.
 
 In every stage the jogger covers $$\tfrac38$$ of what the cyclist covers. So each stage is $$\tfrac38$$ of the one before, in metres and in seconds: $$r = 0.375$$.
 

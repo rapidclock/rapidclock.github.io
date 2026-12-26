@@ -1016,7 +1016,7 @@ def _(a):
     # 6 the load of a crane
     s = complex(ln(0.75) / 4, 2 * pi / 4)
     late = ln(12) / -s.real
-    a(6, _reads(s, "-0.0719", "1.571") and _same(1.2 * e(4 * s), 0.9) and rounds_to(late, "34.6") and rounds_to(late / 4, "8.6") and rounds_to(1.2 * 0.75**8, "0.120") and rounds_to(1.2 * 0.75**9, "0.090"), says="**Answer:** (a) A = 1.2 m and $$s = -0.0719 + 1.571i$$ per second. (b) After 34.6 s. (c) 8.6 swings, so from the ninth on.")
+    a(6, _reads(s, "-0.0719", "1.571") and _same(1.2 * e(4 * s), 0.9) and rounds_to(late, "34.6") and rounds_to(late / 4, "8.6") and rounds_to(1.2 * 0.75**8, "0.120") and rounds_to(1.2 * 0.75**9, "0.090"), says="**Answer:** (a) A = 1.2 m and $$s = -0.0719 + 1.571i$$ per second. (b) After 34.6 s. (c) 8.65 swings, so from the ninth on.")
 
     # 7 how many zeros
     five = [1, 0, 0, 0, 10, 3]

@@ -382,7 +382,7 @@ Turning over is allowed here because both sides are single fractions. It would b
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**(a)** $$3.57 \times \sqrt{1.7} \approx 3.57 \times 1.304 \approx 4.65$$ km.
+**(a)** $$3.57 \times \sqrt{1.7} \approx 3.57 \times 1.3038 \approx 4.65$$ km.
 
 **(b)** Solve for h. Divide by 3.57, then square:
 
