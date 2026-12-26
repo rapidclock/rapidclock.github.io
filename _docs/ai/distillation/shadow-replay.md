@@ -8,7 +8,7 @@ lab: llm
 prereqs:
   - /ai/distillation/packing-a-student/
 next:
-  - /ai/distillation/reproducing-distillation/
+  - /ai/distillation/canary-release/
 ---
 
 The device can read the [90-byte file](/ai/distillation/packing-a-student/). Your colleague wants to replace the old “ends in s” rule today. You have two requirements. Never guess on malformed input. Never introduce a new error on the established regular-word regression suite. Decide whether this release can proceed.

@@ -896,6 +896,8 @@
       url: /ai/distillation/packing-a-student/
     - title: "Workshop: Replay a Release Without PyTorch"
       url: /ai/distillation/shadow-replay/
+    - title: "Project: Will the Fallback Really Take Over?"
+      url: /ai/distillation/canary-release/
     - title: "Research Lab: When Can We Match Scores Directly?"
       url: /ai/distillation/reproducing-distillation/
     - title: "Project: Distil a Story Generator"
