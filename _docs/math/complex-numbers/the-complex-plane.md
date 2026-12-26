@@ -10,7 +10,7 @@ prereqs:
   - /math/trigonometry/vectors-in-the-plane/
   - /math/trigonometry/polar-coordinates-and-parametric-curves/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/multiplying-is-turning-and-stretching/
 ---
 
 ## The problem
@@ -702,7 +702,7 @@ The reading was 10.3 m, so it is the first place. The fit is within 0.06 m, abou
 
 **10.** Find the mistake. A harbour uses a chart with the mast at 0, east to the right and north up, in kilometres. A wreck lies at $$-4 - i$$, and no ship may come within 3 km of it. A buoy lies at $$-6 + 2i$$. A trainee writes:
 
-> The forbidden zone is |z − 4 − i| ≤ 3. For the buoy I get |−6 + 2i − 4 − i| = |−10 + i| = 10.05. So the buoy lies 7 km outside the zone. From the mast, the buoy is in the direction arctan(2/(−6)) = −18.4°, a little south of east.
+> The forbidden zone is \|z − 4 − i\| ≤ 3. For the buoy I get \|−6 + 2i − 4 − i\| = \|−10 + i\| = 10.05. So the buoy lies 7 km outside the zone. From the mast, the buoy is in the direction arctan(2/(−6)) = −18.4°, a little south of east.
 
 Find both mistakes, say how the trainee could have noticed each of them, and correct the report.
 

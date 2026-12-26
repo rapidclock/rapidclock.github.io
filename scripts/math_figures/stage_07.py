@@ -800,3 +800,353 @@ def _():
     f.dot(330, 348, "warn")
     f.text(344, 348, "after", "warn", 13, "start", bold=True)
     return f
+
+
+# -- 7.4 multiplying is turning and stretching --------------------------------
+
+
+def _photo(f, at, k, m=1 + 0j):
+    """A small photo with a house and a sun. `at` maps a complex number to a pixel, m turns and stretches."""
+    def path(pts, colour, fill=None, width=1.6):
+        f.poly([at(m * p) for p in pts], colour, fill, width, closed=True)
+
+    path((0j, 37 + 0j, 37 + 21j, 21j), "ink")
+    path((17 + 2j, 30 + 2j, 30 + 9j, 17 + 9j), "path", "path")
+    path((15 + 9j, 32 + 9j, 23.5 + 16j), "warn", "warn")
+    x, y = at(m * (7 + 15j))
+    f.circle(x, y, 3.6 * k * abs(m), "active", "active", 0)
+
+
+@figure("mul-pinch")
+def _():
+    f = Fig(660, 380, "Two pictures of a phone screen. On the left a small photo with a house, with the thumb at its lower left and the index finger at its upper right. On the right the same photo, larger by 1.3 and turned by about 23 degrees counter-clockwise. The arrow from the thumb to the index finger has become longer and has turned in the same way.")
+    k = 4.0
+    m = 1.2 + 0.5j
+    base = 17 + 26j  # the lower left corner of the photo before the gesture
+    for x0, title, z1, z2, rule in ((40, "before", 20 + 30j, 50 + 40j, lambda z: z), (360, "after", 13 + 27j, 44 + 54j, lambda z: m * z + 4 - 19j)):
+        def at(z, x0=x0):
+            return x0 + z.real * k, 350 - z.imag * k
+
+        f.rect(x0, 38, 66 * k, 78 * k, "muted", None, 1.6, r=14)
+        f.text(x0 + 33 * k, 16, title, "ink", 14, bold=True)
+        g = m if title == "after" else 1 + 0j
+        _photo(f, lambda z, rule=rule, at=at, g=g: at(rule(base) + z), k, g)
+        a, b = at(z1), at(z2)
+        f.line(*a, *b, "done", 3, arrow=True)
+        f.hollow(*a, "done", 9)
+        f.hollow(*b, "done", 9)
+        name = ("20 + 30i", "50 + 40i") if title == "before" else ("13 + 27i", "44 + 54i")
+        f.text(a[0], a[1] + (31 if title == "before" else 38), name[0], "done", 12.5, bold=True)
+        f.text(b[0], b[1] - (42 if title == "before" else 57), name[1], "done", 12.5, bold=True)
+    return f
+
+
+@figure("mul-quarter")
+def _():
+    f = Fig(660, 330, "Four arrows from zero of the same length: 3 + i, minus 1 + 3i, minus 3 minus i and 1 minus 3i. Curved arrows lead from each one to the next. Each step is a quarter turn counter-clockwise and is a multiplication by i.")
+    ax = _plane(f, (175, 36, 310, 266), (-4.08, 4.08), (-3.5, 3.5))
+    z = 3 + 1j
+    names = ("3 + i", "−1 + 3i", "−3 − i", "1 − 3i")
+    cols = ("path", "done", "warn", "ink")
+    offs = ((12, -8, "start"), (-10, -8, "end"), (-12, 8, "end"), (10, 10, "start"))
+    r = 58
+    cx, cy = ax.X(0), ax.Y(0)
+    for k in range(4):
+        w = z * 1j**k
+        _go(ax, 0j, w, cols[k], 2.8)
+        dx, dy, a = offs[k]
+        ax.label(w.real, w.imag, names[k], cols[k], 14, a, dx, dy, bold=True)
+        d = _deg_of(w)
+        f.arc(cx, cy, r, d + 6, d + 80, "muted", 1.8)
+        f.head(*_at(cx, cy, r, d + 72), *_at(cx, cy, r, d + 83), "muted", 8)
+        x, y = _at(cx, cy, r + 17, d + 45)
+        f.text(x, y, "· i", "ink", 13.5, bold=True)
+    return f
+
+
+def _deg_of(z):
+    """The argument of z in degrees."""
+    return math.degrees(cmath.phase(z))
+
+
+@figure("mul-triangle")
+def _():
+    f = Fig(660, 340, "Two triangles of the same shape. The left one starts at zero, goes 1.2 to the right and 0.5 up, and its long side is the number m with the length 1.3. The right one starts at zero, goes 1.2 times along the arrow z, turns left and goes 0.5 times the length of z. Its long side is m times z. Both triangles have the angle 22.62 degrees at zero.")
+    m = 1.2 + 0.5j
+    k = 150
+    ox, oy = 40, 262
+    pt = lambda w: (ox + w.real * k, oy - w.imag * k)
+    f.line(ox - 14, oy, ox + 1.62 * k, oy, "ink", 1.3, arrow=True)
+    f.text(ox + 1.62 * k + 14, oy, "Re", "ink", 13)
+    f.poly([pt(0j), pt(1.2 + 0j), pt(m)], "compare", "compare", 0, closed=True)
+    f.line(*pt(0j), *pt(1.2 + 0j), "path", 3)
+    f.line(*pt(1.2 + 0j), *pt(m), "done", 3)
+    f.line(*pt(0j), *pt(m), "warn", 3, arrow=True)
+    f.text(ox + 0.6 * k, oy + 17, "1.2", "path", 14, bold=True)
+    f.text(ox + 1.2 * k + 10, oy - 0.25 * k, "0.5", "done", 14, "start", bold=True)
+    x, y = pt(m)
+    f.text(x + 4, y - 14, "m = 1.2 + 0.5i", "warn", 14, bold=True)
+    f.text(130, 30, "the number itself", "ink", 14, bold=True)
+    # the same walk along z
+    z = cmath.rect(1.25, math.radians(40))
+    ox2, oy2 = 382, 292
+    pq = lambda w: (ox2 + w.real * k, oy2 - w.imag * k)
+    f.poly([pq(0j), pq(1.2 * z), pq(m * z)], "compare", "compare", 0, closed=True)
+    f.line(ox2 - 14, oy2, 640, oy2, "ink", 1.3, arrow=True)
+    f.line(*pq(0j), *pq(1.2 * z), "path", 3)
+    f.line(*pq(1.2 * z), *pq(m * z), "done", 3)
+    f.line(*pq(0j), *pq(m * z), "warn", 3, arrow=True)
+    f.dot(*pq(z), "ink", 5)
+    x, y = pq(z)
+    f.text(x + 12, y + 8, "z", "ink", 15, "start", bold=True)
+    x, y = pq(0.62 * z)
+    f.text(x + 8, y + 16, "1.2 times z", "path", 14, "start", bold=True)
+    x, y = pq(1.2 * z + 0.25j * z)
+    f.text(x + 10, y - 8, "0.5 times iz", "done", 14, "start", bold=True)
+    x, y = pq(m * z)
+    f.text(x - 12, y + 2, "mz", "warn", 15, "end", bold=True)
+    f.text(470, 30, "along the arrow z", "ink", 14, bold=True)
+    for (cx, cy), start in ((pt(0j), 0), (pq(0j), 40)):
+        f.arc(cx, cy, 62, start, start + 22.62, "ink", 1.8)
+    return f
+
+
+@figure("mul-product")
+def _():
+    f = Fig(660, 330, "Three arrows from zero. The first has the length 2 and the angle 40 degrees, the second the length 1.5 and the angle 25 degrees. Their product has the length 3 and the angle 65 degrees. Arcs mark the angles: 25 degrees, 40 degrees, and the two laid one after the other for the product.")
+    cx, cy, k = 150, 296, 88
+    f.line(cx - 40, cy, 600, cy, "ink", 1.4, arrow=True)
+    f.text(618, cy, "Re", "ink", 14)
+    f.line(cx, cy + 20, cx, 18, "ink", 1.4, arrow=True)
+    f.text(cx - 18, 20, "Im", "ink", 14)
+    for r, d, col, s, dx, dy in ((1.5, 25, "done", "w: length 1.5, angle 25°", 12, 0), (2, 40, "path", "z: length 2, angle 40°", 12, -4), (3, 65, "warn", "zw: length 2 · 1.5 = 3, angle 40° + 25° = 65°", 14, -2)):
+        x, y = _at(cx, cy, r * k, d)
+        f.line(cx, cy, x, y, col, 3.2, arrow=True)
+        f.text(x + dx, y + dy, s, col, 13.5, "start", bold=True)
+    f.arc(cx, cy, 44, 0, 25, "done", 3)
+    f.arc(cx, cy, 58, 0, 40, "path", 3)
+    f.arc(cx, cy, 74, 0, 40, "path", 3)
+    f.arc(cx, cy, 74, 40, 65, "done", 3)
+    return f
+
+
+@figure("mul-quotient")
+def _():
+    f = Fig(660, 300, "An arrow z of length 2 at 20 degrees and an arrow w of length 3 at 75 degrees, both from zero. A curved arrow leads from z to w with the label: turn by 55 degrees, stretch by 1.5. Next to it stands the quotient w over z equals 1.5 at the angle 55 degrees.")
+    cx, cy, k = 90, 266, 78
+    f.line(cx - 30, cy, 330, cy, "ink", 1.4, arrow=True)
+    f.text(348, cy, "Re", "ink", 14)
+    f.line(cx, cy + 18, cx, 20, "ink", 1.4, arrow=True)
+    f.text(cx - 18, 22, "Im", "ink", 14)
+    x, y = _at(cx, cy, 2 * k, 20)
+    f.line(cx, cy, x, y, "path", 3.2, arrow=True)
+    f.text(x + 12, y, "z = 2 ∠ 20°", "path", 14, "start", bold=True)
+    x, y = _at(cx, cy, 3 * k, 75)
+    f.line(cx, cy, x, y, "warn", 3.2, arrow=True)
+    f.text(x + 12, y + 2, "w = 3 ∠ 75°", "warn", 14, "start", bold=True)
+    f.arc(cx, cy, 118, 23, 70, "done", 2.4)
+    f.head(*_at(cx, cy, 118, 63), *_at(cx, cy, 118, 73), "done", 9)
+    x, y = _at(cx, cy, 118, 47)
+    f.text(x + 36, y - 18, "turn by 75° − 20° = 55°", "done", 14, "start", bold=True)
+    f.text(x + 36, y + 2, "stretch by 3 : 2 = 1.5", "done", 14, "start", bold=True)
+    f.text(490, 60, "w / z = 1.5 ∠ 55°", "ink", 16, bold=True)
+    return f
+
+
+@figure("mul-about")
+def _():
+    f = Fig(660, 330, "The point c = 3 + i and the arrow from c to z = 5 + 2i. Turned by a quarter turn the arrow leads from c to 2 + 3i. A faint arrow from zero to minus 2 + 5i shows where the point would go if it were multiplied by i directly.")
+    ax = _plane(f, (150, 36, 380, 266), (-3, 7), (-0.8, 6.2))
+    c, z = 3 + 1j, 5 + 2j
+    w = c + 1j * (z - c)
+    _go(ax, 0j, 1j * z, "muted", 1.8, dash=True)
+    ax.dot(-2, 5, "muted")
+    ax.label(-2, 5, "iz = −2 + 5i", "ink", 13, "end", -10, -4)
+    ax.label(-2, 5, "turned around 0", "ink", 13, "end", -10, 13)
+    _go(ax, c, z, "path", 3)
+    _go(ax, c, w, "warn", 3)
+    d0 = _deg_of(z - c)
+    k = ax.X(1) - ax.X(0)
+    f.arc(ax.X(3), ax.Y(1), 1.1 * k, d0 + 6, d0 + 80, "done", 2.2)
+    f.head(*_at(ax.X(3), ax.Y(1), 1.1 * k, d0 + 68), *_at(ax.X(3), ax.Y(1), 1.1 * k, d0 + 84), "done", 8)
+    ax.dot(3, 1, "ink")
+    ax.label(3, 1, "c = 3 + i", "ink", 13.5, "middle", 0, 18, bold=True)
+    ax.label(5, 2, "z = 5 + 2i", "path", 13.5, "start", 10, -4, bold=True)
+    ax.label(2, 3, "w = 2 + 3i", "warn", 13.5, "middle", 4, -14, bold=True)
+    ax.label(3.7, 2.1, "90°", "done", 13.5, "start", 4, -6, bold=True)
+    return f
+
+
+@figure("mul-drones")
+def _():
+    f = Fig(660, 400, "A map in metres. Drone 1 at 320 + 150i flies up and to the left, in the direction 126.87 degrees. Drone 2 at 300 + 100i flies up and to the right, in the direction 36.87 degrees. The car is at 276 + 167i. From drone 1 it is 40 metres ahead and 25 to the left. From drone 2 it is 21 metres ahead and 68 to the left.")
+    x0, y0, k = 90, 356, 3.7
+    X = lambda v: x0 + (v - 225) * k
+    Y = lambda v: y0 - (v - 90) * k
+    for v in range(240, 361, 20):
+        f.line(X(v), Y(90), X(v), Y(180), "muted", 0.6)
+        f.text(X(v), Y(90) + 15, v, "muted", 11)
+    for v in range(100, 181, 20):
+        f.line(X(225), Y(v), X(365), Y(v), "muted", 0.6)
+        f.text(X(225) - 8, Y(v), v, "muted", 11, "end")
+    f.text(X(365) - 2, Y(90) + 32, "metres east", "muted", 12, "end")
+    f.text(X(225) - 8, Y(180) - 16, "metres north", "muted", 12, "start")
+    car = 276 + 167j
+    for p, u, col, name, dx, dy, ahead, left in ((320 + 150j, -0.6 + 0.8j, "path", "drone 1", 16, 8, 40, 25), (300 + 100j, 0.8 + 0.6j, "done", "drone 2", 6, 18, 21, 68)):
+        q = p + u * ahead
+        f.line(X(p.real), Y(p.imag), X(q.real), Y(q.imag), col, 3, arrow=True)
+        f.line(X(q.real), Y(q.imag), X(car.real), Y(car.imag), col, 2, dash=True)
+        f.dot(X(p.real), Y(p.imag), col, 7)
+        f.text(X(p.real) + dx, Y(p.imag) + dy, name, col, 14, "start", bold=True)
+        c = (p + q) / 2
+        f.text(X(c.real) + 8, Y(c.imag) + (0 if ahead == 40 else 16), f"{ahead} ahead", col, 13, "start", bold=True)
+        c = q + (car - q) * (0.5 if ahead == 40 else 0.42)
+        f.text(X(c.real) + (-6 if ahead == 40 else -8), Y(c.imag) + (-10 if ahead == 40 else 10), f"{left} to the left", col, 13, "end", bold=True)
+    f.dot(X(276), Y(167), "warn", 8)
+    f.text(X(276) - 13, Y(167) - 6, "car, 276 + 167i", "warn", 14, "end", bold=True)
+    return f
+
+
+@figure("mul-well")
+def _():
+    f = Fig(660, 440, "A map with an oak at 8 + 3i and a birch at 20 + 9i. Two different wells are tried. For each one the walk to the oak, a right turn and the same distance lead to a first peg, and the walk to the birch, a left turn and the same distance lead to a second peg. The two pairs of pegs are different, but the point halfway between them is 11 + 12i in both cases.")
+    k = 20
+    X = lambda v: 170 + (v - 4) * k
+    Y = lambda v: 400 - (v + 1.5) * k
+    pt = lambda z: (X(z.real), Y(z.imag))
+    a, b = 8 + 3j, 20 + 9j
+    for w, col, name in ((15 - 0.5j, "path", "well?"), (12 + 6j, "done", "or here?")):
+        p, q = a - 1j * (a - w), b + 1j * (b - w)
+        f.line(*pt(w), *pt(a), col, 1.8, arrow=True)
+        f.line(*pt(a), *pt(p), col, 1.8, arrow=True)
+        f.line(*pt(w), *pt(b), col, 1.8, arrow=True)
+        f.line(*pt(b), *pt(q), col, 1.8, arrow=True)
+        f.line(*pt(p), *pt(q), col, 1.2, dash=True)
+        f.hollow(*pt(w), col, 6)
+        f.text(pt(w)[0] + 12, pt(w)[1] + 5, name, col, 13, "start", bold=True)
+        for peg, s in ((p, "peg 1"), (q, "peg 2")):
+            f.rect(pt(peg)[0] - 5, pt(peg)[1] - 5, 10, 10, col, None, 2.6)
+            f.text(pt(peg)[0] - 11, pt(peg)[1], s, col, 12.5, "end")
+    for z, s, dx, dy, an in ((a, "oak", -13, 12, "end"), (b, "birch", 14, 4, "start")):
+        f.dot(*pt(z), "ink", 9)
+        f.text(pt(z)[0] + dx, pt(z)[1] + dy, s, "ink", 14, an, bold=True)
+    x, y = pt(11 + 12j)
+    f.line(x - 8, y - 8, x + 8, y + 8, "warn", 3.4)
+    f.line(x - 8, y + 8, x + 8, y - 8, "warn", 3.4)
+    f.text(x - 14, y, "the stone, 11 + 12i", "warn", 14, "end", bold=True)
+    return f
+
+
+@figure("mul-wardrobe")
+def _():
+    f = Fig(660, 350, "The wardrobe from above in three positions. First it stands with its feet at 0 and 1.2. Then it is turned by 30 degrees around the left foot, so that the right foot is at 1.039 + 0.6i. Then it is turned back by 30 degrees around the right foot. It is parallel to the start again, 0.60 metres further into the room and 0.16 metres to the left.")
+    k = 200
+    ox, oy = 210, 262
+    pt = lambda z: (ox + z.real * k, oy - z.imag * k)
+    u = cmath.rect(1, math.radians(30))
+    s = 1.2 * (u - 1)
+    box = (0j, 1.2 + 0j, 1.2 - 0.32j, -0.32j)
+    f.line(60, oy + 0.32 * k + 8, 600, oy + 0.32 * k + 8, "ink", 3)
+    f.text(604, oy + 0.32 * k + 8, "wall", "ink", 13, "start", bold=True)
+    f.poly([pt(z) for z in box], "ink", None, 2, closed=True)
+    f.poly([pt(u * z) for z in box], "muted", None, 1.8, closed=True, dash=True)
+    f.poly([pt(z + s) for z in box], "path", "path", 2, closed=True)
+    f.text(*pt(0.6 - 0.24j), "start", "ink", 14, bold=True)
+    f.text(*pt(0.6 + s - 0.12j), "end", "ink", 14, bold=True)
+    f.dot(*pt(0j), "warn", 6)
+    f.text(pt(0j)[0] - 12, pt(0j)[1] + 4, "1: turn left around this foot", "warn", 12.5, "end", bold=True)
+    f.dot(*pt(1.2 * u), "warn", 6)
+    f.text(pt(1.2 * u)[0] + 12, pt(1.2 * u)[1] - 4, "2: turn right around", "warn", 12.5, "start", bold=True)
+    f.text(pt(1.2 * u)[0] + 12, pt(1.2 * u)[1] + 13, "this foot", "warn", 12.5, "start", bold=True)
+    f.line(*pt(1.2 + 0j), *pt(1.2 + s), "done", 2.4, arrow=True)
+    f.text(pt(1.2 + s / 2)[0] + 14, pt(1.2 + s / 2)[1] + 12, "−0.16 + 0.60i", "done", 13.5, "start", bold=True)
+    return f
+
+
+@figure("mul-shell")
+def _():
+    f = Fig(660, 380, "A spiral of 36 chambers around a centre. The walls between the chambers are arrows from the centre. Each arrow is turned by 20 degrees and is 7 per cent longer than the one before.")
+    cx, cy, k = 210, 205, 14.2
+    m = cmath.rect(1.07, math.radians(20))
+    r0 = 1.05
+    tips = [r0 * m**n for n in range(37)]
+    pt = lambda z: (cx + z.real * k, cy - z.imag * k)
+    fine = [r0 * cmath.rect(1.07 ** (t / 6), math.radians(20 * t / 6)) for t in range(36 * 6 + 1)]
+    for n in range(18, 36):
+        f.poly([pt(tips[n - 18]), pt(tips[n]), pt(tips[n + 1]), pt(tips[n - 17])], "path", "compare" if n % 2 else None, 0, closed=True)
+    for n in range(36):
+        f.line(*pt(tips[n - 18] if n >= 18 else 0j), *pt(tips[n]), "path", 1.3)
+    f.poly([pt(z) for z in fine], "path", None, 2.6)
+    f.line(*pt(0j), *pt(tips[34]), "done", 2.8, arrow=True)
+    f.line(*pt(0j), *pt(tips[35]), "warn", 2.8, arrow=True)
+    x, y = pt(tips[34])
+    f.text(x + 10, y + 10, "one wall", "done", 14, "start", bold=True)
+    x, y = pt(tips[35])
+    f.text(x + 12, y - 2, "the next: 20° further", "warn", 13.5, "start", bold=True)
+    f.text(x + 12, y + 16, "and 1.07 times as long", "warn", 13.5, "start", bold=True)
+    f.dot(cx, cy, "ink", 3)
+    return f
+
+
+@figure("mul-aubel")
+def _():
+    f = Fig(660, 420, "A four-sided figure with the corners A at 0, B at 6, C at 7 + 4i and D at 2 + 5i, and a square on the outside of each side. The centres of the squares are P below, Q to the right, R above and S to the left. The lines PR and SQ cross at a right angle and have the same length.")
+    k = 24
+    pt = lambda z: (250 + z.real * k, 266 - z.imag * k)
+    A, B, C, D = 0j, 6 + 0j, 7 + 4j, 2 + 5j
+    cen = []
+    for p, q in ((A, B), (B, C), (C, D), (D, A)):
+        o = -1j * (q - p)
+        f.poly([pt(p), pt(q), pt(q + o), pt(p + o)], "muted", None, 1.5, closed=True)
+        cen.append((p + q) / 2 + o / 2)
+    f.poly([pt(z) for z in (A, B, C, D)], "ink", "compare", 2.4, closed=True)
+    P, Q, R, S = cen
+    f.line(*pt(P), *pt(R), "path", 3)
+    f.line(*pt(S), *pt(Q), "warn", 3)
+    for z, s, dx, dy in ((P, "P", 0, 17), (Q, "Q", 15, 0), (R, "R", 0, -15), (S, "S", -15, 0)):
+        f.dot(*pt(z), "path" if s in "PR" else "warn", 6)
+        f.text(pt(z)[0] + dx, pt(z)[1] + dy, s, "path" if s in "PR" else "warn", 15, bold=True)
+    for z, s, dx, dy in ((A, "A", -11, 12), (B, "B", 11, 13), (C, "C", 13, -6), (D, "D", -9, -11)):
+        f.text(pt(z)[0] + dx, pt(z)[1] + dy, s, "ink", 14, bold=True)
+    f.text(480, 330, "PR and SQ:", "ink", 13.5, "start", bold=True)
+    f.text(480, 350, "both 10.198 long,", "ink", 13.5, "start")
+    f.text(480, 370, "at a right angle", "ink", 13.5, "start")
+    return f
+
+
+@figure("mul-relations")
+def _():
+    f = Fig(660, 270, "Three circles with zero at the centre. In the first, two points on opposite sides are joined by half turns in both directions, labelled married to. In the second, a turn by 50 degrees counter-clockwise is labelled parent of, and the turn back is labelled child of. In the third, a turn by 60 degrees and a turn by 80 degrees follow each other, and one turn by 140 degrees leads from the first point to the last.")
+    r = 66
+    titles = ("symmetry", "inversion", "composition")
+    for k, cx in enumerate((115, 330, 545)):
+        cy = 138
+        f.text(cx, 16, titles[k], "ink", 14, bold=True)
+        f.circle(cx, cy, r, "muted", None, 1.2)
+        f.dot(cx, cy, "ink", 3)
+
+        def turn(rr, a0, a1, col, cx=cx, cy=cy):
+            f.arc(cx, cy, rr, a0, a1, col, 2.6)
+            s = 9 if a1 > a0 else -9
+            f.head(*_at(cx, cy, rr, a1 - s), *_at(cx, cy, rr, a1), col, 9)
+
+        pts = ((20, 200), (20, 70), (10, 70, 150))[k]
+        for d in pts:
+            f.line(cx, cy, *_at(cx, cy, r, d), "ink", 1.2)
+            f.dot(*_at(cx, cy, r, d), "ink", 5)
+        if k == 0:
+            turn(r + 14, 28, 190, "path")
+            turn(r + 14, 208, 370, "path")
+            f.text(cx, 254, "r = −1, twice is 1", "path", 13.5, bold=True)
+        elif k == 1:
+            turn(r + 14, 22, 66, "path")
+            turn(r - 16, 68, 24, "warn")
+            f.text(cx, 232, "parent of: 50°", "path", 13.5, bold=True)
+            f.text(cx, 254, "child of: −50°", "warn", 13.5, bold=True)
+        else:
+            turn(r + 14, 12, 66, "path")
+            turn(r + 14, 72, 146, "done")
+            turn(r - 22, 12, 147, "warn")
+            f.text(cx, 232, "60° and then 80°", "path", 13.5, bold=True)
+            f.text(cx, 254, "is one turn by 140°", "warn", 13.5, bold=True)
+    return f

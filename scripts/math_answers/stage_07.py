@@ -257,3 +257,73 @@ def _(a):
     # the paper
     rule = lambda v, k: v / abs(v) * (abs(v) + k) if abs(v) + k >= 0 else 0
     a("paper", _same(rule(3 + 4j, -1), 2.4 + 3.2j) and _all(((rule(-3 + 1j, -1).real, "-2.051"), (rule(-3 + 1j, -1).imag, "0.684"), (_deg(-3 + 1j), "161.57"), (_deg(-1 + 3j), "108.43"), (abs(0.5 - 0.6j), "0.781"), (_deg(0.5 - 0.6j), "-50.19"))) and rule(0.5 - 0.6j, -1) == 0, says="| 3 + 4i | 5 | 0.6 + 0.8i | 2.4 + 3.2i | 53.13°, 53.13° |")
+
+
+# ----- 7.4 multiplying is turning and stretching -----
+
+
+def _pol(r, degrees):
+    """The number with this modulus and this argument in degrees."""
+    return cmath.rect(r, math.radians(degrees))
+
+
+def _reads(z, re, im):
+    """Both parts round as shown."""
+    return rounds_to(z.real, re) and rounds_to(z.imag, im)
+
+
+@page(S + "multiplying-is-turning-and-stretching/")
+def _(a):
+    m, d = G("1.2", "0.5"), G(4, -19)
+    a("opening", m * G(20, 30) + d == G(13, 27) and m * G(50, 40) + d == G(44, 54) and m * G(30, 10) == G(31, 27) and _shown(((1.2 + 0.5j, "1.3", "22.62"),)) and _all(((31 / 30, "1.03"), (2.7, "2.7"), (abs(30 + 10j), "31.62"), (abs(31 + 27j), "41.11"))), says="= 1.2 + 0.5i$$")
+    a("still", m * G(30, 20) + d == G(30, 20) and G("-0.2", "-0.5") * G("-0.2", "0.5") == G("0.29"), says="= 30 + 20i")
+    a("quarter", G(0, 1) * G(3, 1) == G(-1, 3) and G(0, 1) ** 2 == G(-1) and G(0, 1) ** 3 == G(0, -1), says="$$i\\,(3 + i) = -1 + 3i$$")
+    a("polar", _same(_pol(2, 40) * _pol(3, 25), _pol(6, 65)) and _same(_pol(2, 150) * _pol(3, 100), _pol(6, -110)) and rounds_to(1 / 1.3, "0.769"), says="= 6\\,\\angle\\,65°$$")
+    a("about", G(3, 1) + G(0, 1) * (G(5, 2) - G(3, 1)) == G(2, 3) and G(0, 1) * G(5, 2) == G(-2, 5), says="$$2 + 3i$$")
+    s = _pol(3, 20) + _pol(4, 50)
+    a("not a sum", 20 < _deg(s) < 50 and abs(s) < 7, says="$$3\\,\\angle\\,20° + 4\\,\\angle\\,50°$$ is not $$7\\,\\angle\\,70°$$")
+    # examples
+    car = G(320, 150) + G("-0.6", "0.8") * G(40, 25)
+    a("drones", car == G(276, 167) and G("0.8", "0.6") * G(21, 68) + G(300, 100) == car and _all(((_deg(-0.6 + 0.8j), "126.87"), (_deg(0.8 + 0.6j), "36.87"), (abs(40 + 25j), "47.2"), (abs(-24 + 67j), "71.2"))), says="= 21 + 68i$$")
+    oak, birch, j = G(8, 3), G(20, 9), G(0, 1)
+    pegs = [(oak - j * (oak - w), birch + j * (birch - w)) for w in (G(0), G("15", "-0.5"), G(-7, 31))]
+    a("stone", all((p + q) == G(22, 24) for p, q in pegs) and pegs[0] == (G(11, -5), G(11, 29)), says="(-3 + 6i) = 11 + 12i$$")
+    u = _pol(1, 30)
+    b = 1.2 * u
+    a("wardrobe", all(_same(b + (u * z - b) / u, z + 1.2 * (u - 1)) for z in (0, 1.2, 0.3 - 0.5j)) and _reads(1.2 * (u - 1), "-0.161", "0.600") and _reads(b, "1.039", "0.6"), says="= -0.161 + 0.600i$$")
+    # the problems
+    r3 = math.sqrt(3)
+    a(1, _shown(((2 + 2j, "2.828", "45"), (-3j, "3", "-90"), (-5 + 0j, "5", "180"), (complex(-1, r3), "2", "120"), (-2 * u, "2", "-150"), (3 * _pol(1, 40).conjugate(), "3", "-40"))), says="(a) $$2.828\\,\\angle\\,45°$$. (b) $$3\\,\\angle\\,{-90°}$$. (c) $$5\\,\\angle\\,180°$$. (d) $$2\\,\\angle\\,120°$$. (e) $$2\\,\\angle\\,{-150°}$$. (f) $$3\\,\\angle\\,{-40°}$$.")
+    a(2, _reads(_pol(4, 50) * _pol(3, -20), "10.392", "6") and _reads(_pol(10, 80) / _pol(5, -55), "-1.414", "1.414") and _reads(_pol(2, 150) * _pol(3, 100), "-2.052", "-5.638") and _same(_pol(1, 15) ** 6, 1j) and _shown(((_pol(5, 70).conjugate(), "5", "-70"), (1 / _pol(4, -120), "0.25", "120"))), says="(a) $$12\\,\\angle\\,30° = 10.392 + 6i$$. (b) $$2\\,\\angle\\,135° = -1.414 + 1.414i$$. (c) $$6\\,\\angle\\,{-110°} = -2.052 - 5.638i$$. (d) i. (e) $$5\\,\\angle\\,{-70°}$$. (f) $$0.25\\,\\angle\\,120°$$.")
+    a(3, _same(_pol(2, -90), -2j) and _same(_pol(1, 180) / 3, -1 / 3) and _reads(_pol(1, 45), "0.7071", "0.7071") and _reads(_pol(1.1, -60), "0.55", "-0.953") and G(1, 2) * G(4, 3) == G(-2, 11) and _shown(((1 + 2j, "2.236", "63.43"),)), says="(a) $$-2i$$. (b) $$-\\tfrac{1}{3}$$. (c) $$0.7071 + 0.7071i$$. (d) $$0.55 - 0.953i$$. (e) $$1 + 2i$$: turn by 63.43° and stretch by 2.236.")
+    p, q = 1 + 1j, 4 + 2j
+    a(4, q + 1j * (q - p) == 3 + 5j and p + 1j * (q - p) == 4j and p - 1j * (q - p) == 2 - 2j and q - 1j * (q - p) == 5 - 1j and _reads(p + _pol(1, 60) * (q - p), "1.634", "4.098") and _reads(p + _pol(1, -60) * (q - p), "3.366", "-1.098"), says="(a) $$C = 3 + 5i$$, $$D = 4i$$. (b) $$2 - 2i$$ and $$5 - i$$. (c) $$1.634 + 4.098i$$ or $$3.366 - 1.098i$$.")
+    a(5, rounds_to(math.cos(math.radians(75)), "0.2588") and close((r3 - 1) / (2 * math.sqrt(2)), math.cos(math.radians(75))) and G(2, 1) * G(3, 1) == G(5, 5) and G(4, 1) * G(5, 3) == G(17, 17), says="(a) $$\\tfrac{\\sqrt{3} - 1}{2\\sqrt{2}}$$, about 0.2588. (b) The sum is 45°. (c) 45° as well.")
+    h, r = (0.20 + 2.22j) / (2.02 + 2.02j), -1.70 + 1.35j
+    a(6, _reads(h, "0.599", "0.500") and _shown(((h, "0.78", "39.85"),)) and _by_distance(r) == -2.02 + 2.02j and _by_distance(r / (0.6 + 0.5j)) == -0.74 + 2.75j and _reads(r / (0.6 + 0.5j), "-0.566", "2.721") and rounds_to(_deg(r / (0.6 + 0.5j)), "101.74"), says="(a) $$h = 0.599 + 0.500i$$: 78% strength, turned by 39.85°. (b) $$-2.02 + 2.02i$$. (c) $$-0.74 + 2.75i$$.")
+    g = (6.4 + 5.8j) / (7.5 + 3j)
+    a(7, _reads(g, "1.0023", "0.3724") and _shown(((g, "1.069", "20.38"),)) and rounds_to(1.07**18, "3.38") and 1.07**34 < 10 < 1.07**35, says="(a) $$m = 1.0023 + 0.3724i$$: 20.38° and 6.9% per chamber. (b) 3.38. (c) 35 chambers.")
+    still = (12 + 7j) / (1 - 0.002j)
+    a(8, _reads(still, "11.986", "7.024") and _same(0.002j * still + 12 + 7j, still) and rounds_to(100 * abs(still - 12 - 7j), "2.8"), says="(a) $$w = 0.002i\\,z + 12 + 7i$$. (b) $$11.986 + 7.024i$$. (c) 2.8 cm.")
+    total = _pol(1.5, 40) * _pol(0.8, -15) * _pol(1.25, 170)
+    a(9, _shown(((total, "1.5", "-165"), (1 / total, "0.667", "165"))), says="(a) Larger by 1.5, turned by −165°. (b) Factor 0.667, turned by +165°. (c) Size and direction are the same, the place is not.")
+    end = 15 + 15j + _pol(10, 30) + _pol(10, 90)
+    a(10, _reads(end, "23.66", "30") and 20 + 5j + 1j * (10 + 5j) == 15 + 15j and _all(((abs(10 + 5j), "11.2"), (abs(-30 + 25j), "39.1"), (_deg(_pol(10, 30) + _pol(10, 90)), "60.0"))), says="The part ends at $$23.66 + 30i$$. The turn has to be made around the wrist, and the two movements have to be added by parts.")
+
+    def gap(w1, w2, w3, w4):
+        """Van Aubel: i (R - P) - (S - Q) for the centres of the outer squares."""
+        c = [(s + t) / 2 - 1j * (t - s) / 2 for s, t in ((w1, w2), (w2, w3), (w3, w4), (w4, w1))]
+        return 1j * (c[2] - c[0]) - (c[3] - c[1]), c
+
+    zero, centres = gap(0, 6, 7 + 4j, 2 + 5j)
+    a(11, zero == 0 and centres == [3 - 3j, 8.5 + 1.5j, 5 + 7j, -1.5 + 3.5j] and abs(gap(1 - 3j, 4 + 0.5j, 2 + 8j, -5 + 1j)[0]) < 1e-12 and rounds_to(math.sqrt(104), "10.198"), says="(a) Half a side to the right of the middle. (b) $$R - P = 2 + 10i$$ and $$S - Q = -10 + 2i$$. (c) $$S - Q = i\\,(R - P)$$ always: equal length, right angle. This is known as van Aubel's theorem.")
+    first = 0.2 - 0.2**3 / 3 + 0.2**5 / 5
+    a(12, G(5, 1) ** 2 == G(24, 10) and G(5, 1) ** 4 == G(476, 480) and G(476, 480) * G(239, -1) == G(114244, 114244) and rounds_to(16 * first - 4 / 239, "3.14162") and close(4 * math.atan(0.2) - math.atan(1 / 239), math.pi / 4), says="(a) $$24 + 10i$$ and $$476 + 480i$$. (b) $$114{,}244 + 114{,}244\\,i$$, at exactly 45°. (c) $$\\tfrac{\\pi}{4} = 4\\arctan\\tfrac{1}{5} - \\arctan\\tfrac{1}{239}$$. (d) 3.14162.")
+    old, new = (-3 - 1j, 2 - 2j, 1 + 3j), (-3.0 - 2.8j, 3.3 - 1.2j, -0.3 + 4j)
+    parts = [w * z.conjugate() for z, w in zip(old, new, strict=True)]
+    best = sum(parts) / 28
+    miss = lambda k: sum(abs(w - k * z) ** 2 for z, w in zip(old, new, strict=True))
+    a(13, _same(sum(parts), 32.5 + 14.5j) and _reads(best, "1.161", "0.518") and _shown(((best, "1.271", "24.04"),)) and all(miss(best) < miss(best + step) for step in (0.01, -0.01, 0.01j, -0.01j)) and _all(tuple(zip(map(_deg, parts), ("24.59", "25.02", "22.72"), strict=True))), says="(a) Expand and add. (b) $$m = \\tfrac{B}{C}$$. (c) $$m = 1.161 + 0.518i$$: larger by 1.271 and turned by 24.04°.")
+    # the paper
+    hr = (1.2 + 0.5j) * (0.6 + 0.8j)
+    a("paper", _same(hr, 0.32 + 1.26j) and close(abs(0.6 + 0.8j), 1) and _all(((abs(hr - 0.4 - 1.2j), "0.100"), (abs(hr + 0.5 - 1.1j), "0.835"), (abs(hr - 1.2 + 0.3j), "1.791"))), says="= 0.32 + 1.26i$$")
