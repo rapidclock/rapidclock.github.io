@@ -894,6 +894,8 @@
       url: /ai/distillation/student-capacity/
     - title: "Project: A Classifier in 90 Bytes"
       url: /ai/distillation/packing-a-student/
+    - title: "Project: Rebuild a Teacher Archive and Its Students"
+      url: /ai/distillation/transfer-pipeline/
     - title: "Workshop: Replay a Release Without PyTorch"
       url: /ai/distillation/shadow-replay/
     - title: "Project: Will the Fallback Really Take Over?"
