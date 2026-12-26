@@ -327,3 +327,75 @@ def _(a):
     # the paper
     hr = (1.2 + 0.5j) * (0.6 + 0.8j)
     a("paper", _same(hr, 0.32 + 1.26j) and close(abs(0.6 + 0.8j), 1) and _all(((abs(hr - 0.4 - 1.2j), "0.100"), (abs(hr + 0.5 - 1.1j), "0.835"), (abs(hr - 1.2 + 0.3j), "1.791"))), says="= 0.32 + 1.26i$$")
+
+
+# ----- 7.5 Euler's formula -----
+
+
+def _steps(z, n):
+    """The factor 1 + z / n, n times over, by plain multiplication."""
+    out = 1 + 0j
+    for _k in range(n):
+        out *= 1 + z / n
+    return out
+
+
+@page(S + "eulers-formula/")
+def _(a):
+    pi, e2 = math.pi, cmath.exp(2j)
+    rows = ((1, "2.2361", "63.43"), (2, "2.0000", "90.00"), (4, "1.5625", "106.26"), (10, "1.2167", "113.10"), (100, "1.0202", "114.58"), (1000, "1.0020", "114.59"))
+    a("table", _shown((_steps(2j, n), size, angle) for n, size, angle in rows) and _reads(_steps(2j, 10), "-0.4773", "1.1191") and _reads(_steps(2j, 100), "-0.4243", "0.9278") and _reads(_steps(2j, 1000), "-0.4170", "0.9111"), says="| 1000 | −0.4170 + 0.9111i | 1.0020 | 114.59° |")
+    a("by hand", G(1, 1) ** 2 == G(0, 2) and G(1, "0.5") ** 2 == G("0.75", 1) and G("0.75", 1) ** 2 == G("-0.4375", "1.5"), says="(0.75 + i)^2 = -0.4375 + 1.5i$$")
+    z = (30 + 40j) * e2
+    a("drone", _reads(e2, "-0.4161", "0.9093") and _reads(z, "-48.9", "10.6") and close(abs(z), 50) and _all(((2 * pi / 0.2, "31.4"), (math.degrees(2), "114.59"), (2 * pi * 50, "314"))), says="= -48.9 + 10.6i$$")
+    a("one step", rounds_to((abs(1 + 0.002j) - 1) * 100, "0.0002") and rounds_to((abs(1 + 0.002j) ** 1000 - 1) * 100, "0.2") and rounds_to(math.exp(0.002), "1.0020"), says="e^{0.002} = 1.0020")
+    a("polar", _same(2 * cmath.exp(2j * pi / 3), complex(-1, math.sqrt(3))) and _shown(((3 + 4j, "5", "53.13"),)) and rounds_to(cmath.phase(3 + 4j), "0.9273"), says="3 + 4i = 5\\,e^{0.9273\\,i}")
+    a("rate", _all(((math.log(2) / 0.3, "2.31"), (pi, "3.14"), (abs(cmath.exp((-0.3 + 2j) * pi)), "0.39"))), says="e^{-0.3 \\cdot 3.14} = 0.39")
+    a("layers", _all(((1 - 0.5 + 1 / 24, "0.5417"), (math.cos(1), "0.5403"), (1 - 1 / 6 + 1 / 120, "0.8417"), (math.sin(1), "0.8415"))), says="\\tfrac{1}{120} = 0.8417$$")
+    # examples
+    rate = complex(-1 / math.tan(math.radians(40)), 1)
+    phi = math.log(24) / 1.1918
+    a("falcon", rounds_to(-rate.real, "1.1918") and rounds_to(phi, "2.6666") and rounds_to(math.degrees(phi), "152.8") and _reads(50 * cmath.exp(2.6666j), "-44.5", "22.9") and _all(((1150 / 0.766, "1501"), (100 / math.cos(math.radians(40)) - 100, "31"), (1200 * math.exp(-1.1918), "364"), ((1200 - 364) / 0.766, "1091"), (364 * 0.3037, "111"), (math.exp(-1.1918), "0.3037"))), says="$$50\\,e^{2.6666i} = -44.5 + 22.9i$$")
+    A, B, C = G(4, 3), G("-4.23", "1.60"), G("3.58", "-3.26")
+    q, r = (-12.12 + 19.09j) / 25, (4.54 - 23.78j) / 25
+    turn = _deg(q) / 360
+    a("scanner", B * G(4, -3) == G("-12.12", "19.09") and C * G(4, -3) == G("4.54", "-23.78") and _reads(q, "-0.4848", "0.7636") and _reads(r, "0.1816", "-0.9512") and A * G(4, -3) == G(25) and _shown(((q, "0.9045", "122.4"), (r, "0.968", "-79.2"))) and _all(((-3 / math.log(abs(q)), "29.9"), (turn, "0.340"), ((turn - 2) / 0.003, "-553"), ((turn - 1) / 0.003, "-220"), (turn / 0.003, "113"), ((turn + 1) / 0.003, "447"), (_deg(r) / 0.36, "-220"), (0.113 * 360, "41"), (math.exp(-1 / 29.9), "0.967"), (360 - _deg(q), "237.6"))), says="= -0.4848 + 0.7636i$$")
+    half = [pi * 270.6 / w for w in (400, 541.2, 700)]
+    coat = [100 * abs(0.104 * (1 + cmath.exp(2j * h))) ** 2 for h in half]
+    a("coat", _all(zip(half, ("2.1253", "1.5708", "1.2144"))) and _all(zip(coat, ("1.20", "0.00", "0.53"))) and _all(((math.cos(half[0]), "-0.5265"), (math.cos(half[2]), "0.3489"), (4 * 0.104**2, "0.0433"), (abs(1 + cmath.exp(2.4289j)), "0.698"), (100 * (0.52 / 2.52) ** 2, "4.3"))) and _reads(cmath.exp(2.4289j), "-0.7566", "0.6539") and 4.258 - max(coat) > 3, says="| violet | 400 | 2.1253 | −0.5265 | 1.20% |")
+    a("sixty", rounds_to(60 // (2 * pi), "9") and rounds_to(math.degrees(60 % (2 * pi)), "197.7"), says="nine full turns and 197.7° more")
+    # the problems
+    r3 = math.sqrt(3)
+    a(1, _same(2 * cmath.exp(1j * pi / 3), complex(1, r3)) and _same(math.sqrt(2) * cmath.exp(-1j * pi / 4), 1 - 1j) and _same(cmath.exp(1j * pi / 2), 1j) and _same(3 * cmath.exp(1j * pi), -3) and _same(cmath.exp(4j * pi), 1) and _reads(cmath.exp(1 + 1j * pi / 2), "0.000", "2.718"), says="(a) i; (b) 1 + √3 i; (c) 1 − i; (d) −3; (e) 1; (f) 2.718i")
+    a(2, _same(math.sqrt(2) * cmath.exp(1j * pi / 4), 1 + 1j) and _same(5 * cmath.exp(1j * pi), -5) and _same(2 * cmath.exp(-1j * pi / 2), -2j) and _same(2 * cmath.exp(5j * pi / 6), complex(-r3, 1)) and rounds_to(cmath.phase(3 - 4j), "-0.9273") and abs(3 - 4j) == 5, says="(a) √2 at π/4; (b) 5 at π; (c) 2 at −π/2; (d) 2 at 5π/6; (e) 5 at −0.9273")
+    a(3, G(1, 1) ** 6 == G(0, -8) and _same(2 * cmath.exp(0.4j) * 3 * cmath.exp(0.9j), 6 * cmath.exp(1.3j)) and _same(6 * cmath.exp(2j) / (4 * cmath.exp(-1j)), 1.5 * cmath.exp(3j)) and close(abs(5 * cmath.exp(3j)), 5), says="(a) 6 at 1.3; (b) 1.5 at 3; (c) −8i; (d) 5; (e) 2 at −0.7; (f) 1")
+    one = 1 + 0.7854j
+    two = 0.38315 + 1.5708j
+    a(4, _reads(one**2, "0.38315", "1.5708") and _reads(two**2, "-2.3206", "1.2037") and _reads(_steps(1j * pi, 4), "-2.321", "1.204") and _shown(((_steps(1j * pi, 4), "2.614", "152.6"), (1 + 1j * pi / 4, "1.27155", "38.15"))) and _all(((9.8696 / 0.0199007, "495.9"), (pi**2 / 2 / math.log(1.01), "495.9"))) and abs(_steps(1j * pi, 496)) < 1.01 < abs(_steps(1j * pi, 495)), says="(a) −2.321 + 1.204i; (b) size 2.614, angle 152.6°; (c) n = 496")
+    a(5, _all(((math.log(2) / 0.5, "1.39"), (2 * pi / 3, "2.09"), (2 * pi / 4, "1.57"), (math.log(2) / 0.1, "6.93"), (pi, "3.14"), (math.log(2) / 0.7, "0.99"), (2 * math.exp(-0.5 * 2.09), "0.70"), (2 * 0.5**1.5, "0.71"))), says="(a) halves every 1.39 s, round 2.09 s counter-clockwise; (b) constant, round 1.57 s counter-clockwise; (c) doubles every 6.93 s, round 3.14 s clockwise; (d) halves every 0.99 s, no turning")
+    p, w = G(-24, 33) * G(40, -9), G(33, 56) * G(52, -39)
+    left = _deg(-663 + 1536j) - _deg(3900 + 1625j)
+    moves = [left / 360 * 2.77 + 2.77 * k for k in (-2, -1, 0, 1)]
+    a(6, p == G(-663, 1536) and w == G(3900, 1625) and _all(((_deg(-663 + 1536j), "113.35"), (_deg(3900 + 1625j), "22.62"), (left, "90.73"), (left / 360, "0.2520"), (3.47 / 2.77, "1.253"))) and _all(zip(moves, ("-4.84", "-2.07", "0.70", "3.47"))) and moves[0] - 2.77 < -5 and moves[3] + 2.77 > 5, says="(a) 113.35° and 22.62°; (b) 90.73°; (c) −4.84, −2.07, 0.70 or 3.47 cm; (d) 3.47 cm")
+    w = math.radians(2.5)
+    rad = 5 / w
+    spot = rad * (cmath.exp(40j * w) - 1)
+    hit = math.degrees(math.acos(1 - 220 / rad))
+    a(7, _all(((w, "0.04363"), (rad, "114.6"), (hit, "156.9"), (hit / 2.5, "62.8"), (1 - 220 / 114.6, "-0.920"))) and _reads(spot, "-134.5", "112.9") and _reads(114.6 * (-1.1736 + 0.9848j), "-134.5", "112.9") and rounds_to(abs(rad * (cmath.exp(1j * w) - 1)), "5.0"), says="(a) 114.6 m, centre 114.6 m to the west; (b) z = 114.6 (e^(0.04363 i t) − 1); (c) −134.5 + 112.9i; (d) yes, after 62.8 s")
+    t = math.tan(math.radians(22.6))
+    a(8, _all(((t, "0.4163"), (math.log(5) / t, "3.866"), (math.log(5) / t / 2 / pi, "0.615"), (math.sin(math.radians(22.6)), "0.3843"), (160 / 0.3843, "416"), (math.log(5) / 4.7124, "0.3415"), (1 / t, "2.40"))) and rounds_to(math.degrees(math.atan(0.3415)), "18.9"), says="(a) −0.4163 + i; (b) 0.615 turns; (c) 416 km; (d) 18.9°")
+    slow = [(-2.664 + 2 * pi * k) / (2 * pi * 3.2e-6) / 1000 for k in (-1, 0, 1, 2)]
+    a(9, _all(zip(slow, ("-445", "-132", "180", "493"))) and _all(((0.95 / 5.027e-3, "189"), (0.05 / 5.027e-3, "10"), (0.05 / 20.11e-3, "2.5"), (1000 / 3.2, "312.5"), (2 * pi * 0.18 * 4, "4.524"), (2 * pi * 0.18 * 0.8, "0.905"))) and [f for f in slow if 179 < f < 199] == slow[2:3], says="(a) 189 kHz ± 10 kHz; (b) −445, −132, 180, 493 kHz, each ± 2.5 kHz; (c) 180 kHz; (d) e^(−4.524i)")
+    a(10, _all(((math.hypot(30, 400), "401.1"), (401.1 * 0.05, "20.06"), (4 * math.exp(-20.06), "0.000000008"), (abs(4 * cmath.exp((-30 + 400j) * 0.05)), "0.893"), (20 / 2 / pi, "3.2"), (4 / math.e, "1.47"), (4 / math.e**2, "0.54"))), says="He took the size of the exponent. The size is set by the real part alone: 0.893 mm.")
+    fair = (1 + 0.05j) / (1 - 0.05j)
+    a(11, close(abs(fair), 1) and close(cmath.phase(fair), 2 * math.atan(0.05)) and _all(((1.01**31.5, "1.368"), (63 * math.atan(0.1), "6.2791"), (6.3 - 63 * math.atan(0.1), "0.0209"), (126 * math.atan(0.05), "6.2948"), (6.3 - 126 * math.atan(0.05), "0.0052"), (math.degrees(0.0209), "1.2"), (math.degrees(0.0052), "0.3"), (50 * 1.368, "68"))), says="(a) z_new = z (1 + iε/2)/(1 − iε/2); (b) numerator and denominator are conjugates; (c) 2 arctan(ε/2); (d) plain: factor 1.368 and 1.2° behind; fair: factor 1 and 0.3° behind")
+    logs = ((0.6931 + 3j * pi, -2), (complex(1.6094, 0.9273 - 2 * pi), 3 + 4j), (-4j * pi, 1))
+    a(12, all(_same(cmath.exp(u), v, 5e-4) for u, v in logs) and _all(((abs(1j**1j), "0.2079"), (math.exp(-pi / 2 - 2 * pi), "0.00039"), (math.exp(-pi / 2 + 2 * pi), "111.3"))) and _same(cmath.exp(1j * (1j * pi / 2)), 1j**1j), says="(a) 2πk i; (b) 0.6931 + (π + 2πk) i; (c) none; (d) 1.6094 + (0.9273 + 2πk) i; (e) 0.2079, one of infinitely many real values")
+
+    def small(u):
+        return abs(cmath.exp(1j * u) - 1 - 1j * u) <= u * u
+
+    a(13, all(small(v / 100) for v in range(1, 101)) and all(abs(_steps(1j * v, 400) / abs(_steps(1j * v, 400)) - cmath.exp(1j * v)) <= 2 * v * v / 400 for v in (0.5, 1, 2, 3)), says="The difference is at most 2t²/n for every large n, so it is 0.")
+    # the paper
+    paper = [(math.cos(0.32 * v) + math.cos(1.15 * v)) / 2 for v in (0.5, 1, 2, 3)]
+    a("paper", _all(zip(paper, ("0.913", "0.679", "0.068", "-0.190"))) and _all(zip([math.exp(-v * v / 2) for v in (0.5, 1, 2, 3)], ("0.882", "0.607", "0.135", "0.011"))) and _all(((2 * math.log(40) / 0.01, "738"), (2 * math.log(40) / 0.0001, "73778"), (2 * math.exp(-1.5), "0.45"))), says="= 738$$")

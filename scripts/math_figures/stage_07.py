@@ -1150,3 +1150,379 @@ def _():
             f.text(cx, 232, "60° and then 80°", "path", 13.5, bold=True)
             f.text(cx, 254, "is one turn by 140°", "warn", 13.5, bold=True)
     return f
+
+
+
+def _spot(cx, cy, k):
+    """The place on the sheet of a complex number: origin at (cx, cy), k pixels to the unit."""
+    return lambda z: (cx + z.real * k, cy - z.imag * k)
+
+
+def _cross(f, pt, xr, yr):
+    """The two axes of a small plane without numbers."""
+    f.line(*pt(xr[0] + 0j), *pt(xr[1] + 0j), "muted", 1.1)
+    f.line(*pt(1j * yr[0]), *pt(1j * yr[1]), "muted", 1.1)
+
+
+@figure("eul-drone")
+def _():
+    f = Fig(660, 370, "A map with a water tower at the origin and a drone at 30 + 40i. The flight direction at the drone is at a right angle to the arrow from the tower. A circle of radius 50 metres passes through the drone, and a question mark stands on it further round.")
+    pt = _spot(300, 190, 3.1)
+    z = 30 + 40j
+    f.circle(*pt(0j), 50 * 3.1, "muted", None, 1.4, True)
+    f.line(120, 190, 480, 190, "muted", 1.1)
+    f.line(300, 20, 300, 360, "muted", 1.1)
+    f.text(486, 190, "east", "muted", 12.5, "start")
+    f.text(292, 16, "north", "muted", 12.5, "end")
+    f.line(*pt(0j), *pt(z), "path", 2.6, arrow=True)
+    v = 0.5 * 1j * z
+    f.line(*pt(z), *pt(z + v), "warn", 2.6, arrow=True)
+    u = z / 50
+    f.poly([pt(z - 4 * u), pt(z - 4 * u + 4j * u), pt(z + 4j * u)], "ink", None, 1.2)
+    f.dot(*pt(z), "path", 6)
+    f.text(pt(z)[0] + 12, pt(z)[1] - 6, "drone, z = 30 + 40i", "path", 14, "start", bold=True)
+    f.text(pt(z * 0.5)[0] + 13, pt(z * 0.5)[1] + 10, "50 m", "path", 14, "start", bold=True)
+    x, y = pt(z + v)
+    f.text(x + 16, y - 8, "10 m/s in the direction i z", "warn", 14, "start", bold=True)
+    f.rect(pt(0j)[0] - 7, pt(0j)[1] - 7, 14, 14, "ink", "ink", 1.6)
+    f.text(pt(0j)[0] + 14, pt(0j)[1] + 18, "water tower", "ink", 13.5, "start", bold=True)
+    q = cmath.rect(50, math.radians(205))
+    f.text(pt(q)[0] - 16, pt(q)[1] + 4, "?", "warn", 24, bold=True)
+    return f
+
+
+@figure("eul-step")
+def _():
+    f = Fig(660, 210, "The arrow 1 along the real axis. At its tip stands a short vertical stroke of length 2 over n. The arrow from the origin to the end of the stroke is 1 + 2i over n. It is turned by a small angle and is very slightly longer than 1.")
+    pt = _spot(90, 160, 400)
+    e = 0.26
+    f.line(*pt(0j), *pt(1.16 + 0j), "muted", 1.1)
+    f.line(*pt(0j), *pt(1 + 0j), "path", 3, arrow=True)
+    f.line(*pt(1 + 0j), *pt(1 + 1j * e), "warn", 3, arrow=True)
+    f.line(*pt(0j), *pt(1 + 1j * e), "done", 3, arrow=True)
+    f.arc(*pt(0j), 400, 0, 17, "muted", 1.2)
+    f.arc(*pt(0j), 130, 0, math.degrees(math.atan(e)), "ink", 1.8)
+    f.text(*pt(0.38 + 0.045j), "small angle", "ink", 13.5, "start")
+    f.text(*pt(0.62 - 0.05j), "1", "path", 15, bold=True)
+    f.text(pt(1 + 0j)[0] + 12, pt(0.12j)[1], "stroke of length 2/n", "warn", 14, "start", bold=True)
+    f.text(*pt(0.52 + 0.2j), "1 + 2i/n", "done", 15, bold=True)
+    return f
+
+
+@figure("eul-steps")
+def _():
+    f = Fig(660, 390, "The unit circle with the arc of 2 radians drawn strongly. Three paths of straight strokes start at 1. With 2 steps the path ends at 2i, with 4 steps at minus 0.44 + 1.5i, with 10 steps at minus 0.48 + 1.12i. The goal on the circle is minus 0.42 + 0.91i.")
+    pt = _spot(310, 335, 145)
+    f.line(110, 335, 560, 335, "muted", 1.1)
+    f.line(310, 20, 310, 380, "muted", 1.1)
+    f.arc(*pt(0j), 145, 0, 180, "muted", 1.3)
+    f.arc(*pt(0j), 145, 0, math.degrees(2), "ink", 4)
+    f.text(pt(1 + 0j)[0] + 6, pt(0j)[1] + 18, "1", "ink", 14, bold=True)
+    for n, col in ((2, "path"), (4, "warn"), (10, "done")):
+        z = [(1 + 2j / n) ** j for j in range(n + 1)]
+        for a, b in pairwise(z):
+            f.line(*pt(a), *pt(b), col, 2.2)
+            f.dot(*pt(b), col, 3.6)
+    f.text(pt(2j)[0] + 12, pt(2j)[1] - 2, "2 steps", "path", 14, "start", bold=True)
+    e = (1 + 0.5j) ** 4
+    f.text(pt(e)[0] - 11, pt(e)[1] - 2, "4 steps", "warn", 14, "end", bold=True)
+    e = (1 + 0.2j) ** 10
+    f.text(pt(e)[0] - 11, pt(e)[1] - 3, "10 steps", "done", 14, "end", bold=True)
+    g = cmath.exp(2j)
+    f.line(*pt(0j), *pt(g), "ink", 1.3, dash=True)
+    f.dot(*pt(g), "ink", 6)
+    f.text(pt(g)[0] - 12, pt(g)[1] + 12, "goal: 2 radians on the circle", "ink", 13.5, "end", bold=True)
+    f.arc(*pt(0j), 34, 0, math.degrees(2), "ink", 1.5)
+    f.text(pt(0j)[0] + 44, pt(0j)[1] - 26, "2 rad", "ink", 13.5, "start")
+    return f
+
+
+@figure("eul-two-laws")
+def _():
+    f = Fig(660, 250, "Two panels. On the left an arrow with changes that point along it, so that it becomes longer and longer. On the right an arrow with changes at a right angle to it, so that its tip moves round a circle.")
+    f.text(165, 16, "rate 0.2: along the arrow", "path", 14.5, bold=True)
+    f.text(495, 16, "rate 0.2i: across the arrow", "warn", 14.5, bold=True)
+    x0, y0 = 30, 205
+    d = cmath.rect(1, math.radians(35))
+    pt = _spot(x0, y0, 1)
+    f.line(*pt(0j), *pt(120 * d), "ink", 3, arrow=True)
+    r = 120.0
+    for _k in range(3):
+        f.line(*pt((r + 3) * d), *pt(r * 1.3 * d), "path", 3.4, arrow=True)
+        f.dot(*pt(r * d), "ink", 3.5)
+        r *= 1.3
+    f.text(*pt(62 * d - 14j - 0j), "value", "ink", 13.5, "start")
+    f.text(165, 238, "The value grows.", "path", 14, bold=True)
+    pt = _spot(495, 130, 84)
+    f.circle(*pt(0j), 84, "muted", None, 1.2, True)
+    z = cmath.rect(1, math.radians(35))
+    f.line(*pt(0j), *pt(z), "ink", 3, arrow=True)
+    for a in (35, 107, 179, 251, 323):
+        p = cmath.rect(1, math.radians(a))
+        f.line(*pt(p), *pt(p + 0.55j * p), "warn", 3, arrow=True)
+        f.dot(*pt(p), "ink", 3.5)
+    f.text(pt(0.5 * z)[0] + 6, pt(0.5 * z)[1] + 16, "value", "ink", 13.5, "start")
+    f.text(495, 238, "The value turns.", "warn", 14, bold=True)
+    return f
+
+
+@figure("eul-landmarks")
+def _():
+    f = Fig(660, 400, "The unit circle with eight marked points. Exponent zero gives 1, i pi over 6 gives the point at 30 degrees, i pi over 4 the point at 45 degrees, i pi over 3 the point at 60 degrees, i pi over 2 gives i, i pi gives minus 1, 3 i pi over 2 gives minus i, and minus i pi over 4 gives the point at minus 45 degrees.")
+    pt = _spot(330, 200, 140)
+    f.line(130, 200, 530, 200, "muted", 1.1)
+    f.line(330, 22, 330, 384, "muted", 1.1)
+    f.circle(330, 200, 140, "ink", None, 1.8)
+    marks = (
+        (0, "e^0 = 1", 12, 15, "start", "path"),
+        (30, "e^(iπ/6)", 12, -4, "start", "done"),
+        (45, "e^(iπ/4)", 12, -6, "start", "done"),
+        (60, "e^(iπ/3)", 12, -9, "start", "done"),
+        (90, "e^(iπ/2) = i", 12, -12, "start", "path"),
+        (180, "e^(iπ) = −1", -12, 15, "end", "path"),
+        (270, "e^(3iπ/2) = −i", 12, 14, "start", "path"),
+        (-45, "e^(−iπ/4)", 12, 10, "start", "warn"),
+    )
+    for a, s, dx, dy, an, col in marks:
+        p = cmath.rect(1, math.radians(a))
+        f.line(330, 200, *pt(p), col, 1.3)
+        f.dot(*pt(p), col, 5.5)
+        f.text(pt(p)[0] + dx, pt(p)[1] + dy, s, col, 14, an, bold=True)
+    return f
+
+
+@figure("eul-rates")
+def _():
+    f = Fig(660, 410, "Four small planes. With the rate 0.2 the number moves outwards along the real axis. With the rate 2i it moves round the unit circle. With the rate minus 0.3 + 2i it runs inwards on a spiral, counter-clockwise. With the rate 0.1 minus 2i it runs outwards on a spiral, clockwise.")
+    panels = (
+        ("s = 0.2", "grows, no turn", 0.2 + 0j, 4.2, "path"),
+        ("s = 2i", "turns, same size", 2j, 3.14, "done"),
+        ("s = −0.3 + 2i", "turns, shrinks", -0.3 + 2j, 7, "warn"),
+        ("s = 0.1 − 2i", "turns back, grows", 0.1 - 2j, 7, "path"),
+    )
+    for k, (name, word, s, end, col) in enumerate(panels):
+        cx, cy = (170, 490)[k % 2], (106, 312)[k // 2]
+        pt = _spot(cx, cy, 34)
+        f.line(cx - 88, cy, cx + 92, cy, "muted", 1.1)
+        f.line(cx, cy - 72, cx, cy + 74, "muted", 1.1)
+        f.text(cx - 100, cy - 84, name, col, 14.5, "start", bold=True)
+        f.text(cx + 100, cy - 84, word, "ink", 12.5, "end")
+        z = [pt(cmath.exp(s * end * j / 240)) for j in range(241)]
+        f.poly(z, col, None, 2.6)
+        for j in ((120,) if k == 1 else (60, 130) if k > 1 else ()):
+            f.head(*z[j - 5], *z[j], col, 10)
+        f.head(*z[-6], *z[-1], col, 11)
+        f.dot(*pt(1 + 0j), "ink", 4.5)
+        f.text(pt(1 + 0j)[0] + 7, pt(0j)[1] + 14, "1", "ink", 13, bold=True)
+    return f
+
+
+@figure("eul-layers")
+def _():
+    f = Fig(660, 400, "Strokes laid end to end. The first goes from 0 to 1. Then 1 upwards, 0.5 to the left, 0.1667 downwards, 0.0417 to the right and so on. The walk ends on the unit circle at 0.5403 + 0.8415i, at the angle of 1 radian.")
+    pt = _spot(120, 350, 285)
+    f.line(90, 350, 600, 350, "muted", 1.1)
+    f.line(120, 20, 120, 385, "muted", 1.1)
+    f.arc(*pt(0j), 285, 0, 90, "ink", 1.6)
+    terms = [1 + 0j, 1j, -0.5 + 0j, -1j / 6, 1 / 24 + 0j, 1j / 120]
+    cols = ("path", "warn", "path", "warn", "path", "warn")
+    p = 0j
+    for t, c in zip(terms, cols):
+        if abs(t) > 0.03:
+            f.line(*pt(p), *pt(p + t), c, 3, arrow=abs(t) > 0.1)
+        p += t
+    e = cmath.exp(1j)
+    f.line(*pt(0j), *pt(e), "done", 2.2, dash=True)
+    f.dot(*pt(e), "done", 5.5)
+    f.text(*pt(0.56 - 0.06j), "1", "path", 15, bold=True)
+    f.text(pt(1 + 0j)[0] + 12, pt(0.5j)[1], "iθ", "warn", 15, "start", bold=True)
+    f.text(pt(0.75 + 0j)[0], pt(1j)[1] - 14, "−θ²/2", "path", 15, bold=True)
+    f.text(pt(0.475 + 0j)[0], pt(0.8j)[1], "−iθ³/6", "warn", 15, "end", bold=True)
+    f.line(pt(0.525 + 0j)[0], pt(0.838j)[1] - 3, pt(0.6 + 0j)[0], pt(0.9j)[1], "muted", 1.1)
+    f.text(pt(0.61 + 0j)[0], pt(0.91j)[1], "θ⁴/24", "path", 14, "start", bold=True)
+    f.arc(*pt(0j), 60, 0, math.degrees(1), "done", 1.8)
+    f.text(pt(0.23 + 0.1j)[0], pt(0.1j)[1], "1 radian", "done", 14, "start", bold=True)
+    f.text(pt(0.2 + 0j)[0], pt(0.985j)[1] - 12, "unit circle", "ink", 13, "start")
+    return f
+
+
+@figure("eul-falcon")
+def _():
+    f = Fig(660, 350, "The path of the falcon as a spiral. It starts 1200 metres to the east of the pigeon, climbs away to the north on the map and comes round to the west side, closer and closer. At three points of the path a small arrow shows the flight direction, and the angle between it and the line to the pigeon is 40 degrees each time.")
+    k = 0.4
+    pt = _spot(130, 285, k)
+    rate = complex(-1 / math.tan(math.radians(40)), 1)
+    path = [1200 * cmath.exp(rate * 2.667 * j / 300) for j in range(301)]
+    f.line(60, 285, 640, 285, "muted", 1.1)
+    f.line(*pt(1200 + 0j), *pt(20 + 0j), "ink", 1.6, dash=True)
+    f.poly([pt(z) for z in path], "path", None, 3)
+    for phi, lab in ((0, True), (0.45, True), (1.05, False)):
+        z = 1200 * cmath.exp(rate * phi)
+        d = rate * z / abs(rate * z)
+        n = 105 if phi < 1 else 70
+        f.line(*pt(z), *pt(z + d * n / k), "warn", 2.6, arrow=True)
+        if phi:
+            f.line(*pt(z), *pt(0j), "ink", 1.1, dash=True)
+        a0 = math.degrees(cmath.phase(d))
+        a1 = a0 + 40
+        f.arc(*pt(z), n * 0.55, a0, a1, "ink", 1.6)
+        if lab:
+            f.text(*_at(*pt(z), n * 0.55 + 17, (a0 + a1) / 2), "40°", "ink", 13, bold=True)
+        f.dot(*pt(z), "path", 5)
+    f.text(pt(1200 + 0j)[0] + 22, pt(0j)[1] + 20, "start, 1200 m", "path", 14, "end", bold=True)
+    f.dot(*pt(0j), "done", 6)
+    f.text(pt(0j)[0] + 4, pt(0j)[1] + 21, "pigeon", "done", 14, bold=True)
+    f.text(400, 118, "the path, 31% longer", "path", 14, "start", bold=True)
+    f.text(pt(560 + 0j)[0], pt(0j)[1] + 20, "the straight way", "ink", 13)
+    return f
+
+
+@figure("eul-scanner")
+def _():
+    f = Fig(660, 330, "The two readings of the scanner as arrows, A at 4 + 3i and B at minus 4.23 + 1.6i. One curved arrow leads from A to B forwards by 122.4 degrees. The other leads from A to B backwards by 237.6 degrees, the long way round.")
+    pt = _spot(330, 170, 23)
+    f.line(150, 170, 510, 170, "muted", 1.1)
+    f.line(330, 20, 330, 316, "muted", 1.1)
+    a, b = 4 + 3j, -4.23 + 1.6j
+    f.line(*pt(0j), *pt(a), "ink", 3, arrow=True)
+    f.line(*pt(0j), *pt(b), "ink", 3, arrow=True)
+    f.text(pt(a)[0] + 8, pt(a)[1] - 8, "A = 4 + 3i", "ink", 14, "start", bold=True)
+    f.text(pt(b)[0] - 8, pt(b)[1] - 8, "B = −4.23 + 1.60i", "ink", 14, "end", bold=True)
+    da, db = math.degrees(cmath.phase(a)), math.degrees(cmath.phase(b))
+    f.arc(330, 170, 62, da + 3, db - 3, "path", 2.8)
+    f.head(*_at(330, 170, 62, db - 13), *_at(330, 170, 62, db - 3), "path", 10)
+    f.text(338, 92, "+122.4°", "path", 14, "start", bold=True)
+    f.arc(330, 170, 88, db - 360 + 3, da - 3, "warn", 2.8)
+    f.head(*_at(330, 170, 88, db - 360 + 11), *_at(330, 170, 88, db - 360 + 3), "warn", 10)
+    f.text(338, 275, "−237.6°", "warn", 14, "start", bold=True)
+    f.text(430, 262, "fat: −220 turns per second", "warn", 13.5, "start")
+    f.text(430, 96 - 60, "water, field too strong:", "path", 13.5, "start")
+    f.text(430, 96 - 42, "113 turns per second", "path", 13.5, "start")
+    return f
+
+
+@figure("eul-middle")
+def _():
+    f = Fig(660, 300, "The arrow 1 along the real axis, an arrow of size 1 at the angle delta, and their sum. The four points form a rhombus, and the sum is its long diagonal at half the angle. The length of the sum is 2 times the cosine of delta over 2.")
+    pt = _spot(170, 250, 185)
+    de = math.radians(76)
+    e = cmath.exp(1j * de)
+    f.line(120, 250, 560, 250, "muted", 1.1)
+    f.line(*pt(1 + 0j), *pt(1 + e), "ink", 1.3, dash=True)
+    f.line(*pt(e), *pt(1 + e), "ink", 1.3, dash=True)
+    f.line(*pt(0j), *pt(1 + 0j), "path", 3, arrow=True)
+    f.line(*pt(0j), *pt(e), "path", 3, arrow=True)
+    f.line(*pt(0j), *pt(1 + e), "warn", 3, arrow=True)
+    f.arc(*pt(0j), 44, 0, 38, "ink", 1.6)
+    f.arc(*pt(0j), 52, 38, 76, "ink", 1.6)
+    f.text(*_at(*pt(0j), 62, 18), "δ/2", "ink", 13.5)
+    f.text(*_at(*pt(0j), 72, 57), "δ/2", "ink", 13.5)
+    f.text(pt(0.6 + 0j)[0], pt(0j)[1] + 18, "1", "path", 15, bold=True)
+    f.text(pt(e)[0] - 10, pt(e)[1] - 8, "e^(iδ)", "path", 15, "end", bold=True)
+    x, y = pt(1 + e)
+    f.text(x + 12, y + 2, "the sum, length 2 cos(δ/2)", "warn", 14, "start", bold=True)
+    return f
+
+
+@figure("eul-boat")
+def _():
+    f = Fig(660, 370, "The boat starts at the origin and drives north. Its path is a circle to the left with the centre at minus 114.6 and the radius 114.6 metres. After 40 seconds it is at minus 134.5 + 112.9i. A harbour wall at 220 metres to the west cuts the circle, and the boat hits it after 62.8 seconds.")
+    k = 1.25
+    pt = _spot(440, 190, k)
+    r = 5 / math.radians(2.5)
+    f.line(110, 190, 560, 190, "muted", 1.1)
+    f.line(*pt(0j - 140j), *pt(140j), "muted", 1.1)
+    f.circle(*pt(-r + 0j), r * k, "muted", None, 1.3, True)
+    hit = math.degrees(math.acos(1 - 220 / r))
+    f.arc(*pt(-r + 0j), r * k, 0, hit, "path", 3.4)
+    f.line(*pt(-220 - 140j), *pt(-220 + 140j), "ink", 5)
+    f.text(pt(-220 + 0j)[0] - 12, 330, "harbour wall", "ink", 13.5, "end", bold=True)
+    f.dot(*pt(-r + 0j), "ink", 4)
+    f.text(pt(-r + 0j)[0], 210, "centre, −114.6", "ink", 13.5)
+    f.dot(*pt(0j), "path", 6)
+    f.text(pt(0j)[0] + 12, 206, "start", "path", 14, "start", bold=True)
+    f.line(*pt(0j), *pt(48j), "warn", 2.8, arrow=True)
+    f.text(pt(0j)[0] + 12, pt(34j)[1], "5 m/s", "warn", 14, "start", bold=True)
+    z = r * (cmath.exp(1j * math.radians(100)) - 1)
+    f.dot(*pt(z), "path", 6)
+    f.text(pt(z)[0] + 6, pt(z)[1] - 16, "after 40 s", "path", 14, bold=True)
+    h = r * (cmath.exp(1j * math.radians(hit)) - 1)
+    x, y = pt(h)
+    f.line(x - 8, y - 8, x + 8, y + 8, "warn", 3.4)
+    f.line(x - 8, y + 8, x + 8, y - 8, "warn", 3.4)
+    f.text(x - 14, y, "62.8 s", "warn", 14, "end", bold=True)
+    return f
+
+
+@figure("eul-storm")
+def _():
+    f = Fig(660, 370, "The path of a parcel of air as a spiral. It starts 200 kilometres to the east of the centre and runs counter-clockwise and inwards for 0.615 of a turn until it is 40 kilometres from the centre. At the start the angle between the path and the circle is 22.6 degrees.")
+    k = 0.78
+    pt = _spot(300, 185, k)
+    t = math.tan(math.radians(22.6))
+    f.circle(*pt(0j), 200 * k, "muted", None, 1.2, True)
+    f.circle(*pt(0j), 40 * k, "muted", None, 1.2, True)
+    end = math.log(5) / t
+    z = [pt(200 * cmath.exp(complex(-t, 1) * end * j / 240)) for j in range(241)]
+    f.poly(z, "path", None, 3)
+    for j in (70, 150):
+        f.head(*z[j - 5], *z[j], "path", 12)
+    f.line(*pt(200 + 0j), *pt(200 + 105j), "ink", 1.6, dash=True)
+    d = cmath.rect(1, math.radians(90 + 22.6))
+    f.line(*pt(200 + 0j), *pt(200 + 105 * d), "warn", 2.6, arrow=True)
+    f.arc(*pt(200 + 0j), 56, 90, 112.6, "ink", 1.6)
+    f.text(pt(200 + 0j)[0] + 9, pt(88j)[1], "direction of the circle", "ink", 13, "start")
+    f.text(pt(200 + 0j)[0] + 9, pt(54j)[1], "22.6°", "ink", 13.5, "start", bold=True)
+    f.dot(*z[0], "path", 5.5)
+    f.text(z[0][0] + 11, z[0][1] + 5, "start, 200 km", "path", 14, "start", bold=True)
+    f.dot(*z[-1], "path", 5.5)
+    f.text(z[-1][0] - 10, z[-1][1] + 12, "40 km", "path", 14, "end", bold=True)
+    f.dot(300, 185, "ink", 4)
+    return f
+
+
+@figure("eul-fairstep")
+def _():
+    f = Fig(660, 260, "The arrows 1 + i epsilon over 2 and 1 minus i epsilon over 2 are mirror images in the real axis. They have the same length and opposite angles. Their quotient lies on the unit circle at twice the angle.")
+    pt = _spot(120, 130, 250)
+    e = 0.36
+    f.line(90, 130, 560, 130, "muted", 1.1)
+    f.line(*pt(1 + 1j * e), *pt(1 - 1j * e), "ink", 1.2, dash=True)
+    f.line(*pt(0j), *pt(1 + 1j * e), "path", 3, arrow=True)
+    f.line(*pt(0j), *pt(1 - 1j * e), "warn", 3, arrow=True)
+    u = math.degrees(math.atan(e))
+    f.arc(*pt(0j), 80, 0, u, "path", 1.8)
+    f.arc(*pt(0j), 80, -u, 0, "warn", 1.8)
+    f.text(pt(0j)[0] + 88, 119, "u", "path", 14, "start", bold=True)
+    f.text(pt(0j)[0] + 88, 143, "−u", "warn", 14, "start", bold=True)
+    x = pt(1 + 0j)[0] + 14
+    f.text(x, pt(1j * e)[1] - 2, "1 + iε/2", "path", 15, "start", bold=True)
+    f.text(x, pt(-1j * e)[1] + 4, "1 − iε/2", "warn", 15, "start", bold=True)
+    f.text(x, 104, "same length, opposite angles:", "ink", 13.5, "start")
+    f.text(x, 156, "the quotient has size 1 and angle 2u", "ink", 13.5, "start")
+    return f
+
+
+@figure("eul-wrap")
+def _():
+    f = Fig(660, 330, "On top a line with the values 1.0 and 1.5 marked. Below, two circles. With the rate 1 the two values are arrows at 57.3 and 85.9 degrees, close together. With the rate 5 they are arrows at 286.5 and 69.7 degrees, far apart.")
+    x = lambda v: 130 + v * 200
+    f.line(110, 34, 560, 34, "ink", 1.6)
+    for v in (0, 1, 2):
+        f.line(x(v), 28, x(v), 40, "ink", 1.4)
+        f.text(x(v), 54, str(v), "muted", 12.5)
+    f.dot(x(1.0), 34, "path", 6)
+    f.text(x(1.0), 14, "x = 1.0", "path", 14, bold=True)
+    f.dot(x(1.5), 34, "warn", 6)
+    f.text(x(1.5), 14, "y = 1.5", "warn", 14, bold=True)
+    for cx, w in ((180, 1), (480, 5)):
+        cy, r = 196, 88
+        f.circle(cx, cy, r, "ink", None, 1.5)
+        f.line(cx - r - 16, cy, cx + r + 16, cy, "muted", 1)
+        f.line(cx, cy - r - 14, cx, cy + r + 14, "muted", 1)
+        for v, col, s in ((1.0, "path", "x"), (1.5, "warn", "y")):
+            a = math.degrees(v * w)
+            f.line(cx, cy, *_at(cx, cy, r, a), col, 2.8, arrow=True)
+            f.text(*_at(cx, cy, r + 15, a), s, col, 15, bold=True)
+        f.text(cx, 316, f"ω = {w}: {w * 0.5:g} radians apart", "ink", 14, bold=True)
+    return f

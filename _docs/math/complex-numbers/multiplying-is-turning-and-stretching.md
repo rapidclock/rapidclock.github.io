@@ -8,7 +8,7 @@ prereqs:
   - /math/complex-numbers/the-complex-plane/
   - /math/trigonometry/angle-sums/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/eulers-formula/
 ---
 
 ## The problem
