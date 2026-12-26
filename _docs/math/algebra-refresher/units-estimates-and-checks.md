@@ -25,7 +25,7 @@ litres to add:   8,703 ÷ 1.77 = 4,916
 
 They added 4,916 litres, checked the arithmetic twice, and the aircraft took off. Halfway, at 12,500 metres, both engines stopped. The tanks were empty. The pilots glided the aircraft to a disused airfield at Gimli, and everyone survived.
 
-Every line of the arithmetic above is correct. Find the mistake if you can before reading on.
+Every line of the arithmetic above is correct (the last one is rounded down). Find the mistake if you can before reading on.
 
 The number 1.77 is the weight of a litre of jet fuel **in pounds**. The older aircraft of the fleet were fuelled in pounds, and the 767 was the first to use kilograms. So 13,597 was a number of pounds, and it was subtracted from a number of kilograms. The right factor is 0.803 kilograms per litre:
 
@@ -80,7 +80,7 @@ In symbols the algebra does it for you: $$1\ \text{m}^2 = (100\ \text{cm})^2 = 1
 
 Before trusting any result, ask: **does the answer have the unit it should have?**
 
-This check also works on formulas that you half remember. Is the time of one swing of a pendulum of length L given by $$2\pi\sqrt{\frac{L}{g}}$$ or by $$2\pi\sqrt{\frac{g}{L}}$$? Here g is the acceleration of gravity, in m/s². Work out the unit under the root:
+This check also works on formulas that you half remember. Is the time of one swing of a pendulum of length L given by $$2\pi\sqrt{\frac{L}{g}}$$ or by $$2\pi\sqrt{\frac{g}{L}}$$? Here g is the acceleration of gravity, in m/s². (It says how much faster a falling thing gets in every second: 9.81 metres per second, *per second*. That is where the square comes from.) Work out the unit under the root:
 
 $$\frac{L}{g}:\ \frac{\text{m}}{\text{m}/\text{s}^2} = \text{s}^2 \qquad\qquad \frac{g}{L}:\ \frac{\text{m}/\text{s}^2}{\text{m}} = \frac{1}{\text{s}^2}$$
 
@@ -116,7 +116,7 @@ Take the formula from the last lesson for the average speed over two equal dista
 
 - Both speeds equal, $$b = a$$: $$\dfrac{2a^2}{2a} = a$$. Of course: the same speed all the way.
 - One speed zero, $$b = 0$$: the result is 0. Right again: you never arrive, so no speed counts as your average.
-- Raise b: the result rises. It should.
+- Raise b: with a = 40 the result is 48 for b = 60, and 60 for b = 120. It rises, as it should.
 
 A formula that fails one such test is wrong, however it was obtained.
 
@@ -132,7 +132,7 @@ Ask: **does my answer, put back into the original problem, do what the problem s
 
 A calculator gives $$3.57 \times \sqrt{1.7} = 4.654710517$$. If 1.7 m was measured to the nearest 10 cm, the true height is somewhere between 1.65 and 1.75, and the result is somewhere between 4.59 and 4.72. Only the first two digits mean anything. Reporting ten of them claims a precision that is not there.
 
-A working rule: **a result is as good as its weakest input.** Give about as many significant figures as the least precise number that went in. And round only at the very end. During the calculation keep a digit or two more, because rounding at every step lets small errors pile up.
+A working rule: **a result is as good as its weakest input.** The significant figures of a number are its digits from the first one that is not zero: 4.2 has two, 0.0312 has three, 13.02 has four. Give about as many significant figures as the least precise number that went in. And round only at the very end. During the calculation keep a digit or two more, because rounding at every step lets small errors pile up.
 
 ## Why it works
 
@@ -366,7 +366,7 @@ $$100\ \cancel{\text{mg}} \times \frac{5\ \text{mL}}{100\ \cancel{\text{mg}}} = 
 
 </details>
 
-**7.** A film file has 4.7 gigabytes. Your connection downloads 50 megabits per second. How long does the download take?
+**7.** A film of 4.7 gigabytes must reach a cinema within 10 minutes. How many megabits per second must the line carry?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -375,11 +375,11 @@ $$100\ \cancel{\text{mg}} \times \frac{5\ \text{mL}}{100\ \cancel{\text{mg}}} = 
 
 $$4.7 \times 10^9\ \text{bytes} \times 8\ \frac{\text{bits}}{\text{byte}} = 3.76 \times 10^{10}\ \text{bits}$$
 
-$$t = \frac{3.76 \times 10^{10}\ \text{bits}}{5 \times 10^{7}\ \text{bits/s}} = 752\ \text{s} \approx 12.5\ \text{min}$$
+$$\frac{3.76 \times 10^{10}\ \text{bits}}{10\ \cancel{\text{min}}} \times \frac{1\ \cancel{\text{min}}}{60\ \text{s}} \approx 6.27 \times 10^7\ \frac{\text{bits}}{\text{s}}$$
 
-**Check.** *Size:* 50 megabits per second is about 6 megabytes per second, so a gigabyte takes about 3 minutes, and 4.7 of them a little under 15. It fits. Without the factor 8 the answer would be 94 seconds.
+**Check.** *Size:* 63 megabits per second is about 8 megabytes per second, or 480 megabytes in a minute. In 10 minutes that is 4,800 megabytes, a little more than the film. It fits. Without the factor 8 the answer would be about 8, and the film would still be on its way when the audience goes home.
 
-**Answer:** about 12.5 minutes
+**Answer:** about 63 megabits per second
 
 </details>
 
@@ -394,7 +394,9 @@ $$30\ \frac{\text{mi}}{\text{gal}} \times \frac{1.609\ \text{km}}{1\ \text{mi}} 
 
 The European figure is the other way up, litres per distance. Turn the fraction over:
 
-$$\frac{1\ \text{L}}{12.75\ \text{km}} \times 100 \approx 7.84\ \text{L per 100 km}$$
+$$\frac{1\ \text{L}}{12.75\ \cancel{\text{km}}} \times 100\ \cancel{\text{km}} \approx 7.84\ \text{L}$$
+
+for every 100 km.
 
 **(b)** Half as large: about 3.92 L per 100 km. One measure is distance per fuel and the other is fuel per distance, so when one doubles the other halves.
 
@@ -421,7 +423,7 @@ The newspaper's digits, 1-8, are right, and its figure is ten times too small.
 
 </details>
 
-**10.** Electricity costs 0.30 per kilowatt-hour. (a) A kettle of 2 kilowatts runs for 3 minutes. What does that cost? (b) A charger draws 5 watts all year round, in use or not. What does that cost in a year?
+**10.** Electricity costs 0.30 per kilowatt-hour. (a) A kettle of 2 kilowatts runs for 3 minutes. What does that cost? (b) A router draws 5 watts all year round. What does that cost in a year?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -434,7 +436,7 @@ A kilowatt (kW) is a rate of using energy. A kilowatt-hour (kWh) is an amount of
 
 $$5\ \text{W} \times 8760\ \text{h} = 43{,}800\ \text{Wh} = 43.8\ \text{kWh} \qquad 43.8 \times 0.30 = 13.14$$
 
-**Check.** *Size:* the charger uses 400 times less power than the kettle and runs about 175,000 times longer than 3 minutes, so it should cost about 440 times as much: $$0.03 \times 440 \approx 13$$. It fits.
+**Check.** *Size:* the router uses 400 times less power than the kettle and runs about 175,000 times longer than 3 minutes, so it should cost about 440 times as much: $$0.03 \times 440 \approx 13$$. It fits.
 
 **Answer:** (a) 0.03, (b) about 13.14 a year
 
@@ -453,11 +455,11 @@ A square metre has $$100^2 = 10{,}000$$ cm², not 100. The floor has 147,000 cm�
 
 $$147{,}000 \div 900 \approx 163.3$$
 
-so 164 tiles, before any are cut to fit the edges.
+so at least 164 tiles. In practice you lay 12 rows of 14, which is 168, because the strips that are cut off the last row are too narrow to use.
 
 **The check.** *Size*, or simply sense: nobody tiles a room with two tiles of 30 cm. A second route confirms the right number: along 3.5 m fit about $$350 \div 30 \approx 11.7$$ tiles, along 4.2 m exactly 14, and $$11.7 \times 14 \approx 163$$.
 
-**Answer:** 164 tiles
+**Answer:** at least 164 tiles, and 168 if the strips that are cut off are not used
 
 </details>
 
@@ -512,7 +514,7 @@ One of the measurements: at $$t = 0.062$$ s the radius was 185 m. The density of
 
 $$E \approx \frac{1.25 \times 185^5}{0.062^2} = \frac{1.25 \times 2.17 \times 10^{11}}{3.84 \times 10^{-3}} \approx 7.0 \times 10^{13}\ \text{joules}$$
 
-A thousand tons of the explosive TNT release about $$4.2 \times 10^{12}$$ joules, so this is about 17 thousand tons of TNT. Taylor's published figure was 16,800 tons. The figure measured at the test itself is about 21 thousand tons.
+A thousand tons of the explosive TNT release about $$4.2 \times 10^{12}$$ joules, so this is about 17 thousand tons of TNT. Taylor's published figure was 16,800 tons. The figure that was measured in 1945, from the debris, was 18,600 tons. It was later revised to 21,000, and in 2021 a new analysis of the debris gave about 24,800. Three careful determinations of one explosion differ by a third, and Taylor's estimate from a few photographs is close to all of them.
 
 Run the checks. *Units:* done above. *Size:* estimate $$185^5$$ as $$2^5 \times 10^{10} = 3.2 \times 10^{11}$$ and $$0.062^2$$ as $$4 \times 10^{-3}$$, which gives $$10^{14}$$ joules, the same order of magnitude. *Special case and direction:* more energy gives a larger fireball, denser air a smaller one, and the fireball grows with time, all as they should. Three symbols, their units, and one line of algebra recovered a military secret from a set of photographs.
 

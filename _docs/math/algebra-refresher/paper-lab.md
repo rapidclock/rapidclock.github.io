@@ -20,7 +20,7 @@ A paper is not read the way a story is read. It is read with a pen: you stop at 
 - Gene M. Amdahl, "Validity of the single processor approach to achieving large scale computing capabilities", AFIPS Spring Joint Computer Conference, 1967, pages 483 to 485.
 - John L. Gustafson, "Reevaluating Amdahl's Law", Communications of the ACM, volume 31, number 5, May 1988, pages 532 to 533.
 
-The first has three pages and the second has two. Both can be found on the web by their titles. Do the lab first and read them afterwards. You will be able to follow every line.
+The first has three pages and the second has two. Both can be found on the web by their titles. Do the lab first and read them afterwards. You will be able to follow the argument of both. Amdahl's paper also talks about machines of its time, in words that few people use today. Read over those.
 
 In this lab, a sentence in quotation marks is the author's own, and a formula set off like a quotation is the paper's formula. Everything else is this page's wording.
 
@@ -46,7 +46,7 @@ And:
 
 **Sequential** means that the steps must happen one after another, each waiting for the one before. More processors do not help with such work, just as a second cook does not make an egg boil sooner. The rest of the program can be shared: if it is cut into pieces, several processors can each do a piece at the same time.
 
-So think of a job that takes 100 units of time on one processor: 40 units that must run in order, and 60 units that can be shared.
+So think of a job that takes 100 units of time on one processor: 40 units that must run in order, and 60 units that can be shared. (Amdahl counts instructions. Counting time instead assumes that they all take about equally long. Note the assumption and go on.)
 
 {% include figure.html name="lab-amdahl-bars" caption="One job on more and more processors. Only the part on the right shrinks. The part on the left is paid in full every time." %}
 
@@ -75,7 +75,7 @@ The part in order always takes 40. The shared part takes 60 divided by the numbe
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**(a)** No. With N processors the time is $$40 + \dfrac{60}{N}$$. The second term gets as small as you like, but it is never negative, so the time stays above 40.
+**(a)** No. With N processors the time is $$40 + \dfrac{60}{N}$$. The second term gets as small as you like, but it is always more than zero, so the time stays above 40.
 
 **(b)** The speedup is $$\dfrac{100}{40 + \frac{60}{N}}$$. Its bottom is always more than 40, so the speedup is always less than
 
@@ -103,6 +103,8 @@ Problem 2 showed the pattern: if a fraction of the work must run in order, the s
 Cut by a factor of two, the housekeeping is $$\frac{40\%}{2} = 20\%$$, and the limit is
 
 $$\frac{1}{0.2} = 5$$
+
+Take care what the 20% is a fraction of. If the 40 units become 20 and the other 60 stay, the new job has 80 units. Against the **old** job the limit is $$\frac{100}{20} = 5$$. Against the new, shorter job it is only $$\frac{80}{20} = 4$$. Amdahl halves the fraction and compares with the old rate, and that gives his five.
 
 Cut by a factor of three, it would be $$\frac{40\%}{3} \approx 13.3\%$$, and the limit would be
 
@@ -178,7 +180,7 @@ The last step multiplied the top and the bottom by S. With s = 0.2 the formula i
 
 The algebra has no way to say "impossible" in words. It says it in the only two ways open to it: a division by zero at the limit, and an answer without meaning beyond the limit. This is the fourth of the [four checks](/math/algebra-refresher/units-estimates-and-checks/), putting the result back into the question. Minus 24 processors is the formula reporting that the question had no answer.
 
-Look also at (a) and (b). The last half step of speedup, from 4 to 4.5, costs 20 more processors than the first four steps together.
+Look also at (a) and (b). The last half step of speedup, from 4 to 4.5, costs another 20 processors. That is more than the 16 that brought the speedup to 4.
 
 **Check.** Back into the formula of problem 4, with N = 36: $$\dfrac{1}{0.2 + \frac{0.8}{36}} = \dfrac{1}{0.2222} = 4.5$$.
 
@@ -223,7 +225,7 @@ Gustafson opens with the formula, in this form:
 
 N is the number of processors. He defines s as "the amount of time spent (by a serial processor) on serial parts of a program" and p as the time spent, also by a serial processor, on the parts that can be done in parallel. He sets s + p = 1. "Serial" is his word for "in order", and his p is the 1 − s of problem 4. It is the same formula.
 
-Then he reports what his group measured on a machine with 1,024 processors, for three programs that he calls "very practical": a stress analysis of a beam, a simulation of waves on a surface, and a simulation of an unstable flow of fluid. The speedups were **1021**, **1020** and **1016**. He gives the serial fractions of the three programs as
+Then he reports what his group achieved on a machine with 1,024 processors, for three programs that he calls "very practical": a stress analysis of a beam, a simulation of waves on a surface, and a simulation of an unstable flow of fluid. The speedups were **1021**, **1020** and **1016**. He gives the serial fractions of the three programs as
 
 > s = 0.4 – 0.8 percent
 
@@ -308,7 +310,9 @@ $$1024 + (1 - 1024) \times 0.004 = 1024 - 4.09 = 1019.9$$
 
 $$1024 + (1 - 1024) \times 0.008 = 1024 - 8.18 = 1015.8$$
 
-The measured values were 1021, 1020 and 1016. With the fractions of 0.4 to 0.8 percent read as fractions of the parallel run, the formula gives what the machine gave.
+The measured values were 1021, 1020 and 1016. With the fractions of 0.4 to 0.8 percent read as fractions of the parallel run, the formula gives what the paper reports.
+
+Before you count this as proof, look at Figure 2b in his paper. The run on one processor is labelled "Hypothetical". The parallel run was timed. The time of the same large job on one processor was worked out, as s′ + p′ × N, which is the top of the formula. So the agreement shows that his numbers fit together. It is not a second, independent measurement. When a paper reports a ratio, ask of both its numbers how they were obtained.
 
 **(b)** From $$S = N + (1 - N)s'$$:
 
@@ -371,7 +375,7 @@ That is 0.0004%. The same part in order, of the same job, is 0.4% of the paralle
 
 $$\frac{1}{0.0000039 + \frac{0.9999961}{1024}} = \frac{1}{0.0000039 + 0.0009766} = \frac{1}{0.0009805} \approx 1019.9$$
 
-Amdahl's formula gives the speedup that Gustafson measured, once it is given the fraction that it was written for.
+Amdahl's formula gives the speedup that Gustafson reports, once it is given the fraction that it was written for.
 
 **(c)** Write $$T = s' + p'N$$ for the time on one processor. Amdahl's fractions are then
 

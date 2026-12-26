@@ -114,6 +114,8 @@ $$\begin{aligned} 2x + 3y &= 8 && \text{(1) + (3)} \\ 3x + y &= 5 && \text{(2) +
 
 From the second, $$y = 5 - 3x$$. In the first: $$2x + 15 - 9x = 8$$, so $$x = 1$$, then $$y = 2$$, and from (1), $$z = 3$$. Check all three: $$1 + 2 + 3 = 6$$, $$2 - 2 + 3 = 3$$, $$1 + 4 - 3 = 2$$.
 
+Two things go wrong here. Eliminate the **same** unknown both times: if z goes from one pair and y from the other, you still have three unknowns. And let every equation take part: if (2) is never used, its condition is lost, and only the check in all three equations will tell you.
+
 Systems with thousands of unknowns are solved in the same way, one elimination after another, by a computer. Stage 12 of this track organises that work.
 
 ## Why it works
@@ -136,7 +138,9 @@ In the same way, eliminating x gives
 
 $$y = \frac{af - ec}{ad - bc}$$
 
-Both answers divide by the same number, $$ad - bc$$. If it is not zero, there is exactly one solution. If it is zero, the division is impossible, and the system has no solution or infinitely many. That fits the picture: the two lines have slopes $$-\frac{a}{b}$$ and $$-\frac{c}{d}$$, and these are equal exactly when $$ad = bc$$. The number $$ad - bc$$ is called the **determinant** of the system, and it returns in Stage 12.
+Both answers divide by the same number, $$ad - bc$$. If it is not zero, there is exactly one solution. If it is zero, the division is impossible, and the system has no solution or infinitely many. That fits the picture: the two lines have slopes $$-\frac{a}{b}$$ and $$-\frac{c}{d}$$, and these are equal exactly when $$ad = bc$$. (If b or d is 0, one of the lines is upright and has no slope. The test with $$ad - bc$$ still tells the truth: try it on $$x = 3$$ and $$x + y = 5$$.) And the two fractions really are a solution. Put them into $$ax + by$$, and the top becomes $$aed - abf + baf - bec = e(ad - bc)$$, so the result is e. The second equation works out in the same way.
+
+The number $$ad - bc$$ is called the **determinant** of the system, and it returns in Stage 12.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Do not learn the two fractions by heart. Remember the idea, *make one unknown disappear*, and the one test worth carrying around: work out $$ad - bc$$ first. If it is zero, do not start solving. Ask instead whether the two equations contradict each other or say the same thing.
@@ -229,7 +233,7 @@ The second bundle is the first bundle twice, at twice the price. It tells you no
 
 - **Finding one unknown and stopping.** A solution of a system is a pair. *How to notice:* reread what was asked.
 - **Checking in one equation only.** A wrong pair can satisfy one equation, because it may lie on that line. Only both together prove the answer.
-- **Substituting back into the equation you started from.** If you solve the first equation for x and put the result into the *first* equation again, you always get $$0 = 0$$. It says nothing about the system. The result must go into the *other* equation. (Problem 11.)
+- **Substituting back into the equation you started from.** If you solve the first equation for x and put the result into the *first* equation again, you always get a true line without unknowns, such as $$7 = 7$$ or $$0 = 0$$. It says nothing about the system. The result must go into the *other* equation. (Problem 11.)
 - **Subtracting only part of an equation.** When you subtract one equation from another, every term changes sign, and the right side is subtracted too. *How to avoid:* multiply by −1 first and then add.
 - **Multiplying only part of an equation.** "Times 4" applies to every term on both sides.
 - **Reading $$0 = 0$$ as "x = 0".** It means that every point of the line is a solution.
@@ -330,14 +334,14 @@ Then $$y = 3 \times 3 - 4 = 5$$.
 
 ### In the wild
 
-**6.** A lab needs 600 mL of a 30% salt solution. On the shelf are a 10% solution and a 40% solution. How much of each should be mixed?
+**6.** A lab needs 600 mL of a 30% alcohol solution. On the shelf are a 10% solution and a 40% solution. (The percentages are by volume.) How much of each should be mixed?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 **Asked.** Two volumes in mL: x of the 10% solution and y of the 40% solution.
 
-**Plan.** One condition for the total volume, one for the amount of salt. The salt in the final mixture is 30% of 600 mL, which is 180.
+**Plan.** One condition for the total volume, one for the amount of alcohol. The alcohol in the final mixture is 30% of 600 mL, which is 180 mL.
 
 **Work.**
 
@@ -349,7 +353,7 @@ $$0.10(600 - y) + 0.40y = 180 \quad\text{so}\quad 60 + 0.30y = 180 \quad\text{so
 
 and $$x = 200$$.
 
-**Check.** Volume: $$200 + 400 = 600$$. Salt: $$20 + 160 = 180$$, and $$180 \div 600 = 30\%$$. It makes sense too: 30% is twice as far from 10% as from 40%, so the mixture needs twice as much of the 40% solution.
+**Check.** Volume: $$200 + 400 = 600$$. Alcohol: $$20 + 160 = 180$$ mL, and $$180 \div 600 = 30\%$$. It makes sense too: 30% is twice as far from 10% as from 40%, so the mixture needs twice as much of the 40% solution.
 
 **Answer:** 200 mL of the 10% solution and 400 mL of the 40% solution
 
@@ -376,7 +380,7 @@ At 100 km both cost 65. Which is cheaper beyond that? A has the smaller slope, s
 
 </details>
 
-**8.** A book of problems written in China about 1,600 years ago, the *Sunzi Suanjing*, asks: chickens and rabbits are in one cage. There are 35 heads and 94 feet. How many of each?
+**8.** A book of problems written in China about 1,600 years ago, the *Sunzi Suanjing*, asks: pheasants (chickens will do) and rabbits are in one cage. There are 35 heads and 94 feet. How many of each?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -389,7 +393,7 @@ Twice the first is $$2c + 2r = 70$$. Subtract it from the second: $$2r = 24$$, s
 
 **Check.** Heads: $$23 + 12 = 35$$. Feet: $$46 + 48 = 94$$.
 
-The elimination can be told as a story, and that is how the old book solves it. If all 35 animals were chickens there would be 70 feet. There are 24 more. Every rabbit brings 2 more feet than a chicken, so there are 12 rabbits.
+The elimination can be told as a story. If all 35 animals were chickens there would be 70 feet. There are 24 more. Every rabbit brings 2 more feet than a chicken, so there are 12 rabbits. The old book has a different story. It halves the feet: 47. Now every bird counts once and every rabbit twice, while each animal has one head. So $$47 - 35 = 12$$ is the number of rabbits. That is an elimination too: half of the second equation, minus the first.
 
 **Answer:** 23 chickens and 12 rabbits
 
@@ -502,9 +506,30 @@ Then $$y = 8$$ and $$z = 12 - 4 = 8$$.
 
 </details>
 
+**14.** Solve the system with three unknowns:
+
+$$\begin{aligned} x + 2y + z &= 4 && \text{(1)} \\ 3x - y + 2z &= 15 && \text{(2)} \\ 2x + 3y - z &= -3 && \text{(3)} \end{aligned}$$
+
+<details class="check" markdown="1">
+<summary>Solution</summary>
+
+**Plan.** Choose the unknown that is easiest to lose, and lose the same one twice. That is z, because it stands with +1 in (1) and with −1 in (3).
+
+**Work.** Add (1) and (3). Then add (2) and twice (3):
+
+$$\begin{aligned} 3x + 5y &= 1 && \text{(1) + (3)} \\ 7x + 5y &= 9 && \text{(2) + 2 × (3)} \end{aligned}$$
+
+Both lines are free of z, and all three equations have taken part. Subtract the first line from the second: $$4x = 8$$, so $$x = 2$$. Then $$5y = 1 - 6$$ gives $$y = -1$$, and (1) gives $$z = 4 - 2 + 2 = 4$$.
+
+**Check.** All three: $$2 - 2 + 4 = 4$$, then $$6 + 1 + 8 = 15$$, then $$4 - 3 - 4 = -3$$.
+
+**Answer:** $$x = 2$$, $$y = -1$$, $$z = 4$$
+
+</details>
+
 ## In a paper
 
-In 1805 the French mathematician Adrien-Marie Legendre published a method for a problem that every experimenter has: the measurements do not lie exactly on a line, so which line fits them best? His answer, the **method of least squares**, is still the most used method of fitting in science and in machine learning. For a line $$y = a + bx$$ through n measured points it leads to two equations, known as the *normal equations*. In today's notation:
+In 1805 the French mathematician Adrien-Marie Legendre published a method for a problem that every experimenter has: the measurements do not lie exactly on a line, so which line fits them best? His answer, the **method of least squares**, is still the most used method of fitting in science and in machine learning. It takes the vertical distance from each point to the line, squares it, adds up the squares, and chooses the line for which this total is as small as possible. For a line $$y = a + bx$$ through n measured points it leads to two equations, known as the *normal equations*. In today's notation:
 
 > $$\begin{aligned} n\,a + \Big(\sum x\Big)\,b &= \sum y \\ \Big(\sum x\Big)\,a + \Big(\sum x^2\Big)\,b &= \sum xy \end{aligned}$$
 >

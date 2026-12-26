@@ -26,7 +26,7 @@ That looks like an equation with a different sign in the middle, so solve it lik
         w > 10          ?
 ```
 
-"The balance is above 150 from week 10 onwards." That cannot be right. The money is going *down*. Check week 12: $$500 - 35 \times 12 = 80$$, which is not more than 150. Check week 2: $$500 - 70 = 430$$, which is, and week 2 is not "more than 10".
+"The balance is above 150 only after week 10." That cannot be right. The money is going *down*. Check week 12: $$500 - 35 \times 12 = 80$$, which is not more than 150. Check week 2: $$500 - 70 = 430$$, which is, and week 2 is not "more than 10".
 
 Every step would have been correct for an equation. One of them is not correct here, and the method broke without any warning. Only the check against the story showed it.
 
@@ -51,7 +51,7 @@ An equation like $$3x + 2 = 11$$ has one solution, a single point on the number 
 
 {% include figure.html name="inequalities-rays" caption="A hollow circle means that the end point is not a solution. A filled circle means that it is." %}
 
-Whether the end point belongs matters more than it looks. "Fewer than 10 items" and "at most 10 items" differ by one customer at the till, and by one in every loop a programmer writes.
+Whether the end point belongs matters more than it looks. "Fewer than 10 items" and "at most 10 items" differ by one item at the till, and by one in every loop a programmer writes.
 
 ### Step 2: Adding and subtracting keep the order
 
@@ -95,7 +95,7 @@ $$L < 99 \quad\text{or}\quad L > 101$$
 
 {% include figure.html name="inequalities-and-or" caption="'And' keeps the numbers where both conditions hold. 'Or' keeps the numbers where at least one does." %}
 
-A chain can be solved in one go, doing each move to all **three** parts:
+A chain is two inequalities that share their middle. As long as the unknown stands only in the middle, both can be solved in one go, doing each move to all **three** parts:
 
 $$\begin{aligned} -3 &\le 2x + 1 < 7 && \\ -4 &\le 2x < 6 && \text{subtract 1 from all three parts} \\ -2 &\le x < 3 && \text{divide all three parts by 2} \end{aligned}$$
 
@@ -157,16 +157,18 @@ So the flip is not a rule that somebody decided on. It is what the sign of a pro
 
 $$\lvert x \rvert = \begin{cases} x & \text{if } x \ge 0 \\ -x & \text{if } x < 0 \end{cases}$$
 
-The second line confuses people: "how can $$-x$$ be positive?" When x is negative, $$-x$$ is its opposite, and the opposite of a negative number is positive. For $$x = -3$$: $$-x = 3$$.
+The brace means: look at the conditions on the right, find the one that is true for your x, and use that line only. The second line confuses people: "how can $$-x$$ be positive?" When x is negative, $$-x$$ is its opposite, and the opposite of a negative number is positive. For $$x = -3$$: $$-x = 3$$.
 
 **The triangle inequality.** One more fact about distances, used in nearly every proof about errors and limits later in this track:
 
 $$\lvert a + b \rvert \le \lvert a \rvert + \lvert b \rvert$$
 
-If a and b have the same sign, the two sides are equal: $$\lvert 3 + 5 \rvert = 8 = 3 + 5$$. If they have opposite signs, they partly cancel, and the left side is smaller: $$\lvert 3 + (-5) \rvert = 2$$, but $$3 + 5 = 8$$. In words: errors can cancel, but they can never add up to more than the sum of their sizes.
+If a and b have the same sign, or one of them is 0, the two sides are equal: $$\lvert 3 + 5 \rvert = 8 = 3 + 5$$. If they have opposite signs, they cancel in part or completely, and the left side is smaller: $$\lvert 3 + (-5) \rvert = 2$$, but $$3 + 5 = 8$$. In words: errors can cancel, but they can never add up to more than the sum of their sizes.
 
 <div class="callout callout-tip" markdown="1">
 **The check for an inequality has three parts.** Test the **end point** in the original (the two sides should be equal there). Test **one number inside** your solution (it should make the original true). Test **one number outside** (it should make it false). A forgotten flip fails the second and third test at once.
+
+If the number line falls into more than two stretches, as with an absolute value or with a letter in a denominator, test one number in **every** stretch. In Example 3 the wrong answer x > 2 passes with x = 1 and fails with x = −1.
 </div>
 
 ## Worked by hand
@@ -255,7 +257,7 @@ The obvious route found only Case 1. It was not wrong in what it did. It was wro
 - **Not flipping when dividing by a negative.** $$-2x < 6$$ gives $$x > -3$$, not $$x < -3$$. *How to notice:* test x = 0. It satisfies the original ($$0 < 6$$), so it must be in the answer.
 - **Flipping when there is no reason to.** The sign turns only when you multiply or divide **both sides by a negative number**. A negative number on the other side is no reason: $$2x > -6$$ gives $$x > -3$$. Subtracting is no reason either.
 - **"$$\lvert x - 3 \rvert < 5$$ means $$x - 3 < 5$$."** That forgets the other side: x = −100 would pass. Within 5 of 3 means $$-5 < x - 3 < 5$$.
-- **"$$\lvert a + b \rvert = \lvert a \rvert + \lvert b \rvert$$."** Only when a and b have the same sign. $$\lvert 3 + (-5) \rvert = 2$$.
+- **"$$\lvert a + b \rvert = \lvert a \rvert + \lvert b \rvert$$."** Only when a and b have the same sign, or one of them is 0. $$\lvert 3 + (-5) \rvert = 2$$.
 - **"$$\lvert {-x} \rvert = x$$" or "$$\lvert x \rvert = x$$".** Both fail for negative x. $$\lvert x \rvert$$ is x or −x, whichever is not negative.
 - **Writing an "or" as a chain.** "$$x < -1$$ or $$x > 3$$" is not "$$-1 > x > 3$$". The chain claims $$-1 > 3$$.
 - **Multiplying both sides by a letter.** See Example 3. If its sign is unknown, split into cases.
@@ -263,7 +265,7 @@ The obvious route found only Case 1. It was not wrong in what it did. It was wro
 
 ## Your turn
 
-Close each one with the three tests: the end point, a number inside, a number outside.
+Close each one with the tests: every end point, and one number in every stretch between and beyond them.
 
 ### Warm-up
 
@@ -327,7 +329,7 @@ Each pair of bars first, as if it were a bracket: $$\lvert {-7} \rvert = 7$$, $$
 
 $$7 + 5 - 2 \times 4 = 12 - 8 = 4$$
 
-**Check.** The slip to avoid is $$\lvert 3 - 8 \rvert = \lvert 3 \rvert - \lvert 8 \rvert = -5$$. Bars do not spread over a subtraction, and an absolute value can never come out negative.
+**Check.** With distances: −7 is 7 from zero, 3 and 8 are 5 apart, and 2 × 4 = 8. So $$7 + 5 - 8 = 4$$. The slip to avoid is $$\lvert 3 - 8 \rvert = \lvert 3 \rvert - \lvert 8 \rvert = -5$$. Bars do not spread over a subtraction, and an absolute value can never come out negative.
 
 **Answer:** 4
 

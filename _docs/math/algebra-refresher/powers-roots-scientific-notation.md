@@ -56,7 +56,7 @@ One more that you will use constantly: $$(2 \times 5)^3$$ is three 2s and three 
 Now two things that the counting does **not** give you. Try them with numbers before you believe any rule.
 
 - A power does not spread over a sum. $$(2 + 3)^2 = 25$$, but $$2^2 + 3^2 = 13$$.
-- Different bases do not combine. $$2^3 \times 3^2 = 72$$, and there is no shorter way to write it with one exponent.
+- Different bases with different exponents do not combine. $$2^3 \times 3^2 = 72$$, and there is no shorter way to write it with one exponent. (With equal exponents they do, by the rule above. And $$2^3 \times 4^2$$ does, because 4 is itself a power of 2.)
 
 ### Step 3: Zero and negative exponents are forced
 
@@ -86,7 +86,9 @@ A square of area 9 has side 3, so the **square root** of 9 is 3, written $$\sqrt
 
 One point trips people for years, so settle it now. Both 3 and −3 give 9 when squared. But the symbol $$\sqrt{9}$$ means one number only: the one that is not negative. So $$\sqrt{9} = 3$$, while the equation $$x^2 = 9$$ has two solutions, $$x = 3$$ and $$x = -3$$. The symbol is a single answer. The equation is a question with two answers.
 
-Roots spread over products, like powers: $$\sqrt{4 \times 9} = \sqrt{4} \times \sqrt{9} = 6$$. And like powers they do **not** spread over sums: $$\sqrt{9 + 16} = \sqrt{25} = 5$$, while $$\sqrt{9} + \sqrt{16} = 7$$.
+Roots spread over products, like powers: $$\sqrt{4 \times 9} = \sqrt{4} \times \sqrt{9} = 6$$. That also helps when only one factor is a square: $$\sqrt{12} = \sqrt{4 \times 3} = \sqrt{4} \times \sqrt{3} = 2\sqrt{3}$$, where $$2\sqrt{3}$$ is short for $$2 \times \sqrt{3}$$. This is what **simplifying a root** means: take out every square, until the number under the root is as small as it can be.
+
+And like powers, roots do **not** spread over sums: $$\sqrt{9 + 16} = \sqrt{25} = 5$$, while $$\sqrt{9} + \sqrt{16} = 7$$.
 
 ### Step 5: Fractional exponents are forced too
 
@@ -94,7 +96,7 @@ What could $$9^{1/2}$$ mean? "Half a factor of 9" is nonsense. Use the same meth
 
 $$\left(9^{1/2}\right)^2 = 9^{\frac{1}{2} \times 2} = 9^1 = 9$$
 
-So $$9^{1/2}$$ is a number whose square is 9. That is the square root: $$9^{1/2} = \sqrt{9} = 3$$. In the same way $$8^{1/3} = \sqrt[3]{8} = 2$$.
+So $$9^{1/2}$$ is a number whose square is 9, and that leaves 3 and −3. The same rule decides: $$9^{1/2} = \left(9^{1/4}\right)^2$$ is itself a square, and a square is never negative. So it is the square root: $$9^{1/2} = \sqrt{9} = 3$$. In the same way $$8^{1/3} = \sqrt[3]{8} = 2$$.
 
 Any fraction works. The bottom of the exponent is a root, and the top is a power, in whichever order is easier:
 
@@ -102,17 +104,19 @@ $$8^{2/3} = \left(8^{1/3}\right)^2 = 2^2 = 4$$
 
 Taking the root first keeps the numbers small. The other order gives the same result with more work: $$8^2 = 64$$, and the cube root of 64 is 4.
 
-A root is therefore not a new operation with its own rules. It is a power with a fractional exponent, and every rule of Step 2 applies to it unchanged.
+A root is therefore not a new operation with its own rules. It is a power with a fractional exponent, and for a base that is not negative, every rule of Step 2 applies to it unchanged.
 
 ### Step 6: Powers of ten make any number readable
 
 Our way of writing numbers is built on powers of ten, so they are the easiest powers of all: $$10^3$$ is a 1 with three zeros, and $$10^{-3} = 0.001$$, where the 1 sits in the third place after the point.
 
-**Scientific notation** writes every number as a number between 1 and 10, times a power of ten.
+**Scientific notation** writes a number as a front number that is at least 1 and less than 10, times a power of ten.
 
-$$439{,}804{,}651{,}110.4 = 4.4 \times 10^{11} \qquad 0.000\,045\,3 = 4.53 \times 10^{-5}$$
+$$439{,}804{,}651{,}110.4 \approx 4.4 \times 10^{11} \qquad 0.000\,72 = 7.2 \times 10^{-4}$$
 
-The exponent says how many places the point was moved: to the left for a large number, to the right for a small one. Now the size is visible at once. The exponent is the **order of magnitude**, and it is the first thing a scientist reads.
+The first one is also rounded, which is why it has the sign ≈. The notation itself loses nothing: you decide how many digits of the front number you keep.
+
+The exponent says how many places the point was moved: to the left for a large number, to the right for a small one. Moving the point one place to the left divides by 10, and one factor of 10 behind it makes that good again. That is all the exponent does. Now the size is visible at once. The exponent is the **order of magnitude**, and it is the first thing a scientist reads.
 
 {% include figure.html name="powers-of-ten" caption="Lengths in metres. Each tick is ten times the one before it, so equal steps on this line are equal factors, not equal amounts." %}
 
@@ -133,7 +137,7 @@ Here are the rules for any base a and b and whole-number exponents m and n, each
 | Rule | Why |
 | --- | --- |
 | $$a^m \times a^n = a^{m+n}$$ | m factors, then n more |
-| $$\dfrac{a^m}{a^n} = a^{m-n}$$ | n of the m factors cancel |
+| $$\dfrac{a^m}{a^n} = a^{m-n}$$ | n of the m factors cancel (a not 0, and m at least n; the other case is "Negative" below) |
 | $$(a^m)^n = a^{mn}$$ | n groups of m factors |
 | $$(ab)^n = a^n b^n$$ | n factors of a and n of b, reordered |
 | $$\left(\dfrac{a}{b}\right)^n = \dfrac{a^n}{b^n}$$ | the same, for a fraction |
@@ -146,14 +150,15 @@ The other meanings are not extra definitions. They are the only values that keep
 
 **Fractional.** $$\left(a^{1/n}\right)^n = a^{\frac{1}{n} \times n} = a^1 = a$$. So $$a^{1/n}$$ is a number whose nth power is a, the nth root: $$a^{1/n} = \sqrt[n]{a}$$. Then $$a^{m/n} = \left(\sqrt[n]{a}\right)^m$$.
 
-**Where the rules stop.** For a positive base, all of this works for every exponent. For other bases there are three fences, and it is better to know where they stand than to walk into them.
+**Where the rules stop.** For a positive base, all of this works for every exponent. For other bases there are three fences, and a fourth one stands in front of every base. It is better to know where they are than to walk into them.
 
 - **Base 0 with a negative exponent.** $$0^{-1}$$ would be $$\frac{1}{0}$$. There is no such number.
 - **Negative base with an even root.** No real number squared gives −4, so $$(-4)^{1/2}$$ has no value among the real numbers. (It is the reason for [complex numbers](/math/), far ahead.) Odd roots are fine: $$(-8)^{1/3} = -2$$.
+- **Negative base, power of a power.** $$\left((-3)^2\right)^{1/2} = \sqrt{9} = 3$$, but multiplying the exponents gives $$(-3)^1 = -3$$. With a negative base, multiply exponents only when both are whole numbers.
 - **Sums.** No rule turns $$(a + b)^n$$ or $$\sqrt{a + b}$$ into separate pieces. What $$(a + b)^2$$ really is comes in the [next lesson](/math/algebra-refresher/expressions/).
 
 <div class="callout callout-tip" markdown="1">
-**Rebuild, do not memorise.** Unsure whether exponents add or multiply? Write out a small case: $$2^2 \times 2^3$$ is five 2s. Unsure what a strange exponent means? Ask what value keeps the rules true. Unsure about any simplification? Put a number in for each letter on both sides. Use 2 or 3, never 0 or 1, because 0 and 1 hide mistakes: $$1^5 = 1^7$$.
+**Rebuild, do not memorise.** Unsure whether exponents add or multiply? Write out a small case: $$2^2 \times 2^3$$ is five 2s. Unsure what a strange exponent means? Ask what value keeps the rules true. Unsure about any simplification? Put a number in for each letter on both sides. Use 3 or 5, not 0 or 1, because 0 and 1 hide mistakes: $$1^5 = 1^7$$. Even 2 hides one now and then, because $$2^2$$, 2 × 2 and 2 + 2 are all 4.
 </div>
 
 ## Worked by hand
@@ -208,7 +213,7 @@ You buy a drive labelled "2 TB". Your computer reports its size as 1.82 TB. Is s
 
 Nothing here tells you which rule to use, and the two numbers seem to contradict each other. Here is the plan. Try it before you open the solution.
 
-**Plan.** When two honest numbers disagree, look for a word that the two sides define differently. Here the word is "TB". The maker counts in powers of ten. The computer counts in powers of two.
+**Plan.** When two honest numbers disagree, look for a word that the two sides define differently. Here the word is "TB". The maker counts in powers of ten: 1 TB is $$10^{12}$$ bytes. This computer counts in powers of two: its 1 TB is $$2^{40}$$ bytes. How many of the second kind are in $$2 \times 10^{12}$$ bytes?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -229,8 +234,8 @@ $$\frac{2 \times 10^{12}}{1.0995 \times 10^{12}} = \frac{2}{1.0995} \approx 1.81
 
 ## What people get wrong
 
-- **"$$(a + b)^2 = a^2 + b^2$$."** Powers spread over products, not sums. *How to notice:* put in a = 1 and b = 1. The left side is 4 and the right side is 2.
-- **"$$-3^2 = 9$$."** The power is taken first, then the minus sign: $$-3^2 = -(3^2) = -9$$. If you mean "minus three, squared", write the bracket: $$(-3)^2 = 9$$. Calculators and programming languages follow the same order, and it is a classic source of sign errors.
+- **"$$(a + b)^2 = a^2 + b^2$$."** Powers spread over products, not sums. *How to notice:* put in a = 2 and b = 3. The left side is 25 and the right side is 13.
+- **"$$-3^2 = 9$$."** The power is taken first, then the minus sign: $$-3^2 = -(3^2) = -9$$. If you mean "minus three, squared", write the bracket: $$(-3)^2 = 9$$. Most calculators and programming languages follow the same order. Spreadsheets do not: there `=-3^2` gives 9. So write the bracket whenever a minus sign and a power meet.
 - **"$$2^3 = 6$$."** The exponent counts factors. It is not a factor itself. $$2^3 = 2 \times 2 \times 2 = 8$$.
 - **"$$a^0 = 0$$" and "a negative exponent gives a negative number".** $$a^0 = 1$$ and $$2^{-3} = \frac{1}{8}$$. *How to notice:* walk down the ladder of Step 3.
 - **"$$\sqrt{x^2} = x$$."** Only when x is not negative. $$\sqrt{(-3)^2} = \sqrt{9} = 3$$, not −3. The root symbol never gives a negative number.
@@ -353,7 +358,7 @@ Exactly: $$2^{10} = 1{,}024$$, $$2^{20} = 1{,}048{,}576$$, and times 16 is 16,77
 
 **Work.** Bits: $$3.1 \times 10^9 \times 2 = 6.2 \times 10^9$$. Bytes: divide by 8, giving $$0.775 \times 10^9 = 7.75 \times 10^8$$. Megabytes: divide by $$10^6$$, giving $$7.75 \times 10^2$$.
 
-**Check.** Each base pair takes a quarter of a byte, and a quarter of 3.1 billion is 775 million bytes. It fits on one old CD.
+**Check.** Each base pair takes a quarter of a byte, and a quarter of 3.1 billion is 775 million bytes. That is a little more than one old CD holds (about 700 MB), so a genome needs two of them.
 
 **Answer:** about 775 MB
 
@@ -395,7 +400,7 @@ $$\frac{1.5 \times 10^{-2}}{7.5 \times 10^{-6}} = 0.2 \times 10^{-2-(-6)} = 0.2 
 
 </details>
 
-**10.** Light travels $$3.00 \times 10^8$$ m per second, and a year has about $$3.15 \times 10^7$$ seconds. (a) How many metres is a light-year? (b) The nearest star is about $$4.0 \times 10^{16}$$ m away. How many light-years is that?
+**10.** Light travels $$3.00 \times 10^8$$ m per second, and a year has about $$3.15 \times 10^7$$ seconds. (a) How many metres is a light-year? (b) The nearest star after the Sun is about $$4.0 \times 10^{16}$$ m away. How many light-years is that?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -429,7 +434,7 @@ $$(2x^3)^2 \times x^{-2} = 4x^6 \times x^{-2} = 4x^4$$
 
 **Testing.** With x = 1 the original is $$2^2 \times 1 = 4$$ and the claim is 2. The mistake is caught. With x = 2 the original is $$16^2 \times \frac{1}{4} = 64$$ and the claim is $$2 \times 16 = 32$$. Caught again.
 
-Here both tests work. But x = 1 can never catch a wrong *exponent*, because every power of 1 is 1: the false claim "$$4x^5$$" passes the test with x = 1 (it gives 4) and fails with x = 2 (it gives 128, not 64). So test with 2 or 3.
+Here both tests work. But x = 1 can never catch a wrong *exponent*, because every power of 1 is 1: the false claim "$$4x^5$$" passes the test with x = 1 (it gives 4) and fails with x = 2 (it gives 128, not 64). So test with 3 or 5. Even 2 can be fooled: the false claim "$$2x^5$$" also gives 64 at x = 2, and x = 3 exposes it (486, not 324).
 
 **Answer:** $$4x^4$$
 

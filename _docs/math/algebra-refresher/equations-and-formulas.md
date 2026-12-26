@@ -92,7 +92,7 @@ The x has gone, and what is left is false. No mistake was made. The equation ask
 
 Now solve $$2(x + 1) = 2x + 2$$. The same steps end in $$2 = 2$$: true, and no x in sight. This time **every** number is a solution. It was an identity all along.
 
-So a linear equation ends in one of three ways:
+An equation is **linear** when its letter occurs only on its own or multiplied by numbers: no $$x^2$$, no $$\frac{1}{x}$$, no $$\sqrt{x}$$. A linear equation ends in one of three ways:
 
 | It ends in | Meaning | Example |
 | --- | --- | --- |
@@ -149,7 +149,9 @@ $$(a - c)\,x = d - b$$
 These are the three endings of Step 5, and there are no others.
 
 <div class="callout callout-tip" markdown="1">
-**The check that never fails.** Put your solution into the **original** equation, not into one of your own lines. If one of your lines is wrong, checking against a later line will happily confirm the wrong answer. For a problem in words, go one step further back and put the answer into the story.
+**The check that catches almost everything.** Put your solution into the **original** equation, not into one of your own lines. If one of your lines is wrong, checking against a later line will happily confirm the wrong answer. For a problem in words, go one step further back and put the answer into the story.
+
+One thing it cannot do. It tests the solutions that you found, and it is silent about one that you lost. In $$x^2 = 3x$$ the number 3 passes, and 0 is missing. Only the question of Step 7 finds that.
 </div>
 
 ## Worked by hand
@@ -240,7 +242,7 @@ False, for every t. There is no solution, and that *is* the answer: the second c
 - **A move applied to one term only.** From $$\frac{x}{2} + 3 = 7$$ to $$x + 3 = 14$$: the left side was doubled only in its first term. Doubling a side doubles *everything* on it: $$x + 6 = 14$$. *How to notice:* the check. $$x = 11$$ gives 8.5, not 7.
 - **"Take it to the other side and change the sign", used on a product.** From $$3x = 12$$ to $$x = 12 - 3$$. "Moving across" is a nickname for "do the opposite to both sides", and the opposite of multiplying is dividing.
 - **Undoing in the wrong order.** From $$3x + 12 = 45$$ to $$x + 12 = 15$$. That divided one term by 3 and not the other. Either subtract 12 first, or divide *every* term by 3: $$x + 4 = 15$$.
-- **Dividing by the unknown.** From $$x^2 = 3x$$ to $$x = 3$$, losing $$x = 0$$.
+- **Dividing by the unknown.** From $$x^2 = 3x$$ to $$x = 3$$, losing $$x = 0$$. *How to notice:* not by the check, since 3 passes it. Look for the moment at which you divided by a letter, and try zero for it.
 - **Reading "0 = 0" as "x = 0", or "2 = 5" as a slip.** $$0 = 0$$ means every number works. $$2 = 5$$ means none does. $$x = 0$$ is a third thing: one solution, which happens to be zero.
 - **Checking against your own second line.** The check belongs in the original equation, and for a word problem in the story.
 - **Stopping at the number.** "t = 2" is not an answer to "when and where?". The last move is to answer the question that was asked, with units.
@@ -319,7 +321,7 @@ Expand the left side each time: $$4x - 8$$.
 
 </details>
 
-**5.** Solve each formula for the letter named. (a) $$v = u + at$$, for t.   (b) $$A = \tfrac{1}{2}(a + b)h$$, for b.   (c) $$E = \tfrac{1}{2}mv^2$$, for m.
+**5.** Solve each formula for the letter named. (a) $$v = u + at$$, for t (the speed v after speeding up from u at the rate a for a time t).   (b) $$A = \tfrac{1}{2}(a + b)h$$, for b (the area of a four-sided figure with two parallel sides a and b, a distance h apart).   (c) $$E = \tfrac{1}{2}mv^2$$, for m (the energy of a mass m that moves at the speed v).
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -329,6 +331,8 @@ Expand the left side each time: $$4x - 8$$.
 **(b)** Multiply by 2 and divide by h: $$\dfrac{2A}{h} = a + b$$. Subtract a: $$b = \dfrac{2A}{h} - a$$.
 
 **(c)** Multiply by 2 and divide by $$v^2$$: $$m = \dfrac{2E}{v^2}$$.
+
+Each of the three divides by a letter, so ask the question of Step 7. (a) needs a ≠ 0: at a steady speed, no time can be read off the speed. (b) needs h ≠ 0. (c) needs v ≠ 0, because something that stands still has E = 0 whatever its mass is.
 
 **Check.** Make up numbers and go round the circle. For (b): a = 3, b = 5, h = 4 give $$A = \frac{1}{2} \times 8 \times 4 = 16$$, and the rearranged formula gives $$b = \frac{32}{4} - 3 = 5$$.
 
@@ -473,11 +477,11 @@ The letter we want appears twice, so the chain of Step 3 cannot simply be walked
 
 $$\begin{aligned} y(x + 2) &= x - 3 && \text{multiply both sides by } x + 2 \\ xy + 2y &= x - 3 && \text{expand} \\ xy - x &= -3 - 2y && \text{x terms left, the rest right} \\ x(y - 1) &= -(2y + 3) && \text{factor out } x \\ x &= \frac{2y + 3}{1 - y} && \text{divide by } y - 1 \text{, and tidy the signs} \end{aligned}$$
 
-The last step divides by $$y - 1$$, so it is only allowed when $$y \neq 1$$. And $$y = 1$$ really is impossible: it would need $$x - 3 = x + 2$$, which is $$-3 = 2$$. No x gives $$y = 1$$.
+(Tidying: multiply the top and the bottom of $$\frac{-(2y + 3)}{y - 1}$$ by −1, and it is $$\frac{2y + 3}{1 - y}$$.) The last step divides by $$y - 1$$, so it is only allowed when $$y \neq 1$$. And $$y = 1$$ really is impossible: it would need $$x - 3 = x + 2$$, which is $$-3 = 2$$. No x gives $$y = 1$$.
 
 **Check.** Take x = 1. The original gives $$y = \frac{-2}{3}$$. The result gives $$x = \dfrac{-\frac{4}{3} + 3}{1 + \frac{2}{3}} = \dfrac{5/3}{5/3} = 1$$. Round trip complete.
 
-(The first move multiplied by $$x + 2$$, which is zero when $$x = -2$$. But the original formula has no value there at all, so nothing was lost.)
+(The first move multiplied by $$x + 2$$, which is zero when $$x = -2$$. Multiplying by zero can let in a false solution, so look what happened there: for $$x = -2$$ the new line reads $$y \times 0 = -5$$, which is false. So −2 was not let in.)
 
 **Answer:** $$x = \dfrac{2y + 3}{1 - y}$$, and y can never be 1
 
@@ -501,7 +505,7 @@ Now treat it as a formula and solve it for whatever you want to know. Physicists
 
 $$\nu_0 = \frac{W}{h} = \frac{2.28}{4.14 \times 10^{-15}} \approx 5.5 \times 10^{14} \text{ per second}$$
 
-That is green light. For red light, with a lower frequency, the equation gives a *negative* leftover energy, which no electron can have: the "no solution" of Step 5, in a laboratory. Red light frees no electrons from sodium however bright the lamp is, and that was exactly the fact that the older theory of light could not explain. Eleven years later Robert Millikan measured V for several frequencies, solved the same equation for h, and confirmed Planck's value.
+That is green light. For red light, with a lower frequency, the equation gives a *negative* leftover energy, which no electron can have. Note the difference from Step 5: there the equation itself had no solution. Here it has one, and the world refuses it. You have to look out for both. Red light frees no electrons from sodium however bright the lamp is, and that was exactly the fact that the older theory of light could not explain. Eleven years later Robert Millikan measured V for several frequencies, solved the same equation for h, and confirmed Planck's value.
 
 ## In code
 
@@ -531,4 +535,4 @@ if __name__ == "__main__":
     main()
 ```
 
-It prints `x = 400`, `x = 3`, `no solution`, `every number` and `x = 2`. The function is the box "Every linear equation at once" from above, and nothing more. Bring problems 1, 2 and 4 into the form $$ax + b = cx + d$$ by hand and let it confirm your answers. The bringing-into-form is the part that takes skill.
+It prints `x = 400`, `x = 3`, `no solution`, `every number` and `x = 2`. The function is the paragraph "Every linear equation at once" from above, and nothing more. Bring problems 1, 2 and 4 into the form $$ax + b = cx + d$$ by hand and let it confirm your answers. The bringing-into-form is the part that takes skill.

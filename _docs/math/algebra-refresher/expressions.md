@@ -72,7 +72,7 @@ Signs travel with their terms. Three cases cover everything:
 
 $$\begin{aligned} 2(x - 3) &= 2x - 6 \\ -2(x - 3) &= -2x + 6 \\ 5 - (x - 3) &= 5 - x + 3 = 8 - x \end{aligned}$$
 
-In the second, −2 times −3 is +6. In the third, a minus sign in front of a bracket is a factor of −1, and it flips the sign of every term inside. Forgetting to flip the *second* term is the most frequent sign error there is.
+In the second, −2 times −3 is +6 (the reason comes below, under "Where the rules come from"). In the third, a minus sign in front of a bracket is a factor of −1, and it flips the sign of every term inside. Forgetting to flip the *second* term is the most frequent sign error there is.
 
 ### Step 4: Two brackets, and the garden
 
@@ -119,19 +119,19 @@ Expanding turns a product into a sum. **Factoring** turns a sum back into a prod
 
 $$6x^2 + 9x = 3x(2x + 3)$$
 
-**Then look for a pattern.** $$x^2 - 49$$ is a square minus a square, the third pattern: $$(x - 7)(x + 7)$$. And $$x^2 + 6x + 9$$ is the first pattern with b = 3: $$(x + 3)^2$$.
+**Then look for a pattern.** $$x^2 - 64$$ is a square minus a square, the third pattern: $$(x - 8)(x + 8)$$. And $$x^2 + 6x + 9$$ is the first pattern with b = 3: $$(x + 3)^2$$.
 
 **For x² + (some number)x + (some number), look for two numbers.** Expand $$(x + p)(x + q)$$ and see what comes out:
 
 $$(x + p)(x + q) = x^2 + (p + q)x + pq$$
 
-The number in front of x is the **sum** of p and q, and the constant is their **product**. So to factor $$x^2 + 7x + 12$$, look for two numbers that multiply to 12 and add to 7. Try the pairs that multiply to 12: 1 and 12, 2 and 6, 3 and 4. The last pair adds to 7.
+The number in front of x is the **sum** of p and q, and the constant is their **product**. So to factor $$x^2 + 8x + 15$$, look for two numbers that multiply to 15 and add to 8. Try the pairs that multiply to 15: 1 and 15, 3 and 5. The last pair adds to 8.
 
-$$x^2 + 7x + 12 = (x + 3)(x + 4)$$
+$$x^2 + 8x + 15 = (x + 3)(x + 5)$$
 
 Why bother? Because a product shows things that a sum hides. You can see at once when a product is zero (one of its factors must be, which solves equations in [Quadratics](/math/algebra-refresher/quadratics/)). You can see what cancels in a fraction. And you can see what a formula *does*, as the paper at the end of this page will show.
 
-Not everything factors. $$x^2 + 9$$ has no two real numbers behind it: they would have to multiply to 9 and add to 0. A sum of two squares stays a sum.
+Not everything factors. $$x^2 + 9$$ has no two real numbers behind it. They would have to add to 0, so they would be opposites, like 3 and −3, and opposites have a negative product, never 9. So x² plus a positive number stays a sum.
 
 ## Where the rules come from
 
@@ -149,13 +149,13 @@ Subtracting is adding the opposite, and dividing is multiplying by the reciproca
 
 $$(a + b)(c + d) = (a + b)c + (a + b)d = ac + bc + ad + bd$$
 
-**The three patterns** are this with $$c = a$$ and $$d = \pm b$$. For the third: $$(a + b)(a - b) = a^2 - ab + ba - b^2 = a^2 - b^2$$.
+**The three patterns** are this with $$c = a$$. Taking $$d = b$$ gives the first, and $$d = -b$$ gives the third. The second is the first with −b in place of b. For the third: $$(a + b)(a - b) = a^2 - ab + ba - b^2 = a^2 - b^2$$.
 
 **Why minus times minus is plus.** It is not a convention. It is forced by the distributive law. Start from something that is certainly zero and distribute:
 
 $$\begin{aligned} 0 &= (-1) \times 0 \\ &= (-1) \times \big(1 + (-1)\big) \\ &= (-1)(1) + (-1)(-1) \\ &= -1 + (-1)(-1) \end{aligned}$$
 
-So $$(-1)(-1)$$ is the number that gives 0 when added to −1. That number is 1. If minus times minus were anything else, the distributive law would fail for negative numbers, and the garden picture would give wrong areas.
+So $$(-1)(-1)$$ is the number that gives 0 when added to −1. That number is 1. Every other case follows by regrouping: $$(-2)(-3) = (-1)(-1) \times 2 \times 3 = 6$$. If minus times minus were anything else, the distributive law would fail for negative numbers, and the garden picture would give wrong areas.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Forgotten what $$(a + b)^2$$ is? Draw the garden: a square, two strips, a corner. Unsure about a sign? Distribute slowly, one product at a time, and count that you have as many products as you should. Unsure about the result? Put a number in on both sides. This check is so cheap and so strong that there is no reason ever to hand in an unchecked simplification.
@@ -254,17 +254,17 @@ The factored form says the same thing in another way: $$100w + 4w^2 = 4w(25 + w)
 
 ## What people get wrong
 
-- **"$$(a + b)^2 = a^2 + b^2$$."** That is the corner without the two strips. *How to notice:* a = 1, b = 1 gives 4 on the left and 2 on the right.
+- **"$$(a + b)^2 = a^2 + b^2$$."** That is the corner without the two strips. *How to notice:* a = 2, b = 3 gives 25 on the left and 13 on the right.
 - **"$$-(x - 3) = -x - 3$$."** The minus sign must reach every term: $$-x + 3$$. *How to notice:* put in x = 0. The left side is 3.
 - **"$$2(x + 3) = 2x + 3$$."** The factor goes to every term: $$2x + 6$$.
 - **"$$x + x = x^2$$" or "$$3x \times 2x = 6x$$".** Adding counts: $$x + x = 2x$$. Multiplying multiplies everything: $$3x \times 2x = 6x^2$$. *How to notice:* x = 10.
 - **"$$3x + 2x^2 = 5x^3$$."** Unlike terms cannot be collected at all, and collecting never changes an exponent.
 - **"In $$\frac{x + 3}{3}$$ the 3s cancel, leaving x."** Only *factors* cancel, never terms. $$\frac{x + 3}{3} = \frac{x}{3} + 1$$. *How to notice:* x = 3 gives 2, not 3. [Algebraic Fractions and Roots](/math/algebra-refresher/algebraic-fractions-and-roots/) deals with this properly.
-- **"Every expression can be factored."** $$x^2 + 9$$ cannot, with real numbers. If no pair of numbers has the right product and sum, stop looking.
+- **"Every expression can be factored."** $$x^2 + 9$$ cannot, with real numbers. If no pair of whole numbers has the right product and sum, stop looking. There may still be a pair with fractions or roots in it, as in $$x^2 - 2 = (x - \sqrt{2})(x + \sqrt{2})$$. [Quadratics](/math/algebra-refresher/quadratics/) gives a test that decides it.
 
 ## Your turn
 
-Check every result by putting a number in on both sides. Use 2 or 3, not 0 or 1.
+Check every result by putting a number in on both sides. Use 3 or 5. The numbers 0, 1 and 2 let too many mistakes through: for x = 2 even the false $$x + x = x^2$$ comes out true.
 
 ### Warm-up
 
@@ -279,7 +279,7 @@ $$3(-2)^2 - 2(-2) + 1 = 3 \times 4 + 4 + 1 = 17$$
 
 The square of −2 is +4, and −2 times −2 is +4.
 
-**Check.** The usual wrong answers are 9 (from $$-2 \times -2 = -4$$ in the middle term) and −7 (from $$(-2)^2 = -4$$). Each of them needs a sign rule that you know to be false.
+**Check.** By another route: $$3x^2 - 2x + 1 = x(3x - 2) + 1$$, and $$-2 \times (-8) + 1 = 17$$. The usual wrong answers are 9 (from $$-2 \times -2 = -4$$ in the middle term) and −7 (from $$(-2)^2 = -4$$). Each of them needs a sign rule that you know to be false.
 
 **Answer:** 17
 
@@ -387,7 +387,7 @@ $$V = 2(s - 4)^2 = 2(s^2 - 8s + 16) = 2s^2 - 16s + 32$$
 
 For s = 10: the base is 6 by 6 and the height 2, so $$V = 72$$.
 
-**Check.** The expanded form at s = 10: $$200 - 160 + 32 = 72$$. An extreme case: at s = 4 the cuts meet, nothing is left of the base, and the expression gives $$32 - 64 + 32 = 0$$.
+**Check.** The expanded form at s = 10: $$200 - 160 + 32 = 72$$. An extreme case: at s = 4 the cuts meet, nothing is left of the base, and the expression gives $$32 - 64 + 32 = 0$$. Below 4 it still gives a number, 8 for s = 2, but there is no such box. An expression does not know when it has stopped making sense. You have to.
 
 **Answer:** $$V = 2(s - 4)^2 = 2s^2 - 16s + 32$$, which is 72 cm³ for s = 10
 
@@ -480,7 +480,7 @@ $$(x^2 + 8x + 16) - (x^2 - 8x + 16) = x^2 + 8x + 16 - x^2 + 8x - 16 = 16x$$
 
 $$8 \times 2x = 16x$$
 
-**Check.** With x = 1: $$25 - 9 = 16$$. The claimed 32 fails.
+**Check.** With x = 3: $$49 - 1 = 48 = 16 \times 3$$. The claimed 32 fails. With x = 2 it would have passed, because $$36 - 4 = 32$$. One unlucky test number is enough to hide a mistake, so choose 3 or 5, or test twice.
 
 **Answer:** $$16x$$
 
@@ -523,15 +523,15 @@ Most neural networks today are trained with a method called Adam. The heart of t
 >
 > Kingma and Ba, *Adam: A Method for Stochastic Optimization*, 2014, Algorithm 1
 
-Read it as a recipe. $$g_t$$ is a fresh measurement at step t, and a noisy one. $$m_{t-1}$$ is the running value from the step before, and $$m_t$$ is the new running value. $$\beta_1$$ is a fixed number, and the paper suggests 0.9. So the line says: the new value is 0.9 times the old value plus 0.1 times the new measurement. The two coefficients, $$\beta_1$$ and $$1 - \beta_1$$, add up to 1, which makes this a weighted average.
+Read it as a recipe. The small letters below are labels, not factors: $$g_t$$ is one number, the g that belongs to step t, and $$m_{t-1}$$ is the m of the step before. $$g_t$$ is a fresh measurement at step t, and a noisy one. $$m_{t-1}$$ is the running value from the step before, and $$m_t$$ is the new running value. $$\beta_1$$ is a fixed number, and the paper suggests 0.9. So the line says: the new value is 0.9 times the old value plus 0.1 times the new measurement. The two coefficients, $$\beta_1$$ and $$1 - \beta_1$$, add up to 1, which makes this a weighted average.
 
-Now do what this page taught. Expand, and collect differently:
+Now do what this page taught, and collect differently. $$\beta_1 m_{t-1}$$ is one whole $$m_{t-1}$$ with the fraction $$1 - \beta_1$$ of it taken away:
 
-$$\beta_1 m_{t-1} + (1 - \beta_1) g_t = \beta_1 m_{t-1} + g_t - \beta_1 g_t$$
+$$\beta_1 m_{t-1} = m_{t-1} - (1 - \beta_1)\,m_{t-1}$$
 
-Add and subtract $$m_{t-1}$$, and factor:
+(Expand the right side to check it.) Put that into the line. Now two terms share the factor $$1 - \beta_1$$, so take it out:
 
-$$= m_{t-1} + (1 - \beta_1)(g_t - m_{t-1})$$
+$$m_{t-1} - (1 - \beta_1)\,m_{t-1} + (1 - \beta_1)\,g_t = m_{t-1} + (1 - \beta_1)(g_t - m_{t-1})$$
 
 Nothing has changed except the grouping, and now the line says something that the first form hid: **start from the old value, and move a fraction $$1 - \beta_1$$ of the way towards the new measurement.** With $$\beta_1 = 0.9$$ that is a tenth of the way. If the running value is 2.0 and the measurement is 5.0, the gap is 3.0, and the new value is 2.3. The first form gives the same: $$0.9 \times 2.0 + 0.1 \times 5.0 = 2.3$$.
 

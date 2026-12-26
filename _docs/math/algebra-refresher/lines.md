@@ -18,7 +18,7 @@ The obvious way: 500 copies cost 3,100, so one copy costs $$3{,}100 \div 500 = 6
 
 Before you trust that, test the rule on the other quote. 200 copies at 6.20 would cost 1,240. The shop says 1,900. The rule does not even reproduce the numbers it was made from. Starting from the other quote is no better: $$1{,}900 \div 200 = 9.50$$ per copy, which would make 800 copies cost 7,600. One shop, two "prices per copy", two answers that are 2,640 apart.
 
-So there is no fixed price per copy. Something else is fixed. Look at the *difference* between the quotes: 300 more copies cost 1,200 more. That is 4 for each **additional** copy.
+So there is no fixed price per copy. Suppose that something else is fixed: that every additional copy costs the same. Then look at the *difference* between the quotes. 300 more copies cost 1,200 more. That is 4 for each **additional** copy.
 
 **How do you describe something that starts at one value and then changes at a steady rate, and how do you calculate with it?**
 
@@ -40,7 +40,7 @@ Back to the print shop. Each additional copy costs 4. Then 200 copies contain $$
 
 $$\text{cost} = 1{,}100 + 4 \times \text{copies}$$
 
-Check it on both quotes: $$1{,}100 + 4 \times 200 = 1{,}900$$ and $$1{,}100 + 4 \times 500 = 3{,}100$$. And the answer to the question: $$1{,}100 + 4 \times 800 = 4{,}300$$.
+Check it on both quotes: $$1{,}100 + 4 \times 200 = 1{,}900$$ and $$1{,}100 + 4 \times 500 = 3{,}100$$. And the answer to the question: $$1{,}100 + 4 \times 800 = 4{,}300$$. That holds if the shop really charges the same for every additional copy. Two quotes cannot prove it, and Example 3 shows what happens when such an assumption fails.
 
 Now plot the copies along x and the cost along y.
 
@@ -50,7 +50,7 @@ The picture shows what went wrong with the obvious way. "So much per copy" is a 
 
 ### Step 3: Slope: how much up for one step to the right
 
-The number 4 in the print shop is the **slope** of the line: how much y changes when x grows by 1. To measure it, take any two points on the line and divide the change in y, the **rise**, by the change in x, the **run**:
+The number 4 in the print shop is the **slope** of the line: how much y changes when x grows by 1. To measure it, take any two points on the line. Call the first $$(x_1, y_1)$$ and the second $$(x_2, y_2)$$. The small numbers below are labels, "of point 1" and "of point 2", and nothing is multiplied by them. Divide the change in y, the **rise**, by the change in x, the **run**:
 
 $$m = \frac{\text{rise}}{\text{run}} = \frac{y_2 - y_1}{x_2 - x_1}$$
 
@@ -87,7 +87,7 @@ It crosses the y-axis at −2, so $$b = -2$$. From $$(0, -2)$$ to $$(4, 0)$$ it 
 
 </details>
 
-Where a line crosses the x-axis is its **x-intercept**. There y is 0, so you find it by solving $$mx + b = 0$$. In general, every equation from the [lesson on equations](/math/algebra-refresher/equations-and-formulas/) is a question about a line: solving $$4x + 1100 = 4300$$ asks how far to the right the line reaches the height 4,300.
+Where a line crosses the x-axis is its **x-intercept**. There y is 0, so you find it by solving $$mx + b = 0$$. In general, every linear equation from the [lesson on equations](/math/algebra-refresher/equations-and-formulas/) is a question about a line: solving $$4x + 1100 = 4300$$ asks how far to the right the line reaches the height 4,300.
 
 ### Step 5: The equation from a point and a slope, or from two points
 
@@ -107,12 +107,12 @@ The same line as before, and this time the intercept 1,100 came out of the algeb
 
 - A **horizontal** line has slope 0. Its equation is $$y = b$$: y has the same value whatever x is.
 - A **vertical** line has no slope, and it cannot be written as $$y = mx + b$$. Its equation is $$x = a$$: x has the same value whatever y is.
-- **Parallel** lines have the same slope. They climb at the same rate, so the gap between them never changes.
-- **Perpendicular** lines, lines at a right angle, have slopes that multiply to −1. If one has slope $$\frac{2}{3}$$, the other has slope $$-\frac{3}{2}$$: turn the fraction over and change the sign.
+- **Parallel** lines have the same slope, or are both upright. They climb at the same rate, so the gap between them never changes.
+- **Perpendicular** lines, lines at a right angle, have slopes that multiply to −1, unless one of them is upright: then the other is flat, and there is nothing to multiply. If one has slope $$\frac{2}{3}$$, the other has slope $$-\frac{3}{2}$$: turn the fraction over and change the sign.
 
 {% include figure.html name="lines-perpendicular" caption="Turn a slope triangle by a quarter turn. Its run becomes the rise, and its rise becomes a run to the left. So the slope 2/3 turns into 3/(−2)." %}
 
-One form covers every line, upright ones included: $$ax + by = c$$. For example $$3x - 2y = 12$$. It is the form that appears when a line comes from a condition ("3 of these and 2 of those add up to 12"), and the next lesson uses it all the time.
+One form covers every line, upright ones included: $$ax + by = c$$. For example $$3x - 2y = 12$$. (The letters start afresh here. This b is only the number in front of y, and not the intercept, and a and b must not both be 0.) It is the form that appears when a line comes from a condition ("3 of these and 2 of those add up to 12"), and the next lesson uses it all the time.
 
 ### Step 7: Distance and midpoint
 
@@ -138,9 +138,19 @@ $$\frac{y - b}{x - 0} = m \quad\text{so}\quad y - b = mx \quad\text{so}\quad y =
 
 $$\frac{y - y_1}{x - x_1} = m \quad\text{so}\quad y - y_1 = m(x - x_1)$$
 
-**Perpendicular slopes.** Take a line through the origin with a slope triangle of run a and rise b, so its slope is $$\frac{b}{a}$$. Its tip is at $$(a, b)$$. Turn the whole picture a quarter turn to the left. The tip moves to $$(-b, a)$$: what was the run now points up, and what was the rise now points left. The turned line has rise a over run −b:
+**Perpendicular slopes.** Take a line through the origin with a slope triangle of run a and rise b, so its slope is $$\frac{b}{a}$$ (neither a nor b is 0). Its tip is at $$(a, b)$$. Turn the whole picture a quarter turn to the left. The tip moves to $$(-b, a)$$: what was the run now points up, and what was the rise now points left. The turned line has rise a over run −b:
 
 $$m_2 = \frac{a}{-b} = -\frac{a}{b} \quad\text{and}\quad m_1 \times m_2 = \frac{b}{a} \times \left(-\frac{a}{b}\right) = -1$$
+
+It works in reverse as well. For a slope m that is not 0, only one number multiplies it to −1, and the perpendicular line has exactly that slope. So two lines whose slopes multiply to −1 are perpendicular.
+
+**Pythagoras.** Draw a square with the side a + b. In each corner put one copy of the right-angled triangle with the short sides a and b, turned so that every side of the square is made of one a and one b.
+
+{% include figure.html name="lines-pythagoras" caption="Four copies of one right-angled triangle in the corners of a square with the side a + b. The tilted square in the middle stands on their long sides c." %}
+
+The four long sides, each of length c, enclose a tilted shape with four equal sides. Its corners are right angles: the two smaller angles of the triangle add up to a right angle, and together with the corner of the tilted shape they make a straight line, so the corner is a right angle, too. The shape is a square with the area c². Now count the area of the big square in two ways:
+
+$$\begin{aligned} (a + b)^2 &= c^2 + 4 \times \tfrac{1}{2}ab \\ a^2 + 2ab + b^2 &= c^2 + 2ab \\ a^2 + b^2 &= c^2 \end{aligned}$$
 
 **Distance.** The run $$x_2 - x_1$$ and the rise $$y_2 - y_1$$ are the two short sides of a right-angled triangle. Pythagoras gives $$d^2 = (x_2 - x_1)^2 + (y_2 - y_1)^2$$. The differences are squared, so it does not matter which point is called first.
 
@@ -170,7 +180,7 @@ $$\begin{aligned} y - 7 &= -2\,(x - (-2)) \\ y - 7 &= -2x - 4 \\ y &= -2x + 3 \e
 
 For the x-intercept, $$0 = -2x + 3$$ gives $$x = 1.5$$.
 
-**Close.** The point that was *not* used to build the equation is the real test: at $$x = 4$$, $$-2 \times 4 + 3 = -5$$. It fits. And it makes sense: from x = −2 to x = 4 the y-value falls from 7 to −5, so the slope must be negative, and the line must cross zero somewhere in between, which 1.5 is. The line is $$y = -2x + 3$$, and it crosses the x-axis at $$(1.5, 0)$$.
+**Close.** The second point went into the slope only, so putting it into the finished equation tests the arithmetic: at $$x = 4$$, $$-2 \times 4 + 3 = -5$$. It fits. And it makes sense: from x = −2 to x = 4 the y-value falls from 7 to −5, so the slope must be negative, and the line must cross zero somewhere in between, which 1.5 is. The line is $$y = -2x + 3$$, and it crosses the x-axis at $$(1.5, 0)$$.
 
 ### Example 2: Two readings from a tank
 
@@ -203,7 +213,7 @@ The intercept is 400: at the start the tank held 400 litres. That fits the story
 <details class="check" markdown="1">
 <summary>Your move: find (b). Then open.</summary>
 
-$$0 = -6t + 400 \quad\text{so}\quad t = \frac{400}{6} = 66.\overline{6}$$
+$$0 = -6t + 400 \quad\text{so}\quad t = \frac{400}{6} = 66.666\ldots$$
 
 Two thirds of a minute is 40 seconds. The tank is empty 66 minutes and 40 seconds after the valve was opened.
 
@@ -262,7 +272,7 @@ On a line these would all be equal. Here they grow steadily: the faster the car,
 
 ## Your turn
 
-For every line you find, test it with a point that you did not use to build it.
+For every line you find from two points, put the second one, which went into the slope only, into the finished equation. That tests your arithmetic. Whether a line is the right model at all takes a third point.
 
 ### Warm-up
 
@@ -399,7 +409,7 @@ This time the intercept is given directly: the value at t = 0.
 
 **(b)** $$12000 = 48000 - 4500t$$ gives $$4500t = 36000$$, so $$t = 8$$.
 
-**(c)** $$0 = 48000 - 4500t$$ gives $$t = 10.\overline{6}$$, which is 10 years and 8 months. After that the line gives negative values, which mean nothing for a machine. The model holds from t = 0 to t = 10⅔.
+**(c)** $$0 = 48000 - 4500t$$ gives $$t = 10.666\ldots$$, which is 10 years and 8 months. After that the line gives negative values, which mean nothing for a machine. The model holds from t = 0 to t = 10⅔.
 
 **Check.** At t = 4: $$48000 - 18000 = 30000$$.
 
@@ -407,7 +417,7 @@ This time the intercept is given directly: the value at t = 0.
 
 </details>
 
-**8.** From the length f of a thigh bone, in centimetres, forensic scientists estimate the height h of an adult. A classic formula for men, from a study by Trotter and Gleser in 1952, is
+**8.** From the length f of a thigh bone, in centimetres, forensic scientists estimate the height h of an adult. A classic formula, from a study by Trotter and Gleser in 1952 and made for white American men, is
 
 $$h = 2.38\,f + 61.4$$
 
@@ -423,6 +433,8 @@ $$h = 2.38\,f + 61.4$$
 **(c)** A difference in x is multiplied by the slope only: $$2.38 \times 3 = 7.14$$ cm. The intercept plays no part in a difference.
 
 **(d)** No. The formula was fitted to adults, whose thigh bones are roughly 38 to 55 cm long. The intercept 61.4 is where the line *would* cross the y-axis if it were extended far outside the data. It is needed to put the line at the right height, and it has no meaning as a prediction. This is extrapolation again, as in Example 3.
+
+And the range is not only about x. A formula that was fitted to one group of people need not fit another, and even within the group it is off by 3 cm or more for about one man in three.
 
 **Check.** 168.5 cm is a plausible height for a man.
 
@@ -515,7 +527,7 @@ $$\tfrac{1}{2} \times (-2) = -1$$, so AB and BC are perpendicular. They meet at 
 
 $$AB^2 = 6^2 + 3^2 = 45 \qquad BC^2 = 2^2 + 4^2 = 20 \qquad AC^2 = 4^2 + 7^2 = 65$$
 
-$$45 + 20 = 65$$. The theorem of Pythagoras holds with AC as the long side, so the right angle is opposite AC, which is at B. Both methods agree.
+$$45 + 20 = 65$$. The theorem of Pythagoras also works in reverse: if the squares of two sides add up to the square of the third, the angle between those two is a right angle. That is a second theorem, and [Stage 2](/math/reading-and-reasoning/) explains why the two must be kept apart. So the right angle is opposite AC, which is at B. Both methods agree.
 
 **(c)** In a right-angled triangle the two short sides are base and height:
 

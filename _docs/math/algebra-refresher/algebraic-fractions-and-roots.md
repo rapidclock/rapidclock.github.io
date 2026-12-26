@@ -47,7 +47,7 @@ One more thing comes with every algebraic fraction. Its denominator must not be 
 
 ### Step 2: Multiplying and dividing
 
-Top times top, bottom times bottom. To divide, multiply by the fraction turned upside down. Cancel before you multiply out, because it saves work:
+Top times top, bottom times bottom. To divide, multiply by the fraction turned upside down. (When you divide, watch one more thing. The top of the second fraction ends up below the line, so it must not be zero either.) Cancel before you multiply out, because it saves work:
 
 $$\frac{x}{x + 1} \times \frac{x^2 - 1}{x^2} = \frac{x\,(x - 1)(x + 1)}{(x + 1)\,x^2} = \frac{x - 1}{x}$$
 
@@ -63,7 +63,7 @@ The average speed is the total distance $$2d$$ over this time. Dividing by a fra
 
 $$\text{average speed} = 2d \times \frac{ab}{d\,(a + b)} = \frac{2ab}{a + b}$$
 
-The distance d has cancelled: the result is the same for 120 km and for 5 km. With 40 and 60 it gives $$\dfrac{2 \times 40 \times 60}{100} = 48$$, as before. This kind of average, for rates over equal distances, is called the **harmonic mean**. It is always a little below the halfway point, because more time is spent at the lower speed.
+The distance d has cancelled: the result is the same for 120 km and for 5 km. With 40 and 60 it gives $$\dfrac{2 \times 40 \times 60}{100} = 48$$, as before. This kind of average, for rates over equal distances, is called the **harmonic mean**. Unless the two speeds are equal, it lies below the halfway point, because more time is spent at the lower speed. The further apart the speeds are, the further below: at 10 and 90 km/h it is 18, not 50.
 
 ### Step 4: An unknown in the denominator
 
@@ -83,7 +83,7 @@ There is a catch in "multiply both sides by the denominator". If the denominator
 
 $$\sqrt{a}$$ means the number that is **not negative** and whose square is a. So $$\sqrt{9}$$ is 3, and only 3, even though −3 also has the square 9. (The equation $$x^2 = 9$$ has two solutions. The symbol $$\sqrt{9}$$ names one of them.)
 
-Roots get on well with multiplication and division:
+Roots get on well with multiplication and division, as long as a and b are not negative (and b is not 0 when it stands below the line):
 
 $$\sqrt{ab} = \sqrt{a}\,\sqrt{b} \qquad \sqrt{\frac{a}{b}} = \frac{\sqrt{a}}{\sqrt{b}}$$
 
@@ -97,7 +97,7 @@ $$\sqrt{9 + 16} = \sqrt{25} = 5 \qquad\text{but}\qquad \sqrt{9} + \sqrt{16} = 3 
 
 And one that catches experienced people: $$\sqrt{x^2}$$ is not x. For $$x = -3$$ it is $$\sqrt{9} = 3$$. The root of a square is the [absolute value](/math/algebra-refresher/inequalities-and-absolute-value/): $$\sqrt{x^2} = \lvert x \rvert$$.
 
-A root in a denominator can be moved to the top, which is called **rationalising**. Multiply top and bottom by the same root:
+A root in a denominator can be moved to the top, which is called **rationalising**. It pays when results are added or compared: $$\frac{1}{\sqrt{2}} + \frac{\sqrt{2}}{2}$$ does not look like $$\sqrt{2}$$, until both are written with 2 below the line. Multiply top and bottom by the same root:
 
 $$\frac{1}{\sqrt{2}} = \frac{1}{\sqrt{2}} \times \frac{\sqrt{2}}{\sqrt{2}} = \frac{\sqrt{2}}{2}$$
 
@@ -123,13 +123,13 @@ But squaring has the same kind of catch as multiplying by a denominator, and Exa
 
 **Cancelling.** $$\dfrac{ac}{bc} = \dfrac{a}{b}$$ because multiplying top and bottom by the same number c does not change a fraction, as the bar pictures of the first lesson showed. That argument needs c as a factor of the *whole* top and the *whole* bottom. In $$\frac{x + 3}{x + 5}$$ the x is not a factor of either.
 
-**The product rule for roots.** Is $$\sqrt{a}\,\sqrt{b}$$ really the root of ab? Square it:
+**The product rule for roots.** Take a and b that are not negative, so that both roots exist. Is $$\sqrt{a}\,\sqrt{b}$$ really the root of ab? Square it:
 
 $$\left(\sqrt{a}\,\sqrt{b}\right)^2 = \sqrt{a}^{\,2}\,\sqrt{b}^{\,2} = ab$$
 
 It is not negative, and its square is ab. That is the definition of $$\sqrt{ab}$$. The same test shows why there is no such rule for sums: $$(\sqrt{a} + \sqrt{b})^2 = a + 2\sqrt{ab} + b$$, which has the extra middle term and so is not $$a + b$$.
 
-**Why multiplying through can invent a solution.** Suppose an equation has the denominator $$x - 3$$ on both sides. At $$x = 3$$ the original equation says nothing, because its fractions have no value. After multiplying by $$x - 3$$, both sides at $$x = 3$$ are some number times zero, and the new equation may well read $$0 = 0$$ there. The new equation is true at a place where the old one did not even exist.
+**Why multiplying through can invent a solution.** Suppose an equation has the denominator $$x - 3$$. At $$x = 3$$ the original equation says nothing, because its fractions have no value. Multiplying by $$x - 3$$ and cancelling removes the denominator, and now both sides do have a value at $$x = 3$$. They may well be equal there. The smallest example is $$\frac{x}{x - 3} = \frac{3}{x - 3}$$. It becomes $$x = 3$$. The new equation is true at a place where the old one did not even exist.
 
 **Why squaring can invent a solution.** The equation $$A = B$$ becomes $$A^2 = B^2$$. Bring everything to one side and factor:
 
@@ -259,24 +259,26 @@ State the excluded values where there are any, and check every candidate in the 
 
 **Check.** With $$x = 1$$: (a) $$\frac{6}{9} = \frac{2}{3}$$. (b) $$\frac{-15}{5} = -3 = \frac{-3}{1}$$. (c) $$\frac{12}{-3} = -4 = \frac{4}{-1}$$.
 
-**Answer:** (a) $$\frac{2x}{3}$$, (b) $$\frac{x - 4}{x}$$, (c) $$\frac{x + 3}{x - 2}$$
+**Answer:** (a) $$\frac{2x}{3}$$ without x = 0, (b) $$\frac{x - 4}{x}$$ without 0 and −4, (c) $$\frac{x + 3}{x - 2}$$ without 2 and −2
 
 </details>
 
-**2.** Work out and simplify: (a) $$\dfrac{x}{x + 1} \times \dfrac{x^2 - 1}{x^2}$$   (b) $$\dfrac{x - 2}{6} \div \dfrac{x^2 - 4}{3}$$
+**2.** Work out and simplify: (a) $$\dfrac{x + 2}{x^2} \times \dfrac{3x}{x^2 - 4}$$   (b) $$\dfrac{x - 2}{6} \div \dfrac{x^2 - 4}{3}$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**(a)** $$\dfrac{x\,(x - 1)(x + 1)}{(x + 1)\,x^2} = \dfrac{x - 1}{x}$$
+**(a)** $$\dfrac{3x\,(x + 2)}{x^2\,(x - 2)(x + 2)} = \dfrac{3}{x(x - 2)}$$. Excluded: 0, 2 and −2.
 
 **(b)** Turn the second fraction over and multiply:
 
 $$\frac{x - 2}{6} \times \frac{3}{(x - 2)(x + 2)} = \frac{3}{6\,(x + 2)} = \frac{1}{2(x + 2)}$$
 
-**Check.** With $$x = 3$$: (a) $$\frac{3}{4} \times \frac{8}{9} = \frac{2}{3}$$, and $$\frac{3 - 1}{3} = \frac{2}{3}$$. (b) $$\frac{1}{6} \div \frac{5}{3} = \frac{1}{10}$$, and $$\frac{1}{2 \times 5} = \frac{1}{10}$$.
+Excluded: 2 and −2, because the divisor would be zero there. No letter stands below a line in the problem, and the result hides the 2.
 
-**Answer:** (a) $$\frac{x - 1}{x}$$, (b) $$\frac{1}{2(x + 2)}$$
+**Check.** With $$x = 3$$: (a) $$\frac{5}{9} \times \frac{9}{5} = 1$$, and $$\frac{3}{3 \times 1} = 1$$. (b) $$\frac{1}{6} \div \frac{5}{3} = \frac{1}{10}$$, and $$\frac{1}{2 \times 5} = \frac{1}{10}$$.
+
+**Answer:** (a) $$\frac{3}{x(x - 2)}$$, (b) $$\frac{1}{2(x + 2)}$$
 
 </details>
 
@@ -289,45 +291,47 @@ $$\frac{x - 2}{6} \times \frac{3}{(x - 2)(x + 2)} = \frac{3}{6\,(x + 2)} = \frac
 
 **(b)** $$\dfrac{(x + 1) - (x - 1)}{(x - 1)(x + 1)} = \dfrac{2}{x^2 - 1}$$
 
+Excluded: (a) 0 and −1, (b) 1 and −1.
+
 **Check.** With $$x = 2$$: (a) $$1 + 1 = 2$$, and $$\frac{12}{6} = 2$$. (b) $$1 - \frac{1}{3} = \frac{2}{3}$$, and $$\frac{2}{3}$$.
 
 **Answer:** (a) $$\frac{5x + 2}{x(x + 1)}$$, (b) $$\frac{2}{x^2 - 1}$$
 
 </details>
 
-**4.** Simplify: (a) $$\sqrt{72}$$   (b) $$\sqrt{12} + \sqrt{27}$$   (c) $$\dfrac{6}{\sqrt{3}}$$   (d) $$\dfrac{1}{\sqrt{5} - 2}$$
+**4.** Simplify: (a) $$\sqrt{72}$$   (b) $$\sqrt{75} - \sqrt{12}$$   (c) $$\dfrac{6}{\sqrt{3}}$$   (d) $$\dfrac{4}{\sqrt{7} - \sqrt{3}}$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 **(a)** $$\sqrt{36 \times 2} = 6\sqrt{2}$$
 
-**(b)** $$2\sqrt{3} + 3\sqrt{3} = 5\sqrt{3}$$
+**(b)** $$5\sqrt{3} - 2\sqrt{3} = 3\sqrt{3}$$
 
 **(c)** $$\dfrac{6}{\sqrt{3}} \times \dfrac{\sqrt{3}}{\sqrt{3}} = \dfrac{6\sqrt{3}}{3} = 2\sqrt{3}$$
 
-**(d)** $$\dfrac{\sqrt{5} + 2}{(\sqrt{5} - 2)(\sqrt{5} + 2)} = \dfrac{\sqrt{5} + 2}{5 - 4} = \sqrt{5} + 2$$
+**(d)** $$\dfrac{4(\sqrt{7} + \sqrt{3})}{(\sqrt{7} - \sqrt{3})(\sqrt{7} + \sqrt{3})} = \dfrac{4(\sqrt{7} + \sqrt{3})}{7 - 3} = \sqrt{7} + \sqrt{3}$$
 
-**Check.** With a calculator: (a) 8.485 both ways. (c) $$6 \div 1.732 = 3.464 = 2 \times 1.732$$. (d) $$1 \div 0.236 = 4.236$$.
+**Check.** With a calculator: (a) 8.485 both ways. (b) $$8.660 - 3.464 = 5.196 = 3 \times 1.732$$. (c) $$6 \div 1.732 = 3.464 = 2 \times 1.732$$. (d) $$4 \div 0.9137 = 4.378$$, and $$2.646 + 1.732 = 4.378$$.
 
-**Answer:** (a) $$6\sqrt{2}$$, (b) $$5\sqrt{3}$$, (c) $$2\sqrt{3}$$, (d) $$\sqrt{5} + 2$$
+**Answer:** (a) $$6\sqrt{2}$$, (b) $$3\sqrt{3}$$, (c) $$2\sqrt{3}$$, (d) $$\sqrt{7} + \sqrt{3}$$
 
 </details>
 
-**5.** Solve: (a) $$\dfrac{3}{x} + \dfrac{1}{2} = 2$$   (b) $$\sqrt{2x + 1} = 5$$   (c) $$\sqrt{x - 1} = -3$$
+**5.** Solve: (a) $$\dfrac{3}{x} + \dfrac{1}{2} = 2$$   (b) $$\sqrt{3x - 2} = 4$$   (c) $$\sqrt{x - 1} = -3$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 **(a)** $$\dfrac{3}{x} = \dfrac{3}{2}$$, so $$x = 2$$. (Excluded: 0.)
 
-**(b)** Square: $$2x + 1 = 25$$, so $$x = 12$$.
+**(b)** Square: $$3x - 2 = 16$$, so $$x = 6$$.
 
 **(c)** A square root is never negative, so it can never equal −3: no solution. Squaring blindly would give $$x - 1 = 9$$ and the candidate $$x = 10$$, which fails the check: $$\sqrt{9} = 3$$, not −3.
 
-**Check.** (a) $$\frac{3}{2} + \frac{1}{2} = 2$$. (b) $$\sqrt{25} = 5$$.
+**Check.** (a) $$\frac{3}{2} + \frac{1}{2} = 2$$. (b) $$\sqrt{18 - 2} = \sqrt{16} = 4$$.
 
-**Answer:** (a) $$x = 2$$, (b) $$x = 12$$, (c) no solution
+**Answer:** (a) $$x = 2$$, (b) $$x = 6$$, (c) no solution
 
 </details>
 
@@ -525,11 +529,12 @@ $$
 \frac{1}{\sqrt{1 - \left(\frac{v}{V}\right)^2}} &= 2 \\[4pt]
 \sqrt{1 - \left(\tfrac{v}{V}\right)^2} &= \frac{1}{2} \\[4pt]
 1 - \left(\tfrac{v}{V}\right)^2 &= \frac{1}{4} \\[4pt]
+\left(\tfrac{v}{V}\right)^2 &= \frac{3}{4} \\[4pt]
 \frac{v}{V} &= \frac{\sqrt{3}}{2} \approx 0.866
 \end{aligned}
 $$
 
-Check: $$1 - 0.75 = 0.25$$, its root is 0.5, and one over that is 2. Clocks run at half speed at about 87% of the speed of light.
+The negative root is dropped, since v is a speed. Check: $$1 - 0.75 = 0.25$$, its root is 0.5, and one over that is 2. Clocks run at half speed at about 87% of the speed of light.
 
 For everyday speeds the ratio is tiny and the factor is 1 to many decimal places, which is why nobody noticed before 1905. It is not always negligible, though. A navigation satellite moves at about 3.9 km/s, a ratio of about 0.000013, and the factor differs from 1 by about 8 parts in 100 billion. Over a day that is 7 millionths of a second, and the satellite's clock is corrected for it, because an error of that size in the timing would put your position off by about two kilometres. (A second effect, from gravity, works in the opposite direction and is larger. Both are corrected.)
 

@@ -24,7 +24,7 @@ Then mark your work. A problem counts only if both of these hold:
 
 A right answer reached by a rule that you cannot explain is a lesson to read. The table at the end of the page turns your marks into a reading plan.
 
-Give yourself about an hour. If a problem has you stuck for more than five minutes, leave it and count it as missed. That is information too.
+Give yourself about an hour. If a problem has you stuck for more than five minutes, leave it and count it as missed. That is information too. If you cannot begin four problems in a row, stop there. You have your result: read the stage in order, and keep the rest of the test for afterwards.
 
 ## The problems
 
@@ -235,7 +235,7 @@ Start from the first point: $$y - 5 = -1 \times (x + 2)$$, which is $$y = -x + 3
 
 On the x-axis y is 0: $$0 = -x + 3$$ gives $$x = 3$$.
 
-**Check.** The second point was not used to write the equation, so it is a fair test: $$-4 + 3 = -1$$.
+**Check.** The second point went into the slope only, so putting it into the finished equation tests the slope and the rearranging: $$-4 + 3 = -1$$.
 
 **Answer:** $$y = -x + 3$$, crossing the x-axis at $$(3, 0)$$
 
@@ -394,7 +394,7 @@ $$10{,}000 \text{ cm}^3 \times 7.85 \,\frac{\text{g}}{\text{cm}^3} = 78{,}500 \t
 
 </details>
 
-**20.** A web page claims that an object dropped from a height h reaches the ground after the time $$t = \sqrt{\dfrac{2g}{h}}$$, where g = 9.81 m/s² is the acceleration of falling. (a) Show with units alone that this cannot be right, and repair it. (b) Test your repaired formula with a special case. (c) How long does a fall from 20 m take?
+**20.** A web page claims that an object dropped from a height h reaches the ground after the time $$t = \sqrt{\dfrac{2g}{h}}$$, where g = 9.81 m/s² is the acceleration of falling. The factor 2 on top is right, the rest is not. (a) Show with units alone that this cannot be right, and repair it. (b) Test your repaired formula with a special case. (c) How long does a fall from 20 m take?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -403,13 +403,13 @@ $$10{,}000 \text{ cm}^3 \times 7.85 \,\frac{\text{g}}{\text{cm}^3} = 78{,}500 \t
 
 $$\frac{g}{h}: \quad \frac{\text{m}/\text{s}^2}{\text{m}} = \frac{1}{\text{s}^2}, \qquad\text{and the root of that is } \frac{1}{\text{s}}$$
 
-The right side is "per second", and a time must come out in seconds. Turning the fraction over repairs it: $$\dfrac{h}{g}$$ has the unit s², and its root is in seconds. So $$t = \sqrt{\dfrac{2h}{g}}$$.
+The right side is "per second", and a time must come out in seconds. So g and h have to change places: $$\dfrac{h}{g}$$ has the unit s², and its root is in seconds. The 2 stays on top, as the problem says: $$t = \sqrt{\dfrac{2h}{g}}$$.
 
 **(b)** A special case: a higher drop must take longer. In the repaired formula h is on top, so a larger h gives a larger t. The claimed formula says the opposite, that a fall from a tower is quicker than a fall from a chair.
 
 **(c)** $$t = \sqrt{\dfrac{2 \times 20}{9.81}} = \sqrt{4.08} \approx 2.02$$ s.
 
-**What the units could not check.** The factor 2 has no unit, so any number in its place would have passed. Units catch a formula that is built wrongly. They say nothing about pure numbers in it.
+**What the units could not check.** The factor 2 has no unit, so any number in its place would have passed. If you turned the whole fraction over and got $$\sqrt{\frac{h}{2g}}$$, your units are right too, and your time is only half of the true one. Units catch a formula that is built wrongly. They say nothing about pure numbers in it.
 
 **Answer:** (a) the claimed formula has the unit 1/s; $$t = \sqrt{2h/g}$$ has seconds, (c) about 2.0 s
 
@@ -432,7 +432,7 @@ Count the problems that pass both conditions from the top of the page.
 | 17 or 18 | [Algebraic Fractions and Roots](/math/algebra-refresher/algebraic-fractions-and-roots/) |
 | 19 or 20 | [Units, Estimates and Four Quick Checks](/math/algebra-refresher/units-estimates-and-checks/) |
 
-**18 to 20 right.** You do not need this stage. Read only the last lesson, [Units, Estimates and Four Quick Checks](/math/algebra-refresher/units-estimates-and-checks/), because every later page of the track calls its four checks by name. Then try a few problems of the [mixed practice](/math/algebra-refresher/mixed-practice/) and go on to Stage 2.
+**18 to 20 right.** You do not need the whole stage. Read the lessons that the table names for the problems you missed, and in any case the last lesson, [Units, Estimates and Four Quick Checks](/math/algebra-refresher/units-estimates-and-checks/), because every later page of the track calls its four checks by name. Then try a few problems of the [mixed practice](/math/algebra-refresher/mixed-practice/) and go on to Stage 2.
 
 **10 to 17 right.** Read the lessons that the table names for you, and the last lesson in any case. Within a lesson you can go straight to "Worked by hand" and return to the earlier sections where a step surprises you.
 

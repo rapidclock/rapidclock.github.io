@@ -263,6 +263,7 @@ def systems(a):
     a(11, solve2(1, 2, 7, 3, -1, 7) == (3, 2) and 1 * -1 - 2 * 3 == -7, says="exactly one solution, $$x = 3$$ and $$y = 2$$")
     a(12, solve2(1, 1, 10, 1, "1.01", "10.1") == (0, 10) and solve2(1, 1, 10, 1, "1.01", "10.2") == (-10, 20), says="(a) $$x = 0$$, $$y = 10$$, (b) $$x = -10$$, $$y = 20$$")
     a(13, 4 + 8 + 8 == 20 and 8 == 2 * 4 and 4 + 8 - 4 == 8 and 6 * 4 == 24, says="**Answer:** 4, 8 and 8")
+    a(14, (2 + 2 * -1 + 4, 3 * 2 + 1 + 2 * 4, 2 * 2 + 3 * -1 - 4) == (4, 15, -3) and 3 * 2 + 5 * -1 == 1 and 7 * 2 + 5 * -1 == 9, says="$$x = 2$$, $$y = -1$$, $$z = 4$$")
     pts = [(1, 2), (2, 3), (3, 5)]
     sums = (len(pts), sum(p[0] for p in pts), sum(p[1] for p in pts), sum(p[0] ** 2 for p in pts), sum(p[0] * p[1] for p in pts))
     fit = solve2(sums[0], sums[1], sums[2], sums[1], sums[3], sums[4])
@@ -344,14 +345,15 @@ def algebraic_fractions(a):
     a("E2", roots_are(1, 5, -300, 15, -20) and 60 / 15 - 60 / 20 == 1, says="She rode out at 15 km/h")
     a("E3", roots_are(1, -7, 6, 1, 6) and math.sqrt(6 + 3) == 6 - 3 and math.sqrt(1 + 3) == 2 and 1 - 3 == -2, says="exactly one solution, $$x = 6$$")
     a(1, same_fraction(lambda x: 6 * x * x / (9 * x), lambda x: 2 * x / 3, skip=(0,)) and same_fraction(lambda x: (x * x - 16) / (x * x + 4 * x), lambda x: (x - 4) / x, skip=(0, -4))
-      and same_fraction(lambda x: (x * x + 5 * x + 6) / (x * x - 4), lambda x: (x + 3) / (x - 2), skip=(2, -2)), says="(a) $$\\frac{2x}{3}$$, (b) $$\\frac{x - 4}{x}$$, (c) $$\\frac{x + 3}{x - 2}$$")
-    a(2, same_fraction(lambda x: x / (x + 1) * (x * x - 1) / (x * x), lambda x: (x - 1) / x, skip=(0, -1)) and same_fraction(lambda x: (x - 2) / 6 / ((x * x - 4) / 3), lambda x: 1 / (2 * (x + 2)), skip=(2, -2)),
-      says="(a) $$\\frac{x - 1}{x}$$, (b) $$\\frac{1}{2(x + 2)}$$")
+      and same_fraction(lambda x: (x * x + 5 * x + 6) / (x * x - 4), lambda x: (x + 3) / (x - 2), skip=(2, -2)), says="(b) $$\\frac{x - 4}{x}$$ without 0 and −4")
+    a(2, same_fraction(lambda x: (x + 2) / (x * x) * 3 * x / (x * x - 4), lambda x: 3 / (x * (x - 2)), skip=(0, 2, -2)) and same_fraction(lambda x: (x - 2) / 6 / ((x * x - 4) / 3), lambda x: 1 / (2 * (x + 2)), skip=(2, -2)),
+      says="(a) $$\\frac{3}{x(x - 2)}$$, (b) $$\\frac{1}{2(x + 2)}$$")
     a(3, same_fraction(lambda x: 2 / x + 3 / (x + 1), lambda x: (5 * x + 2) / (x * (x + 1)), skip=(0, -1)) and same_fraction(lambda x: 1 / (x - 1) - 1 / (x + 1), lambda x: 2 / (x * x - 1), skip=(1, -1)),
       says="(a) $$\\frac{5x + 2}{x(x + 1)}$$, (b) $$\\frac{2}{x^2 - 1}$$")
-    a(4, close(math.sqrt(72), 6 * math.sqrt(2)) and close(6 / math.sqrt(3), 2 * math.sqrt(3)) and rounds_to(math.sqrt(72), "8.485") and rounds_to(2 * math.sqrt(3), "3.464") and rounds_to(math.sqrt(5) + 2, "4.236"),
-      says="(a) $$6\\sqrt{2}$$, (b) $$5\\sqrt{3}$$, (c) $$2\\sqrt{3}$$, (d) $$\\sqrt{5} + 2$$")
-    a(5, F(3, 2) + F(1, 2) == 2 and math.sqrt(2 * 12 + 1) == 5 and math.sqrt(10 - 1) == 3, says="(a) $$x = 2$$, (b) $$x = 12$$, (c) no solution")
+    a(4, close(math.sqrt(72), 6 * math.sqrt(2)) and close(6 / math.sqrt(3), 2 * math.sqrt(3)) and rounds_to(math.sqrt(72), "8.485") and rounds_to(2 * math.sqrt(3), "3.464") and close(math.sqrt(75) - math.sqrt(12), 3 * math.sqrt(3)) and rounds_to(3 * math.sqrt(3), "5.196")
+      and close(4 / (math.sqrt(7) - math.sqrt(3)), math.sqrt(7) + math.sqrt(3)) and rounds_to(math.sqrt(7) + math.sqrt(3), "4.378") and rounds_to(math.sqrt(7) - math.sqrt(3), "0.9137"),
+      says="(a) $$6\\sqrt{2}$$, (b) $$3\\sqrt{3}$$, (c) $$2\\sqrt{3}$$, (d) $$\\sqrt{7} + \\sqrt{3}$$")
+    a(5, F(3, 2) + F(1, 2) == 2 and math.sqrt(3 * 6 - 2) == 4 and math.sqrt(10 - 1) == 3, says="(a) $$x = 2$$, (b) $$x = 6$$, (c) no solution")
     a(6, all(avg(6, v) < 12 for v in (7, 12, 60, 1000, 10**6)) and rounds_to(12 / 1.1, "10.9"), says="it is impossible, at any speed")
     a(7, 1 / (F(1, 4) - F(1, 6)) == 12 and F(6 * 12, 6 + 12) == 4, says="(b) 12 ohms")
     a(8, rounds_to(3.57 * math.sqrt(1.7), "4.65") and rounds_to(math.sqrt(1.7), "1.304") and rounds_to(30 / 3.57, "8.403") and rounds_to((30 / 3.57) ** 2, "70.6") and rounds_to(3.57 * math.sqrt(70.6), "30.0")
@@ -386,13 +388,13 @@ def units(a):
     a(4, close(4.2 * 3.1, 13.02) and rounds_to(4.15 * 3.05, "12.66") and rounds_to(4.25 * 3.15, "13.39"), says="(c) 13 m²")
     a(5, (2 - 1) ** 2 == 1 and 2**2 - 1**2 == 3, says="(c) $$\\pi(R^2 - r^2)$$")
     a(6, close(44 / 2.2, 20) and 20 * 15 == 300 and 300 / 3 == 100 and 100 * 5 / 100 == 5 and close(44 * 15 / 3 * 5 / 100, 11), says="**Answer:** 5 mL per dose")
-    a(7, close(4.7e9 * 8, 3.76e10) and close(3.76e10 / 5e7, 752) and rounds_to(752 / 60, "12.5") and close(4.7e9 / 5e7, 94), says="about 12.5 minutes")
+    a(7, close(4.7e9 * 8, 3.76e10) and rounds_to(3.76e10 / 600 / 1e7, "6.27") and round(62.7 / 8) == 8 and 8 * 60 * 10 == 4800, says="about 63 megabits per second")
     kml = 30 * 1.609 / 3.785
     a(8, rounds_to(kml, "12.75") and rounds_to(100 / kml, "7.84") and rounds_to(100 / (2 * kml), "3.92"), says="(a) about 7.84 litres per 100 km, (b) half as large, about 3.92")
     a(9, rounds_to(1.2e12 / 6.7e7, "17900") or 17_850 < 1.2e12 / 6.7e7 < 17_950, says="about 17,900 per citizen")
     a(10, close(2 * 3 / 60, 0.1) and close(0.1 * 0.30, 0.03) and 24 * 365 == 8760 and close(5 * 8760 / 1000, 43.8) and close(43.8 * 0.30, 13.14) and 2000 / 5 == 400 and round(8760 / 0.05 / 400) == 438,
       says="(a) 0.03, (b) about 13.14 a year")
-    a(11, close(3.5 * 4.2, 14.7) and rounds_to(147_000 / 900, "163.3") and math.ceil(147_000 / 900) == 164 and rounds_to(350 / 30, "11.7") and 420 / 30 == 14, says="**Answer:** 164 tiles")
+    a(11, close(3.5 * 4.2, 14.7) and rounds_to(147_000 / 900, "163.3") and math.ceil(147_000 / 900) == 164 and rounds_to(350 / 30, "11.7") and 420 / 30 == 14, says="**Answer:** at least 164 tiles, and 168 if")
     a(12, close(9.81 * 4000, 39_240) and rounds_to(math.sqrt(39_240), "198") and rounds_to(math.sqrt(39_240) * 3.6, "713"), says="about 198 m/s, which is about 713 km/h")
     energy = 1.25 * 185**5 / 0.062**2
     a("paper", rounds_to(185**5 / 1e11, "2.17") and rounds_to(0.062**2 * 1e3, "3.84") and rounds_to(energy / 1e13, "7.0") and round(energy / 4.2e12) == 17 and close(1.25 * 3.2e11 / 4e-3, 1e14))
@@ -447,7 +449,7 @@ def mixed_practice(a):
     a(7, m == F(-1, 5) and m * 24 + b == 10 and close(12.6 - 0.2 * 13, 10), says="(a) on day 24")
     a(8, F(1, 12) - F(1, 18) == F(1, 36) and 36 / 12 - 36 / 18 == 1, says="Yes, after 36 minutes")
     a(9, same_truth(lambda T: abs(T - 5) <= 3, lambda T: 2 <= T <= 8) and 4 + 0.25 * 16 == 8 and abs(4 + 0.25 * 17 - 5) == 3.25, says="(b) just after 10:16")
-    a(10, solve2(2, 3, 13, 4, 6, 27) == "none" and solve2(2, 3, 13, 4, 6, 26) == "all" and 2 * 2 + 3 * 3 == 13 == 2 * 5 + 3 * 1, says="The two receipts contradict each other")
+    a(10, solve2(3, 2, 14, 6, 4, 27) == "none" and solve2(3, 2, 14, 6, 4, 28) == "all" and 3 * 4 + 2 * 1 == 14 == 3 * 2 + 2 * 4, says="The two receipts contradict each other")
     a(11, close(2e18 / 1e6, 2e12) and rounds_to(2e12 / 1.7e8 / 1e4, "1.18"), says="about 12,000 libraries")
     a(12, math.sqrt(2 * 240_000 / 1200) == 20 and 20 * 3.6 == 72 and 0.5 * 1200 * 40**2 == 960_000 and rounds_to(math.sqrt(0.4), "0.63"), says="(b) 72 km/h, (c) 960 kJ")
     P = lambda x: -x * x + 70 * x - 600  # noqa: E731
@@ -461,7 +463,7 @@ def mixed_practice(a):
     a(18, 400 / 2**4 == 25 and 400 / 2**5 == 12.5 and 400 / 2**6 == 6.25 and rounds_to(6 * math.log2(40), "32"), says="(a) 25 mg, (b) between 30 and 36 hours")
     a(19, math.floor(545 / 24) == 22 and rounds_to(545 / 24, "22.7") and 85 + 22 * 24 == 613 and 85 + 23 * 24 == 637, says="**Answer:** 22 boxes")
     a(20, close(1000 * 19.3 / 1000, 19.3) and 19_300 * 75 == 1_447_500 and close(2 * 19.3, 38.6), says="(a) 19.3 kg, worth about 1.45 million")
-    a(21, solve_linear(1, 0, 3, -4) == 2 and same_fraction(lambda x: x / (x - 2) - 2 / (x - 2), lambda x: F(1), skip=(2,)), says="**Answer:** no solution")
+    a(21, roots_are(1, 1, -6, 2, -3) and F(-3, -5) + F(1, -3) == F(4, 15) == F(4, (-3) * (-5)), says="**Answer:** $$x = -3$$, and only that")
     a(22, roots_are(1, 10, -3000, 50, -60) and 300 / 50 - 300 / 60 == 1, says="**Answer:** 50 km/h")
     fuel = lambda v: 0.005 * v * v - 0.8 * v + 50  # noqa: E731
     a(23, all(close(fuel(v), 0.005 * (v - 80) ** 2 + 18) for v in range(40, 121)) and close(fuel(80), 18) and close(fuel(60), 20) and close(fuel(100), 20)

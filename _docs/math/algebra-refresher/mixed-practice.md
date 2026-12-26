@@ -26,7 +26,7 @@ Use the same four moves as in the worked examples, in writing:
 
 Every solution here opens with a line called **Recognise it**. It says what in the wording gives the kind of problem away. Read that line even where your answer was right, because next time the wording will be different and the signs will be the same.
 
-The problems are not tidy. A few have no solution, one has two, one does not give enough information, and two hold somebody else's mistake for you to find. Problems outside a textbook arrive like that.
+The problems are not tidy. One has no solution, one hides a false one, one holds somebody else's mistake for you to find, two ask you to show that something is always true, and several lead the quick reader to a wrong answer. Problems outside a textbook arrive like that.
 
 Do them in three sittings of ten. A calculator is allowed. Estimate first where there is something to estimate.
 
@@ -106,7 +106,7 @@ $$\frac{150 \text{ km}}{1.5 \text{ h}} = 100 \text{ km/h}$$
 
 $$\frac{2.09 \times 10^{11}}{10^9 \text{ per second}} = 209 \text{ s} \approx 3.5 \text{ minutes}$$
 
-**(b)** There are $$62^{12}$$ passwords. $$62^2 = 3844$$, and $$62^4 = 3844^2 \approx 1.478 \times 10^7$$. Then $$62^{12} = (62^4)^3 \approx 1.478^3 \times 10^{21} \approx 3.23 \times 10^{21}$$.
+**(b)** There are $$62^{12}$$ passwords. Estimate: $$62^2 \approx 4 \times 10^3$$, so $$62^4 \approx 16 \times 10^6 = 1.6 \times 10^7$$, and its cube is about $$4 \times 10^{21}$$. More exactly, $$62^2 = 3844$$, and $$62^4 = 3844^2 \approx 1.478 \times 10^7$$. Then $$62^{12} = (62^4)^3 \approx 1.478^3 \times 10^{21} \approx 3.23 \times 10^{21}$$.
 
 $$\frac{3.23 \times 10^{21}}{10^9} = 3.23 \times 10^{12} \text{ s}$$
 
@@ -214,7 +214,7 @@ One limit of the model: a real drain runs faster when the water stands higher. T
 
 </details>
 
-**9.** A vaccine must be kept within 3 °C of 5 °C. (a) Write that as one inequality with an absolute value, and as a range. (b) At 10:00 somebody leaves the fridge door open. Inside it is 4 °C, and from then on the temperature rises by 0.25 °C every minute. When does the vaccine leave its range?
+**9.** A vaccine must be kept within 3 °C of 5 °C. (a) Write that as one inequality with an absolute value, and as a range. (b) At 10:00 somebody leaves the fridge door open. Inside it is 4 °C, and from then on the temperature rises by 0.25 °C every minute. When does it get too warm inside for the vaccine?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -233,22 +233,22 @@ $$4 + 0.25t > 8 \qquad\text{so}\qquad 0.25t > 4 \qquad\text{so}\qquad t > 16$$
 
 </details>
 
-**10.** Two receipts from the same café have lost their item prices. One shows 2 coffees and 3 teas for 13.00. The other shows 4 coffees and 6 teas for 27.00. What does a coffee cost?
+**10.** Two receipts from the same café have lost their item prices. One shows 3 coffees and 2 teas for 14.00. The other shows 6 coffees and 4 teas for 27.00. What does a coffee cost?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 **Recognise it.** Two unknown prices and two facts about them: a system of two equations. Before solving, look at whether the two facts are really two.
 
-$$2c + 3t = 13 \qquad\qquad 4c + 6t = 27$$
+$$3c + 2t = 14 \qquad\qquad 6c + 4t = 27$$
 
-The second order is exactly twice the first. Twice the first equation is $$4c + 6t = 26$$, and the second says that the same thing is 27. No pair of prices can satisfy both.
+The second order is exactly twice the first. Twice the first equation is $$6c + 4t = 28$$, and the second says that the same thing is 27. No pair of prices can satisfy both.
 
 "No solution" is the correct result of the algebra, and it says something about the café: the prices changed between the two visits, or one receipt has another item on it, or one total is wrong.
 
-Suppose the second total had been 26.00. Then the receipts would agree, and the price of a coffee could still not be found, because the second receipt would repeat the first. Coffee at 2.00 with tea at 3.00 fits, and so does coffee at 5.00 with tea at 1.00.
+Suppose the second total had been 28.00. Then the receipts would agree, and the price of a coffee could still not be found, because the second receipt would repeat the first. Coffee at 4.00 with tea at 1.00 fits, and so does coffee at 2.00 with tea at 4.00.
 
-**Check.** The number $$ad - bc$$ from the lesson on systems is $$2 \times 6 - 3 \times 4 = 0$$. Zero means the two lines are parallel or the same, so there is never exactly one answer.
+**Check.** The number $$ad - bc$$ from the lesson on systems is $$3 \times 4 - 2 \times 6 = 0$$. Zero means the two lines are parallel or the same, so there is never exactly one answer.
 
 **Answer:** It cannot be found. The two receipts contradict each other.
 
@@ -267,9 +267,9 @@ Books: $$\dfrac{2 \times 10^{18}}{10^6} = 2 \times 10^{12}$$.
 
 Libraries: $$\dfrac{2 \times 10^{12}}{1.7 \times 10^8} \approx 1.18 \times 10^4$$.
 
-**Check.** Backwards: $$1.18 \times 10^4 \times 1.7 \times 10^8 \times 10^6 \approx 2.0 \times 10^{18}$$ bytes. The inputs have one or two significant figures, so the answer deserves no more than two.
+**Check.** Backwards: $$1.18 \times 10^4 \times 1.7 \times 10^8 \times 10^6 \approx 2.0 \times 10^{18}$$ bytes. The weakest inputs have one significant figure, so the honest answer is about 10,000 libraries, and "about 12,000" is the most that anybody should write.
 
-**Answer:** about 12,000 libraries
+**Answer:** about 12,000 libraries before rounding, so roughly 10,000
 
 </details>
 
@@ -395,7 +395,7 @@ $$\frac{12}{\sqrt{5} + 1} \times \frac{\sqrt{5} - 1}{\sqrt{5} - 1} = \frac{12(\s
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** Points with coordinates, a distance and a halfway point: the coordinate plane. Part (c) needs one more idea. The places equally far from A and B form the line through the midpoint that is at a right angle to AB.
+**Recognise it.** Points with coordinates, a distance and a halfway point: the coordinate plane. Part (c) needs one more idea. The places equally far from A and B form the line through the midpoint that is at a right angle to AB. (If you did not know that, you can still get the line. See the end of the solution.)
 
 **(a)** The run is 8 and the rise is 6: $$\sqrt{8^2 + 6^2} = \sqrt{100} = 10$$ km.
 
@@ -404,6 +404,12 @@ $$\frac{12}{\sqrt{5} + 1} \times \frac{\sqrt{5} - 1}{\sqrt{5} - 1} = \frac{12(\s
 **(c)** The slope of AB is $$\frac{6}{8} = \frac{3}{4}$$. A line at a right angle to it has the slope $$-\frac{4}{3}$$. Through $$(6, 4)$$:
 
 $$y - 4 = -\tfrac{4}{3}(x - 6) \qquad\text{so}\qquad y = -\tfrac{4}{3}x + 12$$
+
+Why is it that line? Let $$(x, y)$$ be equally far from both masts. Then the squares of the two distances are equal:
+
+$$(x - 2)^2 + (y - 1)^2 = (x - 10)^2 + (y - 7)^2$$
+
+Expand. The $$x^2$$ and $$y^2$$ cancel, and what is left is $$16x + 12y = 144$$, which is $$y = -\frac{4}{3}x + 12$$. That is the same line, without any theorem.
 
 **Check.** Take a point of the line that was not used to build it: x = 9 gives y = 0. Its distance from A is $$\sqrt{7^2 + 1^2} = \sqrt{50}$$, and from B it is $$\sqrt{1^2 + 7^2} = \sqrt{50}$$. Equal, as claimed.
 
@@ -476,28 +482,22 @@ $$19{,}300 \text{ g} \times 75 \text{ per g} = 1{,}447{,}500$$
 
 ## Problems 21 to 30
 
-**21.** Solve $$\dfrac{x}{x - 2} = \dfrac{2}{x - 2} + 3$$.
+**21.** Solve $$\dfrac{x}{x - 2} + \dfrac{1}{x} = \dfrac{4}{x(x - 2)}$$.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** The unknown is in a denominator. Two things follow at once. Some values of x are excluded before any solving, here x = 2. And multiplying by the denominator may bring in a candidate that is not a solution, so the check decides.
+**Recognise it.** The unknown is in a denominator. Two things follow at once. Some values of x are excluded before any solving, here 0 and 2. And multiplying by the denominators may bring in a candidate that is not a solution, so the check decides.
 
-Multiply both sides by $$x - 2$$:
+Multiply both sides by $$x(x - 2)$$, the smallest expression that contains all three denominators:
 
-$$x = 2 + 3(x - 2) \qquad\text{so}\qquad x = 3x - 4 \qquad\text{so}\qquad x = 2$$
+$$\begin{aligned} x^2 + (x - 2) &= 4 \\ x^2 + x - 6 &= 0 \\ (x - 2)(x + 3) &= 0 \end{aligned}$$
 
-The only candidate is the excluded value. At x = 2 both fractions ask for a division by zero. The equation has no solution.
+There are two candidates, 2 and −3. The 2 is an excluded value: two of the three fractions ask for a division by zero there. It falls, and −3 stays.
 
-There is a way to see this before solving. Bring the two fractions together:
+**Check.** x = −3 in the original. Left: $$\frac{-3}{-5} + \frac{1}{-3} = \frac{9}{15} - \frac{5}{15} = \frac{4}{15}$$. Right: $$\frac{4}{(-3)(-5)} = \frac{4}{15}$$.
 
-$$\frac{x}{x - 2} - \frac{2}{x - 2} = \frac{x - 2}{x - 2} = 1 \quad\text{for every allowed } x$$
-
-So the equation says $$1 = 3$$.
-
-**Check.** A test value, say x = 3: the left side is 3 and the right side is $$2 + 3 = 5$$. They differ by 2, and they do so for every x that is allowed.
-
-**Answer:** no solution
+**Answer:** $$x = -3$$, and only that
 
 </details>
 
@@ -727,7 +727,7 @@ That is the product of three whole numbers in a row.
 - Every third whole number is a multiple of 3. So among any three in a row, one is a multiple of 3.
 - Every second whole number is even. So among any three in a row, at least one is even.
 
-The product therefore has the factor 3 and the factor 2. A number with both, which share no factor, is a multiple of 6.
+The product therefore has the factor 3 and the factor 2. Together they give the factor 6. (A multiple of 3 is 3k for some whole number k. If it is even as well, k must be even, because 3 times an odd number is odd. So the product is 3 times 2 times a whole number.)
 
 **Check.** A few cases. n = 4: $$64 - 4 = 60 = 6 \times 10$$. n = 7: $$343 - 7 = 336 = 6 \times 56$$. n = 1: $$1 - 1 = 0 = 6 \times 0$$. The cases agree with the claim, but they are not the reason for it. Three cases, or three million, show nothing about the next one. The argument with the letters covers all of them, and Stage 2 is about arguments of that kind.
 

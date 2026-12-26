@@ -22,7 +22,7 @@ after gaining 50%               750      (half of 500 is added)
 
 A quarter of the money is missing, and the two percentages cancelled perfectly on paper. Nothing went wrong in the arithmetic. What went wrong is that the two 50s are not the same thing: the first is half **of 1,000**, and the second is half **of 500**.
 
-Every mistake that people make with fractions, ratios and percentages is this mistake in another costume. So this page asks one question and keeps asking it: **a fraction of what?**
+Most mistakes that people make with fractions, ratios and percentages are this mistake in another costume. So this page asks one question and keeps asking it: **a fraction of what?**
 
 ## Building the idea
 
@@ -34,7 +34,7 @@ Take a whole: a bar of chocolate, a litre, an hour. Cut it into 4 **equal** part
 
 The two numbers do different jobs. The bottom one, the **denominator**, names the size of a part: it says into how many equal parts the whole was cut. The top one, the **numerator**, counts how many of those parts you have. Read $$\frac{3}{4}$$ as "3 parts, of the size you get by cutting into 4".
 
-The same $$\frac{3}{4}$$ answers a second question. Share 3 pizzas among 4 people, and each gets three quarters of a pizza. So a fraction is also a division that has been written down and not yet carried out: $$\frac{3}{4} = 3 \div 4 = 0.75$$.
+The same $$\frac{3}{4}$$ answers a second question. Share 3 pizzas among 4 people, and each gets three quarters of a pizza. (Cut every pizza into 4 and give each person one piece of each: three pieces, each a quarter.) So a fraction is also a division that has been written down and not yet carried out: $$\frac{3}{4} = 3 \div 4 = 0.75$$.
 
 And it is a single number with a place on the number line, three quarters of the way from 0 to 1. Parts of a whole, a division, a point on the line: three ways to see one thing. You will switch between them all the time, so check now that each one makes sense to you for $$\frac{3}{4}$$.
 
@@ -48,7 +48,7 @@ Nothing was eaten and nothing was added, so $$\frac{3}{4} = \frac{6}{8}$$. Cutti
 
 $$\frac{3}{4} = \frac{6}{8} = \frac{9}{12} = \frac{75}{100}$$
 
-Going the other way, dividing top and bottom by the same number, is **simplifying**. $$\frac{84}{126}$$ looks awkward, but both numbers can be divided by 42, and it is $$\frac{2}{3}$$.
+Going the other way, dividing top and bottom by the same number, is **simplifying**. $$\frac{60}{84}$$ looks awkward, but both numbers can be divided by 12, and it is $$\frac{5}{7}$$.
 
 What you may not do is add the same number to top and bottom. $$\frac{3}{4}$$ is not $$\frac{4}{5}$$: one is 0.75 and the other is 0.8.
 
@@ -124,7 +124,7 @@ One more "of what?". An interest rate goes from 4% to 5%. It rose by 1 **percent
 
 ## Where the formulas come from
 
-Each rule above came out of a picture. Here are the same rules with letters, so that you can see they hold for every fraction and not only for the ones drawn. The letters stand for whole numbers, and no denominator is 0.
+Each rule above came out of a picture. Here are the same rules with letters, so that you can see they hold for every fraction and not only for the ones drawn. The letters stand for whole numbers. No denominator is 0, the k of the first rule is not 0, and in the last rule c is not 0 either: how many pieces of size zero fit into something is a question without an answer.
 
 **Renaming.** Cutting every part into k pieces gives k times as many parts, of which you hold k times as many:
 
@@ -238,8 +238,8 @@ Each of these comes with the check that exposes it. Learn the checks. They work 
 - **"$$\frac{1}{2} + \frac{1}{3} = \frac{2}{5}$$: add the tops, add the bottoms."** That adds parts of different sizes. *How to notice:* the result is smaller than one of the things you added.
 - **"Multiplying makes a number bigger, dividing makes it smaller."** Only when you multiply or divide by more than 1. Half of 10 is $$10 \times \frac{1}{2} = 5$$, and $$10 \div \frac{1}{2} = 20$$, because twenty halves fit into 10. *How to notice:* before you calculate, ask "am I taking a part, or asking how many fit?"
 - **"Up 20% and down 20% cancel."** The multipliers are 1.2 and 0.8, and $$1.2 \times 0.8 = 0.96$$. You end 4% down, whichever change comes first. *How to notice:* try it on 100.
-- **"To undo a rise of 25%, take 25% off."** Divide by the multiplier: $$\frac{1}{1.25} = 0.8$$, so take 20% off. The fall is a fraction of the *larger* amount, so a smaller percentage does the job.
-- **"A ratio of 2 : 3 means two thirds of the whole."** The whole has 5 parts. It means $$\frac{2}{5}$$ and $$\frac{3}{5}$$. *How to notice:* the fractions of the whole must add up to 1, and $$\frac{2}{3} + \text{anything positive}$$ with a 3 on top does not.
+- **"To undo a rise of 25%, take 25% off."** Divide by the multiplier: $$\frac{1}{1.25} = 0.8$$, so take 20% off. The fall is a fraction of the *larger* amount, so a smaller percentage does the job. *How to notice:* try it on 100. It rises to 125, and 25% off 125 leaves 93.75.
+- **"A ratio of 2 : 3 means two thirds of the whole."** The whole has 5 parts. It means $$\frac{2}{5}$$ and $$\frac{3}{5}$$. *How to notice:* the fractions of the whole must add up to 1. If the first part were $$\frac{2}{3}$$ of the whole, the second would be $$\frac{1}{3}$$, and that is a ratio of 2 : 1, not 2 : 3.
 - **"It went up by 2%."** From 10% to 12% is 2 points and 20 percent. If a text does not say which, work both out and see which one the other numbers support.
 - **"The average of 90% and 70% is 80%."** Only if both percentages are of wholes of the same size. Problem 12 shows what happens otherwise.
 
@@ -351,7 +351,7 @@ Give all four the same name. Decimals are the quickest here.
 
 **Asked.** The time for 1 whole job.
 
-**Plan.** The rate is "time per job": divide the time by the amount of job done in it.
+**Plan.** Two thirds of the job took $$\frac{3}{4}$$ of an hour. One third takes half of that, and the whole job takes three times one third. So multiply by $$\frac{1}{2}$$ and by 3. That is multiplying by $$\frac{3}{2}$$, which is dividing by $$\frac{2}{3}$$. This is what "per" does: time divided by the amount of job gives the time for **one** job, also when the amount is a fraction.
 
 **Work.**
 

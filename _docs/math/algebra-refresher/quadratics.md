@@ -19,7 +19,7 @@ $$d = 0.3\,v + 0.015\,v^2$$
 
 The first part is the distance covered while the driver reacts. The second is the braking itself, and it grows with the square of the speed. At 70 mph the formula gives $$21 + 73.5 = 94.5$$ metres, against 96 in the table.
 
-Now turn the question round. An obstacle appears 60 metres ahead. **From which speed can the car still stop in time?**
+Now turn the question round. An obstacle appears 60 metres ahead. **What is the highest speed from which the car can still stop in time?**
 
 $$0.3\,v + 0.015\,v^2 = 60$$
 
@@ -65,7 +65,7 @@ Factoring is the fastest method when it works. It works when the solutions are s
 
 ### Step 3: Completing the square
 
-The method that always works turns the hard case, "squared and plain", into the easy case of Step 1. It is about 1,200 years old. Around the year 820, in Baghdad, the scholar al-Khwarizmi worked this example in the book that gave algebra its name:
+The method that always works turns the hard case, "squared and plain", into the easy case of Step 1. It is very old: scribes in Babylonia used it more than 3,500 years ago. Around the year 820, in Baghdad, the scholar al-Khwarizmi explained it with a picture, on this example, in the book that gave algebra its name:
 
 $$x^2 + 10x = 39$$
 
@@ -77,9 +77,11 @@ The shape is a large square with one corner missing. The missing corner is 5 by 
 
 $$\begin{aligned} x^2 + 10x + 25 &= 39 + 25 \\ (x + 5)^2 &= 64 && \text{now it is the easy case} \\ x + 5 &= \pm 8 \\ x &= 3 \ \text{or}\ x = -13 \end{aligned}$$
 
-Check: $$3^2 + 10 \times 3 = 39$$, and $$(-13)^2 + 10 \times (-13) = 169 - 130 = 39$$.
+Check: $$3^2 + 10 \times 3 = 39$$, and $$(-13)^2 + 10 \times (-13) = 169 - 130 = 39$$. A side of length −13 cannot be drawn, and al-Khwarizmi gave only the 3. The picture showed which number to add. The algebra behind it, $$(x + 5)^2 = x^2 + 10x + 25$$, holds for every number, so it finds both.
 
 The recipe, in words: **halve the number in front of x, square it, and add that to both sides.** The left side is then a perfect square, because $$(x + h)^2 = x^2 + 2hx + h^2$$ has exactly this shape.
+
+This needs a plain $$x^2$$ at the front. If there is a number before it, divide both sides by that number first: $$2x^2 + 4x + 1 = 0$$ becomes $$x^2 + 2x = -\frac{1}{2}$$, and then half of 2, squared, is 1.
 
 ### Step 4: The formula
 
@@ -104,7 +106,7 @@ v &= \frac{-20 \pm \sqrt{20^2 - 4 \times 1 \times (-4000)}}{2} \\[4pt]
 \end{aligned}
 $$
 
-That gives $$v \approx 54.0$$ or $$v \approx -74.0$$. A speed of −74 mph means nothing here, so only the first remains. Check it in the original: $$0.3 \times 54 + 0.015 \times 54^2 = 16.2 + 43.7 = 59.9$$ metres. From about 54 mph the car just stops in time.
+That gives $$v \approx 54.0$$ or $$v \approx -74.0$$. A speed of −74 mph means nothing here, so only the first remains. Check it in the original: $$0.3 \times 54 + 0.015 \times 54^2 = 16.2 + 43.7 = 59.9$$ metres. At about 54 mph the car just stops in time, and at any lower speed it stops earlier.
 
 ### Step 5: What the number under the root tells you
 
@@ -141,7 +143,13 @@ Completing the square gives one more way to write a quadratic, the **vertex form
 
 $$y = a(x - h)^2 + k$$
 
-Here $$(h, k)$$ is the vertex, readable at a glance. For the example, $$x^2 - 2x - 3 = (x - 1)^2 - 4$$. The square $$(x - 1)^2$$ is never negative and is zero only at $$x = 1$$, so y is never below −4. That is how you find the best value of a quadratic, the largest or the smallest, without any graph.
+Here $$(h, k)$$ is the vertex, readable at a glance. To get there, complete the square inside the expression. There is no other side to add to, so what you add you take away again at once:
+
+$$x^2 - 2x - 3 = (x^2 - 2x + 1) - 1 - 3 = (x - 1)^2 - 4$$
+
+If there is a number in front of $$x^2$$, take it out of the first two terms first: $$2x^2 - 12x + 5 = 2(x^2 - 6x) + 5 = 2\big((x - 3)^2 - 9\big) + 5 = 2(x - 3)^2 - 13$$.
+
+Back to the first example. The square $$(x - 1)^2$$ is never negative and is zero only at $$x = 1$$, so y is never below −4. That is how you find the best value of a quadratic, the largest or the smallest, without any graph.
 
 {% include viz.html type="function-plot" family="vertex" caption="h slides the parabola sideways and k lifts it. a decides how narrow it is and which way it opens. The dashed curve is y = x²." %}
 
@@ -160,13 +168,13 @@ x &= \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 \end{aligned}
 $$
 
-In the third line, what is added is the square of half of $$\frac{b}{a}$$. In the fourth, the left side has become a perfect square and the right side a single fraction.
+In the third line, what is added is the square of half of $$\frac{b}{a}$$. In the fourth, the left side has become a perfect square and the right side a single fraction. In the fifth, the root of $$4a^2$$ is 2a or −2a, depending on the sign of a. The ± in front covers both.
 
 Three things can be read off this derivation.
 
 **The discriminant.** In the fourth line, the left side is a square and so is never negative. The right side has the positive number $$4a^2$$ below, so its sign is the sign of $$b^2 - 4ac$$. If that is negative, a square would have to be negative: no solution.
 
-**The axis and the vertex.** The two solutions are $$-\frac{b}{2a}$$ plus and minus the same amount. So they lie at equal distances on either side of $$x = -\frac{b}{2a}$$, which is why the axis is there.
+**The axis and the vertex.** The two solutions are $$-\frac{b}{2a}$$ plus and minus the same amount, so the middle between them is $$x = -\frac{b}{2a}$$. The vertex form shows that the whole curve is a mirror image, even where there are no solutions. In $$y = a(x - h)^2 + k$$ with $$h = -\frac{b}{2a}$$, a step of 3 to the right of h and a step of 3 to the left both make the square 9, so they give the same y.
 
 **Sum and product of the solutions.** Add the two solutions and the roots cancel: $$x_1 + x_2 = -\dfrac{b}{a}$$. Multiply them, using $$(p + q)(p - q) = p^2 - q^2$$:
 
@@ -554,7 +562,7 @@ The discriminant is $$k^2 - 4 \times 1 \times 9 = k^2 - 36$$.
 
 **Asked.** The long side x, with $$x > 1$$.
 
-**Plan.** After the cut, the remaining piece measures 1 by $$x - 1$$. Since x is less than 2 (otherwise two squares would fit), its long side is 1 and its short side is $$x - 1$$. "The same shape" means the same ratio of long to short.
+**Plan.** After the cut, the remaining piece measures 1 by $$x - 1$$. If x were 2 or more, that piece would have the long side $$x - 1$$ and the short side 1, with the ratio $$x - 1$$, and that is never equal to x. So x is less than 2, the long side is 1 and the short side is $$x - 1$$. "The same shape" means the same ratio of long to short.
 
 **Work.**
 
@@ -583,6 +591,8 @@ In 1908 biologists were arguing about a claim: if a trait is *dominant*, must it
 He then states that, with random mating, the numbers in the next generation are as
 
 $$(p + q)^2 \ :\ 2(p + q)(q + r) \ :\ (q + r)^2$$
+
+You can see why by counting gene copies. The p people with AA carry two copies of A each, and the 2q people with Aa carry one each: together $$2p + 2q$$ copies of A, and in the same way $$2q + 2r$$ copies of a. So the copies A and a are in the ratio $$(p + q) : (q + r)$$. A child gets one copy from each parent, so the pairs AA, Aa and aa come up like the terms of the square of $$(p + q) + (q + r)$$.
 
 and that the proportions stay the same from one generation to the next exactly when $$q^2 = pr$$.
 

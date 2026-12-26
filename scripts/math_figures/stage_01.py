@@ -451,6 +451,24 @@ def _():
     return f
 
 
+@figure("lines-pythagoras")
+def _():
+    f = Fig(420, 330, "A large square. Each side is split into a long piece a and a short piece b. In every corner sits the same right-angled triangle with the short sides a and b. Their long sides, each c, enclose a tilted square.")
+    x, y, a, b = 70, 24, 160, 112
+    s = a + b
+    corners = [(x, y), (x + s, y), (x + s, y + s), (x, y + s)]
+    tips = [(x + a, y), (x + s, y + a), (x + b, y + s), (x, y + b)]
+    for i, (cx, cy) in enumerate(corners):
+        f.poly([(cx, cy), tips[i], tips[i - 1], (cx, cy)], "path", "path", 1.6)
+    f.poly([*tips, tips[0]], "done", "done", 2.6)
+    for text, px, py in (("a", x + a / 2, y - 11), ("b", x + a + b / 2, y - 11), ("a", x + s + 14, y + a / 2), ("b", x + s + 14, y + a + b / 2), ("a", x + b + a / 2, y + s + 14), ("b", x + b / 2, y + s + 14), ("b", x - 14, y + b / 2), ("a", x - 14, y + b + a / 2)):
+        f.text(px, py, text, "path", 16, "middle", bold=True)
+    mid = (x + s / 2, y + s / 2)
+    f.text(*mid, "c²", "done", 20, "middle", bold=True)
+    f.text(x + a / 2 + 12, y + b / 2 + 16, "c", "done", 16, "middle", bold=True)
+    return f
+
+
 @figure("lines-stopping")
 def _():
     f = Fig(640, 370, "Stopping distance against speed. The six values of the table bend upwards. A straight line through the first two falls below the others and is 29 metres short at 70 miles per hour.")
