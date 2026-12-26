@@ -874,6 +874,8 @@
       url: /ai/distillation/sampling-the-student/
     - title: "Workshop: When a Training Batch No Longer Fits"
       url: /ai/distillation/token-budget/
+    - title: "Project: The Worker With No Tokens"
+      url: /ai/distillation/two-workers/
     - title: "Workshop: What Gets Lost in a Top-k Cache?"
       url: /ai/distillation/caching-teacher-scores/
     - title: "Workshop: Checking the Working"

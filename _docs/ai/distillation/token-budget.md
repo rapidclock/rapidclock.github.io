@@ -10,7 +10,7 @@ requires:
 prereqs:
   - /ai/distillation/sampling-the-student/
 next:
-  - /ai/distillation/caching-teacher-scores/
+  - /ai/distillation/two-workers/
 ---
 
 You have a training job that fits on a colleague's GPU. On yours it runs out of memory. You split each batch in two, accumulate gradients and take one step. The job runs. The student changes. You set the random seed, turn off dropout and try again. The difference remains.

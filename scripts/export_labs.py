@@ -29,6 +29,7 @@ LABS = {
     "llm/attention_student.py": "_docs/ai/distillation/matching-relations.md",
     "llm/rollouts.py": "_docs/ai/distillation/sampling-the-student.md",
     "llm/token_budget.py": "_docs/ai/distillation/token-budget.md",
+    "llm/workers.py": "_docs/ai/distillation/two-workers.md",
     "llm/tail_cache.py": "_docs/ai/distillation/caching-teacher-scores.md",
     "llm/feedback.py": "_docs/ai/distillation/different-feedback.md",
     "llm/corpus.py": "_docs/ai/distillation/auditing-a-corpus.md",
