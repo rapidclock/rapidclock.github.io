@@ -144,7 +144,7 @@ The last form uses the $$\Delta$$ of [lesson 2.1](/math/reading-and-reasoning/re
 
 **It has a sign.** From 15 to 21 o'clock the rate is $$\frac{0 - 6}{21 - 15} = -1$$ °C per hour. It is negative because the temperature fell. Always take "later minus earlier", on the top and on the bottom, in the same order.
 
-{% include figure.html name="graphs-day-secants" caption="Two secant lines. The green one joins the points at 6 and at 12 o'clock: 9 degrees up for 6 hours across. The red one joins midnight to midnight and is almost flat." %}
+{% include figure.html name="graphs-day-secants" caption="Two secant lines. The steep one joins the points at 6 and at 12 o'clock: 9 degrees up for 6 hours across. The other one joins midnight to midnight and is almost flat." %}
 
 ### Step 6: What an average hides
 
@@ -254,7 +254,7 @@ Read off: the zeros, where f is positive, where it is increasing and decreasing,
 
 *Rates.*
 
-$$\text{from } -2 \text{ to } 2: \ \frac{f(2) - f(-2)}{2 - (-2)} = \frac{-4 - 4}{4} = -2 \qquad \text{from } -4 \text{ to } 4: \ \frac{f(4) - f(-4)}{4 - (-4)} = \frac{4 - (-4)}{8} = 1$$
+$$\begin{aligned} \text{from } -2 \text{ to } 2: \ & \frac{f(2) - f(-2)}{2 - (-2)} = \frac{-4 - 4}{4} = -2 \\[4pt] \text{from } -4 \text{ to } 4: \ & \frac{f(4) - f(-4)}{4 - (-4)} = \frac{4 - (-4)}{8} = 1 \end{aligned}$$
 
 **Close.** *The zeros, by formula.* Factor:
 
@@ -289,7 +289,7 @@ A cyclist's computer stores the distance covered at certain times of a long ride
 <details class="check" markdown="1">
 <summary>Your move: the two rates of (a), with units. Then open.</summary>
 
-$$\text{first hour: } \frac{24 - 0}{60 - 0} = 0.4 \text{ km per minute} \qquad \text{last hour: } \frac{51 - 40}{180 - 120} = \frac{11}{60} \approx 0.18 \text{ km per minute}$$
+$$\begin{aligned} \text{first hour: } & \frac{24 - 0}{60 - 0} = 0.4 \text{ km per minute} \\[4pt] \text{last hour: } & \frac{51 - 40}{180 - 120} = \frac{11}{60} \approx 0.18 \text{ km per minute} \end{aligned}$$
 
 A change of distance per time is a speed. These are the **average speeds** on the two stretches. In the usual unit: 0.4 km per minute is $$0.4 \times 60 = 24$$ km per hour, and $$\frac{11}{60}$$ km per minute is 11 km per hour.
 
@@ -352,7 +352,7 @@ Here is the plan. Work it before you open the solution.
 
 **Work**, with the numbers: 1,240 in 2019 and 1,150 in 2023.
 
-$$\text{change} = 1150 - 1240 = -90 \qquad \text{rate} = \frac{-90}{2023 - 2019} = -22.5 \text{ burglaries per year} \qquad \frac{90}{1240} \approx 7.3\%$$
+$$\begin{aligned} \text{change} &= 1150 - 1240 = -90 \\[4pt] \text{rate} &= \frac{-90}{2023 - 2019} = -22.5 \text{ burglaries per year} \\[4pt] \text{share} &= \frac{90}{1240} \approx 7.3\% \end{aligned}$$
 
 A fall of 7.3% in four years is no collapse. Drawn with a vertical axis that starts at 0, the same five numbers make an almost flat line.
 
@@ -535,11 +535,13 @@ The tank loses 0.06 litres for each kilometre: the car uses 6 litres per 100 km.
 
 (a) Divide each change by the length of its stretch, and turn kilometres into metres.
 
-| Stretch | 1900 to 1950 | 1950 to 1980 | 1980 to 2000 | 2000 to 2010 | 2010 to 2020 |
-| --- | --- | --- | --- | --- | --- |
-| Change (km) | −0.5 | −0.6 | −0.7 | −0.5 | −0.7 |
-| Years | 50 | 30 | 20 | 10 | 10 |
-| Rate (m per year) | −10 | −20 | −35 | −50 | −70 |
+| Stretch | Change (km) | Years | Rate (m per year) |
+| --- | --- | --- | --- |
+| 1900 to 1950 | −0.5 | 50 | −10 |
+| 1950 to 1980 | −0.6 | 30 | −20 |
+| 1980 to 2000 | −0.7 | 20 | −35 |
+| 2000 to 2010 | −0.5 | 10 | −50 |
+| 2010 to 2020 | −0.7 | 10 | −70 |
 
 (b) The numbers in the report are right, and the conclusion is wrong. The five periods are 50, 30, 20, 10 and 10 years long. Losing half a kilometre in fifty years and losing it in ten years are different things. The rate has gone from 10 to 70 metres per year. The retreat is seven times as fast as it was.
 
@@ -579,7 +581,7 @@ $$\text{age 6: } 86 + 6.5 \times 4 = 112 \text{ cm} \qquad \text{age 30: } 86 + 
 
 **The right way.** Add up the changes:
 
-$$2 \times 30 + 8 \times 15 = 60 + 120 = 180 \text{ °C} \qquad \text{rate} = \frac{180}{10} = 18 \text{ °C per minute}$$
+$$\begin{aligned} 2 \times 30 + 8 \times 15 &= 60 + 120 = 180 \text{ °C} \\[4pt] \text{rate} &= \frac{180}{10} = 18 \text{ °C per minute} \end{aligned}$$
 
 The oven is at $$20 + 180 = 200$$ °C.
 
@@ -647,7 +649,7 @@ The oven is at $$20 + 180 = 200$$ °C.
 
 The rate fixes the end value: $$f(4) = f(0) + 3 \times 4 = 13$$. About everything between the two ends it is silent.
 
-{% include figure.html name="graphs-same-rate" caption="Two functions with f(0) = 1 and the average rate 3 from 0 to 4. The red one goes down to (1, −2) first." %}
+{% include figure.html name="graphs-same-rate" caption="Two functions with f(0) = 1 and the average rate 3 from 0 to 4. One of them goes down to (1, −2) first." %}
 
 (a) Follows.
 

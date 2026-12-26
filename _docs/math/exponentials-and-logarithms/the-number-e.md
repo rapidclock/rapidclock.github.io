@@ -46,9 +46,16 @@ For $$n = 1$$ this is 2. For $$n = 2$$ it is $$1.5^2 = 2.25$$: the first 50% is 
 
 {% include figure.html name="e-compounding" caption="One unit at 100% a year. Each staircase is one way of paying: once, twice, four times, twelve times. The smooth curve is what the staircases close in on." %}
 
-| Paid n times a year | 1 | 2 | 4 | 12 | 52 | 365 | 8,760 | 1,000,000 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| $$\left(1 + \tfrac{1}{n}\right)^n$$ | 2 | 2.25 | 2.44141 | 2.61304 | 2.69260 | 2.71457 | 2.71813 | 2.71828 |
+| Paid n times a year | $$\left(1 + \tfrac{1}{n}\right)^n$$ |
+| --- | --- |
+| 1 | 2 |
+| 2 | 2.25 |
+| 4 | 2.44141 |
+| 12 | 2.61304 |
+| 52 | 2.69260 |
+| 365 | 2.71457 |
+| 8,760 | 2.71813 |
+| 1,000,000 | 2.71828 |
 
 Two things pull against each other in this formula. The exponent n grows, which pushes the power up. The base $$1 + \tfrac{1}{n}$$ sinks towards 1, which pushes it down. Neither wins. The values rise, more and more slowly, and settle.
 
@@ -110,10 +117,17 @@ $$a \cdot b^t = a \cdot e^{kt} \qquad\text{where}\qquad b = e^k$$
 
 The number k is the **rate constant**, or **continuous rate**. For decay it is negative, and papers usually show the sign: $$e^{-\lambda t}$$ with a positive **decay constant** λ (the Greek letter lambda).
 
-| Rate constant k | −1 | −0.5 | −0.1 | −0.05 | 0.01 | 0.05 | 0.1 | 0.5 | 1 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Factor per step, $$b = e^k$$ | 0.3679 | 0.6065 | 0.9048 | 0.9512 | 1.0101 | 1.0513 | 1.1052 | 1.6487 | 2.7183 |
-| Change per step | −63.2% | −39.3% | −9.5% | −4.9% | +1.0% | +5.1% | +10.5% | +64.9% | +171.8% |
+| Rate constant k | Factor per step, $$b = e^k$$ | Change per step |
+| --- | --- | --- |
+| −1 | 0.3679 | −63.2% |
+| −0.5 | 0.6065 | −39.3% |
+| −0.1 | 0.9048 | −9.5% |
+| −0.05 | 0.9512 | −4.9% |
+| 0.01 | 1.0101 | +1.0% |
+| 0.05 | 1.0513 | +5.1% |
+| 0.1 | 1.1052 | +10.5% |
+| 0.5 | 1.6487 | +64.9% |
+| 1 | 2.7183 | +171.8% |
 
 Read the table in both directions.
 

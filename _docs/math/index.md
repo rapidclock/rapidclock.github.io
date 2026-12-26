@@ -15,6 +15,8 @@ If you can add two fractions with some effort and solve 3x + 2 = 11, start at [S
 
 You need paper and a pencil. A calculator helps from time to time. A computer is never required: each lesson has an optional box, "In code", with a short Python task for readers who like to check their hand work by machine. Nothing depends on it.
 
+Every term is explained where it first appears, and the [glossary](/math/glossary/) has them all in one place. In a lesson, a term from an earlier one has a dotted line under it. Point at it or tap it to see what it means.
+
 ## How a lesson works
 
 Every lesson has the same seven parts, in the same order.

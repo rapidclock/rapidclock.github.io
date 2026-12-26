@@ -516,8 +516,18 @@ def paper_lab(a):
     a(11, rounds_to(T, "1019.9") and rounds_to(0.004 / T, "0.0000039") and rounds_to(amdahl(0.004 / T, 1024), "1019.9") and rounds_to(1 / 0.0009805, "1019.9") and rounds_to(0.9999961 / 1024, "0.0009766")
       and all(close(amdahl(sp / (sp + (1 - sp) * n), n), gustafson(sp, n)) for sp in (0.001, 0.004, 0.25, 0.9) for n in (2, 4, 1024)),
       says="(a) about 0.0004%, (b) about 1019.9")
-    a(12, 2 + 8 / 4 == 4 and 10 / 4 == 2.5 and 10 / 2 == 5 and close(need(4, 0.2), 16) and 2 + 8 / 16 == 2.5 and 2 + 4 * 8 == 34 and close(gustafson(0.2, 4), 3.4) and close(amdahl(0.2, 4), 2.5),
+    a(12, close(2 * 2 / (1 + 1.25), 16 / 9) and rounds_to(16 / 9, "1.78") and rounds_to(1.8 / 2.2, "0.82") and 2**2 / 2 == 2,
+      says="(a) $$\\dfrac{16}{9} \\approx 1.78$$, (b) $$\\dfrac{1.8}{2.2} \\approx 0.82$$")
+    a(13, 100 - 25 - 10 == 65 and close(0.75 * 0.9, 0.675) and rounds_to(amdahl(0.35, 32), "2.70") and rounds_to(amdahl(0.325, 32), "2.89")
+      and rounds_to(0.35 + 0.65 / 32, "0.3703") and rounds_to(0.325 + 0.675 / 32, "0.3461") and rounds_to(1 / 0.35, "2.86") and rounds_to(1 / 0.325, "3.08"),
+      says="(b) 67.5%, (c) about 2.70 and about 2.89")
+    printed = {0.01: "91.2", 0.02: "47.7", 0.03: "32.3", 0.04: "24.4", 0.00001: "1013.63"}
+    a(14, all(rounds_to(amdahl(s, 1024), shown) for s, shown in printed.items()) and [round(amdahl(s, 1024)) for s in (0.0025, 0.005, 0.015)] == [288, 167, 63]
+      and [rounds_to(float(serial(S, 1024)), shown) for S, shown in ((288, "0.0025"), (167, "0.0050"), (63, "0.0149"), (100, "0.0090"))] == [True] * 4
+      and round((amdahl(0.00001, 1024) - 1024) / 0.00001, -3) == -1_037_000 and 1024**2 == 1_048_576,
+      says="(c) at most 0.9%, (d) about −1,037,000 against −1,048,576")
+    a(15, 2 + 8 / 4 == 4 and 10 / 4 == 2.5 and 10 / 2 == 5 and close(need(4, 0.2), 16) and 2 + 8 / 16 == 2.5 and 2 + 4 * 8 == 34 and close(gustafson(0.2, 4), 3.4) and close(amdahl(0.2, 4), 2.5),
       says="(a) 4 hours, 2.5 times as fast, (b) 5 times, (c) 16 people, (d) 34 hours of work, a scaled speedup of 3.4")
-    a(13, rounds_to(amdahl(0.05, 100), "16.8") and rounds_to(0.05 + 0.95 / 100, "0.0595") and close(need(19, 0.05), 361) and close(1 / 0.05, 20) and close(gustafson(0.05, 100), 95.05),
+    a(16, rounds_to(amdahl(0.05, 100), "16.8") and rounds_to(0.05 + 0.95 / 100, "0.0595") and close(need(19, 0.05), 361) and close(1 / 0.05, 20) and close(gustafson(0.05, 100), 95.05),
       says="about 16.8 times faster, with a limit of 20. A speedup of 19 needs 361 processors")
     a("code", close(amdahl(1 / 65535, 65536), 32768) and rounds_to(100 / 65535, "0.0015"))

@@ -3,7 +3,7 @@ title: "Paper Lab 1: How Much Faster? Amdahl and Gustafson"
 description: "Two short papers disagree about how much faster a computer gets with more processors. You rebuild the numbers of both by hand, with fractions and one equation, and find out why both are right. Afterwards you have a first routine for reading a paper with a pen."
 kind: practice
 level: Beginner
-time: 2 h
+time: 3 h
 math: true
 prereqs:
   - /math/algebra-refresher/mixed-practice/
@@ -48,7 +48,7 @@ And:
 
 So think of a job that takes 100 units of time on one processor: 40 units that must run in order, and 60 units that can be shared.
 
-{% include figure.html name="lab-amdahl-bars" caption="One job on more and more processors. Only the blue part shrinks. The red part is paid in full every time." %}
+{% include figure.html name="lab-amdahl-bars" caption="One job on more and more processors. Only the part on the right shrinks. The part on the left is paid in full every time." %}
 
 **1.** The 60 units that can be shared are split evenly among the processors. How long does the job take with 2, 3 and 6 processors? The **speedup** is the old time divided by the new time. Work it out for each.
 
@@ -186,7 +186,7 @@ Look also at (a) and (b). The last half step of speedup, from 4 to 4.5, costs 20
 
 </details>
 
-**6.** Now turn the question round, as Gustafson does at the start of his paper. A machine has 1,024 processors. (a) Solve the formula for s. (b) How large may the part in order be if the speedup is to reach 1,000? (c) And if it is to reach 512, half of what the machine could ideally give?
+**6.** Now turn the question round. A machine has 1,024 processors. (a) Solve the formula for s. (b) How large may the part in order be if the speedup is to reach 1,000? (c) And if it is to reach 512, half of what the machine could ideally give?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -223,7 +223,7 @@ Gustafson opens with the formula, in this form:
 
 N is the number of processors. He defines s as "the amount of time spent (by a serial processor) on serial parts of a program" and p as the time spent, also by a serial processor, on the parts that can be done in parallel. He sets s + p = 1. "Serial" is his word for "in order", and his p is the 1 − s of problem 4. It is the same formula.
 
-Then he reports what his group measured on a machine with 1,024 processors, for three programs in daily use: a stress analysis of a beam, a simulation of waves on a surface, and a simulation of an unstable flow of fluid. The speedups were **1021**, **1020** and **1016**. He gives the serial fractions of the three programs as
+Then he reports what his group measured on a machine with 1,024 processors, for three programs that he calls "very practical": a stress analysis of a beam, a simulation of waves on a surface, and a simulation of an unstable flow of fluid. The speedups were **1021**, **1020** and **1016**. He gives the serial fractions of the three programs as
 
 > s = 0.4 – 0.8 percent
 
@@ -264,7 +264,11 @@ How long would one processor need for the same job? It must do the part in order
 
 {% include figure.html name="lab-gustafson-bars" caption="A run on 4 processors with a quarter of its time in order, and the same job on one processor. The run is the unit, so the single processor needs 3.25 times as long." %}
 
-Gustafson writes, and credits the idea to his colleague E. Barsis:
+Gustafson credits this idea to E. Barsis at Sandia. In the printed paper the formula reads:
+
+> Scaled speedup = (s + p × N) / (s + p) = s + p × N = N + (1 − N) × s
+
+Look at the letters. A page earlier, s and p were fractions of a run on one processor. Now they are, in his words, "serial and parallel time spent on the parallel system". Two pages, and the same letter stands for two things. In the copy on his own web site the new pair has dashes, and this lab keeps them:
 
 > Scaled speedup = (s′ + p′ × N) / (s′ + p′) = s′ + p′ × N = N + (1 − N) × s′
 
@@ -329,7 +333,9 @@ Two of the three lie in the range of 0.4 to 0.8 percent when rounded to one digi
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-| Fraction in order | The same job, more processors: $$\dfrac{1}{s + \frac{1 - s}{N}}$$ | A job that grows with the machine: $$N + (1 - N)s'$$ |
+The same job on more processors follows $$\dfrac{1}{s + \frac{1 - s}{N}}$$. A job that grows with the machine follows $$N + (1 - N)s'$$.
+
+| Fraction in order | The same job | A job that grows |
 | --- | --- | --- |
 | 0 | 1024 | 1024 |
 | 0.1% | 506 | 1023 |
@@ -388,13 +394,117 @@ So nobody was wrong.
 - Amdahl answers: I have a job of **fixed size**. How much sooner is it done with more processors? Not much sooner, once the part in order dominates.
 - Gustafson answers: I have a **fixed time**. How much more work gets done in it with more processors? Nearly N times as much, if the growth is in the part that can be shared.
 
-The mistake that Gustafson attacked was neither of these. It was taking a fraction measured on a parallel run, 0.4%, and putting it into a formula that expects a fraction of the run on one processor.
+What Gustafson attacks is neither of these. He calls it "a misuse of Amdahl's speedup formula". Take a small job that keeps one processor busy for the time you have, with 0.4% of it in order. Put the 0.4% into Amdahl's formula, and you learn what 1,024 processors would do for this small job: 201 times as fast. That says little about the large job that people will really run. The large job has the same part in order and 1,024 times as much that can be shared. Its own fraction in order is the 0.0004% of problem 11, and with that fraction the formula gives 1,020.
 
-## Part 6: Out of the lab
+## Part 6: Three more places to stop
+
+The lab has followed one argument through both papers. A reader with a pen stops at every other number, too. Here are three such places, and the last one holds a small slip.
+
+**12.** Near the end of his paper Amdahl compares two ways to spend money. The first is to put two processors side by side with a shared memory. He estimates "approximately 2.2 times as much hardware", because the switching between the processors and the memory needs something as well, and a performance of "about 1.8". The reason for the 1.8: the two get in each other's way, which would "extend the execution of one of two operations by one quarter of the execution time".
+
+The second way is one larger processor. Here he uses a rule of thumb of those years, **Grosch's law**, by which performance grows with the square of the cost. He sums up: "The net result is a price performance degradation to 0.8 rather than an improvement to 2.0 for the single larger processor."
+
+- (a) Rebuild the 1.8.
+- (b) Rebuild the 0.8.
+- (c) Rebuild the 2.0.
+- (d) Suppose that performance only grew in proportion to the cost. What would the single larger processor score then?
+
+<details class="check" markdown="1">
+<summary>Solution</summary>
+
+**(a)** Let an operation take 1 unit of time. Two operations take 2 units on a processor that works alone. In the shared system one of the two takes a quarter longer, so they take $$1 + 1.25 = 2.25$$. Each processor therefore runs at $$\dfrac{2}{2.25} = \dfrac{8}{9}$$ of its normal speed, and two of them give
+
+$$2 \times \frac{8}{9} = \frac{16}{9} \approx 1.78$$
+
+**(b)** Performance for the money is performance divided by hardware: $$\dfrac{1.8}{2.2} \approx 0.82$$. One ordinary processor scores $$\dfrac{1}{1} = 1$$, so this is a step back.
+
+**(c)** Twice the cost gives $$2^2 = 4$$ times the performance, and $$\dfrac{4}{2} = 2$$.
+
+**(d)** Then it would have twice the performance for twice the cost, $$\dfrac{2}{2} = 1$$.
+
+The gap between 0.8 and 2.0 is large, and part (d) shows where most of it comes from. It comes from the square. Without Grosch's law the single processor still wins, by 1 against 0.82. A rule of thumb about prices holds for the machines and the years in which it was observed, so this is the number to question first.
+
+**Check.** Without any conflict the two processors would give exactly 2, and the answer to (a) must be a little below that. It is.
+
+**Answer:** (a) $$\dfrac{16}{9} \approx 1.78$$, (b) $$\dfrac{1.8}{2.2} \approx 0.82$$, (c) $$\dfrac{4}{2} = 2$$, (d) 1
+
+</details>
+
+**13.** Amdahl places the usual program at "25% data management overhead and 10% of the problem operations forced to be sequential". In a reprint of 2007 his figure marks this place as "65%" parallel.
+
+- (a) How do you get 65%?
+- (b) Read the sentence again. 10% **of what**? Which share can be shared if "the problem operations" are everything except the overhead?
+- (c) What does the formula of problem 4 give for 32 processors, with the share of (a) and with the share of (b)?
+
+<details class="check" markdown="1">
+<summary>Solution</summary>
+
+**(a)** Take both percentages from the same whole: $$100\% - 25\% - 10\% = 65\%$$.
+
+**(b)** The overhead takes 25%. The problem itself is the other 75%, and 10% of that is forced to be sequential. The share that is left is
+
+$$0.75 \times 0.9 = 0.675$$
+
+or 67.5%.
+
+**(c)** With 65% shared, 35% is in order. With 67.5% shared, 32.5% is in order.
+
+$$\frac{1}{0.35 + \frac{0.65}{32}} = \frac{1}{0.3703} \approx 2.70 \qquad\qquad \frac{1}{0.325 + \frac{0.675}{32}} = \frac{1}{0.3461} \approx 2.89$$
+
+The wording points to the second reading, and the figure uses the first. Nothing depends on it here. Thirty-two units give less than three times the speed either way, and that is Amdahl's point.
+
+**Check.** The limits for any number of processors are $$\dfrac{1}{0.35} \approx 2.86$$ and $$\dfrac{1}{0.325} \approx 3.08$$. Both results lie a little below their limits.
+
+**Answer:** (a) 100 − 25 − 10, (b) 67.5%, (c) about 2.70 and about 2.89
+
+</details>
+
+**14.** Gustafson's Figure 1 draws Amdahl's formula for 1,024 processors, with the fraction in order on the horizontal axis. Along the curve stand the speedups 1024x, 288x, 167x, 91x, 63x, 48x, 31x and 24x. The marks on the axis are 0%, 1%, 2%, 3% and 4%, and the numbers 91, 48, 31 and 24 stand above the last four.
+
+- (a) Compute the speedup for 1%, 2%, 3% and 4%. Which printed number does not come out?
+- (b) At which fractions do 288, 167 and 63 stand?
+- (c) He writes that "very few problems will experience even a 100-fold speedup". How small must the fraction in order be for a speedup of 100?
+- (d) He calls the steepness of the curve near zero "approximately −N²". Test it. Find the slope between the point at s = 0 and the point at s = 0.00001.
+
+<details class="check" markdown="1">
+<summary>Solution</summary>
+
+**(a)** From $$\dfrac{1}{s + \frac{1 - s}{1024}}$$:
+
+| s | computed | printed |
+| --- | --- | --- |
+| 1% | 91.2 | 91 |
+| 2% | 47.7 | 48 |
+| 3% | 32.3 | 31 |
+| 4% | 24.4 | 24 |
+
+The number at 3% should be 32. It is a small slip in a label, and nothing in the paper uses it.
+
+**(b)** Problem 6 solved the formula for s: $$s = \dfrac{N - S}{S(N - 1)}$$. That gives
+
+$$\begin{aligned} \frac{736}{288 \times 1023} &\approx 0.0025 \\[4pt] \frac{857}{167 \times 1023} &\approx 0.0050 \\[4pt] \frac{961}{63 \times 1023} &\approx 0.0149 \end{aligned}$$
+
+So they stand at 0.25%, 0.5% and 1.5%.
+
+**(c)** $$s = \dfrac{1024 - 100}{100 \times 1023} = \dfrac{924}{102{,}300} \approx 0.0090$$. No more than 0.9% may be in order.
+
+**(d)** At s = 0.00001 the speedup is $$\dfrac{1}{0.00001 + \frac{0.99999}{1024}} \approx 1013.63$$. Rise over run:
+
+$$\frac{1013.63 - 1024}{0.00001} \approx -1{,}037{,}000$$
+
+And $$-N^2 = -1024^2 = -1{,}048{,}576$$. The two agree to about 1%. A slope of minus a million sounds absurd until you look at the units: s runs from 0 to 1, and a whole unit of s is 100%. For each hundredth of a percent the curve falls by about 100.
+
+**Check.** Problem 7 had 201 for 0.4% and 111 for 0.8%. In the figure 0.4% lies between 288 and 167, and 0.8% lies between 167 and 91. Both fit.
+
+**Answer:** (a) 91, 48, 32 and 24, so the 31 is wrong, (b) 0.25%, 0.5% and 1.5%, (c) at most 0.9%, (d) about −1,037,000 against −1,048,576
+
+</details>
+
+## Part 7: Out of the lab
 
 The argument was about computers, and the mathematics is about any work that is partly in order and partly shareable.
 
-**12.** A report takes you 10 hours alone. Two of those hours only you can do: agreeing what is wanted at the start, and putting the pieces together at the end. The other 8 hours are chapters that could be written by several people at once. (a) With a team of 4, yourself included, how soon is the report done, and what is the speedup? (b) What is the limit for any size of team? (c) How many people would it take to be done 4 times as fast? (d) Now take Gustafson's view. The team of 4 works for the full 10 hours, with the same 2 hours in order. How much report does it produce, measured in hours of one person's work, and what is the scaled speedup?
+**15.** A report takes you 10 hours alone. Two of those hours only you can do: agreeing what is wanted at the start, and putting the pieces together at the end. The other 8 hours are chapters that could be written by several people at once. (a) With a team of 4, yourself included, how soon is the report done, and what is the speedup? (b) What is the limit for any size of team? (c) How many people would it take to be done 4 times as fast? (d) Now take Gustafson's view. The team of 4 works for the full 10 hours, with the same 2 hours in order. How much report does it produce, measured in hours of one person's work, and what is the scaled speedup?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -421,7 +531,7 @@ One limit of the model, as with the wall in the mixed practice: it assumes that 
 
 </details>
 
-**13.** Find the mistake on this slide from a sales talk, and give the right figures. "Our software is 95% parallel. On your new machine with 100 processors it will therefore run 95 times faster." Then say how many processors a speedup of 19 would need.
+**16.** Find the mistake on this slide from a sales talk, and give the right figures. "Our software is 95% parallel. On your new machine with 100 processors it will therefore run 95 times faster." Then say how many processors a speedup of 19 would need.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -454,11 +564,13 @@ Five habits, which every later lab will use again:
 2. **Try the special cases.** One processor, nothing in order, everything in order. A formula that fails a case where you know the answer is wrong, whoever printed it.
 3. **Ask the formula for the impossible.** Problem 5 asked for a speedup beyond the limit and got minus 24 processors. A formula shows its limits in what it does at the edge.
 4. **Ask "a fraction of what?"** A letter in one paper and the same letter in another need not mean the same thing. When two results seem to contradict each other, look first for a word or a letter with two meanings.
-5. **Write down the small gaps.** The 0.29% of problem 9 did not quite fit the printed range. Note it, see whether anything depends on it, and move on. Do not smooth it away.
+5. **Write down the small gaps.** The 0.29% of problem 9 did not quite fit the printed range, and the 31 in Gustafson's figure should be 32. Note such a thing, see whether anything depends on it, and move on. Do not smooth it away.
 
 ## Read the originals
 
-Now read the two papers. In Amdahl's, find the paragraph with the 40% and see that you can supply the calculation that he leaves out. The lab covered that one argument. The paper goes on to others, and they are worth reading with the same pen.
+Now read the two papers. In Amdahl's, find the paragraph with the 40% and see that you can supply the calculation that he leaves out. Then stop at a place where the lab did not. For a computation in which every point of a grid needs its neighbours, he counts the kinds of points, because a point at the edge has fewer neighbours than one inside. The reprint of 2007 says that "for spatial dimension of N there are 3N different point geometries". Test it on a flat grid, N = 2: count the corners, the edges and the inside as separate kinds. Is that 3 × 2, or is it $$3^2$$?
+
+(There are 4 corners, 4 edges and the inside, 9 kinds. So the N has to be an exponent, and in that reprint it slipped down onto the line. In a paper, a raised letter that has lost its height is one of the commonest misprints.)
 
 In Gustafson's, look at his figures and compare them with the bars on this page. Then look for the sentence in which he says what users do with a larger machine. It is the assumption on which his whole result stands, and you now know how to ask whether it holds for a job of your own.
 

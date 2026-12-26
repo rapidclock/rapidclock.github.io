@@ -185,7 +185,7 @@ Keep in mind what this takes for granted. The zeros alone do not fix the multipl
 
 **Why a zero gives a factor.** For every whole number $$k \ge 1$$, the difference $$x^k - r^k$$ contains the factor $$(x - r)$$:
 
-$$x^2 - r^2 = (x - r)(x + r) \qquad x^3 - r^3 = (x - r)(x^2 + xr + r^2) \qquad \text{and so on}$$
+$$\begin{aligned} x^2 - r^2 &= (x - r)(x + r) \\[4pt] x^3 - r^3 &= (x - r)(x^2 + xr + r^2) \\[4pt] & \text{and so on} \end{aligned}$$
 
 (Multiply the right sides out: all the middle terms cancel in pairs.) Now take any polynomial f and form $$f(x) - f(r)$$. The constant terms cancel, and what is left is a sum of terms $$a_k\,(x^k - r^k)$$. Each of them contains the factor $$(x - r)$$, so the whole sum does:
 
@@ -463,7 +463,7 @@ The lowest point lies between 1 and 2, near 1.5 or a little to the left of it, a
 
 {% include figure.html name="poly-match" caption="Four polynomials with the same three zeros." %}
 
-$$\text{(1) } \tfrac{1}{2}\,x\,(x - 2)(x + 2) \qquad \text{(2) } -\tfrac{1}{2}\,x\,(x - 2)(x + 2) \qquad \text{(3) } \tfrac{1}{2}\,x^2\,(x - 2)(x + 2) \qquad \text{(4) } -\tfrac{1}{2}\,x^2\,(x - 2)(x + 2)$$
+$$\begin{aligned} \text{(1) } & \tfrac{1}{2}\,x\,(x - 2)(x + 2) & \qquad \text{(2) } & -\tfrac{1}{2}\,x\,(x - 2)(x + 2) \\[4pt] \text{(3) } & \tfrac{1}{2}\,x^2\,(x - 2)(x + 2) & \qquad \text{(4) } & -\tfrac{1}{2}\,x^2\,(x - 2)(x + 2) \end{aligned}$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

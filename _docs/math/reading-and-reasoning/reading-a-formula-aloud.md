@@ -496,7 +496,9 @@ with $$d_{\text{model}} = 512$$ and $$warmup\_steps = 4000$$. (Vaswani and other
 
 (b) Two numbers are needed every time: $$512^{-0.5} = \frac{1}{\sqrt{512}} \approx 0.04419$$ and $$4000^{-1.5} = \frac{1}{4000 \sqrt{4000}} \approx 3.953 \times 10^{-6}$$.
 
-| step | first entry $$step\_num^{-0.5}$$ | second entry $$step\_num \cdot 4000^{-1.5}$$ | the smaller | $$lrate$$ |
+The first entry is $$step\_num^{-0.5}$$ and the second is $$step\_num \cdot 4000^{-1.5}$$.
+
+| step | first entry | second entry | the smaller | $$lrate$$ |
 | --- | --- | --- | --- | --- |
 | 1,000 | 0.03162 | 0.003953 | second | $$1.75 \times 10^{-4}$$ |
 | 4,000 | 0.01581 | 0.01581 | equal | $$6.99 \times 10^{-4}$$ |

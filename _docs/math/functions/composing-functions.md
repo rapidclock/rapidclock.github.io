@@ -56,7 +56,7 @@ In $$f(g(x))$$ the function g is the **inner** function and f is the **outer** o
 
 Put a general price p through both chains.
 
-$$\text{cashier: } s(v(p)) = 0.75\,(p - 20) = 0.75\,p - 15 \qquad\qquad \text{customer: } v(s(p)) = 0.75\,p - 20$$
+$$\begin{aligned} \text{cashier: } & s(v(p)) = 0.75\,(p - 20) = 0.75\,p - 15 \\[4pt] \text{customer: } & v(s(p)) = 0.75\,p - 20 \end{aligned}$$
 
 The two formulas differ by 5, for every price. And now the reason can be read off. In the cashier's order the percentage is applied to the voucher as well: the 20 is cut down to 15. In the customer's order the voucher comes after the cut and keeps its full value.
 
@@ -186,7 +186,7 @@ Both chains are lines with the slope $$m_1 m_2$$. That is the till again: both p
 
 **Chains need no brackets.** With three functions there are two ways to group: compose f and g first and put h inside, or compose g and h first and put the result into f. Both send x to the same place:
 
-$$\big((f \circ g) \circ h\big)(x) = (f \circ g)(h(x)) = f(g(h(x))) \qquad \big(f \circ (g \circ h)\big)(x) = f\big((g \circ h)(x)\big) = f(g(h(x)))$$
+$$\begin{aligned} \big((f \circ g) \circ h\big)(x) &= (f \circ g)(h(x)) = f(g(h(x))) \\[4pt] \big(f \circ (g \circ h)\big)(x) &= f\big((g \circ h)(x)\big) = f(g(h(x))) \end{aligned}$$
 
 So $$f \circ g \circ h$$ has one meaning only. You may group the links as you like. What you may not do is change their order.
 
@@ -258,7 +258,7 @@ $$T(h(t)) = 15 - 0.0065 \times 5\,t = 15 - 0.0325\,t$$
 
 Put the result of (a) into v:
 
-$$v(T(h(t))) = 331 + 0.6\,(15 - 0.0325\,t) = 331 + 9 - 0.0195\,t = 340 - 0.0195\,t$$
+$$\begin{aligned} v(T(h(t))) &= 331 + 0.6\,(15 - 0.0325\,t) \\[4pt] &= 331 + 9 - 0.0195\,t \\[4pt] &= 340 - 0.0195\,t \end{aligned}$$
 
 Ten minutes are 600 seconds: $$340 - 0.0195 \times 600 = 340 - 11.7 = 328.3$$ metres per second.
 
@@ -308,7 +308,7 @@ Here is the plan. Work it before you open the solution.
 
 Three functions are in play.
 
-$$C(c) = 1.8\,c + 32 \qquad R(c) = c \text{ rounded to the nearest whole number} \qquad D(f) = \begin{cases} \text{fever} & \text{if } f \ge 100.4 \\ \text{no fever} & \text{otherwise} \end{cases}$$
+$$\begin{aligned} C(c) &= 1.8\,c + 32 \\[4pt] R(c) &= c \text{ rounded to the nearest whole number} \\[4pt] D(f) &= \begin{cases} \text{fever} & \text{if } f \ge 100.4 \\ \text{no fever} & \text{otherwise} \end{cases} \end{aligned}$$
 
 Version 1 is $$D \circ C$$. Version 2 is $$D \circ C \circ R$$.
 
@@ -486,7 +486,7 @@ Other cuts are possible. In (b), "square, then $$\sqrt{u + 9}$$" is just as corr
 
 (a) Read the inner function first, and take its height as the place on the other graph.
 
-$$g(-2) = 1,\ f(1) = 1 \qquad f(-2) = -2,\ g(-2) = 1 \qquad g(0) = 2,\ f(2) = 2 \qquad f(4) = 0,\ g(0) = 2$$
+$$\begin{aligned} g(-2) &= 1, & f(1) &= 1 \\[4pt] f(-2) &= -2, & g(-2) &= 1 \\[4pt] g(0) &= 2, & f(2) &= 2 \\[4pt] f(4) &= 0, & g(0) &= 2 \end{aligned}$$
 
 (b) Peel from the outside. $$f(\text{something}) = 0$$ exactly when the something is a zero of f. The zeros of f are −3, 0 and 4. So the question becomes: where is $$g(x)$$ equal to −3, to 0, or to 4?
 
@@ -624,13 +624,13 @@ What is remarkable: the area is a line in t. It grows by the same 7,854 m² in e
 
 (a) Both compositions have the slope $$m_1 m_2$$. So they are equal exactly when their intercepts are:
 
-$$m_1 c_2 + c_1 = m_2 c_1 + c_2 \iff m_1 c_2 - c_2 = m_2 c_1 - c_1 \iff c_2\,(m_1 - 1) = c_1\,(m_2 - 1)$$
+$$\begin{aligned} & m_1 c_2 + c_1 = m_2 c_1 + c_2 \\[4pt] \iff \ & m_1 c_2 - c_2 = m_2 c_1 - c_1 \\[4pt] \iff \ & c_2\,(m_1 - 1) = c_1\,(m_2 - 1) \end{aligned}$$
 
 (b) The sale is $$s(p) = 0.75\,p$$: $$m_1 = 0.75$$, $$c_1 = 0$$. The voucher is $$v(p) = p - 20$$: $$m_2 = 1$$, $$c_2 = -20$$. Left side: $$-20 \times (0.75 - 1) = 5$$. Right side: $$0 \times 0 = 0$$. They differ, so the order matters. They differ by the 5 of Step 2.
 
 (c) With $$m_1 = 2$$ and $$c_1 = -3$$ the condition is $$c_2\,(2 - 1) = -3\,(m_2 - 1)$$, so $$c_2 = 3 - 3\,m_2$$. Choose any slope, say $$m_2 = 5$$: then $$c_2 = -12$$, and $$g(x) = 5x - 12$$.
 
-$$f(g(x)) = 2\,(5x - 12) - 3 = 10x - 27 \qquad g(f(x)) = 5\,(2x - 3) - 12 = 10x - 27$$
+$$\begin{aligned} f(g(x)) &= 2\,(5x - 12) - 3 = 10x - 27 \\[4pt] g(f(x)) &= 5\,(2x - 3) - 12 = 10x - 27 \end{aligned}$$
 
 **Check.** Both lines send 3 to itself: $$f(3) = 3$$ and $$g(3) = 3$$. That is no accident. The condition of (c), $$c_2 = 3 - 3\,m_2$$, says exactly that $$g(3) = 3\,m_2 + c_2 = 3$$.
 

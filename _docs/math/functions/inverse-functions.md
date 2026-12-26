@@ -134,7 +134,7 @@ with T still the temperature and V still the voltage. Swapping letters that carr
 
 An inverse undoes the function, and the function undoes the inverse:
 
-$$f^{-1}(f(x)) = x \ \text{ for every } x \text{ in the domain of } f \qquad\qquad f(f^{-1}(y)) = y \ \text{ for every } y \text{ in the range of } f$$
+$$\begin{aligned} f^{-1}(f(x)) &= x \ \text{ for every } x \text{ in the domain of } f \\[4pt] f(f^{-1}(y)) &= y \ \text{ for every } y \text{ in the range of } f \end{aligned}$$
 
 Both chains are the identity function of lesson 3.4. These two lines are the test for any inverse that you compute, or that somebody hands you.
 
@@ -268,7 +268,7 @@ $$h(50) = 0.01 \times (-50)^2 + 5 = 30$$ and $$h(150) = 0.01 \times 50^2 + 5 = 3
 <details class="check" markdown="1">
 <summary>Your move: the two inverses, (b). Then open.</summary>
 
-$$y = 0.01\,(x - 100)^2 + 5 \iff (x - 100)^2 = 100\,(y - 5) \iff x - 100 = \pm 10\sqrt{y - 5}$$
+$$\begin{aligned} & y = 0.01\,(x - 100)^2 + 5 \\[4pt] \iff \ & (x - 100)^2 = 100\,(y - 5) \\[4pt] \iff \ & x - 100 = \pm 10\sqrt{y - 5} \end{aligned}$$
 
 On the left half, $$0 \le x \le 100$$, the number $$x - 100$$ is negative or 0, so the minus sign is the right one. On the right half it is the plus sign.
 
@@ -321,7 +321,7 @@ Here is the plan. Work it before you open the solution.
 
 *The inverse.* c occurs twice, so solve for it.
 
-$$r\,(c + 2) = 10\,c \iff 2r = 10\,c - r\,c \iff c = \frac{2r}{10 - r} \qquad \text{for } 0 \le r < 10$$
+$$\begin{aligned} & r\,(c + 2) = 10\,c \\[4pt] \iff \ & 2r = 10\,c - r\,c \\[4pt] \iff \ & c = \frac{2r}{10 - r} \qquad \text{for } 0 \le r < 10 \end{aligned}$$
 
 *The three readings, each with its neighbours.*
 
@@ -691,7 +691,7 @@ Read them with this lesson. They are the two checks of Step 5: D undoes E, and E
 
 The paper's own functions are, with two whole numbers e and d and a large whole number n,
 
-$$E(M) = \text{the remainder of } M^e \text{ on division by } n \qquad\qquad D(C) = \text{the remainder of } C^d \text{ on division by } n$$
+$$\begin{aligned} E(M) &= \text{the remainder of } M^e \text{ on division by } n \\[4pt] D(C) &= \text{the remainder of } C^d \text{ on division by } n \end{aligned}$$
 
 Rebuild them with numbers that fit on paper: $$n = 33$$, $$e = 3$$ and $$d = 7$$. The messages are the whole numbers from 0 to 32.
 

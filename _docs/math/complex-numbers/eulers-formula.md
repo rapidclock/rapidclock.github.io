@@ -446,7 +446,7 @@ Size by Pythagoras, angle from a sketch, as in lesson 7.3.
 
 $$(1 + 0.7854i)^2 = 1 - 0.61685 + 1.5708i = 0.38315 + 1.5708i$$
 
-$$(0.38315 + 1.5708i)^2 = 0.1468 - 2.4674 + 1.2037i = -2.3206 + 1.2037i$$
+$$\begin{aligned} (0.38315 + 1.5708i)^2 &= 0.1468 - 2.4674 + 1.2037i \\[4pt] &= -2.3206 + 1.2037i \end{aligned}$$
 
 (b) The size is $$\sqrt{2.3206^2 + 1.2037^2} = 2.614$$. The angle is $$180° - \arctan\tfrac{1.2037}{2.3206} = 180° - 27.4° = 152.6°$$. It should be 1 and 180°. Four steps are far too few.
 

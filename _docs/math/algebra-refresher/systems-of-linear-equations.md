@@ -40,7 +40,7 @@ This is a line too. Two equations that are meant to hold together are called a *
 
 A pair that satisfies both conditions must lie on both lines. Two lines that are not parallel have exactly one point in common.
 
-{% include figure.html name="systems-blend" caption="Every point of the blue line weighs 50 kg in total. Every point of the green line costs 750. Only the crossing point does both." %}
+{% include figure.html name="systems-blend" caption="Every point of the steeper line weighs 50 kg in total. Every point of the other line costs 750. Only the crossing point does both." %}
 
 From the picture, the crossing is near $$a = 31$$, $$b = 19$$. A picture shows that there is exactly one answer and roughly where it is. It cannot give the exact value. For that there are two methods of calculation, and both rest on the same idea: **turn two equations with two unknowns into one equation with one unknown**, which you can already solve.
 

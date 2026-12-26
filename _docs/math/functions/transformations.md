@@ -151,7 +151,7 @@ The crest reaches B at 11 o'clock and is 1.8 m high. The water stands above 1.2 
 
 The same answer comes out of the formula alone, without a new graph:
 
-$$B(t) > 1.2 \iff 0.6 \cdot A(t - 5) > 1.2 \iff A(t - 5) > 2 \iff 4 < t - 5 < 9 \iff 9 < t < 14$$
+$$\begin{aligned} & B(t) > 1.2 \\[4pt] \iff \ & 0.6 \cdot A(t - 5) > 1.2 \\[4pt] \iff \ & A(t - 5) > 2 \\[4pt] \iff \ & 4 < t - 5 < 9 \\[4pt] \iff \ & 9 < t < 14 \end{aligned}$$
 
 The third step reads the graph of A: it is above 2 between 4 and 9 o'clock.
 
@@ -205,9 +205,11 @@ The test is algebra: replace x by $$-x$$ everywhere, in brackets, and simplify.
 
 $$
 \begin{aligned}
-f(x) = x^4 - 3x^2: &\quad f(-x) = (-x)^4 - 3\,(-x)^2 = x^4 - 3x^2 = f(x) &&\text{even} \\[4pt]
-f(x) = x^3 + x: &\quad f(-x) = (-x)^3 + (-x) = -x^3 - x = -f(x) &&\text{odd} \\[4pt]
-f(x) = x^2 + x: &\quad f(-x) = x^2 - x &&\text{neither}
+f(x) = x^4 - 3x^2: \quad f(-x) &= (-x)^4 - 3\,(-x)^2 \\
+&= x^4 - 3x^2 = f(x) &&\text{even} \\[6pt]
+f(x) = x^3 + x: \quad f(-x) &= (-x)^3 + (-x) \\
+&= -x^3 - x = -f(x) &&\text{odd} \\[6pt]
+f(x) = x^2 + x: \quad f(-x) &= x^2 - x &&\text{neither}
 \end{aligned}
 $$
 
@@ -557,7 +559,7 @@ Domain: $$0 \le c - 10.5 \le 8$$, so $$10.5 \le c \le 18.5$$: from 10:30 to 18:3
 
 (a) Set the inside equal to the old places.
 
-$$8z + 62 = 62 \Rightarrow z = 0 \qquad 8z + 62 = 54 \Rightarrow z = -1 \qquad 8z + 62 = 70 \Rightarrow z = 1$$
+$$\begin{aligned} 8z + 62 &= 62 \Rightarrow z = 0 \\[4pt] 8z + 62 &= 54 \Rightarrow z = -1 \\[4pt] 8z + 62 &= 70 \Rightarrow z = 1 \end{aligned}$$
 
 The peak is at 0, and the half-height points are at −1 and 1.
 
@@ -604,7 +606,7 @@ The zeros move too. $$x^2 - 4$$ has the zeros −2 and 2, and the move to the ri
 
 (b) Take out the −2 first:
 
-$$-2x^2 + 8x - 3 = -2\,(x^2 - 4x) - 3 = -2\,\big((x - 2)^2 - 4\big) - 3 = -2\,(x - 2)^2 + 5$$
+$$\begin{aligned} -2x^2 + 8x - 3 &= -2\,(x^2 - 4x) - 3 \\[4pt] &= -2\,\big((x - 2)^2 - 4\big) - 3 \\[4pt] &= -2\,(x - 2)^2 + 5 \end{aligned}$$
 
 The graph of $$x^2$$, with heights doubled, mirrored in the x-axis, moved 2 to the right and 5 up. Turning point $$(2, 5)$$, and it is the highest point, because the parabola opens downward.
 
@@ -646,7 +648,7 @@ The graph of $$x^2$$, with heights doubled, mirrored in the x-axis, moved 2 to t
 
 (a) For the shift the k cancels, and for the factor the a comes out in front:
 
-$$\frac{(f(q) + k) - (f(p) + k)}{q - p} = \frac{f(q) - f(p)}{q - p} = r \qquad\qquad \frac{a\,f(q) - a\,f(p)}{q - p} = a \cdot \frac{f(q) - f(p)}{q - p} = a\,r$$
+$$\begin{aligned} \frac{(f(q) + k) - (f(p) + k)}{q - p} &= \frac{f(q) - f(p)}{q - p} = r \\[4pt] \frac{a\,f(q) - a\,f(p)}{q - p} &= a \cdot \frac{f(q) - f(p)}{q - p} = a\,r \end{aligned}$$
 
 (b) At the new ends, g asks f about the old ends: $$g\!\left(\frac{q}{b}\right) = f(q)$$ and $$g\!\left(\frac{p}{b}\right) = f(p)$$. The interval has become shorter by the factor b:
 
