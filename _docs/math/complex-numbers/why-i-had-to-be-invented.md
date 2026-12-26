@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/polynomials-in-depth/
   - /math/trigonometry/trigonometric-equations/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/arithmetic-with-complex-numbers/
 ---
 
 ## The problem

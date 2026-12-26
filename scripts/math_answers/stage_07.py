@@ -121,3 +121,60 @@ def _(a):
     # the paper
     us = [cmath.exp(1j * math.radians(t)) for t in three]
     a("kopp", _all([(z.real, s) for z, s in zip(us, ("0.8305", "-0.8976", "0.0671"), strict=True)] + [(z.imag, s) for z, s in zip(us, ("0.5570", "0.4408", "-0.9977"), strict=True)]) and all(_same(z**3 + 1 / z**3, -0.4) for z in us), says="| 0.0671 − 0.9977 i | 0.0671 + 0.9977 i | 0.1341 |")
+
+
+# ----- 7.2 arithmetic with complex numbers -----
+
+
+def _norm(z):
+    """a^2 + b^2 of an exact complex number."""
+    return z.a * z.a + z.b * z.b
+
+
+@page(S + "arithmetic-with-complex-numbers/")
+def _(a):
+    m = G(48, 14)
+    a("opening", m * G("23.5", 13) == G(946, 953) and _norm(m) == 2500 and rounds_to(math.hypot(23.5 - 18.92, 13 - 19.06), "7.6") and round(48 * 18.92 - 14 * 19.06) == 641 and 48 * 946 + 14 * 953 == 58750 and 48 * 953 - 14 * 946 == 32500, says="= 23.5 + 13i")
+    a("box", G(3, 2) * G(1, -5) == G(13, -13) and G(2, 4) * G(3, 2) == G(-2, 16) and G(3, 2) * G(3, -2) == G(13), says="= -2 + 16i")
+    a("divide", rounds_to(((6 + 8j) / (3 + 2j)).real, "2.615") and rounds_to(((6 + 8j) / (3 + 2j)).imag, "0.923") and G("0.12", "-0.16") * G(3, 4) == G(1), says="= 2.615 + 0.923\\,i")
+    a("parts", (G(3, 2) ** 2).a == 5 and (G(0, 1) * G(3, 2)).a == -2 and G(3, -2) * G(1, 5) == G(13, 13), says="| zw | **no** | the real part is 13, not 3 · 1 = 3 |")
+    a("equations", G(2, 1) * G(2, -3) + G(3) == G(10, -4) and G(3, 4) + G(2) * G(3, -4) == G(9, -4), says="$$z = 3 + 4i$$")
+    a("check", 13 * 26 == 338 == 2 * 169 and 49 + 169 == 218 and rounds_to(1300 / 169, "7.692") and rounds_to(100 / 13, "7.692"), says="$$49 + 169 = 218$$")
+    # examples
+    k, c = G(36, -15), G(200, 900)
+    a("posts", k * G(10, 5) + c == G(635, 930) and k * G(34, 12) + c == G(1604, 822) and k * G(25, 18) + c == G(1370, 1173) and _norm(k) == 39**2 and 969**2 + 108**2 == 975**2, says="= 25 + 18i")
+    a("circuit", G(8, 6) * G(0, -10) == G(60, -80) and G(10, -5) * G(8, -4) == G(60, -80) and rounds_to(1 / 0.06, "16.67") and close(1 / 0.08, 12.5) and _same(1 / (10 - 5j), 0.08 + 0.04j), says="= 10 - 5i")
+    c3 = G(200, 1500)
+    wrong = (759 - 612j) / (24 + 7j)
+    a("mirror", k * G(10, -5) + c3 == G(485, 1170) and k * G(34, -12) + c3 == G(1244, 558) and k * G(20, -30) + c3 == G(470, 120) and _all(((wrong.real, "22.2912"), (wrong.imag, "-32.0016"), ((wrong * (10 + 25j)).real, "1022.95"), ((wrong * (10 + 25j)).imag, "237.26"))) and close(abs(wrong), 39), says="$$(485 + 1023) + (1170 + 237)\\,i = 1508 + 1407i$$")
+    # the problems
+    a(1, G(5, -3) - G(8, -7) == G(-3, 4) and G(4, 3) * G(2, -1) == G(11, 2) and G("0.6", "-0.8") * G("0.6", "0.8") == G(1) and G(3, -4) * G(1, 1) == G(7, -1) and G("2.2", "0.4") * G(3, 4) == G(5, 10) and G(13, -9) * G("0.2") == G("2.6", "-1.8") and G(-3, -2) * G(0, 2) == G(4, -6) and _same(((1 + 1j) / (1 - 1j)) ** 10, -1), says="(a) $$-3 + 4i$$. (b) $$11 + 2i$$. (c) 1. (d) $$3 - 4i$$. (e) $$2.2 + 0.4i$$. (f) $$13 - 9i$$. (g) $$-3 - 2i$$. (h) −1.")
+    a(2, G(4, -3) * G("0.16", "0.12") == G(1) and G(4, -3) * G(1, 2) == G(10, 5) and G(4, -3) ** 2 == G(7, -24) and G(4, -3) * G(1, -2) == G(-2, -11), says="(a) $$4 + 3i$$, 25 and $$0.16 + 0.12\\,i$$. (b) $$10 - 5i$$. (c) 7 and −24. (d) $$-2 - 11i$$ and $$-2 + 11i$$, which are conjugates of each other. (e) No, 10 is not 4.")
+    z = G("-0.4", "-1.2")
+    a(3, G(3, -1) * G(3, 2) == G(11, 3) and G(1, -1) * z + G(3) == G(0, 2) * z - G(1) and G(3) * G(2, 3) - G(0, 1) * G(2, -3) == G(3, 7) and G(0, 1) * (G(1, -1) - G(2)) == G(1, -1), says="(a) $$3 + 2i$$. (b) $$-0.4 - 1.2i$$. (c) $$2 + 3i$$. (d) $$1 - i$$.")
+    a(4, G(7, 4) * G(3, -2) == G(29, -2) and G(5, -6) * G(2, 3) == G(28, 3) and G(8, 1) * G(4, -7) == G(39, -52) and G(6, 5) * G(1, -3) == G(21, -13) and _norm(G(25, -52)) == 3329 and _norm(G(21, 13)) == 610, says="(c) is certainly wrong, and the right product is $$39 - 52i$$. (d) is wrong too: it is $$21 - 13i$$, and the check cannot see signs.")
+    a(5, G(-12, 5) * G(15, 8) == G(-220, -21) and G(-12, 5) * G(7, 7) == G(-119, -49) and _norm(G(-12, 5)) == 169, says="(a) $$m = -12 + 5i$$. (b) At (11, 9). Yes, by working with differences from star P. (c) 13 pixels, and the photo is nearly upside down.")
+    i1, i2 = 230 / (12.5 + 9.2j), 230 / (19.25 + 0.2j)
+    a(6, _all(((i1.real, "11.93"), (i1.imag, "-8.78"), (abs(i1), "14.82"), (abs(i1) ** 2 / 2, "109.8"), (i2.real, "11.95"), (i2.imag, "-0.12"), (abs(i2), "11.95"), (abs(i2) ** 2 / 2, "71.4"), (100 * (1 - (abs(i2) / abs(i1)) ** 2), "35"))) and G("18.75") * G(12, -16) == G(12, 9) * G(0, -25), says="(a) $$11.93 - 8.78\\,i$$, 14.82 A and 109.8 W. (b) 18.75 ohms. (c) $$11.95 - 0.12\\,i$$, 11.95 A and 71.4 W. The heat in the cable falls by 35%.")
+    z, seen = G(0), []
+    for _k in range(5):
+        z = z * z + G("0.5", "0.5")
+        seen.append(z)
+    w = G(0, 1)
+    a(7, _all(((seen[3].a, "-1.6875"), (seen[3].b, "-0.25"), (seen[4].a, "3.285"), (seen[4].b, "1.344"), (_norm(seen[2]), "2.3125"), (_norm(seen[3]), "2.910"), (_norm(seen[4]), "12.60"))) and (w * w + w) == G(-1, 1) and G(-1, 1) ** 2 + w == G(0, -1) and G(0, -1) ** 2 + w == G(-1, 1), says="(a) It belongs to the set: the values alternate between $$-1 + i$$ and $$-i$$. (b) It leaves at step 5, with $$a^2 + b^2 = 12.60$$. (c) It belongs to the set: −1 and 0 alternate.")
+    a(8, _same(1 / (2 + 3j), (2 - 3j) / 13) and _all(((2 / 13, "0.154"), (3 / 13, "0.231"))) and G(2, 1) * G(2, -1) == G(5) and G(1, 2) * G(0, 1) == G(-2, 1) and G(3, 4) ** 2 == G(-7, 24), says="(a) $$\\tfrac{2 - 3i}{13}$$. (b) $$2 + i$$. (c) $$-2 - i$$. (d) The real part is −7.")
+    p = G("2.2", "0.4")
+    a(9, G("0.6", "-0.8") * m == G(40, -30) and G("0.016", "0.012") * G(40, -30) == G(1) and G("0.016", "0.012") * G(0, -100) == G("1.2", "-1.6") and m * p == G(40, -30) * p + G(0, 100) == G(100, 50), says="(a) $$v = (40 - 30i)\\,z + 100i$$. (b) $$z = (0.016 + 0.012i)(v - 100i)$$. (c) Yes, at 2.2 m east and 0.4 m north.")
+    ways = {(x, y) for x in range(1, 34) for y in range(x, 34) if x * x + y * y == 1105}
+    a(10, ways == {(4, 33), (9, 32), (12, 31), (23, 24)} and G(8, 1) ** 2 == G(63, 16) and G(7, 4) ** 2 == G(33, 56) and 63**2 + 16**2 == 65**2 == 33**2 + 56**2, says="(a) $$9 + 4$$ and $$16 + 1$$. (b) $$65 = 16 + 49 = 64 + 1$$. (c) $$9^2 + 32^2$$, $$23^2 + 24^2$$, $$33^2 + 4^2$$ and $$31^2 + 12^2$$. (d) 16, 63, 65 and 33, 56, 65.")
+
+    def three(p, q, r, s):
+        k1, k2, k3 = r * (p + q), p * (s - r), q * (r + s)
+        return k1 - k3, k1 + k2
+
+    a(11, three(3, 2, 1, -5) == (13, -13) and all(three(*v) == (v[0] * v[2] - v[1] * v[3], v[0] * v[3] + v[1] * v[2]) for v in ((2, 7, -3, 4), (-5, 1, 6, 9))) and 3 * 3 + 5 == 4 * 3 + 2, says="(a) The real part is $$k_1 - k_3 = 13$$ and the imaginary part is $$k_1 + k_2 = -13$$. (b) By multiplying out. (c) For $$M > 3$$.")
+    f = G(1, 1) ** 3 - G(2) * G(1, 1) + G(5)
+    a(12, G(4, -3) * G(1, -2) + G(4, 3) * G(1, 2) == G(-4) and f == G(1) and _same(1 / (3 + 4j) + 1 / (3 - 4j), 0.24), says="(a) A number plus its conjugate is twice the real part. (b) The conjugate of a zero is a zero. (c) Bring the two fractions to the denominator $$z\\,\\bar{z}$$.")
+    a(13, G(3, 4) * G(3, -4) == G(25) and G(0, 1) * G(2, -2) == G(2, 2), says="(a) Endlessly many, $$3 + yi$$. (b) None. (c) Two, $$3 \\pm 4i$$. (d) None. (e) Endlessly many, $$x\\,(1 + i)$$. (f) One, $$5 - 7i$$.")
+    # the paper
+    a("baudin", G("2.2", "-0.4") * G(4, 3) == G(10, 5) and close(4 + 3 * 0.75, 6.25) and rounds_to(2.0**1023 / 1e307, "9.0"), says="= 2.2 - 0.4\\,i")
