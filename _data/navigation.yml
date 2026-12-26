@@ -1020,6 +1020,8 @@
       url: /math/trigonometry/adding-waves/
     - title: Vectors in the Plane
       url: /math/trigonometry/vectors-in-the-plane/
+    - title: Polar Coordinates and Parametric Curves
+      url: /math/trigonometry/polar-coordinates-and-parametric-curves/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

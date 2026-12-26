@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/any-triangle/
   - /math/trigonometry/adding-waves/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/polar-coordinates-and-parametric-curves/
 ---
 
 ## The problem

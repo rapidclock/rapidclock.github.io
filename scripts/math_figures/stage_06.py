@@ -4544,3 +4544,551 @@ def _():
     f.text(342, 292, "direction the wind comes from, counted from the nose", "muted", 12)
     f.text(20, 14, "W", "muted", 12, "start")
     return f
+
+
+# ---- Lesson 6.13: polar coordinates and parametric curves ----
+
+
+def _chain(f, m, pts, colour="path", width=2.6, dash=False, closed=False):
+    """A chain of plane points under the map m."""
+    f.poly([m(x, y) for x, y in pts], colour, None, width, closed, dash)
+
+
+def _polar(r, deg):
+    """The plane point at the distance r in the direction deg."""
+    return r * _cos(deg), r * _sin(deg)
+
+
+@figure("pol-scan")
+def _():
+    f = Fig(660, 310, "A view from above. A small round robot stands at the lower left. A straight wall runs up the picture, 2 metres to the right of the robot. Four rays leave the robot at 0, 20, 40 and 60 degrees and end on the wall. They are labelled with their lengths: 2.00, 2.13, 2.61 and 4.00 metres. A brace under the lowest ray shows that the wall is 2.00 metres ahead of the robot.")
+    m = _map(230, 256, 62)
+    f.line(*m(2, -0.25), *m(2, 3.85), "ink", 4)
+    f.text(m(2, 3.85)[0] - 10, m(2, 3.85)[1] + 14, "wall", "ink", 12.5, "end", bold=True)
+    f.line(*m(0, 0), *m(2.9, 0), "muted", 1, dash=True)
+    spots = [(0, "0°: 2.00 m"), (20, "20°: 2.13 m"), (40, "40°: 2.61 m"), (60, "60°: 4.00 m")]
+    for deg, reading in spots:
+        end = (2, 2 * math.tan(math.radians(deg)))
+        f.line(*m(0, 0), *m(*end), "path", 2.2)
+        f.dot(*m(*end), "warn", 5)
+        f.text(m(*end)[0] + 14, m(*end)[1] - (6 if deg == 0 else -4), reading, "path", 12.5, "start", bold=True)
+    f.brace(m(0, 0)[0], m(2, 0)[0], m(0, 0)[1] + 18, "2.00 m ahead", "warn")
+    f.circle(*m(0, 0), 13, "ink", "solid-muted", 1.5)
+    f.text(m(0, 0)[0] - 20, m(0, 0)[1] + 4, "robot", "muted", 12, "end")
+    return f
+
+
+@figure("pol-grid")
+def _():
+    f = Fig(660, 300, "Two drawings of the same point. Left: a grid of squares with the point 3 units along and 4 units up, labelled (3, 4), with dashed lines down to the first axis and across to the second. Right: a grid of quarter circles around the pole and rays out of it. The same point lies on the circle of radius 5, on a ray at 53.13 degrees. It is labelled (5, 53.13 degrees).")
+    u = 36
+    m = _map(62, 258, u)
+    for k in range(6):
+        f.line(*m(k, 0), *m(k, 5.4), "muted", 0.8)
+        f.line(*m(0, k), *m(5.4, k), "muted", 0.8)
+        if k:
+            f.text(m(k, 0)[0], m(k, 0)[1] + 16, str(k), "muted", 11)
+            f.text(m(0, k)[0] - 10, m(0, k)[1] + 4, str(k), "muted", 11, "end")
+    f.line(*m(0, 0), *m(5.6, 0), "ink", 1.4, arrow=True)
+    f.line(*m(0, 0), *m(0, 5.6), "ink", 1.4, arrow=True)
+    f.line(*m(3, 0), *m(3, 4), "path", 1.6, dash=True)
+    f.line(*m(0, 4), *m(3, 4), "path", 1.6, dash=True)
+    f.dot(*m(3, 4), "warn", 5.5)
+    f.text(m(3, 4)[0] + 10, m(3, 4)[1] - 8, "(3, 4)", "warn", 13, "start", bold=True)
+    f.text(m(1.5, 0)[0], m(0, 0)[1] + 34, "3 along", "path", 12, bold=True)
+    f.text(m(3, 2)[0] + 8, m(3, 2)[1] + 4, "4 up", "path", 12, "start", bold=True)
+    p = _map(392, 258, u)
+    o = p(0, 0)
+    for k in range(1, 6):
+        f.arc(o[0], o[1], k * u, 0, 90, "muted", 0.8)
+        f.text(p(k, 0)[0], o[1] + 16, str(k), "muted", 11)
+    for deg in range(0, 91, 15):
+        f.line(o[0], o[1], *p(*_polar(5.4, deg)), "muted", 0.8)
+    f.line(o[0], o[1], *p(5.6, 0), "ink", 1.4, arrow=True)
+    f.line(o[0], o[1], *p(3, 4), "path", 2.6)
+    f.arc(o[0], o[1], 40, 0, 53.13, "done", 2)
+    f.text(o[0] + 58, o[1] - 20, "53.13°", "done", 12, "start", bold=True)
+    f.dot(*p(3, 4), "warn", 5.5)
+    f.text(p(3, 4)[0] + 10, p(3, 4)[1] - 8, "(5, 53.13°)", "warn", 13, "start", bold=True)
+    f.text(p(1.5, 2)[0] - 10, p(1.5, 2)[1] - 6, "5", "path", 13, "end", bold=True)
+    f.dot(o[0], o[1], "ink", 3.5)
+    f.text(o[0] - 8, o[1] + 16, "pole", "muted", 11, "end")
+    return f
+
+
+@figure("pol-names")
+def _():
+    f = Fig(660, 250, "Three small drawings of the same point, which lies up and to the right of the pole. First: a ray from the pole at 30 degrees, of length 2, labelled (2, 30 degrees). Second: the angle is drawn as more than one full turn before the same ray, labelled (2, 390 degrees). Third: a dashed arrow from the pole points down and to the left, the direction 210 degrees, and a solid arrow goes the opposite way to the same point. It is labelled (minus 2, 210 degrees): go 2 backwards.")
+    u = 46
+    names = ["(2, 30°)", "(2, 390°)", "(−2, 210°)"]
+    for k, cx in enumerate((112, 330, 548)):
+        o = (cx - 38, 168)
+        m = _map(o[0], o[1], u)
+        f.line(o[0], o[1], o[0] + 118, o[1], "muted", 1.2, arrow=True)
+        tip = m(*_polar(2, 30))
+        if k == 0:
+            f.arc(o[0], o[1], 30, 0, 30, "done", 2)
+            f.text(o[0] + 44, o[1] - 8, "30°", "done", 12, "start", bold=True)
+        elif k == 1:
+            pts = [_at(o[0], o[1], 16 + 16 * a / 390, a) for a in range(0, 391, 6)]
+            f.poly(pts, "done", None, 2)
+            f.text(o[0] - 26, o[1] + 34, "390°", "done", 12, bold=True)
+        else:
+            back = m(*_polar(1.25, 210))
+            f.line(o[0], o[1], back[0], back[1], "compare", 1.8, dash=True, arrow=True)
+            f.arc(o[0], o[1], 22, 0, 210, "done", 2)
+            f.text(back[0] - 4, back[1] + 16, "facing 210°", "compare", 12, bold=True)
+            f.text(tip[0] - 52, tip[1] - 8, "2 backwards", "path", 12, "end", bold=True)
+        if k < 2:
+            f.line(o[0], o[1], tip[0], tip[1], "path", 2.6)
+            f.text((o[0] + tip[0]) / 2 - 8, (o[1] + tip[1]) / 2 - 8, "2", "path", 13, "end", bold=True)
+        else:
+            _vec(f, o, tip, "path", 2.6)
+        f.dot(tip[0], tip[1], "warn", 5.5)
+        f.dot(o[0], o[1], "ink", 3.5)
+        f.text(cx, 34, names[k], "ink", 14, bold=True)
+    return f
+
+
+@figure("pol-fan")
+def _():
+    f = Fig(660, 310, "A view from above. Rays leave the robot at the lower left every 10 degrees, from 0 to 60 degrees, and end on a straight wall 2 metres away. The spots on the wall are close together near the bottom and spread further and further apart towards the top. The gaps between neighbouring spots are labelled 0.35, 0.38, 0.43, 0.52, 0.71 and 1.08 metres.")
+    m = _map(230, 262, 62)
+    f.line(*m(2, -0.25), *m(2, 3.85), "ink", 4)
+    ys = [2 * math.tan(math.radians(d)) for d in range(0, 61, 10)]
+    for y in ys:
+        f.line(*m(0, 0), *m(2, y), "muted", 1.3)
+        f.dot(*m(2, y), "warn", 4)
+    for k in range(len(ys) - 1):
+        lo, hi = ys[k], ys[k + 1]
+        f.text(m(2, 0)[0] + 20, m(2, (lo + hi) / 2)[1] + 4, f"{hi - lo:.2f} m", "warn", 12, "start", bold=True)
+    f.circle(*m(0, 0), 13, "ink", "solid-muted", 1.5)
+    f.text(m(0, 0)[0], m(0, 0)[1] + 32, "a ray every 10°", "muted", 12)
+    f.text(m(2, 3.85)[0] - 10, m(2, 3.85)[1] + 14, "wall", "ink", 12.5, "end", bold=True)
+    return f
+
+
+@figure("pol-curves")
+def _():
+    f = Fig(660, 300, "Two drawings. Left: a circle that passes through the pole, with its centre 2 units to the right of the pole. Six points of the table are marked on it. A triangle joins the pole, the point of the circle at 30 degrees, and the far end of the diameter at (4, 0). It has a right angle at the point of the circle. The diameter is labelled 4 and the side from the pole to the point is labelled 4 cos theta. Right: a spiral that starts at the pole and winds outwards for two turns. Where it crosses the axis to the right of the pole, the two crossings are equally far apart, 3.14 each.")
+    m = _map(66, 150, 52)
+    o = m(0, 0)
+    f.line(o[0] - 20, o[1], o[0] + 250, o[1], "muted", 1.2, arrow=True)
+    f.circle(*m(2, 0), 104, "path", None, 2.6)
+    pt = (3, 1.7321)
+    f.poly([m(0, 0), m(*pt), m(4, 0)], "done", "done", 1.8, closed=True)
+    ux, uy = -math.cos(math.radians(30)), math.sin(math.radians(30))
+    vx, vy = math.sin(math.radians(30)), math.cos(math.radians(30))
+    _corner(f, *m(*pt), ux, uy, vx, vy, 11, "done")
+    for x, y in ((4, 0), (3, 1.7321), (1, 1.7321), (0, 0), (1, -1.7321), (3, -1.7321)):
+        f.dot(*m(x, y), "warn", 4.5)
+    f.arc(o[0], o[1], 46, 0, 30, "ink", 1.4)
+    f.text(o[0] + 60, o[1] - 10, "θ", "ink", 13, bold=True)
+    f.text(m(2, 0)[0] + 10, o[1] + 18, "4", "done", 13, bold=True)
+    f.text(*m(1.4, 1.3), "4 cos θ", "done", 12.5, bold=True)
+    f.text(o[0] - 6, o[1] + 18, "pole", "muted", 11, "end")
+    f.text(m(2, 0)[0], 284, "r = 4 cos θ", "path", 13, bold=True)
+    s = _map(486, 150, 15.5)
+    c = s(0, 0)
+    f.line(c[0] - 118, c[1], c[0] + 128, c[1], "muted", 1.2, arrow=True)
+    pts = [_polar(0.5 * math.radians(a), a) for a in range(0, 721, 4)]
+    _chain(f, s, pts, "path", 2.6)
+    for r in (math.pi, 2 * math.pi):
+        f.dot(*s(r, 0), "warn", 4.5)
+    f.dot(c[0], c[1], "ink", 3.5)
+    f.text(s(math.pi / 2, 0)[0], c[1] + 18, "3.14", "warn", 12, bold=True)
+    f.text(s(1.5 * math.pi, 0)[0], c[1] + 18, "3.14", "warn", 12, bold=True)
+    f.text(c[0], 284, "r = 0.5 θ", "path", 13, bold=True)
+    return f
+
+
+@figure("pol-line")
+def _():
+    f = Fig(660, 310, "A straight wall runs from the lower right to the upper left. The pole is below and to the left of it. A line from the pole meets the wall at a right angle at the point N. It is labelled d, and its direction is marked as the angle alpha from the axis. A second, longer line runs from the pole to another point P of the wall. It is labelled r, and its direction is marked as the angle theta. The angle between the two lines at the pole is theta minus alpha. The pole, N and P make a triangle with its right angle at N.")
+    m = _map(250, 252, 72)
+    o = m(0, 0)
+    n = _polar(2, 30)
+    r = 2 / _cos(35)
+    p = _polar(r, 65)
+    along = (-_sin(30), _cos(30))
+    a = (n[0] - 1.75 * along[0], n[1] - 1.75 * along[1])
+    b = (n[0] + 2.15 * along[0], n[1] + 2.15 * along[1])
+    f.line(o[0], o[1], o[0] + 250, o[1], "muted", 1.2, arrow=True)
+    f.poly([o, m(*n), m(*p)], "done", "done", 1, closed=True)
+    f.line(*m(*a), *m(*b), "ink", 4)
+    f.line(o[0], o[1], *m(*n), "done", 2.6)
+    f.line(o[0], o[1], *m(*p), "path", 2.6)
+    _foot(f, m(*n), m(*a), m(*b), 11, "done")
+    f.arc(o[0], o[1], 52, 0, 30, "done", 1.6)
+    f.text(*_at(o[0], o[1], 66, 11), "α", "done", 14, bold=True)
+    f.arc(o[0], o[1], 34, 0, 65, "path", 1.6)
+    f.text(*_at(o[0], o[1], 50, 84), "θ", "path", 14, bold=True)
+    f.text(*_at(o[0], o[1], 96, 47.5), "θ − α", "ink", 12.5, bold=True)
+    f.text(*m(1.33, 0.5), "d", "done", 14, bold=True)
+    _side(f, o, m(*p), "r", "path", off=14)
+    f.dot(*m(*n), "done", 5)
+    f.dot(*m(*p), "warn", 5)
+    f.dot(o[0], o[1], "ink", 4)
+    f.text(m(*n)[0] + 14, m(*n)[1] + 6, "N", "done", 14, "start", bold=True)
+    f.text(m(*p)[0] + 14, m(*p)[1] + 2, "P", "warn", 14, "start", bold=True)
+    f.text(o[0] - 10, o[1] + 16, "pole", "muted", 12, "end")
+    f.text(m(*a)[0] + 12, m(*a)[1] - 2, "wall", "ink", 12.5, "start", bold=True)
+    return f
+
+
+@figure("pol-path")
+def _():
+    f = Fig(660, 300, "Two drawings. Left: a straight path that rises to the right, with a dot for the robot's place after every second from 0 to 6 seconds. The dots are equally far apart. The path ends on an upright wall at x = 2, which it reaches after 6.25 seconds. Right: a line through two points A and B. Dots mark the points for s = 0, which is A, s = 0.25, s = 0.5, which is the middle, s = 1, which is B, and s = 1.5, which lies beyond B. The part beyond the two points is dashed.")
+    m = _map(40, 262, 112)
+    f.line(*m(0, 0), *m(2.3, 0), "muted", 1.2, arrow=True)
+    f.line(*m(0, 0), *m(0, 1.75), "muted", 1.2, arrow=True)
+    for v in (1, 2):
+        f.text(m(v, 0)[0], m(v, 0)[1] + 16, str(v), "muted", 11)
+    f.text(m(0, 1)[0] - 8, m(0, 1)[1] + 4, "1", "muted", 11, "end")
+    f.line(*m(2, 0), *m(2, 1.75), "ink", 4)
+    f.line(*m(0.5, 0.2), *m(2, 1.325), "path", 2.2)
+    for t in range(7):
+        pt = m(0.5 + 0.24 * t, 0.2 + 0.18 * t)
+        f.dot(pt[0], pt[1], "path", 4.5)
+        if t in (0, 2, 4):
+            f.text(pt[0] + 8, pt[1] + 16, f"{t} s", "path", 12, "start", bold=True)
+    f.dot(*m(2, 1.325), "warn", 5)
+    f.text(m(2, 1.325)[0] - 12, m(2, 1.325)[1] - 10, "6.25 s", "warn", 12, "end", bold=True)
+    s = _map(352, 262, 20)
+    f.line(*s(-1.6, 0.7), *s(1, 2), "muted", 1.6, dash=True)
+    f.line(*s(9, 6), *s(14.2, 8.6), "muted", 1.6, dash=True)
+    f.line(*s(1, 2), *s(9, 6), "done", 2.8)
+    for v, name in ((0, "s = 0"), (0.25, "0.25"), (0.5, "0.5"), (1, "s = 1"), (1.5, "1.5")):
+        pt = s(1 + 8 * v, 2 + 4 * v)
+        f.dot(pt[0], pt[1], "done" if v <= 1 else "muted", 4.5)
+        f.text(pt[0] + 6, pt[1] + 18, name, "done" if v <= 1 else "muted", 12, "start", bold=True)
+    f.text(s(1, 2)[0] - 6, s(1, 2)[1] - 10, "A", "ink", 14, "end", bold=True)
+    f.text(s(9, 6)[0] - 6, s(9, 6)[1] - 10, "B", "ink", 14, "end", bold=True)
+    return f
+
+
+@figure("pol-ellipse")
+def _():
+    f = Fig(660, 320, "A circle of radius 4 and, inside it, an ellipse that is as wide as the circle and half as high. A point of the circle is marked at 45 degrees. Straight below it, at half the height, lies the matching point of the ellipse. A line from the centre to the circle point is labelled t = 45 degrees. A flatter line from the centre to the ellipse point is labelled 26.57 degrees.")
+    m = _map(330, 162, 34)
+    o = m(0, 0)
+    f.line(o[0] - 160, o[1], o[0] + 164, o[1], "muted", 1.2, arrow=True)
+    f.line(o[0], o[1] + 150, o[0], o[1] - 152, "muted", 1.2, arrow=True)
+    f.circle(o[0], o[1], 136, "muted", None, 1.6, dash=True)
+    _chain(f, m, [(4 * _cos(a), 2 * _sin(a)) for a in range(0, 361, 3)], "path", 2.8)
+    c = (4 * _cos(45), 4 * _sin(45))
+    e = (4 * _cos(45), 2 * _sin(45))
+    f.line(o[0], o[1], *m(*c), "muted", 1.8)
+    f.line(o[0], o[1], *m(*e), "path", 2.2)
+    f.line(*m(*c), *m(*e), "warn", 1.6, dash=True)
+    f.arc(o[0], o[1], 62, 0, 45, "muted", 1.4)
+    f.arc(o[0], o[1], 40, 0, 26.57, "path", 1.6)
+    f.text(o[0] + 47, o[1] - 84, "t = 45°", "muted", 12.5, bold=True)
+    f.text(o[0] + 48, o[1] - 6, "26.57°", "path", 12, "start", bold=True)
+    f.hollow(*m(*c), "muted", 5)
+    f.dot(*m(*e), "warn", 5.5)
+    f.text(m(*e)[0] + 12, m(*e)[1] - 16, "(2.828, 1.414)", "warn", 12, "start", bold=True)
+    f.text(m(*c)[0] + 10, m(*c)[1] - 4, "(2.828, 2.828)", "muted", 12, "start")
+    f.text(m(4, 0)[0] + 6, o[1] + 16, "4", "muted", 11, "start")
+    f.text(o[0] - 8, m(0, 2)[1] - 6, "2", "muted", 11, "end")
+    return f
+
+
+@figure("pol-ball")
+def _():
+    f = Fig(660, 250, "The path of a thrown ball, an arch that starts 1.5 metres above the ground, rises to 5.63 metres after 11 metres and comes down 23.86 metres from the thrower. Dots mark the ball after every quarter of a second. Sideways the dots are 3 metres apart everywhere. Their heights change quickly at the start and at the end and slowly near the top. The dots for 0, 0.5, 1, 1.5 and 1.99 seconds are labelled.")
+    ax = Axes(f, (58, 26, 560, 157), (0, 25), (0, 7), grid=(5, 1), ticks=(5, 1), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (0, 5, 10, 15, 20, 25), (2, 4, 6), 0, 0)
+    ax.plot(lambda x: 1.5 + 0.75 * x - 0.0340625 * x * x, "path", 2.6, domain=(0, 23.864))
+    for k in range(8):
+        t = 0.25 * k
+        ax.dot(12 * t, 1.5 + 9 * t - 4.905 * t * t, "path")
+        ax.seg(12 * t, 0, 12 * t, 0.25, "path", 1.6)
+    ax.dot(23.864, 0, "warn")
+    ax.label(0, 1.5, "0 s", "path", 12, "start", dx=8, dy=16, bold=True)
+    ax.label(6, 4.774, "0.5 s", "path", 12, "end", dx=-8, dy=-6, bold=True)
+    ax.label(12, 5.595, "1 s", "path", 12, dy=-12, bold=True)
+    ax.label(18, 3.964, "1.5 s", "path", 12, "start", dx=8, dy=-6, bold=True)
+    ax.label(23.864, 0, "1.99 s", "warn", 12, "start", dx=2, dy=-12, bold=True)
+    f.text(338, 222, "distance from the thrower, m", "muted", 12)
+    f.text(20, 16, "height, m", "muted", 12, "start")
+    return f
+
+
+@figure("pol-cross")
+def _():
+    f = Fig(660, 300, "A view from above of two straight paths that cross. Robot A starts at the lower left and drives up and to the right. Robot B starts at the right and drives up and to the left. The crossing point is marked at (1.7, 1.1). Two circles show the robots at 5.4 seconds: A is just past the crossing and B has not reached it yet, and the two circles overlap.")
+    m = _map(70, 268, 162)
+    f.line(*m(0.35, 0), *m(3.2, 0), "muted", 1.2, arrow=True)
+    for v in (1, 2, 3):
+        f.text(m(v, 0)[0], m(v, 0)[1] + 16, str(v), "muted", 11)
+    f.line(*m(0.35, 0), *m(0.35, 1.6), "muted", 1.2, arrow=True)
+    f.text(m(0.35, 1)[0] - 8, m(0.35, 1)[1] + 4, "1", "muted", 11, "end")
+    _arr(f, m, (0.5, 0.2), (2.3, 1.55), "path", 2.2)
+    _arr(f, m, (2.9, 0.5), (1.0, 1.45), "done", 2.2)
+    a = (0.5 + 0.24 * 5.4, 0.2 + 0.18 * 5.4)
+    b = (2.9 - 0.2 * 5.4, 0.5 + 0.1 * 5.4)
+    f.circle(*m(*a), 0.175 * 162, "path", "path", 1.6)
+    f.circle(*m(*b), 0.175 * 162, "done", "done", 1.6)
+    f.dot(*m(*a), "path", 4)
+    f.dot(*m(*b), "done", 4)
+    f.dot(*m(1.7, 1.1), "warn", 5)
+    f.text(m(1.46, 1.07)[0], m(1.46, 1.07)[1], "(1.7, 1.1)", "warn", 12, "end", bold=True)
+    f.dot(*m(0.5, 0.2), "path", 5)
+    f.dot(*m(2.9, 0.5), "done", 5)
+    f.text(m(0.5, 0.2)[0] + 12, m(0.5, 0.2)[1] + 16, "A starts", "path", 12, "start", bold=True)
+    f.text(m(2.9, 0.5)[0] - 2, m(2.9, 0.5)[1] + 20, "B starts", "done", 12, bold=True)
+    f.text(m(*a)[0] - 2, m(*a)[1] - 38, "A at 5.4 s", "path", 12, "end", bold=True)
+    f.text(m(*b)[0] + 36, m(*b)[1] + 8, "B at 5.4 s", "done", 12, "start", bold=True)
+    return f
+
+
+def _mic(f, cx, cy, u, a, b, title):
+    """A pickup pattern r = a + b cos(theta), drawn by its size as a data sheet does."""
+    for r in (0.5, 1):
+        f.circle(cx, cy, r * u, "muted", None, 0.9)
+    for deg in range(0, 360, 45):
+        f.line(cx, cy, *_at(cx, cy, u * 1.06, deg), "muted", 0.8)
+    front = [_at(cx, cy, u * (a + b * _cos(d)), d) for d in range(-180, 181, 2) if a + b * _cos(d) >= 0]
+    f.poly(front, "path", "path", 2.6, closed=True)
+    back = [_at(cx, cy, u * -(a + b * _cos(d)), d) for d in range(90, 271, 2) if a + b * _cos(d) < 0]
+    if back:
+        f.poly(back, "warn", "warn", 2.2, closed=True)
+    f.dot(cx, cy, "ink", 3.5)
+    f.text(cx, cy - u * 1.06 - 22, title, "ink", 14, bold=True)
+    f.text(cx + u + 10, cy + 4, "front", "muted", 12, "start")
+    f.text(cx + u * 0.5 + 3, cy + 15, "0.5", "muted", 10.5, "start")
+
+
+@figure("pol-mic")
+def _():
+    f = Fig(660, 330, "Two pickup patterns on round grids, with the front of the microphone to the right. Left, the cardioid: a heart-shaped curve that reaches 1 at the front, 0.5 at the sides and shrinks to nothing straight behind. Right, the supercardioid: a narrower curve that reaches 1 at the front and 0.37 at the sides and shrinks to nothing in two directions, about 126 degrees to either side of the front. Behind those directions it has a small extra lobe that reaches 0.26 straight behind.")
+    _mic(f, 172, 182, 104, 0.5, 0.5, "cardioid")
+    f.text(172 - 14, 182 - 14, "deaf at 180°", "compare", 12, "end", bold=True)
+    _mic(f, 478, 182, 104, 0.37, 0.63, "supercardioid")
+    for deg in (125.97, -125.97):
+        f.line(478, 182, *_at(478, 182, 118, deg), "compare", 1.6, dash=True)
+    f.text(*_at(478, 182, 132, 125.97), "deaf at 126°", "compare", 12, "end", bold=True)
+    f.text(*_at(478, 182, 136, -125.97), "and at −126°", "compare", 12, "end", bold=True)
+    f.text(478 - 0.26 * 104 - 8, 182 - 12, "0.26", "warn", 12, "end", bold=True)
+    return f
+
+
+@figure("pol-kick")
+def _():
+    f = Fig(660, 210, "A side view of a free kick. The ball starts on the ground at the left and flies in a low arch to the right. A wall of players stands 9.15 metres from the ball and reaches 2.30 metres. The ball passes over it at 2.87 metres. The arch is highest at 3.04 metres, a little behind the wall, and comes down to 1.64 metres at the goal line, 20 metres from the ball, under the bar at 2.44 metres.")
+    ax = Axes(f, (52, 30, 567, 108), (0, 21), (0, 4), grid=(5, 1), ticks=(5, 1), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (0, 5, 10, 15, 20), (1, 2, 3), 0, 0)
+    ax.plot(lambda x: 0.50953 * x - 0.021379 * x * x, "path", 2.6, domain=(0, 20.6))
+    ax.seg(9.15, 0, 9.15, 2.30, "ink", 7)
+    ax.seg(20, 0, 20, 2.44, "ink", 3)
+    ax.seg(20, 2.44, 20.9, 2.44, "ink", 3)
+    for x, y in ((9.15, 2.872), (11.92, 3.036), (20, 1.639)):
+        ax.dot(x, y, "warn")
+    ax.dot(0, 0, "path")
+    ax.label(9.15, 2.872, "2.87 m", "warn", 12, "end", dx=-8, dy=-8, bold=True)
+    ax.label(11.92, 3.036, "3.04 m", "warn", 12, "start", dx=6, dy=-10, bold=True)
+    ax.label(20, 1.639, "1.64 m", "warn", 12, "end", dx=-10, dy=14, bold=True)
+    ax.label(9.15, 1.0, "wall, 2.30 m", "ink", 12, "start", dx=10, bold=True)
+    ax.label(20, 2.44, "bar, 2.44 m", "ink", 12, "end", dx=-8, dy=-8, bold=True)
+    f.text(336, 184, "distance from the ball, m", "muted", 12)
+    f.text(20, 18, "height, m", "muted", 12, "start")
+    return f
+
+
+@figure("pol-pillar")
+def _():
+    f = Fig(660, 300, "A view from above. The robot is at the lower left and a round pillar stands up and to the right. A ray at 20 degrees enters the pillar at the distance 2.669 and, drawn on as a dashed line, would leave it at 3.654. A ray at 30 degrees passes above the pillar and misses it. Two dashed rays at 9.3 and 27.5 degrees just touch the pillar on either side.")
+    m = _map(66, 262, 132)
+    o = m(0, 0)
+    f.line(o[0], o[1], *m(4.3, 0), "muted", 1.2, arrow=True)
+    f.circle(*m(3, 1), 0.5 * 132, "ink", "solid-muted", 1.8)
+    for deg in (9.34, 27.53):
+        f.line(o[0], o[1], *m(*_polar(3.75, deg)), "muted", 1.4, dash=True)
+    f.line(o[0], o[1], *m(*_polar(2.669, 20)), "path", 2.8)
+    f.line(*m(*_polar(2.669, 20)), *m(*_polar(4.25, 20)), "path", 1.6, dash=True)
+    f.line(o[0], o[1], *m(*_polar(3.7, 30)), "compare", 2.2)
+    f.dot(*m(*_polar(2.669, 20)), "warn", 5.5)
+    f.hollow(*m(*_polar(3.654, 20)), "path", 5)
+    f.dot(*m(3, 1), "ink", 3.5)
+    f.text(m(3, 1)[0] + 8, m(3, 1)[1] + 16, "C", "ink", 13, "start", bold=True)
+    f.text(*m(*_polar(1.5, 15.5)), "2.669", "path", 12.5, bold=True)
+    f.text(m(*_polar(3.654, 20))[0] + 12, m(*_polar(3.654, 20))[1] + 16, "3.654", "path", 12, "start")
+    f.text(m(*_polar(2.2, 30))[0] - 10, m(*_polar(2.2, 30))[1] - 8, "30°: misses", "compare", 12, "end", bold=True)
+    f.text(m(*_polar(3.75, 9.34))[0] + 6, m(*_polar(3.75, 9.34))[1] + 4, "9.3°", "muted", 12, "start")
+    f.text(m(*_polar(3.75, 27.53))[0] + 6, m(*_polar(3.75, 27.53))[1] + 2, "27.5°", "muted", 12, "start")
+    f.circle(o[0], o[1], 13, "ink", "solid-muted", 1.5)
+    f.text(o[0], o[1] + 30, "robot", "muted", 12)
+    return f
+
+
+@figure("pol-wind")
+def _():
+    f = Fig(660, 330, "North is up. Four arrows of equal length are put tip to tail. They point a little to the left of north, then nearly north, then a little to the right, then further to the right: the readings 350, 5, 15 and 30 degrees. A long arrow from the start to the end of the chain is the sum. It points to 10 degrees. A dashed line from the start points to 100 degrees, a little below east: the plain mean of the four numbers, which fits none of the arrows.")
+    u = 64
+    p = (300, 272)
+    start = p
+    for az, dx in ((350, -12), (5, -12), (15, -14), (30, -18)):
+        q = (p[0] + u * _sin(az), p[1] - u * _cos(az))
+        _vec(f, p, q, "path", 2.6)
+        f.text((p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2 + 4, f"{az}°", "path", 12, "start" if dx > 0 else "end", bold=True)
+        p = q
+    _vec(f, (start[0] + 1, start[1]), (p[0] + 1, p[1]), "warn", 2.2, dash=True)
+    f.text(p[0] + 12, p[1] + 6, "sum: 10°", "warn", 12.5, "start", bold=True)
+    bad = (start[0] + 190 * _sin(100), start[1] - 190 * _cos(100))
+    f.line(start[0], start[1], bad[0], bad[1], "compare", 2, dash=True, arrow=True)
+    f.text(start[0] + 44, start[1] - 8, "plain mean: 100°", "compare", 12.5, "start", bold=True)
+    f.dot(start[0], start[1], "ink", 4)
+    _vec(f, (150, 110), (150, 60), "muted", 1.4)
+    f.text(150, 126, "north", "muted", 12)
+    return f
+
+
+@figure("pol-radar")
+def _():
+    f = Fig(660, 330, "Part of a radar screen. The radar is at the bottom, and north is up. Arcs mark the distances 10, 20, 30, 40 and 50 nautical miles. Aircraft A is on the arc of 40 miles, 30 degrees to the right of north. Aircraft B is a little further out, at 43 miles, and a little further to the right, at 36 degrees. The two marks are close together. A thin wedge that starts at the radar and widens with the distance shows the beam, 1.5 degrees wide.")
+    c = (250, 304)
+    u = 5.3
+    for r in (10, 20, 30, 40, 50):
+        f.arc(c[0], c[1], r * u, 18, 104, "muted", 1)
+        f.text(*_at(c[0], c[1], r * u, 107.5), str(r), "muted", 11)
+    f.text(_at(c[0], c[1], 50 * u, 107.5)[0] - 12, _at(c[0], c[1], 50 * u, 107.5)[1] - 14, "NM", "muted", 11)
+    f.line(c[0], c[1], c[0], c[1] - 51 * u, "muted", 1.2, arrow=True)
+    f.text(c[0] + 8, c[1] - 51 * u + 4, "north", "muted", 12, "start")
+    f.arc(c[0], c[1], 52 * u, 29.25, 30.75, "done", 1, fill="done")
+    f.text(*_at(c[0], c[1], 52 * u + 8, 26), "beam, 1.5°", "done", 12, "start", bold=True)
+    a = _at(c[0], c[1], 40 * u, 60)
+    b = _at(c[0], c[1], 43 * u, 54)
+    f.line(c[0], c[1], a[0], a[1], "path", 1.4, dash=True)
+    f.line(c[0], c[1], b[0], b[1], "path", 1.4, dash=True)
+    f.dot(a[0], a[1], "path", 5)
+    f.dot(b[0], b[1], "warn", 5)
+    f.text(a[0] - 8, a[1] - 10, "A", "path", 13, "end", bold=True)
+    f.text(b[0] + 10, b[1] - 6, "B", "warn", 13, "start", bold=True)
+    f.arc(c[0], c[1], 70, 60, 90, "path", 1.4)
+    f.text(*_at(c[0], c[1], 84, 76), "30°", "path", 12, bold=True)
+    f.dot(c[0], c[1], "ink", 4.5)
+    f.text(c[0] - 10, c[1] + 4, "radar", "muted", 12, "end")
+    return f
+
+
+@figure("pol-cd")
+def _():
+    f = Fig(660, 330, "A disc with a hole in the middle. A spiral track starts 25 millimetres from the centre and winds outwards in eight turns to 58 millimetres. The turns are equally far apart. The drawing is far too coarse: the real track has 20,625 turns in the same ring.")
+    c = (330, 166)
+    u = 2.42
+    f.circle(c[0], c[1], 60 * u, "muted", None, 1.4)
+    f.circle(c[0], c[1], 7.5 * u, "muted", None, 1.4)
+    pts = [_at(c[0], c[1], u * (25 + 33 * a / 2880), a) for a in range(0, 2881, 4)]
+    f.poly(pts, "path", None, 2)
+    f.line(c[0], c[1], c[0] + 25 * u, c[1], "warn", 1.8)
+    f.text(c[0] + 12.5 * u + 8, c[1] - 7, "25 mm", "warn", 12, bold=True)
+    end = _at(c[0], c[1], 58 * u, 215)
+    f.line(c[0], c[1], end[0], end[1], "done", 1.8)
+    f.text(end[0] - 12, end[1] + 14, "58 mm", "done", 12, "end", bold=True)
+    f.dot(c[0], c[1], "ink", 3)
+    return f
+
+
+@figure("pol-orbit")
+def _():
+    f = Fig(660, 330, "The orbit of Mars, a closed curve that looks like a circle. Its centre is marked with a small cross. The Sun is marked a short way to the right of the centre. The point of the orbit closest to the Sun is at the right, 206.65 million kilometres away. The farthest point is at the left, 249.26 million kilometres away. A line from the Sun straight up to the orbit is labelled 225.96.")
+    u = 0.56
+    cx, cy = 330, 168
+    a, b, c = 227.95, 226.95, 21.30
+    m = _map(cx + c * u, cy, u)
+    sun = m(0, 0)
+    pts = [(-c + a * _cos(d), b * _sin(d)) for d in range(0, 361, 3)]
+    _chain(f, m, pts, "path", 2.6, closed=True)
+    f.line(sun[0], sun[1], *m(206.65, 0), "warn", 1.8)
+    f.line(sun[0], sun[1], *m(-249.26, 0), "done", 1.8)
+    f.line(sun[0], sun[1], *m(0, 225.96), "muted", 1.6, dash=True)
+    f.line(cx - 6, cy - 6, cx + 6, cy + 6, "ink", 1.6)
+    f.line(cx - 6, cy + 6, cx + 6, cy - 6, "ink", 1.6)
+    f.text(cx - 4, cy + 26, "centre", "ink", 12, "end")
+    f.dot(sun[0], sun[1], "active", 6.5)
+    f.text(sun[0] + 6, sun[1] + 26, "Sun", "active", 12.5, "start", bold=True)
+    f.text((sun[0] + m(206.65, 0)[0]) / 2 + 6, cy - 10, "206.65", "warn", 12, bold=True)
+    f.text((sun[0] + m(-249.26, 0)[0]) / 2, cy - 10, "249.26", "done", 12, bold=True)
+    f.text(sun[0] + 8, m(0, 120)[1], "225.96", "muted", 12, "start", bold=True)
+    f.dot(*m(206.65, 0), "warn", 4.5)
+    f.dot(*m(-249.26, 0), "done", 4.5)
+    f.text(m(206.65, 0)[0] + 10, cy + 4, "closest", "warn", 12, "start", bold=True)
+    f.text(m(-249.26, 0)[0] - 10, cy + 4, "farthest", "done", 12, "end", bold=True)
+    return f
+
+
+@figure("pol-bezier")
+def _():
+    f = Fig(660, 310, "Three points: P0 at the lower left, P1 high up, and P2 at the lower right. Dashed straight lines join P0 to P1 and P1 to P2. A smooth curve runs from P0 to P2 below the dashed lines. It reaches only half the height of P1. The point A lies a quarter of the way from P0 to P1, and the point B a quarter of the way from P1 to P2. A straight line joins A and B, and the point of the curve for t = 0.25 lies a quarter of the way along it. Three more points of the curve are marked.")
+    m = _map(150, 276, 30)
+    f.poly([m(0, 0), m(4, 8), m(12, 0)], "muted", None, 1.6, dash=True)
+    _chain(f, m, [(8 * t + 4 * t * t, 16 * t - 16 * t * t) for t in [k / 60 for k in range(61)]], "path", 2.8)
+    f.line(*m(1, 2), *m(6, 6), "done", 2)
+    for x, y in ((5, 4), (8.25, 3)):
+        f.dot(*m(x, y), "path", 4.5)
+    f.dot(*m(1, 2), "done", 5)
+    f.dot(*m(6, 6), "done", 5)
+    f.dot(*m(2.25, 3), "warn", 5.5)
+    for (x, y), name, dx, anchor in (((0, 0), "P0", -10, "end"), ((4, 8), "P1", -10, "end"), ((12, 0), "P2", 10, "start")):
+        f.dot(*m(x, y), "ink", 5)
+        f.text(m(x, y)[0] + dx, m(x, y)[1] + 4, name, "ink", 13.5, anchor, bold=True)
+    f.text(m(1, 2)[0] - 10, m(1, 2)[1] + 2, "A", "done", 13.5, "end", bold=True)
+    f.text(m(6, 6)[0] + 10, m(6, 6)[1] - 4, "B", "done", 13.5, "start", bold=True)
+    f.text(m(2.25, 3)[0] + 12, m(2.25, 3)[1] + 18, "t = 0.25", "warn", 12.5, "start", bold=True)
+    f.text(m(5, 4)[0], m(5, 4)[1] + 20, "t = 0.5", "path", 12, bold=True)
+    f.text(m(8.25, 3)[0] - 34, m(8.25, 3)[1] + 30, "t = 0.75", "path", 12, bold=True)
+    return f
+
+
+@figure("pol-cycloid")
+def _():
+    f = Fig(660, 280, "A wheel rolls to the right along a road and is drawn at five moments: at the start, after a quarter turn, a half turn, three quarters of a turn and a full turn. A pebble on the rim is marked each time. It starts on the road, rises, is at the top of the wheel after half a turn, and comes down to the road again after a full turn. A curve through the five places of the pebble makes one arch. The distance along the road between the two places where the pebble touches it is 2.199 metres.")
+    m = _map(118, 222, 160)
+    f.line(40, 222, 632, 222, "ink", 2)
+    arch = [(0.35 * (a - math.sin(a)), 0.35 * (1 - math.cos(a))) for a in [k * math.pi / 60 for k in range(121)]]
+    _chain(f, m, arch, "path", 2.8)
+    names = ["start", "¼ turn", "½ turn", "¾ turn", "full turn"]
+    for k in range(5):
+        a = k * math.pi / 2
+        hub = (0.35 * a, 0.35)
+        peb = (0.35 * (a - math.sin(a)), 0.35 * (1 - math.cos(a)))
+        f.circle(*m(*hub), 0.35 * 160, "muted", None, 1.3)
+        f.line(*m(*hub), *m(*peb), "muted", 1.3)
+        f.dot(*m(*hub), "muted", 3)
+        f.dot(*m(*peb), "warn", 5.5)
+        f.text(m(*hub)[0], 96, names[k], "muted", 12)
+    f.brace(m(0, 0)[0], m(2.199, 0)[0], 232, "2.199 m", "warn")
+    return f
+
+
+@figure("pol-hough")
+def _():
+    f = Fig(660, 310, "Two drawings. Left: six dots in the plane. Four of them lie on one straight line that falls from the upper left to the lower right. A short line from the origin meets that line at a right angle. It points to 45 degrees and has the length 4.243. Right: a graph with the angle from 0 to 180 degrees along the bottom and rho up the side. Six waves are drawn, one for each dot. Four of the waves pass through one common point, at 45 degrees and 4.243, which is marked. The other two waves pass that angle at other heights.")
+    m = _map(46, 262, 34)
+    f.line(*m(0, 0), *m(6.9, 0), "muted", 1.2, arrow=True)
+    f.line(*m(0, 0), *m(0, 6.9), "muted", 1.2, arrow=True)
+    for v in (2, 4, 6):
+        f.text(m(v, 0)[0], m(v, 0)[1] + 16, str(v), "muted", 11)
+        f.text(m(0, v)[0] - 8, m(0, v)[1] + 4, str(v), "muted", 11, "end")
+    f.line(*m(-0.3, 6.3), *m(6.3, -0.3), "path", 2)
+    f.line(*m(0, 0), *m(3, 3), "done", 2.2)
+    _foot(f, m(3, 3), m(6, 0), m(0, 6), 9, "done")
+    f.arc(*m(0, 0), 30, 0, 45, "done", 1.4)
+    f.text(m(0, 0)[0] + 48, m(0, 0)[1] - 12, "45°", "done", 12, bold=True)
+    f.text(m(1.5, 1.5)[0] - 10, m(1.5, 1.5)[1] - 8, "4.243", "done", 12, "end", bold=True)
+    for x, y in ((1, 5), (2, 4), (4, 2), (5, 1)):
+        f.dot(*m(x, y), "path", 5)
+    for x, y in ((0, 1), (4, 5)):
+        f.dot(*m(x, y), "compare", 5)
+    ax = Axes(f, (346, 30, 280, 218), (0, 180), (-8, 8), grid=(45, 2), ticks=(45, 2), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (0, 45, 90, 135, 180), (-6, -4, -2, 2, 4, 6), -8, 0, unit="°")
+    for x, y in ((0, 1), (4, 5)):
+        ax.plot(lambda t, x=x, y=y: x * _cos(t) + y * _sin(t), "compare", 1.8, domain=(0, 180))
+    for x, y in ((1, 5), (2, 4), (4, 2), (5, 1)):
+        ax.plot(lambda t, x=x, y=y: x * _cos(t) + y * _sin(t), "path", 2, domain=(0, 180))
+    ax.dot(45, 4.2426, "warn")
+    ax.label(60, 7.25, "(45°, 4.243)", "warn", 12, "start", bold=True)
+    f.text(486, 290, "direction θ of the normal", "muted", 12)
+    f.text(358, 24, "ρ", "muted", 13, "start")
+    return f
