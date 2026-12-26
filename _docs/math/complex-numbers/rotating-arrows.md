@@ -64,7 +64,7 @@ $$a\cos\omega t - b\sin\omega t$$
 Mind the minus sign. It gives a small dictionary:
 
 | The swing | Its number |
-|:----------|:-----------|
+| --- | --- |
 | $$3\cos\omega t$$ | 3 |
 | $$3\sin\omega t$$ | −3i |
 | $$5\cos(\omega t + 53.13°)$$ | 3 + 4i |
@@ -175,7 +175,7 @@ The current from a socket swings, 50 times a second in many countries. So $$\ome
 Solve each for $$\tfrac VI$$:
 
 | Part | Ohms | The current is |
-|:-----|:-----|:---------------|
+| --- | --- | --- |
 | resistor | R | in step with the voltage |
 | coil | $$i\omega L$$ | a quarter turn behind |
 | capacitor | $$\tfrac{1}{i\omega K} = -\tfrac{i}{\omega K}$$ | a quarter turn ahead |
@@ -518,7 +518,7 @@ It is $$5\cos(\omega t + 160°)$$.
 (b) In 2 milliseconds the arrow turns by $$360° \cdot 0.002 \cdot f$$. That is 90°, 180° and 360°:
 
 | Tone | H | Size |
-|:-----|:--|:-----|
+| --- | --- | --- |
 | 125 | $$1 - 0.5i$$ | 1.118 |
 | 250 | $$1 - 0.5 = 0.5$$ | 0.5 |
 | 500 | $$1 + 0.5 = 1.5$$ | 1.5 |
