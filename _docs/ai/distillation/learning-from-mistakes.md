@@ -91,6 +91,19 @@ The second loss charges the student heavily for putting half its mass on a choic
 2. Move **Student share** to 1. Why does recovery improve while success after Checked falls a little?
 3. Change **Teacher opening** to **Rare Found**. Read the overall score first. Then inspect the rarely visited branch. Would you trust the average if that branch handled an expensive escalation?
 
+**Hint.** Compare the two conditional probabilities first. Only then weight them by how often the student visits each opening.
+
+<details class="check" markdown="1">
+<summary>Check which route earns the improvement</summary>
+
+With 40 steps and no student openings, the conditional successes are 0.949 after Checked and 0.018 after Found. The displayed opening probability and the next practice share are different quantities. The service can produce Found while the training set never includes it.
+
+At full student share the two numbers become 0.948 and 0.854. Some of the 40 steps’ practice has moved away from Checked. The loss of about 0.001 there is small compared with the recovery on Found. Multiplying each conditional chance by its opening probability gives approximately 0.929 overall.
+
+With Rare Found the trained student opens with Checked about 0.982 of the time. The overall result reaches 0.939 while billing after Found falls to 0.403. If that branch carries a high cost, require a separate minimum on deliberately collected Found cases. For example a minimum of 0.80 rejects this version even though its average rose.
+
+</details>
+
 ## Build it by hand
 
 Save this as `prefix.py`. Three rows stand in for three calls to a language model. Each has its own independent logits so you can see which updates happened. A real network shares parameters between contexts.
@@ -107,6 +120,8 @@ def probs(z: np.ndarray) -> np.ndarray:
 ```
 
 The largest logit is subtracted within each row. Test that every row adds to one, even if you add 100 to the scores of just one row.
+
+Use `z = np.array([[0., 0.], [-2., 2.]])` and `p = probs(z)`. After `z[1] += 100` require both `np.allclose(probs(z), p)` and `np.allclose(p.sum(axis=1), 1)`. A single total across both rows fails this test.
 
 ### Build 2: Weight the rows
 

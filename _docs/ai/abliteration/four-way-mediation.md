@@ -124,6 +124,30 @@ For head 0 the interaction ranges from about −0.7455 to +0.0163 across nouns. 
 
 Now write a competing hypothesis. Perhaps the head carries a generic plural signal. Perhaps its effect depends on the noun. In a new template compare paired, shuffled-plural and shuffled-singular donors on the **same** recipients. Repeat shuffles and record the whole distribution. A successful cross-noun swap supports transfer under that template. It cannot establish that the head has only one function, or that a transplanted combination is common in ordinary text.
 
+**Hint.** Leave the receiving sentence singular throughout. Change the donor’s noun and number separately.
+
+<details class="check" markdown="1">
+<summary>Run a donor control with identical recipients</summary>
+
+With no selected heads, a transplant changes nothing. The whole change must appear outside the message. Two possible explanations for a nonzero interaction with a selected head are a downstream gate and a downstream response that levels off when either input alone is strong. The four scores reveal dependence but cannot locate its source.
+
+For a separate transfer test use `x = batch(tok, "the {} [MASK] still here .")[24:]` and run only `experiment(net, tok, x, [0])`. In a copy of `experiment` insert this after the two self-swaps. Keep the ordinary calls unshuffled.
+
+```python
+    for offset in range(len(a)):
+        plural = read(a, saved[1].roll(offset, 0))
+        singular = read(a, saved[0].roll(offset, 0))
+        print(offset, float((plural - y00).mean()), float((singular - y00).mean()))
+```
+
+Offset zero is the matched donor. The other eleven rotations give every recipient each other donor once. Both columns use the same singular sentences. Read the plural column against the singular control at the same offset. If changing noun identity alone moved the score just as far, the plural interpretation would be weak.
+
+For “still here” I get 3.640 for the matched plural. The other plural means range from 3.635 to 3.669. The other singular means range from −0.002 to 0.013. Number transfers on average here. Inspect individual rows too, since averaging can hide noun-specific responses.
+
+For a real pairing guard, store each donor together with its family ID when capturing the batch. Generate the IDs from the original ordered pairs, carry them through every reorder and check `torch.equal(recipient_ids, donor_ids)` before natural pair insertion. Try `donor_ids = torch.arange(12).roll(1)` against `recipient_ids = torch.arange(12)`. This fails even though the arithmetic identity still holds.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

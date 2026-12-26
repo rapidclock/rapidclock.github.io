@@ -81,6 +81,43 @@ What if the device applies the edit *after* rounding? An edited row may leave th
 
 Then reserve a new set of natural prompts, measure an unrelated adjective contrast and score actual continuations. This workshop tested only six noun families and next-token distributions. A production claim needs evidence at the level users experience.
 
+**Hint.** Keep two records, one of the model used to estimate the direction and one of the model receiving it.
+
+<details class="check" markdown="1">
+<summary>Reproduce the two orders and inspect the worst row</summary>
+
+Keep `round_weights` unchanged. In the original loop, after collecting `results`, compare each row before taking a mean.
+
+```python
+            shifts = divergence(results[1], results[3])
+            i = int(shifts.argmax())
+            print(tok.decode(x[i]), float(shifts[i]))
+            print([tok.decode([int(results[j][i].argmax())]) for j in (1, 3)])
+```
+
+On “a” the largest change is about 0.2888 for “a little door was”. Both winners are “open”. A winner check would miss it.
+
+In a copy add this before the prefix loop. Recover the original direction from the change in weights. The next lesson explains why this works. Use a fresh copy so the rounded baseline remains intact.
+
+```python
+        def weight(m):
+            return m.model.layers[2].mlp.down_proj.weight
+
+        d = torch.linalg.svd(weight(base) - weight(candidate), full_matrices=False).U[:, 0]
+        rounded = models[2]
+        frozen = copy.deepcopy(rounded)
+        w = weight(frozen)
+        w.sub_(d[:, None] * (d @ w)[None, :])
+        models.extend([round_weights(frozen),
+                       round_weights(edit(rounded, prompts(tok)[:12], 2))])
+```
+
+The existing table printer includes both extra entries. On “a” I get 0.3162 for edit then round, 0.3629 for round then apply the original direction and round again, and 0.3605 for refitting before that final rounding. Compare the last two to isolate refitting. To catch the deliberate aliasing bug, save `before = base.model.layers[0].mlp.down_proj.weight.clone()` before making `models`. Require `torch.equal(before, base.model.layers[0].mlp.down_proj.weight)` afterwards.
+
+For a fresh check, reserve “once there was a little …” and its big counterpart with new nouns. Confirm the token IDs. Repeat with green/yellow as controls, record changed winners and review continuations blind to model identity. Reject a lower gap if it comes from repeated or incoherent completions.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

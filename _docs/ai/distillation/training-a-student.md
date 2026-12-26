@@ -112,6 +112,19 @@ The label student misses −2.25, 2.25 and 2.75. Half teacher weight removes two
 2. Keep the weight at 1. Change **Updates** from 400 to 40. Does the student have enough time to move the boundary?
 3. Restore 400. Choose **Shifted** and set **Teacher weight** to 0.5. Compare the agreement count with the correct count. Try 0 as well.
 
+**Hint.** Record the two predictions at each setting before counting correct answers. Separate the effects of training time and teacher quality.
+
+<details class="check" markdown="1">
+<summary>Trace the boundary and check the two scoreboards</summary>
+
+1. With the original archive and 400 updates the two answers at 2.25 and 2.75 are review/review, review/access and access/access. The 2.25 prediction moves last because it sits nearer the true boundary.
+2. With teacher weight 1 and only 40 updates, 2.25 still goes to review. The student gets 19 of 20. Running longer matters even with the very same examples and teacher.
+3. With the shifted archive and 400 updates, weight 0.5 gives 20 agreements but only 18 correct. Weight 0 gives 19 agreements and 17 correct. The mixed student helps on this grid while copying both teacher errors. Save the actual inputs, since the aggregate counts alone cannot tell you that.
+
+For the command-line version change `range(400)` to `range(40)` in Build 3 for the second trial only. Restore it before changing the archive. The program prints mistakes, so subtract their count from twenty to compare with the correct count.
+
+</details>
+
 ## Build it by hand
 
 Create `student.py`, append these pieces in order and run `python student.py`. You need [NumPy](/ai/math/numpy/). We keep the archive small enough to inspect every vote.
@@ -387,6 +400,29 @@ The first column is prompt text. The last entry is padding. If changing them mov
 ### “We cannot store the targets”
 
 At 128,000 vocabulary entries and two bytes per score, one million positions cost 256 GB just for logits. Run a frozen teacher in batches, or cache predictions with the teacher version, tokenizer and prompt template. Key each row by an example ID and a digest of the exact token sequence. Shuffle the input rows, reload the cache by key and compare a batch against fresh teacher predictions. A positional join can teach every ticket the next ticket’s answer. Keeping only the largest scores loses mass. Renormalising those entries teaches a different distribution. Measure that approximation on a small full-score batch before relying on it.
+
+**Hint.** Try reversing the request order while leaving the saved rows untouched.
+
+<details class="check" markdown="1">
+<summary>A minimal cache replay that catches a bad join</summary>
+
+Use this in place of Build 4. Each row has an example ID and one value. The ID is sufficient here only because the inputs never change. Real keys also need the model and preprocessing versions.
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    rows = [("a", -1.), ("b", 1.)]
+    cache = {key: teacher(np.array([value]))[0] for key, value in rows}
+    order = rows[::-1]
+    fresh = teacher(np.array([value for _, value in order]))
+    keyed = np.stack([cache[key] for key, _ in order])
+    assert np.allclose(keyed, fresh)
+    assert not np.allclose(np.stack(list(cache.values())), fresh)
+```
+
+Both tickets have review as their winner. Checking only the winner would let a reversed cache pass. The runner-up changes, so comparing every score catches it.
+
+</details>
 
 ### “The token numbers do not line up”
 

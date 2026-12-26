@@ -138,6 +138,53 @@ Our unedited starting model with an unlocked branch gave control drifts of 8.789
 
 </details>
 
+**Hint.** Test the compact computation after both factors have nonzero entries. Check the output first, then check whether training would update the same parameters.
+
+<details class="check" markdown="1">
+<summary>Verify the adapter implementation before interpreting the task</summary>
+
+Flipping the sign of `d` also flips `d @ w`. The two sign changes cancel when multiplying them together. You can check the two implementations on a tiny branch before using the full checkpoint. Run this in a file next to `retune.py`.
+
+```python
+import torch
+from torch import nn
+from retune import Update
+
+torch.manual_seed(1)
+for locked in (False, True):
+    layer = Update(nn.Linear(3, 2, bias=False), torch.tensor([0.6, 0.8]), locked)
+    nn.init.normal_(layer.b.weight)
+    h = torch.randn(5, 3, requires_grad=True)
+    dense = layer(h)
+    u = layer.b(layer.a(h))
+    if locked:
+        u = u - (u @ layer.d)[..., None] * layer.d
+    compact = layer.base(h) + u
+    torch.testing.assert_close(dense, compact)
+    params = (h, layer.a.weight, layer.b.weight)
+    for a, b in zip(torch.autograd.grad(dense.sum(), params),
+                    torch.autograd.grad(compact.sum(), params)):
+        torch.testing.assert_close(a, b)
+```
+
+The nonzero B makes a broken branch visible even on the first pass. Both the output and the gradients of this test loss should agree. Use the original zero initialisation when training.
+
+In the main program replace the innermost `report(*adapt(...))` call with these lines. Leave `report` unchanged.
+
+```python
+                start = changed if locked else net
+                tuned, leak = adapt(start, d, x[:12], y[:12], locked, seed)
+                report(tuned, leak)
+                ids = scores(tuned, control)[0].topk(5).indices.tolist()
+                print(seed, locked, tok.convert_ids_to_tokens(ids))
+```
+
+This pairs each locked trial with the extra unedited, unlocked control. Retain the previous free results for comparison. Run `print(tok.convert_ids_to_tokens(ref[0].topk(5).indices.tolist()))` just after computing `ref` to see the baseline. For the first control prompt the original top five begin “gone, a, his, the, in”. Locked seed 2 gives “small, large, big, tiny, strange”. The artificial task has spread to unrelated prompts.
+
+Now change only `range(20)` to `range(5)` in `adapt`. Locked seed 2 drift falls from 8.5152 to 4.1527. It still fails 0.02. A shorter run mitigates damage without making this version acceptable. Restore 20 before the next project.
+
+</details>
+
 Save the rows, including failed runs. The [audit project](/ai/abliteration/paired-audit/) will ask whether an average improvement survives inspection one noun at a time.
 
 ## In code

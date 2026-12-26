@@ -71,7 +71,7 @@ Evaluate on different nouns with “on the road”. Count the average number of 
 | 0.1 | 62 | 92 | 74.5 | 0.835 |
 | 1 | 114 | 216 | 53.0 | 0.861 |
 
-These are reference values for seed 1. Even the best of these reconstructions leaves a large error. How can 53 entries be active on average when only 40 ever fired during training at penalty one? Check which dataset each count describes.
+These are reference values for seed 1. Even the best of these reconstructions leaves a large error. How can 53 entries be active on average when only 40 ever fired during training at penalty one? Check which dataset each count describes. At least 13 of the 53 active entries on average must come from the 216 that were quiet on the training rows. “Dead” here describes only what we observed in one sample.
 
 ## Separate the two interventions
 
@@ -121,6 +121,38 @@ Unit numbers can permute between fits. Match by activation patterns on a separat
 For the third question add two test batches, `batch(tok, "the {} [MASK] here .")[24:]` and `batch(tok, "the {} [MASK] on the road .")[:24]`. Reuse the same centre and dictionary. Score both against their own unedited baselines. Because the original experiment changed both factors, that first table alone cannot tell you which one caused the failure.
 
 A study intended to support a general claim needs far more diverse activations, held-out contexts, stable feature matches and evidence from interventions. Document a failure to find a reliable feature as carefully as a success.
+
+</details>
+
+**Hint.** Refit once per seed. Use the selected unit from that fit for all three comparisons. Sort the new activations without selecting a new unit.
+
+<details class="check" markdown="1">
+<summary>Reproduce a feature report and look for counterexamples</summary>
+
+Try this inside `inspect` in a scratch copy, immediately after `_, h = run(model, x[:24], lambda v: v)` and **outside** the penalty loop. The three evaluation batches change nouns only, frame only, then both with a new suffix.
+
+```python
+    for seed in (1, 2, 3):
+        c, encoder, atoms = train(h[0], 256, 0.1, seed)
+        codes = F.relu(encoder(h[0] - c))
+        gap = codes[::2].mean(0) - codes[1::2].mean(0)
+        j = int(gap.abs().argmax())
+        print("seed and selected unit", seed, j)
+        for rows in (x[24:], batch(tok, "the {} [MASK] on the road .")[:24],
+                     batch(tok, "the {} [MASK] still here .")[24:]):
+            v = run(model, rows, lambda t: t)[1][0]
+            code = F.relu(encoder(v - c))
+            print(float((c + code @ atoms - v).norm() / (v - c).norm()))
+        strength = code[:, j]
+        for k in strength.argsort(descending=True):
+            print(tok.convert_ids_to_tokens(int(rows[k, 2])), float(strength[k]))
+```
+
+I get indices 62, 124 and 20. With only the nouns changed the relative errors are 0.797, 0.793 and 0.806. With only the frame changed they are 0.725, 0.714 and 0.729. Changing nouns hurts more in every run. For comparison, scoring the original training rows gives about 0.028 for seed 1.
+
+For “still here” the top five for seed 1 are teachers, students, teacher, players and student. Five challenges to a simple “ends in s” interpretation are teacher and student firing strongly, flowers and ships scoring zero and friends scoring only 0.075. The seed-2 selection never fires on this batch. A common index or a confident feature name would conceal these failures.
+
+To check the four interventions, form `rebuilt = c + test_code @ atoms` and `part = test_code[:, j:j+1] * atoms[j]`. Keep the singleton column to multiply each row by its own strength. Supply `v`, `rebuilt`, `rebuilt - part` and `v - part` in order. Save `z[:, verbs[0]] - z[:, verbs[1]]` and `z.argmax(1)` for each. Compare rows 3 against 2 and 4 against 1 of this experiment list. The first comparison measures the effect inside a lossy reconstruction.
 
 </details>
 

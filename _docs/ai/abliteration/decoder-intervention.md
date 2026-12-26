@@ -117,6 +117,45 @@ Block 2 was selected on development. It reduces the other-noun gap by about 17% 
 
 Compare a temporary edit at the adjective only with one applied at every position of the same projection. The all-position activation edit should reproduce the saved weight edit up to numerical precision. Use `torch.testing.assert_close(hook_logits, edited_logits, atol=1e-4, rtol=1e-5)` on identical inputs. Reordering float32 operations produced differences up to about 0.00002 in this lab. A larger mismatch suggests a bug in the comparison. If only the all-position intervention amplifies the difference, test the final prompt token next. In the reference audit for block 1 the adjective-only swap of the contribution for its projection-edited version gave a gap of 0.5537, while the final-token-only version gave 0.3894. Use a new prompt family before making another selection.
 
+**Hint.** The recording hook returns nothing. A hook that changes the computation must return the replacement tensor.
+
+<details class="check" markdown="1">
+<summary>Compare temporary and permanent changes on the same scores</summary>
+
+Make a scratch copy of `story_model.py`. In `edit` return `candidate, d`. Replace everything from the main block onwards with this local experiment. Capturing the original direction avoids fitting another one on evaluation nouns.
+
+```python
+torch.set_num_threads(1)
+tok, net = load()
+x = prompts(tok)
+print(tok.convert_ids_to_tokens(x[0].tolist()))
+changed, d = edit(net, x[:12], 1)
+layer = net.model.layers[1].mlp.down_proj
+reference = net(x, use_cache=False).logits
+edited_logits = changed(x, use_cache=False).logits
+
+for positions in (slice(None), slice(1, 2), slice(3, 4)):
+    def project(module, inputs, output):
+        rows = output.clone()
+        part = rows[:, positions]
+        rows[:, positions] = part - (part @ d).unsqueeze(-1) * d
+        return rows
+
+    handle = layer.register_forward_hook(project)
+    try:
+        hook_logits = net(x, use_cache=False).logits
+    finally:
+        handle.remove()
+    if positions == slice(None):
+        torch.testing.assert_close(hook_logits, edited_logits, atol=1e-4, rtol=1e-5)
+    print(float(distances(hook_logits[12:, -1]).mean()))
+torch.testing.assert_close(net(x, use_cache=False).logits, reference)
+```
+
+The first row reads `the little cat was`. Slices end just before the second index. All positions give 0.5380, position 1 gives 0.5537 and position 3 gives 0.3894. Against 0.4114 untouched, the adjective alone suffices for amplification in this example. The final token alone goes the other way. Adding those effects would overlook later computations that receive both changes.
+
+</details>
+
 Finally, explain what would make a smaller gap undesirable. A different continuation after “little” and “big” can be exactly the correct behaviour. A system that outputs the same distribution everywhere would achieve a perfect zero. Test actual writing quality and other attributes before treating any lower value as an improvement. Discard these in-memory copies. Keep the original teacher for the later [story distillation project](/ai/distillation/generative-student/).
 
 ## In code

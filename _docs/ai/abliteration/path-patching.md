@@ -95,6 +95,19 @@ Ask for a new comparison through head 1. Predict the all-position isolated value
 
 Next try the suffix “still here”. Replace the hard-coded full position list with `list(range(x.shape[1]))`. Read the new scores as a second experiment. If the pattern changes, inspect the per-pair changes and the positions actually supplied to each receiver. A different outcome is evidence about the scope of the route you traced.
 
+**Hint.** Change only the receiver first. Reset it before changing sentence length.
+
+<details class="check" markdown="1">
+<summary>Check the second receiver and the longer suffix separately</summary>
+
+1. On the original template use `return (splice(inputs[0], seen[0], [1]),)`. For noun, blank and all positions the isolated effects are 0.1038, 0.0567 and 0.3234. The all-route column stays unchanged because it was measured before this hook ran.
+2. Restore head 0. Use `x = batch(tok, "the {} [MASK] still here .")[24:]`. The mask is still at 3. There are now eight positions, including the closing token. Use `list(range(x.shape[1]))` for the final case.
+3. The noun row becomes (3.3921, 3.2369), blank (0.8053, 0.0873) and all positions (4.5148, 3.4704). The noun effect still largely survives isolation, while the blank effect mostly disappears. This agrees with the first template on the comparison we chose.
+
+To inspect differences within that average, insert `print(((isolated - base) * sign).reshape(-1, 2))` immediately before the return in `route`. A pair with opposite signs would warrant checking both directions separately.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

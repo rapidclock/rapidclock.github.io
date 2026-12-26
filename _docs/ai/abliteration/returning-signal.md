@@ -137,6 +137,58 @@ Copying only the noun would be insufficient. In a bidirectional model the first 
 
 A defensible conclusion is narrow. The edit removed the measured component at this site. The experiment leaves open which other routes remain. That distinction matters whenever somebody proposes a representation edit as a guarantee that information has disappeared.
 
+**Hint.** Retain the full list of pair decisions before calling `sum`. Measure distance on the rows actually passed to the next layer.
+
+<details class="check" markdown="1">
+<summary>Separate gains from losses and run all 100 controls</summary>
+
+In a copy of `erase.py` add this after the final cleanup check inside the loop over frames. The function `correct` returns one Boolean per noun pair. A loss is a true entry that became false. A gain is the reverse.
+
+```python
+        from collections import Counter
+
+        def correct(scores):
+            gap = scores[:, verbs[0]] - scores[:, verbs[1]]
+            return (gap[::2] > 0) & (gap[1::2] < 0)
+
+        def trial(line):
+            z, states = run(model, test, lambda h: erase(h, centre, line))
+            torch.testing.assert_close(model(test).logits[:, 3], base)
+            lost = correct(base) & ~correct(z)
+            gained = ~correct(base) & correct(z)
+            removed = (states[0] - original[0]).norm(dim=1).mean()
+            return int(lost.sum()), int(gained.sum()), float(removed)
+
+        results = []
+        for seed in range(100):
+            v = torch.randn(128, generator=torch.Generator().manual_seed(seed))
+            results.append(trial(v / v.norm()))
+        print(tail, trial(d), Counter((i, j) for i, j, r in results))
+        print("mean length", sum(r for i, j, r in results) / len(results))
+```
+
+| Frame | Fitted losses and gains | Random results | Mean length removed, fitted / random |
+| --- | --- | --- | --- |
+| here | 0 lost, 0 gained | All 100 unchanged | 0.894 / 0.300 |
+| on the road | 3 lost, 0 gained | 97 unchanged, 3 gain one | 1.112 / 0.369 |
+
+The fitted edit moves rows about three times as far. A stronger control would also match the distance moved. The baseline replay uses the model directly so a leftover hook cannot hide behind another copy of the editing helper.
+
+For a separate smoke test, encode “the red [MASK] here .” and “the blue [MASK] here .” together. The blank is still position 3. Use these lines at the end of `audit`, outside the loops. Record which of car and boat wins before and after.
+
+```python
+    ids = tok(["the red [MASK] here .", "the blue [MASK] here ."],
+              return_tensors="pt").input_ids
+    nouns = [tok.vocab["car"], tok.vocab["boat"]]
+    for direction in (0 * d, d):
+        z, _ = run(model, ids, lambda h: erase(h, centre, direction))
+        print(z[:, nouns].argmax(1))
+```
+
+I get `[1, 1]` in both runs. Index 1 means boat, so both winners survive. Treat the fraction unchanged as a stability measure. Both answers are plausible, so even perfect stability gives no correctness guarantee.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

@@ -34,6 +34,8 @@ A normal forward hook on that dense layer sees the mixture. A **pre-hook** sees 
 
 The model uses two heads in each of two blocks. Head 0 in one block has its own weights. Its number carries no promise that head 0 in the next block does the same job.
 
+If all attention goes to the same unchanged value in both sentences, the message is identical. That path sends no new evidence about number. A heatmap showing where the head looked cannot settle what it transmitted.
+
 ## Isolate the change
 
 Use adjacent rows as donors. Give dog the message for dogs and give dogs the message for dog. All other messages in each recipient stay put. Write a function that returns a new batch and changes just one set of 64 entries per row at the mask. How many entries should be one if the old batch contains zeros, the donor contains ones and the batch size is two?
@@ -55,6 +57,8 @@ Two rows times 64 entries gives 128. The offline check also tests the location a
 </details>
 
 Inside `probe`, examine the line that groups the batch into pairs, flips the two members of each pair and restores the old shape. A global reversal would give dog the message from players. Predict which effect that would mix into your estimate.
+
+**Check your prediction.** A global reversal changes both number and noun identity. An effect of replacing an animal with a person could then look like an agreement effect. With four rows, check that your donor indices are `[1, 0, 3, 2]`.
 
 ## Estimate before replaying
 
@@ -143,7 +147,7 @@ The strongest single message in this test is head 0 in block 1. On the remaining
 
 ## Challenge the explanation
 
-1. Replace `change` in the exact intervention with a tenth of the displacement by passing `v + 0.1 * change` in the lambda. Scale the estimate by 0.1 too. Compare absolute error per example. Why should it usually fall?
+1. Replace the full swap in the exact intervention with a tenth of the displacement by passing `v + 0.1 * change` in the lambda. Scale the estimate by 0.1 too. Compare absolute error per example. Why should it usually fall?
 2. A colleague concludes that the winning head reads the noun directly. Which experiment have we actually performed? Design one that separates a direct read from a message copied into the mask by block 0.
 3. Change the frame to “on the road”. Print one row per noun pair. Does a mean close to zero imply that every example is unaffected?
 
@@ -155,6 +159,33 @@ The shorter move usually stays closer to the original slope. In a transfer test 
 We swapped a whole message arriving at the mask. It could carry evidence from many positions. To test a specific route, save the first block's outputs for both runs. In a fresh recipient run replace just its noun row there. Capture the resulting second-block head message. Run the unchanged recipient again, injecting only that captured message into the winning head. Compare with the same procedure using the first block's mask row. This is a form of **path patching**. The last replay keeps other routes into the answer at their recipient values. Check a self-donor first. Neither route alone has to explain the entire change.
 
 For the third test inspect `scores[0, :, 1].view(-1, 2)` in each block. Report the range and count negative values. The study tests a causal contribution on these paired inputs. It cannot identify one universal grammar circuit.
+
+</details>
+
+**Hint.** Keep the frame fixed while shortening the move. Compare the same block and the same slice of examples twice.
+
+<details class="check" markdown="1">
+<summary>Reproduce both diagnostics on the road frame</summary>
+
+In a copy of `heads.py` set the frame to `"the {} [MASK] on the road ."`. First leave the swap intact. Immediately after `scores = probe(...)` in the main loop, add
+
+```python
+            values = scores[0, :, 1].view(-1, 2)
+            print(values)
+            print(depth, values.min().item(), values.max().item(), int((values < 0).sum()))
+            print("mean absolute error", float((scores[:, :, 0] - scores[:, :, 1]).abs().mean()))
+```
+
+Row zero of `scores` selects head 0, the middle index retains all 48 sentences and the final 1 picks exact replay. Each printed row now has the two directions of one pair. Block 0 ranges from −0.0295 to −0.0040 with all 48 negative. Block 1 ranges from 0.6214 to 5.0429 with none negative. Here the near-zero block really does have small effects. A mean alone could also come from +3 and −3.
+
+For the shorter move keep `change` as written. Replace the two lines computing the estimate and replay inside the head loop.
+
+```python
+        approx = 0.1 * (slope * change).sum((1, 2))
+        exact = run(lambda v: v + 0.1 * change) - base
+```
+
+On block 1 the mean absolute error over all three interventions and all sentences falls from about 0.2530 to 0.0046. Taking absolute values before averaging prevents one overestimate from cancelling an underestimate. Restore the original code for path patching.
 
 </details>
 

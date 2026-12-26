@@ -66,6 +66,19 @@ We can now test two hypotheses. First force every example to use the same openin
 
 The visual trains on Found alone at rate one. It shows fidelity to a teacher that sometimes chooses access. The product metric for this particular ticket would favour billing every time. Keep the two objectives separate.
 
+**Hint.** In this visual every example uses Found. A difference here cannot be explained by different visit counts.
+
+<details class="check" markdown="1">
+<summary>Check the isolated updates before blaming the sampler</summary>
+
+At zero steps all three display 0.018. After one step the shares are about 0.0966, 0.0223 and 0.0192 in display order. At 40 they are about 0.9000, 0.8999 and 0.8246. Jensen–Shannon is still farthest from 0.90 even though all methods practised the same prefix every time.
+
+Starting at 0.99 creates a different conflict. The teacher assigns one case in ten to access. A perfect copy must move probability away from billing. A team rewarded only for correct billing on this ticket should ask why it wants to imitate that uncertainty.
+
+To reproduce the 40-step check use the one-update solution under “Take it further”. Put the loss and backward calls in a loop over `range(40)` and end each iteration with `row = (row - row.grad).detach().requires_grad_()`. Print `row.detach().softmax(1)[0, 0]` after the loop. Replacing the tensor starts the next step with a fresh gradient.
+
+</details>
+
 ## Build it by hand
 
 Create [rollouts.py](/assets/labs/llm/rollouts.py) with [PyTorch](/ai/images/pytorch/). Start with the loss, then build a sampler and finally let it change its own training data.
@@ -162,10 +175,12 @@ Under the last loss the student still performs poorly after Found. Moving some p
 
 **Break it on purpose.** Replace `rows = 1 + opening` by `rows = torch.ones_like(opening)`. The Found visit counter still rises, but its prediction stays at 0.018. Logging generated text alone would miss this indexing error. Log both the sampled prefix and the target row.
 
+**Check the sampler independently.** Immediately after computing `rows` require `torch.equal(rows - 1, opening)`. The deliberately broken version fails as soon as Found occurs. Also require `int((rows == 2).sum()) == int(opening.sum())`. The count check alone would miss swapping one Checked and one Found. Restore the correct gather before extending training.
+
 ### Take it further
 
-1. Repeat the full student run for 200 updates with seed 1. Does the slow method catch up? [Overall success about 0.927.]
-2. Match the visual by training only the Found row for one update at rate one. [About 0.0966, 0.0223 and 0.0192.]
+1. Repeat the full student run for 200 updates with seed 1. Does the slow method catch up?
+2. Match the visual by training only the Found row for one update at rate one.
 
 <details class="check">
 <summary>Hints</summary>
@@ -174,7 +189,7 @@ Under the last loss the student still performs poorly after Found. Moving some p
 
 <details class="check">
 <summary>One: compare budgets</summary>
-<p>With 200 updates, seed 1 and student share one, the three scores were 0.940, 0.940 and 0.927. The last method saw 1,370 Found openings. It learnt substantially more given five times the training budget. Record that cost with the result.</p>
+<p>Change only <code>range(40)</code> inside <code>train</code> to <code>range(200)</code>. Print <code>train(kind, 1., 1)</code> for each loss to see one seed instead of the five-seed range. With 200 updates, seed 1 and student share one, the three scores were 0.940, 0.940 and 0.927. The last method saw 1,370 Found openings. It learnt substantially more given five times the training budget. Record that cost with the result.</p>
 </details>
 
 <details class="check" markdown="1">

@@ -33,6 +33,8 @@ The teacher concatenates the first two messages into four entries. The student p
 
 Before you implement it, describe what the average throws away. If the heads exchanged places, would it change? What if both heads already put equal weight on the two tokens?
 
+**Check your prediction.** Swapping the two heads leaves their average at (0.5, 0.5). Two identical heads with those weights give the same result. Averaging loses both head identity and evidence of specialisation.
+
 ## Prepare the two measurements
 
 To build your own version, use a new file called `my_attention.py` in the [PyTorch environment](/ai/images/pytorch/). Copy the Python blocks in reading order, including the ones inside the expandable answers. Begin with two helpers. The complete `attention_student.py` is available for comparison.
@@ -179,6 +181,31 @@ The downstream instruction reads “does the first head supply more topic eviden
 4. Report task decisions on new examples, including negatives that differ only in urgency. Remove every training-only comparison from serving. Time the resulting student.
 
 A full comparison table has a cost. With 4,096 examples there are over 16 million entries before gradients. Try blocks of rows or a fixed sample of partners and verify the approximation on a batch where the complete result fits.
+
+**Hint.** Start by comparing two rows with every partner. Then keep only two partners and name the comparisons you lost.
+
+<details class="check" markdown="1">
+<summary>Check a memory-saving comparison against the complete table</summary>
+
+After the definition of `h` in `study`, insert this temporary check. Remove it afterwards so you can compare your original file with the download.
+
+```python
+    unit = F.normalize(h, dim=1)
+    full = relations(h)
+    for start in range(0, len(h), 2):
+        block = unit[start:start+2] @ unit.T
+        torch.testing.assert_close(block, full[start:start+2])
+    partners = [0, 3]
+    sampled = unit @ unit[partners].T
+    torch.testing.assert_close(sampled, full[:, partners])
+    print(sampled[0])
+```
+
+Blocking computes all pairs exactly. In a real evaluation accumulate the error sum and entry count per block and discard the block. Here we keep the complete table only for testing. Sampling columns 0 and 3 compares each ticket with only two others, including itself for those two rows. The first row gives approximately (1, −1). It omits the perpendicular comparison that exposed the shrunken urgency signal. A perfect match on those two entries could miss that fault.
+
+A trial report should show the four training arms on the same held-out requests. If both auxiliary losses fall but an urgent/nonurgent pair still receives the same wrong response, retain the task baseline. The two teachers above supply a regression case for any proposal to replace the task test with a similarity score.
+
+</details>
 
 ## In code
 

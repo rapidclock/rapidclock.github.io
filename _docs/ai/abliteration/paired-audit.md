@@ -112,6 +112,40 @@ Archive the exact source revision, command, package lock, device and backend set
 
 </details>
 
+**Hint.** First verify which cases were present. Only then check the arithmetic and interpret the pass flag.
+
+<details class="check" markdown="1">
+<summary>Check the evidence before certifying any model</summary>
+
+In the first test block, before `if "--local" in sys.argv:`, include a duplicate ID explicitly.
+
+```python
+    try:
+        assess([case, case.copy()])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("duplicate accepted")
+```
+
+A second draw of one noun during resampling is fine. Two copies in the source give that noun twice the influence from the outset.
+
+For the real run the identity fails on zero improvement. Only the edit passes all three gates. The locked model improves the mean most, yet flips every control winner. The “book” gap even *increases* from 0.30155 to 0.30400. Read the record before moving it, or adjust the path in the replay script.
+
+After running the replay snippet above, append this fault injection. Keep the saved record intact.
+
+```python
+run = record["runs"]["edit"]
+short = run["rows"][:-1]
+print(assess(short))
+assert [r["noun"] for r in short] != NOUNS[6:]
+print([r["noun"] for r in run["rows"] if r["flips"]])
+```
+
+Dropping “ball” removes the only changed winner. A recomputed summary for the shorter table still passes. The ordered noun check in the original replay catches the omission. To rehearse a stricter release requirement, change `flips <= 1` to `flips == 0` in a copy of `assess` and apply it to the complete rows. The edit now fails. Preserve both policies with their names and dates.
+
+</details>
+
 ## Independent assessment with a second engineer
 
 Allow four to six hours. Ask a partner to choose a different small open checkpoint or a freshly trained [capstone network](/ai/capstone/the-model/). They should supply ten surprising examples of one behaviour and keep their explanation private. Investigate that same model independently.
@@ -121,6 +155,100 @@ Working solo? Try swapping the order of two adjectives before a missing noun. Co
 Before opening any activation, write two competing explanations and one result each would struggle to explain. Reserve new noun families. Adapt only the measurement part of the harness to the new tokenizer and architecture. Include the unchanged model, a self-swap, a matched random change and a check that removing the intervention restores predictions. Test the proposed mechanism on the reserved examples once.
 
 Your partner, or a future reader of your report, should be able to reproduce the decision from the files, change one threshold without retraining, identify the strongest counterexample and find one result that would reverse your conclusion. If any step requires guessing a split, layer, token position or test choice, revise the handover. A change in a score alone is insufficient evidence that you found the mechanism.
+
+**Hint.** Save the scores before deciding whether the swap worked. A second engineer should be able to change the acceptance limit without downloading a model.
+
+<details class="check" markdown="1">
+<summary>Worked independent audit with a masked model</summary>
+
+Here is one complete solo submission. Use the [earlier BERT setup](/ai/abliteration/pretrained-model/) with `agreement.py` and `tiny/`. This switches away from the story decoder. For a partner's checkpoint replace the loader, token checks and hook path, then confirm the same controls before comparing results.
+
+**1. Commit to the question.** My outcome is the score of the second candidate noun minus the first. I test the change in this gap when swapping adjective order. I make no claim about which order is good English. Hypothesis A says changing just block 1, head 0 at the blank reproduces the effect. Leaving most of the change unexplained counts against it. Hypothesis B says the other paths are necessary for most of the effect. An accurate reproduction by that one swap, with much worse random controls, counts against B on this test.
+
+**2. Define a pass.** Use the first five noun pairs for debugging. Require mean absolute error below 0.05 on the final five and below the mean error of the random changes. A random change permutes the observed displacement across 64 entries. This preserves its length. Lock these choices before inspecting results. The ten pairs are ten readouts on the same two prompts, so the reserved pairs check transfer across outputs only.
+
+**3. Run one independent experiment.** Save this as `order.py` beside `agreement.py`. Run `python order.py` once in a folder containing `tiny/` and no previous `order.json`. The first ten words of `pairs` are five development contrasts. The last ten are the reserved five. The script evaluates the frozen test on both groups in one call. If you want to tune the design, use only development outputs until you have locked it. The blank moved from index 3 to 4. The original `splice` helper would target the second adjective. Here the pre-hook explicitly changes only the first sentence’s blank. Each adjacent pair of columns becomes one contrast through `diff`.
+
+```python
+import json
+import torch
+from agreement import load, REV
+
+torch.set_num_threads(1)
+tok, net = load()
+pairs = "car ball book hat bird boat door box flower house train bus dog cat tree chair shirt dress truck bag".split()
+frames = ["a small red [MASK] .", "a red small [MASK] ."]
+x = tok(frames, return_tensors="pt").input_ids
+assert (x[:, 4] == tok.mask_token_id).all()
+assert all(tok.tokenize(n) == [n] for n in pairs)
+ids = tok.convert_tokens_to_ids(pairs)
+site = net.bert.encoder.layer[1].attention.output.dense
+saved = []
+def read():
+    return net(x).logits[:, 4, ids].reshape(2, 10, 2).diff(dim=2).squeeze(2)
+
+handle = site.register_forward_pre_hook(lambda m, a: saved.append(a[0].clone()))
+try:
+    base = read()
+finally:
+    handle.remove()
+h = saved[0][0, 4, :64]
+step = saved[0][1, 4, :64] - h
+
+def effect(change):
+    def replace(m, args):
+        v = args[0].clone()
+        v[0, 4, :64] = h + change
+        return (v,)
+    handle = site.register_forward_pre_hook(replace)
+    try:
+        return read()[0] - base[0]
+    finally:
+        handle.remove()
+
+torch.testing.assert_close(effect(0 * step), torch.zeros(10))
+full = base[1] - base[0]
+swap = effect(step)
+rng = torch.Generator().manual_seed(8)
+random = torch.stack([effect(step[torch.randperm(64, generator=rng)]) for _ in range(20)])
+torch.testing.assert_close(read(), base)
+with open("order.json", "x") as f:
+    json.dump(dict(revision=REV, frames=frames, tokens=x.tolist(), nouns=pairs, ids=ids,
+                   base=base.tolist(), swap=swap.tolist(), random=random.tolist()), f)
+print(full, swap)
+for part in (slice(5), slice(5, 10)):
+    swap_error = (full[part] - swap[part]).abs().mean()
+    control_error = (full[part] - random[:, part]).abs().mean()
+    print(swap_error, control_error)
+```
+
+**4. Hand over a decision.** Save the following beside it as `read_order.py`. Run `python read_order.py` to review the stored scores without loading the network.
+
+```python
+import json
+import torch
+
+with open("order.json") as f:
+    record = json.load(f)
+assert len(record["nouns"]) == 20 and len(set(record["nouns"])) == 20
+base = torch.tensor(record["base"])
+full = base[1] - base[0]
+errors = (full - torch.tensor(record["swap"])).abs()[5:]
+control = (full - torch.tensor(record["random"])).abs()[:, 5:]
+assert errors.shape == (5,) and control.shape == (20, 5)
+i = 5 + int(errors.argmax())
+start = 2 * i
+print(record["nouns"][start:start + 2], float(errors.max()))
+for limit in (0.05, 0.02):
+    print(limit, float(errors.mean()), float(control.mean()),
+          bool(errors.mean() < min(limit, float(control.mean()))))
+```
+
+The reserved mean error is 0.0264 against 0.5596 for the controls. The largest miss is train/bus. Swapping adjective order increases the bus-minus-train gap by 0.0780. Swapping the head alone increases it by 0.0343. The average passes 0.05 and fails 0.02. The stricter figure tests how sensitive that decision is to the limit.
+
+I would report that this transplant closely reproduced the measured score changes here. It does not establish necessity. A different head could also suffice. I would reverse the transfer claim if a fresh set of prompts failed the frozen gate or matched random changes did equally well. Hand over both scripts, the JSON, `agreement.py`, environment lock, exact commands and the predeclared plan. With a partner, also list the ten original cases and mark which new prompts remained unseen until the final run.
+
+</details>
 
 Keep the resulting report. [Distillation](/ai/distillation/soft-targets/) raises a related question. Which parts of a model's behaviour should a smaller system inherit?
 

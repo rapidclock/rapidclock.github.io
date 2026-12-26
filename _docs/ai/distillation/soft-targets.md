@@ -113,6 +113,19 @@ Why put that T² in at all? Without it we get (p − q) / T. One division came f
 2. Set **Temperature** to 2 and **Updates** to 20. Read the teacher at training temperature and the student at serving temperature. Why should those rows differ?
 3. Try **Temperature** 4. Switch **Scale loss** from **T squared** to **None**. How close does billing get to 0.867 after the same number of updates?
 
+**Hint.** Start with temperature 1 and squared scaling. Compare the raw score row for the first task. For the other two, distinguish the temperature used in training from the one used to serve.
+
+<details class="check" markdown="1">
+<summary>Read the training rows and the serving row</summary>
+
+1. At temperature 1, after one update the winner-only losing scores both read −0.333. All shares gives review −0.216 and access −0.317. Access falls further because its target was smaller.
+2. With all shares, squared scaling and 20 updates at temperature 2, the target row is (0.665, 0.245, 0.090). Serving gives about (0.867, 0.115, 0.018). The top two rows compare like with like. The bottom row uses the same student scores without dividing them by two, making the result sharper.
+3. At temperature 4 the serving probability for billing reaches about 0.867 with scaling and 0.585 without it, a shortfall of 0.282. At any given score vector, removing the multiplier makes the step sixteen times smaller. The runs then visit different scores. Do not expect their probabilities to differ by a factor of sixteen.
+
+After writing Build 3 below, test a cache saved at temperature 1. Add `cached = probabilities(teacher, 1)` after the teacher assignment in Build 3. Set `roots = np.sqrt(cached)`. Check `np.allclose(roots / roots.sum(), probabilities(teacher, 2))`. Both give the softened row above. Normalising the roots matters because they no longer sum to one.
+
+</details>
+
 ## Build it by hand
 
 Put the pieces in `shares.py` and run `python shares.py` with [NumPy](/ai/math/numpy/). If this is your first lab, [set up Python](/ai/abliteration/#set-up-python) first. Here the three scores themselves are adjustable. They can remember one ticket. On the next page we replace them with weights shared across many tickets.

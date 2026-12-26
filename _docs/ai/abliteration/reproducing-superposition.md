@@ -116,6 +116,33 @@ For the third test draw one presence flag per row with `torch.rand(n, 1, generat
 
 Include the exact section of the source, the contract, your environment, code revision, raw counts, deviations and a counterexample to any overly broad interpretation. Explain why finding opposite use in a deliberately tiny model does not establish that a particular feature in [your BERT dictionary](/ai/abliteration/feature-audit/) has the same mechanism.
 
+**Hint.** Preserve the model IDs when changing which input rows count. Ask whether a collision is rare *given* that one feature is present.
+
+<details class="check" markdown="1">
+<summary>Read the rare cases and draft a reproduction note</summary>
+
+Averaging the validation losses first would collapse ten model IDs to one scalar. Keep the original `valid` vector. In `experiment` add this just after `errors = risk(test)`.
+
+```python
+        active = (test > 0).sum(1)
+        for mask in (active >= 1, active == 2):
+            if mask.any():
+                print("subset", int(mask.sum()), float(risk(test[mask])[keep].mean()))
+        print(torch.cat([w, b], dim=1))
+```
+
+The first mask includes collisions. The second excludes everything else. Select the same nine models for each so the harder rows cannot change who gets tested. The last print puts the two weights next to the two biases for each model. A model with weights (1, −0.4) uses opposite signs but misses our magnitude threshold.
+
+At seed 13 with importance 0.3 and absence 0.95, 777 rows have at least one active feature. Their mean loss is 0.0126. The 19 collisions average 0.2295. The overall 0.0012 hides a difficult slice.
+
+For the dependent-features extension change **only** the shape of the first random draw in `sample` to `(n, 1)`. Keep the strength draw at `(n, 2)` and seed 13. At importance 0.3 I get 0, 0, 0 opposite-use models among nine. At importance 1 I get 0, 3, 3. The first setting no longer meets the endpoint criterion. Sharing a presence flag makes even a rare event collide every time it occurs.
+
+An example note for the original run follows. Attach your version output from `python --version` and `python -m pip show torch`, plus the exact script and its revision.
+
+> I tested the two-feature experiment in “Superposition as a Phase Change” with independent presence flags, 800 updates and ten initialisations per setting. At missing rates 0, 0.6 and 0.95 my counts among ten were 0/4/8 and 0/5/5 for importance 0.3 and 1 respectively. After omitting one model per setting on validation loss they were 0/3/8 and 0/5/5. Both endpoint comparisons passed our local threshold. The shared-flag run broke one comparison. The paper inspired the experiment. The threshold and validation protocol are ours. A signed hidden number can carry two signals in this toy task. We did not observe the training process or feature co-occurrences that produced a particular BERT activation.
+
+</details>
+
 {% include paper.html id="elhage-2022" %}
 
 ## In code

@@ -83,6 +83,25 @@ If training both matrices, the other gradient is `d_B = H.T @ d_P / n`. Compute 
 2. Try 1, 5 and 100 updates. Watch the two student numbers and the three reconstructed numbers. Why can all three converge?
 3. Set **Bridge** to **Zero**. Can any number of student updates move the hidden row? Find the multiplication that blocks them.
 
+**Hint.** Read the teacher row once and keep it fixed. Compare the reconstruction with that row after each update count.
+
+<details class="check" markdown="1">
+<summary>Trace one probe through the fitted and zero bridges</summary>
+
+At zero steps the prediction is (0, 0, 0). Subtracting the teacher row gives (−2, −1, −3). The third output is a sum. Two student numbers suffice because the teacher stores no third independent observation.
+
+| Updates | Student row | Reconstructed row |
+| ---: | --- | --- |
+| 1 | (0.750, 0.600) | (0.750, 0.600, 1.350) |
+| 5 | (1.703, 1.146) | (1.703, 1.146, 2.849) |
+| 100 | (2, 1) | (2, 1, 3) to display precision |
+
+The earlier hand update trained on a single ticket. This display trains on four tickets together and then evaluates an unseen one. To reproduce it in Build 4 put `print((test @ encoder)[0], (test @ encoder @ bridge)[0])` just after `encoder = teach(...)`.
+
+With the zero bridge, `(predicted - target) @ bridge.T` sends back zeros. Running more updates keeps the encoder at zero. The final two-ticket check then returns `[False, False]` and raises an assertion in the complete file. Restore 100 bridge steps before testing the coordinate swap.
+
+</details>
+
 ## Build it by hand
 
 Make `hints.py` with NumPy. We will test on two new tickets, then delete a feature and look for a loss that refuses to go away.
@@ -284,6 +303,17 @@ Make three runs with identical student initialisation and data. Train on labels,
 ### “The token tables have different lengths”
 
 An attention row describes how a query distributes weight over earlier positions. To transfer attention, first align the tokens and their masks. Try matching the average over heads on the same spans. For a teacher that splits “reset” into two keys, add their attention masses before comparing with the student's one key. Define which query represents that word too. Skip padding and future tokens. Attention ignores the values being mixed, so matching attention alone does not guarantee matching outputs.
+
+**Hint.** Hold output supervision fixed when deciding whether the extra hint helped.
+
+<details class="check" markdown="1">
+<summary>Compare two candidate training runs</summary>
+
+Suppose 100 new labelled examples yield 86, 89 and 87 correct in the three runs above. The hint run beats labels alone but loses two correct answers against its actual baseline, output distillation. I would keep the output-only version while checking paired mistakes and repeated seeds. The numbers are illustrative.
+
+For an alignment test, let the teacher’s last query assign 0.2 to “re”, 0.3 to “set” and 0.5 to “now”. If the student reads “reset” as one token, the target on those same visible spans is (0.5, 0.5). Compare the query after “now” in both models. A query after only “re” has no corresponding student position. Exclude it.
+
+</details>
 
 ## Where it shows up
 

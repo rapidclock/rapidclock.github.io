@@ -137,6 +137,33 @@ Write down a new frame, new noun families and the metric before opening another 
 
 </details>
 
+**Hint.** Write the suffix rule’s three predictions before reading any scores. Then compare the signs of the gaps.
+
+<details class="check" markdown="1">
+<summary>Test an ending rule against three actual sentences</summary>
+
+A rule that always picks “are” after a final s predicts “is” for both child and children, and “are” for glass. Try the following in a separate file beside `agreement.py`. Use the same directory as `tiny/`.
+
+```python
+from agreement import load
+
+tok, model = load()
+for word in ("child", "children", "glass"):
+    ids = tok(f"the {word} [MASK] here .", return_tensors="pt").input_ids
+    print(tok.convert_ids_to_tokens(ids[0].tolist()))
+    assert ids.shape[1] == 7 and ids[0, 3] == tok.mask_token_id
+    a, b = model(ids).logits[0, 3, [tok.vocab["is"], tok.vocab["are"]]]
+    print(word, round(float(a - b), 2))
+```
+
+I get +2.42, −1.27 and +1.29. The checkpoint contradicts the rule twice. To check the reporting bug, reverse the two vocabulary entries only when reading scores. Each gap changes sign. On “here” the full report becomes `(0, 0, 24)`, while the original vocabulary winners remain unchanged.
+
+For a future trial, reserve foot/feet and tooth/teeth for “the {} [MASK] visible .” after checking token boundaries. Count both choices correct per family. Report regular pairs such as shoe/shoes separately. A win on these examples still permits memorisation.
+
+For the “little” variation the positions become noun 3 and mask 4. A reusable reader can instead build `mask = ids == tok.mask_token_id`, require `(mask.sum(1) == 1).all()` and select `model(ids).logits[mask]`. This yields one vocabulary row per input in batch order.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">
