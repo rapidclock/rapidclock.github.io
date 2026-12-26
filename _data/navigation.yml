@@ -1045,6 +1045,8 @@
       url: /math/complex-numbers/powers-and-roots/
     - title: Trigonometry from Exponentials
       url: /math/complex-numbers/trigonometry-from-exponentials/
+    - title: Hyperbolic Functions
+      url: /math/complex-numbers/hyperbolic-functions/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

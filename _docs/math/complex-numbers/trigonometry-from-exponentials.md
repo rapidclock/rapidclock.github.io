@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/powers-and-roots/
   - /math/trigonometry/angle-sums/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/hyperbolic-functions/
 ---
 
 ## The problem

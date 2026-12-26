@@ -577,3 +577,90 @@ def _(a):
     tone = lambda k: 2 / 720 * sum(math.sin(math.radians(d / 2) + 4 * math.sin(math.radians(d / 2))) * math.sin(k * math.radians(d / 2)) for d in range(720))
     a("folding", _all(zip((_bessel(n, 4) for n in range(6)), j)) and _all(zip((tone(k) for k in range(1, 5)), ("-0.761", "0.364", "0.083", "0.562"))), says="| 200 | −0.066 | +0.430 | 0.364 |")
     a("beats", 2 * 440.5 - 440 == 441 and 900 - 600.5 == 299.5 and 2 * 600.5 - 900 == 301 and abs(sum(math.sin(math.radians(d) + 4 * math.sin(math.radians(d))) for d in range(360))) < 1e-9, says="They beat 1.5 times a second.")
+
+
+# ----- 7.8 hyperbolic functions -----
+
+
+def _halve(g, low, high):
+    """The place between low and high where g changes its sign."""
+    for _ in range(100):
+        mid = (low + high) / 2
+        low, high = (mid, high) if (g(low) < 0) == (g(mid) < 0) else (low, mid)
+    return low
+
+
+def _string(length, gap):
+    """(a, depth) of a hanging string: a from sinh u / u = length / gap."""
+    u = _halve(lambda u: math.sinh(u) / u - length / gap, 1e-4, 9)
+    a = gap / 2 / u
+    return a, a * (math.cosh(u) - 1)
+
+
+def _disc_way(u, v):
+    """The distance of the Poincare disc, equation (1) of the paper."""
+    return math.acosh(1 + 2 * abs(u - v) ** 2 / (1 - abs(u) ** 2) / (1 - abs(v) ** 2))
+
+
+def _speed(lam, h):
+    return math.sqrt(9.81 * lam / 2 / math.pi * math.tanh(2 * math.pi * h / lam))
+
+
+@page(S + "hyperbolic-functions/")
+def _(a):
+    ch, sh, th, ln = math.cosh, math.sinh, math.tanh, math.log
+    e = lambda x: (F(1, 2) * (x + 1 / F(x)), F(1, 2) * (x - 1 / F(x)))  # (cosh, sinh) from e^x, exact
+    a("table", _all(zip((ch(x) for x in (0.5, 1, 2, 3)), ("1.1276", "1.5431", "3.7622", "10.0677"))) and _all(zip((sh(x) for x in (0.5, 1, 2, 3)), ("0.5211", "1.1752", "3.6269", "10.0179"))) and close(5 * (math.exp(0.7) + math.exp(-0.7)), 10 * ch(0.7)), says="| sinh x | 0 | 0.5211 | 1.1752 | 3.6269 | 10.0179 |")
+    a("identity", all(c * c - s * s == 1 for c, s in map(e, (F(2), F(1, 3), F(7, 5)))), says="$$\\cosh^2 x - \\sinh^2 x = 1$$")
+    n = 20000
+    long = sum(math.hypot(1.7 / n, ch(1.7 * (k + 1) / n) - ch(1.7 * k / n)) for k in range(n))
+    a("length of the curve", abs(long - sh(1.7)) < 1e-6 and abs((ch(1.7 + 1e-6) - ch(1.7 - 1e-6)) / 2e-6 - sh(1.7)) < 1e-6, says="So **sinh x is the length of the curve**")
+    a("ratio table", _all((sh(u) / u, s) for u, s in ((0.540, "1.0493"), (0.543, "1.0499"), (0.544, "1.0501"), (0.548, "1.0508"))) and rounds_to(math.sqrt(0.3), "0.548"), says="| sinh u / u | 1.0493 | 1.0499 | 1.0501 | 1.0508 |")
+    t, f = _string(21, 20)
+    a("street", _all(((t, "18.39"), (10 / t, "0.5437"), (f, "2.79"), (6.5 - f, "3.71"), (18.39 * 0.1515, "2.79"), (ch(0.5437) - 1, "0.1515"), (math.sqrt(10.5**2 - 100), "3.2"))), says="18.39 \\cdot 0.1515 = 2.79 \\text{ metres}$$")
+    u = _halve(lambda u: 10 / u * (ch(u) - 1) - 2, 0.01, 3)
+    a("allowed string", _all(((u, "0.3948"), (10 / u, "25.33"), (20 / u * sh(u), "20.52"), (2 * 25.33 * sh(0.3948), "20.52"))) and _all(zip((_string(x, 20)[1] for x in (20.1, 20.5, 21, 22)), ("0.87", "1.95", "2.79", "4.01"))), says="| hangs down by | 0.87 m | 1.95 m | 2.79 m | 4.01 m |")
+    x, y = 0.37, 1.21
+    a("sums", close(ch(x + y), ch(x) * ch(y) + sh(x) * sh(y)) and close(sh(x + y), sh(x) * ch(y) + ch(x) * sh(y)) and close(ch(2 * x), 1 + 2 * sh(x) ** 2) and _same(cmath.cos(1j * x), ch(x)) and _same(cmath.sin(1j * x), 1j * sh(x)) and _same(cmath.cosh(1j * x), math.cos(x)), says="= \\frac{-\\sinh x}{i} = i\\sinh x$$")
+    a("way back", all(close(math.asinh(v), ln(v + math.sqrt(v * v + 1))) for v in (-3, 0.2, 5)) and all(close(math.acosh(v), ln(v + math.sqrt(v * v - 1))) for v in (1.1, 6.4)) and all(close(math.atanh(v), ln((1 + v) / (1 - v)) / 2) for v in (-0.5, 0.9)), says="\\frac12\\ln\\frac{1 + y}{1 - y}")
+    a("shortcut", close((10.5**2 - f * f) / 2 / f, t) and close(2 * t * math.asinh(10.5 / t), 20), says="a = \\frac{S^2 - f^2}{2f}$$")
+    # examples
+    a("handle", _all(((ch(1.2), "1.8107"), (160 / ch(1.2), "88.4"), (20 + 160 / ch(1.2), "108"), (ch(2.2), "4.5679"), (160 / ch(2.2), "35.0"), (math.acosh(6.4), "2.543"), (2.543 / 6, "0.42"), (2.543 / 11, "0.23"), (160 * math.exp(-1.2), "48"))), says="= \\ln\\left(6.4 + \\sqrt{6.4^2 - 1}\\right) = 2.543")
+    a("power line, morning", _all(((1000 * (ch(0.15) - 1), "11.27"), (1000 * (0.15**2 / 2 + 0.15**4 / 24), "11.27"), (sh(0.15), "0.1505631"), (2000 * sh(0.15), "301.126"))), says="= 2000 \\cdot 0.1505631 = 301.126 \\text{ m}")
+    warm = 301.126 * (1 + 50 * 0.000019)
+    t2, f2 = _string(warm, 300)
+    a("power line, afternoon", _all(((warm, "301.412"), (warm - 301.126, "0.286"), (warm / 300, "1.004707"), (math.sqrt(0.0282024), "0.16794"), (150 / 0.16794, "893.2"), (893.2 * (0.0282 / 2 + 0.0282**2 / 24), "12.62"))) and abs(t2 - 893.2) < 0.3 and abs(f2 - 12.62) < 0.01 and close(24 - 12.62, 11.38) and rounds_to(300 * 0.0282 / 6, "1.41"), says="The lowest point is now $$24 - 12.62 = 11.38$$ metres")
+    t3 = 640 / _halve(lambda u: 640 / u * (ch(u) - 1) - 143, 0.01, 3)
+    para = lambda x: 143 * (x / 640) ** 2
+    chain = lambda x: t3 * (ch(x / t3) - 1)
+    a("bridge", rounds_to(t3, "1455.4") and rounds_to(143 / 640**2, "0.00034912") and _all(zip((chain(x) for x in (160, 320, 480)), ("8.80", "35.32", "79.87"))) and _all(zip((para(x) for x in (160, 320, 480)), ("8.94", "35.75", "80.44"))) and _all(zip((para(x) - chain(x) for x in (160, 320, 480)), ("0.13", "0.43", "0.56"))), says="| difference | 0.13 | 0.43 | 0.56 |")
+    # the problems
+    a(1, e(F(2)) == (F(5, 4), F(3, 4)) and F(3, 4) / F(5, 4) == F(3, 5) and e(F(1, 3)) == (F(5, 3), F(-4, 3)) and e(F(4))[0] == F(2125, 1000) == 1 + 2 * F(3, 4) ** 2, says="(a) 1.25, 0.75, 0.6. (b) $$\\tfrac53$$, $$-\\tfrac43$$, $$-\\tfrac45$$. (c) 2.125 both times. (d) cosh x and tanh x.")
+    a(2, e(F(5)) == (F(26, 10), F(24, 10)) and rounds_to(2.4 / 2.6, "0.923") and e(F(1, 2)) == (F(5, 4), F(-3, 4)) and e(F(3)) == (F(5, 3), F(4, 3)), says="(a) 2.6, 0.923 and ln 5. (b) 0.75 or −0.75. (c) $$\\tfrac53$$ and $$\\tfrac43$$. (d) No.")
+    a(3, close(sh(2 * x), 2 * sh(x) * ch(x)) and close(ch(x) * ch(y), (ch(x + y) + ch(x - y)) / 2) and close(th(x + y), (th(x) + th(y)) / (1 + th(x) * th(y))) and close((ch(x) + sh(x)) ** 5, ch(5 * x) + sh(5 * x)) and rounds_to(15 / 17, "0.88235") and rounds_to(1.2 / 1.36, "0.88235"), says="(a) $$2\\sinh x\\cosh x$$. (b) $$\\tfrac12(\\cosh(x+y) + \\cosh(x-y))$$. (c) $$\\dfrac{\\tanh x + \\tanh y}{1 + \\tanh x\\tanh y}$$. (d) $$\\cosh nx + \\sinh nx$$, De Moivre's formula.")
+    z = cmath.cos(1 + 1j)
+    a(4, _same(cmath.cos(1j), ch(1)) and _reads(cmath.sin(2j), "0.0000", "3.6269") and _reads(z, "0.8337", "-0.9889") and close(abs(z) ** 2, math.cos(1) ** 2 + sh(1) ** 2) and rounds_to(abs(z) ** 2, "1.6730") and rounds_to(ln(2 + math.sqrt(3)), "1.317") and _same(cmath.cos(2 * math.pi - 1j * ln(2 + math.sqrt(3))), 2), says="(a) 1.5431 and 3.6269i. (b) 0.8337 − 0.9889i. (c) See above. (d) z = 2πk ± 1.317i.")
+    a(5, _all(((ln(1 + math.sqrt(2)), "0.8814"), (ln(3 + math.sqrt(8)), "1.7627"), (ln(19) / 2, "1.4722"), (-2 * ln(2), "-1.386"))) and close(5 * ch(x) + 3 * sh(x), 4 * ch(x + ln(2))) and 5 * e(F(1, 4))[0] + 3 * e(F(1, 4))[1] == 5, says="(a) 0.8814. (b) ±1.7627. (c) 1.4722. (d) 4 cosh(x + ln 2), smallest value 4. (e) 0 and −1.386.")
+    g, v = 9.81, 6.80
+    t99 = math.atanh(0.99)
+    drop = math.acosh(math.exp(10 * g / v**2)) * v / g
+    a(6, _all(((t99, "2.6467"), (t99 * v / g, "1.835"), (-ln(0.0199) / 2, "1.9585"), (v * v / g, "4.7136"), (v * v / g * -ln(0.0199) / 2, "9.23"), (10 * g / v**2, "2.1215"), (math.exp(10 * g / v**2), "8.344"), (drop, "1.95"), (math.sqrt(20 / g), "1.43"), (v * v / g * ln(2), "3.27"), (v * drop - v * v / g * ln(2), "9.98"))), says="(a) gt at first, V in the end; V is the greatest speed. (b) 1.835 s and 9.23 m, both fit. (c) 1.95 s against 1.43 s. (d) $$\\ln\\cosh x \\approx x - \\ln 2$$; the lag of 3.27 m.")
+    a(7, close(math.atanh(0.6), ln(2)) and close(math.atanh(0.8), ln(3)) and close((0.6 + 0.8) / (1 + 0.48), 35 / 37) and rounds_to(35 / 37, "0.946") and rounds_to(th(10 * ln(2)), "0.9999981") and rounds_to(1e6 * 2 / 1048577, "1.9") and rounds_to(250 * 1.5 / 9e16 * 1e15, "4.2"), says="(a) tanh(a + b). (b) ln 2 and ln 3, speed 0.946. (c) 0.9999981, 1.9 millionths are missing. (d) The correction is 4 parts in 10¹⁵.")
+    a(8, _all(((_speed(100, 9999), "12.5"), (_speed(100, 25), "11.97"), (_speed(100, 5), "6.89"), (th(math.pi / 2), "0.9172"), (th(math.pi / 10), "0.3042"), (math.sqrt(g * 5), "7.00"), (t99 / 2 / math.pi, "0.42"), (981 / 2 / math.pi, "156.13"))), says="(a) $$\\sqrt{g\\lambda / 2\\pi}$$. (b) $$\\sqrt{gh}$$. (c) 12.5, 11.97 and 6.89 m/s. (d) From 0.42 λ on. (e) It turns parallel to the beach.")
+    arch = lambda x: 211.49 - 20.96 * ch(0.032918 * x)
+    wide = math.acosh((211.49 - 100) / 20.96) / 0.032918
+    foot = 20.96 * 0.032918 * sh(0.032918 * 91.2)
+    a(9, close(arch(0), 190.53) and rounds_to(arch(91.2), "0.03") and _all(((wide, "71.56"), (2 * wide, "143.1"), (foot, "6.93"), (math.degrees(math.atan(foot)), "81.8"), (1 / 0.032918, "30.38"), (20.96 / 30.38, "0.69"))), says="(a) 190.53 m and 0 m. (b) 143.1 m. (c) 6.93, an angle of 81.8°. (d) No. It is a cosh, but squeezed by the factor 0.69, like a chain that is heavier at its ends.")
+    safe = lambda z: abs(z) + math.log1p(math.exp(-2 * abs(z))) - ln(2)
+    a(10, all(close(safe(z), ln(ch(z))) for z in (-3, 0.5, 1, 10)) and rounds_to(safe(1000), "999.307") and rounds_to(ln(ch(1)), "0.43378") and rounds_to(ln(ch(10)), "9.31") and abs(ln(ch(0.01)) - 0.00005) < 1e-8, says="(a) cosh z ≈ 1 + z²/2, so L ≈ z²/2. (b) L ≈ z − ln 2. (c) The program overflowed; the value is 999.307, from the rearranged formula.")
+    w = math.asinh(20 / 4 / math.sqrt(2)) / 3
+    a(11, close(sh(3 * x), 3 * sh(x) + 4 * sh(x) ** 3) and _all(((20 / 4 / math.sqrt(2), "3.5355"), (3 * w, "1.9754"), (w, "0.65848"), (sh(w), "0.70711"))) and close(2 * math.sqrt(2) * sh(w), 2) and close(2 * math.sqrt(6 / 3), 2 * math.sqrt(2)), says="(a) $$3\\sinh u + 4\\sinh^3 u$$. (b) $$k = 2\\sqrt2$$. (c) x = 2. (d) $$k = 2\\sqrt{p/3}$$ is real, and sinh takes every value exactly once.")
+    q = lambda u: ch(u) / u
+    low = min((q(k / 10000), k / 10000) for k in range(5000, 20000))
+    thin, fat = _halve(lambda u: q(u) - 2.5, 1.2, 4), _halve(lambda u: q(u) - 2.5, 0.1, 1.2)
+    a(12, _all(zip(map(q, (0.5, 1, 1.1, 1.2, 1.3, 1.5, 2, 2.5)), ("2.255", "1.543", "1.517", "1.509", "1.516", "1.568", "1.881", "2.453"))) and _all(((low[0], "1.509"), (low[1], "1.2"), (10 / low[0], "6.63"), (fat, "0.4392"), (thin, "2.532"), (2 / fat, "4.55"), (2 / thin, "0.79"), (6.63 / 2.4, "2.76"))), says="(a) See above. (b) The smallest value is about 1.509 at u = 1.2. (c) 4.55 cm (the one you see) or 0.79 cm. (d) At 6.63 cm.")
+    a(13, all(close(1 + 2 * sum(ch(k * x) for k in range(1, n + 1)), sh((n + 0.5) * x) / sh(x / 2)) for n in (2, 5)) and rounds_to(1 + 2 * ch(1) + 2 * ch(2), "11.6106") and _all(((sh(2.5), "6.05020"), (sh(0.5), "0.521095"))), says="(a) $$\\dfrac{\\sinh((n + \\frac12)x)}{\\sinh\\frac x2}$$. (b) 11.6106 on both sides. (c) Both sides are sums of powers of the same number u; if they agree for infinitely many u, they agree for all.")
+    # the paper
+    a("rings", _all(zip((th(d / 2) for d in (1, 2, 3, 4, 5)), ("0.462", "0.762", "0.905", "0.964", "0.987"))) and all(close(_disc_way(0, r), ln((1 + r) / (1 - r))) for r in (0.3, 0.9)) and _all(((2 * math.pi * sh(1), "7.4"), (2 * math.pi * sh(10) / 100, "692"), (2 * math.pi * 10, "62.8"), (3 * 2**9, "1536"), (62.83 / 1536, "0.04"), (69198 / 1536, "45"))), says="| drawn at r | 0.462 | 0.762 | 0.905 | 0.964 | 0.987 |")
+    near, far = _disc_way(0.9, 0.9j), _disc_way(0.99, 0.99j)
+    a("two leaves", _all(((1 + 3.24 / 0.0361, "90.75"), (near, "5.20"), (2 * ln(19), "5.89"), (100 * (1 - near / 2 / ln(19)), "12"), (100 * (1 - math.sqrt(0.5)), "29"), (100 * (1 - far / 2 / ln(199)), "7"), (ln(1.99999 / 0.00001), "12.2"))), says="= \\text{arcosh}\\,90.75 = 5.20$$")

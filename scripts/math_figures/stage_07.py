@@ -2053,3 +2053,249 @@ def _():
     f.text(508, 14, "after folding", "done", 13, bold=True)
     f.text(330, 272, "frequency in turns a second", "ink", 13)
     return f
+
+
+# -- 7.8 hyperbolic functions -------------------------------------------------
+
+
+def _hang(x, a):
+    """The depth-free height of a hanging string above its lowest point."""
+    return a * (math.cosh(x / a) - 1)
+
+
+@figure("hyp-string")
+def _():
+    f = Fig(660, 300, "A street seen along its length. Two houses stand 20 metres apart, with hooks 6.5 metres above the street. A string of lights hangs between the hooks in a curve. Its lowest point is 3.71 metres above the street. A dashed corner shows the estimate, 3.3 metres above the street. A lorry 4 metres high stands below, and its roof is higher than the lowest lamp.")
+    k = 24.5
+    cx, gy = 330, 262
+    X = lambda x: cx + k * x
+    Y = lambda y: gy - k * y
+    f.line(20, gy, 640, gy, "ink", 1.6)
+    for s in (-1, 1):
+        x0 = X(10 * s)
+        f.rect(min(x0, x0 + 60 * s), Y(9.4), 60, 9.4 * k, "ink", "compare", 1.4)
+        f.dot(x0, Y(6.5), "ink", 4)
+    f.rect(X(-1.25), Y(4), 2.5 * k, 3.4 * k, "ink", "compare", 1.6)
+    f.circle(X(-0.8), Y(0.36), 8.5, "ink", "ink", 1)
+    f.circle(X(0.8), Y(0.36), 8.5, "ink", "ink", 1)
+    f.poly([(X(-10), Y(6.5)), (X(0), Y(6.5 - 3.2016)), (X(10), Y(6.5))], "muted", None, 1.8, dash=True)
+    a = 18.3928
+    low = 6.5 - _hang(10, a)
+    pts = [(X(x / 4), Y(low + _hang(x / 4, a))) for x in range(-40, 41)]
+    f.poly(pts, "warn", None, 2.6)
+    for j in range(-9, 10):
+        f.dot(X(j), Y(low + _hang(j, a)) + 4, "warn", 3)
+    f.line(X(-10), Y(8.2), X(10), Y(8.2), "ink", 1.3, arrow=True)
+    f.line(X(10), Y(8.2), X(-10), Y(8.2), "ink", 1.3, arrow=True)
+    f.text(cx, Y(8.2) - 12, "20 m", "ink", 14, bold=True)
+    f.text(X(-10) + 10, Y(6.5) - 13, "hook, 6.5 m", "ink", 13, "start")
+    f.text(X(1.25) + 12, Y(1.9), "4.0 m high", "ink", 13.5, "start")
+    f.text(X(5.6), Y(3.2), "21 m of string", "warn", 14, "start", bold=True)
+    return f
+
+
+@figure("hyp-split")
+def _():
+    f = Fig(660, 330, "The graphs of cosh x, sinh x and half of e to the x, for x from minus 3 to 3. cosh x is a valley with the lowest point 1 at x equal to 0. sinh x rises from the lower left through zero to the upper right. Half of e to the x lies between them and comes close to both on the right.")
+    ax = Axes(f, (150, 16, 360, 288), (-3, 3), (-5, 7), grid=(1, 1), ticks=(1, 2), xname="*x*", yname="")
+    clip = lambda g, lo, hi: lambda x: g(x) if lo <= g(x) <= hi else None
+    ax.plot(clip(lambda x: math.exp(x) / 2, -5, 7), "muted", 2, dash=True)
+    ax.plot(clip(math.cosh, -5, 7), "path", 3)
+    ax.plot(clip(math.sinh, -5, 7), "warn", 3)
+    ax.dot(0, 1, "path")
+    ax.label(-2, math.cosh(2), "cosh *x*", "path", 15, "end", dx=-12, dy=4, bold=True)
+    ax.label(-1.5, math.sinh(-1.5), "sinh *x*", "warn", 15, "end", dx=-12, dy=-2, bold=True)
+    ax.label(2.65, 6.8, "½ *e*ˣ", "ink", 14, "start", dx=12, dy=4)
+    return f
+
+
+@figure("hyp-circle")
+def _():
+    f = Fig(660, 310, "Left: the unit circle with a point at the angle 1. Its coordinates are cosine 0.54 and sine 0.84. Right: the right-hand branch of the hyperbola x squared minus y squared equals 1, with a point for t equal to 1. Its coordinates are cosh 1, which is 1.54, and sinh 1, which is 1.18. The branch comes close to the dashed diagonals.")
+    k = 96
+    cx, cy = 150, 156
+    f.line(cx - 124, cy, cx + 124, cy, "muted", 1.2)
+    f.line(cx, cy - 130, cx, cy + 130, "muted", 1.2)
+    f.circle(cx, cy, k, "ink", None, 1.8)
+    x, y = cx + k * math.cos(1), cy - k * math.sin(1)
+    f.line(cx, cy, x, cy, "path", 3.6)
+    f.line(x, cy, x, y, "warn", 3.6)
+    f.line(cx, cy, x, y, "muted", 1.6)
+    f.dot(x, y, "ink", 5)
+    f.text((cx + x) / 2, cy + 16, "cos *t*", "path", 14.5, bold=True)
+    f.text(x + 5, cy - 15, "sin *t*", "warn", 13.5, "start", bold=True)
+    f.text(cx, 300, "*x*² + *y*² = 1", "ink", 14, bold=True)
+    ox, k = 390, 84
+    f.line(ox - 20, cy, ox + 240, cy, "muted", 1.2)
+    f.line(ox, cy - 130, ox, cy + 130, "muted", 1.2)
+    f.line(ox, cy, ox + 128, cy - 128, "muted", 1.2, dash=True)
+    f.line(ox, cy, ox + 128, cy + 128, "muted", 1.2, dash=True)
+    f.poly([(ox + k * math.cosh(t / 20), cy - k * math.sinh(t / 20)) for t in range(-24, 25)], "ink", None, 2.2)
+    x, y = ox + k * math.cosh(1), cy - k * math.sinh(1)
+    f.line(ox, cy, x, cy, "path", 3.6)
+    f.line(x, cy, x, y, "warn", 3.6)
+    f.dot(x, y, "ink", 5)
+    f.text((ox + x) / 2 - 12, cy + 16, "cosh *t*", "path", 14.5, bold=True)
+    f.text(x + 9, (cy + y) / 2, "sinh *t*", "warn", 14.5, "start", bold=True)
+    f.text(ox + 110, 300, "*x*² − *y*² = 1", "ink", 14, bold=True)
+    return f
+
+
+@figure("hyp-tanh")
+def _():
+    f = Fig(660, 240, "The graph of tanh x for x from minus 4 to 4. It rises from close to minus 1 through zero to close to 1. Near zero it follows the dashed line y equals x. Two dashed lines mark the heights 1 and minus 1.")
+    ax = Axes(f, (60, 18, 540, 200), (-4, 4), (-1.25, 1.25), grid=(1, 0.5), ticks=(1, 1), xname="*x*", yname="")
+    ax.seg(-4, 1, 4, 1, "muted", 1.5, dash=True)
+    ax.seg(-4, -1, 4, -1, "muted", 1.5, dash=True)
+    ax.seg(-1.15, -1.15, 1.15, 1.15, "warn", 1.8, dash=True)
+    ax.plot(math.tanh, "path", 3)
+    ax.dot(1, math.tanh(1), "path", "0.76", dx=10, dy=12)
+    ax.dot(2, math.tanh(2), "path", "0.96", dx=2, dy=16)
+    ax.label(-2.2, -0.62, "tanh *x*", "path", 15, "middle", bold=True)
+    ax.label(1.15, 1.15, "*y* = *x*", "warn", 13.5, "start", dx=8, dy=0, bold=True)
+    return f
+
+
+@figure("hyp-link")
+def _():
+    f = Fig(660, 270, "A piece of the curve y equals cosh x. At one place a small right triangle is drawn under the curve. Its lower side is h, its upright side is h sinh x, and its long side lies along the curve and is h cosh x.")
+    ax = Axes(f, (40, 14, 250, 226), (-0.4, 2), (0, 3.6), grid=(1, 1), ticks=(1, 1), xname="*x*", yname="")
+    ax.plot(math.cosh, "path", 3)
+    x0, h = 1.1, 0.42
+    a, b = (ax.X(x0), ax.Y(math.cosh(x0))), (ax.X(x0 + h), ax.Y(math.cosh(x0 + h)))
+    f.poly([a, (b[0], a[1]), b], "warn", "warn", 1.6, closed=True)
+    f.circle((a[0] + b[0]) / 2 + 2, (a[1] + b[1]) / 2 + 4, 36, "muted", None, 1.3, dash=True)
+    f.line(ax.X(x0 + h) + 14, a[1] - 24, 372, 118, "muted", 1.3, dash=True)
+    s = math.sinh(1.1)
+    w = 128
+    px, py = 402, 214
+    p, q, r = (px, py), (px + w, py), (px + w, py - w * s)
+    f.poly([p, q, r], "warn", "warn", 1.6, closed=True)
+    f.line(*p, *r, "path", 3.6)
+    f.text(px + w / 2, py + 18, "*h*", "ink", 16, bold=True)
+    f.text(px + w + 12, py - w * s / 2, "*h* sinh *x*", "ink", 15.5, "start", bold=True)
+    f.text(px + w / 2 - 14, py - w * s / 2 - 10, "*h* cosh *x*", "path", 15.5, "end", bold=True)
+    return f
+
+
+@figure("hyp-axis")
+def _():
+    f = Fig(660, 260, "Two graphs of the same function, the cosine. Left: along the real axis, from minus 6.3 to 6.3. It swings between minus 1 and 1. Right: along the imaginary axis, from minus 2.6 i to 2.6 i. It is a valley with the lowest value 1 and rises steeply on both sides.")
+    left = Axes(f, (34, 24, 300, 190), (-6.3, 6.3), (-2, 6), grid=(1, 1), ticks=(2, 1), xname="", yname="")
+    left.plot(math.cos, "path", 3)
+    right = Axes(f, (386, 24, 240, 190), (-2.6, 2.6), (-2, 6), grid=(1, 1), ticks=(1, 1), xname="", yname="")
+    right.plot(lambda t: math.cosh(t) if math.cosh(t) <= 6 else None, "warn", 3)
+    f.text(184, 238, "*z* = *x*, along the real axis", "ink", 13.5)
+    f.text(506, 238, "*z* = *iy*, along the imaginary axis", "ink", 13.5)
+    f.text(212, 14, "cos *x*", "path", 15, "start", bold=True)
+    f.text(524, 14, "cos(*iy*) = cosh *y*", "warn", 15, "start", bold=True)
+    return f
+
+
+@figure("hyp-handle")
+def _():
+    f = Fig(660, 290, "Temperature against the distance from the end of the handle, from 0 to 20 centimetres. At 20 centimetres, at the pan, both curves start at 180 degrees. The iron curve falls to 125 degrees in the middle and to 108 at the end. The steel curve falls to 78 degrees in the middle and to 55 at the end. Both are level at the end.")
+    ax = Axes(f, (64, 26, 520, 210), (0, 20), (0, 200), grid=(5, 50), ticks=(5, 50), xname="", yname="")
+    ax.plot(lambda x: 20 + 160 * math.cosh(0.06 * x) / math.cosh(1.2), "path", 3)
+    ax.plot(lambda x: 20 + 160 * math.cosh(0.11 * x) / math.cosh(2.2), "done", 3, dash=True)
+    ax.seg(0, 20, 20, 20, "muted", 1.5, dash=True)
+    ax.dot(20, 180, "warn", "the pan, 180 °C", dx=-12, dy=-8, anchor="end")
+    ax.dot(0, 20 + 160 / math.cosh(1.2), "path", "108 °C", dx=10, dy=-13)
+    ax.dot(0, 20 + 160 / math.cosh(2.2), "done", "55 °C", dx=10, dy=-13)
+    ax.label(9, 127, "iron", "path", 14.5, "middle", dy=-16, bold=True)
+    ax.label(12, 90, "stainless steel", "done", 14.5, "start", dx=26, dy=12, bold=True)
+    ax.label(3, 20, "the room, 20 °C", "ink", 13, "start", dy=13)
+    f.text(64, 12, "°C", "ink", 13, "end")
+    f.text(324, 278, "distance from the end, in cm", "ink", 13)
+    return f
+
+
+@figure("hyp-bridge")
+def _():
+    f = Fig(660, 250, "Left: a string of beads. The beads have equal distances along the string, so where the string is steep they are crowded together when seen from above. Right: a bridge. The ropes from the cable to the road have equal distances across, so every metre of road hangs in the same way.")
+    a, half = 0.62, 1.0
+    k, cx, top = 132, 166, 40
+    y1 = _hang(half, a)
+    P = lambda x: (cx + k * x, top + k * 1.05 * (y1 - _hang(x, a)))
+    f.poly([P(x / 40) for x in range(-40, 41)], "path", None, 2.4)
+    total = a * math.sinh(half / a)
+    for j in range(-7, 8):
+        s = j * total / 7
+        x = a * math.asinh(s / a)
+        f.dot(*P(x), "path", 5)
+        f.line(P(x)[0], 184, P(x)[0], 196, "warn", 2.2)
+    f.line(cx - k, 190, cx + k, 190, "muted", 1.2)
+    f.text(cx, 216, "seen from above", "ink", 13)
+    f.text(cx, 238, "equal steps along the string", "path", 14, bold=True)
+    cx = 494
+    Q = lambda x: (cx + k * x, top + k * 1.05 * y1 * (1 - x * x))
+    f.poly([Q(x / 40) for x in range(-40, 41)], "done", None, 2.4)
+    f.rect(cx - k, 184, 2 * k, 12, "ink", "compare", 1.4)
+    for j in range(-6, 7):
+        x = j / 6.5
+        f.line(*Q(x), cx + k * x, 184, "warn", 1.8)
+    for s in (-1, 1):
+        f.line(cx + s * k, top - 8, cx + s * k, 206, "ink", 3)
+    f.text(cx, 238, "equal steps along the road", "done", 14, bold=True)
+    return f
+
+
+@figure("hyp-soap")
+def _():
+    f = Fig(660, 280, "The curve cosh u divided by u for u from 0.3 to 3. It falls to its lowest point, 1.509 at u equal to 1.2, and then rises. A horizontal line at 2.5 meets it at u equal to 0.44 and at 2.53. A line at 1.509 touches it. A line at 1.2 does not meet it.")
+    ax = Axes(f, (56, 16, 420, 226), (0, 3), (0, 3.5), grid=(0.5, 0.5), ticks=(0.5, 1), xname="*u*", yname="")
+    g = lambda u: math.cosh(u) / u if u > 0.28 and math.cosh(u) / u <= 3.5 else None
+    ax.plot(g, "path", 3)
+    for y, col in ((2.5, "done"), (1.50888, "warn"), (1.15, "muted")):
+        ax.seg(0, y, 3, y, col, 1.7, dash=True)
+    for u in (0.4392, 2.5322):
+        ax.dot(u, 2.5, "done")
+    ax.dot(1.19968, 1.50888, "warn")
+    x = ax.X(3) + 10
+    f.text(x, ax.Y(2.5), "4 cm: two films", "done", 13.5, "start", bold=True)
+    f.text(x, ax.Y(1.50888) - 6, "6.63 cm: one", "warn", 13.5, "start", bold=True)
+    f.text(x, ax.Y(1.15) + 6, "8.7 cm: none", "ink", 13.5, "start", bold=True)
+    ax.label(1.55, 2.9, "cosh *u* / *u*", "path", 15, "middle", bold=True)
+    return f
+
+
+@figure("hyp-disc")
+def _():
+    f = Fig(660, 360, "A disc with four rings inside. The rings for the true distances 1, 2, 3 and 4 from the centre are drawn at 0.46, 0.76, 0.91 and 0.96 of the radius, closer and closer together. A tree starts at the centre with three branches, and every branch splits into two at each fork. The branches look shorter and shorter towards the rim.")
+    R, cx, cy = 164, 250, 180
+    pt = lambda z: (cx + R * z.real, cy - R * z.imag)
+    f.circle(cx, cy, R, "ink", None, 2.2)
+    for d in (1, 2, 3, 4):
+        f.circle(cx, cy, R * math.tanh(d / 2), "muted", None, 1.1, dash=True)
+
+    def branch(z, w):
+        """The points of a straight way of the true length 1.15 from z, in the direction w seen from z."""
+        return [(w * math.tanh(1.15 * t / 16) + z) / (1 + z.conjugate() * w * math.tanh(1.15 * t / 16)) for t in range(9)]
+
+    level = [(0j, None)]
+    for depth in range(7):
+        nxt = []
+        for z, back in level:
+            if back is None:
+                dirs = [cmath.exp(1j * (math.pi / 2 + 2 * math.pi * k / 3)) for k in range(3)]
+            else:
+                dirs = [back * cmath.exp(1j * s * 2 * math.pi / 3) for s in (1, -1)]
+            for w in dirs:
+                way = branch(z, w)
+                f.poly([pt(p) for p in way], "path", None, max(3 - 0.5 * depth, 1))
+                c = way[-1]
+                b = (z - c) / (1 - c.conjugate() * z)
+                nxt.append((c, b / abs(b)))
+        level = nxt
+        for c, _b in level:
+            f.dot(*pt(c), "path", max(4.5 - 0.7 * depth, 1))
+    f.dot(cx, cy, "warn", 5.5)
+    for d, yy in ((1, 100), (2, 66), (3, 34), (4, 10)):
+        t = math.tanh(d / 2)
+        a = math.radians({1: 38, 2: 44, 3: 50, 4: 56}[d])
+        x, y = pt(t * cmath.exp(1j * a))
+        f.line(x, y, 446, yy + 6, "muted", 1)
+        f.text(452, yy + 6, f"true distance {d}", "ink", 13.5, "start")
+    f.text(452, 300, "the rim is infinitely", "ink", 13.5, "start")
+    f.text(452, 318, "far away", "ink", 13.5, "start")
+    return f
