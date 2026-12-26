@@ -39,7 +39,7 @@ Use 24 noun families in the established order. Each family has two forms. Genera
 
 There are 72 training prompts with one completion each, then one copied record. We simulate the duplicated response locally. There are 72 held-out prompt records with no replies. The file has 145 lines. A single batched call can supply many completions. Count calls and chargeable items separately.
 
-The [suffix student](/ai/distillation/student-capacity/) ignores everything except the last three letters of the word. For the student the 72 training prompts describe at most 24 distinct feature rows. “Here” and “on the road” can change the teacher's answer but cannot change this student's input. A row-weighted loss may give extra influence to forms on which the teacher makes fewer errors.
+The [suffix student](/ai/distillation/student-capacity/) ignores everything except the last three letters of the word. There are 48 distinct words overall. The 24 training words yield only 22 different feature vectors. “Man” and “woman” share an ending, as do “men” and “women”. “Here” and “on the road” can change the teacher's answer but cannot change this student's input. A row-weighted loss may give extra influence to forms on which the teacher makes fewer errors.
 
 </details>
 
@@ -89,7 +89,7 @@ Deploy each student's rounded parameters in memory with the same [binary reader]
 <details class="check" markdown="1">
 <summary>Read the disagreement before attributing the gain</summary>
 
-The raw pretrained run misses “student”, “students” and “ships”. The three remaining runs miss only “ships”. Filtering plus deduplication improved the observed result. To separate them rerun with just deduplication and then just correctness filtering. A single seed and a familiar benchmark leave the size of the effect uncertain.
+The raw pretrained run misses “student”, “students” and “ships”. The three remaining runs miss only “ships”. Filtering plus deduplication improved the observed result. To separate them rerun with just deduplication and then just correctness filtering. With the pretrained teacher, deduplication alone leaves 72 rows and three errors. Correctness filtering alone leaves 68 rows and one error. A single seed and a familiar benchmark leave the size of the effect uncertain.
 
 The verifier already knows every training answer. Once every form survives, the one-per-word targets contain exactly the approved information. The teacher adds no measured value over those labels here. If the real validator can check only spelling or structure, it cannot implement our correctness filter. Price the missing human review before proposing that pipeline.
 

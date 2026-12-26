@@ -34,7 +34,7 @@ Predict both performance before adjusting scores and performance after. A perfec
 | Choice | Original study | This CPU experiment |
 | --- | --- | --- |
 | Teacher | Two hidden layers of 1,200 with regularisation and translations | Two of 256, no translations or dropout |
-| Student | Larger architectures studied in the paper | Two hidden layers of 64 |
+| Student | Initial comparison uses two layers of 800. Omission paragraph does not restate the size. | Two hidden layers of 64 |
 | Teacher training inputs | 60,000 | 55,000, reserving 5,000 for calibration |
 | Transfer | Exclude threes in the omission experiment | Same exclusion, 49,348 rows in our split |
 | Bias | Increase by 3.5 chosen against test performance | Choose on validation from 0 to 10 by halves |

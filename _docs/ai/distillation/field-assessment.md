@@ -1,0 +1,223 @@
+---
+title: "Independent Project: The Noisy Device"
+description: "Diagnose an unfamiliar failure in real speech, adapt a published method and defend a release under strict teacher, memory, latency and privacy limits."
+kind: list
+level: Advanced
+time: 75 min
+lab: llm
+requires:
+  python: [numpy, torch]
+prereqs:
+  - /ai/distillation/release-workshop/
+  - /ai/distillation/spoken-digits/
+  - /ai/abliteration/paired-audit/
+next:
+  - /ai/capstone/the-model/
+---
+
+Your client reads digits into a device. A new electrical component introduces a steady whine. The team has a good recogniser in the office and a smaller one on the device. Both work in quiet rooms. You have one week to decide whether to change the incoming signal, intervene inside the model, train a replacement or pause the rollout.
+
+This is the final independent project for [Model Abliteration](/ai/abliteration/) and [Model Distillation](/ai/distillation/). The starter supplies data, baseline training and instrumentation. You own the explanation, the candidate, the tests and the release decision. Plan 12–18 hours of implementation and review beyond this briefing. A well-supported decision to stop earns full credit.
+
+## Accept the brief
+
+Use the [Free Spoken Digit Dataset](https://github.com/Jakobovski/free-spoken-digit-dataset/tree/26eb9aaf76e81b692f806f9140c2d2777410d7a1) and environment from [spoken digits](/ai/distillation/spoken-digits/). Retain the creators' attribution and [CC BY-SA 4.0 terms](https://creativecommons.org/licenses/by-sa/4.0/). Put [field_trial.py](/assets/labs/llm/field_trial.py) beside [spoken.py](/assets/labs/llm/spoken.py). Work with a clean copy of the pinned recordings. All interference is added in memory.
+
+The client supplies the following contract for this exercise. Freeze it in your release note.
+
+| Resource or gate | Contract |
+| --- | --- |
+| Training | 300 labelled recordings selected by the starter. Transformations of those recordings are allowed. |
+| Teacher | One archived ten-score response per selected recording, 300 responses total. No new teacher queries for your candidate. |
+| Storage | At most 6,000 bytes of deployed model and fitted preprocessing numbers together |
+| Accuracy | At least 250 clean and 225 noisy correct out of 300 in each condition |
+| Regression | No speaker loses more than two clean successes relative to the original student |
+| Latency | At most 10 ms at the 95th percentile for local single-recording processing, waveform in memory to decision |
+| Privacy | No recordings, embeddings or token-level traces sent off the device during inference |
+
+The teacher and the feature normalisation statistics are supplied infrastructure. The starter reconstructs them from the larger training pool so the experiment can be replayed. Once you have saved the 300 selected rows, their labels, teacher responses and normalisation statistics, separate provisioning from student training. Guard your candidate code against reading other labels. Rerunning an archive must not produce a different 300-row sample.
+
+The 6,000-byte allowance covers learned numbers, including any new fitted filter coefficients. Report the separate runtime, working memory and executable size. The service currently costs 0.003 per request. A device answer costs 0.0007, each permitted manual review adds 0.018 and monitoring costs 60 per month. Training costs 900 once. Forecast 120,000 requests monthly for six months. Private audio cannot leave the device for review. State what a local review would require.
+
+## Qualify the instrument
+
+Run `python field_trial.py`. The repeated-symbol check should produce no changes between identical inputs. Then run `python field_trial.py fsdd/recordings`. Use these partitions instead of the earlier held-speaker split.
+
+- Takes 5–44 supply 2,400 recordings to the teacher. The starter chooses 300 for each student.
+- Takes 45–49 supply 300 development recordings, with 50 per speaker.
+- Takes 0–4 remain sealed for the final run. This follows the dataset's designated test split.
+
+Every evaluation utterance gets one noisy counterpart. The added sinusoid has frequency 1,000 Hz and peak amplitude one tenth of that recording's peak. This models one controlled disturbance. A microphone in the field can also clip, change gain or pick up multiple sources. These results concern familiar speakers making different recordings. They cannot establish performance on a new population.
+
+Inspect the baseline output. The reference CPU run gives the following counts. If your output differs, record your own results and reconcile split counts before investigating prediction differences.
+
+| Model | Payload bytes | Clean | Noisy | Fixed by noise | Broken by noise | Changed prediction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Teacher | 28,200 | 286 | 60 | 4 | 230 | 243 |
+| Labels | 5,944 | 253 | 56 | 4 | 201 | 241 |
+| Distilled | 5,944 | 259 | 64 | 4 | 199 | 235 |
+
+Why do 235 changes produce only 203 transitions between correct and wrong? Why is the 56-byte margin relevant even to a candidate that changes no model weights? Write your answers before opening the check.
+
+<details class="check" markdown="1">
+<summary>Reconcile the accounting</summary>
+
+An answer can change from one wrong digit to another. For the student 235 − 4 − 199 = 32 changes do exactly that. The model contains 1,294 float32 parameters. Add 96 means and 96 standard deviations to reach 5,944 bytes. Fourteen more float32 values would use all the remaining space. A new table of 96 learned offsets would exceed it.
+
+</details>
+
+## Investigation 1. Locate the failure
+
+Write two explanations before examining individual bands. One might involve a localised change in the input. Another might involve the normalisation of the entire recording. Design an experiment where the two predict different measurements. Retain the same utterances and record changes in both directions.
+
+Use at least one intervention at the input and one inside the student. For each include an unchanged pass, a matched control, a restoration check and a measure of collateral loss on clean speech. Write down the exact module and position where you intervene. Show a result that could have falsified your preferred explanation.
+
+<details class="check" markdown="1">
+<summary>Open only after recording an independent diagnostic</summary>
+
+The following diagnostic goes after the reporting loop in a copy of the starter, inside the main block. Here `model` must be the last model, the original distilled student. The grouped features have shape (300, 16, 6).
+
+```python
+    for bands in ([3], [4], [3, 4], [10, 11]):
+        patch = b.view(-1, 16, 6).clone()
+        patch[:, bands] = a.view(-1, 16, 6)[:, bands]
+        recovered = model(patch.flatten(1)).argmax(1)
+        patch[:, bands] = 0
+        blanked = model(patch.flatten(1)).argmax(1)
+        print(bands, int((recovered == truth).sum()), int((blanked == truth).sum()))
+```
+
+Replacing bands three and four with their clean counterparts recovered 257 correct answers in our run. Replacing bands ten and eleven recovered 64. Setting bands three and four to zero in the **standardised** representation gave 230. Why might a tone falling at the end of band three also affect band four? Inspect the tapered frequency window in the [signal lab](/ai/distillation/spoken-digits/).
+
+A paired clean donor is an experimental instrument. The live service cannot retrieve the original clean version of an incoming utterance. The blanking result needs a clean-input regression test and a decision about when the operation runs. A system that uses the test condition label to decide has received extra information.
+
+</details>
+
+## Investigation 2. Build competing remedies
+
+Compare an inexpensive signal-processing rule, a model intervention and a student trained with the archived targets. Keep the original label-only baseline. Use the same training recordings, template for scoring and timing boundary. If you augment waveforms, record which teacher response belongs to each new row and defend reusing that target.
+
+Select **one unfamiliar research paper** on robustness, feature editing or teacher supervision. Read the methods before looking at an implementation. Identify one falsifiable claim, translate a key operation into a small unit test, reproduce a reported comparison at an affordable scale and list all deviations. Change one assumption to propose an improvement. Use a fresh development condition, such as a different tone, to see whether the improvement generalises. Keep the fixed client test unchanged.
+
+For every attempt record the seed, code revision, data identifiers, target source, configuration, training time, payload and both quality counts. Keep failed candidates. Identify one candidate that looks better under an aggregate metric and explain the result by speaker or digit. If no such reversal occurs, give the comparisons you checked.
+
+## Investigation 3. Make a decision another person can rerun
+
+Freeze the candidate before running `python field_trial.py fsdd/recordings --final` on your extended driver. The supplied driver scores only the baselines until you add your candidate. Keep a common reporting function. Fit nothing on this run. Record paired losses per speaker, then rerun the chosen artifact through the real input path for latency. The starter precomputes features, so timing the classifier alone cannot establish the client latency gate.
+
+Estimate how often you can afford review. Determine whether paying back training within six months is possible. Rehearse [rollback](/ai/distillation/canary-release/) with an intentionally failed version. State who can stop the deployment, what they see and which version takes over.
+
+<details class="check" markdown="1">
+<summary>Check the economics independently</summary>
+
+With no referrals the variable saving is 120,000 × 0.0023 = 276 per month. Monitoring leaves 216. Repaying 900 in six months needs 150 per month. That leaves 66 for reviews, at most 3,666 whole reviews per month, about 3.06%. At 4% the 4,800 reviews cost 86.40. The remaining 129.60 falls short. A gate on the fraction correct cannot tell you the actual referral rate.
+
+If the local review process cannot meet the privacy rule, a favourable calculation still cannot authorise it.
+
+</details>
+
+## Defend the result
+
+Give a colleague the following files. A solo learner should try the same handover in a new folder a day later, using only the submitted instructions.
+
+| Evidence | A reviewer must be able to do this |
+| --- | --- |
+| Run manifest and permitted data recipe | Recreate the split and check that exactly 300 teacher rows crossed the boundary |
+| Experiment log and paper note | Identify the competing explanations, recreate one intervention and challenge the claimed improvement |
+| Candidate and tests | Load it without teacher access, corrupt one input and verify the expected fallback |
+| Per-example decisions and timing method | Recompute the overall and worst-speaker gates, payload and end-to-end percentile |
+| One-page decision | Recover the budget, uncertainties, stop conditions and rollback owner without reading the training code |
+
+The project is complete when another engineer can reproduce the decision, point to a rejected alternative and change one limit without retraining. If the implementation uses sealed labels, an unavailable input or a second unrecorded teacher call, return to the experiment design. If the work is sound and no model passes, submit a hold decision with the cheapest experiment that could change it.
+
+## In code
+
+<div class="code-tabs">
+<div class="tab-panel" data-lang="pseudocode" markdown="1">
+
+```text
+reserve official test recordings and pair the other evaluation utterances with noisy copies
+fit preprocessing on training data and provision 300 teacher responses
+measure fixed baselines with identical pairs and per-speaker counts
+extend the driver independently and defend one frozen decision
+```
+
+</div>
+<div class="tab-panel" data-lang="python" markdown="1">
+
+```python
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+
+from spoken import features, fit
+
+
+def load(folder, final):
+    groups = {"learn": [], "evaluation": []}
+    for path in sorted(Path(folder).glob("*.wav")):
+        digit, speaker, index = path.stem.split("_")
+        take = int(index)
+        if 5 <= take < 45:
+            part = "learn"
+        elif (take < 5) == final:
+            part = "evaluation"
+        else:
+            continue
+        with wave.open(str(path), "rb") as f:
+            assert (f.getnchannels(), f.getframerate(), f.getsampwidth()) == (1, 8000, 2)
+            raw = np.frombuffer(f.readframes(f.getnframes()), dtype="<i2").copy()
+        signal = torch.tensor(raw, dtype=torch.float32)
+        clean = features(signal)
+        noisy = None
+        if part == "evaluation":
+            tone = torch.sin(2 * torch.pi * 1000 * torch.arange(len(signal)) / 8000)
+            noisy = features(signal + 0.1 * signal.abs().max() * tone)
+        groups[part].append((clean, noisy, int(digit), speaker))
+    assert len(groups["learn"]) == 2400 and len(groups["evaluation"]) == 300
+    train, _, labels, _ = zip(*groups["learn"])
+    clean, noisy, truth, speakers = zip(*groups["evaluation"])
+    return (torch.stack(train), torch.tensor(labels), torch.stack(clean),
+            torch.stack(noisy), torch.tensor(truth), speakers)
+
+
+def report(model, clean, noisy, truth, speakers):
+    first, second = [model(t).argmax(1) for t in (clean, noisy)]
+    old, new = first == truth, second == truth
+    fixes = int((~old & new).sum())
+    breaks = int((old & ~new).sum())
+    assert int(new.sum() - old.sum()) == fixes - breaks
+    payload = sum(t.numel() * t.element_size() for t in model.state_dict().values())
+    print("bytes", payload + 2 * 96 * 4, "correct", int(old.sum()), int(new.sum()),
+          "fixed", fixes, "broke", breaks, "flips", int((first != second).sum()))
+    for name in sorted(set(speakers)):
+        mask = torch.tensor([s == name for s in speakers])
+        print(name, int(old[mask].sum()), int(new[mask].sum()), int(mask.sum()))
+
+
+if __name__ == "__main__":
+    torch.set_num_threads(1)
+    if len(sys.argv) == 1:
+        y = torch.arange(300) % 10
+        x = F.one_hot(y, 96).float()
+        report(fit(x, y, 12, 1), x, x, y, ["fixture"] * len(y))
+    else:
+        x, y, a, b, truth, names = load(sys.argv[1], "--final" in sys.argv)
+        mu, sigma = x.mean(0), x.std(0).clamp_min(1e-4)
+        x, a, b = [(v - mu) / sigma for v in (x, a, b)]
+        ids = torch.randperm(len(y), generator=torch.Generator().manual_seed(12))[:300]
+        teacher = fit(x, y, 64, 1)
+        guide = teacher(x[ids])
+        for label, model in [("teacher", teacher),
+                             ("labels", fit(x[ids], y[ids], 12, 1)),
+                             ("student", fit(x[ids], y[ids], 12, 1, guide))]:
+            print(label)
+            report(model, a, b, truth, names)
+```
+
+</div>
+</div>

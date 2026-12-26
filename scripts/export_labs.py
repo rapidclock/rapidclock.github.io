@@ -54,6 +54,7 @@ LABS = {
     "handwriting/escalation.py": "_docs/ai/distillation/review-threshold.md",
     "llm/service_cost.py": "_docs/ai/distillation/service-economics.md",
     "llm/router.py": "_docs/ai/distillation/release-workshop.md",
+    "llm/field_trial.py": "_docs/ai/distillation/field-assessment.md",
     "image_generator.py": "_docs/ai/images/build-an-image-generator.md",
     "vision_language_model.py": "_docs/ai/multimodal/build-a-vision-language-model.md",
 }

@@ -926,6 +926,8 @@
       url: /ai/distillation/service-economics/
     - title: "Release Workshop: A Smaller Ticket Router"
       url: /ai/distillation/release-workshop/
+    - title: "Independent Project: The Noisy Device"
+      url: /ai/distillation/field-assessment/
   - title: The Frontier, December 2026
     url: /ai/frontier/
     children:

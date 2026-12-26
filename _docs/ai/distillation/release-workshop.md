@@ -13,6 +13,7 @@ prereqs:
   - /ai/images/pytorch/
   - /ai/transformers/transformer-architecture/
 next:
+  - /ai/distillation/field-assessment/
   - /ai/capstone/the-model/
   - /ai/capstone/testing/
 ---
@@ -523,3 +524,5 @@ if __name__ == "__main__":
 - If your test improved only on the teacher’s openings, repeat the [prefix comparison](/ai/distillation/refreshing-prefixes/) with both systems generating their own replies.
 - If restarting the device was your only fix, use the [two-block cache audit](/ai/abliteration/stale-activations/) to locate the first incompatible state and write a test for switching back.
 - If the code worked but the release decision was hard, revisit [evaluating models](/ai/ml/evaluating-models/) and [testing a language model](/ai/capstone/testing/). A passing program and a defensible release are separate milestones.
+
+Take your release note into the [independent field assessment](/ai/distillation/field-assessment/). There you will have to choose the intervention and defend its cost on a different kind of input.

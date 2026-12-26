@@ -75,7 +75,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 191 pages, about 102 hours of reading, in sidebar order."
+    blurb: "All 192 pages, about 104 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -227,7 +227,7 @@ routes:
       - /ai/safety/a-safeguarded-assistant/
   - id: model-changes
     title: "Side quest: abliteration and distillation"
-    blurb: "55 pages, about 41 hours. Trace a decision in a pretrained transformer, distil a story generator and put a smaller student through a release review."
+    blurb: "56 pages, about 42 hours. Trace a decision in a pretrained transformer, distil a story generator and put a smaller student through a release review."
     pages:
       - /ai/abliteration/removing-a-direction/
       - /ai/abliteration/tracing-a-decision/
@@ -284,6 +284,7 @@ routes:
       - /ai/distillation/review-threshold/
       - /ai/distillation/service-economics/
       - /ai/distillation/release-workshop/
+      - /ai/distillation/field-assessment/
   - id: hood
     title: "Side quest: under the hood"
     blurb: "Why a 2026 model is fast and affordable to serve."
