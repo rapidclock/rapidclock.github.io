@@ -1818,3 +1818,238 @@ def _():
     f.text(180, 292, "crosses with four names each", "ink", 13.5)
     f.text(cx, 292, "their fourth powers", "ink", 13.5)
     return f
+
+
+# -- 7.7 trigonometry from exponentials ---------------------------------------
+
+
+@figure("tfe-amp")
+def _():
+    f = Fig(660, 270, "One turn and a half of a cosine wave between minus 1 and 1, dashed, and the output of the amplifier, solid. The output follows the wave near zero, but its tips are lower and flatter: they only reach 0.7.")
+    ax = Axes(f, (56, 24, 560, 200), (0, 540), (-1.2, 1.2), grid=(90, 0.5), ticks=(90, 0.5), xname="", yname="")
+    ax.plot(lambda d: math.cos(math.radians(d)), "muted", 2, dash=True)
+    ax.plot(lambda d: math.cos(math.radians(d)) - 0.3 * math.cos(math.radians(d)) ** 3, "path", 3)
+    f.text(336, 256, "θ in degrees", "ink", 13)
+    ax.label(360, 1, "input", "ink", 13.5, "start", dx=34, dy=2)
+    ax.label(180, -0.45, "output", "path", 14, "middle", dx=0, dy=0, bold=True)
+    return f
+
+
+@figure("tfe-pair")
+def _():
+    f = Fig(660, 300, "Two unit circles, each with an arrow at 50 degrees and its mirror image at minus 50 degrees. On the left the two arrows are added: the sum lies on the real axis and has the length 2 cosine of 50 degrees. On the right the second arrow is subtracted: the difference lies on the vertical axis and has the length 2 sine of 50 degrees.")
+    r = 88
+    for cx, minus in ((150, False), (480, True)):
+        pt = _spot(cx, 150, r)
+        f.line(cx - 112, 150, cx + (150 if not minus else 112), 150, "muted", 1.1)
+        f.line(cx, 10, cx, 290, "muted", 1.1)
+        f.circle(cx, 150, r, "muted", None, 1.2)
+        a = cmath.rect(1, math.radians(50))
+        b = a.conjugate()
+        c = -b if minus else b
+        s = a + c
+        f.poly([pt(a), pt(s), pt(c)], "muted", None, 1.4, dash=True)
+        f.line(cx, 150, *pt(a), "path", 2.6, arrow=True)
+        f.line(cx, 150, *pt(b), "warn", 2.6, arrow=True)
+        if minus:
+            f.line(cx, 150, *pt(c), "warn", 1.8, dash=True, arrow=True)
+        f.line(cx, 150, *pt(s), "done", 3.6, arrow=True)
+        f.text(pt(a)[0] + 8, pt(a)[1] - 8, "eⁱᶿ", "path", 15, "start", bold=True)
+        f.text(pt(b)[0] + 8, pt(b)[1] + 14, "e⁻ⁱᶿ", "warn", 14, "start", bold=True)
+        if minus:
+            f.text(pt(c)[0] - 8, pt(c)[1] - 8, "−e⁻ⁱᶿ", "warn", 13.5, "end", bold=True)
+            f.text(cx + 10, 18, "2*i* sin θ", "done", 15, "start", bold=True)
+        else:
+            f.text(pt(s)[0] + 8, 140, "2 cos θ", "done", 15, "start", bold=True)
+    return f
+
+
+@figure("tfe-speeds")
+def _():
+    f = Fig(660, 230, "Three bar charts over the speeds from minus 3 to 3. For the cosine there are bars of one half at minus 1 and 1. For its square there are bars of one quarter at minus 2 and 2 and a bar of one half at 0. For its cube there are bars of one eighth at minus 3 and 3 and of three eighths at minus 1 and 1.")
+    rows = (("cos θ", {1: (1, "½"), -1: (1, "½")}, 0.5), ("cos² θ", {2: (1, "¼"), 0: (2, "½"), -2: (1, "¼")}, 0.25), ("cos³ θ", {3: (1, "⅛"), 1: (3, "⅜"), -1: (3, "⅜"), -3: (1, "⅛")}, 0.125))
+    for cx, (name, bars, unit) in zip((112, 330, 548), rows):
+        f.line(cx - 98, 172, cx + 98, 172, "ink", 1.3)
+        for k in range(-3, 4):
+            x = cx + 27 * k
+            f.line(x, 172, x, 176, "ink", 1)
+            f.text(x, 189, f"{k}".replace("-", "−"), "ink", 12.5)
+        for k, (m, s) in bars.items():
+            x, h = cx + 27 * k, 232 * m * unit
+            f.rect(x - 8, 172 - h, 16, h, "warn" if abs(k) == 3 else "path", "warn" if abs(k) == 3 else "path", 1)
+            f.text(x, 172 - h - 12, s, "ink", 15, bold=True)
+        f.text(cx, 20, name, "ink", 15.5, bold=True)
+        f.text(cx, 213, "speed", "ink", 12.5)
+    return f
+
+
+@figure("tfe-parts")
+def _():
+    f = Fig(660, 270, "One turn and a half of three waves. The large pure wave has the height 0.775. The small pure wave has the height 0.075 and swings three times as fast. It is subtracted. The sum of the two is the flattened wave, which lies below the large wave at the tips and above it on the flanks.")
+    ax = Axes(f, (56, 24, 560, 200), (0, 540), (-0.9, 0.9), grid=(90, 0.3), ticks=(90, 0.3), xname="", yname="")
+    ax.plot(lambda d: 0.775 * math.cos(math.radians(d)), "done", 2, dash=True)
+    ax.plot(lambda d: -0.075 * math.cos(math.radians(3 * d)), "warn", 2.4)
+    ax.plot(lambda d: 0.775 * math.cos(math.radians(d)) - 0.075 * math.cos(math.radians(3 * d)), "path", 3)
+    f.text(336, 256, "θ in degrees", "ink", 13)
+    ax.label(360, 0.775, "0.775 cos θ", "done", 13.5, "start", dx=32, dy=-2, bold=True)
+    ax.label(180, 0.075, "−0.075 cos 3θ", "warn", 13.5, "middle", dy=-13, bold=True)
+    ax.label(180, -0.5, "the sum", "path", 14, "middle", bold=True)
+    return f
+
+
+@figure("tfe-chain")
+def _():
+    f = Fig(660, 330, "Eight arrows of length 1 laid end to end. The first points to the right and each of the others is turned by 25 degrees to the left. The chain bends like a part of a circle. One long arrow goes from its start to its end. It is 4.55 long and points almost straight up, at 87.5 degrees.")
+    k = 62
+    w = cmath.rect(1, math.radians(25))
+    p = [0j]
+    for j in range(8):
+        p.append(p[-1] + w**j)
+    x0, y0 = 270, 304
+    q = [(x0 + k * z.real, y0 - k * z.imag) for z in p]
+    for j, (u, v) in enumerate(pairwise(q)):
+        f.line(*u, *v, "path" if j not in (0, 7) else "warn", 2.8, arrow=True)
+        f.dot(*u, "ink", 3)
+    f.line(*q[0], *q[-1], "done", 3.6, arrow=True)
+    f.text(q[1][0] - 28, y0 + 14, "first: 0°", "warn", 13.5, "middle", bold=True)
+    f.text((q[-1][0] + q[-2][0]) / 2 + 26, (q[-1][1] + q[-2][1]) / 2 - 14, "last: 175°", "warn", 13.5, "start", bold=True)
+    mx, my = (q[0][0] + q[-1][0]) / 2, (q[0][1] + q[-1][1]) / 2
+    f.text(mx - 14, my - 9, "sum: 4.55 long,", "done", 14.5, "end", bold=True)
+    f.text(mx - 14, my + 10, "direction 87.5°", "done", 14.5, "end", bold=True)
+    f.text(q[4][0] + 26, q[4][1] - 2, "each arrow turned", "ink", 13.5, "start")
+    f.text(q[4][0] + 26, q[4][1] + 15, "by 25° more", "ink", 13.5, "start")
+    return f
+
+
+@figure("tfe-ghosts")
+def _():
+    f = Fig(660, 220, "Part of the radio band from 95.5 to 100 megahertz. Two tall bars stand at the stations 97.3 and 98.1. Two short bars, the ghosts, stand at 96.5 and 98.9. All neighbours are 0.8 megahertz apart.")
+    X = lambda v: 40 + (v - 95.5) * 132
+    f.line(30, 160, 640, 160, "ink", 1.4)
+    for v in (96, 97, 98, 99, 100):
+        f.line(X(v), 160, X(v), 165, "ink", 1.1)
+        f.text(X(v), 180, f"{v}", "ink", 13)
+    f.text(330, 206, "frequency in MHz", "ink", 13)
+    for v, s, col in ((97.3, 0.955, "path"), (98.1, 0.955, "path"), (96.5, 0.15, "warn"), (98.9, 0.15, "warn")):
+        h = 118 * s
+        f.rect(X(v) - 7, 160 - h, 14, h, col, col, 1)
+        f.text(X(v), 160 - h - 27, f"{v}", col, 14, bold=True)
+        f.text(X(v), 160 - h - 11, "0.955" if col == "path" else "0.015", col, 13)
+    f.text(X(96.5), 92, "2α − β", "warn", 14, bold=True)
+    f.text(X(98.9), 92, "2β − α", "warn", 14, bold=True)
+    return f
+
+
+@figure("tfe-window")
+def _():
+    f = Fig(660, 290, "Two curves over the frequency from 0 to 80 turns a second. Both start at 1. The curve for 10 readings falls slowly, is 0.94 at 10, reaches zero at 50 and is 0.16 in size at 60. The curve for 25 readings falls fast, is 0.64 at 10 and reaches zero at 20, 40, 60 and 80.")
+    ax = Axes(f, (62, 26, 560, 208), (0, 80), (0, 1), grid=(10, 0.25), ticks=(10, 0.25), xname="", yname="")
+
+    def m(n):
+        return lambda v: 1 if v < 1e-6 else abs(math.sin(n * math.pi * v / 500) / (n * math.sin(math.pi * v / 500)))
+
+    ax.plot(m(25), "warn", 2.4, dash=True)
+    ax.plot(m(10), "path", 3)
+    f.text(342, 266, "turns a second", "ink", 13)
+    f.text(76, 13, "share that is left", "ink", 13, "start")
+    ax.dot(10, m(10)(10), "path", "0.94", dx=9, dy=-9)
+    ax.dot(10, m(25)(10), "warn", "0.64", dx=-9, dy=9, anchor="end")
+    ax.dot(60, m(10)(60), "path", "0.16", dx=0, dy=-14, anchor="middle")
+    ax.dot(50, 0, "path")
+    ax.dot(60, 0, "warn")
+    ax.label(27, m(10)(27), "10 readings", "path", 14, "start", dx=12, dy=-6, bold=True)
+    ax.label(31, m(25)(31), "25 readings", "warn", 14, "middle", dx=-14, dy=-18, bold=True)
+    return f
+
+
+@figure("tfe-buoy")
+def _():
+    f = Fig(660, 300, "Three curves over one wave, from 0 to 360 degrees. The force is a cosine. The speed is a cosine that comes 60 degrees later. The power swings twice as fast, between minus 2.4 and 7.2 kilowatts, around a dashed line at 2.4. It is below zero from 90 to 150 degrees and from 270 to 330 degrees.")
+    ax = Axes(f, (56, 20, 560, 232), (0, 360), (-4, 8), grid=(30, 2), ticks=(60, 2), xname="", yname="")
+    c = lambda d: math.cos(math.radians(d))
+    for a, b in ((90, 150), (270, 330)):
+        n = 24
+        pts = [(a + (b - a) * j / n, 4.8 * c(2 * (a + (b - a) * j / n) - 60) + 2.4) for j in range(n + 1)]
+        ax.area([(a, 0), *pts, (b, 0)], "warn")
+    ax.plot(lambda d: 3 * c(d), "muted", 2)
+    ax.plot(lambda d: 3 * c(d - 60), "done", 2, dash=True)
+    ax.plot(lambda d: 4.8 * c(2 * d - 60) + 2.4, "path", 3)
+    ax.seg(0, 2.4, 360, 2.4, "path", 1.6, dash=True)
+    f.text(336, 286, "ω*t* in degrees", "ink", 13)
+    ax.label(210, 7.2, "power in kW", "path", 14, "start", dx=26, dy=6, bold=True)
+    ax.label(120, 2.4, "mean 2.4 kW", "path", 13.5, "middle", dx=8, dy=-11, bold=True)
+    ax.label(180, -3, "force", "ink", 13.5, "end", dx=-14, dy=6, bold=True)
+    ax.label(240, -3, "speed", "done", 13.5, "start", dx=14, dy=6, bold=True)
+    return f
+
+
+@figure("tfe-engine")
+def _():
+    f = Fig(660, 270, "Two circles for the crank angle 25 degrees. On the left are the four arrows of the first wave: two at 25 degrees and two at 205 degrees. They cancel. On the right are the four arrows of the second wave, with all angles doubled. All four point to 50 degrees and add up.")
+    for cx, k, t1, t2 in ((165, 1, "first wave: angles as they are", "2 + 2 opposite: the sum is 0"), (495, 2, "second wave: all angles doubled", "4 in one direction: they add up")):
+        f.circle(cx, 126, 84, "muted", None, 1.2)
+        f.line(cx - 104, 126, cx + 104, 126, "muted", 1)
+        f.line(cx, 28, cx, 222, "muted", 1)
+        seen = {}
+        for name, d in (("1", 25), ("2", 205), ("3", 205), ("4", 25)):
+            seen.setdefault(k * d % 360, []).append(name)
+        for a, who in seen.items():
+            n = len(who)
+            for j in range(n):
+                off = (j - (n - 1) / 2) * 7
+                ox, oy = -off * math.sin(math.radians(a)), -off * math.cos(math.radians(a))
+                x, y = _at(cx, 126, 84, a)
+                f.line(cx + ox, 126 + oy, x + ox, y + oy, "path" if a == 25 or k == 2 else "warn", 2.4, arrow=True)
+            x, y = _at(cx, 126, 106, a)
+            f.text(x + (14 if x > cx else -14), y, ", ".join(who), "path" if a == 25 or k == 2 else "warn", 14, bold=True)
+        f.text(cx, 14, t1, "ink", 14, bold=True)
+        f.text(cx, 250, t2, "ink", 13.5)
+    return f
+
+
+@figure("tfe-spike")
+def _():
+    f = Fig(660, 290, "The curve of D from minus 180 to 180 degrees for n equal to 10. At 0 it has a narrow spike of height 21. It reaches zero at 17.1 degrees on both sides. Outside it swings in small waves that become smaller.")
+    ax = Axes(f, (56, 20, 560, 224), (-180, 180), (-6, 22), grid=(30, 7), ticks=(60, 21), xname="", yname="")
+
+    def d(v):
+        h = math.radians(v) / 2
+        return 21 if abs(h) < 1e-9 else math.sin(21 * h) / math.sin(h)
+
+    ax.plot(d, "path", 2.6, samples=900)
+    ax.dot(0, 21, "warn", "21 arrows in one direction", dx=12, dy=4)
+    w = 360 / 21
+    ax.dot(w, 0, "warn")
+    ax.dot(-w, 0, "warn")
+    ax.label(w, 0, "zero at 17.1°", "warn", 13.5, "start", dx=16, dy=-44, bold=True)
+    f.text(336, 278, "*x* in degrees", "ink", 13)
+    return f
+
+
+@figure("tfe-fm")
+def _():
+    f = Fig(660, 280, "Two bar charts for the two frequencies 100 and 100 and the index 4. On the left are the bars from minus 400 to 600: up or down according to their sign, with the values 0.281 at minus 300, minus 0.430 at minus 200, 0.364 at minus 100, minus 0.397 at 100, minus 0.066 at 200, 0.364 at 300, 0.430 at 400, 0.281 at 500 and 0.132 at 600. On the right are the sizes after folding: 0.76, 0.36, 0.08, 0.56, 0.23 and 0.15.")
+    J = (-0.397, -0.066, 0.364, 0.430, 0.281, 0.132)
+    raw = {100 * (1 + n): J[n] for n in range(6)} | {100 * (1 - n): (-1) ** n * J[n] for n in range(2, 6)}
+    X = lambda v: 176 + v * 0.27
+    f.line(26, 130, 352, 130, "ink", 1.3)
+    f.line(X(0), 30, X(0), 236, "muted", 1.2)
+    for v, s in raw.items():
+        h = -150 * s
+        col = "warn" if v < 0 else "path"
+        f.rect(X(v) - 6, min(130, 130 + h), 12, abs(h), col, col, 1)
+    for v in (-400, -200, 0, 200, 400, 600):
+        f.text(X(v) + (0 if v else -9), 250, f"{v}".replace("-", "−"), "ink", 12.5)
+    f.text(X(-230), 14, "negative: to be folded", "warn", 13, bold=True)
+    f.text(X(330), 14, "the others", "path", 13, bold=True)
+    out = [abs(raw[100 * k] - raw.get(-100 * k, 0)) for k in range(1, 5)] + [0.232, 0.147]
+    Y = lambda k: 400 + 42 * (k - 1)
+    f.line(376, 196, 640, 196, "ink", 1.3)
+    for k, s in enumerate(out, 1):
+        h = 190 * s
+        f.rect(Y(k) - 8, 196 - h, 16, h, "done", "done", 1)
+        f.text(Y(k), 196 - h - 12, f"{s:.2f}", "ink", 12.5, bold=True)
+        f.text(Y(k), 214, f"{100 * k}", "ink", 12.5)
+    f.text(508, 14, "after folding", "done", 13, bold=True)
+    f.text(330, 272, "frequency in turns a second", "ink", 13)
+    return f

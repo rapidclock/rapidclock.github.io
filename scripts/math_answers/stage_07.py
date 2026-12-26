@@ -476,3 +476,104 @@ def _(a):
     arms = (12, 78, -7)
     m4 = sum(_pol(1, 4 * d) for d in arms) / 3
     a("paper", all(_reads(_pol(1, 4 * d), re, im) for d, re, im in zip(arms, ("0.669", "0.669", "0.883"), ("0.743", "-0.743", "-0.469"))) and _reads(m4, "0.740", "-0.156") and _shown(((m4, "0.757", "-11.9"),)) and _all(((_deg(m4) / 4, "-3.0"), (sum(arms) / 3, "27.7"))) and close(abs(_pol(1, 40) - _pol(1, 10)) ** 2, 2 - 2 * math.cos(math.radians(30))), says="$$0.740 - 0.156i$$")
+
+
+# ----- 7.7 trigonometry from exponentials -----
+
+
+def _times(p, q):
+    """Two lists of arrows {speed: strength}, multiplied: strengths multiply, speeds add."""
+    out = {}
+    for j, a in p.items():
+        for k, b in q.items():
+            s = tuple(x + y for x, y in zip(j, k)) if isinstance(j, tuple) else j + k
+            out[s] = out.get(s, G(0)) + a * b
+    return {k: v for k, v in out.items() if v != G(0)}
+
+
+def _arrows(p, n):
+    out = p
+    for _ in range(n - 1):
+        out = _times(out, p)
+    return out
+
+
+def _cosines(k=1, a=1):
+    return {k: G(F(a, 2)), -k: G(F(a, 2))}
+
+
+def _sines(k=1, a=1):
+    return {k: G(0, -F(a, 2)), -k: G(0, F(a, 2))}
+
+
+def _waves(p):
+    """{speed: (cosine, sine)} of a real wave, exact."""
+    assert all(p[k].a == p[-k].a and p[k].b == -p[-k].b for k in p)
+    return {k: (2 * p[k].a, -2 * p[k].b) if k else (p[k].a, 0) for k in p if k >= 0}
+
+
+def _mean_size(n, x):
+    """The mean of n arrows, each turned by x: straight from the arrows, and signed by the middle direction."""
+    s = sum(cmath.exp(1j * k * x) for k in range(n)) / n
+    return (s * cmath.exp(-0.5j * (n - 1) * x)).real
+
+
+def _bessel(n, x):
+    return sum((-1) ** k * (x / 2) ** (2 * k + n) / math.factorial(k) / math.factorial(k + n) for k in range(30))
+
+
+@page(S + "trigonometry-from-exponentials/")
+def _(a):
+    cosd, sind = (lambda d: math.cos(math.radians(d))), (lambda d: math.sin(math.radians(d)))
+    c1, s1 = _cosines(), _sines()
+    c3 = _waves(_arrows(c1, 3))
+    a("square", _waves(_arrows(c1, 2)) == {0: (F(1, 2), 0), 2: (F(1, 2), 0)}, says="= \\frac12 + \\frac12\\cos 2\\theta$$")
+    a("cube", c3 == {1: (F(3, 4), 0), 3: (F(1, 4), 0)} and 1 - F(3, 10) * c3[1][0] == F(775, 1000) and F(3, 10) * c3[3][0] == F(75, 1000) and rounds_to(100 * 0.075 / 0.775, "10"), says="= 0.775\\cos\\theta - 0.075\\cos 3\\theta$$")
+    a("half volume", _all(((0.5 - 0.3 * 0.125 * 0.75, "0.472"), (0.3 * 0.125 * 0.25, "0.0094"), (100 * 0.009375 / 0.471875, "2"))), says="$$0.3 \\cdot 0.125 \\cdot 0.25 = 0.0094$$")
+    a("sine cubed", _waves(_arrows(s1, 3)) == {1: (0, F(3, 4)), 3: (0, F(-1, 4))}, says="= \\frac34\\sin\\theta - \\frac14\\sin 3\\theta$$")
+    a("products", all(close(cosd(p) * cosd(q), (cosd(p + q) + cosd(p - q)) / 2) and close(sind(p) * sind(q), (cosd(p - q) - cosd(p + q)) / 2) and close(cosd(3 * p), 4 * cosd(p) ** 3 - 3 * cosd(p)) and close(cosd(p) + cosd(q), 2 * cosd((p - q) / 2) * cosd((p + q) / 2)) for p, q in ((37, 81), (110, 23))), says="$$\\cos 3\\theta = 4c^3 - 3c$$")
+    chain = sum(_pol(1, 25 * k) for k in range(8))
+    a("chain", _shown(((chain, "4.55", "87.5"),)) and rounds_to(sind(100) / sind(12.5), "4.55"), says="sin 100° / sin 12.5° = 4.55")
+    # examples
+    two = {(1, 0): G(F(1, 2)), (-1, 0): G(F(1, 2)), (0, 1): G(F(1, 2)), (0, -1): G(F(1, 2))}
+    cube = {k: 2 * v.a for k, v in _arrows(two, 3).items() if k > (0, 0)}
+    a("ghosts", cube[(1, -2)] == cube[(2, -1)] == F(3, 4) and cube[(1, 0)] == F(9, 4) and cube[(3, 0)] == F(1, 4) and sum(cube.values()) == 8 and len(cube) == 8 and close(2 * 98.1 - 97.3, 98.9) and close(2 * 97.3 - 98.1, 96.5) and rounds_to(3 * 97.3, "292") and rounds_to(2 * 98.1 + 97.3, "294") and close(1 - 0.02 * 9 / 4, 0.955), says="$$1 - 0.02 \\cdot \\tfrac94 = 0.955$$")
+    a("weaker signal", _all(((0.015 / 8, "0.0019"), (0.5 - 0.02 * 0.125 * 9 / 4, "0.494"), (100 * 0.015 / 0.955, "1.6"), (100 * 0.001875 / 0.494375, "0.4"))), says="The ghost is now 0.4% of a station and no longer 1.6%.")
+    turn = lambda f, rate: 2 * math.pi * f / rate
+    a("heartbeat", abs(_mean_size(10, turn(50, 500))) < 1e-12 and rounds_to(_mean_size(10, turn(10, 500)), "0.936") and _all(((math.sin(0.62832), "0.58779"), (10 * math.sin(turn(10, 500) / 2), "0.62791"), (turn(10, 500), "0.12566"))), says="= \\frac{0.58779}{0.62791} = 0.936$$")
+    a("heartbeat in Canada", rounds_to(_mean_size(10, turn(60, 500)), "-0.160") and abs(_mean_size(25, turn(60, 500))) < 1e-12 and rounds_to(_mean_size(25, turn(10, 500)), "0.637") and rounds_to(_mean_size(10, turn(10, 600)), "0.955") and abs(_mean_size(10, turn(60, 600))) < 1e-12 and _all(((10 * math.sin(0.37699), "3.6812"), (25 * math.sin(turn(10, 500) / 2), "1.5698"), (10 * math.sin(turn(10, 600) / 2), "0.52336"))) and close(4.5 / 500, 0.009), says="= \\frac{0.5}{0.52336} = 0.955$$")
+    power = lambda d: 12 * cosd(d) * 0.8 * cosd(d - 60)
+    a("buoy", all(close(power(d), 4.8 * cosd(2 * d - 60) + 2.4) for d in range(0, 360, 7)) and close(sum(power(d) for d in range(360)) / 360, 2.4) and close(9.6 * cosd(120), -4.8) and close(power(0), 4.8) and close(0.5 * (12 * _pol(0.8, 60)).real, 2.4), says="the mean power is 2.4 kW")
+    # the problems
+    v = 0.7
+    e = lambda k: cmath.exp(1j * k * v)
+    a(1, _same(3 * e(5) + 3 * e(-5), 6 * math.cos(5 * v)) and _same(-2j * e(3) + 2j * e(-3), 4 * math.sin(3 * v)) and _same(5 * e(2) + 5 * e(-2), 10 * math.cos(2 * v)) and _same(3j * e(1) - 3j * e(-1), -6 * math.sin(v)) and _same((2 - 1j) * e(1) + (2 + 1j) * e(-1), 4 * math.cos(v) + 2 * math.sin(v)) and _same(e(1) + 2 * e(-1), 3 * math.cos(v) - 1j * math.sin(v)), says="(a) $$3e^{5it} + 3e^{-5it}$$. (b) $$-2i\\,e^{3it} + 2i\\,e^{-3it}$$. (c) $$10\\cos 2x$$. (d) $$-6\\sin x$$. (e) $$4\\cos x + 2\\sin x$$. (f) $$3\\cos x - i\\sin x$$, which is not real for every x.")
+    a(2, _waves(_arrows(c1, 4)) == {0: (F(3, 8), 0), 2: (F(1, 2), 0), 4: (F(1, 8), 0)} and _waves(_arrows(s1, 4)) == {0: (F(3, 8), 0), 2: (F(-1, 2), 0), 4: (F(1, 8), 0)} and _waves(_times(_arrows(s1, 2), _arrows(c1, 2))) == {0: (F(1, 8), 0), 4: (F(-1, 8), 0)}, says="(a) $$\\tfrac38 + \\tfrac12\\cos 2x + \\tfrac18\\cos 4x$$. (b) $$\\tfrac38 - \\tfrac12\\cos 2x + \\tfrac18\\cos 4x$$. (c) $$\\tfrac18 - \\tfrac18\\cos 4x$$. (d) $$\\cos 2x$$, a difference of two squares.")
+    a(3, _waves(_times(_sines(5), _cosines(2))) == {3: (0, F(1, 2)), 7: (0, F(1, 2))} and _waves(_times(_sines(3), s1)) == {2: (F(1, 2), 0), 4: (F(-1, 2), 0)} and _waves(_times(_times(c1, _cosines(2)), _cosines(4))) == {k: (F(1, 4), 0) for k in (1, 3, 5, 7)} and close(cosd(20) * cosd(40) * cosd(80), 0.125), says="(a) $$\\tfrac12\\sin 7x + \\tfrac12\\sin 3x$$. (b) $$\\tfrac12\\cos 2x - \\tfrac12\\cos 4x$$. (c) $$\\tfrac14(\\cos x + \\cos 3x + \\cos 5x + \\cos 7x)$$. (d) $$\\tfrac18$$.")
+    q = G(F(3, 5), F(4, 5)) ** 4
+    a(4, q == G(F(-8432, 10000), F(-5376, 10000)) and all(8 * c**4 - 8 * c**2 + 1 == c**4 - 6 * c**2 * (1 - c**2) + (1 - c**2) ** 2 for c in (F(1, 3), F(2, 7), F(5, 9))), says="(a) $$8c^4 - 8c^2 + 1$$. (b) $$4c^3s - 4cs^3$$. (c) −0.8432 and −0.5376.")
+    a(5, _same(e(2) - 1, 2j * math.sin(v) * e(1)) and close(math.sin(7 * v) - math.sin(3 * v), 2 * math.sin(2 * v) * math.cos(5 * v)) and [d for d in range(361) if abs(cosd(d) + cosd(3 * d)) < 1e-9] == [45, 90, 135, 225, 270, 315] and rounds_to(sum(cosd(10 * k) for k in range(1, 9)), "5.215") and close(sind(40) / sind(5) * cosd(45), sum(cosd(10 * k) for k in range(1, 9))), says="(a) $$2i\\sin x\\;e^{ix}$$. (b) $$2\\sin 2x\\cos 5x$$. (c) 45°, 90°, 135°, 225°, 270°, 315°. (d) 5.215.")
+    both = {k: _cosines(1).get(k, G(0)) + _cosines(2).get(k, G(0)) for k in (-2, -1, 1, 2)}
+    a(6, 1064 / 2 == 532 and set(_waves(_times(both, both))) == {0, 1, 2, 3, 4} and rounds_to(1064 / 3, "354.7") and 1064 / 4 == 266, says="(a) $$A\\cos\\theta + \\tfrac{bA^2}{2} + \\tfrac{bA^2}{2}\\cos 2\\theta$$. (b) 532 nm. (c) It becomes four times as strong. (d) The speeds 0 to 4; new are 3 (354.7 nm) and 4 (266 nm). (e) The rule forces b = 0.")
+    th = 2 * math.pi * 440 / 48000
+    y = [0, math.sin(th)]
+    for _k in range(200):
+        y.append(2 * math.cos(th) * y[-1] - y[-2])
+    a(7, all(abs(y[k] - math.sin(k * th)) < 1e-9 for k in range(200)) and _all(((th, "0.0575959"), (2 * math.cos(th), "1.996684"), (math.acos(0.9985), "0.054779"), (math.acos(0.9985) / 2 / math.pi * 48000, "418.5"), (2 - 2 * math.cos(th), "0.003316"), (y[2], "0.114937"))) and 0.8 < 12 * math.log2(440 / 418.48) < 1, says="(a) See above. (b) $$2\\cos\\theta$$, 0 and $$\\sin\\theta$$; one multiplication and one subtraction per step. (c) θ = 0.0575959, stored number 1.996684. (d) 418.5 turns a second, nearly a semitone too low.")
+    soft = lambda p: abs((cmath.exp(2j * math.pi / p) + 2 + cmath.exp(-2j * math.pi / p)) / 4)
+    a(8, soft(2) < 1e-12 and close(soft(4), 0.5) and _all(((soft(20), "0.9755"), (soft(4) ** 10, "0.00098"), (soft(20) ** 10, "0.781"), (2 - soft(20), "1.024"), (2 - soft(4), "1.5"), (2 - soft(2), "2"))), says="(a) $$\\tfrac12 + \\tfrac12\\cos\\theta = \\cos^2\\tfrac\\theta2$$. (b) 0, 0.5 and 0.9755. (c) 0.00098 and 0.781. (d) $$1 + \\sin^2\\tfrac\\theta2$$, which is 2, 1.5 and 1.024. (e) Yes, except for the finest stripes, which are lost.")
+    r, ln = 43, 140
+    exact = lambda d: r * cosd(d) + math.sqrt(ln**2 - (r * sind(d)) ** 2)
+    split = lambda d: ln - r * r / 4 / ln + r * cosd(d) + r * r / 4 / ln * cosd(2 * d)
+    a(9, max(abs(exact(d) - split(d)) for d in range(361)) < 0.2 and _all(((r * r / 4 / ln, "3.30"), (4 * r * r / 4 / ln, "13.2"), (r / ln, "0.307"), (4 * r * r / 4 / ln / r, "0.307"))) and abs(sum(_pol(1, d) for d in (20, 200, 200, 20))) < 1e-12 and _same(sum(_pol(1, 2 * d) for d in (20, 200, 200, 20)), _pol(4, 40)) and all(abs(sum(_pol(1, k * d) for d in (20, 140, 260))) < 1e-12 for k in (1, 2)), says="(a) $$l - \\tfrac{r^2}{4l} + r\\cos\\theta + \\tfrac{r^2}{4l}\\cos 2\\theta$$, second wave 3.30 mm. (b) The first cancels, the second adds up to 13.2 mm. (c) 100 times a second. (d) 0.307 times as large. (e) Together they make a pure up-and-down pull that cancels the second wave. (f) No, both waves cancel.")
+    a(10, all(close(200 * sind(d) ** 2, 100 - 100 * cosd(2 * d)) and close(sind(d) ** 3, 0.75 * sind(d) - 0.25 * sind(3 * d)) and close(2 * sind(d) + 2 * sind(d - 60), 4 * cosd(30) * sind(d - 30)) for d in (0, 17, 200)) and rounds_to(4 * cosd(30), "3.46") and rounds_to(2 * cosd(30), "1.73"), says="(a) $$(2i)^2 = -4$$ was forgotten; the power is $$100 - 100\\cos 2x$$ watts, mean 100 watts. (b) The sign is wrong; $$\\tfrac34\\sin x - \\tfrac14\\sin 3x$$. (c) A factor 2 was lost; the amplitude is 3.46 amperes.")
+    a(11, all(close(cosd(5 * d), 16 * cosd(d) ** 5 - 20 * cosd(d) ** 3 + 5 * cosd(d)) for d in (7, 50, 133)) and all(abs(16 * cosd(d) ** 5 - 20 * cosd(d) ** 3 + 5 * cosd(d)) < 1e-12 for d in (18, 54, 90, 126, 162)) and close(math.sqrt((5 + math.sqrt(5)) / 8), cosd(18)) and _all(((cosd(18), "0.95106"), (cosd(18) ** 2, "0.9045"), (cosd(54) ** 2, "0.3455"), (cosd(54), "0.5878"))), says="(a) See above. (b) cos 90° = 0, so $$16c^4 - 20c^2 + 5 = 0$$. (c) $$\\cos 18° = \\sqrt{\\tfrac{5 + \\sqrt5}{8}} = 0.95106$$; the others are cos 54°, cos 90°, cos 126° and cos 162°.")
+    spike = lambda n, d: 1 + 2 * sum(cosd(k * d) for k in range(1, n + 1))
+    a(12, all(close(spike(n, d), sind((n + 0.5) * d) / sind(d / 2)) for n in (1, 4, 10) for d in (13, 90, 171)) and spike(10, 0) == 21 and abs(spike(10, 360 / 21)) < 1e-12 and rounds_to(360 / 21, "17.1") and close(sum(spike(10, d) for d in range(360)) / 360, 1), says="(a) See above. (b) 2n + 1. (c) At $$\\tfrac{360°}{2n+1}$$; for n = 10 the spike reaches 17.1° to each side. (d) 1. (e) A shorter pulse needs a wider range of frequencies.")
+    a(13, all(_arrows(c1, n) == {n - 2 * k: G(F(math.comb(n, k), 2**n)) for k in range(n + 1)} for n in (4, 7, 10)) and _arrows(c1, 4)[0] == G(F(3, 8)) and 0 not in _arrows(c1, 7) and math.comb(10, 5) == 252 and rounds_to(252 / 1024, "0.246"), says="(a) See above. (b) 0 for odd n, $$\\tfrac{1}{2^n}\\tbinom{n}{n/2}$$ for even n. (c) 0.375 and 0.246. (d) 0.246; every bracket is a coin toss.")
+    # the paper
+    a("layers", _all(zip((_bessel(n, 1) for n in range(4)), ("0.765", "0.440", "0.115", "0.020"))) and _all(((1 - 1 / 4, "0.750"), (1 / 2 - 1 / 16, "0.438"), (1 / 8, "0.125"), (1 / 48, "0.021"))) and all(abs(p - _bessel(n, 1)) < 0.02 for n, p in enumerate((0.75, 0.4375, 0.125, 1 / 48))), says="| 0 | $$1 - \\tfrac{I^2}{4}$$ | 0.750 | 0.765 |")
+    j = ("-0.397", "-0.066", "0.364", "0.430", "0.281", "0.132")
+    tone = lambda k: 2 / 720 * sum(math.sin(math.radians(d / 2) + 4 * math.sin(math.radians(d / 2))) * math.sin(k * math.radians(d / 2)) for d in range(720))
+    a("folding", _all(zip((_bessel(n, 4) for n in range(6)), j)) and _all(zip((tone(k) for k in range(1, 5)), ("-0.761", "0.364", "0.083", "0.562"))), says="| 200 | −0.066 | +0.430 | 0.364 |")
+    a("beats", 2 * 440.5 - 440 == 441 and 900 - 600.5 == 299.5 and 2 * 600.5 - 900 == 301 and abs(sum(math.sin(math.radians(d) + 4 * math.sin(math.radians(d))) for d in range(360))) < 1e-9, says="They beat 1.5 times a second.")

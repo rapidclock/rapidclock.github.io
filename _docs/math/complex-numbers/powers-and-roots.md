@@ -8,7 +8,7 @@ prereqs:
   - /math/complex-numbers/eulers-formula/
   - /math/advanced-algebra/polynomials-in-depth/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/trigonometry-from-exponentials/
 ---
 
 ## The problem
