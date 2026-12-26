@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/trigonometry/mixed-practice/
 next:
-  - /math/
+  - /math/complex-numbers/
 ---
 
 The first paper lab rebuilt numbers, the second an argument, the third a fit, the fourth read plots, and the fifth rebuilt tables. This one looks for a wave. In the first paper the wave is hidden: a star seems to swing once a year by a third of an arc second, under a steady drift fourteen times as large and under errors of measurement nearly half as large as the swing itself. In the second paper the waves are put there on purpose: 256 pairs of a sine and a cosine, to tell a model where in a sentence a word stands.

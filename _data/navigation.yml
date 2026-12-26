@@ -1028,6 +1028,11 @@
       url: /math/trigonometry/mixed-practice/
     - title: "Paper Lab: Bessel and Vaswani"
       url: /math/trigonometry/paper-lab/
+  - title: "7 Complex Numbers"
+    url: /math/complex-numbers/
+    children:
+    - title: Why i Had to Be Invented
+      url: /math/complex-numbers/why-i-had-to-be-invented/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'

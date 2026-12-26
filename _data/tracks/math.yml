@@ -10,6 +10,7 @@ columns:
   - { id: exponentials-and-logarithms, title: "4 Exponentials and Logarithms" }
   - { id: advanced-algebra, title: "5 Advanced Algebra" }
   - { id: trigonometry, title: "6 Trigonometry" }
+  - { id: complex-numbers, title: "7 Complex Numbers" }
 routes:
   - id: all
     title: "Stage by stage"
