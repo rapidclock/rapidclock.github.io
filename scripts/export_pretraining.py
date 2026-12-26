@@ -1,4 +1,4 @@
-"""Export the GPT lesson's model and check the numbers printed in both labs."""
+"""Export the GPT lesson's model and check the numbers printed in the pre-training labs."""
 import re
 import subprocess
 import sys
@@ -58,9 +58,26 @@ def check_tables() -> None:
         compare(f"Lab 2 format test seed {seed}", row, printed)
 
 
+def check_packed_run() -> None:
+    """Run the packing and restart assertions, then verify the lesson's diagnosis."""
+    lesson = (ROOT / "_docs/ai/llms/model-pre-training.md").read_text().split("## Lab 3:")[1]
+    output = subprocess.check_output([sys.executable, str(target.with_name("packed_pretrain.py"))], text=True)
+    pattern = r"^step +(\d+) +targets +(\d+) +validation ([0-9.]+) +weather ([0-9.]+)$"
+    expected = np.array(re.findall(pattern, lesson, re.M), dtype=float)
+    actual = np.array(re.findall(pattern, output, re.M), dtype=float)
+    if expected.shape != (4, 4):
+        sys.exit("Expected four rows of packed training results in Lab 3.")
+    np.testing.assert_array_equal(actual[:, :2], expected[:, :2])
+    # Allow for variation across CPU kernels and PyTorch versions.
+    np.testing.assert_allclose(actual[:, 2:], expected[:, 2:], atol=0.03, rtol=0)
+    if not actual[-1, 2] < np.log(4) < actual[-1, 3]:
+        sys.exit("Revisit Lab 3's comparison with a uniform weather guess.")
+
+
 if "--check" in sys.argv:
     if target.read_text() != source:
         sys.exit("Run python3 scripts/export_pretraining.py to refresh the lab model.")
     check_tables()
+    check_packed_run()
 else:
     target.write_text(source)

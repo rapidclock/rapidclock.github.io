@@ -46,7 +46,7 @@ Is it finished? Is this all that a model of this size can do, and you need a big
 
 A loss of 0.542 means nothing until you know what the numbers near it stand for.
 
-**The top.** A model that knows nothing gives every token the same chance and scores the logarithm of the vocabulary, as in [Stage 3](/ai/capstone/the-model/). Here that is ln(409) = 6.01.
+**A reference point.** A uniform guess gives every token the same chance and scores the logarithm of the vocabulary, as in [Stage 3](/ai/capstone/the-model/). Here that is ln(409) = 6.01.
 
 **The bottom** can be worked out for the rehearsal stories, because we wrote the grammar that makes them. A story is fixed by eight choices: 6 names, 6 animals, 6 things, 4 colours, 4 places, 3 openings, 2 middles, 2 endings. A model that knew the grammar perfectly would still have to guess those choices, and nothing else. In [nats](/ai/math/entropy-and-cross-entropy/) that is ln 6 + ln 6 + ln 6 + ln 4 + ln 4 + ln 12 = 10.6, a little less because a third of the stories never mention the place: 10.2. A story is 38.2 tokens on average, so **the best possible loss is 0.27 per token**.
 
@@ -202,9 +202,9 @@ The 750 steps between the first two samples took the loss down by 0.85, and anyb
 
 A long run on a laptop will be interrupted. The lid closes, the battery ends, you need the machine. Three things make that harmless.
 
-**Everything is saved.** A save point holds the weights, the optimiser's running averages, the step number and the log. Restoring the weights alone would continue with an optimiser that has forgotten how large recent gradients were.
+**Save the state needed for this loop.** A save point holds the weights, the optimiser's running averages, the step number and the log. Restoring the weights alone would continue with an optimiser that has forgotten how large recent gradients were.
 
-**The file is written under another name and then renamed.** Renaming is one indivisible act for the operating system. A crash during saving leaves the previous save point intact, never half a file.
+**The file is written under another name and then renamed.** On a local filesystem with atomic replacement, a process crash while writing the temporary file leaves the previous save point intact. Keep a second generation for storage failures. Resume with the same data, tokenizer, batch layout and planned schedule. Changing the total step count changes the learning rate even at the same step.
 
 **The batch is a function of the step.** Batch number 2,417 is drawn from a random generator seeded with `(0, 2417)`, whenever it is asked for. A continued run therefore sees exactly the batches it would have seen.
 
@@ -245,11 +245,13 @@ The numbers of our run: 69.9 million training tokens, 5,364,992 weights, 4,000 s
 
 **It was interrupted.** At step 2,750 our machine was stopped, without warning, in the middle of the evening. Half an hour later the same command printed `continuing from step 2750` and went on. Step 6 was not a drill.
 
-**The two loss columns agree.** The training loss is the average over the last 250 steps and the held-out loss is taken at the end of them, so the first row compares a model that was still at 8.3 with one at 3.0. From step 1,000 the two columns differ by 0.06 at most, and at the end by 0.008. A model that learned its training text by heart would do better on that text than on stories it never saw. This one cannot have. Its 32.8 million tokens were drawn at random from 69.9 million, so about 63% of the text was never shown, 29% once and 8% more than once. That is also why the model has no [dropout](/ai/neural-networks/training-in-practice/). Dropout protects against memorising, and here there is nothing to memorise from.
+**The two loss columns agree.** The training loss is the average over the last 250 steps and the held-out loss is taken at the end of them, so the first row compares a model that was still at 8.3 with one at 3.0. From step 1,000 the two columns differ by 0.06 at most, and at the end by 0.008. That small gap is evidence about average performance. It cannot rule out memorising a particular story. The run drew 32.8 million positions from 69.9 million using random windows. For a position well away from the ends, the expected count is about 0.47. A Poisson approximation puts about 63% of positions at zero appearances, 29% at one and 8% at two or more. Neighbouring positions travel together, and repeated passages can appear at different positions. This run omitted [dropout](/ai/neural-networks/training-in-practice/). To test that choice, repeat with dropout at the same budget and compare fresh stories as well as repeated ones.
 
-**It had not finished.** The last 250 steps still lowered the held-out loss by 0.009, at a tenth of the full rate. A longer schedule would buy more. We did not run one.
+**Check for copying separately.** Insert a few invented, harmless sentences with random endings into a rehearsal copy at different repeat counts. Keep matched sentences out. Give the model each opening and measure the loss on the ending and how often it completes it exactly. Compare against the held-out controls. A jump with repetition deserves investigation even if the overall curve hardly moves. A clean result on invented strings cannot guarantee privacy for other text.
 
-**What 1.71 means.** On average the model gives the right next token a chance of 1 in 5.5, since e to the power of 1.71 is 5.5. A token of this vocabulary is 3.96 letters long on held-out stories, so the loss is 0.43 for each letter, or 0.62 [bits](/ai/math/entropy-and-cross-entropy/). Use the number for each letter whenever two models have different tokenizers: a model with longer tokens has a harder guess at every step and fewer steps to make.
+**It had not finished.** The last 250 steps still lowered the held-out loss by 0.009, at a tenth of the full rate. A longer schedule might buy more. We did not run one.
+
+**What 1.71 means.** The geometric mean probability of the right next token is about 1 in 5.5, since e to the power of 1.71 is 5.5. A token of this vocabulary is 3.96 letters long on held-out stories, so the loss is 0.43 for each letter, or 0.62 [bits](/ai/math/entropy-and-cross-entropy/). Use the number for each letter whenever two models have different tokenizers: a model with longer tokens has a harder guess at every step and fewer steps to make.
 
 For scale, from counting alone: a table of how common each token is scores 5.84 on this corpus, and a table of which token follows which scores 3.45. The model passed the second before step 250.
 
@@ -438,6 +440,8 @@ def find_rate(model: TinyLLM, data: np.ndarray, batch: int, half: bool, steps: i
 ```
 
 ### Build 7: Rehearse, and pull the plug
+
+This rehearsal tests recovery. Its tokenizer sees all 3,000 generated stories, including the 200 withheld from weight updates. Treat the printed loss as a check on the loop. For a clean estimate on new text, split and remove overlaps first, train the tokenizer on the training side alone and freeze it. Expect the vocabulary and reference losses to change.
 
 ```python
 def rehearse(steps: int = 400) -> None:

@@ -2,7 +2,9 @@
 title: "Advanced Pre-training Techniques"
 description: "Spend a fixed compute budget, change what a model reads halfway through and measure what it forgets. Then design a controlled test of a frontier training recipe."
 level: Advanced
-time: 49 min
+time: 68 min
+requires:
+  python: [numpy]
 as_of: 2026-12
 prereqs:
   - /ai/llms/model-pre-training/
@@ -57,6 +59,22 @@ A **data mixture** allocates those draws. A **curriculum** also says when they o
 - **Selection.** Train small copies with one source swapped out at a time. Give the replacement the same token budget. Check what the quality filter discarded, especially short documents and less common languages.
 - **Synthetic data.** For a ledger, sample transactions, compute the balance independently and reject generated explanations with inconsistent totals. Split by underlying ledger before generating variants. A thousand phrasings of one problem still make one family of problems. Keep real reports for evaluation and count generation cost.
 
+#### Let a small experiment choose the mix
+
+An archive of exchange rates costs 4 nats per token. Instructions for reading a statement cost 2. Which source needs more work? Imagine that a reference model trained on a reasonable mix costs 3.9 and 1.2 on those same sources. The gaps are 0.1 and 0.8. Tomorrow's exchange rate may simply be hard to guess, while the instructions have room for improvement.
+
+[DoReMi](https://arxiv.org/abs/2305.10429) uses a small trial model and a reference model to estimate this sort of excess loss. It shifts emphasis towards domains with larger gaps as the trial model learns, then uses averaged domain weights for a larger run. To test a proposed mixture, keep an untouched evaluation set per domain. Compare to the original mix and to a simple hand adjustment. Include the cost of finding the weights. A weak reference on a minority language can make the gap look small even when both models fail its readers.
+
+#### Change the task by moving the words
+
+An editor often knows what comes *after* the missing code. Split `total = price * count` into prefix `"total = "`, missing text `"price"` and suffix `" * count"`. Write a training example in this order, with dedicated marker tokens.
+
+```text
+<prefix>total = <suffix> * count<middle>price<end>
+```
+
+By the time the causal decoder predicts `price`, it has seen both neighbours. This is [fill-in-the-middle training](https://arxiv.org/abs/2207.14255). At inference, supply everything through the middle marker. Split by repository before making variants, check that truncation keeps the answer and use the same marker IDs at serving time. Compare ordinary completion and infilling at a fixed budget including the markers. Measure whether completed code passes tests as well as whether it matches the author's spelling.
+
 ### Step 3: Change course without starting over
 
 **Continued pre-training** starts from an existing checkpoint and keeps doing the prediction exercise on a new stream. The new stream might cover a profession, a language or a more recent period. **Midtraining** often means a planned stage between broad pre-training and the final task training. It can include worked solutions and instructions. Check which tokens receive loss before drawing conclusions from a stage's name.
@@ -90,6 +108,18 @@ The lab uses plain Adam. To see what the W adds, suppose a weight is 2, the rate
 A **warmup, stable, decay** schedule starts with small steps, climbs to a working rate, holds it, then reduces it to settle the weights. A stable stretch gives you somewhere to branch. Save a checkpoint there and try several short decays from the same point. If you change the data and the rate together, run all four combinations of old and new data with old and new rates. Otherwise you cannot say which change helped.
 
 When loss spikes, record the batch IDs, gradient norm before clipping, learning rate and any non-finite values. Replay from the last good checkpoint with the same batch. If higher precision fixes it, inspect the numerical range. If it follows one *shard*, a chunk of the dataset stored separately, inspect its lengths, repeated tokens and masks. **Gradient clipping** rescales an excessively long gradient vector before the update. It cannot repair an invalid target.
+
+#### Tune a recipe without spending the whole budget
+
+Suppose one step uses 8,192 targets. With 8,192,000 targets you get 1,000 updates. Doubling the batch leaves 500. Doubling the learning rate would preserve the total distance in a toy world where every update points the same way. Real gradients change as you move. Adam's averages also span twice as many tokens at the same decay settings. Above some batch size more examples barely improve the direction, and losing updates hurts.
+
+Run a short pilot. Try the original batch and twice that batch. For each, bracket the candidate peak rate with half and twice its value, using identical initial weights and the same ordered documents. Set warmup and evaluation points in tokens. Plot validation loss against both targets and seconds. Reject unstable candidates, repeat close ones and extend the best two before committing. If the highest rate wins and is stable, you have only found the edge of your search. [The capstone rate finder](/ai/capstone/pre-training/#step-3-find-the-rate-before-the-long-run) offers a cheaper way to narrow it first.
+
+#### What changes with Muon?
+
+Imagine two input features that almost always move together. A layer's gradient matrix may push very hard along their common direction and very little along their difference. Adam adapts each entry separately. **Muon** takes a momentum matrix, a smoothed record of recent gradients, and approximately orthogonalises it. Think of a matrix as stretching different perpendicular directions by different amounts. This operation aims to make the stretches more alike. A diagonal update with entries 10 and 1 would approach entries 1 and 1 under exact orthogonalisation, before an overall scale is applied.
+
+Practical versions use a few rounds of matrix multiplication called Newton–Schulz iterations. They approximate this transformation on the update. The weights themselves remain free to learn unequal stretches. Typically hidden weight matrices use Muon while embeddings, output weights and one-dimensional parameters use a separate optimiser such as AdamW. [The Moonlight experiments](https://arxiv.org/abs/2502.16982) highlight weight decay and the scale of the update per parameter. Copying AdamW's rate can spoil the comparison. Tune both under equal pilot budgets, log the size of each layer's update relative to its weights, and time the extra matrix operations and communication when a matrix is split between workers.
 
 ### Step 6: Do one update on two machines
 
@@ -177,6 +207,34 @@ Each worker is busy three quarters of the time. With one batch each would be bus
 
 **Check your count.** You have eight devices. Four cooperate to evaluate one copy of the model, leaving two independent data replicas. Each replica processes two sequences of 2,048 tokens four times before the update. That gives `2 × 2 × 2,048 × 4 = 32,768` positions before masking. Count the distinct examples, even when many machines touch each one.
 
+#### Reproduce a single-worker update across replicas
+
+A **collective** is an operation all participating workers call together. An all-reduce can sum a number or a whole gradient across workers and give everyone the result. In sharded training, a reduce-scatter can instead give each worker just its part of the sum. An all-gather collects the parts so everybody can use the whole layer.
+
+Here is a subtlety in [PyTorch distributed data parallel training](https://docs.pytorch.org/docs/stable/generated/torch.nn.parallel.DistributedDataParallel.html). Suppose the framework **averages** gradients across two replicas. One scores 90 targets and the other 10. We want the gradient of the combined loss sum divided by 100. If each worker divides its sum by 100, the framework halves the answer again. Multiply each local sum by `2 / 100` before backpropagation. If the framework sums instead, use `1 / 100`.
+
+1. Count valid targets over the entire accumulation window. Sum those counts across the data replicas. If the global count is zero, all replicas skip together.
+2. Clear gradients once. For each micro-batch use its loss sum times the factor above. With PyTorch's `no_sync()`, put both forward and backward inside the context for all but the last micro-batch. Every worker must reach the same synchronisation calls. A worker with zero targets can contribute a differentiable zero using a summed loss.
+3. After synchronisation, undo any numerical loss scaling, check for non-finite gradients, clip the global norm and step once. For sharded weights use the framework's sharded norm routine. Each worker sees only part of the length.
+4. Compare the gradient and next weights with one worker reading the union of the examples, with dropout disabled. Use unequal lengths and inspect gradients before clipping. Adam's first step can conceal a constant scaling error.
+
+If a job hangs at an epoch boundary, compare the last batch IDs, counts and collective calls for each worker. A replica that discarded its last short batch can leave its peers waiting forever. If the job runs but learns slowly, check for the opposite mistake. Each worker may be reading the same files in the same order. Record a few document IDs per worker and verify the intended overlap.
+
+#### Find the bottleneck before adding machines
+
+Time a stretch after startup, synchronising the accelerator at the boundaries so you measure completed work. Suppose four devices process 32,768 positions in 0.4 seconds. That is 81,920 positions per second. If only 24,576 count towards the objective, you buy **61,440 targets per second**. A new packing scheme can raise the second number even if the first falls. Include evaluation and checkpoint time in a second, end-to-end measurement.
+
+For a dense billion-parameter model, the short-context estimate gives `6 × 10⁹ × 81,920 ≈ 492 trillion` useful model operations per second if all those positions require the dense layers. Against four devices rated at 250 trillion each in the chosen format, that is about 49% **model FLOPs utilisation** under this estimate. Count attention for longer contexts. Exclude extra work done just to reconstruct activations from the useful operation count. Check whether the advertised peak assumes sparsity your model actually uses.
+
+| Observation in a timing trace | One controlled change | What a speedup suggests |
+| --- | --- | --- |
+| Gaps before each forward pass | Reuse a prepared batch already on the device | Inspect reading, decompression, tokenisation and transfer separately |
+| Long wait for gradient exchange | Compare one device with several at the same local batch | Inspect network traffic, overlap with backward work and the slowest worker |
+| Peak memory grows rapidly with context | Try [tiled attention](/ai/frontier/modern-transformer-stack/#step-8-making-attention-fit-in-memory) on the same lengths | Storing attention scores was expensive |
+| Only some workers finish late | Log lengths and expert assignments by worker | Balance work by cost, including long sequences and popular experts |
+
+A faster diagnostic run on cached examples is useful for timing only. Restore the real data path before reporting training quality.
+
 ### Step 7: Find out how far the clue can move
 
 In `river bank erodes`, the clue is next to `bank`. In `river tue bank erodes`, a field comes between them. Both fit in the same tiny window. Would you trust a model trained on the first format to handle the second? [Lab 2](#change-the-exam-without-changing-the-words) tests exactly this move while holding the vocabulary, token count and answer position fixed.
@@ -214,6 +272,22 @@ Suppose two gradient values are 6 and 0.03. The four-bit E2M1 format uses one si
 That is a simplified calculation. NVIDIA's Nemotron 3 Super report describes block scales and randomised rounding of gradients. It also lists exceptions. Attention projections and the final 15% of the network used **BF16**, a 16-bit floating-point format with the same number of exponent bits as standard 32-bit floats. It covers a similar range of magnitudes with fewer significant digits.
 
 Before switching a run, replay the same batches from one checkpoint in both formats. Compare the fraction of zero gradients by layer, the loss on each source and the time to reach the same quality. For a [mixture of experts](/ai/frontier/mixture-of-experts/), inspect each expert too. A rarely used expert can disappear in a network-wide average.
+
+#### Choose which parts of a modern model to try
+
+Start with a dense decoder that fits and learns. Trace the input of one block through [the capstone model](/ai/capstone/the-model/). It rescales each incoming vector by its typical magnitude (RMSNorm), rotates query and key components to represent position (RoPE), and lets one branch of the feed-forward network gate another (SwiGLU). The residual path adds each correction to the running vector. Normalising before a branch leaves a direct route for gradients through the addition. If deeper runs become unstable, plot vector sizes by depth and the ratio of each correction to its input. Check the initialisation of the matrices that write back into the residual path.
+
+Choose the next experiment by the constraint.
+
+- **Too much state during generation.** Grouped-query attention shares keys and values across several query heads. Eight query heads with two key/value heads need a quarter of the stored key and value vectors of eight independent heads of the same width. All eight queries still need answers. Check training loss and generation memory separately.
+- **More capacity for a fixed amount of arithmetic.** Replace one feed-forward layer with eight [experts](/ai/frontier/mixture-of-experts/). A learned router scores them and sends each token to two. If each expert has a million weights, eight million must be stored but only two million expert weights are used per token. Add the common layers and routing cost when estimating compute. With 1,024 tokens, balanced traffic means 256 assignments per expert. If one gets 700 and can handle only 320, find out whether the implementation drops assignments, reroutes them or waits. Track the largest load, dropped fraction, routing by language and time spent exchanging tokens. An auxiliary balancing loss can spread traffic, but too much pressure can fight useful specialisation.
+- **Long documents dominate cost.** A sliding window limits each query to nearby keys. Occasional full-attention layers let distant passages interact directly. A [hybrid with recurrent layers](/ai/frontier/beyond-the-transformer/) instead compresses history into a running state between attention layers. Test exact copying, combining distant facts and short-context quality. A compressed summary can retain the topic and lose an account number.
+
+#### Get to four bits in stages
+
+First reproduce a short full-precision run. In mixed precision, matrix products can use fewer bits while reductions such as sums of squares, optimiser statistics and sensitive loss calculations retain more. **FP16** can lose very small gradients. Multiplying the loss by a large factor before backpropagation lifts the gradients into range. Divide them back down before clipping. A dynamic scaler can skip an overflowing update and reduce the factor. Track skipped updates separately from tokens read and advance an update-based schedule only when the optimiser steps. BF16's wider range often avoids the need for scaling.
+
+For **FP8**, a scale maps a tensor or block into the representable range. A single unusually large value can force small neighbours to round away. A scale based on previous batches can also lag behind a sudden change. Monitor the largest magnitude, the fraction hitting the format limit and the fraction rounded to zero. Repeat the same short trial before considering four bits. Speed depends on hardware support and time spent converting formats. Keep a higher-precision evaluation path to check whether apparent gains come from a changed measurement.
 
 ## What people get wrong
 
@@ -515,6 +589,53 @@ Before you start, write down the following on one page.
 - A fresh final exam if you already used the supplied test. For example, reserve an entire new sentence pattern when you extend the data.
 
 A good result can be a failed idea. Someone reading your page should be able to rerun it, find the same failure and explain which comparison ruled the idea out.
+
+## Workshop: Would you start the full run?
+
+A team has permission to train on public river surveys and financial reports. It wants document completion in both domains. You have 12 hours on four devices, including evaluation and recovery. The proposed dense model has 100 million parameters. You have 100 million distinct finance tokens and ample surveys. Reserve a quarter of the draws for finance. Work out your plan before reading the answer.
+
+### Write the run card
+
+Use the following pilot measurements. Treat them as an exercise. Real numbers must come from your own loader and machines.
+
+| Quantity | Pilot result |
+| --- | --- |
+| Global batch | 32,768 positions per update, seven eighths scored |
+| Throughput during training | 50,000 positions per second across all devices |
+| Planned evaluation and saving | 1 hour in total |
+| Allowance for interruptions | 1 hour |
+| Required validation losses | River at most 0.80, finance at most 0.65 |
+| Baseline after 20,000 updates | River 0.72, finance 0.73 |
+| Branch A after another 5,000 updates | River 0.83, finance 0.54 |
+| Branch B after another 5,000 updates | River 0.77, finance 0.64 |
+
+How many complete updates can one uninterrupted training trajectory afford? How often will it see the finance text if the mixture is maintained by **processed positions**, assuming no padding and equal masking rates? Which branch deserves another trial? Can you promise a two-billion-position run?
+
+<details class="check">
+<summary>Check your arithmetic and decision</summary>
+<p>Ten training hours buy 1.8 billion positions. Round down to 54,931 updates of 32,768 positions, each scoring 28,672 targets. That is about 1.575 billion targets and 450 million finance positions, or 4.5 passes on average. Two billion positions would take 11.11 training hours alone. Budget for both 5,000-update branches if you run both. Starting from one shared 20,000-update checkpoint, that spends 30,000 updates and leaves 24,931, even though each candidate is only 25,000 updates old.</p>
+<p>A has the better equal-weight average, 0.685 against 0.705. Only B meets both limits. Its finance margin is just 0.01. Repeat that comparison before committing the balance. If the requirement applies to every seed, one passing seed cannot settle it.</p>
+</details>
+
+### Make the result defensible
+
+Freeze a list of held-out document families and an evaluation script. Compare candidates on the same documents. For a simple uncertainty check, draw as many families as you have, with replacement, and reuse that draw for both candidates. Sum losses and counts within each draw, divide to get each token mean and subtract. Repeat 1,000 times and sort the differences. The middle 95% gives a rough **paired bootstrap interval**. If it spans zero, resist claiming a clear winner. To check a hard threshold, also look at the interval for the absolute loss. This measures sensitivity to the evaluation sample. Repeat training with separate seeds to measure a different uncertainty.
+
+Save a small manifest alongside the checkpoint. Include the code revision, package and accelerator versions, model dimensions, tokenizer files and special IDs, source permissions and hashes, split and sampling rules, seeds, precision exceptions, batch layout, schedule and counts of processed and scored tokens. Keep a record of discarded data and the reason. For a streaming loader save the shard, offset, shuffle buffer and random state per worker, or enough information to reconstruct them. Prefetched examples may have been read without contributing a gradient.
+
+### Rehearse the failure
+
+At update 24,000 the loss jumps. The training log says the norm is exactly 1.0. You clip at 1.0. What evidence is missing?
+
+- **Before restarting**, preserve the suspect batch IDs, source counts, lengths, rate, pre-clip norm and the last finite checkpoint. A clipped length of 1 could have started at 1.01 or 10,000. If values are non-finite, stop the update on all workers. Check inputs and the first layer where values stop being finite.
+- **Replay the same step**, first unchanged and then in higher precision. Try the preceding healthy batch from the same weights. A failure tied to one batch suggests a data or masking issue. A failure across batches after a rate change suggests an optimisation issue. A failure on just one device warrants checking that worker's inputs and hardware logs. Record the evidence before excluding data.
+- **Practise recovery** by stopping during a save. On shared storage, write a new generation of shards, verify every part and publish a completion record last. Retain the last complete generation. Resume at an update boundary and compare the next IDs, rate, loss and update with an uninterrupted run. [The CPU workshop](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch) lets you remove pieces of this state one by one.
+
+### Hand over the model
+
+Export the selected weights, architecture and tokenizer together. Load them in a clean process. Compare the token IDs and next-token scores for several fixed prefixes with the training program, including non-ASCII text and an end marker. Fix sampling settings for example completions. Give the next team a record of source coverage, overlap checks, known copying risks, failure cases, costs and the frozen test results. State whether you tested raw completion or applied identical [post-training](/ai/llms/base-model-to-assistant/) to each candidate. A fluent sample alone cannot answer either evaluation question.
+
+For your own final project, repeat this process with [the story model](/ai/capstone/pre-training/). Submit a budget prediction and its measured error, a baseline and one controlled change, an interrupted run, one failure you can reproduce and a recommendation supported by per-group results. Ask another person to reproduce one update from the manifest. If they need to guess a setting, add it.
 
 ## Where it shows up
 

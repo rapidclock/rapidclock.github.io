@@ -2,7 +2,9 @@
 title: "Model Pre-training"
 description: "Train on three weather reports and keep a fourth secret. Trace one prediction all the way into the weights, then find the step where more training starts to hurt."
 level: Intermediate
-time: 34 min
+time: 52 min
+requires:
+  python: [numpy, torch]
 prereqs:
   - /ai/llms/training-data/
   - /ai/math/entropy-and-cross-entropy/
@@ -31,6 +33,17 @@ Tomorrow it sends `snow stops`. Before you open the message, how much of it coul
 Here is the puzzle. As you train on the three messages, the model gets *better* at predicting tomorrow's message even as it gets *worse* at guessing the word after `snow`. Then, quite suddenly on the graph, the improvement runs out. We can account for every bit of that curve. Then you will train a small transformer and use the same trick to trace a rise in loss to a single column of its input.
 
 ## Building the idea
+
+### First time training anything?
+
+Start with a pencil. Cover the second word of each message and tally the endings after `rain`. Those two marks are a tiny model of the world. **Training** changes the numbers in a model using examples. **Inference** uses the numbers you have now to make a prediction. A prompt changes what the model sees. An ordinary prediction leaves the numbers alone.
+
+Here is how to use this lesson if you have never worked with a neural network.
+
+1. **Read through Step 4 and try the weather graph.** A token is a piece of text with a number assigned to it. A weight is a number the model can change. Loss is a bill for its guesses. Keep those three things separate. If fractions like 1/5 are unfamiliar as chances, try [Probability](/ai/math/probability/).
+2. **Return to Step 5 with a calculator.** A gradient tells us how the bill would change if we nudged each weight upwards. The learning rate controls how far we move in the opposite direction. [Gradient Descent](/ai/math/gradient-descent/) lets you try the move on one number. Then build the table below. It needs no machine learning library.
+3. **Follow the words through a network.** Work through [tokenization](/ai/transformers/tokenization/), [vectors](/ai/math/vectors/), [attention](/ai/transformers/attention/) and [the GPT build](/ai/transformers/build-a-gpt/) as you need them. In Lab 1 run the supplied model first. You are ready to change it when you can point to the input, the answer and the weights that changed.
+4. **Take responsibility for a run.** In [Advanced Pre-training](/ai/llms/advanced-pre-training/) choose a budget and test whether learning a new skill damages an old one. Then [audit a packed batch](#lab-3-can-you-trust-a-packed-batch) here and take the same tests to [the story project](/ai/capstone/pre-training/).
 
 ### Step 1: Make the text ask the questions
 
@@ -122,7 +135,23 @@ Three bookkeeping decisions matter even on a laptop.
 
 1. **Pack the examples.** Fit several short documents into one window to waste fewer positions on padding. An end token marks a boundary. For strict isolation also block attention across it and omit the prediction from the last token of one document to the first of the next. Our pairs do both by construction.
 2. **Count the right tokens.** Exclude padding and any deliberately hidden targets from the loss. If two small batches have 90 and 10 valid targets, add their loss sums and divide by 100. Averaging the two means gives each token in the short batch nine times the influence.
-3. **Keep the experiment recoverable.** Save a **checkpoint** with the weights, optimiser history, learning-rate schedule, random generator states and next data position. Record the tokenizer and data versions. Resume a short run and check the next batch IDs and loss against an uninterrupted run. A weights file alone is enough to make predictions.
+3. **Keep the experiment recoverable.** Save a **checkpoint** with the weights, optimiser history, learning-rate schedule, random generator states and next data position. Record the tokenizer and data versions. Resume a short run and check the next batch IDs and loss against an uninterrupted run. For inference you can leave out the optimiser, but you still need the matching architecture and tokenizer.
+
+### Step 8: Follow a number back into the network
+
+Imagine that the network describes the words so far with just two numbers, `[2, −1]`. Call this its **hidden state**. To score `falls`, multiply each number by its own weight and add. With weights `[0.3, 0.1]` the score is `2 × 0.3 − 1 × 0.1 = 0.5`. Each possible answer gets its own pair of weights. These raw scores are **logits**.
+
+Suppose the other scores make the probability of the correct answer `falls` equal to 0.2. Step 5 says its loss slope is −0.8 for this one prediction. What if we increase the first weight by 0.01? The score rises by 0.02 because the first input is 2. The loss should fall by roughly 0.016. The first weight has gradient `−0.8 × 2 = −1.6`. The second has gradient `−0.8 × (−1) = +0.8`. Even for the right word, one weight should go *down*.
+
+Now hold the weights fixed and ask what changing the first **input** would do. This score contributes `−0.8 × 0.3 = −0.24` to its gradient. Add the contributions from the other answers too. That gives the preceding layer a training signal. Repeating this calculation backwards through the layers is [backpropagation](/ai/neural-networks/backpropagation/). A word near the beginning can get credit for helping several later predictions. Those contributions add up before we take a step.
+
+**Why start with small random weights?** Two identical hidden units with identical connections get identical signals and keep doing the same work. Random differences let them specialise. Large initial scores can make the model very confident about nonsense. Compare a fresh model with a uniform guess on a few batches. A random model can cost more than `ln(vocabulary size)`. That number is a reference, not a ceiling.
+
+### Step 9: Decide what counts as progress
+
+Suppose you have 100 reports, group 10 per update and read every report once without replacement. That is 10 optimiser steps, 100 examples and, for two targets per report, 200 scored tokens. With random draws **with replacement**, the same counters can include repeated examples and leave others untouched. Log all three counts. A bigger batch gives a steadier estimate of the direction but fewer chances to correct course for the same amount of text.
+
+Set aside whole families of related reports before fitting anything, including a learned tokenizer. Use **training** to move the weights, **validation** to choose the step or recipe, and an untouched **test** to measure the chosen recipe once. Our secret message becomes validation as soon as we use it to pick a step. We have no independent estimate of future performance from four messages. If the product predicts tomorrow's weather, reserve later dates. A random split can put a correction of tomorrow's report into yesterday's training set.
 
 ## What people get wrong
 
@@ -416,6 +445,83 @@ Cover the mean column. From step 30 to step 60 four predictions improve. The day
 Why the day? At the instant it must guess Monday the model sees only `north`. Every training report from north says Wednesday or Thursday. A good fit to the training data gives each about half the probability and leaves little for Monday. You can check this explanation by measuring the *training* day loss. After 60 updates on all eight river reports it is about 0.765, close to the two-choice floor of 0.693.
 
 **Make a decision.** If the job is to complete the whole report on this validation distribution, keep step 30 of the four shown. If the caller supplies everything through `bank` and wants a verb, step 60 wins. If the station already knows the date, another option is to supply it as input and leave the date prediction out of the training loss. The date can still inform later predictions. That is the difference between hiding an answer from the loss and hiding a word from attention.
+
+## Lab 3: Can you trust a packed batch?
+
+A team wants to save time by putting two reports in one window. They promise that each report will train the model exactly as it did on its own. What evidence would convince you? A falling loss is easy to get by breaking that promise.
+
+This is an independent workshop. You can do it before Lab 2 if you prefer. Save <a href="/assets/labs/packed_pretrain.py" download>packed_pretrain.py</a> in a new directory. It contains a complete one-block decoder, data and training loop. Use Python 3.10 or later with a compatible [PyTorch installation](/ai/images/pytorch/). The script runs on the CPU.
+
+```bash
+python3 -m pip install "torch>=2.6"
+python3 packed_pretrain.py
+```
+
+### Predict the first check by hand
+
+Use one token per UTF-8 byte. This handles unfamiliar spellings without learning a vocabulary. It also spends two positions on `é` and just one on `A`. Reserve 256 for start and 257 for end, outside the byte range 0 to 255. Write `S` and `E` for them. In the two documents `A` and `café`, the bytes of `é` are 195 and 169.
+
+```text
+column      0   1   2   3   4   5   6   7   8   9
+input       S   A   E   S   c   a   f 195 169   E
+position    0   1   2   0   1   2   3   4   5   6
+target      A   E   -   c   a   f 195 169   E   -
+can read    0 0…1 0…2   3 3…4 3…5 3…6 3…7 3…8 3…9
+```
+
+Trace column 3. Starting the second report at position zero gives it the same learned position vector as when it stands alone. Its attention row allows only column 3. It owes the loss a prediction of `c`. At column 2 the dash means we skip a prediction. We **do** teach the model to end at column 1. These are three independent decisions about positions, attention and loss.
+
+Open `pack`. Comparing every document number with every other one makes a square of true and false values. Keeping the lower triangle removes the future. In `Decoder.forward`, forbidden scores become negative infinity before softmax so their probabilities vanish. Each token can still read itself. An entirely forbidden row can produce undefined probabilities even if its target is ignored. Check this when adding padding.
+
+### Follow one update
+
+1. In `update`, draw four reports with replacement. Form two packs. The largest allowed document uses 30 bytes plus two markers, so two fit within 64 positions. The program rejects longer lines. For longer work, choose where to split and whether to carry context across the cut. If you repeat a prefix for context, mask its repeated targets to avoid paying twice.
+2. In `Decoder`, add token and position vectors. Each row has 32 numbers. A query asks which earlier rows to use, keys determine the match and values supply the information. Dividing by √32 keeps longer dot products from making softmax too sharp. The two additions back into `x` let the block preserve information while adding corrections. The final layer produces 258 scores per row.
+3. In `gradients`, clear old gradients once. Each pack contributes its loss **sum** divided by the total target count across both. In the hand example the separate documents contribute 2 and 6 targets. Taking half of each document's mean would make each target in `A` count three times as much as one in `café`.
+4. Clip the combined gradient, then let [AdamW](/ai/llms/advanced-pre-training/#step-5-decide-how-hard-to-push) update the weights once. If the gradient vector were `[3, 4]`, its length would be 5. Clipping to length 1 gives `[0.6, 0.8]`. Clipping the pieces separately could change the direction. AdamW then applies its own scaling, so the bound is on the gradient.
+5. In `evaluate`, switch to evaluation mode and disable gradient recording. The first controls layers such as dropout, the second saves memory. Divide the total bill by the total targets again. Leave the optimiser alone.
+
+### Read the evidence
+
+The default corpus pairs four stations with four weather conditions. Hold out one condition per station. Here is a CPU run with seed 0. Expect small numerical differences across installations.
+
+```text
+Pack matches separate documents: 10 positions, 8 targets, all gradients agree
+step   0  targets     0  validation 5.730  weather 5.916
+step  10  targets   827  validation 4.179  weather 4.984
+step  50  targets  4106  validation 0.919  weather 2.604
+step 100  targets  8248  validation 0.302  weather 2.312
+Restart matches: next batch, target count and final weights
+```
+
+The first line checks the labels against a hand-written answer, compares every logit with independent runs and compares every parameter gradient. The last line comes from serialising a snapshot in memory at step 50, finishing normally and rebuilding from that snapshot. Restoring the random generator *after* constructing the replacement network matters because initialisation also draws random numbers. Here we demand exact equality on one CPU setup. A different device or order of parallel additions can introduce rounding differences.
+
+There are only twelve training reports. At step 100 we have drawn 400 reports. Predicting the common string ` reports ` can make the average look good. The weather column scores just the first weather byte after the space. All four conditions begin differently. Compare against always giving each condition probability 1/4, which costs 1.386 nats there. **At step 100 the model still loses to that simple guess.** Its 2.312 nats correspond to a geometric mean probability of about 10% for the correct byte. It can put some probability on bytes outside the four choices. To separate that problem from learning the wrong associations, restrict the four scores to the initials of fog, rain, sun and light snow, apply softmax again and compare. Then replace each station with the same neutral string and repeat. Four reports are enough to find a failure and far too few to estimate how common it is.
+
+### Break one promise at a time
+
+Make each change on a fresh copy. Predict which check will complain first.
+
+| Edit | Evidence to look for | Why |
+| --- | --- | --- |
+| Replace the comparison before `.tril()` with `torch.ones_like(g[:, None] == g[None, :])` | Packed scores disagree with separate scores | The second report can now read the first |
+| Drop `.tril()` entirely | The changed-byte check fails | The first byte of the accent can see the second byte coming |
+| Replace `/ total` with `/ (len(packs) * count(packed))` | Scores agree but gradients differ | The two document lengths no longer get their proper shares |
+| Remove `torch.set_rng_state(rng)` | The next batch or final weights differ | The replacement model consumed random draws |
+| Remove `other.load_state_dict(state)` | Same next batch, different weights | The optimiser has forgotten fifty updates |
+
+### Bring a small corpus
+
+Collect short lines you wrote or have permission to use, such as descriptions from a field notebook. Keep names and private details out. Save one document per line in UTF-8. Group revisions together, reserve a later notebook for validation and seal another for the final test. The loader catches identical lines across splits. You still need to check paraphrases and shared templates.
+
+```bash
+python3 packed_pretrain.py --files train.txt valid.txt --seed 1
+python3 packed_pretrain.py --files train.txt valid.txt --seed 1 --shuffle-words
+```
+
+Run seeds 0, 1 and 2. Compare with a second run that shuffles the words within each training line once, keeping the validation text intact. Keep the same line order and byte lengths, seeds and number of updates. Write down what you expect to happen to punctuation and to word order separately. Report all three paired differences. Score the selected recipe on the sealed file once. For example, if you chose the original order, seed 1 and step 50, run `python3 packed_pretrain.py --files train.txt test.txt --seed 1 --test-at 50`. This retrains from the same seed and reports only that step. Keep the training file and software unchanged. If you change the recipe after seeing those numbers, set aside a new test.
+
+This lab uses a dense square mask to make the rules visible. It still computes forbidden pairs. Real variable-length attention kernels can take offsets such as `[0, 3, 10]` and work on the two triangles separately. Keep the slow implementation as a reference when you replace it. Next, [train on stories](/ai/capstone/pre-training/) and identify which boundary policy that loader uses.
 
 ## Where it shows up
 
