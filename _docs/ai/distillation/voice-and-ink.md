@@ -21,6 +21,8 @@ This is **multimodal distillation**. The teacher combines evidence from two kind
 
 Put [fusion.py](/assets/labs/llm/fusion.py), [spoken.py](/assets/labs/llm/spoken.py) and [digits.py](/assets/labs/digits.py) in the same experiment folder. Reuse the `fsdd` folder from [spoken digits](/ai/distillation/spoken-digits/) and `digits.zip` from [the handwriting project](/ai/distillation/handwritten-digits/). Use Python with PyTorch and NumPy. Do not combine the two archives for redistribution. Their licences and attributions are separate.
 
+The examples assume a separate experiment folder containing all three scripts. If you work in a checkout, `digits.py` lives one directory above the other two. On Linux or macOS run `PYTHONPATH=.. python fusion.py` from `assets/labs/llm` and use absolute paths to the data for the full run.
+
 Run `python fusion.py` first. This uses repeated one-hot symbols. Every student can solve the rehearsal using the hard labels alone. Even a corrupted teacher can appear harmless. Passing the rehearsal tests that the arrays connect. It says very little about transferring knowledge.
 
 ## Pair by meaning and retain an audit trail
@@ -80,7 +82,7 @@ For each seed take the same 200 training recordings for all five students. Give 
 
 The wrong-image condition disrupts one input. The wrong-target condition assigns the entire answer to a different training row. Some permuted rows can still describe the right digit by coincidence. Measure the surviving agreement with `(key == key[order]).float().mean()`.
 
-The joint teacher has 64 × 64 = 4,096 extra input weights. For an additional capacity control give a third teacher 64 columns of independent noise. Train it from scratch. Shuffling only at evaluation instead measures how the already trained model relies on the input.
+In the three reference runs 7.5%, 12% and 9.5% of these shuffled labels still matched. The joint teacher has 64 × 64 = 4,096 extra input weights. For an additional capacity control give a third teacher 64 columns of independent noise. Train it from scratch. Shuffling only at evaluation instead measures how the already trained model relies on the input.
 
 </details>
 

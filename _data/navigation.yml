@@ -882,6 +882,8 @@
       url: /ai/distillation/checking-the-working/
     - title: "Workshop: Examples, Preferences or Rewards?"
       url: /ai/distillation/different-feedback/
+    - title: "Workshop: Right Destination, Wrong Route"
+      url: /ai/distillation/verifying-trajectories/
     - title: "Workshop: What Survived the Data Filter?"
       url: /ai/distillation/auditing-a-corpus/
     - title: "Workshop: A Teacher and Student With Different Tokenizers"

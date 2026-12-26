@@ -32,6 +32,7 @@ LABS = {
     "llm/workers.py": "_docs/ai/distillation/two-workers.md",
     "llm/tail_cache.py": "_docs/ai/distillation/caching-teacher-scores.md",
     "llm/feedback.py": "_docs/ai/distillation/different-feedback.md",
+    "llm/trajectories.py": "_docs/ai/distillation/verifying-trajectories.md",
     "llm/corpus.py": "_docs/ai/distillation/auditing-a-corpus.md",
     "llm/different_tokens.py": "_docs/ai/distillation/different-tokenizers.md",
     "llm/pupil.py": "_docs/ai/distillation/pretrained-teacher.md",
