@@ -338,6 +338,66 @@ function rational(p) {
   };
 }
 
+// The slope between two points of a curve, and what is left of it when they meet.
+function chord(p) {
+  const a = num(p.p, 2, -6, 6);
+  const h = num(p.h, 4, -4, 4);
+  const f = (x) => 0.25 * x * x - 4;
+  const lineAt = (m) => (x) => f(a) + m * (x - a);
+  const prims = [...curve("base", f, "path")];
+  prims.push(note("eq", 16, "f(x) = 0.25x² − 4", "path"));
+  const limit = a / 2;
+  if (h === 0) {
+    prims.push(...curve("touch", lineAt(limit), "done", { width: 1.5, dashed: true }));
+    prims.push(...mark("one", a, f(a), `(${show(a)}, ${show(f(a))})`, "active", { dy: 18 }));
+    return {
+      prims,
+      caption: `With h = 0 the two points are one point. The rise is 0, the run is 0, and 0/0 is not a number: the formula has nothing to say here. The dashed line is the one that the chords settle on from both sides. Its slope is ${show(limit)}.`,
+      panels: [{ label: "slope of the chord", value: "0/0", state: "warn" }, { label: "the slopes settle on", value: show(limit), state: "done" }],
+    };
+  }
+  const slope = (f(a + h) - f(a)) / h;
+  prims.push(...curve("chord", lineAt(slope), "new", { width: 2 }));
+  if (inView(a + h, f(a + h)) && inView(a + h, f(a))) {
+    prims.push(segment("run", a, f(a), a + h, f(a), "muted", { width: 1.5 }), segment("rise", a + h, f(a), a + h, f(a + h), "compare", { width: 1.5 }));
+  }
+  prims.push(...mark("one", a, f(a), `(${show(a)}, ${show(f(a))})`, "active", { dy: 18 }));
+  prims.push(...mark("two", a + h, f(a + h), `(${show(a + h)}, ${show(f(a + h), 3)})`, "new", { dy: 18 }));
+  return {
+    prims,
+    caption: `From x = ${show(a)} to x = ${show(a + h)} the curve ${slope > 0 ? "rises" : slope < 0 ? "falls" : "ends at the height where it began, so the chord is level"}${slope === 0 ? "" : ` by ${show(Math.abs(f(a + h) - f(a)), 4)} over a stretch of ${show(Math.abs(h))}`}. The slope of the chord is ${show(slope, 4)}, which is ${show(limit)} ${h > 0 ? "+" : "−"} ${show(Math.abs(h) / 4, 4)}. Halve h, and the second part is halved.`,
+    panels: [{ label: "slope of the chord", value: show(slope, 4), state: "new" }, { label: "the slopes settle on", value: show(limit), state: "done" }],
+  };
+}
+
+// The area under a rising curve, held between two staircases.
+function columns(p) {
+  const n = Math.round(num(p.n, 4, 1, 64));
+  const end = 8;
+  const f = (x) => 0.1 * x * x;
+  const w = end / n;
+  let low = 0;
+  let high = 0;
+  const prims = [];
+  const block = (id, k, height, state) => ({ k: "path", id, closed: true, fill: true, state, width: 1, points: [[sx(k * w), sy(0)], [sx(k * w), sy(height)], [sx((k + 1) * w), sy(height)], [sx((k + 1) * w), sy(0)]] });
+  for (let k = 0; k < n; k++) {
+    prims.push(block(`hi${k}`, k, f((k + 1) * w), "warn"));
+    high += f((k + 1) * w) * w;
+  }
+  for (let k = 1; k < n; k++) {
+    prims.push(block(`lo${k}`, k, f(k * w), "done"));
+    low += f(k * w) * w;
+  }
+  prims.push(...curve("base", f, "path", { from: 0, to: end, width: 3 }));
+  prims.push(note("eq", 0, "f(x) = 0.1x², from 0 to 8", "path"));
+  prims.push(note("eq1", 1, `n = ${n}`, "muted"));
+  return {
+    prims,
+    caption: `${n === 1 ? "One column" : `${n} columns`} of width ${show(w, 3)}. The low staircase holds ${show(low, 3)}, the high one ${show(high, 3)}, and the area under the curve lies between them. The gap is ${show(high - low, 3)}: the last height, 6.4, times the width of one column. Twice as many columns, half the gap.`,
+    panels: [{ label: "too little", value: show(low, 3), state: "done" }, { label: "too much", value: show(high, 3), state: "warn" }, { label: "gap", value: show(high - low, 3) }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -358,7 +418,8 @@ const FAMILIES = {
     title: "A parabola from its turning point: y = a(x − h)² + k",
     fields: [slider("a", "a", -2, 2, 0.25, 1), slider("h", "h", -6, 6, 0.5, 2), slider("k", "k", -6, 6, 0.5, -3)],
     build: vertexForm,
-  },  transform: {
+  },
+  transform: {
     title: "Moving a graph: y = a·f(b(x − h)) + k",
     fields: [slider("a", "a: outside, times", -2, 2, 0.5, 1), slider("b", "b: inside, times", -2, 2, 0.5, 1), slider("h", "h: inside, minus", -6, 6, 0.5, 0), slider("k", "k: outside, plus", -4, 4, 0.5, 0)],
     build: transform,
@@ -372,6 +433,16 @@ const FAMILIES = {
     title: "A fraction with x in the bottom: y = a/(x − h) + k",
     fields: [slider("a", "a", -4, 4, 0.5, 2), slider("h", "h", -6, 6, 0.5, 1), slider("k", "k", -4, 4, 0.5, 1)],
     build: rational,
+  },
+  chord: {
+    title: "A chord that shrinks: the slope of f(x) = 0.25x² − 4",
+    fields: [slider("p", "the point x", -6, 6, 1, 2), slider("h", "the gap h", -4, 4, 0.25, 4)],
+    build: chord,
+  },
+  columns: {
+    title: "An area between two staircases",
+    fields: [slider("n", "number of columns n", 1, 64, 1, 4)],
+    build: columns,
   },
 };
 

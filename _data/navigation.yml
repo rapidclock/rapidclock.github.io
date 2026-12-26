@@ -1057,6 +1057,11 @@
       url: /math/complex-numbers/mixed-practice/
     - title: "Paper Lab: Steinmetz and Su"
       url: /math/complex-numbers/paper-lab/
+  - title: "8 Limits and Continuity"
+    url: /math/limits-and-continuity/
+    children:
+    - title: Two Questions Algebra Cannot Answer
+      url: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

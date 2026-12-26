@@ -691,7 +691,7 @@ above the axle. The last form is good to a fifth of a millimetre.
 - (a) Write h as a constant and two pure waves. How large is the second wave?
 - (b) A four-cylinder engine has its cranks at θ, θ + 180°, θ + 180° and θ. Add the four heights. What happens to the two waves?
 - (c) The crankshaft turns 3,000 times a minute. How often a second does the engine shake?
-- (d) To move something in the wave $$A\cos n\theta$$ takes a force that is proportional to $$n^2A$$ (Stage 8 will show why). How large is the force of the second wave compared with the first, for one piston?
+- (d) To move something in the wave $$A\cos n\theta$$ takes a force that is proportional to $$n^2A$$ (Stage 9 will show why). How large is the force of the second wave compared with the first, for one piston?
 - (e) Better engines have two extra shafts with a weight on one side. They turn at twice the speed of the crankshaft, in opposite directions. Explain what they do.
 - (f) A six-cylinder engine has two cranks each at θ, θ + 120° and θ + 240°. Does it shake?
 

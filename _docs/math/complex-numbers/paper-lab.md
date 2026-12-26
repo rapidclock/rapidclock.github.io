@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/complex-numbers/mixed-practice/
 next:
-  - /math/complex-numbers/
+  - /math/limits-and-continuity/two-questions-algebra-cannot-answer/
 ---
 
 This lab reads two papers that are 128 years apart and make the same move.

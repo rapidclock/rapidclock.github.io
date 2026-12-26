@@ -1,0 +1,12 @@
+---
+title: "Stage 8: Limits and Continuity"
+layout: section
+permalink: /math/limits-and-continuity/
+description: "The one new operation behind all of calculus: finding the number that an endless supply of approximations points to. Speed at an instant and area under a curve, limits by table, picture and algebra, sequences, orders of growth, continuity, and the exact definitions with their proofs."
+---
+
+Seven stages of this track had one thing in common: after finitely many steps you had the answer. This stage is about questions for which no step is the last. How fast is a car at one moment? How much water flows while the flow keeps changing? What becomes of a population, a debt or an error in the long run? For each there are approximations without end, and the answer is the one number that they all point to. It is called a limit, and nearly everything in the rest of this track is built on it.
+
+The stage opens with [Two Questions Algebra Cannot Answer](/math/limits-and-continuity/two-questions-algebra-cannot-answer/). A car brakes and passes a sign, and an insurance company asks for its speed at that one moment. A sluice gate opens steadily, and somebody asks how much water went through. The first question ends in 0 divided by 0, and the second in a sum without a last term. Both are answered by the same move: approximate, find out how good the approximation is, and look for the one number that every good approximation points to. Then the two questions turn out to undo each other, which is the central fact of calculus. The examples time a train, buy glass for an arch, and take the speed of a crash-test sled from rounded measurements, where the shortest stretch of time gives the worst answer. The problems drop a hammer on the Moon, measure a river after rain, shut a circle between polygons, find the speed of a ball at the moment of its bounce, and follow a staircase that comes as close to a diagonal as you like and never gets shorter. The paper is George Berkeley's attack of 1734 on the "ghosts of departed quantities".
+
+The stage needs [Stage 4](/math/exponentials-and-logarithms/), above all [the number e](/math/exponentials-and-logarithms/the-number-e/), and from [Stage 5](/math/advanced-algebra/) the lessons on [sums](/math/advanced-algebra/sums-worth-knowing/), [infinite geometric series](/math/advanced-algebra/infinite-geometric-series/) and [inequalities](/math/advanced-algebra/inequalities-as-tools/). It also uses [small angles](/math/trigonometry/small-angles/) from Stage 6. Stage 7 is needed for single remarks only.

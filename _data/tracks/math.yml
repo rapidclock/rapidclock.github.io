@@ -11,6 +11,7 @@ columns:
   - { id: advanced-algebra, title: "5 Advanced Algebra" }
   - { id: trigonometry, title: "6 Trigonometry" }
   - { id: complex-numbers, title: "7 Complex Numbers" }
+  - { id: limits-and-continuity, title: "8 Limits and Continuity" }
 routes:
   - id: all
     title: "Stage by stage"

@@ -88,6 +88,9 @@
   also: ["binomial coefficients"]
   home: /math/advanced-algebra/binomial-theorem/
   definition: "The number of ways to choose k things out of n. It is also the number in front of a term when (a + b)ⁿ is multiplied out."
+- term: "calculus"
+  home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
+  definition: "The part of mathematics that works with limits: rates of change at a point, totals of changing quantities, and the link between the two."
 - term: "catenary"
   home: /math/complex-numbers/hyperbolic-functions/
   definition: "The curve of a chain or a string that hangs from two points under its own weight. It is a hyperbolic cosine."
@@ -226,6 +229,10 @@
   also: ["denominators"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "The bottom number of a fraction. It says into how many equal parts the whole is cut."
+- term: "derivative"
+  also: ["derivatives"]
+  home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
+  definition: "The rate of change of a function at one place, which is the limit of its average rates over shorter and shorter stretches. It is the slope of the tangent."
 - term: "determinant"
   home: /math/algebra-refresher/systems-of-linear-equations/
   definition: "One number made from the coefficients of a system of equations. If it is zero, the system has no solution or infinitely many."
@@ -414,6 +421,10 @@
   auto: false
   home: /math/algebra-refresher/inequalities-and-absolute-value/
   definition: "A statement that one quantity is smaller or larger than another. Its solutions usually fill a whole stretch."
+- term: "integral"
+  also: ["integrals"]
+  home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
+  definition: "The total of a changing quantity, found as the limit of sums of narrow columns. For a positive function it is the area under the graph."
 - term: "inverse function"
   also: ["inverse functions"]
   home: /math/functions/inverse-functions/
@@ -429,6 +440,12 @@
   also: ["leading terms"]
   home: /math/advanced-algebra/sums-worth-knowing/
   definition: "The term that is far larger than all others when the variable is large."
+- term: "limit"
+  also: ["limits"]
+  auto: false
+  local: ["limit", "limits"]
+  home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
+  definition: "The one number that an endless supply of approximations points to: they come as close to it as you like and stay that close."
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
@@ -755,6 +772,9 @@
   auto: false
   home: /math/algebra-refresher/lines/
   definition: "How much a line rises for each step to the right."
+- term: "speed at an instant"
+  home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
+  definition: "The limit of the average speeds over shorter and shorter stretches of time around that instant."
 - term: "stable"
   auto: false
   home: /math/advanced-algebra/recurrences/
@@ -773,6 +793,11 @@
   auto: false
   home: /math/algebra-refresher/systems-of-linear-equations/
   definition: "Several equations that have to be true at the same time."
+- term: "tangent line"
+  also: ["tangent lines"]
+  local: ["tangent", "tangents"]
+  home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
+  definition: "The straight line that the chords through a point of a curve settle on when their other end slides to that point. Near the point it runs along the curve."
 - term: "tangent (of an angle)"
   also: ["tangent"]
   auto: false
