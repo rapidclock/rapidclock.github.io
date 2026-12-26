@@ -758,3 +758,125 @@ def _(a):
     a("the memory", _all(((ln(0.01) / ln(0.9), "44"), (ln(0.01) / ln(0.99), "458"), (e(-16000 * 0.00005), "0.45"), (1.001**16000 / 1e6, "9"), (e(0.314), "1.37"), (e(31.4) / 1e13, "4"))), says="$$e^{-0.8} = 0.45$$ of the input is still there")
     a("the curve", all(close(hk(k), (0.05 * abs(lam) ** k + 0.05 * lam**k).real) for k in (0, 20, 39, 74, 100)) and _all(zip(map(hk, (0, 20, 39, 74, 100)), ("0.1000", "0.0360", "0.0000", "0.0319", "0.0095"))) and _all(((0.05 * lam**k).real, s) for k, s in ((20, "-0.0011"), (39, "-0.0278"), (74, "0.0154"), (100, "-0.0016"))) and max(range(50, 100), key=hk) == 74, says="| sum, $$h_k$$ | 0.1000 | 0.0360 | 0.0000 | 0.0319 | 0.0095 |")
     a("the slip", rounds_to((lam**39).real, "-0.557") and rounds_to(e(-0.015 * 39), "0.557") and close(abs(lam**39), e(-0.015 * 39)), says="But $$e^{-0.015 \\cdot 39} = 0.557$$.")
+
+
+# ----- 7.10 the fundamental theorem of algebra -----
+
+
+def _horner(coefs, z):
+    """The polynomial with these coefficients, highest power first, at z."""
+    total = 0
+    for c in coefs:
+        total = total * z + c
+    return total
+
+
+def _times_poly(*factors):
+    """The product of polynomials, each given by its coefficients, highest power first."""
+    out = [1]
+    for f in factors:
+        new = [0] * (len(out) + len(f) - 1)
+        for i, x in enumerate(out):
+            for j, y in enumerate(f):
+                new[i + j] += x * y
+        out = new
+    return out
+
+
+def _complete(coefs, *zeros, tol=1e-9):
+    """These zeros, with multiplicity, rebuild the polynomial: the list is right and complete."""
+    built = _times_poly([coefs[0]], *([1, -z] for z in zeros))
+    return len(built) == len(coefs) and all(abs(x - y) < tol for x, y in zip(built, coefs))
+
+
+def _rounds(coefs, radius=1, share=1.0, n=7200):
+    """By how many turns the direction of the polynomial changes while z walks round (a share of) a circle."""
+    turned, before = 0, _horner(coefs, radius + 0j)
+    for k in range(1, n + 1):
+        now = _horner(coefs, cmath.rect(radius, 2 * math.pi * share * k / n))
+        turned += cmath.phase(now / before)
+        before = now
+    return turned / (2 * math.pi)
+
+
+def _climb(coefs, top=2000, n=40000):
+    """By how many degrees the direction of P(iw) turns while w grows from 0 to very large values."""
+    turned, before = 0, _horner(coefs, 0j)
+    for k in range(1, n + 1):
+        now = _horner(coefs, 1j * top * (k / n) ** 3)
+        turned += cmath.phase(now / before)
+        before = now
+    return math.degrees(turned)
+
+
+@page(S + "fundamental-theorem-of-algebra/")
+def _(a):
+    pi, ln, e, sq = math.pi, math.log, math.exp, math.sqrt
+    d = math.radians
+    drone, small = (1, 5, 2, 58, 60), (1, 0, -2, 4)
+    # the steps
+    a("the drone", _complete(drone, -1, -6, 1 + 3j, 1 - 3j) and _times_poly((1, 7, 6), (1, -2, 10)) == list(drone) and _all(((ln(2), "0.69"), (2 * pi / 3, "2.1"))) and close(_horner(drone, 0), 60), says="= (s^2 + 7s + 6)(s^2 - 2s + 10)$$")
+    a("the landscape", close(abs(_horner((1, 0, 1), 0.6j)), 1 - 0.36) and close(abs(_horner((1, 0, 1), 0.6)), 1.36), says="$$\\lvert 1 - y^2 \\rvert$$")
+    a("rounds", _complete(small, -2, 1 + 1j, 1 - 1j) and [round(_rounds(small, r), 6) for r in (0.5, 1.7, 2.5)] == [0, 2, 3] and rounds_to(abs(1 + 1j), "1.41"), says="Two rounds. You can count zeros without finding a single one.")
+    x, y, seen = 1.0, 4.0, []
+    for _k in range(4):
+        x, y = x - _horner((1, -5, 6), x) / (x - y), y - _horner((1, -5, 6), y) / (y - x)
+        seen += [x, y]
+    a("all at once", _all(tuple(zip(seen, ("1.6667", "3.3333", "1.9333", "3.0667", "1.9961", "3.0039", "1.99998", "3.00002")))), says="| 4 | 1.99998 | 3.00002 |")
+    a("the road down", _same((0.1j) ** 2 + 1, 0.99), says="In the plane, h = 0.1i does it. The new height is 0.99.")
+    # the examples
+    seat = (1, 6, 58, 120, 400)
+    a("the lorry seat", _complete(seat, -1 + 3j, -1 - 3j, -2 + 6j, -2 - 6j) and _all(((100 * e(-2), "14"), (100 * e(-1), "37"))), says="P(s) = (s^2 + 2s + 10)(s^2 + 4s + 40)")
+    z1, z2 = 1j, _pol(1, -120)
+    w0, w1 = z1 * z2, -(z1 + z2)
+    a("the microphones", rounds_to(math.degrees(math.asin(-2 / 3)), "-41.8") and _reads(w0, "0.866", "-0.500") and _reads(w1, "0.500", "-0.134") and _all(((abs((1 - z1) * (1 - z2)), "2.45"), (abs(1 - 1j), "1.41"), (343 / 1000 / 2 * 100, "17"))) and all(_same(_horner((1, w1, w0), cmath.exp(1j * pi * math.sin(t))), 0) for t in (d(30), math.asin(-2 / 3))), says="$$w_0 = 0.866 - 0.5i, \\qquad w_1 = 0.5 - 0.134i, \\qquad w_2 = 1$$")
+    pit = (-100, 220, -61, -66)
+    worth = lambda p: sum(c / (1 + p) ** k for k, c in enumerate(pit))
+    a("the gravel pit", _complete(pit, 1.1, 1.5, -0.4) and _all(((220 / 1.05, "209.52"), (61 / 1.05**2, "55.33"), (66 / 1.05**3, "57.01"), (worth(0.05), "-2.82"), (worth(0.2), "2.78"))) and abs(worth(0.1)) < 1e-9 and abs(worth(0.5)) < 1e-9, says="&= -100 + 209.52 - 55.33 - 57.01 \\\\[4pt] &= -2.82")
+    # the problems
+    a(1, _complete((1, 4, 13), -2 + 3j, -2 - 3j) and _complete((1, 1, 4, 4), -1, 2j, -2j) and _complete((1, 0, 0, 0, -81), 3, -3, 3j, -3j) and _complete((1, 0, 5, 0, 4), 1j, -1j, 2j, -2j) and _complete((1, -3, 3, -1), 1, 1, 1), says="(a) $$-2 \\pm 3i$$, does not split. (b) −1 and $$\\pm 2i$$, $$(z + 1)(z^2 + 4)$$. (c) $$\\pm 3$$ and $$\\pm 3i$$, $$(z - 3)(z + 3)(z^2 + 9)$$. (d) $$\\pm i$$ and $$\\pm 2i$$, $$(z^2 + 1)(z^2 + 4)$$. (e) 1, three times, $$(z - 1)^3$$.")
+    five = _times_poly(*([1, -z] for z in (3, 2 - 1j, 2 + 1j, 4j, -4j)))
+    a(2, all(abs(c.imag) < 1e-12 for c in five) and len(five) == 6 and any(abs(c.imag) > 1e-9 for c in _times_poly((1, -3), (1, -2 + 1j), (1, -4j))) and [k for k in range(8) if (7 - k) % 2 == 0] == [1, 3, 5, 7], says="(a) 1, 3, 5 or 7. (b) 5. (c) It is impossible for degree 4. (d) In 1, 2 or 3 points.")
+    a(3, _complete((1, -4, 9, -4, 8), 2 + 2j, 2 - 2j, 1j, -1j) and _times_poly((1, -4, 8), (1, 0, 1)) == [1, -4, 9, -4, 8], says="$$2 - 2i$$, i and −i.")
+    a(4, _times_poly((1, 3), (1, -2, 5)) == [1, 1, -1, 15] and _complete((1, 2 + 2j, -3 + 6j), -3, 1 - 2j) and _complete((1, 4.5, 31, 14.5), -2 + 5j, -2 - 5j, -0.5), says="(a) $$z^3 + z^2 - z + 15$$. (b) $$z^2 + (2 + 2i)z - 3 + 6i$$. (c) $$s^3 + 4.5s^2 + 31s + 14.5$$.")
+    a(5, _complete((1, -0.5, -1, 4.25, -7.5), 1.5, 0.5 + 1.5j, 0.5 - 1.5j, -2), says="(a) −2. (b) The complex zeros of a real polynomial must be mirror images, and these two are not.")
+    w = sq(5)
+    b = sq(2.25 - 0.25**2)
+    a(6, _complete((1, 6, 5, 0), 0, -1, -5) and _complete((1, 6, 5, 30), 1j * w, -1j * w, -6) and _complete((1, 6, 5, 12.375), -5.5, -0.25 + 1j * b, -0.25 - 1j * b) and _all(((w, "2.236"), (2 * pi / w, "2.81"))), says="(a) 0, −1 and −5. The first is an error that stays. (b) $$\\omega = 2.236$$ per minute and K = 30. (c) −6, and 2.81 minutes. (d) K = 12.375.")
+    z = _quad(-1.25, 0.75)[0]
+    years = 360 / _deg(z)
+    run = [1, 1]
+    for _k in range(7):
+        run.append(0.5 * run[-1] + 1.5 * (0.5 * run[-1] - 0.5 * run[-2]))
+    even, flat = _quad(-1.5, 1)[0], _quad(-0.55, 0.05)
+    a(7, _reads(z, "0.625", "0.599") and _shown(((z, "0.866", "43.8"), (even, "1.000", "41.4"))) and _all(((years, "8.2"), (abs(z) ** years, "0.31"), (360 / _deg(even), "8.7"), (flat[0].real, "0.435"), (flat[1].real, "0.115"))) and _all(tuple(zip(run[2:], ("0.5", "-0.125", "-0.531", "-0.570", "-0.314", "0.035", "0.279")))), says="(a) $$z^2 - c(1 + v)z + cv = 0$$. (b) $$0.625 \\pm 0.599i$$, size 0.866, angle 43.8°, a cycle of 8.2 years, 31% left. (c) v = 2, with 8.7 years. (d) No cycles, the disturbance fades.")
+    hits = {t: [cmath.sqrt(6.25 - t * t), cmath.sqrt(2.25 - t * t)] for t in (1, 2, 3)}
+    ray = lambda t: _times_poly((1, 0, t * t - 6.25), (1, 0, t * t - 2.25))
+    torus = lambda x, t: (math.hypot(x, t) - 2) ** 2 - 0.25
+    a(8, all(_complete(ray(t), *hits[t], *(-u for u in hits[t])) for t in hits) and [sum(2 for u in hits[t] if u.imag == 0) for t in (1, 2, 3)] == [4, 2, 0] and all(abs(torus(u.real, t)) < 1e-9 for t in hits for u in hits[t] if u.imag == 0) and _all(((hits[1][0].real, "2.291"), (hits[1][1].real, "1.118"), (hits[2][0].real, "1.5"), (hits[2][1].imag, "1.323"), (hits[3][0].imag, "1.658"), (hits[3][1].imag, "2.598"))), says="(a) The outer radius 2.5 and the radius 1.5 of the hole. (b) 4, 2 and 0 hits. (c) At y = 1.5, where two zeros meet at 0 and leave the real axis. (d) No, but the program must be able to deal with fewer than four.")
+    one, two = (1, 0.5, 1.5, 0.5), (1, -1, 1.2, -0.4)
+    at = lambda c, deg: _horner(c, _pol(1, deg))
+    table = ((0, "3.5", "0"), (30, "2.05", "2.18"), (60, "0", "1.73"), (90, "0", "0.5"), (120, "0.5", "0.87"), (150, "-0.55", "1.32"), (180, "-1.5", "0"))
+    a(9, all(_reads(at(one, t) + 1e-12 * (1 + 1j), x, y) for t, x, y in table) and all(rounds_to(_deg(at(one, t)), s) for t, s in ((30, "46.8"), (60, "90"), (90, "90"), (120, "60"), (150, "112.6"))) and round(_rounds(one) - 1, 6) == 0 and round(_rounds(one, share=0.5) - 0.5, 6) == 0 and all(rounds_to(_deg(at(two, t)), s) for t, s in ((30, "79"), (60, "150"), (90, "18"), (120, "75"), (150, "128"), (70, "-170"), (75, "-35"))) and round(_rounds(two) - 3, 6) == 0, says="(a) 0°, 46.8°, 90°, 90°, 60°, 112.6°, 180°, in all 180°. (b) One zero inside, so not safe. (c) Three zeros inside, safe.")
+    r3 = sq(3)
+    wrong = _times_poly((1, -1j, -1), (1, 0, 1), (1, 1j, -1))
+    right = _times_poly((1, -r3, 1), (1, 0, 1), (1, r3, 1))
+    a(10, all(all(abs(x - y) < 1e-12 for x, y in zip(p, (1, 0, 0, 0, 0, 0, 1))) for p in (wrong, right)) and _same(_pol(1, 30) + _pol(1, 150), 1j) and close(2 * (2 - r3) * (2 + r3), 2), says="(a) Yes. (b) The pairs are mirrored in the wrong axis, so the factors are not real. (c) $$(x^2 - \\sqrt3x + 1)(x^2 + 1)(x^2 + \\sqrt3x + 1)$$.")
+    hall = (0.2, 0.3, 0.5, 0.7, 1)
+    big = _times_poly((-1, 1), hall)
+    a(11, round(_rounds(hall), 6) == 0 and all(close(x, y) for x, y in zip(big, (-0.2, -0.1, -0.2, -0.2, -0.3, 1))) and close(sum(big), 0) and rounds_to(5**0.25, "1.5"), says="(a) $$a_0 - \\left((a_0 - a_1)z + \\dots + a_nz^{n+1}\\right)$$. (b) The bracket reaches the size $$a_0$$ only at z = 1, and $$P(1) > 0$$. (c) Yes, it is safe.")
+    fixed = (1, 5, 22, 58, 60)
+    q1, q2 = 11 - sq(61), 11 + sq(61)
+    left = (_quad(2 * 1.9852, 1.9852**2 + 0.7208**2)[0], _quad(2 * 0.5148, 0.5148**2 + 3.6313**2)[0])
+    a(12, abs(_climb(drone)) < 0.5 and abs(_climb(fixed) - 360) < 0.5 and _same(_horner(drone, 3j), 3**4 - 18 + 60 + 3j * (58 - 45)) and _all(((q1, "3.19"), (q2, "18.81"), (11.6**2 - 22 * 11.6 + 60, "-60.6"))) and _complete(fixed, left[0], left[0].conjugate(), left[1], left[1].conjugate(), tol=0.01), says="(a) See above. (b) $$(\\omega^4 - 2\\omega^2 + 60) + i\\omega(58 - 5\\omega^2)$$, and it turns by 0°. (c) Two. (d) It turns by 360°, so all four zeros lie on the left, and the drone is safe.")
+    p, q = (1, -1, -2), (-3, 1)
+    squares = [x + y for x, y in zip(_times_poly(p, p), [0, 0] + _times_poly(q, q))]
+    a(13, squares == [1, -2, 6, -2, 5] and _complete((1, -1 - 3j, 1j - 2), 1j, 1 + 2j) and _complete((1, -2, 6, -2, 5), 1j, -1j, 1 + 2j, 1 - 2j), says="(a) All zeros are mirror pairs, and the leading coefficient is positive. (b) The product of one factor from each pair, times its conjugate. (c) $$(x^2 - x - 2)^2 + (1 - 3x)^2$$.")
+    # the paper
+    turn = lambda t: cmath.exp(1j * pi / 2 * (math.cos(d(t)) - 1))
+    p, m = _pol(1, -120), -1j
+    behind = lambda zs, first: max(abs((turn(t / 10) - zs[0]) * (turn(t / 10) - zs[1])) for t in range(first, 1801)) / abs((1 - zs[0]) * (1 - zs[1]))
+    a("three rods", rounds_to(math.degrees(math.acos(-1 / 3)), "109.5") and _same(turn(90), -1j) and _same(turn(180), -1) and _complete((1, 1, 1), p, p.conjugate()) and _all(((behind((p, p.conjugate()), 1095), "0.333"), (behind((p, -1), 1095), "0.077"), (behind((m, -1), 900), "0.207"), (abs(1 - p), "1.732"), (2 * math.sin(d(15)), "0.518"), (4 * math.sin(d(22.5)) ** 2, "0.586"))) and _reads(1 - p, "1.500", "0.866"), says="= \\frac{0.268}{1.732 \\cdot 2} = 0.077$$")
+    a("the slip", abs(_horner((1, 1 - p, -p), 0)) < 1.001 and rounds_to(abs(_horner((1, 1 - p, -p), 1)), "3.46"), says="Test it for θ = 0. It gives z = 0.")
+    # the code
+    a("sizes of the zeros", rounds_to(sq(10), "3.16") and [round(_rounds(drone, r), 6) for r in (0.5, 2, 4, 7)] == [0, 1, 3, 4], says="have the sizes 1, $$\\sqrt{10} = 3.16$$ (twice) and 6")

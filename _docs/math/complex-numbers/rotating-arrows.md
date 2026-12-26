@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/eulers-formula/
   - /math/trigonometry/adding-waves/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/fundamental-theorem-of-algebra/
 ---
 
 ## The problem

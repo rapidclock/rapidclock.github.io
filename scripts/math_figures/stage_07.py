@@ -2616,3 +2616,269 @@ def _():
     ax.label(52, -0.026, "second, real part", "done", 14, "start", bold=True)
     f.text(495, 296, "k, steps into the past", "ink", 13.5)
     return f
+
+
+# -- 7.10 the fundamental theorem of algebra ----------------------------------
+
+
+def _poly_at(coefs, z):
+    """The polynomial with these coefficients, highest power first, at z."""
+    total = 0
+    for a in coefs:
+        total = total * z + a
+    return total
+
+
+def _zero(f, x, y, colour="warn", k=6, width=2.6):
+    """A cross that marks a zero."""
+    f.line(x - k, y - k, x + k, y + k, colour, width)
+    f.line(x - k, y + k, x + k, y - k, colour, width)
+
+
+def _curve(ax, points, colour, width=2.6, dash=False):
+    """A curve through complex numbers, drawn in the plane of these axes."""
+    ax.f.poly([(ax.X(z.real), ax.Y(z.imag)) for z in points], colour, None, width, dash=dash)
+
+
+@figure("fta-drone")
+def _():
+    f = Fig(660, 300, "Left, the graph of the polynomial for real s from minus 7 to 2. It comes down from the upper left, crosses the axis at minus 6, runs below it, and crosses it again at minus 1. After that it stays above the axis. Right, the tilt of the drone against the time in seconds. It swings to and fro about once in two seconds, and each swing goes further than the one before. After four seconds it is more than 20 degrees.")
+    ax = Axes(f, (56, 40, 250, 216), (-7, 2), (-300, 300), grid=(1, 100), ticks=(2, 100), xname="s", yname="")
+    ax.plot(lambda s: (s + 1) * (s + 6) * (s * s - 2 * s + 10), "path", 2.8)
+    for s in (-6, -1):
+        ax.dot(s, 0, "done", "−6" if s == -6 else "−1", 8 if s == -6 else -8, -12, "start" if s == -6 else "end", 14)
+    f.text(181, 24, "P(s) on the real axis", "ink", 14, bold=True)
+    bx = Axes(f, (388, 40, 250, 216), (0, 4), (-30, 30), grid=(1, 10), ticks=(1, 10), xname="", yname="")
+    bx.plot(lambda t: 0.5 * math.exp(t) * math.cos(3 * t), "warn", 2.8)
+    f.text(513, 24, "tilt of the drone, in degrees", "ink", 14, bold=True)
+    f.text(513, 290, "seconds after the gust", "ink", 13)
+    return f
+
+
+@figure("fta-valley")
+def _():
+    f = Fig(660, 280, "Two graphs of the height of the landscape. Left, along the real axis: a curve with its lowest point at 0, where the height is 1. Right, along the imaginary axis: the height is 1 at 0 and goes down on both sides to the height 0 at 1 and at minus 1. Beyond these places it rises again.")
+    for left, g, name, colour, xname in ((50, lambda x: x * x + 1, "along the real axis", "path", "x"), (374, lambda y: abs(1 - y * y), "along the imaginary axis", "done", "y")):
+        ax = Axes(f, (left, 38, 252, 200), (-1.7, 1.7), (0, 4), grid=(0.5, 1), ticks=(1, 1), xname=xname, yname="")
+        ax.plot(g, colour, 3)
+        ax.dot(0, 1, "warn")
+        f.text(left + 126, 22, name, "ink", 14, bold=True)
+        if xname == "y":
+            for y in (-1, 1):
+                _zero(f, ax.X(y), ax.Y(0))
+            ax.label(0, 1, "top of a pass", "warn", 13.5, "start", 10, -16)
+        else:
+            ax.label(0, 1, "looks like the bottom", "warn", 13.5, "start", 6, 22)
+    return f
+
+
+@figure("fta-loops")
+def _():
+    f = Fig(660, 440, "Three columns. The upper row shows the walk of z on a circle of radius 0.5, 1.7 and 2.5, with the three zeros minus 2, 1 plus i and 1 minus i marked by crosses. The first circle contains none of them, the second contains two, the third all three. The lower row shows the loop of P of z. The first loop is a small ring to the right of zero. The second goes round zero twice. The third goes round zero three times.")
+    c = (1, 0, -2, 4)
+    f.text(14, 98, "z", "path", 17, bold=True)
+    f.text(16, 318, "P(z)", "done", 15, "middle", bold=True)
+    for k, (r, lim, mid, rounds) in enumerate(((0.5, 3.4, 2.4, "0 rounds"), (1.7, 9.4, 3.2, "2 rounds"), (2.5, 21.5, 3.5, "3 rounds"))):
+        cx = 136 + 206 * k
+        pt = _spot(cx, 98, 27)
+        _cross(f, pt, (-3, 3), (-2.8, 2.8))
+        f.circle(cx, 98, 27 * r, "path", None, 2.6)
+        a, b = pt(cmath.rect(r, 0.75)), pt(cmath.rect(r, 1.05))
+        f.head(*a, *b, "path", 10)
+        for z in (-2, 1 + 1j, 1 - 1j):
+            _zero(f, *pt(complex(z)), "warn", 5, 2.4)
+        f.text(cx, 194, f"radius {r}", "ink", 14, bold=True)
+        q = _spot(cx - mid * 94 / lim, 312, 94 / lim)
+        f.line(cx - 96, 312, cx + 96, 312, "muted", 1.1)
+        x0 = q(0j)[0]
+        f.line(x0, 312 - 96, x0, 312 + 96, "muted", 1.1)
+        loop = [q(_poly_at(c, cmath.rect(r, 2 * math.pi * j / 240))) for j in range(241)]
+        f.poly(loop, "done", None, 2.4)
+        f.head(*loop[14], *loop[18], "done", 10)
+        _zero(f, *q(0j), "warn", 6, 2.8)
+        f.text(cx, 430, rounds, "ink", 14, bold=True)
+    return f
+
+
+@figure("fta-factor")
+def _():
+    f = Fig(660, 310, "Two circles, each with a walking point z in several places and arrows from a zero to these places. Left, the zero lies inside the circle, and the arrows point in all directions. Right, the zero lies outside to the left of the circle, and all arrows point roughly to the right, between a highest and a lowest direction.")
+    for cx, zero, title, note in ((166, 0.35 - 0.3j, "zero inside", "one full turn"), (510, -1.75 + 0j, "zero outside", "only to and fro")):
+        pt = _spot(cx, 158, 98)
+        f.circle(cx, 158, 98, "path", None, 2.4)
+        n = 10 if cx == 166 else 6
+        for k in range(n):
+            z = cmath.rect(1, 2 * math.pi * k / n + 0.2)
+            f.line(*pt(zero), *pt(z), "muted", 1.5, arrow=True)
+        tips = (cmath.rect(1, 0.9),) if cx == 166 else (cmath.rect(1, math.acos(-1 / 1.75)), cmath.rect(1, -math.acos(-1 / 1.75)))
+        for z in tips:
+            f.line(*pt(zero), *pt(z), "done", 3, arrow=True)
+        _zero(f, *pt(zero), "warn", 7, 3)
+        a, b = _at(cx, 158, 98, 20), _at(cx, 158, 98, 28)
+        f.head(*a, *b, "path", 11)
+        f.text(cx, 24, title, "ink", 14.5, bold=True)
+        f.text(cx, 298, note, "done", 14.5, bold=True)
+        if cx == 166:
+            f.text(*pt(cmath.rect(1.14, 0.9)), "z", "path", 16, bold=True)
+    f.text(510 + 98 * 1.16, 122, "z", "path", 16, bold=True)
+    return f
+
+
+@figure("fta-pairs")
+def _():
+    f = Fig(660, 330, "The complex plane with four crosses. Two lie on the real axis at minus 6 and minus 1. The other two lie at 1 plus 3i and 1 minus 3i, straight above each other, the same distance from the real axis. The half to the right of the imaginary axis is shaded and marked: grows. The left half is marked: dies out.")
+    pt = _spot(420, 165, 40)
+    f.rect(420, 12, 200, 306, "warn", "warn", 0)
+    f.line(120, 165, 632, 165, "ink", 1.6)
+    f.line(420, 12, 420, 318, "ink", 1.6)
+    f.line(*pt(1 + 3j), *pt(1 - 3j), "muted", 1.6, dash=True)
+    for z, name, dx, dy, anchor in ((-6 + 0j, "−6", 0, -16, "middle"), (-1 + 0j, "−1", 0, -16, "middle"), (1 + 3j, "1 + 3i", 16, 0, "start"), (1 - 3j, "1 − 3i", 16, 0, "start")):
+        x, y = pt(z)
+        _zero(f, x, y, "warn", 7, 3)
+        f.text(x + dx, y + dy, name, "ink", 15, anchor, bold=True)
+    f.text(270, 40, "real part below 0: dies out", "done", 14.5, bold=True)
+    f.text(540, 226, "real part above 0:", "ink", 14.5, bold=True)
+    f.text(540, 245, "grows", "ink", 14.5, bold=True)
+    f.text(228, 188, "the graph shows only this line", "muted", 13.5)
+    return f
+
+
+@figure("fta-mics")
+def _():
+    f = Fig(660, 320, "Left, the unit circle with three points. The front is at 1. The fan is at i, and the projector at the angle minus 120 degrees. The last two are marked by crosses. Right, the loudness against the direction from minus 90 to 90 degrees. It is 1 at 0 degrees and touches 0 at minus 41.8 degrees and at 30 degrees. Its largest value, a little above 1, lies a few degrees to the left of the front.")
+    pt = _spot(140, 158, 92)
+    _cross(f, pt, (-1.3, 1.3), (-1.3, 1.3))
+    f.circle(140, 158, 92, "path", None, 2.2)
+    z1, z2 = 1j, cmath.rect(1, math.radians(-120))
+    f.dot(*pt(1 + 0j), "done", 6)
+    for z in (z1, z2):
+        _zero(f, *pt(z), "warn", 7, 3)
+    f.text(140 + 98, 142, "front", "done", 14, "start", bold=True)
+    f.text(152, 46, "fan, 30°", "warn", 14, "start", bold=True)
+    f.text(94, 262, "projector, −41.8°", "warn", 14, "middle", bold=True)
+    ax = Axes(f, (352, 44, 288, 216), (-90, 90), (0, 1.25), grid=(30, 0.25), ticks=(30, 0.5), xname="", yname="")
+    ax.plot(lambda t: abs(_poly_at((1, -(z1 + z2), z1 * z2), cmath.exp(1j * math.pi * math.sin(math.radians(t))))) / abs((1 - z1) * (1 - z2)), "path", 2.8)
+    ax.dot(0, 1, "done")
+    for t in (30, math.degrees(math.asin(-2 / 3))):
+        _zero(f, ax.X(t), ax.Y(0), "warn", 6, 2.8)
+    f.text(496, 18, "loudness, front = 1", "ink", 14, bold=True)
+    f.text(496, 298, "direction θ in degrees", "ink", 13)
+    return f
+
+
+@figure("fta-pit")
+def _():
+    f = Fig(660, 300, "The value of the gravel pit in thousands of euros against the interest rate from 0 to 60 percent. At 0 percent it is minus 7. It rises, crosses zero at 10 percent, reaches about 3.2 at 26 percent, falls, and crosses zero again at 50 percent. At 5 percent, the rate that the bank asks, the value is minus 2.82.")
+    ax = Axes(f, (70, 24, 560, 222), (0, 60), (-8, 4), grid=(5, 1), ticks=(10, 2), xname="", yname="")
+
+    def worth(p):
+        q = 1 + p / 100
+        return -100 + 220 / q - 61 / q**2 - 66 / q**3
+
+    ax.area([(10 + k / 2, worth(10 + k / 2)) for k in range(81)], "done")
+    ax.plot(worth, "path", 3)
+    for p, name, dx, anchor in ((10, "10%", -9, "end"), (50, "50%", 9, "start")):
+        ax.dot(p, 0, "done", name, dx, -14, anchor, 15)
+    ax.seg(5, -8, 5, worth(5), "warn", 1.6, dash=True)
+    ax.dot(5, worth(5), "warn", "at 5%: a loss of 2.82", 12, 8, "start", 14.5)
+    ax.label(30, 1.5, "gain", "ink", 15, bold=True)
+    f.text(350, 286, "interest rate in percent; the value is in thousands of euros", "ink", 13)
+    return f
+
+
+@figure("fta-ring")
+def _():
+    f = Fig(660, 320, "A ring seen from above, drawn as the area between two circles with the same centre. The outer circle has the radius 2.5, the hole has the radius 1.5. Three horizontal rays run from left to right at the heights 1, 2 and 3 above the centre line.")
+    pt = _spot(300, 178, 50)
+    outer, hole = ([_at(300, 178, r, 3 * k) for k in range(121)] for r in (125, 75))
+    f.poly(outer + hole[::-1], "compare", "compare", 0, closed=True)
+    f.circle(300, 178, 125, "ink", None, 2.4)
+    f.circle(300, 178, 75, "ink", None, 2.4)
+    f.line(110, 178, 500, 178, "muted", 1.2, arrow=True)
+    f.text(512, 178, "x", "muted", 15)
+    f.line(300, 178, *pt(cmath.rect(2.5, math.radians(-50))), "muted", 1.4, arrow=True)
+    f.text(*pt(cmath.rect(2.0, math.radians(-40)) + 0.04), "2.5", "ink", 14, bold=True)
+    f.line(300, 178, *pt(cmath.rect(1.5, math.radians(-130))), "muted", 1.4, arrow=True)
+    f.text(*pt(cmath.rect(0.95, math.radians(-150))), "1.5", "ink", 14, bold=True)
+    for y in (1, 2, 3):
+        f.line(110, 178 - 50 * y, 500, 178 - 50 * y, "path", 2.4, arrow=True)
+        f.text(512, 178 - 50 * y, f"y = {y}", "path", 14.5, "start", bold=True)
+    return f
+
+
+@figure("fta-filter")
+def _():
+    f = Fig(660, 330, "The path of D for the second filter in the complex plane, from 0 degrees on the right to 180 degrees far on the left. It starts at 0.8, runs up and back over the vertical axis, comes down very close to zero on its left side at 70 degrees, passes below zero, swings up again and ends at minus 3.6. A small second picture shows the surroundings of zero enlarged: the path passes to the left of zero and below it.")
+    c = (1, -1, 1.2, -0.4)
+    ax = _plane(f, (40, 40, 360, 270), (-4, 1.2), (-1.2, 2.7), 1, 1)
+    path = [_poly_at(c, cmath.rect(1, math.radians(d / 2))) for d in range(361)]
+    _curve(ax, path, "path", 2.8)
+    for d in range(0, 181, 30):
+        z = _poly_at(c, cmath.rect(1, math.radians(d)))
+        ax.dot(z.real, z.imag, "done")
+    for d, dx, dy, anchor in ((0, 4, 18, "middle"), (30, 9, -8, "start"), (60, -10, -6, "end"), (90, -9, -3, "end"), (120, 10, -6, "start"), (150, 0, -14, "middle"), (180, 12, -12, "start")):
+        z = _poly_at(c, cmath.rect(1, math.radians(d)))
+        ax.label(z.real, z.imag, f"{d}°", "ink", 13, anchor, dx, dy)
+    _zero(f, ax.X(0), ax.Y(0), "warn", 6, 2.8)
+    bx = Axes(f, (452, 62, 188, 188), (-0.2, 0.2), (-0.2, 0.2), grid=0.1, ticks=0.1, xname="", yname="", tick_labels=False)
+    near = [z for z in (_poly_at(c, cmath.rect(1, math.radians(d / 10))) for d in range(580, 860)) if abs(z.real) <= 0.2 and abs(z.imag) <= 0.2]
+    _curve(bx, near, "path", 3)
+    for d in (65, 70, 75, 80):
+        z = _poly_at(c, cmath.rect(1, math.radians(d)))
+        if abs(z.real) <= 0.2 and abs(z.imag) <= 0.2:
+            bx.dot(z.real, z.imag, "done")
+            bx.label(z.real, z.imag, f"{d}°", "ink", 13, "end" if d < 72 else "start", -2 if d < 72 else 9, 17 if d < 72 else 14)
+    _zero(f, bx.X(0), bx.Y(0), "warn", 7, 3)
+    f.text(546, 44, "close to zero, enlarged", "ink", 14, bold=True)
+    return f
+
+
+@figure("fta-axis")
+def _():
+    f = Fig(660, 330, "Two paths of P of i omega with omega growing from 0. Left, the first drone. The path starts on the positive real axis, rises, turns back over the axis into the lower right quarter, and runs off to the right. It never crosses the vertical axis. Right, the repaired drone. The path starts on the positive real axis and goes once round zero, through the top, the left side and the bottom, and then runs off to the right.")
+    for cx, middle, title, turn in ((150, 2, "first drone", "turns by 0° in all"), (486, 22, "repaired drone", "turns by 360° in all")):
+        q = _spot(cx, 172, 1)
+        f.line(cx - 130, 172, cx + 160, 172, "muted", 1.1)
+        f.line(cx, 46, cx, 290, "muted", 1.1)
+        path = []
+        for k in range(0, 1400):
+            w = k / 100
+            z = _poly_at((1, 5, middle, 58, 60), 1j * w)
+            path.append(cmath.rect(18.5 * math.log(1 + abs(z) / 5), cmath.phase(z)))
+        path = [z for z in path if z.real < 156]
+        pts = [q(z) for z in path]
+        f.poly(pts, "path" if middle == 2 else "done", None, 2.8)
+        f.head(*pts[-6], *pts[-1], "path" if middle == 2 else "done", 11)
+        f.head(*pts[70], *pts[74], "path" if middle == 2 else "done", 11)
+        f.dot(*pts[0], "ink", 5)
+        f.text(pts[0][0] + 2, pts[0][1] + 18, "ω = 0", "ink", 13, "end")
+        _zero(f, cx, 172, "warn", 7, 3)
+        f.text(cx + 10, 24, title, "ink", 14.5, bold=True)
+        f.text(cx + 10, 316, turn, "ink", 14.5, bold=True)
+    return f
+
+
+@figure("fta-array")
+def _():
+    f = Fig(660, 330, "Left, the unit circle with its lower half drawn thick. Four places are marked: at plus 120 degrees in the upper half, wasted, at minus 90 degrees, at minus 120 degrees and at 180 degrees. Straight ahead is the point 1. Right, the field against the direction from 0 to 180 degrees for the arrays A, B and C. All start at 1. A and B touch zero at 109.5 degrees, and after that A rises to one third while B stays below 0.08. C touches zero already at 90 degrees and then has a hump of 0.21.")
+    pt = _spot(142, 164, 88)
+    _cross(f, pt, (-1.3, 1.3), (-1.3, 1.3))
+    f.circle(142, 164, 88, "muted", None, 1.4)
+    f.arc(142, 164, 88, 180, 360, "path", 5)
+    f.dot(*pt(1 + 0j), "done", 6)
+    f.text(142 + 96, 150, "ahead", "done", 13.5, "start", bold=True)
+    for deg, name, dx, dy, anchor in ((120, "A, wasted", 0, -16, "middle"), (-120, "A and B", -6, 22, "middle"), (180, "B and C", -4, -18, "middle"), (-90, "C", 12, 20, "start")):
+        x, y = pt(cmath.rect(1, math.radians(deg)))
+        _zero(f, x, y, "warn", 6.5, 3)
+        f.text(x + dx, y + dy, name, "ink", 13.5, anchor, bold=True)
+    ax = Axes(f, (358, 40, 282, 226), (0, 180), (0, 1), grid=(30, 0.1), ticks=(30, 0.2), xname="", yname="")
+    p = cmath.rect(1, math.radians(-120))
+    for zs, colour, dash in (((p, p.conjugate()), "warn", False), ((p, -1 + 0j), "done", False), ((-1j, -1 + 0j), "path", True)):
+        front = abs((1 - zs[0]) * (1 - zs[1]))
+        ax.plot(lambda t, zs=zs, front=front: abs(math.prod((cmath.exp(1j * math.pi / 2 * (math.cos(math.radians(t)) - 1)) - z for z in zs), start=1)) / front, colour, 2.7, dash=dash)
+    ax.label(172, 0.335, "A", "warn", 15, dy=-13, bold=True)
+    ax.label(122, 0.207, "C", "path", 15, dy=-13, bold=True)
+    ax.label(152, 0.075, "B", "done", 15, dy=-11, bold=True)
+    f.text(499, 24, "field, straight ahead = 1", "ink", 14, bold=True)
+    f.text(499, 304, "direction θ in degrees", "ink", 13)
+    return f
