@@ -581,7 +581,7 @@ That is 1.155 at 30°, 2 at 60° and 3.236 at 72°.
 
 (d) $$\sec\varphi = 3$$ means $$\cos\varphi = 0.3333$$, and $$\varphi = 70.53°$$.
 
-(e) $$\sec 90°$$ has no value. The pole is a single point, and the map would have to stretch it into a line as long as the equator. The stretch from north to south grows beyond every bound on the way there, so the pole would lie endlessly far up the page.
+(e) $$\sec 90°$$ has no value. The pole is a single point, and the map would have to stretch it into a line as long as the equator. And the pole would lie endlessly far up the page. To see it, take the strip of the globe that begins at the small angle ε from the pole and ends at half that angle, with ε in radians. It is $$\tfrac{\varepsilon}{2} \cdot R$$ wide. By Step 2 it is stretched by about $$\tfrac{1}{\varepsilon}$$ at its lower edge and by more above that, so on the map it is about half of R tall, or more. The next strip, down to a quarter of the angle, is half as wide and stretched twice as much. It adds as much again. There are endlessly many such strips below the pole, and none of them adds less.
 
 **Check.** At the equator the factor must be 1, and $$\sec 0° = 1$$. At 60° the circle of latitude is half as long as the equator, because $$\cos 60° = 0.5$$, so the factor 2 is right.
 
@@ -640,7 +640,7 @@ $$\tan\theta = \frac{22.22^2}{9.81 \cdot 120} = \frac{493.8}{1177.2} = 0.4195 \q
 
 (c) $$v^2 = g\,r \tan\theta = 9.81 \cdot 150 \cdot 0.8391 = 1234.7$$, so $$v = 35.14$$ m/s, which is 126.5 km/h.
 
-(d) Between 0° and 90° the tangent takes every positive value. So every speed has its tilt, and the faster the car, the nearer the tilt is to 90°. But $$\tan 90°$$ has no value: no speed makes an upright wall the right tilt. A tilt of 89° on this curve already belongs to 1,045 km/h.
+(d) Between 0° and 90° the tangent takes every positive value. So every speed has its tilt, and the faster the car, the nearer the tilt is to 90°. But $$\tan 90°$$ has no value: no speed makes an upright wall the right tilt. A tilt of 89° on the test track of (c) already belongs to 1,045 km/h.
 
 **Check.** The units: $$v^2$$ is in m²/s², and $$g\,r$$ is in m/s² times m. The fraction has no unit, as a tangent must. The tilt grows with the speed and falls with the radius, as it should.
 
@@ -737,7 +737,7 @@ That gives $$T = 1.5897$$ or $$T = 0.9972$$, and the calculator turns these tang
 - (a) The far end of the beam is $$2 \sec\theta$$ from the lamp. How far does it swing sideways, at right angles to the beam? Lesson 6.1 has the rule.
 - (b) Explain why the step s and the coast make the angle θ. Then show that the spot moves by $$w = 2 \sec^2\theta \cdot h$$ along the coast.
 - (c) So the speed of the spot is $$2\,\omega \sec^2\theta$$. Work it out for 0° and for 60°, and compare it with the table of the opening.
-- (d) Where is the spot when it is faster than light, which covers 299,792 km in a second? Has a law of physics been broken?
+- (d) From which place on does this formula give a speed above that of light, which covers 299,792 km in a second? Has a law of physics been broken?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -750,7 +750,7 @@ $$w = \frac{s}{\cos\theta} = s \sec\theta = 2 \sec^2\theta \cdot h$$
 
 (c) The turn h takes the time $$\tfrac{h}{\omega}$$, so the speed is $$w \div \tfrac{h}{\omega} = 2\,\omega \sec^2\theta$$. At 0° that is $$2 \cdot 0.2618 \cdot 1 = 0.524$$ km/s. At 60° the secant is 2, and the speed is $$2 \cdot 0.2618 \cdot 4 = 2.094$$ km/s. The table agrees: in its first second the spot covered 0.536 km, a little more than 0.524 km because it was already speeding up.
 
-(d) $$2 \cdot 0.2618 \cdot \sec^2\theta = 299{,}792$$ gives $$\sec^2\theta = 572{,}560$$ and $$\sec\theta = 756.7$$. Then $$\tan\theta = \sqrt{\sec^2\theta - 1} = 756.7$$ as well, and the spot is $$2 \cdot 756.7 = 1{,}513$$ km from P. The angle is 89.924°. On a coast that long and that straight the spot would outrun light from there on. No law is broken, because nothing travels along the coast. Each flash of light goes from the lamp to a cliff at the speed of light. The spot is a row of arrivals at different places, and not a thing that moves.
+(d) $$2 \cdot 0.2618 \cdot \sec^2\theta = 299{,}792$$ gives $$\sec^2\theta = 572{,}560$$ and $$\sec\theta = 756.7$$. Then $$\tan\theta = \sqrt{\sec^2\theta - 1} = 756.7$$ as well, and the spot is $$2 \cdot 756.7 = 1{,}513$$ km from P. The angle is 89.924°. So says the formula. But do not trust it there. It puts the spot where the lamp points, as if the light arrived at once. For 1,513 km the light needs 0.005 s, and in just that time the lamp turns the last 0.076° to 90°. With the travel time counted, the spot that runs away from P comes close to the speed of light and never passes it. It is the lesson of Example 3 again: near its asymptote the model has left something out. On the other side of P, where the spot comes racing back, it really is faster than light for a while. No law is broken there either, because nothing travels along the coast. Each flash of light goes from the lamp to a cliff at the speed of light. The spot is a row of arrivals at different places, and not a thing that moves.
 
 **Check.** The speed at 60° must be $$\sec^2 60° = 4$$ times the speed at 0°, and $$\tfrac{2.094}{0.524} = 4.0$$. A direct test near 60°: from 3.9 s to 4.1 s the beam goes from 58.5° to 61.5°, and the spot from 3.264 km to 3.684 km. That is 0.420 km in 0.2 s, or 2.10 km/s.
 

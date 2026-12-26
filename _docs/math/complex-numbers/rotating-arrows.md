@@ -19,7 +19,7 @@ On the roof of a bakery a big fan draws the hot air out. For a week it has been 
 The technician paints a mark on the rim and puts a sensor on the bearing. The sensor says how fast the bearing moves to and fro. A lamp catches the mark each time it passes the sensor. So the technician knows two things about the shaking: how strong it is, and how far the top of each swing lies before or after the passing of the mark.
 
 - **First run.** The bearing swings with 6.00 millimetres per second, and the top comes 16.26° ahead of the mark.
-- **Second run.** The technician stops the fan and clips a trial weight of 20 grams to the rim, right at the mark. Now it swings with 8.99 millimetres per second, 4.59° behind the mark.
+- **Second run.** The technician stops the fan and clips a trial weight of 20 grams to the rim, right at the mark. Then the fan runs again, exactly as fast as before. Now the bearing swings with 8.99 millimetres per second, 4.59° behind the mark.
 
 That is all. The weight has made things worse. In lesson 6.11 a machine in a workshop measured the pull of the heavy spot itself, and the rest was easy. Here the sensor does not feel the pull. Between the wheel and the sensor lie an axle, a bearing, a steel frame and a roof. They weaken the shaking and pass it on late, and nobody knows by how much.
 
@@ -216,7 +216,7 @@ $$C\,e^{st} \quad\text{with}\quad s = a + bi, \qquad e^{st} = e^{at}\,e^{ibt}$$
 
 The factor $$e^{at}$$ shrinks if a is negative, and $$e^{ibt}$$ turns. The tip runs inwards on a spiral. The shadow is a dying swing. And the rule of Step 4 stays true with s in place of iω. In a short time h the arrow is multiplied by $$e^{sh} \approx 1 + sh$$, so it changes by sh times itself: **the rate of change of $$e^{st}$$ is s times $$e^{st}$$.**
 
-Now take a mass m on a spring, with a damper that brakes it. The spring pulls back with k times the position. The damper brakes with c times the speed. Newton's law says that mass times acceleration equals the sum of the forces. The three numbers m, c and k are real, so an arrow obeys this law exactly when its real part and its imaginary part both do. We may calculate with the arrow. With position $$e^{st}$$, speed $$s\,e^{st}$$ and acceleration $$s^2 e^{st}$$, it reads
+Now take a mass m on a spring, with a damper that brakes it. Count the position from the place where the mass comes to rest. There the spring already carries the weight, so the weight drops out, and only the changes count. The spring pulls back with k times the position. The damper brakes with c times the speed. Newton's law says that mass times acceleration equals the sum of the forces. The three numbers m, c and k are real, so an arrow obeys this law exactly when its real part and its imaginary part both do. We may calculate with the arrow. With position $$e^{st}$$, speed $$s\,e^{st}$$ and acceleration $$s^2 e^{st}$$, it reads
 
 $$m\,s^2\,e^{st} = -k\,e^{st} - c\,s\,e^{st}$$
 
@@ -260,7 +260,7 @@ $$y(\tau) = y(0)\,e^{i\omega\tau}$$
 
 The answer is the same turning arrow, times the fixed number $$H = y(0)$$. Nothing else is possible.
 
-Read again what was used. For a turning arrow, and only for that, "later" is the same as "times a number". A cosine does not have this property: $$\cos(\omega t - \omega\tau)$$ is not a multiple of $$\cos\omega t$$. That is why the arrow is simple and its shadow is not. It is also why this one function runs through electronics, optics, acoustics and quantum physics. Stage 17 builds on it.
+Read again what was used. For a turning arrow "later" is the same as "times a number". Only exponentials have this property. (The dying arrow $$e^{st}$$ of Step 9 is one of them: $$e^{s(t - \tau)} = e^{-s\tau}\,e^{st}$$. Problem 12 makes use of it.) A cosine does not have this property: $$\cos(\omega t - \omega\tau)$$ is not a multiple of $$\cos\omega t$$. That is why the arrow is simple and its shadow is not. It is also why this one function runs through electronics, optics, acoustics and quantum physics. Stage 17 builds on it.
 
 **Why the number is unique.** Could two different numbers C and D describe the same swing? Then the swing with the number $$C - D = a + bi$$ would be zero at all times, that is $$a\cos\omega t - b\sin\omega t = 0$$. At t = 0 this says a = 0. A quarter turn later it says b = 0. So C = D.
 
@@ -280,7 +280,7 @@ The second fraction is a swing with twice the rate. Over whole turns its mean is
 
 ### Example 1: Smooth driving on a rough road
 
-A dirt road has worn into ripples, 0.8 metres from top to top and 1 centimetre high and low. A car drives over them. One quarter of the car's body, 300 kilograms, rests on one wheel through a spring and a damper. The spring pushes with 30,000 newtons for every metre that it is pressed together, and the damper with 1,500 newtons for every metre per second.
+A dirt road has worn into ripples, 0.8 metres from top to top. They rise 1 centimetre above the middle level and fall 1 centimetre below it. A car drives over them. One quarter of the car's body, 300 kilograms, rests on one wheel through a spring and a damper. The spring pushes with 30,000 newtons for every metre that it is pressed together, and the damper with 1,500 newtons for every metre per second.
 
 **Asked.** How strongly does the body swing at walking pace, 4.58 kilometres per hour? How strongly at 40? And from what speed on is the ride smoother than the road?
 
@@ -288,7 +288,7 @@ A dirt road has worn into ripples, 0.8 metres from top to top and 1 centimetre h
 
 **Work.** The rate first. At speed v the wheel meets $$\tfrac{v}{0.8}$$ ripples in a second, so $$\omega = 2\pi\,\tfrac{v}{0.8}$$.
 
-Spring and damper do not feel where the road is. They feel the **difference** between road and body. The spring pushes with $$k\,(Y - X)$$. The damper pushes in proportion to the rate of change of the difference, $$c \cdot i\omega\,(Y - X)$$. Together they accelerate the body:
+Count both heights from the state of rest on a flat road. There the spring already carries the weight of the body, so the weight does not appear below. Spring and damper do not feel where the road is. They feel the **difference** between road and body. The spring pushes with $$k\,(Y - X)$$. The damper pushes in proportion to the rate of change of the difference, $$c \cdot i\omega\,(Y - X)$$. Together they accelerate the body:
 
 $$-m\omega^2\,X = (k + i\omega c)(Y - X)$$
 
@@ -351,7 +351,7 @@ $$s^2 + 40s + 101 = 0, \qquad s = -20 \pm \sqrt{400 - 101} = -20 \pm 17.29$$
 
 The solutions are −2.71 and −37.29. No swinging. But the motion is a sum of two shrinking parts, and the **slower** one decides how long it takes. $$e^{-2.71t}$$ needs $$\tfrac{4.605}{2.71} = 1.70$$ seconds to reach 1%. The strong damper is slower than the medium one. The platform creeps through its own oil.
 
-**Close.** Where is the best damper? The two real solutions have the product $$\tfrac km = 101$$ (lesson 5.9). If one lies far to the left, the other must lie close to 0. They are both as far left as possible when they meet, at $$-\sqrt{101} = -10.05$$. That is where the discriminant is zero, at $$c = 2\sqrt{mk} = 1005$$. Engineers call it **critical damping**.
+**Close.** Where is the best damper? The two real solutions have the product $$\tfrac km = 101$$ (lesson 5.9). If one lies far to the left, the other must lie close to 0. The slower one decides, and it is as far left as possible when the two meet, at $$-\sqrt{101} = -10.05$$. That is where the discriminant is zero, at $$c = 2\sqrt{mk} = 1005$$. Engineers call it **critical damping**.
 
 And the check for the first part: the pair $$-1 \pm 10i$$ has the sum −2 and the product $$1 + 100 = 101$$, as the equation demands.
 

@@ -40,7 +40,7 @@ A few terms need a translation.
 
 ## The question
 
-Bessel's question was two hundred years old when he took it up. If the Earth goes round the Sun, a near star must seem to swing against the far ones once a year. Nobody had seen a star do it. How large is the swing, and how far is the star?
+Bessel's question was nearly three hundred years old when he took it up. It is as old as the book of Copernicus, of 1543. If the Earth goes round the Sun, a near star must seem to swing against the far ones once a year. Nobody had seen a star do it. How large is the swing, and how far is the star?
 
 His difficulty was the size. One night's measurement was good to about an eighth of an arc second, the swing was not much larger, and the star was also drifting. The lab asks how a wave of that size is brought out of 85 nights, and how far its author trusted it.
 
@@ -242,7 +242,7 @@ Between row 29 and row 30 lie twelve weeks without a measurement. The letter doe
 - (b) One day is 0.00274 of a year. In one of the rows 22 to 26 the date and t do not agree. Which row is it, and which day does its t go with?
 - (c) The f of that row gives a second opinion. From 10 January to 17 January f rises from −0.881 to −0.852. Take the rise as even. Which day does −0.855 go with?
 - (d) Suppose the measurement was made on the 14th and the two numbers were worked out for another day. Use p = 0.369 and c = −0.0543 from Bessel's result to say how much that could matter.
-- (e) The table holds distances "reduced to the beginning of 1838". Undo it for rows 1 and 85: what were the distances on those two nights, and how far had the star moved between them?
+- (e) The table holds distances "reduced to the beginning of 1838". Undo it for rows 1 and 85: what were the distances on those two nights, and by how much had the distance grown between them?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -275,7 +275,7 @@ One night's measure is uncertain by 0.13″, as Part 6 will show. The slip is fo
 
 $$\begin{aligned} \text{row 1:}\quad & 462.050 + 4.3915 \cdot (-0.369) = 462.050 - 1.620 = 460.430 \\[4pt] \text{row 85:}\quad & 461.436 + 4.3915 \cdot 0.750 = 461.436 + 3.294 = 464.730 \end{aligned}$$
 
-In those 409 days 61 Cygni moved 4.300″ away from star a. The swing that Bessel is after is about 0.7″ from winter to summer, and it rides on this drift. In the raw distances nobody could see it. In the table, with the drift taken out, the winter rows lie near 461.2 and the summer rows near 462.0.
+In those 409 days the distance to star a grew by 4.300″. The swing that Bessel is after is about 0.7″ from winter to summer, and it rides on this drift. In the raw distances nobody could see it. In the table, with the drift taken out, the winter rows lie near 461.2 and the summer rows near 462.0.
 
 **Check.** The drift by the rate alone: $$4.3915 \cdot 1.119 = 4.914$$. The two distances differ by 4.300. The difference of 0.614 is what the table shows directly: $$462.050 - 461.436 = 0.614$$. The first night of the table was a high one.
 
@@ -447,7 +447,7 @@ Where the small differences come from can be said. Where the wave is steep, in s
 
 As a ratio: $$\tfrac{0.929}{0.897} = 1.036$$ in his column, and $$\tfrac{1.0167}{0.9833} = 1.034$$ for the Earth.
 
-The orbit of the Earth is an ellipse that differs from a circle by less than 2%, and the third decimal of Bessel's column shows it. There is a coincidence in it too. The wave for star a has its top and its bottom within a few days of the dates on which the Earth is farthest and nearest. For another neighbour the top would fall in another month, and the two ends of the wave would differ less.
+The orbit of the Earth is very nearly a circle. But the Sun does not stand at its centre. It stands in one focus of the ellipse, a little to the side, and so the distance changes by 1.7% to either side of its mean. The second decimal of Bessel's column shows it. There is a coincidence in it too. The wave for star a has its top and its bottom within a few days of the dates on which the Earth is farthest and nearest. For another neighbour the top would fall in another month, and the two ends of the wave would differ less.
 
 **Check.** Halfway between, R is 1 and the amplitude is 0.9126. The mean of his two extremes is $$\tfrac{0.929 + 0.897}{2} = 0.913$$.
 
@@ -513,7 +513,7 @@ How sure is the answer from sixteen nights? Stage 14 has two rules for it, used 
 
 $$\begin{aligned} \text{one group:}\quad & \frac{0.1327}{\sqrt 8} = 0.0469 \\[4pt] \text{the difference:}\quad & \sqrt{0.0469^2 + 0.0469^2} = 0.0663 \\[4pt] \text{so for } p\text{:}\quad & \frac{0.0663}{1.7864} = 0.037 \end{aligned}$$
 
-So the pencil gives p = 0.395 ± 0.037 from the sixteen best nights, and all 85 nights give 0.369 ± 0.028. The other 69 nights do not add much to p. They are needed for the two numbers that the pencil had to borrow or to cancel, D₀ and c.
+So the pencil gives p = 0.395 ± 0.037 from sixteen nights, if Bessel's c is taken as known, and all 85 nights give 0.369 ± 0.028. Sixteen nights at the two ends of the wave tell about as much about p as the other 69 together, because there the coefficient is largest in size. That is why the pencil gets so far. The other nights are needed all the same. They sharpen p, and they alone can give the two numbers that the pencil had to borrow or to cancel, D₀ and c.
 
 Compare (c) with (d) for that. The answer moved by 0.015 when c was put in. Bessel's own mean error for c is 0.0398, nearly as large as c itself, so the drift that is left in the table is not well known, and p feels it. This is why he measured for more than a year. A second August lets the drift be told apart from the wave, because a year later the wave is back where it was and the drift is not.
 
@@ -614,7 +614,7 @@ With a distance, angles on the sky turn into lengths. Bessel draws two conclusio
 
 > As the annual proper motion of α Cygni amounts to 5″·123 of a great circle, the relative motion of this star and the sun must be considerably more than sixteen semidiameters of the earth's orbit, and the star must have a constant aberration of more than 52″.
 
-The print has "α Cygni" here. It means 61 Cygni. The same slip stands twice on the first page of the letter.
+The print has "α Cygni" here. It means 61 Cygni. The same slip stands on the first page of the letter and again on page 156.
 
 **12.** Turn the drift into a speed.
 
@@ -731,7 +731,7 @@ Reid and Menten find the same 1.17, where Bessel had expected a small number. Th
 
 They also note that John Herschel, who translated the letter, was concerned about the temperature at the time.
 
-So the disagreement of 2.7 mean errors between star a and star b in problem 11 was a warning, and Bessel was right not to explain it away. Neither of his two explanations was the true one. The neighbours' own parallaxes are 0.0024″ and 0.0020″ by Gaia, far too small to matter. And he found the right suspect himself within two years, and wrote it into his result as a letter k.
+So the disagreement of 2.7 mean errors between star a and star b in problem 11 was a warning, and Bessel was right not to explain it away. Most likely, neither of his two explanations was the true one. The neighbours' own parallaxes are 0.0024″ and 0.0020″ by Gaia, far too small to matter. And he found the right suspect himself within two years, and wrote it into his result as a letter k.
 
 **Check.** In light years the two distances must stand in the same ratio as the parallaxes, turned round: $$\tfrac{11.40}{10.40} = 1.096$$.
 
@@ -834,7 +834,7 @@ $$\lambda_i = \frac{2\pi}{\omega_i} = 2\pi \cdot 10000^{2i/d_{\text{model}}}$$
 
 $$10000^{1/256} = e^{\,9.2103/256} = e^{\,0.035978} = 1.03663$$
 
-Each clock runs 3.66% slower than the one before.
+Each clock takes 3.66% longer for a full turn than the one before.
 
 (c) The first wavelength, for i = 0, is 2π = 6.283 positions. For the last, i = 255, the exponent is $$\tfrac{510}{512}$$, which is one step short of 1:
 
@@ -1036,7 +1036,7 @@ Learned positional embeddings are the plain alternative. Each position gets a ve
 
 (c) None of them. The first needs no experiment. For the second, the experiment would have to show that the model with sines learns to attend by relative position more easily, and what it shows is that a model without them translates just as well. For the third, the test would be sentences longer than any in training, and the paper reports no such test.
 
-(d) What problem 15 found, and little else. The sines and cosines exist for every position, however far, and a learned table ends where the training sentences end. They also cost no free numbers. Whether the model makes use of the turning is left open by the paper.
+(d) Two practical points, and little else. The sines and cosines exist for every position, however far, and a learned table ends where the training sentences end. They also cost no free numbers. Whether the model makes use of the turning is left open by the paper.
 
 That is not a fault of the paper. Its subject is the architecture, and this section is half a page of it. The authors mark the three statements with three different words, and a reader who keeps the words apart knows what was shown.
 
@@ -1058,7 +1058,7 @@ The method has not changed. The Gaia satellite has measured the parallaxes of mo
 
 The second paper changed its field within a few years. The Transformer is the architecture of today's large language models. The sines and cosines of section 3.5 did not stay the standard, and the paper's own row (E) had said why they need not: learned positions do as well. Many later models used those.
 
-The idea of Part 11 had a second life. In 2021 Jianlin Su and co-authors proposed, in "RoFormer: Enhanced Transformer with Rotary Position Embedding", not to add a row of clocks to a token's vector at all. They turn the token's own numbers, pair by pair, by the angle $$\omega_i \cdot pos$$. Then the dot product of two tokens sees only their offset, as in problem 18, and the model does not have to learn it. The [Stage 7 lab](/math/complex-numbers/paper-lab/) reads that paper. By then a pair of numbers is one complex number, and a turn is a multiplication.
+The idea of Part 11 had a second life. In 2021 Jianlin Su and co-authors proposed, in "RoFormer: Enhanced Transformer with Rotary Position Embedding", not to add a row of clocks to a token's vector at all. They turn the numbers of its query and of its key, pair by pair, by the angle $$\omega_i \cdot pos$$. Then the dot product of a query and a key still depends on the two tokens, but of their positions it sees only the offset, as in problem 18, and the model does not have to learn it. The [Stage 7 lab](/math/complex-numbers/paper-lab/) reads that paper. By then a pair of numbers is one complex number, and a turn is a multiplication.
 
 ## What to take from this lab
 

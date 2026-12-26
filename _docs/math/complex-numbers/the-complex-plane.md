@@ -189,7 +189,7 @@ Go from 0 to z, and from there to $$z + w$$. You have walked $$\lvert z \rvert +
 
 $$\lvert z + w \rvert \le \lvert z \rvert + \lvert w \rvert$$
 
-This is the **triangle inequality**. The two sides are equal only when both arrows point in the same direction, so that there is no corner.
+This is the **triangle inequality**. The two sides are equal only when both arrows point in the same direction, so that there is no corner, or when one of them is 0.
 
 {% include figure.html name="cpl-triangle" caption="Arrows of length 5 and 3. Depending on their directions, the sum has any length from 2, when they point in opposite directions, to 8, when they point in the same direction." %}
 
@@ -197,7 +197,7 @@ There is also a smallest value. If z is long and w is short, then w cannot bring
 
 $$\lvert z + w \rvert \ge \lvert z \rvert - \lvert w \rvert$$
 
-Together: with arrows of length 5 and 3 the sum has a length between 2 and 8, whatever the directions are. In [lesson 6.11](/math/trigonometry/adding-waves/) the same two bounds held for two waves of amplitude 5 and 3.
+If w is the longer one, let the two change places, and take the larger length minus the smaller one. Together: with arrows of length 5 and 3 the sum has a length between 2 and 8, whatever the directions are. In [lesson 6.11](/math/trigonometry/adding-waves/) the same two bounds held for two waves of amplitude 5 and 3.
 
 **What this is good for.** It turns "small" into a guarantee. The two closest numbers of the satellite are neighbours on the small circle, such as $$0.71 + 0.71i$$ and $$-0.71 + 0.71i$$, and their distance is 1.42. Suppose the noise arrow is shorter than half of that, 0.71. Call the number that was sent s, any other agreed number p, and the received number w. The way from s to p can be taken with a stop at w, so
 
@@ -217,7 +217,7 @@ Read $$\lvert z - c \rvert$$ as a sentence, "the distance from z to c", and equa
 | $$\lvert z - c \rvert < r$$ | z is nearer to c than r | disc, without its edge |
 | $$\lvert z - p \rvert = \lvert z - q \rvert$$ | z is equally far from p and q | the line halfway between p and q |
 | $$\operatorname{Re} z \ge 2$$ | z lies at 2 or further right | half-plane |
-| $$\arg(z - c) = \theta$$ | from c, z is in the direction θ | ray that starts at c |
+| $$\arg(z - c) = \theta$$ | from c, z is in the direction θ | ray that starts at c, without c itself |
 
 {% include figure.html name="cpl-places" caption="Four conditions and their places: a circle, a disc, the line between two points, and a sector of directions. A dashed edge does not belong to the place." %}
 
@@ -385,7 +385,7 @@ The difference is $$-138.87° - 153.96° = -292.83°$$, and divided by 4.6° tha
 
 **The wrong turn.** The calculation is free of errors, and it says that the heated spot has cooled from 37 °C to −26.7 °C. A program that colours the picture by this number would paint the hottest spot as ice. This happens in practice, and it has a name, **phase wrapping**.
 
-**How to notice.** The result is impossible, and the difference is close to a full turn. A look at the sketch shows the reason. The two arrows are not far apart. The arrow turned from 153.96° across the negative real axis. At that line the principal value jumps from 180° to −180°, although the arrow itself does not jump.
+**How to notice.** The result is impossible, and the difference is larger than 180° in size. The short way between two directions is never longer than half a turn, so a larger number is the long way round. A look at the sketch shows the reason. The two arrows are not far apart. The arrow turned from 153.96° across the negative real axis. At that line the principal value jumps from 180° to −180°, although the arrow itself does not jump.
 
 {% include figure.html name="cpl-wrap" caption="The two measurements of the same spot. The arrow has turned by 67° counter-clockwise, across the line where the names of the angles jump from 180° to −180°." %}
 
@@ -419,7 +419,7 @@ It lies in the first quarter, and its argument is $$\arctan\tfrac{8509}{3582} = 
 
 **The square of the size is taken for the square.** $$\lvert z \rvert^2 = z\,\bar{z}$$ is real and never negative. $$z^2$$ is a complex number: $$(3 + 4i)^2 = -7 + 24i$$, while $$\lvert 3 + 4i \rvert^2 = 25$$. *How to notice:* the bars must not get lost when you copy a line. The *size* of $$z^2$$ is 25 as well, and that is why the mistake survives many checks.
 
-**Angles are averaged or subtracted across the jump.** The mean direction of 170° and −170° is 180°, and the mean of the two numbers is 0°. *How to notice:* a mean that points the wrong way, or a difference close to 360°. Average the complex numbers and take the argument at the end, or correct by a full turn.
+**Angles are averaged or subtracted across the jump.** Halfway between the directions 170° and −170° lies 180°, but the angles added and halved give 0°, the opposite direction. *How to notice:* a mean that points the wrong way, or a difference of more than 180° in size. Average the complex numbers and take the argument at the end, or correct by a full turn.
 
 **Complex numbers are compared.** "$$z < 2$$" says nothing when z is not real. *How to notice:* ask what is being compared. It is nearly always the size, the real part or the distance from something, and each of them can be written down.
 
@@ -860,7 +860,7 @@ Here b is a real number that the machine learns. The paper writes a longer name 
 
 {% include figure.html name="cpl-modrelu" caption="Eight numbers under the two rules. Left: the rule applied to each part pushes the arrows onto the axes or onto 0. Right: the rule of the paper shortens every arrow by 1 and keeps its direction. The dashed circle has the radius 1, and everything inside it becomes 0." %}
 
-Which numbers become 0? Those with $$\lvert z \rvert < 1$$, a disc around zero. For the rule on separate parts, it was a whole quarter of the plane.
+Which numbers become 0? Those with $$\lvert z \rvert \le 1$$, a disc around zero with its edge: at $$\lvert z \rvert = 1$$ the new size is exactly 0. For the rule on separate parts, it was a whole quarter of the plane.
 
 **Read the claim closely.** "Affects only the absolute value" is right for the first line of the definition. The second line sends a number to 0, and 0 has no argument, so there the direction is lost as well. The definition also has a gap. For $$b \ge 0$$ the first line applies to $$z = 0$$, and then it divides by $$\lvert 0 \rvert = 0$$. The paper does not say what to do. A program has to decide it, and most add a very small number to the denominator.
 

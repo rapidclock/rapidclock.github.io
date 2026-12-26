@@ -75,7 +75,7 @@ $$\theta = \arccos x \quad \text{means} \quad \cos\theta = x \ \text{ and } \ 0�
 | --- | --- | --- | --- | --- | --- | --- |
 | arccos x | 180° | 126.87° | 120° | 90° | 53.13° | 0° |
 
-A negative number gives an angle beyond 90°, and not a negative angle. The rule is $$\arccos(-x) = 180° - \arccos x$$, a mirror image in the y-axis.
+A negative number gives an angle beyond 90°, and not a negative angle. The rule is $$\arccos(-x) = 180° - \arccos x$$. On the circle the two points are mirror images in the y-axis, one x to the right and one x to the left, and both lie in the upper half.
 
 The arcsine and the arccosine of the same number always add up to a right angle:
 
@@ -295,7 +295,7 @@ In Tromsø $$\tan 69.65° = 2.6961$$, and on 21 June
 
 $$\cos H = -2.6961 \cdot 0.4336 = -1.169$$
 
-No angle has the cosine −1.169. The arccosine has no value, and the calculator shows an error. The error is the answer: there is no sunrise and no sunset. In Tromsø the Sun does not set on 21 June.
+No angle has the cosine −1.169. The arccosine has no value, and the calculator shows an error. The error is the answer: there is no sunrise and no sunset. But is it day or night for the whole 24 hours? The side on which the number misses the range decides. As the cosine falls towards −1, the angle H grows towards 180°, and the day towards 24 hours. The value −1.169 lies beyond that end. So in Tromsø the Sun does not set on 21 June. On 21 December the value is +1.169. That is beyond the other end, where H shrinks to 0°, and the Sun does not rise.
 
 The formula stops giving an angle when the product of the two tangents reaches 1. On 21 June that is where $$\tan\varphi = \tfrac{1}{\tan 23.44°} = \cot 23.44° = \tan(90° - 23.44°)$$, at the latitude 66.56°. This is the Arctic Circle.
 
@@ -348,7 +348,7 @@ At 70° the cosine is 0.3420, the point lies in the right half, and atan2 gives 
 - **The calculator's angle taken for the only one.** *How to notice:* draw the circle and the line at the given height or the given distance to the right. It cuts the circle twice.
 - **$$\arcsin(\sin\theta)$$ read as θ.** It is θ only between −90° and 90°. *How to notice:* compare the range of your angle with the range of the function, as in Example 3.
 - **The arguments of atan2 in the wrong order.** Most languages want y first, and spreadsheets often want x first. *How to notice:* the point straight up, x = 0 and y = 1, must give 90°.
-- **An error message taken for a slip of the finger.** $$\arcsin 1.152$$ has no value, and that can be the answer, as in Example 2. *How to notice:* ask what the thing itself does there.
+- **An error message taken for a slip of the finger.** $$\arcsin 1.152$$ has no value, and that can be the answer, as in Example 2. *How to notice:* ask what the thing itself does there. A value that misses the range by a hair is another matter. The sensor of Example 3 can report 1.003 for an upright lid, because no measurement is exact, and a program can arrive at 1.0000000000000002 by rounding. Then take 1, and do not trust the last degrees: near 1 the arcsine is steep, and 0.996 in place of 1 already gives 84.9° in place of 90°.
 - **Radians taken for degrees.** In programs the inverse functions give radians. *How to notice:* the arcsine of 1 must be 90. If it comes out as 1.5708, convert.
 - **The wrong sign after a triangle.** The triangle of Step 7 gives sizes only. *How to notice:* ask in which half of the circle the inverse function answers, and which sign the outer function has there.
 - **$$\sin^{-1} x$$ read as one divided by the sine.** *How to notice:* the first is an angle and the second is a number without a unit.
@@ -395,9 +395,9 @@ Find a special angle of lesson 6.3 with the given value, and then move it into t
 **2.** There and back. Give the value.
 
 - (a) $$\sin(\arcsin 0.3)$$
-- (b) $$\arcsin(\sin 150°)$$
-- (c) $$\arccos(\cos 300°)$$
-- (d) $$\arctan(\tan 135°)$$
+- (b) $$\arcsin(\sin 130°)$$
+- (c) $$\arccos(\cos 330°)$$
+- (d) $$\arctan(\tan 160°)$$
 - (e) $$\arccos(\cos(-40°))$$
 - (f) $$\arcsin(\sin 250°)$$
 - (g) $$\arccos(\cos 200°)$$
@@ -410,11 +410,11 @@ For (a) nothing has to be done. For the others find the angle in the range of th
 
 (a) 0.3.
 
-(b) 150° and 30° have the same sine, and 30° is in the range: 30°.
+(b) 130° and 50° have the same sine, and 50° is in the range: 50°.
 
-(c) 300° and 60° have the same cosine: 60°.
+(c) 330° and 30° have the same cosine: 30°.
 
-(d) 135° and −45° lie on one line through the centre: −45°.
+(d) 160° and −20° lie on one line through the centre: −20°.
 
 (e) The cosine is even, so −40° and 40° have the same cosine: 40°.
 
@@ -426,37 +426,37 @@ For (a) nothing has to be done. For the others find the angle in the range of th
 
 **Check.** Take one of them on the calculator: $$\sin 250° = -0.940$$ and $$\sin(-70°) = -0.940$$. Every answer lies in the range of its function.
 
-**Answer:** (a) 0.3. (b) 30°. (c) 60°. (d) −45°. (e) 40°. (f) −70°. (g) 160°. (h) π − 4, which is −0.858 rad.
+**Answer:** (a) 0.3. (b) 50°. (c) 30°. (d) −20°. (e) 40°. (f) −70°. (g) 160°. (h) π − 4, which is −0.858 rad.
 
 </details>
 
 **3.** Work these out with a triangle and without a calculator.
 
-- (a) $$\cos(\arcsin 0.6)$$
+- (a) $$\tan(\arcsin 0.6)$$
 - (b) $$\tan\left(\arccos\tfrac{5}{13}\right)$$
-- (c) $$\sin(\arctan 2)$$
-- (d) $$\sin(\arccos(-0.8))$$
+- (c) $$\sin\left(\arctan\tfrac{7}{24}\right)$$
+- (d) $$\tan(\arccos(-0.8))$$
 - (e) $$\cos(\arctan(-3))$$
 - (f) $$\sec(\arctan x)$$, as a formula in x
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Hypotenuse 1 and the side 0.6 across. The third side is $$\sqrt{1 - 0.36} = 0.8$$, and the cosine is 0.8.
+(a) Hypotenuse 1 and the side 0.6 across. The third side is $$\sqrt{1 - 0.36} = 0.8$$, and the tangent is $$\tfrac{0.6}{0.8} = 0.75$$.
 
 (b) Hypotenuse 13 and the side 5 next to the angle. The third side is $$\sqrt{169 - 25} = 12$$, and the tangent is $$\tfrac{12}{5} = 2.4$$.
 
-(c) The side 1 next to the angle and the side 2 across. The hypotenuse is $$\sqrt{5}$$, and the sine is $$\tfrac{2}{\sqrt{5}} = 0.894$$.
+(c) The side 24 next to the angle and the side 7 across. The hypotenuse is $$\sqrt{576 + 49} = 25$$, and the sine is $$\tfrac{7}{25} = 0.28$$.
 
-(d) For the size take 0.8: the third side is 0.6. For the sign: the arccosine of a negative number lies in quadrant two, where the sine is positive. So the value is 0.6.
+(d) For the size take 0.8: the third side is 0.6, and the tangent is $$\tfrac{0.6}{0.8} = 0.75$$. For the sign: the arccosine of a negative number lies in quadrant two, where the tangent is negative. So the value is −0.75.
 
 (e) For the size: sides 1 and 3, hypotenuse $$\sqrt{10}$$, cosine $$\tfrac{1}{\sqrt{10}} = 0.316$$. For the sign: the arctangent of a negative number lies in quadrant four, where the cosine is positive. So the value is 0.316.
 
 (f) Sides 1 and x, hypotenuse $$\sqrt{1 + x^2}$$. The secant is the hypotenuse by the side next to the angle: $$\sqrt{1 + x^2}$$. It is positive for every x, because the arctangent lies in the right half of the circle.
 
-**Check.** With the calculator: $$\arctan 2 = 63.43°$$, and its sine is 0.894. $$\arctan(-3) = -71.57°$$, and its cosine is 0.316.
+**Check.** With the calculator: $$\arctan\tfrac{7}{24} = 16.26°$$, and its sine is 0.28. $$\arccos(-0.8) = 143.13°$$, and its tangent is −0.75. $$\arctan(-3) = -71.57°$$, and its cosine is 0.316.
 
-**Answer:** (a) 0.8. (b) 2.4. (c) 0.894. (d) 0.6. (e) 0.316. (f) $$\sqrt{1 + x^2}$$.
+**Answer:** (a) 0.75. (b) 2.4. (c) 0.28. (d) −0.75. (e) 0.316. (f) $$\sqrt{1 + x^2}$$.
 
 </details>
 
@@ -588,7 +588,7 @@ where n is 1.00 for air and 1.33 for water.
 $$\lambda = \arctan\frac{p}{\pi d}$$
 
 - (a) A bolt of the size M10 has the pitch 1.5 mm and the thread diameter 9.026 mm. Find its lead angle.
-- (b) A nut under load stays where it is, without turning back by itself, if the lead angle is smaller than the friction angle $$\arctan\mu$$. For steel on steel μ is about 0.15. Does the nut hold?
+- (b) A nut under load stays where it is, without turning back by itself, if the lead angle is smaller than the friction angle $$\arctan\mu$$. The number μ says how well two surfaces hold on to each other: it is the steepest slope, rise by run, on which a block of the one still rests on a ramp of the other. For steel on steel μ is about 0.15. Does the nut hold?
 - (c) With which pitch would this bolt just stop holding?
 - (d) A screw that moves the table of a machine has the pitch 20 mm and the diameter 16 mm. Find its lead angle. Does it hold by itself?
 
@@ -726,7 +726,11 @@ $$\theta(d) = \arctan\frac{2.0}{d} - \arctan\frac{0.8}{d}$$
 
 The angle is largest near 1.3 m, where it is 25.37°. Around there it changes very little: from 1.1 m to 1.5 m it stays within a third of a degree.
 
-(c) $$\sqrt{0.8 \cdot 2.0} = \sqrt{1.6} = 1.265$$ m. There the two arctangents are 57.69° and 32.31°, and $$\theta = 25.38°$$, a little more than at 1.2 m and at 1.3 m. The two add up to 90.00°. The reason: at this distance $$\tfrac{2.0}{d} \cdot \tfrac{0.8}{d} = \tfrac{1.6}{d^2} = 1$$, so the two numbers are each one divided by the other. Problem 13 shows that the arctangents of two such numbers always add up to 90°. The same rule explains the check below: it turns the angle at the distance d into the angle at the distance $$\tfrac{1.6}{d}$$, so the two are equal, and the largest angle sits where the two distances meet.
+(c) $$\sqrt{0.8 \cdot 2.0} = \sqrt{1.6} = 1.265$$ m. There the two arctangents are 57.69° and 32.31°, and $$\theta = 25.38°$$, a little more than at 1.2 m and at 1.3 m. The two add up to 90.00°. The reason: at this distance $$\tfrac{2.0}{d} \cdot \tfrac{0.8}{d} = \tfrac{1.6}{d^2} = 1$$, so the two numbers are each one divided by the other. Problem 13 shows that the arctangents of two such numbers always add up to 90°. The same rule shows why this distance is the best one. It turns $$\arctan\tfrac{2.0}{d}$$ into $$90° - \arctan\tfrac{d}{2.0}$$ and $$\arctan\tfrac{0.8}{d}$$ into $$90° - \arctan\tfrac{d}{0.8}$$. So the angle is also
+
+$$\theta(d) = \arctan\frac{d}{0.8} - \arctan\frac{d}{2.0}$$
+
+Put $$D = \tfrac{1.6}{d}$$. Then $$\tfrac{d}{0.8} = \tfrac{2.0}{D}$$ and $$\tfrac{d}{2.0} = \tfrac{0.8}{D}$$, and the line above is the angle at the distance D. So every distance d has a partner $$\tfrac{1.6}{d}$$ with the same angle. The table shows one single top. A single best distance cannot have a partner other than itself, so $$d = \tfrac{1.6}{d}$$, and that is $$d = \sqrt{1.6}$$.
 
 **Check.** At 2 m the first arctangent is exactly 45°, because the upper edge is as high as you are far. At 0.8 m the second one is, for the lower edge. And the angle is the same at 0.8 m and at 2 m, 23.20°. That is no accident: $$0.8 \cdot 2 = 1.6$$, and (c) shows what is special about two distances with this product.
 

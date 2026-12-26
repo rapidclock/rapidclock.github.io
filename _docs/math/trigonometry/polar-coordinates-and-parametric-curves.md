@@ -130,7 +130,7 @@ Why spend a step on this? Because the many names cause real mistakes in real pro
 
 Each kind of coordinates makes some moves easy and others hard.
 
-**Turning about the pole is an addition.** Turn the whole picture by 25° about the pole. Every point keeps its distance, and every direction grows by 25°: the point (r, θ) goes to (r, θ + 25°). In rectangular coordinates the same turn is the turning rule of lesson 6.8, with two cosines, two sines and four products for every point. When the robot turns on the spot by 25°, every direction in its list of readings changes by 25°, and no distance changes at all.
+**Turning about the pole is an addition.** Turn the whole picture by 25° about the pole. Every point keeps its distance, and every direction grows by 25°: the point (r, θ) goes to (r, θ + 25°). In rectangular coordinates the same turn is the turning rule of lesson 6.8, with two cosines, two sines and four products for every point. When the robot turns on the spot by 25° to the left, the room turns the other way as seen from the robot: every direction in its list of readings gets smaller by 25°, and no distance changes at all.
 
 **Stretching away from the pole is a multiplication.** Make the picture three times as large, seen from the pole: (r, θ) goes to (3r, θ).
 
@@ -213,7 +213,7 @@ There is a picture behind the formula. Problem 13 of lesson 6.12 proved that a p
 
 **A spiral.** Let the distance grow in step with the angle: $$r = a\,\theta$$, with θ in radians and not stopped at one turn. Each full turn adds 2π to θ, so it adds $$2\pi a$$ to r. The curve winds outwards, and neighbouring turns are always the same distance apart. The track of a compact disc is such a spiral. The groove of a record, a rolled-up carpet and a roll of tape come close to it. In rectangular form this curve has no usable equation at all. Problem 8 measures the length of the track of a compact disc.
 
-The spiral shows one more thing. In the equation $$r = a\,\theta$$ the angle is used as a number, and it is multiplied by a length. As in the arc length of lesson 6.1, the angle then has to be in radians.
+The spiral shows one more thing. In the equation $$r = a\,\theta$$ the angle is used as a number, and a says by how much r grows for each radian. So θ has to be put in in radians, as in the arc length of lesson 6.1. Put in in degrees, the same a would give a spiral 57 times as wide.
 
 ### Step 5: A straight line seen from a point
 
@@ -227,7 +227,7 @@ Take any other point P of the line, with the polar address (r, θ). The pole, th
 
 $$d = r\,\cos(\theta - \alpha) \quad\text{and}\quad r = \frac{d}{\cos(\theta - \alpha)}$$
 
-This is the polar equation of a straight line. It holds for the directions less than 90° to either side of α. In the other directions the laser looks away from the wall.
+This is the polar equation of a straight line. It gives what the laser reads for the directions less than 90° to either side of α. In the other directions the laser looks away from the wall. There the cosine is negative, and so is r: by Step 2 the formula names a point of the same wall, behind the laser. At exactly 90° the ray runs parallel to the wall and never meets it, so there is no r.
 
 Try it on a wall with d = 2 and α = 30°.
 
@@ -250,7 +250,7 @@ Lesson 6.12 gives the normal form a meaning. The numbers $$(\cos\alpha, \sin\alp
 
 Three things follow, and each is used in practice.
 
-**Every line has a normal form.** The slope form y = mx + c of lesson 1.6 fails for a line that runs straight up, because that line has no slope, and it works badly for lines that are nearly as steep, because their slope and their intercept are huge. The normal form has no such trouble. For the wall of the opening it is $$x\cos 0° + y\sin 0° = 2$$.
+**Every line has a normal form.** The slope form y = mx + c of lesson 1.6 fails for a line that runs straight up, because that line has no slope, and it works badly for lines that are nearly as steep, because their slope and their intercept are huge. The normal form has no such trouble. For the wall of the opening it is $$x\cos 0° + y\sin 0° = 2$$. A line through the pole has one too. Its nearest point is the pole itself, which has no direction, so take for α either of the two directions square to the line, and d = 0. For the line y = x that is $$x\cos 135° + y\sin 135° = 0$$.
 
 **The distance of the line is in the equation.** The robot is at the pole, so it is d = 2 m from the wall. Nothing has to be computed.
 
@@ -401,7 +401,7 @@ $$y = y_0 + x\,\tan\alpha - \frac{g\,x^2}{2\,v^2\cos^2\alpha}$$
 
 Lesson 6.5 handed you this formula for a basketball, with $$\sec^2\alpha$$ in place of one over the squared cosine. Now you know where it comes from.
 
-Each form has its use. The parametric form answers every question about time, and it gives the place for a time. The path equation gives the height above a chosen spot in one step. Example 2 needs both.
+Each form has its use. The parametric form answers every question about time, and it gives the place for a time. It works even for a ball thrown straight up, where $$\cos\alpha = 0$$ and the path equation has no meaning. The path equation gives the height above a chosen spot in one step. Example 2 needs both.
 
 ### Step 9: One path, many timetables
 
@@ -566,7 +566,7 @@ So the ball is highest 2.8 m behind the wall, at 3.04 m, and it is falling when 
 
 **Check.** Use the path equation of Step 8, which does not go through the time: $$y = x\,\tan 27° - \tfrac{4.905}{15.147^2}\,x^2 = 0.50953\,x - 0.021379\,x^2$$. At x = 20 it gives $$10.1906 - 8.5516 = 1.639$$ m.
 
-**Close.** The kick goes in, if the keeper does not reach it. The keeper has 1.32 s. Would a harder kick be better? Repeat the two checks for other speeds and for every angle in steps of 0.1°:
+**Close.** The kick goes in, if the keeper does not reach it. The keeper has 1.32 s. Would a harder kick be better? Repeat the two checks for other speeds and for every angle up to 45° in steps of 0.1°:
 
 | speed | angles that clear the wall and stay under the bar | time to the goal line |
 | --- | --- | --- |
@@ -574,7 +574,9 @@ So the ball is highest 2.8 m behind the wall, at 3.04 m, and it is falling when 
 | 20 m/s | 20.8° to 22.2° | about 1.1 s |
 | 25 m/s | none | |
 
-A slow kick has a window of angles about 6° wide, and it gives the keeper time. At 20 m/s the window is 1.4° wide. At 25 m/s there is no angle at all: a ball that is fast enough to clear the wall has not come down far enough at the goal. This is why players put spin on the ball. The air pushes a spinning ball downwards, and that is outside the two formulas of Step 8.
+A slow kick has a window of angles about 6° wide, and it gives the keeper time. At 20 m/s the window is 1.4° wide. At 25 m/s there is no such angle at all: a ball that is steep enough to clear the wall has not come down far enough at the goal. This is why players put spin on the ball. With the right spin the air pushes the ball downwards, and that is outside the two formulas of Step 8.
+
+Why stop at 45°? Above it there is a second window, the high lob. At 17 m/s it runs from 67.2° to 68.6°, and even at 25 m/s a kick at 80.7° comes down under the bar. These solutions are true and useless: the ball is in the air for 3 to 5 seconds, and the keeper walks over and catches it.
 
 ### Example 3: Off the usual path. What the laser reads from a round pillar
 
@@ -615,7 +617,7 @@ $$6.19615^2 - 39 = 38.3923 - 39 = -0.6077$$
 
 A negative number has no square root, so there is no solution. The ray misses the pillar, and the laser reads whatever lies behind.
 
-The ray hits when the number under the root is not negative: $$(C\cdot\hat{u})^2 \geq 9.75$$, so $$C\cdot\hat{u} \geq 3.1225$$. By lesson 6.12 the dot product is the length of C times the cosine of the angle between C and the ray. The length of C is $$\sqrt{10} = 3.1623$$, and C lies in the direction $$\arctan\tfrac{1}{3} = 18.4°$$. So the condition is
+The ray hits when the number under the root is not negative: $$(C\cdot\hat{u})^2 \geq 9.75$$. For a ray towards the pillar the dot product is positive, so $$C\cdot\hat{u} \geq 3.1225$$. By lesson 6.12 the dot product is the length of C times the cosine of the angle between C and the ray. The length of C is $$\sqrt{10} = 3.1623$$, and C lies in the direction $$\arctan\tfrac{1}{3} = 18.4°$$. So the condition is
 
 $$\cos(\theta - 18.4°) \geq \frac{3.1225}{3.1623} = 0.9874$$
 
@@ -1164,7 +1166,7 @@ For φ = 0.2: $$x = 0.092 - 0.50 \cdot 0.19867 = 0.092 - 0.0993 = -0.0073$$ and 
 **13.** Three proofs.
 
 - (a) Show that $$r = 6\cos\theta + 8\sin\theta$$ is a circle through the pole, and find its centre and its radius. Then write the right side as one wave, as in lesson 6.11, and say what the amplitude and the phase of that wave mean for the circle.
-- (b) Show that the point $$x = \dfrac{1 - t^2}{1 + t^2},\ y = \dfrac{2t}{1 + t^2}$$ lies on the unit circle for every number t. Find the points for $$t = \tfrac{1}{2}$$, $$\tfrac{2}{3}$$ and $$\tfrac{1}{4}$$. Which right triangles with whole-number sides do they give? Which point of the circle is never reached? What is t in the picture?
+- (b) Show that the point $$x = \dfrac{1 - t^2}{1 + t^2},\ y = \dfrac{2t}{1 + t^2}$$ lies on the unit circle for every number t. Find the points for $$t = \tfrac{1}{2}$$, $$\tfrac{2}{3}$$ and $$\tfrac{1}{4}$$. Which right triangles with whole-number sides do they give? Which point of the circle is never reached? Work out $$\tfrac{y}{1 + x}$$. What is t in the picture?
 - (c) Show from the translation of Step 1 that the distance between two points in polar form is given by the law of cosines. What does the formula give for two points in the same direction, in opposite directions, and in directions at a right angle?
 
 <details class="check" markdown="1">
@@ -1186,7 +1188,7 @@ $$x^2 + y^2 = \frac{(1 - t^2)^2 + 4t^2}{(1 + t^2)^2} = \frac{1 - 2t^2 + t^4 + 4t
 
 For $$t = \tfrac{1}{2}$$: $$x = \tfrac{3/4}{5/4} = \tfrac{3}{5}$$ and $$y = \tfrac{1}{5/4} = \tfrac{4}{5}$$. For $$t = \tfrac{2}{3}$$: $$x = \tfrac{5/9}{13/9} = \tfrac{5}{13}$$ and $$y = \tfrac{4/3}{13/9} = \tfrac{12}{13}$$. For $$t = \tfrac{1}{4}$$: $$x = \tfrac{15/16}{17/16} = \tfrac{15}{17}$$ and $$y = \tfrac{1/2}{17/16} = \tfrac{8}{17}$$.
 
-Each point gives a right triangle with whole-number sides: 3, 4, 5, then 5, 12, 13, then 8, 15, 17. Every fraction t gives one. With $$t = \tfrac{m}{n}$$ the sides are $$n^2 - m^2$$, $$2mn$$ and $$n^2 + m^2$$.
+Each point gives a right triangle with whole-number sides: 3, 4, 5, then 5, 12, 13, then 8, 15, 17. Every fraction t between 0 and 1 gives one. With $$t = \tfrac{m}{n}$$ the sides are $$n^2 - m^2$$, $$2mn$$ and $$n^2 + m^2$$.
 
 The point (−1, 0) is never reached. For x = −1 the top would have to be the negative of the bottom, $$1 - t^2 = -1 - t^2$$, which is false for every t.
 

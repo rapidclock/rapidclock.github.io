@@ -216,7 +216,7 @@ because $$\cos\varepsilon - 1$$ is only about $$-\tfrac{\varepsilon^2}{2}$$ and 
 
 $$\left(1 + \frac{a}{n}\right)^2 + \frac{b^2}{n^2} = 1 + \frac{2a + (a^2 + b^2)/n}{n}$$
 
-After n steps the size is this number to the power $$\tfrac{n}{2}$$. The part $$\tfrac{a^2 + b^2}{n}$$ fades away as n grows, so by lesson 4.2 the size goes to $$e^{2a/2} = e^a$$. The angle of one step has the tangent $$\tfrac{b/n}{1 + a/n}$$, and n such angles go to b. Together: $$e^{a + bi} = e^a\,e^{ib}$$.
+After n steps the size is this number to the power $$\tfrac{n}{2}$$. The part $$\tfrac{a^2 + b^2}{n}$$ fades away as n grows. Lesson 4.2 spoke of a fixed rate, so put up two walls again. The number above the line is never below 2a, and from some n on it is below 2a + 0.001. So the size ends up between $$e^{2a/2} = e^a$$ and $$e^{a + 0.0005}$$. In place of 0.001 you may name any smaller number, so the size goes to $$e^a$$. The angle of one step has the tangent $$\tfrac{b/n}{1 + a/n}$$, and n times this tangent goes to b. For small angles the angle and its tangent agree better and better, as above, so n such angles go to b too. Together: $$e^{a + bi} = e^a\,e^{ib}$$.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Draw the arrow 1 and put a short stroke at a right angle at its tip. That is one step of $$e^{i\theta}$$: a small turn and no stretch worth speaking of. Many of them take you round the circle by θ, and the point at the angle θ has the parts $$\cos\theta$$ and $$\sin\theta$$. If you forget which part is the cosine, put θ = 0: the answer must be 1, so the cosine is the real part. If the rate also has a real part, the stroke leans, and the arrow grows or shrinks while it turns.
@@ -295,7 +295,7 @@ A third reading can. One millisecond after A the scanner has $$C = 3.58 - 3.26i$
 
 $$\frac{C}{A} = \frac{(3.58 - 3.26i)(4 - 3i)}{25} = 0.1816 - 0.9512i$$
 
-Its angle is −79.2°, which is −0.220 of a turn in 1 ms, or −220 turns per second. The other story would have predicted $$0.113 \cdot 360° = 41°$$. It is fat.
+Its angle is −79.2°, which is −0.220 of a turn in 1 ms, or −220 turns per second. The other story would have predicted $$0.113 \cdot 360° = 41°$$. So the rate is −220, exactly that of fat in a correct field. (Water could show the same rate only in a spot where the field is off by 220 turns per second. That is rare, and the neighbouring spots would give it away.) It is fat.
 
 **Close.** Strictly, C also leaves full turns open. But one more turn in 1 ms would mean 1000 turns per second more or less, and no tissue in a scanner is that far off. The gap between two readings decides how much stays open: a short gap leaves few stories, and a long gap measures the rate more finely. Scanners use both. As a check on the sizes, $$\left\lvert \tfrac{C}{A} \right\rvert = 0.968$$, and $$e^{-1/29.9} = 0.967$$.
 
@@ -642,7 +642,7 @@ So the drone of the plain program ends 68 m from the tower in place of 50. The f
 
 **Check.** For the angle, $$\arctan x \approx x - \tfrac{x^3}{3}$$: the plain step loses $$\tfrac{\varepsilon^3}{3}$$, the fair step loses $$2 \cdot \tfrac{(\varepsilon/2)^3}{3} = \tfrac{\varepsilon^3}{12}$$. That is a quarter as much, and $$\tfrac{0.0209}{4} = 0.0052$$.
 
-This step has a name in every book on simulation (the trapezoid rule, or Crank and Nicolson's method), and it is chosen for exactly this property.
+This step has a name in books on simulation (the trapezoid rule, or Crank and Nicolson's method). Its inventors wanted it for the flow of heat, because it does not blow up even with large steps. Where something turns or swings, as in a wave, it is chosen for exactly the property in (b).
 
 **Answer:** (a) z_new = z (1 + iε/2)/(1 − iε/2); (b) numerator and denominator are conjugates; (c) 2 arctan(ε/2); (d) plain: factor 1.368 and 1.2° behind; fair: factor 1 and 0.3° behind
 

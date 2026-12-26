@@ -130,11 +130,11 @@ Each mirror image belongs to an angle, and so each gives a rule that holds for e
 | 90° − θ | mirror in the diagonal, x and y swap | sin θ | cos θ |
 | θ + 90° | a quarter turn | −sin θ | cos θ |
 
-The first four are the rectangle. The fifth is the complement rule of lesson 6.2, which now holds for every angle. The last one says that a quarter turn moves the point $$(x, y)$$ to $$(-y, x)$$. The next section shows why.
+The first four are the rectangle. The fifth is the complement rule of lesson 6.2, which now holds for every angle. The last one says that a quarter turn moves the point $$(x, y)$$ to $$(-y, x)$$. "Where the formula comes from", below, shows why.
 
 Do not learn the table by heart. Draw a small circle, mark a point at about 30° and its image, and read the signs from the sketch. That takes five seconds, and it does not fail under pressure.
 
-The row for a full turn has a name. A function that repeats after a fixed step is **periodic**, and the step is its **period**. Sine and cosine have the period 360°. Lesson 6.4 lives on that.
+The row for a full turn has a name. A function that repeats after a fixed step is **periodic**, and the smallest such step is its **period**. Sine and cosine have the period 360°. Lesson 6.4 lives on that.
 
 ### Step 7: The special angles all the way round
 
@@ -191,9 +191,11 @@ Lesson 6.2 proved this for acute angles from a triangle. Here it is the statemen
 
 **Why the reference angle works.** Mirroring in the y-axis sends a point $$(x, y)$$ to $$(-x, y)$$. It sends the radius at the angle θ, measured from the positive x-axis, to the radius that makes the same angle with the negative x-axis. That radius is at $$180^\circ - \theta$$. So $$P(180^\circ - \theta) = (-\cos\theta, \sin\theta)$$. The mirror in the x-axis sends $$(x, y)$$ to $$(x, -y)$$ and the angle θ to −θ. Half a turn is both mirrors, one after the other. Every angle is reached from an acute one by these moves, and none of them changes the size of a coordinate.
 
-**Why a quarter turn sends (x, y) to (−y, x).** Take the right triangle under the point $$P(\theta)$$, with the level side x and the upright side y, and turn the whole picture by 90° counter-clockwise around the origin. The level side now stands upright and has the length x. The upright side now lies level, pointing to the left, with the length y. So the turned point is y to the left and x up: it is $$(-y, x)$$. In symbols,
+**Why a quarter turn sends (x, y) to (−y, x).** Take the right triangle under the point $$P(\theta)$$, with the level side x and the upright side y, and turn the whole picture by 90° counter-clockwise around the origin. The level side now stands upright and has the length x. The upright side now lies level, pointing to the left, with the length y. So the turned point is y to the left and x up: it is $$(-y, x)$$. In the other quarters x or y is negative, and nothing changes. The quarter turn carries the direction "right" to "up" and the direction "up" to "left". So a step of x to the right becomes a step of x up, and a step of y up becomes a step of y to the left, and a negative step goes the opposite way before the turn and after it. In symbols,
 
 $$\cos(\theta + 90^\circ) = -\sin\theta \qquad\qquad \sin(\theta + 90^\circ) = \cos\theta$$
+
+**Why 90° − θ swaps x and y.** The angle $$90^\circ - \theta$$ is the angle −θ followed by a quarter turn. The point of −θ is $$(x, -y)$$. The quarter turn sends it to $$(-(-y), x)$$, which is $$(y, x)$$. So the complement rule of lesson 6.2 holds for every angle.
 
 **The tangent on the circle.** Lesson 6.2 found $$\tan\theta = \tfrac{\sin\theta}{\cos\theta}$$. On the circle that is $$\tfrac{y}{x}$$, rise by run: the slope of the line from the origin through the point. Take this as the definition for every angle. It has no value at 90° and at 270°, where x is 0 and the line is vertical. Lesson 6.5 is about the tangent.
 
@@ -231,7 +233,7 @@ $$h(t) = 55 + 50 \cdot \sin(12^\circ \cdot t)$$
 
 ### Example 2: A course on a chart
 
-A ship leaves port and sails 120 km on the bearing 220°. A **bearing** is the angle that sailors and pilots use: it is measured from north, clockwise. How far south and how far west of the port is the ship?
+A ship leaves port and sails 120 km on the bearing 220°. A **bearing** is the angle that sailors and pilots use: it is measured from north, clockwise, and it is written with three digits, so that 70° is 070°. How far south and how far west of the port is the ship?
 
 **Asked.** The position of the ship, with east as the x-direction and north as the y-direction.
 
@@ -498,7 +500,7 @@ The drone is 0.85 km east and 2.14 km south of its start.
 
 **Check.** The average height of the three tips must be the height of the hub: $$\tfrac{61.7 + 128.6 + 79.6}{3} = 90.0$$ m.
 
-This fact carries the electricity grid. The three wires of a power line carry currents that rise and fall like the heights of these three tips, a third of a turn apart. At every instant the three add up to zero, so no fourth wire is needed to bring the current back.
+This fact carries the electricity grid. The three wires of a power line carry currents that rise and fall like the heights of these three tips, a third of a turn apart. As long as the three are equally strong, as the blades are equally long, they add up to zero at every instant, and no fourth wire is needed to bring the current back. That is why the lines between the pylons come in threes. In a street the loads are uneven, and there a fourth wire carries the rest.
 
 **Answer:** (a) −45°, 75° and 195°. (b) 61.7 m, 128.6 m and 79.6 m. (c) Both sums are 0. (d) A turn by 120° leaves the rotor looking the same, so its balance point is the hub.
 

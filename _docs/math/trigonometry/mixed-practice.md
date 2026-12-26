@@ -124,7 +124,7 @@ and A = 31.2°. The angle at the foot of the short rafter is $$180° - 105° - 3
 **4.** Take the equation $$\sin x + \cos x = c$$.
 
 - (a) For which numbers c does it have a solution?
-- (b) Solve it for c = 1.2, with x between 0° and 360°.
+- (b) Solve it for c = 0.5, with x between 0° and 360°.
 - (c) Solve it for c = 1.5.
 
 <details class="check" markdown="1">
@@ -136,15 +136,15 @@ $$\sin x + \cos x = \sqrt{2}\,\sin(x + 45°)$$
 
 (a) A wave with the amplitude $$\sqrt{2} = 1.414$$ takes every value from −1.414 to 1.414 and no other. So c must lie in that range.
 
-(b) $$\sin(x + 45°) = \tfrac{1.2}{1.41421} = 0.84853$$. The calculator gives 58.05°, and the sine has the partner $$180° - 58.05° = 121.95°$$. So $$x + 45° = 58.05°$$ or $$x + 45° = 121.95°$$, which gives x = 13.05° or x = 76.95°. Whole turns added to these leave the window.
+(b) $$\sin(x + 45°) = \tfrac{0.5}{1.41421} = 0.35355$$. The calculator gives 20.70°, and the sine has the partner $$180° - 20.70° = 159.30°$$. So $$x + 45° = 20.70°$$ or $$x + 45° = 159.30°$$, which gives x = −24.30° or x = 114.30°. The first is outside the window. It is not lost, because a whole turn more brings it in: −24.30° + 360° = 335.70°.
 
 (c) 1.5 is larger than 1.414. There is no solution.
 
-**Check.** The two solutions of (b) add up to 90°. That must be so: swapping the sine and the cosine of an angle changes x into 90° − x and leaves the sum as it is. And $$\sin 13.05° + \cos 13.05° = 0.2258 + 0.9742 = 1.2000$$.
+**Check.** The solutions −24.30° and 114.30° of (b) add up to 90°. That must be so: swapping the sine and the cosine of an angle changes x into 90° − x and leaves the sum as it is. And $$\sin 114.30° + \cos 114.30° = 0.9114 - 0.4115 = 0.4999$$, which is 0.5 up to the rounding of the angle.
 
 Squaring both sides would also lead to the two angles, but by lesson 6.9 it invents further ones that must be thrown out afterwards. And it would not have shown at a glance that (c) has no solution.
 
-**Answer:** (a) For c from $$-\sqrt{2}$$ to $$\sqrt{2}$$. (b) x = 13.05° or x = 76.95°. (c) No solution.
+**Answer:** (a) For c from $$-\sqrt{2}$$ to $$\sqrt{2}$$. (b) x = 114.30° or x = 335.70°. (c) No solution.
 
 </details>
 
@@ -158,7 +158,7 @@ Squaring both sides would also lead to the two angles, but by lesson 6.9 it inve
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-**Recognise it.** "So many times a second" is a frequency, and "so far to each side" is an amplitude. A share of the time on a wave is a share of the circle. "How fast" at the crossing is the largest rate of a wave, the amplitude times the angular speed, from lesson 6.14.
+**Recognise it.** "So many times a second" is a frequency, and "so far to each side" is an amplitude. A share of the time on a wave is a share of the circle. "How fast" at the crossing is the largest rate of a wave, the amplitude times the angular speed, from lessons 6.4 and 6.14.
 
 (a) The angle grows by 2π in a hundredth of a second: $$x = 1.5\,\sin(200\pi\,t)$$.
 
@@ -221,7 +221,7 @@ $$\mathbf{n} \cdot \mathbf{s} = 0.3420 \cdot 0.8192 + 0.9397 \cdot 0.5736 = 0.28
 
 (d) Now $$\mathbf{n} = (-0.3420,\; 0.9397)$$ and the share is $$-0.2802 + 0.5390 = 0.2588$$.
 
-**Check.** Do it with angles. In (b) the arrow **n** points 70° above the southern horizon and **s** points 35° above it. They are 35° apart, and $$\cos 35° = 0.8192$$. In (d) the arrow **n** points at 110°, which is 75° from **s**, and $$\cos 75° = 0.2588$$.
+**Check.** Do it with angles. In (b) the arrow **n** points 70° above the southern horizon and **s** points 35° above it. They are 35° apart, and $$\cos 35° = 0.8192$$. That the Sun also stands 35° high is an accident of these numbers. What counts is the angle between the two arrows, as (d) shows. In (d) the arrow **n** points at 110°, which is 75° from **s**, and $$\cos 75° = 0.2588$$.
 
 **Answer:** (a) (0.8192, 0.5736). (b) **n** = (0.3420, 0.9397), and the share is 82%. (c) A tilt of 55°. A flat panel gets 57%. (d) 26%.
 
@@ -229,7 +229,7 @@ $$\mathbf{n} \cdot \mathbf{s} = 0.3420 \cdot 0.8192 + 0.9397 \cdot 0.5736 = 0.28
 
 **8.** Without a calculator, find the exact value.
 
-- (a) $$\sin 52.5° \cdot \cos 7.5°$$
+- (a) $$\sin 37.5° \cdot \cos 7.5°$$
 - (b) $$\cos 105° + \cos 15°$$
 - (c) $$\cos^2 15° - \sin^2 15°$$
 - (d) $$\sin 15° \cdot \cos 15°$$
@@ -241,7 +241,7 @@ $$\mathbf{n} \cdot \mathbf{s} = 0.3420 \cdot 0.8192 + 0.9397 \cdot 0.5736 = 0.28
 
 (a) A product of a sine and a cosine is half the sum of two sines, of the sum and of the difference of the angles:
 
-$$\sin 52.5° \cdot \cos 7.5° = \tfrac{1}{2}\left(\sin 60° + \sin 45°\right) = \frac{\sqrt{3} + \sqrt{2}}{4}$$
+$$\sin 37.5° \cdot \cos 7.5° = \tfrac{1}{2}\left(\sin 45° + \sin 30°\right) = \frac{\sqrt{2} + 1}{4}$$
 
 (b) A sum of two cosines is twice the product of two cosines, of half the sum and of half the difference:
 
@@ -251,9 +251,9 @@ $$\cos 105° + \cos 15° = 2\,\cos 60°\,\cos 45° = 2 \cdot \tfrac{1}{2} \cdot 
 
 (d) This is half of $$\sin 2x$$ for x = 15°: $$\tfrac{1}{2}\,\sin 30° = \tfrac{1}{4}$$.
 
-**Check.** With a calculator: $$0.79335 \cdot 0.99144 = 0.7866$$, and $$\tfrac{1.7321 + 1.4142}{4} = 0.7866$$. For (b): $$-0.2588 + 0.9659 = 0.7071$$.
+**Check.** With a calculator: $$0.608761 \cdot 0.991445 = 0.60355$$, and $$\tfrac{1.41421 + 1}{4} = 0.60355$$. For (b): $$-0.2588 + 0.9659 = 0.7071$$.
 
-**Answer:** (a) $$\tfrac{\sqrt{3} + \sqrt{2}}{4}$$. (b) $$\tfrac{\sqrt{2}}{2}$$. (c) $$\tfrac{\sqrt{3}}{2}$$. (d) $$\tfrac{1}{4}$$.
+**Answer:** (a) $$\tfrac{\sqrt{2} + 1}{4}$$. (b) $$\tfrac{\sqrt{2}}{2}$$. (c) $$\tfrac{\sqrt{3}}{2}$$. (d) $$\tfrac{1}{4}$$.
 
 </details>
 
@@ -419,7 +419,7 @@ The lag φ of the sum has $$\tan\varphi = \tfrac{2.8191}{5.0261} = 0.5609$$, so 
 
 **14.** Without a calculator, find the exact value, or say that there is none.
 
-- (a) $$\sin(\arctan 2)$$
+- (a) $$\sin(\arctan 4)$$
 - (b) $$\cos\left(2\arctan\tfrac{1}{3}\right)$$
 - (c) $$\tan(\arcsin 0.6 + \arccos 0.6)$$
 - (d) $$\arcsin(\sin 200°)$$
@@ -429,7 +429,7 @@ The lag φ of the sum has $$\tan\varphi = \tfrac{2.8191}{5.0261} = 0.5609$$, so 
 
 **Recognise it.** An inverse function inside another function names an angle that never has to be found. Draw a right triangle that has the given ratio, and read the wanted ratio off it. Where the inverse function is on the outside, as in (d), its range decides the answer.
 
-(a) An angle with the tangent 2 sits in a right triangle with the opposite side 2 and the adjacent side 1. The hypotenuse is $$\sqrt{5}$$. So the sine is $$\tfrac{2}{\sqrt{5}}$$.
+(a) An angle with the tangent 4 sits in a right triangle with the opposite side 4 and the adjacent side 1. The hypotenuse is $$\sqrt{17}$$. So the sine is $$\tfrac{4}{\sqrt{17}}$$.
 
 (b) Call the angle θ. Its triangle has the opposite side 1, the adjacent side 3 and the hypotenuse $$\sqrt{10}$$, so $$\cos\theta = \tfrac{3}{\sqrt{10}}$$. Then
 
@@ -439,9 +439,9 @@ $$\cos 2\theta = 2\cos^2\theta - 1 = 2 \cdot \tfrac{9}{10} - 1 = \tfrac{4}{5}$$
 
 (d) The arcsine only gives angles from −90° to 90°, so the answer cannot be 200°. Since $$\sin 200° = -\sin 20° = \sin(-20°)$$, the answer is −20°.
 
-**Check.** With a calculator: arctan 2 is 63.43°, and its sine is 0.8944, which is $$\tfrac{2}{2.2361}$$. For (b): arctan of a third is 18.43°, and $$\cos 36.87° = 0.8000$$. For (c): 36.87° + 53.13° = 90.00°.
+**Check.** With a calculator: arctan 4 is 75.96°, and its sine is 0.9701, which is $$\tfrac{4}{4.1231}$$. For (b): arctan of a third is 18.43°, and $$\cos 36.87° = 0.8000$$. For (c): 36.87° + 53.13° = 90.00°.
 
-**Answer:** (a) $$\tfrac{2}{\sqrt{5}}$$. (b) $$\tfrac{4}{5}$$. (c) No value. (d) −20°.
+**Answer:** (a) $$\tfrac{4}{\sqrt{17}}$$. (b) $$\tfrac{4}{5}$$. (c) No value. (d) −20°.
 
 </details>
 

@@ -73,6 +73,8 @@ Compare the two triangles in the figure. The left one belongs to the number m: 1
 - **The angle** between z and $$m\,z$$ is the same as the angle between the real axis and m. That is $$\arg m$$.
 - **The length** of $$m\,z$$ is the length of m, enlarged by the length of z. That is $$\lvert m \rvert \cdot \lvert z \rvert$$.
 
+Negative parts change nothing in this. A factor −0.6 in front of z means to walk backwards along the arrow, and −0.5 in front of $$i\,z$$ means to turn right instead of left. For the number m itself the walk goes left or down in the same cases, so the two pictures still have the same shape.
+
 Neither of the two depends on where z points. So every arrow in the plane turns by the same angle and grows by the same factor. That is why the photo is not stretched out of shape.
 
 Now the phone's number can be read:
@@ -166,7 +168,7 @@ does not move, and the whole rule is a turn and a stretch around this one point.
 
 $$\begin{aligned} d &= (13 + 27i) - (1.2 + 0.5i)(20 + 30i) \\[4pt] &= (13 + 27i) - (9 + 46i) = 4 - 19i \\[4pt] c &= \frac{4 - 19i}{-0.2 - 0.5i} = \frac{(4 - 19i)(-0.2 + 0.5i)}{0.29} \\[4pt] &= \frac{8.7 + 5.8i}{0.29} = 30 + 20i \end{aligned}$$
 
-Although both fingers moved, the spot at $$30 + 20i$$ on the screen did not. The photo has turned and grown around this spot. You can try it on a phone: put a finger of the other hand near such a spot, and watch the picture turn around it.
+Although both fingers moved, the spot at $$30 + 20i$$ on the screen did not. The photo has turned and grown around this spot. You can try it on a phone. Move two fingers slowly, look for the spot of the photo that does not wander, and hold a pencil above it without touching the screen.
 
 ### Step 7: Which form for which job
 
@@ -294,7 +296,7 @@ The formula also gives a much shorter deed. Stand halfway between the oak and th
 
 ### Example 3: Off the usual path. Walking a wardrobe
 
-A wardrobe is 1.20 m wide and too heavy to lift. But one person can tilt it a little and turn it around one of its front feet. So you walk it. Turn it by 30° counter-clockwise around the left foot. Then turn it by 30° clockwise around the right foot. Now it stands parallel to the wall again. Where is it?
+A wardrobe is 1.20 m wide and too heavy to lift. But one person can tilt it a little and turn it around one of its front feet. So you walk it. Look at it from above, on a plan with the wall at the bottom and the room at the top. "Left" and "right" mean left and right on this plan. (If you stand in the room and face the wardrobe, they are the other way round.) Turn it by 30° counter-clockwise around the left foot. Then turn it by 30° clockwise around the right foot. Now it stands parallel to the wall again. Where is it?
 
 **Asked.** The movement of the wardrobe after the two turns.
 
@@ -323,7 +325,7 @@ $$1.2\,(u - 1) = 1.2\,(-0.1340 + 0.5i) = -0.161 + 0.600i$$
 
 </details>
 
-**Close.** The wardrobe has moved 0.60 m forward and 0.16 m to the left. The right foot confirms it: $$1.2 + (-0.161 + 0.600i) = 1.039 + 0.600i$$.
+**Close.** The wardrobe has moved 0.60 m forward and, on the plan, 0.16 m to the left. The right foot confirms it: $$1.2 + (-0.161 + 0.600i) = 1.039 + 0.600i$$.
 
 To cancel the shift to the side, start the next pair of turns with the right foot. The mirrored movement gives $$+0.161 + 0.600i$$. So four turns move the wardrobe 1.20 m straight ahead, and it has never been lifted.
 
@@ -482,7 +484,7 @@ Add A, and the corners are $$1.634 + 4.098i$$ and $$3.366 - 1.098i$$.
 
 $$\cos 75° = \frac{\sqrt{3} - 1}{2\sqrt{2}} = 0.2588$$
 
-(b) $$(2 + i)(3 + i) = 6 - 1 + (2 + 3)\,i = 5 + 5i$$, with the argument 45°. The two factors have the arguments $$\arctan\tfrac{1}{2}$$ and $$\arctan\tfrac{1}{3}$$. So the sum is exactly 45°.
+(b) $$(2 + i)(3 + i) = 6 - 1 + (2 + 3)\,i = 5 + 5i$$, with the argument 45°. The two factors have the arguments $$\arctan\tfrac{1}{2}$$ and $$\arctan\tfrac{1}{3}$$. Both are between 0° and 90°, so no full turn can hide in their sum. It is exactly 45°.
 
 (c) $$(4 + i)(5 + 3i) = 20 - 3 + (12 + 5)\,i = 17 + 17i$$. Again the sum is exactly 45°.
 
@@ -586,7 +588,7 @@ $$z = \frac{12 + 7i}{1 - 0.002i} = \frac{(12 + 7i)(1 + 0.002i)}{1.000004} = 11.9
 
 (a) The factors multiply. Sizes: $$1.5 \cdot 0.8 \cdot 1.25 = 1.5$$. Angles: $$40° - 15° + 170° = 195°$$, which is the same as −165°. The photo is larger by 1.5 and turned by 165° clockwise.
 
-(b) The reciprocal: shrink to $$\tfrac{1}{1.5} = 0.667$$ and turn by 165° counter-clockwise.
+(b) The reciprocal: shrink to $$\tfrac{1}{1.5} = 0.667$$ and turn by 165° counter-clockwise. That repairs the size and the direction. For the place to be right as well, the gesture has to be made around the one point that the three gestures together leave where it is (Step 6).
 
 (c) For the factors the order does not matter, because $$m_1 m_2 = m_2 m_1$$. So the size and the direction are the same. The place need not be. Turn first and shift then: $$z \to i\,z \to i\,z + 1$$. Shift first and turn then: $$z \to z + 1 \to i\,(z + 1) = i\,z + i$$. The point 0 ends at 1 in the first case and at i in the second.
 
@@ -831,6 +833,8 @@ three times the same gesture:
 ```
 
 All of these are the numbers of the lesson. In the last lines the same gesture is made three times. The factors multiply and the angles add.
+
+The program has a hole. Let both fingers move 10 mm to the right, and it stops with a division by zero. Then m is 1, and a pure shift has no point that stays, as the wardrobe showed. A program for a real phone has to ask for this case first. It also has to be careful when m is only close to 1: the still point is then far outside the screen, and a tiny error in the fingers moves it by a long way.
 
 **Your turn.** Write a function `fit(old, new)` that finds the best m and c for any number of marks, with the formula of Problem 13. Measure all places from the mean of the marks first. Test it on the three marks of Problem 13. Then find out how much more reliable twenty marks are than two, when each reading is off by about 1 mm.
 

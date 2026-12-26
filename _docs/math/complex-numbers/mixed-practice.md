@@ -157,7 +157,7 @@ The side from $$2 + i$$ to $$3 + 6i$$ is $$1 + 5i$$, with the length $$\sqrt{26}
 
 </details>
 
-**6.** A crane stops suddenly, and its load swings. At one turning point it is 1.2 metres from the middle. Four seconds later it is back on the same side, now at 0.9 metres.
+**6.** A crane stops suddenly, and its load swings. At one turning point it is 1.2 metres from the middle. Four seconds later it is back on the same side for the first time, now at 0.9 metres.
 
 - (a) Write the swing as the real part of $$A\,e^{st}$$ with a complex rate s.
 - (b) After how many seconds are the turning points closer than 0.1 metres to the middle?
@@ -172,7 +172,7 @@ The side from $$2 + i$$ to $$3 + 6i$$ is $$1 + 5i$$, with the length $$\sqrt{26}
 
 $$x(t) = \text{Re}\left(1.2\,e^{(-0.0719 + 1.571i)\,t}\right)$$
 
-(b) $$1.2\,e^{-0.0719t} = 0.1$$ gives $$t = \tfrac{\ln 12}{0.0719} = 34.6$$ seconds.
+(b) $$1.2\,e^{-0.0719t} = 0.1$$ gives $$t = \tfrac{\ln 12}{0.0719} = 34.6$$ seconds. The load turns every 2 seconds, once on each side. So the turning point at 34 s is still 0.104 metres away, and the one at 36 s is the first that is closer than 0.1.
 
 (c) $$\tfrac{34.6}{4} = 8.6$$ swings. So after nine full swings it is certain.
 
@@ -209,7 +209,7 @@ $$x(t) = \text{Re}\left(1.2\,e^{(-0.0719 + 1.571i)\,t}\right)$$
 
 - (a) Which tones come out?
 - (b) Is any of the old tones still there?
-- (c) The ear hears a tone with a clear pitch if all its parts are multiples of one low frequency. Is that so before the circuit? And after it?
+- (c) The ear hears a tone with a clear pitch if all its parts are multiples of one frequency that is itself high enough to be heard, so of 20 Hz or more. Is that so before the circuit? And after it?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -341,7 +341,7 @@ The zeros are $$-1 \pm \sqrt3\,i$$ and $$1 \pm \sqrt3\,i$$.
 
 **Recognise it.** Three parts in one circle carry one current, so their ohms are added. A plus i and a minus i can cancel. The current is the voltage divided by the sum, so it is large where the sum is **small**.
 
-(a) The sum is $$10 + i\,(X - Y)$$. Its size is smallest when X = Y. Then only 10 ohms are left. At 1,000,000 Hz, $$X = 2\pi \cdot 10^6 \cdot 0.0001 = 628.3$$ ohms. So $$Y = 628.3$$ and
+(a) The sum is $$10 + i\,(X - Y)$$. Its size is smallest when X = Y. Then only 10 ohms are left. Written out, $$2\pi f L = \tfrac{1}{2\pi f C}$$. Solve for f: $$f = \tfrac{1}{2\pi\sqrt{LC}}$$. At 1,000,000 Hz, $$X = 2\pi \cdot 10^6 \cdot 0.0001 = 628.3$$ ohms. So $$Y = 628.3$$ and
 
 $$C = \frac{1}{2\pi \cdot 10^6 \cdot 628.3} = 2.533 \cdot 10^{-10}$$
 
@@ -502,7 +502,7 @@ $$\cos^4\theta = \tfrac{1}{16}\left(2\cos 4\theta + 8\cos 2\theta + 6\right) = \
 
 **Recognise it.** One swing goes in, one swing of the same frequency comes out. For one frequency such a thing is one multiplication, and a division finds the number.
 
-(a) $$H = \tfrac{5}{2}\,e^{i\,(100° - 30°)} = 2.5\,e^{i\,70°}$$. The table swings 2.5 times as far and is 70° ahead.
+(a) $$H = \tfrac{5}{2}\,e^{i\,(100° - 30°)} = 2.5\,e^{i\,70°}$$. The table swings 2.5 times as far and is 70° ahead, or 290° behind. For the arrow that is the same.
 
 (b) $$3 - 4i = 5\,e^{-i\,53.13°}$$. So the table swings as $$12.5\,e^{i\,16.87°} = 11.96 + 3.63i$$.
 

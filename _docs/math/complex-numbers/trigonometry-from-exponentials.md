@@ -211,7 +211,7 @@ It is correct, but it does not show how long the result is. Take out the middle,
 
 $$\frac{e^{inx} - 1}{e^{ix} - 1} = \frac{2i\sin\frac{nx}{2}\;e^{inx/2}}{2i\sin\frac{x}{2}\;e^{ix/2}} = \frac{\sin\frac{nx}{2}}{\sin\frac{x}{2}}\;e^{i(n-1)x/2}$$
 
-Now you see everything. The fraction with the two sines says how long the sum is. The exponential says where it points: in the direction $$\tfrac{(n-1)x}{2}$$, which is the middle between the first and the last arrow.
+Now you see everything. The fraction with the two sines says how long the sum is. The exponential says where it points: in the direction $$\tfrac{(n-1)x}{2}$$, which is the middle between the first and the last arrow. If the chain is so long that it winds round more than once, the fraction can become negative. Then the sum points the opposite way, and its length is the fraction without the minus.
 
 {% include figure.html name="tfe-chain" caption="Eight arrows laid end to end, each turned by 25 degrees against the one before. Their sum has the length sin 100° / sin 12.5° = 4.55 and points in the middle direction, 87.5 degrees." %}
 
@@ -243,13 +243,13 @@ The sum of the lines is $$2\cos\theta$$. The difference is $$2i\sin\theta$$.
 
 $$c_{-n}\,e^{-in\theta} + \dots + c_{-1}\,e^{-i\theta} + c_0 + c_1\,e^{i\theta} + \dots + c_n\,e^{in\theta}$$
 
-with ordinary complex numbers $$c_k$$. If the expression is real for every θ, the arrows come in mirror pairs: $$c_{-k}$$ is the conjugate of $$c_k$$. A pair with $$c_k = a + bi$$ then gives
+with ordinary complex numbers $$c_k$$. If the expression is real for every θ, the arrows come in mirror pairs: $$c_{-k}$$ is the conjugate of $$c_k$$. The reason is that a real number is its own conjugate. Taking the conjugate of the whole sum turns $$c_k\,e^{ik\theta}$$ into $$\overline{c_k}\,e^{-ik\theta}$$, and since the sum stays the same, this must be the arrow with the speed −k that was there already. (The next paragraph shows that the numbers in front are fixed.) A pair with $$c_k = a + bi$$ then gives
 
 $$(a + bi)\,e^{ik\theta} + (a - bi)\,e^{-ik\theta} = 2a\cos k\theta - 2b\sin k\theta$$
 
 so reading back always works too.
 
-**Why there is only one answer.** Suppose two people reach two sums of this form for the same expression. Could both be right and still have different numbers $$c_k$$? No. Subtract the two sums. The difference is zero for every θ. Write u for $$e^{i\theta}$$ and multiply by $$u^n$$, so that no negative powers are left. The result is a polynomial in u which is zero at every point of the unit circle. A polynomial that is not zero everywhere has only finitely many zeros (lesson 5.9). So all its coefficients are zero, and the two sums were the same.
+**Why there is only one answer.** Suppose two people reach two sums of this form for the same expression. Could both be right and still have different numbers $$c_k$$? No. Subtract the two sums. The difference is zero for every θ. Write u for $$e^{i\theta}$$ and multiply by $$u^n$$, so that no negative powers are left. The result is a polynomial in u which is zero at every point of the unit circle. A polynomial that is not zero everywhere has only finitely many zeros, at most as many as its degree (lesson 3.6). So all its coefficients are zero, and the two sums were the same.
 
 This is what allows you to say "the wave of speed 3 **in** $$\cos^3\theta$$ has the strength $$\tfrac14$$". There is no second way to split the cube into pure waves.
 
@@ -903,7 +903,7 @@ Figure 4c of the paper shows exactly this: a tall first bar, a middle second one
 
 **Read the claims closely.** Two sentences of this paper are worth a test with your new tools.
 
-The first is about the bar at zero. "The component at 0 Hz represents a constant in the wave." In equation (2) this component is $$-J_1\sin(\alpha - \beta)t$$ with α = β. That is $$-J_1\sin 0$$, and it is zero at every moment. So there is no constant. With cosines in equation (1) there would be one. For the ear it makes no difference, because nobody hears a constant.
+The first is about the bar at zero. "The component at 0 Hz represents a constant in the wave." In equation (2) this component is $$-J_1\sin(\alpha - \beta)t$$ with α = β. That is $$-J_1\sin 0$$, and it is zero at every moment. So there is no constant. If only the outer sine of equation (1) were a cosine, there would be one: $$-J_1\cos 0 = -J_1$$. For the ear it makes no difference, because nobody hears a constant.
 
 The second is a trick to make the sound livelier. Add 0.5 to the modulating frequency. The folded tones then miss the others by a little, "producing a beat frequency or tremulant of 1 c/s", one beat a second. Test it. For the paper's brass tone both frequencies are 440. With 440.5, the folded tone is 440 − 881 = −441. Beside the carrier of 440 this gives one beat a second, as promised. But for the paper's clarinet, with 900 and 600, the tones near 300 are 900 − 600.5 = 299.5 and 900 − 1201 = −301. They beat 1.5 times a second. The sentence follows after "In all of the above examples", but its number belongs to the first one only. Such a slip changes nothing in the method. You can now find it with a subtraction.
 

@@ -99,7 +99,7 @@ For small x it is close to x. For large x the numerator and the denominator are 
 
 {% include figure.html name="hyp-tanh" caption="tanh x starts like the line y = x and levels off at 1. At x = 1 it has reached 0.76, at x = 2 already 0.96." %}
 
-So tanh describes everything that starts evenly and then runs into a limit: the speed of a falling body in air, the speed of water waves as the water gets deeper, the output of an amplifier that cannot give more than so many volts, or the answer of one unit in a neural network.
+So tanh describes many things that start evenly and then run into a limit (not all of them: other curves look alike, for example $$1 - e^{-x}$$ for x > 0): the speed of a falling body in air, the speed of water waves as the water gets deeper, the output of an amplifier that cannot give more than so many volts, or the answer of one unit in a neural network.
 
 ### Step 5: Each one is the growth of the other
 
@@ -121,7 +121,7 @@ $$\sqrt{h^2 + h^2\sinh^2 x} = h\sqrt{1 + \sinh^2 x} = h\cosh x$$
 
 But $$h\cosh x$$ is exactly the amount by which sinh grows in this step. At x = 0 both the length and sinh are 0, and they grow by the same amounts. So **sinh x is the length of the curve**, counted from the lowest point.
 
-The riddle is solved. The steepness is sinh x, and the length is sinh x. They are equal. This is the string of Step 1 with a = 1.
+The riddle is solved. The steepness is sinh x, and the length is sinh x. They are equal. This is the string of Step 1 with a = 1. And no other curve will do. The length so far fixes the steepness, the steepness fixes the next small link, and the link fixes the new length. Whoever starts level at the lowest point is led along one curve only.
 
 For any other a, enlarge the picture by the factor a. Steepness does not change when a picture is enlarged. Lengths are multiplied by a. So the hanging string is
 
@@ -246,7 +246,7 @@ where x is a distance along the rod, in metres. (Stage 15 shows why.) The number
 
 **Asked.** The temperature at the end. And how long must a handle be so that the end has at most 45 °C?
 
-**Plan.** There are two unknown numbers, A and B, so two conditions are needed. One is known: at the pan T = 160. For the other, think about the end. The tip is so small that hardly any heat leaves there. So the temperature must be **level** at the end, neither rising nor falling. Measure x from the end. Then the curve has to be a valley with its lowest point at x = 0, and that is a cosh.
+**Plan.** There are two unknown numbers, A and B, so two conditions are needed. One is known: at the pan T = 160. For the other, think about the end. The tip is so small that hardly any heat leaves there. Heat moves along a rod only where one side is hotter than the other: the steeper the temperature falls, the more heat flows. Where no heat flows, nothing falls. So the temperature must be **level** at the end, neither rising nor falling. Measure x from the end. Then the curve has to be a valley with its lowest point at x = 0, and that is a cosh.
 
 **Work.** Write the sum of exponentials as a sum of cosh and sinh. Only the cosh part is level at x = 0. The sinh part is steep there. So sinh is out:
 
@@ -336,7 +336,7 @@ Now the steepness is proportional to x. That is the parabola which Step 1 had to
 
 {% include figure.html name="hyp-bridge" caption="Two cables, two loads. Left: the string carries itself, and steep parts carry more weight for each metre across. Right: the road has the same weight for each metre across." %}
 
-**Close.** Half a metre is little compared with 143. But a rope that is half a metre too long does not carry anything, and its neighbours have to do its work.
+**Close.** Half a metre is little compared with 143. But her ropes would be up to half a metre too short, because the cosh lies below the true cable. A rope that is too short lifts the road at its place and carries the load of its neighbours as well.
 
 Why are the two curves so close? For small x, $$\cosh x \approx 1 + \tfrac{x^2}{2}$$ is a parabola. For flat cables the difference hides in the next layer. That makes the mistake dangerous. A picture would not show it.
 
@@ -573,7 +573,7 @@ $$c = \sqrt{\frac{g\lambda}{2\pi}\tanh\frac{2\pi h}{\lambda}}$$
 
 - (a) What becomes of the formula if the water is very deep compared with λ?
 - (b) And if it is very shallow? (Lesson 1.12 found the answer from the units alone.)
-- (c) A storm far out sends waves of λ = 100 m to the coast. How fast are they over deep water, over 25 metres and over 5 metres?
+- (c) Take three waves on three different waters, each with λ = 100 m. How fast is the one over deep water, the one over 25 metres and the one over 5 metres?
 - (d) From which depth on does tanh differ from 1 by less than one part in a hundred? Give it as a multiple of λ.
 - (e) A long wave comes in at a slant to the beach. One end of the crest is already over shallow water. What happens to the direction of the crest?
 
@@ -585,6 +585,8 @@ $$c = \sqrt{\frac{g\lambda}{2\pi}\tanh\frac{2\pi h}{\lambda}}$$
 (b) For small x, tanh x ≈ x. Then $$c = \sqrt{\tfrac{g\lambda}{2\pi} \cdot \tfrac{2\pi h}{\lambda}} = \sqrt{gh}$$. Now the wavelength has cancelled, and only the depth counts.
 
 (c) $$\tfrac{9.81 \cdot 100}{2\pi} = 156.13$$. In deep water $$c = \sqrt{156.13} = 12.5$$ m/s. For h = 25 the argument is $$\tfrac{2\pi \cdot 25}{100} = 1.5708$$, tanh is 0.9172 and $$c = \sqrt{143.2} = 11.97$$ m/s. For h = 5 it is 0.31416, tanh is 0.3042 and $$c = \sqrt{47.50} = 6.89$$ m/s.
+
+Do not use these numbers for one single wave that runs from the open sea to the beach. Its length does not stay 100 m. As many crests must arrive in a minute as are sent, so when the crests become slower, they also move closer together. The wave that has 100 m in deep water has only 53 m over 5 metres of water, and its speed there is 6.6 m/s.
 
 (d) $$\tanh x = 0.99$$ gives x = 2.647 (Problem 6). So $$\tfrac{h}{\lambda} = \tfrac{2.647}{2\pi} = 0.42$$. A wave feels the ground only if the water is less deep than about half a wavelength.
 

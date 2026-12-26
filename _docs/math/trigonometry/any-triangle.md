@@ -29,7 +29,7 @@ $$\frac{h}{\tan 52°} + \frac{h}{\tan 67°} = 12 \quad\text{so}\quad h = \frac{1
 
 Then the distances are $$\tfrac{9.952}{\sin 52°} = 12.63$$ km from tower A and $$\tfrac{9.952}{\sin 67°} = 10.81$$ km from tower B.
 
-That works. It also needed a length that nobody asked for, an equation, and four trigonometric values. And it gets awkward when the perpendicular falls outside the triangle, which happens as soon as one angle is larger than 90°.
+That works. It also needed a length that nobody asked for, an equation, and four trigonometric values. And it gets awkward when the perpendicular falls outside the triangle, which happens as soon as the angle at one of the towers is larger than 90°.
 
 This lesson does that work once, for every triangle, and packs the result into two formulas. With the first of them the dispatcher's answer takes one line for each distance:
 
@@ -112,7 +112,7 @@ The fire of the opening is 12.63 km from tower A, at the azimuth 38°. A helicop
 
 The two directions from A differ by $$95° - 38° = 57°$$. So in the triangle of tower A, fire and lake, two sides and the angle between them are known. The law of sines cannot start here. It needs a side together with the angle that faces it, and the only known angle faces the one side that is missing.
 
-The height helps again. Call the two known sides a and b, the angle between them C, and the missing side c. Drop the height from A onto the side a.
+The height helps again. Call the two known sides a and b, the angle between them C, and the missing side c. The tower now stands at the corner C, and the corners A and B are the two free ends. Drop the height from the corner A onto the side a.
 
 {% include figure.html name="tri-cosine" caption="The height from A cuts the side a into the pieces b cos C and a − b cos C. The right triangle on the right has the hypotenuse c." %}
 
@@ -269,7 +269,7 @@ Look at what is given, and the first move follows.
 | two sides and an angle that faces one of them | the law of sines for the second angle, or the quadratic for the third side | none, one or two |
 | three angles | nothing can be solved | the shape is fixed and the size is free |
 
-The law of sines needs a complete pair, a side with the angle that faces it. If you have such a pair, start there. If you do not, the law of cosines is the only way in.
+The law of sines needs a complete pair, a side with the angle that faces it. If you have such a pair, start there. Two known angles always give you one, because the third angle comes from 180°. If there is no pair to be had, the law of cosines is the only way in.
 
 After the first move, three checks cost a few seconds each.
 
@@ -281,13 +281,13 @@ After the first move, three checks cost a few seconds each.
 
 No measurement is exact. Suppose the ring on a sighting table can be read to about half a degree. What does that do to the distances?
 
-Take the fire of the opening first, with 52° and 67°. If both crews read half a degree too much, the angle at the fire is 60° in place of 61°. If both read half a degree too little, it is 62°. The distance from tower B becomes one of these:
+Take the fire of the opening first, with the angles 52° and 67°. The worst case is that both angles err to the same side. Tower A reads half a degree too little and tower B half a degree too much: then both angles of the triangle are half a degree too large, and the angle at the fire is 60° in place of 61°. The other way round, both angles are too small, and it is 62°. (If both crews read too much, the two errors cancel at the fire.) The distance from tower B becomes one of these:
 
 $$\begin{aligned} \text{both too large:}\quad & \frac{12 \cdot \sin 52.5°}{\sin 60°} = 10.99 \text{ km} \\[4pt] \text{both too small:}\quad & \frac{12 \cdot \sin 51.5°}{\sin 62°} = 10.64 \text{ km} \end{aligned}$$
 
 The true value is 10.81 km. That is 0.2 km either way, about 2%. The crews can work with that.
 
-Now the second smoke, with 10° and 165° and only 5° left at the fire. The same half degree in each reading leaves 4° or 6° there, and the distance from tower B becomes one of these:
+Now the second smoke, with 10° and 165° and only 5° left at the fire. The same half degree in each angle leaves 4° or 6° there in the worst case, and the distance from tower B becomes one of these:
 
 $$\begin{aligned} \text{both too large:}\quad & \frac{12 \cdot \sin 10.5°}{\sin 4°} = 31.35 \text{ km} \\[4pt] \text{both too small:}\quad & \frac{12 \cdot \sin 9.5°}{\sin 6°} = 18.95 \text{ km} \end{aligned}$$
 
@@ -299,7 +299,7 @@ The reason sits in the denominator. Both distances are divided by the sine of th
 
 The picture says the same. Each line of sight is really a narrow wedge. Two wedges that cross at a wide angle share a small patch. Two wedges that cross at a shallow angle share a long, thin sliver.
 
-So the shape of the triangle decides how far a result can be trusted. The angle at the target should be wide, and near 90° is best. When it falls below about 20°, treat the distances with suspicion. The cures are a longer base line, or a third tower that sees the fire from another side.
+So the shape of the triangle decides how far a result can be trusted. The angle at the target should be near 90°. When it falls below about 20°, treat the distances with suspicion. The same holds above about 160°, when the target lies nearly on the line between the two places: there the sine is small again. The cures are a longer base line, or a third tower that sees the fire from another side.
 
 ## Where the formula comes from
 
@@ -536,7 +536,7 @@ $$\begin{aligned} a &= \frac{20 \cdot \sin 30°}{\sin 135°} = \frac{20 \cdot 0.
 - (b) a = 3, b = 5 and the angle between them is 120°. Find c.
 - (c) The sides are 7, 8 and 13. Find all three angles.
 - (d) The sides are 4, 5 and 6. Find all three angles.
-- (e) The sides are 2, 3 and 6. Find the largest angle.
+- (e) The sides are 5, 6 and 12. Find the largest angle.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -557,7 +557,7 @@ That is 27.80°. The third angle is $$180° - 120° - 27.80° = 32.20°$$.
 
 (d) The angle that faces the 4 has the cosine $$\tfrac{25 + 36 - 16}{2 \cdot 5 \cdot 6} = 0.75$$, which is 41.41°. The angle that faces the 5 has $$\tfrac{16 + 36 - 25}{2 \cdot 4 \cdot 6} = 0.5625$$, which is 55.77°. The angle that faces the 6 has $$\tfrac{16 + 25 - 36}{2 \cdot 4 \cdot 5} = 0.125$$, which is 82.82°.
 
-(e) $$\cos = \tfrac{4 + 9 - 36}{2 \cdot 2 \cdot 3} = -1.92$$. No angle has that cosine. There is no such triangle: the sides 2 and 3 together are shorter than 6.
+(e) $$\cos = \tfrac{25 + 36 - 144}{2 \cdot 5 \cdot 6} = -1.38$$. No angle has that cosine. There is no such triangle: the sides 5 and 6 together are shorter than 12.
 
 **Check.** In (d) all three angles were found on their own, so their sum is a real test: $$41.41° + 55.77° + 82.82° = 180.00°$$. In (a) and (b) the third side must lie between the difference and the sum of the other two: 7 lies between 3 and 13, and between 2 and 8. In (b) the angle is obtuse, so c must be longer than $$\sqrt{9 + 25} = 5.83$$, and it is.
 
@@ -972,7 +972,7 @@ That is 154.32°, and its sine is 0.4333. So
 
 $$R = \frac{78.0}{2 \cdot 0.4333} = 90.0 \text{ m}$$
 
-This triangle has an obtuse angle, and (a) asked for acute ones. The result holds all the same. When O lies outside the triangle, one of the base angles is taken away where the others are added, and the argument runs as before. The check below confirms the number in another way.
+This triangle has an obtuse angle, and (a) asked for acute ones. The result holds all the same. When A is obtuse, O lies on the other side of BC, and y is taken away where it was added before: $$B = x - y$$ and $$C = z - y$$. The sum of 180° then gives $$x + z = 90° + y$$, so the angle at O is $$180° - 2y = 360° - 2A$$. Half of it is $$180° - A$$, and that has the same sine as A. So $$\tfrac{a}{2} = R\,\sin A$$ stays true. The check below confirms the number in another way.
 
 (d) By Step 7 the area is $$\tfrac12\,bc\,\sin A$$, and by (b) $$\sin A = \tfrac{a}{2R}$$. So the area is $$\tfrac12\,bc \cdot \tfrac{a}{2R} = \tfrac{abc}{4R}$$. For the stakes: $$\tfrac{40 \cdot 40 \cdot 78}{4 \cdot 90.0} = 346.7$$ m².
 
@@ -1004,7 +1004,7 @@ No length is known. But three angles fix the shape of a triangle, and a directio
 
 $$\begin{aligned} AC &= \frac{\sin 70°}{\sin 50°} = \frac{0.93969}{0.76604} = 1.227 \\[4pt] CL &= \frac{\sin 80°}{\sin 25°} = \frac{0.98481}{0.42262} = 2.330 \end{aligned}$$
 
-Now look at the triangle ACL. At C its angle is made of the two angles that C measured, $$60° + 75° = 135°$$. So two sides and the angle between them are known, and the law of cosines gives the third side:
+Now look at the triangle ACL. A and L lie on different sides of the line BC, so its angle at C is the sum of the two angles that C measured, $$60° + 75° = 135°$$. So two sides and the angle between them are known, and the law of cosines gives the third side:
 
 $$\begin{aligned} AL^2 &= 1.227^2 + 2.330^2 - 2 \cdot 1.227 \cdot 2.330 \cdot \cos 135° \\[4pt] &= 1.5055 + 5.4289 + 4.0431 = 10.9775 \end{aligned}$$
 
@@ -1012,7 +1012,7 @@ So AL = 3.313. The angle at A faces the side CL, which is not the longest side, 
 
 $$\sin(\text{at } A) = \frac{2.330 \cdot \sin 135°}{3.313} = \frac{2.330 \cdot 0.70711}{3.313} = 0.4973$$
 
-The angle is 29.82°. Device A now knows that L lies 29.82° beyond C, and it can pass that on to its own neighbours. Two laws of sines, one law of cosines and one more law of sines have carried a direction one step further into the field. The unit cancelled: had the side BC been 3 m or 300 m, the angle would be the same.
+The angle is 29.82°. Device A now knows that L lies 29.82° from C, on the side of B, and it can pass that on to its own neighbours. Two laws of sines, one law of cosines and one more law of sines have carried a direction one step further into the field. The unit cancelled: had the side BC been 3 m or 300 m, the angle would be the same.
 
 The paper is frank about the price. Every reading has an error, and every step passes errors on. Among its remedies it lists the
 

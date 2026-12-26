@@ -72,7 +72,7 @@ Read it in words. The new x is the old x made shorter, minus a share of the old 
 Three quick tests. For β = 0° the rule gives $$(x, y)$$, and nothing moves. For β = 90° it gives $$(-y, x)$$, the quarter turn. For β = 180° it gives $$(-x, -y)$$, the half turn of lesson 6.7.
 
 <div class="callout callout-tip" markdown="1">
-**A turn with the clock** is a turn by −β. The cosine is even and the sine is odd, so only the two sine terms change their sign: $$x' = x\cos\beta + y\sin\beta$$ and $$y' = -x\sin\beta + y\cos\beta$$.
+**A turn with the clock** is a turn by −β. The cosine is even and the sine is odd, so only the two sine terms change their sign: $$x' = x\cos\beta + y\sin\beta$$ and $$y' = -x\sin\beta + y\cos\beta$$. Photo editors use this form too. The landing places of the old pixels are not whole numbers, and some pixels of the new picture would get no colour. So the program goes through the new pixels and turns each one back, to see where its colour comes from.
 </div>
 
 ### Step 3: The two sum formulas
@@ -133,7 +133,7 @@ Look at what the test found on the way. The Pythagorean identity is the differen
 
 $$\sin(\alpha + 90°) = \sin\alpha \cdot 0 + \cos\alpha \cdot 1 = \cos\alpha$$
 
-That is the quarter-turn identity. With 180° you get the half turn, and with α = 90° in a difference you get the complement rule. Every identity of lesson 6.7 is one of these four lines with a special angle put in.
+That is the quarter-turn identity. With 180° you get the half turn, and with α = 90° in a difference you get the complement rule. Every mirror and every turn of lesson 6.7 is one of these four lines with a special angle put in.
 
 ### Step 5: The tangent of a sum, and the angle between two slopes
 
@@ -145,6 +145,8 @@ With −β for β, and because the tangent is odd:
 
 $$\tan(\alpha - \beta) = \frac{\tan\alpha - \tan\beta}{1 + \tan\alpha\tan\beta}$$
 
+The division by $$\cos\alpha\cos\beta$$ is allowed where neither cosine is 0. So both formulas need two angles that have a tangent. For $$\tan(90° + 30°)$$ they say nothing, although the value exists. There go back to the sine and the cosine of the sum.
+
 By lesson 6.5 a tangent is a slope: a line that rises at the angle α has the slope tan α. So the second formula finds the angle between two lines from their slopes alone, without finding the angle of either line.
 
 {% include figure.html name="asum-slopes" caption="A roof with the slope 3/4 and a dormer roof with the slope 5/12. The angle between them comes from the two slopes." %}
@@ -154,6 +156,12 @@ A roof has the slope $$\tfrac34$$. A dormer, a small roof built out of it, has t
 $$\tan\varphi = \frac{\frac34 - \frac{5}{12}}{1 + \frac34 \cdot \frac{5}{12}} = \frac{\frac13}{\frac{21}{16}} = \frac{16}{63} = 0.2540 \qquad \varphi = 14.25°$$
 
 The long way agrees: the two roofs rise at $$\arctan\tfrac34 = 36.87°$$ and $$\arctan\tfrac{5}{12} = 22.62°$$, and the difference is 14.25°.
+
+What if the result is negative? For two lines with the slopes 3 and −2 the formula gives
+
+$$\tan\varphi = \frac{3 - (-2)}{1 + 3 \cdot (-2)} = \frac{5}{-5} = -1$$
+
+and the calculator answers −45°. The long way says $$71.57° - (-63.43°) = 135°$$, and that has the tangent −1 as well. Both are right. Two lines that cross make two angles which add up to 180°, here 135° and 45°. Leave out the minus sign, and you have the smaller of the two.
 
 The sum formula says that **slopes do not add**. Build a ramp with the slope 0.1 on ground that already has the slope 0.1. The ramp does not have the slope 0.2 against the level:
 
@@ -762,7 +770,7 @@ with equality when $$d = \tfrac{ab}{d}$$, which means $$d = \sqrt{ab}$$. For the
 
 $$\tan\theta = \frac{b - a}{2\sqrt{ab}} = \frac{1.2}{2.52982} = 0.47434 \qquad \theta = 25.38°$$
 
-Lesson 6.6 read these two numbers off a table and took the rule of Regiomontanus on trust. Here the rule is derived.
+Lesson 6.6 needed a table to see that there is one best distance. Here the rule of Regiomontanus is derived without a table.
 
 (d) The posts are at a = 10 m and b = 15.6 m to the side of the line. The best distance is $$\sqrt{10 \cdot 15.6} = \sqrt{156} = 12.49$$ m back. The angle there has $$\tan\theta = \tfrac{5.6}{2 \cdot 12.49} = 0.2242$$, so θ = 12.64°. From 5 m back it is only 8.79°, and from 30 m back 9.04°.
 
@@ -785,7 +793,7 @@ The distance over the ground is d in radians times the radius of the Earth, 6371
 $$\sin^2\frac{d}{2} = \sin^2\frac{\varphi_1 - \varphi_2}{2} + \cos\varphi_1\cos\varphi_2\,\sin^2\frac{\Delta\lambda}{2}$$
 
 - (d) Find the distance again with this formula, with four digits in every value. Which of the two results do you trust?
-- (e) Two houses lie on the same meridian, 0.0009° of latitude apart. That is about 100 m. What does each formula give on a calculator that shows 8 decimals?
+- (e) Two houses lie on the same meridian, 0.0009° of latitude apart. That is about 100 m. What does each formula give on a calculator that works with 8 digits?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -814,7 +822,7 @@ The root is 0.06878, so half of d is 3.944° and d is 7.888°. That is 0.13767 r
 
 Trust the second. The first formula ends in the cosine of a small angle, and near 0° the cosine is flat: it is very close to 1 and hardly moves. One unit in the fourth decimal, 0.9905 in place of 0.9906, moves the angle by 0.04° and the distance by more than 4 km. So four digits went in and barely three came out. The second formula ends in the sine of a small angle, and near 0° the sine changes in step with the angle. Four digits go in and four come out.
 
-(e) The longitudes are equal, so the first formula is $$\cos d = \cos 0.0009° = 0.99999999988$$. The calculator shows 1.00000000, the angle is 0, and the distance is 0 m. The second formula has $$\sin 0.00045° = 7.854 \cdot 10^{-6}$$. Squaring it and taking the root again loses nothing. So half of d is 0.00045°, d is 0.0009°, which is $$1.5708 \cdot 10^{-5}$$ rad, and the distance is 100 m.
+(e) The longitudes are equal, so the first formula is $$\cos d = \cos 0.0009° = 0.99999999988$$. With 8 digits that is 1.0000000, so the angle is 0, and the distance is 0 m. The second formula has $$\sin 0.00045° = 7.854 \cdot 10^{-6}$$. A small number by itself is no trouble. The digits are counted from the first one that is not 0, so the calculator keeps 0.0000078539816, with all 8 of them. Squaring it and taking the root again loses nothing. The digits go only where a small number hides in the difference between 1 and something close to 1. So half of d is 0.00045°, d is 0.0009°, which is $$1.5708 \cdot 10^{-5}$$ rad, and the distance is 100 m.
 
 **Check.** A rough estimate on a flat map. One degree of latitude is $$\tfrac{2\pi \cdot 6371}{360} = 111.2$$ km. The two cities are 3.66° of latitude apart, which is 407 km north to south. Their 11.05° of longitude count only with the factor cos φ, about 0.633 between the two cities, and that makes 778 km east to west. $$\sqrt{407^2 + 778^2} = 878$$ km. The second result is the right one.
 
@@ -879,7 +887,7 @@ $$\begin{aligned} \tan 2\alpha &= \frac{\frac25}{1 - \frac{1}{25}} = \frac25 \cd
 
 $$\tan(4\alpha - 45°) = \frac{\frac{120}{119} - 1}{1 + \frac{120}{119}} = \frac{\frac{1}{119}}{\frac{239}{119}} = \frac{1}{239}$$
 
-(d) By (b), tan 4α is a little more than 1, so 4α is a little more than 45°. Then 4α − 45° is a small positive angle with the tangent $$\tfrac{1}{239}$$, and that is $$\arctan\tfrac{1}{239}$$. Move the 45° to the other side. The calculator: $$4 \cdot 11.30993° = 45.2397°$$, and $$\arctan\tfrac{1}{239} = 0.2397°$$. The difference is 45.0000°.
+(d) First the size of the angles. $$\tfrac15$$ is less than 1, so α is less than 45°, and 2α is less than 90°. There $$\tan 2\alpha = \tfrac{5}{12}$$ is less than 1 too, so 2α is less than 45°, and 4α is less than 90°. By (b), tan 4α is a little more than 1, and in that range this means that 4α is a little more than 45°. Then 4α − 45° is a small positive angle with the tangent $$\tfrac{1}{239}$$, and that is $$\arctan\tfrac{1}{239}$$. Move the 45° to the other side. The calculator: $$4 \cdot 11.30993° = 45.2397°$$, and $$\arctan\tfrac{1}{239} = 0.2397°$$. The difference is 45.0000°.
 
 (e) A tangent does not fix its angle. It has the period 180°, so the tangent $$\tfrac{1}{239}$$ also belongs to 180.24° and to −179.76°. The formula gives the tangent, and only the size of the angle says which one it is. That was the subject of lesson 6.6.
 
@@ -969,7 +977,7 @@ After these five steps the stretch is the product of five roots:
 
 $$K_5 = \sqrt{2}\cdot\sqrt{1.25}\cdot\sqrt{1.0625}\cdot\sqrt{1.015625}\cdot\sqrt{1.00390625} = 1.645689$$
 
-Divide it out: $$\tfrac{1.440430}{1.645689} = 0.8753$$ and $$\tfrac{0.795898}{1.645689} = 0.4836$$. Those are the cosine and the sine of 28.922°. Each further step roughly halves the distance to the target, which is one more binary digit of the angle. The paper's example has 24 steps, the first of them the turn by 90°.
+Divide it out: $$\tfrac{1.440430}{1.645689} = 0.8753$$ and $$\tfrac{0.795898}{1.645689} = 0.4836$$. Those are the cosine and the sine of 28.922°. How close is that? A single step can lead away from the target, as step 3 does, from 2.471° to 4.654°. But the point is never further from the target than the last angle that was used, here 3.576°. That limit is roughly halved with every further step, which is one more binary digit of the angle. The paper's example has 24 steps, the first of them the turn by 90°.
 
 For the stretch after all of its steps the paper prints K = 1.646760255. If you multiply the 23 roots for k = 0 to 22, you get 1.646760258. The two agree in nine digits, and the tenth differs.
 

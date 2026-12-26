@@ -163,7 +163,7 @@ A wave of a given frequency can therefore be described in two ways, and each way
 
 The second column of this table is the reason for the whole step. **Parts add.** If you add two waves, the sine part of the sum is the sum of the sine parts, and the same holds for the cosine parts. Amplitudes do not add, and phases do not add. So the way to add waves is: split each into its parts, add the parts, and put the result together with the recipe of Step 3. Step 6 does this.
 
-This also keeps a promise of lesson 6.8. Its tone detector multiplied the incoming signal by a sine and by a cosine and averaged. What it measured that way were the sine part a and the cosine part b of the tone. The amplitude of the tone is then $$\sqrt{a^2 + b^2}$$, whatever the delay was. Radio engineers call the two parts I and Q, and every digital radio works with them. Problem 10 shows how.
+This also keeps a promise of lesson 6.8. Its tone detector multiplied the incoming signal by a sine and by a cosine and averaged. Twice the first average is the sine part a of the tone, and twice the second is its cosine part b. The amplitude of the tone is then $$\sqrt{a^2 + b^2}$$, whatever the delay was. Radio engineers call the two parts I and Q, and every digital radio works with them. Problem 10 shows how.
 
 ### Step 5: What the single wave tells you at a glance
 
@@ -276,7 +276,7 @@ Here is the headphone of the opening, with its delay of 0.1 ms. The last column 
 The first row is $$360° \cdot 100 \cdot 0.0001 = 3.6°$$ and $$2 \cdot \sin 1.8° = 0.063$$. Now the table of the opening can be read.
 
 - **The same delay is a different angle at each frequency.** A tenth of a millisecond is a hundredth of the period of the hum and a fifth of the period of the whistle. The arrows care about the angle, and the clock time means nothing to them.
-- **At 60° nothing is gained.** Two arrows of length 1 that are 120° apart leave an arrow of length 1. Above 1667 Hz this headphone adds noise.
+- **At 60° nothing is gained.** Two arrows of length 1 that are 120° apart leave an arrow of length 1. From 1667 Hz up to 8333 Hz, where ε has grown to 300°, this headphone adds noise. At 10,000 Hz the copy comes one whole period late. For a steady tone that is no delay at all, and the tone is cancelled again.
 - **At 180° the noise is doubled.** The "upside-down" copy is half a period late and has turned into an exact copy.
 
 This is why such headphones take away the drone of an engine and do little against voices and clatter. Their electronics work on the low tones. The high tones are left to the padding of the ear cup.
@@ -341,7 +341,7 @@ These formulas are used in three ways.
 - **To see beats.** A sum of two tones is a tone at the mean frequency times a slow factor at half the difference.
 - **To see that a wave has two descriptions.** Lesson 6.8 read the same formulas from right to left and found that the product of a 5 Hz wave and a 3 Hz wave is a 2 Hz wave plus an 8 Hz wave. Both readings are true at once. A tone of 442 Hz that swells 4 times a second and two steady tones of 440 Hz and 444 Hz are the same sound. Neither is the "real" one. Problem 13 shows what that means for a radio station.
 
-One warning. The recipe of Step 3 and the triangle of Step 6 are for waves of one frequency. Two different frequencies never add up to one steady sine wave. Their sum is a product, and its amplitude moves.
+One warning. The recipe of Step 3 and the triangle of Step 6 are for waves of one frequency. Two different frequencies never add up to one steady sine wave. For equal amplitudes their sum is a product, and for all amplitudes the size of the sum keeps moving.
 
 ## Where the formula comes from
 
@@ -432,7 +432,7 @@ The tide in a harbour is, in a first picture, the sum of two waves. The Moon rai
 - (a) How far above the mean level does the high water rise when the two waves are in phase? And when they are in opposite phase?
 - (b) How many days pass from one time when the waves are in phase to the next?
 - (c) What is the amplitude of the tide 3 days after the waves were in phase?
-- (d) How many days after that moment has the amplitude fallen to 1.5 m, the amplitude of the Moon's wave alone?
+- (d) How many days after the waves were in phase has the amplitude fallen to 1.5 m, the amplitude of the Moon's wave alone?
 
 **Asked.** Two waves of slightly different frequencies and unequal amplitudes: the size of their beats, the time between beats, and the amplitude at a given point of a beat.
 
@@ -541,7 +541,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 **1.** Write each of the first four as one wave $$R\,\sin(x + \varphi)$$, with R positive and φ between −180° and 180°. Test each answer at x = 0°.
 
-- (a) $$\sin x + \cos x$$
+- (a) $$4\,\sin x + 3\,\cos x$$
 - (b) $$1.732\,\sin x - \cos x$$
 - (c) $$-5\,\sin x - 12\,\cos x$$
 - (d) $$-8\,\sin x + 6\,\cos x$$
@@ -552,7 +552,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 In each case find the point (sine part, cosine part), its distance from the origin and its direction.
 
-(a) The point (1, 1) lies in the first quarter. $$R = \sqrt{2} = 1.414$$ and φ = 45°.
+(a) The point (4, 3) lies in the first quarter. $$R = \sqrt{16 + 9} = 5$$ and $$\varphi = \arctan\tfrac{3}{4} = 36.87°$$. Step 3 had the point (3, 4) and the phase 53.13°. The order of the two parts counts.
 
 (b) The point (1.732, −1) lies in the fourth quarter, below the horizontal axis. $$R = \sqrt{3 + 1} = 2$$ and $$\varphi = -\arctan\tfrac{1}{1.732} = -30°$$.
 
@@ -562,9 +562,9 @@ In each case find the point (sine part, cosine part), its distance from the orig
 
 (e) The sine part is $$R\cos\varphi$$ and the cosine part is $$R\sin\varphi$$. For the first wave: $$10 \cdot \cos 60° = 5$$ and $$10 \cdot \sin 60° = 8.66$$. For the second: $$6 \cdot \cos(-150°) = -5.20$$ and $$6 \cdot \sin(-150°) = -3$$.
 
-**Check.** At x = 0° the first form gives the cosine part b. (a) $$1.414 \cdot \sin 45° = 1.00$$. (b) $$2 \cdot \sin(-30°) = -1$$. (c) $$13 \cdot \sin(-112.62°) = 13 \cdot (-0.9231) = -12.00$$. (d) $$10 \cdot \sin 143.13° = 10 \cdot 0.6 = 6$$. All four fit.
+**Check.** At x = 0° the first form gives the cosine part b. (a) $$5 \cdot \sin 36.87° = 3.00$$. (b) $$2 \cdot \sin(-30°) = -1$$. (c) $$13 \cdot \sin(-112.62°) = 13 \cdot (-0.9231) = -12.00$$. (d) $$10 \cdot \sin 143.13° = 10 \cdot 0.6 = 6$$. All four fit.
 
-**Answer:** (a) $$1.414\,\sin(x + 45°)$$. (b) $$2\,\sin(x - 30°)$$. (c) $$13\,\sin(x - 112.62°)$$. (d) $$10\,\sin(x + 143.13°)$$. (e) $$5\,\sin x + 8.66\,\cos x$$ and $$-5.20\,\sin x - 3\,\cos x$$.
+**Answer:** (a) $$5\,\sin(x + 36.87°)$$. (b) $$2\,\sin(x - 30°)$$. (c) $$13\,\sin(x - 112.62°)$$. (d) $$10\,\sin(x + 143.13°)$$. (e) $$5\,\sin x + 8.66\,\cos x$$ and $$-5.20\,\sin x - 3\,\cos x$$.
 
 </details>
 
@@ -681,7 +681,7 @@ $$R = \sqrt{6.25 + 6.75} = \sqrt{13} = 3.61 \quad\text{and}\quad \varphi = \arct
 
 ### In the wild
 
-**6.** Power stations send their current over three wires. With x for the turning angle of the generator, the three voltages against the ground are
+**6.** Electric power arrives in a street over three wires. With x for the turning angle of the generator, the three voltages against the ground are
 
 $$\begin{aligned} v_1 &= 325\,\sin x \\[4pt] v_2 &= 325\,\sin(x - 120°) \\[4pt] v_3 &= 325\,\sin(x - 240°) \end{aligned}$$
 
@@ -834,7 +834,7 @@ A voice recorded as in (a) sounds hollow, because neighbouring tones differ by 1
 - (a) Find the amplitude and the phase of the bursts (a, b) = (1, 1), (3, 1), (3, 3) and (−1, 3).
 - (b) How many different amplitudes occur among the 16 bursts, and how many bursts have each?
 - (c) The clock of the receiver is off, and it sees every burst with a phase that is 20° too large. So every point (a, b) is turned by 20° about the origin, by the turning rule of lesson 6.8. Where does (3, 1) land? Is it still read correctly?
-- (d) What is the largest phase error at which (3, 1) is still read correctly?
+- (d) How large can this error, a phase that is too large, become before (3, 1) is read wrongly?
 - (e) Answer (d) for the corner point (3, 3). Which bursts are lost first?
 
 <details class="check" markdown="1">
@@ -863,7 +863,7 @@ The point lands at (2.477, 1.966). The first value is above 2 and is read as 3. 
 
 $$\sin(\varepsilon + 18.43°) = \frac{2}{3.1623} = 0.63245 \quad\text{so}\quad \varepsilon + 18.43° = 39.23°$$
 
-So ε = 20.80°. The first value is then $$3 \cdot 0.9348 - 0.3551 = 2.449$$, still above 2.
+So ε = 20.80°. The first value is then $$3 \cdot 0.9348 - 0.3551 = 2.449$$, still above 2. A phase that is too small does harm even sooner: after a turn of 18.43° backwards the point lies on the horizontal axis, and beyond that its second value is read as −1.
 
 (e) For (3, 3) the first value is $$3\cos\varepsilon - 3\sin\varepsilon$$, and it falls to the border when $$-3\,\sin\varepsilon + 3\,\cos\varepsilon = 2$$. The point (−3, 3) gives R = 4.243 and φ = 135°:
 
@@ -920,7 +920,7 @@ $$R = \frac{\sin\tfrac{N\delta}{2}}{\sin\tfrac{\delta}{2}}$$
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Four arrows that turn by 90° each make a square. Six arrows that turn by 60° each make a regular hexagon. Both chains end where they began, so both sums are zero. A chain of N arrows closes when the turns add up to one full turn: $$N\delta = 360°$$.
+(a) Four arrows that turn by 90° each make a square. Six arrows that turn by 60° each make a regular hexagon. Both chains end where they began, so both sums are zero. A chain of N arrows closes when the turns add up to a whole number of full turns: $$N\delta = 360°\,k$$. With k = 1 it is a polygon. With a larger k the chain goes round more than once: eight arrows with δ = 90° run twice round a square. Only δ = 0° or a full turn is no solution, because then all arrows point the same way.
 
 (b) One arrow is a chord of length 1 that covers the angle δ at the centre, so $$1 = 2r\,\sin\tfrac{\delta}{2}$$. The closing arrow runs from the start of the chain to its end. Between those two points lie N arrows, so this chord covers the angle Nδ, and its length is $$R = 2r\,\sin\tfrac{N\delta}{2}$$. Divide the second equation by the first, and r drops out:
 
@@ -930,11 +930,11 @@ $$R = \frac{2r\,\sin\tfrac{N\delta}{2}}{2r\,\sin\tfrac{\delta}{2}} = \frac{\sin\
 
 (c) For δ = 10°: $$\tfrac{\sin 40°}{\sin 5°} = \tfrac{0.64279}{0.087156} = 7.38$$. For δ = 45°: $$\sin 180° = 0$$, so the amplitude is 0. For δ = 67.5°: $$\tfrac{\sin 270°}{\sin 33.75°} = \tfrac{-1}{0.5556} = -1.80$$. The amplitude is 1.80. The minus sign says that the closing arrow points backwards, because the chain has gone round its circle more than once.
 
-(d) The top is zero when $$\tfrac{N\delta}{2} = 180°$$, so at $$\delta = \tfrac{360°}{N}$$. For N = 8 that is 45°, and for N = 64 it is 5.6°. A longer row gives a narrower beam: a small step away from the best direction already makes the waves cancel.
+(d) The top is zero for the first time when $$\tfrac{N\delta}{2} = 180°$$, so at $$\delta = \tfrac{360°}{N}$$. For N = 8 that is 45°, and for N = 64 it is 5.6°. A longer row gives a narrower beam: a small step away from the best direction already makes the waves cancel.
 
 **Check.** For N = 2 the formula gives $$\tfrac{\sin\delta}{\sin(\delta/2)}$$. With the double-angle formula, $$\sin\delta = 2\sin\tfrac{\delta}{2}\cos\tfrac{\delta}{2}$$, that is $$2\cos\tfrac{\delta}{2}$$: the formula of Step 6 for two equal waves. For N = 3 and δ = 120° it gives $$\tfrac{\sin 180°}{\sin 60°} = 0$$, the three wires of problem 6.
 
-**Answer:** (a) Zero in both cases. The chain closes when $$N\delta = 360°$$. (b) Divide the chord of N arrows by the chord of one. (c) 7.38, 0 and 1.80. (d) 45° for N = 8 and 5.6° for N = 64. More antennas make the beam narrower.
+**Answer:** (a) Zero in both cases. The chain closes when Nδ is a whole multiple of 360° and δ itself is not. (b) Divide the chord of N arrows by the chord of one. (c) 7.38, 0 and 1.80. (d) 45° for N = 8 and 5.6° for N = 64. More antennas make the beam narrower.
 
 This is why a grating with thousands of slits makes sharp lines, and why a radar with a long row of antennas can tell two aircraft apart that stand close together.
 
@@ -1025,11 +1025,11 @@ This is a reading of two sentences with the tools of this lesson, and not a full
 
 > The calibration is established to an uncertainty (1σ) of less than 10% in amplitude and 10 degrees in phase
 
-Both descriptions of a wave from Step 4 appear in one sentence. How different can the reported wave be from the true one, if both errors are at their bounds? The difference of two waves is the sum of one and the other turned upside down, so the arrows are $$180° - 10°$$ apart, with the lengths 1 and 1.1:
+Both descriptions of a wave from Step 4 appear in one sentence. The sign 1σ comes from statistics. It marks a typical size of the error and not a limit: larger errors do occur. How different is the reported wave from the true one, if both errors have just this size? The difference of two waves is the sum of one and the other turned upside down, so the arrows are $$180° - 10°$$ apart, with the lengths 1 and 1.1:
 
 $$R = \sqrt{1 + 1.21 - 2.2\cos 10°} = \sqrt{2.21 - 2.1666} = 0.208$$
 
-Up to a fifth of the wave. The 10° of phase alone give $$2\sin 5° = 0.174$$, and the 10% of amplitude alone give 0.1. So the phase bound is the weaker of the two guarantees, although "10 degrees" sounds small.
+That is a fifth of the wave. The 10° of phase alone give $$2\sin 5° = 0.174$$, and the 10% of amplitude alone give 0.1. So the error of the phase does more harm than the error of the amplitude, although "10 degrees" sounds small.
 
 **Upside down, and not delayed.** To compare the two detectors, a figure of the paper lays the signal of one over the signal of the other. Its caption says that the data of the second detector are
 

@@ -139,7 +139,7 @@ $$\lvert\vec{a} + \vec{b}\rvert \le \lvert\vec{a}\rvert + \lvert\vec{b}\rvert$$
 
 The sum can also be no shorter than the difference of the two lengths, which it reaches when the arrows point opposite ways. Forces of 5 N and 12 N on one hook give a total between 7 N and 17 N, and the directions decide where in between.
 
-**A chain that closes adds up to nothing.** If the last tip meets the first tail, the sum is the **zero vector** (0, 0). Forces whose arrows close in this way are in balance: the body they act on does not start to move. The three wires of problem 6 in lesson 6.11 were such a chain.
+**A chain that closes adds up to nothing.** If the last tip meets the first tail, the sum is the **zero vector** (0, 0). Forces that pull at one point and whose arrows close in this way are in balance: the point does not start to move. (At different points they can still turn a body, as two hands turn a steering wheel.) The three wires of problem 6 in lesson 6.11 were such a chain.
 
 The same rule serves three kinds of quantity. Moves add when one follows the other. Velocities add when they happen at once: a boat moves through the water, and the water moves over the ground. Forces add when they act on one body.
 
@@ -199,6 +199,8 @@ A drone hovers at the point (120, 50), in metres, and is sent to a mast at (420,
 
 Every vector is its length times its direction, $$\vec{v} = \lvert\vec{v}\rvert\,\hat{u}$$. Computer games move every figure in this way, many times a second.
 
+One vector has no direction: the zero vector. Its length is 0, and nothing can be divided by 0. This case turns up in practice. A figure that has reached its target has the move (0, 0) left, so a program must test the length before it divides.
+
 Many books write $$\mathbf{i}$$ and $$\mathbf{j}$$ for the unit vectors along the two axes, (1, 0) and (0, 1), and write a vector in bold type. Then (3, 4) appears as $$3\mathbf{i} + 4\mathbf{j}$$. It is the same thing: 3 steps along the first axis and 4 along the second.
 
 ### Step 6: The dot product: how much of one vector lies along another
@@ -223,6 +225,8 @@ The angle θ can be found from the two directions. There is a way that needs no 
 Together:
 
 $$\text{shadow of } \vec{w} \text{ on the road} = w_x u_x + w_y u_y$$
+
+The signs take care of themselves. If the wind has a part towards west, $$w_x$$ is negative: the step runs the other way, and so does its shadow.
 
 With the numbers: $$4.243 \cdot 0.6 + 4.243 \cdot 0.8 = 5.940$$ m/s. Check it with the angle. The wind points at 45° and the road at 53.13°, so they are 8.13° apart, and $$6\,\cos 8.13° = 5.940$$. The two ways agree.
 
@@ -445,7 +449,7 @@ $$(7.722 + 0.695,\ \ -5.133 - 3.939) = (8.417,\ -9.072)$$
 
 The way home is (−8.417, 9.072). Its length is $$\sqrt{70.846 + 82.301} = 12.38$$ km. It points between north and west again, and $$\arctan\tfrac{8.417}{9.072} = \arctan 0.92780 = 42.86°$$ gives the azimuth 360° − 42.86° = 317.1°.
 
-**Close.** The boat has sailed 30 km and is 12 km from home, because lengths do not add. The current has turned the course home from 303.6° to 317.1°. A skipper who forgets the current and steers 303.6° for 9.27 km ends where the drift alone would have taken the boat from the harbour: 4 km away at the azimuth 170°, in fog. Adding up one's own moves in this way is called dead reckoning. A robot vacuum cleaner does it with the turns of its wheels to find the way back to its charger.
+**Close.** The boat has sailed 30 km and is 12 km from home, because lengths do not add. The current has turned the course home from 303.6° to 317.1°. A skipper who forgets the current and steers 303.6° for 9.27 km ends where the drift alone would have taken the boat from the harbour: 4 km away at the azimuth 170°, in fog. The course 317.1° leads home if the current has stopped. If it still runs at 4 km in 5 hours, it carries the boat another 1.7 km during the two hours of the way home, and the skipper must also steer against it, as the swimmer in problem 8 does. Adding up one's own moves in this way is called dead reckoning. A robot vacuum cleaner does it with the turns of its wheels to find the way back to its charger.
 
 ### Example 2: A lamp over a street
 
@@ -778,7 +782,7 @@ Three forces act on the middle: the push (0, 400) and a pull of size T along eac
 
 $$400 - 2 \cdot 0.049938\,T = 0 \qquad T = \frac{400}{0.099876} = 4005 \text{ N}$$
 
-(b) The rope pulls on the car with 4,005 N, ten times the push. That is the weight of about 408 kg. No force comes from nowhere. Each half of the rope can only pull along itself, and only 5% of such a pull points sideways. To hold a push of 400 N with two such small sideways parts, the pull along the rope must be large. The tree pulls with the same 4,005 N on the other end.
+(b) The rope pulls on the car with 4,005 N, ten times the push. That is the weight of about 408 kg. No force comes from nowhere. Each half of the rope can only pull along itself, and only 5% of such a pull points sideways. To hold a push of 400 N with two such small sideways parts, the pull along the rope must be large. The tree pulls with the same 4,005 N on the other end. The price is paid in distance. While the middle moves 0.5 m to the side, the two ends come only $$2 \cdot 10.0125 - 20 = 0.025$$ m closer together. So the car comes out in steps of a few centimetres, and the rope has to be pulled tight again after each one.
 
 (c) Now each half has the length $$\sqrt{100 + 2.25} = 10.1119$$, and its sideways part is $$\tfrac{1.5}{10.1119} = 0.14834$$ of the pull. So $$T = \tfrac{400}{2 \cdot 0.14834} = 1348$$ N. That is only 3.4 times the push. The trick works best with a rope that is tight at the start.
 
@@ -1004,7 +1008,7 @@ The area is $$\tfrac12(1040 + 1504) = 1272$$ square metres. Both numbers are pos
 
 For the wells, take $$\vec{a} = (40, 5)$$ along the border. Well 1: $$40 \cdot 10 - 5 \cdot 20 = 300$$, positive, so it lies to the left, on the side of the plot. Well 2: $$40 \cdot 2 - 5 \cdot 30 = -70$$, negative, so it lies to the right, outside the plot.
 
-**Check.** For (e), the plot fits into a rectangle 48 m wide and 38 m high, which has 1824 square metres. The plot fills most of it but not all, and 1272 square metres is about 70% of it.
+**Check.** For (e), cut the plot along the other diagonal, from the corner (40, 5). The arrows to the other corners, in order, are (8, 27), (−30, 33) and (−40, −5). Then $$8 \cdot 33 - 27 \cdot (-30) = 1074$$ and $$(-30) \cdot (-5) - 33 \cdot (-40) = 1470$$. Together that is 2544, and half of it is 1272 again.
 
 **Answer:** (c) 9. (d) Positive when $$\vec{b}$$ lies to the left of $$\vec{a}$$. (e) 1272 square metres. Well 1 is on the side of the plot and well 2 is outside.
 
@@ -1042,7 +1046,7 @@ $$\begin{aligned} \lvert\vec{a} + \vec{b}\rvert^2 &= \lvert\vec{a}\rvert^2 + 2\,
 
 Add them. The dot products cancel, and $$2\lvert\vec{a}\rvert^2 + 2\lvert\vec{b}\rvert^2$$ is left, the squares of the four sides. Test: the diagonals are (5, 4) and (3, −2), with the squares 41 and 13, together 54. The sides have the squares 17 and 10, and $$2 \cdot 17 + 2 \cdot 10 = 54$$.
 
-(d) Let the corners be the points $$\vec{a}$$, $$\vec{b}$$ and $$\vec{c}$$. The middle of the side from $$\vec{b}$$ to $$\vec{c}$$ is $$\tfrac12(\vec{b} + \vec{c})$$. Go from $$\vec{a}$$ two thirds of the way to this middle:
+(d) Let the corners be the points $$\vec{a}$$, $$\vec{b}$$ and $$\vec{c}$$. The middle of the side from $$\vec{b}$$ to $$\vec{c}$$ is $$\tfrac12(\vec{b} + \vec{c})$$. If the three medians share a point, it should treat the three corners alike. That tells how far to go. A walk from $$\vec{a}$$ over the fraction t of the way to this middle ends at $$(1 - t)\,\vec{a} + \tfrac{t}{2}\,\vec{b} + \tfrac{t}{2}\,\vec{c}$$. The three numbers in front are equal when $$1 - t = \tfrac{t}{2}$$, so $$t = \tfrac23$$. Go two thirds of the way:
 
 $$\vec{a} + \tfrac23\left(\tfrac12(\vec{b} + \vec{c}) - \vec{a}\right) = \tfrac13\,(\vec{a} + \vec{b} + \vec{c})$$
 
@@ -1140,7 +1144,7 @@ The opening left a question behind: which winds cost the rider effort? The progr
 
 $$\vec{F} = k\,\lvert\vec{a}\rvert\,\vec{a}$$
 
-The program takes k = 0.2 kg/m. That is an assumed value of the right size for a rider who sits upright. The model treats the rider as equally bulky from every side, which is rough. By Step 8, the power that the air takes out of the motion is $$\vec{F}\cdot\vec{v}$$, so the rider has to put in $$-\vec{F}\cdot\vec{v}$$. The rider moves at 8 m/s along the second axis, and the wind is 6 m/s from a direction that is counted from the nose of the bike.
+The program takes k = 0.2 kg/m. That is an assumed value of the right size for a rider who bends low on a racing bike. Someone who sits upright on a city bike has about 0.3 kg/m, and then every power below is half as large again. The model treats the rider as equally bulky from every side, which is rough. By Step 8, $$\vec{F}\cdot\vec{v}$$ is the power that the air passes on to the motion. If it is negative, the air takes that much out, and the rider has to put it back in: $$-\vec{F}\cdot\vec{v}$$. The rider moves at 8 m/s along the second axis, and the wind is 6 m/s from a direction that is counted from the nose of the bike.
 
 ```python
 import math

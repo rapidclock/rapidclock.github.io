@@ -301,7 +301,7 @@ The cause is that a scratch has **two names**. The scratch at 171° could just a
 
 The mean of the squares is $$0.946 + 0.074i$$. Its size is 0.949 and its angle is 4.5°. The square roots have the angles 2.2° and 182.2°.
 
-**Close.** Two answers, and they are the two names of one line. The ice moved along the line that runs 2.2° off from east to west. The size 0.949 says that the scratches agree well.
+**Close.** Two answers, and they are the two names of one line. The ice moved along a line that is almost the line from west to east. Its eastern end points 2.2° to the north of east, and its western end 2.2° to the south of west. The size 0.949 says that the scratches agree well.
 
 Nothing in the scratches says if the ice moved to the east or to the west. The root returns exactly the uncertainty that was in the data. For that question the geologist has to look at something else, such as the smooth and the rough side of the rock.
 
@@ -616,7 +616,7 @@ A question about whole numbers was answered by a walk through the complex number
 
 (a) From one corner of the hexagon the distances are 1, √3, 2, √3 and 1. The product is $$1 \cdot 3 \cdot 2 \cdot 1 = 6$$.
 
-(b) The n-th roots of 1 are the zeros of $$z^n - 1$$, so $$z^n - 1 = (z - 1)(z - \omega)\cdots(z - \omega^{n-1})$$. The geometric sum gives $$z^n - 1 = (z - 1)(1 + z + \dots + z^{n-1})$$. Divide both by $$z - 1$$. The two quotients agree for all z except possibly z = 1. Two polynomials that agree at infinitely many places are equal (lesson 5.9), so they agree at z = 1 too.
+(b) The n-th roots of 1 are the zeros of $$z^n - 1$$, so $$z^n - 1 = (z - 1)(z - \omega)\cdots(z - \omega^{n-1})$$. The geometric sum gives $$z^n - 1 = (z - 1)(1 + z + \dots + z^{n-1})$$. Divide both by $$z - 1$$. The two quotients agree for all z except possibly z = 1. So their difference is a polynomial with infinitely many zeros. A polynomial that is not zero everywhere has at most as many zeros as its degree, because each zero splits off a factor (lesson 3.6). So the difference is zero everywhere, and the two agree at z = 1 too.
 
 (c) Put z = 1. On the left stand n terms, each 1, so the value is n. On the right stands $$(1 - \omega)(1 - \omega^2)\cdots(1 - \omega^{n-1})$$. Take the size of both sides. The size of a product is the product of the sizes:
 

@@ -109,7 +109,7 @@ Two paragraphs later the mark gets a meaning. A wave that is a quarter period la
 
 (d) By lesson 7.2 the mirror image of a sum is the sum of the mirror images, and the same holds for products and quotients. So every result becomes its mirror image too. The sizes do not change.
 
-(e) Lesson 7.9 has $$r + i\,s$$. That is the mirror image, as it must be. To compare, change the sign in front of every i. Voltages, currents and powers on a meter stay the same, because a meter shows sizes.
+(e) Lesson 7.9 has $$r + i\,s$$. That is the mirror image, as it must be. To compare, change the sign in front of every i. Voltages, currents and powers on a meter stay the same. For voltage and current a meter shows the size. The power is a real part, and a mirror image keeps that too.
 
 **Check.** A wave with ω̃ = 0 is $$a + ib$$ with b = 0. A quarter period later it is $$ia$$, which points up. The peak is then at 90°, a quarter period after 0°.
 
@@ -184,7 +184,7 @@ $$\begin{aligned} & \lvert C \rvert = \frac{100 \cdot 20}{303.5} = 6.59 \\[4pt] 
 
 (b) $$\lvert E \rvert = 6.59 \cdot 10.198 = 67.2$$ volts. With $$\lvert Z_0 \rvert = \sqrt{101} = 10.05$$ the leads take $$\lvert E' \rvert = 3.36 \cdot 10.05 = 33.8$$ volts.
 
-(c) The currents agree. For E he has 68.0 where we get 67.2, which is 1.2% more. For E′ he has 35.1 where we get 33.8, which is 3.9% more. In 1893 these numbers came from tables and a slide rule, in several steps, and small errors like this are what one expects.
+(c) The currents agree. For E he has 68.0 where we get 67.2, which is 1.2% more. For E′ he has 35.1 where we get 33.8, which is 3.9% more. The directions differ too. His E points at 9.8° and ours at 5.6°, his E′ at −20° and ours at −11°. So the slip is in E, and it went on into E′, which is 100 less E. In 1893 these numbers came from tables and a slide rule, in several steps, and small errors like this are what one expects.
 
 (d) No. Voltages are arrows, and the lengths of two arrows add only if they point the same way. $$E = 66.9 + 6.6i$$ and $$E' = 33.1 - 6.6i$$, and these add to 100 exactly.
 
@@ -247,11 +247,11 @@ The sizes are 33.0, 67.4 and 35.6. Then $$E = CZ = -21.8 + 336.2i$$ with the siz
 
 (d) The printed C is $$33.0\,(.99 + .13i) = 32.7 + 4.3i$$. It should be **minus** 32.8. The minus sign was lost. With the wrong C, $$CZ = 337\,(.32 - .95i)$$, which is the printed E, and 100 less that is $$-7.8 + 320i$$, which is the printed E′ to within 1%. So one lost sign spoiled the directions of C, E and E′, and the size of E′: 318 in place of 358.
 
-(e) $$C_1$$ has the right direction and the wrong size, 96.3 in place of 67.4. That is a second, separate slip. With the right sign of C, $$C + C_1 = -32.7 - 4.3i + 96.3 + 5.8i = 63.6 + 1.5i$$, and this is the printed $$C_0$$. So for this line he had the minus sign in hand, and the wrong 96.3 went on into the sum.
+(e) $$C_1$$ has the right direction and the wrong size, 96.3 in place of 67.4. That is a second, separate slip. Put a minus in front of the whole printed C: $$-32.7 - 4.3i + 96.3 + 5.8i = 63.6 + 1.5i$$, and this is the printed $$C_0$$. So for this line he had a minus sign, but it stood in front of both parts. In the true C only the first part is negative, and with it the sum would be $$63.5 + 10.2i$$, which points in another direction. And the wrong 96.3 went on into the sum.
 
 **Check.** The power again. In: the voltage 100 times the part of $$C_0$$ in step with it, $$100 \cdot 34.5 = 3450$$ watts. Used up: $$35.6^2 \cdot 1 + 33.0^2 \cdot 2 = 1266 + 2183 = 3450$$ watts.
 
-**Answer:** (a) The second and the third. (b) About 100. The check is passed because E′ was made from E. (c) $$-32.8 + 4.4i$$, $$67.2 + 4.4i$$, $$34.5 + 8.7i$$, $$-21.8 + 336.2i$$ and $$121.8 - 336.2i$$, with the sizes 33.0, 67.4, 35.6, 337 and 358. (d) The minus sign of C was lost, and E and E′ were computed from it. (e) From the wrong 96.3 and a C with the right sign.
+**Answer:** (a) The second and the third. (b) About 100. The check is passed because E′ was made from E. (c) $$-32.8 + 4.4i$$, $$67.2 + 4.4i$$, $$34.5 + 8.7i$$, $$-21.8 + 336.2i$$ and $$121.8 - 336.2i$$, with the sizes 33.0, 67.4, 35.6, 337 and 358. (d) The minus sign of C was lost, and E and E′ were computed from it. (e) From the wrong 96.3 and the printed C with a minus in front of both parts.
 
 </details>
 
@@ -523,7 +523,7 @@ An inner product is a dot product. They begin with lists of two numbers and read
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$(q_1 + iq_2)(k_1 - ik_2)$$ has the real part $$q_1k_1 + q_2k_2$$. In lesson 7.9 it is the mean power, $$\tfrac12\text{Re}(V\overline{I})$$. A voltage and a current also work together only as far as they point the same way.
+(a) $$(q_1 + iq_2)(k_1 - ik_2)$$ has the real part $$q_1k_1 + q_2k_2$$. Lesson 7.3 found this as the last term in the size of a sum. In lesson 7.9 it is the mean power, $$\tfrac12\text{Re}(V\overline{I})$$. A voltage and a current also work together only as far as they point the same way.
 
 (b) $$q\,\overline{k} = (3 + i)(1 - 2i) = 5 - 5i$$. For a distance of +2 multiply by $$e^{i \cdot 1}$$:
 
@@ -668,7 +668,7 @@ These are the averages for four lengths, computed for this page:
 | d = 256 | 39.5 | 22.6 | 18.6 | 17.7 | 12.8 |
 | d = 768 | 118.3 | 67.1 | 52.8 | 42.0 | 37.3 |
 
-And this is the dot product itself for d = 128 and two **equal** tokens, as a share of its value at the distance 0:
+And this is the dot product itself for d = 128 and two **equal** tokens, as a share of its value at the distance 0. All pairs of the list have the same size here:
 
 | Distance | 0 | 5 | 10 | 50 | 100 | 183 | 250 | 1000 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -695,11 +695,11 @@ And this is the dot product itself for d = 128 and two **equal** tokens, as a sh
 
 (d) $$h_p = q_p\,\overline{k_p} = e^{-100i\,\theta_p}$$. At the distance 100 the turn is $$e^{100i\,\theta_p}$$, and each product is 1. The dot product has its largest possible value, 64. At the distance 0 it is the real part of the sum of $$e^{-100i\,\theta_p}$$, and by the table that is only 0.48 of it.
 
-(e) No. What is proved is an upper limit, whose size also depends on the two tokens, and problem 17 has shown how far above the truth it can be. A limit that falls does not force the value below it to fall. For the pair in (d) the dot product **grows** with the distance until 100. What is true: for two equal tokens it falls, slowly and with small humps. For other pairs it can have its peak wherever the two lists put it. That is no defect. It means that a model can learn to look exactly 100 words back.
+(e) No. What is proved is an upper limit, whose size also depends on the two tokens, and problem 17 has shown how far above the truth it can be. A limit that falls does not force the value below it to fall. For the pair in (d) the dot product **grows** with the distance until 100. What is true: for two equal tokens whose pairs all have the same size it falls, slowly and with small humps. Not even that holds for all equal tokens. If the whole weight lies in the fastest pair, the dot product is a multiple of $$\cos(m - n)$$ and swings for ever. For other pairs it can have its peak wherever the two lists put it. That is no defect. It means that a model can learn to look exactly 100 words back.
 
 **Check.** For (a), d = 256 at the distance 0 would give 64.5, and the paper's curve begins at 20.
 
-**Answer:** (a) d = 128, with the height 32.5 at 0. (b) No, it has humps. (c) 40% and 25%. They hold the dot product up. (d) 64, the largest possible, and 0.48 of that. (e) No. Only an upper limit is proved. For equal tokens the product falls slowly, for other pairs it may rise.
+**Answer:** (a) d = 128, with the height 32.5 at 0. (b) No, it has humps. (c) 40% and 25%. They hold the dot product up. (d) 64, the largest possible, and 0.48 of that. (e) No. Only an upper limit is proved. For equal tokens with pairs of one size the product falls slowly, for others it may swing or rise.
 
 </details>
 
@@ -795,7 +795,7 @@ The second paper appeared on arXiv in April 2021. Two years later the authors of
 
 ## Read the original
 
-The Proceedings of 1893 are free to read in scanned form. Steinmetz's paper is on pages 33 to 75. Pages 33 to 45 are what you have rebuilt, and they read easily now. Pages 48 to 57 treat the transformer with the same tools. Pages 57 to 68 are the long line. You can follow everything there except the word "integrated", and Stage 15 brings that. In the drawings and the text, remember: I is the impedance, and a minus stands where you expect a plus.
+The Proceedings of 1893 are free to read in scanned form. Steinmetz's paper is on pages 33 to 75. Pages 33 to 47 are Parts 1 to 3 of this lab, and they read easily now. The three wires of Part 4 belong to a chapter on pages 68 to 74, and the quarrel of Part 6 follows right after it. Pages 48 to 57 treat the transformer with the same tools. Pages 57 to 68 are the long line of Part 5. You can follow everything there except the word "integrated", and Stage 15 brings that. In the drawings and the text, remember: I is the impedance, and a minus stands where you expect a plus.
 
 "RoFormer" is free on arXiv, as number 2104.09864. Read sections 3.1 to 3.4. The table of cosines and sines in equation (15) is a matrix, which Stage 12 explains, and you know already what it does: it turns pairs. In equation (19) the authors build the turning into a cheaper kind of attention and admit that some weights can become negative. That is a good place to practise your own doubts.
 

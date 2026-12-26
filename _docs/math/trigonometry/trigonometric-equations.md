@@ -1,6 +1,6 @@
 ---
 title: "Trigonometric Equations"
-description: "A calculator gives one angle whose cosine is −0.3. The sea needs them all. A road to a tidal island opens and closes four times a day, and each of those times is a solution of one equation. You learn to find every solution of an equation with a sine, a cosine or a tangent in it: both angles within one period, then all the periods, then the ones inside the window that the question asks about. You bring harder equations to that form with a substitution, an identity or a factor, you learn which moves lose solutions and which invent them, you solve inequalities between the crossings, and you meet equations that no algebra solves."
+description: "A calculator gives one angle whose cosine is −0.3. The sea needs them all. A road to a tidal island opens twice and closes twice on one day, and each of those four times is a solution of one equation. You learn to find every solution of an equation with a sine, a cosine or a tangent in it: both angles within one period, then all the periods, then the ones inside the window that the question asks about. You bring harder equations to that form with a substitution, an identity or a factor, you learn which moves lose solutions and which invent them, you solve inequalities between the crossings, and you meet equations that no algebra solves."
 level: Beginner
 time: 130 min
 math: true
@@ -215,7 +215,7 @@ All three tools serve one purpose: one function of one angle on the left, a numb
 
 ### Step 7: Moves that lose solutions, and moves that invent them
 
-Some steps of algebra are safe for equations with plain numbers and treacherous here. There are three, and each has a simple cure.
+Three steps of algebra are safe with a plain number and treacherous with an expression that holds the unknown. You met them in Stage 1. Here they are easier to overlook, because the danger sits inside a sine or a cosine, and a sine or a cosine is zero again and again. Each has a simple cure.
 
 **Dividing loses solutions.** Take $$\sin 2x = \sin x$$ again, written as $$2\sin x\cos x = \sin x$$. It is tempting to divide both sides by $$\sin x$$. That leaves $$2\cos x = 1$$, and the solutions 60° and 300°. The solutions 0° and 180° are gone. They are exactly the angles at which $$\sin x$$ is zero, and there the division was not allowed.
 
@@ -244,7 +244,7 @@ Half of the candidates are false. Squaring cannot tell 1 from −1, since both h
 
 {% include figure.html name="teq-squared" caption="The wave sin x + cos x meets the level 1 at 0° and at 90°. The squared equation is also satisfied where the wave meets the level −1, at 180° and at 270°." %}
 
-The cure: after squaring, test one member of every family in the original equation, and keep the families that pass. The true solutions here are $$x = 360°\,k$$ and $$x = 90° + 360°\,k$$. Lesson 6.11 solves this kind of equation without squaring.
+The cure: after squaring, list every candidate within one full period of the original equation, and test each of them in it. Add the periods only to those that pass. One test for a whole family is not enough when its step is shorter than that period: here $$x = 90°\,k$$ passes at k = 0 and fails at k = 2. The true solutions here are $$x = 360°\,k$$ and $$x = 90° + 360°\,k$$. Lesson 6.11 solves this kind of equation without squaring.
 
 **Cancelling can land in a hole.** Take
 
@@ -257,7 +257,7 @@ The cure is the same as for squaring: every candidate goes back into the equatio
 | Move | What it does | Cure |
 | --- | --- | --- |
 | Dividing by an expression that holds the unknown | loses the solutions at which the expression is zero | factor it out |
-| Squaring both sides | adds the solutions of the equation with the opposite sign | test every family in the original |
+| Squaring both sides | adds the solutions of the equation with the opposite sign | test every candidate of one full period in the original |
 | Cancelling, or multiplying by a denominator | can add places where the original is not defined | test every candidate in the original |
 
 ### Step 8: The same function on both sides
@@ -313,7 +313,7 @@ Here is an equation that looks harmless:
 
 $$\cos x = x$$
 
-The unknown stands inside a cosine and also outside. No identity, no substitution and no factoring brings this to a basic equation. Nobody has found a formula for its solution.
+The unknown stands inside a cosine and also outside. No identity, no substitution and no factoring brings this to a basic equation. Nobody has found a formula for its solution that uses only the functions of this course.
 
 One thing first. The right side is a plain number, so the x inside the cosine must be a plain number too. That means radians (lesson 6.1). With degrees the equation would be a different one.
 
@@ -341,7 +341,7 @@ Steps 2 and 3 read the solutions off a picture: a line meets the circle in two p
 
 **The fact.** A point of the unit circle has the height 0 only at $$(1, 0)$$ and at $$(-1, 0)$$, so $$\sin u = 0$$ exactly when $$u = 180°\,k$$. Its x-coordinate is 0 only at the top and at the bottom, so $$\cos u = 0$$ exactly when $$u = 90° + 180°\,k$$.
 
-**The formula.** Lesson 6.8 took the sum formulas for $$\sin(P + Q)$$ and $$\sin(P - Q)$$ and subtracted them:
+**The formula.** Lesson 6.8 added the formulas for $$\sin(P + Q)$$ and $$\sin(P - Q)$$. Subtract them this time. The terms $$\sin P\cos Q$$ cancel, and what is left is
 
 $$\sin(P + Q) - \sin(P - Q) = 2\cos P\sin Q$$
 
@@ -509,7 +509,7 @@ In the first second after the start: 0.102 s, 0.5 s, 0.602 s and 1 s.
 
 {% include figure.html name="teq-spring" caption="The motion of the weight and the level 4 cm. The wave meets the level twice in each swing. The two false candidates lie on the mirror wave 3 sin u − 4 cos u, which the squaring let in." %}
 
-**Check.** There is a second road, and it needs no squaring. Lesson 6.8 showed that a sine part and a cosine part make one wave. Here $$3\sin u + 4\cos u = 5\,(0.6\sin u + 0.8\cos u)$$, and 0.6 and 0.8 are the cosine and the sine of 53.13°. By the sum formula the bracket is $$\sin(u + 53.13°)$$. So the equation says
+**Check.** There is a second road, and it needs no squaring. It reads the sum formula of lesson 6.8 from right to left. For that the numbers in front of the sine and the cosine must be the cosine and the sine of one angle, so their squares must add up to 1. The squares of 3 and 4 add up to 25. So take out the factor 5: $$3\sin u + 4\cos u = 5\,(0.6\sin u + 0.8\cos u)$$. Now 0.6 and 0.8 are the cosine and the sine of 53.13°, and by the sum formula the bracket is $$\sin(u + 53.13°)$$. So the equation says
 
 $$5\sin(u + 53.13°) = 4 \quad\text{so}\quad \sin(u + 53.13°) = 0.8$$
 
@@ -530,7 +530,7 @@ By Step 2 the angle $$u + 53.13°$$ is $$53.13° + 360°\,k$$ or $$126.87° + 36
 - **Adding the periods too late.** From $$\sin 3x = 0.5$$ to x = 10°, and then "+ 360° k". *How to notice:* count. While x makes one turn, 3x makes three, so there must be six solutions in the turn.
 - **Giving the tangent the period 360°.** *How to notice:* the line through the centre meets the circle twice, half a turn apart. Half of the solutions are missing otherwise.
 - **Dividing by sin x or cos x.** *How to notice:* before you divide, ask whether the divisor can be zero. If it can, factor.
-- **Squaring, and not testing.** *How to notice:* the moment you square, write "test" in the margin. Each family is tested once in the original equation.
+- **Squaring, and not testing.** *How to notice:* the moment you square, write "test" in the margin. Then test every candidate within one period of the original equation, not one for each family.
 - **Letting k start at 0.** *How to notice:* try k = −1 and the next k beyond your last one. A family can enter the window at any k.
 - **Solving an inequality by solving the equation only.** The crossings are the ends of the stretches, and they do not say which stretches count. *How to notice:* you have not tested a point.
 - **A mixed equation in the wrong unit.** In $$\cos x = x$$ the x is a number, so the angle is in radians. *How to notice:* with the calculator set to degrees, pressing the cosine key again and again ends at 0.99985, which is not 0.7391.
@@ -547,7 +547,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 - (a) $$\sin x = \tfrac{\sqrt3}{2}$$
 - (b) $$\cos x = -\tfrac12$$
 - (c) $$\tan x = -1$$
-- (d) $$\sin x = -0.3$$
+- (d) $$\sin x = -0.6$$
 - (e) $$\cos x = 1.2$$
 - (f) $$\sin x = -1$$
 
@@ -560,15 +560,15 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (c) $$\arctan(-1) = -45°$$, and a tangent has one family with the period 180°: $$x = -45° + 180°\,k$$. In the turn: 135° and 315°, for k = 1 and k = 2.
 
-(d) The calculator gives −17.46°. The second angle is $$180° + 17.46° = 197.46°$$. So $$x = -17.46° + 360°\,k$$ or $$x = 197.46° + 360°\,k$$. In the turn: 197.46° and 342.54°.
+(d) The calculator gives −36.87°. The second angle is $$180° + 36.87° = 216.87°$$. So $$x = -36.87° + 360°\,k$$ or $$x = 216.87° + 360°\,k$$. In the turn: 216.87° and 323.13°.
 
 (e) No solution. A cosine is never larger than 1.
 
 (f) The level line touches the circle at the bottom. One family: $$x = 270° + 360°\,k$$, which can also be written $$-90° + 360°\,k$$. In the turn: 270°.
 
-**Check.** Put the second angle of each back. $$\sin 120° = 0.866$$, which is $$\tfrac{\sqrt3}{2}$$. $$\cos 240° = -0.5$$. $$\tan 315° = -1$$. $$\sin 197.46° = -0.3$$. In (c), k = 0 gives −45°, which is outside the turn: the counter did not start at 0.
+**Check.** Put the second angle of each back. $$\sin 120° = 0.866$$, which is $$\tfrac{\sqrt3}{2}$$. $$\cos 240° = -0.5$$. $$\tan 315° = -1$$. $$\sin 216.87° = -0.6$$. In (c), k = 0 gives −45°, which is outside the turn: the counter did not start at 0.
 
-**Answer:** (a) 60° and 120°. (b) 120° and 240°. (c) 135° and 315°. (d) 197.46° and 342.54°. (e) None. (f) 270°. Add $$360°\,k$$ to each for all solutions, and in (c) $$180°\,k$$ to 135°.
+**Answer:** (a) 60° and 120°. (b) 120° and 240°. (c) 135° and 315°. (d) 216.87° and 323.13°. (e) None. (f) 270°. Add $$360°\,k$$ to each for all solutions, and in (c) $$180°\,k$$ to 135°.
 
 </details>
 
@@ -607,7 +607,7 @@ In each part, solve for the whole angle first, with its periods, and undo the di
 - (b) $$\sin^2 x = \sin x$$
 - (c) $$2\sin^2 x + 3\cos x = 3$$
 - (d) $$\tan^2 x = 3$$
-- (e) $$\cos 2x + 3\sin x = 2$$
+- (e) $$\cos 2x = \sin x$$
 - (f) $$2\sin^2 x - 5\sin x + 2 = 0$$
 
 <details class="check" markdown="1">
@@ -623,13 +623,13 @@ Write s for $$\sin x$$ and c for $$\cos x$$.
 
 (d) $$\tan x = \sqrt3$$ or $$\tan x = -\sqrt3$$. The first gives $$60° + 180°\,k$$: 60° and 240°. The second gives $$-60° + 180°\,k$$: 120° and 300°. A square has two roots, and each needs its own equation.
 
-(e) Use the form of the double angle that holds only sines, $$\cos 2x = 1 - 2s^2$$: $$1 - 2s^2 + 3s = 2$$, so $$2s^2 - 3s + 1 = 0$$ and $$(2s - 1)(s - 1) = 0$$. Then $$s = \tfrac12$$, which gives 30° and 150°, or $$s = 1$$, which gives 90°.
+(e) Use the form of the double angle that holds only sines, $$\cos 2x = 1 - 2s^2$$: $$1 - 2s^2 = s$$, so $$2s^2 + s - 1 = 0$$ and $$(2s - 1)(s + 1) = 0$$. Then $$s = \tfrac12$$, which gives 30° and 150°, or $$s = -1$$, which gives 270°.
 
 (f) $$(2s - 1)(s - 2) = 0$$, so $$s = \tfrac12$$ or $$s = 2$$. A sine cannot be 2, so that branch is empty. Solutions: 30° and 150°.
 
-**Check.** One value from each part, in the equation as given. (a) At 120°: $$2 \cdot 0.25 + 0.5 - 1 = 0$$. (c) At 60°: $$2 \cdot 0.75 + 1.5 = 3$$. (e) At 30°: $$\cos 60° + 3 \cdot 0.5 = 0.5 + 1.5 = 2$$. (f) At 150°: $$2 \cdot 0.25 - 2.5 + 2 = 0$$.
+**Check.** One value from each part, in the equation as given. (a) At 120°: $$2 \cdot 0.25 + 0.5 - 1 = 0$$. (c) At 60°: $$2 \cdot 0.75 + 1.5 = 3$$. (e) At 270°: $$\cos 540° = \cos 180° = -1$$, and $$\sin 270° = -1$$. (f) At 150°: $$2 \cdot 0.25 - 2.5 + 2 = 0$$.
 
-**Answer:** (a) 0°, 120° and 240°. (b) 0°, 90° and 180°. (c) 0°, 60° and 300°. (d) 60°, 120°, 240° and 300°. (e) 30°, 90° and 150°. (f) 30° and 150°.
+**Answer:** (a) 0°, 120° and 240°. (b) 0°, 90° and 180°. (c) 0°, 60° and 300°. (d) 60°, 120°, 240° and 300°. (e) 30°, 150° and 270°. (f) 30° and 150°.
 
 </details>
 
@@ -637,7 +637,7 @@ Write s for $$\sin x$$ and c for $$\cos x$$.
 
 - (a) $$\sin 3x = \sin x$$
 - (b) $$\cos 2x = \cos(x + 30°)$$
-- (c) $$\sin x = \cos x$$
+- (c) $$3\sin x = \cos x$$
 - (d) $$\tan 2x = \tan(x + 40°)$$
 - (e) $$\sin x - \cos x = 1$$. Square both sides, and do not forget what squaring asks for.
 
@@ -648,7 +648,7 @@ Write s for $$\sin x$$ and c for $$\cos x$$.
 
 (b) $$2x = x + 30° + 360°\,k$$, which gives $$x = 30° + 360°\,k$$, or $$2x = -(x + 30°) + 360°\,k$$, which gives $$3x = -30° + 360°\,k$$ and $$x = -10° + 120°\,k$$. In the turn: 30° from the first family, and 110°, 230° and 350° from the second.
 
-(c) At a solution the cosine cannot be zero, because the sine would then be 1 or −1 and not 0. So dividing by $$\cos x$$ is safe: $$\tan x = 1$$ and $$x = 45° + 180°\,k$$. In the turn: 45° and 225°.
+(c) The 3 in front spoils the complement rule, so make a tangent. At a solution the cosine cannot be zero, because the left side would then be 3 or −3 and not 0. So dividing by $$\cos x$$ is safe: $$3\tan x = 1$$, so $$\tan x = \tfrac13$$ and $$x = 18.43° + 180°\,k$$. In the turn: 18.43° and 198.43°.
 
 (d) $$2x = x + 40° + 180°\,k$$, so $$x = 40° + 180°\,k$$. In the turn: 40° and 220°. Both tangents exist there: for x = 40° both sides are $$\tan 80°$$.
 
@@ -663,7 +663,7 @@ Write s for $$\sin x$$ and c for $$\cos x$$.
 
 **Check.** (a) $$\sin 135° = 0.7071$$ and $$\sin 405° = \sin 45° = 0.7071$$. (b) At 110°: $$\cos 220° = -0.766$$ and $$\cos 140° = -0.766$$. (d) At 220°: $$\tan 440° = \tan 80°$$ and $$\tan 260° = \tan 80°$$, since a tangent repeats every 180°.
 
-**Answer:** (a) 0°, 45°, 135°, 180°, 225° and 315°. (b) 30°, 110°, 230° and 350°. (c) 45° and 225°. (d) 40° and 220°. (e) 90° and 180°.
+**Answer:** (a) 0°, 45°, 135°, 180°, 225° and 315°. (b) 30°, 110°, 230° and 350°. (c) 18.43° and 198.43°. (d) 40° and 220°. (e) 90° and 180°.
 
 </details>
 
@@ -671,7 +671,7 @@ Write s for $$\sin x$$ and c for $$\cos x$$.
 
 - (a) $$\sin x \ge \tfrac12$$
 - (b) $$\cos x < -0.2$$
-- (c) $$\tan x > 1$$
+- (c) $$\tan x < 1$$
 - (d) $$2\sin^2 x < 1$$
 - (e) $$\sin 2x > 0$$
 
@@ -684,7 +684,7 @@ Each time: solve the equation, mark the crossings, test one point in every stret
 
 (b) $$\arccos(-0.2) = 101.54°$$, and the second crossing is at $$360° - 101.54° = 258.46°$$. The test point 180° has the cosine −1. So $$101.54° < x < 258.46°$$.
 
-(c) The equation $$\tan x = 1$$ has the solutions 45° and 225°. The tangent jumps at 90° and at 270°, and those are marked as well. Test points: $$\tan 60° = 1.73$$, which passes. $$\tan 120° = -1.73$$, which fails. $$\tan 240° = 1.73$$, which passes. $$\tan 300° = -1.73$$ and $$\tan 20° = 0.36$$, which fail. So $$45° < x < 90°$$ or $$225° < x < 270°$$.
+(c) The equation $$\tan x = 1$$ has the solutions 45° and 225°. The tangent jumps at 90° and at 270°, and those are marked as well. Test points: $$\tan 20° = 0.36$$, which passes. $$\tan 60° = 1.73$$, which fails. $$\tan 120° = -1.73$$, which passes. $$\tan 240° = 1.73$$, which fails. $$\tan 300° = -1.73$$, which passes. So x lies from 0° to 45°, or from 90° to 225°, or from 270° to 360°, without 45°, 90°, 225° and 270° themselves. The crossings 45° and 225° end a stretch, and so do the jumps.
 
 (d) The inequality says $$\sin^2 x < \tfrac12$$. The equation $$\sin^2 x = \tfrac12$$ means $$\sin x = \pm 0.7071$$, with the crossings 45°, 135°, 225° and 315°. Test points: at 0°, $$2\sin^2 x$$ is 0, which passes. At 90° it is 2, which fails. At 180° it passes, and at 270° it fails. So x lies from 0° to 45°, or from 135° to 225°, or from 315° to 360°, without the crossings themselves.
 
@@ -692,7 +692,7 @@ Each time: solve the equation, mark the crossings, test one point in every stret
 
 **Check.** (d) can be done a second way. By lesson 6.8, $$2\sin^2 x = 1 - \cos 2x$$, so the inequality says $$\cos 2x > 0$$. At x = 0° that is true, and at x = 90° it is false, as found. In (b) the stretch is $$258.46° - 101.54° = 156.92°$$ long, less than half a turn, as it should be for a level below zero.
 
-**Answer:** (a) $$30° \le x \le 150°$$. (b) $$101.54° < x < 258.46°$$. (c) $$45° < x < 90°$$ or $$225° < x < 270°$$. (d) From 0° to 45°, from 135° to 225° and from 315° to 360°. (e) $$0° < x < 90°$$ or $$180° < x < 270°$$.
+**Answer:** (a) $$30° \le x \le 150°$$. (b) $$101.54° < x < 258.46°$$. (c) From 0° to 45°, from 90° to 225° and from 270° to 360°. (d) From 0° to 45°, from 135° to 225° and from 315° to 360°. (e) $$0° < x < 90°$$ or $$180° < x < 270°$$.
 
 </details>
 
@@ -818,7 +818,7 @@ $$\frac{360° \cdot 2d}{30} = 24° \cdot d$$
 with d in metres. The meter can only compare the shapes of the two waves, so it reads this delay as an angle between 0° and 360°. Full turns are lost.
 
 - (a) The meter reads 126°. Find every distance that fits.
-- (b) To choose among them, the meter measures again with a slower wave of brightness that is 300 m long. This time it reads 49°, and a reading on the slow wave can be wrong by up to 2° either way. Which distances fit the second reading?
+- (b) To choose among them, the meter measures again with a slower wave of brightness that is 300 m long. This time it reads 49°, and a reading on the slow wave can be wrong by up to 2° either way. The meter is built for walls up to 100 m away. Which distances in that range fit the second reading?
 - (c) How far away is the wall?
 - (d) Why does the meter not use the slow wave alone? Take it that a reading on either wave can be wrong by 2°.
 - (e) How wrong could the slow reading be before the meter picks a wrong distance?
@@ -848,7 +848,7 @@ A distance is not negative, so k is 0, 1, 2 and so on: 5.25 m, 20.25 m, 35.25 m,
 
 </details>
 
-**10.** A worker drags a crate of 40 kg across a concrete floor by a rope that rises at the angle θ. Pulling a little upwards helps: it takes some weight off the floor, and the friction becomes smaller. The floor carries the weight of the crate, 392.4 N, less the upward part of the pull, and the friction is 0.75 times what the floor carries. From that, the pull that keeps the crate moving is
+**10.** A worker drags a crate of 40 kg across a concrete floor by a rope that rises at the angle θ. Pulling a little upwards helps: it takes some weight off the floor, and the friction becomes smaller. The floor carries the weight of the crate, 392.4 N, less the upward part of the pull, and the friction is 0.75 times what the floor carries. The forward part of the pull has to match the friction: $$F\cos\theta = 0.75\,(392.4 - F\sin\theta)$$. Solve this for F, and the pull that keeps the crate moving is
 
 $$F(\theta) = \frac{294.3}{\cos\theta + 0.75\sin\theta} \ \text{ newtons}$$
 
@@ -995,7 +995,7 @@ $$\sin\bigl(45°\,n\,(1 + 8k)\bigr) = \sin(45°\,n + 360°\,nk) = \sin(45°\,n)$
 
 because nk is a whole number, and whole turns change nothing. So this family agrees at every sample. For $$f = 3 + 8k$$ the same step leaves $$\sin(135°\,n)$$, and at n = 2 that is −1 where the 1 Hz wave has 1. The mirror family agrees at n = 1 and fails at n = 2.
 
-(d) The samples are to be $$-\sin(45°\,n) = \sin(-45°\,n)$$. As in (c), the family that works for every n is the one in which the angles differ by whole turns: $$45f = -45 + 360\,k$$, so $$f = -1 + 8\,k$$. That is 7 Hz, 15 Hz, 23 Hz and so on. The 7 Hz wave of lesson 6.4 is the first of them.
+(d) The samples are to be $$-\sin(45°\,n) = \sin(-45°\,n)$$. As in (c), the family that works for every n is the one in which the angles differ by whole turns: $$45f = -45 + 360\,k$$, so $$f = -1 + 8\,k$$. That is 7 Hz, 15 Hz, 23 Hz and so on. The mirror family, $$45f = 180 + 45 + 360\,k$$, gives $$f = 5 + 8\,k$$. It agrees at n = 1 and fails at n = 2, where $$\sin 450° = 1$$ and −1 is needed. The 7 Hz wave of lesson 6.4 is the first of the true ones.
 
 (e) Among the frequencies $$1 + 8k$$ only f = 1 is below 4. So if the wave is known to be slower than 4 Hz, half the sampling rate, the samples fit one frequency only. That is Shannon's theorem of lesson 6.4 in a small case. Without that knowledge the samples fit endlessly many waves, 9 Hz and 17 Hz among them. A recorder therefore removes everything above half its sampling rate before it takes the samples.
 
@@ -1055,7 +1055,7 @@ That is one solution of $$\sin^2\bigl((2m + 1)\theta\bigr) = 1$$. By Step 2 of t
 
 $$m = \frac{90° + 180°\,n}{2\theta} - \frac12$$
 
-For N = 16 that is $$m = 2.61 + 6.22\,n$$: the chance peaks near 2.6 steps, again near 8.8 steps, and again near 15.0. A number of steps has to be whole, and the paper takes the whole part of $$\tfrac{\pi}{4\theta}$$, which in degrees is $$\tfrac{45°}{14.4775°} = 3.11$$. So three steps, as the table found. Every later solution costs more work for the same chance. Here the first solution is the one that the question wants, and the task is to stop at it.
+For N = 16 that is $$m = 2.61 + 6.22\,n$$: the chance peaks near 2.6 steps, again near 8.8 steps, and again near 15.0. A number of steps has to be whole, and the paper takes the whole part of $$\tfrac{\pi}{4\theta}$$, which in degrees is $$\tfrac{45°}{14.4775°} = 3.11$$. So three steps, as the table found. Every later peak costs much more work and gains almost nothing: nine steps give 99% in place of 96%, for three times the work. Here the first solution is the one that the question wants, and the task is to stop at it.
 
 **The paper's large example.** For a table of $$N = 2^{20}$$ entries, about a million, $$\sin\theta = \tfrac{1}{1024}$$ and θ = 0.055953°. Then $$\tfrac{45}{0.055953} = 804.2$$, and the paper reports:
 

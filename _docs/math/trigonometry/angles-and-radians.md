@@ -31,13 +31,13 @@ The other lanes have the same straights and wider bends. All lengths in the tabl
 | 4 | 40.36 | 253.59 | 422.37 | 22.37 |
 | 8 | 45.24 | 284.25 | 453.03 | 53.03 |
 
-The runner in lane 8 starts 53.03 m ahead. From lane 2 on, each lane starts 7.67 m ahead of the lane inside it. The first step is a little smaller, 7.04 m, because the paths of lanes 1 and 2 are only 1.12 m apart.
+The runner in lane 8 starts 53.03 m ahead. From lane 3 on, each lane starts 7.67 m ahead of the lane inside it. The first step is a little smaller, 7.04 m, because the paths of lanes 1 and 2 are only 1.12 m apart.
 
 {% include figure.html name="ang-track" caption="The standard track from above, with the paths of lanes 1 and 8. Both runners finish at the same line. The runner in lane 8 starts 53.03 m further on." %}
 
 Now a club with a small ground builds its own track. The bends are tighter, with a kerb of radius 30.00 m, and the straights are longer to make up for it. The groundskeeper expects that the starts must be marked afresh: "On a tight bend the outside lane loses more, so the steps must be bigger than 7.67 m." Lanes 2 and 3 of the new track have paths of radius 31.42 m and 32.64 m.
 
-$$2\pi \cdot 32.64 - 2\pi \cdot 31.42 = 205.08 - 197.42 = 7.67 \text{ m}$$
+$$2\pi \cdot 32.64 - 2\pi \cdot 31.42 = 205.083 - 197.418 = 7.665 \approx 7.67 \text{ m}$$
 
 It is the same step. The feeling about tight bends was wrong, and one line of algebra shows that it must be. Take two paths, one with radius r and one a distance w further out.
 
@@ -110,7 +110,7 @@ The **radian measure** of an angle is the arc that it cuts from a circle around 
 
 $$\theta = \frac{s}{r}$$
 
-The angle of 60° has the radian measure 1.047. The unit is called the **radian**, short rad. An angle of 1 radian cuts off an arc that is exactly as long as the radius.
+The angle of 60° has the radian measure 1.047. The unit is called the **radian**, short rad. An angle of 1 radian cuts off an arc that is exactly as long as the radius. For an angle of more than one turn, s is the whole way along the circle line, with every round counted. For a turn with the clock the number gets a minus sign.
 
 ### Step 4: One radian, and how many make a turn
 
@@ -210,7 +210,7 @@ $$\text{width} \approx \text{distance} \cdot \text{angle} \qquad (\text{angle in
 
 {% include figure.html name="ang-small" caption="A far-away thing seen under a small angle. Its width is nearly the arc, and the arc is the distance times the angle in radians." %}
 
-Hold your thumb up at arm's length. It is about 2 cm wide and about 60 cm from your eye, so it covers an angle of $$\tfrac{2}{60} = \tfrac{1}{30}$$ radian, which is a little under 2°. Measure your own. If a person of height 1.8 m looks just as tall as your thumb is wide, that person is about $$1.8 \cdot 30 = 54$$ m away. One thousandth of a radian is 1 m seen from 1 km, and the scales in binoculars are marked in this unit for exactly this use.
+Hold your thumb up at arm's length. It is about 2 cm wide and about 60 cm from your eye, so it covers an angle of $$\tfrac{2}{60} = \tfrac{1}{30}$$ radian, which is a little under 2°. Measure your own. If a person of height 1.8 m looks just as tall as your thumb is wide, that person is about $$1.8 \cdot 30 = 54$$ m away. One thousandth of a radian is 1 m seen from 1 km, and the scales in binoculars are marked in this unit, or in one that is within a few per cent of it, for exactly this use.
 
 How small is small enough? Compare the arc with the straight line between its two ends, which is called the **chord**. On a circle of radius 1:
 
@@ -240,7 +240,7 @@ Take the whole circle line as the arc. Then its length divided by the radius is 
 
 $$A \approx n \cdot \tfrac{1}{2} \cdot \frac{s}{n} \cdot r = \tfrac{1}{2}\,s\,r$$
 
-The number of slices has cancelled, so the result does not depend on how fine the cut is, and the "nearly" gets better without limit. With $$s = r\,\theta$$:
+The number of slices has cancelled, so the result does not depend on how fine the cut is. Do the many small errors add up to a large one? No. The table gives the error as a share. If every slice is off by 0.07%, then so is their sum, and with finer slices that share falls towards 0. So the "nearly" gets better without limit. With $$s = r\,\theta$$:
 
 $$A = \tfrac{1}{2}\,r\,s = \tfrac{1}{2}\,r^2\,\theta$$
 
@@ -330,7 +330,7 @@ Subtract the first from the second. The unknown R drops out.
 
 $$1.714 - 1.180 = 0.34\,\theta \qquad\text{so}\qquad \theta = \frac{0.534}{0.34} = 1.571$$
 
-That is the radian measure, because it came from an arc divided by a length. In degrees it is $$1.571 \cdot \tfrac{180}{\pi} = 90.0^\circ$$. The robot has made a quarter turn to the left.
+That is the radian measure, because both equations were written with $$s = r\,\theta$$, which holds for radians only. In degrees it is $$1.571 \cdot \tfrac{180}{\pi} = 90.0^\circ$$. The robot has made a quarter turn to the left.
 
 Add the two equations, and the 0.17 drops out.
 
@@ -340,7 +340,7 @@ $$2.894 = 2\,R\,\theta \qquad\text{so}\qquad R = \frac{2.894}{2 \cdot 1.571} = 0
 
 **The wrong turn.** Most people stop at the start: "The centre of the curve is not given, so the angle cannot be found." The centre is not needed. It is the track of the opening once more: two paths a fixed distance apart, turned through the same angle, differ by that distance times the angle. A second wrong turn comes at the end, when 1.571 is reported as "about 1.6 degrees". A robot whose outer wheel has gone half a metre further than its inner wheel has clearly turned by more than that.
 
-*How to notice:* an arc divided by a length is an angle in radians, always. And 1.571 is a number you know: it is π/2.
+*How to notice:* an arc divided by its own radius is an angle in radians, always, and so is the difference of two arcs divided by the difference of their radii. And 1.571 is a number you know: it is π/2.
 
 **Answer:** the robot has turned 1.571 rad, a quarter turn of 90° to the left, on a curve of radius 0.92 m.
 
@@ -348,8 +348,8 @@ $$2.894 = 2\,R\,\theta \qquad\text{so}\qquad R = \frac{2.894}{2 \cdot 1.571} = 0
 
 ## What people get wrong
 
-- **"Radians are for mathematicians, and degrees are for real work."** The formulas of real work are the ones that need radians: arc, sector, the speed of a rim, the size of a far-away thing. *How to notice:* a formula about turning that has no factor $$\tfrac{\pi}{180}$$ in it expects radians.
-- **Degrees put into $$s = r\,\theta$$.** A quarter circle of radius 12 m does not have an arc of $$12 \cdot 90 = 1{,}080$$ m. *How to notice:* compare with the whole circle. No arc is longer than 2πr, which is about 6.3 radii, and no sector is larger than πr².
+- **"Radians are for mathematicians, and degrees are for real work."** The formulas of real work are the ones that need radians: arc, sector, the speed of a rim, the size of a far-away thing. *How to notice:* look for a 180 or a 360. A formula about turning that has neither expects radians.
+- **Degrees put into $$s = r\,\theta$$.** A quarter circle of radius 12 m does not have an arc of $$12 \cdot 90 = 1{,}080$$ m. *How to notice:* compare with the whole circle. Up to one full turn, no arc is longer than 2πr, which is about 6.3 radii, and no sector is larger than πr².
 - **"π is 180."** The number π is 3.14159 and nothing else. What is true is that π radians are 180 degrees. *How to notice:* write the units, $$\pi \text{ rad} = 180^\circ$$, and never the bare equation.
 - **The 2π lost between turns and radians.** A motor at 3,000 turns a minute does not have ω = 3,000. It turns through $$3{,}000 \cdot 2\pi$$ radians a minute, which is 314 rad/s. *How to notice:* check $$v = r\,\omega$$ the slow way, as circle line times turns per second, as the Close of Example 2 did.
 - **Width equals distance times angle, for any angle.** The rule replaces a straight width by an arc. At 90° that is 10% wrong. *How to notice:* the table of Step 8. Under 15° the rule is good to 0.3%.
@@ -560,7 +560,7 @@ One minute of arc is $$2.909 \cdot 10^{-4}$$ rad, as in problem 6. The angles ar
 
 (c) The Earth turns 360° in 86,164 s, which is $$\tfrac{360}{86{,}164} = 0.004178^\circ$$ a second. The extra 0.9856° take $$\tfrac{0.9856}{0.004178} = 236$$ s. That is 3 minutes and 56 seconds.
 
-(d) $$86{,}164 + 236 = 86{,}400$$ s, which is 24 hours exactly. The day of the clock is the day of the Sun. The stars rise 3 minutes and 56 seconds earlier every evening, and after a year they have gained a full day.
+(d) $$86{,}164 + 236 = 86{,}400$$ s, which is 24 hours. The day of the clock is the day of the Sun, taken as an average over the year. (The real path is not quite a circle and the axis is tilted, so single days differ from it by up to half a minute.) The stars rise 3 minutes and 56 seconds earlier every evening, and after a year they have gained a full day.
 
 **Check.** (d) Count turns. In a year the Sun crosses the sky 365.25 times. Against the stars the Earth must then have turned 366.25 times, one more, because the trip around the Sun undoes one turn. And $$366.25 \cdot 86{,}164 = 31{,}557{,}565$$ s, against $$365.25 \cdot 86{,}400 = 31{,}557{,}600$$ s. The two counts agree to 35 seconds in a year, and that is the rounding of 86,164.
 

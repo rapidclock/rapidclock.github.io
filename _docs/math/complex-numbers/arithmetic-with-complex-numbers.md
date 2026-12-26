@@ -277,7 +277,7 @@ In a circuit with alternating current, each part is described by a complex numbe
 
 $$Z = \frac{Z_1 Z_2}{Z_1 + Z_2} \qquad\text{which is the same as}\qquad \frac{1}{Z} = \frac{1}{Z_1} + \frac{1}{Z_2}$$
 
-A loudspeaker coil has $$Z_1 = 8 + 6i$$ ohms. A capacitor with $$Z_2 = -10i$$ ohms is connected beside it. What does the amplifier see? And which capacitor would make the amplifier see a purely real number?
+A loudspeaker coil has $$Z_1 = 8 + 6i$$ ohms. A capacitor with $$Z_2 = -10i$$ ohms is connected beside it. What does the amplifier see, which means: which single number of ohms would load it in the same way as the two parts together? And which capacitor would make the amplifier see a purely real number?
 
 {% include figure.html name="ari-circuit" caption="A coil and a capacitor side by side, and the one part that they are worth together. An imaginary part that is positive belongs to a coil, and one that is negative belongs to a capacitor." %}
 
@@ -311,7 +311,7 @@ The second one holds because $$\tfrac{1}{-i} = i$$. The sum is $$0.08 + \left(\t
 
 Notice which form was the better tool. For a number, both take the same work. For the question "which x", the reciprocals turned a fraction with x above and below the line into a single subtraction. A complex equation asks for two real equations, and here the real one had no x in it at all.
 
-The capacitor of 16.67 ohms is a standard remedy in practice. An amplifier delivers its power best into a real number of ohms, so the imaginary part of the coil is cancelled by a part with the opposite sign.
+Cancelling the imaginary part of a coil with a capacitor beside it is a standard remedy in practice, and problem 6 shows what it saves. It has a limit. The ohms of a coil and of a capacitor change with the frequency of the current, as lesson 7.9 shows. For a motor or a lamp on the mains the frequency is always the same, and one capacitor does the job. For a loudspeaker the number 16.67 is right for one tone only, so builders put a resistor in line with the capacitor to serve all tones fairly well.
 
 ### Example 3: Off the usual path. The third mark
 
@@ -898,7 +898,7 @@ case 3  exact    1.43e+104 -3.65e-304i
 
 The easy case is the quotient of Step 4, and all three agree. In case 1 the school formula returns zero, as the paper says. In case 2 the denominator is so small that its square is stored as zero, and the formula has nothing to divide by. The letters `nan` stand for "not a number". Smith's version solves both. In case 3 it gets the real part right and loses the imaginary part, because $$r = 2^{-1354}$$ is too small to be stored. This is the case that led to the paper.
 
-**Your turn.** Repeat the paper's experiment. Draw a, b, c and d as a random sign times 2 to a random whole power from −1074 to 1023. Divide with both functions, and count how often each is wrong by more than a millionth in one of the two parts. Leave out the cases in which even the exact result is too large to be stored.
+**Your turn.** Repeat the paper's experiment. Draw a, b, c and d as a random sign times 2 to a random whole power from −1074 to 1023. Divide with both functions, and count how often each is wrong by more than a millionth in one of the two parts. Count a case in which even the exact result is too large to be stored as no failure, because no method could store it.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -935,6 +935,6 @@ naive  fails in 48.14% of cases
 smith  fails in  1.25% of cases
 ```
 
-The paper reports 49.0% and 1.29%. The second number agrees with ours within the accuracy of a random count. The first is about one percent of all cases lower here. The paper used another judge, a processor that keeps more digits on the way, and it does not say how results that are too large were counted. If a result of "infinity" for such cases is held against the formula as well, our count rises to about 52%. The message is the same in all versions: every second division fails in one way and about one in eighty in the other.
+The paper reports 49.0% and 1.29%. The second number agrees with ours within the accuracy of a random count. The first is about one percent of all cases lower here. The paper used another judge, a processor that keeps more digits on the way, and it does not say how results that are too large were counted. They are about 8% of all draws. If you leave them out altogether and divide by the rest, you get 52.2% and 1.35%. If a result of "infinity" for such cases is held against the formula as well, our count rises to about 52%. The message is the same in all versions: every second division fails in one way and about one in eighty in the other.
 
 </details>

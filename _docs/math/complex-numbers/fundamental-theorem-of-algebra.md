@@ -67,7 +67,7 @@ Take a smaller polynomial, so that the pictures stay readable: $$P(z) = z^3 - 2z
 Let z walk once round a circle about 0. At every moment look at P(z). It is also a point in the plane, and while z walks round its circle, P(z) runs along a closed loop of its own. Watch only one thing: **how many times does P(z) go round zero?**
 
 - **A tiny circle.** z stays close to 0, so P(z) stays close to P(0) = 4. The loop is a small ring around 4. It goes round zero 0 times.
-- **A huge circle.** Now $$z^3$$ is much bigger than the rest. When z turns once, $$z^3$$ turns three times. The rest is like a dog on a short leash: it cannot change the number of rounds. So the loop goes round zero 3 times.
+- **A huge circle.** Now $$z^3$$ is much bigger than the rest. When z turns once, $$z^3$$ turns three times. Think of $$z^3$$ as a person who walks three times round a nail, far away from it. The rest is a short leash, and P(z) is the dog at its end. The dog may run to and fro, but it must go round the nail as often as the person. So the loop goes round zero 3 times.
 
 {% include figure.html name="fta-loops" caption="While z walks once round a circle, P(z) runs along the loop. The cross marks zero. For the radius 0.5 the loop goes round zero 0 times, for 1.7 it goes round 2 times, and for 2.5 it goes round 3 times." %}
 
@@ -97,7 +97,7 @@ The factors also explain the rounds of Step 3. When factors are multiplied, thei
 
 {% include figure.html name="fta-factor" caption="An arrow from a zero to the walking point z. If the zero is inside the circle, the arrow has made a full turn after one walk. If it is outside, the arrow only swings to and fro." %}
 
-> **Counting zeros.** The number of rounds that P(z) makes about 0 equals the number of zeros inside the circle.
+> **Counting zeros.** The number of rounds that P(z) makes about 0 equals the number of zeros inside the circle. A double zero counts twice. And no zero may lie exactly on the circle, because then the loop runs through 0 and nobody can count its rounds.
 
 Look at the pictures again. The circle with the radius 1.7 encloses $$1 \pm i$$, at the distance 1.41, but not −2. Two rounds. You can count zeros without finding a single one.
 
@@ -122,7 +122,7 @@ $$\begin{aligned} P(s) &= (s + 1)(s + 6)(s - 1 - 3i)(s - 1 + 3i) \\[4pt] &= (s +
 
 {% include figure.html name="fta-pairs" caption="The four zeros of the drone in the plane. The graph of the polynomial shows only the horizontal axis. Two of the zeros do not lie there, and they are on the dangerous side." %}
 
-One more fact falls out. Pairs always make an even number. So a real polynomial of **odd** degree has at least one real zero, and a real polynomial of degree 4 has 4, 2 or 0 real zeros, never 3.
+One more fact falls out. Pairs always make an even number. So a real polynomial of **odd** degree has at least one real zero, and a real polynomial of degree 4 has 4, 2 or 0 real zeros, never 3. This counts each zero as often as its factor appears. The graph of $$(x - 1)^2(x - 2)(x - 3)$$ meets the axis in three places, but at x = 1 it only touches it, and that place counts twice.
 
 ### Step 6: How to factor completely
 
@@ -160,7 +160,7 @@ The other guesses are not exact, so this does not give the true zero. But it giv
 | 3 | 1.9961 | 3.0039 |
 | 4 | 1.99998 | 3.00002 |
 
-The number of correct digits doubles in every round. Start with complex guesses, and the complex zeros come out in the same way. The program at the end of the page does it. Karl Weierstrass used this idea in 1891 to **prove** the theorem.
+Near the end the number of correct digits doubles in every round, as long as all zeros are different. (At a double zero the guesses creep, and the last digits stay uncertain.) Start with complex guesses, and the complex zeros come out in the same way. The program at the end of the page does it. Karl Weierstrass used this idea in 1891 to **prove** the theorem.
 
 ## Where the formula comes from
 
@@ -186,7 +186,7 @@ But $$z_0$$ was the lowest point. That is a contradiction. So w was 0 after all,
 
 Look at what happens with $$x^2 + 1$$ at 0. Here w = 1, c = 1 and k = 2. The step must satisfy $$h^2 = -\tfrac{1}{100}$$. No real h does that, and so the real world is stuck at the height 1. In the plane, h = 0.1i does it. The new height is 0.99. **All that the real numbers lacked was the square root of a negative number. With it, all polynomials are cured at once.** That is the surprising part. One number, i, was added for one equation, and it was enough for every equation of every degree.
 
-**Why the leash holds.** In Step 3 the first term $$z^n$$ was the walker and the rest was the dog. For $$P(z) = z^n + a_{n-1}z^{n-1} + \dots + a_0$$ let M be the largest size among the coefficients of the rest. Problem 12 of lesson 7.3 showed: if $$\lvert z \rvert \geq 1 + M$$, then the rest is smaller than $$\lvert z^n \rvert$$. The leash is shorter than the distance of the walker from the nail. So the dog goes round the nail exactly as often as the walker, n times. It also follows that no zero lies further out than $$1 + M$$.
+**Why the leash holds.** In Step 3 the first term $$z^n$$ was the walker, the rest was the leash, and P(z) was the dog. For $$P(z) = z^n + a_{n-1}z^{n-1} + \dots + a_0$$ let M be the largest size among the coefficients of the rest. Problem 12 of lesson 7.3 showed: if $$\lvert z \rvert \geq 1 + M$$, then the rest is smaller than $$\lvert z^n \rvert$$. The leash is shorter than the distance of the walker from the nail. So the dog goes round the nail exactly as often as the walker, n times. It also follows that no zero lies further out than $$1 + M$$.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Tiny circle: 0 rounds. Huge circle: n rounds, because $$z^n$$ leads and the rest is on a leash. The number of rounds can change only when the loop runs over 0. So there is a zero. Divide it out and start again: n zeros. If the coefficients are real, turn the page upside down: the mirror image must fit too, so the zeros pair up.
@@ -242,7 +242,7 @@ $$P(z) = w_0 + w_1 z + w_2 z^2 + \dots$$
 
 $$P(z) = z - i$$
 
-Its degree is 1, so two microphones are enough. The numbers are −i for the first and 1 for the second. The −i is a delay by a quarter of a turn. In words: hold the first microphone back until the hum of the fan arrives there half a turn behind the second, and add. The hum cancels itself.
+Its degree is 1, so two microphones are enough. The numbers are −i for the first and 1 for the second. The −i is a delay by a quarter of a turn. In words: hold the first microphone back until the hum of the fan arrives there half a turn behind the second, and add. The hum cancels itself. This holds for the one tone for which the numbers were made. For another tone the angle δ is different, and it needs numbers of its own (lesson 7.9: one number for each rate).
 
 From the front, z = 1, and $$\lvert 1 - i \rvert = 1.41$$. The speakers are heard, and even louder than with one microphone.
 
@@ -469,7 +469,7 @@ with the time in minutes.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$s\,(s^2 + 6s + 5) = s\,(s + 1)(s + 5)$$, so 0, −1 and −5. The zero 0 stands for $$e^{0} = 1$$, something that never changes. Without steering, the ship keeps a wrong heading for ever.
+(a) $$s\,(s^2 + 6s + 5) = s\,(s + 1)(s + 5)$$, so 0, −1 and −5. The zero 0 stands for $$e^{0} = 1$$, something that never changes. Without steering, the ship keeps a wrong heading for ever. The zeros −1 and −5 stand for $$e^{-t}$$ and $$e^{-5t}$$, two motions that die out. The slow one has shrunk to 37% after one minute, the quick one after 12 seconds. They are what is left of an earlier turn.
 
 (b) Insert s = iω: $$-i\omega^3 - 6\omega^2 + 5i\omega + K = 0$$. Real part and imaginary part must both be 0:
 
@@ -561,16 +561,16 @@ $$(x^2 + y^2 - 6.25)(x^2 + y^2 - 2.25) = 0$$
 
 - (a) Work out the direction of D for each α. By how much does it turn in all from 0° to 180°?
 - (b) D is real of degree 3, so the way back from 180° to 360° is the mirror image. How many zeros lie inside the circle? Is the filter safe?
-- (c) A second filter, also of degree 3, has the directions 0°, 79°, 150°, 18°, 75°, 128°, 180° at the same seven places. The jump from 150° to 18° can be a turn back by 132° or a turn forward by 228°. A further measurement at 70° shows −170°, and one at 75° shows −35°. How many zeros lie inside?
+- (c) A second filter, also of degree 3, has the directions 0°, 79°, 150°, 18°, 75°, 128°, 180° at the same seven places. The jump from 150° to 18° can be a turn back by 132° or a turn forward by 228°. Further measurements show −170° at 70°, −86° at 73° and −35° at 75°. How many zeros lie inside?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The directions are 0°, 46.8°, 90°, 90°, 60°, 112.6° and 180°. The direction goes up, a little back, and up again. In all it turns by 180°.
+(a) The directions are 0°, 46.8°, 90°, 90°, 60°, 112.6° and 180°. The direction goes up, a little back, and up again. In all it turns by 180°. This trusts that no round hides between two neighbouring places. Here no step is larger than 70°, so that is reasonable. In (c) it is not.
 
 (b) The other half adds 180° too. In all 360°, one round. So **one** zero lies inside, and the other two lie outside. Their echoes grow. The filter is not safe.
 
-(c) At 70° the direction is −170°, which is the same as 190°. At 75° it is −35°, the same as 325°. So on the way from 150° the direction goes forward: 150°, 190°, 325°, and then 18°, which is 378°. After that come 435°, 488° and 540°. Half the circle gives 540°, the whole circle 1080°. That is three rounds: all three zeros lie inside, and the filter is safe.
+(c) At 70° the direction is −170°, which is the same as 190°. At 73° it is −86°, the same as 274°, and at 75° it is −35°, the same as 325°. So on the way from 150° the direction goes forward: 150°, 190°, 274°, 325°, and then 18°, which is 378°. No step is larger than 90° now. That is the reason for measuring more closely: a small step can be read in one way only. After that come 435°, 488° and 540°. Half the circle gives 540°, the whole circle 1080°. That is three rounds: all three zeros lie inside, and the filter is safe.
 
 {% include figure.html name="fta-filter" caption="The second filter: the path of D from 0° to 180°, with a dot every 30°. Near 70° the path runs past zero at a very small distance, and there the direction turns fast. The seven dots alone do not show on which side it passes." %}
 
@@ -707,7 +707,7 @@ Schelkunoff worked on antennas for the telephone company. A single rod radiates 
 
 > By the fundamental theorem of algebra a polynomial of degree (n − 1) has (n − 1) zeros (some of which may be multiple zeros) and can be factored into (n − 1) binomials
 
-A binomial $$z - z_1$$ is a polynomial with two terms, so it is an array of two rods. **Every row of n rods works like n − 1 pairs, and each pair silences one direction.** To design an antenna you no longer turn knobs for n rods. You place n − 1 crosses on a circle.
+A binomial $$z - z_1$$ is a polynomial with two terms, so it is an array of two rods. **Every row of n rods works like n − 1 pairs, and each pair can silence one direction.** To design an antenna you no longer turn knobs for n rods. You place n − 1 crosses on a circle.
 
 **Do it by hand.** The paper takes three rods, a quarter of a wavelength apart. Each rod is fed a quarter of a turn later than the one before. For a listener in the direction θ, measured from the line of the rods, the arrows of two neighbours then differ by
 

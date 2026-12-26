@@ -210,7 +210,7 @@ Both conditions hold. So with complex numbers every quadratic equation has two s
 
 Was Step 1 wrong, then? No. There are no two real parts of 10 with the product 40, and there never will be. The complex solutions answer a wider question than the one that was asked. What decides is the meaning of the unknown. A length, a time or a number of pieces has to be real, and then a complex solution still means "there is no such length". Example 2 shows that it can say more than that all the same.
 
-The two solutions of a real quadratic always come as such a pair, $$a + bi$$ and $$a - bi$$, because the formula puts the root once with a plus and once with a minus. The lesson calls this a **mirror pair** until lesson 7.2 gives it its usual name.
+When a quadratic with real coefficients has a negative number under its root, its two solutions always come as such a pair, $$a + bi$$ and $$a - bi$$, because the formula puts the root once with a plus and once with a minus. The lesson calls this a **mirror pair** until lesson 7.2 gives it its usual name.
 
 Now the cubic of Step 3 can be finished. Dividing by $$x - 2$$ leaves a quadratic without real zeros:
 
@@ -232,6 +232,10 @@ It helps to see that this has happened three times before.
 | complex numbers | x² = −1 | "impossible", "imaginary" |
 
 Every time the pattern was the same. An equation has no solution among the numbers at hand. One new number is added that solves it, together with everything that adding and multiplying make out of it. The laws of arithmetic are kept. And the new numbers earn their place by results that can be checked without them. That 4 solves $$x^3 = 15x + 4$$ can be checked by a child: $$64 = 60 + 4$$.
+
+Not every invention passes this test. Try to add a number w with $$0 \cdot w = 1$$, so that dividing by zero becomes possible. Then $$1 + 1 = 0 \cdot w + 0 \cdot w = (0 + 0) \cdot w = 0 \cdot w = 1$$. The new number has broken the old arithmetic, and it has to go.
+
+Why is i safe? Because everything about it can be said with real numbers alone. Take pairs (a, b) of real numbers. Add them part by part, and multiply them by the rule $$(a, b)\,(c, d) = (ac - bd,\; ad + bc)$$. That is what multiplying out $$(a + bi)(c + di)$$ gives. The usual laws can now be checked by multiplying out real numbers, and no symbol without a meaning is left. In these pairs i is (0, 1), and the rule gives $$(0, 1)\,(0, 1) = (-1, 0)$$, which is the number −1. So the complex numbers can only go wrong if the real numbers do.
 
 A negative number is not a number of apples either. It became ordinary when it got a picture, the number line, on which −3 is simply a place. The complex numbers get their picture in lesson 7.3, and it is a plane. In lesson 7.4 the number i turns out to be a quarter turn of that plane. Two quarter turns make a half turn, which sends every number to its opposite, and that is the meaning of $$i^2 = -1$$.
 
@@ -276,7 +280,7 @@ The equation $$x^3 - px = q$$ becomes
 
 $$\cos 3\theta = \frac{q/2}{r^3}$$
 
-The condition $$D < 0$$ says $$\left(\tfrac{q}{2}\right)^2 < r^6$$, which means that the right side lies strictly between −1 and 1. Then [lesson 6.9](/math/trigonometry/trigonometric-equations/) finds an angle α between 0° and 180° with that cosine, and three different values of θ in one turn:
+The condition $$D < 0$$ says $$\left(\tfrac{q}{2}\right)^2 < r^6$$, which means that the right side lies strictly between −1 and 1. Then [lesson 6.9](/math/trigonometry/trigonometric-equations/) finds an angle α between 0° and 180° with that cosine. All angles 3θ are $$\pm\alpha + 360°\,k$$. The minus sign gives the same cosines as the plus sign, so it adds no new x. The plus sign gives three values of θ in one turn:
 
 $$\theta = \frac{\alpha}{3}, \qquad \frac{\alpha}{3} + 120°, \qquad \frac{\alpha}{3} + 240°$$
 
@@ -820,7 +824,7 @@ D is zero for $$s = 0$$ and for $$s = 1$$. For $$s = 0$$ the equation $$y^3 = 3y
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) One answer. The solutions of a real quadratic are a mirror pair, so the other one is $$2 + 3i$$. Their sum is 4 and their product is $$4 + 9 = 13$$. So $$b = -4$$ and $$c = 13$$.
+(a) One answer. The coefficients are real and one solution is not, so the two solutions are a mirror pair, and the other one is $$2 + 3i$$. Their sum is 4 and their product is $$4 + 9 = 13$$. So $$b = -4$$ and $$c = 13$$.
 
 (b) Two answers for the cube and one for the fourth power. z is $$4i$$ or $$-4i$$. Then $$z^3 = 64\,i^3 = -64i$$ or $$z^3 = -64\,i^3 = 64i$$. In both cases $$z^4 = (z^2)^2 = 256$$.
 

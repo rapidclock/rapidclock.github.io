@@ -141,13 +141,13 @@ $$y = c + A \sin(\omega t + \varphi) \qquad\text{with}\qquad \varphi = -\omega\,
 
 The phase is the angle that the wave has at $$t = 0$$. It answers the question: where on the circle is the point when the clock starts?
 
-{% include figure.html name="sw-phase" caption="Two waves with the same amplitude and period. The upper one is ahead by the phase 90°, a quarter of a period. It is the cosine." %}
+{% include figure.html name="sw-phase" caption="Two waves with the same amplitude and period. The one with its top at the start is ahead by the phase 90°, a quarter of a period. It is the cosine." %}
 
 - A positive φ means that the wave is **ahead**: it reaches its top earlier, and its graph lies further to the left.
 - A negative φ means that it is **behind**, or lags.
 - The phase is an angle. The shift is a time. They are tied by $$t_0 = -\tfrac{\varphi}{\omega}$$, and mixing them up is the most common mistake with sine waves. Example 3 is about it.
 
-For Berlin, $$\varphi = -\tfrac{2\pi \cdot 80}{365} = -1.377$$ rad, which is −78.9°. On 1 January the year's wave is 78.9° before its upward crossing.
+For Berlin, $$\varphi = -\tfrac{2\pi \cdot 80}{365} = -1.377$$ rad, which is −78.9°. At $$d = 0$$, the last day of the old year, the wave is 78.9° before its upward crossing.
 
 A phase is only fixed up to full turns: φ and $$\varphi + 2\pi$$ give the same wave. And a phase of $$\tfrac{\pi}{2}$$ turns the sine into the cosine, so every wave can be written with either. Use the cosine when you know a moment $$t_p$$ at which the wave is at its **top**:
 
@@ -509,7 +509,7 @@ $$h(d) = 40^\circ + 23.44^\circ \cdot \sin\!\left(\frac{2\pi\,(d - 80)}{365}\rig
 - (a) How high does the noon Sun stand at midsummer and at midwinter?
 - (b) How high does it stand on 4 February, day 35?
 - (c) How long is the noon shadow of an upright stick of 1 m at midsummer and at midwinter?
-- (d) The midline is 90° minus the latitude. What is the amplitude?
+- (d) The midline is 90° minus the latitude: that is the height of the noon Sun on the two days when it stands straight above the equator. The amplitude, 23.44°, is a number that belongs to the Earth as a whole. Which one?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -524,7 +524,7 @@ $$h = 40^\circ - 23.44^\circ \cdot 0.699 = 23.6^\circ$$
 
 $$\frac{1}{\tan 63.44^\circ} = 0.50 \text{ m} \qquad\qquad \frac{1}{\tan 16.56^\circ} = 3.36 \text{ m}$$
 
-(d) 23.44° is the tilt of the Earth's axis. Through the year the Sun's noon height swings by that much to both sides of what it is at the two equinoxes.
+(d) 23.44° is the tilt of the Earth's axis. In June the northern end of the axis leans towards the Sun by that angle, and the noon Sun stands straight above the latitude 23.44° north. In December it leans away by the same angle. Through the year the Sun's noon height swings by that much to both sides of what it is at the two equinoxes.
 
 **Check.** (b) 4 February is half way between midwinter and the spring equinox in time. The height is not half way between 16.56° and 40°, which would be 28.3°. It is lower, 23.6°, because the wave leaves its bottom slowly. Two angles are in play here: the angle of the wave, which measures the date, and the height of the Sun, which is the output. Only the first goes into the sine.
 
@@ -536,7 +536,7 @@ $$\frac{1}{\tan 63.44^\circ} = 0.50 \text{ m} \qquad\qquad \frac{1}{\tan 16.56^\
 
 - (a) How much later does the sound reach the second microphone?
 - (b) By which phase does the second signal lag behind the first? Give it as a share of a period, in degrees and in radians.
-- (c) At which frequency would the two signals be exactly opposite?
+- (c) What is the lowest frequency at which the two signals are exactly opposite?
 - (d) At 1,715 Hz the two signals look the same. Why, and what does that mean for measuring a delay by a phase?
 
 <details class="check" markdown="1">
@@ -546,7 +546,7 @@ $$\frac{1}{\tan 63.44^\circ} = 0.50 \text{ m} \qquad\qquad \frac{1}{\tan 16.56^\
 
 (b) The period is $$\tfrac{1}{500}$$ s, 2 ms. The delay is $$\tfrac{0.583}{2} = 0.2915$$ of a period. As an angle that is $$0.2915 \cdot 360^\circ = 104.9^\circ$$, or $$0.2915 \cdot 2\pi = 1.83$$ rad.
 
-(c) Opposite means half a period late: $$\tfrac{T}{2} = \tfrac{0.20}{343}$$ s. So $$f = \tfrac{1}{T} = \tfrac{343}{2 \cdot 0.20} = 857.5$$ Hz.
+(c) Opposite means half a period late, or one and a half, or two and a half. The lowest frequency has the longest period, and that is the case of one half: $$\tfrac{T}{2} = \tfrac{0.20}{343}$$ s. So $$f = \tfrac{1}{T} = \tfrac{343}{2 \cdot 0.20} = 857.5$$ Hz.
 
 (d) At 1,715 Hz the period is $$\tfrac{1}{1{,}715}$$ s, which is 0.583 ms, exactly the delay. The second signal is a full turn behind, and a wave that is a full turn behind is the same wave. So a phase gives a delay only up to whole periods. To measure a delay by a phase you must already know that it is shorter than one period.
 
@@ -627,7 +627,7 @@ The sum is 6, and the average is $$\tfrac{6}{12} = 0.5$$.
 
 $$\sqrt{52{,}812.5} = \frac{325}{\sqrt 2} = 229.8 \text{ V}$$
 
-That is the 230 V on the label. It is called the effective value, and for every sine wave it is the amplitude divided by $$\sqrt 2$$.
+That is the 230 V on the label. It is called the effective value, and for every sine wave that swings around 0 it is the amplitude divided by $$\sqrt 2$$.
 
 **Check.** The other way round: $$230 \cdot \sqrt 2 = 325.3$$ V, the amplitude. And the effective value must lie between 0 and the top of 325 V, nearer to the top, because the wave spends much of its time near its extremes.
 
@@ -635,9 +635,9 @@ That is the 230 V on the label. It is called the effective value, and for every 
 
 </details>
 
-**13.** A wave that travels. Waves on a lake pass a pier. Their crests are 8 m apart, one crest passes every 4 s, and each crest is 0.6 m above the level of the still water. With x for the distance along the lake in metres and t for the time in seconds, the height of the water is
+**13.** A wave that travels. Waves on a large lake pass a pier. Their crests are 25 m apart, one crest passes every 4 s, and each crest is 0.6 m above the level of the still water. With x for the distance along the lake in metres and t for the time in seconds, the height of the water is
 
-$$y(x, t) = 0.6 \sin\!\left(\frac{2\pi\,x}{8} - \frac{2\pi\,t}{4}\right)$$
+$$y(x, t) = 0.6 \sin\!\left(\frac{2\pi\,x}{25} - \frac{2\pi\,t}{4}\right)$$
 
 - (a) Stand at the place $$x = 0$$. What do you see as time goes by?
 - (b) Take a photograph at $$t = 0$$. What does it show?
@@ -649,25 +649,25 @@ $$y(x, t) = 0.6 \sin\!\left(\frac{2\pi\,x}{8} - \frac{2\pi\,t}{4}\right)$$
 
 (a) $$y(0, t) = 0.6 \sin(-\tfrac{2\pi t}{4}) = -0.6 \sin\tfrac{2\pi t}{4}$$. The water goes up and down with the amplitude 0.6 m and the period 4 s.
 
-(b) $$y(x, 0) = 0.6 \sin\tfrac{2\pi x}{8}$$. A sine wave along the lake, frozen. It repeats every 8 m. A period in space has its own name, the **wavelength**.
+(b) $$y(x, 0) = 0.6 \sin\tfrac{2\pi x}{25}$$. A sine wave along the lake, frozen. It repeats every 25 m. A period in space has its own name, the **wavelength**.
 
 (c) Set the bracket equal to $$\tfrac{\pi}{2}$$ and solve for x. Dividing by 2π first:
 
-$$\frac{x}{8} - \frac{t}{4} = \frac{1}{4} \qquad\text{so}\qquad x = 2 + 2t$$
+$$\frac{x}{25} - \frac{t}{4} = \frac{1}{4} \qquad\text{so}\qquad x = 6.25 + 6.25\,t$$
 
-At $$t = 0$$ the crest is at 2 m, and it moves 2 m further every second. Its speed is 2 m/s.
+At $$t = 0$$ the crest is at 6.25 m, and it moves 6.25 m further every second. Its speed is 6.25 m/s.
 
 (d) In one period the crest moves on by exactly one wavelength, so that the picture looks as before. So
 
 $$\text{speed} = \frac{\text{wavelength}}{\text{period}} = \text{wavelength} \cdot \text{frequency}$$
 
-Here $$\tfrac{8}{4} = 2$$ m/s. For the note A: the wavelength is $$\tfrac{343}{440} = 0.78$$ m.
+Here $$\tfrac{25}{4} = 6.25$$ m/s. For the note A: the wavelength is $$\tfrac{343}{440} = 0.78$$ m.
 
-**Check.** (c) Put the crest back into the formula at $$t = 1$$: it should be at $$x = 4$$. The bracket is $$\tfrac{2\pi \cdot 4}{8} - \tfrac{2\pi}{4} = \pi - \tfrac{\pi}{2} = \tfrac{\pi}{2}$$, and the height is 0.6 m.
+**Check.** (c) Put the crest back into the formula at $$t = 1$$: it should be at $$x = 12.5$$. The bracket is $$\tfrac{2\pi \cdot 12.5}{25} - \tfrac{2\pi}{4} = \pi - \tfrac{\pi}{2} = \tfrac{\pi}{2}$$, and the height is 0.6 m.
 
 A minus sign between the two parts makes the wave run towards larger x, and a plus sign makes it run the other way. Formulas of this shape describe sound, light and radio waves.
 
-**Answer:** (a) An up and down with the period 4 s. (b) A sine wave in space with the wavelength 8 m. (c) At x = 2 + 2t, moving at 2 m/s. (d) Speed is wavelength by period, and the note A is 0.78 m long.
+**Answer:** (a) An up and down with the period 4 s. (b) A sine wave in space with the wavelength 25 m. (c) At x = 6.25 + 6.25t, moving at 6.25 m/s. (d) Speed is wavelength by period, and the note A is 0.78 m long.
 
 </details>
 
@@ -679,13 +679,13 @@ A sound is a smooth curve in time. A computer can store only a list of numbers. 
 
 > Theorem 1: If a function f(t) contains no frequencies higher than W cps, it is completely determined by giving its ordinates at a series of points spaced 1/2W seconds apart.
 
-"cps" is cycles per second, today's hertz. The ordinates are the values of the function. So the theorem says: if the fastest sine wave inside a signal has the frequency W, then measuring the signal 2W times a second loses nothing. Two values for each period of the fastest wave are enough. Shannon adds his reason in one sentence:
+"cps" is cycles per second, today's hertz. The ordinates are the values of the function. So the theorem says: if every sine wave inside a signal has a frequency below W, then measuring the signal 2W times a second loses nothing. A little more than two values for each period of the fastest wave is enough. Shannon adds his reason in one sentence:
 
 > The intuitive justification is that, if f(t) contains no frequencies higher than W, it cannot change to a substantially new value in a time less than one-half cycle of the highest frequency, that is, 1/2W.
 
 Step 7 put a number on that: a sine wave with the amplitude A cannot change faster than Aω.
 
-The proof needs Stage 17. What can be done now is to watch the limit at work. Measure 8 times a second, at the times $$t = \tfrac{k}{8}$$ for $$k = 0, 1, 2, \dots$$ Then $$\tfrac{1}{2W} = \tfrac{1}{8}$$, so the theorem covers frequencies up to $$W = 4$$ Hz. Take a wave of 7 Hz, which is outside that range, and work out what the eight measurements in one second are.
+The proof needs Stage 17. What can be done now is to watch the limit at work. Measure 8 times a second, at the times $$t = \tfrac{k}{8}$$ for $$k = 0, 1, 2, \dots$$ Then $$\tfrac{1}{2W} = \tfrac{1}{8}$$, so the theorem covers frequencies below $$W = 4$$ Hz. (The edge itself is lost, although Shannon's sentence seems to let it in. A sine of exactly 4 Hz has the value $$\sin(\pi k) = 0$$ at every one of these moments, and the list cannot tell it from silence.) Take a wave of 7 Hz, which is outside that range, and work out what the eight measurements in one second are.
 
 $$\begin{aligned} \sin\!\left(2\pi \cdot 7 \cdot \frac{k}{8}\right) &= \sin\!\left(2\pi k - \frac{2\pi k}{8}\right) \\[4pt] &= \sin\!\left(-\frac{2\pi k}{8}\right) = -\sin\!\left(2\pi \cdot 1 \cdot \frac{k}{8}\right) \end{aligned}$$
 
@@ -701,7 +701,7 @@ The first step writes $$\tfrac{7}{8}$$ as $$1 - \tfrac{1}{8}$$. The second drops
 
 The list of numbers cannot say which of the two waves it came from. A player that turns the list back into sound will produce the slow one. Engineers call this aliasing. It is why the wheels of a coach in a film can seem to turn slowly backwards: the camera measures 24 times a second, and the spokes turn too fast for that.
 
-The compact disc of problem 5 measures 44,100 times a second. By the theorem that covers every frequency up to 22,050 Hz, a little above the highest tones that people hear. The 2.94 values for each period of a tone of 15,000 Hz looked too few, and they are more than the two that the theorem asks for. Before the measuring, a filter removes everything above the limit, so that no fast wave can pass itself off as a slow one.
+The compact disc of problem 5 measures 44,100 times a second. By the theorem that covers every frequency below 22,050 Hz, a little above the highest tones that people hear. The 2.94 values for each period of a tone of 15,000 Hz looked too few, and they are more than the two that the theorem asks for. Before the measuring, a filter removes everything above the limit, so that no fast wave can pass itself off as a slow one.
 
 ## In code
 

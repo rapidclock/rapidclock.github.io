@@ -81,7 +81,7 @@ Here is the list that the opening wished for, in steps of 10°.
 | cos | 0.985 | 0.940 | 0.866 | 0.766 | 0.643 | 0.500 | 0.342 | 0.174 |
 | tan | 0.176 | 0.364 | 0.577 | 0.839 | 1.192 | 1.732 | 2.747 | 5.671 |
 
-For most of history such lists were books. The astronomer Ptolemy put a table of this kind into his book on the heavens in the second century, and later tables took their makers decades of hand calculation. Today the list is inside every calculator, behind the keys sin, cos and tan. Stage 11 shows how the numbers are computed. Until then they are measured numbers, each one the result of a very careful drawing.
+For most of history such lists were books. The astronomer Ptolemy put a table of this kind into his book on the heavens in the second century, and later tables took their makers decades of hand calculation. Today the list is inside every calculator, behind the keys sin, cos and tan. Stage 11 shows how the numbers are computed. Until then think of them as measured numbers, as if each one came from a very careful drawing.
 
 One thing must be set before the first key is pressed. A calculator can take its angles in degrees or in radians, and it does not ask which you mean. Test it: the sine of 30° must come out as 0.5. If the display shows −0.988, the calculator has taken 30 as radians.
 
@@ -615,15 +615,19 @@ That is 6,573 km, 3.2% above the value of today.
 | 1 − cos θ | 0.00004607 | 0.00004891 | 0.00005183 |
 | R in km | 6,978 | 6,573 | 6,203 |
 
-One minute of arc, a sixtieth of a degree, moves the result by about 6%. An instrument of his time could not be read to one minute.
+One minute of arc, a sixtieth of a degree, moves the result by about 6%. An instrument of his time that could be carried up a hill could hardly be read to one minute.
 
-(d) The result hangs on $$1 - \cos\theta$$, the difference of two numbers that differ only in the fifth decimal place. A tiny change in the cosine is a large change in that difference. Lesson 5.11 met the same trap in a formula that lost its digits. Eratosthenes divides a distance by an angle of 7.2°. An error of one minute of arc changes 7.2° by one part in 432, and his result by the same 0.2%.
+(d) There are two reasons. First, his angle is tiny. One minute of arc is 3% of 34 minutes. Second, that error counts twice. The distance to the horizon is close to $$R\,\theta$$ by lesson 6.1, and close to $$\sqrt{2\,R\,h}$$ by problem 11. Set the two equal, square both sides and solve for R:
+
+$$R \approx \frac{2\,h}{\theta^2}$$
+
+The angle is squared, so 3% in the angle becomes 6% in the radius. (That $$1 - \cos\theta$$ is a difference of two nearly equal numbers is a separate trouble. It costs digits on the calculator, as in lesson 5.11, and more digits cure it. No calculator cures an error of the instrument.) Eratosthenes divides a distance by an angle of 7.2°, and the angle is not squared. An error of one minute of arc changes 7.2° by one part in 432, and his result by the same 0.2%.
 
 The radius that has come down to us from al-Biruni's own calculation is within one per cent of the value of today. Historians warn that so close a result owes something to luck, and part (c) shows why.
 
 **Check.** (b) By lesson 6.1 the distance to the horizon is close to $$R\,\theta$$, and by problem 11 it is close to $$\sqrt{2\,R\,h}$$. With $$R = 6{,}573$$ km and $$\theta = 0.009890$$ rad the first is 65.0 km. The second is $$\sqrt{2 \cdot 6{,}573 \cdot 0.3215} = 65.0$$ km. They agree.
 
-**Answer:** (b) 6,573 km. (c) 6,978 km and 6,203 km: about 6% for each minute of arc. (d) His formula divides by a difference of two nearly equal numbers, and Eratosthenes divides by a plain angle.
+**Answer:** (b) 6,573 km. (c) 6,978 km and 6,203 km: about 6% for each minute of arc. (d) One minute is a large part of so small an angle, and the angle enters squared. Eratosthenes divides by a plain angle that is 13 times as large.
 
 </details>
 

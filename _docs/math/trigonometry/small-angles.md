@@ -113,7 +113,7 @@ The quotient of the sine and the angle is caught between the cosine and 1. As th
 | 0.1 | 0.995004 | 0.998334 |
 | 0.01 | 0.999950 | 0.999983 |
 
-The quotient even stays in the upper third of its cage. Step 4 says why.
+The quotient does not sit just anywhere in its cage. It stays about a third of the way down from the top. Step 4 says why.
 
 ### Step 3: How good is sin x ≈ x?
 
@@ -147,7 +147,7 @@ When the plain rule is not good enough, keep the next term. At x = 0.5, which is
 
 $$0.5 - \frac{0.5^3}{6} = 0.5 - 0.020833 = 0.479167$$
 
-That is off by 0.05%. Stage 11 shows that the pattern goes on with further terms, and that a calculator finds its sines in this way.
+That is off by 0.05%. Stage 11 shows that the pattern goes on with further terms, and many computer programs find their sines with a sum of this kind. (The pocket calculator of lesson 6.8 goes another way, with turns and halvings.)
 
 ### Step 4: The cosine is flat near zero
 
@@ -196,7 +196,7 @@ and the raised end stands $$1001 \cdot 0.0447 = 44.7$$ mm above the other. Pytha
 
 One millimetre too long, and the end stands 45 mm high. The square root does that: the root of a small number is much larger than the number. Example 1 and Example 3 use the rule in this direction.
 
-Machinists have names for the two cases. A tilt that enters through a sine is a sine error, and it has to be controlled. A tilt that enters through a cosine is a cosine error, and it can usually be forgiven. Lesson 6.8 met the other face of the same fact: a small angle should never be worked out from its cosine, because four digits of the cosine give barely two digits of the angle.
+Machinists have names for the two cases. A tilt that enters through a sine is a sine error, and it has to be controlled. A tilt that enters through a cosine is a cosine error, and it can usually be forgiven. Lesson 6.8 met the other face of the same fact: a small angle should never be worked out from its cosine, because digits are lost on the way. There, at 8°, four digits of the cosine gave barely three digits of the angle. At 2° they give barely two, and below half a degree none at all.
 
 ### Step 5: First order, second order, third order
 
@@ -219,7 +219,7 @@ So the doubling is wrong by the share $$\tfrac{x^2}{2}$$. At 0.14 rad, which is 
 
 In the world of straight lines, small effects simply add. If one cause tilts a thing by x and another by y, the sine of the total is nearly x + y, and each cause can be studied alone. The paper at the end of this lesson is built on that.
 
-**The chord and the arc.** Lesson 6.1 compared an arc with its chord and noticed that the difference fell to a quarter whenever the angle was halved. It left the reason to this lesson. By lesson 6.3 the chord of an angle x on the unit circle is $$2\sin\tfrac{x}{2}$$. With the better rule of Step 3,
+**The chord and the arc.** Lesson 6.1 compared an arc with its chord and noticed that the difference fell to a quarter whenever the angle was halved. It left the reason to this lesson. Draw the line from the centre to the middle of the chord. It cuts the angle x in half and makes two right triangles with the hypotenuse 1. Half of the chord is the side opposite the angle $$\tfrac{x}{2}$$, so it is $$\sin\tfrac{x}{2}$$, and the whole chord on the unit circle is $$2\sin\tfrac{x}{2}$$. With the better rule of Step 3,
 
 $$2\,\sin\frac{x}{2} \approx 2\left(\frac{x}{2} - \frac{1}{6}\left(\frac{x}{2}\right)^3\right) = x - \frac{x^3}{24}$$
 
@@ -252,7 +252,7 @@ Now the question of the opening has an answer, and the answer is not an angle. I
 | cos x ≈ 1 − x² ⁄ 2 | x⁴ ⁄ 24 | too little |
 | chord ≈ arc | x² ⁄ 24 | the chord is the shorter one |
 
-Turned round, the list gives the largest angle for a wanted accuracy. For the sine and 1%, $$\tfrac{x^2}{6} = 0.01$$ gives $$x = \sqrt{0.06} = 0.245$$, which is 14°. The next table holds the true limits, found by trying angles on a computer and rounded. The formulas of the list give the same numbers to within a few per cent.
+Turned round, the list gives the largest angle for a wanted accuracy. For the sine and 1%, $$\tfrac{x^2}{6} = 0.01$$ gives $$x = \sqrt{0.06} = 0.245$$, which is 14°. The next table holds the true limits, found by trying angles on a computer and rounded. For the first three rules the formulas of the list give the same numbers to within a few per cent. For the last rule they reach a little too far at large angles: 60° in place of 53° in the first row, and 40° in place of 38° in the second.
 
 | accuracy wanted | sin x ≈ x | tan x ≈ x | cos x ≈ 1 | cos x ≈ 1 − x² ⁄ 2 |
 | --- | --- | --- | --- | --- |
@@ -267,7 +267,7 @@ Look down the first three columns. From the second row on, each row asks for ten
 
 Three people use the table and get three answers.
 
-- The carpenter wants 1 mm on 4 m, a share of 0.00025. For the sine, $$x = \sqrt{6 \cdot 0.00025} = 0.039$$, which is 2.2°. On this job every tilt below 2° may be treated with the plain rule.
+- The carpenter wants the wall right to 1 mm on 4 m, a share of 0.00025. To take the reading of a tilted tape for the wall itself is the rule cos x ≈ 1. So $$x = \sqrt{2 \cdot 0.00025} = 0.0224$$, which is 1.3°. A tape that is tilted by less than that needs no correction. At 2° it would read 2.4 mm too long.
 - A clockmaker wants a clock that is right to a second a day, a share of 0.000012. If the rule for the sine is to be that good, $$x = \sqrt{6 \cdot 0.000012} = 0.0085$$, which is half a degree. For a clock, a swing of 3° is not a small angle. Problem 6 works out what a swing really costs.
 - A student sketches the forces on a ramp from data with two digits. An error of 5% does not matter there, and anything below 15° will do.
 
@@ -360,6 +360,12 @@ $$x - c\,x^3 \approx 3\left(\frac{x}{3} - c\,\frac{x^3}{27}\right) - 4\left(\fra
 
 The two sides agree only if $$c = \tfrac{c}{9} + \tfrac{4}{27}$$. That is $$\tfrac{8}{9}\,c = \tfrac{4}{27}$$, so $$c = \tfrac{1}{6}$$. The triple-angle formula leaves no other choice.
 
+**Why one third for the tangent.** The tangent is the sine divided by the cosine. Put in both rules, and turn the division into a multiplication as in Step 4, with $$\tfrac{1}{\cos x} \approx 1 + \tfrac{x^2}{2}$$:
+
+$$\tan x \approx \left(x - \frac{x^3}{6}\right)\left(1 + \frac{x^2}{2}\right) = x + \frac{x^3}{2} - \frac{x^3}{6} - \frac{x^5}{12} \approx x + \frac{x^3}{3}$$
+
+The term with $$x^5$$ was dropped, because only terms up to x³ are kept here.
+
 **A guarantee for the sine.** The same formula proves that $$x - \sin x$$ is never more than $$\tfrac{x^3}{6}$$, for x between 0 and π. Write $$s_k = 3^k \sin\tfrac{x}{3^k}$$. So $$s_0 = \sin x$$, $$s_1 = 3\sin\tfrac{x}{3}$$, and so on. The triple-angle formula for the angle $$\tfrac{x}{3^k}$$, multiplied by $$3^{k-1}$$, reads
 
 $$s_{k-1} = s_k - 4 \cdot 3^{k-1}\,\sin^3\frac{x}{3^k}$$
@@ -396,7 +402,7 @@ Every example is worked in the same four moves: **Asked**, **Plan**, **Work**, *
 
 You stand on a beach, and your eyes are 1.7 m above the water. How far away is the line where the sea meets the sky? How far is it for a lookout on the bridge of a ship, 25 m above the water? And when a ship is 20 km away from the beach, how much of it is hidden behind the curve of the sea? Take the Earth as a ball with the radius 6371 km.
 
-{% include figure.html name="sma-horizon" caption="The eye, the horizon and the centre of the Earth. The line of sight touches the sea at the horizon and makes a right angle with the radius there. The height of the eye is drawn far too large." %}
+{% include figure.html name="sma-horizon" caption="The eye, the horizon and the centre of the Earth. The line of sight touches the sea at the horizon and makes a right angle with the radius there. The distance d is measured along the sea. The height of the eye is drawn far too large." %}
 
 **Asked.** The distance along the water from below the eye to the horizon, for two heights. Then the height that is hidden at a known distance.
 
@@ -508,7 +514,7 @@ Work it before you open the solution.
 
 **Asked.** The height of a circular arc above its chord, when the chord is 1000 m and the arc is 1000.012 m.
 
-**Plan.** Let the circle have the radius r, and let the arc span the angle 2x at its centre, so that x belongs to half the rail. By lesson 6.3 the chord is $$2r\sin x$$, and by lesson 6.1 the arc is $$2rx$$.
+**Plan.** Let the circle have the radius r, and let the arc span the angle 2x at its centre, so that x belongs to half the rail. By Step 5 the chord is $$2r\sin x$$, and by lesson 6.1 the arc is $$2rx$$.
 
 $$2r\,\sin x = 1000 \qquad 2r\,x = 1000.012$$
 
@@ -556,7 +562,7 @@ The second wrong turn is to put $$\sin x \approx x$$ into the equation, to arriv
 - **Expecting a small cause to have an equally small effect.** A board 1 mm too long stands 45 mm high. *How to notice:* a length that comes in through a cosine goes out through a square root.
 - **Using the first order close to a trouble spot.** At 85°, one degree is not a small change for the tangent. *How to notice:* compare the change with the distance to the angle where the function has no value or turns round.
 - **Counting one step where there are many.** A share of 0.0003 looks harmless, and over the 86,400 seconds of a day it is 26 seconds. *How to notice:* multiply the error of one step by the number of steps.
-- **Finding a small angle from its cosine.** Four digits go in and two come out. *How to notice:* the cosine is within 0.01 of 1. Use the sine, the tangent or the half-angle form.
+- **Finding a small angle from its cosine.** Four digits go in, and three, two or none come out. The smaller the angle, the fewer. *How to notice:* the cosine is within 0.01 of 1. Use the sine, the tangent or the half-angle form.
 
 ## Your turn
 
@@ -815,7 +821,7 @@ Exactly, for 30 cm: $$\sin\theta = \tfrac{0.3}{2.4} = 0.125$$, so $$\cos\theta =
 
 **Check.** The shift is of the second order in h. So five times the height must give 25 times the shift: $$25 \cdot 0.042 = 1.05$$ mm, and 1.04 mm stands in the table. At 30 cm the rule is about 1% low. That fits an angle of 0.125 rad, whose square is 0.016.
 
-A mirror of this shape that is 60 cm across smears its focus over more than 9 mm. That is why the mirrors of telescopes are not parts of a sphere. They are ground to a parabola, the curve of lesson 5.12, which brings every ray that is parallel to its axis to one point.
+A mirror of this shape that is 60 cm across smears its focus over more than 9 mm. That is why a wide telescope mirror is not left as a part of a sphere. The classic cure is to grind it to a parabola, the curve of lesson 5.12, which brings every ray that is parallel to its axis to one point.
 
 **Answer:** (a) See the solution. (b) $$CF \approx \tfrac{R}{2} + \tfrac{R\theta^2}{4}$$. (c) 0.042 mm, 1.04 mm and 9.4 mm by the rule, and 9.49 mm exactly for 30 cm. (d) About 6 cm across.
 
@@ -892,7 +898,7 @@ The factor of one turn is $$\left(1 + \tfrac{\varepsilon^4}{4}\right)^{\pi/\vare
 
 **Check.** For ε = 0.05 the second rule gives $$1 + \tfrac{\pi \cdot 0.000125}{4} = 1.000098$$ a turn, against 1.170 for the first rule. And both factors of one step come from the same place. The exact turning rule keeps the distance because $$\sin^2\varepsilon + \cos^2\varepsilon = 1$$. The plain rules give $$\varepsilon^2 + 1$$ in place of that 1, and the rules with the square give $$1 + \tfrac{\varepsilon^4}{4}$$.
 
-One more term in the cosine, and 58 steps do the work of 20,000. This is the point of knowing the order of an error. Here the error of a step looked harmless, and it was the number of steps that made it matter.
+One more term in the cosine, and for the distance 58 steps do the work of 20,000. The direction is a different matter. The sine was still taken as ε, which is too much by $$\tfrac{\varepsilon^3}{6}$$, and so every step turns the point a little too far. Over the 58 steps that adds up to about 0.7°. A program that needs the direction as well keeps the next term of the sine too. This is the point of knowing the order of an error. Here the error of a step looked harmless, and it was the number of steps that made it matter.
 
 **Answer:** (a) See the solution. (b) 1.170 and 1.0319. (c) ε below 0.00032, about 20,000 steps a turn. (d) ε up to 0.108, which is 58 steps a turn.
 

@@ -197,7 +197,7 @@ The right side is $$23.45° \sin\!\left(\tfrac{360°}{365}(n - 81.25)\right)$$.
 
 **The verdict.** Both sides are the same sine wave, with the same height and the same period. One starts on day 81 and the other on day 81.25. The right side is the left side six hours later. So the equals sign is not exact, and now you know how inexact it is without testing a single day. By lesson 6.4 a sine wave changes fastest on its midline, at the rate Aω. Here that is $$23.45° \cdot \tfrac{2\pi}{365} = 0.40°$$ a day, so in a quarter of a day the declination changes by 0.10° at most. That is the gap of the table. It is widest in late March and late September, where the wave is steepest, and it vanishes in June and December, where the wave is flat.
 
-A tenth of a degree is a fifth of the width of the Sun's disc. For planning solar panels the two sides are as good as equal. A reader who needs to know that, and not to hope it, needs the two identities.
+A tenth of a degree is a fifth of the width of the Sun's disc. And both sides are a simple model of the Sun: on 23 September, at the start of autumn, the true declination is close to 0°, and both formulas miss it by about a degree. For planning solar panels the two sides are as good as equal. A reader who needs to know that, and not to hope it, needs the two identities.
 
 ### Step 7: Changing the form of an expression
 
@@ -315,7 +315,7 @@ $$\text{left: } \frac{1 - 0.9999999998}{0.00001745329252} = \frac{0.0000000002}{
 
 $$\text{right: } \frac{0.00001745329252}{1.9999999998} = 8.727 \cdot 10^{-6}$$
 
-The two sides of an identity, and the two results differ by 31%. The right one is correct. The left one took the difference of two numbers that agree in their first nine digits, and what was left of ten digits was a single one. That is the trap of [lesson 5.11](/math/advanced-algebra/partial-fractions/), where a formula lost its digits in the same way.
+The two sides of an identity, and the two results differ by 31%. The right one is correct. The left one took the difference of two numbers that agree in their first nine digits, and what was left of ten digits was a single one. (Does your own calculator give 8.727 · 10⁻⁶ on the left as well? Then it keeps a few hidden digits beyond the ten that it shows. At 0.00001° most of them have run out too.) That is the trap of [lesson 5.11](/math/advanced-algebra/partial-fractions/), where a formula lost its digits in the same way.
 
 </details>
 
@@ -611,7 +611,7 @@ $$x(\theta) = r\cos\theta + \sqrt{l^2 - r^2\sin^2\theta}$$
 | 90° | 0 | √18,000 = 134.16 | 134.16 mm |
 | 180° | −40 | 140 | 100 mm |
 
-(c) $$\cos(-\theta) = \cos\theta$$. And $$\sin(-\theta) = -\sin\theta$$, so $$\sin^2(-\theta) = \sin^2\theta$$. Both parts of the formula are unchanged. The piston is at the same place when the crank is θ before the top position and θ after it: the way back is the way out, run backwards.
+(c) $$\cos(-\theta) = \cos\theta$$. And $$\sin(-\theta) = -\sin\theta$$, so $$\sin^2(-\theta) = \sin^2\theta$$. Both parts of the formula are unchanged. At 0° the crank points straight at the piston. The piston is at the same place when the crank is θ before that position and θ after it: the way back is the way out, run backwards.
 
 (d) Set $$x = 140$$ and bring the first term over: $$140 - 40\cos\theta = \sqrt{19{,}600 - 1{,}600\sin^2\theta}$$. Both sides are positive, so squaring loses nothing here. Replace $$\sin^2\theta$$ by $$1 - \cos^2\theta$$ on the right:
 
@@ -619,7 +619,7 @@ $$19{,}600 - 11{,}200\cos\theta + 1{,}600\cos^2\theta = 18{,}000 + 1{,}600\cos^2
 
 The squares cancel, and $$11{,}200\cos\theta = 1{,}600$$. So $$\cos\theta = \tfrac{1}{7}$$, and $$\theta = \arccos\tfrac{1}{7} = 81.79°$$. On the way back it is −81.79°, by (c).
 
-**Check.** At that angle $$r\cos\theta = \tfrac{40}{7} = 5.71$$ and $$\sin^2\theta = 1 - \tfrac{1}{49} = 0.9796$$. The level side is $$\sqrt{19{,}600 - 1{,}567.4} = 134.29$$, and $$5.71 + 134.29 = 140.00$$. The middle of the stroke comes before the crank is half-way round, at 81.79° and not at 90°. At 90° the piston is already at 134.16 mm.
+**Check.** At that angle $$r\cos\theta = \tfrac{40}{7} = 5.71$$ and $$\sin^2\theta = 1 - \tfrac{1}{49} = 0.9796$$. The level side is $$\sqrt{19{,}600 - 1{,}567.4} = 134.29$$, and $$5.71 + 134.29 = 140.00$$. The middle of the stroke comes at 81.79° and not at 90°, half-way from 0° to 180°. The reason is the rod. At 90° it is tilted, so it reaches only 134.16 mm along the axis instead of its full 140 mm.
 
 **Answer:** (a) Pythagoras in the triangle under the rod. (b) 180 mm, 155.65 mm, 134.16 mm and 100 mm. (c) The cosine is even and the square of the sine is even, so the piston passes each place twice in a turn, at θ and at −θ. (d) At 81.79°.
 
@@ -683,7 +683,7 @@ The Pythagorean identity removes the t: get $$\cos t$$ and $$\sin t$$ by themsel
 
 {% include figure.html name="idn-scope" caption="What the screen shows for a second signal with the same height that is 0°, 90° and 180° late, and for a lower signal that is 90° late." %}
 
-**Check.** Take t = 60° in (c): $$x = 1.5$$ and $$y = 3\cos(-30°) = 2.598$$, and $$1.5^2 + 2.598^2 = 9.00$$. The picture tells the phase: a rising line means that the two signals are in step, a circle means a quarter of a period apart, and a falling line means half a period apart. Technicians read a phase off the screen in this way.
+**Check.** Take t = 60° in (c): $$x = 1.5$$ and $$y = 3\cos(-30°) = 2.598$$, and $$1.5^2 + 2.598^2 = 9.00$$. The picture tells the phase: a rising line means that the two signals are in step, a circle means a quarter of a period apart, and a falling line means half a period apart. Technicians read a phase off the screen in this way. One thing the circle does not tell: whether the second signal is behind or ahead. $$y = 3\cos(t + 90°) = -3\sin t$$ gives $$x^2 + y^2 = 9$$ too, and only the sense in which the spot runs round is different.
 
 **Answer:** (a) $$x^2 + y^2 = 9$$, a circle. (b) $$\tfrac{x^2}{9} + \tfrac{y^2}{4} = 1$$, an ellipse. (c) The circle of (a). (d) $$y = -x$$, a falling line. (e) $$y = x$$, a rising line.
 
@@ -749,7 +749,7 @@ Turning a difference round costs a minus sign in a sine. In a cosine it costs no
 
 **12.** Two mirrors make a turn. Work with a point $$(x, y)$$ on the unit circle and its angle θ.
 
-- (a) Reflect in the x-axis and then in the diagonal y = x. Where does the point go, and what happens to the angle?
+- (a) Reflect in the y-axis and then in the diagonal y = x. Where does the point go, and what happens to the angle?
 - (b) Do the same in the other order.
 - (c) Reflect in the x-axis and then in the y-axis. Does the order matter here?
 - (d) Derive $$\cos(\theta + 90°) = -\sin\theta$$ from the mirror identities of Step 3 alone.
@@ -757,17 +757,17 @@ Turning a difference round costs a minus sign in a sine. In a cosine it costs no
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$(x, y)$$ goes to $$(x, -y)$$ and then to $$(-y, x)$$. The angle goes from θ to −θ and then to $$90° - (-\theta) = \theta + 90°$$. A quarter turn.
+(a) $$(x, y)$$ goes to $$(-x, y)$$ and then to $$(y, -x)$$. The angle goes from θ to 180° − θ and then to $$90° - (180° - \theta) = \theta - 90°$$. A quarter turn back.
 
-(b) $$(x, y)$$ goes to $$(y, x)$$ and then to $$(y, -x)$$. The angle goes from θ to 90° − θ and then to $$-(90° - \theta) = \theta - 90°$$. A quarter turn back. The order matters.
+(b) $$(x, y)$$ goes to $$(y, x)$$ and then to $$(-y, x)$$. The angle goes from θ to 90° − θ and then to $$180° - (90° - \theta) = \theta + 90°$$. A quarter turn. The order matters.
 
 (c) $$(x, y)$$ goes to $$(x, -y)$$ and then to $$(-x, -y)$$. The angle goes to −θ and then to $$180° - (-\theta) = \theta + 180°$$. In the other order the point goes to $$(-x, y)$$ and then to $$(-x, -y)$$, the same place. The angle goes to 180° − θ and then to θ − 180°, which differs from θ + 180° by a full turn. Half a turn either way, so here the order does not matter.
 
 (d) $$\cos(\theta + 90°) = \cos(90° - (-\theta)) = \sin(-\theta) = -\sin\theta$$. The first step only rewrites the angle, the second is the mirror in the diagonal, and the third is the mirror in the x-axis.
 
-**Check.** With the point of 35°, $$(0.8192, 0.5736)$$: (a) gives $$(-0.5736, 0.8192)$$, and that is the point of 125°. (b) gives $$(0.5736, -0.8192)$$, the point of −55°.
+**Check.** With the point of 35°, $$(0.8192, 0.5736)$$: (a) gives $$(0.5736, -0.8192)$$, and that is the point of −55°. (b) gives $$(-0.5736, 0.8192)$$, the point of 125°.
 
-**Answer:** (a) To $$(-y, x)$$, a quarter turn. (b) To $$(y, -x)$$, a quarter turn back. (c) To $$(-x, -y)$$ in both orders, half a turn. (d) The chain above.
+**Answer:** (a) To $$(y, -x)$$, a quarter turn back. (b) To $$(-y, x)$$, a quarter turn. (c) To $$(-x, -y)$$ in both orders, half a turn. (d) The chain above.
 
 </details>
 

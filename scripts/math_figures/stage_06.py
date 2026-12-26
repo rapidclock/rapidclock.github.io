@@ -5313,7 +5313,7 @@ def _():
 
 @figure("sma-horizon")
 def _():
-    f = Fig(660, 330, "A large circle for the Earth with its centre C. The eye stands a short way above the circle. A straight line of sight runs from the eye to the point where it just touches the circle, the horizon. The radius from C to the horizon makes a right angle with the line of sight. A second line runs from C through the surface up to the eye: its part inside the circle is a radius R, and the short part above the circle is the height h of the eye. The angle at C between the two lines from C is marked theta.")
+    f = Fig(660, 330, "A large circle for the Earth with its centre C. The eye stands a short way above the circle. A straight line of sight runs from the eye to the point where it just touches the circle, the horizon. The radius from C to the horizon makes a right angle with the line of sight. A second line runs from C through the surface up to the eye: its part inside the circle is a radius R, and the short part above the circle is the height h of the eye. The angle at C between the two lines from C is marked x, and the piece of the circle between the two lines is marked d.")
     cx, cy, r = 330, 312, 212
     th = 30
     eye = _at(cx, cy, r / _cos(th), 90 + th / 2)
@@ -5328,7 +5328,7 @@ def _():
     f.line(*hor, hor[0] + 70 * ux, hor[1] + 70 * uy, "path", 1.4, dash=True)
     _corner(f, *hor, -ux, -uy, (cx - hor[0]) / r, (cy - hor[1]) / r, 10)
     f.arc(cx, cy, 54, 90 - th / 2, 90 + th / 2, "ink", 1.3)
-    f.text(cx, cy - 70, "*θ*", "ink", 14, bold=True)
+    f.text(cx, cy - 70, "*x*", "ink", 14, bold=True)
     f.dot(cx, cy, "ink", 3.8)
     f.dot(*eye, "path", 4.2)
     f.dot(*hor, "path", 4.2)
@@ -5338,7 +5338,8 @@ def _():
     f.text(foot[0] - 12, (foot[1] + eye[1]) / 2 + 2, "*h*", "warn", 14, "end", bold=True)
     f.text(*_at(cx, cy, r / 2, 90 + th / 2 + 6), "*R*", "muted", 14, bold=True)
     f.text(*_at(cx, cy, r / 2, 90 - th / 2 - 6), "*R*", "muted", 14, bold=True)
-    f.text((eye[0] + hor[0]) / 2 + 4, (eye[1] + hor[1]) / 2 - 13, "*d*", "path", 14, bold=True)
+    f.arc(cx, cy, r, 90 - th / 2, 90 + th / 2, "done", 4)
+    f.text(cx + 8, cy - r + 22, "*d*", "done", 14, bold=True)
     f.text(*_at(cx, cy, r + 20, 34), "sea", "muted", 12.5)
     return f
 
@@ -5626,7 +5627,7 @@ def _():
 @figure("mix6-eight")
 def _():
     f = Fig(660, 330, "A figure of eight lying on its side, drawn in a grid from minus 1 to 1 in both directions. It has a loop on the right and a loop on the left, and the two loops meet at the origin. Eight dots mark the point at t = 0, a quarter of pi, half of pi and so on. The point starts at the origin, climbs to its highest place at x = 0.707, turns at x = 1, passes its lowest place and returns to the origin at t = pi. Then it draws the left loop in the same way.")
-    ax = Axes(f, (150, 22, 380, 276), (-1.35, 1.35), (-1.3, 1.3), grid=0.5, ticks=0.5)
+    ax = Axes(f, (150, 36, 380, 262), (-1.35, 1.35), (-1.3, 1.3), grid=0.5, ticks=0.5)
     pts = [(ax.X(math.sin(math.radians(a))), ax.Y(math.sin(math.radians(2 * a)))) for a in range(0, 361, 2)]
     f.poly(pts, "path", None, 2.8)
     marks = [
@@ -5915,7 +5916,7 @@ def _():
 @figure("lab6-wave")
 def _():
     f = Fig(660, 320, "A plot of the coefficient f against the date, from August 1837 to October 1838. Eighty-five dots lie on one smooth wave. The wave starts near 0.64 in August 1837, falls through zero at the start of October, reaches its lowest value of about minus 0.9 at the end of December, rises through zero in April, reaches its highest value of about 0.93 at the end of June and falls back to zero at the start of October 1838. There are no dots between the middle of February and the start of May.")
-    ax = Axes(f, (64, 24, 560, 250), (-0.42, 0.80), (-1.15, 1.15), grid=(0, 0.5), ticks=(0, 0.5), xname="", yname="*f*")
+    ax = Axes(f, (64, 40, 560, 234), (-0.42, 0.80), (-1.15, 1.15), grid=(0, 0.5), ticks=(0, 0.5), xname="", yname="*f*")
     ax.plot(_bessel_f, "path", 2.2)
     for _, t, coef in _bessel_rows():
         f.dot(ax.X(t), ax.Y(coef), "warn", 2.8)
@@ -5964,8 +5965,8 @@ def _():
 
 @figure("lab6-turn")
 def _():
-    f = Fig(660, 320, "A unit circle with a horizontal axis labelled sine and a vertical axis labelled cosine. A thin hand points straight up: position 0. A thick hand points up and to the right and ends at the point 0.841, 0.540: position 1. A second thick hand points almost straight down and ends at the point 0.141, minus 0.990: position 3. An arc inside the circle runs clockwise from the first thick hand to the second and is labelled 2 rad.")
-    cx, cy, r = 300, 160, 118
+    f = Fig(660, 334, "A unit circle with a horizontal axis labelled sine and a vertical axis labelled cosine. A thin hand points straight up: position 0. A thick hand points up and to the right and ends at the point 0.841, 0.540: position 1. A second thick hand points almost straight down and ends at the point 0.141, minus 0.990: position 3. An arc inside the circle runs clockwise from the first thick hand to the second and is labelled 2 rad.")
+    cx, cy, r = 300, 172, 118
     f.line(cx - 150, cy, cx + 160, cy, "muted", 1.2, arrow=True)
     f.line(cx, cy + 145, cx, cy - 150, "muted", 1.2, arrow=True)
     f.text(cx + 166, cy + 5, "sine", "muted", 12.5, "start")

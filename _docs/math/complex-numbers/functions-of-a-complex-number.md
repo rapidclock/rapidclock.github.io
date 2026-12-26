@@ -34,7 +34,7 @@ A real function takes a number and gives a number, and you draw its graph. For a
 
 So use **two sheets.** On the first sheet lies z. The function sends each point to a place on the second sheet, and there you call it w. Do not follow single points only. Draw a grid, a circle or a whole picture on the first sheet, and look at what it has become on the second. A function of a complex number is a **map**: it takes the plane and lays it down again, perhaps turned, stretched, bent or rolled up.
 
-You know one kind already. The function $$w = mz + d$$ turns and stretches everything by the same number m, and then it moves everything by d (lesson 7.4). A square grid stays a square grid. All other functions bend it.
+You know one kind already. The function $$w = mz + d$$ turns and stretches everything by the same number m, and then it moves everything by d (lesson 7.4). A square grid stays a square grid. The functions of this lesson bend it.
 
 The tool for this lesson is the polar form. Write $$z = r\,e^{i\theta}$$ and ask two questions: **what happens to the size, and what happens to the angle?**
 
@@ -70,7 +70,7 @@ Plot them. They look like points of a circle through 0 and 1. Test it: the centr
 
 $$\left\lvert \frac{1}{1 + iy} - \frac12 \right\rvert = \left\lvert \frac{2 - (1 + iy)}{2\,(1 + iy)} \right\rvert = \frac{\lvert 1 - iy \rvert}{2\,\lvert 1 + iy \rvert} = \frac12$$
 
-The last step works because $$1 - iy$$ and $$1 + iy$$ are mirror images and have the same size. So the distance from ½ is always ½. **An endless straight line has become a circle through 0.** Both ends of the line are far away, so both arrive at 0, and that closes the circle.
+The last step works because $$1 - iy$$ and $$1 + iy$$ are mirror images and have the same size. So the distance from ½ is always ½. **An endless straight line has become a circle through 0.** Both ends of the line are far away, so both arrive at 0, and that closes the circle. The way back is the same map, because $$\tfrac1z$$ undoes itself. So a circle through 0 becomes a line. And a circle that does not pass through 0 becomes a circle again. Problem 13 proves all of this with one equation. Until then, use it.
 
 {% include figure.html name="fcn-inverse" caption="Left, three upright lines and the circle with the radius 1. Right, what 1/z makes of them: three circles through 0. The further the line is from 0, the smaller its circle." %}
 
@@ -211,7 +211,7 @@ This is no longer a free choice. With another height the clocks would become egg
 
 The pixel $$120 + 90i$$ has the size 150 and the angle 36.87°, which is 0.6435 radians. Across: $$191 \cdot 0.6435 = 123$$ pixels. Up from the inner edge: $$191 \cdot \ln 1.5 = 191 \cdot 0.405 = 77$$ pixels.
 
-A clock at the distance 110: every small arrow is divided by 110 and then enlarged 191 times. So 20 pixels become $$\tfrac{191 \cdot 20}{110} = 34.7$$, in **all** directions. At the distance 260 they become 14.7. For the plain strip with the average scale 185 the first clock was $$\tfrac{185 \cdot 20}{110} = 33.6$$ wide and 20 high.
+A clock at the distance 110: every small arrow is divided by 110 and then enlarged 191 times. So 20 pixels become $$\tfrac{191 \cdot 20}{110} = 34.7$$, in **all** directions. At the distance 260 they become 14.7. Compare the plain strip of the programmer. It is as wide as the ring is long in its middle, $$2\pi \cdot 185$$ pixels, because 185 lies halfway between 100 and 270. There the first clock was $$\tfrac{185 \cdot 20}{110} = 33.6$$ wide and 20 high.
 
 **Close.** A program does not send pixels forward. It goes backwards and asks for each pixel of the strip where to look in the ring. That needs the exponential. For the pixel at 300 across and 100 up:
 
@@ -233,7 +233,7 @@ You know the rules from lesson 7.9. A coil in line adds a number $$+iX$$ to the 
 
 $$\text{Re}\,\frac{1}{20 + iX_1} = \frac{20}{400 + X_1^2} = 0.02, \qquad X_1^2 = 600, \qquad X_1 = 24.5$$
 
-The antenna begins at −10, so the coil must add 34.5 ohms. Then
+(The other root, −24.5, lies below the antenna, and a coil moves the point only upwards.) The antenna begins at −10, so the coil must add 34.5 ohms. Then
 
 $$\frac{1}{20 + 24.5i} = \frac{20 - 24.5i}{1000} = 0.02 - 0.0245i$$
 
@@ -258,7 +258,7 @@ $$\frac{1}{0.0125 + 0.00968i} = \frac{0.0125 - 0.00968i}{0.00025} = 50 - 38.7i$$
 
 The coil adds the missing 38.7 ohms.
 
-**Close.** Each part moves the point along an upright line on one sheet and along a circle on the other. With two parts you go from the start line to the goal circle and then to the goal. Antennas below 50 ohms need the coil first, and antennas above 50 ohms need the capacitor first. Engineers have a printed chart with both families of circles on one sheet and do such problems with a pencil.
+**Close.** Each part moves the point along an upright line on one sheet and along a circle on the other. With two parts you go from the start line to the goal circle and then to the goal. For antennas without an imaginary part the rule is simple: below 50 ohms the coil comes first, above 50 ohms the capacitor. For all others, draw the two sheets and look. Engineers have a printed chart with both families of circles on one sheet and do such problems with a pencil.
 
 </details>
 
@@ -305,7 +305,7 @@ And how dense must the places be? Suppose the robot had noted only every third p
 
 ## What people get wrong
 
-1. **Sending the centre of a circle along with the circle.** Under $$\tfrac1z$$ a circle goes to a circle, but its centre does not go to the new centre. *How to notice:* take three points of the circle and check that the new centre has the same distance from all three.
+1. **Sending the centre of a circle along with the circle.** Under $$\tfrac1z$$ a circle that misses 0 goes to a circle, but its centre does not go to the new centre. *How to notice:* take three points of the circle and check that the new centre has the same distance from all three.
 
 2. **Believing that one logarithm is the logarithm.** A calculator returns the principal value. Your problem may need another floor. *How to notice:* ask what the angle means. If it has grown over time, a value between −180° and 180° is suspicious.
 
@@ -502,7 +502,7 @@ This map keeps angles. The equator is the circle with the radius 1, the pole is 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$-\ln z = -\ln\tan\left(45° - \tfrac\varphi2\right) - i\lambda$$. A meridian (λ fixed) becomes a straight line, and all meridians are parallel. A circle of latitude becomes a line at a right angle to them. The heights are $$-\ln\tan 15° = 1.317$$ for 60° and $$-\ln\tan 0.5° = 4.741$$ for 89°. The pole is infinitely high.
+(a) $$-\ln z = -\ln\tan\left(45° - \tfrac\varphi2\right) - i\lambda$$. A meridian (λ fixed) becomes a straight line, and all meridians are parallel. A circle of latitude becomes a line at a right angle to them. As in the robot's strip, the real part is the height. The heights are $$-\ln\tan 15° = 1.317$$ for 60° and $$-\ln\tan 0.5° = 4.741$$ for 89°. The pole is infinitely high.
 
 (b) The map from above keeps angles, and the logarithm keeps angles too. So on the unrolled map the ship crosses each meridian at 45°, as at sea. But there all meridians are parallel. A path that crosses parallel lines at always the same angle is straight.
 
@@ -510,7 +510,7 @@ This map keeps angles. The equator is the circle with the radius 1, the pole is 
 
 (d) Until 89° the longitude is 4.741 radians, and that is $$\tfrac{4.741}{2\pi} = 0.75$$ of a turn. Until the pole the height is infinite, so the ship goes round **infinitely often**.
 
-(e) With the course 45°, each kilometre of the way brings $$\cos 45° = \tfrac{1}{\sqrt2}$$ kilometres to the north. From the equator to the pole it is a quarter of the circumference, $$\tfrac\pi2 \cdot 6371 = 10{,}008$$ kilometres. So the way has $$10{,}008 \cdot \sqrt2 = 14{,}153$$ kilometres. It is finite. There is no contradiction. Each round is shorter than the one before by the same factor, and a geometric series with infinitely many terms can have a finite sum (lesson 5.5).
+(e) With the course 45°, each kilometre of the way brings $$\cos 45° = \tfrac{1}{\sqrt2}$$ kilometres to the north. From the equator to the pole it is a quarter of the circumference, $$\tfrac\pi2 \cdot 6371 = 10{,}008$$ kilometres. So the way has $$10{,}008 \cdot \sqrt2 = 14{,}153$$ kilometres. It is finite. There is no contradiction. After one full round only 34 kilometres are left, and after the second only 63 metres. On the map from above each round brings the ship $$e^{2\pi} = 535$$ times closer to the pole, and near the pole the globe is as good as flat. So the rounds shrink like a geometric series, and such a series can have a finite sum with infinitely many terms (lesson 5.4).
 
 **Check.** To 60° the way is $$\tfrac{\pi}{3} \cdot 6371 \cdot \sqrt2 = 9435$$ kilometres, two thirds of the whole. That fits, because 60 is two thirds of 90.
 
@@ -568,7 +568,7 @@ Here z is the place in the field of view, in degrees from the point you are look
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$\tfrac{17.3}{z + 0.75}$$ millimetres per degree, because the logarithm divides small arrows by its number. At the centre $$\tfrac{17.3}{0.75} = 23.1$$, at 10° $$\tfrac{17.3}{10.75} = 1.61$$, at 20° $$\tfrac{17.3}{20.75} = 0.83$$.
+(a) $$\tfrac{17.3}{z + 0.75}$$ millimetres per degree, for this reason: a small arrow h at z becomes $$\tfrac{h}{0.75}$$ inside the logarithm. The logarithm divides it by the number that stands there, $$\tfrac{z + 0.75}{0.75}$$. The 0.75 cancels, and the factor 17.3 comes on top. At the centre $$\tfrac{17.3}{0.75} = 23.1$$, at 10° $$\tfrac{17.3}{10.75} = 1.61$$, at 20° $$\tfrac{17.3}{20.75} = 0.83$$.
 
 (b) The letter at the centre covers $$0.1 \cdot 23.1 = 2.31$$ millimetres. At 10° that needs $$\tfrac{2.31}{1.61} = 1.43$$ degrees. The letter must be 14 times as large.
 
@@ -693,6 +693,12 @@ $$\overline{B}\,\overline{w}$$ is the mirror image of $$B\,w$$ and has the same 
 $$C\,\lvert w \rvert^2 + 2\,\text{Re}(B\,w) + A = 0$$
 
 It is the same form. A and C have changed places, and B has become its mirror image.
+
+Is every equation of this form a circle or a line? Not quite: $$\lvert z \rvert^2 + 1 = 0$$ has no solution. If A is not 0, divide by it and complete the square:
+
+$$\left\lvert z + \frac BA \right\rvert^2 = \frac{\lvert B \rvert^2 - AC}{A^2}$$
+
+That is a circle if $$\lvert B \rvert^2 - AC$$ is positive. For the circle in (a) this number is $$r^2$$, and for a line it is $$\lvert B \rvert^2$$, so it is positive at the start. In (b) it does not change, because A and C only change places. So the new equation is a circle or a line as well.
 
 (c) The new equation is a line if its first number is 0, so if C = 0. Then z = 0 satisfies the old equation: the old figure goes through 0. So a circle through 0 becomes a line. A line stays a line if A = 0 and C = 0, so if it goes through 0. All others become circles.
 
