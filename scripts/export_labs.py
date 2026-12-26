@@ -43,6 +43,8 @@ LABS = {
     "llm/refresh.py": "_docs/ai/distillation/refreshing-prefixes.md",
     "digits.py": "_docs/ai/distillation/handwritten-digits.md",
     "handwriting/extra_view.py": "_docs/ai/distillation/privileged-inputs.md",
+    "llm/spoken.py": "_docs/ai/distillation/spoken-digits.md",
+    "llm/fusion.py": "_docs/ai/distillation/voice-and-ink.md",
     "handwriting/update_digits.py": "_docs/ai/distillation/updating-a-student.md",
     "handwriting/escalation.py": "_docs/ai/distillation/review-threshold.md",
     "llm/service_cost.py": "_docs/ai/distillation/service-economics.md",

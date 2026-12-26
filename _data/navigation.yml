@@ -904,6 +904,10 @@
       url: /ai/distillation/handwritten-digits/
     - title: "Project: When Only the Teacher Gets the Notes"
       url: /ai/distillation/privileged-inputs/
+    - title: "Project: What Can the Student Hear?"
+      url: /ai/distillation/spoken-digits/
+    - title: "Project: Can a Better Teacher Make a Worse Listener?"
+      url: /ai/distillation/voice-and-ink/
     - title: "Project: A Student That Forgets"
       url: /ai/distillation/updating-a-student/
     - title: "Workshop: Which Scans Should We Escalate?"
