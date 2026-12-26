@@ -853,6 +853,10 @@
       url: /ai/abliteration/decoder-intervention/
     - title: "Workshop: Does the Edit Travel?"
       url: /ai/abliteration/intervention-drift/
+    - title: "Project: Will the Edit Survive Fine-Tuning?"
+      url: /ai/abliteration/fine-tuning-an-edit/
+    - title: "Project: Can Another Engineer Verify the Edit?"
+      url: /ai/abliteration/paired-audit/
   - title: Model Distillation
     url: /ai/distillation/
     children:

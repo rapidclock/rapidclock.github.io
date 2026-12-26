@@ -24,6 +24,8 @@ LABS = {
     "llm/replicate.py": "_docs/ai/abliteration/reproducing-superposition.md",
     "llm/story_model.py": "_docs/ai/abliteration/decoder-intervention.md",
     "llm/shift.py": "_docs/ai/abliteration/intervention-drift.md",
+    "llm/retune.py": "_docs/ai/abliteration/fine-tuning-an-edit.md",
+    "llm/paired_audit.py": "_docs/ai/abliteration/paired-audit.md",
     "llm/attention_student.py": "_docs/ai/distillation/matching-relations.md",
     "llm/rollouts.py": "_docs/ai/distillation/sampling-the-student.md",
     "llm/token_budget.py": "_docs/ai/distillation/token-budget.md",
