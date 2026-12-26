@@ -84,7 +84,14 @@ Append the main block and run `python tail_cache.py`. The table shows rounded va
 | B | 2 | 0 | 0 | 0.1099 |
 | B | 3 | 0.0622 | 0.1099 | 0.1099 |
 
-**Break it on purpose.** Use the student's own top IDs for `b`. In A, Review is now in the retained table and also in the remainder defined by the teacher's mask. Check that the total is one. The shape alone cannot expose this bug.
+**Break it on purpose.** Replace `p[ids]` with `p.topk(k).values`. Immediately after assigning `tail_q, tail_p`, insert `print(k, float(b.sum() + tail_p.sum()), flush=True)`. Predict the total before the assertion stops the run.
+
+<details class="check" markdown="1">
+<summary>Follow the duplicate entry</summary>
+
+For A at k = 1 you get 1.15. We kept Review (0.45) but the teacher's mask excluded Billing, leaving 0.70 in the tail including Review again. Run just `for k in (2,):` to see 1.35. The retained values now sum to 0.75 and the tail to 0.60. Restore `p[ids]` and all three values of k. Every row should total one within rounding error. Also verify the IDs themselves. A permutation of equal-sized entries can pass a sum check while comparing different actions.
+
+</details>
 
 ## Design the actual file
 

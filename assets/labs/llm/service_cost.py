@@ -1,3 +1,4 @@
+from decimal import Decimal
 from math import ceil
 
 
@@ -16,14 +17,20 @@ def replay(arrivals: list[int], reviews: set[int]) -> tuple[int, int]:
 
 
 def break_even(review_rate: float, volume: int):
-    saving = 0.004 - 0.001 - review_rate * 0.02
+    rate = Decimal(str(review_rate))
+    saving = Decimal("0.004") - Decimal("0.001") - rate * Decimal("0.02")
     if saving <= 0:
         return None
-    monthly = volume * saving - 50
-    return round(monthly, 2), round(600 / monthly, 2) if monthly > 0 else None
+    monthly = round(volume * saving - 50, 2)
+    months = round(600 / monthly, 2) if monthly > 0 else None
+    return monthly, months
 
 
 if __name__ == "__main__":
+    assert replay([0, 10, 20], {0, 1, 2}) == (223, 223)
+    assert break_even(0.145, 500000) == (0, None)
+    assert break_even(0.07, 25000) == (-10, None)
+    assert break_even(0.18, 100000) is None
     arrivals = [i * 10 for i in range(300)]
     for reviews in (set(range(0, 294, 14)), set(range(21))):
         assert len(reviews) == 21

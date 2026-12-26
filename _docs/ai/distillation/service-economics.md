@@ -33,6 +33,7 @@ The third reaches the worker at 23, starts at 163 and finishes at 243. Subtract 
 Write a function taking sorted arrival times and a set of indices requiring review. Track when the device and fallback become free. A job can only start once both its input and its worker are ready. Store finish minus arrival, then sort the waits. For 300 rows the nearest-rank 95th percentile is the 285th entry, at Python index 284.
 
 ```python
+from decimal import Decimal
 from math import ceil
 
 
@@ -59,7 +60,7 @@ Replay the same arrivals twice. First choose every fourteenth request until you 
 
 There are 279 quick requests. The 285th wait is therefore the sixth review, 83 + 5 × 70 = 433. A service-level objective of 150 ms at the 95th percentile passes one arrangement and fails the other.
 
-**Break it on purpose.** Replace `max(device, fallback)` with `device`. Both cases now report 83 ms. You have accidentally modelled an unlimited supply of workers. Keep the three-arrival test as a regression case.
+**Break it on purpose.** Replace `max(device, fallback)` with `device`. The three-arrival assertion will fail. Print its result before the assertion. Both the 95th percentile and maximum now read 83 ms. You have accidentally modelled an unlimited supply of workers. Keep the three-arrival test as a regression case.
 
 ## Calculate what the organisation actually saves
 
@@ -72,12 +73,16 @@ At a fallback fraction of 0.07, the new variable cost is 0.001 + 0.07 × 0.02 = 
 
 ```python
 def break_even(review_rate: float, volume: int):
-    saving = 0.004 - 0.001 - review_rate * 0.02
+    rate = Decimal(str(review_rate))
+    saving = Decimal("0.004") - Decimal("0.001") - rate * Decimal("0.02")
     if saving <= 0:
         return None
-    monthly = volume * saving - 50
-    return round(monthly, 2), round(600 / monthly, 2) if monthly > 0 else None
+    monthly = round(volume * saving - 50, 2)
+    months = round(600 / monthly, 2) if monthly > 0 else None
+    return monthly, months
 ```
+
+We use decimal prices and round the monthly bill to cents **before** checking whether it is positive. Binary floating-point subtraction can leave a tiny positive amount when the saving should be zero. Test 500,000 scans at 14.5% fallback. Each saves 0.0001, so the entire 50 goes to maintenance. Expect a monthly saving of zero and no payback date.
 
 At 12% fallback the monthly saving falls to 10. Recovery takes 60 months. At 18%, the new variable cost already exceeds the old cost. No increase in volume can fix that under the given prices.
 
@@ -87,7 +92,14 @@ At 7% fallback and 25,000 scans per month the variable saving is 40. Maintenance
 
 ## Put a price on the missing assumptions
 
-What if the teacher changes every four months and each refresh costs another 600? The initial 7% scenario saves only 440 in four months. It never recovers the first training cost before the next one arrives. If running both versions during a rollback adds cost, the economics are worse still.
+What if the teacher changes every four months and each refresh costs another 600? The initial 7% scenario saves only 440 in four months. It never recovers the first training cost before the next one arrives. Suppose a failed rollout sends 10,000 scans through both services before the team restores the old one. How much extra must you add to the new service budget?
+
+<details class="check" markdown="1">
+<summary>Choose the baseline before counting the overlap</summary>
+
+The new service budget already includes those scans. The old service adds 10,000 × 0.004 = 40 during the overlap. If the team later resumes the rollout at the same 110 monthly saving, recovering the initial 600 plus this 40 takes 5.82 full-rate months in total. Add any time spent back on the old service to the calendar estimate. A permanent rollback ends the savings stream.
+
+</details>
 
 Replace each assumption with a measurement before signing off. Include tokenisation and transfer, actual hardware occupancy, peak memory, energy and fallback concurrency. If an instance draws an extra 60 watts during work for 100 hours, that is 6 kWh. Measure idle power separately and avoid charging electricity twice if the service rental already includes it.
 
@@ -121,6 +133,7 @@ estimate months to pay back the training run
 <div class="tab-panel" data-lang="python" markdown="1">
 
 ```python
+from decimal import Decimal
 from math import ceil
 
 
@@ -139,14 +152,20 @@ def replay(arrivals: list[int], reviews: set[int]) -> tuple[int, int]:
 
 
 def break_even(review_rate: float, volume: int):
-    saving = 0.004 - 0.001 - review_rate * 0.02
+    rate = Decimal(str(review_rate))
+    saving = Decimal("0.004") - Decimal("0.001") - rate * Decimal("0.02")
     if saving <= 0:
         return None
-    monthly = volume * saving - 50
-    return round(monthly, 2), round(600 / monthly, 2) if monthly > 0 else None
+    monthly = round(volume * saving - 50, 2)
+    months = round(600 / monthly, 2) if monthly > 0 else None
+    return monthly, months
 
 
 if __name__ == "__main__":
+    assert replay([0, 10, 20], {0, 1, 2}) == (223, 223)
+    assert break_even(0.145, 500000) == (0, None)
+    assert break_even(0.07, 25000) == (-10, None)
+    assert break_even(0.18, 100000) is None
     arrivals = [i * 10 for i in range(300)]
     for reviews in (set(range(0, 294, 14)), set(range(21))):
         assert len(reviews) == 21

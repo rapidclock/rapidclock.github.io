@@ -77,7 +77,16 @@ On the second batch it accepts 279 scans, misses four of those and requests 21 r
 
 **Break it on purpose.** Replace `wrong / accepted` by `wrong / len(tune)`. The 0.80 row now appears to pass with exactly 2% and wins on review count. A single denominator change has silently changed the contract.
 
-Next divide all scores by three before applying softmax. The winning digit stays the same apart from ties or numerical precision. Its confidence generally changes, moving scans across the threshold. A threshold belongs to the model, preprocessing, calibration and population on which it was chosen. Carrying it through a model update without retesting can break the queue.
+Restore the original denominator. Change `logits.softmax(1)` to `(logits / 3).softmax(1)` and run the archive again. Before you run it, predict which of the winning digits, confidence values and queue lengths will change.
+
+<details class="check" markdown="1">
+<summary>Check the queue after rescaling</summary>
+
+Dividing by a positive constant preserves the order of the scores apart from numerical ties. The probabilities become less concentrated. In the reference run at 0.90 the tuning batch now demands 111 reviews, well over 60. No threshold in our grid passes both gates. The program should leave the second batch alone.
+
+A threshold belongs to the model, preprocessing, calibration and population on which it was chosen. Carrying it through a model update without retesting can break the queue.
+
+</details>
 
 ## Prepare a release test
 
