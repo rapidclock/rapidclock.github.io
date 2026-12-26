@@ -86,13 +86,13 @@ Rounding after training has a floor. To go below it, let the model know during t
 
 ### Step 5: Distillation, a small model taught by a large one
 
-Quantisation keeps every weight and makes each smaller. **Distillation** produces a model with fewer weights. Train a small **student** to reproduce the outputs of a large **teacher**.
+Quantisation keeps every weight and makes each smaller. **Distillation** can produce a model with fewer weights. Train a small **student** to reproduce the outputs of a large **teacher**.
 
-The obvious way to train a small model is on the original data. Distillation beats it, and the reason is what the teacher's output contains. A label says "this picture is a BMW". The teacher says "BMW 0.97, garbage truck 0.0003, carrot 0.0000002". Both of the last two are tiny, and the first is a thousand times the second. That ratio is knowledge: a BMW is far more like a truck than like a carrot. **A label teaches one fact per example. A distribution teaches how every answer relates to every other.**
+The obvious way to train a small model is on the original data. Distillation can beat that baseline because of what the teacher supplies. A label says "this picture is a BMW". The teacher says "BMW 0.97, garbage truck 0.0003, carrot 0.0000002". Both of the last two are tiny, and the first is a thousand times the second. That ratio is knowledge: a BMW is far more like a truck than like a carrot. **A label teaches one fact per example. A distribution teaches how every answer relates to every other.**
 
-The paper that named the method measured it on handwritten digits. A large network made 67 errors on the test set. A smaller one trained on the labels made 146. The same smaller one trained on the large network's outputs made 74. Then the striking part: they removed every picture of a 3 from the student's training data. It still classified 98.6% of test 3s correctly, having never seen one. Everything it knew about 3s came from the teacher saying, of various 8s and 5s, "and slightly like a 3".
+The paper that named the method measured it on handwritten digits. A large network made 67 errors on the test set. A smaller one trained on the labels made 146. The same smaller one trained on the large network's outputs made 74. Then the striking part: they removed every picture of a 3 from the student's training data. It missed 133 of 1,010 test 3s. After adjusting one bias using the test results it missed just 14, or 98.6% correct. The student learned something about 3s from the teacher’s scores on other digits. For an honest estimate on new data, tune the bias on a separate validation set.
 
-For language models the teacher's output at every position is a distribution over the whole vocabulary, so every token of text carries that richer signal. The small, fast tier of most model families is made this way, at least in part.
+For language models the teacher's output at every position is a distribution over the whole vocabulary, so every token of text carries that richer signal. If only the finished text is available, a student can also train on whole replies. See [Model Distillation](/ai/distillation/).
 
 One practical trick comes with it. The teacher's small probabilities are so small that they barely move the student. So both models' outputs are flattened with a **temperature** above 1 during this training, which raises the small probabilities to where they count. It is the same temperature as on [Sampling](/ai/transformers/sampling/), and this is where it came from.
 
@@ -134,7 +134,7 @@ The same ideas are what put models on your own hardware. Models of 1 to 30 billi
 - **"Quantisation is like a zip file."** A zip file is unpacked before use and gives back the original. A quantised model computes with the rounded weights directly. The original values are gone.
 - **"4 bits is an eighth of the precision, so an eighth as good."** The error that matters is in each layer's output, and good rounding keeps it to a few percent. Measured on tasks, a well-quantised 4-bit model is close to the original.
 - **"For a fixed memory budget, pick the model that fits at full precision."** A larger model at 4 bits has generally been found to beat a smaller one at 16 bits in the same memory. Bits are the cheapest thing to give up, down to about 4.
-- **"A distilled model is the big model compressed."** It is a different, smaller network, trained from scratch or from a small starting point. Only the teacher's outputs are used, never its weights.
+- **"A distilled model is the big model compressed."** It is a different, smaller network, trained from scratch or from a small starting point. Output distillation needs the teacher’s predictions. Some recipes also initialise the student from a subset of the teacher’s layers.
 - **"Speculative decoding trades quality for speed."** The output distribution is the large model's exactly. What you risk is speed: every rejected draft is wasted work, and with a poor draft model the whole thing can be slower than not bothering.
 - **"Cheaper tokens mean smaller bills."** Cheaper tokens get spent: on longer contexts, more reasoning and more agents.
 
@@ -445,7 +445,7 @@ draft-then-verify output: [0.497, 0.251, 0.151, 0.071, 0.03] drafts accepted: 74
 
 - **Local inference:** llama.cpp and its GGUF files, Ollama, MLX, with 4-bit as the usual default.
 - **Data centres:** 8-bit and 4-bit floating-point formats supported in hardware; quantized KV caches.
-- **Every vendor's small tier** is a distilled model.
+- **Translation systems** can train a smaller student on a teacher’s translations ([sequence-level distillation](/ai/distillation/training-a-student/)).
 - **Provider serving stacks** use speculative decoding, batching and prefix caches.
 
 <div class="callout callout-dated" markdown="1">
@@ -467,7 +467,7 @@ One paper for each of the three ideas, and a survey for everything this page nam
 ## Limits
 
 - **Below about 4 bits**, the loss shows first on hard reasoning and rare knowledge, which average benchmark scores under-report. Measure on your own task ([Evaluating LLMs](/ai/llms/evaluating-llms/)).
-- **A distilled student inherits the teacher's mistakes** and can do no better than it on what it was taught.
+- **A distilled student can inherit mistakes.** Measure both models against independent labels and include a student trained on labels alone.
 - **Speculative decoding helps only when the draft model is often right.** On hard, surprising text the large model ends up doing nearly every token itself, plus the cost of the drafts.
 - **Calibration data can mislead.** A model quantised on one kind of text is protected for that kind.
 - **Efficiency gains get spent.** Cheaper tokens lead to longer contexts, more reasoning and more agents.

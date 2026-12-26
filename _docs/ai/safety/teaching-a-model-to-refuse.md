@@ -8,6 +8,7 @@ prereqs:
   - /ai/llms/base-model-to-assistant/
 next:
   - /ai/safety/guardrails/
+  - /ai/abliteration/removing-a-direction/
 papers:
   - wei-2023
   - rottger-2023

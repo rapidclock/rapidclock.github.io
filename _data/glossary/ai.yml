@@ -23,6 +23,9 @@
   also: ["activation functions"]
   home: /ai/neural-networks/perceptron-to-mlp/
   definition: "The simple non-linear function applied after each layer's weighted sum. Without it, stacked layers collapse into one."
+- term: "activation patching"
+  home: /ai/abliteration/tracing-a-decision/
+  definition: "Replacing an internal value during one model run with a value saved from a different run and measuring the effect."
 - term: "activations"
   home: /ai/frontier/interpretability-and-safety/
   definition: "The vectors inside a model while it processes an input."
@@ -393,10 +396,17 @@
   also: ["conditional probabilities"]
   home: /ai/math/probability/
   definition: "The probability of one thing given that another is known to have happened."
+- term: "cone"
+  home: /ai/abliteration/several-directions/
+  auto: false
+  definition: "Here, the combinations of a set of vectors using only nonnegative coefficients."
 - term: "confidence interval"
   also: ["confidence intervals"]
   home: /ai/math/spread-and-estimates/
   definition: "The range a measured score could plausibly have landed in with a different sample of test questions."
+- term: "confounder"
+  home: /ai/abliteration/editing-weights/
+  definition: "Another factor that varies between groups and could account for the difference being studied."
 - term: "confusion matrix"
   also: ["confusion matrixs"]
   home: /ai/ml/evaluating-models/
@@ -519,6 +529,9 @@
   also: ["decision boundaries"]
   home: /ai/ml/logistic-regression/
   definition: "The line or surface where a classifier's answer changes from one class to the other."
+- term: "decision margin"
+  home: /ai/abliteration/tracing-a-decision/
+  definition: "Here, a signed distance in score units from the threshold used to make a decision."
 - term: "decoder"
   also: ["decoders"]
   home: /ai/neural-networks/sequence-to-sequence/
@@ -730,6 +743,9 @@
   home: /ai/ml/evaluating-models/
   auto: false
   definition: "A single score combining precision and recall; it is high only when both are."
+- term: "feature distillation"
+  home: /ai/distillation/learning-from-hidden-states/
+  definition: "Training a student using intermediate representations produced by a teacher."
 - term: "feature importance"
   also: ["feature importances"]
   home: /ai/ml/trees-and-forests/
@@ -788,9 +804,15 @@
   also: ["forward checkings"]
   home: /ai/search/constraint-satisfaction/
   definition: "After each choice, removing the now-impossible values from the variables not yet assigned."
+- term: "forward KL"
+  home: /ai/distillation/learning-from-mistakes/
+  definition: "In distillation, the KL divergence from teacher to student, averaging the log probability ratio under the teacher."
 - term: "Fourier transform"
   home: /ai/multimodal/speech-and-sound/
   definition: "Writing a piece of a signal as a sum of pure tones, which shows how strong each frequency is."
+- term: "fractional recovery"
+  home: /ai/abliteration/tracing-a-decision/
+  definition: "The change towards a reference score divided by the original gap to that reference. Undefined if the gap is zero."
 - term: "Fréchet distance"
   home: /ai/images/evaluating-image-models/
   definition: "The distance between two clouds of vectors, computed from their means and spreads. FID applies it to pictures."
@@ -823,6 +845,9 @@
   also: ["copula"]
   home: /ai/monte-carlo/sampling-from-distributions/
   definition: "A way to make quantities with any distributions move together: draw correlated normal values, then transform each one to the distribution wanted."
+- term: "Gaussian kernel"
+  home: /ai/distillation/training-a-student/
+  definition: "A similarity score that falls exponentially with squared distance. Nearby examples receive more weight."
 - term: "GELU"
   home: /ai/neural-networks/choosing-layers/
   definition: "A smooth version of ReLU, used in many transformers."
@@ -879,6 +904,9 @@
   also: ["gradient penalties"]
   home: /ai/neural-networks/gans/
   definition: "A term added to a discriminator's loss that stops its judgement changing too sharply between nearby samples."
+- term: "Gram matrix"
+  home: /ai/distillation/learning-from-hidden-states/
+  definition: "A square table of all pairwise dot products of a set of vectors."
 - term: "greedy decoding"
   also: ["greedy decodings"]
   home: /ai/neural-networks/sequence-to-sequence/
@@ -913,6 +941,10 @@
   also: ["HMC"]
   home: /ai/monte-carlo/hamiltonian-monte-carlo/
   definition: "A sampler that treats the unknowns as a ball rolling on a landscape, using gradients to make long moves that are almost always accepted."
+- term: "hard target"
+  also: ["hard targets"]
+  home: /ai/distillation/soft-targets/
+  definition: "A training target specifying one correct class."
 - term: "hash"
   also: ["hashs"]
   home: /ai/llms/training-data/
@@ -1063,6 +1095,10 @@
 - term: "KL divergence"
   home: /ai/math/entropy-and-cross-entropy/
   definition: "The extra surprise you pay for using your model's probabilities in place of the true ones: cross-entropy minus entropy."
+- term: "knowledge distillation"
+  also: ["distillation"]
+  home: /ai/distillation/soft-targets/
+  definition: "Training a student model to imitate predictions or answers from a teacher model."
 - term: "KV cache"
   home: /ai/frontier/modern-transformer-stack/
   definition: "The stored keys and values of earlier tokens, kept so that generating each new token does not recompute them."
@@ -1288,6 +1324,10 @@
   also: ["mode collapses"]
   home: /ai/neural-networks/gans/
   definition: "A generator producing only a few of the kinds of thing in its training data."
+- term: "model abliteration"
+  also: ["abliteration"]
+  home: /ai/abliteration/removing-a-direction/
+  definition: "An informal name for weakening a behaviour by removing a direction associated with it inside a model. It often refers to an edit affecting refusals."
 - term: "Model Context Protocol"
   home: /ai/llms/tools-and-agents/
   definition: "An open standard for describing tools and data sources to a model, so one integration works with many applications."
@@ -1381,6 +1421,9 @@
 - term: "on-policy"
   home: /ai/monte-carlo/reinforcement-learning/
   definition: "Said of learning about the same policy that is generating the episodes."
+- term: "on-policy distillation"
+  home: /ai/distillation/learning-from-mistakes/
+  definition: "Training with teacher feedback on prefixes generated by the current student."
 - term: "one-hot encoding"
   also: ["one-hot", "one-hot vector", "one-hot encodings"]
   home: /ai/ml/preparing-data/
@@ -1393,10 +1436,16 @@
 - term: "orthogonal"
   home: /ai/math/vectors/
   definition: "At right angles: the dot product is 0, so neither vector says anything about the other."
+- term: "orthonormal basis"
+  home: /ai/abliteration/several-directions/
+  definition: "Unit vectors at right angles to each other that together span the space being described."
 - term: "out-of-bag"
   also: ["out-of-bags"]
   home: /ai/ml/trees-and-forests/
   definition: "Said of the rows a tree did not see in its bootstrap sample, which can be used to test that tree for free."
+- term: "outer product"
+  home: /ai/abliteration/editing-weights/
+  definition: "The table made from two vectors by multiplying every entry of the first by every entry of the second."
 - term: "output gate"
   also: ["output gates"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -1562,6 +1611,10 @@
   also: ["precision-recall curves"]
   home: /ai/ml/evaluating-models/
   definition: "A plot of precision against recall as the decision threshold moves. Preferred to the ROC curve when positives are rare."
+- term: "prefix"
+  home: /ai/distillation/learning-from-mistakes/
+  auto: false
+  definition: "The tokens that precede the next prediction."
 - term: "pretrain"
   also: ["pre-training", "pretraining", "pretrains"]
   home: /ai/llms/gpt-1-2-3/
@@ -1597,6 +1650,9 @@
   home: /ai/math/vectors/
   auto: false
   definition: "The part of one vector that lies along the direction of another, like a shadow."
+- term: "projection head"
+  home: /ai/distillation/learning-from-hidden-states/
+  definition: "A learned map that converts a representation to the space in which an objective is measured."
 - term: "prompt injection"
   also: ["prompt injections"]
   home: /ai/llms/tools-and-agents/
@@ -1655,6 +1711,12 @@
   home: /ai/math/rank-and-svd/
   auto: false
   definition: "The number of independent patterns a matrix is built from. Low rank means a simple change."
+- term: "rank-one edit"
+  home: /ai/abliteration/editing-weights/
+  definition: "A nonzero change to a weight matrix in which every changed row is a multiple of the same vector."
+- term: "reasoning distillation"
+  home: /ai/distillation/checking-the-working/
+  definition: "Teaching a student from a teacher’s worked solutions or intermediate reasoning steps."
 - term: "recall"
   also: ["recalls"]
   home: /ai/ml/evaluating-models/
@@ -1829,6 +1891,9 @@
   also: ["self-consistencies"]
   home: /ai/frontier/reasoning-models/
   definition: "Sampling several answers to one question and taking the most common."
+- term: "self-distillation"
+  home: /ai/distillation/learning-from-mistakes/
+  definition: "Using the model itself, often with a different view or extra context, to supply training targets."
 - term: "self-normalised importance sampling"
   home: /ai/monte-carlo/importance-sampling/
   definition: "Importance sampling in which the weighted sum is divided by the sum of the weights, so that the target need only be known up to a constant."
@@ -1846,6 +1911,9 @@
   also: ["seq2seq", "sequence to sequences"]
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "Turning one sequence into another, such as a sentence into its translation, with an encoder and a decoder."
+- term: "sequence-level distillation"
+  home: /ai/distillation/training-a-student/
+  definition: "Training a student on complete sequences generated by a teacher, such as translations or answers."
 - term: "sequential Monte Carlo"
   also: ["SMC"]
   home: /ai/monte-carlo/particle-filters/
@@ -1909,10 +1977,18 @@
   also: ["soft margins"]
   home: /ai/ml/support-vector-machines/
   definition: "Allowing a few points inside or beyond the margin, for a penalty, so that one awkward point does not dictate the boundary."
+- term: "soft target"
+  also: ["soft targets"]
+  home: /ai/distillation/soft-targets/
+  definition: "A distribution over possible answers used as a training target."
 - term: "softmax"
   also: ["softmaxs"]
   home: /ai/math/softmax-and-likelihood/
   definition: "A function that turns a list of scores into probabilities: exponentiate each score, then divide by the total so they sum to 1."
+- term: "span"
+  home: /ai/abliteration/several-directions/
+  auto: false
+  definition: "All linear combinations of a set of vectors."
 - term: "sparse autoencoder"
   also: ["sparse autoencoders"]
   home: /ai/frontier/interpretability-and-safety/
@@ -1980,6 +2056,10 @@
   home: /ai/monte-carlo/project-option-pricing/
   auto: false
   definition: "The fixed price at which an option lets its holder buy or sell."
+- term: "student"
+  home: /ai/distillation/soft-targets/
+  auto: false
+  definition: "A model trained to imitate another model, often to reduce the cost of running it."
 - term: "sub-agents"
   home: /ai/llms/tools-and-agents/
   definition: "Separate agent runs that a main agent starts for parts of a task, each with its own context."
@@ -2042,10 +2122,18 @@
   home: /ai/monte-carlo/importance-sampling/
   auto: false
   definition: "The distribution you want samples from, or averages over."
+- term: "teacher"
+  home: /ai/distillation/soft-targets/
+  auto: false
+  definition: "The model whose predictions supply examples or targets for another model."
 - term: "teacher forcing"
   also: ["teacher forcings"]
   home: /ai/neural-networks/sequence-to-sequence/
   definition: "Training a decoder by feeding it the correct previous item at each step, whatever it predicted itself."
+- term: "temperature"
+  home: /ai/distillation/soft-targets/
+  auto: false
+  definition: "A positive number by which scores are divided before softmax. Higher values bring probabilities closer together."
 - term: "temporal-difference learning"
   also: ["TD learning"]
   home: /ai/monte-carlo/reinforcement-learning/

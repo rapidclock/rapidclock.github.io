@@ -74,7 +74,7 @@ A direction that only *correlates* with French might be a coincidence. The test 
 steer: reading +0.05 before, +1.05 after adding the direction
 ```
 
-In real models this works, sometimes spectacularly. Researchers found a direction in Claude 3 Sonnet that was active for the Golden Gate Bridge, turned it up to ten times its normal maximum, and the model began to say that it *was* the bridge. Others found a single direction whose removal stops a model refusing requests. Changing behaviour by editing activations is called **steering**.
+In real models this works, sometimes spectacularly. Researchers found a direction in Claude 3 Sonnet that was active for the Golden Gate Bridge, turned it up to ten times its normal maximum, and the model began to say that it *was* the bridge. Others found a direction in each of several chat models whose removal reduced refusals. Work through that experiment and its limits in [Model Abliteration](/ai/abliteration/). Changing behaviour by editing activations is called **steering**.
 
 ### Step 5: How a probe fools you
 
