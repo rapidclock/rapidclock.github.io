@@ -52,7 +52,7 @@ Python's `struct` format `<4sff78b` encodes those fields in that order. The lead
 
 ## Compare pruning on the same model
 
-**Pruning** sets some weights to zero. Start with those of smallest absolute value. A rarely used weight can be critical to a particular word, so this is a hypothesis to test. Implement `pack`. Work with a fresh difference vector so each setting starts from the same trained model.
+**Weight pruning** sets some weights to zero. Start with those of smallest absolute value. A rarely used weight can be critical to a particular word, so this is a hypothesis to test. Implement `pack`. Work with a fresh difference vector so each setting starts from the same trained model.
 
 <details class="check" markdown="1">
 <summary>Check what is rounded and when</summary>

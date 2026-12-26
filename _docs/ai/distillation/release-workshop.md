@@ -3,7 +3,7 @@ title: "Release Workshop: A Smaller Ticket Router"
 description: "Train two sizes of the capstone transformer, intervene inside a block, distil next-token predictions and decide what to ship. Catch a release that passes the headline metric."
 kind: list
 level: Advanced
-time: 85 min
+time: 100 min
 lab: llm
 requires:
   python: [torch]
@@ -342,6 +342,55 @@ If the gap persists on the same tickets, try adding checked continuations for bo
 
 </details>
 
+## Station 6: Take over a live request
+
+Return to the structured tickets from Station 1. A device already runs the student trained with half teacher weight. The team installs the label-only student between the fourth token and the decision request. Both students have the same architecture and vocabulary. The device keeps the old [keys and values](/ai/abliteration/stale-activations/) to save time. A clean restart passes validation. Some customers who were already connected report unnecessary holds.
+
+Before opening the solution, write a regression test in a new file beside `router.py`. Use validation customers only. Keep the same inputs, seed 2 and decision model in every comparison.
+
+1. Compute the replacement's scores from scratch for all five tokens. Keep the final position as your reference.
+2. Give the replacement the first four tokens and an empty cache. Feed it the last token with that cache. Check every vocabulary score against the reference. What else could explain a failure here besides a version mismatch?
+3. Repeat with the old student processing the first four tokens. Create an empty cache again. The last call appended a fifth position to the previous one.
+4. Report the largest absolute score difference, how many winners changed and the three error counts. Which requests must the service replay when the version changes? Write the rollback rule too.
+
+<details class="check" markdown="1">
+<summary>Run the handover test and diagnose the difference</summary>
+
+Save as `handover.py` and run `.venv/bin/python handover.py` in the environment from Station 1.
+
+```python
+import torch
+from router import fit, score, tickets
+
+if __name__ == "__main__":
+    torch.set_num_threads(1)
+    x, y = tickets(10, 18)
+    valid, truth = tickets(20, 24)
+    legacy = torch.where(x[:, 1] == 1, 9, y)
+    teacher = fit(32, x, legacy, 2)
+    old = fit(16, x, y, 2, teacher(x)[:, -1].detach(), 0.5)
+    new = fit(16, x, y, 2)
+    with torch.no_grad():
+        reference = new(valid)[:, -1]
+        for name, writer in [("new", new), ("old", old)]:
+            state = [{}, {}]
+            writer(valid[:, :-1], cache=state)
+            step = new(valid[:, -1:], cache=state)[:, 0]
+            gap = (step - reference).abs().max().item()
+            flips = int((step.argmax(1) != reference.argmax(1)).sum())
+            print(name, round(gap, 4), flips, score(step, truth))
+            if writer is new:
+                torch.testing.assert_close(step, reference, rtol=1e-4, atol=1e-5)
+```
+
+The first row should have zero changes and scores close to the reference. If that control fails, check the prefix length, position offset, last-token slice and whether any state has already been extended. Until this works, a failing second row tells you little.
+
+In one CPU run the second row was `old 8.0562 16 [16, 0, 0]`. All 16 public tickets were held. Only the writer of the cached prefix changed between rows. The old keys and values fit the tensors exactly, yet the new weights learned to interpret a different representation. Even if your winners agree, compare the scores before relying on a [confidence threshold](/ai/distillation/review-threshold/).
+
+Finish an in-flight request with its original version if that version is still approved. Otherwise replay its permitted input locally from scratch under the replacement. If replay is impossible, hold for local review. Separate cached state by request and by the exact model, tokenizer and edit version. Apply the same rule on rollback. Add the cost of replay to the [burst test](/ai/distillation/service-economics/) before promising the previous latency.
+
+</details>
+
 ## In code
 
 The downloadable [router.py](/assets/labs/llm/router.py) is generated from this program. The repository runs it with the same [model.py](/assets/labs/llm/model.py) you used.
@@ -471,4 +520,6 @@ if __name__ == "__main__":
 
 - If you could read a direction but could not predict what else would change, repeat the [weight audit](/ai/abliteration/editing-weights/) with the weaker privacy signal.
 - If the two losses were interchangeable in your explanation, derive the [first update](/ai/distillation/soft-targets/) again and check it by nudging.
+- If your test improved only on the teacher’s openings, repeat the [prefix comparison](/ai/distillation/refreshing-prefixes/) with both systems generating their own replies.
+- If restarting the device was your only fix, use the [two-block cache audit](/ai/abliteration/stale-activations/) to locate the first incompatible state and write a test for switching back.
 - If the code worked but the release decision was hard, revisit [evaluating models](/ai/ml/evaluating-models/) and [testing a language model](/ai/capstone/testing/). A passing program and a defensible release are separate milestones.
