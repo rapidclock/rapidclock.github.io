@@ -31,9 +31,11 @@ The client supplies the following contract for this exercise. Freeze it in your 
 | Teacher | One archived ten-score response per selected recording, 300 responses total. No new teacher queries for your candidate. |
 | Storage | At most 6,000 bytes of deployed model and fitted preprocessing numbers together |
 | Accuracy | At least 250 clean and 225 noisy correct out of 300 in each condition |
-| Regression | No speaker loses more than two clean successes relative to the original distilled student |
+| Regression | For each speaker the clean correct count may fall by at most two relative to the original distilled student |
 | Latency | At most 10 ms at the 95th percentile for local single-recording processing, waveform in memory to decision |
 | Privacy | No recordings, embeddings or token-level traces sent off the device during inference |
+
+Test the speaker rule before training. Suppose the original student gets 44 of one speaker’s 50 recordings right. A candidate fixes three mistakes and breaks five correct decisions. It now gets 42 right, exactly on the allowed boundary. A count of 41 would fail even if another speaker gained ten. Report the three fixes and five regressions separately. The net count alone hides how many recordings changed.
 
 The teacher and the feature normalisation statistics are supplied infrastructure. The starter reconstructs them from the larger training pool so the experiment can be replayed. Teacher evaluation on the client’s development and final recordings is a separate benchmark run by the evaluator. Only its aggregate metrics may be used in the comparison. Once you have saved the 300 selected rows, their labels, teacher responses and normalisation statistics, separate provisioning from student training. Guard your candidate code against reading other labels. Rerunning an archive must not produce a different 300-row sample.
 
@@ -87,16 +89,17 @@ Use at least one intervention at the input and one inside the student. For each 
 <details class="check" markdown="1">
 <summary>Open only after recording an independent diagnostic</summary>
 
-In a copy of the starter, insert this diagnostic in `evaluate` just after the reporting loop, at the same indentation as the loop. Check `label == "student"` first. The original distilled student is the last model in this archive. Run only on development data. The grouped features have shape (300, 16, 6).
+In a copy of the starter, insert this diagnostic inside the loop in `evaluate`, immediately after the call to `report`. The guard restricts it to the original distilled student on development data, even if you change the order of the models. The grouped features have shape (300, 16, 6).
 
 ```python
-    for bands in ([3], [4], [3, 4], [10, 11]):
-        patch = b.view(-1, 16, 6).clone()
-        patch[:, bands] = a.view(-1, 16, 6)[:, bands]
-        recovered = model(patch.flatten(1)).argmax(1)
-        patch[:, bands] = 0
-        blanked = model(patch.flatten(1)).argmax(1)
-        print(bands, int((recovered == truth).sum()), int((blanked == truth).sum()))
+        if label == "student" and not final:
+            for bands in ([3], [4], [3, 4], [10, 11]):
+                patch = b.view(-1, 16, 6).clone()
+                patch[:, bands] = a.view(-1, 16, 6)[:, bands]
+                recovered = model(patch.flatten(1)).argmax(1)
+                patch[:, bands] = 0
+                blanked = model(patch.flatten(1)).argmax(1)
+                print(bands, int((recovered == truth).sum()), int((blanked == truth).sum()))
 ```
 
 Replacing bands three and four with their clean counterparts recovered 257 correct answers in our run. Replacing bands ten and eleven recovered 64. Setting bands three and four to zero in the **standardised** representation gave 230. Why might a tone falling at the end of band three also affect band four? Inspect the tapered frequency window in the [signal lab](/ai/distillation/spoken-digits/).
@@ -116,6 +119,10 @@ For every attempt record the seed, code revision, data identifiers, target sourc
 ## Investigation 3. Make a decision another person can rerun
 
 Freeze the candidate before running `python field_trial.py fsdd/recordings --final` on your extended driver. The supplied driver scores only the baselines until you add your candidate. Load your saved candidate separately inside `evaluate` and invoke `report` on it. Run training in a separate program before this step. Keep a common reporting function. Fit nothing on this run. Record paired losses per speaker, then rerun the chosen artifact through the real input path for latency. The starter precomputes features, so timing the classifier alone cannot establish the client latency gate.
+
+Keep two comparisons separate. The starter’s `fixed` and `broke` describe what adding noise does to **one model**. The regression gate compares **two models on the same clean recordings**. Save the original student’s clean predictions before scoring the candidate. Pair by recording ID in the evaluator, outside the model. For each speaker verify that original correct plus fixes minus regressions equals candidate correct. Shuffling the file order must leave the result unchanged after joining by ID.
+
+For a waveform repair, branch inside `load` after constructing each raw signal and its noisy copy, before `features`. Keep the untouched pair for the baselines. Run the same candidate function separately on each signal without giving it the condition, filename or other member of the pair. Include any extra fitted preprocessing values in the payload printed by `report`. The starter counts only the model state and the original means and scales.
 
 Estimate how often you can afford review. Determine whether paying back training within six months is possible. Rehearse [rollback](/ai/distillation/canary-release/) with an intentionally failed version. State who can stop the deployment, what they see and which version takes over.
 

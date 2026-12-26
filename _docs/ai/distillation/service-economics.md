@@ -86,7 +86,7 @@ We use decimal prices and round the monthly bill to cents **before** checking wh
 
 At 12% fallback the monthly saving falls to 10. Recovery takes 60 months. At 18%, the new variable cost already exceeds the old cost. No increase in volume can fix that under the given prices.
 
-At 7% fallback and 25,000 scans per month the variable saving is 40. Maintenance still costs 50. Even with a positive saving per scan, the service loses 10 per month. More than 31,250 monthly scans are needed for a positive operating saving at this fallback rate.
+At 7% fallback and 25,000 scans per month the variable saving is 40. Maintenance still costs 50. Even with a positive saving per scan, the service loses 10 per month. At 31,250 monthly scans the saving exactly covers maintenance. Try 31,253 and 31,254 in the program. The first surplus is 0.0048, which rounds to zero. The next is 0.0064, the first surplus that rounds to a cent.
 
 </details>
 

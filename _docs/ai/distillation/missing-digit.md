@@ -25,7 +25,7 @@ Write a prediction for each of three students. All have ten output scores and se
 
 - Labels only. Class three is always a wrong answer during training.
 - Soft targets only. An awkward two or five may still get a little probability on three. Could that tell the student which pen strokes matter?
-- Shuffled soft targets. Give each training image another image's probability for three. Preserve the ratios among the other nine probabilities.
+- Shuffled soft targets. Randomly permute the probabilities for three across the training images. A few rows can keep their original value by chance. Preserve the ratios among the other nine probabilities.
 
 Predict both performance before adjusting scores and performance after. A perfect score after studying labelled threes for calibration would be a very different claim from recognising them without any labelled examples.
 
@@ -62,11 +62,14 @@ They had total mass 0.9. Now they must share 0.6. Multiply by 0.6/0.9 to get (0.
 
 ```python
     q = (teacher(x[ids]) / 4).softmax(1)
+    if (q[:, 3] >= 1).any():
+        raise ValueError("No remaining probability to redistribute")
     shuffled = q.clone()
     mass = q[torch.randperm(len(q), generator=torch.Generator().manual_seed(8)), 3]
     shuffled *= ((1 - mass) / (1 - q[:, 3]))[:, None]
     shuffled[:, 3] = mass
     torch.testing.assert_close(shuffled.sum(1), torch.ones(len(ids)))
+    torch.testing.assert_close(shuffled[:, 3].sort().values, q[:, 3].sort().values)
 ```
 
 Check that sorting the old and new three columns gives the same sequence. The shuffle preserves the frequency of large probabilities while breaking their assignment to specific images. It leaves other information in the remaining scores. It cannot remove every trace of what a three looks like. The calculation assumes the original probability stays below one. A saturated row needs explicit handling before division.
@@ -89,7 +92,7 @@ Before proceeding, recover the chosen offset for each model by taking the smalle
 
 ## Open the test once
 
-Record the checkpoint recipe, selection rule, data digests and predictions before revealing the result. Run `python missing_three.py --fetch --final` to fetch the two smaller test files as well. The complete procedure retrains deterministically in the reference CPU environment. Different kernels and PyTorch versions can move the counts. Compare validation results before interpreting the test.
+Record the checkpoint recipe, selection rule, data digests and predictions before revealing the result. Run `python missing_three.py --fetch --final` to fetch the two smaller test files as well. The program finishes training and choosing offsets for **all three** students before opening the test files once. The complete procedure retrains deterministically in the reference CPU environment. Different kernels and PyTorch versions can move the counts. Compare validation results before interpreting the test.
 
 <details class="check" markdown="1">
 <summary>Compare the test ledger and compute the cost to other digits</summary>
@@ -202,19 +205,25 @@ def study(x, y, epochs, final):
     ids = learn[y[learn] != 3]
     assert not (y[ids] == 3).any()
     q = (teacher(x[ids]) / 4).softmax(1)
+    if (q[:, 3] >= 1).any():
+        raise ValueError("No remaining probability to redistribute")
     shuffled = q.clone()
     mass = q[torch.randperm(len(q), generator=torch.Generator().manual_seed(8)), 3]
     shuffled *= ((1 - mass) / (1 - q[:, 3]))[:, None]
     shuffled[:, 3] = mass
     torch.testing.assert_close(shuffled.sum(1), torch.ones(len(ids)))
+    torch.testing.assert_close(shuffled[:, 3].sort().values, q[:, 3].sort().values)
     print("transfer rows", len(ids), "teacher", errors(teacher(x[val]), y[val], 0))
+    selected = []
     for name, target in [("labels", None), ("soft", q), ("shuffled", shuffled)]:
         student = train(x[ids], y[ids], 64, epochs, target)
         z = student(x[val])
         _, offset = min((errors(z, y[val], k / 2)[0], k / 2) for k in range(21))
         print(name, errors(z, y[val], 0), offset, errors(z, y[val], offset))
-        if final:
-            test, key = data("t10k")
+        selected.append((name, student, offset))
+    if final:
+        test, key = data("t10k")
+        for name, student, offset in selected:
             out = student(test)
             print("test", name, errors(out, key, 0), errors(out, key, offset))
 
