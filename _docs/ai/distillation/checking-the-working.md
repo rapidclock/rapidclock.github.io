@@ -211,7 +211,7 @@ If you cannot check a step, label it unverified. A fluent explanation alone is w
 
 ## The research connection
 
-The R1 paper describes generating and selecting examples for training smaller models. Look for the part on distillation into smaller dense models and separate that training from reinforcement learning of the teacher. Our small experiment isolates one dataset failure. The [capstone on written working](/ai/capstone/thinking/) takes you back to neural sequence training.
+The R1 paper describes generating and selecting examples for training smaller models. In the linked revision, find the reasons for discarding answers in Appendix B.3.3. Pick one filter and describe a correct answer it might reject. Then check Appendix F. Which part of the teacher’s training did the smaller students skip? Our small experiment isolates one dataset failure. The [capstone on written working](/ai/capstone/thinking/) takes you back to neural sequence training.
 
 {% include paper.html id="guo-2025" %}
 

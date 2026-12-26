@@ -126,6 +126,19 @@ Both candidates get nine of twelve overall. The student breaks ships in the regu
 
 </details>
 
+## Follow a second file through the same gate
+
+Keep the first file intact. If you ran the [pretrained archive project](/ai/distillation/transfer-pipeline/), copy `study-v1/checked.bin` into your isolated folder and run `python -I -S serve_suffix.py checked.bin`. Compare the two transcripts one word at a time. Does a better overall score change the decision?
+
+<details class="check" markdown="1">
+<summary>Trace the changed decision to a word</summary>
+
+The checked student gets “foot” right. It keeps both fixes on “children” and “feet”. Its difficult-group count rises from four to five, and it now beats the rule by one case overall. It still breaks “ships”. The gate protects every regular word, so this version also stays in shadow.
+
+These files came from different training runs. To isolate filtering, compare `raw.bin` and `checked.bin` from the same archive and inspect the rejected examples. Keep the filenames with the transcripts. Equal file lengths tell you nothing about which student answered.
+
+</details>
+
 ## Practise rollback
 
 1. Keep the working rule active. Load the candidate separately. Test version, known words and the review path before swapping a reference to it.

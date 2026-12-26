@@ -94,7 +94,7 @@ This is a fitted model with one free row per prefix. A neural network trained on
 
 Append the main block from “In code” and run `python different_tokens.py`. Expect first-word probabilities 0.6 and 0.4. The billing row prints 0.667 and 0.333 when rounded. The final assertion multiplies unrounded probabilities along every complete student path.
 
-**Break it on purpose.** Omit the stop token when accumulating counts. At the billing prefix the only remaining continuation is now. The student can no longer finish with the short reply. The replay test fails at a missing transition. Matching only first words would have passed.
+**Break it on purpose.** In `transfer` only, change `enumerate(tokens)` to `enumerate(tokens[:-1])`. Keep the stop token in the token list for the decoding check. At the billing prefix the only remaining continuation is now. The student can no longer finish with the short reply. The first replay fails with `KeyError: '<stop>'` because the billing row never counted a stop. Matching only first words would have passed.
 
 ## Handle an incomplete teacher
 

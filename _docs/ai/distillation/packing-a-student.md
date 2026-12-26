@@ -103,7 +103,7 @@ Read `measure`. Ten warm-up passes precede 200 timed passes. Each pass scores th
 
 ## Hand off an artefact
 
-Run `python pack_student.py --local --save` once. The program writes only the unpruned version to `endings.bin` and refuses to overwrite an existing file. Without the checkpoint, `python pack_student.py --save` creates the rehearsal version. Label which one you used. Transfer only the file and [the standard-library reader](/ai/distillation/shadow-replay/) to the next experiment.
+Run `python pack_student.py --local --save` once. The program writes only the unpruned version to `endings.bin` and refuses to overwrite an existing file. Without the checkpoint, `python pack_student.py --save` creates the rehearsal version. Label which one you used. Keep the training scripts for the [archive project](/ai/distillation/transfer-pipeline/). Set aside a separate copy of this file and the standard-library reader for [shadow replay](/ai/distillation/shadow-replay/).
 
 Before continuing, design an alternative encoding for 39 surviving weights. One byte for each index plus one for each value costs 78 bytes before the header. A ten-byte bitmap plus 39 values costs 49, but needs a way to locate a particular letter. Which would you choose if the customer later lowered the limit to 64 bytes? Include lookup time and the version header in your answer.
 

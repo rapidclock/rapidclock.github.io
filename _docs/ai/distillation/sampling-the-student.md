@@ -120,7 +120,9 @@ Drawing with replacement lets many tickets share a prefix. For this toy table it
 
 ### Build 3: Gather and learn
 
-Write the update yourself. Every request needs the first row. For the second row use the prefix IDs plus one. Average the two positions separately and add their losses. At the end report visits, billing probability after Found and the overall probability of billing through either route.
+Continue inside `train` from Build 2. Align `rows` with `with torch.no_grad():` so the update runs inside the loop with gradients enabled. Align the final `p` and `return` with `for` so the function reports only after all 40 updates. Returning inside the loop would give at most 32 visits in the entire experiment.
+
+Write the update yourself. Every request needs the first row. For the second position use the prefix IDs plus one. Average the two positions separately and add their losses. At the end report visits, billing probability after Found and the overall probability of billing through either route.
 
 <details class="check" markdown="1">
 <summary>Compare the gather and reduction</summary>
@@ -149,9 +151,11 @@ Append the main block from “In code” and run `python rollouts.py`. It checks
 | Forward | 0 | 0 | 0.018 | 0.763 |
 | Forward | 0.5 | 146 | 0.725 | 0.897–0.904 |
 | Forward | 1 | 272 | 0.852 | 0.928–0.929 |
+| Reverse | 0 | 0 | 0.018 | 0.763 |
 | Reverse | 0.5 | 145 | 0.097 | 0.774–0.779 |
 | Reverse | 1 | 268 | 0.768 | 0.906–0.914 |
 | Jensen–Shannon | 0 | 0 | 0.018 | 0.739 |
+| Jensen–Shannon | 0.5 | 179 | 0.028 | 0.736 |
 | Jensen–Shannon | 1 | 343 | 0.047 | 0.734 |
 
 Under the last loss the student still performs poorly after Found. Moving some practice away from Checked costs more than the small improvement on Found earns. The experiment holds the optimiser schedule fixed. The three objectives can need different learning rates and numbers of steps.
