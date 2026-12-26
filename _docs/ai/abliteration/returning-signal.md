@@ -88,6 +88,8 @@ Run three versions on exactly the same rows. A zero vector is a convenient bypas
 
 Run `python erase.py --local`. Start with “here”. Predict the second frame before reading the reference results.
 
+Read the printed line from left to right. After the frame and edit name, the square brackets contain the first and final gaps. Inside the parentheses, `report` counts pairs where the preference moved in the right direction, pairs where **both** verbs won correctly, then all pairs tested. Use the **middle** count for the accuracy column. The final number outside the parentheses counts changed free choices on individual sentences.
+
 | Frame | Edit | First gap | Final gap | Pairs correct out of 12 | Free choices changed out of 24 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | here | None | 1.567 | 2.989 | 12 | 0 |
@@ -96,6 +98,8 @@ Run `python erase.py --local`. Start with “here”. Predict the second frame b
 | on the road | None | 1.259 | 2.989 | 10 | 0 |
 | on the road | Random | 1.258 | 3.000 | 10 | 0 |
 | on the road | Fitted | 0.000 | 2.537 | 7 | 4 |
+
+For the fitted edit on “on the road”, `(12, 7, 12)` means all twelve preferences moved in the right direction but only seven pairs got both verbs right. A model can prefer “is” less strongly for a plural subject and still choose “is” twice.
 
 The dials use different units. Compare each column with its own unedited row. The assertion in the program is stronger than a zero mean. It checks every edited row. Despite that, the second ruler still separates the groups on average. All twelve pairs survive on the familiar frame and three net successes disappear on the other. An impressive result on one template can hide a brittle intervention.
 

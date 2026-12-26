@@ -51,6 +51,9 @@ Save [edit_requests.py](/assets/labs/llm/edit_requests.py) and install NumPy if 
 Now solve for a direction that discounts the expensive old column. For A this turns (1, 1) into (1/9, 1). Divide by its response to A, which is 10/9. The result (0.1, 0.9) gives exactly one when applied to A. Multiply each output's missing amount by this row. All update rows share this same direction. That is the [rank-one pattern](/ai/abliteration/editing-weights/) again.
 
 ```python
+import numpy as np
+
+
 def one(w: np.ndarray, k: np.ndarray, value: np.ndarray, cost: np.ndarray) -> np.ndarray:
     residual = value - w @ k
     direction = np.linalg.solve(cost, k)
@@ -100,7 +103,7 @@ The damage expression works here because the initial map is zero. To compare an 
 
 </details>
 
-Append the main block and run `python edit_requests.py`. The two single edits start from the original. Sequential starts from the weighted edit. Both joint fits start from the original. Every row is scored on the same ten old inputs.
+If building from the pieces, append everything from `if __name__ == "__main__":` onwards in the Python tab under **In code**. Run `python edit_requests.py`. The two single edits start from the original. Sequential starts from the weighted edit. Both joint fits start from the original. Every row is scored on the same ten old inputs.
 
 | Method | Error A | Error B | Old traffic damage |
 | --- | ---: | ---: | ---: |

@@ -272,7 +272,7 @@ In a sequence model each minibatch can contain thousands of different prefixes. 
 
 ## Limits
 
-This model has independent rows, a shared vocabulary and exact teacher probabilities. A transformer shares parameters and can improve a rare row without ever visiting it directly. A service that returns only text cannot supply these distributions. In the [next workshop](/ai/distillation/checking-the-working/) you will have to judge completed examples instead.
+This model has independent rows, a shared vocabulary and exact teacher probabilities. A transformer shares parameters and can improve a rare row without ever visiting it directly. In the [next workshop](/ai/distillation/token-budget/) you will split a batch of unequal replies without changing what each token contributes. Later, when a service returns only text, you will have to [judge completed examples](/ai/distillation/checking-the-working/) instead.
 
 ## Check yourself
 

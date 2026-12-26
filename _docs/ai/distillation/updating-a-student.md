@@ -35,6 +35,15 @@ Consider an old example labelled 3. On an update the model gives digit 3 a score
 The restricted check prints 3 and declares success. The scanner prints 8. Keep the restricted score as a diagnostic. Never use it as the acceptance test for a device that has to choose among all ten digits.
 
 ```python
+import copy
+import sys
+
+import torch
+from torch.nn import functional as F
+
+from digits import fit, read
+
+
 def measure(net: torch.nn.Module, x: torch.Tensor, y: torch.Tensor) -> list[int]:
     z = net(x)
     old = y < 5
@@ -90,7 +99,7 @@ The new-only term uses all ten columns. The soft term applies only to the five o
 
 ## Run the incident and locate the failure
 
-Append the main block and run the real study. Here are results from one CPU run with seed 1. Reproducing the ordering is more informative than matching a last digit across different PyTorch builds.
+If you built the functions yourself, append the main block starting at `if __name__ == "__main__":` from **In code**. Run `python update_digits.py digits.zip` beside the archive. Here are results from one CPU run with seed 1. Reproducing the ordering is more informative than matching a last digit across different PyTorch builds.
 
 | Model | Old correct / 293 | New correct / 307 | Old with only five choices / 293 |
 | --- | ---: | ---: | ---: |

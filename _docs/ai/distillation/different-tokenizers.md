@@ -42,6 +42,10 @@ The literal teacher token begins the second and third paths, probability 0.30. E
 Write a function that accepts the four paths. List only paths with positive probability. Check for end markers, decode each path and add its mass to the completed text. An ordinary dictionary assignment would overwrite one path. Try that mistake and inspect the total. With these rows in order it drops to 0.70.
 
 ```python
+from collections import Counter, defaultdict
+from math import isclose, prod
+
+
 def strings(paths: list[tuple[tuple[str, ...], float]]) -> Counter:
     mass = Counter()
     for pieces, probability in paths:

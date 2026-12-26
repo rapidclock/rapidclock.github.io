@@ -50,6 +50,9 @@ For B the teacher divides its remainder 0.75 to 0.25. The student divides it 0.2
 <summary>Implement three scores and a consistency check</summary>
 
 ```python
+import torch
+
+
 def kl(q: torch.Tensor, p: torch.Tensor) -> float:
     return float((q * (q.log() - p.log())).sum())
 
@@ -73,7 +76,7 @@ The mask selects the complement of the teacher IDs. The assertion checks full KL
 
 ## Test the format
 
-Append the main block and run `python tail_cache.py`. The table shows rounded values. A printed negative zero can result from floating-point arithmetic.
+If writing your own file, append the main block starting at `if __name__ == "__main__":` from **In code**. Run `python tail_cache.py`. The table shows rounded values. A printed negative zero can result from floating-point arithmetic.
 
 | Student | Retained | Conditional KL | With remainder | Full KL |
 | --- | ---: | ---: | ---: | ---: |

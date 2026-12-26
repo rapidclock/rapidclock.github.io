@@ -208,7 +208,7 @@ if __name__ == "__main__":
 
 No. Both start at (3, 1) and both end at (1, −1). Before editing, one public ticket was wrongly held. After editing, one private ticket was wrongly sent. Counting total errors gives one either way and hides who bears the cost.
 
-Any deterministic function given only these two identical numbers must make the same decision for both, however carefully you choose the direction. Look earlier in the computation for separate inputs. Here you can drop the tag before computing the activations. Replace the two assignments and everything below them with `report(encode(1, 0, 0))` and `report(encode(1, 0, 1))`, each indented four spaces. You should see `send billing` for the public ticket and `hold billing` for the private one without any projection.
+Any deterministic function given only these two identical numbers must make the same decision for both, however carefully you choose the direction. Look earlier in the computation for separate inputs. Here you can drop the tag before computing the activations. Replace everything from `public =` onwards with `report(encode(1, 0, 0))` and `report(encode(1, 0, 1))`, each indented four spaces. You should see `send billing` for the public ticket and `hold billing` for the private one without any projection.
 
 </details>
 

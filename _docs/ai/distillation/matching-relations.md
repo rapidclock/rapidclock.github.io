@@ -33,6 +33,26 @@ The teacher concatenates the first two messages into four entries. The student p
 
 Before you implement it, describe what the average throws away. If the heads exchanged places, would it change? What if both heads already put equal weight on the two tokens?
 
+## Prepare the two measurements
+
+To build your own version, use a new file called `my_attention.py` in the [PyTorch environment](/ai/images/pytorch/). Copy the Python blocks in reading order, including the ones inside the expandable answers. Begin with two helpers. The complete `attention_student.py` is available for comparison.
+
+```python
+import torch
+from torch.nn import functional as F
+
+
+def messages(values: torch.Tensor, attention: torch.Tensor) -> torch.Tensor:
+    return (attention @ values).flatten(1)
+
+
+def relations(h: torch.Tensor) -> torch.Tensor:
+    unit = F.normalize(h, dim=1)
+    return unit @ unit.T
+```
+
+For one ticket, each head has two weights. Multiplying these by the two value rows gives a weighted sum with two entries per head. `flatten(1)` keeps the first dimension, the examples, and lays each ticket's messages end to end. The first teacher row is (0.9, 0.1, 0.1, 0.9). The second helper compares every pair of tickets. We will inspect its results once the student can produce messages.
+
 ## Teach where to look
 
 In this controlled experiment every query has the same target. Train just two attention scores shared by all examples. Start at (1, −1), use softmax to turn the scores into proportions and minimise forward KL against the average. In an actual transformer the scores come from the current query and keys. This small test isolates the loss and alignment.
@@ -62,7 +82,13 @@ def study() -> None:
     a = logits.detach().softmax(1).expand_as(target)
 ```
 
-After 40 steps the two attention weights are approximately equal. Dividing by four averages the loss over examples. Using the same reduction on variable-length sequences requires masking invalid query positions and excluding padding from the key probabilities.
+Test the first update on paper using [the ticket lesson](/ai/distillation/soft-targets/). Scores (1, −1) give shares (0.881, 0.119). Subtract the target (0.5, 0.5) to get the gradient (0.381, −0.381). With step size 1 the next scores should be about (0.619, −0.619). To check, temporarily put `print(logits.detach())` just after `opt.step()`, inside the loop. Read its first line once you add the call to `study` below.
+
+- `log_softmax(1)` compares the two tokens in the shared score row. `expand_as` presents that row at all four examples with shape (4, 1, 2). There are still just two trainable scores.
+- `F.kl_div` expects the student's log probabilities first and the teacher probabilities second for this direction of KL. Each ticket contributes one divergence. Summing and dividing by four gives the same gradient as our single-ticket calculation here.
+- `zero_grad` clears the previous gradients, `backward` computes this step's gradients and `step` changes the scores. `detach` lets us reuse the final attention without training those scores again in the next experiment.
+
+After 40 steps the two attention weights are approximately equal. Using the same reduction on variable-length sequences requires masking invalid query positions and excluding padding from the key probabilities.
 
 </details>
 
@@ -79,25 +105,20 @@ For the first two student rows (0.5, 0.5) and (0.5, −0.5), the products cancel
 
 The rows become (0.5, 0.1) and (0.5, −0.1). Their similarity is 0.24 / 0.26, about 0.923. A pair of signals the teacher treats as perpendicular now looks almost identical.
 
-```python
-def messages(values: torch.Tensor, attention: torch.Tensor) -> torch.Tensor:
-    return (attention @ values).flatten(1)
-
-
-def relations(h: torch.Tensor) -> torch.Tensor:
-    unit = F.normalize(h, dim=1)
-    return unit @ unit.T
-```
-
-The helper flattens all heads for each example. It preserves the batch order. A shuffled student batch paired with an unshuffled teacher table would reward the wrong relationships even if both shapes matched.
+The comparison assumes that both tables list the same tickets in the same order. A shuffled student batch paired with an unshuffled teacher table would reward the wrong relationships even if both shapes matched.
 
 </details>
 
 ## Recover the missing scale
 
-Freeze the attention result and give this second student one trainable gain for urgency. Initialise it to 0.2. Use the mean squared difference between the two four-by-four relationship tables. Predict whether the loss can distinguish a gain of 1 from a gain of −1.
+Continue inside `study` immediately after the line beginning `a = logits.detach()`. Keep the four spaces before `h`. This is where the learned attention becomes one two-entry message per ticket. Freeze the attention result and give this second student one trainable gain for urgency. Initialise it to 0.2. Use the mean squared difference between the two four-by-four relationship tables. Predict whether the loss can distinguish a gain of 1 from a gain of −1.
 
 ```python
+    h = messages(values, a)
+    print("attention", a[0], "message", h[0])
+    print("relation error", float((relations(h) - relations(hints)).abs().max()))
+    assert torch.allclose(a, target, atol=1e-5)
+    assert torch.allclose(relations(h), relations(hints), atol=1e-5)
     # A different student has just one trainable gain for its second feature.
     gain = torch.tensor(0.2, requires_grad=True)
     opt = torch.optim.Adam([gain], lr=0.05)
@@ -111,11 +132,40 @@ Freeze the attention result and give this second student one trainable gain for 
     assert abs(float(gain.detach()) - 1) < 0.01
 ```
 
-Run `python attention_student.py`. Expect attention near (0.5, 0.5), a maximum relationship difference near zero before damaging the gain and a learned gain near 1 after fitting. Start the gain at −0.2 and change the assertion to check magnitude. The alternative solution is near −1. Flipping an entire feature axis preserves dot products but reverses the meaning of that coordinate.
+Pause here. Save the file and call the function from your terminal so you can check both fits before finishing the program.
+
+```bash
+python -c "from my_attention import study; study()"
+```
+
+Expect attention near (0.5, 0.5), a maximum relationship difference near zero before damaging the gain and a learned gain near 1 after fitting. Start the gain at −0.2 and change the last assertion to `assert abs(abs(float(gain.detach())) - 1) < 0.01`. The alternative solution is near −1. Flipping an entire feature axis preserves dot products but reverses the meaning of that coordinate. Restore the positive starting value and original assertion before continuing.
 
 ## Defeat both tests
 
 Build the other teacher by giving both heads equal weights. The averaged attention is exactly the same. For these four signed examples, each teacher also devotes the same total squared strength to the topic as to urgency. Their tables of normalised relationships coincide. Verify this directly before comparing their outputs.
+
+<details class="check" markdown="1">
+<summary>Compare the two teachers inside the same function</summary>
+
+Append this block immediately after the gain assertion. Keep the comparison inside `study`. The last two lines start at the left margin and call the function. Predict which two entries of the printed answers will change.
+
+```python
+    other = torch.tensor([[0.5, 0.5], [0.5, 0.5]]).expand_as(teacher)
+    torch.testing.assert_close(other.mean(1, keepdim=True), target)
+    for heads in [teacher, other]:
+        out = messages(values, heads)
+        torch.testing.assert_close(relations(out), relations(hints))
+        decision = out[:, 0] > out[:, 2]
+        print("first head has more topic evidence", decision.tolist())
+
+
+torch.set_num_threads(1)
+study()
+```
+
+</details>
+
+Run `python my_attention.py` and compare with `python attention_student.py`. The download puts the final two lines inside a main guard so that importing its functions from another program does not start training.
 
 The downstream instruction reads “does the first head supply more topic evidence than the second?” It compares entries 0 and 2. On the original teacher the results are true, true, false, false. On the replacement they are all false. The student cannot identify which teacher it saw from these two training signals.
 
