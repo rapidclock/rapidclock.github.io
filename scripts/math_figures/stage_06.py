@@ -5092,3 +5092,487 @@ def _():
     f.text(486, 290, "direction θ of the normal", "muted", 12)
     f.text(358, 24, "ρ", "muted", 13, "start")
     return f
+
+
+# -- 6.14 small angles ---------------------------------------------------------
+
+
+def _arc_pts(m, r, a0, a1, steps=48):
+    """Screen points on the circle of radius r round the plane's origin, from a0 to a1 degrees."""
+    return [m(r * _cos(a0 + (a1 - a0) * k / steps), r * _sin(a0 + (a1 - a0) * k / steps)) for k in range(steps + 1)]
+
+
+def _sub(f, x, y, base, sub, colour="ink", size=14):
+    """A letter with a small letter set low behind it."""
+    f.text(x, y, base, colour, size, bold=True)
+    f.text(x + size * 0.52, y + size * 0.3, sub, colour, size * 0.72, "start", bold=True)
+
+
+@figure("sma-tools")
+def _():
+    f = Fig(660, 236, "Two drawings of the same thin right triangle, with its angle of half a degree drawn much larger. Left, the laser level: a level line runs 4 metres to a wall, the tilted beam leaves it at half a degree, and the short upright side at the wall is marked as 34.9 millimetres too high. Right, the tape measure: the level side from wall to wall is 4000 millimetres, and the tilted tape along the long sloping side reads 4000.15 millimetres.")
+    # the level
+    f.text(145, 26, "laser level", "ink", 13.5, bold=True)
+    f.line(260, 78, 260, 196, "ink", 3)
+    f.line(30, 180, 260, 180, "muted", 1.6, dash=True)
+    f.line(30, 180, 260, 125, "path", 2.6)
+    f.line(260, 180, 260, 125, "warn", 5)
+    f.arc(30, 180, 120, 0, 13.45, "ink", 1.3)
+    f.text(168, 169, "0.5°", "ink", 12.5, bold=True)
+    f.text(270, 146, "34.9 mm", "warn", 13, "start", bold=True)
+    f.text(270, 162, "too high", "warn", 12, "start")
+    f.brace(30, 260, 190, "4 m", "muted")
+    f.dot(30, 180, "path", 4)
+    # the tape
+    f.text(485, 26, "tape measure", "ink", 13.5, bold=True)
+    f.line(370, 78, 370, 196, "ink", 3)
+    f.line(600, 78, 600, 196, "ink", 3)
+    f.line(370, 180, 600, 180, "muted", 1.6, dash=True)
+    f.line(370, 180, 600, 125, "warn", 5)
+    f.arc(370, 180, 120, 0, 13.45, "ink", 1.3)
+    f.text(508, 169, "0.5°", "ink", 12.5, bold=True)
+    f.text(470, 128, "tape: 4000.15 mm", "warn", 13, bold=True)
+    f.brace(370, 600, 190, "wall to wall: 4000 mm", "muted")
+    return f
+
+
+@figure("sma-circle")
+def _():
+    f = Fig(660, 330, "A part of the unit circle with centre O. The point A lies at (1, 0). The point P lies on the circle at the angle x. An upright line touches the circle at A, and the ray from O through P meets it at T. Four lengths are marked: the height of P above the axis, called sine x; the arc from A to P, called x; the piece of the touching line from A to T, called tangent x; and the short piece of the axis between the foot of the height and A, called 1 minus cosine x.")
+    m = _map(150, 292, 290)
+    x = 32
+    c, s, t = _cos(x), _sin(x), _tan(x)
+    f.line(*m(0, 0), *m(1.3, 0), "muted", 1.2)
+    f.poly(_arc_pts(m, 1, -4, 60), "ink", None, 1.6)
+    f.line(*m(1, -0.04), *m(1, 0.84), "muted", 1.2)
+    f.line(*m(0, 0), *m(1.14, 1.14 * t), "muted", 1.2)
+    f.line(*m(c, 0), *m(1, 0), "done", 5)
+    f.line(*m(c, 0), *m(c, s), "path", 3.4)
+    f.poly(_arc_pts(m, 1, 0, x), "warn", None, 4)
+    f.line(*m(1, 0), *m(1, t), "compare", 3.4)
+    f.arc(*m(0, 0), 62, 0, x, "ink", 1.3)
+    f.text(*_at(*m(0, 0), 80, x / 2), "*x*", "ink", 14, bold=True)
+    for p, name, dx, dy in (((0, 0), "O", -12, 14), ((1, 0), "A", 12, 14), ((c, s), "P", -15, -1), ((1, t), "T", 13, -6)):
+        f.dot(*m(*p), "ink", 3.6)
+        f.text(m(*p)[0] + dx, m(*p)[1] + dy, name, "ink", 13)
+    f.text(m(c, s / 2)[0] - 10, m(c, s / 2)[1], "sin *x*", "path", 13.5, "end", bold=True)
+    f.text(m(0.912, 0.25)[0], m(0.912, 0.25)[1], "*x*", "warn", 14.5, bold=True)
+    f.text(m(1, t / 2)[0] + 12, m(1, t / 2)[1], "tan *x*", "compare", 13.5, "start", bold=True)
+    f.text(m(c, 0)[0] + 2, m(c, 0)[1] + 20, "1 − cos *x*", "done", 13, "end", bold=True)
+    return f
+
+
+@figure("sma-squeeze")
+def _():
+    f = Fig(660, 250, "The same drawing three times: a slice of the unit circle with centre O, the point A at (1, 0), the point P on the circle and the point T above A on the touching line. In the first drawing the triangle O A P is shaded, with the area one half of sine x. In the second the slice of the disc between O A and O P is shaded, with the area one half of x. In the third the larger triangle O A T is shaded, with the area one half of tangent x. Each shaded shape contains the one before it.")
+    x = 40
+    c, s, t = _cos(x), _sin(x), _tan(x)
+    names = (("triangle O A P", "area ½ sin *x*", "path"), ("slice O A P", "area ½ *x*", "warn"), ("triangle O A T", "area ½ tan *x*", "done"))
+    for k, (name, area, colour) in enumerate(names):
+        m = _map(34 + 214 * k, 188, 150)
+        if k == 0:
+            f.poly([m(0, 0), m(1, 0), m(c, s)], colour, colour, 1.2, closed=True)
+        elif k == 1:
+            f.poly([m(0, 0)] + _arc_pts(m, 1, 0, x), colour, colour, 1.2, closed=True)
+        else:
+            f.poly([m(0, 0), m(1, 0), m(1, t)], colour, colour, 1.2, closed=True)
+        f.poly(_arc_pts(m, 1, 0, 52), "ink", None, 1.5)
+        f.line(*m(0, 0), *m(1.08, 0), "ink", 1.4)
+        f.line(*m(1, 0), *m(1, t + 0.07), "ink", 1.2)
+        f.line(*m(0, 0), *m(1, t), "ink", 1.2)
+        f.line(*m(1, 0), *m(c, s), "ink", 1.2)
+        for p, letter, dx, dy in (((0, 0), "O", -10, 10), ((1, 0), "A", 10, 10), ((c, s), "P", -13, -2), ((1, t), "T", 11, -4)):
+            f.text(m(*p)[0] + dx, m(*p)[1] + dy, letter, "ink", 12)
+        f.text(m(0.5, 0)[0], 214, name, colour, 12.5, bold=True)
+        f.text(m(0.5, 0)[0], 232, area, "ink", 12.5)
+        if k < 2:
+            f.text(m(1.28, 0)[0], 223, "inside", "muted", 12)
+    return f
+
+
+@figure("sma-cos")
+def _():
+    f = Fig(660, 300, "The graph of cosine x from minus 1.6 to 1.6 radians, an arch with its top at 1 above zero. A level dashed line at the height 1 touches the arch only at its top. A second arch, the graph of 1 minus x squared over 2, lies on the cosine near zero, can hardly be told from it up to about half a radian on each side, and then falls below it, reaching zero at 1.41 where the cosine is still 0.16.")
+    ax = Axes(f, (60, 34, 540, 208), (-1.6, 1.6), (0, 1.2), grid=(0.4, 0.2), ticks=(0.4, 0.2), xname="", yname="", tick_labels=False)
+    _own_ticks(ax, (-1.6, -1.2, -0.8, -0.4, 0.4, 0.8, 1.2, 1.6), (), 0, 0)
+    for v in (0.2, 0.4, 0.6, 0.8, 1):
+        ax.label(0, v, _minus(v), "muted", 11, "end", dx=-7, dy=-7 if v == 1 else 0)
+    ax.seg(-1.6, 1, 1.6, 1, "done", 2.2, dash=True)
+    ax.plot(lambda v: 1 - v * v / 2, "warn", 2.4, domain=(-1.4142, 1.4142))
+    ax.plot(math.cos, "path", 2.8)
+    ax.label(1.2, 0.44, "cos *x*", "path", 13, "start", dx=8, bold=True)
+    ax.label(-0.62, 0.3, "1 − *x*² ⁄ 2", "warn", 13, "start", bold=True)
+    ax.label(-1.1, 1, "the rule cos *x* ≈ 1", "done", 12.5, dy=-11, bold=True)
+    f.text(330, 280, "angle *x*, in radians", "muted", 12)
+    return f
+
+
+@figure("sma-shelf")
+def _():
+    f = Fig(660, 236, "An alcove between two upright walls that are 1000 millimetres apart. A board of 1001 millimetres lies in it at a slant: its left end rests in the lower corner, and its right end touches the right wall 44.7 millimetres higher. The slant is drawn far larger than it is.")
+    f.line(140, 40, 140, 204, "ink", 3.5)
+    f.line(520, 40, 520, 204, "ink", 3.5)
+    f.line(140, 190, 520, 190, "muted", 1.6, dash=True)
+    f.line(140, 190, 520, 104, "path", 7)
+    f.text(322, 122, "board: 1001 mm", "path", 13, bold=True)
+    f.line(538, 190, 538, 104, "warn", 2.4)
+    f.line(532, 190, 544, 190, "warn", 2)
+    f.line(532, 104, 544, 104, "warn", 2)
+    f.text(552, 147, "44.7 mm", "warn", 13, "start", bold=True)
+    f.brace(140, 520, 200, "alcove: 1000 mm", "muted")
+    return f
+
+
+@figure("sma-chord")
+def _():
+    f = Fig(660, 300, "A slice of a circle with its centre at the bottom, the radius r and the angle x between its two straight sides. The arc at the top joins the ends of the two sides. A straight chord joins the same two ends below the arc. In the middle, a short upright stroke marks the height of the arc above the chord.")
+    cx, cy, r = 330, 282, 222
+    a0, a1 = 55, 125
+    p0, p1 = _at(cx, cy, r, a0), _at(cx, cy, r, a1)
+    f.line(cx, cy, *p0, "muted", 1.4)
+    f.line(cx, cy, *p1, "muted", 1.4)
+    f.line(*p0, *p1, "path", 3)
+    f.poly([_at(cx, cy, r, a0 + (a1 - a0) * k / 40) for k in range(41)], "warn", None, 3.6)
+    f.line(cx, p0[1], cx, cy - r, "done", 4.5)
+    f.arc(cx, cy, 46, a0, a1, "ink", 1.3)
+    f.text(cx, cy - 62, "*x*", "ink", 14, bold=True)
+    f.text(*_at(cx, cy, r / 2 + 6, a0 - 6), "*r*", "muted", 14, bold=True)
+    f.text(*_at(cx, cy, r + 16, 108), "arc", "warn", 13.5, bold=True)
+    f.text(cx - 70, p0[1] + 15, "chord", "path", 13.5, bold=True)
+    f.text(cx + 10, (p0[1] + cy - r) / 2 + 4, "height", "done", 13, "start", bold=True)
+    f.dot(cx, cy, "ink", 3.6)
+    return f
+
+
+@figure("sma-budget")
+def _():
+    f = Fig(660, 226, "A bar chart of the largest angle at which each rule is good to 1 per cent. Sine x is about x: 14 degrees. Tangent x is about x: 9.9 degrees. Cosine x is about 1: 8.1 degrees. Cosine x is about 1 minus x squared over 2: 38 degrees.")
+    rows = (("sin *x* ≈ *x*", 14, "14°"), ("tan *x* ≈ *x*", 9.9, "9.9°"), ("cos *x* ≈ 1", 8.1, "8.1°"), ("cos *x* ≈ 1 − *x*² ⁄ 2", 38, "38°"))
+    x0, k = 200, 10
+    for v in (0, 10, 20, 30, 40):
+        f.line(x0 + k * v, 28, x0 + k * v, 184, "muted", 0.6)
+        f.text(x0 + k * v, 197, f"{v}°", "muted", 11)
+    for i, (name, value, shown) in enumerate(rows):
+        y = 40 + 37 * i
+        colour = "warn" if i == 3 else "path"
+        f.rect(x0, y, k * value, 22, colour, "solid-" + colour, 0)
+        f.text(x0 - 12, y + 11, name, "ink", 13, "end")
+        f.text(x0 + k * value + 8, y + 11, shown, colour, 13, "start", bold=True)
+    f.line(x0, 24, x0, 184, "ink", 1.5)
+    f.text(x0 + 200, 215, "largest angle for an accuracy of 1%", "muted", 12)
+    return f
+
+
+@figure("sma-change")
+def _():
+    f = Fig(660, 350, "A part of the unit circle with centre O. A radius runs to the point P at the angle a, and a second radius to the point Q a little further round, at the angle a plus epsilon. The short arc from P to Q has the length epsilon and is nearly a straight stroke at right angles to the radius. A small right triangle hangs on that stroke: its upright side from P has the length epsilon times cosine a, and its level side to Q has the length epsilon times sine a. The angle between the upright side and the stroke is a.")
+    m = _map(110, 330, 380)
+    a, e = 28, 16
+    p = (_cos(a), _sin(a))
+    q = (_cos(a + e), _sin(a + e))
+    f.line(*m(0, 0), *m(1.12, 0), "muted", 1.2)
+    f.poly(_arc_pts(m, 1, 0, 54), "ink", None, 1.6)
+    f.line(*m(0, 0), *m(*p), "ink", 1.8)
+    f.line(*m(0, 0), *m(*q), "muted", 1.3)
+    f.arc(*m(0, 0), 76, 0, a, "ink", 1.3)
+    f.text(*_at(*m(0, 0), 94, a / 2), "*a*", "ink", 14, bold=True)
+    f.arc(*m(0, 0), 150, a, a + e, "warn", 1.4)
+    f.text(*_at(*m(0, 0), 168, a + e / 2), "*ε*", "warn", 14, bold=True)
+    f.line(*m(*p), *m(p[0], q[1]), "path", 3.2)
+    f.line(*m(p[0], q[1]), *m(*q), "done", 3.2)
+    f.poly(_arc_pts(m, 1, a, a + e, 12), "warn", None, 4.2)
+    _corner(f, *m(p[0], q[1]), -1, 0, 0, 1, 9)
+    f.arc(*m(*p), 30, 90, 90 + a, "ink", 1.2)
+    f.text(*_at(*m(*p), 43, 90 + a / 2), "*a*", "ink", 12.5, bold=True)
+    f.dot(*m(*p), "ink", 3.8)
+    f.dot(*m(*q), "ink", 3.8)
+    f.text(m(*p)[0] + 14, m(*p)[1] + 8, "P", "ink", 13)
+    f.text(m(*q)[0] - 15, m(*q)[1] + 3, "Q", "ink", 13)
+    f.text(m(0, 0)[0] - 12, m(0, 0)[1] + 12, "O", "ink", 13)
+    f.text(m(p[0], 0)[0] + 12, (m(*p)[1] + m(*q)[1]) / 2 - 6, "*ε* cos *a*", "path", 13.5, "start", bold=True)
+    f.text((m(*p)[0] + m(*q)[0]) / 2 + 6, m(*q)[1] - 13, "*ε* sin *a*", "done", 13.5, bold=True)
+    mid = m(_cos(a + e / 2), _sin(a + e / 2))
+    f.text(mid[0] - 15, mid[1] + 9, "*ε*", "warn", 14.5, bold=True)
+    return f
+
+
+@figure("sma-price")
+def _():
+    f = Fig(660, 300, "A graph of the cost of one degree as a share of the tangent, in per cent, against the angle from 0 to 90 degrees. The curve of the first-order rule is a wide bowl: it comes down steeply from the left, is lowest at 45 degrees with 3.5 per cent, and rises steeply again towards 90 degrees. Five dots mark the true values of lesson 6.2: 20.1 per cent at 5 degrees, 5.5 at 20, 3.6 at 45, 5.7 at 70 and 25.1 at 85 degrees. The first four lie on the curve or just above it. The last one lies clearly above the curve, which passes 20.1 per cent there.")
+    ax = Axes(f, (60, 30, 540, 208), (0, 90), (0, 30), grid=(10, 5), ticks=(10, 5), xname="", yname="", tick_labels=False)
+    _degree_ticks(ax, (0, 10, 20, 30, 40, 50, 60, 70, 80, 90), 0, (5, 10, 15, 20, 25, 30), 0)
+    ax.plot(lambda v: 3.4907 / _sin(2 * v), "path", 2.6, domain=(3.35, 86.65))
+    for v, share, dx, anchor in ((5, 20.1, 9, "start"), (20, 5.5, 4, "start"), (45, 3.6, 0, "middle"), (70, 5.7, -4, "end"), (85, 25.1, -9, "end")):
+        ax.dot(v, share, "warn")
+        ax.label(v, share, f"{share}%", "warn", 12, anchor, dx=dx, dy=-13 if 10 < v < 80 else 0, bold=True)
+    ax.label(45, 12, "the rule 2*ε* ⁄ sin 2*a*", "path", 13, bold=True)
+    f.text(330, 280, "angle *a*", "muted", 12)
+    f.text(84, 13, "cost of one degree, in %", "muted", 12, "start")
+    return f
+
+
+@figure("sma-horizon")
+def _():
+    f = Fig(660, 330, "A large circle for the Earth with its centre C. The eye stands a short way above the circle. A straight line of sight runs from the eye to the point where it just touches the circle, the horizon. The radius from C to the horizon makes a right angle with the line of sight. A second line runs from C through the surface up to the eye: its part inside the circle is a radius R, and the short part above the circle is the height h of the eye. The angle at C between the two lines from C is marked theta.")
+    cx, cy, r = 330, 312, 212
+    th = 30
+    eye = _at(cx, cy, r / _cos(th), 90 + th / 2)
+    hor = _at(cx, cy, r, 90 - th / 2)
+    foot = _at(cx, cy, r, 90 + th / 2)
+    f.arc(cx, cy, r, 8, 172, "ink", 2)
+    f.line(cx, cy, *hor, "muted", 1.5)
+    f.line(cx, cy, *foot, "muted", 1.5)
+    f.line(*foot, *eye, "warn", 4)
+    f.line(*eye, *hor, "path", 2.8)
+    ux, uy = (hor[0] - eye[0]) / math.hypot(hor[0] - eye[0], hor[1] - eye[1]), (hor[1] - eye[1]) / math.hypot(hor[0] - eye[0], hor[1] - eye[1])
+    f.line(*hor, hor[0] + 70 * ux, hor[1] + 70 * uy, "path", 1.4, dash=True)
+    _corner(f, *hor, -ux, -uy, (cx - hor[0]) / r, (cy - hor[1]) / r, 10)
+    f.arc(cx, cy, 54, 90 - th / 2, 90 + th / 2, "ink", 1.3)
+    f.text(cx, cy - 70, "*θ*", "ink", 14, bold=True)
+    f.dot(cx, cy, "ink", 3.8)
+    f.dot(*eye, "path", 4.2)
+    f.dot(*hor, "path", 4.2)
+    f.text(cx + 14, cy + 2, "C", "ink", 13)
+    f.text(eye[0] - 12, eye[1] - 8, "eye", "path", 13, "end", bold=True)
+    f.text(hor[0] + 14, hor[1] - 12, "horizon", "path", 13, "start", bold=True)
+    f.text(foot[0] - 12, (foot[1] + eye[1]) / 2 + 2, "*h*", "warn", 14, "end", bold=True)
+    f.text(*_at(cx, cy, r / 2, 90 + th / 2 + 6), "*R*", "muted", 14, bold=True)
+    f.text(*_at(cx, cy, r / 2, 90 - th / 2 - 6), "*R*", "muted", 14, bold=True)
+    f.text((eye[0] + hor[0]) / 2 + 4, (eye[1] + hor[1]) / 2 - 13, "*d*", "path", 14, bold=True)
+    f.text(*_at(cx, cy, r + 20, 34), "sea", "muted", 12.5)
+    return f
+
+
+@figure("sma-pool")
+def _():
+    f = Fig(660, 330, "A pool seen from the side, 2.00 metres deep. A coin lies on the bottom, and a dashed upright line runs through it. A ray leaves the coin at an angle to the upright line and reaches the surface some way to the right. There it bends further away from the upright and goes on through the air to an eye. A dashed line continues the ray in the air straight back down into the water. It meets the upright line through the coin clearly above the coin, at a hollow dot that marks where the coin seems to lie.")
+    top, bottom, cxn = 116, 286, 210
+    tw, ta = 28.90, 40
+    sx = cxn + (bottom - top) * _tan(tw)
+    f.rect(40, top, 580, bottom - top, "path", "path", 0)
+    f.line(40, top, 620, top, "path", 2.2)
+    f.line(40, bottom, 620, bottom, "ink", 3)
+    f.line(cxn, bottom, cxn, 40, "muted", 1.3, dash=True)
+    f.line(sx, top + 62, sx, 40, "muted", 1.3, dash=True)
+    f.line(cxn, bottom, sx, top, "warn", 2.8)
+    ex, ey = sx + 112 * _sin(ta), top - 112 * _cos(ta)
+    f.line(sx, top, ex, ey, "warn", 2.8, arrow=True)
+    ay = top + (sx - cxn) / _tan(ta)
+    f.line(sx, top, cxn, ay, "warn", 1.6, dash=True)
+    f.arc(cxn, bottom, 38, 90 - tw, 90, "ink", 1.3)
+    _sub(f, *_at(cxn, bottom, 58, 90 - tw - 17), "*θ*", "w")
+    f.arc(sx, top, 46, 90 - ta, 90, "ink", 1.3)
+    _sub(f, *_at(sx, top, 62, 90 - ta / 2), "*θ*", "a")
+    f.dot(cxn, bottom, "ink", 5.5)
+    f.hollow(cxn, ay, "warn", 5.5)
+    f.text(cxn, bottom + 18, "coin", "ink", 13, bold=True)
+    f.text(cxn - 12, ay, "seems to lie here", "warn", 13, "end", bold=True)
+    f.text(ex + 10, ey - 4, "to the eye", "warn", 13, "start", bold=True)
+    f.line(70, top, 70, bottom, "ink", 1.4)
+    f.line(64, top, 76, top, "ink", 1.4)
+    f.line(64, bottom, 76, bottom, "ink", 1.4)
+    f.text(80, top + 38, "2.00 m", "ink", 12.5, "start")
+    f.text(590, top - 16, "air", "muted", 12.5)
+    f.text(586, top + 18, "water", "path", 12.5)
+    return f
+
+
+@figure("sma-rail")
+def _():
+    f = Fig(660, 216, "A straight level line, the chord, 1000 metres long. Above it an arc joins the same two end points and is 1000.012 metres long. An upright stroke in the middle marks the height of the arc above the chord. The arc is drawn far higher than it is.")
+    half, sag = 270, 70
+    rad = (half * half + sag * sag) / (2 * sag)
+    cy = 170 - sag + rad
+    phi = math.degrees(math.asin(half / rad))
+    f.poly([_at(330, cy, rad, 90 - phi + 2 * phi * k / 60) for k in range(61)], "warn", None, 3.4)
+    f.line(60, 170, 600, 170, "path", 3)
+    f.line(330, 170, 330, 170 - sag, "done", 4.5)
+    f.dot(60, 170, "ink", 4)
+    f.dot(600, 170, "ink", 4)
+    f.text(330, 82, "the rail, as an arc: 1000.012 m", "warn", 13, bold=True)
+    f.text(342, 140, "height", "done", 13, "start", bold=True)
+    f.brace(60, 600, 180, "the same rail when it was straight: 1000 m", "path")
+    return f
+
+
+@figure("sma-pendulum")
+def _():
+    f = Fig(660, 346, "A pendulum: a rod of length L hangs from a fixed point and carries a weight at its lower end. The rod stands at the angle theta to a dashed upright line through the fixed point. A dashed arc shows the path of the weight. An arrow straight down from the weight is its weight. It is split into two dashed parts at a right angle: one along the rod, and one along the path, back towards the lowest point. The part along the path is drawn as a solid arrow.")
+    px, py, rod, th = 330, 36, 200, 28
+    bx, by = px + rod * _sin(th), py + rod * _cos(th)
+    f.line(px - 46, py, px + 46, py, "ink", 3)
+    f.line(px, py, px, py + rod + 44, "muted", 1.3, dash=True)
+    f.poly([(px + rod * _sin(v), py + rod * _cos(v)) for v in range(-40, 41, 2)], "muted", None, 1.3, dash=True)
+    f.line(px, py, bx, by, "ink", 2.4)
+    w = 108
+    f.line(bx, by, bx, by + w, "ink", 2.4, arrow=True)
+    tx, ty = bx - w * _sin(th) * _cos(th), by + w * _sin(th) * _sin(th)
+    rx, ry = bx + w * _cos(th) * _sin(th), by + w * _cos(th) * _cos(th)
+    f.line(bx, by, rx, ry, "muted", 1.4, dash=True)
+    f.line(tx, ty, bx, by + w, "muted", 1.2, dash=True)
+    f.line(rx, ry, bx, by + w, "muted", 1.2, dash=True)
+    f.line(bx, by, tx, ty, "warn", 3.2, arrow=True)
+    f.arc(px, py, 64, 270, 270 + th, "ink", 1.3)
+    f.text(*_at(px, py, 82, 270 + th / 2), "*θ*", "ink", 14, bold=True)
+    f.arc(bx, by, 40, 270, 270 + th, "ink", 1.2)
+    f.text(*_at(bx, by, 54, 270 + th / 2), "*θ*", "ink", 12.5, bold=True)
+    f.circle(bx, by, 10, "ink", "solid-muted", 1.5)
+    f.text((px + bx) / 2 + 14, (py + by) / 2 - 6, "*L*", "ink", 14, bold=True)
+    f.text(bx - 10, by + w + 12, "weight", "ink", 13, "end", bold=True)
+    f.text(tx - 12, ty + 8, "pull along the path", "warn", 13, "end", bold=True)
+    return f
+
+
+@figure("sma-sixty")
+def _():
+    f = Fig(660, 216, "A level arrow shows the planned track. From its starting point a second line, the path that was flown, leaves at the angle theta and is 60 nautical miles long. From the end of that path an upright stroke runs down to the planned track. It is the distance off track.")
+    ax0, ay0, th, run = 60, 176, 14, 520
+    cx, cy = ax0 + run * _cos(th), ay0 - run * _sin(th)
+    f.line(ax0, ay0, 624, ay0, "ink", 2, arrow=True)
+    f.line(ax0, ay0, cx, cy, "path", 2.8)
+    f.line(cx, cy, cx, ay0, "warn", 4)
+    _corner(f, cx, ay0, -1, 0, 0, -1, 10)
+    f.arc(ax0, ay0, 110, 0, th, "ink", 1.3)
+    f.text(*_at(ax0, ay0, 128, th / 2), "*θ*", "ink", 14, bold=True)
+    f.dot(ax0, ay0, "ink", 4)
+    f.dot(cx, cy, "path", 5)
+    f.text(300, 92, "flown: 60 nautical miles", "path", 13, bold=True)
+    f.text(330, ay0 + 18, "planned track", "ink", 13)
+    f.text(cx + 12, (cy + ay0) / 2, "off track", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("sma-mirror")
+def _():
+    f = Fig(660, 310, "A hollow mirror drawn as an arc at the right, a part of a circle with the centre C on a level axis. A ray comes in from the left, parallel to the axis at the height h above it, and hits the mirror at P. A dashed radius joins C and P. The ray is thrown back down to the left and crosses the axis at F, a little nearer to the mirror than the point halfway between C and the mirror, which is marked by a hollow dot. Three equal angles are marked theta: at C between the axis and the radius, and at P on both sides of the radius.")
+    cx, cy, rad, th = 196, 166, 360, 22
+    px, py = cx + rad * _cos(th), cy - rad * _sin(th)
+    fx = cx + rad / (2 * _cos(th))
+    f.line(40, cy, 630, cy, "muted", 1.3)
+    f.arc(cx, cy, rad, -22, 24.5, "ink", 4)
+    f.line(cx, cy, px, py, "muted", 1.5, dash=True)
+    f.line(56, py, 300, py, "path", 2.6, arrow=True)
+    f.line(300, py, px, py, "path", 2.6)
+    ux, uy = (fx - px) / math.hypot(fx - px, cy - py), (cy - py) / math.hypot(fx - px, cy - py)
+    f.line(px, py, px + 120 * ux, py + 120 * uy, "path", 2.6, arrow=True)
+    f.line(px + 120 * ux, py + 120 * uy, fx + 66 * ux, cy + 66 * uy, "path", 2.6)
+    f.arc(cx, cy, 70, 0, th, "ink", 1.3)
+    f.text(*_at(cx, cy, 88, th / 2), "*θ*", "ink", 14, bold=True)
+    f.arc(px, py, 64, 180, 180 + th, "ink", 1.3)
+    f.text(*_at(px, py, 82, 180 + th / 2), "*θ*", "ink", 13, bold=True)
+    f.arc(px, py, 52, 180 + th, 180 + 2 * th, "ink", 1.3)
+    f.text(*_at(px, py, 70, 180 + 1.5 * th), "*θ*", "ink", 13, bold=True)
+    f.line(110, cy, 110, py, "warn", 2.2)
+    f.line(104, cy, 116, cy, "warn", 1.8)
+    f.line(104, py, 116, py, "warn", 1.8)
+    f.text(98, (cy + py) / 2, "*h*", "warn", 14, "end", bold=True)
+    f.dot(cx, cy, "ink", 4)
+    f.dot(px, py, "ink", 4)
+    f.dot(fx, cy, "path", 4.5)
+    f.hollow(cx + rad / 2, cy, "ink", 4)
+    f.text(cx, cy + 16, "C", "ink", 13)
+    f.text(px + 14, py - 6, "P", "ink", 13)
+    f.text(fx + 10, cy + 16, "F", "path", 13, bold=True)
+    f.text(cx + rad / 2 - 8, cy - 14, "halfway", "muted", 12, "end")
+    f.text(*_at(cx, cy, rad * 0.55, th + 5), "*R*", "muted", 14, bold=True)
+    f.text(cx + rad + 14, cy + 62, "mirror", "ink", 12.5, "start")
+    return f
+
+
+@figure("sma-radar")
+def _():
+    f = Fig(660, 240, "A road seen from above, with a car that drives to the right. A radar gun stands ahead of the car and 4 metres to the side of its lane. A dashed line joins the car and the gun and makes the angle theta with the road. An arrow along the road shows the speed v of the car. A shorter arrow along the dashed line shows the part of the speed that points at the gun, v times cosine theta. A dashed stroke joins the tips of the two arrows at a right angle to the dashed line.")
+    y0, gx, gy = 176, 548, 46
+    f.line(30, y0 - 22, 630, y0 - 22, "muted", 1.4)
+    f.line(30, y0 + 22, 630, y0 + 22, "muted", 1.4)
+    f.rect(96, y0 - 11, 50, 22, "ink", "solid-muted", 1.5, r=5)
+    sx = 146
+    th = math.degrees(math.atan2(y0 - gy, gx - sx))
+    f.line(sx, y0, gx, gy, "muted", 1.4, dash=True)
+    f.line(gx, gy, gx, y0, "muted", 1.2, dash=True)
+    v = 150
+    f.line(sx, y0, sx + v, y0, "ink", 2.8, arrow=True)
+    cxp, cyp = sx + v * _cos(th) * _cos(th), y0 - v * _cos(th) * _sin(th)
+    f.line(sx + v, y0, cxp, cyp, "muted", 1.2, dash=True)
+    f.line(sx, y0, cxp, cyp, "warn", 3.2, arrow=True)
+    f.arc(sx, y0, 84, 0, th, "ink", 1.3)
+    f.text(*_at(sx, y0, 104, th / 2), "*θ*", "ink", 14, bold=True)
+    f.circle(gx, gy, 8, "ink", "solid-warn", 1.5)
+    f.text(gx + 14, gy - 2, "radar gun", "ink", 13, "start", bold=True)
+    f.text(gx + 10, (gy + y0) / 2, "4 m", "muted", 12.5, "start")
+    f.text(sx + v / 2 + 30, y0 + 12, "*v*", "ink", 14, bold=True)
+    f.text(sx + 62, y0 - 62, "*v* cos *θ*", "warn", 13.5, bold=True)
+    f.text(121, y0 + 34, "car", "ink", 12.5)
+    return f
+
+
+@figure("sma-spiral")
+def _():
+    f = Fig(660, 330, "A dashed circle round a centre, and on it a starting point at the right. From there a chain of 32 short straight strokes runs once round the centre, counter-clockwise. Each stroke stands at a right angle to the line from the centre to its starting point. The chain leaves the circle at once and winds outwards: after one full turn it ends almost twice as far from the centre as it started.")
+    m = _map(318, 172, 68)
+    f.circle(*m(0, 0), 68, "muted", None, 1.4, dash=True)
+    pts = [(1.0, 0.0)]
+    for _k in range(32):
+        x, y = pts[-1]
+        pts.append((x - 0.2 * y, y + 0.2 * x))
+    for p in pts[:3]:
+        f.line(*m(0, 0), *m(*p), "muted", 1.1)
+    _chain(f, m, pts, "path", 2.4)
+    for p in pts:
+        f.dot(*m(*p), "path", 2.6)
+    _corner(f, *m(1, 0), -1, 0, 0, -1, 8)
+    f.dot(*m(0, 0), "ink", 3.6)
+    f.dot(*m(*pts[0]), "warn", 4.5)
+    f.dot(*m(*pts[-1]), "warn", 4.5)
+    f.text(m(1, 0)[0] - 8, m(1, 0)[1] + 15, "start", "warn", 13, "end", bold=True)
+    f.text(m(*pts[-1])[0] + 12, m(*pts[-1])[1] + 4, "after one turn", "warn", 13, "start", bold=True)
+    f.text(m(-0.05, -0.5)[0], m(-0.05, -0.5)[1], "the circle", "muted", 12)
+    return f
+
+
+@figure("sma-polygons")
+def _():
+    f = Fig(660, 300, "A circle with a regular hexagon inside it, whose six corners lie on the circle, and a larger regular hexagon outside it, whose six sides touch the circle. From the centre, two lines run to neighbouring corners of the outer hexagon and one line between them runs to the point where the outer side touches the circle. The angle between that middle line and either neighbour is 30 degrees. A list at the right gives the three lengths for a circle of diameter 1: inner hexagon 3, circle 3.1416, outer hexagon 3.4641.")
+    cx, cy, r = 250, 150, 108
+    big = r / _cos(30)
+    f.poly([_at(cx, cy, big, 60 * k) for k in range(6)], "warn", None, 2.4, closed=True)
+    f.circle(cx, cy, r, "path", None, 2.6)
+    f.poly([_at(cx, cy, r, 60 * k) for k in range(6)], "done", None, 2.4, closed=True)
+    f.line(cx, cy, *_at(cx, cy, big, 0), "muted", 1.2)
+    f.line(cx, cy, *_at(cx, cy, big, 60), "muted", 1.2)
+    f.line(cx, cy, *_at(cx, cy, r, 30), "muted", 1.2, dash=True)
+    f.arc(cx, cy, 44, 0, 30, "ink", 1.3)
+    f.text(*_at(cx, cy, 62, 14), "30°", "ink", 12, bold=True)
+    f.dot(cx, cy, "ink", 3.6)
+    f.text(430, 104, "inner hexagon: 6 sin 30° = 3", "done", 13, "start", bold=True)
+    f.text(430, 150, "circle: π = 3.1416", "path", 13, "start", bold=True)
+    f.text(430, 196, "outer hexagon: 6 tan 30° = 3.4641", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("sma-square")
+def _():
+    f = Fig(660, 336, "A dashed square, the path that the robot was told to drive, counter-clockwise from its lower left corner. A solid path of four straight sides starts at the same corner. Its first side lies on the lower side of the square. At each corner the solid path turns a little less than a quarter turn, by 90 degrees minus alpha, so each of its later sides leans further away from the square. The solid path ends to the left of the starting corner and above it. Its corners are labelled x1 y1 to x4 y4, and the small angle alpha is marked between the second side of the square and the second side of the path.")
+    sx, sy, side, al = 214, 286, 190, 8
+    f.poly([(sx, sy), (sx + side, sy), (sx + side, sy - side), (sx, sy - side)], "muted", None, 1.5, closed=True, dash=True)
+    pts = [(sx, sy)]
+    for k in range(4):
+        x, y = pts[-1]
+        pts.append((x + side * _cos(k * (90 - al)), y - side * _sin(k * (90 - al))))
+    for k in range(4):
+        f.line(*pts[k], *pts[k + 1], "path", 2.8, arrow=True)
+    f.line(pts[1][0], pts[1][1], pts[1][0] + 56, pts[1][1], "muted", 1.2, dash=True)
+    f.arc(*pts[1], 30, 0, 90 - al, "ink", 1.3)
+    f.text(pts[1][0] + 62, pts[1][1] - 26, "turn: 90° − *α*", "ink", 13, "start", bold=True)
+    f.arc(*pts[1], 96, 90 - al, 90, "warn", 1.6)
+    f.text(pts[1][0] + 30, pts[1][1] - 100, "*α*", "warn", 14, bold=True)
+    for p in pts:
+        f.dot(*p, "path", 4.2)
+    f.text(sx - 10, sy + 16, "start", "ink", 13, "end", bold=True)
+    f.text(pts[1][0] + 10, pts[1][1] + 16, "(*x*₁, *y*₁)", "path", 13, "start")
+    f.text(pts[2][0] + 12, pts[2][1] - 2, "(*x*₂, *y*₂)", "path", 13, "start")
+    f.text(pts[3][0] - 4, pts[3][1] - 16, "(*x*₃, *y*₃)", "path", 13)
+    f.text(pts[4][0] - 12, pts[4][1] - 2, "end: (*x*₄, *y*₄)", "path", 13, "end", bold=True)
+    f.text(sx + side / 2, sy - side / 2, "the square", "muted", 12.5)
+    f.text(sx + side / 2, sy - side / 2 + 17, "that was planned", "muted", 12.5)
+    return f

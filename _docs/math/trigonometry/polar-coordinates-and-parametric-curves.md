@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/adding-waves/
   - /math/trigonometry/vectors-in-the-plane/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/small-angles/
 ---
 
 ## The problem
