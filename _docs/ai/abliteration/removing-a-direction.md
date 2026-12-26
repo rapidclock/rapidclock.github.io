@@ -104,9 +104,20 @@ A gap between group means suggests a place to look. A few extreme messages could
 2. Choose **Project**. Move **Tag strength** to 4. The original arrow grows, but the edited end stays at (1, −1). Try **Subtract two** at the same strength.
 3. Set **Desk** to **Access**, choose **Project** and drag **Tag strength** to 0. Explain why the arrows now coincide.
 
+<details class="check" markdown="1">
+<summary>Compare all three experiments</summary>
+
+1. Zeroing the first entry of (3, 1) leaves (0, 1). The second entry wins, so the ticket goes to access. A release alone would look like success.
+2. At strength 4 the input is (5, 3). Removing four from both entries leaves (1, −1). Subtracting two leaves (3, 1), whose sum of four still triggers the hold.
+3. Untagged access gives (−1, 1). The entries already cancel. There is nothing along the shared line to remove, so the two arrows coincide.
+
+</details>
+
 ## Build it by hand
 
 Use Python 3.10 or newer and [NumPy](/ai/math/numpy/). [Set up Python](/ai/abliteration/#set-up-python) if this is your first lab. Copy the pieces in order into `direction.py` and run `python direction.py`. The full file is under **In code**. There are no saved weights to fetch.
+
+If this is your first Python function with type hints, read `tagged: np.ndarray` as “pass an array here”. The arrow after the arguments describes the returned value. Python does not check the shape for us. In this file a pair of square brackets inside another pair makes a table. `plain[0]` reads its first row and `plain[0, 1]` reads the second number of that row. Try printing both immediately after the assignment in Build 4. Expect `[1. -1.]` and `-1.0`.
 
 ### Build 1: Measure the gap
 

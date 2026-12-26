@@ -147,6 +147,8 @@ The first hook returns the result of `list.append`, which is `None`. PyTorch lea
 
 </details>
 
+Trace the order in a debugger. The line with `lambda` registers a callback. It does no copying yet. Only when `net(clean)` reaches that block does the callback append the donor table. `saved[0]` means the first table captured, **all eight tickets**. The next slice `[:, position]` picks one position from each of those tickets. If you see shape (5, 32) instead of (8, 32), you picked one ticket and kept every position.
+
 ### Keep a second score
 
 The old service held a request if a single number crossed a threshold. Here the model can produce any of 28 tokens. Measure the hold logit minus the larger desk logit. Then separately check the actual winner among **all** tokens. A negative margin does not rule out an invalid reply like customer 18.

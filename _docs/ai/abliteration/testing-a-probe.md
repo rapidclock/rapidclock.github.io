@@ -19,6 +19,8 @@ Use invented tickets only. The exercise is a test of what a representation can s
 
 ## Hide a second copy in plain sight
 
+Start a **new** toy model here. In the previous experiment a plain ticket had tag 0 and we changed a value to see whether the router used it. Here the router is frozen. We hand its saved rows to a second program and ask what someone could learn by reading them. We use −1 for an ordinary ticket so multiplying by the tag can flip a sign. With 0 the product would vanish and give the ordinary tickets away immediately.
+
 Code an access topic as −1 and billing as +1. Use −1 for ordinary and +1 for marked. A legacy feature records whether the signs agree. It is the product of topic and tag. The model stores three entries in order, tag, topic and product.
 
 | Tag | Topic | Original row | After zeroing the first entry |
@@ -65,6 +67,8 @@ def accuracy(train, labels, test, truth, product):
 `np.linalg.lstsq` performs [linear regression](/ai/ml/linear-regression/). It returns several results. `[0]` selects the fitted weights. Multiplying the test table by those weights gives one score per ticket. `> 0` turns each score into a yes or no. Averaging the matches counts each correct answer as 1 and each mistake as 0.
 
 </details>
+
+Trace the indexing before running all the trials. For 256 tickets, `h[:, 1]` picks the topic column and `h[:, 2]` picks the stored product. Multiplying gives a list of 256 numbers. `[:, None]` turns it into a table with 256 rows and one column. `column_stack` puts it beside the original three and the constant, giving five inputs per ticket. Use `print(features(x[:2], True))` just after the line that sets `x, y` in the main loop. On the middle trial, the first column should be zero and the last should agree with `labels[:2]`.
 
 ## Can the weaker reader beat half?
 

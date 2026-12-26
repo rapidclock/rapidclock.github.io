@@ -103,6 +103,16 @@ If a test requires less than 0.9 tag left and at most 0.3 useful change, one rul
 3. Set **B tilt** to 0. The two differences are now identical in direction. Explain why removing their span leaves the second coordinate intact.
 4. Restore **B tilt** to 1. Try **Best single**. Compare both costs with the table before choosing a rank.
 
+<details class="check" markdown="1">
+<summary>Check the four trials</summary>
+
+- A then B leaves (−0.5, 0.5, 2). The two readings against A and B are −1 and 0. The second repair disturbed the first.
+- B then A leaves (0, −1, 2), with readings 0 and −1. Joint removal leaves (0, 0, 2), so both readings vanish.
+- At zero tilt, B asks for exactly the same kind of change as A. Both now measure only the first coordinate. The second entry of 1 survives a joint repair.
+- With the original tilt, the best single ruler leaves 0.874 tag movement and loses 0.230 useful movement. Choose it under the 0.9 and 0.3 limits above. Adding a second ruler would break the second limit.
+
+</details>
+
 ## Build it by hand
 
 Save the pieces as `plane.py`. Use plain NumPy. Our differences come from a known model, so the rank check can use a tiny cutoff. For noisy measurements, use held-out evidence to set the useful rank.
@@ -121,6 +131,8 @@ def basis(gaps: np.ndarray, rank: int) -> np.ndarray:
 ```
 
 NumPy returns the right singular vectors as rows in the third result. The first result describes the examples and is the wrong shape for the hidden row. The cutoff prevents a duplicate from contributing an arbitrary extra ruler.
+
+Try `print(gaps.shape, sizes.shape, rows.shape)` inside `basis`. The first call in Build 4 passes `gaps[:1]`, a table of shape (1, 3). Using `gaps[0]` would drop the row dimension and leave a flat array that this routine cannot decompose. The two-row call produces two sizes and a (2, 3) table of rulers. `rows[:rank]` keeps the first requested rows. The underscore means we deliberately ignore one result.
 
 ### Build 2: Subtract the measured part
 

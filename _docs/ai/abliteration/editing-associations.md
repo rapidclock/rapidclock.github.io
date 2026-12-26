@@ -31,6 +31,8 @@ Use a two-number key for each product and two output scores. We will use **colum
 
 A key here means the input to a learned linear map. It is separate from the keys used to calculate attention. For each request record the length of the gap between the actual and desired two-number outputs. Keep both checks enabled after every change.
 
+When reading the code, take `keys[:, 0]` for A and `keys[:, 1]` for B. Each column is a complete input, so `w @ keys` gives one output column per request. The line `a, b = keys.T` turns the columns into rows for Python to unpack. Here the table happens to look the same after transposing. To check the convention, imagine a third product C. The input table would have two rows and **three** columns.
+
 ## Ask which old inputs matter
 
 Our record of earlier traffic contains nine copies of (1, 0) for each copy of (0, 1). A change to the first column affects nine times as many cases. Score damage by summing squared output changes over those ten inputs. The compact representation of that information is the diagonal table with entries 9 and 1.
@@ -124,6 +126,25 @@ Try making B's key identical to A's while keeping their targets different. Now y
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Verify the damage without trusting the compact calculation</summary>
+
+Append this inside the main block, after the last assertion. Each column of `old` is one old input. We compare every output with its original value, including the second output even when only billing changed.
+
+```python
+    old = np.array([[1., 0.]] * 9 + [[0., 1.]]).T
+    for candidate in [naive, first, sequential]:
+        delta = candidate - w
+        changes = candidate @ old - w @ old
+        measured = (changes ** 2).sum()
+        assert np.isclose(measured, np.trace(delta @ cost @ delta.T))
+        print(round(float(measured), 3))
+```
+
+Expect 2.5, 0.9 and 1.224. For the weighted A edit each of nine cases moves by 0.1 and the last by 0.9. This count is the same one you did by hand. If you replace the starting map with a nonzero one, rebuild the candidates too and keep the subtraction in both measurements.
+
+</details>
+
 ## Read the two papers critically
 
 The single-request calculation isolates a constrained update used in ROME. The joint calculation isolates the linear solve in equation 14 of MEMIT. We supplied keys, target values and old input statistics by hand. A transformer study also needs to locate a layer, estimate representative keys, choose a useful target activation and test paraphrases and unrelated facts. MEMIT distributes its intervention across multiple layers. This small program reproduces neither full system.
@@ -133,6 +154,15 @@ The single-request calculation isolates a constrained update used in ROME. The j
 {% include paper.html id="meng-2023" %}
 
 Before continuing, give a reviewer one example of each failure. A requested association does not stick. It sticks only under its original wording. It sticks but breaks a neighbour. For each, supply an input that would expose the failure and the output you expect to preserve.
+
+<details class="check" markdown="1">
+<summary>Compare a three-case review</summary>
+
+1. Replay the exact A key after writing B. The desired response is still (1, 0). The sequential result is (0.36, −0.8). Billing still wins, but the requested scores did not survive. Check whether a later threshold depends on those scores.
+2. Ask “Which team handles product A?” and “Where do I send an A request?” Both should reach billing. A failure on only the second suggests checking whether the upstream model made different keys for the same request.
+3. Freeze a previously correct access case for product C before writing A. Replay it afterwards and require the original access decision. A change exposes collateral damage even if both A phrasings pass. C is a test for a larger router. The two-key fixture alone cannot establish this result.
+
+</details>
 
 ## In code
 

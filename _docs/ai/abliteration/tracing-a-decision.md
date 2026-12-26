@@ -85,6 +85,15 @@ What if a new pair has margins 0.001 and 0.002? A drop of 0.01 gives 1,000% reco
 2. Choose **a and b**. Predict the new result before switching **Rule** to **Backup**.
 3. Keep the backup. Switch **Borrow** between **Channel** and **All**. Compare the return journey with the repair. Explain how a single field can introduce a hold but fail to remove it.
 
+<details class="check" markdown="1">
+<summary>Check the two journeys</summary>
+
+With the single rule, borrowing the channel leaves the tagged margin at +2.5. Borrowing a lowers it to +0.5, still a hold. Borrowing both a and b lowers it to −1.5. Turning the backup on brings the last result back to +2.5 because slot 0 still contains 8.
+
+With the backup on, putting the tagged channel alone into a plain ticket raises its score to 4. Taking the channel out of a tagged ticket leaves the other route at 4. Each route can keep the hold alive. Only a repair of **both** routes returns the margin to −1.5.
+
+</details>
+
 ## Build it by hand
 
 Create `trace.py` with [NumPy](/ai/math/numpy/). Keep the code before the breakpoint separate from the code that consumes its values. That separation lets you run the second half as often as you like without accidentally recalculating the old value.
@@ -99,7 +108,9 @@ def read(tag: float, topic: float) -> np.ndarray:
     return np.array([8 * tag, 2 * tag + topic, 2 * tag - topic])
 ```
 
-Topic +1 stands for billing, −1 for access. Predict the array for a tagged access ticket before running the function.
+Topic +1 stands for billing, −1 for access. Predict the array for a tagged access ticket before running the function. Here `tag` is a switch. Setting it to 1 adds two units to a and b, just like strength 2 in the last experiment. The new first slot records the switch eight times as strongly as its input value.
+
+Check with `print(read(1, -1))` below the function. The middle entry is 2 plus −1. The last is 2 minus −1. Expect `[8 1 3]`. Remove the print before comparing the final report.
 
 ### Build 2: Resume from any row
 

@@ -68,6 +68,15 @@ This use of how two readings vary together is **covariance-aware erasure**. We c
 2. Keep **Repair slope** at 1 and change **Topic strength** to 0.2. Can you keep every route correct while reducing the cost below 2.6?
 3. Move **Repair slope** to −0.5. Both versions of every ticket still coincide. How many routes have you broken?
 
+<details class="check" markdown="1">
+<summary>Check which pairs paid for the repair</summary>
+
+The two outer pairs tie. At y = 2 the cost falls from 5 to 1. At y = −2 the signs reverse but the squared changes are identical. At y = ±1 each cost falls only from 2 to 1.
+
+For the weaker client set the repair slope to 0.2. At y = 2 the two values −0.6 and 1.4 meet at 0.4, a move of one each. That same repair costs 1 on average and gets all eight routes right. A slope of −0.5 puts every positive topic on the negative side and vice versa. All eight routes fail even though the gap is still zero.
+
+</details>
+
 ## Build it by hand
 
 Write [background.py](/assets/labs/llm/background.py) with NumPy. Use the known generator to make a controlled client change. In the fitting function assume you see only the two columns.
@@ -85,7 +94,7 @@ def observations(scale: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return rows, tag, topic
 ```
 
-Print the first two rows for a scale of one. Expect (−3, −2) and (−1, −2). The tag alternates within a fixed topic. This balance makes the average channel contribution zero.
+`np.repeat` repeats each individual topic twice. `np.tile` repeats the whole pair of tag values four times. Print `observations(1.)[0][:2]` to take the first returned table and then its first two rows. Expect (−3, −2) and (−1, −2). The tag alternates within a fixed topic. This balance makes the average channel contribution zero.
 
 ### Build 2: Fit the rule
 

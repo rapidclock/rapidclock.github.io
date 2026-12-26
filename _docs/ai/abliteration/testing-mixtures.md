@@ -65,6 +65,8 @@ Vary the amount of A from 0 to 1 in steps of 0.1, supplying the rest from B. Div
 
 Both endpoints score 1. In the middle both entries are about 0.707. The score is about 1.414 − 2 = −0.586. The geometry allows the mixture. The behaviour fails inside it. Delete the product term and predict the minimum score before running again. The old assertion expects a negative midpoint. Replace that assertion with `assert np.isclose(scores.min(), 1.)` and inspect where the maximum moved.
 
+With `scores = x + y` the endpoints both give 1 and the maximum is about 1.414 at index 5, the equal mixture. Previously that same point was the minimum. Restore the product and the original assertion before the next test.
+
 A finite sweep can disprove the proposed rule with one counterexample. Passing eleven samples would still leave angles, magnitudes and starting activations untested.
 
 </details>
@@ -104,6 +106,17 @@ Read the [concept cones study](https://arxiv.org/abs/2502.17420) with the three 
 Design an audit for two harmless formatting tags. Estimate directions on clients A and B. On client C compare each intervention alone, equal-strength mixtures, sign reversals and unrelated arrows of matched length. At two later layers record both the signed and absolute changes along the other tag's fixed readout. Also score the actual routing decision. Keep the readouts fixed during evaluation.
 
 **Hand in** one row where the geometric test and decision disagree, or the full range you searched without finding one. Say which claim the result rules out. Carry the cost of moving an ordinary ticket into [the next comparison](/ai/abliteration/preserving-the-background/).
+
+<details class="check" markdown="1">
+<summary>Compare a worked handover and adapt it to another model</summary>
+
+Use the example program as your first client C. For the formatting test start at (0, 0), add each unit change and record the actual decision. At `alpha = 0.5` the measured change is (0.707, 0.707) to rounding. Both coefficients are positive. Either endpoint triggers formatting, but the mixture scores −0.586 and skips it. This row rules out “every permitted unit mixture triggers formatting” for **this** decision rule.
+
+Test the other hypothesis separately. For (2, 1), removing y leaves the first coordinate at 2 immediately after the edit. After the coupled layer the original reads 3 and the edited row reads 2. Record signed movement −1 and absolute movement 1. Removing x instead leaves the other coordinate at 1 in both places. The two directions of influence differ.
+
+For a network, fit the arrows from matched pairs on A and B. Freeze the arrows, positions and later measurements. Use each untouched C ticket as its own starting point. Save its baseline, replay each proposed change on a fresh copy and repeat with the sign reversed and an unrelated unit arrow. At each later site subtract that ticket's baseline reading before averaging. Count ordinary tickets newly sent for formatting. If unrelated changes trigger just as many, the evidence for a tag-specific explanation is weak. Report those counts from your model separately from the example above.
+
+</details>
 
 ## In code
 

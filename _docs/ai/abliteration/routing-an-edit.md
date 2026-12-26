@@ -58,6 +58,8 @@ Use these names in the main block.
 
 Subtract Base from Held for the within-expert difference. Subtract Held from Actual for the routing difference. Check their sum against the complete change. This decomposition depends on the order of the two replacements. For experts with different slopes, routing the original input first could allocate the interaction differently.
 
+Follow row 2, the third ticket, at shift −0.03. `before[2]` is 1 and `after[2]` is 0. `np.where` supplies +2 for each ID of 1 and −2 otherwise. In the printed arrays look at the **third** value of each. Expect −0.03 within the old expert and −4 from switching. Their sum, −4.03, takes 3.025 to −1.005. A test of that sum alone can still pass if you used the wrong route IDs. Check the IDs themselves as well.
+
 ## Price the load change
 
 Use four rows with x equal to −2, −0.2, 0.1 and 2. After multiplying x by 0.1, test a shared shift of zero, −0.03 and −0.3. Write down the routing decisions before running `python expert_routes.py`.

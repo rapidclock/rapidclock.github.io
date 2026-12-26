@@ -65,6 +65,10 @@ Prepare a separate dictionary for each layer. Prefill the prefix once. Pass the 
 
 Why make a deep copy when testing the original model? Inspect the assignment to `cache["k"]` in `model.py`. The call appends the token it reads. Reusing that modified cache would present the decision request twice. A shallow copy of the list still shares the nested dictionaries.
 
+Run a small inspection before making the edit. Inside `study`, immediately after `last = test[:, -1:]`, print `test.shape, last.shape, len(cache), cache[0]["k"].shape`. Expect (32, 5), (32, 1), 2 and (32, 1, 4, 16). Keeping the colon in `-1:` preserves a one-token sequence. Without it you would pass 32 scalars to a function expecting a table.
+
+The decorator `@torch.no_grad()` keeps this replay from accumulating a training history. The helper `fit_model` temporarily turns gradient tracking back on with `@torch.enable_grad()` because it has to train the starting router. The trailing underscore in `sub_` means the edit changes the tensor in place. Check that `layer` belongs to `changed`, the independent copy, before stepping over that line.
+
 ## Edit one contribution
 
 Recreate the old training rule with seed 2. Use customer IDs 18 and 19 to estimate the direction at the **output of down** at the channel token. The validation IDs 20 through 23 stay out of selection. The PyTorch weight is stored with output channels first. Subtract the component along the unit direction from every column.
