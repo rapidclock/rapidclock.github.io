@@ -1960,7 +1960,7 @@ def _bessel_rows():
     return [tuple(v[i:i + 3]) for i in range(0, len(v), 3)]
 
 
-def _solve(matrix, right):
+def _eliminate(matrix, right):
     size = len(right)
     table = [[*matrix[i], right[i]] for i in range(size)]
     for i in range(size):
@@ -1979,10 +1979,10 @@ def _bessel_fit(data, parallax=True):
     size = len(terms[0])
     matrix = [[sum(row[i] * row[j] for row in terms) for j in range(size)] for i in range(size)]
     right = [sum(row[i] * night[0] for row, night in zip(terms, data, strict=True)) for i in range(size)]
-    found = _solve(matrix, right)
+    found = _eliminate(matrix, right)
     squares = sum((night[0] - sum(x * y for x, y in zip(found, row, strict=True))) ** 2 for row, night in zip(terms, data, strict=True))
     sigma = math.sqrt(squares / (len(data) - size))
-    errors = [sigma * math.sqrt(_solve(matrix, [1.0 if i == j else 0.0 for i in range(size)])[j]) for j in range(size)]
+    errors = [sigma * math.sqrt(_eliminate(matrix, [1.0 if i == j else 0.0 for i in range(size)])[j]) for j in range(size)]
     return found, squares, errors
 
 
