@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/powers-and-roots/
   - /math/complex-numbers/fundamental-theorem-of-algebra/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/mixed-practice/
 ---
 
 ## The problem

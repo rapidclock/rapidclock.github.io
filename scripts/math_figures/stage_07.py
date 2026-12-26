@@ -3300,3 +3300,112 @@ def _():
     f.text(280, 282, "z", "ink", 16, bold=True)
     f.text(600, 282, "ln z", "ink", 16, bold=True)
     return f
+
+
+@figure("mix7-pegs")
+def _():
+    f = Fig(440, 300, "A plan with metres to the east and to the north. One peg stands at 2 + i, the other at 8 + 5i. A dashed line joins them.")
+    ax = Axes(f, (44, 44, 330, 220), (0, 9.9), (0, 6.6), grid=1, ticks=2, xname="", yname="north")
+    f.text(392, 264, "east", "ink", 14, "start")
+    ax.seg(2, 1, 8, 5, "muted", 1.6, dash=True)
+    ax.dot(2, 1, "path", "2 + i", 10, 12, "start", 15)
+    ax.dot(8, 5, "path", "8 + 5i", 10, -10, "start", 15)
+    return f
+
+
+@figure("mix7-squares")
+def _():
+    f = Fig(500, 460, "The same two pegs with three squares. The first has the line between the pegs as its diagonal and its other corners at 3 + 6i and 7. The other two have this line as a side, one to the upper left of it and one to the lower right.")
+    ax = Axes(f, (20, 20, 450, 425), (-3.2, 14.8), (-5.5, 11.5), grid=0, ticks=0, xname="", yname="")
+    a, b = 2 + 1j, 8 + 5j
+    for turn, colour in ((1j, "done"), (-1j, "warn")):
+        ax.f.poly([(ax.X(z.real), ax.Y(z.imag)) for z in (a, b, b + turn * (b - a), a + turn * (b - a))], colour, None, 2.2, closed=True, dash=turn == -1j)
+    ax.f.poly([(ax.X(z.real), ax.Y(z.imag)) for z in (a, 7 + 0j, b, 3 + 6j)], "path", "path", 2.4, closed=True)
+    for z, name, dx, dy, anchor in ((3 + 6j, "3 + 6i", 8, -14, "start"), (7 + 0j, "7", 12, 14, "start"), (5 + 3j, "5 + 3i", 10, 12, "start")):
+        ax.dot(z.real, z.imag, "path", name, dx, dy, anchor, 14)
+    ax.dot(2, 1, "ink", "2 + i", -10, 12, "end", 14)
+    ax.dot(8, 5, "ink", "8 + 5i", 12, -6, "start", 14)
+    return f
+
+
+@figure("mix7-masts")
+def _():
+    f = Fig(460, 420, "Two masts, at 0 and at 6 + 8i. A dashed straight line crosses the middle between them at a right angle. It meets the axis at 8.33. A circle around the point with the coordinates minus 2 and minus 2.67, with the radius 6.67, surrounds the mast at 0.")
+    ax = _plane(f, (40, 34, 361, 361), (-9.5, 9.5), (-9.8, 9.2), 3, 3)
+    centre = complex(-2, -8 / 3)
+    _disc(ax, centre, 20 / 3, "path", True)
+    _disc(ax, centre, 20 / 3, "path", False, 2.6)
+    ax.seg((50 - 8 * 9.2) / 6, 9.2, 9.5, (50 - 6 * 9.5) / 8, "warn", 2.2, dash=True)
+    ax.dot(0, 0, "ink", "mast", -8, -12, "end", 14)
+    ax.dot(6, 8, "ink", "6 + 8i", -10, -6, "end", 14)
+    ax.dot(centre.real, centre.imag, "path", "centre", -8, 12, "end", 13)
+    ax.dot(25 / 3, 0, "warn", "8.33", 6, -14, "start", 14)
+    return f
+
+
+@figure("mix7-radio")
+def _():
+    f = Fig(600, 290, "The current against the frequency, from 970 to 1030 thousand swings a second. With 10 ohms there is a wide hill with its top at 1000. At 1009 it still has a height of 0.66. With 2 ohms the hill is narrow, and at 1009 it has a height of 0.175.")
+    ax = Axes(f, (60, 34, 460, 200), (970, 1030), (0, 1.05), grid=(10, 0.25), ticks=(10, 0.5), xname="", yname="")
+    f.text(290, 274, "frequency, in thousands per second", "muted", 13)
+    f.text(60, 14, "current, compared with the top", "muted", 13, "start")
+    share = lambda r: lambda x: r / math.hypot(r, 2 * math.pi * 100 * (x / 1000 - 1000 / x))
+    ax.plot(share(10), "path", 2.8)
+    ax.plot(share(2), "done", 2.2, dash=True)
+    ax.seg(1009, 0, 1009, 1.05, "warn", 1.6, dash=True)
+    ax.dot(1009, share(10)(1009), "path", "0.66", 9, -8, "start", 14)
+    ax.dot(1009, share(2)(1009), "done", "0.175", 9, -10, "start", 14)
+    f.text(ax.X(985.5), ax.Y(0.52), "10 ohms", "path", 14, "end", bold=True)
+    f.text(ax.X(1001.6), ax.Y(0.28), "2", "done", 14, "start", bold=True)
+    f.text(ax.X(1009) + 6, 40, "neighbour", "warn", 13, "start")
+    return f
+
+
+@figure("mix7-plot")
+def _():
+    f = Fig(480, 420, "The plot with the corners A at 10 + 5i, B at 60 + 15i, C at 50 + 55i and D at 5 + 40i. Dashed lines join 0 to the four corners. The narrow triangles from 0 to the side A B and from 0 to the side D A lie outside the plot.")
+    ax = _plane(f, (40, 40, 384, 348), (0, 64), (0, 58), 10, 10)
+    a, b, c, d = 10 + 5j, 60 + 15j, 50 + 55j, 5 + 40j
+    dots = lambda zs: [(ax.X(z.real), ax.Y(z.imag)) for z in zs]
+    f.poly(dots((0j, a, b)), "warn", "warn", 0.5, closed=True)
+    f.poly(dots((0j, a, d)), "warn", "warn", 0.5, closed=True)
+    for z in (a, b, c, d):
+        ax.seg(0, 0, z.real, z.imag, "muted", 1.4, dash=True)
+    f.poly(dots((a, b, c, d)), "path", None, 2.8, closed=True)
+    for z, name, dx, dy, anchor in ((a, "A", 8, -12, "start"), (b, "B", 12, 4, "start"), (c, "C", 10, -8, "start"), (d, "D", -4, -14, "middle")):
+        ax.dot(z.real, z.imag, "path", name, dx, dy, anchor, 15)
+    f.text(ax.X(33), ax.Y(30), "1875 m²", "path", 15, bold=True)
+    return f
+
+
+@figure("mix7-needle")
+def _():
+    f = Fig(620, 270, "Two circles. Left, the crank just before the half turn, at 170 degrees, and just after it, at 190 degrees. Right, the needle. At 170 degrees of the crank it points almost straight up, at 85 degrees. At 190 degrees it should be at 95 degrees, just beyond the top. The program draws it at minus 85 degrees, almost straight down.")
+    for x, title in ((150, "crank z"), (450, "needle")):
+        f.circle(x, 145, 95, "muted", None, 1.4)
+        f.line(x - 108, 145, x + 108, 145, "muted", 1)
+        f.text(x, 20, title, "ink", 15, bold=True)
+    for x, angle, colour, dash in ((150, 170, "path", False), (150, 190, "done", False), (450, 85, "path", False), (450, 95, "done", False), (450, -85, "warn", True)):
+        f.line(x, 145, *_at(x, 145, 95, angle), colour, 2.6, dash=dash, arrow=True)
+    f.text(50, 116, "170°", "path", 14, "end", bold=True)
+    f.text(50, 174, "190°", "done", 14, "end", bold=True)
+    f.text(464, 40, "85°", "path", 14, "start", bold=True)
+    f.text(436, 40, "95°, right", "done", 14, "end", bold=True)
+    f.text(470, 252, "−85°, drawn", "warn", 14, "start", bold=True)
+    return f
+
+
+@figure("mix7-mars")
+def _():
+    f = Fig(520, 400, "The Earth stands in the middle. The path of Mars around it is drawn for two years. It is a wide curve with one small loop on the right. The point nearest to the Earth lies on the inner side of this loop. Arrows show that Mars goes round counter-clockwise on the wide curve and moves downwards at the nearest point.")
+    ax = Axes(f, (30, 20, 440, 360), (-2.95, 2.55), (-2.25, 2.25), grid=0, ticks=0, xname="", yname="")
+    seen = lambda t: 1.524 * cmath.exp(2j * math.pi * t / 1.881) - cmath.exp(2j * math.pi * t)
+    points = [seen(0.97 * (k / 300 - 1)) for k in range(601)]
+    _curve(ax, points, "path", 2.4)
+    for t in (-0.72, -0.3, 0.3, 0.72):
+        p, q = seen(t), seen(t + 0.01)
+        f.head(ax.X(p.real), ax.Y(p.imag), ax.X(q.real), ax.Y(q.imag), "path", 11)
+    f.line(ax.X(0.524), ax.Y(0), ax.X(0.524), ax.Y(-0.42), "warn", 2.6, arrow=True)
+    ax.dot(0.524, 0, "warn", "nearest", -2, 50, "middle", 14)
+    ax.dot(0, 0, "done", "Earth", -10, 14, "end", 14)
+    return f

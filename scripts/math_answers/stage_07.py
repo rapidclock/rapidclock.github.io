@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import cmath
 import math
+from itertools import pairwise
 
 from . import F, close, page, rounds_to
 
@@ -983,3 +984,119 @@ def _(a):
     far = 48 * sq(2)
     a("columns", _all(((far, "67.9"), (ln(far), "4.218"), (far**0.25, "2.87"), (far**0.5, "8.24"), (far**0.75, "23.6"), (pi * far / 96**2 * 100, "2"), (96 * ln(2.4) / ln(far), "19.9"))), says="| distance in pixels | 1 | 2.87 | 8.24 | 23.6 | 67.9 |")
     a("two scales", _all(((96 / ln(far), "22.8"), (96 / 2 / pi, "15.3"), (2 * pi / ln(far), "1.49"))), says="1.49 times as wide as high")
+
+
+# ----- mixed practice -----
+@page(S + "mixed-practice/")
+def _(a):
+    pi, ln, e, sq = math.pi, math.log, cmath.exp, math.sqrt
+    turn = _pol(1, 120)
+
+    # 1 a heater and a motor on one socket
+    heater, motor = 230 / 40, 230 / (24 + 32j)
+    both = heater + motor
+    a(1, _reads(motor, "3.45", "-4.6") and close(abs(motor), 5.75) and _reads(both, "9.2", "-4.6") and rounds_to(abs(both), "10.29") and close(230 * both.real, 2116) and close(230 * heater, 1322.5) and close(230 * motor.real, 793.5), says="**Answer:** (a) No. The currents add to $$9.2 - 4.6i$$, and that has the size 10.29 amperes. (b) 2116 watts.")
+
+    # 2 a wheel in a film
+    step = 4.5 * 360 / 24
+    a(2, step == 67.5 and step - 72 == -4.5 and close(24 * -4.5 / 360, -0.3) and close(24 * 72 / 360, 4.8) and close(4.5 - 4.8, -0.3), says="**Answer:** (a) By 67.5°. It looks like −4.5°, so the wheel seems to turn backwards 0.3 times a second. (b) At 4.8, 9.6, 14.4, ... turns a second. (c) No.")
+
+    # 3 one value and one sign
+    u = -ln(5)
+    a(3, close(math.cosh(u), 13 / 5) and close(math.sinh(u), -12 / 5) and close(math.tanh(u), -12 / 13) and close(math.sinh(2 * u), -12.48) and rounds_to(u, "-1.609"), says="**Answer:** $$-\\tfrac{12}{5}$$, $$-\\tfrac{12}{13}$$, $$-12.48$$ and $$u = -\\ln 5 = -1.609$$.")
+
+    # 4 two pegs of a square
+    p, q = 2 + 1j, 8 + 5j
+    corners = [(p + q) / 2 + s * 1j * (q - p) / 2 for s in (1, -1)]
+    a(4, _match(corners, 3 + 6j, 7 + 0j) and close(abs(corners[0] - p) ** 2, 26) and rounds_to(sq(26), "5.10") and _same(q - corners[0], -1j * (corners[0] - p)) and 1j * (q - p) == -4 + 6j, says="**Answer:** (a) At $$3 + 6i$$ and at 7, with a side of 5.10 m. (b) Three.")
+
+    # 5 five lines
+    a(5, (3 + 2j) * (3 - 2j) == 13 and abs(3 - 4j) == 5 and _same(1 / 1j, -1j) and _same(cmath.sqrt(-4) * cmath.sqrt(-9), -6) and _same(e(0.5j * pi) * e(1j * pi), e(-0.5j * pi)), says="**Answer:** Wrong are (a), which is 13, (c), which is −i, and (d), which is −6.")
+
+    # 6 the load of a crane
+    s = complex(ln(0.75) / 4, 2 * pi / 4)
+    late = ln(12) / -s.real
+    a(6, _reads(s, "-0.0719", "1.571") and _same(1.2 * e(4 * s), 0.9) and rounds_to(late, "34.6") and rounds_to(late / 4, "8.6") and rounds_to(1.2 * 0.75**8, "0.120") and rounds_to(1.2 * 0.75**9, "0.090"), says="**Answer:** (a) A = 1.2 m and $$s = -0.0719 + 1.571i$$ per second. (b) After 34.6 s. (c) 8.6 swings, so from the ninth on.")
+
+    # 7 how many zeros
+    five = [1, 0, 0, 0, 10, 3]
+    grid = [x / 100 for x in range(-400, 401)]
+    a(7, rounds_to(_rounds(five, 1), "1.000") and rounds_to(_rounds(five, 2), "5.000") and 2**5 > 10 * 2 + 3 and 10 > 1 + 3 and sum((_horner(five, x) < 0) != (_horner(five, y) < 0) for x, y in pairwise(grid)) == 1 and rounds_to(_horner(five, -0.3), "-0.002") and rounds_to(10**0.25, "1.78"), says="**Answer:** (a) One. (b) On this circle $$z^5$$ is larger than the rest, 32 against at most 23, so all five lie inside. (c) One.")
+
+    # 8 one tone times another
+    tones = sorted(abs(f + t) for f in (220, 440, 660) for t in (150, -150))
+    wave = lambda f, t: math.cos(2 * pi * f * t)
+    a(8, tones == [70, 290, 370, 510, 590, 810] and all(close(sum(wave(f, t) for f in (220, 440, 660)) * wave(150, t), sum(wave(f, t) for f in tones) / 2) for t in (0.0, 0.00137, 0.0211)) and math.gcd(*tones) == 10 and math.gcd(220, 440, 660) == 220, says="**Answer:** (a) 70, 370, 290, 590, 510 and 810 Hz. (b) No. (c) Before yes, with 220 Hz. After it no.")
+
+    # 9 two masts
+    far = 6 + 8j
+    centre, radius = complex(-2, -8 / 3), 20 / 3
+    ring = [centre + _pol(radius, t) for t in range(0, 360, 15)]
+    a(9, 6 * 4 + 8 * 3 == 48 and abs(4 + 3j) < abs(4 + 3j - far) and close(abs(25 / 3), abs(25 / 3 - far)) and rounds_to(25 / 3, "8.33") and all(close(2 * abs(z), abs(z - far)) for z in ring) and rounds_to(centre.imag, "-2.67") and rounds_to(radius, "6.67") and _same(far / 3, centre + radius * (0.6 + 0.8j)), says="**Answer:** (a) All places with $$6x + 8y \\leq 50$$, a half-plane. Yes. (b) After 8.33 km. (c) A disc around $$-2 - 2.67i$$ with the radius 6.67 km.")
+
+    # 10 three cube roots
+    found = _nth(-2 + 2j, 3)
+    a(10, all(_same(z**3, -2 + 2j) for z in found) and _match(found, 1 + 1j, _pol(sq(2), 165), _pol(sq(2), 285)) and _reads(_pol(sq(2), 165), "-1.366", "0.366") and _reads(_pol(sq(2), 285), "0.366", "-1.366"), says="**Answer:** $$1 + i$$, $$-1.366 + 0.366i$$ and $$0.366 - 1.366i$$. The computer returns $$1 + i$$.")
+
+    # 11 a broom that stands and a broom that hangs
+    fall, h = lambda start: math.acosh(30 / start) / 3, 1e-4
+    push = lambda g, t: (g(t + h) - 2 * g(t) + g(t - h)) / h**2
+    stand, hang = (lambda t: math.cosh(3 * t)), (lambda t: math.cos(3 * t))
+    a(11, all(abs(push(stand, t) / stand(t) - 9) < 1e-4 and abs(push(hang, t) / hang(t) + 9) < 1e-4 for t in (0.1, 0.4, 1.0)) and rounds_to(fall(1), "1.36") and rounds_to(fall(0.1), "2.13") and rounds_to(ln(10) / 3, "0.77") and rounds_to(fall(0.1) - fall(1), "0.77") and rounds_to(2 * pi / 3, "2.1") and rounds_to(ln(30 + sq(899)), "4.094") and rounds_to(ln(600), "6.397"), says="**Answer:** (a) After 1.36 s. (b) 0.77 s. (c) It swings as $$\\cos 3t$$ with a period of 2.1 s. The two are one function, with the rates ±3 and ±3i.")
+
+    # 12 no real zero, but two real factors
+    a(12, _times_poly([1, 2, 4], [1, -2, 4]) == [1, 0, 4, 0, 16] and _complete([1, 0, 4, 0, 16], -1 + 1j * sq(3), -1 - 1j * sq(3), 1 + 1j * sq(3), 1 - 1j * sq(3)), says="**Answer:** No real zero does not mean no real factors. $$(x^2 + 2x + 4)(x^2 - 2x + 4)$$.")
+
+    # 13 an old radio
+    coil = 2 * pi * 1e6 * 1e-4
+    gap = coil * (1.009 - 1 / 1.009)
+    a(13, rounds_to(coil, "628.3") and close(1 / (2 * pi * 1e6 * coil) * 1e10, 2.533, 5e-4) and _all(((1.009 * coil, "634.0"), (coil / 1.009, "622.7"), (gap, "11.3"), (abs(10 + 1j * gap), "15.1"), (10 / abs(10 + 1j * gap), "0.66"), (abs(2 + 1j * gap), "11.4"), (2 / abs(2 + 1j * gap), "0.175"), (2 * coil * 0.009, "11.3"))), says="**Answer:** (a) Where the coil and the capacitor have the same ohms. $$C = 2.533 \\cdot 10^{-10}$$ farad. (b) 0.66 times as strong. (c) The resistance must be smaller.")
+
+    # 14 an area from corners
+    plot = [10 + 5j, 60 + 15j, 50 + 55j, 5 + 40j]
+    parts = [(z.conjugate() * w).imag for z, w in zip(plot, plot[1:] + plot[:1])]
+    a(14, parts == [-150, 2550, 1725, -375] and sum(parts) / 2 == 1875 and close((_pol(3, 20).conjugate() * _pol(5, 65)).imag / 2, 7.5 * math.sin(pi / 4)), says="**Answer:** (a) $$\\tfrac12rs\\sin(\\beta - \\alpha)$$. (b) 1875 square metres.")
+
+    # 15 two swings of a footbridge
+    bridge = _times_poly([1, 0.2, 4.01], [1, 0.6, 25.09])
+    a(15, _complete(bridge, -0.1 + 2j, -0.1 - 2j, -0.3 + 5j, -0.3 - 5j) and all(rounds_to(x, y) for x, y in zip(bridge[1:], ("0.8", "29.22", "7.424", "100.61"))), says="**Answer:** (a) $$-0.1 \\pm 2i$$ and $$-0.3 \\pm 5i$$. (b) $$s^4 + 0.8s^3 + 29.22s^2 + 7.424s + 100.61$$. (c) A negative second coefficient means a zero with a positive real part, so a growing swing.")
+
+    # 16 a needle at half the angle
+    needle = lambda t: _deg(cmath.sqrt(_pol(1, t)))
+    a(16, close(needle(170), 85) and close(needle(190), -85) and _same(_pol(1, 95) ** 2, _pol(1, 190)) and _same(_pol(1, 95), -_pol(1, -85)), says="**Answer:** (a) 85° and −85°. Right are 85° and 95°. (b) The principal value jumps to the other root at the cut. (c) It must follow the needle from step to step. It needs the history.")
+
+    # 17 two loudspeakers
+    a(17, all(close(abs(3 + _pol(5, t)), 7) and close(abs(3 - _pol(5, t)) ** 2, 19) for t in (60, -60)) and rounds_to(sq(19), "4.36"), says="**Answer:** (a) 4.36. (b) 60°. (c) It cannot be decided.")
+
+    # 18 the fourth power of a cosine
+    lamp = [math.cos(2 * pi * k / 36000) ** 4 for k in range(36000)]
+    a(18, all(close(math.cos(t) ** 4, 3 / 8 + math.cos(2 * t) / 2 + math.cos(4 * t) / 8) for t in (0, 0.4, 1.1, 2.5)) and close(sum(lamp) / len(lamp), 0.375) and rounds_to(0.5**0.25, "0.8409") and rounds_to(math.degrees(math.acos(0.5**0.25)), "32.8") and rounds_to(sum(x > 0.5 for x in lamp) / len(lamp), "0.364"), says="**Answer:** (a) $$\\tfrac38 + \\tfrac12\\cos 2\\theta + \\tfrac18\\cos 4\\theta$$. (b) 0.375. (c) 36% of the time. (d) A power must be taken before the average, not after it.")
+
+    # 19 a table on a floor that shakes
+    answer = _pol(5, 100) / _pol(2, 30)
+    a(19, _same(answer, _pol(2.5, 70)) and _reads(answer * (3 - 4j), "11.96", "3.63") and close(abs(answer * (3 - 4j)), 12.5) and rounds_to(_deg(3 - 4j), "-53.13") and rounds_to(_deg(answer * (3 - 4j)), "16.87"), says="**Answer:** (a) $$2.5\\,e^{i\\,70°}$$. (b) As $$11.96 + 3.63i$$, with the size 12.5. (c) It cannot be decided, because H is known only for 10 swings a second.")
+
+    # 20 an uncertain coil
+    flow = lambda z: 230 / z
+    off = [abs(flow(3 + 4j + _pol(0.1, t)) - flow(3 + 4j)) for t in range(0, 360, 10)]
+    along, across = (abs(abs(flow((3 + 4j) * (1 + 0.02 * k))) - 46) for k in (1, 1j))
+    a(20, _reads(flow(3 + 4j), "27.6", "-36.8") and close(abs(flow(3 + 4j)), 46) and rounds_to(230 * 0.1 / 25, "0.92") and max(off) < 0.95 and min(off) > 0.89 and rounds_to(46 / 1.02, "45.1") and along > 50 * across, says="**Answer:** (a) $$27.6 - 36.8i$$ amperes. (b) By about 0.92 amperes. (c) An error in the direction of $$3 + 4i$$.")
+
+    # 21 three wires
+    back = lambda x, y, z: abs(x + y * turn + z * turn**2)
+    sizes = [2.5 * k for k in range(5)]
+    a(21, back(10, 10, 10) < 1e-9 and rounds_to(back(10, 8, 6), "3.46") and _reads(4 + 2 * turn, "3.000", "1.732") and close(back(10, 10, 0), 10) and all(back(x, y, z) <= max(x, y, z) + 1e-9 for x in sizes for y in sizes for z in sizes), says="**Answer:** (a) 0. (b) 3.46 A. (c) 10 A. (d) No.")
+
+    # 22 a cubic through complex numbers
+    u = _pol(sq(2), 15)
+    a(22, _same(u**3, 2 + 2j) and _same(2 / u, u.conjugate()) and rounds_to((u + 2 / u).real, "2.732") and _match([_pol(sq(2), t) + 2 / _pol(sq(2), t) for t in (15, 135, 255)], 1 + sq(3), -2, 1 - sq(3)) and _times_poly([1, 2], [1, -2, -2]) == [1, 0, -6, -4], says="**Answer:** (a) No, there is a solution between 0 and 3. (b) $$u = \\sqrt2\\,e^{i\\,15°}$$ and x = 2.732. (c) −2, $$1 + \\sqrt3$$ and $$1 - \\sqrt3$$.")
+
+    # 23 a square of zeros
+    a(23, _complete([1, -8, 24, -32, -65], 5, -1, 2 + 3j, 2 - 3j) and all(len({round(abs(z), 9) for z in _nth(c, 4)}) == 1 and _same(_nth(c, 4)[1] / _nth(c, 4)[0], 1j) for c in (-7, 5, 3 - 4j)), says="**Answer:** (a) −1 and $$2 \\pm 3i$$, with $$z^4 - 8z^3 + 24z^2 - 32z - 65$$. (b) Yes, for every c except 0.")
+
+    # 24 Mars seen from the Earth
+    seen = lambda t: 1.524 * e(2j * pi * t / 1.881) - e(2j * pi * t)
+    lap = 1 / (1 - 1 / 1.881)
+    away = [abs(seen(lap * k / 5000)) for k in range(5001)]
+    speed = (seen(1e-6) - seen(-1e-6)) / 2e-6
+    a(24, rounds_to(lap, "2.135") and rounds_to(0.135 * 365.25 / 7, "7") and rounds_to(min(away), "0.524") and rounds_to(max(away), "2.524") and rounds_to(1.524 * 2 * pi / 1.881, "5.09") and rounds_to(speed.imag, "-1.19") and abs(speed.real) < 1e-6 and rounds_to(_deg(seen(-0.05)), "5.8") and rounds_to(_deg(seen(0.05)), "-5.8"), says="**Answer:** (a) $$1.524\\,e^{2\\pi i\\,t/1.881} - e^{2\\pi i\\,t}$$. (b) After 2.135 years. (c) 0.524 and 2.524 units. (d) The speed at t = 0 is $$-1.19i$$, clockwise, against the direction of both orbits.")
