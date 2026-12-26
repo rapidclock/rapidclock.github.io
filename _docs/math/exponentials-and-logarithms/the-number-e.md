@@ -81,7 +81,7 @@ There is a second way to reach e, and it explains why the ceiling exists. Sort t
 
 $$e = 1 + 1 + \frac{1}{2} + \frac{1}{6} + \frac{1}{24} + \frac{1}{120} + \dots$$
 
-The bottoms follow a pattern: $$2 = 1 \cdot 2$$, $$6 = 2 \cdot 3$$, $$24 = 6 \cdot 4$$, $$120 = 24 \cdot 5$$. Each is the one before times the next whole number. The first two layers above were argued here. The sizes of the later ones need an integral, and Stage 10 supplies it. Take them on credit for now, and check that the sum does what it should.
+The bottoms follow a pattern: $$2 = 1 \cdot 2$$, $$6 = 2 \cdot 3$$, $$24 = 6 \cdot 4$$, $$120 = 24 \cdot 5$$. Each is the one before times the next whole number. The first three numbers, 1, 1 and $$\tfrac{1}{2}$$, were argued here. The sizes of the later ones need an integral, and Stage 10 supplies it. Take them on credit for now, and check that the sum does what it should.
 
 | Layers added | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -188,13 +188,13 @@ $$e^x \approx 1 + x \qquad \text{for small } x$$
 | $$1 + x$$ | 0 | 0.9 | 1.01 | 1.05 | 1.1 | 1.5 | 2 |
 | $$1 + x + \tfrac{x^2}{2}$$ | 0.5 | 0.905 | 1.01005 | 1.05125 | 1.105 | 1.625 | 2.5 |
 
-For $$x = 0.01$$ the line is right to four decimals. For $$x = 0.1$$ it is off by half a percent. For $$x = 1$$ or $$x = -1$$ it is useless. The size of the miss is close to $$\tfrac{x^2}{2}$$, and adding that term gives the third row, which is good for much longer. Since the curve bends upwards and the line is straight, the line is always below the curve: $$e^x \geq 1 + x$$ for every x.
+For $$x = 0.01$$ the line misses by 0.00005, a two-hundredth of a percent. For $$x = 0.1$$ it is off by half a percent. For $$x = 1$$ or $$x = -1$$ it is useless. The size of the miss is close to $$\tfrac{x^2}{2}$$, and adding that term gives the third row, which is good for much longer. At $$x = 0$$ the line meets the curve and has the same slope as the curve. From there the curve bends upwards, away from the line, on both sides. So the line is never above the curve: $$e^x \geq 1 + x$$ for every x, and the two are equal only at 0. (The equal slope is needed. The curve of $$2^x$$ bends upwards too, but it starts flatter, and between 0 and 1 it runs below the line.)
 
 The terms 1, x, $$\tfrac{x^2}{2}$$ are the first layers of Step 2 again, now for a rate x in place of 1. The whole sum is
 
 $$e^x = 1 + x + \frac{x^2}{2} + \frac{x^3}{6} + \frac{x^4}{24} + \dots$$
 
-with the same bottoms as before. Calculators compute $$e^x$$ in this way. Stage 11 proves it, and for now it is a tool: it gives $$e^{0.4}$$ by hand in Example 1.
+with the same bottoms as before. Programs that compute $$e^x$$ work with short sums of this kind, after the rules for powers have made the exponent small. Stage 11 proves that the whole sum gives $$e^x$$, and for now it is a tool: it gives $$e^{0.4}$$ by hand in Example 1.
 
 This rule is why the table of Step 4 looked as it did. $$e^{0.05} \approx 1 + 0.05$$, so a rate constant of 0.05 is nearly 5% per step. And it is the most used approximation in physics and engineering, so papers apply it without comment. Example 3 shows what happens when it is applied where x is not small.
 
@@ -222,7 +222,7 @@ $$\text{half-life} = \frac{0.693}{\lambda} = 0.693 \cdot \tau \qquad\qquad \text
 
 The number 0.693 is the constant that base 2 carried in the table of Step 5, and that is no accident: it is the k of base 2, since $$2^x = e^{0.693\,x}$$. The next lesson gives it a name, ln 2.
 
-The second formula is the **rule of 70** of lesson 4.1. With k as a percentage, the doubling time is $$\tfrac{69.3}{k}$$, and 70 is 69.3 rounded to a number with many divisors. The rule is exact for the rate constant k. It drifts for a percentage per step, since by Step 4 the two are only nearly equal, and they differ more as the rate grows.
+The second formula is the **rule of 70** of lesson 4.1. With k as a percentage, the doubling time is $$\tfrac{69.3}{k}$$, and 70 is 69.3 rounded to a number with many divisors. With 69.3 the rule is exact for the rate constant k. It drifts for a percentage per step, since by Step 4 the two are only nearly equal, and they differ more as the rate grows.
 
 For iodine-131: $$\lambda = \tfrac{0.693}{8} \approx 0.0866$$ per day, and $$\tau = \tfrac{1}{0.0866} \approx 11.5$$ days.
 
@@ -244,15 +244,15 @@ The number e turns up in many more places where nothing seems to be compounding:
 
 $$1 + 1 + \frac{1}{2} + \frac{1}{6} + \frac{1}{24} + \frac{1}{120} + \dots \;<\; 1 + 1 + \frac{1}{2} + \frac{1}{4} + \frac{1}{8} + \frac{1}{16} + \dots$$
 
-From the fourth term on, each term on the left is smaller than the one below it on the right: $$\tfrac{1}{6} < \tfrac{1}{4}$$, $$\tfrac{1}{24} < \tfrac{1}{8}$$, and so on. The sum on the right is 1 plus a sum that halves at every step, $$1 + \tfrac{1}{2} + \tfrac{1}{4} + \dots$$, and such a sum never passes 2: each term covers half of what is still missing. So the right side never passes 3, and e lies between 2.5 and 3. The proof that $$\left(1 + \tfrac{1}{n}\right)^n$$ closes in on this very sum multiplies out the power, and the tool for that is the binomial theorem of lesson 5.8.
+From the fourth term on, each term on the left is smaller than the term in the same place on the right: $$\tfrac{1}{6} < \tfrac{1}{4}$$, $$\tfrac{1}{24} < \tfrac{1}{8}$$, and so on. The sum on the right is 1 plus a sum that halves at every step, $$1 + \tfrac{1}{2} + \tfrac{1}{4} + \dots$$, and such a sum never passes 2: each term covers half of what is still missing. So the right side never passes 3, and e lies between 2.5 and 3. The proof that $$\left(1 + \tfrac{1}{n}\right)^n$$ closes in on this very sum multiplies out the power, and the tool for that is the binomial theorem of lesson 5.8.
 
-**Why the ceiling for a rate r is $$e^r$$.** In $$\left(1 + \tfrac{r}{n}\right)^n$$, write $$m = \tfrac{n}{r}$$, so that $$\tfrac{r}{n} = \tfrac{1}{m}$$ and $$n = m \cdot r$$.
+**Why the ceiling for a rate r is $$e^r$$.** Let r be positive. (Problem 11 treats $$r = -1$$.) In $$\left(1 + \tfrac{r}{n}\right)^n$$, write $$m = \tfrac{n}{r}$$, which need not be a whole number, so that $$\tfrac{r}{n} = \tfrac{1}{m}$$ and $$n = m \cdot r$$.
 
 $$\left(1 + \frac{r}{n}\right)^n = \left(1 + \frac{1}{m}\right)^{m \cdot r} = \left[\left(1 + \frac{1}{m}\right)^m\right]^r$$
 
 As n grows, m grows with it, and the square bracket closes in on e. So the whole expression closes in on $$e^r$$. Paying 12% in n parts is the same as paying 100% in $$\tfrac{n}{0.12}$$ parts, for 0.12 of a year.
 
-**Why the rate of change of $$e^x$$ is $$e^x$$.** For a very large n, e is nearly $$\left(1 + \tfrac{1}{n}\right)^n$$. Take the nth root of both: $$e^{1/n}$$ is nearly $$1 + \tfrac{1}{n}$$. With the small step $$h = \tfrac{1}{n}$$ that reads
+**Why the rate of change of $$e^x$$ is $$e^x$$.** For a very large n, e is nearly $$\left(1 + \tfrac{1}{n}\right)^n$$. Take the nth root of both: $$e^{1/n}$$ is nearly $$1 + \tfrac{1}{n}$$. How nearly matters here, since any nth root is close to 1. For $$n = 1{,}000$$ the two numbers before the root differ by 0.05%. The root divides that difference by about 1,000, so what is left is tiny even next to $$\tfrac{1}{n}$$. (For the base 2 this fails at the start: 2 and $$\left(1 + \tfrac{1}{n}\right)^n$$ are not close.) With the small step $$h = \tfrac{1}{n}$$ that reads
 
 $$e^h \approx 1 + h \qquad\text{so}\qquad \frac{e^h - 1}{h} \approx 1$$
 
@@ -280,9 +280,9 @@ A deposit of 5,000 earns 4% a year for 10 years. Compare three ways of paying th
 
 **Work.**
 
-Yearly: $$1.04^{10} \approx 1.48024$$, and $$5{,}000 \cdot 1.48024 = 7{,}401.22$$.
+Yearly: $$1.04^{10} \approx 1.480244$$, and $$5{,}000 \cdot 1.480244 = 7{,}401.22$$.
 
-Monthly: $$\left(1 + \tfrac{0.04}{12}\right)^{120} \approx 1.49083$$, and $$5{,}000 \cdot 1.49083 = 7{,}454.16$$.
+Monthly: $$\left(1 + \tfrac{0.04}{12}\right)^{120} \approx 1.4908327$$, and $$5{,}000 \cdot 1.4908327 \approx 7{,}454.16$$.
 
 Continuously, layer by layer with $$x = 0.4$$:
 
@@ -290,9 +290,9 @@ Continuously, layer by layer with $$x = 0.4$$:
 | --- | --- | --- | --- | --- | --- | --- |
 | Value | 1 | 0.4 | 0.08 | 0.010667 | 0.001067 | 0.000085 |
 
-The sum is 1.491819, and the next term would change only the sixth decimal. So $$e^{0.4} \approx 1.4918$$, and the balance is $$5{,}000 \cdot 1.49182 = 7{,}459.12$$, with the last digits taken from a calculator.
+The sum is 1.491819, or 1.4918187 with one digit more. The next term, $$\tfrac{x^6}{720} \approx 0.0000057$$, brings it to 1.4918244, and the terms after that are too small to matter. So $$e^{0.4} \approx 1.4918$$, and the balance is $$5{,}000 \cdot 1.4918244 \approx 7{,}459.12$$. An error of one unit in the fifth decimal would be 5 cents, so it is worth keeping the digits until the end.
 
-**Close.** **Check.** The three balances are in the right order: paying more often gives more. The calculator has $$e^{0.4} = 1.491825$$, and six layers gave 1.491819.
+**Close.** **Check.** The three balances are in the right order: paying more often gives more. The calculator has $$e^{0.4} = 1.491825$$, six terms gave 1.491819, and seven gave 1.491824.
 
 **Answer:** 7,401.22 with yearly interest, 7,454.16 with monthly interest and 7,459.12 with continuous interest. Going from yearly to monthly is worth 52.94. Going from monthly to the limit of what is possible is worth 4.96 more. "Compounded continuously" sounds like a great deal more than it is.
 
@@ -327,7 +327,7 @@ After 11.5 days 36.8% is left, and after 8 days 50%.
 <details class="check" markdown="1">
 <summary>Your move: find the share for one hour, answer (d), and close. Then open.</summary>
 
-One hour is $$\tfrac{1}{24}$$ of a day, and the exponent is $$-\tfrac{0.0866}{24} \approx -0.00361$$. That is so small that two terms are enough: $$e^{-0.00361} \approx 1 - 0.00361$$. In one hour 0.361% decays, which is $$\tfrac{8.66\%}{24}$$ to three figures.
+One hour is $$\tfrac{1}{24}$$ of a day, and the exponent is $$-\tfrac{0.0866}{24} \approx -0.00361$$. That is so small that two terms are enough: $$e^{-0.00361} \approx 1 - 0.00361$$. In one hour about 0.36% decays, and that is also $$\tfrac{8.66\%}{24}$$ to two figures.
 
 (d) Compare the reading "8.66% per day, in proportion to the time" with the truth.
 
@@ -388,7 +388,7 @@ For 0.1 volts the factor must be $$\tfrac{0.1}{12} = \tfrac{1}{120}$$, so $$e^{t
 - **"Paying interest more often makes the balance grow without limit."** The yearly factor at a rate r never passes $$e^r$$. *How to notice:* compute monthly and daily and look at how little is gained between them.
 - **"A rate constant of 0.05 means growth by 5% per step."** It means a factor of $$e^{0.05} \approx 1.0513$$ per step. The two agree only for small rates. *How to notice:* ask whether the number came from a formula with e in it, or from "percent per year". For $$k = 0.5$$ the growth is 65% per step.
 - **"The time constant is the half-life."** After one time constant 36.8% is left, not 50%. The half-life is 0.693 time constants. *How to notice:* check which the source gives. A formula $$e^{-t/\tau}$$ shows a time constant, and a formula $$\left(\tfrac{1}{2}\right)^{t/H}$$ shows a half-life.
-- **"$$e^x \approx 1 + x$$."** Only for small x. *How to notice:* estimate the miss, $$\tfrac{x^2}{2}$$, before you use it. For $$x = 0.1$$ it is half a percent, and for $$x = 1$$ it is half of everything.
+- **"$$e^x \approx 1 + x$$."** Only for small x. *How to notice:* estimate the miss, $$\tfrac{x^2}{2}$$, before you use it. For $$x = 0.1$$ it is 0.005 on a value of 1.1, half a percent. For $$x = 1$$ it is already 0.5, and the true miss is larger still: 0.72 on a value of 2.72.
 - **"$$e^{a + b} = e^a + e^b$$."** The rule of powers gives a product: $$e^{a+b} = e^a \cdot e^b$$. *How to notice:* try $$a = b = 0$$. The left side is 1 and the wrong right side is 2.
 - **"$$e^{-x}$$ is negative."** It is $$\tfrac{1}{e^x}$$, a positive number below 1 for positive x. *How to notice:* the minus sign is in the exponent. It turns the power upside down, not below zero.
 - **"One chance in n, n tries: it is bound to happen."** The chance that it never happens is close to $$\tfrac{1}{e}$$, about 37%. *How to notice:* multiply the chances of missing, do not add the chances of hitting.
@@ -482,7 +482,7 @@ To three significant figures the true values are 1.02, 0.970, 1.11 and 1.65. Two
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Yearly: $$2{,}000 \cdot 1.06^5 \approx 2{,}000 \cdot 1.33823 = 2{,}676.45$$. Monthly: $$2{,}000 \cdot 1.005^{60} \approx 2{,}000 \cdot 1.34885 = 2{,}697.70$$. Continuously: $$2{,}000 \cdot e^{0.06 \cdot 5} = 2{,}000 \cdot e^{0.3} \approx 2{,}000 \cdot 1.34986 = 2{,}699.72$$.
+(a) Yearly: $$2{,}000 \cdot 1.06^5 \approx 2{,}000 \cdot 1.338226 = 2{,}676.45$$. Monthly: $$2{,}000 \cdot 1.005^{60} \approx 2{,}000 \cdot 1.34885 = 2{,}697.70$$. Continuously: $$2{,}000 \cdot e^{0.06 \cdot 5} = 2{,}000 \cdot e^{0.3} \approx 2{,}000 \cdot 1.34986 = 2{,}699.72$$.
 
 (b) The factor for one year is $$e^{0.06} \approx 1.0618$$. Continuous compounding at 6% is the same as 6.18% paid once a year.
 
@@ -615,7 +615,7 @@ As n grows, so does m. The first factor at the bottom closes in on e, and the se
 
 **Check.** For (a), put k back: $$1 + 0.02955 + \tfrac{0.02955^2}{2} = 1.029987$$, which is 1.03 to five figures. The calculator has $$e^{0.02955} = 1.029991$$.
 
-**Answer:** $$k \approx 0.0296$$ for 3% and 0.0676 for 7%, with a doubling time of 10.26 years. The rate constant is always a little smaller than the percentage per step, by about $$\tfrac{r^2}{2}$$. That is the reason why the rule of 70 gives doubling times that are a little too short, and why it drifts further as the rate grows. For large rates the shortcut fails, and the logarithm of the next lesson is needed.
+**Answer:** $$k \approx 0.0296$$ for 3% and 0.0676 for 7%, with a doubling time of 10.26 years. The rate constant is always a little smaller than the percentage per step, by about $$\tfrac{r^2}{2}$$. That is the reason why the rule of 70 gives doubling times that are too short from about 2% on, and why it drifts further as the rate grows. (Below 2% it is a touch too long, because 70 is a little more than 69.3.) For large rates the shortcut fails, and the logarithm of the next lesson is needed.
 
 </details>
 

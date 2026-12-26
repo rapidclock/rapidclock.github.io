@@ -22,7 +22,7 @@ Nearly everybody says 32. The number doubles each time, the pattern has held fiv
 
 {% include figure.html name="proofs-circle-six" caption="Six points, every pair joined, and the regions numbered. Count them." %}
 
-There are **31**. You can move the six points around the circle as you like: you will never get 32. (If you space them perfectly evenly, three lines meet in the middle and you get only 30.)
+There are **31**. You can move the six points around the circle as you like: you will never get 32. (If you space them perfectly evenly, three lines meet in the middle and you get only 30.) There is a correct formula. It only looks like the powers of 2 at the start, and Stage 5 finds it.
 
 The last lesson said that examples are not a proof. This is what that looks like from the inside: a pattern so clean that checking the next case feels like a waste of time. A statement about all cases has only two honest endings. Somebody finds one case in which it fails, and it is dead. Or somebody gives an argument that covers every case at once, and it is a theorem.
 
@@ -104,7 +104,7 @@ Do not confuse $$a \mid b$$ with $$\frac{b}{a}$$. The first is a statement, true
 
 The definition turns a sentence about dividing into an equation about multiplying, and equations are what algebra can work with.
 
-> **Theorem.** Let a, b and c be integers. If a divides b, and b divides c, then a divides c.
+> **Theorem.** Let a, b and c be integers, with a and b not 0. If a divides b, and b divides c, then a divides c.
 >
 > **Proof.** Assume $$a \mid b$$ and $$b \mid c$$. By the definition there are integers s and t with $$b = a s$$ and $$c = b t$$. Put the first into the second: $$c = (a s)\,t = a\,(s t)$$. The number $$st$$ is an integer. So c is a times an integer, which means $$a \mid c$$. ∎
 
@@ -113,6 +113,8 @@ The target was "$$c = a \times (\text{an integer})$$", and the proof is the shor
 ### Step 6: Cases, when one argument does not fit all
 
 Sometimes there is no single calculation that works for every object. Then split the objects into **cases**, and give an argument for each. The proof is complete only if the cases together cover everything.
+
+One fact of arithmetic stands behind most proofs by cases, and we take it over without proof. **Division with remainder:** let d be a positive whole number. Then every integer n can be written as $$n = dk + r$$ with an integer k and a remainder r from 0 to $$d - 1$$, and in only one way. For $$d = 2$$ it says that every integer is even or odd, and never both. It holds for negative integers too: $$-7 = 2 \times (-4) + 1$$. And d divides n exactly when the remainder is 0.
 
 > **Theorem.** For every integer n, the number $$n^2 + n$$ is even.
 >
@@ -141,7 +143,7 @@ Useful ways to split:
 | $$x \ge 0$$ and $$x < 0$$ | all real numbers, and it removes an absolute value |
 | last digit 0, 1, ..., 9 | all whole numbers |
 
-One consequence is easy to miss. If there are only finitely many cases and you check **all** of them, that is a proof. Checking the ten possible last digits settles a statement about last digits for every whole number. Checking the numbers up to a million settles nothing beyond a million. The difference is whether the cases cover everything.
+One consequence is easy to miss. If there are only finitely many cases and you check **all** of them, that is a proof. If the answer depends on nothing but the last digit, as in Example 1 below, then checking the ten possible last digits settles it for every whole number. Checking the numbers up to a million settles nothing beyond a million. The difference is whether the cases cover everything.
 
 ### Step 7: Which job does the statement need?
 
@@ -496,7 +498,7 @@ for every $$n > 0$$. ∎
 
 **Check.** (b) with $$n = 500$$: $$10 + 30 = 40$$ faulty out of 1,000, which is 4%.
 
-**Answer:** (a) for example 900 and 100 parts, which gives 2.4%. (b) With equal output the rate is 4%. The mean of two rates is the overall rate only if the groups are of equal size.
+**Answer:** (a) for example 900 and 100 parts, which gives 2.4%. (b) With equal output the rate is 4%. When two rates differ, their mean is the overall rate only if the two groups are of equal size.
 
 </details>
 
@@ -594,9 +596,9 @@ L. J. Lander and T. R. Parkin, "Counterexample to Euler's conjecture on sums of 
 
 Read it with the tools of this lesson.
 
-- **The claim that is attacked.** Leonhard Euler conjectured in 1769: for every whole number $$n > 2$$, if a sum of positive nth powers is itself an nth power, then the sum has at least n terms. For $$n = 3$$ that says that two cubes never add up to a cube. It is a "for all" statement, about every n and every sum.
+- **The claim that is attacked.** Leonhard Euler conjectured in 1769: for every whole number $$n > 2$$, if a sum of two or more positive nth powers is itself an nth power, then the sum has at least n terms. For $$n = 3$$ that says that two cubes never add up to a cube. It is a "for all" statement, about every n and every sum.
 - **Why one line is enough.** A counterexample must meet the assumptions and fail the conclusion. Here $$n = 5$$, the sum of fifth powers is a fifth power, and it has 4 terms, which is fewer than 5. Nothing else is needed. The conjecture had stood for almost two hundred years.
-- **"A direct search"** means that a program tried combinations. The CDC 6600 was the fastest computer of its time. A proof of a "for all" cannot be done by search. A refutation can.
+- **"A direct search"** means that a program tried combinations. The CDC 6600 was the fastest computer of its time. A "for all" over infinitely many cases cannot be proved by search. It can be refuted by one.
 
 You do not have to believe the line. Check it. First with the last digits. By Example 1 the last digit of a product depends only on the last digits of the factors, so the last digit of $$n^5$$ depends only on the last digit of n, and ten cases cover all whole numbers:
 

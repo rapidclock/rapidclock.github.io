@@ -69,7 +69,7 @@ Often no table is given, only a sentence. Certain words point to a family.
 
 When the words do not settle it, four questions about the situation usually do. Each family answers them differently.
 
-1. **What is the output when the input is 0?** A proportional or power rule gives 0. A line may give a fixed fee. An exponential gives its starting amount, never 0.
+1. **What is the output when the input is 0?** A proportional rule, a power with $$p > 0$$ and a saturation curve give 0. A power with $$p < 0$$, such as inverse proportion, has no value there: it grows without bound as the input comes close to 0. A line may give a fixed fee. An exponential gives its starting amount, never 0.
 2. **What happens for a very large input?** Lines, powers with $$p > 0$$ and growing exponentials have no bound. Saturation has a ceiling. Inverse proportion dies away.
 3. **Does twice the input give twice the output?** Only for $$y = mx$$.
 4. **Can the output be negative, or pass a limit, in the situation?** If not, a family that does so can serve on a limited stretch at best.
@@ -103,7 +103,7 @@ If the second differences are all equal, the table fits a quadratic. With a step
 
 The other two parameters are found by taking away what is known. Subtract $$2x^2$$ from each output: $$3,\ 4 - 2,\ 9 - 8,\ 18 - 18,\ 31 - 32$$, which is 3, 2, 1, 0, −1. That is the line $$3 - x$$. So $$y = 2x^2 - x + 3$$.
 
-The pattern goes on. If the third differences are equal, the table fits a cubic, and in general equal n-th differences mean a polynomial of the degree n. Every round of differences lowers the degree by one.
+The pattern goes on. If the third differences are equal, the table fits a cubic, and in general equal n-th differences mean a polynomial of the degree n. Every round of differences lowers the degree by one. But look at how many numbers are left. Each round also makes the row shorter by one, and a row with a single number in it is always "all equal". Only a row with several equal numbers, the more the better, is evidence.
 
 ### Step 5: Equal ratios mean an exponential
 
@@ -114,7 +114,7 @@ If differences of no order settle down, divide instead. With equally spaced inpu
 | y | 2 | 6 | 18 | 54 | 162 |
 | Ratios | | 3 | 3 | 3 | 3 |
 
-If the ratios are all equal, the table fits an exponential $$y = a\,b^x$$. The number b is the ratio for a step of 1, and a is the output at 0: $$y = 2 \cdot 3^x$$. A ratio above 1 is growth, and a ratio between 0 and 1 is decay.
+If the ratios are all equal, the table fits an exponential $$y = a\,b^x$$. The number b is the ratio for a step of 1, and a is the output at 0: $$y = 2 \cdot 3^x$$. If the inputs are 2 apart, two steps of 1 lie between neighbours, so the ratio you see is $$b^2$$ and not b. A ratio above 1 is growth, and a ratio between 0 and 1 is decay.
 
 Lines and exponentials are the two families that people mix up most, and the difference is one word. A line **adds** the same amount in each step. An exponential **multiplies** by the same number in each step. "The count went up by 50 a week" and "the count went up by 50% a week" describe different families.
 
@@ -180,7 +180,7 @@ So the full routine has five moves.
 
 ## Why it works
 
-**Why equal differences mean a line.** For $$f(x) = mx + b$$ and a step h: $$f(x + h) - f(x) = mh$$. The x has dropped out, so the difference is the same wherever the step is taken.
+**Why a line has equal differences.** For $$f(x) = mx + b$$ and a step h: $$f(x + h) - f(x) = mh$$. The x has dropped out, so the difference is the same wherever the step is taken.
 
 **Why a round of differences lowers the degree.** For $$f(x) = ax^2 + bx + c$$:
 
@@ -188,9 +188,11 @@ $$f(x + h) - f(x) = a\,(2xh + h^2) + bh = 2ah \cdot x + (ah^2 + bh)$$
 
 The squares have cancelled, and a line in x is left, with the slope $$2ah$$. Its own differences are constant by the paragraph above: $$2ah \cdot h = 2ah^2$$. The same happens to every power: in $$(x + h)^n - x^n$$ the term $$x^n$$ cancels and the highest power left is $$x^{n-1}$$.
 
-**Why equal ratios mean an exponential.** For $$f(x) = a\,b^x$$ and a step of 1: $$\dfrac{f(x + 1)}{f(x)} = \dfrac{a\,b^{x+1}}{a\,b^x} = b$$. Again the x has dropped out.
+**Why an exponential has equal ratios.** For $$f(x) = a\,b^x$$ and a step of 1: $$\dfrac{f(x + 1)}{f(x)} = \dfrac{a\,b^{x+1}}{a\,b^x} = b$$. Again the x has dropped out.
 
 **Why the doubling test works.** For $$f(x) = c\,x^p$$: $$f(2x) = c\,(2x)^p = 2^p \cdot c\,x^p = 2^p\,f(x)$$. The factor $$2^p$$ does not depend on x. The same holds for any multiplier k in place of 2, with the factor $$k^p$$.
+
+**Why it also works backwards.** So far this shows that every member of a family passes the test of the family. You use the test the other way round: the table passes, so the family fits. That is the converse, and it needs its own reason. Take a table that starts at $$y_0$$ and has the inputs 0, 1, 2 and so on. If every difference is m, then after n steps the output is $$y_0 + n\,m$$, which is the line $$mx + y_0$$ at $$x = n$$. If every ratio is b, then after n steps it is $$y_0 \cdot b^n$$, an exponential. If every second difference is D, take $$\frac{D}{2}x^2$$ away. That leaves second differences of 0, so equal first differences, so a line, as in Step 4. Notice what this proves. The formula hits every point **of the table**. What happens between the points and beyond them, no test on the table can say.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** Each test comes from putting $$x + h$$, or $$2x$$, into the formula of the family and seeing what drops out. A line turns a step into an added constant. An exponential turns a step into a constant factor. A power turns a factor into a factor. If you forget which test belongs to which family, make a small table for $$y = 2x + 1$$, $$y = x^2$$ and $$y = 2^x$$ and try all the tests on all three.
@@ -355,7 +357,7 @@ An honest forecast names its family and says why that family was chosen. "If the
 - **Confusing "adds the same" with "multiplies by the same".** *How to notice:* compute both the differences and the ratios. Only one of the two rows can be constant, unless the table is constant itself.
 - **Taking differences when the inputs are not equally spaced.** *How to notice:* look at the top row of the table first. If its steps differ, use slopes, products or the doubling test.
 - **Trusting a fit that used every point.** A family with as many parameters as there are points always fits. *How to notice:* count the parameters, and keep a point back as a test.
-- **Judging a fit by the size of the errors only.** *How to notice:* write the signs of the residuals in a row. A run of equal signs is a curve that the family cannot follow.
+- **Judging a fit by the size of the errors only.** *How to notice:* write the signs of the residuals in a row. A long run of equal signs is a warning, and it has two possible causes: the family cannot follow the data, or a parameter was taken from too few points. Fit again with a parameter that uses all the points. If the run goes away, it was the parameter. If it stays, it is the family.
 - **Carrying a fitted formula beyond the data.** *How to notice:* ask what limits the real thing: a rated power, a ceiling, a population. The formula does not know them.
 - **Stopping at the first family that fits.** *How to notice:* try a second one on purpose, as in Example 3.
 - **Fitting the one parameter to a single point and forgetting that the point has an error too.** *How to notice:* all residuals come out with the same sign. "In a paper" shows it in a famous table.
@@ -664,7 +666,7 @@ This is a quadratic in x with the leading coefficient $$3ah$$. By (a), the secon
 
 (b) No. The two equations are $$40\,(1 + b) = a$$ and $$80\,(2 + b) = 2a$$. Putting the first into the second: $$160 + 80b = 80 + 80b$$, so $$160 = 80$$, which is false. The reason can be seen without algebra: the counts doubled when the input doubled, and a saturation curve that starts at the origin always bends below that.
 
-(c) No. Two counts fit a line, an exponential and any number of quadratics equally well, with forecasts for week 3 from 120 to anything. "Exponentially" is a claim about the family, and two points cannot support a claim about a family. The report would be right to say that the cases doubled in a week. Whether they double again is what the third week will show.
+(c) No. Two counts fit a line, an exponential and any number of quadratics equally well, and a quadratic can be found for any forecast for week 3 that you like, a fall among them. "Exponentially" is a claim about the family, and two points cannot support a claim about a family. The report would be right to say that the cases doubled in a week. Whether they double again is what the third week will show.
 
 **Check.** The line and the exponential at the two given weeks: $$40 \times 1 = 40$$ and $$40 \times 2 = 80$$. $$20 \times 2 = 40$$ and $$20 \times 4 = 80$$.
 
@@ -758,7 +760,7 @@ if __name__ == "__main__":
     print(rounds([2, 6, 18, 54, 162]))
 ```
 
-It prints `[76, 148, 244, 364] [72, 96, 120]`, then `1 2 3`, then `[1.2, 1.2, 1.2]`, then `4`. One round of differences for the line, two for the cables, three for the turbine. The last line is a warning. The exponential table needs four rounds, and that is only because a table with five values has nothing left after four rounds. A count that equals the number of values minus one means "the differences never settled", not "a polynomial of the degree 4 fits".
+It prints `[76, 148, 244, 364] [72, 96, 120]`, then `1 2 3`, then `[1.2, 1.2, 1.2]`, then `4`. One round of differences for the line, two for the cables, three for the turbine. The last line is a warning. The exponential table needs four rounds, and that is only because a table with five values has nothing left after four rounds. A count that equals the number of values minus one means "the differences never settled". A polynomial of the degree 4 does run through these five points, but one runs through any five points, so that says nothing.
 
 Task: put the six rows of Boyle's table from "In a paper" into a program. Print the products $$A \times D$$, the residuals for Boyle's constant 1,398, and the residuals for the average of the six products.
 

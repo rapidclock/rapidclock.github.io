@@ -138,7 +138,7 @@ def _():
     for t, v in ((0, 90), (5, 76), (10, 64.8), (15, 55.84)):
         ax.dot(t, v, "done")
     ax.label(60, 90 * (76 / 90) ** 12, "the readings shrink: 12", "warn", 12.5, anchor="end", dx=-6, dy=16)
-    ax.label(60, 20 + 70 * 0.8**12, "the gap to the room shrinks: 25", "path", 12.5, anchor="end", dx=-6, dy=-22)
+    ax.label(60, 20 + 70 * 0.8**12, "the gap to the room shrinks: 25", "path", 12.5, anchor="end", dx=-6, dy=-37)
     return f
 
 
@@ -477,7 +477,7 @@ def _():
     ax.label(8, 4, "8: a solution", "path", 13, anchor="start", dx=9, dy=18, bold=True)
     ax.dot(-2, 4, "warn", hollow=True)
     ax.label(-2, 4, "−2: a stranger", "warn", 13, anchor="end", dx=-10, dy=20, bold=True)
-    ax.label(9.4, 7.0, "both sides exist: *x* > 6", "path", 12.5, anchor="start")
+    ax.label(12.9, 7.0, "both logarithms exist: *x* > 6", "path", 12.5, anchor="end")
     ax.label(-6.8, 7.0, "only the single logarithm", "warn", 12.5, anchor="start")
     ax.label(3, -1.6, "no curve at all", "muted", 12.5)
     return f
@@ -1013,7 +1013,7 @@ def _():
     for i, (x, title) in enumerate(((60, "the screenshot"), (380, "with the marks restored"))):
         f.text(x + 110, 22, title, "ink", 13, bold=True)
         ax = Axes(f, (x, 50, 220, 150), (0, 3.6), (0, 3.6), grid=0, ticks=0, xname="", yname="")
-        ax.seg(0.3, 0.6, 3.4, 3.2, "path", 2.8)
+        ax.seg(0.3, 0.3, 3.4, 3.4, "path", 2.8)
         if i == 1:
             for k, label in ((1, "10"), (2, "100"), (3, "1,000")):
                 f.line(ax.ax_x - 4, ax.Y(k), ax.ax_x + 4, ax.Y(k), "ink", 1)

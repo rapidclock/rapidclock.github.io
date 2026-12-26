@@ -108,7 +108,7 @@ Peeling off steps works when x occurs once in the formula. In
 
 $$f(x) = \frac{2x + 1}{x - 3}$$
 
-it occurs twice, and there is no "last step" to x. The second method always applies: write $$y = f(x)$$, and solve this equation for x, as in [lesson 1.9](/math/algebra-refresher/algebraic-fractions-and-roots/).
+it occurs twice, and there is no "last step" to x. The second method needs no last step: write $$y = f(x)$$, and solve this equation for x, as in [lesson 1.9](/math/algebra-refresher/algebraic-fractions-and-roots/). It works whenever you are able to solve the equation. (For $$y = x^3 + x$$ you are not, although the inverse exists. Problem 13 deals with that case.)
 
 $$
 \begin{aligned}
@@ -120,7 +120,9 @@ x &= \frac{3y + 1}{y - 2}
 \end{aligned}
 $$
 
-The moves: multiply by the bottom, collect everything with x on one side, take x out as a factor, divide. The result is the inverse: $$f^{-1}(y) = \dfrac{3y + 1}{y - 2}$$, for $$y \neq 2$$.
+The moves: multiply by the bottom, collect everything with x on one side, take x out as a factor, divide. The result is the inverse: $$f^{-1}(y) = \dfrac{3y + 1}{y - 2}$$, for $$y \neq 2$$. (For $$y = 2$$ the fourth line would read $$0 = 7$$, so 2 is not an output of f.)
+
+Is f one-to-one at all? The two tools of Step 2 do not help here. The solving has answered the question: for every output y there came out exactly *one* x, so no two inputs can share an output. If solving gives two values, as with a $$\pm$$, the function is not one-to-one.
 
 Check it with one number. $$f(4) = \frac{9}{1} = 9$$, and $$f^{-1}(9) = \frac{28}{7} = 4$$.
 
@@ -248,7 +250,7 @@ The road of a suspension bridge runs for 200 m between two towers. The main cabl
 
 $$h(x) = 0.01\,(x - 100)^2 + 5 \qquad \text{for } 0 \le x \le 200$$
 
-Vertical hangers of steel connect the cable with the road. They are cut to length in a workshop and arrive on site in a pile. A worker picks one up and measures it: 30 m. Where does it belong?
+(The cable of a real bridge hangs much flatter, by about a tenth of the span. These numbers are chosen so that you can work without a calculator.) Vertical hangers of steel connect the cable with the road. They are cut to length in a workshop and arrive on site in a pile. A worker picks one up and measures it: 30 m. Where does it belong?
 
 (a) Why does h have no inverse on $$[0, 200]$$? (b) Find the inverse on the left half and on the right half of the bridge. (c) What is the domain of these inverses? (d) Where do hangers of 30 m, of 55 m, of 4 m and of 110 m belong?
 
@@ -333,7 +335,7 @@ $$\begin{aligned} & r\,(c + 2) = 10\,c \\[4pt] \iff \ & 2r = 10\,c - r\,c \\[4pt
 
 *How to notice:* two checks, and both come from this lesson.
 
-1. **Is the reading in the domain of the inverse?** 10.1 is not. The instrument can never show 10 or more, whatever is in the sample. The reading is the result of noise on a reading close to 10, and the formula turns it into a concentration below zero. There is nothing to report for this sample.
+1. **Is the reading in the domain of the inverse?** 10.1 is not. The curve of r stays below 10, whatever is in the sample. An error of 0.1 would have to be used up to the last bit to get from there to 10.1. So either the sample is far too strong and the error a little larger than promised, or something is wrong with the instrument. The formula knows nothing of this and turns the reading into a concentration below zero. There is nothing to report for this sample.
 2. **How steep is the inverse there?** Around 5.0 the three neighbours give 1.92 to 2.08. The reading pins the concentration down to about 4%. Around 9.5 the *same* uncertainty of the reading gives anything from 31 to 48. Up there the curve of r is nearly flat, so its mirror image is nearly vertical, and it blows a small error of the reading up into a large error of the answer.
 
 {% include figure.html name="undo-assay" caption="The same uncertainty of the reading, sent back through the curve at two places. Where the curve is flat, the way back is useless." %}
@@ -707,13 +709,13 @@ A few more values of E:
 
 No value occurs twice, and that stays true for all 33 messages: E is one-to-one on the set from 0 to 32, and its outputs are again all the numbers from 0 to 32. In the words of Step 8, E is a bijection from this set to itself.
 
-Now the point of the paper. Everybody may know E, that is, the numbers 3 and 33. Its inverse exists, as you have just seen. But to *find* the inverse, to find the 7, one has to know that $$33 = 3 \times 11$$. For 33 anybody can see that. The paper's own "small example" uses $$n = 47 \cdot 59 = 2773$$, with $$e = 17$$ and $$d = 157$$. For an n with several hundred digits no known method finds the two factors in a lifetime. Problem 13 showed an inverse that exists without a formula. Here is an inverse that exists, has a simple formula, and still cannot be found by anyone who does not hold the secret.
+Now the point of the paper. Everybody may know E, that is, the numbers 3 and 33. Its inverse exists, as you have just seen. But to *find* the inverse, to find the 7, one has to know that $$33 = 3 \times 11$$. For 33 anybody can see that. The paper's own "small example" uses $$n = 47 \cdot 59 = 2773$$, with $$e = 17$$ and $$d = 157$$. The numbers n in use today have more than six hundred digits. For these, no method that today's computers can carry out finds the two factors in a lifetime. Problem 13 showed an inverse that exists without a formula. Here is an inverse that exists, has a simple formula, and still cannot be found by anyone who does not hold the secret.
 
 ## In code
 
 Optional. Nothing later depends on it.
 
-Problem 13 found a value of an inverse by trying, and by using each trial to halve the search. A program can do the same for any increasing function, with no formula for the inverse.
+Problem 13 found a value of an inverse by trying, and by using each trial to narrow the search. A program can do this for any unbroken increasing function, with no formula for the inverse, and it can cut the interval exactly in half each time.
 
 ```python
 def undo(f, y, lo, hi, steps=60):

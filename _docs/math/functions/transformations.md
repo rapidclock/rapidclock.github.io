@@ -18,9 +18,9 @@ A river gauge at the village of A, up in the hills, records how far the water st
 
 The crest of the wave, 3 metres, passes A at 6 in the morning. Forty kilometres downstream lies the town of B. The people who look after this river know two things about it. A wave needs 5 hours from A to B. And the valley is wider at B, so the same water rises only 0.6 times as far there.
 
-The quay of B is under water when the river stands more than 1.2 m above normal. At 7 in the morning the town wants to know: when will the quay be flooded, and for how long?
+The quay of B is under water when the river stands more than 1.2 m above normal. The town wants to know, as early as possible: when will the quay be flooded, and for how long?
 
-Nobody has to wait and measure. The curve at B will be the curve at A, moved and squeezed. With a formula for "moved and squeezed", the answer can be read off the data of A before the water arrives.
+Nobody at B has to wait and measure. Whatever the river does at B, it did at A five hours before. The curve at B will be the curve at A, moved and squeezed. With a formula for "moved and squeezed", the answer can be read off the data of A before the water arrives.
 
 A first try at the formula. "0.6 times as high" is a factor 0.6. "5 hours later" suggests adding 5 to the time:
 
@@ -147,7 +147,7 @@ Do not try to imagine the whole graph moving. Take the key points of A, and move
 
 {% include figure.html name="moves-town" caption="The wave at A (dashed) and the wave at B. The quay of B is under water while the curve is above 1.2 m." %}
 
-The crest reaches B at 11 o'clock and is 1.8 m high. The water stands above 1.2 m between 9 and 14 o'clock. The quay will be flooded from 9 in the morning until 2 in the afternoon, for 5 hours.
+The crest reaches B at 11 o'clock and is 1.8 m high. The water stands above 1.2 m between 9 and 14 o'clock. The quay will be flooded from 9 in the morning until 2 in the afternoon, for 5 hours. The town can know each of the two times five hours ahead: the gauge at A rises through 2 m at 4 o'clock, and falls through 2 m at 9.
 
 The same answer comes out of the formula alone, without a new graph:
 
@@ -306,7 +306,7 @@ A point $$(t, T)$$ of the old graph goes to $$(60\,t,\ 1.8\,T + 32)$$.
 
 *Freezing point.* $$F = 32$$ exactly when $$T = 0$$. The zeros of T, 9 and 21, go to the minutes 540 and 1,260.
 
-*Zeros of F.* $$F(m) = 0$$ would need $$T = -\frac{32}{1.8} \approx -17.8$$ °C. The day's minimum was −5 °C, which is $$1.8 \times (-5) + 32 = 23$$ °F. So F stays above 23 and has no zeros.
+*Zeros of F.* $$F(m) = 0$$ would need $$T = -\frac{32}{1.8} \approx -17.8$$ °C. The day's minimum was −5 °C, which is $$1.8 \times (-5) + 32 = 23$$ °F. So F never falls below 23, and it has no zeros.
 
 The zeros of T did not survive. The factor 1.8 alone would have kept them. The "+32" moved them away. Zero degrees Fahrenheit is simply another temperature than zero degrees Celsius.
 
@@ -552,7 +552,7 @@ Domain: $$0 \le c - 10.5 \le 8$$, so $$10.5 \le c \le 18.5$$: from 10:30 to 18:3
 
 </details>
 
-**8.** A curve $$h(x)$$ shows how many students got the score x in an exam. It has its peak at $$x = 62$$, and it has dropped to half of its peak height at $$x = 54$$ and at $$x = 70$$. A teacher replaces each score by its "standard score" $$z = \dfrac{x - 62}{8}$$. Over the z-axis the same curve is $$g(z) = h(8z + 62)$$. (a) Where is the peak of g, and where has g dropped to half of its peak height? (b) Describe how the graph of h has to be moved to give the graph of g. (c) A student scored 78. What is her z, and what does it say?
+**8.** A curve $$h(x)$$ shows how many students got the score x in an exam. It has its peak at $$x = 62$$, and it has dropped to half of its peak height at $$x = 54$$ and at $$x = 70$$. A teacher replaces each score x by $$z = \dfrac{x - 62}{8}$$: the distance from the centre, counted in half-widths. Over the z-axis the same curve is $$g(z) = h(8z + 62)$$. (a) Where is the peak of g, and where has g dropped to half of its peak height? (b) Describe how the graph of h has to be moved to give the graph of g. (c) A student scored 78. What is her z, and what does it say?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -569,7 +569,7 @@ The peak is at 0, and the half-height points are at −1 and 1.
 
 **Check.** Both descriptions in (b) must send 70 to 1. The first: $$70 - 62 = 8$$, then $$8 \div 8 = 1$$. The second: $$70 \div 8 = 8.75$$, then $$8.75 - 7.75 = 1$$.
 
-**Answer:** (a) the peak at $$z = 0$$, half height at $$z = -1$$ and $$z = 1$$, (b) 62 to the left, then squeezed to an eighth of the width, (c) $$z = 2$$. The standard score moves the centre of any such curve to 0 and its half-width to 1, so that curves of different exams can be laid on top of each other
+**Answer:** (a) the peak at $$z = 0$$, half height at $$z = -1$$ and $$z = 1$$, (b) 62 to the left, then squeezed to an eighth of the width, (c) $$z = 2$$. This change of scale moves the centre of any such curve to 0 and its half-width to 1, so that curves of different exams can be laid on top of each other. The *standard score* of statistics is built in the same way, with another measure of the width in the bottom. You meet it in the paper below
 
 </details>
 
@@ -685,7 +685,7 @@ $$E(x) = 3x^2 + 1 \qquad O(x) = x^3 + 3x$$
 
 **Check.** With $$x = 2$$: $$f(2) = 27$$ and $$f(-2) = -1$$. So $$E(2) = \frac{27 - 1}{2} = 13$$, and $$3 \times 4 + 1 = 13$$. And $$O(2) = \frac{27 + 1}{2} = 14$$, and $$8 + 6 = 14$$.
 
-**Answer:** (a), (b) see above, (c) $$E(x) = 3x^2 + 1$$ and $$O(x) = x^3 + 3x$$. Every function on the real numbers is an even function plus an odd one, in exactly one way
+**Answer:** (a), (b) see above, (c) $$E(x) = 3x^2 + 1$$ and $$O(x) = x^3 + 3x$$. Every function on the real numbers is an even function plus an odd one. And there is only one way to do it, which is what (b) is good for: if $$E + O = E_2 + O_2$$, then $$E - E_2 = O_2 - O$$. The left side is even and the right side is odd, so this function is both, and by (b) it is 0. So $$E_2 = E$$ and $$O_2 = O$$
 
 </details>
 
@@ -695,7 +695,7 @@ $$E(x) = 3x^2 + 1 \qquad O(x) = x^3 + 3x$$
 >
 > $$y_i \leftarrow \gamma\,\hat{x}_i + \beta \equiv \mathrm{BN}_{\gamma,\beta}(x_i)$$
 
-Sergey Ioffe and Christian Szegedy, "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift", 2015, the last two lines of Algorithm 1, in the paper's notation. The paper labels the first line "normalize" and the second "scale and shift". The step is built into most deep networks since.
+Sergey Ioffe and Christian Szegedy, "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift", 2015, the last two lines of Algorithm 1, in the paper's notation. The paper labels the first line "normalize" and the second "scale and shift". This step, or a close relative of it that takes the mean and the spread over another group of numbers, is built into most deep networks since.
 
 Read the letters first, as [lesson 2.1](/math/reading-and-reasoning/reading-a-formula-aloud/) taught.
 
@@ -705,7 +705,7 @@ Read the letters first, as [lesson 2.1](/math/reading-and-reasoning/reading-a-fo
 - **$$\gamma$$** and **$$\beta$$** are two parameters that the network learns.
 - **$$\equiv$$** says "which we call": the result is named $$\mathrm{BN}_{\gamma,\beta}(x_i)$$, a function of $$x_i$$ with two parameters in the subscript.
 
-Now the moves. The first line subtracts the centre and divides by the spread: it is the standard score of problem 8. Whatever the batch looked like, afterwards its centre is 0 and its spread is 1. The second line multiplies by $$\gamma$$ and adds $$\beta$$: a new spread $$\gamma$$ and a new centre $$\beta$$.
+Now the moves. The first line subtracts the centre and divides by the spread. It is the move of problem 8, with $$\sigma_{\mathcal{B}}$$ in the place of the half-width, and in this form it is called the **standard score**. Whatever the batch looked like, afterwards its centre is 0 and its spread is 1. The second line multiplies by $$\gamma$$ and adds $$\beta$$: a new spread $$\gamma$$ and a new centre $$\beta$$.
 
 Rebuild it with a batch of four numbers: 2, 4, 6, 8.
 

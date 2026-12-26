@@ -126,7 +126,7 @@ When is $$f(g(x))$$ defined? The input has to pass two gates.
 
 The **domain of $$f \circ g$$** is the set of all x that pass both.
 
-Take $$f(x) = \sqrt{x}$$ and $$g(x) = x - 3$$. The inner function accepts everything. The outer one accepts only numbers that are at least 0. So $$f(g(x)) = \sqrt{x - 3}$$ needs $$x - 3 \ge 0$$: the domain is $$[3, \infty)$$. At the till it is the same story. The shop will not hand money back, so the sale function accepts no negative prices, and the voucher is valid only for $$p \ge 20$$.
+Take $$f(x) = \sqrt{x}$$ and $$g(x) = x - 3$$. The inner function accepts everything. The outer one accepts only numbers that are at least 0. So $$f(g(x)) = \sqrt{x - 3}$$ needs $$x - 3 \ge 0$$: the domain is $$[3, \infty)$$. At the till it is the same story. The shop will not hand money back, so the sale function accepts no negative prices, and the voucher accepts only a price of at least 20. For the cashier, who takes the voucher first, that means $$p \ge 20$$. For the customer the voucher meets the reduced price, so $$0.75\,p \ge 20$$ is needed, and that is $$p \ge 26.67$$. The other order has another gate.
 
 The dangerous case is a chain that simplifies. Take $$f(x) = x^2$$ and $$g(x) = \sqrt{x}$$.
 
@@ -182,7 +182,7 @@ g(f(x)) &= m_2\,(m_1 x + c_1) + c_2 = m_1 m_2\,x + (m_2 c_1 + c_2)
 \end{aligned}
 $$
 
-Both chains are lines with the slope $$m_1 m_2$$. That is the till again: both prices had the slope 0.75, and the intercepts were −15 and −20. It is also the first appearance of a rule that Stage 9 will prove for all functions: the rate of a chain is the product of the rates of its links.
+Both chains are lines with the slope $$m_1 m_2$$. That is the till again: both prices had the slope 0.75, and the intercepts were −15 and −20. It is also the first appearance of a rule that Stage 9 will prove for curves too, wherever each link has a rate: the rate of a chain is the product of the rates of its links.
 
 **Chains need no brackets.** With three functions there are two ways to group: compose f and g first and put h inside, or compose g and h first and put the result into f. Both send x to the same place:
 
@@ -592,7 +592,11 @@ What is remarkable: the area is a line in t. It grows by the same 7,854 m² in e
 
 {% include figure.html name="chain-doses" caption="The amount just after each dose. Each step is half as long as the one before." %}
 
-(c) Solve $$f(x) = x$$: $$0.5\,x + 3 = x$$ gives $$x = 6$$. With 6 mg in the body, the day removes 3 and the dose puts 3 back. The amounts after the doses climb towards 6 mg and never pass it: the patient's level settles there.
+(c) Solve $$f(x) = x$$: $$0.5\,x + 3 = x$$ gives $$x = 6$$. With 6 mg in the body, the day removes 3 and the dose puts 3 back. That alone does not show that the patient ever gets near 6. For this, ask how far the next amount is from 6:
+
+$$f(x) - 6 = 0.5\,x + 3 - 6 = 0.5\,(x - 6)$$
+
+Every day halves the distance to 6 and keeps its sign. So the amounts climb towards 6 mg and never pass it: the patient's level settles there. (With a factor larger than 1, such as $$f(x) = 2x - 6$$, the distance would grow every time, and the level would run away from the same 6.)
 
 **Check.** The formulas of (a) with $$x = 3$$, the amount after the first dose: $$0.25 \times 3 + 4.5 = 5.25$$, which is the amount after the third dose, and $$0.125 \times 3 + 5.25 = 5.625$$, the fourth. And $$f(6) = 3 + 3 = 6$$.
 
@@ -642,7 +646,7 @@ $$\begin{aligned} f(g(x)) &= 2\,(5x - 12) - 3 = 10x - 27 \\[4pt] g(f(x)) &= 5\,(
 
 > $$f(\boldsymbol{x}) = f^{(3)}\!\left(f^{(2)}\!\left(f^{(1)}(\boldsymbol{x})\right)\right)$$
 
-Ian Goodfellow, Yoshua Bengio and Aaron Courville, *Deep Learning*, MIT Press, 2016, chapter 6, in the book's notation. It is the standard textbook of the field, and this line is its definition of what a neural network is: three functions connected in a chain. The book calls $$f^{(1)}$$ the first layer and $$f^{(2)}$$ the second, and the length of the chain the depth of the model. That is where the word "deep" comes from.
+Ian Goodfellow, Yoshua Bengio and Aaron Courville, *Deep Learning*, MIT Press, 2016, chapter 6, in the book's notation. It is the standard textbook of the field, and this line is its first example of what a neural network is: several functions, here three, connected in a chain. The book calls $$f^{(1)}$$ the first layer and $$f^{(2)}$$ the second, and the length of the chain the depth of the model. That is where the word "deep" comes from.
 
 Read it with this lesson.
 
@@ -663,7 +667,7 @@ Here $$\max(0, z)$$ is the larger of the numbers 0 and z: it lets a positive num
 | 1 | 0 | 1 | 0 | 1 |
 | 1 | 1 | 2 | 1 | 0 |
 
-The output is 1 exactly when one of the two inputs is 1, and not both. That is the "exclusive or" of [lesson 2.3](/math/reading-and-reasoning/statements/). The book uses this example because no single line $$y = a\,x_1 + b\,x_2 + c$$ can produce these four outputs. A chain of two simple layers can. The power does not sit in any one link. It comes from composing them.
+The output is 1 exactly when one of the two inputs is 1, and not both. That is the "exclusive or" of [lesson 2.3](/math/reading-and-reasoning/statements/). The book uses this example because no single line $$y = a\,x_1 + b\,x_2 + c$$ can produce these four outputs. (The first row forces $$c = 0$$, the second $$b = 1$$ and the third $$a = 1$$. Then the fourth output is 2, and not 0.) A chain of two simple layers can. The power does not sit in any one link. It comes from composing them.
 
 ## In code
 
@@ -695,7 +699,7 @@ if __name__ == "__main__":
     cashier = compose(sale, voucher)
     customer = compose(voucher, sale)
     print(cashier(80), customer(80))
-    print([cashier(p) - customer(p) for p in (20, 50, 80, 300)])
+    print([cashier(p) - customer(p) for p in (40, 50, 80, 300)])
 
     fever = lambda f: f >= 100.4
     convert = lambda c: 1.8 * c + 32

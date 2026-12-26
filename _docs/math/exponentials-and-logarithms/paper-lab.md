@@ -118,11 +118,11 @@ A number in a paper comes from somewhere. Rebuilding it means finding the starti
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The dashed line reaches the height 16 in 1975, and $$2^{16} = 65{,}536$$. The same follows from the last point: 64 components in 1965 and ten doublings give $$64 \times 2^{10} = 64 \times 1024 = 65{,}536$$. Rounded to two figures that is 65,000.
+(a) The dashed line reaches the height 16 in 1975, and $$2^{16} = 65{,}536$$. The same follows from the last point: 64 components in 1965 and ten doublings give $$64 \times 2^{10} = 64 \times 1024 = 65{,}536$$. Cut off after two figures, that is 65,000. (Rounded it would be 66,000.)
 
 (b) $$50 \times 2^{10} = 50 \times 1024 = 51{,}200$$.
 
-(c) He printed the result of the line. 65,000 is 0.8% below 65,536, which is rounding. It is 27% above 51,200, which is not.
+(c) He printed the result of the line. 65,000 is 0.8% below 65,536, which is only the digits that were cut off. It is 27% above 51,200, which is not.
 
 (d) The forecast was read from the figure, where the point of 1965 sits at the height 6, which is 64 components. The text gives the same quantity as 50. The two differ by a factor of 1.28, about a third of a doubling. Neither is wrong: both are rough readings of where the cost is lowest, and Part 3 shows how flat that lowest point is. But the forecast of 65,000 inherits the 64 and not the 50.
 
@@ -247,7 +247,7 @@ That is less than a third of 65,000. The two figures of one article, each carrie
 
 </details>
 
-"Roughly a factor of two per year" therefore covers doubling times from 1.0 to 1.4 years inside the article itself. Over the six years of data that hardly shows. Over the ten years of the forecast it is a factor of 3.
+"Roughly a factor of two per year" therefore covers doubling times from 1.0 to 1.4 years inside the article itself. Such a difference grows with the years. A doubling time of 1.16 years in place of 1.0 is a factor of 1.8 after six years and a factor of 2.6 after ten. With 1.37 years it is a factor of 3.1 after six years and a factor of 6.5 after ten.
 
 ## Part 4: How far the line holds
 
@@ -284,7 +284,7 @@ $$2^{2020 - 1959} = 2^{61} \approx 2.3 \times 10^{18}$$
 
 and misses the 16 thousand million by the factor $$\frac{2.3 \times 10^{18}}{1.6 \times 10^{10}} \approx 1.4 \times 10^8$$. In doublings: $$\log_2 \left(1.6 \times 10^{10}\right) \approx 33.9$$, so the chip of 2020 stands at the height 34 where the old line stands at 61. Twenty-seven doublings are missing.
 
-One caution belongs here. The transistors of a processor are not the quantity on Moore's axis, which is the number of components at the lowest cost per component. The comparison shows the size of the effect of a slope, and not an error of Moore's. He had limited his claim to ten years.
+One caution belongs here. The transistors of a processor are not the quantity on Moore's axis, which is the number of components at the lowest cost per component. The comparison shows the size of the effect of a slope, and not an error of Moore's. He had vouched for ten years, not for fifty-five.
 
 **Check.** $$2^{27} \approx 1.34 \times 10^8$$, which is the factor $$1.4 \times 10^8$$ within rounding. And for the doubling time: $$2{,}300 \times 2^{22.7} \approx 2{,}300 \times 6.8 \times 10^6 \approx 1.6 \times 10^{10}$$.
 
@@ -292,7 +292,7 @@ One caution belongs here. The transistors of a processor are not the quantity on
 
 </details>
 
-The lesson of Moore's half is about slopes on a log axis. Inside the data, doubling times of 1.0, 1.16 and 1.37 years look alike. Carried beyond the data, each small difference in slope becomes a factor, and the factor grows with every year.
+The lesson of Moore's half is about slopes on a log axis. Doubling times of 1.0, 1.16 and 1.37 years can all be called "roughly a factor of two per year", and on the log axis they are lines at slightly different angles. Carried beyond the data, each small difference in slope becomes a factor, and the factor grows with every year.
 
 ## Part 5: The Internet as a graph
 
@@ -423,7 +423,7 @@ Putting C back gives $$d_v = \frac{1}{N^R}\, r_v^{\,R}$$. It can be written as $
 | April 1998 | 751 | 811 | 745 |
 | December 1998 | 476 | 496 | 979 |
 
-In the first two snapshots the fitted line is nearer: it misses by 3% and 1%, the lemma by 12% and 9%. In December 1998 both give about half of the true value. The lemma pins the line at its lower end, where thousands of nodes have the outdegree 1, and accepts whatever comes out at the top.
+In the first two snapshots the fitted line is nearer: it misses by 3% and 1%, the lemma by 12% and 9%. In December 1998 the lemma is a little nearer, with 496 against 476, but both give only about half of the true value. The lemma pins the line at its lower end, where thousands of nodes have the outdegree 1, and accepts whatever comes out at the top.
 
 (d) The proof uses the relation between outdegree and rank, which is Power-Law 1. Power-Law 2 does not contain the rank at all. The sentence names the wrong law. It is a slip of the pen and does no harm to the proof, which you have just done yourself in three lines. A reader who follows the argument notices it. A reader who only checks that a proof is there does not.
 
@@ -468,7 +468,7 @@ nodes at these three outdegrees. That is 633 nodes more than the paper's own sen
 
 (d) $$4389 - 4364 = 25$$ nodes would be left for every outdegree from 4 up to 979. But the line itself claims $$f_4 = 3341 \times 4^{-2.203} = \frac{3341}{21.2} \approx 158$$ nodes for the outdegree 4 alone. The counts of the line add up to more nodes than the graph has. As a set of counts the line cannot be right.
 
-(e) $$\frac{4364}{3731} \approx 1.17$$: taken together, the line stands 17% too high over the outdegrees 1 to 3, where 85% of the nodes are. On a log axis that is $$\log 1.17 \approx 0.068$$ of a decade, the width of a plotting symbol. The fit by least squares was made on the logarithms, as a ruler laid through the points of the log-log plot. On that plot the point for the outdegree 1, which stands for thousands of nodes, weighs exactly as much as a point far to the right that stands for two nodes. A line can pass a few hundredths of a decade above the left points and stay close to all the others, and the correlation stays high.
+(e) $$\frac{4364}{3731} \approx 1.17$$: taken together, the line stands 17% too high over the outdegrees 1 to 3, where 85% of the nodes are. On a log axis that is $$\log 1.17 \approx 0.068$$ of a decade, the width of a plotting symbol. If the three counts share the miss evenly, each of their points lies only this little below the line. The paper does not print the counts, so a single point may be further off. The fit by least squares was made on the logarithms, as a ruler laid through the points of the log-log plot. On that plot the point for the outdegree 1, which stands for thousands of nodes, weighs exactly as much as a point far to the right that stands for two nodes. A line can pass a few hundredths of a decade above the left points and stay close to all the others, and the correlation stays high.
 
 **Check.** The line must fall by the same factor from 1 to 2 as from 2 to 4: $$\frac{3341}{726} \approx 4.60$$ and $$\frac{726}{158} \approx 4.59$$. It does, within rounding.
 
@@ -614,7 +614,7 @@ The table prints 4.39. With the printed 12,639 edges the quotient is 1069.9 and 
 
 The diameter moves from 4.42 to 4.40, by about 0.6%. The 400 edges raise $$N + 2E$$ from 30,241 to 31,041, by 2.6%. The diameter is that quantity to the power $$-\frac{1}{4.71}$$, and for a small change a power law multiplies the percentage by its exponent, as in lesson 4.6: $$\frac{2.6\%}{4.71} \approx 0.6\%$$. The small exponent that made the diameter grow slowly in problem 13 also makes it forgiving of errors in its input.
 
-(e) For $$N = 4389$$ the lemma gives $$\frac{4389 \times \left(1 - 0.2032\right)}{0.38} \approx 9203$$ edges. The measured graph has 8,256. The lemma with the median exponent is 11.5% too high for the one graph where it can be tested.
+(e) For $$N = 4389$$ the lemma gives $$\frac{4389 \times \left(1 - 0.2032\right)}{0.38} \approx 9203$$ edges. The measured graph has 8,256. The lemma with the median exponent is 11.5% too high here. The other two snapshots of Part 5 can be tested in the same way, and there it is 20% and 14% too high: 6,203 edges against 5,156, and 7,322 against 6,432. The paper itself reports misses of 9% to 20% for the lemma.
 
 In Table 5 the nodes grow by the factor 1.45 every year. The edges grow by
 
@@ -665,7 +665,7 @@ The real values are not printed.
 
 $$\frac{3.76}{1.02} \approx 3.69 \qquad \frac{137.3}{0.34} \approx 404 \qquad \frac{991.2}{0.53} \approx 1870 \qquad \frac{4015}{1.17} \approx 3432$$
 
-Within 4 hops a node reaches about 3,432 of the 4,389 nodes on average, which is 78%. That agrees with the paper's "approximately 80%", so the reconstruction is sound.
+Within 4 hops a node reaches about 3,432 of the 4,389 nodes on average, which is 78%. That agrees with the paper's "approximately 80%", so the reconstruction is sound at 4 hops. The first value is a warning. Within one hop a node reaches its neighbours and nothing else, so by problem 13(a) the real value at 1 hop is $$\frac{2E}{N} \approx 3.76$$ and not 3.69, and the error should be 0 and not 0.02. The real values behind the table do not fit N and E exactly, and nobody can say from the print why.
 
 (d) $$p = r \times (1 + 1.82) = 3.69 \times 2.82 \approx 10.4$$. That is the average-outdegree estimate for 2 hops in the table of (a). The guess: the column was computed with $$\bar d\left(\bar d - 1\right)^{h}$$, one hop further than the printed formula. Then its predictions are 10.39, 28.70, 79.28 and 218.98, and the errors against the real values of (c) are as follows.
 
@@ -741,7 +741,7 @@ The authors had marked the limits themselves. Of their three snapshots they wrot
 - **Text, figure and table can disagree.** 50 and 64 components. A tenth and a twentieth of the cost. An average outdegree of 3.64 printed as 3.65, an edge count that the lemma does not give, a column that is one hop out. None of it overturned a conclusion here. You know that only because you checked whether the conclusion depended on it.
 - **A log axis hides factors.** The largest node of the Internet sat a factor of 2 above its line, which is a third of a decade. The line through the counts stood 17% above 85% of the nodes, which is the width of a plotting symbol.
 - **A fit to counts must still add up.** Three multiplications showed that the fitted line claims more nodes than the graph has.
-- **Carried beyond the data, a slope becomes a factor.** Doubling times of 1 year and 1.16 years look alike over six years and differ by a factor of 3 after ten more. Moore knew it and wrote "at least ten years".
+- **Carried beyond the data, a slope becomes a factor.** Doubling times of 1 year and 1.16 years are a factor of 1.8 apart after six years and a factor of 2.6 after ten. Moore put a number of years on his claim: "at least ten years".
 - **A measured value followed by formula values has a seam.** The first yearly step in the forecast tables was the lemma's error and not growth.
 - **"In the end" must lie inside the range.** The exponential estimate overtakes the power law at 14 hops, in a graph that is 10 hops wide.
 

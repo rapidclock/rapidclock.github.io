@@ -18,7 +18,7 @@ The obvious approach is proportion: 2,800 times the mass, so 2,800 times the pow
 
 For an elephant of 5,000 kilograms, 200,000 times the mouse, proportion gives 42,000 watts. The measured value is about 2,000 watts. Now proportion is wrong by a factor of 21.
 
-So a larger animal needs more power, and less than in proportion. There is a pattern in how much less. Among mammals, from the mouse to the elephant, twice the mass goes with about 68% more resting power, wherever on that range you start. Max Kleiber published this in 1932.
+So a larger animal needs more power, and less than in proportion. There is a pattern in how much less. Among mammals, from the mouse to the elephant, twice the mass goes with about 68% more resting power, wherever on that range you start. Max Kleiber found the pattern in 1932 with animals from the rat to the steer, and later measurements extended it to the mouse and to the elephant.
 
 A function for which twice the input always gives the same factor in the output is not new. The doubling test of [lesson 3.9](/math/functions/choosing-a-function/) found it in tables and called it a power function.
 
@@ -32,7 +32,7 @@ A **power law** is a relationship of the form
 
 $$y = c \cdot x^{\,p}$$
 
-with two constants, c and p. The input x is the base, and the exponent p is fixed. In an exponential it is the other way round: there the input is the exponent.
+with two constants, c and p. The input x is the base, and the exponent p is fixed. In an exponential it is the other way round: there the input is the exponent. In this lesson x, y, c and every factor k are positive, as lengths, masses and times are. Then every exponent p is allowed, and every logarithm below exists.
 
 See what happens when the input is multiplied by a number k.
 
@@ -171,11 +171,11 @@ Products, quotients and chains of power laws are power laws again, and the expon
 | $$y \propto x^p$$ | $$z \propto y^q$$ | $$z \propto x^{pq}$$ |
 | $$y \propto x^p$$ | | $$x \propto y^{1/p}$$ |
 
-Step 4 used the second line of the first row twice. Here are the other two at work.
+Step 4 used the quotient of the first row twice. Here is the product, and then the other two rows together.
 
-**A chain.** The wind turbine of lesson 3.9 gave 8 times the power for twice the wind, an exponent of 3 that the table showed and nothing explained. Here is the reason. The air that passes the blades each second is proportional to the wind speed v. The energy of motion in each kilogram of air goes with $$v^2$$. The power is the product: $$v \cdot v^2 = v^3$$.
+**A product.** The wind turbine of lesson 3.9 gave 8 times the power for twice the wind. In the language of this step, its exponent 3 is a sum, 1 + 2. The air that passes the blades each second is proportional to the wind speed v. The energy of motion in each kilogram of air goes with $$v^2$$. The power is the product: $$v \cdot v^2 = v^3$$.
 
-**Removing a variable.** For bodies of one shape, the surface goes with the square of the length, $$A \propto L^2$$, and the volume with the cube, $$V \propto L^3$$. Turn the second round, $$L \propto V^{1/3}$$, and put it into the first.
+**Removing a variable.** For bodies of one shape, the surface goes with the square of the length, $$A \propto L^2$$, and the volume with the cube, $$V \propto L^3$$. Turn the second round, which is the third row of the table: $$L \propto V^{1/3}$$. Then put it into the first. That makes a chain, from V to L to A, and by the second row its exponents are multiplied.
 
 $$A \propto \left(V^{1/3}\right)^2 = V^{2/3}$$
 
@@ -206,7 +206,7 @@ $$(1 + r)^p \approx 1 + p\,r$$
 | The rule says | 3% | 15% | 30% | 150% | 300% |
 | Exactly | 3.03% | 15.8% | 33.1% | 237.5% | 700% |
 
-The rule is good for a few percent and useless for large changes. Use it for small ones, and the factor $$k^p$$ of Step 1 for everything else.
+The rule is good for a few percent and useless for large changes. What has to be small is the product $$p\,r$$, not only r: with $$p = 10$$, an input that is 5% up gives $$1.05^{10} \approx 1.63$$, so 63% more, and the rule says 50%. Use it for small ones, and the factor $$k^p$$ of Step 1 for everything else.
 
 Its main use is with errors of measurement.
 
@@ -245,7 +245,7 @@ Do the same with an exponential $$y = a\,b^x$$, and you get $$\ln y = \ln a + x 
 
 **Why areas go with the square and volumes with the cube.** Cover a flat shape with small squares of side s. Enlarged, each square has the side $$ks$$ and the area $$k^2 s^2$$. Every square has grown by $$k^2$$, so their sum has too, and the squares can be made so small that they fill the shape as closely as you like. Small cubes do the same for a volume, with $$k^3$$.
 
-**Why one percent gives p percent.** Write the power with e: $$(1 + r)^p = e^{\,p \ln(1 + r)}$$. For small r, $$\ln(1 + r) \approx r$$, which is the rule $$e^x \approx 1 + x$$ of [lesson 4.2](/math/exponentials-and-logarithms/the-number-e/) read backwards. So the power is about $$e^{\,p r}$$, and by the same rule that is about $$1 + p\,r$$.
+**Why one percent gives p percent.** Write the power with e: $$(1 + r)^p = e^{\,p \ln(1 + r)}$$. For small r, $$\ln(1 + r) \approx r$$, which is the rule $$e^x \approx 1 + x$$ of [lesson 4.2](/math/exponentials-and-logarithms/the-number-e/) read backwards. So the power is about $$e^{\,p r}$$, and if $$p\,r$$ is small too, that is by the same rule about $$1 + p\,r$$.
 
 **Why the exponential wins in the end.** Compare what one more step of x does to each. The exponential $$b^x$$ is multiplied by b, every time. The power $$x^p$$ is multiplied by $$\left(1 + \tfrac{1}{x}\right)^p$$, which is about $$1 + \tfrac{p}{x}$$ and comes closer to 1 the larger x is. Once x is large enough for this factor to be below b, the exponential gains at every step, by a factor that approaches b. However far behind it was, it catches up.
 
@@ -292,7 +292,7 @@ $$p = \frac{\ln 9.4341}{\ln 4.4645} \approx \frac{2.2443}{1.4962} \approx 1.500$
 
 ### Example 2: A statue from a model
 
-A sculptor's model in solid bronze is 30 cm tall. It weighs 2.4 kg, and it takes 60 millilitres of wax to coat it. The finished statue is to have the same shape, in solid bronze, and to be 1.8 m tall.
+A sculptor's model in solid bronze is 30 cm tall. It weighs 2.4 kg, and it takes 60 millilitres of wax to coat it. The finished statue is to have the same shape, in solid bronze, and to be 1.8 m tall. Its coat of wax is to be as thin as the model's.
 
 (a) How much will it weigh? (b) How much wax will it take? (c) By what factor does the load on each square centimetre of the ankles grow? (d) The bronze can bear 10 times the load that the ankles of the model carry on each square centimetre. How tall can a statue of this shape be?
 
@@ -362,7 +362,7 @@ Here is the plan. Work it before you open the solution.
 | Factor from the size before | | 2.08 | 2.15 | 2.28 | 2.48 | 2.78 | 3.12 |
 | Exponent from this pair | | 1.05 | 1.10 | 1.19 | 1.31 | 1.48 | 1.64 |
 
-The factor for a doubling is not constant. It climbs, and so does the exponent. This is no power law. And the climb is towards 4, the factor of an exponent 2: a term with a square is taking over (Step 8).
+The factor for a doubling is not constant. It climbs, and so does the exponent. This is no power law. And the climb looks like one towards 4, the factor of an exponent 2: a term with a square may be taking over (Step 8). The table alone cannot say that it stops at 4, so test the guess.
 
 **What it is.** Look at the time for each row, in milliseconds: divide each time by its number of rows.
 
@@ -524,7 +524,7 @@ A surface goes with $$k^2$$ and a volume with $$k^3$$.
 
 **Check.** (c) by its own power law: 125 times the mass gives $$125^{-0.25} \approx 0.299$$ times the dose for each kilogram, and $$5 \cdot 0.299 \approx 1.5$$.
 
-**Answer:** (a) about 95 mg, against 160 mg by weight. (b) about 750 mg, against 2,500 mg. (c) The dose for each kilogram goes with $$M^{-0.25}$$: 5 mg for the cat and 1.5 mg for the horse. Scaling by weight would give the horse more than three times too much. It is the mistake of the opening, with a patient.
+**Answer:** (a) about 95 mg, against 160 mg by weight. (b) about 750 mg, against 2,500 mg. (c) The dose for each kilogram goes with $$M^{-0.25}$$: 5 mg for the cat and 1.5 mg for the horse. Scaling by weight would give the horse more than three times the right dose. It is the mistake of the opening, with a patient.
 
 </details>
 
@@ -642,7 +642,7 @@ It is 2 when $$k = 2^{12} = 4{,}096$$.
 
 **Check.** (a) against (b): for the elephant, $$\tfrac{1{,}990}{718} \approx 2.77$$, and $$200{,}000^{1/12} \approx 2.77$$. For the person, $$\tfrac{81}{41.7} \approx 1.94$$, and $$2{,}800^{1/12} \approx 1.94$$: just under 2, as 2,800 is under 4,096.
 
-**Answer:** (a) 41.7 W against 81 W for the person, 718 W against 1,990 W for the elephant. (b) A ratio of 4,096 in the masses. (c) A ratio of more than 23, such as from a cat of 4 kg to a sheep of 94 kg. Two exponents that differ by $$\tfrac{1}{12}$$ can only be told apart over a wide range, because their quotient grows with the twelfth root of the range. A study of animals of similar size cannot decide between them, however careful it is.
+**Answer:** (a) 41.7 W against 81 W for the person, 718 W against 1,990 W for the elephant. (b) A ratio of 4,096 in the masses. (c) A ratio of more than 23, such as from a cat of 4 kg to a sheep of 94 kg. Two exponents that differ by $$\tfrac{1}{12}$$ can only be told apart over a wide range, because their quotient grows with the twelfth root of the range. A few animals of similar size cannot decide between them, however carefully each of them is measured. It takes a wide range, or so many animals that the scatter averages out.
 
 </details>
 
@@ -655,7 +655,7 @@ It is 2 when $$k = 2^{12} = 4{,}096$$.
 
 (b) $$\log_2 5 \approx 2.32193$$ and $$\log_2 3 \approx 1.58496$$. With $$\ln 3 \approx 1.09861$$ and $$\ln 5 \approx 1.60944$$: $$3^{2.32193} = e^{2.32193 \cdot 1.09861} = e^{2.5509} \approx 12.82$$, and $$5^{1.58496} = e^{1.58496 \cdot 1.60944} = e^{2.5509} \approx 12.82$$.
 
-(c) $$x^{10} = 2^x$$. Take the logarithm to base 2: $$10 \log_2 x = x$$. The unknown stands inside a logarithm and outside it, so this is an equation of Step 8 of the last lesson. Put an estimate into the left side and take the result as the next estimate.
+(c) $$x^{10} = 2^x$$. Take the logarithm to base 2: $$10 \log_2 x = x$$. The unknown stands inside a logarithm and outside it, so this is an equation of Step 8 of the last lesson. A bracket from 50 to 70 and halving, as there, will find it. Here is a shorter way: put an estimate into the left side and take the result as the next estimate. It works at this crossing because the left side hardly reacts to x. Near 58, a change of 1 in x moves $$10 \log_2 x$$ by only about 0.25, so each round leaves about a quarter of the error. Near the other crossing it moves by about 13, and there the estimates run away.
 
 | x | 50 | 56.44 | 58.19 | 58.63 | 58.73 | 58.76 |
 | --- | --- | --- | --- | --- | --- | --- |

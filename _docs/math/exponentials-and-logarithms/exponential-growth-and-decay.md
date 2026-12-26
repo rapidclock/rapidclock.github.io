@@ -16,7 +16,7 @@ A hospital treats thyroid disease with iodine-131. The substance is radioactive,
 
 A new technician works out the date. "Half is gone after 8 days. So the other half is gone after 8 more days. The container can leave after 16 days."
 
-It sounds like arithmetic. It is wrong by more than a month. On day 16 the container still has a quarter of its activity, 25 times more than the rule allows.
+It sounds like arithmetic. It is wrong by more than a month. On day 16 the container still has a quarter of its activity, 25 times as much as the rule allows.
 
 {% include figure.html name="exp-iodine" caption="The share of iodine-131 that is left. The dashed line is the technician's picture: the same amount goes in every 8 days. The curve is what happens: the same fraction goes in every 8 days. The two agree on day 0 and day 8 and nowhere else." %}
 
@@ -46,7 +46,7 @@ Account A changes in the way of [lesson 1.6](/math/algebra-refresher/lines/): ea
 You met the two tests for a table in [lesson 3.9](/math/functions/choosing-a-function/). Equal steps with equal **differences** mean a line. Equal steps with equal **ratios** mean an exponential. This stage is about the second kind.
 
 <div class="callout callout-tip" markdown="1">
-**The one question to ask.** When a quantity changes, ask: does a step add the same amount, or does it multiply by the same factor? A fixed fee, a fixed speed and a fixed wage per hour add. Interest, populations, radioactive decay, cooling, inflation and anything described with "percent per year" multiply.
+**The one question to ask.** When a quantity changes, ask: does a step add the same amount, or does it multiply by the same factor? A fixed fee, a fixed speed and a fixed wage per hour add. Interest, populations, radioactive decay, inflation and anything described with "percent per year" multiply. (Cooling is a case of its own, and Step 8 deals with it.)
 </div>
 
 ### Step 2: The formula
@@ -74,7 +74,7 @@ $$A(n) = 100 \cdot \left(\tfrac{1}{2}\right)^n$$
 | Days | 0 | 8 | 16 | 24 | 32 | 40 | 48 | 56 |
 | Percent left | 100 | 50 | 25 | 12.5 | 6.25 | 3.13 | 1.56 | 0.78 |
 
-The activity is below 1% for the first time after 7 periods, on day 56. The technician's 16 days were wrong by 40 days.
+After 6 periods the activity is still above 1%, and after 7 periods, on day 56, it is below. So the line is crossed somewhere between day 48 and day 56, and day 56 is safe. (The table looks only once every 8 days. Step 4 shows how to look in between, and there you can test that day 53 is still just above 1% and day 54 is below.) The technician's 16 days were wrong by more than a month.
 
 Compare this formula with a power such as $$t^2$$ from Stage 3. In $$t^2$$ the variable is the base and the exponent is fixed. In $$2^t$$ the base is fixed and the variable is the exponent. The two look alike on paper and behave in completely different ways. Lesson 4.6 of this stage is about telling them apart.
 
@@ -249,7 +249,7 @@ The t has dropped out. A step of length h multiplies the quantity by $$b^h$$, wh
 
 $$f(t + 1) - f(t) = a \cdot b^{t+1} - a \cdot b^t = (b - 1) \cdot f(t)$$
 
-The change in a step is a fixed fraction, $$b - 1$$, of the **present value**. More present value means a larger change, and a larger change means still more value. A line gains the same amount in every step, however large it has become. So a growing exponential overtakes every line in the end, however slow its start. Problem 11 shows that it overtakes every power as well.
+The change in a step is a fixed fraction, $$b - 1$$, of the **present value**. More present value means a larger change, and a larger change means still more value. A line gains the same amount in every step, however large it has become. So a growing exponential overtakes every line in the end, however slow its start. Problem 11 shows that $$2^n$$ overtakes $$n^3$$ as well, and its argument works for every other power.
 
 **Why the value is never zero.** The factor b is positive, and a product of positive numbers is positive. A decaying exponential gets below every positive level sooner or later, and it reaches none of them in the sense of touching 0.
 
@@ -326,7 +326,7 @@ Powers of 1.035: $$1.035^6 \approx 1.229$$ and $$1.035^7 \approx 1.272$$. The fi
 
 **Answer:** the use reaches the limit during the 27th year, not after 43 years. The planner added 1.4 a year, which is 3.5% of today's use. But in year 20 the use is 80, and 3.5% of 80 is 2.8 a year. The planner treated growth by a factor as growth by an amount, and lost 16 years of warning.
 
-{% include figure.html name="exp-reservoir" caption="The planner's line and the curve start together and have the same slope at the start. The line needs 43 years to reach the limit. The curve needs 27." %}
+{% include figure.html name="exp-reservoir" caption="The planner's line and the curve start together and agree again after the first year. The line needs 43 years to reach the limit. The curve needs 27." %}
 
 </details>
 
@@ -379,7 +379,7 @@ After one hour: $$0.8^{12} \approx 0.0687$$, and $$T(60) = 20 + 70 \cdot 0.0687 
 
 **Check.** The model gives back the readings: $$20 + 70 \cdot 0.8 = 76$$, $$20 + 70 \cdot 0.64 = 64.8$$, and $$20 + 70 \cdot 0.512 = 55.84$$. Its prediction lies between the room and the last reading, where it has to be.
 
-**Answer:** $$T(t) = 20 + 70 \cdot 0.8^{t/5}$$, and about 25 °C after an hour. Over the 15 minutes that were measured, the two models differ by less than a degree. Over an hour they differ by 13 degrees, and one of them is impossible. A model is tested hardest where it is extended, and the level is the first thing to ask about.
+**Answer:** $$T(t) = 20 + 70 \cdot 0.8^{t/5}$$, and about 25 °C after an hour. Over the 15 minutes that were measured, the two models differ by less than two degrees. Over an hour they differ by 13 degrees, and one of them is impossible. A model is tested hardest where it is extended, and the level is the first thing to ask about.
 
 </details>
 
@@ -772,6 +772,6 @@ if __name__ == "__main__":
 no level: equal differences: a line, with no level
 ```
 
-The readings 100, 50, 25 are a pure exponential, and the formula finds the level 0 by itself. The readings 90, 80, 70 have equal differences. The bottom of the formula is their second difference, which is 0 for a line, and a line approaches no level. With real readings the bottom is never exactly 0, but when it is close to 0 the level that comes out is far away and means nothing. Three readings that are nearly on a line cannot tell you where a curve will settle.
+The readings 100, 50, 25 are a pure exponential, and the formula finds the level 0 by itself. The readings 90, 80, 70 have equal differences. The bottom of the formula is their second difference, which is 0 for a line, and a line approaches no level. With real readings the bottom is seldom exactly 0, but when it is close to 0 the level that comes out is far away and means nothing. Three readings that are nearly on a line cannot tell you where a curve will settle.
 
 </details>

@@ -24,7 +24,7 @@ Ask what a historian of the technology would ask: **in which years did the cost 
 
 The plot gives a clear answer: at the very beginning. From September 2001 to October 2004 the cost fell by 77 million dollars. After 2008 the curve lies on the axis, and nothing seems to happen at all.
 
-The table says something else. From 2001 to 2004 the cost fell to about a fifth: $$95{,}263{,}072 / 18{,}519{,}312 \approx 5.1$$. From October 2007 to January 2010, in a little over two years, it fell to one part in 153: $$7{,}147{,}571 / 46{,}774 \approx 153$$. Those were the years in which a new kind of sequencing machine replaced the old one. On the plot they are a short piece of line one pixel above the axis.
+The table says something else. From 2001 to 2004 the cost fell to about a fifth: $$95{,}263{,}072 / 18{,}519{,}312 \approx 5.1$$. From October 2007 to January 2010, in a little over two years, it fell to one part in 153: $$7{,}147{,}571 / 46{,}774 \approx 153$$. Those were the years in which a new kind of sequencing machine replaced the old one. On the plot they are a last small step down to the axis, a fourteenth of its height.
 
 The plot is not wrong. It answers the question "by how many dollars did the cost fall?", and by that measure nothing after 2005 can compete with a fall of 77 million. The question was about how fast, and "fast" for a cost that shrinks means the factor by which it shrinks. An axis made of equal steps of dollars is the wrong ruler for factors.
 
@@ -56,7 +56,7 @@ Three things follow at once, and each of them matters later.
 - **The axis can begin anywhere.** A log axis from 100 to 100 million is as good as one from 1 to a million. No value is "the bottom".
 - **Numbers of very different size get the same room.** The decade from 100 to 1,000 is as long as the decade from 10 million to 100 million.
 
-The third point is what the genome costs need. From 95 million dollars down to 525 dollars is a factor of about 181,500, which is 5.26 decades. On a log axis each of these decades gets a fifth of the height of the plot.
+The third point is what the genome costs need. From 95 million dollars down to 525 dollars is a factor of about 181,500, which is 5.26 decades. On a log axis each of these decades gets the same height, about a sixth of the plot below.
 
 {% include figure.html name="logs-genome-log" caption="The same 78 costs on a log axis. Every point can be read, and the steepest part is plain to see: 2008 and 2009." %}
 
@@ -100,7 +100,7 @@ It works in the other direction too. If the points lie on a straight line, the h
 
 **A straight line on a semi-log plot means: every equal step in x multiplies y by the same factor.** A steeper line means a larger factor. A falling line means decay.
 
-To read the rate, take two points on the line that are far apart, $$(x_1, y_1)$$ and $$(x_2, y_2)$$. Over the stretch between them, y is multiplied by $$y_2/y_1$$. From that you get whichever form of the rate you need, as in lessons [4.1](/math/exponentials-and-logarithms/exponential-growth-and-decay/) and [4.5](/math/exponentials-and-logarithms/exponential-and-logarithmic-equations/).
+To read the rate, take two points on the line that are far apart, $$(x_1, y_1)$$ and $$(x_2, y_2)$$. Over the stretch between them, y is multiplied by $$y_2/y_1$$. In the second formula below, the base of the logarithm is left open on purpose: a quotient of two logarithms is the same in every base. From the factor you get whichever form of the rate you need, as in lessons [4.1](/math/exponentials-and-logarithms/exponential-growth-and-decay/) and [4.5](/math/exponentials-and-logarithms/exponential-and-logarithmic-equations/).
 
 $$b = \left(\frac{y_2}{y_1}\right)^{1/(x_2 - x_1)} \qquad\text{and}\qquad T_{\text{double}} = (x_2 - x_1) \cdot \frac{\log 2}{\log (y_2/y_1)}$$
 
@@ -127,7 +127,7 @@ Take the middle column. The cost fell by the factor $$7{,}147{,}571 / 46{,}774 \
 
 The dashed line is there for comparison. A cost that halves every two years falls $$0.301/2 \approx 0.15$$ decades a year. Before 2008 the cost of a genome fell a little faster than that. In 2008 and 2009 it fell more than six times as steeply, $$0.971 / 0.15 \approx 6.5$$. After 2015 it fell less than half as steeply. All of this is read from slopes, and none of it could be seen on the first plot.
 
-Two honest remarks. The points on a "straight stretch" of real data do not lie exactly on the line, and the halving time you read depends a little on which two points you take. And the stretch from 2010 to 2015 is not straight at all, so no line is drawn there. A rate can be read off a line only where there is one.
+Two honest remarks. The points on a "straight stretch" of real data do not lie exactly on the line, and the halving time you read depends on which two points you take. On the first two stretches it depends a little. On the third it depends a lot, because there the points jump up and down by a third while the whole fall is small. Start at the 1,356 dollars of November 2016 instead of October 2015, and you read 4.0 years. Start at the 1,844 dollars of November 2017, and you read 2.5. Every choice gives more than two years, so "slower than the dashed line" is safe. The number 5.3 is not. And the stretch from 2010 to 2015 is not straight at all, so no line is drawn there. A rate can be read off a line only where there is one.
 
 ### Step 4: A straight line on a log-log plot is a power law
 
@@ -181,7 +181,7 @@ The rule behind the table: a quantity that changes by factors gets a log axis, a
 
 The logarithmic family in the lower left corner is the mirror image of the exponential, as the logarithm is the inverse of the exponential. An example is the search by halving from lesson 4.3. A sorted list of 1,000 names needs about 10 steps, a list of a million needs 20, and a list of a billion needs 30. Each factor of 1,000 in the length adds 10 steps. Plot the steps against the length with a log axis for the length, and you get a straight line that rises 3.32 steps per decade.
 
-In practice you go through the table in order. Plot the data on plain axes. If it bends, try a log axis for y. If it still bends, try log axes for both. Use the axes on which the data is straight, because a straight line is the one shape that the eye can judge, that two numbers describe, and that a ruler can carry on.
+In practice you go through the table in order. Plot the data on plain axes. If it bends, try a log axis for y. If it still bends, try log axes for both. If y gains about the same amount for each doubling of x, try a log axis for x alone. The bend itself is a hint, as the figure shows. A power law flattens more and more on semi-log paper. An exponential gets steeper and steeper on log-log paper. Use the axes on which the data is straight, because a straight line is the one shape that the eye can judge, that two numbers describe, and that a ruler can carry on.
 
 And be ready for the answer "none of them". Many curves are straight on no paper.
 
@@ -218,7 +218,7 @@ A log axis shows factors well. It pays for this with four things that it shows b
 
 **Height means nothing.** Since the axis can begin anywhere, the length of a bar from the bottom of the plot to a point is an accident of where the axis starts. On a log axis only the distance between two points carries meaning, and it means their quotient.
 
-**A small gap is a large factor.** Suppose a decade is 20 mm long on the page. A point that sits 2 mm off a line is a tenth of a decade off, and $$10^{0.1} \approx 1.26$$: it misses by 26%. A point 6 mm off misses by a factor of 2. On a plot that covers six decades, a factor of 2 is about the size of the dot.
+**A small gap is a large factor.** Suppose a decade is 20 mm long on the page. A point that sits 2 mm off a line is a tenth of a decade off, and $$10^{0.1} \approx 1.26$$: it misses by 26%. A point 6 mm off misses by a factor of 2. On a small plot, 60 mm high and covering six decades, a factor of 2 is 3 mm, not much more than the size of a dot.
 
 **Sums bend.** A straight line needs one exponential or one power law. A sum of two is not straight. Take the running time from Example 3 of lesson 4.6, $$T(n) = 50n + 0.02n^2$$ milliseconds.
 
@@ -566,7 +566,7 @@ The chart is a semi-log plot of the second kind: a plain axis for the logarithm.
 
 **Check.** Fourteen days are $$14/1.505 \approx 9.3$$ halvings, and $$2^{9.3} \approx 630$$, the factor of (a). In (c), 6,310 is the geometric mean of 158,500 and 251: $$\sqrt{158{,}500 \cdot 251} \approx 6{,}310$$.
 
-**Answer:** (a) by a factor of about 630. (b) about 1.5 days. (c) 3.8, which is about 6,300 copies. (d) in the middle of day 18, after 17.5 days. Doctors call the fall of (a) "a 2.8 log drop", and now you can read that.
+**Answer:** (a) by a factor of about 630. (b) about 1.5 days. (c) 3.8, which is about 6,300 copies. (d) after 17.5 days, halfway between day 17 and day 18, if the line goes on as before. It was seen up to day 14 only, and in real patients the fall often slows down after the first weeks. Doctors call the fall of (a) "a 2.8 log drop", and now you can read that.
 
 </details>
 
@@ -587,7 +587,7 @@ On a semi-log plot the slope is the rate. In the 1850s the factor for ten years 
 
 {% include figure.html name="logs-census-later" caption="All the censuses from 1790 to 2020. After 1860 the points fall further and further below the line of the first seventy years." %}
 
-Both plots are right. The plain one shows that more people are added each year than ever before. The semi-log one shows that the rate of growth has fallen to a quarter. A reader who looks only at the plain plot sees a curve that keeps getting steeper and concludes that growth is speeding up.
+Both plots are right. The plain one shows that far more people were added in a year of the 2010s than in a year of the 1850s. The semi-log one shows that the rate of growth has fallen to a quarter. A reader who compares the two stretches on the plain plot only sees that the later one is steeper, and concludes that growth has sped up.
 
 **Check.** Do (a) by counting doublings. 230 years are just under ten doubling times of 23.3 years, and ten doublings are a factor of 1,024. So the prediction must be a little under $$3.93 \cdot 1{,}024 \approx 4{,}000$$ million. It is.
 

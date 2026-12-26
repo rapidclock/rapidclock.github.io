@@ -157,7 +157,7 @@ What is the force at 25 m/s, and at which speed is it 1,500 N?
 
 **Recognise it.** Tables without a formula. Look at the top row first, then try the fingerprints: differences, ratios, products, the doubling test.
 
-(a) Equal steps, and each thickness is twice the one before. Equal ratios mean an exponential: $$T(n) = 0.1 \cdot 2^n$$. After 10 folds: $$0.1 \times 1{,}024 = 102.4$$ mm, more than 10 cm.
+(a) Equal steps, and each thickness is twice the one before. Equal ratios mean an exponential: $$T(n) = 0.1 \cdot 2^n$$. After 10 folds: $$0.1 \times 1{,}024 = 102.4$$ mm, more than 10 cm. (Try it. A sheet of writing paper refuses after six or seven folds: the formula does not know that the folded sheet gets small and stiff while the stack gets thick.)
 
 (b) The lengths are not equally spaced, so differences are of no use. The products are $$65 \times 110 = 7{,}150$$, $$52 \times 137.5 = 7{,}150$$, $$44 \times 162.5 = 7{,}150$$, $$32.5 \times 220 = 7{,}150$$ and $$26 \times 275 = 7{,}150$$. A constant product is inverse proportion: $$f = \dfrac{7{,}150}{L}$$. For 330 Hz: $$L = \frac{7{,}150}{330} \approx 21.7$$ cm.
 
@@ -209,7 +209,7 @@ $$f^{-1}(x) = \frac{x + 3}{x - 2}$$
 
 (c) From 6:00 to 9:00: $$\frac{2 - 20}{3} = -6$$ bikes an hour. From 16:00 to 19:00: $$\frac{22 - 10}{3} = 4$$ bikes an hour. Over the whole day: $$\frac{22 - 20}{13} \approx 0.15$$ bikes an hour. The last number is correct and says almost nothing. An average over a stretch hides everything that happened inside it.
 
-(d) The number jumps from 2 to 16: a van delivered 14 bikes. The dot at 16 is filled and the dot at 2 is hollow, so the graph gives 16 for exactly 11:00.
+(d) The number jumps up by 14, from 2 to 16. So many riders do not arrive at the same moment, so the likely cause is a van. The graph itself shows only that there were 14 more bikes than just before. The dot at 16 is filled and the dot at 2 is hollow, so the graph gives 16 for exactly 11:00.
 
 (e) On the first piece: $$20 - 6\,(t - 6) = 10$$ gives $$t - 6 = \frac{5}{3}$$ hours, which is 1 hour 40 minutes: 7:40. On the later pieces the number is 10 only at 16:00, where the falling and the rising lines meet. Two times for one number, so the time is not a function of the number of bikes. The jump at 11:00 passes 10 without taking it: at no moment were there 10 bikes then.
 
@@ -217,7 +217,7 @@ $$f^{-1}(x) = \frac{x + 3}{x - 2}$$
 
 **Check.** (e) At 7:40 the first formula gives $$20 - 6 \times \frac{5}{3} = 10$$.
 
-**Answer:** (a) 8 and 14. (c) −6, +4 and about +0.15 bikes an hour. (d) A delivery of 14 bikes, and 16 bikes at 11:00. (e) At 7:40 and at 16:00, so it is not a function. (f) No, only the net change of 18.
+**Answer:** (a) 8 and 14. (c) −6, +4 and about +0.15 bikes an hour. (d) A jump up by 14, most likely a delivery, and 16 bikes at 11:00. (e) At 7:40 and at 16:00, so it is not a function. (f) No, only the net change of 18.
 
 </details>
 
@@ -445,6 +445,8 @@ So $$r(x) > 0$$ for $$x < -2$$ and for $$x > -1$$, with the hole taken out: $$(-
 (f) The changes outside, (a) and (b), change the height and leave the time alone. The changes inside, (c) and (e), move the time and leave the height alone. (d) does both, and changes nothing real: it is the same day in other units.
 
 **Check.** Put the new peak time into each inside change. It must hand the number 19 to D. (c) $$13 + 6 = 19$$. (d) $$\frac{1{,}140}{60} = 19$$. (e) $$21 - 2 = 19$$. The plus sign in (c) moves the peak to a smaller number, and the minus sign in (e) moves it to a larger one.
+
+*And the domain?* D knows the times from 0 to 24. A change inside moves the domain in the same way as the peak: $$D(s + 6)$$ takes the s from −6 to 18, and $$D(t - 2)$$ takes the t from 2 to 26. For the first two hours of the new day, (e) needs the evening of the day before, which D does not describe. The changes outside leave the domain alone.
 
 **Answer:** (a) $$1.1\,D(t)$$: 880 at 19. (b) $$D(t) + 50$$: 850 at 19. (c) $$D(s + 6)$$: 800 at $$s = 13$$. (d) $$1{,}000\,D(\frac{m}{60})$$: 800,000 at $$m = 1{,}140$$. (e) $$D(t - 2)$$: 800 at 21. (f) (c), (d) and (e) change the time, and (a), (b) and (d) the height.
 
@@ -701,7 +703,7 @@ The square bracket is $$(2n^2 + 3n + 1) - (2n^2 - 3n + 1) = 6n$$, so the differe
 
 It starts right, with $$S(1) = 1$$, and it grows by $$n^2$$ at every step, as the count does. So the two agree for every n. Stage 5 turns this kind of argument into a method called induction.
 
-**Check.** The last entry of the table, which the highest term did not use up: $$S(5) = \frac{5 \times 6 \times 11}{6} = 55$$. And the chessboard by the sum: $$64 + 49 + 36 + 25 + 16 + 9 + 4 + 1 = 204$$.
+**Check.** Four counts fix a cubic, so the fifth is a test of the finished formula: $$S(5) = \frac{5 \times 6 \times 11}{6} = 55$$. And the chessboard by the sum: $$64 + 49 + 36 + 25 + 16 + 9 + 4 + 1 = 204$$.
 
 **Answer:** (b) A cubic, $$S(n) = \frac{n(n + 1)(2n + 1)}{6}$$. (c) 204. (d) Not by the table. It is proved by the reason that the count is $$1^2 + 2^2 + \dots + n^2$$, together with the check that the formula grows by $$n^2$$ at each step.
 

@@ -32,7 +32,7 @@ That works, and it is slow, and it had to be done from scratch for the doubling 
 
 ### Step 1: A name for the exponent
 
-The question "which exponent turns the base b into the number y?" has exactly one answer for every positive y, by lesson 4.1. An answer that always exists and is unique deserves a name. It is called the **logarithm of y to the base b**.
+The question "which exponent turns the base b into the number y?" has exactly one answer for every positive y, by lesson 4.1. (Here and from now on the base b is positive and not 1. Every power of 1 is 1, so with that base the question has no answer, or too many.) An answer that always exists and is unique deserves a name. It is called the **logarithm of y to the base b**.
 
 $$\log_b y = \text{the exponent that b needs to give y}$$
 
@@ -143,12 +143,12 @@ A logarithm can be bracketed in your head, and often that is all you need.
 
 $$10^3 < 4{,}700 < 10^4 \qquad\text{so}\qquad 3 < \log_{10} 4{,}700 < 4$$
 
-The whole-number part of $$\log_{10}$$ is the exponent of the number in scientific notation: $$4{,}700 = 4.7 \times 10^3$$. For a whole number it is one less than the number of digits. For the part after the point, two anchors go a long way.
+The exponent of the number in scientific notation is the lower one of the two neighbours: $$4{,}700 = 4.7 \times 10^3$$ gives 3 and 4. It works below 1 as well: $$0.002 = 2 \times 10^{-3}$$ has a logarithm between −3 and −2. For a number above 1, the lower neighbour is the part of the logarithm before the point. For a whole number it is one less than the number of digits. For the part after the point, two anchors go a long way.
 
 - $$\log_{10} 2 \approx 0.30$$. This follows from $$2^{10} = 1{,}024 \approx 10^3$$: if $$2 = 10^x$$, then $$2^{10} = 10^{10x} \approx 10^3$$, so $$x \approx 0.3$$.
 - $$\log_{10} 3 \approx 0.48$$, since $$3^2 = 9$$ is just under 10, and so $$10^{0.5} \approx 3.16$$ is just over 3.
 
-With these, $$\log_{10} 4{,}700$$ is a little under 3.7, since $$10^{0.7} \approx 5$$. The calculator has 3.672.
+Other numbers follow from these two. 5 is 10 divided by 2, so its exponent is $$1 - 0.30 = 0.70$$. And 4.7 is a little under 5, so $$\log_{10} 4{,}700$$ is a little under 3.7. The calculator has 3.672.
 
 **Base 2: count the doublings.** $$2^{10} = 1{,}024$$ gives $$\log_2 1{,}000 \approx 10$$, then $$\log_2$$ of a million is about 20 and of a thousand million about 30. For a number in between, put it between powers of 2: $$64 < 100 < 128$$, so $$\log_2 100$$ is between 6 and 7.
 
@@ -204,12 +204,14 @@ This is the property that the rest of the stage uses.
 
 > Multiplying the number by b **adds 1** to its logarithm to base b. Equal **ratios** of numbers are equal **differences** of logarithms.
 
+The second sentence is the first one for any factor. A factor c is itself some power of b, say $$c = b^d$$. Multiplying by it adds d to the exponent, whatever the exponent was before. So a factor c always adds the same amount, $$\log_b c$$.
+
 A few consequences, each of which is a common use.
 
 - **Sizes that span many factors of ten** become manageable. The number of atoms in a gram of carbon is about $$5 \times 10^{22}$$, and its $$\log_{10}$$ is 22.7. Scales for sound, earthquakes and acidity are logarithms for this reason, and lesson 4.7 is about them.
 - **"How many times can I halve this?"** is $$\log_2$$. A search that halves a sorted list at every look needs about $$\log_2 n$$ looks for n entries: 20 looks for a million entries, and only 30 for a thousand million.
 - **"How many digits?"** is $$\log_{10}$$, and "how many bits?" is $$\log_2$$. A number n needs about $$\log_2 n$$ binary digits.
-- **Slow growth.** Since each +1 in the logarithm costs a whole factor of b in the number, a logarithm of 100 is beyond anything that can be counted: $$10^{100}$$ is more than the number of atoms in the visible universe, which is about $$10^{80}$$.
+- **Slow growth.** Since each +1 in the logarithm costs a whole factor of b in the number, a $$\log_{10}$$ of 100 is beyond anything that can be counted: $$10^{100}$$ is more than the number of atoms in the visible universe, which is about $$10^{80}$$.
 
 ### Step 8: Differences of logarithms are relative changes
 
@@ -599,7 +601,7 @@ A relay is a switch with two positions. And then the paper names the unit:
 
 Read it with this lesson.
 
-- **"doubles the number of possible states … adds 1 to the base 2 logarithm"** is the ladder of Step 7: multiplying the number by the base adds 1 to its logarithm. Shannon wants a measure for which two switches hold twice as much as one. The number of states does not do that, since it goes from 2 to 4 to 8. Its logarithm does.
+- **"doubles the number of possible states … adds 1 to the base 2 logarithm"** is the ladder of Step 7: multiplying the number by the base adds 1 to its logarithm. Shannon wants a measure for which three switches hold three times as much as one. The number of states does not do that: one switch has 2, two have 4 and three have 8, not 6. Its logarithm does: 1, 2, 3.
 - **"$$\log_2 2^N = N$$"** is the first cancelling rule of Step 2, used as the definition of a unit. A bit is the answer to "2 to the what is the number of possibilities?".
 - **"The choice of a logarithmic base corresponds to the choice of a unit"** is Step 6 and problem 10: logarithms to different bases differ by a constant factor, as metres and feet do.
 
@@ -618,7 +620,7 @@ Read it with this lesson.
 
 Optional. Nothing later depends on it.
 
-Bracketing was the method of the opening. A program can do it to any precision by halving the bracket again and again, and that is one way of computing a logarithm with nothing but multiplication.
+Bracketing was the method of the opening. A program can do it to any precision by halving the bracket again and again, and that is one way of getting a logarithm out of a machine that only knows powers.
 
 ```python
 import math
@@ -702,6 +704,6 @@ if __name__ == "__main__":
 100 100.0 31 30.1
 ```
 
-`halvings(n)` is $$\log_2 n$$ rounded down, and `digits(n)` is $$\log_{10} n$$ rounded down, plus 1. Both loops are the ladder of Step 7 walked one rung at a time: each pass removes one factor of the base and adds 1 to the count. A search by halving needs one look more than `halvings(n)` in the worst case, which is where the 20 looks for a million names in problem 6 come from.
+`halvings(n)` is $$\log_2 n$$ rounded down, and `digits(n)` is $$\log_{10} n$$ rounded down, plus 1. Both loops are the ladder of Step 7 walked one rung at a time: each pass removes one factor of the base and adds 1 to the count. A search by halving, counted as in problem 6, needs $$\log_2 n$$ looks rounded **up**, since there are no parts of a look. For a million names that is 20, one more than `halvings(n)`. For 1,024 names the logarithm is whole, and both are 10.
 
 </details>

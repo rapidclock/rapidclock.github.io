@@ -26,7 +26,7 @@ The four moves stay the same, in writing:
 
 Every solution opens with a line called **Recognise it**. It says what in the wording gives the kind of problem away. Read it even where you were right.
 
-The problems are not tidy. Some answers are "never" or "that cannot be decided", three ask you to find somebody else's mistake, and one equation has no formula for its solution.
+The problems are not tidy. Some answers are "never" or "that cannot be decided", several ask you to find somebody else's mistake, and one equation has no formula for its solution.
 
 Do them in two sittings of twelve.
 
@@ -548,11 +548,11 @@ Each top cancels against the bottom of the next factor. What is left is the firs
 
 **Check.** Try the first two factors with numbers. $$\log_2 3 \approx 1.585$$ and $$\log_3 4 \approx 1.262$$, with the product 2.000, which is $$\log_2 4$$. The chain does shorten as claimed.
 
-**Answer:** (a) Shown. (b) 4. In words: the first factor takes you from 2 to 3 in the exponent, the next from 3 to 4, and the whole chain from 2 to 16.
+**Answer:** (a) Shown. (b) 4. In words: 2 to the power of the first factor is 3, that to the power of the second factor is 4, and so on up to 16. Powers of powers multiply, so 2 to the power of the whole product is 16, and the product is 4.
 
 </details>
 
-**24.** A ball is dropped from 2 metres onto a hard floor. After each bounce it rises to 75% of the height it fell from. (a) Write the height $$h_n$$ that it reaches after the n-th bounce. (b) After which bounce does it rise less than 1 centimetre for the first time? (c) The heights are plotted against n with a log axis for the height. What does the plot look like, and how many bounces does one decade take? (d) The time that the ball spends in the air between two bounces goes with the square root of the height it reaches. By what factor does this time change from bounce to bounce, and after how many bounces has it halved? (e) According to the model, does the ball ever stop bouncing?
+**24.** A ball is dropped from 2 metres onto a hard floor. After each bounce it rises to 75% of the height it fell from. (a) Write the height $$h_n$$ that it reaches after the n-th bounce. (b) After which bounce does it rise less than 1 centimetre for the first time? (c) The heights are plotted against n with a log axis for the height. What does the plot look like, and how many bounces does one decade take? (d) The time that the ball spends in the air between two bounces goes with the square root of the height it reaches. By what factor does this time change from bounce to bounce, and after how many bounces has it halved? (e) According to the model, is there a last bounce?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -587,7 +587,7 @@ Mark each problem: the answer agrees, and you could defend every step. Then sort
 - **You treated a logarithm like an ordinary number.** Levels, magnitudes and pH values do not add or average like amounts (problems 6, 14 and 19), and a sum of logarithms is the logarithm of a product (problems 2 and 16).
 - **You kept a candidate that the equation does not allow, or looked for one that does not exist.** Problems 7, 16 and 21. Steps 6 to 8 of [lesson 4.5](/math/exponentials-and-logarithms/exponential-and-logarithmic-equations/) are the place to read again.
 - **You read a plot without reading its axes.** Problems 5, 11 and 20. Steps 1 and 2 of [lesson 4.7](/math/exponentials-and-logarithms/log-scales/) are the place to read again.
-- **You answered a question about "ever" with a number.** Problems 1, 13 and 24 each have a part whose answer is "never".
+- **You answered a question about "ever" with a number.** Problems 1 and 13 each have a part whose answer is "never", and in problem 24 there is no last bounce.
 
 <details class="check" markdown="1">
 <summary>Which lessons each problem draws on</summary>

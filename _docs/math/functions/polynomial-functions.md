@@ -44,7 +44,7 @@ $$V(s) = -4s^3 + 300s^2 \qquad\qquad V(s) = 4s^2\,(75 - s)$$
 
 The **expanded form** on the left shows the degree, 3, the leading coefficient, −4, and the constant term, 0. The **factored form** on the right shows where the function is zero: at $$s = 0$$ and at $$s = 75$$. Most of this lesson is about reading the two forms.
 
-Why do polynomials matter so much? They need only adding and multiplying, which is all that a computer can do exactly. Many of the other functions that a machine evaluates are replaced by a polynomial first.
+Why do polynomials matter so much? They need only adding and multiplying, the two operations that a computer does directly and very fast. Many of the other functions that a machine evaluates are replaced by a polynomial first.
 
 ### Step 2: The building blocks are the powers of x
 
@@ -147,7 +147,7 @@ Near its double zero the cubic looks like a parabola that sits on the axis. That
 
 Near $$s = 75$$ it is the factor $$4s^2$$ that hardly changes. It is close to $$4 \times 75^2 = 22{,}500$$, so $$V(s) \approx 22{,}500\,(75 - s)$$: a steep line that goes straight through the axis.
 
-In the language of lesson 3.3: near a zero of multiplicity k, the graph is a shifted and stretched copy of the power $$x^k$$.
+In the language of lesson 3.3: near a zero of multiplicity k, the graph looks like a shifted and stretched copy of the power $$x^k$$, and the closer you go, the better it fits.
 
 ### Step 7: A sketch in five moves
 
@@ -163,7 +163,13 @@ Example 1 carries the five moves out. Here, try them in the graph below. Put two
 
 {% include viz.html type="function-plot" family="polynomial" caption="Move the three zeros and the number in front. The zeros stay where the factors put them. The number in front stretches the graph and, when it changes sign, turns it upside down." %}
 
-**What the sketch does not tell you.** Between two neighbouring zeros the curve has to turn round at least once, so there is a hill or a valley. The sketch does not say exactly where it is or how high. Those **turning points** are found with the tools of Stage 9. Until then a table of a few values gets as close as you need: for the parcel, the sketch promises one hill between 0 and 75, and the table in the first figure finds it near $$s = 50$$. One fact helps in checking a sketch: a polynomial of degree n has at most $$n - 1$$ turning points.
+**What the sketch does not tell you.** Between two neighbouring zeros the curve has to turn round at least once, so there is a hill or a valley. The sketch does not say exactly where it is or how high. Those **turning points** are found with the tools of Stage 9. Until then a table of a few values gets as close as you need: for the parcel, the sketch promises one hill between 0 and 75, and the marked points in the first figure find it near $$s = 50$$. One fact helps in checking a sketch: a polynomial of degree n has at most $$n - 1$$ turning points. (Stage 9 will show why.)
+
+**Is 50 exactly the best side?** Once you have a good guess, Step 6 can test it. Suppose that no box holds more than 250,000 cm³. Then the difference $$250{,}000 - V(s)$$ never goes below 0, and at $$s = 50$$ it is 0. So its graph *touches* the axis there, and it must have a double zero at 50. Look for the factor $$(s - 50)^2$$:
+
+$$250{,}000 - V(s) = 4s^3 - 300s^2 + 250{,}000 = 4\,(s - 50)^2\,(s + 25)$$
+
+(The 4 comes from the leading term, and the 25 from the constant term: $$4 \times 2{,}500 \times 25 = 250{,}000$$. Multiply out to check the rest.) For a side $$s > 0$$ nothing on the right is negative. So no box holds more than 250 litres, and only $$s = 50$$ reaches it: a box of 50 by 50 by 100 cm. That is the answer to the question at the top of this page.
 
 ### Step 8: From the zeros back to a formula
 
@@ -193,7 +199,7 @@ $$f(x) - f(r) = (x - r) \cdot q(x)$$
 
 If r is a zero, then $$f(r) = 0$$, and the line reads $$f(x) = (x - r) \cdot q(x)$$. That is the factor theorem. Lesson 5.9 turns the argument into a method for finding q.
 
-**Why there are at most n zeros.** Each zero splits off a factor $$(x - r)$$ and leaves a polynomial of a degree one lower. A polynomial of degree n can lose a degree n times at most.
+**Why there are at most n zeros.** The first zero r splits off a factor and leaves q, of a degree one lower. Now take another zero s of f. Then $$0 = f(s) = (s - r) \cdot q(s)$$, and $$s - r$$ is not 0, so $$q(s) = 0$$. All the other zeros of f are zeros of q, and the next one splits off its factor from q in the same way. A polynomial of degree n can lose a degree n times at most.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** The expanded form shows the two ends: for large x only the leading term counts. The factored form shows the zeros, and a zero is the same thing as a factor. Between zeros the sign is fixed, so one test value per piece is enough. At a zero, count how often its factor occurs: odd crosses, even touches. If you forget why, replace the other factors by constants and look at what is left.
@@ -246,7 +252,7 @@ millimetres above its unloaded position. A negative value means that it sags.
 
 (a) What are the degree and the leading coefficient of d? (b) What are the zeros with their multiplicities, and what does each one say about the beam? (c) What is the sign of d between the wall and the post? (d) Roughly where does the beam sag most, and by how much? (e) The formula has a third zero and two ends. What do they mean?
 
-{% include figure.html name="poly-beam" caption="The beam, with the sag drawn ten times too deep. The way it meets the line at each end is the multiplicity of the zero there." %}
+{% include figure.html name="poly-beam" caption="The beam, with the sag drawn about 80 times too deep. The way it meets the line at each end is the multiplicity of the zero there." %}
 
 **Asked.** Two numbers, the zeros with a reading in the situation, a sign, an estimate, and a judgement about the domain.
 
@@ -275,7 +281,7 @@ The engineer who wrote the formula put the double zero in on purpose. "Held fast
 <details class="check" markdown="1">
 <summary>Your move: the sign, (c). Then open.</summary>
 
-For $$0 < x < 4$$: $$x^2$$ is positive, $$(4 - x)$$ is positive, and $$(6 - x)$$ is positive. The product of the three is positive, and the factor −0.2 makes it negative. The beam sags along its whole length, and no part of it bends upwards.
+For $$0 < x < 4$$: $$x^2$$ is positive, $$(4 - x)$$ is positive, and $$(6 - x)$$ is positive. The product of the three is positive, and the factor −0.2 makes it negative. The beam lies below its unloaded position along its whole length, and no part of it rises above it.
 
 </details>
 
@@ -329,7 +335,7 @@ Here is the plan. Work it before you open the solution.
 *How to notice:* three checks, and any one of them is enough.
 
 1. **Sense.** 8,000 members in a town of 3,000 people. The curve passes the whole population, 30 hundreds, in year 7: $$p(7) = 31$$.
-2. **The far behaviour.** Every polynomial that is not constant runs off without bound, because its leading term takes over. Here that term is $$\frac{1}{6}t^3$$, and at $$t = 10$$ it alone contributes 166.67. The forecast is made of the leading term, which the four counts hardly fixed.
+2. **The far behaviour.** Every polynomial that is not constant runs off without bound, because its leading term takes over. Here that term is $$\frac{1}{6}t^3$$, and at $$t = 10$$ it alone contributes 166.67. The forecast is made of the leading term, and the number in front of it hangs on trifles. If only 50 more members had come in year 3, 1,750 in place of 1,700, the curve through the four counts would forecast 14,000 members, and not 8,000.
 3. **What the counts do.** The yearly gains are 400, 200 and 100. They halve. The gains of the curve after year 3 are 100, 200, 400 and 700: it turns round and speeds up. Nothing in the counts points that way.
 
 {% include figure.html name="poly-forecast" caption="Inside the four counts the cubic is a fair summary. Outside them its leading term takes over, and it leaves the town behind." %}
@@ -451,7 +457,7 @@ Only the leading term counts.
 | --- | --- | --- | --- | --- |
 | $$f(x)$$ | −6 | −9 | −9.19 | −8 |
 
-The lowest point lies between 1 and 2, near 1.5 or a little to the left of it, at about −9.2.
+The lowest point lies between 1 and 2, near 1.5 or a little to the left of it, because f is lower at 1 than at 2. It is about −9.2 deep.
 
 **Check.** The sketch has two turning points: the touching point at −2, which is a hill of height 0, and the valley. A cubic can have at most two. The sign does not change at −2 and changes at 3, as the multiplicities demand.
 
@@ -566,13 +572,13 @@ $$V(h) = \frac{\pi}{3}\,h^2\,(3 - h)$$
 
 (c) $$h(1) = \frac{5}{16} \approx 0.31$$ m. $$h(2) = \frac{4 \times 4}{16} = 1$$ m. $$h(3) = \frac{9 \times 3}{16} \approx 1.69$$ m. $$h(5) = \frac{25}{16} \approx 1.56$$ m.
 
-(d) $$h(3.5) = \frac{12.25 \times 2.5}{16} \approx 1.91$$ and $$h(4.5) = \frac{20.25 \times 1.5}{16} \approx 1.90$$. Both are below 2, so the top is at 4 m or very close to it. (Stage 9 will show that it is exactly at 4.)
+(d) $$h(3.5) = \frac{12.25 \times 2.5}{16} \approx 1.91$$ and $$h(4.5) = \frac{20.25 \times 1.5}{16} \approx 1.90$$. Both are below 2, so the top is at 4 m or very close to it. To be certain, do as with the parcel in Step 7 and look for a double zero at 4: $$2 - h(x) = \frac{x^3 - 6x^2 + 32}{16} = \frac{(x - 4)^2\,(x + 2)}{16}$$. On the mound this is never negative, so no point is higher than 2 m, and only $$x = 4$$ is as high.
 
 (e) The double zero would move to the wall and the simple zero to the start. The mound would begin with a kink, at an angle to the ground, and would run out flat against the wall: the mirror image of what was ordered.
 
 **Check.** The sign: for $$0 < x < 6$$ both $$x^2$$ and $$(6 - x)$$ are positive, so the mound is above the ground along its whole length. The first metre gains only 31 cm and the second 69 cm: that slow start is the double zero.
 
-**Answer:** (a) $$h(x) = a\,x^2\,(6 - x)$$: a double zero for the smooth start, a simple zero at the wall, (b) $$a = \frac{1}{16}$$, (c) about 0.31, 1, 1.69 and 1.56 m, (d) yes, as far as the table can tell, (e) the kink and the smooth end would change places
+**Answer:** (a) $$h(x) = a\,x^2\,(6 - x)$$: a double zero for the smooth start, a simple zero at the wall, (b) $$a = \frac{1}{16}$$, (c) about 0.31, 1, 1.69 and 1.56 m, (d) yes, exactly at 4 m, (e) the kink and the smooth end would change places
 
 </details>
 
@@ -684,7 +690,7 @@ Scale each by its piece and add: $$3 \times 12 - 3 \times 21 + 1 \times 34 = 7$$
 
 **Two pieces give nothing.** Take the pieces 1 and 2 only. Every quadratic through $$(1, 12)$$ and $$(2, 21)$$ can be written as $$12 + 9\,(x - 1) + c\,(x - 1)(x - 2)$$ with some number c. Its value at 0 is $$12 - 9 + 2c = 3 + 2c$$. By choosing c you can make that any number you like. So for every possible secret there is a quadratic that fits the two pieces, and the two managers have learned nothing.
 
-The whole paper stands on the sentence "a polynomial of degree n has at most n zeros", which is what made the quadratic through three points unique. One detail differs in the paper: it does its arithmetic with remainders on division by a prime number, as the RSA paper of the last lesson did. With whole numbers of unlimited size the pieces would not be evenly spread, and "no information" would not be exactly true.
+The whole paper stands on the sentence "a polynomial of degree n has at most n zeros", which is what made the quadratic through three points unique. One detail differs in the paper: it does its arithmetic with remainders on division by a prime number, as the RSA paper of the last lesson did. With ordinary whole numbers "no information" would not be exactly true. If the two managers above know that all the coefficients are whole numbers, then c is one too, and $$3 + 2c$$ is always odd. They have learned that the secret is odd. The arithmetic with remainders closes this gap.
 
 ## In code
 

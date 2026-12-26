@@ -40,7 +40,7 @@ A **function** is a rule that assigns to each allowed input exactly one output.
 
 {% include figure.html name="functions-machine" caption="A function as a machine. Whatever goes in, one thing comes out, and the same input always gives the same output." %}
 
-"Exactly one" has two halves. *At least one:* every allowed input gets an output. *At most one:* no input gets two. The leaflet passes both tests from time to concentration. From concentration to time it fails the second: the input 5.5 would get two outputs.
+"Exactly one" has two halves. *At least one:* every allowed input gets an output. *At most one:* no input gets two. The leaflet passes both tests from time to concentration. From concentration to time the second fails. The blood had the concentration 5.5 twice, at 6 hours and at a moment before the first hour, so the input 5.5 would get two outputs. (The table lists only one of the two moments. It is a sample of what happens in the blood, and a sample can hide a second answer.)
 
 Two different inputs may share an output. That is allowed, and it is why the pharmacist's question had two answers. What is forbidden is one input with two outputs.
 
@@ -256,7 +256,7 @@ The function is $$c(n) = \frac{240}{n} + 15$$ on the domain 1 to 8. A cost of 75
 
 ### Example 3: The answer that simplifying invented
 
-A cart rolls down a ramp. After t seconds it has gone $$d(t) = 5t^2$$ metres. Its average speed over the first t seconds is distance divided by time:
+A stone is dropped from a high bridge. After t seconds it has fallen about $$d(t) = 5t^2$$ metres. Its average speed over the first t seconds is distance divided by time:
 
 $$v(t) = \frac{5t^2}{t}$$
 
@@ -279,7 +279,7 @@ $$v(t) = 5t \quad \text{for } t > 0$$
 
 The formula $$5t$$ on its own would accept $$t = 0$$. The function v does not. At $$t = 0$$ the original expression is $$\frac{0}{0}$$, which is not a number.
 
-**The situation agrees.** An average speed is a distance divided by the time that it took. Over 0 seconds the cart covers 0 metres, and "0 metres in 0 seconds" does not describe any speed. The question has no answer. It was not a question about the cart at all.
+**The situation agrees.** An average speed is a distance divided by the time that it took. Over 0 seconds the stone falls 0 metres, and "0 metres in 0 seconds" does not describe any speed. The question has no answer. It was not a question about the stone at all.
 
 **The wrong turn** is to simplify first and to read the domain off the simplified formula. Simplifying can only be trusted on the domain that the function had before. *How to notice:* put the input into the **original** formula. If that fails, the simplified formula has no right to answer.
 
@@ -460,7 +460,7 @@ D: a parabola lying on its side. Vertical lines to the right of its tip meet it 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | h | 1.2 | 2.6 | 3.9 | 4.1 | 2.9 | 1.5 | 1.1 |
 
-(a) What is $$h(4)$$? (b) Solve $$h(t) = 2.9$$ as well as the table allows. (c) Is t a function of h? (d) A ship needs at least 2.6 m of water. Between which times is it safe, as far as the table shows?
+(a) What is $$h(4)$$? (b) Solve $$h(t) = 2.9$$ as well as the table allows. (c) Think of the water in the harbour, and not only of the seven entries. Is the time t a function of the height h? (d) A ship needs at least 2.6 m of water. Between which times is it safe, as far as the table shows?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -469,7 +469,7 @@ D: a parabola lying on its side. Vertical lines to the right of its tip meet it 
 
 (b) The table shows $$h(8) = 2.9$$. The water was also at 2.9 m on the way up, between 2 and 4 o'clock, where it rose from 2.6 to 3.9. If it rose steadily, it reached 2.9 after $$\frac{2.9 - 2.6}{3.9 - 2.6} = \frac{0.3}{1.3} \approx 0.23$$ of those two hours: at about $$t \approx 2.5$$. That second answer is an estimate between two entries, and not an entry.
 
-(c) No. The height 2.9 belongs to two times. One input with two outputs.
+(c) No. By (b), the water has the height 2.9 at two times. One input with two outputs. If you tested only the seven entries, you found no height twice, and that is correct too: the bare table, read backwards, is a function. It does not show the second time, because nobody measured at that moment.
 
 (d) The water is at 2.6 m at $$t = 2$$ and rising. On the way down it is 2.9 at $$t = 8$$ and 1.5 at $$t = 10$$, so it passes 2.6 between 8 and 10: with a steady fall after $$\frac{2.9 - 2.6}{2.9 - 1.5} = \frac{0.3}{1.4} \approx 0.21$$ of the two hours, at about $$t \approx 8.4$$. Safe from 2 o'clock to roughly 8:25.
 
@@ -519,7 +519,7 @@ Compare the domains first, and then the values.
 
 ### Stretch
 
-**11.** Let $$f(x) = \dfrac{1}{x}$$. (a) Simplify $$\dfrac{f(x + h) - f(x)}{h}$$ for $$h \neq 0$$. (b) Evaluate it for $$x = 2$$ and $$h = 0.1$$. (c) Is the result positive or negative, and what does the sign say about f?
+**11.** Let $$f(x) = \dfrac{1}{x}$$. (a) Simplify $$\dfrac{f(x + h) - f(x)}{h}$$ for $$h \neq 0$$. (b) Evaluate it for $$x = 2$$ and $$h = 0.1$$. (c) For positive x and h, is the result positive or negative, and what does the sign say about f?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -534,7 +534,7 @@ $$\frac{f(x + h) - f(x)}{h} = \frac{-1}{x\,(x + h)}$$
 
 (b) $$\frac{-1}{2 \times 2.1} = -\frac{1}{4.2} \approx -0.238$$.
 
-(c) Negative, for positive x and h. A step to the right makes the output smaller: $$\frac{1}{x}$$ falls.
+(c) Negative, for positive x and h. A step to the right makes the output smaller: $$\frac{1}{x}$$ falls. The condition matters. From $$x = -1$$ with $$h = 2$$ the step jumps over 0, where f is not defined, and the quotient is $$\frac{-1}{(-1) \times 1} = 1$$, which is positive.
 
 **Check.** (b) directly: $$f(2.1) \approx 0.47619$$ and $$f(2) = 0.5$$. The difference is −0.02381, and divided by 0.1 it is −0.2381.
 

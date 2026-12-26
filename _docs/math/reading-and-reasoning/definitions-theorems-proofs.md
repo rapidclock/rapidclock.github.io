@@ -20,7 +20,7 @@ Now take a globe. Start at the North Pole and go straight south along a line of 
 
 That is a triangle with three straight sides and three right angles. Its angles add up to **270°**, and not to 180°.
 
-A theorem with a proof, and a triangle that breaks it. The quick conclusions are both wrong. The theorem is not false: its proof is sound. The triangle is not a trick: ships and aircraft fly such sides every day. What went wrong is the reading. The theorem does not say "the angles of a triangle add up to 180°". It says: "**if** a triangle lies in a plane, **then** its angles add up to 180°." The globe is not a plane, the if-part is false, and the theorem promised nothing.
+A theorem with a proof, and a triangle that breaks it. The quick conclusions are both wrong. The theorem is not false: its proof is sound. The triangle is not a trick: ships and aircraft follow such sides every day. What went wrong is the reading. The theorem does not say "the angles of a triangle add up to 180°". It says: "**if** a triangle lies in a plane, **then** its angles add up to 180°." The globe is not a plane, the if-part is false, and the theorem promised nothing.
 
 Half of a mathematical text is formulas. The other half is sentences marked "Definition", "Theorem" and "Proof", and each kind has to be read in its own way.
 
@@ -101,7 +101,7 @@ $$40^2 + 40 + 41 = 1681 = 41 \times 41$$
 
 Not a prime. The statement "$$n^2 + n + 41$$ is prime for every whole number $$n \ge 0$$" is false, and forty confirming cases did nothing to make it true.
 
-This is the difference between mathematics and the experimental sciences. A statement about infinitely many cases cannot be settled by trying cases, however many. It can be *refuted* by one case. To be *established* it needs something else.
+This is the difference between mathematics and the experimental sciences. A "for all" over infinitely many cases cannot be proved by trying cases, however many. It can be *refuted* by one case. To be *established* it needs something else.
 
 ### Step 5: A proof is a chain in which every link has a reason
 
@@ -109,7 +109,7 @@ A **proof** is a list of statements that ends with the conclusion of the theorem
 
 - an assumption of the theorem,
 - a definition, unpacked or applied,
-- a statement that was proved earlier,
+- an axiom, or a statement that was proved earlier,
 - or a consequence of earlier lines of the list, by a step of logic or of algebra.
 
 Nothing else is allowed. In particular "it is obvious", "the picture shows it" and "it worked in all my examples" are not reasons.
@@ -163,14 +163,14 @@ The theorem about the angles of a triangle is worth proving here, because the pr
 **Proof.** Let ABC be a triangle in a plane, with the angles $$\alpha$$ at A, $$\beta$$ at B and $$\gamma$$ at C.
 
 1. Draw the line through C that is parallel to the side AB. *Reason: in a plane, through a point that is not on a line, there is exactly one parallel to that line.*
-2. The side AC crosses the two parallel lines. The angle that it makes with the new line at C, on the left, is equal to $$\alpha$$. *Reason: when a line crosses two parallels, the alternate angles are equal.*
+2. The side AC crosses the two parallel lines. The angle that it makes with the new line at C, on the left, is equal to $$\alpha$$. *Reason: when a line crosses two parallels, the alternate angles are equal. These are the two angles between the parallels, at different crossings and on opposite sides of the crossing line. It is a theorem about parallels, proved earlier in any geometry book.*
 3. In the same way the side BC makes an angle equal to $$\beta$$ with the new line at C, on the right. *Same reason.*
-4. At C, three angles lie side by side along the new line: the copy of $$\alpha$$, then $$\gamma$$, then the copy of $$\beta$$. Together they fill one side of a straight line. *Reason: the picture, read as "the three angles together make a straight angle".*
+4. At C, three angles lie side by side along the new line: the copy of $$\alpha$$, then $$\gamma$$, then the copy of $$\beta$$. Together they fill one side of a straight line. *Reason: AB is parallel to the new line, so A and B lie on the same side of it. On that side the sides CA and CB cut the straight angle at C into these three angles.*
 5. A straight angle is 180°. So $$\alpha + \gamma + \beta = 180°$$. ∎
 
 Every line has its reason, and the reason for line 1 is a statement about parallels in a plane. Now go back to the globe. The straightest possible lines on a globe are great circles, such as the equator and the lines of longitude. Any two great circles meet. **There are no parallels on a globe.** The proof cannot take its first step there, and so its conclusion is not available.
 
-This is what a proof gives you that a list of examples never can: you see *which* assumption carries the conclusion, and so you know what happens when the assumption goes away.
+This is what a proof gives you that a list of examples never can: you see *which* assumption carries the conclusion, and so you know at which line the argument stops when the assumption goes away.
 
 <div class="callout callout-tip" markdown="1">
 **Rebuild, do not memorise.** A definition is a test: run it on an example, a non-example and the edge cases. A theorem is a promise with conditions: list the conditions before you use it. A proof is a chain: each line needs a reason, and the first line without one is where to look.
@@ -244,7 +244,7 @@ Theorem B is of no use here. From "its if-part is false" nothing follows.
 
 </details>
 
-**Close.** *Size:* the second distance is too long, so the corner is opened too far: more than 90°. *The numbers:* 2.4, 3.2 and 4.0 are 0.8 times 3, 4 and 5, and $$9 + 16 = 25$$. Builders have used the 3-4-5 triangle to lay out right angles for thousands of years.
+**Close.** *Size:* the second distance is too long, so the corner is opened too far: more than 90°. *The numbers:* 2.4, 3.2 and 4.0 are 0.8 times 3, 4 and 5, and $$9 + 16 = 25$$. Builders have used the 3-4-5 triangle to lay out right angles for thousands of years. *The assumption:* Theorem B wants exact equality, and a tape gives a rounded number. The corner is square as exactly as the 4.0 m was measured. A real builder reads the tape to the millimetre here.
 
 The first corner is square, by Theorem B. The second is not, by the contrapositive of Theorem A. Most people say "by Pythagoras" in both cases. Only one of the two used Pythagoras, and it was the one in which the corner failed.
 
@@ -431,7 +431,7 @@ Four cases agree, and the fifth is a counterexample. The claim is false.
 
 **Check.** $$23 \times 89 = 23 \times 90 - 23 = 2070 - 23 = 2047$$.
 
-**Answer:** the claim is false, with $$n = 11$$ as a counterexample. Four confirming cases were no evidence that it holds for all primes.
+**Answer:** the claim is false, with $$n = 11$$ as a counterexample. Four confirming cases were not a proof that it holds for all primes.
 
 </details>
 
@@ -481,11 +481,11 @@ The function did not break its promise. The promise is an if-then, and its if-pa
 
 (a) Opposite sides are equal in pairs, 80.0 with 80.0 and 200.0 with 200.0. By the first theorem the frame is a parallelogram. Its diagonals are equal. So the second theorem applies, and the frame is a rectangle.
 
-(b) The opposite sides 200.0 and 190.0 are not equal. The if-part of the first theorem fails, so it does not tell you that the frame is a parallelogram, and then the second theorem cannot be used either. The theorems are silent. In fact the frame cannot be a rectangle, because a rectangle has equal opposite sides. Equal diagonals alone prove nothing: a table top that is wider at the front than at the back, with two equal slanted sides, has equal diagonals as well.
+(b) The opposite sides 200.0 and 190.0 are not equal. The if-part of the first theorem fails, so it does not tell you that the frame is a parallelogram, and then the second theorem cannot be used either. The theorems are silent. In fact the frame cannot be a rectangle, by another theorem: a rectangle has equal opposite sides. Equal diagonals alone prove nothing: a table top that is wider at the front than at the back, with two equal slanted sides, has equal diagonals as well.
 
 **Check.** (a) with Pythagoras: in a rectangle of 80 by 200 the diagonal is $$\sqrt{80^2 + 200^2} = \sqrt{46{,}400} \approx 215.4$$ cm. The measurement fits.
 
-**Answer:** (a) yes, by the two theorems used one after the other. (b) No conclusion from the theorems, and by the definition of a rectangle it is not one.
+**Answer:** (a) yes, by the two theorems used one after the other. (b) No conclusion from the two theorems. A third one settles it: in a rectangle opposite sides are equal, so by its contrapositive this frame is not a rectangle.
 
 </details>
 
@@ -596,7 +596,7 @@ The step from 4 to 5 is broken. It goes from "$$x^2 = y^2$$" to "$$x = y$$". Tha
 
 > In any triangle, if one of the sides is produced, the exterior angle is equal to the two interior and opposite angles taken together, and the three interior angles of the triangle are equal to two right angles.
 
-Euclid, *Elements*, Book I, Proposition 32, written about 300 BC, here in today's words. The *Elements* is the book that invented the form of this lesson: definitions first, then a handful of postulates, then several hundred propositions, each with its proof, and each proof using only what came before.
+Euclid, *Elements*, Book I, Proposition 32, written about 300 BC, here in today's words. The *Elements* is the oldest surviving book in the form of this lesson: definitions first, then a handful of postulates, then several hundred propositions, each with its proof, and each proof meant to use only what came before.
 
 Read the sentence as you would read a theorem in a new paper.
 
@@ -606,7 +606,7 @@ Read the sentence as you would read a theorem in a new paper.
 
 Rebuild it on a case. A triangle has angles of 50° and 60° at A and B. Then the angle at C is $$180° - 50° - 60° = 70°$$, and the exterior angle at C is $$180° - 70° = 110°$$, which is $$50° + 60°$$, as the first conclusion says.
 
-Euclid's proof draws a parallel, just as the proof above does. For that he needs his fifth postulate, the one about parallels. For two thousand years mathematicians tried to prove this postulate from the other four, because it seemed too complicated to be a starting point. Around 1830 János Bolyai and Nikolai Lobachevsky showed why nobody had succeeded: there are consistent geometries in which the fifth postulate is false, and in them the angles of a triangle do not add up to two right angles. The globe at the top of this page shows the same effect in a form that is easy to picture. The theorem was never in danger. It is exactly as true as its assumptions.
+Euclid's proof draws a parallel, just as the proof above does. For that he needs his fifth postulate, the one about parallels. For two thousand years mathematicians tried to prove this postulate from the other four, because it seemed too complicated to be a starting point. Around 1830 János Bolyai and Nikolai Lobachevsky worked out a geometry in which the fifth postulate is false, and they met no contradiction. In 1868 Eugenio Beltrami proved that none can turn up, unless plane geometry has one too. So the fifth postulate cannot be proved from the other four. In that geometry the angles of a triangle add up to less than two right angles. The globe at the top of this page shows a similar effect, with a sum that is too large, in a form that is easy to picture. The theorem was never in danger. It is exactly as true as its assumptions.
 
 ## In code
 

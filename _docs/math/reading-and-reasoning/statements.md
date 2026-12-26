@@ -22,11 +22,11 @@ Somebody makes a claim about these four cards:
 
 Which cards must you turn over to find out whether the claim is true? Turn as few as possible. Decide before you read on.
 
-Most people choose E and 4. The psychologist Peter Wason gave this puzzle to students in the 1960s, and fewer than one in ten got it right. The right answer is **E and 7**.
+The most common choice is E and 4. The psychologist Peter Wason gave this puzzle to students in the 1960s, and fewer than one in ten got it right. The right answer is **E and 7**.
 
 The card with the 4 does not matter. Turn it over: if there is a vowel behind it, the claim holds for this card. If there is a consonant behind it, the claim also holds, because it says nothing about consonants. Nothing behind the 4 can break the claim. The card with the 7 does matter. If there is a vowel behind it, here is a vowel card with an odd number, and the claim is false.
 
-The claim is one plain sentence in everyday words, and nine out of ten careful readers take it to say something that it does not say. Every theorem, every specification and every line of a proof is built from sentences of this kind.
+The claim is one plain sentence in everyday words, and nine out of ten people do not find what would refute it. Every theorem, every specification and every line of a proof is built from sentences of this kind.
 
 **What exactly does "if ... then ..." claim, and what follows from it, and what does not?**
 
@@ -36,7 +36,7 @@ The claim is one plain sentence in everyday words, and nine out of ten careful r
 
 A **statement** is a sentence that is either true or false. "7 is a prime number" is a statement, and it is true. "2 + 2 = 5" is a statement, and it is false. "Is 7 prime?" and "Close the door" are not statements. Nothing about them could be true or false.
 
-Whether you *know* which of the two it is does not matter. "There is a 9 somewhere in the first million digits of $$\pi$$" is a statement even before anybody has looked.
+Whether you *know* which of the two it is does not matter. "Somewhere in the decimals of $$\pi$$ there are fifty 9s in a row" is a statement, although nobody knows whether it is true.
 
 "$$x > 3$$" is not a statement as it stands, because it depends on x. It becomes one when x is given a value, or when you say "for every x" or "for some x". The next lesson is about that. In this lesson, statements get capital letters such as P and Q, and all that matters about each one is whether it is true or false.
 
@@ -61,13 +61,15 @@ These are the same three words that built sets in the last lesson. x is in $$A \
 
 ### Step 3: Saying no to "and" and to "or"
 
+The **negation** of a statement P is the statement "not P". It is true exactly when P is false. On these pages "the opposite of P" always means this. Everyday language uses "opposite" for the other extreme: hot and cold, tall and short. The negation of "it is hot" is "it is not hot", and that includes lukewarm.
+
 A website demands: "The password must contain a digit **and** a capital letter." When is a password rejected?
 
-Not when it lacks a digit and also lacks a capital. That is only the worst case. It is rejected as soon as one of the two demands fails:
+Not **only** when it lacks a digit and also lacks a capital. That is just the worst case. It is rejected as soon as one of the two demands fails:
 
 $$\text{not } (D \text{ and } C) \quad \text{is the same as} \quad (\text{not } D) \text{ or } (\text{not } C)$$
 
-And the other way round. "You may park here if you are a resident **or** a visitor with a permit." You may *not* park when you are not a resident **and** not a visitor with a permit:
+And the other way round. "This car park is for residents **or** for visitors with a permit, and for nobody else." You may *not* park when you are not a resident **and** not a visitor with a permit:
 
 $$\text{not } (R \text{ or } V) \quad \text{is the same as} \quad (\text{not } R) \text{ and } (\text{not } V)$$
 
@@ -111,6 +113,8 @@ Three things are worth saying aloud.
 - $$P \Rightarrow Q$$ does **not** say that P is true. It says what happens *if* it is.
 - When the if-part is false, the whole statement is true, whatever the then-part is. "If 5 is even, then the moon is made of cheese" is a true statement, in the same way in which the manager kept the promise when you did not finish.
 - The only way to show that $$P \Rightarrow Q$$ is false is to show a case in which P holds and Q fails.
+
+One thing is never written and always meant. An if-then about "a card", "a whole number" or x speaks about **every** card, every whole number, every x. "If $$x > 2$$, then $$x^2 > 4$$" means "for every x: if $$x > 2$$, then $$x^2 > 4$$". So a single case in which P holds and Q fails makes it false, and its opposite is "there is at least one case with P and without Q". The next lesson has signs for this.
 
 ### Step 5: One picture, and three statements that are not the same
 
@@ -171,7 +175,7 @@ $$\begin{aligned} \sqrt{x + 2} = x \ &\Rightarrow\ x + 2 = x^2 && \text{squaring
 
 Read the chain from top to bottom: **if** x solves the equation, **then** x is 2 or −1. That is all it says. It does not say that 2 and −1 are solutions. That would be the converse, and the first arrow does not point back. So the candidates must be tested: $$\sqrt{4} = 2$$ is right, and $$\sqrt{1} = -1$$ is wrong. The only solution is 2.
 
-A chain of two-way arrows needs no test at the end. A chain with even one one-way arrow gives candidates only.
+A chain of two-way arrows needs no test at the end. A chain with an arrow that points only **down** gives candidates: it may have gained false solutions, and you test each one. An arrow that points only **up** is worse. Divide $$x^2 = 3x$$ by x and you get $$x = 3$$. That line implies the one above it, and not the other way round, because $$x = 0$$ solves the first and not the second. Now a solution is lost, and no test of the results can bring it back. So never take a step whose arrow points only up.
 
 ## Why it works
 
@@ -214,7 +218,7 @@ The opposite of "if you finish, you get Friday off" is not another if-then. It i
 
 ### Example 1: Writing a rule exactly, and its opposite
 
-A file server has this rule: "A user may delete a file if they are its owner or an administrator, and the file is not locked." The programmers need the exact condition under which a request to delete is **refused**.
+A file server has this rule: "A user may delete a file exactly when they are its owner or an administrator, and the file is not locked." The programmers need the exact condition under which a request to delete is **refused**. ("Exactly when" matters. A plain "if" would say when deleting is allowed and would leave the other cases open. Step 6 has the name for it: "if and only if".)
 
 **Asked.** A statement built from simple parts with and, or and not, that is true exactly when deleting is refused.
 
@@ -312,7 +316,7 @@ Here is the plan. Work it before you open the solution.
 - **The inverse error.** From "if P, then Q" and "P is false", concluding that Q is false. The same ring in the picture, seen from the other side.
 - **"Or" read as "one but not both".** In mathematics "or" includes "both".
 - **"And" negated with "and".** The opposite of "tall and rich" is "not tall or not rich". *How to notice:* a truth table, or one example: a tall poor person is not "tall and rich" and is also not "not tall and not rich".
-- **"Only if" read as "if".** "You may vote only if you are 18" does not promise a vote to everybody who is 18.
+- **"Only if" read as "if".** "You may vote only if you are 18 or older" does not promise a vote to everybody who is 18 or older.
 - **An if-then with a false if-part called false, or meaningless.** It is true. The promise was not put to the test.
 - **An if-then read as a claim that the if-part is true.** "If the data are normally distributed, then ..." does not say that they are.
 - **One-way steps in a calculation treated as two-way.** After squaring, after multiplying by an expression that may be zero, the results are candidates. *How to notice:* test each one in the original.
@@ -430,7 +434,7 @@ Contrapositive: "If a whole number is not divisible by 3, then it is not divisib
 
 **Check.** For (a) and (c), test the direction with a case. A person with a ticket in front of a full hall: (a) is not broken, because nobody entered. A planet with water and no life: (c) is not broken, because there is no life there that would lack water.
 
-**Answer:** as above. In (a) and (c) the arrow runs against the order of the words.
+**Answer:** as above. In (a), (b) and (f) the arrow runs in the order of the words. In (c), (d) and (e) it runs against it. "Only if" goes with the words. A plain "if" in the middle of a sentence goes against them.
 
 </details>
 
@@ -474,7 +478,7 @@ The rule is broken only by a guest who drinks beer **and** is under 18. Look for
 
 It is the card problem again. "Drinks beer" is the vowel, "at least 18" is the even number. The beer drinker is the E, the cola drinker the K, the 25-year-old the 4, and the 16-year-old the 7.
 
-Nearly everybody gets the bar right and the cards wrong, although they are one problem. In the bar, experience does the logic for you. On the cards, and in a paper, you have to do it yourself.
+In experiments most people get the bar right and most get the cards wrong, although they are one problem. In the bar, experience does the logic for you. On the cards, and in a paper, you have to do it yourself.
 
 **Answer:** check the beer drinker's age and the 16-year-old's glass.
 
@@ -491,7 +495,7 @@ The sentence is "if the seal is broken, then the warranty is void": $$B \Rightar
 
 (b) No. "Not B, therefore not V" is the inverse, and it does not follow. The warranty could be void for another reason, such as water damage or its age. The sentence says nothing about intact seals.
 
-(c) "The warranty is void **if and only if** the seal is broken", or "the warranty is void **only if** the seal is broken". The second gives $$V \Rightarrow B$$, whose contrapositive is "seal intact implies warranty valid".
+(c) "The warranty is void **if and only if** the seal is broken", or "the warranty is void **only if** the seal is broken". The second gives $$V \Rightarrow B$$, whose contrapositive is "seal intact implies warranty valid". The two are not the same. "Only if" alone no longer says that a broken seal makes the warranty void. "If and only if" says both.
 
 **Answer:** (a) void, (b) no, it is left open, (c) "void only if the seal is broken", or "if and only if".
 
@@ -546,7 +550,7 @@ $$x = -1$$: $$\sqrt{1} = 1$$, and that is not −1. Wrong.
 
 ### Stretch
 
-**11.** "Exactly one of P and Q is true" is the everyday meaning of "or". (a) Write it with and, or and not. (b) Make its truth table. (c) Show that it is equivalent to "$$P \Leftrightarrow (\text{not } Q)$$".
+**11.** "Exactly one of P and Q is true" is what "or" often means in everyday speech. (a) Write it with and, or and not. (b) Make its truth table. (c) Show that it is equivalent to "$$P \Leftrightarrow (\text{not } Q)$$".
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

@@ -98,14 +98,14 @@ Three remarks about this table.
 
 *The turning points belong to both sides.* The input 6 is in the first interval and in the second. That fits the definition: for all $$a < b$$ in $$[6, 15]$$ the later temperature is the higher one, and for all $$a < b$$ in $$[0, 6]$$ the later one is the lower one. Some books write the open intervals $$(0, 6)$$ and $$(6, 15)$$ and mean the same stretches.
 
-*Three words from papers.* A function that is increasing on its whole domain, or decreasing on its whole domain, is called **monotonic**. If flat stretches are allowed, so that only $$f(a) \le f(b)$$ is demanded, papers say **non-decreasing**, and **non-increasing** for the other direction. The day's temperature is not monotonic: it turns twice.
+*Three words from papers.* A function that is increasing on its whole domain, or decreasing on its whole domain, is called **monotonic**. If flat stretches are allowed, so that only $$f(a) \le f(b)$$ is demanded, papers say **non-decreasing**, and **non-increasing** for the other direction. Authors do not agree here. Many call a function with flat stretches "monotonic" or even "increasing" too, and write **strictly increasing** when they mean $$f(a) < f(b)$$. When it matters, look for the word "strictly". The day's temperature is not monotonic: it turns twice.
 
 ### Step 4: Peaks and valleys
 
 Where a rise turns into a fall, the graph has a peak. The gardener asked about the opposite, the deepest valley.
 
 - The **maximum** of f on a set is the largest output that f takes there. The **minimum** is the smallest.
-- A **local maximum** is an output that is the largest among its neighbours: nothing nearby is larger, though something far away may be. A **local minimum** is the smallest among its neighbours.
+- A **local maximum** is an output that is the largest among its neighbours: nothing nearby is larger, though something far away may be. A **local minimum** is the smallest among its neighbours. In this course both words are kept for places inside the domain, with neighbours on both sides. The edges are looked at separately. (Some books count an edge as a local maximum or minimum too.)
 
 For the day: the minimum is −5 °C, reached at $$t = 6$$. The maximum is 6 °C, reached at $$t = 15$$. The gardener's answer: it got down to −5 °C at six in the morning. That is below the −4 °C which the plants can take.
 
@@ -225,7 +225,7 @@ $$\frac{6}{9} \times 1.5 + \frac{3}{9} \times \frac{2}{3} = 1 + \frac{2}{9} = \f
 Directly: $$\frac{T(15) - T(6)}{15 - 6} = \frac{6 - (-5)}{9} = \frac{11}{9}$$. The plain mean of 1.5 and $$\frac{2}{3}$$ would have given 1.08, which is wrong.
 
 <div class="callout callout-tip" markdown="1">
-**Rebuild, do not memorise.** Read the axes first. "Where" and "when" ask for inputs, "how much" asks for outputs. The zeros cut the axis into stretches of one sign. A rate of change is the change in the output over the change in the input, between two named points, with a unit and a sign. It is a slope, and it knows nothing of what happened in between.
+**Rebuild, do not memorise.** Read the axes first. "Where" and "when" ask for inputs, "how much" asks for outputs. The zeros of an unbroken curve cut the axis into stretches of one sign. (A curve with a gap, such as $$\frac{1}{x}$$, can change its sign without a zero.) A rate of change is the change in the output over the change in the input, between two named points, with a unit and a sign. It is a slope, and it knows nothing of what happened in between.
 </div>
 
 ## Worked by hand
@@ -264,7 +264,11 @@ So the zeros are 0 and $$\pm\sqrt{12} \approx \pm 3.46$$. The reading "about 3.5
 
 *The values, by formula.* $$f(-2) = -2 + 6 = 4$$, $$f(2) = 2 - 6 = -4$$, $$f(4) = 16 - 12 = 4$$, and $$f(-4) = -16 + 12 = -4$$. All four agree with the reading.
 
-*The valley, tested.* Algebra cannot yet prove that $$x = 2$$ is the lowest point nearby. Stage 9 can. But algebra can test it: $$f(1.9) \approx -3.985$$ and $$f(2.1) \approx -3.985$$, both a little above −4.
+*The valley, proved.* On both sides of 2 the values are a little above −4: $$f(1.9) \approx -3.985$$ and $$f(2.1) \approx -3.985$$. But two test values say nothing about all the others. Ask instead how far f is above −4 at any x:
+
+$$f(x) - (-4) = \frac{x^3 - 12x + 16}{4} = \frac{(x - 2)^2\,(x + 4)}{4}$$
+
+(Multiply the right side out to check it.) A square is never negative, and $$x + 4$$ is not negative on the domain $$[-4, 4]$$. So f is never below −4 there, and it equals −4 only where a factor is 0: at $$x = 2$$ and at $$x = -4$$. The graph made the guess, and algebra confirmed it. How to *find* such a place without a graph is a question for Stage 9.
 
 *The two rates, read together.* Through the middle the function falls at an average of 2 units per unit of x. Over the whole domain it rises at an average of 1, although it spends half of the domain falling. The secant line from edge to edge sees only the two edges.
 
@@ -319,7 +323,7 @@ The rates on the six stretches, in km per minute:
 | Length (min) | 20 | 20 | 20 | 30 | 30 | 60 |
 | Rate (km per min) | 0.45 | 0.40 | 0.35 | 0.30 | 0.23 | 0.18 |
 
-All the rates are positive and they shrink. The function is increasing and concave: rising, but levelling off. In words: the rider never stops and never turns back, and gets slower all the time, from 27 km per hour at the start to 11 km per hour at the end.
+All the rates are positive and they shrink. The function is increasing and concave: rising, but levelling off. In words: the rider's average speed falls from stretch to stretch, from 27 km per hour on the first to 11 km per hour on the last. More than that the seven points do not say. A rest of ten minutes somewhere in the last hour would be invisible (Step 8), and it might even be the reason for the 11.
 
 Look at the row of changes: 9, 8, 7, 9, 7, 11. Read alone it says that the last stretch was the best of the ride. It was the slowest. It only lasted three times as long as the first.
 
@@ -632,7 +636,7 @@ The oven is at $$20 + 180 = 200$$ °C.
 
 (b) This reads from input to output. After 6 hours: A is at 10 and B is at 40, so B's water is 4 times as cloudy. After 12 hours: A is at 1.25 and B is at 20, which is 16 times as cloudy.
 
-(c) The 3 comes from (a): it compares *times* for the same cloudiness. A correct sentence is "Filter A reaches any given cloudiness in a third of the time", or "A is three times as fast". "Three times cleaner water" compares *cloudiness* at the same time. That is the reading of (b), and it gives 4 after six hours and 16 after twelve, a number that depends on when you look.
+(c) The 3 comes from (a): it compares *times* for the same cloudiness. A correct sentence is "Filter A reaches a cloudiness of 40, of 20 and of 10 in a third of the time that B needs", or, in short, "down to these levels, A is three times as fast". (Whether the 3 holds at every level, the table cannot say. It holds at the three levels that both filters have in the table.) "Three times cleaner water" compares *cloudiness* at the same time. That is the reading of (b), and it gives 4 after six hours and 16 after twelve, a number that depends on when you look.
 
 **Check.** $$6 \div 2 = 3$$ and $$18 \div 6 = 3$$. $$40 \div 10 = 4$$ and $$20 \div 1.25 = 16$$.
 

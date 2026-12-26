@@ -30,7 +30,7 @@ Ana is right. Go through the tests: each one has a machine on which it failed. B
 
 The two sentences use the same words, and they call for different repairs. If Ben were right, one machine would be broken, and you would replace it. Since Ana is right, the failures are scattered, and the fault is more likely in the software or in the tests.
 
-The only difference between the sentences is the order of "every" and "some".
+The only difference between the sentences is the order of "every" and "some". Everyday speech is careless about this order, and listeners guess what is meant. Mathematics reads the words strictly in the order in which they stand.
 
 **How do you say exactly whether a claim is about all things or about some thing, and why does the order of the two change the meaning?**
 
@@ -78,7 +78,7 @@ $$\begin{aligned} \forall x \in D:\ P(x) \quad &\text{is} \quad P(1) \text{ and 
 
 ### Step 4: Saying no to "all" and to "some"
 
-What is the opposite of "all swans are white"? Not "all swans are not white". One black swan is enough to refute the first sentence, and it leaves most swans white.
+What is the opposite of "all swans are white"? Not "no swan is white". One black swan is enough to refute the first sentence, and it leaves most swans white.
 
 $$\text{not } \big(\forall x:\ P(x)\big) \quad \text{is the same as} \quad \exists x:\ \text{not } P(x)$$
 
@@ -101,6 +101,8 @@ Read Ben's line: "there is a machine such that for every test, the test failed o
 {% include figure.html name="quantifiers-grids" caption="Left: last night's report. Every row has a cross, each in whatever column it likes. Right: what the report would have to look like for Ben's sentence. One column is full." %}
 
 The rule behind it: **what is introduced later may depend on everything that was introduced before it.** In "for all t there exists m", the m is chosen with t already known. In "there exists m for all t", the m is chosen blind.
+
+Two signs of the same kind may change places. "For all x, for all y" and "for all y, for all x" both say "for every pair". "There is an x and there is a y" is the same as the other way round. Only a "for all" and a "there exists" must keep their order.
 
 One direction always holds. If one column is full, then every row has a cross, namely in that column. So Ben's sentence would imply Ana's. The converse fails, as last night shows.
 
@@ -126,7 +128,9 @@ $$\begin{aligned} &\text{not } \big(\forall t\ \ \exists m:\ F(t, m)\big) && \\ 
 
 In words: the opposite of "every test failed on some machine" is "some test failed on no machine", that is, **some test passed on every machine**. In the table that would be a row without a cross.
 
-So there is nothing to think about when you negate: flip every sign, keep the order, and negate the sentence at the end. The thinking comes afterwards, when you read the result back in plain words and check that it is what you meant.
+So the negation itself is routine: flip every sign, keep the order, and negate the sentence at the end. The thinking comes afterwards, when you read the result back in plain words and check that it is what you meant.
+
+One thing stays as it is: **the domain**. The negation of "for all $$x > 0$$, P(x)" is "there is an $$x > 0$$ without P(x)", and not "there is an $$x \le 0$$ ...". If all positive numbers are claimed to have a property, only a positive number can refute it.
 
 ### Step 8: The signs that are not written
 
@@ -135,6 +139,7 @@ Texts rarely write $$\forall$$ and $$\exists$$. They use words, and often they l
 | The text says | It means |
 | --- | --- |
 | $$(a + b)^2 = a^2 + 2ab + b^2$$ | for all numbers a and b |
+| if n is divisible by 4, then n is even | for all whole numbers n: if n is divisible by 4, then n is even. Every if-then with a letter in it has a silent "for all" in front |
 | the equation $$x^2 = 2$$ has a solution | there exists a real x with $$x^2 = 2$$ |
 | $$x^2 \ge 0$$ for real x | for all x in $$\mathbb{R}$$. The sign can come at the end |
 | for some $$k \in \mathbb{Z}$$ | there exists an integer k |
@@ -145,6 +150,8 @@ Texts rarely write $$\forall$$ and $$\exists$$. They use words, and often they l
 The last two rows differ only in the order of the signs, and they differ in meaning. "$$n^2 > 100n$$ for sufficiently large n" is true: from 101 on it always holds. "n is even for arbitrarily large n" is true: however far out you go, there is an even number beyond. But "n is even for sufficiently large n" is false: there is no point from which all numbers are even.
 
 One word to distrust is "any". "If any number in the list is negative" means "some". "Any number squared is not negative" means "every". When you write, say "every" or "some". When you read "any", work out which is meant.
+
+The other thing to distrust is a "for every" at the end of a sentence. "There is a number N with $$a_n < N$$ for all n" and "there is a lid for every pot" have the same shape, and they mean opposite orders: one N for all n, but a different lid for each pot. When a sign comes last, ask whether the thing that exists may change with it. When you write, put the words in the order that you mean.
 
 ## Why it works
 
@@ -263,8 +270,9 @@ For n above 60 both brackets are positive, so $$n^2 - 50n - 600 > 0$$, which say
 
 ## What people get wrong
 
-- **The order of the signs ignored.** "For every lock there is a key" and "there is a key for every lock" are different claims. The second describes a master key. *How to notice:* ask whether the thing that exists may change when the other thing changes.
-- **"All are not" used as the opposite of "all are".** The opposite of "all pass" is "at least one fails". *How to notice:* a statement and its opposite can never both be false. "All pass" and "all fail" can.
+- **The order of the signs ignored.** "For every lock there is a key that opens it" and "there is one key that opens every lock" are different claims. The second describes a master key. Beware of "there is a key for every lock": in everyday English it can mean either. *How to notice:* ask whether the thing that exists may change when the other thing changes.
+- **"None are" used as the opposite of "all are".** The opposite of "all pass" is "at least one fails". *How to notice:* a statement and its opposite can never both be false. "All pass" and "all fail" can.
+- **The domain negated together with the rest.** The opposite of "every positive x has the property" is about a positive x, too. *How to notice:* the counterexample must be one of the things that the claim is about.
 - **A "for all" taken as proved by examples.** A thousand cases are a thousand cases. *How to notice:* ask how many elements the domain has.
 - **An "exists" taken as refuted by a failed search.** "I tried ten values and none worked" refutes nothing.
 - **A witness that secretly depends on a later choice.** In $$\exists y\ \forall x$$, the y must be named before x is known. Writing "$$y = -x$$" there is cheating.
@@ -296,7 +304,7 @@ Read every statement as a game before you decide.
 
 (f) True. For $$x \ge 0$$ both sides are equal. For $$x < 0$$ the left side is positive and the right side negative.
 
-**Check.** (a) and (e) are a statement and its negation: "for all x, $$x^2 \ge x$$" against "for some x, $$x^2 < x$$". Exactly one of them may be true, and that is so.
+**Check.** (a) and (e) are a statement and its negation: "for all x, $$x^2 \ge x$$" against "for some x, $$x^2 < x$$". Exactly one of them must be true, and that is so.
 
 **Answer:** F, F, T, T, T, T.
 
@@ -351,7 +359,7 @@ Read every statement as a game before you decide.
 | r3 | ✓ | ✓ | ✓ | |
 | r4 | | | ✓ | |
 
-(a) For every r there is a c with a tick. (b) There is a c with a tick for every r. (c) There is an r with a tick for every c. (d) For every c there is an r with a tick.
+(a) Every row r has a tick in some column c. (b) There is one column c that has a tick in every row r. (c) There is one row r that has a tick in every column c. (d) Every column c has a tick in some row r.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -382,7 +390,7 @@ Read every statement as a game before you decide.
 
 (b) "There is a largest integer" would be $$\exists n \in \mathbb{Z}\ \forall m \in \mathbb{Z}:\ m \le n$$. The sentence denies it, so flip the signs: $$\forall n \in \mathbb{Z}\ \ \exists m \in \mathbb{Z}:\ m > n$$. For every integer there is a larger one.
 
-(c) $$\forall a \in \mathbb{R}\ \ \forall b \in \mathbb{R}:\ \big(a < b \ \Rightarrow\ \exists c \in \mathbb{R}:\ a < c < b\big)$$. Here "any" means "every".
+(c) $$\forall a \in \mathbb{R}\ \ \forall b \in \mathbb{R}:\ \big(a < b \ \Rightarrow\ \exists c \in \mathbb{R}:\ a < c < b\big)$$. Here "any" means "every". Of two different numbers one is the smaller. Call it a, and $$a < b$$ covers every pair.
 
 **Check.** Play each game once. (b): the doubter names $$n = 1{,}000$$, and you answer 1,001. (c): the doubter names $$a = 1$$ and $$b = 1.1$$, and you answer the midpoint, 1.05.
 
@@ -418,11 +426,11 @@ For $$\varepsilon = 0.003$$: $$\frac{1}{0.003} = 333.3...$$, so $$n = 334$$ work
 
 (b) False. X has no flight to R or T. Y has no flight to P or Q.
 
-(c) Statement (b) would guarantee it: if one hub reaches every city, change there. Statement (a) does not. P reaches only X, and R reaches only Y, so a trip from P to R needs a flight between the hubs, which is a second change.
+(c) Statement (b) would guarantee it: if one hub reaches every city, change there. Statement (a) does not. P reaches only X, R reaches only Y, and there is no flight between X and Y. The shortest trip from P to R is P, X, S, Y, R, with three changes.
 
-**Check.** The order of the signs. (a) is "for every city there is a hub". (b) is "there is a hub for every city", the master key. (b) implies (a), and not the other way round.
+**Check.** The order of the signs. (a) is "for every city there is a hub". (b) is "there is one hub that reaches every city", the master key. (b) implies (a), and not the other way round.
 
-**Answer:** (a) true, (b) false, (c) only (b) would guarantee it, so the advertisement is not backed by the flight plan.
+**Answer:** (a) true, (b) false, (c) only (b) would guarantee it. The advertisement itself is false, and the trip from P to R is the counterexample. (That (b) is false would not be enough to show this: a promise can be kept for another reason.)
 
 </details>
 
@@ -446,7 +454,7 @@ For O4 every warehouse you name loses to some item. The claim is false, and O4 i
 
 **Check.** The negation, read on the data: the order is O4, and each of the three warehouses lacks one of its items. The negation is true, so the claim is false. They agree.
 
-**Answer:** (b) false, because of order O4. (c) Some order cannot be filled completely from any single warehouse.
+**Answer:** (b) false, because of order O4. (c) There is an order that no single warehouse can fill completely.
 
 </details>
 
@@ -554,6 +562,8 @@ A statement and its negation can never both be true. These two are both true in 
 
 In today's notation. The definition was fixed in this form for computer science by Donald Knuth in *Big Omicron and Big Omega and Big Theta*, SIGACT News, 1976, where he proposes to read O as "order at most". It is how every text on algorithms states that a method does not become too slow as its input grows, and this site's page on [counting the cost](/data-structures/foundations/cost/) uses it throughout.
 
+The = in this line is not the = of [lesson 2.1](/math/reading-and-reasoning/reading-a-formula-aloud/). Read it as "is", as in "a square is a rectangle". It cannot be turned round. The definition gives the whole line a meaning, and none to $$O(g(n))$$ alone.
+
 The line has three signs, and their order carries the meaning.
 
 - $$\exists\, C$$: you choose a constant factor. It lets you ignore whether a step takes one microsecond or five.
@@ -604,27 +614,38 @@ if __name__ == "__main__":
     print(ana(), ben())
 ```
 
-It prints `True False`. Task: write the negation of Ana's sentence as a function with the signs flipped, and check that it always returns the opposite of `ana()`.
+It prints `True False`. Task: write the negation of Ana's sentence as a function with the signs flipped, and check that it returns the opposite of `ana` for **every** possible night.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
 ```python
-FAILED = {"test 1": {"A"}, "test 2": {"B"}, "test 3": {"C"}, "test 4": {"A"}}
+from itertools import product
+
+TESTS = ["test 1", "test 2", "test 3", "test 4"]
 MACHINES = ["A", "B", "C"]
 
 
-def not_ana():
+def ana(failed):
+    """For every test there is a machine on which it failed."""
+    return all(any((t, m) in failed for m in MACHINES) for t in TESTS)
+
+
+def not_ana(failed):
     """There is a test that failed on no machine."""
-    return any(all(m not in FAILED[t] for m in MACHINES) for t in FAILED)
+    return any(all((t, m) not in failed for m in MACHINES) for t in TESTS)
 
 
 if __name__ == "__main__":
-    print(not_ana())
-    FAILED["test 2"] = set()  # now test 2 passes everywhere
-    print(not_ana())
+    cells = list(product(TESTS, MACHINES))
+    count = 0
+    for crosses in product([True, False], repeat=len(cells)):
+        failed = {cell for cell, cross in zip(cells, crosses) if cross}
+        assert not_ana(failed) == (not ana(failed))
+        count += 1
+    print(count, "nights checked, no exception")
 ```
 
-It prints `False`, then `True`.
+It prints `4096 nights checked, no exception`. The report has 12 cells, so there are $$2^{12} = 4096$$ possible nights. The domain is finite, and trying every element is a proof.
 
 </details>

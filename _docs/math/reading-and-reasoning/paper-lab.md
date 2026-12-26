@@ -11,7 +11,7 @@ next:
   - /math/functions/
 ---
 
-The first paper lab rebuilt numbers. This one rebuilds an argument. Both papers here are famous for a single proof by contradiction, and it is the same proof in both. Nothing in it needs more than this stage: sets, "for all" and "there is", the exact negation, and the habit of asking what collides with what.
+The first paper lab rebuilt numbers. This one rebuilds an argument. Each of the two papers here contains a famous proof, and it is the same idea in both. Nothing in it needs more than this stage: sets, "for all" and "there is", the exact negation, and the habit of asking what collides with what.
 
 ## The two papers
 
@@ -57,7 +57,7 @@ The last clause is the whole definition. A list that never gets round to some el
 
 $$\frac{1}{1};\quad \frac{1}{2}, \frac{2}{1};\quad \frac{1}{3}, \frac{2}{2}, \frac{3}{1};\quad \frac{1}{4}, \frac{2}{3}, \frac{3}{2}, \frac{4}{1};\quad \dots$$
 
-(a) At which position is $$\frac{2}{3}$$? (b) Why does every fraction $$\frac{p}{q}$$ get a finite position? (c) Find a formula for the position of $$\frac{p}{q}$$, and use it for $$\frac{3}{7}$$. (d) Some values appear more than once, such as $$\frac{1}{1}$$ and $$\frac{2}{2}$$. Does that spoil the list?
+(a) At which position is $$\frac{2}{3}$$? (b) Why does every fraction $$\frac{p}{q}$$ get a finite position? (c) Find a formula for the position of $$\frac{p}{q}$$, and use it for $$\frac{3}{7}$$. *Hint:* $$1 + 2 + \dots + n = \frac{n(n + 1)}{2}$$. To see why, write the sum twice, once forwards and once backwards below it. Each of the n columns adds up to $$n + 1$$. (d) Some values appear more than once, such as $$\frac{1}{1}$$ and $$\frac{2}{2}$$. Does that spoil the list?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -66,7 +66,7 @@ $$\frac{1}{1};\quad \frac{1}{2}, \frac{2}{1};\quad \frac{1}{3}, \frac{2}{2}, \fr
 
 (b) $$\frac{p}{q}$$ is in the group with the sum $$s = p + q$$. Before that group come finitely many groups, and each is finite. So only finitely many fractions stand in front of it.
 
-(c) The groups before the sum s hold $$1 + 2 + \dots + (s - 2) = \frac{(s - 2)(s - 1)}{2}$$ fractions, and inside its group $$\frac{p}{q}$$ is number p. So the position is $$\frac{(s - 2)(s - 1)}{2} + p$$. For $$\frac{3}{7}$$: $$s = 10$$, so $$\frac{8 \times 9}{2} + 3 = 39$$.
+(c) The groups before the sum s hold 1, 2, 3 and so on up to $$s - 2$$ fractions. By the hint, with $$n = s - 2$$, that is $$\frac{(s - 2)(s - 1)}{2}$$ together. And inside its group $$\frac{p}{q}$$ is number p. So the position is $$\frac{(s - 2)(s - 1)}{2} + p$$. For $$\frac{3}{7}$$: $$s = 10$$, so $$\frac{8 \times 9}{2} + 3 = 39$$.
 
 (d) No. Skip every fraction whose value has already appeared. Each value then comes earlier than before, or at the same place, and still at a finite position.
 
@@ -225,9 +225,9 @@ A program is a finite text. Turing shows how to write the text of any of his mac
 
 (b) If every sequence were computable, the list of the computable sequences would be a list of all of M. Part 2 says that there is no such list. So **there are sequences that no machine can print**. In fact almost all sequences are of that kind: the computable ones fit on a list, and all of them together do not.
 
-(c) No. It is a proof by contradiction, and it shows that such sequences exist without producing one. That is the weakness of the method that lesson 2.7 pointed out. Turing's section 8 does better: it leads to a definite question that no machine can answer.
+(c) Not as it stands: it compares two sets and names no sequence. But Part 2 is more than a comparison. It is a recipe, and the rest of this part runs it on the list of (a). Watch for the sequence that comes out.
 
-**Answer:** (a) Machines are finite texts, and finite texts can be listed. (b) Some sequences are not computable. (c) No, it only shows that they exist.
+**Answer:** (a) Machines are finite texts, and finite texts can be listed. (b) Some sequences are not computable. (c) Not by itself. But the recipe of Part 2 can.
 
 </details>
 
@@ -250,7 +250,7 @@ Now comes the trap. The computable sequences can be listed. So write down the li
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) $$\alpha_n$$ is row n of the list, Cantor's $$E_n$$. $$\phi_n(m)$$ is the letter in row n and column m. So $$\phi_n(n)$$ is the diagonal. $$\beta$$ is the changed diagonal, Cantor's $$E_0$$: for figures 0 and 1, the change is "1 minus the figure", which turns 0 into 1 and 1 into 0.
+(a) $$\alpha_n$$ is row n of the list, Cantor's $$E_n$$. $$\phi_n(m)$$ is the figure in row n and column m. (Here m is a number, and no longer Cantor's letter.) So $$\phi_n(n)$$ is the diagonal. $$\beta$$ is the changed diagonal, Cantor's $$E_0$$: for figures 0 and 1, the change is "1 minus the figure", which turns 0 into 1 and 1 into 0.
 
 (b) The diagonal: $$\phi_1(1) = 0$$, $$\phi_2(2) = 1$$, $$\phi_3(3) = 0$$, $$\phi_4(4) = 1$$, $$\phi_5(5) = 0$$. One minus each: $$\beta$$ begins 1, 0, 1, 0, 1.
 
@@ -295,11 +295,13 @@ Read it slowly. The first sentence names the faulty line. The second says what w
 
 This is what Turing means by "applying the diagonal process argument correctly". Earlier in the paper he had already announced the result: "A number which is a description number of a circle-free machine will be called a satisfactory number. In §8 it is shown that there can be no general process for determining whether a given number is satisfactory or not."
 
+One more thing has come out on the way. The computable sequences can be listed, so $$\beta$$ is a definite sequence, and it is not on the list. **$$\beta$$ is a sequence that no machine can print.** The quoted argument had its hands on this result and drew the wrong conclusion from it.
+
 There is a second thing to learn from this page of the paper, and it is about honesty in proofs. Turing says of the proof in problem 10:
 
 > This proof, although perfectly sound, has the disadvantage that it may leave the reader with a feeling that "there must be something wrong".
 
-So he gives another. He supposes that $$\mathcal{D}$$ exists and builds from it one definite machine, $$\mathcal{H}$$. It goes through the numbers 1, 2, 3, ... in order. It tests each number N with $$\mathcal{D}$$. If N describes a circle-free machine, $$\mathcal{H}$$ runs that machine far enough to obtain one more figure of the diagonal, and prints it. Because $$\mathcal{D}$$ always answers, and a circle-free machine always delivers its next figure, $$\mathcal{H}$$ never gets stuck. So $$\mathcal{H}$$ is circle-free. But $$\mathcal{H}$$ is a machine, so it has a description number of its own. Call it K.
+So he gives another. He supposes that $$\mathcal{D}$$ exists and builds from it one definite machine, $$\mathcal{H}$$. It goes through the numbers 1, 2, 3, ... in order. It tests each number N with $$\mathcal{D}$$. If N describes a circle-free machine, $$\mathcal{H}$$ runs that machine far enough to obtain one more figure of the diagonal, and prints it. $$\mathcal{D}$$ always answers, and a circle-free machine always delivers its next figure, so $$\mathcal{H}$$ never gets stuck. And there is no end of circle-free machines: one prints only 0s, one prints a single 1 and then only 0s, one prints two 1s and then only 0s, and so on. So $$\mathcal{H}$$ gets a new figure again and again, and it is circle-free. But $$\mathcal{H}$$ is a machine, so it has a description number of its own. Call it K.
 
 **11.** What happens when $$\mathcal{H}$$ reaches its own number K? $$\mathcal{D}$$ must give one of two verdicts on K: "circular" or "circle-free". Turing writes "u" and "s" for them, for unsatisfactory and satisfactory. (a) Why can the verdict not be "circular"? (b) Suppose the verdict is "circle-free". Then $$\mathcal{H}$$ must obtain the next figure of the diagonal from the machine with the number K. What is it asking for, and from whom? (c) Complete the proof by cases.
 
@@ -308,7 +310,7 @@ So he gives another. He supposes that $$\mathcal{D}$$ exists and builds from it 
 
 (a) K is the number of $$\mathcal{H}$$, and $$\mathcal{H}$$ is circle-free, as was shown from its construction. $$\mathcal{D}$$ is supposed to answer correctly. So it cannot say "circular".
 
-(b) The machine with the number K is $$\mathcal{H}$$ itself. To print its next figure, $$\mathcal{H}$$ must first find out what that next figure of $$\mathcal{H}$$ is, by running $$\mathcal{H}$$ from the start up to this very point, where it will again need the same figure. Turing says that the instructions would amount to "calculate the first R(K) figures computed by $$\mathcal{H}$$ and write down the R(K)-th", and that this figure "would never be found". $$\mathcal{H}$$ waits for itself for ever and prints no further figure. So $$\mathcal{H}$$ is circular.
+(b) The machine with the number K is $$\mathcal{H}$$ itself. To print its next figure, $$\mathcal{H}$$ must first find out what that next figure of $$\mathcal{H}$$ is, by running $$\mathcal{H}$$ from the start up to this very point, where it will again need the same figure. Turing says that the instructions would amount to "calculate the first R(K) figures computed by $$\mathcal{H}$$ and write down the R(K)-th", and that this figure "would never be found". (R(K) is his count of the circle-free machines met up to number K, so the R(K)-th figure is the one that is due now.) $$\mathcal{H}$$ waits for itself for ever and prints no further figure. So $$\mathcal{H}$$ is circular.
 
 (c) *Case "circular":* contradicts the fact that $$\mathcal{H}$$ is circle-free. *Case "circle-free":* then $$\mathcal{H}$$ gets stuck at K and is circular. That contradicts the verdict, and it also contradicts the fact that $$\mathcal{H}$$ is circle-free. The two cases cover every answer that $$\mathcal{D}$$ could give. Turing's last line: "Thus both verdicts are impossible and we conclude that there can be no machine $$\mathcal{D}$$."
 
@@ -351,16 +353,16 @@ It asks whether the program p would stop when it is given its own text as input,
 
 ## Part 5: Out of the lab
 
-**13.** A company advertises a tool: "It examines any program, always finishes, finds every infinite loop, and never raises a false alarm." (a) What does the theorem say about this claim? (b) Real tools of this kind exist and are useful. Which of the promises does each of these give up? Tool A stops its analysis after one minute and reports "do not know". Tool B warns about every loop for which it cannot show that it ends. Tool C only reports loops that it can prove to be endless. (c) Does the theorem say that nobody can tell whether a particular program stops?
+**13.** A company advertises a tool: "It examines any program, always finishes with a clear yes or no, finds every infinite loop, and never raises a false alarm." (a) What does the theorem say about this claim? (b) Real tools of this kind exist and are useful. Which of the promises does each of these give up? Tool A stops its analysis after one minute and reports "do not know". Tool B warns about every loop for which it cannot show that it ends. Tool C only reports loops that it can prove to be endless. (c) Does the theorem say that nobody can tell whether a particular program stops?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The claim is the program `halts`: an answer for every program, after finitely many steps, and always right. The theorem says that no such program exists. The advertisement cannot be true as it stands.
+(a) The claim is the program `halts` (write the input into the program as a first line): an answer for every program, after finitely many steps, and always right. The theorem says that no such program exists. The advertisement cannot be true as it stands.
 
-(b) Tool A gives up "always gives an answer": sometimes it says "do not know". Tool B gives up "never a false alarm": it will warn about some loops that do end. Tool C gives up "finds every infinite loop": it stays silent about the endless loops that it cannot prove endless. The theorem says that at least one of the three promises must go. It leaves the choice open.
+(b) Tool A gives up the clear yes or no: sometimes it says "do not know". Tool B gives up "never a false alarm": it will warn about some loops that do end. Tool C gives up "finds every infinite loop": it stays silent about the endless loops that it cannot prove endless. The theorem says that at least one of the three promises must go. It leaves the choice open.
 
-(c) No. That would be a mistake about quantifiers. The theorem says: there is no *single* program that answers correctly for *every* program and input. It does not say that there is a program for which the question cannot be answered. For a great many programs the answer is easy: a program without loops stops. The statement refuted is "there is one method for all cases", and not "for each case there is a method".
+(c) No. That would be a mistake about quantifiers. The theorem says: there is no *single* program that answers correctly for *every* program and input. It does not say that there is a program for which the question cannot be answered. For a great many programs the answer is easy: a program without loops, in which nothing calls itself, stops. The statement refuted is "there is one method for all cases", and not "for each case there is a method".
 
 **Answer:** (a) The claim is impossible. (b) A: always answering. B: no false alarms. C: finding every loop. (c) No, only that no one method works for all.
 
@@ -368,7 +370,7 @@ It asks whether the program p would stop when it is given its own text as input,
 
 ## What to take from this lab
 
-- **A proof by contradiction is read in three questions.** What exactly is supposed? What is built from it? What collides with what? You answered them for Cantor, for the argument that Turing rejects, and for both of Turing's proofs.
+- **A proof by contradiction is read in three questions.** What exactly is supposed? What is built from it? What collides with what? You answered them for Cantor's claim of a complete list, for the argument that Turing rejects, and for both of Turing's proofs.
 - **A recipe that produces a new object proves something only if the object belongs where it must.** The diagonal recipe always gives a sequence that is missing from the list. That is a contradiction for all sequences, no contradiction for the sequences that end in m, and a contradiction for computable sequences only under an extra supposition. One line decided each case.
 - **Test an argument where it ought to fail.** Problem 6 ran Cantor's proof on a set that can be listed. If a proof "works" there as well, it is wrong. If it stops, you learn which line carries it.
 - **A faulty proof can be turned round.** The argument that Turing quotes fails as a proof of its own conclusion. With its unjustified line made into the supposition, it becomes a sound proof that the supposition is false.

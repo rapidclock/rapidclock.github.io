@@ -118,7 +118,7 @@ The third row deserves a second look. A quotient of two logarithms is not the lo
 The fourth row is partly a matter of notation. $$\log x^2$$ means the logarithm of $$x^2$$. The square of the logarithm is written $$(\log x)^2$$ or $$\log^2 x$$. The power law applies to the first and not to the second.
 
 <div class="callout callout-warn" markdown="1">
-**Test a rule before you trust it.** With base 10 and the numbers 10, 100 and 1,000 a rule can be checked in your head in seconds, since their logarithms are 1, 2 and 3. A rule that fails for these numbers is false. Do this whenever a step with logarithms feels uncertain.
+**Test a rule before you trust it.** With base 10 and the numbers 10, 100 and 1,000 a rule can be checked in your head in seconds, since their logarithms are 1, 2 and 3. A rule that fails for these numbers is false. A rule that passes is not proved: with $$x = y = 100$$ the false rule $$\log(xy) = \log x \cdot \log y$$ gives 4 on both sides, by the accident that $$2 + 2 = 2 \cdot 2$$. So test with two different numbers, and with a second pair if the first one agrees. Do this whenever a step with logarithms feels uncertain.
 </div>
 
 ### Step 6: Expanding and condensing
@@ -137,7 +137,7 @@ $$2 \log_{10} x - 3 \log_{10} y + 1 = \log_{10} x^2 - \log_{10} y^3 + \log_{10} 
 
 Notice the 1. A plain number can always be written as a logarithm: $$1 = \log_{10} 10$$, $$2 = \log_{10} 100$$, and with the natural logarithm $$1 = \ln e$$. Condensing is the first move when an equation has several logarithms in it, and the next lesson relies on it.
 
-A number can also be moved between the two cancelling rules of the last lesson. Since $$e^{\ln x} = x$$, the power law gives
+The laws also work when a logarithm stands in an exponent. Bring the factor back inside first, and then cancel with $$e^{\ln x} = x$$:
 
 $$e^{p \ln x} = e^{\ln x^p} = x^p$$
 
@@ -201,7 +201,7 @@ So the exponent that b needs to give $$x \cdot y$$ is $$m + n$$. That is the sta
 
 **The quotient law.** In the same way $$\tfrac{x}{y} = \tfrac{b^m}{b^n} = b^{m - n}$$.
 
-**The power law.** With $$b^m = x$$: $$x^p = \left(b^m\right)^p = b^{m \cdot p}$$. The exponent that b needs to give $$x^p$$ is $$p \cdot m$$. This uses the rule for a power of a power, which lesson 1.2 extended to every real exponent, so p may be any real number.
+**The power law.** With $$b^m = x$$: $$x^p = \left(b^m\right)^p = b^{m \cdot p}$$. The exponent that b needs to give $$x^p$$ is $$p \cdot m$$. This uses the rule for a power of a power, which lesson 1.2 extended to fractions and lesson 4.1 to every real exponent, so p may be any real number.
 
 Each law for logarithms is one rule for powers in disguise.
 
@@ -250,7 +250,7 @@ Given only $$\log_{10} 2 \approx 0.3010$$ and $$\log_{10} 3 \approx 0.4771$$, fi
 
 **Close.** **Check.** The signs and sizes are right: 72 is between 10 and 100 and its logarithm between 1 and 2, and 0.25 is below 1 with a negative logarithm. The calculator has 1.8573, −0.6021, 0.2386 and 0.1761. And $$2^{64} = 18{,}446{,}744{,}073{,}709{,}551{,}616$$, which has 20 digits.
 
-**Answer:** 1.8572, −0.6020, 0.2386 and 0.1761, and $$2^{64}$$ has 20 digits. Two logarithms and three laws gave five results, each off by at most one unit in the fourth decimal.
+**Answer:** 1.8572, −0.6020, 0.2386 and 0.1761, and $$2^{64}$$ has 20 digits. Two logarithms and three laws gave everything. The first four results are off by at most one unit in the fourth decimal. The logarithm in (e) is off by more, 19.264 against the true 19.266, because the factor 64 multiplies the rounding error too. Here that does no harm, since only the 19 is needed.
 
 ### Example 2: Comparing two products by their logarithms
 
@@ -332,7 +332,7 @@ Nobody miscalculated. The analyst believed that averaging the logarithms and goi
 
 **Check.** $$\tfrac{333{,}700}{4{,}642} \approx 72$$. And the geometric mean is never larger than the ordinary mean, which Stage 5 proves. So a figure obtained through logarithms can only be too small for a total, never too large.
 
-**Answer:** the analyst reported the geometric mean, 4,642 per litre. It answers the question "what is a typical count?", and it is a sensible answer, since two of the three samples are near it. The colleague needs the ordinary mean, 333,700 per litre, since a total is a sum. A report should say which mean it gives. In a paper, the words "geometric mean" or "mean of the log-transformed values" tell you that it is the first kind.
+**Answer:** the analyst reported the geometric mean, 4,642 per litre. It answers the question "what is a typical count?", and it is a sensible answer, since two of the three samples lie far closer to it than to 333,700. The colleague needs the ordinary mean, 333,700 per litre, since a total is a sum. A report should say which mean it gives. In a paper, the words "geometric mean" or "mean of the log-transformed values" tell you that it is the first kind.
 
 </details>
 
@@ -375,7 +375,7 @@ Thirteen problems. Before each step with a logarithm, name the law that you use.
 
 **Check.** Test (b) with $$x = 4$$ and $$y = 2$$: $$\log_2 \tfrac{32}{2} = \log_2 16 = 4$$, and $$3 + 2 - 1 = 4$$. Test (d) with $$x = 10$$: $$\log_{10} 100{,}000 = 5$$, and $$2 + 3 = 5$$.
 
-**Answer:** as listed. A plain number in front of the logarithm, as the 8 in (b) and the 100 in (d), comes out as a plain number.
+**Answer:** as listed. A plain factor inside the logarithm, such as the 8 in (b) and the 100 in (d), comes out as a plain number that is added. An exponent inside comes out as a factor in front.
 
 </details>
 
@@ -392,7 +392,7 @@ Thirteen problems. Before each step with a logarithm, name the law that you use.
 
 </details>
 
-**4.** True or false for all positive a and b? Give a counterexample for each false one. (a) $$\ln(a + b) = \ln a + \ln b$$   (b) $$\ln(ab) = \ln a + \ln b$$   (c) $$(\ln a)^2 = 2 \ln a$$   (d) $$\dfrac{\ln a}{\ln b} = \ln \dfrac{a}{b}$$   (e) $$\ln \dfrac{a}{b} = -\ln \dfrac{b}{a}$$   (f) $$\log_a b = \dfrac{1}{\log_b a}$$   (g) $$\ln\left(a^b\right) = (\ln a)^b$$
+**4.** True or false for all positive a and b for which both sides exist? Give a counterexample for each false one. (a) $$\ln(a + b) = \ln a + \ln b$$   (b) $$\ln(ab) = \ln a + \ln b$$   (c) $$(\ln a)^2 = 2 \ln a$$   (d) $$\dfrac{\ln a}{\ln b} = \ln \dfrac{a}{b}$$   (e) $$\ln \dfrac{a}{b} = -\ln \dfrac{b}{a}$$   (f) $$\log_a b = \dfrac{1}{\log_b a}$$   (g) $$\ln\left(a^b\right) = (\ln a)^b$$
 
 <details class="check" markdown="1">
 <summary>Solution</summary>

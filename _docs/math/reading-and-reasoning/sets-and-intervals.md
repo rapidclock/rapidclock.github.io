@@ -48,7 +48,7 @@ Only one question can be asked of a set: is this thing in it or not? Two things 
 - **Order does not matter.** $$\{2, 3, 5, 7\}$$ and $$\{7, 5, 3, 2\}$$ are the same set.
 - **Repeats do not matter.** $$\{2, 2, 3\}$$ and $$\{2, 3\}$$ are the same set. A thing is in or out. It cannot be in twice.
 
-The number of elements is written with bars: $$\lvert A \rvert = 4$$. The set with no elements at all is the **empty set**, written $$\varnothing$$ or $$\{\}$$. It is to sets what 0 is to numbers, and it is just as useful: "the set of patients with a temperature above 45 °C" is a perfectly good set. It is empty.
+The number of elements is written with bars: $$\lvert A \rvert = 4$$. They are the same bars as for the absolute value. What stands between them decides: around a set they count, around a number they measure its distance from 0. The set with no elements at all is the **empty set**, written $$\varnothing$$ or $$\{\}$$. It is to sets what 0 is to numbers, and it is just as useful: "the set of patients with a temperature above 45 °C" is a perfectly good set. It is empty.
 
 Elements can be anything: numbers, people, points, even other sets. Sets are usually named with capital letters and their elements with small ones, as in $$x \in A$$.
 
@@ -57,6 +57,8 @@ Elements can be anything: numbers, people, points, even other sets. Sets are usu
 B is a **subset** of A if every element of B is also in A. Written: $$B \subseteq A$$. For example $$\{3, 7\} \subseteq \{2, 3, 5, 7\}$$.
 
 Every set is a subset of itself, and the empty set is a subset of every set. That second fact sounds odd. Read the definition: "every element of $$\varnothing$$ is in A" can only fail if you can show an element of $$\varnothing$$ that is missing from A. There is none to show.
+
+You will also meet the sign $$\subset$$ without the lower line. Authors disagree about it. For some it means the same as $$\subseteq$$. For others it means "a subset, but not equal". Look for the place where the text says which. This track writes $$\subseteq$$.
 
 Keep "is in" and "is a subset of" apart. $$3 \in \{2, 3, 5\}$$ is about a thing. $$\{3\} \subseteq \{2, 3, 5\}$$ is about a collection that happens to hold one thing. A bag with one apple in it is not an apple.
 
@@ -124,7 +126,7 @@ There is a second form, in which the first part is an expression and the second 
 
 $$\{2k + 1 : k \in \mathbb{Z}\}$$
 
-Read it: "the set of all numbers $$2k + 1$$, where k runs through the integers". Those are the odd numbers. The first form filters a set. The second form produces a set, one element for each value of k.
+Read it: "the set of all numbers $$2k + 1$$, where k runs through the integers". Those are the odd numbers. The first form filters a set. The second form produces a set: put in every allowed value of k and collect the results. Two values of k may give the same result. Then it is in the set once, as always: $$\{k^2 : k \in \{-1, 0, 1\}\} = \{0, 1\}$$.
 
 To understand a set written in either form, do what the last lesson said to do with any formula: put small numbers in. Is 1 in the first set? $$1^2 = 1 < 4$$: yes. Is −3? $$9 < 4$$ is false: no. For the second set, $$k = 0, 1, -1$$ give 1, 3 and −1.
 
@@ -457,11 +459,11 @@ $$D \setminus C = [-20, 0) \cup (45, 60]$$
 
 The ends 0 and 45 belong to C, so they are removed, and the brackets next to them become round.
 
-(c) $$-5 \in [-20, 0)$$. The phone may be used, and it must not be charged until it has warmed up.
+(c) −5 is in D and not in C. So it is in D and also in the set of (b), in its first piece $$[-20, 0)$$. The phone may be used, and it must not be charged until it has warmed up.
 
 **Check.** Test the ends against the data sheet. At 0 °C charging is allowed, so 0 must not be in the answer to (b), and it is not. At −20 °C the battery may be discharged and not charged, so −20 must be in it, and it is.
 
-**Answer:** (a) $$[0, 45]$$ and $$[-20, 60]$$, (b) $$[-20, 0) \cup (45, 60]$$, (c) the set of (b): use allowed, charging not.
+**Answer:** (a) $$[0, 45]$$ and $$[-20, 60]$$, (b) $$[-20, 0) \cup (45, 60]$$, (c) D and the set of (b), but not C: use allowed, charging not.
 
 </details>
 
@@ -492,7 +494,7 @@ $$\text{Let } D = \{(x_i, y_i)\}_{i=1}^{n} \text{ with } x_i \in \mathbb{R}^d \t
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) D is a set of n pairs. The i below x and y is a counter that runs from 1 to n, as the marks after the closing bracket say. In each pair, the first entry $$x_i$$ is a list of d real numbers, and the second entry $$y_i$$ is either 0 or 1. In plain words: n examples, each a list of d measurements together with a yes-or-no label.
+(a) D is a set of n pairs. The i below x and y is a counter that runs from 1 to n, as the marks after the closing bracket say. In each pair, the first entry $$x_i$$ is a list of d real numbers, and the second entry $$y_i$$ is either 0 or 1. In plain words: n examples, each a list of d measurements together with a yes-or-no label. Strictly, a set cannot hold the same pair twice, and a data set sometimes does. Then the authors mean a list of n pairs, and the counter i keeps the copies apart.
 
 (b) For example $$D = \{\,((0.2,\ 1.5,\ -3),\ 1),\ ((4,\ 0,\ 0.7),\ 0)\,\}$$. Two pairs. In each, the first entry is a list of three numbers.
 
@@ -504,12 +506,12 @@ $$\text{Let } D = \{(x_i, y_i)\}_{i=1}^{n} \text{ with } x_i \in \mathbb{R}^d \t
 
 </details>
 
-**11.** A language school has 40 students. 22 take French, 18 take German and 15 take Spanish. 8 take French and German, 6 take French and Spanish, 5 take German and Spanish, and 3 take all three. How many take none of the three languages?
+**11.** A language school has 40 students. 22 take French, 18 take German and 15 take Spanish. 8 take French and German, 6 take French and Spanish, 5 take German and Spanish. These numbers include the 3 students who take all three. How many take none of the three languages?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-Draw three overlapping circles. They make seven regions. Fill in from the inside out.
+The 8 students with French and German are $$\lvert F \cap G \rvert$$, and that includes those who also take Spanish. Draw three overlapping circles. They make seven regions. Fill in from the inside out.
 
 - All three: 3.
 - French and German but not Spanish: $$8 - 3 = 5$$. French and Spanish but not German: $$6 - 3 = 3$$. German and Spanish but not French: $$5 - 3 = 2$$.
@@ -574,7 +576,7 @@ $$\{x \in \mathbb{R} : x^2 > 4\} = (-\infty, -2) \cup (2, \infty)$$
 
 (c) $$2^{10} = 1{,}024$$
 
-**Check.** The formula on the case that was listed: $$2^3 = 8$$. And on the smallest case: a set with 1 element has the subsets $$\varnothing$$ and itself, and $$2^1 = 2$$.
+**Check.** The formula on the case that was listed: $$2^3 = 8$$. And on the smallest case: the empty set has no elements. Its only subset is itself, and $$2^0 = 1$$.
 
 **Answer:** (a) 8 subsets, (b) $$2^n$$, because each element is either in or out, (c) 1,024.
 
@@ -586,13 +588,13 @@ $$\{x \in \mathbb{R} : x^2 > 4\} = (-\infty, -2) \cup (2, \infty)$$
 
 Source: Georg Cantor, *Beiträge zur Begründung der transfiniten Mengenlehre*, Mathematische Annalen, 1895, the first sentence, in the English translation of P. Jourdain from 1915. The translator chose the word "aggregate". Today everybody says "set".
 
-This one sentence is where the vocabulary of this lesson comes from, and each of its words does work.
+This one sentence is where the central word of this lesson gets its meaning, and each of its words does work.
 
 - **"collection into a whole"**: many things, treated as a single object. That is why a set can get a name, M, and why a set can itself be an element of another set.
 - **"definite"**: for every object it is settled whether it belongs to M or not. "The tall people in this room" is not a set until somebody says what counts as tall. "The people in this room who are taller than 1.80 m" is one.
 - **"separate"**: the objects are told apart from each other, and each counts once. That is why $$\{2, 2, 3\}$$ and $$\{2, 3\}$$ are the same set.
 - **"of our intuition or our thought"**: the elements may be anything that can be thought of, and not only numbers.
-- **M and m**: the capital letter for the set and the small letter for its elements. The habit is as old as the sentence.
+- **M and m**: the capital letter for the set and the small letter for its elements. The habit is at least as old as the sentence.
 
 Cantor needed the definition for a question that sounds like a joke and is not: can one infinite set be larger than another? The paper lab of this stage follows his answer.
 

@@ -935,7 +935,7 @@ def _():
         f.line(X(k), 196, X(k), 204, "ink", 1)
         f.text(X(k), 220, str(k), "muted", 11.5)
     f.line(x0, 200, x1, 200, "ink", 1.2)
-    f.text(x1, 240, "metres from the wall (the sag is drawn 10 times too deep)", "ink", 12, "end")
+    f.text(x1, 240, "metres from the wall (the sag is drawn about 80 times too deep)", "ink", 12, "end")
     return f
 
 
@@ -1010,10 +1010,10 @@ def branches(ax, fn, breaks, colour="path", width=2.6, gap=0.012, dash=False):
 
 @figure("ratio-desk")
 def _():
-    f = Fig(660, 330, "The average wait in minutes against the number of calls per hour. The curve is nearly flat at first: 12 minutes at 5 calls, 30 minutes at 8 calls. Then it turns upwards: 60 minutes at 9 calls and 120 minutes at 9.5 calls, climbing without bound towards the dashed vertical line at 10 calls per hour. A dashed straight line through the first two points reaches only 39 minutes at 9.5 calls.")
+    f = Fig(660, 330, "The average time per caller in minutes against the number of calls per hour. The curve is nearly flat at first: 12 minutes at 5 calls, 30 minutes at 8 calls. Then it turns upwards: 60 minutes at 9 calls and 120 minutes at 9.5 calls, climbing without bound towards the dashed vertical line at 10 calls per hour. A dashed straight line through the first two points reaches only 39 minutes at 9.5 calls.")
     ax = Axes(f, (80, 26, 500, 256), (0, 10.6), (0, 138), grid=(1, 20), ticks=(1, 20), xname="", yname="")
     f.text(580, 316, "calls per hour", "ink", 12.5, "end")
-    f.text(92, 16, "average wait in minutes", "ink", 12.5, "start")
+    f.text(92, 16, "average time per caller in minutes", "ink", 12.5, "start")
     ax.seg(10, 0, 10, 138, "warn", 1.8, dash=True)
     ax.label(10, 132, "the limit: 10", "warn", 12.5, anchor="end", dx=-6)
     ax.seg(2, -6, 9.5, 39, "muted", 1.6, dash=True)
@@ -1126,7 +1126,7 @@ def _():
     ax.dot(-2, 0, "ink")
     ax.dot(2, 0, "ink")
     ax.dot(0, 4 / 3, "ink", "(0, 4/3)", dx=10, dy=-12)
-    ax.dot(0.5, 1, "done", hollow=True)
+    ax.dot(0.5, 1, "done", "(0.5, 1)", dx=8, dy=17)
     ax.label(-5.6, 1, "*y* = 1", "done", 12.5, dy=-8)
     ax.label(-1, -4.4, "*x* = −1", "warn", 12.5, anchor="end", dx=-6)
     ax.label(3, -4.4, "*x* = 3", "warn", 12.5, anchor="start", dx=6)

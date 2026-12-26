@@ -85,7 +85,7 @@ Look for this first. It is exact, and it needs no calculator. The numbers 4, 8, 
 
 $$5 \cdot 2^x = 3^x$$
 
-No power of 2 is a power of 3, so Step 2 is out. And the unknown stands in two exponents, so there is no single exponential to peel bare.
+The numbers 2, 3 and 5 are not whole powers of one common base, so Step 2 is out. And the unknown stands in two exponents, so there is no single exponential to peel bare.
 
 Take the natural logarithm of both sides. That is allowed, as both sides are positive and the logarithm is a function: equal numbers have equal logarithms. The logarithm is one-to-one as well, so no solution is lost and none is added. Then the laws of lesson 4.4 bring both exponents down.
 
@@ -240,7 +240,7 @@ So the two directions are not alike.
 | Condense: many logarithms into one | More numbers are allowed | Extra candidates | Test at the end |
 | Expand: one logarithm into many | Fewer numbers are allowed | Lost solutions | None afterwards |
 
-**When you solve, condense. Do not expand.**
+**When the unknown is inside a logarithm, condense. Do not expand.** (In Step 3 you did expand, $$\ln(5 \cdot 2^x) = \ln 5 + x \ln 2$$. That was safe, since 5 and $$2^x$$ are positive for every x, so no number is lost. The danger is a piece that can be negative, such as the x in $$x^2$$.)
 
 The same test belongs to equations of the form "logarithm = logarithm". The logarithm is one-to-one, so equal logarithms have equal inputs, and the logarithms can be dropped. From $$\ln\left(x^2 - 8\right) = \ln(2x)$$ follows $$x^2 - 8 = 2x$$, so $$x = 4$$ or $$x = -2$$. Test: for 4 both sides are $$\ln 8$$. For −2 the right side would be $$\ln(-4)$$. One solution.
 
@@ -303,10 +303,11 @@ $$b^u = b^v \ \text{ forces } \ u = v, \qquad\qquad \log_b u = \log_b v \ \text{
 | Add the same number to both sides, or multiply both by a number that is not 0 | Yes |
 | Raise b to both sides | Yes |
 | Take the logarithm of both sides, when both are positive | Yes |
+| Drop the logarithms: from $$\log_b u = \log_b v$$ to $$u = v$$ | Only where u and v are positive |
 | Condense logarithms with the product or quotient law | Only where every input is positive |
 | Square both sides ([lesson 1.9](/math/algebra-refresher/algebraic-fractions-and-roots/)) | No: $$u^2 = v^2$$ also holds for $$u = -v$$ |
 
-After a step of the last two kinds, the last line can hold more numbers than the first. So you test them in the first line. The test is part of the solution, and without it the work is not finished.
+After a step of the last three kinds, the last line can hold more numbers than the first. So you test them in the first line. (With one logarithm and a number, $$\log_b u = c$$, there is no such danger: $$u = b^c$$ is positive by itself.) The test is part of the solution, and without it the work is not finished.
 
 **Why a solution can get lost.** A law with a condition, used where the condition fails, makes the statement "if x solves this line, then x solves the next" false for those x. The chain says nothing about them, and they drop out without a trace. $$\ln\left(x^2\right) = 2\ln x$$ has the condition $$x > 0$$, and Step 7 lost the negative solution with it.
 
@@ -485,7 +486,7 @@ So the first crossing is at about 0.23 years, which is 12 weeks.
 - **"Take the logarithm at once."** From $$420 + 780\,e^{-t/15} = 600$$ people write $$\ln 420 - \tfrac{t}{15} \ln 780 = \ln 600$$, or something like it. The logarithm does not pass through a sum. Peel the added terms off first. *How to notice:* put the result into the first line.
 - **"$$3 \cdot 2^x$$ is $$6^x$$."** The exponent belongs to the 2 alone. *How to notice:* for $$x = 2$$ the first is 12 and the second is 36.
 - **"$$\tfrac{\ln 7}{\ln 3}$$ is $$\ln \tfrac{7}{3}$$, or $$\ln 7 - \ln 3$$."** A quotient of logarithms is a change of base and cannot be simplified. *How to notice:* $$\tfrac{\ln 7}{\ln 3} \approx 1.771$$ and $$\ln \tfrac{7}{3} \approx 0.847$$.
-- **"Every number that comes out is a solution."** The algebra delivers candidates. Condensing logarithms and squaring can add some. *How to notice:* test each one in the first line, not in a later one.
+- **"Every number that comes out is a solution."** The algebra delivers candidates. Condensing logarithms, dropping them on both sides, and squaring can add some. *How to notice:* test each one in the first line, not in a later one.
 - **"A negative candidate has to go."** What has to be positive is the input of each logarithm, not the unknown. $$\log_2(x + 3) = -1$$ has the solution −2.5. And a positive candidate can fail, as the 1 in Example 2 did. *How to notice:* test against the fences, not against the sign.
 - **"The logs cancel."** From $$\log x + \log 3 = \log 12$$ people write $$x + 3 = 12$$. Logarithms can be dropped only when each side is one single logarithm. Condense first: $$\log(3x) = \log 12$$, so $$x = 4$$. *How to notice:* test 9 in the first line.
 - **"$$e^x = -2$$ gives $$x = -\ln 2$$."** It gives nothing. $$-\ln 2$$ is the solution of $$e^x = \tfrac{1}{2}$$. *How to notice:* a power of e is positive, whatever the exponent.
@@ -656,7 +657,7 @@ $$\frac{1}{T_2} = 0.0033557 - \frac{0.6931}{6{,}014} = 0.0033557 - 0.0001152 = 0
 
 So $$T_2 = \tfrac{1}{0.0032405} \approx 308.6$$ K, which is 10.6 degrees warmer.
 
-(c) The same from 277 K: $$\tfrac{1}{T_2} = 0.0036101 - 0.0001152 = 0.0034949$$, so $$T_2 \approx 286.1$$ K, which is 9.1 degrees warmer.
+(c) The same from 277 K: $$\tfrac{1}{T_2} = 0.0036101 - 0.0001152 = 0.0034949$$, so $$T_2 \approx 286.1$$ K, which is 9.1 degrees warmer. Or test the rule the other way round: ten degrees more, to 287 K, give the exponent $$6{,}014 \cdot 0.0001258 \approx 0.756$$ and the factor $$e^{0.756} \approx 2.13$$, a little more than twice.
 
 **Check.** (a) and (b) agree: 10 degrees give a factor of 1.93, a little under 2, and a factor of 2 needs a little over 10 degrees. In (b), put 308.6 back: $$6{,}014 \cdot (0.0033557 - 0.0032405) = 0.693 = \ln 2$$.
 
@@ -742,7 +743,7 @@ The height is $$H(t) = H_0\,e^{-kt}$$, with the height $$H_0$$ at the start.
 
 The estimate has stopped moving at $$3.96 \times 10^7$$.
 
-**Check.** Bracket it. For $$n = 3.9 \times 10^7$$: $$3.9 \times 10^7 \cdot 25.22 \approx 9.83 \times 10^8$$, below $$10^9$$. For $$n = 4.0 \times 10^7$$: $$4.0 \times 10^7 \cdot 25.25 \approx 1.010 \times 10^9$$, above. The solution is between them.
+**Check.** Bracket it. For $$n = 3.95 \times 10^7$$: $$3.95 \times 10^7 \cdot 25.235 \approx 9.97 \times 10^8$$, below $$10^9$$. For $$n = 3.97 \times 10^7$$: $$3.97 \times 10^7 \cdot 25.243 \approx 1.002 \times 10^9$$, above. The solution is between them, and every number between them is $$4.0 \times 10^7$$ to two figures.
 
 **Answer:** about 40 million items, more exactly $$3.96 \times 10^7$$. The repeated substitution works here because the logarithm hardly reacts to an error in n: the first estimate was 16% off, and the logarithm that it gave was 1% off.
 

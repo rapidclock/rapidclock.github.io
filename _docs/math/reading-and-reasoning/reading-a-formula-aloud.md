@@ -47,6 +47,8 @@ Read the line aloud, slowly:
 
 That is a sentence. It has a subject (s), a verb (equals) and a long object. Every formula has a verb, and the verb says what kind of claim is made. Find it first.
 
+One warning before you go on. Speech has no brackets, and brackets matter. "One over n minus one" could be $$\frac{1}{n-1}$$ or $$\frac{1}{n} - 1$$. Say the grouping as well: "one over **the quantity** n minus one", and "the quantity x-i minus x-bar, **all squared**".
+
 | Mark | Say | What it claims |
 | --- | --- | --- |
 | $$=$$ | equals, is | both sides are the same number |
@@ -106,8 +108,8 @@ Four facts about letters save a great deal of confusion.
 
 1. **A letter has no meaning of its own.** The text must give it one, usually in a clause that starts with "where" or "let". The column "often used for" above lists habits. Habits are not rules. Almost the only letter with a fixed meaning is $$\pi$$.
 2. **Capital and small are different letters.** n and N, t and T, $$\delta$$ and $$\Delta$$ can stand for unrelated things in one and the same line.
-3. **Within one text a letter keeps its meaning. Between two texts it does not.** One book's p is a pressure and the next book's p is a probability.
-4. **Some habits are strong.** i, j, k, m and n count things and are whole numbers. x, y and z are unknowns. t is a time. $$\varepsilon$$ and $$\delta$$ are small. When an author breaks one of these habits, they say so.
+3. **Within one argument a letter keeps its meaning. Between two texts it need not.** One book's p is a pressure and the next book's p is a probability. Even within one text a letter can be used again for something new in another section. On this page k is a counter in one place and a constant in another.
+4. **Some habits are strong.** i, j, k, m and n count things and are whole numbers. x, y and z are unknowns. t is a time. $$\varepsilon$$ and $$\delta$$ are small. Careful authors tell you when they break one of these habits. Not all authors are careful, and m is a mass at least as often as it is a count. So a habit is a first guess, and the "where" clause decides.
 
 ### Step 3: Decorations say "which one", and only the superscript calculates
 
@@ -217,14 +219,14 @@ Formulas were not always written in symbols. Until about 500 years ago, algebra 
 
 > bicause noe .2. thynges, can be moare equalle.
 
-The equals sign is an abbreviation, invented to avoid writing three words again and again. So is every other mark: the plus sign, the raised 2 for "times itself", the $$\Sigma$$ for "add all of these". A formula is a sentence in shorthand. That is why reading aloud always works: it undoes the shorthand.
+The equals sign is an abbreviation, invented to avoid writing three words again and again. So is every other mark: the plus sign, the raised 2 for "times itself", the $$\Sigma$$ for "add all of these". A formula is a sentence in shorthand. That is why reading aloud works, as long as you say the grouping too: it undoes the shorthand.
 
 Shorthand needs rules for what belongs together, or the sentence could be read in several ways. There are few of them.
 
 - The order of operations from [lesson 1.3](/math/algebra-refresher/expressions/): brackets, then powers, then multiplication and division, then addition and subtraction.
 - **A bar is a bracket.** Everything under a root's bar belongs to the root. Everything above a fraction bar is one group, and everything below it is another.
 - A sum sign reaches to the end of the term after it.
-- A decoration belongs to the single letter that it touches.
+- A decoration belongs to the one thing that it touches: a single letter, or a whole bracket. In $$2x^2$$ the power belongs to x alone. In $$(2x)^2$$ it belongs to $$2x$$.
 
 With these, the sheet's line has exactly one reading. You can make the grouping visible by writing it on one line, as you would type it into a calculator:
 
@@ -294,7 +296,7 @@ $$x_2 = \frac{1}{2}\left(\frac{19}{6} + \frac{60}{19}\right) = \frac{1}{2} \time
 
 **Close.** Put it back into the question: is $$x_2$$ squared equal to 10? $$3.16228^2 \approx 10.00002$$. A calculator gives $$\sqrt{10} = 3.162278$$, so $$x_2$$ is right to five decimal places after two rounds of arithmetic with fractions.
 
-Why does the recipe work? If $$x_k$$ is below the root, then $$\frac{a}{x_k}$$ is above it, because the two multiply to a. The root lies between them, and the recipe takes their average. Reading the line aloud ("half of: the guess, plus a over the guess") is what makes this visible.
+Why does the recipe work? $$x_k$$ and $$\frac{a}{x_k}$$ multiply to a. So they cannot both be above the root, and they cannot both be below it: if one is too large, the other is too small. The root lies between them, and the recipe takes the point halfway, which is closer to the root than the worse of the two. Reading the line aloud ("half of: the guess, plus a over the guess") is what makes this visible.
 
 ### Example 3: Two books, two sets of letters
 
@@ -369,7 +371,7 @@ Read each line aloud before you do anything else.
 
 </details>
 
-**2.** For each raised or lowered mark, say whether it is a label or an operation. Where numbers are given, compute.
+**2.** For each mark that is attached to a letter, say whether it is a label or an operation. Where numbers are given, compute.
 (a) $$x_2^3$$ with $$x_2 = 5$$ (b) $$a_{n+1}$$ (c) $$2^{n+1}$$ with $$n = 3$$ (d) $$T_{\text{room}}$$ (e) $$x^{(3)}$$ (f) $$\Delta t$$ with t going from 4 s to 9 s
 
 <details class="check" markdown="1">
@@ -379,7 +381,7 @@ Read each line aloud before you do anything else.
 
 (b) A label that is computed: the member of the list after $$a_n$$. Nothing is added to the value of a.
 
-(c) A power: 2 multiplied by itself $$n + 1$$ times. $$2^4 = 16$$.
+(c) A power: a product of $$n + 1$$ factors, each of them 2. $$2^4 = 16$$.
 
 (d) A label: the temperature of the room.
 
@@ -435,7 +437,7 @@ Read each line aloud before you do anything else.
 
 **Check.** Read each of your lines aloud. It should give back the sentence.
 
-**Answer:** as above. In (c) any letter may serve as the counter, and in (a) a plain = with the word "let" in front says the same.
+**Answer:** as above. In (c) any letter may serve as the counter, and in (a) a plain = with the word "let" in front says the same. In (e) you may also write $$x_i \le 100$$ for $$i = 1, \dots, n$$. If the largest value is at most 100, then all of them are, and the other way round.
 
 </details>
 
@@ -527,7 +529,7 @@ $$B_3 = 1.004 \times 11{,}595.19 - 250 = 11{,}641.57 - 250 = 11{,}391.57$$
 
 (c) The balance stays the same if the payment equals the interest: $$0.004 \times 12{,}000 = 48$$ a month.
 
-**Check.** *Size:* each month the balance should fall by a little more than $$250 - 48 = 202$$, and by more each time, because the interest shrinks. The drops are 202.00, 202.81 and 203.62.
+**Check.** *Size:* in the first month the balance should fall by $$250 - 48 = 202$$, and by a little more each month after that, because the interest shrinks. The drops are 202.00, 202.81 and 203.62.
 
 **Answer:** (b) 11,798.00, then 11,595.19, then 11,391.57. (c) 48 a month.
 
@@ -643,7 +645,7 @@ The two lines are a reading test, because the same position means different thin
 - The arrow $$\leftarrow$$ is the verb. Say "becomes": the left side gets the value of the right side. It is the "is defined as" of a recipe that runs in rounds.
 - The t below m and g is a label that counts rounds. $$g_t$$ is a measurement taken in round t, and $$m_t$$ is a running average of those measurements.
 - The 1 below $$\beta$$ is a label of another kind. It has nothing to do with rounds. There is a second constant called $$\beta_2$$.
-- The t *above* $$\beta_1$$ is a power. The paper says so in the caption of the algorithm, because a reader could not know. So $$\beta_1^t$$ is 0.9 multiplied by itself t times.
+- The t *above* $$\beta_1$$ is a power. The paper says so in the caption of the algorithm, because a reader could not know. So $$\beta_1^t$$ is a product of t factors, each of them 0.9.
 - The hat on m marks a corrected version of m.
 
 Now rebuild the lines with numbers. Take $$\beta_1 = 0.9$$, start with $$m_0 = 0$$, and let every measurement be the same, $$g_t = 2$$.
@@ -654,7 +656,7 @@ Now rebuild the lines with numbers. Take $$\beta_1 = 0.9$$, start with $$m_0 = 0
 | 2 | 0.38 | 0.19 | 2 |
 | 3 | 0.542 | 0.271 | 2 |
 
-The running average $$m_t$$ starts at 0 and creeps towards 2. It would need dozens of rounds to get there. The second line divides by exactly the factor that is missing, and the corrected value is 2 from the first round on. That is what the hat is for, and you can see it only if you read the raised t as a power and the lowered t as a label.
+The running average $$m_t$$ starts at 0 and creeps towards 2. It would need dozens of rounds to come close. The second line divides by exactly the factor that is missing, and the corrected value is 2 from the first round on. That is what the hat is for, and you can see it only if you read the raised t as a power and the lowered t as a label.
 
 ## In code
 

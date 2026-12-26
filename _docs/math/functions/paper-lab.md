@@ -29,7 +29,7 @@ Three terms of 1929 need a translation.
 
 By 1929 astronomers had measured the radial velocities of several dozen nebulae. Most of them move away from us, some at hundreds of kilometres a second. Their distances were far harder to find. Hubble himself had shown only a few years before that these objects lie outside our own system of stars at all.
 
-Was there a rule in the velocities? People had suspected that the farther nebulae move faster, and had not been able to show it. Hubble opens with that:
+Was there a rule in the velocities? People had suspected that the farther nebulae move faster, and had not been able to show it. Hubble opens with that. The "paradox" in his first line is a leftover: whoever worked out the sun's own motion from the velocities of the nebulae found several hundred kilometres a second of moving away that the sun did not explain, and not always the same amount.
 
 > Explanations of this paradox have been sought in a correlation between apparent radial velocities and distances, but so far the results have not been convincing. The present paper is a re-examination of the question, based on only those nebular distances which are believed to be fairly reliable.
 
@@ -56,7 +56,7 @@ This is Hubble's Table 1 without its columns of brightness. r is the distance in
 
 Hubble says how he came by it:
 
-> Radial velocities of 46 extra-galactic nebulae are now available, but individual distances are estimated by only 24.
+> Radial velocities of 46 extra-galactic nebulae are now available, but individual distances are estimated for only 24.
 
 And of the last four rows: "The last four objects appear to be in the Virgo Cluster." They are given the distance of the cluster.
 
@@ -311,7 +311,7 @@ with the three groups set apart. Is there a pattern that speaks against a straig
 
 (c) $$424 \times 0.91 \approx 386$$ kilometres a second. A typical residual is nearly half of that. For one nebula the line is a poor forecast: 1068 moves at more than twice the predicted speed, and 3031 moves the other way. For the trend it is a different matter. The averages of problem 4 smooth the residuals out, and the middle and far groups lie close to one line through the origin.
 
-(d) No. A curve under the data would show as a run of one sign in the middle of the range and the other sign at both ends, as in the ice problem of lesson 3.9. Here the signs change 14 times in 24 rows, and the middle and the far group are mixed throughout. The longest run, four minus signs in the near group, is the near nebulae that approach, which problem 8 traced to the sun's motion. Nothing here asks for a family other than a line. Hubble's judgement of his own, smaller, residuals is the same:
+(d) No. A curve under the data would show as two long runs. A line through the origin that is fitted to a curve that flattens lies below the points at first and above them far out: plus signs, then minus signs. For a curve that steepens it is the other way round. Here the signs change 14 times in 24 rows, and the middle and the far group are mixed throughout. The longest run, four minus signs in the near group, is the near nebulae that approach, which problem 8 traced to the sun's motion. Nothing here asks for a family other than a line. Hubble's judgement of his own, smaller, residuals is the same:
 
 > The run of the residuals is about as smooth as can be expected, and in general the form of the solutions appears to be adequate.
 
@@ -360,7 +360,7 @@ It is the inverse function of the rule, from [lesson 3.5](/math/functions/invers
 
 </details>
 
-**12.** While the paper was being written, a first velocity of a much fainter nebula came in: 7619. Hubble writes that "this velocity is +3910, which, with K = 500, corresponds to a distance of 7.8 × 10⁶ parsecs", and adds:
+**12.** While the paper was being written, a first velocity of a much fainter nebula came in: 7619. It was measured as +3779. Corrected for the sun's motion, Hubble writes, "this velocity is +3910, which, with K = 500, corresponds to a distance of 7.8 × 10⁶ parsecs", and adds:
 
 > A preliminary distance, derived independently from the cluster of which this nebula appears to be a member, is of the order of 7 × 10⁶ parsecs.
 
@@ -377,7 +377,7 @@ It is the inverse function of the rule, from [lesson 3.5](/math/functions/invers
 
 (d) $$\frac{745}{1.4} \approx 532$$, which he rounds to 530. These 22 nebulae were not used to fit K. A fit always agrees fairly well with the points that made it. Points that were kept out and still agree are evidence, as the extra points were in Step 7 of lesson 3.9.
 
-**Answer:** (a) 7.82. (b) 3.9 times the largest distance and 3.6 times the largest velocity: an extrapolation. (c) It tests the rule where it was not fitted, with $$K \approx 559$$. (d) 532, from nebulae that had no part in the fit.
+**Answer:** (a) 7.82. (b) 3.9 times the largest distance and 3.6 times the largest velocity: an extrapolation. (c) It tests the rule where it was not fitted, with $$K \approx 559$$. (d) 532, from nebulae that had no part in the fit. (Problem 14 comes back to what these two tests could not see.)
 
 </details>
 
@@ -408,7 +408,7 @@ The last two problems look at what became of the two halves of his result, the f
 
 </details>
 
-The velocities were sound. The distances were not. In the 1950s the stars that had served as yardsticks turned out to be much brighter than had been assumed, and therefore much farther away. More corrections followed. Today the distances of these nebulae are put at about seven times Hubble's values, and measurements of K give about 70.
+The velocities were sound. The distances were not. In the 1950s the stars that had served as yardsticks turned out to be much brighter than had been assumed, and therefore much farther away. More corrections followed. Today the distances of these nebulae are put, on average, at about seven times Hubble's values. The factor is not the same for all: it is not quite 3 for Andromeda, about 8 for the Virgo cluster, and more than 10 for a few others. Measurements of K give about 70.
 
 **14.** (a) Suppose that every distance in Table 1 is multiplied by 7 and the velocities stay. What happens to the picture of the 24 points? Use the language of [lesson 3.3](/math/functions/transformations/). (b) What happens to a proportional rule $$v = 500\,r$$ under this change? Give the new K. (c) What becomes of the time of problem 13? (d) Which of Hubble's two claims survived the change, the family or the parameter? Why could it survive?
 
@@ -421,7 +421,9 @@ The velocities were sound. The distances were not. In the 1950s the stars that h
 
 (c) $$\frac{1}{K}$$ becomes 7 times as long: about $$7 \times 1.96 \approx 13.7$$ thousand million years, three times the age of the Earth. The contradiction of problem 13 is gone.
 
-(d) The family survived, and the parameter did not. A mistake in the unit of the ruler multiplies every distance by the same factor, and the fingerprint of a proportional rule, "twice as far, twice as fast", does not depend on the unit. The value of K does. Hubble's distances were wrong by one common factor, to a first approximation, so his table could show the right family with the wrong number.
+(d) The family survived, and the parameter did not. A mistake in the unit of the ruler multiplies every distance by the same factor, and the fingerprint of a proportional rule, "twice as far, twice as fast", does not depend on the unit. The value of K does. Hubble's distances were wrong by one common factor only roughly, and the differences are a part of the scatter in his table. But all of them were too small, and the common part of the mistake changes K and not the family, so his table could show the right family with the wrong number.
+
+*Why did the two tests of problem 12 not catch the mistake?* They were independent of the velocities, and they were not independent of the ruler. The distance of the cluster and the average distance of the 22 nebulae were estimated from brightness, and how bright a nebula really is had been learned from the nebulae of Table 1. A ruler that is too short by some factor makes all these distances too short by the same factor. So the tests could confirm "twice as far, twice as fast", and they could not see that the unit was wrong. Before you trust a test, ask what it has in common with the thing that it tests.
 
 **Answer:** (a) A stretch by 7 along the r-axis. (b) Still proportional, with $$K \approx 71$$. (c) About 13.7 thousand million years. (d) The family, because a common factor in the distances changes the slope of a proportional rule and not its kind.
 

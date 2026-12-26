@@ -125,7 +125,7 @@ Write L for "more than 10 days late" and F for "a fee is charged". The sentence 
 
 **Check.** $$a = -2$$, $$b = -5$$: $$\lvert -7 \rvert = 7 = 2 + 5$$. $$a = 3$$, $$b = -5$$: $$\lvert -2 \rvert = 2$$, and $$3 + 5 = 8$$.
 
-**Answer:** (a) false, for example with 1 and −1. (b) When neither number is positive while the other is negative. In general only $$\lvert a + b \rvert \le \lvert a \rvert + \lvert b \rvert$$ is true.
+**Answer:** (a) false, for example with 1 and −1. (b) Exactly when a and b do not have opposite signs. Zero goes with either sign. In general only $$\lvert a + b \rvert \le \lvert a \rvert + \lvert b \rvert$$ is true.
 
 </details>
 
@@ -175,7 +175,7 @@ That is odd by the definition, since n is an integer. And $$2n + 1 = n + (n + 1)
 
 </details>
 
-**8.** A group walks 26 km in 5 hours. (a) Prove that there is one of the five hours in which the group covered at least 5.2 km. (b) Does it follow that there is an hour in which it covered exactly 5.2 km? (c) Does it follow that there is an hour in which it covered more than 5.2 km?
+**8.** A group walks 26 km in 5 hours. (a) Prove that there is one of the five hours in which the group covered at least 5.2 km. (b) Does it follow that in one of the five hours it covered exactly 5.2 km? (c) Does it follow that in one of the five hours it covered more than 5.2 km?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -184,7 +184,7 @@ That is odd by the definition, since n is an integer. And $$2n + 1 = n + (n + 1)
 
 (a) Suppose, for a contradiction, that in each of the five hours the group covered less than 5.2 km. Then the total is less than $$5 \times 5.2 = 26$$ km. But the total is 26 km. Contradiction. ∎
 
-(b) No. Hours of 6, 6, 6, 4 and 4 km add up to 26, and none is 5.2.
+(b) No. Hours of 6, 6, 6, 4 and 4 km add up to 26, and none is 5.2. (The question is about the five hours of the walk, counted from the start. For sixty minutes that may begin at any moment the answer is yes. At a steady pace within each hour, the sixty minutes that begin 2.4 hours after the start have $$3.6 + 1.6 = 5.2$$ km.)
 
 (c) No. Five hours of exactly 5.2 km each add up to 26, and none is above 5.2.
 
@@ -232,7 +232,7 @@ $$\frac{1}{2} + \frac{1}{6} + \frac{1}{12} + \frac{1}{20} = \frac{30 + 10 + 5 + 
 
 (b) Up to 1: $$\frac{1}{2}$$. Up to 2: $$\frac{1}{2} + \frac{1}{6} = \frac{2}{3}$$. Up to 3: $$\frac{2}{3} + \frac{1}{12} = \frac{3}{4}$$. Up to 4: $$\frac{4}{5}$$. The guess: the sum up to n is $$\frac{n}{n + 1}$$.
 
-(c) The next term is $$\frac{1}{30}$$, and $$\frac{4}{5} + \frac{1}{30} = \frac{24 + 1}{30} = \frac{25}{30} = \frac{5}{6}$$. The guess holds. It is not proved: five cases say nothing about the sixth. Stage 5 proves it, in two different ways.
+(c) The next term is $$\frac{1}{30}$$, and $$\frac{4}{5} + \frac{1}{30} = \frac{24 + 1}{30} = \frac{25}{30} = \frac{5}{6}$$. The guess holds. It is not proved: five cases say nothing about the sixth. Stage 5 proves it.
 
 **Check.** A reason to believe the pattern, which is the idea of the proof: $$\frac{1}{k\,(k+1)} = \frac{1}{k} - \frac{1}{k + 1}$$. For $$k = 3$$: $$\frac{1}{3} - \frac{1}{4} = \frac{1}{12}$$.
 
@@ -370,7 +370,7 @@ The last digits that occur are 0, 1, 4, 5, 6 and 9. The digits 2, 3, 7 and 8 nev
 
 (b) It ends in 7. By (a) it is not a perfect square.
 
-(c) It ends in 5, which is allowed. The theorem is silent, and another argument is needed. $$2175^2 = 4{,}730{,}625$$ and $$2176^2 = 4{,}734{,}976$$, and 4,731,625 lies strictly between these two neighbouring squares. So it is not a perfect square.
+(c) It ends in 5, which is allowed. The theorem is silent, and another argument is needed. Which squares are near? A calculator gives $$\sqrt{4{,}731{,}625} \approx 2175.23$$, so test the whole numbers on either side: $$2175^2 = 4{,}730{,}625$$ and $$2176^2 = 4{,}734{,}976$$. The number 4,731,625 lies strictly between them. A whole number up to 2175 has a square that is too small, and one from 2176 on has a square that is too large. So it is not a perfect square.
 
 **Check.** $$2175^2$$ by problem 7 in reverse: $$2176^2 - 2175^2 = 2175 + 2176 = 4351$$, and $$4{,}730{,}625 + 4351 = 4{,}734{,}976$$.
 
@@ -409,6 +409,8 @@ The last digits that occur are 0, 1, 4, 5, 6 and 9. The digits 2, 3, 7 and 8 nev
 (a) The boxes are the three colours. With 4 socks in 3 colours, some colour has at least two, by the pigeonhole principle. And 3 socks are not enough: they could be one of each colour. So 4.
 
 (b) Think of the worst case: all 10 black and all 10 grey come first. That is 20 socks without two blue ones, and even 21 socks may contain only one blue. With 22 socks, at most 20 are not blue, so at least 2 are blue. So 22.
+
+**The wrong turn** is to answer 4, or 11, by thinking of a likely draw. "To be sure" is a "for all" over every order in which the socks can come.
 
 **Check.** Each answer has two halves, and both are needed: the number is enough (an argument for every case), and one fewer is not enough (one bad case).
 

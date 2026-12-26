@@ -66,7 +66,7 @@ Put the breakpoint into the formulas on both sides of it.
 
 Both times the two sides agree. The pieces meet, and the graph can be drawn without lifting the pen. Such a function is called **continuous**, a word that Stage 8 defines exactly. At the breakpoints the graph has a corner, a **kink**: the slope changes from 0 to 0.2 and from 0.2 to 0.4, and the height does not.
 
-That settles the worker's fear in general. In a continuous function, a small change of the input makes a small change of the output. One unit more income can never cost more than 0.40 in tax, at a breakpoint or anywhere else.
+That settles the worker's fear in general. There is no jump, so nothing happens suddenly at a limit, and no piece is steeper than 0.4. So one unit more income never costs more than 0.40 in tax, at a breakpoint or anywhere else, and at least 0.60 of it stays with the worker. Both facts are needed. A tax without any jump, but with a slope above 1 on one piece, would still take more than the rise brings.
 
 Two rates are hidden in the graph, and they are easy to confuse.
 
@@ -98,7 +98,7 @@ So the first question about any rule in pieces is: **do the pieces meet?** Put e
 
 ### Step 4: Absolute value, max and min are functions in pieces
 
-Some functions that are written in one line are given by cases underneath. The oldest is the absolute value of [lesson 1.5](/math/algebra-refresher/inequalities-and-absolute-value/):
+Some functions that are written in one line are given by cases underneath. You know one already, the absolute value of [lesson 1.5](/math/algebra-refresher/inequalities-and-absolute-value/):
 
 $$\lvert x \rvert = \begin{cases} x & \text{for } x \ge 0 \\[4pt] -x & \text{for } x < 0 \end{cases}$$
 
@@ -117,7 +117,7 @@ It works in the other direction too. The tax of Step 1 can be written in one lin
 
 $$T(x) = 0.2\,\max(0,\ x - 12{,}000) + 0.2\,\max(0,\ x - 50{,}000)$$
 
-Each max is switched off below its breakpoint and adds a slope of 0.2 above it. Below 12,000 both are off. Between the limits one is on, and the slope is 0.2. Above 50,000 both are on, and the slope is 0.4. Test it at 52,000: $$0.2 \times 40{,}000 + 0.2 \times 2{,}000 = 8{,}400$$. Any graph made of straight pieces that join up can be written as a sum of such switches.
+Each max is switched off below its breakpoint and adds a slope of 0.2 above it. Below 12,000 both are off. Between the limits one is on, and the slope is 0.2. Above 50,000 both are on, and the slope is 0.4. Test it at 52,000: $$0.2 \times 40{,}000 + 0.2 \times 2{,}000 = 8{,}400$$. Any graph made of straight pieces that join up can be built like this: take the line of the first piece, and add one switch for each kink, multiplied by the change of the slope there. For example $$\lvert x \rvert = -x + 2\,\max(0, x)$$: the slope starts at −1 and goes up by 2 at the kink.
 
 ### Step 5: Floor and ceiling
 
@@ -178,8 +178,8 @@ Two numbers that leave the same remainder on division by n are called **congruen
 Floors and ceilings appear in papers mostly because they count things. Four patterns cover nearly all of it.
 
 1. **Multiples.** Among the numbers 1, 2, ..., n there are $$\left\lfloor \frac{n}{k} \right\rfloor$$ multiples of k. Up to 100 there are $$\lfloor \frac{100}{7} \rfloor = 14$$ multiples of 7.
-2. **Whole numbers in an interval.** From a to b, both included, there are $$\lfloor b \rfloor - \lceil a \rceil + 1$$ whole numbers, if there are any at all. Between 2.5 and 7.2 lie 3, 4, 5, 6 and 7: $$7 - 3 + 1 = 5$$.
-3. **Boxes.** n things in boxes of k need $$\left\lceil \frac{n}{k} \right\rceil$$ boxes. Thing number i, counted from 0, lies in box $$\left\lfloor \frac{i}{k} \right\rfloor$$ at the place $$i \bmod k$$. That is how a program finds the row and the column of a cell, the page of a search result, and the block of a file.
+2. **Whole numbers in an interval.** From a to b, both included, there are $$\lfloor b \rfloor - \lceil a \rceil + 1$$ whole numbers. (It takes $$a \le b$$, and it gives 0 when there are none.) Between 2.5 and 7.2 lie 3, 4, 5, 6 and 7: $$7 - 3 + 1 = 5$$.
+3. **Boxes.** n things in boxes of k need $$\left\lceil \frac{n}{k} \right\rceil$$ boxes. If things, boxes and places are all counted from 0, thing number i lies in box $$\left\lfloor \frac{i}{k} \right\rfloor$$ at the place $$i \bmod k$$. That is how a program finds the row and the column of a cell, the page of a search result, and the block of a file.
 4. **Halves.** Every whole number splits as $$n = \left\lfloor \frac{n}{2} \right\rfloor + \left\lceil \frac{n}{2} \right\rceil$$. Algorithms that cut their input in two cut it like this: 7 becomes 3 and 4.
 
 One more is worth knowing, because many languages have a whole-number division that rounds down and no division that rounds up. For whole numbers n and $$k > 0$$:
@@ -234,7 +234,7 @@ $$N(x) = \begin{cases} x & \text{for } 0 \le x \le 12{,}000 \\[4pt] 0.8\,x + 2{,
 
 The second row is $$x - 0.2\,(x - 12{,}000)$$ and the third is $$x - 7{,}600 - 0.4\,(x - 50{,}000)$$.
 
-*The breakpoints, seen from the output side.* $$N(12{,}000) = 12{,}000$$ and $$N(50{,}000) = 0.8 \times 50{,}000 + 2{,}400 = 42{,}400$$. Every piece rises, so N is increasing as a whole, and each output comes from one input only.
+*The breakpoints, seen from the output side.* $$N(12{,}000) = 12{,}000$$ and $$N(50{,}000) = 0.8 \times 50{,}000 + 2{,}400 = 42{,}400$$. The next row gives the same two values, $$0.8 \times 12{,}000 + 2{,}400 = 12{,}000$$ and $$0.6 \times 50{,}000 + 12{,}400 = 42{,}400$$, so the pieces meet. Every piece rises and none of them starts lower than the one before it ended. So N is increasing as a whole, and each output comes from one input only.
 
 | Income after tax | up to 12,000 | over 12,000, up to 42,400 | over 42,400 |
 | --- | --- | --- | --- |
@@ -306,7 +306,7 @@ Up to 5 gigabytes A costs 10 and is cheaper. Beyond 5, compare $$10 + 3\,\lceil 
 
 (d) Plan A month by month: 10, 16, 22, 25, 10 and 28. The sum is 111. Plan B: $$6 \times 22 = 132$$. Plan A would have been cheaper by 21, although it cost more than plan B in two of the six months.
 
-(e) No. $$A(7.33) = 10 + 3\,\lceil 2.33 \rceil = 19$$, and $$6 \times 19 = 114$$, not 111. The cost of the average use is not the average of the costs. For a straight line through the origin the two would agree. For a function with a flat part and stairs they need not, so each month has to be put through the function by itself.
+(e) No. $$A(7.33) = 10 + 3\,\lceil 2.33 \rceil = 19$$, and $$6 \times 19 = 114$$, not 111. The cost of the average use is not the average of the costs. For a straight line the two would agree, with or without a fixed fee: at $$10 + 3g$$ from the first gigabyte on, the six months would cost $$6 \times 10 + 3 \times 44 = 192$$ either way. For a function with a flat part and stairs they need not, so each month has to be put through the function by itself.
 
 </details>
 
@@ -320,7 +320,7 @@ A program shows the time in other cities. From the hour in universal time and th
 
 $$\text{local} = (\text{hour} + \text{shift}) \bmod 24$$
 
-For Tokyo the shift is +9 and for New York it is −5. The programmer writes the line in Python as `(hour + shift) % 24` and tests it at 3 o'clock universal time: Tokyo shows 12 and New York shows 22. A colleague copies the same line into a program in JavaScript. At 3 o'clock universal time, New York shows −2.
+For Tokyo the shift is +9, and for New York it is −5 in winter. The programmer writes the line in Python as `(hour + shift) % 24` and tests it at 3 o'clock universal time: Tokyo shows 12 and New York shows 22. A colleague copies the same line into a program in JavaScript. At 3 o'clock universal time, New York shows −2.
 
 (a) Work out $$(3 - 5) \bmod 24$$ by the definition of Step 6. (b) Explain where the −2 comes from, and whether it is a wrong calculation. (c) Find a line that gives the right hour in both languages.
 
@@ -367,7 +367,7 @@ The same trap waits wherever a number is turned into a whole number. "Convert to
 - **Using a floor where the question needs a ceiling.** Buses, boxes, pages and started hours round up. *How to notice:* ask what happens to the leftover people, things or minutes.
 - **Trusting `%` with negative numbers.** *How to notice:* state the range of the result, 0 up to the divisor, and test with a negative input.
 - **Rounding up with "divide, cut off, add one".** It is one too many whenever the division comes out even. *How to notice:* test with an exact multiple.
-- **Averaging the inputs and then applying the function.** *How to notice:* the function is not a straight line through the origin. Put each input through it separately.
+- **Averaging the inputs and then applying the function.** *How to notice:* look at the graph between the smallest and the largest input. If it is one straight line there, the short cut is safe. If there is a kink, a jump or a bend, put each input through the function separately.
 
 ## Your turn
 
@@ -553,7 +553,7 @@ This is a rational function of the kind met in [lesson 3.7](/math/functions/rati
 
 **8.** A search finds 1,234 results and shows 25 on a page.
 
-(a) How many pages are there, and how many results are on the last one? (b) Results are numbered from 0, and so are pages. On which page, and at which place on it, are result 1,000 and result 1,233? (c) A colleague computes the number of pages as "divide by 25, cut off the decimals, add 1" and tests it with 1,234. Find an input for which the formula is wrong. How often is it wrong? (d) Give a formula that uses only a division that rounds down, and test it on your input from (c).
+(a) How many pages are there, and how many results are on the last one? (b) Results are numbered from 0, and so are the pages and the places on a page. On which page, and at which place on it, are result 1,000 and result 1,233? (c) A colleague computes the number of pages as "divide by 25, cut off the decimals, add 1" and tests it with 1,234. Find an input for which the formula is wrong. How often is it wrong? (d) Give a formula that uses only a division that rounds down, and test it on your input from (c).
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -583,7 +583,7 @@ This is a rational function of the kind met in [lesson 3.7](/math/functions/rati
 
 At 30,000 the first row gives 32,400 and the second gives 30,000. The graph jumps down by 2,400.
 
-(b) Yes. $$R(30{,}000) = 32{,}400$$ and $$R(31{,}500) = 31{,}500$$. The extra work would leave the family with 900 less. The worker of the opening feared exactly this and was wrong, because the tax was continuous. Here the rule has a jump, and the fear is justified. The way to tell the two apart is the test of Step 2: put the breakpoint into both formulas.
+(b) Yes. $$R(30{,}000) = 32{,}400$$ and $$R(31{,}500) = 31{,}500$$. The extra work would leave the family with 900 less. The worker of the opening feared exactly this and was wrong, because the tax had no jump and took at most 40% of each further unit. Here the rule has a jump, and the fear is justified. The way to tell the two apart is the test of Step 2: put the breakpoint into both formulas.
 
 (c) Above 30,000 the family has x, and it is worse off as long as $$x < 32{,}400$$. So for earnings above 30,000 and below 32,400.
 
@@ -601,7 +601,7 @@ The middle row is $$x + 2{,}400 - 0.4\,(x - 30{,}000)$$. All three pieces rise, 
 
 </details>
 
-**10.** A monitoring system sorts events into buckets of five minutes. An event at the time t, in seconds, goes into the bucket that starts at $$300 \left\lfloor \frac{t}{300} \right\rfloor$$. Times before the reference moment are negative.
+**10.** A monitoring system sorts events into buckets of five minutes. An event at the time t, in seconds, goes into the bucket that starts at $$300 \left\lfloor \frac{t}{300} \right\rfloor$$. The reference moment is noon, on each day anew, so the times of the morning are negative.
 
 (a) Find the bucket for $$t = 1{,}000$$, 299, 300, −100, −300 and −301. (b) A programmer writes the rule as "divide by 300, convert to an integer, multiply by 300". In the chart, the bucket that starts at 0 holds about twice as many events as its neighbours, day after day. Find the mistake. (c) Which times, in whole seconds, end up in the bucket 0 under the programmer's rule, and how many are they?
 
@@ -660,7 +660,7 @@ A whole number can be moved out of a floor, by (b). A sum cannot be split, by (c
 
 (a) $$\left\lfloor \frac{1{,}000}{7} \right\rfloor = \lfloor 142.86 \rfloor = 142$$.
 
-(b) Multiples of 11: $$\lfloor 90.9 \rfloor = 90$$. Adding 142 and 90 counts the numbers that are multiples of both twice. Those are the multiples of 77: $$\lfloor 12.99 \rfloor = 12$$. So $$142 + 90 - 12 = 220$$.
+(b) Multiples of 11: $$\lfloor 90.9 \rfloor = 90$$. Adding 142 and 90 counts the numbers that are multiples of both twice. Those are the multiples of 77, because 7 and 11 have no factor in common: $$\lfloor 12.99 \rfloor = 12$$. (Do not make a habit of multiplying: a number is a multiple of both 4 and 6 when it is a multiple of 12, not only of 24.) So $$142 + 90 - 12 = 220$$.
 
 (c) $$\lfloor 57.9 \rfloor - \lceil 13.2 \rceil + 1 = 57 - 14 + 1 = 44$$.
 
@@ -713,7 +713,7 @@ The sentence is a function in pieces. Read it as $$f(n) = \left\lfloor \frac{n -
 
 The floor makes stairs. Three machines survive no fault at all. The fourth machine buys the first fault, and the fifth and sixth buy nothing. A reader who wants to survive f faults reads the stairs backwards, at the left end of each step: $$n = 3f + 1$$. That is the form in which the paper states it later on.
 
-Where does the floor come from? The paper gives the reason in a few sentences of its third section, and they can be followed with $$n = 4$$ and $$f = 1$$. A replica cannot wait for all four answers, since the faulty one may never answer. So it must be able to go on after three. But the missing answer may come from an honest machine that is only slow, and then one of the three answers in hand is from the faulty one. The honest answers in hand must still be in the majority:
+Where does the floor come from? The paper gives the reason in a few sentences of its third section, and they can be followed with $$n = 4$$ and $$f = 1$$. A replica cannot wait for all four answers, since the faulty one may never answer. So it must be able to go on after three. But the missing answer may come from an honest machine that is only slow, and then one of the three answers in hand is from the faulty one. In general a replica goes on after $$n - f$$ answers. Up to f of these may be false, so the honest ones among them are only sure to number $$n - 2f$$. They must still be in the majority:
 
 > Even so, there must still be enough responses that those from non-faulty replicas outnumber those from faulty ones, i.e., n−2f > f. Therefore n > 3f.
 

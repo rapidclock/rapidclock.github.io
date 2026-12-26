@@ -39,9 +39,9 @@ This helps whenever "not B" gives you more to compute with than A does.
 
 > **Theorem.** Let n be an integer. If $$n^2$$ is even, then n is even.
 
-Try it directly. Assume $$n^2 = 2k$$. Then $$n = \sqrt{2k}$$, and there the algebra stops: nothing says that this root is twice an integer. Now turn it round.
+Try it directly. Assume $$n^2 = 2k$$. Then $$n = \sqrt{2k}$$ or $$n = -\sqrt{2k}$$, and there the algebra stops: nothing says that this root is twice an integer. Now turn it round.
 
-> *Contrapositive.* If n is not even, then $$n^2$$ is not even. In other words: if n is odd, then $$n^2$$ is odd.
+> *Contrapositive.* If n is not even, then $$n^2$$ is not even. In other words: if n is odd, then $$n^2$$ is odd. (For integers, "not even" and "odd" say the same. That is the division with remainder of [lesson 2.6](/math/reading-and-reasoning/direct-proof-and-counterexample/), with $$d = 2$$.)
 >
 > **Proof.** Let n be odd, $$n = 2k + 1$$ for an integer k. Then $$n^2 = 4k^2 + 4k + 1 = 2\,(2k^2 + 2k) + 1$$, which is odd. This proves the contrapositive, and so the theorem. ∎
 
@@ -114,9 +114,9 @@ One fact about fractions is needed. Every fraction can be written **in lowest te
 >
 > That contradicts "in lowest terms". So $$\sqrt{2}$$ is not rational. ∎
 
-Go back to the table at the top. The last two columns can never agree, for any fraction whatever. The misses by 1 are not near successes on the way to a hit. They are the best that is possible. The workshop will always have to round.
+Go back to the table at the top. The last two columns can never agree, for any fraction whatever. The misses by 1 are not near successes on the way to a hit. They are the best that is possible: $$p^2$$ and $$2q^2$$ are whole numbers, and two whole numbers that are not equal differ by at least 1. The workshop will always have to round.
 
-Notice where the contradiction landed: on "lowest terms", an assumption that looked like a matter of tidiness. Without it, line 5 would be no contradiction at all. In a proof by contradiction, every assumption that you write down in the first lines is there because something will collide with it.
+Notice where the contradiction landed: on "lowest terms", an assumption that looked like a matter of tidiness. Without it, line 5 would be no contradiction at all. In a proof by contradiction, look at every assumption in the first lines and ask what it is for. Each is used somewhere, and often one of them is what the end collides with.
 
 ### Step 5: The primes never end
 
@@ -304,7 +304,7 @@ The same line, found both ways.
 
 - **The supposition is not the exact negation.** The negation of "at least one is more than 10" is "all are at most 10". The negation of "for all" is "there is one for which not". *How to notice:* write the claim with its quantifiers before you negate it.
 - **The inverse proved in place of the contrapositive.** "If not A, then not B" is not the same as "if A, then B". *How to notice:* the contrapositive starts from *not B*.
-- **A slip that looks like a contradiction.** Any error leads somewhere impossible. *How to notice:* put numbers into the lines, as in Example 3, or run the proof on a case where the claim is false.
+- **A slip that looks like a contradiction.** An error can lead somewhere impossible just as well. *How to notice:* put numbers into the lines, as in Example 3, or run the proof on a case where the claim is false.
 - **"N is prime" in Euclid's proof.** N has a prime divisor outside the list. N itself may be composite, as 30,031 is.
 - **A contradiction with nothing.** The last line must say what collides with what: "p and q are both even, but the fraction was in lowest terms".
 - **A proof template applied without its lemma.** Each "so" is a statement that must be true for the numbers in front of you.
@@ -359,7 +359,7 @@ and $$3k + 2$$ is an integer. So $$3n + 2$$ is odd. ∎
 
 **Check.** $$n = 5$$: $$3 \times 5 + 2 = 17$$, odd, and the proof says $$2\,(3 \times 2 + 2) + 1 = 17$$ with $$k = 2$$.
 
-**Answer:** the proof above. A direct proof would have to get n out of $$3n + 2 = 2k$$, which means dividing by 3.
+**Answer:** the proof above. The obvious direct start, solving $$3n + 2 = 2k$$ for n, asks for a division by 3 and gets stuck. (A direct proof exists, but it needs an idea: $$n = (3n + 2) - 2\,(n + 1)$$ is a difference of two even numbers.) The contrapositive needs no idea.
 
 </details>
 
@@ -483,7 +483,7 @@ Both cases are impossible. Contradiction. ∎
 
 </details>
 
-**9.** An office wants to connect its 9 computers with cables so that every computer is connected directly to exactly 3 others. Each cable joins two computers. (a) Prove that this is impossible. (b) Does your proof show that it is possible with 10 computers? Find a layout or explain why not.
+**9.** An office wants to connect its 9 computers with cables so that every computer is connected directly to exactly 3 others. Each cable joins two computers, and no two computers are joined by more than one cable. (a) Prove that this is impossible. (b) Does your proof show that it is possible with 10 computers? Find a layout or explain why not. *Hint for (a):* every cable has two ends. Count the ends.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -644,7 +644,7 @@ $$
 \end{aligned}
 $$
 
-So if $$p^2 - 2q^2$$ is 1 or −1, the next pair gives −1 or 1. The misses alternate in sign and never grow. That is why the fractions come closer and closer to $$\sqrt{2}$$, from above and from below in turn, and by Step 4 none of them ever arrives.
+So if $$p^2 - 2q^2$$ is 1 or −1, the next pair gives −1 or 1. The misses alternate in sign and never grow, while q does. Divide by $$q^2$$: the square of the fraction differs from 2 by only $$\frac{1}{q^2}$$. That is why the fractions come closer and closer to $$\sqrt{2}$$, from above and from below in turn, and by Step 4 none of them ever arrives.
 
 ```python
 if __name__ == "__main__":

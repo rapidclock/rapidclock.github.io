@@ -12,19 +12,19 @@ next:
 
 ## The problem
 
-A help desk has one technician. A call takes six minutes on average, so the technician can handle 10 calls an hour. The calls do not come evenly. They come at random moments, and some take two minutes and some take twenty. So even on a day with fewer than 10 calls an hour, a caller sometimes finds the line busy and has to wait.
+A help desk answers calls day and night, with one technician on duty at any time. A call takes six minutes on average, so the technician can handle 10 calls an hour. The calls do not come evenly. They come at random moments, and some take two minutes and some take twenty. So even on a day with fewer than 10 calls an hour, a caller sometimes finds the line busy and has to wait.
 
-Queueing theory, the mathematics of waiting lines, has a formula for the simplest case of this kind. If on average λ calls come in per hour, then the average time that a caller spends, waiting and being helped together, is
+Queueing theory, the mathematics of waiting lines, has a formula for the simplest case of this kind. If on average λ calls come in per hour, week after week, then the average time that a caller spends in the long run, waiting and being helped together, is
 
 $$W(\lambda) = \frac{60}{10 - \lambda} \ \text{minutes}$$
 
-The letter λ is the Greek l, read "lambda". Take the formula on trust here.
+The letter λ is the Greek l, read "lambda". Take the formula on trust here. It holds for the long run at a steady rate, not for one day: a day that begins with an empty line is over before a long line has had the time to build up.
 
-The manager looks at two days. On a quiet day 5 calls an hour came in, and a caller spent 12 minutes on average. On a busier day 8 calls an hour came in, and it was 30 minutes. "Three more calls an hour cost 18 minutes, so each extra call an hour costs 6 minutes," the manager says. "Next month we expect 9.5 calls an hour. That is one and a half more than on the busy day, so 39 minutes. And we still have some room, because 9.5 is less than 10."
+The manager looks at two months. In a quiet month 5 calls an hour came in, and a caller spent 12 minutes on average. In a busier month 8 calls an hour came in, and it was 30 minutes. "Three more calls an hour cost 18 minutes, so each extra call an hour costs 6 minutes," the manager says. "Next month we expect 9.5 calls an hour. That is one and a half more than in the busy month, so 39 minutes. And we still have some room, because 9.5 is less than 10."
 
-The formula says $$W(9.5) = \frac{60}{0.5} = 120$$ minutes. That is two hours, three times the manager's figure. One bad day with 9.9 calls an hour would give $$\frac{60}{0.1} = 600$$ minutes, which is ten hours.
+The formula says $$W(9.5) = \frac{60}{0.5} = 120$$ minutes. That is two hours, three times the manager's figure. At 9.9 calls an hour, kept up for long enough, it would be $$\frac{60}{0.1} = 600$$ minutes, which is ten hours.
 
-{% include figure.html name="ratio-desk" caption="The time a caller spends against the calls per hour. The straight line through the manager's two days is a fair summary between them. It misses everything that happens near 10." %}
+{% include figure.html name="ratio-desk" caption="The time a caller spends against the calls per hour. The straight line through the manager's two months is a fair summary between them. It misses everything that happens near 10." %}
 
 The manager's line failed because this function does something that no line and no polynomial can do. It grows beyond every bound while its input comes close to an ordinary number, the one at which the formula would divide by zero.
 
@@ -95,7 +95,7 @@ The help desk has its vertical asymptote at $$\lambda = 10$$. The zero of the bo
 
 A fraction is zero exactly when its top is zero and its bottom is not. So **the zeros of a rational function are the zeros of its top,** as long as the bottom is not zero at the same place.
 
-The sign of a fraction can change only where the top or the bottom changes its sign. So the sign chart of lesson 3.6 needs one addition: **mark the zeros and the vertical asymptotes** on the number line. Between two neighbouring marks the sign is fixed, and one test value finds it.
+The sign of a fraction can change only where the top or the bottom changes its sign. So the sign chart of lesson 3.6 needs one addition: **mark the zeros of the top and the zeros of the bottom** on the number line. Between two neighbouring marks the sign is fixed, and one test value finds it.
 
 For $$f(x) = \dfrac{x + 1}{x - 2}$$ the marks are the zero at −1 and the asymptote at 2.
 
@@ -104,7 +104,7 @@ For $$f(x) = \dfrac{x + 1}{x - 2}$$ the marks are the zero at −1 and the asymp
 | Test value | $$f(-2) = \frac{-1}{-4} = \frac{1}{4}$$ | $$f(0) = -\frac{1}{2}$$ | $$f(3) = 4$$ |
 | Sign | + | − | + |
 
-The chart also solves an inequality. $$\dfrac{x + 1}{x - 2} > 0$$ holds exactly for $$x < -1$$ or $$x > 2$$.
+The chart also solves an inequality. $$\dfrac{x + 1}{x - 2} > 0$$ holds exactly for $$x < -1$$ or $$x > 2$$. With $$\ge$$ in place of $$>$$ the zero −1 belongs to the solution as well. The 2 never does, because the function has no value there.
 
 <div class="callout callout-warn" markdown="1">
 **Do not multiply an inequality by the bottom.** It is tempting to turn $$\frac{x + 1}{x - 2} > 0$$ into $$x + 1 > 0$$. But [lesson 1.5](/math/algebra-refresher/inequalities-and-absolute-value/) showed that multiplying by a negative number turns an inequality round, and you do not know the sign of $$x - 2$$. The short cut would give $$x > -1$$, which is wrong on the whole piece from −1 to 2. Use the chart.
@@ -169,7 +169,7 @@ In the language of lesson 3.3 this is the graph of $$\frac{1}{x}$$, stretched by
 
 The second form shows one thing more: how far the function is from its horizontal asymptote. It is $$\frac{7}{x - 3}$$ away from 2, exactly. At $$x = 10$$ that is 1, at $$x = 73$$ it is 0.1, and at $$x = 703$$ it is 0.01. For $$x > 3$$ the distance is positive, so the right branch lies above the asymptote, and the left branch lies below it.
 
-Every function of the form "line over line" can be rewritten like this (problem 12), so all of them have the same shape:
+Every function of the form "line over line" can be rewritten like this (problem 12). Unless the top is only a multiple of the bottom, as in $$\frac{2x + 4}{x + 2}$$, the result always has the same shape:
 
 $$y = \frac{a}{x - h} + k$$
 
@@ -208,9 +208,9 @@ Everything is in place to sketch a rational function from its formula.
 
 1. **Factor** the top and the bottom. Cancel common factors and note each **hole**.
 2. **Vertical asymptotes:** the zeros of what is left of the bottom, each with its multiplicity.
-3. **Zeros:** the zeros of what is left of the top. Add the **value at 0** if 0 is in the domain.
+3. **Zeros:** the zeros of what is left of the top, except where move 1 found a hole. Add the **value at 0** if 0 is in the domain.
 4. **Far out:** compare the degrees.
-5. **Signs:** the zeros and the vertical asymptotes cut the number line into pieces. One test value per piece.
+5. **Signs:** the zeros, the vertical asymptotes and the holes cut the number line into pieces. One test value per piece. (At a hole the sign can change only if the hole lies on the x-axis, as in problem 1(e).)
 6. **Join up.** Each branch has to agree with the signs, run along its vertical asymptotes on the correct side, and settle into the far behaviour at the two ends.
 
 One extra question is often worth a line: does the graph cross its horizontal asymptote $$y = k$$? Solve $$f(x) = k$$ and see.
@@ -384,14 +384,14 @@ They close in on 19.6 from both sides. That number is what "the speed at second 
 
 </details>
 
-This example is the door to calculus. "The value that the nearby values settle on" is called a limit, and Stage 8 is about it. The speed at an instant, found as the limit of average speeds, is called a derivative, and Stage 9 is about that. Every derivative begins as a rational function with a hole in it.
+This example is the door to calculus. "The value that the nearby values settle on" is called a limit, and Stage 8 is about it. The speed at an instant, found as the limit of average speeds, is called a derivative, and Stage 9 is about that. Every derivative begins as a fraction that reads $$\frac{0}{0}$$ at the one place you care about. When the fraction is a rational function, factoring and cancelling fills the hole, as it did here. For other functions Stage 8 has other tools.
 
 ## What people get wrong
 
 - **Calling every zero of the bottom a vertical asymptote.** If the top is zero there too, it may be a hole. *How to notice:* put the number into the top before you say anything.
 - **Cancelling and forgetting the hole.** $$\frac{x^2 - 4}{x - 2}$$ is not the function $$x + 2$$. *How to notice:* compare the domains. The cancelled formula accepts a number that the original refuses.
 - **Cancelling terms instead of factors.** $$\frac{x + 3}{x + 5}$$ is not $$\frac{3}{5}$$. Only a factor of the whole top and of the whole bottom may be cancelled. *How to notice:* put in a number. At $$x = 1$$ the fraction is $$\frac{4}{6}$$.
-- **Reading zeros off the bottom or asymptotes off the top.** *How to notice:* say the sentence "a fraction is zero when its top is zero" once before you start.
+- **Reading zeros off the bottom or asymptotes off the top.** *How to notice:* put the number you found back into the formula. At a zero the value has to come out as 0. At an asymptote you have to find yourself dividing by 0.
 - **Believing that a graph can never cross an asymptote.** That is true of a vertical one and false of a horizontal one. *How to notice:* solve $$f(x) = k$$. Example 1 found a crossing.
 - **"Putting in infinity".** $$\frac{\infty}{\infty}$$ is not a number, and it is not 1. *How to notice:* you wrote the sign ∞ inside a calculation. Keep the leading terms, or divide the top and the bottom by a power of x.
 - **Saying that a saturation curve reaches its ceiling.** *How to notice:* ask how much input 99% needs. It is 99 times the input for 50%.
@@ -471,7 +471,7 @@ Make the bottom appear in the top, then split.
 
 </details>
 
-**4.** Sketch the graph of $$f(x) = \dfrac{2x}{x^2 - 1}$$ with the six moves. Does the graph cross its horizontal asymptote?
+**4.** Sketch the graph of $$f(x) = \dfrac{2x}{x^2 - 1}$$ with the six moves. Does the graph cross its horizontal asymptote? For which x is $$f(x) \le 0$$?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
@@ -495,11 +495,13 @@ Make the bottom appear in the top, then split.
 
 *The crossing.* $$f(x) = 0$$ at $$x = 0$$. The graph crosses its horizontal asymptote at the origin.
 
+*The inequality.* The chart shows a minus for $$x < -1$$ and for $$0 < x < 1$$. The sign ≤ also lets in the places where f is 0, so the zero 0 joins them. The marks −1 and 1 stay out, because f has no value there. So $$f(x) \le 0$$ for $$x < -1$$ or $$0 \le x < 1$$. Multiplying by the bottom would have given $$2x \le 0$$, which is wrong on two of the four pieces.
+
 {% include figure.html name="ratio-sketch-4" caption="The sketch for problem 4." %}
 
 **Check.** The test values come in pairs: $$f(-x) = \frac{-2x}{x^2 - 1} = -f(x)$$. The function is odd, as lesson 3.6 called it, so the graph must look the same after half a turn about the origin. The sketch does.
 
-**Answer:** three branches, with the vertical asymptotes $$x = -1$$ and $$x = 1$$, the horizontal asymptote $$y = 0$$, and one zero at 0. The graph crosses its horizontal asymptote at the origin.
+**Answer:** three branches, with the vertical asymptotes $$x = -1$$ and $$x = 1$$, the horizontal asymptote $$y = 0$$, and one zero at 0. The graph crosses its horizontal asymptote at the origin. $$f(x) \le 0$$ holds for $$x < -1$$ or $$0 \le x < 1$$.
 
 </details>
 
@@ -756,7 +758,7 @@ The first factor, $$\frac{1}{\mu}$$, is the time that one call takes by itself, 
 
 Jacques Monod, "The Growth of Bacterial Cultures", *Annual Review of Microbiology*, 1949. The equation is given here in the notation that textbooks use today, where it is called the Monod equation. The paper asks how fast bacteria multiply when their food is scarce, and this formula is its answer.
 
-Read it with Step 7. S is the concentration of the food, for example of a sugar. μ is the growth rate of the culture: the share by which the mass of the bacteria grows per hour. The formula is a saturation curve with the ceiling $$a = \mu_{\max}$$ and the half-way point $$b = K_s$$. So without one calculation you know four things: the growth rate is 0 without food, it can never pass $$\mu_{\max}$$ however much food there is, it is at half of $$\mu_{\max}$$ when $$S = K_s$$, and for scarce food it is proportional to S with the factor $$\frac{\mu_{\max}}{K_s}$$.
+Read it with Step 7. S is the concentration of the food, for example of a sugar. μ is the growth rate of the culture at an instant, as Example 3 found a speed at an instant: the mass that is being added per hour, divided by the mass that is there now. (Over a whole hour the culture gains more than this share, because the new cells grow as well. Stage 4 comes back to that.) The formula is a saturation curve with the ceiling $$a = \mu_{\max}$$ and the half-way point $$b = K_s$$. So without one calculation you know four things: the growth rate is 0 without food, it can never pass $$\mu_{\max}$$ however much food there is, it is at half of $$\mu_{\max}$$ when $$S = K_s$$, and for scarce food it is proportional to S with the factor $$\frac{\mu_{\max}}{K_s}$$.
 
 Rebuild a curve by hand. The numbers here are an illustration of a realistic size for a gut bacterium that is fed with a sugar. They are not copied from the paper's tables. Take $$\mu_{\max} = 1.2$$ per hour and $$K_s = 4$$ milligrams per litre.
 
