@@ -43,6 +43,7 @@ LABS = {
     "llm/story_student.py": "_docs/ai/distillation/generative-student.md",
     "llm/refresh.py": "_docs/ai/distillation/refreshing-prefixes.md",
     "digits.py": "_docs/ai/distillation/handwritten-digits.md",
+    "llm/device_grid.py": "_docs/ai/distillation/device-budget.md",
     "handwriting/extra_view.py": "_docs/ai/distillation/privileged-inputs.md",
     "llm/spoken.py": "_docs/ai/distillation/spoken-digits.md",
     "llm/fusion.py": "_docs/ai/distillation/voice-and-ink.md",

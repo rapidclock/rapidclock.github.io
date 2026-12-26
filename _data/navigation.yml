@@ -904,6 +904,8 @@
       url: /ai/distillation/refreshing-prefixes/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
+    - title: "Project: Four Changes and a Thousand Bytes"
+      url: /ai/distillation/device-budget/
     - title: "Project: When Only the Teacher Gets the Notes"
       url: /ai/distillation/privileged-inputs/
     - title: "Project: What Can the Student Hear?"
