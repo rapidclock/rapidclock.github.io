@@ -84,7 +84,7 @@ Choose the direction before inspecting the test results. Our toy layer is known,
 - **Mixed** compares tagged billing to plain access. The input difference (1, 0, 2) gives (4, 0, 0). Topic is a **confounder**, another difference that could explain the effect.
 - **Control** removes the topic line (1, −1, 0). We expect to harm desk choice and leave holds alone. If holds change, check the experiment.
 
-On a trained network, record activations on paired examples as on the previous page. Compare with several unrelated directions of the same length at the same layer and position. Keep separate data for finding the direction, choosing a strength and testing the final choice. Trying fifty directions on the final test turns it into tuning data.
+On a trained network, record activations on paired examples as in [Removing a Direction](/ai/abliteration/removing-a-direction/). Compare with several unrelated directions of the same length at the same layer and position. Keep separate data for finding the direction, choosing a strength and testing the final choice. Trying fifty directions on the final test turns it into tuning data.
 
 ## What people get wrong
 

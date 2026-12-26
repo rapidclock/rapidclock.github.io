@@ -80,7 +80,25 @@ On the middle row the stronger instrument reads the tag perfectly. This single c
 
 ## Make the easy controls fail
 
-Replace the product feature in the second reader with `h[:, 1] * h[:, 1]`. On the middle row it adds only a constant. Expect the stronger score to return to about 0.507. Next swap the input order for just the evaluation set. A good test should now flag a broken feature contract before treating a lower score as evidence of removal.
+Replace the product feature in the second reader with `h[:, 1] * h[:, 1]`. On the middle row it adds only a constant. Expect the stronger score to return to about 0.507.
+
+Restore the original product. Imagine the service has started sending the final two fields in the opposite order. Immediately after `x, y = a * keep, b * keep`, insert these lines at the same indentation as that assignment. Leave training rows alone.
+
+```python
+if keep == [0, 1, 1]:
+    y = y[:, [0, 2, 1]]
+```
+
+Predict which score will expose the mistake. Run the script before opening the answer.
+
+<details class="check" markdown="1">
+<summary>Why can a perfect score survive a broken input?</summary>
+
+The interaction still scores 1.000. Multiplying the two signs in either order gives the same tag. But the desk now reads the product as the topic. It gets the topic wrong on every negative tag, exactly half the evaluation rows in this run.
+
+Add `assert np.array_equal(y[:, 1], topic)` just before the call that computes `linear`. It should stop the faulty run and pass after you remove the swap. This check works because the fixture supplies an independent topic label. In a service, keep a few known inputs with expected fields and run them through the real input pipeline.
+
+</details>
 
 ## Hand over an honest claim
 

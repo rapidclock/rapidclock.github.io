@@ -114,11 +114,13 @@ Archive the exact source revision, command, package lock, device and backend set
 
 ## Independent assessment with a second engineer
 
-Allow four to six hours. Exchange a new benign behaviour with a partner. The partner chooses a different small open checkpoint or a freshly trained [capstone network](/ai/capstone/the-model/) and supplies ten surprising examples, never the intended mechanism. Working alone, use a new checkpoint and investigate why changing the order of two adjectives alters the chosen noun. First check that the effect actually exists. A well-supported negative result is acceptable.
+Allow four to six hours. Ask a partner to choose a different small open checkpoint or a freshly trained [capstone network](/ai/capstone/the-model/). They should supply ten surprising examples of one behaviour and keep their explanation private. Investigate that same model independently.
+
+Working solo? Try swapping the order of two adjectives before a missing noun. Compare “a small red …” with “a red small …”. For a masked model use a blank. For a decoder stop immediately after the second adjective. Choose two candidate nouns that each occupy one token in both contexts. Record their score gap in each order. A shift in the gap can occur without a change of winner. Decide in advance which effect you are testing. Check the token boundaries and consider how natural each phrase sounds. A well-supported negative result is acceptable.
 
 Before opening any activation, write two competing explanations and one result each would struggle to explain. Reserve new noun families. Adapt only the measurement part of the harness to the new tokenizer and architecture. Include the unchanged model, a self-swap, a matched random change and a check that removing the intervention restores predictions. Test the proposed mechanism on the reserved examples once.
 
-Your partner should be able to reproduce the decision from the files, change one threshold without retraining, identify the strongest counterexample and find one result that would reverse your conclusion. If any step requires guessing a split, layer, token position or test choice, revise the handover. A change in a score alone is insufficient evidence that you found the mechanism.
+Your partner, or a future reader of your report, should be able to reproduce the decision from the files, change one threshold without retraining, identify the strongest counterexample and find one result that would reverse your conclusion. If any step requires guessing a split, layer, token position or test choice, revise the handover. A change in a score alone is insufficient evidence that you found the mechanism.
 
 Keep the resulting report. [Distillation](/ai/distillation/soft-targets/) raises a related question. Which parts of a model's behaviour should a smaller system inherit?
 

@@ -135,6 +135,8 @@ Append the main block from “In code”. Run `python background.py`. Each clien
 | 0.2 | 1 | 0 | 2.6 | 0 |
 | 0.2 | 0.2 | 0 | 1 | 0 |
 
+You should see six lines in the terminal. For the first client the fitted slope is already 1, so the table shows those two identical results once.
+
 **Break it on purpose.** Replace the second column of the development table with a constant. The explicit exception prevents a division by zero. Replacing the denominator with a tiny constant would still leave you without evidence for a slope.
 
 ### Take it further

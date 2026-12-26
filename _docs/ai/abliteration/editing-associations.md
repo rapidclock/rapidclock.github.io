@@ -63,7 +63,23 @@ Predict what happens when you apply this function first to A, then to B. The ori
 
 Stack keys as columns. Stack the desired outputs in matching order. The joint method prices two things together, squared error on both new requests and damage to old traffic. This time it can leave a residual on either request.
 
-In this example the two new columns contribute a diagonal table with entries 2 and 2. Add the old cost and you get 11 and 3. This is why the joint update can move the second column more freely. The implementation solves a system of equations for the correction. It never needs to store a separate inverse.
+Work through just the billing row before writing the code. Call its weights `p` and `q`. The billing score on A is `p + q` and should be one. On B it is `p − q` and should be zero. The nine old inputs that read the first weight each contribute `p²` to damage. The last reads the second weight and contributes `q²`.
+
+```text
+total billing cost = (p + q − 1)² + (p − q)² + 9p² + q²
+                   = 11p² − 2p + 3q² − 2q + 1
+```
+
+The two cross terms cancel. Each new request adds one to the cost of changing either weight. That is where the diagonal entries 11 and 3 come from in `cost + keys @ keys.T`. The solver can move the cheaper second weight further.
+
+<details class="check" markdown="1">
+<summary>Predict the actual scores before running the solver</summary>
+
+The first two terms involving `p` form `11(p − 1/11)²` minus a constant. They are smallest at `p = 1/11`. The same step gives `q = 1/3`. For access, B needs one and A needs zero, so the second weight changes sign.
+
+Try the resulting rows on A. Billing scores about 0.424 and access scores −0.242. The distance from (1, 0) is about 0.625. On B the two scores trade places. Both requests pick the right desk if we take the larger score, yet both miss the requested values. Decide which of those tests the next layer depends on.
+
+</details>
 
 <details class="check" markdown="1">
 <summary>Implement the one-layer joint update and the audit</summary>
