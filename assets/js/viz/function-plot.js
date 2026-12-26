@@ -1,0 +1,404 @@
+// A graph with sliders, for the Mathematics track. One module serves many
+// pages: `family` picks which curve is drawn and which sliders move it.
+//   {% include viz.html type="function-plot" family="line" %}
+//   {% include viz.html type="function-plot" family="quadratic" a="1" b="-2" c="-3" %}
+// Both axes use the same scale, so that a slope of 1 looks like 45 degrees.
+// A new family is one more entry in FAMILIES: its sliders, and a function
+// that turns their values into curves, marked points, a caption and panels.
+import { Recorder } from "./engine.js";
+
+const W = 580;
+const H = 410;
+const BOX = { x: 40, y: 16, w: 500, h: 350 };
+const VIEW = { x: [-10, 10], y: [-7, 7] };
+
+const num = (v, d, lo, hi) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
+};
+
+/** 2.50 is shown as 2.5, -0 as 0, and a minus sign as a real minus. */
+export function show(v, digits = 2) {
+  if (!Number.isFinite(v)) return "undefined";
+  const r = Number(v.toFixed(digits));
+  return String(Object.is(r, -0) ? 0 : r).replace("-", "−");
+}
+
+/** "2x + 1", "−x − 3", "4": a line or any list of terms, written as people write it. */
+export function terms(parts) {
+  let out = "";
+  for (const [coef, sym] of parts) {
+    if (coef === 0) continue;
+    const size = Math.abs(coef);
+    const body = sym ? (size === 1 ? sym : `${show(size)}${sym}`) : show(size);
+    if (!out) out = coef < 0 ? `−${body}` : body;
+    else out += coef < 0 ? ` − ${body}` : ` + ${body}`;
+  }
+  return out || "0";
+}
+
+const sx = (v) => BOX.x + ((v - VIEW.x[0]) / (VIEW.x[1] - VIEW.x[0])) * BOX.w;
+const sy = (v) => BOX.y + BOX.h - ((v - VIEW.y[0]) / (VIEW.y[1] - VIEW.y[0])) * BOX.h;
+const inView = (x, y) => x >= VIEW.x[0] && x <= VIEW.x[1] && y >= VIEW.y[0] && y <= VIEW.y[1];
+
+function grid() {
+  const prims = [];
+  for (let v = VIEW.x[0]; v <= VIEW.x[1]; v++) {
+    if (v === 0) continue;
+    prims.push({ k: "path", id: `gx${v}`, points: [[sx(v), sy(VIEW.y[0])], [sx(v), sy(VIEW.y[1])]], state: "muted", width: 1, opacity: 0.22 });
+    if (v % 2 === 0) prims.push({ k: "text", id: `tx${v}`, x: sx(v), y: sy(0) + 13, text: show(v), size: 11, variant: "muted" });
+  }
+  for (let v = VIEW.y[0]; v <= VIEW.y[1]; v++) {
+    if (v === 0) continue;
+    prims.push({ k: "path", id: `gy${v}`, points: [[sx(VIEW.x[0]), sy(v)], [sx(VIEW.x[1]), sy(v)]], state: "muted", width: 1, opacity: 0.22 });
+    if (v % 2 === 0) prims.push({ k: "text", id: `ty${v}`, x: sx(0) - 7, y: sy(v), text: show(v), size: 11, variant: "muted", anchor: "end" });
+  }
+  prims.push({ k: "edge", id: "xaxis", x1: sx(VIEW.x[0]), y1: sy(0), x2: sx(VIEW.x[1]) + 8, y2: sy(0), arrow: true, state: "muted" });
+  prims.push({ k: "edge", id: "yaxis", x1: sx(0), y1: sy(VIEW.y[0]), x2: sx(0), y2: sy(VIEW.y[1]) - 8, arrow: true, state: "muted" });
+  prims.push({ k: "text", id: "xname", x: sx(VIEW.x[1]) + 20, y: sy(0), text: "x", size: 14, variant: "mono" });
+  prims.push({ k: "text", id: "yname", x: sx(0), y: sy(VIEW.y[1]) - 2, text: "y", size: 14, variant: "mono" });
+  return prims;
+}
+
+/** The pieces of y = f(x) that lie inside the view, cut cleanly at its edges. */
+function curve(id, f, state, { width = 2.5, dashed = false, opacity = 1, from = VIEW.x[0], to = VIEW.x[1] } = {}) {
+  const [lo, hi] = VIEW.y;
+  const n = 400;
+  const pieces = [];
+  let piece = [];
+  let prev = null;
+  const edge = (a, b) => {
+    // The point between a (inside) and b (outside) that lies on the edge of the view.
+    const bound = b[1] > hi ? hi : lo;
+    const t = (bound - a[1]) / (b[1] - a[1]);
+    return [a[0] + t * (b[0] - a[0]), bound];
+  };
+  for (let i = 0; i <= n; i++) {
+    const x = from + ((to - from) * i) / n;
+    const y = f(x);
+    const here = Number.isFinite(y) ? [x, y] : null;
+    const inside = here && y >= lo && y <= hi;
+    const prevInside = prev && prev[1] >= lo && prev[1] <= hi;
+    // A jump across the whole view between two neighbours is a break in the curve, not a steep stretch.
+    const jump = here && prev && Math.abs(y - prev[1]) > (hi - lo) * 1.5;
+    if (inside) {
+      if (prev && !prevInside && !jump) piece.push(edge(here, prev));
+      piece.push(here);
+    } else {
+      if (here && prevInside && !jump) piece.push(edge(prev, here));
+      if (piece.length > 1) pieces.push(piece);
+      piece = [];
+    }
+    prev = here;
+  }
+  if (piece.length > 1) pieces.push(piece);
+  return pieces.map((pts, i) => ({ k: "path", id: `${id}-${i}`, points: pts.map(([x, y]) => [sx(x), sy(y)]), state, width, dashed, opacity }));
+}
+
+function mark(id, x, y, label, state, { dx = 10, dy = -12, anchor = "start" } = {}) {
+  if (!inView(x, y)) return [];
+  const flip = sx(x) > BOX.x + BOX.w - 110;
+  return [
+    { k: "dot", id: `${id}-d`, x: sx(x), y: sy(y), r: 5, state },
+    { k: "text", id: `${id}-t`, x: sx(x) + (flip ? -dx : dx), y: sy(y) + dy, text: label, size: 13, variant: "mono", state, anchor: flip ? "end" : anchor },
+  ];
+}
+
+const segment = (id, x1, y1, x2, y2, state, extra = {}) => ({ k: "path", id, points: [[sx(x1), sy(y1)], [sx(x2), sy(y2)]], state, width: 2, ...extra });
+const note = (id, row, text, state) => ({ k: "text", id, x: BOX.x + 8, y: BOX.y + 12 + row * 20, text, size: 14, variant: "mono", state, anchor: "start" });
+
+/* ------------------------------------------------------------------ */
+/* Families                                                            */
+/* ------------------------------------------------------------------ */
+
+const slider = (name, label, min, max, step, value) => ({ name, label, type: "range", min, max, step, value, live: true, format: (v) => show(v) });
+
+function line(p) {
+  const m = num(p.m, 1, -4, 4);
+  const b = num(p.b, 1, -6, 6);
+  const prims = [...curve("line", (x) => m * x + b, "path")];
+  // The slope triangle: one step to the right, m steps up.
+  if (inView(1, b) && inView(1, b + m)) {
+    prims.push(segment("run", 0, b, 1, b, "active"));
+    prims.push({ k: "text", id: "run-t", x: sx(0.5), y: sy(b) + (m >= 0 ? 13 : -11), text: "1", size: 12, variant: "mono", state: "active" });
+    if (m !== 0) {
+      prims.push(segment("rise", 1, b, 1, b + m, "compare"));
+      prims.push({ k: "text", id: "rise-t", x: sx(1) + 8, y: sy(b + m / 2), text: show(m), size: 12, variant: "mono", state: "compare", anchor: "start" });
+    }
+  }
+  prims.push(...mark("yint", 0, b, `(0, ${show(b)})`, "done", { dx: -10, anchor: "end" }));
+  let crossing = "";
+  if (m === 0) crossing = b === 0 ? "It lies on the x-axis." : "It is flat, so it never reaches the x-axis: no x makes y equal to 0.";
+  else {
+    const root = -b / m;
+    if (root !== 0) prims.push(...mark("xint", root, 0, `(${show(root)}, 0)`, "new", { dy: 16 }));
+    crossing = `It crosses the x-axis where ${terms([[m, "x"], [b, ""]])} = 0, at x = ${show(root)}.`;
+  }
+  prims.push(note("eq", 0, `y = ${terms([[m, "x"], [b, ""]])}`, "path"));
+  const slope = m === 0 ? "The slope is 0: y stays the same whatever x does." : `Each step of 1 to the right ${m > 0 ? "lifts" : "lowers"} the line by ${show(Math.abs(m))}. That number is the slope${m < 0 ? ", and it is negative because the line falls" : ""}.`;
+  return {
+    prims,
+    caption: `${slope} At x = 0 the line is at height ${show(b)}, the y-intercept. ${crossing}`,
+    panels: [{ label: "slope m", value: show(m) }, { label: "y-intercept b", value: show(b) }, { label: "x-intercept", value: m === 0 ? "none" : show(-b / m) }],
+  };
+}
+
+function twoLines(p) {
+  const m1 = num(p.m1, 1, -4, 4);
+  const b1 = num(p.b1, -1, -6, 6);
+  const m2 = num(p.m2, -0.5, -4, 4);
+  const b2 = num(p.b2, 2, -6, 6);
+  const prims = [...curve("first", (x) => m1 * x + b1, "path"), ...curve("second", (x) => m2 * x + b2, "new")];
+  prims.push(note("eq1", 0, `y = ${terms([[m1, "x"], [b1, ""]])}`, "path"));
+  prims.push(note("eq2", 1, `y = ${terms([[m2, "x"], [b2, ""]])}`, "new"));
+  let caption;
+  let answer;
+  if (m1 === m2 && b1 === b2) {
+    caption = "The two equations draw the same line. Every point on it makes both true, so there are infinitely many solutions.";
+    answer = "every point";
+  } else if (m1 === m2) {
+    caption = `Both lines have slope ${show(m1)}, so they keep the same distance for ever and never meet. No pair (x, y) makes both equations true: the system has no solution.`;
+    answer = "none";
+  } else {
+    const x = (b2 - b1) / (m1 - m2);
+    const y = m1 * x + b1;
+    prims.push(...mark("meet", x, y, `(${show(x)}, ${show(y)})`, "done"));
+    caption = `The lines cross at x = ${show(x)}, y = ${show(y)}. That is the one pair of numbers that makes both equations true at once.${inView(x, y) ? "" : " It lies outside the picture."} To find it without a picture, set the two right-hand sides equal: ${terms([[m1, "x"], [b1, ""]])} = ${terms([[m2, "x"], [b2, ""]])}.`;
+    answer = `(${show(x)}, ${show(y)})`;
+  }
+  return { prims, caption, panels: [{ label: "solution", value: answer }] };
+}
+
+function quadratic(p) {
+  const a = num(p.a, 1, -2, 2);
+  const b = num(p.b, -2, -6, 6);
+  const c = num(p.c, -3, -6, 6);
+  const f = (x) => a * x * x + b * x + c;
+  const prims = [...curve("quad", f, "path")];
+  prims.push(note("eq", 0, `y = ${terms([[a, "x²"], [b, "x"], [c, ""]])}`, "path"));
+  if (a === 0) {
+    return {
+      prims,
+      caption: "With a = 0 the x² term is gone, and what is left is a straight line. The bend of a parabola comes entirely from the x² term.",
+      panels: [{ label: "b² − 4ac", value: "a = 0" }],
+      };
+  }
+  const h = -b / (2 * a);
+  const k = f(h);
+  const disc = b * b - 4 * a * c;
+  if (inView(h, 0)) prims.push(segment("axis", h, VIEW.y[0], h, VIEW.y[1], "muted", { dashed: true, width: 1.5 }));
+  prims.push(...mark("vertex", h, k, `(${show(h)}, ${show(k)})`, "active", { dy: a > 0 ? 18 : -14 }));
+  let roots;
+  if (disc > 0) {
+    const r1 = (-b - Math.sqrt(disc)) / (2 * a);
+    const r2 = (-b + Math.sqrt(disc)) / (2 * a);
+    const [lo, hi] = r1 < r2 ? [r1, r2] : [r2, r1];
+    prims.push(...mark("r1", lo, 0, show(lo), "done", { dx: -10, dy: a > 0 ? -12 : 16, anchor: "end" }));
+    prims.push(...mark("r2", hi, 0, show(hi), "done", { dy: a > 0 ? -12 : 16 }));
+    roots = `b² − 4ac = ${show(disc)} is positive, so the curve crosses the x-axis twice, at x = ${show(lo)} and x = ${show(hi)}. They sit at equal distances left and right of the dashed line x = ${show(h)}.`;
+  } else if (disc === 0) {
+    prims.push(...mark("r1", h, 0, show(h), "done", { dy: a > 0 ? -12 : 16 }));
+    roots = `b² − 4ac = 0, so the curve only touches the x-axis, at x = ${show(h)}. The two crossing points have merged into one.`;
+  } else {
+    roots = `b² − 4ac = ${show(disc)} is negative, so the curve never reaches the x-axis: no real x makes y equal to 0. Its ${a > 0 ? "lowest" : "highest"} point is at height ${show(k)}.`;
+  }
+  return {
+    prims,
+    caption: `${a > 0 ? "a is positive, so the parabola opens upward" : "a is negative, so the parabola opens downward"}, and it turns at (${show(h)}, ${show(k)}). ${roots}`,
+    panels: [{ label: "turning point", value: `(${show(h)}, ${show(k)})` }, { label: "b² − 4ac", value: show(disc), state: disc < 0 ? "warn" : undefined }],
+  };
+}
+
+function vertexForm(p) {
+  const a = num(p.a, 1, -2, 2);
+  const h = num(p.h, 2, -6, 6);
+  const k = num(p.k, -3, -6, 6);
+  const prims = [...curve("base", (x) => x * x, "muted", { width: 1.5, dashed: true }), ...curve("moved", (x) => a * (x - h) ** 2 + k, "path")];
+  const inside = h === 0 ? "x" : h > 0 ? `(x − ${show(h)})` : `(x + ${show(-h)})`;
+  const front = a === 1 ? "" : a === -1 ? "−" : show(a);
+  prims.push(note("eq", 0, `y = ${front}${inside}²${k === 0 ? "" : k > 0 ? ` + ${show(k)}` : ` − ${show(-k)}`}`, "path"));
+  prims.push(note("eq0", 1, "y = x²", "muted"));
+  if (a !== 0) prims.push(...mark("vertex", h, k, `(${show(h)}, ${show(k)})`, "active", { dy: a > 0 ? 18 : -14 }));
+  const shift = h === 0 ? "No shift sideways." : `${inside} is zero at x = ${show(h)}, so the turning point moves ${show(Math.abs(h))} to the ${h > 0 ? "right" : "left"}. The sign looks backwards and is not: you need a bigger x to feed the square the same number.`;
+  const stretch = a === 0 ? "With a = 0 the curve is flattened into a horizontal line." : a === 1 ? "a = 1 keeps the shape." : `a = ${show(a)} ${Math.abs(a) > 1 ? "makes it narrower" : Math.abs(a) < 1 ? "makes it wider" : "keeps the width"}${a < 0 ? " and turns it upside down" : ""}.`;
+  return {
+    prims,
+    caption: `The dashed curve is y = x². ${shift} ${stretch} ${k === 0 ? "" : `Adding ${show(k)} ${k > 0 ? "lifts" : "lowers"} every point by ${show(Math.abs(k))}.`} The turning point is at (${show(h)}, ${show(k)}), read straight off the formula.`,
+    panels: [{ label: "turning point (h, k)", value: `(${show(h)}, ${show(k)})` }],
+  };
+}
+
+// A hump with a start, a peak and an end, so that every move can be followed by eye.
+const HUMP = { from: 0, peak: [2, 3], to: 5 };
+const hump = (x) => (x < HUMP.from || x > HUMP.to ? NaN : x <= 2 ? 1.5 * x : 5 - x);
+
+function transform(p) {
+  const a = num(p.a, 1, -2, 2);
+  const b = num(p.b, 1, -2, 2);
+  const h = num(p.h, 0, -6, 6);
+  const k = num(p.k, 0, -4, 4);
+  const prims = [...curve("base", hump, "muted", { width: 1.5, dashed: true, from: HUMP.from, to: HUMP.to })];
+  const inner = h === 0 ? "x" : h > 0 ? `x − ${show(h)}` : `x + ${show(-h)}`;
+  const inside = b === 1 ? inner : b === -1 ? (h === 0 ? "−x" : `−(${inner})`) : h === 0 ? `${show(b)}x` : `${show(b)}(${inner})`;
+  const front = a === 1 ? "" : a === -1 ? "−" : `${show(a)}·`;
+  const tail = k === 0 ? "" : k > 0 ? ` + ${show(k)}` : ` − ${show(-k)}`;
+  prims.push(note("eq", 0, `y = ${front}f(${inside})${tail}`, "path"));
+  prims.push(note("eq0", 1, "y = f(x)", "muted"));
+  if (b === 0) {
+    prims.push(...curve("moved", () => a * hump(0) + k, "path"));
+    return {
+      prims,
+      caption: `With b = 0 the function is asked the same question for every x: "what is f(0)?". The answer never changes, so the graph is the level line y = ${show(a * hump(0) + k)}. All of the shape is lost.`,
+      panels: [{ label: "peak", value: "none" }],
+    };
+  }
+  const ends = [HUMP.from / b + h, HUMP.to / b + h].sort((u, v) => u - v);
+  const g = (x) => a * hump(b * (x - h)) + k;
+  prims.push(...curve("moved", g, "path", { from: Math.max(ends[0], VIEW.x[0]), to: Math.min(ends[1], VIEW.x[1]) }));
+  const px = HUMP.peak[0] / b + h;
+  const py = a * HUMP.peak[1] + k;
+  prims.push(...mark("start", HUMP.from / b + h, k, "", "done"));
+  prims.push(...mark("end", HUMP.to / b + h, k, "", "done"));
+  prims.push(...mark("peak", px, py, `(${show(px)}, ${show(py)})`, "active", { dy: a >= 0 ? -12 : 18 }));
+  const width = Math.abs(b) === 1 ? "" : Math.abs(b) > 1 ? `b = ${show(b)} squeezes the graph to 1/${show(Math.abs(b))} of its width` : `b = ${show(b)} stretches the graph to ${show(1 / Math.abs(b))} times its width`;
+  const mirror = b < 0 ? (width ? " and mirrors it left to right" : "b = −1 mirrors the graph left to right") : "";
+  const slide = h === 0 ? "" : `h = ${show(h)} then moves it ${show(Math.abs(h))} to the ${h > 0 ? "right" : "left"}`;
+  const inWords = [width + mirror, slide].filter(Boolean).join(". ");
+  const tall = a === 1 ? "" : a === 0 ? "a = 0 flattens every height to 0" : `a = ${show(a)} multiplies every height by ${show(a)}${a < 0 ? ", which turns the graph upside down" : ""}`;
+  const lift = k === 0 ? "" : `k = ${show(k)} then ${k > 0 ? "lifts" : "lowers"} it by ${show(Math.abs(k))}`;
+  const outWords = [tall, lift].filter(Boolean).join(". ");
+  const lowHigh = [k, a * HUMP.peak[1] + k].sort((u, v) => u - v);
+  return {
+    prims,
+    caption: `The dashed curve is f, with its peak at (2, 3). ${inWords ? `Inside the brackets: ${inWords}. ` : ""}${outWords ? `Outside: ${outWords}. ` : ""}${inWords || outWords ? `The peak is now at (${show(px)}, ${show(py)}): its x is 2 ÷ ${show(b)} + ${show(h)}, its y is 3 × ${show(a)} + ${show(k)}.` : "Nothing has been changed yet. Move one slider at a time, and say where the peak will go before you look."}`,
+    panels: [
+      { label: "peak", value: `(${show(px)}, ${show(py)})` },
+      { label: "domain", value: `[${show(ends[0])}, ${show(ends[1])}]` },
+      { label: "range", value: `[${show(lowHigh[0])}, ${show(lowHigh[1])}]` },
+    ],
+  };
+}
+
+function polynomial(p) {
+  const a = num(p.a, 0.25, -1, 1);
+  const roots = [num(p.r1, -3, -6, 6), num(p.r2, 0, -6, 6), num(p.r3, 4, -6, 6)].sort((u, v) => u - v);
+  const f = (x) => a * (x - roots[0]) * (x - roots[1]) * (x - roots[2]);
+  const prims = [...curve("poly", f, "path")];
+  const factor = (r) => (r === 0 ? "x" : r > 0 ? `(x − ${show(r)})` : `(x + ${show(-r)})`);
+  const front = a === 1 ? "" : a === -1 ? "−" : `${show(a)}·`;
+  prims.push(note("eq", 0, `y = ${front}${roots.map(factor).join("")}`, "path"));
+  if (a === 0) {
+    return { prims, caption: "With a = 0 every output is 0, and the graph lies on the x-axis. The factors still say where the zeros would be. The number in front decides everything else.", panels: [{ label: "zeros", value: "every x" }] };
+  }
+  const distinct = [...new Set(roots)];
+  const parts = distinct.map((r, i) => {
+    const times = roots.filter((v) => v === r).length;
+    prims.push(...mark(`root${i}`, r, 0, show(r), times === 2 ? "active" : "done", { dx: 6, dy: 16 }));
+    if (times === 1) return `at x = ${show(r)} the graph crosses the axis`;
+    if (times === 2) return `at x = ${show(r)} two zeros have met: the graph touches the axis and turns back without changing sign`;
+    return `at x = ${show(r)} all three zeros have met: the graph flattens out, and then crosses`;
+  });
+  const far = a > 0 ? "Far to the right the graph climbs without end, and far to the left it falls without end" : "Far to the right the graph falls without end, and far to the left it climbs without end";
+  return {
+    prims,
+    caption: `Each factor is zero at one x, and there the product is zero: ${parts.join("; ")}. ${far}, because for large x the product behaves like ${show(a)}x³.`,
+    panels: [{ label: "zeros", value: distinct.map((r) => show(r)).join(", ") }, { label: "far right", value: a > 0 ? "up" : "down" }, { label: "far left", value: a > 0 ? "down" : "up" }],
+  };
+}
+
+function rational(p) {
+  const a = num(p.a, 2, -4, 4);
+  const h = num(p.h, 1, -6, 6);
+  const k = num(p.k, 1, -4, 4);
+  const f = (x) => (x === h ? NaN : a / (x - h) + k);
+  const prims = [
+    segment("vert", h, VIEW.y[0], h, VIEW.y[1], "compare", { dashed: true, width: 1.5 }),
+    segment("level", VIEW.x[0], k, VIEW.x[1], k, "new", { dashed: true, width: 1.5 }),
+    ...curve("left", f, "path", { to: h - 0.02 }),
+    ...curve("right", f, "path", { from: h + 0.02 }),
+  ];
+  const bottom = h === 0 ? "x" : h > 0 ? `x − ${show(h)}` : `x + ${show(-h)}`;
+  const tail = k === 0 ? "" : k > 0 ? ` + ${show(k)}` : ` − ${show(-k)}`;
+  prims.push(note("eq", 0, `y = ${show(a)}/(${bottom})${tail}`, "path"));
+  if (a === 0) {
+    return { prims, caption: `With a = 0 the fraction is 0 wherever it exists, and the graph is the level line y = ${show(k)}. At x = ${show(h)} the formula still divides by 0, so that one point is missing.`, panels: [{ label: "zero", value: k === 0 ? "every x but one" : "none" }] };
+  }
+  let zero = "none";
+  let zeroText = `The fraction ${show(a)}/(${bottom}) is never 0, so the curve never reaches the height ${show(k)}. Here that height is 0, and so there is no zero.`;
+  if (k !== 0) {
+    const z = h - a / k;
+    zero = show(z);
+    prims.push(...mark("zero", z, 0, show(z), "done", { dx: 6, dy: 16 }));
+    zeroText = `The fraction is never 0, so the curve never reaches the height ${show(k)}. It crosses the x-axis where ${show(a)}/(${bottom}) = ${show(-k)}, at x = ${show(z)}.`;
+  }
+  return {
+    prims,
+    caption: `At x = ${show(h)} the bottom is 0, and the formula gives nothing: the curve breaks, and near that x it shoots off the picture, up on one side and down on the other. Far away from it the fraction shrinks towards 0, and the curve settles towards the height ${show(k)}. ${zeroText}`,
+    panels: [{ label: "breaks at x =", value: show(h), state: "compare" }, { label: "settles towards y =", value: show(k), state: "new" }, { label: "zero", value: zero }],
+  };
+}
+
+const FAMILIES = {
+  line: {
+    title: "A straight line: y = mx + b",
+    fields: [slider("m", "slope m", -4, 4, 0.25, 1), slider("b", "y-intercept b", -6, 6, 0.5, 1)],
+    build: line,
+  },
+  "two-lines": {
+    title: "Two equations, two lines",
+    fields: [slider("m1", "first: slope", -4, 4, 0.25, 1), slider("b1", "first: intercept", -6, 6, 0.5, -1), slider("m2", "second: slope", -4, 4, 0.25, -0.5), slider("b2", "second: intercept", -6, 6, 0.5, 2)],
+    build: twoLines,
+  },
+  quadratic: {
+    title: "A parabola: y = ax² + bx + c",
+    fields: [slider("a", "a", -2, 2, 0.25, 1), slider("b", "b", -6, 6, 0.5, -2), slider("c", "c", -6, 6, 0.5, -3)],
+    build: quadratic,
+  },
+  vertex: {
+    title: "A parabola from its turning point: y = a(x − h)² + k",
+    fields: [slider("a", "a", -2, 2, 0.25, 1), slider("h", "h", -6, 6, 0.5, 2), slider("k", "k", -6, 6, 0.5, -3)],
+    build: vertexForm,
+  },  transform: {
+    title: "Moving a graph: y = a·f(b(x − h)) + k",
+    fields: [slider("a", "a: outside, times", -2, 2, 0.5, 1), slider("b", "b: inside, times", -2, 2, 0.5, 1), slider("h", "h: inside, minus", -6, 6, 0.5, 0), slider("k", "k: outside, plus", -4, 4, 0.5, 0)],
+    build: transform,
+  },
+  polynomial: {
+    title: "A polynomial from its zeros: y = a(x − r₁)(x − r₂)(x − r₃)",
+    fields: [slider("a", "a", -1, 1, 0.05, 0.25), slider("r1", "first zero", -6, 6, 0.5, -3), slider("r2", "second zero", -6, 6, 0.5, 0), slider("r3", "third zero", -6, 6, 0.5, 4)],
+    build: polynomial,
+  },
+  rational: {
+    title: "A fraction with x in the bottom: y = a/(x − h) + k",
+    fields: [slider("a", "a", -4, 4, 0.5, 2), slider("h", "h", -6, 6, 0.5, 1), slider("k", "k", -4, 4, 0.5, 1)],
+    build: rational,
+  },
+};
+
+const pick = (params) => FAMILIES[params.family] || FAMILIES.line;
+
+function frames(family, params) {
+  const built = family.build(params);
+  const rec = new Recorder(() => [...grid(), ...built.prims]);
+  rec.snap(built.caption, { panels: built.panels });
+  return { state: null, frames: rec.frames };
+}
+
+export default {
+  title: FAMILIES.line.title,
+  size: [W, H],
+  layout: "wide",
+  legend: false,
+  fields: FAMILIES.line.fields,
+  runLabel: "Draw",
+
+  // The page chooses the family: family="quadratic" in the include.
+  configure(params) {
+    const family = pick(params);
+    return { title: family.title, fields: family.fields, setup: (values) => frames(family, values) };
+  },
+
+  setup(params) {
+    return frames(FAMILIES.line, params);
+  },
+};

@@ -1,0 +1,18 @@
+# Learning map for the Mathematics track. Edges come from each page's
+# prereqs; see docs/authoring.md ("The learning map").
+id: math
+title: Mathematics
+root: /math/
+columns:
+  - { id: algebra-refresher, title: "1 Algebra Refresher" }
+  - { id: reading-and-reasoning, title: "2 Reading and Reasoning" }
+  - { id: functions, title: "3 Functions" }
+  - { id: exponentials-and-logarithms, title: "4 Exponentials and Logarithms" }
+  - { id: advanced-algebra, title: "5 Advanced Algebra" }
+  - { id: trigonometry, title: "6 Trigonometry" }
+  - { id: complex-numbers, title: "7 Complex Numbers" }
+routes:
+  - id: all
+    title: "Stage by stage"
+    blurb: "Every lesson in order, with the mixed practice and the paper lab at the end of each stage."
+    pages: all

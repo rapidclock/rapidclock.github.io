@@ -1,0 +1,837 @@
+# Glossary for the Mathematics track. Rendered by
+# _includes/glossary-list.html and shown in place by assets/js/glossary.js.
+# Entries with auto: false are everyday words, or words with several meanings:
+# they are only in the list.
+
+- term: "absolute value"
+  also: ["absolute values"]
+  home: /math/algebra-refresher/inequalities-and-absolute-value/
+  definition: "The size of a number without its sign, which is its distance from zero. |−3| = 3. For a complex number it is the length of the arrow from 0."
+- term: "adjacent"
+  also: ["adjacent side"]
+  auto: false
+  home: /math/trigonometry/right-triangles/
+  definition: "In a right triangle, the short side that touches the chosen angle."
+- term: "algebraic fraction"
+  also: ["algebraic fractions"]
+  home: /math/algebra-refresher/algebraic-fractions-and-roots/
+  definition: "A fraction with letters in it. The rules are those of ordinary fractions, and values that make the bottom zero are not allowed."
+- term: "amplitude"
+  also: ["amplitudes"]
+  home: /math/trigonometry/sine-waves/
+  definition: "How far a wave goes above its midline, and as far below it."
+- term: "angular frequency"
+  home: /math/trigonometry/sine-waves/
+  definition: "How many radians a wave gets through in one unit of time or length. It is 2π divided by the period."
+- term: "angular speed"
+  home: /math/trigonometry/angles-and-radians/
+  definition: "How fast something turns, as an angle per unit of time."
+- term: "arc"
+  also: ["arcs"]
+  auto: false
+  home: /math/trigonometry/angles-and-radians/
+  definition: "A piece of the edge of a circle."
+- term: "arccosine"
+  also: ["arccos"]
+  home: /math/trigonometry/inverse-trigonometric-functions/
+  definition: "The angle between 0° and 180° whose cosine is the given number."
+- term: "arcsine"
+  also: ["arcsin"]
+  home: /math/trigonometry/inverse-trigonometric-functions/
+  definition: "The angle between −90° and 90° whose sine is the given number."
+- term: "arctangent"
+  also: ["arctan"]
+  home: /math/trigonometry/inverse-trigonometric-functions/
+  definition: "The angle between −90° and 90° whose tangent is the given number."
+- term: "argument (of a complex number)"
+  also: ["argument"]
+  auto: false
+  home: /math/complex-numbers/the-complex-plane/
+  definition: "The angle of the arrow that belongs to a complex number, counted from the positive real axis. It is only fixed up to full turns."
+- term: "argument (of a function)"
+  also: ["argument"]
+  auto: false
+  home: /math/functions/what-a-function-is/
+  definition: "What goes into a function, the x in f(x)."
+- term: "arithmetic mean"
+  home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+  definition: "The ordinary average: the sum of the numbers, divided by how many there are."
+- term: "arithmetic sequence"
+  also: ["arithmetic sequences", "arithmetic"]
+  auto: false
+  home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+  definition: "A list of numbers that grows by adding the same amount at each step, like 5, 8, 11, 14."
+- term: "asymptote"
+  also: ["asymptotes"]
+  home: /math/functions/rational-functions/
+  definition: "A line that a graph comes as close to as you like, far out or next to a gap."
+- term: "average rate of change"
+  home: /math/functions/reading-a-graph/
+  definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
+- term: "base"
+  also: ["bases"]
+  auto: false
+  home: /math/algebra-refresher/powers-roots-scientific-notation/
+  definition: "The number that a power multiplies by itself: the 2 in 2⁵."
+- term: "base case"
+  home: /math/advanced-algebra/induction/
+  definition: "The first case of a proof by induction, checked by hand."
+- term: "beats"
+  auto: false
+  home: /math/trigonometry/adding-waves/
+  definition: "The slow swelling and fading that you hear when two tones of nearly the same frequency sound together."
+- term: "binomial"
+  auto: false
+  home: /math/advanced-algebra/binomial-theorem/
+  definition: "A sum of two terms, such as a + b."
+- term: "binomial coefficient"
+  also: ["binomial coefficients"]
+  home: /math/advanced-algebra/binomial-theorem/
+  definition: "The number of ways to choose k things out of n. It is also the number in front of a term when (a + b)ⁿ is multiplied out."
+- term: "catenary"
+  home: /math/complex-numbers/hyperbolic-functions/
+  definition: "The curve of a chain or a string that hangs from two points under its own weight. It is a hyperbolic cosine."
+- term: "ceiling"
+  auto: false
+  home: /math/functions/functions-in-pieces/
+  definition: "The next whole number at or above a number. The ceiling of 3.2 is 4."
+- term: "chord"
+  also: ["chords"]
+  auto: false
+  home: /math/trigonometry/angles-and-radians/
+  definition: "The straight line between two points of a circle."
+- term: "closed form"
+  also: ["closed forms"]
+  home: /math/advanced-algebra/recurrences/
+  definition: "A formula that gives the n-th number of a sequence directly, without the ones before it."
+- term: "codomain"
+  home: /math/functions/what-a-function-is/
+  definition: "The set that the outputs of a function are allowed to come from. Not all of it has to be reached."
+- term: "coefficient"
+  also: ["coefficients"]
+  home: /math/algebra-refresher/expressions/
+  definition: "The number in front of a letter: the 7 in 7x."
+- term: "combination"
+  also: ["combinations"]
+  auto: false
+  home: /math/advanced-algebra/counting/
+  definition: "A choice of some things out of many where the order does not matter."
+- term: "common denominator"
+  also: ["common denominators"]
+  home: /math/algebra-refresher/fractions-ratios-percentages/
+  definition: "One bottom number for several fractions, so that they can be added."
+- term: "common difference"
+  home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+  definition: "The amount that an arithmetic sequence adds at each step."
+- term: "common ratio"
+  home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+  definition: "The factor that a geometric sequence multiplies by at each step."
+- term: "complex amplitude"
+  also: ["complex amplitudes"]
+  home: /math/complex-numbers/rotating-arrows/
+  definition: "One complex number that holds both the size of a wave and its phase."
+- term: "complex number"
+  also: ["complex numbers"]
+  home: /math/complex-numbers/why-i-had-to-be-invented/
+  definition: "A number a + bi, where i is a number with the square −1."
+- term: "complex plane"
+  home: /math/complex-numbers/the-complex-plane/
+  definition: "The plane in which the complex number a + bi is the point a to the right and b up."
+- term: "composition"
+  also: ["compositions"]
+  auto: false
+  home: /math/functions/composing-functions/
+  definition: "Two functions in a row: the output of the first is the input of the second."
+- term: "concave"
+  home: /math/functions/reading-a-graph/
+  definition: "A graph that bends downwards, like the top of a hill. Its rates of change shrink."
+- term: "conformal"
+  home: /math/complex-numbers/functions-of-a-complex-number/
+  definition: "A map that keeps the angle at which two curves cross, though it may stretch and turn."
+- term: "congruent"
+  home: /math/functions/functions-in-pieces/
+  definition: "Two whole numbers are congruent modulo n when they leave the same remainder after division by n."
+- term: "conic section"
+  also: ["conic sections"]
+  home: /math/advanced-algebra/conic-sections/
+  definition: "An ellipse, a parabola or a hyperbola: the curves that a flat cut through a cone can give."
+- term: "conjugate"
+  also: ["conjugates"]
+  home: /math/complex-numbers/arithmetic-with-complex-numbers/
+  definition: "The mirror image of a complex number in the real axis. The conjugate of a + bi is a − bi."
+- term: "constant term"
+  home: /math/functions/polynomial-functions/
+  definition: "The part of a polynomial without the variable. It is the value at zero."
+- term: "continuous"
+  auto: false
+  home: /math/functions/functions-in-pieces/
+  definition: "Without a jump: a small enough change of the input changes the output as little as you like."
+- term: "contrapositive"
+  home: /math/reading-and-reasoning/statements/
+  definition: "“If not Q, then not P”. It says the same as “if P, then Q”."
+- term: "converge"
+  also: ["converges", "converged"]
+  home: /math/advanced-algebra/infinite-geometric-series/
+  definition: "To settle on one value: the partial sums of a series come as close to it as you like and stay there."
+- term: "converse"
+  home: /math/reading-and-reasoning/statements/
+  definition: "“If Q, then P”, the statement with its two parts swapped. It can be false when “if P, then Q” is true."
+- term: "convex"
+  home: /math/functions/reading-a-graph/
+  definition: "A graph that bends upwards, like the bottom of a valley. Its rates of change grow."
+- term: "coordinates"
+  also: ["coordinate"]
+  auto: false
+  home: /math/algebra-refresher/lines/
+  definition: "The two numbers that say where a point lies: how far across and how far up."
+- term: "cosecant"
+  also: ["csc"]
+  home: /math/trigonometry/tangent-and-reciprocal-functions/
+  definition: "One divided by the sine."
+- term: "cosine"
+  also: ["cosines"]
+  home: /math/trigonometry/right-triangles/
+  definition: "In a right triangle, the side next to the angle divided by the longest side. On the unit circle it is how far across the point lies."
+- term: "cotangent"
+  home: /math/trigonometry/tangent-and-reciprocal-functions/
+  definition: "The cosine divided by the sine."
+- term: "counterexample"
+  also: ["counterexamples"]
+  home: /math/reading-and-reasoning/quantifiers/
+  definition: "One case that meets the conditions of a claim and breaks its conclusion. One is enough to show that the claim is false."
+- term: "cover-up rule"
+  home: /math/advanced-algebra/partial-fractions/
+  definition: "A fast way to split a fraction: cover one factor of the bottom and put its zero into what is left."
+- term: "De Moivre's formula"
+  home: /math/complex-numbers/powers-and-roots/
+  definition: "To take the n-th power of a complex number, take the n-th power of its length and n times its angle."
+- term: "decade"
+  also: ["decades"]
+  auto: false
+  home: /math/exponentials-and-logarithms/log-scales/
+  definition: "A factor of ten. On a log scale every decade has the same width."
+- term: "decay constant"
+  home: /math/exponentials-and-logarithms/the-number-e/
+  definition: "The share that is lost per unit of time, at each instant."
+- term: "decibel"
+  also: ["decibels"]
+  home: /math/exponentials-and-logarithms/log-scales/
+  definition: "A unit for ratios on a log scale. Ten decibels are a factor of ten in power."
+- term: "degree (of a polynomial)"
+  also: ["degree"]
+  auto: false
+  home: /math/functions/polynomial-functions/
+  definition: "The highest power of x in a polynomial."
+- term: "denominator"
+  also: ["denominators"]
+  home: /math/algebra-refresher/fractions-ratios-percentages/
+  definition: "The bottom number of a fraction. It says into how many equal parts the whole is cut."
+- term: "determinant"
+  home: /math/algebra-refresher/systems-of-linear-equations/
+  definition: "One number made from the coefficients of a system of equations. If it is zero, the system has no solution or infinitely many."
+- term: "directrix"
+  home: /math/advanced-algebra/conic-sections/
+  definition: "A line that belongs to a conic section. The distances of each point of the curve to the focus and to this line have a fixed ratio."
+- term: "discriminant"
+  home: /math/algebra-refresher/quadratics/
+  definition: "The number b² − 4ac under the root of the quadratic formula. Its sign says how many real solutions there are."
+- term: "disjoint"
+  home: /math/reading-and-reasoning/sets-and-intervals/
+  definition: "Two sets with no element in common."
+- term: "distributive law"
+  home: /math/algebra-refresher/expressions/
+  definition: "A factor in front of a bracket multiplies every term inside: a(b + c) = ab + ac."
+- term: "diverge"
+  also: ["diverges"]
+  home: /math/advanced-algebra/infinite-geometric-series/
+  definition: "Not to settle on any value. The sum grows without end or keeps jumping."
+- term: "domain"
+  also: ["domains"]
+  home: /math/functions/what-a-function-is/
+  definition: "The set of inputs that a function accepts."
+- term: "dot product"
+  also: ["dot products"]
+  home: /math/trigonometry/vectors-in-the-plane/
+  definition: "Multiply two vectors part by part and add. The result is the product of their lengths and the cosine of the angle between them."
+- term: "doubling time"
+  also: ["doubling times"]
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "The time in which something with exponential growth becomes twice as large. It is the same at every stage."
+- term: "eccentricity"
+  home: /math/advanced-algebra/conic-sections/
+  definition: "One number for the shape of a conic section: 0 for a circle, below 1 for an ellipse, 1 for a parabola, above 1 for a hyperbola."
+- term: "empty set"
+  home: /math/reading-and-reasoning/sets-and-intervals/
+  definition: "The set with no elements at all."
+- term: "equation"
+  also: ["equations"]
+  auto: false
+  home: /math/algebra-refresher/equations-and-formulas/
+  definition: "A statement that two expressions have the same value. To solve it is to find the values that make it true."
+- term: "equivalent (statements)"
+  also: ["equivalent"]
+  auto: false
+  home: /math/reading-and-reasoning/statements/
+  definition: "Two statements that are true in exactly the same cases."
+- term: "Euler's formula"
+  home: /math/complex-numbers/eulers-formula/
+  definition: "e to the power iθ is cos θ + i sin θ, the point of the unit circle at the angle θ."
+- term: "even function"
+  also: ["even functions", "even"]
+  auto: false
+  home: /math/functions/transformations/
+  definition: "A function with the same value at x and at −x. Its graph is its own mirror image in the y-axis."
+- term: "expanding"
+  also: ["expand", "expanded"]
+  auto: false
+  home: /math/algebra-refresher/expressions/
+  definition: "Multiplying out brackets until only a sum is left."
+- term: "exponent"
+  also: ["exponents"]
+  home: /math/algebra-refresher/powers-roots-scientific-notation/
+  definition: "The small raised number of a power. In 2⁵ it says that five factors of 2 are multiplied."
+- term: "exponential decay"
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "Losing the same share in every equal step of time."
+- term: "exponential function"
+  also: ["exponential functions"]
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "A function with the variable in the exponent, like 3 · 2ˣ. Equal steps of the input multiply the output by equal factors."
+- term: "exponential growth"
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "Growing by the same factor in every equal step of time."
+- term: "extraneous solution"
+  also: ["extraneous solutions"]
+  home: /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
+  definition: "A value that comes out of the calculation and does not solve the original equation. Only putting it in shows it."
+- term: "extrapolating"
+  also: ["extrapolation", "extrapolate"]
+  home: /math/functions/reading-a-graph/
+  definition: "Reading a graph or a formula outside the range where there are data. Nothing there supports the answer."
+- term: "factoring"
+  also: ["factor", "factored"]
+  auto: false
+  home: /math/algebra-refresher/expressions/
+  definition: "Writing a sum as a product. It is expanding, run backwards."
+- term: "Fibonacci numbers"
+  home: /math/advanced-algebra/recurrences/
+  definition: "1, 1, 2, 3, 5, 8 and so on. Each number is the sum of the two before it."
+- term: "fixed point"
+  also: ["fixed points"]
+  home: /math/advanced-algebra/recurrences/
+  definition: "A value that a rule leaves unchanged. A process that starts there stays there."
+- term: "floor"
+  auto: false
+  home: /math/functions/functions-in-pieces/
+  definition: "The whole number at or below a number. The floor of 3.8 is 3."
+- term: "focus"
+  also: ["foci"]
+  auto: false
+  home: /math/advanced-algebra/conic-sections/
+  definition: "One of the special points of a conic section. In an ellipse the distances to the two foci always add up to the same length."
+- term: "frequency"
+  also: ["frequencies"]
+  home: /math/trigonometry/angles-and-radians/
+  definition: "How many full turns or full waves happen in one unit of time."
+- term: "function"
+  also: ["functions"]
+  auto: false
+  home: /math/functions/what-a-function-is/
+  definition: "A rule that gives exactly one output for every allowed input."
+- term: "geometric mean"
+  also: ["geometric means"]
+  home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+  definition: "The average for factors: multiply n numbers and take the n-th root."
+- term: "geometric sequence"
+  also: ["geometric sequences", "geometric"]
+  auto: false
+  home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+  definition: "A list of numbers that is multiplied by the same factor at each step, like 3, 6, 12, 24."
+- term: "growth factor"
+  also: ["growth factors"]
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "What a quantity is multiplied by in one step. Growth of 5% has the factor 1.05."
+- term: "half-life"
+  also: ["half-lives"]
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "The time in which something with exponential decay becomes half as large. It is the same at every stage."
+- term: "harmonic mean"
+  home: /math/algebra-refresher/algebraic-fractions-and-roots/
+  definition: "The right average for speeds over equal distances: the number of values, divided by the sum of their reciprocals."
+- term: "harmonic numbers"
+  home: /math/advanced-algebra/sums-worth-knowing/
+  definition: "The sums 1 + 1/2 + 1/3 + … + 1/n. They grow without end, and very slowly."
+- term: "hyperbola"
+  also: ["hyperbolas"]
+  home: /math/advanced-algebra/conic-sections/
+  definition: "A curve of two branches. The distances of each point to the two foci always differ by the same length."
+- term: "hyperbolic cosine"
+  also: ["cosh"]
+  home: /math/complex-numbers/hyperbolic-functions/
+  definition: "The average of eˣ and e⁻ˣ. It is the shape of a hanging string."
+- term: "hyperbolic sine"
+  also: ["sinh"]
+  home: /math/complex-numbers/hyperbolic-functions/
+  definition: "Half the difference of eˣ and e⁻ˣ."
+- term: "hyperbolic tangent"
+  also: ["tanh"]
+  home: /math/complex-numbers/hyperbolic-functions/
+  definition: "The hyperbolic sine divided by the hyperbolic cosine. It is an S-shaped curve between −1 and 1."
+- term: "hypotenuse"
+  home: /math/trigonometry/right-triangles/
+  definition: "The longest side of a right triangle, opposite the right angle."
+- term: "identity"
+  also: ["identities"]
+  auto: false
+  home: /math/trigonometry/identities-you-can-rebuild/
+  definition: "An equation that is true for every allowed value of its letters."
+- term: "identity function"
+  home: /math/functions/composing-functions/
+  definition: "The function that gives back what it was given."
+- term: "if and only if"
+  home: /math/reading-and-reasoning/statements/
+  definition: "Each of the two statements follows from the other. They are true together or false together."
+- term: "imaginary part"
+  also: ["imaginary parts"]
+  home: /math/complex-numbers/why-i-had-to-be-invented/
+  definition: "The real number b in a + bi."
+- term: "in phase"
+  home: /math/trigonometry/adding-waves/
+  definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."
+- term: "index"
+  also: ["indices"]
+  auto: false
+  home: /math/advanced-algebra/sum-and-product-notation/
+  definition: "The letter that counts, like the k under a sum sign. It runs through whole numbers."
+- term: "induction"
+  home: /math/advanced-algebra/induction/
+  definition: "A proof for all whole numbers: check the first case, and show that each case brings the next one with it."
+- term: "induction hypothesis"
+  home: /math/advanced-algebra/induction/
+  definition: "What the step of an induction may use: that the claim holds for the number before."
+- term: "inequality"
+  also: ["inequalities"]
+  auto: false
+  home: /math/algebra-refresher/inequalities-and-absolute-value/
+  definition: "A statement that one quantity is smaller or larger than another. Its solutions usually fill a whole stretch."
+- term: "inverse function"
+  also: ["inverse functions"]
+  home: /math/functions/inverse-functions/
+  definition: "The function that undoes another one. It takes the output and gives back the input."
+- term: "irrational"
+  also: ["irrational number", "irrational numbers"]
+  home: /math/reading-and-reasoning/sets-and-intervals/
+  definition: "A number that is not a fraction of two whole numbers, such as √2 or π."
+- term: "leading coefficient"
+  home: /math/functions/polynomial-functions/
+  definition: "The number in front of the highest power of a polynomial."
+- term: "leading term"
+  also: ["leading terms"]
+  home: /math/advanced-algebra/sums-worth-knowing/
+  definition: "The term that is far larger than all others when the variable is large."
+- term: "linear interpolation"
+  home: /math/trigonometry/polar-coordinates-and-parametric-curves/
+  definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
+- term: "local maximum"
+  also: ["local maxima"]
+  home: /math/functions/reading-a-graph/
+  definition: "A point that is higher than everything near it. There may be higher ones elsewhere."
+- term: "local minimum"
+  also: ["local minima"]
+  home: /math/functions/reading-a-graph/
+  definition: "A point that is lower than everything near it. There may be lower ones elsewhere."
+- term: "log-log plot"
+  also: ["log-log plots"]
+  home: /math/exponentials-and-logarithms/log-scales/
+  definition: "A graph with a log scale on both axes. A power law becomes a straight line in it."
+- term: "logarithm"
+  also: ["logarithms", "log"]
+  auto: false
+  home: /math/exponentials-and-logarithms/logarithms/
+  definition: "The exponent that is needed. The logarithm of 1000 to the base 10 is 3, because 10³ = 1000."
+- term: "lower bound"
+  also: ["lower bounds"]
+  home: /math/advanced-algebra/inequalities-as-tools/
+  definition: "A number that a quantity never falls below."
+- term: "marginal rate"
+  also: ["marginal rates"]
+  home: /math/functions/functions-in-pieces/
+  definition: "What the next unit costs or brings, and not the average over all of them."
+- term: "midline"
+  home: /math/trigonometry/sine-waves/
+  definition: "The level halfway between the top and the bottom of a wave."
+- term: "midpoint"
+  also: ["midpoints"]
+  home: /math/algebra-refresher/lines/
+  definition: "The point halfway between two points. Its coordinates are the averages of theirs."
+- term: "modulus"
+  also: ["moduli"]
+  home: /math/complex-numbers/the-complex-plane/
+  definition: "The length of the arrow of a complex number, √(a² + b²)."
+- term: "monotonic"
+  home: /math/functions/reading-a-graph/
+  definition: "Always going up, or always going down."
+- term: "multiplicity"
+  home: /math/functions/polynomial-functions/
+  definition: "How often a zero counts. The zero 2 of (x − 2)³ has the multiplicity 3."
+- term: "multiplier"
+  also: ["multipliers"]
+  auto: false
+  home: /math/algebra-refresher/fractions-ratios-percentages/
+  definition: "The one number that carries out a change in percent. For 20% off it is 0.8."
+- term: "n-th root"
+  also: ["n-th roots"]
+  home: /math/complex-numbers/powers-and-roots/
+  definition: "A number whose n-th power is the given one. Among the complex numbers every number except 0 has exactly n of them."
+- term: "natural domain"
+  home: /math/functions/what-a-function-is/
+  definition: "All real numbers for which a formula makes sense."
+- term: "necessary"
+  also: ["necessary condition"]
+  auto: false
+  home: /math/reading-and-reasoning/statements/
+  definition: "Q is necessary for P when P cannot be true without Q."
+- term: "normal (of a line)"
+  also: ["normal"]
+  auto: false
+  home: /math/trigonometry/polar-coordinates-and-parametric-curves/
+  definition: "A direction at right angles to a line."
+- term: "numerator"
+  also: ["numerators"]
+  home: /math/algebra-refresher/fractions-ratios-percentages/
+  definition: "The top number of a fraction. It says how many of the equal parts you have."
+- term: "odd function"
+  also: ["odd functions", "odd"]
+  auto: false
+  home: /math/functions/transformations/
+  definition: "A function whose value at −x is the opposite of its value at x. Half a turn round the origin leaves its graph as it was."
+- term: "one-to-one"
+  also: ["injective"]
+  home: /math/functions/inverse-functions/
+  definition: "Different inputs always give different outputs. Only then can the function be undone."
+- term: "opposite"
+  also: ["opposite side"]
+  auto: false
+  home: /math/trigonometry/right-triangles/
+  definition: "In a right triangle, the short side that does not touch the chosen angle."
+- term: "order of magnitude"
+  also: ["orders of magnitude"]
+  home: /math/algebra-refresher/powers-roots-scientific-notation/
+  definition: "The nearest power of ten. Two orders of magnitude are a factor of about 100."
+- term: "origin"
+  auto: false
+  home: /math/algebra-refresher/lines/
+  definition: "The point where the two axes cross, with both coordinates zero."
+- term: "parabola"
+  also: ["parabolas"]
+  home: /math/algebra-refresher/quadratics/
+  definition: "The graph of a quadratic function, a valley or a hill with a mirror line."
+- term: "parameter"
+  also: ["parameters"]
+  home: /math/functions/what-a-function-is/
+  definition: "A number that is fixed within one function and picks that function out of a family, like m and b in y = mx + b."
+- term: "parametric description"
+  also: ["parametric descriptions"]
+  home: /math/trigonometry/polar-coordinates-and-parametric-curves/
+  definition: "A curve given by where the point is at each value of a running number: x and y as two functions of t."
+- term: "partial fractions"
+  home: /math/advanced-algebra/partial-fractions/
+  definition: "Writing one fraction with a factored bottom as a sum of simple ones."
+- term: "partial sum"
+  also: ["partial sums"]
+  home: /math/advanced-algebra/infinite-geometric-series/
+  definition: "The sum of the first n terms of a series."
+- term: "percentage point"
+  also: ["percentage points"]
+  home: /math/algebra-refresher/fractions-ratios-percentages/
+  definition: "The unit for a difference between two percentages. From 4% to 5% is one percentage point, and an increase of 25%."
+- term: "period"
+  also: ["periods"]
+  auto: false
+  home: /math/trigonometry/sine-waves/
+  definition: "The time or the length after which a wave starts again."
+- term: "periodic"
+  home: /math/trigonometry/the-unit-circle/
+  definition: "Repeating itself exactly after a fixed step."
+- term: "permutation"
+  also: ["permutations"]
+  home: /math/advanced-algebra/counting/
+  definition: "An order in which things can be lined up."
+- term: "phase"
+  also: ["phases"]
+  auto: false
+  home: /math/trigonometry/sine-waves/
+  definition: "Where in its cycle a wave starts. Two waves of the same shape can differ only in their phase."
+- term: "phase difference"
+  also: ["phase differences"]
+  home: /math/trigonometry/adding-waves/
+  definition: "By which angle one wave is ahead of another."
+- term: "phasor"
+  also: ["phasors"]
+  home: /math/complex-numbers/rotating-arrows/
+  definition: "Another name for the complex amplitude of a wave: an arrow with the wave's size and phase."
+- term: "piecewise"
+  home: /math/functions/functions-in-pieces/
+  definition: "Given by different formulas on different stretches of the input."
+- term: "point-slope form"
+  home: /math/algebra-refresher/lines/
+  definition: "The equation of a line from its slope m and one of its points: y − y₁ = m(x − x₁)."
+- term: "polar coordinates"
+  home: /math/trigonometry/polar-coordinates-and-parametric-curves/
+  definition: "A place given by its distance from a centre and its direction."
+- term: "polar form"
+  also: ["polar forms"]
+  home: /math/complex-numbers/multiplying-is-turning-and-stretching/
+  definition: "A complex number written with its length and its angle."
+- term: "pole"
+  also: ["poles"]
+  auto: false
+  home: /math/advanced-algebra/partial-fractions/
+  definition: "A value of x at which the bottom of a fraction is zero and the fraction grows without limit."
+- term: "polynomial"
+  also: ["polynomials"]
+  home: /math/functions/polynomial-functions/
+  definition: "A sum of whole-number powers of x, each with a number in front, such as 2x³ − 5x + 1."
+- term: "power"
+  also: ["powers"]
+  auto: false
+  home: /math/algebra-refresher/powers-roots-scientific-notation/
+  definition: "A number multiplied by itself a given number of times, like 2⁵ = 32."
+- term: "power law"
+  also: ["power laws"]
+  home: /math/exponentials-and-logarithms/power-laws-and-scaling/
+  definition: "A rule of the form y = c · xᵖ. Multiplying x by a factor multiplies y by a fixed factor."
+- term: "present value"
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "What a payment in the future is worth today, at a given rate of interest."
+- term: "principal root"
+  home: /math/complex-numbers/powers-and-roots/
+  definition: "The one of the n roots that calculators give: the one with the smallest angle from the positive real axis."
+- term: "principal value"
+  also: ["principal values"]
+  home: /math/complex-numbers/the-complex-plane/
+  definition: "The one angle, out of all that differ by full turns, between −180° and 180°."
+- term: "projection"
+  also: ["projections"]
+  auto: false
+  home: /math/trigonometry/vectors-in-the-plane/
+  definition: "The shadow that one vector throws on the direction of another."
+- term: "proof by contradiction"
+  home: /math/reading-and-reasoning/contradiction-and-contrapositive/
+  definition: "Suppose that the claim is false, and derive something impossible."
+- term: "Pythagorean identity"
+  home: /math/trigonometry/identities-you-can-rebuild/
+  definition: "sin² + cos² = 1. It is the theorem of Pythagoras in the unit circle."
+- term: "quadrant"
+  also: ["quadrants"]
+  home: /math/trigonometry/the-unit-circle/
+  definition: "One of the four quarters into which the two axes cut the plane."
+- term: "quadratic equation"
+  also: ["quadratic equations"]
+  home: /math/algebra-refresher/quadratics/
+  definition: "An equation in which x² is the highest power."
+- term: "quadratic formula"
+  home: /math/algebra-refresher/quadratics/
+  definition: "The formula for the solutions of ax² + bx + c = 0. It is x = (−b ± √(b² − 4ac)) / 2a."
+- term: "quotient"
+  also: ["quotients"]
+  home: /math/advanced-algebra/polynomials-in-depth/
+  definition: "The result of a division."
+- term: "radian"
+  also: ["radians", "radian measure"]
+  home: /math/trigonometry/angles-and-radians/
+  definition: "The natural unit for an angle: the length of the arc, divided by the radius. A full turn is 2π radians, and one radian is about 57.3°."
+- term: "range (of a function)"
+  also: ["range"]
+  auto: false
+  home: /math/functions/what-a-function-is/
+  definition: "The set of outputs that a function really reaches."
+- term: "rate constant"
+  also: ["rate constants"]
+  home: /math/exponentials-and-logarithms/the-number-e/
+  definition: "The number k in e to the power kt. At each instant the quantity changes by k times its own value per unit of time."
+- term: "ratio"
+  also: ["ratios"]
+  auto: false
+  home: /math/algebra-refresher/fractions-ratios-percentages/
+  definition: "How many times one quantity contains another."
+- term: "rational function"
+  also: ["rational functions"]
+  home: /math/functions/rational-functions/
+  definition: "A polynomial divided by a polynomial."
+- term: "rationalising"
+  also: ["rationalise"]
+  home: /math/algebra-refresher/algebraic-fractions-and-roots/
+  definition: "Multiplying top and bottom of a fraction so that the root leaves the bottom."
+- term: "real part"
+  also: ["real parts"]
+  home: /math/complex-numbers/why-i-had-to-be-invented/
+  definition: "The number a in a + bi."
+- term: "reciprocal"
+  also: ["reciprocals"]
+  home: /math/algebra-refresher/fractions-ratios-percentages/
+  definition: "One divided by the number. The reciprocal of 4 is 1/4, and the reciprocal of 2/3 is 3/2."
+- term: "recurrence"
+  also: ["recurrences"]
+  home: /math/advanced-algebra/recurrences/
+  definition: "A rule that makes each number of a sequence from the ones before it."
+- term: "reference angle"
+  home: /math/trigonometry/the-unit-circle/
+  definition: "The acute angle between an arrow and the horizontal axis. It gives the size of sine and cosine, and the quadrant gives the sign."
+- term: "remainder"
+  also: ["remainders"]
+  auto: false
+  home: /math/advanced-algebra/polynomials-in-depth/
+  definition: "What is left over after a division."
+- term: "residual"
+  also: ["residuals"]
+  home: /math/functions/choosing-a-function/
+  definition: "The measured value minus the value that the formula gives."
+- term: "root"
+  also: ["roots"]
+  auto: false
+  home: /math/algebra-refresher/powers-roots-scientific-notation/
+  definition: "The number that has to be raised to a power to give the one you have. The cube root of 8 is 2. The solutions of an equation f(x) = 0 are called roots, too."
+- term: "roots of unity"
+  also: ["n-th roots of unity"]
+  home: /math/complex-numbers/powers-and-roots/
+  definition: "The n complex numbers whose n-th power is 1. They stand on the unit circle like the numbers on a clock."
+- term: "rule of 70"
+  home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+  definition: "Divide 70 by the growth in percent per step, and you have about the number of steps that a doubling takes."
+- term: "saturation curve"
+  also: ["saturation curves"]
+  home: /math/functions/rational-functions/
+  definition: "A curve that rises fast at first and then levels off below a ceiling."
+- term: "scalar"
+  also: ["scalars"]
+  home: /math/trigonometry/vectors-in-the-plane/
+  definition: "A plain number, in contrast to a vector."
+- term: "scientific notation"
+  home: /math/algebra-refresher/powers-roots-scientific-notation/
+  definition: "A number from 1 up to 10, times a power of ten: 5,300 is 5.3 · 10³."
+- term: "secant (function)"
+  also: ["secant"]
+  auto: false
+  home: /math/trigonometry/tangent-and-reciprocal-functions/
+  definition: "One divided by the cosine."
+- term: "secant line"
+  also: ["secant lines"]
+  home: /math/functions/reading-a-graph/
+  definition: "The straight line through two points of a graph. Its slope is the average rate of change between them."
+- term: "sector"
+  also: ["sectors"]
+  auto: false
+  home: /math/trigonometry/angles-and-radians/
+  definition: "A slice of a circle, like a slice of a pie."
+- term: "semi-log plot"
+  also: ["semi-log plots"]
+  home: /math/exponentials-and-logarithms/log-scales/
+  definition: "A graph with a log scale on the vertical axis only. Exponential growth becomes a straight line in it."
+- term: "sequence"
+  also: ["sequences"]
+  auto: false
+  home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+  definition: "A list of numbers in a fixed order, usually given by a rule."
+- term: "series"
+  auto: false
+  home: /math/advanced-algebra/infinite-geometric-series/
+  definition: "A sum with infinitely many terms."
+- term: "set"
+  also: ["sets"]
+  auto: false
+  home: /math/reading-and-reasoning/sets-and-intervals/
+  definition: "A collection of things. The only question about a thing is whether it is in the set."
+- term: "sine"
+  also: ["sines"]
+  home: /math/trigonometry/right-triangles/
+  definition: "In a right triangle, the side opposite the angle divided by the longest side. On the unit circle it is how high the point lies."
+- term: "sine wave"
+  also: ["sine waves"]
+  home: /math/trigonometry/sine-waves/
+  definition: "The graph of a steady turn: the height of a point that runs round a circle, drawn against time."
+- term: "slope"
+  also: ["slopes"]
+  auto: false
+  home: /math/algebra-refresher/lines/
+  definition: "How much a line rises for each step to the right."
+- term: "stable"
+  auto: false
+  home: /math/advanced-algebra/recurrences/
+  definition: "A fixed point is stable when values that start near it move towards it."
+- term: "subset"
+  also: ["subsets"]
+  home: /math/reading-and-reasoning/sets-and-intervals/
+  definition: "A set all of whose elements are also in another set."
+- term: "sufficient"
+  also: ["sufficient condition"]
+  auto: false
+  home: /math/reading-and-reasoning/statements/
+  definition: "P is sufficient for Q when P alone already makes Q true."
+- term: "system of equations"
+  also: ["system of linear equations", "system"]
+  auto: false
+  home: /math/algebra-refresher/systems-of-linear-equations/
+  definition: "Several equations that have to be true at the same time."
+- term: "tangent (of an angle)"
+  also: ["tangent"]
+  auto: false
+  home: /math/trigonometry/right-triangles/
+  definition: "The opposite side divided by the adjacent side. It is the slope of the line at that angle."
+- term: "telescoping sum"
+  also: ["telescoping sums"]
+  home: /math/advanced-algebra/sums-worth-knowing/
+  definition: "A sum in which each term cancels a part of the next, so that only the two ends are left."
+- term: "term"
+  also: ["terms"]
+  auto: false
+  home: /math/algebra-refresher/expressions/
+  definition: "One of the parts of a sum. In 3x² + 5x − 2 there are three."
+- term: "theorem"
+  also: ["theorems"]
+  home: /math/reading-and-reasoning/definitions-theorems-proofs/
+  definition: "A statement that has been proved."
+- term: "time constant"
+  also: ["time constants"]
+  home: /math/exponentials-and-logarithms/the-number-e/
+  definition: "The time in which something with exponential decay falls to 1/e, about 37%, of its value."
+- term: "triangle inequality"
+  home: /math/complex-numbers/the-complex-plane/
+  definition: "A detour is never shorter than the straight way: |z + w| is at most |z| + |w|."
+- term: "unit circle"
+  home: /math/trigonometry/the-unit-circle/
+  definition: "The circle of radius 1 round the origin. The point at the angle θ has the coordinates cos θ and sin θ."
+- term: "unit vector"
+  also: ["unit vectors"]
+  home: /math/trigonometry/vectors-in-the-plane/
+  definition: "A vector of length 1. It holds a direction and nothing else."
+- term: "upper bound"
+  also: ["upper bounds"]
+  home: /math/advanced-algebra/inequalities-as-tools/
+  definition: "A number that a quantity never goes above."
+- term: "variable"
+  also: ["variables"]
+  auto: false
+  home: /math/algebra-refresher/expressions/
+  definition: "A letter that stands for a number."
+- term: "vector"
+  also: ["vectors"]
+  home: /math/trigonometry/vectors-in-the-plane/
+  definition: "A quantity with a size and a direction, drawn as an arrow. Its parts are written as a list of numbers."
+- term: "vertex"
+  also: ["vertices"]
+  home: /math/algebra-refresher/quadratics/
+  definition: "The lowest or the highest point of a parabola."
+- term: "x-intercept"
+  also: ["x-intercepts"]
+  home: /math/algebra-refresher/lines/
+  definition: "Where a graph crosses the horizontal axis. The value there is zero."
+- term: "y-intercept"
+  also: ["y-intercepts"]
+  home: /math/algebra-refresher/lines/
+  definition: "Where a graph crosses the vertical axis. It is the value at x = 0."
+- term: "zero (of a function)"
+  also: ["zero"]
+  auto: false
+  home: /math/functions/polynomial-functions/
+  definition: "An input at which the output is 0. It is also called a root."

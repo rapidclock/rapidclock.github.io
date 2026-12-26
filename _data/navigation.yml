@@ -892,6 +892,203 @@
     url: /ai/reading-list/
   - title: Glossary
     url: /ai/glossary/
+- title: Mathematics
+  url: /math/
+  summary: "From a refresher of school algebra to the mathematics that research papers are written in. Every idea is built from a picture, every formula is derived, and every lesson ends with a dozen problems worked out in full."
+  children:
+  - title: "1 Algebra Refresher"
+    url: /math/algebra-refresher/
+    children:
+    - title: Self-Test
+      url: /math/algebra-refresher/self-test/
+    - title: Fractions, Ratios, Percentages
+      url: /math/algebra-refresher/fractions-ratios-percentages/
+    - title: Powers, Roots, Scientific Notation
+      url: /math/algebra-refresher/powers-roots-scientific-notation/
+    - title: Expressions
+      url: /math/algebra-refresher/expressions/
+    - title: Equations and Formulas
+      url: /math/algebra-refresher/equations-and-formulas/
+    - title: Inequalities and Absolute Value
+      url: /math/algebra-refresher/inequalities-and-absolute-value/
+    - title: Lines and the Coordinate Plane
+      url: /math/algebra-refresher/lines/
+    - title: Systems of Linear Equations
+      url: /math/algebra-refresher/systems-of-linear-equations/
+    - title: Quadratics
+      url: /math/algebra-refresher/quadratics/
+    - title: Algebraic Fractions and Roots
+      url: /math/algebra-refresher/algebraic-fractions-and-roots/
+    - title: Units, Estimates, Quick Checks
+      url: /math/algebra-refresher/units-estimates-and-checks/
+    - title: Mixed Practice
+      url: /math/algebra-refresher/mixed-practice/
+    - title: "Paper Lab: Amdahl and Gustafson"
+      url: /math/algebra-refresher/paper-lab/
+  - title: "2 Reading and Reasoning"
+    url: /math/reading-and-reasoning/
+    children:
+    - title: Reading a Formula Aloud
+      url: /math/reading-and-reasoning/reading-a-formula-aloud/
+    - title: Sets and Intervals
+      url: /math/reading-and-reasoning/sets-and-intervals/
+    - title: "Statements: And, Or, Not, If-Then"
+      url: /math/reading-and-reasoning/statements/
+    - title: "For All, There Exists"
+      url: /math/reading-and-reasoning/quantifiers/
+    - title: "Definitions, Theorems and Proofs"
+      url: /math/reading-and-reasoning/definitions-theorems-proofs/
+    - title: Direct Proof and Counterexample
+      url: /math/reading-and-reasoning/direct-proof-and-counterexample/
+    - title: Contradiction and Contrapositive
+      url: /math/reading-and-reasoning/contradiction-and-contrapositive/
+    - title: Mixed Practice
+      url: /math/reading-and-reasoning/mixed-practice/
+    - title: "Paper Lab: Cantor and Turing"
+      url: /math/reading-and-reasoning/paper-lab/
+  - title: "3 Functions"
+    url: /math/functions/
+    children:
+    - title: What a Function Is
+      url: /math/functions/what-a-function-is/
+    - title: Reading a Graph
+      url: /math/functions/reading-a-graph/
+    - title: Transformations
+      url: /math/functions/transformations/
+    - title: Composing Functions
+      url: /math/functions/composing-functions/
+    - title: Inverse Functions
+      url: /math/functions/inverse-functions/
+    - title: Polynomial Functions
+      url: /math/functions/polynomial-functions/
+    - title: Rational Functions
+      url: /math/functions/rational-functions/
+    - title: Functions in Pieces
+      url: /math/functions/functions-in-pieces/
+    - title: Choosing a Function
+      url: /math/functions/choosing-a-function/
+    - title: Mixed Practice
+      url: /math/functions/mixed-practice/
+    - title: "Paper Lab: Hubble"
+      url: /math/functions/paper-lab/
+  - title: "4 Exponentials and Logarithms"
+    url: /math/exponentials-and-logarithms/
+    children:
+    - title: Exponential Growth and Decay
+      url: /math/exponentials-and-logarithms/exponential-growth-and-decay/
+    - title: The Number e
+      url: /math/exponentials-and-logarithms/the-number-e/
+    - title: Logarithms
+      url: /math/exponentials-and-logarithms/logarithms/
+    - title: Laws of Logarithms
+      url: /math/exponentials-and-logarithms/laws-of-logarithms/
+    - title: Exponential and Logarithmic Equations
+      url: /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
+    - title: Power Laws and Scaling
+      url: /math/exponentials-and-logarithms/power-laws-and-scaling/
+    - title: Log Scales
+      url: /math/exponentials-and-logarithms/log-scales/
+    - title: Mixed Practice
+      url: /math/exponentials-and-logarithms/mixed-practice/
+    - title: "Paper Lab: Moore and Faloutsos"
+      url: /math/exponentials-and-logarithms/paper-lab/
+  - title: "5 Advanced Algebra"
+    url: /math/advanced-algebra/
+    children:
+    - title: Sum and Product Notation
+      url: /math/advanced-algebra/sum-and-product-notation/
+    - title: Arithmetic and Geometric Sequences
+      url: /math/advanced-algebra/arithmetic-and-geometric-sequences/
+    - title: Sums Worth Knowing
+      url: /math/advanced-algebra/sums-worth-knowing/
+    - title: Infinite Geometric Series
+      url: /math/advanced-algebra/infinite-geometric-series/
+    - title: Induction
+      url: /math/advanced-algebra/induction/
+    - title: Recurrences
+      url: /math/advanced-algebra/recurrences/
+    - title: Counting
+      url: /math/advanced-algebra/counting/
+    - title: The Binomial Theorem
+      url: /math/advanced-algebra/binomial-theorem/
+    - title: Polynomials in Depth
+      url: /math/advanced-algebra/polynomials-in-depth/
+    - title: Inequalities as Tools
+      url: /math/advanced-algebra/inequalities-as-tools/
+    - title: Partial Fractions
+      url: /math/advanced-algebra/partial-fractions/
+    - title: Conic Sections
+      url: /math/advanced-algebra/conic-sections/
+    - title: Mixed Practice
+      url: /math/advanced-algebra/mixed-practice/
+    - title: "Paper Lab: Hamming and May"
+      url: /math/advanced-algebra/paper-lab/
+  - title: "6 Trigonometry"
+    url: /math/trigonometry/
+    children:
+    - title: Angles and Radians
+      url: /math/trigonometry/angles-and-radians/
+    - title: Right Triangles
+      url: /math/trigonometry/right-triangles/
+    - title: The Unit Circle
+      url: /math/trigonometry/the-unit-circle/
+    - title: Sine Waves
+      url: /math/trigonometry/sine-waves/
+    - title: Tangent and the Reciprocal Functions
+      url: /math/trigonometry/tangent-and-reciprocal-functions/
+    - title: Inverse Trigonometric Functions
+      url: /math/trigonometry/inverse-trigonometric-functions/
+    - title: Identities You Can Rebuild
+      url: /math/trigonometry/identities-you-can-rebuild/
+    - title: Angle Sums and What Follows from Them
+      url: /math/trigonometry/angle-sums/
+    - title: Trigonometric Equations
+      url: /math/trigonometry/trigonometric-equations/
+    - title: Any Triangle
+      url: /math/trigonometry/any-triangle/
+    - title: Adding Waves
+      url: /math/trigonometry/adding-waves/
+    - title: Vectors in the Plane
+      url: /math/trigonometry/vectors-in-the-plane/
+    - title: Polar Coordinates and Parametric Curves
+      url: /math/trigonometry/polar-coordinates-and-parametric-curves/
+    - title: Small Angles
+      url: /math/trigonometry/small-angles/
+    - title: Mixed Practice
+      url: /math/trigonometry/mixed-practice/
+    - title: "Paper Lab: Bessel and Vaswani"
+      url: /math/trigonometry/paper-lab/
+  - title: "7 Complex Numbers"
+    url: /math/complex-numbers/
+    children:
+    - title: Why i Had to Be Invented
+      url: /math/complex-numbers/why-i-had-to-be-invented/
+    - title: Arithmetic with Complex Numbers
+      url: /math/complex-numbers/arithmetic-with-complex-numbers/
+    - title: The Complex Plane
+      url: /math/complex-numbers/the-complex-plane/
+    - title: Multiplying Is Turning and Stretching
+      url: /math/complex-numbers/multiplying-is-turning-and-stretching/
+    - title: Euler's Formula
+      url: /math/complex-numbers/eulers-formula/
+    - title: Powers and Roots
+      url: /math/complex-numbers/powers-and-roots/
+    - title: Trigonometry from Exponentials
+      url: /math/complex-numbers/trigonometry-from-exponentials/
+    - title: Hyperbolic Functions
+      url: /math/complex-numbers/hyperbolic-functions/
+    - title: Rotating Arrows
+      url: /math/complex-numbers/rotating-arrows/
+    - title: The Fundamental Theorem of Algebra
+      url: /math/complex-numbers/fundamental-theorem-of-algebra/
+    - title: Functions of a Complex Number
+      url: /math/complex-numbers/functions-of-a-complex-number/
+    - title: Mixed Practice
+      url: /math/complex-numbers/mixed-practice/
+    - title: "Paper Lab: Steinmetz and Su"
+      url: /math/complex-numbers/paper-lab/
+  - title: Glossary
+    url: /math/glossary/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
