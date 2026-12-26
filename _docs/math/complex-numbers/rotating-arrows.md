@@ -841,8 +841,8 @@ $$h_k = \tfrac{1}{20}\,e^{-0.015k} + \tfrac{1}{20}\,e^{-0.015k}\cos(0.08k) = \te
 
 with $$\lambda_1 = e^{-0.015}$$ and $$\lambda_2 = e^{-0.015 + 0.08i}$$. One arrow that only shrinks, and one that turns as well. The network in the test had 100 memory cells for this. Two complex ones would do.
 
+| k | 0 | 20 | 39 | 74 | 100 |
 | --- | --- | --- | --- | --- | --- |
-|:--|:--|:---|:---|:---|:----|
 | first arrow | 0.0500 | 0.0370 | 0.0279 | 0.0165 | 0.0112 |
 | second, real part | 0.0500 | −0.0011 | −0.0278 | 0.0154 | −0.0016 |
 | sum, $$h_k$$ | 0.1000 | 0.0360 | 0.0000 | 0.0319 | 0.0095 |
