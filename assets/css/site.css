@@ -887,6 +887,13 @@ details.check > :not(summary) {
   color: var(--ink-2);
 }
 
+/* A displayed formula sits in a bare span. As an inline box with padding it
+   would leave an empty line above and below the formula. */
+details.check > span {
+  display: block;
+  padding: 0;
+}
+
 details.check > :last-child {
   padding-bottom: 14px;
   margin-bottom: 0;
