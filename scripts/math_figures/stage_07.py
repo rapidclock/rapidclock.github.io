@@ -2882,3 +2882,421 @@ def _():
     f.text(499, 24, "field, straight ahead = 1", "ink", 14, bold=True)
     f.text(499, 304, "direction θ in degrees", "ink", 13)
     return f
+
+
+# -- 7.11 functions of a complex number ---------------------------------------
+
+
+def _trace(f, pt, points, colour, width=1.6, fill=None, closed=False, dash=False):
+    """A curve or an area through complex numbers, put on the sheet by pt."""
+    f.poly([pt(z) for z in points], colour, fill, width, closed=closed, dash=dash)
+
+
+def _walk(corners, parts=12):
+    """Many points along the straight pieces between these corners."""
+    return [a + (b - a) * k / parts for a, b in pairwise(corners) for k in range(parts)] + [corners[-1]]
+
+
+CLOCK = ([cmath.rect(1, 2 * math.pi * k / 48) for k in range(49)], [0j, 0.75j], [0j, 0.5 + 0j])
+LETTER_F = _walk([0, 1j, 0.62 + 1j, 0.62 + 0.8j, 0.22 + 0.8j, 0.22 + 0.58j, 0.52 + 0.58j, 0.52 + 0.38j, 0.22 + 0.38j, 0.22, 0], 5)
+HALL = ((68, 1.05), (92, 3.0), (121, 4.9))
+RING_IN, RING_OUT = 50, 136
+
+
+def _hall_strip(f, x0, y0, s, up):
+    """The robot's ring unrolled: s pixels for one radian, up(r) pixels for the distance r."""
+    width, height = 2 * math.pi * s, up(RING_OUT)
+    f.rect(x0, y0 - height, width, height, "muted", "compare", 1.2)
+    place = lambda w: (x0 + s * w.imag, y0 - up(math.exp(w.real)))
+    for (r, turn), name in zip(HALL, "ABC"):
+        for part in CLOCK:
+            pts = [math.log(r) + 13 / r * z.imag + 1j * (turn + 13 / r * z.real) for z in part]
+            _trace(f, place, pts, "path", 2.2)
+        x, y = place(math.log(r) + 1j * turn)
+        f.text(x + 13 / r * s + 12, y, name, "ink", 14, "start", bold=True)
+    for side in (0, 1):
+        turn = 2 * math.pi * side
+        sign = 1 if side == 0 else -1
+        body = [math.log(72) + 1j * turn] + [math.log(72 + 34 * k / 6) + 1j * (turn + sign * 0.13 * math.cos(k / 6 * 1.2)) for k in range(7)] + [math.log(106) + 1j * turn]
+        head = [math.log(114) + 0.09 * math.sin(k * math.pi / 10 - math.pi / 2) + 1j * (turn + sign * 0.09 * math.cos(k * math.pi / 10 - math.pi / 2)) for k in range(11)]
+        _trace(f, place, body, "warn", 1.6, "warn", closed=True)
+        _trace(f, place, head, "warn", 1.6, "warn", closed=True)
+    return width, height
+
+
+@figure("fcn-ring")
+def _():
+    f = Fig(660, 420, "Above, a ring around a small robot. In the ring hang three round clocks, A near the inner edge, B in the middle and C near the outer edge, and a person stands at the right, where a dashed line marks the cut. Below, the strip with the angle across and the distance up. Clock A is wider than high, clock B is nearly round, and clock C is higher than wide. One half of the person is at the left end of the strip and the other half at the right end.")
+    cx, cy = 330, 146
+    f.circle(cx, cy, RING_OUT, "muted", "compare", 1.4)
+    f.circle(cx, cy, RING_IN, "muted", "ink", 1.4)
+    f.text(cx, cy, "robot", "ink", 14, bold=True)
+    pt = _spot(cx, cy, 1)
+    ring = lambda w: pt(cmath.exp(w))
+    for (r, turn), name in zip(HALL, "ABC"):
+        for part in CLOCK:
+            _trace(f, ring, [math.log(r) + 13 / r * z.imag + 1j * (turn + 13 / r * z.real) for z in part], "path", 2.2)
+        x, y = ring(math.log(r) + 1j * (turn + 24 / r))
+        f.text(x, y, name, "ink", 14, bold=True)
+    f.line(cx + RING_IN, cy, cx + RING_OUT + 34, cy, "warn", 2, dash=True)
+    f.text(cx + RING_OUT + 40, cy, "cut here", "warn", 14, "start", bold=True)
+    body = [math.log(72 + 34 * k / 6) + 0.13j * math.cos(k / 6 * 1.2) for k in range(7)]
+    _trace(f, ring, body + [w.conjugate() for w in body[::-1]], "warn", 1.6, "warn", closed=True)
+    _trace(f, ring, [math.log(114) + 0.09 * cmath.exp(2j * math.pi * k / 20) for k in range(21)], "warn", 1.6, "warn", closed=True)
+    s = 92
+    width, height = _hall_strip(f, 41, 402, s, lambda r: r - RING_IN)
+    f.text(41, 402 - height - 14, "the strip: angle across, distance up", "ink", 14, "start", bold=True)
+    return f
+
+
+@figure("fcn-strip")
+def _():
+    f = Fig(660, 140, "The strip made with the logarithm of the distance. The clocks A, B and C are all round. A is the largest and C the smallest. The person is still cut into two halves, one at each end.")
+    _hall_strip(f, 41, 120, 92, lambda r: 92 * math.log(r / RING_IN))
+    return f
+
+
+@figure("fcn-square")
+def _():
+    f = Fig(660, 330, "Left, a grid of small squares to the right of the imaginary axis, from 0 to 1.5 across and from minus 1.5 to 1.5 up. One small square is shaded. Right, the image under the square. The upright lines have become parabolas open to the left, the level lines parabolas open to the right. They cross at right angles. The shaded square is now larger and turned, but still almost a square.")
+    left, right = _spot(110, 165, 88), _spot(450, 165, 33)
+    _cross(f, left, (-0.3, 1.9), (-1.8, 1.8))
+    _cross(f, right, (-3.2, 3.2), (-4.7, 4.7))
+    cell = _walk([1 + 0.5j, 1.25 + 0.5j, 1.25 + 0.75j, 1 + 0.75j, 1 + 0.5j], 8)
+    _trace(f, left, cell, "warn", 2, "warn", closed=True)
+    _trace(f, right, [z * z for z in cell], "warn", 2, "warn", closed=True)
+    for k in range(7):
+        line = _walk([k / 4 - 1.5j, k / 4 + 1.5j], 60)
+        _trace(f, left, line, "path", 1.7)
+        _trace(f, right, [z * z for z in line], "path", 1.7)
+    for k in range(-6, 7):
+        line = _walk([k / 4 * 1j, 1.5 + k / 4 * 1j], 40)
+        _trace(f, left, line, "done", 1.7)
+        _trace(f, right, [z * z for z in line], "done", 1.7)
+    f.text(176, 318, "z", "ink", 16, bold=True)
+    f.text(545, 304, "z²", "ink", 16, bold=True)
+    f.line(286, 165, 330, 165, "ink", 2, arrow=True)
+    return f
+
+
+@figure("fcn-inverse")
+def _():
+    f = Fig(660, 320, "Left, three upright lines through one half, 1 and 2, and a dashed circle with the radius 1 around 0. Right, three circles that all touch each other at 0. The line through one half has become the largest circle, from 0 to 2. The line through 1 has become the circle from 0 to 1, and the line through 2 the circle from 0 to one half. The dashed circle has stayed the same.")
+    left, right = _spot(110, 160, 62), _spot(420, 160, 100)
+    _cross(f, left, (-1.4, 2.7), (-2.3, 2.3))
+    _cross(f, right, (-1.15, 2.2), (-1.4, 1.4))
+    f.circle(*left(0j), 62, "muted", None, 1.8, dash=True)
+    f.circle(*right(0j), 100, "muted", None, 1.8, dash=True)
+    for a, name, colour in ((0.5, "½", "path"), (1, "1", "done"), (2, "2", "warn")):
+        f.line(*left(a - 2.2j), *left(a + 2.2j), colour, 2.6, arrow=True)
+        f.text(*left(a + 0.15 - 0.17j), name, colour, 15, bold=True)
+        f.circle(*right(0.5 / a + 0j), 50 / a, colour, None, 2.6)
+        x, y = right(1 / a + 0j)
+        f.head(x, y - 8, x, y + 5, colour, 11)
+        f.text(x + 12, y - 15, {0.5: "2", 1: "1", 2: "½"}[a], colour, 15, "middle", bold=True)
+    f.dot(*right(0j), "ink", 5)
+    f.text(*right(-0.12 + 0.12j), "0", "ink", 15)
+    f.text(210, 308, "z", "ink", 16, bold=True)
+    f.text(590, 300, "1/z", "ink", 16, bold=True)
+    return f
+
+
+@figure("fcn-exp")
+def _():
+    f = Fig(660, 330, "Left, a tall narrow rectangle in the plane, 1.6 wide and 2 pi high, divided into small squares. One of them is shaded. Right, a ring around 0. The upright lines of the rectangle have become circles, the level lines have become rays. The shaded square is still almost a square. The lower edge and the upper edge of the rectangle lie on the same ray.")
+    left, right = _spot(140, 294, 41), _spot(470, 165, 54)
+    _cross(f, left, (-1.6, 1.8), (-0.4, 6.8))
+    _cross(f, right, (-2.95, 2.95), (-2.95, 2.95))
+    lo, step = -math.pi / 12 * 2, math.pi / 12
+    cols, rows = 6, 24
+    cell = _walk([complex(lo + a * step, b * step) for a, b in ((3, 4), (4, 4), (4, 5), (3, 5), (3, 4))], 6)
+    _trace(f, left, cell, "warn", 2, "warn", closed=True)
+    _trace(f, right, [cmath.exp(w) for w in cell], "warn", 2, "warn", closed=True)
+    for a in range(cols + 1):
+        line = _walk([complex(lo + a * step, 0), complex(lo + a * step, 2 * math.pi)], 96)
+        _trace(f, left, line, "path", 1.6)
+        _trace(f, right, [cmath.exp(w) for w in line], "path", 1.6)
+    for b in range(rows + 1):
+        ends = [complex(lo, b * step), complex(lo + cols * step, b * step)]
+        edge = b in (0, rows)
+        _trace(f, left, ends, "warn" if edge else "done", 3.2 if edge else 1.4)
+        _trace(f, right, [cmath.exp(w) for w in ends], "warn" if edge else "done", 3.2 if edge else 1.4)
+    f.text(left(0j)[0] - 40, left(2j * math.pi)[1], "2π", "warn", 15, "end", bold=True)
+    f.text(left(0j)[0] - 40, left(0j)[1] - 8, "0", "warn", 15, "end", bold=True)
+    f.text(232, 316, "z", "ink", 16, bold=True)
+    f.text(618, 300, "eᶻ", "ink", 17, bold=True)
+    f.line(238, 165, 290, 165, "ink", 2, arrow=True)
+    return f
+
+
+@figure("fcn-small")
+def _():
+    f = Fig(660, 300, "Left, the plane with three small letters F at different places, all upright and of the same size. Right, what the square makes of them. Each has moved, and each is turned and enlarged by a different amount, but all three can still be read as an F.")
+    left, right = _spot(50, 258, 118), _spot(388, 268, 78)
+    _cross(f, left, (-0.2, 2.0), (-0.2, 2.0))
+    _cross(f, right, (-0.9, 3.3), (-0.2, 3.2))
+    for at, colour, name in ((0.45 + 0.75j, "path", "A"), (1.05 + 0.95j, "done", "B"), (1.5 + 0.2j, "warn", "C")):
+        shape = [at + 0.3 * z for z in LETTER_F]
+        _trace(f, left, shape, colour, 1.8, colour, closed=True)
+        _trace(f, right, [z * z for z in shape], colour, 1.8, colour, closed=True)
+        for z in (at, at * at):
+            pt = left if z == at else right
+            f.dot(*pt(z), colour, 4)
+        f.text(*left(at + 0.12 - 0.09j), name, colour, 14, bold=True)
+        x, y = right(at * at)
+        f.text(x + (12 if name == "A" else 16), y + 14, name, colour, 14, bold=True)
+    f.text(160, 288, "z", "ink", 16, bold=True)
+    f.text(560, 290, "z²", "ink", 16, bold=True)
+    return f
+
+
+@figure("fcn-stairs")
+def _():
+    f = Fig(660, 400, "A spiral ramp around an upright axis, seen from the front and a little from above. It makes a little more than two rounds. A path on the ramp begins at the front right and climbs once round the axis. It ends straight above its beginning, one floor higher. An arrow between the two points is labelled 2 pi.")
+    cx, base, k, rise = 300, 330, 150, 20.5
+    spot = lambda r, t: (cx + k * r * math.cos(t), base - 0.36 * k * r * math.sin(t) - rise * t)
+    start, stop, steps = -0.3 * math.pi, 4.35 * math.pi, 144
+    dt = (stop - start) / steps
+    pieces = []
+    for j in range(steps):
+        t = start + j * dt
+        mid = t + dt / 2
+        far = math.sin(mid) - 0.22 * mid
+        pieces.append((far, "ramp", t))
+        if 0 <= t < 2 * math.pi - dt / 2:
+            pieces.append((far - 1e-6, "path", t))
+    f.line(cx, base + 34, cx, 16, "muted", 1.6)
+    for _far, kind, t in sorted(pieces, key=lambda p: -p[0]):
+        if kind == "ramp":
+            f.poly([spot(0.12, t), spot(1, t), spot(1, t + dt), spot(0.12, t + dt)], "path", "path", 0.9, closed=True)
+        else:
+            f.poly([spot(0.68, t), spot(0.68, min(t + dt, 2 * math.pi))], "warn", None, 4)
+    a, b = spot(0.68, 0), spot(0.68, 2 * math.pi)
+    f.dot(*a, "warn", 6)
+    f.dot(*b, "warn", 6)
+    x = cx + k * 1.12
+    f.line(a[0], a[1], x + 26, a[1], "ink", 1.2, dash=True)
+    f.line(b[0], b[1], x + 26, b[1], "ink", 1.2, dash=True)
+    f.line(x + 18, a[1], x + 18, b[1] + 2, "ink", 2, arrow=True)
+    f.text(x + 34, (a[1] + b[1]) / 2, "2π", "ink", 17, "start", bold=True)
+    f.text(x + 34, a[1], "z = 1, ln z = 0", "warn", 14.5, "start", bold=True)
+    f.text(x + 34, b[1], "z = 1, ln z = 2πi", "warn", 14.5, "start", bold=True)
+    f.text(36, 60, "height:", "ink", 14, "start")
+    f.text(36, 79, "the angle of z", "ink", 14, "start")
+    return f
+
+
+@figure("fcn-match")
+def _():
+    f = Fig(660, 330, "Left, the sheet of the ohms. The antenna stands at 20 minus 10i. The coil moves it straight up to 20 plus 24.5i. The goal is at 50. Right, the sheet of the reciprocals in thousandths. The antenna stands at 40 plus 20i. The coil moves it clockwise along a circle through 0 and 50, down to 20 minus 24.5i. From there the capacitor moves it straight up to the goal at 20.")
+    ax = _plane(f, (44, 40, 250, 240), (0, 60), (-22, 35.6), 10, 20)
+    ax.seg(20, -22, 20, 35.6, "muted", 1.6, dash=True)
+    ax.seg(20, -10, 20, 24.5, "path", 3.4, arrow=True)
+    ax.dot(20, -10, "ink", "antenna", 9, 6)
+    ax.label(20, 9, "coil", "path", 14.5, "start", 9, 0, bold=True)
+    ax.dot(50, 0, "done", "goal: 50", 0, -14, "middle", 14)
+    f.text(170, 312, "z, in ohms", "ink", 14, bold=True)
+    bx = _plane(f, (372, 40, 250, 240), (0, 60), (-30, 27.6), 10, 20)
+    f.circle(bx.X(25), bx.Y(0), bx.X(25) - bx.X(0), "muted", None, 1.6, dash=True)
+    arc = [1000 / (20 + 1j * (-10 + 34.495 * j / 60)) for j in range(61)]
+    _curve(bx, arc, "path", 3.4)
+    p, q = arc[-4], arc[-1]
+    f.head(bx.X(p.real), bx.Y(p.imag), bx.X(q.real), bx.Y(q.imag), "path", 10)
+    bx.dot(40, 20, "ink", "antenna", 8, -8)
+    bx.label(47, -14, "coil", "path", 14.5, "start", 6, 4, bold=True)
+    bx.seg(20, -24.5, 20, -1.2, "warn", 3.4, arrow=True)
+    bx.label(20, -11, "capacitor", "warn", 14, "end", -7, 0, bold=True)
+    bx.dot(20, 0, "done", "goal: 20", 0, -14, "middle", 14)
+    f.text(497, 312, "1/z, in thousandths", "ink", 14, bold=True)
+    return f
+
+
+@figure("fcn-cable")
+def _():
+    f = Fig(660, 320, "Left, a map with the chimney at 0 and eight numbered places joined by straight pieces. The way goes once round the chimney counter-clockwise and a third of a round further. Right, the angle after each step in degrees. The followed angle rises steadily to 487 at place 8. The principal values, drawn as open points, fall back below 0 at place 4 and end at 127.")
+    pts = [6, 2 + 5j, -4 + 4j, -5 - 2j, 1 - 5j, 5 - 1j, 3 + 5j, -3 + 4j]
+    pt = _spot(158, 160, 21)
+    f.circle(158, 160, 22, "ink", "compare", 2)
+    f.text(158, 160, "0", "ink", 14, bold=True)
+    for a, b in pairwise(pts):
+        f.line(*pt(a), *pt(b), "path", 2.4, arrow=True)
+    for k, z in enumerate(pts):
+        x, y = pt(z)
+        f.dot(x, y, "warn" if k in (0, 7) else "path", 5)
+        d = z / abs(z)
+        f.text(x + 16 * d.real, y - 16 * d.imag, str(k + 1), "warn" if k in (0, 7) else "ink", 15, bold=True)
+    ax = Axes(f, (394, 34, 236, 236), (1, 8), (-180, 540), grid=(1, 90), ticks=(1, 180), xname="", yname="")
+    total, chain = 0.0, [(1, 0.0)]
+    for k, (a, b) in enumerate(pairwise(pts)):
+        total += math.degrees(cmath.phase(b / a))
+        chain.append((k + 2, total))
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in chain], "path", None, 2.6)
+    for (x, y), z in zip(chain, pts):
+        ax.dot(x, math.degrees(cmath.phase(z)), "warn", hollow=True)
+        ax.dot(x, y, "path")
+    ax.label(5.2, 430, "followed", "path", 14, bold=True)
+    ax.label(6.6, -130, "principal values", "warn", 14, bold=True)
+    f.text(512, 306, "place; angle in degrees", "ink", 13)
+    return f
+
+
+@figure("fcn-slice")
+def _():
+    f = Fig(660, 300, "Four shapes in the same scale. The slice reaches from the distance 1 to 2 and from 0 to 60 degrees. The logarithm makes a small upright rectangle of it. The reciprocal makes a small slice below the axis, from one half to 1. The square makes a large slice from 1 to 4 and from 0 to 120 degrees.")
+    k = 47
+
+    def patch(pt, g, colour, name, at):
+        ends = [(1, 0), (2, 0), (2, math.pi / 3), (1, math.pi / 3), (1, 0)]
+        rim = [(a[0] + (b[0] - a[0]) * j / 30, a[1] + (b[1] - a[1]) * j / 30) for a, b in pairwise(ends) for j in range(30)]
+        _trace(f, pt, [g(cmath.rect(r, t)) for r, t in rim], colour, 2.4, colour, closed=True)
+        f.text(*at, name, "ink", 15, bold=True)
+
+    for x, lo, hi, down, up in ((30, -0.3, 2.4, -0.3, 2.2), (190, -0.3, 1.3, -0.3, 1.6), (300, -0.3, 1.3, -1.1, 0.4), (456, -2.2, 4.3, -0.3, 4.2)):
+        _cross(f, _spot(x, 232, k), (lo, hi), (down, up))
+    patch(_spot(30, 232, k), lambda z: z, "path", "z", (90, 100))
+    patch(_spot(190, 232, k), cmath.log, "done", "ln z", (208, 150))
+    patch(_spot(300, 232, k), lambda z: 1 / z, "warn", "1/z", (334, 200))
+    patch(_spot(456, 232, k), lambda z: z * z, "path", "z²", (600, 70))
+    return f
+
+
+@figure("fcn-linkage")
+def _():
+    f = Fig(660, 330, "The rods. From the fixed point O two long rods lead to A above and B below. Between A and B hangs a diamond of four short rods with the corners A, P, B and Q. O, P, the middle M and Q lie on one line that rises to the right. P lies on a circle that passes through O. Q lies on an upright dashed line.")
+    pt = _spot(150, 222, 4.9)
+    p = _polar(32 * math.cos(math.radians(20)), 20)
+    q = 1600 / p.conjugate()
+    mid = (p + q) / 2
+    half = math.sqrt(900 - (abs(q - p) / 2) ** 2) * 1j * p / abs(p)
+    a, b = mid + half, mid - half
+    f.circle(*pt(16 + 0j), 16 * 4.9, "done", None, 1.8, dash=True)
+    f.line(*pt(50 - 20j), *pt(50 + 42j), "warn", 2.4, dash=True)
+    f.line(*pt(0j), *pt(q), "muted", 1.4)
+    f.line(*pt(a), *pt(b), "muted", 1.4)
+    for u, v in ((0j, a), (0j, b)):
+        f.line(*pt(u), *pt(v), "ink", 4)
+    for u, v in ((a, p), (p, b), (b, q), (q, a)):
+        f.line(*pt(u), *pt(v), "path", 4)
+    for z, name, dx, dy, colour in ((0j, "O", -16, 4, "ink"), (a, "A", -4, -18, "ink"), (b, "B", -12, 16, "ink"), (p, "P", -14, -12, "done"), (q, "Q", 18, -4, "warn"), (mid, "M", 8, 18, "muted")):
+        f.dot(*pt(z), colour, 6)
+        x, y = pt(z)
+        f.text(x + dx, y + dy, name, colour, 16, bold=True)
+    x, y = pt(a / 2)
+    f.text(x - 14, y - 12, "50", "ink", 15, bold=True)
+    x, y = pt((a + q) / 2)
+    f.text(x + 14, y - 8, "30", "path", 15, bold=True)
+    f.text(*pt(52 - 16j), "the way of Q", "warn", 14.5, "start", bold=True)
+    f.text(*pt(2 - 19j), "the way of P", "done", 14.5, "start", bold=True)
+    return f
+
+
+@figure("fcn-rhumb")
+def _():
+    f = Fig(660, 330, "Left, a round map with the pole in the middle, circles of latitude for 0, 30 and 60 degrees north, and rays as meridians. The path of the ship starts at the right on the equator and winds inwards on a spiral. Right, the unrolled map. The meridians are parallel upright lines, the circles of latitude are level lines at growing distances, and the path of the ship is a straight line that rises at 45 degrees.")
+    pt = _spot(160, 160, 134)
+    for lat in (0, 30, 60):
+        f.circle(160, 160, 134 * math.tan(math.radians(45 - lat / 2)), "muted", None, 1.4)
+    for k in range(12):
+        f.line(160, 160, *pt(_polar(1, 30 * k)), "muted", 1)
+    path = [cmath.exp((1j - 1) * t / 40) for t in range(0, 260)]
+    _trace(f, pt, path, "warn", 3)
+    f.dot(*pt(1 + 0j), "warn", 5)
+    f.text(160, 312, "seen from above the pole", "ink", 14, bold=True)
+    k = 42
+    x0, y0 = 366, 276
+    for j in range(13):
+        f.line(x0 + k * math.pi / 6 * j, y0, x0 + k * math.pi / 6 * j, y0 - 5.6 * k, "muted", 1)
+    for lat in (0, 30, 60, 80, 89):
+        h = -math.log(math.tan(math.radians(45 - lat / 2)))
+        f.line(x0, y0 - k * h, x0 + 2 * math.pi * k, y0 - k * h, "muted", 1.4)
+        f.text(x0 - 8, y0 - k * h, f"{lat}°", "ink", 13, "end")
+    f.line(x0, y0, x0 + 5.5 * k, y0 - 5.5 * k, "warn", 3, arrow=True)
+    f.dot(x0, y0, "warn", 5)
+    for j, name in ((0, "0°"), (3, "90° E"), (6, "180°"), (9, "90° W"), (12, "0°")):
+        f.text(x0 + k * math.pi / 6 * j, y0 + 14, name, "ink", 12)
+    f.text(x0 + math.pi * k, 312, "unrolled", "ink", 14, bold=True)
+    return f
+
+
+@figure("fcn-wing")
+def _():
+    f = Fig(660, 390, "Left, three circles: one with the radius 1 around 0, one with the radius 1.25 around 0, and one that passes through 1 and has its centre a little to the left and above 0. Right, their images: a flat line from minus 2 to 2, an ellipse, and the outline of a wing with a round nose at the left and a sharp tail at the right end.")
+    g = lambda z: z + 1 / z
+    c = -0.1 + 0.1j
+    for y, centre, r, colour, name in ((64, 0j, 1, "path", "(a)"), (194, 0j, 1.25, "done", "(b)"), (324, c, abs(1 - c), "warn", "(d)")):
+        left, right = _spot(150, y, 44), _spot(470, y, 74)
+        _cross(f, left, (-1.6, 1.6), (-1.35, 1.35))
+        _cross(f, right, (-2.35, 2.35), (-0.7, 0.7))
+        ring = [centre + cmath.rect(r, 2 * math.pi * k / 160) for k in range(161)]
+        _trace(f, left, ring, colour, 2.6)
+        _trace(f, right, [g(z) for z in ring], colour, 2.8)
+        for z in (1, -1):
+            f.dot(*left(complex(z)), "ink", 3)
+        for z in (2, -2):
+            f.dot(*right(complex(z)), "ink", 3)
+        f.text(36, y, name, "ink", 15, bold=True)
+        f.line(240, y - 40, 274, y - 40, "ink", 1.8, arrow=True)
+    f.text(470 + 148 + 6, 324 + 16, "2", "ink", 14)
+    f.text(470 - 148 - 6, 324 + 16, "−2", "ink", 14)
+    f.text(150 + 44 + 10, 324 + 14, "1", "ink", 14)
+    return f
+
+
+@figure("fcn-escher")
+def _():
+    f = Fig(660, 330, "Left, square frames inside each other, each half as large as the one around it, with eight straight lines to the middle. Every fourth frame is drawn thick. Right, the twisted picture. The thick frames have become one single thick line that winds inwards, and the straight lines have become spirals. The small patches between the lines have kept their shape.")
+    size = math.log(16)
+    alpha = 2j * math.pi / (size + 2j * math.pi)
+    left, right = _spot(164, 165, 148), _spot(494, 165, 148)
+    around = [2 * math.pi * k / 240 for k in range(241)]
+    edge = lambda t: 1 / max(abs(math.cos(t)), abs(math.sin(t)))
+    inside = lambda z: max(abs(z.real), abs(z.imag)) <= 1
+
+    def clipped(points, colour, width):
+        piece = []
+        for z in [*points, None]:
+            if z is not None and inside(z):
+                piece.append(z)
+            elif len(piece) > 1:
+                _trace(f, right, piece, colour, width)
+                piece = []
+            else:
+                piece = []
+
+    for k in range(9):
+        thick = k % 4 == 0
+        _trace(f, left, [cmath.rect(0.5**k * edge(t), t) for t in around], "path" if thick else "done", 3.2 if thick and k < 8 else 1.3)
+    for j in range(8):
+        f.line(*left(_polar(edge(math.radians(45 * j)), 45 * j)), *left(0j), "muted", 1.3)
+        clipped([1.15 * cmath.exp(alpha * complex(r / 20, math.radians(45 * j))) for r in range(-130, 200)], "muted", 1.3)
+    for q in range(4):
+        line = [1.15 * cmath.exp(alpha * complex(math.log(edge(t)) - q * math.log(2) - k * size, t)) for k in range(-5, 7) for t in around[:-1]]
+        clipped(line, "path" if q == 0 else "done", 3.2 if q == 0 else 1.3)
+    f.rect(494 - 148, 165 - 148, 296, 296, "muted", None, 1.4)
+    f.line(318, 165, 340, 165, "ink", 2, arrow=True)
+    return f
+
+
+@figure("fcn-paper")
+def _():
+    f = Fig(660, 300, "Left, a small flag to the right of 0, and the same flag turned by 90 degrees and enlarged 2.4 times, above 0. Right, the sheet of the logarithm. Both flags have exactly the same shape and size there. The second is shifted by 0.88 to the right and by 1.57 upwards.")
+    left, right = _spot(170, 258, 72), _spot(400, 258, 82)
+    _cross(f, left, (-2.1, 1.9), (-0.2, 3.3))
+    _cross(f, right, (-0.4, 2.7), (-0.2, 3.0))
+    flag = _walk([1 + 0.15j, 1 + 0.75j, 1.32 + 0.62j, 1 + 0.45j], 10)
+    m = 2.4j
+    for turn, colour in ((1, "path"), (m, "warn")):
+        shape = [turn * z for z in flag]
+        _trace(f, left, shape, colour, 2.6)
+        _trace(f, right, [cmath.log(z) for z in shape], colour, 2.6)
+    a = cmath.log(1 + 0.15j)
+    b = cmath.log(m * (1 + 0.15j))
+    f.line(*right(a), *right(complex(b.real, a.imag)), "ink", 1.6, dash=True, arrow=True)
+    f.line(*right(complex(b.real, a.imag)), *right(b), "ink", 1.6, dash=True, arrow=True)
+    x, y = right(complex((a.real + b.real) / 2, a.imag))
+    f.text(x, y - 1 + 28, "ln 2.4", "ink", 14)
+    x, y = right(complex(b.real, (a.imag + b.imag) / 2))
+    f.text(x + 10, y, "90°, or 1.57", "ink", 14, "start")
+    f.text(280, 282, "z", "ink", 16, bold=True)
+    f.text(600, 282, "ln z", "ink", 16, bold=True)
+    return f

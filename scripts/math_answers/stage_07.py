@@ -880,3 +880,106 @@ def _(a):
     a("the slip", abs(_horner((1, 1 - p, -p), 0)) < 1.001 and rounds_to(abs(_horner((1, 1 - p, -p), 1)), "3.46"), says="Test it for θ = 0. It gives z = 0.")
     # the code
     a("sizes of the zeros", rounds_to(sq(10), "3.16") and [round(_rounds(drone, r), 6) for r in (0.5, 2, 4, 7)] == [0, 1, 3, 4], says="have the sizes 1, $$\\sqrt{10} = 3.16$$ (twice) and 6")
+
+
+# ----- 7.11 functions of a complex number -----
+
+
+def _logs(z, turns=2):
+    """The logarithms of z on the floors -turns to turns, the principal value in the middle."""
+    return [cmath.log(z) + 2j * math.pi * k for k in range(-turns, turns + 1)]
+
+
+def _stretch(g, z, h=1e-6):
+    """By which number g multiplies small arrows at z, tried in four directions. None if the directions disagree."""
+    seen = [(g(z + h * d) - g(z)) / (h * d) for d in (1, 1j, -1, cmath.exp(0.7j))]
+    return seen[0] if all(abs(s - seen[0]) < 1e-4 * max(1, abs(seen[0])) for s in seen) else None
+
+
+def _along(path):
+    """The change of the logarithm along a path, in small steps."""
+    return sum(cmath.log(b / a) for a, b in zip(path, path[1:]))
+
+
+def _on_circle(points, centre, radius):
+    """All points have this distance from the centre."""
+    return all(abs(abs(z - centre) - radius) < 1e-9 for z in points)
+
+
+@page(S + "functions-of-a-complex-number/")
+def _(a):
+    pi, ln, e, sq = math.pi, math.log, cmath.exp, math.sqrt
+    d = math.radians
+    inv = lambda z: 1 / z
+    # the steps
+    a("square of a line", all(_same((1 + 1j * y) ** 2, complex(1 - (2 * y) ** 2 / 4, 2 * y)) for y in (-3, -0.5, 0, 2)), says="$$u = 1 - \\tfrac{v^2}{4}$$")
+    a("reciprocal of a line", _on_circle([inv(1 + 1j * y) for y in (-3, -1, 0, 1, 3, 1000)], 0.5, 0.5) and _same(inv(1 - 3j), 0.1 + 0.3j) and _same(inv(1 + 1j), 0.5 - 0.5j), says="| 0.1 + 0.3i | 0.5 + 0.5i | 1 | 0.5 − 0.5i | 0.1 − 0.3i |")
+    places = (0.7 + 1.1j, -1.3 + 0.4j, 2 - 1j)
+    plain = lambda z: complex(cmath.phase(z), abs(z))
+    a("small arrows", all(_same(_stretch(lambda z: z * z, z), 2 * z, 1e-4) and _same(_stretch(inv, z), -1 / z**2, 1e-4) and _same(_stretch(e, z), e(z), 1e-3) and _same(_stretch(cmath.log, z), 1 / z, 1e-4) and _stretch(plain, z) is None for z in places), says="$$\\ln(z + h) - \\ln z \\approx \\frac{h}{z}$$")
+    a("logarithms of 2i", all(_same(e(w), 2j) for w in _logs(2j)) and [_reads(w, "0.693", s) for w, s in zip(_logs(2j, 1), ("-4.712", "1.571", "7.854"))] == [True] * 3, says="$$\\ln(2i) = 0.693 + 1.571i$$, or $$0.693 + 7.854i$$, or $$0.693 - 4.712i$$")
+    ring = [cmath.rect(1 + 0.4 * math.sin(3 * t), t) for t in (2 * pi * k / 500 for k in range(501))]
+    aside = [3 + z for z in ring]
+    a("one round, one floor", _same(_along(ring), 2j * pi) and _same(_along(aside), 0) and _same(2 * cmath.log(-1), 2j * pi) and cmath.log(1) == 0, says="When you are back at z = 1, the logarithm is not 0. It is $$2\\pi i$$.")
+    # the examples
+    s = 1200 / (2 * pi)
+    pix = 120 + 90j
+    a("the ring", _all(((s, "191"), (ln(2.7), "0.993"), (s * ln(2.7), "190"), (abs(pix), "150"), (_deg(pix), "36.87"), (cmath.phase(pix), "0.6435"), (s * cmath.phase(pix), "123"), (s * ln(1.5), "77"), (20 * s / 110, "34.7"), (20 * s / 260, "14.7"), (20 * 185 / 110, "33.6"), (100 / s, "0.5236"), (100 * math.exp(100 / s), "169"))) and _same(e(1j * 300 / s), 1j), says="100\\,e^w = 169\\,e^{i\\,1.5708} = 169i")
+    x1, b2 = sq(600), sq(0.0125 / 50 - 0.0125**2)
+    first = 1 / (20 + 1j * x1) + 1j * x1 / 1000
+    second = 1 / (0.0125 + 1j * b2) + 1j * 38.7298
+    a("the antenna", _same(1 / first, 50) and _same(second, 50, 1e-4) and _all(((x1, "24.5"), (x1 + 10, "34.5"), (x1 / 1000, "0.0245"), (b2, "0.00968"), (b2 / 0.00025, "38.7"))) and max(inv(80 + 1j * x).real for x in range(-200, 201)) <= 0.0125, says="= 50 - 38.7i$$")
+    way = [6, 2 + 5j, -4 + 4j, -5 - 2j, 1 - 5j, 5 - 1j, 3 + 5j, -3 + 4j]
+    turns = [_deg(q / p) for p, q in zip(way, way[1:])]
+    a("the cable", _all(tuple(zip(turns, ("68.2", "66.8", "66.8", "79.5", "67.4", "70.3", "67.8")))) and _all(((sum(turns), "486.9"), (sum(turns) / 360, "1.35"), (_deg(way[-1] / way[0]), "126.9"), (ln(5 / 6), "-0.182"), (math.radians(126.87), "2.214"), (sum(abs(q - p) for p, q in zip(way, way[1:])), "43"), (sum(turns[:3]), "201.8"), (sum(turns[3:6]), "217.2"), (_deg(way[3] / way[0]), "-158.2"), (_deg(way[6] / way[3]), "-142.8"))), says="The sum is 486.9°, and that is $$360° + 126.9°$$.")
+    # the problems
+    a(1, _same((2 + 1j) ** 2, 3 + 4j) and _same(inv(2 + 1j), 0.4 - 0.2j) and _same((-1j) ** 2, -1) and _same(inv(-1j), 1j) and _reads(e(-1j), "0.540", "-0.841") and _same((-1 + 1j) ** 2, -2j) and _same(inv(-1 + 1j), -0.5 - 0.5j) and _reads(e(ln(2) + 1j * pi / 3), "1.000", "1.732"), says="(a) $$3 + 4i$$ and $$0.4 - 0.2i$$. (b) −1, i and $$0.540 - 0.841i$$. (c) −2i and $$-0.5 - 0.5i$$. (d) $$1 + 1.732i$$.")
+    a(2, all(_same(e(w), z) for z in (-1, 1j, -5, 1 + 1j, 1) for w in _logs(z)) and _reads(cmath.log(1j), "0.000", "1.571") and _reads(cmath.log(-5), "1.609", "3.142") and _reads(cmath.log(1 + 1j), "0.347", "0.785") and close(ln(sq(2)), ln(2) / 2), says="(a) $$i(\\pi + 2\\pi k)$$, principal $$i\\pi$$. (b) $$i(\\tfrac\\pi2 + 2\\pi k)$$, principal $$1.571i$$. (c) $$1.609 + i(\\pi + 2\\pi k)$$, principal $$1.609 + 3.142i$$. (d) $$0.347 + i(\\tfrac\\pi4 + 2\\pi k)$$, principal $$0.347 + 0.785i$$. (e) $$2\\pi k\\,i$$, principal 0.")
+    grid = [(1 + (j + 0.5) / 300, pi / 3 / 300) for j in range(300)]
+    area = lambda grow: sum(r * grow(r) ** 2 * t / 300 for r, t in grid) * 300
+    a(3, _all(((pi / 2, "1.571"), (5 * pi, "15.708"), (pi / 8, "0.393"), (ln(2) * pi / 3, "0.726"), (pi / 3, "1.047"))) and all(rounds_to(area(g), v) for g, v in ((lambda r: 1, "1.57"), (lambda r: 2 * r, "15.71"), (lambda r: 1 / r**2, "0.39"), (lambda r: 1 / r, "0.73"))), says="(a) A slice with sizes 1 to 4 and angles 0° to 120°, a slice with sizes ½ to 1 and angles −60° to 0°, and a rectangle 0.693 by 1.047. (b) 1.571, then 15.708, 0.393 and 0.726. (c) They stay right angles.")
+    a(4, _on_circle([inv(4 + 1j * y) for y in (-9, 0, 2, 4)], 1 / 8, 1 / 8) and _on_circle([inv(3 + _pol(1, t)) for t in range(0, 360, 40)], 3 / 8, 1 / 8) and not close(inv(3), 3 / 8), says="(a) The circle with the centre ⅛ and the radius ⅛. (b) The circle with the centre ⅜ and the radius ⅛. The point 3 goes to ⅓, which is not the new centre.")
+    a(5, _match([e(w / 3) for w in _logs(-8, 1)], 1 + 1j * sq(3), -2, 1 - 1j * sq(3)) and _same((-8 + 0j) ** (1 / 3), 1 + 1j * sq(3)) and _reads(e(1j * cmath.log(2)), "0.769", "0.639") and _all(((math.degrees(ln(2)), "39.7"), (math.exp(-2 * pi), "0.0019"), (math.exp(2 * pi), "535"), (ln(8), "2.079"))), says="(a) $$1 + 1.732i$$, −2 and $$1 - 1.732i$$. The computer returns the first and is right. (b) $$0.769 + 0.639i$$, size 1, angle 39.7°. (c) Infinitely many, $$e^{-2\\pi k}$$ times this one.")
+    rods = []
+    for t in (20, -30, 5):
+        p = _pol(32 * math.cos(d(t)), t)
+        q = 1600 / p.conjugate()
+        tip = (p + q) / 2 + 1j * p / abs(p) * sq(900 - abs(q - p) ** 2 / 4)
+        rods.append(close(abs(tip), 50) and close(abs(tip - p), 30) and close(abs(tip - q), 30) and close(q.real, 50) and _on_circle([p], 16, 16))
+    q1, q2 = 1600 / _pol(32 * math.cos(d(20)), -20), 1600 / _pol(32 * math.cos(d(30)), 30)
+    a(6, all(rods) and _reads(q1, "50.0", "18.2") and _reads(q2, "50.0", "-28.9") and _all(((32 * math.cos(d(20)), "30.1"), (abs(q1), "53.2"), (32 * math.cos(d(30)), "27.7"), (abs(q2), "57.7"))), says="(a) The difference of two squares, $$OM^2 - t^2 = 2500 - 900$$. (b) Same angle, reciprocal size times 1600. (c) Along the upright line through 50. (d) At $$50 + 18.2i$$ and at $$50 - 28.9i$$.")
+    high = lambda lat: -ln(math.tan(d(45 - lat / 2)))
+    lat, lon, step = 0.0, 0.0, 1e-3
+    while lat < 60:
+        lon += step / math.cos(d(lat + step / 2))
+        lat += step
+    a(7, _all(((high(60), "1.317"), (high(89), "4.741"), (math.degrees(high(60)), "75.5"), (high(89) / 2 / pi, "0.75"), (6371 * pi / 2, "10008"), (6371 * pi / 2 * sq(2), "14153"), (6371 * pi / 3 * sq(2), "9435"))) and rounds_to(lon, "75.5"), says="(a) Parallel lines at right angles to each other, with the heights 1.317 and 4.741. (b) It crosses parallel lines at a fixed angle. (c) 75.5° east. (d) 0.75 of a turn until 89°, and infinitely often until the pole. (e) 14,153 kilometres. No, the rounds become shorter and shorter.")
+    wing = lambda z: z + 1 / z
+    c = -0.1 + 0.1j
+    a(8, all(_same(wing(_pol(1, t)), 2 * math.cos(d(t))) and _same(wing(_pol(1.25, t)), complex(2.05 * math.cos(d(t)), 0.45 * math.sin(d(t)))) for t in range(0, 360, 25)) and all(_same(_stretch(wing, z), 1 - 1 / z**2, 1e-4) and _same(wing(z) - 2, (z - 1) ** 2 / z) for z in places) and rounds_to(abs(1 - c), "1.105") and abs(-1 - c) < abs(1 - c) and _reads(wing(c + 1j * abs(1 - c)), "-0.168", "0.380") and _reads(wing(c - 1j * abs(1 - c)), "-0.198", "-0.019"), says="(a) The line from −2 to 2, covered twice. (b) An ellipse with the half axes 2.05 and 0.45. (c) $$1 - \\tfrac{1}{z^2}$$, which is 0 at 1 and −1. (d) At the tail the map is nearly a square, it doubles the 180° to 360°, and both edges point the same way.")
+    brain = lambda z: 17.3 * cmath.log((z + 0.75) / 0.75)
+    a(9, _all(((_stretch(brain, 0).real, "23.1"), (_stretch(brain, 10).real, "1.61"), (_stretch(brain, 20).real, "0.83"), (0.1 * 10.75 / 0.75, "1.43"), (10.75 / 0.75, "14"), (brain(3).real, "27.8"), (brain(90).real, "83.0"))), says="(a) $$\\tfrac{17.3}{z + 0.75}$$, so 23.1, 1.61 and 0.83 mm. (b) 1.43 degrees. (c) 27.8 mm and 83.0 mm. (d) Only angles from −90° to 90° occur, so nothing crosses the cut.")
+    twice = {round((2 * w).imag / pi) for w in _logs(-1, 3)}
+    ones = {round((2 * w).imag / pi) for w in _logs(1, 3)}
+    a(10, twice == {-10, -6, -2, 2, 6, 10, 14} and ones == {-12, -8, -4, 0, 4, 8, 12} and all(_same(e(1j * pi * k), 1) for k in twice | ones), says="(a) It gives $$\\ln(-1) = 0$$, which is false because $$e^0 = 1$$. (b) $$\\ln(z^2) = 2\\ln z$$ holds only up to a full turn. (c) $$2\\ln(-1)$$ has the values $$2\\pi i + 4\\pi k\\,i$$, and $$\\ln 1$$ has all $$2\\pi k\\,i$$. The first list is half of the second.")
+
+    def back(path):
+        """The root of z^2 - 1 followed along the path, compared with its value at the start."""
+        value = begin = cmath.sqrt(path[0] ** 2 - 1)
+        for z in path:
+            new = cmath.sqrt(z * z - 1)
+            value = new if abs(new - value) <= abs(new + value) else -new
+        return value / begin
+
+    around = lambda m, r: [m + cmath.rect(r, 2 * pi * k / 900) for k in range(901)]
+    a(11, _same(back(around(1, 1)), -1) and _same(back(around(0, 2)), 1) and rounds_to(sq(3), "1.732"), says="(a) It is half the sum of the two angles. (b) $$-\\sqrt3$$ after a round about 1 alone, $$\\sqrt3$$ after a round about both. (c) From −1 to 1. It need not reach to infinity.")
+    size = ln(256)
+    al = 2j * pi / (size + 2j * pi)
+    a(12, _all(((size, "5.545"), (abs(e(al * size)), "22.58"), (_deg(e(al * size)), "157.6"), (size**2 + 4 * pi**2, "70.23"), (4 * pi**2, "39.48"), (2 * pi * size, "34.84"))) and _reads(al, "0.562", "0.496") and _reads(al * size, "3.117", "2.751") and _same(e(al * (size + 2j * pi)), 1), says="(a) By $$\\ln 256 = 5.545$$ and by $$2\\pi i$$. (b) $$\\alpha = 0.562 + 0.496i$$. (c) To $$3.117 + 2.751i$$, so the picture repeats itself 22.58 times smaller and turned by 157.6°.")
+    form = lambda A, B, C, z: A * abs(z) ** 2 + 2 * (B.conjugate() * z).real + C
+    m, r = 2 - 1j, 1.5
+    a(13, all(abs(form(1, -m, abs(m) ** 2 - r * r, z)) < 1e-9 and abs(form(abs(m) ** 2 - r * r, -m.conjugate(), 1, 1 / z)) < 1e-9 for z in (m + _pol(r, t) for t in range(0, 360, 50))) and _same(form(-2, 1 + 0j, 0, 0.5 + 0.5j), 0) and form(0, 1 + 0j, -2, 1 + 7j) == 0, says="(a) Circles have A = 1, B = −m, $$C = \\lvert m \\rvert^2 - r^2$$. Lines have A = 0. (b) $$C\\,\\lvert w \\rvert^2 + 2\\,\\text{Re}(Bw) + A = 0$$. (c) A circle becomes a line if it goes through 0, and a line stays a line if it goes through 0.")
+    # the paper
+    far = 48 * sq(2)
+    a("columns", _all(((far, "67.9"), (ln(far), "4.218"), (far**0.25, "2.87"), (far**0.5, "8.24"), (far**0.75, "23.6"), (pi * far / 96**2 * 100, "2"), (96 * ln(2.4) / ln(far), "19.9"))), says="| distance in pixels | 1 | 2.87 | 8.24 | 23.6 | 67.9 |")
+    a("two scales", _all(((96 / ln(far), "22.8"), (96 / 2 / pi, "15.3"), (2 * pi / ln(far), "1.49"))), says="1.49 times as wide as high")

@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/rotating-arrows/
   - /math/advanced-algebra/polynomials-in-depth/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/functions-of-a-complex-number/
 ---
 
 ## The problem
