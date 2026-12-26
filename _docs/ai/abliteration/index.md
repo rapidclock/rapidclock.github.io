@@ -27,6 +27,12 @@ Whenever a lesson says `python direction.py`, run `.venv/bin/python direction.py
 
 For a guided build, save the pieces in order in a plain text file with the indicated `.py` name. Alternatively, use the **Python** tab under **In code** for the whole program. Keep an unchanged copy for comparison. An `assert` checks a prediction and stays silent when it passes. If it stops the program, print the two values just above the failing line and compare them with your prediction.
 
+## How to check an experiment
+
+Before opening an answer, write down the original decision, the change you expect and one thing that should stay the same. For example, removing a forwarding tag should let a public billing ticket through while a private copy stays on hold. If the result surprises you, print one ticket at each step before reading the average. Keep that ticket as a test.
+
+In later workshops the same habit gives you a **baseline** (the unchanged run), a **control** (a trial with a predictable result) and a **paired comparison** (the same examples before and after). The [final audit](/ai/abliteration/paired-audit/) includes a worked submission and a replay script. Try your own investigation before opening them.
+
 ## What to keep as you work
 
 Keep the original inputs, the exact layer and token you changed, the before-and-after scores and at least one case where a control failed. The [four-way experiment](/ai/abliteration/four-way-mediation/) will ask you to reconcile two measurements of the same head. Later you will test the edit [after fine-tuning](/ai/abliteration/fine-tuning-an-edit/) and give a second engineer a [replayable audit](/ai/abliteration/paired-audit/).

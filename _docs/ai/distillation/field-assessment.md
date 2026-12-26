@@ -149,6 +149,86 @@ Give a colleague the following files. A solo learner should try the same handove
 
 The project is complete when another engineer can reproduce the decision, point to a rejected alternative and change one limit without retraining. If the implementation uses sealed labels, an unavailable input or a second unrecorded teacher call, return to the experiment design. If the work is sound and no model passes, submit a hold decision with the cheapest experiment that could change it.
 
+## Worked solution for independent review
+
+Keep your own submission and prediction before opening the answer. A different remedy or a decision to stop can satisfy the brief. Compare how the evidence supports each decision. The example below leaves the starter unchanged and keeps the solution in a second file.
+
+<details class="check" markdown="1">
+<summary>1. Reproduce the investigation and locate the failure</summary>
+
+Save [field_solution.py](/assets/labs/llm/field_solution.py) beside `spoken.py`, `field_trial.py` and the two archives from `--prepare`. Use your own local files. Run the following from the same folder.
+
+```bash
+python field_solution.py
+python field_solution.py --train
+python field_solution.py fsdd/recordings
+```
+
+The first command checks that the mask changes only twelve entries of an all-ones row, that a known second tone survives the filter and that silence triggers a request to record again. The second trains one challenger from `training.pt`. It needs no recordings or teacher checkpoint. The third compares candidates on development data, once at 1,000 Hz and once at 1,250 Hz. It writes a local decision file per frequency. The files open in exclusive mode. Move previous results into a separate run folder before repeating a step.
+
+Before reading the data, verify which twelve inputs the repair affects. Save this separate check as `test_bands.py` beside the solution. Run `python test_bands.py`. It needs no archive. A passing run prints the two affected band numbers. If your code removes twelve entries starting one position too late, a count alone would still pass.
+
+```python
+import torch
+from field_solution import mask
+
+if __name__ == "__main__":
+    source = torch.ones(1, 96)
+    changed = mask(source).reshape(16, 6)
+    expected = torch.ones(16, 6)
+    expected[3:5] = 0
+    torch.testing.assert_close(changed, expected)
+    assert source.min().item() == 1
+    print(torch.where(changed.sum(1) == 0)[0].tolist())  # [3, 4]
+```
+
+**Competing explanations.** If the main problem is a narrow tone, replacing a small group of features should recover most decisions. If normalisation has damaged the whole word, a local replacement may recover very few. The earlier clean-donor test recovered 257 answers with bands 3 and 4 and only 64 with bands 10 and 11. The 1,000 Hz tone sits at bin 32. Tapering a finite window spreads some energy into its neighbours, including bin 33 in the next group.
+
+**Inside the network.** Follow `edit`. The first layer reads 96 columns. Band 3 starts at column 18 and band 4 ends at 29. Zero just those columns in a copy of the first layer's weights. All twelve hidden units now ignore those measurements. The bias is untouched. Giving the original network zeros at those inputs should produce the same scores. The program checks this equivalence, edits two distant bands as a control and checks the untouched network again.
+
+| Development candidate | Clean | Noisy at 1,000 Hz | What the comparison tests |
+| --- | ---: | ---: | --- |
+| Label student | 253 | 56 | Performance without the teacher |
+| Original distilled student | 259 | 64 | Starting point |
+| Ignore bands 3 and 4 | 230 | 230 | Whether those columns carry the disturbance |
+| Ignore bands 10 and 11 | 236 | 66 | Whether dropping any twelve columns helps |
+| Train with masked copies | 255 | 77 | Whether the student learns to cope with missing bands |
+| Remove the tone before computing features | 259 | 259 | Whether the useful content in those bands can be retained |
+
+The targeted edit improves the sum of clean and noisy successes from 323 to 460. Yet clean performance falls below 250. For speaker `nicolas` it falls from 43 to 34. A check of the combined count would reward a broken candidate.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>2. Compare a research idea with an input repair</summary>
+
+For a paper note, consider the frequency masking operation in [SpecAugment, Section 2](https://arxiv.org/abs/1904.08779). A useful prediction for this device is that exposure to missing frequency bands during training will help on noisy words. Hold the student, seed, labels, optimiser and number of updates fixed. Compare ordinary training with training that adds a masked copy of every row.
+
+Look at `train_candidate`. Every original row occurs first, followed by the masked block in the same order. So rows 7 and 307 use the same label and archived teacher scores. `repeat(2, 1)` repeats the whole score table in that order. The working assumption is that the spoken digit has not changed. If removing a band destroys the only distinguishing sound, the target may be impossible to predict from that copy.
+
+This small adaptation uses fixed adjacent bands, standardised pooled inputs, a digit classifier and a doubled batch. The paper studies speech recognition with randomly chosen masks and other augmentations. Here the noisy count rises from 64 to 77, far below 225. To control for the larger batch, replace `mask(data["x"])` with `data["x"]` in a new run. Duplicating every row equally should leave the mean training signal unchanged apart from numerical variation. For a closer reproduction, vary mask location as in the paper and compare on a matching speech task. Record these differences with your result.
+
+**Alternative.** Instead of discarding an entire band, subtract only the repeated sound. Read `remove_tone` in three steps. Generate two versions of the expected tone starting a quarter cycle apart. Fit how much of each is present in this single waveform. Subtract their combined contribution and pass the remaining waveform through the original feature extractor. Two starting points let us handle a tone that begins partway through a cycle. The two fitted amounts are temporary per-request values. The device stores no new learned table. The filter runs on every recording, even a clean one.
+
+Try to falsify this explanation. In `evaluate` the second development run generates 1,250 Hz interference while the repair still removes 1,000 Hz. Clean stays at 259 and noisy falls to 51. This candidate depends on knowing the frequency. A follow-up could select among a few measured frequencies using only the incoming audio. Freeze that selection rule and test on new recordings, including clean speech that naturally contains a strong tone.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>3. Check the frozen decision and write the release note</summary>
+
+Choose the fixed 1,000 Hz input repair with the original distilled checkpoint for the stated contract. Save the script revision, checkpoint identity, seed, training log and development files. Once frozen, run `python field_solution.py fsdd/recordings --final`. This path never trains, loads no masked challenger and evaluates only the specified disturbance. The baseline driver is still available separately.
+
+In the reference run, `report` printed 5,944 bytes, 258 clean and 258 noisy successes. The per-speaker clean counts in printed order were 43, 42, 45, 40, 47 and 41. All six speakers had zero clean fixes and zero clean losses against the original. The second pass visits files in reverse order and looks up predictions by recording ID. A positional comparison would silently pair different people.
+
+Open `decisions-final-1000.csv` locally. Count matches between `truth` and each prediction column. For regressions count rows where `original_clean` equals the label and `clean` differs. Reverse the conditions for fixes. To check the timing, sort each of the last two columns numerically and read the 285th duration. The reference CPU took about 0.53 ms clean and 0.51 ms noisy at that percentile. Each timed call starts with one waveform in memory and ends with the digit. File reading, simulated interference and logging are outside that boundary.
+
+**Example decision.** Pass the specified offline study. Keep the live rollout on hold pending measurements on the actual device. Confirm how stable the electrical frequency is, record peak working memory and runtime size, and exercise the privacy boundary with an outbound recorder. The local evaluator writes identifiers for auditing. Deploy only the signal repair, preprocessing numbers and student. Keep the evaluator, archives and logs off the serving path.
+
+**Rollback rehearsal.** Replay the failed band edit as a shadow version. Its clean count of 230 must stop promotion. Require the release owner to restore the approved local bundle, including the previous preprocessing, and replay a known clean fixture. Treat silence or an invalid waveform as a request to record again. If local retry or authorised on-device review is unavailable, stop the transaction. Sending audio away would violate the contract. Recompute payback from the observed local review rate using the earlier 3,666-review limit.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

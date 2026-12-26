@@ -23,6 +23,12 @@ Use one folder for scripts that import each other and keep the original versions
 
 A CPU is enough for the reference runs. The two-worker study includes a separate exercise for a machine with two GPUs. No paid model service is needed.
 
+## When the answer is a decision
+
+Keep a short record before opening a worked solution. Write down which input you changed, which alternative is the fairest comparison, which cases could get worse and what would make you stop. If your counts differ from the example, compare the sample IDs, label order, seed and number of training steps first. A different decision can be justified by different measured results.
+
+The [final project](/ai/distillation/field-assessment/) includes an optional worked submission after the brief. Keep your own version before opening it. Compare the files another engineer would need to replay your decision, then try changing one condition without retraining.
+
 ## Plan the independent work
 
 The 34 lessons include about 27 hours of guided study. Beyond the worked examples, budget 5–8 hours to build and audit a new teacher archive, 5–8 hours for a second paper experiment, 6–10 hours to benchmark a candidate and rehearse a failed deployment, and 12–18 hours for the [independent assessment](/ai/distillation/field-assessment/). Adjust these estimates for your hardware and the time you spend diagnosing failures.
