@@ -11,6 +11,8 @@ Follow a student through [two training processes](/ai/distillation/two-workers/)
 
 ## Set up the studies
 
+Starting here? Follow the [Python setup shared by both sections](/ai/abliteration/#set-up-python) and return to [What a Second Choice Teaches](/ai/distillation/soft-targets/). You can run the first two lessons with NumPy alone. The language model downloads can wait until you reach those studies.
+
 Use one folder for scripts that import each other and keep the original versions. In a checkout the language labs live in `assets/labs/llm`. When working from downloads, follow each page's list of companion files. Run the no-argument rehearsal first. The full studies use additional data.
 
 | Study | What to prepare |

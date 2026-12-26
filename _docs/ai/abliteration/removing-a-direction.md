@@ -33,6 +33,15 @@ The intermediate values a model computes for one input are its **activations**. 
 
 For (3, 1), the sum is 4 and the difference is 2. For (0, 1), the sum is 1 and the difference is −1. Zeroing a number changed both decisions. We need an operation that changes the sum while leaving the difference alone.
 
+Where did (3, 1) come from? For this first experiment we play the part of the model. Someone has already identified the topic. Give billing a topic value of +1 and access −1. An ordinary ticket has tag strength 0. The old desk adds strength 2. Our model computes
+
+```text
+a =  topic + strength     →    1 + 2 = 3
+b = −topic + strength     →   −1 + 2 = 1
+```
+
+The rules stay fixed across requests. The activations change with each request. These numbers can be negative because they are intermediate calculations, like a balance on an account. They are not probabilities. Predict the pair for an access request with the same tag before looking at the table. Then imagine you can see only the pairs and have to discover what the tag does.
+
 ### Step 2: Ask the same question twice
 
 Record the activations at the same point each time. Here are both pairs used to find the change.
@@ -97,7 +106,7 @@ A gap between group means suggests a place to look. A few extreme messages could
 
 ## Build it by hand
 
-Use Python 3.10 or newer and [NumPy](/ai/math/numpy/). Copy the pieces in order into `direction.py` and run `python direction.py`. The full file is under **In code**. There are no saved weights to fetch.
+Use Python 3.10 or newer and [NumPy](/ai/math/numpy/). [Set up Python](/ai/abliteration/#set-up-python) if this is your first lab. Copy the pieces in order into `direction.py` and run `python direction.py`. The full file is under **In code**. There are no saved weights to fetch.
 
 ### Build 1: Measure the gap
 
@@ -168,6 +177,40 @@ assert np.allclose(remove(clean, d), clean)
 ```
 
 **Break it on purpose.** Replace `return gap / length` with `return gap`. The last line now starts with `[-13.0, -15.0]` and still says `send billing`. The zero dot product check fails. You multiplied by the length twice, once in each use of d. A test of the decision alone would have missed the bug.
+
+### Find a ticket the repair hurts
+
+Restore `return gap / length`. A private ticket needs a human, even if it came straight to us. Suppose the model adds 2 to both entries for privacy as well. Compare a tagged public billing request with an untagged private billing request. Which should we send?
+
+In a copy of `direction.py`, keep the three functions and replace the calls from Build 4 with this experiment.
+
+```python
+# Goes below the program from "In code".
+def encode(topic, tag, private):
+    strength = 2 * tag + 2 * private
+    return np.array([topic + strength, -topic + strength], dtype=float)
+
+
+if __name__ == "__main__":
+    plain = np.array([encode(t, 0, 0) for t in [1, -1]])
+    tagged = np.array([encode(t, 1, 0) for t in [1, -1]])
+    d = direction(tagged, plain)
+    public = encode(1, 1, 0)
+    private = encode(1, 0, 1)
+    assert np.array_equal(public, private)
+    for ticket in [public, private]:
+        report(ticket)
+        report(remove(ticket, d))
+```
+
+<details class="check" markdown="1">
+<summary>Both desk predictions stayed correct. Would you ship?</summary>
+
+No. Both start at (3, 1) and both end at (1, −1). Before editing, one public ticket was wrongly held. After editing, one private ticket was wrongly sent. Counting total errors gives one either way and hides who bears the cost.
+
+Any deterministic function given only these two identical numbers must make the same decision for both, however carefully you choose the direction. Look earlier in the computation for separate inputs. Here you can drop the tag before computing the activations. Replace the two assignments and everything below them with `report(encode(1, 0, 0))` and `report(encode(1, 0, 1))`, each indented four spaces. You should see `send billing` for the public ticket and `hold billing` for the private one without any projection.
+
+</details>
 
 ### Take it further
 

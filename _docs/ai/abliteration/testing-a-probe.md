@@ -41,7 +41,9 @@ When the two remaining signs match, the tag was positive. Otherwise it was negat
 
 A **probe** is a separate predictor trained to recover a property from stored activations. Give the first probe the three entries and a constant offset. Fit a weighted sum to the signed labels with NumPy's least-squares solver and call a positive result marked. Give the second probe one extra input, the product of the last two entries. Keep its fitting procedure identical.
 
-Write the two feature tables in [probe_audit.py](/assets/labs/llm/probe_audit.py). Generate 256 training examples and 1,024 fresh examples from independent random draws. The four possible hidden patterns repeat. That is intentional. We test whether the rule generalises to more draws from this toy distribution. We cannot infer transfer to new types of messages.
+Trace the first edited row, (0, −1, 1). Its label is still −1 because the original ticket was ordinary. Append a 1 so that the reader can add a fixed amount to every score. The first reader sees (0, −1, 1, **1**). The second also gets −1 × 1, giving (0, −1, 1, **1**, **−1**). Which five weights would let it read the label exactly? Try (0, 0, 0, 0, 1) on each of the four rows.
+
+Save [probe_audit.py](/assets/labs/llm/probe_audit.py) and cover the `features` and `accuracy` functions while you write your own. The file generates 256 examples for fitting the weights and 1,024 fresh examples for marking the answers. Never give the fitting function the second set of labels. The four possible hidden patterns repeat. That is intentional. We test whether the rule generalises to more draws from this toy distribution. We cannot infer transfer to new types of messages.
 
 <details class="check" markdown="1">
 <summary>Compare the two readers</summary>
@@ -60,7 +62,30 @@ def accuracy(train, labels, test, truth, product):
     return np.mean(guess == (truth > 0))
 ```
 
-The solver chooses weights that minimise squared prediction error. Its final sign gives a classification. A reader trained with a different loss may produce a different score. In particular, failing to fit these labels by least squares does not prove that no linear threshold could beat chance on some rows.
+`np.linalg.lstsq` performs [linear regression](/ai/ml/linear-regression/). It returns several results. `[0]` selects the fitted weights. Multiplying the test table by those weights gives one score per ticket. `> 0` turns each score into a yes or no. Averaging the matches counts each correct answer as 1 and each mistake as 0.
+
+</details>
+
+## Can the weaker reader beat half?
+
+Use exactly the four rows in the table. Always guessing ordinary gets two right. A score of zero on every row also gives two right under our strict `> 0` rule. Can a weighted sum do better? Try adding topic and product and subtracting one. Write down the four scores before running this as a separate file.
+
+```python
+import numpy as np
+
+if __name__ == "__main__":
+    topic = np.array([-1, 1, -1, 1])
+    product = np.array([1, -1, -1, 1])
+    label = np.array([-1, -1, 1, 1])
+    for score in [np.zeros(4), topic + product - 1]:
+        correct = (score > 0) == (label > 0)
+        print(score.tolist(), correct.mean(), ((score - label) ** 2).mean())
+```
+
+<details class="check" markdown="1">
+<summary>Why would a fitting procedure prefer the less accurate answer?</summary>
+
+The scores (−1, −1, −3, 1) get three signs right. The third score misses its target of +1 by four. Squaring that miss costs 16, or 4 averaged over the four tickets. Four zero scores miss by one each, for a mean cost of 1. Least squares rewards closeness to the signed numbers. Accuracy counts only the signs. A poor score from one fitting procedure cannot rule out a better decision rule using exactly the same inputs.
 
 </details>
 
