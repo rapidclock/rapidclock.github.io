@@ -749,11 +749,11 @@ That is the clockmaker of Step 6. For a clock that should be right to a second a
 
 </details>
 
-**7.** The rule of one in sixty. Pilots learn this rule: an aircraft that flies 60 nautical miles on a heading that is wrong by 1° ends up 1 nautical mile to the side of its track. Other angles and other distances go in proportion.
+**7.** The rule of one in sixty, again. Lesson 6.1 met this rule of thumb of pilots: an aircraft that flies 60 nautical miles on a heading that is wrong by 1° ends up 1 nautical mile to the side of its track. Other angles and other distances go in proportion. Lesson 6.1 tested the rule at one degree. Pilots use it for much larger angles as well.
 
 {% include figure.html name="sma-sixty" caption="The track that was planned, the path that was flown, and the distance between them after 60 nautical miles. The angle is drawn too large." %}
 
-- (a) Where does the 60 come from? Which number would be exact in its place for small angles?
+- (a) Recall where the 60 comes from. Which number would be exact in its place for small angles?
 - (b) After 60 nautical miles on a heading that is wrong by θ, the aircraft is $$60\,\sin\theta$$ nautical miles from its track. Compare the rule with this for 5°, 10°, 20°, 30° and 40°.
 - (c) At 30° the rule is exactly right. How can a rule for small angles be exact at 30°?
 - (d) After 40 nautical miles a pilot finds the aircraft 3 nautical miles to the right of its track. The destination lies 60 nautical miles further on. By how many degrees must the heading change to get there? Use the rule, and then check with the arctangent.
@@ -930,7 +930,7 @@ One more term in the cosine, and 58 steps do the work of 20,000. This is the poi
 
 </details>
 
-**12.** Polygons and π. Around 250 BC Archimedes caught the circle between two regular polygons with 96 sides each, one inside and one outside, and found that π lies between $$3\tfrac{10}{71}$$ and $$3\tfrac{1}{7}$$. Take a circle with the diameter 1, so that its circumference is π. The regular polygon with n sides inside it has the perimeter $$p_n = n\,\sin\tfrac{180°}{n}$$, and the one outside it has the perimeter $$q_n = n\,\tan\tfrac{180°}{n}$$.
+**12.** Polygons and π, again. In lesson 6.1 you walked from 6 to 96 corners inside a circle, and each doubling removed about three quarters of what was still missing from π. Around 250 BC Archimedes did this inside the circle and outside it, and found that π lies between $$3\tfrac{10}{71}$$ and $$3\tfrac{1}{7}$$. With this lesson you can say where the three quarters come from, and then get far more out of the same polygons than Archimedes did. Take a circle with the diameter 1, so that its circumference is π. The regular polygon with n sides inside it has the perimeter $$p_n = n\,\sin\tfrac{180°}{n}$$, and the one outside it has the perimeter $$q_n = n\,\tan\tfrac{180°}{n}$$.
 
 {% include figure.html name="sma-polygons" caption="A circle between two regular hexagons. The inner one is shorter than the circle and the outer one is longer, and the outer one is the further away of the two." %}
 
@@ -948,7 +948,7 @@ One more term in the cosine, and 58 steps do the work of 20,000. This is the poi
 
 $$\begin{aligned} p_n &= n\,\sin x \approx n\left(x - \frac{x^3}{6}\right) = \pi - \frac{\pi^3}{6n^2} \\[4pt] q_n &= n\,\tan x \approx n\left(x + \frac{x^3}{3}\right) = \pi + \frac{\pi^3}{3n^2} \end{aligned}$$
 
-Both errors have n² below the line, so twice as many sides give a quarter of the error. The numbers agree. With π = 3.14159, the inner polygons are short by 0.14159 for 6 sides and by 0.03576 for 12 sides, and $$\tfrac{0.14159}{0.03576} = 3.96$$.
+Both errors have n² below the line, so twice as many sides give a quarter of the error. Three quarters of what was missing are gone, as lesson 6.1 saw. The numbers agree. With π = 3.14159, the inner polygons are short by 0.14159 for 6 sides and by 0.03576 for 12 sides, and $$\tfrac{0.14159}{0.03576} = 3.96$$.
 
 (c) $$\tfrac{4 \cdot 3.10583 - 3}{3} = \tfrac{9.42332}{3} = 3.14111$$. This is off by 0.0005. The polygon with 12 sides alone was off by 0.036.
 
