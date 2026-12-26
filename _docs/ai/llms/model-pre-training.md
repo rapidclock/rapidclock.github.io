@@ -450,12 +450,23 @@ Why the day? At the instant it must guess Monday the model sees only `north`. Ev
 
 A team wants to save time by putting two reports in one window. They promise that each report will train the model exactly as it did on its own. What evidence would convince you? A falling loss is easy to get by breaking that promise.
 
-This is an independent workshop. You can do it before Lab 2 if you prefer. Save <a href="/assets/labs/packed_pretrain.py" download>packed_pretrain.py</a> in a new directory. It contains a complete one-block decoder, data and training loop. Use Python 3.10 or later with a compatible [PyTorch installation](/ai/images/pytorch/). The script runs on the CPU.
+This is an independent workshop. You can do it before Lab 2 if you prefer. Save <a href="/assets/labs/packed_pretrain.py" download>packed_pretrain.py</a> in a new directory. It contains a complete one-block decoder, data and training loop. Use Python 3.10 or later with a compatible [PyTorch installation](/ai/images/pytorch/). Use the [PyTorch installer](https://pytorch.org/get-started/locally/) to match your operating system and GPU. The example below uses the default package.
 
 ```bash
 python3 -m pip install "torch>=2.6"
 python3 packed_pretrain.py
 ```
+
+The first line names the device. All three PyTorch workshops accept the same `--device` option. The default `auto` takes the first available device in the order below. Pass a name explicitly to check your setup. For example, `python3 packed_pretrain.py --device mps` stops with a message if PyTorch cannot see that backend.
+
+| Option | Where to use it |
+| --- | --- |
+| `cuda` | Supported NVIDIA GPUs, also supported AMD GPUs with a ROCm build of PyTorch |
+| `mps` | Supported Macs, including Apple Silicon, through Metal |
+| `xpu` | Supported Intel GPUs with an XPU build |
+| `cpu` | Any of these machines, including the reference runs below |
+
+The model, attention masks, training data tensors and optimiser updates run on the selected device. Python prepares the examples on the CPU. Small jobs can spend more time launching GPU work than doing arithmetic. Start with full precision. If a driver or operation fails, reproduce on `--device cpu` and check your build before changing the model.
 
 ### Predict the first check by hand
 
@@ -486,15 +497,16 @@ Open `pack`. Comparing every document number with every other one makes a square
 The default corpus pairs four stations with four weather conditions. Hold out one condition per station. Here is a CPU run with seed 0. Expect small numerical differences across installations.
 
 ```text
+Device: cpu
 Pack matches separate documents: 10 positions, 8 targets, all gradients agree
 step   0  targets     0  validation 5.730  weather 5.916
 step  10  targets   827  validation 4.179  weather 4.984
 step  50  targets  4106  validation 0.919  weather 2.604
 step 100  targets  8248  validation 0.302  weather 2.312
-Restart matches: next batch, target count and final weights
+Restart matches: next batch, target count and final weights (atol=rtol=0)
 ```
 
-The first line checks the labels against a hand-written answer, compares every logit with independent runs and compares every parameter gradient. The last line comes from serialising a snapshot in memory at step 50, finishing normally and rebuilding from that snapshot. Restoring the random generator *after* constructing the replacement network matters because initialisation also draws random numbers. Here we demand exact equality on one CPU setup. A different device or order of parallel additions can introduce rounding differences.
+The packing audit checks the labels against a hand-written answer, compares every logit with independent runs and compares every parameter gradient. The last line comes from serialising a snapshot in memory at step 50, finishing normally and rebuilding from that snapshot. Restoring the random generator *after* constructing the replacement network matters because initialisation also draws random numbers. Here we demand exact equality on one CPU setup. GPU reductions can round differently. On a GPU we still demand identical sample indices and counts, but compare weights with absolute and relative tolerances of 0.0001. If this fails, compare the first replayed update before chasing drift across fifty. This model uses randomness only on the CPU. Adding GPU dropout requires saving and restoring the device random state too.
 
 There are only twelve training reports. At step 100 we have drawn 400 reports. Predicting the common string ` reports ` can make the average look good. The weather column scores just the first weather byte after the space. All four conditions begin differently. Compare against always giving each condition probability 1/4, which costs 1.386 nats there. **At step 100 the model still loses to that simple guess.** Its 2.312 nats correspond to a geometric mean probability of about 10% for the correct byte. It can put some probability on bytes outside the four choices. To separate that problem from learning the wrong associations, restrict the four scores to the initials of fog, rain, sun and light snow, apply softmax again and compare. Then replace each station with the same neutral string and repeat. Four reports are enough to find a failure and far too few to estimate how common it is.
 
@@ -521,7 +533,7 @@ python3 packed_pretrain.py --files train.txt valid.txt --seed 1 --shuffle-words
 
 Run seeds 0, 1 and 2. Compare with a second run that shuffles the words within each training line once, keeping the validation text intact. Keep the same line order and byte lengths, seeds and number of updates. Write down what you expect to happen to punctuation and to word order separately. Report all three paired differences. Score the selected recipe on the sealed file once. For example, if you chose the original order, seed 1 and step 50, run `python3 packed_pretrain.py --files train.txt test.txt --seed 1 --test-at 50`. This retrains from the same seed and reports only that step. Keep the training file and software unchanged. If you change the recipe after seeing those numbers, set aside a new test.
 
-This lab uses a dense square mask to make the rules visible. It still computes forbidden pairs. Real variable-length attention kernels can take offsets such as `[0, 3, 10]` and work on the two triangles separately. Keep the slow implementation as a reference when you replace it. Next, [train on stories](/ai/capstone/pre-training/) and identify which boundary policy that loader uses.
+This lab uses a dense square mask to make the rules visible. It still computes forbidden pairs. Real variable-length attention kernels can take offsets such as `[0, 3, 10]` and work on the two triangles separately. Keep the slow implementation as a reference when you replace it. Use the same file to [tune the optimiser](/ai/llms/training-dynamics/) or [audit generated reports](/ai/llms/synthetic-data/). Then [train on stories](/ai/capstone/pre-training/) and identify which boundary policy that loader uses.
 
 ## Where it shows up
 

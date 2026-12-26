@@ -8,6 +8,8 @@
 from page_program import ROOT, program_source, write_or_check
 
 LABS = {
+    "training_dynamics.py": "_docs/ai/llms/training-dynamics.md",
+    "synthetic_reports.py": "_docs/ai/llms/synthetic-data.md",
     "llm/probe_audit.py": "_docs/ai/abliteration/testing-a-probe.md",
     "llm/mixtures.py": "_docs/ai/abliteration/testing-mixtures.md",
     "llm/background.py": "_docs/ai/abliteration/preserving-the-background.md",

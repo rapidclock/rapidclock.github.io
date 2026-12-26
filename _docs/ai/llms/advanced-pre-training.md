@@ -10,6 +10,8 @@ prereqs:
   - /ai/llms/model-pre-training/
   - /ai/transformers/build-a-gpt/
 next:
+  - /ai/llms/training-dynamics/
+  - /ai/llms/synthetic-data/
   - /ai/frontier/modern-transformer-stack/
   - /ai/frontier/mixture-of-experts/
   - /ai/llms/evaluating-llms/
@@ -57,7 +59,7 @@ A **data mixture** allocates those draws. A **curriculum** also says when they o
 
 - **Repetition.** Plot loss on fresh reports against the number of passes. If only the repeated reports improve, reduce the share or broaden the source.
 - **Selection.** Train small copies with one source swapped out at a time. Give the replacement the same token budget. Check what the quality filter discarded, especially short documents and less common languages.
-- **Synthetic data.** For a ledger, sample transactions, compute the balance independently and reject generated explanations with inconsistent totals. Split by underlying ledger before generating variants. A thousand phrasings of one problem still make one family of problems. Keep real reports for evaluation and count generation cost.
+- **Synthetic data.** For a ledger, sample transactions, compute the balance independently and reject generated explanations with inconsistent totals. Split by underlying ledger before generating variants. A thousand phrasings of one problem still make one family of problems. Keep real reports for evaluation and count generation cost. In [Synthetic Data Engineering](/ai/llms/synthetic-data/) you will train five variants to see what a perfect filter can miss.
 
 #### Let a small experiment choose the mix
 
@@ -114,6 +116,8 @@ When loss spikes, record the batch IDs, gradient norm before clipping, learning 
 Suppose one step uses 8,192 targets. With 8,192,000 targets you get 1,000 updates. Doubling the batch leaves 500. Doubling the learning rate would preserve the total distance in a toy world where every update points the same way. Real gradients change as you move. Adam's averages also span twice as many tokens at the same decay settings. Above some batch size more examples barely improve the direction, and losing updates hurts.
 
 Run a short pilot. Try the original batch and twice that batch. For each, bracket the candidate peak rate with half and twice its value, using identical initial weights and the same ordered documents. Set warmup and evaluation points in tokens. Plot validation loss against both targets and seconds. Reject unstable candidates, repeat close ones and extend the best two before committing. If the highest rate wins and is stable, you have only found the edge of your search. [The capstone rate finder](/ai/capstone/pre-training/#step-3-find-the-rate-before-the-long-run) offers a cheaper way to narrow it first.
+
+Run this comparison yourself in [Optimisation and Training Dynamics](/ai/llms/training-dynamics/). You will also measure how far the weights actually moved after clipping.
 
 #### What changes with Muon?
 
@@ -629,7 +633,7 @@ At update 24,000 the loss jumps. The training log says the norm is exactly 1.0. 
 
 - **Before restarting**, preserve the suspect batch IDs, source counts, lengths, rate, pre-clip norm and the last finite checkpoint. A clipped length of 1 could have started at 1.01 or 10,000. If values are non-finite, stop the update on all workers. Check inputs and the first layer where values stop being finite.
 - **Replay the same step**, first unchanged and then in higher precision. Try the preceding healthy batch from the same weights. A failure tied to one batch suggests a data or masking issue. A failure across batches after a rate change suggests an optimisation issue. A failure on just one device warrants checking that worker's inputs and hardware logs. Record the evidence before excluding data.
-- **Practise recovery** by stopping during a save. On shared storage, write a new generation of shards, verify every part and publish a completion record last. Retain the last complete generation. Resume at an update boundary and compare the next IDs, rate, loss and update with an uninterrupted run. [The CPU workshop](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch) lets you remove pieces of this state one by one.
+- **Practise recovery** by stopping during a save. On shared storage, write a new generation of shards, verify every part and publish a completion record last. Retain the last complete generation. Resume at an update boundary and compare the next IDs, rate, loss and update with an uninterrupted run. [The PyTorch workshop](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch) lets you remove pieces of this state one by one.
 
 ### Hand over the model
 

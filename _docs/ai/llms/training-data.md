@@ -135,7 +135,7 @@ Turning a base model into an assistant ([From Base Model to Assistant](/ai/llms/
 
 - **Instruction data.** Conversations in the chat template. The loss is counted only on the assistant's replies, using a **loss mask**, so the model learns to answer the user and not to imitate one. In the program's example 24 of 75 characters count.
 - **Preference data.** A prompt, two answers, and which one a person preferred.
-- **Where they come from.** Trained people following detailed guidelines, or a stronger model whose output is then filtered, which is **synthetic data**.
+- **Where they come from.** Trained people following detailed guidelines, or a stronger model whose output is then filtered, which is **synthetic data**. You can also generate whole pre-training documents. [Test a generator and its verifier](/ai/llms/synthetic-data/) to see how a filter can remove every example of a rare skill.
 
 The scale is different by a factor of millions: tens of thousands of careful examples, against hundreds of billions of tokens. Here quality is everything. And when two raters disagree, that is information about the question, not noise to be averaged away.
 

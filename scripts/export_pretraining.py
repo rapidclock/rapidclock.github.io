@@ -58,10 +58,47 @@ def check_tables() -> None:
         compare(f"Lab 2 format test seed {seed}", row, printed)
 
 
+def cpu_run(name: str, *args: str) -> str:
+    return subprocess.check_output([sys.executable, str(target.with_name(name)),
+                                    "--device", "cpu", *args], text=True)
+
+
+def check_dynamics() -> None:
+    """Compare the six three-seed means and reproduce the first oversized update."""
+    lesson = (ROOT / "_docs/ai/llms/training-dynamics.md").read_text()
+    rows = cpu_run("training_dynamics.py").splitlines()[2:]
+    values = np.array([row.split()[:-1] for row in rows], dtype=float).reshape(3, 6, 9)
+    np.testing.assert_array_equal(values[:, :, 0], np.repeat(np.arange(3)[:, None], 6, axis=1))
+    np.testing.assert_equal(values[:, :, 3], 5232)
+    pattern = r"^\| ([14]) \| ([\d.]+) \| (\d+) \| ([\d.]+) \| ([\d.]+) \|$"
+    table = np.array(re.findall(pattern, lesson, re.M), dtype=float)
+    np.testing.assert_allclose(values[:, :, [1, 2, 4]], np.tile(table[:, :3], (3, 1, 1)))
+    np.testing.assert_allclose(values[:, :, 7:].mean(axis=0), table[:, 3:], atol=0.03, rtol=0)
+    # The unstable trajectory can diverge across kernels. Check the very first step.
+    trace = cpu_run("training_dynamics.py", "--trace", "--peak", "0.12", "--warmup", "0")
+    first = np.fromstring(trace.splitlines()[2], sep=" ")
+    np.testing.assert_allclose(first[:4], [38, 0.12, 1.393, 1.1849], atol=0.001, rtol=0)
+
+
+def check_synthetic() -> None:
+    lesson = (ROOT / "_docs/ai/llms/synthetic-data.md").read_text()
+    output = cpu_run("synthetic_reports.py")
+    pattern = r"^(repeat|raw|filtered|repaired|varied) +(\d) +([\d. ]+)$"
+    expected = re.findall(pattern, lesson, re.M)
+    actual = re.findall(pattern, output, re.M)
+    if len(expected) != 15 or [r[:2] for r in actual] != [r[:2] for r in expected]:
+        sys.exit("Expected five recipes with three matching seeds each.")
+    scores = np.array([row.split() for _, _, row in actual], dtype=float).reshape(5, 3, 4)
+    printed = np.array([row.split() for _, _, row in expected], dtype=float).reshape(5, 3, 4)
+    np.testing.assert_allclose(scores, printed, atol=0.03, rtol=0)
+    if (scores < 0.7).all(axis=(1, 2)).any():
+        sys.exit("Revisit the synthetic data lesson's decision to hold all recipes.")
+
+
 def check_packed_run() -> None:
     """Run the packing and restart assertions, then verify the lesson's diagnosis."""
     lesson = (ROOT / "_docs/ai/llms/model-pre-training.md").read_text().split("## Lab 3:")[1]
-    output = subprocess.check_output([sys.executable, str(target.with_name("packed_pretrain.py"))], text=True)
+    output = cpu_run("packed_pretrain.py")
     pattern = r"^step +(\d+) +targets +(\d+) +validation ([0-9.]+) +weather ([0-9.]+)$"
     expected = np.array(re.findall(pattern, lesson, re.M), dtype=float)
     actual = np.array(re.findall(pattern, output, re.M), dtype=float)
@@ -79,5 +116,7 @@ if "--check" in sys.argv:
         sys.exit("Run python3 scripts/export_pretraining.py to refresh the lab model.")
     check_tables()
     check_packed_run()
+    check_dynamics()
+    check_synthetic()
 else:
     target.write_text(source)

@@ -75,7 +75,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 192 pages, about 104 hours of reading, in sidebar order."
+    blurb: "All 194 pages, about 106 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -204,11 +204,13 @@ routes:
       - /ai/llms/training-data/
   - id: pretraining
     title: "Side quest: pre-training"
-    blurb: "From clean text to a base model, then how to spend the next billion tokens."
+    blurb: "Train a base model, tune its updates, diagnose a failed run and test a synthetic corpus."
     pages:
       - /ai/llms/training-data/
       - /ai/llms/model-pre-training/
       - /ai/llms/advanced-pre-training/
+      - /ai/llms/training-dynamics/
+      - /ai/llms/synthetic-data/
       - /ai/llms/evaluating-llms/
   - id: safety
     title: "Side quest: safety engineering"

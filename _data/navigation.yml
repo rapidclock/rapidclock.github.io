@@ -729,6 +729,10 @@
       url: /ai/llms/model-pre-training/
     - title: Advanced Pre-training Techniques
       url: /ai/llms/advanced-pre-training/
+    - title: Optimisation and Training Dynamics
+      url: /ai/llms/training-dynamics/
+    - title: Synthetic Data Engineering
+      url: /ai/llms/synthetic-data/
     - title: Fine-Tuning and LoRA
       url: /ai/llms/fine-tuning-and-lora/
     - title: Retrieval (RAG)
