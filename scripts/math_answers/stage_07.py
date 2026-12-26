@@ -1100,3 +1100,140 @@ def _(a):
     away = [abs(seen(lap * k / 5000)) for k in range(5001)]
     speed = (seen(1e-6) - seen(-1e-6)) / 2e-6
     a(24, rounds_to(lap, "2.135") and rounds_to(0.135 * 365.25 / 7, "7") and rounds_to(min(away), "0.524") and rounds_to(max(away), "2.524") and rounds_to(1.524 * 2 * pi / 1.881, "5.09") and rounds_to(speed.imag, "-1.19") and abs(speed.real) < 1e-6 and rounds_to(_deg(seen(-0.05)), "5.8") and rounds_to(_deg(seen(0.05)), "-5.8"), says="**Answer:** (a) $$1.524\\,e^{2\\pi i\\,t/1.881} - e^{2\\pi i\\,t}$$. (b) After 2.135 years. (c) 0.524 and 2.524 units. (d) The speed at t = 0 is $$-1.19i$$, clockwise, against the direction of both orbits.")
+
+
+# ----- paper lab -----
+def _shunted(k):
+    """Steinmetz's load with a condenser of k ohms: D, E, E', C, C1, C0."""
+    leads, consumer, condenser = 1 - 10j, 2 - 10j, k * 1j
+    d = leads * consumer + leads * condenser + consumer * condenser
+    c, c1 = 100 * condenser / d, 100 * consumer / d
+    return d, c * consumer, (c + c1) * leads, c, c1, c + c1
+
+
+def _clocks(k, size=128):
+    """The turns of all pairs of a list with this many numbers, at the distance k."""
+    return [cmath.exp(1j * k * 10000 ** (-2 * p / size)) for p in range(size // 2)]
+
+
+def _height(k, size):
+    """The mean size of the partial sums of the turns: Figure 2 of the RoFormer paper."""
+    total, sizes = 0, []
+    for t in _clocks(k, size):
+        total += t
+        sizes.append(abs(total))
+    return sum(sizes) / len(sizes)
+
+
+@page(S + "paper-lab/")
+def _(a):
+    pi, ln, e, sq = math.pi, math.log, cmath.exp, math.sqrt
+    third = _pol(1, 120)
+
+    # 1 a wave as a circle
+    mark = lambda t: 10 * math.cos(math.radians(t - 50)) * _pol(1, t)
+    a(1, all(close(abs(mark(t) - _pol(5, 50)), 5) and _same(mark(t), _pol(5, 50) + _pol(5, 2 * t - 50)) and _same(mark(t), mark(t + 180)) for t in range(0, 360, 35)) and rounds_to(10 * math.cos(math.radians(30)), "8.66") and close(10 * math.cos(math.radians(120)), -5) and _same(mark(50), _pol(10, 50)), says="**Answer:** (a) A circle through O with the centre $$\\tfrac{C}{2}\\,e^{i\\tilde\\omega}$$ and the radius $$\\tfrac{C}{2}$$. (b) 8.66 and −5. (c) Twice. The negative values lie on the same circle, so there is only one. (d) B. It must be A O C.")
+
+    # 2 waiting a quarter period
+    w = 3 + 4j
+    late = _pol(abs(w), _deg(w) + 90)
+    a(2, _same(late, complex(-w.imag, w.real)) and _same(late, 1j * w) and _same(e(-0.5j * pi), -1j) and _same(((2 - 5j) * w / (1 + 3j)).conjugate(), (2 + 5j) * w.conjugate() / (1 - 3j)), says="**Answer:** (a) The angle grows by 90°, and that gives −b and a. (b) Twice a quarter period is half a period, so $$j^2 = -1$$ is forced. (c) Both. His angle is the time of the peak, and it grows when the wave comes later. (d) All results become mirror images, and all sizes stay. (e) $$r + i\\,s$$. Change the sign of every i.")
+
+    # 3 the general solution
+    ds = {k: _shunted(k)[0] for k in (20, 10, 5)}
+    a(3, ds == {20: 302 + 30j, 10: 102, 5: 2 - 15j} and all(_same(_shunted(k)[1] + _shunted(k)[2], 100) and _same(_shunted(k)[1], _shunted(k)[4] * 1j * k) for k in ds), says="**Answer:** (a) $$E_0 = E\\left(1 + \\tfrac{Z_0}{Z} + \\tfrac{Z_0}{Z_1}\\right)$$. (b) Multiply above and below by $$ZZ_1$$. (c) $$302 + 30i$$, 102 and $$2 - 15i$$.")
+
+    # 4 the first column
+    d, E, Ep, C, C1, C0 = _shunted(20)
+    a(4, _all(((abs(d), "303.5"), (abs(C), "6.59"), (abs(C1), "3.36"), (abs(C0), "3.36"), (abs(E), "67.2"), (abs(Ep), "33.8"), (100 * (68 / abs(E) - 1), "1.2"), (100 * (35.1 / abs(Ep) - 1), "3.9"))) and _reads(E, "66.9", "6.6") and _reads(Ep, "33.1", "-6.6"), says="**Answer:** (a) 6.59, 3.36 and 3.36 amperes. (b) 67.2 and 33.8 volts. (c) At E′, by 3.9%. (d) No. The arrows add to 100, the lengths do not.")
+
+    # 5 the second column
+    d, E, Ep, C, C1, C0 = _shunted(10)
+    bare = abs(100 / (3 - 20j))
+    a(5, _reads(C, "0", "9.80") and _reads(C1, "1.96", "-9.80") and _reads(C0, "1.96", "0") and _reads(E, "98.0", "19.6") and rounds_to(abs(E), "99.98") and rounds_to(abs(Ep), "19.7") and rounds_to(bare, "4.94") and rounds_to(100 * (abs(C0) / bare) ** 2, "16") and rounds_to(abs(C0) ** 2, "3.8") and rounds_to(2 * abs(C) ** 2, "192.2") and rounds_to(100 * C0.real, "196"), says="**Answer:** (a) $$9.80i$$, $$1.96 - 9.80i$$ and 1.96 amperes. (b) The two are nearly opposite arrows, and the current runs to and fro between them. (c) The voltage of the leads is almost at a right angle to the voltage of the consumer. (d) The consumer gets 9.8 amperes in place of 4.94, and the leads carry 1.96 in place of 4.94.")
+
+    # 6 the third column and its two slips
+    d, E, Ep, C, C1, C0 = _shunted(5)
+    his = 33.0 * (0.99 + 0.13j)
+    a(6, _reads(C, "-32.8", "4.4") and _reads(C1, "67.2", "4.4") and _reads(C0, "34.5", "8.7") and _reads(E, "-21.8", "336.2") and _reads(Ep, "121.8", "-336.2") and [round(abs(z), 1) for z in (C, C1, C0)] == [33.0, 67.4, 35.6] and rounds_to(abs(E), "337") and rounds_to(abs(Ep), "358"), says="**Answer:** (a) The second and the third. (b) About 100. The check is passed because E′ was made from E. (c) $$-32.8 + 4.4i$$, $$67.2 + 4.4i$$, $$34.5 + 8.7i$$, $$-21.8 + 336.2i$$ and $$121.8 - 336.2i$$, with the sizes 33.0, 67.4, 35.6, 337 and 358. (d) The minus sign of C was lost, and E and E′ were computed from it. (e) From the wrong 96.3 and a C with the right sign.")
+    a("6, the slips", abs(337 * (0.32 - 0.95j) + 318 * (-0.03 + 1j) - 100) < 3 and close(5 * 96.3, 481.5) and rounds_to(abs(1 - 10j) * 63.6, "639") and rounds_to(337 / 5, "67.4") and _reads(his / abs(his) * (2 - 10j) / abs(2 - 10j), "0.32", "-0.95") and _reads(100 - 337 * (0.32 - 0.95j), "-7.8", "320") and _reads(-his + 96.3 * (1 + 0.06j), "63.6", "1.5") and rounds_to(abs(C0) ** 2 + 2 * abs(C) ** 2, "3450") and rounds_to(100 * C0.real, "3450"), says="= 63.6 + 1.5i$$")
+
+    # 7 his conclusions, and the line on which D runs
+    way = 20 + 3j
+    near = 2050 / 409
+    volts = lambda k: 100 * abs(2 - 10j) * k / abs(-98 - 30j + k * way)
+    best = 10504 / 2050
+    a(7, _same((-98 - 30j) * way.conjugate(), -2050 - 306j) and rounds_to(near, "5.01") and rounds_to(abs(-98 - 30j + near * way), "15.1") and all(abs(-98 - 30j + k * way) >= abs(-98 - 30j + near * way) for k in (4.9, 5, 5.1)) and rounds_to(best, "5.12") and rounds_to(volts(best), "342") and all(volts(k) <= volts(best) for k in (5, 5.1, 5.15, 5.3)) and rounds_to(abs(C0) / (100 / 3), "1.07") and rounds_to(100 / abs(1 - 10j) / abs(C0), "0.28"), says="**Answer:** (a) No, 7% larger. (b) No, to 28%. (c) Yes. (d) 15.1 at k = 5.01. (e) 342 volts at k = 5.12.")
+
+    # 8 the most that the line delivers
+    power = lambda r: 1e4 * r / ((1 + r) ** 2 + 100)
+    r = sq(101)
+    a(8, all(close(1e4 / power(x), x + 101 / x + 2) for x in (3, 8, 40)) and rounds_to(r, "10.05") and rounds_to(power(r), "452.5") and rounds_to(100 * r / (1 + r), "91") and rounds_to(power(8), "442") and rounds_to(power(13), "439") and max(power(x / 10) for x in range(10, 400)) <= power(r), says="**Answer:** (a) and (b) as shown. (c) $$r = \\sqrt{101} = 10.05$$ ohms. (d) 452.5 watts, and 91% reach the lamps.")
+
+    # 9 with a condenser
+    pair = 1 / (1 / 101 + 1 / 10.1j)
+    lamps = lambda x, k: abs(100 / (1 - 10j + 1 / (1 / x + 1 / (1j * k))) / (1 / x + 1 / (1j * k))) ** 2 / x
+    a(9, _same(pair, 1 + 10j) and close(100 / abs(1 - 10j + pair), 50) and rounds_to(50 * abs(pair), "502") and close(lamps(101, 10.1), 2500) and all(lamps(x, k) <= 2500.0001 for x in (5, 50, 101, 200) for k in (5, 10, 10.1, 20)), says="**Answer:** (a) $$1 + 10i$$ ohms. (b) 50 amperes and 2500 watts. (c) The leads burn $$C^2$$, and $$100C - C^2$$ is at most 2500. (d) 502 volts, so not without changes. (e) That half of the power is lost, that r is fixed and that the voltage rises five times.")
+
+    # 10 three wires
+    a(10, close(abs(1 - third), sq(3)) and close(_deg(1 - third), -30) and rounds_to(100 / sq(3), "57.7") and rounds_to(100 / abs(1.22 - 0.1j), "81.7") and rounds_to(100 / abs(0.32 - 0.1j), "298"), says="**Answer:** (a) $$\\sqrt3$$ times as large, turned by −30°, so E = 57.7 volts. (b) With 1 ohm.")
+
+    # 11 the table of four cases, and its regularity
+    rows = []
+    for line, load in ((0.1, 1), (0.1, -1j), (-0.1j, -1j), (-0.1j, 1)):
+        u = 0.01 - 0.05j + line
+        w = u / (load + 2 * u)
+        v2, v3 = abs(third + w), abs(third**2 + w)
+        rows.append((100 / abs(load + 2 * u), 100 * v2, 100 * v3, w.imag, _deg(u) - _deg(load), close(v3**2 - v2**2, -2 * sq(3) * w.imag)))
+    printed = ((81.6, 92.6, 98.7), (89.0, 104.9, 89.3), None, (94.0, 86.1, 109.6))
+    a(11, all(row[5] for row in rows) and all(abs(x - y) < 0.2 for row, want in zip(rows, printed) if want for x, y in zip(row, want)) and [round(x, 1) for x in rows[2][:3]] == [76.9, 95.3, 94.2] and [row[2] > row[1] for row in rows] == [True, False, False, True] and [row[4] < 0 for row in rows] == [True, False, False, True] and rounds_to(2 * sq(3) * -rows[3][3], "0.4597"), says="**Answer:** (a) Case 3: a load of 1 ohm cannot have 78.4 volts with 72.0 amperes. (b) 76.9 amperes. (c) Because $$uC = 100w$$. (d) As shown. (e) If the line is more inductive than the load, the third is higher. If the load is more inductive, the second. At equal angles they are equal.")
+
+    # 12 the long line
+    v2 = (2e-5 - 20e-5j) * (1 - 4j)
+    v = cmath.sqrt(v2)
+    lap = 2 * pi / -v.imag
+    a(12, _reads(v2 * 1e5, "-78", "-28") and _reads(v * 1e3, "4.94", "-28.36") and rounds_to(abs(v2) * 1e3, "0.829") and rounds_to(lap, "221.5") and rounds_to(lap / 2, "110.8") and rounds_to(math.exp(-v.real * lap), "0.335") and abs(25 + 60j) == 65 and rounds_to(25 / 65, "0.385") and 6450 + 3530 == 9980, says="**Answer:** (a) $$v^2 = (-78 - 28i) \\cdot 10^{-5}$$, so $$\\alpha = 4.94 \\cdot 10^{-3}$$ and $$\\beta = 28.36 \\cdot 10^{-3}$$. (b) α shrinks, β turns, and a full turn takes 221.5. (c) 33.5%. (d) 110.8. (e) All of it fits, the voltage to 0.2%.")
+
+    # 13 products that are zero
+    def quat(p, q):
+        (a1, b1, c1, d1), (a2, b2, c2, d2) = p, q
+        return (a1 * a2 - b1 * b2 - c1 * c2 - d1 * d2, a1 * b2 + b1 * a2 + c1 * d2 - d1 * c2, a1 * c2 - b1 * d2 + c1 * a2 + d1 * b2, a1 * d2 + b1 * c2 - c1 * b2 + d1 * a2)
+
+    a(13, quat((1, 1, 0, 0), (1, 0, 1, 0)) == (1, 1, 1, 1) and quat((1, 0, 1, 0), (1, 1, 0, 0)) == (1, 1, 1, -1) and quat((0, 1, 0, 0), (0, 0, 1, 0)) == (0, 0, 0, 1) and sum(x * x for x in quat((1, 2, 3, 4), (5, 6, 7, 8))) == 30 * 174, says="**Answer:** (a) The sizes multiply. (b) To conclude z = 2 or z = 3 from $$(z - 2)(z - 3) = 0$$. (c) $$1 + h$$ and $$1 - h$$. (d) No. The quaternions are a counterexample. (e) $$1 + i + j + k$$ and $$1 + i + j - k$$. Add that the order of the factors must not matter.")
+
+    # 14 a dot product that knows only the distance
+    q, k = 3 + 1j, 1 + 2j
+    dot = lambda m, n: (q * e(0.5j * m) * (k * e(0.5j * n)).conjugate()).real
+    a(14, q * k.conjugate() == 5 - 5j and rounds_to(dot(3, 1), "6.91") and rounds_to(dot(10, 8), "6.91") and rounds_to(dot(1, 3), "-1.51") and _reads(q * e(1.5j), "-0.785", "3.063") and _reads(k * e(0.5j), "-0.081", "2.235"), says="**Answer:** (a) Multiply out. It is the formula of the mean power. (b) 6.91, 6.91 and −1.51. (c) $$e^{im\\theta}\\,\\overline{e^{in\\theta}} = e^{i(m-n)\\theta}$$. (d) Only $$p_m\\overline{p_n}$$. The two middle terms depend on m or on n alone.")
+
+    # 15 the solutions with a growth
+    grown = lambda m, n, g: (q * e((g + 0.5j) * m) * (k * e((-g + 0.5j) * n)).conjugate()).real
+    a(15, close(grown(3, 1, 0.3), grown(10, 8, 0.3)) and close(grown(3, 1, 0.3), dot(3, 1) * math.exp(0.6)) and rounds_to(math.exp(10), "22026"), says="**Answer:** (a) They are equal. (b) The step is $$\\Theta_g(1) + \\theta_q - \\theta_k$$, without m. (c) The product is $$\\lvert q \\rvert\\lvert k \\rvert\\,e^{-a(n - m)}$$. (d) $$e^{(a + i\\theta)m}$$ and $$e^{(-a + i\\theta)n}$$. It grows or fades by the factor $$e^{a(m - n)}$$. (e) At 1000 the factor is 22,026, and the numbers become too large and too small. (f) $$x_n$$ must be $$x_m$$.")
+
+    # 16 four numbers at the position 3
+    x, y = (1 + 2j) * e(3j), (3 + 4j) * e(0.03j)
+    a(16, _reads(x, "-1.272", "-1.839") and _reads(y, "2.879", "4.088") and close(abs(x) ** 2 + abs(y) ** 2, 30) and 768**2 == 589824 and 768**2 / (2 * 768) == 384 and rounds_to(10000 ** (-2 / 128), "0.866") and rounds_to(100 * (1 - 10000 ** (-2 / 128)), "13.4"), says="**Answer:** (a) (−1.272, −1.839, 2.879, 4.088). (b) The length of the list, $$\\sqrt{30}$$. (c) 589,824 and 1536. (d) 0.866 radians per position. It does not break, but the two versions do not fit together.")
+
+    # 17 Abel's rearrangement
+    h, t = (2, 1 + 1j, -1), (1, 1j, -1)
+    s1, s2, s3 = t[0], t[0] + t[1], sum(t)
+    drops = [abs(h[1] - h[0]), abs(h[2] - h[1]), abs(h[2])]
+    a(17, sum(x * y for x, y in zip(h, t)) == 2 + 1j == s1 * (h[0] - h[1]) + s2 * (h[1] - h[2]) + s3 * h[2] and rounds_to(max(drops) * (abs(s1) + abs(s2) + abs(s3)), "7.63") and rounds_to(sq(5), "2.24") and rounds_to(_height(250, 128), "6.5") and 64 * 6.5 == 416 and rounds_to(3 + sq(2), "4.41"), says="**Answer:** (a) Use $$t_p = S_{p+1} - S_p$$. (b) Both sides are $$2 + i$$. (c) The triangle inequality, and replacing each factor by the largest. 7.63 against 2.24. (d) At most 416. But 64 is the limit anyway.")
+
+    # 18 the figure and the claim
+    at = (8, 51, 100, 183, 250)
+    for size, row in ((64, "9.9 5.9 7.5 6.6 3.7"), (128, "19.8 13.2 10.2 10.7 6.5"), (256, "39.5 22.6 18.6 17.7 12.8"), (768, "118.3 67.1 52.8 42.0 37.3")):
+        a(f"18, d = {size}", all(rounds_to(_height(k, size), x) for k, x in zip(at, row.split())), says=f"| d = {size} | " + " | ".join(row.split()) + " |")
+    same = lambda k: sum(_clocks(k)).real / 64
+    a("18, equal tokens", all(rounds_to(same(k), x) for k, x in zip((0, 5, 10, 50, 100, 183, 250, 1000), "1 0.74 0.67 0.55 0.48 0.43 0.31 0.16".split())), says="| Share | 1 | 0.74 | 0.67 | 0.55 | 0.48 | 0.43 | 0.31 | 0.16 |")
+    key = _clocks(100)
+    other = lambda k: sum((x.conjugate() * t for x, t in zip(key, _clocks(k))), 0j).real / 64
+    a(18, close(_height(0, 128), 32.5) and close(_height(0, 256), 64.5) and rounds_to(1 - ln(250) / ln(10000), "0.40") and close(1 - ln(1000) / ln(10000), 0.25) and close(other(100), 1) and rounds_to(other(0), "0.48") and other(90) > other(50) > other(0), says="**Answer:** (a) d = 128, with the height 32.5 at 0. (b) No, it has humps. (c) 40% and 25%. They hold the dot product up. (d) 64, the largest possible, and 0.48 of that. (e) No. Only an upper limit is proved. For equal tokens the product falls slowly, for other pairs it may rise.")
+
+    # 19 the tables of the second paper
+    bert, ro = (88.9, 93.5, 90.5, 85.8, 71.2, 84.6, 83.4), (89.5, 90.7, 88.0, 87.0, 86.4, 80.2, 79.8)
+    a(19, [round(y - x, 1) for x, y in zip(bert, ro)] == [0.6, -2.8, -2.5, 1.2, 15.2, -4.4, -3.6] and close(69.79 - 68.29, 1.5) and close(69.79 - 68.10, 1.69) and close(66.07 - 64.07, 2) and rounds_to(8964 / 5, "1793") and rounds_to(0.0019 * 1793, "3.4"), says="**Answer:** (a) In three of six, so \"consistently\" does not fit. (b) Between RoFormer-1024 and RoFormer-512. Against WoBERT it is 1.69. (c) WoBERT with 1024. (d) About 3.")
+
+    # 20 one step after the other
+    s = cmath.log(-0.6 + 0.3j)
+    a(20, all(_same(e(s * m), (-0.6 + 0.3j) ** m) and _same(e((s + 2j * pi) * m), e(s * m)) for m in range(1, 8)) and close(abs(e((0.2 + 3j) * 4)), math.exp(0.8)) and _reads(-v.conjugate() * 1e3, "-4.94", "-28.36") and _same(e(-v), e(complex(-v.real, -v.imag))) and rounds_to(-v.imag, "0.02836"), says="**Answer:** (a) $$f(m) = f(1)^m = e^{sm}$$ with $$s = \\ln f(1)$$, unique up to multiples of $$2\\pi i$$. (b) If the real part of s is 0. (c) $$-0.00494 + 0.02836i$$ and $$i\\theta$$. (d) A number times the mirror image of another one. The common turn cancels.")

@@ -3409,3 +3409,169 @@ def _():
     ax.dot(0.524, 0, "warn", "nearest", -2, 50, "middle", 14)
     ax.dot(0, 0, "done", "Earth", -10, 14, "end", 14)
     return f
+
+
+@figure("lab7-circle")
+def _():
+    f = Fig(560, 400, "A circle that passes through the point O. Its diameter from O ends at C, at an angle of 50 degrees, and has the length 10. A ray at 20 degrees cuts the circle at the distance 8.66 from O. A second ray at 170 degrees points up to the left. Its extension backwards meets the circle at the distance 5 from O.")
+    O, k = (170, 300), 27
+    at = lambda r, d: (O[0] + k * r * math.cos(math.radians(d)), O[1] - k * r * math.sin(math.radians(d)))
+    f.line(40, O[1], 490, O[1], "muted", 1.3, arrow=True)
+    f.line(O[0], 385, O[0], 24, "muted", 1.3, arrow=True)
+    f.circle(*at(5, 50), 5 * k, "path", None, 2.6)
+    f.line(*O, *at(10, 50), "path", 2.6, arrow=True)
+    f.line(*O, *at(11.4, 20), "muted", 1.4)
+    f.line(*O, *at(8.66, 20), "done", 2.8)
+    f.dot(*at(8.66, 20), "done", 5)
+    f.line(*O, *at(5, 170), "muted", 1.4)
+    f.line(*O, *at(5, -10), "warn", 2.8)
+    f.dot(*at(5, -10), "warn", 5)
+    f.arc(*O, 46, 0, 50, "path", 1.5)
+    x, y = at(10, 50)
+    f.text(x + 12, y - 8, "C", "path", 16, "start", bold=True)
+    x, y = at(6.2, 57)
+    f.text(x, y, "10", "path", 15)
+    x, y = at(8.66, 20)
+    f.text(x + 12, y + 14, "8.66 at 20°", "done", 14, "start")
+    x, y = at(5, -10)
+    f.text(x + 10, y + 12, "5 backwards: −5", "warn", 14, "start")
+    x, y = at(5, 170)
+    f.text(x - 4, y - 14, "ray at 170°", "muted", 13)
+    x, y = at(2.3, 33)
+    f.text(x + 2, y - 2, "50°", "path", 13)
+    f.text(O[0] - 12, O[1] + 16, "O", "ink", 15, bold=True)
+    return f
+
+
+@figure("lab7-circuit")
+def _():
+    f = Fig(620, 250, "A circuit. On the left a generator with 100 volts. The upper wire leads through a box called leads, 1 minus 10 i ohms, to a branching point. From there one way goes down through a box called consumer, 2 minus 10 i ohms, and another way goes down through a condenser with i k ohms. Both end on the lower wire, which leads back to the generator. Arrows mark the current C zero in the leads, C in the consumer and C one in the condenser.")
+    top, low = 60, 215
+    f.poly([(70, 116), (70, top), (150, top)], "ink", None, 2)
+    f.rect(150, top - 20, 150, 40, "path", "path", 2, r=4)
+    f.text(225, top, "1 − 10i", "ink", 16)
+    f.text(225, top - 34, "leads", "path", 14, bold=True)
+    f.poly([(300, top), (540, top), (540, 126)], "ink", None, 2)
+    f.poly([(540, 138), (540, low), (70, low), (70, 160)], "ink", None, 2)
+    f.circle(70, 138, 22, "ink", None, 2)
+    f.text(70, 138, "~", "ink", 24)
+    f.text(24, 138, "100 V", "ink", 14)
+    f.line(400, top, 400, 90, "ink", 2)
+    f.rect(378, 90, 44, 86, "done", "done", 2, r=4)
+    f.line(400, 176, 400, low, "ink", 2)
+    f.text(368, 122, "consumer", "done", 14, "end", bold=True)
+    f.text(368, 144, "2 − 10i", "ink", 16, "end")
+    f.line(518, 126, 562, 126, "warn", 3)
+    f.line(518, 138, 562, 138, "warn", 3)
+    f.text(572, 122, "i k", "ink", 16, "start")
+    f.text(540, 164 + 66, "condenser", "warn", 14, bold=True)
+    for x1, y1, x2, y2, name, tx, ty in ((322, top, 352, top, "C₀", 337, top - 16), (400, 184, 400, 206, "C", 416, 194), (540, 156, 540, 186, "C₁", 560, 172)):
+        f.line(x1, y1, x2, y2, "ink", 2.4, arrow=True)
+        f.text(tx, ty, name, "ink", 15, bold=True)
+    f.dot(400, top, "ink", 4)
+    f.dot(400, low, "ink", 4)
+    return f
+
+
+@figure("lab7-currents")
+def _():
+    f = Fig(420, 340, "Three arrows from 0. The current C of the consumer points straight up and is 9.8 long. The current C one of the condenser points down and a little to the right, 10 long. The current C zero of the leads is short, 1.96, and points to the right.")
+    ax = _plane(f, (60, 30, 280, 280), (-10.5, 10.5), (-10.5, 10.5), 5, 5)
+    _go(ax, 0j, 9.804j, "done", 3)
+    _go(ax, 0j, 1.961 - 9.804j, "warn", 3)
+    _go(ax, 1.961 - 9.804j, 1.961 + 0j, "done", 1.6, True)
+    _go(ax, 0j, 1.961 + 0j, "path", 4)
+    ax.label(-0.5, 7.6, "C = 9.80 i", "done", 14, "end", bold=True)
+    ax.label(3, -7.6, "C₁ = 1.96 − 9.80 i", "warn", 14, "start", bold=True)
+    ax.label(2.4, 1.6, "C₀ = 1.96", "path", 14, "start", bold=True)
+    return f
+
+
+@figure("lab7-peak")
+def _():
+    f = Fig(600, 310, "The voltage at the consumer against k from 0 to 25. It rises steeply from 0, has a sharp peak of 342 volts near k equal to 5.1, and falls to 100 volts at k equal to 10 and 67 volts at k equal to 20. A dashed line marks the 100 volts of the generator.")
+    ax = Axes(f, (64, 34, 470, 220), (0, 25), (0, 360), grid=(5, 100), ticks=(5, 100), xname="k", yname="")
+    f.text(64, 14, "volts at the consumer", "muted", 13, "start")
+    ax.plot(lambda k: 100 * math.hypot(2, 10) * k / math.hypot(20 * k - 98, 3 * k - 30), "path", 2.8, domain=(0, 25), samples=900)
+    ax.seg(0, 100, 25, 100, "muted", 1.6, dash=True)
+    for k, name, dx, dy in ((20, "67", 0, 20), (10, "100", 14, -14), (5, "337", -14, 0)):
+        ax.dot(k, 100 * math.hypot(2, 10) * k / math.hypot(20 * k - 98, 3 * k - 30), "warn", name, dx, dy, "middle" if k == 20 else "start" if k == 10 else "end", 15)
+    f.text(300, 296, "k, the ohms of the condenser", "muted", 13)
+    f.text(ax.X(24.8), ax.Y(100) - 12, "generator", "muted", 13, "end")
+    return f
+
+
+@figure("lab7-three")
+def _():
+    f = Fig(520, 445, "Three thin arrows from 0 of the same length 100, at the angles 0, 120 and 240 degrees. Three thick arrows after the load. The first is a little shorter, 94, and turned up. At the tip of the second and of the third the same small arrow is added, which points down and to the right. The second is 86 long and the third 110.")
+    ax = _plane(f, (40, 30, 420, 396), (-80, 130), (-106, 92), 0, 0)
+    third = cmath.exp(2j * math.pi / 3)
+    w = (0.01 - 0.15j) / (1.02 - 0.3j)
+    for before, after, colour, name, dx, dy, anchor in ((1, 1 - 2 * w, "path", "V₁: 94", 6, -14, "middle"), (third, third + w, "done", "V₂: 86", -14, 4, "end"), (third**2, third**2 + w, "warn", "V₃: 110", 14, 6, "start")):
+        _go(ax, 0j, 100 * before, "muted", 1.4)
+        _go(ax, 0j, 100 * after, colour, 3)
+        ax.label((100 * after).real, (100 * after).imag, name, colour, 15, anchor, dx, dy, bold=True)
+        if before != 1:
+            _go(ax, 100 * before, 100 * after, "ink", 1.8)
+    return f
+
+
+@figure("lab7-spiral")
+def _():
+    f = Fig(440, 400, "A spiral around 0. It starts at 1 on the right, runs counter-clockwise and comes closer to 0. After half a turn it is at minus 0.58, after a full turn at 0.34 and after one and a half turns at minus 0.19.")
+    ax = _plane(f, (40, 40, 330, 330), (-1.1, 1.1), (-1.1, 1.1), 0.5, 0.5)
+    v = complex(-0.0049363, 0.0283614)
+    long = 2 * math.pi / v.imag
+    _curve(ax, [cmath.exp(v * long * k / 200) for k in range(501)], "path", 2.6)
+    p = cmath.exp(v * long * 0.18)
+    _go(ax, 0j, p, "done", 2)
+    for k, name, dx, dy, anchor in ((0, "1", 8, -14, "start"), (1, "−0.58", -8, -12, "end"), (2, "0.34", 6, -14, "start")):
+        z = cmath.exp(v * long * k / 2)
+        ax.dot(z.real, z.imag, "warn", name, dx, dy, anchor, 14)
+    ax.dot(cmath.exp(v * long * 1.5).real, 0, "warn")
+    return f
+
+
+@figure("lab7-pair")
+def _():
+    f = Fig(640, 320, "Two pictures. Left, the positions 3 and 1. The query has turned to 104 degrees and the key to 92 degrees. Right, the positions 10 and 8. The query is at 305 degrees and the key at 293 degrees. In both pictures the arrows have the same lengths, 3.16 and 2.24, and the same angle of 12.3 degrees between them.")
+    q, k = 3 + 1j, 1 + 2j
+    for x, (m, n) in ((30, (3, 1)), (345, (10, 8))):
+        ax = _plane(f, (x, 40, 240, 240), (-3.6, 3.6), (-3.6, 3.6), 1, 0)
+        f.text(x + 120, 302, f"m = {m}, n = {n}", "ink", 15, bold=True)
+        a, b = q * cmath.exp(0.5j * m), k * cmath.exp(0.5j * n)
+        _go(ax, 0j, q, "muted", 1.4)
+        _go(ax, 0j, k, "muted", 1.4, True)
+        _go(ax, 0j, a, "path", 3)
+        _go(ax, 0j, b, "warn", 3)
+        side = -1 if a.real < 0 else 1
+        ax.label(a.real, a.imag, "query", "path", 14, "end" if side < 0 else "start", 8 * side, 0, bold=True)
+        ax.label(b.real, b.imag, "key", "warn", 14, "start" if side < 0 else "end", -10 * side, 4 if side < 0 else 14, bold=True)
+    return f
+
+
+@figure("lab7-decay")
+def _():
+    f = Fig(620, 520, "Top, a curve against the distance from 8 to 256. It starts at 19.8, falls to about 13, and then goes down with many humps to about 6.5. Two dots mark 13.2 at the distance 51 and 10.7 at the distance 183. Bottom, two curves of shares. The solid one starts at 1, falls quickly to 0.7 and then slowly to 0.3. The dashed one starts at 0.5, rises to 1 at the distance 100 and falls again.")
+
+    def turns(k):
+        return [cmath.exp(1j * k * 10000 ** (-2 * p / 128)) for p in range(64)]
+
+    def height(k):
+        total, sizes = 0, 0
+        for t in turns(k):
+            total += t
+            sizes += abs(total)
+        return sizes / 64
+
+    ax = Axes(f, (60, 30, 490, 190), (0, 260), (0, 22), grid=(50, 5), ticks=(50, 5), xname="", yname="")
+    ax.plot(height, "path", 2.2, domain=(8, 256), samples=700)
+    for k, name in ((51, "13.2"), (183, "10.7")):
+        ax.dot(k, height(k), "warn", name, 0, -16, "middle", 14)
+    f.text(60, 12, "average size of the partial sums, d = 128", "muted", 13, "start")
+    low = Axes(f, (60, 290, 490, 180), (0, 260), (0, 1.1), grid=(50, 0.25), ticks=(50, 0.5), xname="", yname="")
+    low.plot(lambda k: sum(turns(k)).real / 64, "done", 2.4, samples=700)
+    low.plot(lambda k: sum(turns(k - 100)).real / 64, "warn", 2.2, samples=700, dash=True)
+    f.text(60, 272, "dot product, as a share of the largest possible", "muted", 13, "start")
+    f.text(305, 506, "distance m − n", "muted", 13)
+    return f

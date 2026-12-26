@@ -1058,7 +1058,7 @@ The method has not changed. The Gaia satellite has measured the parallaxes of mo
 
 The second paper changed its field within a few years. The Transformer is the architecture of today's large language models. The sines and cosines of section 3.5 did not stay the standard, and the paper's own row (E) had said why they need not: learned positions do as well. Many later models used those.
 
-The idea of Part 11 had a second life. In 2021 Jianlin Su and co-authors proposed, in "RoFormer: Enhanced Transformer with Rotary Position Embedding", not to add a row of clocks to a token's vector at all. They turn the token's own numbers, pair by pair, by the angle $$\omega_i \cdot pos$$. Then the dot product of two tokens sees only their offset, as in problem 18, and the model does not have to learn it. The Stage 7 lab reads that paper. By then a pair of numbers is one complex number, and a turn is a multiplication.
+The idea of Part 11 had a second life. In 2021 Jianlin Su and co-authors proposed, in "RoFormer: Enhanced Transformer with Rotary Position Embedding", not to add a row of clocks to a token's vector at all. They turn the token's own numbers, pair by pair, by the angle $$\omega_i \cdot pos$$. Then the dot product of two tokens sees only their offset, as in problem 18, and the model does not have to learn it. The [Stage 7 lab](/math/complex-numbers/paper-lab/) reads that paper. By then a pair of numbers is one complex number, and a turn is a multiplication.
 
 ## What to take from this lab
 

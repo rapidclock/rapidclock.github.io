@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/complex-numbers/functions-of-a-complex-number/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/paper-lab/
 ---
 
 In the lessons of this stage the title told you which tool to take. Outside, nobody says "here is a complex number". You get a meter that shows too little, two pegs in a field, a crane that swings or a film in which a wheel turns backwards. Seeing the complex number in it is a skill of its own, and it is trained only by problems that do not announce their kind.
@@ -679,4 +679,4 @@ Mark each problem: the answer agrees, and you could defend every step. Then sort
 
 </details>
 
-With 19 or more right you are ready for the paper lab of this stage.
+With 19 or more right you are ready for the [paper lab](/math/complex-numbers/paper-lab/) of this stage.
