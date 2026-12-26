@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/abliteration/decoder-intervention/
+next:
+  - /ai/distillation/soft-targets/
 ---
 
 The [decoder study](/ai/abliteration/decoder-intervention/) selected block 2 for a smaller difference between continuations after little and big. The device team rounds some of the weights. A tester changes “the little” to “a little”. The paired gap now exceeds the original. Did the edit reverse?

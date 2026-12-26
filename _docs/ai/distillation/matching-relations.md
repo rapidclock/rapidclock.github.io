@@ -11,6 +11,8 @@ prereqs:
   - /ai/distillation/learning-from-hidden-states/
   - /ai/transformers/attention/
   - /ai/images/pytorch/
+next:
+  - /ai/distillation/learning-from-mistakes/
 ---
 
 The [temporary bridge](/ai/distillation/learning-from-hidden-states/) let us compare hidden rows of different widths. Your new student has one attention head where its teacher has two. Could we compare where the models look, or which tickets they consider alike, without ever aligning their hidden coordinates?

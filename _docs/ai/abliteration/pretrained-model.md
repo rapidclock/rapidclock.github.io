@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/abliteration/testing-an-intervention/
+next:
+  - /ai/abliteration/attention-heads/
 ---
 
 A colleague says a language model recognises singular and plural nouns in every example they tried. Someone else shows you “the cat are here”. Can both reports describe the very same experiment?

@@ -12,6 +12,7 @@ prereqs:
   - /ai/images/pytorch/
   - /ai/transformers/transformer-architecture/
 next:
+  - /ai/abliteration/stale-activations/
   - /ai/abliteration/pretrained-model/
   - /ai/distillation/soft-targets/
   - /ai/distillation/release-workshop/

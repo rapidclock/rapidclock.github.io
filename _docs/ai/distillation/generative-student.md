@@ -11,6 +11,8 @@ prereqs:
   - /ai/distillation/reproducing-distillation/
   - /ai/abliteration/decoder-intervention/
   - /ai/transformers/build-a-gpt/
+next:
+  - /ai/distillation/refreshing-prefixes/
 ---
 
 You have compressed a two-word decision. Now the student must decide among **all 4,096 tokens**, write its choice and use that choice as context for the next decision. A team offers two archives. One contains short generated continuations. The other also contains the teacher's scores at every step. Is the second archive worth its size?

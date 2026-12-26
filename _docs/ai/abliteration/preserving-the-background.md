@@ -8,6 +8,8 @@ requires:
   python: [numpy]
 prereqs:
   - /ai/abliteration/several-directions/
+next:
+  - /ai/abliteration/editing-associations/
 papers:
   - belrose-2023
 ---

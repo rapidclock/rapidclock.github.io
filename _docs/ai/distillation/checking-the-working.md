@@ -8,6 +8,7 @@ prereqs:
   - /ai/distillation/learning-from-mistakes/
   - /ai/ml/evaluating-models/
 next:
+  - /ai/distillation/different-feedback/
   - /ai/distillation/auditing-a-corpus/
   - /ai/distillation/handwritten-digits/
   - /ai/capstone/thinking/

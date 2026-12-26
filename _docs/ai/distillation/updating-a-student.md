@@ -9,6 +9,8 @@ requires:
   python: [numpy, torch]
 prereqs:
   - /ai/distillation/privileged-inputs/
+next:
+  - /ai/distillation/review-threshold/
 ---
 
 A scanner originally recognised digits zero through four. The customer now wants all ten. The team reports that its student kept 288 correct answers on the original cases, exactly as many as before. Support logs show that old forms are suddenly unreadable. Both observations can be true.

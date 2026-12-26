@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/distillation/token-budget/
+next:
+  - /ai/distillation/checking-the-working/
 ---
 
 The data platform can store only the teacher's two highest probabilities per position. The student matches those entries after normalisation. A dashboard says the loss is zero. Yet the student gives 60% of its probability to replies outside those two options. How did the comparison miss it?

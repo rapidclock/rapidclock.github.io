@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/abliteration/attention-heads/
+next:
+  - /ai/abliteration/feature-audit/
 ---
 
 An engineer offers a test for a new editing library. Choose a feature that is easy to check, singular versus plural. Remove its direction at the blank after the first block. A measuring instrument reports zero. The engineer concludes that the model can no longer use number.

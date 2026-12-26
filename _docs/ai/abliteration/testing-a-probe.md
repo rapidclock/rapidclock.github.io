@@ -9,6 +9,8 @@ requires:
   python: [numpy]
 prereqs:
   - /ai/abliteration/tracing-a-decision/
+next:
+  - /ai/abliteration/editing-weights/
 ---
 
 An engineer removes a channel indicator from the ticket model. The hold counter falls and a small test program guessing the channel from the edited activations gets about half right. The team proposes calling the field anonymous. What would disprove that claim?

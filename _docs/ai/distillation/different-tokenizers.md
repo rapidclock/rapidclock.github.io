@@ -7,6 +7,8 @@ time: 35 min
 lab: llm
 prereqs:
   - /ai/distillation/auditing-a-corpus/
+next:
+  - /ai/distillation/pretrained-teacher/
 ---
 
 The billing assistant may return “billing”, “billing now” or “access”. An older teacher can generate the first answer as either one token or two. The student has a single word for billing. A teammate matches the vocabulary entries with identical spelling and discards all other scores. How much of the teacher's answer did they lose?

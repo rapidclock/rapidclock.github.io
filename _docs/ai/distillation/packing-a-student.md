@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/distillation/student-capacity/
+next:
+  - /ai/distillation/shadow-replay/
 ---
 
 A customer offers 128 bytes of persistent storage for the learned parameters of the writing assistant. Their application can run simple arithmetic but cannot ship a tensor framework. Your student has 158 weights and biases. Even at one byte each it misses the limit. Where else can you save space?

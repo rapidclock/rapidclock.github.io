@@ -9,6 +9,8 @@ requires:
   python: [numpy]
 prereqs:
   - /ai/abliteration/preserving-the-background/
+next:
+  - /ai/abliteration/testing-an-intervention/
 papers:
   - meng-2022
   - meng-2023

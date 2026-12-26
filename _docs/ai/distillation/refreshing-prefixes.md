@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/distillation/generative-student/
+next:
+  - /ai/distillation/handwritten-digits/
 ---
 
 Two teams start from the identical small generator. One continues learning from the teacher's answers. The other lets its student write new answers and asks the teacher for feedback. The first team reports a lower loss. The second team also reports a lower loss. Both attach the same model files.

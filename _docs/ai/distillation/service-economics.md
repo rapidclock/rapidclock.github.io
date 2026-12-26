@@ -7,6 +7,8 @@ time: 40 min
 lab: llm
 prereqs:
   - /ai/distillation/review-threshold/
+next:
+  - /ai/distillation/release-workshop/
 ---
 
 Your student sends 21 of 300 scans to a fallback, matching the [previous validation run](/ai/distillation/review-threshold/). A load test reports 83 ms at the 95th percentile. The rollout dashboard reports 433 ms at exactly the same volume and fallback fraction. Can both teams be telling the truth?

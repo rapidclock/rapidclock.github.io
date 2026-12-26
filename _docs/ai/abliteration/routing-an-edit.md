@@ -9,6 +9,8 @@ requires:
   python: [numpy]
 prereqs:
   - /ai/abliteration/stale-activations/
+next:
+  - /ai/abliteration/pretrained-model/
 ---
 
 A new ticket batch still has the same size and the same mix of topics. After an edit one worker is overloaded and another sits idle. An engineer checks the weight files of both specialists. Neither changed. Where else could the problem be?

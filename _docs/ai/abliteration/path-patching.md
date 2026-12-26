@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/abliteration/attention-heads/
+next:
+  - /ai/abliteration/returning-signal/
 ---
 
 The strongest head in [the earlier replay](/ai/abliteration/attention-heads/) was head 0 of block 1. It moved the verb gap by 3.396 on the second group of nouns. That head can read seven positions. Did the difference arrive from the noun, from information already at the blank or from a combination of positions?

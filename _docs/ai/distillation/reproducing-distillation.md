@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/distillation/shadow-replay/
+next:
+  - /ai/distillation/generative-student/
 papers:
   - hinton-2015
 ---

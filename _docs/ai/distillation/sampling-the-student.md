@@ -9,6 +9,8 @@ requires:
 prereqs:
   - /ai/distillation/learning-from-mistakes/
   - /ai/images/pytorch/
+next:
+  - /ai/distillation/token-budget/
 ---
 
 ## The problem

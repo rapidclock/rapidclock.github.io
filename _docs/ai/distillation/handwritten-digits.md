@@ -11,6 +11,7 @@ prereqs:
   - /ai/images/pytorch/
   - /ai/ml/evaluating-models/
 next:
+  - /ai/distillation/privileged-inputs/
   - /ai/distillation/release-workshop/
 ---
 

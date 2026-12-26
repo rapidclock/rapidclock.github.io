@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/abliteration/feature-audit/
+next:
+  - /ai/abliteration/decoder-intervention/
 papers:
   - elhage-2022
 ---

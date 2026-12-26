@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/abliteration/testing-an-intervention/
+next:
+  - /ai/abliteration/routing-an-edit/
 ---
 
 You have edited a copy of the two-block ticket router. Every offline replay agrees with your expected answers. During rollout some requests reuse a prefix that the old model processed. The new token IDs still look right. A colleague checks the scores and finds a mismatch. Could the old weights still affect a request after you switch models?

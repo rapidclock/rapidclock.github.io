@@ -11,6 +11,8 @@ prereqs:
   - /ai/distillation/auditing-a-corpus/
   - /ai/distillation/soft-targets/
   - /ai/images/pytorch/
+next:
+  - /ai/distillation/student-capacity/
 ---
 
 The writing assistant must run on a device with room for a very small classifier. It will receive the subject noun and choose between “is” and “are” in one fixed sentence. A pretrained language model can answer this question in context. Can a student learn enough of that behaviour by looking only at the end of the noun?

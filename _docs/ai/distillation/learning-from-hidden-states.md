@@ -9,6 +9,7 @@ prereqs:
   - /ai/distillation/training-a-student/
   - /ai/math/gradient-of-a-layer/
 next:
+  - /ai/distillation/matching-relations/
   - /ai/distillation/learning-from-mistakes/
 papers:
   - romero-2014

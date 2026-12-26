@@ -9,6 +9,8 @@ requires:
   python: [numpy, torch]
 prereqs:
   - /ai/distillation/updating-a-student/
+next:
+  - /ai/distillation/service-economics/
 ---
 
 A payment processor is willing to automate legible digits and send uncertain scans for review. On every 300 validation examples the team can handle at most 60 reviews. Among the scans the student handles automatically, at most 2% may be wrong. A colleague proposes returning the most likely digit whenever its confidence exceeds 0.99.

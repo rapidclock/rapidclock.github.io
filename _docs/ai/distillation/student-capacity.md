@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/distillation/pretrained-teacher/
+next:
+  - /ai/distillation/packing-a-student/
 ---
 
 The [small student](/ai/distillation/pretrained-teacher/) disappointed us. A teammate proposes a bigger model in between. If an expert cannot explain a subject to a newcomer, perhaps someone who learnt it recently can help. Before paying for another training run, turn that story into a testable prediction.

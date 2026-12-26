@@ -7,6 +7,8 @@ time: 35 min
 lab: llm
 prereqs:
   - /ai/distillation/checking-the-working/
+next:
+  - /ai/distillation/different-tokenizers/
 ---
 
 The [worked-answer experiment](/ai/distillation/checking-the-working/) showed that a filter can erase a skill. Now a second team sends you an archive of completed teacher replies. The service returns text only. Your first job is to decide whether to train on it at all.

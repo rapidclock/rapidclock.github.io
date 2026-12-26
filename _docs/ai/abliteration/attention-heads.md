@@ -9,6 +9,8 @@ requires:
   python: [torch]
 prereqs:
   - /ai/abliteration/pretrained-model/
+next:
+  - /ai/abliteration/path-patching/
 ---
 
 The two-layer model changes its verb scores when dog becomes dogs. A teammate wants to highlight the attention head that looks most often at the noun. Suppose that head reads a feature that is identical for dog and dogs. Even if it sends all its attention there, what information about number reaches the blank?

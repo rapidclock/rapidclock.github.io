@@ -10,6 +10,8 @@ requires:
 prereqs:
   - /ai/abliteration/returning-signal/
   - /ai/images/pytorch/
+next:
+  - /ai/abliteration/reproducing-superposition/
 ---
 
 A team selects the hidden unit with the largest absolute difference in average strength between singular and plural nouns. They remove it from a reconstruction of the blank's activation and the model loses a correct pair. They call it “the singular neuron”. You have time for two more runs. What would you ask for?

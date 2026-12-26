@@ -10,6 +10,8 @@ requires:
 prereqs:
   - /ai/distillation/checking-the-working/
   - /ai/llms/base-model-to-assistant/
+next:
+  - /ai/distillation/auditing-a-corpus/
 papers:
   - rafailov-2023
 ---

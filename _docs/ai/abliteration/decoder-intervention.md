@@ -10,6 +10,8 @@ requires:
 prereqs:
   - /ai/abliteration/reproducing-superposition/
   - /ai/abliteration/stale-activations/
+next:
+  - /ai/abliteration/intervention-drift/
 ---
 
 The writing team is testing a small next-word model. They want to know how much its continuations depend on an adjective. Compare “the little bird was” with “the big bird was”. A developer estimates a direction from the two adjective states and removes it from one feed-forward layer. The next-word distributions move **farther apart**.

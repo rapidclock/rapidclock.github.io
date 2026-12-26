@@ -9,6 +9,8 @@ requires:
   python: [numpy, torch]
 prereqs:
   - /ai/distillation/handwritten-digits/
+next:
+  - /ai/distillation/updating-a-student/
 ---
 
 The scanner team has changed the device. It can transmit only a four-by-four thumbnail. During training, the annotation service also has three notes about ink placement. At serving time those notes will be missing. Should you invest in them?

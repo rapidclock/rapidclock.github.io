@@ -8,6 +8,7 @@ requires:
 prereqs:
   - /ai/abliteration/removing-a-direction/
 next:
+  - /ai/abliteration/testing-a-probe/
   - /ai/abliteration/editing-weights/
 papers:
   - zhang-nanda-2023
