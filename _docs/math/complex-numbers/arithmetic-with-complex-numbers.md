@@ -9,7 +9,7 @@ prereqs:
   - /math/algebra-refresher/algebraic-fractions-and-roots/
   - /math/algebra-refresher/systems-of-linear-equations/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/the-complex-plane/
 ---
 
 ## The problem

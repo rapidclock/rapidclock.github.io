@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import cmath
 import math
 from itertools import pairwise
 
@@ -444,4 +445,358 @@ def _():
     f.line(X(100), 58, X(100), 118, "ink", 2)
     f.text(X(120), 60, "too large", "warn", 13)
     f.text(330, 164, "size of the number", "muted", 12.5)
+    return f
+
+
+# -- 7.3 the complex plane ----------------------------------------------------
+
+
+def _plane(f, box, xr, yr, grid=1.0, ticks=1.0, labels=True):
+    """The complex plane as axes, with the names Re and Im."""
+    return Axes(f, box, xr, yr, grid=grid, ticks=ticks, xname="Re", yname="Im", tick_labels=labels)
+
+
+def _disc(ax, c, r, colour, fill=False, width=2.0, dash=False):
+    """A circle around the complex number c. Both axes must have the same scale."""
+    k = ax.X(1) - ax.X(0)
+    ax.f.circle(ax.X(c.real), ax.Y(c.imag), r * k, colour, colour if fill else None, 0 if fill else width, dash)
+
+
+def _go(ax, a, b, colour, width=2.2, dash=False):
+    """An arrow from the complex number a to b."""
+    ax.seg(a.real, a.imag, b.real, b.imag, colour, width, dash, arrow=True)
+
+
+def _agreed():
+    """The sixteen numbers of the satellite example."""
+    return [cmath.rect(1, math.radians(45 + 90 * k)) for k in range(4)] + [cmath.rect(2.85, math.radians(15 + 30 * k)) for k in range(12)]
+
+
+@figure("cpl-points")
+def _():
+    f = Fig(660, 330, "The plane with a horizontal real axis and a vertical imaginary axis. Six numbers are marked: 3 and minus 2 on the real axis, 2i on the imaginary axis, 3 + 2i to the right and up, minus 2 + i to the left and up, and minus 1 minus 2i to the left and down. Dashed lines lead from 3 + 2i to 3 on the real axis and to the height 2 on the imaginary axis.")
+    ax = _plane(f, (90, 40, 480, 260), (-4.6, 4.6), (-2.5, 2.5))
+    ax.seg(3, 0, 3, 2, "path", 1.6, dash=True)
+    ax.seg(0, 2, 3, 2, "path", 1.6, dash=True)
+    for z, s, dx, dy, a, col in ((3 + 0j, "3", 9, -13, "start", "done"), (-2 + 0j, "−2", 0, -14, "middle", "done"), (2j, "2i", 10, -13, "start", "done"), (3 + 2j, "3 + 2i", 10, -10, "start", "path"), (-2 + 1j, "−2 + i", -10, -8, "end", "path"), (-1 - 2j, "−1 − 2i", -10, 4, "end", "path")):
+        ax.dot(z.real, z.imag, col)
+        ax.label(z.real, z.imag, s, col, 14, a, dx, dy, bold=True)
+    return f
+
+
+@figure("cpl-sixteen")
+def _():
+    f = Fig(660, 420, "Sixteen dots in the complex plane. Four lie on a small circle of radius 1 around zero, one in each quarter. Twelve lie on a large circle of radius 2.85, evenly spread. A cross at minus 1.35 + 1.60i lies between the two circles, closer to the large one, near the dot minus 2.02 + 2.02i.")
+    ax = _plane(f, (150, 40, 360, 350), (-3.6, 3.6), (-3.5, 3.5))
+    _disc(ax, 0j, 1, "compare", width=1.4, dash=True)
+    _disc(ax, 0j, 2.85, "compare", width=1.4, dash=True)
+    for z in _agreed():
+        ax.dot(z.real, z.imag, "path")
+    x, y = ax.X(-1.35), ax.Y(1.6)
+    f.line(x - 7, y - 7, x + 7, y + 7, "warn", 3)
+    f.line(x - 7, y + 7, x + 7, y - 7, "warn", 3)
+    f.text(142, 118, "arrived:", "warn", 13, "end", bold=True)
+    f.text(142, 136, "−1.35 + 1.60i", "warn", 13, "end", bold=True)
+    f.line(146, 128, x - 11, y - 1, "warn", 1.1)
+    ax.label(-2.02, 2.02, "−2.02 + 2.02i", "path", 12.5, "end", -4, -14)
+    f.text(520, 300, "the sixteen", "path", 13, "start", bold=True)
+    f.text(520, 318, "agreed numbers", "path", 13, "start", bold=True)
+    return f
+
+
+@figure("cpl-add")
+def _():
+    f = Fig(660, 330, "Two pictures of the numbers z = 3 minus i and w = 1 + 3i as arrows from zero. On the left, the arrow w is also drawn from the tip of z, and it ends at the sum 4 + 2i. The two arrows and their copies make a parallelogram. On the right, an arrow leads from the tip of z to the tip of w. It is w minus z, minus 2 + 4i.")
+    for x0, title in ((44, "adding"), (374, "subtracting")):
+        ax = _plane(f, (x0, 54, 230, 230), (-0.7, 4.9), (-1.8, 3.8), ticks=1)
+        f.text(x0 + 130, 14, title, "ink", 14, bold=True)
+        z, w = 3 - 1j, 1 + 3j
+        if title == "adding":
+            _go(ax, z, z + w, "done", 1.8, dash=True)
+            _go(ax, w, z + w, "path", 1.8, dash=True)
+            _go(ax, 0j, z + w, "warn", 2.8)
+            ax.label(4, 2, "z + w = 4 + 2i", "warn", 13, "middle", 0, -32, bold=True)
+        else:
+            _go(ax, z, w, "warn", 2.8)
+            ax.label(2, 1, "w − z = −2 + 4i", "warn", 13, "start", 10, -8, bold=True)
+        _go(ax, 0j, z, "path", 2.4)
+        _go(ax, 0j, w, "done", 2.4)
+        ax.label(3, -1, "z = 3 − i", "path", 13, "middle", 4, 16, bold=True)
+        ax.label(1, 3, "w = 1 + 3i", "done", 13, "middle", 14, -13, bold=True)
+    return f
+
+
+@figure("cpl-modulus")
+def _():
+    f = Fig(660, 330, "The number minus 5 + 12i as an arrow from zero. Its horizontal side has the length 5 and points to the left, its vertical side has the length 12 and points up. The arrow has the length 13.")
+    ax = _plane(f, (200, 40, 240, 260), (-8, 4), (-0.5, 12.5), grid=2, ticks=2)
+    ax.f.poly([(ax.X(-5), ax.Y(0)), (ax.X(0), ax.Y(0)), (ax.X(-5), ax.Y(12))], "compare", "compare", 0, closed=True)
+    ax.seg(0, 0, -5, 0, "done", 3)
+    ax.seg(-5, 0, -5, 12, "done", 3)
+    _go(ax, 0j, -5 + 12j, "path", 3)
+    ax.dot(-5, 12, "path")
+    ax.label(-5, 12, "−5 + 12i", "path", 14, "end", -10, -4, bold=True)
+    ax.label(-2.5, 0, "5", "done", 14, "middle", 0, -12, bold=True)
+    ax.label(-5, 6, "12", "done", 14, "end", -9, 0, bold=True)
+    ax.label(0, 6, "the modulus:", "path", 13.5, "start", 14, -10, bold=True)
+    ax.label(0, 6, "√(25 + 144) = 13", "path", 13.5, "start", 14, 10, bold=True)
+    return f
+
+
+@figure("cpl-nearest")
+def _():
+    f = Fig(660, 350, "A part of the second quarter of the complex plane. Three agreed numbers are marked, minus 0.71 + 0.71i, minus 2.02 + 2.02i and minus 0.74 + 2.75i. From each of them an arrow leads to the number that arrived, minus 1.35 + 1.60i. The lengths of the arrows are 1.096, 0.791 and 1.302. The arrow from minus 2.02 + 2.02i is the shortest.")
+    ax = _plane(f, (110, 44, 400, 270), (-3.4, 0.6), (0.4, 3.1), ticks=1)
+    w = -1.35 + 1.6j
+    for p, s, col, dx, dy, a, m, lx, ly, la in (
+        (-0.71 + 0.71j, "−0.71 + 0.71i", "ink", 0, 17, "middle", "1.096", 12, 0, "start"),
+        (-2.02 + 2.02j, "−2.02 + 2.02i", "done", -8, -12, "end", "0.791", -8, 14, "end"),
+        (-0.74 + 2.75j, "−0.74 + 2.75i", "ink", 0, -14, "middle", "1.302", 12, 0, "start"),
+    ):
+        _go(ax, p, w, col, 3 if col == "done" else 1.8)
+        ax.dot(p.real, p.imag, col)
+        ax.label(p.real, p.imag, s, col, 13, a, dx, dy, bold=True)
+        c = (p + w) / 2
+        ax.label(c.real, c.imag, m, col, 13.5, la, lx, ly, bold=True)
+    x, y = ax.X(w.real), ax.Y(w.imag)
+    f.line(x - 7, y - 7, x + 7, y + 7, "warn", 3)
+    f.line(x - 7, y + 7, x + 7, y - 7, "warn", 3)
+    f.text(x - 12, y + 18, "arrived", "warn", 13, "end", bold=True)
+    return f
+
+
+@figure("cpl-argument")
+def _():
+    f = Fig(660, 340, "Four small planes, one for each quarter. In each one an arrow makes the same acute angle alpha with the real axis. In the first quarter the argument is alpha. In the second it is 180 degrees minus alpha. In the third it is minus the bracket 180 degrees minus alpha. In the fourth it is minus alpha.")
+    al = 53.13
+    for k, (x0, y0, deg, s, name) in enumerate(((345, 28, al, "arg z = α", "right and above"), (25, 28, 180 - al, "arg z = 180° − α", "left and above"), (25, 190, -(180 - al), "arg z = −(180° − α)", "left and below"), (345, 190, -al, "arg z = −α", "right and below"))):
+        cx, cy = x0 + 84, y0 + 66
+        f.line(cx - 78, cy, cx + 84, cy, "ink", 1.4, arrow=True)
+        f.line(cx, cy + 66, cx, cy - 68, "ink", 1.4, arrow=True)
+        lo, hi = (0, al) if k == 0 else (180 - al, 180) if k == 1 else (180, 180 + al) if k == 2 else (-al, 0)
+        f.arc(cx, cy, 22, lo, hi, "compare", 1.4, fill="compare")
+        f.arc(cx, cy, 36, 0, deg, "warn", 2.4)
+        ex, ey = _at(cx, cy, 36, deg)
+        px, py = _at(cx, cy, 36, deg - (9 if deg > 0 else -9))
+        f.head(px, py, ex, ey, "warn", 8)
+        f.line(cx, cy, *_at(cx, cy, 70, deg), "path", 2.8, arrow=True)
+        f.text(x0 + 176, cy - 12, name, "ink", 13, "start")
+        f.text(x0 + 176, cy + 10, s, "warn", 14, "start", bold=True)
+    return f
+
+
+@figure("cpl-mirror")
+def _():
+    f = Fig(660, 310, "The number z = 3 + 2i and three related numbers as arrows from zero. The conjugate 3 minus 2i is the mirror image below the real axis. Minus z, minus 3 minus 2i, is on the opposite side of zero. Minus the conjugate, minus 3 + 2i, is the mirror image to the left. The four tips are the corners of a rectangle.")
+    ax = _plane(f, (110, 40, 420, 243), (-4.5, 4.5), (-2.6, 2.6), ticks=1)
+    ax.f.poly([(ax.X(a), ax.Y(b)) for a, b in ((3, 2), (-3, 2), (-3, -2), (3, -2))], "muted", None, 1.4, closed=True, dash=True)
+    for z, s, col, dx, dy, a in ((3 + 2j, "z = 3 + 2i", "path", 8, -10, "start"), (3 - 2j, "conjugate: 3 − 2i", "done", 8, 12, "start"), (-3 - 2j, "−z = −3 − 2i", "warn", -8, 12, "end"), (-3 + 2j, "−3 + 2i", "ink", -8, -10, "end")):
+        _go(ax, 0j, z, col, 2.6)
+        ax.label(z.real, z.imag, s, col, 13.5, a, dx, dy, bold=True)
+    return f
+
+
+@figure("cpl-triangle")
+def _():
+    f = Fig(660, 330, "An arrow z of length 5 along the real axis. At its tip starts an arrow w of length 3 in three different directions. Its tip lies on a circle of radius 3 around 5. When w points back towards zero, the sum ends at 2. When w points up and to the right, the sum ends at a distance of 7 from zero. When w points in the same direction as z, the sum ends at 8.")
+    ax = _plane(f, (60, 40, 520, 260), (-0.8, 9.6), (-1.6, 3.6), grid=1, ticks=1)
+    k = ax.X(1) - ax.X(0)
+    f.arc(ax.X(5), ax.Y(0), 3 * k, -30, 210, "compare", 1.6)
+    _go(ax, 0j, 5 + 0j, "path", 3.2)
+    w = cmath.rect(3, math.radians(60))
+    _go(ax, 5 + 0j, 5 + w, "done", 2.6)
+    _go(ax, 0j, 5 + w, "warn", 2.6)
+    _go(ax, 5 + 0j, 5 + cmath.rect(3, 0), "done", 2.6)
+    ax.label(3.7, 0, "z, length 5", "path", 13.5, "middle", 0, 30, bold=True)
+    ax.label(5.75, 1.3, "w, length 3", "done", 13.5, "start", 12, 0, bold=True)
+    ax.label(3.0, 0.7, "z + w, length 7", "warn", 13.5, "start", 0, 0, bold=True)
+    ax.dot(2, 0, "warn")
+    ax.dot(8, 0, "warn")
+    ax.label(2, 0, "smallest: 2", "warn", 13, "end", -8, 30, bold=True)
+    ax.label(8, 0, "largest: 8", "warn", 13, "start", 8, -14, bold=True)
+    return f
+
+
+@figure("cpl-places")
+def _():
+    f = Fig(660, 520, "Four small planes. First, a circle of radius 2 around 1 + i. Second, a shaded disc of radius 2 around minus 1 + i, with a dashed edge. Third, the straight line of all points that are equally far from 4 and from minus 2i, with the two points and the midpoint. Fourth, a shaded sector between the directions 30 and 100 degrees, starting at zero.")
+    boxes = ((50, 52), (380, 52), (50, 312), (380, 312))
+    titles = ("the distance from 1 + i is 2", "nearer to −1 + i than 2", "equally far from 4 and −2i", "arg z between 30° and 100°")
+    for k, ((x0, y0), t) in enumerate(zip(boxes, titles, strict=True)):
+        xr, yr = ((-3, 3), (-1.6, 3.4)) if k != 2 else ((-1.4, 4.6), (-2.6, 2.4))
+        k1 = 216 / 6
+        if k == 1:
+            f.circle(x0 + (-1 - xr[0]) * k1, y0 + (yr[1] - 1) * k1, 2 * k1, "compare", "compare", 0)
+        if k == 3:
+            cx, cy = x0 + 3 * k1, y0 + 3.4 * k1
+            pts = [(cx, cy)] + [_at(cx, cy, 118, 30 + 70 * j / 24) for j in range(25)]
+            f.poly(pts, "compare", "compare", 0, closed=True)
+        ax = _plane(f, (x0, y0, 216, 180), xr, yr, ticks=1, labels=False)
+        f.text(x0 + 108, y0 - 36, t, "ink", 13.5, bold=True)
+        if k == 0:
+            _disc(ax, 1 + 1j, 2, "path", width=2.6)
+            ax.dot(1, 1, "ink")
+            ax.seg(1, 1, 1 + 2 * math.cos(0.6), 1 + 2 * math.sin(0.6), "ink", 1.6)
+            ax.label(1, 1, "1 + i", "ink", 12.5, "start", 5, 15, bold=True)
+            ax.label(1.8, 1.6, "2", "ink", 13, "end", -4, -8, bold=True)
+        elif k == 1:
+            _disc(ax, -1 + 1j, 2, "path", width=2.2, dash=True)
+            ax.dot(-1, 1, "ink")
+            ax.label(-1, 1, "−1 + i", "ink", 12.5, "middle", -4, -14, bold=True)
+        elif k == 2:
+            ax.plot(lambda x: 3 - 2 * x, "path", 2.8)
+            ax.seg(0, -2, 4, 0, "ink", 1.3, dash=True)
+            ax.dot(4, 0, "ink")
+            ax.dot(0, -2, "ink")
+            ax.dot(2, -1, "path")
+            ax.label(4, 0, "4", "ink", 13, "middle", 0, -13, bold=True)
+            ax.label(0, -2, "−2i", "ink", 13, "end", -8, 2, bold=True)
+            ax.label(2, -1, "2 − i", "path", 13, "start", 10, 6, bold=True)
+        else:
+            cx, cy = ax.X(0), ax.Y(0)
+            f.line(cx, cy, *_at(cx, cy, 118, 30), "path", 2.4)
+            f.line(cx, cy, *_at(cx, cy, 118, 100), "path", 2.4)
+            f.hollow(cx, cy, "path")
+            f.text(*_at(cx, cy, 104, 20), "30°", "path", 13, bold=True)
+            f.text(*_at(cx, cy, 104, 111), "100°", "path", 13, bold=True)
+    return f
+
+
+@figure("cpl-antenna")
+def _():
+    f = Fig(660, 380, "The complex plane near zero with a shaded disc of radius 0.316. Antenna B at minus 0.18 + 0.22i lies inside the disc, close to its edge, with a small circle of radius 0.032 around it that touches the edge. Antenna A at 0.24 minus 0.31i lies outside.")
+    x0, y0, k = 160, 44, 340 / 0.96
+    f.circle(x0 + 0.48 * k, y0 + 0.42 * k, 0.31623 * k, "compare", "compare", 0)
+    ax = _plane(f, (x0, y0, 340, 0.84 * k), (-0.48, 0.48), (-0.42, 0.42), grid=0.1, ticks=0.2)
+    _disc(ax, 0j, 0.31623, "done", width=2.6)
+    a, b = 0.24 - 0.31j, -0.18 + 0.22j
+    _go(ax, 0j, a, "warn", 2.4)
+    _go(ax, 0j, b, "path", 2.4)
+    _disc(ax, b, 0.032, "path", width=1.6)
+    ax.label(a.real, a.imag, "A: 15.4%", "warn", 13.5, "start", 10, 6, bold=True)
+    ax.label(b.real, b.imag, "B: 8.1%", "path", 13.5, "end", -16, -12, bold=True)
+    ax.label(0.31, 0.06, "limit 10%", "done", 13.5, "start", 12, -8, bold=True)
+    return f
+
+
+@figure("cpl-boats")
+def _():
+    f = Fig(660, 350, "A map of the lake. Station A is at zero, station B at 6 + 3i. A shaded disc has its centre at 8 + 4i and the radius 4.47. It contains station B and the swimmer at 10 + i. The straight line from A through B meets the circle at 4 + 2i and at 12 + 6i.")
+    x0, y0, k = 70, 36, 520 / 16
+    f.circle(x0 + 9.5 * k, y0 + 4.9 * k, math.sqrt(20) * k, "compare", "compare", 0)
+    ax = _plane(f, (x0, y0, 520, 9.4 * k), (-1.5, 14.5), (-0.5, 8.9), ticks=2)
+    _disc(ax, 8 + 4j, math.sqrt(20), "done", width=2.6)
+    ax.seg(0, 0, 12, 6, "muted", 1.4, dash=True)
+    ax.dot(4, 2, "done")
+    ax.label(4, 2, "4 + 2i", "done", 12.5, "end", -8, -8)
+    ax.dot(12, 6, "done")
+    ax.label(12, 6, "12 + 6i", "done", 12.5, "start", 9, -6)
+    ax.dot(0, 0, "ink")
+    ax.label(0, 0, "A, 40 km/h", "ink", 13, "start", 8, -56, bold=True)
+    ax.dot(6, 3, "path")
+    ax.label(6, 3, "B, 20 km/h", "path", 13, "middle", -4, 18, bold=True)
+    ax.dot(8, 4, "ink", hollow=True)
+    ax.label(8, 4, "centre 8 + 4i", "ink", 12.5, "middle", 0, -15)
+    ax.dot(10, 1, "warn")
+    ax.label(10, 1, "swimmer", "warn", 13, "end", -9, -4, bold=True)
+    return f
+
+
+@figure("cpl-wrap")
+def _():
+    f = Fig(660, 340, "Two arrows of nearly the same length on the left side of the plane. The first points to minus 88 + 43i, with the argument 153.96 degrees. The second points to minus 71 minus 62i, with the argument minus 138.87 degrees. A curved arrow of 67.17 degrees leads from the first to the second across the negative real axis. At that axis the names jump from 180 to minus 180 degrees.")
+    cx, cy, k = 400, 156, 2.3
+    f.line(60, cy, 610, cy, "ink", 1.5, arrow=True)
+    f.text(630, cy, "Re", "ink", 14)
+    f.line(cx, 326, cx, 22, "ink", 1.5, arrow=True)
+    f.text(cx, 12, "Im", "ink", 14)
+    f.line(60, cy, cx, cy, "compare", 5)
+    for z, s, t, col, dy in ((-88 + 43j, "before", "153.96°", "path", -10), (-71 - 62j, "after", "−138.87°", "warn", 12)):
+        x, y = cx + z.real * k, cy - z.imag * k
+        f.line(cx, cy, x, y, col, 3, arrow=True)
+        f.text(x - 10, y + dy - 9, s, col, 14, "end", bold=True)
+        f.text(x - 10, y + dy + 9, t, col, 14, "end", bold=True)
+    f.arc(cx, cy, 120, 153.96, 219, "done", 2.6)
+    f.head(*_at(cx, cy, 120, 214), *_at(cx, cy, 120, 221.13), "done", 9)
+    f.text(cx - 134, cy + 24, "67.17°", "done", 14, "end", bold=True)
+    f.text(62, cy - 13, "180° above this line", "ink", 12.5, "start")
+    f.text(62, cy + 15, "−180° below it", "ink", 12.5, "start")
+    return f
+
+
+@figure("cpl-lift")
+def _():
+    f = Fig(660, 440, "The left half of the complex plane. The allowed place is shaded. It lies to the left of the vertical line at minus 2, between the two diagonals, and inside the circle of radius 6. Design 1 at minus 3 + 2i and design 5 at minus 4 minus 4i lie in it, design 5 on the edge. Design 2 at minus 1.5 + i lies right of the line, design 3 at minus 3 + 4i above the diagonal, design 4 at minus 5 + 4i outside the circle.")
+    x0, y0, k = 120, 36, 40
+    X = lambda v: x0 + (v + 8) * k
+    Y = lambda v: y0 + (4.7 - v) * k
+    pts = [(X(-2), Y(-2)), (X(-2), Y(2))] + [_at(X(0), Y(0), 6 * k, 135 + 90 * j / 40) for j in range(41)]
+    f.poly(pts, "compare", "compare", 0, closed=True)
+    ax = _plane(f, (x0, y0, 9.4 * k, 9.4 * k), (-8, 1.4), (-4.7, 4.7), ticks=2)
+    ax.seg(-2, -4.7, -2, 4.7, "done", 2)
+    ax.seg(0, 0, -4.7, 4.7, "done", 2)
+    ax.seg(0, 0, -4.7, -4.7, "done", 2)
+    f.arc(X(0), Y(0), 6 * k, 129, 231, "done", 2)
+    for z, s, ok, dx, dy, a in ((-3 + 2j, "s₁", True, -25, 0, "end"), (-1.5 + 1j, "s₂", False, 0, 16, "middle"), (-3 + 4j, "s₃", False, 9, -9, "start"), (-5 + 4j, "s₄", False, -9, -10, "end"), (-4 - 4j, "s₅", True, 13, 12, "start")):
+        ax.dot(z.real, z.imag, "path" if ok else "warn")
+        ax.label(z.real, z.imag, s, "path" if ok else "warn", 15, a, dx, dy, bold=True)
+    _disc(ax, -3 + 2j, 0.5, "path", width=1.6)
+    f.text(516, 90, "allowed: s₁, s₅", "path", 13.5, "start", bold=True)
+    f.text(516, 112, "refused: s₂, s₃, s₄", "warn", 13.5, "start", bold=True)
+    return f
+
+
+@figure("cpl-search")
+def _():
+    f = Fig(660, 400, "The lighthouse at zero and a shaded disc of radius 5 around 8 + 6i. A line from zero through the centre meets the circle at 4 + 3i and at 12 + 9i. Two rays from zero touch the circle, in the directions 6.87 and 66.87 degrees. At the upper touching point, the radius of length 5 makes a right angle with the ray.")
+    x0, y0, k = 110, 36, 27
+    f.circle(x0 + 9 * k, y0 + 6 * k, 5 * k, "compare", "compare", 0)
+    ax = _plane(f, (x0, y0, 16 * k, 12.6 * k), (-1, 15), (-0.6, 12), grid=1, ticks=2)
+    c = 8 + 6j
+    _disc(ax, c, 5, "done", width=2.4)
+    ax.seg(0, 0, 12, 9, "ink", 1.5, dash=True)
+    for d in (6.87, 66.87):
+        e = cmath.rect(12.5, math.radians(d))
+        ax.seg(0, 0, e.real, e.imag, "path", 2.4)
+    t = cmath.rect(math.sqrt(75), math.radians(66.87))
+    ax.seg(t.real, t.imag, 8, 6, "warn", 2)
+    ax.dot(t.real, t.imag, "path")
+    ax.dot(8, 6, "ink")
+    ax.dot(4, 3, "done")
+    ax.dot(12, 9, "done")
+    ax.label(8, 6, "8 + 6i", "ink", 13, "start", 8, 12, bold=True)
+    ax.label(4, 3, "4 + 3i", "done", 13, "end", -13, -12, bold=True)
+    ax.label(12, 9, "12 + 9i", "done", 13, "start", 10, -4, bold=True)
+    ax.label((t.real + 8) / 2, (t.imag + 6) / 2, "5", "warn", 14, "middle", 5, -13, bold=True)
+    ax.label(4.9, 11.5, "66.87°", "path", 13.5, "start", 10, 6, bold=True)
+    ax.label(12.4, 1.5, "6.87°", "path", 13.5, "start", 8, 4, bold=True)
+    u = cmath.rect(1, math.radians(66.87))
+    v = (c - t) / 5
+    q = [t - 0.6 * u, t - 0.6 * u + 0.6 * v, t + 0.6 * v]
+    f.poly([(ax.X(p.real), ax.Y(p.imag)) for p in q], "warn", None, 1.4)
+    return f
+
+
+@figure("cpl-modrelu")
+def _():
+    f = Fig(660, 380, "The same eight numbers under two rules. Left, the rule for each part: numbers in the first quarter stay, numbers in the second quarter move onto the positive imaginary axis, those in the fourth onto the positive real axis, and those in the third move to zero. Right, the rule of the paper: every number moves one unit straight towards zero, and the one inside the dashed circle of radius 1 becomes zero.")
+    zs = (3 + 2j, 1 + 3j, -1 + 3j, -3 + 1j, -2.4 - 1.6j, -0.6 - 2.8j, 2.6 - 1.8j, 0.5 - 0.6j)
+    for x0, name in ((40, "each part on its own"), (370, "the rule of the paper, b = −1")):
+        ax = _plane(f, (x0, 60, 240, 240), (-3.7, 3.7), (-3.7, 3.7), ticks=0, labels=False)
+        f.text(x0 + 120, 16, name, "ink", 13.5, bold=True)
+        if x0 > 200:
+            _disc(ax, 0j, 1, "muted", width=1.6, dash=True)
+        for z in zs:
+            if x0 < 200:
+                r = complex(max(z.real, 0), max(z.imag, 0))
+            else:
+                r = z * (abs(z) - 1) / abs(z) if abs(z) > 1 else 0j
+            if abs(r - z) > 0.01:
+                _go(ax, z, r, "path", 2)
+                ax.dot(z.real, z.imag, "ink", hollow=True)
+            ax.dot(r.real, r.imag, "warn")
+    f.hollow(190, 348, "ink")
+    f.text(204, 348, "before", "ink", 13, "start")
+    f.dot(330, 348, "warn")
+    f.text(344, 348, "after", "warn", 13, "start", bold=True)
     return f

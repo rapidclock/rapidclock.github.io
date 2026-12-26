@@ -178,3 +178,82 @@ def _(a):
     a(13, G(3, 4) * G(3, -4) == G(25) and G(0, 1) * G(2, -2) == G(2, 2), says="(a) Endlessly many, $$3 + yi$$. (b) None. (c) Two, $$3 \\pm 4i$$. (d) None. (e) Endlessly many, $$x\\,(1 + i)$$. (f) One, $$5 - 7i$$.")
     # the paper
     a("baudin", G("2.2", "-0.4") * G(4, 3) == G(10, 5) and close(4 + 3 * 0.75, 6.25) and rounds_to(2.0**1023 / 1e307, "9.0"), says="= 2.2 - 0.4\\,i")
+
+
+# ----- 7.3 the complex plane -----
+
+
+def _deg(z):
+    """The argument in degrees, as the principal value."""
+    return math.degrees(cmath.phase(z))
+
+
+def _shown(pairs):
+    """True when each number has the shown modulus and argument in degrees."""
+    return all(rounds_to(abs(z), size) and rounds_to(_deg(z), angle) for z, size, angle in pairs)
+
+
+SKY = [complex(s * x, t * y) for x, y in ((0.71, 0.71), (2.02, 2.02), (2.75, 0.74), (0.74, 2.75)) for s in (1, -1) for t in (1, -1)]
+
+
+def _by_circle(w):
+    """Choose the circle by the modulus, then the number by the direction."""
+    ring = SKY[:4] if abs(w) < 1.925 else SKY[4:]
+    return min(ring, key=lambda p: abs(_deg(p / w)))
+
+
+def _by_distance(w):
+    return min(SKY, key=lambda p: abs(p - w))
+
+
+@page(S + "the-complex-plane/")
+def _(a):
+    w = -1.35 + 1.60j
+    a("opening", _by_distance(w) == _by_circle(w) == -2.02 + 2.02j and _all(((abs(w + 0.71 - 0.71j), "1.096"), (abs(w + 2.02 - 2.02j), "0.791"), (abs(w + 0.74 - 2.75j), "1.302"))), says="| −2.02 + 2.02i | 0.67 − 0.42i | 0.791 |")
+    a("circle", _shown(((w, "2.093", "130.16"),)) and close((1 + 2.85) / 2, 1.925), says="$$180° - 49.84° = 130.16°$$")
+    a("table", all(abs(abs(p) - (1 if k < 4 else 2.85)) < 0.01 for k, p in enumerate(SKY)) and _all(((math.cos(math.pi / 4), "0.71"), (2.85 * math.cos(math.pi / 4), "2.02"), (2.85 * math.cos(math.pi / 12), "2.75"), (2.85 * math.sin(math.pi / 12), "0.74"))), says="| 2.75 + 0.74i | −2.75 + 0.74i | −2.75 − 0.74i | 2.75 − 0.74i |")
+    a("arrows", G(3, -1) + G(1, 3) == G(4, 2) and G(1, 3) - G(3, -1) == G(-2, 4) and rounds_to(abs(2 - 4j), "4.472"), says="= -2 + 4i")
+    a("size", close(abs(-5 + 12j), 13) and rounds_to(abs((3 + 4j) * (5 - 12j) / (1 + 1j)), "45.96"), says="= 45.96")
+    a("argument", _shown(((-3 - 4j, "5", "-126.87"),)) and rounds_to(4 * math.cos(math.radians(150)), "-3.464"), says="= -126.87°")
+    a("line", all(close(abs(complex(x, 3 - 2 * x) - 4), abs(complex(x, 3 - 2 * x) + 2j)) for x in (-1, 0, 2, 7.5)), says="y &= 3 - 2x")
+    a("guarantee", close(min(abs(p - q) for p in SKY for q in SKY if p != q), 1.42), says="and their distance is 1.42")
+    a("triangle", rounds_to(abs(5 + cmath.rect(3, math.pi / 3)), "7") and all(abs(abs(p + q) ** 2 - abs(p) ** 2 - abs(q) ** 2 - 2 * (p * q.conjugate()).real) < 1e-9 for p in SKY for q in SKY), says="+ 2\\operatorname{Re}(z\\,\\bar{w})$$")
+    # examples
+    p1, p2 = 0.24 - 0.31j, -0.18 + 0.22j
+    a("antenna", _all(((abs(p1) ** 2, "0.1537"), (abs(p2) ** 2, "0.0808"), (math.sqrt(0.1), "0.31623"), (abs(p2), "0.28425"), (math.sqrt(0.1) - abs(p2), "0.0320"))) and (abs(p2) + 0.031) ** 2 < 0.1, says="= 0.0320$$")
+    b, c = 6 + 3j, 8 + 4j
+    edge = [c + cmath.rect(math.sqrt(20), k) for k in range(7)]
+    a("boats", all(close(abs(z), 2 * abs(z - b)) for z in edge) and _all(((abs(10 + 1j) / 40 * 60, "15.07"), (abs(4 - 2j) / 20 * 60, "13.42"), (abs(2 - 3j), "3.606"))), says="$$\\lvert z - (8 + 4i) \\rvert < 4.472$$")
+    z0, z1 = -88 + 43j, -71 - 62j
+    a("scanner", _shown(((z0, "97.9", "153.96"), (z1, "94.3", "-138.87"))) and z1 * z0.conjugate() == 3582 + 8509j and _all(((_deg(z1) - _deg(z0), "-292.83"), (_deg(z1 / z0), "67.17"), ((_deg(z1) - _deg(z0)) / 4.6, "-63.7"), (37 + _deg(z1 / z0) / 4.6, "51.6"), (180 / 4.6, "39"))), says="$$-292.83° + 360° = 67.17°$$")
+    # the problems
+    a(1, _shown(((-6 + 0j, "6", "180"), (4j, "4", "90"), (5 - 12j, "13", "-67.38"), (-8 + 15j, "17", "118.07"), (complex(-math.sqrt(3), -1), "2", "-150"), (0.3 + 0.4j, "0.5", "53.13"))) and close(13 * 17 / 0.5, 442), says="(a) 6, 180°. (b) 4, 90°. (c) 13, −67.38°. (d) 17, 118.07°. (e) 2, −150°. (f) 0.5, 53.13°. (g) 442.")
+    e = cmath.rect(3, math.radians(200))
+    a(2, _same(cmath.rect(2, math.pi / 3), complex(1, math.sqrt(3))) and _same(cmath.rect(10, math.radians(-143.13)), -8 - 6j, 1e-3) and _same(cmath.rect(math.sqrt(2), 0.75 * math.pi), -1 + 1j) and _same(cmath.rect(4, -math.pi / 2), -4j) and _all(((e.real, "-2.819"), (e.imag, "-1.026"), (_deg(e), "-160"))), says="(a) $$1 + \\sqrt{3}\\,i$$. (b) $$-8 - 6i$$. (c) $$-1 + i$$. (d) $$-4i$$. (e) $$-2.819 - 1.026\\,i$$, principal value −160°.")
+    p, q, r, s = -1 + 2j, 3 + 4j, 5 + 0j, 1 - 2j
+    a(3, _all(((abs(q - p), "4.472"), (abs(r - q), "4.472"), (abs(r - p), "6.325"))) and (p + r) / 2 == 2 + 1j == (q + s) / 2 and r - q == s - p == (q - p) * -1j, says="(a) 4.472, 4.472 and 6.325: a right triangle with two equal sides. (b) $$2 + i$$. (c) $$s = 1 - 2i$$.")
+    z = -1 + 1j
+    a(4, (close(abs(z - 2j), 3), abs(z + 4 - 1j) < 2, close(abs(z - 1), abs(z + 3)), z.imag >= z.real, close(_deg(z - 1), 45), 1 <= abs(z) <= 2) == (False, False, True, True, False, True), says="(a) circle, no. (b) disc, no. (c) vertical line through −1, yes. (d) half-plane, yes. (e) ray, no. (f) ring, yes.")
+    a(5, all(close(abs(v - 3 - 1j), math.sqrt(13)) for v in (1 - 2j, 5 + 4j)) and all((abs(complex(x, y) - 2) < abs(complex(x, y) - 6j)) == (3 * y < x + 8) for x in range(-9, 10) for y in range(-9, 10) if 3 * y != x + 8), says="(a) $$\\lvert z - 3 - i \\rvert = \\sqrt{13}$$. (b) $$\\lvert z - 2 \\rvert < \\lvert z - 6i \\rvert$$, or $$y < \\tfrac{x + 8}{3}$$. (c) $$\\lvert z + 3 + 2i \\rvert > 5$$. (d) $$-30° \\le \\arg z \\le 30°$$. (e) $$\\operatorname{Im} z = 4$$.")
+    near = 1.80 + 0.05j
+    a(6, _by_distance(-0.2 - 1.6j) == _by_circle(-0.2 - 1.6j) == -0.71 - 0.71j and _by_distance(0.3 - 2.2j) == _by_circle(0.3 - 2.2j) == 0.74 - 2.75j and _by_distance(near) == 2.75 + 0.74j and _by_circle(near) == 0.71 + 0.71j and _all(((abs(near - 0.71 - 0.71j), "1.274"), (abs(near - 2.75 - 0.74j), "1.174"), (abs(0.73 - 1.28j) / 2, "0.737"), (2 * 2.85 * math.sin(math.pi / 12), "1.475"))), says="(a) $$-0.71 - 0.71i$$ in both ways. (b) $$0.74 - 2.75i$$ in both ways. (c) $$2.75 + 0.74i$$ by distance and $$0.71 + 0.71i$$ by circle; trust the distance. (d) Shorter than 0.737.")
+    at_p = (2.1 + 0.4j, -0.3 + 1.9j, 1.2 - 1.1j, 2.6 + 2.3j, 0.4 + 1j)
+    at_q = (1 - 1.6j, -1.4 + 0.2j, 0.3 + 1.7j, -0.9 - 1.1j, 1.1 + 0.9j)
+    a(7, _all(((sum(map(abs, at_p)) / 5, "2.05"), (sum(map(abs, at_q)) / 5, "1.57"), (abs(sum(at_p)) / 5, "1.5"), (abs(sum(at_q)) / 5, "0.03"))) and _same(sum(at_p), 6 + 4.5j) and _same(sum(at_q), 0.1 + 0.1j), says="(a) 2.05 against 1.57, which decides nothing. (b) 1.5 at P against 0.03 at Q: look at P. (c) The straight way is never longer than the walk.")
+    lift = (-3 + 2j, -1.5 + 1j, -3 + 4j, -5 + 4j, -4 - 4j)
+    a(8, [v.real <= -2 and abs(v.imag) <= -v.real and abs(v) <= 6 for v in lift] == [True, False, False, False, True] and _all(((abs(0.5 + 0.5j), "0.707"), (6 - abs(lift[0]), "2.394"))), says="(a) The shared part of a half-plane, a sector and a disc. (b) $$s_1$$ and $$s_5$$ are allowed. $$s_2$$ dies out too slowly, $$s_3$$ swings too far, $$s_4$$ needs a stronger motor. (c) Yes. The nearest edge is 0.707 away.")
+    x = (9.4**2 - 13.0**2 + 400) / 40
+    y = math.sqrt(9.4**2 - x * x)
+    a(9, _all(((x, "7.984"), (y, "4.961"), (abs(complex(x, y) - 10 - 15j), "10.24"), (abs(complex(x, -y) - 10 - 15j), "20.06"))) and 9.4 + 10.3 < 20, says="(a) $$7.98 \\pm 4.96i$$. (b) $$7.98 + 4.96i$$, with 10.24 m against the reading of 10.3 m. (c) $$9.4 + 10.3 < 20$$ contradicts the triangle inequality. The forklift is probably near 9.55 on the line between the receivers.")
+    a(10, _all(((abs(-2 + 3j) - 3, "0.606"), (_deg(-6 + 2j), "161.57"), (180 - _deg(-6 + 2j), "18.43"), (abs(-10 + 1j), "10.05"))), says="The zone is $$\\lvert z + 4 + i \\rvert \\le 3$$, and the buoy lies 0.606 km outside it. The direction is 161.57° from east, which is 18.43° north of west.")
+    t = cmath.rect(math.sqrt(75), math.radians(_deg(8 + 6j) + 30))
+    a(11, _all(((_deg(8 + 6j) - 30, "6.87"), (_deg(8 + 6j) + 30, "66.87"), (_deg(8 + 11j), "53.97"), (t.real, "3.402"), (t.imag, "7.964"))) and close(abs(t - 8 - 6j), 5) and abs(4 + 3j) == 5 and abs(12 + 9j) == 15, says="(a) 5 km at $$4 + 3i$$ and 15 km at $$12 + 9i$$. (b) From 6.87° to 66.87°. (c) False: 53.97° at $$8 + 11i$$ is less than 66.87°.")
+
+    def cubic(v):
+        return v**3 + 2 * v * v - 3 * v + 4
+
+    a(12, _all(((cubic(-3.28), "0.069"), (cubic(-3.29), "-0.093"), (2 / 3.3 + 3 / 3.3**2 + 4 / 3.3**3, "0.993"))), says="(a) Sizes and the triangle inequality. (b) All zeros lie inside $$\\lvert z \\rvert < 3.3$$. (c) 0.069 and −0.093, so a zero lies between, 0.02 below the bound; all arrows point in one direction there. (d) See the proof.")
+    a(13, rounds_to(math.sqrt(2 * 25 + 2 * 49 - 64), "9.165") and abs(3 + 4j) == abs(3 + 4j - 6) == 5 and abs(2) + abs(2 - 5) == 5, says="(a) The squares of the two diagonals add up to the squares of the four sides. (b) 9.165. (c) A one, B none, C two, D infinitely many, E none. (d) Not decided, between 1 and 7.")
+    # the paper
+    rule = lambda v, k: v / abs(v) * (abs(v) + k) if abs(v) + k >= 0 else 0
+    a("paper", _same(rule(3 + 4j, -1), 2.4 + 3.2j) and _all(((rule(-3 + 1j, -1).real, "-2.051"), (rule(-3 + 1j, -1).imag, "0.684"), (_deg(-3 + 1j), "161.57"), (_deg(-1 + 3j), "108.43"), (abs(0.5 - 0.6j), "0.781"), (_deg(0.5 - 0.6j), "-50.19"))) and rule(0.5 - 0.6j, -1) == 0, says="| 3 + 4i | 5 | 0.6 + 0.8i | 2.4 + 3.2i | 53.13°, 53.13° |")
