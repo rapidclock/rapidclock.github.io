@@ -65,7 +65,7 @@ A short fingerprint is convenient in this local log. In a deployment retain the 
 
 </details>
 
-Run `python canary.py`. A printed failure here is the expected input to the rollback test. The script should finish successfully. **Break it on purpose.** Delete `self.active = False` inside `judge` only. Keep the final manual switch inside `exercise`. Which assertion catches the missed automatic rollback before the manual one can hide it?
+Run `python canary.py`. Keep Python assertions enabled. The program refuses optimised mode because the checks drive test requests. A printed failure here is the expected input to the rollback test. The script should finish successfully. **Break it on purpose.** Delete `self.active = False` inside `judge` only. Keep the final manual switch inside `exercise`. Which assertion catches the missed automatic rollback before the manual one can hide it?
 
 ## Cross the service boundary
 
@@ -214,7 +214,8 @@ def loopback(trial):
             times = []
             for _ in range(100):
                 start = perf_counter_ns()
-                assert call("ships", 0) == ["are", "rule"]
+                result = call("ships", 0)
+                assert result == ["are", "rule"]
                 times.append(perf_counter_ns() - start)
             print("fallback p95 ms", sorted(times)[94] / 1e6)
         finally:
@@ -223,6 +224,8 @@ def loopback(trial):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("This exercise requires assertions. Run without -O or PYTHONOPTIMIZE.")
     dummy = struct.pack(FORMAT, b"END1", 1., 0., *([0] * 78))
     check = Trial(dummy)
     exercise(check.predict, check)

@@ -120,6 +120,13 @@ Now change only the adaptation data. Concatenate clean and shifted inputs and re
 
 Report the full grid, the smallest acceptable model if any, one example that regressed, and a measurement needed on the physical scanner. In [the next project](/ai/distillation/privileged-inputs/) we will ask when the clean view can supply information unavailable at serving time.
 
+<details class="check" markdown="1">
+<summary>Review the mixed-input trial</summary>
+
+Change the call to `adjust(net, torch.cat([x, shifted(x)]), guide.repeat(2, 1), seed)`. Repeating the whole table matches the two contiguous batches. Repeating each row twice would pair the wrong targets. For width 12 and setting 1101 our three clean / shifted counts were 564 / 402, 530 / 334 and 561 / 382. The second seed still misses the clean gate. Reporting just the first would reverse the decision.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

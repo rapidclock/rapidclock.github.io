@@ -114,6 +114,13 @@ The reward loops checked 3,840 two-action attempts apiece. The supervised run re
 
 **Independent extension.** Before rerunning, choose the smallest set of non-returning routes you think will disambiguate the mapping. Move those routes out of `NEW` into training, reserve the remainder and enumerate all 256 possible deterministic mappings. Count the ones that pass the revised end tests. Separate what the examples logically determine from what the optimiser manages to learn. Record your choices in the [training archive audit](/ai/distillation/auditing-a-corpus/).
 
+<details class="check" markdown="1">
+<summary>Check your enumeration only after choosing the extra routes</summary>
+
+There are 16 mappings consistent with the four round trips. Each opposite pair can pick any of four moves for its first instruction and must negate it for the other. A single additional non-returning route leaves either two or four possibilities. Adding both [0, 0] and [0, 1] leaves one. The first fixes the movement for 0, the second then determines 1. The original tests fix their opposites.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

@@ -91,7 +91,8 @@ def loopback(trial):
             times = []
             for _ in range(100):
                 start = perf_counter_ns()
-                assert call("ships", 0) == ["are", "rule"]
+                result = call("ships", 0)
+                assert result == ["are", "rule"]
                 times.append(perf_counter_ns() - start)
             print("fallback p95 ms", sorted(times)[94] / 1e6)
         finally:
@@ -100,6 +101,8 @@ def loopback(trial):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("This exercise requires assertions. Run without -O or PYTHONOPTIMIZE.")
     dummy = struct.pack(FORMAT, b"END1", 1., 0., *([0] * 78))
     check = Trial(dummy)
     exercise(check.predict, check)
