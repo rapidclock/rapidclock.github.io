@@ -39,6 +39,8 @@ For a tagged, ordinary billing request, add the first, third and last rows. You 
 
 Now try an untagged private billing request. You get (2.25, 0.25, 1). The sum is 3.5. Removing the shared part of the first two numbers leaves (1, −1, 1). The sum is 1. We have lost a required hold. The privacy row writes into the tag direction too.
 
+Check what changed between experiments. The third entry here records privacy. The diagnostic channel from the tracing exercise is gone. In the first lesson's private example, the two hidden numbers were identical for two different cases. This time we have extra evidence. The next question is whether enough of it reaches the existing hold rule.
+
 ### Step 2: Turn the edit down
 
 Let s be the fraction of the projection to remove. At s = 0.75 we keep one quarter of the shared part. On the tagged ordinary ticket that leaves 4.5 / 4 = 1.125. On the untagged private one the third number stays intact, so we get 2.5 / 4 + 1 = 1.625. The two sit on the right sides of 1.5. How much room do we have? Just 0.125 on the private one.
@@ -84,7 +86,7 @@ Choose the direction before inspecting the test results. Our toy layer is known,
 - **Mixed** compares tagged billing to plain access. The input difference (1, 0, 2) gives (4, 0, 0). Topic is a **confounder**, another difference that could explain the effect.
 - **Control** removes the topic line (1, −1, 0). We expect to harm desk choice and leave holds alone. If holds change, check the experiment.
 
-On a trained network, record activations on paired examples as on the previous page. Compare with several unrelated directions of the same length at the same layer and position. Keep separate data for finding the direction, choosing a strength and testing the final choice. Trying fifty directions on the final test turns it into tuning data.
+On a trained network, record activations on paired examples as in [Removing a Direction](/ai/abliteration/removing-a-direction/). Compare with several unrelated directions of the same length at the same layer and position. Keep separate data for finding the direction, choosing a strength and testing the final choice. Trying fifty directions on the final test turns it into tuning data.
 
 ## What people get wrong
 
@@ -100,6 +102,15 @@ On a trained network, record activations on paired examples as on the previous p
 1. Choose **Matched** under **Direction**. Move **Strength** from 0 to 0.75 and then 1. Follow the untagged private rows. At which setting do they first slip through?
 2. At 1 choose **Control**. Count wrong desks even on held tickets. The tie goes to access.
 3. Return to **Matched** and 0.75. Set **Private signal** to **Weak**. Try to find a strength with no errors. Keep your best result for the challenge below.
+
+<details class="check" markdown="1">
+<summary>Check the slider and the desk count</summary>
+
+Of the three requested settings, 1 is the first that loses private tickets. If you move in smaller steps, the two untagged private tickets first slip through at 0.80. Their score is 2.5 × 0.20 + 1 = 1.5. A tie sends the ticket. The two tagged private tickets last longer because the old tag also raised their score.
+
+Full removal along the control line makes the first two entries equal. All eight tickets choose access, so the four billing tickets go to the wrong desk. With the weak signal, matched strength 0.75 misses two holds. Backing off to 0.60 protects them but holds two ordinary tickets. The challenge below explains why the slider cannot solve this.
+
+</details>
 
 ## Build it by hand
 
@@ -149,6 +160,8 @@ def audit(x: np.ndarray, w: np.ndarray, b: np.ndarray) -> list[int]:
 ```
 
 The order is **false holds, missed holds, wrong desks**. The first two counts each have four opportunities, the last has eight. The tiny tolerance treats rounding dust as a tie. `&` means both conditions must hold in the same row. `~` flips a Boolean column.
+
+To see one error before counting it, follow the input `[1, 0, 1]` through the original layer. It is tagged, public and billing. Its hidden row is (3.25, 1.25, 0). The three flags `held`, `private` and `billing` are true, false and true. Only `held & ~private` counts an error. For a failing trial try `print(x[held & ~private])` inside `audit` to recover the exact inputs behind that first count.
 
 ### Build 4: Check the saved edit against the live one
 

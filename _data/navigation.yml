@@ -817,12 +817,46 @@
       url: /ai/abliteration/removing-a-direction/
     - title: Tracing a Decision
       url: /ai/abliteration/tracing-a-decision/
+    - title: "Workshop: Can a Different Reader Recover the Tag?"
+      url: /ai/abliteration/testing-a-probe/
     - title: Editing Weights and Auditing the Damage
       url: /ai/abliteration/editing-weights/
     - title: When One Direction Is Not Enough
       url: /ai/abliteration/several-directions/
+    - title: "Workshop: Do Two Directions Work Together?"
+      url: /ai/abliteration/testing-mixtures/
+    - title: "Which Edit Preserves the Most?"
+      url: /ai/abliteration/preserving-the-background/
+    - title: "Workshop: Changing an Association Without Breaking Its Neighbour"
+      url: /ai/abliteration/editing-associations/
     - title: "Workshop: Testing an Intervention"
       url: /ai/abliteration/testing-an-intervention/
+    - title: "Workshop: When Yesterday's Activations Survive an Edit"
+      url: /ai/abliteration/stale-activations/
+    - title: "Workshop: When an Edit Changes the Expert"
+      url: /ai/abliteration/routing-an-edit/
+    - title: "Project: Open a Pretrained Transformer"
+      url: /ai/abliteration/pretrained-model/
+    - title: "Workshop: Which Head Carries the Change?"
+      url: /ai/abliteration/attention-heads/
+    - title: "Workshop: Trace a Route Through One Head"
+      url: /ai/abliteration/path-patching/
+    - title: "Workshop: How Much Went Through One Head?"
+      url: /ai/abliteration/four-way-mediation/
+    - title: "Workshop: A Signal Comes Back"
+      url: /ai/abliteration/returning-signal/
+    - title: "Workshop: Did the Feature Cause the Change?"
+      url: /ai/abliteration/feature-audit/
+    - title: "Research Lab: Two Features, One Hidden Unit"
+      url: /ai/abliteration/reproducing-superposition/
+    - title: "Project: An Edit That Amplifies the Signal"
+      url: /ai/abliteration/decoder-intervention/
+    - title: "Workshop: Does the Edit Travel?"
+      url: /ai/abliteration/intervention-drift/
+    - title: "Project: Will the Edit Survive Fine-Tuning?"
+      url: /ai/abliteration/fine-tuning-an-edit/
+    - title: "Project: Can Another Engineer Verify the Edit?"
+      url: /ai/abliteration/paired-audit/
   - title: Model Distillation
     url: /ai/distillation/
     children:
@@ -832,14 +866,68 @@
       url: /ai/distillation/training-a-student/
     - title: Learning from Hidden States
       url: /ai/distillation/learning-from-hidden-states/
+    - title: "Workshop: Teaching a Smaller Attention Layer"
+      url: /ai/distillation/matching-relations/
     - title: Learning from Mistakes
       url: /ai/distillation/learning-from-mistakes/
+    - title: "Sampling the Student During Training"
+      url: /ai/distillation/sampling-the-student/
+    - title: "Workshop: When a Training Batch No Longer Fits"
+      url: /ai/distillation/token-budget/
+    - title: "Project: The Worker With No Tokens"
+      url: /ai/distillation/two-workers/
+    - title: "Workshop: What Gets Lost in a Top-k Cache?"
+      url: /ai/distillation/caching-teacher-scores/
     - title: "Workshop: Checking the Working"
       url: /ai/distillation/checking-the-working/
+    - title: "Workshop: Examples, Preferences or Rewards?"
+      url: /ai/distillation/different-feedback/
+    - title: "Workshop: Right Destination, Wrong Route"
+      url: /ai/distillation/verifying-trajectories/
+    - title: "Workshop: What Survived the Data Filter?"
+      url: /ai/distillation/auditing-a-corpus/
+    - title: "Workshop: A Teacher and Student With Different Tokenizers"
+      url: /ai/distillation/different-tokenizers/
+    - title: "Project: Distil a Pretrained Language Model"
+      url: /ai/distillation/pretrained-teacher/
+    - title: "Workshop: Does the Student Need an Assistant?"
+      url: /ai/distillation/student-capacity/
+    - title: "Project: A Classifier in 90 Bytes"
+      url: /ai/distillation/packing-a-student/
+    - title: "Project: Rebuild a Teacher Archive and Its Students"
+      url: /ai/distillation/transfer-pipeline/
+    - title: "Workshop: Replay a Release Without PyTorch"
+      url: /ai/distillation/shadow-replay/
+    - title: "Project: Will the Fallback Really Take Over?"
+      url: /ai/distillation/canary-release/
+    - title: "Research Lab: When Can We Match Scores Directly?"
+      url: /ai/distillation/reproducing-distillation/
+    - title: "Project: Distil a Story Generator"
+      url: /ai/distillation/generative-student/
+    - title: "Workshop: Let the Generator Write the Training Context"
+      url: /ai/distillation/refreshing-prefixes/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
+    - title: "Research Lab: The Digit the Student Never Saw"
+      url: /ai/distillation/missing-digit/
+    - title: "Project: Four Changes and a Thousand Bytes"
+      url: /ai/distillation/device-budget/
+    - title: "Project: When Only the Teacher Gets the Notes"
+      url: /ai/distillation/privileged-inputs/
+    - title: "Project: What Can the Student Hear?"
+      url: /ai/distillation/spoken-digits/
+    - title: "Project: Can a Better Teacher Make a Worse Listener?"
+      url: /ai/distillation/voice-and-ink/
+    - title: "Project: A Student That Forgets"
+      url: /ai/distillation/updating-a-student/
+    - title: "Workshop: Which Scans Should We Escalate?"
+      url: /ai/distillation/review-threshold/
+    - title: "Workshop: Does the Smaller Service Pay for Itself?"
+      url: /ai/distillation/service-economics/
     - title: "Release Workshop: A Smaller Ticket Router"
       url: /ai/distillation/release-workshop/
+    - title: "Independent Project: The Noisy Device"
+      url: /ai/distillation/field-assessment/
   - title: The Frontier, December 2026
     url: /ai/frontier/
     children:

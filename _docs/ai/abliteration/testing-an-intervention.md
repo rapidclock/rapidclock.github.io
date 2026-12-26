@@ -12,6 +12,8 @@ prereqs:
   - /ai/images/pytorch/
   - /ai/transformers/transformer-architecture/
 next:
+  - /ai/abliteration/stale-activations/
+  - /ai/abliteration/pretrained-model/
   - /ai/distillation/soft-targets/
   - /ai/distillation/release-workshop/
 ---
@@ -35,6 +37,41 @@ Each ticket has five token IDs. The network predicts one more token. Position nu
 The right reply to this example is 7 for billing. Access gets 8. A private request always gets 9 for hold. The old training set taught an extra rule, hold every marked ticket. Our first experiment trains that old model so there is a real dependency to investigate. A training seed fixes the starting weights. Repeating the experiment with three seeds asks whether the same training problem always leads to the same behaviour.
 
 Open `router.py`. Locate `tickets` and `fit`. Trace how `torch.where(x[:, 1] == 1, 9, y)` gives the old targets. No customer in the probe set, IDs 18 and 19, appears in the training set, IDs 10 through 17. Each probe customer has two subjects and two visibility settings on each channel.
+
+## Follow one pair before training
+
+A token ID is a name. Customer 18 is no more important than customer 10. The **position** tells us which field we are reading. In `x[:, 1]` the colon selects every ticket and 1 selects its second field. To compare two runs, take the marked requests and make a plain copy of each. Call that copy the **donor** because later it will supply an activation to the marked request, the **recipient**.
+
+Save this as `pairs.py` beside the three downloads and run `python pairs.py`. Predict how many rows remain after selecting one channel.
+
+```python
+import torch
+from router import tickets
+
+if __name__ == "__main__":
+    x, y = tickets(18, 20)
+    selected = x[:, 1] == 1
+    marked = x[selected]
+    clean = marked.clone()
+    clean[:, 1] = 0
+    print(x.shape, marked.shape)
+    print(clean[0].tolist(), marked[0].tolist(), y[selected][0].item())
+    assert torch.all(marked[:, 1] == 1)
+    assert torch.all((clean != marked).sum(dim=1) == 1)
+```
+
+Two customers × two channels × two visibility settings × two subjects gives 16 tickets. Eight remain. The first pair is `[18, 0, 2, 4, 6]` and `[18, 1, 2, 4, 6]`. Both should get 7. Only the marked one would have received 9 under the old rule. Try `clean = marked` instead. The first assertion fails because both names now refer to the same table. Restore the copy before going on.
+
+Here is what happens when `fit` has finished training and we pass the eight marked requests through the model once. Read each shape from left to right.
+
+| Expression or location | Shape | Meaning of one row |
+| --- | --- | --- |
+| `marked` | (8, 5) | Five token IDs |
+| Output of either block | (8, 5, 32) | Five positions, each represented by 32 activations |
+| `net(marked)` | (8, 5, 28) | At each position, a score for each of 28 possible token IDs |
+| `net(marked)[:, -1]` | (8, 28) | Only the scores at the last position, where we asked for the decision |
+
+The last index `-1` on the position axis means position 4 here. Taking `argmax(dim=1)` on the remaining table gives one winning token ID per request. Keep all 28 scores for the control checks. Two runs can pick the same winner even when their scores differ.
 
 ## Make three predictions before running
 
@@ -109,6 +146,8 @@ def swap(net, clean: torch.Tensor, marked: torch.Tensor,
 The first hook returns the result of `list.append`, which is `None`. PyTorch leaves the activation alone. The second returns a replacement tensor. The two `finally` blocks remove both hooks even if a run fails. A hook forgotten during a notebook experiment will quietly affect the next trial.
 
 </details>
+
+Trace the order in a debugger. The line with `lambda` registers a callback. It does no copying yet. Only when `net(clean)` reaches that block does the callback append the donor table. `saved[0]` means the first table captured, **all eight tickets**. The next slice `[:, position]` picks one position from each of those tickets. If you see shape (5, 32) instead of (8, 32), you picked one ticket and kept every position.
 
 ### Keep a second score
 
