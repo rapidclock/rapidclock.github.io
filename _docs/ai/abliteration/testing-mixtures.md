@@ -63,7 +63,7 @@ Vary the amount of A from 0 to 1 in steps of 0.1, supplying the rest from B. Div
 <details class="check" markdown="1">
 <summary>Locate a counterexample with the same length</summary>
 
-Both endpoints score 1. In the middle both entries are about 0.707. The score is about 1.414 − 2 = −0.586. The geometry allows the mixture. The behaviour fails inside it. Delete the product term and predict the minimum score before running again.
+Both endpoints score 1. In the middle both entries are about 0.707. The score is about 1.414 − 2 = −0.586. The geometry allows the mixture. The behaviour fails inside it. Delete the product term and predict the minimum score before running again. The old assertion expects a negative midpoint. Replace that assertion with `assert np.isclose(scores.min(), 1.)` and inspect where the maximum moved.
 
 A finite sweep can disprove the proposed rule with one counterexample. Passing eleven samples would still leave angles, magnitudes and starting activations untested.
 

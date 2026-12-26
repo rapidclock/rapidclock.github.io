@@ -96,12 +96,17 @@ To rerun a decision from the record, use the following from the experiment folde
 ```python
 import json
 from paired_audit import assess
+from story_model import NOUNS
 
 with open("audit.json") as f:
     record = json.load(f)
+assert set(record["runs"]) == {"identity", "edit", "locked"}
 for name, run in record["runs"].items():
+    assert [r["noun"] for r in run["rows"]] == NOUNS[6:]
     assert assess(run["rows"]) == run["result"], name
 ```
+
+Delete a single row in a copy, recompute the summary and try again. Even a matching summary must fail when an expected case is missing.
 
 Archive the exact source revision, command, package lock, device and backend settings next to the report. A weight fingerprint cannot recreate the weights. Keep the actual approved artifact or reproducible training inputs under the applicable licence and retention policy. These prompts are synthetic. Storing token IDs from customer text can reveal the original words.
 

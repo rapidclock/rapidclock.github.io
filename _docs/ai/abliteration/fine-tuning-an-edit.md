@@ -10,7 +10,7 @@ requires:
 prereqs:
   - /ai/abliteration/intervention-drift/
 next:
-  - /ai/distillation/soft-targets/
+  - /ai/abliteration/paired-audit/
 ---
 
 Yesterday you removed one component of a story model's output at a particular layer. Today a colleague wants to fine-tune the same layer. They promise to keep the edited matrix frozen. Does the earlier guarantee survive?
@@ -66,7 +66,7 @@ For clarity we form the dense update. A memory-efficient implementation would co
 
 </details>
 
-Run `python retune.py`. For the two-output rehearsal the unfixed update has four in every entry. Locking the first axis must turn only its first row into zeros. **Break it on purpose.** Skip the subtraction. This test should fail before you load a model.
+Run `python retune.py`. For the two-output rehearsal the unfixed update has four in every entry. Locking the first axis must turn only its first row into zeros. **Break it on purpose.** Change `if self.locked:` to `if False:` in `delta`. This test should fail before you load a model.
 
 ## Recreate the earlier edit exactly
 
@@ -130,6 +130,13 @@ The second locked seed has lower task loss than the free branch but a larger pai
 ## Challenge the diagnosis
 
 A colleague blames the edit for the control failure. Add a third arm by passing `net` in place of `changed` to the **unlocked** call, with identical inputs and seeds. Before training, expect its forbidden row to be nonzero already. Compare each model with its own starting point and with the original service. Decide what result would implicate the training task itself.
+
+<details class="check" markdown="1">
+<summary>Check the additional control after running it</summary>
+
+Our unedited starting model with an unlocked branch gave control drifts of 8.7891, 8.7089 and 8.6674. The new training procedure can produce this damage without a preceding edit. This comparison still leaves the choice of labels, learning rate and training duration entangled. Vary one next.
+
+</details>
 
 Save the rows, including failed runs. The [audit project](/ai/abliteration/paired-audit/) will ask whether an average improvement survives inspection one noun at a time.
 

@@ -120,7 +120,7 @@ For head 0 the interaction ranges from about −0.7455 to +0.0163 across nouns. 
 
 ## Try to make the explanation fail
 
-**Break it on purpose.** Replace just `saved[1]` in the `y01` call with `saved[1].roll(1, 0)`. The four terms still add up. So do the self-swaps. You have silently given each singular noun somebody else's plural message. Save the noun-pair IDs with the donor vectors and assert identical ordered IDs at insertion. Keep a deliberate shuffled-donor comparison under a separate name.
+**Break it on purpose.** Replace just `saved[1]` in the `y01` call with `saved[1].roll(1, 0)`. The four terms still add up. So do the self-swaps. You have silently given each singular noun somebody else's plural message. In the reference run the head-0 interaction range widened to about −2.082 through +0.906. Save the noun-pair IDs with the donor vectors and assert identical ordered IDs at insertion. Keep a deliberate shuffled-donor comparison under a separate name.
 
 Now write a competing hypothesis. Perhaps the head carries a generic plural signal. Perhaps its effect depends on the noun. In a new template compare paired, shuffled-plural and shuffled-singular donors on the **same** recipients. Repeat shuffles and record the whole distribution. A successful cross-noun swap supports transfer under that template. It cannot establish that the head has only one function, or that a transplanted combination is common in ordinary text.
 
