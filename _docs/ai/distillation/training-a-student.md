@@ -63,6 +63,8 @@ access score  = (x / 4) × access slope  + access intercept
 
 Write one input row as (x / 4, 1). The 1 multiplies the intercept. Stack the slopes and intercepts in a two-by-three table W. All six tickets together give us a six-by-two table A. Now `A @ W` evaluates all three lines on all six tickets. Only W goes into the new router, along with the feature calculation and class order.
 
+What connects one customer's ticket to the next? Start W at zero. Change only the access slope to 1. For the training ticket at x = 1 the access score rises by 0.25. For an unseen ticket at x = 3 it rises by 0.75. At x = −4 it **falls** by 1. Try changing just the access intercept instead. Adding 1 raises all three tickets' access scores by 1. The student generalises because every request reads those same two numbers.
+
 ### Step 4: Decide how much to trust the teacher
 
 Pick a number alpha from 0 to 1. At 0, learn entirely from the checked labels. At 1, learn entirely from the teacher. In between, take the weighted sum of two losses. Keep the label term at temperature 1, because that is how we will serve.
@@ -207,6 +209,46 @@ teacher errors 0
 ```
 
 **Break it on purpose.** Change the access archive from `3, 4, 5` to `5, 6, 7`. The teacher now makes two mistakes. At alpha 0.5 the student agrees 20 times and misses 2.25 and 2.75. Leave that shift in place and change the final training score from 5 to 3, still a checked access case. The label student now makes one mistake, the mixed student two, and the pure imitator three. More imitation can hurt even on data with the same correct rule.
+
+### Find the rule the student actually learned
+
+Restore the original archive and training examples. Why does the mixed student still miss 2.25 but get 2.75 right? Look at the review and access lines from Step 3. At their crossing the two scores are equal. The access line must make up the gap between the intercepts. Divide that gap by the difference in slopes to get the crossing in units of x / 4. Multiply by four to recover x.
+
+Keep the functions in a copy of the program. Replace the calls from Build 4 with this diagnostic. Read `w[0]` as the three slopes and `w[1]` as the three intercepts. Column 1 means review and column 2 means access.
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    x = np.array([-5., -4., -1., 0., 1., 5.])
+    y = np.array([0, 0, 1, 1, 1, 2])
+    queries = np.array([2.25, 2.75])
+    for alpha in [0., 0.5, 1.]:
+        w = train(x, y, alpha)
+        slope, intercept = w
+        gain = slope[2] - slope[1]
+        assert gain > 0  # Access catches up as x increases in this example.
+        cross = 4 * (intercept[1] - intercept[2]) / gain
+        scores = features(np.array([cross])) @ w
+        assert np.isclose(scores[0, 1], scores[0, 2])
+        assert scores[0, 0] < scores[0, 1]
+        print(alpha, round(float(cross), 3),
+              (features(queries) @ w).argmax(axis=1).tolist())
+```
+
+<details class="check" markdown="1">
+<summary>Why check the billing score too?</summary>
+
+Two lines can cross underneath a third. The winner would then stay billing. Here billing is below both, so the crossing really does switch the winning class.
+
+| Teacher weight | Review gives way to access near | At 2.25 | At 2.75 |
+| ---: | ---: | --- | --- |
+| 0 | 3.024 | Review | Review |
+| 0.5 | 2.316 | Review | Access |
+| 1 | 2.077 | Access | Access |
+
+All three cutoffs fit the six labels. The teacher moved the right boundary closer to 2. Did the perfect score on twenty tickets prove we recovered the exact rule? Predict the answer at 2.04, then add it to `queries`. Even the last student says review where the independent rule requires access. Keep this example as a regression test. If you tune the student to fix it, reserve fresh inputs for the final estimate.
+
+</details>
 
 ### Take it further
 
