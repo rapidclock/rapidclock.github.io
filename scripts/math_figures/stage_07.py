@@ -1526,3 +1526,295 @@ def _():
             f.text(*_at(cx, cy, r + 15, a), s, col, 15, bold=True)
         f.text(cx, 316, f"ω = {w}: {w * 0.5:g} radians apart", "ink", 14, bold=True)
     return f
+
+
+
+def _logo(f, pt, m, colour, fill=None, width=2.0):
+    """A small flag-like logo, multiplied by the complex number m."""
+    shape = (0j, 1 + 0j, 1 + 0.42j, 0.55 + 0.42j, 0.55 + 0.2j, 0j)
+    f.poly([pt(z * m) for z in shape], colour, fill, width, closed=True)
+
+
+@figure("pow-logo")
+def _():
+    f = Fig(660, 330, "Two films side by side. Both start with the same small logo and end with the same large logo, which is eight times as large and turned by a quarter turn. On the left the steps in between turn by 30 degrees, so the logo swings to the left only a little. On the right they turn by 150 degrees, so the logo makes a full turn and a quarter on the way.")
+    for cx, d, name, col in ((190, 30, "each step 30°", "path"), (490, 150, "each step 150°", "warn")):
+        cy = 190
+        pt = _spot(cx, cy, 20.5)
+        z = cmath.rect(2, math.radians(d))
+        f.line(cx - 130, cy, cx + 130, cy, "muted", 1)
+        f.line(cx, 14, cx, 282, "muted", 1)
+        for k in range(4):
+            _logo(f, pt, z**k, "ink" if k in (0, 3) else col, None, 2.4)
+        spiral = [pt(cmath.exp(cmath.log(2) * t / 40 + 1j * math.radians(d) * t / 40)) for t in range(121)]
+        f.poly(spiral, col, None, 1.6, dash=True)
+        for k in range(1, 4):
+            f.head(*spiral[40 * k - 6], *spiral[40 * k], col, 9)
+        f.text(cx + 42, cy - 8, "start", "ink", 13, "start", bold=True)
+        f.text(cx + 12, 22, "end", "ink", 13, "start", bold=True)
+        f.text(cx, 306, name, col, 14.5, bold=True)
+    return f
+
+
+@figure("pow-spiral")
+def _():
+    f = Fig(660, 350, "The powers of 1 + i from the power zero to the power seven as arrows: 1, 1 + i, 2i, minus 2 + 2i, minus 4, minus 4 minus 4i, minus 8i and 8 minus 8i. Each arrow is turned by 45 degrees and is 1.41 times as long as the one before.")
+    pt = _spot(300, 112, 24)
+    f.line(120, 112, 540, 112, "muted", 1.1)
+    f.line(300, 20, 300, 335, "muted", 1.1)
+    m = 1 + 1j
+    f.poly([pt(cmath.exp(cmath.log(m) * t / 20)) for t in range(141)], "muted", None, 1.4, dash=True)
+    names = ("1", "1 + i", "2i", "−2 + 2i", "−4", "−4 − 4i", "−8i", "8 − 8i")
+    place = ((10, 14, "start"), (8, -8, "start"), (8, -9, "start"), (-8, -8, "end"), (-10, -10, "end"), (-10, 8, "end"), (-12, 6, "end"), (12, 6, "start"))
+    for k, (s, (dx, dy, an)) in enumerate(zip(names, place)):
+        col = "path" if k % 2 else "done"
+        x, y = pt(m**k)
+        f.line(*pt(0j), x, y, col, 2.4, arrow=True)
+        f.text(x + dx, y + dy, s, col, 13.5, an, bold=True)
+    return f
+
+
+@figure("pow-three")
+def _():
+    f = Fig(660, 340, "The circle of radius 2 with the three cube roots of 8i: square root of 3 plus i at 30 degrees, minus square root of 3 plus i at 150 degrees, and minus 2i at 270 degrees. They are the corners of a triangle with equal sides.")
+    pt = _spot(330, 160, 62)
+    f.line(170, 160, 490, 160, "muted", 1.1)
+    f.line(330, 14, 330, 326, "muted", 1.1)
+    f.circle(*pt(0j), 124, "ink", None, 1.4)
+    z = [cmath.rect(2, math.radians(30 + 120 * k)) for k in range(3)]
+    f.poly([pt(v) for v in z], "muted", None, 1.4, closed=True, dash=True)
+    for v, s, dx, dy, an in zip(z, ("z₀ = √3 + i", "z₁ = −√3 + i", "z₂ = −2i"), (13, -13, 13), (-4, -4, 14), ("start", "end", "start")):
+        f.line(*pt(0j), *pt(v), "path", 2.8, arrow=True)
+        f.dot(*pt(v), "path", 5)
+        f.text(pt(v)[0] + dx, pt(v)[1] + dy, s, "path", 15, an, bold=True)
+    f.arc(*pt(0j), 44, 30, 150, "warn", 2)
+    f.arc(*pt(0j), 44, 150, 270, "warn", 2)
+    f.arc(*pt(0j), 44, 270, 390, "warn", 2)
+    f.text(338, 104, "120°", "warn", 13.5, "start", bold=True)
+    f.text(284, 194, "120°", "warn", 13.5, "end", bold=True)
+    f.text(376, 194, "120°", "warn", 13.5, "start", bold=True)
+    return f
+
+
+@figure("pow-ngon")
+def _():
+    f = Fig(660, 210, "Four unit circles. For n = 2 the roots of 1 are 1 and minus 1. For n = 3 they form a triangle, for n = 5 a pentagon and for n = 8 an octagon. One corner is at 1 every time, and the next one is called omega.")
+    for cx, n in zip((86, 249, 412, 575), (2, 3, 5, 8)):
+        pt = _spot(cx, 92, 58)
+        f.line(cx - 72, 92, cx + 76, 92, "muted", 1)
+        f.line(cx, 22, cx, 162, "muted", 1)
+        f.circle(cx, 92, 58, "muted", None, 1.2)
+        w = [cmath.rect(1, 2 * math.pi * k / n) for k in range(n)]
+        if n > 2:
+            f.poly([pt(v) for v in w], "path", None, 1.6, closed=True)
+        for k, v in enumerate(w):
+            f.dot(*pt(v), "warn" if k == 1 else "path", 4.8)
+        f.text(pt(1 + 0j)[0] + 8, 107, "1", "path", 13.5, bold=True)
+        a = 2 * math.pi / n
+        f.text(cx + 75 * math.cos(a) - (4 if n == 2 else 0), 92 - 75 * math.sin(a) + (15 if n == 2 else 0), "ω", "warn", 15, bold=True)
+        f.text(cx, 192, f"n = {n}", "ink", 14, bold=True)
+    return f
+
+
+@figure("pow-balance")
+def _():
+    f = Fig(660, 270, "On the left the five fifth roots of 1 as arrows from the centre. On the right the same five arrows laid end to end. They form a closed regular pentagon, so their sum is zero.")
+    w = [cmath.rect(1, 2 * math.pi * k / 5) for k in range(5)]
+    cols = ("path", "warn", "done", "path", "warn")
+    pt = _spot(170, 132, 92)
+    f.circle(170, 132, 92, "muted", None, 1.2)
+    for k, (v, c) in enumerate(zip(w, cols)):
+        f.line(*pt(0j), *pt(v), c, 2.8, arrow=True)
+        f.text(170 + 111 * v.real, 132 - 111 * v.imag, ("1", "ω", "ω²", "ω³", "ω⁴")[k], c, 15, bold=True)
+    pt = _spot(436, 212, 104)
+    p = 0j
+    c0 = sum(sum(w[:k]) for k in range(5)) / 5
+    for k, (v, c) in enumerate(zip(w, cols)):
+        f.line(*pt(p), *pt(p + v), c, 2.8, arrow=True)
+        m = p + v / 2
+        o = (m - c0) / abs(m - c0) * 0.17
+        f.text(*pt(m + o), ("1", "ω", "ω²", "ω³", "ω⁴")[k], c, 15, bold=True)
+        p += v
+    f.dot(*pt(0j), "ink", 5)
+    f.text(170, 258, "arrows from the centre", "ink", 13.5)
+    f.text(488, 258, "laid end to end", "ink", 13.5)
+    return f
+
+
+@figure("pow-bandstand")
+def _():
+    f = Fig(660, 370, "The bandstand from above. The two stones are at 0 and 3. The other six posts are at 5.12 + 2.12i, 5.12 + 5.12i, 3 + 7.24i, 7.24i, minus 2.12 + 5.12i and minus 2.12 + 2.12i. The centre is at 1.5 + 3.62i, and the lines from it to the two stones form an angle of 45 degrees.")
+    pt = _spot(280, 335, 40)
+    w = cmath.rect(1, math.pi / 4)
+    c = 3 / (1 - w)
+    p = [c - c * w**k for k in range(8)]
+    f.poly([pt(v) for v in p], "path", "compare", 2.4, closed=True)
+    f.line(*pt(c), *pt(p[0]), "ink", 1.4, dash=True)
+    f.line(*pt(c), *pt(p[1]), "ink", 1.4, dash=True)
+    f.arc(*pt(c), 46, -112.5, -67.5, "warn", 2)
+    f.text(pt(c)[0], pt(c)[1] + 62, "45°", "warn", 13.5, bold=True)
+    f.dot(*pt(c), "ink", 4)
+    f.text(pt(c)[0], pt(c)[1] - 14, "c = 1.50 + 3.62i", "ink", 14, bold=True)
+    for k, v in enumerate(p):
+        x, y = pt(v)
+        if k < 2:
+            f.rect(x - 7, y - 7, 14, 14, "warn", "warn", 2.4)
+        else:
+            f.dot(x, y, "path", 6)
+    f.text(pt(0j)[0] - 14, pt(0j)[1] + 8, "stone, 0", "warn", 14, "end", bold=True)
+    f.text(pt(3 + 0j)[0] + 14, pt(0j)[1] + 8, "stone, 3", "warn", 14, "start", bold=True)
+    for v, s, dx, an in ((p[2], "5.12 + 2.12i", 12, "start"), (p[3], "5.12 + 5.12i", 12, "start"), (p[4], "3 + 7.24i", 12, "start"), (p[5], "7.24i", -12, "end"), (p[6], "−2.12 + 5.12i", -12, "end"), (p[7], "−2.12 + 2.12i", -12, "end")):
+        f.text(pt(v)[0] + dx, pt(v)[1] + (-4 if v.imag > 7 else 4), s, "path", 13, an)
+    return f
+
+
+@figure("pow-box")
+def _():
+    f = Fig(660, 330, "The circle of radius 2 with the three cube roots at 20, 140 and 260 degrees and their mirror images. Each root and its mirror image add up to a number on the real axis: 3.759, minus 3.064 and minus 0.695.")
+    pt = _spot(320, 150, 62)
+    f.line(90, 150, 590, 150, "muted", 1.2)
+    f.line(320, 14, 320, 290, "muted", 1.1)
+    f.circle(320, 150, 124, "muted", None, 1.3)
+    for a, c, y in ((20, "path", 3.7588), (140, "warn", -3.0642), (260, "done", -0.6946)):
+        u = cmath.rect(2, math.radians(a))
+        f.line(*pt(0j), *pt(u), c, 2.6, arrow=True)
+        f.line(*pt(0j), *pt(u.conjugate()), c, 1.8, dash=True, arrow=True)
+        f.line(*pt(u), *pt(2 * u.real + 0j), c, 1.2, dash=True)
+        f.line(*pt(u.conjugate()), *pt(2 * u.real + 0j), c, 1.2, dash=True)
+        f.dot(*pt(2 * u.real + 0j), c, 5.5)
+        v = u * 1.13
+        f.text(*pt(v), f"{a}°", c, 14, bold=True)
+        lab = f"y = {y:.3f}".replace("-", "−")
+        dx, dy, an = {20: (8, -14, "start"), 140: (-8, -14, "end"), 260: (-12, 21, "end")}[a]
+        f.text(pt(2 * u.real + 0j)[0] + dx, 150 + dy, lab, c, 13.5, an, bold=True)
+    f.text(320, 316, "solid: the root u, dashed: its mirror image v, on the axis: their sum y", "ink", 13.5)
+    return f
+
+
+@figure("pow-axis")
+def _():
+    f = Fig(660, 280, "Two unit circles. On the left the four scratches as arrows at 8, 171, 14 and 176 degrees. Two point to the right, two to the left, and their mean is very short. On the right the arrows at twice the angles, 16, 342, 28 and 352 degrees. All point to the right, and their mean is long.")
+    a = (8, 171, 14, 176)
+    for cx, k, title in ((170, 1, "the numbers as written down"), (490, 2, "their squares")):
+        pt = _spot(cx, 130, 100)
+        f.line(cx - 122, 130, cx + 122, 130, "muted", 1.1)
+        f.line(cx, 16, cx, 244, "muted", 1.1)
+        f.circle(cx, 130, 100, "muted", None, 1.2)
+        z = [cmath.rect(1, math.radians(k * d)) for d in a]
+        for v in z:
+            f.line(*pt(0j), *pt(v), "path", 2.2, arrow=True)
+        m = sum(z) / 4
+        f.line(*pt(0j), *pt(m), "warn", 4, arrow=True)
+        f.text(cx, 266, title, "ink", 14, bold=True)
+        if k == 1:
+            f.text(cx + 10, 84, "mean, size 0.15", "warn", 13.5, "start", bold=True)
+        else:
+            f.text(cx - 12, 116, "mean,", "warn", 13.5, "end", bold=True)
+            f.text(cx - 12, 148, "size 0.95", "warn", 13.5, "end", bold=True)
+    return f
+
+
+@figure("pow-mower")
+def _():
+    f = Fig(660, 330, "The closed path of the mower after 36 drives of 1 metre with turns of 50 degrees. It is a star with 36 corners that lie on a circle with the diameter 2.37 metres. The start and the point after 18 drives, on the opposite side, are marked.")
+    u = cmath.rect(1, math.radians(50))
+    p = [(u**k - 1) / (u - 1) for k in range(37)]
+    c = -1 / (u - 1)
+    k0 = 112
+    pt = lambda z: (300 + (z - c).real * k0, 165 - (z - c).imag * k0)
+    f.circle(300, 165, abs(c) * k0, "muted", None, 1.2, True)
+    f.poly([pt(z) for z in p], "path", None, 1.3)
+    for a, b in pairwise(p[:4]):
+        f.line(*pt(a), *pt(b), "warn", 3, arrow=True)
+    f.dot(*pt(p[0]), "warn", 6)
+    f.text(pt(p[0])[0] - 12, pt(p[0])[1] + 10, "start", "warn", 14, "end", bold=True)
+    f.dot(*pt(p[18]), "done", 6)
+    f.text(pt(p[18])[0] + 12, pt(p[18])[1] - 6, "after 18 drives, 2.37 m away", "done", 14, "start", bold=True)
+    f.text(448, 196, "the first three drives", "warn", 13.5, "start", bold=True)
+    return f
+
+
+@figure("pow-centrifuge")
+def _():
+    f = Fig(660, 280, "Two centrifuges with twelve slots. On the left the slots 0, 4 and 8, joined to a triangle, and 1 and 7, joined by a line, are filled. On the right the other seven slots are filled: the triangle 2, 6, 10 and the pairs 3, 9 and 5, 11.")
+    sets = (((0, 4, 8), (1, 7)), ((2, 6, 10), (3, 9), (5, 11)))
+    for cx, parts, t in zip((170, 490), sets, ("five tubes", "seven tubes")):
+        cy, r = 128, 88
+        f.circle(cx, cy, r + 26, "ink", None, 1.8)
+        for s, c in zip(parts, ("path", "warn", "done")):
+            f.poly([_at(cx, cy, r, 30 * k) for k in s], c, None, 1.6, closed=True)
+        for k in range(12):
+            x, y = _at(cx, cy, r, 30 * k)
+            c = next((c for s, c in zip(parts, ("path", "warn", "done")) if k in s), None)
+            if c:
+                f.dot(x, y, c, 10)
+            else:
+                f.circle(x, y, 10, "muted", None, 1.4)
+            f.text(*_at(cx, cy, r - 21, 30 * k), str(k), "ink" if c else "muted", 12)
+        f.text(cx, 268, t, "ink", 14, bold=True)
+    return f
+
+
+@figure("pow-butter")
+def _():
+    f = Fig(660, 280, "Two unit circles. On the left the six sixth roots of 1, on the right the four fourth roots of minus 1. The roots with a negative real part are marked as usable, the others are hollow.")
+    for cx, ang, t in ((170, [60 * k for k in range(6)], "order 3: s⁶ = 1"), (490, [45, 135, 225, 315], "order 2: s⁴ = −1")):
+        cy, r = 128, 88
+        f.rect(cx - 124, cy - 114, 124, 228, "compare", "compare", 0)
+        f.line(cx - 124, cy, cx + 124, cy, "muted", 1.1)
+        f.line(cx, cy - 114, cx, cy + 114, "ink", 1.6)
+        f.circle(cx, cy, r, "muted", None, 1.2)
+        for a in ang:
+            x, y = _at(cx, cy, r, a)
+            if x < cx - 1:
+                f.dot(x, y, "path", 7)
+            else:
+                f.hollow(x, y, "warn", 6)
+        f.text(cx - 116, cy - 100, "dies out", "path", 13, "start", bold=True)
+        f.text(cx + 116, cy - 100, "grows", "warn", 13, "end", bold=True)
+        f.text(cx, 268, t, "ink", 14, bold=True)
+    return f
+
+
+@figure("pow-rail")
+def _():
+    f = Fig(660, 300, "The depth of the rail in millimetres against the distance from the wheel. It is 1 at the wheel, falls to zero at about 2.36 metres, rises very slightly above its place and then stays at zero. The second curve belongs to the wrong rate. It leaves the picture within the first two metres.")
+    ax = Axes(f, (60, 24, 530, 236), (0, 6), (-1.6, 1.6), grid=1, ticks=1, xname="\u2003x in m", yname="")
+    right = lambda x: -math.exp(-x) * (math.cos(x) + math.sin(x))
+    wrong = lambda x: -math.exp(x) * math.cos(x)
+    ax.plot(right, "path", 3, domain=(0, 6))
+    ax.plot(wrong, "warn", 2.2, domain=(0, 1.62), dash=True)
+    f.text(ax.X(1.95), ax.Y(-0.52), "the rail, rates −1 ± i", "path", 14, "start", bold=True)
+    f.text(ax.X(1.75), ax.Y(-1.38), "with the rate 1 + i", "warn", 14, "start", bold=True)
+    f.dot(ax.X(0), ax.Y(-1), "ink", 5)
+    f.text(ax.X(0) + 10, ax.Y(1.25), "height of the rail in mm; the wheel is at x = 0", "ink", 13.5, "start")
+    return f
+
+
+@figure("pow-cross")
+def _():
+    f = Fig(660, 300, "On the left three crosses with arms at 12, 78 and minus 7 degrees around a fourth cross in the middle with an arm at minus 3 degrees. On the right the unit circle with the three fourth powers at 48, 312 and minus 28 degrees and their mean, which has the size 0.757 and the angle minus 11.9 degrees.")
+
+    def cross(x, y, r, deg, col, width):
+        for k in range(4):
+            f.line(x, y, *_at(x, y, r, deg + 90 * k), col, width)
+        f.line(x, y, *_at(x, y, r, deg), col, width + 1.6)
+
+    for x, y, d, s in ((90, 80, 12, "12°"), (270, 80, 78, "78°"), (180, 232, -7, "−7°")):
+        cross(x, y, 40, d, "path", 2.2)
+        f.text(x + (54 if d != 78 else -52), y - 26, s, "path", 14, bold=True)
+    cross(180, 136, 40, -3, "warn", 2.6)
+    f.text(180 + 46, 136 + 20, "−3°", "warn", 14, "start", bold=True)
+    cx, cy, r = 490, 140, 104
+    f.line(cx - 122, cy, cx + 126, cy, "muted", 1.1)
+    f.line(cx, 20, cx, 262, "muted", 1.1)
+    f.circle(cx, cy, r, "muted", None, 1.2)
+    for a, s in ((48, "4 · 12°"), (-48, "4 · 78°"), (-28, "4 · (−7°)")):
+        x, y = _at(cx, cy, r, a)
+        f.line(cx, cy, x, y, "path", 2.2, arrow=True)
+        f.text(x + 9, y + (8 if a < 0 else -6), s, "path", 13.5, "start", bold=True)
+    f.line(cx, cy, *_at(cx, cy, 0.757 * r, -11.93), "warn", 3.6, arrow=True)
+    f.text(cx - 10, cy + 22, "mean", "warn", 14, "end", bold=True)
+    f.text(180, 292, "crosses with four names each", "ink", 13.5)
+    f.text(cx, 292, "their fourth powers", "ink", 13.5)
+    return f

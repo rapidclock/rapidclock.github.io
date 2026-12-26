@@ -9,7 +9,7 @@ prereqs:
   - /math/exponentials-and-logarithms/the-number-e/
   - /math/trigonometry/small-angles/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/powers-and-roots/
 ---
 
 ## The problem

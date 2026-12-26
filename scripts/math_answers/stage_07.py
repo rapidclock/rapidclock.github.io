@@ -399,3 +399,80 @@ def _(a):
     # the paper
     paper = [(math.cos(0.32 * v) + math.cos(1.15 * v)) / 2 for v in (0.5, 1, 2, 3)]
     a("paper", _all(zip(paper, ("0.913", "0.679", "0.068", "-0.190"))) and _all(zip([math.exp(-v * v / 2) for v in (0.5, 1, 2, 3)], ("0.882", "0.607", "0.135", "0.011"))) and _all(((2 * math.log(40) / 0.01, "738"), (2 * math.log(40) / 0.0001, "73778"), (2 * math.exp(-1.5), "0.45"))), says="= 738$$")
+
+
+# ----- 7.6 powers and roots -----
+
+
+def _nth(w, n):
+    """All n-th roots of w: the root of the size, the angle over n, equal steps."""
+    size, first = abs(w) ** (1 / n), cmath.phase(w) / n
+    return [cmath.rect(size, first + 2 * math.pi * k / n) for k in range(n)]
+
+
+def _match(found, *wanted):
+    """The same numbers, in any order."""
+    return len(found) == len(wanted) and all(min(abs(z - w) for z in found) < 1e-9 for w in wanted)
+
+
+def _slots(n, *filled):
+    """The sum of the n-th roots of 1 at the filled slots."""
+    return abs(sum(cmath.exp(2j * math.pi * k / n) for k in filled))
+
+
+@page(S + "powers-and-roots/")
+def _(a):
+    r3, r2 = math.sqrt(3), math.sqrt(2)
+    a("opening", _match(_nth(8j, 3), r3 + 1j, -r3 + 1j, -2j) and _same(_pol(2, 150) ** 3, 8j) and G(0, -2) ** 3 == G(0, 8), says="z_2 &= 2e^{3\\pi i/2} = -2i")
+    a("tenth power", G(1, 1) ** 2 == G(0, 2) and G(0, 2) ** 5 == G(0, 32), says="= 32\\,e^{5\\pi i/2} = 32i$$")
+    a("clock", _same(cmath.exp(2j * math.pi * 17 / 5), cmath.exp(4j * math.pi / 5)) and _match(_nth(1, 3), 1, complex(-0.5, r3 / 2), complex(-0.5, -r3 / 2)), says="$$\\omega^{17} = \\omega^{15}\\cdot\\omega^2 = \\omega^2$$")
+    a("sums", all(_slots(n, *range(n)) < 1e-12 for n in range(2, 12)) and all(abs(sum(z**m for z in _nth(1, 6))) < 1e-9 for m in (1, 2, 3, 4, 5)) and close(sum(z**6 for z in _nth(1, 6)).real, 6), says="= \\frac{1 - 1}{\\omega - 1} = 0$$")
+    a("factor", _same((3 - 2) * (9 + 6 + 4), 3**3 - 8) and _match(_nth(8, 3), 2, complex(-1, r3), complex(-1, -r3)), says="$$z^3 - 8 = (z - 2)(z^2 + 2z + 4)$$")
+    a("principal", _reads((-8) ** (1 / 3), "1.000", "1.732") and _same(cmath.sqrt(-1) * cmath.sqrt(-1), -1), says="with $$1 + 1.732i$$, and it is right")
+    # examples
+    w8 = cmath.exp(1j * math.pi / 4)
+    c = 3 / (1 - w8)
+    walk = [3 * sum(w8**j for j in range(k)) for k in range(9)]
+    shown = [0, 3, 5.12 + 2.12j, 5.12 + 5.12j, 3 + 7.24j, 7.24j, -2.12 + 5.12j, -2.12 + 2.12j, 0]
+    a("bandstand", _reads(c, "1.50", "3.62") and _reads(1 - w8, "0.2929", "-0.7071") and rounds_to(abs(1 - w8) ** 2, "0.5858") and all(abs(p - q) < 0.006 and _same(p, c - c * w8**k) for k, (p, q) in enumerate(zip(walk, shown))) and close(sum(shown).real, 12) and close(sum(shown).imag, 28.96) and rounds_to(2 * c.imag, "7.24"), says="= 1.50 + 3.62i$$")
+    boxes = [4 + 4 * math.cos(math.radians(d)) for d in (20, 140, 260)]
+    a("boxes", _match(_nth(4 + 4j * r3, 3), _pol(2, 20), _pol(2, 140), _pol(2, 260)) and _all(zip(boxes, ("7.759", "0.936", "3.305"))) and all(close(x * (12 - 2 * x) ** 2, 96) for x in boxes) and _all(zip([12 - 2 * x for x in boxes], ("-3.52", "10.13", "5.39"))) and _all(zip([x - 4 for x in boxes], ("3.7588", "-3.0642", "-0.6946"))) and _all(((0.936 * 10.13**2, "96.0"), (3.305 * 5.39**2, "96.0"))), says="| 140° | −3.0642 | 0.936 | 10.13 |")
+    scr = (8, 171, 14, 176)
+    m1, m2 = (sum(_pol(1, k * d) for d in scr) / 4 for k in (1, 2))
+    a("scratches", sum(scr) / 4 == 92.25 and _reads(m1, "-0.006", "0.152") and _reads(m2, "0.946", "0.074") and _shown(((m1, "0.15", "92.3"), (m2, "0.949", "4.5"))) and rounds_to(_deg(m2) / 2, "2.2") and all(_reads(_pol(1, 2 * d), re, im) for d, re, im in zip(scr, ("0.961", "0.951", "0.883", "0.990"), ("0.276", "-0.309", "0.469", "-0.139"))), says="$$0.946 + 0.074i$$")
+    # the problems
+    a(1, G(1, 1) ** 8 == G(16) and _same((r3 + 1j) ** 5, -16 * r3 + 16j) and _same(cmath.exp(0.2j * math.pi) ** 10, 1) and _same(((1 - 1j) / r2) ** 101, (-1 + 1j) / r2), says="(a) 16; (b) −16√3 + 16i; (c) 1; (d) (−1 + i)/√2")
+    a(2, _match(_nth(-8, 3), -2, 1 + 1j * r3, 1 - 1j * r3) and _match(_nth(-4, 4), 1 + 1j, -1 + 1j, -1 - 1j, 1 - 1j) and _match(_nth(-2j, 2), 1 - 1j, -1 + 1j) and _match(_nth(1, 6), 1, -1, *(complex(s / 2, t * r3 / 2) for s in (1, -1) for t in (1, -1))), says="(a) −2, 1 ± √3 i; (b) ±1 ± i, all four signs; (c) 1 − i, −1 + i; (d) ±1, ½ ± (√3/2) i, −½ ± (√3/2) i")
+    w5 = cmath.exp(0.4j * math.pi)
+    a(3, _same(w5**17, w5**2) and _same((w5**2).conjugate(), w5**3) and _same(w5 + w5**2 + w5**3 + w5**4, -1) and _same(w5**10, 1) and {2 * k % 5 for k in range(5)} == set(range(5)) and {2 * k % 6 for k in range(6)} == {0, 2, 4}, says="(a) ω²; (b) ω³; (c) −1; (d) 1; (e) yes for five, no for six (only three)")
+    six = [-2, 1 + 1j * r3, 1 - 1j * r3, 1, complex(-0.5, r3 / 2), complex(-0.5, -r3 / 2)]
+    a(4, G(2, 1) ** 2 == G(3, 4) and all((z - 1) ** 4 == 16 for z in (3, -1, 1 + 2j, 1 - 2j)) and all(abs(z**6 + 7 * z**3 - 8) < 1e-9 for z in six), says="(a) ±(2 + i); (b) 3, −1, 1 ± 2i; (c) −2, 1 ± √3 i, 1, −½ ± (√3/2) i")
+    five = _nth(100 + 100j, 5)
+    a(5, _shown(((five[0], "2.692", "9"),)) and all(_reads(z, re, im) for z, re, im in zip(five, ("2.66", "0.42", "-2.40", "-1.90", "1.22"), ("0.42", "2.66", "1.22", "-1.90", "-2.40"))) and rounds_to(25**0.2, "1.904") and _same(five[3], -(25**0.2) * (1 + 1j)) and G(1, 1) ** 5 == G(-4, -4), says="size 2.692 at 9°, 81°, 153°, 225° and 297°. The one at 225° is −1.904 (1 + i), with 1.904⁵ = 25.")
+    u, v = _pol(1, 50), cmath.exp(1j)
+    path = [abs(sum(u**j for j in range(n))) for n in range(37)]
+    a(6, path[36] < 1e-12 and min(path[1:36]) > 0.1 and max(path) == path[18] and _all(((path[18], "2.37"), (abs(u - 1), "0.845"), (2.37 * math.sin(math.radians(25)), "1.00"), (44 / 2 / math.pi, "7.003"), (100 * abs((v**44 - 1) / (v - 1)), "1.8"))) and 36 * 50 == 5 * 360, says="(a) (uⁿ − 1)/(u − 1); (b) after 36 drives and 5 turns; (c) 2.37 m; (d) no, because π is irrational")
+    got = G("0.49", "1.30")
+    a(7, all(G(p, q) ** 4 == G(-4) for p in (1, -1) for q in (1, -1)) and _all(((_deg(-0.95 + 3.80j), "104.04"), (_deg(-0.95 + 3.80j) / 4, "26.0"), (_deg(0.49 + 1.30j), "69.3"), (_deg(0.49 + 1.30j) - 45, "24.3"))) and got**2 == G("-1.4499", "1.274") and _reads((0.49 + 1.30j) ** 4, "0.48", "-3.69"), says="(a) −4 for all; (b) −4 e^(4iφ); (c) 26.0°, 116.0°, 206.0° or 296.0°; (d) 26.0°")
+    sets = ((0, 6), (0, 4, 8), (0, 3, 6, 9), (0, 4, 8, 1, 7), (2, 3, 5, 6, 9, 10, 11), range(0, 12, 2), (1, 2, 4, 5, 7, 8, 10, 11), (1, 2, 3, 5, 6, 7, 9, 10, 11), (1, 2, 3, 4, 5, 7, 8, 9, 10, 11), range(12))
+    a(8, all(_slots(12, *s) < 1e-12 and len(set(s)) == len(s) for s in sets) and [len(s) for s in sets] == [2, 3, 4, 5, 7, 6, 8, 9, 10, 12] and close(_slots(12, *range(1, 12)), 1), says="(a) the sum of the ω^k is 0; (b) for example 0, 6; 0, 4, 8; 0, 3, 6, 9; (c) 0, 4, 8, 1, 7; (d) 2, 3, 5, 6, 9, 10, 11; (e) 1 and 11")
+    lefts = [z for z in _nth(1, 6) if z.real < -1e-9]
+    two = [z for z in _nth(-1, 4) if z.real < 0]
+
+    def poly(zeros, s):
+        return math.prod((s - z for z in zeros), start=1 + 0j)
+
+    a(9, len(lefts) == 3 and len(two) == 2 and all(_same(poly(lefts, s), s**3 + 2 * s**2 + 2 * s + 1) and _same(poly(two, s), s * s + r2 * s + 1) for s in (2, -3, 1 + 2j)) and _same(poly(lefts, 2), 21) and 21 * 3 == 2**6 - 1, says="(a) the six sixth roots of 1; (b) −1 and −½ ± (√3/2) i; (c) s³ + 2s² + 2s + 1; (d) s² + 1.414 s + 1")
+
+    def rail(x):
+        return math.exp(-x) * (math.cos(x) + math.sin(x))
+
+    a(10, G(-1, 1) ** 4 == G(-4) and _all(((math.exp(10), "22026"), (math.exp(-10), "0.000045"), (rail(1), "0.51"), (rail(2), "0.07"), (3 * math.pi / 4, "2.36"), (rail(3 * math.pi / 4), "0.0"))) and rail(2.5) < 0, says="One root of four was used, and it is one that grows. The usable rates are −1 ± i.")
+    x = 2 * math.cos(math.radians(72))
+    a(11, close(x * x + x, 1) and _all(((x / 2, "0.3090"), ((math.sqrt(5) - 1) / 4, "0.3090"), (2 * math.cos(math.radians(144)), "-1.618"), (math.sqrt(125), "11.18"), (20 * math.sin(math.radians(36)), "11.76"))) and close((math.sqrt(125) - 5) / 2, 10 * math.cos(math.radians(72))), says="(a) mirror images add to twice the real part; (b) cos 72° = (√5 − 1)/4 = 0.3090; (c) it is 2 cos 144°; (d) by drawing √125 with a right triangle")
+    a(12, all(_same(z**4 + 1, (z * z - r2 * z + 1) * (z * z + r2 * z + 1)) and _same(z**4 + 4, (z * z - 2 * z + 2) * (z * z + 2 * z + 2)) for z in (2, 1 + 3j, -0.7)) and 10**4 + 4 == 82 * 122 and all(n**4 + 4 == ((n - 1) ** 2 + 1) * ((n + 1) ** 2 + 1) for n in range(1, 30)), says="(a) (z² − √2 z + 1)(z² + √2 z + 1); (b) (z² − 2z + 2)(z² + 2z + 2); (c) both factors are at least 2 for n > 1; (d) 82 · 122")
+    a(13, all(close(math.prod(abs(1 - z) for z in _nth(1, n)[1:]), n) for n in range(2, 12)), says="Put z = 1 into 1 + z + … + zⁿ⁻¹ = (z − ω)…(z − ωⁿ⁻¹) and take sizes.")
+    # the paper
+    arms = (12, 78, -7)
+    m4 = sum(_pol(1, 4 * d) for d in arms) / 3
+    a("paper", all(_reads(_pol(1, 4 * d), re, im) for d, re, im in zip(arms, ("0.669", "0.669", "0.883"), ("0.743", "-0.743", "-0.469"))) and _reads(m4, "0.740", "-0.156") and _shown(((m4, "0.757", "-11.9"),)) and _all(((_deg(m4) / 4, "-3.0"), (sum(arms) / 3, "27.7"))) and close(abs(_pol(1, 40) - _pol(1, 10)) ** 2, 2 - 2 * math.cos(math.radians(30))), says="$$0.740 - 0.156i$$")
