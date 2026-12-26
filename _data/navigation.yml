@@ -823,6 +823,8 @@
       url: /ai/abliteration/editing-weights/
     - title: When One Direction Is Not Enough
       url: /ai/abliteration/several-directions/
+    - title: "Workshop: Do Two Directions Work Together?"
+      url: /ai/abliteration/testing-mixtures/
     - title: "Which Edit Preserves the Most?"
       url: /ai/abliteration/preserving-the-background/
     - title: "Workshop: Changing an Association Without Breaking Its Neighbour"
@@ -839,6 +841,8 @@
       url: /ai/abliteration/attention-heads/
     - title: "Workshop: Trace a Route Through One Head"
       url: /ai/abliteration/path-patching/
+    - title: "Workshop: How Much Went Through One Head?"
+      url: /ai/abliteration/four-way-mediation/
     - title: "Workshop: A Signal Comes Back"
       url: /ai/abliteration/returning-signal/
     - title: "Workshop: Did the Feature Cause the Change?"

@@ -9,6 +9,7 @@ from page_program import ROOT, program_source, write_or_check
 
 LABS = {
     "llm/probe_audit.py": "_docs/ai/abliteration/testing-a-probe.md",
+    "llm/mixtures.py": "_docs/ai/abliteration/testing-mixtures.md",
     "llm/background.py": "_docs/ai/abliteration/preserving-the-background.md",
     "llm/edit_requests.py": "_docs/ai/abliteration/editing-associations.md",
     "llm/trace_blocks.py": "_docs/ai/abliteration/testing-an-intervention.md",
@@ -17,6 +18,7 @@ LABS = {
     "llm/agreement.py": "_docs/ai/abliteration/pretrained-model.md",
     "llm/heads.py": "_docs/ai/abliteration/attention-heads.md",
     "llm/routes.py": "_docs/ai/abliteration/path-patching.md",
+    "llm/mediate.py": "_docs/ai/abliteration/four-way-mediation.md",
     "llm/erase.py": "_docs/ai/abliteration/returning-signal.md",
     "llm/dictionary.py": "_docs/ai/abliteration/feature-audit.md",
     "llm/replicate.py": "_docs/ai/abliteration/reproducing-superposition.md",
