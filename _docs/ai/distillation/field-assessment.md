@@ -31,17 +31,29 @@ The client supplies the following contract for this exercise. Freeze it in your 
 | Teacher | One archived ten-score response per selected recording, 300 responses total. No new teacher queries for your candidate. |
 | Storage | At most 6,000 bytes of deployed model and fitted preprocessing numbers together |
 | Accuracy | At least 250 clean and 225 noisy correct out of 300 in each condition |
-| Regression | No speaker loses more than two clean successes relative to the original student |
+| Regression | No speaker loses more than two clean successes relative to the original distilled student |
 | Latency | At most 10 ms at the 95th percentile for local single-recording processing, waveform in memory to decision |
 | Privacy | No recordings, embeddings or token-level traces sent off the device during inference |
 
-The teacher and the feature normalisation statistics are supplied infrastructure. The starter reconstructs them from the larger training pool so the experiment can be replayed. Once you have saved the 300 selected rows, their labels, teacher responses and normalisation statistics, separate provisioning from student training. Guard your candidate code against reading other labels. Rerunning an archive must not produce a different 300-row sample.
+The teacher and the feature normalisation statistics are supplied infrastructure. The starter reconstructs them from the larger training pool so the experiment can be replayed. Teacher evaluation on the client’s development and final recordings is a separate benchmark run by the evaluator. Only its aggregate metrics may be used in the comparison. Once you have saved the 300 selected rows, their labels, teacher responses and normalisation statistics, separate provisioning from student training. Guard your candidate code against reading other labels. Rerunning an archive must not produce a different 300-row sample.
 
 The 6,000-byte allowance covers learned numbers, including any new fitted filter coefficients. Report the separate runtime, working memory and executable size. The service currently costs 0.003 per request. A device answer costs 0.0007, each permitted manual review adds 0.018 and monitoring costs 60 per month. Training costs 900 once. Forecast 120,000 requests monthly for six months. Private audio cannot leave the device for review. State what a local review would require.
 
 ## Qualify the instrument
 
-Run `python field_trial.py`. The repeated-symbol check should produce no changes between identical inputs. Then run `python field_trial.py fsdd/recordings`. Use these partitions instead of the earlier held-speaker split.
+Run `python field_trial.py`. The repeated-symbol check should produce no changes between identical inputs. From a clean experiment directory run the following commands in order.
+
+```bash
+python field_trial.py fsdd/recordings --prepare
+python field_trial.py fsdd/recordings
+```
+
+The first command provisions the study once. It refuses to replace existing files. Keep both outputs together and use only your own trusted files. The second loads frozen weights, reads only development recordings and never runs the optimiser. To verify this boundary, make a copy of the script where the first line of `provision` raises an exception. Repeating the second command must still work.
+
+- `training.pt` holds the selected 300 recording IDs, normalised features, labels, archived teacher scores, means and scales. Load it with `torch.load("training.pt", map_location="cpu", weights_only=True)`. For waveform augmentation use only the files named by `ids`, appending `.wav`. Never pass filenames to the student as features.
+- `baselines.pt` belongs to the independent evaluator. It holds the frozen parameters of all three comparison models. Your candidate training code receives only the training archive and permitted waveforms.
+
+Use these partitions instead of the earlier held-speaker split.
 
 - Takes 5–44 supply 2,400 recordings to the teacher. The starter chooses 300 for each student.
 - Takes 45–49 supply 300 development recordings, with 50 per speaker.
@@ -75,7 +87,7 @@ Use at least one intervention at the input and one inside the student. For each 
 <details class="check" markdown="1">
 <summary>Open only after recording an independent diagnostic</summary>
 
-The following diagnostic goes after the reporting loop in a copy of the starter, inside the main block. Here `model` must be the last model, the original distilled student. The grouped features have shape (300, 16, 6).
+In a copy of the starter, insert this diagnostic in `evaluate` just after the reporting loop, at the same indentation as the loop. Check `label == "student"` first. The original distilled student is the last model in this archive. Run only on development data. The grouped features have shape (300, 16, 6).
 
 ```python
     for bands in ([3], [4], [3, 4], [10, 11]):
@@ -89,7 +101,7 @@ The following diagnostic goes after the reporting loop in a copy of the starter,
 
 Replacing bands three and four with their clean counterparts recovered 257 correct answers in our run. Replacing bands ten and eleven recovered 64. Setting bands three and four to zero in the **standardised** representation gave 230. Why might a tone falling at the end of band three also affect band four? Inspect the tapered frequency window in the [signal lab](/ai/distillation/spoken-digits/).
 
-A paired clean donor is an experimental instrument. The live service cannot retrieve the original clean version of an incoming utterance. The blanking result needs a clean-input regression test and a decision about when the operation runs. A system that uses the test condition label to decide has received extra information.
+A paired clean donor is an experimental instrument. The live service cannot retrieve the original clean version of an incoming utterance. Apply the same blanking rule to clean speech too. In the reference run it left 230 clean successes and lost nine for one speaker, failing two gates. A system that uses the test condition label to decide has received extra information.
 
 </details>
 
@@ -103,7 +115,7 @@ For every attempt record the seed, code revision, data identifiers, target sourc
 
 ## Investigation 3. Make a decision another person can rerun
 
-Freeze the candidate before running `python field_trial.py fsdd/recordings --final` on your extended driver. The supplied driver scores only the baselines until you add your candidate. Keep a common reporting function. Fit nothing on this run. Record paired losses per speaker, then rerun the chosen artifact through the real input path for latency. The starter precomputes features, so timing the classifier alone cannot establish the client latency gate.
+Freeze the candidate before running `python field_trial.py fsdd/recordings --final` on your extended driver. The supplied driver scores only the baselines until you add your candidate. Load your saved candidate separately inside `evaluate` and invoke `report` on it. Run training in a separate program before this step. Keep a common reporting function. Fit nothing on this run. Record paired losses per speaker, then rerun the chosen artifact through the real input path for latency. The starter precomputes features, so timing the classifier alone cannot establish the client latency gate.
 
 Estimate how often you can afford review. Determine whether paying back training within six months is possible. Rehearse [rollback](/ai/distillation/canary-release/) with an intentionally failed version. State who can stop the deployment, what they see and which version takes over.
 
@@ -157,16 +169,13 @@ from torch.nn import functional as F
 from spoken import features, fit
 
 
-def load(folder, final):
-    groups = {"learn": [], "evaluation": []}
+def load(folder, part):
+    rows = []
     for path in sorted(Path(folder).glob("*.wav")):
         digit, speaker, index = path.stem.split("_")
         take = int(index)
-        if 5 <= take < 45:
-            part = "learn"
-        elif (take < 5) == final:
-            part = "evaluation"
-        else:
+        split = "learn" if 5 <= take < 45 else ("final" if take < 5 else "dev")
+        if split != part:
             continue
         with wave.open(str(path), "rb") as f:
             assert (f.getnchannels(), f.getframerate(), f.getsampwidth()) == (1, 8000, 2)
@@ -174,15 +183,47 @@ def load(folder, final):
         signal = torch.tensor(raw, dtype=torch.float32)
         clean = features(signal)
         noisy = None
-        if part == "evaluation":
+        if part != "learn":
             tone = torch.sin(2 * torch.pi * 1000 * torch.arange(len(signal)) / 8000)
             noisy = features(signal + 0.1 * signal.abs().max() * tone)
-        groups[part].append((clean, noisy, int(digit), speaker))
-    assert len(groups["learn"]) == 2400 and len(groups["evaluation"]) == 300
-    train, _, labels, _ = zip(*groups["learn"])
-    clean, noisy, truth, speakers = zip(*groups["evaluation"])
-    return (torch.stack(train), torch.tensor(labels), torch.stack(clean),
-            torch.stack(noisy), torch.tensor(truth), speakers)
+        rows.append((clean, noisy, int(digit), speaker, path.stem))
+    assert len(rows) == (2400 if part == "learn" else 300)
+    x, noise, y, names, ids = zip(*rows)
+    assert len(set(ids)) == len(ids)
+    if part == "learn":
+        return torch.stack(x), torch.tensor(y), ids
+    return torch.stack(x), torch.stack(noise), torch.tensor(y), names
+
+
+def provision(folder):
+    x, y, names = load(folder, "learn")
+    mu, sigma = x.mean(0), x.std(0).clamp_min(1e-4)
+    x = (x - mu) / sigma
+    ids = torch.randperm(len(y), generator=torch.Generator().manual_seed(12))[:300]
+    teacher = fit(x, y, 64, 1)
+    guide = teacher(x[ids])
+    archive = dict(mu=mu, sigma=sigma, x=x[ids], y=y[ids], guide=guide,
+                   ids=[names[i] for i in ids.tolist()])
+    models = {"teacher": teacher, "labels": fit(x[ids], y[ids], 12, 1),
+              "student": fit(x[ids], y[ids], 12, 1, guide)}
+    with Path("training.pt").open("xb") as f:
+        torch.save(archive, f)
+    with Path("baselines.pt").open("xb") as f:
+        torch.save({k: v.state_dict() for k, v in models.items()}, f)
+
+
+def evaluate(folder, final):
+    data = torch.load("training.pt", map_location="cpu", weights_only=True)
+    models = torch.load("baselines.pt", map_location="cpu", weights_only=True)
+    a, b, truth, names = load(folder, "final" if final else "dev")
+    a, b = [(v - data["mu"]) / data["sigma"] for v in (a, b)]
+    for label, state in models.items():
+        width = 64 if label == "teacher" else 12
+        model = torch.nn.Sequential(torch.nn.Linear(96, width), torch.nn.ReLU(),
+                                    torch.nn.Linear(width, 10))
+        model.load_state_dict(state)
+        print(label)
+        report(model.eval().requires_grad_(False), a, b, truth, names)
 
 
 def report(model, clean, noisy, truth, speakers):
@@ -205,18 +246,12 @@ if __name__ == "__main__":
         y = torch.arange(300) % 10
         x = F.one_hot(y, 96).float()
         report(fit(x, y, 12, 1), x, x, y, ["fixture"] * len(y))
+    elif "--prepare" in sys.argv:
+        if "--final" in sys.argv:
+            raise ValueError("Provision before evaluation")
+        provision(sys.argv[1])
     else:
-        x, y, a, b, truth, names = load(sys.argv[1], "--final" in sys.argv)
-        mu, sigma = x.mean(0), x.std(0).clamp_min(1e-4)
-        x, a, b = [(v - mu) / sigma for v in (x, a, b)]
-        ids = torch.randperm(len(y), generator=torch.Generator().manual_seed(12))[:300]
-        teacher = fit(x, y, 64, 1)
-        guide = teacher(x[ids])
-        for label, model in [("teacher", teacher),
-                             ("labels", fit(x[ids], y[ids], 12, 1)),
-                             ("student", fit(x[ids], y[ids], 12, 1, guide))]:
-            print(label)
-            report(model, a, b, truth, names)
+        evaluate(sys.argv[1], "--final" in sys.argv)
 ```
 
 </div>

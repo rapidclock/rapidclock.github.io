@@ -309,6 +309,9 @@
   also: ["canaries"]
   home: /ai/safety/privacy-and-memorisation/
   definition: "A made-up secret planted in the training data, so that you can test later if the model remembers it."
+- term: "canary release"
+  home: /ai/distillation/canary-release/
+  definition: "A rollout that serves a candidate to a limited group while monitoring whether to expand it or switch back."
 - term: "cascade"
   also: ["cascades"]
   home: /ai/safety/guardrails/
@@ -326,6 +329,9 @@
   also: ["causal masks"]
   home: /ai/transformers/attention/
   definition: "The rule that stops each position from attending to later positions, so a model cannot see the future while learning to predict it."
+- term: "causal mediation"
+  home: /ai/abliteration/four-way-mediation/
+  definition: "Studying how an input change reaches the outcome through an intermediate variable by comparing what happens when its value is held fixed or replaced."
 - term: "cell state"
   also: ["cell states"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -457,6 +463,9 @@
   also: ["control variates"]
   home: /ai/monte-carlo/variance-reduction/
   definition: "A related quantity whose true mean is known, used to correct an estimate by the amount its own estimate is off."
+- term: "convex cone"
+  home: /ai/abliteration/testing-mixtures/
+  definition: "A set of vectors closed under addition and multiplication by nonnegative numbers. The first quadrant including its edges is one example."
 - term: "convolution"
   also: ["convolutions"]
   home: /ai/neural-networks/convolutional-networks/
@@ -625,6 +634,10 @@
   also: ["discriminators"]
   home: /ai/neural-networks/gans/
   definition: "In a GAN, the network that judges whether a sample is real or generated."
+- term: "DistributedDataParallel"
+  also: ["DDP"]
+  home: /ai/distillation/two-workers/
+  definition: "A PyTorch wrapper that keeps model replicas in separate processes and synchronises gradients during the backward pass."
 - term: "distribution shift"
   also: ["distribution shifts"]
   home: /ai/ml/learning-from-data/
@@ -709,6 +722,9 @@
   also: ["evaluation functions"]
   home: /ai/search/game-trees/
   definition: "A quick score for a game position, used when the search cannot reach the end of the game."
+- term: "evaluation harness"
+  home: /ai/abliteration/paired-audit/
+  definition: "A program that applies the same test cases, measurements and decision rules to different candidates."
 - term: "event queue"
   home: /ai/monte-carlo/simulating-processes/
   definition: "The list of scheduled future events in a discrete-event simulation, kept in time order."
@@ -1389,6 +1405,9 @@
   also: ["MLP", "multilayer perceptrons"]
   home: /ai/neural-networks/perceptron-to-mlp/
   definition: "A network of fully connected layers, each followed by an activation function."
+- term: "multimodal distillation"
+  home: /ai/distillation/voice-and-ink/
+  definition: "Teaching a model from signals involving multiple kinds of input, such as speech and images. The student may receive only a subset of those inputs."
 - term: "nat"
   also: ["nats"]
   home: /ai/math/entropy-and-cross-entropy/
@@ -1889,6 +1908,9 @@
 - term: "rule of three"
   home: /ai/safety/red-teaming/
   definition: "If something happened in none of n independent tries, its rate is below about 3/n, with 95% confidence."
+- term: "run manifest"
+  home: /ai/distillation/transfer-pipeline/
+  definition: "A record connecting an experiment to its data, configuration, software and resulting artifacts so another person can check the run."
 - term: "sampling"
   also: ["samplings"]
   home: /ai/math/probability/

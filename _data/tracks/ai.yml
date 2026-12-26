@@ -227,7 +227,7 @@ routes:
       - /ai/safety/a-safeguarded-assistant/
   - id: model-changes
     title: "Side quest: abliteration and distillation"
-    blurb: "56 pages, about 42 hours. Trace a decision in a pretrained transformer, distil a story generator and put a smaller student through a release review."
+    blurb: "56 pages, about 42 hours. Trace a decision through a pretrained transformer, distil a story generator and defend a repair for a speech recogniser on a tight device budget."
     pages:
       - /ai/abliteration/removing-a-direction/
       - /ai/abliteration/tracing-a-decision/

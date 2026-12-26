@@ -9,16 +9,13 @@ from torch.nn import functional as F
 from spoken import features, fit
 
 
-def load(folder, final):
-    groups = {"learn": [], "evaluation": []}
+def load(folder, part):
+    rows = []
     for path in sorted(Path(folder).glob("*.wav")):
         digit, speaker, index = path.stem.split("_")
         take = int(index)
-        if 5 <= take < 45:
-            part = "learn"
-        elif (take < 5) == final:
-            part = "evaluation"
-        else:
+        split = "learn" if 5 <= take < 45 else ("final" if take < 5 else "dev")
+        if split != part:
             continue
         with wave.open(str(path), "rb") as f:
             assert (f.getnchannels(), f.getframerate(), f.getsampwidth()) == (1, 8000, 2)
@@ -26,15 +23,47 @@ def load(folder, final):
         signal = torch.tensor(raw, dtype=torch.float32)
         clean = features(signal)
         noisy = None
-        if part == "evaluation":
+        if part != "learn":
             tone = torch.sin(2 * torch.pi * 1000 * torch.arange(len(signal)) / 8000)
             noisy = features(signal + 0.1 * signal.abs().max() * tone)
-        groups[part].append((clean, noisy, int(digit), speaker))
-    assert len(groups["learn"]) == 2400 and len(groups["evaluation"]) == 300
-    train, _, labels, _ = zip(*groups["learn"])
-    clean, noisy, truth, speakers = zip(*groups["evaluation"])
-    return (torch.stack(train), torch.tensor(labels), torch.stack(clean),
-            torch.stack(noisy), torch.tensor(truth), speakers)
+        rows.append((clean, noisy, int(digit), speaker, path.stem))
+    assert len(rows) == (2400 if part == "learn" else 300)
+    x, noise, y, names, ids = zip(*rows)
+    assert len(set(ids)) == len(ids)
+    if part == "learn":
+        return torch.stack(x), torch.tensor(y), ids
+    return torch.stack(x), torch.stack(noise), torch.tensor(y), names
+
+
+def provision(folder):
+    x, y, names = load(folder, "learn")
+    mu, sigma = x.mean(0), x.std(0).clamp_min(1e-4)
+    x = (x - mu) / sigma
+    ids = torch.randperm(len(y), generator=torch.Generator().manual_seed(12))[:300]
+    teacher = fit(x, y, 64, 1)
+    guide = teacher(x[ids])
+    archive = dict(mu=mu, sigma=sigma, x=x[ids], y=y[ids], guide=guide,
+                   ids=[names[i] for i in ids.tolist()])
+    models = {"teacher": teacher, "labels": fit(x[ids], y[ids], 12, 1),
+              "student": fit(x[ids], y[ids], 12, 1, guide)}
+    with Path("training.pt").open("xb") as f:
+        torch.save(archive, f)
+    with Path("baselines.pt").open("xb") as f:
+        torch.save({k: v.state_dict() for k, v in models.items()}, f)
+
+
+def evaluate(folder, final):
+    data = torch.load("training.pt", map_location="cpu", weights_only=True)
+    models = torch.load("baselines.pt", map_location="cpu", weights_only=True)
+    a, b, truth, names = load(folder, "final" if final else "dev")
+    a, b = [(v - data["mu"]) / data["sigma"] for v in (a, b)]
+    for label, state in models.items():
+        width = 64 if label == "teacher" else 12
+        model = torch.nn.Sequential(torch.nn.Linear(96, width), torch.nn.ReLU(),
+                                    torch.nn.Linear(width, 10))
+        model.load_state_dict(state)
+        print(label)
+        report(model.eval().requires_grad_(False), a, b, truth, names)
 
 
 def report(model, clean, noisy, truth, speakers):
@@ -57,15 +86,9 @@ if __name__ == "__main__":
         y = torch.arange(300) % 10
         x = F.one_hot(y, 96).float()
         report(fit(x, y, 12, 1), x, x, y, ["fixture"] * len(y))
+    elif "--prepare" in sys.argv:
+        if "--final" in sys.argv:
+            raise ValueError("Provision before evaluation")
+        provision(sys.argv[1])
     else:
-        x, y, a, b, truth, names = load(sys.argv[1], "--final" in sys.argv)
-        mu, sigma = x.mean(0), x.std(0).clamp_min(1e-4)
-        x, a, b = [(v - mu) / sigma for v in (x, a, b)]
-        ids = torch.randperm(len(y), generator=torch.Generator().manual_seed(12))[:300]
-        teacher = fit(x, y, 64, 1)
-        guide = teacher(x[ids])
-        for label, model in [("teacher", teacher),
-                             ("labels", fit(x[ids], y[ids], 12, 1)),
-                             ("student", fit(x[ids], y[ids], 12, 1, guide))]:
-            print(label)
-            report(model, a, b, truth, names)
+        evaluate(sys.argv[1], "--final" in sys.argv)
