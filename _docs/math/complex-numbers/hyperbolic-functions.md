@@ -9,7 +9,7 @@ prereqs:
   - /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
   - /math/trigonometry/vectors-in-the-plane/
 next:
-  - /math/complex-numbers/
+  - /math/complex-numbers/rotating-arrows/
 ---
 
 ## The problem

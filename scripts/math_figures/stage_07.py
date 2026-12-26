@@ -2299,3 +2299,320 @@ def _():
     f.text(452, 300, "the rim is infinitely", "ink", 13.5, "start")
     f.text(452, 318, "far away", "ink", 13.5, "start")
     return f
+
+
+# -- 7.9 rotating arrows ------------------------------------------------------
+
+
+def _wheel(f, cx, cy, r, blades=5):
+    """The fan seen along its axle: rim, hub, blades, and the painted mark at the angle 0."""
+    f.circle(cx, cy, r, "ink", None, 2.2)
+    for k in range(blades):
+        d = 360 / blades * k
+        f.poly([_at(cx, cy, 16, d - 20), _at(cx, cy, r - 6, d - 9), _at(cx, cy, r - 6, d + 9), _at(cx, cy, 16, d + 20)], "muted", "compare", 1.2, closed=True)
+    f.circle(cx, cy, 14, "ink", "compare", 1.8)
+    f.dot(cx + r, cy, "warn", 6)
+
+
+def _polar(size, deg):
+    """The complex number with this size and this angle in degrees."""
+    return cmath.rect(size, math.radians(deg))
+
+
+@figure("rot-fan")
+def _():
+    f = Fig(660, 330, "Left, a fan wheel with five blades. A mark is painted on the rim at the right, next to a sensor. The wheel turns counter-clockwise, and angles are counted from the mark in that direction. Right, two records over two turns. In the first run the swing has the height 6.00, and its top comes a little before the mark passes. In the second run the height is 8.99, and the top comes a little after.")
+    cx, cy, r = 146, 172, 104
+    _wheel(f, cx, cy, r)
+    f.rect(cx + r + 14, cy - 13, 34, 26, "ink", "compare", 1.5, r=3)
+    f.text(cx + r + 31, cy + 30, "sensor", "ink", 13)
+    f.text(cx + r + 9, cy - 26, "mark", "warn", 14, "start", bold=True)
+    f.arc(cx, cy, r + 20, 38, 82, "path", 2.2)
+    f.head(*_at(cx, cy, r + 20, 76), *_at(cx, cy, r + 20, 83), "path", 9)
+    f.text(cx + 104, cy - 112, "angles count", "path", 13, "start")
+    f.text(cx + 104, cy - 96, "this way", "path", 13, "start")
+    f.text(cx, cy + r + 34, "Where is it too heavy?", "ink", 14, bold=True)
+    for top, size, ahead, name in ((36, 6.0, 16.26, "first run"), (190, 8.99, -4.59, "with 20 g at the mark")):
+        ax = Axes(f, (376, top, 262, 100), (0, 2), (-10, 10), grid=(1, 10), ticks=(9, 10), xname="", yname="")
+        for x in (1, 2):
+            ax.seg(x, -10, x, 10, "warn", 1.4, dash=True)
+        ax.plot(lambda x, s=size, p=ahead: s * math.cos(2 * math.pi * x + math.radians(p)), "path", 2.8)
+        f.text(376 + 131, top - 16, name + f": {size:.2f} mm/s", "ink", 13.5, bold=True)
+        ax.dot(1 - ahead / 360, size, "path")
+    f.text(376 + 131, 314, "dashed: the mark passes the sensor", "warn", 13)
+    return f
+
+
+@figure("rot-shadow")
+def _():
+    f = Fig(660, 470, "At the top an arrow that turns counter-clockwise around a circle, drawn at its start with the angle 40 degrees. Nine points on the circle show its tip after equal times. Below, the horizontal position of the tip against the time, which runs downwards. The nine points lie straight below the points on the circle. On the circle they are equally far apart, but in the shadow they are close together near the turning points.")
+    cx, cy, r = 250, 118, 92
+    f.circle(cx, cy, r, "muted", None, 1.6)
+    f.line(cx - r - 18, cy, cx + r + 22, cy, "muted", 1.2)
+    f.line(cx, cy - r - 14, cx, cy + r + 10, "muted", 1.2)
+    y0, dy = 236, 23
+    turn = lambda k: 40 + 45 * k
+    pts = [(cx + r * math.cos(math.radians(turn(j / 10))), y0 + dy * j / 10) for j in range(0, 93)]
+    f.line(cx, y0 - 8, cx, y0 + 9.6 * dy, "muted", 1.2, arrow=True)
+    f.line(cx - r, y0 - 8, cx - r, y0 + 9.2 * dy, "muted", 1, dash=True)
+    f.line(cx + r, y0 - 8, cx + r, y0 + 9.2 * dy, "muted", 1, dash=True)
+    f.poly(pts, "warn", None, 3)
+    for k in range(9):
+        x, y = _at(cx, cy, r, turn(k))
+        if k < 8:
+            f.dot(x, y, "path", 4.5)
+        f.dot(x, y0 + dy * k, "warn", 4.5)
+    x, y = _at(cx, cy, r, 40)
+    f.line(x, y, x, y0, "warn", 1.3, dash=True)
+    f.line(cx, cy, x, y, "path", 3, arrow=True)
+    f.arc(cx, cy, 28, 0, 40, "ink", 1.5)
+    f.text(cx + 41, cy - 13, "φ", "ink", 15)
+    f.arc(cx, cy, r + 14, 58, 84, "path", 2)
+    f.head(*_at(cx, cy, r + 14, 78), *_at(cx, cy, r + 14, 85), "path", 9)
+    f.text(cx + r + 40, cy - 26, "The arrow: the same speed", "path", 14.5, "start", bold=True)
+    f.text(cx + r + 40, cy - 7, "all the time", "path", 14.5, "start", bold=True)
+    f.text(cx + r + 40, y0 + 4 * dy - 10, "Its shadow: quick in the middle,", "warn", 14.5, "start", bold=True)
+    f.text(cx + r + 40, y0 + 4 * dy + 9, "slow at the turning points", "warn", 14.5, "start", bold=True)
+    f.text(cx + 12, y0 + 9.6 * dy + 2, "time", "ink", 13, "start")
+    return f
+
+
+@figure("rot-triangle")
+def _():
+    f = Fig(660, 300, "Two drawings of the same triangle. Left, at time 0: an arrow of length 4 at 30 degrees, from its tip an arrow of length 3 at 120 degrees, and the sum of length 5 at 66.87 degrees. Right, a little later: all three arrows have turned by 80 degrees. The triangle has the same shape.")
+    for ox, oy, turn, name in ((110, 236, 0, "at time 0"), (540, 236, 80, "a little later")):
+        pt = _spot(ox, oy, 38)
+        _cross(f, pt, (-1.2, 5) if turn == 0 else (-5, 1.6), (-0.6, 5.4))
+        c, d = _polar(4, 30 + turn), _polar(3, 120 + turn)
+        f.line(*pt(0j), *pt(c), "path", 3, arrow=True)
+        f.line(*pt(c), *pt(c + d), "done", 3, arrow=True)
+        f.line(*pt(0j), *pt(c + d), "warn", 3.4, arrow=True)
+        side = _polar(0.42, 30 + turn - 90)
+        x, y = pt(c / 2 + side)
+        f.text(x, y, "4", "path", 15, bold=True)
+        x, y = pt(c + d / 2 + _polar(0.42, 30 + turn))
+        f.text(x, y, "3", "done", 15, bold=True)
+        x, y = pt((c + d) / 2 + _polar(0.42, 66.87 + turn + 90))
+        f.text(x, y, "5", "warn", 15, bold=True)
+        f.text(*((ox + 70, 284) if turn == 0 else (ox - 70, 284)), name, "ink", 14.5, bold=True)
+    f.arc(330, 200, 60, 50, 130, "ink", 1.8)
+    f.head(*_at(330, 200, 60, 124), *_at(330, 200, 60, 131), "ink", 9)
+    f.text(330, 122, "turns", "ink", 13.5)
+    f.text(330, 188, "as one piece", "ink", 13.5)
+    return f
+
+
+@figure("rot-rate")
+def _():
+    f = Fig(660, 290, "Left, three arrows from zero. The position points at 30 degrees, the speed at 120 degrees, the acceleration at 210 degrees, so each is a quarter turn ahead of the one before. Right, the three swings over one turn. The speed has its top a quarter turn before the position, and the acceleration is the position upside down.")
+    pt = _spot(150, 140, 100)
+    _cross(f, pt, (-1.25, 1.25), (-1.2, 1.25))
+    rows = ((1.0, 30, "path", "position"), (0.84, 120, "done", "speed"), (0.7, 210, "warn", "acceleration"))
+    for size, deg, colour, _name in rows:
+        f.line(*pt(0j), *pt(_polar(size, deg)), colour, 3.2, arrow=True)
+    f.text(*pt(_polar(1.0, 30) + 0.05 + 0.13j), "position", "path", 14, bold=True)
+    f.text(*pt(_polar(0.84, 120) - 0.02 + 0.14j), "speed", "done", 14, "end", bold=True)
+    f.text(*pt(_polar(0.7, 210) - 0.12 - 0.14j), "acceleration", "warn", 14, bold=True)
+    for a in (30, 120):
+        f.poly([pt(_polar(0.15, a)), pt(_polar(0.15 * math.sqrt(2), a + 45)), pt(_polar(0.15, a + 90))], "ink", None, 1.3)
+    ax = Axes(f, (350, 22, 286, 226), (0, 1), (-1.15, 1.15), grid=(0.25, 0.5), ticks=(0.25, 9), xname="", yname="", fmt=lambda v: {0: "0", 0.25: "¼", 0.5: "½", 0.75: "¾", 1: "1"}.get(round(v, 2), ""))
+    for size, deg, colour, _name in rows:
+        ax.plot(lambda x, s=size, d=deg: s * math.cos(2 * math.pi * x + math.radians(d)), colour, 2.8)
+    f.text(493, 278, "turns", "ink", 13)
+    return f
+
+
+@figure("rot-balance")
+def _():
+    f = Fig(660, 370, "Left, the plane of the readings. The first reading is 5.76 + 1.68i, the second 8.96 minus 0.72i. The arrow from the first to the second is 3.2 minus 2.4i, the effect of the trial weight. Right, the plane of the weights on the rim. The heavy spot is 18 + 24i, 30 grams at 53.13 degrees. The trial weight is 20 on the real axis. The weight that is needed is minus 18 minus 24i, on the opposite side.")
+    pt = _spot(44, 190, 26)
+    _cross(f, pt, (-0.8, 10.2), (-4.5, 4.8))
+    a, b = 5.76 + 1.68j, 8.96 - 0.72j
+    f.line(*pt(0j), *pt(a), "path", 3, arrow=True)
+    f.line(*pt(0j), *pt(b), "ink", 2.2, arrow=True)
+    f.line(*pt(a), *pt(b), "done", 3, arrow=True)
+    f.text(*pt(3.2 + 2.0j), "first run", "path", 14, bold=True)
+    f.text(*pt(5.6 - 1.2j), "second run", "ink", 14, bold=True)
+    f.text(*pt(7.7 + 1.35j), "what 20 g did", "done", 14, "start", bold=True)
+    f.text(176, 24, "readings (mm/s)", "ink", 14.5, bold=True)
+    ox, oy, k = 500, 190, 4.1
+    qt = _spot(ox, oy, k)
+    f.circle(ox, oy, 30 * k, "muted", None, 1.8)
+    _cross(f, qt, (-34, 34), (-34, 34))
+    u = 18 + 24j
+    f.line(*qt(0j), *qt(u), "path", 3, arrow=True)
+    f.line(*qt(0j), *qt(20 + 0j), "done", 3, arrow=True)
+    f.line(*qt(0j), *qt(-u), "warn", 3, arrow=True)
+    f.dot(*qt(30 + 0j), "ink", 5)
+    f.text(ox + 30 * k + 8, oy + 15, "mark", "ink", 13, "middle")
+    f.text(*qt(20 + 28j), "heavy spot, 30 g", "path", 14, "middle", bold=True)
+    f.text(*qt(11 - 4j), "trial, 20 g", "done", 14, "middle", bold=True)
+    f.text(*qt(-19 - 30j), "needed, 30 g", "warn", 14, "middle", bold=True)
+    f.text(ox, 24, "weights on the rim (g)", "ink", 14.5, bold=True)
+    return f
+
+
+@figure("rot-power")
+def _():
+    f = Fig(660, 270, "Three panels with voltage, current and power over one turn. In step, the power runs between zero and its top and has a high mean. With the current an eighth of a turn late, the power is negative for a short time and the mean is lower. A quarter of a turn late, the power is as often negative as positive, and the mean is zero.")
+    for k, (deg, name) in enumerate(((0, "in step"), (45, "an eighth late"), (90, "a quarter late"))):
+        x0 = 22 + 216 * k
+        ax = Axes(f, (x0, 40, 186, 176), (0, 1), (-1.1, 1.1), grid=(0.25, 0.55), ticks=(9, 9), xname="", yname="")
+        v = lambda x: math.cos(2 * math.pi * x)
+        i = lambda x, d=deg: 0.8 * math.cos(2 * math.pi * x - math.radians(d))
+        ax.area([(0, 0)] + [(j / 80, v(j / 80) * i(j / 80)) for j in range(81)] + [(1, 0)], "warn")
+        ax.plot(v, "path", 2.2)
+        ax.plot(i, "done", 2.2)
+        ax.plot(lambda x: v(x) * i(x), "warn", 3)
+        mean = 0.4 * math.cos(math.radians(deg))
+        ax.seg(0, mean, 1, mean, "ink", 1.8, dash=True)
+        f.text(x0 + 93, 22, name, "ink", 14.5, bold=True)
+    for x, s, colour in ((90, "voltage", "path"), (220, "current", "done"), (350, "power", "warn"), (500, "mean of the power", "ink")):
+        f.line(x - 34, 246, x - 8, 246, colour, 3, dash=colour == "ink")
+        f.text(x, 246, s, colour, 14, "start", bold=True)
+    return f
+
+
+@figure("rot-decay")
+def _():
+    f = Fig(660, 390, "Left, the plane with five places for s. A at minus 2 plus 4i, B at minus 0.5 plus 4i, C at 4i, D at 0.5 plus 4i, E at minus 2 on the real axis. Right, the motion of each. A runs past zero once and is at rest. B swings many times and gets smaller. C swings with the same strength. D swings and grows. E falls to zero without swinging.")
+    ax = _plane(f, (30, 26, 250, 330), (-3, 2), (-1.4, 5.2))
+    marks = (("A", -2 + 4j, "path"), ("B", -0.5 + 4j, "path"), ("C", 4j, "done"), ("D", 0.5 + 4j, "warn"), ("E", -2 + 0j, "path"))
+    for name, s, colour in marks:
+        ax.dot(s.real, s.imag, colour)
+        ax.label(s.real, s.imag, name, colour, 16, "middle", *((12, 17) if name == "C" else (0, -17)), bold=True)
+    for k, (name, s, colour) in enumerate(marks):
+        y0 = 14 + 74 * k
+        bx = Axes(f, (366, y0, 270, 60), (0, 6), (-1.15, 1.15), grid=(9, 9), ticks=(9, 9), xname="", yname="")
+        top = math.exp(max(s.real, 0) * 6)
+        bx.plot(lambda t, s=s, c=top: (cmath.exp(s * t)).real / c, colour, 2.4)
+        f.text(346, y0 + 30, name, colour, 17, "end", bold=True)
+    f.text(501, 384, "time", "ink", 13)
+    return f
+
+
+@figure("rot-road")
+def _():
+    f = Fig(660, 330, "Left, a wheel on a wavy road. A spring and a damper side by side carry the body of the car. Right, the strength of the body's swing, compared with the road, against the speed from 0 to 20 kilometres per hour, for a weak, a medium and a strong damper. All rise from 1, have a top near 4 to 5 kilometres per hour, go through 1 at 6.5, and fall. The weaker the damper, the higher the top. Above 6.5 the strong damper gives the roughest ride.")
+    gx = lambda x: 292 - 7 * math.cos(2 * math.pi * (x - 130) / 96)
+    f.poly([(x, gx(x)) for x in range(14, 250, 2)], "ink", None, 2.4)
+    f.circle(130, 249, 35, "ink", None, 3)
+    f.dot(130, 249, "ink", 4)
+    f.line(92, 206, 168, 206, "ink", 2)
+    f.line(130, 206, 130, 249, "ink", 2)
+    ys = [206, 196] + [190 - 9 * j for j in range(8)] + [118, 108]
+    xs = [104, 104] + [92 if j % 2 else 116 for j in range(8)] + [104, 104]
+    f.poly(list(zip(xs, ys)), "path", None, 2.4)
+    f.line(156, 206, 156, 170, "warn", 2.4)
+    f.poly([(144, 176), (144, 140), (168, 140), (168, 176)], "warn", None, 2.4)
+    f.line(147, 166, 165, 166, "warn", 2.8)
+    f.line(156, 140, 156, 108, "warn", 2.4)
+    f.rect(56, 58, 148, 50, "ink", "compare", 2)
+    f.text(130, 83, "300 kg", "ink", 15, bold=True)
+    f.text(80, 158, "spring", "path", 14, "end", bold=True)
+    f.text(178, 158, "damper", "warn", 14, "start", bold=True)
+    f.text(130, 318, "0.8 m from top to top", "ink", 13.5)
+    f.line(82, 303, 178, 303, "ink", 1.2, arrow=True)
+    f.line(178, 303, 82, 303, "ink", 1.2, arrow=True)
+    ax = Axes(f, (316, 34, 322, 238), (0, 20), (0, 4.5), grid=(5, 1), ticks=(5, 1), xname="", yname="")
+
+    def size(c):
+        def g(v):
+            w = v / 3.6 * 2 * math.pi / 0.8
+            return abs((100 + 1j * c * w) / (100 - w * w + 1j * c * w))
+        return g
+
+    ax.seg(0, 1, 20, 1, "muted", 1.6, dash=True)
+    ax.plot(size(2.5), "done", 2.6)
+    ax.plot(size(5), "path", 3)
+    ax.plot(size(12), "warn", 2.6)
+    ax.dot(6.482, 1, "ink")
+    ax.label(5.6, 3.75, "weak damper", "done", 14, "start", bold=True)
+    ax.label(6.1, 2.2, "the car of the example", "path", 14, "start", bold=True)
+    ax.label(9.5, 1.32, "strong damper", "warn", 14, "start", bold=True)
+    f.text(477, 304, "speed in km/h", "ink", 13.5)
+    f.text(477, 18, "swing of the body / swing of the road", "ink", 14, bold=True)
+    return f
+
+
+@figure("rot-ferry")
+def _():
+    f = Fig(660, 310, "Left, an arrow of length 4 along the real axis. From its tip an arrow of length 3 goes round on a circle. A dashed circle of radius 6 around zero is the limit. The right part of the small circle lies outside it. Right, the shaking over 5 seconds, a fast swing whose strength goes from 5 up and down between 7 and 1 and passes the limit of 6 twice.")
+    k = 32
+    pt = _spot(38, 152, k)
+    _cross(f, pt, (-0.6, 8), (-4.2, 4.2))
+    f.circle(*pt(4 + 0j), 3 * k, "done", None, 2)
+    f.arc(*pt(0j), 6 * k, -42, 42, "warn", 2)
+    f.line(*pt(0j), *pt(4 + 0j), "path", 3.2, arrow=True)
+    f.line(*pt(4 + 0j), *pt(4 + 3j), "done", 3.2, arrow=True)
+    f.line(*pt(0j), *pt(4 + 3j), "muted", 2, dash=True)
+    z = 4 + _polar(3, 62.72)
+    for w in (z, z.conjugate()):
+        f.dot(*pt(w), "warn", 5)
+    f.text(*pt(2 - 0.45j), "left, 4", "path", 14, bold=True)
+    f.text(*pt(4.2 + 1.3j), "right, 3", "done", 14, "start", bold=True)
+    f.text(*pt(5.0 - 4.3j), "limit, 6", "warn", 14, "start", bold=True)
+    f.arc(*pt(4 + 0j), 3 * k + 12, 98, 128, "done", 2)
+    f.head(*_at(*pt(4 + 0j), 3 * k + 12, 122), *_at(*pt(4 + 0j), 3 * k + 12, 130), "done", 9)
+    ax = Axes(f, (350, 26, 288, 236), (0, 5), (-8, 8), grid=(1, 2), ticks=(1, 2), xname="", yname="")
+    env = lambda t: abs(4 + 3j * cmath.exp(0.8j * math.pi * t))
+    ax.plot(lambda t: (4 * cmath.exp(20j * math.pi * t) + 3j * cmath.exp(20.8j * math.pi * t)).real, "muted", 1.1, samples=2400)
+    ax.plot(env, "path", 3)
+    for y in (6, -6):
+        ax.seg(0, y, 5, y, "warn", 1.8, dash=True)
+    ax.plot(lambda t: -env(t), "path", 3)
+    f.text(494, 296, "seconds", "ink", 13.5)
+    return f
+
+
+@figure("rot-blades")
+def _():
+    f = Fig(560, 330, "The fan wheel with blades at 0, 72, 144, 216 and 288 degrees. An arrow at 233.13 degrees is the weight that is needed, 30 grams. It is the diagonal of a slanted four-sided figure with one side of 25.8 along the blade at 216 degrees and one side of 9.3 along the blade at 288 degrees.")
+    cx, cy, r = 280, 164, 132
+    _wheel(f, cx, cy, r)
+    k = 4.0
+    pt = _spot(cx, cy, k)
+    p, q = _polar(25.798, 216), _polar(9.291, 288)
+    f.line(*pt(p), *pt(p + q), "muted", 1.8, dash=True)
+    f.line(*pt(q), *pt(p + q), "muted", 1.8, dash=True)
+    f.line(*pt(0j), *pt(p), "path", 3.2, arrow=True)
+    f.line(*pt(0j), *pt(q), "done", 3.2, arrow=True)
+    f.line(*pt(0j), *pt(p + q), "warn", 3.4, arrow=True)
+    for d in (72, 144, 216, 288):
+        x, y = _at(cx, cy, r + 20, d)
+        f.text(x, y, f"{d}°", "ink", 13.5)
+    f.text(cx + r + 12, cy, "0°, the mark", "warn", 13.5, "start", bold=True)
+    f.text(cx - r - 26, cy + 52, "25.8 g", "path", 15, "end", bold=True)
+    f.text(cx + 66, cy + 62, "9.3 g", "done", 15, "start", bold=True)
+    f.text(cx - 104, cy + 134, "30 g", "warn", 15, "end", bold=True)
+    f.line(cx - 100, cy + 130, *pt(p + q), "muted", 1)
+    f.line(cx - r - 22, cy + 52, *pt(p * 0.98), "muted", 1)
+    f.line(cx + 62, cy + 58, *pt(q), "muted", 1)
+    return f
+
+
+@figure("rot-memory")
+def _():
+    f = Fig(660, 310, "Left, a spiral of 101 points in the plane. It starts at 1 and winds counter-clockwise inwards, a little more than one turn. The point number 39 lies on the negative real axis at minus 0.56. Right, three curves for k from 0 to 100. The first arrow fades from 0.05. The real part of the second goes down to minus 0.028 at 39 and up again. Their sum starts at 0.1, touches zero at 39 and has a second hump near 74.")
+    pt = _spot(152, 150, 118)
+    f.circle(152, 150, 118, "muted", None, 1.4, dash=True)
+    _cross(f, pt, (-1.12, 1.16), (-1.12, 1.12))
+    lam = cmath.exp(-0.015 + 0.08j)
+    for k in range(101):
+        f.dot(*pt(lam**k), "done", 2.7)
+    for k in (0, 39, 74):
+        f.dot(*pt(lam**k), "warn", 5.5)
+    f.text(*pt(1.06 + 0.12j), "k = 0", "warn", 13.5, "start", bold=True)
+    f.text(*pt(lam**39 - 0.03 - 0.14j), "39", "warn", 13.5, "end", bold=True)
+    f.text(*pt(lam**74 - 0.06 + 0.02j), "74", "warn", 13.5, "end", bold=True)
+    ax = Axes(f, (352, 22, 286, 236), (0, 100), (-0.04, 0.1), grid=(20, 0.02), ticks=(20, 0.02), xname="", yname="")
+    one = lambda k: 0.05 * math.exp(-0.015 * k)
+    two = lambda k: one(k) * math.cos(0.08 * k)
+    ax.plot(one, "path", 2.2, dash=True)
+    ax.plot(two, "done", 2.2)
+    ax.plot(lambda k: one(k) + two(k), "warn", 3.2)
+    ax.label(20, 0.062, "the sum", "warn", 14.5, "start", bold=True)
+    ax.label(50, 0.041, "first arrow", "path", 14, "start", bold=True)
+    ax.label(52, -0.026, "second, real part", "done", 14, "start", bold=True)
+    f.text(495, 296, "k, steps into the past", "ink", 13.5)
+    return f

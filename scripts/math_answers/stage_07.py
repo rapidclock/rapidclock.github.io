@@ -664,3 +664,97 @@ def _(a):
     a("rings", _all(zip((th(d / 2) for d in (1, 2, 3, 4, 5)), ("0.462", "0.762", "0.905", "0.964", "0.987"))) and all(close(_disc_way(0, r), ln((1 + r) / (1 - r))) for r in (0.3, 0.9)) and _all(((2 * math.pi * sh(1), "7.4"), (2 * math.pi * sh(10) / 100, "692"), (2 * math.pi * 10, "62.8"), (3 * 2**9, "1536"), (62.83 / 1536, "0.04"), (69198 / 1536, "45"))), says="| drawn at r | 0.462 | 0.762 | 0.905 | 0.964 | 0.987 |")
     near, far = _disc_way(0.9, 0.9j), _disc_way(0.99, 0.99j)
     a("two leaves", _all(((1 + 3.24 / 0.0361, "90.75"), (near, "5.20"), (2 * ln(19), "5.89"), (100 * (1 - near / 2 / ln(19)), "12"), (100 * (1 - math.sqrt(0.5)), "29"), (100 * (1 - far / 2 / ln(199)), "7"), (ln(1.99999 / 0.00001), "12.2"))), says="= \\text{arcosh}\\,90.75 = 5.20$$")
+
+
+# ----- 7.9 rotating arrows -----
+
+
+def _swing(number, turn, times=1):
+    """The swing with this complex number, at the angle `turn` (radians) of its arrow."""
+    return (number * cmath.exp(1j * times * turn)).real
+
+
+def _average(g, turns=1, n=720):
+    """The mean of g(angle) over whole turns, taken at equal steps."""
+    return sum(g(2 * math.pi * turns * k / n) for k in range(n)) / n
+
+
+def _car(w, c=5):
+    """How the body of the car answers the road, straight from Newton's law, by undoing (k + iwc)(Y - X) = -w^2 X."""
+    push = 100 + 1j * w * c
+    return push / (push - w * w)
+
+
+def _quad(p, q):
+    """The two solutions of s^2 + p s + q = 0."""
+    d = cmath.sqrt(p * p - 4 * q)
+    return (-p + d) / 2, (-p - d) / 2
+
+
+@page(S + "rotating-arrows/")
+def _(a):
+    pi, ln, e = math.pi, math.log, math.exp
+    ang = [2 * pi * k / 7 for k in range(7)]
+    fits = lambda number, g: all(close(_swing(number, x), g(x)) for x in ang)
+    d = math.radians
+    # the steps
+    a("dictionary", fits(-3j, lambda x: 3 * math.sin(x)) and fits(4 + 3j, lambda x: 4 * math.cos(x) - 3 * math.sin(x)) and _shown(((3 + 4j, "5.00", "53.13"),)), says="| $$4\\cos\\omega t - 3\\sin\\omega t$$ | 4 + 3i |")
+    C, D = _pol(4, 30), _pol(3, 120)
+    a("two swings", _reads(C, "3.464", "2.000") and _reads(D, "-1.500", "2.598") and _reads(C + D, "1.964", "4.598") and _shown(((C + D, "5.00", "66.87"),)), says="C + D &= 1.964 + 4.598i = 5\\,e^{i\\,66.87°}")
+    h, w = 1e-6, 7.0
+    a("rate", _same((2j * cmath.exp(1j * w * h) - 2j) / h, 1j * w * 2j, 1e-3) and _same(cmath.exp(-1j * 2 * pi * 50 * 0.005), -1j), says="\\text{the rate of change of the swing } C \\text{ is the swing } i\\omega\\,C")
+    v0, v1 = 5.76 + 1.68j, 8.96 - 0.72j
+    H = (v1 - v0) / 20
+    U = v0 / H
+    a("the fan", _reads(_pol(6.00, 16.26), "5.76", "1.68") and _reads(_pol(8.99, -4.59), "8.96", "-0.72") and _same(H, 0.16 - 0.12j) and _same(U, 18 + 24j) and _same(H * (U + 20), v1) and _shown(((H, "0.200", "-36.87"), (U, "30.0", "53.13"))) and rounds_to(_deg(-U) + 360, "233.13"), says="clip 30 grams to the rim at 233.13°.**")
+    left = abs(U + _pol(30, 230))
+    a("a small error", _all(((233.13 - 230, "3.13"), (60 * math.sin(d(1.565)), "1.64"), (left, "1.64"), (0.2 * left, "0.33"))), says="$$0.2 \\cdot 1.64 = 0.33$$ millimetres per second")
+    amps = 230 / (12 + 9j)
+    a("the lamp", _reads(amps, "12.27", "-9.20") and rounds_to(230 * 12.2667, "2821") and close(_average(lambda x: _swing(230 * math.sqrt(2), x) * _swing(amps * math.sqrt(2), x)), 230 * amps.real) and rounds_to(2 * pi * 50, "314.16"), says="230 \\cdot 12.267 = 2821$$ watts")
+    s = -2 + 5j
+    a("dying swing", close((cmath.exp(s) + cmath.exp(s.conjugate())).real, 2 * e(-2) * math.cos(5)) and rounds_to(e(-pi), "0.043") and all(_same(3 * z * z + 4 * z + 9, 0) for z in _quad(4 / 3, 3)), says="$$\\boxed{\\;m\\,s^2 + c\\,s + k = 0\\;}$$")
+    a("the half and the bar", all(close(_average(lambda x: _swing(V, x) * _swing(W, x)), (V * W.conjugate()).real / 2) for V, W in ((3 + 1j, -2 + 5j), (1j, 4 + 4j))), says="and a quarter of that is $$\\tfrac12\\,\\text{Re}(V\\overline{I})$$")
+    # the examples
+    v = 40 / 3.6
+    fast = _car(2 * pi * v / 0.8)
+    a("the road", _same(_car(10), 1 - 2j) and close(abs(_car(math.sqrt(200))), 1) and close(abs(_car(math.sqrt(200), 11)), 1) and _all(((10 * 0.8 / 2 / pi, "1.273"), (36 / pi * 0.4, "4.58"), (abs(_car(10)), "2.24"), (v, "11.11"), (2 * pi * v / 0.8, "87.27"), (5 * 87.27, "436.3"), (87.27**2 - 100, "7516"), (abs(100 + 436.3j), "447.6"), (abs(7516 + 436.3j), "7529"), (abs(fast), "0.059"), (math.sqrt(200), "14.14"), (14.142 * 0.8 / 2 / pi, "1.80"), (14.142 * 0.8 / 2 / pi * 3.6, "6.5"), (v / 0.8, "14"))), says="= \\frac{447.6}{7529} = 0.059$$")
+    t, slow = _quad(9.2, 101)[0], _quad(40, 101)
+    a("the scale", _same(_quad(2, 101)[0], -1 + 10j) and rounds_to(ln(100), "4.605") and _all(((2 * pi / 10, "0.63"), (4.61 / 0.63, "7"), (t.real, "-4.6"), (t.imag, "8.94"), (e(-4.6 * 2 * pi / 8.94), "0.04"), (slow[0].real, "-2.71"), (slow[1].real, "-37.29"), (4.605 / 2.71, "1.70"), (math.sqrt(101), "10.05"), (2 * math.sqrt(50 * 5050), "1005"))) and close((slow[0] * slow[1]).real, 101), says="s = -20 \\pm \\sqrt{400 - 101} = -20 \\pm 17.29$$")
+    edge = _deg(cmath.rect(1, math.acos(11 / 24)))
+    share = sum(abs(4 + 3j * cmath.exp(2j * pi * k / 100000)) > 6 for k in range(100000)) / 100000
+    a("the ferry", _all(((edge, "62.7"), (2 * 62.7 / 360 * 100, "35"), (share * 100, "35"), (share * 2.5, "0.87"))) and close(_average(lambda x: abs(4 + 3 * cmath.exp(1j * x)) ** 2), 25), says="35\\%$$ of the time, or 0.87 seconds in every 2.5.")
+    # the problems
+    z = 8 - 6j
+    a(1, _reads(_pol(2, 135), "-1.414", "1.414") and fits(-6j, lambda x: 6 * math.cos(x - pi / 2)) and fits(z, lambda x: 8 * math.cos(x) + 6 * math.sin(x)) and _shown(((z, "10.00", "-36.87"), (-1 - 1j, "1.414", "-135.00"))) and fits(2j, lambda x: -2 * math.sin(x)) and fits(-1 - 1j, lambda x: -math.cos(x) + math.sin(x)), says="(a) $$-6i$$. (b) $$-1.414 + 1.414i$$. (c) −5. (d) $$8 - 6i$$, $$10\\cos(\\omega t - 36.87°)$$. (e) $$-2\\sin\\omega t$$. (f) $$1.414\\cos(\\omega t - 135°)$$.")
+    a(2, _shown(((_pol(6, 20) + _pol(8, 110), "10.00", "73.13"), (_pol(10, 30) + _pol(10, 90), "17.32", "60.00"), (_pol(5, 100) - _pol(5, 40), "5.00", "160.00"))) and _same(1 + _pol(1, 120) + _pol(1, 240), 0) and _all(((6 * math.cos(d(20)), "5.638"), (8 * math.cos(d(110)), "-2.736"), (10 * math.cos(d(73.13)), "2.902"))), says="(a) $$10\\cos(\\omega t + 73.13°)$$. (b) $$17.32\\cos(\\omega t + 60°)$$. (c) 0. (d) $$5\\cos(\\omega t + 160°)$$.")
+    w = 2 * pi * 15
+    a(3, _all(((w, "94.25"), (w * 15, "1414"), (0.0015 * w * w, "13.324"), (w * 0.015, "1.41"), (w * w * 0.015, "133.2"), (133.2 / 9.81, "13.6"), (4 * 133.24 / 9.81, "54"), (0.060 * 15, "0.90"), (0.9 * pi / 2, "1.41"))), says="(a) $$1414i$$ mm/s and $$-133{,}240$$ mm/s². (b) 1.41 m/s and 13.6 times. (c) 2 times and 4 times.")
+    box = lambda f, g=0.5, late=0.002: 1 + g * cmath.exp(-2j * pi * f * late)
+    a(4, _same(box(125), 1 - 0.5j) and _same(box(250), 0.5) and _same(box(500), 1.5) and rounds_to(abs(box(125)), "1.118") and min(range(1, 1000), key=lambda f: abs(box(f))) in (250, 750) and all(_same(box(f, 1, 0.01), 0) for f in (50, 150, 250, 350)) and all(_same(box(f, 1, 0.01), 2) for f in (100, 200, 300)), says="(a) $$H = 1 + \\tfrac12 e^{-0.002\\,i\\omega}$$. (b) $$1 - 0.5i$$, 0.5 and 1.5, with sizes 1.118, 0.5 and 1.5. (c) 250, 750, 1250 and so on. (d) 10 ms, and 150, 250, 350 and so on disappear as well.")
+    a(5, _same(_quad(6, 25)[0], -3 + 4j) and _same(_quad(10, 16)[0], -2) and _same(_quad(10, 16)[1], -8) and _same(_quad(0, 9)[0], 3j) and _same(_quad(-2, 10)[0], 1 + 3j) and _all(((2 * pi / 4, "1.57"), (ln(2) / 3, "0.231"), (ln(2) / 2, "0.347"), (2 * pi / 3, "2.09"), (ln(2), "0.693"))), says="(a) $$-3 \\pm 4i$$, dying swing, 1.57 s, halves in 0.231 s. (b) −2 and −8, creeps, halves in 0.347 s. (c) $$\\pm 3i$$, steady swing, 2.09 s. (d) $$1 \\pm 3i$$, growing swing, 2.09 s, doubles in 0.693 s.")
+    A, B = _pol(1, 216), _pol(1, 288)
+    p, q = 30 * math.sin(d(288 - 233.1301)) / math.sin(d(72)), 30 * math.sin(d(233.1301 - 216)) / math.sin(d(72))
+    rest = U + 25 * A + 10 * B
+    a(6, _same(p * A + q * B, -U, 1e-4) and _reads(A, "-0.8090", "-0.5878") and _reads(B, "0.3090", "-0.9511") and _all(((p, "25.80"), (q, "9.29"), (abs(rest), "0.89"), (0.2 * abs(rest), "0.18"), (24.535 / 0.9511, "25.80"))) and _reads(25 * A, "-20.23", "-14.69") and _reads(10 * B, "3.09", "-9.51") and rounds_to(rest.real, "0.86"), says="(a) Between 216° and 288°. (b) 25.8 g and 9.3 g. (c) 25 g and 10 g, which leaves 0.18 mm/s.")
+    w = 2 * pi / 8
+    a(7, _all(((w, "0.7854"), (3 * w, "2.356"), (abs(1 + 3j * w), "2.560"), (0.3 * abs(1 + 3j * w), "0.77"), (_deg(1 + 3j * w), "67.0"), (67 / 360 * 8, "1.5"), (60 * w, "47.12"), (0.77 / 47.13, "0.016"), (math.sqrt(1 / 0.81 - 1), "0.4843"), (0.4843 / 0.7854, "0.617"), (0.617 * 60, "37"))), says="(a) See above. (b) 0.77 degrees to each side, and the dial is 1.5 minutes late. (c) Not for the air, but the egg swings by only 0.016 degrees. (d) At most 0.62 minutes, about 37 seconds.")
+    r, b = ln(0.75) / 12.5, 2 * pi * 0.8
+    a(8, _all(((r, "-0.0230"), (b, "5.027"), (ln(0.1) / 10, "-0.230"), (0.230 / 0.0230, "10"), (0.0230**2 + 5.027**2, "25.271"), (math.sqrt(25.271 - 0.23**2), "5.022"), (math.sqrt(b * b + r * r - 0.23**2) / 2 / pi, "0.799"), (e(-0.230 * 12.5), "0.056"), (0.75**10, "0.056"))), says="(a) $$-0.0230 + 5.027i$$. (b) 10 times. (c) Almost nothing, 0.799 in place of 0.800 swings per second. (d) See above. It makes the swaying ten times smaller.")
+    w = 2 * pi / (365 * 86400)
+    q = math.sqrt(w / 1.2e-6)
+    a(9, _same((q * (1 + 1j)) ** 2, 1j * w / 0.6e-6) and _all(((w * 1e7, "1.9924"), (q, "0.4075"), (ln(15 / 8), "0.6286"), (ln(15 / 8) / q, "1.54"), (ln(15 / 8) / 2 / pi * 365, "36.5"), (math.sqrt(365), "19.1"), (q * math.sqrt(365), "7.78"), (e(-3.89), "0.020"), (7 * e(-3.89), "0.14"), (1 / q, "2.45"), (100 / q / math.sqrt(365), "13"))), says="(a) See above. The real part weakens the swing, and the imaginary part delays it. (b) q = 0.4075 per metre, from 1.54 m on. (c) 36.5 days later. (d) About 0.14 degrees.")
+    runs = [0.2 * abs(U + 20 * _pol(1, 120 * k)) for k in range(3)]
+    a(10, _all(((6.00 / 0.15, "40"), (0.2 * abs(U - 40), "6.51"), (math.sqrt(484 + 576), "32.56"))) and _all(zip(runs, ("8.99", "8.42", "2.08"))), says="(a) 6.51 mm/s, worse than before. (b) He subtracted sizes in place of arrows. (c) With the same weight at another place: at 120° the reading is 8.42, at 240° it is 2.08.")
+    sq = [x * x for x in (8.99, 8.42, 2.08)]
+    mean = (80.82 + 70.90 + 4.33) / 3
+    a(11, _all(zip(sq, ("80.82", "70.90", "4.33"))) and close(sum(x * x for x in runs) / 3, 36 + 16) and _all(((mean, "52.02"), (math.sqrt(mean - 36), "4.00"), ((80.82 / 0.04 - 1300) / 40, "18.0"), ((70.90 - 4.33) / 0.04 / 40 / math.sqrt(3), "24.0"))), says="(a) See above. (b) h = 0.200 and 30.0 grams. (c) $$U = 18 + 24i$$, so 30 grams at 233°.")
+    g = 1.05
+    a(12, all(_same(cmath.exp(0.01 * (100 * ln(g) + 200j * pi * k)), g) for k in (-2, 0, 1, 5)) and _all(((100 * ln(0.8), "-22.3"), (ln(1000), "6.908"), (6.908 / 22.3, "0.31"), (100 * ln(g), "4.88"), (0.693 / 4.88, "0.142"), (g**100, "131.5"), (1.02**100, "7.2"), (g**100 / 1.02**100, "18"), (ln(1000) / -ln(0.8), "31"))), says="(a) $$s = 100\\ln g + 200\\pi k\\,i$$ for every whole number k. (b) 0.31 s, and the tones 100, 200, 300 and so on. (c) It grows and doubles every 0.142 s. (d) 131.5 against 7.2. The tone with the largest g outgrows all others.")
+    P, Q = 2 + 1j, -1 + 3j
+    a(13, abs(_average(lambda x: _swing(P, x, 5) * _swing(Q, x, 7))) < 1e-9 and close(_average(lambda x: (_swing(P, x, 5) + _swing(Q, x, 7)) ** 2), abs(P) ** 2 / 2 + abs(Q) ** 2 / 2) and close(_average(lambda x: (_swing(P, x) + _swing(Q, x)) ** 2), abs(P + Q) ** 2 / 2), says="(a) The mean is at most a fixed number divided by T. (b) The mixed term disappears. (c) $$\\tfrac12\\lvert C + D \\rvert^2$$, between 0 and 4 times one swing. Two lamps have different rates, so their energies add.")
+    # the paper
+    lam = cmath.exp(-0.015 + 0.08j)
+    hk = lambda k: 0.1 * e(-0.015 * k) * math.cos(0.04 * k) ** 2
+    a("the memory", _all(((ln(0.01) / ln(0.9), "44"), (ln(0.01) / ln(0.99), "458"), (e(-16000 * 0.00005), "0.45"), (1.001**16000 / 1e6, "9"), (e(0.314), "1.37"), (e(31.4) / 1e13, "4"))), says="$$e^{-0.8} = 0.45$$ of the input is still there")
+    a("the curve", all(close(hk(k), (0.05 * abs(lam) ** k + 0.05 * lam**k).real) for k in (0, 20, 39, 74, 100)) and _all(zip(map(hk, (0, 20, 39, 74, 100)), ("0.1000", "0.0360", "0.0000", "0.0319", "0.0095"))) and _all(((0.05 * lam**k).real, s) for k, s in ((20, "-0.0011"), (39, "-0.0278"), (74, "0.0154"), (100, "-0.0016"))) and max(range(50, 100), key=hk) == 74, says="| sum, $$h_k$$ | 0.1000 | 0.0360 | 0.0000 | 0.0319 | 0.0095 |")
+    a("the slip", rounds_to((lam**39).real, "-0.557") and rounds_to(e(-0.015 * 39), "0.557") and close(abs(lam**39), e(-0.015 * 39)), says="But $$e^{-0.015 \\cdot 39} = 0.557$$.")
