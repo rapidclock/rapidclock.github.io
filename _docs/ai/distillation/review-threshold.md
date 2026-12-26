@@ -40,6 +40,8 @@ If every example is deferred, automatic error has no denominator. Refuse that ca
 
 ## Implement the decision
 
+Treat the threshold as inclusive. A confidence of exactly 0.90 at a threshold of 0.90 is accepted. The call to `max(1)` returns two things per scan, the winning probability and its column number. Use the first to decide whether to review and the second to check the digit. Add `import torch` first if trying this function in a scratch file.
+
 ```python
 def evaluate(logits: torch.Tensor, truth: torch.Tensor, threshold: float):
     confidence, predicted = logits.softmax(1).max(1)
@@ -93,6 +95,29 @@ A threshold belongs to the model, preprocessing, calibration and population on w
 Collect the count, confidence range and number correct for each digit and each scanner type. Track rejected cases as well as accepted ones. A system can hide a hard category by sending all of it to review. Ask for a separate group of future writers, keep whole documents together and estimate uncertainty at the document or writer level.
 
 For the device trial log a decision timestamp and whether the request went to review. Keep identities and sensitive images out of aggregate monitoring. Two deployments can send exactly 7% to review and have very different response times. To predict the difference you need the order in which those requests arrive.
+
+<details class="check" markdown="1">
+<summary>Audit the chosen threshold by digit</summary>
+
+Add this after the line that prints `"check"`, inside `if choices:`. Keep the approved threshold fixed. Check that accepted and deferred cases account for each group just once.
+
+```python
+        logits = student(x[check])
+        truth = y[check]
+        for digit in range(10):
+            group = truth == digit
+            if not group.any():
+                continue
+            accepted, wrong, reviews = evaluate(logits[group], truth[group], threshold)
+            assert accepted + reviews == int(group.sum())
+            confidence = logits[group].softmax(1).max(1).values
+            print(digit, accepted, wrong, reviews, confidence.min().item(),
+                  confidence.max().item(), int(group.sum()) - reviews - wrong)
+```
+
+The last field counts correct automatic decisions. On the reference batch digit 1 had 34 accepted, two wrong and six reviews. That is 32 correct automatic decisions in 40 cases. Its observed automatic error was 2/34, about 5.9%, despite the overall 1.43%. Digit 2 had 23 accepted and no errors or reviews. These counts suggest where to collect more evidence. They are small, and the original contract only set a pooled gate. The archive lacks scanner IDs. Collect those on a separate permitted trial before claiming scanner coverage.
+
+</details>
 
 ## In code
 

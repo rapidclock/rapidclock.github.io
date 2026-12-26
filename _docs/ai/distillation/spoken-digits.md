@@ -57,6 +57,13 @@ Run `python spoken.py`. The tone should land in group three. Halving its amplitu
 
 **Break it on purpose.** Delete the peak normalisation. The frequency check should still pass. The gain check now fails. Explain why the transform cannot remove a recording device's background noise by scaling alone. A nearly silent recording can amplify the noise along with the word.
 
+<details class="check" markdown="1">
+<summary>Why does the gain check fail?</summary>
+
+Without the division the quieter copy still repeats every eight samples, so it peaks in the same band. Its values are smaller, so the energy measurements differ. Restore the division. If you halve the volume of a word **and** a hiss together, dividing by the new peak boosts both again. Their relative levels stay the same. A location check alone cannot tell you whether the input scale is right.
+
+</details>
+
 ## Acquire the speech and define a split
 
 Use the [Free Spoken Digit Dataset from Jackson and contributors](https://github.com/Jakobovski/free-spoken-digit-dataset/tree/26eb9aaf76e81b692f806f9140c2d2777410d7a1) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Record attribution and the revision. Check sharing terms before redistributing audio or adaptations. Keep the files outside the site. With Git installed, run these commands once from your experiment folder.
@@ -97,6 +104,25 @@ In the reference run 16 of the 33 missed zeros became ones. The next most common
 Change the held speaker and rerun the training from scratch. Recompute normalisation too. Report a row per speaker. Six speakers still provide very little evidence about a new population. Avoid making demographic generalisations from their identities.
 
 The [next project](/ai/distillation/voice-and-ink/) fixes the held speaker and asks if a teacher seeing handwriting can improve the much smaller model that only hears speech.
+
+<details class="check" markdown="1">
+<summary>Repeat the study for all six voices</summary>
+
+In a copy of `spoken.py` change the first line of the reader to `def read_audio(folder, held_name="theo"):` and the condition in `group` to `if (s == held_name) == held`. Keep the default in place for callers in the next lesson. Replace the body of the final `if len(sys.argv) == 2:` with this loop.
+
+```python
+        for name in ["george", "jackson", "lucas", "nicolas", "theo", "yweweler"]:
+            a, y, b, truth = read_audio(sys.argv[1], name)
+            model = fit(a, y, 64, 1)
+            correct = model(b).argmax(1) == truth
+            print(name, len(y), len(truth), int(correct.sum()))
+```
+
+Rerun `python spoken.py fsdd/recordings`. In that order I got 202, 317, 197, 246, 302 and 321 correct. Every line should have 2,250 training and 450 validation examples. Calling the reader inside the loop recomputes each column's mean and scale with the current speaker excluded. Calling `fit` inside the loop gives each split a fresh model. Reusing the previous model would let it remember a person who used to be in training.
+
+The reference 302 is one of six results. A deployment claim based on that voice alone would hide the 197 result. Before drawing conclusions about the cause, inspect per-digit errors and recording conditions. Each change of speaker also changes the training population.
+
+</details>
 
 ## In code
 

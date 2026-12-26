@@ -90,6 +90,23 @@ Before proceeding, recover the chosen offset for each model by taking the smalle
 | Soft | 329 / 179 | 3 | 249 / 73 |
 | Shuffled | 615 / 479 | 8 | 392 / 162 |
 
+<details class="check" markdown="1">
+<summary>Catch an accumulating offset and read the selection loop</summary>
+
+Put these lines immediately after `z = student(x[val])` inside `study`. The saved copy gives you a clean starting point even with the deliberate bug.
+
+```python
+        saved = z.clone()
+        errors(z, y[val], 1.)
+        torch.testing.assert_close(z, saved)
+        second = errors(z, y[val], 3.)
+        assert second == errors(saved.clone(), y[val], 3.)
+```
+
+With the bug, the first check already fails. Ignoring it would test an offset of four when the log says three. Restore `clone()`. To unpack the one-line search, build a list of pairs `(number_wrong, offset)` for 0, 0.5, …, 10. Python compares the first numbers, then breaks ties with the second. For example `min([(250, 2.5), (249, 3.5), (249, 3.)])` selects (249, 3). These three pairs illustrate the rule. Read the measured winner for each model from the table above.
+
+</details>
+
 ## Open the test once
 
 Record the checkpoint recipe, selection rule, data digests and predictions before revealing the result. Run `python missing_three.py --fetch --final` to fetch the two smaller test files as well. The program finishes training and choosing offsets for **all three** students before opening the test files once. The complete procedure retrains deterministically in the reference CPU environment. Different kernels and PyTorch versions can move the counts. Compare validation results before interpreting the test.
@@ -114,6 +131,15 @@ Even the shuffled control recovers 610 threes after calibration. The probability
 State separately which qualitative finding held and which numerical result you missed. The soft student generalised beyond the classes in its transfer images. We did not reproduce the published 98.6% after adjustment. We changed several conditions together, so we cannot blame the difference on a smaller student alone.
 
 Design the next replication. Pick one change, such as adding translated teacher inputs, specify the randomisation and freeze the competing prediction. Compare the same held-out images in pairs. Use a new evaluation protocol if the published test outcomes influenced the choice. Include the scripts, failures and unresolved assumptions with your report.
+
+<details class="check" markdown="1">
+<summary>Example replication plan to compare with yours</summary>
+
+Predict that moving the teacher's training images one pixel left or right will reduce the student's missed threes **before** calibration. The competing prediction is that the effect comes entirely from calibration. Keep the original and translated arms on the same row IDs, initial weights, number of updates and transfer images. For each teacher minibatch select the direction with a separate generator seeded at 23. Clear the wrapped edge after moving pixels. Give both teachers unshifted images when generating targets.
+
+First test an artificial dot at the departing edge. No ink should reappear on the opposite side. Log how often each direction was selected. Freeze a fresh evaluation split before training. Count threes fixed and broken on the same images, then count damage to other digits. If only the adjusted results improve, the proposed pre-calibration benefit has failed this test. A different teacher training schedule would need its own comparison.
+
+</details>
 
 ## In code
 

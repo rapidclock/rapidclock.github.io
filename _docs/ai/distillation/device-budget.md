@@ -39,6 +39,13 @@ Removing the smallest quarter of the entries in each matrix leaves the same byte
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Does the proposed sparse encoding help?</summary>
+
+At width 12, pruning leaves 666 of 888 weights. Storing a byte of position and a byte of value for each costs 1,332 bytes before the scales and biases. At width eight the corresponding cost is 444 × 2 = 888 bytes, already larger than the entire 672-byte dense model. Even this optimistic count assumes that a byte can identify the position within a row and that row boundaries are free. Neither model gets smaller.
+
+</details>
+
 ## Let the old scanner teach the new one
 
 Train the 96-unit teacher on clean training images. For each seed select 400 examples, keeping their order fixed across candidates. Give the initial student either hard labels or the original mixture of labels and teacher probabilities.
@@ -126,6 +133,28 @@ Report the full grid, the smallest acceptable model if any, one example that reg
 <summary>Review the mixed-input trial</summary>
 
 Change the call to `adjust(net, torch.cat([x, shifted(x)]), guide.repeat(2, 1), seed)`. Repeating the whole table matches the two contiguous batches. Repeating each row twice would pair the wrong targets. For width 12 and setting 1101 our three clean / shifted counts were 564 / 402, 530 / 334 and 561 / 382. The second seed still misses the clean gate. Reporting just the first would reverse the decision.
+
+</details>
+
+<details class="check" markdown="1">
+<summary>Check the scanner fixture, matched control and release decision</summary>
+
+Put this in the main block after `torch.set_num_threads(1)`. A second row with the dot one cell earlier guards against a broken implementation that blanks every image.
+
+```python
+    edge = torch.zeros(2, 64)
+    edge[0, 7] = 1
+    edge[1, 6] = 1
+    expected = torch.zeros_like(edge)
+    expected[1, 7] = 1
+    torch.testing.assert_close(shifted(edge), expected)
+```
+
+For the control, use `adjust(net, shifted(x).repeat(2, 1), guide.repeat(2, 1), seed)`. Save each grid under a different name. Width 12, setting 1101 gave 485 / 383, 480 / 317 and 520 / 375. Switching one copy back to clean images raised the clean counts at the same update size. Still, **no single setting passed all three starts** in the mixed grid. For example seed 2 missed by 20 clean images at 1101.
+
+To find an individual regression, save `previous = predict(v).argmax(1)` when `flags == "1001"` inside `sweep`. At 1101 compute `lost = (previous == truth) & (predict(v).argmax(1) != truth)`. Print `v[lost][0].reshape(8, 8)` if any were lost. Keep the image's index in the original validation order so another person can inspect the same scan.
+
+Two separately stored width-12 profiles would need 1,968 bytes. Even two width-eight profiles need 1,344. Under one shared 1,000-byte allowance, keep the current deployment. If each scanner stores only its own profile, qualify each against its actual input and measure the full path from capture through decoding on the device. The warmed CPU numbers cannot establish that latency.
 
 </details>
 

@@ -156,6 +156,23 @@ Pass `pairs[pairs[:, 2] == 2]` to `project` in place of `pairs`, then try 3. On 
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Check both directions on the same validation rows</summary>
+
+Insert this in `run` after printing the projected counts. Keep `truth` and `valid` fixed. Each filtered group still has both channels.
+
+```python
+    for visibility in [2, 3]:
+        subset = pairs[pairs[:, 2] == visibility]
+        result = project(teacher, subset, valid)
+        print(seed, visibility, score(result, truth))
+        torch.testing.assert_close(teacher(valid)[:, -1], base)
+```
+
+For seed 2 the public estimate gave `[0, 16, 4]`. The private estimate gave `[8, 0, 0]`. Neither passes. For seed 1 both gave `[0, 16, 8]`. Do not assume that visibility must always alter the measured outcome. The split changed which examples supplied the direction. It did not change who was scored.
+
+</details>
+
 ### Can you save the same intervention as weights?
 
 A teammate wants to remove the hook from the request path. They propose editing the last block's `down` matrix. Read the return line of `Block.forward` in `model.py`. Name two differences between that proposal and Station 3 before opening the comparison.
@@ -218,6 +235,8 @@ if __name__ == "__main__":
 The expected output is `Same logits at every position`. This establishes local equivalence to numerical precision for the tested batch. Score the edited model with `score(edited(valid)[:, -1], truth)` after importing `score` and keeping the second result of `tickets(20, 24)` as `truth`. A correct implementation can still make bad decisions. Discard the copy when you finish.
 
 </details>
+
+The seed 2 copy in that comparison produced `[8, 0, 0]` here. It still held eight public tickets. A matching pair of implementations tells us the saved edit faithfully reproduces the chosen hook. The task score then tells us whether that hook was worth saving.
 
 ## Station 4: Make the release decision
 

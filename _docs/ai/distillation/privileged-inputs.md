@@ -55,6 +55,26 @@ def views(pixels: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
 
 Check the shapes for a batch of ten. The low-resolution view has shape (10, 16) and the notes (10, 3). The helper from `digits.py` expects 64 inputs. Append zero columns to both representations so we can reuse its training procedure. This keeps the layer dimensions constant across comparisons. This experiment saves input information, not model bytes. An actual compact implementation could remove the unused columns.
 
+<details class="check" markdown="1">
+<summary>Build two different images the student cannot distinguish</summary>
+
+After the `views` function, try this in a scratch copy. Indices start at zero. In each image every affected two-by-two block has one white pixel, but only the first image puts those pixels in the centre.
+
+```python
+images = torch.zeros(2, 8, 8)
+images[0, 3:5, 3:5] = 1
+for row in [2, 5]:
+    for col in [2, 5]:
+        images[1, row, col] = 1
+small, notes = views(images.flatten(1))
+torch.testing.assert_close(small[0], small[1])
+print(notes.tolist())
+```
+
+Expect `[[0.0, 0.0, 1.0], [0.0, 0.0, 0.0]]`. Both images balance left against right and top against bottom. Only the teacher can tell which image has a filled centre. Giving a student more copies of this pair cannot recover the missing distinction.
+
+</details>
+
 ## Separate the value of the teacher from the value of the notes
 
 Reuse the official training file and reserve the same 600 validation images as before. Keep the official test file closed. Train two width-96 teachers on the remaining 3,223 examples, one for each view. Construct four width-12 students on the same 400 selected images per seed.

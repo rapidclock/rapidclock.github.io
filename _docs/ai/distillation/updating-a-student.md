@@ -137,6 +137,23 @@ Freeze old, new and mixed cohorts with timestamps. Keep a confusion table with a
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Work through one proposed repair and its cost</summary>
+
+Restore `copy.deepcopy(old)` and 240 steps. Keep the seed, validation rows and optimiser fixed. Find the line that builds `keep`. For each old label `nonzero()` locates its examples, `flatten()` turns the positions into a list of indices and `[:10]` keeps the first ten. Change just that slice to `[:20]` and then `[:40]`. Rerun `python update_digits.py digits.zip` after each change.
+
+| Examples per old digit | Stored images | Old correct | New correct | Old correct with restricted choices |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 50 | 257 | 295 | 287 |
+| 20 | 100 | 268 | 291 | 288 |
+| 40 | 200 | 277 | 288 | 288 |
+
+Moving from 50 to 200 images recovers 20 net old answers and costs seven new ones. The last candidate still falls three short on old digits. Holding 200 scaled rows as 64 four-byte numbers each would cost 51,200 bytes before labels and metadata. That is training storage. The deployed model is unchanged in size. Retain the data only if authorised.
+
+For a training trace, repeat the same **fresh** fit at 60, 120, 180 and 240 steps. Put the step count on the horizontal axis and draw separate old and new series using the first two counts. Draw a line at 280. A point above it on one curve alone cannot justify release.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

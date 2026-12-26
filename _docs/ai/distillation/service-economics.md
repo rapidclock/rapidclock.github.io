@@ -116,6 +116,18 @@ Carry this record into the [final release workshop](/ai/distillation/release-wor
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Compare a six-line handover</summary>
+
+1. **Quality.** The held batch had four automatic errors in 279 accepted scans and 21 reviews in 300. Both observed limits passed.
+2. **Groups.** Digit 1 had two errors in 34 accepted scans. Seek fresh examples from more writers before generalising.
+3. **Burst.** With 21 adjacent reviews the 95th percentile reached 433 ms and the worst wait reached 1,483 ms. The 150 ms objective fails.
+4. **Cost.** At 110 saved monthly we recover only 440 before the next assumed 600 refresh. Reprice any added worker.
+5. **Trigger.** Keep the candidate in shadow. The service owner stops promotion on a quality or latency breach and checks that the old queue can absorb the traffic.
+6. **Fallback.** Keep the existing service version and settings. Replay the three-arrival fixture and the full burst against the restored path before ending the incident.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

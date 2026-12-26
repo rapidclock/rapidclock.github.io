@@ -86,6 +86,23 @@ In the three reference runs 7.5%, 12% and 9.5% of these shuffled labels still ma
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Fit the extra-input control without changing the original student sample</summary>
+
+Insert this inside `study` after `joint = fit(both, y, 64, seed)`. A separate generator leaves the later draw of 200 training recordings unchanged. The evaluation noise comes from a new draw.
+
+```python
+    noise = torch.Generator().manual_seed(91)
+    a_plus = torch.cat([a, torch.randn(len(a), 64, generator=noise)], 1)
+    b_plus = torch.cat([b, torch.randn(len(b), 64, generator=noise)], 1)
+    extra = fit(a_plus, y, 64, seed)
+    print("noise", int((extra(b_plus).argmax(1) == truth).sum()))
+```
+
+The extra-input teacher got 328, 318 and 309 of 450 in the three runs. The matched teacher beats those counts in every run. Noise can itself make learning harder and these random columns have a different scale from ink. This control weakens the explanation that adding any 64 inputs would suffice. It cannot establish that a real-world slip will help the audio student.
+
+</details>
+
 ## Measure the teacher first
 
 Run `python fusion.py fsdd/recordings digits.zip`. Keep the earlier speaker split. These are counts out of 450 for the two teachers and a diagnostic that shuffles only the evaluation images after training.
@@ -122,6 +139,20 @@ Decline the proposed image budget on these results. The joint teacher can use a 
 Replace the proposed slip with a transcript. A transcript saying “seven” effectively gives away the answer. If all it contains is the target digit, compare against supervised labels before paying for a language model. Now consider a transcription of the **surrounding** conversation with the number redacted. Specify which words could resolve an ambiguity and when that context would be available. Include a text-only teacher and a control with transcripts shuffled within a speaker.
 
 Hand another engineer a diagram showing the information available at training, validation and serving. Mark every arrow that must be absent from the deployed model. In the [next study](/ai/distillation/updating-a-student/) the information disappears for a different reason. Old examples may no longer be available when the model changes.
+
+<details class="check" markdown="1">
+<summary>Example handover for a speech service</summary>
+
+```text
+Training      permitted speech + earlier redacted context → teacher → targets
+              same speech + targets + checked digit → student update
+Validation    unseen speech → frozen student → compare with checked digit
+Serving       live speech → frozen student → digit or local review
+```
+
+“Please repeat the double digit from the last box” might distinguish a repeated answer from an unrelated sound. A correction written after the operator sees the right answer arrives too late. Reject it at ingestion. Compare the context-only teacher, speech teacher and combined teacher on the same rows, then repeat with context shuffled within each speaker. If the context-only model is nearly perfect, first check for leaked answers. Verify that removing the transcript reader and teacher from the serving bundle leaves every student prediction unchanged.
+
+</details>
 
 ## In code
 
