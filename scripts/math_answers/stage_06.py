@@ -1919,3 +1919,191 @@ def _(a):
     listed = "1, 19, 22, 24 | 9, 12, 22, 24 | 2, 21 | 5, 15 | 9, 15 | 6, 14, 17 | 2, 16 | 2, 8, 11, 23 | 4, 5, 6, 15, 21 | 3, 10, 20, 21 | 4, 13 | 7, 12, 17 | 11, 18 | 5, 9, 12, 19"
     seen = {int(n) for part in listed.split("|") for n in part.split(",")}
     a("table", seen == set(range(1, 25)), says="| 5, 9, 12, 19 | [Small Angles](/math/trigonometry/small-angles/) |")
+
+
+# ----- paper lab: Bessel 1838 and Vaswani 2017 -----
+
+# Bessel's 85 nights of star a, in thousandths: distance less 461", time t, coefficient f.
+_BESSEL_A = """
+1050 -369  635   619 -367  624   693 -364  611   726 -342  513   940 -337  487
+ 912 -323  414   841 -312  363   597 -309  349   633 -304  321   779 -296  270
+ 502 -279  184   814 -271  138   591 -268  123   614 -249   12   760 -246   -3
+ 708 -208 -222   512 -175 -398   395 -107 -699   321  -83 -779   233   -3 -897
+ 306   -1 -897   168   23 -886   226   28 -881   175   44 -855   485   47 -852
+ 112   56 -837   491   88 -751   620   99 -715    48  113 -665   675  337  514
+ 880  340  529   811  345  553   686  361  623   915  372  661  1015  375  680
+ 813  380  701   902  386  721   840  389  730   978  392  740   879  416  817
+1100  419  825   867  446  885   951  449  889   658  474  919   886  485  926
+ 940  488  928  1111  490  928  1132  493  928  1168  496  929   790  499  928
+ 778  518  921   927  524  917   631  534  910   851  543  892   973  575  825
+ 817  592  778   803  611  713   579  636  615   833  638  604   707  649  556
+ 770  652  543   812  660  500   822  674  432   691  679  405   911  685  377
+ 774  687  363   832  698  304   599  701  289   579  704  273   620  707  259
+ 748  709  244   552  712  229   443  715  214   519  720  183   695  723  168
+ 744  726  153   638  728  138   505  731  122   778  734  106   631  737   90
+ 540  739   75   515  742   59   675  745   43   684  748   27   436  750   16
+"""
+
+
+# The dates of the 85 nights, as days after 31 December 1837.
+_BESSEL_DAYS = """
+-135 -134 -133 -125 -123 -118 -114 -113 -111 -108 -102  -99  -98  -91  -90  -76  -64
+ -39  -30   -1    0    8   10   14   17   20   32   36   41  123  124  126  132  136
+ 137  139  141  142  143  152  153  163  164  173  177  178  179  180  181  182  189
+ 191  195  198  210  216  223  232  233  237  238  241  246  248  250  251  255  256
+ 257  258  259  260  261  263  264  265  266  267  268  269  270  271  272  273  274
+"""
+
+
+def _bessel_rows():
+    v = [int(w) / 1000 for w in _BESSEL_A.split()]
+    return [tuple(v[i:i + 3]) for i in range(0, len(v), 3)]
+
+
+def _solve(matrix, right):
+    size = len(right)
+    table = [[*matrix[i], right[i]] for i in range(size)]
+    for i in range(size):
+        pivot = table[i][i]
+        table[i] = [x / pivot for x in table[i]]
+        for j in range(size):
+            if j != i:
+                factor = table[j][i]
+                table[j] = [x - factor * y for x, y in zip(table[j], table[i], strict=True)]
+    return [row[size] for row in table]
+
+
+def _bessel_fit(data, parallax=True):
+    """Least squares for D = D0 + c t + p f: the numbers, the sum of squares, the mean errors."""
+    terms = [(1.0, t, f) if parallax else (1.0, t) for _, t, f in data]
+    size = len(terms[0])
+    matrix = [[sum(row[i] * row[j] for row in terms) for j in range(size)] for i in range(size)]
+    right = [sum(row[i] * night[0] for row, night in zip(terms, data, strict=True)) for i in range(size)]
+    found = _solve(matrix, right)
+    squares = sum((night[0] - sum(x * y for x, y in zip(found, row, strict=True))) ** 2 for row, night in zip(terms, data, strict=True))
+    sigma = math.sqrt(squares / (len(data) - size))
+    errors = [sigma * math.sqrt(_solve(matrix, [1.0 if i == j else 0.0 for i in range(size)])[j]) for j in range(size)]
+    return found, squares, errors
+
+
+def _bessel_wave(t):
+    """The one-wave model of the coefficient, t in years from the start of 1838."""
+    days = -59170 + 365.25 * t
+    g = math.radians((357.528 + 0.9856003 * days) % 360)
+    lon = 280.460 + 0.9856474 * days + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g)
+    r = 1.00014 - 0.01671 * math.cos(g) - 0.00014 * math.cos(2 * g)
+    return 0.9126 * r * math.sin(math.radians(lon - 334.3 - 34.78))
+
+
+@page(S + "paper-lab/")
+def _(a):
+    def sin(x):
+        return math.sin(math.radians(x))
+
+    def cos(x):
+        return math.cos(math.radians(x))
+
+    year = 365.25 * 86400
+    arcsec = math.pi / (180 * 3600)
+    rows = _bessel_rows()
+
+    # 1 a third of an arc second
+    a(1, rounds_to(arcsec * 1e6, "4.84814") and rounds_to(1 / 4.84814e-6, "206265") and rounds_to(206265 / 0.3136, "657733") and sig(657733, 4) == 657700 and rounds_to(0.3136 * 4.84814, "1.5204") and 7e-13 < (1.5204e-6) ** 2 / 3 < 8.5e-13 and rounds_to(0.020 / 1.5204e-6, "13154") and rounds_to(1 / 1.5204e-6, "657722") and close(math.tan(0.3136 * arcsec) * 657733, 1, rel=1e-5), says="**Answer:** (a) 4.84814 · 10⁻⁶ rad. (b) 206,265 AU. (c) 657,733 AU, which is his 657700 after rounding. (d) A share of about 8 · 10⁻¹³. (e) About 13 km.")
+
+    # 2 the light time
+    a(2, close(year, 31557600) and rounds_to(657700 * 499 / 1e8, "3.2819") and rounds_to(3.2819e8 / 3.15576e7, "10.40") and rounds_to(10.3 * 31557600 / 657700, "494") and rounds_to(10.40 / 10.3, "1.010") and rounds_to(499 / 494, "1.010") and rounds_to(10.25 * year / 657700, "492") and rounds_to(10.35 * year / 657700, "497") and 494 == 8 * 60 + 14 and 499 == 8 * 60 + 19 and close(8 * 60 + 13.2, 493.2) and rounds_to(657700 * 493.2 / 31557600, "10.28") and 10.25 * year / 657700 < 8 * 60 + 13.2 < 10.35 * year / 657700, says="**Answer:** (a) 10.40 years. (b) About 494 s for 1 AU, some 5 s less than the value of today. Delambre's 493.2 s, the value of the time, gives 10.28 years.")
+
+    # 3 the star's own motion from two rates
+    e_, n_ = 4.088, 3.110
+    a(3, close(201.49 - 109.37, 92.12) and _all(((sin(201.49), "-0.3663"), (cos(201.49), "-0.9305"), (sin(109.37), "0.9434"), (cos(109.37), "-0.3317"), (0.9434 * 0.9305, "0.8778"), (0.3663 * 0.3317, "0.1215"), (2.825 * 0.9305, "2.6287"), (4.3915 * 0.3317, "1.4567"), (4.0854 / 0.9993, "4.088"), (0.9434 * 4.088 - 2.825, "1.0316"), (1.0316 / 0.3317, "3.110"), (e_**2, "16.712"), (n_**2, "9.672"), (math.sqrt(26.384), "5.137"), (4.3915**2, "19.285"), (2.825**2, "7.981"), (math.sqrt(19.285 + 7.981), "5.222"), (-0.3663 * e_, "-1.4974"), (-0.9305 * n_, "-2.8939"), (-1.4974 - 2.8939, "-4.391"))) and close(0.8778 + 0.1215, 0.9993) and close(2.6287 + 1.4567, 4.0854) and close(16.712 + 9.672, 26.384) and abs(0.9434 * e_ - 0.3317 * n_ - 2.825) < 2e-3 and 0.002 < (5.137 - 5.123) / 5.137 < 0.004 and 0.016 < 5.222 / 5.137 - 1 < 0.018, says="**Answer:** (a) 92.12°. (b) (−0.3663, −0.9305) and (0.9434, −0.3317). (c) E = 4.088 and N = 3.110. (d) 5.137″ a year, against his 5.123″. (e) 5.222″, close because the directions are nearly perpendicular.")
+
+    # 4 the table: t, a doubtful date, the raw distances
+    d1, d85, d10, d14, d16, d17 = (datetime.date(*x) for x in ((1837, 8, 18), (1838, 10, 1), (1838, 1, 10), (1838, 1, 14), (1838, 1, 16), (1838, 1, 17)))
+    steps = {(22, 23): "1.8", (23, 24): "5.8", (24, 25): "1.1", (25, 26): "3.3", (23, 25): "6.9"}
+    a(4, (d85 - d1).days == 409 and rounds_to(409 / 365.25, "1.120") and close(rows[84][1] - rows[0][1], 1.119) and rounds_to(1 / 365.25, "0.00274") and all(rounds_to((rows[q - 1][1] - rows[p - 1][1]) / 0.00274, s) for (p, q), s in steps.items()) and (d16 - d10).days == 6 and (d17 - d16).days == 1 and (d14 - d10).days == 4 and rounds_to(0.029 / 7, "0.00414") and rounds_to(-0.881 + 4 * 0.00414, "-0.864") and rounds_to(-0.881 + 6 * 0.00414, "-0.856") and rounds_to(0.369 * 0.009, "0.0033") and rounds_to(0.0543 * 0.0055, "0.0003") and rounds_to(4.3915 * -0.369, "-1.620") and close(462.050 - 1.620, 460.430) and rounds_to(4.3915 * 0.750, "3.294") and close(461.436 + 3.294, 464.730) and close(464.730 - 460.430, 4.300) and rounds_to(4.3915 * 1.119, "4.914") and close(4.914 - 4.300, 0.614) and close(462.050 - 461.436, 0.614) and rows[23] == (0.175, 0.044, -0.855) and 35 < 0.13 / 0.0033 < 45, says="**Answer:** (a) 409 days are 1.120 years, and t grows by 1.119. (b) Row 24: its t goes with 16 January. (c) −0.855 also goes with 16 January. (d) At most 0.003″, against 0.13″ for one night. (e) 460.430″ and 464.730″, which are 4.300″ apart.")
+
+    # 5 the yearly ellipse
+    a(5, rounds_to(sin(51.86), "0.7865") and rounds_to(0.7865 * 0.3136, "0.2466") and close(2 * 0.3136, 0.6272) and close(2 * 0.2466, 0.4932) and close(360 - 334.3, 25.7) and all(close((0.3136 * sin(u) / 0.3136) ** 2 + (-0.7865 * 0.3136 * cos(u) / (0.7865 * 0.3136)) ** 2, 1) for u in range(0, 360, 15)), says="**Answer:** (a) (0, −0.2466), (0.3136, 0), (0, 0.2466), (−0.3136, 0), in arc seconds. (b) 0.627″ by 0.493″. (c) A circle of radius p, and a line of length 2p. (d) About 22 or 23 February.")
+
+    # 6 the coefficient as one wave
+    amp, phi = math.hypot(0.7496, 0.5206), math.degrees(math.atan2(0.5206, 0.7496))
+    a(6, close(201.49 + 27.066, 228.556) and _all(((sin(228.556), "-0.7496"), (cos(228.556), "-0.6619"), (0.7865 * 0.6619, "0.5206"), (0.7496**2, "0.5619"), (0.5206**2, "0.2710"), (math.sqrt(0.8329), "0.9126"), (amp, "0.9126"), (0.5206 / 0.7496, "0.6945"), (phi, "34.78"), (9.08 / 0.95, "9.6"), (0.7496 * sin(124.78), "0.6157"), (-0.5206 * cos(124.78), "0.2970"), (0.6157 + 0.2970, "0.9127"))) and close(0.5619 + 0.2710, 0.8329) and close(124.78 + 334.3 - 360, 99.08) and all(abs(0.7496 * sin(u) - 0.5206 * cos(u) - 0.9126 * sin(u - 34.78)) < 2e-4 for u in range(0, 360, 5)) and sin(51.86) < amp < 1 and max(row[2] for row in rows) == 0.929 and [row[2] for row in rows[47:50]] == [0.928, 0.929, 0.928], says="**Answer:** (a) $$f = R\\,(0.7496 \\sin u - 0.5206 \\cos u)$$. (b) $$f = 0.9126\\,R \\sin(u - 34.78°)$$. (c) At L = 99.08°, on 30 June or 1 July, where his table has its largest entry. (d) The direction to star a, and C must lie between 0.7865 and 1.")
+
+    # 7 seven entries rebuilt from the Sun's place
+    seven = [(1, 145.6, 1.0116, "171.3", "136.52", "0.6881", "0.635"), (14, 188.5, 1.0002, "214.2", "179.42", "0.0101", "0.009"), (21, 280.1, 0.9833, "305.8", "271.02", "-0.9998", "-0.897"), (29, 321.7, 0.9874, "347.4", "312.62", "-0.7359", "-0.663"), (30, 42.9, 1.0089, "68.6", "33.82", "0.5566", "0.512"), (49, 98.5, 1.0167, "124.2", "89.42", "0.9999", "0.928"), (62, 156.0, 1.0092, "181.7", "146.92", "0.5458", "0.503")]
+    built = all(rounds_to((lon - 334.3) % 360, u) and rounds_to(float(u) - 34.78, w) and rounds_to(sin(float(w)), s) and rounds_to(0.9126 * r * float(s), f) and abs(float(f) - rows[no - 1][2]) <= 0.003 + 1e-9 for no, lon, r, u, w, s, f in seven)
+    days = [int(w) for w in _BESSEL_DAYS.split()]
+    gaps = [abs(_bessel_wave((day + 0.375) / 365.25) - row[2]) for day, row in zip(days, rows, strict=True)]
+    a(7, built and len(days) == 85 and days[0] == -135 and days[23] == 14 and days[84] == 274 and max(g for i, g in enumerate(gaps) if i != 23) < 0.008 and 0.010 < gaps[23] < 0.012 and rounds_to(abs(_bessel_wave(16.375 / 365.25) + 0.855), "0.002") and rounds_to(0.25 * 0.9856 * 0.9126 * math.pi / 180, "0.004"), says="**Answer:** 0.635, 0.009, −0.897, −0.663, 0.512, 0.928 and 0.503. His column has 0.635, 0.012, −0.897, −0.665, 0.514, 0.929 and 0.500.")
+
+    # 8 the top and the bottom of the column
+    a(8, rounds_to(0.9126 * 1.0167, "0.928") and rounds_to(0.9126 * 0.9833, "0.897") and rounds_to(0.929 / 0.897, "1.036") and rounds_to(1.0167 / 0.9833, "1.034") and rounds_to((0.929 + 0.897) / 2, "0.913") and min(row[2] for row in rows) == -0.897 and [row[2] for row in rows[19:21]] == [-0.897, -0.897], says="**Answer:** (a) The Earth's distance from the Sun, which is a factor of the wave. (b) 0.928 and 0.897 by the wave, against his 0.929 and 0.897.")
+
+    # 9 sixteen nights with a pencil
+    win, summ = rows[18:26], rows[43:51]
+    a(9, [r[0] for r in win] == [0.321, 0.233, 0.306, 0.168, 0.226, 0.175, 0.485, 0.112] and [r[0] for r in summ] == [0.658, 0.886, 0.940, 1.111, 1.132, 1.168, 0.790, 0.778] and close(sum(r[0] for r in win), 2.026) and close(sum(r[2] for r in win), -6.884) and close(sum(r[0] for r in summ), 7.463) and close(sum(r[2] for r in summ), 7.407) and _all(((2.026 / 8, "0.2533"), (-6.884 / 8, "-0.8605"), (7.463 / 8, "0.9329"), (7.407 / 8, "0.9259"), (sum(r[1] for r in win) / 8, "0.014"), (sum(r[1] for r in summ) / 8, "0.493"), (0.6796 / 1.7864, "0.380"), (0.0543 * 0.479, "0.0260"), (0.7056 / 1.7864, "0.395"), (0.1327 / math.sqrt(8), "0.0469"), (math.hypot(0.0469, 0.0469), "0.0663"), (0.0663 / 1.7864, "0.037"), (0.395 * 1.7864, "0.7056"))) and close(0.9329 - 0.2533, 0.6796) and close(0.9259 + 0.8605, 1.7864) and close(0.493 - 0.014, 0.479) and close(0.6796 + 0.0260, 0.7056) and max(r[0] for r in win) < min(r[0] for r in summ) and abs(0.380 - 0.3690) < 0.0283 and abs(0.395 - 0.3690) < 0.0283, says="**Answer:** (a) All eight summer distances are larger than all eight winter distances. (b) Winter: 461.2533 and −0.8605. Summer: 461.9329 and 0.9259. (c) p = 0.380. (d) p = 0.395. (e) Yes: both are within one mean error of 0.3690.")
+
+    # 10 the mean errors
+    a(10, _all(((math.sqrt(1.4448 / 85), "0.1304"), (math.sqrt(1.4448 / 84), "0.1311"), (math.sqrt(1.4448 / 83), "0.1319"), (math.sqrt(1.4448 / 82), "0.1327"), (1.4448 / 82, "0.017620"), (2.4469 / 95, "0.025757"), (math.sqrt(2.4469 / 95), "0.1605"), (4.4487 / 1.4448, "3.08"), ((4.4487 - 1.4448) / 4.4487, "0.675"), (0.0202 / 0.3136, "0.0644"), (1 / 15, "0.0667"), (0.3136 / 0.0202, "15.5"))) and 85 - 3 == 82 and 98 - 3 == 95, says="**Answer:** (a) 82 for star a and 95 for star b, the number of nights less 3. (b) Three numbers were fitted, and each uses up one observation. (c) By 3.08. The wave explains 67.5% of the sum. (d) 0.0644, a little less than 1/15.")
+
+    # 11 star a against star b
+    w1, w2 = 1 / 0.0283**2, 1 / 0.0278**2
+    a(11, close(0.3690 - 0.2605, 0.1085) and _all(((0.0283**2, "0.000801"), (0.0278**2, "0.000773"), (math.sqrt(0.001574), "0.0397"), (0.1085 / 0.0397, "2.7"), (w1, "1248.6"), (w2, "1293.9"), (1248.6 * 0.3690, "460.73"), (1293.9 * 0.2605, "337.06"), ((460.73 + 337.06) / 2542.5, "0.3138"), (1 / math.sqrt(2542.5), "0.0198"))) and close(0.000801 + 0.000773, 0.001574) and close(1248.6 + 1293.9, 2542.5) and close((0.3690 + 0.2605) / 2, 0.31475) and abs(0.3138 - 0.3136) < 0.00021 and abs(0.0198 - 0.0202) < 0.00041 and 100 < 1 / math.erfc(2.7 / math.sqrt(2)) < 200, says="**Answer:** (a) 0.1085 ± 0.0397, which is 2.7 mean errors. (b) A parallax of star b, or chance. He does not decide, and assumes equal values. (c) 0.3138 ± 0.0198, against his 0.3136 ± 0.0202.")
+
+    # 12 the speed of the star
+    a(12, _all(((5.123 / 0.3136, "16.34"), (16.34 * 149.6e6 / year, "77.5"), (2 * math.pi * 149.6e6 / year, "29.8"), (77.5 / 29.8, "2.6"), (77.5 / 299792 * 1e4, "2.585"), (2.585e-4 * 206265, "53.3"), (year / 493.2, "63985"), (16.34 / 63985 * 206265, "52.7"), (29.8 / 299792 * 206265, "20.5"), (2.6 * 20.5, "53.3"))), says="**Answer:** (a) 16.34 AU a year, a lower limit because only the motion across the line of sight shows. (b) 77.5 km/s, which is 2.6 times the Earth's 29.8 km/s. (c) 53.3″, or 52.7″ with the light time of his day.")
+
+    # 13 the mass of the pair
+    a(13, close(360 / (2 / 3), 540) and _all(((15 / 0.3136, "47.83"), (47.83**3, "109421"), (109421 / 291600, "0.375"), (109421 / 490000, "0.223"), (20 / 0.3136, "63.78"), (63.78**3, "259450"), (259450 / 291600, "0.890"), (658503 / 490000, "1.34"), (5.20**3, "140.6"), (11.86**2, "140.7"), (140.6 / 140.7, "1.00"))) and 540**2 == 291600 and 700**2 == 490000 and 87**3 == 658503 and 109421 / 291600 < 0.5, says="**Answer:** (a) 360° divided by ⅔° a year. (b) 47.83 AU. (c) 0.375 Sun masses. (d) No. A larger T lowers the mass (0.223) and a larger axis raises it (0.890), so two lower limits bound nothing.")
+
+    # 14 Bessel against Gaia
+    a(14, _all(((206265 / 0.28615, "720828"), (720828 / 63241, "11.40"), (657700 / 63241, "10.40"), (0.3136 / 0.28615, "1.096"), ((0.3136 - 0.28615) / 0.0202, "1.36"), ((0.3690 - 0.28615) / 0.0283, "2.93"), ((0.2605 - 0.28615) / 0.0278, "-0.92"), (0.3483 / 0.28615, "1.217"), (0.06215 / 0.0533, "1.17"), (11.40 / 10.40, "1.096"))) and close(0.3483 - 0.28615, 0.06215) and 0.085 < 1 - 1 / 1.096 < 0.09 and 250 < 1 / math.erfc(2.93 / math.sqrt(2)) < 350 and 0.30 < math.erfc(1 / math.sqrt(2)) < 0.34 and 300 < 0.0202 / 0.00006 < 400, says="**Answer:** (a) 720,828 AU or 11.40 light years. He put the star 9% too near. (b) 1.36, 2.93 and −0.92 mean errors. (c) No: 0.3483″ is 22% too large, because the error was not one of chance. (d) k = 1.17.")
+
+    # 15 the toy encoding
+    def pe(pos, size=8):
+        out = []
+        for i in range(size // 2):
+            angle = pos / 10000 ** (2 * i / size)
+            out += [math.sin(angle), math.cos(angle)]
+        return out
+
+    shown = {0: "0 1 0 1 0 1 0 1", 1: "0.8415 0.5403 0.0998 0.9950 0.0100 1.0000 0.0010 1.0000", 10: "-0.5440 -0.8391 0.8415 0.5403 0.0998 0.9950 0.0100 1.0000"}
+    a(15, close(10000 ** 0.25, 10) and all(rounds_to(v, s) for pos, row in shown.items() for v, s in zip(pe(pos), row.split(), strict=True)) and rounds_to(sin(1), "0.0175") and rounds_to(2 * math.pi, "6.28") and rounds_to(0.5440**2, "0.2959") and rounds_to(0.8391**2, "0.7041") and close(0.2959 + 0.7041, 1), says="**Answer:** (a) 1, 0.1, 0.01 and 0.001 rad a step. (b) See the table. (c) No unit means radians, and only then is the fastest hand back after 2π = 6.28 positions. (d) pos grows without limit, and the sines and cosines stay between −1 and 1.")
+
+    # 16 the wavelengths
+    a(16, _all(((math.log(10000), "9.2103"), (9.2103 / 256, "0.035978"), (math.exp(0.035978), "1.03663"), (10000 ** (1 / 256), "1.03663"), (10000 / 1.03663, "9646.6"), (10000 ** (510 / 512), "9646.6"), (2 * math.pi * 9646.6, "60611"), (2 * math.pi * 10000, "62832"), (2 * math.pi, "6.283"), (2 * math.pi * 10, "62.83"), (2 * math.pi * 100, "628.3"), (2 * math.pi * 1000, "6283"), (100 / 6.283, "15.9"), (100 / 9646.6, "0.01037"), (math.degrees(0.01037), "0.59"), (256 * 0.035978, "9.2104"), (math.exp(9.2104) / 1000, "10.00"))), says="**Answer:** (a) $$\\lambda_i = 2\\pi \\cdot 10000^{2i/d_{\\text{model}}}$$. (b) The ratio is 1.03663. (c) From 6.283 to 60,611 positions, where the sentence says 62,832. (d) From 6.283 to 6,283, where the sentence would say 62,832. (e) 15.9 turns, and 0.59°.")
+
+    # 17 a shift is a turn
+    s1, c1, s2, c2 = 0.84147, 0.54030, 0.90930, -0.41615
+    a(17, _all(((math.sin(1), "0.84147"), (math.cos(1), "0.54030"), (math.sin(2), "0.90930"), (math.cos(2), "-0.41615"), (s1 * c2, "-0.35018"), (c1 * s2, "0.49129"), (-0.35018 + 0.49129, "0.1411"), (c1 * c2, "-0.22485"), (s1 * s2, "0.76515"), (-0.22485 - 0.76515, "-0.9900"), (math.sin(3), "0.1411"), (math.cos(3), "-0.9900"), (math.sin(0.5), "0.4794"), (math.sin(math.pi - 0.5), "0.4794"), (math.cos(0.5), "0.8776"), (math.cos(math.pi - 0.5), "-0.8776"), (0.1411**2, "0.0199"), (0.9900**2, "0.9801"))) and all(close(math.sin(w * (p + k)), math.sin(w * p) * math.cos(w * k) + math.cos(w * p) * math.sin(w * k)) and close(math.cos(w * (p + k)), math.cos(w * p) * math.cos(w * k) - math.sin(w * p) * math.sin(w * k)) for w in (1, 0.1, 0.001) for p in (0, 1, 7) for k in (1, 2, 50)), says="**Answer:** (a) The new sine is s cos ωk + c sin ωk, and the new cosine is c cos ωk − s sin ωk. (b) 0.1411 and −0.9900, which are sin 3 and cos 3. (c) It turns each hand by the angle ω k. (d) No: the sine alone does not fix the hand, because two angles share it.")
+
+    # 18 the dot product of two positions
+    def dot(u, v):
+        return sum(x * y for x, y in zip(u, v, strict=True))
+
+    def share(k, size=512):
+        return dot(pe(7, size), pe(7 + k, size)) / (size // 2)
+
+    toy = {1: ("0.5403 0.9950 1.0000 1.0000", "3.535", "27.9"), 2: ("-0.4161 0.9801 0.9998 1.0000", "2.564", "50.1"), 3: ("-0.9900 0.9553 0.9996 1.0000", "1.965", "60.6")}
+    toy_ok = all(all(rounds_to(math.cos(k * 10**-i), s) for i, s in enumerate(cs.split())) and rounds_to(dot(pe(5), pe(5 + k)), total) and rounds_to(math.degrees(math.acos(dot(pe(5), pe(5 + k)) / 4)), angle) for k, (cs, total, angle) in toy.items())
+    big = {1: "0.9731", 2: "0.9052", 3: "0.8271", 5: "0.7406", 10: "0.6789", 20: "0.6155", 50: "0.5121", 100: "0.4373"}
+    falls = [share(k) for k in range(46)]
+    a(18, toy_ok and _all(((dot(pe(0), pe(4)), "2.267"), (dot(pe(0), pe(5)), "3.160"), (dot(pe(0), pe(6)), "3.784"), (dot(pe(0), pe(7)), "3.516"), (math.cos(6), "0.9602"), (math.degrees(math.acos(0.884)), "27.9"), (math.degrees(math.acos(0.641)), "50.1"), (math.degrees(math.acos(0.491)), "60.6"), (3.535 / 4, "0.884"), (2.564 / 4, "0.641"), (1.965 / 4, "0.491"))) and all(rounds_to(share(k), s) for k, s in big.items()) and close(dot(pe(9), pe(9)), 4) and close(dot(pe(9, 512), pe(9, 512)), 256) and all(falls[k] < falls[k - 1] for k in range(1, 44)) and falls[44] > falls[43] and close(share(3), dot(pe(300, 512), pe(303, 512)) / 256) and dot(pe(0), pe(6)) > dot(pe(0), pe(1)), says="**Answer:** (a) cos ωk for one clock, and the sum of cos ωᵢk over all clocks for the encodings. (b) The root of half the dimension: 2 and 16. (c) 3.535, 2.564 and 1.965, with the angles 27.9°, 50.1° and 60.6°. (d) The dot product rises again, to 3.784, because the fastest clock has nearly made a full turn.")
+
+    # 19 slow hands and chords
+    chords = [2 - 2 * math.cos(10**-i) for i in range(4)]
+    a(19, _all(((math.sqrt(0.06), "0.245"), (1 - 0.245**2 / 2, "0.970"), (0.245 * 9646.6, "2363"), (chords[0], "0.9194"), (chords[1], "0.009992"), (chords[2], "0.0001"), (chords[3], "0.000001"), (0.9194 + 0.009992 + 0.0001 + 0.000001, "0.9295"), (math.sqrt(0.9295), "0.964"), (math.sqrt(0.9194), "0.959"), (share(1), "0.97306"), (1 - 0.97306, "0.02694"), (512 * 0.02694, "13.79"), (math.sqrt(13.79), "3.71"), (math.degrees(math.acos(0.97306)), "13.3"), (math.sin(0.245), "0.24256"), (0.24256 / 0.245, "0.990"), (math.dist(pe(4), pe(5)), "0.964"), (math.dist(pe(4, 512), pe(5, 512)), "3.71"))) and all(close(2 - 2 * math.cos(w), (2 * math.sin(w / 2)) ** 2) for w in (1, 0.1, 0.01)) and abs(math.sin(0.245) / 0.245 - 1) < 0.0101, says="**Answer:** (a) Up to position 245, and the column holds 0.001 · pos. (b) Up to position 2,363. (c) 0.964, of which the fastest clock alone gives 0.959. (d) 3.71, against a length of 16.")
+
+    # 20 what the experiment shows
+    a(20, 25.8 - 25.7 < 0.11 and close(4.92, 4.92), says="**Answer:** (a) \"since … can be represented\" marks a fact, \"we hypothesized\" a guess, and \"may allow\" a hope. (b) Whether learned positions translate worse: they do not, 25.7 against 25.8 with equal perplexity. (c) None. (d) They are defined for every position and need no training.")
+
+    # the program and its two extra fits
+    (d0, c, p), squares, errors = _bessel_fit(rows)
+    (_, _), flat, _ = _bessel_fit(rows, parallax=False)
+    (_, c29, p29), sq29, err29 = _bessel_fit(rows[:29])
+    a("fit", len(rows) == 85 and _all(((461 + d0, "461.6091"), (c, "-0.0539"), (p, "0.3687"), (squares, "1.4435"), (math.sqrt(squares / 82), "0.1327"), (errors[2], "0.028"), (errors[1], "0.040"), (flat, "4.4432"), (p29, "0.283"), (c29, "-0.329"), (err29[2], "0.165"), (math.sqrt(sq29 / 26), "0.1544"))) and abs(errors[2] - 0.0283) < 2e-4 and abs(errors[1] - 0.0398) < 2e-4 and 5.5 < c29 / -0.054 < 6.5, says="The first 29 nights give a parallax of 0.283″ and a drift correction of −0.329″ a year, six times the −0.054 of the full table.")
+
+    # the count behind "commonly"
+    large = [r for r in rows if abs(r[2]) > 0.3]
+    same = sum(1 for r in large if (r[0] - (0.6094 - 0.0543 * r[1])) * r[2] > 0)
+    a("signs", len(large) == 60 and same == 57, says="on 57 of those 60 the error of his third column has the sign of the coefficient")

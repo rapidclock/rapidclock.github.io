@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/trigonometry/small-angles/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/paper-lab/
 ---
 
 In the lessons of this stage the title told you which tool to take. A lesson on the law of cosines asks for the law of cosines. At work, a question arrives as a roof, a pipe, a hum in a workshop or a line in a manual, and nothing says whether it holds a right triangle, a wave, a vector or an equation with many solutions. Seeing that is a skill of its own, and it is trained only by problems that do not announce their kind.
@@ -809,4 +809,4 @@ Several problems appear more than once, because they need two or three lessons a
 
 </details>
 
-With 19 or more right you are ready for the paper lab of this stage.
+With 19 or more right you are ready for the [paper lab](/math/trigonometry/paper-lab/) of this stage.

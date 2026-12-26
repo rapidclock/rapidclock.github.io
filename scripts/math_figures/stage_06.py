@@ -5752,3 +5752,251 @@ def _():
     f = Fig(660, 300, "The same two pulleys and belt. Radii are drawn from both centres to the ends of the upper straight part, and they are parallel. A dashed line through the centre of the small pulley runs parallel to the straight part and meets the radius of the large pulley at a right angle, 0.20 metres from the large centre. This dashed line, the piece of 0.20 metres and the line of centres of 0.80 metres make a right triangle. Its angle at the small centre is marked alpha.")
     _belt(f, True)
     return f
+
+
+# --- Paper lab 6: Bessel 1838 and Vaswani 2017 ---
+
+# Bessel's 85 nights of star a, in thousandths: distance less 461", time t, coefficient f.
+_BESSEL_A = """
+1050 -369  635   619 -367  624   693 -364  611   726 -342  513   940 -337  487
+ 912 -323  414   841 -312  363   597 -309  349   633 -304  321   779 -296  270
+ 502 -279  184   814 -271  138   591 -268  123   614 -249   12   760 -246   -3
+ 708 -208 -222   512 -175 -398   395 -107 -699   321  -83 -779   233   -3 -897
+ 306   -1 -897   168   23 -886   226   28 -881   175   44 -855   485   47 -852
+ 112   56 -837   491   88 -751   620   99 -715    48  113 -665   675  337  514
+ 880  340  529   811  345  553   686  361  623   915  372  661  1015  375  680
+ 813  380  701   902  386  721   840  389  730   978  392  740   879  416  817
+1100  419  825   867  446  885   951  449  889   658  474  919   886  485  926
+ 940  488  928  1111  490  928  1132  493  928  1168  496  929   790  499  928
+ 778  518  921   927  524  917   631  534  910   851  543  892   973  575  825
+ 817  592  778   803  611  713   579  636  615   833  638  604   707  649  556
+ 770  652  543   812  660  500   822  674  432   691  679  405   911  685  377
+ 774  687  363   832  698  304   599  701  289   579  704  273   620  707  259
+ 748  709  244   552  712  229   443  715  214   519  720  183   695  723  168
+ 744  726  153   638  728  138   505  731  122   778  734  106   631  737   90
+ 540  739   75   515  742   59   675  745   43   684  748   27   436  750   16
+"""
+
+
+def _bessel_rows():
+    """The 85 nights as (distance less 461, t, f)."""
+    v = [int(w) / 1000 for w in _BESSEL_A.split()]
+    return [tuple(v[i:i + 3]) for i in range(0, len(v), 3)]
+
+
+def _bessel_f(t):
+    """The one-wave model of the coefficient, t in years from the start of 1838."""
+    days = -59170 + 365.25 * t
+    g = math.radians((357.528 + 0.9856003 * days) % 360)
+    lon = 280.460 + 0.9856474 * days + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g)
+    r = 1.00014 - 0.01671 * math.cos(g) - 0.00014 * math.cos(2 * g)
+    return 0.9126 * r * math.sin(math.radians(lon - 334.3 - 34.78))
+
+
+def _months(f, ax, y):
+    """Month marks along the bottom of a plot whose x is years from the start of 1838."""
+    marks = [(-0.331, "Sept. 1837"), (-0.164, "Nov."), (0.003, "Jan. 1838"), (0.164, "March"), (0.331, "May"), (0.498, "July"), (0.668, "Sept.")]
+    for t, s in marks:
+        f.line(ax.X(t), y - 4, ax.X(t), y + 4, "ink", 1)
+        f.text(ax.X(t), y + 17, s, "muted", 11.5)
+
+
+@figure("lab6-triangle")
+def _():
+    f = Fig(660, 300, "A long thin triangle. On the left the Sun, with the Earth straight above it at a distance labelled 1 AU, and a second place of the Earth straight below it, half a year later. Far to the right a star. The line from the Sun to the star is labelled d and meets the line from the Sun to the Earth at a right angle. The small angle at the star between the lines to the Sun and to the Earth is labelled p. The two lines from the two places of the Earth cross at the star and run on to a dashed line of far stars, where they end at two different marks.")
+    sun, e1, e2, star = (110, 150), (110, 62), (110, 238), (520, 150)
+    orbit = [(sun[0] + 26 * math.cos(math.radians(a)), sun[1] + 88 * math.sin(math.radians(a))) for a in range(0, 361, 4)]
+    f.poly(orbit, "muted", None, 1.2, dash=True)
+    f.line(630, 30, 630, 270, "muted", 1.4, dash=True)
+    f.text(630, 20, "far stars", "muted", 12)
+    for e, colour in ((e1, "path"), (e2, "muted")):
+        k = (630 - e[0]) / (star[0] - e[0])
+        end = (630, e[1] + k * (star[1] - e[1]))
+        f.line(e[0], e[1], end[0], end[1], colour, 2 if colour == "path" else 1.3, dash=colour == "muted")
+        f.dot(end[0], end[1], colour, 3.5)
+    f.line(sun[0], sun[1], star[0], star[1], "ink", 1.6)
+    f.line(sun[0], sun[1], e1[0], e1[1], "ink", 2.2)
+    _corner(f, sun[0], sun[1], 1, 0, 0, -1, 11)
+    f.circle(sun[0], sun[1], 11, "warn", "solid-warn", 1)
+    f.dot(e1[0], e1[1], "path", 6)
+    f.hollow(e2[0], e2[1], "muted")
+    f.dot(star[0], star[1], "done", 5.5)
+    f.text(sun[0] - 20, sun[1] + 5, "Sun", "ink", 13, "end", bold=True)
+    f.text(e1[0] - 14, e1[1] + 2, "Earth", "path", 13, "end", bold=True)
+    f.text(e2[0] + 14, e2[1] + 18, "Earth, half a year later", "muted", 12, "start")
+    f.text(sun[0] - 10, (sun[1] + e1[1]) / 2 + 4, "1 AU", "ink", 13, "end", bold=True)
+    f.text(330, sun[1] + 20, "*d*", "ink", 14, bold=True)
+    f.text(star[0] + 4, star[1] + 24, "star", "done", 13, bold=True)
+    f.arc(star[0], star[1], 96, 180 - 12.1, 180, "ink", 1.4)
+    f.text(star[0] - 112, star[1] - 8, "*p*", "ink", 14, bold=True)
+    return f
+
+
+@figure("lab6-field")
+def _():
+    f = Fig(660, 380, "A map of a small patch of sky with north up and east to the left. A mark in the upper right part is 61 Cygni. A dashed line runs from it down and a little to the right to star a, 461.6 arc seconds away. A second dashed line runs to the left and a little down to star b, 706.3 arc seconds away. The two dashed lines meet at nearly a right angle. An arrow from 61 Cygni points up and to the left: its motion in a hundred years.")
+    s = 0.42
+    c = (405, 152)
+
+    def at(pa, rho):
+        return (c[0] - s * rho * math.sin(math.radians(pa)), c[1] - s * rho * math.cos(math.radians(pa)))
+
+    a, b = at(201.49, 461.6), at(109.37, 706.3)
+    tip = (c[0] - s * 408.8, c[1] - s * 311.0)
+    f.line(c[0], c[1], a[0], a[1], "muted", 1.4, dash=True)
+    f.line(c[0], c[1], b[0], b[1], "muted", 1.4, dash=True)
+    _vec(f, c, tip, "warn", 2.6)
+    f.dot(c[0], c[1], "path", 6)
+    f.dot(a[0], a[1], "ink", 4)
+    f.dot(b[0], b[1], "ink", 4)
+    f.text(c[0] + 12, c[1] - 8, "61 Cygni", "path", 13, "start", bold=True)
+    f.text(a[0] + 12, a[1] + 5, "star a", "ink", 13, "start", bold=True)
+    f.text(b[0] - 10, b[1] + 20, "star b", "ink", 13, "middle", bold=True)
+    f.text((c[0] + a[0]) / 2 + 12, (c[1] + a[1]) / 2 + 4, "461.6″", "muted", 12.5, "start")
+    f.text((c[0] + b[0]) / 2, (c[1] + b[1]) / 2 + 22, "706.3″", "muted", 12.5)
+    f.text(tip[0] + 14, tip[1] + 2, "motion in 100 years", "warn", 12.5, "start", bold=True)
+    # compass
+    ox, oy = 596, 300
+    f.line(ox, oy, ox, oy - 50, "ink", 1.5, arrow=True)
+    f.line(ox, oy, ox - 50, oy, "ink", 1.5, arrow=True)
+    f.text(ox, oy - 58, "north", "ink", 12)
+    f.text(ox - 54, oy + 4, "east", "ink", 12, "end")
+    # scale
+    f.line(40, 40, 40 + 100 * s, 40, "ink", 2)
+    f.line(40, 35, 40, 45, "ink", 1.5)
+    f.line(40 + 100 * s, 35, 40 + 100 * s, 45, "ink", 1.5)
+    f.text(40 + 50 * s, 28, "100″", "ink", 12)
+    return f
+
+
+@figure("lab6-ellipse")
+def _():
+    f = Fig(660, 360, "An ellipse, wider than high, around a centre mark. An axis labelled e points to the left and an axis labelled n points up. Four points on the ellipse carry dates: 22 February at the bottom, 25 May at the left end, 27 August at the top and 26 November at the right end, and small arrows show that the star runs through them in this order. A dashed line through the centre runs from the upper left to the lower right, where it is labelled to star a. A point on the upper left part of the ellipse is marked 30 June. A thin line drops from it at a right angle onto the dashed line, and the stretch from the centre to its foot is labelled 0.9126 p.")
+    cx, cy, sc = 330, 182, 480.0
+    p, sb = 0.3136, 0.7865
+
+    def pt(u):
+        e, north = p * math.sin(math.radians(u)), -p * sb * math.cos(math.radians(u))
+        return (cx - sc * e, cy - sc * north)
+
+    f.line(cx + 200, cy, cx - 215, cy, "muted", 1.2, arrow=True)
+    f.line(cx, cy + 150, cx, cy - 160, "muted", 1.2, arrow=True)
+    f.text(cx - 226, cy + 5, "*e*", "muted", 14)
+    f.text(cx, cy - 166, "*n*", "muted", 14)
+    gx, gy = 0.7496, 0.6619
+    f.line(cx - 190 * gx, cy - 190 * gy, cx + 196 * gx, cy + 196 * gy, "ink", 1.3, dash=True)
+    f.line(cx + 196 * gx, cy + 196 * gy, cx + 214 * gx, cy + 214 * gy, "ink", 1.3, arrow=True)
+    f.text(cx + 214 * gx + 8, cy + 214 * gy + 4, "to star a", "ink", 12.5, "start", bold=True)
+    f.poly([pt(u) for u in range(0, 361, 3)], "path", None, 2.6, closed=True)
+    for u in (35, 150, 215, 325):
+        q0, q1 = pt(u), pt(u + 5)
+        f.line(q0[0], q0[1], q1[0], q1[1], "path", 2.6, arrow=True)
+    labels = [(0, "22 Feb.", 0, 20, "middle"), (90, "25 May", -10, -10, "end"), (180, "27 Aug.", 0, -12, "middle"), (270, "26 Nov.", 10, -10, "start")]
+    for u, s, dx, dy, anchor in labels:
+        q = pt(u)
+        f.dot(q[0], q[1], "path", 4.5)
+        f.text(q[0] + dx, q[1] + dy, s, "path", 12.5, anchor, bold=True)
+    far = pt(124.78)
+    foot = (cx - 0.9126 * p * sc * gx, cy - 0.9126 * p * sc * gy)
+    f.line(far[0], far[1], foot[0], foot[1], "warn", 1.4)
+    _corner(f, foot[0], foot[1], gx, gy, -gy, gx, 9, "warn")
+    f.line(cx, cy, foot[0], foot[1], "warn", 3)
+    f.dot(far[0], far[1], "warn", 5)
+    f.text(far[0] - 12, far[1] - 4, "30 June", "warn", 12.5, "end", bold=True)
+    f.text((cx + foot[0]) / 2 + 12, (cy + foot[1]) / 2 - 12, "0.9126 *p*", "warn", 12.5, "start", bold=True)
+    f.dot(cx, cy, "ink", 3)
+    f.line(40, 330, 40 + 0.1 * sc, 330, "ink", 2)
+    f.line(40, 325, 40, 335, "ink", 1.5)
+    f.line(40 + 0.1 * sc, 325, 40 + 0.1 * sc, 335, "ink", 1.5)
+    f.text(40 + 0.05 * sc, 318, "0.1″", "ink", 12)
+    return f
+
+
+@figure("lab6-wave")
+def _():
+    f = Fig(660, 320, "A plot of the coefficient f against the date, from August 1837 to October 1838. Eighty-five dots lie on one smooth wave. The wave starts near 0.64 in August 1837, falls through zero at the start of October, reaches its lowest value of about minus 0.9 at the end of December, rises through zero in April, reaches its highest value of about 0.93 at the end of June and falls back to zero at the start of October 1838. There are no dots between the middle of February and the start of May.")
+    ax = Axes(f, (64, 24, 560, 250), (-0.42, 0.80), (-1.15, 1.15), grid=(0, 0.5), ticks=(0, 0.5), xname="", yname="*f*")
+    ax.plot(_bessel_f, "path", 2.2)
+    for _, t, coef in _bessel_rows():
+        f.dot(ax.X(t), ax.Y(coef), "warn", 2.8)
+    _months(f, ax, 278)
+    return f
+
+
+@figure("lab6-measures")
+def _():
+    f = Fig(660, 340, "A plot of 85 measured distances, each less 461 arc seconds, against the date from August 1837 to October 1838. The dots scatter by a tenth or two about a smooth curve. The curve falls from about 0.86 in August 1837 to about 0.28 at the end of December, rises to about 0.92 at the end of June 1838 and falls again. Eight dots around the turn of the year are drawn as rings and lie between 0.11 and 0.49. Eight dots around the end of June are drawn as rings and lie between 0.66 and 1.17.")
+    ax = Axes(f, (64, 24, 560, 270), (-0.42, 0.80), (0.0, 1.3), grid=(0, 0.2), ticks=(0, 0.2), xname="", yname="")
+    f.text(ax.X(0) + 10, 20, "*D* − 461″", "ink", 13, "start")
+    ax.plot(lambda t: 0.6094 - 0.0543 * t + 0.3690 * _bessel_f(t), "path", 2.2)
+    for i, (dist, t, _) in enumerate(_bessel_rows(), start=1):
+        if 19 <= i <= 26 or 44 <= i <= 51:
+            f.circle(ax.X(t), ax.Y(dist), 4.2, "warn", None, 2)
+        else:
+            f.dot(ax.X(t), ax.Y(dist), "ink", 2.6)
+    _months(f, ax, 294)
+    ax.label(-0.07, 0.07, "nights 19 to 26", "warn", 12.5, "end", bold=True)
+    ax.label(0.49, 1.25, "nights 44 to 51", "warn", 12.5, "middle", bold=True)
+    return f
+
+
+@figure("lab6-hands")
+def _():
+    f = Fig(660, 230, "Four clock faces in a row, labelled clock 0 to clock 3. Each has a thin hand pointing straight up and a thick hand. On clock 0 the thick hand points down and to the left, labelled 10 rad. On clock 1 it points up and to the right, 1 rad from the thin hand. On clock 2 it is only a little to the right of the thin hand, labelled 0.1 rad. On clock 3 it lies almost on the thin hand, labelled 0.01 rad.")
+    r = 60
+    for i, cx in enumerate((96, 252, 408, 564)):
+        cy = 112
+        angle = 10 * 10 ** -i
+        f.circle(cx, cy, r, "muted", None, 1.4)
+        for q in range(4):
+            a0 = _at(cx, cy, r - 5, 90 * q)
+            a1 = _at(cx, cy, r, 90 * q)
+            f.line(a0[0], a0[1], a1[0], a1[1], "muted", 1.2)
+        f.line(cx, cy, cx, cy - r + 6, "ink", 1.3)
+        tip = (cx + (r - 6) * math.sin(angle), cy - (r - 6) * math.cos(angle))
+        _vec(f, (cx, cy), tip, "path", 3)
+        f.dot(cx, cy, "ink", 3)
+        f.text(cx, 30, f"clock {i}", "ink", 13, bold=True)
+        f.text(cx, 200, ("10 rad", "1 rad", "0.1 rad", "0.01 rad")[i], "path", 13, bold=True)
+        f.text(cx, 218, ("−0.5440, −0.8391", "0.8415, 0.5403", "0.0998, 0.9950", "0.0100, 1.0000")[i], "muted", 11.5)
+    return f
+
+
+@figure("lab6-turn")
+def _():
+    f = Fig(660, 320, "A unit circle with a horizontal axis labelled sine and a vertical axis labelled cosine. A thin hand points straight up: position 0. A thick hand points up and to the right and ends at the point 0.841, 0.540: position 1. A second thick hand points almost straight down and ends at the point 0.141, minus 0.990: position 3. An arc inside the circle runs clockwise from the first thick hand to the second and is labelled 2 rad.")
+    cx, cy, r = 300, 160, 118
+    f.line(cx - 150, cy, cx + 160, cy, "muted", 1.2, arrow=True)
+    f.line(cx, cy + 145, cx, cy - 150, "muted", 1.2, arrow=True)
+    f.text(cx + 166, cy + 5, "sine", "muted", 12.5, "start")
+    f.text(cx, cy - 156, "cosine", "muted", 12.5)
+    f.circle(cx, cy, r, "ink", None, 1.5)
+    f.line(cx, cy, cx, cy - r, "ink", 1.3)
+    f.text(cx - 8, cy - r - 8, "position 0", "ink", 12.5, "end")
+    tips = {}
+    for pos, colour in ((1, "path"), (3, "done")):
+        tips[pos] = (cx + r * math.sin(pos), cy - r * math.cos(pos))
+        _vec(f, (cx, cy), tips[pos], colour, 3)
+        f.dot(tips[pos][0], tips[pos][1], colour, 4.5)
+    f.arc(cx, cy, 52, 90 - math.degrees(3), 90 - math.degrees(1), "warn", 2)
+    f.text(*_at(cx, cy, 74, 90 - math.degrees(2)), "2 rad", "warn", 13, "start", bold=True)
+    f.text(tips[1][0] + 12, tips[1][1] - 6, "position 1: (0.841, 0.540)", "path", 12.5, "start", bold=True)
+    f.text(tips[3][0] + 14, tips[3][1] + 16, "position 3: (0.141, −0.990)", "done", 12.5, "start", bold=True)
+    f.dot(cx, cy, "ink", 3)
+    return f
+
+
+@figure("lab6-dot")
+def _():
+    f = Fig(660, 320, "A plot of the dot product of two position encodings, divided by its largest value, against the offset from 0 to 40. Both graphs start at 1 for the offset 0. The graph for four clocks is a row of dots joined by a thin line. It falls to about 0.5 at the offset 3, climbs back to about 0.95 at the offset 6, and goes on swinging with a period of a little more than six offsets, with a lower peak each time. The graph for 256 clocks is a smooth curve that falls quickly to about 0.74 at the offset 5 and then slowly to about 0.53 at the offset 40, without a peak.")
+    ax = Axes(f, (64, 24, 540, 240), (0, 41), (0, 1.1), grid=(5, 0.25), ticks=(5, 0.25), xname="", yname="")
+    f.text(ax.X(20), 300, "offset between the two positions", "muted", 12.5)
+    toy = [(k, sum(math.cos(k * 10 ** -i) for i in range(4)) / 4) for k in range(41)]
+    big = [(k / 4, sum(math.cos(k / 4 / 10000 ** (i / 256)) for i in range(256)) / 256) for k in range(161)]
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in toy], "warn", None, 1.2)
+    for x, y in toy:
+        f.dot(ax.X(x), ax.Y(y), "warn", 2.8)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in big], "path", None, 2.8)
+    ax.label(30.5, 0.66, "256 clocks", "path", 13, "start", bold=True)
+    ax.label(8.2, 0.99, "4 clocks", "warn", 13, "start", bold=True)
+    return f

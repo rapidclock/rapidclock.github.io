@@ -37,4 +37,6 @@ The stage opens with [Angles and Radians](/math/trigonometry/angles-and-radians/
 
 Then comes [mixed practice](/math/trigonometry/mixed-practice/): 24 problems that do not say which lesson they come from. A roof truss, a hum of two fans, a belt round two pulleys and a spotlight that swings each hide a triangle, a wave, an arrow or an equation with several solutions, and the first task is to see which. Three of the problems ask you to find somebody else's mistake, and several have two answers or none.
 
+The stage ends with a [paper lab](/math/trigonometry/paper-lab/) on two papers that mark a place with an angle. In 1838 Friedrich Bessel found the first distance to a star in a yearly wave a third of an arc second high. You rebuild a column of his table from the date with one sine wave, pull his parallax out of sixteen nights with a pencil, and see where his caution was right. In 2017 Vaswani and his co-authors wrote the place of a word in a sentence as 256 turning clock hands. You prove the one sentence of their paper that is mathematics, a shift along the sentence is a turn, and you read what their experiment does and does not show.
+
 The stage needs [Stage 3](/math/functions/), above all graphs, transformations and inverse functions, and the units and estimates of [Stage 1](/math/algebra-refresher/units-estimates-and-checks/).

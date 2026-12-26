@@ -1026,6 +1026,8 @@
       url: /math/trigonometry/small-angles/
     - title: Mixed Practice
       url: /math/trigonometry/mixed-practice/
+    - title: "Paper Lab: Bessel and Vaswani"
+      url: /math/trigonometry/paper-lab/
 - title: Languages
   url: /languages/
   summary: 'Python, Rust and Go side by side: the building blocks, collections, files and networks, concurrency, each language''s own features and patterns, and the libraries worth knowing.'
