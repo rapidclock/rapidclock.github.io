@@ -135,9 +135,15 @@
   also: ["attack success rates"]
   home: /ai/safety/red-teaming/
   definition: "The share of attacks that reach their goal. It means little without the number of tries allowed for each."
+- term: "attention distillation"
+  home: /ai/distillation/matching-relations/
+  definition: "Training a student to imitate patterns of attention in a teacher, with an explicit alignment of the positions being compared."
 - term: "attribution graphs"
   home: /ai/frontier/interpretability-and-safety/
   definition: "Diagrams that trace which internal features of a model caused which others on the way to an output."
+- term: "attribution patching"
+  home: /ai/abliteration/attention-heads/
+  definition: "Estimating the effect of an activation swap from the proposed change and the local gradient of an outcome."
 - term: "augmentation"
   home: /ai/neural-networks/convolutional-networks/
   definition: "Making altered copies of training examples, such as shifted or cropped images, whose answer stays the same."
@@ -303,6 +309,9 @@
   also: ["canaries"]
   home: /ai/safety/privacy-and-memorisation/
   definition: "A made-up secret planted in the training data, so that you can test later if the model remembers it."
+- term: "canary release"
+  home: /ai/distillation/canary-release/
+  definition: "A rollout that serves a candidate to a limited group while monitoring whether to expand it or switch back."
 - term: "cascade"
   also: ["cascades"]
   home: /ai/safety/guardrails/
@@ -320,6 +329,9 @@
   also: ["causal masks"]
   home: /ai/transformers/attention/
   definition: "The rule that stops each position from attending to later positions, so a model cannot see the future while learning to predict it."
+- term: "causal mediation"
+  home: /ai/abliteration/four-way-mediation/
+  definition: "Studying how an input change reaches the outcome through an intermediate variable by comparing what happens when its value is held fixed or replaced."
 - term: "cell state"
   also: ["cell states"]
   home: /ai/neural-networks/lstm-and-gru/
@@ -431,6 +443,9 @@
   also: ["context windows"]
   home: /ai/neural-networks/embeddings/
   definition: "The stretch of neighbouring words or tokens a model looks at. For an LLM, the maximum amount of text it can take in at once."
+- term: "continual distillation"
+  home: /ai/distillation/updating-a-student/
+  definition: "Using predictions from an older model to help a new version retain earlier behaviour while learning new tasks."
 - term: "continuation value"
   home: /ai/monte-carlo/project-early-exercise-and-risk/
   definition: "The value of keeping an option alive: what it is expected to pay, discounted, if it is not exercised now."
@@ -448,6 +463,9 @@
   also: ["control variates"]
   home: /ai/monte-carlo/variance-reduction/
   definition: "A related quantity whose true mean is known, used to correct an estimate by the amount its own estimate is off."
+- term: "convex cone"
+  home: /ai/abliteration/testing-mixtures/
+  definition: "A set of vectors closed under addition and multiplication by nonnegative numbers. The first quadrant including its edges is one example."
 - term: "convolution"
   also: ["convolutions"]
   home: /ai/neural-networks/convolutional-networks/
@@ -616,6 +634,10 @@
   also: ["discriminators"]
   home: /ai/neural-networks/gans/
   definition: "In a GAN, the network that judges whether a sample is real or generated."
+- term: "DistributedDataParallel"
+  also: ["DDP"]
+  home: /ai/distillation/two-workers/
+  definition: "A PyTorch wrapper that keeps model replicas in separate processes and synchronises gradients during the backward pass."
 - term: "distribution shift"
   also: ["distribution shifts"]
   home: /ai/ml/learning-from-data/
@@ -700,6 +722,9 @@
   also: ["evaluation functions"]
   home: /ai/search/game-trees/
   definition: "A quick score for a game position, used when the search cannot reach the end of the game."
+- term: "evaluation harness"
+  home: /ai/abliteration/paired-audit/
+  definition: "A program that applies the same test cases, measurements and decision rules to different candidates."
 - term: "event queue"
   home: /ai/monte-carlo/simulating-processes/
   definition: "The list of scheduled future events in a discrete-event simulation, kept in time order."
@@ -1060,6 +1085,9 @@
   also: ["jailbreaks"]
   home: /ai/safety/what-can-go-wrong/
   definition: "A prompt by which a user gets a model to do what it was trained to refuse."
+- term: "Jensen–Shannon divergence"
+  home: /ai/distillation/sampling-the-student/
+  definition: "A symmetric measure of disagreement. With equal weights it averages the KL divergence from each distribution to their midpoint."
 - term: "joint distribution"
   also: ["joint distributions"]
   home: /ai/math/joint-distributions/
@@ -1240,6 +1268,9 @@
   also: ["MAE"]
   home: /ai/images/self-supervised-vision/
   definition: "A network that learns to see by filling in the hidden three quarters of a picture."
+- term: "masked language model"
+  home: /ai/abliteration/pretrained-model/
+  definition: "A model trained to predict hidden tokens from the surrounding text."
 - term: "mass matrix"
   home: /ai/monte-carlo/hamiltonian-monte-carlo/
   definition: "The scaling Hamiltonian Monte Carlo applies to each direction, tuned so that the landscape looks equally steep every way."
@@ -1286,6 +1317,9 @@
   also: ["micro-batches"]
   home: /ai/llms/advanced-pre-training/
   definition: "The part of an update processed in one forward and backward pass on a replica."
+- term: "microbatch"
+  home: /ai/distillation/token-budget/
+  definition: "One portion of a larger training batch processed before the optimiser updates the parameters."
 - term: "midtraining"
   home: /ai/llms/advanced-pre-training/
   definition: "A stage of training a base model on a more targeted mixture before final task training."
@@ -1371,6 +1405,9 @@
   also: ["MLP", "multilayer perceptrons"]
   home: /ai/neural-networks/perceptron-to-mlp/
   definition: "A network of fully connected layers, each followed by an activation function."
+- term: "multimodal distillation"
+  home: /ai/distillation/voice-and-ink/
+  definition: "Teaching a model from signals involving multiple kinds of input, such as speech and images. The student may receive only a subset of those inputs."
 - term: "nat"
   also: ["nats"]
   home: /ai/math/entropy-and-cross-entropy/
@@ -1415,6 +1452,9 @@
 - term: "null hypothesis"
   home: /ai/monte-carlo/bootstrap/
   definition: "The assumption that there is no real effect, against which a result is tested."
+- term: "oblique projection"
+  home: /ai/abliteration/preserving-the-background/
+  definition: "A projection that moves inputs onto a subspace along a direction that need not be perpendicular to that subspace."
 - term: "off-policy"
   home: /ai/monte-carlo/reinforcement-learning/
   definition: "Said of learning about one policy from episodes generated by a different one."
@@ -1498,6 +1538,9 @@
   home: /ai/images/vision-transformers/
   auto: false
   definition: "A small square of an image, treated as one token."
+- term: "path patching"
+  home: /ai/abliteration/path-patching/
+  definition: "An intervention that passes a changed activation through a chosen computational route while controlling other routes."
 - term: "payoff"
   also: ["payoffs"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -1569,6 +1612,9 @@
   home: /ai/monte-carlo/reinforcement-learning/
   auto: false
   definition: "The rule an agent follows to choose an action in each state."
+- term: "polysemanticity"
+  home: /ai/abliteration/feature-audit/
+  definition: "The tendency of one model component to respond to several apparently unrelated features."
 - term: "pooling"
   also: ["max pooling", "poolings"]
   home: /ai/neural-networks/convolutional-networks/
@@ -1611,6 +1657,9 @@
   also: ["precision-recall curves"]
   home: /ai/ml/evaluating-models/
   definition: "A plot of precision against recall as the decision threshold moves. Preferred to the ROC curve when positives are rare."
+- term: "prefill"
+  home: /ai/abliteration/stale-activations/
+  definition: "The initial processing of the prompt that prepares cached activations for later decoding."
 - term: "prefix"
   home: /ai/distillation/learning-from-mistakes/
   auto: false
@@ -1632,6 +1681,9 @@
   also: ["priority queues"]
   home: /ai/search/a-star/
   definition: "A collection that always hands back its lowest-cost item next."
+- term: "privileged information"
+  home: /ai/distillation/privileged-inputs/
+  definition: "Evidence available during training that the deployed predictor will not receive."
 - term: "probability density function"
   also: ["density function", "probability density"]
   home: /ai/math/continuous-distributions/
@@ -1766,6 +1818,9 @@
 - term: "rejection sampling"
   home: /ai/monte-carlo/sampling-from-distributions/
   definition: "Drawing from a distribution by proposing points under an easy curve that covers it and keeping only those that fall under the target."
+- term: "relational distillation"
+  home: /ai/distillation/matching-relations/
+  definition: "Training a student to preserve relationships between examples as measured in a teacher representation."
 - term: "relative error"
   home: /ai/monte-carlo/error-and-sample-size/
   definition: "The error as a fraction of the quantity being estimated."
@@ -1853,6 +1908,9 @@
 - term: "rule of three"
   home: /ai/safety/red-teaming/
   definition: "If something happened in none of n independent tries, its rate is below about 3/n, with 95% confidence."
+- term: "run manifest"
+  home: /ai/distillation/transfer-pipeline/
+  definition: "A record connecting an experiment to its data, configuration, software and resulting artifacts so another person can check the run."
 - term: "sampling"
   also: ["samplings"]
   home: /ai/math/probability/
@@ -1918,6 +1976,9 @@
   also: ["SMC"]
   home: /ai/monte-carlo/particle-filters/
   definition: "The general family of particle methods: a population of weighted samples moved through a sequence of distributions."
+- term: "shadow deployment"
+  home: /ai/distillation/shadow-replay/
+  definition: "Running a candidate alongside the active service while only the active service answers users."
 - term: "shallow safety alignment"
   home: /ai/safety/teaching-a-model-to-refuse/
   definition: "Safety training that changed only the first few words of a reply, so that a model past those words carries on as if untrained."
@@ -2126,6 +2187,9 @@
   home: /ai/distillation/soft-targets/
   auto: false
   definition: "The model whose predictions supply examples or targets for another model."
+- term: "teacher assistant"
+  home: /ai/distillation/student-capacity/
+  definition: "An intermediate model trained by a teacher to provide targets for a smaller student."
 - term: "teacher forcing"
   also: ["teacher forcings"]
   home: /ai/neural-networks/sequence-to-sequence/
@@ -2352,6 +2416,9 @@
 - term: "weight degeneracy"
   home: /ai/monte-carlo/particle-filters/
   definition: "The collapse in which nearly all the weight ends up on a handful of particles."
+- term: "weight pruning"
+  home: /ai/distillation/packing-a-student/
+  definition: "Setting selected model weights to zero or removing them, often as a step towards a smaller or faster implementation."
 - term: "weight sharing"
   also: ["weight sharings"]
   home: /ai/neural-networks/convolutional-networks/

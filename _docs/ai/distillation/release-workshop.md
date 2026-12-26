@@ -3,7 +3,7 @@ title: "Release Workshop: A Smaller Ticket Router"
 description: "Train two sizes of the capstone transformer, intervene inside a block, distil next-token predictions and decide what to ship. Catch a release that passes the headline metric."
 kind: list
 level: Advanced
-time: 85 min
+time: 100 min
 lab: llm
 requires:
   python: [torch]
@@ -13,6 +13,7 @@ prereqs:
   - /ai/images/pytorch/
   - /ai/transformers/transformer-architecture/
 next:
+  - /ai/distillation/field-assessment/
   - /ai/capstone/the-model/
   - /ai/capstone/testing/
 ---
@@ -155,6 +156,23 @@ Pass `pairs[pairs[:, 2] == 2]` to `project` in place of `pairs`, then try 3. On 
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Check both directions on the same validation rows</summary>
+
+Insert this in `run` after printing the projected counts. Keep `truth` and `valid` fixed. Each filtered group still has both channels.
+
+```python
+    for visibility in [2, 3]:
+        subset = pairs[pairs[:, 2] == visibility]
+        result = project(teacher, subset, valid)
+        print(seed, visibility, score(result, truth))
+        torch.testing.assert_close(teacher(valid)[:, -1], base)
+```
+
+For seed 2 the public estimate gave `[0, 16, 4]`. The private estimate gave `[8, 0, 0]`. Neither passes. For seed 1 both gave `[0, 16, 8]`. Do not assume that visibility must always alter the measured outcome. The split changed which examples supplied the direction. It did not change who was scored.
+
+</details>
+
 ### Can you save the same intervention as weights?
 
 A teammate wants to remove the hook from the request path. They propose editing the last block's `down` matrix. Read the return line of `Block.forward` in `model.py`. Name two differences between that proposal and Station 3 before opening the comparison.
@@ -217,6 +235,8 @@ if __name__ == "__main__":
 The expected output is `Same logits at every position`. This establishes local equivalence to numerical precision for the tested batch. Score the edited model with `score(edited(valid)[:, -1], truth)` after importing `score` and keeping the second result of `tickets(20, 24)` as `truth`. A correct implementation can still make bad decisions. Discard the copy when you finish.
 
 </details>
+
+The seed 2 copy in that comparison produced `[8, 0, 0]` here. It still held eight public tickets. A matching pair of implementations tells us the saved edit faithfully reproduces the chosen hook. The task score then tells us whether that hook was worth saving.
 
 ## Station 4: Make the release decision
 
@@ -339,6 +359,55 @@ Changing the traffic mix changes the story. At 60% retired traffic the current s
 If the gap persists on the same tickets, try adding checked continuations for both openings. The teacher supplies text only, so ask for a completion with the desired opening and reject replies that change it or name the wrong desk. Count accepted examples by opening and channel as in the [verifier workshop](/ai/distillation/checking-the-working/). Also test predicting the desk directly and adding a fixed opening in code. Score freely generated answers on fresh requests. Forced prefixes alone cannot measure the [frequency of each path](/ai/distillation/learning-from-mistakes/).
 
 **Check the boundary.** A message could have been sent to a remote service before the hold appeared. In an isolated test replace every outbound client, including telemetry, with a recorder. Send synthetic private requests through normal handling, timeout, retry and error paths. Drain background queues and assert zero outbound messages for each private request. Exercise a permitted public call to prove the recorder works. Enforce the restriction at the network boundary too.
+
+</details>
+
+## Station 6: Take over a live request
+
+Return to the structured tickets from Station 1. A device already runs the student trained with half teacher weight. The team installs the label-only student between the fourth token and the decision request. Both students have the same architecture and vocabulary. The device keeps the old [keys and values](/ai/abliteration/stale-activations/) to save time. A clean restart passes validation. Some customers who were already connected report unnecessary holds.
+
+Before opening the solution, write a regression test in a new file beside `router.py`. Use validation customers only. Keep the same inputs, seed 2 and decision model in every comparison.
+
+1. Compute the replacement's scores from scratch for all five tokens. Keep the final position as your reference.
+2. Give the replacement the first four tokens and an empty cache. Feed it the last token with that cache. Check every vocabulary score against the reference. What else could explain a failure here besides a version mismatch?
+3. Repeat with the old student processing the first four tokens. Create an empty cache again. The last call appended a fifth position to the previous one.
+4. Report the largest absolute score difference, how many winners changed and the three error counts. Which requests must the service replay when the version changes? Write the rollback rule too.
+
+<details class="check" markdown="1">
+<summary>Run the handover test and diagnose the difference</summary>
+
+Save as `handover.py` and run `.venv/bin/python handover.py` in the environment from Station 1.
+
+```python
+import torch
+from router import fit, score, tickets
+
+if __name__ == "__main__":
+    torch.set_num_threads(1)
+    x, y = tickets(10, 18)
+    valid, truth = tickets(20, 24)
+    legacy = torch.where(x[:, 1] == 1, 9, y)
+    teacher = fit(32, x, legacy, 2)
+    old = fit(16, x, y, 2, teacher(x)[:, -1].detach(), 0.5)
+    new = fit(16, x, y, 2)
+    with torch.no_grad():
+        reference = new(valid)[:, -1]
+        for name, writer in [("new", new), ("old", old)]:
+            state = [{}, {}]
+            writer(valid[:, :-1], cache=state)
+            step = new(valid[:, -1:], cache=state)[:, 0]
+            gap = (step - reference).abs().max().item()
+            flips = int((step.argmax(1) != reference.argmax(1)).sum())
+            print(name, round(gap, 4), flips, score(step, truth))
+            if writer is new:
+                torch.testing.assert_close(step, reference, rtol=1e-4, atol=1e-5)
+```
+
+The first row should have zero changes and scores close to the reference. If that control fails, check the prefix length, position offset, last-token slice and whether any state has already been extended. Until this works, a failing second row tells you little.
+
+In one CPU run the second row was `old 8.0562 16 [16, 0, 0]`. All 16 public tickets were held. Only the writer of the cached prefix changed between rows. The old keys and values fit the tensors exactly, yet the new weights learned to interpret a different representation. Even if your winners agree, compare the scores before relying on a [confidence threshold](/ai/distillation/review-threshold/).
+
+Finish an in-flight request with its original version if that version is still approved. Otherwise replay its permitted input locally from scratch under the replacement. If replay is impossible, hold for local review. Separate cached state by request and by the exact model, tokenizer and edit version. Apply the same rule on rollback. Add the cost of replay to the [burst test](/ai/distillation/service-economics/) before promising the previous latency.
 
 </details>
 
@@ -471,4 +540,8 @@ if __name__ == "__main__":
 
 - If you could read a direction but could not predict what else would change, repeat the [weight audit](/ai/abliteration/editing-weights/) with the weaker privacy signal.
 - If the two losses were interchangeable in your explanation, derive the [first update](/ai/distillation/soft-targets/) again and check it by nudging.
+- If your test improved only on the teacher’s openings, repeat the [prefix comparison](/ai/distillation/refreshing-prefixes/) with both systems generating their own replies.
+- If restarting the device was your only fix, use the [two-block cache audit](/ai/abliteration/stale-activations/) to locate the first incompatible state and write a test for switching back.
 - If the code worked but the release decision was hard, revisit [evaluating models](/ai/ml/evaluating-models/) and [testing a language model](/ai/capstone/testing/). A passing program and a defensible release are separate milestones.
+
+Take your release note into the [independent field assessment](/ai/distillation/field-assessment/). There you will have to choose the intervention and defend its cost on a different kind of input.

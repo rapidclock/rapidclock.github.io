@@ -37,6 +37,8 @@ keep only the winner   1          0         0
 
 The last row is a **hard target**. The row above is a **soft target**. Both say billing. Only one says the teacher gives review about seven times the probability of access. A score of (4, 0, 2) would swap the alternatives and leave the winner alone.
 
+Now give the second ticket scores (4, 3.8, 0). The shares are about (0.544, 0.446, 0.010). The teacher still chooses billing but gives review 44.6% instead of 11.7%. That answers the question about the teacher. To find out which ticket actually needed a human we would need a separate record of the right outcome.
+
 Learning from another model's predictions is **knowledge distillation**. The model being taught is the **student**. A common reason to do it is to let a small model benefit from a larger one's training data and computation without paying for both on every request.
 
 ### Step 2: Try one update with the winner alone
@@ -49,6 +51,8 @@ Start the student at (0, 0, 0). All three shares are 1/3. The [slope of cross-en
 | All shares | −0.533, +0.216, +0.317 | +0.533, −0.216, −0.317 |
 
 Look at review and access in each row. With only the winner, the wrong choices move down together. Start equal and they will stay equal on this example forever. With all the shares, access falls faster than review. **The student has learned a distinction that the first file threw away.**
+
+Return to the second ticket. Start again from zero. Is the student's review share too large or too small? At 0.333 it falls short of 0.446. The slope is about −0.112, so subtracting it **raises** the review score. Two tickets with the same winner ask for opposite updates to the very same score. A score can be negative after an update. Softmax converts those scores back to positive shares.
 
 {% include drill.html id="dist-slope" %}
 
@@ -69,6 +73,8 @@ Even a perfect student might have scores (5, 3, 1). Adding a constant multiplies
 ### Step 5: Decide what to minimise
 
 Call the teacher shares q and the student shares p. Keep q fixed. For each possible destination multiply its surprise, −ln p, by how often the teacher expects it, q. Add the three results. That is the [cross-entropy](/ai/math/entropy-and-cross-entropy/) between the distributions.
+
+Check whether our first step helped. On the first ticket at T = 1 the initial student pays −ln(1/3) ≈ 1.099 because every choice has the same probability. After one soft update its shares are about (0.526, 0.249, 0.225). The cost becomes −(0.867 × ln 0.526 + 0.117 × ln 0.249 + 0.016 × ln 0.225) ≈ 0.743. Lower means a closer fit to this teacher on this ticket. The winning class alone could never tell us how far we moved.
 
 Even a perfect match costs something. At T = 2 a student copying the teacher pays about 0.832 before scaling. Subtract the teacher's own surprise to make a perfect match cost zero. The result is **KL divergence** in the direction teacher to student.
 
@@ -107,9 +113,22 @@ Why put that T² in at all? Without it we get (p − q) / T. One division came f
 2. Set **Temperature** to 2 and **Updates** to 20. Read the teacher at training temperature and the student at serving temperature. Why should those rows differ?
 3. Try **Temperature** 4. Switch **Scale loss** from **T squared** to **None**. How close does billing get to 0.867 after the same number of updates?
 
+**Hint.** Start with temperature 1 and squared scaling. Compare the raw score row for the first task. For the other two, distinguish the temperature used in training from the one used to serve.
+
+<details class="check" markdown="1">
+<summary>Read the training rows and the serving row</summary>
+
+1. At temperature 1, after one update the winner-only losing scores both read −0.333. All shares gives review −0.216 and access −0.317. Access falls further because its target was smaller.
+2. With all shares, squared scaling and 20 updates at temperature 2, the target row is (0.665, 0.245, 0.090). Serving gives about (0.867, 0.115, 0.018). The top two rows compare like with like. The bottom row uses the same student scores without dividing them by two, making the result sharper.
+3. At temperature 4 the serving probability for billing reaches about 0.867 with scaling and 0.585 without it, a shortfall of 0.282. At any given score vector, removing the multiplier makes the step sixteen times smaller. The runs then visit different scores. Do not expect their probabilities to differ by a factor of sixteen.
+
+After writing Build 3 below, test a cache saved at temperature 1. Add `cached = probabilities(teacher, 1)` after the teacher assignment in Build 3. Set `roots = np.sqrt(cached)`. Check `np.allclose(roots / roots.sum(), probabilities(teacher, 2))`. Both give the softened row above. Normalising the roots matters because they no longer sum to one.
+
+</details>
+
 ## Build it by hand
 
-Put the pieces in `shares.py` and run `python shares.py` with [NumPy](/ai/math/numpy/). Here the three scores themselves are adjustable. They can remember one ticket. On the next page we replace them with weights shared across many tickets.
+Put the pieces in `shares.py` and run `python shares.py` with [NumPy](/ai/math/numpy/). If this is your first lab, [set up Python](/ai/abliteration/#set-up-python) first. Here the three scores themselves are adjustable. They can remember one ticket. On the next page we replace them with weights shared across many tickets.
 
 ### Build 1: Convert scores to shares
 
@@ -175,6 +194,38 @@ serve [0.867, 0.117, 0.016]
 ```
 
 **Break it on purpose.** Replace only the training update with `z -= (probabilities(z, t) - q) / t`. At T = 4 billing now gets 0.585 after 20 steps. The gradient check still passes because you changed the optimiser, leaving the checked formula alone. Restore the update and change only the slope being checked to that same unscaled expression. Now the assertion fails at T = 2.
+
+### Process both tickets together
+
+Restore the original functions. In a copy of `shares.py` replace the loop and the `teacher` assignment from Build 3 with the experiment below. Each row represents a separate decision. How many probabilities should add up to one, three or six?
+
+```python
+# Goes below the program from "In code".
+if __name__ == "__main__":
+    scores = np.array([[4., 2., 0.], [4., 3.8, 0.]])
+    wrong = probabilities(scores, 1.)
+    print("one total", wrong.sum(axis=1).round(3))
+    targets = np.stack([probabilities(row, 1.) for row in scores])
+    assert np.allclose(targets.sum(axis=1), 1.)
+    for q in targets:
+        z = np.zeros(3)
+        before = loss(z, q, 1.)
+        z -= probabilities(z, 1.) - q
+        print("review score", round(float(z[1]), 3),
+              "loss", round(before, 3), round(loss(z, q, 1.), 3))
+        assert loss(z, q, 1.) < before
+```
+
+<details class="check" markdown="1">
+<summary>The program ran without an error. Which result is wrong?</summary>
+
+The first line prints row totals near 0.386 and 0.614. Our function divides by the sum of **all six** weights. The rows compete for a single unit of probability. Changing one customer's request would change another customer's answer.
+
+`np.stack` assembles two independently calculated rows. Each now sums to one. The review scores move to −0.216 and +0.112. Both losses fall from 1.099, to 0.743 and 0.962 respectively. Each student started fresh at zero, so neither has learned a rule for a third ticket.
+
+In [Training a Student](/ai/distillation/training-a-student/) look for `axis=1, keepdims=True`. That version finds a maximum and a total for each row separately. Keeping the total as a column lets NumPy divide all three entries of a row by its own total. Use the two independent rows here as a check on that faster version.
+
+</details>
 
 ### Take it further
 

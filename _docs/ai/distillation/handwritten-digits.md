@@ -11,6 +11,7 @@ prereqs:
   - /ai/images/pytorch/
   - /ai/ml/evaluating-models/
 next:
+  - /ai/distillation/missing-digit/
   - /ai/distillation/release-workshop/
 ---
 
@@ -212,7 +213,23 @@ Return to validation for these follow-ups. A new result chosen after reading the
 <details class="check" markdown="1">
 <summary>Implementation and interpretation</summary>
 
-For the second test put these lines inside `compare` before fitting the students. The local example uses row IDs as keys within one fixed dataset and teacher version.
+For the first test, keep the teacher fixed as well as the validation rows. Otherwise changing the seed at the top of `compare` changes the teacher's advice too. In a copy of `digits.py` replace the last two lines, the seed loop and its call to `compare`, with this block. Run **without** `--final`.
+
+```python
+        images, labels = x[learn], y[learn]
+        teacher = fit(images, labels, 96, 1)
+        for sample, start in [(1, 1), (1, 2), (1, 3), (2, 1), (3, 1)]:
+            generator = torch.Generator().manual_seed(sample)
+            ids = torch.randperm(len(labels), generator=generator)[:400]
+            batch = images[ids]
+            student = fit(batch, labels[ids], 12, start, teacher(batch))
+            correct = student(v).argmax(1) == truth
+            print(sample, start, int(correct.sum()))
+```
+
+The first three rows gave 579, 572 and 574. With the same 400 examples the range was 572–579. Read the first, fourth and fifth rows for the other comparison. They gave 579, 570 and 578, a range of 570–579. The first run is the shared reference. Both choices mattered here. Three trials cannot tell us which source of variation dominates in general.
+
+Restore `digits.py`. For the second test put these lines inside `compare` before fitting the students. The local example uses row IDs as keys within one fixed dataset and teacher version.
 
 ```python
     scores = teacher(a)
@@ -221,6 +238,8 @@ For the second test put these lines inside `compare` before fitting the students
     joined = torch.stack([cache[int(i)] for i in order])
     torch.testing.assert_close(joined, teacher(x[order]))
 ```
+
+In a persistent cache, use a tuple such as `("optdigits.tra", int(learn[i]), "divide-by-16-v1", checkpoint_id, tuple(range(10)))`. Pass `learn` into `compare` as well. It maps local row i back to the original file. Use an immutable identifier for the saved teacher as `checkpoint_id`. Two runs can both have a row 17 but use different teachers or different permutations. A missing key should stop the run. To see the fault, try comparing the unshuffled `scores` directly with `teacher(x[order])`.
 
 For the last comparison add `fit(x, y, 12, seed, teacher(x))` as a fifth entry of `models` and change the unpacking to `_, h, s, *_ = correct`. The comparison with `full` uses the same validation set. In the CPU run the fifth candidate got 582, 580 and 581 correct against 576, 581 and 584 for `full`. This tests whether teacher probabilities help when every row is already labelled. Keep the 400-row comparison separate because it answers a different business question.
 

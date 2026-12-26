@@ -4366,3 +4366,55 @@ prefix-credit:
     - text: Both second rows because the first word is fixed.
       reply: Every recorded example visits the row after Checked, so that row does receive an update.
   done: Look at which prefixes reached the loss calculation before interpreting a training curve.
+
+head-slope:
+  kind: pick
+  ask: A head has two entries with slopes 3 and −2. The donor changes them by +0.2 and +0.1. What change in the gap do you predict?
+  lines:
+    - text: "+0.4"
+      right: true
+      reply: The first entry contributes 0.6 and the second subtracts 0.2.
+    - text: "+0.8"
+      reply: The second entry increases but its slope is negative.
+    - text: "Exactly +0.4 on every replay"
+      reply: The slope describes a small move. Later operations can curve the response.
+  done: Use the estimate to choose what to replay and check its error.
+
+archive-gaps:
+  kind: pick
+  ask: Six verified answers survive. What should you check before buying more examples?
+  lines:
+    - text: Whether the surviving answers are spelled correctly.
+      reply: The exact allowed replies were already checked.
+    - text: Whether the missing forms share a property.
+      right: true
+      reply: All irregular plurals in the training pool disappeared. Measure coverage before scaling up.
+    - text: Whether dropping hard questions from the test improves agreement.
+      reply: That changes what you are testing and hides the gap.
+  done: Count opportunities, attempts and verified examples in each group separately.
+
+dictionary-control:
+  kind: pick
+  ask: You removed a feature from a reconstruction. Which run isolates the cost of that removal inside the reconstruction?
+  lines:
+    - text: The original model.
+      reply: Moving from the original to the edited reconstruction also discards the reconstruction error.
+    - text: The same reconstruction with the feature still present.
+      right: true
+      reply: Both runs discard the same error. Only the feature differs.
+    - text: A reconstruction trained with more units.
+      reply: Changing the dictionary changes the reference point too.
+  done: Change one thing between the two runs you compare.
+
+relations-output:
+  kind: pick
+  ask: The attention averages and pair similarities match. Which addition can distinguish the two teachers in this experiment?
+  lines:
+    - text: More copies of these exact similarity targets.
+      reply: Identical information remains identical no matter how often it is observed.
+    - text: Ask for the actual downstream decisions on the first two examples.
+      right: true
+      reply: One teacher says true and the other says false on both inputs.
+    - text: Make the loss on average attention ten times larger.
+      reply: Both teachers already give exactly the same target.
+  done: Choose a training signal that contains the distinction required at serving time.
