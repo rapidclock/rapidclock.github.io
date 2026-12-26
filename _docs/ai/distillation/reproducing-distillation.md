@@ -102,11 +102,40 @@ At temperature four our implementation would pass the two-word check and fail th
 
 **Break it on purpose.** Remove the multiplier `t ** 2` from the loss but leave the exact check unchanged. The check at temperature one still passes. The next one fails. Now use `exact = (F.softmax(student / t, 1) - q) / t` and print `float(actual.norm())` inside the loop. Observe how the unscaled update shrinks. Restore both lines before comparing with the scaled high-temperature reference.
 
+<details class="check" markdown="1">
+<summary>Test the proposed replacement loss itself</summary>
+
+**Hint.** A library mean over all entries would also divide by the number of examples. Here we want the class mean **per example** and then the sum of those means. Halving the squared loss cancels the factor of two in its slope.
+
+Save this as `substitute.py` next to `temperature_study.py` and `agreement.py`. Run `python substitute.py` without a checkpoint.
+
+```python
+import torch
+from temperature_study import centre, study
+
+teacher = torch.tensor([[3., 1., -2.], [-1., 2., 8.]], dtype=torch.float64)
+student = torch.zeros_like(teacher, requires_grad=True)
+difference = centre(student) - centre(teacher)
+loss = 0.5 * difference.square().mean(dim=1).sum()
+actual, = torch.autograd.grad(loss, student)
+torch.testing.assert_close(actual, difference / teacher.shape[1])
+for t in (1, 4, 16, 64, 256):
+    plain = ((student.detach() / t).softmax(1) - (teacher / t).softmax(1)) / t
+    print(t, round(float(plain.norm()), 6))
+study(teacher[:, :2], teacher[:, :2] + 100)
+```
+
+The first assertion connects actual replacement code to the proposed gradient. Removing the half doubles every nonzero entry. At temperature four the unscaled gradient is one sixteenth of the scaled gradient **at that same temperature**. On the rehearsal, expect unscaled lengths of about 1.053, 0.146, 0.00983, 0.000606 and 0.000038. In the final two-column control the student's scores are large but differ from the teacher's only by a harmless offset. The routine should report absolute errors near zero. Using two columns here keeps the row means exactly representable. With three columns the tiny rounding difference after centring can leave a nonzero reference around machine precision. Dividing by it can produce a large relative error despite negligible absolute differences. A production check should define an absolute tolerance for this case. When checking a trained student, large differences **within** a row can still invalidate the approximation.
+
+</details>
+
 ## Write a review that could change the decision
 
 1. Would you approve a drop-in substitution at temperature four on a full vocabulary?
 2. What important case did the all-zero student leave out?
 3. How would you evaluate the proposed optimisation if both versions passed the gradient test?
+
+**Hint.** Check the full-vocabulary column against the written 5% tolerance. Then ask what happens when a student already has a strong preference of its own.
 
 <details class="check" markdown="1">
 <summary>Suggested review</summary>

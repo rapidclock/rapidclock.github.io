@@ -169,6 +169,8 @@ The second try bought no new skill. With three tries the judge checks 55 × 1 + 
 2. **The lucky tie.** Restore the judge. Change `return errors, -cut` to `return errors, cut`. What can a perfect test score hide?
 3. **The rare example.** You can get one checked carry case from a human. Which single example forces the correct boundary when combined with all 55 easy rows?
 
+**Hint.** For the first edit trace the first proposal on 17 + 18. For the second, list all thresholds that make zero mistakes on the 55 easy rows. For the third, find the smallest units sum absent from those rows.
+
 <details class="check" markdown="1">
 <summary>Solutions and an independent check</summary>
 
@@ -203,6 +205,8 @@ A support team wants generated examples explaining invoice totals. In a fresh no
 
 Use integer cents and a versioned tax and rounding rule. Require line IDs, quantities, unit prices, discounts, tax and final sum. Recompute each subtotal from the trusted invoice. Check for missing and duplicated IDs. Two wrong discounts can cancel in the total.
 
+For example, take two lines costing 500 and 300 cents with authorised discounts of 50 and 20 cents and no tax. Their correct subtotals are 450 and 280. A proposed pair of discounts of 70 and 0 gives 430 and 300. The total is still 730. A test should pass the total-only check and fail both line checks against the original invoice. Reject the proposed steps even though the arithmetic within the proposal is consistent.
+
 Separate merchants and invoice templates before generating variants. For each group record attempted, accepted and corrected counts. Compare a student trained on final amounts alone with one trained on verified steps. Give both the same underlying questions and report both the generation cost and the training token count. At evaluation withhold the teacher's working. Score the independent final result and, where required, each line. Keep a calculator as a baseline.
 
 If you cannot check a step, label it unverified. A fluent explanation alone is weak supervision. If the rule is known exactly, let the calculator own the calculation and test the model on extracting the right fields.
@@ -212,6 +216,17 @@ If you cannot check a step, label it unverified. A fluent explanation alone is w
 ## The research connection
 
 The R1 paper describes generating and selecting examples for training smaller models. In the linked revision, find the reasons for discarding answers in Appendix B.3.3. Pick one filter and describe a correct answer it might reject. Then check Appendix F. Which part of the teacher’s training did the smaller students skip? Our small experiment isolates one dataset failure. The [capstone on written working](/ai/capstone/thinking/) takes you back to neural sequence training.
+
+<details class="check" markdown="1">
+<summary>Audit two different decisions in the paper</summary>
+
+**Hint.** In the paragraph headed “Reasoning Data”, underline the rules about readability separately from the check for correctness. In Appendix F find the sentence describing the smaller models' own training.
+
+The authors kept correct responses and also filtered working containing mixed languages, long paragraphs or code blocks. Imagine a correct explanation of an invoice parser with a short executable example in a code block. A filter could reject that useful example. This example illustrates a possible coverage gap. The paper does not measure this specific failure. To test it, count correct parser examples before and after filtering and evaluate students on new parsers.
+
+The distilled models used supervised fine-tuning (SFT) and skipped the reinforcement learning stage. Training a generator using rewards and then fitting a different model to its selected demonstrations are two separate training runs. Our threshold student sees only accepted labels.
+
+</details>
 
 {% include paper.html id="guo-2025" %}
 

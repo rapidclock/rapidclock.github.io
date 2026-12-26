@@ -143,6 +143,40 @@ Add a print inside the local loop after `evaluate`. Decode `complete(student, x[
 
 Try the same diagnostic on training prompts. How much of the first-token failure is transfer to a new noun? Keep the original train and evaluation prompts separate. The [next experiment](/ai/distillation/refreshing-prefixes/) changes the source of practice while keeping the starting checkpoint fixed.
 
+<details class="check" markdown="1">
+<summary>Find the last shared decision without comparing decoded characters</summary>
+
+**Hint.** One printed word may occupy several token positions. Find the first differing **ID**, slice up to that position and read the last score row for both models. Check for a complete match before indexing.
+
+Save `first_difference.py` beside `story_student.py` and run `python first_difference.py` with the cached `story/` folder.
+
+```python
+from story_student import complete, fit, load, prompts, scores, targets
+
+tok, teacher = load()
+x = prompts(tok)
+rows = complete(teacher, x[:12])
+student = fit(rows, targets(teacher, rows), 1, True)
+for name, batch in [("train", x[:12]), ("held out", x[12:])]:
+    a, b = complete(teacher, batch), complete(student, batch)
+    print(name, int((a[:, 4] == b[:, 4]).sum()), "of 12")
+    print(tok.decode(a[0].tolist()), tok.decode(b[0].tolist()))
+    differences = (a[0] != b[0]).nonzero().flatten()
+    if len(differences):
+        j = int(differences[0])
+        choices = [int(a[0, j]), int(b[0, j])]
+        print("generated position", j - 3, "IDs", choices)
+        for net in (teacher, student):
+            p = scores(net, a[:1, :j])[0, -1].softmax(0)
+            print(p[choices].tolist())
+```
+
+Read each pair of probabilities in teacher-choice then student-choice order. The teacher should favour the first ID, the student the second, allowing for ties. For a difference at stored index 4, the common prefix has four tokens and the generated position is one. Once either model has consumed the differing token, comparing its next score with the other's would also change the input.
+
+In a CPU check the seed-one soft student matched only four of twelve **training** first tokens and two of twelve held-out ones. The first training prompt about a cat produced six repetitions of “very”. Failure on new nouns cannot explain those training errors. On the first held-out prompt about a king, the models shared the first three generated tokens. At generated position four the teacher picked ID 919 and the student chose 40. The teacher assigned those choices about 0.238 and 0.160. The student assigned about 0.032 and 0.188. This is a genuine disagreement on identical context.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

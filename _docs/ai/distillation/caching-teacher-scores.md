@@ -33,6 +33,8 @@ If we divide the teacher's first two numbers by 0.8, they become 0.75 and 0.25. 
 
 The teacher has 0.20 probability left. Store that amount or recover it from one minus the retained sum. For the student gather the same IDs and sum all other probabilities into a single remainder. You now have two complete three-way distributions. Write them down for A and B.
 
+**Hint.** Keep the first two entries unchanged and add the last two. Check the total before comparing the rows.
+
 <details class="check" markdown="1">
 <summary>Explain which mistake is still invisible</summary>
 
@@ -106,6 +108,34 @@ For 128,000 possible tokens a two-byte unsigned integer cannot store every ID. S
 The compact payload is 196 MB versus 256 GB in decimal units. Add the sequence index, exact token prefix identity, model revision, temperature, vocabulary order and mask convention. A cached top-k list of raw logits alone does not tell you the omitted probability. Compute the normaliser while you still have the complete row. A change in temperature generally requires regenerating that information.
 
 Test on full rows stratified by teacher uncertainty, topic and answer length. Check the effect of rounding, including retained probabilities that sum slightly above one. When using logits, aggregate the omitted entries with a stable log-sum-exp. Compare task decisions after training under identical budgets. Report the worst subgroup along with the storage saving.
+
+</details>
+
+## Test a critical action before choosing the format
+
+Suppose Review must always be visible. Can we keep two explicit IDs and still catch B? Which error could the revised format miss?
+
+**Hint.** Reserve a slot for Review first. Spend the remaining slot on the largest other teacher probability. Group the two omitted actions exactly once.
+
+<details class="check" markdown="1">
+<summary>Try the revised contract on a dense reference</summary>
+
+Use Billing and Review, IDs 0 and 2. Run this as `critical.py` beside `tail_cache.py`.
+
+```python
+import torch
+from tail_cache import kl
+
+def pack(row):
+    return torch.stack([row[0], row[2], row[1] + row[3]])
+
+q = torch.tensor([0.60, 0.20, 0.15, 0.05], dtype=torch.float64)
+for values in ([0.60, 0.20, 0.05, 0.15], [0.60, 0.05, 0.15, 0.20]):
+    p = torch.tensor(values, dtype=q.dtype)
+    print(pack(p).tolist(), round(kl(pack(q), pack(p)), 4), round(kl(q, p), 4))
+```
+
+The teacher becomes (0.60, 0.15, 0.25). B becomes (0.60, 0.05, 0.35), exposing the drop in Review. The second student swaps Access and Other. Its packed row matches perfectly even though full KL is about 0.2079. If both Review and Access are critical, this two-ID choice fails the requirements. Keep more IDs or revise the budget. For a changing set of teacher favourites, store each ID only once even if Review is already a favourite.
 
 </details>
 

@@ -97,6 +97,28 @@ The printed time is the 95th of 100 sorted durations in milliseconds. Each inclu
 
 Build a second trial for timing. Pin the same requests to candidate and rule in separate runs. Keep the version returned by each request in your timings. Before accepting a measurement, assert that the answer came from the intended path. Warm up each path and separate new connections from persistent ones. Replay bursts from the [queueing study](/ai/distillation/service-economics/) when you need to estimate the effect of concurrent arrivals.
 
+<details class="check" markdown="1">
+<summary>Time both paths without accidentally timing recovery twice</summary>
+
+**Hint.** The assertion immediately inside `if result[0] != "are":` catches a missing automatic switch. Restore that switch. In a separate timing copy replace the body of the last `try` in `loopback`, from `exercise(call, trial)` through the timing print, with this block. Indent it one level inside the `try`. Leave `finally` in place.
+
+```python
+for slot, version in [(0, trial.version), (1, "rule")]:
+    durations = []
+    for i in range(110):
+        start = perf_counter_ns()
+        answer, served = call("ships", slot)
+        elapsed = perf_counter_ns() - start
+        assert served == version
+        if i >= 10:
+            durations.append((served, elapsed))
+    print(version, sorted(t for _, t in durations)[94] / 1e6)
+```
+
+Run the copy with `--http`. The two printed identifiers must differ. The live trial now sees 220 requests including 20 warm-ups. It reports 110 changes with the dummy model and zero confirmed failures because this timing run submits no reviews. All timings still include new connections. Keep the original driver for the automatic recovery test.
+
+</details>
+
 ## Write the operating procedure
 
 Hand another engineer a failing input, the approved fallback version and a test they can run **after** switching back. Require counts by version, valid-input denominator, review fraction, error rate from delayed labels and tail latency. Record how long the candidate remained active after the first affected request. A disagreement alone is an investigation signal. The older service can be wrong too.
@@ -104,6 +126,43 @@ Hand another engineer a failing input, the approved fallback version and a test 
 Add a delayed-label test. Deliver an error from an unrelated version first, then the matching version, then the same event a second time. Confirm that the unrelated error cannot trip today's switch. Which metric double counts the repeated event? Implement a bounded record of processed review IDs and state how you would handle an event older than that record.
 
 This single-threaded server uses [Python's development HTTP server](https://docs.python.org/3/library/http.server.html). Keep it local and short-lived. A real release needs a maintained serving stack, authenticated control plane, concurrency tests, explicit timeouts and an independent way to disable a candidate even when its process hangs.
+
+<details class="check" markdown="1">
+<summary>Process a delayed label exactly once within a small window</summary>
+
+**Hint.** The version identifies a release. Several distinct failures can come from that same release. Give each review its own event ID and check the version **before** remembering the ID.
+
+Save `delayed.py` beside `canary.py` and run `python delayed.py`.
+
+```python
+import struct
+from collections import deque
+from canary import FORMAT, Trial
+
+trial = Trial(struct.pack(FORMAT, b"END1", 1., 0., *([0] * 78)))
+answer, version = trial.predict("ships", 0)
+recent = deque(maxlen=100)
+
+def receive(event, source):
+    if source != trial.version or event in recent:
+        return
+    trial.judge(source, answer, "are")
+    recent.append(event)
+
+receive("request-7", "yesterday")
+assert trial.active and trial.failures == 0
+receive("request-7", version)
+receive("request-7", version)
+assert not trial.active and trial.failures == 1
+assert trial.predict("ships", 0) == ["are", "rule"]
+print(trial.seen, trial.changed, trial.failures)
+```
+
+Expect `2 1 1`. Without the duplicate check, `failures` would reach two although only one bad answer was served. This example knows the answer for one request. For a service, join each review to its own recorded prediction. A bounded queue forgets old IDs. Route reviews older than the retained window to reconciliation against a durable event ledger before updating counts.
+
+An operator can rehearse with ships in slot zero, disable this candidate and verify `["are", "rule"]` from the same slot. For this two-prediction test both requests are valid and neither goes to review. One candidate request has a label and it failed. Report that tiny denominator. To measure exposure, timestamp the first affected response and the confirmed fallback, then subtract. The counters alone cannot give elapsed time.
+
+</details>
 
 ## In code
 

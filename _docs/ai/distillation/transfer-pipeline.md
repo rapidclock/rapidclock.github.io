@@ -34,6 +34,8 @@ The first pass uses a teacher that chooses “are” for words ending in s. It w
 
 Use 24 noun families in the established order. Each family has two forms. Generate three sentence frames per form and put the first twelve families in training. Never buy teacher completions for the remaining families. A retry duplicates the first training row. Before running, calculate the number of requests, training rows, evaluation rows and unique possible word inputs.
 
+**Hint.** Start with one family. Two forms in three frames give six questions but just two word inputs. The copied reply adds a record without a new request.
+
 <details class="check" markdown="1">
 <summary>Check the ledger before inspecting accuracy</summary>
 
@@ -73,6 +75,23 @@ The rehearsal keeps 63 rows. Nine wrong labels and one duplicate are rejected. T
 
 For the full experiment run `python transfer_run.py --local --save study-v1`. The local teacher compares the two allowed verb scores and exposes just the winner. It keeps 67 training rows after five wrong answers and a duplicate. Every form still occurs.
 
+<details class="check" markdown="1">
+<summary>Check the missing forms before spending another training run</summary>
+
+**Hint.** `counts` is indexed by individual words. Comparing its keys against all 24 training words catches holes hidden by the two-class guard. In a scratch copy, add this after `counts = Counter(...)` inside `pipeline`.
+
+```python
+missing = sorted(set(words[:24]) - set(counts))
+if missing:
+    raise ValueError(f"Missing training forms: {missing}")
+```
+
+Run the copy without `--save`. The rehearsal must stop on children, men and women. For example, all three frames receive “is” for children. The three discarded frames leave one missing form. The pretrained run with `--local` passes this stricter gate. Restore the original file to complete the four comparisons.
+
+To isolate the two filters, insert `("deduplicated", raw[:-1])` and `("correct", [r for r in raw if r.reply == r.truth])` as additional entries in the list following `for name, records in`. Here the last raw row is the deliberately appended copy. Check `raw[-1] == raw[0]` before dropping it. Run without `--save` because the replay format expects exactly four models.
+
+</details>
+
 ## Fit four explanations for the result
 
 Fit the same architecture and seed with four different sets of rows. The raw run deliberately includes the duplicate. The checked run uses every surviving sentence. The one-per-word run retains one verified answer per observed word, irrespective of the number of surviving contexts. The reference run has access to the approved labels for all 24 training words.
@@ -106,6 +125,19 @@ A **run manifest** is a record linking the choices, inputs and outputs of one ex
 Now the service can supply only 36 new completions. The client cares twice as much about mistakes on irregular forms. Decide how to assign calls across families and templates. Give the reviewer a frozen allocation, a cost per retained form and a result compared with spending the budget on human labels. Group the split by noun family before generating any variants.
 
 Do not select on the same 24 familiar evaluation words again. Collect independently approved forms and document their provenance. Keep the code revision, package lock and data permissions next to the manifest. Pass the selected artifact to [the shadow replay](/ai/distillation/shadow-replay/). There is no obligation to release a student that ties the simpler baseline.
+
+<details class="check" markdown="1">
+<summary>Price one possible handover before collecting the new data</summary>
+
+**Hint.** Count distinct forms retained separately from accepted sentences. Write the evaluation rule down before looking at any replies.
+
+Suppose the training allocation includes three irregular families and nine regular ones. Request all three frames for both forms of each irregular family (18 completions). Give both forms of each regular family one frame each (18 more), rotating the three frames in a fixed order. This covers 24 distinct forms. An alternative would cover more families with fewer retries. The extra contexts here give difficult families another chance to produce an acceptable label.
+
+Here is an illustrative budget, with no claim about a live service. Charge one credit per completion, assume automatic review is free and suppose 21 forms survive. Each costs 36 / 21, about 1.71 credits. At 1.5 credits per human label the same budget buys all 24 for 1.50 each. If the checker already supplies authoritative labels for free, include those as a third baseline.
+
+On a fresh test with six irregular and eighteen regular forms, suppose the student misses two irregulars and one regular while the human-label model misses one irregular and three regulars. Both pay five weighted errors out of 30 possible points. Prefer the cheaper source per retained form in this example. Replace the illustrative costs and error counts with measurements before making a purchasing decision. Keep a separate record of the individual failures even on a weighted tie.
+
+</details>
 
 ## In code
 

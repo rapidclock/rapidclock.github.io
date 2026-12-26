@@ -23,6 +23,8 @@ This time launch two independent processes and exchange gradients through PyTorc
 
 A **rank** is a worker's index in the group. We use one host, so local and global ranks coincide. Imagine gradients of 10 on rank 0's only token and 1 on each of rank 1's four tokens. What must each rank send so their average equals the five-token mean?
 
+**Hint.** First total the five contributions on paper. Work backwards through the reducer's final division by two.
+
 <details class="check" markdown="1">
 <summary>Work backwards from 2.8</summary>
 
@@ -81,6 +83,26 @@ The program alternates two rules. `global` uses the corrected weight. `local` de
 **Break it on purpose.** Remove `size` from `size / count.item()` by replacing it with 1. The corrected path now fails. Print the full gradient before the assertion. A uniform factor of one half points towards double averaging. The local-mean failure can change individual entries by different factors.
 
 Before scaling up, have every rank take one identical SGD step, then compare the weights with `-0.1 * reference.T` for learning rate 0.1. Restore zero weights before the next case. This catches a misplaced optimiser call that a gradient-only test cannot see.
+
+<details class="check" markdown="1">
+<summary>Check the actual weight change on both ranks</summary>
+
+**Hint.** `step` computes a gradient. It has no call that changes the weights. Restore `size / count.item()`, make a copy named `update.py` and insert the following immediately after `got = step(...)`, indented to the same level as `got`. Keep it outside the rank-zero printing branch.
+
+```python
+if not wrong and not mixed:
+    optimiser = torch.optim.SGD(model.parameters(), lr=0.1)
+    optimiser.step()
+    torch.testing.assert_close(layer.weight.detach().cpu(), -0.1 * reference.T)
+    print(rank, layer.weight.detach().cpu().tolist())
+    nn.init.zeros_(layer.weight)
+```
+
+Run `python -m torch.distributed.run --standalone --nproc-per-node=2 update.py`. Each rank should reach approximately `[[0.020, -0.022], [-0.020, 0.022]]` twice, even the rank with no local tokens. Its peer provided the information through the reduction. The later cases depend on restoring the zero starting point. This fresh optimiser suffices for plain SGD. To compare a stateful optimiser, reload the same starting optimiser state too.
+
+If you kept `1 / count.item()` instead, the first gradient row would read (−0.10, 0.10). The first new weight would be 0.010. Halving the learning rate as well would compound the error.
+
+</details>
 
 ## Spend precision where it helps
 

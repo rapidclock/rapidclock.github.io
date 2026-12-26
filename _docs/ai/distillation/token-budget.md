@@ -29,6 +29,8 @@ A **microbatch** is one piece processed before an optimiser step. **Gradient acc
 
 After masking prompts and padding, the first microbatch has one answer token and the second has four. Their individual losses are 9 and then 1, 1, 1, 1. What number should you report per answer token?
 
+**Hint.** Draw five boxes, put one loss in each, then erase the line separating the microbatches. Would you still give the first box half the page?
+
 <details class="check" markdown="1">
 <summary>Locate the accidental weighting</summary>
 
@@ -92,6 +94,31 @@ all five at once        mean of two means       sum over five
 ```
 
 **Break it on purpose.** Move the weight creation into the loop. The returned gradient now contains only the last group's contribution. Its first row becomes (−0.12, 0.12) for the split version with the correct denominator. Try replacing the singleton by two positions and the second group by three. The correct version still matches the reference. An equal-sized test alone can hide the bug.
+
+<details class="check" markdown="1">
+<summary>Check the split and track what stays in memory</summary>
+
+**Hint.** Put `w` back above the loop first. A row number here selects a *position* even when the same vocabulary ID occurs twice. Repartition the five positions without dropping or repeating any of them.
+
+Save this as `repartition.py` beside the restored program and run `python repartition.py`.
+
+```python
+import torch
+from token_budget import gradient
+
+full = gradient([list(range(5))], "tokens")
+for groups in ([[0, 1], [2, 3, 4]], [[2, 3, 4], [0, 1]]):
+    pooled = gradient(groups, "tokens")
+    torch.testing.assert_close(pooled, full)
+    torch.testing.assert_close(-0.1 * pooled, -0.1 * full)
+    print(gradient(groups, "batches"))
+```
+
+The faulty result starts with the **correct** row (−0.2, 0.2) by coincidence. The second row is about (0.2083, −0.2083). An assertion on just the first weight would pass. Multiplying the complete gradient by −0.1 simulates plain gradient descent from zero with that learning rate.
+
+For a memory sketch, draw a bar for the weights and accumulated gradients across both pieces. Draw the first piece's teacher scores, student scores and saved activations underneath. End those bars after backward and releasing references. Start the next piece's bars there. Keeping both computation graphs alive until a single final backward would overlap those bars and lose much of the saving. The toy program keeps all five inputs and targets resident, so it tests the weighting only.
+
+</details>
 
 ## Put the pieces on different workers
 

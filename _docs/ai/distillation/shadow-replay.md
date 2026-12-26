@@ -117,6 +117,8 @@ In this fixture the adjacent words alternate singular and plural, but some are i
 
 The rule gets “lens” wrong and “hens” right. It labels “child” and “foot” singular correctly and misses “children” and “feet”. Recount the difficult group yourself. Is the table consistent with that sentence?
 
+**Hint.** Tick each correct word in the transcript. The change from rule to student can be right even if both absolute counts are wrong.
+
 <details class="check" markdown="1">
 <summary>Correct the handover report</summary>
 
@@ -147,6 +149,52 @@ These files came from different training runs. To isolate filtering, compare `ra
 4. Write a release record with the model revision, training mode, exact regression set, failed case and the reason for holding deployment. State what fresh evidence a future candidate must supply.
 
 For a real canary, only a restricted fraction of users receive candidate answers. A shadow test has no such effect. Budget both for latency and memory, define a stop condition in advance, and keep the old version ready throughout the transition.
+
+<details class="check" markdown="1">
+<summary>Show the old path still served every request</summary>
+
+**Hint.** Keep the caller's answers and the shadow transcript in separate lists. Load the damaged candidate into a temporary variable so failure cannot replace a working reference.
+
+Save `hold.py` beside `serve_suffix.py` and `endings.bin`. Run `python -S hold.py`. We leave off `-I` here because the driver imports a neighbouring script.
+
+```python
+import struct
+from collections import Counter
+from pathlib import Path
+from serve_suffix import serve, unpack
+
+active = "rule"
+counts = Counter()
+def requests(candidate):
+    live, shadow = [], []
+    for word in ["dog", "dogs", "ship", "ships", "CAT"]:
+        answer = "are" if word.endswith("s") else "is"
+        live.append(answer if word.isascii() and word.isalpha() and word.islower() else "review")
+        counts[active] += 1
+        if candidate is not None:
+            shadow.append(serve(candidate, word))
+            counts["shadow"] += 1
+    print(live, shadow)
+    return live
+
+data = Path("endings.bin").read_bytes()
+candidate = unpack(data)
+assert serve(candidate, "CAT") == "review"
+first = requests(candidate)
+assert first == ["is", "are", "is", "are", "review"]
+try:
+    replacement = unpack(data[:-1])
+except struct.error:
+    replacement = None
+else:
+    raise AssertionError("truncated file loaded")
+assert requests(replacement) == first and active == "rule"
+assert counts == {"rule": 10, "shadow": 5}
+```
+
+The counters include validation requests. The second pass has no usable shadow model, yet all five caller responses survive. A sample record for the winner-trained file would say “Hold seed 1 END1 from pretrained winners. Keep suffix rule v1. One regression on ships in the six regular cases. Recheck all twelve replay cases, invalid inputs and failed load recovery before reconsideration.” Attach the digest, the full printed transcript and training revision to distinguish builds with the same header.
+
+</details>
 
 ## In code
 

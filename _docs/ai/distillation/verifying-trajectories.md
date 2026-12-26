@@ -114,10 +114,44 @@ The reward loops checked 3,840 two-action attempts apiece. The supervised run re
 
 **Independent extension.** Before rerunning, choose the smallest set of non-returning routes you think will disambiguate the mapping. Move those routes out of `NEW` into training, reserve the remainder and enumerate all 256 possible deterministic mappings. Count the ones that pass the revised end tests. Separate what the examples logically determine from what the optimiser manages to learn. Record your choices in the [training archive audit](/ai/distillation/auditing-a-corpus/).
 
+**Hint.** A repeated instruction such as [0, 0] makes the same movement twice. Once you know that movement, the original [0, 3] test also tells you the movement for instruction 3.
+
 <details class="check" markdown="1">
 <summary>Check your enumeration only after choosing the extra routes</summary>
 
 There are 16 mappings consistent with the four round trips. Each opposite pair can pick any of four moves for its first instruction and must negate it for the other. A single additional non-returning route leaves either two or four possibilities. Adding both [0, 0] and [0, 1] leaves one. The first fixes the movement for 0, the second then determines 1. The original tests fix their opposites.
+
+Run this as `routes_check.py` beside `trajectories.py`. First test the two constant groups. Then use four nested choices, written as `product`, to list every table of favourite actions. For each mapping index it by the task IDs and insert the single-candidate axis the verifier expects.
+
+```python
+from itertools import product
+import torch
+import trajectories as lab
+
+scores = torch.tensor([[1., 1.], [0., 0.]])
+assert not lab.advantages(scores).any()
+print((scores - scores.mean()) / scores.std(correction=0))
+
+def survivors(tasks):
+    valid = []
+    for mapping in product(range(4), repeat=4):
+        replies = torch.tensor(mapping)[tasks][:, None, :]
+        end, _ = lab.verify(tasks, replies)
+        if end.all():
+            valid.append(mapping)
+    return valid
+
+print(len(survivors(lab.TRAIN)))
+print({len(survivors(torch.cat([lab.TRAIN, row[None]]))) for row in lab.NEW})
+extra = [[0, 0], [0, 1]]
+lab.TRAIN = torch.cat([lab.TRAIN, torch.tensor(extra)])
+lab.NEW = torch.tensor([pair for pair in lab.NEW.tolist() if pair not in extra])
+print(survivors(lab.TRAIN))
+for seed in (1, 2, 3):
+    lab.train("end", seed)
+```
+
+Global normalisation gives +1 to both successes and −1 to both failures. The enumeration prints 16, the set containing 2 and 4, then `[(0, 1, 2, 3)]`. The final runs now have six training tasks, ten held out and 360 training groups. A failure to reach six correct endpoints means the search failed to find the unique fitting table. There is no longer a second perfect endpoint solution to blame. In one CPU run only seed 2 found it and passed all ten held-out routes. Seeds 1 and 3 each passed five training endpoints and one held-out route.
 
 </details>
 

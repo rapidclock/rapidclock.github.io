@@ -110,6 +110,64 @@ The code checks S0 again after each trial. Keep that guard when you change optim
 
 </details>
 
+<details class="check" markdown="1">
+<summary>Implement all three schedules from the same starting weights</summary>
+
+**Hint.** Count how often you call `targets` on training rows separately from how often you apply an update. For a cached teacher run, one collection followed by twenty steps reproduces four identical collections followed by five steps each.
+
+Save `schedules.py` in the same folder. Run `python schedules.py` with `story/` available. First reconstruct the baseline and freeze a common evaluation set.
+
+```python
+import copy
+import torch
+from refresh import complete, divergence, fit, load, prompts, refresh, targets
+
+tok, teacher = load()
+x = prompts(tok)
+train, test = x[:12], x[12:]
+rows = complete(teacher, train)
+start = fit(rows, targets(teacher, rows), 1, True)
+frozen = complete(start, test)
+before = start(test).clone()
+baseline = refresh(teacher, start, train, False)
+```
+
+Append the loop below. For the mixture the even and odd prompt indices exchange roles each round. Generate only the six required rows from each source.
+
+```python
+for mode, rounds in [("cached", 1), ("fresh", 20), ("mixed", 4)]:
+    net = copy.deepcopy(start).requires_grad_()
+    opt = torch.optim.AdamW(net.parameters(), lr=0.002)
+    positions = 0
+    for i in range(rounds):
+        if mode == "mixed":
+            mask = (torch.arange(len(train)) + i) % 2 == 0
+            batch = torch.cat([complete(teacher, train[mask]),
+                               complete(net, train[mask.logical_not()])])
+        else:
+            batch = complete(teacher if mode == "cached" else net, train)
+        guide = targets(teacher, batch)
+        positions += guide.shape[0] * guide.shape[1]
+        for _ in range(20 // rounds):
+            loss = divergence(guide, net(batch[:, :-1])[:, 3:]).mean()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+    net.requires_grad_(False)
+    torch.testing.assert_close(start(test), before)
+    if mode == "cached":
+        for a, b in zip(net.parameters(), baseline.parameters()):
+            torch.testing.assert_close(a, b)
+    kl = divergence(targets(teacher, frozen), targets(net, frozen)).mean()
+    print(mode, positions, round(float(kl), 3))
+```
+
+The three counters must read 72, 1,440 and 288. Each prompt in the mixed run gets two rounds from each source. The cached model should match the original teacher route parameter by parameter. Reuse is valid here because teacher decoding and scoring are deterministic, the examples stay fixed and the optimiser survives across rounds. Applying the same cache to the changing student would change the experiment.
+
+In a CPU run the frozen-context scores were 1.447 for cached, 0.832 for fresh and 0.787 for mixed. Under a ceiling of 288 teacher target positions, fresh exceeds budget. Mixed is worth testing on new prompts against the four-round student route (0.839). A lower score on S0's histories alone cannot settle the usefulness of a newly generated reply.
+
+</details>
+
 ## In code
 
 <div class="code-tabs">

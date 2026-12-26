@@ -27,6 +27,8 @@ A linear layer multiplies each input by a weight and adds a bias. Subtract the t
 
 Try it for a model with just two input entries. Its first output uses weights (2, 1) and bias 1. Its second uses (4, −1) and bias 2. Does (1, 1) choose “are”?
 
+**Hint.** Both features are on. Add the two weights and the bias separately for each class, then check the sign of the second score minus the first.
+
 <details class="check" markdown="1">
 <summary>Check the exact compression</summary>
 
@@ -106,6 +108,42 @@ Read `measure`. Ten warm-up passes precede 200 timed passes. Each pass scores th
 Run `python pack_student.py --local --save` once. The program writes only the unpruned version to `endings.bin` and refuses to overwrite an existing file. Without the checkpoint, `python pack_student.py --save` creates the rehearsal version. Label which one you used. Keep the training scripts for the [archive project](/ai/distillation/transfer-pipeline/). Set aside a separate copy of this file and the standard-library reader for [shadow replay](/ai/distillation/shadow-replay/).
 
 Before continuing, design an alternative encoding for 39 surviving weights. One byte for each index plus one for each value costs 78 bytes before the header. A ten-byte bitmap plus 39 values costs 49, but needs a way to locate a particular letter. Which would you choose if the customer later lowered the limit to 64 bytes? Include lookup time and the version header in your answer.
+
+<details class="check" markdown="1">
+<summary>Build a 61-byte example and check every lookup</summary>
+
+**Hint.** Assign bit zero to weight zero. Keep the surviving values in increasing slot order. A set bit means the corresponding value is present. How many stored values come before slot 5 if the only occupied slots are 0, 2 and 5? Two, so read value index 2.
+
+Save this as `bitmap.py` and run `python bitmap.py`. This independent encoding test uses 39 nonzero signed codes, one in each even slot.
+
+```python
+import struct
+
+codes = [i - 39 if i % 2 == 0 else 0 for i in range(78)]
+bits = sum(1 << i for i, code in enumerate(codes) if code)
+values = [code for code in codes if code]
+header = struct.pack("<4sff", b"END2", 0.01, 0.0)
+data = header + bits.to_bytes(10, "little") + struct.pack("<39b", *values)
+assert len(data) == 61
+mask = int.from_bytes(data[12:22], "little")
+assert mask.bit_length() <= 78 and mask.bit_count() == len(data) - 22
+
+def lookup(i):
+    flag = 1 << i
+    if not mask & flag:
+        return 0
+    earlier = mask & (flag - 1)
+    return struct.unpack_from("<b", data, 22 + earlier.bit_count())[0]
+
+assert [lookup(i) for i in range(78)] == codes
+print(len(data), lookup(0), lookup(1), lookup(76))
+```
+
+Expect `61 -39 0 37`. `flag - 1` sets every lower bit. Counting occupied lower bits locates the signed value. The indexed design needs 12 + 78 = 90 bytes. Only the bitmap fits the revised limit. This saves storage at the price of a presence test and sometimes a bit count on each lookup. Compare both readers on identical words with `measure` before promising speed. Expanding the bitmap once on load is another option if working memory permits.
+
+Keep the original END1 file for the next projects. Its reader must reject this new version. A real END2 reader should validate version, length, unused bits, scale and bias before serving.
+
+</details>
 
 ## In code
 

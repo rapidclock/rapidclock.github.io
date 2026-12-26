@@ -133,6 +133,8 @@ Every accepted plural ends in s. The teacher's shortcut has become a property of
 2. Preserve the raw archive. Create a reviewed copy of each incorrect training row using the trusted label and an explicit new source. Count the accepted classes and the contribution of each source.
 3. Suppose the next task uses open-ended text and no trusted list. Explain why simply asking the same deterministic teacher ten times may leave the same hole.
 
+**Hint.** Inspect the two `replace` calls in the last loop. Track which of the two keys stays the same in each case. For the repair, append reviewed copies only for well-formed incorrect training replies, then count the retained rows.
+
 <details class="check" markdown="1">
 <summary>Check the tests and the repaired mix</summary>
 
@@ -150,6 +152,48 @@ Inside the main block after creating `rows`, try this separate comparison.
 The new training view has four examples per class, six from the fixture and two reviewed. Keep the original six-row run as a baseline. If the trusted rule can generate every correct answer, train a label-only baseline too. In this particular example the rule could serve the product directly.
 
 For open answers collect human judgements on a stratified sample including rejects. Record both the acceptance rate and the fraction of accepted answers that reviewers endorse in each group. Change the source of evidence when the missing group has no correct proposals. Retrying the same deterministic generator cannot add diversity.
+
+</details>
+
+## Catch a disagreement inside one split
+
+The comparison key for `THE  DOG ___ HERE` is `the dog ___ here`. Suppose two reviewers agree on this key, disagree about its truth and both submit a matching reply. Can the duplicate check decide which label is safe to use?
+
+**Hint.** Follow `seen` through the loop. Now reverse the two records. Look for a way to make the decision independent of the file order.
+
+<details class="check" markdown="1">
+<summary>Exercise the importer with conflicting labels</summary>
+
+Save `conflict.py` beside the restored `corpus.py` and run `python conflict.py`.
+
+```python
+from dataclasses import replace
+from corpus import audit, key, make
+
+def validate(rows):
+    truths = {}
+    for row in rows:
+        if row.split not in {"train", "validation", "test"}:
+            raise ValueError("unknown split")
+        name = key(row.text)
+        if truths.setdefault(name, row.truth) != row.truth:
+            raise ValueError("conflicting truth")
+    return audit(rows)
+
+first = make()[0]
+second = replace(first, truth="are", reply="are", source="reviewer-b")
+for rows in ([first, second], [second, first]):
+    print(audit(rows)[0][0].truth)
+    try:
+        validate(rows)
+    except ValueError as error:
+        print(error)
+    else:
+        raise AssertionError("unresolved conflict accepted")
+assert validate(make()) == audit(make())
+```
+
+The original importer keeps “is” in one order and “are” in the other. Both orders now stop with `conflicting truth`. Ask the reviewers to reconcile the source records before rebuilding. The last assertion checks that adding the guard leaves the original fixture alone. For a task with multiple valid answers the policy for resolving labels must reflect that, too.
 
 </details>
 

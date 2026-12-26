@@ -109,10 +109,40 @@ The preference update changed A's probability because normalisation couples the 
 
 Suppose the judge looks for the word “password” due to a copied test. It gives the wrong reply one point and both good ones zero. Its expected reward rises from 0.20 to about 0.242 after a step. What happens to the independent task score?
 
+**Hint.** The three replies exhaust the outcomes. In this example the faulty judge and the independent judge give opposite labels on every reply.
+
 <details class="check" markdown="1">
 <summary>Check the sign with two controls</summary>
 
 The true success rate falls from 0.80 to about 0.758. This is why [checking the working](/ai/distillation/checking-the-working/) includes deliberately wrong answers. Now pay one point for every reply. Expected reward is constant. The final assertion checks that the student stays put. A judge that always returns success cannot teach which action is better.
+
+</details>
+
+## Trace one update all the way to a decision
+
+Which reply would a service that **always picks the largest probability** send after preference training? Does the higher sampling score tell you how many more customers it routes correctly?
+
+**Hint.** Compare the largest two numbers in the preference row before rounding. To check how they got there, start with the original three scores. The comparison moves B's score up by 0.5 and C's down by 0.5 at the initial tie in relative changes. A's score stays fixed.
+
+<details class="check" markdown="1">
+<summary>Reconstruct the pair update independently</summary>
+
+Save this as `decision.py` beside `feedback.py`. Run `python decision.py`.
+
+```python
+import torch
+from feedback import step
+
+start = torch.tensor([0.5, 0.3, 0.2])
+judge = torch.tensor([1., 1., 0.])
+expected = (start.log() + torch.tensor([0., 0.5, -0.5])).softmax(0)
+actual = step("pair", judge)
+torch.testing.assert_close(actual, expected)
+for p in (start, actual):
+    print("ABC"[int(p.argmax())], float(judge[p.argmax()]), float(p @ judge))
+```
+
+Both rows choose A and score one. The sampled success probabilities are 0.800 and about 0.891. Exponentiating the changed scores and dividing by their new sum changed A's share. It still narrowly beats B. The sampling improvement alone predicts no extra correct greedy decisions on this question. On a real evaluation set, count changed destinations under the actual serving rule and inspect examples that changed from correct to wrong.
 
 </details>
 

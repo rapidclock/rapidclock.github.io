@@ -104,6 +104,8 @@ Append the main block from “In code” and run `python different_tokens.py`. E
 
 A service gives you just the two most likely paths from the original table. They cover 0.70 of the mass. Can you recover the student's exact probability of starting with billing?
 
+**Hint.** Cover the hidden paths with your hand. Allocate all their mass to billing, then to access. The visible observations must agree in both worlds.
+
 <details class="check" markdown="1">
 <summary>Bound what you cannot see</summary>
 
@@ -118,7 +120,34 @@ The visible paths are access at 0.40 and the split billing at 0.30. If the remai
 - **Open generation with shared token IDs.** Verify the entire mapping and the actual prefix before comparing distributions. A shared vocabulary size alone is weak evidence.
 - **Open generation with different vocabularies.** Enumerating all paths is generally infeasible. Begin with sequence-level transfer. Evaluate any approximate alignment on small problems where exact probabilities can be checked, including prefix collisions and alternate segmentations.
 
-Transfer exercise: add “access now” with probability 0.1 taken from “access”. The empty-prefix row stays unchanged. The conditional stop probability after access becomes 0.75. Verify both statements before replacing this table with a larger student.
+**Transfer exercise.** Add “access now” with probability 0.1 taken from “access”. The empty-prefix row stays unchanged. The conditional stop probability after access becomes 0.75. Verify both statements before replacing this table with a larger student.
+
+<details class="check" markdown="1">
+<summary>Grow one branch and test the rest of the tree</summary>
+
+**Hint.** Split the final path's weight before calling `strings`. Keep the space at the start of `" now"`. An error there creates a new first word, “accessnow”.
+
+Append this to a copy of `different_tokens.py` after the main block, starting at the left margin. Run the copy as a script so that `paths` and the original `table` exist.
+
+```python
+new_paths = paths[:-1] + [
+    (("acc", "ess", "<end>"), 0.30),
+    (("acc", "ess", " now", "<end>"), 0.10),
+]
+new_mass = strings(new_paths)
+updated = transfer(new_mass)
+assert updated[()] == table[()]
+assert isclose(updated[("access",)]["<stop>"], 0.75)
+assert isclose(updated[("access",)]["now"], 0.25)
+for answer, probability in new_mass.items():
+    recovered = replay(updated, answer)
+    assert isclose(recovered, probability)
+    print(answer, round(recovered, 2))
+```
+
+The empty tuple indexes the first choice. The trailing comma in `("access",)` makes a one-element tuple. Of the 0.40 reaching that row, 0.30 stops and 0.10 continues. Multiplying 0.40 by 0.25 and the final stop probability of one recovers 0.10. The four recovered weights in insertion order are 0.40, 0.20, 0.30 and 0.10. If you forget to reduce the old path first, `strings` catches the total of 1.10.
+
+</details>
 
 ## In code
 

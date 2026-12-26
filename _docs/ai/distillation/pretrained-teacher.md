@@ -123,6 +123,50 @@ Both inputs end in ens. Check `torch.equal(*features(["lens", "hens"]))`. The re
 
 **Third, separate hypotheses.** Compare the three losses again with a hidden layer and the same examples. Then change only the features. If you want to test irregular plurals, reserve whole irregular families in a fresh split. The eight hard words have already influenced the design. Use new ones for a final decision.
 
+<details class="check" markdown="1">
+<summary>Run a controlled comparison and read the counters</summary>
+
+**Hint.** In `study`, `batch` checks that each mask sits at position 3. Selecting two vocabulary columns there produces a 48 by 2 table. `report(z)` gives the number of pairs in the right relative order, the number with **both** verbs correct, then the total. Use index 1 for the second count. Two scores favouring “is” can still be in the right relative order.
+
+Save this as `views.py` beside `pupil.py` and run `python views.py` with `tiny/` available. Replace just the third suffix slot by the first letter in the final comparison. This preserves the input width, hidden width and number of updates.
+
+```python
+import torch
+from pupil import PAIRS, batch, features, fit, load, report
+
+tok, model = load()
+ids = batch(tok, "the {} [MASK] here .")
+z = model(ids).logits[:, 3, [tok.vocab["is"], tok.vocab["are"]]]
+words = PAIRS.split()
+y = torch.arange(24) % 2
+
+def alternative(items):
+    return features([word[0] + word[-2:] for word in items])
+
+for view, width in [(features, 0), (features, 16), (alternative, 16)]:
+    x = view(words)
+    for mode in ("labels", "winner", "soft"):
+        counts = []
+        for seed in (1, 2, 3):
+            net = fit(x[:24], y, z[:24], mode, seed, width)
+            counts.append(report(net(x[24:]))[1])
+        print(view.__name__, width, mode, counts)
+    print("collision", torch.equal(*view(["lens", "hens"])))
+```
+
+The first three lines should reproduce the left results column above. On one CPU run the following counts came from the wider students.
+
+| Inputs with width 16 | Labels | Teacher winner | Teacher scores |
+| --- | --- | --- | --- |
+| Three suffix slots | 11, 7, 9 | 11, 10, 11 | 10, 10, 10 |
+| First letter and two suffix slots | 8, 9, 8 | 6, 6, 8 | 11, 11, 11 |
+
+A change that helps the soft student hurts the winner-trained one here. These are exploratory comparisons on a now-familiar set of nouns. Compare the two runs with width 16 to isolate the input change. The collision prints `True`, `True`, `False` across the three setups. The new inputs allow separate predictions for lens and hens. They cannot guarantee the correct labels without evidence. For a fresh split, put each complete pair into one partition before encoding anything. Verify that the new words still meet `batch`'s single-token requirement.
+
+For the input guard try a backtick as the final character. Its code is one less than that of “a”. Index −1 silently turns on the slot for “z”. Require a nonempty lowercase ASCII alphabetic word, as the later file reader does.
+
+</details>
+
 ## What should go on the device?
 
 For a fixed list of nouns compare against a reviewed lookup table including exceptions. For a closed set of regular forms try the suffix rule. For a sentence with “the box of pencils” you must identify the subject before choosing a verb. A classifier that receives only “pencils” cannot solve that upstream problem.
