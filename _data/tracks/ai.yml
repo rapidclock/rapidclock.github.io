@@ -75,7 +75,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 189 pages, about 100 hours of reading, in sidebar order."
+    blurb: "All 190 pages, about 101 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"
@@ -227,7 +227,7 @@ routes:
       - /ai/safety/a-safeguarded-assistant/
   - id: model-changes
     title: "Side quest: abliteration and distillation"
-    blurb: "53 pages, about 38 hours. Trace a decision in a pretrained transformer, distil a story generator and put a smaller student through a release review."
+    blurb: "54 pages, about 40 hours. Trace a decision in a pretrained transformer, distil a story generator and put a smaller student through a release review."
     pages:
       - /ai/abliteration/removing-a-direction/
       - /ai/abliteration/tracing-a-decision/
@@ -274,6 +274,7 @@ routes:
       - /ai/distillation/generative-student/
       - /ai/distillation/refreshing-prefixes/
       - /ai/distillation/handwritten-digits/
+      - /ai/distillation/missing-digit/
       - /ai/distillation/device-budget/
       - /ai/distillation/privileged-inputs/
       - /ai/distillation/spoken-digits/

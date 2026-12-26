@@ -906,6 +906,8 @@
       url: /ai/distillation/refreshing-prefixes/
     - title: "Project: Handwritten Digits"
       url: /ai/distillation/handwritten-digits/
+    - title: "Research Lab: The Digit the Student Never Saw"
+      url: /ai/distillation/missing-digit/
     - title: "Project: Four Changes and a Thousand Bytes"
       url: /ai/distillation/device-budget/
     - title: "Project: When Only the Teacher Gets the Notes"

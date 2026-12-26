@@ -11,7 +11,7 @@ prereqs:
   - /ai/images/pytorch/
   - /ai/ml/evaluating-models/
 next:
-  - /ai/distillation/device-budget/
+  - /ai/distillation/missing-digit/
   - /ai/distillation/release-workshop/
 ---
 
