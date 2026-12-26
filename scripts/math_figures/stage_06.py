@@ -5576,3 +5576,179 @@ def _():
     f.text(sx + side / 2, sy - side / 2, "the square", "muted", 12.5)
     f.text(sx + side / 2, sy - side / 2 + 17, "that was planned", "muted", 12.5)
     return f
+
+
+# ---------------------------------------------------------------- mixed practice
+
+
+@figure("mix6-truss")
+def _():
+    f = Fig(660, 262, "A roof truss drawn as a triangle. A long rafter of 5.2 metres rises from the left end of a level tie beam to the ridge, and a short rafter of 3.9 metres comes down from the ridge to the right end of the tie beam. The angle between the rafters at the ridge is 105 degrees. The length of the tie beam carries a question mark.")
+    m = _map(78, 222, 70)
+    a, b = m(0, 0), m(7.263, 0)
+    c = m(5.2 * _cos(31.24), 5.2 * _sin(31.24))
+    f.poly([a, c, b], "path", None, 5)
+    f.line(a[0], a[1], b[0], b[1], "ink", 5)
+    _mark(f, c, a, b, 26, "105°", "warn", 13.5, 20)
+    f.text((a[0] + c[0]) / 2 - 14, (a[1] + c[1]) / 2 - 10, "5.2 m", "path", 13.5, "end", bold=True)
+    f.text((c[0] + b[0]) / 2 + 16, (c[1] + b[1]) / 2 - 8, "3.9 m", "path", 13.5, "start", bold=True)
+    f.text((a[0] + b[0]) / 2, a[1] + 24, "tie beam: ?", "ink", 13.5, bold=True)
+    f.text(c[0], c[1] - 14, "ridge", "muted", 12.5)
+    return f
+
+
+@figure("mix6-hiker")
+def _():
+    f = Fig(660, 330, "The hiker stands at the left end of a level line of sight to the hut. The summit lies 7.0 kilometres away, up and to the right, 35 degrees above that line. A thin arc of radius 5.0 kilometres round the summit crosses the line of sight twice, 2.75 kilometres and 8.71 kilometres from the hiker. Each crossing is a possible place of the hut, and each makes a triangle with the hiker and the summit.")
+    m = _map(66, 246, 56)
+    p, s = m(0, 0), m(7 * _cos(35), 7 * _sin(35))
+    h1, h2 = m(8.714, 0), m(2.754, 0)
+    f.line(p[0], p[1], h1[0] + 52, p[1], "muted", 1.4, dash=True)
+    f.arc(s[0], s[1], 5 * 56, 214, 326, "muted", 1.4)
+    f.poly([p, s, h1], "path", "path", 2.4, True)
+    f.poly([p, s, h2], "done", "done", 2.4, True)
+    f.line(p[0], p[1], s[0], s[1], "ink", 2.8)
+    _mark(f, p, h1, s, 44, "35°", "warn", 13, 19)
+    f.text((p[0] + s[0]) / 2 - 12, (p[1] + s[1]) / 2 - 10, "7.0 km", "ink", 13, "end", bold=True)
+    f.text((s[0] + h1[0]) / 2 + 14, (s[1] + h1[1]) / 2 - 6, "5.0 km", "path", 13, "start", bold=True)
+    f.text(s[0] + 0.62 * (h2[0] - s[0]) + 12, s[1] + 0.62 * (h2[1] - s[1]) + 4, "5.0 km", "done", 13, "start", bold=True)
+    for q, colour in ((p, "ink"), (s, "ink"), (h1, "path"), (h2, "done")):
+        f.dot(q[0], q[1], colour, 5)
+    f.text(p[0] - 8, p[1] - 12, "hiker", "ink", 13, "end", bold=True)
+    f.text(s[0], s[1] - 13, "summit", "ink", 13, bold=True)
+    f.text(h1[0] + 12, h1[1] - 10, "hut?", "path", 13, "start", bold=True)
+    f.text(h2[0] - 4, h2[1] - 12, "hut?", "done", 13, "end", bold=True)
+    f.brace(p[0], h2[0], p[1] + 12, "2.75 km", "done", True, 12.5)
+    f.brace(p[0], h1[0], p[1] + 46, "8.71 km", "path", True, 12.5)
+    return f
+
+
+@figure("mix6-eight")
+def _():
+    f = Fig(660, 330, "A figure of eight lying on its side, drawn in a grid from minus 1 to 1 in both directions. It has a loop on the right and a loop on the left, and the two loops meet at the origin. Eight dots mark the point at t = 0, a quarter of pi, half of pi and so on. The point starts at the origin, climbs to its highest place at x = 0.707, turns at x = 1, passes its lowest place and returns to the origin at t = pi. Then it draws the left loop in the same way.")
+    ax = Axes(f, (150, 22, 380, 276), (-1.35, 1.35), (-1.3, 1.3), grid=0.5, ticks=0.5)
+    pts = [(ax.X(math.sin(math.radians(a))), ax.Y(math.sin(math.radians(2 * a)))) for a in range(0, 361, 2)]
+    f.poly(pts, "path", None, 2.8)
+    marks = [
+        (45, "π ⁄ 4", 10, -12, "start"),
+        (90, "π ⁄ 2", 10, -10, "start"),
+        (135, "3π ⁄ 4", 10, 18, "start"),
+        (225, "5π ⁄ 4", -10, -12, "end"),
+        (270, "3π ⁄ 2", -10, -10, "end"),
+        (315, "7π ⁄ 4", -10, 20, "end"),
+    ]
+    for a, s, dx, dy, anchor in marks:
+        x, y = math.sin(math.radians(a)), math.sin(math.radians(2 * a))
+        ax.dot(x, y, "warn", s, dx, dy, anchor, 12.5)
+    ax.dot(0, 0, "warn", "t = 0 and π", -20, -9, "end", 12.5)
+    for a in (20, 110, 200, 290):
+        x0, y0 = math.sin(math.radians(a)), math.sin(math.radians(2 * a))
+        x1, y1 = math.sin(math.radians(a + 4)), math.sin(math.radians(2 * a + 8))
+        f.line(ax.X(x0), ax.Y(y0), ax.X(x1), ax.Y(y1), "path", 2.8, arrow=True)
+    return f
+
+
+@figure("mix6-tugs")
+def _():
+    f = Fig(660, 330, "A ship seen from above, pointing up the page. A dashed line runs straight ahead from its bow. An arrow labelled 30 kilonewtons leaves the bow 20 degrees to the left of the dashed line. A shorter arrow labelled 24 kilonewtons leaves the bow to the right of the line, and its angle to the line carries a question mark.")
+    bx, by = 330, 236
+    hull = [(bx, by), (bx + 24, by + 34), (bx + 24, by + 78), (bx - 24, by + 78), (bx - 24, by + 34)]
+    f.poly(hull, "ink", "muted", 2, True)
+    f.line(bx, by, bx, 18, "muted", 1.4, dash=True)
+    f.text(bx + 8, 26, "the line", "muted", 12.5, "start")
+    a = _at(bx, by, 180, 110)
+    b = _at(bx, by, 144, 90 - 25.31)
+    _vec(f, (bx, by), a, "path", 3)
+    _vec(f, (bx, by), b, "done", 3)
+    f.arc(bx, by, 78, 90, 110, "path", 1.6)
+    f.arc(bx, by, 62, 90 - 25.31, 90, "done", 1.6)
+    f.text(*_at(bx, by, 96, 100), "20°", "path", 13, bold=True)
+    f.text(*_at(bx, by, 80, 77), "?", "done", 14, bold=True)
+    f.text(a[0] - 10, a[1] - 6, "first tug, 30 kN", "path", 13, "end", bold=True)
+    f.text(b[0] + 10, b[1] - 6, "second tug, 24 kN", "done", 13, "start", bold=True)
+    f.text(bx + 34, by + 62, "ship", "ink", 13, "start", bold=True)
+    return f
+
+
+@figure("mix6-pipe")
+def _():
+    f = Fig(660, 290, "A circle, the inside of a pipe in cross-section. The lowest part of the circle is filled with water up to a level surface. The radius of the pipe is marked 0.30 metres. The depth of the water at the middle is marked 0.15 metres, half of the radius.")
+    cx, cy, r = 300, 142, 116
+    water = [_at(cx, cy, r, a) for a in range(210, 331, 3)]
+    f.poly(water, "path", "path", 0, True)
+    f.circle(cx, cy, r, "ink", None, 3)
+    w0, w1 = _at(cx, cy, r, 210), _at(cx, cy, r, 330)
+    f.line(w0[0], w0[1], w1[0], w1[1], "path", 2.4)
+    f.dot(cx, cy, "ink", 4)
+    e = _at(cx, cy, r, 38)
+    f.line(cx, cy, e[0], e[1], "ink", 1.6)
+    _side(f, (cx, cy), e, "0.30 m", "ink", 14, 13)
+    f.text(cx - 10, cy - 8, "centre", "muted", 12, "end")
+    x = cx + 170
+    f.line(x, w0[1], x, cy + r, "warn", 1.6)
+    f.line(x - 7, w0[1], x + 7, w0[1], "warn", 1.6)
+    f.line(x - 7, cy + r, x + 7, cy + r, "warn", 1.6)
+    f.line(w1[0] + 6, w1[1], x - 12, w1[1], "muted", 1, dash=True)
+    f.line(cx + 6, cy + r, x - 12, cy + r, "muted", 1, dash=True)
+    f.text(x + 14, (w0[1] + cy + r) / 2 + 5, "0.15 m deep", "warn", 13, "start", bold=True)
+    f.text(cx, w0[1] + 34, "water", "path", 13, bold=True)
+    return f
+
+
+def _belt(f, triangle):
+    """Two pulleys and an open belt; with the right triangle through the centre of the small pulley if asked."""
+    u = 300
+    c1, c2 = (200, 150), (200 + 0.80 * u, 150)
+    big, small = 0.30 * u, 0.10 * u
+    al = math.degrees(math.asin(0.25))
+    t1, t2 = _at(c1[0], c1[1], big, 90 - al), _at(c2[0], c2[1], small, 90 - al)
+    b1, b2 = _at(c1[0], c1[1], big, al - 90), _at(c2[0], c2[1], small, al - 90)
+    f.circle(c1[0], c1[1], big - 5, "muted", "muted", 1.2)
+    f.circle(c2[0], c2[1], small - 5, "muted", "muted", 1.2)
+    arc1 = [_at(c1[0], c1[1], big, 90 - al + (180 + 2 * al) * k / 60) for k in range(61)]
+    arc2 = [_at(c2[0], c2[1], small, al - 90 + (180 - 2 * al) * k / 30) for k in range(31)]
+    f.poly(arc1 + arc2, "path", None, 4, True)
+    f.dot(c1[0], c1[1], "ink", 4)
+    f.dot(c2[0], c2[1], "ink", 4)
+    f.line(c1[0], c1[1], c2[0], c2[1], "ink", 1.4, dash=True)
+    if not triangle:
+        e1 = _at(c1[0], c1[1], big, 205)
+        f.line(c1[0], c1[1], e1[0], e1[1], "ink", 1.6)
+        _side(f, e1, c1, "0.30 m", "ink", 13, 12.5)
+        e2 = _at(c2[0], c2[1], small, -40)
+        f.line(c2[0], c2[1], e2[0], e2[1], "ink", 1.6)
+        f.text(e2[0] + 10, e2[1] + 16, "0.10 m", "ink", 12.5, "start", bold=True)
+        f.text((c1[0] + c2[0]) / 2 + 20, c1[1] + 18, "0.80 m", "ink", 12.5, bold=True)
+        f.text((t1[0] + t2[0]) / 2 + 6, (t1[1] + t2[1]) / 2 - 18, "straight part", "path", 12.5, bold=True)
+        f.text((b1[0] + b2[0]) / 2 + 6, (b1[1] + b2[1]) / 2 + 28, "straight part", "path", 12.5, bold=True)
+        return
+    q = _at(c1[0], c1[1], big - small, 90 - al)
+    f.line(c1[0], c1[1], t1[0], t1[1], "ink", 1.6)
+    f.line(c2[0], c2[1], t2[0], t2[1], "ink", 1.6)
+    f.line(c2[0], c2[1], q[0], q[1], "warn", 2, dash=True)
+    f.line(c1[0], c1[1], q[0], q[1], "warn", 3)
+    d = math.hypot(c2[0] - q[0], c2[1] - q[1])
+    e = math.hypot(c1[0] - q[0], c1[1] - q[1])
+    _corner(f, q[0], q[1], (c2[0] - q[0]) / d, (c2[1] - q[1]) / d, (c1[0] - q[0]) / e, (c1[1] - q[1]) / e, 9, "warn")
+    f.arc(c2[0], c2[1], 58, 180 - al, 180, "warn", 1.6)
+    f.text(c2[0] - 74, c2[1] - 6, "α", "warn", 14, bold=True)
+    f.text(q[0] - 22, (q[1] + c1[1]) / 2 + 8, "0.20 m", "warn", 12.5, "end", bold=True)
+    f.text((c1[0] + c2[0]) / 2 + 10, c1[1] + 18, "0.80 m", "ink", 12.5, bold=True)
+    f.text(t2[0] + 12, t2[1] - 6, "0.10 m", "ink", 12.5, "start", bold=True)
+    f.text(t1[0] - 4, t1[1] - 10, "0.30 m in all", "ink", 12.5, bold=True)
+    f.dot(t1[0], t1[1], "path", 4)
+    f.dot(t2[0], t2[1], "path", 4)
+
+
+@figure("mix6-belt")
+def _():
+    f = Fig(660, 300, "Two pulleys side by side, a large one with a radius of 0.30 metres on the left and a small one with a radius of 0.10 metres on the right. Their centres are 0.80 metres apart. A belt runs round both: an arc on the far side of each pulley, and two straight parts that join the arcs above and below.")
+    _belt(f, False)
+    return f
+
+
+@figure("mix6-belt-triangle")
+def _():
+    f = Fig(660, 300, "The same two pulleys and belt. Radii are drawn from both centres to the ends of the upper straight part, and they are parallel. A dashed line through the centre of the small pulley runs parallel to the straight part and meets the radius of the large pulley at a right angle, 0.20 metres from the large centre. This dashed line, the piece of 0.20 metres and the line of centres of 0.80 metres make a right triangle. Its angle at the small centre is marked alpha.")
+    _belt(f, True)
+    return f

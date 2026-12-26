@@ -1773,3 +1773,149 @@ def _(a):
     big_ccw, big_cw = drive(rad(-10.3), rad(5.7), 1), drive(rad(-10.3), rad(5.7), -1)
     a("code", _all(((ccw[0], "230.3"), (ccw[1], "-209.7"), (cw[0], "64.4"), (cw[1], "63.5"), (hypot(*ccw), "311"), (deg((cw[0] + ccw[0]) / -16000), "-1.055"), (deg((cw[0] - ccw[0]) / -16000), "0.594"), (deg((cw[1] - ccw[1]) / -16000), "-0.978"), (deg((cw[1] + ccw[1]) / -16000), "0.523"), (big_ccw[0], "2521.0"), (big_ccw[1], "-826.4"), (big_cw[0], "657.0"), (big_cw[1], "570.1"), (deg((big_cw[0] + big_ccw[0]) / -16000), "-11.380"), (deg((big_cw[0] - big_ccw[0]) / -16000), "6.675"), (deg((big_cw[1] - big_ccw[1]) / -16000), "-5.001"), (deg((big_cw[1] + big_ccw[1]) / -16000), "0.918"), (100 * (1.055 / 1.03 - 1), "2.4"), (100 * (0.594 / 0.57 - 1), "4.2"), (100 * (1 - 0.978 / 1.03), "5.0"), (100 * (1 - 0.523 / 0.57), "8.2"))),
       says="  from the y-values: alpha = -5.001, beta = 0.918 deg")
+
+
+# ----- mixed practice -----
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    pi, rad, deg = math.pi, math.radians, math.degrees
+    sin, cos, tan = (lambda x: math.sin(rad(x))), (lambda x: math.cos(rad(x))), (lambda x: math.tan(rad(x)))
+    asin, acos, atan = (lambda x: deg(math.asin(x))), (lambda x: deg(math.acos(x))), (lambda x: deg(math.atan(x)))
+
+    # 1 a hard disk
+    w = 7200 / 60 * 2 * pi
+    a(1, rounds_to(w, "754") and rounds_to(0.046 * 754, "34.7") and rounds_to(0.020 * 754, "15.1") and rounds_to(1000 / 120, "8.33") and rounds_to(500 / 120, "4.17") and close(46 / 20, 2.3) and rounds_to(34.7 / 15.1, "2.30") and rounds_to(34.7 * 3.6, "125"), says="**Answer:** (a) 754 rad/s. (b) 34.7 m/s and 15.1 m/s. (c) At most 8.33 ms, on average 4.17 ms. (d) 2.3 times as many.")
+
+    # 2 one value and one sign
+    th = 180 + asin(5 / 13)
+    s, c = F(-5, 13), F(-12, 13)
+    a(2, 1 - F(25, 169) == F(144, 169) and s / c == F(5, 12) and 2 * s * c == F(120, 169) and c * c - s * s == F(119, 169) and rounds_to(asin(5 / 13), "22.62") and rounds_to(th, "202.62") and close(sin(th), -5 / 13) and tan(th) > 0 and rounds_to(2 * 202.62 - 360, "45.24") and rounds_to(tan(45.24), "1.0084") and rounds_to(120 / 119, "1.0084") and rounds_to(asin(-5 / 13), "-22.62"), says="(c) $$\\tfrac{120}{169}$$ and $$\\tfrac{119}{169}$$. Quadrant I. (d) 202.62°.")
+
+    # 3 a roof truss
+    c2 = 5.2**2 + 3.9**2 - 2 * 5.2 * 3.9 * cos(105)
+    side = math.sqrt(c2)
+    big = asin(3.9 * sin(105) / side)
+    a(3, rounds_to(cos(105), "-0.25882") and close(5.2**2, 27.04) and close(3.9**2, 15.21) and rounds_to(-2 * 5.2 * 3.9 * cos(105), "10.50") and rounds_to(c2, "52.75") and rounds_to(math.sqrt(52.75), "7.263") and rounds_to(sin(105), "0.96593") and rounds_to(3.9 * 0.96593 / 7.2628, "0.51869") and rounds_to(big, "31.2") and rounds_to(180 - 105 - big, "43.8") and rounds_to(5.2 * sin(31.24), "2.70") and rounds_to(3.9 * sin(43.76), "2.70") and 5.2 < side < 9.1, says="**Answer:** (a) 7.26 m. (b) 31.2° on the long side and 43.8° on the short side. (c) 2.70 m.")
+
+    # 4 a sine plus a cosine
+    x1 = asin(1.2 / math.sqrt(2)) - 45
+    x2 = 180 - asin(1.2 / math.sqrt(2)) - 45
+    a(4, rounds_to(math.sqrt(2), "1.414") and rounds_to(1.2 / 1.41421, "0.84853") and rounds_to(asin(0.84853), "58.05") and close(180 - 58.05, 121.95) and rounds_to(x1, "13.05") and rounds_to(x2, "76.95") and close(sin(x1) + cos(x1), 1.2) and close(sin(x2) + cos(x2), 1.2) and rounds_to(x1 + x2, "90.00") and rounds_to(sin(13.05), "0.2258") and rounds_to(cos(13.05), "0.9742") and 1.5 > math.sqrt(2) and all(close(sin(x) + cos(x), math.sqrt(2) * sin(x + 45)) for x in (10, 100, 250)), says="(b) x = 13.05° or x = 76.95°. (c) No solution.")
+
+    # 5 a loudspeaker cone
+    ang = 200 * pi * 0.0012
+    a(5, rounds_to(ang, "0.754") and rounds_to(deg(ang), "43.2") and rounds_to(sin(43.2), "0.6845") and rounds_to(1.5 * 0.6845, "1.03") and rounds_to(1 / 1.5, "0.6667") and rounds_to(asin(0.6667), "41.81") and close(180 - 41.81, 138.19) and close(138.19 - 41.81, 96.38) and rounds_to(96.38 / 180, "0.535") and rounds_to(1.5 * 200 * pi, "942") and close(4 * 1.5 / 0.01, 600) and rounds_to(pi / 2, "1.5708") and rounds_to(600 * 1.5708, "942"), says="(b) 1.03 mm out. (c) 53.5% of the time. (d) 0.94 m/s.")
+
+    # 6 the partner of a cosine
+    a(6, close(acos(-0.5), 120) and close(cos(240), -0.5) and close(cos(60), 0.5) and close(360 - 120, 240) and all(close(sin(180 - x), sin(x)) and close(cos(360 - x), cos(x)) and close(tan(x + 180), tan(x)) for x in (20, 75, 130)), says="The solutions are x = 120° and x = 240°.")
+
+    # 7 a solar panel
+    sx, sy = cos(35), sin(35)
+    nx, ny = sin(20), cos(20)
+    a(7, _all(((sx, "0.8192"), (sy, "0.5736"), (nx, "0.3420"), (ny, "0.9397"), (0.3420 * 0.8192, "0.2802"), (0.9397 * 0.5736, "0.5390"), (nx * sx + ny * sy, "0.8192"), (-nx * sx + ny * sy, "0.2588"), (cos(75), "0.2588"), (sin(35), "0.574"))) and close(0.2802 + 0.5390, 0.8192) and close(-0.2802 + 0.5390, 0.2588) and close(90 - 35, 55) and close(70 - 35, 35) and close(110 - 35, 75), says="(c) A tilt of 55°. A flat panel gets 57%. (d) 26%.")
+
+    # 8 exact values
+    a(8, close(sin(52.5) * cos(7.5), (math.sqrt(3) + math.sqrt(2)) / 4) and close(cos(105) + cos(15), math.sqrt(2) / 2) and close(cos(15) ** 2 - sin(15) ** 2, math.sqrt(3) / 2) and close(sin(15) * cos(15), 0.25) and rounds_to(sin(52.5), "0.79335") and rounds_to(cos(7.5), "0.99144") and rounds_to(0.79335 * 0.99144, "0.7866") and rounds_to((1.7321 + 1.4142) / 4, "0.7866") and rounds_to(cos(105), "-0.2588") and rounds_to(cos(15), "0.9659") and rounds_to(-0.2588 + 0.9659, "0.7071"), says="**Answer:** (a) $$\\tfrac{\\sqrt{3} + \\sqrt{2}}{4}$$. (b) $$\\tfrac{\\sqrt{2}}{2}$$. (c) $$\\tfrac{\\sqrt{3}}{2}$$. (d) $$\\tfrac{1}{4}$$.")
+
+    # 9 a bridge cable
+    a(9, rounds_to(62 / 95, "0.6526") and rounds_to(atan(62 / 95), "33.1") and 62**2 == 3844 and 95**2 == 9025 and rounds_to(math.sqrt(12869), "113.4") and rounds_to(31 / 95, "0.3263") and rounds_to(atan(31 / 95), "18.1") and rounds_to(atan(62 / 95) / 2, "16.6") and rounds_to(atan(0.06526), "3.734") and rounds_to(atan(0.03263), "1.869") and rounds_to(3.734 / 2, "1.867") and abs(1.869 / 1.867 - 1) < 0.0015 and rounds_to(113.4 * sin(33.1), "61.9"), says="**Answer:** (a) 33.1°. (b) 113.4 m. (c) No. It is 18.1°, and half would be 16.6°.")
+
+    # 10 two triangles
+    sh = 7.0 * sin(35) / 5.0
+    h1, h2 = asin(sh), 180 - asin(sh)
+    d1, d2 = 5.0 * sin(180 - 35 - h1) / sin(35), 5.0 * sin(180 - 35 - h2) / sin(35)
+    b = 2 * 7.0 * cos(35)
+    root = math.sqrt(11.4681**2 - 96)
+    a(10, rounds_to(sin(35), "0.57358") and rounds_to(7.0 * 0.57358 / 5.0, "0.80301") and rounds_to(h1, "53.42") and rounds_to(h2, "126.58") and rounds_to(180 - 35 - h1, "91.58") and rounds_to(180 - 35 - h2, "18.42") and rounds_to(d1, "8.71") and rounds_to(d2, "2.75") and rounds_to(5.0 * sin(91.58) / sin(35), "8.71") and rounds_to(5.0 * sin(18.42) / sin(35), "2.75") and rounds_to(b, "11.4681") and close(49 - 25, 24) and rounds_to(root, "5.960") and rounds_to((11.4681 + 5.960) / 2, "8.71") and rounds_to((11.4681 - 5.960) / 2, "2.75") and close(d1 * d2, 24, 1e-9), says="**Answer:** Either 8.71 km or 2.75 km. The three facts fit two triangles.")
+
+    # 11 a figure of eight
+    def spot(t):
+        return math.sin(t), math.sin(2 * t)
+
+    pts = [spot(t) for t in (0, pi / 4, pi / 2, 3 * pi / 4, pi)]
+    a(11, _all(((pts[1][0], "0.707"), (pts[1][1], "1"), (pts[2][0], "1"), (pts[3][0], "0.707"), (pts[3][1], "-1"))) and all(abs(v) < 1e-12 for v in (pts[0][0], pts[0][1], pts[2][1], pts[4][0], pts[4][1])) and all(close(y * y, 4 * x * x * (1 - x * x)) for x, y in map(spot, (0.3, 1.1, 2.5, 4.0, 5.7))) and rounds_to(spot(pi / 6)[1], "0.866") and close(spot(pi / 6)[0], 0.5) and close(4 * 0.25 * 0.75, 0.75) and close(spot(5 * pi / 4)[1], 1) and rounds_to(spot(5 * pi / 4)[0], "-0.707"), says="(c) $$y^2 = 4x^2(1 - x^2)$$. (d) At (0.707, 1) and (−0.707, 1).")
+
+    # 12 a ladder
+    drop1 = math.sqrt(24) - math.sqrt(25 - 1.01**2)
+    drop4 = 3 - math.sqrt(25 - 4.01**2)
+    a(12, rounds_to(math.sqrt(24), "4.89898") and close(25 - 1.01**2, 23.9799) and rounds_to(math.sqrt(23.9799), "4.89693") and rounds_to(drop1, "0.00205") and rounds_to(1 / 4.899 * 10, "2.04") and rounds_to(4 / 3 * 10, "13.3") and rounds_to(math.sqrt(25 - 4.01**2), "2.98662") and rounds_to(drop4, "0.01338") and rounds_to(drop4 * 1000, "13.4"), says="(a) About 2 mm. (b) $$e \\approx \\tfrac{x}{h}\\,d$$. (c) 13.4 mm.")
+
+    # 13 two fans
+    r2 = 16 + 9 + 24 * cos(70)
+    part_s, part_c = 4 + 3 * cos(70), 3 * sin(70)
+    a(13, rounds_to(24 * cos(70), "8.21") and rounds_to(r2, "33.21") and rounds_to(math.sqrt(33.21), "5.76") and rounds_to(3 * cos(70), "1.0261") and rounds_to(part_c, "2.8191") and rounds_to(part_s, "5.0261") and rounds_to(2.8191 / 5.0261, "0.5609") and rounds_to(atan(part_c / part_s), "29.3") and rounds_to(5.0261**2, "25.262") and rounds_to(2.8191**2, "7.947") and rounds_to(math.sqrt(33.209), "5.76") and close(math.hypot(4, 3), 5) and all(close(4 * sin(x) + 3 * sin(x - 70), math.sqrt(r2) * sin(x - atan(part_c / part_s))) for x in (0, 40, 200)), says="**Answer:** (a) 5.76 mPa. (b) 29.3°. (c) Between 1 mPa and 7 mPa. (d) 5 mPa.")
+
+    # 14 inverse functions inside functions
+    a(14, close(math.sin(math.atan(2)), 2 / math.sqrt(5)) and close(math.cos(2 * math.atan(1 / 3)), 0.8) and close(asin(0.6) + acos(0.6), 90) and close(asin(sin(200)), -20) and rounds_to(atan(2), "63.43") and rounds_to(sin(63.43), "0.8944") and rounds_to(math.sqrt(5), "2.2361") and rounds_to(atan(1 / 3), "18.43") and rounds_to(cos(36.87), "0.8000") and rounds_to(asin(0.6), "36.87") and rounds_to(acos(0.6), "53.13"), says="**Answer:** (a) $$\\tfrac{2}{\\sqrt{5}}$$. (b) $$\\tfrac{4}{5}$$. (c) No value. (d) −20°.")
+
+    # 15 a spotlight that swings
+    def place(t):
+        return 5 * tan(40 * sin(30 * t))
+
+    t1, t2 = asin(atan(0.4) / 40) / 30, (180 - asin(atan(0.4) / 40)) / 30
+    a(15, close(360 / 30, 12) and rounds_to(tan(40), "0.8391") and rounds_to(5 * 0.8391, "4.20") and rounds_to(sin(60), "0.8660") and rounds_to(40 * 0.8660, "34.64") and rounds_to(tan(34.64), "0.69088") and rounds_to(place(2), "3.45") and rounds_to(atan(0.4), "21.80") and rounds_to(21.80 / 40, "0.545") and rounds_to(asin(0.545), "33.0") and close(180 - 33.0, 147.0) and rounds_to(33.0 / 30, "1.10") and rounds_to(147.0 / 30, "4.90") and rounds_to(t1, "1.10") and rounds_to(t2, "4.90") and close(place(t1), 2.0) and close(place(t2), 2.0) and rounds_to(40 * sin(33), "21.79") and rounds_to(5 * tan(21.79), "2.00") and close(3 - 1.90, 1.10) and close(3 + 1.90, 4.90), says="**Answer:** (a) 12 s. (b) 4.20 m. (c) 3.45 m to the right of the middle. (d) At 1.10 s and at 4.90 s.")
+
+    # 16 identities and impostors
+    def rows(x):
+        return (
+            (sin(x) ** 4 - cos(x) ** 4, 1 - 2 * cos(x) ** 2),
+            (tan(x) + 1 / tan(x), 2 / sin(2 * x)),
+            (sin(2 * x), 2 * sin(x)),
+            (math.sqrt(1 - sin(x) ** 2), cos(x)),
+        )
+
+    shown30 = (("-0.5", "-0.5"), ("2.309", "2.309"), ("0.866", "1"), ("0.866", "0.866"))
+    shown120 = (("0.5", "0.5"), ("-2.309", "-2.309"), ("-0.866", "1.732"), ("0.5", "-0.5"))
+    table = all(rounds_to(v[0], s[0]) and rounds_to(v[1], s[1]) for v, s in zip(rows(30), shown30, strict=True)) and all(rounds_to(v[0], s[0]) and rounds_to(v[1], s[1]) for v, s in zip(rows(120), shown120, strict=True))
+    a(16, table and all(close(*rows(x)[0]) and close(*rows(x)[1]) and close(sin(2 * x), 2 * sin(x) * cos(x)) and close(math.sqrt(1 - sin(x) ** 2), abs(cos(x))) for x in (17, 133, 211, 305)) and close(sin(360), 2 * sin(180), 1e-9), says="**Answer:** (a) and (b) are identities. (c) and (d) are not.")
+
+    # 17 two tugs
+    across = 30 * sin(20)
+    th = asin(across / 24)
+    a(17, rounds_to(sin(20), "0.34202") and rounds_to(30 * 0.34202, "10.26") and rounds_to(10.26 / 24, "0.4275") and rounds_to(th, "25.3") and rounds_to(180 - th, "154.7") and rounds_to(30 * cos(20), "28.19") and rounds_to(24 * cos(25.31), "21.70") and close(28.19 + 21.70, 49.89) and close(28.19 - 21.70, 6.49) and rounds_to(10.26 / 9, "1.14") and close(24 * sin(th), across), says="**Answer:** (a) 25.3° to the right of the line. (b) 49.9 kN. (c) There is no such angle. (d) 10.26 kN, straight across the line.")
+
+    # 18 a parabola in polar form
+    def polar(t):
+        r = 2 / (1 + cos(t))
+        return r, r * cos(t), r * sin(t)
+
+    shown = {0: ("1", "1", "0"), 60: ("1.333", "0.667", "1.155"), 90: ("2", "0", "2"), 120: ("4", "-2", "3.464")}
+    a(18, all(rounds_to(v, s) or (s == "0" and abs(v) < 1e-12) for t, row in shown.items() for v, s in zip(polar(t), row, strict=True)) and all(close(y * y, 4 - 4 * x) and close(r, 2 - x) and close(math.hypot(x, y), 2 - x) for r, x, y in map(polar, (10, 75, 140, 170, 250))) and rounds_to(1.155**2, "1.334") and rounds_to(4 - 4 * 0.667, "1.332") and rounds_to(3.464**2, "12.00") and polar(179.9)[0] > 1e5, says="(c) $$y^2 = 4 - 4x$$, a parabola. (d) The focus is the origin and the directrix is the line x = 2.")
+
+    # 19 a golf hole
+    a(19, close(54 / 3000, 0.018) and rounds_to(deg(0.018), "1.03") and close(54 / 6000, 0.009) and rounds_to(deg(0.009), "0.52") and rounds_to(rad(2), "0.03491") and rounds_to(3000 * 0.03491, "105") and close(105 - 54, 51) and rounds_to(atan(0.018), "1.031") and rounds_to(3000 * tan(2), "104.8") and 0.5e-4 < 0.018**2 / 3 < 1.5e-4, says="**Answer:** (a) 1.03° to either side. (b) 0.52°, which is half, because the angles are small. (c) By 105 mm. It does not drop.")
+
+    # 20 a wrong sign
+    a(20, rounds_to(cos(130), "-0.6428") and rounds_to(cos(50), "0.6428") and rounds_to(9600 * 0.6428, "6171") and close(6400 + 3600 - 6171, 3829) and rounds_to(math.sqrt(3829), "61.9") and close(10000 + 6171, 16171) and rounds_to(math.sqrt(16171), "127.2") and rounds_to(math.sqrt(80**2 + 60**2 - 2 * 80 * 60 * cos(130)), "127.2") and close(math.hypot(80, 60), 100) and rounds_to(sin(130), "0.76604") and rounds_to(2400 * 0.76604, "1838.5") and rounds_to(0.5 * 80 * 60 * sin(130), "1838.5") and 100 < math.sqrt(16171) < 140, says="(b) cos 130° is −0.6428. The side is 127.2 m long. (c) 1,838.5 m².")
+
+    # 21 a carousel
+    def gap(phi):
+        return math.hypot(10 - 6 * cos(phi), 6 * sin(phi))
+
+    phi = acos(-8 / 120)
+    a(21, close(360 / 20, 18) and close(7 * 18, 126) and rounds_to(cos(126), "-0.5878") and rounds_to(sin(126), "0.8090") and rounds_to(6 * -0.5878, "-3.53") and rounds_to(6 * 0.8090, "4.85") and rounds_to(13.527**2, "182.98") and rounds_to(4.854**2, "23.56") and rounds_to(math.sqrt(206.54), "14.37") and rounds_to(gap(126), "14.37") and close(gap(180), 16) and close(gap(0), 4) and all(close(gap(x) ** 2, 136 - 120 * cos(x)) for x in (33, 126, 250)) and rounds_to(-8 / 120, "-0.06667") and rounds_to(phi, "93.82") and close(360 - 93.82, 266.18) and close(266.18 - 93.82, 172.36) and rounds_to(172.36 / 18, "9.58") and rounds_to(93.82 / 18, "5.21") and rounds_to(266.18 / 18, "14.79") and rounds_to(136 + 120 * 0.5878, "206.54") and close(gap(phi), 12), says="**Answer:** (a) At (−3.53, 4.85). (b) 14.37 m. (c) At t = 10 s, 16 m. (d) For 9.58 s.")
+
+    # 22 water in a pipe
+    r, depth = 0.30, 0.15
+    whole = 2 * math.acos((r - depth) / r)
+    water = 0.5 * r * r * (whole - math.sin(whole))
+    a(22, close(deg(whole), 120) and rounds_to(whole, "2.0944") and rounds_to(0.5 * 0.09 * 2.0944, "0.09425") and rounds_to(sin(120), "0.8660") and rounds_to(0.045 * 0.8660, "0.03897") and close(0.09425 - 0.03897, 0.05528) and rounds_to(water, "0.05528") and rounds_to(pi * 0.09, "0.2827") and rounds_to(0.05528 / 0.2827, "0.196") and rounds_to(0.30 * 2.0944, "0.628") and rounds_to(0.045 * pi, "0.1414") and abs(0.1414 - 0.2827 / 2) < 1e-4 and close(0.045 * 120, 5.4) and rounds_to(5.4 / 0.2827, "19"), says="**Answer:** (a) 120°. (b) 0.0553 m². (c) No. It fills 19.6%. (d) 0.628 m.")
+
+    # 23 a sum that is a product
+    def both(x, y, z):
+        return tan(x) + tan(y) + tan(z), tan(x) * tan(y) * tan(z)
+
+    a(23, close(tan(75), 2 + math.sqrt(3)) and close(both(45, 60, 75)[0], 3 + 2 * math.sqrt(3)) and close(*both(45, 60, 75)) and _all(((tan(100), "-5.67128"), (tan(50), "1.19175"), (tan(30), "0.57735"), (-5.67128 + 1.19175 + 0.57735, "-3.9022"), (-5.67128 * 1.19175 * 0.57735, "-3.9022"), (tan(200), "0.36397"), (tan(40), "0.83910"), (tan(-60), "-1.73205"), (0.36397 + 0.83910 - 1.73205, "-0.5290"), (0.36397 * 0.83910 * -1.73205, "-0.5290"))) and all(close(*both(x, y, 180 - x - y)) for x, y in ((20, 30), (100, 50), (200, 40), (71, 64))), says="**Answer:** (a) Both sides are $$3 + 2\\sqrt{3}$$. (b) Both sides are −3.9022.")
+
+    # 24 a belt round two pulleys
+    al = asin(0.25)
+    straight = math.sqrt(0.80**2 - 0.20**2)
+    total = 2 * straight + 0.30 * rad(180 + 2 * al) + 0.10 * rad(180 - 2 * al)
+    a(24, rounds_to(straight, "0.7746") and rounds_to(al, "14.478") and close(180 + 2 * 14.478, 208.956) and close(180 - 2 * 14.478, 151.044) and rounds_to(rad(208.956), "3.6470") and rounds_to(rad(151.044), "2.6362") and rounds_to(0.30 * 3.6470, "1.0941") and rounds_to(0.10 * 2.6362, "0.2636") and rounds_to(2 * 0.7746 + 1.0941 + 0.2636, "2.907") and rounds_to(total, "2.907") and rounds_to(pi * 0.30 + pi * 0.10, "1.257") and rounds_to(1.600 + 1.257, "2.857") and rounds_to(total - (1.6 + pi * 0.4), "0.050") and close(208.956 + 151.044, 360), says="**Answer:** (a) 0.775 m. (b) 208.96° on the large pulley and 151.04° on the small one. (c) 2.907 m. (d) The estimate is 5 cm too short.")
+
+    # the closing table names every problem
+    listed = "1, 19, 22, 24 | 9, 12, 22, 24 | 2, 21 | 5, 15 | 9, 15 | 6, 14, 17 | 2, 16 | 2, 8, 11, 23 | 4, 5, 6, 15, 21 | 3, 10, 20, 21 | 4, 13 | 7, 12, 17 | 11, 18 | 5, 9, 12, 19"
+    seen = {int(n) for part in listed.split("|") for n in part.split(",")}
+    a("table", seen == set(range(1, 25)), says="| 5, 9, 12, 19 | [Small Angles](/math/trigonometry/small-angles/) |")

@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/angles-and-radians/
   - /math/trigonometry/angle-sums/
 next:
-  - /math/trigonometry/
+  - /math/trigonometry/mixed-practice/
 ---
 
 ## The problem
