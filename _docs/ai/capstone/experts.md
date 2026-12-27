@@ -28,7 +28,7 @@ That page had a toy task. Your model has six blocks, a training loop with save p
 
 ## Building the idea
 
-The numbers of Steps 1 to 5 come from `python experts.py`, which checks the parts and trains four tiny models on made-up stories in half a minute on one processor core. From Step 6 on, they come from the stories of Stage 4, trained on the graphics chip of an M1 Max laptop.
+Run `python experts.py` for the checks and the four small training runs in Steps 1–4. Allow a few minutes on a laptop. The speed table in Step 5 and the larger TinyStories experiments are historical measurements from an M1 Max. They used the earlier [Stage 4 window sampler](/ai/capstone/pre-training/#step-7-the-real-run) for story batches. The corrected sampler includes the last legal start, so the same seed can now draw different windows.
 
 ### Step 1: An MLP is already a sum of experts
 
@@ -76,24 +76,35 @@ There is a practical snag. The fine is computed inside each block, and the train
 
 **A thumb on the scale.** DeepSeek-V3 gives every expert a bias that is added to its score only when choosing. After each batch, the bias of every expert that got more than the average share goes down by a small step, and the bias of every other expert goes up. The weights are still computed from the scores without the bias, so the loss stays about the stories alone.
 
-Four tiny models on made-up stories, 300 steps each, show what each one does. The traffic is each expert's share of the tokens of held-out text, block by block. A fair share is 12.5%.
+We use [Stage 4's rehearsal split](/ai/capstone/pre-training/#build-7-rehearse-and-pull-the-plug). Remove duplicate stories first. Fit the tokenizer on the 2,800 training stories alone, then encode the 200 separate validation stories with that fixed vocabulary. An older exercise included 27 validation stories in training. That made a good score harder to interpret. Even after removing exact copies we are testing new combinations within a familiar grammar.
+
+Train each model for 300 updates with the same sequence of windows. Each update scores `32 × 48 = 1,536` targets. After training, measure loss on the same 128 validation windows. Each token makes two requests per block. The percentages below count requests, rounded to whole numbers. A perfectly even split is 12.5% per expert.
 
 ```text
-   dense                  stores 115,584, uses 115,584: held-out loss 0.551
-   8 experts, fine        stores 310,144, uses 116,608: held-out loss 0.560
-    block 0:  13  14  11  10  14  13  13  14
-    block 1:  12  12  14  13  12  12  13  11
-   8 experts, bias        stores 310,144, uses 116,608: held-out loss 0.569
-    block 0:  13  12  12  12  15  10  12  14
-    block 1:  13  14  12  12  13  12  12  13
-   8 experts, no balance  stores 310,144, uses 116,608: held-out loss 0.488
-    block 0:  10  14  10  20   5  17   9  14
-    block 1:   5   1   3   4  38   4   8  38
+   dense                  stores 115,584, uses 115,584: held-out loss 0.567
+   8 experts, fine        stores 310,144, uses 116,608: held-out loss 0.568
+    block 0:  10  13  13  12  15  12  12  12
+    block 1:  12  13  12  13  13  13  13  11
+   8 experts, bias        stores 310,144, uses 116,608: held-out loss 0.568
+    block 0:  13  13  13  11  12  12  13  13
+    block 1:  13  13  12  11  13  14  12  13
+   8 experts, no balance  stores 310,144, uses 116,608: held-out loss 0.557
+    block 0:   6   4  18  21   0  14  26  10
+    block 1:  15   6  17   1  26   3  13  17
 ```
 
-Both ways work: every expert gets between 10% and 15% of the tokens. Without them, two experts of the second block take 76%.
+Read the traffic first. With either balancing method every displayed share lies between 10% and 15%. Without balancing, the busiest expert in the first block receives about 26%, while one rounds to 0%. A rounded zero need not mean the expert was never selected.
 
-Now look at the losses before you decide that balance is good. The model with no balance has the best loss of the four, better than the dense model. The two balanced ones are worse than the dense model. In 300 steps of made-up stories, keeping the traffic even cost more than it bought. Step 8 asks whether that survives the real run.
+Now compare held-out losses. With seed 0, no balancing scored 0.557 against 0.567 for dense and 0.568 for each balancing method. That 0.010 advantage over dense is small. Changing the sampler or the documents can reverse the ranking. A load graph tells us where the requests went. Only the held-out predictions tell us how well the model used them. Before choosing a router, repeat with fresh seeds and check both loss and dropped requests. Step 8 shows why the larger run needs its own comparison.
+
+**Does the ranking repeat?** Run `python experts.py rehearse --seed 1`. This comparison accepts only `--seed`. It changes the initial weights for all four models. The story split, training order and validation windows stay fixed.
+
+| Initialisation | Dense | Fine | Bias | No balance |
+| --- | --- | --- | --- | --- |
+| Seed 0 | 0.567 | 0.568 | 0.568 | 0.557 |
+| Seed 1 | 0.568 | 0.569 | 0.547 | 0.563 |
+
+Subtract the unbalanced loss from the bias loss. The difference changes from +0.011 to −0.016. The winner really does change, even with a clean split. Two seeds are enough to expose that reversal. To recommend a method, compare more initialisations and independent data orders, and measure the time to reach a chosen loss.
 
 ### Step 5: Seats, so that a graphics chip can run every expert at once
 
@@ -143,7 +154,7 @@ There is a second bill, in memory. The mixture holds 2.75 times the weights, and
 
 ### Step 8: Is balance worth its price on real stories?
 
-In the rehearsal of Step 4 the model with no balance had the best loss. Two seeds of each way on the real stories, and one of a bias that moves ten times faster:
+Step 4 used two initialisations and a tiny grammar. Here are two seeds for each method on the larger story corpus, plus one trial with a bias moving ten times faster.
 
 | Balance | Held-out loss | Busiest expert | Quietest expert | Requests dropped |
 | --- | --- | --- | --- | --- |
@@ -157,7 +168,7 @@ In the rehearsal of Step 4 the model with no balance had the best loss. Two seed
 
 The busiest and the quietest are the extremes over the six blocks at the last check of training, in % of the requests of their block. A fair share is 12.5%, and "dropped" is the share of requests that found their expert's seats full in the last batch.
 
-Here the rehearsal is overturned. Without balance the traffic collapsed, as the [Mixture of Experts](/ai/frontier/mixture-of-experts/) page warns. This is its traffic on held-out text, in the first seed:
+On these longer runs the unbalanced mixture had the highest loss. The [Mixture of Experts](/ai/frontier/mixture-of-experts/) lesson calls the concentration of requests on a few experts routing collapse. Here is the traffic on held-out text for the first seed.
 
 ```text
     block 0:  12  18   8  17  14   7  15   8
@@ -239,8 +250,8 @@ If you had the machines, the program would need few new ideas. Give `--count` an
 - **"A model of 14.8 million weights."** It stores 14.8 million and uses 5.4 million for each token. Give both numbers, as the names of large models now do: "30B-A3B" stores 30 billion and uses 3.
 - **"Each expert knows a subject."** Step 10: in the first block an expert serves a list of tokens, and further up a kind of word. None knows about dogs.
 - **"Experts are free capacity."** They are cheaper per multiplication than the weights they add (Step 6). They are not free per second on a laptop (Step 7), and every expert needs memory whether a token uses it or not.
-- **"Balance is about fairness."** In the rehearsal the model with no balance had the best loss. On the real stories it had the worst of the mixtures, with a sixth of its experts never used (Step 8). Balance keeps every expert learning, and at scale it keeps every chip busy, because the busiest expert sets the pace (Step 11).
-- **"A dropped token is lost."** It loses one expert's share in one block, and the residual stream carries it on. Half of all requests dropped cost the rehearsal almost nothing (Break it 3).
+- **"Balance is about fairness."** A busy expert can run out of room while another receives almost no training signal. Compare the short rehearsal with the longer runs in Step 8 before deciding how much balancing to use.
+- **"A dropped token is lost."** The skipped request removes one expert's contribution. The residual stream carries the token forward. Try the third experiment under “Break it on purpose”.
 - **"A time is a time."** On a graphics chip, a clock read without waiting measures the queue. Ours said 930,574 tokens a second for a model that trains at 87,904.
 - **"Experts are for data centres."** For training, yes. For one person on a laptop, the memory bandwidth favours a mixture that fits in memory (Step 11).
 
@@ -266,7 +277,7 @@ Every dot is one model trained on the stories of Stage 4 for 4,000 steps, one do
 
 ## Build it by hand
 
-The program is <a href="/assets/labs/llm/experts.py" download>experts.py</a>. It imports `model.py`, `train.py`, `tokenizer.py` and `data.py` of the earlier stages from the same folder.
+Save <a href="/assets/labs/llm/experts.py" download>experts.py</a> alongside [the four files from Stage 4](/ai/capstone/pre-training/#build-it-by-hand). If you saved them earlier, refresh <a href="/assets/labs/llm/train.py" download>train.py</a> too. Both rehearsals now call the same `rehearsal_data` function.
 
 ### Build 1: All the experts of a block in two tensors
 
@@ -480,30 +491,30 @@ The median of six steps is used, after two that are thrown away: the first steps
    the dense model: stores and uses 5,364,992
 3. expert 3 of the first block was chosen by no token. Its largest gradient: 0.0. Its row of the router: 0.0. Expert 2, beside it: 1.9e-03
 4. the experts run one after another, and all at once in seats: the scores differ by 0.0e+00
-5. made-up stories, 300 steps each. Traffic: each expert's share in percent, block by block (a fair share is 12.5)
-  step 300  train 0.9057  seconds 5
-   dense                  stores 115,584, uses 115,584: held-out loss 0.551
-  step 300  train 0.9606  seconds 6
-   8 experts, fine        stores 310,144, uses 116,608: held-out loss 0.560
-    block 0:  13  14  11  10  14  13  13  14
-    block 1:  12  12  14  13  12  12  13  11
-  step 300  train 1.0224  seconds 6
-   8 experts, bias        stores 310,144, uses 116,608: held-out loss 0.569
-    block 0:  13  12  12  12  15  10  12  14
-    block 1:  13  14  12  12  13  12  12  13
-  step 300  train 0.9451  seconds 6
-   8 experts, no balance  stores 310,144, uses 116,608: held-out loss 0.488
-    block 0:  10  14  10  20   5  17   9  14
-    block 1:   5   1   3   4  38   4   8  38
+5. made-up stories, seed 0, 300 steps each. Traffic: each expert's share in percent, block by block (a fair share is 12.5)
+  step 300  train 0.954  seconds 13
+   dense                  stores 115,584, uses 115,584: held-out loss 0.567
+  step 300  train 1.011  seconds 15
+   8 experts, fine        stores 310,144, uses 116,608: held-out loss 0.568
+    block 0:  10  13  13  12  15  12  12  12
+    block 1:  12  13  12  13  13  13  13  11
+  step 300  train 0.9893  seconds 18
+   8 experts, bias        stores 310,144, uses 116,608: held-out loss 0.568
+    block 0:  13  13  13  11  12  12  13  13
+    block 1:  13  13  12  11  13  14  12  13
+  step 300  train 0.9936  seconds 13
+   8 experts, no balance  stores 310,144, uses 116,608: held-out loss 0.557
+    block 0:   6   4  18  21   0  14  26  10
+    block 1:  15   6  17   1  26   3  13  17
 ```
 
-We ran this with PyTorch on one processor thread, in 29 seconds. With two threads, the model with the fine ended at 0.568 in place of 0.560 and its traffic was spread a little differently. The sums inside a matrix product are added in another order, and 300 steps magnify the last digit. Expect your numbers to differ from ours by about that much.
+These are CPU measurements with PyTorch 2.16.0, one thread and seed 0. Different devices and reduction orders can change which experts win close routing decisions. Compare runs on one setup and keep the seed, data and code versions with your results. The times are examples.
 
 **Break it on purpose.**
 
-1. Cut the fine off from the gradient: in `AddToLoss.backward`, return `grad, torch.zeros_like(fine)`. The model with the fine now trains exactly like the model with no balance, to the last digit: held-out loss 0.488, and the same traffic, with two experts of the second block at 38% each. The value of the fine is never used anywhere. All it does, it does through its gradient.
-2. Take the sign out of the bias: in `mix`, replace `torch.sign(counts.mean() - counts)` by `(counts.mean() - counts)`. The step is now the difference in tokens, hundreds of them, times the nudge. The biases swing to plus and minus six, and the traffic on held-out text ends at `0 0 50 0 50 0 0 0` in the first block: every token goes to the same two experts. The balancing has caused the very collapse it was meant to prevent. A fixed small step lets the bias settle; a step that grows with the imbalance overshoots.
-3. Halve the seats: `Plan(8, 2, 84, balance="loss", seats=0.5)`. Every check line now reads `dropped 50.0`, half of all requests, and the held-out loss is 0.554, a little better than 0.560. A token dropped by one expert usually keeps the other, and a model this small forgives a great deal. Try it on the real run before you believe it there (Take it further 3).
+1. In `AddToLoss.backward` return `grad, torch.zeros_like(fine)`. The balancing term now sends no gradient to the router. With the same batches and starting weights the model matched the unbalanced run, including the 0.557 loss and both rows of traffic. Restore the original line before the next trial.
+2. In `mix` replace `torch.sign(counts.mean() - counts)` with `(counts.mean() - counts)`. A difference of 300 requests now moves the bias by 3 instead of 0.01. On validation the first block routed `50 0 50 0 0 0 0 0` percent of requests to its eight experts. Only two received any. Loss was 0.544 even with this collapse. A low loss on one small problem can hide unused capacity. Restore the sign.
+3. Give each expert half its fair share of seats with `Plan(8, 2, 84, balance="loss", seats=0.5)`. Print `[float(b.dropped) for b in model.blocks]` immediately after `fit` for this mixture, before validation resets the counters. In the final training batch both blocks dropped 50% of requests. Held-out loss moved from 0.568 to 0.555. Evaluation allows every request through. One seed cannot establish that dropping requests helps.
 4. Leave out `sync()` in `speed` and run `python experts.py speed` on a graphics chip. Without the wait, the dense model reports 854,516 tokens a second, nearly ten times what it trains at, and the rows change order: sixteen experts now look faster than eight, and the large dense model faster than both. Only the loop stays near its real speed, because `torch.where` must wait for the chip to learn how many tokens each expert has. A graphics chip queues its work, and a clock read without waiting times the queue.
 
 ### Take it further
@@ -552,6 +563,7 @@ measuring:
 and measure what that buys at the size of a laptop.
 
     python experts.py                 rehearsal: three checks, then a dense model against three with experts (a minute)
+    python experts.py rehearse --seed 1   change the starting weights while holding the windows fixed
     python experts.py train           pre-train a model with experts on train.bin, as Stage 4 did. The same command
                                       continues after a stop. --count 8 --chosen 2 --hidden 340 --balance loss|bias|none
     python experts.py traffic         the share of tokens each expert gets, block by block, and the tokens it gets most
@@ -569,10 +581,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from data import made_up
 from model import DEVICE, Attention, RMSNorm, Size, TinyLLM
 from tokenizer import Tokenizer, numbers
-from train import fit, held_out, windows
+from train import fit, held_out, rehearsal_data, windows
 
 
 @dataclass
@@ -770,7 +781,7 @@ def table(rows: list[list[float]]) -> str:
     return "\n".join(f"    block {i}: " + " ".join(f"{v:3.0f}" for v in row) for i, row in enumerate(rows))
 
 
-def rehearse() -> None:
+def rehearse(seed: int = 0) -> None:
     torch.manual_seed(0)
     s = Size(vocab=300, dim=64, depth=2, heads=4, kv_heads=2, context=32)
     hidden = 8 * round(s.dim * 8 / 3 / 8)
@@ -813,16 +824,15 @@ def rehearse() -> None:
           f"{(by_seats - by_loop).abs().max().item():.1e}")
     assert torch.allclose(by_seats, by_loop, atol=1e-5)
 
-    stories = made_up(3000, np.random.default_rng(0))
-    tok = Tokenizer.train(stories, 512)
-    data, val = numbers(tok, stories[:2800]), numbers(tok, stories[2800:])
+    tok, training, validation = rehearsal_data()
+    data, val = numbers(tok, training), numbers(tok, validation)
     size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=48)
     ways = {"dense": None, "8 experts, fine": Plan(8, 2, 84, balance="loss"),
             "8 experts, bias": Plan(8, 2, 84, balance="bias", nudge=1e-2), "8 experts, no balance": Plan(8, 2, 84, balance="none")}
-    print("5. made-up stories, 300 steps each. Traffic: each expert's share in percent, block by block (a fair share is 12.5)")
+    print(f"5. made-up stories, seed {seed}, 300 steps each. Traffic: each expert's share in percent, block by block (a fair share is 12.5)")
     ends = {}
     for name, plan in ways.items():
-        torch.manual_seed(0)
+        torch.manual_seed(seed)
         model = (TinyLLM(size) if plan is None else TinyMoE(size, plan)).to(DEVICE)
         fit(model, lambda step: windows(data, 32, size.context, (0, step)), 300, 1e-2, every=300, warm=30)
         w = weights(model)
@@ -836,25 +846,31 @@ def rehearse() -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser()
+    # Keep omitted options out of the namespace until we know which command is running.
+    p = argparse.ArgumentParser(argument_default=argparse.SUPPRESS)
     p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "train", "traffic", "speed"])
-    p.add_argument("--folder", type=Path, default=Path("stories"))
-    p.add_argument("--name", default="experts", help="the save point is NAME.pt in the folder, its log NAME.json")
-    p.add_argument("--count", type=int, default=8)
-    p.add_argument("--chosen", type=int, default=2)
-    p.add_argument("--hidden", type=int, default=340)
-    p.add_argument("--shared", type=int, default=0)
-    p.add_argument("--balance", default="loss", choices=["loss", "bias", "none"])
-    p.add_argument("--nudge", type=float, default=1e-3)
-    p.add_argument("--steps", type=int, default=4000)
-    p.add_argument("--batch", type=int, default=32)
-    p.add_argument("--rate", type=float, default=1e-3)
-    p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--block", type=int, default=3)
+    p.add_argument("--seed", type=int, default=0, help="the only option for the fixed rehearsal comparison")
+    p.add_argument("--folder", type=Path)
+    p.add_argument("--name", help="the save point is NAME.pt in the folder, its log NAME.json")
+    p.add_argument("--count", type=int)
+    p.add_argument("--chosen", type=int)
+    p.add_argument("--hidden", type=int)
+    p.add_argument("--shared", type=int)
+    p.add_argument("--balance", choices=["loss", "bias", "none"])
+    p.add_argument("--nudge", type=float)
+    p.add_argument("--steps", type=int)
+    p.add_argument("--batch", type=int)
+    p.add_argument("--rate", type=float)
+    p.add_argument("--block", type=int)
     p.add_argument("--half", action="store_true")
     a = p.parse_args()
     if a.command == "rehearse":
-        return rehearse()
+        if vars(a).keys() - {"command", "seed"}:
+            p.error("The four-model rehearsal only takes --seed. Use train to configure a larger run.")
+        return rehearse(a.seed)
+    defaults = dict(folder=Path("stories"), name="experts", count=8, chosen=2, hidden=340, shared=0,
+                    balance="loss", nudge=1e-3, steps=4000, batch=32, rate=1e-3, block=3, half=False)
+    a = argparse.Namespace(**(defaults | vars(a)))
     tok = Tokenizer.load(a.folder / "tokenizer.json")
     size = Size(vocab=tok.size)
     if a.command == "speed":
@@ -966,12 +982,12 @@ Memory follows the weights stored, not the weights used. AdamW keeps two numbers
 
 <details class="check">
 <summary>A token is dropped by one of its two experts. What does it lose, and why does training not break?</summary>
-<p>It loses that expert's part of this one block. It keeps its other expert, attention, and the residual stream that carries it to the next block. The loss still sees the token, and the gradient still reaches every weight it passed through. In the rehearsal, dropping half of all requests moved the held-out loss from 0.560 to 0.554.</p>
+<p>It loses that expert's contribution to this block. The other request may still succeed. Even if both are dropped, the residual path carries the token forward. In the third experiment the last training batch lost half its requests in each block. That fraction counts requests, so it cannot tell us how many tokens lost both.</p>
 </details>
 
 <details class="check">
 <summary>Every expert got exactly 12.5% of the tokens. Does that prove that the experts are useful?</summary>
-<p>No. Balance is about traffic, not about what the experts do with it. In the rehearsal both balanced models had a worse loss than the dense model, and the unbalanced one had the best. Whether experts are useful is measured the way Steps 6 and 7 measure it: the loss at equal work, and at equal time.</p>
+<p>No. With seed 0 the balanced runs spread requests evenly and both scored 0.568. The less evenly loaded model scored 0.557. With seed 1 the bias method won. Compare prediction quality at equal work and at equal time on fresh runs, as in Steps 6 and 7.</p>
 </details>
 
 <details class="check">

@@ -15,7 +15,7 @@ const RUNS = [
 const LAST = 3200;
 const TOP = 0.6;
 const DETAILS = [
-  ["animal", "animal", 17, "The animal that finds the thing is now the animal that is thanked."],
+  ["animal", "animal", 17, "The same animal finds the object and appears in the ending."],
   ["thing", "thing", 3, "What is lost is now what is found."],
   ["name", "name", 3, "One child from the first word to the last."],
   ["colour", "colour", 25, "The colour is kept too."],
@@ -31,7 +31,7 @@ export default {
   title: "Watch a small model learn",
   size: [760, 400],
   layout: "wide",
-  legend: [["path", "loss on stories it never saw"], ["done", "a detail it keeps, and the best loss with the details kept so far"], ["compare", "learning rate"], ["muted", "the other runs"]],
+  legend: [["path", "loss on whole validation stories"], ["done", "a detail it keeps, and the best loss with the details kept so far"], ["compare", "learning rate"], ["muted", "the other runs"]],
   fields: [{ name: "run", label: "Run", type: "select", value: "400", options: RUNS.map(([value, text]) => ({ value, label: text })) }],
   runLabel: "Train",
   setup(params) {
@@ -61,7 +61,7 @@ export default {
       out.push({ k: "dot", id: "now", x: P.sx(now.step), y: P.sy(Math.min(TOP, now.whole)), r: 6, state: "active" });
       out.push({ k: "dot", id: "lrnow", x: R.sx(now.step), y: R.sy(now.rate), r: 5, state: "compare" });
       out.push(label("c-t", 566, 84, "Details it keeps through a story", { anchor: "start", size: 13 }));
-      out.push(label("c-s", 566, 102, "share of 120 stories written now", { anchor: "start", size: 11, variant: "muted" }));
+      out.push(label("c-s", 566, 102, "120 samples · place if repeated", { anchor: "start", size: 11, variant: "muted" }));
       DETAILS.forEach(([name, text, chance], i) => {
         const y = 122 + i * 34;
         const value = now.carried[name];
@@ -79,11 +79,11 @@ export default {
     let flat = false;
     log.forEach((r, i) => {
       const notes = [];
-      if (i === 0) notes.push(`A model that knows nothing would score ${DATA.ceiling}. After ${r.step} steps it has the words and the grammar, and carries nothing from one sentence to the next.`);
+      if (i === 0) notes.push(`A uniform guess costs ${DATA.ceiling} nats. Look for a mismatch between the opening and the ending.`);
       DETAILS.forEach(([name, , , text]) => { if (reached[name] === i && i > 0) notes.push(text); });
       if (!notes.length && i === log.length - 1) {
-        const kept = DETAILS.filter(([name]) => reached[name] >= 0).length;
-        notes.push(kept < 2 ? "The run is over. The stories are fluent, and nobody in them is the same person twice." : kept < 5 ? "The run is over, and the place still changes." : "The run is over.");
+        const missing = DETAILS.filter(([name]) => r.carried[name] < 90).map(([name]) => name);
+        notes.push(missing.length ? `Below 90% at the end: ${missing.join(", ")}.` : "Every measured detail reaches 90% on these samples.");
       } else if (!notes.length && i > 2 && Math.abs(r.whole - log[i - 2].whole) < 0.004 && r.whole > DATA.floor + 0.007) {
         if (!flat) notes.push("A plateau. The curve alone does not say whether the model is finished or about to learn the next detail.");
         flat = true;

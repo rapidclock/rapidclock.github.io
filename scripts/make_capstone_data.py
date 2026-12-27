@@ -68,30 +68,31 @@ def levels(tokens: float) -> list:
     """
     six, four = math.log(6), math.log(4)
     nats = math.log(3 * 2 * 2) + 8 * six + (2 + 1 / 3 + 1 / 2) * four
-    out = [["nothing", round(nats / tokens, 3)]]
+    # The chart subtracts adjacent levels in any order. Round only after combining them.
+    out = [["nothing", nats / tokens]]
     for name, saved in (("animal", six), ("thing", 2 * six), ("name", 2 * six), ("colour", four), ("place", four / 6)):
         nats -= saved
-        out.append([name, round(nats / tokens, 3)])
+        out.append([name, nats / tokens])
     return out
 
 
 def rehearsal() -> dict:
     import numpy as np
     import torch
-    from data import consistent, made_up
+    from data import consistent
     from model import DEVICE, Size, TinyLLM
-    from tokenizer import Tokenizer, numbers
-    from train import fit, held_out, loss_of, optimiser, schedule, windows, write
+    from tokenizer import numbers
+    from train import fit, held_out, loss_of, optimiser, rehearsal_data, schedule, windows, write
+    from tempfile import TemporaryDirectory
 
-    stories = made_up(3000, np.random.default_rng(0))
-    tok = Tokenizer.train(stories, 512)
-    data, val = numbers(tok, stories[:2800]), numbers(tok, stories[2800:])
+    tok, training, validation = rehearsal_data()
+    data, val = numbers(tok, training), numbers(tok, validation)
     size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=48)
-    tokens = float(np.mean([len(tok.encode(s)) + 1 for s in stories]))
+    tokens = float(np.mean([len(tok.encode(s)) + 1 for s in training]))
     out = {"ceiling": round(math.log(tok.size), 2), "floor": levels(tokens)[-1][1], "levels": levels(tokens), "rate": 1e-2,
            "runs": {}}
     end = tok.special["<|end|>"]
-    rows = [[end] + tok.encode(s) + [end] for s in stories[2800:]]
+    rows = [[end] + tok.encode(s) + [end] for s in validation]
     longest = max(len(r) for r in rows)
     whole_in = torch.tensor([r[:-1] + [end] * (longest - len(r)) for r in rows], device=DEVICE)
     whole_out = torch.tensor([r[1:] + [-100] * (longest - len(r)) for r in rows], device=DEVICE)
@@ -112,14 +113,19 @@ def rehearsal() -> dict:
             written = [write(m, tok, "", 48, seed=i) for i in range(120)]
             return {"held-out": round(held_out(m, val, size.context, 4, 32), 3), "whole": whole(m),
                     "consistent": round(consistent(written[:30])), "carried": carried(written), "sample": written[0]}
-        log = fit(model, lambda step: windows(data, 32, size.context, (0, step)), steps, 1e-2, None, check,
-                  every=50 if steps == 400 else 100, warm=40)
+        with TemporaryDirectory() as folder:
+            point = Path(folder) / "short.pt" if steps == 400 else None
+            log = fit(model, lambda step: windows(data, 32, size.context, (0, step)), steps, 1e-2, point, check,
+                      every=50 if steps == 400 else 100, warm=40)
+            if point:
+                opt = optimiser(model, 1e-3)
+                opt.load_state_dict(torch.load(point, map_location=DEVICE, weights_only=True)["opt"])
         for row in log:
             row["rate"] = round(schedule(row["step"] - 1, steps, 1e-2, 40), 5)
             del row["seconds"]
         out["runs"][str(steps)] = log
         if steps == 400:                                  # the short run again, carried on at the rate it ended with
-            opt, more = optimiser(model, 1e-3), []
+            more = []
             model.train()
             for step in range(400, 3200):
                 loss_of(model, windows(data, 32, size.context, (0, step))).backward()
@@ -127,7 +133,7 @@ def rehearsal() -> dict:
                 opt.step()
                 opt.zero_grad(set_to_none=True)
                 if (step + 1) % 100 == 0:
-                    more.append({"step": step + 1, **check(model), "rate": 1e-3})
+                    more.append({"step": step + 1, **check(model), "rate": log[-1]["rate"]})
                     print("  ", more[-1]["step"], more[-1]["held-out"], more[-1]["whole"], more[-1]["carried"], flush=True)
             out["runs"]["400 and on"] = log + more
     return out
