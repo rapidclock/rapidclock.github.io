@@ -47,21 +47,22 @@ def pack(docs, device="cpu"):
 
 
 class Decoder(nn.Module):
-    def __init__(self):
+    def __init__(self, width=WIDTH):
         super().__init__()
-        self.token = nn.Embedding(258, WIDTH)
-        self.position = nn.Embedding(WINDOW, WIDTH)
-        self.norm = nn.LayerNorm(WIDTH)
-        self.qkv = nn.Linear(WIDTH, 3 * WIDTH)
-        self.out = nn.Linear(WIDTH, WIDTH)
-        self.ff = nn.Sequential(nn.LayerNorm(WIDTH), nn.Linear(WIDTH, 4 * WIDTH),
-                                nn.GELU(), nn.Linear(4 * WIDTH, WIDTH))
-        self.read = nn.Sequential(nn.LayerNorm(WIDTH), nn.Linear(WIDTH, 258))
+        self.divisor = width ** 0.5
+        self.token = nn.Embedding(258, width)
+        self.position = nn.Embedding(WINDOW, width)
+        self.norm = nn.LayerNorm(width)
+        self.qkv = nn.Linear(width, 3 * width)
+        self.out = nn.Linear(width, width)
+        self.ff = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 4 * width),
+                                nn.GELU(), nn.Linear(4 * width, width))
+        self.read = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 258))
 
     def attention(self, ids, positions, allowed):
         x = self.token(ids) + self.position(positions)
         q, k, v = self.qkv(self.norm(x)).chunk(3, dim=-1)
-        scores = q @ k.T / WIDTH ** 0.5
+        scores = q @ k.transpose(-2, -1) / self.divisor
         weights = scores.masked_fill(~allowed, -torch.inf).softmax(-1)
         return x, weights, v
 

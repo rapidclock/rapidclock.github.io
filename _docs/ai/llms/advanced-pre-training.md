@@ -2,9 +2,9 @@
 title: "Advanced Pre-training Techniques"
 description: "Spend a fixed compute budget, change what a model reads halfway through and measure what it forgets. Then design a controlled test of a frontier training recipe."
 level: Advanced
-time: 68 min
+time: 83 min
 requires:
-  python: [numpy]
+  python: [numpy, torch]
 as_of: 2026-12
 prereqs:
   - /ai/llms/model-pre-training/
@@ -47,7 +47,7 @@ A **FLOP** is one floating-point operation. With a budget of 1.2 × 10¹⁸ FLOP
 
 The big model has more room to store distinctions. The small one gets four times as many chances to see them. Use [the Chinchilla estimate from GPT-1, GPT-2, GPT-3](/ai/llms/gpt-1-2-3/#step-7-scaling-laws-predicting-the-result-before-paying-for-it) to pick the middle row as a first trial. Millions of future requests can justify training a smaller model for longer.
 
-To estimate your own **scaling law**, run three sizes at each of several smaller budgets. Hold the tokenizer and evaluation text fixed. At each budget mark the lowest validation loss against size. If an end point wins, widen the range. Fit the trend through the winners and try to predict a budget you held back before extrapolating further. Repeat close calls with different random seeds.
+To estimate your own **scaling law**, run three sizes at each of several smaller budgets. Try [the measured comparison in Lab 5](#lab-5-how-much-model-can-you-afford). Hold the tokenizer and evaluation text fixed. At each budget mark the lowest validation loss against size. If an end point wins, widen the range. Fit the trend through the winners and try to predict a budget you held back before extrapolating further. Repeat close calls with different random seeds.
 
 For a time estimate, measure sustained throughput with the actual sequence length and checkpoint schedule. At 50,000 tokens a second, two billion tokens take about 11.1 hours. Doubling the advertised peak FLOPs of the device need not halve that time.
 
@@ -594,6 +594,102 @@ Before you start, write down the following on one page.
 
 A good result can be a failed idea. Someone reading your page should be able to rerun it, find the same failure and explain which comparison ruled the idea out.
 
+## Lab 5: How much model can you afford?
+
+You can pay for a wider decoder or for more updates. [Lab 4](/ai/llms/model-pre-training/#lab-4-what-did-the-model-learn-from-six-winters) supplied a real distribution of temperatures and a fixed validation year. Use its `station.py`, `packed_pretrain.py` and `chicago.csv`. Run the comparison below. It trains one-block decoders at four widths, three budgets and three initialisations. For a short trial use the graph first.
+
+```bash
+python3 station.py --scale
+```
+
+### Derive the budget instead of copying a ratio
+
+At this scale the two embedding tables take a large share of the parameter count. An input lookup reads one row. Multiplying every position by the full output matrix costs much more. Also, the decoder computes a full attention square before applying the mask. Let's count the dominant matrix products actually computed by this implementation.
+
+Let `w` be the width, `T = 23` the input length and `B = 8` the number of reports. For each input position count the multiply-add pairs.
+
+| Operation | Pairs per position | Reason |
+| --- | --- | --- |
+| Queries, keys, values and output projection | 4w² | Four width-to-width maps |
+| Feed-forward expansion and contraction | 8w² | w to 4w and 4w back to w |
+| Vocabulary projection | 258w | One score for each byte or marker |
+| Query-key scores and weighted values | 2Tw | Compare against T keys and combine T values |
+
+A multiply and an add make two operations. Counting the forward pass and roughly two more passes for gradients gives `6BT × (12w² + 258w + 2Tw)` operations per update. This **compute proxy** excludes embedding reads, normalisation, nonlinearities, optimiser work and evaluation. Use a profiler for time and memory. When changing context length, the last term inside the brackets grows with T too.
+
+At width 32 we get `6 × 184 × 22,016 = 24,305,664` operations per update. A billion operations buys 41 whole updates or 7,544 targets. At width 64 it buys only 13. Round **down** and report the unused budget. At width 64 those 13 updates use about 985 million operations. Compare the actual spending as well as the ceiling.
+
+An **IsoFLOP curve** plots validation loss against model size while keeping the compute budget approximately fixed. Here the width uniquely selects a size. Every run gets the same permutation of days, but a cheaper model can read further along it. Each uses the same peak rate with warmup over the first tenth and a cooldown over the final quarter of its own run. The rate is sampled at update boundaries. With only 13 updates, that schedule is very coarse.
+
+{% include viz.html type="station-scale" %}
+
+1. Set **Budget** to **1 billion** and **Initialisation** to **Mean**. Which width would you order? Check how many more updates it received than width 64.
+2. Choose **2 billion**. Switch from **Seed 0** to **Seed 1**. Is the smallest width still the right answer? Check the individual losses before averaging.
+3. Keep **4 billion** hidden until you have written a prediction for the next budget.
+
+### Make a prediction that can fail
+
+Here are the first two budgets. Values are mean validation nats per target from CPU runs. The visual averages the three rounded seed values, which can move the last digit.
+
+| Budget | Width 8 | Width 16 | Width 32 | Width 64 |
+| --- | --- | --- | --- | --- |
+| 1 billion | 0.846 | 0.787 | 0.855 | 1.103 |
+| 2 billion | 0.785 | 0.789 | 0.802 | 0.814 |
+
+A common first attempt is to assume the winning width grows as a power of compute, `w = a × Cᵇ`. Measure C in billions. The winner at one gives `a = 16`. The winner at two suggests `2ᵇ = 8/16`, hence `b = −1`. That predicts width 4 next. Would you buy a narrower network on this evidence?
+
+At two billion, subtract width 16's loss from width 8's loss for each seed. The differences are +0.043, −0.027 and −0.028. Negative favours width 8. One strong reversal almost cancels the other two. Moreover, width 8 sits at the boundary of the search. The true minimum could lie outside it. The fitted exponent magnifies two uncertain choices.
+
+<details class="check" markdown="1">
+<summary>Open the four-billion result and decide what to do next</summary>
+
+| Width | Updates | Scored targets | Seed 0 | Seed 1 | Seed 2 | Mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 1,132 | 208,288 | 0.848 | 0.774 | 0.727 | 0.783 |
+| 16 | 456 | 83,904 | 0.761 | 0.749 | 0.723 | 0.744 |
+| 32 | 164 | 30,176 | 0.762 | 0.763 | 0.729 | 0.751 |
+| 64 | 52 | 9,568 | 0.807 | 0.814 | 0.808 | 0.810 |
+
+The observed winner returns to 16. To test the literal prediction, change the width tuple in `scale` to `(4,)` and the budget tuple to `(4,)`. Width 4 buys 2,573 updates. We measured losses of 0.792, 0.794 and 0.773. The mean is 0.786. The predicted size loses to 16 on all three seeds. A sensible next pilot brackets the minimum with 12, 16, 24 and 32, searches a few rates at each width and repeats with new data orders. Keep a larger compute budget in reserve for a genuine forecast check.
+
+There are just `1,826 × 23 = 41,998` distinct training targets by row and position. Width 8 reads almost five passes at the largest budget. Width 64 sees only 416 reports. New examples and repetition need separate prices. Try a cap of one pass. A width that finishes the data early now has unused compute. Report that explicitly.
+
+</details>
+
+### Fit a curve when you have enough evidence
+
+With more pilots, fit within a budget before fitting across budgets. Space the candidates equally in log size. If the three losses surrounding a minimum are L, M and R, the bottom of a parabola through them lies `(L − R) / (2 × (L − 2M + R))` grid intervals from the middle. At four billion the widths 8, 16 and 32 give `0.032 / 0.092 ≈ 0.35`. Since each interval doubles width, the suggestion is about `16 × 2⁰·³⁵ ≈ 20`. Train width 20 to check. A flat or downward-opening curve, a predicted point outside the bracket or a minimum at the edge calls for more measurements.
+
+<details class="check" markdown="1">
+<summary>Check the interpolation on a width the curve never saw</summary>
+
+At width 20, the same four-billion budget bought 333 updates and 61,272 targets. The measured losses were 0.766, 0.744 and 0.712. Their mean of 0.741 narrowly beats 0.744 at width 16. Width 20 loses on seed 0. The interpolation suggested a useful additional trial. It used the four-billion results, so it cannot count as a prediction made before seeing that budget.
+
+</details>
+
+For an actual scaling study, plot log **parameter count** at each well-resolved minimum against log compute. Width and parameter count scale differently. Fit a line and test its predictions on untouched budgets. Repeat the fit after resampling matched seed runs and validation document families. With time-correlated weather reports, resample contiguous time blocks, keeping the same blocks for each candidate. Inspect how often the selected size changes. Three seeds and one station give little precision.
+
+Finally price the model's life after training. Imagine recipe S spends an extra 20 trillion operations in training but saves 40 million per generated token at the expected context. It breaks even after 500,000 generated tokens. If the quality requirement rules it out, that saving is irrelevant. Compare actual serving throughput and memory before treating arithmetic as money.
+
+### Verify an update on two real processes
+
+The budget calculation assumes that every target contributes its proper share. Now use <a href="/assets/labs/replica_check.py" download>replica_check.py</a> with the Lab 3 decoder to break that assumption. This uses two processes on one machine. The default uses PyTorch's Gloo communication backend and two CPU workers. On a system with two supported GPUs and NCCL, append `--device cuda` **after** the file name. One GPU is sufficient for the other labs.
+
+```bash
+python3 -m torch.distributed.run --standalone --nproc-per-node=2 replica_check.py
+```
+
+The launcher gives each worker a **rank**, its number in the group. Rank zero scores `A` with two targets and rank one scores `café` with six. Every worker also builds the tiny single-model reference for this test. Let the two local loss sums be A and B. PyTorch's distributed wrapper averages the two gradients.
+
+| What each rank differentiates | Effective objective after averaging |
+| --- | --- |
+| A/2 and B/6 | A/4 + B/12 |
+| 2A/8 and 2B/8 | (A + B)/8 |
+
+Both objectives can produce plausible training curves. The first gives every short-report target three times the influence of a long-report target. The program all-reduces the counts, then runs both backwards passes at unchanged weights, clearing gradients in between. It checks **every** parameter against the single-worker reference. On CPU the largest absolute error fell from 0.33148 to zero. It takes one plain gradient-descent step with the repaired gradients and checks the new weights too.
+
+**Break it again.** Remove `dist.get_world_size()` from the second scale. The gradient points the right way at half the size. A cosine similarity check would pass. The magnitude check fails. Restore the factor, then consider what the count collective would have to include if each rank accumulated four local packs before an update. Revisit [the accumulation protocol](#reproduce-a-single-worker-update-across-replicas) before adding more workers.
+
 ## Workshop: Would you start the full run?
 
 A team has permission to train on public river surveys and financial reports. It wants document completion in both domains. You have 12 hours on four devices, including evaluation and recovery. The proposed dense model has 100 million parameters. You have 100 million distinct finance tokens and ample surveys. Reserve a quarter of the draws for finance. Work out your plan before reading the answer.
@@ -658,6 +754,16 @@ Read the first report for what changed in the data. Read the second for what cha
 We forced two meanings to share one number. A transformer can learn to distinguish them from context. The toy run isolates interference and order effects, and gives no estimate of the right replay share for a real model. Even a good small-scale experiment can reverse at larger scale. Confirm the winning change at an intermediate size and check [downstream tasks](/ai/llms/evaluating-llms/) after identical fine-tuning.
 
 ## Check yourself
+
+<details class="check">
+<summary>A budget doubles and the smallest model wins. Does that identify a scaling exponent?</summary>
+<p>The minimum is at the edge of the search. Test smaller sizes, retune rates and repeat with different seeds and document orders before fitting a trend.</p>
+</details>
+
+<details class="check">
+<summary>The distributed gradient has the right direction. What else must match?</summary>
+<p>Check its magnitude before clipping and compare the next weights with a single-worker reference. A second division by the number of workers preserves the direction.</p>
+</details>
 
 <details class="check">
 <summary>Both workers can add their results. Why divide by two for equal batches but leave the matrix sum alone?</summary>

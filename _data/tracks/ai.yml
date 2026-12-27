@@ -75,7 +75,7 @@ routes:
       - /ai/frontier/state-of-the-field/
   - id: breadth
     title: "Section by section"
-    blurb: "All 194 pages, about 106 hours of reading, in sidebar order."
+    blurb: "All 194 pages, about 107 hours of reading, in sidebar order."
     pages: all
   - id: images
     title: "To your own image generator"

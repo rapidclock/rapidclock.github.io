@@ -2,7 +2,7 @@
 title: "Optimisation and Training Dynamics"
 description: "Follow one AdamW update, tune a transformer at a fixed token budget and find out how a run with clipped gradients still went wrong."
 level: Advanced
-time: 43 min
+time: 59 min
 lab: llm
 requires:
   python: [torch]
@@ -398,9 +398,103 @@ Save the failing batch IDs and restore the last healthy checkpoint, including op
 
 A useful 2026 case is [Nemotron 3 Super’s four-bit run](/ai/llms/advanced-pre-training/#get-to-four-bits-in-stages). Count exactly zero gradients by layer and compare the same batch against a higher-precision branch. In a sparse model, separate experts that received no tokens from active experts. A zero from an idle expert is expected. New zeros concentrated in active channels after a precision change deserve a closer look.
 
+## Workshop: Change one set of weights
+
+Suppose the model almost fits on your laptop. AdamW's state pushes it over the limit. You could shrink the model, store less history, or change what the optimiser does to each matrix. Which option would you investigate first?
+
+Use the [station files from Lab 4](/ai/llms/model-pre-training/#lab-4-what-did-the-model-learn-from-six-winters) and <a href="/assets/labs/optimiser_pilot.py" download>optimiser_pilot.py</a>. Run the following commands in that directory. They support the same `--device` choices. The first compares update rules. The second changes the network width.
+
+```bash
+python3 optimiser_pilot.py
+python3 optimiser_pilot.py --transfer
+```
+
+### Identify exactly which parameters change hands
+
+Open `partition`. The width-32 decoder has 31,586 parameters. Only four hidden matrices change optimiser in the first experiment. Write down their shapes before opening the table. PyTorch stores each linear map with the output dimension first.
+
+| Matrix | Shape | Entries |
+| --- | --- | --- |
+| Combined queries, keys and values | 96 × 32 | 3,072 |
+| Attention output | 32 × 32 | 1,024 |
+| Feed-forward expansion | 128 × 32 | 4,096 |
+| Feed-forward contraction | 32 × 128 | 4,096 |
+
+The remaining 19,298 parameters keep AdamW at 0.006. This includes token and position embeddings and the vocabulary projection. Selecting every two-dimensional parameter would accidentally change all three. Every parameter belongs to one optimiser. Clear gradients once, differentiate one common loss, clip the joint gradient once, then step both optimisers. A production checkpoint needs both sets of state.
+
+Each candidate gets the same first 80 batches, 14,720 targets, three rate choices and three initialisations. Here rates are constant and weight decay is zero for every method. This removes differences in shrinkage. AdamW with zero decay behaves like Adam. This experiment answers a narrower question than “which complete training recipe is best?” The earlier warmup runs have different schedules.
+
+### Work out what each method remembers
+
+**Momentum SGD.** With gradient +2 and velocity initially zero, set `velocity = 0.9 × velocity + gradient`. The first velocity is 2. A new gradient of −1 leaves +0.8. Multiply by the learning rate and subtract. There is one memory per entry. In a direction where gradients usually agree this can build speed. A single large coordinate can still dominate. Draw ten +2 updates and compare the tenth velocity with the first before borrowing a learning rate from Adam.
+
+**AdamW.** Reuse the two memories from Step 1. In these four matrices, 12,288 entries times two memories times four bytes gives 98,304 bytes. PyTorch also holds a scalar step counter for each of the four matrices. Check the output of `trial` for the difference.
+
+**Adafactor.** How much detail do we need about the typical squared gradient? Instead of remembering each square in a large matrix, keep one mean per row and one per column. The [Adafactor paper](https://arxiv.org/abs/1804.04235) derives a non-negative approximation. For a single update start with this matrix of squared gradients.
+
+```text
+squares          row means      reconstructed squares
+ 1   9               5                 5   5
+ 9   1               5                 5   5
+column means 5, 5        overall mean 5
+```
+
+Reconstruct an entry by multiplying its row and column means and dividing by the overall mean. Every entry becomes 5. The row and column averages survive. The diagonal pattern vanishes. Dividing gradients of magnitudes 1 and 3 by √5 gives about 0.447 and 1.342 before any further scaling. Adam's first adaptive direction would give magnitudes close to 1 for both.
+
+For the expansion matrix the estimate stores 128 + 32 numbers instead of 4,096. Across all four maps that is 512 numbers plus four counters. The [PyTorch implementation](https://docs.pytorch.org/docs/stable/generated/torch.optim.Adafactor.html) also uses a time-dependent second moment, clips the RMS of the proposed update and scales the step using parameter size. Its rate is capped by an inverse square root of step count. Comparing only the printed learning rates would miss those differences. The implementation can still materialise a full temporary matrix.
+
+**Muon.** Consider a momentum matrix with diagonal entries 10 and 1 and zeros elsewhere. It stretches one input direction ten times as much as the other. The ideal orthogonal factor would stretch both by one. In the workshop, `orthogonalise` divides by the matrix norm, then performs five polynomial iterations. For a diagonal matrix each diagonal entry follows this scalar rule.
+
+```text
+x ← 3.4445x − 4.775x³ + 2.0315x⁵
+```
+
+Start from `10/√101` and `1/√101`. After five rounds the program gives about 0.7020 and 0.7087. They are nearly equal and neither is 1. This finite approximation trades accuracy for a small number of matrix products. For a general matrix the powers must act on its directions. Cubing each entry separately would give a different answer.
+
+Trace the line `a = x @ x.T`. If the matrix is 128 by 32, first transpose so this intermediate is 32 by 32. The subsequent products with x apply the polynomial to the singular values, the stretch factors along perpendicular directions. Transpose the result back. In `step` a smoothed gradient and the newest gradient give a Nesterov-style direction before this transformation. Finally scale the rate by `√max(1, rows/columns)`. Check which of the four maps receives twice the nominal rate. The weights themselves are never forced to be orthogonal.
+
+This teaching implementation uses float32 and a single combined query-key-value matrix. Splitting that matrix into three before orthogonalisation changes the result. Test that choice separately. With sharded matrices, doing the transformation on a local slice can also change the direction. Measure the cost of assembling the matrix or using a distributed implementation.
+
+### Make the choice under a memory constraint
+
+Here is the best **mean** validation loss within each three-rate grid on CPU. Pick the rate using the mean, then retain all three scores at that rate. Choosing each seed's best rate separately would overstate what one deployable setting achieved.
+
+| Hidden update | Rates tried | Selected | Seed 0 | Seed 1 | Seed 2 | Mean | Hidden state bytes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Momentum SGD | .03, .1, .3 | .03 | .854 | .833 | .790 | .826 | 49,152 |
+| AdamW | .003, .01, .03 | .003 | .834 | .816 | .808 | .819 | 98,320 |
+| Adafactor | .01, .03, .1 | .1 | .840 | .785 | .797 | .807 | 2,064 |
+| Muon | .01, .03, .1 | .01 | .848 | .813 | .797 | .819 | 49,152 |
+
+If the shortfall is 60,000 bytes of persistent state, only Adafactor frees enough of these four matrices. If the allocation fails while constructing attention scores, this table alone cannot tell you whether the change fits. Measure peak allocated memory across forward, backward and the first optimiser step, after starting each candidate in a fresh process. Include the common AdamW group, gradients, activations and temporary buffers.
+
+The loss gap between Adafactor and AdamW is about 0.012. Adafactor loses on seed 0. All four selected rates lie at a search boundary. Extend each grid in the winning direction before claiming superiority. Compare time to a predeclared target on a longer stream with a tuned warmup. In particular, the five matrix iterations in Muon and the reductions in Adafactor have different costs on different devices.
+
+### Transfer the learning rate before seeing the large run
+
+Use `--transfer`. Commit to a rate from width 16 before reading the rows for widths 32 and 64. This time both branches use AdamW with no decay and a constant rate. Both start with zero linear biases and a zero output projection. At the first backward pass the hidden layers receive zero gradient through that projection. At the second they can receive signal. Compare the two width-16 rows at each rate. If they disagree, fix your control first.
+
+Let `r = width / 16`. The program implements a restricted **µP** experiment for this particular one-head architecture. Input embeddings already have width-independent initial scale. The hidden linear maps already scale initial weights by inverse square root of input width. Three further changes act together.
+
+1. Divide the hidden-matrix Adam learning rate by r. An aligned change from r times as many inputs could otherwise add up to r times the change in one feature.
+2. Divide the normalised features going into the readout by r. The readout has a fixed vocabulary dimension. Leave its optimiser rate and those of embeddings, normalisation parameters and biases at the base rate.
+3. Divide attention dot products by `width / √16` instead of `√width`. Both divisors start at four. At width 64 they become 16 and eight respectively. The first grows linearly with width to account for learned alignment between query and key coordinates.
+
+At base rate 0.03, what rate reaches the hidden matrices at width 64? It is 0.0075. In the standard control all groups stay at 0.03. Keep the number of heads, depth, sequence length, optimiser, batches and step count fixed. Compute cost now varies deliberately. For other architectures use the reference implementation below. In this demo the readout hook and attention divisor are configuration. A weights-only save will lose that behaviour unless you recreate it.
+
+| Width | Standard loss at .03 | µP loss at .03 | Standard mean absolute logit at step 16 | µP mean absolute logit at step 16 |
+| --- | --- | --- | --- | --- |
+| 16 | 0.825 | 0.825 | 4.144 | 4.144 |
+| 32 | 0.779 | 0.820 | 6.461 | 4.060 |
+| 64 | 0.783 | 0.830 | 11.771 | 4.202 |
+
+The last two columns measure the same first batch after 16 updates, averaged over seeds. The µP branch keeps the output scale much steadier. The standard model has lower mean loss at both larger widths. These observations can coexist. On the tested grid, 0.03 wins at all widths in **both** branches. Neither method proves superior rate transfer from a grid whose best rate is always the largest available.
+
+**Design the next check.** Extend the upper end cautiously with a divergence stop, freeze the width-16 choice and measure the loss at that transferred rate minus the best separately tuned loss at width 64. This difference is the cost of transferring the rate. Report it alongside the computation saved by avoiding the large search. Remove just the readout scaling in a separate trial. If logits grow while loss stays similar, investigate the layer scales before declaring the parameterisation broken.
+
 ## Where it shows up
 
-### Transfer a pilot to a wider model
+### Check a different architecture before transferring a rate
 
 A hidden unit sums many weighted inputs. If inputs are independent with variance one, doubling the input count doubles the variance of that sum at unchanged weight scale. Scaling the starting standard deviation by the inverse square root of input count holds variance steady. After learning, changes across weights can line up with the same input. The independent-sum argument can fail.
 
@@ -420,9 +514,19 @@ Read the first algorithm with a pencil and trace both memories. In the second pa
 
 ## Limits
 
-We changed initialisation three times on one tiny stream. The ranking can change on a longer run. Probe positions and layers were deliberately fixed, and the schedule uses a known horizon. Before transferring the result, extend the best two stable settings, try fresh orders, plot losses by domain and keep a separate evaluation set sealed until the choice is final.
+Each pilot used three initialisations and a fixed reading order. The ranking can change on a longer run. Probe positions and layers were deliberately fixed, and the schedule uses a known horizon. Before transferring the result, extend the best two stable settings, try fresh orders, plot losses by domain and keep a separate evaluation set sealed until the choice is final.
 
 ## Check yourself
+
+<details class="check">
+<summary>Adafactor saves 96,256 bytes of persistent state here. Does peak memory fall by that amount?</summary>
+<p>A reconstructed matrix and other temporary allocations may determine the peak. Measure the complete update on the target device.</p>
+</details>
+
+<details class="check">
+<summary>The output scale stays steady with width. Does that establish learning-rate transfer?</summary>
+<p>Check the loss penalty of carrying the base choice over against a separately tuned wider model. A good coordinate check alone cannot answer that question.</p>
+</details>
 
 <details class="check">
 <summary>At a batch of four packs, should you clip four times?</summary>

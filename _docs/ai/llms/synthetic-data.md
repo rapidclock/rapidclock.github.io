@@ -2,10 +2,10 @@
 title: "Synthetic Data Engineering"
 description: "Build and verify a corpus, train five small transformers per seed and find a missing skill that survives a perfect accuracy check."
 level: Advanced
-time: 42 min
+time: 62 min
 lab: llm
 requires:
-  python: [torch]
+  python: [torch, numpy]
 prereqs:
   - /ai/llms/training-data/
   - /ai/llms/model-pre-training/
@@ -423,6 +423,142 @@ Run a three-generation experiment. Keep one untouched human reference set for me
 
 Hold training targets and evaluation prompts fixed. Track unique parents, rare constructions, near copies, source shares, loss on original writing and factual errors by generation. Also run an original-only control. Compare [recursive replacement experiments](https://doi.org/10.1038/s41586-024-07566-y) with [experiments retaining original data](https://arxiv.org/abs/2404.01413). The distinction between replacing and retaining the archive is essential to interpreting those results. One round of reviewed synthetic examples does not establish a trend across generations.
 
+## Workshop: Let two models write the tags
+
+Our first writer always failed on reading 1. A trained writer can make a subtler mistake. Two copies of the same architecture may agree because they both learned the wrong clue. Now replace the faulty function with two actual language models. Make them predict text, save their mistakes and decide whether to use any of it.
+
+Use the [three Chicago files from Lab 4](/ai/llms/model-pre-training/#lab-4-what-did-the-model-learn-from-six-winters), <a href="/assets/labs/report_writer.py" download>report_writer.py</a>, PyTorch and NumPy. The program trains the writers locally from random weights. The sensor values are real. The report format and temperature categories are our own. This is a controlled experiment in **generating part of a document**, with an unusually strong baseline. A single comparison with zero can produce the right answer.
+
+### Draw a boundary around what each model knows
+
+| Years | Days | How the lab uses them |
+| --- | --- | --- |
+| 2018–20 | 1,096 | Give the writers complete reports, including the correct tags. Keep these as the students' original source. |
+| 2021–22 | 730 | Give writers only dates and temperatures. Save proposals before looking up the answer. |
+| 2023 | 365 | Compare the students on identical reference reports. Never draw a generation prompt from this year. |
+
+This intentionally makes less data available to the writers than the model in Lab 4 saw. Loading the Lab 4 final checkpoint would leak the answers for 2021–22. Check the first 1,096 rows yourself. The year 2020 has 366 days. Never split a source by multiplying the number of years by 365 without checking.
+
+Use a fresh journal and pause on purpose.
+
+```bash
+python3 report_writer.py --journal chicago.db --stop-after 3
+python3 report_writer.py --journal chicago.db --audit-only
+python3 report_writer.py --journal chicago.db
+```
+
+The default chooses a GPU when available. Append `--device cpu` to **each** command for the reference backend. The first run commits three chunks of 64 attempts. The second resumes the unfinished work. The third reads the completed archive and trains students. With no journal path the database exists only in memory. A persistent journal can be reused for several mixture experiments. Keep it outside source control.
+
+### Follow an attempt from prompt to verdict
+
+Read `fit` and `generate` in the download. Two writers train for 80 updates on the same batches with seeds 0 and 1. Each gets two draws per prompt. Pick one real example.
+
+```text
+date and measured low       20210111,-55
+prefix given to the writer  20210111 low -055␠
+writer 0, draw 0            109 105 108 100 257    mild END
+writer 1, draw 0             99 111 108 100 257    cold END
+writer 0, draw 1             99 111 108 100 257    cold END
+writer 1, draw 1             99 111 108 100 257    cold END
+```
+
+The visible space symbol marks one ordinary trailing space. The temperature is −5.5 °C. The first well-formed candidate is wrong. The first two writers disagree. An independent check finds the correct answer in the pool. The example comes from the CPU run. Sampling and training can change across versions and devices.
+
+Trace the first draw. The writer receives the start token and 18 text bytes. Take the 258 logits at the final prefix position, divide by 0.85, apply softmax and sample one token. Append that token to the prefix. To produce the second letter, use the **sampled** first letter. Repeat until there are five output tokens. This fixed-size task requires four text bytes followed by END. An early END, a different word or an extra space fails the format check. A variable-length writer would stop at END and enforce a maximum length separately.
+
+Why save the actual IDs? Consider `108 105 108 99 257` from a second draw on 2 January. That spells `lilc`. A cleanup step that snaps any unknown string to the nearest allowed answer would quietly change the writer's measured reliability. Preserve the raw proposal, record the rejection and evaluate any repair as a separate policy.
+
+### Recover without giving a difficult prompt extra votes
+
+The journal uses the triple `(writer, draw, day)` as a unique key. Each chunk is one transaction. A process stopping before commit leaves the chunk to retry. A stop after commit lets the next process skip it. The generator uses a seed derived from writer, draw and chunk start. Reordering completed chunks does not consume another chunk's random numbers. Changing chunk boundaries can change samples.
+
+Open the file with a SQLite client and run these queries. The first query should give 192 after the intentional pause and 2,920 after resuming. The last query should return no rows once generation finishes. A completely missing day would evade the last query. Also compare against the 730 planned dates, as `audit` does when it looks up each expected key.
+
+```sql
+SELECT COUNT(*) FROM attempts;
+SELECT writer, draw, tokens FROM attempts
+WHERE day = '20210111' ORDER BY draw, writer;
+SELECT day, COUNT(*) FROM attempts
+GROUP BY day HAVING COUNT(*) <> 4;
+```
+
+The recipe records the dataset digest, code digest, PyTorch version, backend and sampling temperature. When a partially completed writer is rebuilt, its weights must match the saved digest. If a device gives a different result, use a fresh journal. At scale store the actual immutable checkpoint so restarting does not require retraining. The demo assumes one producer. For concurrent workers, lease a chunk with an expiry, write results under their unique keys and atomically record completion. A key prevents duplicate rows. It cannot refund a remote generation request made twice after a timeout.
+
+**Break one assumption.** Rerun the second command with `--temperature 1.2` against `chicago.db`. The recipe check should refuse to mix the trials. Give the new temperature its own file. Compare malformed strings, false labels and missing cold days before comparing student losses.
+
+### Build six counterfactual training sets
+
+There are `730 × 2 × 2 = 2,920` attempts. On the reference run 2,845 passed format and fact checks, 42 were malformed and 33 were well formed but wrong. Accuracy among well-formed attempts is `2,845 / 2,878 ≈ 98.85%`. That denominator hides the malformed outputs. It also counts four answers to the same question. Collapse the attempts to one training document per day **after** measuring writer quality.
+
+| Pool | Selection rule | Days available in the new period | Below-zero days represented | Wrong tags retained |
+| --- | --- | --- | --- | --- |
+| repeat | Draw extra examples from the original archive | 0 | 0 | 0 |
+| first | First well-formed attempt in draw then writer order | 730 | 197 | 16 |
+| agree | Both first draws must be valid and identical | 696 | 186 | 0 |
+| verified | Keep one if any proposal matches the measured sign | 730 | 197 | 0 |
+| corrected | Take exactly the first pool's days and correct every label | 730 | 197 | 0 |
+| rule | Write the correct answer directly for every planned date | 730 | 197 | 0 |
+
+The agreement rule loses 34 days, including 11 below zero. Its perfect retained accuracy is an observation about this sample. If two writers trained on the same faulty targets, agreeing could mean repeating the same error. Try changing the teachers' training rule for exactly-zero readings while keeping the independent verifier unchanged. Review disagreement and agreement separately on those boundary cases.
+
+There is a useful surprise in the last three rows. Every date had at least one well-formed attempt and at least one correct attempt. In this strict format exactly one document is valid per date. **The three datasets are byte-for-byte identical.** With the same sampler and seed their student results should coincide. Generating 14,600 output tokens plus two teacher training runs bought no examples the rule could not provide. For this task, ship the rule if all you need is the tag. The point of training a student here is to learn how to evaluate an expensive proposal.
+
+### Spend a fixed mixture budget
+
+A student starts from fresh weights for each seed, takes 120 steps with eight documents each and scores `120 × 8 × 23 = 22,080` targets. The default batch draws four original reports and four from the selected pool. Two independent random streams keep original draws fixed across pools at a given share. Repeat the experiment at two and six extra slots.
+
+```bash
+python3 report_writer.py --journal chicago.db --extra 2
+python3 report_writer.py --journal chicago.db --extra 6
+```
+
+Four extra slots give 480 draws. These reports include measured prefixes. Only four of the 23 targets in a generated document are tag letters. Across the whole run that is `480 × 4 / 22,080 ≈ 8.7%` generated **text bytes** among scored targets. Counting the generated END raises it to 10.9%. The percentage of documents containing generated material is 50%. Give the denominator whenever you report a synthetic share.
+
+Here are means of the three printed CPU validation losses and the worst first-letter loss on below-zero days for the verified recipe. Your exact samples may differ.
+
+| Extra slots | Repeat | First | Agree | Verified | Worst cold loss for verified |
+| --- | --- | --- | --- | --- | --- |
+| 2 of 8 | 0.909 | 0.829 | 0.790 | 0.828 | 0.050 |
+| 4 of 8 | 0.955 | 0.780 | 0.811 | 0.778 | 0.245 |
+| 6 of 8 | 0.894 | 0.754 | 0.758 | 0.754 | 0.061 |
+
+What claim can this evidence support?
+
+- **Repeat versus first** changes both which years the model reads and where labels come from. The common prefix `202` is more frequent in the new period. Predicting 2023 dates can get cheaper just from that. Even repeat changes across rows because changing the split between the two samplers changes the realised order and repeats.
+- **First versus corrected** changes only wrong tags at matched keys. At four slots, mean loss changes from 0.780 to 0.778. For seed 0 the cold loss changes from 0.058 to 0.051. Present the paired numbers before attributing an improvement to label repair.
+- **Verified versus rule** isolates the value of generation when coverage is complete. A tie here is the expected result. A large difference would send us back to the data and sampler checks.
+- **Agree versus verified** changes both the selected dates and their sampling frequencies. At six slots, agreement's worst cold loss reaches 0.673 despite zero retained label errors. Inspect the missing days and training variability before blaming the agreement test.
+
+For the next pilot, mask just the date targets during evaluation and rescore the remaining bytes while retaining dates as input. Compare with training on all the newer prefixes but no tag loss. If you change training masks, renormalise by the actual scored count and record both processed and scored positions. These checks separate learning the archive's format from learning a new label.
+
+### Feed a writer its descendants
+
+Now try the failure discussed above. Keep all 730 measurement prompts fixed. Start from the first well-formed pool. Train a fresh student, let it write a single new answer per prompt and discard malformed strings. No factual correction occurs between rounds. The next student reads those answers. Compare replacing the entire batch with descendants against reserving four slots for original reports.
+
+```bash
+python3 report_writer.py --journal chicago.db --generations
+python3 report_writer.py --journal chicago.db --generations --chain-seed 2
+```
+
+The journal covers the initial teacher archive. Each invocation recomputes the three student rounds. Within each chain the student initialisation seed stays fixed. The sampling seeds change by round. The table gives the number of wrong labels in each incoming pool and the final student's cold loss on the original validation set.
+
+| Initialisation | Original slots | Round 1 | Round 2 | Round 3 | Final cold loss |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0 | 16/730 | 4/726 | 3/727 | 0.082 |
+| 0 | 4 | 16/730 | 4/728 | 2/724 | 0.039 |
+| 2 | 0 | 16/730 | 3/721 | 3/718 | 0.036 |
+| 2 | 4 | 16/730 | 83/723 | 330/726 | 0.672 |
+
+In the last chain, errors compound despite replay. In the others, the count falls. Each round starts again from all measurement prompts, so a day absent from one pool can reappear. We have held the input distribution externally fixed. This tests recursive **label errors**. It cannot demonstrate that rare topics vanish from freely generated text. To investigate that, let the model generate prompts too and track independent family counts against a frozen reference.
+
+Before drawing a general conclusion, add a control that resets the extra pool to the original 730 documents each round. Repeat with independent initialisation and generation seeds. Log how many distinct dates actually get drawn, the confusion matrix around zero and the first round where the two policies separate. A fixed replay percentage offers no guarantee on its own.
+
+### Turn the exercise into a useful writing task
+
+Keep the measurements and replace the four-byte tag with a short natural-language report. Give each writer the same approved record and ask for a sentence. Retain the numeric rule as a fact checker. Have an independent reviewer audit a stratified sample for contradictions, invented observations, changed units and awkward phrasing. Accept multiple wordings of a fact while limiting how many descendants of one day enter training.
+
+The fixed 22-byte loader will no longer work. Use [Lab 3's variable-length packs](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch), allocate by scored targets and compare with a template-only writer and permitted human reports. Reserve new stations and human-authored text for a blind evaluation. A useful submission includes the source manifest, a raw failed attempt with its verdict, the number of independent families retained, matched training bills and a decision about whether the generated language earns its cost.
+
 ## Where it shows up
 
 In the [story capstone](/ai/capstone/the-data/) the corpus itself was generated. Try a smaller version of a production data decision. Sample stories by opening phrase, measure repeated openings after deduplication, then rewrite a limited share of training stories from approved plot outlines. Keep source families together. Compare equal-token runs on new story families and separately on permitted human-written stories. Audit whether the rewrites preserved names, causal order and endings.
@@ -441,9 +577,19 @@ Read these as three questions. What can a small model learn from a narrow corpus
 
 ## Limits
 
-The lab's archive, writer and held-out sites are all fictional. A reference function gives unambiguous answers. Real text may admit many correct answers and the source itself may be incomplete. Require a way to abstain, preserve disagreements and sample failures for human review. The loss on the first byte cannot tell you whether the rest of the sentence is accurate.
+The first lab uses fictional sites. The Chicago workshop uses observed temperatures, a fixed template and a label rule we supplied. A reference function gives unambiguous answers. Real text may admit many correct answers and the source itself may be incomplete. Require a way to abstain, preserve disagreements and sample failures for human review. The loss on the first byte cannot tell you whether the rest of the sentence is accurate.
 
 ## Check yourself
+
+<details class="check">
+<summary>Which comparison separates access to newer dates from the value of a neural writer?</summary>
+<p>Give both writers the same newer dates. Compare verified continuations with direct rule outputs under the same sampling schedule and cost the generation separately.</p>
+</details>
+
+<details class="check">
+<summary>Can the journal be reused after changing the sampling temperature?</summary>
+<p>Use a new journal for changed generation settings. Changing only the student mixture can reuse the original attempts.</p>
+</details>
 
 <details class="check">
 <summary>Why could a verifier with perfect precision and recall still fail the data test?</summary>

@@ -2,7 +2,7 @@
 title: "Model Pre-training"
 description: "Train on three weather reports and keep a fourth secret. Trace one prediction all the way into the weights, then find the step where more training starts to hurt."
 level: Intermediate
-time: 52 min
+time: 68 min
 requires:
   python: [numpy, torch]
 prereqs:
@@ -44,6 +44,7 @@ Here is how to use this lesson if you have never worked with a neural network.
 2. **Return to Step 5 with a calculator.** A gradient tells us how the bill would change if we nudged each weight upwards. The learning rate controls how far we move in the opposite direction. [Gradient Descent](/ai/math/gradient-descent/) lets you try the move on one number. Then build the table below. It needs no machine learning library.
 3. **Follow the words through a network.** Work through [tokenization](/ai/transformers/tokenization/), [vectors](/ai/math/vectors/), [attention](/ai/transformers/attention/) and [the GPT build](/ai/transformers/build-a-gpt/) as you need them. In Lab 1 run the supplied model first. You are ready to change it when you can point to the input, the answer and the weights that changed.
 4. **Take responsibility for a run.** In [Advanced Pre-training](/ai/llms/advanced-pre-training/) choose a budget and test whether learning a new skill damages an old one. Then [audit a packed batch](#lab-3-can-you-trust-a-packed-batch) here and take the same tests to [the story project](/ai/capstone/pre-training/).
+5. **Test the claim.** In [Lab 4](#lab-4-what-did-the-model-learn-from-six-winters) train on actual measurements and find out how a model can get every tag right without ever forecasting a temperature.
 
 ### Step 1: Make the text ask the questions
 
@@ -457,7 +458,7 @@ python3 -m pip install "torch>=2.6"
 python3 packed_pretrain.py
 ```
 
-The first line names the device. All three PyTorch workshops accept the same `--device` option. The default `auto` takes the first available device in the order below. Pass a name explicitly to check your setup. For example, `python3 packed_pretrain.py --device mps` stops with a message if PyTorch cannot see that backend.
+The first line names the device. The single-process PyTorch labs share the same `--device` option. The two-process exercise in Lab 5 has separate launch instructions. The default `auto` takes the first available device in the order below. Pass a name explicitly to check your setup. For example, `python3 packed_pretrain.py --device mps` stops with a message if PyTorch cannot see that backend.
 
 | Option | Where to use it |
 | --- | --- |
@@ -535,6 +536,111 @@ Run seeds 0, 1 and 2. Compare with a second run that shuffles the words within e
 
 This lab uses a dense square mask to make the rules visible. It still computes forbidden pairs. Real variable-length attention kernels can take offsets such as `[0, 3, 10]` and work on the two triangles separately. Keep the slow implementation as a reference when you replace it. Use the same file to [tune the optimiser](/ai/llms/training-dynamics/) or [audit generated reports](/ai/llms/synthetic-data/). Then [train on stories](/ai/capstone/pre-training/) and identify which boundary policy that loader uses.
 
+## Lab 4: What did the model learn from six winters?
+
+A station asks you to complete a tag at the end of a report. A colleague says their model gets every day in a new year right. Would you trust it to warn of a cold night **before** the temperature arrives?
+
+We can test the distinction using measurements from Chicago O'Hare. This lab supplies the data for three more experiments on this same page sequence. Keep the files together. There is no account, network request or external model required at training time.
+
+| File | Job |
+| --- | --- |
+| <a href="/assets/labs/chicago.csv" download>chicago.csv</a> | 2,191 dates and measured daily minima |
+| <a href="/assets/labs/packed_pretrain.py" download>packed_pretrain.py</a> | The decoder from Lab 3, now also able to process batches of rows |
+| <a href="/assets/labs/station.py" download>station.py</a> | Data checks, training, restart and evaluation |
+
+Download a fresh copy of the decoder if you did Lab 3 earlier. Run `python3 station.py` for automatic device selection or `python3 station.py --device cpu` to repeat the reference experiment.
+
+### Separate observations from decisions we made
+
+The source is [NOAA NCEI's Global Historical Climatology Network Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily), station USW00094846. We kept the dates and daily minimum temperatures for 2018–23. Read the first line of data. The number −227 means −22.7 °C. The CSV holds measurements. **We wrote the template and defined the tags.** Here `cold` means strictly below 0 °C and `mild` means everything else, including zero. Neither is an official warning.
+
+```text
+source row      20180101,-227
+model document  20180101 low -227 cold
+boundary case   20231130 low +000 mild
+```
+
+Why insist on a plus sign and leading zeros? Every temperature then takes four bytes, from `-305` to `+272` in this sample. It makes batching easy and puts a potentially decisive clue at a fixed location. That convenience can become a shortcut. A future feed might omit plus signs or give Fahrenheit.
+
+<details class="check" markdown="1">
+<summary>Rebuild the snapshot and check the source fields</summary>
+
+Save the [station file](https://www.ncei.noaa.gov/pub/data/ghcn/daily/all/USW00094846.dly) and <a href="/assets/labs/extract_chicago.py" download>extract_chicago.py</a>. Read the [format specification](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt) for the units and quality flag.
+
+```bash
+python3 extract_chicago.py USW00094846.dly > candidate.csv
+```
+
+One source line covers one month and one variable. After the first 21 characters come eight characters per day. The first five give the value, followed by measurement, quality and source flags. We select TMIN, visit actual calendar days and stop on a missing value or a nonblank quality flag. Check February 2020. Dropping the 29th would shift every subsequent row index.
+
+The downloaded `chicago.csv` is pinned. The loader checks the SHA-256 of its text with normalised line endings and verifies the date sequence. Compare a regenerated file by date and value before changing a digest. An archive correction should produce a new data version. Keep the original file with earlier run records. For a publication, follow the dataset's citation instructions and record the station, dates, extraction code and source version.
+
+</details>
+
+### Write the prediction contract
+
+Use 2018–22 for training and 2023 for validation. Split **before** shuffling. There are 1,826 training days and 365 validation days. The next year stays outside this exercise. Using 2023 to tune four experiments makes it development data. Reserve a new period or a new station for any final claim, depending on what must generalise.
+
+Draw a line under the last space in `20180101 low -227 cold`. What can the model see when it must predict `c`? Count from zero.
+
+```text
+input indices    0      1–8     9–13    14   15–17   18    19–22
+input            START  20180101 " low "  -     227   space   cold
+next target      2      …                 2            c       … END
+```
+
+The raw tensor includes the end marker at position 23. In `forward` we feed columns 0 through 22 and in `update` we score columns 1 through 23. That is 23 targets, one for every text byte plus the end marker. At column 18 the sign is available. At column 13, just before predicting the sign, the network sees only the date and the fixed words. A forecast and a tag completion ask about different columns.
+
+Trace the shapes for a width of 32. Eight rows enter as `8 × 23` token IDs. The token and position embeddings give `8 × 23 × 32`. Each row's queries meet that same row's keys in a `23 × 23` square. Transposing just the last two axes of the keys leaves the batch axis in place. The shared causal mask hides the future. The output has `8 × 23 × 258` scores. Flattening for cross-entropy gives 184 separate questions with 258 possible answers each. There is no attention across days, even if two adjacent rows describe successive dates.
+
+**First prediction to write down.** If every score starts equal, one answer costs `ln(258) ≈ 5.553` nats. There are 76 cold validation days. Always guessing mild achieves `289 / 365 ≈ 79.2%` accuracy and misses all 76 cold days. Can one number describe both risks?
+
+### Resume the stream at the committed example
+
+The loader needs to answer a deceptively hard question after a crash. Which eight days should be processed next?
+
+1. Number updates from zero. Before update 80, the first 640 examples have affected the saved weights. Divide 640 by 1,826. Quotient zero selects the first permutation. Remainder 640 selects its next position.
+2. Use a separate shuffle generator seeded with `42 + epoch`. It reconstructs the same permutation even if initialising a replacement network consumed random numbers. The first eight row IDs after the checkpoint start with 324, 899 and 1,434 on the reference run.
+3. Try update 228. Its start is 1,824. Take the final two IDs from the first permutation and six from the second. An ID can appear on both sides of the boundary. An epoch should still contain each ID exactly once.
+4. Restore the model, AdamW state and next update number. The rate follows from the step and the unchanged run length. Rebuild the next batch. The program checks its IDs and compares every final weight with an uninterrupted run. It keeps the snapshot in memory for the exercise. A process crash needs a durable copy.
+
+Imagine a loader has prepared three further batches when update 79 commits. Its read position is already 664. Restoring that position would silently skip 24 examples. Save the **committed cursor** with the weights and regenerate pending batches. For a corpus too large for a global permutation, first shuffle a versioned list of file shards. Within each shard fill a bounded buffer, draw a random entry, replace it with the next record and finally drain the buffer. Save the buffer contents or record IDs, file offset, shuffle state and shard order at a consistent boundary. A small buffer can leave whole topics adjacent. Measure runs of repeated source IDs as well as total frequencies.
+
+For multiple workers, assign non-overlapping slices of the same global order. Log a sample of IDs per worker. At a restart with a different worker count, redistribute the remaining global IDs. Changing the grouping of those IDs into optimiser steps can still change learning. Preserve the global batch and verify the next update before claiming an exact restart.
+
+### Read the result in three units
+
+Here is seed 0 on CPU. Lower losses are better. Cold and mild each score the first byte of the tag on that group alone.
+
+```text
+step nats bits/byte cold mild
+0 5.537 7.983 6.361 5.536
+40 0.888 1.337 1.454 0.427
+80 0.828 1.248 0.752 0.335
+160 0.764 1.152 0.031 0.010
+```
+
+The first loss includes ending the report. **Bits per byte** here sums the negative log probabilities of the 22 actual text bytes, divides by `ln(2)` to turn nats into bits and divides by the byte count. The start is supplied and the artificial end is excluded. Simply dividing the first column by `ln(2)` answers a different question. For variable lengths, sum bills and bytes before dividing. When comparing tokenizers freeze the source bytes, normalisation, document boundaries and which context is free. A tokenizer that drops accents has discarded part of the task.
+
+At update 80 we have spent 14,720 targets. The 0.752 cost on cold days corresponds to a geometric mean probability of about 47% for the correct initial. A uniform bet between two initials costs 0.693. The model still wastes probability on other bytes. At 160 updates it has read 1,280 distinct training days and spent 29,440 targets. It has yet to finish its first epoch.
+
+### Test a base model without asking it to chat
+
+Score two complete continuations after the same prefix. For `cold`, add the log probabilities of `c`, then `o` given `c`, then `l`, `d` and the end marker, always keeping the original prefix too. Do the same for `mild`. Giving the true previous letters while scoring a candidate is called **teacher forcing**. Each candidate needs its own previous letters. Reusing the hidden states for `cold` to score `mild` after the first letter would give the wrong probabilities.
+
+Suppose one model assigns the two strings probabilities 0.006 and 0.004. Among those two choices, cold wins with 60%. Together they cover only 1% of the distribution. An unconstrained completion could easily be malformed. Track the total probability of the pair as well as the winner. The lab uses log-sum-exp for the pair, then reports the geometric mean of those masses. Both candidates have the same length. With unequal lengths, summing gives the probability of the exact string while dividing by length favours high average token confidence. Choose the scoring rule for the actual task before seeing results.
+
+| Same trained model | Correct of 365 | Cold days missed of 76 | Geometric mean pair mass |
+| --- | --- | --- | --- |
+| Original prefix | 365 | 0 | 0.970 |
+| Sign replaced by a space | 229 | 15 | 0.964 |
+
+The second run changes one input byte and keeps both answers and dates fixed. The model still puts nearly all its mass on legal answers. It makes 136 mistakes, including 121 false cold alarms. Even always choosing mild beats its accuracy on this unusual input. The sign matters. A space in that position was never in training, so the comparison also introduces an unfamiliar format.
+
+**Try a stronger control.** For nonzero readings, make a pair of reports with the same date and magnitude, one positive and one negative. Recompute both reference tags. Measure the fraction of pairs where the model gets **both** right. Repeat with the day and month permuted among valid dates. These are constructed probes. Keep them separate from real observations. For genuine forecasting move the decision to column 13 and compare against a month-by-month baseline fitted on training years only. Never give that forecast the number it must predict.
+
+Next, use these same files to [allocate compute](/ai/llms/advanced-pre-training/#lab-5-how-much-model-can-you-afford), [compare optimiser updates](/ai/llms/training-dynamics/#workshop-change-one-set-of-weights) or [generate new reports](/ai/llms/synthetic-data/#workshop-let-two-models-write-the-tags).
+
 ## Where it shows up
 
 - **Text completion.** The GPT family scales up this same shifted-target exercise ({% include paper.html id="brown-2020" compact=true %}).
@@ -549,6 +655,16 @@ This lab uses a dense square mask to make the rules visible. It still computes f
 A table cannot share what it learns about rain with snow. A transformer can, but a falling average loss still tells you very little about a rare language, factual accuracy or following instructions. Keep separate evaluation sets for the things you care about. [Advanced Pre-training Techniques](/ai/llms/advanced-pre-training/) starts with two such sets that disagree.
 
 ## Check yourself
+
+<details class="check">
+<summary>Why can a model score every tag correctly yet be a poor forecaster?</summary>
+<p>The sign is visible at the tag position. Score the sign before showing the measurement, and compare with a seasonal baseline on later dates.</p>
+</details>
+
+<details class="check">
+<summary>Why would a correct restart reread some documents from storage?</summary>
+<p>A reader may have fetched documents that never contributed to a committed step. Restore the committed cursor and reconstruct the pending batches.</p>
+</details>
 
 <details class="check">
 <summary>Your model predicts the verb perfectly but the day poorly. Would you block attention to the day?</summary>

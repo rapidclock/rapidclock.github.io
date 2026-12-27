@@ -118,5 +118,6 @@ if "--check" in sys.argv:
     check_packed_run()
     check_dynamics()
     check_synthetic()
+    subprocess.run([sys.executable, str(ROOT / "scripts/check_station.py")], check=True)
 else:
     target.write_text(source)
