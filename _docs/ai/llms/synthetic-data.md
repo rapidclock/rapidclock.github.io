@@ -2,7 +2,7 @@
 title: "Synthetic Data Engineering"
 description: "Build and verify a corpus, train five small transformers per seed and find a missing skill that survives a perfect accuracy check."
 level: Advanced
-time: 70 min
+time: 75 min
 lab: llm
 requires:
   python: [torch, numpy]
@@ -28,6 +28,10 @@ Open the file. Find a single report that teaches the model what to print after `
 How do you build a corpus that teaches the missing case, check that it transfers to new sites and decide whether generating text was worth the cost?
 
 ## Building the idea
+
+**What changed since [the optimiser experiment](/ai/llms/training-dynamics/)?** We keep the [Lab 3 decoder and packing rules](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch) and start each model with fresh parameters. We replace the earlier `east reports fog.` examples with a fictional sensor archive. A digit here is a category code. Later, in the Chicago workshop, a signed number is a temperature measurement. The two tasks need different rules.
+
+Follow one record throughout this page. A **writer** proposes `E 1 dry`. A **verifier** checks that claim against the sensor specification. A **student** is the decoder trained on the resulting corpus. Their three scores answer different questions. Did the writer propose a true fact? Did the verifier keep the right examples? Did the student learn to handle the same reading at a site it never saw? The original four failed generations are valuable evidence even if none is fit to train on.
 
 ### Step 1: Choose the missing experience
 
@@ -88,6 +92,8 @@ A response might say “At 06:00 UTC site E recorded 1 degree and reported ice.�
 
 **Temperature** controls how strongly sampling favours likely words. Dividing logits by a smaller positive temperature makes the largest values more dominant. **Top-p sampling** retains a set of likely tokens whose cumulative probability reaches a chosen share and samples from that set after renormalising. Narrow choices can make every report begin the same way. Wider choices can invent details. Try two settings on the same cells. Measure verified unique families, repeated openings and unsupported claims per thousand attempts.
 
+**Try sampling on paper.** Suppose the next word is `ice` with probability 0.60, `dry` with 0.30 and `unknown` with 0.10. With top-p set to 0.8, sort by probability and keep the shortest prefix reaching 0.8. The first two cover 0.90. Divide their probabilities by 0.90, giving 2/3 and 1/3. With temperature 0.5 alone, dividing the logits by 0.5 is equivalent to squaring the original probabilities and normalising. The chance of `ice` becomes `0.36 / (0.36 + 0.09 + 0.01) ≈ 0.783`. If the correct word had been `unknown`, truncation would have made it impossible and cooling would have made it less likely. Coverage starts at generation.
+
 Generating several attempts and keeping one that passes is **rejection sampling** with a verifier. If each independent attempt succeeds with probability 0.5, three tries give a chance of `1 − 0.5³ = 87.5%` of at least one success. Our broken generator has probability zero on code 1. A thousand retries still give zero. Cap retries, report exhausted families and switch the failing method. A best-of-several judge can select fluent but false text more consistently as the candidate pool grows. Check the winner against evidence.
 
 ### Step 5: Audit the verifier
@@ -99,6 +105,10 @@ Imagine a separate audit of 100 candidates. Reviewers say 80 are correct. The ve
 - **Precision** asks how many accepted rows are correct, here 76/80 or 95%.
 - **Recall** asks how many good rows survive, also 76/80. If all four good rejections belong to one five-row language group, its recall may be just 20%.
 - **Coverage** asks which required cases have any verified example. In our weather archive precision and recall on the generator's correct outputs are both 100% after filtering. Coverage of readings is only 7/8.
+
+**Audit what the filter hides.** Suppose you have review time for 20 of those 100 examples. Draw ten from the 80 accepts and ten from the 20 rejects. If nine accepted examples and two rejected examples are correct, your best simple estimate is `80 × 9/10 + 20 × 2/10 = 76` good candidates. Pooling the reviews as `11/20 = 55%` would give the smaller rejected group too much weight. This is **stratified sampling**. Deliberately review rare groups, then use their actual sizes to estimate totals. Ten reviews per group leave substantial uncertainty. Report the counts as well as the percentages.
+
+If nobody reviewed rejected outputs, you could estimate precision but you could not tell how many valid rows were thrown away. If the writer never attempted reading 1, even a review of every candidate would miss the omission. Compare the surviving keys against the independent plan.
 
 Deduplicate exact and [near copies](/ai/llms/training-data/#step-5-remove-near-copies) within and across sources. Use a second key for meaning, such as the original sensor event. Two different sentences can describe the same event. Two nearly identical sentences can differ in a vital minus sign. Group for inspection before deleting. Compare distributions of topics, lengths, languages, templates, rare facts and parent counts **after** filtering and tokenisation.
 
@@ -134,8 +144,8 @@ Fork both from the same starting state and fix the learning-rate schedule in tar
 Save [packed_pretrain.py](/assets/labs/packed_pretrain.py) and [synthetic_reports.py](/assets/labs/synthetic_reports.py) together. The latter is the complete program below. Use the same [Python and PyTorch setup](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch). It runs locally without an API key, a model download or a real weather archive.
 
 ```bash
-python3 synthetic_reports.py
-python3 synthetic_reports.py --device cpu
+python synthetic_reports.py
+python synthetic_reports.py --device cpu
 ```
 
 The first command chooses an available GPU or falls back to CPU. Use the second for the reference backend. Train each recipe from scratch with each of three seeds. Keep the training order paired where possible.
@@ -194,6 +204,8 @@ batches.append(pack(docs, device))
 ```
 
 Two separate random streams keep the original three draws fixed when the extra pool changes size. Each seven-byte document contributes eight targets including end. Six documents occupy 54 positions with start and end markers. At 48 targets per update for 128 updates each model spends 6,144 targets. We train every byte. The model never sees the audit counters.
+
+A batch contains three base and three extra draws. Within each pool the program samples three distinct keys on that step. Across steps a key can return. For repaired, four of the 32 extra keys contain reading 1. The expected number of such reports is `128 × 3 × 4/32 = 48`. That gives about 48 first-letter decisions on this missing case out of 6,144 targets. With filtering alone the count is exactly zero. Record the realised count as well. A larger pool does not automatically buy more practice at the same budget.
 
 | Extra pool | What changed | Comparison to make |
 | --- | --- | --- |
@@ -380,7 +392,7 @@ if __name__ == "__main__":
 
 ### “The filtered set is perfect and the model still fails”
 
-Here is a CPU run on validation sites I to L. These are natural-log losses for the condition's first byte. Expect some variation across installations. Each row uses a fresh model. Lower is better.
+Here is a CPU run on validation sites I to L. The program labels the changed field order `changed`. The table calls it `swapped`. These are natural-log losses for the condition's first byte. Expect some variation across installations. Each row uses a fresh model. Lower is better.
 
 ```text
 recipe    seed    1   others   swapped-1  swapped-others
@@ -409,7 +421,7 @@ At seed 0, switching the field order raises the repaired model's loss on 1 from 
 
 **Decision.** No recipe passes the predeclared model test across seeds. Leave M to P sealed. A promising next experiment is to compare longer runs for repaired and varied, alongside a repeated-data control with the same added targets. Plot both orders against targets. If all columns are poor together on seed 2, inspect [training dynamics](/ai/llms/training-dynamics/) before attributing it to the writer. If only code 1 lags, measure its realised frequency and try a controlled increase.
 
-Once a recipe passes on validation, use the program's `--test` option with its name, for example `python3 synthetic_reports.py --test varied` if varied qualifies. This retrains only that recipe on the same three seeds and changes the evaluation sites. Lock the code and settings first. For a production decision add a blind test on human reports, run the old model on the same examples and report differences by independent source family. These toy sites all follow the same rule and cannot establish real-world reliability.
+Once a recipe passes on validation, use the program's `--test` option with its name, for example `python synthetic_reports.py --test varied` if varied qualifies. This retrains only that recipe on the same three seeds and changes the evaluation sites. Lock the code and settings first. For a production decision add a blind test on human reports, run the old model on the same examples and report differences by independent source family. These toy sites all follow the same rule and cannot establish real-world reliability.
 
 ### “Each generation sounds cleaner, but uncommon examples disappear”
 
@@ -422,6 +434,8 @@ Run a three-generation experiment. Keep one untouched human reference set for me
 - **Anchored mixture.** Reserve a fixed share of draws for original documents. Generate specifically for underrepresented cells and cap descendants per family.
 
 Hold training targets and evaluation prompts fixed. Track unique parents, rare constructions, near copies, source shares, loss on original writing and factual errors by generation. Also run an original-only control. Compare [recursive replacement experiments](https://doi.org/10.1038/s41586-024-07566-y) with [experiments retaining original data](https://arxiv.org/abs/2404.01413). The distinction between replacing and retaining the archive is essential to interpreting those results. One round of reviewed synthetic examples does not establish a trend across generations.
+
+**Continue with [Lab 4](/ai/llms/model-pre-training/#lab-4-what-did-the-model-learn-from-six-winters)** if you have only used the fictional archive. After measuring the value of a sign, budgeting the run and comparing optimisers, come back below with the Chicago files.
 
 ## Workshop: Let two models write the tags
 
@@ -442,9 +456,9 @@ This intentionally makes less data available to the writers than the model in La
 Use a fresh journal and pause on purpose.
 
 ```bash
-python3 report_writer.py --journal chicago.db --stop-after 3
-python3 report_writer.py --journal chicago.db --audit-only
-python3 report_writer.py --journal chicago.db
+python report_writer.py --journal chicago.db --stop-after 3
+python report_writer.py --journal chicago.db --audit-only
+python report_writer.py --journal chicago.db
 ```
 
 The default chooses a GPU when available. Append `--device cpu` to **each** command for the reference backend. The first run commits three chunks of 64 attempts. The second resumes the unfinished work. The third reads the completed archive and trains students. With no journal path the database exists only in memory. A persistent journal can be reused for several mixture experiments. Keep it outside source control.
@@ -472,7 +486,17 @@ Why save the actual IDs? Consider `108 105 108 99 257` from a second draw on 2 J
 
 The journal uses the triple `(writer, draw, day)` as a unique key. Each chunk is one transaction. A process stopping before commit leaves the chunk to retry. A stop after commit lets the next process skip it. The generator uses a seed derived from writer, draw and chunk start. Reordering completed chunks does not consume another chunk's random numbers. Changing chunk boundaries can change samples.
 
-Open the file with a SQLite client and run these queries. The first query should give 192 after the intentional pause and 2,920 after resuming. The last query should return no rows once generation finishes. A completely missing day would evade the last query. Also compare against the 730 planned dates, as `audit` does when it looks up each expected key.
+SQLite is a database stored in one file. A **transaction** commits all writes in a group together or leaves none of them visible. After the first command, use the Python prompt in your lab directory to inspect the journal without installing another application.
+
+```python
+import sqlite3
+
+db = sqlite3.connect("file:chicago.db?mode=ro", uri=True)
+print(db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0])
+db.close()
+```
+
+Opening read-only makes a misspelled filename fail instead of creating an empty database. Exit the prompt, run the second command in the terminal, then repeat the check. You can also pass each of the following queries to `db.execute` before closing the database and print `.fetchall()` to see every row. The first query should give 192 after the intentional pause and 2,920 after resuming. The last query should return no rows once generation finishes. A completely missing day would evade the last query. Also compare against the 730 planned dates, as `audit` does when it looks up each expected key.
 
 ```sql
 SELECT COUNT(*) FROM attempts;
@@ -508,8 +532,8 @@ There is a useful surprise in the last three rows. Every date had at least one w
 A student starts from fresh weights for each seed, takes 120 steps with eight documents each and scores `120 × 8 × 23 = 22,080` targets. The default batch draws four original reports and four from the selected pool. Two independent random streams keep original draws fixed across pools at a given share. Repeat the experiment at two and six extra slots.
 
 ```bash
-python3 report_writer.py --journal chicago.db --extra 2
-python3 report_writer.py --journal chicago.db --extra 6
+python report_writer.py --journal chicago.db --extra 2
+python report_writer.py --journal chicago.db --extra 6
 ```
 
 Four extra slots give 480 draws. These reports include measured prefixes. Only four of the 23 targets in a generated document are tag letters. Across the whole run that is `480 × 4 / 22,080 ≈ 8.7%` generated **text bytes** among scored targets. Counting the generated END raises it to 10.9%. The percentage of documents containing generated material is 50%. Give the denominator whenever you report a synthetic share.
@@ -536,8 +560,8 @@ For the next pilot, mask just the date targets during evaluation and rescore the
 Now try the failure discussed above. Keep all 730 measurement prompts fixed. Start from the first well-formed pool. Train a fresh student, let it write a single new answer per prompt and discard malformed strings. No factual correction occurs between rounds. The next student reads those answers. Compare replacing the entire batch with descendants against reserving four slots for original reports.
 
 ```bash
-python3 report_writer.py --journal chicago.db --generations
-python3 report_writer.py --journal chicago.db --generations --chain-seed 2
+python report_writer.py --journal chicago.db --generations
+python report_writer.py --journal chicago.db --generations --chain-seed 2
 ```
 
 The journal covers the initial teacher archive. Each invocation recomputes the three student rounds. Within each chain the student initialisation seed stays fixed. The sampling seeds change by round. The table gives the number of wrong labels in each incoming pool and the final student's cold loss on the original validation set.
@@ -558,6 +582,8 @@ Before drawing a general conclusion, add a control that resets the extra pool to
 Keep the measurements and replace the four-byte tag with a short natural-language report. Give each writer the same approved record and ask for a sentence. Retain the numeric rule as a fact checker. Have an independent reviewer audit a stratified sample for contradictions, invented observations, changed units and awkward phrasing. Accept multiple wordings of a fact while limiting how many descendants of one day enter training.
 
 The fixed 22-byte loader will no longer work. Use [Lab 3's variable-length packs](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch), allocate by scored targets and compare with a template-only writer and permitted human reports. Reserve new stations and human-authored text for a blind evaluation. A useful submission includes the source manifest, a raw failed attempt with its verdict, the number of independent families retained, matched training bills and a decision about whether the generated language earns its cost.
+
+**Move from fixed reports to ordinary language.** [Run Lab 6](/ai/llms/model-pre-training/#lab-6-can-a-transformer-beat-a-table) on unmodified chapters first. Keep the baseline BPB, the number of bits the model spends per predicted byte. The next experiment needs that comparison.
 
 ## Workshop: Plant a copying task in prose
 
@@ -608,6 +634,8 @@ Half the **rows** have edits. Only 16 of 512 targets are overwritten and just fo
 **Make a release decision.** Suppose you require at least 28 of 32 groups at both distances and with a distracting number, and at most 0.08 extra bits per byte over plain text at the same seed. Moving costs 0.065 extra and clears both clean tests. It fails the [distraction test](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue). None qualifies. A perfect generator supplied valid labels while leaving a shortcut available.
 
 **Design the next generation.** Add a second unmarked digit to half the edited training rows. Balance all 16 pairs of correct and distracting digits across a block of updates, including equal pairs. Vary which digit comes first and avoid both marker spans. Compare with a control that overwrites the same extra position with a letter. Check coverage after filtering and report each order separately. Reserve new positions and real, permitted notes for evaluation. A learner who can retrieve a single digit has yet to demonstrate copying a multi-digit identifier with leading zeros or declining to guess when the reference is absent.
+
+**Continue to [the training trace](/ai/llms/training-dynamics/#workshop-when-does-copying-emerge)** to find out whether a zero group count means nothing was learned. Then [move the clue and add a distraction](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue).
 
 ## Where it shows up
 

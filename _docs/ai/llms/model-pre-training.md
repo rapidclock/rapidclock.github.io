@@ -2,7 +2,7 @@
 title: "Model Pre-training"
 description: "Train on three weather reports and keep a fourth secret. Trace one prediction all the way into the weights, then find the step where more training starts to hurt."
 level: Intermediate
-time: 76 min
+time: 88 min
 requires:
   python: [numpy, torch]
 prereqs:
@@ -43,8 +43,11 @@ Here is how to use this lesson if you have never worked with a neural network.
 1. **Read through Step 4 and try the weather graph.** A token is a piece of text with a number assigned to it. A weight is a number the model can change. Loss is a bill for its guesses. Keep those three things separate. If fractions like 1/5 are unfamiliar as chances, try [Probability](/ai/math/probability/).
 2. **Return to Step 5 with a calculator.** A gradient tells us how the bill would change if we nudged each weight upwards. The learning rate controls how far we move in the opposite direction. [Gradient Descent](/ai/math/gradient-descent/) lets you try the move on one number. Then build the table below. It needs no machine learning library.
 3. **Follow the words through a network.** Work through [tokenization](/ai/transformers/tokenization/), [vectors](/ai/math/vectors/), [attention](/ai/transformers/attention/) and [the GPT build](/ai/transformers/build-a-gpt/) as you need them. In Lab 1 run the supplied model first. You are ready to change it when you can point to the input, the answer and the weights that changed.
-4. **Take responsibility for a run.** In [Advanced Pre-training](/ai/llms/advanced-pre-training/) choose a budget and test whether learning a new skill damages an old one. Then [audit a packed batch](#lab-3-can-you-trust-a-packed-batch) here and take the same tests to [the story project](/ai/capstone/pre-training/).
-5. **Test the claim.** In [Lab 4](#lab-4-what-did-the-model-learn-from-six-winters) train on actual measurements and find out how a model can get every tag right without ever forecasting a temperature.
+4. **Continue in [experiment order](/ai/llms/#follow-the-pre-training-experiments).** Lab 2 is on the next page. You will return here for Lab 3. Keep your notes on what counts as one prediction because the unit changes from words to bytes.
+
+**Where does this fit?** A large language model (LLM) is a program with many learned numbers called **parameters**. In this course, a decoder reads a prefix, the text supplied so far, and assigns chances to the next piece. A **corpus** is the collection it practises on. Before training, separate the examples used to change the parameters from the examples used to check them. Our first corpus has three training messages. The fourth is our **validation** message. We can read its score, but it gets no vote in a weight update.
+
+One pass through the calculation looks like this. Turn text into IDs, compute scores from the current parameters, turn scores into probabilities, charge for the actual answer, work backwards to find which numbers affected the charge and change those numbers a little. Repeat. The forward calculation alone is enough for prediction. Updating millions of numbers this way is still the same loop.
 
 ### Step 1: Make the text ask the questions
 
@@ -75,6 +78,16 @@ Sliding the targets left one place has given us two questions. We supply the tru
 
 There is a trap. The answer to the first question is sitting right there in the second column of the input. A transformer uses a **causal mask** so the first position cannot read the second. A quick test in evaluation mode is to replace `falls` with `stops`. The first position's scores must stay the same.
 
+**Why are there six guesses and only five choices?** Four distinct words and the end marker make five possible answers at *each* position. Each report contributes two positions. The whole **batch**, the group used to calculate one update, is small enough to list.
+
+| Training message | First prediction | Second prediction |
+| --- | --- | --- |
+| `rain falls` | rain → falls | falls → end |
+| `rain stops` | rain → stops | stops → end |
+| `snow falls` | snow → falls | falls → end |
+
+Do not deduplicate the two occurrences of `falls → end`. They are separate observations in two reports. Removing copied documents before constructing rows serves a different purpose. The vocabulary also includes `rain` even though it never occurs as a target here. A bad guess of `rain` still takes probability away from the right answer.
+
 ### Step 3: Give the model somewhere to write what it learns
 
 Draw a table with five rows and five columns. Pick the row named by the last word. The five entries are scores, one per possible next token. Start them all at zero.
@@ -82,6 +95,8 @@ Draw a table with five rows and five columns. Pick the row named by the last wor
 This is a **bigram model**. It sees one token of history. A GPT uses [attention](/ai/transformers/attention/) to make a different representation of `falls` in `rain falls` and `the price falls`. At the exit it too hands you one score per token. From there to the loss, the two models work the same way.
 
 Turn scores into probabilities with **softmax** ([Softmax and Likelihood](/ai/math/softmax-and-likelihood/)). Exponentiate each score and divide by the sum. Five zeros give five ones, so each answer gets 1/5.
+
+Try a row in which one score is `ln(2) ≈ 0.693` and the other four are zero. On a calculator `exp` undoes `ln`. The five positive weights for the draw are 2, 1, 1, 1 and 1. The first answer gets 2/6, the rest 1/6 each. Add 100 to every score and all five weights grow by the same factor. The probabilities stay fixed. This is why the code can safely subtract the largest score before exponentiating.
 
 ### Step 4: Price a mistake
 
@@ -96,6 +111,10 @@ validation loss = (−ln P(stops | snow) − ln P(<end> | stops)) / 2
 ```
 
 The first word is given for free. A start token would let us score that too.
+
+Read `P(stops | snow)` aloud as “the chance of stops given snow”. The vertical bar separates the guess from the information available. A natural log of a probability is zero at certainty and negative below certainty. The minus sign makes a better guess cost less. At probability zero, the cost grows without bound.
+
+**What does a loss mean in ordinary chances?** Suppose we give two correct answers chances of 0.9 and 0.1. Their joint chance is `0.9 × 0.1 = 0.09` using the true prefix for each. What single chance used twice gives the same product? It is `√0.09 = 0.3`. This is the **geometric mean**. The mean loss is `−ln(0.3) ≈ 1.204` and perplexity is `1/0.3 ≈ 3.33`. Throughout the labs, convert a mean loss in nats back with `exp(−loss)`. This gives a typical probability assigned to the truth. Accuracy asks a separate question about how often the truth ranked first.
 
 ### Step 5: Do one update on paper
 
@@ -117,6 +136,8 @@ difference          .2      .2     −.8      .2      .2
 ```
 
 There are six targets in the batch. Divide by six to get this row's contribution to the mean gradient. Subtract it with a learning rate of 1. The score for `falls` goes up by 0.133, the others go down by 0.033 each. Softmax now gives `stops` just 0.193.
+
+If the derivative is new, check the direction without calculus. In the `snow` row, raise only the correct score from 0 to 0.01. Its probability becomes `exp(0.01) / (4 + exp(0.01))`. The charge drops from 1.60944 to about 1.60145. Divide the change by 0.01. The result, about −0.799, is close to the predicted slope of −0.8. A negative slope means raising this score helps. Subtracting a negative gradient therefore increases it. [Derivatives and gradients](/ai/math/derivatives-and-gradients/) develops the limiting calculation.
 
 Do the same for the row for `stops`. Its one example says the answer is `<end>`, so the probability of ending rises to about 0.228. The product of the two correct probabilities went from 0.040 to about 0.044. That is how tomorrow's message got easier while its first prediction got harder.
 
@@ -172,6 +193,32 @@ Set aside whole families of related reports before fitting anything, including a
 ## Build it by hand
 
 **What you will have at the end.** A complete pre-training run with a frozen validation set, using only Python's standard library. You can check all 25 weights with pencil and paper.
+
+### Set up one folder for the labs
+
+You can do the arithmetic above without software. To run the examples, install [Python](https://www.python.org/downloads/) with a version supported by [PyTorch](https://pytorch.org/get-started/locally/). Python 3.12 is a good starting point. Make a directory called `pretraining`, open a terminal in it and create an isolated environment for the packages. Use the block for your system.
+
+#### macOS or Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+#### Windows Command Prompt
+
+```bat
+py -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+#### Check the active interpreter
+
+From now on, `python` means the interpreter in that environment. Run `python -c "import sys; print(sys.executable)"`. The path should include `.venv`. In a new terminal, reopen the folder and repeat just the activation line. Use the terminal for commands beginning with `python`. Put Python code blocks in a text file ending in `.py`. If your terminal shows `>>>`, you are inside Python. Type `exit()` to get back to the terminal.
+
+**First run.** Copy the complete Python program under [In code](#in-code) into `weather.py` and run `python weather.py`. Alternatively, join Builds 1–4 in order in that file. Use only one copy. The later labs supply complete downloads. Keep them together so `import` can find the neighbouring files. Avoid filenames like `torch.py` or `numpy.py` which would hide the installed packages. If a browser displays a program as text, save the file with the exact name shown.
+
+You will see `i` and `j` below. A token ID is just a lookup number. Count from zero in `words`, so `snow` is 1 and `falls` is 2. `table[1][2]` is a changeable score. Raising that score leaves both IDs unchanged.
 
 ### Build 1: Make six questions
 
@@ -357,11 +404,11 @@ Let's train that transformer, then work out what it has learned. This is the fir
 
 ### Run it on a laptop
 
-Save <a href="/assets/labs/tiny_gpt.py" download>tiny_gpt.py</a> and <a href="/assets/labs/pretrain.py" download>pretrain.py</a> in the same directory. The first file is the NumPy model from the GPT lesson. The second supplies the data, optimiser and checks. Open a terminal there with Python 3.10 or later.
+In your [lab folder](#set-up-one-folder-for-the-labs), save <a href="/assets/labs/tiny_gpt.py" download>tiny_gpt.py</a> and <a href="/assets/labs/pretrain.py" download>pretrain.py</a> in the same directory. The first file is the NumPy model from the GPT lesson. The second supplies the data, optimiser and checks. NumPy handles arrays of numbers on the CPU. [The NumPy lesson](/ai/math/numpy/) explains indexing and shapes. We switch to PyTorch in Lab 3 for automatic differentiation and accelerator support.
 
 ```bash
-python3 -m pip install numpy
-python3 pretrain.py
+python -m pip install numpy
+python pretrain.py
 ```
 
 Read the first table for now. The rest of the output is for Lab 2. You can inspect the data in a Python prompt in the same directory.
@@ -403,9 +450,27 @@ There are three arrays worth finding in the code.
 | Scores | 8 × 5 × 14 | At each position, fourteen possible next words |
 | Costs | 8 × 5 | What the model paid for the five actual answers |
 
+To read `docs[:, :-1]`, take all rows and all columns except the last. In `docs[:, 1:]` the second slice skips the first column. A **tensor** is an array with one or more axes. In `8 × 5 × 14` the axes select report, position and possible answer. For the first training row, `scores[0, 3, 11]` is the score for `erodes` after `north wed river bank`. Its probability depends on all fourteen scores at `[0, 3]`.
+
+### What happens inside one attention head?
+
+Open `GPT.__call__` in `tiny_gpt.py`. A **vector** is a list of numbers. We use 16 coordinates per position here. An **embedding** is a learned lookup table of these vectors. Add the vector for `bank` to the vector for position 3. The same word starts differently at position 1. The same word at position 3 in two reports starts identically. How does the previous word get into it?
+
+1. **Prepare the row.** Layer normalisation centres and rescales the coordinates within each position. A row like `[2, 4]` has mean 3. Subtracting 3 and dividing by its standard deviation gives about `[−1, 1]`. The implementation adds a small constant inside the square root to handle a constant row.
+2. **Choose where to look.** Three learned matrices transform each normalised row into a query, a key and a value. Compare the query at `bank` with each key by multiplying matching coordinates and adding. Divide by `√16 = 4` to keep the scale manageable as more coordinates contribute. Hide future positions and apply softmax across positions.
+3. **Bring back information.** Imagine the four allowed matches after scaling are `[0, 0, ln(3), 0]`. Their shares are `[1, 1, 3, 1] / 6`. If one coordinate of the corresponding values is `[0, 2, 4, −2]`, the weighted coordinate is `(0 + 2 + 12 − 2) / 6 = 2`. Replacing the third value with −4 changes it to −2 even with the shares frozen. In the actual model the keys can change too.
+4. **Keep and transform.** Project the collected values back to width 16 and add them to the original row. This addition is a **residual connection**. A second branch processes each position separately. It expands 16 coordinates to 64, sets negative values to zero with ReLU, contracts to 16 and adds another correction. These transformations are learned. Only attention moved information between positions in this block.
+5. **Predict.** The final normalised row is multiplied by the output matrix to get 14 scores. The softmax for the loss now ranges over **answers**. Earlier, attention softmax divided the available weight across **positions**. Mixing these axes can produce arrays of plausible numbers that answer the wrong question.
+
+**Check the size.** There are `14 × 16` token entries, `5 × 16` position entries and `16 × 14` output entries. Add four `16 × 16` attention matrices and two maps of 1,024 entries each for the position-wise branch. That gives 3,600 parameters. The nine thousandth report uses those same parameters again. Only the temporary values computed for that report are new.
+
+### Go from scores to a training step
+
 In `costs`, `take_along_axis` picks one score from each group of fourteen using the target ID. Why subtract it from `logaddexp.reduce`? Write the score for the answer as `a` and the sum of all fourteen exponentials as `S`. Its probability is `exp(a) / S`. Its cost is therefore `ln(S) − a`. Computing that difference directly avoids taking the log of a probability that rounded to zero.
 
 Training needs the mean of the forty costs. Keep the array before averaging for diagnosis. Column 3 is the cost of the verb, even though the verb is word number five in the original report. Moving that index one place to the right measures how well the model predicts full stops.
+
+`Run.update` clears old gradients, computes a mean charge and calls `backward()` to accumulate slopes. The loops over `m` and `v` then move the parameters. They remember the direction and typical size of previous slopes so that a noisy weight and a steady one can move differently. This is [Adam](/ai/llms/advanced-pre-training/#step-5-decide-how-hard-to-push). `costs` alone does none of that. Check that running it twice on identical data leaves the numbers unchanged.
 
 ### Prove the loop works before trusting the graph
 
@@ -447,18 +512,22 @@ Why the day? At the instant it must guess Monday the model sees only `north`. Ev
 
 **Make a decision.** If the job is to complete the whole report on this validation distribution, keep step 30 of the four shown. If the caller supplies everything through `bank` and wants a verb, step 60 wins. If the station already knows the date, another option is to supply it as input and leave the date prediction out of the training loss. The date can still inform later predictions. That is the difference between hiding an answer from the loss and hiding a word from attention.
 
+**Continue to [Advanced Pre-training](/ai/llms/advanced-pre-training/)** and work through [Lab 2](/ai/llms/advanced-pre-training/#lab-2-can-one-bank-learn-two-meanings) there. It uses this program's remaining output. Come back below when you can explain why the day cost and the verb cost tell different stories.
+
 ## Lab 3: Can you trust a packed batch?
 
 A team wants to save time by putting two reports in one window. They promise that each report will train the model exactly as it did on its own. What evidence would convince you? A falling loss is easy to get by breaking that promise.
 
-This is an independent workshop. You can do it before Lab 2 if you prefer. Save <a href="/assets/labs/packed_pretrain.py" download>packed_pretrain.py</a> in a new directory. It contains a complete one-block decoder, data and training loop. Use Python 3.10 or later with a compatible [PyTorch installation](/ai/images/pytorch/). Use the [PyTorch installer](https://pytorch.org/get-started/locally/) to match your operating system and GPU. The example below uses the default package.
+**What carries over from Lab 2?** We still shift the targets once, hide the future and average over valid guesses. The model starts again with random parameters. Its vocabulary now counts bytes, its width grows from 16 to 32 and its optimiser includes weight decay. Do not compare its raw loss with the 14-word model's loss. Compare each with a baseline on the same task.
+
+Save <a href="/assets/labs/packed_pretrain.py" download>packed_pretrain.py</a> in the [same folder](#set-up-one-folder-for-the-labs). It contains a complete one-block decoder, data and training loop. [PyTorch](/ai/images/pytorch/) keeps track of the arithmetic so it can compute gradients automatically. Install a compatible build once. For a particular GPU use the [official installer](https://pytorch.org/get-started/locally/) matching your operating system and driver. For a default installation use the first command below. If you installed a device-specific build, skip straight to the second command.
 
 ```bash
-python3 -m pip install "torch>=2.6"
-python3 packed_pretrain.py
+python -m pip install "torch>=2.6"
+python packed_pretrain.py
 ```
 
-The first line names the device. The single-process PyTorch labs share the same `--device` option. The two-process exercise in Lab 5 has separate launch instructions. The default `auto` takes the first available device in the order below. Pass a name explicitly to check your setup. For example, `python3 packed_pretrain.py --device mps` stops with a message if PyTorch cannot see that backend.
+The first line names the device. The single-process PyTorch labs share the same `--device` option. The two-process exercise in Lab 5 has separate launch instructions. The default `auto` takes the first available device in the order below. Pass a name explicitly to check your setup. For example, `python packed_pretrain.py --device mps` stops with a message if PyTorch cannot see that backend.
 
 | Option | Where to use it |
 | --- | --- |
@@ -468,6 +537,15 @@ The first line names the device. The single-process PyTorch labs share the same 
 | `cpu` | Any of these machines, including the reference runs below |
 
 The model, attention masks, training data tensors and optimiser updates run on the selected device. Python prepares the examples on the CPU. Small jobs can spend more time launching GPU work than doing arithmetic. Start with full precision. If a driver or operation fails, reproduce on `--device cpu` and check your build before changing the model.
+
+<details class="check" markdown="1">
+<summary>My run failed or used a different device. What do I check first?</summary>
+
+Run `python -c "import torch; print(torch.__version__, torch.__file__)"` in the same terminal. A missing module usually means the package and script used different interpreters. A path in your exercise folder can mean a local file hid the library. If `packed_pretrain` is missing when a later script starts, check the filename and folder. Save the linked file locally, including the `.py` extension.
+
+If `auto` prints `cpu`, this build did not report an available supported accelerator. Check the accelerator selection above and try the explicit device name. A laptop GPU needs a compatible backend, driver and PyTorch build. If a particular operation fails on it, test the same command with `--device cpu`. Record that change before comparing results. Keep one backend throughout a restart experiment.
+
+</details>
 
 ### Predict the first check by hand
 
@@ -483,7 +561,7 @@ can read    0 0…1 0…2   3 3…4 3…5 3…6 3…7 3…8 3…9
 
 Trace column 3. Starting the second report at position zero gives it the same learned position vector as when it stands alone. Its attention row allows only column 3. It owes the loss a prediction of `c`. At column 2 the dash means we skip a prediction. We **do** teach the model to end at column 1. These are three independent decisions about positions, attention and loss.
 
-Open `pack`. Comparing every document number with every other one makes a square of true and false values. Keeping the lower triangle removes the future. In `Decoder.forward`, forbidden scores become negative infinity before softmax so their probabilities vanish. Each token can still read itself. An entirely forbidden row can produce undefined probabilities even if its target is ignored. Check this when adding padding.
+Open `pack`. Comparing every document number with every other one makes a square of true and false values. Keeping the lower triangle removes the future. In `Decoder.attention`, forbidden scores become negative infinity before softmax so their probabilities vanish. Each token can still read itself. An entirely forbidden row can produce undefined probabilities even if its target is ignored. Check this when adding padding.
 
 ### Follow one update
 
@@ -528,13 +606,15 @@ Make each change on a fresh copy. Predict which check will complain first.
 Collect short lines you wrote or have permission to use, such as descriptions from a field notebook. Keep names and private details out. Save one document per line in UTF-8. Group revisions together, reserve a later notebook for validation and seal another for the final test. The loader catches identical lines across splits. You still need to check paraphrases and shared templates.
 
 ```bash
-python3 packed_pretrain.py --files train.txt valid.txt --seed 1
-python3 packed_pretrain.py --files train.txt valid.txt --seed 1 --shuffle-words
+python packed_pretrain.py --files train.txt valid.txt --seed 1
+python packed_pretrain.py --files train.txt valid.txt --seed 1 --shuffle-words
 ```
 
-Run seeds 0, 1 and 2. Compare with a second run that shuffles the words within each training line once, keeping the validation text intact. Keep the same line order and byte lengths, seeds and number of updates. Write down what you expect to happen to punctuation and to word order separately. Report all three paired differences. Score the selected recipe on the sealed file once. For example, if you chose the original order, seed 1 and step 50, run `python3 packed_pretrain.py --files train.txt test.txt --seed 1 --test-at 50`. This retrains from the same seed and reports only that step. Keep the training file and software unchanged. If you change the recipe after seeing those numbers, set aside a new test.
+Run seeds 0, 1 and 2. Compare with a second run that shuffles the words within each training line once, keeping the validation text intact. Keep the same line order and byte lengths, seeds and number of updates. Write down what you expect to happen to punctuation and to word order separately. Report all three paired differences. Score the selected recipe on the sealed file once. For example, if you chose the original order, seed 1 and step 50, run `python packed_pretrain.py --files train.txt test.txt --seed 1 --test-at 50`. This retrains from the same seed and reports only that step. Keep the training file and software unchanged. If you change the recipe after seeing those numbers, set aside a new test.
 
-This lab uses a dense square mask to make the rules visible. It still computes forbidden pairs. Real variable-length attention kernels can take offsets such as `[0, 3, 10]` and work on the two triangles separately. Keep the slow implementation as a reference when you replace it. Use the same file to [tune the optimiser](/ai/llms/training-dynamics/) or [audit generated reports](/ai/llms/synthetic-data/). Then [train on stories](/ai/capstone/pre-training/) and identify which boundary policy that loader uses.
+This lab uses a dense square mask to make the rules visible. It still computes forbidden pairs. Real variable-length attention kernels can take offsets such as `[0, 3, 10]` and work on the two triangles separately. Keep the slow implementation as a reference when you replace it.
+
+**Continue to [Optimisation and Training Dynamics](/ai/llms/training-dynamics/)**. Take the 1.386 weather baseline with you. You will change how updates are made while keeping these reports fixed. After that, the [sensor experiment](/ai/llms/synthetic-data/) changes what evidence the model gets.
 
 ## Lab 4: What did the model learn from six winters?
 
@@ -548,11 +628,11 @@ We can test the distinction using measurements from Chicago O'Hare. This lab sup
 | <a href="/assets/labs/packed_pretrain.py" download>packed_pretrain.py</a> | The decoder from Lab 3, now also able to process batches of rows |
 | <a href="/assets/labs/station.py" download>station.py</a> | Data checks, training, restart and evaluation |
 
-Download a fresh copy of the decoder if you did Lab 3 earlier. Run `python3 station.py` for automatic device selection or `python3 station.py --device cpu` to repeat the reference experiment.
+Download a fresh copy of the decoder if you did Lab 3 earlier. Run `python station.py` for automatic device selection or `python station.py --device cpu` to repeat the reference experiment.
 
 ### Separate observations from decisions we made
 
-The source is [NOAA NCEI's Global Historical Climatology Network Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily), station USW00094846. We kept the dates and daily minimum temperatures for 2018–23. Read the first line of data. The number −227 means −22.7 °C. The CSV holds measurements. **We wrote the template and defined the tags.** Here `cold` means strictly below 0 °C and `mild` means everything else, including zero. Neither is an official warning.
+The source is [NOAA NCEI's Global Historical Climatology Network Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily), station USW00094846. We kept the dates and daily minimum temperatures for 2018–23. Read the first line of data. The number −227 means −22.7 °C. In the CSV each unit is one tenth of a degree. The CSV holds measurements. **We wrote the template and defined the tags.** Here `cold` means strictly below 0 °C and `mild` means everything else, including zero. Neither is an official warning.
 
 ```text
 source row      20180101,-227
@@ -568,7 +648,7 @@ Why insist on a plus sign and leading zeros? Every temperature then takes four b
 Save the [station file](https://www.ncei.noaa.gov/pub/data/ghcn/daily/all/USW00094846.dly) and <a href="/assets/labs/extract_chicago.py" download>extract_chicago.py</a>. Read the [format specification](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readme.txt) for the units and quality flag.
 
 ```bash
-python3 extract_chicago.py USW00094846.dly > candidate.csv
+python extract_chicago.py USW00094846.dly > candidate.csv
 ```
 
 One source line covers one month and one variable. After the first 21 characters come eight characters per day. The first five give the value, followed by measurement, quality and source flags. We select TMIN, visit actual calendar days and stop on a missing value or a nonblank quality flag. Check February 2020. Dropping the 29th would shift every subsequent row index.
@@ -641,6 +721,8 @@ The second run changes one input byte and keeps both answers and dates fixed. Th
 
 Next, use these same files to [allocate compute](/ai/llms/advanced-pre-training/#lab-5-how-much-model-can-you-afford), [compare optimiser updates](/ai/llms/training-dynamics/#workshop-change-one-set-of-weights) or [generate new reports](/ai/llms/synthetic-data/#workshop-let-two-models-write-the-tags).
 
+**First time through?** Finish [Lab 5](/ai/llms/advanced-pre-training/#lab-5-how-much-model-can-you-afford) and both Chicago workshops before changing datasets. In Lab 6 the author supplies ordinary prose and there is no temperature rule to check.
+
 ## Lab 6: Can a transformer beat a table?
 
 Imagine paying a typist for each letter they have to guess. You give them the opening of a chapter. Half a page later they need to look back. Do you charge them again for the words they reread? That decision can change which model wins.
@@ -657,7 +739,7 @@ Use Python 3.10+ and [PyTorch 2.6+](https://pytorch.org/get-started/locally/). R
 python prose_lab.py pg11.txt --policy plain --schedule flat
 ```
 
-The loader finds standalone chapter headings, drops the front matter and footer, and joins whitespace-separated chunks with a single space. It keeps punctuation, titles and case. The printed SHA-256 identifies the resulting chapters joined with line feeds. The reference digest began with `d880f979c17b6000`. Record the full digest, source, software versions and device. A different edition is a new experiment.
+The loader finds standalone chapter headings, drops the front matter and footer, and joins whitespace-separated chunks with a single space. It keeps punctuation, titles and case. The printed SHA-256, a fingerprint that changes if the input changes, identifies the resulting chapters joined with line feeds. The reference digest began with `d880f979c17b6000`. Record the full digest, source, software versions and device. A different edition is a new experiment.
 
 | Chapters | Role | What you may change after seeing the score |
 | --- | --- | --- |
@@ -683,9 +765,9 @@ For validation, open `evaluation_rows`. The stride is the maximum number of **ne
 
 You should get 69 charges. Counting every available prediction would give 160. The causal mask prevents looking ahead, including into right padding. The loss mask removes repeated targets and padding from the bill. These masks solve different problems. Dividing by three rows would also give the short tail too much influence. Sum losses and divide by all **22,797** scored validation bytes.
 
-### Explain a loss to a simpler model
+### Why did the table win?
 
-In `baselines`, a unigram table counts each next byte regardless of context. A bigram table keeps one such row for each possible previous byte. Suppose a row has 100 observations including 20 spaces. Adding 0.1 to every possible count gives a space probability of `20.1 / (100 + 25.6)`. An unseen continuation still has a finite cost. An entirely unseen row predicts uniformly.
+In `baselines`, a **unigram** table counts each next byte regardless of context. A bigram table keeps one such row for each possible previous byte. Suppose a row has 100 observations including 20 spaces. Adding 0.1 to every possible count gives a space probability of `20.1 / (100 + 25.6)`. An unseen continuation still has a finite cost. An entirely unseen row predicts uniformly.
 
 | Predictor | Validation bits per byte, lower wins |
 | --- | --- |
@@ -697,6 +779,8 @@ In `baselines`, a unigram table counts each next byte regardless of context. A b
 The table counted every training pair directly. The decoder had to learn useful associations through noisy updates and can still spend probability on two unused special symbols. The extra context is an opportunity, with no guarantee it pays for itself. The final gap of about 0.040 bits per byte amounts to roughly 912 extra bits on these chapters under ideal coding, excluding storage for either predictor.
 
 **Change one thing.** In `prose`, pass `stride=64` to `evaluation_rows` and repeat. Check the scored byte count first. Some predictions now have a shorter history and different learned positions. The bigram score should stay fixed. To isolate the effect of accessible history, restore stride 32 and compare `span=1` against `span=64` in `prose` using the same weights. This cuts off attention to earlier inputs without renumbering positions. It measures the trained model's dependence on that history. A model trained from scratch with a short span could adapt.
+
+In the output, `base` is the loss in bits per byte (BPB) before the extra training. Read `BPB` in the `plain flat` row for the final score. Ignore the columns to its right for now. They test a digit-copying task that the plain model has never practised. A zero there means no groups passed, not zero loss.
 
 Keep the files for three follow-ups. [Plant a verifiable task](/ai/llms/synthetic-data/#workshop-plant-a-copying-task-in-prose), [watch the updates](/ai/llms/training-dynamics/#workshop-when-does-copying-emerge) and [test how far the skill transfers](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue).
 

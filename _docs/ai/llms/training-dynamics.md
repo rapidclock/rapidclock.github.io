@@ -2,7 +2,7 @@
 title: "Optimisation and Training Dynamics"
 description: "Follow one AdamW update, tune a transformer at a fixed token budget and find out how a run with clipped gradients still went wrong."
 level: Advanced
-time: 67 min
+time: 74 min
 lab: llm
 requires:
   python: [torch]
@@ -19,13 +19,17 @@ papers:
 
 ## The problem
 
-Two copies of our [weather model](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch) read the same 256 reports in the same order. Both clip the gradient at 1. Both start with a gradient of length 1.393. After one update the first model scores **5.713** on validation and the second already scores **4.390**. Lower is better.
+Two copies of our [weather model](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch) read the same 256 draws from twelve training reports in the same order. Both clip the gradient at 1. Both start with a gradient of length 1.393. After one update the first model scores **5.713** on validation and the second already scores **4.390**. Lower is better.
 
 You have time to keep one job running. The second looks promising. But look at the matrix that turns hidden states into predictions. In one step its change was **118%** of the size of the original matrix. By the end this model scores 2.081, while the slow starter reaches 0.186.
 
 How did the second model take such a large step with a speed limit in place, and what could you measure early enough to act?
 
 ## Building the idea
+
+**Start with the [packed-batch lab](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch).** Its twelve training reports and four validation reports stay fixed. Our first question concerns the **optimiser**, the rule for converting gradients into changes to the parameters. We will change its settings while freezing the data. The Chicago and prose workshops at the bottom are return visits in the [experiment sequence](/ai/llms/#follow-the-pre-training-experiments).
+
+Keep three kinds of number apart. A **parameter** is learned, such as one connection in the output matrix. A **hyperparameter** is a choice you make, such as a peak learning rate. The **optimiser state** is the accumulated history used to make the next change. Loading the parameter without that history is enough to make the same prediction immediately. The very next update can be different.
 
 ### Step 1: Separate the slope from the step
 
@@ -44,6 +48,17 @@ The divisions inside the calculation correct for starting with zeros. On step on
 **AdamW** also shrinks a weight by a fraction equal to rate times decay. At decay 0.1, the first weight becomes `2 − 0.01 × (1 + 0.1 × 2) = 1.988`. Adding a penalty to the gradient before Adam would put it into both memories. Keeping it separate makes the amount of shrinkage easier to reason about. The visual uses 0.1. Our transformer uses PyTorch's default 0.01 on every parameter for simplicity. Production recipes often exclude biases and normalisation scales. Check which tensors actually belong to each optimiser group, especially if embeddings and the output layer share weights.
 
 Now suppose the first two gradients are +0.2 and the third is −2. Before the reversal, `m = 0.038`. Afterwards it is −0.1658. The next ordinary +0.2 leaves it at −0.12922. For a while the optimiser can keep moving against the latest evidence. The second memory keeps a record of that large square even longer.
+
+<details class="check" markdown="1">
+<summary>How did we get the powers of 0.9 and 0.999? Work through a second step.</summary>
+
+Keep the gradient at +0.2. At step two the first memory contains `0.9 × 0.02 + 0.1 × 0.2 = 0.038`. The two observations received weights 0.09 and 0.1. Together they received 0.19, exactly `1 − 0.9²`. Dividing by 0.19 recovers 0.2. The missing 0.81 is the weight still attached to the initial zero.
+
+Similarly `v = 0.999 × 0.00004 + 0.001 × 0.04 = 0.00007996`. Divide by `1 − 0.999² = 0.001999` and you get 0.04. The square root returns to the units of a gradient. This second memory tracks **squares**, including the contribution from the mean. It is different from variance, which measures spread *around* the mean. Here the gradient never varies but its square is still 0.04.
+
+The correction removes the initial zero's weight. If the data suddenly changes it does not erase the old observations. This is why the step counter and both memories belong together in a checkpoint.
+
+</details>
 
 ### Step 2: Measure what changed
 
@@ -72,6 +87,10 @@ For vectors, replace squared differences with squared norms. The simple **gradie
 3. For positive signal, estimate the scale in targets as `b × S / signal`. If the signal estimate is zero or negative, collect more groups. With our four observations, `S = 16/3` and `1 − S/4` is negative. Even a tidy sample can be too small.
 4. Repeat at early, middle and late checkpoints. Tokens from one document are correlated. Sample independent documents and report the grouping. You can accumulate the sum of gradients and the sum of their squared norms without storing every vector.
 
+**Why subtract anything from the measured signal?** Even when two equally likely slopes are +1 and −1, the true mean is zero but a sample of two can give an average of +1, 0, 0 or −1. Squaring those averages gives 1, 0, 0 and 1, with mean 0.5. All of that apparent power came from sampling noise. The `S / k` term estimates just this contribution. A negative corrected estimate is a warning about evidence, not a negative physical variance.
+
+For a positive example take four gradients 2, 4, 2, 4 from groups of 32 targets. The sample mean is 3, `S = 4/3` and the corrected signal is `9 − 1/3 = 26/3`. The scale estimate is `32 × 4/26 ≈ 4.9` targets. We never observed a batch that small. The defensible next step is to measure smaller groups with the same sampling rule before trusting that extrapolation.
+
 The practical **critical batch size** is where increasing the batch starts giving much less reduction in the number of updates needed to reach a target loss. The [noise-scale study](https://arxiv.org/abs/1812.06162) gives a useful starting intuition. Curvature, adaptive updates and correlated examples can move that point. Measure it by sweeping batch sizes, retuning the rate at each and recording updates, targets and seconds to a preselected validation threshold. Mark runs that never reach it. A faster machine can favour a different choice even on exactly the same data.
 
 ### Step 5: Give the run a clock
@@ -99,13 +118,28 @@ Warmup limits how far the first few noisy estimates can move a newly initialised
 
 ## Build it by hand
 
-Save [packed_pretrain.py](/assets/labs/packed_pretrain.py) and [training_dynamics.py](/assets/labs/training_dynamics.py) together. Use Python 3.10+ and [PyTorch 2.6+ on CPU or GPU](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch). Rebuild the second file using the imports and command-line wrapper under **In code**. Start with one pilot.
+Save [packed_pretrain.py](/assets/labs/packed_pretrain.py) and [training_dynamics.py](/assets/labs/training_dynamics.py) together. Use Python 3.10+ and [PyTorch 2.6+ on CPU or GPU](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch). The second download is complete. Run the first command alone and read its first row. The second command changes both the peak rate and warmup to produce a failure. The third runs a comparison across 18 settings and initialisations. If rebuilding the file, use the imports and command-line wrapper under [In code](#in-code).
 
 ```bash
-python3 training_dynamics.py --trace
-python3 training_dynamics.py --trace --peak 0.12 --warmup 0
-python3 training_dynamics.py
+python training_dynamics.py --trace
+python training_dynamics.py --trace --peak 0.12 --warmup 0
+python training_dynamics.py
 ```
+
+### Read a trace without guessing the units
+
+A **seed** is a starting value for a random number generator. The network seed chooses initial weights. A separate seed, 42, fixes which reports arrive. A **pilot** is a short trial you can afford to repeat. A **sweep** runs a set of pilots with different choices. This program makes 128 packs with two reports per pack. Repeated draws explain why a small archive can supply 256 reports. One pack per update means 128 changes to the weights.
+
+| Trace field | How to read the first normal step |
+| --- | --- |
+| `targets` | 38 answers have been scored, including ends and excluding positions marked to skip |
+| `rate` | The actual learning rate at this point in warmup, about 0.00035 |
+| `norm` | Length of the whole gradient **before** clipping, 1.393 |
+| `move` | Relative change in just the output matrix **after** the update, 0.0034 or 0.34% |
+| `entropy` and `rms` | Concentration of attention and the size of intermediate values on a fixed example, measured in Build 3 |
+| `validation` | Mean loss on all valid targets of the four held-out reports **after** this step, in nats |
+
+The summary at the end has a different header. `clipped` is the fraction of steps exceeding the threshold, `max_move` is the largest observed output ratio and `weather` isolates just the first byte of the condition. A model can improve `validation` by getting better at spelling `reports`. Check `weather` separately.
 
 ### Build 1: Freeze the reading order
 
@@ -318,7 +352,9 @@ Here are the CPU traces for seed 0, one pack per step. Values are rounded. Hardw
 | 0.120 | 12.5% | 0.0688 | 5.400 | 52% | 0.237 |
 | 0.120 | 0% | 1.1849 | 4.390 | 24% | 2.081 |
 
-By target 640 the first run has attention entropy 2.212 and residual RMS 1.70. In the last they are effectively zero and 22.40 respectively. By 1,297 targets the latter RMS exceeds 72. Compare the two middle rows. Warmup makes a large difference at peak 0.120 and very little at 0.006. The 52% clipping rate is a reason to investigate. Using it alone to reject runs would favour the failed run over the rescued one.
+By target 640 the first run has attention entropy 2.212 and residual RMS 1.70. In the last they are effectively zero and 22.40 respectively. By 1,297 targets the latter RMS exceeds 72. Compare the first two rows at the lower rate, then the last two at the higher rate. Warmup makes a large difference at peak 0.120 and very little at 0.006. The 52% clipping rate is a reason to investigate. Using it alone to reject runs would favour the failed run over the rescued one.
+
+**Work the comparison.** At peak 0.006, warmup reduces final loss by `0.192 − 0.186 = 0.006`. At peak 0.120, it reduces it by `2.081 − 0.237 = 1.844`. The difference between those two effects is 1.838 nats. This is an **interaction**. A conclusion about warmup depends on the rate used to test it. The original two runs changed both settings, so they could raise this question but could not answer it alone. Repeat the four combinations across seeds before transferring the finding.
 
 A concentrated attention head may be doing something useful, such as copying a name. Inspect several examples and layers at matched lengths. If many heads sharpen together, inspect query and key norms and the spread of the permitted attention scores. Large dot products can saturate softmax and leave hardly any gradient for losing positions. Try a lower rate first. Then test [query and key normalisation](/ai/frontier/modern-transformer-stack/) in a separate branch. Keep the raw scores and entropy by head so you can test that explanation.
 
@@ -398,6 +434,8 @@ Save the failing batch IDs and restore the last healthy checkpoint, including op
 
 A useful 2026 case is [Nemotron 3 Super’s four-bit run](/ai/llms/advanced-pre-training/#get-to-four-bits-in-stages). Count exactly zero gradients by layer and compare the same batch against a higher-precision branch. In a sparse model, separate experts that received no tokens from active experts. A zero from an idle expert is expected. New zeros concentrated in active channels after a precision change deserve a closer look.
 
+**Decision before changing the data.** You can now explain why the fastest first drop was misleading and why even the best weather column lost to an equal four-way guess. [Build a synthetic archive](/ai/llms/synthetic-data/) next. You will know in advance which examples are missing, so you can test whether adding verified data repairs a particular mistake. Return below after [Lab 5](/ai/llms/advanced-pre-training/#lab-5-how-much-model-can-you-afford).
+
 ## Workshop: Change one set of weights
 
 Suppose the model almost fits on your laptop. AdamW's state pushes it over the limit. You could shrink the model, store less history, or change what the optimiser does to each matrix. Which option would you investigate first?
@@ -405,8 +443,8 @@ Suppose the model almost fits on your laptop. AdamW's state pushes it over the l
 Use the [station files from Lab 4](/ai/llms/model-pre-training/#lab-4-what-did-the-model-learn-from-six-winters) and <a href="/assets/labs/optimiser_pilot.py" download>optimiser_pilot.py</a>. Run the following commands in that directory. They support the same `--device` choices. The first compares update rules. The second changes the network width.
 
 ```bash
-python3 optimiser_pilot.py
-python3 optimiser_pilot.py --transfer
+python optimiser_pilot.py
+python optimiser_pilot.py --transfer
 ```
 
 ### Identify exactly which parameters change hands
@@ -426,7 +464,7 @@ Each candidate gets the same first 80 batches, 14,720 targets, three rate choice
 
 ### Work out what each method remembers
 
-**Momentum SGD.** With gradient +2 and velocity initially zero, set `velocity = 0.9 × velocity + gradient`. The first velocity is 2. A new gradient of −1 leaves +0.8. Multiply by the learning rate and subtract. There is one memory per entry. In a direction where gradients usually agree this can build speed. A single large coordinate can still dominate. Draw ten +2 updates and compare the tenth velocity with the first before borrowing a learning rate from Adam.
+**Stochastic gradient descent (SGD) with momentum.** Stochastic means each update uses a sampled batch as an estimate of the full gradient. Momentum carries part of earlier updates forward. With gradient +2 and velocity initially zero, set `velocity = 0.9 × velocity + gradient`. The first velocity is 2. A new gradient of −1 leaves +0.8. Multiply by the learning rate and subtract. There is one memory per entry. In a direction where gradients usually agree this can build speed. A single large coordinate can still dominate. Draw ten +2 updates and compare the tenth velocity with the first before borrowing a learning rate from Adam.
 
 **AdamW.** Reuse the two memories from Step 1. In these four matrices, 12,288 entries times two memories times four bytes gives 98,304 bytes. PyTorch also holds a scalar step counter for each of the four matrices. Check the output of `trial` for the difference.
 
@@ -451,7 +489,7 @@ x ← 3.4445x − 4.775x³ + 2.0315x⁵
 
 Start from `10/√101` and `1/√101`. After five rounds the program gives about 0.7020 and 0.7087. They are nearly equal and neither is 1. This finite approximation trades accuracy for a small number of matrix products. For a general matrix the powers must act on its directions. Cubing each entry separately would give a different answer.
 
-Trace the line `a = x @ x.T`. If the matrix is 128 by 32, first transpose so this intermediate is 32 by 32. The subsequent products with x apply the polynomial to the singular values, the stretch factors along perpendicular directions. Transpose the result back. In `step` a smoothed gradient and the newest gradient give a Nesterov-style direction before this transformation. Finally scale the rate by `√max(1, rows/columns)`. Check which of the four maps receives twice the nominal rate. The weights themselves are never forced to be orthogonal.
+Trace the line `a = x @ x.T`. If the matrix is 128 by 32, first transpose so this intermediate is 32 by 32. The subsequent products with x apply the polynomial to the singular values, the stretch factors along perpendicular directions. Transpose the result back. In `step`, `m.lerp_(p.grad, 0.05)` keeps 95% of the old momentum and adds 5% of the new gradient. The next line combines 5% of the gradient with 95% of the updated momentum. This Nesterov-style combination gives the newest evidence a direct contribution as well as its effect on the memory. Finally scale the rate by `√max(1, rows/columns)`. Check which of the four maps receives twice the nominal rate. The weights themselves are never forced to be orthogonal.
 
 This teaching implementation uses float32 and a single combined query-key-value matrix. Splitting that matrix into three before orthogonalisation changes the result. Test that choice separately. With sharded matrices, doing the transformation on a local slice can also change the direction. Measure the cost of assembling the matrix or using a distributed implementation.
 
@@ -474,7 +512,9 @@ The loss gap between Adafactor and AdamW is about 0.012. Adafactor loses on seed
 
 Use `--transfer`. Commit to a rate from width 16 before reading the rows for widths 32 and 64. This time both branches use AdamW with no decay and a constant rate. Both start with zero linear biases and a zero output projection. At the first backward pass the hidden layers receive zero gradient through that projection. At the second they can receive signal. Compare the two width-16 rows at each rate. If they disagree, fix your control first.
 
-Let `r = width / 16`. The program implements a restricted **µP** experiment for this particular one-head architecture. Input embeddings already have width-independent initial scale. The hidden linear maps already scale initial weights by inverse square root of input width. Three further changes act together.
+**Why should width affect a rate?** Imagine four incoming features all equal to 1. Raising every connection by 0.01 raises the output by 0.04. With sixteen such features the same per-connection step raises it by 0.16. To keep the total at 0.04 you would use 0.0025. If the contributions cancelled randomly, you would get a different scaling rule. The transfer experiment asks whether coordinated changes of scale let a useful small-model setting remain useful when the network widens.
+
+Let `r = width / 16`. The program implements a restricted **maximal update parametrisation (µP)** experiment for this particular one-head architecture. Input embeddings already have width-independent initial scale. The hidden linear maps already scale initial weights by inverse square root of input width. Three further changes act together.
 
 1. Divide the hidden-matrix Adam learning rate by r. An aligned change from r times as many inputs could otherwise add up to r times the change in one feature.
 2. Divide the normalised features going into the readout by r. The readout has a fixed vocabulary dimension. Leave its optimiser rate and those of embeddings, normalisation parameters and biases at the base rate.
@@ -491,6 +531,8 @@ At base rate 0.03, what rate reaches the hidden matrices at width 64? It is 0.00
 The last two columns measure the same first batch after 16 updates, averaged over seeds. The µP branch keeps the output scale much steadier. The standard model has lower mean loss at both larger widths. These observations can coexist. On the tested grid, 0.03 wins at all widths in **both** branches. Neither method proves superior rate transfer from a grid whose best rate is always the largest available.
 
 **Design the next check.** Extend the upper end cautiously with a divergence stop, freeze the width-16 choice and measure the loss at that transferred rate minus the best separately tuned loss at width 64. This difference is the cost of transferring the rate. Report it alongside the computation saved by avoiding the large search. Remove just the readout scaling in a separate trial. If logits grow while loss stays similar, investigate the layer scales before declaring the parameterisation broken.
+
+**Next in Chicago.** Take the same archive to [the two-writer workshop](/ai/llms/synthetic-data/#workshop-let-two-models-write-the-tags). The experiment below comes after [Lab 6](/ai/llms/model-pre-training/#lab-6-can-a-transformer-beat-a-table) and [planting a copying task](/ai/llms/synthetic-data/#workshop-plant-a-copying-task-in-prose).
 
 ## Workshop: When does copying emerge?
 
@@ -549,6 +591,8 @@ The reported `pre_clip` is the gradient norm for that training step before clipp
 Rerun without `--trace` or `--schedule` for seeds 1 and 2. The final flat versus cool counts for varied were 32 versus 0 and 0 versus 0. Now change just `--policy` to `weighted`, which always uses the shortest distance. Both schedules pass all 32 near groups for all three seeds. The apparent cost of cooling depends on the data. On seed 0 the difference in schedule effects is `(29 − 2) − (32 − 32) = 27` groups. Reporting just one winning schedule loses that interaction.
 
 **Next experiment.** Cool only during the last 40 updates. Also try a constant rate matching the original cooldown's average of 0.003283125. The first trial gives the model longer at peak, the second controls the sum of learning rates. Neither equalises actual AdamW parameter travel. Measure the norm of each parameter change, the unedited prose score and all [transfer tests](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue). Choose your comparison before inspecting the final chapter.
+
+**Next in prose.** [Test the context window](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue) before calling the ability to copy a new skill. The model may simply have learned where the answer usually sits.
 
 ## Where it shows up
 

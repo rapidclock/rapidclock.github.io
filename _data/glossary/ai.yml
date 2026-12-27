@@ -138,6 +138,9 @@
 - term: "attention distillation"
   home: /ai/distillation/matching-relations/
   definition: "Training a student to imitate patterns of attention in a teacher, with an explicit alignment of the positions being compared."
+- term: "attention entropy"
+  home: /ai/llms/training-dynamics/
+  definition: "A measure of how spread out one attention row is. It is zero for all weight on one position and largest for equal weights across the allowed positions."
 - term: "attribution graphs"
   home: /ai/frontier/interpretability-and-safety/
   definition: "Diagrams that trace which internal features of a model caused which others on the way to an output."
@@ -196,7 +199,7 @@
 - term: "base model"
   also: ["base models"]
   home: /ai/llms/gpt-1-2-3/
-  definition: "A language model after pre-training and before any instruction tuning: it continues text and does not follow requests."
+  definition: "A language model after pre-training and before instruction tuning. It can continue text but may fail to follow a request."
 - term: "baseline"
   also: ["baselines"]
   home: /ai/monte-carlo/monte-carlo-gradients/
@@ -242,6 +245,10 @@
   home: /ai/math/entropy-and-cross-entropy/
   auto: false
   definition: "The unit of information: one yes-or-no question's worth."
+- term: "bits per byte"
+  also: ["BPB"]
+  home: /ai/llms/model-pre-training/
+  definition: "The total negative log probability in base two divided by the number of original bytes scored. Compare on the same text, boundaries and context."
 - term: "Black–Scholes formula"
   also: ["Black–Scholes", "Black-Scholes"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -902,6 +909,9 @@
 - term: "geometric Brownian motion"
   home: /ai/monte-carlo/project-option-pricing/
   definition: "The standard simple model of a share price: its logarithm follows Brownian motion with a steady drift, so the price stays positive and moves in percentages."
+- term: "geometric mean"
+  home: /ai/llms/model-pre-training/
+  definition: "The common value that would give the same product if repeated as many times as there are observations. For 0.9 and 0.1 it is 0.3."
 - term: "Gibbs sampling"
   home: /ai/monte-carlo/gibbs-sampling/
   definition: "Sampling several unknowns by redrawing each in turn from its distribution given the current values of all the others."
@@ -1180,7 +1190,7 @@
 - term: "learning rate"
   also: ["learning rates"]
   home: /ai/math/gradient-descent/
-  definition: "The size of each step in gradient descent. Too small and training crawls; too large and it overshoots."
+  definition: "The multiplier applied to an update direction. The actual distance moved also depends on the gradient and the optimiser."
 - term: "likelihood"
   also: ["likelihoods"]
   home: /ai/math/softmax-and-likelihood/
@@ -1241,6 +1251,9 @@
   also: ["loss masks"]
   home: /ai/llms/training-data/
   definition: "A marker saying which positions of a training example count toward the loss."
+- term: "loss scaling"
+  home: /ai/llms/advanced-pre-training/
+  definition: "Multiplying the loss before backpropagation to keep small gradients representable, then undoing that factor before clipping or updating."
 - term: "low-discrepancy sequence"
   also: ["low-discrepancy sequences"]
   home: /ai/monte-carlo/quasi-monte-carlo/
@@ -1452,9 +1465,9 @@
   home: /ai/math/spread-and-estimates/
   definition: "The bell-shaped curve that averages and many natural quantities follow. About 68% of values lie within one standard deviation of the mean and 95% within two."
 - term: "nucleus sampling"
-  also: ["nucleus samplings"]
+  also: ["nucleus samplings", "top-p sampling"]
   home: /ai/transformers/sampling/
-  definition: "Sampling only from the smallest set of tokens whose probabilities add up to a chosen share, such as 90%."
+  definition: "Sort tokens from most to least probable, keep the shortest prefix reaching a chosen share such as 90%, then renormalise and sample."
 - term: "nuisance hyperparameter"
   home: /ai/neural-networks/choosing-layers/
   definition: "A setting you do not care about but must tune separately for each candidate, or the comparison between them is unfair."
@@ -1477,6 +1490,14 @@
   also: ["one-hot", "one-hot vector", "one-hot encodings"]
   home: /ai/ml/preparing-data/
   definition: "Representing a category as a list of zeros with a single 1 in the position for that category."
+- term: "optimiser"
+  also: ["optimisers", "optimizer", "optimizers"]
+  home: /ai/llms/training-dynamics/
+  definition: "The rule that turns gradients and any stored history into changes to model parameters."
+- term: "optimiser state"
+  also: ["optimizer state"]
+  home: /ai/llms/training-dynamics/
+  definition: "Values the optimiser carries between updates. Adam stores two moving averages for each parameter and counts steps for bias correction."
 - term: "option"
   also: ["options"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -2333,6 +2354,10 @@
 - term: "uniform sampling"
   home: /ai/multimodal/video/
   definition: "Taking frames from a video at a fixed rate, whatever happens in it."
+- term: "unigram"
+  also: ["unigrams"]
+  home: /ai/llms/model-pre-training/
+  definition: "A model that assigns probabilities using individual token frequencies without conditioning on previous tokens."
 - term: "unit vector"
   also: ["unit vectors"]
   home: /ai/math/vectors/

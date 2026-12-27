@@ -2,7 +2,7 @@
 title: "Advanced Pre-training Techniques"
 description: "Spend a fixed compute budget, change what a model reads halfway through and measure what it forgets. Then design a controlled test of a frontier training recipe."
 level: Advanced
-time: 91 min
+time: 98 min
 requires:
   python: [numpy, torch]
 as_of: 2026-12
@@ -25,9 +25,19 @@ papers:
 
 You have a model that reads river surveys. You want it to read financial reports too. You have enough time for another 400 examples. A colleague suggests spending all 400 on finance. Another wants to spend half of them rereading the river surveys.
 
-The first plan wins on finance. The second wins if both kinds of reader matter equally. Then a third colleague uses exactly the same 200 examples of each kind, changes their order and gets a different answer.
+Start with the simplest possible model. It remembers just one number. With that limitation, spending everything on finance wins on finance and mixing wins when both readers matter equally. Can the transformer escape that trade-off by reading the word before `bank`?
 
-We will reproduce all three runs, first with a single weight and then with the transformer you trained in [Model Pre-training](/ai/llms/model-pre-training/). The question behind them comes up at every scale. Given the cost of one more update, what should go into it, and how will you know whether it helped?
+**Two experiments share this question.** Keep their units separate. In the first we can calculate the answer by hand. In the second we can change a word and see whether an actual network notices.
+
+| What changes | One score in this lesson | Lab 2 with the [Lab 1 decoder](/ai/llms/model-pre-training/#lab-1-find-the-prediction-that-went-wrong) |
+| --- | --- | --- |
+| Evidence available at prediction | Only `bank` | Station, day, `river` or `central`, then `bank` |
+| Verb labels | 9 in 10 follow the usual meaning | All follow the cue unless we deliberately hide it |
+| Starting point | 80 river steps | 60 river steps |
+| Additional work per branch | 40 × 10 verb predictions | 40 × 8 reports × 5 predictions |
+| Decision | Choose a replay share | Check verb loss for each reader and seed |
+
+On your first visit, work through Steps 1–5, then [try the replay experiment](#try-it-yourself), [build it](#build-it-by-hand) and continue to [Lab 2](#lab-2-can-one-bank-learn-two-meanings). Return to Steps 6–8 with the packed-batch and Chicago labs. The [experiment order](/ai/llms/#follow-the-pre-training-experiments) shows where each sits.
 
 ## Building the idea
 
@@ -36,6 +46,10 @@ We will reproduce all three runs, first with a single weight and then with the t
 A matrix weight does roughly one multiply and one add per token on the forward pass. Backpropagation does about the same work twice more, once for the input gradient and once for the weight gradient. Counting each multiply and add separately gives a useful estimate for a dense transformer.
 
 `training operations ≈ 6 × parameters × tokens processed`
+
+**Try one connection.** If `y = w × x` contributes to a sum, the forward calculation multiplies by `w` and adds the result. Suppose the slope reaching `y` is `g`. The backward calculation adds `g × x` to the weight gradient and `g × w` to the input gradient. That is three multiply-add pairs. In a **dense** layer, every input connects to every output, so almost every matrix weight does this work for every position. The estimate leaves out attention between positions and other operations. A lookup table that reads only a single row is a poor fit for this rule.
+
+**Keep two counters.** A masked target has no direct charge in the loss. Its input position can still use computation and help later guesses. In Lab 1, eight rows of five inputs give 40 processed positions and 40 charges. In the upcoming packing lab, ten inputs cost computation but only eight charges count. Use positions processed for the compute estimate and scored targets for the training objective. Include settings like padding when measuring throughput.
 
 A **FLOP** is one floating-point operation. With a budget of 1.2 × 10¹⁸ FLOPs you can try any of these.
 
@@ -85,6 +99,10 @@ Our model sees `bank` and has two possible next words, `erodes` and `lends`. In 
 
 Training only on finance now moves the very number the river reader relies on. This loss of an old skill while learning a new one is **catastrophic forgetting** when severe. Mixing some old examples back in is **replay**.
 
+**Why can we use just one number?** Scores matter through their differences. Subtract the score for `erodes` from both scores. Now `erodes` has score 0, `lends` has score `s` and its probability is `exp(s) / (1 + exp(s))`. Divide top and bottom by `exp(s)` to get `1 / (1 + exp(−s))`, the **sigmoid** used below. A 9-to-1 bet on `lends` means `s = ln(9) ≈ 2.197`. A 1-to-9 bet needs the negative of that number. With no cue to choose between them, one score cannot satisfy both groups.
+
+Recall [probability minus answer](/ai/llms/model-pre-training/#step-5-do-one-update-on-paper). For a model predicting 0.5, nine negative examples each contribute +0.5 and one positive contributes −0.5. Their mean is +0.4. Subtracting half that at rate 0.5 gives a new score of −0.2. Its sigmoid is 0.450. We moved towards the river share without jumping straight there.
+
 With a quarter of the batch drawn by {% include term.html t="replay" %}, the expected share of `lends` is
 
 `0.75 × 0.9 + 0.25 × 0.1 = 0.7`.
@@ -105,7 +123,7 @@ In a large network different weights see gradients of very different sizes. **Ad
 
 Look inside the lab's `Run.update` to see the Adam part. Imagine the first gradient for a weight is 0.2. The first average starts at zero and keeps 10% of the new gradient, giving 0.02. The second keeps 0.1% of its square, giving 0.00004. Those tiny numbers partly reflect the zeros we started with. Divide by 0.1 and 0.001 respectively to undo that bias on the first step. Now the direction is `0.2 / √0.04 = 1`, ignoring a tiny constant that prevents division by zero. A gradient of 2 gives the same first direction. Later, each weight has its own history to compare the new gradient with.
 
-The lab uses plain Adam. To see what the W adds, suppose a weight is 2, the rate is 0.01 and the decay coefficient is 0.1. Before subtracting the Adam update, multiply the weight by `1 − 0.01 × 0.1`. It becomes 1.998. This shrinkage happens even if the gradient is zero, and it stays out of the running averages.
+The NumPy transformer uses plain Adam. To see what the W adds, suppose a weight is 2, the rate is 0.01 and the decay coefficient is 0.1. Before subtracting the Adam update, multiply the weight by `1 − 0.01 × 0.1`. It becomes 1.998. This shrinkage happens even if the gradient is zero, and it stays out of the running averages.
 
 A **warmup, stable, decay** schedule starts with small steps, climbs to a working rate, holds it, then reduces it to settle the weights. A stable stretch gives you somewhere to branch. Save a checkpoint there and try several short decays from the same point. If you change the data and the rate together, run all four combinations of old and new data with old and new rates. Otherwise you cannot say which change helped.
 
@@ -124,6 +142,8 @@ Run this comparison yourself in [Optimisation and Training Dynamics](/ai/llms/tr
 Imagine two input features that almost always move together. A layer's gradient matrix may push very hard along their common direction and very little along their difference. Adam adapts each entry separately. **Muon** takes a momentum matrix, a smoothed record of recent gradients, and approximately orthogonalises it. Think of a matrix as stretching different perpendicular directions by different amounts. This operation aims to make the stretches more alike. A diagonal update with entries 10 and 1 would approach entries 1 and 1 under exact orthogonalisation, before an overall scale is applied.
 
 Practical versions use a few rounds of matrix multiplication called Newton–Schulz iterations. They approximate this transformation on the update. The weights themselves remain free to learn unequal stretches. Typically hidden weight matrices use Muon while embeddings, output weights and one-dimensional parameters use a separate optimiser such as AdamW. [The Moonlight experiments](https://arxiv.org/abs/2502.16982) highlight weight decay and the scale of the update per parameter. Copying AdamW's rate can spoil the comparison. Tune both under equal pilot budgets, log the size of each layer's update relative to its weights, and time the extra matrix operations and communication when a matrix is split between workers.
+
+**Pause for the first experiment.** [Try the replay control](#try-it-yourself) now if you came from Lab 1. If you are returning from Lab 4, keep its 23 targets per report in mind. The same calculation that gives each guess a fair share within a batch must still work when that batch lives on several machines.
 
 ### Step 6: Do one update on two machines
 
@@ -195,6 +215,8 @@ Now take the score tensor alone. Eight sequences of length 2,048, a vocabulary o
 
 Halving the group size and doubling the number of groups per update keeps the total batch size fixed. If peak memory drops a lot, inspect the arrays whose size depends on the batch. If memory runs out while creating Adam's averages, shrinking the batch will buy you much less. You can also compute the output projection and loss a chunk of positions at a time, releasing intermediates as you go.
 
+**Which memory do you need to free?** Weights, gradients and optimiser history can survive across examples. **Activations** are intermediate results such as the hidden vectors and attention weights needed to differentiate the current computation. Shrinking one micro-batch can release activations sooner. It cannot shrink the parameter table. A **training checkpoint** writes enough state to recover after interruption. **Activation checkpointing** deliberately forgets some intermediate results during a step, then recomputes them from saved inputs. The latter will not restart a crashed job.
+
 #### Choose what to keep on each machine
 
 Imagine two workers sharing that 1.6 GB of training state. With ordinary data parallelism each keeps all 1.6 GB. With **fully sharded data parallelism**, each owns roughly 0.8 GB between computations. Before a layer runs, each worker collects the missing pieces of that layer's weights from its neighbour. It can release them afterwards and gather them again for the backward pass. Each worker updates only its share after combining the corresponding gradients. Leave room for the temporary full layer and the arrays created while processing the batch.
@@ -210,6 +232,8 @@ B          idle  batch 1 batch 2 batch 3
 Each worker is busy three quarters of the time. With one batch each would be busy only half the time. Training also needs gradients travelling back. If saved intermediate vectors consume the remaining memory, **activation checkpointing** keeps a few and recomputes the others on the backward pass. That trade costs arithmetic.
 
 **Check your count.** You have eight devices. Four cooperate to evaluate one copy of the model, leaving two independent data replicas. Each replica processes two sequences of 2,048 tokens four times before the update. That gives `2 × 2 × 2,048 × 4 = 32,768` positions before masking. Count the distinct examples, even when many machines touch each one.
+
+**Diagnose the constraint before choosing a split.** A full copy fits and you want more examples per second? Try data parallelism. Optimiser state fills memory but an individual layer fits? Shard state. One giant matrix cannot fit even temporarily? Split its products across workers. Many layers fit separately but the stack does not? Consider a pipeline and measure idle time. These choices can coexist. In each case draw a box around all workers collaborating on one example before counting independent data replicas.
 
 #### Reproduce a single-worker update across replicas
 
@@ -269,6 +293,12 @@ combined loss                         ≈ 0.266
 
 The extra job contributes more to this loss even at a tenth of the weight. Both gradients reach the shared layers. A bigger loss term alone does not tell you which gradient is larger. To judge the added module, compare the **main** validation loss with a baseline that spent the same compute on ordinary next-token training. The combined loss would charge only one competitor for the extra job.
 
+#### What does a shorter number lose?
+
+Think about writing `1.23 × 10⁵`. The exponent tells you how far the point moves. The digits determine which nearby numbers can be distinguished. A floating-point format stores a sign, an exponent and leading significant information in binary. **Range** limits how large or small a magnitude you can store. **Precision** limits how small a change you can detect at that magnitude. Overflow can turn a large result into infinity. Underflow can erase a small one. Rounding can lose a change even when both operands fit.
+
+With only three significant decimal digits, `1.00 + 0.001` rounds back to `1.00`. Repeat ten times, rounding after every addition, and nothing moves. Accumulate in more digits and the result is `1.01`. This is one reason to keep a higher-precision copy for weight updates. Reducing the bits in a matrix multiplication and reducing the bits in the optimiser's memories are different experiments.
+
 #### Spend fewer bits where the error is tolerable
 
 Suppose two gradient values are 6 and 0.03. The four-bit E2M1 format uses one sign bit, two exponent bits and one fraction bit. Its positive values are 0.5, 1, 1.5, 2, 3, 4 and 6. It can also represent zero and the corresponding negative values. With a shared scale of 1 and nearest rounding, 6 survives and 0.03 becomes zero. If small values occupy a separate block with scale 0.01, then 0.03 can be stored as `3 × 0.01`. The scale costs space too.
@@ -289,7 +319,7 @@ Choose the next experiment by the constraint.
 
 #### Get to four bits in stages
 
-First reproduce a short full-precision run. In mixed precision, matrix products can use fewer bits while reductions such as sums of squares, optimiser statistics and sensitive loss calculations retain more. **FP16** can lose very small gradients. Multiplying the loss by a large factor before backpropagation lifts the gradients into range. Divide them back down before clipping. A dynamic scaler can skip an overflowing update and reduce the factor. Track skipped updates separately from tokens read and advance an update-based schedule only when the optimiser steps. BF16's wider range often avoids the need for scaling.
+First reproduce a short full-precision run. In mixed precision, matrix products can use fewer bits while reductions such as sums of squares, optimiser statistics and sensitive loss calculations retain more. **FP16** can lose very small gradients. **Loss scaling** multiplies the loss by a large factor before backpropagation to lift small gradients into range. Divide them back down before clipping. A dynamic scaler can skip an overflowing update and reduce the factor. Track skipped updates separately from tokens read and advance an update-based schedule only when the optimiser steps. BF16's wider range often avoids the need for scaling.
 
 For **FP8**, a scale maps a tensor or block into the representable range. A single unusually large value can force small neighbours to round away. A scale based on previous batches can also lag behind a sudden change. Monitor the largest magnitude, the fraction hitting the format limit and the fraction rounded to zero. Repeat the same short trial before considering four bits. Speed depends on hardware support and time spent converting formats. Keep a higher-precision evaluation path to check whether apparent gains come from a changed measurement.
 
@@ -468,7 +498,7 @@ money last 0.803  1.483  0.360  0.921
 
 The one-number model had a good excuse for forgetting. It had nowhere to store a second answer. The transformer from [Lab 1](/ai/llms/model-pre-training/#lab-1-find-the-prediction-that-went-wrong) has 3,600 weights. Can it learn to use the word before `bank`? How would you prove that it did?
 
-Use the same <a href="/assets/labs/tiny_gpt.py" download>tiny_gpt.py</a> and <a href="/assets/labs/pretrain.py" download>pretrain.py</a> files. Run `python3 pretrain.py` with NumPy installed. This time read the output below the first table. The examples use a fixed seed for each run. Small differences in numerical libraries can move the last few digits.
+Use the same <a href="/assets/labs/tiny_gpt.py" download>tiny_gpt.py</a> and <a href="/assets/labs/pretrain.py" download>pretrain.py</a> files. Run `python pretrain.py` with NumPy installed. This time read the output below the first table. The examples use a fixed seed for each run. Small differences in numerical libraries can move the last few digits.
 
 ### Write down the bet before looking at the results
 
@@ -542,7 +572,7 @@ The first intervention asks whether the information is necessary in this dataset
 If the 40-update budget is firm, report the failure. If you can double it, make a prediction. Extra updates might let the slow seed learn the clue. They might also make the staged model forget even more.
 
 ```bash
-python3 pretrain.py --steps 80
+python pretrain.py --steps 80
 ```
 
 The mixed losses for seed 0 fall to 0.045 and 0.029. Its finance loss with the misleading cue rises to 4.016. The staged mean river loss rises to 5.876. The blind mean stays near 0.7 on each source. The extra updates bought a large gain on the weaker mixed run. They also gave the staged model twice as long to forget its river examples.
@@ -562,7 +592,7 @@ Move cue earlier   north  river  tue    bank  erodes  .
 Predict which change will hurt a model that learned to read the field immediately before `bank`. Run all three tests together, once.
 
 ```bash
-python3 pretrain.py --steps 80 --test mixed
+python pretrain.py --steps 80 --test mixed
 ```
 
 Each pair below gives river and finance losses. The first column of scores comes from validation. The remaining three come from the test command.
@@ -594,12 +624,16 @@ Before you start, write down the following on one page.
 
 A good result can be a failed idea. Someone reading your page should be able to rerun it, find the same failure and explain which comparison ruled the idea out.
 
+**Before Lab 3**, explain why the mixed and staged branches can disagree even when every report occurs equally often. The weights and Adam memories seen by a report depend on earlier updates. Now [audit a packed batch](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch). There the question changes. Can we group the **same update's** examples differently and keep the calculation unchanged?
+
 ## Lab 5: How much model can you afford?
+
+Coming back from Chicago? Read [Steps 6–8](#step-6-do-one-update-on-two-machines) for memory, parallelism and precision. Then return here. On a first visit from the word experiment, [Lab 3](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch) introduces the PyTorch files used below.
 
 You can pay for a wider decoder or for more updates. [Lab 4](/ai/llms/model-pre-training/#lab-4-what-did-the-model-learn-from-six-winters) supplied a real distribution of temperatures and a fixed validation year. Use its `station.py`, `packed_pretrain.py` and `chicago.csv`. Run the comparison below. It trains one-block decoders at four widths, three budgets and three initialisations. For a short trial use the graph first.
 
 ```bash
-python3 station.py --scale
+python station.py --scale
 ```
 
 ### Derive the budget instead of copying a ratio
@@ -676,7 +710,7 @@ Finally price the model's life after training. Imagine recipe S spends an extra 
 The budget calculation assumes that every target contributes its proper share. Now use <a href="/assets/labs/replica_check.py" download>replica_check.py</a> with the Lab 3 decoder to break that assumption. This uses two processes on one machine. The default uses PyTorch's Gloo communication backend and two CPU workers. On a system with two supported GPUs and NCCL, append `--device cuda` **after** the file name. One GPU is sufficient for the other labs.
 
 ```bash
-python3 -m torch.distributed.run --standalone --nproc-per-node=2 replica_check.py
+python -m torch.distributed.run --standalone --nproc-per-node=2 replica_check.py
 ```
 
 The launcher gives each worker a **rank**, its number in the group. Rank zero scores `A` with two targets and rank one scores `café` with six. Every worker also builds the tiny single-model reference for this test. Let the two local loss sums be A and B. PyTorch's distributed wrapper averages the two gradients.
@@ -689,6 +723,8 @@ The launcher gives each worker a **rank**, its number in the group. Rank zero sc
 Both objectives can produce plausible training curves. The first gives every short-report target three times the influence of a long-report target. The program all-reduces the counts, then runs both backwards passes at unchanged weights, clearing gradients in between. It checks **every** parameter against the single-worker reference. On CPU the largest absolute error fell from 0.33148 to zero. It takes one plain gradient-descent step with the repaired gradients and checks the new weights too.
 
 **Break it again.** Remove `dist.get_world_size()` from the second scale. The gradient points the right way at half the size. A cosine similarity check would pass. The magnitude check fails. Restore the factor, then consider what the count collective would have to include if each rank accumulated four local packs before an update. Revisit [the accumulation protocol](#reproduce-a-single-worker-update-across-replicas) before adding more workers.
+
+**Next in Chicago.** If the gradient check passed, try [changing the optimiser on four matrices](/ai/llms/training-dynamics/#workshop-change-one-set-of-weights). Keep `station.py`, `packed_pretrain.py` and `chicago.csv`. The following workshop uses different data from [Lab 6](/ai/llms/model-pre-training/#lab-6-can-a-transformer-beat-a-table).
 
 ## Workshop: Can the model find the right clue?
 
@@ -788,7 +824,7 @@ At update 24,000 the loss jumps. The training log says the norm is exactly 1.0. 
 
 Export the selected weights, architecture and tokenizer together. Load them in a clean process. Compare the token IDs and next-token scores for several fixed prefixes with the training program, including non-ASCII text and an end marker. Fix sampling settings for example completions. Give the next team a record of source coverage, overlap checks, known copying risks, failure cases, costs and the frozen test results. State whether you tested raw completion or applied identical [post-training](/ai/llms/base-model-to-assistant/) to each candidate. A fluent sample alone cannot answer either evaluation question.
 
-For your own final project, repeat this process with [the story model](/ai/capstone/pre-training/). Submit a budget prediction and its measured error, a baseline and one controlled change, an interrupted run, one failure you can reproduce and a recommendation supported by per-group results. Ask another person to reproduce one update from the manifest. If they need to guess a setting, add it.
+For your own final project, start with [the plan](/ai/capstone/the-plan/), prepare [stories](/ai/capstone/the-data/) and [tokens](/ai/capstone/the-tokenizer/), check [the model](/ai/capstone/the-model/) and then [run the rehearsal](/ai/capstone/pre-training/). Submit a budget prediction and its measured error, a baseline and one controlled change, an interrupted run, one failure you can reproduce and a recommendation supported by per-group results. Ask another person to reproduce one update from the manifest. If they need to guess a setting, add it.
 
 ## Where it shows up
 

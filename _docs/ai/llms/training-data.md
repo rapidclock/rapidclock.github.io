@@ -2,7 +2,7 @@
 title: "Data for Language Models"
 description: "Most of the text you can collect should not be used. Build the funnel that turns raw web pages into training examples, see why each stage exists by what goes wrong without it, and learn how near-copies are found among billions of pages without comparing any two."
 level: Intermediate
-time: 24 min
+time: 25 min
 prereqs:
   - /ai/ml/preparing-data/
   - /ai/transformers/tokenization/
@@ -120,7 +120,9 @@ Whole documents go to training or to validation, decided by the document's own f
 
 ### Step 10: From documents to examples
 
-Train the tokenizer on the cleaned text ([Tokenization](/ai/transformers/tokenization/)), convert every document to token ids, and cut windows: a stretch of tokens as input and the same stretch shifted by one as the target.
+Fit the [tokenizer](/ai/transformers/tokenization/) on the **training documents only**. Freeze the mapping and use it on every split. If you chose which word fragments to merge by counting all the documents, the validation text already influenced a design choice. A fixed byte alphabet needs no fitting.
+
+Cut a window with one extra token. The input leaves off the last token. The target leaves off the first. Here each character is one token.
 
 ```text
   input : 'Bread rises because yeast eats s'
@@ -128,6 +130,10 @@ Train the tokenizer on the cleaned text ([Tokenization](/ai/transformers/tokeniz
 ```
 
 [Model Pre-training](/ai/llms/model-pre-training/) follows one of these windows through a weight update.
+
+Try this on the training document `rain falls` with whole words as tokens. Adding a dedicated end marker gives three IDs and two predictions. The next lesson uses exactly this example. Its five-token vocabulary is specified by hand and the first word is supplied. The later byte model adds a start marker so that predicting the first byte becomes part of the job too.
+
+**Check the split before you train.** A fingerprint keeps identical text together. A corrected edition can have a different fingerprint. Give the original, correction and any generated variants a common family ID and split by that ID. For forecasting, choose a date boundary and inspect families spanning it. A later correction cannot be used as evidence available at an earlier date.
 
 ### Step 11: The small, expensive sets
 
