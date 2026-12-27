@@ -1,5 +1,7 @@
 """Fast checks for the Chicago and prose workshops, also run by export_pretraining.py."""
+import random
 import sys
+import warnings
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -102,6 +104,21 @@ def check_prose():
             assert "reserves" in str(error)
         else:
             raise AssertionError("Accepted a reserved marker in the background")
+
+    # Two minimum-length validation chapters give two distinct windows. A test
+    # chapter with many legal starts but identical bytes gives only one.
+    for held, expected in (([b"A" * 65, b"B" * 65], 2), ([b"C" * 100], 1)):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            rows = prose.windows(held, random.Random(50), 32, distinct=True)
+        assert len(caught) == 1 and f"Only {expected} of 32 distinct" in str(caught[0].message)
+        assert len(rows) == len(rows.unique(dim=0)) == expected
+        assert len(prose.windows(held, random.Random(50), 32)) == 32  # training still repeats
+
+    held = [bytes(range(96))]  # exactly 32 starts, including the last one
+    rows = prose.windows(held, random.Random(50), 32, distinct=True)
+    assert sorted(rows[:, 0].tolist()) == list(range(32))
+    assert torch.equal(rows, prose.windows(held, random.Random(50), 32, distinct=True))
 
     for length in (65, 70, 129, 154):
         doc = bytes(range(length))

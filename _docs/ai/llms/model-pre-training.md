@@ -747,7 +747,9 @@ The loader finds standalone chapter headings, drops the front matter and footer,
 | X–XI | Compare recipes | Pick a recipe and investigate errors |
 | XII | Final test | Report the outcome and retire this test if you tune again |
 
-You can instead pass a folder of twelve distinct UTF-8 `.txt` files named `01.txt` through `12.txt`, each at least 65 bytes after normalisation. The later experiment reserves `@`, `#` and digits 0 through 3. Check related editions and copied passages before splitting. Holding out chapters measures transfer within a book. To claim transfer to new authors, separate authors **before** constructing examples.
+You can instead pass a folder of twelve distinct UTF-8 `.txt` files named `01.txt` through `12.txt`, each at least 65 bytes after normalisation. A 65-byte chapter gives just one legal window. The copying probe draws up to 32 distinct windows without replacement and skips repeated byte strings. If fewer exist, the program warns you and prints the actual denominator. With twelve 65-byte chapters that means at most two validation windows and one test window. Use longer chapters before applying any 32-window success criterion. Even distinct windows can overlap.
+
+The later experiment reserves `@`, `#` and digits 0 through 3. Check related editions and copied passages before splitting. Holding out chapters measures transfer within a book. To claim transfer to new authors, separate authors **before** constructing examples.
 
 ### Follow one byte through training and evaluation
 

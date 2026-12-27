@@ -573,7 +573,7 @@ The varied policy cycles through three distances. Flat keeps the rate at 0.006. 
 | 140 | 0.349 | 0 | 0.357 | 0 |
 | 160 | 0.210 | 29 | 0.355 | 2 |
 
-At 20 the cost is close to an even bet among four digits, `ln(4) ≈ 1.386`. At 140 the flat model assigns the correct digit a geometric mean probability of about 71% and still passes **zero** groups. How? Imagine it identifies two digits almost perfectly but splits its probability equally between the remaining two every time. Its average cost would be `(0 + 0 + ln(2) + ln(2)) / 4 ≈ 0.347`. A deterministic tie break would always miss one. Now test that explanation. Each `near confusion` line immediately precedes the step it describes. Read across a row to see where the model sent the 32 examples of one true digit.
+At 20 the cost is close to an even bet among four digits, `ln(4) ≈ 1.386`. At 140 the flat model assigns the correct digit a geometric mean probability of about 71% and still passes **zero** groups. How? Imagine it identifies two digits almost perfectly but splits its probability equally between the remaining two every time. Its average cost would be `(0 + 0 + ln(2) + ln(2)) / 4 ≈ 0.347`. A deterministic tie break would always miss one. Now test that explanation. Each `near confusion` line immediately precedes the step it describes. Read across a row to see where the model sent the 32 examples of one true digit. For a shorter custom corpus each row sums to the number of distinct probe windows printed at the start.
 
 | Correct digit at flat step 140 | Predicted 0 | Predicted 1 | Predicted 2 | Predicted 3 | Other byte |
 | --- | --- | --- | --- | --- | --- |

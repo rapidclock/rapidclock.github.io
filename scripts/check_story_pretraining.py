@@ -1,11 +1,17 @@
-"""Offline checks for the Stage 4 handoff from the pre-training lessons."""
+"""Offline checks for the Stage 4 and Stage 10 story rehearsals."""
 import json
+import sys
+from contextlib import redirect_stderr, redirect_stdout
 from copy import deepcopy
+from io import StringIO
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
 from make_capstone_data import OUT, ROOT, levels
+import experts
+import train as trainer
 from train import DEVICE, Tokenizer, fit, rehearsal_data, windows
 
 
@@ -18,6 +24,64 @@ def check_split():
     recorded = dict(json.loads(OUT.read_text())["rehearsal"]["levels"])
     for detail, value in levels(tokens / len(train)):
         np.testing.assert_allclose(recorded[detail], value, rtol=1e-10)
+
+    return tok, train, valid
+
+
+def check_experts(split):
+    # Inspect what all four models actually receive without retraining them in CI.
+    tok, training, validation = split
+    expected = windows(trainer.numbers(tok, training), 32, 48, (0, 0))
+    held = trainer.numbers(tok, validation)
+    with (patch.object(sys, "argv", ["experts.py", "rehearse", "--seed", "1"]),
+          patch.object(experts, "rehearsal_data", return_value=split) as prepare,
+          patch.object(experts, "fit") as fits,
+          patch.object(experts, "held_out", return_value=0.5) as scores,
+          redirect_stdout(StringIO())):
+        experts.main()
+    prepare.assert_called_once_with()
+    assert fits.call_count == 4 and scores.call_count >= 4
+    for call in fits.call_args_list:
+        torch.testing.assert_close(call.args[1](0), expected)
+    for call in scores.call_args_list:
+        np.testing.assert_array_equal(call.args[1], held)
+
+
+def check_rehearsal_options(split):
+    args = "train.py rehearse --steps 8 --depth 4 --dim 32 --rate 0.1 --batch 8 --pile 4".split()
+    output = StringIO()
+    # Use real updates and checkpoints. Skip sampling stories to keep this check short.
+    with (patch.object(sys, "argv", args),
+          patch.object(trainer, "rehearsal_data", return_value=split),
+          patch.object(trainer, "write", return_value=""),
+          patch.object(trainer, "fit", wraps=fit) as fits,
+          patch.object(trainer, "windows", wraps=windows) as draws,
+          redirect_stdout(output)):
+        trainer.main()
+    assert fits.call_count == 3
+    for call in fits.call_args_list:
+        size = call.args[0].size
+        assert (size.depth, size.dim, call.args[2], call.args[3], call.kwargs["pile"]) == (4, 32, 8, 0.1, 4)
+    # Straight run, interruption after five updates, then resume from update four.
+    batches = [(c.args[1], c.args[3][1]) for c in draws.call_args_list if c.args[3][0] == 0]
+    parts = [*range(32), *range(20), *range(16, 32)]
+    assert batches == [(8, part) for part in parts]
+    assert "targets/update=1536" in output.getvalue()
+    assert "continuing from step 4" in output.getvalue()
+
+    for flags in ("--half", "--folder temp", "--temperature 0.5", "--dim 30", "--rate nan", "--depth 0"):
+        rejected(trainer, flags)
+    rejected(experts, "--steps 4000")
+
+
+def rejected(module, flags):
+    with patch.object(sys, "argv", [module.__file__, "rehearse", *flags.split()]), redirect_stderr(StringIO()):
+        try:
+            module.main()
+        except SystemExit as error:
+            assert error.code == 2
+        else:
+            raise AssertionError(f"Accepted invalid rehearsal flags {flags}")
 
 
 def check_recordings():
@@ -87,7 +151,9 @@ def check_accumulation():
 
 if __name__ == "__main__":
     torch.set_num_threads(1)
-    check_split()
+    split = check_split()
+    check_experts(split)
+    check_rehearsal_options(split)
     check_recordings()
     check_windows()
     check_accumulation()

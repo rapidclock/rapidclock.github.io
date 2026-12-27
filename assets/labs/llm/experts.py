@@ -2,6 +2,7 @@
 and measure what that buys at the size of a laptop.
 
     python experts.py                 rehearsal: three checks, then a dense model against three with experts (a minute)
+    python experts.py rehearse --seed 1   change the starting weights while holding the windows fixed
     python experts.py train           pre-train a model with experts on train.bin, as Stage 4 did. The same command
                                       continues after a stop. --count 8 --chosen 2 --hidden 340 --balance loss|bias|none
     python experts.py traffic         the share of tokens each expert gets, block by block, and the tokens it gets most
@@ -19,10 +20,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from data import made_up
 from model import DEVICE, Attention, RMSNorm, Size, TinyLLM
 from tokenizer import Tokenizer, numbers
-from train import fit, held_out, windows
+from train import fit, held_out, rehearsal_data, windows
 
 
 @dataclass
@@ -220,7 +220,7 @@ def table(rows: list[list[float]]) -> str:
     return "\n".join(f"    block {i}: " + " ".join(f"{v:3.0f}" for v in row) for i, row in enumerate(rows))
 
 
-def rehearse() -> None:
+def rehearse(seed: int = 0) -> None:
     torch.manual_seed(0)
     s = Size(vocab=300, dim=64, depth=2, heads=4, kv_heads=2, context=32)
     hidden = 8 * round(s.dim * 8 / 3 / 8)
@@ -263,16 +263,15 @@ def rehearse() -> None:
           f"{(by_seats - by_loop).abs().max().item():.1e}")
     assert torch.allclose(by_seats, by_loop, atol=1e-5)
 
-    stories = made_up(3000, np.random.default_rng(0))
-    tok = Tokenizer.train(stories, 512)
-    data, val = numbers(tok, stories[:2800]), numbers(tok, stories[2800:])
+    tok, training, validation = rehearsal_data()
+    data, val = numbers(tok, training), numbers(tok, validation)
     size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=48)
     ways = {"dense": None, "8 experts, fine": Plan(8, 2, 84, balance="loss"),
             "8 experts, bias": Plan(8, 2, 84, balance="bias", nudge=1e-2), "8 experts, no balance": Plan(8, 2, 84, balance="none")}
-    print("5. made-up stories, 300 steps each. Traffic: each expert's share in percent, block by block (a fair share is 12.5)")
+    print(f"5. made-up stories, seed {seed}, 300 steps each. Traffic: each expert's share in percent, block by block (a fair share is 12.5)")
     ends = {}
     for name, plan in ways.items():
-        torch.manual_seed(0)
+        torch.manual_seed(seed)
         model = (TinyLLM(size) if plan is None else TinyMoE(size, plan)).to(DEVICE)
         fit(model, lambda step: windows(data, 32, size.context, (0, step)), 300, 1e-2, every=300, warm=30)
         w = weights(model)
@@ -286,25 +285,31 @@ def rehearse() -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser()
+    # Keep omitted options out of the namespace until we know which command is running.
+    p = argparse.ArgumentParser(argument_default=argparse.SUPPRESS)
     p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "train", "traffic", "speed"])
-    p.add_argument("--folder", type=Path, default=Path("stories"))
-    p.add_argument("--name", default="experts", help="the save point is NAME.pt in the folder, its log NAME.json")
-    p.add_argument("--count", type=int, default=8)
-    p.add_argument("--chosen", type=int, default=2)
-    p.add_argument("--hidden", type=int, default=340)
-    p.add_argument("--shared", type=int, default=0)
-    p.add_argument("--balance", default="loss", choices=["loss", "bias", "none"])
-    p.add_argument("--nudge", type=float, default=1e-3)
-    p.add_argument("--steps", type=int, default=4000)
-    p.add_argument("--batch", type=int, default=32)
-    p.add_argument("--rate", type=float, default=1e-3)
-    p.add_argument("--seed", type=int, default=0)
-    p.add_argument("--block", type=int, default=3)
+    p.add_argument("--seed", type=int, default=0, help="the only option for the fixed rehearsal comparison")
+    p.add_argument("--folder", type=Path)
+    p.add_argument("--name", help="the save point is NAME.pt in the folder, its log NAME.json")
+    p.add_argument("--count", type=int)
+    p.add_argument("--chosen", type=int)
+    p.add_argument("--hidden", type=int)
+    p.add_argument("--shared", type=int)
+    p.add_argument("--balance", choices=["loss", "bias", "none"])
+    p.add_argument("--nudge", type=float)
+    p.add_argument("--steps", type=int)
+    p.add_argument("--batch", type=int)
+    p.add_argument("--rate", type=float)
+    p.add_argument("--block", type=int)
     p.add_argument("--half", action="store_true")
     a = p.parse_args()
     if a.command == "rehearse":
-        return rehearse()
+        if vars(a).keys() - {"command", "seed"}:
+            p.error("The four-model rehearsal only takes --seed. Use train to configure a larger run.")
+        return rehearse(a.seed)
+    defaults = dict(folder=Path("stories"), name="experts", count=8, chosen=2, hidden=340, shared=0,
+                    balance="loss", nudge=1e-3, steps=4000, batch=32, rate=1e-3, block=3, half=False)
+    a = argparse.Namespace(**(defaults | vars(a)))
     tok = Tokenizer.load(a.folder / "tokenizer.json")
     size = Size(vocab=tok.size)
     if a.command == "speed":

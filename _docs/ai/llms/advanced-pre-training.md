@@ -753,7 +753,7 @@ python prose_lab.py pg11.txt --policy moving --schedule flat --seed 1
 python prose_lab.py pg11.txt --policy moving --schedule flat --seed 2
 ```
 
-For each of 32 sampled passages, change the clue through all four digits and update the reference answer. Predict using the entire 258-way vocabulary. Restricting the choice to four digits would hide malformed answers. The score counts passages where the top prediction follows **every** change. Keep the same passages throughout. The distractor stays fixed within each group, sometimes agreeing with the clue.
+For each of the 32 distinct passages sampled from this edition, change the clue through all four digits and update the reference answer. Predict using the entire 258-way vocabulary. Restricting the choice to four digits would hide malformed answers. The score counts passages where the top prediction follows **every** change. Keep the same passages throughout. For your own chapters read the denominator the script prints. A score of one out of one is evidence from just one passage. The distractor stays fixed within each group, sometimes agreeing with the clue.
 
 | Test | What changes | CPU seed 0 | Seed 1 | Seed 2 |
 | --- | --- | --- | --- | --- |

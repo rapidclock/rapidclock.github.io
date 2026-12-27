@@ -27,6 +27,7 @@ Coming from [the pre-training labs](/ai/llms/#follow-the-pre-training-experiment
 The rehearsal has 115,584 weights. Here is one CPU run on generated stories.
 
 ```text
+Rehearsal on cpu: steps=400 depth=2 dim=64 peak=0.01 batch=32 pile=1 targets/update=1536 save_every=100
 107,153 training tokens, vocabulary 409, 115,584 weights. A uniform guess scores 6.01.
   step 100  train 1.7886  seconds 5  held-out 0.588  consistent 10%
   step 200  train 0.5803  seconds 12  held-out 0.561  consistent 3%
@@ -136,7 +137,7 @@ It starts near 8.3, which is the loss of a model that finds all 4,096 tokens equ
 
 After that the sweep does not end the way textbooks draw it. The loss falls again, down to 4.40 at a rate of 0.1, and nothing blows up. Do not read that as an invitation. A sweep keeps its weights, so every late rate profits from what the earlier ones learned. Clipping limits the gradient norm before AdamW transforms it. Only a few updates are taken near each rate. The last row of the table in Step 2 is the fairer test of a rate of 0.01: it ends at 2.93 after 300 steps, where 0.001 ends at 2.88. So a rate ten times too high costs a little on this model and breaks nothing early. We did not run it for 4,000 steps.
 
-Choose a candidate in the first steep stretch. The default of `train.py` is 0.001. Compare it with 0.0005 and 0.002 from the same initial weights on the same batches. The minimum of a smoothed, changing-rate trace cannot identify the best fixed rate.
+Choose a candidate in the first steep stretch. The default peak for `python train.py train` is 0.001. The smaller rehearsal uses 0.01. Compare it with 0.0005 and 0.002 from the same initial weights on the same batches. The minimum of a smoothed, changing-rate trace cannot identify the best fixed rate.
 
 Raise only the rehearsal peak from 0.01 to 0.1. At step 100 the validation loss was 1.716 instead of 0.588. It recovered to 0.586 at step 400. A run can waste most of its budget without producing a single invalid number.
 
@@ -227,7 +228,7 @@ A long run on a laptop will be interrupted. The lid closes, the battery ends, yo
 
 **The batch is a function of the step.** Batch number 2,417 is drawn from a random generator seeded with `(0, 2417)`, whenever it is asked for. A continued run therefore sees exactly the batches it would have seen.
 
-The rehearsal interrupts itself after 250 completed updates. The last completed save is at 200. The next launch repeats the fifty updates whose results were lost.
+With the default settings the rehearsal interrupts itself after 250 completed updates. The last completed save is at 200. The next launch repeats the fifty updates whose results were lost.
 
 ```text
 the same run again, interrupted at step 250:
@@ -240,7 +241,7 @@ the same run again, interrupted at step 250:
 the interrupted run ends where the straight one did: True
 ```
 
-The program compares the final rounded validation losses with a tolerance of 0.002. For runs of at least 400 steps it also checks that the uninterrupted run scored below 1 nat. Here the printed losses agree throughout. This is a quick recovery check. Two different models could have the same loss. [Lab 3](/ai/llms/model-pre-training/#read-the-evidence) goes further by comparing the sample IDs and every final parameter. If you add dropout, a new sampler or a stateful schedule, save and restore those sources of variation too.
+The program compares the final rounded validation losses with a tolerance of 0.002. For the default 400-step recipe it also checks that the uninterrupted run scored below 1 nat. A custom recipe can replay correctly and still predict poorly. Here the printed losses agree throughout. This is a quick recovery check. Two different models could have the same loss. [Lab 3](/ai/llms/model-pre-training/#read-the-evidence) goes further by comparing the sample IDs and every final parameter. If you add dropout, a new sampler or a stateful schedule, save and restore those sources of variation too.
 
 ### Step 7: The real run
 
@@ -484,6 +485,18 @@ def find_rate(model: TinyLLM, data: np.ndarray, batch: int, half: bool, steps: i
 
 ### Build 7: Rehearse, and pull the plug
 
+Try a short run to check your settings before committing to a long one.
+
+```bash
+python train.py rehearse --steps 8 --depth 4 --rate 0.1 --batch 8 --pile 4
+```
+
+Read the first line. You should see four blocks, width 64, peak rate 0.1, eight windows per microbatch and four microbatches per update. That gives `8 × 4 × 48 = 1,536` targets per update. Warmup lasts 40 updates, so this eight-step check only reaches `0.1 × 8 / 40 = 0.02`. Use it to test the wiring. To measure the effect of a single setting, leave all the others fixed.
+
+The sampler counts microbatches from zero. Five completed updates at `--pile 4` mean 20 microbatches. Stop just before microbatch 20. The last save is at update four, so the restart should repeat microbatches 16–19. Each save reports the same validation windows regardless of training batch size. The rehearsal saves every quarter of the run rounded down, at most 100 updates apart, and always at the end.
+
+Use `--dim` for width. Four heads each need an even number of coordinates for rotary positions, so choose a positive multiple of eight. The rehearsal rejects `--half`, `--folder`, `--temperature` and prompt text. It uses full precision, temporary checkpoints and fixed sampling for both paths.
+
 Generate 4,000 candidates, keep one copy of each distinct string in first-seen order and take 2,800 for training and the next 200 for validation. Learn merges from the 2,800 alone. The vocabulary request is an upper limit. With this small grammar, training stops at 409 entries. Both splits follow the same templates. The test here concerns new combinations of familiar parts. It tells us little about a different genre.
 
 ```python
@@ -495,24 +508,33 @@ def rehearsal_data():
     return tok, train, valid
 
 
-def rehearse(steps: int = 400) -> None:
+def rehearse(steps: int = 400, *, batch: int = 32, pile: int = 1, rate: float = 0.01,
+             dim: int = 64, depth: int = 2) -> None:
     tok, train, valid = rehearsal_data()
     data, val = numbers(tok, train), numbers(tok, valid)
-    size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=48)
+    size = Size(vocab=tok.size, dim=dim, depth=depth, heads=4, kv_heads=2, context=48)
+    every = min(100, steps // 4)
+    print(f"Rehearsal on {DEVICE}: steps={steps} depth={depth} dim={dim} peak={rate:g} "
+          f"batch={batch} pile={pile} targets/update={batch * pile * size.context} save_every={every}")
+
+    class PlannedStop(Exception):
+        pass
 
     def run(keep: Path | None, stop_at: int | None = None) -> tuple[TinyLLM, list[dict]]:
         torch.manual_seed(0)
         model = TinyLLM(size).to(DEVICE)
 
-        def batches(step: int):
-            if step == stop_at:
-                raise KeyboardInterrupt                   # somebody closes the laptop
-            return windows(data, 32, size.context, (0, step))
+        def batches(part: int):
+            # Stop before the first microbatch of the next update.
+            if stop_at is not None and part == stop_at * pile:
+                raise PlannedStop
+            return windows(data, batch, size.context, (0, part))
 
         def check(m: TinyLLM) -> dict:
             written = [write(m, tok, "", 48, seed=i) for i in range(30)]
             return {"held-out": round(held_out(m, val, size.context, 4, 32), 3), "consistent": f"{consistent(written):.0f}%"}
-        log = fit(model, batches, steps, 1e-2, keep, check, every=steps // 4, warm=40, extra={"size": asdict(size)})
+        log = fit(model, batches, steps, rate, keep, check, every=every, pile=pile,
+                  warm=40, extra={"size": asdict(size)})
         return model, log
 
     print(f"{len(data):,} training tokens, vocabulary {tok.size}, {sum(p.numel() for p in TinyLLM(size).parameters()):,} "
@@ -523,13 +545,15 @@ def rehearse(steps: int = 400) -> None:
         point = Path(folder) / "rehearsal.pt"
         try:
             run(point, stop_at=steps * 5 // 8)
-        except KeyboardInterrupt:
+        except PlannedStop:
             print("  interrupted")
         _, continued = run(point)
     same = abs(straight[-1]["held-out"] - continued[-1]["held-out"]) < 0.002
     print(f"the interrupted run ends where the straight one did: {same}")
     print("a story from nothing:", write(model, tok, "", 48, seed=0))
-    assert same and (steps < 400 or straight[-1]["held-out"] < 1.0)
+    assert same, "Restart changed the validation loss"
+    if (steps, batch, pile, rate, dim, depth) == (400, 32, 1, 0.01, 64, 2):
+        assert straight[-1]["held-out"] < 1.0, "Check the reference run"
 ```
 
 ### Check it
@@ -540,14 +564,14 @@ def rehearse(steps: int = 400) -> None:
 
 **Break it on purpose.** Make one edit at a time in a copy of `train.py`. Restore the original between trials. These are measurements from one CPU setup.
 
-1. In `rehearse` change the batch seed `(0, step)` to `(1, step)` in both paths by editing their shared `batches` function. The final validation score moved from 0.529 to 0.541 even though the model seed stayed fixed. A reproducible run can still be sensitive to data order.
+1. In `rehearse` change the microbatch seed `(0, part)` to `(1, part)` in both paths by editing their shared `batches` function. The final validation score moved from 0.529 to 0.541 even though the model seed stayed fixed. A reproducible run can still be sensitive to data order.
 2. Remove `opt.load_state_dict(kept["opt"])` in `fit`. The uninterrupted run ended at 0.529 and the resumed one at 0.519. The recovery check failed. A better loss cannot prove that you resumed the intended experiment.
 3. In `optimiser` give the second group `"weight_decay": decay` too. The final validation score was 0.560. Repeat on the second data order before blaming decay.
-4. In `rehearse` raise the peak passed to `fit` from `1e-2` to `1e-1`. Look at the loss after 100 steps as well as the final loss. How many updates did the higher rate need to match the original step-100 result?
+4. Run `python train.py rehearse --rate 0.1` to raise just the peak rate. Look at the loss after 100 steps as well as the final loss. How many updates did the higher rate need to match the original step-100 result?
 
 ### Take it further
 
-1. Run `python train.py rehearse --steps 3200` and find the step at which the stories become consistent. Then give the rehearsal model 4 blocks instead of 2. Does consistency come sooner? The TinyStories authors found that depth helps a model keep to the plot.
+1. Run `python train.py rehearse --steps 3200`. Find the first save where at least 90% of samples agree on colour and object. Repeat with `--depth 4`. Does consistency come sooner, and does it last? Check the printed parameter counts. Four blocks also cost more per update. The TinyStories authors found that depth helps a model keep to the plot.
 2. Work out the best possible loss for windows that start at a random place, for the rehearsal stories. It is higher than 0.27. How close does the model come to it?
 3. Train two sizes from [Stage 0](/ai/capstone/the-plan/) for the same number of minutes and compare their held-out loss. Then for the same number of steps.
 4. Replace the cosine by a constant rate after the warm-up. Where does it win, and where does it lose?
@@ -737,24 +761,33 @@ def rehearsal_data():
     return tok, train, valid
 
 
-def rehearse(steps: int = 400) -> None:
+def rehearse(steps: int = 400, *, batch: int = 32, pile: int = 1, rate: float = 0.01,
+             dim: int = 64, depth: int = 2) -> None:
     tok, train, valid = rehearsal_data()
     data, val = numbers(tok, train), numbers(tok, valid)
-    size = Size(vocab=tok.size, dim=64, depth=2, heads=4, kv_heads=2, context=48)
+    size = Size(vocab=tok.size, dim=dim, depth=depth, heads=4, kv_heads=2, context=48)
+    every = min(100, steps // 4)
+    print(f"Rehearsal on {DEVICE}: steps={steps} depth={depth} dim={dim} peak={rate:g} "
+          f"batch={batch} pile={pile} targets/update={batch * pile * size.context} save_every={every}")
+
+    class PlannedStop(Exception):
+        pass
 
     def run(keep: Path | None, stop_at: int | None = None) -> tuple[TinyLLM, list[dict]]:
         torch.manual_seed(0)
         model = TinyLLM(size).to(DEVICE)
 
-        def batches(step: int):
-            if step == stop_at:
-                raise KeyboardInterrupt                   # somebody closes the laptop
-            return windows(data, 32, size.context, (0, step))
+        def batches(part: int):
+            # Stop before the first microbatch of the next update.
+            if stop_at is not None and part == stop_at * pile:
+                raise PlannedStop
+            return windows(data, batch, size.context, (0, part))
 
         def check(m: TinyLLM) -> dict:
             written = [write(m, tok, "", 48, seed=i) for i in range(30)]
             return {"held-out": round(held_out(m, val, size.context, 4, 32), 3), "consistent": f"{consistent(written):.0f}%"}
-        log = fit(model, batches, steps, 1e-2, keep, check, every=steps // 4, warm=40, extra={"size": asdict(size)})
+        log = fit(model, batches, steps, rate, keep, check, every=every, pile=pile,
+                  warm=40, extra={"size": asdict(size)})
         return model, log
 
     print(f"{len(data):,} training tokens, vocabulary {tok.size}, {sum(p.numel() for p in TinyLLM(size).parameters()):,} "
@@ -765,37 +798,58 @@ def rehearse(steps: int = 400) -> None:
         point = Path(folder) / "rehearsal.pt"
         try:
             run(point, stop_at=steps * 5 // 8)
-        except KeyboardInterrupt:
+        except PlannedStop:
             print("  interrupted")
         _, continued = run(point)
     same = abs(straight[-1]["held-out"] - continued[-1]["held-out"]) < 0.002
     print(f"the interrupted run ends where the straight one did: {same}")
     print("a story from nothing:", write(model, tok, "", 48, seed=0))
-    assert same and (steps < 400 or straight[-1]["held-out"] < 1.0)
+    assert same, "Restart changed the validation loss"
+    if (steps, batch, pile, rate, dim, depth) == (400, 32, 1, 0.01, 64, 2):
+        assert straight[-1]["held-out"] < 1.0, "Check the reference run"
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("command", nargs="?", default="rehearse", choices=["rehearse", "find-rate", "train", "sample", "loss"])
     p.add_argument("text", nargs="?", default="")
-    p.add_argument("--folder", type=Path, default=Path("stories"))
-    p.add_argument("--steps", type=int)
+    p.add_argument("--folder", type=Path, help="data folder for the larger run")
+    p.add_argument("--steps", type=int, help="updates (rehearsal 400, train 4000)")
     p.add_argument("--batch", type=int, default=32)
-    p.add_argument("--rate", type=float, default=1e-3)
+    p.add_argument("--rate", type=float, help="peak rate (rehearsal 0.01, train 0.001)")
     p.add_argument("--pile", type=int, default=1, help="batches whose gradients are added up before one step")
     p.add_argument("--half", action="store_true", help="request BF16 autocast for the larger run on supported hardware")
-    p.add_argument("--dim", type=int, default=256)
-    p.add_argument("--depth", type=int, default=6)
-    p.add_argument("--temperature", type=float, default=0.8)
+    p.add_argument("--dim", type=int, help="model width (rehearsal 64, larger model 256)")
+    p.add_argument("--depth", type=int, help="blocks (rehearsal 2, larger model 6)")
+    p.add_argument("--temperature", type=float, help="sample command only")
     a = p.parse_args()
+    small = a.command == "rehearse"
     if a.steps is None:
-        a.steps = 400 if a.command == "rehearse" else 4000
-    if a.batch < 1 or a.pile < 1 or a.steps < 1:
-        p.error("Use positive batch, pile and step counts")
-    if a.command == "rehearse":
+        a.steps = 400 if small else 4000
+    if a.rate is None:
+        a.rate = 0.01 if small else 0.001
+    if a.dim is None:
+        a.dim = 64 if small else 256
+    if a.depth is None:
+        a.depth = 2 if small else 6
+    if min(a.batch, a.pile, a.steps, a.depth) < 1:
+        p.error("Use positive batch, pile, step and depth counts")
+    if not math.isfinite(a.rate) or a.rate <= 0:
+        p.error("Use a positive finite peak rate")
+    multiple = 8 if small else 16   # four or eight heads, each with pairs of rotary coordinates
+    if a.dim < 1 or a.dim % multiple:
+        p.error(f"Use a positive --dim divisible by {multiple}")
+    if small:
+        if a.half or a.folder is not None or a.temperature is not None or a.text:
+            p.error("Rehearsal uses full precision, temporary files and fixed sampling. "
+                    "Omit --half, --folder, --temperature and prompt text.")
         if a.steps < 4:
             p.error("Use at least four rehearsal steps for the restart check")
-        return rehearse(a.steps)
+        return rehearse(a.steps, batch=a.batch, pile=a.pile, rate=a.rate, dim=a.dim, depth=a.depth)
+    if a.folder is None:
+        a.folder = Path("stories")
+    if a.temperature is None:
+        a.temperature = 0.8
     tok = Tokenizer.load(a.folder / "tokenizer.json")
     point = a.folder / "base.pt"
     if a.command in ("sample", "loss"):

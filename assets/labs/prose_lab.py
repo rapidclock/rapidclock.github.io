@@ -4,6 +4,7 @@ import hashlib
 import math
 import random
 import re
+import warnings
 from copy import deepcopy
 from pathlib import Path
 
@@ -32,17 +33,45 @@ def chapters(source):
     return docs
 
 
-def windows(docs, rng, number):
-    # Choose uniformly among all legal starts, including the final start of each chapter.
+def shuffled_starts(total, rng):
+    # Draw from an imaginary bag of offsets. Move the last item into the empty
+    # slot after each draw. Only store slots that changed, so we can stop early.
+    moved = {}
+    for last in range(total - 1, -1, -1):
+        slot = rng.randrange(last + 1)
+        yield moved.get(slot, slot)
+        moved[slot] = moved.get(last, last)
+        moved.pop(last, None)
+
+
+def windows(docs, rng, number, *, distinct=False):
+    # Offsets span all legal starts, including the final start of each chapter.
     starts = [len(d) - CONTEXT for d in docs]
+    total = sum(starts)
+    if distinct:
+        # Visit starts in a random order without replacement, even on tiny books.
+        offsets = shuffled_starts(total, rng)
+    else:
+        offsets = (rng.randrange(total) for _ in range(number))
     rows = []
-    for _ in range(number):
-        offset = rng.randrange(sum(starts))
+    seen = set()
+    for offset in offsets:
         for doc, n in zip(docs, starts):
             if offset < n:
-                rows.append(list(doc[offset:offset + CONTEXT + 1]))
+                row = doc[offset:offset + CONTEXT + 1]
                 break
             offset -= n
+        if distinct:
+            # Repeated passages can have different offsets.
+            if row in seen:
+                continue
+            seen.add(row)
+        rows.append(list(row))
+        if len(rows) == number:
+            break
+    if len(rows) < number:
+        warnings.warn(f"Only {len(rows)} of {number} distinct probe windows available. "
+                      "Do not apply the full-window threshold.", stacklevel=2)
     return torch.tensor(rows)
 
 
@@ -172,7 +201,8 @@ def probe(model, examples, device, gap, answer=64, span=CONTEXT, decoy=False, co
 
 def run(docs, device, seed, policies, schedules, final=False, trace=False):
     train, held = docs[:9], docs[11:] if final else docs[9:11]
-    examples = windows(held, random.Random(50), 32)
+    examples = windows(held, random.Random(50), 32, distinct=True)
+    print(f"Distinct probe windows: {len(examples)}. Each copy score counts successful groups out of this total.")
 
     def report(model, step, lr, norm):
         correct, cost = probe(model, examples, device, 8, confusion=True)

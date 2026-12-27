@@ -607,7 +607,7 @@ This experiment works at the byte level. Overwriting can break a UTF-8 character
 python prose_lab.py pg11.txt --schedule flat --seed 0
 ```
 
-All five branches inherit the same 160 plain updates. Each gets another 160 updates on the same underlying windows. The printed BPB always comes from **unedited** prose. Evaluate copying separately by taking each of 32 validation windows and making four versions, one per digit. Count a window only if all four predictions are right. A model that always guesses 2 gets one answer right in every group and scores zero groups.
+All five branches inherit the same 160 plain updates. Each gets another 160 updates on the same underlying windows. The printed BPB always comes from **unedited** prose. Evaluate copying separately by taking each of 32 distinct validation windows in this edition and making four versions, one per digit. Count a window only if all four predictions are right. A model that always guesses 2 gets one answer right in every group and scores zero groups.
 
 | Policy | Gap in bytes from clue digit to answer | Answer index | Answer weight | What changed from the previous row? |
 | --- | --- | --- | --- | --- |
@@ -631,7 +631,7 @@ Half the **rows** have edits. Only 16 of 512 targets are overwritten and just fo
 | Varied | 3.443 | 29 | 30 | 7 |
 | Moving | 3.427 | 32 | 32 | 8 |
 
-**Make a release decision.** Suppose you require at least 28 of 32 groups at both distances and with a distracting number, and at most 0.08 extra bits per byte over plain text at the same seed. Moving costs 0.065 extra and clears both clean tests. It fails the [distraction test](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue). None qualifies. A perfect generator supplied valid labels while leaving a shortcut available.
+**Make a release decision.** Suppose you require at least 28 of 32 groups at both distances and with a distracting number, and at most 0.08 extra bits per byte over plain text at the same seed. If the program reports fewer than 32 distinct windows, gather more text before applying this rule. Moving costs 0.065 extra and clears both clean tests. It fails the [distraction test](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue). None qualifies. A perfect generator supplied valid labels while leaving a shortcut available.
 
 **Design the next generation.** Add a second unmarked digit to half the edited training rows. Balance all 16 pairs of correct and distracting digits across a block of updates, including equal pairs. Vary which digit comes first and avoid both marker spans. Compare with a control that overwrites the same extra position with a letter. Check coverage after filtering and report each order separately. Reserve new positions and real, permitted notes for evaluation. A learner who can retrieve a single digit has yet to demonstrate copying a multi-digit identifier with leading zeros or declining to guess when the reference is absent.
 
