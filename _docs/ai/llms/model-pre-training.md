@@ -2,7 +2,7 @@
 title: "Model Pre-training"
 description: "Train on three weather reports and keep a fourth secret. Trace one prediction all the way into the weights, then find the step where more training starts to hurt."
 level: Intermediate
-time: 68 min
+time: 76 min
 requires:
   python: [numpy, torch]
 prereqs:
@@ -640,6 +640,65 @@ The second run changes one input byte and keeps both answers and dates fixed. Th
 **Try a stronger control.** For nonzero readings, make a pair of reports with the same date and magnitude, one positive and one negative. Recompute both reference tags. Measure the fraction of pairs where the model gets **both** right. Repeat with the day and month permuted among valid dates. These are constructed probes. Keep them separate from real observations. For genuine forecasting move the decision to column 13 and compare against a month-by-month baseline fitted on training years only. Never give that forecast the number it must predict.
 
 Next, use these same files to [allocate compute](/ai/llms/advanced-pre-training/#lab-5-how-much-model-can-you-afford), [compare optimiser updates](/ai/llms/training-dynamics/#workshop-change-one-set-of-weights) or [generate new reports](/ai/llms/synthetic-data/#workshop-let-two-models-write-the-tags).
+
+## Lab 6: Can a transformer beat a table?
+
+Imagine paying a typist for each letter they have to guess. You give them the opening of a chapter. Half a page later they need to look back. Do you charge them again for the words they reread? That decision can change which model wins.
+
+Train the decoder from Lab 3 on continuous prose. Keep a second predictor beside it that can remember only the previous byte. **Predict the winner before you run either one.**
+
+### Get one reproducible edition
+
+Save [Lewis Carroll's Alice's Adventures in Wonderland, Project Gutenberg ebook 11](https://www.gutenberg.org/ebooks/11) as [pg11.txt in UTF-8](https://www.gutenberg.org/cache/epub/11/pg11.txt) beside [prose_lab.py](/assets/labs/prose_lab.py) and [packed_pretrain.py](/assets/labs/packed_pretrain.py). The work is public domain in the US. Check the terms and local rights for your use. The program reads local files and sends nothing away.
+
+Use Python 3.10+ and [PyTorch 2.6+](https://pytorch.org/get-started/locally/). Run from that directory. The same command selects an available CUDA, MPS or XPU device, falling back to CPU. Add `--device cpu` for the reference setup.
+
+```bash
+python prose_lab.py pg11.txt --policy plain --schedule flat
+```
+
+The loader finds standalone chapter headings, drops the front matter and footer, and joins whitespace-separated chunks with a single space. It keeps punctuation, titles and case. The printed SHA-256 identifies the resulting chapters joined with line feeds. The reference digest began with `d880f979c17b6000`. Record the full digest, source, software versions and device. A different edition is a new experiment.
+
+| Chapters | Role | What you may change after seeing the score |
+| --- | --- | --- |
+| I–IX | Fit the weights and count tables | Any training choice |
+| X–XI | Compare recipes | Pick a recipe and investigate errors |
+| XII | Final test | Report the outcome and retire this test if you tune again |
+
+You can instead pass a folder of twelve distinct UTF-8 `.txt` files named `01.txt` through `12.txt`, each at least 65 bytes after normalisation. The later experiment reserves `@`, `#` and digits 0 through 3. Check related editions and copied passages before splitting. Holding out chapters measures transfer within a book. To claim transfer to new authors, separate authors **before** constructing examples.
+
+### Follow one byte through training and evaluation
+
+There are 114,094 training bytes in this edition. Draw a random legal start across all nine chapters, read 65 bytes and slide the targets one byte to the left. Input 0 predicts byte 1 and input 63 predicts byte 64. Each of eight rows stays inside one chapter. There are no artificial boundary tokens in these rows. A byte can be part of a multi-byte character. Keep windows as bytes until you need to display them.
+
+The first 160 updates form a shared starting point. Another 160 continue on plain text at the same learning rate. That makes `320 × 8 × 64 = 163,840` predictions. Sampling with replacement allows repeats. A byte near a chapter edge belongs to fewer windows than one in the middle. Spending more predictions than there are bytes does **not** guarantee seeing every byte.
+
+For validation, open `evaluation_rows`. The stride is the maximum number of **new** targets per row. Trace a 70-byte chapter with stride 32 and zero-based indices.
+
+| Bytes copied into the row | Targets counted | Why |
+| --- | --- | --- |
+| 0–32 | 1–32 | Supply the first byte free |
+| 0–64 | 33–64 | Keep the prefix for context |
+| 5–69 | 65–69 | Move the window just far enough to finish |
+
+You should get 69 charges. Counting every available prediction would give 160. The causal mask prevents looking ahead, including into right padding. The loss mask removes repeated targets and padding from the bill. These masks solve different problems. Dividing by three rows would also give the short tail too much influence. Sum losses and divide by all **22,797** scored validation bytes.
+
+### Explain a loss to a simpler model
+
+In `baselines`, a unigram table counts each next byte regardless of context. A bigram table keeps one such row for each possible previous byte. Suppose a row has 100 observations including 20 spaces. Adding 0.1 to every possible count gives a space probability of `20.1 / (100 + 25.6)`. An unseen continuation still has a finite cost. An entirely unseen row predicts uniformly.
+
+| Predictor | Validation bits per byte, lower wins |
+| --- | --- |
+| Unigram | 4.647 |
+| Bigram | 3.322 |
+| Decoder at update 160, CPU seed 0 | 3.473 |
+| Decoder at update 320, CPU seed 0 | 3.362 |
+
+The table counted every training pair directly. The decoder had to learn useful associations through noisy updates and can still spend probability on two unused special symbols. The extra context is an opportunity, with no guarantee it pays for itself. The final gap of about 0.040 bits per byte amounts to roughly 912 extra bits on these chapters under ideal coding, excluding storage for either predictor.
+
+**Change one thing.** In `prose`, pass `stride=64` to `evaluation_rows` and repeat. Check the scored byte count first. Some predictions now have a shorter history and different learned positions. The bigram score should stay fixed. To isolate the effect of accessible history, restore stride 32 and compare `span=1` against `span=64` in `prose` using the same weights. This cuts off attention to earlier inputs without renumbering positions. It measures the trained model's dependence on that history. A model trained from scratch with a short span could adapt.
+
+Keep the files for three follow-ups. [Plant a verifiable task](/ai/llms/synthetic-data/#workshop-plant-a-copying-task-in-prose), [watch the updates](/ai/llms/training-dynamics/#workshop-when-does-copying-emerge) and [test how far the skill transfers](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue).
 
 ## Where it shows up
 

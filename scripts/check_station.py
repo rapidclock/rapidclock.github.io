@@ -1,4 +1,4 @@
-"""Fast checks for the Chicago pre-training workshops, also run by export_pretraining.py."""
+"""Fast checks for the Chicago and prose workshops, also run by export_pretraining.py."""
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,6 +7,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "assets/labs"))
 import optimiser_pilot as pilot
+import prose_lab as prose
 import report_writer as writer
 import station
 from packed_pretrain import Decoder, pack
@@ -86,9 +87,58 @@ def check_writer(train, rows):
             raise AssertionError("Allowed a change in sampling temperature")
 
 
+def check_prose():
+    with TemporaryDirectory() as folder:
+        book = Path(folder) / "book.txt"
+        text = "".join(f"CHAPTER {n}.\n" + chr(65+i) * (65+i) + "\n"
+                       for i, n in enumerate("I II III IV V VI VII VIII IX X XI XII".split()))
+        book.write_text("Contents\n" + text + "*** END OF BOOK\n#0", encoding="utf8")
+        docs = prose.chapters(book)
+        assert docs[0] == b"A" * 65 and docs[-1] == b"L" * 76
+        book.write_text(text + "@", encoding="utf8")
+        try:
+            prose.chapters(book)
+        except ValueError as error:
+            assert "reserves" in str(error)
+        else:
+            raise AssertionError("Accepted a reserved marker in the background")
+
+    for length in (65, 70, 129, 154):
+        doc = bytes(range(length))
+        for stride in (1, 32, 64):
+            rows, masks = prose.evaluation_rows(doc, stride)
+            assert rows[:, 1:][masks].tolist() == list(doc[1:])
+    torch.manual_seed(0)
+    model = Decoder()
+    costs = prose.prose(model, [doc], "cpu")
+    # First prediction of the third window has 33 context bytes, positions 32..64.
+    prefix = torch.arange(32, 65)
+    logits = model(prefix, torch.arange(33), torch.ones(33, 33, dtype=torch.bool).tril())
+    torch.testing.assert_close(costs[64], -logits[-1].softmax(0)[65].double().log2())
+
+    plain, near, weighted = [next(prose.batches(docs[:9], p, 160, 1, "cpu"))
+                             for p in ("plain", "near", "weighted")]
+    assert torch.equal(near, weighted) and (plain != near).sum() == 16
+    weights = prose.target_weights(weighted, 32).view(8, 64)
+    assert weights.sum() == 636 and (weights[:4, 63] == 32).all()
+    assert near[:4, 64].tolist() == near[:4, 56].tolist() == list(b"0123")
+    for answer in (40, 64):
+        gap = answer - 8
+        rows = prose.mark(plain[:1].repeat(4, 1), gap, answer)
+        hidden = prose.forward(model, rows, gap - 1)[:, answer - 1]
+        visible = prose.forward(model, rows, gap)[:, answer - 1]
+        torch.testing.assert_close(hidden, hidden[0].expand_as(hidden))
+        assert not torch.allclose(visible, visible[0].expand_as(visible))
+    assert prose.probe(model, plain, "cpu", 56, span=55)[0] == 0
+    optimiser = torch.optim.AdamW(model.parameters())
+    prose.advance(model, optimiser, [weighted], True, 32)
+    assert optimiser.state[model.token.weight]["step"] == 1
+
+
 if __name__ == "__main__":
     torch.set_num_threads(1)
     train, valid = check_data()
     rows, held = check_batch(train, valid)
     check_optimisers(rows, held)
     check_writer(train, rows)
+    check_prose()

@@ -2,7 +2,7 @@
 title: "Optimisation and Training Dynamics"
 description: "Follow one AdamW update, tune a transformer at a fixed token budget and find out how a run with clipped gradients still went wrong."
 level: Advanced
-time: 59 min
+time: 67 min
 lab: llm
 requires:
   python: [torch]
@@ -491,6 +491,64 @@ At base rate 0.03, what rate reaches the hidden matrices at width 64? It is 0.00
 The last two columns measure the same first batch after 16 updates, averaged over seeds. The µP branch keeps the output scale much steadier. The standard model has lower mean loss at both larger widths. These observations can coexist. On the tested grid, 0.03 wins at all widths in **both** branches. Neither method proves superior rate transfer from a grid whose best rate is always the largest available.
 
 **Design the next check.** Extend the upper end cautiously with a divergence stop, freeze the width-16 choice and measure the loss at that transferred rate minus the best separately tuned loss at width 64. This difference is the cost of transferring the rate. Report it alongside the computation saved by avoiding the large search. Remove just the readout scaling in a separate trial. If logits grow while loss stays similar, investigate the layer scales before declaring the parameterisation broken.
+
+## Workshop: When does copying emerge?
+
+You reduce the learning rate during training and a skill fails to appear. Did training become unstable, did the new examples arrive too late, or did your metric hide most of the improvement? Use [Lab 6's decoder and files](/ai/llms/model-pre-training/#lab-6-can-a-transformer-beat-a-table) to separate some of these explanations.
+
+The [copying task](/ai/llms/synthetic-data/#workshop-plant-a-copying-task-in-prose) puts a digit after `@` and asks the model to repeat it after `#`. A quartet is four versions of one passage, one per digit. All four must be correct for a pass. We'll also record the average negative log probability of the correct answer across all 128 attempts. The two measures respond at different times.
+
+### Change the importance of four gradients
+
+Every update predicts 512 bytes. Four are the answers we care about. With equal weights they receive just 0.78% of the coefficients in the mean loss. In `target_weights`, inspect the **inputs** for `#`. Its logit predicts the following digit. Looking for digits among the targets would also reward predicting the random clue itself, before the model can know it.
+
+Multiply just the four answer losses by 32. If A is their mean loss and B the mean of the other 508, the new objective is
+
+```text
+(128 × A + 508 × B) / 636
+```
+
+The answers now get 20.1% of the weight. This is not a prediction about the gradient norm. Two large gradients can point in opposite directions. AdamW also remembers previous gradients and rescales coordinates separately. A global increase in learning rate couldn't selectively amplify the answers.
+
+**Catch an accumulation bug.** Split the batch after the four edited rows. The first half has weight `252 + 128 = 380`, the other half 256. Averaging their two normalised losses gives the edited half 50% instead of 59.7%. For half-batch means of 2 and 1, the wrong result is 1.5 and the intended result is `1016 / 636 ≈ 1.597`. Backpropagate each weighted **sum** divided by 636, clip once after accumulating and then take one step. Across workers that average gradients, multiply each local sum by the worker count before dividing by the global weight.
+
+### Fork the same run twice
+
+```bash
+python prose_lab.py pg11.txt --policy varied --schedule flat --trace
+python prose_lab.py pg11.txt --policy varied --schedule cool --trace
+```
+
+Both commands rebuild the same seed-0 starting point. Within a sweep, the code copies the model and optimiser **together** at update 160. This preserves AdamW's moments, step counters and references to the correct parameters. Copying just the weights into a fresh optimiser would change two things when you switch schedules. Window selection depends on absolute update number, so every branch sees the same raw passages.
+
+The varied policy cycles through three distances. Flat keeps the rate at 0.006. Cool starts reducing it immediately after the fork. At branch step `t` it is `0.006 × (1 − 0.9 × t / 160)`. Read the two traces side by side. These are validation measurements on the shortest distance from one CPU run.
+
+| Steps since fork | Flat nats | Flat quartets / 32 | Cool nats | Cool quartets / 32 |
+| --- | --- | --- | --- | --- |
+| 20 | 1.409 | 0 | 1.420 | 0 |
+| 60 | 0.441 | 0 | 0.662 | 0 |
+| 100 | 0.352 | 0 | 0.360 | 0 |
+| 140 | 0.349 | 0 | 0.357 | 0 |
+| 160 | 0.210 | 29 | 0.355 | 2 |
+
+At 20 the cost is close to an even bet among four digits, `ln(4) ≈ 1.386`. At 140 the flat model assigns the correct digit a geometric mean probability of about 71% and still passes **zero** groups. How? Imagine it identifies two digits almost perfectly but splits its probability equally between the remaining two every time. Its average cost would be `(0 + 0 + ln(2) + ln(2)) / 4 ≈ 0.347`. A deterministic tie break would always miss one. Now test that explanation. Each `near confusion` line immediately precedes the step it describes. Read across a row to see where the model sent the 32 examples of one true digit.
+
+| Correct digit at flat step 140 | Predicted 0 | Predicted 1 | Predicted 2 | Predicted 3 | Other byte |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 14 | 0 | 18 | 0 | 0 |
+| 1 | 0 | 32 | 0 | 0 | 0 |
+| 2 | 14 | 0 | 18 | 0 | 0 |
+| 3 | 0 | 0 | 0 | 32 | 0 |
+
+Add the diagonal. The model got 96 of 128 individual answers right. Both 0 and 2 have the same prediction counts. The table alone loses the pairing, but the quartet score tells us that every group contains a mistake. With 32 errors across 32 failed groups, each has exactly one. At step 160 only three errors remain, all 2s predicted as 0s. A jump in the strict score can come from resolving one stubborn distinction. The counts cannot establish that the underlying probabilities were exactly tied.
+
+### Challenge the diagnosis
+
+The reported `pre_clip` is the gradient norm for that training step before clipping at 1.0. All eight printed flat values were below the threshold. That leaves 152 unobserved steps. Count every exceedance before blaming clipping. The last two samples also cannot locate the precise update where predictions changed.
+
+Rerun without `--trace` or `--schedule` for seeds 1 and 2. The final flat versus cool counts for varied were 32 versus 0 and 0 versus 0. Now change just `--policy` to `weighted`, which always uses the shortest distance. Both schedules pass all 32 near groups for all three seeds. The apparent cost of cooling depends on the data. On seed 0 the difference in schedule effects is `(29 − 2) − (32 − 32) = 27` groups. Reporting just one winning schedule loses that interaction.
+
+**Next experiment.** Cool only during the last 40 updates. Also try a constant rate matching the original cooldown's average of 0.003283125. The first trial gives the model longer at peak, the second controls the sum of learning rates. Neither equalises actual AdamW parameter travel. Measure the norm of each parameter change, the unedited prose score and all [transfer tests](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue). Choose your comparison before inspecting the final chapter.
 
 ## Where it shows up
 

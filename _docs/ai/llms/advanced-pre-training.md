@@ -2,7 +2,7 @@
 title: "Advanced Pre-training Techniques"
 description: "Spend a fixed compute budget, change what a model reads halfway through and measure what it forgets. Then design a controlled test of a frontier training recipe."
 level: Advanced
-time: 83 min
+time: 91 min
 requires:
   python: [numpy, torch]
 as_of: 2026-12
@@ -689,6 +689,59 @@ The launcher gives each worker a **rank**, its number in the group. Rank zero sc
 Both objectives can produce plausible training curves. The first gives every short-report target three times the influence of a long-report target. The program all-reduces the counts, then runs both backwards passes at unchanged weights, clearing gradients in between. It checks **every** parameter against the single-worker reference. On CPU the largest absolute error fell from 0.33148 to zero. It takes one plain gradient-descent step with the repaired gradients and checks the new weights too.
 
 **Break it again.** Remove `dist.get_world_size()` from the second scale. The gradient points the right way at half the size. A cosine similarity check would pass. The magnitude check fails. Restore the factor, then consider what the count collective would have to include if each rank accumulated four local packs before an update. Revisit [the accumulation protocol](#reproduce-a-single-worker-update-across-replicas) before adding more workers.
+
+## Workshop: Can the model find the right clue?
+
+A model accepts a 64-byte context. Can it use a fact 56 bytes away? Can it still use that fact when another number appears in between? Measure these separately. You can do the first part without training anything.
+
+### Find the boundary by hand
+
+Read the grid from left to right. The `@` introduces a digit. The `#` asks for it again. Each row continues the same sequence. Muted cells fall outside the query's attention window. Press Run after choosing a new test. The diagram shows which inputs the single attention layer **can** use, independent of its learned weights.
+
+{% include viz.html type="context-probe" %}
+
+1. Start on Far. Position 63 holds the query predicting byte 64. The original digit sits at 8. With 55 visible inputs, the first is `63 − 55 + 1 = 9`. No path connects that digit to the prediction.
+2. Increase to 56. The digit just entered the window. Increase to 57 to admit its marker too. With only one digit in a passage, could a model pass without understanding the marker?
+3. Select Far with decoy. Now a 3 sits at 56. A rule that always copies the nearest digit gives the wrong answer even with all 64 inputs.
+4. Switch to Shifted and set the span to 8. The query moved to 39, so it can see positions 32–39. Although the training row contains the answer at 40, causal masking must hide it.
+
+The single layer matters. With two local layers of span 55, the representation at 9 after layer one can already carry information from 8. Position 63 in layer two can read that representation. For L layers of ordinary sliding attention with span S, the maximum backward distance is `L × (S − 1)`, capped by available history. That bound describes a possible path. Test actual recall. For deeper networks, remove the clue from the input entirely if you need to guarantee that its information is unavailable.
+
+### Make a shortcut fail
+
+Use [Lab 6's files](/ai/llms/model-pre-training/#lab-6-can-a-transformer-beat-a-table). The [moving policy](/ai/llms/synthetic-data/#workshop-plant-a-copying-task-in-prose) trains with several clue distances and answer positions. Compare three initialisations.
+
+```bash
+python prose_lab.py pg11.txt --policy moving --schedule flat --seed 0
+python prose_lab.py pg11.txt --policy moving --schedule flat --seed 1
+python prose_lab.py pg11.txt --policy moving --schedule flat --seed 2
+```
+
+For each of 32 sampled passages, change the clue through all four digits and update the reference answer. Predict using the entire 258-way vocabulary. Restricting the choice to four digits would hide malformed answers. The score counts passages where the top prediction follows **every** change. Keep the same passages throughout. The distractor stays fixed within each group, sometimes agreeing with the clue.
+
+| Test | What changes | CPU seed 0 | Seed 1 | Seed 2 |
+| --- | --- | --- | --- | --- |
+| 8 | Short gap, answer at 64 | 32 | 32 | 0 |
+| 32 | Medium gap | 32 | 32 | 0 |
+| 56 | Long gap | 32 | 32 | 0 |
+| shifted | Gap 8, answer at 40 | 32 | 32 | 0 |
+| unseen | Gap 20, answer at 64 | 0 | 28 | 0 |
+| decoy | Gap 56, extra unmarked digit at gap 8 | 8 | 0 | 0 |
+| blind | Gap 56 with span 55 | 0 | 0 | 0 |
+
+**Start with the last row.** All four visible prefixes at the query are identical within a group. A deterministic predictor must make the same choice for all four. Even one successful group means you should investigate a leak or a scoring bug. Check the query index, the causal mask and whether the four backgrounds really match.
+
+Next compare 56 with 20. The first model succeeded at the longer, familiar gap and failed at the shorter, unfamiliar one. Distance alone cannot explain that pattern. The decoder adds a learned vector for each absolute position. Keeping the answer at 64 while changing the gap moves the clue to a different slot. Compare answer 40 with answer 64 at gap 8 to hold distance fixed. That shift is familiar to moving and new to the varied policy. With seed 0, varied passed 29 near groups and only one shifted group.
+
+Finally inspect the decoy. The model may have learned to seek a prominent digit, or it may prefer a particular position. A single decoy location cannot separate those stories. Move the unmarked digit to several positions on either side of a middle clue, holding the two values fixed. Swap which one carries the marker. A reliable model should follow the marked value in **both** orders. Repeat with an irrelevant letter in place of the distractor to measure the effect of disturbing the prose.
+
+### Decide what you can claim
+
+These seeds share the same sampled passages and training order. They test sensitivity to initial weights. Overlapping windows from two chapters are weak evidence about different books. Report the three scores separately. For a larger study, sample multiple books, compute paired policy differences per book and resample whole books to estimate uncertainty. Resampling the four variations as independent examples would create false precision.
+
+Write down the policy, schedule, seed rule, minimum recall under distraction and allowable increase in ordinary bits per byte. If nothing qualifies, keep the last chapter sealed. When a recipe qualifies, append `--test` to **one** locked command with explicit policy and schedule. It rebuilds the model and evaluates chapter XII. The program can enforce the command format. You have to keep the experiment log that prevents repeated tuning on that chapter.
+
+At long context lengths, repeat the distance and position sweep with multiple plausible facts, different document boundaries and naturally phrased questions. Track short-text quality and the [cost of the schedule](/ai/llms/training-dynamics/#workshop-when-does-copying-emerge) alongside recall. Passing a planted single-digit test supports a narrow retrieval claim. Real tasks can also require combining, comparing or rejecting the retrieved facts.
 
 ## Workshop: Would you start the full run?
 

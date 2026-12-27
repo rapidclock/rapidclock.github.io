@@ -15,3 +15,5 @@ For a longer experiment, keep the same Chicago weather archive throughout the fo
 2. [Choose a model size under a fixed budget](/ai/llms/advanced-pre-training/#lab-5-how-much-model-can-you-afford). Check the gradient calculation on two processes.
 3. [Compare four optimisers and transfer a rate to a wider model](/ai/llms/training-dynamics/#workshop-change-one-set-of-weights).
 4. [Train two writers and audit their reports](/ai/llms/synthetic-data/#workshop-let-two-models-write-the-tags). Decide whether generated text was worth its cost.
+
+Then try **continuous prose** on the same laptop. [Race the transformer against a table](/ai/llms/model-pre-training/#lab-6-can-a-transformer-beat-a-table), [plant a copying task in the text](/ai/llms/synthetic-data/#workshop-plant-a-copying-task-in-prose), [trace when the skill appears](/ai/llms/training-dynamics/#workshop-when-does-copying-emerge) and [try to fool the model with a second clue](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue). Keep a separate score for how well it still predicts the original prose.

@@ -2,7 +2,7 @@
 title: "Synthetic Data Engineering"
 description: "Build and verify a corpus, train five small transformers per seed and find a missing skill that survives a perfect accuracy check."
 level: Advanced
-time: 62 min
+time: 70 min
 lab: llm
 requires:
   python: [torch, numpy]
@@ -558,6 +558,56 @@ Before drawing a general conclusion, add a control that resets the extra pool to
 Keep the measurements and replace the four-byte tag with a short natural-language report. Give each writer the same approved record and ask for a sentence. Retain the numeric rule as a fact checker. Have an independent reviewer audit a stratified sample for contradictions, invented observations, changed units and awkward phrasing. Accept multiple wordings of a fact while limiting how many descendants of one day enter training.
 
 The fixed 22-byte loader will no longer work. Use [Lab 3's variable-length packs](/ai/llms/model-pre-training/#lab-3-can-you-trust-a-packed-batch), allocate by scored targets and compare with a template-only writer and permitted human reports. Reserve new stations and human-authored text for a blind evaluation. A useful submission includes the source manifest, a raw failed attempt with its verdict, the number of independent families retained, matched training bills and a decision about whether the generated language earns its cost.
+
+## Workshop: Plant a copying task in prose
+
+A support agent reads a long note, then needs to reproduce a reference number exactly. You have lots of ordinary prose and very few examples of this operation. Could you teach it by inserting made-up references? Start with the smallest version where you can check the answer perfectly.
+
+Use [Lab 6's files and chapter split](/ai/llms/model-pre-training/#lab-6-can-a-transformer-beat-a-table). Keep the unedited validation chapters. Their score will tell you what ordinary next-byte prediction costs after the intervention.
+
+### Write the contract before generating rows
+
+Take a 65-byte window. Put `@2` in positions 55 and 56, then `#2` at 63 and 64. Count from zero. The tail could read `@2garden#2`. Check the distance by counting. Six letters and the query marker sit between the two digits, so the gap is eight. At the query `#`, the correct next byte is whatever followed `@`.
+
+The generator overwrites bytes so every branch has the same length. Four rows of each eight-row batch get this treatment. Use each of 0, 1, 2 and 3 once. The other four rows stay intact. All next-byte targets still participate, including the abrupt transitions into and out of the edits.
+
+Check the generator independently of the code that wrote it. A reviewer who knows only the row can locate the unique `@` and `#`, read the byte following each, compare them and subtract the marker indices to recover the gap. Reject missing, reversed or repeated markers and out-of-range digits. Now change just the final 2 to 3. A check for valid digits will pass a wrong answer. A check for equality will catch it.
+
+This experiment works at the byte level. Overwriting can break a UTF-8 character or cut a word in half. For a readable corpus, edit a parsed field or a whole text span, encode it again, recompute the target offsets and check that truncation kept both reference and query. Save the parent document, window offset, transformation version, chosen value and verifier verdict. Split parents first so that siblings never cross the train and validation boundary.
+
+### Run a sequence of controlled comparisons
+
+```bash
+python prose_lab.py pg11.txt --schedule flat --seed 0
+```
+
+All five branches inherit the same 160 plain updates. Each gets another 160 updates on the same underlying windows. The printed BPB always comes from **unedited** prose. Evaluate copying separately by taking each of 32 validation windows and making four versions, one per digit. Count a window only if all four predictions are right. A model that always guesses 2 gets one answer right in every group and scores zero groups.
+
+| Policy | Gap in bytes from clue digit to answer | Answer index | Answer weight | What changed from the previous row? |
+| --- | --- | --- | --- | --- |
+| `plain` | None | None | 1 | Original text |
+| `near` | 8 | 64 | 1 | Added edits |
+| `weighted` | 8 | 64 | 32 | Same bytes, changed objective |
+| `varied` | 8, 32, 56 | 64 | 32 | Moved clue |
+| `moving` | 8, 32, 56 | 40, 56, 64 when feasible | 32 | Moved query too |
+
+At gap 56 the last policy always uses index 64. The program cycles combinations by update. This creates a relationship between batch order and task difficulty. To check it, shuffle the same list of combinations with a second recorded seed. Preserve the text draw and the number of examples of every kind.
+
+### Is half the corpus synthetic?
+
+Half the **rows** have edits. Only 16 of 512 targets are overwritten and just four are copied answers. The independent source count has not increased at all. Even the 16-byte count misses an effect. A replacement changes the prefix for later predictions. Compute the [effective share of the loss](/ai/llms/training-dynamics/#workshop-when-does-copying-emerge) before comparing this mixture with another team's “50% synthetic” run.
+
+| CPU seed 0 | Natural BPB | Gap 8 groups | Gap 56 groups | Gap 56 with distraction |
+| --- | --- | --- | --- | --- |
+| Plain | 3.362 | 0 | 0 | 0 |
+| Near | 3.416 | 0 | 0 | 0 |
+| Weighted | 3.452 | 32 | 0 | 0 |
+| Varied | 3.443 | 29 | 30 | 7 |
+| Moving | 3.427 | 32 | 32 | 8 |
+
+**Make a release decision.** Suppose you require at least 28 of 32 groups at both distances and with a distracting number, and at most 0.08 extra bits per byte over plain text at the same seed. Moving costs 0.065 extra and clears both clean tests. It fails the [distraction test](/ai/llms/advanced-pre-training/#workshop-can-the-model-find-the-right-clue). None qualifies. A perfect generator supplied valid labels while leaving a shortcut available.
+
+**Design the next generation.** Add a second unmarked digit to half the edited training rows. Balance all 16 pairs of correct and distracting digits across a block of updates, including equal pairs. Vary which digit comes first and avoid both marker spans. Compare with a control that overwrites the same extra position with a letter. Check coverage after filtering and report each order separately. Reserve new positions and real, permitted notes for evaluation. A learner who can retrieve a single digit has yet to demonstrate copying a multi-digit identifier with leading zeros or declining to guess when the reference is absent.
 
 ## Where it shows up
 
