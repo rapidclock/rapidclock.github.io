@@ -25,7 +25,7 @@ On the last page, the resolver kept notes. It is not the only one. Between your 
 | Who remembers | How to make it forget |
 | --- | --- |
 | The **browser**, usually for up to a minute | Restart it, or in Chrome and Edge: `chrome://net-internals/#dns`, "Clear host cache" |
-| The **system**: systemd-resolved on Linux, mDNSResponder on macOS, a service on Windows | `sudo resolvectl flush-caches`; `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`; `ipconfig /flushdns` |
+| The **system**: systemd-resolved on Linux, mDNSResponder on macOS, a service on Windows | `sudo resolvectl flush-caches`; [macOS cache refresh and verification](/networking/tools/dscacheutil/); `ipconfig /flushdns` |
 | The **router** at home or in the office, which often passes questions on and keeps notes | Restart it. dnsmasq forgets on `kill -HUP` |
 | The **resolver** of the company or provider | Only its administrator can: `sudo rndc flushname web.harbor.example` (BIND), `sudo unbound-control flush web.harbor.example` (Unbound). Google and Cloudflare have a public web page for it |
 | The **authoritative servers** themselves, when the second one has not yet copied the change from the first | Raise the serial number of the zone, and reload |

@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "Mail authentication aligned for the real supplier\ndomain"
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "Reply destination differs from supplier\ndirectory"
+  ],
+  "service": [
+    "Service activity",
+    "Email requests beneficiary B7 for purchase\n23"
+  ],
+  "change": [
+    "Change history",
+    "No approved beneficiary change. Directory callback to\nsupplier rejects B7."
+  ],
+  "effect": [
+    "Observed impact",
+    "Payment held, no transfer recorded"
+  ]
+}

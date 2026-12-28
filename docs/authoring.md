@@ -501,13 +501,29 @@ options:
     arg: "seconds"
     does: "..."                             # or linux: / macos: when they differ
     only: macos                             # if the other system doesn't have it
+    commands: [ping]                        # optional scope for a page with several programs
     eg: "ping -t 10 192.0.2.80"
 see: [/networking/tools/traceroute/]
 ```
 
 `assets/js/explain-core.js` takes a command apart with these options. So every
 option used in any example must be in the list: `scripts/check_tools.py` fails
-otherwise. Commands that are used once and have no page of their own go into
+otherwise. On pages that share several programs, `commands` on an option
+or word limits it to those exact names from `name` and `aliases`. Leave it
+out for a shared meaning. For example, `-B` takes a time in `editcap` and a
+buffer size in `tshark`. Keep each spelling and its argument together.
+An option with an argument can also supply a `values` map. For example,
+`tshark -e dns.id` uses the entry for `dns.id` to explain that column.
+Other arguments still get the option's general explanation.
+For cross-platform examples that use another tool with its own page, set
+`companions: [netstat]` on the referring tool. The local explainer and
+`check_tools.py` then use the companion's own options. Reserve `aliases`
+for names without a separate reference. Use `alias_notes` to describe each
+program separately. An option such as `dscacheutil -a name localhost`
+takes a required pair, expressed as `arg: "key value"` with `arity: 2`.
+For a Mac-specific utility, `macos_only: true` gives each task a single
+`macos` command and keeps it visible for study on both system settings.
+Commands that are used once and have no page of their own go into
 `_data/netcmds.yml`.
 
 To explain an output piece by piece, mark the pieces with `[[double brackets]]`
@@ -1137,3 +1153,31 @@ built site.
 8. Point related pages at the new one: add it to their `next:` lists or link
    to it from the text.
 9. Run the checks above, look at the page in both themes, and open a PR.
+
+## Cybersecurity exercises
+
+Use the playbook format for a decision a defender has to make. Start with
+a report, show how to reach a decision from evidence, and include a repair
+and a test that required work still succeeds. Give readers a fresh case
+under Practise with a folded worked solution. End with a drill that
+explains the consequence of each choice.
+
+Harbor uses synthetic records. The [lab](../assets/labs/harbor.py) is one
+downloadable Python file. It creates its tables in memory on each run.
+A session label such as a2 is a correlation ID and must never contain a
+credential. Distinguish event time from arrival time, missing values from
+zero and a possible disclosure from an observed transfer.
+
+- Put each complete lab command on a line beginning with
+  `python3 harbor.py`. Add the expected answer under the lesson's filename
+  in [check_harbor.py](../scripts/check_harbor.py). For Python examples
+  that import harbor use `lab: harbor` and a main guard.
+- The case desk uses [_data/securitycases.yml](../_data/securitycases.yml)
+  and [one file per case](../assets/data/security-cases/). Use the same
+  evidence choices for every case. Include at least one observation
+  distinguishing the answer from its closest alternative.
+- Run `python3 scripts/export_harbor.py` after editing lab events, effects
+  or export jobs. The browser exercises read the generated module. Check
+  the corresponding lesson tables and worked solutions. Run
+  `node scripts/check_security_visuals.mjs`, `python3 scripts/check_harbor.py`
+  and the example checker after changing the fixtures.

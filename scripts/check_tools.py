@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -25,45 +26,66 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "_data" / "nettools"
 NEEDED = ("name", "short", "question", "layer", "root", "get", "versions", "example", "tasks", "options", "see")
 TASK_KEYS = {"group", "want", "linux", "macos", "linux_note", "macos_note", "note"}
-OPTION_KEYS = {"group", "flag", "long", "arg", "optional", "only", "does", "linux", "macos", "eg"}
-
-RUNNER = """
-import { explain } from "%s";
-let text = "";
-for await (const chunk of process.stdin) text += chunk;
-const out = [];
-for (const { tool, cmds } of JSON.parse(text))
-  for (const [cmd, os] of cmds)
-    out.push([tool.name, cmd, os, explain(cmd, tool, os).filter((p) => p.kind === "unknown").map((p) => p.text)]);
-console.log(JSON.stringify(out));
-"""
+OPTION_KEYS = {"group", "commands", "values", "arity", "flag", "long", "arg", "optional", "only", "does", "linux", "macos", "eg"}
 
 
 def commands(tool: dict) -> list[tuple[str, str]]:
     """Every command of this tool, with the system it is meant for."""
-    out = [(tool["example"], "linux")]
+    out = [(tool["example"], "macos" if tool.get("macos_only") else "linux")]
     for task in tool["tasks"]:
         linux, macos = task.get("linux"), task.get("macos", task.get("linux"))
-        out += [(cmd, os) for cmd, os in ((linux, "linux"), (macos, "macos")) if cmd != "none"]
+        out += [(cmd, os) for cmd, os in ((linux, "linux"), (macos, "macos")) if cmd and cmd != "none"]
     for option in tool["options"]:
         if option.get("eg"):
             out.append((option["eg"], option.get("only") or "linux"))
     return out
 
 
+def lesson_commands(path: pathlib.Path, tool: dict) -> list[tuple[str, str]]:
+    """Also exercise runnable Bash examples in the expanded Learn views."""
+    if path.stem not in {"ss", "netstat", "dscacheutil", "curl", "tcpdump", "wireshark", "dig"}:
+        return []
+    page = ROOT / "_docs" / "networking" / "tools" / path.with_suffix(".md").name
+    names = {tool["name"], *tool.get("aliases", [])}
+    out = []
+    source = page.read_text()
+    for match in re.finditer(r"```bash\n(.*?)\n```", source, re.S):
+        block = match.group(1)
+        # The OS tab may contain explanatory paragraphs before the command.
+        prefix = source[:match.start()]
+        os = "macos" if tool.get("macos_only") or prefix.rfind('data-lang="macos"') > prefix.rfind("</div>") else "linux"
+        for line in block.replace("\\\n", " ").splitlines():
+            if line.removeprefix("sudo ").partition(" ")[0] in names:
+                out.append((line, os))
+    return out
+
+
 def shape(path: pathlib.Path, tool: dict) -> list[str]:
     errors = [f"{path.name}: '{key}' is missing" for key in NEEDED if key not in tool]
+    system = "macos" if tool.get("macos_only") else "linux"
+    if set(tool.get("alias_notes", {})) - set(tool.get("aliases", [])):
+        errors.append(f"{path.name}: alias_notes must describe known aliases")
     for task in tool.get("tasks", []):
-        if not {"want", "linux"} <= task.keys() or task.keys() - TASK_KEYS:
-            errors.append(f"{path.name}: task {task.get('want')!r} needs want and linux, and may only have {sorted(TASK_KEYS)}")
+        if not {"want", system} <= task.keys() or task.keys() - TASK_KEYS:
+            errors.append(f"{path.name}: task {task.get('want')!r} needs want and {system}, and may only have {sorted(TASK_KEYS)}")
         for os in ("linux", "macos"):
             if task.get(os) == "none" and os == "linux" and "linux_note" not in task:
                 errors.append(f"{path.name}: task {task['want']!r} says none for Linux without a linux_note")
     for option in tool.get("options", []):
         if "flag" not in option or not {"does", "linux", "macos"} & option.keys() or option.keys() - OPTION_KEYS:
             errors.append(f"{path.name}: option {option.get('flag')!r} needs flag and does, and may only have {sorted(OPTION_KEYS)}")
+        if "arity" in option and (not option.get("arg") or option["arity"] != 2 or option.get("optional")):
+            errors.append(f"{path.name}: arity 2 needs a required pair of arguments")
+        if "values" in option and (not option.get("arg") or not isinstance(option["values"], dict)
+                                   or not all(isinstance(v, str) for v in option["values"].values())):
+            errors.append(f"{path.name}: values needs an option argument and a map of explanations")
         if option.get("only") not in (None, "linux", "macos"):
             errors.append(f"{path.name}: option {option['flag']!r}: only is linux or macos")
+    for entry in tool.get("options", []) + tool.get("words", []):
+        if "commands" in entry:
+            names = entry["commands"]
+            if not isinstance(names, list) or not names or set(names) - {tool["name"], *tool.get("aliases", [])}:
+                errors.append(f"{path.name}: invalid command scope {names!r}")
     return errors
 
 
@@ -94,9 +116,16 @@ def main() -> int:
         problems = shape(path, tool)
         errors += problems
         if not problems:
-            jobs.append({"tool": tool, "cmds": commands(tool)})
-    script = RUNNER % (ROOT / "assets" / "js" / "explain-core.js").as_uri()
-    done = subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps(jobs), capture_output=True, text=True, check=False)
+            companions = []
+            for name in tool.get("companions", []):
+                partner = DATA / f"{name}.yml"
+                if not partner.is_file():
+                    errors.append(f"{path.name}: unknown companion {name}")
+                else:
+                    companions.append(yaml.safe_load(partner.read_text()))
+            jobs.append({"tool": tool, "companions": companions, "cmds": commands(tool) + lesson_commands(path, tool)})
+    script = ROOT / "scripts" / "check_explainer.mjs"
+    done = subprocess.run(["node", str(script)], input=json.dumps(jobs), capture_output=True, text=True, check=False)
     if done.returncode:
         print(done.stderr)
         return 1

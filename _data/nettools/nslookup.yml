@@ -1,6 +1,7 @@
 # Reference data for the nslookup page. Format: docs/authoring.md ("Tool pages").
 name: nslookup
-aliases: ["host", "getent", "resolvectl", "dscacheutil", "scutil", "killall"]
+aliases: ["host", "getent", "resolvectl"]
+companions: [dscacheutil]
 short: "Look up a name, quickly."
 question: "What address does a program on this machine get for this name?"
 layer: "DNS, and the machine's own name lookup in front of it"
@@ -28,40 +29,20 @@ words:
     does: "Forget everything that has been remembered."
   - match: "statistics"
     does: "How many answers came from memory?"
-  - match: "-q"
-    only: macos
-    arg: "what"
-    does: "What to look for. `host` means machines."
-  - match: "-a"
-    only: macos
-    arg: "key"
-    does: "By which key: `name`, or `ip_address`."
-  - match: "-flushcache"
-    only: macos
-    does: "Forget everything that has been remembered."
-  - match: "--dns"
-    only: macos
-    does: "Which DNS servers are used for which domains?"
-  - match: "-HUP"
-    only: macos
-    does: "Tell the program to start afresh, without ending it."
-  - match: "mDNSResponder"
-    only: macos
-    does: "The program that answers all name lookups on a Mac."
 tasks:
   - group: "What do programs get?"
-    want: "Look up a name exactly as programs do"
+    want: "Check a system host lookup"
     linux: "getent ahosts web.harbor.example"
     macos: "dscacheutil -q host -a name web.harbor.example"
-    note: "**This is the honest question.** It includes `/etc/hosts`, the memory and special servers for a VPN. `dig` does not."
+    note: "Compare the system answer with DNS. Applications can also keep their own cache."
   - want: "Which DNS servers does this machine use?"
     linux: "resolvectl status"
     macos: "scutil --dns"
     note: "Without systemd-resolved: `cat /etc/resolv.conf`."
-  - want: "Forget what has been remembered"
+  - want: "Clear local lookup caches after diagnosis"
     linux: "sudo resolvectl flush-caches"
     macos: "sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder"
-    note: "The browser has a memory of its own. Restart it too."
+    note: "Check the old result first. Review the [macOS refresh steps](/networking/tools/dscacheutil/). Applications can keep separate caches."
   - group: "What does DNS say?"
     want: "Address for a name"
     linux: "host web.harbor.example"
@@ -99,7 +80,7 @@ options:
     arg: "type"
     does: "The type of record."
   - flag: "-a"
-    only: linux
+    commands: [host]
     does: "Everything, in long form."
   - flag: "-v"
     does: "In long form, similar to `dig`."

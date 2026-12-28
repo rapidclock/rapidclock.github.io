@@ -4,7 +4,7 @@ description: The browser says "server not found". Dig shows the whole answer of 
 kind: tool
 tool: dig
 level: Beginner
-time: 30 min
+time: 50 min
 prereqs:
   - /networking/services/dns/
 next:
@@ -51,7 +51,7 @@ web.harbor.example.     [[300]] IN      [[A]]   [[192.0.2.80]]
 {% endcapture %}
 {% capture notes %}
 
-1. **The verdict. Read this first.** `NOERROR`: the name exists. `NXDOMAIN`: it does not. `SERVFAIL`: the server tried and failed. `REFUSED`: it does not want to answer you.
+1. **The verdict. Read this first.** `NOERROR` means the server reported no error. Check the answer type and authority section too. `NXDOMAIN`: it does not. `SERVFAIL`: the server tried and failed. `REFUSED`: it does not want to answer you.
 2. Little notes. `qr`: this is an answer. `rd`: I asked you to do the work for me. `ra`: you are willing to. The important one is missing here: `aa` would mean that this server is the home of the name, and not just repeating what it has heard.
 3. How many lines the answer has. **`NOERROR` with `ANSWER: 0` means: the name exists, but it has no record of this kind.**
 4. The largest answer that this server likes to send over UDP. If an answer is larger, it is asked for again over TCP.
@@ -124,7 +124,7 @@ laptop$ dig nosuch.harbor.example
 harbor.example.		60	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-Somebody who knows has said: there is no such name. Look for a typing mistake, or for a record that was never made. The `SOA` line at the end says who is responsible, and the last number in it, 60, says how long this "no" will be remembered. If you create the record now, people who have just asked will not see it for another minute.
+Somebody who knows has said: there is no such name. Look for a typing mistake, or for a record that was never made. The `SOA` line at the end says who is responsible, and this fresh negative answer can be cached for 60 seconds (see Level 8). If you create the record now, people who have just asked will not see it for another minute.
 
 **The name exists, but not in this way.** The verdict is `NOERROR`, and the answer is empty:
 
@@ -187,7 +187,7 @@ laptop$ dig +cd two.harbor.example | grep status
 ;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 2367
 ```
 
-`+cd` means "don't check the signature". If it worked now, the domain's signature (DNSSEC) would be wrong. It still fails, so somebody further up does not answer. Then walk the way yourself. Level 5 shows how, and here is its last part:
+`+cd` asks the resolver to disable checking for this query. Success would point towards a validation problem. Here the failure persists. Check whether the upstream servers answer. Then walk the way yourself. Level 5 shows how, and here is its last part:
 
 ```text
 laptop$ dig +trace +nodnssec three.harbor.example
@@ -216,10 +216,10 @@ This is what makes `dig` a tool for finding faults, and not just for looking thi
 ```text
 dig web.harbor.example                    what my machine believes
 dig @192.0.2.103 web.harbor.example       what the domain's own server says
-dig @9.9.9.9 web.harbor.example           what a public server says
+dig @192.0.2.53 web.harbor.example        what the lab resolver says
 ```
 
-Now compare. If the domain's own server gives the new address, and yours the old one, then the change has been made correctly and yours has a stored copy. Look at the number of seconds: that is how long you have to wait. If the domain's own server still gives the old one, nobody has made the change, or it was made in the wrong place.
+Now compare. If the domain's own server gives the new address, and yours the old one, a stored copy is one explanation. Check for other authoritative servers and different network views too. Look at the number of seconds: that is how long you have to wait. If the domain's own server still gives the old one, nobody has made the change, or it was made in the wrong place.
 
 **These three questions solve most "I see the old site" cases in a minute.** How do you find the domain's own server? `dig NS harbor.example`.
 
@@ -295,7 +295,7 @@ laptop$ getent ahosts web.harbor.example
 192.0.2.80      RAW
 ```
 
-The order is important: this is the order in which programs try the addresses. `resolvectl query NAME` shows it too, where systemd-resolved is running.
+The order is a clue. Applications may race addresses or use their own resolver. `resolvectl query NAME` shows it too, where systemd-resolved is running.
 
 </div>
 <div class="tab-panel" data-lang="macos" markdown="1">
@@ -305,12 +305,85 @@ dscacheutil -q host -a name web.harbor.example
 scutil --dns
 ```
 
-The first asks in the way that programs ask. The second shows all the name servers that macOS knows. There can be several, for different domains, because a VPN often brings its own.
+The first queries the system. See [dscacheutil](/networking/tools/dscacheutil/) for a lookup exercise and guidance on stale answers. The second shows all the name servers that macOS knows. There can be several, for different domains, because a VPN often brings its own.
 
 </div>
 </div>
 
 If `dig` and this command disagree, look into `/etc/hosts` first. It is embarrassing how often there is a line from last year in it.
+
+### Level 7: Follow every link in a change
+
+A colleague has moved `www`. Which record should have changed? Run these on the [Harbor laptop](/networking/foundations/the-lab/) with the network healthy. The final dot makes the name absolute. `192.0.2.103` holds the zone, while `192.0.2.53` looks answers up for clients.
+
+```bash
+dig @192.0.2.103 www.harbor.example. A +norecurse
+dig @192.0.2.103 www.harbor.example. AAAA +norecurse
+dig @192.0.2.53 www.harbor.example. A +noall +comments +answer +stats
+dig @192.0.2.103 harbor.example. SOA +norecurse +multiline
+```
+
+1. Check the `SERVER` line. Then find `aa` in the first reply. It means the responding server claims authority for the question. `+norecurse` asks it to use what it already knows. Simply sending that switch cannot make a caching server authoritative.
+2. Draw an arrow from `www` through its CNAME, an alias, to `web`. Follow the A record to `192.0.2.80` and the AAAA to `2001:db8:80::80`. Changing the A leaves IPv6 clients on the previous destination. Changing `web` affects clients using that name directly too. Give each arrow its own expiry time.
+3. Compare the recursive answer. Match the owner, type and value of each record before comparing its remaining lifetime. `rd` asks for recursion and `ra` advertises that it is available. Neither flag tells you how recently the server contacted the authority.
+4. In the SOA, find the serial, the zone's revision number. For a zone with several authoritative servers, compare that number **and the actual records** on each approved server. Different revisions during a rollout can explain alternating answers. Equal revisions with different data call for checking which copy or network view was published.
+
+If only VPN users differ, record the resolver chosen for this suffix, the tunnel state and the application's result from Level 6. A company can deliberately serve different answers inside and outside. Keep private names inside the approved resolver set. Compare a known working name from the same zone too.
+
+### Level 8: Put a time on a missing name
+
+```bash
+dig @192.0.2.53 nosuch.harbor.example. A +noall +comments +authority
+dig @192.0.2.53 web.harbor.example. TXT +noall +comments +answer +authority
+dig @192.0.2.53 web.harbor.example. A +noall +comments +answer
+```
+
+Read the first two verdicts against the recordings in Level 2. Both lack the data you asked for. `NXDOMAIN` says the name is absent. `NOERROR` with no answer and the zone's SOA here is a negative answer for that type, often called **NODATA**. The third query proves the distinction. An empty Answer with NS records pointing to another zone instead can be a referral. `+short` hides exactly the clues you need.
+
+Repeat the first command five seconds later. Look at the TTL **before** `IN SOA` and the last number **inside** the SOA. The initial negative lifetime uses the smaller of the SOA record's TTL and its MINIMUM field. Harbor sets 300 and 60 respectively. A cached denial can show 42 seconds left while the final field still says 60. Resolver limits, refreshes and a switch of servers can change that countdown.
+
+<details class="solution" markdown="1">
+<summary>At 10:00:00 a resolver stores a fresh denial. At 10:00:20 the operator creates the record with a TTL of 5. When should you test again?</summary>
+
+Check the authority immediately for the new value. Allow about 40 more seconds for this resolver's old denial, then ask it again around 10:01:00. The five seconds apply to the next **positive** copy. Rechecking a different resolver cannot tell you when this one will refresh. If it still fails, save the new status, SOA and server address before trying to clear anything.
+
+</details>
+
+### Level 9: Separate size, transport and validation
+
+Ordinary DNS usually begins with a datagram. An extension called EDNS lets the client advertise how large a UDP reply it can accept. A server that cannot fit its reply can set `tc` for truncated. Dig normally tries again over TCP, which can hide the first result.
+
+```bash
+dig @192.0.2.53 www.harbor.example. A +bufsize=1232 +ignore +time=2 +tries=1
+dig @192.0.2.53 www.harbor.example. A +tcp +time=2 +tries=1
+dig @192.0.2.53 www.harbor.example. A +noedns +time=2 +tries=1
+```
+
+Harbor's small reply should fit. `1232` leaves room for a basic IPv6 header and UDP inside 1280 bytes. It cannot guarantee delivery. `+ignore` keeps a truncated UDP answer visible. Use this decision table when a larger **approved** query fails.
+
+| Observation | Next comparison |
+| --- | --- |
+| UDP has `tc`, TCP succeeds | Repeat normally and check that fallback completes |
+| UDP has `tc`, TCP times out | Check TCP port 53 policy, listener and return route between these endpoints |
+| UDP times out, TCP succeeds | Compare a small UDP question and both ends' packet records. A timeout alone gives no size or cause |
+| Only `+noedns` succeeds | Check resolver and middlebox support. Removing EDNS changes several things, including support for requesting DNSSEC data |
+
+DNSSEC lets a validator check signed data against a chain of trust. Compare `dig @192.0.2.53 web.harbor.example. A +dnssec` with the ordinary query. The lab zone is unsigned. Asking for signatures sets the DO bit in an EDNS request. It cannot add signatures to an unsigned zone or make dig validate the answer.
+
+For a signed service, `ad` is the resolver's claim that it authenticated the data. Rely on it only with a trusted validator and protected path to it. Absence can also mean unsigned data or a resolver that does no validation. When normal queries give `SERVFAIL` but `+cd` returns data, investigate the validator's clock, signature dates, parent DS record and child DNSKEY publication. Keep validation enabled for users. Compare the resolver's diagnostic log with the change time. See [DNS and TLS trust](/cybersecurity/networks/trust/) for what the browser still needs to verify.
+
+### Level 10: Audit the records that are easy to forget
+
+```bash
+dig @192.0.2.103 harbor.example. MX +norecurse
+dig @192.0.2.103 mail.harbor.example. A +norecurse
+dig @192.0.2.103 harbor.example. TXT +norecurse
+dig @192.0.2.103 harbor.example. CAA +norecurse
+```
+
+Find the mail destination with preference 10. Lower numbers are preferred. Follow its name to the address. Now read the TXT policy `v=spf1 mx -all`. A receiver checking this domain's envelope sender can accept addresses of its mail exchangers under this rule. Other sources fail SPF. Moving the mail host can therefore change **outbound** authorization too. SPF alone says little about the visible From header.
+
+Find the `issue` entry naming `ca.example`. CAA limits which authorities may issue certificates under the applicable policy. It does not revoke existing certificates. Before a change, record the approved senders and issuer. Afterwards compare the published values, test delivery with an approved mailbox and verify the certificate actually served. Escalate an unexplained change with the resolver, UTC time, serial and previous values intact.
 
 ## Reading the answer
 
@@ -319,7 +392,7 @@ If `dig` and this command disagree, look into `/etc/hosts` first. It is embarras
 | `NOERROR` and an answer | The name works | Is it the right address? Then look at the [connection](/networking/tools/curl/) |
 | `NOERROR`, `ANSWER: 0` | The name exists, without this kind of record | Ask for another type. Has somebody forgotten `AAAA`? |
 | `NXDOMAIN` | There is no such name | Typing mistake, missing record, domain expired |
-| `SERVFAIL` | The server could not find out | `+cd`: does it work now? Then it is DNSSEC. Otherwise ask the domain's own server |
+| `SERVFAIL` | The server could not find out | `+cd`: does it work now? Investigate validation if so. Also check the authority |
 | `REFUSED` | This server does not work for you | You are asking the wrong one |
 | `timed out` | No way to the server | [nc -zv SERVER 53](/networking/tools/netcat/), firewall, `SERVER` address |
 | `connection refused` | No name server on that machine | Is the service running? |
@@ -357,12 +430,12 @@ If `dig` and this command disagree, look into `/etc/hosts` first. It is embarras
 
 <details class="check">
 <summary>You get <code>NOERROR</code>, <code>ANSWER: 0</code> for <code>dig AAAA shop.example</code>. A customer who has only IPv6 cannot open the shop. What is missing?</summary>
-<p>An AAAA record. The name exists, so A works for everybody with IPv4. For this customer there is no address that they can use, unless their provider translates.</p>
+<p>An AAAA record. Check the authority section for a negative answer, then ask for A separately to see whether IPv4 works. For this customer there is no address that they can use, unless their provider translates.</p>
 </details>
 
 <details class="check">
 <summary>Your server says 192.0.2.80 with 12 seconds left. The domain's own server says 192.0.2.90. What will you see in half a minute, and why?</summary>
-<p>The new address, 192.0.2.90. In 12 seconds the stored copy runs out, and the next question goes to the domain's own server.</p>
+<p>Expect 192.0.2.90 once the copy expires if the resolver can refresh and the authorities agree. Check the actual answer and TTL.</p>
 </details>
 
 <details class="check">

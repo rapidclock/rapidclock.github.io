@@ -219,7 +219,7 @@
     url: /algorithms/field-test/
 - title: Computer Networking
   url: /networking/
-  summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 19 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
+  summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 21 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
   children:
   - title: Foundations
     url: /networking/foundations/
@@ -355,7 +355,9 @@
       url: /networking/tools/ethtool/
     - title: ss
       url: /networking/tools/ss/
-    - title: nc
+    - title: netstat
+      url: /networking/tools/netstat/
+    - title: netcat (nc)
       url: /networking/tools/netcat/
     - title: curl
       url: /networking/tools/curl/
@@ -363,6 +365,8 @@
       url: /networking/tools/dig/
     - title: nslookup and host
       url: /networking/tools/nslookup/
+    - title: dscacheutil
+      url: /networking/tools/dscacheutil/
     - title: whois
       url: /networking/tools/whois/
     - title: openssl
@@ -406,6 +410,121 @@
     url: /networking/glossary/
   - title: Reading List
     url: /networking/reading-list/
+- title: Cybersecurity
+  url: /cybersecurity/
+  summary: "Defend a working shop, from the first suspicious email to a tested recovery. Practise with synthetic evidence, local labs and interactive investigations."
+  children:
+  - title: First principles
+    url: /cybersecurity/foundations/
+    children:
+    - title: "The disputed refund"
+      url: /cybersecurity/foundations/first-shift/
+    - title: "Draw a threat model"
+      url: /cybersecurity/foundations/boundaries/
+    - title: "Your first investigation"
+      url: /cybersecurity/foundations/lab/
+    - title: "Read and change your first program"
+      url: /cybersecurity/foundations/first-program/
+    - title: "What do we actually own?"
+      url: /cybersecurity/foundations/inventory/
+  - title: People and access
+    url: /cybersecurity/identity/
+    children:
+    - title: "A convincing email"
+      url: /cybersecurity/identity/messages/
+    - title: "Passwords, passkeys and recovery"
+      url: /cybersecurity/identity/sign-in/
+    - title: "Who may do what?"
+      url: /cybersecurity/identity/permissions/
+    - title: "After the password reset"
+      url: /cybersecurity/identity/sessions/
+  - title: Network defence
+    url: /cybersecurity/networks/
+    children:
+    - title: "Which door did the traffic use?"
+      url: /cybersecurity/networks/paths/
+    - title: "Build a firewall policy"
+      url: /cybersecurity/networks/segmentation/
+    - title: "A stranger on the office network"
+      url: /cybersecurity/networks/local/
+    - title: "DNS, TLS and the wrong shop"
+      url: /cybersecurity/networks/trust/
+    - title: "When the shop stops answering"
+      url: /cybersecurity/networks/capacity/
+  - title: Devices and data
+    url: /cybersecurity/endpoints/
+    children:
+    - title: "A safer workstation"
+      url: /cybersecurity/endpoints/hardening/
+    - title: "Read a process tree"
+      url: /cybersecurity/endpoints/processes/
+    - title: "Which patch goes first?"
+      url: /cybersecurity/endpoints/patches/
+    - title: "Protect copies, keys and records"
+      url: /cybersecurity/endpoints/protection/
+  - title: Application security
+    url: /cybersecurity/software/
+    children:
+    - title: "What a browser sends"
+      url: /cybersecurity/software/browser/
+    - title: "Keep text separate from instructions"
+      url: /cybersecurity/software/inputs/
+    - title: "Protect each API object"
+      url: /cybersecurity/software/api/
+    - title: "Untrusted files and outbound requests"
+      url: /cybersecurity/software/files/
+    - title: "A refund under concurrency"
+      url: /cybersecurity/software/transactions/
+  - title: Cloud and delivery
+    url: /cybersecurity/platform/
+    children:
+    - title: "Who can make a bucket public?"
+      url: /cybersecurity/platform/cloud/
+    - title: "A secret in the build log"
+      url: /cybersecurity/platform/secrets/
+    - title: "Trust decisions for remote work"
+      url: /cybersecurity/platform/remote/
+    - title: "What a container shares"
+      url: /cybersecurity/platform/containers/
+    - title: "Can we trust this release?"
+      url: /cybersecurity/platform/releases/
+  - title: Detection engineering
+    url: /cybersecurity/detection/
+    children:
+    - title: "Can you trust the logs?"
+      url: /cybersecurity/detection/telemetry/
+    - title: "Work with raw security logs"
+      url: /cybersecurity/detection/workbench/
+    - title: "Build a detection rule"
+      url: /cybersecurity/detection/correlation/
+    - title: "Which alerts are worth waking for?"
+      url: /cybersecurity/detection/thresholds/
+    - title: "Hunt for unapproved data movement"
+      url: /cybersecurity/detection/hunt/
+  - title: Incident response
+    url: /cybersecurity/response/
+    children:
+    - title: "The first fifteen minutes"
+      url: /cybersecurity/response/triage/
+    - title: "Preserve evidence and rebuild time"
+      url: /cybersecurity/response/evidence/
+    - title: "Restore a shop you can trust"
+      url: /cybersecurity/response/recovery/
+    - title: "Make prevention routine"
+      url: /cybersecurity/response/programme/
+  - title: Independent practice
+    url: /cybersecurity/practice/
+    children:
+    - title: "Nine cases on the duty desk"
+      url: /cybersecurity/practice/cases/
+    - title: "Capstone one — a disputed account"
+      url: /cybersecurity/practice/exercise/
+    - title: "Capstone two — defend a new branch"
+      url: /cybersecurity/practice/design/
+  - title: Glossary
+    url: /cybersecurity/glossary/
+  - title: Reading List
+    url: /cybersecurity/reading-list/
 - title: Distributed Systems
   url: /distributed-systems/
   summary: 'How many unreliable machines become one reliable system. Concurrency on one machine, then failure, time, replication, consensus with Paxos and Raft, scale, transactions, and practice on problems that don''t say what they are about.'

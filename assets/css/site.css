@@ -3641,7 +3641,7 @@ html[data-os] .os-tag {
 }
 
 .ref-search input,
-.explainer input {
+.explainer textarea {
   width: 100%;
   padding: 10px 14px;
   border: 1px solid var(--line-2);
@@ -3651,7 +3651,9 @@ html[data-os] .os-tag {
   font: 400 1rem var(--font-sans);
 }
 
-.explainer input {
+.explainer textarea {
+  resize: vertical;
+  line-height: 1.5;
   font-family: var(--font-mono);
   font-size: 0.92rem;
 }
@@ -3748,11 +3750,18 @@ html[data-os] .os-tag {
 
 .explained .piece {
   display: grid;
-  grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+  grid-template-columns: minmax(6rem, 36%) minmax(0, 1fr);
   gap: 2px 14px;
   padding: 5px 0;
   font-size: 0.92rem;
   line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .explained .piece {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 0;
+  }
 }
 
 .explained.is-inline {

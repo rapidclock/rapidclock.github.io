@@ -17,10 +17,6 @@
       page: /networking/services/dns-in-practice/
       linux: "resolvectl status"
       macos: "scutil --dns"
-    - want: "Forget all names that are remembered"
-      page: /networking/services/dns-in-practice/
-      linux: "resolvectl flush-caches"
-      macos: "sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder"
     - want: "Read a setting of the kernel"
       page: /networking/machines/a-packet-in-the-kernel/
       linux: "sysctl net.ipv4.ip_forward"
@@ -43,8 +39,8 @@
     - want: "Has this machine sent TCP segments again?"
       page: /networking/transport/tcp-reliability/
       linux: "nstat -az TcpRetransSegs TcpOutSegs"
-      macos: "sudo netstat -s -p tcp | grep -i retrans"
-      note: "Without `sudo`, macOS shows zero for every TCP counter."
+      macos: "none"
+      macos_note: "For TCP retransmission counters use the [netstat reference](/networking/tools/netstat/#reference)."
 - group: "Switches and wireless"
   items:
     - want: "Which switch and which port am I plugged into?"

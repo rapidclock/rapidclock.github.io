@@ -1,0 +1,33 @@
+// Generated from assets/labs/harbor.py by scripts/export_harbor.py.
+export const events = [
+  {"id": "e01", "at": "08:50", "arrived": "08:50", "actor": "lea", "device": "laptop", "action": "login", "result": "ok", "sid": "a1", "object": null, "bytes_sent": null},
+  {"id": "e02", "at": "08:52", "arrived": "08:52", "actor": "lea", "device": "laptop", "action": "receipt", "result": "ok", "sid": "a1", "object": "R4", "bytes_sent": 1200},
+  {"id": "e03", "at": "08:56", "arrived": "08:56", "actor": "tom", "device": "desk", "action": "login", "result": "fail", "sid": "-", "object": null, "bytes_sent": null},
+  {"id": "e04", "at": "08:57", "arrived": "08:57", "actor": "tom", "device": "desk", "action": "login", "result": "fail", "sid": "-", "object": null, "bytes_sent": null},
+  {"id": "e05", "at": "08:58", "arrived": "08:58", "actor": "tom", "device": "desk", "action": "login", "result": "ok", "sid": "t1", "object": null, "bytes_sent": null},
+  {"id": "e06", "at": "09:00", "arrived": "09:00", "actor": "lea", "device": "laptop", "action": "delivered", "result": "ok", "sid": "-", "object": null, "bytes_sent": null},
+  {"id": "e07", "at": "09:01", "arrived": "09:01", "actor": "lea", "device": "new", "action": "login", "result": "fail", "sid": "-", "object": null, "bytes_sent": null},
+  {"id": "e08", "at": "09:02", "arrived": "09:02", "actor": "lea", "device": "new", "action": "login", "result": "fail", "sid": "-", "object": null, "bytes_sent": null},
+  {"id": "e09", "at": "09:03", "arrived": "09:07", "actor": "lea", "device": "new", "action": "login", "result": "ok", "sid": "a2", "object": null, "bytes_sent": null},
+  {"id": "e10", "at": "09:04", "arrived": "09:04", "actor": "lea", "device": "new", "action": "forward", "result": "ok", "sid": "a2", "object": "rule7", "bytes_sent": 0},
+  {"id": "e11", "at": "09:05", "arrived": "09:05", "actor": "lea", "device": "new", "action": "export", "result": "denied", "sid": "a2", "object": "all", "bytes_sent": 0},
+  {"id": "e12", "at": "09:06", "arrived": "09:06", "actor": "lea", "device": "new", "action": "receipt", "result": "ok", "sid": "a2", "object": "R4", "bytes_sent": 1200},
+  {"id": "e13", "at": "09:07", "arrived": "09:07", "actor": "ops", "device": "admin", "action": "revoke", "result": "ok", "sid": "a2", "object": null, "bytes_sent": null},
+  {"id": "e14", "at": "09:08", "arrived": "09:08", "actor": "lea", "device": "new", "action": "receipt", "result": "denied", "sid": "a2", "object": "R4", "bytes_sent": 0},
+  {"id": "e15", "at": "09:09", "arrived": "09:09", "actor": "rule7", "device": "server", "action": "forward", "result": "ok", "sid": "-", "object": "M8", "bytes_sent": 800},
+  {"id": "e16", "at": "09:10", "arrived": "09:10", "actor": "mia", "device": "kiosk", "action": "login", "result": "fail", "sid": "-", "object": null, "bytes_sent": null},
+  {"id": "e17", "at": "09:13", "arrived": "09:13", "actor": "mia", "device": "kiosk", "action": "login", "result": "fail", "sid": "-", "object": null, "bytes_sent": null},
+  {"id": "e18", "at": "09:19", "arrived": "09:19", "actor": "mia", "device": "kiosk", "action": "login", "result": "ok", "sid": "m1", "object": null, "bytes_sent": null},
+  {"id": "e19", "at": "09:20", "arrived": "09:20", "actor": "mia", "device": "kiosk", "action": "receipt", "result": "ok", "sid": "m1", "object": "R9", "bytes_sent": 900},
+  {"id": "e20", "at": "09:21", "arrived": "09:21", "actor": "lea", "device": "laptop", "action": "receipt", "result": "ok", "sid": "a1", "object": "R4", "bytes_sent": 1200},
+];
+export const jobs = [
+  ["A", 3, 0, 0],
+  ["B", 12, 0, 0],
+  ["C", 18, 0, 1],
+  ["D", 24, 0, 0],
+  ["E", 40, 0, 1],
+  ["F", 80, 1, 0],
+  ["G", 110, 1, 0],
+  ["H", 140, 0, 1],
+];

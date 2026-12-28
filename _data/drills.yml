@@ -4418,3 +4418,525 @@ relations-output:
     - text: Make the loss on average attention ten times larger.
       reply: Both teachers already give exactly the same target.
   done: Choose a training signal that contains the distinction required at serving time.
+
+# Cybersecurity
+
+harbor-first-shift:
+  kind: pick
+  ask: "A shop backup restores every order perfectly. Which promise can still be broken?"
+  lines:
+    - text: "The backup proves all three promises."
+      reply: "Try making a second copy and leaving it on a train. The original restores just as well."
+    - text: "An unauthorised person may already have read the addresses."
+      right: true
+      reply: "Restoring a record does nothing to erase somebody else's copy."
+    - text: "Only the amount of each refund can still be wrong."
+      reply: "Even a correct amount can go to the wrong person. Consider who could read the records too."
+  done: "Choose a separate test for each promise you make."
+
+harbor-boundaries:
+  kind: pick
+  ask: "Which record best helps distinguish a permission failure from an ordinary receipt view?"
+  lines:
+    - text: "A count of successful sign-ins."
+      reply: "Both customers can sign in correctly."
+    - text: "A full copy of each printed receipt."
+      reply: "This creates another pile of addresses and still omits who asked."
+    - text: "The verified account, receipt ID, ownership decision and outcome."
+      right: true
+      reply: "These tie the requester to the specific decision without duplicating the address."
+  done: "Ask which two stories your evidence can tell apart."
+
+harbor-lab:
+  kind: pick
+  ask: "Which answer belongs in the observation column?"
+  lines:
+    - text: "Lea changed phones at 09:03."
+      reply: "That is one explanation. A new device label does not tell you who held it."
+    - text: "The app recorded a successful receipt operation at 09:06 under a2."
+      right: true
+      reply: "This can be checked directly against e12."
+    - text: "The owner of R4 read all 1,200 bytes."
+      reply: "The sending service cannot observe a person's attention."
+  done: "Keep the explanation beside the fact so you can change one without losing the other."
+
+harbor-first-program:
+  kind: pick
+  ask: "Why does the last test matter if the output already looks right?"
+  lines:
+    - text: "It encrypts the output."
+      reply: "A test does not conceal data."
+    - text: "It makes an expected result explicit and can fail on a later change."
+      right: true
+      reply: "A person skimming output could overlook an extra row."
+    - text: "It proves every future input is safe."
+      reply: "An example only checks the cases you gave it."
+  done: "Pair a permitted example with one small change that should fail."
+
+harbor-inventory:
+  kind: pick
+  ask: "Why keep the old observation for kiosk?"
+  lines:
+    - text: "It names a person to check with and the point at which knowledge became stale."
+      right: true
+      reply: "That lets sales distinguish a retired device from a monitoring outage."
+    - text: "It proves the kiosk has been disconnected for a month."
+      reply: "Only the reporting path is known to be quiet."
+    - text: "It proves today's version is 2.2."
+      reply: "A device can be updated while its reporting agent is offline."
+  done: "Record how you know and when you last checked."
+
+harbor-messages:
+  kind: pick
+  ask: "A partner's usual domain passes DMARC. What should release a bank change?"
+  lines:
+    - text: "The green authentication banner."
+      reply: "A genuine sending account can still be misused."
+    - text: "The correct invoice total in the subject."
+      reply: "A copied thread already contains that value."
+    - text: "Independent beneficiary verification and the required second approval."
+      right: true
+      reply: "These check the business action even when the mailbox itself is untrustworthy."
+  done: "Separate verification of the messenger from approval of the transaction."
+
+harbor-sign-in:
+  kind: pick
+  ask: "Which pair gives independent recovery from losing the only phone?"
+  lines:
+    - text: "Two separate apps installed on it."
+      reply: "The apps share the hardware failure."
+    - text: "A tested spare key stored elsewhere and an independently accessible account identifier."
+      right: true
+      reply: "Try signing in while the phone is unavailable to verify the actual dependency."
+    - text: "A screenshot of a recovery code on its lock screen."
+      reply: "A finder may read it and the owner cannot reach it."
+  done: "A recovery method must remain available to its owner and unavailable to a stranger."
+
+harbor-permissions:
+  kind: pick
+  ask: "Two members of a shared account approve each other's requests. Which check fails first?"
+  lines:
+    - text: "The system cannot reliably distinguish the two people."
+      right: true
+      reply: "It sees one principal for both operations and cannot assign individual responsibility."
+    - text: "The expiry comparison."
+      reply: "Adding a clock cannot restore missing identity."
+    - text: "The number of grants."
+      reply: "Even one correctly scoped shared grant hides the human acting."
+  done: "Separate identities make independent approval auditable."
+
+harbor-sessions:
+  kind: pick
+  ask: "Which is the most direct proof that the standing instruction was addressed?"
+  lines:
+    - text: "The original password fails."
+      reply: "Password verification happens on a different path."
+    - text: "The disputed rule is disabled and controlled incoming mail no longer reaches its destination."
+      right: true
+      reply: "This checks both configuration and effect. Keep recipient-side evidence where authorised."
+    - text: "The user's browser history is empty."
+      reply: "Server-side mail rules are independent of browser history."
+  done: "Review what the account changed while it had access."
+
+harbor-paths:
+  kind: pick
+  ask: "Which log would you use to alert on an account served another customer's order over HTTPS?"
+  lines:
+    - text: "A server-side record of the requester, historical owner and successful read."
+      right: true
+      reply: "The application sees the request after decryption and can compare the two identities."
+    - text: "An internet router's packet counts."
+      reply: "It sees how much travelled without the receipt owner."
+    - text: "A DNS lookup record."
+      reply: "A name lookup can happen without a connection."
+  done: "Choose a sensor where the relevant distinction is visible."
+
+harbor-segmentation:
+  kind: pick
+  ask: "Which result would justify accepting the policy in the six-row exercise?"
+  lines:
+    - text: "Every connection times out."
+      reply: "A broken route can do that. It fails both required jobs."
+    - text: "Web can no longer reach files."
+      reply: "Preview may retain the same broad access and staff might be locked out."
+    - text: "Both required connections work and four fresh prohibited connections match the intended denials."
+      right: true
+      reply: "This tests service as well as isolation and locates the enforcement point."
+  done: "Keep the permitted examples beside the prohibitions."
+
+harbor-local:
+  kind: pick
+  ask: "Every affected device received a different gateway IP and a lease from D2. What do you check first?"
+  lines:
+    - text: "An application password reset."
+      reply: "Account state cannot change a network lease."
+    - text: "Whether D2 is an authorised lease server for the affected segment."
+      right: true
+      reply: "The configuration changed before local address resolution even began."
+    - text: "Whether the web server has more memory."
+      reply: "Capacity does not explain a new source of network settings."
+  done: "Locate the first changed claim."
+
+harbor-trust:
+  kind: pick
+  ask: "When would a valid certificate still permit disclosure?"
+  lines:
+    - text: "The shop writes addresses into unrestricted error logs."
+      right: true
+      reply: "Protection ended at the receiver. Follow the data into its next store."
+    - text: "Encryption prevents all copies after delivery."
+      reply: "The application must be able to read what it processes."
+    - text: "Every stored record inherits transport keys."
+      reply: "Storage encryption requires its own design and access policy."
+  done: "Draw a new boundary at every place plaintext reappears."
+
+harbor-capacity:
+  kind: pick
+  ask: "What observation would most strongly challenge a diagnosis of payment saturation?"
+  lines:
+    - text: "The processor is idle."
+      reply: "A worker waiting on a remote payment can consume little CPU."
+    - text: "Incoming addresses are spread around the world."
+      reply: "Geography reveals little about the bottleneck."
+    - text: "Payment calls return immediately with spare capacity while connection attempts fail upstream."
+      right: true
+      reply: "Work is being lost before it reaches the proposed bottleneck."
+  done: "Move the measurement to either side of the suspected queue."
+
+harbor-hardening:
+  kind: pick
+  ask: "Which check detects a writable parent directory most directly?"
+  lines:
+    - text: "Looking at the label's last modified time."
+      reply: "The replacement may be an entirely different object."
+    - text: "Checking whether the drive is encrypted."
+      reply: "The operating system decrypts for authorised sessions."
+    - text: "Reviewing effective directory permissions under the printing identity."
+      right: true
+      reply: "Permission to replace an entry lives at the parent in this example."
+  done: "Test each identity at each step of opening a name."
+
+harbor-processes:
+  kind: pick
+  ask: "What additional evidence most changes the urgency of the viewer alert?"
+  lines:
+    - text: "Multiple unrelated documents became unreadable immediately after the writes."
+      right: true
+      reply: "There is evidence of impact. Protect remaining copies while confirming cause."
+    - text: "The backup made sixty more writes."
+      reply: "Relative volume alone says little about which writes were authorised."
+    - text: "The process has a low PID."
+      reply: "PID assignment has no built-in measure of trust."
+  done: "A behaviour plus an observed consequence is stronger evidence than a name."
+
+harbor-patches:
+  kind: pick
+  ask: "When should the temporary restriction expire?"
+  lines:
+    - text: "After a calendar week even if tests failed."
+      reply: "A date should trigger review, never reopen a known exposure on its own."
+    - text: "After runtime verification, acceptable service tests and a deliberate decision to reopen."
+      right: true
+      reply: "The mitigation was protecting a specific reachability condition."
+    - text: "Once the download succeeds."
+      reply: "Downloaded code may never run."
+  done: "Assign temporary protections both an owner and an exit test."
+
+harbor-protection:
+  kind: pick
+  ask: "Which change most reduces the harm of a leaked regional sales report?"
+  lines:
+    - text: "A hash stored beside the report."
+      reply: "It can help detect change but does not conceal the addresses."
+    - text: "Deleting the source after export."
+      reply: "The report still holds a separate copy."
+    - text: "Producing regional totals without individual addresses and reviewing small groups."
+      right: true
+      reply: "The exported data no longer carries unnecessary detail. Very small groups can still identify people."
+  done: "Remove unnecessary data before relying on controls around it."
+
+harbor-browser:
+  kind: pick
+  ask: "Why can an HttpOnly cookie accompany an unintended request?"
+  lines:
+    - text: "It is readable by every script."
+      reply: "HttpOnly restricts script access to the value."
+    - text: "The browser may attach it even when scripts cannot read its value."
+      right: true
+      reply: "Reading the secret and exercising ambient authority are different operations."
+    - text: "It grants the user every role."
+      reply: "The server still decides what the user may do."
+  done: "Check identity, intent and resource permission separately."
+
+harbor-inputs:
+  kind: pick
+  ask: "A developer HTML-escapes a review before storing it. Which problem remains?"
+  lines:
+    - text: "All future outputs now have the right encoding."
+      reply: "A plain text reader will see entities and other contexts have different rules."
+    - text: "The database will automatically infer ownership."
+      reply: "Text encoding carries no identity information."
+    - text: "A later consumer may need a different interpretation and safe output method."
+      right: true
+      reply: "Make safety depend on the receiving context and preserve the original data."
+  done: "Find the next interpreter before choosing the defence."
+
+harbor-api:
+  kind: pick
+  ask: "A denied update returns the right error. What evidence is still missing?"
+  lines:
+    - text: "That neither the record nor a downstream job changed."
+      right: true
+      reply: "A response can be generated after a side effect."
+    - text: "That the receipt numbers are difficult to guess."
+      reply: "A known identifier must be safe to handle too."
+    - text: "That the phone hid its edit button."
+      reply: "Other callers use the same service."
+  done: "Test externally visible effects as well as response codes."
+
+harbor-files:
+  kind: pick
+  ask: "Which control still limits harm if the decoder behaves unexpectedly?"
+  lines:
+    - text: "Trust the original filename extension."
+      reply: "A label says little about content or runtime behaviour."
+    - text: "Run the decoder with no network and access to only one input and its temporary output."
+      right: true
+      reply: "The worker has less authority even when validation fails."
+    - text: "Increase the upload size limit."
+      reply: "That expands the admitted work."
+  done: "Restrict the worker independently of the input check."
+
+harbor-transactions:
+  kind: pick
+  ask: "Which test exercises the most dangerous gap in this design?"
+  lines:
+    - text: "Two consecutive reads of a completed receipt."
+      reply: "These do not cross the money boundary."
+    - text: "A long reference string."
+      reply: "Length validation is useful but cannot model uncertainty after sending."
+    - text: "Simulate a lost bank reply after successful settlement, then resume the worker."
+      right: true
+      reply: "Verify one bank settlement and an eventually correct local record."
+  done: "A retry is safe only while its original identity and downstream guarantees survive."
+
+harbor-cloud:
+  kind: pick
+  ask: "A management audit shows no changes today. What does that prove about invoice reads?"
+  lines:
+    - text: "Nobody read anything."
+      reply: "An existing grant can be used without changing it."
+    - text: "Nothing by itself. Inspect data-plane evidence and its coverage."
+      right: true
+      reply: "The two record types answer different questions."
+    - text: "All signed links have expired."
+      reply: "Expiry depends on issuance and provider rules."
+  done: "Measure exposure and observed access separately."
+
+harbor-secrets:
+  kind: pick
+  ask: "Which dashboard best detects a missed consumer after revocation?"
+  lines:
+    - text: "A list of files containing the string K2."
+      reply: "A reference in source need not be loaded by a running job."
+    - text: "The count of people who saw the screenshot."
+      reply: "It omits scheduled consumers and copies."
+    - text: "Authentication failures by credential label and expected job completions."
+      right: true
+      reply: "The first shows stale users and the second catches silent jobs."
+  done: "Rotate the consumers as well as the value."
+
+harbor-remote:
+  kind: pick
+  ask: "Which observation would disprove a claim of complete enforcement?"
+  lines:
+    - text: "The gateway logs a denied attempt to reach P4."
+      reply: "That is a positive example of one checked path."
+    - text: "The technician uses mutual TLS."
+      reply: "It adds a connection identity without specifying every route."
+    - text: "P3 records a successful management operation with no gateway path or authorised exception."
+      right: true
+      reply: "Check log coverage and investigate the unmediated access immediately."
+  done: "Prove that every route encounters a relevant decision."
+
+harbor-containers:
+  kind: pick
+  ask: "What should you check before trusting a default-deny policy file?"
+  lines:
+    - text: "The selected workloads, enforcement support and effective traffic decisions."
+      right: true
+      reply: "A correct document may select nothing or be combined with other permissions."
+    - text: "Whether the image has a short name."
+      reply: "Naming does not change connectivity."
+    - text: "Only the CPU limit."
+      reply: "Compute limits do not choose destinations."
+  done: "Read the running configuration, then verify behaviour at the boundary."
+
+harbor-releases:
+  kind: pick
+  ask: "Which single record connects a supplier advisory to a running job most directly?"
+  lines:
+    - text: "The newest dependency declaration in the repository."
+      reply: "It describes a potential future build."
+    - text: "The component inventory bound to the job's observed artifact digest."
+      right: true
+      reply: "It associates actual deployed bytes with their component versions."
+    - text: "A successful unit test."
+      reply: "Tests provide behavioural evidence without necessarily identifying components."
+  done: "Start at the running workload and walk back through verified records."
+
+harbor-telemetry:
+  kind: pick
+  ask: "Which view should a review panel use to judge an analyst's 09:05 decision?"
+  lines:
+    - text: "All records sorted by event time."
+      reply: "This includes observations the analyst had not yet received."
+    - text: "Only records available by 09:05, alongside the controls and duties then in force."
+      right: true
+      reply: "Reconstruct the information available at decision time."
+    - text: "Only the events whose time and arrival agree."
+      reply: "This drops late records that were already available at the cutoff."
+  done: "Keep separate timelines for occurrence and knowledge."
+
+harbor-workbench:
+  kind: pick
+  ask: "The Linux command prints no entries. Which conclusion is warranted?"
+  lines:
+    - text: "Nobody attempted to sign in."
+      reply: "The unit or sign-in mechanism could be different."
+    - text: "The selected view returned no visible entries for the interval."
+      right: true
+      reply: "Check permission, service name, retention and a known marker before making a broader claim."
+    - text: "All sign-ins succeeded."
+      reply: "An empty result contains no such outcomes."
+  done: "Every dashboard count inherits the limitations of the collector and parser."
+
+harbor-correlation:
+  kind: pick
+  ask: "Which single change would improve coverage when a mail rule appears after a clean login?"
+  lines:
+    - text: "Make the failure threshold higher."
+      reply: "The current requirement already excludes a clean login."
+    - text: "Monitor sensitive forwarding changes directly and use the sequence for priority."
+      right: true
+      reply: "The effect can be observed independently of earlier failures."
+    - text: "Group all logins by office address."
+      reply: "Shared networks mix unrelated sessions."
+  done: "A useful correlation can be an unreliable sole alarm."
+
+harbor-thresholds:
+  kind: pick
+  ask: "Which metric is most directly biased when only alerts are investigated and all quiet jobs are assumed safe?"
+  lines:
+    - text: "Recall, because the count of missed incidents is unknown."
+      right: true
+      reply: "A denominator built solely from detected incidents makes the rule look complete."
+    - text: "The number of alerts produced."
+      reply: "You can count the queue without knowing whether the alerts were justified."
+    - text: "The size of job C."
+      reply: "Job size is an observed input independent of the investigation."
+  done: "Measure what the rule leaves in the dark."
+
+harbor-hunt:
+  kind: pick
+  ask: "Which finding most changes the assessment of unauthorised forwarding?"
+  lines:
+    - text: "The denied export came first."
+      reply: "Chronology alone does not approve any mail destination."
+    - text: "The session disappeared from the browser."
+      reply: "The standing mail rule can remain."
+    - text: "A pre-existing approved archive change matches rule, recipient, actor and time."
+      right: true
+      reply: "This provides a testable alternative. Verify that the approval itself was genuine."
+  done: "Keep looking for evidence that could disprove your preferred explanation."
+
+harbor-triage:
+  kind: pick
+  ask: "When should the team prioritise containment before full collection?"
+  lines:
+    - text: "Observed destructive changes are spreading and an authorised reversible control is available."
+      right: true
+      reply: "Document the action and lost evidence while limiting continued harm."
+    - text: "Whenever an alert has an impressive name."
+      reply: "Severity depends on behaviour and impact, including the cost of interruption."
+    - text: "Only after the exact cause is known."
+      reply: "That can leave ongoing damage unchecked."
+  done: "Time and reversibility matter alongside confidence."
+
+harbor-evidence:
+  kind: pick
+  ask: "What is the strongest supported conclusion from the open and write times?"
+  lines:
+    - text: "The file was malicious."
+      reply: "An ordinary program can also write after opening."
+    - text: "The corrected open interval ends before the write interval begins."
+      right: true
+      reply: "This establishes order under the stated time bounds."
+    - text: "The network stop prevented the write."
+      reply: "Those intervals overlap and storage might accept queued operations."
+  done: "Separate ordering, causation and confidence."
+
+harbor-recovery:
+  kind: pick
+  ask: "Which measurement gives the best evidence of real recovery capability?"
+  lines:
+    - text: "Time from a declared exercise outage through a verified business transaction on a clean restore."
+      right: true
+      reply: "It includes people, dependencies, validation and actual service."
+    - text: "The last successful backup time."
+      reply: "It says little about decrypting, restoring or using the copy."
+    - text: "The size of the snapshot."
+      reply: "A large file can contain incomplete or damaged data."
+  done: "Measure the service the customer needs."
+
+harbor-programme:
+  kind: pick
+  ask: "Which task is ready to close?"
+  lines:
+    - text: "The owner added a calendar reminder to review old rules."
+      reply: "Scheduling work cannot demonstrate a changed decision."
+    - text: "The team purchased a new monitoring product."
+      reply: "A purchase has no evidence of actual alert delivery."
+    - text: "Both shifts passed the timed response exercise and the evidence and next retest are recorded."
+      right: true
+      reply: "The named capability was demonstrated under the relevant conditions."
+  done: "Require a test for the outcome you intended to buy."
+
+harbor-cases:
+  kind: pick
+  ask: "A colleague has selected the right cause but cannot name a contradictory observation. What should they do next?"
+  lines:
+    - text: "Predict what a competing cause would require and inspect the most discriminating record."
+      right: true
+      reply: "That tests the explanation instead of relying on familiarity."
+    - text: "Repeat the same read until it feels convincing."
+      reply: "A second copy of one fact supplies little independent evidence."
+    - text: "Declare the event harmless."
+      reply: "Missing a test is uncertainty about the cause, not proof of safety."
+  done: "Keep the losing explanation in your notes with the fact that ruled it out."
+
+harbor-exercise:
+  kind: pick
+  ask: "What additional record most directly checks scope in W2?"
+  lines:
+    - text: "A list of current W2 buyers only."
+      reply: "Current membership may differ from the state when earlier messages went out."
+    - text: "Historical membership intervals joined to actual recipients at delivery time."
+      right: true
+      reply: "This can identify sends after removal, including completed jobs."
+    - text: "Only today's login failures."
+      reply: "The worker sent mail without needing a recipient login."
+  done: "Re-evaluate permission where the effect occurs."
+
+harbor-design:
+  kind: pick
+  ask: "Which single observation would justify reversing the recovery blocker?"
+  lines:
+    - text: "A two-minute backup schedule."
+      reply: "It addresses freshness rather than time to resume service."
+    - text: "A 23-minute database restore without payment checks."
+      reply: "Checkout cannot be considered restored until the business checks pass."
+    - text: "Repeated timed recoveries within both objectives including identity access and business verification."
+      right: true
+      reply: "This tests the commitments end to end. Other launch conditions remain separate."
+  done: "Leave the next operator evidence they can reproduce."

@@ -1,0 +1,1 @@
+{"name": {{ include.tool.name | jsonify }}, "short": {{ include.tool.short | jsonify }}, "aliases": {{ include.tool.aliases | default: empty | jsonify }}, "alias_notes": {{ include.tool.alias_notes | jsonify }}, "options": {{ include.tool.options | jsonify }}, "words": {{ include.tool.words | jsonify }}, "args": {{ include.tool.args | jsonify }}}
