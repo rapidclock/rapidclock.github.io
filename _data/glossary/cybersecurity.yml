@@ -1,0 +1,345 @@
+- term: "asset"
+  home: /cybersecurity/foundations/first-shift/
+  definition: "Something whose loss, misuse or damage matters, including data, money and a service people depend on."
+- term: "confidentiality"
+  home: /cybersecurity/foundations/first-shift/
+  definition: "Information reaches only those allowed to receive it."
+- term: "integrity"
+  home: /cybersecurity/foundations/first-shift/
+  definition: "Information and actions stay correct and change only as authorised."
+- term: "availability"
+  home: /cybersecurity/foundations/first-shift/
+  definition: "People can use a service when they need it."
+- term: "control"
+  home: /cybersecurity/foundations/first-shift/
+  definition: "A safeguard that reduces the chance of harm, reveals it or limits its impact."
+- term: "browser"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A program that requests and displays web content."
+- term: "server"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A program that accepts requests and provides a service, or the machine running it."
+- term: "database"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "An organised store of records that a program can query and update."
+- term: "identity provider"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A service that verifies accounts and communicates the result to other applications."
+- term: "data flow diagram"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A drawing of where information comes from, moves and rests."
+- term: "trust boundary"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A point where control changes and a receiving system must decide what it can believe."
+- term: "threat"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A possible cause of harm, deliberate or accidental."
+- term: "vulnerability"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A weakness that could allow harm."
+- term: "risk"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "How likely harm is and how severe its consequences would be."
+- term: "threat model"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "A description of what can go wrong in a system and how to manage those risks."
+- term: "attack surface"
+  home: /cybersecurity/foundations/boundaries/
+  definition: "The places where a system can be reached or influenced."
+- term: "log"
+  home: /cybersecurity/foundations/lab/
+  definition: "A record of events observed by a system."
+- term: "session"
+  home: /cybersecurity/foundations/lab/
+  definition: "A period of related requests made under an established identity."
+- term: "query"
+  home: /cybersecurity/foundations/lab/
+  definition: "A request for data, often expressed in SQL."
+- term: "boolean"
+  home: /cybersecurity/foundations/first-program/
+  definition: "A value that is either true or false."
+- term: "function"
+  home: /cybersecurity/foundations/first-program/
+  definition: "A named piece of code that takes inputs and can return a result."
+- term: "assertion"
+  home: /cybersecurity/foundations/first-program/
+  definition: "A test that fails if a stated expectation is false."
+- term: "inventory"
+  home: /cybersecurity/foundations/inventory/
+  definition: "A maintained list of assets, owners, dependencies and recent evidence that they exist."
+- term: "flow"
+  home: /cybersecurity/foundations/inventory/
+  definition: "A summary of traffic between endpoints over an interval."
+- term: "social engineering"
+  home: /cybersecurity/identity/messages/
+  definition: "Manipulating people into actions that expose information or authority."
+- term: "phishing"
+  home: /cybersecurity/identity/messages/
+  definition: "A deceptive message designed to induce an unsafe action."
+- term: "SPF"
+  home: /cybersecurity/identity/messages/
+  definition: "A mail domain's published policy for which sending servers it authorises."
+- term: "DKIM"
+  home: /cybersecurity/identity/messages/
+  definition: "A domain signature over selected parts of an email."
+- term: "DMARC"
+  home: /cybersecurity/identity/messages/
+  definition: "A domain policy and reporting mechanism that checks alignment of SPF or DKIM with the visible sender."
+- term: "authentication"
+  home: /cybersecurity/identity/sign-in/
+  definition: "Checking evidence that a person or service is the identity it claims."
+- term: "multi-factor authentication"
+  home: /cybersecurity/identity/sign-in/
+  definition: "Combining distinct kinds of evidence such as possession and knowledge in authentication."
+- term: "passkey"
+  home: /cybersecurity/identity/sign-in/
+  definition: "A public-key credential scoped to a service and used through a browser or operating system."
+- term: "authorisation"
+  home: /cybersecurity/identity/permissions/
+  definition: "Deciding whether an identified principal may take a specific action."
+- term: "principal"
+  home: /cybersecurity/identity/permissions/
+  definition: "An identity that can perform actions, including a workload or person."
+- term: "role"
+  home: /cybersecurity/identity/permissions/
+  definition: "A named set of permissions associated with a job."
+- term: "grant"
+  home: /cybersecurity/identity/permissions/
+  definition: "A permission or role assigned to a principal within a scope."
+- term: "least privilege"
+  home: /cybersecurity/identity/permissions/
+  definition: "Limit authority to the actions, objects and time required for a task."
+- term: "separation of duties"
+  home: /cybersecurity/identity/permissions/
+  definition: "Require independent parties to complete a sensitive operation."
+- term: "default deny"
+  home: /cybersecurity/identity/permissions/
+  definition: "Withhold access unless a rule explicitly permits it."
+- term: "cookie"
+  home: /cybersecurity/identity/sessions/
+  definition: "A value a browser stores and returns on matching requests."
+- term: "OAuth"
+  home: /cybersecurity/identity/sessions/
+  definition: "A framework for delegated access to resources using tokens issued to clients."
+- term: "scope"
+  home: /cybersecurity/identity/sessions/
+  definition: "A named limit on the access a client requests or receives."
+- term: "NAT"
+  home: /cybersecurity/networks/paths/
+  definition: "Network address translation rewrites addresses and sometimes ports between networks."
+- term: "firewall"
+  home: /cybersecurity/networks/segmentation/
+  definition: "A control that permits or blocks traffic according to rules."
+- term: "segmentation"
+  home: /cybersecurity/networks/segmentation/
+  definition: "Dividing systems into groups with enforced limits on communication."
+- term: "stateful firewall"
+  home: /cybersecurity/networks/segmentation/
+  definition: "A filter that tracks conversations to recognise return traffic."
+- term: "ARP"
+  home: /cybersecurity/networks/local/
+  definition: "Address Resolution Protocol associates local IPv4 addresses with link addresses."
+- term: "DHCP"
+  home: /cybersecurity/networks/local/
+  definition: "Dynamic Host Configuration Protocol supplies network settings to joining devices."
+- term: "DNS"
+  home: /cybersecurity/networks/trust/
+  definition: "The Domain Name System publishes records such as addresses for names."
+- term: "TLS"
+  home: /cybersecurity/networks/trust/
+  definition: "Transport Layer Security protects data in transit and can authenticate the peer."
+- term: "certificate"
+  home: /cybersecurity/networks/trust/
+  definition: "A signed binding between a public key and an identity such as a service name."
+- term: "denial of service"
+  home: /cybersecurity/networks/capacity/
+  definition: "Loss of useful service caused by disruption or resource exhaustion."
+- term: "rate limit"
+  home: /cybersecurity/networks/capacity/
+  definition: "A bound on the amount of work admitted in a period."
+- term: "token bucket"
+  home: /cybersecurity/networks/capacity/
+  definition: "A budget that refills over time up to a cap and spends credits on work."
+- term: "endpoint"
+  home: /cybersecurity/endpoints/hardening/
+  definition: "A device where people or software access a system."
+- term: "baseline"
+  home: /cybersecurity/endpoints/hardening/
+  definition: "A documented expected state or normal pattern against which changes can be compared."
+- term: "process"
+  home: /cybersecurity/endpoints/processes/
+  definition: "A running instance of a program with an identity and operating system resources."
+- term: "malware"
+  home: /cybersecurity/endpoints/processes/
+  definition: "Software intended to harm a system or misuse its data or authority."
+- term: "ransomware"
+  home: /cybersecurity/endpoints/processes/
+  definition: "Malicious software used in extortion, often by denying access to files."
+- term: "security advisory"
+  home: /cybersecurity/endpoints/patches/
+  definition: "A notice about affected software, conditions and available fixes."
+- term: "compensating control"
+  home: /cybersecurity/endpoints/patches/
+  definition: "An alternative safeguard used to reduce risk when the preferred control is unavailable."
+- term: "canary"
+  home: /cybersecurity/endpoints/patches/
+  definition: "A small initial deployment monitored before a wider rollout."
+- term: "data minimisation"
+  home: /cybersecurity/endpoints/protection/
+  definition: "Collect and retain only what a purpose requires."
+- term: "hash"
+  home: /cybersecurity/endpoints/protection/
+  definition: "A fixed-size digest computed from bytes for uses such as integrity checks."
+- term: "digital signature"
+  home: /cybersecurity/endpoints/protection/
+  definition: "A private-key operation whose result can be verified with the corresponding public key."
+- term: "authenticated encryption"
+  home: /cybersecurity/endpoints/protection/
+  definition: "Encryption that also detects unauthorised changes under the key."
+- term: "envelope encryption"
+  home: /cybersecurity/endpoints/protection/
+  definition: "Encrypt data with a data key and protect that key separately under a management key."
+- term: "origin"
+  home: /cybersecurity/software/browser/
+  definition: "The scheme, host and port identifying a web security boundary."
+- term: "cross-site request forgery"
+  home: /cybersecurity/software/browser/
+  definition: "An unintended action made through a browser that already holds authority for a site."
+- term: "CORS"
+  home: /cybersecurity/software/browser/
+  definition: "Cross-Origin Resource Sharing controls browser access to responses from another origin."
+- term: "interpreter"
+  home: /cybersecurity/software/inputs/
+  definition: "A program that assigns meaning to text or instructions in a language."
+- term: "injection"
+  home: /cybersecurity/software/inputs/
+  definition: "A failure to separate data from instructions given to an interpreter."
+- term: "parameterised query"
+  home: /cybersecurity/software/inputs/
+  definition: "A fixed database instruction with values bound separately."
+- term: "cross-site scripting"
+  home: /cybersecurity/software/inputs/
+  definition: "Unintended script execution in a web origin caused by unsafe handling of data."
+- term: "API"
+  home: /cybersecurity/software/api/
+  definition: "An application programming interface specifies how one program can request work from another."
+- term: "object-level authorisation"
+  home: /cybersecurity/software/api/
+  definition: "Checking access to the particular record or resource requested."
+- term: "field-level authorisation"
+  home: /cybersecurity/software/api/
+  definition: "Enforcing which parts of a record a caller may read or change."
+- term: "cache"
+  home: /cybersecurity/software/api/
+  definition: "A store of prior results reused to avoid repeating work."
+- term: "server-side request forgery"
+  home: /cybersecurity/software/files/
+  definition: "An application is induced to make an unintended request using its own network position."
+- term: "race condition"
+  home: /cybersecurity/software/transactions/
+  definition: "A result depends on how concurrent operations interleave."
+- term: "transaction"
+  home: /cybersecurity/software/transactions/
+  definition: "A set of changes committed together or rolled back."
+- term: "idempotency"
+  home: /cybersecurity/software/transactions/
+  definition: "Repeating an operation with the same meaning has the same intended effect."
+- term: "bucket"
+  home: /cybersecurity/platform/cloud/
+  definition: "A named cloud storage container holding objects."
+- term: "control plane"
+  home: /cybersecurity/platform/cloud/
+  definition: "The interfaces and actions used to configure a service and its permissions."
+- term: "data plane"
+  home: /cybersecurity/platform/cloud/
+  definition: "The interfaces and actions that handle ordinary work such as object reads."
+- term: "secret"
+  home: /cybersecurity/platform/secrets/
+  definition: "Sensitive information whose disclosure can confer authority, such as a credential."
+- term: "workload identity"
+  home: /cybersecurity/platform/secrets/
+  definition: "An identity bound to a running service or job so it can receive scoped access."
+- term: "zero trust"
+  home: /cybersecurity/platform/remote/
+  definition: "An approach that evaluates access for particular resources without implicit trust based on network location."
+- term: "revocation window"
+  home: /cybersecurity/platform/remote/
+  definition: "Time between withdrawal of authority and effective loss of the ability to use it."
+- term: "container"
+  home: /cybersecurity/platform/containers/
+  definition: "Processes with isolated views and resource controls that commonly share a host kernel."
+- term: "software supply chain"
+  home: /cybersecurity/platform/releases/
+  definition: "The inputs, people and systems that produce and distribute software."
+- term: "software bill of materials"
+  home: /cybersecurity/platform/releases/
+  definition: "A component inventory associated with a particular software artifact."
+- term: "provenance"
+  home: /cybersecurity/platform/releases/
+  definition: "Evidence of how, where and from what inputs an artifact was built."
+- term: "telemetry"
+  home: /cybersecurity/detection/telemetry/
+  definition: "Observations emitted by systems for monitoring and investigation."
+- term: "schema"
+  home: /cybersecurity/detection/workbench/
+  definition: "A specification of the structure, types and meaning of fields in data."
+- term: "detection rule"
+  home: /cybersecurity/detection/correlation/
+  definition: "A test over observations that identifies activity needing investigation."
+- term: "false positive"
+  home: /cybersecurity/detection/thresholds/
+  definition: "An alert on activity that does not meet the target condition."
+- term: "false negative"
+  home: /cybersecurity/detection/thresholds/
+  definition: "A target event missed by the detector."
+- term: "precision"
+  home: /cybersecurity/detection/thresholds/
+  definition: "The fraction of alerts that are true positives."
+- term: "recall"
+  home: /cybersecurity/detection/thresholds/
+  definition: "The fraction of actual target events that were detected."
+- term: "threat hunt"
+  home: /cybersecurity/detection/hunt/
+  definition: "A directed search for evidence of an activity that existing alerts may miss."
+- term: "indicator"
+  home: /cybersecurity/detection/hunt/
+  definition: "An observable detail that can help identify activity, such as a destination or digest."
+- term: "incident"
+  home: /cybersecurity/response/triage/
+  definition: "An event or series of events requiring a coordinated security response."
+- term: "triage"
+  home: /cybersecurity/response/triage/
+  definition: "Prioritising a report and choosing who should act under uncertainty."
+- term: "containment"
+  home: /cybersecurity/response/triage/
+  definition: "Actions that limit continuing harm or spread during an incident."
+- term: "volatile evidence"
+  home: /cybersecurity/response/evidence/
+  definition: "Information that can disappear quickly as a running system changes."
+- term: "chain of custody"
+  home: /cybersecurity/response/evidence/
+  definition: "A record of an evidence item's acquisition, control, transfers and handling."
+- term: "recovery time objective"
+  home: /cybersecurity/response/recovery/
+  definition: "The target elapsed time to return a disrupted service to use."
+- term: "recovery point objective"
+  home: /cybersecurity/response/recovery/
+  definition: "The tolerable gap in recoverable data before disruption."
+- term: "eradication"
+  home: /cybersecurity/response/recovery/
+  definition: "Removing the cause of compromise and any remaining unauthorised access."
+- term: "post-incident review"
+  home: /cybersecurity/response/programme/
+  definition: "A structured examination of an incident and decisions to improve prevention and response."
+- term: "residual risk"
+  home: /cybersecurity/response/programme/
+  definition: "Risk left after safeguards are applied."
+- term: "handover"
+  home: /cybersecurity/practice/cases/
+  definition: "A concise record of evidence, unresolved questions, decisions and ownership for the next responder."
+- term: "membership"
+  home: /cybersecurity/practice/exercise/
+  definition: "An association between an identity and a group or workspace, often valid for a limited time."
+- term: "journal"
+  home: /cybersecurity/practice/design/
+  definition: "A durable sequence of recorded changes used to reconstruct state after a failure."

@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "Test sign-in marker Z9 issued 13:15"
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "Collector confirms receipt of Z9 and 499 other\nrecords"
+  ],
+  "service": [
+    "Service activity",
+    "Searchable sign-ins 0, decoder reports 500 unsupported\nschema errors"
+  ],
+  "change": [
+    "Change history",
+    "13:00 identity service changed event version from 2 to\n3"
+  ],
+  "effect": [
+    "Observed impact",
+    "Original 500 records retained in restricted queue, no\nalerts evaluated"
+  ]
+}

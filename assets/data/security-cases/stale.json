@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "Invoice task used scheduled role, unchanged\npermissions"
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "Job J7 routed to worker W2, no retry"
+  ],
+  "service": [
+    "Service activity",
+    "W1 running D8. W2 running D7 since Monday. J7 completed\non W2."
+  ],
+  "change": [
+    "Change history",
+    "D8 approved Tuesday, D7 withdrawn. Dashboard counts\nupdated templates."
+  ],
+  "effect": [
+    "Observed impact",
+    "J7 output matches old rounding rule, W1 test output\nmatches new rule"
+  ]
+}

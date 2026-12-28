@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "Preview is a member of edge, no staff\nrole"
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "New preview -> files TCP 445 allowed by rule\n4"
+  ],
+  "service": [
+    "Service activity",
+    "File service received connection, denied object\nread"
+  ],
+  "change": [
+    "Change history",
+    "Rule 4 allow edge to files 445. Rule 7 deny preview to\nfiles 445."
+  ],
+  "effect": [
+    "Observed impact",
+    "Rule 4 matched once, rule 7 zero, no file bytes\nreturned"
+  ]
+}

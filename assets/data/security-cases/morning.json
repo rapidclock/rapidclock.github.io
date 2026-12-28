@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "03:59 workload labels-2 obtained print-only\nrole"
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "04:00 labels-2 -> internal print queue\nonly"
+  ],
+  "service": [
+    "Service activity",
+    "04:00 job P6 read 4000 shipping addresses"
+  ],
+  "change": [
+    "Change history",
+    "Schedule P6 daily 04:00, labels-2, queue Q1, up to 5000\nrecords"
+  ],
+  "effect": [
+    "Observed impact",
+    "Q1 received 4000 labels for today's 4000 orders, no\nother output recorded"
+  ]
+}

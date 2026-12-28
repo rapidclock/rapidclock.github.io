@@ -1,5 +1,6 @@
 # Reference data for the netcat page. Format: docs/authoring.md ("Tool pages").
 name: nc
+display_name: netcat (nc)
 aliases: ["ncat", "netcat"]
 short: "Open a plain connection to a port, or wait for one."
 question: "Is this port open, and what does the other side say?"

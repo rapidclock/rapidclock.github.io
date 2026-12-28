@@ -4,7 +4,7 @@ description: Five hundred packets, and one of them tells you what is wrong. Lear
 kind: tool
 tool: wireshark
 level: Intermediate
-time: 40 min
+time: 60 min
 prereqs:
   - /networking/tools/tcpdump/
   - /networking/transport/tcp-reliability/
@@ -65,10 +65,10 @@ Type into the bar at the top, and press Enter. The bar becomes green when it und
 | One machine | `ip.addr == 192.0.2.80`, and over IPv6 `ipv6.addr == 2001:db8:80::80`. The first finds nothing if the two are talking over IPv6 |
 | One port | `tcp.port == 443` |
 | One protocol | `dns`, `http`, `icmp`, `arp`, `tls` |
-| Names that could not be found | `dns.flags.rcode != 0` |
+| Names reported absent | `dns.flags.rcode == 3` |
 | Web errors | `http.response.code >= 400` |
 | Refused calls | `tcp.flags.reset == 1` |
-| **Everything that Wireshark finds strange** | `tcp.analysis.flags` |
+| **TCP analysis flags** | `tcp.analysis.flags` |
 | Slow answers from the name server | `dns.time > 0.1` |
 | A pause of more than half a second | `tcp.time_delta > 0.5` |
 | A word somewhere in the packet | `frame contains "harbor"` |
@@ -155,14 +155,14 @@ From here you can answer the question "who is to blame?":
 
 - **Missing pieces and repetitions:** the network loses something.
 - **`ZeroWindow`:** the program at the receiving end is too slow.
-- **No black lines, but long pauses before the server's answer:** the server is thinking.
+- **Long pauses before the server's answer:** compare server processing time with the observed gap.
 - **Nothing of all this, the line is smooth and flat:** the window is too small for the distance, or the line is full.
 
 ### Level 5: Read encrypted packets
 
 Conversation number 1 is encrypted. You see `Application Data`, and that is all. This is exactly as it should be.
 
-But if it is **your own** program, you may look. Browsers and curl write down the keys if you ask them to:
+But if it is **your own** program, you may look. Some browsers and curl builds support key logging. Use the supplied file below for this exercise. For a separate disposable lab session only, use a fresh file in a private directory:
 
 ```text
 SSLKEYLOGFILE=~/session.keys curl https://www.harbor.example/
@@ -204,21 +204,91 @@ web.harbor.example       0   0.002403000
 nosuch.harbor.example    3   0.047481000
 ```
 
-Code 0 is fine, and code 3 is "no such name". Put `| sort | uniq -c | sort -rn` behind something like this, and you have a statistic of a whole day. What a field is called, you find in the window: click on it, and its name is at the very bottom.
+Code 0 means no DNS error, and code 3 means "no such name". To count names with `sort | uniq -c | sort -rn`, export only the name. Including the time would split otherwise identical rows. What a field is called, you find in the window: click on it, and its name is at the very bottom.
+
+### Level 7: Find the right answer to two simultaneous questions
+
+Return to [session.pcap](/assets/labs/session.pcap). Clear the display filter. Type `frame.number >= 3 && frame.number <= 6` into the filter bar and press Enter. Imagine covering the summary column. How would you know which answer belongs to which question?
+
+1. Click frame 3. Expand **User Datagram Protocol**, then **Domain Name System**. Right-click the transaction ID and choose *Apply as Column*. Do the same for the question type inside *Queries*. You can remove these columns afterwards by right-clicking their headings.
+2. Compare frames 3 and 4. Both ask about `web.harbor.example` using the same pair of ports. The first asks for type 1 (A), the second type 28 (AAAA). They have different transaction IDs. Follow the generated *Response In* link on the first query. On the reply look for *Request In* and the elapsed time.
+3. Match each pair by endpoints, ID, name, type and time. IDs are small enough to be reused. A matching ID in another conversation might be a coincidence.
+
+Try the same comparison in a terminal. The first pass through the file lets TShark learn about later replies before it prints the earlier questions.
+
+```bash
+tshark -2 -nr session.pcap -Y 'dns && frame.number <= 6' -T fields -E header=y -e frame.number -e dns.id -e dns.qry.type -e dns.response_in -e dns.response_to
+```
+
+<details class="solution" markdown="1">
+<summary>Which pairs should you have? Why are there holes in the table?</summary>
+
+3 goes with 5 (`0x6bb4`) and 4 with 6 (`0x541a`). A question can point forward in `dns.response_in`. A reply can point back in `dns.response_to`. The other field on each row is supposed to be empty. In a different recording a missing forward link could also mean that the capture ended early, missed traffic or saw only one direction.
+
+</details>
+
+### Level 8: Distinguish the file, the view and the message
+
+**The file.** Run these before looking for a missing request.
+
+```bash
+capinfos -c -a -e session.pcap
+tshark -nr session.pcap -Y 'frame.cap_len < frame.len' -T fields -e frame.number -e frame.cap_len -e frame.len
+```
+
+The first gives the saved packet count and time range. The second selects frames for which fewer bytes were saved than the reported frame length. Expect 501 frames and an empty selection. That says something about the frames **present**. It cannot count ones the recorder missed altogether.
+
+**The view.** In the window type `tcp.port == 80`. Compare the displayed and total packet counts in the status bar. Clear the filter. All 501 should be available again. A live capture filter such as `tcp port 80` in Capture Options would have excluded DNS before saving. A display filter uses decoded fields. `-f` and `-Y` are the corresponding TShark switches. When saving a subset with *Export Specified Packets*, reopen the copy and check its count. Keep the original private and intact.
+
+**The message.** Filter on `tcp.stream == 0`. Read frames 18 and 20. Find the request method and path, then the response status. Compare `http.request` with `tcp.len > 0` in this stream. TCP carries bytes. One application message can span several segments and one segment can carry parts of several messages. A decoder may attach the assembled message to the segment that finishes it.
+
+Try `tcp.stream == 4` and use *Follow → TCP Stream* to find the path of the large download. Look for `GET /blob` in frame 70. If the program does not recognize HTTP on 8088, select a packet and try *Analyze → Decode As…* for TCP port 8088 and HTTP. Check that the actual bytes fit the proposed protocol and undo the setting afterwards. A missing beginning, encrypted payload or hole in the sequence can prevent decoding. Forcing a decoder cannot supply missing data.
+
+### Level 9: Build a table you can defend
+
+Suppose a report says “DNS is failing.” Before filtering for failures, decide what to count. A response, a unique name and a person's attempt to open a page are different units.
+
+```bash
+tshark -nr session.pcap -Y 'dns.flags.response == 1' -T fields -E header=y -E separator=, -E quote=d -e frame.number -e dns.qry.name -e dns.qry.type -e dns.flags.rcode -e dns.time
+tshark -nr session.pcap -Y 'dns.flags.response == 1 && dns.flags.rcode != 0' -T fields -e frame.number -e dns.flags.rcode
+```
+
+Count data rows, excluding the heading. `-e` sets column order. `-E` controls formatting. Some packets carry multiple answers. `-E occurrence=f` keeps only the first occurrence of each field and can hide a second address. Preserve all occurrences when checking a migration. Treat names and other packet text as untrusted input. Use a text viewer or import as text with formula evaluation disabled.
+
+<details class="solution" markdown="1">
+<summary>Report the numerator, denominator and one thing still unknown.</summary>
+
+One of seven DNS replies has a nonzero code. Frame 59 answers 58 with code 3 for `nosuch.harbor.example`. A server responded to an absent name. Even a perfectly working resolver can do that. Code 0 on the other six replies still requires checking whether each contained the requested type. Look for unanswered queries separately and compare with a longer normal interval before claiming an outage.
+
+</details>
+
+### Level 10: Test a claim about encrypted traffic
+
+Start with no key log selected. Find `tls.handshake.type == 1` and expand *Extensions → server_name* in the ClientHello, the client's opening TLS message. The visible server name indicates which name the client offered. A client can connect speculatively and never send a request. Encrypted ClientHello can conceal the intended name. One address can host many services.
+
+Now use **only** the supplied lab keys from Level 5.
+
+```bash
+tshark -nr session.pcap -o tls.keylog_file:session.keys -Y 'http2.headers.method || http2.headers.status' -T fields -e frame.number -e http2.streamid -e http2.headers.method -e http2.headers.status
+```
+
+Pair the method in frame 42 with status 200 in frame 47 using HTTP/2 stream 1 **inside this TCP conversation**. HTTP/2 can interleave several requests on one connection. Other connections can reuse stream number 1. A successful response still leaves the identity and intent of the person at the keyboard unknown.
+
+For [defensive monitoring](/cybersecurity/detection/telemetry/) record the time window, observation point, frame numbers and exact filter. Compare with an authorized application log for the same window. Share the small finding, keep payloads restricted and clear the key log preference. Avoid collecting real session secrets for a question that timing or counts can settle.
 
 ## Reading the answer
 
 | You see | It means | Do next |
 | --- | --- | --- |
-| Black lines, spread over the whole recording | Losses | Which direction? Record on the other side too |
+| Black lines, spread over the whole recording | Inspect the colouring rule and expert details | Which direction? Record on the other side too |
 | Many `Dup ACK` and `Fast Retransmission` | Single packets get lost, and TCP repairs it quickly | A bad line, or a queue that overflows |
 | `Retransmission` with long pauses | Whole groups get lost, or the last packet | The same, but worse |
 | `ZeroWindow` | The receiving program does not read | [ss](/networking/tools/ss/) there: `Recv-Q` |
-| `Out-Of-Order` alone | There are two paths of different length | Usually harmless |
+| `Out-Of-Order` alone | Possible reordering or capture timing | Compare sequence numbers |
 | `[RST]` in the middle | Somebody has cut it off | The TTL of this packet compared with the others |
-| `Previous segment not captured`, but no repetition | The packet did arrive. **Your recording** has a hole | Record with a narrower filter |
+| `Previous segment not captured`, but no repetition | Gap in the observed sequence | Check later acknowledgements and capture drops |
 | Large packets of 10,000 bytes or more | The card does the cutting later | [Normal](/networking/tools/tcpdump/#level-7-three-things-that-look-strange-and-are-not) |
-| `Malformed Packet` | Wireshark has guessed the wrong protocol | *Decode As…* |
+| `Malformed Packet` | Truncation, invalid data or wrong decoder | Check lengths, then *Decode As…* |
 
 ## What people get wrong
 
@@ -255,7 +325,7 @@ All of these are about the recording from above.
 
 <details class="check">
 <summary>Users say that the application is slow. The recording has no repetitions, no <code>ZeroWindow</code>, and 1.8 seconds pass between the request and the first byte of the answer. What do you tell the network team?</summary>
-<p>That they may go home. The request arrived, and the server took 1.8 seconds to think about it. The network needed only one round trip of that.</p>
+<p>Report the measured gap and the observation point. Compare server request and response timestamps and the round trip. Proxy queues and path delays can also contribute.</p>
 </details>
 
 <details class="check">

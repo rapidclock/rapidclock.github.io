@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "All owner sessions revoked at 12:00. No new sign-in\nrecorded."
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "12:12 relay retry for queued job J5 accepted by\nexternal destination"
+  ],
+  "service": [
+    "Service activity",
+    "11:56 rule F2 submitted J5. 11:57 destination\ntemporarily unavailable."
+  ],
+  "change": [
+    "Change history",
+    "12:00 F2 disabled. 12:01 new test message stayed local.\nQueue not drained."
+  ],
+  "effect": [
+    "Observed impact",
+    "One external delivery of J5 confirmed at 12:12. No\nlater F2 run recorded."
+  ]
+}

@@ -2231,7 +2231,7 @@ elhage-2022:
   year: 2022
   venue: "Transformer Circuits Thread"
   url: "https://transformer-circuits.pub/2022/toy_model/index.html"
-  why: "Showed in tiny models how and when a network stores more concepts than it has neurons. The reason single neurons are unreadable, and the starting point for sparse autoencoders."
+  why: "Shows how a tiny model can represent more features than it has hidden units. This offers one explanation for why a neuron can respond to several unrelated inputs."
   tier: landmark
   problem: |-
     Researchers who looked at individual neurons kept finding **polysemantic** ones: a single neuron that fires for cat faces, car fronts and something else unrelated. Was that a quirk, or was the network doing something systematic that made neurons the wrong thing to look at?
@@ -2519,21 +2519,21 @@ guo-2025:
   authors: "Guo, Yang, Zhang, and others"
   year: 2025
   venue: "arXiv, later published in Nature"
-  url: "https://arxiv.org/abs/2501.12948"
-  why: "The first detailed public account of training a reasoning model, showing that self-checking reasoning emerges from reinforcement learning on checkable problems alone."
+  url: "https://arxiv.org/abs/2501.12948v2"
+  why: "Compare the rewards that trained R1-Zero with the examples that trained the smaller students."
   tier: landmark
   problem: |-
-    By late 2024 reasoning models existed and worked, and nobody outside the labs that built them knew how they were trained. The common assumption was that it took large amounts of human-written reasoning for the model to imitate.
+    Can a pretrained model learn to check and revise its answers when a program rewards the result and the format? How much of that behaviour can a smaller model learn from examples?
   idea: |-
-    It does not. The paper's first model, R1-Zero, starts from a base model that has had no fine-tuning on reasoning examples, and trains it by reinforcement learning alone. The model is asked to write its working between `<think>` tags and then an answer. The reward is rule-based and has two parts: is the answer right, and was the format followed. No learned judge is involved, to avoid the model learning to fool it.
+    R1-Zero starts from a base model and goes straight to reinforcement learning. Rule-based checks reward accurate answers and the requested format. The authors observed longer attempts, checks of earlier steps and alternative approaches during training.
 
-    On the AIME 2024 competition problems, accuracy rose from 15.6% to 77.9% over training, and to 86.7% with a majority vote over several samples. The paper's Section 2.3 reports what emerged without being asked for: thinking that grew longer through training, checking of earlier steps, and trying alternative approaches. It includes a transcript in which the model stops itself mid-solution with "wait" and starts over.
+    On AIME 2024, version 2 of the paper reports that R1-Zero's single-answer accuracy rose from 15.6% to 77.9%. A majority vote across several samples reached 86.7%. Keep the decoding budget with each result. Version 1 reported 71.0% for the trained model with a single answer.
 
-    R1-Zero's working is hard to read and mixes languages. The released model, R1, fixes that with a staged recipe described in Section 3: a few thousand curated examples to start from, then reinforcement learning with an added reward for keeping to one language.
+    R1-Zero sometimes mixes languages and produces hard-to-read answers. For R1 the authors start with curated examples, then apply reinforcement learning, select more examples for supervised training and run a second round of reinforcement learning.
   impact: |-
-    With open weights and a written recipe, training a reasoning model became something others could reproduce and study. The paper also showed that a large reasoning model's outputs can be used to train much smaller ones to reason, which is how reasoning reached models that run on one machine.
+    The smaller students used supervised fine-tuning on about 800,000 examples. A student can learn from a teacher's successful attempts even when the two models use different training objectives.
   read: |-
-    Sections 2.2 and 2.3 are R1-Zero: the reward, the training curve and the "aha moment" transcript. Section 3 is the recipe for the released model. The supplementary section on unsuccessful attempts is worth a look for what did not work, which papers rarely say.
+    In the linked January 2026 revision, read Sections 2.2 and 2.3 for R1-Zero and Figure 2 for the stages of R1. Follow the data from Appendix B.3.3 to the training settings in B.4.3 and the student results in Appendix F. Look for a filter that could remove useful examples along with poor ones.
   tracks: [ai]
 
 harris-2020:
@@ -2599,16 +2599,16 @@ hinton-2015:
   year: 2015
   venue: "arXiv"
   url: "https://arxiv.org/abs/1503.02531"
-  why: "Train a small model on a large model's full output probabilities instead of on the labels. The small one learns far more than the labels could teach it."
+  why: "Train a small model with a larger model’s probabilities alongside the labels. The probabilities tell the student which wrong answers the teacher considers plausible."
   tier: landmark
   problem: |-
     The most accurate models were large, or were several models averaged together, and too slow to serve to millions of users. Training a small model directly on the same data gave a clearly worse model, so accuracy and running cost seemed tied together.
   idea: |-
     A trained model's output holds much more than its top answer. The paper's example: an image of a BMW has a tiny chance of being called a garbage truck, and that tiny chance is still many times larger than the chance of being called a carrot. Those ratios describe how the classes resemble each other, and a label throws them away. So train the small model (the student) to match the large model's (the teacher's) whole distribution. Because the interesting probabilities are tiny, both models' outputs are flattened with a **temperature** above 1 during this training, which raises the small values to where they affect learning. The student is used at temperature 1 afterwards.
 
-    On handwritten digits (Section 3), a large network made 67 test errors, a smaller one trained on labels made 146, and the same smaller one trained on the large one's outputs made 74. With every example of the digit 3 removed from the student's training data, it still got 98.6% of test 3s right after one bias was adjusted.
+    On handwritten digits (Section 3), a large network made 67 test errors, a smaller one trained on labels made 146, and adding the teacher's soft targets to the smaller model's training reduced the count to 74. In a separate experiment the student saw no threes during training. It missed 133 of 1,010 test threes. Increasing the bias for three by 3.5 cut that to 14 misses (98.6% correct). The authors chose the adjustment using test performance. For a fresh estimate, choose it on validation data and reserve the test set.
   impact: |-
-    It named distillation and made it routine. The small, fast model in most product families is trained this way at least in part, and so are the small reasoning models distilled from large ones. It is also the source of the word "temperature" for the knob on a model's output.
+    The paper popularised knowledge distillation. It explains why both models use the same temperature during transfer and why the soft loss needs rescaling when mixed with labels. In the digit study even the useful temperature range depended on the size of the student.
   read: |-
     Sections 1 and 2 are the idea and the method, in three pages. Section 3 is the digits experiment, including the one with no 3s, and is worth reading for the surprise. The later sections on speech recognition and on specialist models can be skipped.
   tracks: [ai]
@@ -3783,7 +3783,7 @@ rafailov-2023:
   impact: |-
     Preference training became an ordinary fine-tuning job on a fixed dataset, and DPO and its variants became the default way to do it outside the largest labs.
   read: |-
-    Section 4 is the derivation and fits on a page. The function `optimise` on this page is the closed form it starts from. Then look at Section 6 for how it compares with PPO.
+    In Section 4, find the two log probabilities for the preferred reply and the two for the rejected reply. Mark which model stays fixed. Then look at Section 6 for the comparison with PPO.
   tracks: [ai]
 
 rosenblatt-1958:
@@ -6809,4 +6809,38 @@ hubotter-2026:
     The reported results motivate testing this approach where an environment supplies meaningful feedback. The quality of that feedback and the model’s ability to use it are part of the experiment.
   read: |-
     Compare the two contexts supplied to the model. Look at the experiments on code and ask what information is available only after a program has been tried.
+  tracks: [ai]
+
+meng-2022:
+  title: "Locating and Editing Factual Associations in GPT"
+  authors: "Meng, Bau, Andonian, Belinkov"
+  year: 2022
+  venue: "NeurIPS"
+  url: "https://arxiv.org/abs/2202.05262"
+  why: "Connects a causal tracing experiment with a concrete way to change a factual association in a transformer."
+  problem: |-
+    An answer can depend on many internal components. Changing a prediction for one wording is a weak test if paraphrases still give the old answer or unrelated subjects also change.
+  idea: |-
+    Restore selected internal states from a clean run in a corrupted one and measure how much the answer recovers. ROME then treats a feed-forward projection as an associative memory. It estimates a key and a desired value and changes the projection to write that association while protecting typical previous inputs.
+  impact: |-
+    The work separates success on the requested change, generalisation to related prompts and specificity on neighbouring examples. Those checks remain useful even for an ordinary software rule.
+  read: |-
+    Trace the interventions in the first part before reading the editing algorithm. In Appendix A identify the constraint that makes the single requested mapping exact in the linear subproblem.
+  tracks: [ai]
+
+meng-2023:
+  title: "Mass-Editing Memory in a Transformer"
+  authors: "Meng, Sen Sharma, Andonian, Belinkov, Bau"
+  year: 2023
+  venue: "ICLR"
+  url: "https://arxiv.org/abs/2210.07229"
+  why: "Investigates what changes when many factual associations have to be written to a shared model."
+  problem: |-
+    A later change can disturb an earlier one. A useful batch update must balance prior associations against a collection of requested values.
+  idea: |-
+    MEMIT constructs targets for a batch of associations and distributes the work across a range of layers. At a layer it estimates the outstanding changes and solves a regularised linear problem for the update. Each subsequent step sees the model as edited so far.
+  impact: |-
+    The study makes interference and the choice of evaluation neighbourhood important parts of a large edit. The linear system alone cannot establish that the final text will express the requested facts.
+  read: |-
+    Work from equations 9 to 14 with two keys. Then follow Algorithm 1 and list the parts that require a real transformer, especially how the remaining residual is distributed.
   tracks: [ai]

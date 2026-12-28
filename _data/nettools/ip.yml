@@ -1,6 +1,7 @@
 # Reference data for the ip page. Format: docs/authoring.md ("Tool pages").
 name: ip
-aliases: ["ifconfig", "route", "netstat", "networksetup", "ipconfig", "bridge"]
+companions: [netstat]
+aliases: ["ifconfig", "route", "networksetup", "ipconfig", "bridge"]
 short: "Show and change cards, addresses, routes and neighbours."
 question: "What does this machine think its network looks like?"
 layer: "Link and IP layer, on this machine only. It sends nothing"
@@ -74,19 +75,9 @@ words:
     does: "Everything."
   - match: "en0|eth0|eth0\\.10|lo0"
     does: "The name of a network card."
-  - match: "-f"
-    only: macos
-    arg: "family"
-    does: "Only this kind of address: `inet` or `inet6`."
-  - match: "-rn"
-    only: macos
-    does: "Show the routing table (`-r`), with numbers only (`-n`)."
   - match: "-n"
     only: macos
     does: "Numbers only. Do not look up names."
-  - match: "-I|-w|-ib"
-    only: macos
-    does: "Counters for each card."
   - match: "-net"
     only: macos
     does: "The destination is a network, not a single machine."
@@ -278,15 +269,6 @@ options:
     flag: "-a"
     only: macos
     does: "`ifconfig -a`: all cards, including those that are off."
-  - flag: "-r"
-    only: macos
-    does: "`netstat -r`: the routing table."
-  - flag: "-b"
-    only: macos
-    does: "`netstat -b`: count bytes too, not only packets."
-  - flag: "-d"
-    only: macos
-    does: "`netstat -d`: also show how many packets were dropped."
 differences:
   - what: "Addresses"
     linux: "`ip addr`"

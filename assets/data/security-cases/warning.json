@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "Both attempts stop before sign-in, clocks\nagree"
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "Same requested name shop.example, endpoints A and\nB"
+  ],
+  "service": [
+    "Service activity",
+    "A certificate covers shop.example, B covers\ntrial.example only"
+  ],
+  "change": [
+    "Change history",
+    "B added at 08:40, same trusted issuer and validity\nperiod as A"
+  ],
+  "effect": [
+    "Observed impact",
+    "A verified, B hostname verification\nfailed"
+  ]
+}

@@ -1,6 +1,7 @@
 # Reference data for the ss page. Format: docs/authoring.md ("Tool pages").
 name: ss
-aliases: ["netstat", "lsof", "nettop", "sockstat"]
+companions: [netstat]
+aliases: ["lsof", "nettop", "sockstat"]
 short: "Show the sockets of this machine: who listens, who is connected, who is waiting."
 question: "Is the program listening, on which address, and with whom is it talking?"
 layer: "Transport layer, on this machine only. It sends nothing"
@@ -25,21 +26,17 @@ words:
     only: linux
     arg: "address"
     does: "Only connections from this own address."
+  - match: "\\( .* (or|and) .* \\)"
+    commands: ["ss"]
+    only: linux
+    does: "Group the tests. `sport` is local, `dport` is the peer. `or` accepts either test and `and` requires both."
+  - match: "sport|dport"
+    commands: ["ss"]
+    only: linux
+    does: "Test the local port (`sport`) or the peer port (`dport`)."
   - match: "(sport|dport) .*"
     only: linux
-    does: "A filter on the port: `sport` is the own one, `dport` the other side's. The spaces around `=` are required."
-  - match: "-iTCP(:\\d+)?|-iUDP(:\\d+)?|-i(:\\d+)?"
-    does: "`lsof`: only network connections, of this protocol and this port."
-  - match: "-sTCP:ESTABLISHED"
-    does: "`lsof`: only existing connections."
-  - match: "-sTCP:LISTEN"
-    does: "`lsof`: only sockets that listen."
-  - match: "-p"
-    only: macos
-    arg: "protocol or process"
-    does: "`netstat`: only this protocol, `tcp` or `udp`. `lsof`: only the process with this number."
-  - match: "-an|-anv"
-    does: "`netstat`: all sockets (`-a`), numbers only (`-n`), with the process number (`-v`)."
+    does: "A filter on the port: `sport` is local and `dport` belongs to the peer. The spaces around `=` are required."
 tasks:
   - group: "Who listens?"
     want: "Which programs wait for connections?"
@@ -75,10 +72,10 @@ tasks:
     want: "Connections that try to begin and get no answer"
     linux: "ss -tn state syn-sent"
     macos: "netstat -an -p tcp | grep SYN_SENT"
-  - want: "Connections that the program has forgotten to close"
+  - want: "Connections where the peer finished sending"
     linux: "sudo ss -tnp state close-wait"
     macos: "netstat -an -p tcp | grep CLOSE_WAIT"
-    note: "If this number grows and grows, the program has a bug."
+    note: "Compare the same process over time. Persistent growth after work finishes suggests a cleanup or worker problem."
   - want: "See TCP's own measurements: round trip, window, losses"
     linux: "ss -tin dst 192.0.2.80"
     macos: "nettop -m tcp"
@@ -89,76 +86,228 @@ tasks:
   - want: "Watch it, once a second"
     linux: "watch -n 1 ss -tn"
     macos: "nettop -m tcp"
+  - group: "Follow one local request"
+    want: "Compare the IPv4 listener with IPv6"
+    linux: "ss -4ltnp 'sport = :8765'"
+    macos: "lsof -nP -iTCP:8765 -sTCP:LISTEN"
+    note: "Start [socket_lab.py](/assets/labs/socket_lab.py) first. It binds only to IPv4 loopback."
+  - want: "Check the IPv6 listener separately"
+    linux: "ss -6ltnp 'sport = :8765'"
+    macos: "lsof -nP -i6TCP:8765 -sTCP:LISTEN"
+    note: "Check the family column on macOS."
+  - want: "Catch both ends while the lab waits"
+    linux: "ss -tnp state established '( sport = :8765 or dport = :8765 )'"
+    macos: "lsof -nP -iTCP:8765 -sTCP:ESTABLISHED"
+    note: "Request /slow in another window. Match the two port pairs in reverse order."
+  - want: "Check what remains after the active close"
+    linux: "ss -ton state time-wait '( sport = :8765 or dport = :8765 )'"
+    macos: "netstat -an -p tcp | grep TIME_WAIT"
+    note: "The program may have exited already."
+  - group: "Look beyond TCP"
+    want: "See UDP sockets with and without peers"
+    linux: "ss -uan"
+    macos: "lsof -nP -iUDP"
+  - want: "Inspect receive memory and DNS socket drops"
+    linux: "ss -uanem 'sport = :53'"
+    macos: "none"
+    note: "Compare the same socket twice. A rising drop count needs investigation."
+  - want: "Find local Unix domain listeners"
+    linux: "ss -xlnp"
+    macos: "lsof -nP -U"
+    note: "On the Mac inspect the Unix socket list for the service path."
+  - want: "Include connected Unix sockets"
+    linux: "ss -xap"
+    macos: "lsof -nP -U"
+  - want: "List TCP listeners inside the named web namespace"
+    linux: "sudo ss -N web -ltn"
+    macos: "none"
+    note: "Run on the Linux host of the Harbor lab."
+  - group: "Review ownership"
+    want: "Check the owner of a new TCP or UDP listener"
+    linux: "ss -lntupe"
+    macos: "lsof -nP -iTCP -sTCP:LISTEN"
+    note: "Look at the address, user and process. On macOS check UDP separately."
+  - want: "Limit TCP records to one process"
+    linux: "lsof -nP -a -p 1234 -iTCP"
+    note: "Replace 1234 with the observed PID. The intersection flag matters."
+  - want: "Keep each connection and its details together"
+    linux: "ss -HtinO state established"
+    macos: "none"
+    note: "One line per socket simplifies comparisons."
 options:
   - group: "What kind of sockets"
     flag: "-t"
     long: "--tcp"
-    does: "TCP."
+    commands: ["ss"]
+    only: linux
+    does: "Select TCP sockets."
   - flag: "-u"
     long: "--udp"
-    does: "UDP."
+    commands: ["ss"]
+    only: linux
+    does: "Select UDP sockets. UNCONN is normal for a server without a fixed peer."
   - flag: "-x"
     long: "--unix"
     only: linux
+    commands: ["ss"]
     does: "Unix sockets, for programs on the same machine."
   - flag: "-l"
     long: "--listening"
+    commands: ["ss"]
+    only: linux
     does: "Only sockets that wait for connections. Without it, you see only existing connections."
   - flag: "-a"
     long: "--all"
-    does: "Both."
-  - flag: "-4"
+    commands: ["ss"]
     only: linux
+    does: "Include listeners and non-listening sockets, including unconnected UDP sockets."
+  - flag: "-4"
+    long: "--ipv4"
+    only: linux
+    commands: ["ss"]
     does: "Only IPv4."
   - flag: "-6"
+    long: "--ipv6"
     only: linux
+    commands: ["ss"]
     does: "Only IPv6."
   - group: "What is shown about them"
     flag: "-n"
     long: "--numeric"
+    commands: ["ss"]
+    only: linux
     does: "Numbers: `:443` instead of `:https`. Always use it."
   - flag: "-p"
     long: "--processes"
     only: linux
+    commands: ["ss"]
     does: "Which program does it belong to? Other users' programs only with `sudo`."
   - flag: "-i"
     long: "--info"
     only: linux
+    commands: ["ss"]
     does: "TCP's own numbers: `rtt`, `cwnd`, `retrans`, `bytes_acked` and many more."
   - flag: "-o"
     long: "--options"
     only: linux
+    commands: ["ss"]
     does: "The timers."
   - flag: "-m"
     long: "--memory"
     only: linux
-    does: "How much memory the buffers use. `d` is the number of packets dropped because the buffer was full."
+    commands: ["ss"]
+    does: "Show socket memory. Compare `r` (receive allocation) with `rb` (budget) and watch changes in `d` (socket drops)."
   - flag: "-e"
     long: "--extended"
     only: linux
+    commands: ["ss"]
     does: "Also the user and the inode."
   - flag: "-s"
     long: "--summary"
     only: linux
+    commands: ["ss"]
     does: "Only the totals."
   - flag: "-H"
     long: "--no-header"
     only: linux
+    commands: ["ss"]
     does: "Without the heading, for counting."
   - flag: "-r"
     long: "--resolve"
+    commands: ["ss"]
+    only: linux
     does: "Show names instead of addresses. In `netstat` it means the routing table."
   - flag: "-K"
     long: "--kill"
     only: linux
+    commands: ["ss"]
     does: "Close the matching connections by force. Needs root, and a careful filter."
-  - group: "lsof"
+  - group: "Companion tools"
     flag: "-nP"
+    commands: ["lsof"]
     does: "No names for addresses (`-n`) and none for ports (`-P`)."
   - flag: "-m"
     arg: "kind"
     only: macos
+    commands: ["nettop"]
     does: "`nettop`: which kind of connection to show."
+  - group: "Linux scope and output"
+    flag: "-N"
+    long: "--net"
+    commands: ["ss"]
+    only: "linux"
+    arg: "name"
+    does: "Inspect the specified Linux network namespace. The named namespace must exist."
+  - flag: "-f"
+    long: "--family"
+    commands: ["ss"]
+    only: "linux"
+    arg: "family"
+    does: "Select an address family such as inet, inet6 or unix."
+  - flag: "-O"
+    long: "--oneline"
+    commands: ["ss"]
+    only: "linux"
+    does: "Print extended details on the same line as their socket."
+  - flag: "-Q"
+    long: "--no-queues"
+    commands: ["ss"]
+    only: "linux"
+    does: "Hide queue columns. Recheck any scripts that count by column number."
+  - flag: "-T"
+    long: "--threads"
+    commands: ["ss"]
+    only: "linux"
+    does: "Include thread information alongside process ownership when available."
+  - flag: "--cgroup"
+    commands: ["ss"]
+    only: "linux"
+    does: "Show the cgroup v2 path when supported. Use it to relate a socket to a service."
+  - flag: "-E"
+    long: "--events"
+    commands: ["ss"]
+    only: "linux"
+    does: "Watch socket destruction events until Ctrl+C. This view misses creation and already closed sockets."
+  - group: "lsof selections"
+    flag: "-a"
+    commands: ["lsof"]
+    does: "Intersect selections. A PID and a network filter must both match."
+  - flag: "-p"
+    commands: ["lsof"]
+    arg: "PID"
+    does: "Select the process number. Use `-a` to combine with another selection."
+  - flag: "-U"
+    commands: ["lsof"]
+    does: "Select Unix domain sockets, including local paths."
+  - flag: "-n"
+    commands: ["lsof"]
+    does: "Keep host addresses numeric."
+  - flag: "-P"
+    commands: ["lsof"]
+    does: "Keep port numbers numeric."
+  - flag: "-i"
+    commands: ["lsof"]
+    arg: "selection"
+    optional: true
+    does: "Select Internet sockets. Attach a family, protocol or port directly, e.g. `-i6TCP:8765` for IPv6 TCP port 8765."
+  - flag: "-s"
+    commands: ["lsof"]
+    arg: "state"
+    optional: true
+    does: "Attach a protocol state directly. `-sTCP:LISTEN` shows listeners and `-sTCP:ESTABLISHED` shows connected sockets. Alone, `-s` requests file sizes."
+  - group: "FreeBSD sockstat"
+    flag: "-4"
+    commands: ["sockstat"]
+    only: macos
+    does: "Include IPv4 sockets on FreeBSD."
+  - flag: "-6"
+    commands: ["sockstat"]
+    only: macos
+    does: "Include IPv6 sockets on FreeBSD."
+  - flag: "-l"
+    commands: ["sockstat"]
+    only: macos
+    does: "List listening sockets on FreeBSD."
 differences:
   - what: "Who listens?"
     linux: "`ss -tlnp`"
