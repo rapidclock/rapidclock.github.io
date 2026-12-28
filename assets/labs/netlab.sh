@@ -24,6 +24,7 @@
 # smbclient, nfs-kernel-server), mail (postfix), watch (snmpd, snmp, rsyslog,
 # chrony, softflowd, nfdump), balancer (haproxy), tunnel (wireguard-tools),
 # pair (keepalived), proxy (squid-openssl).
+# The scenes of the security lessons are in netguard.sh, beside this file.
 # It touches nothing outside its namespaces, /run/netlab and /etc/netns, with
 # three exceptions. While the lab is up, the kernel may write the log lines of
 # the lab's firewalls into its log (net.netfilter.nf_log_all_netns). "extra
@@ -40,6 +41,14 @@ SWITCHES="sw1 sw2 sw3"
 # machines of a company trust the company's. curl, openssl and Python read
 # the name of the file with the trusted authorities from these two variables.
 export CURL_CA_BUNDLE=$RUN/tls/ca.crt SSL_CERT_FILE=$RUN/tls/ca.crt
+
+# The scenes of the security lessons are in a second file beside this one,
+# netguard.sh. It brings more extras, each with faults of its own.
+GUARD=$(dirname "$(readlink -f "$0")")/netguard.sh
+GUARD_EXTRAS="" GUARD_SERVICES=""
+# shellcheck source=/dev/null
+[ ! -f "$GUARD" ] || . "$GUARD"
+one_of() { case " $2 " in *" $1 "*) ;; *) return 1 ;; esac; }
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'netlab: %s\n' "$*" >&2; exit 1; }
@@ -245,6 +254,7 @@ program() { if [ "$1" = sshd ]; then command -v sshd || echo sshd; else echo "$1
 service() {
   local what=$1 name=$2 pid tries=0 h
   if [ "$name" = tunnel ]; then tunnel "$what"; return; fi
+  if one_of "$name" "$GUARD_SERVICES"; then guard_service "$what" "$name"; return; fi
   if [ "$name" = cloud ]; then
     [ -d $RUN/cloud ] || die "it is not here yet. First: $0 extra cloud"
     [ "$what" = reload ] || die "the cloud is not a program. After a change of its settings: $0 reload cloud"
@@ -1814,7 +1824,10 @@ PY
 extra() {
   local name=$1 s n v old
   grep -qsx "$name" $RUN/extras && die "the extra network '$name' is there already"
+  if one_of "$name" "$GUARD_EXTRAS"; then guard_extra "$name"; printf '%s\n' "$name" >> $RUN/extras; return; fi
   case $name in
+    signed)
+      die "'$name' is in a second file. Put it beside this one: curl -O https://rapidclock.github.io/assets/labs/netguard.sh" ;;
     loop)
       # Two switches with two cables between them, and spanning tree on.
       # swb has the smaller address and wins the election. Each cable takes
@@ -2229,7 +2242,7 @@ NFT
       say "192.0.2.90) asks app (10.50.2.10), and app asks data (10.50.2.20). The settings of the"
       say "network are $RUN/cloud/cloud.conf. After a change: reload cloud"
       say "Try: run laptop curl http://192.0.2.90/price/tea" ;;
-    *) die "no extra network called '$name'. There are: $EXTRAS" ;;
+    *) die "no extra network called '$name'. There are: $EXTRAS $GUARD_EXTRAS" ;;
   esac
   printf '%s\n' "$name" >> $RUN/extras
 }
@@ -2395,21 +2408,24 @@ case $cmd in
   shell)  [ $# = 1 ] || die "usage: shell MACHINE"; known "$1"
           [ ! -d "$RUN/mail/$1" ] || export MAIL_CONFIG="$RUN/mail/$1"
           PATH="$RUN/bin:$PATH" PS1="$1\$ " exec ip netns exec "$1" bash --norc ;;
-  check)  [ -e $RUN/up ] || die "build the lab first: up"; check ;;
+  check)  [ -e $RUN/up ] || die "build the lab first: up"
+          if [ $# = 0 ]; then check; else one_of "$1" "$GUARD_EXTRAS" || die "check alone tests the office. The scenes are: $GUARD_EXTRAS"; guard_check "$1"; fi ;;
   reach)  [ -e $RUN/up ] || die "build the lab first: up"; reach ;;
   extra)  [ -e $RUN/up ] || die "build the lab first: up"
           [ $# = 1 ] || die "usage: extra NAME. There are: $EXTRAS"; extra "$1" ;;
-  extras) for f in $EXTRAS; do say "$f"; done ;;
+  extras) for f in $EXTRAS $GUARD_EXTRAS; do say "$f"; done ;;
   start|stop|reload|restart)
           [ -e $RUN/up ] || die "build the lab first: up"
-          [ $# = 1 ] || die "usage: $cmd SERVICE. The services are: $SERVICES, and with an extra: $EXTRA_SERVICES"; service "$cmd" "$1" ;;
+          [ $# = 1 ] || die "usage: $cmd SERVICE. The services are: $SERVICES, and with an extra: $EXTRA_SERVICES $GUARD_SERVICES"; service "$cmd" "$1" ;;
   faults) for f in $FAULTS; do say "$f"; done ;;
   break)  [ -e $RUN/up ] || die "build the lab first: up"
           [ ! -e $RUN/fault ] || die "something is already broken. Repair it (check says when it works again), or: fix"
           if [ $# = 0 ]; then
             # shellcheck disable=SC2086
             fault "$(printf '%s\n' $FAULTS | shuf -n 1)"; say "Something is broken. Start from the laptop, and test IPv4 and IPv6 separately (curl -4, curl -6). When you know: reveal"
+          elif one_of "$1" "$GUARD_EXTRAS"; then [ ! -e $RUN/guard-fault ] || die "a scene is broken already. Repair it (check NAME), or: fix"; guard_break "$@"
           else fault "$1"; explain "$1"; fi ;;
-  reveal) [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
-  *)      sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//' ;;
+  reveal) if [ -e $RUN/guard-fault ]; then guard_reveal; exit; fi
+          [ -e $RUN/fault ] || die "nothing is broken"; explain "$(cat $RUN/fault)" ;;
+  *)      sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
