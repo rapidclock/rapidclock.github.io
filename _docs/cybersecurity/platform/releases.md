@@ -34,13 +34,16 @@ D7 needs action despite good provenance. D9 cannot be promoted solely because it
 
 ### Build an admission decision
 
+In this exercise the inventory must supply an integer. The only reviewed versions are 3 (withdrawn) and 4 (accepted). A missing or unrecognised value needs review. The presence of a record alone tells us nothing about its quality.
+
 ```python
 def decide(digest, versions, verified):
     if digest not in verified:
         return "hold provenance"
-    if digest not in versions:
+    version = versions.get(digest)
+    if type(version) is not int or version not in (3, 4):
         return "hold inventory"
-    if versions[digest] == 3:
+    if version == 3:
         return "withdraw"
     return "passes these checks"
 
@@ -48,7 +51,16 @@ if __name__ == "__main__":
     versions = {"D7": 3, "D8": 4, "D9": 4}
     for digest in ("D6", "D7", "D8", "D9", "D10"):
         print(digest, decide(digest, versions, {"D7", "D8", "D10"}))
+
+    for uncertain in (None, "unknown", "3", 4.0, 5):
+        assert decide("D", {"D": uncertain}, {"D"}) == "hold inventory"
+    assert decide("D", {}, {"D"}) == "hold inventory"
+    assert decide("D7", versions, {"D7"}) == "withdraw"
+    assert decide("D8", versions, {"D8"}) == "passes these checks"
+    assert decide("D9", versions, set()) == "hold provenance"
 ```
+
+Try replacing the integer 3 with the text `"3"` for D7. The result changes from withdrawal to an inventory hold. Neither permits deployment. In a real pipeline validate the supplier’s schema and normalise versions with the appropriate package tooling before evaluating policy.
 
 D6 and D9 lack acceptable provenance. D10 has verified provenance and no component record. D7 is withdrawn and D8 passes. The set represents verification already performed by trusted tooling. A deployment must validate the actual digest, signature, issuer, expected build identity, source revision and policy. Never trust a boolean supplied by the uploader.
 

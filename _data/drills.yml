@@ -4623,7 +4623,7 @@ harbor-processes:
     - text: "Multiple unrelated documents became unreadable immediately after the writes."
       right: true
       reply: "There is evidence of impact. Protect remaining copies while confirming cause."
-    - text: "The backup wrote sixty more files."
+    - text: "The backup made sixty more writes."
       reply: "Relative volume alone says little about which writes were authorised."
     - text: "The process has a low PID."
       reply: "PID assignment has no built-in measure of trust."

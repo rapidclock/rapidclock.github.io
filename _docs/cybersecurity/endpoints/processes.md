@@ -12,7 +12,7 @@ next:
 
 ## The situation
 
-Two programs write hundreds of files in a minute. One is doing the nightly backup. One appeared when a clerk opened an invoice. The backup writes more files. Which should wake the on-call operator?
+Two programs make hundreds of writes in a minute. One is doing the nightly backup. One appeared when a clerk opened an invoice. The backup makes more writes. Which should wake the on-call operator?
 
 ## The way through
 

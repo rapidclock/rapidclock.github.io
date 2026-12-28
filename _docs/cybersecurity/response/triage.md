@@ -27,7 +27,7 @@ For a practice shift assign an incident lead, a technical responder, a recorder 
 
 Open a case with UTC time and a reference. Ask which devices, exact file names or labels, last known successful access, and whether new failures are appearing. Avoid copying customer content into chat. Request a second view from the storage owner. Compare the affected host's process tree with the [process exercise](/cybersecurity/endpoints/processes/).
 
-Mark confirmed observations separately from suspicion. "At 10:02 three files fail to open. Desk viewer child wrote 380 files. Active destructive changes possible." A green backup icon says nothing about whether restoration works.
+Mark confirmed observations separately from suspicion. "At 10:02 three files fail to open. The viewer’s child process on desk made 380 writes in a minute. Several writes can touch the same file. The number of affected files is unknown. Active destructive changes possible." A green backup icon says nothing about whether restoration works.
 
 ### Minute 3 to 8
 
@@ -35,9 +35,13 @@ Mark confirmed observations separately from suspicion. "At 10:02 three files fai
 
 | Observation | Decision | Proof and cost |
 | --- | --- | --- |
-| Writes local to desk | Isolate desk through managed response | Confirm isolation while retaining response visibility, clerk loses service |
+| Destructive writes local to desk | Isolate desk to limit spread. Have the authorised responder contain the offending process under the endpoint incident procedure | Verify local changes stop and remote access is blocked separately. The clerk loses service |
 | Share changes continue under one account | Constrain that account and end applicable share sessions | Verify write rate and service impact, others may use the account |
 | Multiple independent writers changing many folders | Escalate to storage owner for broader write hold | Verify change stream stops, activate manual order process |
+
+**Try a split decision.** Desk is disconnected. The share reports no new changes, yet the endpoint reports 70 more writes to unrelated invoices and two more failed opens. Has containment worked?
+
+The network barrier may have limited spread. A program already running can still damage the local disk. Escalate continuing damage immediately to the endpoint lead. Verify process containment and local file activity using a working endpoint sensor. Independently check the share’s change stream and other writers. If isolation cuts off the endpoint sensor, record local containment as unknown and escalate for authorised local verification. A silent sensor cannot count writes.
 
 Capture volatile context through approved tools when feasible. Do not delay urgent containment to collect perfect evidence. Avoid routine reboot or deletion, which can lose state. For clinical, industrial or other safety systems follow the safety owner's emergency procedure. Unplanned isolation can itself endanger people.
 

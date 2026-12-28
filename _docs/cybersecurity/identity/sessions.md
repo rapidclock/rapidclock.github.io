@@ -29,11 +29,16 @@ Inside the third put a standing instruction, "send a copy of each incoming messa
 Change the password on your drawing. You have changed what works at the next password check. Which rectangles explicitly consulted it? None. Some providers revoke sessions and grants during a reset. Confirm their behaviour and propagation time before drawing a line through anything.
 
 ```bash
-python3 harbor.py "SELECT at, actor, action, result, sid FROM events WHERE sid='a2' OR actor='rule7' ORDER BY at"
+python3 harbor.py "SELECT id, at, actor, action, result, sid FROM events WHERE sid='a2' OR actor='rule7' ORDER BY at, id"
+```
+
+Circle the IDs of the first forward, the denied receipt and the automatic forward. You should have `e10`, `e14` and `e15`. Match each ID to the `event` column of the effects table. Use that shared label even if the two reports arrive in different orders.
+
+```bash
 python3 harbor.py "SELECT * FROM effects WHERE event IN ('e10','e14','e15') ORDER BY event"
 ```
 
-At 09:04 session a2 created rule7 under Lea's account. In this simplified mail log, `forward` with zero bytes and a rule object means creating a rule. A later `forward` with a message object and positive byte count means the rule actually sent a message. At 09:07 ops revoked a2. At 09:08 an attempted receipt read sent zero bytes. At 09:09 rule7 forwarded M8, 800 bytes to outside. The application honoured the revocation on the observed read. The separate instruction remained. There is no evidence here of an OAuth grant. Checking for one is a scoping step.
+At 09:04 session a2 created rule7 under Lea's account. In this simplified mail log, `forward` with zero bytes and a rule object means creating a rule. A later `forward` with a message object and positive byte count means the rule actually sent a message. At 09:07 ops revoked a2. At 09:08 an attempted receipt read sent zero bytes. At 09:09 rule7 forwarded M8, 800 bytes to outside. The refusal is consistent with revocation. The log gives no reason for it. Ask for the application’s decision reason or compare the revoked session with a fresh authorised session reading the same receipt under otherwise identical conditions. The separate instruction remained. There is no evidence here of an OAuth grant. Checking for one is a scoping step.
 
 To see the difference, [replay the records](/cybersecurity/detection/telemetry/#rewind-the-analysts-clock). At 09:09 compare the last line with **Session a2** selected and the last line with **Session and its rules** selected. The second view can follow the instruction after the browser has lost its authority.
 

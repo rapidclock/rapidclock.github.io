@@ -46,7 +46,12 @@ def minute(row):
     return h * 60 + m
 
 def detect(rows):
-    unique = {(r["source"], r["id"]): r for r in rows}
+    unique = {}
+    for row in rows:
+        key = (row["source"], row["id"])
+        if key in unique and dict(unique[key]) != dict(row):
+            raise ValueError(f"conflicting records for {key}")
+        unique[key] = row
     events = list(unique.values())
     failures = [r for r in events if r["source"] == "id"
                 and r["action"] == "login" and r["result"] == "fail"]
@@ -73,8 +78,18 @@ if __name__ == "__main__":
     for cutoff in ("09:05", "09:07"):
         print(cutoff, detect([r for r in rows if r["arrived"] <= cutoff]))
     assert detect(rows + rows) == [("e09", "e10")]
+    disputed = dict(next(r for r in rows if r["id"] == "e09"))
+    disputed["result"] = "fail"
+    try:
+        detect(rows + [disputed])
+    except ValueError as error:
+        print(error)
+    else:
+        raise AssertionError("conflict was ignored")
     assert detect([r for r in rows if r["id"] != "e07"]) == []
 ```
+
+The repeated batch leaves the alert unchanged. The edited e09 instead prints a conflict for `('id', 'e09')`. Both copies claim the same identity but disagree about the login. Reverse their order and the conflict remains. Stop this small batch for review. In production quarantine the disputed pair, flag affected decisions and continue processing unrelated events.
 
 The SQLite row factory lets us use column names in Python. `sum` counts true comparisons. An empty list at 09:05 becomes `[('e09', 'e10')]` at 09:07. The final assertion deliberately loses a failure. The detector falls silent even though the forward remains. Monitor forwarding changes separately and attach this correlation as extra urgency.
 

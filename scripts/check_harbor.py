@@ -30,7 +30,7 @@ def check_commands():
                 ["app | 6", "id | 11", "mail | 3"]],
         "inventory": [5, 6, "kiosk preview", "desk"],
         "permissions": [["tom | refund"], "al lea"],
-        "sessions": [7, ["e10 | rule7 | outside | 0", "e14 | R4 | new | 0",
+        "sessions": ["e09 e10 e11 e12 e13 e14 e15", ["e10 | rule7 | outside | 0", "e14 | R4 | new | 0",
                          "e15 | M8 | outside | 800"]],
         "paths": [["preview | 445 | 120", "web | 445 | 7600"]],
         "processes": [5, ["worker | viewer | 380", "backup | session | 440"]],

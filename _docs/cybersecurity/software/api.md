@@ -40,7 +40,7 @@ def edit(rows, account, key, fields):
     row = rows.get(key)
     if not account or not row or row["owner"] != account:
         return "unavailable"
-    if not row["open"] or set(fields) != {"note"}:
+    if not row["open"] or not isinstance(fields, dict) or set(fields) != {"note"}:
         return "refuse"
     note = fields["note"]
     if not isinstance(note, str) or len(note) > 80:
@@ -54,18 +54,27 @@ if __name__ == "__main__":
         "R9": dict(owner="mia", open=True, note="blue"),
     }
     note = {"note": "side door"}
-    assert edit(rows, "lea", "R4", note) == "save"
-    assert edit(rows, "mia", "R4", {"note": "wrong"}) == "unavailable"
-    assert edit(rows, "lea", "R9", note) == "unavailable"
-    assert edit(rows, "mia", "R9", {"price": 4}) == "refuse"
+    result = edit(rows, "lea", "R4", note)
+    assert result == "save"
+    result = edit(rows, "mia", "R4", {"note": "wrong"})
+    assert result == "unavailable"
+    result = edit(rows, "lea", "R9", note)
+    assert result == "unavailable"
+    result = edit(rows, "mia", "R9", {"price": 4})
+    assert result == "refuse"
+    for invalid in (None, ["note"], {"note": 5}, {"note": "x", "owner": "mia"}):
+        result = edit(rows, "lea", "R4", invalid)
+        assert result == "refuse"
+        assert rows["R4"] == dict(owner="lea", open=True, note="side door")
     rows["R4"]["open"] = False
-    assert edit(rows, "lea", "R4", {"note": "late"}) == "refuse"
+    result = edit(rows, "lea", "R4", {"note": "late"})
+    assert result == "refuse"
     assert rows["R9"] == dict(owner="mia", open=True, note="blue")
     assert rows["R4"]["note"] == "side door"
     print(rows["R4"]["note"], rows["R9"]["note"])
 ```
 
-Expect `side door blue`. Check the returned status and the stored value. Mia's attempted note uses a different value so an accidental write to R4 would be visible. In a real database combine the owner, open status and update in a single conditional operation or appropriately isolated transaction. A check performed before a concurrent shipment closes the order may become stale.
+Expect `side door blue`. A JSON object becomes a dictionary. A list containing the word `note` has no field to read, so check the shape before looking up keys. Perform the operation before the assertion so disabling tests cannot skip the edit. Check the returned status and the stored value. Mia's attempted note uses a different value so an accidental write to R4 would be visible. In a real database combine the owner, open status and update in a single conditional operation or appropriately isolated transaction. A check performed before a concurrent shipment closes the order may become stale.
 
 ### Find the other readers
 
@@ -75,14 +84,49 @@ Now draw a shared **cache**, a store of previous responses, before the handler. 
 
 Log a stable account label, resource label, policy version, decision, response source and request ID. Alert on successful mismatches as well as unexpected patterns of refusal. Keep support overrides time-limited with a case reference.
 
+### Reproduce a cache hit on paper and in Python
+
+An edit changes a row. A read returns a body, which an intermediary might remember. Try the following separate program in a fresh file. Its private receipt is just a label. The deliberately simplified first policy shares a single stored response across users. The second bypasses shared storage for private replies.
+
+```python
+def read(cache, account, share):
+    path = "/receipts/R4"
+    if share and path in cache:
+        return "hit", "unchecked", cache[path]
+    if account != "lea":
+        return "origin", "denied", None
+    body = "R4"
+    if share:
+        cache[path] = body
+    return "origin", "allowed", body
+
+if __name__ == "__main__":
+    for share in (True, False):
+        cache = {}
+        for account in ("lea", "mia", "lea"):
+            result = read(cache, account, share)
+            print(share, account, *result)
+            if not share and account == "mia":
+                assert result == ("origin", "denied", None)
+            if account == "lea":
+                assert result[2] == "R4"
+        if not share:
+            assert not cache
+```
+
 ## Practise
 
-Add a legitimate note together with an owner field. What result and stored state should you assert? Then repeat the access matrix with a cache hit.
+Draw a box labelled `/receipts/R4`. For each request write the cached body, whether the owner check ran and what the client received. Start each policy with an empty box. Predict Mia’s result before running the program. Then reverse the first two callers. Why can a single successful refusal be misleading?
 
 <details class="check" markdown="1">
 <summary>Compare your work</summary>
 
-Before closing R4 use `assert edit(rows, "lea", "R4", {"note": "x", "owner": "mia"}) == "refuse"`. Verify owner is still lea and note still side door. With a controlled cache, make successive reads under distinct test users for the same object. The denied user must receive no protected body even when the first read succeeded. Look for a matching server decision or evidence the cache correctly bypassed storage.
+| Policy | First Lea read | Mia read | Last Lea read |
+| --- | --- | --- | --- |
+| Shared by path | Origin allows and stores R4 | Hit skips owner check and returns R4 | Hit returns R4 |
+| Bypass | Origin allows R4, stores nothing | Origin denies, no body | Origin allows R4 |
+
+With Mia first, the empty box forces an owner check even under the flawed policy. Test both an empty and a populated cache. Keep a permitted read in the test so that blocking everyone cannot pass. In a real deployment purge exposed entries, verify the bypass at each intermediary and correlate the two request IDs with origin decisions. Revisit this pattern in [The missing invoice, case seven](/cybersecurity/practice/cases/).
 
 </details>
 

@@ -85,7 +85,7 @@ Decide whether to release and produce your final handover.
 
 Hold the release. D permits disclosure when membership is unknown. E duplicates deliveries. Queue uncertain jobs with deadlines and operator review. Verify active membership for the workspace at every attempt, keep one durable delivery identity per job and recipient and reconcile uncertain outcomes with the relay. Retest A through E and an account active in another workspace only. Monitor denied stale recipients, duplicate deliveries and queue age.
 
-"At 14:25 one invoice was delivered to a former buyer. Opening is unknown. We have paused affected notifications, kept verified manual delivery available and requested privacy review. The worker owner is checking historical sends across workspaces and fixing two failed tests. Next update at 14:45."
+"As of 14:25 UTC we have confirmed one invoice delivery to a former buyer at 14:03. Confirmation arrived at 14:11. Opening is unknown. We have paused affected notifications, kept verified manual delivery available and requested privacy review. The worker owner is checking historical sends across workspaces and fixing two failed tests. Next update at 14:45."
 
 </details>
 
