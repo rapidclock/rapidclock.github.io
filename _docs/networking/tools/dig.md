@@ -370,7 +370,7 @@ Harbor's small reply should fit. `1232` leaves room for a basic IPv6 header and 
 
 DNSSEC lets a validator check signed data against a chain of trust. Compare `dig @192.0.2.53 web.harbor.example. A +dnssec` with the ordinary query. The lab zone is unsigned. Asking for signatures sets the DO bit in an EDNS request. It cannot add signatures to an unsigned zone or make dig validate the answer.
 
-For a signed service, `ad` is the resolver's claim that it authenticated the data. Rely on it only with a trusted validator and protected path to it. Absence can also mean unsigned data or a resolver that does no validation. When normal queries give `SERVFAIL` but `+cd` returns data, investigate the validator's clock, signature dates, parent DS record and child DNSKEY publication. Keep validation enabled for users. Compare the resolver's diagnostic log with the change time. See [DNS and TLS trust](/cybersecurity/networks/trust/) for what the browser still needs to verify.
+For a signed service, `ad` is the resolver's claim that it authenticated the data. Rely on it only with a trusted validator and protected path to it. Absence can also mean unsigned data or a resolver that does no validation. When normal queries give `SERVFAIL` but `+cd` returns data, investigate the validator's clock, signature dates, parent DS record and child DNSKEY publication. Keep validation enabled for users. Compare the resolver's diagnostic log with the change time. See [how TLS checks a server](/networking/services/tls/) for what the browser still needs to verify.
 
 ### Level 10: Audit the records that are easy to forget
 

@@ -28,10 +28,8 @@ CI compiles and runs all of them.
   connected components), strings (letters and bytes, KMP, Rabin-Karp,
   Aho-Corasick, edit distance), how to get from a task to a method, and 20 more
   problems without a label.
-- **Cybersecurity** builds from a disputed refund through identity, network
-  defence, device security, software and cloud controls to detection, incident
-  response and recovery. [Start the course](_docs/cybersecurity/index.md) or
-  run `python3 assets/labs/harbor.py` to explore the synthetic evidence.
+- **Cybersecurity** is in the repository but not on the site: `hidden_tracks`
+  in `_config.yml` leaves it out. Remove it from that list to bring it back.
 - **Languages**: Python, Rust and Go side by side: collections, files and
   networks, concurrency and async IO, each language's own features and
   patterns, and the libraries you meet in real projects.

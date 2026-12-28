@@ -299,9 +299,9 @@ Write down the intended owner, address, port, family and allowed callers before 
 <details class="solution" markdown="1">
 <summary>A local dashboard moves from 127.0.0.1 to 0.0.0.0 on the same port. Is there an incident? How would you check and repair it?</summary>
 
-The set of addresses accepting calls has widened. Identify the owner with `ss -ltnp`. Match the process number to the [running service and its parent](/cybersecurity/endpoints/processes/), deployment record and startup settings. On a Mac, `lsof -nP -a -p 1234 -iTCP` intersects the process and TCP selections. Substitute the observed process number. Without `-a` different selections can be combined as alternatives.
+The set of addresses accepting calls has widened. Identify the owner with `ss -ltnp`. Match the process number to the [running service](/networking/services/changing-a-service/), deployment record and startup settings. On a Mac, `lsof -nP -a -p 1234 -iTCP` intersects the process and TCP selections. Substitute the observed process number. Without `-a` different selections can be combined as alternatives.
 
-Check host policy, proxy routes and [network boundaries](/cybersecurity/networks/segmentation/). Review access logs for the change window. A wildcard alone cannot establish that someone reached the dashboard. If unintended, restore the approved bind address in the service configuration. Recheck after restart, confirm the local client still works and use an approved outside test client to verify denial. Record any gaps in the logs and arrange to compare listener lists on future releases.
+Check host policy, proxy routes and [firewall rules](/networking/machines/firewalls/). Review access logs for the change window. A wildcard alone cannot establish that someone reached the dashboard. If unintended, restore the approved bind address in the service configuration. Recheck after restart, confirm the local client still works and use an approved outside test client to verify denial. Record any gaps in the logs and arrange to compare listener lists on future releases.
 
 </details>
 

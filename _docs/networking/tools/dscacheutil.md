@@ -181,7 +181,7 @@ A cache flush affects other users and applications. Most records expire or get r
 3. Reissue the identical host query and compare both address families. Test a fresh connection using the intended hostname and normal certificate verification. An empty terminal after a flush is no proof of a fix.
 4. If the system answer is right but an application still uses the old address, check its connection pool, DNS settings and caches. If the original answer returns, check the upstream resolver and published records. Repeated flushing can hide the pattern.
 
-A name leading to an unexpected server deserves a [trust check](/cybersecurity/networks/trust/). Keep the hostname check enabled. A certificate warning is a reason to stop and investigate before sending private data.
+A name leading to an unexpected server deserves a [certificate check](/networking/services/tls/). Keep the hostname check enabled. A certificate warning is a reason to stop and investigate before sending private data.
 
 ## What people get wrong
 

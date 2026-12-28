@@ -274,7 +274,7 @@ tshark -nr session.pcap -o tls.keylog_file:session.keys -Y 'http2.headers.method
 
 Pair the method in frame 42 with status 200 in frame 47 using HTTP/2 stream 1 **inside this TCP conversation**. HTTP/2 can interleave several requests on one connection. Other connections can reuse stream number 1. A successful response still leaves the identity and intent of the person at the keyboard unknown.
 
-For [defensive monitoring](/cybersecurity/detection/telemetry/) record the time window, observation point, frame numbers and exact filter. Compare with an authorized application log for the same window. Share the small finding, keep payloads restricted and clear the key log preference. Avoid collecting real session secrets for a question that timing or counts can settle.
+For defensive monitoring, record the time window, observation point, frame numbers and exact filter. Compare with an authorized application log for the same window. Share the small finding, keep payloads restricted and clear the key log preference. Avoid collecting real session secrets for a question that timing or counts can settle.
 
 ## Reading the answer
 
