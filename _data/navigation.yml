@@ -355,7 +355,7 @@
       url: /networking/tools/ethtool/
     - title: ss
       url: /networking/tools/ss/
-    - title: nc
+    - title: netcat (nc)
       url: /networking/tools/netcat/
     - title: curl
       url: /networking/tools/curl/

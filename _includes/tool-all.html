@@ -28,7 +28,7 @@
 {%- assign t = site.data.nettools[id] -%}
 {%- assign ta_url = "/networking/tools/" | append: id | append: "/" %}
 <section class="all-tool" data-name="{{ id }} {{ t.name }}">
-<h2 id="{{ id }}">{{ id }}</h2>
+<h2 id="{{ id }}">{{ t.display_name | default: id | escape }}</h2>
 <p class="all-tool-lead">{{ t.question }} <a href="{{ ta_url | relative_url }}">Lesson and all options</a></p>
 {% include tool-tasks.html tool=t id=id flat=true %}
 </section>
