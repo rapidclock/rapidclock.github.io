@@ -559,3 +559,207 @@ def _():
     ax.label(0.12, 0.72, "α = 0: no value", "warn", 13, "start", bold=True)
     ax.label(1.9, 2.3, "α = 2: no value", "warn", 13, "end", bold=True)
     return f
+
+
+# -- 8.3 computing limits ------------------------------------------------------------
+
+
+def _naive_ratio(v):
+    """Einstein's energy of motion divided by Newton's, as 16-digit arithmetic gives it."""
+    c = 299792458.0
+    u = v * v / (c * c)
+    return 2 * (1 / math.sqrt(1 - u) - 1) / u
+
+
+@figure("cmp-energy")
+def _():
+    f = Fig(660, 330, "Einstein's energy of motion divided by Newton's, as a computer works it out, against the speed from 3 metres per second to 30,000 kilometres per second on a scale of powers of ten. From the right the dots come down to the height 1 and lie on it from about 3,000 kilometres per second down to a few hundred metres per second. Further to the left they scatter around 1, more and more widely. One dot is marked: for a car at 30 metres per second the computed energy is 2 per cent too large.")
+    ax = Axes(f, (78, 40, 540, 240), (0.4, 7.6), (0.97, 1.03), grid=(1, 0.01), ticks=(1, 0.01), xname="", yname="", tick_labels=False)
+    names = {1: "10 m/s", 2: "100 m/s", 3: "1 km/s", 4: "10 km/s", 5: "100 km/s", 6: "1,000 km/s", 7: "10,000 km/s"}
+    for k, name in names.items():
+        f.text(ax.X(k), ax.y + ax.h + 14, name, "muted", 11)
+    for v in (0.97, 0.98, 0.99, 1, 1.01, 1.02, 1.03):
+        f.text(ax.x - 8, ax.Y(v), show(v), "muted", 11, "end")
+    f.text(78, 16, "computed energy divided by ½mv²", "ink", 13, "start")
+    ax.label(7.6, 0.97, "speed", "ink", 13, "end", dy=33)
+    ax.seg(0.4, 1, 7.6, 1, "done", 1.5, dash=True)
+    for i in range(0, 143):
+        k = 0.45 + i * 0.05
+        r = _naive_ratio(10**k)
+        if 0.97 <= r <= 1.03:
+            f.dot(ax.X(k), ax.Y(r), "path", 2.6)
+    f.dot(ax.X(math.log10(30)), ax.Y(_naive_ratio(30.0)), "warn", 5)
+    ax.label(math.log10(30) + 0.12, _naive_ratio(30.0) + 0.0035, "a car at 30 m/s: 2% too much", "warn", 13, "start", bold=True)
+    ax.label(7.5, 1.016, "Einstein's small extra shows", "path", 12.5, "end")
+    ax.label(4.6, 0.994, "here the two agree", "done", 12.5)
+    return f
+
+
+@figure("cmp-hole")
+def _():
+    f = Fig(660, 330, "The graph of x squared minus x minus 6, divided by x squared minus 9, for x from minus 8 to 7. It has two branches on the two sides of a dashed vertical line at x = minus 3, where the values leave the picture upwards on the left and downwards on the right. The right branch rises through an open circle at x = 3 and the height five sixths, and both branches flatten out towards the height 1.")
+    ax = Axes(f, (60, 30, 540, 262), (-8, 7), (-4, 6), grid=(1, 1), ticks=(1, 1), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, range(-8, 8, 2), range(-4, 7, 2))
+    g = lambda x: (x + 2) / (x + 3)  # noqa: E731
+    ax.seg(-3, -4, -3, 6, "muted", 1.2, dash=True)
+    ax.plot(g, "path", 2.5, domain=(-8, -3.34))
+    ax.plot(g, "path", 2.5, domain=(-2.8, 7))
+    ax.dot(3, 5 / 6, "warn", hollow=True)
+    ax.label(3, 5 / 6, "a factor cancels: a hole at 5/6", "warn", 13, "middle", dy=-22, bold=True)
+    ax.label(-3.2, 4.6, "nothing cancels: no limit", "ink", 13, "end", bold=True)
+    return f
+
+
+@figure("cmp-squeeze")
+def _():
+    f = Fig(660, 310, "The graph of x times the sine of pi over x, between minus 1 and 1. It swings faster and faster towards 0, and its swings touch two straight walls, the lines y = x and y = minus x together with their mirror images, which form an X through the origin. Between the walls the swings are pressed to the height 0 at x = 0.")
+    ax = Axes(f, (60, 26, 540, 250), (-1, 1), (-1.05, 1.05), grid=(0.25, 0.25), ticks=(0.25, 0.25), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, (-1, -0.5, 0, 0.5, 1), (-1, -0.5, 0, 0.5, 1))
+    ax.area([(0, 0), (1, 1), (1, -1)], "done")
+    ax.area([(0, 0), (-1, 1), (-1, -1)], "done")
+    ax.seg(-1, 1, 1, -1, "done", 1.8)
+    ax.seg(-1, -1, 1, 1, "done", 1.8)
+    g = lambda x: x * math.sin(math.pi / x)  # noqa: E731
+    ax.plot(g, "path", 1.8, domain=(0.012, 1), samples=6000)
+    ax.plot(g, "path", 1.8, domain=(-1, -0.012), samples=6000)
+    ax.dot(0, 0, "warn", hollow=True)
+    ax.label(0.62, 0.86, "upper wall", "done", 13, "end", bold=True)
+    ax.label(0.62, -0.9, "lower wall", "done", 13, "end", bold=True)
+    return f
+
+
+@figure("cmp-cage")
+def _():
+    f = Fig(660, 310, "Three graphs for x between minus 1.5 and 1.5. The top one is the level line at the height 1. The lowest one is the cosine, an arch that touches the height 1 at x = 0 and falls to about 0.07 at both ends. The quotient of sine x and x runs between the two. It has an open circle at x = 0 and the height 1, where all three meet, and falls to about 0.66 at both ends.")
+    ax = Axes(f, (60, 26, 540, 250), (-1.5, 1.5), (0, 1.15), grid=(0.5, 0.25), ticks=(0.5, 0.25), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, (-1.5, -1, -0.5, 0, 0.5, 1, 1.5), (0, 0.25, 0.5, 0.75, 1))
+    ax.seg(-1.5, 1, 1.5, 1, "done", 2)
+    ax.plot(math.cos, "done", 2)
+    q = lambda x: math.sin(x) / x  # noqa: E731
+    ax.plot(q, "path", 3, domain=(-1.5, -0.03))
+    ax.plot(q, "path", 3, domain=(0.03, 1.5))
+    ax.dot(0, 1, "warn", hollow=True)
+    ax.label(1.45, 1.06, "1", "done", 13, "end", bold=True)
+    ax.label(1.22, 0.22, "cos x", "done", 13, "end", bold=True)
+    ax.label(1.47, 0.87, "sin x / x", "path", 13, "end", bold=True)
+    return f
+
+
+@figure("cmp-strips")
+def _():
+    f = Fig(660, 280, "A rectangle with the sides L and M, drawn inside a slightly larger rectangle with the sides f and g. The part of the large rectangle outside the small one is cut into two thin strips: one along the right side, with the width f minus L and the full height g, and one along the top, with the width L and the height g minus M.")
+    x0, y0 = 150, 232
+    L, M, df, dg = 280, 150, 46, 34
+    f.rect(x0, y0 - M, L, M, "path", "path", 2)
+    f.rect(x0 + L, y0 - M - dg, df, M + dg, "warn", "warn", 2)
+    f.rect(x0, y0 - M - dg, L, dg, "done", "done", 2)
+    f.text(x0 + L / 2, y0 - M / 2, "L · M", "ink", 16, bold=True)
+    f.text(x0 + L / 2, y0 + 20, "L", "ink", 14, bold=True)
+    f.text(x0 - 16, y0 - M / 2, "M", "ink", 14, bold=True)
+    f.text(x0 + L / 2, y0 - M - dg / 2, "L · (g − M)", "ink", 13)
+    f.line(x0 + L + df / 2, y0 - M / 2, x0 + L + df + 40, y0 - M / 2, "warn", 1.2)
+    f.text(x0 + L + df + 46, y0 - M / 2, "(f − L) · g", "ink", 13, "start")
+    f.text(x0 + L + df / 2, y0 + 20, "f − L", "warn", 13)
+    f.text(x0 - 12, y0 - M - dg / 2, "g − M", "done", 13, "end")
+    f.line(x0 - 74, y0, x0 - 74, y0 - M - dg, "muted", 1.2)
+    f.text(x0 - 88, y0 - (M + dg) / 2, "g", "ink", 14, bold=True)
+    f.line(x0, y0 - M - dg - 16, x0 + L + df, y0 - M - dg - 16, "muted", 1.2)
+    f.text(x0 + (L + df) / 2, y0 - M - dg - 28, "f", "ink", 14, bold=True)
+    return f
+
+
+@figure("cmp-tank")
+def _():
+    f = Fig(660, 290, "A steel ball in cross-section: a filled disc with the radius 3 centimetres, and round it a thin ring, the layer of zinc, drawn much thicker than it is. To the right, the ring is shown again unrolled into a flat sheet, as large as the surface of the ball and as thick as the layer.")
+    cx, cy, r, t = 190, 146, 100, 14
+    f.circle(cx, cy, r + t, "warn", "warn", 2)
+    f.circle(cx, cy, r, "path", "path", 2)
+    f.line(cx, cy, cx + r * math.cos(0.5), cy - r * math.sin(0.5), "ink", 1.5)
+    f.text(cx + 40, cy - 34, "r = 3 cm", "ink", 13, bold=True)
+    f.dot(cx, cy, "ink", 3)
+    f.text(cx, cy + r + t + 24, "the layer, drawn too thick", "warn", 13)
+    f.rect(400, 106, 210, 14, "warn", "warn", 2)
+    f.text(505, 92, "area of the ball's surface", "ink", 13)
+    f.text(618, 118, "thin", "ink", 13, "start")
+    f.text(505, 150, "volume of the layer", "ink", 13)
+    f.text(505, 170, "≈ surface × thickness", "ink", 13, bold=True)
+    return f
+
+
+@figure("cmp-tape")
+def _():
+    f = Fig(660, 250, "A right triangle on sloping ground. The long sloping side is the tape, 30 metres. The short upright side is the rise h. The level side at the bottom is the distance on the map. The tape is also swung down onto the level line, where it reaches a little beyond the triangle's corner, and that small overshoot is marked as the correction c.")
+    x0, y0, s, h = 80, 212, 470, 160
+    d = math.sqrt(s * s - h * h)
+    f.poly([(x0, y0), (x0 + d, y0), (x0 + d, y0 - h)], "ink", None, 1.5, closed=True)
+    f.line(x0, y0, x0 + d, y0 - h, "path", 3)
+    f.line(x0, y0 + 0.0, x0 + s, y0, "muted", 1.2, dash=True)
+    f.line(x0 + d, y0 + 10, x0 + s, y0 + 10, "warn", 3)
+    f.text(x0 + d / 2 - 70, y0 - h / 2 - 42, "tape along the slope: s = 30 m", "path", 13, bold=True)
+    f.text(x0 + d + 12, y0 - h / 2, "rise h", "ink", 13, "start", bold=True)
+    f.text(x0 + d / 2, y0 + 22, "distance on the map", "ink", 13)
+    f.text(x0 + d + (s - d) / 2, y0 + 28, "c", "warn", 14, bold=True)
+    f.arc(x0, y0, s, 0, math.degrees(math.asin(h / s)), "muted", 1.2)
+    return f
+
+
+@figure("cmp-hammer")
+def _():
+    f = Fig(660, 290, "Force against time for three blows of a hammer, in three small graphs with the same scales. In the first the force is 20 newtons for 0.1 seconds, in the second 40 newtons for 0.05 seconds, in the third 80 newtons for 0.025 seconds. The three rectangles under the force have the same area, 2 newton seconds.")
+    for i, (tau, colour) in enumerate(((0.1, "path"), (0.05, "done"), (0.025, "warn"))):
+        ax = Axes(f, (62 + i * 200, 40, 160, 200), (0, 0.12), (0, 90), grid=(0.04, 20), ticks=(0.04, 20), xname="", yname="", tick_labels=False)
+        _edge_labels(ax, (0, 0.04, 0.08, 0.12), (0, 20, 40, 60, 80) if i == 0 else ())
+        ax.area([(0, 0), (tau, 0), (tau, 2 / tau), (0, 2 / tau)], colour)
+        ax.seg(0, 2 / tau, tau, 2 / tau, colour, 2.5)
+        ax.seg(tau, 0, tau, 2 / tau, colour, 2.5)
+        ax.label(0.06, 0, f"{show(2 / tau)} N for {show(tau, 3)} s", colour, 13, dy=34, bold=True)
+    f.text(62, 16, "force in newtons, against the time in seconds", "ink", 13, "start")
+    return f
+
+
+@figure("cmp-arc")
+def _():
+    f = Fig(660, 330, "A quarter of the unit circle with its centre O at the lower left. A is the point of the circle on the level line through O. P is a point of the circle higher up, and the arc from A to P is drawn heavily and marked x. From P a dashed line drops straight down to the level line and is marked sin x. The upright touching line at A runs up to the point T, where the ray from O through P meets it, and its length is marked tan x. The touching line at P meets the upright line at the point S, between A and T, and the triangle S P T has a small square for a right angle at P.")
+    ox, oy, r, x = 200, 292, 230, 0.8
+    px, py = ox + r * math.cos(x), oy - r * math.sin(x)
+    tx, ty = ox + r, oy - r * math.tan(x)
+    sx, sy = ox + r, oy - r * math.tan(x / 2)
+    f.arc(ox, oy, r, 0, 90, "muted", 1.2)
+    f.line(ox, oy, ox + r + 40, oy, "ink", 1.2)
+    f.line(ox, oy, tx, ty, "ink", 1.2)
+    f.line(tx, oy, tx, ty, "done", 2.5)
+    f.line(px, py, sx, sy, "done", 2.5)
+    f.line(px, py, px, oy, "warn", 2, dash=True)
+    f.arc(ox, oy, r, 0, math.degrees(x), "path", 3.5)
+    ux, uy = math.cos(x), -math.sin(x)
+    vx, vy = math.sin(x), math.cos(x)
+    q = 11
+    f.poly([(px + q * ux, py + q * uy), (px + q * ux + q * vx, py + q * uy + q * vy), (px + q * vx, py + q * vy)], "ink", None, 1.1)
+    for (a_, b_, name, dx, dy) in ((ox, oy, "O", -14, 6), (ox + r, oy, "A", 10, 18), (px, py, "P", -12, -10), (tx, ty, "T", 14, 0), (sx, sy, "S", 14, 5)):
+        f.dot(a_, b_, "ink", 3.5)
+        f.text(a_ + dx, b_ + dy, name, "ink", 14, bold=True)
+    f.text(ox + r * math.cos(0.42) - 26, oy - r * math.sin(0.42) - 4, "arc x", "path", 14, bold=True)
+    f.text(px - 10, (py + oy) / 2 + 10, "sin x", "warn", 13, "end", bold=True)
+    f.text(tx + 16, (oy + ty) / 2 - 40, "A to T: tan x", "done", 13, "start", bold=True)
+    f.text(ox + 44, oy - 12, "x", "ink", 13)
+    f.arc(ox, oy, 32, 0, math.degrees(x), "ink", 1.1)
+    f.text(ox + r / 2, oy + 20, "1", "ink", 13)
+    return f
+
+
+@figure("cmp-array")
+def _():
+    f = Fig(660, 320, "The loudness factor of a row of 8 loudspeakers against the angle phi from minus pi to pi. The curve has a tall main peak in the middle, with an open circle at phi = 0 and the height 8. On both sides it falls to 0 at phi = pi over 4 and comes back in much lower humps, with zeros at every further multiple of pi over 4.")
+    ax = Axes(f, (60, 36, 540, 240), (-math.pi, math.pi), (0, 9), grid=(math.pi / 4, 1), ticks=(math.pi / 4, 1), xname="", yname="", tick_labels=False)
+    for k, name in ((-4, "−π"), (-2, "−π/2"), (-1, "−π/4"), (0, "0"), (1, "π/4"), (2, "π/2"), (4, "π")):
+        f.text(ax.X(k * math.pi / 4), ax.y + ax.h + 14, name, "muted", 11)
+    for v in (0, 2, 4, 6, 8):
+        f.text(ax.x - 8, ax.Y(v), show(v), "muted", 11, "end")
+    g = lambda p: abs(math.sin(4 * p) / math.sin(p / 2))  # noqa: E731
+    ax.plot(g, "path", 2.5, domain=(-math.pi, -0.012), samples=1200)
+    ax.plot(g, "path", 2.5, domain=(0.012, math.pi), samples=1200)
+    ax.dot(0, 8, "warn", hollow=True)
+    ax.label(0.12, 8.2, "straight ahead: the formula reads 0/0", "warn", 13, "start", bold=True)
+    ax.label(math.pi, 0, "angle φ", "ink", 13, "end", dy=33)
+    f.text(60, 16, "loudness factor", "ink", 13, "start")
+    return f

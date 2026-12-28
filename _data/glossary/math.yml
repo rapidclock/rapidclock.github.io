@@ -405,6 +405,10 @@
 - term: "in phase"
   home: /math/trigonometry/adding-waves/
   definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."
+- term: "indeterminate form"
+  also: ["indeterminate forms"]
+  home: /math/limits-and-continuity/computing-limits/
+  definition: "An expression such as zero over zero, or something huge times something tiny, whose limit cannot be read off from the limits of its parts. It can come out as any number or as none, so it must be rewritten first."
 - term: "index"
   also: ["indices"]
   auto: false
@@ -446,6 +450,10 @@
   local: ["limit", "limits"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The one number that an endless supply of approximations points to: they come as close to it as you like and stay that close."
+- term: "limit laws"
+  also: ["limit law"]
+  home: /math/limits-and-continuity/computing-limits/
+  definition: "The rules that give the limit of a sum, a product, a quotient, a power or a root from the limits of its parts. Each one needs those limits to exist, and the quotient law needs the bottom's limit not to be 0."
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
@@ -779,6 +787,10 @@
 - term: "speed at an instant"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The limit of the average speeds over shorter and shorter stretches of time around that instant."
+- term: "squeeze theorem"
+  also: ["squeeze"]
+  home: /math/limits-and-continuity/computing-limits/
+  definition: "If a function lies between two others near a place, and those two have the same limit there, then it has that limit too. The two walls must meet."
 - term: "stable"
   auto: false
   home: /math/advanced-algebra/recurrences/

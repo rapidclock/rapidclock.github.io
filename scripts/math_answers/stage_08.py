@@ -182,3 +182,82 @@ def _(a):
     hs = (0.1, 0.01, 0.001, 0.0001, 0.00001)
     a("rates at 2", _row([(2 - _loss(2 - h)) / h for h in hs], 2) == "2.60 | 4.94 | 7.28 | 9.59 | 11.90" and _row([(_loss(2 + h) - 2) / h for h in hs], 2) == "3.03 | 5.07 | 7.31 | 9.60 | 11.90" and _all(((_loss(1.9999), "1.99904054"), (_loss(1.99999), "1.99988101"), (_loss(2.0001), "2.00095993"), (_loss(2.00001), "2.00011900"), ((2 - 1.7396) / 0.1, "2.60"), (math.log(10), "2.3"))), says="| average rate from 2 to 2 + h | 3.03 | 5.07 | 7.31 | 9.60 | 11.90 |")
     a("rates at 2, other errors and the guard", all((z / 2 - _loss(2 - 1e-6, z)) / 1e-6 > (z / 2 - _loss(2 - 1e-3, z)) / 1e-3 + 1.5 * z for z in (0.25, 1.0, 9.0, 100.0)) and all(abs(_guard(2 + s * h) - _guard(2.0)) / h < 13 for h in (1e-2, 1e-4, 1e-6, 1e-8) for s in (-1, 1)), says="for x = 2c the average rates of the guarded formula stay below 13")
+
+
+# ----- 8.3 computing limits -----
+
+
+def _plain_energy(v, m=1200.0):
+    """Einstein's energy of motion as the textbooks write it, in 16-digit arithmetic."""
+    c = 299792458.0
+    u = v * v / (c * c)
+    return m * c * c * (1 / math.sqrt(1 - u) - 1)
+
+
+def _small_root(a, stable):
+    """The small root of a x^2 + 5x - 3 by formula (4) or by formula (5) of Goldberg 1991."""
+    d = math.sqrt(25 + 12 * a)
+    return 6 / (5 + d) if stable else (-5 + d) / (2 * a)
+
+
+@page(S + "computing-limits/")
+def _(a):
+    c = 299792458.0
+    a("Newton", F(1, 2) * 1200 * 30**2 == 540000, says="$$\\tfrac12 \\cdot 1200 \\cdot 30^2 = 540{,}000$$")
+    a("the small number", rounds_to(900 / c**2 * 1e18, "10014"), says="0.000 000 000 000 010 014")
+    ratio = lambda v: _plain_energy(v) / (0.5 * 1200 * v * v)
+    a("opening table", _all(((ratio(3e7), "1.0076"), (ratio(3e6), "1.000075"), (ratio(3e5), "1.00000075"), (ratio(3e4), "1.00000001"), (ratio(3e3), "1.0000006"), (ratio(300.0), "1.000036"), (ratio(30.0), "1.0200"), (ratio(3.0), "4.4347"))), says="| 30 km/s | 1.00000001 | 3 m/s | 4.4347 |")
+    a("the computer's joules", rounds_to(_plain_energy(30.0), "550796") and rounds_to(_plain_energy(3.0), "23948") and 0.5 * 1200 * 9 == 5400, says="gives 550,796 joules")
+    a("Einstein's true extra", 3.5e-9 < 0.375 * 1200 * 30**4 / c**2 < 4.5e-9, says="four billionths of a joule")
+    frac = lambda x: (x * x - x - 6) / (x * x - 9)
+    a("step 2", frac(F("3.01")) == F("0.0501") / F("0.0601") and rounds_to(F(501, 601), "0.8336") and rounds_to(F(5, 6), "0.8333") and all(frac(F(x)) == (F(x) + 2) / (F(x) + 3) for x in ("3.5", "2.9", "-1", "7")) and (-3) ** 2 + 3 - 6 == 6, says="$$\\tfrac{0.0501}{0.0601} = 0.8336$$")
+    gam = lambda u: (1 / math.sqrt(1 - u) - 1) / u
+    a("step 3, the energies", all(close(gam(u), 1 / (math.sqrt(1 - u) * (1 + math.sqrt(1 - u)))) for u in (0.5, 0.1, 0.01)) and abs(gam(1e-4) - 0.5) < 1e-4, says="$$\\lim_{u \\to 0} \\frac{\\gamma - 1}{u} = \\frac{1}{1 \\cdot (1 + 1)} = \\frac12$$")
+    a("step 3, two fractions", all((1 / (2 + F(h)) - F(1, 2)) / F(h) == -1 / (2 * (2 + F(h))) for h in ("0.5", "-0.3", "0.01")), says="so the limit is $$-\\tfrac14$$.")
+    a("step 5, the family", all(close((1 - math.cos(x)) / x**2, (math.sin(x) / x) ** 2 / (1 + math.cos(x))) and math.cos(x) < math.sin(x) / x < 1 for x in (1.2, 0.3, -0.7)) and abs(math.sin(3e-4) / 1e-4 - 3) < 1e-6 and abs(math.sin(2e-4) / math.sin(5e-4) - 0.4) < 1e-6, says="The first factor goes to 1 and the second to $$\\tfrac12$$, so the limit is $$\\tfrac12$$.")
+    # the derivation
+    a("two strips", rounds_to(F("3.001") * F("4.0016"), "12.0088") and F("3.001") * F("4.0016") - 12 < F("0.01") and 12 - F("2.999") * F("3.9984") < F("0.01") and F("0.0016") <= F("0.01") / (2 * 3) and F("0.001") <= F("0.01") / (2 * (4 + 1)), says="$$3.001 \\cdot 4.0016 = 12.0088$$")
+    # examples
+    k = 4 / 3 * math.pi
+    exact = k * (3.005**3 - 27)
+    a("zinc, the limit", F("3.01") ** 2 + 3 * F("3.01") + 9 == F("27.0901") and _all(((k, "4.18879"), (4.18879 * 27.0901, "113.475"), (36 * math.pi, "113.10"))) and close(k * 27, 4 * math.pi * 9), says="$$4.18879 \\cdot 27.0901 = 113.475$$")
+    a("zinc, the layer", F("3.005") ** 2 + 3 * F("3.005") + 9 == F("27.045025") and _all(((113.10 * 0.005, "0.5655"), (4.18879 * 27.045025 * 0.005, "0.5664"), (exact, "0.5664"), (0.5655 * 7.14, "4.04"), (exact * 7.14, "4.04"))) and 590 < exact / (exact - 36 * math.pi * 0.005) < 610, says="$$4.18879 \\cdot 27.045025 \\cdot 0.005 = 0.5664 \\text{ cubic centimetres}$$")
+    corr = lambda h, s=30.0: h * h / (s + math.sqrt(s * s - h * h))
+    a("tape, three ways", all(abs(30 - math.sqrt(900 - h * h) - corr(h)) < 1e-12 for h in (0.6, 3.0, 6.0, 12.5)) and rounds_to(math.sqrt(899.64), "29.993999") and 30 - F("29.993999") == F("0.006001") and _all(((0.36 / 59.993999, "0.0060006002"), (corr(0.6), "0.0060006001"), (corr(0.6) * 1000, "6.0006"))) and F("0.36") / 60 == F("0.006"), says="$$\\tfrac{0.36}{30 + 29.993999} = \\tfrac{0.36}{59.993999} = 0.0060006002$$")
+    a("tape, how far", _all(((math.sqrt(891), "29.849623"), (corr(3.0), "0.150377"), ((corr(3.0) - 0.15) * 1000, "0.38"), (math.sqrt(864), "29.393877"), (corr(6.0), "0.606123"), ((corr(6.0) - 0.6) * 1000, "6.1"), ((corr(6.0) - 0.6) / (corr(3.0) - 0.15), "16"))) and all(corr(h) > h * h / 60 for h in (0.01, 1.0, 10.0, 29.0)), says="It is 6.1 mm short.")
+    taus = [F(s) for s in ("0.1", "0.05", "0.025", "0.001")]
+    a("hammer", [2 / t for t in taus] == [20, 40, 80, 2000] and [2 * t for t in taus] == [F("0.2"), F("0.1"), F("0.05"), F("0.002")] and all((2 / t) * (2 * t) == 4 and (2 / t) * (2 * t) ** 2 == 8 * t and (2 / t) ** 2 * (2 * t) == 8 / t and (2 / t) / F(1, 2) * t == 4 for t in taus) and F(1, 2) * F(1, 2) * 4**2 == 4, says="| force F in newtons | 20 | 40 | 80 | 2,000 |")
+    a("mistakes", _all(((math.sin(0.3) / 0.1, "2.955"), (math.pi / 180, "0.01745"), (math.sin(math.radians(1)), "0.01745"))) and frac(F(4)) == F(6, 7) and F(-4 - 6, -9) == F(10, 9), says="$$\\tfrac{\\sin 0.3}{0.1} = 2.955$$")
+    # problems
+    e1 = lambda h: (1 / (4 + h) - 0.25) / h
+    g1 = lambda x: (x * x - 9) / (x - 3) ** 2
+    a(1, 2 * (-1) ** 3 + 1 + 4 == 3 and F(2**2 + 4, 2 + 1) == F(8, 3) and F("4.01") ** 2 - 2 * F("4.01") - 8 == F("0.0601") and 4 + 2 == 6 and F(1 + 2, 1 + 1) == F(3, 2) and _all(((1 / 4.01, "0.249377"), ((0.249377 - 0.25) / 0.01, "-0.0623"), (e1(1e-6), "-0.0625"), (-1 / 16, "-0.0625"))) and abs((9.0001 - 9) / (math.sqrt(9.0001) - 3) - 6) < 1e-4 and g1(F("3.01")) == 601 and g1(F("2.99")) == -599, says="(a) 3. (b) $$\\tfrac83$$. (c) 6. (d) $$\\tfrac32$$. (e) $$-\\tfrac{1}{16}$$. (f) 6. (g) No limit.")
+    t = math.tan
+    a(2, _all(((math.sin(0.5) / 0.1, "4.794"), (t(0.2), "0.20271"), (math.sin(0.3), "0.29552"), (0.20271 / 0.29552, "0.6859"), (math.cos(0.3), "0.955336"), ((1 - 0.955336) / 0.01, "4.4664"), (t(0.1), "0.1003347"), (math.sin(0.1), "0.0998334"), ((0.1003347 - 0.0998334) / 0.001, "0.5013"), (math.sin(0.05) / 0.01, "4.9979"), (t(0.02) / math.sin(0.03), "0.66686"), ((1 - math.cos(0.03)) / 0.0001, "4.49966"), ((t(0.01) - math.sin(0.01)) / 1e-6, "0.50001"), (math.sin(math.radians(1e-3)) / 1e-3, "0.01745"))), says="(a) 5. (b) $$\\tfrac23$$. (c) $$\\tfrac92$$. (d) $$\\tfrac{\\pi}{180}$$. (e) $$\\tfrac12$$.")
+    a(3, all(abs(x * math.sin(math.pi / x)) <= abs(x) for x in (0.3, -0.07, 0.0013)) and 3**2 - 3 - 6 == 0 == 3**2 - 9 and all(0 < x * x for x in (0.1, -0.1)), says="(a) true, (b) false, (c) false, (d) false, (e) true, (f) true.")
+    third = lambda x: 4 + (x - 2) ** 2 * math.sin(math.pi / (x - 3))
+    a(4, all(4 - (x - 2) ** 2 <= third(x) <= 4 + (x - 2) ** 2 for x in (2.5, 2.9, 2.99, 3.01, 3.3, 0.0)) and 4 - (3 - 2) ** 2 == 3 and 4 + (3 - 2) ** 2 == 5 and third(3 + 2 / 5) - third(3 + 2 / 3) > 3, says="(a) 4. (b) 4. (c) Cannot be decided. (d) 0.")
+    h = lambda x: 12 * x - 5 * x * x
+    a(5, h(F("0.4")) == 4 and h(F("0.41")) == F("4.0795") and (h(F("0.41")) - 4) / F("0.01") == F("7.95") == 10 - 5 * F("0.41") and h(F("1.2")) == F("7.2") and (h(F("1.3")) - h(F("1.2"))) / F("0.1") == F("-0.5") and h(F("1.3")) - h(F("1.2")) == F("-0.05") and (h(F("1.21")) - h(F("1.2"))) / F("0.01") == F("-0.05") and h(F("2.4")) == 0 and (h(F("2.41")) - 0) / F("0.01") == -5 * F("2.41") and 10 - 5 * F("0.4") == 8, says="(a) 8 metres per second, upwards. (b) 0. (c) The limit exists and is 0. (d) 12 metres per second, downwards.")
+    g0, R = 9.81, 6371000.0
+    pull = lambda x: g0 * R * R / (R + x) ** 2
+    slope = lambda x: -g0 * (2 * R + x) / (R + x) ** 2
+    a(6, _all(((2 * g0 / R * 1e6, "3.08"), (pull(1.0), "9.809996920"), (slope(1.0) * 1e6, "-3.079579"), (slope(1.0) * 1e6, "-3.0796"), (3.0796e-6 * 8849, "0.02725"), (pull(8849.0), "9.78281"), (g0 - pull(8849.0), "0.02719"), (0.02719 / 9.81 * 100, "0.277"), (0.00277 * 70, "0.19"), (slope(1000.0) * 1e6, "-3.0789"))) and F("9.809996920") - F("9.81") == F("-0.000003080") and F("9.81") - F("0.02725") == F("9.78275") and 2 * 6371000 + 1 == 12742001 and rounds_to((0.02725 / (g0 - pull(8849.0)) - 1) * 100, "0.2") and F(70) - F("0.19") == F("69.81"), says="(a) $$-\\tfrac{2g_0}{R} = -3.08 \\cdot 10^{-6}$$ newtons for each metre. (b) $$-3.080 \\cdot 10^{-6}$$, with four digits left of ten. Use $$-g_0\\,\\tfrac{2R + h}{(R + h)^2}$$. (c) About 9.7828 newtons, and the scale shows 69.81 kg.")
+    snell = lambda d: math.degrees(math.asin(math.sin(math.radians(d)) / 1.33))
+    a(7, _all(((0.5 / 1.33, "0.375940"), (snell(30), "22.082"), (snell(30) / 30, "0.73608"), (math.sin(math.radians(10)), "0.173648"), (0.173648 / 1.33, "0.130562"), (snell(10), "7.5021"), (snell(10) / 10, "0.75021"), (math.sin(math.radians(1)), "0.0174524"), (0.0174524 / 1.33, "0.0131221"), (snell(1), "0.751863"), (1 / 1.33, "0.75188"), (2 / 1.33, "1.50"), (t(math.radians(snell(1))), "0.0131232"), (t(math.radians(1)), "0.0174551"), (2 * 0.0131232 / 0.0174551, "1.5037"))), says="(a) 22.082°, 7.5021° and 0.751863°, with the quotients 0.73608, 0.75021 and 0.751863. (b) $$\\tfrac1n = 0.75188$$. (c) $$\\tfrac{d}{n}$$, which is 1.50 m.")
+    top = lambda x: math.cos(x) - 1
+    a(8, _all(((top(0.1), "-0.0049958"), (top(0.1) / 0.1, "-0.04996"), (top(0.1) / 0.01, "-0.49958"), (top(0.1) / 0.001, "-4.9958"), (top(0.01) * 1e4, "-0.499996"), (top(0.01) / 0.01, "-0.0050000"), (top(0.01) / 1e-4, "-0.4999958"), (top(0.01) / 1e-6, "-49.9996"))), says="(i) Result right, reason wrong: the limit is 0 because the quotient is −x times something with the limit $$\\tfrac12$$. (ii) Wrong: the limit is $$-\\tfrac12$$. (iii) Wrong: there is no limit.")
+    amount = lambda ka, ke=0.2, hours=3.0, dose=100.0: dose * ka / (ka - ke) * (math.exp(-ke * hours) - math.exp(-ka * hours))
+    a(9, _all(((amount(0.3), "42.67"), (amount(0.21), "34.06"), (amount(0.201), "33.04"), (amount(0.199), "32.81"), (amount(0.19), "31.76"), (math.exp(-0.6), "0.548812"), (math.exp(-0.9), "0.406570"), (300 * 0.142242, "42.67"), (100 * 0.2 * 3 * 0.548812, "32.93"), (math.exp(-0.6), "0.54881164"), (math.exp(-0.6003), "0.54864702"), (100 * 0.2001 / 0.0001 * 0.00016462, "32.9405"), (amount(0.2001), "32.9402"))) and F("0.548812") - F("0.406570") == F("0.142242") and F("0.54881164") - F("0.54864702") == F("0.00016462"), says="(a) Equal rates. The amounts are 42.67, 34.06 and 33.04 mg from above and 31.76 and 32.81 mg from below. (b) $$D\\,k_e\\,t\\,e^{-k_e t} = 32.93$$ mg. (c) Switch to the formula of the limit when the rates are equal or nearly equal.")
+    row = lambda p: math.sin(4 * p) / math.sin(p / 2)
+    a(10, _all(((math.sin(0.4), "0.389418"), (math.sin(0.05), "0.0499792"), (0.389418 / 0.0499792, "7.7916"), (math.sin(0.04), "0.0399893"), (math.sin(0.005), "0.00499998"), (row(0.01), "7.9979"), (math.pi / 4, "0.7854"), (math.sin(math.pi / 8), "0.3827"), (row(2 * math.pi + 0.1), "-7.7916"))) and abs(row(1e-5) - 8) < 1e-6 and abs(row(2 * math.pi + 1e-5) + 8) < 1e-4 and abs(row(math.pi / 4)) < 1e-12 and F(343) / F("0.5") == 686, says="(a) 8. (b) 7.7916 and 7.9979. (c) $$\\varphi = \\tfrac{\\pi}{4}$$, by putting the number in. (d) −8, a second beam of full strength, for tones of 686 swings per second and above.")
+    a(11, F("2.01") ** 4 == F("16.32240801") and rounds_to(F("0.32240801") / F("0.01"), "32.24") and 4 * 2**3 == 32 and all(x**5 - 3**5 == (x - 3) * sum(x ** (4 - j) * 3**j for j in range(5)) for x in (F(7, 2), F(-2), F(10))) and all((1 / x - F(1, 4)) / (x - 4) == -1 / (4 * x) for x in (F(9, 2), F(3))) and _all(((math.sqrt(4.01), "2.0024984"), ((2.0024984 - 2) / 0.01, "0.24984"))), says="(a) 32. (b) Shown. (c) Yes: $$-\\tfrac{1}{a^2}$$ and $$\\tfrac{1}{2\\sqrt{a}}$$, as the pattern says. (d) The rate of change of $$x^n$$ at a.")
+    a(12, all(abs(math.sqrt(x) - math.sqrt(p)) <= abs(x - p) / math.sqrt(p) + 1e-15 and abs(math.sin(x) - math.sin(p)) <= abs(x - p) and abs(math.cos(x) - math.cos(p)) <= abs(x - p) for x in (0.0, 0.3, 3.9, 4.1, 50.0) for p in (0.01, 1.0, 4.0, 9.0)) and _all(((math.sqrt(4.1) - 2, "0.0248"), (math.sin(1.1), "0.8912"), (math.sin(1.0), "0.8415"))) and F("0.8912") - F("0.8415") == F("0.0497"), says="Shown. The bounds are $$\\tfrac{\\lvert x - a \\rvert}{\\sqrt{a}}$$ for the root and $$\\lvert x - a \\rvert$$ for the sine and the cosine.")
+    a(13, all(math.sin(x) < x < 2 * t(x / 2) < t(x) for x in (0.05, 0.5, 1.0, 1.5)) and _all(((math.sin(1.0), "0.8415"), (t(1.0), "1.5574"), (t(0.5), "0.5463"))) and F("0.5463") * 2 == F("1.0926") and all(n / 2 * math.sin(2 * math.pi / n) < math.pi < n * t(math.pi / n) for n in (6, 96, 10**4)) and abs(10**4 * t(math.pi / 10**4) - math.pi) < 1e-6, says="(a) $$\\pi \\cdot \\tfrac{\\tan w}{w}$$ goes to π, and a constant between two walls with the same limit is that limit. (b) The area of the disc was used to prove the walls. (c) $$\\sin x < x$$ by the shortest way, and $$x < \\tan x$$ by the path through S.")
+    # the paper
+    a("Goldberg's example", F("3.34") ** 2 == F("11.1556") and 4 * F("1.22") * F("2.28") == F("11.1264") and F("11.1556") - F("11.1264") == F("0.0292") and rounds_to(F("11.1556"), "11.2") and rounds_to(F("11.1264"), "11.1") and F("11.2") - F("11.1") == F("0.1") and F("0.1") / F("0.0292") > 3, says="$$4ac = 4 \\cdot 1.22 \\cdot 2.28 = 11.1264$$")
+    a("Goldberg's roots", _all((((-5 + math.sqrt(37)) / 2, "0.541381"), (_small_root(0.1, True), "0.592968"), (_small_root(0.01, True), "0.599282"), (_small_root(0.001, True), "0.599928"), ((-5 - math.sqrt(37)) / 2, "-5.541"), ((-5 - math.sqrt(26.2)) / 0.2, "-50.59"), ((-5 - math.sqrt(25.12)) / 0.02, "-500.6"), ((-5 - math.sqrt(25.012)) / 0.002, "-5000.6"))), says="| r₁ | 0.541381 | 0.592968 | 0.599282 | 0.599928 |")
+    a("formula (4) in the machine", _all(((_small_root(1e-12, False), "0.59996"), (_small_root(1e-15, False), "0.444"))) and _small_root(1e-16, False) == 0 and all(abs(_small_root(x, True) - 0.6) < 1e-9 for x in (1e-12, 1e-15, 1e-16)), says="formula (4) gives r₁ = 0.59996 for a = 10⁻¹², then 0.444 for a = 10⁻¹⁵, and 0 for a = 10⁻¹⁶")
+    a("the three-digit roots", _all((((-3.34 + math.sqrt(0.0292)) / 2.44, "-1.299"), ((-3.34 - math.sqrt(0.0292)) / 2.44, "-1.439"), (math.sqrt(0.1), "0.316"), ((-3.34 + 0.316) / 2.44, "-1.239"), ((-3.34 - 0.316) / 2.44, "-1.498"))), says="finds −1.239 and −1.498")
+    a("ulps", F("0.1") - F("0.0292") == F("0.0708") and F("0.0708") / F("0.001") == F("70.8") and F("0.0708") / F("0.0001") == 708 and rounds_to(F("0.0708") / F("0.0292") * 100, "242"), says="is 242%")
+    a("the logarithm trick", abs(1e-10 * math.log(1 + 1e-10) / ((1 + 1e-10) - 1) - (1e-10 - 0.5e-20)) < 1e-24 and abs(math.log(1 + 1e-10) / 1e-10 - 1) > 1e-8 and 1 + 1e-17 == 1 and rounds_to(math.log(1 + 1e-15) / 1e-15 * 100 - 100, "11"), says="At 10⁻¹⁵ it is 11% too large")

@@ -9,7 +9,7 @@ prereqs:
   - /math/functions/functions-in-pieces/
   - /math/advanced-algebra/recurrences/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/computing-limits/
 ---
 
 ## The problem
