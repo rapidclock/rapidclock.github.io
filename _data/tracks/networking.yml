@@ -97,12 +97,13 @@ routes:
       - /networking/diagnosis/a-chain-of-machines/
   - id: servers
     title: "I run servers and containers"
-    blurb: "18 pages, about 16 hours. What the kernel does with a packet, and what is built from that."
+    blurb: "19 pages, about 18 hours. What the kernel does with a packet, and what is built from that."
     pages:
       - /networking/ip/routing/
       - /networking/ip/nat/
       - /networking/tools/ip/
       - /networking/tools/ss/
+      - /networking/tools/netstat/
       - /networking/services/changing-a-service/
       - /networking/services/certificates/
       - /networking/machines/a-packet-in-the-kernel/
@@ -171,5 +172,5 @@ routes:
       - /networking/design/attacks-and-defences/
   - id: all
     title: "Everything, in order"
-    blurb: "All 76 pages, about 61 hours."
+    blurb: "All 77 pages, about 64 hours."
     pages: all

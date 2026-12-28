@@ -4,6 +4,18 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const site = process.env.SITE_URL || "http://localhost:4000";
 const examples = {
+  netstat: [
+    ["linux", "sudo netstat -tulnp", /PID/],
+    ["linux", "netstat -w", /raw sockets/],
+    ["linux", "netstat --tcp --listening --numeric --programs", /PID/],
+    ["macos", "netstat -I en0 -w 2", /interval/],
+    ["macos", "netstat -rn -f inet6", /IPv6/],
+    ["macos", "netstat -anp tcp", /protocol/],
+  ],
+  ip: [
+    ["linux", "netstat -anp", /PID/],
+    ["macos", "netstat -rn -f inet6", /IPv6/],
+  ],
   ss: [
     ["linux", "ss -tnp state established '( sport = :8765 or dport = :8765 )'", /peer/],
     ["linux", "lsof -nP -a -p 1234 -iTCP", /process number/],
@@ -29,7 +41,7 @@ const examples = {
     ["macos", "curl --fail-with-body --etag-save berths.tag http://127.0.0.1:8765/berths", /22/],
   ],
 };
-const filters = { curl: "--etag-save", ss: "-N", wireshark: "-E", tcpdump: "-B", dig: "+ignore", reference: "--etag-save" };
+const filters = { netstat: "-p", ip: "-n", curl: "--etag-save", ss: "-N", wireshark: "-E", tcpdump: "-B", dig: "+ignore", reference: "--etag-save" };
 
 // Exercise both OS variants, even when one row is hidden.
 function checkButtons() {
@@ -59,6 +71,19 @@ async function checkPage(page, id) {
     assert.equal(await output.locator(".is-unknown").count(), 0, line);
   }
 
+  if (all || id === "netstat") {
+    await input.fill("netstat -anp");
+    assert.match(await output.locator(".is-unknown").innerText(), /protocol/);
+    await switchOs("linux");
+    assert.match(await output.innerText(), /PID/);
+    assert.equal(await output.locator(".is-unknown").count(), 0);
+    await switchOs("macos");
+    if (all) {
+      await input.fill("ss -s\nnetstat -s -p tcp");
+      assert.match(await output.locator(".is-tool").last().innerText(), /kernel|routes/);
+      assert.equal(await page.locator('#toc-list a[href="#netstat"]').innerText(), "netstat");
+    }
+  }
   const { count, failures } = await page.evaluate(checkButtons);
   assert(count > 0);
   assert.deepEqual(failures, []);
@@ -77,6 +102,12 @@ async function checkPage(page, id) {
     assert.equal(new Set(ids).size, ids.length, "Option anchors must be unique");
   }
   const filter = page.locator("#ref-filter");
+  if (id === "netstat") {
+    await switchOs("macos");
+    await filter.fill("-L");
+    assert.match(await page.locator(".opt:visible").first().innerText(), /listen queues/);
+    await switchOs("linux");
+  }
   await filter.fill(filters[id]);
   assert(await page.locator(".tool-ref .task:visible, .tool-ref .opt:visible").count() > 0, filters[id]);
   await filter.fill("");

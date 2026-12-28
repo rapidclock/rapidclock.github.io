@@ -219,7 +219,7 @@
     url: /algorithms/field-test/
 - title: Computer Networking
   url: /networking/
-  summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 19 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
+  summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 20 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
   children:
   - title: Foundations
     url: /networking/foundations/
@@ -355,6 +355,8 @@
       url: /networking/tools/ethtool/
     - title: ss
       url: /networking/tools/ss/
+    - title: netstat
+      url: /networking/tools/netstat/
     - title: netcat (nc)
       url: /networking/tools/netcat/
     - title: curl

@@ -17,7 +17,7 @@
 
 <div class="explainer" hidden>
 <h2 id="explain-a-command">Explain a command</h2>
-<p>Type a <code>{{ t.name }}</code> command{% if t.aliases %} or try {{ t.aliases | join: ", " }}{% endif %}. Use placeholders for secrets. This explainer runs in your browser and never executes the command.</p>
+<p>Type a <code>{{ t.name }}</code> command{% if t.aliases %} or try {{ t.aliases | join: ", " }}{% endif %}. {% if t.companions %}Also supports {% for other in t.companions %}<a href="{{ '/networking/tools/' | append: other | append: '/' | relative_url }}">{{ other }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}. {% endif %}Use placeholders for secrets. This explainer runs in your browser and never executes the command.</p>
 <textarea id="explain-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Command to explain">{{ t.example | escape }}</textarea>
 <div id="explain-output" class="explained" aria-live="polite"></div>
 </div>
@@ -72,4 +72,10 @@
 {%- endif %}
 <p class="ref-version">{{ t.versions }}</p>
 </div>
-<script type="application/json" id="tool-data">{"name": {{ t.name | jsonify }}, "short": {{ t.short | jsonify }}, "aliases": {{ t.aliases | default: empty | jsonify }}, "options": {{ t.options | jsonify }}, "words": {{ t.words | jsonify }}, "args": {{ t.args | jsonify }}}</script>
+<script type="application/json" id="tool-data">
+{ {{ page.tool | jsonify }}: {% include tool-json.html tool=t %}
+{%- for other in t.companions -%}
+  {%- assign companion = site.data.nettools[other] -%}
+  , {{ other | jsonify }}: {% include tool-json.html tool=companion %}
+{%- endfor -%} }
+</script>

@@ -6,19 +6,39 @@ let text = "";
 for await (const chunk of process.stdin) text += chunk;
 const jobs = JSON.parse(text);
 const results = [];
-for (const { tool, cmds } of jobs) {
+for (const { tool, cmds, companions } of jobs) {
   for (const [cmd, os] of cmds) {
-    const unknown = explain(cmd, tool, os).filter((p) => p.kind === "unknown");
+    const unknown = explain(cmd, tool, os, companions).filter((p) => p.kind === "unknown");
     results.push([tool.name, cmd, os, unknown.map((p) => p.text)]);
   }
 }
 
 // A successful lookup can still take the wrong argument or explain another
 // program's flag. Check both the grouping and the meaning of typed examples.
-for (const { tool } of jobs) {
-  const parse = (cmd, os) => explain(cmd, tool, os);
+for (const { tool, companions } of jobs) {
+  const parse = (cmd, os) => explain(cmd, tool, os, companions);
   const pieces = (cmd, os) => parse(cmd, os).map((p) => p.text);
   const meanings = (cmd, os) => parse(cmd, os).map((p) => p.note);
+  if (tool.name === "netstat") {
+    assert.deepEqual(pieces("sudo netstat -tulnp"), ["sudo", "netstat", "-t", "-u", "-l", "-n", "-p"]);
+    assert.match(meanings("netstat -anp").at(-1), /PID/);
+    assert.equal(parse("netstat -anp", "macos").at(-1).kind, "unknown");
+    assert.deepEqual(pieces("netstat -anp tcp", "macos"), ["netstat", "-a", "-n", "-p tcp"]);
+    assert.match(meanings("netstat -l", "macos")[1], /IPv6/);
+    assert.match(meanings("netstat -l", "linux")[1], /listeners/);
+    assert.match(meanings("netstat -w", "linux")[1], /raw sockets/);
+    assert.deepEqual(pieces("netstat -I en0 -w 2", "macos"), ["netstat", "-I en0", "-w 2"]);
+    assert.match(meanings("netstat -rn -f inet6", "macos").at(-1), /IPv6/);
+    assert.match(meanings("netstat -A inet6")[1], /family/);
+    assert.match(meanings("netstat -A", "macos")[1], /control block/);
+    assert.match(meanings("netstat -ant 2").at(-1), /seconds/);
+    assert.match(meanings("netstat --programs")[1], /PID/);
+  }
+  if (tool.name === "ss" || tool.name === "ip") {
+    assert.match(meanings("netstat -an -p tcp", "macos").at(-1), /protocol/);
+    assert.match(meanings("netstat -rn -f inet6", "macos").at(-1), /IPv6/);
+    assert.match(meanings("netstat -p", "linux")[1], /PID/);
+  }
   if (tool.name === "ss") {
     assert.match(meanings("ss -p")[1], /program/);
     for (const os of ["linux", "macos"]) {
@@ -27,8 +47,6 @@ for (const { tool } of jobs) {
       assert.match(meanings(cmd, os)[2], /intersect/i);
       assert.match(meanings(cmd, os)[3], /process number/);
     }
-    assert.match(meanings("netstat -an -p tcp", "macos").at(-1), /protocol/);
-    assert.match(meanings("netstat -p", "linux")[1], /PID/);
     assert.match(meanings("ss -m && nettop -m tcp", "macos").at(-1), /kind/);
     assert.match(meanings("ss -m", "macos")[1], /Linux only/);
     assert.match(meanings("ss -tn '( sport = :80 or dport = :80 )'").at(-1), /peer/);

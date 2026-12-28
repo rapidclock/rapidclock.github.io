@@ -43,15 +43,20 @@ def commands(tool: dict) -> list[tuple[str, str]]:
 
 def lesson_commands(path: pathlib.Path, tool: dict) -> list[tuple[str, str]]:
     """Also exercise runnable Bash examples in the expanded Learn views."""
-    if path.stem not in {"ss", "curl", "tcpdump", "wireshark", "dig"}:
+    if path.stem not in {"ss", "netstat", "curl", "tcpdump", "wireshark", "dig"}:
         return []
     page = ROOT / "_docs" / "networking" / "tools" / path.with_suffix(".md").name
     names = {tool["name"], *tool.get("aliases", [])}
     out = []
-    for block in re.findall(r"```bash\n(.*?)\n```", page.read_text(), re.S):
+    source = page.read_text()
+    for match in re.finditer(r"```bash\n(.*?)\n```", source, re.S):
+        block = match.group(1)
+        # The OS tab may contain explanatory paragraphs before the command.
+        prefix = source[:match.start()]
+        os = "macos" if prefix.rfind('data-lang="macos"') > prefix.rfind("</div>") else "linux"
         for line in block.replace("\\\n", " ").splitlines():
             if line.removeprefix("sudo ").partition(" ")[0] in names:
-                out.append((line, "linux"))
+                out.append((line, os))
     return out
 
 
@@ -106,7 +111,14 @@ def main() -> int:
         problems = shape(path, tool)
         errors += problems
         if not problems:
-            jobs.append({"tool": tool, "cmds": commands(tool) + lesson_commands(path, tool)})
+            companions = []
+            for name in tool.get("companions", []):
+                partner = DATA / f"{name}.yml"
+                if not partner.is_file():
+                    errors.append(f"{path.name}: unknown companion {name}")
+                else:
+                    companions.append(yaml.safe_load(partner.read_text()))
+            jobs.append({"tool": tool, "companions": companions, "cmds": commands(tool) + lesson_commands(path, tool)})
     script = ROOT / "scripts" / "check_explainer.mjs"
     done = subprocess.run(["node", str(script)], input=json.dumps(jobs), capture_output=True, text=True, check=False)
     if done.returncode:

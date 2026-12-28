@@ -143,10 +143,10 @@ function render(cmd, tool, os) {
 
 let runExplainer = () => {};
 
-// A tool page carries its own data. The page with every command loads one file with all of them.
+// Tool pages embed their own data and any companion commands. The page with every command loads one file with all of them.
 async function loadTools() {
   const own = document.getElementById("tool-data");
-  if (own) return { [document.querySelector(".tool-strip").dataset.tool]: JSON.parse(own.textContent) };
+  if (own) return JSON.parse(own.textContent);
   const all = document.querySelector(".tool-all");
   if (!all) return {};
   try {
@@ -162,8 +162,6 @@ function toolIn(cmd) {
   if (list.length === 1) return list[0];
   const tokens = tokenise(cmd);
   for (const w of tokens) {
-    // The ip page covers netstat routing and interface reports, ss covers sockets.
-    if (w === "netstat" && tools.ss && !tokens.some((t) => /^-[a-z]*[rI]/.test(t))) return tools.ss;
     const hit = list.find((t) => t.name === w || (t.aliases || []).includes(w));
     if (hit) return hit;
   }

@@ -217,7 +217,7 @@ If you take the rule away now (`gw$ nft delete table ip cut`), the numbers go ba
 
 ### Level 7: On a Mac
 
-macOS does not have `ss`. Two commands share the work:
+macOS does not ship `ss`. The [netstat lesson](/networking/tools/netstat/) compares the Linux and BSD-derived commands and shows how to read their tables. Two commands share the work:
 
 ```text
 sudo lsof -nP -iTCP -sTCP:LISTEN     who is listening, with the program

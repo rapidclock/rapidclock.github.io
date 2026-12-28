@@ -515,6 +515,10 @@ buffer size in `tshark`. Keep each spelling and its argument together.
 An option with an argument can also supply a `values` map. For example,
 `tshark -e dns.id` uses the entry for `dns.id` to explain that column.
 Other arguments still get the option's general explanation.
+For cross-platform examples that use another tool with its own page, set
+`companions: [netstat]` on the referring tool. The local explainer and
+`check_tools.py` then use the companion's own options. Reserve `aliases`
+for names without a separate reference.
 Commands that are used once and have no page of their own go into
 `_data/netcmds.yml`.
 

@@ -215,6 +215,8 @@ macOS has no `ip`. It has the three old commands from which `ip` was made, and t
 | The decision for one packet | `ip route get 192.0.2.80` | `route -n get 192.0.2.80` |
 | Neighbours | `ip neigh` | `arp -an`, and `ndp -an` for IPv6 |
 
+For a worked route lookup and interface counter comparisons, see [netstat](/networking/tools/netstat/).
+
 Two things look strange at first. The mask is in hexadecimal: `0xffffff00` is `/24`, because `ff` is 255. And in the output of `netstat -rn`, networks are shortened: `192.168.10` means 192.168.10.0/24.
 
 You will also meet these three commands on Linux, in old instructions. Often they are not even installed any more. They cannot show everything that a modern kernel can do, so on Linux use `ip`.

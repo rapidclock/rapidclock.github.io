@@ -1,6 +1,7 @@
 # Reference data for the ss page. Format: docs/authoring.md ("Tool pages").
 name: ss
-aliases: ["netstat", "lsof", "nettop", "sockstat"]
+companions: [netstat]
+aliases: ["lsof", "nettop", "sockstat"]
 short: "Show the sockets of this machine: who listens, who is connected, who is waiting."
 question: "Is the program listening, on which address, and with whom is it talking?"
 layer: "Transport layer, on this machine only. It sends nothing"
@@ -294,42 +295,6 @@ options:
     arg: "state"
     optional: true
     does: "Attach a protocol state directly. `-sTCP:LISTEN` shows listeners and `-sTCP:ESTABLISHED` shows connected sockets. Alone, `-s` requests file sizes."
-  - group: "netstat"
-    flag: "-a"
-    commands: ["netstat"]
-    does: "Include listeners in the socket listing."
-  - flag: "-n"
-    commands: ["netstat"]
-    does: "Use numeric addresses and ports."
-  - flag: "-v"
-    commands: ["netstat"]
-    only: "macos"
-    does: "Request verbose output, including process information where available."
-  - flag: "-p"
-    commands: ["netstat"]
-    only: "macos"
-    arg: "protocol"
-    does: "Select the protocol, for example tcp or udp."
-  - flag: "-L"
-    commands: ["netstat"]
-    only: "macos"
-    does: "Report listen queue statistics."
-  - flag: "-p"
-    commands: ["netstat"]
-    only: linux
-    does: "Show the PID and program using the socket where permissions allow."
-  - flag: "-t"
-    commands: ["netstat"]
-    only: linux
-    does: "Select TCP sockets."
-  - flag: "-u"
-    commands: ["netstat"]
-    only: linux
-    does: "Select UDP sockets."
-  - flag: "-l"
-    commands: ["netstat"]
-    only: linux
-    does: "Show listening sockets."
   - group: "FreeBSD sockstat"
     flag: "-4"
     commands: ["sockstat"]
