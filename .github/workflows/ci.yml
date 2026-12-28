@@ -30,6 +30,9 @@ jobs:
       - name: Network simulator checks
         run: node scripts/check_net.mjs
 
+      - name: Cybersecurity firewall and detection exercises
+        run: node scripts/check_security_visuals.mjs
+
       - name: Rules and judges of the greedy workshops
         run: node scripts/check_break_games.mjs
 
@@ -62,6 +65,8 @@ jobs:
         run: python3 scripts/check_examples.py
       - name: Commands on the tool pages, and the recorded case files
         run: python3 scripts/check_tools.py
+      - name: Check Cybersecurity lab queries and case files
+        run: python3 scripts/check_harbor.py
       - name: The bad hours of the lamp shop play as they were recorded
         run: python3 scripts/check_ds_cases.py
       - name: Data exported for visuals matches the programs on the pages

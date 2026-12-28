@@ -1137,3 +1137,30 @@ built site.
 8. Point related pages at the new one: add it to their `next:` lists or link
    to it from the text.
 9. Run the checks above, look at the page in both themes, and open a PR.
+
+## Cybersecurity exercises
+
+Use the playbook format for a decision a defender has to make. Start with
+a report, show how to reach a decision from evidence, and include a repair
+and a test that required work still succeeds. Give readers a fresh case
+under Practise with a folded worked solution. End with a drill that
+explains the consequence of each choice.
+
+Harbor uses synthetic records. The [lab](../assets/labs/harbor.py) is one
+downloadable Python file. It creates its tables in memory on each run.
+A session label such as a2 is a correlation ID and must never contain a
+credential. Distinguish event time from arrival time, missing values from
+zero and a possible disclosure from an observed transfer.
+
+- Put each complete lab command on a line beginning with
+  `python3 harbor.py`. Add the expected answer under the lesson's filename
+  in [check_harbor.py](../scripts/check_harbor.py). For Python examples
+  that import harbor use `lab: harbor` and a main guard.
+- The case desk uses [_data/securitycases.yml](../_data/securitycases.yml)
+  and [one file per case](../assets/data/security-cases/). Use the same
+  evidence choices for every case. Include at least one observation
+  distinguishing the answer from its closest alternative.
+- The export review visual uses the same labelled jobs as the lab. Keep
+  both in sync with the table in the lesson. Run
+  `node scripts/check_security_visuals.mjs`, `python3 scripts/check_harbor.py`
+  and the example checker after changing the fixtures.

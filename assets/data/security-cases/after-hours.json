@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "17:59 all browser sessions revoked, 18:01 old session\ndenied"
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "18:03 mail service -> outside 980 bytes"
+  ],
+  "service": [
+    "Service activity",
+    "18:03 automatic actor F8 forwarded message\nN2"
+  ],
+  "change": [
+    "Change history",
+    "17:51 session B4 created external forwarding object F8,\nno exception recorded"
+  ],
+  "effect": [
+    "Observed impact",
+    "N2 accepted by external relay, no human read\nreceipt"
+  ]
+}

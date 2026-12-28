@@ -28,6 +28,10 @@ CI compiles and runs all of them.
   connected components), strings (letters and bytes, KMP, Rabin-Karp,
   Aho-Corasick, edit distance), how to get from a task to a method, and 20 more
   problems without a label.
+- **Cybersecurity** builds from a disputed refund through identity, network
+  defence, device security, software and cloud controls to detection, incident
+  response and recovery. [Start the course](_docs/cybersecurity/index.md) or
+  run `python3 assets/labs/harbor.py` to explore the synthetic evidence.
 - **Languages**: Python, Rust and Go side by side: collections, files and
   networks, concurrency and async IO, each language's own features and
   patterns, and the libraries you meet in real projects.
@@ -50,6 +54,8 @@ Then open <http://127.0.0.1:4000>. If Bundler tries to write under
 ```bash
 python3 scripts/validate_content.py --strict   # page structure, navigation, internal links
 python3 scripts/check_examples.py              # compile and run every code example
+python3 scripts/check_harbor.py                # Cybersecurity evidence and lab queries (PyYAML)
+node scripts/check_security_visuals.mjs         # firewall decisions and alert scoring
 npx markdownlint-cli2 "**/*.md" "#vendor"      # Markdown style
 node scripts/smoke_visuals.js                  # click through every visual (needs Playwright and a running site)
 ```

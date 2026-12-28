@@ -1,0 +1,22 @@
+{
+  "account": [
+    "Identity and roles",
+    "Q1 verified Lea, Q2 verified Mia. Different\nsessions."
+  ],
+  "traffic": [
+    "Connection or delivery",
+    "Both requests reached proxy for /my/receipt. Only Q1\nreached origin."
+  ],
+  "service": [
+    "Service activity",
+    "Origin Q1 returned R4 to owner Lea. Proxy Q2 hit key\n/my/receipt."
+  ],
+  "change": [
+    "Change history",
+    "Shared cache enabled yesterday, key contains path\nonly"
+  ],
+  "effect": [
+    "Observed impact",
+    "Q2 delivered R4 to Mia, matching response digest and\nreceipt ID"
+  ]
+}

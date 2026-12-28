@@ -1,0 +1,182 @@
+id: cybersecurity
+title: Cybersecurity
+root: /cybersecurity/
+columns:
+  - { id: foundations, title: First principles }
+  - { id: identity, title: People and access }
+  - { id: networks, title: Network defence }
+  - { id: endpoints, title: Devices and data }
+  - { id: software, title: Application security }
+  - { id: platform, title: Cloud and delivery }
+  - { id: detection, title: Detection engineering }
+  - { id: response, title: Incident response }
+  - { id: practice, title: Independent practice }
+routes:
+  - id: complete
+    title: "The full course"
+    blurb: "Work through every lesson in order, from the disputed refund to the final exercise."
+    pages:
+      - /cybersecurity/foundations/first-shift/
+      - /cybersecurity/foundations/boundaries/
+      - /cybersecurity/foundations/lab/
+      - /cybersecurity/foundations/first-program/
+      - /cybersecurity/foundations/inventory/
+      - /cybersecurity/identity/messages/
+      - /cybersecurity/identity/sign-in/
+      - /cybersecurity/identity/permissions/
+      - /cybersecurity/identity/sessions/
+      - /cybersecurity/networks/paths/
+      - /cybersecurity/networks/segmentation/
+      - /cybersecurity/networks/local/
+      - /cybersecurity/networks/trust/
+      - /cybersecurity/networks/capacity/
+      - /cybersecurity/endpoints/hardening/
+      - /cybersecurity/endpoints/processes/
+      - /cybersecurity/endpoints/patches/
+      - /cybersecurity/endpoints/protection/
+      - /cybersecurity/software/browser/
+      - /cybersecurity/software/inputs/
+      - /cybersecurity/software/api/
+      - /cybersecurity/software/files/
+      - /cybersecurity/software/transactions/
+      - /cybersecurity/platform/cloud/
+      - /cybersecurity/platform/secrets/
+      - /cybersecurity/platform/remote/
+      - /cybersecurity/platform/containers/
+      - /cybersecurity/platform/releases/
+      - /cybersecurity/detection/telemetry/
+      - /cybersecurity/detection/workbench/
+      - /cybersecurity/detection/correlation/
+      - /cybersecurity/detection/thresholds/
+      - /cybersecurity/detection/hunt/
+      - /cybersecurity/response/triage/
+      - /cybersecurity/response/evidence/
+      - /cybersecurity/response/recovery/
+      - /cybersecurity/response/programme/
+      - /cybersecurity/practice/cases/
+      - /cybersecurity/practice/exercise/
+      - /cybersecurity/practice/design/
+  - id: start
+    title: "My first shift"
+    blurb: "Learn the vocabulary, question a log and protect a personal account."
+    pages:
+      - /cybersecurity/foundations/first-shift/
+      - /cybersecurity/foundations/boundaries/
+      - /cybersecurity/foundations/lab/
+      - /cybersecurity/foundations/inventory/
+      - /cybersecurity/identity/messages/
+      - /cybersecurity/identity/sign-in/
+      - /cybersecurity/identity/permissions/
+      - /cybersecurity/identity/sessions/
+  - id: operations
+    title: "I look after devices and networks"
+    blurb: "Verify local, network and workload controls, then respond to a workstation alert."
+    pages:
+      - /cybersecurity/foundations/first-shift/
+      - /cybersecurity/foundations/boundaries/
+      - /cybersecurity/foundations/lab/
+      - /cybersecurity/foundations/first-program/
+      - /cybersecurity/foundations/inventory/
+      - /cybersecurity/identity/messages/
+      - /cybersecurity/identity/sign-in/
+      - /cybersecurity/identity/permissions/
+      - /cybersecurity/identity/sessions/
+      - /cybersecurity/networks/paths/
+      - /cybersecurity/networks/segmentation/
+      - /cybersecurity/networks/local/
+      - /cybersecurity/networks/trust/
+      - /cybersecurity/networks/capacity/
+      - /cybersecurity/endpoints/hardening/
+      - /cybersecurity/endpoints/processes/
+      - /cybersecurity/endpoints/protection/
+      - /cybersecurity/platform/cloud/
+      - /cybersecurity/platform/secrets/
+      - /cybersecurity/platform/containers/
+      - /cybersecurity/detection/telemetry/
+      - /cybersecurity/response/triage/
+  - id: developer
+    title: "I build applications"
+    blurb: "Follow a request from browser to database, handle untrusted input and verify a release."
+    pages:
+      - /cybersecurity/foundations/first-shift/
+      - /cybersecurity/foundations/boundaries/
+      - /cybersecurity/foundations/lab/
+      - /cybersecurity/foundations/first-program/
+      - /cybersecurity/foundations/inventory/
+      - /cybersecurity/identity/messages/
+      - /cybersecurity/identity/sign-in/
+      - /cybersecurity/identity/permissions/
+      - /cybersecurity/identity/sessions/
+      - /cybersecurity/networks/paths/
+      - /cybersecurity/networks/segmentation/
+      - /cybersecurity/networks/trust/
+      - /cybersecurity/endpoints/hardening/
+      - /cybersecurity/endpoints/patches/
+      - /cybersecurity/endpoints/protection/
+      - /cybersecurity/software/browser/
+      - /cybersecurity/software/inputs/
+      - /cybersecurity/software/api/
+      - /cybersecurity/software/files/
+      - /cybersecurity/software/transactions/
+      - /cybersecurity/platform/cloud/
+      - /cybersecurity/platform/secrets/
+      - /cybersecurity/platform/remote/
+      - /cybersecurity/platform/releases/
+  - id: analyst
+    title: "I investigate alerts"
+    blurb: "Reconstruct a timeline, test detections and practise a response with evidence."
+    pages:
+      - /cybersecurity/foundations/first-shift/
+      - /cybersecurity/foundations/boundaries/
+      - /cybersecurity/foundations/lab/
+      - /cybersecurity/foundations/first-program/
+      - /cybersecurity/foundations/inventory/
+      - /cybersecurity/identity/messages/
+      - /cybersecurity/identity/sign-in/
+      - /cybersecurity/identity/permissions/
+      - /cybersecurity/identity/sessions/
+      - /cybersecurity/networks/paths/
+      - /cybersecurity/networks/trust/
+      - /cybersecurity/endpoints/hardening/
+      - /cybersecurity/endpoints/processes/
+      - /cybersecurity/endpoints/protection/
+      - /cybersecurity/platform/cloud/
+      - /cybersecurity/detection/telemetry/
+      - /cybersecurity/detection/workbench/
+      - /cybersecurity/detection/correlation/
+      - /cybersecurity/detection/thresholds/
+      - /cybersecurity/detection/hunt/
+      - /cybersecurity/response/triage/
+      - /cybersecurity/response/evidence/
+  - id: resilience
+    title: "I own service recovery"
+    blurb: "Rehearse the handover from containment to a verified restore."
+    pages:
+      - /cybersecurity/foundations/first-shift/
+      - /cybersecurity/foundations/boundaries/
+      - /cybersecurity/foundations/lab/
+      - /cybersecurity/foundations/first-program/
+      - /cybersecurity/foundations/inventory/
+      - /cybersecurity/identity/messages/
+      - /cybersecurity/identity/sign-in/
+      - /cybersecurity/identity/permissions/
+      - /cybersecurity/identity/sessions/
+      - /cybersecurity/networks/paths/
+      - /cybersecurity/networks/trust/
+      - /cybersecurity/endpoints/hardening/
+      - /cybersecurity/endpoints/processes/
+      - /cybersecurity/endpoints/patches/
+      - /cybersecurity/endpoints/protection/
+      - /cybersecurity/software/inputs/
+      - /cybersecurity/software/api/
+      - /cybersecurity/software/transactions/
+      - /cybersecurity/platform/cloud/
+      - /cybersecurity/detection/telemetry/
+      - /cybersecurity/detection/workbench/
+      - /cybersecurity/detection/correlation/
+      - /cybersecurity/detection/thresholds/
+      - /cybersecurity/detection/hunt/
+      - /cybersecurity/response/triage/
+      - /cybersecurity/response/evidence/
+      - /cybersecurity/response/recovery/
+      - /cybersecurity/response/programme/

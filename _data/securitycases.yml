@@ -1,0 +1,214 @@
+words:
+  one: record
+  many: records
+  label: Selected evidence
+  empty: Choose a record. Before opening the next, predict what it would show if your explanation were
+    right.
+  tryit: Write down what you would check after the repair.
+groups:
+- - Ask for evidence
+  - - account
+    - traffic
+    - service
+    - change
+    - effect
+causes:
+  warning: A certificate for the wrong service
+  notes: A deceptive payment instruction
+  quiet: A parser rejecting a new event format
+  shadow: A queued delivery released after containment
+  blank: A shared cache serving another user's content
+  stale: A stale worker running withdrawn software
+  after-hours: A surviving mailbox rule
+  returns: An earlier broad network permit
+  morning: An intended overnight job
+signs:
+  morning: the job identity, time, destination and volume would match an approved recurring task.
+  notes: the requested payment details would disagree with independent beneficiary verification.
+  warning: the selected endpoint would present a certificate missing the hostname customers requested.
+  after-hours: a stored mail action would execute without the revoked browser session.
+  returns: a broader matching allow rule would precede the more specific denial.
+  quiet: events would reach collection but fail to become searchable after a format change.
+  blank: an intermediary would deliver a stored response without a corresponding second owner check.
+  stale: the running digest of the worker handling the disputed job would differ from the approved release.
+  shadow: an earlier accepted job would share an ID with the later delivery while no new rule execution
+    was required.
+cases:
+- id: morning
+  level: 1
+  title: The early parcel
+  who: Packing clerk
+  cause: morning
+  says: I saw 4,000 addresses read at 04:00. Our shift begins at six.
+  hints:
+  - Which principal read the addresses?
+  - Check the job's destination and authorisation as well as its time.
+  proof:
+  - - service
+    - P6 identifies a specific batch. Look up what it was meant to do.
+  - - change
+    - The schedule allows this time, job and volume. Verify that the actual recipient was also the expected
+      one.
+  - - effect
+    - Q1 received exactly the required number. This is consistent with approved work.
+  fix: Keep monitoring for different recipients or excessive volume. Confirm the schedule with shipping
+    and tune the alert to retain exceptions. Test a dummy off-schedule job.
+  lesson: A surprising hour is a lead. Scope the exception to the actual authorised job.
+- id: notes
+  level: 1
+  title: A payment on hold
+  who: Accounts clerk
+  cause: notes
+  says: The supplier signed the message, but finance held the payment. Should I release it?
+  hints:
+  - A signature can protect a message that contains a false instruction.
+  - Who confirmed the proposed bank account outside the message thread?
+  proof:
+  - - service
+    - The sensitive action is the beneficiary change to B7.
+  - - change
+    - The supplier rejects B7 through the established callback process. The request is unsafe despite
+      mail authentication.
+  - - effect
+    - The hold prevented the recorded transfer. Check other pending changes too.
+  fix: Keep the hold, preserve the message and report through fraud channels. Notify the supplier via
+    its known contact. Check for earlier payments and independently verify the next legitimate change.
+  lesson: The evidence supports a deceptive instruction. It does not identify how the message was produced.
+- id: warning
+  level: 1
+  title: Only on the new route
+  who: Shop operator
+  cause: warning
+  says: Half our shoppers see a warning. Signing out changes nothing.
+  hints:
+  - Compare the two endpoints for the same name.
+  - Check the name covered by each certificate.
+  proof:
+  - - traffic
+    - The browser asked for one name but can reach two endpoints.
+  - - service
+    - Only A covers the requested name. A common trusted issuer cannot fix B's identity.
+  - - effect
+    - Hostname verification fails precisely on B.
+  fix: Drain B, correct its virtual site and certificate, and verify the requested name independently
+    on both routes before readmission. Leave client verification enabled.
+  lesson: A working listener can be the wrong peer.
+- id: after-hours
+  level: 2
+  title: The extra delivery
+  who: Mailbox owner
+  cause: after-hours
+  says: Support signed me out everywhere at 18:00. Mail still goes to an address I don't recognise.
+  hints:
+  - Separate who configured an action from who ran it.
+  - Find a connection between the earlier configuration object and the later sender.
+  proof:
+  - - change
+    - Session B4 installed a persistent instruction before sign-out.
+  - - service
+    - F8 ran later as an automatic actor. Revoking the session does not remove the instruction.
+  - - effect
+    - One message reached the external relay. Whether anyone read it is unknown.
+  fix: Preserve and disable F8, review grants, delegates and other mailboxes, and assess message sensitivity.
+    Verify a dummy incoming message stays local and old sessions remain denied.
+  lesson: Search for state created before containment.
+- id: returns
+  level: 2
+  title: A rule nobody hits
+  who: Network operator
+  cause: returns
+  says: Our first-match gateway has a denial for preview. The file service still receives new requests
+    from it.
+  hints:
+  - Look at the winning rule on a new connection.
+  - Which group includes preview?
+  proof:
+  - - account
+    - Preview belongs to edge, so it can match a group permission.
+  - - change
+    - Rule 4 accepts that group before the specific denial can run.
+  - - traffic
+    - The fresh connection records rule 4. The separate file refusal limited impact.
+  fix: Remove the unnecessary edge grant in staging, preserve staff access explicitly, then test new connections
+    from preview, web and desk on each routed address family. Verify matched rule and file decisions.
+  lesson: A service denial is independent of a network permit.
+- id: quiet
+  level: 2
+  title: The quietest shift
+  who: Duty analyst
+  cause: quiet
+  says: We have had no alerts since lunch. The dashboard says all collectors are connected.
+  hints:
+  - Trace a known marker from production to search.
+  - Which count changed across the release?
+  proof:
+  - - traffic
+    - Z9 reached the collector, so an upstream loss is unlikely.
+  - - service
+    - Every received row failed decoding. The rule never saw those events.
+  - - change
+    - The format changed at the start of the gap.
+  fix: Restore compatible processing, verify both schemas with a marker and replay retained records with
+    deduplication. Check the full gap and add a separate alarm for parser failure.
+  lesson: A green connection cannot establish searchable coverage.
+- id: blank
+  level: 3
+  title: The missing invoice
+  who: Privacy lead
+  cause: blank
+  says: Two customers have identical receipt screenshots. The application team sees only one successful
+    read.
+  hints:
+  - Follow each request ID through the intermediary.
+  - Compare the cache key with the identity that owns the response.
+  proof:
+  - - account
+    - Two identities are involved. A shared account cannot explain both observations.
+  - - service
+    - The intermediary reused a path-only entry for Mia without sending Q2 for a fresh decision.
+  - - effect
+    - R4 reached the second customer. This is evidence of disclosure.
+  fix: Bypass shared caching for personal records, purge affected entries, assess prior deliveries and
+    route to privacy response. Verify two distinct test identities receive only their own content on repeated
+    requests.
+  lesson: A correct application check cannot protect a path that bypasses it.
+- id: stale
+  level: 3
+  title: All green on the release page
+  who: Release lead
+  cause: stale
+  says: The release dashboard says every invoice task runs the approved build. One invoice still shows
+    the old calculation.
+  hints:
+  - Start from the job that produced the invoice.
+  - A deployment label and a running image are different observations.
+  proof:
+  - - traffic
+    - J7 ran on W2. The job ID gives the right unit of investigation.
+  - - service
+    - W2 is still running D7. W1 alone would have given a misleading result.
+  - - change
+    - The dashboard checks templates. The release never replaced this running worker.
+  fix: Drain W2, verify D8 provenance and replace it. Reconcile affected invoices without paying again.
+    Test every live and scheduled worker and monitor future digests.
+  lesson: Measure running code, including rarely used workers.
+- id: shadow
+  level: 3
+  title: Two copies after the hold
+  who: Response lead
+  cause: shadow
+  says: An outside delivery appears at 12:12. We disabled forwarding and signed the user out at noon.
+  hints:
+  - Distinguish creation, acceptance and delivery times.
+  - Is the later record a new submission or completion of old work?
+  proof:
+  - - service
+    - F2 submitted J5 before the hold. A temporary failure left work outstanding.
+  - - traffic
+    - The retry kept the same ID. This delivery did not need another rule invocation.
+  - - change
+    - The hold blocked new submissions while the relay still owned accepted work.
+  fix: Have mail operators hold pending disputed deliveries and review queued jobs and destinations. Preserve
+    delivery evidence, assess the disclosure, and verify a controlled retry and a new message are both
+    subject to containment.
+  lesson: Check queued work as well as standing permissions.

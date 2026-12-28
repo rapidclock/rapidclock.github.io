@@ -8,6 +8,7 @@ prereqs:
   - /networking/transport/tcp-connections/
   - /networking/machines/firewalls/
 next:
+  - /cybersecurity/
   - /networking/design/where-networking-stands/
   - /networking/diagnosis/
 ---
