@@ -202,6 +202,12 @@ export function zoomHtml({ box, scroller, canvas, width, height, toolbarHost, st
     scroller.scrollLeft = 0;
     scroller.scrollTop = 0;
   };
+  // The canvas changed its own size (before zoom).
+  api.resize = (w, h) => {
+    width = w;
+    height = h;
+    apply();
+  };
   api.toggleExpand = expander(
     box,
     (open) => {
