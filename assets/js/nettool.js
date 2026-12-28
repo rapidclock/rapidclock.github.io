@@ -1,7 +1,7 @@
 // Tool pages (kind: tool) and other command output on the Networking track:
 // the Learn and Reference views, the Linux / macOS switch, the reference
 // filter, and "what does this command do" for any command in the reference.
-import { explain, tokenise } from "./explain-core.js";
+import { explain, tokenise, resolveTool } from "./explain-core.js";
 
 const root = document.documentElement;
 const OS_KEY = "cs_os";
@@ -86,17 +86,51 @@ function setupFilter() {
   const input = document.getElementById("ref-filter");
   if (!box || !input) return;
   box.hidden = false;
-  const rows = $$(".tool-ref .task, .tool-ref .opt, .tool-ref .diff:not(.diff-head)").map((n) => ({ n, tool: (n.closest(".all-tool")?.dataset.name || "").split(" "), text: n.textContent.toLowerCase(), codes: $$("code", n).map((c) => c.textContent.trim()) }));
+  const rows = $$(".tool-ref .task, .tool-ref .opt, .tool-ref .diff:not(.diff-head)").map(n => ({
+    n, tool: (n.closest(".all-tool")?.dataset.name || "").split(" "),
+    text: n.textContent.toLowerCase(), flags: new Map(),
+  }));
+  // Cache tokens from the selected command, excluding the comparison note.
+  function flagsFor(row, os) {
+    if (row.flags.has(os)) return row.flags.get(os);
+    const flags = new Set();
+    const add = word => flags.add(word.split(/[=,\s[\]]/)[0]);
+    const line = row.n.querySelector('.task-cmd[data-os="' + os + '"] code')
+      || row.n.querySelector('.task-cmd:not(.os-linux):not(.os-macos) code');
+    if (line) {
+      const cmd = line.textContent;
+      tokenise(cmd).forEach(add);
+      const tool = tools[row.n.dataset.tool];
+      if (tool) for (const piece of explain(cmd, tool, line.closest(".task-cmd").dataset.os, Object.values(tools))) {
+        if (piece.kind === "option") {
+          add(piece.text);
+          if (piece.id && piece.text.startsWith(piece.id)) flags.add(piece.id);
+        }
+      }
+    } else if (!row.n.matches(".task")) {
+      $$(".opt-flag code, .diff-what code", row.n).forEach(c => c.textContent.split(/[,\s]+/).forEach(add));
+    }
+    if (Object.keys(tools).length) row.flags.set(os, flags);
+    return flags;
+  }
+  const empty = document.querySelector(".ref-empty");
+  const defaultMessage = empty.textContent;
   const heads = $$(".tool-ref .task-group, .tool-ref .opt-group");
   const sections = $$(".tool-all .all-tool");
   const all = sections.length > 0;
   const run = () => {
     const q = input.value.trim();
-    const words = q.toLowerCase().split(/\s+/).filter((w) => w && !(all && FILLER.has(w))).map((w) => (all ? stem(w) : w));
+    const words = q.split(/\s+/).filter(Boolean).map(w => {
+      if (/^[-+]./.test(w)) return w;
+      const lower = w.toLowerCase();
+      return all && FILLER.has(lower) ? "" : all ? stem(lower) : lower;
+    }).filter(Boolean);
     let shown = 0;
+    const os = root.dataset.os;
+    const matches = (r, platform) => !r.n.classList.contains(platform === "linux" ? "os-macos" : "os-linux")
+      && words.every(w => /^[-+]./.test(w) ? flagsFor(r, platform).has(w) : r.tool.includes(w) || r.text.includes(w));
     for (const r of rows) {
-      // A flag is matched exactly and by case: -w and -W are different options.
-      const ok = words.every((w, i) => r.tool.includes(w) || (!all && q.startsWith("-") && i === 0 ? r.codes.some((c) => c.split(/[\s,]+/).includes(q.split(/\s+/)[0])) : r.text.includes(w)));
+      const ok = matches(r, os);
       r.n.hidden = !ok;
       if (ok) shown++;
     }
@@ -110,9 +144,17 @@ function setupFilter() {
       h.hidden = !any;
     }
     for (const s of sections) s.hidden = s.classList.contains("explainer") ? words.length > 0 : !s.querySelector(".task:not([hidden])");
-    document.querySelector(".ref-empty").hidden = shown > 0;
+    empty.hidden = shown > 0;
+    if (!shown) {
+      const other = os === "linux" ? "macos" : "linux";
+      empty.textContent = rows.some(r => matches(r, other))
+        ? "No matches here. Switch to " + (other === "linux" ? "Linux" : "macOS and BSD") + " to see matching entries."
+        : defaultMessage;
+    }
   };
   input.addEventListener("input", run);
+  document.addEventListener("oschange", run);
+  document.addEventListener("toolsready", run);
 }
 
 /* Explain --------------------------------------------------------------- */
@@ -161,8 +203,8 @@ function toolIn(cmd) {
   const list = Object.values(tools);
   if (list.length === 1) return list[0];
   const tokens = tokenise(cmd);
-  for (const w of tokens) {
-    const hit = list.find((t) => t.name === w || (t.aliases || []).includes(w));
+  for (let i = 0; i < tokens.length; i++) {
+    const hit = resolveTool(tokens, i, list);
     if (hit) return hit;
   }
   return null;
@@ -171,6 +213,7 @@ function toolIn(cmd) {
 async function setupExplain() {
   tools = await loadTools();
   if (!Object.keys(tools).length) return;
+  document.dispatchEvent(new Event("toolsready"));
   $$(".ref-hint").forEach((n) => (n.hidden = false));
   $$(".task-cmd").forEach((cmd) => {
     const tool = tools[cmd.closest(".task").dataset.tool];

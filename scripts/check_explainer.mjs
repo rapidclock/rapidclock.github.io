@@ -44,6 +44,11 @@ for (const { tool, companions } of jobs) {
     assert.deepEqual(pieces("host -a example.test", "macos"), ["host", "-a", "example.test"]);
   }
   if (tool.name === "netstat") {
+    const mixed = parse("netstat -tulnp", "macos").at(-1);
+    assert.equal(mixed.kind, "unknown");
+    assert.match(mixed.note, /-p needs a protocol/);
+    assert.doesNotMatch(mixed.note, /PID/);
+    assert.match(meanings("netstat -u", "macos")[1], /Unix domain/);
     assert.deepEqual(pieces("sudo netstat -tulnp"), ["sudo", "netstat", "-t", "-u", "-l", "-n", "-p"]);
     assert.match(meanings("netstat -anp").at(-1), /PID/);
     assert.equal(parse("netstat -anp", "macos").at(-1).kind, "unknown");
@@ -87,6 +92,14 @@ for (const { tool, companions } of jobs) {
       ["tshark", "-2", "-n", "-r f", "-Y " + filter, "-T fields", "-E header=y", "-e dns.id"]);
   }
   if (tool.name === "curl") {
+    for (const redirect of ["2>errors.log", "2> errors.log", "2>>errors.log", "2>/dev/null.txt"]) {
+      const parts = parse("curl https://example.test/2 " + redirect);
+      assert.deepEqual(parts.map(p => p.kind), ["tool", "arg", "join", "value"]);
+      assert.match(parts[2].note, /standard error/);
+      assert.doesNotMatch(parts[3].note, /Discard/);
+    }
+    assert.match(meanings("curl example.test 2>/dev/null").at(-1), /Discard/);
+    assert.deepEqual(pieces("curl '2>out' 2>&1"), ["curl", "'2>out'", "2>&1"]);
     const header = '"If-None-Match: \\"old label\\""';
     assert.deepEqual(pieces("curl -fsS --max-time 4 \\\n  -H " + header + " -D - 'https://example.test/?a=1&b=2'"),
       ["curl", "-f", "-s", "-S", "--max-time 4", "-H " + header, "-D -", "'https://example.test/?a=1&b=2'"]);
@@ -115,5 +128,20 @@ if (dig && tools.some((t) => t.name === "curl")) {
   const line = "dig example.test A\ncurl -sS https://example.test/";
   assert.deepEqual(explain(line, dig, "linux", tools).map((p) => p.kind),
     ["tool", "arg", "word", "join", "tool", "option", "option", "arg"]);
+}
+// Replay commands with all definitions loaded, just like All Commands.
+for (const { tool, cmds } of jobs) {
+  for (const [cmd, os] of cmds) {
+    const parts = explain(cmd, tool, os, tools);
+    assert.deepEqual(parts.filter(p => p.kind === "unknown"), [], cmd);
+  }
+}
+const netstat = tools.find(t => t.name === "netstat");
+if (netstat && tools.some(t => t.name === "ss")) {
+  for (const wrapper of ["watch -n 1", "timeout 5"]) {
+    const parts = explain("netstat -rn; " + wrapper + " ss -ltn\nnetstat -an", netstat, "linux", tools);
+    assert.deepEqual(parts.filter(p => p.kind === "tool").map(p => p.text), ["netstat", "ss", "netstat"]);
+    assert.match(parts.find(p => p.text === "-l").note, /wait/);
+  }
 }
 console.log(JSON.stringify(results));

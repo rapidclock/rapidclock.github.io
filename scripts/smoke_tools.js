@@ -68,6 +68,30 @@ function checkButtons() {
   return { count: rows.length, failures };
 }
 
+// Compare the real text input with every expandable example on its own OS.
+function checkPastes() {
+  const input = document.querySelector("#explain-input");
+  const output = document.querySelector("#explain-output");
+  const failures = [];
+  let count = 0;
+  for (const os of ["linux", "macos"]) {
+    document.querySelector('[data-os-btn="' + os + '"]').click();
+    for (const button of document.querySelectorAll('.task-cmd[data-os="' + os + '"] .task-open')) {
+      const cmd = button.querySelector("code").textContent;
+      button.click();
+      const expected = button.closest(".task-cmd").nextElementSibling.textContent;
+      button.click();
+      input.value = cmd;
+      input.dispatchEvent(new Event("input"));
+      count++;
+      if (output.textContent !== expected || !output.querySelector(".is-tool") || output.querySelector(".is-unknown")) {
+        failures.push([os, cmd]);
+      }
+    }
+  }
+  return { count, failures };
+}
+
 async function checkPage(page, id) {
   const all = id === "reference";
   const tests = all ? Object.values(examples).flat() : examples[id];
@@ -105,6 +129,7 @@ async function checkPage(page, id) {
   const { count, failures } = await page.evaluate(checkButtons);
   assert(count > 0);
   assert.deepEqual(failures, []);
+  if (all) assert.deepEqual(await page.evaluate(checkPastes), { count, failures: [] });
   const button = page.locator('.task-cmd[data-os="macos"] .task-open').first();
   await button.click();
   assert.equal(await button.getAttribute("aria-expanded"), "true");
@@ -123,6 +148,15 @@ async function checkPage(page, id) {
   const filter = page.locator("#ref-filter");
   if (all) {
     assert.match(await page.locator(".doc-header .lede").innerText(), /clear the filter/i);
+    await filter.fill("ping -w");
+    const ping = page.locator('.task[data-tool="ping"]:visible .task-cmd:visible');
+    assert(await ping.count() > 0);
+    assert((await ping.allTextContents()).every(line => line.includes("-w")));
+    await filter.fill("netstat -L");
+    assert(await page.locator(".ref-empty").isVisible());
+    await switchOs("macos");
+    assert(await page.locator('.task[data-tool="netstat"]:visible').count() > 0);
+    await switchOs("linux");
     await filter.fill("-flushcache");
     assert(await input.isHidden());
     const match = page.locator('.task[data-tool="dscacheutil"] .task-open').filter({ hasText: refresh });
@@ -138,6 +172,10 @@ async function checkPage(page, id) {
     await filter.fill("-L");
     assert.match(await page.locator(".opt:visible").first().innerText(), /listen queues/);
     await switchOs("linux");
+    assert(await page.locator(".ref-empty").isVisible());
+    assert.match(await page.locator(".ref-empty").innerText(), /Switch to macOS/);
+    await filter.fill("-l");
+    assert(await page.locator(".ref-empty").isHidden());
   }
   await filter.fill(filters[id]);
   assert(await page.locator(".tool-ref .task:visible, .tool-ref .opt:visible").count() > 0, filters[id]);

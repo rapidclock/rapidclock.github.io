@@ -162,6 +162,9 @@ options:
     only: linux
     long: "--udp"
     does: "Select UDP. Bound sockets often need `-a` or `-l` to appear."
+  - flag: "-u"
+    only: macos
+    does: "Apple’s implementation selects Unix domain sockets. Prefer the documented `-f unix` on macOS. For UDP use `-p udp`."
   - flag: "-x"
     only: linux
     long: "--unix"

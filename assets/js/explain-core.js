@@ -28,7 +28,7 @@ export function tokenise(cmd) {
       flush();
       // A pasted code block can contain multiple commands.
       if (c === "\n" && out.length && !SEPARATORS.includes(out.at(-1))) out.push("\n");
-    } else if ("|&;<>".includes(c) || (c === "2" && !cur && input[i + 1] === ">")) {
+    } else if ("|&;<>".includes(c) || (/[12]/.test(c) && !cur && input[i + 1] === ">")) {
       const op = OPERATORS.find((key) => input.startsWith(key, i));
       if (!op) {
         cur += c;
@@ -69,7 +69,7 @@ const HELPERS = {
   ssh: "Run what follows on another machine.",
 };
 
-const JOINERS = { "\n": "Start a new command.", "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Wait for this command to finish, then run the next one even if the first failed.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>/dev/null": "Throw error messages away.", ">/dev/null": "Throw the output away." };
+const JOINERS = { "\n": "Start a new command.", "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Wait for this command to finish, then run the next one even if the first failed.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>": "Write standard error to a file.", "2>>": "Append standard error to a file.", "1>": "Write standard output to a file.", "1>>": "Append standard output to a file." };
 
 const SEPARATORS = ["|", "&&", "||", ";", "&", "\n"];
 const OPERATORS = Object.keys(JOINERS).sort((a, b) => b.length - a.length);
@@ -93,13 +93,32 @@ function index(tool, os, command) {
   return map;
 }
 
+// Several lessons cover the same executable. Dispatch each command on its
+// own, including commands after a pipe, a wrapper or a line break.
+export function resolveTool(tokens, i, tools) {
+  const name = tokens[i];
+  const next = tokens[i + 1];
+  const preferred = {
+    ifconfig: "ip",
+    networksetup: next === "-listallhardwareports" ? "ethtool" : "nmcli",
+    resolvectl: "nslookup",
+    scutil: "dscacheutil",
+  };
+  if (name === "ip" && tokens[i + (/^-[46]$/.test(next) ? 2 : 1)] === "neigh") {
+    preferred.ip = "arp";
+  }
+  return tools.find(t => t.name === preferred[name] && t.aliases?.includes(name))
+    || tools.find(t => t.name === name)
+    || tools.find(t => t.aliases?.includes(name));
+}
+
 /**
  * Explain a command. Returns [{ text, note, kind, id }] where kind is tool,
  * option, value, word, arg, helper, join or unknown.
  */
 export function explain(cmd, tool, os = "linux", available = []) {
   let opts, command, current, words;
-  const names = [tool.name, ...(tool.aliases || [])];
+  const candidates = [tool, ...available];
   const out = [];
   const toks = tokenise(cmd);
   let mode = "start"; // start: a command name comes next. tool: inside ours. other: someone else's
@@ -109,11 +128,15 @@ export function explain(cmd, tool, os = "linux", available = []) {
     if (Object.hasOwn(JOINERS, t)) {
       out.push({ text: t === "\n" ? "↵" : t, note: JOINERS[t], kind: "join" });
       if (SEPARATORS.includes(t)) mode = "start";
-      else if ([">", ">>", "<"].includes(t) && toks[i + 1]) out.push({ text: toks[++i], note: "The file.", kind: "value" });
+      else if (/^([12]?>>?|<)$/.test(t) && toks[i + 1] && !Object.hasOwn(JOINERS, toks[i + 1])) {
+        const file = toks[++i];
+        const discard = t !== "<" && bare(file) === "/dev/null";
+        out.push({ text: file, note: discard ? "Discard this stream." : "The file.", kind: "value" });
+      }
       continue;
     }
     if (mode === "start") {
-      const selected = names.includes(t) ? tool : available.find((entry) => entry.name === t || entry.aliases?.includes(t));
+      const selected = resolveTool(toks, i, candidates);
       if (selected) {
         mode = "tool";
         command = t;
@@ -131,7 +154,8 @@ export function explain(cmd, tool, os = "linux", available = []) {
         // watch and timeout run another command, so keep looking for ours.
         if (t === "watch" || t === "timeout") {
           out.push({ text: t, note: HELPERS[t], kind: "helper" });
-          while (toks[i + 1] && !names.includes(toks[i + 1]) && toks[i + 1] !== "sudo") out.push({ text: toks[++i], note: "Setting for " + t + ".", kind: "value" });
+          while (toks[i + 1] && !Object.hasOwn(JOINERS, toks[i + 1])
+              && !resolveTool(toks, i + 1, candidates) && toks[i + 1] !== "sudo") out.push({ text: toks[++i], note: "Setting for " + t + ".", kind: "value" });
           continue;
         }
         out.push({ text: t, note: known ? HELPERS[t] : `Another command, ${t}.`, kind: known ? "helper" : "unknown" });
@@ -198,8 +222,19 @@ export function explain(cmd, tool, os = "linux", available = []) {
       const found = o ? { parts: [{ text: takes ? `${t} ${toks[i + 1]}` : t, o }], next: takes } : cluster(t, theirs, next);
       if (!found) out.push({ text: t, note: "Not in this reference. Check the manual.", kind: "unknown" });
       else {
-        for (const g of found.parts) out.push({ text: g.text, note: `${opts.has(g.o.flag) ? "" : there === "linux" ? "**Linux only.** " : "**macOS and BSD only.** "}${meaning(g.o, there)}`, kind: "unknown" });
-        if (found.next) i++;
+        const platform = there === "linux" ? "Linux" : "macOS and BSD";
+        if (found.parts.length > 1) {
+          // Do not consume an argument or assign shared letters the other
+          // platform's meanings when the group is invalid on this system.
+          const tip = command === "netstat" && os === "macos"
+            ? " Here -l expands IPv6 addresses on macOS and -p needs a protocol. Try `netstat -an -p tcp` and look for LISTEN."
+            : "";
+          out.push({ text: t, note: "This group matches the " + platform + " reference. Check each flag on the selected system." + tip, kind: "unknown" });
+        } else {
+          const g = found.parts[0];
+          out.push({ text: g.text, note: `**${platform} only.** ${meaning(g.o, there)}`, kind: "unknown" });
+          if (found.next) i++;
+        }
       }
       continue;
     }
