@@ -35,6 +35,8 @@ python3 harbor.py "SELECT * FROM effects WHERE event IN ('e10','e14','e15') ORDE
 
 At 09:04 session a2 created rule7 under Lea's account. In this simplified mail log, `forward` with zero bytes and a rule object means creating a rule. A later `forward` with a message object and positive byte count means the rule actually sent a message. At 09:07 ops revoked a2. At 09:08 an attempted receipt read sent zero bytes. At 09:09 rule7 forwarded M8, 800 bytes to outside. The application honoured the revocation on the observed read. The separate instruction remained. There is no evidence here of an OAuth grant. Checking for one is a scoping step.
 
+To see the difference, [replay the records](/cybersecurity/detection/telemetry/#rewind-the-analysts-clock). At 09:09 compare the last line with **Session a2** selected and the last line with **Session and its rules** selected. The second view can follow the instruction after the browser has lost its authority.
+
 ### Close the actual paths
 
 From a trusted admin channel preserve the rule definition, destination, author, time and relevant audit history. Disable disputed forwarding promptly. Revoke affected sessions and delegated grants, check enrolled factors and recovery contacts, and replace compromised credentials. Contact the owner independently. Review messages sent or moved, deleted notices, external shares and the time from first possible access to containment.

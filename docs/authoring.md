@@ -1160,7 +1160,8 @@ zero and a possible disclosure from an observed transfer.
   and [one file per case](../assets/data/security-cases/). Use the same
   evidence choices for every case. Include at least one observation
   distinguishing the answer from its closest alternative.
-- The export review visual uses the same labelled jobs as the lab. Keep
-  both in sync with the table in the lesson. Run
+- Run `python3 scripts/export_harbor.py` after editing lab events, effects
+  or export jobs. The browser exercises read the generated module. Check
+  the corresponding lesson tables and worked solutions. Run
   `node scripts/check_security_visuals.mjs`, `python3 scripts/check_harbor.py`
   and the example checker after changing the fixtures.

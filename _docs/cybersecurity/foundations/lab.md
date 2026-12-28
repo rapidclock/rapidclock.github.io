@@ -16,6 +16,10 @@ Lea asks, "Did anyone read my receipt from a new device?" The shop recorded twen
 
 ## The way through
 
+### Start here, even without a terminal
+
+You can do the first investigation right in the browser. Read the [sample record](#read-a-line-out-loud), cross out rows on paper and check your answer in the [interactive filter](#try-the-filter). Come back to the setup when you want to repeat your work with the full dataset.
+
 ### Set up once
 
 All Harbor records are invented for practice. A **log** is a sequence of records of things a system observed. Our exercise uses simplified logs and small tables. The lab never needs real accounts, special privileges or a network connection once downloaded. Work only with the supplied data. Never paste customer records, tokens or private logs into an exercise.
@@ -66,6 +70,21 @@ Here are all the receipt events, with some columns left out.
 | e20 | 09:21 | lea | laptop | ok | a1 |
 
 Remove Mia, both laptop rows and the denied request. Only e12 remains. Tell Lea that the application served a receipt under her account from the unfamiliar device. You still need the receipt number. You also need to ask whether Lea recognises the device.
+
+### Try the filter
+
+{% include viz.html type="security-evidence" mode="receipts" title="Which receipt requests match?" %}
+
+1. Leave **Account** on **Lea**, **Device** on **New** and **Result** on **OK**. Use the next-step button once per condition. Predict how many rows remain after each step. You should see four, then two, then one.
+2. Change **Result** to **Any result**. Play to the end. The count doubles. Write down how many successful reads you can still support.
+3. Set **Account** to **Mia**, keep **New**, and play again. Does an empty answer mean Mia never looked at a receipt? Change **Device** to **Kiosk** to check.
+
+<details class="check" markdown="1">
+<summary>Explain the changing counts</summary>
+
+The first pass keeps e12. The second adds e14, a refusal. Both answers support one successful read from the unfamiliar device. In the last pass Mia has no new-device receipt here, but e19 shows a successful read on the kiosk. A filter answers the question you wrote, including conditions you may have forgotten to remove.
+
+</details>
 
 ### Teach the machine the same rule
 

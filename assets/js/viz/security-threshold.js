@@ -1,11 +1,6 @@
 import { Recorder, inputError } from "./engine.js";
+import { jobs } from "./harbor-data.js";
 
-// Same labelled jobs as harbor.py. The incident label is used only for scoring.
-const jobs = [
-  ["A", 3, false, false], ["B", 12, false, false], ["C", 18, false, true],
-  ["D", 24, false, false], ["E", 40, false, true], ["F", 80, true, false],
-  ["G", 110, true, false], ["H", 140, false, true],
-];
 const rate = (n, d) => d ? Math.round(100 * n / d) + "%" : "—";
 
 export default {

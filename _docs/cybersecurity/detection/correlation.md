@@ -31,7 +31,7 @@ First use one successful sign-in as an anchor. Count failures for its actor and 
 | Lea 09:03 | 09:01, 09:02 | 2 | e10 at 09:04 |
 | Mia 09:19 | 09:10, 09:13 | 0 | none |
 
-Notice what the second condition buys. Tom is ordinary for this exercise. Requiring any forwarding event anywhere in the shop would link Tom to Lea's change. Time alone makes strangers look related.
+Notice what the second condition buys. Tom is ordinary for this exercise. A query looking for any successful login and any forwarding change on the same day would pair Tom with Lea's change. Even in a five-minute window, another user's login at 09:02 could appear to explain a change at 09:04. Time alone makes strangers look related.
 
 ### Build in three passes
 

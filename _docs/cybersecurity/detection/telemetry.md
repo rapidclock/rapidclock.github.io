@@ -23,6 +23,24 @@ At 09:05 the application refuses an export. The analyst sees a new forwarding ru
 
 Go back to [Harbor](/cybersecurity/foundations/lab/). Each record follows a schema, a set of names and meanings for its fields. The lab has event time `at` and receipt time `arrived`. In production also record when a row became queryable. For this exercise receipt means available to search.
 
+### Rewind the analyst's clock
+
+{% include viz.html type="security-evidence" mode="timeline" title="What was visible at the time?" %}
+
+1. Start with **Session a2** and **Event time**. Step to 09:05 on the analyst clock. Write down the visible event IDs. At this point, can you say the user never signed in?
+2. Step to 09:07. Locate the new row at the **top**. How can the oldest event in the table have just arrived?
+3. Switch **Sort by** to **Arrival time** and return to 09:07. The records are the same, but the order tells a different story. Use one order to describe what happened at the shop and the other to explain why you could not raise the login alert at 09:05.
+4. At 09:09 compare **Session a2** with **Session and its rules**. The latter follows the rule created under a2 to the later automatic send. Now set **Mail records** to **Missing creation (e10)** and replay. You have removed a record from the investigation, without changing what the mail server did.
+
+<details class="check" markdown="1">
+<summary>Check the two timelines</summary>
+
+At 09:05 e10 and e11 are visible. At 09:07 e09 appears with an event time of 09:03. In arrival order it follows e12 and ties with e13. Sorting by ID breaks that tie for display only. At 09:09 the session has six records. Following the rule adds a seventh, e15, which reports 800 bytes. Without e10, the link between the session and the rule disappears. The [independent check for outbound mail](/cybersecurity/detection/hunt/#practise) still finds e15.
+
+</details>
+
+### Reproduce the first two views with SQL
+
 ```bash
 python3 harbor.py "SELECT id, at, arrived, action FROM events WHERE sid='a2' AND arrived <= '09:05' ORDER BY arrived, id"
 python3 harbor.py "SELECT id, at, arrived, action FROM events WHERE sid='a2' AND arrived <= '09:07' ORDER BY at, id"
@@ -38,7 +56,7 @@ python3 harbor.py "SELECT id, (strftime('%s',arrived)-strftime('%s',at))/60 AS m
 
 Only e09 is late by four minutes. SQLite interprets these times on a common date. In production include full UTC timestamps, source timezone, clock offset and a time synchronisation health check. A negative delay can mean a clock problem. Preserve the raw value alongside any correction.
 
-Suppose a job runs every minute. Looking back only one minute of event time at 09:07 cannot find e09. Re-evaluate an overlapping interval long enough for correlation plus accepted delay and scheduling jitter. If a five-minute pattern tolerates four minutes of delay, reserve at least nine minutes plus scheduling margin. Deduplicate alerts by stable event and rule IDs. Review late arrivals beyond that window separately.
+Suppose a job runs every minute. Looking back only one minute of event time at 09:07 cannot find e09. Re-evaluate an overlapping interval long enough for correlation plus accepted delay and scheduling jitter. For a pattern spanning five minutes and a delay of up to four minutes, reserve at least nine minutes plus scheduling margin. The [next detection rule](/cybersecurity/detection/correlation/) has two five-minute windows, one before and one after a login. A query that rebuilds the whole sequence on each run needs to cover both. A failure at 09:00, login at 09:05 and change at 09:10 arriving at 09:14 can all belong together. A nine-minute lookback from 09:14 drops the failure. Use at least fourteen minutes plus scheduling margin, or keep the earlier events as state between runs. Deduplicate alerts by stable event and rule IDs. Review late arrivals beyond that window separately.
 
 ### Design a record the next shift can use
 

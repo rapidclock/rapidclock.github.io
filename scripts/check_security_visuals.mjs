@@ -34,3 +34,24 @@ for (const [cut, approval, expected] of [
 }
 assert.throws(() => results(queue, { cut: -1, approval: "all" }), /whole number/);
 console.log("Firewall and export review decisions match the workbook.");
+
+const { default: evidence } = await import("../assets/js/viz/security-evidence.js");
+const receipts = evidence.configure({ mode: "receipts" });
+const first = { actor: "lea", device: "new", result: "ok" };
+assert.deepEqual(results(receipts, first), [1, "e12"]);
+assert.deepEqual(results(receipts, { ...first, result: "*" }), [2, "e12, e14"]);
+assert.deepEqual(results(receipts, { ...first, actor: "mia" }), [0, "None"]);
+assert.deepEqual(results(receipts, { ...first, actor: "mia", device: "kiosk" }), [1, "e19"]);
+
+const timeline = evidence.configure({ mode: "timeline" });
+const linked = { scope: "linked", order: "at", source: "all" };
+const ids = (params, clock) => timeline.setup(params).frames
+  .find(frame => frame.panels[0].value === clock)
+  .scene.filter(p => p.k === "box").map(p => p.id);
+assert.deepEqual(ids(linked, "09:05"), ["e10", "e11"]);
+assert.deepEqual(ids(linked, "09:07"), ["e09", "e10", "e11", "e12", "e13"]);
+assert.deepEqual(ids({ ...linked, order: "arrived" }, "09:07"), ["e10", "e11", "e12", "e09", "e13"]);
+assert.deepEqual(results(timeline, linked), ["09:09", 7, "800 bytes"]);
+assert.deepEqual(results(timeline, { ...linked, scope: "session" }), ["09:09", 6, "None seen"]);
+assert.deepEqual(results(timeline, { ...linked, source: "gap" }), ["09:09", 5, "None seen"]);
+console.log("Receipt filtering and late arrivals match Harbor's incident timeline.");

@@ -24,7 +24,7 @@ Select **The full course** on the map to follow the lessons in order. Shorter ro
 
 ## Your workbench
 
-The [first investigation](/cybersecurity/foundations/lab/) walks you through the only download for the core lab, [harbor.py](/assets/labs/harbor.py). It runs locally with Python 3.9 or later and its standard library. Every run creates fresh fictional records. You can start in the browser and use the tables on the page before installing anything. The optional [Computer Networking lab](/networking/foundations/the-lab/) has separate Linux requirements.
+The [first investigation](/cybersecurity/foundations/lab/) walks you through the only download for the core lab, [harbor.py](/assets/labs/harbor.py). It runs locally with Python 3.9 or later and its standard library. Every run creates fresh fictional records. Try the [receipt filter](/cybersecurity/foundations/lab/#try-the-filter) and [incident replay](/cybersecurity/detection/telemetry/#rewind-the-analysts-clock) in the browser before installing anything. The optional [Computer Networking lab](/networking/foundations/the-lab/) has separate Linux requirements.
 
 Harbor extends the shop in [Computer Networking](/networking/). Addresses and familiar machines carry over. The security incidents, identities, simplified records and policies are teaching examples, independent of that live network. Use only the exercises and systems you are authorised to manage. Never upload real messages, customer data or credentials to a practice tool.
 
