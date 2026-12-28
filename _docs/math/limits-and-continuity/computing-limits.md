@@ -641,18 +641,18 @@ The scale shows a weight in proportion to the pull. The pull has dropped by $$\t
 
 </details>
 
-**7.** A ray of light that enters water is bent. If it meets the surface at the angle θ₁ to the upright, it goes on under water at the angle θ₂ to the upright, and
+**7.** A ray of light that enters a block of glass is bent. If it meets the surface at the angle θ₁ to the upright, it goes on inside the glass at the angle θ₂ to the upright, and
 
-$$\sin\theta_1 = n\,\sin\theta_2 \qquad\text{with } n = 1.33$$
+$$\sin\theta_1 = n\,\sin\theta_2 \qquad\text{with } n = 1.50$$
 
 - (a) Work out θ₂ and the quotient $$\tfrac{\theta_2}{\theta_1}$$ for θ₁ = 30°, 10° and 1°.
 - (b) Find the limit of $$\tfrac{\theta_2}{\theta_1}$$ as θ₁ goes to 0, with a reason.
-- (c) A coin lies on the floor of a pool at the depth d. Seen from nearly straight above, it seems to lie at the depth $$d \cdot \tfrac{\tan\theta_2}{\tan\theta_1}$$, where the angles are those of the ray that reaches the eye. Find the limit of this as θ₁ goes to 0. How deep does a pool of 2 m look?
+- (c) Lesson 6.14 looked at a coin on the floor of a pool, for which n = 1.33. It found that the coin seems to lie at the depth $$D \cdot \tfrac{\tan\theta_2}{\tan\theta_1}$$, where D is the true depth, and it used the small-angle rules to say that from straight above this is three quarters of D. Make that exact: find the limit of $$\tfrac{\tan\theta_2}{\tan\theta_1}$$ as θ₁ goes to 0. In which sense is "three quarters" right?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) For 30°: $$\sin\theta_2 = \tfrac{0.5}{1.33} = 0.375940$$, so θ₂ = 22.082° and the quotient is 0.73608. For 10°: $$\tfrac{0.173648}{1.33} = 0.130562$$, so θ₂ = 7.5021° and the quotient is 0.75021. For 1°: $$\tfrac{0.0174524}{1.33} = 0.0131221$$, so θ₂ = 0.751863° and the quotient is 0.751863.
+(a) For 30°: $$\sin\theta_2 = \tfrac{0.5}{1.5} = 0.333333$$, so θ₂ = 19.471° and the quotient is 0.64904. For 10°: $$\tfrac{0.173648}{1.5} = 0.115765$$, so θ₂ = 6.6478° and the quotient is 0.66478. For 1°: $$\tfrac{0.0174524}{1.5} = 0.0116349$$, so θ₂ = 0.666648° and the quotient is 0.666648.
 
 (b) A quotient of two angles is the same in degrees and in radians, so work in radians. Give each angle its sine:
 
@@ -660,17 +660,17 @@ $$\frac{\theta_2}{\theta_1} = \frac{\theta_2}{\sin\theta_2} \cdot \frac{\sin\the
 
 The middle factor is $$\tfrac1n$$ for every angle, by the law. The last factor goes to 1. For the first factor you need that θ₂ goes to 0 and is not 0. It is not 0 as long as θ₁ is not. And it lies between 0 and θ₁, because its sine is smaller than that of θ₁ and the sine rises on this stretch. So θ₂ is squeezed to 0, and the first factor goes to 1 as well. The limit is
 
-$$\frac1n = \frac{1}{1.33} = 0.75188$$
+$$\frac1n = \frac{1}{1.5} = 0.66667$$
 
 (c) Write each tangent as sine over cosine:
 
 $$\frac{\tan\theta_2}{\tan\theta_1} = \frac{\sin\theta_2}{\sin\theta_1} \cdot \frac{\cos\theta_1}{\cos\theta_2} = \frac1n \cdot \frac{\cos\theta_1}{\cos\theta_2}$$
 
-Both cosines go to 1. The limit is $$\tfrac1n$$ again, and the coin seems to lie at the depth $$\tfrac{d}{n}$$. A pool of 2 m looks $$\tfrac{2}{1.33} = 1.50$$ m deep. Seen from above, water looks a quarter shallower than it is.
+Both cosines go to 1. The limit is $$\tfrac1n$$ again, which is 0.752 for water. "Three quarters" is this limit, rounded. No ray that reaches an eye has the angle 0, so the depth that you see is never exactly $$\tfrac{D}{n}$$. It is as close to it as you like for a view that is steep enough, and that is all that "seen from straight above" can mean.
 
-**Check.** The rows of part (a) rise towards 0.75188: 0.73608, then 0.75021, then 0.751863. For part (c), with the angles 1° and 0.751863°: $$2 \cdot \tfrac{0.0131232}{0.0174551} = 1.5037$$.
+**Check.** The rows of part (a) rise towards 0.66667: 0.64904, then 0.66478, then 0.666648. For part (c), in the glass and with the angles 1° and 0.666648°: $$\tfrac{0.0116357}{0.0174551} = 0.66661$$, a little below $$\tfrac{1}{1.5}$$.
 
-**Answer:** (a) 22.082°, 7.5021° and 0.751863°, with the quotients 0.73608, 0.75021 and 0.751863. (b) $$\tfrac1n = 0.75188$$. (c) $$\tfrac{d}{n}$$, which is 1.50 m.
+**Answer:** (a) 19.471°, 6.6478° and 0.666648°, with the quotients 0.64904, 0.66478 and 0.666648. (b) $$\tfrac1n = 0.66667$$. (c) $$\tfrac1n$$ again, so the depth seen from above is $$\tfrac{D}{n}$$ as a limit.
 
 </details>
 
