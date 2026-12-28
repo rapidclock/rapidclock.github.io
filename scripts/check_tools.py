@@ -26,15 +26,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "_data" / "nettools"
 NEEDED = ("name", "short", "question", "layer", "root", "get", "versions", "example", "tasks", "options", "see")
 TASK_KEYS = {"group", "want", "linux", "macos", "linux_note", "macos_note", "note"}
-OPTION_KEYS = {"group", "commands", "values", "flag", "long", "arg", "optional", "only", "does", "linux", "macos", "eg"}
+OPTION_KEYS = {"group", "commands", "values", "arity", "flag", "long", "arg", "optional", "only", "does", "linux", "macos", "eg"}
 
 
 def commands(tool: dict) -> list[tuple[str, str]]:
     """Every command of this tool, with the system it is meant for."""
-    out = [(tool["example"], "linux")]
+    out = [(tool["example"], "macos" if tool.get("macos_only") else "linux")]
     for task in tool["tasks"]:
         linux, macos = task.get("linux"), task.get("macos", task.get("linux"))
-        out += [(cmd, os) for cmd, os in ((linux, "linux"), (macos, "macos")) if cmd != "none"]
+        out += [(cmd, os) for cmd, os in ((linux, "linux"), (macos, "macos")) if cmd and cmd != "none"]
     for option in tool["options"]:
         if option.get("eg"):
             out.append((option["eg"], option.get("only") or "linux"))
@@ -43,7 +43,7 @@ def commands(tool: dict) -> list[tuple[str, str]]:
 
 def lesson_commands(path: pathlib.Path, tool: dict) -> list[tuple[str, str]]:
     """Also exercise runnable Bash examples in the expanded Learn views."""
-    if path.stem not in {"ss", "netstat", "curl", "tcpdump", "wireshark", "dig"}:
+    if path.stem not in {"ss", "netstat", "dscacheutil", "curl", "tcpdump", "wireshark", "dig"}:
         return []
     page = ROOT / "_docs" / "networking" / "tools" / path.with_suffix(".md").name
     names = {tool["name"], *tool.get("aliases", [])}
@@ -53,7 +53,7 @@ def lesson_commands(path: pathlib.Path, tool: dict) -> list[tuple[str, str]]:
         block = match.group(1)
         # The OS tab may contain explanatory paragraphs before the command.
         prefix = source[:match.start()]
-        os = "macos" if prefix.rfind('data-lang="macos"') > prefix.rfind("</div>") else "linux"
+        os = "macos" if tool.get("macos_only") or prefix.rfind('data-lang="macos"') > prefix.rfind("</div>") else "linux"
         for line in block.replace("\\\n", " ").splitlines():
             if line.removeprefix("sudo ").partition(" ")[0] in names:
                 out.append((line, os))
@@ -62,15 +62,20 @@ def lesson_commands(path: pathlib.Path, tool: dict) -> list[tuple[str, str]]:
 
 def shape(path: pathlib.Path, tool: dict) -> list[str]:
     errors = [f"{path.name}: '{key}' is missing" for key in NEEDED if key not in tool]
+    system = "macos" if tool.get("macos_only") else "linux"
+    if set(tool.get("alias_notes", {})) - set(tool.get("aliases", [])):
+        errors.append(f"{path.name}: alias_notes must describe known aliases")
     for task in tool.get("tasks", []):
-        if not {"want", "linux"} <= task.keys() or task.keys() - TASK_KEYS:
-            errors.append(f"{path.name}: task {task.get('want')!r} needs want and linux, and may only have {sorted(TASK_KEYS)}")
+        if not {"want", system} <= task.keys() or task.keys() - TASK_KEYS:
+            errors.append(f"{path.name}: task {task.get('want')!r} needs want and {system}, and may only have {sorted(TASK_KEYS)}")
         for os in ("linux", "macos"):
             if task.get(os) == "none" and os == "linux" and "linux_note" not in task:
                 errors.append(f"{path.name}: task {task['want']!r} says none for Linux without a linux_note")
     for option in tool.get("options", []):
         if "flag" not in option or not {"does", "linux", "macos"} & option.keys() or option.keys() - OPTION_KEYS:
             errors.append(f"{path.name}: option {option.get('flag')!r} needs flag and does, and may only have {sorted(OPTION_KEYS)}")
+        if "arity" in option and (not option.get("arg") or option["arity"] != 2 or option.get("optional")):
+            errors.append(f"{path.name}: arity 2 needs a required pair of arguments")
         if "values" in option and (not option.get("arg") or not isinstance(option["values"], dict)
                                    or not all(isinstance(v, str) for v in option["values"].values())):
             errors.append(f"{path.name}: values needs an option argument and a map of explanations")

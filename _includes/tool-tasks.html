@@ -14,6 +14,9 @@
 <p class="task-want">{{ k.want }}</p>
 {%- assign mac_cmd = k.macos | default: k.linux -%}
 <div class="task-cmds">
+{%- if tt.macos_only %}
+<div class="task-cmd" data-os="macos"><code>{{ k.macos | escape }}</code></div>
+{%- else %}
 {%- if k.linux == "none" %}
 <p class="task-none os-linux">{{ k.linux_note | default: "No equivalent on Linux." | markdownify | remove: "<p>" | remove: "</p>" | strip }}</p>
 {%- else %}
@@ -24,8 +27,9 @@
 {%- else %}
 <div class="task-cmd os-macos" data-os="macos"><span class="os-tag">macOS</span><code>{{ mac_cmd | escape }}</code></div>
 {%- endif %}
+{%- endif %}
 {%- if k.note %}<p class="task-note">{{ k.note | markdownify | remove: "<p>" | remove: "</p>" }}</p>{% endif %}
-{%- if k.macos and k.macos != "none" and k.linux != "none" and k.macos != k.linux %}<p class="task-differs"><span class="os-linux">On macOS: <code>{{ k.macos | escape }}</code></span><span class="os-macos">On Linux: <code>{{ k.linux | escape }}</code></span></p>{% endif %}
+{%- if k.linux and k.macos and k.macos != "none" and k.linux != "none" and k.macos != k.linux %}<p class="task-differs"><span class="os-linux">On macOS: <code>{{ k.macos | escape }}</code></span><span class="os-macos">On Linux: <code>{{ k.linux | escape }}</code></span></p>{% endif %}
 </div>
 </div>
 {%- endfor -%}

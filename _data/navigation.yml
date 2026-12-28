@@ -219,7 +219,7 @@
     url: /algorithms/field-test/
 - title: Computer Networking
   url: /networking/
-  summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 20 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
+  summary: 'How machines talk to each other, from the cable to the web page. All the layers and common protocols, 21 command-line tools for Linux and macOS with a quick reference, and how to find the fault when it does not work.'
   children:
   - title: Foundations
     url: /networking/foundations/
@@ -365,6 +365,8 @@
       url: /networking/tools/dig/
     - title: nslookup and host
       url: /networking/tools/nslookup/
+    - title: dscacheutil
+      url: /networking/tools/dscacheutil/
     - title: whois
       url: /networking/tools/whois/
     - title: openssl

@@ -191,7 +191,8 @@ async function setupExplain() {
         return;
       }
       const box = document.createElement("div");
-      box.className = `explained is-inline os-${cmd.dataset.os}`;
+      box.className = "explained is-inline";
+      if (cmd.classList.contains(`os-${cmd.dataset.os}`)) box.classList.add(`os-${cmd.dataset.os}`);
       box.append(render(code.textContent, tool, cmd.dataset.os));
       cmd.after(box);
       btn.setAttribute("aria-expanded", "true");

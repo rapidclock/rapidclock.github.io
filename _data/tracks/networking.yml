@@ -172,5 +172,5 @@ routes:
       - /networking/design/attacks-and-defences/
   - id: all
     title: "Everything, in order"
-    blurb: "All 77 pages, about 64 hours."
+    blurb: "All 78 pages, about 64 hours."
     pages: all

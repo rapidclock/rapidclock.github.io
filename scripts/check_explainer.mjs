@@ -19,6 +19,30 @@ for (const { tool, companions } of jobs) {
   const parse = (cmd, os) => explain(cmd, tool, os, companions);
   const pieces = (cmd, os) => parse(cmd, os).map((p) => p.text);
   const meanings = (cmd, os) => parse(cmd, os).map((p) => p.note);
+  if (["dscacheutil", "nslookup", "dig"].includes(tool.name)) {
+    const line = "sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder";
+    for (const os of ["linux", "macos"]) {
+      const parts = parse(line, os);
+      assert.deepEqual(parts.map((p) => p.text),
+        ["sudo", "dscacheutil", "-flushcache", ";", "sudo", "killall", "-HUP", "mDNSResponder"]);
+      assert.deepEqual(parts.map((p) => p.kind),
+        ["helper", "tool", "option", "join", "helper", "tool", "option", "word"]);
+      assert.match(parts[2].note, /Directory Service cache/);
+      assert.match(parts[3].note, /even if/);
+      assert.match(parts[5].note, /signal/);
+      assert.match(parts[6].note, /SIGHUP/);
+      assert.match(parse(line.replace("; ", "&&"), os)[3].note, /only if/);
+    }
+    assert.deepEqual(pieces("dscacheutil -q host -a name localhost"),
+      ["dscacheutil", "-q host", "-a name localhost"]);
+    assert.match(meanings("dscacheutil -q host -a ip_address ::1").at(-1), /IPv6/);
+    assert.equal(parse("dscacheutil -q host -a name; scutil --dns")[2].kind, "unknown");
+    assert.equal(parse("dscacheutil -HUP")[1].kind, "unknown");
+    assert.equal(parse("killall -flushcache")[1].kind, "unknown");
+  }
+  if (tool.name === "nslookup") {
+    assert.deepEqual(pieces("host -a example.test", "macos"), ["host", "-a", "example.test"]);
+  }
   if (tool.name === "netstat") {
     assert.deepEqual(pieces("sudo netstat -tulnp"), ["sudo", "netstat", "-t", "-u", "-l", "-n", "-p"]);
     assert.match(meanings("netstat -anp").at(-1), /PID/);

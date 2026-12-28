@@ -518,7 +518,11 @@ Other arguments still get the option's general explanation.
 For cross-platform examples that use another tool with its own page, set
 `companions: [netstat]` on the referring tool. The local explainer and
 `check_tools.py` then use the companion's own options. Reserve `aliases`
-for names without a separate reference.
+for names without a separate reference. Use `alias_notes` to describe each
+program separately. An option such as `dscacheutil -a name localhost`
+takes a required pair, expressed as `arg: "key value"` with `arity: 2`.
+For a Mac-specific utility, `macos_only: true` gives each task a single
+`macos` command and keeps it visible for study on both system settings.
 Commands that are used once and have no page of their own go into
 `_data/netcmds.yml`.
 

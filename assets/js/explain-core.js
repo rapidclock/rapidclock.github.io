@@ -69,7 +69,7 @@ const HELPERS = {
   ssh: "Run what follows on another machine.",
 };
 
-const JOINERS = { "\n": "Start a new command.", "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Then run the next command.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>/dev/null": "Throw error messages away.", ">/dev/null": "Throw the output away." };
+const JOINERS = { "\n": "Start a new command.", "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Wait for this command to finish, then run the next one even if the first failed.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>/dev/null": "Throw error messages away.", ">/dev/null": "Throw the output away." };
 
 const SEPARATORS = ["|", "&&", "||", ";", "&", "\n"];
 const OPERATORS = Object.keys(JOINERS).sort((a, b) => b.length - a.length);
@@ -123,7 +123,7 @@ export function explain(cmd, tool, os = "linux", available = []) {
           ...w, re: new RegExp(`^(?:${w.match})$`, command === "dig" ? "i" : ""),
         }));
         current = selected;
-        out.push({ text: t, note: (command === current.name && current.short) || `The ${command} command.`, kind: "tool" });
+        out.push({ text: t, note: (command === current.name && current.short) || current.alias_notes?.[command] || `The ${command} command.`, kind: "tool" });
       } else if (t === "sudo" || t === "time") out.push({ text: t, note: HELPERS[t], kind: "helper" });
       else if (/^[A-Z_]+=/.test(t)) out.push({ text: t, note: "Set an environment variable for this one command.", kind: "helper" });
       else {
@@ -148,18 +148,26 @@ export function explain(cmd, tool, os = "linux", available = []) {
     const next = Object.hasOwn(JOINERS, toks[i + 1]) ? undefined : toks[i + 1];
     const direct = opts.get(t);
     if (direct) {
-      const requires = direct.arg && !direct.optional;
-      if (requires && (next == null || t.startsWith("+"))) {
-        const syntax = t + (t.startsWith("+") ? "=" : " ") + direct.arg;
-        out.push({ text: t, note: `Expected \`${syntax}\`. ${meaning(direct, os)}`, kind: "unknown" });
-      } else {
-        out.push({ text: requires ? `${t} ${toks[++i]}` : t, note: meaning(direct, os, next), kind: "option", id: direct.flag });
+      const count = direct.arg && !direct.optional ? (direct.arity || 1) : 0;
+      const needsEquals = count && t.startsWith("+");
+      const values = [];
+      while (!needsEquals && values.length < count && i + 1 < toks.length && !Object.hasOwn(JOINERS, toks[i + 1])) {
+        values.push(toks[++i]);
       }
+      const missing = values.length < count;
+      const syntax = t + (needsEquals ? "=" : " ") + direct.arg;
+      const hint = missing ? `Expected \`${syntax}\`. ` : "";
+      out.push({
+        text: [t, ...values].join(" "),
+        note: hint + meaning(direct, os, values[0]),
+        kind: missing ? "unknown" : "option",
+        id: direct.flag,
+      });
       continue;
     }
     if (/^[-+]./.test(t)) {
       const eq = t.match(/^(--?[\w-]+|\+\w+)=(.*)$/s);
-      if (eq && opts.get(eq[1])?.arg && (eq[2] || !t.startsWith("+"))) {
+      if (eq && opts.get(eq[1])?.arg && !opts.get(eq[1]).arity && (eq[2] || !t.startsWith("+"))) {
         const o = opts.get(eq[1]);
         out.push({ text: t, note: meaning(o, os, eq[2]), kind: "option", id: o.flag });
         continue;
@@ -209,7 +217,7 @@ function cluster(t, opts, next) {
   const parts = [];
   for (let k = 1; k < t.length; k++) {
     const o = opts.get(`-${t[k]}`);
-    if (!o) return null;
+    if (!o || o.arity > 1) return null;
     if (o.arg && (!o.optional || k + 1 < t.length)) {
       const rest = t.slice(k + 1);
       if (rest) parts.push({ text: `-${t[k]}${rest}`, o, value: rest });

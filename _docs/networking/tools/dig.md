@@ -305,7 +305,7 @@ dscacheutil -q host -a name web.harbor.example
 scutil --dns
 ```
 
-The first asks in the way that programs ask. The second shows all the name servers that macOS knows. There can be several, for different domains, because a VPN often brings its own.
+The first queries the system. See [dscacheutil](/networking/tools/dscacheutil/) for a lookup exercise and guidance on stale answers. The second shows all the name servers that macOS knows. There can be several, for different domains, because a VPN often brings its own.
 
 </div>
 </div>

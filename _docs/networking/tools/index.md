@@ -2,10 +2,10 @@
 title: "The Toolbox"
 layout: section
 permalink: /networking/tools/
-description: "Twenty commands that show what a network is really doing. Each has a lesson that starts from zero and a quick reference for the day you are in a hurry, for Linux and for macOS."
+description: "Explore 21 networking tools. Each has a beginner lesson and a quick reference. Check the platform notes for Linux, macOS and BSD support."
 ---
 
-You do not need to know twenty tools to begin. You need to know which **question** you have. Several tools can answer the same question. Pick the one that fits your system and the depth you need.
+You do not need to know twenty-one tools to begin. You need to know which **question** you have. Several tools can answer the same question. Pick the one that fits your system and the depth you need.
 
 ## Three kinds of answers
 
@@ -20,7 +20,7 @@ Now put the layers next to it, and you have the whole box on one page:
 | Layer | Read what it believes | Ask, and see who answers | Listen |
 | --- | --- | --- | --- |
 | Application | the program's own log | [curl](/networking/tools/curl/), [openssl](/networking/tools/openssl/) | [Wireshark](/networking/tools/wireshark/) |
-| Names | [nslookup](/networking/tools/nslookup/), `getent` | [dig](/networking/tools/dig/), [whois](/networking/tools/whois/) | [tcpdump](/networking/tools/tcpdump/) |
+| Names | [dscacheutil](/networking/tools/dscacheutil/), `getent` | [nslookup](/networking/tools/nslookup/), [dig](/networking/tools/dig/), [whois](/networking/tools/whois/) | [tcpdump](/networking/tools/tcpdump/) |
 | Transport | [ss](/networking/tools/ss/), [netstat](/networking/tools/netstat/), [nft](/networking/tools/nft/) | [nc](/networking/tools/netcat/), [nmap](/networking/tools/nmap/), [iperf3](/networking/tools/iperf3/) | [tcpdump](/networking/tools/tcpdump/) |
 | IP | [ip](/networking/tools/ip/), [netstat](/networking/tools/netstat/), [nmcli](/networking/tools/nmcli/) | [ping](/networking/tools/ping/), [traceroute](/networking/tools/traceroute/) | [tcpdump](/networking/tools/tcpdump/) |
 | Link | [ip](/networking/tools/ip/), [arp](/networking/tools/arp/), [ethtool](/networking/tools/ethtool/) | [arping](/networking/tools/arp/) | [tcpdump](/networking/tools/tcpdump/) |
@@ -37,6 +37,7 @@ One is missing: [tc](/networking/tools/tc/) does not find faults. It makes them,
 | "Is it there at all?" | [ping](/networking/tools/ping/) |
 | "Where does it stop?" | [traceroute](/networking/tools/traceroute/) |
 | "Is it the name?" | [dig](/networking/tools/dig/) |
+| "Why does my Mac see the old address?" | [dscacheutil](/networking/tools/dscacheutil/) and [dig](/networking/tools/dig/) |
 | "Is the door open?" | [nc](/networking/tools/netcat/) |
 | "Is my program even listening?" | [ss](/networking/tools/ss/) on Linux or [netstat](/networking/tools/netstat/) |
 | "Are network errors increasing?" | [netstat](/networking/tools/netstat/) for interface and protocol counters |

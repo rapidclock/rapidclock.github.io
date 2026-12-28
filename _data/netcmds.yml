@@ -17,10 +17,6 @@
       page: /networking/services/dns-in-practice/
       linux: "resolvectl status"
       macos: "scutil --dns"
-    - want: "Forget all names that are remembered"
-      page: /networking/services/dns-in-practice/
-      linux: "resolvectl flush-caches"
-      macos: "sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder"
     - want: "Read a setting of the kernel"
       page: /networking/machines/a-packet-in-the-kernel/
       linux: "sysctl net.ipv4.ip_forward"

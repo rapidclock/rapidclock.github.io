@@ -3,7 +3,19 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 const site = process.env.SITE_URL || "http://localhost:4000";
+const refresh = "sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder";
 const examples = {
+  dscacheutil: [
+    ["linux", refresh, /SIGHUP/],
+    ["macos", "dscacheutil -q host -a name localhost", /hostname/],
+    ["macos", "dig @192.0.2.53 web.harbor.example AAAA", /IPv6/],
+    ["macos", refresh, /Directory Service cache/],
+    ["macos", refresh.replace(";", " &&"), /only if/],
+  ],
+  nslookup: [
+    ["linux", "host -a example.test", /long form/],
+    ["macos", refresh, /SIGHUP/],
+  ],
   netstat: [
     ["linux", "sudo netstat -tulnp", /PID/],
     ["linux", "netstat -w", /raw sockets/],
@@ -41,7 +53,7 @@ const examples = {
     ["macos", "curl --fail-with-body --etag-save berths.tag http://127.0.0.1:8765/berths", /22/],
   ],
 };
-const filters = { netstat: "-p", ip: "-n", curl: "--etag-save", ss: "-N", wireshark: "-E", tcpdump: "-B", dig: "+ignore", reference: "--etag-save" };
+const filters = { dscacheutil: "-flushcache", nslookup: "-type", netstat: "-p", ip: "-n", curl: "--etag-save", ss: "-N", wireshark: "-E", tcpdump: "-B", dig: "+ignore", reference: "--etag-save" };
 
 // Exercise both OS variants, even when one row is hidden.
 function checkButtons() {
@@ -61,13 +73,19 @@ async function checkPage(page, id) {
   const tests = all ? Object.values(examples).flat() : examples[id];
   const input = page.locator("#explain-input");
   const output = page.locator("#explain-output");
-  const switchOs = (os) => page.locator('[data-os-btn="' + os + '"]').first().click();
+  const macOnly = id === "dscacheutil";
+  const switchOs = (os) => macOnly ? undefined : page.locator('[data-os-btn="' + os + '"]').first().click();
   await page.goto(site + "/networking/tools/" + id + "/" + (all ? "" : "#reference"));
   await input.waitFor();
   for (const [os, line, expected] of tests) {
     await switchOs(os);
     await input.fill(line);
     assert.match(await output.innerText(), expected, line);
+    if (line === refresh) {
+      assert.deepEqual(await output.locator("dt").allTextContents(),
+        ["sudo", "dscacheutil", "-flushcache", ";", "sudo", "killall", "-HUP", "mDNSResponder"]);
+      assert.match(await output.locator(".is-join").innerText(), /even if/);
+    }
     assert.equal(await output.locator(".is-unknown").count(), 0, line);
   }
 
@@ -87,10 +105,11 @@ async function checkPage(page, id) {
   const { count, failures } = await page.evaluate(checkButtons);
   assert(count > 0);
   assert.deepEqual(failures, []);
-  const button = page.locator(".task-cmd.os-macos .task-open").first();
+  const button = page.locator('.task-cmd[data-os="macos"] .task-open').first();
   await button.click();
   assert.equal(await button.getAttribute("aria-expanded"), "true");
-  await switchOs("linux");
+  if (macOnly) await button.click();
+  else await switchOs("linux");
   assert.equal(await button.getAttribute("aria-expanded"), "false");
   assert.equal(await page.locator(".is-inline").count(), 0);
 
@@ -102,6 +121,18 @@ async function checkPage(page, id) {
     assert.equal(new Set(ids).size, ids.length, "Option anchors must be unique");
   }
   const filter = page.locator("#ref-filter");
+  if (all) {
+    assert.match(await page.locator(".doc-header .lede").innerText(), /clear the filter/i);
+    await filter.fill("-flushcache");
+    assert(await input.isHidden());
+    const match = page.locator('.task[data-tool="dscacheutil"] .task-open').filter({ hasText: refresh });
+    await match.click();
+    const explanation = page.locator('.task[data-tool="dscacheutil"] .is-inline');
+    assert(await explanation.isVisible());
+    assert.match(await explanation.innerText(), /SIGHUP/);
+    await filter.fill("");
+    assert(await input.isVisible());
+  }
   if (id === "netstat") {
     await switchOs("macos");
     await filter.fill("-L");

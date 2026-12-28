@@ -1,5 +1,6 @@
 # Reference data for the dig page. Format: docs/authoring.md ("Tool pages").
 name: dig
+companions: [dscacheutil]
 short: "Ask a DNS server a question and show the complete answer."
 question: "What does DNS really say about this name, and who says it?"
 layer: "DNS, over UDP or TCP port 53"
