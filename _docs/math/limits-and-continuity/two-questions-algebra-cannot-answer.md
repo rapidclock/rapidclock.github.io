@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/sums-worth-knowing/
   - /math/advanced-algebra/infinite-geometric-series/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/limits-from-tables-and-graphs/
 ---
 
 ## The problem

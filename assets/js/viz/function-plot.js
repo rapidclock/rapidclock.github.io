@@ -398,6 +398,37 @@ function columns(p) {
   };
 }
 
+// An open point: the curve runs up to it and does not reach it.
+const ring = (id, x, y, state) => ({ k: "path", id, closed: true, state, width: 2, points: Array.from({ length: 24 }, (_, i) => [sx(x) + 5 * Math.cos((i * Math.PI) / 12), sy(y) + 5 * Math.sin((i * Math.PI) / 12)]) });
+
+// A jump, and a steep slope that looks like one until you zoom in.
+function step(p) {
+  const w = num(p.w, 0.05, 0, 1);
+  const z = Math.round(num(p.z, 0, 0, 3));
+  const zoom = 10 ** z;
+  const unit = z === 0 ? "1" : `1/${zoom}`;
+  const prims = [note("eq", 0, w === 0 ? "f(x) = 5x / |x|" : `f(x) = 5x / √(x² + ${show(w)}²)`, "path"), note("eq1", 1, `one step to the side: ${unit}`, "muted")];
+  if (w === 0) {
+    prims.push(...curve("left", () => -5, "path", { from: -10, to: -0.2 }), ...curve("right", () => 5, "path", { from: 0.2, to: 10 }));
+    prims.push(ring("open-l", 0, -5, "warn"), ring("open-r", 0, 5, "warn"));
+    return {
+      prims,
+      caption: "With w = 0 the function is −5 for every x below 0 and 5 for every x above 0. At x = 0 it has no value, because 0/0 is not a number. From the left the values settle on −5, from the right on 5. Two numbers, so there is no limit at 0. Zoom in as far as you like: the picture stays the same.",
+      panels: [{ label: "from the left", value: "−5", state: "warn" }, { label: "from the right", value: "5", state: "warn" }, { label: "limit at 0", value: "none", state: "warn" }],
+    };
+  }
+  const f = (x) => (5 * (x / zoom)) / Math.hypot(x / zoom, w);
+  prims.push(...curve("base", f, "path"));
+  prims.push(...mark("mid", 0, 0, "(0, 0)", "done", { dx: -12, dy: -14, anchor: "end" }));
+  const steep = w * zoom;
+  const looks = steep < 0.08 ? "At this zoom the fall takes less room than the line is thick, and the picture cannot be told from a jump. Zoom in." : steep < 1.5 ? "At this zoom you can see that the curve does not jump: it runs through (0, 0) in one piece." : "At this zoom only the middle of the slope is in the picture, and it looks like a straight line through (0, 0).";
+  return {
+    prims,
+    caption: `With w = ${show(w)} the function has a value at 0, namely 0, and near 0 its values come as close to 0 as you like. So the limit at 0 is 0, from both sides. ${looks}`,
+    panels: [{ label: "from the left", value: "0", state: "done" }, { label: "from the right", value: "0", state: "done" }, { label: "limit at 0", value: "0", state: "done" }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -438,6 +469,11 @@ const FAMILIES = {
     title: "A chord that shrinks: the slope of f(x) = 0.25x² − 4",
     fields: [slider("p", "the point x", -6, 6, 1, 2), slider("h", "the gap h", -4, 4, 0.25, 4)],
     build: chord,
+  },
+  step: {
+    title: "A jump, or only a steep slope?",
+    fields: [slider("w", "width w", 0, 1, 0.01, 0.05), slider("z", "zoom: 10 to the power", 0, 3, 1, 0)],
+    build: step,
   },
   columns: {
     title: "An area between two staircases",

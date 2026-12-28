@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from . import Axes, Fig, figure
+from . import Axes, Fig, figure, show
 
 # -- 8.1 two questions algebra cannot answer ----------------------------------
 
@@ -251,4 +251,311 @@ def _():
     f.text(262, base - 38, "area *x* · *x*", "path", 13, bold=True)
     f.text((B + D) / 2 + 8, base - 62, "*y* · *o*", "done", 14, bold=True)
     f.text(D - 30, top(B) - 16, "*q* · *o* · *o*", "warn", 13, bold=True)
+    return f
+
+
+# -- 8.2 limits from tables and graphs ------------------------------------------
+
+
+def _payment(rate, loan=12000, months=48):
+    """Monthly payment for a monthly rate given in per cent."""
+    r = rate / 100
+    return loan * r * (1 + r) ** months / ((1 + r) ** months - 1)
+
+
+def _pitch(t, d):
+    """What a microphone d metres beside the rail hears of a 700 Hz horn at 25 m/s."""
+    s = 25 * t
+    return 700 * 343 / (343 + 25 * s / math.hypot(d, s))
+
+
+@figure("lim-loan")
+def _():
+    f = Fig(660, 330, "The monthly payment of a loan against the monthly interest rate, from minus 1 per cent to plus 1 per cent. The curve rises steadily from about 194 on the left to about 316 on the right. At a rate of 0 the curve has an open circle at the height 250: the formula has no value there, and the curve runs towards the circle from both sides.")
+    ax = Axes(f, (78, 40, 520, 246), (-1, 1), (180, 335), grid=(0.25, 25), ticks=(0.25, 25), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (-1, -0.5, 0, 0.5, 1), range(200, 326, 25))
+    f.text(78, 16, "payment a month", "ink", 13, "start")
+    ax.label(1, 180, "interest rate a month, in per cent", "ink", 13, "end", dy=33)
+    ax.plot(_payment, "path", 3, domain=(-1, -0.012))
+    ax.plot(_payment, "path", 3, domain=(0.012, 1))
+    ax.dot(0, 250, "warn", hollow=True)
+    ax.label(0.04, 239, "no value at 0%", "warn", 13, "start", bold=True)
+    ax.dot(0.5, _payment(0.5), "ink", "0.5%: 281.82", -8, -10, "end")
+    return f
+
+
+def _edge_labels(ax, xs, ys, fmt=show):
+    """Tick labels along the lower and the left edge, for a box whose axes cross inside it."""
+    for v in xs:
+        ax.f.text(ax.X(v), ax.y + ax.h + 14, fmt(v), "muted", 11)
+    for v in ys:
+        ax.f.text(ax.x - 8, ax.Y(v), fmt(v), "muted", 11, "end")
+
+
+def _panel(f, x0, y0, w, h, name, colour="ink"):
+    f.rect(x0, y0, w, h, "muted", None, 1.2)
+    f.text(x0 + w / 2, y0 + h + 20, name, colour, 12.5)
+
+
+@figure("lim-three")
+def _():
+    f = Fig(660, 250, "Three small graphs of the same rising curve near a place a. In the first the curve has an open circle at a and nothing else. In the second it has the open circle and, well above it, a single filled dot. In the third the dot sits exactly in the circle. In all three the curve runs towards the same height L from both sides.")
+    for i, name in enumerate(("no value at a", "another value at a", "the value is the limit")):
+        x0, y0, w, h = 20 + i * 216, 24, 188, 170
+        _panel(f, x0, y0, w, h, name)
+        pts = [(x0 + 12 + k * (w - 24) / 60, y0 + h - 22 - (h - 60) * ((k / 60) ** 1.4)) for k in range(61)]
+        f.poly(pts, "path", None, 3)
+        cx, cy = pts[30]
+        f.line(cx, y0 + h, cx, cy + 6, "muted", 1, dash=True)
+        f.line(x0, cy, cx - 6, cy, "muted", 1, dash=True)
+        f.text(cx, y0 + h - 8, "a", "ink", 13, bold=True)
+        f.text(x0 + 10, cy - 8, "L", "ink", 13, bold=True)
+        if i == 2:
+            f.dot(cx, cy, "path")
+        else:
+            f.hollow(cx, cy, "path")
+        if i == 1:
+            f.dot(cx, cy - 58, "warn")
+    return f
+
+
+@figure("lim-four")
+def _():
+    f = Fig(660, 250, "Four small graphs of what a function can do near a place a. In the first the curve runs to one height from both sides. In the second it arrives at a low height from the left and at a high one from the right. In the third it shoots up without bound on both sides of a. In the fourth it swings up and down faster and faster the nearer it comes to a.")
+    names = ("one number", "two numbers", "no bound", "no rest")
+    for i, name in enumerate(names):
+        x0, y0, w, h = 14 + i * 162, 24, 146, 170
+        _panel(f, x0, y0, w, h, name, "done" if i == 0 else "warn")
+        cx = x0 + w / 2
+        f.line(cx, y0 + h, cx, y0, "muted", 1, dash=True)
+        f.text(cx, y0 + h + 38, "limit" if i == 0 else "no limit", "done" if i == 0 else "warn", 12.5, bold=True)
+        if i == 0:
+            pts = [(x0 + 10 + k * (w - 20) / 60, y0 + 130 - 80 * math.sin(k / 60 * 1.5)) for k in range(61)]
+            f.poly(pts, "path", None, 3)
+            f.hollow(*pts[30], "path")
+        elif i == 1:
+            f.poly([(x0 + 10, y0 + 140), (cx, y0 + 112)], "path", None, 3)
+            f.poly([(cx, y0 + 52), (x0 + w - 10, y0 + 30)], "path", None, 3)
+            f.hollow(cx, y0 + 112, "path")
+            f.hollow(cx, y0 + 52, "path")
+        elif i == 2:
+            for side in (-1, 1):
+                pts = []
+                for k in range(1, 61):
+                    u = k / 60 * (w / 2 - 10)
+                    y = y0 + 150 - 900 / (u + 6)
+                    if y > y0 + 2:
+                        pts.append((cx + side * u, y))
+                f.poly(pts, "path", None, 3)
+        else:
+            for side in (-1, 1):
+                pts = []
+                for k in range(0, 601):
+                    u = 3 + k / 600 * (w / 2 - 13)
+                    pts.append((cx + side * u, y0 + 85 - 58 * math.sin(150 / u)))
+                f.poly(pts, "path", None, 1.6)
+    return f
+
+
+@figure("lim-horn")
+def _():
+    f = Fig(660, 330, "The pitch that two microphones hear against time, from 1.5 seconds before the train passes to 1.5 seconds after. For the microphone between the rails the pitch is level at 755 hertz until the train arrives and level at 652 hertz from then on, with open circles at both ends of the gap. For the microphone 10 metres beside the track the pitch slides down along a smooth curve that passes 700 hertz at the moment of passing.")
+    ax = Axes(f, (78, 40, 520, 246), (-1.5, 1.5), (640, 770), grid=(0.5, 20), ticks=(0.5, 20), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (-1.5, -1, -0.5, 0, 0.5, 1, 1.5), range(660, 761, 20))
+    f.text(78, 16, "pitch in hertz", "ink", 13, "start")
+    ax.label(1.5, 640, "seconds after the train passes", "ink", 13, "end", dy=33)
+    ax.seg(-1.5, 700 * 343 / 318, 0, 700 * 343 / 318, "warn", 3)
+    ax.seg(0, 700 * 343 / 368, 1.5, 700 * 343 / 368, "warn", 3)
+    ax.plot(lambda t: _pitch(t, 10), "path", 3)
+    ax.dot(0, 700 * 343 / 318, "warn", hollow=True)
+    ax.dot(0, 700 * 343 / 368, "warn", hollow=True)
+    ax.dot(0, 700, "path")
+    ax.label(-1.42, 762, "between the rails: 755.0", "warn", 13, "start", bold=True)
+    ax.label(1.42, 645.5, "652.4", "warn", 13, "end", bold=True)
+    ax.label(0.42, 700, "10 m beside the track", "path", 13, "start", bold=True)
+    return f
+
+
+@figure("lim-exchanger")
+def _():
+    f = Fig(660, 300, "Two graphs of the temperatures of a hot and a cold stream along a heat exchanger. In the left graph the gap between the two curves is 30 degrees at one end and 20 at the other, and both curves are bent. In the right graph the gap is 30 degrees at both ends, the two lines are straight and parallel, and the gap is 30 degrees everywhere.")
+    for i, (b, name) in enumerate(((20, "a = 30, b = 20"), (30, "a = 30, b = 30"))):
+        ax = Axes(f, (58 + i * 330, 40, 240, 200), (0, 1), (10, 90), grid=(0, 20), ticks=(0, 20), xname="", yname="")
+        q = b / 30
+        if b == 20:
+            hot = lambda s: 80 - 90 * (1 - q**s)  # noqa: E731
+            cold = lambda s: 50 - 60 * (1 - q**s)  # noqa: E731
+        else:
+            hot = lambda s: 80 - 30 * s  # noqa: E731
+            cold = lambda s: 50 - 30 * s  # noqa: E731
+        ax.plot(hot, "warn", 3)
+        ax.plot(cold, "path", 3)
+        ax.seg(0.03, cold(0.03), 0.03, hot(0.03), "ink", 1.5, dash=True)
+        ax.seg(0.97, cold(0.97), 0.97, hot(0.97), "ink", 1.5, dash=True)
+        ax.label(0.07, 65, "a", "ink", 14, "start", bold=True)
+        ax.label(0.93, cold(0.97) + (hot(0.97) - cold(0.97)) / 2, "b", "ink", 14, "end", bold=True)
+        ax.label(0.5, 90, name, "ink", 13, bold=True, dy=-14)
+        ax.label(0.5, hot(0.5) + 7, "hot stream", "warn", 12.5, "start")
+        ax.label(0.5, cold(0.5) - 9, "cold stream", "path", 12.5, "end")
+        ax.label(0.5, 10, "way through the exchanger", "ink", 12.5, dy=22)
+    f.text(22, 26, "°C", "ink", 12.5, "start")
+    return f
+
+
+@figure("lim-cliff")
+def _():
+    f = Fig(660, 330, "The duty on a house against its price, both in thousands of pounds, for prices from 100 to 300. Under the old rule the duty is 0 up to a price of 125, where a filled dot sits on the axis. Just above 125 it starts in an open circle at 1.25 and rises along a line to a filled dot at 2.5 for a price of 250. Just above 250 it starts again in an open circle at 7.5 and rises to 9 for a price of 300. A dashed line shows the repaired rule: it leaves the axis at 125 without a jump, reaches 1.25 at 250, bends there and reaches 2.75 at 300.")
+    ax = Axes(f, (78, 40, 520, 246), (100, 300), (0, 10), grid=(25, 1), ticks=(25, 1), xname="", yname="")
+    f.text(78, 16, "duty, in thousands of pounds", "ink", 13, "start")
+    ax.label(300, 0, "price, in thousands of pounds", "ink", 13, "end", dy=33)
+    ax.seg(100, 0, 125, 0, "path", 3)
+    ax.seg(125, 1.25, 250, 2.5, "path", 3)
+    ax.seg(250, 7.5, 300, 9, "path", 3)
+    ax.seg(125, 0, 250, 1.25, "done", 2.5, dash=True)
+    ax.seg(250, 1.25, 300, 2.75, "done", 2.5, dash=True)
+    ax.seg(250, 2.5, 250, 7.5, "warn", 1.2, dash=True)
+    ax.dot(125, 0, "path")
+    ax.dot(125, 1.25, "path", hollow=True)
+    ax.dot(250, 2.5, "path")
+    ax.dot(250, 7.5, "path", hollow=True)
+    ax.label(190, 2.75, "1% of the whole price", "path", 13, "end", bold=True)
+    ax.label(244, 8.3, "3% of the whole price", "path", 13, "end", bold=True)
+    ax.label(245, 5.0, "one pound more: 5,000 more duty", "warn", 12.5, "end")
+    ax.label(299, 0.85, "band by band", "done", 13, "end", bold=True)
+    return f
+
+
+@figure("lim-horn-near")
+def _():
+    f = Fig(660, 318, "Two graphs for the microphone one metre beside the track. The left graph shows six readings, a tenth of a second apart: three near 754 hertz, falling a little, then three near 654 hertz. Between the third and the fourth there is a gap of 80 hertz. The right graph shows the pitch every hundredth of a second in that gap: the dots lie on a smooth falling curve that passes 700 hertz at the moment of passing.")
+    a1 = Axes(f, (64, 44, 236, 214), (-0.3, 0.3), (640, 770), grid=(0.1, 20), ticks=(0.1, 20), xname="", yname="", tick_labels=False)
+    _edge_labels(a1, (-0.2, -0.1, 0, 0.1, 0.2), range(660, 761, 20))
+    for t in (-0.25, -0.15, -0.05, 0.05, 0.15, 0.25):
+        a1.dot(t, _pitch(t, 1), "path")
+    a1.label(-0.05, _pitch(-0.05, 1), "742.2", "path", 12.5, "end", dx=-9, dy=16)
+    a1.label(0.05, _pitch(0.05, 1), "662.3", "path", 12.5, "start", dx=9, dy=-8)
+    a1.label(0, 770, "every 0.1 s", "ink", 13, bold=True, dy=-14)
+    a2 = Axes(f, (398, 44, 236, 214), (-0.06, 0.06), (640, 770), grid=(0.02, 20), ticks=(0.02, 20), xname="", yname="", tick_labels=False)
+    _edge_labels(a2, (-0.04, -0.02, 0, 0.02, 0.04), range(660, 761, 20))
+    a2.plot(lambda t: _pitch(t, 1), "muted", 1.5)
+    for k in range(-5, 6):
+        a2.dot(k / 100, _pitch(k / 100, 1), "warn" if k == 0 else "path")
+    a2.label(0, 700, "700", "warn", 12.5, "start", dx=10, dy=-4, bold=True)
+    a2.label(0, 770, "every 0.01 s", "ink", 13, bold=True, dy=-14)
+    f.text(182, 300, "seconds", "ink", 12.5)
+    f.text(516, 300, "seconds", "ink", 12.5)
+    f.text(30, 30, "Hz", "ink", 12.5, "start")
+    return f
+
+
+def _read(x):
+    """The function of problem 1 of lesson 8.2, without its single dots."""
+    if 0 <= x < 5:
+        return 0.5 + x / 2
+    if 5 <= x < 7:
+        return 0.5 + 1 / (7 - x)
+    if 7 < x <= 8:
+        return x - 5
+    raise ValueError
+
+
+@figure("lim-read")
+def _():
+    f = Fig(660, 330, "The graph of a function from 0 to 8. It rises along a straight line from the height 0.5 to the height 3 at x = 5, with an open circle at x = 1 and height 1, and an open circle at x = 3 and height 2. A single filled dot lies at x = 3 and height 3.5. At x = 5 the line ends in an open circle at height 3, and a new piece starts in a filled dot at height 1. This piece rises faster and faster and leaves the picture at the top as x comes near 7, where a dashed vertical line stands. To the right of 7 a straight piece starts in an open circle at height 2 and ends in a filled dot at x = 8 and height 3.")
+    ax = Axes(f, (78, 30, 520, 256), (0, 8.4), (0, 5), grid=(1, 1), ticks=(1, 1), xname="x", yname="")
+    ax.seg(7, 0, 7, 5, "muted", 1.3, dash=True)
+    ax.plot(_read, "path", 3, domain=(0, 4.999))
+    ax.plot(_read, "path", 3, domain=(5, 6.999), samples=800)
+    ax.plot(_read, "path", 3, domain=(7.001, 8))
+    for x, y in ((1, 1), (3, 2), (5, 3), (7, 2)):
+        ax.dot(x, y, "path", hollow=True)
+    for x, y in ((3, 3.5), (5, 1), (8, 3)):
+        ax.dot(x, y, "path")
+    return f
+
+
+@figure("lim-sketch")
+def _():
+    f = Fig(660, 330, "One graph with the five wanted properties. A level line at the height 2 ends in a filled dot at x = 1. From an open circle at x = 1 and height minus 1 a straight line rises to an open circle at x = 4 and height 0. A single filled dot lies at x = 4 and height 3. From the open circle a curve goes on, rises ever faster and leaves the picture at the top near x = 6. To the right of a dashed vertical line at 6 a mirror image of that curve comes down again.")
+    ax = Axes(f, (78, 30, 520, 256), (0, 8.4), (-2, 5), grid=(1, 1), ticks=(1, 1), xname="x", yname="")
+    ax.seg(6, -2, 6, 5, "muted", 1.3, dash=True)
+    ax.seg(0, 2, 1, 2, "path", 3)
+    ax.seg(1, -1, 4, 0, "path", 3)
+    pole = lambda x: 1 / (x - 6) ** 2 - 0.25  # noqa: E731
+    ax.plot(pole, "path", 3, domain=(4, 5.999), samples=800)
+    ax.plot(pole, "path", 3, domain=(6.001, 8.4), samples=800)
+    for x, y in ((1, -1), (4, 0)):
+        ax.dot(x, y, "path", hollow=True)
+    for x, y in ((1, 2), (4, 3)):
+        ax.dot(x, y, "path")
+    return f
+
+
+@figure("lim-lens")
+def _():
+    f = Fig(660, 330, "The distance of the picture from a lens against the distance of the object, from 30 to 70 millimetres. A dashed vertical line stands at 50 millimetres. To its right the curve comes down from the top of the graph and flattens out, at 300 millimetres for an object at 60. To its left the curve lies below zero and plunges out of the bottom of the graph as the object comes near 50.")
+    ax = Axes(f, (86, 40, 510, 246), (30, 70), (-1000, 1000), grid=(5, 250), ticks=(5, 250), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, range(30, 71, 5), range(-1000, 1001, 250))
+    f.text(86, 16, "picture, mm behind the lens", "ink", 13, "start")
+    ax.label(70, -1000, "object, mm in front of the lens", "ink", 13, "end", dy=33)
+    ax.seg(50, -1000, 50, 1000, "muted", 1.3, dash=True)
+    image = lambda g: 50 * g / (g - 50)  # noqa: E731
+    ax.plot(image, "path", 3, domain=(30, 49.999), samples=900)
+    ax.plot(image, "path", 3, domain=(50.001, 70), samples=900)
+    ax.dot(60, 300, "ink", "60 mm: 300 mm", 8, -12)
+    ax.dot(40, -200, "ink", "40 mm: −200 mm", -8, 20, "end")
+    ax.label(57, 800, "on a screen", "path", 13, "start", bold=True)
+    ax.label(46, -700, "seen through the lens", "path", 13, "end", bold=True)
+    return f
+
+
+@figure("lim-switch")
+def _():
+    f = Fig(660, 300, "The same function in two windows. In the left window, which reaches from minus 0.1 to 0.1, the graph is a level line at the height 1 with a hair-thin spike down to 0 in the middle. In the right window, which reaches from minus 0.0005 to 0.0005, the graph is a smooth valley whose lowest point lies at 0 and height 0. The valley has reached half height at 0.0001.")
+    switch = lambda x: x * x / (x * x + 1e-8)  # noqa: E731
+    a1 = Axes(f, (58, 44, 240, 200), (-0.1, 0.1), (0, 1.15), grid=(0.05, 0.25), ticks=(0.05, 0.25), xname="", yname="", tick_labels=False)
+    _edge_labels(a1, (-0.1, -0.05, 0, 0.05, 0.1), (0, 0.25, 0.5, 0.75, 1))
+    a1.plot(switch, "path", 2.5, samples=2000)
+    a1.label(0, 1.15, "from −0.1 to 0.1", "ink", 13, bold=True, dy=-14)
+    a2 = Axes(f, (390, 44, 240, 200), (-0.0005, 0.0005), (0, 1.15), grid=(0.00025, 0.25), ticks=(0.00025, 0.25), xname="", yname="", tick_labels=False)
+    _edge_labels(a2, (-0.0005, 0, 0.0005), (0, 0.25, 0.5, 0.75, 1), fmt=lambda v: "0" if abs(v) < 1e-12 else (f"{v:.4f}".rstrip("0") if abs(v) < 0.01 else show(v)).replace("-", "−"))
+    a2.plot(switch, "path", 3)
+    a2.dot(0, 0, "warn")
+    a2.dot(0.0001, 0.5, "ink", "0.0001: 0.5", 8, 4)
+    a2.label(0, 1.15, "from −0.0005 to 0.0005", "ink", 13, bold=True, dy=-14)
+    return f
+
+
+@figure("lim-wiggle")
+def _():
+    f = Fig(660, 300, "The graph of the sine of pi over x between 0 and 1. Coming from the right the curve makes one slow swing, then faster and faster swings between minus 1 and 1. Dots of one kind mark the places one half, one third, one quarter and so on, where the height is 0. Dots of another kind mark the places two fifths, two ninths, two thirteenths and so on, where the height is 1. Close to 0 the swings are too tight to draw, and a band covers them.")
+    ax = Axes(f, (64, 30, 540, 226), (0, 1.02), (-1.25, 1.25), grid=(0.1, 0.5), ticks=(0.1, 0.5), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 0.2, 0.4, 0.6, 0.8, 1), (-1, 0, 1))
+    f.rect(ax.X(0), ax.Y(1), ax.X(0.04) - ax.X(0), ax.Y(-1) - ax.Y(1), "muted", "muted", 0)
+    ax.plot(lambda x: math.sin(math.pi / x), "path", 1.8, domain=(0.04, 1.02), samples=6000)
+    for k in range(1, 21):
+        ax.dot(1 / k, 0, "ink")
+    for k in range(0, 6):
+        ax.dot(2 / (4 * k + 1), 1, "warn") if 2 / (4 * k + 1) <= 1.02 else None
+    ax.label(1.0, -1.14, "height 0 at 1, 1/2, 1/3, …", "ink", 13, "end", bold=True)
+    ax.label(0.46, 1.13, "height 1 at 2/5, 2/9, 2/13, …", "warn", 13, "start", bold=True)
+    return f
+
+
+def _loss(alpha, z=4):
+    return abs(alpha - 2) / alpha * ((z / abs(alpha - 2) + 1) ** (alpha / 2) - 1)
+
+
+@figure("lim-loss")
+def _():
+    f = Fig(660, 330, "The loss for an error twice as large as the scale, against the dial alpha from minus 4 to 4. The curve rises slowly from about 0.96 on the left, passes an open circle at alpha = 0 and height 1.10, passes a second open circle at alpha = 2 and height 2, and reaches 4 at alpha = 4.")
+    ax = Axes(f, (78, 40, 520, 246), (-4, 4), (0, 4.3), grid=(1, 1), ticks=(1, 1), xname="", yname="")
+    f.text(338, 16, "loss at x = 2c", "ink", 13)
+    ax.label(4, 0, "the dial α", "ink", 13, "end", dy=33)
+    for lo, hi in ((-4, -0.01), (0.01, 1.99), (2.01, 4)):
+        ax.plot(_loss, "path", 3, domain=(lo, hi))
+    ax.dot(0, math.log(3), "warn", hollow=True)
+    ax.dot(2, 2, "warn", hollow=True)
+    ax.label(0.12, 0.72, "α = 0: no value", "warn", 13, "start", bold=True)
+    ax.label(1.9, 2.3, "α = 2: no value", "warn", 13, "end", bold=True)
     return f

@@ -84,3 +84,101 @@ def _(a):
     # the paper
     x, o = F(7, 3), F(1, 5)
     a("Berkeley", (x + o) ** 2 - x * x == 2 * x * o + o * o and x * x - (x - o) ** 2 == 2 * x * o - o * o and F(1, 2) * o * (2 * (x + o) - 2 * x) == o * o, says="2x - o \\le y \\le 2x + o")
+
+
+# ----- 8.2 limits from tables and graphs -----
+
+
+def _pay(r, debt=12000, months=48):
+    """The bank's formula for the monthly payment; exact when r is a fraction."""
+    grown = (1 + r) ** months
+    return r * debt * grown / (grown - 1)
+
+
+def _pitch(t, d):
+    """Pitch of the 700 Hz horn, t seconds after passing, d metres beside the track."""
+    s = 25 * t
+    return 700 * 343 / (343 + 25 * s / math.hypot(d, s))
+
+
+def _row(values, digits):
+    """A table row as the page prints it, with the true minus sign."""
+    return " | ".join(f"{float(v):,.{digits}f}".replace("-", "−") for v in values)
+
+
+def _loss(alpha, z=4.0):
+    """Formula (1) of Barron 2019, with z for the square of x / c."""
+    b = abs(alpha - 2)
+    return b / alpha * ((z / b + 1) ** (alpha / 2) - 1)
+
+
+def _guard(alpha, z=4.0, eps=1e-5):
+    """The guarded version of the paper's Appendix B."""
+    b = abs(alpha - 2) + eps
+    d = alpha + eps if alpha >= 0 else alpha - eps
+    return b / d * ((z / b + 1) ** (d / 2) - 1)
+
+
+@page(S + "limits-from-tables-and-graphs/")
+def _(a):
+    up = [F(s) for s in ("0.01", "0.005", "0.001", "0.0001", "0.00001")]
+    a("loan, above", _row([_pay(r) for r in up], 2) == "316.01 | 281.82 | 256.17 | 250.61 | 250.06", says="| payment | 316.01 | 281.82 | 256.17 | 250.61 | 250.06 |")
+    a("loan, below", _row([_pay(-r) for r in up], 2) == "193.55 | 220.58 | 243.92 | 249.39 | 249.94", says="| payment | 193.55 | 220.58 | 243.92 | 249.39 | 249.94 |")
+    a("loan, distances", _all(((_pay(up[2]) - 250, "6.17"), (_pay(up[3]) - 250, "0.61"), (_pay(up[4]) - 250, "0.06"))) and F(12000, 48) == 250, says="Their distances from 250 are 6.17, then 0.61, then 0.06.")
+    a("horn between the rails", _all(((700 * 343 / 318, "755.0"), (700 * 343 / 368, "652.4"))) and all(rounds_to(_pitch(-t, 0), "755.0") and rounds_to(_pitch(t, 0), "652.4") for t in (1, 0.1, 0.01)), says="| pitch in Hz | 755.0 | 755.0 | 755.0 | 652.4 | 652.4 | 652.4 |")
+    ts = (-1, -0.1, -0.01, -0.001, 0.001, 0.01, 0.1, 1)
+    a("horn 10 m beside", _row([_pitch(t, 10) for t in ts], 1) == "750.8 | 712.6 | 701.3 | 700.1 | 699.9 | 698.7 | 687.8 | 655.6" and _pitch(0, 10) == 700, says="| pitch in Hz | 750.8 | 712.6 | 701.3 | 700.1 | 699.9 | 698.7 | 687.8 | 655.6 |")
+    wig = lambda x: math.sin(math.pi / x)
+    a("three tables of the sine", all(abs(wig(x)) < 1e-9 for x in (0.1, 0.01, 0.001)) and all(rounds_to(wig(x), "-0.866") for x in (0.3, 0.03, 0.003)) and _all(((wig(0.13), "-0.823"), (wig(0.013), "0.239"), (wig(0.0013), "-0.663"))), says="| 0.001 | 0 | 0.003 | −0.866 | 0.0013 | −0.663 |")
+    a("no bound", [1 / F(x) ** 2 for x in ("0.1", "0.01", "0.001")] == [100, 10000, 1000000], says="its values are 100, then 10,000, then 1,000,000")
+    # the derivation
+    long = lambda r, debt=12000, n=48: debt * (1 + r) ** n / sum((1 + r) ** k for k in range(n))
+    a("long formula", all(long(r) == _pay(r) for r in up + [-up[1], F(3, 7)]) and long(F(0)) == 250 and (1 + F(2, 9)) * (F(5) * (1 + F(2, 9)) - 3) - 3 == 5 * (1 + F(2, 9)) ** 2 - 3 * (1 + (1 + F(2, 9))), says="$$P = \\frac{L\\,q^n}{1 + q + q^2 + \\dots + q^{\\,n-1}}$$")
+    # examples
+    M = lambda b, top=30.0: (top - b) / math.log(top / b)
+    a("exchanger table", _row([M(b) for b in (29, 29.9, 29.99, 30.01, 30.1, 31)], 3) == "29.497 | 29.950 | 29.995 | 30.005 | 30.050 | 30.497" and _all(((math.log(30 / 29), "0.033902"), (1 / 0.033902, "29.497"), (M(20), "24.66"))), says="| M | 29.497 | 29.950 | 29.995 | 30.005 | 30.050 | 30.497 |")
+    a("exchanger, the two means", _all(((29.5 - M(29), "0.003"), (30.05 - M(30.1), "0.00003"), ((25 - M(20)) / M(20) * 100, "1.4"))) and close(30 - 29.497, 0.503) and close(30.497 - 30, 0.497), says="For b = 20 it gives 25 where the formula gives 24.66, which is 1.4% too much.")
+    slab = lambda p: 0 if p <= 125000 else F(p) / 100 if p <= 250000 else 3 * F(p) / 100
+    bands = lambda p: 0 if p <= 125000 else F(p - 125000) / 100 if p <= 250000 else 1250 + 3 * F(p - 250000) / 100
+    a("duty, the two sides", [slab(p) for p in (126000, 125100, 125001)] == [1260, 1251, F("1250.01")] and slab(125000) == 0 and slab(250000) == 2500 and slab(250001) == F("7500.03"), says="A price of 250,001 pounds costs 7,500.03 pounds of duty")
+    a("duty, the house", 250000 + slab(250000) == 252500 and slab(252000) == 7560 and 252000 + 7560 == 259560 and 259560 - 252500 == 7060 and 7060 - 2000 == 5060, says="So the seller gets 2,000 pounds more, and the buyer pays 7,060 pounds more. The 5,060 pounds between them go to the state.")
+    a("duty, repaired", bands(125000) == 0 == bands(125001) - F(1, 100) and bands(250000) == 1250 and bands(250001) - bands(250000) == F(3, 100) and bands(252000) == 1310 and all(bands(p + 1) - bands(p) <= F(3, 100) for p in (100000, 125000, 180000, 250000, 300000)), says="Its duty is $$1{,}250 + 0.03 \\cdot 2{,}000 = 1{,}310$$ pounds, where the slab system took 7,560.")
+    coarse = [_pitch(t, 1) for t in (-0.25, -0.15, -0.05, 0.05, 0.15, 0.25)]
+    a("horn 1 m, coarse", _row(coarse, 1) == "754.3 | 753.0 | 742.2 | 662.3 | 653.9 | 653.0" and close(754.3 - 753.0, 1.3) and close(753.0 - 742.2, 10.8) and rounds_to(742.2 - 662.3, "80") and rounds_to(10.8 / 1.3, "8"), says="| pitch in Hz | 754.3 | 753.0 | 742.2 | 662.3 | 653.9 | 653.0 |")
+    a("horn 1 m, fine", _row([_pitch(k / 100, 1) for k in range(-5, 6)], 1) == "742.2 | 738.0 | 732.0 | 723.6 | 712.6 | 700.0 | 687.8 | 677.9 | 670.7 | 665.7 | 662.3", says="| −0.01 | 712.6 | 0.05 | 662.3 |")
+    a("horn 1 m, closer", _row([_pitch(t, 1) for t in (-0.01, -0.001, -0.0001, 0.0001, 0.001, 0.01)], 1) == "712.6 | 701.3 | 700.1 | 699.9 | 698.7 | 687.8" and F(2, 25) == F("0.08"), says="| pitch in Hz | 712.6 | 701.3 | 700.1 | 699.9 | 698.7 | 687.8 |")
+    # the problems
+    line, bend, last = (lambda x: 0.5 + x / 2), (lambda x: 0.5 + 1 / (7 - x)), (lambda x: x - 5)
+    a(1, (line(1), line(3), line(5), bend(5), bend(6), last(7), last(8)) == (1, 2, 3, 1, 1.5, 2, 3) and bend(6.999) > 1000, says="Limits: 1 at the place 1, 2 at the place 3, none at 5, 1.5 at 6, none at 7. Values: none, 3.5, 1, 1.5, none.")
+    cube = lambda x: (x**3 - 8) / (x - 2)
+    a(2, [cube(F(s)) for s in ("2.1", "2.01", "2.001", "1.9", "1.99", "1.999")] == [F(s) for s in ("12.61", "12.0601", "12.006001", "11.41", "11.9401", "11.994001")] and _row([(2**h - 1) / h for h in (0.1, 0.01, 0.001, -0.1, -0.01, -0.001)], 5) == "0.71773 | 0.69556 | 0.69339 | 0.66967 | 0.69075 | 0.69291" and _row([x**x for x in (0.1, 0.01, 0.001, 0.0001, 0.00001)], 5) == "0.79433 | 0.95499 | 0.99312 | 0.99908 | 0.99988" and _all(((1 - 0.79433, "0.206"), (1 - 0.95499, "0.045"), (1 - 0.99312, "0.0069"), (1 - 0.99908, "0.0009"))) and abs(4.5 - 4) / (4.5 - 4) == 1 and abs(3.5 - 4) / (3.5 - 4) == -1, says="(a) 12. (b) About 0.693. (c) 1, from the right. (d) No limit: −1 from the left and 1 from the right.")
+    a.words(3)
+    sketch = lambda x: 1 / (x - 6) ** 2 - F(1, 4)
+    a(4, sketch(F(4)) == 0 and sketch(F("5.99")) > 9000 and sketch(F("6.01")) > 9000 and -1 + F(1, 3) * (4 - 1) == 0, says="A graph such as the one shown. Forced are the heights at which the pieces arrive at 1 and at 4, the two dots, and the way out of the page at 6.")
+    lens = lambda g: 50 * F(g) / (F(g) - 50)
+    a(5, [lens(g) for g in ("60", "55", "51", "50.1", "49.9", "49", "45", "40")] == [300, 550, 2550, 25050, -24950, -2450, -450, -200] and lens("50.5") == 5050 and lens("50.4") == 6300 and 6300 - 5050 == 1250 and F(1, 60) + F(1, 300) == F(1, 50), says="(a) 300, 550, 2,550, 25,050 and −200, −450, −2,450, −24,950 mm. (b) No limit: without bound upwards from the right and downwards from the left. (c) For g below 50 mm. (d) 5.05 m, and 6.30 m after the bump.")
+    end = lambda w: (0.5 / w * math.sin(2 * w), 0.5 / w * (1 - math.cos(2 * w)))
+    a(6, _all(((end(1)[0], "0.4546"), (end(1)[1], "0.7081"), (end(0.5)[0], "0.8415"), (end(0.5)[1], "0.4597"), (end(0.1)[0], "0.99335"), (end(0.1)[1], "0.09967"), (end(0.01)[0], "0.999933"), (end(0.01)[1], "0.010000"), (end(0.001)[0], "0.999999"), (end(0.001)[1], "0.001"))) and close(end(-0.1)[0], end(0.1)[0]) and close(end(-0.1)[1], -end(0.1)[1]), says="(a) (0.4546, 0.7081), (0.8415, 0.4597), (0.99335, 0.09967), (0.999933, 0.010000). A negative ω mirrors the path. (b) x goes to 1 and y goes to 0. (c) By up to 1 mm to the side.")
+    air = lambda h: 15 - F("6.5") * F(h) if F(h) < 11 else F("-56.5") if F(h) <= 20 else F("-56.5") + (F(h) - 20)
+    a(7, air("10.999") == F("-56.4935") and air(11) == F("-56.5") == air(20) and air("20.001") - air(20) == F("0.001") and air("10.9") == F("-55.85") and F("-56.4935") + F("56.5") == F("0.0065") and F("-56.5") + F("65.5") == 9 and 15 - F("6.5") * 11 == F("-56.5"), says="(a) −56.5 from both sides at both joints, no jump. (b) −56.5 and −65.5 at 11, −65.5 and −56.5 at 20: two jumps of 9 degrees. (c) Compare the rule just left and just right of every joint. (d) The rate of change, from −6.5 degrees per kilometre to 0.")
+    soft = lambda x: F(x) ** 2 / (F(x) ** 2 + F(1, 10**8))
+    a(8, _row([soft(x) for x in ("0.1", "0.01", "0.001")], 6) == "0.999999 | 0.999900 | 0.990099" and soft("0.0001") == F(1, 2) and _all(((soft("0.00001"), "0.009901"), (soft("0.000001"), "0.0001"), (1 - soft("0.001"), "0.009901"))) and F(2, 1000) / F(1, 10**5) == 200, says="The limit at 0 is 0, not 1. The three tested inputs were all far above 0.0001, where the function does its turn, and the growing steps should have been a warning.")
+    box = lambda x, lam: (x**lam - 1) / lam
+    a(9, _row([box(5, lam) for lam in (1, 0.5, 0.1, 0.01, 0.001, -0.001, -0.01, -0.1)], 4) == "4.0000 | 2.4721 | 1.7462 | 1.6225 | 1.6107 | 1.6081 | 1.5966 | 1.4866" and _all(((5**0.1, "1.17462"), (math.log(5), "1.6094"), ((1.6081 + 1.6107) / 2, "1.6094"), (box(0.2, 0.001), "-1.6081"), (box(0.2, -0.001), "-1.6107"), (math.log(2), "0.693"))), says="(a) 4, 2.4721, 1.7462, 1.6225, 1.6107 and 1.4866, 1.5966, 1.6081. (b) Between 1.6081 and 1.6107, which is ln 5. (c) −1.6081 and −1.6107 enclose ln 0.2 = −1.6094. (d) The case x = 2. The limit is ln x.")
+    A, B, C = (lambda k: 9.81 / k * (1 - math.exp(-3 * k))), (lambda k: 9.81 / k * (1 - math.exp(-3 / k))), (lambda k: 9.81 * (1 - math.exp(-3 * k)))
+    ks = (1, 0.1, 0.01, 0.001)
+    a(10, _row([A(k) for k in ks], 3) == "9.322 | 25.426 | 28.993 | 29.386" and _row([B(k) for k in ks], 1) == "9.3 | 98.1 | 981.0 | 9,810.0" and _row([C(k) for k in ks], 3) == "9.322 | 2.543 | 0.290 | 0.029" and close(9.81 * 3, 29.43), says="(a) A: 9.322, 25.426, 28.993, 29.386. B: 9.322, 98.1, 981, 9,810. C: 9.322, 2.543, 0.290, 0.029. (b) B and C are wrong. A has passed and is not proved. (c) A has the right units, B and C have not.")
+    g = lambda x: x * wig(x)
+    a(11, all(abs(wig(1 / m)) < 1e-9 for m in (1, 2, 3, 7)) and all(close(wig(2 / (4 * k + 1)), 1) and close(wig(2 / (4 * k + 3)), -1) for k in range(5)) and _row([g(x) for x in (0.3, 0.07, 0.013, 0.0029)], 4) == "−0.2598 | 0.0547 | 0.0031 | 0.0015", says="(a) 0 at $$\\tfrac1m$$, 1 at $$\\tfrac{2}{4k+1}$$, −1 at $$\\tfrac{2}{4k+3}$$. (b) A limit would have to be at least 0.5 and at most −0.5. (c) The limit is 0, because g(x) lies between −x and x.")
+    sinc = lambda x: math.sin(x) / x
+    a(12, 2 * F("17.85") - F("17.7") == 18 and _all(((_pay(F("0.002")), "262.4417"), (_pay(F("0.001")), "256.1730"), (_pay(F("0.004")), "275.2657"), (sinc(0.2), "0.993347"), (sinc(0.1), "0.998334"), (sinc(0.4), "0.973546"), (0.019801 / 0.004987, "3.97"), ((3.993336 - 0.993347) / 3, "0.999996"), (12.8240 / 6.2687, "2.05"), (0.006653 / 0.001666, "4"))) and 2 * F("256.1730") - F("262.4417") == F("249.9043") and 250 - F("249.9043") == F("0.0957") and 64 < 6.1730 / 0.0957 < 65 and 2 * F("0.998334") - F("0.993347") == F("1.003321") and F("0.993347") - F("0.973546") == F("0.019801") and F("0.998334") - F("0.993347") == F("0.004987") and F("275.2657") - F("262.4417") == F("12.8240") and F("262.4417") - F("256.1730") == F("6.2687"), says="(a) 18 m/s, exact. (b) 249.9043, about 64 times closer than 256.1730. (c) 1.003321, which is worse than the row itself, because the error falls by 4 and not by 2 when x is halved. (d) The error goes with x², and $$\\tfrac{4a - b}{3} = 0.999996$$.")
+    a.words(13)
+    # the paper
+    a("loss near 2", _row([_loss(x) for x in (1.9, 1.99, 1.999, 2.001, 2.01, 2.1)], 4) == "1.7396 | 1.9506 | 1.9927 | 2.0073 | 2.0507 | 2.3031" and _all(((41**0.95, "34.052"), (0.1 / 1.9 * 33.052, "1.7396"), (_loss(1), "1.2361"), (2 - 1.7396, "0.2604"), (2 - 1.9506, "0.0494"), (2 - 1.9927, "0.0073"))) and close(_loss(-2), 1), says="| loss | 1.7396 | 1.9506 | 1.9927 | 2.0073 | 2.0507 | 2.3031 |")
+    a("loss near 0", _row([_loss(x) for x in (-0.1, -0.01, -0.001, 0.001, 0.01, 0.1)], 4) == "1.0903 | 1.0978 | 1.0985 | 1.0987 | 1.0995 | 1.1075" and rounds_to(math.log(3), "1.0986"), says="| loss | 1.0903 | 1.0978 | 1.0985 | 1.0987 | 1.0995 | 1.1075 |")
+    a("the guard", _all(((_guard(0.0), "1.0986175"), (_guard(-1e-12), "1.0986114"), (math.log(3), "1.0986123"), (_guard(0.0) - _guard(-1e-12), "0.000006"))), says="the guarded formula gives 1.0986175 at α = 0 and 1.0986114 just to the left of it, where the true limit is 1.0986123")
+    ln3 = math.log(3)
+    a("rates at 0", _row([(_loss(h) - ln3) / h for h in (0.1, 0.01, 0.001)], 4) == "0.0891 | 0.0861 | 0.0858" and _row([(ln3 - _loss(-h)) / h for h in (0.1, 0.01, 0.001)], 4) == "0.0827 | 0.0854 | 0.0857", says="| average rate from −h to 0 | 0.0827 | 0.0854 | 0.0857 |")
+    hs = (0.1, 0.01, 0.001, 0.0001, 0.00001)
+    a("rates at 2", _row([(2 - _loss(2 - h)) / h for h in hs], 2) == "2.60 | 4.94 | 7.28 | 9.59 | 11.90" and _row([(_loss(2 + h) - 2) / h for h in hs], 2) == "3.03 | 5.07 | 7.31 | 9.60 | 11.90" and _all(((_loss(1.9999), "1.99904054"), (_loss(1.99999), "1.99988101"), (_loss(2.0001), "2.00095993"), (_loss(2.00001), "2.00011900"), ((2 - 1.7396) / 0.1, "2.60"), (math.log(10), "2.3"))), says="| average rate from 2 to 2 + h | 3.03 | 5.07 | 7.31 | 9.60 | 11.90 |")
+    a("rates at 2, other errors and the guard", all((z / 2 - _loss(2 - 1e-6, z)) / 1e-6 > (z / 2 - _loss(2 - 1e-3, z)) / 1e-3 + 1.5 * z for z in (0.25, 1.0, 9.0, 100.0)) and all(abs(_guard(2 + s * h) - _guard(2.0)) / h < 13 for h in (1e-2, 1e-4, 1e-6, 1e-8) for s in (-1, 1)), says="for x = 2c the average rates of the guarded formula stay below 13")

@@ -522,6 +522,10 @@
   auto: false
   home: /math/functions/transformations/
   definition: "A function whose value at −x is the opposite of its value at x. Half a turn round the origin leaves its graph as it was."
+- term: "one-sided limit"
+  also: ["one-sided limits", "limit from the left", "limit from the right"]
+  home: /math/limits-and-continuity/limits-from-tables-and-graphs/
+  definition: "The number that the values of a function settle on when the input comes to a place from one side only. The limit exists exactly when the limits from the left and from the right exist and agree."
 - term: "one-to-one"
   also: ["injective"]
   home: /math/functions/inverse-functions/
