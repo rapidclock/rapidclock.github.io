@@ -65,6 +65,8 @@ A live listing misses exited programs. Look for central process creation events 
 
 If active damage is credible, involve responders and isolate affected devices using the approved management channel. Preserve evidence, protect shared storage and backups, and avoid running suspicious files. Plan recovery from a trusted build. Merely stopping the visible process cannot undo changed files or account access.
 
+Try the [local socket exercise](/networking/tools/ss/). Match a running process to one end of a request, then watch what survives after it exits.
+
 ## Practise
 
 Try the query without the host condition. Identify the exact false link and write a rule that prioritises investigation without labelling the worker malicious.

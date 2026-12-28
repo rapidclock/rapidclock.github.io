@@ -13,7 +13,7 @@ example: "tshark -r trace.pcap -Y 'tcp.analysis.retransmission' -T fields -e fra
 args:
   - "A display filter."
 words:
-  - match: ".*\\.pcapn?g?"
+  - match: ".*\\.pcap(?:ng)?"
     does: "The file."
 tasks:
   - group: "First look at a file"
@@ -46,7 +46,7 @@ tasks:
   - group: "Pull something out"
     want: "Only some fields, as a table"
     linux: "tshark -r trace.pcap -Y dns -T fields -e dns.qry.name -e dns.a -e dns.time"
-  - want: "Which websites were opened, in spite of HTTPS?"
+  - want: "Which server names were visible in TLS ClientHello messages?"
     linux: "tshark -r trace.pcap -Y 'tls.handshake.type == 1' -T fields -e ip.dst -e tls.handshake.extensions_server_name"
   - want: "Everything about one packet"
     linux: "tshark -r trace.pcap -V -Y 'frame.number == 12'"
@@ -54,7 +54,7 @@ tasks:
     linux: "tshark -r trace.pcap -q -z io,stat,1"
   - want: "Read HTTPS, if you have the keys"
     linux: "tshark -r trace.pcap -o tls.keylog_file:keys.log -Y http"
-    note: "The browser or `curl` writes them if you set `SSLKEYLOGFILE=keys.log` before."
+    note: "Use only authorized session keys. Support for key logging depends on the client and TLS library."
   - group: "Record"
     want: "Listen on a card"
     linux: "sudo tshark -i eth0 -f 'host 192.0.2.80'"
@@ -65,61 +65,171 @@ tasks:
     note: "Nothing is stored on the server."
   - want: "Cut out a piece of a large file"
     linux: "editcap -A '2026-12-22 14:00:00' -B '2026-12-22 14:05:00' trace.pcap piece.pcap"
+  - group: "Review the Harbor recording"
+    want: "Count frames and check the time range"
+    linux: "capinfos -c -a -e session.pcap"
+    note: "Download [session.pcap](/assets/labs/session.pcap) from Learn. Expect 501 frames."
+  - want: "Look for truncated frames"
+    linux: "tshark -nr session.pcap -Y 'frame.cap_len < frame.len' -T fields -e frame.number -e frame.cap_len -e frame.len"
+    note: "An empty result says nothing about entirely missing packets."
+  - want: "Match questions with replies in both directions"
+    linux: "tshark -2 -nr session.pcap -Y 'dns && frame.number <= 6' -T fields -E header=y -e frame.number -e dns.id -e dns.qry.type -e dns.response_in -e dns.response_to"
+  - want: "Export DNS response codes and times"
+    linux: "tshark -nr session.pcap -Y 'dns.flags.response == 1' -T fields -E header=y -E separator=, -E quote=d -e frame.number -e dns.qry.name -e dns.qry.type -e dns.flags.rcode -e dns.time"
+  - want: "Isolate negative DNS replies with an error code"
+    linux: "tshark -nr session.pcap -Y 'dns.flags.response == 1 && dns.flags.rcode != 0' -T fields -e frame.number -e dns.flags.rcode"
+    note: "Frame 59 is NXDOMAIN. NOERROR with no records requires a separate check."
+  - want: "Decode the lab download as HTTP on a different port"
+    linux: "tshark -nr session.pcap -d tcp.port==8088,http -Y http.request -T fields -e frame.number -e http.request.uri"
+  - want: "Pair HTTP/2 headers using the lab keys"
+    linux: "tshark -nr session.pcap -o tls.keylog_file:session.keys -Y 'http2.headers.method || http2.headers.status' -T fields -e frame.number -e http2.streamid -e http2.headers.method -e http2.headers.status"
+    note: "Use the matching [session.keys](/assets/labs/session.keys). Stream IDs repeat across connections."
+  - group: "Bound a live capture"
+    want: "List capture interfaces"
+    linux: "tshark -D"
+  - want: "Stop after 30 seconds or 100 packets"
+    linux: "tshark -i eth0 -a duration:30 -c 100 -f 'udp port 53' -w dns.pcapng"
+    macos: "tshark -i en0 -a duration:30 -c 100 -f 'udp port 53' -w dns.pcapng"
+    note: "Use an authorized capture account and private working directory."
 options:
   - group: "Where the packets come from"
     flag: "-r"
+    commands: ["tshark", "wireshark"]
     arg: "file"
     does: "Read this file."
   - flag: "-i"
+    commands: ["tshark", "wireshark"]
     arg: "card"
     does: "Listen on this card. `-` means: from the input."
   - flag: "-f"
+    commands: ["tshark", "wireshark"]
     arg: "filter"
     does: "Record only these. In tcpdump's language, for example `tcp port 80`."
   - flag: "-c"
+    commands: ["tshark", "wireshark"]
     arg: "number"
     does: "Stop after this many packets."
   - flag: "-w"
+    commands: ["tshark", "wireshark", "mergecap"]
     arg: "file"
     does: "Write into this file."
   - flag: "-k"
-    does: "`wireshark`: begin at once."
+    commands: ["wireshark"]
+    does: "Begin capturing immediately in the graphical interface."
   - group: "What is shown"
     flag: "-Y"
+    commands: ["tshark", "wireshark"]
     arg: "filter"
     does: "Show only these. In Wireshark's language, for example `tcp.port == 80`."
   - flag: "-V"
+    commands: ["tshark"]
     does: "Every field of every packet."
   - flag: "-O"
+    commands: ["tshark"]
     arg: "protocols"
     does: "Details only for these protocols, for example `-O tcp,tls`."
   - flag: "-T"
+    commands: ["tshark"]
     arg: "form"
     does: "In what form: `fields`, `json`, `ek`, `pdml`."
   - flag: "-e"
+    commands: ["tshark"]
     arg: "field"
-    does: "With `-T fields`: show this field. In the window, a click on a field shows its name at the bottom."
+    values:
+      frame.number: "Packet number in this file. Exporting a subset can renumber frames."
+      frame.cap_len: "Bytes actually saved for this frame."
+      frame.len: "Original frame length reported by the recorder."
+      ip.dst: "IPv4 destination address. For IPv6 use `ipv6.dst`."
+      ipv6.dst: "IPv6 destination address."
+      dns.id: "Transaction ID. Match endpoints and question too because IDs can repeat."
+      dns.response_in: "On the query, the frame containing its reply. Use `-2` for this forward link."
+      dns.response_to: "On the reply, the frame containing the original query."
+      dns.qry.name: "Name in the DNS question. A reply usually repeats it."
+      dns.qry.type: "Requested DNS record type. 1 means A and 28 means AAAA."
+      dns.a: "IPv4 address in an A record. More than one address may occur."
+      dns.time: "Seconds between a matched query and reply at this capture point."
+      dns.flags.rcode: "DNS response code. 0 means NOERROR, 2 SERVFAIL and 3 NXDOMAIN."
+      tls.handshake.extensions_server_name: "Server name offered in the visible TLS handshake. This alone cannot prove a page was opened."
+      http.request.uri: "Target of the HTTP request. A query string can include sensitive data."
+      http2.streamid: "Stream number within one HTTP/2 connection. Match the TCP conversation too."
+      http2.headers.method: "HTTP/2 request method, such as GET."
+      http2.headers.status: "HTTP/2 response status, such as 200."
+    does: "Add one column to `-T fields`. Repeat in the desired order. Select a field in the window to see its exact name in the status bar."
   - flag: "-n"
-    does: "No names."
+    commands: ["tshark", "wireshark"]
+    does: "Disable name resolution. Keep addresses numeric for comparison and avoid extra DNS queries."
   - flag: "-t"
+    commands: ["tshark", "wireshark"]
     arg: "form"
     does: "The time: `r` since the beginning, `d` since the previous packet, `ad` with the date."
   - group: "Statistics"
     flag: "-q"
+    commands: ["tshark"]
     does: "Do not show the packets, only the result."
   - flag: "-z"
+    commands: ["tshark", "wireshark"]
     arg: "what"
     does: "Statistics: `io,phs`, `conv,tcp`, `expert`, `io,stat,1`, `follow,tcp,ascii,0`, `http,tree`, `dns,tree`."
   - flag: "-o"
+    commands: ["tshark", "wireshark"]
     arg: "setting"
     does: "Change a setting for this run, for example the file with the TLS keys."
   - group: "editcap"
     flag: "-A"
+    commands: ["editcap"]
     arg: "time"
     does: "Only from this time on."
   - flag: "-B"
+    commands: ["editcap"]
     arg: "time"
     does: "Only before this time."
+  - group: "TShark tables and decoding"
+    flag: "-2"
+    commands: ["tshark"]
+    does: "Read a seekable file twice to resolve forward references such as the later response to a DNS query."
+  - flag: "-E"
+    commands: ["tshark"]
+    arg: "setting"
+    values:
+      "header=y": "Add a heading row with the field names. Exclude it when counting data rows."
+      "separator=,": "Separate columns with commas instead of tabs."
+      "quote=d": "Put double quotes around field values."
+      "occurrence=f": "Keep only the first occurrence of each field. Additional addresses can disappear."
+    does: "Format `-T fields` output. `header=y` adds names, `separator=,` uses commas, `quote=d` adds double quotes and `occurrence=f` keeps only the first value. Repeat for each setting."
+  - flag: "-d"
+    commands: ["tshark"]
+    arg: "selector,protocol"
+    does: "Override protocol decoding for this run. `tcp.port==8088,http` tries HTTP on TCP 8088."
+  - group: "Live capture"
+    flag: "-D"
+    commands: ["tshark", "wireshark"]
+    does: "List available capture interfaces and exit."
+  - flag: "-a"
+    commands: ["tshark", "wireshark"]
+    arg: "condition"
+    does: "Stop capture when a condition such as `duration:30` in seconds is reached."
+  - flag: "-b"
+    commands: ["tshark", "wireshark"]
+    arg: "condition"
+    does: "Rotate capture files. Repeat for a size or duration and a file count to bound the ring."
+  - flag: "-B"
+    commands: ["tshark", "wireshark"]
+    arg: "MiB"
+    does: "Set the live capture buffer size in MiB. Check drop counters."
+  - flag: "-s"
+    commands: ["tshark", "wireshark"]
+    arg: "bytes"
+    does: "Limit saved bytes per frame. A short prefix can contain private data."
+  - group: "capinfos"
+    flag: "-c"
+    commands: ["capinfos"]
+    does: "Report the number of packets in the file."
+  - flag: "-a"
+    commands: ["capinfos"]
+    does: "Report the earliest packet time."
+  - flag: "-e"
+    commands: ["capinfos"]
+    does: "Report the latest packet time."
 differences:
   - what: "The program"
     linux: "The same"

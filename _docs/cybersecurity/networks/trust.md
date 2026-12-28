@@ -52,6 +52,8 @@ Draw `browser → load balancer → shop`. If TLS ends at the balancer, it sees 
 
 DNSSEC can authenticate signed DNS data to a validating resolver. An encrypted DNS transport protects the hop to the resolver. Neither decides whether the application is safe. Explore [DNS](/networking/services/dns/), [TLS](/networking/services/tls/) and [certificates](/networking/services/certificates/) for those mechanics.
 
+Rehearse a DNS change with [dig](/networking/tools/dig/) and use [curl](/networking/tools/curl/) to test a specific address while keeping the hostname check.
+
 ## Practise
 
 A certificate covers only *.harbor.example. Test web.harbor.example, harbor.example and a.web.harbor.example. The service team proposes adding every hostname to one certificate.

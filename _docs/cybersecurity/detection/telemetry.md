@@ -74,6 +74,8 @@ Use structured events with consistent types. Store originals in restricted, tamp
 
 Send a scheduled harmless marker through the same path as business events. Give the marker an expected arrival deadline. Check the producer count, accepted count, parse success and searchable count. A collector heartbeat alone can stay green while the parser discards every new record. Route pipeline failures independently of the pipeline being monitored.
 
+Try the [Wireshark and TShark recording](/networking/tools/wireshark/). Count DNS replies, match questions by frame and describe what an empty field can mean.
+
 ## Practise
 
 A producer emitted 100 unique event IDs. The collector received 101 rows including three duplicate deliveries. The index has 95 unique events. Locate the gaps.

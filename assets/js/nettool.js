@@ -1,7 +1,7 @@
 // Tool pages (kind: tool) and other command output on the Networking track:
 // the Learn and Reference views, the Linux / macOS switch, the reference
 // filter, and "what does this command do" for any command in the reference.
-import { explain } from "./explain-core.js";
+import { explain, tokenise } from "./explain-core.js";
 
 const root = document.documentElement;
 const OS_KEY = "cs_os";
@@ -27,6 +27,7 @@ function setupOs() {
     setOs(e.detail);
     runExplainer();
     $$(".explained.is-inline").forEach((n) => n.remove());
+    $$(".task-open[aria-expanded=true]").forEach((button) => button.setAttribute("aria-expanded", "false"));
   });
 }
 
@@ -120,7 +121,7 @@ let tools = {};
 
 function render(cmd, tool, os) {
   const wrap = document.createElement("dl");
-  for (const part of explain(cmd, tool, os)) {
+  for (const part of explain(cmd, tool, os, Object.values(tools))) {
     const row = document.createElement("div");
     row.className = `piece is-${part.kind}`;
     const dt = document.createElement("dt");
@@ -159,7 +160,10 @@ async function loadTools() {
 function toolIn(cmd) {
   const list = Object.values(tools);
   if (list.length === 1) return list[0];
-  for (const w of cmd.split(/[\s|;&]+/)) {
+  const tokens = tokenise(cmd);
+  for (const w of tokens) {
+    // The ip page covers netstat routing and interface reports, ss covers sockets.
+    if (w === "netstat" && tools.ss && !tokens.some((t) => /^-[a-z]*[rI]/.test(t))) return tools.ss;
     const hit = list.find((t) => t.name === w || (t.aliases || []).includes(w));
     if (hit) return hit;
   }

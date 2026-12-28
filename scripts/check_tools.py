@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -25,18 +26,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "_data" / "nettools"
 NEEDED = ("name", "short", "question", "layer", "root", "get", "versions", "example", "tasks", "options", "see")
 TASK_KEYS = {"group", "want", "linux", "macos", "linux_note", "macos_note", "note"}
-OPTION_KEYS = {"group", "flag", "long", "arg", "optional", "only", "does", "linux", "macos", "eg"}
-
-RUNNER = """
-import { explain } from "%s";
-let text = "";
-for await (const chunk of process.stdin) text += chunk;
-const out = [];
-for (const { tool, cmds } of JSON.parse(text))
-  for (const [cmd, os] of cmds)
-    out.push([tool.name, cmd, os, explain(cmd, tool, os).filter((p) => p.kind === "unknown").map((p) => p.text)]);
-console.log(JSON.stringify(out));
-"""
+OPTION_KEYS = {"group", "commands", "values", "flag", "long", "arg", "optional", "only", "does", "linux", "macos", "eg"}
 
 
 def commands(tool: dict) -> list[tuple[str, str]]:
@@ -51,6 +41,20 @@ def commands(tool: dict) -> list[tuple[str, str]]:
     return out
 
 
+def lesson_commands(path: pathlib.Path, tool: dict) -> list[tuple[str, str]]:
+    """Also exercise runnable Bash examples in the expanded Learn views."""
+    if path.stem not in {"ss", "curl", "tcpdump", "wireshark", "dig"}:
+        return []
+    page = ROOT / "_docs" / "networking" / "tools" / path.with_suffix(".md").name
+    names = {tool["name"], *tool.get("aliases", [])}
+    out = []
+    for block in re.findall(r"```bash\n(.*?)\n```", page.read_text(), re.S):
+        for line in block.replace("\\\n", " ").splitlines():
+            if line.removeprefix("sudo ").partition(" ")[0] in names:
+                out.append((line, "linux"))
+    return out
+
+
 def shape(path: pathlib.Path, tool: dict) -> list[str]:
     errors = [f"{path.name}: '{key}' is missing" for key in NEEDED if key not in tool]
     for task in tool.get("tasks", []):
@@ -62,8 +66,16 @@ def shape(path: pathlib.Path, tool: dict) -> list[str]:
     for option in tool.get("options", []):
         if "flag" not in option or not {"does", "linux", "macos"} & option.keys() or option.keys() - OPTION_KEYS:
             errors.append(f"{path.name}: option {option.get('flag')!r} needs flag and does, and may only have {sorted(OPTION_KEYS)}")
+        if "values" in option and (not option.get("arg") or not isinstance(option["values"], dict)
+                                   or not all(isinstance(v, str) for v in option["values"].values())):
+            errors.append(f"{path.name}: values needs an option argument and a map of explanations")
         if option.get("only") not in (None, "linux", "macos"):
             errors.append(f"{path.name}: option {option['flag']!r}: only is linux or macos")
+    for entry in tool.get("options", []) + tool.get("words", []):
+        if "commands" in entry:
+            names = entry["commands"]
+            if not isinstance(names, list) or not names or set(names) - {tool["name"], *tool.get("aliases", [])}:
+                errors.append(f"{path.name}: invalid command scope {names!r}")
     return errors
 
 
@@ -94,9 +106,9 @@ def main() -> int:
         problems = shape(path, tool)
         errors += problems
         if not problems:
-            jobs.append({"tool": tool, "cmds": commands(tool)})
-    script = RUNNER % (ROOT / "assets" / "js" / "explain-core.js").as_uri()
-    done = subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps(jobs), capture_output=True, text=True, check=False)
+            jobs.append({"tool": tool, "cmds": commands(tool) + lesson_commands(path, tool)})
+    script = ROOT / "scripts" / "check_explainer.mjs"
+    done = subprocess.run(["node", str(script)], input=json.dumps(jobs), capture_output=True, text=True, check=False)
     if done.returncode:
         print(done.stderr)
         return 1

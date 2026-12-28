@@ -17,8 +17,8 @@
 
 <div class="explainer" hidden>
 <h2 id="explain-a-command">Explain a command</h2>
-<p>Paste or type any <code>{{ t.name }}</code> command.</p>
-<input id="explain-input" type="text" value="{{ t.example | escape }}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Command to explain" />
+<p>Type a <code>{{ t.name }}</code> command{% if t.aliases %} or try {{ t.aliases | join: ", " }}{% endif %}. Use placeholders for secrets. This explainer runs in your browser and never executes the command.</p>
+<textarea id="explain-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Command to explain">{{ t.example | escape }}</textarea>
 <div id="explain-output" class="explained" aria-live="polite"></div>
 </div>
 
@@ -30,10 +30,12 @@
 {%- if o.group and o.group != og -%}{%- assign og = o.group %}
 <h3 class="opt-group">{{ o.group }}</h3>
 {%- endif -%}
+{%- assign lower_flag = o.flag | downcase -%}
 {%- assign only = o.only | default: "" %}
-<div class="opt{% if only != '' %} os-{{ only }}{% endif %}" id="opt-{{ o.flag | replace: '#', 'hash' | slugify }}{% if only != '' %}-{{ only }}{% endif %}">
-<div class="opt-flag"><code>{{ o.flag | escape }}{% if o.arg %} <var>{{ o.arg | escape }}</var>{% endif %}</code>{% if o.long %}<code class="opt-long">{{ o.long | escape }}</code>{% endif %}{% if only == "linux" %}<span class="os-badge">Linux only</span>{% elsif only == "macos" %}<span class="os-badge">macOS and BSD only</span>{% endif %}</div>
+<div class="opt{% if only != '' %} os-{{ only }}{% endif %}" id="opt-{% if o.commands %}{{ o.commands | first }}-{% endif %}{{ o.flag | replace: '#', 'hash' | slugify }}{% if lower_flag != o.flag %}-upper{% endif %}{% if only != '' %}-{{ only }}{% endif %}">
+<div class="opt-flag"><code>{{ o.flag | escape }}{% if o.arg %}{% if o.optional %}[{% elsif t.name == "dig" and o.flag contains "+" %}={% else %} {% endif %}<var>{{ o.arg | escape }}</var>{% if o.optional %}]{% endif %}{% endif %}</code>{% if o.long %}<code class="opt-long">{{ o.long | escape }}</code>{% endif %}{% if only == "linux" %}<span class="os-badge">Linux only</span>{% elsif only == "macos" %}<span class="os-badge">macOS and BSD only</span>{% endif %}</div>
 <div class="opt-does">
+{% if o.commands %}<small>{{ o.commands | join: " / " }}</small>{% endif %}
 {%- if o.does %}{{ o.does | markdownify }}{% endif -%}
 {%- if o.linux %}<div class="os-linux">{{ o.linux | markdownify }}</div>{% endif -%}
 {%- if o.macos %}<div class="os-macos">{{ o.macos | markdownify }}</div>{% endif -%}

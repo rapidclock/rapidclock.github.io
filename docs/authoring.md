@@ -501,13 +501,21 @@ options:
     arg: "seconds"
     does: "..."                             # or linux: / macos: when they differ
     only: macos                             # if the other system doesn't have it
+    commands: [ping]                        # optional scope for a page with several programs
     eg: "ping -t 10 192.0.2.80"
 see: [/networking/tools/traceroute/]
 ```
 
 `assets/js/explain-core.js` takes a command apart with these options. So every
 option used in any example must be in the list: `scripts/check_tools.py` fails
-otherwise. Commands that are used once and have no page of their own go into
+otherwise. On pages that share several programs, `commands` on an option
+or word limits it to those exact names from `name` and `aliases`. Leave it
+out for a shared meaning. For example, `-B` takes a time in `editcap` and a
+buffer size in `tshark`. Keep each spelling and its argument together.
+An option with an argument can also supply a `values` map. For example,
+`tshark -e dns.id` uses the entry for `dns.id` to explain that column.
+Other arguments still get the option's general explanation.
+Commands that are used once and have no page of their own go into
 `_data/netcmds.yml`.
 
 To explain an output piece by piece, mark the pieces with `[[double brackets]]`

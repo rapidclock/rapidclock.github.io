@@ -8,22 +8,39 @@ export function tokenise(cmd) {
   const out = [];
   let cur = "";
   let quote = null;
-  let open = false;
-  for (const c of String(cmd)) {
-    if (quote) {
+  const input = String(cmd);
+  const flush = () => {
+    if (cur) out.push(cur);
+    cur = "";
+  };
+  for (let i = 0; i < input.length; i++) {
+    const c = input[i];
+    if (c === "\\" && quote !== "'" && i + 1 < input.length) {
+      const next = input[++i];
+      if (next !== "\n") cur += c + next;
+    } else if (quote) {
       cur += c;
       if (c === quote) quote = null;
     } else if (c === "'" || c === '"') {
       quote = c;
-      open = true;
       cur += c;
     } else if (/\s/.test(c)) {
-      if (cur || open) out.push(cur);
-      cur = "";
-      open = false;
+      flush();
+      // A pasted code block can contain multiple commands.
+      if (c === "\n" && out.length && !SEPARATORS.includes(out.at(-1))) out.push("\n");
+    } else if ("|&;<>".includes(c) || (c === "2" && !cur && input[i + 1] === ">")) {
+      const op = OPERATORS.find((key) => input.startsWith(key, i));
+      if (!op) {
+        cur += c;
+        continue;
+      }
+      flush();
+      out.push(op);
+      i += op.length - 1;
     } else cur += c;
   }
-  if (cur || open) out.push(cur);
+  flush();
+  if (out.at(-1) === "\n") out.pop();
   return out;
 }
 
@@ -52,17 +69,24 @@ const HELPERS = {
   ssh: "Run what follows on another machine.",
 };
 
-const JOINERS = { "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Then run the next command.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>/dev/null": "Throw error messages away.", ">/dev/null": "Throw the output away." };
+const JOINERS = { "\n": "Start a new command.", "|": "Send the output of the command on the left into the one on the right.", "&&": "Run the next command only if this one worked.", "||": "Run the next command only if this one failed.", ";": "Then run the next command.", "&": "Run it in the background.", ">": "Write the output to a file.", ">>": "Add the output to the end of a file.", "<": "Read the input from a file.", "2>&1": "Send error messages to the same place as normal output.", "2>/dev/null": "Throw error messages away.", ">/dev/null": "Throw the output away." };
 
-function meaning(o, os) {
-  return [o.does, o[os]].filter(Boolean).join(" ");
+const SEPARATORS = ["|", "&&", "||", ";", "&", "\n"];
+const OPERATORS = Object.keys(JOINERS).sort((a, b) => b.length - a.length);
+const applies = (entry, os, command) =>
+  (!entry.only || entry.only === os) && (!entry.commands || entry.commands.includes(command));
+
+function meaning(o, os, value) {
+  const key = value && bare(value);
+  const detail = o.values && Object.hasOwn(o.values, key) ? o.values[key] : "";
+  return [o.does, o[os], detail].filter(Boolean).join(" ");
 }
 
 /** Options that exist on this system, by every spelling. */
-function index(tool, os) {
+function index(tool, os, command) {
   const map = new Map();
   for (const o of tool.options || []) {
-    if (o.only && o.only !== os) continue;
+    if (!applies(o, os, command)) continue;
     const names = [o.flag, o.long].filter(Boolean).flatMap((s) => String(s).split(/,\s*/));
     for (const n of names) if (!map.has(n)) map.set(n, o);
   }
@@ -73,9 +97,8 @@ function index(tool, os) {
  * Explain a command. Returns [{ text, note, kind, id }] where kind is tool,
  * option, value, word, arg, helper, join or unknown.
  */
-export function explain(cmd, tool, os = "linux") {
-  const opts = index(tool, os);
-  const words = (tool.words || []).filter((w) => !w.only || w.only === os).map((w) => ({ ...w, re: new RegExp(`^(?:${w.match})$`) }));
+export function explain(cmd, tool, os = "linux", available = []) {
+  let opts, command, current, words;
   const names = [tool.name, ...(tool.aliases || [])];
   const out = [];
   const toks = tokenise(cmd);
@@ -84,16 +107,23 @@ export function explain(cmd, tool, os = "linux") {
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if (Object.hasOwn(JOINERS, t)) {
-      out.push({ text: t, note: JOINERS[t], kind: "join" });
-      if (["|", "&&", "||", ";", "&"].includes(t)) mode = "start";
+      out.push({ text: t === "\n" ? "↵" : t, note: JOINERS[t], kind: "join" });
+      if (SEPARATORS.includes(t)) mode = "start";
       else if ([">", ">>", "<"].includes(t) && toks[i + 1]) out.push({ text: toks[++i], note: "The file.", kind: "value" });
       continue;
     }
     if (mode === "start") {
-      if (names.includes(t)) {
+      const selected = names.includes(t) ? tool : available.find((entry) => entry.name === t || entry.aliases?.includes(t));
+      if (selected) {
         mode = "tool";
+        command = t;
+        opts = index(selected, os, command);
         args = 0;
-        out.push({ text: t, note: tool.short || `The ${tool.name} command.`, kind: "tool" });
+        words = (selected.words || []).filter((w) => applies(w, os, command)).map((w) => ({
+          ...w, re: new RegExp(`^(?:${w.match})$`, command === "dig" ? "i" : ""),
+        }));
+        current = selected;
+        out.push({ text: t, note: (command === current.name && current.short) || `The ${command} command.`, kind: "tool" });
       } else if (t === "sudo" || t === "time") out.push({ text: t, note: HELPERS[t], kind: "helper" });
       else if (/^[A-Z_]+=/.test(t)) out.push({ text: t, note: "Set an environment variable for this one command.", kind: "helper" });
       else {
@@ -115,22 +145,32 @@ export function explain(cmd, tool, os = "linux") {
       continue;
     }
     // Inside our tool.
+    const next = Object.hasOwn(JOINERS, toks[i + 1]) ? undefined : toks[i + 1];
     const direct = opts.get(t);
     if (direct) {
-      const takes = direct.arg && !direct.optional && toks[i + 1] != null && !Object.hasOwn(JOINERS, toks[i + 1]);
-      out.push({ text: takes ? `${t} ${toks[++i]}` : t, note: meaning(direct, os), kind: "option", id: direct.flag });
+      const requires = direct.arg && !direct.optional;
+      if (requires && (next == null || t.startsWith("+"))) {
+        const syntax = t + (t.startsWith("+") ? "=" : " ") + direct.arg;
+        out.push({ text: t, note: `Expected \`${syntax}\`. ${meaning(direct, os)}`, kind: "unknown" });
+      } else {
+        out.push({ text: requires ? `${t} ${toks[++i]}` : t, note: meaning(direct, os, next), kind: "option", id: direct.flag });
+      }
       continue;
     }
     if (/^[-+]./.test(t)) {
       const eq = t.match(/^(--?[\w-]+|\+\w+)=(.*)$/s);
-      if (eq && (opts.has(eq[1]) || opts.has(`${eq[1]}=`))) {
-        const o = opts.get(eq[1]) || opts.get(`${eq[1]}=`);
-        out.push({ text: t, note: meaning(o, os), kind: "option", id: o.flag });
+      if (eq && opts.get(eq[1])?.arg && (eq[2] || !t.startsWith("+"))) {
+        const o = opts.get(eq[1]);
+        out.push({ text: t, note: meaning(o, os, eq[2]), kind: "option", id: o.flag });
         continue;
       }
-      const glued = cluster(t, opts, toks[i + 1]);
+      const glued = cluster(t, opts, next);
       if (glued) {
-        for (const g of glued.parts) out.push({ text: g.text, note: meaning(g.o, os), kind: "option", id: g.o.flag });
+        for (const g of glued.parts) {
+          const missing = g.o.arg && !g.o.optional && g.text === g.o.flag;
+          const note = missing ? `Expected ${g.o.arg}. ${meaning(g.o, os)}` : meaning(g.o, os, g.value);
+          out.push({ text: g.text, note, kind: missing ? "unknown" : "option", id: g.o.flag });
+        }
         if (glued.next) i++;
         continue;
       }
@@ -141,13 +181,13 @@ export function explain(cmd, tool, os = "linux") {
       out.push({ text: takes ? `${t} ${toks[++i]}` : t, note: meaning(w, os), kind: "word" });
       continue;
     }
-    if (/^-./.test(t)) {
+    if (/^-./.test(t) || (command === "dig" && t.startsWith("+"))) {
       // It may belong to the version on the other system: say so, and what it does there.
       const there = os === "linux" ? "macos" : "linux";
-      const theirs = index(tool, there);
+      const theirs = index(current, there, command);
       const o = theirs.get(t);
       const takes = o?.arg && !o.optional && toks[i + 1] != null && !Object.hasOwn(JOINERS, toks[i + 1]);
-      const found = o ? { parts: [{ text: takes ? `${t} ${toks[i + 1]}` : t, o }], next: takes } : cluster(t, theirs, toks[i + 1]);
+      const found = o ? { parts: [{ text: takes ? `${t} ${toks[i + 1]}` : t, o }], next: takes } : cluster(t, theirs, next);
       if (!found) out.push({ text: t, note: "Not in this reference. Check the manual.", kind: "unknown" });
       else {
         for (const g of found.parts) out.push({ text: g.text, note: `${opts.has(g.o.flag) ? "" : there === "linux" ? "**Linux only.** " : "**macOS and BSD only.** "}${meaning(g.o, there)}`, kind: "unknown" });
@@ -155,7 +195,7 @@ export function explain(cmd, tool, os = "linux") {
       }
       continue;
     }
-    const a = tool.args || [];
+    const a = current.args || [];
     const note = a[Math.min(args, a.length - 1)];
     args++;
     out.push({ text: t, note: note || "An argument.", kind: note ? "arg" : "unknown" });
@@ -170,10 +210,10 @@ function cluster(t, opts, next) {
   for (let k = 1; k < t.length; k++) {
     const o = opts.get(`-${t[k]}`);
     if (!o) return null;
-    if (o.arg && !o.optional) {
+    if (o.arg && (!o.optional || k + 1 < t.length)) {
       const rest = t.slice(k + 1);
-      if (rest) parts.push({ text: `-${t[k]}${rest}`, o });
-      else if (next != null) return parts.push({ text: `-${t[k]} ${next}`, o }), { parts, next: true };
+      if (rest) parts.push({ text: `-${t[k]}${rest}`, o, value: rest });
+      else if (next != null) return parts.push({ text: `-${t[k]} ${next}`, o, value: next }), { parts, next: true };
       else parts.push({ text: `-${t[k]}`, o });
       return { parts, next: false };
     }

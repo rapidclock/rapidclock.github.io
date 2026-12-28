@@ -20,8 +20,8 @@
 <div class="tool-ref tool-all" data-src="{{ '/assets/data/nettools.json' | relative_url }}?v={{ site.time | date: '%s' }}">
 <section class="all-tool explainer" hidden>
 <h2 id="explain-any-command">Explain any command</h2>
-<p>Paste a line from a colleague, a forum or an old script. Every piece is explained, if one of the tools below is in it.</p>
-<input id="explain-input" type="text" value="sudo tcpdump -ni eth0 -c 20 'tcp port 443 and host 192.0.2.80'" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Command to explain" />
+<p>Type a command from any tool below. Replace secrets with placeholders. The explainer reads the line in your browser without executing it.</p>
+<textarea id="explain-input" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Command to explain">sudo tcpdump -ni eth0 -c 20 'tcp port 443 and host 192.0.2.80'</textarea>
 <div id="explain-output" class="explained" aria-live="polite"></div>
 </section>
 {%- for id in ta_order -%}

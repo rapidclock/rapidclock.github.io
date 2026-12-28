@@ -77,6 +77,8 @@ Opening falls between :20 and :30. Writing falls between :47 and :53. The open p
 
 State that timing is *consistent with* the document being involved. Check process ancestry and file identity before claiming cause.
 
+Use the [tcpdump recording exercise](/networking/tools/tcpdump/) to separate a missing packet, a short copy and an overwritten interval before relying on packet evidence.
+
 ## Practise
 
 An analyst opens an export in a spreadsheet and saves it over the working copy. The digest changes. What do you keep and what do you do next?
