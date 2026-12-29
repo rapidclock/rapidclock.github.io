@@ -12,14 +12,17 @@
 #   signed    a name server whose zones are signed, and an office resolver on
 #             files that checks the signatures and filters bad names.
 #             Needs: apt install faketime (for one of its faults)
+#   login     a switch whose sockets stay dead until somebody has logged in,
+#             and the server that decides who may.
+#             Needs: apt install freeradius freeradius-utils wpasupplicant
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed"
+GUARD_EXTRAS="signed login"
 # shellcheck disable=SC2034
-GUARD_SERVICES="resolver"
+GUARD_SERVICES="resolver radius switchd leases staffwifi"
 
 # ---------------------------------------------------------------- programs
 
@@ -232,7 +235,9 @@ extra_signed() {
 # shellcheck disable=SC2034
 FAULTS_signed="expired-signature wrong-ds unsigned-move edited-by-hand resolver-clock filtered-name"
 fault_signed() {
-  : > $G/clock; filter_list      # a fault that was repaired before leaves no traces
+  # Whatever the reader has tried before, a fault begins from the same state.
+  : > $G/clock; filter_list; rm -f $G/*.nta $RUN/named/harbor.zone.{signed,signed.jnl,jbk}
+  sed -i 's/zone "harbor\.example" {.*/zone "harbor.example" { type primary; file "harbor.zone"; allow-transfer { none; }; }; };/' $RUN/named/named.conf
   case $1 in
     expired-signature) signed_all -P -s 20261101000000 -e 20261201000000 ;;
     wrong-ds)          signed_all
@@ -284,6 +289,606 @@ check_signed() {
   works "the inside name files.harbor.internal still works"     gives laptop files.harbor.internal A 192.168.20.5
   works "a bad name is still filtered (badfonts.example)"       refused_name www.badfonts.example
 }
+
+# ------------------------------------------------------------------- login
+
+J=$RUN/login
+
+launch_radius()  { become radius freeradius -f -l stdout -n radius -d "$J/radius"; }
+up_radius()      { [ -n "$(on radius ss -Hlun sport = :1812)" ]; }
+test_radius()    { on radius freeradius -C -n radius -d "$J/radius" > "$J/said" 2>&1 || { grep -i 'error\|failed\|:[0-9]*\]' "$J/said" | head -n 5; return 1; }; }
+launch_switchd() { become access python3 -u "$J/switchd.py" "$J/switch.conf"; }
+up_switchd()     { grep -q ready "$RUN/guard/switchd.log"; }
+test_switchd()   { python3 "$J/switchd.py" "$J/switch.conf" test; }
+launch_leases()  { become core dnsmasq -k -C "$J/leases.conf"; }
+up_leases()      { [ -n "$(on core ss -Hlun sport = :67)" ]; }
+test_leases()    { dnsmasq --test -C "$J/leases.conf" > /dev/null 2>&1; }
+
+launch_staffwifi() { become ap hostapd "$J/ap.conf"; }
+up_staffwifi()   { grep -q AP-ENABLED "$RUN/guard/staffwifi.log"; }
+test_staffwifi() { :; }
+
+login_files() {
+  local who
+  mkdir -p $J/radius $J/certs
+  (cd $J/certs || exit
+   server_certificate +825
+   openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=till" -keyout till.key -out till.csr
+   openssl x509 -req -in till.csr -CA $RUN/tls/ca.crt -CAkey $RUN/tls/ca.key -CAcreateserial -days 365 \
+     -extfile <(echo extendedKeyUsage=clientAuth) -out till.crt) > /dev/null 2>&1
+  cat > $J/radius/radius.conf <<C
+# The login server. On a server of your own this is spread over many files in
+# /etc/freeradius/3.0. Here it stands on one page.
+prefix = /usr
+logdir = $J
+run_dir = $J
+libdir = /usr/lib/freeradius
+pidfile = $J/radius.pid
+log {
+  destination = stdout
+  auth = yes
+}
+security {
+  reject_delay = 1
+  require_message_authenticator = yes
+}
+
+# Who may ask? The switch and the access point, each with a secret of its own.
+client access {
+  ipaddr = 10.1.99.2
+  secret = seven-red-boats
+}
+client ap {
+  ipaddr = 10.1.99.3
+  secret = two-old-anchors
+}
+
+modules {
+  files {
+    filename = $J/radius/people
+  }
+  mschap {
+  }
+  eap {
+    default_eap_type = peap
+    tls-config common {
+      certificate_file = $J/certs/server.crt
+      private_key_file = $J/certs/server.key
+      ca_file = $RUN/tls/ca.crt
+      tls_min_version = "1.2"
+      tls_max_version = "1.2"
+      ecdh_curve = ""
+    }
+    tls {
+      tls = common
+    }
+    # A tunnel first, and the password inside it.
+    peap {
+      tls = common
+      default_eap_type = mschapv2
+      virtual_server = inner
+      copy_request_to_tunnel = yes
+      use_tunneled_reply = yes
+    }
+    mschapv2 {
+    }
+  }
+}
+server outer {
+  listen {
+    type = auth
+    ipaddr = 10.1.99.5
+    port = 1812
+  }
+  authorize {
+    files
+    eap
+  }
+  authenticate {
+    eap
+  }
+}
+server inner {
+  authorize {
+    files
+    mschap
+    eap
+  }
+  authenticate {
+    eap
+    mschap
+  }
+}
+C
+  cp /etc/freeradius/3.0/dictionary $J/radius/dictionary 2> /dev/null || printf '$INCLUDE /usr/share/freeradius/dictionary\n' > $J/radius/dictionary
+  people_file
+  cat > $J/switch.conf <<C
+# The settings of the access switch, as far as they are about the login.
+server      = 10.1.99.5
+secret      = seven-red-boats
+# Which network gets somebody who can't log in, or whom the server refuses?
+guest-vlan  = 20
+# And if the server does not answer? A number: this network. none: no network.
+server-dead = none
+# How long does a silent device have until its hardware address is asked for?
+wait        = 6
+C
+  cat > $J/leases.conf <<C
+port=0
+no-resolv
+bind-interfaces
+interface=eth0.10,eth0.20,eth0.30
+dhcp-range=set:staff,10.1.10.100,10.1.10.150,1h
+dhcp-range=set:guests,10.1.20.100,10.1.20.150,1h
+dhcp-range=set:printers,10.1.30.100,10.1.30.150,1h
+dhcp-leasefile=$J/leases
+log-facility=-
+C
+  for who in ann bert; do
+    cat > $J/$who.conf <<C
+# On a laptop of your own, the network settings write this file.
+ctrl_interface=$J/ctrl-$who
+ap_scan=0
+network={
+  key_mgmt=IEEE8021X
+  eapol_flags=0
+  eap=PEAP
+  phase2="auth=MSCHAPV2"
+  identity="$who"
+  password="$(awk -v w="$who" '$1 == w { gsub(/"/, ""); print $4 }' $J/radius/people)"
+  # Who must be at the other end? Without these two lines: anybody.
+  ca_cert="$RUN/tls/ca.crt"
+  domain_match="radius.harbor.internal"
+}
+C
+  done
+  cat > $J/till.conf <<C
+ctrl_interface=$J/ctrl-till
+ap_scan=0
+network={
+  key_mgmt=IEEE8021X
+  eapol_flags=0
+  eap=TLS
+  identity="till"
+  client_cert="$J/certs/till.crt"
+  private_key="$J/certs/till.key"
+  ca_cert="$RUN/tls/ca.crt"
+  domain_match="radius.harbor.internal"
+}
+C
+  cat > $J/ap.conf <<C
+# The access point. It has no list of passwords: it asks the same server.
+interface=wlan0
+driver=nl80211
+ssid=Harbor-Staff
+hw_mode=g
+channel=6
+wpa=2
+wpa_key_mgmt=WPA-EAP
+rsn_pairwise=CCMP
+ieee80211w=1
+ieee8021x=1
+own_ip_addr=10.1.99.3
+nas_identifier=ap
+auth_server_addr=10.1.99.5
+auth_server_port=1812
+auth_server_shared_secret=two-old-anchors
+# The server names the network, as it does for the switch.
+dynamic_vlan=2
+vlan_tagged_interface=eth0
+vlan_file=$J/ap.vlans
+C
+  echo '* wlan0.#' > $J/ap.vlans
+  sed -e 's/key_mgmt=IEEE8021X/ssid="Harbor-Staff"\n  scan_ssid=1\n  key_mgmt=WPA-EAP\n  ieee80211w=1/' -e '/eapol_flags\|ap_scan/d' \
+    -e "s/ctrl-bert/ctrl-tablet/" $J/bert.conf > $J/tablet.conf
+  switchd_file
+  sed "s|@J@|$J|g" > $RUN/bin/plug-in <<'S'
+#!/bin/bash
+# plug-in: what a computer does when its cable goes in. It logs in, if there
+# is a file with its settings, and then it asks for an address.
+me=$(ip netns identify $$); card=eth0; driver=wired
+[ ! -e /sys/class/net/wlan0 ] || { card=wlan0; driver=nl80211; }
+pkill -F @J@/$me.pid 2> /dev/null; pkill -F @J@/$me-dhcp.pid 2> /dev/null; sleep 0.3
+ip address flush dev $card; ip link set $card down; ip link set $card up
+: > @J@/$me.log
+if [ -e @J@/$me.conf ] && [ "$1" != silent ]; then
+  wpa_supplicant -B -D $driver -i $card -c @J@/$me.conf -f @J@/$me.log -P @J@/$me.pid > /dev/null
+  tries=2
+  for i in $(seq 60); do grep -q 'EAP-SUCCESS\|EAP-FAILURE' @J@/$me.log && tries=9 && break; sleep 0.25; done
+fi
+for i in $(seq ${tries:-9}); do
+  timeout 3 dhclient -1 -pf @J@/$me-dhcp.pid -lf @J@/$me.leases $card > /dev/null 2>&1
+  ip -4 -br address show dev $card | grep -q / && break
+done
+address=$(ip -4 -br address show dev $card | awk '{ print $3 }')
+[ -n "$address" ] && echo "I have the address $address" || echo "I have no address."
+S
+  chmod +x $RUN/bin/plug-in
+}
+
+server_certificate() { # DAYS, may be negative
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=radius.harbor.internal" \
+    -keyout server.key -out server.csr
+  if [ "$1" = -1 ]; then
+    [ -f $RUN/tls/ca.cnf ] || old_certificate
+    printf 'subjectAltName=DNS:radius.harbor.internal\nextendedKeyUsage=serverAuth\n' > server.ext
+    (cd $RUN/tls && openssl ca -batch -config ca.cnf -cert ca.crt -keyfile ca.key -in $J/certs/server.csr -extfile $J/certs/server.ext \
+      -startdate 20250601000000Z -enddate 20261201000000Z -notext -out $J/certs/server.crt)
+  else
+    openssl x509 -req -in server.csr -CA $RUN/tls/ca.crt -CAkey $RUN/tls/ca.key -CAcreateserial -days "${1#+}" \
+      -extfile <(printf 'subjectAltName=DNS:radius.harbor.internal\nextendedKeyUsage=serverAuth\n') -out server.crt
+  fi
+}
+
+people_file() {
+  cat > $J/radius/people <<'C'
+# Who may come in, and into which network? The three lines below a name are
+# sent to the switch: "a VLAN, on Ethernet, with this number".
+ann   Cleartext-Password := "green-harbour-lamp"
+      Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "10"
+bert  Cleartext-Password := "slow-morning-ferry"
+      Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "10"
+# A machine with a certificate. It has no password.
+till  Auth-Type := EAP
+      Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "10"
+# A printer can't log in. Its hardware address has to do.
+02000000a104  Auth-Type := Accept
+      Tunnel-Type = VLAN, Tunnel-Medium-Type = IEEE-802, Tunnel-Private-Group-Id = "30"
+C
+}
+
+switchd_file() {
+  cat > $J/switchd.py <<'PY'
+"""switchd: the part of a switch that guards its sockets (IEEE 802.1X).
+
+It understands nothing of the login itself. It takes what the computer says
+out of an Ethernet frame, puts it into a question to the login server, and
+carries the answer back. At the end the server says yes or no, and names a
+network. Then the switch opens the socket into this network.
+"""
+import hashlib
+import hmac
+import os
+import select
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+NEAREST_BRIDGE = bytes.fromhex("0180c2000003")   # "to whatever is at the end of this cable"
+EAPOL = 0x888E
+SAYS = {1: "ask", 2: "accept", 3: "reject", 11: "challenge"}
+
+
+def settings(path):
+    found = {}
+    for number, line in enumerate(open(path), 1):
+        line = line.split("#")[0].strip()
+        if line:
+            name, equals, value = line.partition("=")
+            if not equals or name.strip() not in ("server", "secret", "guest-vlan", "server-dead", "wait"):
+                sys.exit(f"{path}, line {number}: I don't understand '{line}'")
+            found[name.strip()] = value.strip()
+    return found
+
+
+def log(text):
+    print(time.strftime("%H:%M:%S"), text, flush=True)
+
+
+def bridge(*words):
+    subprocess.run(["bridge", *words], capture_output=True)
+
+
+class Socket:
+    def __init__(self, name):
+        self.name, self.mac, self.vlan = name, None, None
+        self.wire = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(EAPOL))
+        self.wire.bind((name, EAPOL))
+        self.own = self.wire.getsockname()[4]
+        self.close("nobody has logged in")
+
+    def close(self, why):
+        bridge("link", "set", "dev", self.name, "locked", "on", "learning", "off")
+        if self.vlan:
+            bridge("vlan", "del", "dev", self.name, "vid", self.vlan)
+            bridge("fdb", "del", self.mac, "dev", self.name, "master", "vlan", self.vlan)
+            log(f"{self.name}: closed ({why})")
+        self.vlan, self.user, self.state, self.asked = None, None, b"", 0
+        self.question = self.answer_to = None
+        self.since, self.number = time.time(), 0
+
+    def open(self, vlan, why):
+        self.vlan, self.question = vlan, None
+        bridge("vlan", "add", "dev", self.name, "vid", vlan, "pvid", "untagged")
+        bridge("fdb", "replace", self.mac, "dev", self.name, "master", "static", "vlan", vlan)
+        log(f"{self.name}: open for {self.mac} in VLAN {vlan} ({why})")
+
+    def send(self, kind, body=b""):
+        self.wire.send(NEAREST_BRIDGE + self.own + struct.pack("!HBBH", EAPOL, 2, kind, len(body)) + body)
+
+    def who_are_you(self):
+        self.number = (self.number + 1) % 256
+        self.send(0, struct.pack("!BBHB", 1, self.number, 5, 1))
+
+
+class Switch:
+    def __init__(self, conf, names):
+        self.conf = conf
+        self.sockets = {name: Socket(name) for name in names}
+        self.server = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.server.connect((conf["server"], 1812))
+        self.waiting, self.count = {}, 0
+
+    def ask(self, port, user, eap=None):
+        """One question to the login server, in the form that RADIUS wants."""
+        self.count = (self.count + 1) % 256
+        secret, nonce = self.conf["secret"].encode(), os.urandom(16)
+        put = lambda kind, value: bytes([kind, len(value) + 2]) + value
+        body = put(1, user.encode()) + put(5, struct.pack("!I", int(port.name[-1]))) + put(61, struct.pack("!I", 15))
+        body += put(4, socket.inet_aton(self.server.getsockname()[0])) + put(31, port.mac.replace(":", "-").upper().encode())
+        if eap is None:                               # a device that can't log in: only its address
+            body += put(6, struct.pack("!I", 10))
+        else:
+            for i in range(0, len(eap), 253):
+                body += put(79, eap[i:i + 253])
+            if port.state:
+                body += put(24, port.state)
+        head = struct.pack("!BBH16s", 1, self.count, 20 + len(body) + 18, nonce)
+        proof = hmac.new(secret, head + body + put(80, bytes(16)), hashlib.md5).digest()
+        port.question = head + body + put(80, proof)
+        self.waiting[self.count] = (port, nonce)
+        port.asked, port.tries = time.time(), 1
+        self.knock(port)
+
+    def knock(self, port):
+        try:
+            self.server.send(port.question)
+        except OSError:
+            pass                                      # "nobody listens at this port": the same as silence
+
+    def answer(self, data):
+        kind, number, length, proof = struct.unpack("!BBH16s", data[:20])
+        port, nonce = self.waiting.pop(number, (None, None))
+        if port is None or port.question is None:
+            return
+        body = data[20:length]
+        if hashlib.md5(data[:4] + nonce + body + self.conf["secret"].encode()).digest() != proof:
+            log(f"{port.name}: an answer from {self.conf['server']} that is not signed with our secret. Ignored")
+            self.waiting[number] = (port, nonce)
+            return
+        eap, vlan, port.state, i = b"", None, b"", 0
+        while i < len(body):
+            t, size = body[i], body[i + 1]
+            value = body[i + 2:i + size]
+            i += size
+            if t == 79:
+                eap += value
+            elif t == 24:
+                port.state = value
+            elif t == 81:
+                vlan = value.lstrip(b"\x00").decode()
+        port.question = None
+        if eap:
+            port.send(0, eap)
+        if SAYS.get(kind) == "accept":
+            port.open(vlan or self.conf["guest-vlan"], f"the server accepts '{port.user}'")
+        elif SAYS.get(kind) == "reject":
+            log(f"{port.name}: the server refuses '{port.user}' ({port.mac})")
+            self.other_way(port)
+
+    def other_way(self, port):
+        if self.conf["guest-vlan"] != "none":
+            port.open(self.conf["guest-vlan"], "the network for strangers")
+
+    def heard(self, port, frame):
+        port.mac = frame[6:12].hex(":")
+        kind, length = frame[15], struct.unpack("!H", frame[16:18])[0]
+        eap = frame[18:18 + length]
+        if kind == 1:                                 # "hello, I would like to log in"
+            if port.vlan:
+                port.close("a new login begins")
+            port.state = b""
+            port.who_are_you()
+        elif kind == 2:
+            port.close("it has logged out")
+        elif kind == 0 and len(eap) >= 5 and eap[0] == 2:
+            if eap[4] == 1:                           # its name
+                port.user = eap[5:].decode(errors="replace")
+                port.state = b""
+                log(f"{port.name}: {port.mac} says it is '{port.user}'. I ask {self.conf['server']}")
+            self.ask(port, port.user or "", eap)
+
+    def silent(self, port, frame):
+        """A frame of a device that has not logged in. We only look at who it is."""
+        port.mac = frame[6:12].hex(":")
+
+    def tick(self):
+        for port in self.sockets.values():
+            up = open(f"/sys/class/net/{port.name}/carrier").read().strip() == "1" if self.is_up(port) else False
+            if not up:
+                if port.vlan:
+                    port.close("the cable is out")
+                port.mac, port.since = None, time.time()
+                continue
+            if port.question and time.time() - port.asked > 3 * port.tries:
+                port.tries += 1
+                if port.tries <= 3:
+                    self.knock(port)
+                else:
+                    port.question = None
+                    dead = self.conf["server-dead"]
+                    log(f"{port.name}: no answer from {self.conf['server']} to three questions. server-dead = {dead}")
+                    if dead != "none":
+                        port.open(dead, "the login server is dead")
+                    port.since = time.time()
+            elif not port.vlan and not port.question and not port.user and port.mac:
+                if time.time() - port.since > float(self.conf["wait"]):
+                    port.user = port.mac.replace(":", "")
+                    log(f"{port.name}: {port.mac} does not log in. I ask for its hardware address")
+                    self.ask(port, port.user)
+
+    @staticmethod
+    def is_up(port):
+        try:
+            open(f"/sys/class/net/{port.name}/carrier").read()
+            return True
+        except OSError:
+            return False
+
+
+conf = settings(sys.argv[1])
+if len(sys.argv) > 2:
+    sys.exit()
+ports = sorted(n for n in os.listdir("/sys/class/net") if n.startswith("port"))
+switch = Switch(conf, ports)
+# Every frame, to learn the address of a device that says nothing about a login.
+ears = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(3))
+log(f"ready: {', '.join(ports)}, login server {conf['server']}")
+last = 0
+while True:
+    ready, _, _ = select.select([switch.server, ears] + [p.wire for p in switch.sockets.values()], [], [], 0.5)
+    for s in ready:
+        if s is switch.server:
+            try:
+                switch.answer(s.recv(4096))
+            except OSError:
+                pass
+        elif s is ears:
+            frame, where = s.recvfrom(200)
+            port = switch.sockets.get(where[0])
+            if port and where[2] != socket.PACKET_OUTGOING and frame[12:14] != b"\x88\x8e" and not port.vlan:
+                switch.silent(port, frame)
+        else:
+            frame, where = s.recvfrom(4096)
+            if where[2] != socket.PACKET_OUTGOING:
+                switch.heard(next(p for p in switch.sockets.values() if p.wire is s), frame)
+    if time.time() - last > 0.5:
+        switch.tick()
+        last = time.time()
+PY
+}
+
+extra_login() {
+  local n=0 h v
+  for h in freeradius wpa_supplicant dhclient; do command -v $h > /dev/null || die "the extra 'login' needs: apt install freeradius freeradius-utils wpasupplicant isc-dhcp-client"; done
+  has radius switchd leases
+  machine access core radius ann bert till printer visitor intranet
+  login_files
+  ip -n access link add br0 type bridge vlan_filtering 1 stp_state 0 mcast_snooping 0 vlan_default_pvid 0
+  ip -n access link set br0 up
+  # Five sockets in the rooms, all of them dead.
+  for h in ann bert till printer visitor; do
+    n=$((n + 1))
+    cable $h eth0 02:00:00:00:a1:0$n access port$n -
+    ip -n access link set port$n master br0 up
+    : > /etc/netns/$h/resolv.conf
+  done
+  # Behind the switch: the router, the login server and a page for the staff.
+  cable core eth0 02:00:00:00:a0:01 access trunk -
+  cable radius eth0 02:00:00:00:a0:05 access server -
+  cable intranet eth0 02:00:00:00:a0:80 access inside -
+  for h in trunk server inside; do ip -n access link set $h master br0 up; done
+  ip -n core link set eth0 up
+  for v in 10 20 30 99; do
+    on access bridge vlan add dev trunk vid $v
+    ip -n core link add link eth0 name eth0.$v type vlan id $v
+    ip -n core address add 10.1.$v.1/24 dev eth0.$v
+    ip -n core link set eth0.$v up
+  done
+  on access bridge vlan add dev server vid 99 pvid untagged
+  on access bridge vlan add dev inside vid 10 pvid untagged
+  on access bridge vlan add dev br0 vid 99 self
+  ip -n access link add link br0 name manage type vlan id 99
+  ip -n access link set manage up
+  ip -n access address add 10.1.99.2/24 dev manage
+  ip -n radius link set eth0 up; ip -n radius address add 10.1.99.5/24 dev eth0; ip -n radius route add default via 10.1.99.1
+  ip -n intranet link set eth0 up; ip -n intranet address add 10.1.10.80/24 dev eth0; ip -n intranet route add default via 10.1.10.1
+  on core sysctl -qw net.ipv4.ip_forward=1
+  # Staff may go everywhere, guests and printers nowhere inside.
+  on core nft -f - <<'NFT'
+table inet filter {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    iifname "eth0.10" accept
+  }
+}
+NFT
+  mkdir -p $J/www; echo '<h1>For staff only</h1>' > $J/www/index.html
+  on intranet setsid python3 -m http.server 80 -d $J/www < /dev/null > /dev/null 2>&1 &
+  for h in radius leases switchd; do guard_service start $h; done
+  # An access point with a tablet, where the kernel can simulate radios.
+  if command -v hostapd > /dev/null && command -v iw > /dev/null && [ ! -d /sys/module/mac80211_hwsim ] && modprobe -n mac80211_hwsim 2> /dev/null; then
+    machine ap tablet
+    cable ap eth0 02:00:00:00:a0:03 access wifi -
+    ip -n access link set wifi master br0 up
+    on access bridge vlan add dev wifi vid 99 pvid untagged
+    for v in 10 20; do on access bridge vlan add dev wifi vid $v; done
+    ip -n ap link set eth0 up; ip -n ap address add 10.1.99.3/24 dev eth0
+    radios ap tablet
+    : > /etc/netns/tablet/resolv.conf
+    has staffwifi; guard_service start staffwifi
+  else say "(Without the access point. It needs: apt install hostapd iw linux-modules-extra-$(uname -r), and no other radios in use)"; fi
+  say "A switch 'access' with five sockets: ann, bert, till, printer and visitor hang on it, and"
+  say "every socket is dead until somebody has logged in. radius (10.1.99.5) decides who may, core is"
+  say "the router, and intranet (10.1.10.80) has a page for the staff. ap is an access point, and"
+  say "tablet a tablet with Bert's name. All files are in $J"
+  say "Try: run visitor plug-in, then: run ann plug-in"
+}
+
+# shellcheck disable=SC2034
+FAULTS_login="expired-certificate wrong-secret wrong-vlan server-gone new-printer till-certificate"
+fault_login() {
+  ip -n printer link set eth0 down; ip -n printer link set eth0 address 02:00:00:00:a1:04
+  people_file
+  sed -i 's/^secret .*/secret      = seven-red-boats/' $J/switch.conf
+  (cd $J/certs && server_certificate +825
+   openssl x509 -req -in till.csr -CA $RUN/tls/ca.crt -CAkey $RUN/tls/ca.key -CAcreateserial -days 365 \
+     -extfile <(echo extendedKeyUsage=clientAuth) -out till.crt) > /dev/null 2>&1
+  case $1 in
+    expired-certificate) (cd $J/certs && server_certificate -1) > /dev/null 2>&1 ;;
+    wrong-secret)        sed -i 's/^secret .*/secret      = seven-red-boat/' $J/switch.conf ;;
+    wrong-vlan)          sed -i '/^ann /,/^bert /s/"10"/"20"/' $J/radius/people ;;
+    server-gone)         ;;
+    new-printer)         ip -n printer link set eth0 address 02:00:00:00:a1:44 ;;
+    till-certificate)    (cd $RUN/tls && { [ -f ca.cnf ] || old_certificate; } &&
+                          openssl ca -batch -config ca.cnf -cert ca.crt -keyfile ca.key -in $J/certs/till.csr -extfile <(echo extendedKeyUsage=clientAuth) \
+                            -startdate 20251201000000Z -enddate 20261201000000Z -notext -out $J/certs/till.crt) > /dev/null 2>&1 ;;
+    *)                   return 1 ;;
+  esac
+  guard_service restart radius; guard_service restart switchd
+  [ "$1" != server-gone ] || guard_service stop radius
+}
+explain_login() {
+  case $1 in
+    expired-certificate) say "The login server's certificate ended on 1 December. The laptops refuse to give their password to it." ;;
+    wrong-secret)        say "The switch and the login server do not have the same shared secret." ;;
+    wrong-vlan)          say "The login server sends Ann into VLAN 20, the network of the guests." ;;
+    server-gone)         say "The program on the login server is not running." ;;
+    new-printer)         say "The printer has a new network card, and nobody has told the login server its hardware address." ;;
+    till-certificate)    say "The till's own certificate ended on 1 December, so the login server refuses it." ;;
+  esac
+}
+in_net()   { grep -q " 10\.1\.$2\." "$J/$1.said"; }
+sees()     { on "$1" curl -s -m 3 http://10.1.10.80/ | grep -q staff; }
+check_login() {
+  local h
+  say "Everybody pulls the cable out and plugs it in again. This takes half a minute."
+  for h in ann bert till printer visitor $([ ! -e /run/netns/tablet ] || echo tablet); do on $h $RUN/bin/plug-in > $J/$h.said 2>&1 & done
+  wait
+  works "Ann gets an address of the staff (10.1.10.x)"           in_net ann 10
+  works "Bert, too"                                             in_net bert 10
+  works "the till, too"                                         in_net till 10
+  works "Ann sees the page for the staff"                       sees ann
+  works "the till sees it"                                      sees till
+  works "the printer gets an address of the printers (10.1.30.x)" in_net printer 30
+  works "the visitor gets one of the guests (10.1.20.x)"         in_net visitor 20
+  works "and does not see the page for the staff"               refused_page
+  [ ! -e /run/netns/tablet ] || works "the tablet gets an address of the staff over Wi-Fi"  in_net tablet 10
+}
+refused_page() { ! sees visitor; }
 
 # ---------------------------------------------------------------- the doors
 # What netlab.sh calls.

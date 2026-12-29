@@ -1821,12 +1821,32 @@ PY
   chmod +x $RUN/bin/h3get
 }
 
+# radios MACHINE...: give each of them a simulated radio, called wlan0.
+radios() {
+  local n v s old=
+  [ ! -d /sys/module/mac80211_hwsim ] || die "this machine uses simulated radios already"
+  for n in /sys/class/ieee80211/*; do old="$old ${n##*/}"; done
+  modprobe mac80211_hwsim radios=$# 2>/dev/null ||
+    die "this kernel has no simulated radios. On Ubuntu: apt install linux-modules-extra-$(uname -r)"
+  touch $RUN/radios
+  udevadm settle 2>/dev/null || true
+  for n in /sys/class/ieee80211/*; do
+    n=${n##*/}
+    case "$old " in *" $n "*) continue ;; esac      # a real radio of this machine
+    s=$1; shift
+    iw phy "$n" set netns name "$s" 2>/dev/null ||
+      die "the simulated radio $n does not let itself be moved into '$s'. 'fix' removes what is left"
+    v=$(on "$s" iw dev | awk '$1 == "Interface" { print $2; exit }')
+    [ "$v" = wlan0 ] || ip -n "$s" link set "$v" name wlan0
+  done
+}
+
 extra() {
-  local name=$1 s n v old
+  local name=$1 s n v
   grep -qsx "$name" $RUN/extras && die "the extra network '$name' is there already"
   if one_of "$name" "$GUARD_EXTRAS"; then guard_extra "$name"; printf '%s\n' "$name" >> $RUN/extras; return; fi
   case $name in
-    signed)
+    signed|login)
       die "'$name' is in a second file. Put it beside this one: curl -O https://rapidclock.github.io/assets/labs/netguard.sh" ;;
     loop)
       # Two switches with two cables between them, and spanning tree on.
@@ -1940,24 +1960,8 @@ extra() {
       for s in iw hostapd wpa_supplicant; do
         command -v $s > /dev/null || die "the extra network 'wifi' needs: apt install iw hostapd wpasupplicant"
       done
-      [ ! -d /sys/module/mac80211_hwsim ] || die "this machine uses simulated radios already"
-      old=
-      for n in /sys/class/ieee80211/*; do old="$old ${n##*/}"; done
-      modprobe mac80211_hwsim radios=2 2>/dev/null ||
-        die "this kernel has no simulated radios. On Ubuntu: apt install linux-modules-extra-$(uname -r)"
-      touch $RUN/radios
-      udevadm settle 2>/dev/null || true
       machine ap sta
-      s=ap
-      for n in /sys/class/ieee80211/*; do
-        n=${n##*/}
-        case "$old " in *" $n "*) continue ;; esac      # a real radio of this machine
-        iw phy "$n" set netns name $s 2>/dev/null ||
-          die "the simulated radio $n does not let itself be moved into '$s'. 'fix' removes what is left"
-        v=$(on $s iw dev | awk '$1 == "Interface" { print $2; exit }')
-        [ "$v" = wlan0 ] || ip -n $s link set "$v" name wlan0
-        s=sta
-      done
+      radios ap sta
       mkdir -p $RUN/wifi
       cat > $RUN/wifi/hostapd.conf <<'C'
 interface=wlan0
