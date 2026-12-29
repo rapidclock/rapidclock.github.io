@@ -6,11 +6,11 @@
 import { visited } from "./track.js";
 import { zoomHtml } from "./zoom.js";
 
-const CARD_W = 168;
-const CARD_H = 52;
+// The cards sit on a CSS grid. A row is as tall as its longest title needs, and
+// every card fills its row, so rows line up across the columns. Row sizes are in
+// site.css; the lines are drawn from wherever the browser put the cards.
+const CARD_W = 200;
 const GAP_X = 46;
-const GAP_Y = 14;
-const HEAD_H = 46;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function h(tag, attrs = {}, text) {
@@ -30,12 +30,9 @@ function build(root) {
   const nodes = data.nodes.filter((n) => colIndex.has(n.column));
   const byUrl = new Map(nodes.map((n) => [n.url, n]));
   nodes.forEach((n) => {
-    n.x = colIndex.get(n.column) * (CARD_W + GAP_X);
-    n.y = HEAD_H + n.row * (CARD_H + GAP_Y);
     n.prereqs = n.prereqs.filter((u) => byUrl.has(u));
   });
   const width = data.columns.length * (CARD_W + GAP_X) - GAP_X;
-  const height = HEAD_H + Math.max(...nodes.map((n) => n.row + 1)) * (CARD_H + GAP_Y);
   const seen = visited();
   const ready = (n) => !seen.has(n.url) && n.prereqs.every((u) => seen.has(u));
 
@@ -55,18 +52,16 @@ function build(root) {
   const scroller = h("div", { class: "learning-map-scroll" });
   const canvas = h("div", { class: "learning-map-canvas" });
   canvas.style.width = `${width}px`;
-  canvas.style.height = `${height}px`;
+  canvas.style.gridTemplateColumns = `repeat(${data.columns.length}, ${CARD_W}px)`;
+  canvas.style.columnGap = `${GAP_X}px`;
   const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("width", width);
-  svg.setAttribute("height", height);
   svg.setAttribute("aria-hidden", "true");
   svg.classList.add("learning-map-edges");
   canvas.append(svg);
 
   data.columns.forEach((c, i) => {
     const head = h("p", { class: "learning-map-col" }, c.title);
-    head.style.left = `${i * (CARD_W + GAP_X)}px`;
-    head.style.width = `${CARD_W}px`;
+    head.style.gridArea = `1 / ${i + 1}`;
     canvas.append(head);
   });
 
@@ -75,21 +70,6 @@ function build(root) {
     for (const u of n.prereqs) {
       const p = byUrl.get(u);
       const path = document.createElementNS(SVG_NS, "path");
-      let d;
-      if (p.column === n.column) {
-        const x = n.x;
-        const y1 = p.y + CARD_H / 2;
-        const y2 = n.y + CARD_H / 2;
-        d = `M${x},${y1} C${x - 22},${y1} ${x - 22},${y2} ${x},${y2}`;
-      } else {
-        const x1 = p.x + CARD_W;
-        const y1 = p.y + CARD_H / 2;
-        const x2 = n.x;
-        const y2 = n.y + CARD_H / 2;
-        const mid = Math.max(24, (x2 - x1) / 2);
-        d = x2 > x1 ? `M${x1},${y1} C${x1 + mid},${y1} ${x2 - mid},${y2} ${x2},${y2}` : `M${p.x},${y1} C${p.x - 30},${y1} ${x2 + CARD_W + 30},${y2} ${x2 + CARD_W},${y2}`;
-      }
-      path.setAttribute("d", d);
       svg.append(path);
       edges.push({ from: p, to: n, path });
     }
@@ -104,10 +84,7 @@ function build(root) {
   sorted.forEach((n) => {
     const state = seen.has(n.url) ? "visited" : ready(n) ? "ready" : "";
     const a = h("a", { class: `lm-node${state ? ` is-${state}` : ""}`, href: n.url });
-    a.style.left = `${n.x}px`;
-    a.style.top = `${n.y}px`;
-    a.style.width = `${CARD_W}px`;
-    a.style.height = `${CARD_H}px`;
+    a.style.gridArea = `${n.row + 2} / ${colIndex.get(n.column) + 1}`;
     a.append(h("span", { class: "lm-node-title" }, n.short || n.title));
     a.append(h("span", { class: "lm-node-meta" }, [n.time, state === "visited" ? "read" : state === "ready" ? "ready" : ""].filter(Boolean).join(" · ")));
     n.badge = h("span", { class: "lm-node-step", "aria-hidden": "true" });
@@ -117,6 +94,34 @@ function build(root) {
     n.el = a;
     canvas.append(a);
   });
+
+  // Lines, from the measured place of each card (x and mid are its left edge
+  // and its middle, in canvas pixels, whatever the zoom).
+  const drawEdges = () => {
+    nodes.forEach((n) => {
+      n.x = n.el.offsetLeft;
+      n.mid = n.el.offsetTop + n.el.offsetHeight / 2;
+    });
+    edges.forEach(({ from: p, to: n, path }) => {
+      const y1 = p.mid;
+      const y2 = n.mid;
+      let d;
+      if (p.column === n.column) {
+        d = `M${n.x},${y1} C${n.x - 22},${y1} ${n.x - 22},${y2} ${n.x},${y2}`;
+      } else {
+        const x1 = p.x + CARD_W;
+        const x2 = n.x;
+        const bend = Math.max(24, (x2 - x1) / 2);
+        d = x2 > x1 ? `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}` : `M${p.x},${y1} C${p.x - 30},${y1} ${x2 + CARD_W + 30},${y2} ${x2 + CARD_W},${y2}`;
+      }
+      path.setAttribute("d", d);
+    });
+  };
+  const drawTrail = () => {
+    const r = routes.find((x) => x.id === select.value);
+    const pts = r ? r.pages.map((u) => byUrl.get(u)).filter(Boolean) : [];
+    trail.setAttribute("d", pts.length ? `M${pts.map((n) => `${n.x + CARD_W / 2},${n.mid}`).join(" L")}` : "");
+  };
 
   const ancestors = (n, acc = new Set()) => {
     for (const u of n.prereqs) {
@@ -163,21 +168,28 @@ function build(root) {
       n.badge.textContent = step >= 0 ? String(step + 1) : needed.has(n.url) ? "read first" : "";
       n.sr.textContent = step >= 0 ? ` (route step ${step + 1} of ${r.pages.length})` : needed.has(n.url) ? " (not on this route, but a later step builds on it)" : "";
     });
-    const pts = r ? r.pages.map((u) => byUrl.get(u)).filter(Boolean) : [];
-    trail.setAttribute("d", pts.length ? `M${pts.map((n) => `${n.x + CARD_W / 2},${n.y + CARD_H / 2}`).join(" L")}` : "");
+    drawTrail();
   };
   select.value = routes.some((r) => r.id === localStorage.getItem(key)) ? localStorage.getItem(key) : "";
   select.addEventListener("change", applyRoute);
-  applyRoute();
 
   scroller.append(canvas);
   root.querySelector(".learning-map-fallback").hidden = true;
   const toolbar = h("div", { class: "learning-map-toolbar" });
   toolbar.append(legend);
   root.append(controls, toolbar, scroller);
+  drawEdges();
+  applyRoute();
   // Zoom, pan and expand (see zoom.js). The zoom level is remembered per track.
-  zoomHtml({ box: root, scroller, canvas, width, height, toolbarHost: toolbar, storageKey: `cs_map_zoom_${data.id}` });
+  const zoom = zoomHtml({ box: root, scroller, canvas, width, height: canvas.offsetHeight, toolbarHost: toolbar, storageKey: `cs_map_zoom_${data.id}` });
   root.classList.add("is-ready");
+  // Titles can rewrap after this, most often when the web font arrives.
+  const observer = new ResizeObserver(() => {
+    drawEdges();
+    drawTrail();
+    zoom.resize(width, canvas.offsetHeight);
+  });
+  nodes.forEach((n) => observer.observe(n.el));
 }
 
 document.querySelectorAll(".learning-map").forEach((root) => {

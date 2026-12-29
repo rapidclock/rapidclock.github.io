@@ -24,6 +24,10 @@ defaults:
     values:
       layout: default
 permalink: pretty
+# Tracks that stay in the repository but are not shown or built (see
+# _plugins/hidden_tracks.rb). Remove a name to bring its track back.
+hidden_tracks:
+  - cybersecurity
 plugins:
   - jekyll-seo-tag
   - jekyll-sitemap

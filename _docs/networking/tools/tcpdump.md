@@ -328,7 +328,7 @@ tcpdump -nnr session.pcap 'src host 192.168.10.20 and dst port 53 and not dst ho
 
 Seven packets match the expected path and zero match the exception. This covers the recorded interval, this IPv4 source and visible port 53 traffic. Cached answers, encrypted DNS over HTTPS and lookups inside a VPN can leave no such packet.
 
-For an exception record time and endpoints. Check the approved VPN resolver list, address configuration and application settings before calling it malicious. If a policy really drifted, restore the intended resolver, repeat the comparison and confirm a new lab lookup still succeeds. Keep the minimum evidence required by the [incident procedure](/cybersecurity/response/evidence/). A ticket rarely needs the full recording.
+For an exception record time and endpoints. Check the approved VPN resolver list, address configuration and application settings before calling it malicious. If a policy really drifted, restore the intended resolver, repeat the comparison and confirm a new lab lookup still succeeds. Keep the minimum evidence required by your incident procedure. A ticket rarely needs the full recording.
 
 </details>
 

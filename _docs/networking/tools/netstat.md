@@ -224,8 +224,8 @@ Compare TCP retransmissions before and after a slow download. A change could bel
 Suppose a release moves a local dashboard from `127.0.0.1:8765` to `0.0.0.0:8765`. The process name is unchanged. Work through this as a paper exercise. Leave the practice server on loopback.
 
 1. **Establish the baseline.** Record the time, host or container, transport, family, bind address, port and expected service owner. Inspect IPv6 separately. A wildcard `[::]` can also accept IPv4 on some configurations.
-2. **Confirm the change.** Compare the running process with its [parent and service definition](/cybersecurity/endpoints/processes/). Check the startup arguments, release settings and approved change record. Process IDs can be reused.
-3. **Bound the exposure.** The wildcard widens the set of local addresses. Review host filtering, container port publication, proxies and [network boundaries](/cybersecurity/networks/segmentation/). A loopback-only service can still be published through a proxy. A wildcard alone cannot prove external access.
+2. **Confirm the change.** Compare the running process with its [service definition](/networking/services/changing-a-service/). Check the startup arguments, release settings and approved change record. Process IDs can be reused.
+3. **Bound the exposure.** The wildcard widens the set of local addresses. Review host filtering, container port publication, proxies and [firewall rules](/networking/machines/firewalls/). A loopback-only service can still be published through a proxy. A wildcard alone cannot prove external access.
 4. **Look for actual use.** Compare approved access logs, connection records and authentication events across the change window. Preserve timestamps and relevant evidence privately. A clean snapshot now cannot clear earlier activity.
 5. **Repair and verify.** Restore the approved bind setting through the service configuration, restart under the normal change procedure and repeat the listing. Confirm the intended client still works and an approved test from the restricted side is denied. Add the expected listener inventory to release checks.
 

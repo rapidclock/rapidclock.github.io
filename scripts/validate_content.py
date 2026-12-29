@@ -658,6 +658,14 @@ def main() -> int:
         if url not in nav:
             errors.append(f"{path.relative_to(ROOT)} is not listed in _data/navigation.yml")
 
+    # A page of the site must not lead to a track that is left out of it.
+    listed = re.search(r"^hidden_tracks:\n((?:  - .*\n)*)", (ROOT / "_config.yml").read_text(), re.M)
+    hidden = tuple(f"/{name}/" for name in re.findall(r"- (\S+)", listed.group(1))) if listed else ()
+    for url, (path, text, _) in pages.items():
+        for root in hidden:
+            if not url.startswith(root) and re.search(rf"(?:\]\(|['\"]|^  - ){re.escape(root)}", text, re.M):
+                errors.append(f"{path.relative_to(ROOT)} links to {root}, a track that _config.yml hides")
+
     for url, (path, text, fm) in pages.items():
         rel = path.relative_to(ROOT)
         for field in ("prereqs", "next"):
