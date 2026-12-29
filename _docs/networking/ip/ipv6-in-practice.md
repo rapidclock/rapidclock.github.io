@@ -320,9 +320,10 @@ While a provider repairs its side, you can tell your own machines to prefer IPv4
 
 On an IPv6 network, a machine doesn't need a server to learn its way out. A router calls into the room "I am the router", and everybody who hears it writes it down. This is comfortable. It also means that **anybody in the room can call it out**.
 
-Mostly it happens by accident. Somebody brings a small Wi-Fi router from home, or switches on "share my internet connection" on a laptop. Let it happen in the lab. First the good state, on the phone, which takes its settings from the air as most devices do:
+Mostly it happens by accident. Somebody brings a small Wi-Fi router from home, or switches on "share my internet connection" on a laptop. Let it happen in the lab. First the good state, on the phone, which takes its settings from the air as most devices do. (After `fix`, the phone is switched off. The first line switches it on.)
 
 ```text
+phone$ ip link set eth0 up; sleep 5
 phone$ ip -6 route show default
 default via fe80::ff:fe00:1001 dev eth0 proto ra metric 1024 expires 1798sec hoplimit 64 pref medium
 phone$ curl -6 -sS -m 5 http://[2001:db8:80::80]/

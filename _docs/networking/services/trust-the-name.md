@@ -108,7 +108,7 @@ www.harbor.example.     300     IN CNAME web.harbor.example.
                         60      NSEC    harbor.example. CNAME RRSIG NSEC
 ```
 
-(*CSK* means "one key for everything". Large zones often have two: a *KSK*, which signs only the keys, and a *ZSK* for all the rest. The words come back in step 5.)
+(*CSK* means "one key for everything". `dig` calls the same key `KSK`. Large zones often have two: a *KSK*, which signs only the keys, and a *ZSK* for all the rest. The words come back in step 5.)
 
 The zone had 17 lines, and the signed one has 174. Each record has got an **RRSIG** beside it, a signature. Read it, because half of this page depends on one line of it:
 
@@ -211,7 +211,7 @@ From now on, a new kind of fault is possible. Its face is always the same: `SERV
 sudo ./netlab.sh break signed expired-signature
 ```
 
-(If you give the name of a fault, the lab says at once what it has done. Further down, you will let it choose, and it will say nothing. It also makes a new key each time, so your numbers change.)
+(If you give the name of a fault, the lab says at once what it has done. Further down, you will let it choose, and it will say nothing. My recordings on this page are from several days, so the key numbers differ from one to the next. With you, it is the same number everywhere.)
 
 Four questions lead to the cause. Ask them in this order.
 
@@ -317,7 +317,9 @@ laptop$ dig www.harbor.example | grep -E "status|flags: qr"
 ;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
 ```
 
-There is the `ad` again. This is the proof, and nothing else is. If you forget to do it, the first aid ends by itself after an hour at the latest. BIND even looks every few minutes whether the zone is good again, and then ends it earlier. Whoever switches the check off "for a moment" for *everything* (`dnssec-validation no`) will find it still off in two years.
+There is the `ad` again. This is the proof, and nothing else is. If you forget to do it, the first aid ends by itself after an hour at the latest. BIND even looks every few minutes whether the zone is good again, and then ends it earlier. (In that case, the first command says `Negative trust anchor not found`. That is good news.) Whoever switches the check off "for a moment" for *everything* (`dnssec-validation no`) will find it still off in two years.
+
+In the lab, now let `sudo ./netlab.sh check signed` look at everything. It also tells the lab that this fault is over. Without that, it refuses to make the next one.
 
 **The repairs:**
 
@@ -364,7 +366,7 @@ dns$ echo "stall   IN A   192.0.2.80" >> harbor.zone; sed -i -E "s/2026[0-9]{6}/
 @       IN SOA ns1 hostmaster 2026122901 3600 900 604800 60
 stall   IN A   192.0.2.80
 $ sudo ./netlab.sh reload named
-laptop$ dig +dnssec stall.harbor.example | grep "stall.*IN.*A.* "
+laptop$ dig +dnssec stall.harbor.example | grep "^stall"
 stall.harbor.example.   300     IN      A       192.0.2.80
 stall.harbor.example.   300     IN      RRSIG   A 13 3 300 20270112095835 20261229122620 28690 har …
 ```
@@ -391,7 +393,32 @@ $ sudo ./netlab.sh check signed
   NOT WORKING  the DS in the zone above belongs to our key
 ```
 
-Two keys where there was one. So with a key from somewhere else, first look for these two lines, and compare them with what your policy wants. If they don't fit or are missing, write a policy that describes *this* key, and try it on a copy of the zone. Afterwards, compare the key tag before and after. If you see two files, the question about DS and key (the third in step 4) finds it in ten seconds.
+Two keys where there was one. So with a key from somewhere else, first look for these two lines, and compare them with what your policy wants. If they don't fit or are missing, write a policy that describes *this* key, and try it on a copy of the zone. For our key with `-f KSK`, the policy says that there are two keys with two jobs. It stands at the top of `named.conf`, outside of the views, and the line of the zone then says `dnssec-policy "our-key";` in place of `default`:
+
+```text
+dnssec-policy "our-key" {
+  keys {
+    ksk lifetime unlimited algorithm ecdsa256;
+    zsk lifetime unlimited algorithm ecdsa256;
+  };
+};
+```
+
+The key had the number 50406. After the restart:
+
+```text
+dns$ ls K*.key; grep "KSK:\|ZSK:" K*.state
+Kharbor.example.+013+50406.key
+Kharbor.example.+013+52238.key
+Kharbor.example.+013+50406.state:KSK: yes
+Kharbor.example.+013+50406.state:ZSK: no
+Kharbor.example.+013+52238.state:KSK: no
+Kharbor.example.+013+52238.state:ZSK: yes
+```
+
+This time BIND has kept the old key for the first job and only made a new one for the second. The DS above still fits, and all eight tests pass.
+
+Whatever your policy looks like, compare the key tags before and after. The key that the DS names must still be there, with `KSK: yes`. The question about DS and key (the third in step 4) shows it in ten seconds.
 
 **And watch the end date from outside,** just as with certificates. This line belongs into a nightly job, with a mail when fewer than five days are left:
 
@@ -464,7 +491,7 @@ files$ tail -n 2 /run/netlab/signed/filtered.log
 
 "This name does not exist." It is a lie, told by yourself, for a good purpose. The log says who asked, and that is worth more than the block itself: **a computer that asks for such a name wants to be looked at.** It is the first sign that you get for free.
 
-**Now the usual fault: the list is wrong.** Somebody has added too much, or the list that you subscribe to has. A user says: "The shop does not exist." (To see it yourself: `sudo ./netlab.sh break signed filtered-name`.)
+**Now the usual fault: the list is wrong.** Somebody has added too much, or the list that you subscribe to has. A user says: "The shop does not exist." (To see it yourself: `sudo ./netlab.sh break signed filtered-name`. This takes back what you did in step 5, and the zone is signed by hand again. The key stays the same.)
 
 ```text
 laptop$ curl -sS https://www.harbor.example/; dig www.harbor.example | grep -A1 "status\|ADDITIONAL S"
@@ -499,7 +526,7 @@ laptop$ dig www.harbor.example | grep -E "status|flags: qr"; dig www.badfonts.ex
 
 If the list is not yours, you put an exception in front of the entry instead: `harbor.example IN CNAME rpz-passthru.`, and a second line for `*.harbor.example`. And you write down who has asked for it and why. An exception without a name on it stays for ever.
 
-The last command tests both halves again: the good name works, and the bad one is still blocked.
+The last command tests both halves again: the good name works, and the bad one is still blocked. (And once more `sudo ./netlab.sh check signed`, so that the lab knows it, too.)
 
 **A filter that you can walk around is only a request.** Any computer can ask another resolver:
 
@@ -717,7 +744,7 @@ $ sudo ./netlab.sh reload named
 laptop$ dig +short DS harbor.example @192.0.2.102; dig +noall +answer DNSKEY harbor.example @192.0.2.103 | dnssec-dsfromkey -2 -f - harbor.example
 28561 13 2 2C8649A858DBCD20A53E72A0E19401F47CBCC29D185EF6DCC9E07BE5 4E950181
 harbor.example. IN DS 25811 13 2 5DFB73E67C72358D87E8A3AF54708F005FF78817D27B5D86717FDC09DB76304F
-files$ grep "harbor.example/DNSKEY" /run/netlab/signed/checks.log | tail -4
+files$ rndc flush; dig www.harbor.example @127.0.0.1 > /dev/null; grep "harbor.example/DNSKEY" /run/netlab/signed/checks.log | tail -n 1
 2026-12-28T23:46:06.420 validating harbor.example/DNSKEY: no DNSKEY matching DS
 ```
 
@@ -727,12 +754,12 @@ Two repairs are possible. The fast one: somebody has put the old key aside, in `
 dns$ mkdir new-key; mv K* new-key/; mv old-keys/K* .; dnssec-signzone -S -z -N date -o harbor.example harbor.zone | tail -1
 harbor.zone.signed
 $ sudo ./netlab.sh reload named
-laptop$ dig www.harbor.example | grep -E "status|flags: qr"
+laptop$ sleep 30; dig www.harbor.example | grep -E "status|flags: qr"
 ;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 62544
 ;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
 ```
 
-Half a minute later the name is back, for everybody, without a flush anywhere. The change to the new key can then be done in the right order, on another day.
+It takes this half a minute, because a resolver remembers for a short time that the check has failed. Then the name is back, for everybody, without a flush anywhere. The change to the new key can then be done in the right order, on another day.
 
 If the old key is lost, the DS has to follow. In real life you would now have a day of waiting before you, and use a negative trust anchor in your own office.
 
@@ -791,7 +818,7 @@ It lives in November 2025. All signatures come from its future. In the lab, the 
 </details>
 
 <details class="check">
-<summary>In the log, one computer asks 3,000 times in an hour for names like <code>wpad.harbor.internal</code> and <code>printer-old.harbor.internal</code>, and gets "does not exist" each time. Attack?</summary>
+<summary>In the log, one computer asks 3,000 times in an hour for names like <code>wpad.harbor.internal</code> and <code>printer-old.harbor.internal</code>, and gets "does not exist" each time. (<code>wpad</code> is the name under which a computer looks for a proxy, all by itself.) Attack?</summary>
 <p>No. The names are short, always the same, and inside your own zone. A program looks for a machine that was switched off, and does not give up. It is worth a visit all the same: the printer entry has to go. And <code>wpad</code> is the name under which computers look for a proxy. If somebody could register it, all these computers would send their web traffic there. So make sure that <em>you</em> own this name, or that it is blocked.</p>
 </details>
 

@@ -536,7 +536,8 @@ if [ -e @J@/$me.conf ] && [ "$1" != silent ]; then
   for i in $(seq 60); do grep -q 'EAP-SUCCESS\|EAP-FAILURE' @J@/$me.log && tries=9 && break; sleep 0.25; done
 fi
 for i in $(seq ${tries:-9}); do
-  timeout 3 $free dhclient -1 -pf @J@/$me-dhcp.pid -lf @J@/$me.leases $card > /dev/null 2>&1
+  # On a slow machine, three seconds may not be enough.
+  timeout $((i < 6 ? 3 : 5)) $free dhclient -1 -pf @J@/$me-dhcp.pid -lf @J@/$me.leases $card > /dev/null 2>&1
   ip -4 -br address show dev $card | grep -q / && break
 done
 address=$(ip -4 -br address show dev $card | awk '{ print $3 }')
@@ -601,7 +602,7 @@ SAYS = {1: "ask", 2: "accept", 3: "reject", 11: "challenge"}
 
 
 def settings(path):
-    found = {}
+    found = {"guest-vlan": "none", "server-dead": "none", "wait": "6"}
     for number, line in enumerate(open(path), 1):
         line = line.split("#")[0].strip()
         if line:
@@ -749,7 +750,7 @@ class Switch:
             if not up:
                 if port.vlan:
                     port.close("the cable is out")
-                port.mac, port.since = None, time.time()
+                port.mac, port.question, port.since = None, None, time.time()
                 continue
             if port.question and time.time() - port.asked > 3 * port.tries:
                 port.tries += 1
@@ -1249,9 +1250,10 @@ $(crowd_paths)
 
   # Known large offices, with many people behind one address.
   geo \$office { default 0; 198.51.100.200 1; }
-  map \$office \$single { 0 \$binary_remote_addr; 1 ""; }
+  map \$binary_remote_addr \$who { default \$binary_remote_addr; "~(?s)^(.{8}).{8}\z" \$1; }
+  map \$office \$single { 0 \$who; 1 ""; }
   map \$office \$many   { 1 \$binary_remote_addr; 0 ""; }
-  limit_req_zone \$single zone=single:10m rate=10r/s;
+  limit_req_zone \$single zone=per_house:10m rate=10r/s;
   limit_req_zone \$many   zone=many:1m    rate=60r/s;
   limit_req_status 429;
 
@@ -1269,7 +1271,7 @@ $(crowd_paths)
   server {
     listen 8080; listen [::]:8080;
     server_name shop;
-    limit_req zone=single burst=20 nodelay;
+    limit_req zone=per_house burst=20 nodelay;
     limit_req zone=many burst=60 nodelay;
     error_page 429 = @slower;
     location @slower { add_header Retry-After 5 always; return 429 "Too many requests. Please wait 5 seconds.\n"; }
@@ -1591,6 +1593,8 @@ zone_rules() { # good | none
   [ "$1" = good ] || return 0
   cat > "$Z/zones.nft" <<'NFT'
 # Who may talk to whom. One line for each need, with the reason.
+table inet zones
+delete table inet zones
 table inet zones {
   set wanted {
     typeof iifname . oifname . meta l4proto . th dport
@@ -1785,7 +1789,7 @@ fault_zones() {
   ip -n camera route del 10.2.30.0/24 2> /dev/null || true
   ip -n db route del 10.2.50.0/24 2> /dev/null || true
   case $1 in
-    old-family)    sed -i -e 's/^table inet zones/table ip zones/' -e 's/{ icmp, ipv6-icmp }/icmp/' -e 's/icmpx admin/icmp type admin/' "$Z/zones.nft" ;;
+    old-family)    sed -i -e 's/table inet zones/table ip zones/' -e 's/{ icmp, ipv6-icmp }/icmp/' -e 's/icmpx admin/icmp type admin/' "$Z/zones.nft" ;;
     second-card)   cable share eth1 - floor share2 -
                    ip -n floor link set share2 master b-things up
                    ip -n share link set eth1 up; ip -n share address add 10.2.50.5/24 dev eth1
@@ -1813,7 +1817,7 @@ explain_zones() {
 # way FROM ADDRESS PORT: can it be opened?
 way()    { on "$1" timeout 2 bash -c "exec 3<> /dev/tcp/$2/$3" 2> /dev/null; }
 noway()  { ! way "$@"; }
-knows()  { [ -n "$(on "$1" dig +short +tries=1 +time=2 "$3.harbor.internal" "@$2")" ]; }
+knows()  { [ "$(on "$1" dig +short +tries=1 +time=2 "$3.harbor.internal" "@$2")" = "$4" ]; }
 check_zones() {
   works "the staff reaches its files"                              way pc 10.2.30.5 445
   works "and the printer"                                          way pc 10.2.50.9 9100
@@ -1821,7 +1825,7 @@ check_zones() {
   works "and the shop its database"                                way shop 10.2.30.6 5432
   works "the printer can file its scans"                           way printer 10.2.30.5 445
   works "the backup can fetch"                                     way vault 10.2.30.6 22
-  works "the staff can look up a name"                             knows pc 10.2.30.5 shop
+  works "the staff can look up a name"                             knows pc 10.2.30.5 shop 10.2.40.10
   works "a guest gets out to the internet"                         way guest 198.51.100.10 443
   works "and nowhere inside"                                       noway guest 10.2.30.5 445
   works "over IPv6, neither"                                       noway guest fd00:2:30::5 445
@@ -2922,14 +2926,17 @@ guard_break() { # SCENE [FAULT]
   local list="FAULTS_$1" f
   [ -n "${!list:-}" ] || die "the scene '$1' has no faults to hide"
   grep -qsx "$1" $RUN/extras || { extra "$1" > /dev/null; }
-  f=${2:-$(printf '%s\n' ${!list} | shuf -n 1)}
+  # One that has not been there yet, as long as there is one.
+  f=${2:-$(printf '%s\n' ${!list} | grep -vxFf <(cat "$RUN/seen-$1" 2> /dev/null || true) | shuf -n 1 || true)}
+  [ -n "$f" ] || { rm -f "$RUN/seen-$1"; f=$(printf '%s\n' ${!list} | shuf -n 1); }
   printf '%s\n' ${!list} | grep -qx "$f" || die "the scene '$1' has no fault called '$f'. It has: ${!list}"
   "fault_$1" "$f" || die "the fault could not be made"
-  printf '%s %s\n' "$1" "$f" > $RUN/guard-fault
+  printf '%s %s\n' "$1" "$f" > $RUN/guard-fault; say "$f" >> "$RUN/seen-$1"
   if [ "$1" = incident ]; then say "When you have decided: reveal"
   elif [ -n "${2:-}" ]; then "explain_$1" "$f"
   else say "Something in the scene '$1' is broken. When you think it is repaired: check $1. When you give up: reveal"; fi
 }
+guard_faults() { local e l; for e in $GUARD_EXTRAS; do l="FAULTS_$e"; [ -z "${!l:-}" ] || say "$e: ${!l}"; done; }
 guard_reveal() {
   local s f; read -r s f < $RUN/guard-fault; "explain_$s" "$f"
   # A morning is over when you know its end. There is nothing to repair.

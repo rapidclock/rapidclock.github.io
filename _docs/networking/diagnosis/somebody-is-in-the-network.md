@@ -291,15 +291,17 @@ sudo ~/netlab.sh run pc2 bash snapshot.sh > mine/pc2.txt
 
 (Type this in a normal shell of your own computer. The second line is there because of a trap: `sudo` is only for the command, and the `>` belongs to *you*. If the folder is not yours, you read `Permission denied`, and there is no snapshot.)
 
-**After the cut, there is time for the rest.** First the strange program itself, because somebody may want to examine it: when was the file made, a fingerprint, and a copy on your machine. Note the times *before* you read the file, since reading can change them:
+**After the cut, there is time for the rest.** First the strange program itself, because somebody may want to examine it: when was the file made, a fingerprint, and a copy on your machine. Note the times *before* you read the file. Reading it can change the time of the last reading (`%x`), and nobody can bring the old one back:
 
 ```text
-shop$ stat -c "%w made, %y changed, %U, %s bytes" thumb_cache; sha256sum thumb_cache | cut -c1-40
-2026-12-29 13:28:19.267000000 +0000 made, 2026-12-29 13:28:19.271000000 +0000 changed, root, 724 bytes
+shop$ stat -c "%w made, %y changed, %x read, %U, %s bytes" /run/netlab/incident/thumb_cache; sha256sum /run/netlab/incident/thumb_cache | cut -c1-40
+2026-12-29 14:41:50.913000000 +0000 made, 2026-12-29 14:41:50.914000000 +0000 changed, 2026-12-29 14:41:51.369000000 +0000 read, root, 724 bytes
 46e88dfc307541a896576456a46cb646917bc724
 ```
 
-At work: `ssh shop 'sudo cat /PATH/thumb_cache' > mine/thumb_cache.suspect`. Don't start it, and don't send it to a public website for checking, because its owner may be watching there. (If the file has been deleted while the program is running, you still find it as `/proc/NUMBER/exe`.)
+(The fingerprint is cut here, only for this page. Keep the whole of it.) At work: `ssh shop 'sudo cat /PATH/thumb_cache' > mine/thumb_cache.suspect`. Don't start it, and don't send it to a public website for checking, because its owner may be watching there.
+
+Has the file been deleted while the program runs? A compiled program is still there as `/proc/NUMBER/exe`. But look first where this points to. Here it is `/usr/bin/python3.12`, because our stranger is a *script*, and Python only reads it. A deleted script is gone, so for scripts, copy the file early.
 
 And then the logs. Most systems delete them after some weeks, and a stranger does it sooner. Make a copy, and a fingerprint of each file:
 
@@ -541,8 +543,8 @@ Now you know enough. In this order:
 
    ```text
    middle$ grep -n "looks for updates\|@wanted" /run/netlab/zones/zones.nft
-   17:      "public" . "world"   . tcp . 443  comment "the shop looks for updates",
-   35:    iifname . oifname . meta l4proto . th dport @wanted accept
+   19:      "public" . "world"   . tcp . 443  comment "the shop looks for updates",
+   37:    iifname . oifname . meta l4proto . th dport @wanted accept
    ```
 
    The shop needs *one* server, and was allowed to go to the whole world. That was the way out for the 26 MB. Narrower:
@@ -552,7 +554,7 @@ Now you know enough. In this order:
    iifname . oifname . meta l4proto . th dport @wanted accept
    ```
 
-   So the line with the updates goes out of the table `wanted`, and the first of these two lines goes into the chain, in front of the second. Now be careful when you load the file. It begins with `delete table`, and with the old table your two `reject` lines from step 7 disappear, too. **Then the shop would be back on the net before it is clean.** So write the quarantine into the file as well, at the top of the chain `forward`:
+   So the line with the updates goes out of the table `wanted`, and the first of these two lines goes into the chain, in front of the second. Now be careful when you load the file. Its first two lines throw the old table away, and with the old table your two `reject` lines from step 7 disappear, too. **Then the shop would be back on the net before it is clean.** So write the quarantine into the file as well, at the top of the chain `forward`:
 
    ```text
    # Quarantine since 15 December, 09:15. Out when the shop is built anew. Ann
@@ -695,11 +697,12 @@ And now? You don't just close it. Take Ben's "I don't know anything about that" 
 | 5 | Is it real? Two witnesses that don't know of each other | `kill`, restart, delete |
 | 15 | Search for each sign on *all* machines | Clean the first one that you find |
 | 25 | Is something leaving right now? Then go on at once | Wait for certainty |
-| 30 | Snapshot of the suspects, copy of the logs, fingerprints | Save them on the suspect machine |
+| 30 | Snapshot of the suspects | Save it on the suspect machine |
 | 35 | Tell the boss: this will be off now | Ask for permission for an hour |
 | 40 | Cut all of them off at the same time. They keep running | The power switch |
 | 45 | Prove it: they can't get out, the others can work | Trust the rule because there was no error |
-| 50 | Correct the clocks, begin the timeline | Correct times in your head |
+| 50 | Copy the strange file and the logs, with fingerprints | Wait until tomorrow: logs are deleted |
+| 60 | Correct the clocks, begin the timeline | Correct times in your head |
 
 Print it. On that day you will not look for this page.
 
@@ -718,7 +721,7 @@ It puts everything you know into the folder `morning`, and begins with `alarm.tx
 1. Which of the six signs is it? What would its innocent twin be?
 2. Read all the files, the calendar too. **Look for one line that fits only one of the two stories.**
 3. Write down your verdict in one sentence, with this line. Then what you do next, and what you *don't* do.
-4. `sudo ./netlab.sh reveal`. Then `break incident` again, for the next one. (With a name, such as `break incident new-door`, you choose the morning yourself.)
+4. `sudo ./netlab.sh reveal`. Then `break incident` again, for the next one. (As long as there is a new one, you never get the same morning twice. `sudo ./netlab.sh faults` lists all the names, if you want one of them again.)
 
 <details class="solution" markdown="1">
 <summary>The six mornings (read only what you have already decided)</summary>

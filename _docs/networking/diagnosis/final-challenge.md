@@ -139,6 +139,8 @@ sudo ./netcases.sh 9 run edge cat /run/netcases/9/handover.txt
 4. **Close it.** Each time as near as possible to what you protect, and each time so that those who need it can still get in.
 5. **Prove it.** `sudo ./netcases.sh 9 check` runs through the day of all these people. It names everything that no longer works. But of the weak points it only tells you how many are still open.
 
+On the page you will read "The till is from the bank. Don't touch it." That means: change nothing *on* it. It doesn't mean that nobody may protect it from outside. That is even your only way.
+
 And one rule, as in task 1: **if somebody can no longer work after your change, you have lost the round**, even if the network is now very secure. Put it back (`up` builds everything again) and think once more.
 
 Take an hour and a half. If `check` says that all five are closed, and all people can work, write half a page for the owner: what was open, what could have happened, what you have changed, and what is still to be done. No abbreviations.

@@ -250,21 +250,37 @@ Three pairs would have been refused. If you had switched the wall on straight aw
 
 ```text
 table inet look {
-  set who { typeof ip saddr . ip daddr . meta l4proto . th dport; flags dynamic; size 1000; }
+  set who4 { typeof ip  saddr . ip  daddr . meta l4proto . th dport; flags dynamic; size 1000; }
+  set who6 { typeof ip6 saddr . ip6 daddr . meta l4proto . th dport; flags dynamic; size 1000; }
   chain forward {
-    iifname "things" ct state new meta l4proto { tcp, udp } add @who { ip saddr . ip daddr . meta l4proto . th dport }
+    iifname "things" ct state new meta l4proto { tcp, udp } add @who4 { ip  saddr . ip  daddr . meta l4proto . th dport }
+    iifname "things" ct state new meta l4proto { tcp, udp } add @who6 { ip6 saddr . ip6 daddr . meta l4proto . th dport }
   }
 }
 ```
 
 ```text
-middle$ nft -f who.nft
-middle$ nft list set inet look who | grep -A9 elements
+middle$ nft -f who.nft; office-week
+middle$ nft list set inet look who4; nft list set inet look who6
+table inet look {
+        set who4 {
+                typeof ip saddr . ip daddr . meta l4proto . th dport
+                size 1000
+                flags dynamic
                 elements = { 10.2.50.7 . 198.51.100.10 . tcp . 8883,
                              10.2.50.9 . 10.2.30.5 . tcp . 445 }
         }
 }
+table inet look {
+        set who6 {
+                typeof ip6 saddr . ip6 daddr . meta l4proto . th dport
+                size 1000
+                flags dynamic
+        }
+}
 ```
+
+(There are two lists, because a single one can't hold both kinds of addresses. The second is empty: nobody among the things has used IPv6 in this week. Without the second list, you would not know that.)
 
 And now the work that only a human being can do. **Three lines, and three different answers:**
 
@@ -278,7 +294,7 @@ How should the rule for the printer look? The quick way would be one more line i
 iifname "things" oifname "servers" ip saddr 10.2.50.9 tcp dport 445 accept comment "the printer files its scans"
 ```
 
-The printer needs a fixed address for this. (And `ip saddr` means IPv4. If the printer used IPv6 for its scans, it would need a second rule with `ip6 saddr`. In our list, it doesn't.)
+The printer needs a fixed address for this. (And `ip saddr` means IPv4. If the printer used IPv6 for its scans, it would need a second rule with `ip6 saddr`. `who6` is empty, so it doesn't.)
 
 A log like this always brings all three kinds: the forgotten need, the wish, and the thing you would never have known. Do another round until nothing new comes. Only then go on.
 
@@ -431,11 +447,12 @@ Two addresses in two zones, and `ip_forward = 1`: this is a router that nobody k
 ```text
 share$ sysctl -w net.ipv4.ip_forward=0
 net.ipv4.ip_forward = 0
-camera$ nc -w 2 10.2.30.6 5432 < /dev/null; nc -w 2 10.2.50.5 22 < /dev/null
+camera$ nc -w 2 10.2.30.6 5432 < /dev/null; nc -w 2 10.2.50.5 22 < /dev/null; nc -w 2 10.2.50.5 445 < /dev/null
 share, port 22
+share, port 445
 ```
 
-(With `-w`, the change lasts until the next restart. The lasting place is a file in `/etc/sysctl.d`.) The first question gets no answer any more: the way through is closed. **But the second one does.** The server still stands in the zone of the things, and whoever sits at the camera can try passwords at its login. As long as the card is there, whoever breaks into this server stands in both zones, too. So the card has to go:
+(With `-w`, the change lasts until the next restart. The lasting place is a file in `/etc/sysctl.d`.) The first question, to the database, gets no answer any more: the way through is closed. **But the other two do.** The server still stands in the zone of the things. Whoever sits at the camera can try passwords at its login, and reaches the files directly. As long as the card is there, whoever breaks into this server stands in both zones, too. So the card has to go:
 
 ```text
 share$ ip link del eth1
@@ -522,17 +539,19 @@ In the lab, the cables were separated already. In a real house, usually everythi
 
 ```text
 table inet callers {
-  set who { typeof ip saddr . meta l4proto . th dport; flags dynamic; counter; size 1000; }
+  set who4 { typeof ip  saddr . meta l4proto . th dport; flags dynamic; counter; size 1000; }
+  set who6 { typeof ip6 saddr . meta l4proto . th dport; flags dynamic; counter; size 1000; }
   chain input {
     type filter hook input priority filter - 10;
-    ct state new meta l4proto { tcp, udp } add @who { ip saddr . meta l4proto . th dport }
+    ct state new meta l4proto { tcp, udp } add @who4 { ip  saddr . meta l4proto . th dport }
+    ct state new meta l4proto { tcp, udp } add @who6 { ip6 saddr . meta l4proto . th dport }
   }
 }
 ```
 
 ```text
 share$ nft -f callers.nft
-share$ nft list set inet callers who | grep -A9 elements
+share$ nft list table inet callers | grep -A9 "elements\|set who6"
                 elements = { 10.2.60.8 . tcp . 22 counter packets 1 bytes 60,
                              10.2.10.21 . udp . 53 counter packets 5 bytes 445,
                              10.2.10.22 . udp . 53 counter packets 5 bytes 460,
@@ -540,10 +559,18 @@ share$ nft list set inet callers who | grep -A9 elements
                              10.2.10.21 . tcp . 445 counter packets 5 bytes 300,
                              10.2.10.22 . tcp . 445 counter packets 5 bytes 300 }
         }
-}
+
+        set who6 {
+                typeof ip6 saddr . meta l4proto . th dport
+                size 1000
+                flags dynamic
+                counter
+                elements = { fd00:2:10::21 . tcp . 445 counter packets 1 bytes 80 }
+        }
+        …
 ```
 
-This is the file server after one week, and it shows even more than the router did: single machines. (The last number is the port on this server.) A printer or a camera can't do this for you. For those, let the switch send [a copy of their traffic](/networking/services/a-sensor-on-the-wire/) to a machine that listens.
+This is the file server after one week, and it shows even more than the router did: single machines. (The number before `counter` is the port on this server. In the second list, somebody has used IPv6.) A printer or a camera can't do this for you. For those, let the switch send [a copy of their traffic](/networking/services/a-sensor-on-the-wire/) to a machine that listens.
 
 **And each zone needs addresses of its own**, because the router can only stand between two different networks. So moving a machine into a zone always means: a new address. Prepare everything before you move the first one:
 
@@ -562,6 +589,8 @@ Then one machine, on one evening:
 
 There are machines whose address nobody can change, because the maker has the only password. Leave such a machine where it is and move all the *others* away. At the end it is alone in the old network, and this is a zone too.
 
+But look at what is typed in *on* this machine. An old X-ray device usually also knows its server only by address, and nobody can change that either. If the server moves, the pictures go nowhere. There are two ways out. The server keeps a second card in the old network, and this is exactly the machine with two cards from step 8, so rather not. Or the router takes over the server's old address in the old network, and passes on one single port to the new one, with a rule for [port forwarding](/networking/ip/nat/#open-a-door): `iifname "old" ip daddr 10.2.0.5 tcp dport 104 dnat ip to 10.2.30.5`. In `forward`, this pair needs its line like every other: `"old" . "servers" . tcp . 104`. Then the device notices nothing, and only this one door is open.
+
 **In which order?** Not everywhere at once. Each of these steps is useful by itself, and after each you can stop:
 
 1. **The guests.** They need nothing inside. Nobody will notice, and the largest group of unknown machines is out.
@@ -571,7 +600,26 @@ There are machines whose address nobody can change, because the maker has the on
 5. **The public servers**, away from the inner ones.
 6. **The rest**, one after the other.
 
-One zone for each evening. Log first, for two weeks or more. Tell the people beforehand, with a phone number for "something doesn't work any more". And on the evening when you start refusing, look at `refused` once more on the next morning, before the first call comes.
+One zone for each evening. Log first, for two weeks or more. But our file knows only two states: everything is written down only (`policy accept`), or everything is refused. For the weeks in between, keep `policy accept`, and end the chain `forward` with one line for each zone that is already finished. After the evening of the guests and the evening of the backup, it looks like this:
+
+```text
+    meta l4proto { tcp, udp } add @refused { iifname . oifname . meta l4proto . th dport }
+    iifname "guests" reject with icmpx admin-prohibited
+    oifname "backup" reject with icmpx admin-prohibited
+  }
+```
+
+*From* the guests, and *to* the backup, only what is in the table goes through. Everybody else is still only written down:
+
+```text
+middle$ nft -f zones.nft; ways guest; ways camera
+from       share:445  db:5432  db:22  shop:443  printer:9100  vault:22  router:443  internet:443
+guest             no       no     no        no            no        no          no           yes
+from       share:445  db:5432  db:22  shop:443  printer:9100  vault:22  router:443  internet:443
+camera           yes      yes    yes       yes           yes        no          no           yes
+```
+
+The last evening takes these lines out again, and puts `policy drop` and the general `reject` in their place. Tell the people beforehand, with a phone number for "something doesn't work any more". And on the evening when you start refusing, look at `refused` once more on the next morning, before the first call comes.
 
 ## Practise
 
@@ -591,7 +639,7 @@ It loads a complete `zones.nft` and gets one thing wrong.
 4. Say what is wrong, repair it, and load it again:
 
    ```bash
-   sudo ./netlab.sh run middle 'nft flush ruleset; nft -f /run/netlab/zones/zones.nft'
+   sudo ./netlab.sh run middle sh -c 'nft flush ruleset; nft -f /run/netlab/zones/zones.nft'
    ```
 
    (`flush ruleset` throws away *all* tables, whatever they are called. In the lab this is what you want. On a machine with other tables, for example one with containers, delete only your own.)
@@ -603,7 +651,7 @@ It loads a complete `zones.nft` and gets one thing wrong.
 
 **The rules hold only for IPv4.** One test fails: "over IPv6, neither". Everything looks perfect with `ways`, and `ways -6 guest` says "yes" eight times. The file begins with `table ip zones`. Make it `table inet zones` again, and take back what was changed for it: `meta l4proto { icmp, ipv6-icmp }` and `reject with icmpx admin-prohibited`. The old table has another name, so `nft delete table inet zones` would not find it, and it would stay loaded. `flush ruleset` gets it. If you repair only the first line, one test still fails: a ping over IPv6. Whoever forbids the messages of IPv6 [loses large packets](/networking/ip/icmp/), and that is a fault that people search for days.
 
-**The file server has a second card.** Three tests fail: the camera reaches the database and the files, and the server has a door in its zone. In the file there is nothing wrong, and in `refused` there is no line about it. `traceroute` from the camera shows 10.2.50.5 as the first step. On `share`: `sysctl -w net.ipv4.ip_forward=0`, then remove the card with `ip link del eth1`. If you do only the first, one test stays red, and it is right. The camera and `db` also have a route that leads there: `ip route del 10.2.30.0/24` on the camera, `ip route del 10.2.50.0/24` on `db`.
+**The file server has a second card.** Three tests fail: the camera reaches the database and the files, and the server has a door in its zone. In the file there is nothing wrong, and in `refused` there is no line about it. `traceroute` from the camera shows 10.2.50.5 as the first step. On `share`: `sysctl -w net.ipv4.ip_forward=0`, then remove the card with `ip link del eth1`. If you do only the first, two tests stay red, and they are right: the server's own doors are still open to the camera, the files too. The camera and `db` also have a route that leads there: `ip route del 10.2.30.0/24` on the camera, `ip route del 10.2.50.0/24` on `db`.
 
 **The printer can't file its scans.** One test fails, and something *wanted* is closed. So `refused` has the answer: `"things" . "servers" . tcp . 445`. The rule for the printer is missing. Put it back, with its address and its reason. Somebody who finds no reason beside a line will sooner or later take it for a mistake.
 
@@ -616,14 +664,14 @@ middle$ ways shop
 from       share:445  db:5432  db:22  shop:443  printer:9100  vault:22  router:443  internet:443
 shop              no      yes    yes       yes            no        no          no            no
 middle$ grep -n '"servers" . tcp . 22' zones.nft
-17:      "public" . "servers" . tcp . 22   comment "temporary, for the move, until Friday",
-18:      "backup" . "servers" . tcp . 22   comment "the backup fetches",
-20:      "manage" . "servers" . tcp . 22   comment "administration",
+19:      "public" . "servers" . tcp . 22   comment "temporary, for the move, until Friday",
+20:      "backup" . "servers" . tcp . 22   comment "the backup fetches",
+22:      "manage" . "servers" . tcp . 22   comment "administration",
 ```
 
-Take line 17 out. If it is needed once more, then with a `timeout`.
+Take the first of the three out. If it is needed once more, then with a `timeout`.
 
-**The way back is missing.** Seven tests fail at the same time, and all of them are things that should work:
+**The way back is missing.** Eight tests fail at the same time, and all of them are things that should work:
 
 ```text
 pc$ nc -vz -w 2 10.2.30.5 445

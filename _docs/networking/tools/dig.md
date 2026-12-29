@@ -357,7 +357,7 @@ A real domain has two or more servers (`dig NS harbor.example`). Ask *each* of t
 
 ```text
 laptop$ for s in $(dig +short NS harbor.example); do echo "$s $(dig +short +norecurse SOA harbor.example @$s)"; done
-ns1.harbor.example. ns1.harbor.example. hostmaster.harbor.example. 2026122900 3600 900 604800 60
+ns1.harbor.example. ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
 (The lab has only one server for this domain. With yours, you see two or more lines, and the first number after `hostmaster` must be the same in each. There is also `dig +nssearch`, which is made for this, but some versions of `dig` fail with it.)

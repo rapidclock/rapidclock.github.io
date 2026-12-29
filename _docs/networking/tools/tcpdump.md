@@ -280,17 +280,17 @@ Before you leave, three looks: is it running (`pgrep -a tcpdump`), are the files
 **In the morning, the first thing you do is stop it.** As long as it runs, it goes on overwriting the oldest file, and this is perhaps the one you need. Then read its last words, and find out from when the recording is:
 
 ```text
-laptop$ pkill -INT tcpdump; sleep 1; tail -n 3 /var/captures/messages.txt
-16929 packets captured
-16992 packets received by filter
+laptop$ sudo pkill -INT tcpdump; sleep 1; sudo tail -n 3 /var/captures/messages.txt
+15748 packets captured
+15748 packets received by filter
 0 packets dropped by kernel
-laptop$ for f in /var/captures/ring.pcap*; do echo "$f $(TZ=UTC tcpdump -n -tttt -r $f -c 1 2> /dev/null | cut -c1-19)"; done | sort -k 3 | head -n 3
-/var/captures/ring.pcap2 2026-12-29 13:20:09
-/var/captures/ring.pcap3 2026-12-29 13:20:09
-/var/captures/ring.pcap4 2026-12-29 13:20:09
+laptop$ sudo sh -c 'for f in /var/captures/ring.pcap*; do echo "$f $(tcpdump -n -tttt -r $f -c 1 2> /dev/null | cut -c1-19)"; done' | sort -k 2 | head -n 3
+/var/captures/ring.pcap2 2026-12-29 14:39:38
+/var/captures/ring.pcap3 2026-12-29 14:39:38
+/var/captures/ring.pcap4 2026-12-29 14:39:39
 ```
 
-(`ls -l` only shows when each file *ended*. This loop shows the first packet of each. If Wireshark is installed, `capinfos -a -e FILE` shows both.) The night was held from the first of these times on. Copy the files away before you read them.
+(The folder belongs to `tcpdump` and not to you, so every line needs `sudo`. `ls -l` only shows when each file *ended*. This loop shows the first packet of each, and the oldest file on top. If Wireshark is installed, `capinfos -a -e FILE` shows both.) The night was held from the first of these times on. Copy the files away before you read them.
 
 If you need only the headers, `-s 128` keeps the first 128 bytes of each packet. That saves much space. But it is not a protection of secrets. The headers take 66 bytes with IPv4 and 86 with IPv6, and what follows is content: the beginning of a request, with a password in its address if somebody was careless, and every name that was looked up. Handle such a file as carefully as a whole one.
 
@@ -420,7 +420,7 @@ Nothing is lost. So the order is: into a file instead of onto the screen, then a
 
 > **size of the ring ÷ megabytes per second = seconds that it holds**
 
-The ring from level 6 has ten files of 100 MB, so 1,000 MB. How much runs over your line? Two looks at the counter of the card, ten seconds apart, tell you (`ip -s link`). Let it be 2 MB per second. Then the ring holds 500 seconds, a little more than **eight minutes**. For a fault at 3 a.m. that somebody reports at 8, you need five hours: 18,000 seconds × 2 MB = 36,000 MB. That is `-W 360`, and 36 GB of space.
+The ring from level 6 has ten files of 100 MB, so 1,000 MB. How much runs over your line? Two looks at the counters of the card tell you. `ip -s link show eth0` has two numbers under `bytes`, one below `RX` (received) and one below `TX` (sent). Add them. Do it again ten seconds later, take the difference, and divide it by 10 and by 1,000,000. Let it be 2 MB per second. Then the ring holds 500 seconds, a little more than **eight minutes**. For a fault at 3 a.m. that somebody reports at 8, you need five hours: 18,000 seconds × 2 MB = 36,000 MB. That is `-W 360`, and 36 GB of space.
 
 Two things make it shorter than you think. The seconds count until you *stop* the ring, not until the fault. And the average is not enough: if the backup runs at night with 50 MB per second, the large ring holds twelve minutes. So take the busiest hour, or leave the backup out with the filter, or keep only the beginning of each packet with `-s 128`.
 
@@ -429,23 +429,25 @@ And note when you started, when you stopped, and from when the oldest file is.
 One more trap: a new file every hour, with `-G 3600`. That sounds just right for a night. But without a time in the name, each new file gets the name of the one before, **and replaces it**. Here with two seconds in place of an hour, first wrong, then right:
 
 ```text
-laptop$ timeout 7 tcpdump -n -i eth0 -G 2 -w /var/captures/hour.pcap "port 53" & sleep 0.6; for i in 1 2 3 4 5 6; do dig +short web.harbor.example > /dev/null; sleep 1; done; wait; ls /var/captures
+laptop$ sudo install -d -o tcpdump /var/captures-try
+laptop$ sudo timeout 7 tcpdump -n -i eth0 -G 2 -w /var/captures-try/hour.pcap "port 53" & sleep 0.6; for i in 1 2 3 4 5 6; do dig +short web.harbor.example > /dev/null; sleep 1; done; wait; ls /var/captures-try
 tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
 8 packets captured
 8 packets received by filter
 0 packets dropped by kernel
 hour.pcap
-laptop$ rm -f /var/captures/*; timeout 7 tcpdump -n -i eth0 -G 2 -w "/var/captures/ring-%H%M%S.pcap" "port 53" & sleep 0.6; for i in 1 2 3 4 5 6; do dig +short web.harbor.example > /dev/null; sleep 1; done; wait; ls /var/captures
+laptop$ sudo timeout 7 tcpdump -n -i eth0 -G 2 -w "/var/captures-try/ring-%H%M%S.pcap" "port 53" & sleep 0.6; for i in 1 2 3 4 5 6; do dig +short web.harbor.example > /dev/null; sleep 1; done; wait; ls /var/captures-try
 tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
 8 packets captured
 10 packets received by filter
 0 packets dropped by kernel
-ring-132028.pcap
-ring-132031.pcap
-ring-132034.pcap
+hour.pcap
+ring-143958.pcap
+ring-144001.pcap
+ring-144003.pcap
 ```
 
-`%H%M%S` is replaced by the time. For an hour, `ring-%H.pcap` is good: after a day, the names begin again, and that is a ring of 24 files. (With `-G`, `-W 10` means something else than before: "stop after ten files".)
+`%H%M%S` is replaced by the time. For an hour, `ring-%H.pcap` is good: after a day, the names begin again, and that is a ring of 24 files. But it is a ring without a limit for the *size*. At 2 MB per second, one day is 173 GB. So calculate this one, too, before you go home. (With `-G`, `-W 10` means something else than before: "stop after ten files".)
 
 ### Level 11: Count instead of reading
 

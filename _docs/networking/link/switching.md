@@ -295,13 +295,12 @@ One address, two ports, back and forth. The switch believes whoever spoke last. 
 | --- | --- |
 | Once, and then stays | A laptop was carried to another room. Or two routers have [changed places](/networking/design/topologies/) |
 | Many addresses, very fast, between two ports | A loop. See ["Cause a storm, and stop it"](#cause-a-storm-and-stop-it) |
-| One address, back and forth, now and then, between two *desks* | Two machines with the same address: a copied computer, as here, or somebody who pretends to be somebody else |
-| One address, back and forth, many times in each second | One machine with two cables. It uses both as one ([bonding](/networking/link/vlans-and-bonding/)), and nobody has told the switch. The other end of both cables is the same box |
+| One address, back and forth, again and again | Follow both cables. **Do they end in one box, or in two?** One box: a machine that uses two cables as one ([bonding](/networking/link/vlans-and-bonding/)), and nobody has told the switch. Two boxes: two machines with the same address. It is a copied computer, as here, or somebody who pretends to be somebody else. How *often* it jumps tells you nothing, only how much both of them talk |
 
 The repair is at the *wrong* port: go there, and look whose machine it is. But which of the two is the wrong one? The address can't tell you, because both have the same. Ask who was there first:
 
 - Where was this address last week? Your plan, the log of the switch, or a saved copy of the table knows it.
-- What else does each of them say about itself? A copied computer often still has its old name, and the DHCP server writes the name down. A pretender rarely has all the open ports of the real server.
+- What else does each of them say about itself? A copied computer often still has its old name, and the DHCP server writes the name down.
 - If nothing helps, go to both desks. `ip link` (or the settings of the card) shows the address on each machine itself.
 
 Whether it was a copy by accident or somebody who wants to be mistaken for the other: that you learn from a person and not from the switch. A copied computer has an owner who says "oh, yes, I set it up on Monday". If nobody knows the machine, write down the times and both ports first, and then go on as in [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/).
@@ -774,11 +773,11 @@ if __name__ == "__main__":
 | The whole network stops at once, all lights blink together | A loop | Unplug the cables between switches one by one. Look for a port that changed today |
 | A machine is unreachable for some minutes after being moved, then fine | An old entry in a table | `bridge fdb show`, or make the machine send something |
 | No network for half a minute after a cable is plugged in | STP makes a new port wait 30 seconds | `bridge link` shows the port as `listening` or `learning`. Repair: mark ports for desks as edge ports (portfast) |
-| An address jumps between two ports in the log ("MAC flapping") | A loop, or the same address twice | `bridge fdb show`, several times: does the port change? Then find out what is behind both ports |
+| An address jumps between two ports in the log ("MAC flapping") | A loop, the same address twice, or one machine with two cables | `bridge fdb show`, several times: does the port change? Then find out what is behind both ports |
 | Traffic takes a strange detour through an old switch | It was elected root | `ip -d link show br0`: whose `root_port` is 0? Repair: a smaller priority for the switch in the middle |
 | Everybody's cable is busy with the traffic of others, and nobody has a loop | The table is full, and the switch sends everything everywhere | Count the addresses for each port. More than two or three behind a desk: a limit for this port |
 | A new device at an old socket is silent, the others work | The socket has a limit on addresses, and it is reached | The counter of the limit, or `show port-security interface`. Raise it, and write it into the plan |
-| One machine can be reached only now and then, from everywhere | Its address appears at two ports | `bridge monitor fdb` or "MAC flapping" in the log. Go to the *other* port |
+| One machine can be reached only now and then, from everywhere | Its address appears at two ports | `bridge monitor fdb` or "MAC flapping" in the log. Find out which of the two ports is the wrong one, and go there |
 
 ## The paper behind this
 

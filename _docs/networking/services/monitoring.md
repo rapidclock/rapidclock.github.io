@@ -433,7 +433,7 @@ files$ cat safe/192.168.10.20.log
 2026-12-29T13:23:27.321472+00:00 notice backup: nightly backup finished
 ```
 
-It is in the laptop's own file, and three or four seconds later at the collector. (If you are quicker, you read `No such file`.)
+It is in the laptop's own file, and a few seconds later at the collector. (If you are quicker, you read `No such file`. Right after the start of the lab, it can take 10 seconds.)
 
 **Can somebody on the way read it?** While `files` searches the packets for some words, the laptop sends exactly these words, from a second shell: `logger -u log.socket -t backup "the keys are under the mat"`.
 
@@ -469,10 +469,12 @@ Refused, and the collector even says who it was. In a network without guests, th
 ```text
 laptop$ logger -u log.socket -p auth.info -t sshd "Accepted password for ann from 203.0.113.77"
 laptop$ grep -v sshd own.log > /tmp/x; cat /tmp/x > own.log; cat own.log
-2026-12-29T05:06:25.636099+00:00 notice backup: nightly backup finished
+2026-12-29T14:44:05.159678+00:00 notice backup: nightly backup finished
+2026-12-29T14:44:15.817155+00:00 notice backup: the keys are under the mat
 files$ cat safe/192.168.10.20.log
-2026-12-29T05:06:35.726802+00:00 notice backup: nightly backup finished
-2026-12-29T05:06:40.696756+00:00 info sshd: Accepted password for ann from 203.0.113.77
+2026-12-29T14:44:15.022806+00:00 notice backup: nightly backup finished
+2026-12-29T14:44:15.821973+00:00 notice backup: the keys are under the mat
+2026-12-29T14:44:21.581835+00:00 info sshd: Accepted password for ann from 203.0.113.77
 ```
 
 On the laptop, the login never happened. On `files`, it stands there, with the time. **This is the reason why logs leave the machine at once, and not once a night.** The visitor can switch the sending off *from now on*. They can't call back what is gone. So this second place must not be open to the same people: its own passwords, no login from the machines that send to it, and nobody may delete there.
@@ -483,13 +485,13 @@ On the laptop, the login never happened. On `files`, it stands there, with the t
 files$ kill $(cat collector.pid)
 laptop$ logger -u log.socket -t backup "line one, nobody is listening"; logger -u log.socket -t backup "line two"
 files$ tail -n 1 safe/192.168.10.20.log
-2026-12-29T05:06:40.696756+00:00 info sshd: Accepted password for ann from 203.0.113.77
-files$ sh again.sh collector; sleep 8; tail -n 2 safe/192.168.10.20.log
-2026-12-29T05:06:57.904202+00:00 notice backup: line one, nobody is listening
-2026-12-29T05:06:57.905769+00:00 notice backup: line two
+2026-12-29T14:44:21.581835+00:00 info sshd: Accepted password for ann from 203.0.113.77
+files$ sh again.sh collector; until grep "line two" safe/192.168.10.20.log > /dev/null; do sleep 1; done; tail -n 2 safe/192.168.10.20.log
+2026-12-29T14:44:47.252233+00:00 notice backup: line one, nobody is listening
+2026-12-29T14:44:47.253821+00:00 notice backup: line two
 ```
 
-They waited at the sender, and came when the collector was back. (`again.sh` starts it again. The times are those of the arrival at the collector. If you want the time of the event, let the sender write it into the line.)
+They waited at the sender, and came when the collector was back. (`again.sh` starts it again, and the loop with `until` waits for the second line. It took 14 seconds here: the sender does not notice that the collector is back, it only knocks again from time to time. The times are those of the arrival at the collector. If you want the time of the event, let the sender write it into the line.)
 
 **The fault that this causes** is silence. A year later, the certificate of the collector has expired:
 

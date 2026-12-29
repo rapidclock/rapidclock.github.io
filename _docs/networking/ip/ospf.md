@@ -727,7 +727,7 @@ It was no attack. Somebody has tried out a router for a course, and copied the s
 **First aid** is the switch port. **The block** is one line: this port stays silent. r1 goes on announcing the network behind it, but it says no hello there, and hears none:
 
 ```text
-r1$ vtysh -c "conf t" -c "interface lan" -c "ip ospf passive"
+r1$ vtysh -c "conf t" -c "interface lan" -c "ip ospf passive"; sleep 5
 r1$ vtysh -c "show ip ospf neighbor"
 
 Neighbor ID     Pri State           Up Time         Dead Time Address         Interface …

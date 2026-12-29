@@ -237,20 +237,21 @@ frame.number	dns.id	dns.qry.type	dns.response_in	dns.response_to
 
 (`-2` lets tshark read the file twice. Otherwise, at the question, it doesn't know the answer yet.)
 
-`tshark` prints numbers where the window shows words. For DNS, you need only these:
+<details class="check">
+<summary>Why are there holes in this output, and what would it mean if a question had no number under <code>dns.response_in</code>?</summary>
+<p>The holes are right. A question has an answer in front of it, and an answer has a question behind it, never both. A question without <code>response_in</code> was not answered <strong>in this recording</strong>. Perhaps the server was silent. But perhaps you stopped recording too early, or the answer came along another cable. Look at the time: was it one of the last packets?</p>
+</details>
+
+The same works for every protocol with overlapping questions. You need *some* number that both sides use: in DNS the transaction ID, in HTTP/2 the stream (level 10), in TCP `seq` and `ack`.
+
+`tshark` prints numbers where the window shows words. For DNS, these are enough:
 
 | `dns.qry.type` | It asks for | | `dns.flags.rcode` | The answer says |
 | --- | --- | --- | --- | --- |
 | 1 | `A`, an IPv4 address | | 0 | `NOERROR`, all is well |
 | 28 | `AAAA`, an IPv6 address | | 2 | `SERVFAIL`: the server could not find out. **This is a real fault** |
 | 12 | `PTR`, the name that belongs to an address | | 3 | `NXDOMAIN`: this name does not exist. Often only a typing mistake |
-
-<details class="check">
-<summary>Why are there holes in this table, and what would it mean if a question had no number under <code>dns.response_in</code>?</summary>
-<p>The holes are right. A question has an answer in front of it, and an answer has a question behind it, never both. A question without <code>response_in</code> was not answered <strong>in this recording</strong>. Perhaps the server was silent. But perhaps you stopped recording too early, or the answer came along another cable. Look at the time: was it one of the last packets?</p>
-</details>
-
-The same works for every protocol with overlapping questions. You need *some* number that both sides use: in DNS the transaction ID, in HTTP/2 the stream (level 10), in TCP `seq` and `ack`.
+| 65 | `HTTPS`, how to reach a website. Browsers ask it, too | | 5 | `REFUSED`: this server doesn't want to answer *you* |
 
 ### Level 8: "It is not in the recording"
 
@@ -396,7 +397,7 @@ All of these are about the recording from above.
 
 <details class="check">
 <summary>In the download (<code>tcp.stream == 4</code>), how many packets were sent again? What share is that of the packets that the server has sent?</summary>
-<p><code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows 5. The whole is not all 434 packets of this conversation, because the other half are confirmations by the laptop. The server has sent 287 (<code>tcp.stream == 4 &amp;&amp; tcp.srcport == 80</code>), so it is roughly 2 in 100. (With <code>tcp.analysis.out_of_order</code> you find 9 more. Some of these were probably sent again too. Wireshark was not there, it can only guess.) On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
+<p><code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows 5. The whole is not all 434 packets of this conversation: 147 of them come from the laptop, and nearly all of these are confirmations. The server has sent 287 (<code>tcp.stream == 4 &amp;&amp; tcp.srcport == 8088</code>), so it is roughly 2 in 100. (With <code>tcp.analysis.out_of_order</code> you find 9 more. Some of these were probably sent again too. Wireshark was not there, it can only guess.) On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
 </details>
 
 <details class="check">

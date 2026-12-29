@@ -2423,7 +2423,7 @@ case $cmd in
   start|stop|reload|restart)
           [ -e $RUN/up ] || die "build the lab first: up"
           [ $# = 1 ] || die "usage: $cmd SERVICE. The services are: $SERVICES, and with an extra: $EXTRA_SERVICES $GUARD_SERVICES"; service "$cmd" "$1" ;;
-  faults) for f in $FAULTS; do say "$f"; done ;;
+  faults) for f in $FAULTS; do say "$f"; done; say "And in the scenes of the security lessons (break SCENE FAULT):"; guard_faults ;;
   break)  [ -e $RUN/up ] || die "build the lab first: up"
           [ ! -e $RUN/fault ] || die "something is already broken. Repair it (check says when it works again), or: fix"
           if [ $# = 0 ]; then

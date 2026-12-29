@@ -30,7 +30,8 @@ It has a price, and you should know it before you begin: now the whole network h
 You need [the lab](/networking/foundations/the-lab/) with its second file, `netguard.sh`:
 
 ```bash
-sudo apt install -y freeradius freeradius-utils wpasupplicant isc-dhcp-client eapoltest hostapd iw linux-modules-extra-$(uname -r)
+sudo apt install -y freeradius freeradius-utils wpasupplicant isc-dhcp-client eapoltest hostapd iw
+sudo apt install -y linux-modules-extra-$(uname -r)
 curl -O https://rapidclock.github.io/assets/labs/netguard.sh
 sudo ./netlab.sh up
 sudo ./netlab.sh extra login
@@ -60,7 +61,7 @@ Open a shell on `access`, `radius`, `ann` and `visitor`, each with `cd /run/netl
 
 ### Step 1: A dead socket
 
-Before anybody has logged in, look at the switch. (Be quick, or start again with `extra login`. After six seconds the switch does something about a silent visitor, and that is step 4.) A visitor has put the cable in and gives himself an address of the staff:
+Before anybody has logged in, look at the switch. (Be quick. If you were too slow: `fix`, and then `extra login` again. After six seconds the switch does something about a silent visitor, and that is step 4.) A visitor has put the cable in and gives himself an address of the staff:
 
 ```text
 visitor$ ip link set eth0 up; ip address add 10.1.10.66/24 dev eth0; ping -c 2 -W 1 10.1.10.80 | tail -3
@@ -317,7 +318,7 @@ OpenSSL: openssl_handshake - SSL_connect error:0A000086:SSL routines::certificat
 eth0: CTRL-EVENT-EAP-FAILURE EAP authentication failed
 ```
 
-Refused as well, and for another reason: the name. If somebody has left out `domain_match`, whoever steals the certificate of *any* machine in the house can play the login server. And with only the first test, you would have believed that all is well.
+Refused as well, and for another reason: the name. If somebody has left out `domain_match`, whoever steals the key of *any* web server in the house, together with its certificate, can play the login server. And with only the first test, you would have believed that all is well.
 
 (Do these tests on a second login server with a test switch, or late in the evening. With a wrong certificate on the real one, everybody who plugs in at this moment gets no network.)
 
@@ -414,7 +415,7 @@ bert$ curl -s -m 3 http://10.1.10.80/ || echo "no answer"
 no answer
 ```
 
-Two things in this log deserve a second look. Bert's laptop "does not log in", although it has its settings: in our lab it speaks only when you type `plug-in`. A real laptop would try, and you would read `the server refuses 'bert'`. The end is the same. And Bert is not *out*, he is a guest now, like every other visitor. If you don't want that, take `guest-vlan` away. Most companies want it.
+Two things in this log deserve a second look. Bert's laptop "does not log in", although it has its settings: in our lab it speaks only when you type `plug-in`. A real laptop would try, and you would read `the server refuses 'bert'`. The end is the same. And Bert is not *out*, he is a guest now, like every other visitor. If you don't want that, write `guest-vlan = none`. Most companies want it.
 
 On a real network, the server can call the switch itself and say "ask this one again" (*Change of Authorization*), and it can give every login an end, after which the switch asks again. Set one of the two, and test it with an account of your own.
 
@@ -507,11 +508,11 @@ Tue Dec 29 00:09:55 2026 : Auth: (17)   Login incorrect (mschap: MS-CHAP2-Respon
 | `Alert read … certificate expired` | the server's certificate has run out. Or the laptop's clock is wrong, if it is only one | `openssl x509 -enddate` on the server, `date` on the laptop |
 | `Alert read … unknown CA` | the certificate has signed itself, or it comes from another authority, or the server doesn't send the certificate in between. Or this one laptop doesn't know the authority | `openssl x509 -subject -issuer`, then `openssl verify` with the authority that the laptops have |
 | `Alert read … internal error` | the **name** in the certificate is not the one that the laptop expects | only the laptop's log says it: `Domain match … not found` |
-| `Login incorrect (eap_tls … expired)` | the certificate of the *device* has run out | `openssl x509 -enddate` on the device |
+| `Login incorrect (eap_tls … OpenSSL says … certificate has expired)`, without `Alert read` | the certificate of the *device* has run out. (With `Alert read … certificate expired`, it is the device that says so, about the certificate of the *server*.) | `openssl x509 -enddate` on the device |
 
 Nobody could guess the third one. This is why a look into the log of *one* laptop is worth the walk.
 
-Such a test belongs into your [monitoring](/networking/services/monitoring/): a test user that may do nothing, once a minute. Then you know before the users do.
+A login with `eapol_test`, as in the first lines of this step, belongs into your [monitoring](/networking/services/monitoring/): a test user that may do nothing, once a minute. Then you know before the users do.
 
 **First aid.** When all are locked out and the cause is not clear after ten minutes: let the switches open the sockets into a small network, for a limited time, and write down when. Which setting does it depends on what the switch says:
 
@@ -586,7 +587,7 @@ subject=CN = radius.harbor.internal
 $ sudo ./netlab.sh restart radius
 ```
 
-(You know `-copy_extensions copy` from [the page about certificates](/networking/services/certificates/). It works here too, because the request already has the name in it: `openssl req -in certs/server.csr -noout -text` shows it. If your request has none, the new certificate has none either, and every laptop will refuse it. `-extfile` with the name is the way out.)
+(You know `-copy_extensions copy` from [the page about certificates](/networking/services/certificates/). It works here too, because the request already has the name in it: `openssl req -in certs/server.csr -noout -text` shows it. If your request has none, the new certificate has none either, and many laptops and phones will refuse it. The one in the lab is not so strict, but `check login` notices it. `-extfile` with the name is the way out.)
 
 The same authority and the same name, so no laptop has to be touched. The wrong repair is to tell all users to switch off the check. It helps at once, and from then on every laptop trusts every stranger.
 

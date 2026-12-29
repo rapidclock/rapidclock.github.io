@@ -460,7 +460,7 @@ table inet out {
 }
 ```
 
-The first two lines together mean "throw the old table away, if there is one", so that you can load the file again and again. The rule for the names is there for TCP *and* UDP, because [long answers come over TCP](/networking/services/dns-in-practice/). In the first month, write only the word `counter` into the last line, and leave out everything after it. Then you have a log and no harm:
+The first two lines together mean "throw the old table away, if there is one", so that you can load the file again and again. The rule for the names is there for TCP *and* UDP, because [long answers come over TCP](/networking/services/dns-in-practice/). In the first month, write only the word `counter` into the last line, and leave out everything after it. Save this version as `month.nft`. Then you have a log and no harm:
 
 ```text
 files$ nft -f month.nft; sh day.sh; nft list chain inet out out | tail -n 5

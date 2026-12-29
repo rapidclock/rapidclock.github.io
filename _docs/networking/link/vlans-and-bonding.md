@@ -435,24 +435,32 @@ swv$ bash audit.sh && echo done
 done
 ```
 
-No line, so every port is as planned. But does the program see the other faults, too? Test it, like every alarm. I have added a port that is not in the plan, and left `port3` its VLAN 10 only *with* a tag, so that the computer behind it is dead:
+No line, so every port is as planned. But does the program see the other faults, too? Test it, like every alarm. Make a port that is not in the plan, and leave `port3` its VLAN 10 only *with* a tag, so that the computer behind it is dead:
 
 ```text
+swv$ ip link add name port6 type dummy; ip link set port6 master br0 up; bridge vlan add dev port3 vid 10
 swv$ bash audit.sh
 port6: is not in the plan. It is on, in VLAN 1
 port3: a normal computer lands in VLAN none, not in 10
 ```
 
-(`sudo ./netlab.sh extra vlans` brings the good state back.) Now prove both halves. The way into the other network is closed, and nobody has lost anything:
+It finds both. Put it back by hand:
+
+```text
+swv$ ip link del port6; bridge vlan add dev port3 vid 10 pvid untagged; bash audit.sh && echo done
+done
+```
+
+Now prove both halves. The way into the other network is closed, and nobody has lost anything:
 
 ```text
 pc1$ ping -c 1 -W 1 10.0.20.12 | grep -E "ttl|loss"
 1 packets transmitted, 0 received, 100% packet loss, time 0ms
 pc1$ ping -c 1 -W 1 10.0.10.13 | grep -E "ttl|loss"
-64 bytes from 10.0.10.13: icmp_seq=1 ttl=64 time=6.17 ms
+64 bytes from 10.0.10.13: icmp_seq=1 ttl=64 time=6.60 ms
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 pc2$ ping -c 1 -W 1 10.0.20.1 | grep -E "ttl|loss"
-64 bytes from 10.0.20.1: icmp_seq=1 ttl=64 time=1.07 ms
+64 bytes from 10.0.20.1: icmp_seq=1 ttl=64 time=1.25 ms
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 ```
 

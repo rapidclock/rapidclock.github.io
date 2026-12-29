@@ -108,7 +108,7 @@ grep -v '^#' /etc/hosts
 
 If there is a line with this name, you have found the guilty one. Somebody has "just quickly tested something", perhaps you, perhaps last year. Clearing the memory does not help against this file. Take the line out, and ask again.
 
-If the file is clean, then it is the memory, or a name server that you haven't thought of. Now it is worth looking at the clock. Ask once, wait until the old time to live is over, and ask again. (How long is that? If a name server still gives the old answer, `dig` shows the seconds that are left, as the number in front of `IN`. If all of them give the new one already, wait for one hour after the change. Few records have a longer time.) If the Mac has the new address now, everything was in order. It was just not its turn yet.
+If the file is clean, then it is the memory, or a name server that you haven't thought of. Now it is worth looking at the clock. Ask once, wait until the old time to live is over, and ask again. (How long is that? If a name server still gives the old answer, `dig` shows the seconds that are left, as the number in front of `IN`. If all of them give the new one already, ask the person who looks after the zone what it was. Often it is an hour, sometimes a whole day.) If the Mac has the new address now, everything was in order. It was just not its turn yet.
 
 There are options that look into the memory itself: `-statistics`, `-configuration` and `-cachedump`. On newer versions of macOS they often say only that they can't. Then you know nothing, and "nothing" is not the same as "the memory is empty".
 

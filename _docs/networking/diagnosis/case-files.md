@@ -62,7 +62,7 @@ The network is the one from above, with a few things added:
 - **The router** writes down every call that goes through it. Two small programs make a table of that: `talk.sh` shows who called whom, how often, and how much was sent. `when.sh` shows at what times `files` called somebody outside.
 - **The company's notes** say who may call whom, and what for. They were written *before* today. And they lie on `desk`, the administrators' computer, and not on `files`. Both together make them worth more than anything that you find on a machine about which you have doubts.
 
-- **Addresses:** the lab has only one network for "somewhere on the internet", 192.0.2.0/24. Our two servers in the data centre live there, `.80` and `.53`. Every other address in it is a stranger.
+- **Addresses:** the lab has only one network for "somewhere on the internet", 192.0.2.0/24. Our two servers in the data centre live there, `.80` and `.53`. Every other address in it is somewhere outside, at another company. Whether that is a good or a bad one, only the notes can tell you.
 
 The recordings were made on a Tuesday. The router had been counting for about a minute.
 
@@ -121,6 +121,6 @@ sudo ./netlab.sh shell laptop
 </details>
 
 <details class="check">
-<summary>In the case of the large nightly copy, three things had to fit together. Why is the name of the program not enough?</summary>
+<summary>In the case of the large weekly copy, three things had to fit together. Why is the name of the program not enough?</summary>
 <p>Because a name costs nothing. Everybody can call a file <code>backup.py</code>. Address, port and time were written down before, by somebody else, in a place that this machine can't change. A thief would have to know all of it and stick to it, and then Tim would still say on the phone: "No, we stopped that in spring."</p>
 </details>

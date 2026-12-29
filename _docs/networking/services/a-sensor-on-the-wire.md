@@ -62,7 +62,7 @@ sensor$ tcpdump -n -c 6 -i shop tcp port 80
 00:44:58.877684 IP 203.0.113.2.45812 > 192.0.2.80.80: Flags [P.], seq 1:82, ack 1, win 502, options [nop,nop,TS val …
 ```
 
-`clsact` is a place at the port where you can hang up such rules. `ingress` is what comes *into* the switch at this port, so it is what the web server says. `egress` is what goes *out* of it, so what the web server hears. `mirred … mirror to device copy` sends a copy of it to the port `copy`, where the sensor hangs. **There must be one line for each of the two directions**, otherwise the sensor hears only half of every conversation.
+`clsact` is a place at the port where you can hang up such rules. `ingress` is what comes *into* the switch at this port, so it is what the web server says. `egress` is what goes *out* of it, so what the web server hears. `mirred … mirror to device copy` sends a copy of it to the port `copy`, where the sensor hangs. (The word `Egress` in the output appears in both lines, and it means something else: the *copy* goes out at the port `copy`.) **There must be one line for each of the two directions**, otherwise the sensor hears only half of every conversation.
 
 The two cards of the sensor have **no address**. They only listen. Nobody in the network can talk to them, and that is what you want: a machine that hears everything is a worthwhile target. A real sensor has a third card for you, in the **management network**: a network of its own, only for looking after the devices.
 
@@ -343,14 +343,18 @@ pass tcp 192.168.20.5 any -> 192.168.10.20 any (msg:"The nightly check of the la
     sid:1000020; rev:1;)
 ```
 
-(Again one line in the file.) After the reload, the file server knocks at the laptop, and nothing is reported. Then it knocks at the desk:
+(Again one line in the file.) Before you try it, take the line with `suppress` out again. It still silences the file server towards *everybody*, and you would see nothing at all. Then empty the log, and let the file server knock, first at the laptop and then at the desk. (`knock.py` holds the four lines of Python from above, with `sys.argv[1]` as the address, and `import sys`.)
 
 ```text
+sensor$ sed -i "/ip 192.168.20.5/d" threshold.config
+$ sudo ./netlab.sh reload suricata
+sensor$ : > log/eve.json
+files$ python3 knock.py 192.168.10.20; sleep 21; python3 knock.py 192.168.10.30
 sensor$ jq -c 'select(.alert) | [.src_ip, .dest_ip, .alert.signature]' log/eve.json
 ["192.168.20.5","192.168.10.30","One machine knocks at many ports"]
 ```
 
-The pair is quiet, and everything else still calls. But a `pass` is strong: **no** rule at all looks at this conversation any more. So make it as narrow as you can, with the port as well.
+Nothing about the laptop, one alarm about the desk. The pair is quiet, and everything else still calls. But a `pass` is strong: **no** rule at all looks at this conversation any more. So make it as narrow as you can, with the port as well. And it is blind to three things: a backup that is ten times as large as usual, one that runs at noon and not at night, and one that doesn't come at all. For these, somebody has to count, every morning, with [the router's records](/networking/services/monitoring/#who-filled-the-line).
 
 For the rule with `union` and `select`, silencing is not the answer. It is badly written. Either you make it more exact, or you throw it out. **A rule that has been wrong for three months protects nobody, and costs attention every day.** Write a reason and a date in front of every line, and read the list once a year.
 

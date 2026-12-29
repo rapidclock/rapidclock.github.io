@@ -92,7 +92,7 @@ And a thought on the size of the queue: 26 are waiting. In these eight seconds t
 
 Count the log three times: by address, by page, and by program. That takes one minute, and nearly always answers the question.
 
-But count only what belongs to *now*. In the lab, empty the log before each visit, with `: > door.log`. Otherwise you count the guests of the last round too, and blame the wrong one. On a real server you never empty the log. There you take only the last minutes, for example everything since 20:05:
+But count only what belongs to *now*. In the lab, from now on empty the log before each visit, with `: > door.log` (and then let the guests come once more, because an empty log has nothing to count). Otherwise you count the guests of the last round too, and blame the wrong one. On a real server you never empty the log. There you take only the last minutes, for example everything since 20:05:
 
 ```bash
 awk '$2 >= "2026-12-29T20:05"' door.log > now.log
@@ -306,7 +306,7 @@ web$ awk '{ print $1, $2 }' door.log | sort | uniq -c | sort -rn | awk '!seen[$2
       2 198.51.100.178 2026-12-29T13:06:01+00:00
 ```
 
-(The first part counts each address in each second. The second part keeps only the highest number for each address.) The usual customers need two in their busiest second. (A page and its picture.) So a limit of ten leaves them a lot of room, and it stops a program that wants ninety. The office needs 23. In general: take the busiest second of normal guests, and allow three to five times as much. Then look at the few that are above it, one by one: who is this?
+(The first part counts each address in each second. The second part keeps only the highest number for each address.) The usual customers need two in their busiest second. (A page and its picture.) So a limit of ten leaves them a lot of room, and it stops a program that wants ninety. The office needs 23. In general: take the busiest second of normal guests, and allow about three times as much. For a small number, such as the 2 here, it may be five times. Then look at the few that are above it, one by one: who is this?
 
 What helps, the best first:
 
@@ -314,7 +314,7 @@ What helps, the best first:
 - Limit only what is dear, and leave the rest alone (next step).
 - Give known large addresses a limit of their own.
 
-The last one is quickly done. `geo` knows the list, and two `map` lines decide which limit counts. An empty key means "not counted":
+The last one is quickly done. The office needs 23, so three times as much is about 60. `geo` knows the list, and two `map` lines decide which limit counts. An empty key means "not counted":
 
 ```nginx
 geo $office { default 0; 198.51.100.200 1; }
@@ -380,12 +380,18 @@ web$ grep emerg door-error.log | tail -n 1
 **And over IPv6?** There, "one address" means even less. Every computer has several, and [each house gets a whole network](/networking/ip/ipv6-in-practice/), with more addresses than anybody can count. Whoever wants to can take a new one for each question. So with IPv6 you don't count the address, but its first half, the `/64`. One more `map` does it, and the zone gets this key (and a new name, as you have just learned):
 
 ```nginx
-map $remote_addr $who { default $binary_remote_addr; "~^(([0-9a-f]+:){1,4})" $1; }
+map $binary_remote_addr $who { default $binary_remote_addr; "~(?s)^(.{8}).{8}\z" $1; }
 map $office $single { 0 $who; 1 ""; }
 limit_req_zone $single zone=per_house:10m rate=10r/s;
 ```
 
-The pattern takes the first four groups of an IPv6 address. An IPv4 address has no `:`, so it stays as it is. The proof: the laptop gives itself five more addresses in its network, and asks twelve times from each. First with the old limit, for each address:
+And inside `server { }`, the line that uses the zone needs the new name, too. If you forget it, the error log says `zero size shared memory zone "single"`, and the old settings stay:
+
+```nginx
+limit_req zone=per_house burst=20 nodelay;
+```
+
+`$binary_remote_addr` is the address as bare bytes. IPv4 has 4 of them, IPv6 has 16. The pattern fits only when there are exactly 16, and it takes the first 8, which are the network of the house. An IPv4 address stays as it is. The proof: the laptop gives itself five more addresses in its network, and asks twelve times from each. First with the old limit, for each address:
 
 ```text
 laptop$ for n in 1 2 3 4 5; do ip address add 2001:db8:10::5$n/64 dev eth0 nodad; done
@@ -396,12 +402,13 @@ laptop$ for n in 1 2 3 4 5; do curl -s --parallel -o /dev/null -w "%{http_code}\
 60 answers. No single address has gone beyond its reserve of 20. And now with the new key:
 
 ```text
+$ sudo ./netlab.sh reload door
 laptop$ for n in 1 2 3 4 5; do curl -s --parallel -o /dev/null -w "%{http_code}\n" --interface 2001:db8:10::5$n "http://web.harbor.example:8080/pictures/boat.jpg?[1-12]" & done | sort | uniq -c
      23 200
      37 429
 ```
 
-Five addresses, one counter.
+Five addresses, one counter. (Some providers give one house 256 such networks, a `/56`. If somebody uses many of them, count only the first 7 bytes: `^(.{7}).{9}\z`.)
 
 ### Step 7: A limit for what is dear, and a memory for what is wanted
 
@@ -426,7 +433,7 @@ customers      68     63        5       0    0.15 s    0.87 s
 searchers     312     31      281       0    0.87 s    0.91 s
 ```
 
-Compare it with step 3. The middle time was 4 seconds, and now it is 0.15. Four customers were refused. They had searched for something, and the two places were taken. **The search is broken, the shop lives.** People can look at things and buy them. On a ship, this is what the walls between the chambers are for: one fills up, and the ship still floats.
+Compare it with step 3. The middle time was 2.6 seconds, and now it is 0.15. Five customers were refused. They had searched for something, and the two places were taken. **The search is broken, the shop lives.** People can look at things and buy them. On a ship, this is what the walls between the chambers are for: one fills up, and the ship still floats.
 
 Now the television programme. These are guests that you *want*. So don't refuse them, but do less work for each. 150 people are looking at the same thirty pages. The door can remember a page for five seconds:
 
@@ -453,7 +460,7 @@ customers      67     66        1       0    0.30 s    1.10 s
 sale          646    644        2       0    0.30 s    1.13 s
 ```
 
-Before, it was 2.2 seconds with every sixth page lost, and now it is a quarter of a second for more guests. With five seconds of memory, each of the thirty pages is made at most six times in half a minute, no matter whether ten people want it or ten thousand. `proxy_cache_lock` is for the moment in which a page has just grown old: one goes to fetch it, and the others wait for this one.
+Before, it was more than two seconds, and every fifth page of the customers was lost. Now it is 0.3 seconds, for more guests. With five seconds of memory, each of the thirty pages is made at most six times in half a minute, no matter whether ten people want it or ten thousand. `proxy_cache_lock` is for the moment in which a page has just grown old: one goes to fetch it, and the others wait for this one.
 
 **Never do this with pages that belong to one person**: the basket, the account, everything after a login. Otherwise the next one sees the basket of the one before. Set it only for paths of which you know that they are the same for all.
 
@@ -501,7 +508,7 @@ It does not need a giant for this. According to [Cloudflare's count for the thir
 There is only one thing that helps: somebody with a much wider line, in front of you. This is either your own provider, who throws away the flood before it gets to you, or a company through which all your visitors go. In the lab this is `shield`. At work you would now change the name of the shop in DNS, so that it leads there. In the lab, the visitors read the address from a file. The shield passes everything on:
 
 ```text
-crowd$ echo 192.0.2.60:80 > address; cat address
+crowd$ cd /run/netlab/crowd; echo 192.0.2.60:80 > address; cat address
 192.0.2.60:80
 crowd$ visit customers office
 who         asked   good  refused  failed    middle   slowest
@@ -596,16 +603,17 @@ http {
   limit_conn_status 503;
   proxy_cache_path /run/netlab/crowd/cache keys_zone=pages:1m;
   geo $office { default 0; 198.51.100.200 1; }
-  map $office $single { 0 $binary_remote_addr; 1 ""; }
+  map $binary_remote_addr $who { default $binary_remote_addr; "~(?s)^(.{8}).{8}\z" $1; }
+  map $office $single { 0 $who; 1 ""; }
   map $office $many   { 1 $binary_remote_addr; 0 ""; }
-  limit_req_zone $single zone=single:10m rate=10r/s;
+  limit_req_zone $single zone=per_house:10m rate=10r/s;
   limit_req_zone $many   zone=many:1m    rate=60r/s;
   limit_req_status 429;
 
   server {
     listen 8080; listen [::]:8080;
     server_name shop;
-    limit_req zone=single burst=20 nodelay;
+    limit_req zone=per_house burst=20 nodelay;
     limit_req zone=many   burst=60 nodelay;
     error_page 429 = @slower;
     location @slower { add_header Retry-After 5 always; return 429 "Too many requests. Please wait 5 s …
@@ -695,7 +703,7 @@ Five groups of visitors come, one after the other. This takes a minute.
 
 The count of the 429s shows two addresses: 198.51.100.140, the wild partner, who belongs there, and 198.51.100.200. Who is that? Nobody knows it any more. Put `198.51.100.200 1;` back into the `geo` line, with a comment this time. A list without names gets "tidied up" by somebody, sooner or later.
 
-**The door waits ten minutes, and has 200 places.** Only the test with the phones fails. (There is also no shield in this one, so the last test fails too: the shield has the patience of five seconds, and would have hidden the fault.) `ss` shows about 180 connections, and `store` has nothing to do. `client_header_timeout` back to `5s`, `worker_connections` to `1000`. Then lock the side door again and send the visitors through the shield: `echo 192.0.2.60:80 > address`.
+**The door waits ten minutes, and has 200 places.** Only the test with the phones fails. (There is also no shield in this one, so the last test fails too: the shield has the patience of five seconds, and would have hidden the fault.) `ss` shows about 180 connections, and `store` has nothing to do. `client_header_timeout` back to `5s`, `worker_connections` to `1000`. Then lock the side door again and send the visitors through the shield, with `echo 192.0.2.60:80 > address` in `/run/netlab/crowd`.
 
 **The limit for the search is gone.** The test with the many searchers fails, and so does the one after it, the sale. That one is innocent. It only starts while the queue of the searchers is still there. (When several things fail, begin with the first.) The status page shows four busy workers and a long queue, and in the log most of the pages are `/search`. Put `limit_conn search 2;` back.
 
