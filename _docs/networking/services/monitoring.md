@@ -427,17 +427,31 @@ laptop$ tail -n 8 sender.conf
 `x509/name` means "look at the name in the certificate", and the line after it says which name must be there. So the laptop gives its log to nobody but the real collector. And in `collector.conf`, the same is written the other way round: `PermittedPeer=["laptop.harbor.internal"]`. One line, on its way:
 
 ```text
-laptop$ logger -u log.socket -t backup "nightly backup finished"
-laptop$ cat own.log
-2026-12-29T05:06:25.636099+00:00 notice backup: nightly backup finished
+laptop$ logger -u log.socket -t backup "nightly backup finished"; sleep 4; cat own.log
+2026-12-29T13:23:22.493755+00:00 notice backup: nightly backup finished
 files$ cat safe/192.168.10.20.log
-cat: safe/192.168.10.20.log: No such file or directory
-files$ timeout 5 tcpdump -l -A -n -i eth0 tcp port 6514 2> /dev/null | grep -a -c "under the mat"
-0
-laptop$ logger -u log.socket -t backup "the keys are under the mat"
+2026-12-29T13:23:27.321472+00:00 notice backup: nightly backup finished
 ```
 
-It is in the laptop's own file, and a moment later at the collector. The second line was sent while `files` was searching the packets for its words: `0` times.
+It is in the laptop's own file, and three or four seconds later at the collector. (If you are quicker, you read `No such file`.)
+
+**Can somebody on the way read it?** While `files` searches the packets for some words, the laptop sends exactly these words, from a second shell: `logger -u log.socket -t backup "the keys are under the mat"`.
+
+```text
+files$ timeout 6 tcpdump -l -A -n -i eth0 tcp port 6514 2> /dev/null | grep -a -c "under the mat"
+0
+files$ tail -n 1 safe/192.168.10.20.log
+2026-12-29T13:23:29.053127+00:00 notice backup: the keys are under the mat
+```
+
+`0` times on the wire, and still it has arrived. But a search that finds nothing proves something only if it *would* have found it. So do the same once more on the old way, port 514, without encryption (`logger -n 192.168.20.5 -P 514 -d …`):
+
+```text
+files$ timeout 4 tcpdump -l -A -n -i eth0 udp port 514 2> /dev/null | grep -a -c "under the mat"
+1
+```
+
+There the words can be read by everybody on the way.
 
 **Can a stranger write into it?** `desk` tries, without a certificate:
 
@@ -482,25 +496,26 @@ They waited at the sender, and came when the collector was back. (`again.sh` sta
 ```text
 files$ cd tls; sh sign.sh files.harbor.internal 0; cd ..; sh again.sh collector
 laptop$ sh again.sh sender; sleep 1; logger -u log.socket -t backup "are you there?"
-files$ tail -n 1 safe/192.168.10.20.log
-tail: cannot open 'safe/192.168.10.20.log' for reading: No such file or directory
+files$ grep -c "are you there" safe/192.168.10.20.log
+0
 ```
 
 "are you there?" doesn't arrive. No user complains, no light turns red, and every machine of the company fills its queue. Nobody notices, until the day on which the log is needed. The reason is in the sender's own messages:
 
 ```text
 laptop$ grep expired sender.log | tail -n 1
+2026-12-29T13:23:55.100525+00:00 err rsyslogd:not permitted to talk to peer '192.168.20.5', certificate invalid: certificate exp …
 ```
 
-`certificate expired`, in clear words, in a file that nobody reads. Repair it, and the line arrives, late but not lost. (Here even twice, because the sender wasn't sure about its first try. That is the better mistake of the two.)
+`certificate expired`, in clear words, in a file that nobody reads. Repair it, and the line arrives after some seconds, late but not lost. (Sometimes even twice, because the sender wasn't sure about its first try. That is the better mistake of the two.)
 
 ```text
-files$ cd tls; sh sign.sh files.harbor.internal 90; cd ..; sh again.sh collector
-files$ tail -n 2 safe/192.168.10.20.log
-tail: cannot open 'safe/192.168.10.20.log' for reading: No such file or directory
+files$ cd tls; sh sign.sh files.harbor.internal 90; cd ..; sh again.sh collector; sleep 12; tail -n 2 safe/192.168.10.20.log
+2026-12-29T13:24:06.019683+00:00 notice backup: are you there?
+2026-12-29T13:24:06.025889+00:00 notice backup: are you there?
 ```
 
-So every collection of logs needs one more small program: something that notices **silence**. On the collector, it can be this short:
+So every collection of logs needs one more small program: something that notices **silence**. On the collector, it can be this short. Save it as `silent.sh`, beside the folder `safe`:
 
 ```bash
 # silent.sh MINUTES: which sender has said nothing for so long?
@@ -509,8 +524,10 @@ find safe -name '*.log' -mmin +"$1" -printf '%f has been silent since %TY-%Tm-%T
 
 ```text
 files$ bash silent.sh 60
-192.168.10.30.log has been silent since 2026-12-29 02:09
+192.168.10.20.log has been silent since 2026-12-29 10:24
 ```
+
+(To see this in the lab, set the time of the file back: `touch -d "3 hours ago" safe/192.168.10.20.log`. Without it, the script prints nothing, and that is the good answer.)
 
 Let it run every hour, and send you its output if there is any. A machine that is on always says *something*, once an hour at the latest. If it doesn't, it is off, or its log is broken, or somebody has switched it off on purpose. You want to know all three.
 
@@ -621,14 +638,14 @@ MS Name/IP address         Stratum Poll Reach LastRx Last sample
 ===============================================================================
 ^* 192.168.20.5                  3   1    77     2    +35us[  +72us] +/-  595us
 ^? 192.0.2.53                    3   1   377     1   -106us[ -106us] +/-   12ms
-laptop$ chronyc -n authdata
+laptop$ chronyc -h /run/netlab/watch/talk/chronyd.sock -n authdata
 Name/IP address             Mode KeyID Type KLen Last Atmp  NAK Cook CLen
 =========================================================================
 192.168.20.5                 NTS     1   30  128    8    0    0    8   64
 192.0.2.53                     -     0    0    0    -    0    0    0    0
 ```
 
-`authdata` is the new command. The line with `NTS` and 8 cookies (`Cook`) is signed. The other server gives the time without a proof, as everybody used to. Notice its `?` in the first list: as soon as there is one server that proves itself, chrony doesn't lean on the other one any more. In the settings, it is one word and one file:
+`authdata` is the new command. (It is only for administrators, so it goes through chrony's own door on this machine, a file. At work, `sudo chronyc -n authdata` finds this file by itself.) The line with `NTS` and 8 cookies (`Cook`) is signed. The other server gives the time without a proof, as everybody used to. Notice its `?` in the first list: as soon as there is one server that proves itself, chrony doesn't lean on the other one any more. In the settings, it is one word and one file:
 
 ```text
 laptop$ grep -E "nts|server" chrony-laptop.conf

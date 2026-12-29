@@ -398,7 +398,12 @@ sta$ cat ours.txt
 
 Two with your name, and only one is in your list. The other one is on another channel, and it is **open**: whoever joins it is never asked for a password. That is typical, because the stranger doesn't know your password. (If the stranger's one also says `password`, this proves nothing either.)
 
-Before you run through the house, think of the innocent reasons: a colleague has replaced an access point and not told you, or somebody has bought a repeater, to have a better signal at their desk. Then walk with the laptop and watch the signal grow. It leads you to the box. Larger offices let their access points do this scan all day; the message is called *rogue access point* or *AP spoofing*.
+Before you run through the house, think of the innocent reasons: a colleague has replaced an access point and not told you, or somebody has bought a repeater, to have a better signal at their desk. Then walk with the laptop and watch the signal grow. It leads you to the box.
+
+- **It stands in your house**, for example the repeater of a colleague. Pull its plug, and talk to the owner. If you can't find it, look on your switches for its hardware address, or for one that differs only in the last digits (`bridge fdb show`). Then you know the socket, and can switch it off.
+- **It stands outside**, in a van or in the house next door. You can't pull that plug, and jamming it is forbidden in most countries, for you too. What you can do: warn your people today, with one sentence ("the Wi-Fi without a password is not ours, delete it"), write down the time, the BSSID and the signal at three windows, and call the police if it stays. And make sure that your devices don't fall for it, as in the next section. That is the only thing that helps for good.
+
+Larger offices let their access points do this scan all day; the message is called *rogue access point* or *AP spoofing*.
 
 **What protects your people?** Look at what the laptop does in this air, with two networks of the same name. First with a stored password, then with a profile that was stored without one:
 

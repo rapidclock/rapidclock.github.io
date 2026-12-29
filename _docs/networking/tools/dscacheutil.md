@@ -108,7 +108,7 @@ grep -v '^#' /etc/hosts
 
 If there is a line with this name, you have found the guilty one. Somebody has "just quickly tested something", perhaps you, perhaps last year. Clearing the memory does not help against this file. Take the line out, and ask again.
 
-If the file is clean, then it is the memory, or a name server that you haven't thought of. Now it is worth looking at the clock. Ask once, wait until the old time to live is over (the five minutes or the hour that the *old* record had), and ask again. If the Mac has the new address now, everything was in order. It was just not its turn yet.
+If the file is clean, then it is the memory, or a name server that you haven't thought of. Now it is worth looking at the clock. Ask once, wait until the old time to live is over, and ask again. (How long is that? If a name server still gives the old answer, `dig` shows the seconds that are left, as the number in front of `IN`. If all of them give the new one already, wait for one hour after the change. Few records have a longer time.) If the Mac has the new address now, everything was in order. It was just not its turn yet.
 
 There are options that look into the memory itself: `-statistics`, `-configuration` and `-cachedump`. On newer versions of macOS they often say only that they can't. Then you know nothing, and "nothing" is not the same as "the memory is empty".
 
@@ -154,7 +154,7 @@ Then **don't clear anything yet**. You would destroy the only trace. First write
 | From a name server in `scutil --dns` that you don't know | A VPN, a filter program, or somebody has changed the settings. [Can you trust the name?](/networking/services/trust-the-name/) goes on from here |
 | At the domain's own server, too | The owner has changed it. Ask them, on another way than by a mail to this domain |
 
-Until this is clear, don't type a password there. If the browser warns about the certificate, **believe it**. That is exactly what the [certificate](/networking/services/certificates/) is for: whoever has only bent the address can't show one for this name.
+Until this is clear, don't type a password there. If the browser warns about the certificate, **believe it**. That is exactly what the [certificate](/networking/services/certificates/) is for: somebody who only sends you to a wrong address can't show one for this name.
 
 ### Level 6: The other categories
 

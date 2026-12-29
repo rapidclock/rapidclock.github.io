@@ -291,7 +291,26 @@ The server has closed first, so *its* end waits a minute before the number may b
 
 UDP has no conversations, only single messages. So its lines look strange at first: `UNCONN`, "not connected", is the healthy state of a busy name server. But there is a queue here as well, and it can overflow. With TCP, a full queue makes the sender wait. With UDP, nobody tells the sender. **What does not fit is thrown away, and no message says so.**
 
-On `files`, a small program needs a second for every message. The laptop sends 400 at once. `-m` shows the memory of the queue:
+On `files`, a small program needs a second for every message. If you want to type along, make it with these lines, and start it with `python3 slow.py &`:
+
+```bash
+cat > slow.py <<'END'
+import socket, time
+door = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+door.bind(("0.0.0.0", 9000))
+while True:
+    door.recv(2000)
+    time.sleep(1)
+END
+```
+
+The laptop sends 400 messages at once. In `bash`, a word like `/dev/udp/ADDRESS/PORT` is enough for that:
+
+```bash
+for i in $(seq 400); do echo "message $i, some words to fill the envelope" > /dev/udp/192.168.20.5/9000; done
+```
+
+`-m` shows the memory of the queue:
 
 ```text
 files$ ss -uanm 'sport = :9000'
@@ -328,7 +347,7 @@ If `d` stands still and messages are missing all the same, they were lost earlie
 
 You are sure that a program accepts calls, and it is not in the list. There are three places where it can be.
 
-**It has a door without a port.** Two programs on the same machine don't need the network. They can use a *Unix socket*, a door that looks like a file. Web servers often talk like this to the program behind them. `-x` shows these doors:
+**It has a door without a port.** Two programs on the same machine don't need the network. They can use a *Unix socket*, a door that looks like a file. Web servers often talk like this to the program behind them. (`mkdir -p /run/tea; nc -lkU /run/tea/app.sock &` makes one to try it. The program in the list is then called `nc`.) `-x` shows these doors:
 
 ```text
 web$ sudo ss -xlnp | grep '/run/tea'
@@ -376,6 +395,8 @@ tcp [::]:22 users:(("sshd",pid=51447,fd=5))
 ```
 
 `-H` leaves out the headings, and `awk` keeps the three columns that matter. (`before.txt` belongs in a folder where only you can read it.) Three doors. The last one is a small page with the takings of the day, and it listens on 127.0.0.1: only for people who work on this machine.
+
+(To try it: `mkdir takings; echo "orders today: 88" > takings/index.html; python3 -m http.server 8766 --bind 127.0.0.1 -d takings &`.)
 
 Then somebody restarts the page "with a small change". Does anything look different? Everything works. Only the comparison tells you:
 

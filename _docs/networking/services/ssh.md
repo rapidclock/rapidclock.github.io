@@ -537,7 +537,7 @@ It would be a mistake to stop here, in either of two ways: to block all sixty by
 **So read the other side.** Not who failed, but who **came in**. This list is always short, and it is the most important command of this section:
 
 ```text
-files$ grep Accepted auth.log | awk "{ print $5, $7, $9 }" | sort | uniq -c
+files$ grep Accepted auth.log | awk '{ print $5, $7, $9 }' | sort | uniq -c
       3 password ann 203.0.113.77
      15 publickey ann 192.168.10.30
      21 publickey backup 192.168.20.7
@@ -579,7 +579,7 @@ What now?
 1. **First aid.** End the sessions of this user (`ss -tnp 'sport = :22'` and `kill`, as in ["Take a right away"](#take-a-right-away)), then lock the login: `sudo usermod -L ann` for the password, and take her key out too, until it is clear what happened.
 2. **What have they done?** Three logins are three visits. Is there a new line in `authorized_keys`, a new user, a new program that runs? The page [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/) goes through this in order.
 3. **The cause.** Speak with Ann, without blame. Most likely she uses this password somewhere else too, and it was lost there. Change it everywhere.
-4. **The block.** No passwords on this machine, for nobody. And does the port have to be open to the whole world at all? Behind a [VPN](/networking/machines/tunnels-and-vpns/), 11,000 lines become a hundred, and you can read them.
+4. **The block.** No passwords on this machine, for anybody. And does the port have to be open to the whole world at all? Behind a [VPN](/networking/machines/tunnels-and-vpns/), 11,000 lines become a hundred, and you can read them.
 
 **The third story** hasn't even failed in the usual way:
 
@@ -594,7 +594,7 @@ files$ grep preauth auth.log | head -n 3
 
 An address *inside* the office, exactly every 15 minutes, day and night, since 12 December. No human being does that. The user is called `scanner`. Somebody has probably cleaned up the keys on that day, and the scanner in the corridor has not been able to deliver its files since then. This is no attack. It is a fault that nobody has reported. A fixed rhythm and an address of your own nearly always mean: a forgotten script. But find it, and don't only assume it. An [infected machine calls home](/networking/diagnosis/somebody-is-in-the-network/) in a fixed rhythm too.
 
-So here is your order for every login log: **who came in, then who fails from inside, then who fails by a name that really exists, and the rest is weather.**
+So here is your order for every login log: **who came in, then who fails from inside, then who fails by a name that really exists, and the rest is only noise from the internet.**
 
 ### Whose keys open which machine?
 

@@ -402,40 +402,42 @@ sh /run/netlab/wayout/day.sh, or sh /run/netlab/wayout/day.sh sunday
 ```bash
 # watch-out.nft: write down whom this machine calls, and forbid nothing
 table inet out {
-  set seen {
-    type ipv4_addr . inet_proto . inet_service
-    flags dynamic
-    counter
-    size 1000
-  }
+  set seen4 { type ipv4_addr . inet_proto . inet_service; flags dynamic; counter; size 1000; }
+  set seen6 { type ipv6_addr . inet_proto . inet_service; flags dynamic; counter; size 1000; }
   chain out {
     type filter hook output priority 0; policy accept;
     ct state established,related accept
     oif "lo" accept
-    update @seen { ip daddr . meta l4proto . th dport }
+    meta l4proto { tcp, udp } update @seen4 { ip daddr . meta l4proto . th dport }
+    meta l4proto { tcp, udp } update @seen6 { ip6 daddr . meta l4proto . th dport }
   }
 }
 ```
 
-The chain is of a kind that you haven't seen yet: `hook output` is for packets that this machine makes itself. Answers to visitors are let through in the first line, because they are no calls of its own. The last line puts everything else into the list `seen`: the destination, the protocol, and the port (`th dport` means "the port, in TCP or in UDP"). Load it, and let three days pass:
+The chain is of a kind that you haven't seen yet: `hook output` is for packets that this machine makes itself. Answers to visitors are let through in the first line, because they are no calls of its own. The last two lines put everything else into a list: the destination, the protocol, and the port (`th dport` means "the port, in TCP or in UDP"). There are two lists because addresses of IPv4 and of IPv6 don't fit into one. **Don't leave out the second.** Your server uses IPv6 without telling you, and with only the first list, the month of watching looks complete and isn't. Load it, and let three days pass:
 
 ```text
 files$ nft -f watch-out.nft; sh day.sh; sh day.sh; sh day.sh
-files$ nft list set inet out seen
-table inet out {
-        set seen {
+files$ nft list table inet out | grep -A4 "elements\|set seen"
+        set seen4 {
                 type ipv4_addr . inet_proto . inet_service
                 size 1000
                 flags dynamic
                 counter
-                elements = { 192.168.20.1 . udp . 53 counter packets 6 bytes 453,
-                             192.0.2.80 . tcp . 80 counter packets 3 bytes 180,
+                elements = { 192.168.20.1 . udp . 53 counter packets 8 bytes 581,
                              192.0.2.80 . tcp . 8443 counter packets 3 bytes 180 }
         }
-}
+
+        set seen6 {
+                type ipv6_addr . inet_proto . inet_service
+                size 1000
+                flags dynamic
+                counter
+                elements = { 2001:db8:80::80 . tcp . 80 counter packets 3 bytes 240 }
+        }
 ```
 
-Three lines, and you can put a name to each: the resolver, the updates, and port 8443, which is probably the shop's statistics. On a real server, let the list grow for some weeks. If there is a line that nobody can explain, don't allow it yet. First find the program: `ss -tnp` while it runs, or a rule with `meta skuid` for the user behind it.
+Three lines, and you can put a name to each: the resolver, port 8443, which is probably the shop's statistics, and the updates. Those are in the second list! The server has fetched them over IPv6, and nobody had planned that. On a real server, let the list grow for some weeks. If there is a line that nobody can explain, don't allow it yet. First find the program: `ss -tnp` while it runs, or a rule with `meta skuid` for the user behind it.
 
 **Step 2: log.** Now the rules, with one important detail: the last two lines first **write down** what isn't known, and then refuse it:
 
@@ -450,31 +452,43 @@ table inet out {
     oif "lo" accept
     meta l4proto { icmp, ipv6-icmp } accept
     ip daddr 192.168.20.1 meta l4proto { tcp, udp } th dport 53 accept comment "names"
-    ip daddr 192.0.2.80 tcp dport 80 accept comment "updates"
+    ip  daddr 192.0.2.80      tcp dport 80 accept comment "updates"
+    ip6 daddr 2001:db8:80::80 tcp dport 80 accept comment "updates, over IPv6"
     ct state new limit rate 5/minute log prefix "way-out: "
     counter reject with icmpx admin-prohibited
   }
 }
 ```
 
-The first two lines together mean "throw the old table away, if there is one", so that you can load the file again and again. The rule for the names is there for TCP *and* UDP, because [long answers come over TCP](/networking/services/dns-in-practice/). In the first month, leave the word `reject` out of the last line. Then you have a log and no harm.
+The first two lines together mean "throw the old table away, if there is one", so that you can load the file again and again. The rule for the names is there for TCP *and* UDP, because [long answers come over TCP](/networking/services/dns-in-practice/). In the first month, write only the word `counter` into the last line, and leave out everything after it. Then you have a log and no harm:
+
+```text
+files$ nft -f month.nft; sh day.sh; nft list chain inet out out | tail -n 5
+                ip6 daddr 2001:db8:80::80 tcp dport 80 accept comment "updates, over IPv6"
+                ct state new limit rate 5/minute burst 5 packets log prefix "way-out: "
+                counter packets 1 bytes 60
+        }
+}
+```
 
 **Step 3: refuse.** Here is the finished list with the first day under it:
 
 ```text
 files$ nft -f out.nft; sh day.sh
 failed: the shop's statistics
-$ sudo ./netlab.sh run files dmesg | grep way-out | tail -n 3
+$ sudo dmesg | grep way-out | tail -n 1
+[ 1058.388428] way-out: IN= OUT=eth0 SRC=192.168.20.5 DST=192.0.2.80 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=30694 DF PROTO=TCP SPT=42306 DPT=8443 WINDOW=64240 RES=0x00 SYN URGP=0
 ```
 
-The statistics don't work any more, because I have forgotten them on purpose. Read the log line like the others: from this machine (`OUT=eth0`), to `192.0.2.80`, port `8443`. You have the complete new rule in front of you: `ip daddr 192.0.2.80 tcp dport 8443 accept`. Is it really wanted? Then add it, with a comment.
+The statistics don't work any more, because I have forgotten them on purpose. Read the log line like the others: from this machine (`OUT=eth0`), to `192.0.2.80`, port `8443`. The complete new rule stands in it: `ip daddr 192.0.2.80 tcp dport 8443 accept`. Is it really wanted? Then add it, with a comment.
 
 **And here is the reason for the whole work.** This isn't one of the server's habits:
 
 ```text
 files$ curl -4 -sS -m 3 http://192.0.2.53/
-curl: (7) Failed to connect to 192.0.2.53 port 80 after 11 ms: Couldn't connect to server
-$ sudo ./netlab.sh run files dmesg | grep way-out | tail -n 3
+curl: (7) Failed to connect to 192.0.2.53 port 80 after 13 ms: Couldn't connect to server
+$ sudo dmesg | grep way-out | tail -n 1
+[ 1060.547218] way-out: IN= OUT=eth0 SRC=192.168.20.5 DST=192.0.2.53 LEN=60 TOS=0x00 PREC=0x00 TTL=64 ID=8085 DF PROTO=TCP SPT=56090 DPT=80 WINDOW=64240 RES=0x00 SYN URGP=0
 ```
 
 Refused after a few milliseconds, and written down. Nobody has planned a call to `192.0.2.53`, port 80. Perhaps a colleague has tried something. If not, somebody else is on this machine, and [the lesson about the bad morning](/networking/diagnosis/somebody-is-in-the-network/) says what to do first.
@@ -491,7 +505,7 @@ failed: mail the weekly report
 
 The weekly report is sent by mail, on port 25. No watching is ever long enough for the job at the end of the year. That is why the log line stays in for ever, and why somebody must get a message when it writes.
 
-- **`drop` in place of `reject`.** With `drop`, every forgotten program hangs for minutes, and with it perhaps the shop. For your own machines, `reject` is kinder. The program gets its error at once.
+- **`drop` in place of `reject`.** With `drop`, every forgotten program hangs for minutes, and with it perhaps the shop. For your own machines, take `reject`. Then the program gets its error at once.
 - **Updates come from many addresses.** Large makers have thousands, and they change. A list of addresses will break. Take a **proxy** or a small copy of the updates (a *mirror*) inside your network, and allow only that one.
 - **Names are a way out, too.** Even this server can still ask the resolver for any name, and a question can carry a message in the name itself. [The lesson about names](/networking/services/trust-the-name/) shows how that looks and where to stop it.
 
@@ -518,25 +532,25 @@ Lists of rules only grow. Everybody can add a line, for a good reason. Nobody da
 $ sudo ./netlab.sh extra oldrules
 files has a list of rules that has grown for years. It is in /run/netlab/oldrules/files.nft, and it
 is loaded. The office has worked with it for a while, so its counters have counted.
-files$ nft list chain inet door in
+files$ nft -a list chain inet door in
 table inet door {
-        chain in {
+        chain in { # handle 1
                 type filter hook input priority filter; policy drop;
-                ct state established,related counter packets 30 bytes 1500 accept comment "answers"
-                iif "lo" accept comment "this machine itself"
-                meta l4proto { icmp, ipv6-icmp } counter packets 5 bytes 420 accept comment "tim: ping and errors"
-                ip saddr 192.168.10.0/24 tcp dport { 22, 80, 445 } counter packets 10 bytes 600 accept comment "tim: the office, always"
-                ip saddr 192.168.10.30 tcp dport 445 counter packets 0 bytes 0 accept comment "ann: scanner on desk, until 2027-06-30"
-                ip saddr 192.0.2.53 tcp dport 873 counter packets 0 bytes 0 accept comment "tim: move to the new server, until 2025-03-31"
-                ip saddr 192.0.2.80 tcp dport 5432 counter packets 0 bytes 0 accept
-                ip saddr 192.0.2.80 tcp dport 8080 counter packets 0 bytes 0 accept comment "ann: yearly accounts, every January"
-                tcp dport 3389 counter packets 0 bytes 0 accept comment "TEMPORARY!!!"
-                counter packets 0 bytes 0 drop comment "everything else"
+                ct state established,related counter packets 30 bytes 1500 accept comment "answers" # handle 2
+                iif "lo" accept comment "this machine itself" # handle 3
+                meta l4proto { icmp, ipv6-icmp } counter packets 5 bytes 420 accept comment "tim: ping and errors" # handle 5
+                ip saddr 192.168.10.0/24 tcp dport { 22, 80, 445 } counter packets 10 bytes 600 accept comment "tim: the office, always" # handle 7
+                ip saddr 192.168.10.30 tcp dport 445 counter packets 0 bytes 0 accept comment "ann: scanner on desk, until 2027-06-30" # handle 8
+                ip saddr 192.0.2.53 tcp dport 873 counter packets 0 bytes 0 accept comment "tim: move to the new server, until 2025-03-31" # handle 9
+                ip saddr 192.0.2.80 tcp dport 5432 counter packets 0 bytes 0 accept # handle 10
+                ip saddr 192.0.2.80 tcp dport 8080 counter packets 0 bytes 0 accept comment "ann: yearly accounts, every January" # handle 11
+                tcp dport 3389 counter packets 0 bytes 0 accept comment "TEMPORARY!!!" # handle 12
+                counter packets 0 bytes 0 drop comment "everything else" # handle 13
         }
 }
 ```
 
-It has two things that you should copy. Every rule has a `counter`, and almost every rule has a `comment` with a person, a reason and an end. Because of that, a small script can find the lines that you should talk about:
+(`-a` shows the number of each rule, its *handle*, at the end of the line.) It has two things that you should copy. Every rule has a `counter`, and almost every rule has a `comment` with a person, a reason and an end. Because of that, a small script can find the lines that you should talk about:
 
 ```bash
 # review.sh TABLE CHAIN: the rules that somebody should look at
@@ -554,7 +568,7 @@ done
 (`nft -j` gives the list as JSON, and `jq` picks the parts out of it.)
 
 ```text
-files$ bash review.sh door in; uptime -s
+files$ bash review.sh door in
 rule 8: never used          (ann: scanner on desk, until 2027-06-30)
 rule 9: never used          (tim: move to the new server, until 2025-03-31)
 rule 9: over since 2025-03-31 (tim: move to the new server, until 2025-03-31)
@@ -563,7 +577,6 @@ rule 10: nobody knows why
 rule 11: never used          (ann: yearly accounts, every January)
 rule 12: never used          (TEMPORARY!!!)
 rule 13: never used          (everything else)
-2026-12-29 03:02:24
 ```
 
 Take the lines one after the other. **None of them is a command to delete something.** Each is a question for a person:
@@ -581,18 +594,10 @@ Look at rule 11 again, because the most common mistake is hidden here. "Never us
 
 ```text
 files$ uptime -s
-rule 8: never used          (ann: scanner on desk, until 2027-06-30)
-rule 9: never used          (tim: move to the new server, until 2025-03-31)
-rule 9: over since 2025-03-31 (tim: move to the new server, until 2025-03-31)
-rule 10: never used          (-)
-rule 10: nobody knows why
-rule 11: never used          (ann: yearly accounts, every January)
-rule 12: never used          (TEMPORARY!!!)
-rule 13: never used          (everything else)
-2026-12-29 03:02:24
+2026-12-29 13:04:22
 ```
 
-This machine was started this morning. Its counters say nothing about a year. Save them every month (`nft list ruleset > rules-$(date +%F).txt`), then you can compare, and you have a copy.
+This machine was started a quarter of an hour ago. Its counters say nothing about a year. Save them every month (`nft list ruleset > rules-$(date +%F).txt`), then you can compare, and you have a copy.
 
 **Put a rule on trial.** Nobody has to be brave to remove a rule. First make a copy, then turn `accept` into `log` and `drop`, with the date in the comment:
 

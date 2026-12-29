@@ -266,12 +266,15 @@ extra_signed() {
 # shellcheck disable=SC2034
 FAULTS_signed="expired-signature wrong-ds unsigned-move edited-by-hand resolver-clock filtered-name"
 fault_signed() {
+  local n
   # Whatever the reader has tried before, a fault begins from the same state.
-  : > $G/clock; filter_list; rm -f $G/*.nta $RUN/named/harbor.zone.{signed,signed.jnl,jbk}
+  : > $G/clock; filter_list; rm -rf $G/*.nta $RUN/named/old-keys $RUN/named/harbor.zone.{signed,signed.jnl,jbk}
+  for n in $(on gw nft -a list chain inet filter forward | awk '/dport { 53, 853 }/ { print $NF }'); do on gw nft delete rule inet filter forward handle "$n"; done
   sed -i 's/zone "harbor\.example" {.*/zone "harbor.example" { type primary; file "harbor.zone"; allow-transfer { none; }; }; };/' $RUN/named/named.conf
   case $1 in
     expired-signature) signed_all -P -s 20261101000000 -e 20261201000000 ;;
     wrong-ds)          signed_all
+                       mkdir -p $RUN/named/old-keys; mv $RUN/named/Kharbor.example.+* $RUN/named/old-keys/
                        new_key; (cd $RUN/named && sign harbor.example harbor.zone .) ;;
     unsigned-move)     signed_all; sed -i 's/"harbor.zone.signed"/"harbor.zone"/' $RUN/named/named.conf ;;
     edited-by-hand)    signed_all
@@ -453,6 +456,7 @@ dhcp-range=set:staff,10.1.10.100,10.1.10.150,1h
 dhcp-range=set:guests,10.1.20.100,10.1.20.150,1h
 dhcp-range=set:printers,10.1.30.100,10.1.30.150,1h
 dhcp-leasefile=$J/leases
+no-ping
 log-facility=-
 C
   for who in ann bert; do
@@ -522,11 +526,13 @@ me=$(ip netns identify $$); card=eth0; driver=wired
 free=; ! aa-exec -p unconfined -- true 2> /dev/null || free="aa-exec -p unconfined --"
 [ ! -e /sys/class/net/wlan0 ] || { card=wlan0; driver=nl80211; }
 pkill -F @J@/$me.pid 2> /dev/null; pkill -F @J@/$me-dhcp.pid 2> /dev/null; sleep 0.3
-ip address flush dev $card; ip link set $card down; ip link set $card up
+# A second without a cable, so that the switch notices it. And no memory of an old address.
+rm -f @J@/$me.leases
+ip address flush dev $card; ip link set $card down; sleep 1; ip link set $card up
 : > @J@/$me.log
 if [ -e @J@/$me.conf ] && [ "$1" != silent ]; then
   wpa_supplicant -B -D $driver -i $card -c @J@/$me.conf -f @J@/$me.log -P @J@/$me.pid > /dev/null
-  tries=2
+  tries=4
   for i in $(seq 60); do grep -q 'EAP-SUCCESS\|EAP-FAILURE' @J@/$me.log && tries=9 && break; sleep 0.25; done
 fi
 for i in $(seq ${tries:-9}); do
@@ -540,7 +546,7 @@ S
 }
 
 server_certificate() { # DAYS, may be negative
-  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=radius.harbor.internal" \
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=radius.harbor.internal" -addext subjectAltName=DNS:radius.harbor.internal \
     -keyout server.key -out server.csr
   if [ "$1" = -1 ]; then
     [ -f $RUN/tls/ca.cnf ] || old_certificate
@@ -874,7 +880,7 @@ FAULTS_login="expired-certificate wrong-secret wrong-vlan server-gone new-printe
 fault_login() {
   ip -n printer link set eth0 down; ip -n printer link set eth0 address 02:00:00:00:a1:04
   people_file
-  sed -i 's/^secret .*/secret      = seven-red-boats/' $J/switch.conf
+  sed -i -e 's/^secret .*/secret      = seven-red-boats/' -e 's/^guest-vlan .*/guest-vlan  = 20/' -e 's/^server-dead .*/server-dead = none/' $J/switch.conf
   (cd $J/certs && server_certificate +825
    openssl x509 -req -in till.csr -CA $RUN/tls/ca.crt -CAkey $RUN/tls/ca.key -CAcreateserial -days 365 \
      -extfile <(echo extendedKeyUsage=clientAuth) -out till.crt) > /dev/null 2>&1
@@ -917,9 +923,11 @@ check_login() {
   works "the printer gets an address of the printers (10.1.30.x)" in_net printer 30
   works "the visitor gets one of the guests (10.1.20.x)"         in_net visitor 20
   works "and does not see the page for the staff"               refused_page
+  works "the certificate of the login server has its name in it" named_right
   ! has_radio || works "the tablet gets an address of the staff over Wi-Fi"  in_net tablet 10
 }
 refused_page() { ! sees visitor; }
+named_right()  { openssl x509 -in $J/certs/server.crt -noout -ext subjectAltName 2> /dev/null | grep -q 'DNS:radius.harbor.internal'; }
 has_radio()    { [ -e /run/netns/tablet ] && on tablet ip link show wlan0 > /dev/null 2>&1; }
 
 # ------------------------------------------------------------------ sensor
@@ -1154,6 +1162,9 @@ explain_sensor() {
 # since SECONDS-AGO-MARK FILTER: is there such a line in the log since the mark?
 seen() { tail -c "+$MARK" "$S/log/eve.json" | jq -e -s "any($1)" > /dev/null; }
 check_sensor() {
+  # The rule about many doors reports a machine only once in 20 seconds.
+  local ago=$(($(date +%s) - $(stat -c %Y "$S/checked" 2> /dev/null || echo 0)))
+  [ $ago -gt 25 ] || sleep $((25 - ago))
   MARK=$(($(stat -c %s "$S/log/eve.json" 2> /dev/null || echo 0) + 1))
   on laptop curl -s -m 4 -o /dev/null http://www.harbor.example/sensor-test || true
   on isp1 curl -s -m 4 -o /dev/null --interface 198.51.100.77 http://192.0.2.80/check/.env || true
@@ -1165,6 +1176,7 @@ for p in range(20, 60):
   on laptop python3 -c 'import socket
 for p in range(20, 60):
     s = socket.socket(); s.settimeout(0.3); s.connect_ex(("192.168.20.5", p)); s.close()' || true
+  touch "$S/checked"
   sleep 7
   works "the office card hears both directions of a conversation"  seen '.[]; .event_type == "http" and .in_iface == "office" and .http.status == 404 and .http.url == "/sensor-test"'
   works "the shop card, too"                                      seen '.[]; .event_type == "http" and .in_iface == "shop" and .http.status == 404 and .http.url == "/check/.env"'
@@ -1210,7 +1222,7 @@ $(crowd_paths)
   access_log $C/door.log door;
 
   server {
-    listen 8080;
+    listen 8080; listen [::]:8080;
     location /pictures/ { root $C/www; }
     location /          { proxy_pass http://10.30.0.10:9000; proxy_read_timeout 10s; }
   }
@@ -1255,7 +1267,7 @@ $(crowd_paths)
   client_body_timeout 5s;
 
   server {
-    listen 8080;
+    listen 8080; listen [::]:8080;
     server_name shop;
     limit_req zone=single burst=20 nodelay;
     limit_req zone=many burst=60 nodelay;
@@ -1279,7 +1291,8 @@ door_lock() {
 table inet door {
   chain input {
     type filter hook input priority filter; policy accept;
-    tcp dport 8080 ip saddr != 192.0.2.60 counter reject with tcp reset
+    ip saddr 192.0.2.60 tcp dport 8080 accept
+    tcp dport 8080 counter reject with tcp reset
   }
 }
 NFT
@@ -1549,7 +1562,7 @@ check_crowd() {
   works "slow phones take nobody's place"                           fine customers 95 0.6
   works "nobody comes to the door past the shield"                  no_side_door
 }
-no_side_door() { ! on crowd curl -s -m 3 -o /dev/null http://192.0.2.80:8080/item/1; }
+no_side_door() { ! on crowd curl -s -m 3 -o /dev/null http://192.0.2.80:8080/item/1 && ! on laptop curl -s -m 3 -o /dev/null 'http://[2001:db8:80::80]:8080/item/1'; }
 
 # ------------------------------------------------------------------- zones
 # A company in one house: a router with a cable for each zone. The zones are
@@ -1580,26 +1593,28 @@ zone_rules() { # good | none
 # Who may talk to whom. One line for each need, with the reason.
 table inet zones {
   set wanted {
-    typeof iifname . oifname . tcp dport
+    typeof iifname . oifname . meta l4proto . th dport
     flags timeout
     elements = {
-      "staff"  . "servers" . 445  comment "files",
-      "staff"  . "things"  . 9100 comment "printing",
-      "staff"  . "public"  . 443  comment "our own shop",
-      "staff"  . "world"   . 443  comment "web",
-      "guests" . "world"   . 443  comment "web",
-      "world"  . "public"  . 443  comment "customers of the shop",
-      "public" . "servers" . 5432 comment "the shop asks its database",
-      "things" . "servers" . 445  comment "the printer files its scans",
-      "backup" . "servers" . 22   comment "the backup fetches",
-      "backup" . "public"  . 22   comment "the backup fetches",
-      "manage" . "servers" . 22   comment "administration",
-      "manage" . "public"  . 22   comment "administration",
-      "manage" . "backup"  . 22   comment "administration"
+      "staff"  . "servers" . tcp . 445  comment "files",
+      "staff"  . "servers" . udp . 53   comment "names",
+      "staff"  . "servers" . tcp . 53   comment "names, when the answer is long",
+      "staff"  . "things"  . tcp . 9100 comment "printing",
+      "staff"  . "public"  . tcp . 443  comment "our own shop",
+      "staff"  . "world"   . tcp . 443  comment "web",
+      "guests" . "world"   . tcp . 443  comment "web",
+      "guests" . "world"   . udp . 53   comment "names",
+      "world"  . "public"  . tcp . 443  comment "customers of the shop",
+      "public" . "servers" . tcp . 5432 comment "the shop asks its database",
+      "backup" . "servers" . tcp . 22   comment "the backup fetches",
+      "backup" . "public"  . tcp . 22   comment "the backup fetches",
+      "manage" . "servers" . tcp . 22   comment "administration",
+      "manage" . "public"  . tcp . 22   comment "administration",
+      "manage" . "backup"  . tcp . 22   comment "administration"
     }
   }
   set refused {
-    typeof iifname . oifname . tcp dport
+    typeof iifname . oifname . meta l4proto . th dport
     flags dynamic
     counter
     size 1000
@@ -1608,8 +1623,9 @@ table inet zones {
     type filter hook forward priority filter; policy drop;
     ct state established,related accept
     meta l4proto { icmp, ipv6-icmp } limit rate 20/second accept
-    iifname . oifname . tcp dport @wanted accept
-    add @refused { iifname . oifname . tcp dport }
+    iifname . oifname . meta l4proto . th dport @wanted accept
+    iifname "things" oifname "servers" ip saddr 10.2.50.9 tcp dport 445 accept comment "the printer files its scans"
+    meta l4proto { tcp, udp } add @refused { iifname . oifname . meta l4proto . th dport }
     reject with icmpx admin-prohibited
   }
   chain input {
@@ -1626,7 +1642,22 @@ zones_files() {
   cat > "$Z/answers.py" <<'PY'
 import socketserver, sys, threading, socket
 
-name, ports = sys.argv[1], [int(p) for p in sys.argv[2:]]
+# answers.py NAME PORT... [names]: a line of text at each port, and with "names" a small name server
+name, ports = sys.argv[1], [int(p) for p in sys.argv[2:] if p != "names"]
+NAMES = {"share": "10.2.30.5", "db": "10.2.30.6", "shop": "10.2.40.10", "printer": "10.2.50.9", "news": "198.51.100.10"}
+
+
+def names():
+    door = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM)
+    door.bind(("::", 53))
+    while True:
+        asked, who = door.recvfrom(512)
+        end = asked.index(b"\0", 12) + 5
+        address = NAMES.get(asked[13:13 + asked[12]].decode(errors="replace"))
+        good = address and asked[end - 3] == 1               # a question for an IPv4 address
+        head = asked[:2] + (b"\x81\x80" if address else b"\x81\x83") + b"\0\1" + (b"\0\1" if good else b"\0\0") + b"\0\0\0\0"
+        record = b"\xc0\x0c\0\1\0\1\0\0\0\x3c\0\4" + socket.inet_aton(address) if good else b""
+        door.sendto(head + asked[12:end] + record, who)
 
 
 class Line(socketserver.BaseRequestHandler):
@@ -1637,6 +1668,8 @@ class Line(socketserver.BaseRequestHandler):
 class Server(socketserver.ThreadingTCPServer):
     address_family, allow_reuse_address, daemon_threads = socket.AF_INET6, True, True
 
+if "names" in sys.argv:
+    threading.Thread(target=names, daemon=True).start()
 for port in ports[1:]:
     threading.Thread(target=Server(("::", port), Line).serve_forever, daemon=True).start()
 Server(("::", ports[0]), Line).serve_forever()
@@ -1682,7 +1715,9 @@ PY
 #!/bin/bash
 # office-week: what everybody does in a week, in ten seconds.
 go() { ip netns exec "$1" timeout 1 bash -c "exec 3<> /dev/tcp/$2/$3 && head -n 1 <&3" > /dev/null 2>&1; }
+name() { ip netns exec "$1" dig +tries=1 +time=1 "$3" "@$2" > /dev/null 2>&1; }
 for i in 1 2 3 4 5; do
+  name pc 10.2.30.5 shop.harbor.internal & name pc2 10.2.30.5 printer.harbor.internal & name guest 198.51.100.10 news.example &
   go pc 10.2.30.5 445 & go pc2 10.2.30.5 445 & go pc 10.2.50.9 9100 & go pc 198.51.100.10 443 &
   go pc2 10.2.40.10 443 & go guest 198.51.100.10 443 & go outsider 10.2.40.10 443 & go outsider 10.2.40.10 443 &
   go shop 10.2.30.6 5432 & go shop 10.2.30.6 5432 &
@@ -1730,8 +1765,8 @@ extra_zones() {
   ip -n outsider address add 2001:db8:99::10/64 dev eth0 nodad
   ip -n outsider route add default via 198.51.100.1; ip -n outsider -6 route add default via 2001:db8:99::1
   zones_files
-  opens share 445 22; opens db 5432 22; opens shop 443 22; opens printer 9100 80; opens camera 80
-  opens vault 22; opens middle 443 22; opens outsider 443 8883; opens pc 5000; opens pc2 5000
+  opens share 445 22 names; opens db 5432 22; opens shop 443 22; opens printer 9100 80; opens camera 80
+  opens vault 22; opens middle 443 22; opens outsider 443 8883 names; opens pc 5000; opens pc2 5000
   sleep 1
   say "A company in one house. The router 'middle' has a cable for each zone: staff (pc, pc2), guests"
   say "(guest), servers (share, db), public (shop), things (printer, camera), backup (vault) and"
@@ -1759,7 +1794,7 @@ fault_zones() {
                    ip -n db route add 10.2.50.0/24 via 10.2.30.5 ;;
     no-scans)      sed -i '/files its scans/d' "$Z/zones.nft" ;;
     open-settings) sed -i '/iifname != { "manage", "lo" }/d' "$Z/zones.nft" ;;
-    stale-exception) sed -i '/"public" . "servers" . 5432/a\      "public" . "servers" . 22   comment "temporary, for the move, until Friday",' "$Z/zones.nft" ;;
+    stale-exception) sed -i '/"public" . "servers" . tcp . 5432/a\      "public" . "servers" . tcp . 22   comment "temporary, for the move, until Friday",' "$Z/zones.nft" ;;
     no-way-back)   sed -i '0,/ct state established,related accept/{/ct state established,related accept/d}' "$Z/zones.nft" ;;
     *)             return 1 ;;
   esac
@@ -1778,6 +1813,7 @@ explain_zones() {
 # way FROM ADDRESS PORT: can it be opened?
 way()    { on "$1" timeout 2 bash -c "exec 3<> /dev/tcp/$2/$3" 2> /dev/null; }
 noway()  { ! way "$@"; }
+knows()  { [ -n "$(on "$1" dig +short +tries=1 +time=2 "$3.harbor.internal" "@$2")" ]; }
 check_zones() {
   works "the staff reaches its files"                              way pc 10.2.30.5 445
   works "and the printer"                                          way pc 10.2.50.9 9100
@@ -1785,11 +1821,15 @@ check_zones() {
   works "and the shop its database"                                way shop 10.2.30.6 5432
   works "the printer can file its scans"                           way printer 10.2.30.5 445
   works "the backup can fetch"                                     way vault 10.2.30.6 22
+  works "the staff can look up a name"                             knows pc 10.2.30.5 shop
   works "a guest gets out to the internet"                         way guest 198.51.100.10 443
   works "and nowhere inside"                                       noway guest 10.2.30.5 445
   works "over IPv6, neither"                                       noway guest fd00:2:30::5 445
   works "the shop can't log in to the servers"                     noway shop 10.2.30.6 22
   works "the camera does not reach the database"                   noway camera 10.2.30.6 5432
+  works "nor the files"                                            noway camera 10.2.30.5 445
+  works "and no server has a second door in the zone of the things" noway camera 10.2.50.5 445
+  works "a ping gets out over IPv6"                                on pc ping -6 -q -c 1 -W 2 2001:db8:99::10
   works "nobody can open anything at the backup, except the admin" noway pc 10.2.60.8 22
   works "a guest does not see the settings of the router"          noway guest 10.2.20.1 443
   works "the admin does"                                           way admin 10.2.99.1 443
@@ -2081,7 +2121,7 @@ extra_incident() {
   grep -qsx zones $RUN/extras || { extra zones > /dev/null; }
   zone_rules good
   # In this company, somebody once allowed the shop to fetch updates. From everywhere.
-  sed -i '/"public" . "servers" . 5432/a\      "public" . "world"   . 443  comment "the shop looks for updates",' "$Z/zones.nft"
+  sed -i '/"public" . "servers" . tcp . 5432/a\      "public" . "world"   . tcp . 443  comment "the shop looks for updates",' "$Z/zones.nft"
   on middle nft -f "$Z/zones.nft"
   incident_files
   ip -n outsider address add 198.51.100.66/24 dev eth0 2> /dev/null || true
@@ -2242,6 +2282,16 @@ extra_twin() {
 extra_manyhosts() {
   on desk bash -c 'for i in $(seq 1 40); do ip link add link eth0 name vm$i type macvlan mode bridge; ip link set vm$i up; done'
   sleep 3
+  # Each of them sends a small frame every two seconds, as real ones would.
+  on desk setsid python3 -c '
+import socket, time
+wires = []
+for i in range(1, 41):
+    s = socket.socket(socket.AF_PACKET, socket.SOCK_RAW); s.bind((f"vm{i}", 0)); wires.append(s)
+while True:
+    for s in wires:
+        s.send(b"\xff" * 6 + s.getsockname()[4] + b"\x88\xb5" + b"hello from a virtual machine".ljust(46))
+    time.sleep(2)' < /dev/null > /dev/null 2>&1 &
   say "Under the desk, somebody is trying out 40 virtual machines on their computer. Each of them has a"
   say "hardware address of its own, and all of them speak through one socket of sw1."
 }
@@ -2473,7 +2523,7 @@ extra_wayout() {
 # day.sh [sunday]: what this server does by itself in one day. Prints what failed.
 try() { local what=$1; shift; timeout 4 "$@" > /dev/null 2>&1 || echo "failed: $what"; }
 try "look up a name"        dig +tries=1 +time=2 web.harbor.example @192.168.20.1
-try "fetch the updates"     curl -4 -sS http://web.harbor.example/
+try "fetch the updates"     curl -sS http://web.harbor.example/
 try "the shop's statistics" nc -zw 2 192.0.2.80 8443
 [ "$1" != sunday ] || try "mail the weekly report" nc -zw 2 192.0.2.80 25
 S
@@ -2720,11 +2770,6 @@ while True:
     line.sendall(os.urandom(100_000))
     time.sleep(0.05)
 Y
-  cat > "$P/files/cron" << C
-# min hour day month weekday  user    command
-0     3    *   *     *        root    logrotate /etc/logrotate.conf
-0     2    *   *     $(date +%a)      backup  python3 $P/files/backup.py
-C
   cat > "$P/files/cron.sh" << S
 # cron.sh: plays the part of the program cron: starts the last line of the timetable, as its user
 cd $P/files && set -f && set -- \$(tail -n 1 cron)
@@ -2732,13 +2777,7 @@ user=\$6; shift 6
 setpriv --reuid "\$user" --regid "\$user" --clear-groups "\$@"
 exit
 S
-  { say "Calls to the outside. Whoever starts something new writes it here. (Last entry: Tim, November)"
-    printf '%-7s  %-10s  %-4s  %-21s  %s\n' \
-      who    calls      port when                  "what for" \
-      people "the world" any "in the daytime"      "their work" \
-      files  192.0.2.80 80   "every 20 seconds"    "asks for updates" \
-      files  192.0.2.70 873  "$(date +%A), from 02:00" "the big copy of all files, 9 to 12 hours. Ask Tim, 555-0142"
-  } > "$P/notes.txt"
+  suspicion_plan "$(date -d tomorrow +%a)" 2 00
   cat > "$P/gw/talk.sh" << 'S'
 # talk.sh: who has called whom outside since the counting began, how often, and how much was sent?
 # calls.log holds a line NEW for each call, and a line DESTROY with its size once it is forgotten.
@@ -2778,12 +2817,29 @@ done | sort -u | grep . || echo "no call seen in these twelve seconds"
 S
   chmod -R a+rX "$P"
 }
+# suspicion_plan DAY HOUR MINUTE: the timetable of files, and what the company knows. The big copy is
+# not due today, except in the case in which it runs: there it begins now.
+suspicion_plan() {
+  cat > "$P/files/cron" << C
+# min hour day month weekday  user    command
+0     3    *   *     *        root    logrotate /etc/logrotate.conf
+$(printf '%-5s %-4s' "$((10#$3))" "$2") *   *     $1      backup  python3 $P/files/backup.py
+C
+  { say "Calls to the outside. Whoever starts something new writes it here. (Last entry: Tim, November)"
+    printf '%-7s  %-10s  %-4s  %-21s  %s\n' \
+      who    calls      port when                  "what for" \
+      people "the world" any "in the daytime"      "their work" \
+      files  192.0.2.80 80   "every 20 seconds"    "asks for updates" \
+      files  192.0.2.70 873  "$(date -d "$1" +%A), from $(printf '%02d' "$2"):$3" "the big copy of all files, 9 to 12 hours. Ask Tim, 555-0142"
+  } > "$P/notes.txt"
+}
 FAULTS_suspicion="false-router broken-signature calls-home own-job"
 fault_suspicion() {
   local i
   # Whatever the reader has tried before, a morning begins from the same state.
   on files pkill -f "$P/files/[bcf]" || true
   rm -f "$P/files/cache/fontd"
+  suspicion_plan "$(date -d tomorrow +%a)" 2 00
   if ip netns list | grep -qw box; then
     ip netns pids box | xargs -r kill; ip netns del box; ip -n sw1 link del box 2> /dev/null || true
     ip -n laptop -6 route flush default; service restart dnsmasq > /dev/null 2>&1 || true
@@ -2796,7 +2852,8 @@ fault_suspicion() {
     calls-home)       printf 'while true; do (echo ready; sleep 5) | nc -q 0 192.0.2.66 443; sleep 5; done\n' > "$P/files/cache/fontd"
                       chown www-data: "$P/files/cache/fontd"; touch -d '03:12' "$P/files/cache/fontd"
                       on files setsid setpriv --reuid www-data --regid www-data --clear-groups sh "$P/files/cache/fontd" < /dev/null > /dev/null 2>&1 & ;;
-    own-job)          on files setsid sh "$P/files/cron.sh" < /dev/null > /dev/null 2>&1 & ;;
+    own-job)          suspicion_plan "$(date +%a)" "$(date +%-H)" "$(date +%M)"
+                      on files setsid sh "$P/files/cron.sh" < /dev/null > /dev/null 2>&1 & ;;
     *)                return 1 ;;
   esac
 }
@@ -2869,10 +2926,15 @@ guard_break() { # SCENE [FAULT]
   printf '%s\n' ${!list} | grep -qx "$f" || die "the scene '$1' has no fault called '$f'. It has: ${!list}"
   "fault_$1" "$f" || die "the fault could not be made"
   printf '%s %s\n' "$1" "$f" > $RUN/guard-fault
-  if [ -n "${2:-}" ]; then "explain_$1" "$f"
+  if [ "$1" = incident ]; then say "When you have decided: reveal"
+  elif [ -n "${2:-}" ]; then "explain_$1" "$f"
   else say "Something in the scene '$1' is broken. When you think it is repaired: check $1. When you give up: reveal"; fi
 }
-guard_reveal() { local s f; read -r s f < $RUN/guard-fault; "explain_$s" "$f"; }
+guard_reveal() {
+  local s f; read -r s f < $RUN/guard-fault; "explain_$s" "$f"
+  # A morning is over when you know its end. There is nothing to repair.
+  [ "$s" != incident ] || rm -f $RUN/guard-fault
+}
 guard_check() {
   BAD=0
   grep -qsx "$1" $RUN/extras || die "build it first: extra $1"

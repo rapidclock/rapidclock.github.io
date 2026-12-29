@@ -396,7 +396,7 @@ default via fe80::ff:fe00:1001 dev eth0 proto ra metric 1024 expires 1798sec hop
 default via fe80::ff:fe00:1077 dev eth0 proto ra metric 1024 expires 1797sec hoplimit 64 pref high
 ```
 
-The rule works, and the phone still has two routers! This is the moment where many people think that the rule is wrong, and take it out again. But look at `expires 1796sec`. The phone has written down the false router for half an hour, and nobody has told it otherwise. So either wait 30 minutes, or make the devices forget: Wi-Fi off and on again, or here:
+The rule works, and the phone still has two routers! This is the moment where many people think that the rule is wrong, and take it out again. But look at `expires` in the second line, 1797 seconds. The phone has written down the false router for half an hour, and nobody has told it otherwise. So either wait 30 minutes, or make the devices forget: Wi-Fi off and on again, or here:
 
 ```text
 phone$ ip link set eth0 down; ip link set eth0 up; sleep 5; ip -6 route show default; ip -6 -br addr show eth0

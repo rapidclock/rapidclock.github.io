@@ -185,16 +185,16 @@ A switch writes down who is behind which port. This notebook has a size. In a sm
 
 Then the next address can't be written down. And you know what a switch does with a frame for somebody who isn't in its notebook: it sends it to **everybody**. That is not a fault. It is the rule from Step 3. But suddenly everybody hears what is meant for one, and everybody's cable carries everything. An attacker can fill the notebook on purpose, with frames from invented senders. A broken network card can do the same by accident.
 
-A Linux switch has room for very many lines, so you won't fill it. But you can see the effect with one address. I have let `sw1` forget where `desk` is, and told it not to learn it again. Then `desk` pings the router. And this is what the **laptop** hears, whom all of this is none of its business:
+A Linux switch has room for very many lines, so you won't fill it. But you can see the effect with one address. Let `sw1` forget where `desk` is, and tell it not to learn it again. Then let `desk` ping the router (`ping 192.168.10.1`). And this is what the **laptop** hears, although none of it is meant for the laptop:
 
 ```text
-laptop$ timeout 6 tcpdump -n -i eth0 icmp and host 192.168.10.30
-04:02:32.919593 IP 192.168.10.1 > 192.168.10.30: ICMP echo reply, id 37627, seq 1, length 64
-04:02:33.421368 IP 192.168.10.1 > 192.168.10.30: ICMP echo reply, id 37627, seq 2, length 64
-
+sw1$ bridge link set dev desk learning off; bridge fdb del 02:00:00:00:10:30 dev desk master
+laptop$ timeout 5 tcpdump -n -i eth0 icmp and host 192.168.10.30 2> /dev/null | head -n 2
+13:25:43.600108 IP 192.168.10.1 > 192.168.10.30: ICMP echo reply, id 18888, seq 3, length 64
+13:25:44.102864 IP 192.168.10.1 > 192.168.10.30: ICMP echo reply, id 18888, seq 4, length 64
 ```
 
-The answers for `desk`, word for word. A full notebook means this, for every new address.
+The answers for `desk`, word for word. A full notebook means this, for every new address. (`sudo ./netlab.sh run sw1 bridge link set dev desk learning on` ends it.)
 
 **How do you notice it?** Count the addresses behind each port. On a normal day:
 
@@ -232,37 +232,42 @@ table bridge ports {
     typeof iifname . ether saddr
     flags dynamic, timeout
     timeout 5m
-    size 3
+    size 2
   }
   chain in {
     type filter hook prerouting priority filter;
     iifname != "desk" accept
-    iifname . ether saddr @known accept
-    add @known { iifname . ether saddr } accept
+    ether saddr 02:00:00:00:10:30 accept comment "the computer that belongs here"
+    update @known { iifname . ether saddr } accept
     counter drop
   }
 }
 ```
 
-The set has room for three. As long as there is room, a new address is written into it and may pass. When it is full, `add` fails, the line doesn't count, and the next one throws the frame away. After five minutes of silence, an address is forgotten. Load it, clear the old notebook, and look again while the 40 are still trying:
+The computer that belongs to this desk always gets through. Beside it, the set has room for two more. As long as there is room, a new address is written into it and may pass. When it is full, `update` fails, the line doesn't count, and the next one throws the frame away. Whoever is already in the set gets its five minutes anew with each frame, and after five minutes of silence the place is free again. Load it, clear the old notebook, wait a few seconds, and look again. The 40 go on sending all the time:
 
 ```text
-sw1$ nft -f port-limit.nft
-sw1$ ip link set br0 type bridge fdb_flush
-sw1$ ip link set br0 type bridge fdb_flush
-sw1$ nft list chain bridge ports in | grep drop
-                counter packets 190 bytes 14288 drop
+sw1$ nft -f port-limit.nft; ip link set br0 type bridge fdb_flush
 desk$ ping -c 1 -W 1 192.168.10.1 | grep ttl
-64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=1.03 ms
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=3.86 ms
+sw1$ nft list chain bridge ports in | grep drop; bridge fdb show br br0 | grep -v permanent | grep -c "dev desk"
+                counter packets 114 bytes 5244 drop
+3
+sw1$ nft list set bridge ports known | grep expires
+                elements = { "desk" . d6:cc:76:06:21:61 timeout 5m expires 4m58s366ms,
+                             "desk" . 36:6f:cd:d6:e3:65 timeout 5m expires 4m58s366ms }
+sw1$ nft list set bridge ports known | grep expires
+                elements = { "desk" . d6:cc:76:06:21:61 timeout 5m expires 4m58s652ms,
+                             "desk" . 36:6f:cd:d6:e3:65 timeout 5m expires 4m58s652ms }
 ```
 
-Three lines, 190 frames thrown away, and the desk still works, because its own address was among the first three. Both halves are proven.
+Three addresses behind this port and not 40. The rest is thrown away and counted, and the desk still works. Both halves are proven. (And the last two outputs show the five minutes: they have begun again in between.)
 
 **The fault that this causes:** in a year somebody puts a new telephone, a dock and a small printer on this socket, and the fourth device is dead. The cable is good, the light is on, and nothing gets through. So write the limit beside the port in your plan, and look at the counter when a *new* device at an old socket stays silent.
 
 ### An address that jumps
 
-An address lives behind one port. If it suddenly appears behind another one, that is always worth a look. First a good day, and then what the lab has prepared:
+An address lives behind one port. If it suddenly appears behind another one, that is always worth a look. First a good day, and then what the lab has prepared. (Before that, `sudo ./netlab.sh fix`, so that the port limit of the last section is gone.)
 
 ```text
 gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
@@ -274,7 +279,7 @@ gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
 20 packets transmitted, 1 received, 95% packet loss, time 5778ms
 ```
 
-From 20 answers to none. The laptop is on, its cable is good, its address is right. `bridge monitor fdb` prints every change of the notebook at the moment it happens, and here is the reason:
+From 20 answers to almost none. The laptop is on, its cable is good, its address is right. `bridge monitor fdb` prints every change of the notebook at the moment it happens, and here is the reason:
 
 ```text
 sw1$ timeout 9 bridge monitor fdb
@@ -290,9 +295,18 @@ One address, two ports, back and forth. The switch believes whoever spoke last. 
 | --- | --- |
 | Once, and then stays | A laptop was carried to another room. Or two routers have [changed places](/networking/design/topologies/) |
 | Many addresses, very fast, between two ports | A loop. See ["Cause a storm, and stop it"](#cause-a-storm-and-stop-it) |
-| One address, back and forth, between two *desks* | Two machines with the same address: a copied computer, as here, or somebody who pretends to be somebody else |
+| One address, back and forth, now and then, between two *desks* | Two machines with the same address: a copied computer, as here, or somebody who pretends to be somebody else |
+| One address, back and forth, many times in each second | One machine with two cables. It uses both as one ([bonding](/networking/link/vlans-and-bonding/)), and nobody has told the switch. The other end of both cables is the same box |
 
-The repair is at the *other* port: go there, and look whose machine it is. **The block**, for the few machines that never move, such as the router and the servers: tell the switch where they live.
+The repair is at the *wrong* port: go there, and look whose machine it is. But which of the two is the wrong one? The address can't tell you, because both have the same. Ask who was there first:
+
+- Where was this address last week? Your plan, the log of the switch, or a saved copy of the table knows it.
+- What else does each of them say about itself? A copied computer often still has its old name, and the DHCP server writes the name down. A pretender rarely has all the open ports of the real server.
+- If nothing helps, go to both desks. `ip link` (or the settings of the card) shows the address on each machine itself.
+
+Whether it was a copy by accident or somebody who wants to be mistaken for the other: that you learn from a person and not from the switch. A copied computer has an owner who says "oh, yes, I set it up on Monday". If nobody knows the machine, write down the times and both ports first, and then go on as in [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/).
+
+**The block**, for the few machines that never move, such as the router and the servers: tell the switch where they live.
 
 ```text
 sw1$ bridge fdb replace 02:00:00:00:10:20 dev laptop master static sticky

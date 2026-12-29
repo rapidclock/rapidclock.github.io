@@ -60,9 +60,11 @@ The network is the one from above, with a few things added:
 - **Names:** the domain `harbor.example` is signed. `laptop` and `desk` now ask the office's own name server on `files`, 192.168.20.5. It checks signatures and refuses an answer that doesn't pass. The phone still asks the router, 192.168.10.1, which doesn't check. If signatures are new to you, read [Trust the Name](/networking/services/trust-the-name/) first.
 - **IPv6:** `laptop` learns its way out from the router, as nearly every computer does. (In the cases above it had been typed in by hand.)
 - **The router** writes down every call that goes through it. Two small programs make a table of that: `talk.sh` shows who called whom, how often, and how much was sent. `when.sh` shows at what times `files` called somebody outside.
-- **The company's notes** say who may call whom, and what for. They were written *before* today. That makes them worth more than anything that you find on a machine about which you have doubts.
+- **The company's notes** say who may call whom, and what for. They were written *before* today. And they lie on `desk`, the administrators' computer, and not on `files`. Both together make them worth more than anything that you find on a machine about which you have doubts.
 
-The recordings were made on a Tuesday. The router had been counting for between one and two minutes.
+- **Addresses:** the lab has only one network for "somewhere on the internet", 192.0.2.0/24. Our two servers in the data centre live there, `.80` and `.53`. Every other address in it is a stranger.
+
+The recordings were made on a Tuesday. The router had been counting for about a minute.
 
 {% include case-files.html data="guardcases" src="net-guard-cases" level="4" %}
 

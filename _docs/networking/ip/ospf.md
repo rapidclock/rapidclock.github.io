@@ -683,7 +683,7 @@ The ring of the page about OSPF. In the office behind r1, somebody is trying out
 own, on h1, for a course. They have copied the settings from a book.
 ```
 
-**The complaint** comes from the other end of the company. h4 (10.10.4.10) is an important machine behind r4, and r3 can't reach it any more:
+**The complaint** comes from the other end of the company, 10 to 15 seconds later. (OSPF needs this time to get to know a new neighbour. Before that, everything still works.) h4 (10.10.4.10) is an important machine behind r4, and r3 can't reach it any more:
 
 ```text
 r3$ ping -c 2 -W 1 10.10.4.10 | grep -E "ttl|loss|From"

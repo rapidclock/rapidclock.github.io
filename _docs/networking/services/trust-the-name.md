@@ -3,7 +3,7 @@ title: "Can you trust the name?"
 kind: playbook
 description: Sign a zone by hand, find out why a signed name is suddenly gone, block bad names and undo a wrong block, and read what the questions of your own computers tell.
 level: Intermediate
-time: 95 min
+time: 105 min
 prereqs:
   - /networking/services/dns-in-practice/
   - /networking/services/certificates/
@@ -42,7 +42,7 @@ sudo ./netlab.sh extra signed
 
 Two things are new. The root and the zone `example` are signed, as they are in real life. And the office has a resolver of its own, on `files` (192.168.20.5). It checks signatures, filters, and writes down every question. The laptop and the desk ask it from now on.
 
-Open a shell on each of three machines and go to the right folder. All commands of this page are typed there. Signatures are long, so long lines in the recordings are cut at the "…", and some answers show only the lines that matter:
+Open a shell on each of three machines and go to the right folder. Nearly all commands of this page are typed there. (For the few on `gw`, `isp1` and `desk`, open one more.) `sudo ./netlab.sh fix` puts everything back, and also deletes these folders, with your keys and your zone in them. Signatures are long, so long lines in the recordings are cut at the "…", and some answers show only the lines that matter:
 
 ```text
 $ sudo ./netlab.sh shell dns
@@ -108,6 +108,8 @@ www.harbor.example.     300     IN CNAME web.harbor.example.
                         60      NSEC    harbor.example. CNAME RRSIG NSEC
 ```
 
+(*CSK* means "one key for everything". Large zones often have two: a *KSK*, which signs only the keys, and a *ZSK* for all the rest. The words come back in step 5.)
+
 The zone had 17 lines, and the signed one has 174. Each record has got an **RRSIG** beside it, a signature. Read it, because half of this page depends on one line of it:
 
 - `CNAME 13 3 300`: a signature for the CNAME record. 13 is the method (ECDSA), 3 the number of parts of the name, 300 the TTL.
@@ -154,11 +156,11 @@ There is the `ad`. Now a chain leads from a key that the resolver has known from
 | `example`, signed with its key | "The key of `harbor.example` has the fingerprint `FF6233…`" (DS) | With the key of `example` |
 | `harbor.example`, signed with its key | "`www` is `web`, and `web` is 192.0.2.80" | With your key |
 
-It is the same idea as the chain of certificates. Each one vouches for the next, and in the end you trust one that you had from the start. The difference: here, a name can only be vouched for by the zone directly above it, and not by any of a hundred authorities.
+It is the same idea as the chain of certificates. Each one confirms the next, and in the end you trust one that you had from the start. The difference: here, only the zone directly above can confirm a name, and not any one of a hundred authorities.
 
 ### Step 3: Prove that it protects
 
-A protection that you have never seen refuse something is only a hope. So play the liar yourself. The harmless way is to change an address in the signed file, behind the back of the signature:
+You don't know whether a protection works until you have seen it refuse something. So play the liar yourself. The harmless way is to change an address in the signed file, behind the back of the signature:
 
 ```text
 dns$ sed -i "/^web/,/RRSIG/s/192.0.2.80/203.0.113.66/" harbor.zone.signed; grep -A1 "^web" harbor.zone.signed
@@ -173,7 +175,7 @@ laptop$ dig +short @192.0.2.53 web.harbor.example
 203.0.113.66
 ```
 
-The same lie, told to two resolvers. The office's own says `SERVFAIL` and gives out nothing. The provider's (192.0.2.53) does not check, and sends its customers to a stranger. The reason stands in the log of the one that checked:
+The same lie, told to two resolvers. The office's own says `SERVFAIL` and gives out nothing. The provider's (192.0.2.53) does not check, and sends its customers to a stranger. (It also keeps this lie in its notes for five minutes. If you are quick, you will meet it again in steps 6 and 8. `sudo ./netlab.sh restart named` clears it.) The reason stands in the log of the one that checked:
 
 ```text
 files$ grep "web.harbor.example/A" /run/netlab/signed/checks.log | tail -4
@@ -203,7 +205,15 @@ Notice what the signature did *not* do. It did not bring anybody to the right ad
 
 ### Step 4: The name is gone, and the signature is to blame
 
-From now on, a new kind of fault is possible. Its face is always the same: `SERVFAIL` for some people, and everything fine for others. Four questions lead to the cause. Ask them in this order.
+From now on, a new kind of fault is possible. Its face is always the same: `SERVFAIL` for some people, and everything fine for others. To have it in front of you, let the lab break your zone in the most common way:
+
+```bash
+sudo ./netlab.sh break signed expired-signature
+```
+
+(If you give the name of a fault, the lab says at once what it has done. Further down, you will let it choose, and it will say nothing. It also makes a new key each time, so your numbers change.)
+
+Four questions lead to the cause. Ask them in this order.
 
 **First: does it work without checking?** `+cd` means *checking disabled*: "Give me what you have, I check it myself."
 
@@ -225,7 +235,7 @@ laptop$ for cd in +nocd +cd; do dig $cd www.harbor.example | grep -E "status|fla
 | All names of one zone | The key, the DS, or the dates of this zone |
 | One single name | This record was changed after it was signed |
 
-**Third: does the fingerprint above fit the key below?** Ask the zone above for the DS, and make the fingerprint of the key that is really in use. (192.0.2.102 is the server of `example`, and 192.0.2.103 is yours. At work you find them with `dig +trace`.)
+**Third: does the fingerprint above fit the key below?** Ask the zone above for the DS, and make the fingerprint of the key that is really in use. (192.0.2.102 is the server of `example`, and 192.0.2.103 is yours. At work you find them with `dig +trace`.) Ask these two directly, with `@`. Your own resolver may show you a DS that is a day old, and for the key it says only `SERVFAIL`, as long as the check fails.
 
 ```text
 laptop$ dig +short DS harbor.example @192.0.2.102; dig +noall +answer DNSKEY harbor.example @192.0.2.103 | dnssec-dsfromkey -2 -f - harbor.example
@@ -234,6 +244,13 @@ harbor.example. IN DS 65485 13 2 FF6233621860D8E33A9123D7BDC57B84E5D96102C032D7A
 ```
 
 The same number, the same fingerprint. (The space in the first one is only for the eye.) If they differ, you have found it.
+
+Two DS records, or two keys? That is what a change of key looks like, and it is no fault. It is enough that **one** DS fits **one** key that is really in use. And if you only want the number of a key, there is a shorter way:
+
+```text
+laptop$ dig DNSKEY harbor.example +cd +multiline | grep "key id"
+                                ) ; KSK; alg = ECDSAP256SHA256 ; key id = 65117
+```
 
 **Fourth: which dates do the signatures have?** The first of the two long numbers is the end:
 
@@ -247,32 +264,67 @@ harbor.example.         300 IN RRSIG SOA 13 2 300 (
 
 It ended on 1 December. Nobody has signed the zone since then.
 
-And if you are the one who runs the resolver, its log says it in plain words:
+And if you are the one who runs the resolver, its log says it in plain words. First let it forget, then ask **one** question, and then read:
 
 ```text
-files$ grep "harbor.example/DNSKEY" /run/netlab/signed/checks.log | tail -4
-2026-12-28T23:45:42.513 validating harbor.example/DNSKEY: verify failed due to bad signature (keyid=28561): RRSIG has expired
-2026-12-28T23:45:42.513 validating harbor.example/DNSKEY: no RRSIG matching DS key
+files$ rndc flush; dig www.harbor.example @127.0.0.1 > /dev/null; grep "harbor.example/DNSKEY" /run/netlab/signed/checks.log | tail -n 4
+2026-12-29T13:13:02.958 validating harbor.example/DNSKEY: dsset with trust secure
+2026-12-29T13:13:02.959 validating harbor.example/DNSKEY: verify failed due to bad signature (keyid=54780): RRSIG has expired
+2026-12-29T13:13:02.960 validating harbor.example/DNSKEY: no RRSIG matching DS key
+2026-12-29T13:13:02.960 validating harbor.example/DNSKEY: no valid signature found (DS)
 ```
+
+Without the `flush`, you often see only this:
+
+```text
+files$ grep "harbor.example" /run/netlab/signed/checks.log | tail -n 3
+2026-12-29T10:29:44.445 validating mail.harbor.example/A: starting
+2026-12-29T10:29:44.445 validating mail.harbor.example/A: attempting positive response validation
+2026-12-29T10:29:44.445 validating mail.harbor.example/A: bad cache hit (harbor.example/DNSKEY)
+```
+
+`bad cache hit` means "I have already found out that this key is no good, and I don't check it again". The reason stands further up, with the first question.
 
 **First aid.** The cause is in somebody else's zone, or the repair will take an hour, and your people can't work. A resolver can be told to believe one zone without checking, for a limited time:
 
 ```text
 files$ rndc nta -lifetime 1h harbor.example
-Negative trust anchor added: harbor.example/_default, expires 29-Dec-2026 00:48:20.000
+Negative trust anchor added: harbor.example/_default, expires 29-Dec-2026 11:29:46.000
 laptop$ dig www.harbor.example | grep -E "status|flags: qr"
-;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 6723
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 29399
 ;; flags: qr rd ra; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
 ```
 
-It works again, without `ad`. This is a **negative trust anchor**. Some of the big public resolvers did exactly this for `.de` in that night in May. Be careful with it: before you use it, make sure that it is a mistake and not a real forgery. Ask the other side by telephone, not by an address that you have from DNS. It ends by itself after an hour, and this is on purpose. Whoever switches the check off "for a moment" for *everything* (`dnssec-validation no`) will find it still off in two years.
+It works again, without `ad`. This is a **negative trust anchor**. Some of the big public resolvers did exactly this for `.de` in that night in May. (In Unbound, another resolver, the command is `unbound-control insecure_add harbor.example`, and there you have to take it back yourself with `insecure_remove`. If your office uses the provider's resolver, only the provider can do this. Call them.)
+
+Be careful with it. **Before you use it, make sure that it is a mistake and not a forgery**, because a forger, too, would have a key that does not fit. Call the other side, with a number from a contract or an invoice and not from their web page. Read out the key tag that you see and the address, and ask: "Is this your key? Did you change something last night? Is this address yours?" Only after three times yes, open the door.
+
+And while it is open, a broken zone and a healthy one look the same: `NOERROR`, no `ad`. So when they call back and say "repaired", take the first aid away, and look:
+
+```text
+files$ rndc nta -dump
+harbor.example/_default: expiry 29-Dec-2026 11:29:46.000
+harbor.internal/_default: permanent
+```
+
+(They repair it. In the lab, that is you: `dnssec-signzone` as in step 2, then `reload named`.)
+
+```text
+files$ rndc nta -remove harbor.example; rndc flush
+Negative trust anchor removed: harbor.example/_default
+laptop$ dig www.harbor.example | grep -E "status|flags: qr"
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 64777
+;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+```
+
+There is the `ad` again. This is the proof, and nothing else is. If you forget to do it, the first aid ends by itself after an hour at the latest. BIND even looks every few minutes whether the zone is good again, and then ends it earlier. Whoever switches the check off "for a moment" for *everything* (`dnssec-validation no`) will find it still off in two years.
 
 **The repairs:**
 
 | The fault | The repair | Beware |
 | --- | --- | --- |
 | The signatures have run out | Sign again, reload. Then find out why nobody did it | The repair is at once. The resolvers forget their "no" within minutes |
-| New key, old DS | Give the registrar the DS of the key that is in use | The old DS stays in the notes of the resolvers, often for a **day** |
+| New key, old DS | If you still have the old key: sign with it again. It fits the DS that everybody has in their notes, so it helps within a minute. If not: give the registrar the DS of the new key | Then the old DS stays in the notes of the resolvers, often for a **day** |
 | DS there, zone not signed any more | Sign it again with the *old* key if you have it. If not: have the DS removed | The same day of waiting |
 | One record changed after signing | Sign again. Never touch the `.signed` file | |
 | The resolver's clock is wrong | Set the clock ([NTP](/networking/services/monitoring/)) | It then needs a name server to find its time server. Give it one by address |
@@ -300,24 +352,33 @@ files$ rndc flush
 laptop$ dig +noall +answer +dnssec +multiline web.harbor.example
 web.harbor.example.     300 IN A 192.0.2.80
 web.harbor.example.     300 IN RRSIG A 13 3 300 (
-                                20270111182816 20261228225036 65485 harbor.example.
-                                bQwTUZ6+BJvpQzuJdPJb/jnKBf0ofjz3yrjHBXGrAp44
-                                21mhdfjTe+gXo7VrOkZZ4QLe0fK7k+JVkrk9xWiuMA== )
+                                20270112121124 20261229122613 28690 harbor.example.
+                                OYKiDsVZO+RCMDPTpWh7g11kvUsLDmWSIRTZR5PXcjWs
+                                mpJ7+evWLOmWEyd6HrhGWWZudsb2WKFd0gxAnJAXHg== )
 ```
 
-A new signature, by the same key, 65485. This one lasts for two weeks, and BIND renews it a few days before its end. You go on writing into `harbor.zone`, as always, and raise the serial number, as always:
+A new signature, by the same key. (I have made this recording on another day, with a key 28690. With you, it is still the number of your step 2.) This one lasts for two weeks and not for 30 days, and BIND renews it a few days before its end. You go on writing into `harbor.zone`, as always, and raise the serial number, as always:
 
 ```text
-dns$ echo "stall   IN A   192.0.2.80" >> harbor.zone; sed -i s/2026120101/2026122901/ harbor.zone; grep "SOA\|stall" harbor.zone
+dns$ echo "stall   IN A   192.0.2.80" >> harbor.zone; sed -i -E "s/2026[0-9]{6}/2026122901/" harbor.zone; grep "SOA\|stall" harbor.zone
 @       IN SOA ns1 hostmaster 2026122901 3600 900 604800 60
 stall   IN A   192.0.2.80
 $ sudo ./netlab.sh reload named
-laptop$ dig +dnssec stall.harbor.example | grep "flags: \|IN.*A"
+laptop$ dig +dnssec stall.harbor.example | grep "stall.*IN.*A.* "
 stall.harbor.example.   300     IN      A       192.0.2.80
-stall.harbor.example.   300     IN      RRSIG   A 13 3 300 20270111123546 20261228225051 65485 har …
+stall.harbor.example.   300     IN      RRSIG   A 13 3 300 20270112095835 20261229122620 28690 har …
 ```
 
-**There is a trap in this step.** The policy wants a key of its own kind. If it finds one that does not fit, it makes a new one and retires yours, without asking. The DS above still names the old key, and the domain is gone. We made the first key with `-k default`, so that it fits. With a key from somewhere else, write a policy that describes *this* key, try it on a copy, and compare the key tag before and after. In the lab, a key made with `-a ECDSAP256SHA256 -f KSK` was enough to lose the name:
+**There is a trap in this step.** The policy wants a key of its own kind. If it finds one that does not fit, it makes a new one and retires yours, without asking. The DS above still names the old key, and the domain is gone. What does "its own kind" mean? Look into the `.state` file of your key:
+
+```text
+dns$ ls K*.key; grep "KSK\|ZSK" K*.state
+Kharbor.example.+013+28690.key
+KSK: yes
+ZSK: yes
+```
+
+The policy `default` wants one key that does both jobs. We made ours with `-k default`, so it fits. A key that was made in another way (with `-a ECDSAP256SHA256 -f KSK`, for example) has no `.state` file at all. Then BIND decides by itself what this key is for, finds nobody for the other job, and makes a new one. That was enough to lose the name:
 
 ```text
 dns$ ls K* harbor*
@@ -330,13 +391,13 @@ $ sudo ./netlab.sh check signed
   NOT WORKING  the DS in the zone above belongs to our key
 ```
 
-Two keys where there was one. If you see this, the question about DS and key (the third in step 4) finds it in ten seconds.
+Two keys where there was one. So with a key from somewhere else, first look for these two lines, and compare them with what your policy wants. If they don't fit or are missing, write a policy that describes *this* key, and try it on a copy of the zone. Afterwards, compare the key tag before and after. If you see two files, the question about DS and key (the third in step 4) finds it in ten seconds.
 
 **And watch the end date from outside,** just as with certificates. This line belongs into a nightly job, with a mail when fewer than five days are left:
 
 ```text
-laptop$ echo signed until $(dig +short +dnssec SOA harbor.example @192.0.2.103 | awk '$1 == "SOA" {print $5}')
-signed until 20270127225447
+laptop$ echo signed until $(dig +dnssec SOA harbor.example @192.0.2.103 | awk "/RRSIG/ { print \$9 }")
+signed until 20270112132620
 ```
 
 ### Step 6: Who reads along?
@@ -383,7 +444,7 @@ Keep the two apart. People mix them up all the time:
 
 ### Step 7: A resolver that says no
 
-A resolver sees each name *before* a connection is made. So it is a cheap place to stop bad ones: the false bank, the address where malware calls home. You keep a list, or subscribe to one. BIND calls it a **response policy zone** (**RPZ**):
+A resolver sees each name *before* a connection is made. So it is a cheap place to stop bad ones: the false bank, the address to which malware reports. You keep a list, or subscribe to one. BIND calls it a **response policy zone** (**RPZ**):
 
 ```text
 files$ cat /run/netlab/signed/filter.zone
@@ -403,7 +464,7 @@ files$ tail -n 2 /run/netlab/signed/filtered.log
 
 "This name does not exist." It is a lie, told by yourself, for a good purpose. The log says who asked, and that is worth more than the block itself: **a computer that asks for such a name wants to be looked at.** It is the first sign that you get for free.
 
-**Now the usual fault: the list is wrong.** Somebody has added too much, or the list that you subscribe to has. A user says: "The shop does not exist."
+**Now the usual fault: the list is wrong.** Somebody has added too much, or the list that you subscribe to has. A user says: "The shop does not exist." (To see it yourself: `sudo ./netlab.sh break signed filtered-name`.)
 
 ```text
 laptop$ curl -sS https://www.harbor.example/; dig www.harbor.example | grep -A1 "status\|ADDITIONAL S"
@@ -422,9 +483,23 @@ files$ grep www.harbor /run/netlab/signed/filtered.log | tail -1
 2026-12-28T23:42:08.997 client @0x7dbec00025f8 192.168.10.20#39341 (www.harbor.example): rpz QNAME NXDOMAIN rewrite www.harbor.example/A/IN via www.harbor.example.filter
 ```
 
-Two things follow. The entry goes, or, if the list is not yours, you put an exception in front of it: `harbor.example IN CNAME rpz-passthru.`, and a second line for `*.harbor.example`. And you write down who has asked for it and why. An exception without a name on it stays for ever.
+Two things follow. The entry goes, and the resolver has to read its list again:
 
-Test both halves again: does the good name work, and is the bad one still blocked?
+```text
+files$ grep -n harbor filter.zone
+8:harbor.example         IN CNAME .
+9:*.harbor.example       IN CNAME .
+files$ sed -i /harbor.example/d filter.zone
+$ sudo ./netlab.sh reload resolver
+laptop$ dig www.harbor.example | grep -E "status|flags: qr"; dig www.badfonts.example | grep status
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 47623
+;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 17389
+```
+
+If the list is not yours, you put an exception in front of the entry instead: `harbor.example IN CNAME rpz-passthru.`, and a second line for `*.harbor.example`. And you write down who has asked for it and why. An exception without a name on it stays for ever.
+
+The last command tests both halves again: the good name works, and the bad one is still blocked.
 
 **A filter that you can walk around is only a request.** Any computer can ask another resolver:
 
@@ -433,7 +508,7 @@ laptop$ dig +short @192.0.2.53 www.badfonts.example
 192.0.2.88
 ```
 
-So the router lets only the office's resolver ask outside. All others get an immediate "no", which is kinder than silence:
+So the router lets only the office's resolver ask outside. All others get an immediate "no", so that nobody has to wait for an answer that never comes:
 
 ```text
 gw$ nft insert rule inet filter forward oifname "eth2" ip saddr != 192.168.20.5 meta l4proto { tcp, udp } th dport { 53, 853 } counter reject
@@ -444,12 +519,23 @@ laptop$ dig +short +https @192.0.2.53 www.badfonts.example
 192.0.2.88
 ```
 
+(In words: what leaves through the cable to the internet, `eth2`, and does not come from the resolver, and wants to go to port 53 or 853, over TCP or UDP, is counted and refused. `insert` puts the rule at the top. [The page about firewalls](/networking/machines/firewalls/) explains each part.)
+
 Port 53 and 853 are closed, and **DNS over HTTPS goes straight through**, because it looks like any other web page. You can't close port 443. What is left:
 
 - On your own computers, set the browser to the office's resolver, with the tool that manages them.
 - Block the names of the well-known public resolvers in the list. It is incomplete, and it helps.
 - Firefox asks for a special name, `use-application-dns.net`, before it switches to a resolver of its own. If your resolver answers "does not exist", [it leaves the choice to you](https://support.mozilla.org/en-US/kb/canary-domain-use-application-dnsnet), unless the user has decided it by hand.
 - And see it for what it is. The filter protects against accidents. It does not stop somebody who wants to get around it.
+
+**Now take this rule out again.** You will need the laptop to ask other name servers directly, as in step 4. At work, the computer of the administrator needs an exception for the same reason.
+
+```text
+gw$ nft delete rule inet filter forward handle $(nft -a list chain inet filter forward | awk "/853/ { print \$NF }"); nft list chain inet filter forward | grep -c 853
+0
+```
+
+(Each rule has a number, its *handle*, at the end of its line in `nft -a list`. The command looks it up and deletes the rule. The 0 says that no rule with 853 is left.)
 
 **One more trap for every checking resolver:** names that exist only inside. The root of the lab, signed, says that there is no `internal`. So the check of `files.harbor.internal` fails:
 
@@ -524,7 +610,7 @@ status   CNAME harbor.status-page.example.   somebody else's. Do we still pay fo
 old      A     192.0.2.88                    NOBODY ANSWERS there. Whose address is it today?
 ```
 
-(Run it on `dns` as `python3 forgotten.py harbor.zone`, and write your own addresses into `OURS`.)
+(Save it on `dns` in `/run/netlab/named`, beside the zone, and write your own addresses into `OURS`. If you have added `stall` in step 5, you get one more line.)
 
 Three entries want a decision, not a program. `promo` goes at once. `old` goes, if nobody can say what it was. And `status` is the most interesting one: it works, and that is exactly why nobody ever looks at it. Who pays the bill, and who will remember this line when they stop?
 
@@ -559,7 +645,7 @@ files$ awk '{print $7}' desk.log | awk -F. '{print $(NF-1) "." $NF}' | sort | un
 
 40 questions for `tidewater.example`? But a popular site would be up there as well. The number alone says nothing. What does?
 
-**In a DNS question, there is room for a message.** Whoever runs `tidewater.example` sees every question for a name below it. So a program that wants to get data out, past the firewall and past the proxy, can cut it into pieces, and ask for `PIECE.tidewater.example`, again and again. Each piece has to be new, or the resolver would answer from its notes and pass nothing on. This gives it away. Such names are **long, always different, and look like dice**:
+**In a DNS question, there is room for a message.** Whoever runs `tidewater.example` sees every question for a name below it. So a program that wants to get data out, past the firewall and past the proxy, can cut it into pieces, and ask for `PIECE.tidewater.example`, again and again. Each piece has to be new, or the resolver would answer from its notes and pass nothing on. This gives it away. Such names are **long, always different, and look like letters drawn at random**:
 
 ```text
 files$ awk -f by-domain.awk desk.log
@@ -583,13 +669,13 @@ END {
 }
 ```
 
-Now the four strange ones stand side by side, and only one of them is bad. (In the lab it sends nothing but random letters.)
+(The small program goes into the folder of the log, `/run/netlab/signed`.) Now the four strange ones stand side by side, and only one of them is bad. (In the lab it sends nothing but random letters.)
 
 | Domain | Looks | What it is |
 | --- | --- | --- |
 | `cdn-tiles` | 24 questions, 8 names, short | A site that spreads its pictures over eight names. The same names come again and again |
 | `filecheck` | 12 questions, 12 names, all different, exactly 32 letters and digits | A virus scanner. It asks a database about the fingerprint of each new file. Always the same length, few of them, and you know the maker |
-| `harbor.internal` | One name, again and again | The file server. A program without a memory |
+| `harbor.internal` | One name, again and again | The file server. A program that asks again each time |
 | **`tidewater`** | 40 questions, 40 names, nearly 100 letters each, type TXT | Nobody in the office knows the domain. This is the one |
 
 So before you sound the alarm, ask four things. Are the names long *and* always different? Which type is asked for? (`TXT` has the most room for an answer, and normal computers seldom ask for it, except mail servers.) Does somebody know the domain, and how old is it? ([whois](/networking/tools/whois/)) Which *one* computer does it, and does it do it at night as well?
@@ -612,8 +698,8 @@ The report is always the same: "I can't reach `www.harbor.example`."
 
 1. Is it the check, or something else? One comparison is enough.
 2. Go through the four questions of step 4, and write down the answer to each. Say what is wrong *before* you change anything.
-3. Repair it. The keys and the zone are in `/run/netlab/named` on `dns`, the resolver's settings in `/run/netlab/signed` on `files`.
-4. `rndc flush`, then `sudo ./netlab.sh check signed`. When all eight tests pass, it tells you what it was. Then break it again.
+3. Repair it. The keys and the zone are in `/run/netlab/named` on `dns`. The resolver's settings, its filter and its clock (the file `clock`) are in `/run/netlab/signed` on `files`. After a change: `sudo ./netlab.sh reload named` for the first folder, `reload resolver` for the second, and after a change of the clock `restart resolver`.
+4. `rndc flush`, then `sudo ./netlab.sh check signed`. When all eight tests pass, it tells you what it was. Then break it again. (With a name, such as `break signed wrong-ds`, you choose the fault, and the lab says at once what it has done.)
 
 <details class="solution" markdown="1">
 <summary>The six faults, how they look, and the repair</summary>
@@ -635,7 +721,20 @@ files$ grep "harbor.example/DNSKEY" /run/netlab/signed/checks.log | tail -4
 2026-12-28T23:46:06.420 validating harbor.example/DNSKEY: no DNSKEY matching DS
 ```
 
-The key below is the one in use, so the DS has to follow. In real life you would now have a day of waiting before you, and use a negative trust anchor in your own office.
+Two repairs are possible. The fast one: somebody has put the old key aside, in `old-keys`. It fits the DS that all the resolvers of the world have in their notes. So sign with it again:
+
+```text
+dns$ mkdir new-key; mv K* new-key/; mv old-keys/K* .; dnssec-signzone -S -z -N date -o harbor.example harbor.zone | tail -1
+harbor.zone.signed
+$ sudo ./netlab.sh reload named
+laptop$ dig www.harbor.example | grep -E "status|flags: qr"
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 62544
+;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2, AUTHORITY: 0, ADDITIONAL: 1
+```
+
+Half a minute later the name is back, for everybody, without a flush anywhere. The change to the new key can then be done in the right order, on another day.
+
+If the old key is lost, the DS has to follow. In real life you would now have a day of waiting before you, and use a negative trust anchor in your own office.
 
 ```text
 dns$ dnssec-dsfromkey -2 Kharbor*.key > ds; cat ds
@@ -687,8 +786,8 @@ It lives in November 2025. All signatures come from its future. In the lab, the 
 </details>
 
 <details class="check">
-<summary>A laptop can't log in to the hotel's Wi-Fi. The page for the login does not appear. The laptop is set to a fixed resolver with DNS over TLS. What is happening?</summary>
-<p>The hotel shows its login page by answering every DNS question with its own address, until you have paid. The laptop asks nobody but its own resolver, over a port that the hotel blocks, so no name works at all. And even if the hotel could answer, a checking resolver would refuse the false answers. The repair is to use the hotel's resolver for the minute of the login, and then to go back. Most systems have an "automatic" setting for this: encrypted if possible, open if not.</p>
+<summary>A hotel shows its login page by answering <em>every</em> DNS question with the address of this page, until you have paid. One laptop never sees the page. It is set to a fixed resolver with DNS over TLS. What is happening?</summary>
+<p>The laptop asks nobody but its own resolver, over a port that the hotel blocks, so no name works at all. And even if the hotel could answer, a checking resolver would refuse the false answers. The repair is to use the hotel's resolver for the minute of the login, and then to go back. Most systems have an "automatic" setting for this: encrypted if possible, open if not.</p>
 </details>
 
 <details class="check">

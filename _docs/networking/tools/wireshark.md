@@ -237,6 +237,14 @@ frame.number	dns.id	dns.qry.type	dns.response_in	dns.response_to
 
 (`-2` lets tshark read the file twice. Otherwise, at the question, it doesn't know the answer yet.)
 
+`tshark` prints numbers where the window shows words. For DNS, you need only these:
+
+| `dns.qry.type` | It asks for | | `dns.flags.rcode` | The answer says |
+| --- | --- | --- | --- | --- |
+| 1 | `A`, an IPv4 address | | 0 | `NOERROR`, all is well |
+| 28 | `AAAA`, an IPv6 address | | 2 | `SERVFAIL`: the server could not find out. **This is a real fault** |
+| 12 | `PTR`, the name that belongs to an address | | 3 | `NXDOMAIN`: this name does not exist. Often only a typing mistake |
+
 <details class="check">
 <summary>Why are there holes in this table, and what would it mean if a question had no number under <code>dns.response_in</code>?</summary>
 <p>The holes are right. A question has an answer in front of it, and an answer has a question behind it, never both. A question without <code>response_in</code> was not answered <strong>in this recording</strong>. Perhaps the server was silent. But perhaps you stopped recording too early, or the answer came along another cable. Look at the time: was it one of the last packets?</p>
@@ -368,7 +376,7 @@ A file with keys opens everything that was recorded in that session. Delete it w
 ## What people get wrong
 
 - **"Red and black mean broken."** They mean "look here". In every healthy recording there are a few.
-- **"Two repetitions, so the network is bad."** Put them in relation to the whole. Two in 40,000 are nothing. Forty in 434 are a lot. Between them, it depends on the distance. One percent is hardly noticed inside a building, and over an ocean it costs most of the speed, because TCP needs many round trips [to recover from each loss](/networking/transport/tcp-congestion/).
+- **"Two repetitions, so the network is bad."** Put them in relation to the whole. Two in 40,000 are nothing. Forty in 500 are a lot. Between them, it depends on the distance. One percent is hardly noticed inside a building, and over an ocean it costs most of the speed, because TCP needs many round trips [to recover from each loss](/networking/transport/tcp-congestion/).
 - **"The recording shows what is on the wire."** It shows what was there at **this** place. In front of the router, behind it, and at the other end, it looks different.
 - **"I'll record with Wireshark directly on the server."** It is a large program with a window, and a long history of security holes in its many decoders. Record with `tcpdump`, and copy the file.
 
@@ -387,8 +395,8 @@ All of these are about the recording from above.
 </details>
 
 <details class="check">
-<summary>In the download (<code>tcp.stream == 4</code>), how many packets were sent again? What share is that?</summary>
-<p><code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows 5, and the server has sent 287 packets, so roughly 2 in 100. (With <code>tcp.analysis.out_of_order</code> you find 9 more. Some of these were probably sent again too. Wireshark was not there, it can only guess.) On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
+<summary>In the download (<code>tcp.stream == 4</code>), how many packets were sent again? What share is that of the packets that the server has sent?</summary>
+<p><code>tcp.stream == 4 &amp;&amp; tcp.analysis.retransmission</code> shows 5. The whole is not all 434 packets of this conversation, because the other half are confirmations by the laptop. The server has sent 287 (<code>tcp.stream == 4 &amp;&amp; tcp.srcport == 80</code>), so it is roughly 2 in 100. (With <code>tcp.analysis.out_of_order</code> you find 9 more. Some of these were probably sent again too. Wireshark was not there, it can only guess.) On this short distance it does not hurt much. With 200 ms of distance, the same share would ruin the speed.</p>
 </details>
 
 <details class="check">
@@ -400,7 +408,7 @@ All of these are about the recording from above.
 
 <details class="check">
 <summary>Users say that the application is slow. The recording has no repetitions, no <code>ZeroWindow</code>, and 1.8 seconds pass between the request and the first byte of the answer. What do you tell the network team?</summary>
-<p>That they may go home. The request arrived, and the server took 1.8 seconds to think about it. The network needed only one round trip of that. (If you have recorded at the <em>client</em>, first check that the request was confirmed at once. Then it is certain that it did not get stuck on the way.)</p>
+<p>That it is not their fault, and they can stop looking. The request arrived, and the server took 1.8 seconds to think about it. The network needed only one round trip of that. (If you have recorded at the <em>client</em>, first check that the request was confirmed at once. Then it is certain that it did not get stuck on the way.)</p>
 </details>
 
 <details class="check">

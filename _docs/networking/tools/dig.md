@@ -353,7 +353,14 @@ harbor.example.		300 IN SOA ns1.harbor.example. hostmaster.harbor.example. (
 				)
 ```
 
-A real domain has two or more servers (`dig NS harbor.example`). Ask *each* of them for the serial. If they differ, one of them still has the old zone, and your users get the old and the new address by turns. `dig +nssearch harbor.example` asks all of them at once.
+A real domain has two or more servers (`dig NS harbor.example`). Ask *each* of them for the serial. If they differ, one of them still has the old zone, and your users get the old and the new address by turns. A small loop asks all of them, one after the other:
+
+```text
+laptop$ for s in $(dig +short NS harbor.example); do echo "$s $(dig +short +norecurse SOA harbor.example @$s)"; done
+ns1.harbor.example. ns1.harbor.example. hostmaster.harbor.example. 2026122900 3600 900 604800 60
+```
+
+(The lab has only one server for this domain. With yours, you see two or more lines, and the first number after `hostmaster` must be the same in each. There is also `dig +nssearch`, which is made for this, but some versions of `dig` fail with it.)
 
 <details class="check">
 <summary>Only the colleagues with the VPN see the old address. All servers of the domain have the new serial. Where do you look?</summary>
@@ -378,7 +385,7 @@ laptop$ dig @192.0.2.53 nosuch.harbor.example. A +noall +comments +authority
 harbor.example.		53	IN	SOA	ns1.harbor.example. hostmaster.harbor.example. 2026120101 3600 900 604800 60
 ```
 
-There are two numbers 60 in the first answer, and only one of them moves. The one *in front* of `IN SOA` is the clock: 53 seconds to go. The one at the end is a rule of the domain. **The resolver has written down "there is no such name", and it repeats that until the clock is at 0**, even if the record was made a second later. Nothing is broken. You can wait, or let the resolver forget this name: `rndc flushname nosuch.harbor.example`.
+There are two numbers 60 in the first answer, and only one of them moves. The one *in front* of `IN SOA` is the clock: 53 seconds to go. The one at the end is a rule of the domain. **The resolver has written down "there is no such name", and it repeats that until the clock is at 0**, even if the record was made a second later. Nothing is broken. You can wait. Or whoever *runs* this resolver lets it forget the name, on the resolver itself: `rndc flushname nosuch.harbor.example` (with BIND). For a resolver that isn't yours, such as the one of your provider, there is only waiting. So make the record first, and open the page afterwards.
 
 The other "no" looks different, and most people overlook it:
 
@@ -454,7 +461,10 @@ laptop$ dig @192.0.2.53 harbor.example. TXT +short +time=2 +tries=1
 ;; no servers could be reached
 ```
 
-The web site works. Every small question works. Only the text is gone. And who reads the text of a domain? Mail servers: the rule for who may send mail is in there. So the first complaint is not "DNS is broken" but **"since Tuesday, some of our mails are refused"**.
+The web site works. Every small question works. Only the text is gone. And who reads the text of a domain? Mail servers: the rule for who may send mail is in there. So the first complaint is not "DNS is broken". It is about mail, and *which* complaint depends on whose door is closed:
+
+- **On the way out of our office**, as here: our own mail server can no longer read the long texts of *others*. It can't check who may send in their name, so **mails to us** are refused or marked as suspicious.
+- **In front of our own name server**: now nobody in the world can read *our* text, and it is **our mails** that are refused, everywhere.
 
 Three questions find it:
 

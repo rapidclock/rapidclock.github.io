@@ -398,7 +398,7 @@ Warning: Problem : HTTP error. Will retry in 1 seconds. 4 retries left.
 here you are
 ```
 
-This was the third question to `/busy`, and the fourth was answered. For a page that you only *read*, this is good. Two rules come with it. The time limit `-m` counts for each attempt, so set `--retry-max-time` for all together. And if a thousand programs do this at the same moment, they keep a tired server on the ground. More about that in [too many guests](/networking/machines/too-many-guests/).
+(`/busy` in our lab refuses three questions and answers every fourth. We had asked twice before, so this was the third and the fourth. You may see more or fewer lines.) For a page that you only *read*, this is good. Two rules come with it. The time limit `-m` counts for each attempt, so set `--retry-max-time` for all together. And if a thousand programs do this at the same moment, they keep a tired server on the ground. More about that in [too many guests](/networking/machines/too-many-guests/).
 
 Here is a trap that we fell into ourselves while writing this page. In a check, nobody wants to see the page, so people write `-o /dev/null`:
 
@@ -410,7 +410,7 @@ laptop$ curl -sS -m 4 --retry 4 http://127.0.0.1:8765/busy > /dev/null; echo "ex
 exit 0
 ```
 
-The first gives up at once, without a word, with number 23. Before the second attempt, curl wants to empty its output file, and `/dev/null` can't be emptied. With `> /dev/null` it works. (This was curl 8.5, the one of Ubuntu 24.04. Try it with yours.) **So try your checks with a server that is really broken.** `/busy` is there for exactly this.
+(If your first command says `exit 0`, it was just the turn of a good answer. Repeat it.) The first gives up at once, without a word, with number 23. Before the second attempt, curl wants to empty its output file, and `/dev/null` can't be emptied. With `> /dev/null` it works. (This was curl 8.5, the one of Ubuntu 24.04. Try it with yours.) **So try your checks with a server that is really broken.** `/busy` is there for exactly this.
 
 And now the important question. A booking is not reading:
 

@@ -3,7 +3,7 @@ title: "Who may plug in?"
 kind: playbook
 description: Let every socket and the Wi-Fi ask who is there, decide by the login which network somebody gets, and find out why on a Monday morning nobody gets in.
 level: Intermediate
-time: 95 min
+time: 105 min
 prereqs:
   - /networking/link/vlans-and-bonding/
   - /networking/services/certificates/
@@ -30,10 +30,13 @@ It has a price, and you should know it before you begin: now the whole network h
 You need [the lab](/networking/foundations/the-lab/) with its second file, `netguard.sh`:
 
 ```bash
-sudo apt install -y freeradius freeradius-utils wpasupplicant isc-dhcp-client eapoltest hostapd iw
+sudo apt install -y freeradius freeradius-utils wpasupplicant isc-dhcp-client eapoltest hostapd iw linux-modules-extra-$(uname -r)
 curl -O https://rapidclock.github.io/assets/labs/netguard.sh
+sudo ./netlab.sh up
 sudo ./netlab.sh extra login
 ```
+
+(The last package holds the simulated radios, and some systems don't have it. Then the lab says so and leaves out `ap` and `tablet`. Everything else works, and in step 8 you read the first part without trying it.)
 
 This builds a small office. The machines have these jobs:
 
@@ -47,7 +50,7 @@ This builds a small office. The machines have these jobs:
 | `radius` | the login server, 10.1.99.5. It knows who may do what |
 | `core` | the router, and the [DHCP](/networking/services/dhcp/) server |
 | `intranet` | 10.1.10.80, a page for the staff only |
-| `ap`, `tablet` | an access point, and Bert's tablet. They are only there if your kernel can simulate radios |
+| `ap`, `tablet` | an access point, and Bert's tablet |
 
 There are four VLANs: 10 for the staff, 20 for guests, 30 for printers, and 99 for the switch and the login server themselves. The router lets the staff go everywhere, and lets guests and printers go nowhere inside.
 
@@ -57,7 +60,7 @@ Open a shell on `access`, `radius`, `ann` and `visitor`, each with `cd /run/netl
 
 ### Step 1: A dead socket
 
-Before anybody has logged in, look at the switch. A visitor has put the cable in and gives himself an address of the staff:
+Before anybody has logged in, look at the switch. (Be quick, or start again with `extra login`. After six seconds the switch does something about a silent visitor, and that is step 4.) A visitor has put the cable in and gives himself an address of the staff:
 
 ```text
 visitor$ ip link set eth0 up; ip address add 10.1.10.66/24 dev eth0; ping -c 2 -W 1 10.1.10.80 | tail -3
@@ -133,7 +136,19 @@ So there are always three of them:
      |<---------------------|<------- yes, VLAN 10 ----|
 ```
 
-The standard calls them **supplicant**, *authenticator* and *authentication server*. You will meet these words in every manual. The password itself never goes over the wire in the open. Ann's laptop first builds a [TLS](/networking/services/tls/) tunnel to the server, through the switch, and proves inside it that it knows the password. This method is called **PEAP**.
+The standard calls them **supplicant**, *authenticator* and *authentication server*. You will meet these words in every manual. More of them are coming, so here they are together:
+
+| Word | What it is |
+| --- | --- |
+| 802.1X | the standard: no network without a login |
+| EAP | the conversation of the login itself, between the device and the server |
+| EAPOL | EAP in frames, on the cable between device and switch |
+| RADIUS | the packets between switch and server, UDP port 1812 |
+| PEAP | a method of EAP: a password, inside a TLS tunnel (this step) |
+| MAB | no login, only the hardware address (step 5) |
+| EAP-TLS | a method of EAP: a certificate and no password (step 6) |
+
+The password itself never goes over the wire in the open. Ann's laptop first builds a [TLS](/networking/services/tls/) tunnel to the server, through the switch, and proves inside it that it knows the password. This method is called **PEAP**.
 
 ### Step 3: Three logs, one login
 
@@ -283,7 +298,30 @@ OpenSSL: openssl_handshake - SSL_connect error:0A000086:SSL routines::certificat
 eth0: CTRL-EVENT-EAP-FAILURE EAP authentication failed
 ```
 
-Ann's laptop breaks off. It has not said anything about the password yet. It ends up with the guests, which is annoying, and right. And now a laptop on which somebody has "made it work" by switching the check off:
+Ann's laptop breaks off. It has not said anything about the password yet. It ends up with the guests, which is annoying, and right.
+
+But this tested only the *first* of the two lines. Would the laptop also notice a server with a certificate that is really from our authority, but belongs to somebody else? In the company there are many of those: every web server has one. So take the one of the web site:
+
+```text
+radius$ cp ../tls/site.crt certs/server.crt; cp ../tls/site.key certs/server.key; openssl x509 -in certs/server.crt -noout -subject -issuer; openssl verify -CAfile ../tls/ca.crt certs/server.crt
+subject=CN = www.harbor.example
+issuer=CN = Harbor Lab CA
+certs/server.crt: OK
+$ sudo ./netlab.sh restart radius
+ann$ plug-in
+I have the address 10.1.20.147/24
+ann$ grep "atch\|verif\|FAIL\|SUCC" ann.log
+TLS: Domain match 'radius.harbor.internal' not found
+eth0: CTRL-EVENT-EAP-TLS-CERT-ERROR reason=10 depth=0 subject='/CN=www.harbor.example' err='Domain mis …
+OpenSSL: openssl_handshake - SSL_connect error:0A000086:SSL routines::certificate verify failed
+eth0: CTRL-EVENT-EAP-FAILURE EAP authentication failed
+```
+
+Refused as well, and for another reason: the name. If somebody has left out `domain_match`, whoever steals the certificate of *any* machine in the house can play the login server. And with only the first test, you would have believed that all is well.
+
+(Do these tests on a second login server with a test switch, or late in the evening. With a wrong certificate on the real one, everybody who plugs in at this moment gets no network.)
+
+And now a laptop on which somebody has "made it work" by switching the check off:
 
 ```text
 ann$ sed -i "s/^  ca_cert/  #ca_cert/; s/^  domain_match/  #domain_match/" ann.conf; grep "ca_cert\|domain" ann.conf
@@ -298,7 +336,7 @@ eth0: CTRL-EVENT-EAP-SUCCESS EAP authentication completed successfully
 It logs in, to a server that could be anybody's. **From the outside, both laptops look the same on every normal day.** This is why you have to test it. Put everything back as it was:
 
 ```text
-radius$ cp certs.good/* certs/
+radius$ cp certs.good/server.* certs/
 ann$ mv ann.good ann.conf
 $ sudo ./netlab.sh restart radius
 ann$ plug-in
@@ -376,6 +414,8 @@ bert$ curl -s -m 3 http://10.1.10.80/ || echo "no answer"
 no answer
 ```
 
+Two things in this log deserve a second look. Bert's laptop "does not log in", although it has its settings: in our lab it speaks only when you type `plug-in`. A real laptop would try, and you would read `the server refuses 'bert'`. The end is the same. And Bert is not *out*, he is a guest now, like every other visitor. If you don't want that, take `guest-vlan` away. Most companies want it.
+
 On a real network, the server can call the switch itself and say "ask this one again" (*Change of Authorization*), and it can give every login an end, after which the switch asks again. Set one of the two, and test it with an account of your own.
 
 ### Step 9: Open or shut?
@@ -412,19 +452,22 @@ Neither is right for everybody. This is a decision that belongs to the company, 
 
 Whatever you choose: **two servers, in two places.** And those who are inside already stay inside. So don't restart the switches "to see if it helps" while the server is dead. After that, the others are out as well.
 
+(Before you go on, start the server again and put the old rule back: `sudo ./netlab.sh start radius`, `server-dead = none` in `switch.conf`, `restart switchd`.)
+
 ### Step 10: Monday morning, nobody gets in
 
 First the question that cuts the problem down: **who is affected?**
 
 | Who can't get in | Where to look first |
 | --- | --- |
-| everybody, everywhere | the login server: does it run, and is its certificate still good? |
+| everybody, everywhere, the printers too | the login server: does it run, and can it be reached? |
+| everybody who *logs in*, but the printers are fine | the **certificate** of the server. The server runs, the way is good and so is the secret, because it still answers for the printers. They never see a certificate |
 | everybody on one switch or one access point | the secret between the two, the way to the server, the server's list of switches |
 | one person, on every device | their name or password |
 | one device, with every person | its settings, its certificate, its clock |
 | one gets in, but nothing works | the VLAN that the server has sent, and whether this VLAN exists on this switch |
 
-Then the two lines of the switch. They have only four forms:
+Then the last two lines in the log of the switch. They have only four forms:
 
 | The switch says | What it means | Go on with |
 | --- | --- | --- |
@@ -455,9 +498,27 @@ radius$ tail -n 2 ../guard/radius.log
 Tue Dec 29 00:09:55 2026 : Auth: (17)   Login incorrect (mschap: MS-CHAP2-Response is incorrect): [ann] (from client access port 0 cli 02-00-00-00-0 …
 ```
 
+(`typo.conf` is a copy of Ann's settings with one wrong letter. You make it with `sed "s/green-harbour-lamp/green-harbour-lamb/" ann.conf > typo.conf`.)
+
+**When the server's log speaks of certificates,** read two words. `Alert read` means: the *other side* has complained, so the laptop doesn't like the server. `Alert write`, or no "Alert" at all, means: the server doesn't like the device. And the reason that stands behind it is often not the whole truth:
+
+| In the server's log | What can be behind it | How you tell |
+| --- | --- | --- |
+| `Alert read … certificate expired` | the server's certificate has run out. Or the laptop's clock is wrong, if it is only one | `openssl x509 -enddate` on the server, `date` on the laptop |
+| `Alert read … unknown CA` | the certificate has signed itself, or it comes from another authority, or the server doesn't send the certificate in between. Or this one laptop doesn't know the authority | `openssl x509 -subject -issuer`, then `openssl verify` with the authority that the laptops have |
+| `Alert read … internal error` | the **name** in the certificate is not the one that the laptop expects | only the laptop's log says it: `Domain match … not found` |
+| `Login incorrect (eap_tls … expired)` | the certificate of the *device* has run out | `openssl x509 -enddate` on the device |
+
+Nobody could guess the third one. This is why a look into the log of *one* laptop is worth the walk.
+
 Such a test belongs into your [monitoring](/networking/services/monitoring/): a test user that may do nothing, once a minute. Then you know before the users do.
 
-**First aid.** When all are locked out and the cause is not clear after ten minutes: let the switches open the sockets into a small network, for a limited time, and write down when. In the lab this is `server-dead = 20`. Not "switch off the login on all ports". You will not find all of them again.
+**First aid.** When all are locked out and the cause is not clear after ten minutes: let the switches open the sockets into a small network, for a limited time, and write down when. Which setting does it depends on what the switch says:
+
+- `no answer from …`: then `server-dead = 20` lets people in.
+- `the server refuses …`, as with a bad certificate: here `server-dead` does nothing, because the server is alive and says no. What counts is `guest-vlan`, the network for the refused. Give this network, for today, a way to the most necessary things.
+
+Not "switch off the login on all ports". You will not find all of them again.
 
 ### Step 11: Bring it in without a bad Monday
 
@@ -497,7 +558,7 @@ sudo ./netlab.sh break login
 2. Read the last two lines of the switch, `/run/netlab/guard/switchd.log`. Which of the four forms is it?
 3. Only then read the log of the server, `/run/netlab/guard/radius.log`. Say what is wrong *before* you change anything.
 4. Repair it. The files are in `/run/netlab/login`. After a change: `sudo ./netlab.sh restart radius` or `restart switchd`.
-5. `sudo ./netlab.sh check login`. When all tests pass, it tells you what it was. Then break it again.
+5. `sudo ./netlab.sh check login`. When all tests pass, it tells you what it was. Then break it again. (With a name, such as `break login expired-certificate`, you choose the fault, and the lab says at once what it has done.)
 
 <details class="solution" markdown="1">
 <summary>The six faults, how they look, and the repair</summary>
@@ -524,6 +585,8 @@ Certificate request self-signature ok
 subject=CN = radius.harbor.internal
 $ sudo ./netlab.sh restart radius
 ```
+
+(You know `-copy_extensions copy` from [the page about certificates](/networking/services/certificates/). It works here too, because the request already has the name in it: `openssl req -in certs/server.csr -noout -text` shows it. If your request has none, the new certificate has none either, and every laptop will refuse it. `-extfile` with the name is the way out.)
 
 The same authority and the same name, so no laptop has to be touched. The wrong repair is to tell all users to switch off the check. It helps at once, and from then on every laptop trusts every stranger.
 
@@ -563,7 +626,7 @@ ann   Cleartext-Password := "green-harbour-lamp"
 
 Look at the difference to a refusal. There, the switch says "the network for strangers". Here it says "the server accepts". So it is the list. Set the number back to `"10"` and restart `radius`. Ann then has to plug in again.
 
-**The server is off.** All are out, on the cable and in the air. The switch says "no answer", as with the wrong secret. But now the log of the server has no line about it, and `ss -lnup` on `radius` shows nobody on port 1812. `sudo ./netlab.sh start radius`.
+**The server is off.** All are out, on the cable and in the air. The switch says "no answer", as with the wrong secret. But the log of the server ends with `Signalled to terminate` and `Exiting normally`: somebody has stopped it. After a crash or a power cut there would be no such line. And `ss -lnup` on `radius` shows nobody on port 1812. `sudo ./netlab.sh start radius`.
 
 **The printer has a new network card.** Only the printer is affected:
 
@@ -576,7 +639,7 @@ printer$ plug-in
 I have the address 10.1.20.112/24
 ```
 
-The repair shop has changed its board. The address in the list ends with `a104`, the one on the wire with `a144`. Change it in `radius/people` and restart `radius`. This is the everyday work that comes with hardware addresses. Before you type in the new one, ask somebody to look: is it really the printer?
+The repair shop has changed its board. The address in the list ends with `a104`, the one on the wire with `a144`. Change it in `radius/people` and restart `radius`. Then pull the printer's cable out and in, because the switch does not ask again by itself. This is the everyday work that comes with hardware addresses. Before you type in the new one, ask somebody to look: is it really the printer?
 
 **The certificate of the till has run out.** Only the till is affected, and it stands in the network of the guests:
 
@@ -599,7 +662,7 @@ Compare the reason with the first fault. There, the laptop complained about the 
 
 <details class="check">
 <summary>On Monday one laptop can't get into the Wi-Fi. It lay in a drawer for eight months. All others work. The server's log says that the laptop broke off with "unknown CA". What happened, and what do you do?</summary>
-<p>The laptop does not know the authority that has signed the server's certificate. Since the spring, the company has a new one. All other laptops got it over the network, while this one was asleep. It can't fetch the profile, because it needs the network for that. So put it on a cable in a network that lets it reach the management, or give it the profile by hand. Don't switch the check off. And learn from it: after a change of the authority, give out the new one months before the server uses it.</p>
+<p>All others work, so the server's certificate is fine. It is this laptop that does not know the authority. Since the spring, the company has a new one. All other laptops got it over the network, while this one was asleep. It can't fetch the profile, because it needs the network for that. So put it on a cable in a network that lets it reach the management, or give it the profile by hand. Don't switch the check off. And learn from it: after a change of the authority, give out the new one months before the server uses it.</p>
 </details>
 
 <details class="check">
@@ -609,7 +672,7 @@ Compare the reason with the first fault. There, the laptop complained about the 
 
 <details class="check">
 <summary>The log of the server shows 400 refused logins with the name of the boss, from 2 a.m. on, at one access point, always from the same hardware address. The boss is asleep. Attack?</summary>
-<p>First look at the address, and at what changed. Perhaps it belongs to the boss's old tablet, which lies in a drawer of the office, and the password was changed yesterday. Then it is a device that tries the old password again and again and does not give up. This is by far the most frequent case, and it has a nasty effect: many systems lock the account after some failures, so the boss can't work in the morning. If the address is unknown, or the names change from line to line, then somebody is trying. Then find out where the access point hangs, and who was near it. In both cases, a certificate instead of a password ends it.</p>
+<p>First look at the address, and at what changed. Perhaps it belongs to the boss's old tablet, which lies in a drawer of the office, and the password was changed yesterday. Then it is a device that tries the old password again and again and does not give up. This is by far the most frequent case, and it has a nasty effect: many systems block an account after a few wrong passwords (a protection against guessing), so the boss can't work in the morning. If the address is unknown, or the names change from line to line, then somebody is trying. Then find out where the access point hangs, and who was near it. In both cases, a certificate instead of a password ends it.</p>
 </details>
 
 ## Check yourself

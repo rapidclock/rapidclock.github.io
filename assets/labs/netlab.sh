@@ -14,7 +14,8 @@
 #   sudo ./netlab.sh reveal            say what is broken
 #   sudo ./netlab.sh fix               put everything back
 #   sudo ./netlab.sh restart nginx     start, stop, reload or restart a server
-#                                      program: named, dnsmasq, nginx, sshd
+#                                      program: named, dnsmasq, nginx, sshd,
+#                                      and those that a scene brings along
 #   sudo ./netlab.sh extra NAME        add a small extra network (list: extras)
 #   sudo ./netlab.sh down              remove the network
 #
@@ -276,7 +277,7 @@ service() {
     front|app|data) pid=$RUN/cloud/$name.pid ;;
     mail-*)  pid=$RUN/mail/pid
              case $name in mail-office) h=files ;; mail-harbor) h=web ;; *) die "no service called '$name'" ;; esac ;;
-    *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES" ;;
+    *)       die "no service called '$name'. There are: $SERVICES, and with an extra: $EXTRA_SERVICES $GUARD_SERVICES" ;;
   esac
   if [ ! -d "${pid%/*}" ]; then
     case $name in vsftpd) name="extra ftp" ;; mail-*) name="extra mail" ;;
@@ -1398,6 +1399,7 @@ old_certificate() {
 default_ca = lab
 [lab]
 database = index.txt
+unique_subject = no
 serial = serial
 new_certs_dir = .
 default_md = sha256

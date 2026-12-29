@@ -47,7 +47,8 @@ repairs:
     - '$ sudo ./netlab.sh restart resolver'
   calls-home:
     - 'gw$ nft insert rule inet filter forward ip daddr 192.0.2.66 drop'
-    - 'files$ mkdir -p /root/evidence; mv /run/netlab/suspicion/files/cache/fontd /root/evidence/'
+    - 'desk$ mkdir -p /root/evidence; cp -p /run/netlab/suspicion/files/cache/fontd /root/evidence/'
+    - 'desk$ sha256sum /root/evidence/fontd'
     - "files$ pkill -f 'cache/[f]ontd'"
 
 cases:
@@ -56,7 +57,7 @@ cases:
     cause: false-router
     level: 2
     who: "Ben, at the laptop, who tests the shop over IPv6"
-    says: "Since half past nine the shop is dead over IPv6. I only get timeouts. I have rung a friend at home, and there it works. So they are attacking us here in the office! Should I ask the provider to block somebody?"
+    says: "Since this morning the shop is dead over IPv6. I only get timeouts. I have rung a friend at home, and there it works. So they are attacking us here in the office! Should I ask the provider to block somebody?"
     hints:
       - "Don't ask yet who attacks. Ask how far the trouble reaches. Is it the shop, the office, or this one computer?"
       - "The desk next door reaches the shop over IPv6, and this laptop does not. Both are on the same switch. So the difference is in the laptop: which way out has it learnt?"
@@ -101,7 +102,7 @@ cases:
       - ["when", "Every ten seconds, to the second. People don't work like that, a program does. But look at the other line: the updates are just as regular, and harmless. **Regular alone proves nothing. Regular and unknown does call for an answer.**"]
       - ["programs", "It is `nc`, started by a script called `fontd`, in a folder `cache`, and it runs as `www-data`: this is the user of a web server program. No honest program needs to live in such a place."]
       - ["cache", "`fontd` was put there last night at 03:12. Write this time down: whatever let it in happened before."]
-    fix: "First block the address at the router: this is quick, and it destroys nothing. Then secure what you will need later: the list of the router, the output of `programs.sh`, and a copy of the file with its times. Only then stop the program. **And you are not done:** you know what runs, but not how it came in, and not whether it is alone. From here, go on with [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/). Answer the provider today, with what you know and what you don't know yet."
+    fix: "First block the address at the router: this is quick, and it destroys nothing. Then secure what you will need later: the list of the router, the output of `programs.sh`, and a copy of the file with its times, on *another* machine. (The machines of the lab share one disk, so `desk` can simply copy it with `cp -p`. At work, take `scp -p`.) Only then stop the program. **And you are not done:** you know what runs, but not how it came in, and not whether it is alone. From here, go on with [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/). Answer the provider today, with what you know and what you don't know yet."
     lesson: "Compare what happens with what you know. For that, somebody must have written down what is known, before the day on which you need it."
 
   - id: somebody-steals-files
@@ -109,7 +110,7 @@ cases:
     cause: own-job
     level: 2
     who: "Carl, who looks at the router for the first time today"
-    says: "The server files is sending us empty! More than 100 megabytes in one minute, to an address outside that I have never seen, and it doesn't stop. I'm standing next to the server. Shall I pull the plug?"
+    says: "The server files is sending us empty! About 100 megabytes a minute, to an address outside that I have never seen, and it doesn't stop. I'm standing next to the server. Shall I pull the plug?"
     hints:
       - "Carl may be right. Take him seriously, and take one minute before you pull anything: to whom, on which port, since when, which program?"
       - "Which user runs the program, and who started it?"
@@ -117,7 +118,8 @@ cases:
     proof:
       - ["talk", "Carl has read it correctly: one single call, and it carries far more than everything else together. It goes to 192.0.2.70, port 873."]
       - ["programs", "The program is `backup.py`, it runs as the user `backup`, and the timetable has started it. A thief could give a program this name too, so this is not enough yet."]
-      - ["cron", "Today is Tuesday, and on Tuesdays at 02:00 the timetable starts exactly this program."]
-      - ["notes", "The same address, the same port, the same day, and a person whom you can ring. This list was written before today, by somebody else, in another place. **Now** it fits together."]
+      - ["cron", "Today is Tuesday, and the timetable starts exactly this program every Tuesday, at a time that is written there."]
+      - ["when", "The single call to 192.0.2.70 began in the same minute as in the timetable. This is what you should check: a thief who borrows the name of a program seldom keeps its hours, too."]
+      - ["notes", "The same address, the same port, the same day and time, and a person whom you can ring. This list was written before today, by somebody else, in another place. **Now** it fits together."]
     fix: "Leave it running, and thank Carl: he looked, he described it well, and he asked before he pulled. Ring Tim nevertheless, because the last entry is from November, and ask whether the address is still ours. And note the job where Carl will see it next time: in the monitoring, not in a file on the server."
-    lesson: "An alarm that turns out to be harmless is not a wasted one. But whoever pulls the plug first and asks later has lost a night's copy, or worse, a night's evidence."
+    lesson: "An alarm that turns out to be harmless is not a wasted one. But whoever pulls the plug first and asks later has lost a week's copy, or worse, a night's evidence."

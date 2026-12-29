@@ -270,7 +270,7 @@ laptop$ ip route get 10.77.0.1
     cache <redirected> expires 299sec
 ```
 
-The laptop only knows gw, so it sends everything there. gw sees that the packet has to go back out on the same cable, to r2. It delivers it, and adds a letter: "next time, go to 192.168.10.2 yourself". The laptop obeys. Look at the last answer: `via 192.168.10.2`, `<redirected>`. Nobody has typed a route. A letter from the network has done it.
+The laptop only knows gw, so it sends everything there. gw sees that the packet has to go back out on the same cable, to r2. It delivers it, and adds a letter: "next time, go to 192.168.10.2 yourself". The laptop obeys. Look at the last answer: `via 192.168.10.2`, `<redirected>`. Nobody has typed a route. A letter from the network has done it. (A router writes only a few such letters to one address and then keeps quiet for a while. If you repeat a step in this section and no `Redirect` comes, wait for half a minute.)
 
 Here the letter is honest, and it saves a detour. But read the words again as a careful person: **a machine changes the way of its traffic, because an unsigned message said so.** The laptop checks only that the letter *says* it comes from its present router, and an address is easy to write on a letter. Whoever sits on the same cable can say "for the bank, go to me", and then reads along or changes things. And there is a second danger, without any stranger. Somebody replaces r2 by a new router, with a new address, and enters it in gw, where the route belongs:
 
@@ -280,14 +280,14 @@ gw$ ip route replace 10.77.0.0/24 via 192.168.10.3
 desk$ ping -c 1 -W 1 10.77.0.1 | grep -E "ttl|loss"
 64 bytes from 10.77.0.1: icmp_seq=1 ttl=64 time=2.47 ms
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
-laptop$ ping -c 3 -W 1 10.77.0.1 | grep -E "ttl|loss|From"
-3 packets transmitted, 0 received, 100% packet loss, time 2070ms
+laptop$ ip neigh flush dev eth0; ping -c 3 -W 1 10.77.0.1 | grep -E "ttl|loss|From"
+3 packets transmitted, 0 received, 100% packet loss, time 2060ms
 laptop$ ip route get 10.77.0.1
 10.77.0.1 via 192.168.10.2 dev eth0 src 192.168.10.20 uid 0
     cache <redirected>
 ```
 
-(`desk` never got a letter, and works. `laptop` fails.) Two machines side by side, the same settings, and one of them can't reach the warehouse. In the routing table of the laptop, which you would look at first, there is **nothing wrong**, because a redirected route isn't in it. You only see it with `ip route get`. After five minutes the fault is gone by itself, before you have found it. If you are in a hurry:
+(`desk` never got a letter, and works. `laptop` fails. The `ip neigh flush` is only for the lab: there, the "new router" has the same network card as the old one, so the laptop would still find it for a while by its hardware address.) Two machines side by side, the same settings, and one of them can't reach the warehouse. In the routing table of the laptop, which you would look at first, there is **nothing wrong**, because a redirected route isn't in it. You only see it with `ip route get`. After five minutes the fault is gone by itself, before you have found it. If you are in a hurry:
 
 ```text
 laptop$ ip route flush cache; ping -c 1 -W 1 10.77.0.1 | grep -E "ttl|loss"
@@ -354,7 +354,7 @@ laptop$ timeout 6 tcpdump -l -t -e -n -i eth0 "icmp[0] == 5"
 02:00:00:00:10:01 > 02:00:00:00:10:20, ethertype IPv4 (0x0800), length 126: 192.168.10.1 > 192.168.10. …
 ```
 
-`-e` shows the hardware address of the writer, `02:00:00:00:10:01`. That is gw's own card. If the letter says "I am 192.168.10.1" and comes from another card, it is a lie, and the switch tells you [behind which port](/networking/link/switching/) this card is.
+`-e` shows the hardware address of the writer, `02:00:00:00:10:01`. That is gw's own card. If the letter says "I am 192.168.10.1" and comes from another card, it is a lie, and the switch tells you [behind which port](/networking/link/switching/) this card is. The opposite proves nothing: a hardware address is copied in ten seconds. If the address is right and you still don't trust the letter, ask the router itself whether it has a route to this place, and look whether the address [jumps between two ports](/networking/link/switching/#an-address-that-jumps).
 
 ## Build it by hand
 

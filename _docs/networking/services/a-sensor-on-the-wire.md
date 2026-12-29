@@ -3,7 +3,7 @@ title: "A sensor on the wire"
 kind: playbook
 description: Let a machine listen to a copy of all traffic, write a rule for it, sort ten alarms into two real ones and eight harmless ones, and find out when the sensor itself has gone deaf.
 level: Intermediate
-time: 95 min
+time: 100 min
 prereqs:
   - /networking/services/monitoring/
   - /networking/tools/tcpdump/
@@ -35,7 +35,7 @@ curl -O https://rapidclock.github.io/assets/labs/netguard.sh
 sudo ./netlab.sh extra sensor
 ```
 
-A new machine, `sensor`, is there. The program on it is **[Suricata](https://docs.suricata.io/)**, which is free and used in many companies. Open a shell on it and go to its folder: `sudo ./netlab.sh shell sensor`, then `cd /run/netlab/sensor`. There you find `suricata.yaml` (the settings), `harbor.rules` (the rules) and `log/eve.json` (what it has seen).
+A new machine, `sensor`, is there. The program on it is **[Suricata](https://docs.suricata.io/)**, which is free and used in many companies. Open a shell on it and go to its folder: `sudo ./netlab.sh shell sensor`, then `cd /run/netlab/sensor`. There you find `suricata.yaml` (the settings), `harbor.rules` (the rules) and `log/eve.json` (what it has seen). Some commands run on `web`, the web server. Open a second shell there, and go into the same folder.
 
 ### Step 1: How does it hear anything?
 
@@ -44,11 +44,12 @@ A [switch](/networking/link/switching/) sends each frame only to where it belong
 - **A mirror port.** The switch sends everything that goes through port A to port B as well. Every better switch can do this. Cisco calls it SPAN.
 - **A tap.** A small box in the cable, which passes everything on and gives out a copy. It needs no switch, and it can't forget its settings.
 
-In the lab, two switches make a copy:
+In the lab, two switches make a copy: `sw1` at its port `gw`, where the office router hangs, and `sw3` at its port `web`, with the web server. On a bought switch this is one line in its settings. Here Linux is the switch, and there it is done with `tc`:
 
 ```text
-sw1$ tc qdisc show dev gw | grep clsact; tc filter show dev gw egress | grep mirred
+sw3$ tc qdisc show dev web | grep clsact; tc filter show dev web ingress | grep mirred; tc filter show dev web egress | grep mirred
 qdisc clsact ffff: parent ffff:fff1
+        action order 1: mirred (Egress Mirror to device copy) pipe
         action order 1: mirred (Egress Mirror to device copy) pipe
 sensor$ ip -br address
 lo               UNKNOWN        127.0.0.1/8 ::1/128
@@ -60,6 +61,8 @@ sensor$ tcpdump -n -c 6 -i shop tcp port 80
 00:44:58.872201 IP 203.0.113.2.45812 > 192.0.2.80.80: Flags [.], ack 1, win 502, options [nop,nop,TS val 4034368602 …
 00:44:58.877684 IP 203.0.113.2.45812 > 192.0.2.80.80: Flags [P.], seq 1:82, ack 1, win 502, options [nop,nop,TS val …
 ```
+
+`clsact` is a place at the port where you can hang up such rules. `ingress` is what comes *into* the switch at this port, so it is what the web server says. `egress` is what goes *out* of it, so what the web server hears. `mirred … mirror to device copy` sends a copy of it to the port `copy`, where the sensor hangs. **There must be one line for each of the two directions**, otherwise the sensor hears only half of every conversation.
 
 The two cards of the sensor have **no address**. They only listen. Nobody in the network can talk to them, and that is what you want: a machine that hears everything is a worthwhile target. A real sensor has a third card for you, in the **management network**: a network of its own, only for looking after the devices.
 
@@ -74,20 +77,6 @@ laptop$ curl -4 -s -o /dev/null http://www.harbor.example/sensor-test
 sensor$ jq -c 'select(.alert.signature_id == 1000001) | [.in_iface, .src_ip, .src_port, .dest_ip]' log/eve.json
 ["office","192.168.10.20",52824,"192.0.2.80"]
 ["shop","203.0.113.2",52824,"192.0.2.80"]
-
-  works        the office card hears both directions of a conversation
-  works        the shop card, too
-  works        the test word raises an alarm in the office
-  works        a stranger who asks for secrets raises one at the shop
-  works        our own IPv6 addresses count as ours
-  works        a program that is fetched raises one
-  works        the laptop at many doors raises one
-  works        no rule was left out at the start
-Everything works.
-
-real    0m14.224s
-user    0m5.060s
-sys     0m2.075s
 ```
 
 Same connection, same source port, and two different senders. In between is the [address translation](/networking/ip/nat/). **A sensor outside of the router only ever says "it was the office".** Which of the 40 computers it was, you can then only find out with the router's own list, if it keeps one. So the first sensor belongs *inside*, before the translation.
@@ -129,9 +118,10 @@ Nobody writes all rules alone. There are collections with tens of thousands of t
 
 The new rule should report when a password goes over the wire in the open. HTTP has a simple login, in which name and password stand in a line `Authorization: Basic`.
 
-The order is always the same: write it, let the program check it, load it, **and show both that it calls and that it is quiet**:
+The order is always the same: write it, let the program check it, load it, **and show both that it calls and that it is quiet**. Empty the log before a test (`: > log/eve.json`), otherwise you count old alarms too:
 
 ```text
+sensor$ : > log/eve.json
 sensor$ cat >> harbor.rules
 alert http any any -> any any (msg:"A password goes by in the clear"; flow:established,to_server;
     http.header; content:"Authorization: Basic"; sid:1000010; rev:1;)
@@ -216,7 +206,7 @@ Ten alarms, and in the end two of them are real. Before you read on, guess which
 For each alarm, ask the same four questions, in this order:
 
 1. **What exactly was seen?** Not the title, but the content: which address, which name, which file.
-2. **What was the answer?** An attempt that was refused is weather. An attempt that was answered is an incident.
+2. **What was the answer?** An attempt that was refused is like bad weather: it comes every day, and it passes. An attempt that was answered is an incident.
 3. **Who is it, and is this their job?** The backup server that contacts every machine at night does its work.
 4. **What does a second witness say,** one that does not depend on the sensor? The log of the server, of DNS, or a person.
 
@@ -281,11 +271,11 @@ Two seconds after the download it begins to contact the same address on port 844
 
 ### Step 7: First aid
 
-**For the file:** find out who has fetched it, not only this one time. Take it away. And then the step that is often forgotten: **the password in it is burnt.** It has to be changed, even if "probably nothing happened". Then lock the kind of thing, not only the one file. In nginx, all names that begin with a dot:
+**For the file:** find out who has fetched it, not only this one time. Take it away. And then the step that is often forgotten: **the password in it is no secret any more.** It has to be changed, even if "probably nothing happened". Then lock the kind of thing, not only the one file. In nginx, all names that begin with a dot:
 
 ```text
 web$ grep "\.env.* 200 " ../nginx/access.log
-198.51.100.77 - - [29/Dec/2026:00:45:00 +0000] "GET /old/.env HTTP/1.1" 200 74 "-" "curl/8.5.0"
+198.51.100.77 - - [29/Dec/2026:00:32:25 +0000] "GET /old/.env HTTP/1.1" 200 74 "-" "Mozilla/5.0 zgrab/ …
 web$ rm ../www/old/.env
 web$ sed -i "s|    location = /old |    location ~ /\\\\.(?!well-known) { return 404; }\n&|" ../nginx.conf; grep -A1 "return 404" ../nginx.conf
     location ~ /\.(?!well-known) { return 404; }
@@ -309,7 +299,9 @@ laptop$ curl -s http://www.harbor.example/
 <h1>Harbor</h1>
 ```
 
-This stops the desk at the router. The other computers on its switch can still be reached, so on a real switch you would close the port or move it into an empty VLAN. How you go on from here is a page of its own: what the desk has reached, what it has sent, and in which order you save the traces.
+This stops the desk at the router. The other computers on its switch can still be reached, so on a real switch you would close the port or move it into an empty VLAN. How you go on from here is a page of its own: what the desk has reached, what it has sent, and in which order you save the traces: [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/).
+
+(Before you go on in the lab, let the desk back in. The rule is the first one in its chain: `nft -a list chain inet filter forward` shows its number at the end of the line, and `nft delete rule inet filter forward handle NUMBER` takes it out.)
 
 ### Step 8: Make it quiet, but only as much as needed
 
@@ -320,6 +312,7 @@ sensor$ echo "suppress gen_id 1, sig_id 1000005, track by_src, ip 192.168.20.5" 
 # What shall be quiet? One line for each decision, with a reason and a date.
 suppress gen_id 1, sig_id 1000005, track by_src, ip 192.168.20.5
 $ sudo ./netlab.sh reload suricata
+sensor$ : > log/eve.json
 $ sudo ./netlab.sh run sensor sensor-day
 sensor$ jq -r 'select(.alert) | .alert.signature + "  " + .src_ip' log/eve.json | sort | uniq -c | sort -rn
       4 Somebody asks for a file with secrets  198.51.100.77
@@ -342,6 +335,23 @@ sensor$ jq -c 'select(.alert.signature_id == 1000005) | [.timestamp[11:19], .src
 
 The wrong way is the same line without `track by_src, ip …`. It silences the rule for everybody, for ever, and nothing will ever remind you of it.
 
+**Sometimes one address is still too much.** Your file server sends a large backup to a provider every night, and the rule "a lot of data leaves the house" calls out. If you silence it for the file server, then this machine may send anything to *anybody*, and it is the very machine that a thief would empty. What you want to allow is a **pair**: this machine, to this target. `suppress` can't do that. A rule that begins with `pass` can. It goes into `harbor.rules`, like the others. Here with the rule for the ports, for the file server and the laptop:
+
+```text
+sensor$ tail -n 1 harbor.rules
+pass tcp 192.168.20.5 any -> 192.168.10.20 any (msg:"The nightly check of the laptop, asked by Ann, 2026-12-29";
+    sid:1000020; rev:1;)
+```
+
+(Again one line in the file.) After the reload, the file server knocks at the laptop, and nothing is reported. Then it knocks at the desk:
+
+```text
+sensor$ jq -c 'select(.alert) | [.src_ip, .dest_ip, .alert.signature]' log/eve.json
+["192.168.20.5","192.168.10.30","One machine knocks at many ports"]
+```
+
+The pair is quiet, and everything else still calls. But a `pass` is strong: **no** rule at all looks at this conversation any more. So make it as narrow as you can, with the port as well.
+
 For the rule with `union` and `select`, silencing is not the answer. It is badly written. Either you make it more exact, or you throw it out. **A rule that has been wrong for three months protects nobody, and costs attention every day.** Write a reason and a date in front of every line, and read the list once a year.
 
 ### Step 9: Is it still listening?
@@ -353,15 +363,16 @@ A sensor that has gone deaf looks exactly like a network in which nothing happen
 **It can't keep up.** A sensor must look at every packet, and if there are too many, it loses some without a word. To see this, stop the program for six seconds in the middle of a big copy. (In real life, a processor that is too small does the same.)
 
 ```text
+files$ iperf3 -s > /dev/null &
 laptop$ iperf3 -c 192.168.20.5 -t 12
-sensor$ pkill -STOP suricata; sleep 6; pkill -CONT suricata
-sensor$ jq -c 'select(.event_type == "stats") |
-    [.timestamp[11:19], .stats.capture.kernel_packets, .stats.capture.kernel_drops]' log/eve.json | tail -n 2
-["00:40:31",1231,0]
-["00:40:42",30544,18353]
+sensor$ pkill -STOP Suricata; sleep 6; pkill -CONT Suricata
+sensor$ jq -c 'select(.event_type == "stats") | [.timestamp[11:19], .stats.capture.kernel_packets, .stats.capture.kernel_drops]' log/eve.json | tail -n 3
+["13:24:11",22084,20797]
+["13:24:16",26564,20797]
+["13:24:21",32346,20797]
 ```
 
-The third number is `kernel_drops`: what the kernel threw away because nobody fetched it. In these six seconds, everything could have gone by. This number belongs in your [monitoring](/networking/services/monitoring/), with an alarm of its own. When it goes up: leave out what you can't read anyway, for example the inside of the nightly encrypted backup, take fewer rules, or give it more processors.
+(The process is called `Suricata-Main`, with a capital letter, and `pkill` is strict about that.) The third number is `kernel_drops`: what the kernel threw away because nobody fetched it. In these six seconds, everything could have gone by. This number belongs in your [monitoring](/networking/services/monitoring/), with an alarm of its own. When it goes up: leave out what you can't read anyway, for example the inside of the nightly encrypted backup, take fewer rules, or give it more processors.
 
 There is a third place where packets get lost, and the sensor can't see that one at all. A mirror port that copies two directions of a full 1 Gbit/s line would have to send out 2 Gbit/s, over a cable that carries 1. The switch throws away the rest. Its own counter for the port shows it ("output drops").
 
@@ -385,8 +396,8 @@ sudo ./netlab.sh break sensor
 
 1. `sudo ./netlab.sh check sensor` tells you which tests fail. Which card, which rule, or everything?
 2. Go along the way of a packet: does the copy arrive (`tcpdump -i office` or `-i shop`)? In both directions? Does the program count it (`kernel_packets`)? Does it recognise HTTP? Does the rule fit? Is the rule loaded, and is it allowed to speak?
-3. Say what is wrong *before* you change anything. Then repair it.
-4. `sudo ./netlab.sh check sensor` again. When all tests pass, it tells you what it was. Then break it again.
+3. Say what is wrong *before* you change anything. Then repair it. Rules and `threshold.config` need `sudo ./netlab.sh reload suricata`. Changes in `suricata.yaml` need `restart suricata`.
+4. `sudo ./netlab.sh check sensor` again. When all tests pass, it tells you what it was. Then break it again. (With a name, such as `break sensor copy-gone`, you choose the fault, and the lab says at once what it has done.)
 
 <details class="solution" markdown="1">
 <summary>The six faults, how they look, and the repair</summary>
@@ -417,10 +428,12 @@ sensor$ tcpdump -n -c 6 -i shop tcp port 80
 00:45:23.667516 IP 192.0.2.80.80 > 203.0.113.2.33712: Flags [P.], seq 1:262, ack 82, win 509, options [nop,n …
 ```
 
-The web server speaks, and nobody seems to ask it anything. Without the questions, the sensor can't put the conversation together, and rules with `established` never fit. The repair, on `sw3`, is the second half of the copy:
+The web server speaks, and nobody seems to ask it anything. Without the questions, the sensor can't put the conversation together, and rules with `established` never fit. `sw3` makes a copy only of what the web server says (`ingress`), and not of what it hears (`egress`). So the second half has to come back:
 
 ```text
-sw3$ tc filter add dev web ingress matchall action mirred egress mirror dev copy
+sw3$ tc filter show dev web ingress | grep mirred; echo; tc filter show dev web egress | grep mirred
+        action order 1: mirred (Egress Mirror to device copy) pipe
+sw3$ tc filter add dev web egress matchall action mirred egress mirror dev copy
 ```
 
 **A filter leaves out port 80.** The same tests fail as before, but this time `tcpdump` shows both directions. So the copy is good, and the program does not take it. In the settings:
@@ -482,7 +495,7 @@ The reason in the comment is about the file server. The line below it silences t
 ## Check yourself
 
 <details class="check">
-<summary>Two alarms have the same title and the same sender. One is weather, one is an incident. What makes the difference?</summary>
+<summary>Two alarms have the same title and the same sender. One is harmless, one is an incident. What makes the difference?</summary>
 <p>The answer. A question that was refused shows only that somebody has tried. A question that was answered shows that something has gone out. So look at the status, and at the number of bytes.</p>
 </details>
 

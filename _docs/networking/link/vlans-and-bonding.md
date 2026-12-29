@@ -374,13 +374,13 @@ Read it line by line, and ask of each line: what is behind this port, and what d
 - **`port1`** is a desk in VLAN 10. But it also has the number 20, with a tag. A normal computer doesn't notice. Somebody at this desk who gives their network card a second interface with the tag 20 stands in the other network:
 
   ```text
-pc1$ ip link add link eth0 name eth0.20 type vlan id 20; ip addr add 10.0.20.99/24 dev eth0.20; ip link set eth0.20 up
-pc1$ ping -c 1 -W 1 10.0.20.12 | grep -E "ttl|loss"
-64 bytes from 10.0.20.12: icmp_seq=1 ttl=64 time=7.98 ms
-1 packets transmitted, 1 received, 0% packet loss, time 1ms
+  pc1$ ip link add link eth0 name eth0.20 type vlan id 20; ip addr add 10.0.20.99/24 dev eth0.20; ip link set eth0.20 up
+  pc1$ ping -c 1 -W 1 10.0.20.12 | grep -E "ttl|loss"
+  64 bytes from 10.0.20.12: icmp_seq=1 ttl=64 time=7.98 ms
+  1 packets transmitted, 1 received, 0% packet loss, time 1ms
   ```
 
-  An answer from `pc2`, which is in the other VLAN, and no router and no firewall was asked. Both commands are [from this very page](#a-switch-with-two-vlans), and need no secret. This line usually has an innocent history: there was a telephone or an access point at this socket once.
+  An answer from `pc2`, which is in the other VLAN, and no router and no firewall was asked. Both commands are [from this very page](#change-it-yourself), and need no secret. This line usually has an innocent history: there was a telephone or an access point at this socket once.
 - **`port4`** is the trunk to the router. The router has interfaces for 10 and 20. What are 30 and 99 for? Perhaps somebody wrote `all` once, because it was quick. Each number that nobody needs is a way that nobody watches.
 - **`port5`** has no plan at all. It is on, and it is in VLAN 1, where a new port of nearly every switch begins. So whoever finds this socket is in the same network as the switches themselves, if you never moved them.
 
@@ -398,24 +398,31 @@ And this is `audit.sh`. It needs `jq`, and it changes nothing:
 
 ```bash
 # audit.sh: compare every port of the switch with the plan
-while read -r port kind want; do
-  up=$(ip -br link show "$port" | awk '{ print ($2 == "DOWN") ? "off" : "on" }')
-  has=$(bridge -j vlan show dev "$port" | jq -r '.[0].vlans | map(if .vlanEnd then "\(.vlan)-\(.vlanEnd)" else "\(.vlan)" end) | join(",")')
+for port in $(ip -o link show master br0 | awk -F '[ :@]+' '{ print $2 }'); do
+  read -r _ kind want < <(grep "^$port " wanted-ports.txt)
+  ip link show "$port" | grep -q '[<,]UP[,>]' && state=on || state=off
+  vlans=$(bridge -j vlan show dev "$port" | jq -c '.[0].vlans // []')
+  has=$(echo "$vlans" | jq -r 'map(if .vlanEnd then "\(.vlan)-\(.vlanEnd)" else "\(.vlan)" end) | join(",")')
+  own=$(echo "$vlans" | jq -r 'map(select(.flags // [] | index("PVID")) | .vlan) | join(",")')
   case $kind in
-    off)    [ "$up" = off ] || echo "$port: should be off, and is on (VLAN $has)" ;;
-    access) [ "$has" = "$want" ] || echo "$port: should be in VLAN $want only, and has $has" ;;
+    "")     echo "$port: is not in the plan. It is $state, in VLAN $has" ;;
+    off)    [ $state = off ] || echo "$port: should be off, and is on (VLAN $has)" ;;
+    access) [ "$has" = "$want" ] || echo "$port: should be in VLAN $want only, and has $has"
+            [ "$own" = "$want" ] || echo "$port: a normal computer lands in VLAN ${own:-none}, not in $want" ;;
     trunk)  [ "$has" = "$want" ] || echo "$port: should carry $want, and carries $has" ;;
   esac
-done < wanted-ports.txt
+done
 ```
+
+It goes through the ports of the *switch* and not through the lines of the plan. Otherwise you would never hear of a port that is missing in the plan, and that is the most interesting kind. `has` is every VLAN of the port, and `own` is the one in which a computer without tags lands (`PVID`). A port counts as on when somebody has switched it on, even if no cable is in it. An empty socket that is waiting for somebody is what you are looking for.
 
 Put both beside `netlab.sh`, and run it on the switch:
 
 ```text
 swv$ bash audit.sh
+port5: should be off, and is on (VLAN 1)
 port1: should be in VLAN 10 only, and has 10,20
 port4: should carry 10,20, and carries 10,20,30,99
-port5: should be off, and is on (VLAN 1)
 ```
 
 Three findings, and all three are repaired with commands that you know. An unused port is switched **off**, and not only moved:
@@ -428,7 +435,15 @@ swv$ bash audit.sh && echo done
 done
 ```
 
-No line, so every port is as planned. Now prove both halves. The way into the other network is closed, and nobody has lost anything:
+No line, so every port is as planned. But does the program see the other faults, too? Test it, like every alarm. I have added a port that is not in the plan, and left `port3` its VLAN 10 only *with* a tag, so that the computer behind it is dead:
+
+```text
+swv$ bash audit.sh
+port6: is not in the plan. It is on, in VLAN 1
+port3: a normal computer lands in VLAN none, not in 10
+```
+
+(`sudo ./netlab.sh extra vlans` brings the good state back.) Now prove both halves. The way into the other network is closed, and nobody has lost anything:
 
 ```text
 pc1$ ping -c 1 -W 1 10.0.20.12 | grep -E "ttl|loss"

@@ -173,7 +173,7 @@ These are all the names that you can meet. The spelling is a little different on
 
 The two columns in front of the addresses are queues, in bytes. `Recv-Q`: it has arrived, and the program has not picked it up. `Send-Q`: we have sent it or want to send it, and the other side has not confirmed it.
 
-The laptop sends something to `files`, and it is terribly slow. Three looks at `files`:
+The laptop sends something to `files`, and it is terribly slow. (To see such a thing yourself, let a program on `files` take nothing at all: `nc -l 9000 | sleep 60`. And on the laptop: `head -c 900000 /dev/zero | nc -N 192.168.20.5 9000`. Then the numbers stand still, instead of going down slowly.) Three looks at `files`:
 
 ```text
 files$ date +%T; netstat -ant | grep 9000
@@ -201,7 +201,7 @@ tcp        0 398184 192.168.10.20:51978     192.168.20.5:9000       ESTABLISHED
 
 <details class="check">
 <summary>Who is too slow: the laptop, the network, or the program on files? How much does it manage?</summary>
-<p>The program on <code>files</code>. More than 120,000 bytes lie in front of its nose, and it picks them up slowly: 2,000 bytes less after three seconds, and again 2,000 after two more. That is less than a kilobyte per second. The network has done its work, the bytes are there. The laptop has 398,184 bytes that it can't get rid of. Look only at the laptop, and you would say "the network".</p>
+<p>The program on <code>files</code>. More than 120,000 bytes are waiting for it, and it picks them up slowly: 2,000 bytes less after three seconds, and again 2,000 after two more. That is less than a kilobyte per second. The network has done its work, the bytes are there. The laptop has 398,184 bytes that it can't get rid of. Look only at the laptop, and you would say "the network".</p>
 </details>
 
 **A full `Send-Q` tells you that something is wrong, and the `Recv-Q` over there tells you what.** One look is not enough. A queue that is full for a moment is normal. A queue that stays full is a finding.
@@ -327,22 +327,26 @@ If a counter becomes *smaller*, the machine has been restarted. Then your subtra
 
 The counters of UDP tell apart two faults that look the same from outside: "I have sent something, and nothing happens."
 
-On `files`, a slow program takes messages on port 9000. The laptop has sent 500 of them. Then somebody makes a typing mistake, and sends three to port 4000, where nobody listens. Before and after:
+On `files`, a slow program takes messages on port 9000. (You can make it in two minutes, with [the lines in ss, Level 9](/networking/tools/ss/#level-9-a-queue-for-letters).) The laptop has sent 500 of them. Then somebody makes a typing mistake, and sends three to port 4000, where nobody listens. Before and after:
 
 ```text
 files$ netstat -su
-    11 packets received
+    2 packets received
     0 packets to unknown port received
     277 packet receive errors
     0 packets sent
     277 receive buffer errors
     0 send buffer errors
-
 files$ netstat -su
-    16 packets received
+    4 packets received
     3 packets to unknown port received
+    277 packet receive errors
     0 packets sent
+    277 receive buffer errors
+    0 send buffer errors
 ```
+
+(These are only the lines under `Udp:`. The numbers of the first output don't add up to 500, and that is right: the rest was still waiting in the queue.)
 
 - **`packets to unknown port received`** went from 0 to 3. The messages came to the right house, and there is no such door. Look at the port number in the settings of the sender, and with `netstat -lnup` for whether the program is running. The sender has even been told: an ICMP message, "port unreachable".
 - **`packet receive errors`** stands at 277 and did not move. The first output says what kind of errors they are: `receive buffer errors`. The door was right, but the room behind it was full. The program is too slow. Nobody was told.

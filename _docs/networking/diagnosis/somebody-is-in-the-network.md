@@ -3,7 +3,7 @@ title: "Somebody is in the network"
 kind: playbook
 description: "The morning after a break-in, from the first strange line to the last new password: is it real, what do you do first, how far did it go, and how do you come back."
 level: Advanced
-time: 120 min
+time: 130 min
 prereqs:
   - /networking/design/attacks-and-defences/
   - /networking/design/who-may-talk-to-whom/
@@ -47,6 +47,7 @@ The company is the one from [Who May Talk to Whom](/networking/design/who-may-ta
 | `vault` | 10.2.60.8 | the backup |
 | `admin` | 10.2.99.2 | your desk |
 | `middle` | | the router with the walls |
+| `hall` | | the switch on which the desks hang |
 
 You work on `admin`: `sudo ./netlab.sh shell admin`, then `cd /run/netlab/incident`. There you have this:
 
@@ -142,8 +143,10 @@ These are the signs by which nearly all break-ins are noticed. Each has a twin w
 | **One machine tries many others** | the monthly count of all devices, the monitoring | Does it come at a known time, from a known machine? |
 | **A call home, regular as a clock** | looking for updates, chat, monitoring | To whom? Since when? Do *all* machines of this kind do it? |
 | **Much data going out at night** | the backup | Is it the known target, and about the same amount as always? |
-| **Strange names in DNS** | virus scanners, large websites | One name each minute, or a thousand different ones? Does a conversation follow? |
+| **Strange names in DNS** (why: below) | virus scanners, large websites | One name each minute, or a thousand different ones? Does a conversation follow? |
 | **Failed logins, then a success** | a forgotten password | One user or many? Was somebody sitting there? What did they do after that? |
+
+The fifth one needs an explanation. Whoever owns a domain also runs its name server, and this server gets to see *every question* about names in it. So a program can hide something in the question itself: it asks for `the-first-30-letters.example.org`, then for `the-next-30-letters.example.org`, and at the other end somebody writes them down. **The data leaves in the names**, through the company's own name server, and in the records of conversations there is nothing. That is why a thousand different long names below one domain are a bad sign, above all when no conversation follows.
 
 Let us look at three of the pairs in our own logs.
 
@@ -230,7 +233,17 @@ And the most frequent mistake in this minute: `kill`. Then the program is gone, 
 
 ### Step 5: Where else?
 
-You now know two things about the stranger: the address 198.51.100.66, and the name `cdn-status.example`. **Search everywhere for everything that you know.** Don't look only at the machine that you happened to notice:
+You know one thing about the stranger: the address 198.51.100.66. Is there a name that belongs to it? What did the shop ask DNS for in this night, and what on the days before?
+
+```text
+admin$ grep '^2026-12-15.* 10.2.40.10' logs/router-dns.log | cut -d' ' -f3- | sort | uniq -c
+     35  cdn-status.example
+      2  updates.shop-software.example
+admin$ grep '10.2.40.10' logs/router-dns.log | grep -v ^2026-12-15 | cut -d' ' -f2- | sort | uniq -c
+     56 10.2.40.10  updates.shop-software.example
+```
+
+`cdn-status.example` is new. So now you know two things. **Search everywhere for everything that you know.** Don't look only at the machine that you happened to notice:
 
 ```text
 admin$ awk '$3 == "cdn-status.example" { print $2 }' logs/router-dns.log | sort | uniq -c
@@ -265,17 +278,30 @@ This is the hardest decision of the day. If you cut at once, you may miss a thir
 - **Something is leaving right now, or is being destroyed right now:** cut at once.
 - **It only calls home:** take half an hour to find all the machines, and then cut all of them **in the same minute**.
 
-Here, data is leaving from `pc2`. So it is now, and for both at the same time. But one minute more for this:
+Here, data is leaving from `pc2`. So it is now, and for both at the same time: go to step 7, and come back here for the logs. They lie on your own machine and don't run away. Only one thing is worth the minute before the cut:
 
 **Save what will be gone after the cut.** The script `snapshot.sh` from [the first five minutes](/networking/design/attacks-and-defences/) writes down the connections, the programs and the logged-in users. It lies in the folder, and the result goes to *your* machine and not to the suspect one:
 
 ```bash
 cd /run/netlab/incident
+sudo chown "$USER" mine
 sudo ~/netlab.sh run shop bash snapshot.sh > mine/shop.txt
 sudo ~/netlab.sh run pc2 bash snapshot.sh > mine/pc2.txt
 ```
 
-Then the logs. Most systems delete them after some weeks, and a stranger does it sooner. Make a copy, and a fingerprint of each file:
+(Type this in a normal shell of your own computer. The second line is there because of a trap: `sudo` is only for the command, and the `>` belongs to *you*. If the folder is not yours, you read `Permission denied`, and there is no snapshot.)
+
+**After the cut, there is time for the rest.** First the strange program itself, because somebody may want to examine it: when was the file made, a fingerprint, and a copy on your machine. Note the times *before* you read the file, since reading can change them:
+
+```text
+shop$ stat -c "%w made, %y changed, %U, %s bytes" thumb_cache; sha256sum thumb_cache | cut -c1-40
+2026-12-29 13:28:19.267000000 +0000 made, 2026-12-29 13:28:19.271000000 +0000 changed, root, 724 bytes
+46e88dfc307541a896576456a46cb646917bc724
+```
+
+At work: `ssh shop 'sudo cat /PATH/thumb_cache' > mine/thumb_cache.suspect`. Don't start it, and don't send it to a public website for checking, because its owner may be watching there. (If the file has been deleted while the program is running, you still find it as `/proc/NUMBER/exe`.)
+
+And then the logs. Most systems delete them after some weeks, and a stranger does it sooner. Make a copy, and a fingerprint of each file:
 
 ```text
 admin$ cp -a logs mine/logs; cd mine; sha256sum *.txt logs/*.log > SUMS; wc -l SUMS; sha256sum -c SUMS | tail -n 2
@@ -301,20 +327,21 @@ table inet zones {
                 type filter hook forward priority filter; policy drop;
                 ct state established,related accept # handle 5
                 meta l4proto { icmp, ipv6-icmp } limit rate 20/second burst 5 packets accept # handle 7
-                iifname . oifname . tcp dport @wanted accept # handle 8
-                add @refused { iifname . oifname . tcp dport } # handle 9
-                reject with icmpx admin-prohibited # handle 10
-                iifname "public" counter packets 0 bytes 0 drop # handle 15
-                ip saddr 10.2.10.22 counter packets 0 bytes 0 drop # handle 16
+                iifname . oifname . meta l4proto . th dport @wanted accept # handle 8
+                iifname "things" oifname "servers" ip saddr 10.2.50.9 tcp dport 445 accept comment "th …
+                meta l4proto { tcp, udp } add @refused { iifname . oifname . meta l4proto . th dport } …
+                reject with icmpx admin-prohibited # handle 12
+                iifname "public" counter packets 0 bytes 0 drop # handle 17
+                ip saddr 10.2.10.22 counter packets 0 bytes 0 drop # handle 18
         }
 }
 pc2$ ss -tni dst 198.51.100.66 | grep -o "bytes_acked:[0-9]*"
-bytes_acked:24001
+bytes_acked:26001
 pc2$ ss -tni dst 198.51.100.66 | grep -o "bytes_acked:[0-9]*"
-bytes_acked:46001
+bytes_acked:50001
 ```
 
-No error message. Both rules are in the list. And the data keeps flowing: five seconds later, 22,000 bytes more have arrived. `add` puts a rule at the **end**, and there, everything has long been decided. Look at the counters of the two new rules: 0 packets. The running connection is even let through by the very first line, `established`.
+No error message. Both rules are in the list. And the data keeps flowing: some seconds later, 24,000 bytes more have arrived. `add` puts a rule at the **end**, and there, everything has long been decided. Look at the counters of the two new rules: 0 packets. The running connection is even let through by the very first line, `established`.
 
 So it has to be `insert`, which puts a rule at the **top**. For the shop, we use the router. For `pc2`, the plug at the switch:
 
@@ -330,7 +357,7 @@ table inet zones {
                 iifname "public" oifname != "manage" counter packets 0 bytes 0 reject
                 ct state established,related accept
                 meta l4proto { icmp, ipv6-icmp } limit rate 20/second burst 5 packets accept
-                iifname . oifname . tcp dport @wanted accept
+                iifname . oifname . meta l4proto . th dport @wanted accept
 ```
 
 Two different ways, and both have their reason:
@@ -460,28 +487,48 @@ On **Monday afternoon** somebody tries the doors of the shop and finds a picture
 
 And in the morning Mia opens the page of the shop, as every day.
 
+How exact is this? Most logs write whole seconds, and between the call and the line in the log another second or two can go by. So two events that are less than about five seconds apart can also have been the other way round. Never build a story on such a pair. And a clock drifts: measure it with something from the *same* night, not with last month's backup.
+
 If you had taken the times as they stand in the logs, the shop would have called home *eight minutes after* somebody put the file there. And the 26 MB would have left the database 41 seconds *before* the login. With stories like that, people search for a second way in that never existed.
 
 ### Step 9: How far did it go?
 
 For each machine that is affected, ask three questions.
 
-**What could it reach?** Not everything in the world. You have a table of what the walls allow, and here is the reward for it. The shop: only the database. `pc2`: the files, the printer, the shop and the internet. The vault was refused, and the servers' logins too. So the backups are good. In a flat network, the answer to this question would have been "everything", and you would have to rebuild every machine in the house.
+**What could it reach?** Not everything in the world. You have a table of what the walls allow, and here is the reward for it. The shop: inside, only the database. But it also had a way out to the whole internet, and that was the way for the 26 MB (step 10 closes it). `pc2`: the files, the printer, the shop and the internet. The vault was refused, and the servers' logins too. So the backups are good. In a flat network, the answer to this question would have been "everything", and you would have to rebuild every machine in the house.
 
 **What was on it?** Every password and every key that was *lying* on this machine, or was *typed* on it, is now known to somebody else. On the shop: the password for the database, the key of its certificate. On `pc2`: whatever Mia has typed since 08:05, and whatever her browser had saved.
 
 **Who came past it?** One line of the timeline is easily overlooked. At 03:31 the stranger comes back to the shop, and changes something. After that, Mia's computer only had to *open* the page. She is not the only visitor:
 
 ```text
-admin$ awk '$2 > "[2026-12-15T03:24:28" { print $1 }' logs/shop-web.log | sort -u | wc -l
-13
-admin$ awk '$2 > "[2026-12-15T03:24:28" { print $1 }' logs/shop-web.log | grep ^10 | sort -u
+admin$ awk '$2 > "[2026-12-15T03:24:28]" && $1 !~ /^10/ { print $1 }' logs/shop-web.log | sort | uniq -c
+      4 203.0.113.122
+      2 203.0.113.129
+      1 203.0.113.132
+      2 203.0.113.14
+      3 203.0.113.156
+      4 203.0.113.165
+      1 203.0.113.17
+      3 203.0.113.176
+      1 203.0.113.198
+      3 203.0.113.57
+      1 203.0.113.76
+admin$ awk '$2 > "[2026-12-15T03:24:28]" { print $1 }' logs/shop-web.log | grep ^10 | sort -u
 10.2.10.22
 ```
 
-13 addresses, and only one of them is ours. **The other twelve are customers.** They have to be told.
+These are all visitors since then who are not from our own house, and one line below it, the one who is. (The time in this log is the shop's own, 03:24:28.) **Eleven customers.** They have to be told.
+
+Is the stranger still among them? The list begins *after* the stranger's own last visit, so no. Look at such lists twice before you count: whoever writes "twelve customers" and means eleven and a burglar has to explain it later.
 
 And what about the file server? `pc2` has read 641 MB there, on other days it is about 30. `share-files.log` says which ones. Treat those as known, too.
+
+**And what do you say if you don't know?** In our story the answer is clear. Often it isn't: the logs reach back only three days, or the machine has kept none. "Nothing was taken" and "we have found nothing" are two different sentences, and only the second one is true then. Say what you know, what you don't know, and by when you will know more:
+
+> "A stranger was on the shop's server from 02:47 on. From there, 26 MB went out. We think it was the customers' database, and we will be sure this afternoon. Whether they read files on the file server, we don't know yet. The machines are cut off, and the backups are good."
+
+Write down beside each open question what could still answer it (the records of the provider, the logs of the database, the company at which the shop is hosted), and what can never be answered any more.
 
 ### Step 10: Come back
 
@@ -492,24 +539,58 @@ Now you know enough. In this order:
 3. **Change everything that was on them:** the password for the database, the key of the certificate, all of Mia's passwords, first the one for her e-mail. Also end the sessions that are open, because a new password alone doesn't throw anybody out.
 4. **Make the wall better.** Here it had a line that was too wide:
 
-```text
-middle$ grep -n "looks for updates" /run/netlab/zones/zones.nft
-14:      "public" . "world"   . 443  comment "the shop looks for updates",
-```
+   ```text
+   middle$ grep -n "looks for updates\|@wanted" /run/netlab/zones/zones.nft
+   17:      "public" . "world"   . tcp . 443  comment "the shop looks for updates",
+   35:    iifname . oifname . meta l4proto . th dport @wanted accept
+   ```
 
    The shop needs *one* server, and was allowed to go to the whole world. That was the way out for the 26 MB. Narrower:
 
-```text
-middle$ nft -f /run/netlab/zones/zones.nft; nft list chain inet zones forward | grep -A1 updates
-                iifname "public" ip daddr 198.51.100.20 tcp dport 443 accept comment "updates of the s …
-                iifname . oifname . tcp dport @wanted accept
-shop$ nc -vz -w 2 198.51.100.20 443; nc -vz -w 2 198.51.100.66 443
-Connection to 198.51.100.20 443 port [tcp/https] succeeded!
-nc: connect to 198.51.100.66 port 443 (tcp) failed: No route to host
-```
+   ```text
+   iifname "public" ip daddr 198.51.100.20 tcp dport 443 accept comment "updates of the shop"
+   iifname . oifname . meta l4proto . th dport @wanted accept
+   ```
+
+   So the line with the updates goes out of the table `wanted`, and the first of these two lines goes into the chain, in front of the second. Now be careful when you load the file. It begins with `delete table`, and with the old table your two `reject` lines from step 7 disappear, too. **Then the shop would be back on the net before it is clean.** So write the quarantine into the file as well, at the top of the chain `forward`:
+
+   ```text
+   # Quarantine since 15 December, 09:15. Out when the shop is built anew. Ann
+   iifname "public" oifname != "manage" counter reject
+   oifname "public" iifname != "manage" counter reject
+   ```
+
+   ```text
+   middle$ nft -f /run/netlab/zones/zones.nft; nft list chain inet zones forward
+   table inet zones {
+           chain forward {
+                   type filter hook forward priority filter; policy drop;
+                   iifname "public" oifname != "manage" counter packets 0 bytes 0 reject
+                   oifname "public" iifname != "manage" counter packets 0 bytes 0 reject
+                   ct state established,related accept
+                   meta l4proto { icmp, ipv6-icmp } limit rate 20/second burst 5 packets accept
+                   iifname "public" ip daddr 198.51.100.20 tcp dport 443 accept comment "updates of the s …
+                   iifname . oifname . meta l4proto . th dport @wanted accept
+                   iifname "things" oifname "servers" ip saddr 10.2.50.9 tcp dport 445 accept comment "th …
+                   meta l4proto { tcp, udp } add @refused { iifname . oifname . meta l4proto . th dport }
+                   reject with icmpx admin-prohibited
+           }
+   }
+   shop$ nc -vz -w 2 198.51.100.20 443; nc -vz -w 2 198.51.100.66 443
+   nc: connect to 198.51.100.20 port 443 (tcp) failed: Connection refused
+   nc: connect to 198.51.100.66 port 443 (tcp) failed: Connection refused
+   ```
+
+   When the shop is built anew, these three lines go, and you load the file again. Now both halves can be proven:
+
+   ```text
+   shop$ nc -vz -w 2 198.51.100.20 443; nc -vz -w 2 198.51.100.66 443
+   Connection to 198.51.100.20 443 port [tcp/https] succeeded!
+   nc: connect to 198.51.100.66 port 443 (tcp) failed: No route to host
+   ```
 
 5. **Only then plug in again,** and look at the three lists from step 1 every hour for a week. Those who have been inside once like to come back.
-6. **Tell those who have to know.** The customers whose data is gone. The authority: in the European Union within 72 hours after you have learned of it, if it is about people's data, and other countries have rules of their own. The insurance, and the police. Write down who told whom, and when. This isn't your decision alone either, but you are the one who has to say in time that the clock is running.
+6. **Tell those who have to know.** The customers whose data is gone. The authority: in the European Union within 72 hours after you have learned of it, if it is about people's data, and other countries have rules of their own. These hours run while you are still searching. So report what you know by then, and add the rest later. The law allows that. The insurance, and the police. Write down who told whom, and when. This isn't your decision alone either, but you are the one who has to say in time that the clock is running.
 
 And then, a week later, one more question, without looking for somebody to blame: **What would have told us earlier?**
 
@@ -637,7 +718,7 @@ It puts everything you know into the folder `morning`, and begins with `alarm.tx
 1. Which of the six signs is it? What would its innocent twin be?
 2. Read all the files, the calendar too. **Look for one line that fits only one of the two stories.**
 3. Write down your verdict in one sentence, with this line. Then what you do next, and what you *don't* do.
-4. `sudo ./netlab.sh reveal`. Then the next one.
+4. `sudo ./netlab.sh reveal`. Then `break incident` again, for the next one. (With a name, such as `break incident new-door`, you choose the morning yourself.)
 
 <details class="solution" markdown="1">
 <summary>The six mornings (read only what you have already decided)</summary>
@@ -665,7 +746,7 @@ It puts everything you know into the folder `morning`, and begins with `alarm.tx
 
 <details class="check">
 <summary>On the suspect server, `ss` shows nothing strange, and the list of programs doesn't either. But the router notes a call to an unknown address every minute from this server. Whom do you believe?</summary>
-<p>The router. Whoever controls a machine can also change what it says about itself: its logs, and even the commands with which you look. The router stands outside and has no reason to lie. This is why the records of <em>other</em> machines are worth so much, and why logs should be sent to another machine at once. It could still be something harmless that is too short for a snapshot, so listen with <code>tcpdump</code> on the router. But don't acquit the server just because it says it is innocent.</p>
+<p>The router. Whoever controls a machine can also change what it says about itself: its logs, and even the commands with which you look. The router stands outside and has no reason to lie. This is why the records of <em>other</em> machines are worth so much, and why logs should be sent to another machine at once. It could still be something harmless that is too short for a snapshot, so listen with <code>tcpdump</code> on the router. But don't believe the server just because it says it is innocent.</p>
 </details>
 
 <details class="check">
