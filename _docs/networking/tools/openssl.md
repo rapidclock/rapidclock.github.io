@@ -229,9 +229,64 @@ laptop$ printf 'HEAD / HTTP/1.0\r\nHost: web.harbor.example\r\n\r\n' |
 
 `-quiet` leaves out everything about the certificate and does not hang up when your text is finished. So you can test a mail server or a database that only speaks TLS by hand.
 
-And you can ask for a certain version. `-tls1_2` or `-tls1_3` insist on it. This answers the question "does this server still accept old versions?", as long as your own openssl is still able to speak them.
+### Level 6: One version at a time
 
-### Level 6: The Mac has two of them
+A server and your openssl always agree on the *best* version that both can speak. So a normal test never shows you that an old one is still open, too. For that, insist on one version after the other. In the lab, `sudo ./netlab.sh extra oldtls` gives you a server that has been forgotten for some years:
+
+```text
+laptop$ for v in tls1 tls1_1 tls1_2 tls1_3; do openssl s_client -connect www.harbor.example:443 -servername www.harbor.example -$v -cipher DEFAULT@SECLEVEL=0 < /dev/null > /dev/null 2>&1 && echo "$v yes" || echo "$v no"; done
+tls1 yes
+tls1_1 yes
+tls1_2 yes
+tls1_3 yes
+```
+
+Four times yes. The two old ones, 1.0 and 1.1, shouldn't be there any more. [The page about TLS](/networking/services/tls/#the-old-versions-that-are-still-open) shows how to find out who still needs them, and how to close them.
+
+The part `-cipher DEFAULT@SECLEVEL=0` is easily forgotten, and without it the test is worth nothing. Today's openssl refuses to speak an old version *itself*. Look at the message:
+
+```text
+laptop$ for v in tls1 tls1_1 tls1_2 tls1_3; do openssl s_client -connect www.harbor.example:443 -servername www.harbor.example -$v -cipher DEFAULT@SECLEVEL=0 < /dev/null > /dev/null 2>&1 && echo "$v yes" || echo "$v no"; done
+tls1 yes
+tls1_1 yes
+tls1_2 yes
+tls1_3 yes
+```
+
+`no protocols available`: this is your own machine speaking. Nothing has been sent. Whoever only counts the errors writes down "the server says no", and that is wrong. `SECLEVEL=0` tells openssl to be less strict for this one test. If the *server* refuses, it says `alert protocol version`.
+
+### Level 7: When the server wants to see *your* certificate
+
+Some servers ask the visitor for a certificate: the one for the machines of the backup, or the door to the company's inner pages. What does such a server want? It says so itself, in the middle of the long output:
+
+```text
+laptop$ openssl s_client -connect www.harbor.example:8443 -servername www.harbor.example < /dev/null 2> /dev/null | grep -A 2 "Acceptable client"
+Acceptable client certificate CA names
+CN = Harbor Visitors CA
+Requested Signature Algorithms: ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:Ed25519:Ed448:RSA-PSS+SHA256:RS …
+laptop$ openssl s_client -connect www.harbor.example:443 -servername www.harbor.example < /dev/null 2> /dev/null | grep "client certificate CA"
+No client certificate CA names sent
+```
+
+(The lesson about [certificates](/networking/services/certificates/#step-7-when-the-server-asks-for-your-certificate) builds this server on port 8443.) On port 8443, it wants a certificate that was signed by the *Harbor Visitors CA*. On port 443, it doesn't ask. This is the first thing to look at when a program says `certificate required`: **does it ask at all, and for one from whom?**
+
+Then show yours, with `-cert` and `-key`:
+
+```text
+laptop$ (printf "GET / HTTP/1.0\r\n\r\n"; sleep 1) | openssl s_client -quiet -connect www.harbor.example:8443 -servername www.harbor.example -cert backup.crt -key backup.key 2> /dev/null | tail -n 1
+Hello, CN=backup
+laptop$ (printf "GET / HTTP/1.0\r\n\r\n"; sleep 1) | openssl s_client -quiet -connect www.harbor.example:8443 -servername www.harbor.example 2> /dev/null | grep title
+<head><title>400 No required SSL certificate was sent</title></head>
+```
+
+With it, the server greets the visitor by name. Without it, there is an encrypted connection, but in it stands only `400 No required SSL certificate was sent`. And if you have both files and it still doesn't work, ask your own openssl first whether this certificate may be used for such a purpose at all:
+
+```text
+laptop$ openssl verify -purpose sslclient -CAfile visitors.crt backup.crt
+backup.crt: OK
+```
+
+### Level 8: The Mac has two of them
 
 Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options. `openssl version` tells you which one you have. The one-line check from Level 1 works with both, except for `-ext`. There, write `-text` instead, and look for *Alternative Name*. If an option is unknown, install the other one with `brew install openssl@3`. Homebrew does not put it in front of Apple's, so call it by its full path.
 
@@ -247,6 +302,8 @@ Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options
 | `no peer certificate available` | It never came to that | Is it a TLS port? |
 | `wrong version number` | The other side does not speak TLS here | Port, or `-starttls` |
 | `alert handshake failure` | They have no version or cipher in common | Very old or very strict server. Try `-tls1_2` |
+| `alert protocol version` | The **server** refuses this version | Good, if it was an old one that you tried on purpose |
+| `no protocols available` | **Your own** openssl refuses, and has sent nothing | `-cipher DEFAULT@SECLEVEL=0`, for the test only |
 | `alert unrecognized name` | The server does not know this name | `-servername` |
 | `alert certificate required` | The server wants a certificate from **you** | `-cert` and `-key` |
 | It hangs after `CONNECTED` | The port is open, and the answer does not come | A filter for encrypted traffic, or [large packets get lost](/networking/ip/the-ip-packet/) |
@@ -281,6 +338,11 @@ Apple's `/usr/bin/openssl` is really **LibreSSL**, a relative with fewer options
 </details>
 
 ## Check yourself
+
+<details class="check">
+<summary>You test a server with <code>openssl s_client -tls1 ...</code> and get an error. A colleague writes into the report: "TLS 1.0 is closed." What do you want to know before you sign?</summary>
+<p>The exact words. <code>alert protocol version</code> comes from the server: it is closed. <code>no protocols available</code> comes from your own openssl. It hasn't asked anybody. Repeat it with <code>-cipher DEFAULT@SECLEVEL=0</code>.</p>
+</details>
 
 <details class="check">
 <summary>A phone app cannot connect, and every browser can. Name the first thing that you check.</summary>

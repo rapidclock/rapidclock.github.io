@@ -1794,11 +1794,11 @@ check_zones() {
 # of the last two weeks were written for this scene. The programs that run and
 # the connections they have are real, and they only ever talk inside the lab.
 
-C=$RUN/incident
+I=$RUN/incident
 
 incident_files() {
-  rm -rf "$C"; mkdir -p "$C/logs" "$C/mine"
-  cat > "$C/write_logs.py" <<'PY'
+  rm -rf "$I"; mkdir -p "$I/logs" "$I/mine"
+  cat > "$I/write_logs.py" <<'PY'
 """Two weeks in a small company, as its machines wrote them down. True time is
 the router's. The shop's clock is 432 s slow, the one of the database 41 s fast."""
 import datetime as dt
@@ -1962,15 +1962,15 @@ for name, rows, form in (
     with open(f"{OUT}/{name}.log", "w") as f:
         for t, *rest in rows: f.write(form(t.strftime("%Y-%m-%dT%H:%M:%S"), *rest) + "\n")
 PY
-  python3 "$C/write_logs.py" "$C/logs"
-  cat > "$C/logs/README" <<'T'
+  python3 "$I/write_logs.py" "$I/logs"
+  cat > "$I/logs/README" <<'T'
 router-flows    start, seconds, from, to, port, bytes sent, bytes received
 router-dns      time, who asked, for which name
 router-refused  time, from, to, port: what the wall between the zones refused
 shop-web        who, time, what they asked for, status, bytes
 shop-ssh, db-logins, share-files   who came in, and what they opened
 T
-  cat > "$C/list-of-ports.txt" <<'T'
+  cat > "$I/list-of-ports.txt" <<'T'
 admin
 camera 80
 db 22
@@ -1989,7 +1989,7 @@ vault 22
 T
   # The stand-in for a strange program: it says hello at regular times, and with
   # "send" it also sends zeros. It takes no orders from anybody.
-  cat > "$C/strange.py" <<'PY'
+  cat > "$I/strange.py" <<'PY'
 import socket, sys, threading, time
 
 to, every, door, send = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), "send" in sys.argv
@@ -2014,7 +2014,7 @@ while True:
     except OSError: pass
     time.sleep(every)
 PY
-  cat > "$C/swallow.py" <<'PY'
+  cat > "$I/swallow.py" <<'PY'
 import socketserver
 
 
@@ -2026,7 +2026,7 @@ class Drain(socketserver.BaseRequestHandler):
 socketserver.ThreadingTCPServer.allow_reuse_address = socketserver.ThreadingTCPServer.daemon_threads = True
 socketserver.ThreadingTCPServer(("", 8443), Drain).serve_forever()
 PY
-  cat > "$C/snapshot.sh" <<'S'
+  cat > "$I/snapshot.sh" <<'S'
 #!/bin/bash
 # snapshot.sh: what does this machine look like right now? Changes nothing.
 for what in "date -u" "ss -tunap" "ip -br address" "ip route" "ip neigh" \
@@ -2035,23 +2035,23 @@ for what in "date -u" "ss -tunap" "ip -br address" "ip route" "ip neigh" \
   $what 2>&1
 done
 S
-  cat > "$C/pairs.sh" <<'S'
+  cat > "$I/pairs.sh" <<'S'
 # which of our machines talk to whom? Without the desks and the guests.
 awk '$3 ~ /^10/ && $3 !~ /^10.2.[12]0/ { print $3, "->", $4, $5 }' | sort -u
 S
-  cat > "$C/new-pairs.sh" <<'S'
+  cat > "$I/new-pairs.sh" <<'S'
 # new-pairs.sh DAY: is there a pair on this day that has never been there before?
 comm -13 <(awk -v day="$1" '$1 < day' logs/router-flows.log | bash pairs.sh) \
          <(grep "^$1" logs/router-flows.log | bash pairs.sh)
 S
-  cat > "$C/rhythm.sh" <<'S'
+  cat > "$I/rhythm.sh" <<'S'
 # rhythm.sh FROM TO: how many seconds lie between two calls, and how often?
 awk -v from="$1" -v to="$2" '$3 == from && $4 == to {
   split($1, a, /[T:]/); t = a[2] * 3600 + a[3] * 60 + a[4]
   if (t > old && old) print t - old
   old = t }' logs/router-flows.log | sort -n | uniq -c | sort -rn | head -n 4
 S
-  cat > "$C/one-time.sh" <<'S'
+  cat > "$I/one-time.sh" <<'S'
 # bring all clocks to the time of the router, and sort
 while read -r who when what; do
   case $who in shop) wrong=432 ;; db) wrong=-41 ;; *) wrong=0 ;; esac
@@ -2080,23 +2080,23 @@ extra_incident() {
   incident_files
   ip -n outsider address add 198.51.100.66/24 dev eth0 2> /dev/null || true
   ip -n outsider address add 198.51.100.20/24 dev eth0 2> /dev/null || true
-  on outsider setsid python3 "$C/swallow.py" < /dev/null > /dev/null 2>&1 &
+  on outsider setsid python3 "$I/swallow.py" < /dev/null > /dev/null 2>&1 &
   on outsider nft 'add table ip stranger; add chain ip stranger in { type nat hook prerouting priority dstnat; }; flush chain ip stranger in; add rule ip stranger in ip daddr 198.51.100.66 tcp dport 443 redirect to :8443'
-  cp "$C/strange.py" "$C/thumb_cache"; cp "$C/strange.py" "$C/helper"
-  on shop setsid python3 "$C/thumb_cache" 198.51.100.66 10 8022 < /dev/null > /dev/null 2>&1 &
-  on pc2 setsid python3 "$C/helper" 198.51.100.66 10 0 send < /dev/null > /dev/null 2>&1 &
+  cp "$I/strange.py" "$I/thumb_cache"; cp "$I/strange.py" "$I/helper"
+  on shop setsid python3 "$I/thumb_cache" 198.51.100.66 10 8022 < /dev/null > /dev/null 2>&1 &
+  on pc2 setsid python3 "$I/helper" 198.51.100.66 10 0 send < /dev/null > /dev/null 2>&1 &
   sleep 1
   say "Tuesday, 15 December, 08:40. The company is the one of the scene 'zones', and something is wrong."
-  say "The logs of the last two weeks are in $C/logs (read the README there)."
-  say "Work on the machine of the administration: sudo ./netlab.sh shell admin, then: cd $C"
+  say "The logs of the last two weeks are in $I/logs (read the README there)."
+  say "Work on the machine of the administration: sudo ./netlab.sh shell admin, then: cd $I"
 }
 
 # Six mornings for practice. Each has an alarm, and what the machines wrote.
 # shellcheck disable=SC2034
 FAULTS_incident="unknown-counter sunday-files printer-login long-names new-door night-login"
 fault_incident() {
-  rm -rf "$C/morning"; mkdir -p "$C/morning"
-  python3 - "$1" "$C/morning" <<'PY'
+  rm -rf "$I/morning"; mkdir -p "$I/morning"
+  python3 - "$1" "$I/morning" <<'PY'
 import datetime as dt
 import random
 import sys
@@ -2174,7 +2174,7 @@ elif which == "night-login":
                              flow(T(2026, 12, 20, 3, 6, 2), 1980, "10.2.99.22", "10.2.60.8", 22, 88000, 41000)])
     put("calendar.txt", ["Sat 19 Dec  21:00-?      Ann: from home: move the backup to the new disk", "Sun 20 Dec                -"])
 PY
-  say "A new morning. Everything that you know is in $C/morning. Begin with alarm.txt"
+  say "A new morning. Everything that you know is in $I/morning. Begin with alarm.txt"
 }
 explain_incident() {
   case $1 in
@@ -2204,7 +2204,7 @@ check_incident() {
   works "and the internet"                                      way pc 198.51.100.10 443
   works "and the backup goes on"                                way vault 10.2.30.6 22
 }
-running_both() { pgrep -f "$C/thumb_cache" > /dev/null && pgrep -f "$C/helper" > /dev/null; }
+running_both() { pgrep -f "$I/thumb_cache" > /dev/null && pgrep -f "$I/helper" > /dev/null; }
 
 # -------------------------------------------------------------------- twin
 # Two access points with the same name in the air. One is ours. This scene has
