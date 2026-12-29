@@ -187,7 +187,7 @@ laptop$ dig +cd two.harbor.example | grep status
 ;; ->>HEADER<<- opcode: QUERY, status: SERVFAIL, id: 2367
 ```
 
-`+cd` means "don't check the signature". If it worked now, the domain's signature (DNSSEC) would be wrong, and [Trust the Name](/networking/services/trust-the-name/) shows how to go on. It still fails, so somebody further up does not answer. Then walk the way yourself. Level 5 shows how, and here is its last part:
+`+cd` means "don't check the signature". If it worked now, the domain's signature (DNSSEC) would be wrong, and [Can you trust the name?](/networking/services/trust-the-name/) shows how to go on. It still fails, so somebody further up does not answer. Then walk the way yourself. Level 5 shows how, and here is its last part:
 
 ```text
 laptop$ dig +trace +nodnssec three.harbor.example
@@ -491,7 +491,7 @@ harbor.example.		300	IN	CAA	0 issue "ca.example"
 - **`TXT` with `v=spf1`: who may send mail in our name?** `mx` means "the machines from the MX line", and `-all` means "nobody else". So if the server moves and the `MX` line does not, then our own mails come from an address that is not allowed, and [others refuse them](/networking/services/email/).
 - **`CAA`: who may make certificates for us?** Only `ca.example`. If the new server gets its certificate from another authority, that one must refuse. This will hit you in three months, at the next renewal.
 
-And then the other direction. When you switch a server *off*, look for the arrows that still point to it. An alias to a cloud service that you have cancelled is not only untidy. Somebody else can rent the same name there and then speak in your name. [Trust the Name](/networking/services/trust-the-name/) has the whole story.
+And then the other direction. When you switch a server *off*, look for the arrows that still point to it. An alias to a cloud service that you have cancelled is not only untidy. Somebody else can rent the same name there and then speak in your name. [Can you trust the name?](/networking/services/trust-the-name/) has the whole story.
 
 **So write the family down before a move.** One line for each name and type, and the same list again afterwards:
 

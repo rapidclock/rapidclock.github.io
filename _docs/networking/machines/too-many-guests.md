@@ -210,7 +210,7 @@ In the log, all of these have no page, only a `-`. **Many connections, few reque
 
 ### Step 5: A limit for each caller
 
-Now build. The first limit is for one single address: **ten requests in a second**, and a small reserve, because a browser fetches a page and its pictures all at once. In `door.conf`, inside `http { }`:
+Now build. A **rate limit** says how many requests somebody may send in a certain time. The first one is for one single address: **ten requests in a second**, and a small reserve, because a browser fetches a page and its pictures all at once. In `door.conf`, inside `http { }`:
 
 ```nginx
 limit_req_zone $binary_remote_addr zone=caller:10m rate=10r/s;
@@ -424,7 +424,7 @@ Somebody with really bad reception will need a second attempt now. That is the p
 
 ### Step 9: What a filter for requests can do
 
-Many companies buy a *web application firewall*, WAF for short. It stands before the server like our door, reads every request, and compares it with a long list of bad patterns, as [the sensor](/networking/services/a-sensor-on-the-wire/) does. But it can also refuse.
+Many companies buy a *web application firewall*, **WAF** for short. It stands before the server like our door, reads every request, and compares it with a long list of bad patterns, as [the sensor](/networking/services/a-sensor-on-the-wire/) does. But it can also refuse.
 
 **It is good for** buying time. On Tuesday a hole in your shop software becomes known, on Thursday you can install the new version, and in between the filter refuses the requests that use the hole. It also keeps out the robots that ask every server in the world for the same twenty files.
 

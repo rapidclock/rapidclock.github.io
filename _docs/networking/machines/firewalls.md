@@ -2,7 +2,7 @@
 title: "Firewalls"
 description: Read a list of rules as the machine reads it, let answers in and strangers not, and find out whether it was the firewall.
 level: Intermediate
-time: 65 min
+time: 90 min
 prereqs:
   - /networking/machines/a-packet-in-the-kernel/
   - /networking/ip/nat/

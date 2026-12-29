@@ -2,7 +2,7 @@
 title: "Cloud networks"
 description: A network without cables, switches or routers that you could log in to. Learn where its rules hide, how a packet is stopped without a word, and how to find the one line that did it.
 level: Advanced
-time: 100 min
+time: 120 min
 prereqs:
   - /networking/ip/routing/
   - /networking/ip/nat/
@@ -451,7 +451,7 @@ Ask for `::/0` as well (`Name=ip-permission.ipv6-cidr`), because the door for IP
 
 ### The address that hands out the badge
 
-A program in the cloud often needs a permission, for example to put a copy into the storage. Earlier, people wrote a password into a file. Today, the provider gives the *machine* a badge, and every program on it can fetch the badge from a special address: `169.254.169.254`. It's the same with all large providers, and only reachable from the machine itself. No password in a file, and the badge is a new one every few hours. A very good idea.
+A program in the cloud often needs a permission, for example to put a copy into the storage. Earlier, people wrote a password into a file. Today, the provider gives the *machine* a badge, and every program on it can fetch the badge from a special address, the **metadata address**: `169.254.169.254`. It's the same with all large providers, and only reachable from the machine itself. No password in a file, and the badge is a new one every few hours. A very good idea.
 
 ```text
 $ sudo ./netlab.sh extra badge

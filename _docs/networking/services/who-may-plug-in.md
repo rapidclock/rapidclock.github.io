@@ -133,7 +133,7 @@ So there are always three of them:
      |<---------------------|<------- yes, VLAN 10 ----|
 ```
 
-The standard calls them *supplicant*, *authenticator* and *authentication server*. You will meet these words in every manual. The password itself never goes over the wire in the open. Ann's laptop first builds a [TLS](/networking/services/tls/) tunnel to the server, through the switch, and proves inside it that it knows the password. This method is called **PEAP**.
+The standard calls them **supplicant**, *authenticator* and *authentication server*. You will meet these words in every manual. The password itself never goes over the wire in the open. Ann's laptop first builds a [TLS](/networking/services/tls/) tunnel to the server, through the switch, and proves inside it that it knows the password. This method is called **PEAP**.
 
 ### Step 3: Three logs, one login
 
@@ -220,7 +220,7 @@ printer$ curl -s -m 3 http://10.1.10.80/ || echo "no answer"
 no answer
 ```
 
-This is called **MAC authentication bypass**, or MAB. The name is honest: it goes *around* the login. A hardware address is no secret. It is printed on the back of the printer, and every operating system lets you change yours. So whoever reads the label can be the printer.
+This is called **MAC authentication bypass**, or **MAB**. The name is honest: it goes *around* the login. A hardware address is no secret. It is printed on the back of the printer, and every operating system lets you change yours. So whoever reads the label can be the printer.
 
 It can still be used, with one rule: **what comes in by its hardware address may reach only what a printer needs.** Here, VLAN 30 can reach nothing inside. The staff can reach the printer, not the other way round. Somebody who pretends to be the printer has then won a network with a printer in it.
 

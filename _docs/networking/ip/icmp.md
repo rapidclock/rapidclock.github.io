@@ -2,7 +2,7 @@
 title: "ICMP"
 description: When a packet dies on the way, somebody usually writes to the sender and says why. Learn to read these letters. Ping and traceroute are built from nothing else.
 level: Beginner
-time: 25 min
+time: 35 min
 prereqs:
   - /networking/ip/routing/
 next:

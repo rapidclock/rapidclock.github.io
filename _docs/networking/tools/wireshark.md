@@ -347,7 +347,7 @@ Line 42 is the request and line 47 the answer, and both belong to stream 1 of th
 <p>And it is not only a question of technology. In many countries, recording what people do is allowed only within narrow limits, and somebody has to agree to it first. You record to repair a network. If somebody wants to use it for something else, that is a decision for other people, before the recording and not after it.</p>
 </details>
 
-For defence, these outside signs are often enough: a computer that sends 40 MB to an unknown name every night at three does not need to be decrypted to be suspicious. [A Sensor on the Wire](/networking/services/a-sensor-on-the-wire/) does this all day, and [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/) shows how to go on from there.
+For defence, these outside signs are often enough: a computer that sends 40 MB to an unknown name every night at three does not need to be decrypted to be suspicious. [A sensor on the wire](/networking/services/a-sensor-on-the-wire/) does this all day, and [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/) shows how to go on from there.
 
 A file with keys opens everything that was recorded in that session. Delete it when you are done, and switch the variable `SSLKEYLOGFILE` off again.
 

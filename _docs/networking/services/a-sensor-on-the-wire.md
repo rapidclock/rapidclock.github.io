@@ -19,7 +19,7 @@ The [firewall](/networking/machines/firewalls/) lets through what is allowed, an
 
 So on a Tuesday, at 00:32, somebody fetches a file with the password of the database from your web server. The firewall says: port 80, allowed. The web server says: status 200, all good. The monitoring says: green. Three systems have seen it, and none of them has said a word.
 
-Between them, something is missing that **reads along and knows what bad things look like**. Such a machine is called an *intrusion detection system*, IDS for short. We call it the sensor.
+Between them, something is missing that **reads along and knows what bad things look like**. Such a machine is called an *intrusion detection system*, **IDS** for short. We call it the sensor.
 
 It has its own dark side, and most of this page is about that. A sensor calls out ten times a day, and eight times it is wrong. After three weeks nobody listens any more. And one day it calls out no longer, and everybody is glad about the quiet, but in truth somebody has pulled out a cable. You will learn to put a sensor in the right place, to sort its alarms, and to notice when it has gone deaf.
 
@@ -35,7 +35,7 @@ curl -O https://rapidclock.github.io/assets/labs/netguard.sh
 sudo ./netlab.sh extra sensor
 ```
 
-A new machine, `sensor`, is there. The program on it is [Suricata](https://docs.suricata.io/), which is free and used in many companies. Open a shell on it and go to its folder: `sudo ./netlab.sh shell sensor`, then `cd /run/netlab/sensor`. There you find `suricata.yaml` (the settings), `harbor.rules` (the rules) and `log/eve.json` (what it has seen).
+A new machine, `sensor`, is there. The program on it is **[Suricata](https://docs.suricata.io/)**, which is free and used in many companies. Open a shell on it and go to its folder: `sudo ./netlab.sh shell sensor`, then `cd /run/netlab/sensor`. There you find `suricata.yaml` (the settings), `harbor.rules` (the rules) and `log/eve.json` (what it has seen).
 
 ### Step 1: How does it hear anything?
 
@@ -61,7 +61,7 @@ sensor$ tcpdump -n -c 6 -i shop tcp port 80
 00:44:58.877684 IP 203.0.113.2.45812 > 192.0.2.80.80: Flags [P.], seq 1:82, ack 1, win 502, options [nop,nop,TS val …
 ```
 
-The two cards of the sensor have **no address**. They only listen. Nobody in the network can talk to them, and that is what you want: a machine that hears everything is a worthwhile target. A real sensor has a third card for you, in the management network.
+The two cards of the sensor have **no address**. They only listen. Nobody in the network can talk to them, and that is what you want: a machine that hears everything is a worthwhile target. A real sensor has a third card for you, in the **management network**: a network of its own, only for looking after the devices.
 
 `tcpdump` is the first test for every sensor. It must show packets of **other** machines, and it must show **both directions**. Remember this for later.
 
@@ -367,7 +367,7 @@ There is a third place where packets get lost, and the sensor can't see that one
 
 ### Step 10: Report, or stop?
 
-Suricata can also sit *in* the line and throw away what fits a rule. Then it is an intrusion *prevention* system, IPS. In the day of step 6, it would have stopped the customer with the flag, the employee and the nightly check. And it would have become a machine without which nothing works.
+Suricata can also sit *in* the line and throw away what fits a rule. Then it is an intrusion *prevention* system, **IPS**. In the day of step 6, it would have stopped the customer with the flag, the employee and the nightly check. And it would have become a machine without which nothing works.
 
 So the order is: listen first, for weeks. Then block with single rules that have never been wrong. And decide beforehand what happens when the sensor fails: does the line stay open or closed? It is the same question as with [the login server](/networking/services/who-may-plug-in/).
 

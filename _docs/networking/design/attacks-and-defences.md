@@ -2,7 +2,7 @@
 title: "Attacks and defences"
 description: The network believes what it is told. Which lies work, how you notice them, and what stops them.
 level: Advanced
-time: 65 min
+time: 70 min
 prereqs:
   - /networking/link/arp/
   - /networking/transport/tcp-connections/

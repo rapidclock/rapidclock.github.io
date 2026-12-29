@@ -2,7 +2,7 @@
 title: "Shapes of networks"
 description: Look at a network diagram and say within a minute what happens if any box or cable in it breaks.
 level: Intermediate
-time: 65 min
+time: 80 min
 prereqs:
   - /networking/link/switching/
   - /networking/ip/routing/

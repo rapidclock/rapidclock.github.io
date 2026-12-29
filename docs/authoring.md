@@ -26,6 +26,7 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
+| `assets/labs/netguard.sh` | The scenes of the security lessons (signed names, logins at the socket, a sensor, overload, zones, an incident …). `netlab.sh` reads it when somebody asks for one of them. Each scene has its own faults and its own `check`. |
 | `assets/labs/netcases.sh` | Eight more small networks, each with one fault, for the page of networks that the reader has never seen, and a ninth with five weak points for the final challenge. |
 | `_data/dscases.yml`, `assets/labs/lampshop.py` | The case files of the Distributed Systems track, and the simulated shop behind them. See [Case files](#case-files). |
 | `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`. |

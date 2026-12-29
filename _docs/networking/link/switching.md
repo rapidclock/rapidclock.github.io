@@ -2,7 +2,7 @@
 title: "Switches"
 description: How a box with no configuration learns where everybody is, why it sometimes shouts, and how one wrong cable can stop a whole building. Build a switch, loop it, and fix it with a spanning tree.
 level: Beginner
-time: 25 min
+time: 40 min
 prereqs:
   - /networking/link/ethernet/
 next:
@@ -224,7 +224,7 @@ be:54:55:a8:2b:7b dev desk master br0
 
 One socket, 40 machines. Before you shout, think of the three innocent reasons: **another switch** is behind this port, an **access point** with 40 telephones, or a computer with **virtual machines**. All three are in your plan. If the port belongs to a single desk, it is none of them.
 
-**How do you block it?** With a number for each port: "at most three addresses here". Three, because a desk often has a telephone and a computer on one cable. On bought switches this is called *port security*: `switchport port-security maximum 3` on Cisco, and usually you say as well what should happen if there are more (throw away the surplus, or shut the port). On a Linux switch, nftables does it. Save this as `port-limit.nft`:
+**How do you block it?** With a number for each port: "at most three addresses here". Three, because a desk often has a telephone and a computer on one cable. On bought switches this is called **port security**: `switchport port-security maximum 3` on Cisco, and usually you say as well what should happen if there are more (throw away the surplus, or shut the port). On a Linux switch, nftables does it. Save this as `port-limit.nft`:
 
 ```text
 table bridge ports {

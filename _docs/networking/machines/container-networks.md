@@ -2,7 +2,7 @@
 title: "Container networks"
 description: Build a container's network by hand, one cable and one rule at a time, and you will never again wonder why a port cannot be reached.
 level: Advanced
-time: 65 min
+time: 85 min
 prereqs:
   - /networking/ip/nat/
   - /networking/link/switching/

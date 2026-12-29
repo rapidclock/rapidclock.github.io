@@ -2,7 +2,7 @@
 title: "Wi-Fi"
 description: Why a 600 Mbit/s connection delivers 50, why one far-away laptop slows down everybody, and how to read a signal in dBm. Learn to ask whether Wi-Fi is the problem before you blame the internet.
 level: Intermediate
-time: 25 min
+time: 45 min
 prereqs:
   - /networking/link/ethernet/
 next:
@@ -366,7 +366,7 @@ came with a van that is parked in front of the house. The laptop sta has not joi
 The settings of ours, and the list of our access points, are in /run/netlab/twin
 ```
 
-From the desk of a colleague, this looks like nothing at all: there is one `Harbor` in the list of the laptop, as always. That is why it is dangerous. Telephones and laptops join a network that they know **by its name**, by themselves, in the pocket of their owner. If they join the wrong one, everything they send goes through the machine of a stranger. In English this is called an *evil twin*.
+From the desk of a colleague, this looks like nothing at all: there is one `Harbor` in the list of the laptop, as always. That is why it is dangerous. Telephones and laptops join a network that they know **by its name**, by themselves, in the pocket of their owner. If they join the wrong one, everything they send goes through the machine of a stranger. In English this is called an **evil twin**.
 
 **How can a user tell?** By three signs, and all three are worth a call to you:
 

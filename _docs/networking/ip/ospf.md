@@ -2,7 +2,7 @@
 title: "OSPF"
 description: Nobody types the routes. Every router tells all the others about its own cables, each draws the same map, and each works out the best ways for itself. Break a cable and watch it heal.
 level: Intermediate
-time: 45 min
+time: 60 min
 prereqs:
   - /networking/ip/routing/
 next:
@@ -738,7 +738,7 @@ r3$ ping -c 1 -W 1 10.10.4.10 | grep -E "ttl|loss"
 1 packets transmitted, 1 received, 0% packet loss, time 0ms
 ```
 
-The guest is gone, and h4 is back. So here is a rule for every router: **`ip ospf passive` on every port, except those with a router of yours behind them.** Many routers can turn it round, so that all ports are silent and you name the exceptions. In FRR and on Cisco routers this is `passive-interface default` under `router ospf`. With it, a port that is added next year is silent too, and nobody has to remember it. (FRR accepts it with the remark that it is old, and prefers the line for each port.)
+The guest is gone, and h4 is back. So here is a rule for every router: **`ip ospf passive` on every port, except those with a router of yours behind them.** Such a silent port is called a **passive interface**. Many routers can turn it round, so that all ports are silent and you name the exceptions. In FRR and on Cisco routers this is `passive-interface default` under `router ospf`. With it, a port that is added next year is silent too, and nobody has to remember it. (FRR accepts it with the remark that it is old, and prefers the line for each port.)
 
 ### A key for the others
 

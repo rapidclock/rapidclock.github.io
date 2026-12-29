@@ -2,7 +2,7 @@
 title: "TLS and certificates"
 description: How two strangers agree on a secret while everyone listens, how a certificate proves a name, and what each browser warning really says.
 level: Intermediate
-time: 55 min
+time: 70 min
 prereqs:
   - /networking/transport/tcp-connections/
   - /networking/services/dns/
@@ -79,7 +79,7 @@ One "no", and there is no connection. Every browser warning is one of these four
 
 In TLS 1.3 all this fits into a single round trip. The browser sends its half straight away in the first message (**ClientHello**), together with the name it wants. The server replies with its half, and everything after that is already encrypted: the certificate, the signature, and "finished". The browser checks, and sends the first question.
 
-The name stands in the first message in readable form. This is called **SNI** (server name indication), and it is necessary because one address may serve a thousand web sites with a thousand certificates. It also means that somebody listening sees *which* site you visit, though not what you do there. A newer extension, Encrypted Client Hello, hides it, but in 2026 many sites do not offer it yet.
+The name stands in the first message in readable form. This is called **SNI** (server name indication), and it is necessary because one address may serve a thousand web sites with a thousand certificates. It also means that somebody listening sees *which* site you visit, though not what you do there. A newer extension, **Encrypted Client Hello** (ECH), hides it, but in 2026 many sites do not offer it yet.
 
 ## What people get wrong
 

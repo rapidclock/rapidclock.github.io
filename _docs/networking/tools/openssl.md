@@ -4,7 +4,7 @@ description: When the padlock is the problem, look at what the server really sho
 kind: tool
 tool: openssl
 level: Intermediate
-time: 25 min
+time: 30 min
 prereqs:
   - /networking/services/tls/
   - /networking/tools/curl/

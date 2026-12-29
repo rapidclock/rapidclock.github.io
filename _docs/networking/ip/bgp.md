@@ -2,7 +2,7 @@
 title: "BGP"
 description: The internet is about eighty thousand networks that do not trust each other. One protocol holds them together. See how a path is announced and chosen, and how one wrong line can take a country offline.
 level: Advanced
-time: 60 min
+time: 75 min
 prereqs:
   - /networking/ip/ospf/
 next:
@@ -1027,7 +1027,7 @@ Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down Sta
 10.0.5.2        4      65020        25        23        0    0    0 00:00:18           14       14 N/A
 ```
 
-13 blocks, and north has passed all of them on: look at the 14 in the column `PfxSnt`. With a real mistake of this kind it is not 13 but some hundred thousand, because a customer with two providers hands the whole table of the one to the other. That fills the memory of routers, and [draws the traffic of strangers](#a-leak-that-waits-for-a-bad-day). So north says what is reasonable for a company with one block:
+13 blocks, and north has passed all of them on: look at the 14 in the column `PfxSnt`. With a real mistake of this kind it is not 13 but some hundred thousand, because a customer with two providers hands the whole table of the one to the other. That fills the memory of routers, and [draws the traffic of strangers](#a-leak-that-waits-for-a-bad-day). So north says what is reasonable for a company with one block. The setting is called **maximum-prefix**:
 
 ```text
 north$ vtysh -c "conf t" -c "router bgp 65010" -c "neighbor 10.0.1.2 maximum-prefix 5"

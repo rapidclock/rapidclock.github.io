@@ -2,7 +2,7 @@
 title: "Watching a network: SNMP, syslog, flows and NTP"
 description: See what was going on last night, turn counters into rates, and find out why the clocks matter more than you think.
 level: Intermediate
-time: 65 min
+time: 90 min
 prereqs:
   - /networking/link/cables-and-cards/
   - /networking/transport/ports-and-udp/
@@ -276,7 +276,7 @@ IP (tos 0x0, ttl 64, id 56941, offset 0, flags [DF], proto UDP (17), length 73)
 
 ### A question that nobody can read
 
-Version 2 of SNMP sends its password through the network in clear text, and your router tells everything about itself to whoever has read it. Version 3 repairs that. Instead of a community, there is a **user**, with two secrets: one to *prove* who asks, and one to *encrypt* what is said. In the settings of the router, two new lines take the place of the old one:
+Version 2 of SNMP sends its password through the network in clear text, and your router tells everything about itself to whoever has read it. **SNMPv3**, the version 3, repairs that. Instead of a community, there is a **user**, with two secrets: one to *prove* who asks, and one to *encrypt* what is said. In the settings of the router, two new lines take the place of the old one:
 
 ```text
 gw$ grep -v '^#' /run/netlab/watch/snmpd.conf

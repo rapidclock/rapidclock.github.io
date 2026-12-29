@@ -3,7 +3,7 @@ title: "What the error message really says"
 kind: playbook
 description: "Refused, timed out, unreachable, reset, 502: each of these words tells you who has spoken and how far your packet got. Read them exactly, and half of the search is done."
 level: Beginner
-time: 40 min
+time: 50 min
 prereqs:
   - /networking/transport/tcp-connections/
   - /networking/ip/icmp/

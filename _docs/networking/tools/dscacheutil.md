@@ -151,7 +151,7 @@ Then **don't clear anything yet**. You would destroy the only trace. First write
 | --- | --- |
 | In `/etc/hosts` | A forgotten test. Or a program has written it, and then you want to know which. Look at the date of the file with `ls -l` |
 | Only in this café or hotel | Its login page. Before you have logged in, every name leads there |
-| From a name server in `scutil --dns` that you don't know | A VPN, a filter program, or somebody has changed the settings. [Trust the Name](/networking/services/trust-the-name/) goes on from here |
+| From a name server in `scutil --dns` that you don't know | A VPN, a filter program, or somebody has changed the settings. [Can you trust the name?](/networking/services/trust-the-name/) goes on from here |
 | At the domain's own server, too | The owner has changed it. Ask them, on another way than by a mail to this domain |
 
 Until this is clear, don't type a password there. If the browser warns about the certificate, **believe it**. That is exactly what the [certificate](/networking/services/certificates/) is for: whoever has only bent the address can't show one for this name.

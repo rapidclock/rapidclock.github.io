@@ -383,7 +383,7 @@ Keep the two apart. People mix them up all the time:
 
 ### Step 7: A resolver that says no
 
-A resolver sees each name *before* a connection is made. So it is a cheap place to stop bad ones: the false bank, the address where malware calls home. You keep a list, or subscribe to one. BIND calls it a **response policy zone** (RPZ):
+A resolver sees each name *before* a connection is made. So it is a cheap place to stop bad ones: the false bank, the address where malware calls home. You keep a list, or subscribe to one. BIND calls it a **response policy zone** (**RPZ**):
 
 ```text
 files$ cat /run/netlab/signed/filter.zone

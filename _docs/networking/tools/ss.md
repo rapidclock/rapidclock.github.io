@@ -433,7 +433,7 @@ It works where it should, and it is closed where it should be. If somebody reall
 
 </details>
 
-Let the comparison run every night, and send yourself only the differences. The numbers of the processes change with every restart, so leave them out: `awk '{print $1, $5}'`. And don't trust a clean list too much. It shows the doors *into* this machine. A program that calls *out*, once an hour, is never in it. For that, there is [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/).
+Let the comparison run every night, and send yourself only the differences. The numbers of the processes change with every restart, so leave them out: `awk '{print $1, $5}'`. And don't trust a clean list too much. It shows the doors *into* this machine. A program that calls *out*, once an hour, is never in it. For that, there is [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/).
 
 ## Reading the answer
 

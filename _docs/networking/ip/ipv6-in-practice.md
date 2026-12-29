@@ -2,7 +2,7 @@
 title: "IPv6 in practice"
 description: Plug in a device and it gets an address, a router and a way out without asking any server. Then two versions of the internet run side by side, and some of the strangest faults are born.
 level: Intermediate
-time: 25 min
+time: 35 min
 prereqs:
   - /networking/ip/ipv6-addresses/
 next:

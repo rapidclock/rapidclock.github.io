@@ -4,7 +4,7 @@ description: Which machines are here, and what do they offer? Learn to take stoc
 kind: tool
 tool: nmap
 level: Intermediate
-time: 30 min
+time: 35 min
 prereqs:
   - /networking/tools/netcat/
   - /networking/transport/tcp-connections/

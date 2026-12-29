@@ -2,7 +2,7 @@
 title: "VLANs, Trunks and Bonding"
 description: Turn one switch into several separate networks, carry them all over one cable, and join several cables into one. Read a tag in a real recording and find the port that is in the wrong network.
 level: Intermediate
-time: 25 min
+time: 35 min
 prereqs:
   - /networking/link/switching/
 next:

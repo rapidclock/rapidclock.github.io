@@ -97,7 +97,7 @@ Three things that `dig` shows are missing here:
 
 ### Level 3: Neither of them does what your programs do
 
-`nslookup`, `host` and `dig` ask DNS servers. A program can use system lookups, local mappings, caches or its own resolver. Compare what the system returns before changing anything.
+`nslookup`, `host` and `dig` all go straight to a name server. Your browser does not. It first looks into the file `/etc/hosts` and into various memories. So a program may see something else than these tools. To see what programs see:
 
 | System | Command |
 | --- | --- |
@@ -105,7 +105,7 @@ Three things that `dig` shows are missing here:
 | macOS | `dscacheutil -q host -a name web.harbor.example` |
 | Everywhere | `ping web.harbor.example`, and read the address in the first line |
 
-Ping can show the address it chose even without a reply. On a Mac, follow the [dscacheutil walkthrough](/networking/tools/dscacheutil/) to compare system lookups, VPN resolvers and cached answers.
+The last line is the emergency solution, and quite a good one: ping looks for names in the same way as other programs, and it shows the address that it has found, even if there is no reply. On a Mac, [dscacheutil](/networking/tools/dscacheutil/) shows more, and its page goes through the places from which a wrong address can come.
 
 ## Reading the answer
 

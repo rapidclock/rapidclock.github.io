@@ -2431,7 +2431,7 @@ extra_signedtime() {
   local w=$RUN/watch t=$RUN/watch/tls
   on_watch
   office_papers files.harbor.internal
-  mkdir -p "$w/nts"; mkdir -p -m 770 "$w/talk"
+  mkdir -p "$w/nts" "$w/talk"; chmod 770 "$w/talk"
   cat > "$w/chrony-files.conf" << C
 # On the office's own time server: /etc/chrony/chrony.conf
 local stratum 3

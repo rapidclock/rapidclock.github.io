@@ -3,7 +3,7 @@ title: "Certificates in practice"
 kind: playbook
 description: Get a certificate for a name, install it, run a small authority for your own network, and let everything renew itself. With five hidden faults, each of which really happens at the renewal.
 level: Intermediate
-time: 75 min
+time: 95 min
 prereqs:
   - /networking/services/tls/
   - /networking/services/dns/

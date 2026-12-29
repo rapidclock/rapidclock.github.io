@@ -19,7 +19,7 @@ A company with sixty people. Its network has grown over ten years: a switch here
 
 Then somebody in the accounts department opens the wrong attachment. Three hours later, the files on the server are encrypted, the database is encrypted, and so is the backup. Nobody asks how the program got *in*. That can happen to anybody. The question is a different one: **why could a computer in the accounts department reach the backup at all?**
 
-Nobody had decided that it should. It was only that nobody had ever decided it should not. A network in which everybody reaches everything is called **flat**. In a flat network, the weakest machine decides about the strongest one.
+Nobody had decided that it should. It was only that nobody had ever decided it should not. A network in which everybody reaches everything is called a **flat network**. In it, the weakest machine decides about the strongest one.
 
 The answer has been known for a long time: walls inside the house, with doors where doors are needed. That is easily drawn. But most such plans fail in the second week, because the printer has stopped, or because of the one program that nobody remembered. This page shows you the way on which nothing stops.
 
@@ -151,14 +151,14 @@ What this list *doesn't* have: UDP (write a second rule for it, with `meta l4pro
 
 ### Step 3: Draw the zones
 
-A zone is **a group of machines for which the same rules are good**. Two questions tell you what belongs together:
+A **security zone**, or zone for short, is a group of machines for which the same rules are good. Two questions tell you what belongs together:
 
 1. **Who needs it?** The same people, the same ports?
 2. **What happens if one of them falls into the wrong hands?** Everything else in its zone is then lost as well. Do you want that?
 
 The second question is the one that is often forgotten. It explains why the zones of this company look as they do:
 
-- **The shop is not with the other servers.** The whole world may talk to it, so it is the one that will most likely be broken into. When that happens, it should stand alone. Such a zone is often called *DMZ*.
+- **The shop is not with the other servers.** The whole world may talk to it, so it is the one that will most likely be broken into. When that happens, it should stand alone. Such a zone is often called **DMZ**.
 - **The things are by themselves.** A camera gets its last update in the year in which it was bought.
 - **The guests** may go out to the internet, and nowhere else. These are machines you know nothing about.
 - **The backup is by itself, and it fetches.** Look at the direction in the list: `"backup" . "servers" . 22`. The vault goes to the servers. The servers can't go to the vault. If they brought their data themselves, then whoever holds a server could also delete its backups. So this direction decides whether you still have something on the day after.
@@ -403,7 +403,7 @@ pc$ nc -w 2 10.2.30.5 445 < /dev/null
 share, port 445
 ```
 
-An *isolated* port can only talk to ports that aren't isolated, such as the one to the router. On bought switches the function is called *private VLAN* or *protected port*, and with Wi-Fi *client isolation*. For guests and things, it should always be on. Ask first whether two of the things need each other (a loudspeaker and its remote control, for example).
+An **isolated port** can only talk to ports that aren't isolated, such as the one to the router. On bought switches the function is called *private VLAN* or *protected port*, and with Wi-Fi *client isolation*. For guests and things, it should always be on. Ask first whether two of the things need each other (a loudspeaker and its remote control, for example).
 
 ### Step 9: Exceptions that end by themselves
 

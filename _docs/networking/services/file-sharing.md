@@ -2,7 +2,7 @@
 title: "Shared folders: NFS and SMB"
 description: What happens when a folder is really on another machine, why programs then hang for ever, and why two people see different versions of the same file.
 level: Intermediate
-time: 55 min
+time: 70 min
 prereqs:
   - /networking/services/file-transfer/
   - /networking/transport/tcp-reliability/

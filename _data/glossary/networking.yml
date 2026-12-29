@@ -9,7 +9,7 @@
   home: /networking/link/vlans-and-bonding/
   definition: "The standard for the four extra bytes in a frame that carry the VLAN number."
 - term: "802.1X"
-  home: /networking/design/attacks-and-defences/
+  home: /networking/services/who-may-plug-in/
   definition: "A port or access point only opens after the device has shown who it is."
 - term: "AAAA"
   home: /networking/services/dns/
@@ -36,6 +36,9 @@
 - term: "ACME"
   home: /networking/services/certificates/
   definition: "The protocol in which a program gets a certificate by itself. It proves that it controls the name by putting a given text on the web server or into DNS."
+- term: "agent forwarding"
+  home: /networking/services/ssh/
+  definition: "You lend your SSH keys to the server on which you are logged in. Whoever controls that server can use them as long as you are there."
 - term: "amplification"
   home: /networking/transport/ports-and-udp/
   definition: "An attacker asks a small question with a false sender's address, and the victim gets the large answer."
@@ -130,6 +133,9 @@
   also: ["certificate authorities"]
   home: /networking/services/tls/
   definition: "An organisation that signs certificates, and that browsers and systems trust."
+- term: "certificate transparency"
+  home: /networking/services/certificates/
+  definition: "Public lists of all certificates that the authorities have made. There you see if somebody has got one for your name."
 - term: "checksum"
   also: ["checksums"]
   home: /networking/foundations/layers/
@@ -219,21 +225,32 @@
 - term: "DMARC"
   home: /networking/services/email/
   definition: "A DNS record that says what to do with e-mail that fails SPF and DKIM."
+- term: "DMZ"
+  home: /networking/design/who-may-talk-to-whom/
+  definition: "A zone for machines that strangers may reach. From there, nothing leads further inside."
 - term: "DNS over HTTPS"
-  home: /networking/services/dns-in-practice/
+  home: /networking/services/trust-the-name/
   definition: "Encrypted DNS that looks like ordinary web traffic, on port 443."
 - term: "DNS over TLS"
-  home: /networking/services/dns-in-practice/
+  home: /networking/services/trust-the-name/
   definition: "Encrypted DNS on its own port, 853."
 - term: "DNS64"
   home: /networking/ip/ipv6-in-practice/
   definition: "A name server that makes up an IPv6 address for sites that have none, so that packets go to the NAT64 translator."
+- term: "DNSKEY"
+  home: /networking/services/trust-the-name/
+  definition: "The DNS record with the public key of a zone. With it, anybody can check the signatures."
 - term: "DNSSEC"
   home: /networking/services/dns-in-practice/
   definition: "Signatures on DNS records, so that a resolver can notice forged ones."
 - term: "DORA"
   home: /networking/services/dhcp/
   definition: "The four messages of DHCP: Discover, Offer, Request, Acknowledge."
+- term: "DS"
+  also: ["DS record", "DS records"]
+  home: /networking/services/trust-the-name/
+  auto: false
+  definition: "A fingerprint of a zone's key, kept by the zone above. It is the link in the chain of DNSSEC."
 - term: "dual stack"
   home: /networking/ip/ipv6-in-practice/
   definition: "A machine or network that uses IPv4 and IPv6 at the same time."
@@ -243,6 +260,12 @@
 - term: "duplicate address detection"
   home: /networking/ip/ipv6-in-practice/
   definition: "Before a machine uses a new address, it asks whether somebody already has it."
+- term: "EAP-TLS"
+  home: /networking/services/who-may-plug-in/
+  definition: "A way to log in to a network with a certificate on both sides. There is no password that could be stolen."
+- term: "EAPOL"
+  home: /networking/services/who-may-plug-in/
+  definition: "The only frames that a port with 802.1X lets through before somebody has logged in."
 - term: "eBPF"
   home: /networking/design/where-networking-stands/
   definition: "Small checked programs that run inside the Linux kernel, for filtering, distributing and observing."
@@ -255,6 +278,10 @@
 - term: "encapsulation"
   home: /networking/foundations/layers/
   definition: "Each layer puts its header around what the layer above has given it, like an envelope in an envelope."
+- term: "Encrypted Client Hello"
+  also: ["ECH"]
+  home: /networking/services/tls/
+  definition: "An addition to TLS that also encrypts the name of the site you are asking for."
 - term: "ephemeral ports"
   also: ["ephemeral port"]
   home: /networking/transport/ports-and-udp/
@@ -262,6 +289,9 @@
 - term: "ETag"
   home: /networking/services/http/
   definition: "A mark for the version of a page. The browser asks \"still this one?\", and saves the download."
+- term: "evil twin"
+  home: /networking/link/wifi/
+  definition: "A strange access point that uses the name of your Wi-Fi, so that devices connect to it."
 - term: "exponential backoff"
   home: /networking/link/wifi/
   definition: "After each collision, wait for a random time out of a range that doubles."
@@ -275,6 +305,10 @@
   also: ["fingerprints"]
   home: /networking/services/ssh/
   definition: "A short form of a key that people can compare."
+- term: "flat network"
+  also: ["flat networks"]
+  home: /networking/design/who-may-talk-to-whom/
+  definition: "A network in which every machine can reach every other one. Comfortable, for a burglar as well."
 - term: "flooding"
   home: /networking/link/switching/
   definition: "A switch that does not know where an address is sends the frame out of all ports except the one it came from."
@@ -335,6 +369,9 @@
   also: ["host keys"]
   home: /networking/services/ssh/
   definition: "The key by which you recognise an SSH server."
+- term: "HSTS"
+  home: /networking/services/tls/
+  definition: "A line with which a site tells the browser: for the next months, come to me only encrypted."
 - term: "HTTP/2"
   home: /networking/services/http/
   definition: "Many requests at once over one TCP connection, in a compact form."
@@ -352,6 +389,9 @@
   also: ["idle timeouts"]
   home: /networking/transport/reusing-connections/
   definition: "How long a connection may rest in silence before somebody closes or forgets it."
+- term: "IDS"
+  home: /networking/services/a-sensor-on-the-wire/
+  definition: "Intrusion detection system. It reads the traffic along and reports what looks suspicious. It stops nothing."
 - term: "IGMP"
   home: /networking/ip/broadcast-multicast-anycast/
   definition: "The protocol with which a machine says that it wants to hear a multicast group."
@@ -368,9 +408,16 @@
   also: ["interrupts"]
   home: /networking/link/cables-and-cards/
   definition: "The signal with which a device calls the processor: something has arrived."
+- term: "IPS"
+  home: /networking/services/a-sensor-on-the-wire/
+  definition: "Intrusion prevention system. Like an IDS, but the traffic goes through it, and it can throw packets away."
 - term: "IPsec"
   home: /networking/machines/tunnels-and-vpns/
   definition: "The older standard for encrypted tunnels, found in nearly every firewall appliance."
+- term: "isolated port"
+  also: ["isolated ports"]
+  home: /networking/design/who-may-talk-to-whom/
+  definition: "A switch port that can talk only to the router, and to no neighbour."
 - term: "jumbo frames"
   also: ["jumbo frame"]
   home: /networking/link/ethernet/
@@ -382,6 +429,9 @@
 - term: "key exchange"
   home: /networking/services/tls/
   definition: "Two parties agree on a secret number over a public line, and a listener can't work it out."
+- term: "key tag"
+  home: /networking/services/trust-the-name/
+  definition: "A short number that says which key of a zone has made a signature."
 - term: "L4S"
   home: /networking/design/where-networking-stands/
   definition: "A method in which routers mark packets early, so that queues stay almost empty."
@@ -414,13 +464,26 @@
 - term: "longest prefix match"
   home: /networking/ip/routing/
   definition: "If several routes fit, the most precise one wins, the one with the longest prefix."
+- term: "MAB"
+  home: /networking/services/who-may-plug-in/
+  definition: "MAC authentication bypass. A device that can't log in, such as a printer, is recognised by its hardware address. A weak lock, because an address can be copied."
 - term: "MAC address"
   also: ["MAC addresses", "hardware address", "hardware addresses"]
   home: /networking/link/ethernet/
   definition: "The six-byte address of a network card. It is only used up to the next router."
+- term: "management network"
+  also: ["management networks"]
+  home: /networking/services/a-sensor-on-the-wire/
+  definition: "A network of its own for looking after the devices. Normal users don't get into it."
+- term: "maximum-prefix"
+  home: /networking/ip/bgp/
+  definition: "A limit in BGP: if a neighbour suddenly announces far too many networks, the connection is closed."
 - term: "mDNS"
   home: /networking/ip/broadcast-multicast-anycast/
   definition: "Names without a name server. A machine calls \"who is printer.local?\" to the group, and the printer answers itself."
+- term: "metadata address"
+  home: /networking/machines/cloud-networks/
+  definition: "The address 169.254.169.254, at which a cloud machine asks about itself, and gets its access badge."
 - term: "metric"
   also: ["metrics"]
   home: /networking/ip/routing/
@@ -430,6 +493,10 @@
   also: ["MIBs"]
   home: /networking/services/monitoring/
   definition: "The dictionary that translates OIDs into names."
+- term: "mirror port"
+  also: ["mirror ports"]
+  home: /networking/services/a-sensor-on-the-wire/
+  definition: "A switch port that gets a copy of the traffic of other ports, for a sensor."
 - term: "MSS clamping"
   home: /networking/ip/the-ip-packet/
   definition: "A router changes the number in the first TCP packets, so that both ends only send segments that fit through its tunnel."
@@ -442,6 +509,10 @@
 - term: "multicast"
   home: /networking/ip/broadcast-multicast-anycast/
   definition: "From one sender to everybody who has asked for it."
+- term: "mutual TLS"
+  also: ["mTLS"]
+  home: /networking/services/certificates/
+  definition: "The server shows a certificate, and the client has to show one too."
 - term: "MX"
   home: /networking/services/dns/
   definition: "The DNS record that names a domain's mail servers."
@@ -458,6 +529,9 @@
 - term: "NAT64"
   home: /networking/ip/ipv6-in-practice/
   definition: "A translator that lets machines with only IPv6 reach servers with only IPv4."
+- term: "negative trust anchor"
+  home: /networking/services/trust-the-name/
+  definition: "A list in a resolver of domains whose broken signatures it ignores for a while. An emergency exit, with an end date."
 - term: "neighbour advertisement"
   home: /networking/ip/ipv6-addresses/
   definition: "The answer to a neighbour solicitation, with the hardware address."
@@ -478,6 +552,10 @@
   also: ["network namespaces"]
   home: /networking/foundations/the-lab/
   definition: "A part of the Linux kernel with its own cards, addresses, routes and firewall. A complete computer, as far as the network is concerned."
+- term: "NetworkPolicy"
+  also: ["NetworkPolicies"]
+  home: /networking/machines/container-networks/
+  definition: "A rule in Kubernetes that says which pods may talk to which. Without one, all of them may."
 - term: "next hop"
   also: ["next hops"]
   home: /networking/ip/routing/
@@ -498,6 +576,9 @@
 - term: "NTP"
   home: /networking/services/monitoring/
   definition: "Network Time Protocol. Sets clocks right over the network, to within a few milliseconds."
+- term: "NTS"
+  home: /networking/services/monitoring/
+  definition: "Time over the network with a signature, so that nobody can give you a wrong clock."
 - term: "offloads"
   also: ["offload", "offloading"]
   home: /networking/link/cables-and-cards/
@@ -535,9 +616,19 @@
 - term: "packet switching"
   home: /networking/foundations/what-a-network-does/
   definition: "Every packet is passed on by itself, station by station, and packets of many people share one line. The opposite is a line that is reserved for one conversation."
+- term: "passive interface"
+  also: ["passive interfaces"]
+  home: /networking/ip/ospf/
+  definition: "A port of a router on which its network is announced, but no neighbours are accepted."
 - term: "path MTU discovery"
   home: /networking/ip/the-ip-packet/
   definition: "Finding the largest packet that fits through the whole way, by listening to the routers' \"too big\" messages."
+- term: "PEAP"
+  home: /networking/services/who-may-plug-in/
+  definition: "A way to log in to a network with a name and a password, inside a TLS tunnel. Safe only if the device checks the server's certificate."
+- term: "PMF"
+  home: /networking/link/wifi/
+  definition: "Protected management frames (802.11w). They keep strangers from throwing devices out of the Wi-Fi with forged messages."
 - term: "pod"
   also: ["pods"]
   home: /networking/machines/container-networks/
@@ -554,6 +645,9 @@
   also: ["port scans"]
   home: /networking/design/attacks-and-defences/
   definition: "Trying all ports of a machine to see which answer."
+- term: "port security"
+  home: /networking/link/switching/
+  definition: "A switch port accepts only a few hardware addresses, and closes when more appear."
 - term: "preamble"
   home: /networking/link/ethernet/
   definition: "Eight bytes in front of every frame that wake up the receiver and give it the beat."
@@ -574,6 +668,16 @@
 - term: "QUIC"
   home: /networking/transport/quic/
   definition: "A transport protocol on top of UDP that has encryption built in and connects in one round trip. The basis of HTTP/3."
+- term: "RA guard"
+  home: /networking/ip/ipv6-in-practice/
+  definition: "A switch lets router advertisements through only from the port where the real router is."
+- term: "RADIUS"
+  home: /networking/services/who-may-plug-in/
+  definition: "The protocol with which switches and access points ask a central server: may this device come in, and into which VLAN?"
+- term: "rate limit"
+  also: ["rate limits"]
+  home: /networking/machines/too-many-guests/
+  definition: "So many requests per second and visitor, and no more. The rest is told to wait."
 - term: "receive buffer"
   also: ["receive buffers"]
   home: /networking/machines/a-packet-in-the-kernel/
@@ -585,6 +689,10 @@
   also: ["referrals"]
   home: /networking/services/dns/
   definition: "A name server's answer \"I don't know, but ask that one.\""
+- term: "registrar"
+  also: ["registrars"]
+  home: /networking/services/trust-the-name/
+  definition: "The company where a domain is registered. Whoever gets into your account there owns your name."
 - term: "resolver"
   also: ["resolvers"]
   home: /networking/services/dns/
@@ -641,6 +749,12 @@
 - term: "RPKI"
   home: /networking/ip/bgp/
   definition: "Signed statements about who may announce which addresses. Routers can check announcements against them."
+- term: "RPZ"
+  home: /networking/services/trust-the-name/
+  definition: "Response policy zone. A list of names for which your own resolver gives another answer than the world, for example \"does not exist\"."
+- term: "RRSIG"
+  home: /networking/services/trust-the-name/
+  definition: "The DNS record with the signature for other records. It has a beginning and an end date."
 - term: "RSS"
   home: /networking/machines/a-packet-in-the-kernel/
   definition: "Receive side scaling. The card distributes connections over several processor cores."
@@ -663,6 +777,10 @@
   also: ["security groups"]
   home: /networking/machines/firewalls/
   definition: "The firewall around a virtual machine in a cloud."
+- term: "security zone"
+  also: ["security zones"]
+  home: /networking/design/who-may-talk-to-whom/
+  definition: "A group of machines with the same trust. Inside it they may talk freely. Between two of them stands a rule."
 - term: "send buffer"
   also: ["send buffers"]
   home: /networking/transport/reusing-connections/
@@ -696,6 +814,9 @@
 - term: "SNMP"
   home: /networking/services/monitoring/
   definition: "Simple Network Management Protocol. Reads counters from switches, routers and printers."
+- term: "SNMPv3"
+  home: /networking/services/monitoring/
+  definition: "The version of SNMP with a login and encryption. The older ones send their password in clear text."
 - term: "SOA"
   home: /networking/services/dns/
   definition: "The DNS record at the top of a zone, with its serial number and how long a \"no\" may be remembered."
@@ -725,6 +846,9 @@
 - term: "SSID"
   home: /networking/link/wifi/
   definition: "The name of a Wi-Fi network, as it appears in the list."
+- term: "SSRF"
+  home: /networking/machines/cloud-networks/
+  definition: "Server-side request forgery. Somebody gets your server to fetch an address that only the server can reach."
 - term: "stateful"
   home: /networking/machines/firewalls/
   definition: "A firewall that remembers connections and lets answers in without a rule of their own."
@@ -739,10 +863,19 @@
 - term: "store and forward"
   home: /networking/foundations/what-a-network-does/
   definition: "A router or switch receives a packet completely before it starts to send it on."
+- term: "subdomain takeover"
+  home: /networking/services/trust-the-name/
+  definition: "A forgotten DNS entry points to a rented name that nobody rents any more. Whoever rents it next speaks in your name."
 - term: "subnet mask"
   also: ["netmask"]
   home: /networking/ip/addresses-and-subnets/
   definition: "The same as the prefix length, in the old way of writing: 255.255.255.0 is /24."
+- term: "supplicant"
+  home: /networking/services/who-may-plug-in/
+  definition: "The program on a device that logs in to the network with 802.1X."
+- term: "Suricata"
+  home: /networking/services/a-sensor-on-the-wire/
+  definition: "A free program that compares the traffic with a list of rules and reports what fits."
 - term: "switch"
   also: ["switches"]
   home: /networking/link/switching/
@@ -800,6 +933,9 @@
 - term: "TTL"
   home: /networking/ip/the-ip-packet/
   definition: "Time to live. A number that every router reduces by one. At zero the packet is thrown away, so nothing can circle for ever. In DNS, TTL means something else: how many seconds an answer may be remembered."
+- term: "TTL security"
+  home: /networking/ip/bgp/
+  definition: "A router accepts BGP only from packets with the TTL 255. Such a packet can't have come through another router."
 - term: "tunnel"
   also: ["tunnels"]
   home: /networking/machines/tunnels-and-vpns/
@@ -832,9 +968,15 @@
 - term: "VXLAN"
   home: /networking/machines/tunnels-and-vpns/
   definition: "Ethernet frames packed into UDP. It stretches one cable segment over any IP network."
+- term: "WAF"
+  home: /networking/machines/too-many-guests/
+  definition: "Web application firewall. It reads the requests to a web site and refuses those that look like an attack."
 - term: "WireGuard"
   home: /networking/machines/tunnels-and-vpns/
   definition: "A small, modern VPN. Every party has a key, and a list says which addresses belong to which key."
+- term: "Zeek"
+  home: /networking/services/a-sensor-on-the-wire/
+  definition: "A free program that writes a diary of all conversations in a network, without judging them."
 - term: "zero trust"
   home: /networking/design/attacks-and-defences/
   definition: "Nobody is trusted only because they are inside. Every access is checked."

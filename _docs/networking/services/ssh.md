@@ -2,7 +2,7 @@
 title: "SSH"
 description: Log in to a machine far away without a password, know whether it is the right machine, and reach things through it that you cannot reach yourself.
 level: Intermediate
-time: 60 min
+time: 80 min
 prereqs:
   - /networking/services/tls/
   - /networking/transport/ports-and-udp/
