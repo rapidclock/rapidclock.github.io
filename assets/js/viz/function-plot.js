@@ -429,6 +429,36 @@ function step(p) {
   };
 }
 
+// A corner, and a tight bend that looks like one until you zoom in.
+function bend(p) {
+  const w = num(p.w, 0.05, 0, 1);
+  const z = Math.round(num(p.z, 0, 0, 3));
+  const zoom = 10 ** z;
+  const unit = z === 0 ? "1" : `1/${zoom}`;
+  // The window keeps its shape while it shrinks, so a slope on the screen is a true slope.
+  const f = (x) => Math.hypot(x, w * zoom) - w * zoom - 5;
+  const slope = f(1) + 5;
+  const prims = [note("eq", 0, w === 0 ? "f(x) = |x|" : `f(x) = √(x² + ${show(w)}²)`, "path"), note("eq1", 1, `one step to the side: ${unit}`, "muted")];
+  prims.push(...curve("base", f, "path"));
+  prims.push(...curve("chord-l", (x) => -5 - slope * x, "new", { width: 1.5, dashed: true, from: -10, to: 0 }), ...curve("chord-r", (x) => -5 + slope * x, "new", { width: 1.5, dashed: true, from: 0, to: 10 }));
+  prims.push({ k: "dot", id: "left-d", x: sx(-1), y: sy(f(-1)), r: 4, state: "new" }, { k: "dot", id: "right-d", x: sx(1), y: sy(f(1)), r: 4, state: "new" });
+  prims.push(...mark("mid", 0, -5, "x = 0", w === 0 ? "warn" : "done", { dx: 12, dy: 16 }));
+  if (w === 0) {
+    return {
+      prims,
+      caption: "With w = 0 the function is |x|, drawn 5 lower so that it fits. The chord one step to the right has the slope 1, and the chord one step to the left has the slope −1, however short the step. Two numbers, so the difference quotient has no limit, and there is no derivative at 0. Zoom in as far as you like: the picture stays the same.",
+      panels: [{ label: "chord to the left", value: "−1", state: "warn" }, { label: "chord to the right", value: "1", state: "warn" }, { label: "derivative at 0", value: "none", state: "warn" }],
+    };
+  }
+  const round = w * zoom;
+  const looks = round < 0.08 ? "At this zoom the bend takes less room than the line is thick, and the picture cannot be told from a corner. Zoom in." : round < 1.5 ? "At this zoom you can see that the curve turns round at the bottom, and the two dashed chords have begun to open." : "At this zoom only the bottom of the bend is in the picture. It is nearly level, and the two dashed chords are close to one level line.";
+  return {
+    prims,
+    caption: `With w = ${show(w)} the curve is smooth. Over one step of ${unit} to the right the chord has the slope ${show(slope, 4)}, and to the left ${show(-slope, 4)}. As the step shrinks, both go to 0, so the derivative at 0 is 0. ${looks}`,
+    panels: [{ label: "chord to the left", value: show(-slope, 4), state: "new" }, { label: "chord to the right", value: show(slope, 4), state: "new" }, { label: "derivative at 0", value: "0", state: "done" }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -474,6 +504,11 @@ const FAMILIES = {
     title: "A jump, or only a steep slope?",
     fields: [slider("w", "width w", 0, 1, 0.01, 0.05), slider("z", "zoom: 10 to the power", 0, 3, 1, 0)],
     build: step,
+  },
+  bend: {
+    title: "A corner, or only a tight bend?",
+    fields: [slider("w", "width w", 0, 1, 0.01, 0), slider("z", "zoom: 10 to the power", 0, 3, 1, 0)],
+    build: bend,
   },
   columns: {
     title: "An area between two staircases",

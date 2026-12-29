@@ -273,11 +273,19 @@
   definition: "The bottom number of a fraction. It says into how many equal parts the whole is cut."
 - term: "derivative"
   also: ["derivatives"]
-  home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
-  definition: "The rate of change of a function at one place, which is the limit of its average rates over shorter and shorter stretches. It is the slope of the tangent."
+  home: /math/differential-calculus/the-derivative-at-a-point/
+  definition: "The limit of the difference quotient (f(a + h) − f(a))/h as h goes to 0, written f′(a). It is the rate at which f changes at the place a, the slope of the tangent line there, and the factor that turns a small change of the input into a change of the output."
 - term: "determinant"
   home: /math/algebra-refresher/systems-of-linear-equations/
   definition: "One number made from the coefficients of a system of equations. If it is zero, the system has no solution or infinitely many."
+- term: "difference quotient"
+  also: ["difference quotients"]
+  home: /math/differential-calculus/the-derivative-at-a-point/
+  definition: "(f(a + h) − f(a))/h: the change of the output divided by the change of the input, for a step h that is not 0. It is an average rate of change, and the slope of a secant line. Its limit as h goes to 0 is the derivative."
+- term: "differentiable"
+  also: ["differentiability"]
+  home: /math/differential-calculus/the-derivative-at-a-point/
+  definition: "Having a derivative at the place in question. The graph then has no corner, no break and no vertical direction there, and under the microscope it becomes a straight line."
 - term: "directrix"
   home: /math/advanced-algebra/conic-sections/
   definition: "A line that belongs to a conic section. The distances of each point of the curve to the focus and to this line have a fixed ratio."
@@ -525,6 +533,10 @@
 - term: "least upper bound property"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Every set of real numbers that has a member and an upper bound has a least upper bound. It is what tells the real numbers from the fractions."
+- term: "left-hand derivative"
+  also: ["left-hand derivatives"]
+  home: /math/differential-calculus/the-derivative-at-a-point/
+  definition: "The limit of the difference quotient for negative steps alone: the slope with which the graph arrives from the left. See right-hand derivative."
 - term: "limit"
   also: ["limits"]
   auto: false
@@ -825,6 +837,10 @@
   also: ["residuals"]
   home: /math/functions/choosing-a-function/
   definition: "The measured value minus the value that the formula gives."
+- term: "right-hand derivative"
+  also: ["right-hand derivatives", "one-sided derivative", "one-sided derivatives"]
+  home: /math/differential-calculus/the-derivative-at-a-point/
+  definition: "The limit of the difference quotient for positive steps alone: the slope with which the graph leaves to the right. A function is differentiable at a place exactly when its right-hand and its left-hand derivative exist and are equal."
 - term: "root"
   also: ["roots"]
   auto: false
@@ -924,6 +940,10 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "P is sufficient for Q when P alone already makes Q true."
+- term: "symmetric quotient"
+  also: ["symmetric quotients"]
+  home: /math/differential-calculus/the-derivative-at-a-point/
+  definition: "(f(a + h) − f(a − h))/(2h): the slope of the chord across a place, from a − h to a + h. As an estimate of the derivative its error shrinks like h², against h for a quotient to one side. Papers call it the central or center difference."
 - term: "system of equations"
   also: ["system of linear equations", "system"]
   auto: false

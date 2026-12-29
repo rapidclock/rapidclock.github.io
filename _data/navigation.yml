@@ -1323,6 +1323,11 @@
       url: /math/limits-and-continuity/mixed-practice/
     - title: "Paper Lab: Bolzano and Knuth"
       url: /math/limits-and-continuity/paper-lab/
+  - title: "9 Differential Calculus"
+    url: /math/differential-calculus/
+    children:
+    - title: The Derivative at a Point
+      url: /math/differential-calculus/the-derivative-at-a-point/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

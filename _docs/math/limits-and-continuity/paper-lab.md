@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/limits-and-continuity/mixed-practice/
 next:
-  - /math/limits-and-continuity/
+  - /math/differential-calculus/the-derivative-at-a-point/
 ---
 
 This lab reads two papers that are 159 years apart. Neither of them computes anything new.

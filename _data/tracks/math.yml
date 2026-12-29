@@ -12,6 +12,7 @@ columns:
   - { id: trigonometry, title: "6 Trigonometry" }
   - { id: complex-numbers, title: "7 Complex Numbers" }
   - { id: limits-and-continuity, title: "8 Limits and Continuity" }
+  - { id: differential-calculus, title: "9 Differential Calculus" }
 routes:
   - id: all
     title: "Stage by stage"

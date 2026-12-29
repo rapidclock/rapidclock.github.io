@@ -46,7 +46,7 @@ The fourth move is the one that people skip, and it is the one that separates an
 
 ## The stages
 
-The track has twenty stages. **Stages 1 to 8 are here now**, and the others follow in this order.
+The track has twenty stages. **Stages 1 to 8 are here now, and Stage 9 has begun**, and the others follow in this order.
 
 | Stage | What it gives you |
 | --- | --- |
@@ -58,7 +58,8 @@ The track has twenty stages. **Stages 1 to 8 are here now**, and the others foll
 | 6 [Trigonometry](/math/trigonometry/) | The unit circle, waves, identities, triangles, vectors, polar coordinates, small angles |
 | 7 [Complex numbers](/math/complex-numbers/) | Why i exists, the complex plane, Euler's formula, rotating arrows |
 | 8 [Limits and continuity](/math/limits-and-continuity/) | Limits by table, picture and algebra, sequences, orders of growth, continuity, the exact definitions |
-| 9 to 11 Calculus in one variable | Differential calculus, integral calculus, series and approximation |
+| 9 [Differential calculus](/math/differential-calculus/) | The derivative, the rules that compute it, errors, best values, curve sketching, Newton's method |
+| 10 and 11 Calculus in one variable, continued | Integral calculus, series and approximation |
 | 12 to 19 Beyond | Linear algebra, multivariable calculus, probability and statistics, differential equations, vector calculus, Fourier analysis, complex analysis, discrete mathematics |
 | 20 Reading and reproducing papers | Whole papers, read and rebuilt from the first line to the last |
 
