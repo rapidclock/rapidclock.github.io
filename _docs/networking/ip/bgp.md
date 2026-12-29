@@ -993,6 +993,138 @@ office can see the last two as well, without asking anybody. One of its two path
 
 </details>
 
+### Two guards for a neighbour that you trust
+
+A filter says *which* blocks you accept. But a filter has to be written, and people make mistakes in it. Two short lines help on the day when that happens. Both can also cut a healthy line, if you set them wrongly, so you will see that too.
+
+#### How many blocks at most?
+
+office has one block, and north knows it:
+
+```text
+north$ vtysh -c "show ip bgp summary" | grep -A9 Neighbor
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.2        4      65001        18        20        0    0    0 00:00:11            1        2 N/A
+10.0.3.2        4      65030        15        16        0    0    0 00:00:08            1        2 N/A
+10.0.5.2        4      65020        16        14        0    0    0 00:00:10            2        2 N/A
+```
+
+The first line is office: 1 block received. Now office makes a mistake. It has divided its /24 into small pieces for its own use, and a line too many in its filter lets all of them out:
+
+```bash
+office="sudo ./netlab.sh run office vtysh"
+$office -c "conf t" -c "ip prefix-list OWN seq 10 permit 203.0.113.0/24 le 28"
+for i in 0 16 32 48 64 80 96 112 128 144 160 176; do
+  $office -c "conf t" -c "router bgp 65001" -c "network 203.0.113.$i/28"
+done
+```
+
+```text
+north$ vtysh -c "show ip bgp summary" | grep -A9 Neighbor
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.2        4      65001        28        29        0    0    0 00:00:19           13       14 N/A
+10.0.3.2        4      65030        22        24        0    0    0 00:00:16            1       14 N/A
+10.0.5.2        4      65020        25        23        0    0    0 00:00:18           14       14 N/A
+```
+
+13 blocks, and north has passed all of them on: look at the 14 in the column `PfxSnt`. With a real mistake of this kind it is not 13 but some hundred thousand, because a customer with two providers hands the whole table of the one to the other. That fills the memory of routers, and [draws the traffic of strangers](#a-leak-that-waits-for-a-bad-day). So north says what is reasonable for a company with one block:
+
+```text
+north$ vtysh -c "conf t" -c "router bgp 65010" -c "neighbor 10.0.1.2 maximum-prefix 5"
+north$ vtysh -c "show ip bgp summary" | grep -A9 Neighbor
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.2        4      65001        30        32        0    0    0 00:00:05 Idle (PfxCt)        0 N/A
+10.0.3.2        4      65030        30        33        0    0    0 00:00:24            1       14 N/A
+10.0.5.2        4      65020        33        32        0    0    0 00:00:26           14       14 N/A
+north$ grep -i -E "prefix|maximum" /run/netlab/frr/north/bgpd.log | tail -n 3
+2026/12/29 03:56:24 BGP: [QAZ2C-BZRW5] %MAXPFXEXCEED: No. of IPv4 Unicast prefix received from 10.0.1.2(office) 13 exceed, limit 5
+2026/12/29 03:56:24 BGP: [HZN6M-XRM1G] %NOTIFICATION(Hard Reset): sent to neighbor 10.0.1.2 6/1 (Cease/Maximum Number of Prefixes …
+```
+
+`Idle (PfxCt)`: the session is cut, and it says why. *Pfx* is short for prefix, and *Ct* for count. The rest of the world has its peace. And office? Here you see the use of a second provider: it still reaches harbor, by south.
+
+```text
+clerk$ ping -c 1 -W 1 192.0.2.80 | grep -E "ttl|loss"
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=5.56 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+**What does office see?** Not much, and this is the fault to remember. In its log, the last lines are:
+
+```text
+office$ tail -n 3 /run/netlab/frr/office/bgpd.log
+2026/12/29 03:56:24 BGP: [PXVXG-TFNNT] %ADJCHANGE: neighbor 10.0.1.1(north) in vrf default Down BGP Notification received
+2026/12/29 03:56:28 BGP: [MJ4D6-VBJKV][EC 33554454] 10.0.1.1 [Error] bgp_read_packet error: Connection reset by peer
+```
+
+A notification, and then a closed door. If you are the one who is cut off, and your neighbour says "you are over the limit", don't ask them to raise it. First ask yourself: **why do I send more than yesterday?** `show ip bgp neighbors 10.0.1.1 advertised-routes` lists what you send.
+
+office takes its mistake back. And nothing happens:
+
+```text
+north$ vtysh -c "show ip bgp summary" | grep -A9 Neighbor
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.2        4      65001        30        32        0    0    0 00:00:15 Idle (PfxCt)        0 N/A
+```
+
+The cause is gone, and the line stays dead. A session that has gone over the limit waits for a human being. Somebody at north has to open it again:
+
+```text
+north$ vtysh -c "clear ip bgp 10.0.1.2"
+north$ vtysh -c "show ip bgp summary" | grep -A9 Neighbor
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.2        4      65001        40        44        0    0    0 00:00:07            1        2 N/A
+```
+
+If nobody at your side is awake at night, let it warn first and try again by itself: this line writes a warning at 80 percent, and after a cut it tries again after one minute.
+
+```text
+north$ vtysh -c "conf t" -c "router bgp 65010" -c "neighbor 10.0.1.2 maximum-prefix 5 80 restart 1"
+```
+
+**Which number?** Look at how many blocks the neighbour sends today, and take about twice as much. Too near, and a new customer of your neighbour cuts your line on a Friday evening. Too far, and it doesn't protect you. Write the number down, and check it once a year.
+
+#### Is the neighbour really next door?
+
+A BGP neighbour is nearly always at the other end of one cable. But port 179 is a normal TCP port, and packets can come to it from anywhere. How could a router tell whether the sender is next door? By the [TTL](/networking/ip/routing/). Every router on the way takes one off. The highest number that exists is 255. So if both neighbours *send* with 255, then a packet that still *has* 255 was not touched by any router. Nobody from far away can make such a packet, whatever they write into it. This is called **TTL security** (or GTSM).
+
+Without it, this is what goes over the cable:
+
+```text
+office$ timeout 4 tcpdump -t -v -n -c 2 -i any tcp port 179 and host 10.0.1.1 2> /dev/null | grep ttl
+to-north In  IP (tos 0xc0, ttl 1, id 39688, offset 0, flags [DF], pr …
+to-north Out IP (tos 0xc0, ttl 1, id 48309, offset 0, flags [DF], pr …
+```
+
+TTL 1, in both directions. That only makes sure that your *own* packets don't travel far. Now switch it on, but at first **only at office**, which is the mistake that everybody makes once:
+
+```text
+office$ vtysh -c "conf t" -c "router bgp 65001" -c "neighbor 10.0.1.1 ttl-security hops 1"
+office$ vtysh -c "show ip bgp summary" | grep -A9 Neighbor
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.1        4      65010        23        24        0    0    0 00:00:10         Idle        0 N/A
+10.0.2.1        4      65020        34        29        0    0    0 00:00:23            1        1 N/A
+office$ timeout 8 tcpdump -t -v -n -c 4 -i any tcp port 179 and host 10.0.1.1 2> /dev/null | grep ttl | cut -c1-60
+to-north Out IP (tos 0xc0, ttl 255, id 8614, offset 0, flags
+to-north In  IP (tos 0xc0, ttl 1, id 64257, offset 0, flags
+office$ nstat -az TcpExtTCPMinTTLDrop | tail -n 1
+TcpExtTCPMinTTLDrop             70                 0.0
+```
+
+The line to north is dead. office sends with 255 and *expects* 255, and north still sends with 1. office throws all of that away, and tells nobody. Only the counter `TCPMinTTLDrop` knows. The cable is good, a ping works, the password is right. If you ever stand before such a riddle, look at the `ttl` in the recording. The repair is the same line at the other end:
+
+```text
+north$ vtysh -c "conf t" -c "router bgp 65010" -c "neighbor 10.0.1.2 ttl-security hops 1"
+office$ vtysh -c "show ip bgp summary" | grep -A9 Neighbor
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+10.0.1.1        4      65010        35        37        0    0    0 00:00:08            1        1 N/A
+10.0.2.1        4      65020        50        45        0    0    0 00:00:39            1        1 N/A
+clerk$ ping -c 1 -W 1 192.0.2.80 | grep -E "ttl|loss"
+64 bytes from 192.0.2.80: icmp_seq=1 ttl=61 time=7.11 ms
+```
+
+So agree on a minute with your neighbour, by telephone, and change both ends in it. And use it only if there really is no router in between.
+
 ### Keep it, and look at the real thing
 
 Settings typed after `conf t` are lost at the next start. `vtysh -c "write memory"` saves them, as on the [OSPF](/networking/ip/ospf/) page. `sudo ./netlab.sh fix` removes the extra network.
@@ -1441,6 +1573,8 @@ if __name__ == "__main__":
 | `(Policy)` in place of the number of blocks | FRR wants you to say what may come in and go out, and drops everything until you do. (The lab switches this off.) | Give the neighbour a `prefix-list` or a `route-map` in both directions |
 | Neighbour is up, with 0 blocks received | The other side announces nothing, or your filter refuses all | Ask them for `show ip bgp neighbors YOU advertised-routes`. Then look at your own `in` filter |
 | Neighbour goes up and down | An unstable line, or more blocks than the limit that you set | The log has the reason for each fall. Repair the line, or raise `maximum-prefix` after you have asked why there are more |
+| `Idle (PfxCt)` | You receive more blocks than your limit | Ask the neighbour why. After the repair on their side, `clear ip bgp ADDRESS`, because it stays closed until then |
+| Neighbour is dead since one side switched on `ttl-security`, and ping works | Only one side has it | `ttl` in `tcpdump -v` on port 179: 255 in one direction, 1 in the other. The counter `TcpExtTCPMinTTLDrop` rises. Both sides need the line |
 | Your packets leave, and no answer comes back | Nobody has heard of your block | `PfxSnt` is 0, or `advertised-routes` lacks it. Repair: the `network` line, or your `out` filter |
 | A part of a block is dead, and the rest is well | A hijack with a smaller block | `show ip bgp ADDRESS` for a dead and a living address, and compare block and origin. Refuse blocks smaller than a /24, check the signed list, and call the origin |
 | It works from one network and not from another | A hijack with the same block. Or your announcement has not reached everybody, or was thrown away as invalid | Looking glasses at several providers: is the origin the same everywhere? Then check your own signature |
@@ -1453,6 +1587,11 @@ if __name__ == "__main__":
 {% include paper.html id="gao-2001" %}
 
 ## Check yourself
+
+<details class="check">
+<summary>Your provider cuts your line with "maximum prefix reached". Your colleague calls them and asks for a higher limit. What do you say?</summary>
+<p>First look at what you send: <code>show ip bgp neighbors ADDRESS advertised-routes</code>. If you have one block and you are sending 40, the limit has just protected the internet from a mistake of yours. Repair the filter, and then ask the provider to clear the session. A higher limit is right only if you really do have more blocks than before.</p>
+</details>
 
 <details class="check">
 <summary>A network hears of a block from a customer, with a path of 5 networks, and from a provider, with a path of 2. Which does it use?</summary>

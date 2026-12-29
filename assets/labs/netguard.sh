@@ -29,12 +29,13 @@
 #   guestrouter  the ring of the extra network ospf, with a router too many
 #   manyhosts    40 hardware addresses behind one port of the office's switch
 #   sameaddress  two machines of the office with the same hardware address
+#   secondrouter the office with a second router that leads to a warehouse
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress"
+GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -2235,6 +2236,17 @@ extra_sameaddress() {
   on laptop setsid bash -c 'while ping -c 1 -W 1 192.168.10.1; sleep 4; do :; done' > /dev/null 2>&1 < /dev/null &
   say "The computer desk was set up from a copy of the laptop. The copy holds everything, the hardware"
   say "address too. Both of them are switched on now, and both of them talk."
+}
+
+# -------------------------------------------------------------- secondrouter
+extra_secondrouter() {
+  host r2 sw1 192.168.10.2/24 02:00:00:00:10:02
+  on r2 sysctl -qw net.ipv4.ip_forward=1
+  ip -n r2 link add store type dummy; ip -n r2 link set store up; ip -n r2 address add 10.77.0.1/24 dev store
+  ip -n r2 route replace default via 192.168.10.1
+  ip -n gw route add 10.77.0.0/24 via 192.168.10.2
+  say "The office has a second router now, r2 (192.168.10.2). Behind it is the warehouse, 10.77.0.0/24."
+  say "Only gw knows this. All other machines still send everything to gw."
 }
 
 # --------------------------------------------------------- box, guestrouter

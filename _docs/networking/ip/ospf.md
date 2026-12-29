@@ -670,6 +670,113 @@ Three lessons from this. A network with a spare way hides its faults, so look at
 
 </details>
 
+### A neighbour nobody invited
+
+Two routers become neighbours because they hear each other's hello. Nobody asks who the other one is. In the ring this is what you want. But r1 also has a port called `lan`, and there is no router behind it, only the desks of an office. If r1 says hello there too, then every desk can answer.
+
+```text
+h1$ ping -c 1 -W 1 10.10.4.10 | grep -E "ttl|loss"
+64 bytes from 10.10.4.10: icmp_seq=1 ttl=61 time=11.8 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+$ sudo ./netlab.sh extra guestrouter
+The ring of the page about OSPF. In the office behind r1, somebody is trying out a router of their
+own, on h1, for a course. They have copied the settings from a book.
+```
+
+**The complaint** comes from the other end of the company. h4 (10.10.4.10) is an important machine behind r4, and r3 can't reach it any more:
+
+```text
+r3$ ping -c 2 -W 1 10.10.4.10 | grep -E "ttl|loss|From"
+2 packets transmitted, 0 received, 100% packet loss, time 1010ms
+```
+
+Two pings are lost, and nothing is written. Is a cable cut? Then the ring would have chosen the other way. So ask r3 for the way that it takes:
+
+```text
+r3$ vtysh -c "show ip route 10.10.4.10" | head -n 9
+Routing entry for 10.10.4.0/25
+  Known via "ospf", distance 110, metric 25, best
+  Last update 00:00:06 ago
+  * 10.1.13.1, via to-r1, weight 1
+```
+
+Read two things here. The way goes `via 10.1.13.1`, to **r1**. But 10.10.4.0 is behind **r4**! And it says `10.10.4.0/25`. Your network is a /24. Nobody in your company has a /25. Somebody announces *half* of your network, and [the most exact route wins](/networking/ip/routing/), whatever it costs. Go where the way leads, and ask r1 for its neighbours:
+
+```text
+r1$ vtysh -c "show ip ospf neighbor"
+
+Neighbor ID     Pri State           Up Time         Dead Time Address         Interface …
+9.9.9.9           1 Full/-          16.396s            3.895s 10.10.1.10      lan:10.10.1.1 …
+2.2.2.2           1 Full/-          31.225s            3.836s 10.1.12.2       to-r2:10.1.12.1 …
+3.3.3.3           1 Full/-          30.236s            3.954s 10.1.13.3       to-r3:10.1.13.1 …
+```
+
+`2.2.2.2` and `3.3.3.3` are in your plan. `9.9.9.9` is not, and it is on the port `lan`. The rest you know: the hardware address, and from there the port of the switch.
+
+```text
+r1$ ip neigh show 10.10.1.10
+10.10.1.10 dev lan lladdr 3e:b0:04:a8:8e:67 REACHABLE proto zebra
+r1$ tail -n 1 /run/netlab/frr/r1/ospfd.log
+2026/12/29 04:00:08 OSPF: [Y05P2-YJVXY] AdjChg: Nbr 9.9.9.9, NbrIP 10.10.1.10 (default) on lan:10.10.1.1: Load …
+```
+
+The last line of the log is what you should have received as an alarm, by [Monitoring](/networking/services/monitoring/): a *new* neighbour that became `Full`. This happens on the day when you install a router. On any other day, somebody has to look.
+
+It was no attack. Somebody has tried out a router for a course, and copied the settings from a book. With bad luck, the same machine would have announced your whole company.
+
+**First aid** is the switch port. **The block** is one line: this port stays silent. r1 goes on announcing the network behind it, but it says no hello there, and hears none:
+
+```text
+r1$ vtysh -c "conf t" -c "interface lan" -c "ip ospf passive"
+r1$ vtysh -c "show ip ospf neighbor"
+
+Neighbor ID     Pri State           Up Time         Dead Time Address         Interface …
+2.2.2.2           1 Full/-          43.516s            3.547s 10.1.12.2       to-r2:10.1.12.1 …
+3.3.3.3           1 Full/-          42.527s            3.667s 10.1.13.3       to-r3:10.1.13.1 …
+r3$ ping -c 1 -W 1 10.10.4.10 | grep -E "ttl|loss"
+64 bytes from 10.10.4.10: icmp_seq=1 ttl=63 time=0.695 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+The guest is gone, and h4 is back. So here is a rule for every router: **`ip ospf passive` on every port, except those with a router of yours behind them.** Many routers can turn it round, so that all ports are silent and you name the exceptions. In FRR and on Cisco routers this is `passive-interface default` under `router ospf`. With it, a port that is added next year is silent too, and nobody has to remember it. (FRR accepts it with the remark that it is old, and prefers the line for each port.)
+
+### A key for the others
+
+On the cables between the routers, somebody has to speak. If such a cable runs through a cellar, or through the network of another company, give both ends a key. Each message then carries a signature, and a message without the right one is thrown away:
+
+```text
+r1$ vtysh -c "conf t" -c "interface to-r2" -c "ip ospf authentication message-digest" \
+    -c "ip ospf message-digest-key 1 md5 blue-harbour"
+r2$ vtysh -c "conf t" -c "interface to-r1" -c "ip ospf authentication message-digest" \
+    -c "ip ospf message-digest-key 1 md5 blue-harbour"
+r1$ timeout 3 tcpdump -t -v -n -c 1 -i to-r2 proto ospf 2> /dev/null
+IP (tos 0xc0, ttl 1, id 13659, offset 0, flags [none], proto OSPF (89), length 84)
+    10.1.12.1 > 224.0.0.5: OSPFv2, Hello, length 48
+        Router-ID 1.1.1.1, Backbone Area, Authentication Type: MD5 (2)
+        Key-ID: 1, Auth-Length: 16, Crypto Sequence Number: 0x6b333529
+        Options [External]
+          Hello Timer 1s, Dead Timer 4s, Mask 255.255.255.0, Priority 1
+          Neighbor List:
+            2.2.2.2
+```
+
+`Authentication Type: MD5`, and a number that rises with every message, so that nobody can play an old one again. The key itself is not in there. MD5 is an old method. If both of your routers can do more, use `hmac-sha-256`, which is a *key chain* in FRR and Cisco. A signature is not a secret: everybody on the cable can still *read* your map.
+
+**The fault that this causes** is the most common one of all: the two keys are not the same. On r2 somebody types `blue-harbor`, without the u. Five seconds later:
+
+```text
+r1$ vtysh -c "show ip ospf neighbor"
+
+Neighbor ID     Pri State           Up Time         Dead Time Address         Interface …
+3.3.3.3           1 Full/-          30.147s            3.065s 10.1.13.3       to-r3:10.1.13.1 …
+r1$ tail -n 2 /run/netlab/frr/r1/ospfd.log
+2026/12/29 04:21:03 OSPF: [PZGE1-BMMXB][EC 134217740] interface to-r2:10.1.12.1: ospf_check_md5 checksum mismatch, Router-ID: 2.2. …
+```
+
+r2 has disappeared from the list. It looks like a cut cable, and `ping 10.1.12.2` works. This contrast is your hint: **the cable is good, and the neighbour is gone, so the two don't understand each other.** The log says it in clear words: `checksum mismatch`. Compare the keys on both routers with `show running-config` (yes, it shows them in plain text, so treat the saved file as a secret). Repair the wrong one, and count the neighbours again.
+
+Because the ring has a second way, nobody in the offices noticed any of this. So plan a change of keys like this: one cable at a time, both ends within a minute, and then look at the neighbours, before you go to the next cable. If you do all cables first, and then look, you may have locked yourself out of half of your routers.
+
 ### Keep what you changed
 
 What you type after `conf t` works at once, and it is forgotten when the program starts again. To keep it, save it:
@@ -1090,8 +1197,15 @@ if __name__ == "__main__":
 | A line fails, and traffic stops for up to 40 seconds although there is another way | The line failed without going dark, so only the missing hellos gave it away | The log says `InactivityTimer`. Faster hellos on that line, or BFD |
 | After a restart, an old fault is back | The repair was typed and never saved | Compare `show running-config` with the saved file. `write memory` |
 | Two routers with the same ID | Copied configuration | Notes with changing content and rising numbers. Give each router its own `ospf router-id` |
+| A network is suddenly somewhere else, and the route is smaller than yours (/25 in place of /24) | A router that nobody invited | `show ip ospf neighbor` where the way leads: a number that is not in your plan. Repair: `ip ospf passive` on every port without a router |
+| The cable answers a ping, and the neighbour is gone, since "security was improved" | The keys differ | The log says `checksum mismatch`, or `authentication type mismatch` if only one end has a key. Compare both ends |
 
 ## Check yourself
+
+<details class="check">
+<summary>You make the port to the desks passive. A colleague is afraid that the other routers will now forget the network of the desks. Is that right?</summary>
+<p>No. A passive port sends no hello and accepts none, but its network is still in the note that the router writes for the others. Prove it: on another router, <code>show ip route 10.10.1.0</code> still has the way. What does disappear is every neighbour on that port. So the one mistake to avoid is to make a port passive that has a router of yours behind it.</p>
+</details>
 
 <details class="check">
 <summary>Why do routers send their raw facts to everyone instead of their finished routes?</summary>
