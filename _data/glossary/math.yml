@@ -558,6 +558,9 @@
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
+- term: "linearity"
+  home: /math/differential-calculus/powers-multiples-and-sums/
+  definition: "The property of an operation that passes through sums and constant factors: applied to a · f + b · g it gives a times its result for f plus b times its result for g. Differentiating has it, and so has averaging."
 - term: "little o"
   home: /math/limits-and-continuity/orders-of-growth/
   definition: "Negligible beside: f = o(g) says that the quotient f/g goes to 0."
@@ -751,6 +754,9 @@
   also: ["power laws"]
   home: /math/exponentials-and-logarithms/power-laws-and-scaling/
   definition: "A rule of the form y = c · xᵖ. Multiplying x by a factor multiplies y by a fixed factor."
+- term: "power rule"
+  home: /math/differential-calculus/powers-multiples-and-sums/
+  definition: "The derivative of x to a fixed power r is r times x to the power r − 1: the exponent comes down as a factor and is lowered by one. It does not apply when the variable is in the exponent, as in 2ˣ."
 - term: "present value"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "What a payment in the future is worth today, at a given rate of interest."

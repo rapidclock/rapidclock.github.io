@@ -497,6 +497,63 @@ function trace(p) {
   };
 }
 
+function termwise(p) {
+  const a = num(p.a, 0.1, -0.3, 0.3);
+  const b = num(p.b, 0, -1, 1);
+  const c = num(p.c, -1.2, -3, 3);
+  const d = num(p.d, 1, -4, 4);
+  const f = (x) => a * x ** 3 + b * x * x + c * x + d;
+  const df = (x) => 3 * a * x * x + 2 * b * x + c;
+  const tiny = (v) => Math.abs(v) < 1e-9;
+  const prims = [
+    note("eq", 0, `p(x) = ${terms([[a, "x³"], [b, "x²"], [c, "x"], [d, ""]])}`, "path"),
+    note("eq1", 1, `p′(x) = ${terms([[3 * a, "x²"], [2 * b, "x"], [c, ""]])}`, "done"),
+  ];
+  prims.push(...curve("base", f, "path"));
+  prims.push(...curve("slopes", df, "done", { width: 1.8 }));
+  const level = (id, x) => {
+    if (!inView(x, f(x))) return;
+    prims.push(segment(`${id}-drop`, x, f(x), x, 0, "muted", { width: 1, dashed: true }));
+    prims.push({ k: "dot", id: `${id}-p`, x: sx(x), y: sy(f(x)), r: 5, state: "active" });
+    prims.push(...mark(`${id}-z`, x, 0, show(x), "done", { dy: 18 }));
+  };
+  const degree = tiny(a) ? (tiny(b) ? (tiny(c) ? 0 : 1) : 2) : 3;
+  let caption;
+  let places = "none";
+  if (degree <= 1) {
+    caption = `Only the terms ${terms([[c, "x"], [d, ""]])} are left: a straight line with the slope ${show(c)}. Its derivative is the constant ${show(c)}, a level line. The constant d is nowhere in the derivative.`;
+  } else if (degree === 2) {
+    const x0 = -c / (2 * b);
+    level("l1", x0);
+    places = "1";
+    caption = `Without the x³ term, p is a parabola and its derivative a straight line: the degree has dropped from 2 to 1. The thin line crosses the axis at x = ${show(x0)}, under the ${b > 0 ? "valley" : "hilltop"} of the parabola.`;
+  } else {
+    const disc = 4 * b * b - 12 * a * c;
+    if (tiny(disc)) {
+      const x0 = -b / (3 * a);
+      level("l1", x0);
+      places = "1, a pause";
+      caption = `The two zeros of the thin curve have merged at x = ${show(x0)}. There the thick curve pauses with a level tangent line and goes on in the same direction. It has no hilltop and no valley.`;
+    } else if (disc > 0) {
+      const r1 = (-2 * b - Math.sqrt(disc)) / (6 * a);
+      const r2 = (-2 * b + Math.sqrt(disc)) / (6 * a);
+      const [lo, hi] = r1 < r2 ? [r1, r2] : [r2, r1];
+      level("l1", lo);
+      level("l2", hi);
+      places = "2";
+      caption = `The thin curve is a parabola, one degree below the cubic. It crosses the axis at x = ${show(lo)} and x = ${show(hi)}, and exactly there the thick curve is level: a ${a > 0 ? "hilltop and then a valley" : "valley and then a hilltop"}. Move d: the thick curve goes up and down, and the thin one stays where it is.`;
+    } else {
+      const x0 = -b / (3 * a);
+      caption = `The thin curve does not reach the axis: p′ is ${a > 0 ? "positive" : "negative"} everywhere. The thick curve ${a > 0 ? "rises" : "falls"} all the way and is level nowhere. It is least steep at x = ${show(x0)}, where the slope is ${show(df(x0))}.`;
+    }
+  }
+  return {
+    prims,
+    caption,
+    panels: [{ label: "degree of p", value: String(degree), state: "active" }, { label: "degree of p′", value: String(Math.max(degree - 1, 0)), state: "done" }, { label: "level places", value: places, state: places === "none" ? "warn" : "new" }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -552,6 +609,11 @@ const FAMILIES = {
     title: "A slope for every place: the derivative drawn point by point",
     fields: [slider("x", "the place x", -4.5, 4.5, 0.1, -3)],
     build: trace,
+  },
+  termwise: {
+    title: "A cubic and its derivative, term by term",
+    fields: [slider("a", "a, in front of x³", -0.3, 0.3, 0.05, 0.1), slider("b", "b, in front of x²", -1, 1, 0.1, 0), slider("c", "c, in front of x", -3, 3, 0.1, -1.2), slider("d", "d, the constant", -4, 4, 0.5, 1)],
+    build: termwise,
   },
   columns: {
     title: "An area between two staircases",

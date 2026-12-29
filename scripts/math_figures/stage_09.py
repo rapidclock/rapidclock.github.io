@@ -740,3 +740,280 @@ def _():
     ax.label(0, -0.33, "*R* · *L* = 0.65 in.", "warn", 12.5, "start", dx=40, dy=24, bold=True)
     ax.label(3, 0.97, "steepest here: 0.54 inches a minute", "done", 12.5, "start", dx=14, dy=8, bold=True)
     return f
+
+
+# -- 9.3 powers, multiples and sums --------------------------------------------
+
+
+def _bird_power(v):
+    """Mechanical power of the model godwit in watts at v metres a second."""
+    return 81 / v + 0.0016 * v**3
+
+
+def _bird_energy(v):
+    """Energy for each metre in joules."""
+    return 81 / v**2 + 0.0016 * v * v
+
+
+@figure("pow-godwit")
+def _():
+    f = Fig(660, 350, "Two panels side by side over speeds from 6 to 20 metres a second. Left panel: the power in watts. The curve falls from 13.8 at 6 metres a second to a lowest point of 9.48 at 11.4 metres a second and rises to 16.9 at 20. Right panel: the energy for each metre in joules. The curve falls from 2.31 at 6 metres a second to a lowest point of 0.72 at 15 metres a second and rises to 0.84 at 20. In each panel a dot marks the lowest point, and a second dot marks the speed that is best in the other panel: 10.8 watts at 15 metres a second on the left, and 0.83 joules at 11.4 metres a second on the right.")
+    speeds = (6, 8, 10, 12, 14, 16, 18, 20)
+    le = _panel(f, (56, 44, 250, 250), (6, 20), (8, 18), (2, 2), speeds, (8, 10, 12, 14, 16, 18))
+    ri = _panel(f, (384, 44, 250, 250), (6, 20), (0.4, 2.4), (2, 0.4), speeds, (0.4, 0.8, 1.2, 1.6, 2.0, 2.4), _one)
+    le.label(6, 18, "power in watts", "ink", 13, "start", dx=4, dy=-12)
+    ri.label(6, 2.4, "joules for each metre", "ink", 13, "start", dx=4, dy=-12)
+    for ax in (le, ri):
+        ax.label(20, ax.yr[0], "m/s", "ink", 12, "end", dy=33)
+    le.plot(_bird_power, "path", 3, domain=(6, 20))
+    ri.plot(_bird_energy, "done", 3, domain=(6, 20))
+    le.seg(11.4, 8, 11.4, 9.48, "path", 1.3, dash=True)
+    le.seg(15, 8, 15, 10.8, "muted", 1.3, dash=True)
+    ri.seg(15, 0.4, 15, 0.72, "done", 1.3, dash=True)
+    ri.seg(11.4, 0.4, 11.4, 0.831, "muted", 1.3, dash=True)
+    le.dot(11.4, 9.48, "path")
+    le.dot(15, 10.8, "muted")
+    ri.dot(15, 0.72, "done")
+    ri.dot(11.4, 0.831, "muted")
+    le.label(11.4, 9.48, "lowest: 9.48 at 11.4", "path", 12.5, "middle", dx=4, dy=-44, bold=True)
+    le.label(15, 10.8, "10.8 at 15", "ink", 12, "start", dx=8, dy=14)
+    ri.label(15, 0.72, "lowest: 0.72 at 15", "done", 12.5, "middle", dx=-6, dy=-58, bold=True)
+    ri.label(11.4, 0.831, "0.83 at 11.4", "ink", 12, "end", dx=-4, dy=-32)
+    return f
+
+
+@figure("pow-terms")
+def _():
+    f = Fig(660, 380, "The power in watts against the speed from 4 to 20 metres a second, as three curves. The power for staying up, 81 over v, falls from 20.3 at 4 metres a second to 4.05 at 20. The power for pushing through the air, 0.0016 times v cubed, rises from 0.1 to 12.8. Their sum falls to a lowest point of 9.48 at 11.4 metres a second and rises again. At 11.4 metres a second a short tangent line is drawn on each of the two parts: the one on the falling curve slopes down by 0.62 watts for each metre a second, and the one on the rising curve slopes up by the same amount. A dashed vertical line joins the three curves at that speed.")
+    ax = _panel(f, (72, 34, 520, 290), (4, 20), (0, 22), (2, 2), tuple(range(4, 21, 2)), tuple(range(0, 23, 4)))
+    ax.label(4, 22, "power in watts", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(20, 0, "speed in metres a second", "ink", 13, "end", dy=33)
+    ax.seg(11.4, 0, 11.4, 9.48, "muted", 1.3, dash=True)
+    ax.plot(lambda v: 81 / v, "compare", 2.4, domain=(4, 20))
+    ax.plot(lambda v: 0.0016 * v**3, "new", 2.4, domain=(4, 20))
+    ax.plot(_bird_power, "path", 3.2, domain=(4, 20))
+    m = 81 / 11.4**2
+    ax.seg(8.6, 7.105 + 2.8 * m, 14.2, 7.105 - 2.8 * m, "compare", 1.6)
+    ax.seg(8.6, 2.370 - 2.8 * m, 14.2, 2.370 + 2.8 * m, "new", 1.6)
+    ax.dot(11.4, 7.105, "compare")
+    ax.dot(11.4, 2.370, "new")
+    ax.dot(11.4, 9.476, "path")
+    ax.label(5.2, 81 / 5.2, "staying up: 81 / *v*", "compare", 13, "start", dx=10, dy=-4, bold=True)
+    ax.label(20, 1.6, "pushing through: 0.0016 *v*³", "new", 13, "end", dx=-6, bold=True)
+    ax.label(17.5, _bird_power(17.5), "sum", "path", 13, "end", dx=-10, dy=-8, bold=True)
+    ax.label(11.4, 9.476, "lowest: 9.48 at 11.4", "path", 12.5, "middle", dy=-14)
+    ax.label(8.6, 7.105 + 2.8 * m, "slope −0.62", "compare", 12, "end", dx=-6, dy=5)
+    ax.label(14.2, 2.370 + 2.8 * m, "slope +0.62", "new", 12, "start", dx=8, dy=16)
+    return f
+
+
+@figure("pow-fan")
+def _():
+    f = Fig(560, 420, "The graphs of x, x squared, x cubed and x to the fourth between 0.5 and 1.5. All four pass through the point (1, 1). At that point each carries a straight tangent line: with the slope 1 for x, where the line is the graph itself, with the slope 2 for x squared, 3 for x cubed and 4 for x to the fourth. To the right of 1 the higher powers lie above the lower ones, and to the left they lie below.")
+    ax = _panel(f, (72, 34, 420, 330), (0.5, 1.5), (0, 3), (0.1, 0.5), (0.5, 0.75, 1, 1.25, 1.5), (0, 0.5, 1, 1.5, 2, 2.5, 3))
+    colours = ("muted", "compare", "new", "path")
+    for k, colour in zip((1, 2, 3, 4), colours):
+        hi = min(1.5, 3 ** (1 / k)) if k > 1 else 1.5
+        ax.plot(lambda x, k=k: x**k, colour, 2.8, domain=(0.5, hi - 0.005 if k > 2 else hi))
+        d = 0.24 if k < 4 else 0.2
+        ax.seg(1 - d, 1 - k * d, 1 + d, 1 + k * d, colour, 1.3, dash=True)
+    ax.dot(1, 1, "ink")
+    ax.label(1, 1, "(1, 1)", "ink", 12.5, "start", dx=10, dy=14)
+    ax.label(1.5, 1.5, "*x*: slope 1", "muted", 13, "end", dx=-6, dy=18, bold=True)
+    ax.label(1.5, 2.25, "*x*²: slope 2", "compare", 13, "end", dx=-6, dy=20, bold=True)
+    ax.label(1.38, 1.38**3, "*x*³: slope 3", "new", 13, "start", dx=8, dy=10, bold=True)
+    ax.label(1.25, 1.25**4, "*x*⁴: slope 4", "path", 13, "end", dx=-12, dy=-8, bold=True)
+    return f
+
+
+def _sag(x):
+    """Sag of the shelf in millimetres at x metres from the left support."""
+    return 13.14 * (x**4 - 1.6 * x**3 + 0.512 * x)
+
+
+def _sag_slope(x):
+    return 13.14 * (4 * x**3 - 4.8 * x * x + 0.512)
+
+
+@figure("pow-shelf")
+def _():
+    f = Fig(660, 430, "Two panels over the length of a shelf, from 0 to 0.8 metres. Upper panel: the shelf on two supports at its ends, bent downwards, with the sag drawn 60 times too large. The sag is 0 at the supports, 1.20 millimetres at 0.2 and at 0.6 metres, and largest in the middle, 1.68 millimetres at 0.4 metres. A dashed straight line shows the board without load. Lower panel: the slope of the board in millimetres for each metre. It falls from 6.73 at the left support through 4.63 at 0.2 metres to 0 in the middle, and on to −4.63 at 0.6 metres and −6.73 at the right support. A dashed vertical line joins the largest sag above to the zero of the slope below.")
+    xs = (0, 0.2, 0.4, 0.6, 0.8)
+    lo = _panel(f, (72, 214, 520, 170), (-0.05, 0.85), (-8, 8), (0.1, 2), xs, (-8, -4, 4, 8))
+    X = lo.X
+    Y = lambda mm: 64 + mm * 104 / 3.0  # noqa: E731  the same 520 pixels for 0.9 metres across, 60 times as many for each millimetre down
+    f.line(X(0.4), Y(1.68), X(0.4), lo.Y(0), "muted", 1.3, True)
+    f.line(X(0), Y(0), X(0.8), Y(0), "muted", 1.3, True)
+    f.poly([(X(0.8 * k / 80), Y(_sag(0.8 * k / 80))) for k in range(81)], "path", None, 5)
+    for x in (0, 0.8):
+        px, py = X(x), Y(0) + 4
+        f.poly([(px, py), (px - 13, py + 24), (px + 13, py + 24)], "ink", "ink", 1.5, closed=True)
+    f.line(X(0.4), Y(0), X(0.4), Y(1.68), "warn", 2)
+    f.dot(X(0.4), Y(1.68), "warn")
+    f.text(X(0.4) + 10, Y(1.68) + 20, "1.68 mm", "warn", 13, "start", True)
+    f.text(X(0) - 14, Y(0) - 14, "the shelf, sag drawn 60 times too large", "ink", 13, "start")
+    lo.label(-0.05, 8, "slope in millimetres for each metre", "ink", 13, "start", dx=46, dy=-12)
+    lo.label(0.85, -8, "metres from the left support", "ink", 13, "end", dy=33)
+    lo.plot(_sag_slope, "done", 3, domain=(0, 0.8))
+    for x in xs:
+        lo.dot(x, round(_sag_slope(x), 2) + 0.0, "done")
+    lo.label(0, 6.73, "6.73", "ink", 12, "start", dx=9, dy=-6)
+    lo.label(0.2, 4.63, "4.63", "ink", 12, "start", dx=9, dy=-6)
+    lo.label(0.4, 0, "0", "ink", 12, "start", dx=9, dy=-8)
+    lo.label(0.6, -4.63, "−4.63", "ink", 12, "start", dx=9, dy=-6)
+    lo.label(0.8, -6.73, "−6.73", "ink", 12, "end", dx=-9, dy=16)
+    return f
+
+
+@figure("pow-fare")
+def _():
+    f = Fig(660, 330, "A wide rectangle, 16 thousand rides across and 2 euros high, with the area 32. A second rectangle is laid over it, 15.2 across and 2.2 high. The part that both share is 15.2 by 2. On top of it lies a thin strip 15.2 long and 0.2 high, which the second rectangle has gained: its area is 3.04. At the right side stands a narrow strip 0.8 wide and 2 high, which it has lost: its area is 1.6. In the upper right corner, above the lost strip, is a small rectangle 0.8 by 0.2 with the area 0.16, which belongs to neither.")
+    x0, y0, sx, sy = 62, 270, 27, 100
+    f.rect(x0, y0 - 2 * sy, 15.2 * sx, 2 * sy, "path", "path", 1.8)
+    f.rect(x0, y0 - 2.2 * sy, 15.2 * sx, 0.2 * sy, "done", "done", 1.8)
+    f.rect(x0 + 15.2 * sx, y0 - 2 * sy, 0.8 * sx, 2 * sy, "compare", "compare", 1.8)
+    f.rect(x0 + 15.2 * sx, y0 - 2.2 * sy, 0.8 * sx, 0.2 * sy, "warn", None, 1.8, True)
+    f.text(x0 + 7.6 * sx, y0 - sy + 5, "kept: 15.2 × 2 = 30.4", "path", 15, "middle", True)
+    f.text(x0 + 7.6 * sx, y0 - 2.2 * sy - 10, "gained: 15.2 × 0.2 = 3.04", "done", 13.5, "middle", True)
+    f.text(x0 + 16 * sx + 10, y0 - sy + 5, "lost:", "compare", 13.5, "start", True)
+    f.text(x0 + 16 * sx + 10, y0 - sy + 23, "0.8 × 2 = 1.6", "compare", 13.5, "start", True)
+    f.text(x0 + 16 * sx + 10, y0 - 2.1 * sy + 4, "corner: 0.8 × 0.2", "warn", 13, "start", True)
+    f.brace(x0, x0 + 16 * sx, y0 + 8, "16 thousand rides a day at first, 15.2 a year later")
+    f.text(x0 - 10, y0 - sy + 5, "2 €", "ink", 13, "end")
+    f.text(x0 - 10, y0 - 2.1 * sy + 4, "+0.2", "ink", 13, "end")
+    return f
+
+
+def _cubic3(x):
+    return x**3 - 3 * x * x - 9 * x + 7
+
+
+@figure("pow-cubic")
+def _():
+    f = Fig(660, 480, "Two panels with the same horizontal axis, from −3 to 5. Upper panel: the cubic x cubed minus 3 x squared minus 9x plus 7. It rises to a hilltop at (−1, 12), falls through the point (1, −4) to a valley at (3, −20), and rises again. A straight tangent line touches it at (1, −4) and falls with the slope −12. Lower panel: its derivative, the parabola 3 x squared minus 6x minus 9. It crosses the axis at −1 and at 3 and has its lowest point, −12, at x = 1. Dashed vertical lines join the hilltop, the point of steepest fall and the valley above to the two zeros and the lowest point below.")
+    xs = (-3, -2, -1, 1, 2, 3, 4, 5)
+    up = _panel(f, (72, 34, 520, 200), (-3, 5), (-28, 20), (1, 4), (), (-24, -16, -8, 8, 16))
+    lo = _panel(f, (72, 272, 520, 170), (-3, 5), (-16, 32), (1, 4), xs, (-16, -8, 8, 16, 24, 32))
+    for x in (-1, 1, 3):
+        f.line(up.X(x), up.y, up.X(x), lo.y + lo.h, "muted", 1.3, True)
+    up.plot(_cubic3, "path", 3, domain=(-2.75, 4.75))
+    up.seg(-0.6, -4 + 12 * 1.6, 2.6, -4 - 12 * 1.6, "warn", 1.8)
+    lo.plot(lambda x: 3 * x * x - 6 * x - 9, "done", 3, domain=(-2.75, 4.75))
+    up.dot(-1, 12, "path")
+    up.dot(3, -20, "path")
+    up.dot(1, -4, "warn")
+    up.label(-1, 12, "hilltop (−1, 12)", "ink", 12.5, "end", dx=-10, dy=-6)
+    up.label(3, -20, "valley (3, −20)", "ink", 12.5, "start", dx=10, dy=12)
+    up.label(1, -4, "steepest fall: slope −12", "warn", 12.5, "start", dx=12, dy=-6, bold=True)
+    lo.dot(-1, 0, "done")
+    lo.dot(3, 0, "done")
+    lo.dot(1, -12, "warn")
+    lo.label(1, -12, "lowest: −12", "warn", 12.5, "start", dx=10, dy=12, bold=True)
+    lo.label(-1, 0, "zero", "ink", 12.5, "end", dx=-10, dy=18)
+    lo.label(3, 0, "zero", "ink", 12.5, "start", dx=10, dy=18)
+    lo.label(-3, 32, "*f*′(*x*) = 3*x*² − 6*x* − 9", "done", 13, "start", dx=10, dy=-10, bold=True)
+    up.label(-3, 20, "*f*(*x*) = *x*³ − 3*x*² − 9*x* + 7", "path", 13, "start", dx=10, dy=-10, bold=True)
+    return f
+
+
+@figure("pow-skip")
+def _():
+    f = Fig(660, 360, "The worst-case number of steps of a search against the distance b between skip pointers, for b from 200 to 4,000. The curve falls steeply from 5,200 steps at b = 200 to a lowest point of 2,000 steps at b = 1,000 and then rises slowly, to 2,500 at b = 2,000 and 4,250 at b = 4,000. Dots mark 2,500 steps at b = 500, 2,000 steps at b = 1,000 and 2,500 steps at b = 2,000. A dashed level line at 2,500 steps joins the two outer dots.")
+    ax = _panel(f, (72, 34, 520, 270), (0, 4000), (1500, 5500), (500, 500), (), (2000, 3000, 4000, 5000), _thousands)
+    _edge_labels(ax, (0, 500, 1000, 2000, 3000, 4000), (), _thousands)
+    ax.label(0, 5500, "steps in the worst case", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(4000, 1500, "distance *b* between skip pointers", "ink", 13, "end", dy=33)
+    ax.seg(500, 2500, 2000, 2500, "compare", 1.5, dash=True)
+    ax.plot(lambda b: 1_000_000 / b + b, "path", 3, domain=(200, 4000))
+    ax.dot(500, 2500, "compare")
+    ax.dot(2000, 2500, "compare")
+    ax.dot(1000, 2000, "path")
+    ax.label(1000, 2000, "best: 2,000 at *b* = 1,000", "path", 12.5, "middle", dx=30, dy=20, bold=True)
+    ax.label(500, 2500, "2,500", "ink", 12.5, "start", dx=10, dy=-8)
+    ax.label(2000, 2500, "2,500", "ink", 12.5, "start", dx=8, dy=18)
+    return f
+
+
+def _argon(r):
+    s = (0.340 / r) ** 6
+    return 4 * 0.0104 * (s * s - s)
+
+
+def _argon_force(r):
+    s = (0.340 / r) ** 6
+    return 24 * 0.0104 / r * (2 * s * s - s)
+
+
+@figure("pow-argon")
+def _():
+    f = Fig(660, 480, "Two panels over the distance between two argon atoms, from 0.32 to 0.70 nanometres. Upper panel: the energy in electronvolts. It falls steeply from above 0.02, crosses zero at 0.340 nanometres, reaches its lowest value, −0.0104, at 0.382 nanometres, and rises slowly back towards zero. Lower panel: the force in electronvolts for each nanometre. It falls steeply from large positive values, is 0.73 at 0.340 nanometres, crosses zero at 0.382 nanometres, reaches its lowest value, −0.073, at 0.423 nanometres, and returns slowly towards zero. Dashed vertical lines join the zero crossing of the energy to the force 0.73 below, the lowest energy to the zero of the force, and mark the strongest pull.")
+    xs = (0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70)
+    two = lambda v: f"{v:.2f}".replace("-", "−")  # noqa: E731
+    up = _panel(f, (72, 34, 520, 180), (0.32, 0.70), (-0.015, 0.025), (0.05, 0.005), (), (-0.01, 0.01, 0.02), two)
+    lo = _panel(f, (72, 262, 520, 180), (0.32, 0.70), (-0.2, 1.0), (0.05, 0.2), xs, (-0.2, 0.2, 0.4, 0.6, 0.8, 1.0), _one)
+    f.line(up.X(0.3816), up.Y(-0.0104), lo.X(0.3816), lo.Y(0), "muted", 1.3, True)
+    f.line(up.X(0.340), up.Y(0), lo.X(0.340), lo.Y(0.734), "muted", 1.3, True)
+    lo.seg(0.4231, 0, 0.4231, -0.0733, "warn", 1.3, dash=True)
+    up.plot(_argon, "path", 3, domain=(0.3285, 0.70))
+    lo.plot(_argon_force, "done", 3, domain=(0.3345, 0.70))
+    up.dot(0.340, 0, "path")
+    up.dot(0.3816, -0.0104, "path")
+    lo.dot(0.340, 0.734, "done")
+    lo.dot(0.3816, 0, "done")
+    lo.dot(0.4231, -0.0733, "warn")
+    up.label(0.32, 0.025, "energy in electronvolts", "ink", 13, "start", dx=10, dy=-12)
+    lo.label(0.32, 1.0, "force in electronvolts for each nanometre", "ink", 13, "start", dx=10, dy=-12)
+    lo.label(0.70, -0.2, "distance in nanometres", "ink", 13, "end", dy=33)
+    up.label(0.340, 0, "energy 0 at 0.340", "ink", 12.5, "start", dx=10, dy=-8)
+    up.label(0.3816, -0.0104, "lowest: −0.0104 at 0.382", "path", 12.5, "start", dx=12, dy=14, bold=True)
+    lo.label(0.340, 0.734, "force 0.73: pushing apart", "ink", 12.5, "start", dx=10, dy=4)
+    lo.label(0.3816, 0, "force 0", "done", 12.5, "start", dx=8, dy=-10, bold=True)
+    lo.label(0.4231, -0.0733, "strongest pull: −0.073 at 0.423", "warn", 12.5, "start", dx=12, dy=14, bold=True)
+    return f
+
+
+def _cam_pos(t):
+    return 0.5 * t**3 - 4.5 * t * t + 12 * t
+
+
+@figure("pow-cam")
+def _():
+    f = Fig(660, 360, "The position of a camera in metres beyond the halfway line against the time from 0 to 5 seconds. The curve rises from 0 to a highest point of 10 metres at 2 seconds, falls to 8 metres at 4 seconds, and rises again to 10 metres at 5 seconds. Short level tangent lines mark the two turning points at 2 and at 4 seconds. Dots mark the positions 0, 8, 10, 9, 8 and 10 metres at the whole seconds.")
+    ax = _panel(f, (72, 34, 520, 270), (0, 5.4), (0, 12), (1, 2), (0, 1, 2, 3, 4, 5), (2, 4, 6, 8, 10, 12))
+    ax.label(0, 12, "metres beyond the halfway line", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(5.4, 0, "seconds", "ink", 13, "end", dy=33)
+    ax.plot(_cam_pos, "path", 3, domain=(0, 5))
+    for t, y in ((2, 10), (4, 8)):
+        ax.seg(t - 0.55, y, t + 0.55, y, "warn", 2)
+    for t in range(6):
+        ax.dot(t, _cam_pos(t), "path")
+    ax.label(2, 10, "turns back: 10 m at 2 s", "warn", 12.5, "middle", dy=-12, bold=True)
+    ax.label(4, 8, "turns forwards: 8 m at 4 s", "warn", 12.5, "middle", dy=20, bold=True)
+    ax.label(5, 10, "10 m", "ink", 12.5, "start", dx=9, dy=4)
+    ax.label(3, 9, "back at 1.5 m/s", "ink", 12.5, "start", dx=10, dy=-6)
+    return f
+
+
+@figure("pow-descent")
+def _():
+    f = Fig(660, 330, "Three panels side by side. Each shows the same parabola, the mean square error 4 h squared minus 6h plus 4 for h from −1 to 3, with its lowest point 1.75 at h = 0.75, and the first steps of a search that starts at h = 0 with the error 4. First panel, k = −0.05: the points move to h = 0.3, 0.48, 0.588 and 0.653, each a shorter step towards the lowest point, all from the left. Second panel, k = −0.2: the points jump to h = 1.2, back to 0.48, to 0.912 and to 0.653, from side to side and closer each time. Third panel, k = −0.3: the points jump to h = 1.8, back to −0.72 and on to 2.808, from side to side and farther away each time.")
+    err = lambda h: 4 * h * h - 6 * h + 4  # noqa: E731
+    for i, (k, n, colour, title) in enumerate(((-0.05, 4, "done", "*k* = −0.05: creeps"), (-0.2, 4, "compare", "*k* = −0.2: closes in"), (-0.3, 3, "warn", "*k* = −0.3: runs away"))):
+        ax = _panel(f, (48 + i * 208, 50, 176, 220), (-1, 3), (0, 22), (1, 2), (-1, 0, 1, 2, 3), (4, 8, 12, 16, 20) if i == 0 else ())
+        f.text(48 + i * 208 + 88, 34, title, colour, 13, "middle", True)
+        ax.plot(err, "path", 2.4, domain=(-1, 2.9) if i < 2 else (-1, 2.86))
+        h, pts = 0.0, [0.0]
+        for _ in range(n):
+            h = h + k * (8 * h - 6)
+            pts.append(h)
+        for p, q in zip(pts, pts[1:]):
+            ax.seg(p, err(p), q, err(q), colour, 1.6)
+        for j, p in enumerate(pts):
+            ax.dot(p, err(p), colour, hollow=(j == 0))
+        if i < 2:
+            ax.label(0.1, 14, "lowest at 0.75", "ink", 11.5, "start")
+        if i == 0:
+            ax.label(3, 22, "error", "ink", 12.5, "end", dx=-6, dy=16)
+        if i == 2:
+            ax.label(3, 0, "*h*", "ink", 13, "end", dy=33)
+    return f

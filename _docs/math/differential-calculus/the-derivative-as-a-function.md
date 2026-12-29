@@ -10,7 +10,7 @@ prereqs:
   - /math/functions/transformations/
   - /math/functions/functions-in-pieces/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/powers-multiples-and-sums/
 ---
 
 ## The problem
