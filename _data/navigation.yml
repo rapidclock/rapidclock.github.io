@@ -327,6 +327,8 @@
       url: /networking/machines/firewalls/
     - title: Load Balancers
       url: /networking/machines/load-balancers/
+    - title: Too Many Guests
+      url: /networking/machines/too-many-guests/
     - title: Tunnels and VPNs
       url: /networking/machines/tunnels-and-vpns/
     - title: Container Networks
@@ -338,6 +340,8 @@
     children:
     - title: Shapes of Networks
       url: /networking/design/topologies/
+    - title: Who May Talk to Whom
+      url: /networking/design/who-may-talk-to-whom/
     - title: Attacks and Defences
       url: /networking/design/attacks-and-defences/
     - title: Where Networking Stands

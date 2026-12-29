@@ -1647,9 +1647,10 @@ def address(zone, number):
 
 targets = [f"{address(z, n)}|{p}" for _, z, n, p in WHAT]
 running = [(r, subprocess.Popen(["ip", "netns", "exec", r, sys.executable, "-c", TRY, *targets], stdout=subprocess.PIPE, text=True)) for r in ROWS]
-print(f"{'from':10}" + "".join(f"{n + ':' + str(p):>13}" for n, _, _, p in WHAT))
+names = [f"{n}:{p}" for n, _, _, p in WHAT]
+print(f"{'from':9}" + "".join(f"  {n}" for n in names))
 for row, job in running:
-    print(f"{row:10}" + "".join(f"{x:>13}" for x in job.communicate()[0].split()))
+    print(f"{row:9}" + "".join(f"{x:>{len(n) + 2}}" for n, x in zip(names, job.communicate()[0].split())))
 if len(sys.argv) == 1:
     print("yes: open.  no: refused.  .: no answer")
 PY
