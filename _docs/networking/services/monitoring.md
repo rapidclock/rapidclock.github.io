@@ -274,6 +274,89 @@ IP (tos 0x0, ttl 64, id 56941, offset 0, flags [DF], proto UDP (17), length 73)
 
 `C="harbor"` is the password, twice. Whoever reads it can ask your router as well, unless their address is forbidden. (With version 3, they would see nothing.)
 
+### A question that nobody can read
+
+Version 2 of SNMP sends its password through the network in clear text, and your router tells everything about itself to whoever has read it. Version 3 repairs that. Instead of a community, there is a **user**, with two secrets: one to *prove* who asks, and one to *encrypt* what is said. In the settings of the router, two new lines take the place of the old one:
+
+```text
+gw$ grep -v '^#' /run/netlab/watch/snmpd.conf
+createUser watcher SHA-256 "grey gulls at noon" AES "two old anchors"
+rouser watcher authpriv
+X
+grep -v "^#" snmpd.conf
+agentaddress udp:161
+sysName gw
+sysLocation the cupboard beside the kitchen
+sysContact ann@office.example
+createUser watcher SHA-256 "grey gulls at noon" AES "two old anchors"
+rouser watcher authpriv
+$ sudo ./netlab.sh restart snmpd
+```
+
+`SHA-256` makes the proof, `AES` the encryption, and `authpriv` in the last line means "this user may only ask *with both*". (In the lab, the secrets stay in this file. On a machine of your own, stop `snmpd`, and let `sudo net-snmp-create-v3-user` ask you for them. They are then stored in a form that is only good for this one device.)
+
+```text
+laptop$ snmpget -v2c -c harbor -r 0 -t 2 192.168.10.1 1.3.6.1.2.1.1.5.0
+Timeout: No Response from 192.168.10.1.
+laptop$ snmpget -v3 -l authPriv -u watcher -a SHA-256 -A "grey gulls at noon" -x AES -X "two old anchors" 192.168.10.1 1.3.6.1.2.1.1.5.0
+iso.3.6.1.2.1.1.5.0 = STRING: "gw"
+```
+
+The old question gets no answer any more. The new one is long, so put its parts into the file `~/.snmp/snmp.conf` on the computer that asks (`chmod 600`). Then the short command is enough:
+
+```text
+laptop$ cat ~/.snmp/snmp.conf
+defVersion 3
+defSecurityName watcher
+defSecurityLevel authPriv
+defAuthType SHA-256
+defAuthPassphrase grey gulls at noon
+defPrivType AES
+defPrivPassphrase two old anchors
+laptop$ snmpget 192.168.10.1 1.3.6.1.2.1.1.5.0
+defVersion 3
+defSecurityName watcher
+defSecurityLevel authPriv
+defAuthType SHA-256
+defAuthPassphrase grey gulls at noon
+defPrivType AES
+defPrivPassphrase two old anchors
+mibs :
+X
+SNMPCONFPATH=/tmp snmpget 192.168.10.1 1.3.6.1.2.1.1.5.0
+iso.3.6.1.2.1.1.5.0 = STRING: "gw"
+```
+
+And on the line? Here are the third and the fourth packet of such a conversation. (In the first two, the two sides only agree on a clock.)
+
+```text
+laptop$ timeout 5 tcpdump -l -t -n -v -i eth0 udp port 161
+IP (tos 0x0, ttl 64, id 37858, offset 0, flags [DF], proto UDP (17), length 182)
+    192.168.10.20.35403 > 192.168.10.1.161:  { SNMPv3 { F=apr } { USM B=1 T=8 U="watcher" } { ScopedPDU [!scoped PDU]db_3b_84_70_9 …
+IP (tos 0x0, ttl 64, id 57631, offset 0, flags [DF], proto UDP (17), length 184)
+    192.168.10.1.161 > 192.168.10.20.35403:  { SNMPv3 { F=ap } { USM B=1 T=8 U="watcher" } { ScopedPDU [!scoped PDU]11_35_51_8c_8f …
+```
+
+`U="watcher"` can be read, and that is all. The question and the answer have become numbers.
+
+**It has better error messages, too.** With version 2, every mistake looks the same: silence. Here are four mistakes with version 3. The first has a wrong first secret, the second a wrong second one, the third a mistyped name, and the fourth forgets the encryption:
+
+```text
+laptop$ snmpget -v3 … -A 'grey gulls at night' …
+snmpget: Authentication failure (incorrect password, community or key)
+laptop$ snmpget -v3 … -X 'two new anchors' …
+Timeout: No Response from 192.168.10.1.
+laptop$ snmpget -v3 … -u wather …
+snmpget: Unknown user name
+laptop$ snmpget -v3 -l authNoPriv …
+Error in packet
+Reason: authorizationError (access denied to that object)
+```
+
+(The commands are shortened here.) Three of the four say what is wrong. Only the second is silent, because the router can't read what it was asked. So a timeout with version 3 means: the network, or the *second* secret.
+
+There is one trap for later. Version 3 also compares clocks, against somebody who plays an old question again. If a device has lost its memory of how often it was started, your program refuses its answers with `Not in time window`. Then restart the program that asks.
+
 ### Send a log line, and lose one
 
 `logger` sends one line: `-n` and `-P` say where to, `-d` means UDP, `-t` is the name of the program that speaks, and `-p` the kind of program and how bad it is. Here it is on its way, and in the file of the collector:
@@ -329,6 +412,122 @@ It works again. But both lines with "finished" are lost for ever. If a line must
 ```
 
 `-1` means: try again without end. (The lab's collector only listens on UDP.) And let something raise an alarm if a device has been silent for a day.
+
+### A log that the visitor can't change
+
+A log is often read only once, on the day after something bad. On this day, three questions decide what it is worth. Could somebody on the way read it, or write lines of their own into it? Is anything missing? And has the visitor, who was administrator on the machine, deleted their own traces?
+
+With UDP on port 514, the answers are yes, yes and yes. Here is a better one: over TCP, encrypted, with a certificate on *both* sides, and with a queue. (It needs one more package, `rsyslog-gnutls`.)
+
+```text
+$ sudo ./netlab.sh extra safelogs
+files has a second collector now, on TCP port 6514, that wants to see a certificate. The laptop
+keeps its log lines in /run/netlab/watch/own.log and sends a copy to files, where they
+arrive in /run/netlab/watch/safe. Write a line with: logger -u /run/netlab/watch/log.socket
+```
+
+The settings of the sender are the longest that you have seen on this page, so take them line by line. The first part says which certificates to use. They come from [the office's own authority](/networking/services/certificates/). The last part says where the lines go:
+
+```text
+laptop$ tail -n 8 sender.conf
+*.* action(type="omfile" file="/run/netlab/watch/own.log" template="Line")
+*.* action(type="omfwd" target="192.168.20.5" port="6514" protocol="tcp"
+           StreamDriverMode="1" StreamDriverAuthMode="x509/name"
+           StreamDriverPermittedPeers="files.harbor.internal"
+           queue.type="LinkedList" queue.filename="unsent"
+           queue.saveOnShutdown="on" action.resumeRetryCount="-1" action.resumeInterval="3")
+```
+
+`x509/name` means "look at the name in the certificate", and the line after it says which name must be there. So the laptop gives its log to nobody but the real collector. And in `collector.conf`, the same is written the other way round: `PermittedPeer=["laptop.harbor.internal"]`. One line, on its way:
+
+```text
+laptop$ logger -u log.socket -t backup "nightly backup finished"
+laptop$ cat own.log
+2026-12-29T04:59:49.322038+00:00 notice backup: nightly backup finished
+files$ cat safe/192.168.10.20.log
+cat: safe/192.168.10.20.log: No such file or directory
+files$ timeout 5 tcpdump -l -A -n -i eth0 tcp port 6514 2> /dev/null | grep -a -c "under the mat"
+0
+laptop$ logger -u log.socket -t backup "the keys are under the mat"
+```
+
+It is in the laptop's own file, and a moment later at the collector. The second line was sent while `files` was searching the packets for its words: `0` times.
+
+**Can a stranger write into it?** `desk` tries, without a certificate:
+
+```text
+desk$ echo "<13>Dec 29 03:00:00 laptop backup: all is well" | openssl s_client -connect 192.168.20.5:6514 -CAfile tls/ca.crt -quiet 2>&1 | tail -n 1
+40A703C2D0740000:error:0A000126:SSL routines:ssl3_read_n:unexpected eof while reading:../ssl/record/rec_layer_ …
+desk$ echo "<13>Dec 29 03:00:00 laptop backup: all is well" | openssl s_client -connect 192.168.20.5:6514 -CAfile tls/ca.crt -quiet 2>&1 | tail -n 1
+40A703C2D0740000:error:0A000126:SSL routines:ssl3_read_n:unexpected eof while reading:../ssl/record/rec_layer_ …
+```
+
+Refused, and the collector even says who it was. In a network without guests, this line is a small alarm.
+
+**Can the visitor delete their traces?** Somebody has logged in on the laptop with Ann's password. They are administrator now, and take out the line that shows it:
+
+```text
+laptop$ logger -u log.socket -p auth.info -t sshd "Accepted password for ann from 203.0.113.77"
+laptop$ grep -v sshd own.log > /tmp/x; cat /tmp/x > own.log; cat own.log
+2026-12-29T04:59:49.322038+00:00 notice backup: nightly backup finished
+files$ cat safe/192.168.10.20.log
+2026-12-29T04:59:56.529742+00:00 notice backup: nightly backup finished
+2026-12-29T05:00:04.831033+00:00 info sshd: Accepted password for ann from 203.0.113.77
+```
+
+On the laptop, the login never happened. On `files`, it stands there, with the time. **This is the reason why logs leave the machine at once, and not once a night.** The visitor can switch the sending off *from now on*. They can't call back what is gone. So this second place must not be open to the same people: its own passwords, no login from the machines that send to it, and nobody may delete there.
+
+**Is anything missing?** Take the collector away, and write two lines:
+
+```text
+files$ kill $(cat collector.pid)
+laptop$ logger -u log.socket -t backup "line one, nobody is listening"; logger -u log.socket -t backup "line two"
+files$ tail -n 1 safe/192.168.10.20.log
+2026-12-29T05:00:04.831033+00:00 info sshd: Accepted password for ann from 203.0.113.77
+files$ sh again.sh collector; sleep 8; tail -n 2 safe/192.168.10.20.log
+2026-12-29T05:00:29.115238+00:00 notice backup: line one, nobody is listening
+2026-12-29T05:00:29.120162+00:00 notice backup: line two
+```
+
+They waited at the sender, and came when the collector was back. (`again.sh` starts it again. The times are those of the arrival at the collector. If you want the time of the event, let the sender write it into the line.)
+
+**The fault that this causes** is silence. A year later, the certificate of the collector has expired:
+
+```text
+files$ cd tls; sh sign.sh files.harbor.internal 0; cd ..; sh again.sh collector
+laptop$ sh again.sh sender; sleep 1; logger -u log.socket -t backup "are you there?"
+files$ tail -n 1 safe/192.168.10.20.log
+2026-12-29T05:04:24.137748+00:00 notice backup: line two
+```
+
+"are you there?" doesn't arrive. No user complains, no light turns red, and every machine of the company fills its queue. Nobody notices, until the day on which the log is needed. The reason is in the sender's own messages:
+
+```text
+laptop$ grep expired sender.log | tail -n 1
+```
+
+`certificate expired`, in clear words, in a file that nobody reads. Repair it, and the line arrives, late but not lost. (Here even twice, because the sender wasn't sure about its first try. That is the better mistake of the two.)
+
+```text
+files$ cd tls; sh sign.sh files.harbor.internal 90; cd ..; sh again.sh collector
+files$ tail -n 2 safe/192.168.10.20.log
+2026-12-29T05:05:04.292381+00:00 notice backup: are you there?
+2026-12-29T05:05:04.294027+00:00 notice backup: are you there?
+```
+
+So every collection of logs needs one more small program: something that notices **silence**. On the collector, it can be this short:
+
+```bash
+# silent.sh MINUTES: which sender has said nothing for so long?
+find safe -name '*.log' -mmin +"$1" -printf '%f has been silent since %TY-%Tm-%Td %TH:%TM\n'
+```
+
+```text
+files$ bash silent.sh 60
+192.168.10.30.log has been silent since 2026-12-29 02:05
+```
+
+Let it run every hour, and send you its output if there is any. A machine that is on always says *something*, once an hour at the latest. If it doesn't, it is off, or its log is broken, or somebody has switched it off on purpose. You want to know all three.
 
 ### Who filled the line?
 
@@ -421,6 +620,67 @@ desk$ chronyd -Q 'server 192.168.20.5 iburst'
 ```
 
 Two servers, two answers, and the same clock. "System clock wrong by 600 seconds" can also mean that the *other* clock is wrong. Always ask a second one.
+
+### A time server that proves who it is
+
+NTP believes whoever answers. You have just seen that a majority protects you from *one* server with a wrong clock. It doesn't protect you if somebody sits on your line and answers for all of them. Why would anybody? Because the time decides whether a certificate is valid, whether a login is accepted, and what the log says about the night.
+
+**NTS** adds a signature. The computer first opens a TLS connection to the server (TCP port 4460), checks its certificate, and gets keys. After that, each small NTP packet carries a proof.
+
+```text
+$ sudo ./netlab.sh extra signedtime
+files gives out the time with a signature now (NTS), and the laptop asks it for that.
+Its settings are in /run/netlab/watch/chrony-laptop.conf, its log is laptop-time.log beside it.
+laptop$ chronyc -n sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^* 192.168.20.5                  3   1    77     2    +35us[  +72us] +/-  595us
+^? 192.0.2.53                    3   1   377     1   -106us[ -106us] +/-   12ms
+laptop$ chronyc -n authdata
+Name/IP address             Mode KeyID Type KLen Last Atmp  NAK Cook CLen
+=========================================================================
+192.168.20.5                 NTS     1   30  128    8    0    0    8   64
+192.0.2.53                     -     0    0    0    -    0    0    0    0
+```
+
+`authdata` is the new command. The line with `NTS` and 8 cookies (`Cook`) is signed. The other server gives the time without a proof, as everybody used to. Notice its `?` in the first list: as soon as there is one server that proves itself, chrony doesn't lean on the other one any more. In the settings, it is one word and one file:
+
+```text
+laptop$ grep -E "nts|server" chrony-laptop.conf
+server files.harbor.internal iburst nts minpoll 1 maxpoll 2
+server 192.0.2.53 iburst minpoll 1 maxpoll 2
+ntstrustedcerts /run/netlab/watch/tls/ca.crt
+```
+
+(`ntstrustedcerts` is only needed for an authority of your own. On the internet, several public time servers offer NTS with normal certificates, for example `time.cloudflare.com`.)
+
+It fails in two ways, and in both, the list says the same: `Reach 0`. The first way: somebody has "tidied up" the settings, and written the address in place of the name:
+
+```text
+laptop$ sed -i 's/server files.harbor.internal/server 192.168.20.5/' chrony-laptop.conf
+laptop$ sh ask-again.sh; sleep 8; chronyc -n sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^? 192.168.20.5                  0   1     0     -     +0ns[   +0ns] +/-    0ns
+^- 192.0.2.53                    3   1    77     2    -12us[  -12us] +/-   12ms
+laptop$ tail -n 3 laptop-time.log
+2026-12-29T04:54:14Z TLS handshake with 192.168.20.5:4460 (192.168.20.5) failed : Error in the certificate verification. The certificate is NOT trusted. The name in the certificate does not match the expected.
+```
+
+The certificate is for a *name*. You know this from [every web site](/networking/services/tls/). The second way is a firewall. It lets UDP 123 pass, because "that is NTP", and knows nothing of TCP 4460:
+
+```text
+gw$ nft insert rule inet filter forward tcp dport 4460 drop
+laptop$ sh ask-again.sh; sleep 12; chronyc -n sources
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^? 192.168.20.5                  0   1     0     -     +0ns[   +0ns] +/-    0ns
+^- 192.0.2.53                    3   1   377     0   +202us[ +202us] +/-   12ms
+```
+
+This time, there is no line about it in the log for a while, because a dropped packet makes no noise. `nc -zvw 2 files.harbor.internal 4460` finds it in two seconds.
+
+And a last trap, which is a nice little circle. To check a certificate, a computer needs the right time. To get the right time, it checks a certificate. A machine whose clock has lost its battery and says 1970 can therefore never get the time by NTS alone. So give such machines one normal time server as well, or set their clock once by hand.
 
 ### No time any more: find it, repair it, prove it
 
@@ -873,6 +1133,9 @@ if __name__ == "__main__":
 | Curves with gaps | The question got lost (UDP), or the device had no time | A longer timeout with a second try (`-t 5 -r 2`), and fewer values at once |
 | Curves of the wrong interface since a restart | The numbers of the interfaces have changed | `snmpwalk` for the names. Set your program to find interfaces by name |
 | No syslog from one device | The collector is not listening, UDP 514 is blocked, or the device sends only what is worse than a certain severity | `ss -lunp` on the collector, then `logger -n SERVER -P 514 -d test` and `tcpdump` there. Start the collector, open the port, or change the severity on the device |
+| No log lines from *any* device since a certain day | The certificate of the collector, or its disk | The sender's own messages: `certificate expired`, `suspended`. Repair it, and the queues empty themselves. Then set up an alarm for silence |
+| SNMPv3: `Authentication failure`, `Unknown user name`, `authorizationError` | The first secret, the name, or a level that is too low | The message says which. A *timeout* with version 3 is the network, or the second secret |
+| NTS: `Reach 0`, and normal NTP to the same server works | TCP 4460 is closed, or the name isn't the one in the certificate | `nc -zv SERVER 4460`, then the log of `chronyd`: `TLS handshake … failed` |
 | Events in the wrong order | Clocks, or time zones | `chronyc tracking` on each sender. NTP everywhere, and UTC everywhere |
 | `chronyc sources` shows `?` and Reach 0 | UDP 123 is blocked, or the server is gone | Follow the question with `tcpdump -n udp port 123` to the place where it ends. Open the port, or use a time server inside |
 | `chronyc sources` shows `x` | This server contradicts the others | Take it out of `chrony.conf`. If all have an `x`, there is no majority: you need more servers |
@@ -880,6 +1143,11 @@ if __name__ == "__main__":
 | The line is slow every night at the same time | A machine does its work and takes everything | Flow records for that time. Give the work a limit (`--bwlimit`), and prove it with a ping while it runs |
 
 ## Check yourself
+
+<details class="check">
+<summary>After a break-in, the log of the server shows nothing unusual. The collector shows three logins at night. What do you conclude, and what do you believe from now on?</summary>
+<p>Somebody was administrator on the server and has cleaned up. So nothing that this server says about itself is worth much any more: not its log, not its list of programs. Believe only what others say about it: the collector, the flow records of the router, the firewall. And treat it as lost: install it again.</p>
+</details>
 
 <details class="check">
 <summary>Two readings, 300 seconds apart: 12,000,000,000 and 15,750,000,000 bytes. How fast was it, and could the line of 100 Mbit/s have been full in between?</summary>

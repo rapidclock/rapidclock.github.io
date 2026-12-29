@@ -322,6 +322,144 @@ Remember this order for every "access denied" on a shared folder: *Who does the 
 
 Clean up with `sudo ./netlab.sh fix`.
 
+### Who reads along, and who may reach it at all?
+
+A file server holds what a company would miss most, and it is asked by every computer in the house. So three questions belong to it that have nothing to do with rights on folders. (You need a fresh lab: `sudo ./netlab.sh fix`, then `sudo ./netlab.sh extra share`.)
+
+**Question 1: can somebody on the way read the files?** Ann opens her table from the laptop, and at the server we search in the recorded packets for the words that are in it:
+
+```text
+files$ timeout 5 tcpdump -l -A -n -i eth0 tcp port 445 | grep -a -E -o "fuel;1200|rope;80"
+fuel;1200
+rope;80
+laptop$ smbclient -U 'ann%sunny day' //192.168.20.5/books -c 'get 2026.csv -' > /dev/null 2>&1
+```
+
+There they are. The *password* is not sent in clear text, but the *content* is. The server itself can tell you how each visitor is connected. While Ann is there:
+
+```text
+files$ smbstatus -s /run/netlab/share/smb.conf -b
+PID  Username  Group  Machine  Protocol Version  Encryption  Signing
+51041  ann  5001  192.168.10.20 (ipv4:192.168.10.20:44744)  SMB3_11  -  partial(AES-128-CMAC)
+```
+
+`SMB3_11` is the newest version, `Encryption -` means "none". `Signing` means that each message carries a signature, so nobody on the way can *change* something without being noticed. (`partial` only says that not every single message has one.) Reading is still possible.
+
+**Question 2: which old versions does it still speak?** The first version, called SMB1 or `NT1`, is from the eighties, and the worms of 2017 used it to go through whole companies in minutes. Everybody has switched it off. Really? Somebody once needed it for an old scanner that can only store its pictures in this way. In the settings, that is one line, and it stays for ever:
+
+```text
+files$ sed -i "/^\[global\]/a \  server min protocol = NT1" smb.conf; head -n 4 smb.conf
+# On a server of your own: /etc/samba/smb.conf
+[global]
+  server min protocol = NT1
+$ sudo ./netlab.sh restart smbd
+```
+
+Ask for each version alone. This is `smb-versions.sh`:
+
+```bash
+# smb-versions.sh SERVER: which versions of SMB does it accept?
+for v in NT1 SMB2_02 SMB3_00 SMB3_11; do
+  if smbclient -N -L "//$1" --option="client min protocol=$v" --option="client max protocol=$v" 2>&1 |
+    grep -q "Protocol negotiation"; then echo "$v: no"; else echo "$v: yes"; fi
+done
+```
+
+```text
+laptop$ bash smb-versions.sh 192.168.20.5
+NT1: yes
+SMB2_02: yes
+SMB3_00: yes
+SMB3_11: yes
+```
+
+(It looks only at whether the two agree on a version. What comes after that, a wrong password for example, doesn't interest it.) Four times yes.
+
+**Repair both.** Only version 3, and encrypted:
+
+```text
+files$ sed -i "s/min protocol = NT1/min protocol = SMB3/; /min protocol/a \  smb encrypt = required" smb.conf; head -n 5 smb.conf
+# On a server of your own: /etc/samba/smb.conf
+[global]
+  server min protocol = SMB3
+  smb encrypt = required
+$ sudo ./netlab.sh restart smbd
+laptop$ bash smb-versions.sh 192.168.20.5
+NT1: no
+SMB2_02: no
+SMB3_00: no
+SMB3_11: yes
+laptop$ smbclient -U 'ann%sunny day' //192.168.20.5/books -c 'get 2026.csv -'
+fuel;1200
+rope;80
+files$ timeout 5 tcpdump -l -A -n -i eth0 tcp port 445 | grep -a -c -E "fuel;1200|rope;80"
+0
+files$ smbstatus -s /run/netlab/share/smb.conf -b
+PID  Username  Group  Machine  Protocol Version  Encryption  Signing
+51194  ann  5001  192.168.10.20 (ipv4:192.168.10.20:47620)  SMB3_11  AES-128-GCM  partial(AES-128-CMAC)
+```
+
+One version, Ann can still work, the words are found `0` times on the line, and the server says `AES-128-GCM`. (`SMB3_00` says no too, because for Samba the short word `SMB3` means the newest kind, 3.11. If you still have a Windows 8, write `SMB3_00`.) And now the part that belongs to every such repair: **who can't work any more?**
+
+```text
+laptop$ smbclient -U 'ann%sunny day' //192.168.20.5/books -m SMB2 -c ls
+Protocol negotiation to server 192.168.20.5 (for a protocol between SMB2_02 and SMB2) failed: NT_STATU …
+laptop$ smbclient -N //192.168.20.5/public -c ls
+session setup failed: NT_STATUS_ACCESS_DENIED
+```
+
+The old scanner gets the first message, `Protocol negotiation … failed`. That was expected, and it needs a place of its own: a small folder on another machine that speaks the old version *only with this one address*.
+
+The second one was not expected. The folder `public`, for everybody, is dead, and it says `ACCESS_DENIED`. That sounds like rights, but you haven't touched the rights! Think: from what is the key for the encryption made? From the visitor's **password**. A guest has none. So a guest can't encrypt, and the server insists on it. The repair is to ask for it only where it matters:
+
+```text
+files$ sed -i "/smb encrypt = required/d; /^\[books\]/a \  smb encrypt = required" smb.conf; grep -E "^\[|encrypt|protocol" smb.conf
+[global]
+  server min protocol = SMB3
+[public]
+[books]
+  smb encrypt = required
+$ sudo ./netlab.sh restart smbd
+laptop$ smbclient -N //192.168.20.5/public -c ls
+  .                                   D        0  Tue Dec 29 04:44:32 2026
+  ..                                  D        0  Tue Dec 29 04:44:32 2026
+  report.txt                          N       18  Tue Dec 29 04:44:32 2026
+files$ sed -i "/smb encrypt = required/d; /^\[books\]/a \  smb encrypt = required" smb.conf; grep -E "^\[|encrypt|protocol" smb.conf
+[global]
+  server min protocol = SMB3
+```
+
+You will meet the same thing from the other side. Windows 11 since version 24H2 (all but Home) asks *every* file server for signatures, and [refuses guests](https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-signing). A cheap storage box without passwords worked yesterday, and doesn't after the update. The right repair is a user with a password on the box, and not to switch the protection off on every computer.
+
+**Question 3: who can reach port 445 at all?** On most networks: everybody, also the printer and the guest. Say who needs it, and let the server refuse the rest. Here it is only the laptop:
+
+```text
+desk$ nc -zvw 2 192.168.20.5 445
+Connection to 192.168.20.5 445 port [tcp/microsoft-ds] succeeded!
+files$ nft 'add table inet share; add chain inet share in { type filter hook input priority 0; };
+  add rule inet share in tcp dport 445 ip saddr != 192.168.10.20 counter drop'
+desk$ nc -zvw 2 192.168.20.5 445
+nc: connect to 192.168.20.5 port 445 (tcp) timed out: Operation now in progress
+laptop$ nc -zvw 2 192.168.20.5 445
+Connection to 192.168.20.5 445 port [tcp/microsoft-ds] succeeded!
+```
+
+In a larger network, this rule is on the router between the [zones](/networking/design/who-may-talk-to-whom/).
+
+And there is the other direction, which nobody thinks of. **Port 445 out to the internet.** No honest reason exists for it. But a prepared document or mail can contain a picture with an address such as `\\stranger.example\pic`. The computer then goes there, and politely introduces itself with your name and a proof of your password, which the stranger can use to guess it at home. (In the lab, a program on `web` plays the stranger, `nc -lk 445`.) One rule on the office router ends it:
+
+```text
+laptop$ nc -zvw 2 192.0.2.80 445
+Connection to 192.0.2.80 445 port [tcp/microsoft-ds] succeeded!
+gw$ nft insert rule inet filter forward oifname eth2 tcp dport 445 counter reject
+laptop$ nc -zvw 2 192.0.2.80 445
+nc: connect to 192.0.2.80 port 445 (tcp) failed: Connection refused
+gw$ nft list chain inet filter forward | grep 445
+                oifname "eth2" tcp dport 445 counter packets 1 bytes 60 reject
+```
+
+`reject` and not `drop`, because the people inside are your own, and shall get an answer at once. Look at this counter now and then. It should stand still. If it rises, one of your computers has just tried to introduce itself to a stranger, and you know which day it was.
+
 ## Build it by hand
 
 You will build a file server that keeps no notes about its clients, and a client with a cache and with patience. Then answers get lost, the server restarts, and a file disappears. It is about 95 lines.
@@ -755,9 +893,16 @@ if __name__ == "__main__":
 | Mounting takes 30 seconds, and then all is fine | The server looks up your name in DNS and gets no answer | Reverse DNS for your address (`dig -x ADDRESS`, see [DNS](/networking/services/dns/)), or `/etc/hosts` on the server |
 | `NT_STATUS_LOGON_FAILURE` | Name or password | Try it with `smbclient`. On the server, `smbpasswd ann` sets a new one |
 | `NT_STATUS_ACCESS_DENIED` | One of the two locks | The share in `smb.conf`, then the rights of the folder. `testparm` checks the settings for typing mistakes |
+| `Protocol negotiation … failed`, or an old scanner can't store its files any more | The two have no version in common, since the old one was switched off | `smb-versions.sh`. Update the device, or give it a server of its own that only this one address can reach |
+| A public folder says `ACCESS_DENIED` since encryption or signatures were switched on | A guest has no password, so there is no key | `smb encrypt = required` only for the shares with users. Or give the guest a user |
 | SMB from home: timed out | Providers block port 445 | Use a VPN |
 
 ## Check yourself
+
+<details class="check">
+<summary>After a Windows update, one laptop can't open the folder on the old storage box any more. All the others can. What do you suspect, and what do you do?</summary>
+<p>The update makes this laptop insist on signatures, and it refuses guests. The box offers a folder without a password, or knows only an old version. Look at the box: is there an update, and can it have users with passwords? Do that for everybody, because the other laptops get the same update next month. Switching the protection off on the laptop is the wrong end.</p>
+</details>
 
 <details class="check">
 <summary>The file server is restarted for an update, which takes four minutes. What happens to a program that is just writing to it over NFS (hard)?</summary>

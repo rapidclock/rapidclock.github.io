@@ -31,12 +31,15 @@
 #   sameaddress  two machines of the office with the same hardware address
 #   secondrouter the office with a second router that leads to a warehouse
 #   oldtls       a web server that still speaks the old versions of TLS
+#   logins       a login log of three weeks, and the keys of three servers
+#   safelogs     log lines over TLS, with a queue. Needs: rsyslog-gnutls
+#   signedtime   a time server that proves who it is (NTS)
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls"
+GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls logins safelogs signedtime"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -2264,6 +2267,188 @@ extra_oldtls() {
   on dns curl -4 -s -o /dev/null -A shop-app/7 --tls-max 1.2 https://www.harbor.example/
   say "The web server was set up nine years ago, and nobody has changed its list of TLS versions since."
   say "It notes the version of every visitor in $RUN/visitors.log"
+}
+
+# -------------------------------------------------------------------- logins
+extra_logins() {
+  local d=$RUN/logins k m
+  mkdir -p "$d/keys" "$d/made"
+  python3 - "$d" << 'PY' || die "the scene 'logins' could not write its log"
+"""Three weeks of the login log of a file server that can be reached from the internet."""
+import random
+import sys
+from datetime import datetime, timedelta
+
+rnd = random.Random(7)
+lines = []
+
+
+def add(t, text):
+    lines.append((t, f"{t:%Y-%m-%dT%H:%M:%S} files sshd[{rnd.randint(1000, 60000)}]: {text}"))
+
+
+start = datetime(2026, 12, 7)
+names = ["root", "admin", "test", "ubuntu", "oracle", "postgres", "user", "git", "pi", "ftp"]
+crowd = [f"198.51.100.{n}" for n in rnd.sample(range(2, 250), 60)]
+for day in range(21):
+    d = start + timedelta(days=day)
+    # strangers who guess, all day long
+    for _ in range(rnd.randint(380, 520)):
+        t = d + timedelta(seconds=rnd.randint(0, 86399))
+        n = rnd.choice(names)
+        who = n if n == "root" else f"invalid user {n}"
+        add(t, f"Failed password for {who} from {rnd.choice(crowd)} port {rnd.randint(30000, 60999)} ssh2")
+    # people who work here
+    if d.weekday() < 5:
+        for name, src in (("tim", "192.168.10.20"), ("tim", "192.168.10.20"), ("ann", "192.168.10.30")):
+            t = d + timedelta(hours=rnd.randint(7, 16), minutes=rnd.randint(0, 59), seconds=rnd.randint(0, 59))
+            add(t, f"Accepted publickey for {name} from {src} port {rnd.randint(30000, 60999)} ssh2: ED25519 SHA256:@{name}@")
+    # the nightly backup
+    add(d + timedelta(hours=1, minutes=30, seconds=rnd.randint(0, 9)),
+        f"Accepted publickey for backup from 192.168.20.7 port {rnd.randint(30000, 60999)} ssh2: ED25519 SHA256:@backup@")
+    # a script that nobody remembers, since its key was taken away
+    if day >= 5:
+        for q in range(96):
+            add(d + timedelta(minutes=15 * q, seconds=2),
+                f"Connection closed by authenticating user scanner 192.168.10.40 port {rnd.randint(30000, 60999)} [preauth]")
+# somebody who guesses slowly, one name, and comes in
+t = datetime(2026, 12, 14, 0, 7)
+for i in range(58):
+    add(t, f"Failed password for ann from 203.0.113.{rnd.choice([71, 72, 77])} port {rnd.randint(30000, 60999)} ssh2")
+    t += timedelta(minutes=rnd.randint(90, 160), seconds=rnd.randint(0, 59))
+for t in (datetime(2026, 12, 19, 3, 12, 40), datetime(2026, 12, 19, 3, 31, 5), datetime(2026, 12, 23, 2, 48, 51)):
+    add(t, f"Accepted password for ann from 203.0.113.77 port {rnd.randint(30000, 60999)} ssh2")
+lines.sort()
+open(sys.argv[1] + "/auth.log", "w").write("\n".join(x for _, x in lines) + "\n")
+PY
+  for k in tim ann backup ben build office; do
+    case $k in
+      build) ssh-keygen -q -t rsa -b 2048 -N '' -C root@build-2017 -f "$d/made/$k" ;;
+      *) ssh-keygen -q -t ed25519 -N '' -C $k@laptop -f "$d/made/$k" ;;
+    esac
+    m=$(ssh-keygen -lf "$d/made/$k.pub" | awk '{ print $2 }')
+    sed -i "s|SHA256:@$k@|$m|" "$d/auth.log"
+    printf '%s %s\n' "$m" "$k" >> "$d/prints"
+  done
+  sed -i 's/@laptop$/@nas/' "$d/made/backup.pub"
+  cat "$d/made/"{tim,ann,build}.pub > "$d/keys/files.root"
+  { printf 'restrict,from="192.168.20.7",command="/usr/local/bin/backup-only" '; cat "$d/made/backup.pub"; } > "$d/keys/files.backup"
+  cat "$d/made/"{tim,ben}.pub > "$d/keys/shop.root"
+  cat "$d/made/"{office,backup}.pub > "$d/keys/db.root"
+  { echo "$(awk '$2 == "tim" { print $1 }' "$d/prints") tim      works here"
+    echo "$(awk '$2 == "ann" { print $1 }' "$d/prints") ann      works here"
+    echo "$(awk '$2 == "ben" { print $1 }' "$d/prints") ben      left on 30 November"
+    echo "$(awk '$2 == "backup" { print $1 }' "$d/prints") backup   the program on the NAS, 192.168.20.7"; } > "$d/owners.txt"
+  rm -r "$d/made" "$d/prints"
+  say "$d holds three weeks of the login log of 'files' (auth.log), the lists of keys"
+  say "of three servers (keys), and what the office knows about their owners (owners.txt)."
+}
+
+# ----------------------------------------------------- safelogs, signedtime
+# office_papers NAME...: an authority of the office, and a certificate for
+# each of these machines, in $RUN/watch/tls.
+office_papers() {
+  local d=$RUN/watch/tls n
+  mkdir -p "$d"; cd "$d" || die "no folder $d"
+  [ -f ca.crt ] || openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj "/CN=Office CA" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" -keyout ca.key -out ca.crt 2> /dev/null
+  cat > sign.sh << 'S'
+# sign.sh NAME DAYS: a key and a certificate for one machine of the office
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=$1" \
+  -addext "subjectAltName=DNS:$1" -keyout "$1.key" -out "$1.csr" 2> /dev/null
+openssl x509 -req -in "$1.csr" -CA ca.crt -CAkey ca.key -days "$2" -copy_extensions copy -out "$1.crt" 2> /dev/null
+S
+  for n in "$@"; do sh sign.sh "$n" 90; done
+  cd - > /dev/null || true
+}
+on_watch() { grep -qsx watch $RUN/extras || { extra watch > /dev/null; }; }
+
+extra_safelogs() {
+  local w=$RUN/watch t=$RUN/watch/tls
+  [ -f /usr/lib/"$(uname -m)"-linux-gnu/rsyslog/lmnsd_gtls.so ] || die "the scene 'safelogs' needs: apt install rsyslog-gnutls"
+  on_watch
+  office_papers files.harbor.internal laptop.harbor.internal
+  mkdir -p "$w/safe" "$w/waiting"
+  cat > "$w/collector.conf" << C
+# On the collector: /etc/rsyslog.d/10-collector.conf
+global(processInternalMessages="on"
+       DefaultNetstreamDriver="gtls"
+       DefaultNetstreamDriverCAFile="$t/ca.crt"
+       DefaultNetstreamDriverCertFile="$t/files.harbor.internal.crt"
+       DefaultNetstreamDriverKeyFile="$t/files.harbor.internal.key")
+module(load="imtcp" StreamDriver.Mode="1" StreamDriver.AuthMode="x509/name"
+       PermittedPeer=["laptop.harbor.internal"])
+input(type="imtcp" port="6514")
+template(name="PerSender" type="string" string="$w/safe/%fromhost-ip%.log")
+template(name="Line" type="string" string="%timegenerated:::date-rfc3339% %syslogseverity-text% %syslogtag%%msg%\n")
+if \$inputname == "imtcp" then action(type="omfile" dynaFile="PerSender" template="Line")
+else action(type="omfile" file="$w/collector.log" template="Line")
+C
+  cat > "$w/sender.conf" << C
+# On every sender: /etc/rsyslog.d/90-sender.conf
+global(workDirectory="$w/waiting" processInternalMessages="on"
+       DefaultNetstreamDriver="gtls"
+       DefaultNetstreamDriverCAFile="$t/ca.crt"
+       DefaultNetstreamDriverCertFile="$t/laptop.harbor.internal.crt"
+       DefaultNetstreamDriverKeyFile="$t/laptop.harbor.internal.key")
+module(load="imuxsock" SysSock.Use="off")
+input(type="imuxsock" Socket="$w/log.socket")
+template(name="Line" type="string" string="%timegenerated:::date-rfc3339% %syslogseverity-text% %syslogtag%%msg%\n")
+# What this program says about itself stays here, in a file of its own.
+if \$programname startswith "rsyslogd" then { action(type="omfile" file="$w/sender.log" template="Line") stop }
+*.* action(type="omfile" file="$w/own.log" template="Line")
+*.* action(type="omfwd" target="192.168.20.5" port="6514" protocol="tcp"
+           StreamDriverMode="1" StreamDriverAuthMode="x509/name"
+           StreamDriverPermittedPeers="files.harbor.internal"
+           queue.type="LinkedList" queue.filename="unsent"
+           queue.saveOnShutdown="on" action.resumeRetryCount="-1" action.resumeInterval="3")
+C
+  cat > "$w/again.sh" << C
+# again.sh collector|sender: start this rsyslogd again, with its present settings
+[ ! -s "$w/\$1.pid" ] || kill "\$(cat "$w/\$1.pid")"; sleep 1
+rsyslogd -f "$w/\$1.conf" -i "$w/\$1.pid" < /dev/null > /dev/null 2>&1
+C
+  unconfined files sh "$w/again.sh" collector
+  unconfined laptop sh "$w/again.sh" sender
+  say "files has a second collector now, on TCP port 6514, that wants to see a certificate. The laptop"
+  say "keeps its log lines in $w/own.log and sends a copy to files, where they"
+  say "arrive in $w/safe. Write a line with: logger -u $w/log.socket"
+}
+
+extra_signedtime() {
+  local w=$RUN/watch t=$RUN/watch/tls
+  on_watch
+  office_papers files.harbor.internal
+  mkdir -p "$w/nts"; mkdir -p -m 770 "$w/talk"
+  cat > "$w/chrony-files.conf" << C
+# On the office's own time server: /etc/chrony/chrony.conf
+local stratum 3
+allow 192.168.0.0/16
+ntsservercert $t/files.harbor.internal.crt
+ntsserverkey $t/files.harbor.internal.key
+ntsdumpdir $w/nts
+cmdport 0
+bindcmdaddress /
+pidfile $w/chronyd.pid
+C
+  cat > "$w/chrony-laptop.conf" << C
+# On a computer of your own: /etc/chrony/chrony.conf
+server files.harbor.internal iburst nts minpoll 1 maxpoll 2
+server 192.0.2.53 iburst minpoll 1 maxpoll 2
+ntstrustedcerts $t/ca.crt
+bindcmdaddress 127.0.0.1
+bindcmdaddress $w/talk/chronyd.sock
+pidfile $w/chrony-laptop.pid
+C
+  service restart chronyd > /dev/null
+  cat > "$w/ask-again.sh" << C
+# ask-again.sh: start the laptop's chronyd again, with its present settings
+[ ! -s "$w/chrony-laptop.pid" ] || kill "\$(cat "$w/chrony-laptop.pid")"; sleep 1
+chronyd -x -u root -L 0 -l "$w/laptop-time.log" -f "$w/chrony-laptop.conf" < /dev/null > /dev/null 2>&1
+C
+  unconfined laptop sh "$w/ask-again.sh"
+  say "files gives out the time with a signature now (NTS), and the laptop asks it for that."
+  say "Its settings are in $w/chrony-laptop.conf, its log is laptop-time.log beside it."
 }
 
 # --------------------------------------------------------- box, guestrouter
