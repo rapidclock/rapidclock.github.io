@@ -527,6 +527,126 @@ Every ping arrives, and the connection is dead. Nobody has told it: it will hang
 
 With `snat to` and the shared address, the connection stops for a few seconds and then goes on. This helps with a simple pair and a simple rule. It doesn't help if the rules are strict and only let a connection *begin* in the proper way, because the second router has not seen the beginning. Then the two boxes must tell each other what they know, over a cable of their own (on Linux, `conntrackd` does this). Ask this question about every pair before you buy it. And test it with a download that is running, not only with a ping.
 
+### A third voice: find it, shut it out, prove it
+
+The two routers believe each other without a question: whoever calls out the higher number is in charge. Now somebody brings an old router up from the cellar, and plugs it in beside the `pc`, "to have a look at it". It comes from another branch of the company, and there it was the first of a pair. (Begin afresh: `fix`, `extra pair`, and wait five seconds.)
+
+```text
+pc$ ping -c 3 -W 1 172.16.2.80 | grep loss
+3 packets transmitted, 3 received, 0% packet loss, time 2007ms
+$ sudo ./netlab.sh extra thirdrouter
+The street with the two routers. Somebody has found an old router in the cellar, spare
+(172.16.1.9), and has plugged it in beside pc to have a look at it. The cable to it is the port
+spare of the switch swin.
+pc$ ping -c 3 -W 1 172.16.2.80 | grep loss
+3 packets transmitted, 0 received, +3 errors, 100% packet loss, time 2007ms
+```
+
+From one second to the next, nobody gets out. No cable is broken, both routers are healthy, and nobody has touched their settings. **Find it.** Who calls out in this street?
+
+```text
+pc$ tcpdump -t -n -c 3 -i eth0 vrrp
+IP 172.16.1.9 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 250, authtype none, intvl 1s, length 20
+pc$ ip neigh show 172.16.1.1
+172.16.1.1 dev eth0 lladdr 02:00:00:00:21:09 REACHABLE
+router1$ grep -i "state\|higher" router1.log | tail -n 4
+Tue Dec 29 05:50:31 2026: (inside) Entering MASTER STATE
+Tue Dec 29 05:50:31 2026: (outside) Entering MASTER STATE
+Tue Dec 29 05:50:43 2026: (inside) Master received advert from 172.16.1.9 with higher priority 250, ou …
+Tue Dec 29 05:50:43 2026: (inside) Entering BACKUP STATE
+router1$ ip -4 -br addr show lan
+lan@if1098       UP             172.16.1.2/24
+```
+
+A third address, .9, with the priority 250. And look at `router1`: it has done everything right. It heard "250", compared it with its own 200, and politely took one step back. The shared address .1 is gone from its card. Now the street sends everything to `:21:09`, and that router has no way out.
+
+Write down the two things that you have now, the sender .9 and the hardware address. The switch knows the socket:
+
+```text
+swin$ bridge fdb show br br0 | grep 02:00:00:00:21:09 | grep -v self
+02:00:00:00:21:09 dev spare master br0
+```
+
+**First aid** is on the switch, not on the routers: this one port off. (`spare` is the name of the port here. On a real switch it is a number.)
+
+```text
+swin$ ip link set spare down
+pc$ ping -c 3 -W 1 172.16.2.80 | grep loss
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+pc$ tcpdump -t -n -c 2 -i eth0 vrrp
+IP 172.16.1.2 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 200, authtype none, intvl 1s, length 20
+```
+
+`router1` waited for three missing calls, and took over again. Then go to the socket, and ask kindly. Mostly, it is somebody who wanted to help.
+
+**Now the repair, so that it can't happen again.** The first idea is almost always this one: the routers shall listen only to each other. One rule on both:
+
+```text
+router1$ nft 'table ip street { chain in { type filter hook input priority 0; ip protocol vrrp ip saddr != { 172.16.1.2, 172.16.1.3, 172.16.2.2, 172.16.2.3 } counter drop; }; }'
+(the same on router2, and the old router is plugged in again)
+router1$ ip -4 -br addr show lan
+lan@if1616       UP             172.16.1.2/24 172.16.1.1/24
+pc$ arping -c 1 -I eth0 172.16.1.1
+ARPING 172.16.1.1 from 172.16.1.20 eth0
+Unicast reply from 172.16.1.1 [02:00:00:00:21:09]  2.612ms
+Unicast reply from 172.16.1.1 [02:00:00:00:21:01]  3.992ms
+Sent 1 probes (1 broadcast(s))
+Received 2 response(s)
+pc$ for i in 1 2 3 4 5 6; do ip neigh flush all; ping -c 1 -W 1 172.16.2.80 | grep loss; done
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+1 packets transmitted, 0 received, 100% packet loss, time 1ms
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+```
+
+It looks good at first: `router1` is in charge again. But the old router *also* thinks that it is, and nobody has told the `pc` whom to believe. Two answers to one question, and in all six tries the wrong one was faster. **You have made the split brain from above with your own hands.** The routers can only decide what *they* believe. What the whole street hears is decided by the switch.
+
+So the rule belongs there. Only behind two of its ports does a router live, and only from these two may a call for .1 come:
+
+```bash
+table bridge door {
+  chain in {
+    type filter hook prerouting priority 0;
+    iifname { "router1", "router2" } accept
+    ip protocol vrrp counter drop
+    arp saddr ip 172.16.1.1 counter drop
+  }
+}
+```
+
+```text
+swin$ nft -f door.nft
+pc$ for i in 1 2 3 4 5 6; do ip neigh flush all; ping -c 1 -W 1 172.16.2.80 | grep loss; done
+1 packets transmitted, 1 received, 0% packet loss, time 1ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+1 packets transmitted, 1 received, 0% packet loss, time 3ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+pc$ arping -c 1 -I eth0 172.16.1.1
+ARPING 172.16.1.1 from 172.16.1.20 eth0
+Unicast reply from 172.16.1.1 [02:00:00:00:21:01]  1.672ms
+Sent 1 probes (1 broadcast(s))
+Received 1 response(s)
+swin$ nft list table bridge door | grep counter
+                ip protocol vrrp counter packets 6 bytes 240 drop
+                arp saddr ip 172.16.1.1 counter packets 67 bytes 1876 drop
+```
+
+The old router is still plugged in, and still shouts. Its calls end at the socket, and the counters show how many there were. Look at the second line of the counters: it isn't only the VRRP calls. The old router also says "172.16.1.1 lives here" by ARP. If you only stop one of the two, the lie comes in through the other. On a bought switch, look for an *access list* on the ports of the desks (no VRRP), and for [dynamic ARP inspection](/networking/design/attacks-and-defences/).
+
+**"But VRRP has a password."** Many instructions show it (`auth_type PASS`). Here is what every computer in the street sees then:
+
+```text
+pc$ tcpdump -t -n -v -c 1 -i eth0 vrrp
+IP (tos 0xc0, ttl 255, id 8, offset 0, flags [none], proto VRRP (112), length 40)
+    172.16.1.2 > 224.0.0.18: VRRPv2, Advertisement, vrid 10, prio 200, authtype simple, intvl 1s, leng …
+```
+
+`auth "herring7"`, in clear letters, every second. It helps against one thing only: that an old router with *other* settings is taken seriously by accident. Then the two routers ignore it, and you are back at two answers. The newer version of VRRP, number 3, has no password any more for this reason.
+
 ## Practise: three drawings
 
 Put your finger on things, and follow packets. Answer first, then open.
@@ -937,6 +1057,7 @@ First find out the *shape* of the failure: who is affected, and what do they hav
 | Two places, only to each other | The tunnel or the line between them |
 | Nobody, but it is slow | One half of a pair is gone. Look for the first failure |
 | All for a few seconds, now and then | Something is switching back and forth: VRRP, spanning tree, a loose cable |
+| Everybody in one network, and both routers are healthy | [A third voice](#a-third-voice-find-it-shut-it-out-prove-it): `tcpdump vrrp` shows a sender that you don't know. Or a [second DHCP server](/networking/services/dhcp/) |
 
 Two special cases of redundancy:
 
@@ -948,6 +1069,11 @@ Two special cases of redundancy:
 {% include paper.html id="al-fares-2008" %}
 
 ## Check yourself
+
+<details class="check">
+<summary>In the log of your first router stands: <code>Master received advert from 172.16.1.9 with higher priority 250, ours 200</code>. Your two routers are .2 and .3. What has happened, and what do you do first?</summary>
+<p>A third device in this street says that it is in charge, and your router has stepped back for it. First find its hardware address (<code>ip neigh</code> on any computer there, for the shared address), then its port on the switch, and switch this port off. A rule on the routers alone would only give you two in charge.</p>
+</details>
 
 <details class="check">
 <summary>An office has two internet lines from two providers, two routers with VRRP and one switch in the middle. What would you buy next?</summary>

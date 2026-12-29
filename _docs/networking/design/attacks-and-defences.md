@@ -26,14 +26,27 @@ Nobody has broken in anywhere. No password was stolen. Somebody has only sent ti
 
 The protocols you have learned come from a time when everybody on the network knew each other. So they *believe*:
 
-| Who believes what? | And what if it is a lie? |
-| --- | --- |
-| [ARP](/networking/link/arp/): whoever answers has the address | Somebody sits between you and the router |
-| [DHCP](/networking/services/dhcp/): whoever offers is the server | You get a wrong router and a wrong DNS server |
-| [IP](/networking/ip/the-ip-packet/): the sender is who it says | The answer goes to somebody who never asked |
-| [TCP](/networking/transport/tcp-connections/): who knocks will also come in | The list of guests is full of ghosts |
-| [DNS](/networking/services/dns/): the first answer with the right number counts | A name leads to somebody else's server |
-| [BGP](/networking/ip/bgp/): whoever announces a network owns it | Half a continent sends its packets to the wrong place |
+| Who believes what? | And what if it is a lie? | Notice it, and block it |
+| --- | --- | --- |
+| [ARP](/networking/link/arp/): whoever answers has the address | Somebody sits between you and the router | [Below, on this page](#the-stranger-in-between) |
+| [DHCP](/networking/services/dhcp/): whoever offers is the server | You get a wrong router and a wrong DNS server | [Who may plug in here?](/networking/services/who-may-plug-in/) |
+| [IP](/networking/ip/the-ip-packet/): the sender is who it says | The answer goes to somebody who never asked | [Below](#the-faked-sender) |
+| [TCP](/networking/transport/tcp-connections/): who knocks will also come in | The list of guests is full of ghosts | [Below](#the-flood), and [Too many guests](/networking/machines/too-many-guests/) |
+| [DNS](/networking/services/dns/): the first answer with the right number counts | A name leads to somebody else's server | [Trust the name](/networking/services/trust-the-name/) |
+| [BGP](/networking/ip/bgp/): whoever announces a network owns it | Half a continent sends its packets to the wrong place | [Two guards for a neighbour](/networking/ip/bgp/#two-guards-for-a-neighbour-that-you-trust) |
+
+That isn't all. Here are the smaller ones. They are heard only inside one building, and most of the time nobody has a bad intention:
+
+| Who believes what? | The lie | Notice it, and block it |
+| --- | --- | --- |
+| A switch: the sender's address is right | [An address jumps](/networking/link/switching/#an-address-that-jumps) from port to port, or a thousand new ones [fill the notebook](/networking/link/switching/#when-the-notebook-is-full) | A limit for each port |
+| A laptop: the Wi-Fi with this name is ours | [A second access point with your name](/networking/link/wifi/#a-second-access-point-with-your-name), or "you are [thrown out](/networking/link/wifi/#thrown-out-again-and-again)" | WPA3 or protected frames, a check of the server |
+| IPv6: whoever says so is the router | [All traffic takes a detour](/networking/ip/ipv6-in-practice/#a-machine-that-says-i-am-the-router), although you "don't use IPv6" | A guard on the ports of the desks |
+| ICMP: this router knows a better way | [One message moves a route](/networking/ip/icmp/#the-message-that-moves-a-route) | A setting on each machine |
+| OSPF: a router that says hello is one of us | [A neighbour nobody invited](/networking/ip/ospf/#a-neighbour-nobody-invited) | Silent ports, and a key |
+| VRRP: the highest number is in charge | [A third voice](/networking/design/topologies/#a-third-voice-find-it-shut-it-out-prove-it) | A rule on the switch |
+| NTP: this is the right time | Certificates seem to be invalid, logs can't be compared | [A time server that proves who it is](/networking/services/monitoring/#a-time-server-that-proves-who-it-is) |
+| A browser: this certificate is signed, so it is right | [Somebody else has a certificate with your name](/networking/services/certificates/#somebody-else-has-a-certificate-with-your-name) | The public log |
 
 Almost all attacks on networks are one of these lies. So you do not have to learn a hundred attacks. Ask of each protocol: *what does it believe without checking?*
 
@@ -84,13 +97,25 @@ And the root? **A lie about the sender could be noticed at exactly one place: wh
 
 No single defence holds. So you put several behind each other, and each one asks a different question. This is **defence in depth**:
 
-1. *Who may come in at all?* Firewall, closed ports.
-2. *How far do they get once they are inside?* Small networks. The printer may not talk to the database.
-3. *Who are you?* Login, keys, certificates, for every service, also inside. The idea that being "inside" proves nothing is called **zero trust**.
-4. *What can they read if they listen?* Nothing, because everything is encrypted.
-5. *Would we notice?* Logs, alarms, and somebody who looks at them.
+1. *Who may come in at all?* [Firewall](/networking/machines/firewalls/), closed ports, and [a socket that asks first](/networking/services/who-may-plug-in/).
+2. *How far do they get once they are inside?* [Small networks](/networking/design/who-may-talk-to-whom/). The printer may not talk to the database.
+3. *Who are you?* Login, [keys](/networking/services/ssh/), [certificates](/networking/services/certificates/), for every service, also inside. The idea that being "inside" proves nothing is called **zero trust**.
+4. *What can they read if they listen?* Nothing, because [everything is encrypted](/networking/services/tls/).
+5. *Can they call home?* Not if [the way out](/networking/machines/firewalls/#the-way-out) is closed, too.
+6. *Would we notice?* [Logs that nobody can change](/networking/services/monitoring/#a-log-that-the-visitor-cant-change), [a sensor](/networking/services/a-sensor-on-the-wire/), and somebody who looks at them.
 
 If you have time for only one thing, take the last one. Many break-ins go unnoticed for weeks, although everything was in the log.
+
+### Step 7: Where do I begin?
+
+You can't build all of it at once, and you don't have to. This is a good order for a small company. Each step helps by itself, even if the next one never comes:
+
+1. **Make lists.** What is [open to the world](/networking/machines/cloud-networks/#make-a-list-of-everything-that-is-public)? [Which keys open which machine](/networking/services/ssh/#whose-keys-open-which-machine)? [Who has a key for the VPN](/networking/machines/tunnels-and-vpns/#a-laptop-is-lost)? This costs a day, and it always finds something.
+2. **Close what nobody needs.** Every line on the lists that nobody can explain.
+3. **Updates**, and first for [what stands on the internet](/networking/machines/tunnels-and-vpns/#the-vpn-machine-gets-its-updates-first).
+4. **Bring the logs to a second machine.** Without them, you will never know what happened.
+5. **One wall inside.** Things without a person (cameras, printers, the heating) get [a network of their own](/networking/design/who-may-talk-to-whom/).
+6. **Practise a bad morning** once, with a card in your hand: [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/). It is much too late to read it on the day itself.
 
 ## What people get wrong
 
@@ -960,6 +985,8 @@ if __name__ == "__main__":
 | The line is full, and it is UDP from port 53, 123 or 11211 | `tcpdump -n -c 1000 udp` | Amplification. Call your provider |
 | New computers get a strange router | `tcpdump -n -e port 67 or port 68` | A second DHCP server. Mostly somebody's own Wi-Fi router |
 | Certificate warnings for *all* sites | `openssl s_client`, look at the issuer | Somebody in between: a company proxy, a hotel, or worse |
+| One machine calls the same stranger, again and again, in even steps | `ss -tn`, the router's list of conversations | A program that calls home. It may be an update, or [somebody who is already inside](/networking/diagnosis/somebody-is-in-the-network/) |
+| Many failed logins, and then one that worked | `grep Accepted` in the login log | [Read it in the right order](/networking/services/ssh/#read-a-login-log) |
 
 <span id="who-has-how-many"></span>**Who has how many?** One line counts the open connections for each visitor, the largest number first:
 

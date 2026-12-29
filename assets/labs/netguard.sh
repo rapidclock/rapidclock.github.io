@@ -38,12 +38,13 @@
 #   oldrules     a server with a list of rules that has grown for years
 #   lostkey      a VPN machine with four devices, one of which gets lost
 #   badge        a small cloud whose machines can ask for their badge
+#   thirdrouter  a third router in the pair's street that says it is in charge
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls logins safelogs signedtime wayout oldrules lostkey badge"
+GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls logins safelogs signedtime wayout oldrules lostkey badge thirdrouter"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -2635,6 +2636,19 @@ S
   say "front has a new page, /preview, which fetches pictures for partners. app sends a copy every night"
   say "(run app sh $d/nightly.sh). The provider's log is $d/badge.log,"
   say "its setting is in badge.conf beside it."
+}
+
+# --------------------------------------------------------------- thirdrouter
+extra_thirdrouter() {
+  grep -qsx pair $RUN/extras || { extra pair > /dev/null; sleep 5; }
+  local d=$RUN/pair
+  host spare swin 172.16.1.9/24 02:00:00:00:21:09
+  sed 's/priority .*/priority 250/' $d/router1.conf | sed -n '1,/^}/p' | sed 's/interface lan/interface eth0/' > $d/spare.conf
+  on spare setsid keepalived -n -l -f "$d/spare.conf" --pid "$d/spare.pid" --vrrp_pid "$d/spare.vrrp" < /dev/null > "$d/spare.log" 2>&1 &
+  sleep 2
+  say "The street with the two routers. Somebody has found an old router in the cellar, spare"
+  say "(172.16.1.9), and has plugged it in beside pc to have a look at it. The cable to it is the port"
+  say "spare of the switch swin."
 }
 
 # --------------------------------------------------------- box, guestrouter
