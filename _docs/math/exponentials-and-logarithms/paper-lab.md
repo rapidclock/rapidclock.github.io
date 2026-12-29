@@ -563,7 +563,7 @@ The paper ends with forecasts. From an assumed number of nodes it computes the n
 
 $$E = \frac{1}{2(R+1)} \left(1 - \frac{1}{N^{R+1}}\right) N$$
 
-Its proof adds up the outdegrees of Lemma 1 over all ranks and replaces the sum by an integral, a tool of Stage 9. Here you use the lemma as it stands. The paper takes $$R = -0.81$$, "the median of the three observed rank exponents", and for the diameter $$H = 4.71$$, "the median of the observed values". These are its two tables.
+Its proof adds up the outdegrees of Lemma 1 over all ranks and replaces the sum by an integral, a tool of Stage 10. Here you use the lemma as it stands. The paper takes $$R = -0.81$$, "the median of the three observed rank exponents", and for the diameter $$H = 4.71$$, "the median of the observed values". These are its two tables.
 
 Table 4 assumes that the nodes grow by 1,374 a year.
 
@@ -749,7 +749,7 @@ The authors had marked the limits themselves. Of their three snapshots they wrot
 
 Moore's article is four pages without a single formula, and after this lab you can read all of it. Its sections on reliability, on heat and on linear circuits are engineering arguments in plain words. Notice how much of the article is about cost, and how little about physics.
 
-The Internet paper is twelve pages. With this lab you can follow Sections 1 to 3, the three exponents of Sections 4.1 to 4.3, the discussion and both forecast tables. Two things belong to later stages. Section 4.4 finds a fourth straight line, for the eigenvalues of the graph, which are a subject of Stage 12. And the proof of Lemma 2 in Appendix C replaces a sum by an integral, which is Stage 9. Read Section 5.1, "Finding Order in Chaos", for the authors' own idea of why such an unruly thing should follow simple rules, and decide how much of it is an explanation and how much a picture.
+The Internet paper is twelve pages. With this lab you can follow Sections 1 to 3, the three exponents of Sections 4.1 to 4.3, the discussion and both forecast tables. Two things belong to later stages. Section 4.4 finds a fourth straight line, for the eigenvalues of the graph, which are a subject of Stage 12. And the proof of Lemma 2 in Appendix C replaces a sum by an integral, which is Stage 10. Read Section 5.1, "Finding Order in Chaos", for the authors' own idea of why such an unruly thing should follow simple rules, and decide how much of it is an explanation and how much a picture.
 
 ## In code
 
