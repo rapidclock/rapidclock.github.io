@@ -850,3 +850,187 @@ def _(a):
     rates0 = [(ln(p(t + 40)) - ln(p(t))) / 40 for t in times[:5]]
     rates4 = [(ln(p(t + 40, 4.0)) - ln(p(t, 4.0))) / 40 for t in times[:5]]
     a("code, the program and the floor from three readings", all(close(r, -0.05) for r in rates0) and [f"{r:.4f}" for r in rates4] == ["-0.0494", "-0.0458", "-0.0309", "-0.0100", "-0.0017"] and _all(((_floor_from_three(*late), "4.000"), (_floor_from_three(late[0], late[1] + 0.05, late[2]), "3.982"), (_floor_from_three(*three(late)), "3.993"), (_floor_from_three(*early), "4.000"), (_floor_from_three(early[0], early[1] + 0.05, early[2]), "3.982"), (_floor_from_three(*three(early)), "3.869"))) and three(late) == [22.2, 6.47, 4.33] and three(early) == [1000.0, 139.0, 22.2] and close(4.000 - 3.982, 0.018), says="early readings: exact 4.000, middle +0.05 3.982, three digits 3.869")
+
+
+# ----- 9.7 trigonometric, inverse and hyperbolic functions -----
+
+
+def _lift97(t):
+    """Sinking of the cabin floor in millimetres, t seconds after the load is on."""
+    return 10 * (1 - math.exp(-2 * t) * (math.cos(10 * t) + 0.2 * math.sin(10 * t)))
+
+
+def _turn97(i, n=1.333):
+    """Turning of a ray in a raindrop in degrees, for the angle of entry i in degrees."""
+    return 180 + 2 * i - 4 * math.degrees(math.asin(math.sin(math.radians(i)) / n))
+
+
+def _bow97(n):
+    """cos² i, i, r and the least turning D for the index n, the angles in degrees."""
+    c2 = (n * n - 1) / 3
+    i = math.degrees(math.acos(math.sqrt(c2)))
+    r = math.degrees(math.asin(math.sin(math.radians(i)) / n))
+    return c2, i, r, 180 + 2 * i - 4 * r
+
+
+def _record97(parts, rate, seconds):
+    """Samples of a sum of cosine waves, as the page's program takes them."""
+    count = round(rate * seconds) + 1
+    return [sum(a * math.cos(2 * math.pi * f * k / rate) for a, f in parts) for k in range(count)]
+
+
+def _slopes97(y, rate):
+    return [(y[k + 1] - y[k - 1]) * rate / 2 for k in range(1, len(y) - 1)]
+
+
+def _bends97(y, rate):
+    return [(y[k + 1] - 2 * y[k] + y[k - 1]) * rate * rate for k in range(1, len(y) - 1)]
+
+
+def _peak97(y):
+    return max(abs(v) for v in y)
+
+
+def _above97(lo, hi, level=0.9):
+    """Share of the angles between lo and hi whose sine is above the level."""
+    first = math.asin(level)
+    total, k = 0.0, math.floor((lo - math.pi) / (2 * math.pi)) - 1
+    while first + 2 * math.pi * k < hi:
+        a, b = max(lo, first + 2 * math.pi * k), min(hi, math.pi - first + 2 * math.pi * k)
+        total += max(0.0, b - a)
+        k += 1
+    return total / (hi - lo)
+
+
+@page(S + "trigonometric-inverse-and-hyperbolic-functions/")
+def _(a):
+    sin, cos, tan, exp, ln, sqrt, pi = math.sin, math.cos, math.tan, math.exp, math.log, math.sqrt, math.pi
+    asin, acos, atan, deg, rad = math.asin, math.acos, math.atan, math.degrees, math.radians
+    sinh, cosh, tanh = math.sinh, math.cosh, math.tanh
+    sq = lambda f: (lambda x: f(x) ** 2)
+    sg = lambda x: 1 / (1 + exp(-x))
+    sym = lambda f, x, h=0.001: (f(x + h) - f(x - h)) / (2 * h)
+    xs = (-1.2, -0.4, 0.3, 1.0, 1.4)
+
+    w1, w2 = 2 * pi * 175, 2 * pi / 10
+    a("opening, the phone and the ship", rounds_to(w1, "1100") and rounds_to(w2, "0.628") and rounds_to(0.012 * 1100, "13.2") and rounds_to(2 * w2, "1.26") and rounds_to(0.012e-3 * w1**2, "14.5") and rounds_to(13.2e-3 * 1100, "14.5") and rounds_to(2 * w2**2, "0.79") and rounds_to(1.26 * 0.628, "0.79") and round(14.5 / 0.79) == 18 and round(2000 / 0.012, -4) == 170000 and round(9.81 / 0.79) == 12 and 14.5 > 9.81 > 0.79, says="| top acceleration, Aω² | 14.5 m/s² | 0.79 m/s² |")
+    rows1 = ((0, "0.0000", "1.0000"), (0.5, "0.4794", "0.8776"), (1, "0.8415", "0.5403"), (1.5, "0.9975", "0.0707"), (2, "0.9093", "−0.4161"), (3, "0.1411", "−0.9900"), (4, "−0.7568", "−0.6536"))
+    a("step 1, the table", all(rounds_to(sin(x), s) and rounds_to(cos(x), c) and rounds_to(sym(sin, x), c) for x, s, c in rows1) and _all(((sin(1.001), "0.8420109"), (sin(0.999), "0.8409303"), (0.8420109 - 0.8409303, "0.0010806"), (0.0010806 / 0.002, "0.5403"))), says="| 4 | −0.7568 | −0.6536 | −0.6536 |")
+    turned = all(close((1j * complex(cos(t), sin(t))).real, -sin(t)) and close((1j * complex(cos(t), sin(t))).imag, cos(t)) and close(cos(t), sin(t + pi / 2)) and close(-sin(t), cos(t + pi / 2)) for t in xs)
+    a("step 1, the two rules", turned and _same_slopes(sin, cos, xs) and _same_slopes(cos, lambda x: -sin(x), xs) and _same_slopes(lambda x: -sin(x), lambda x: -cos(x), xs) and _same_slopes(lambda x: -cos(x), sin, xs), says="$$i\\,(\\cos t + i \\sin t) = -\\sin t + i \\cos t$$")
+    a("step 2, degrees and hertz", _all(((sin(rad(31)), "0.51504"), (0.51504 - 0.5, "0.01504"), (pi / 180, "0.017453"), (cos(rad(30.5)), "0.86163"), (0.017453 * 0.86163, "0.01504"), (cos(rad(30)), "0.866"), (2 * pi, "6.28"), (4 * pi * pi, "39.5"))) and round(0.866 / 0.01504) == 58 and close(sym(lambda x: sin(rad(x)), 30.5, 0.5), 0.51504 - 0.5, rel=1e-3), says="Test it in the middle of the step, at 30.5°: $$0.017453 \\cdot 0.86163 = 0.01504$$. ✓")
+    A, om, ph = 1.7, 2.3, 0.4
+    y3, v3, c3 = (lambda t: A * sin(om * t + ph)), (lambda t: A * om * cos(om * t + ph)), (lambda t: -A * om * om * sin(om * t + ph))
+    trolley = _same_slopes(lambda t: 0.03 * cos(20 * t), lambda t: -0.6 * sin(20 * t), xs) and _same_slopes(lambda t: -0.6 * sin(20 * t), lambda t: -12 * cos(20 * t), xs) and close(0.03 * 20, 0.6) and close(12 / 0.03, 400) and close(0.5 * 400, 200) and close(200 / 0.5, 400)
+    a("step 3, a wave in time", _same_slopes(y3, v3, xs) and _same_slopes(v3, c3, xs) and all(close(c3(t), -om * om * y3(t)) for t in xs) and trolley and close(((1j * om) ** 2).real, -om * om) and 2**2 == 4, says="Once more: the acceleration is $$-12\\cos(20t)$$, which is −400 times x.")
+    six = _same_slopes(tan, lambda x: 1 / cos(x) ** 2, xs) and _same_slopes(tan, lambda x: 1 + tan(x) ** 2, xs) and _same_slopes(lambda x: 1 / cos(x), lambda x: tan(x) / cos(x), xs) and _same_slopes(lambda x: 1 / sin(x), lambda x: -cos(x) / sin(x) ** 2, xs) and _same_slopes(lambda x: 1 / tan(x), lambda x: -1 / sin(x) ** 2, xs)
+    a("step 4, the tangent and a laser pointer", six and _all(((4 * 0.017453, "0.070"), (4 * (1 + tan(rad(45)) ** 2) * 0.017453, "0.14"), (4 * (1 + tan(rad(60)) ** 2) * 0.017453, "0.28"))) and 1 + 3**2 == 10 and close(1 + tan(rad(60)) ** 2, 4) and all(close(cos(x), sin(pi / 2 - x)) for x in xs), says="Straight ahead, the spot moves $$4 \\cdot 0.017453 = 0.070$$ metres, 7 centimetres for a degree.")
+    fade = lambda t: exp(-t) * sin(4 * t)
+    top = atan(4) / 4
+    one_wave = all(close(4 * cos(4 * t) - sin(4 * t), sqrt(17) * cos(4 * t + atan(1 / 4))) for t in xs)
+    a("step 5, a wave that fades", _same_slopes(fade, lambda t: exp(-t) * (4 * cos(4 * t) - sin(4 * t)), xs) and close(_slope(fade, top), 0, abs_=1e-6) and _all(((atan(4), "1.3258"), (top, "0.331"), (pi / 8, "0.393"), (pi / 8 - top, "0.06"), (exp(-0.33145), "0.7179"), (1.3258 / 4, "0.33145"), (sin(1.3258), "0.9701"), (0.7179 * 0.9701, "0.696"), (fade(top), "0.696"), (exp(-pi / 4), "0.456"))) and close(fade(top + pi / 4) / fade(top), -exp(-pi / 4)) and one_wave, says="The height at that top is $$e^{-0.33145} \\cdot \\sin 1.3258 = 0.7179 \\cdot 0.9701 = 0.696$$.")
+    call = lambda t: 2 * pi * (400 * t + 100 * t * t)
+    a("step 5, squares and a gliding call", _same_slopes(sq(sin), lambda x: sin(2 * x), xs) and _same_slopes(sq(cos), lambda x: -sin(2 * x), xs) and close(_slope(call, 0.0, 1e-4) / (2 * pi), 400, rel=1e-6) and close(_slope(call, 2.0, 1e-4) / (2 * pi), 800, rel=1e-6) and close(_slope(call, 1.0, 1e-4) / (2 * pi), 600, rel=1e-6), says="the call starts at 400 hertz and rises by 200 hertz each second, to 800")
+    tilt = ((0, "1.00", "0.57"), (30, "1.15", "0.66"), (60, "2.00", "1.15"), (85, "11.5", "6.6"))
+    inner = (-0.9, -0.3, 0.0, 0.5, 0.8)
+    a("step 6, the arcsine and a tilt sensor", _same_slopes(asin, lambda x: 1 / sqrt(1 - x * x), inner) and rounds_to(1 / sqrt(0.75), "1.1547") and rounds_to(sym(asin, 0.5), "1.1547") and all(rounds_to(1 / cos(rad(t)), f) and rounds_to(deg(0.01 / cos(rad(t))), c) for t, f, c in tilt) and all(close(cos(asin(x)), sqrt(1 - x * x)) for x in inner), says="| 85° | 11.5 | 6.6° |")
+    two = all(close(_slope(lambda s, c=cos(t): atan(s / c), sin(t)), cos(t), rel=1e-6) for t in (0.1, 0.8, 1.4, 1.5))
+    a("step 6, arccosine and arctangent", _same_slopes(acos, lambda x: -1 / sqrt(1 - x * x), inner) and all(close(asin(x) + acos(x), pi / 2) for x in inner) and _same_slopes(atan, lambda x: 1 / (1 + x * x), (-5.0, -1.0, 0.0, 2.0, 30.0)) and rounds_to(sym(atan, 2), "0.2000") and 1 / (1 + 2**2) == 0.2 and two and _all(((deg(0.01), "0.57"), (deg(0.01 / (1 + 1**2)), "0.29"), (deg(atan(1)), "45"))), says="On a wall of a road with a gradient of 100 per cent, which is 45°, one more per cent adds only 0.29°.")
+    bands = ((-1.0, -0.8, "20.5"), (-0.8, -0.6, "9.0"), (-0.6, -0.4, "7.4"), (-0.4, -0.2, "6.7"), (-0.2, 0.0, "6.4"))
+    a("step 6, how long a swing stays where", all(rounds_to((asin(hi) - asin(lo)) / pi * 100, shown) for lo, hi, shown in bands) and close(sum(float(shown) for _, _, shown in bands), 50) and _all(((asin(0.9), "1.1198"), (pi / 2, "1.5708"), (1.5708 - 1.1198, "0.451"), (0.451 / pi * 100, "14.4"), (2 * 20.5, "41"), (2 * (pi / 2 - asin(0.9)) / pi * 100, "29"), (2 * asin(0.1) / pi * 100, "6"))) and close(2 * 6.4, 12.8), says="| −1.0 to −0.8 | 20.5% |")
+    rows7 = ((0.5, "0.4621", "0.786"), (1, "0.7616", "0.420"), (2, "0.9640", "0.071"), (3, "0.9951", "0.010"))
+    wide = (-2.0, -0.5, 0.0, 1.0, 3.0)
+    a("step 7, the hyperbolic functions", _same_slopes(cosh, sinh, wide) and _same_slopes(sinh, cosh, wide) and _same_slopes(tanh, lambda x: 1 - tanh(x) ** 2, wide) and all(rounds_to(tanh(x), t) and rounds_to(1 - tanh(x) ** 2, s) and rounds_to(1 - float(t) ** 2, s) for x, t, s in rows7) and all(close(tanh(x), 2 * sg(2 * x) - 1) and close(1 - tanh(x) ** 2, 4 * sg(2 * x) * (1 - sg(2 * x))) for x in wide) and close(sg(0) * (1 - sg(0)), 0.25), says="| 3 | 0.9951 | 0.010 |")
+    k = sqrt(98.1)
+    a("step 7, a pencil on its tip", _all(((3 * 9.81 / 0.30, "98.1"), (k, "9.90"), (2 * pi / 9.90, "0.63"), (ln(10) / 9.90, "0.23"), (math.acosh(100), "5.30"), (math.acosh(10000), "9.90"), (9.90 / 9.90, "1.00"))) and 0.5 < 5.30 / 9.90 < 0.56 and 1.00 - 5.30 / 9.90 < 0.5 and _same_slopes(lambda x: k * sinh(k * x), lambda x: k * k * cosh(k * x), (0.0, 0.1, 0.3)) and _same_slopes(lambda x: k * cosh(k * x), lambda x: k * k * sinh(k * x), (0.0, 0.1, 0.3)), says="which is at kt = 5.30, a little over half a second after you let go")
+    a("step 7, the inverse hyperbolic functions", _same_slopes(math.atanh, lambda x: 1 / (1 - x * x), (-0.8, 0.0, 0.5, 0.9)) and _same_slopes(math.asinh, lambda x: 1 / sqrt(1 + x * x), wide) and rounds_to(2 / (1 - 0.9**2), "10.5") and 200 < 2 / (1 - 0.995**2) < 201 and 2 / (1 - 0) == 2, says="2 at the centre, 10.5 at r = 0.9 and about 200 at r = 0.995")
+    saw = close(atan(tan(2.0)), 2.0 - pi) and close(atan(tan(1.0)), 1.0) and close(atan(tan(4.0)), 4.0 - pi) and close(_slope(lambda x: atan(tan(x)), 2.0), 1, rel=1e-6)
+    a("step 8, where the rules stop", saw and close((abs(sin(1e-7)) - 0) / 1e-7, 1, rel=1e-6) and close((abs(sin(-1e-7)) - 0) / -1e-7, -1, rel=1e-6) and tan(pi / 2 + 0.01) < tan(pi / 2 - 0.01) and 1 / sqrt(1 - 0.999**2) > 22, says="It climbs from $$-\\tfrac{\\pi}{2}$$ to $$\\tfrac{\\pi}{2}$$, drops back and climbs again, in a sawtooth.")
+    steps = ((0.7, 0.3), (2.0, -0.05), (-1.1, 0.001))
+    exact = all(close((sin(x + h) - sin(x)) / h, cos(x + h / 2) * sin(h / 2) / (h / 2)) and close((sin(x + h) - sin(x - h)) / (2 * h), cos(x) * sin(h) / h) and close(sin(x + h) - sin(x - h), 2 * cos(x) * sin(h)) and close(cos(x + h) - cos(x - h), -2 * sin(x) * sin(h)) for x, h in steps)
+    a("derivation, the exact quotients", exact and rounds_to(sin(0.001) / 0.001, "0.99999983") and rounds_to(1 - 0.001**2 / 6, "0.99999983") and close(abs(complex(cos(0.4), sin(0.4)) - 1), 2 * sin(0.2)), says="With h = 0.001 the factor is $$1 - \\tfrac{h^2}{6}$$ by lesson 6.14, which is 0.99999983.")
+    y0, v0, om2 = 0.3, -1.1, 2.5
+    wave = lambda t: y0 * cos(om2 * t) + v0 / om2 * sin(om2 * t)
+    rate = lambda t: -y0 * om2 * sin(om2 * t) + v0 * cos(om2 * t)
+    energy = [rate(t) ** 2 + om2**2 * wave(t) ** 2 for t in (0.0, 0.4, 1.3, 7.0)]
+    run = lambda t: 0.4 * cosh(3 * t) + 0.1 * sinh(3 * t)
+    run_rate = lambda t: 1.2 * sinh(3 * t) + 0.3 * cosh(3 * t)
+    a("derivation, nothing but sine waves", all(close(e, v0**2 + om2**2 * y0**2) for e in energy) and close(wave(0), y0) and close(rate(0), v0) and _same_slopes(wave, rate, xs) and close(0.5 * 200 * 0.03**2, 0.09) and all(close((run_rate(t) - 3 * run(t)) * exp(3 * t), run_rate(0) - 3 * run(0)) and close((run_rate(t) + 3 * run(t)) * exp(-3 * t), run_rate(0) + 3 * run(0)) for t in (0.2, 1.0)), says="The trolley of lesson 6.7 passed its 0.09 joules back and forth between the two and never lost any.")
+
+    lift = _lift97
+    rows_lift = ((1, "0.314", "0.5335", "15.33", "5.33"), (2, "0.628", "0.2846", "7.15", "2.85"), (3, "0.942", "0.1518", "11.52", "1.52"), (4, "1.257", "0.0810", "9.19", "0.81"), (5, "1.571", "0.0432", "10.43", "0.43"))
+    a("example 1, the rate and the swings", _same_slopes(lift, lambda t: 104 * exp(-2 * t) * sin(10 * t), (0.05, 0.3, 0.9, 1.6)) and lift(0) == 0 and all(rounds_to(n * pi / 10, t) and rounds_to(exp(-2 * n * pi / 10), e) and rounds_to(lift(n * pi / 10), s) and rounds_to(abs(lift(n * pi / 10) - 10), d) for n, t, e, s, d in rows_lift) and rounds_to(5.335 * 0.5335, "2.846") and rounds_to(exp(-pi / 5), "0.5335") and close(-ln(exp(-pi / 5)) * 10 / pi, 2), says="| 0.942 | 0.1518 | 11.52 | 1.52 too deep |")
+    grid = [n * 1e-4 for n in range(30001)]
+    last = max(t for t in grid if abs(lift(t) - 10) >= 1)
+    a("example 1, the wait and the fastest sinking", all(abs(lift(t) - 10) <= 10.2 * exp(-2 * t) for t in grid[::50]) and rounds_to(last, "1.03") and close(_slope(lambda t: 104 * exp(-2 * t) * sin(10 * t), atan(5) / 10), 0, abs_=1e-5) and _all(((sqrt(1.04), "1.02"), (ln(10.2) / 2, "1.16"), (atan(5), "1.3734"), (atan(5) / 10, "0.137"), (exp(-0.2747), "0.7598"), (sin(1.3734), "0.9806"), (104 * 0.7598 * 0.9806, "77.5"), (pi / 20, "0.157"), (lift(0.101), "4.2703"), (lift(0.099), "4.1270"), ((4.2703 - 4.1270) / 0.002, "71.65"), (exp(-0.2), "0.8187"), (sin(1), "0.8415"), (104 * 0.8187 * 0.8415, "71.65"))), says="The first such moment has $$10t = \\arctan 5 = 1.3734$$, so t = 0.137 seconds.")
+    n0 = 1.333
+    turn_rad = lambda i: pi + 2 * i - 4 * asin(sin(i) / n0)
+    c2, i0, r0, d0 = _bow97(n0)
+    a("example 2, the least turning", _same_slopes(turn_rad, lambda i: 2 - 4 * cos(i) / sqrt(n0 * n0 - sin(i) ** 2), (0.2, 0.8, 1.2)) and close(_slope(turn_rad, rad(i0)), 0, abs_=1e-6) and _all(((2 - 4 / 1.333, "−1.001"), (1.333**2, "1.776889"), (0.776889 / 3, "0.258963"), (sqrt(0.258963), "0.50888"), (i0, "59.41"), (sin(rad(59.41)), "0.860831"), (0.860831 / 1.333, "0.645785"), (deg(asin(0.645785)), "40.225"), (2 * 59.41, "118.82"), (4 * 40.225, "160.90"), (180 + 118.82 - 160.90, "137.92"), (d0, "137.92"))) and _turn97(50) > d0 < _turn97(70), says="**137.9° is the smallest turning that any ray gets.**")
+    rows_bow = ((0, "0", "180.0"), (20, "14.867", "160.5"), (40, "28.830", "144.7"), (50, "35.077", "139.7"), (55, "37.917", "138.3"), (59.41, "40.225", "137.9"), (65, "42.836", "138.7"), (70, "44.825", "140.7"), (80, "47.628", "149.5"), (90, "48.607", "165.6"))
+    a("example 2, the table and the bow", all(rounds_to(deg(asin(sin(rad(i)) / n0)), r) and rounds_to(_turn97(i), d) and rounds_to(180 + 2 * i - 4 * float(r), d) for i, r, d in rows_bow) and _turn97(52.5) < 138.92 and _turn97(65.8) < 138.92 and _turn97(52.4) > 138.92 and _turn97(65.9) > 138.92 and _all(((sin(rad(65.8)) ** 2, "0.832"), (sin(rad(52.5)) ** 2, "0.629"), (0.832 - 0.629, "0.203"), (180 - 137.9, "42.1"), (137.92 + 1, "138.92"))) and 160.5 < 180 - 19 and 138.7 - 137.9 < 1, says="| 65° | 42.836° | 138.7° |")
+    colours = ((1.331, "0.257187", "59.527", "40.356", "137.63", "42.37"), (1.343, "0.267883", "58.830", "39.577", "139.35", "40.65"))
+    a("example 2, the colours", all(_all(zip(_bow97(n), shown[:4])) and rounds_to(180 + 2 * float(shown[1]) - 4 * float(shown[2]), shown[3]) and rounds_to(180 - float(shown[3]), shown[4]) and rounds_to(180 - _bow97(n)[3], shown[4]) for n, *shown in colours) and rounds_to(42.37 - 40.65, "1.72") and 1.72 > 3 * 0.52, says="| 180° − D | 42.37° | 40.65° |")
+    hum = sum(cos(2 * pi * 10 * n / 240 + 0.7) for n in range(24))
+    a("example 3, the tremor", _all(((0.25 * pi**2, "2.47"), (pi, "3.14"), (20 * pi, "62.8"), (0.25 * pi, "0.785"), (0.001 * 20 * pi, "0.0628"), (0.001 * (20 * pi) ** 2, "3.95"), (0.0628 / 0.785, "0.08"), (3.95 / 2.47, "1.6"), (2.47 + 3.95, "6.42"), (sin(pi * 0.05) / (pi * 0.05) * 100, "99.6"), (2.47 / 9.81, "0.25"))) and close(0.001 / 0.25, 0.004) and close(1 / 250, 0.004) and close(hum, 0, abs_=1e-9) and 240 / 10 == 24, says="| acceleration, Aω² | 2.47 m/s² | 3.95 m/s² | 1.6 |")
+    a("what people get wrong", _all(((asin(0.5), "0.524"), (1 / sin(0.5), "2.09"), (pi / 180, "0.01745"))) and round(180 / pi) == 57 and int(1 / sqrt(1 - 0.999**2)) == 22 and close(_slope(lambda x: sin(3 * x), 0.0), 3, rel=1e-6) and close(atan(2) + atan(0.5), pi / 2) and close(atan(-2) + atan(-0.5), -pi / 2), says="At x = 0.999 it is 22.")
+
+    p1 = _same_slopes(lambda x: 3 * sin(x) - 2 * cos(x), lambda x: 3 * cos(x) + 2 * sin(x), xs) and _same_slopes(lambda x: sin(5 * x), lambda x: 5 * cos(5 * x), xs) and _same_slopes(lambda x: cos(x * x), lambda x: -2 * x * sin(x * x), xs) and _same_slopes(lambda x: x * x * sin(x), lambda x: 2 * x * sin(x) + x * x * cos(x), xs) and _same_slopes(lambda x: tan(3 * x), lambda x: 3 / cos(3 * x) ** 2, (-0.4, 0.2, 0.45)) and _same_slopes(lambda x: exp(-2 * x) * cos(4 * x), lambda x: -2 * exp(-2 * x) * (cos(4 * x) + 2 * sin(4 * x)), xs)
+    a(1, p1 and _all(((3 * cos(0) + 2 * sin(0), "3"), (5 * cos(1), "2.7015"), (5 * 0.54030, "2.7015"), (-2 * sin(1), "−1.683"), (-2 * 0.8415, "−1.683"), (-pi * pi, "−9.870"), (tan(0.6), "0.68414"), (0.68414**2, "0.46805"), (3 * (1 + 0.46805), "4.404"), (3 / cos(0.6) ** 2, "4.404"), (cos(1.002001), "0.538617"), (cos(0.998001), "0.541983"), (0.538617 - 0.541983, "−0.003366"), (-0.003366 / 0.002, "−1.683"))) and close(1.001**2, 1.002001) and close(0.999**2, 0.998001) and -2 * exp(0) * (cos(0) + 2 * sin(0)) == -2, says="(a) $$3\\cos x + 2\\sin x$$; 3. (b) $$5\\cos 5x$$; 2.7015. (c) $$-2x\\sin\\left(x^2\\right)$$; −1.683. (d) $$2x\\sin x + x^2\\cos x$$; −9.870. (e) $$\\tfrac{3}{\\cos^2 3x}$$; 4.404. (f) $$-2e^{-2x}\\left(\\cos 4x + 2\\sin 4x\\right)$$; −2.")
+    a(2, _all(((sin(rad(45)), "0.70711"), (sin(rad(46)), "0.71934"), (0.71934 - 0.70711, "0.01223"), (cos(rad(45.5)), "0.70091"), (0.017453 * 0.70091, "0.01223"), ((pi / 180) ** 2, "0.0003046"), (2 * pi * 50, "314.16"), (0.013 * 314.16, "4.084"), (4.084 * 314.16, "1283"), (1283 / 9.81, "131"), (4.084 / 0.65, "6.28"), (1283 / 32.5, "39.5"), (0.010 * 1283 / 9.81, "1.3"))) and round(0.70711 / 0.01223) == 58 and close(0.013 * 50, 0.65) and close(0.013 * 50**2, 32.5) and 3000 / 60 == 50, says="(a) 0.01223 per degree, which is $$\\tfrac{\\pi}{180}\\cos(45.5°)$$. (b) $$-\\tfrac{\\pi}{180}\\sin(x°)$$, $$\\tfrac{\\pi}{180}\\sec^2(x°)$$ and $$-\\left(\\tfrac{\\pi}{180}\\right)^2\\sin(x°)$$. (c) 4.08 m/s and 1,283 m/s², 131 g. (d) He put hertz where radians a second belong.")
+    both3 = lambda x: atan(x) + atan(1 / x)
+    a(3, _same_slopes(lambda x: asin(2 * x), lambda x: 2 / sqrt(1 - 4 * x * x), (-0.4, 0.1, 0.3)) and close(2 / sqrt(1 - 0.36), 2.5) and _same_slopes(lambda x: atan(x / 3), lambda x: 3 / (9 + x * x), (-2.0, 0.5, 4.0)) and 3 / 25 == 0.12 and _same_slopes(lambda x: x * atan(x) - 0.5 * ln(1 + x * x), atan, (-2.0, 0.5, 4.0)) and all(close(_slope(both3, x), 0, abs_=1e-7) for x in (-3.0, -0.5, 0.4, 2.0)) and close(both3(1), pi / 2) and close(both3(-1), -pi / 2) and close(both3(7.3), pi / 2) and close(both3(-0.2), -pi / 2) and _all((((asin(0.602) - asin(0.598)) / 0.002, "2.500"), (sym(lambda x: atan(x / 3), 4), "0.1200"), (atan(2), "1.10715"), (atan(0.5), "0.46365"), (1.10715 + 0.46365, "1.57080"), (pi / 2, "1.57080"))), says="(a) $$\\tfrac{2}{\\sqrt{1 - 4x^2}}$$ for −0.5 < x < 0.5; 2.5. (b) $$\\tfrac{3}{9 + x^2}$$; 0.12. (c) arctan x. (d) 0, with the value $$\\tfrac{\\pi}{2}$$ for positive x and $$-\\tfrac{\\pi}{2}$$ for negative x: two intervals, two constants.")
+    measured = (("−2.992", lambda x: cos(3 * x), -3 * sin(1.5)), ("0.841", sq(sin), sin(1)), ("1.155", asin, 1 / sqrt(0.75)), ("0.638", lambda x: x * cos(x), cos(0.5) - 0.5 * sin(0.5)), ("1.298", tan, 1 / cos(0.5) ** 2), ("2.350", lambda x: cosh(2 * x), 2 * sinh(1)))
+    student = (("−0.997", -sin(1.5)), ("0.959", 2 * sin(0.5)), ("−3.818", -cos(0.5) / sin(0.5) ** 2), ("0.638", cos(0.5) - 0.5 * sin(0.5)), ("0.623", tan(0.5) / cos(0.5)), ("−2.350", -2 * sinh(1)))
+    a(4, all(rounds_to(_slope(f, 0.5), shown) and rounds_to(right, shown) for shown, f, right in measured) and all(rounds_to(v, shown) for shown, v in student) and [m[0] == s[0] for m, s in zip(measured, student)] == [False, False, False, True, False, False] and rounds_to(tan(0.5), "0.5463") and rounds_to(1 + 0.5463**2, "1.298") and close(_slope(lambda x: 1 / sin(x), 0.5), -cos(0.5) / sin(0.5) ** 2, rel=1e-6) and close(-2.992 / -0.997, 3, rel=2e-3), says="Lines 1, 2, 3, 5 and 6 are wrong. Right: $$-3\\sin 3x$$, $$\\sin 2x$$, $$\\tfrac{1}{\\sqrt{1 - x^2}}$$, $$\\sec^2 x$$ and $$2\\sinh 2x$$.")
+    rope = lambda x: 2.5 * cosh(x / 2.5)
+    half = sum(math.hypot(1.5 / 3000, rope((n + 1) * 1.5 / 3000) - rope(n * 1.5 / 3000)) for n in range(3000))
+    a(5, _same_slopes(lambda x: sinh(3 * x), lambda x: 3 * cosh(3 * x), (-0.5, 0.2, 1.0)) and _same_slopes(lambda x: tanh(x / 2), lambda x: 0.5 * (1 - tanh(x / 2) ** 2), wide) and all(close(_slope(lambda x: cosh(x) ** 2 - sinh(x) ** 2, x), 0, abs_=1e-6) for x in (-1.0, 0.3, 2.0)) and _same_slopes(lambda z: ln(cosh(z)), tanh, (0.1, 1.0, 3.0)) and _same_slopes(rope, lambda x: sinh(x / 2.5), (0.0, 0.7, 1.5)) and close(half, 2.5 * sinh(0.6), rel=1e-6) and _all(((tanh(0.1), "0.0997"), (tanh(1), "0.762"), (tanh(3), "0.995"), (tanh(10), "1.000"), (sinh(0.6), "0.6367"), (deg(atan(0.6367)), "32.5"), (2.5 * 0.6367, "1.592"), (2 * 1.592, "3.18"), (0.5 * (1 - 0.4621**2), "0.393"), (sym(lambda x: tanh(x / 2), 1), "0.393"), (exp(0.6), "1.82212"), (exp(-0.6), "0.54881"), (0.5 * (1.82212 - 0.54881), "0.6367"))) and close(1.5 / 2.5, 0.6) and round((3.18 - 3) * 100) == 18, says="(a) $$3\\cosh 3x$$, $$\\tfrac12\\left(1 - \\tanh^2\\tfrac{x}{2}\\right)$$ and 0. (b) tanh z: 0.0997, 0.762, 0.995 and 1.000, never more than 1. (c) A slope of 0.637, an angle of 32.5°, and 3.18 m of rope.")
+    w6 = 2 * pi * 140000
+    a(6, round(w6) == 879646 and _same_slopes(lambda t: 2 * sin(3 * t), lambda t: 6 * cos(3 * t), xs) and _same_slopes(lambda t: 8.8 * cos(3 * t), lambda t: -26.4 * sin(3 * t), xs) and _all(((5e-6 * 2 * 879646, "8.80"), (5e-6 * 2 * w6, "8.796"), (1e6 / 140000, "7.14"), (1e6 / 140000 / 4, "1.79"), (2 * pi * 50, "314.16"), (5e-6 * 2 * 314.16, "0.00314"), (5e-6 * 2 * 314.16, "0.0031416"), (8.796 / 0.0031416, "2800"), (1e-7 * 8.80 * 879646, "0.774"))) and 140000 / 50 == 2800 and all(close(-sin(t), cos(t + pi / 2)) for t in xs), says="(a) $$8.80\\cos(\\omega t)$$ volts. (b) Ahead by a quarter of a period, 1.79 millionths of a second. (c) 0.00314 V, which is 2,800 times less. (d) 0.774 A, a quarter of a period ahead of the voltage.")
+    a(7, _all(((2 * pi * 400 / 60, "41.89"), (2 * pi * 1200 / 60, "125.66"), (0.002 * 41.89**2, "3.51"), (0.002 * 125.66**2, "31.6"), (31.6 / 9.81, "3.2"), (3.51 * 9, "31.6"), (sqrt(2452.5), "49.5"), (49.5 * 60 / (2 * pi), "473"), (4.905 / 15790, "0.00031"), (0.002 * 49.5**2, "4.90"), (9.81 / 2, "4.9"))) and close(4.905 / 0.002, 2452.5) and round(125.66**2, -1) == 15790 and 3.51 < 4.9 < 31.6 and 0.31 < 2 / 6 and 1200 / 400 == 3, says="(a) 3.51 and 31.6 m/s². (b) 9, the square of the ratio of the speeds. (c) From 473 turns a minute. (d) 0.31 mm.")
+    bug = lambda t: 2 * pi * (100 * t + 300 * t * t)
+    right8 = lambda t: 2 * pi * (100 * t + 150 * t * t)
+    sweep = lambda t: 2 * pi * 300 / ln(10) * 10 ** (t / 3)
+    hz = lambda g, t: _slope(g, t, 1e-5) / (2 * pi)
+    a(8, all(close(hz(bug, t), 100 + 600 * t, rel=1e-6) and close(hz(right8, t), 100 + 300 * t, rel=1e-6) and close(hz(sweep, t), 100 * 10 ** (t / 3), rel=1e-6) for t in (0.0, 1.5, 3.0)) and 100 + 600 * 3 == 1900 and 100 + 600 * 1.5 == 1000 and 100 + 300 * 3 == 1000 and rounds_to(ln(10), "2.3026") and rounds_to(1000 * (1 + 2.3026), "3303") and close(100 * 10 ** (3 / 3), 1000) and close((bug(3.001) - bug(2.999)) / (2 * pi), 3.8) and close(3.8 / 0.002, 1900), says="(a) $$g = 2\\pi\\left(100\\,t + 300\\,t^2\\right)$$; it plays 100 + 600t, reaches 1,900 Hz and passes 1,000 Hz after 1.5 s. (b) $$2\\pi\\left(100\\,t + 150\\,t^2\\right)$$. (c) $$f + t\\,f'$$. (d) Shown; the recipe would end at 3,303 Hz.")
+    sight = lambda x0, d: _slope(lambda t: atan((x0 - 40 * t) / d), 0.0)
+    a(9, all(close(sight(x0, d), -40 * d / (d * d + x0 * x0), rel=1e-6) for x0, d in ((0.0, 5.0), (12.0, 5.0), (0.0, 2000.0), (300.0, 80.0))) and _all(((deg(40 / 5), "458"), (deg(40 / 2000), "1.15"), (200 / 169, "1.18"), (deg(200 / 169), "68"), (40 / 384400000 * 1e7, "1.04"), (deg(40 / 384400000 * 3600), "0.02"), (atan(12 / 5), "1.17601"), (atan(11.6 / 5), "1.16383"), (1.17601 - 1.16383, "0.01218"), (0.01218 / 0.01, "1.22"), (200 / (25 + 11.6**2), "1.25"))) and 40 / 1.6 == 25 and close(12 - 40 * 0.01, 11.6) and 40 * 5 == 200 and 25 + 144 == 169 and 1.18 < 1.22 < 1.25 and 458 > 360, says="(a) $$-\\tfrac{40\\,d}{d^2 + x^2}$$ radians a second. (b) 458° a second and 1.15° a second. (c) 1.18 radians a second. (d) At least 25 m. (e) $$10^{-7}$$ radians a second: the Moon comes along.")
+    a(10, all(rounds_to(1 - tanh(x) ** 2, s) for x, s in ((0, "1"), (1, "0.420"), (2, "0.071"), (3, "0.010"))) and _all(((sqrt(0.5), "0.7071"), (1.7071 / 0.2929, "5.828"), (0.5 * ln(5.828), "0.881"), (math.atanh(sqrt(0.5)), "0.881"), (0.420**10, "0.00017"), (0.25**10, "0.00000095"), (sg(2), "0.8808"), (1 - 0.8808, "0.1192"), (4 * 0.8808 * 0.1192, "0.420"), (sym(tanh, 1), "0.420"))) and close(1 - tanh(0.881) ** 2, 0.5, rel=1e-3) and 0.00017 < 1 / 5000 and all(close(tanh(x), 2 * sg(2 * x) - 1) for x in wide), says="(a) 1, 0.420, 0.071 and 0.010. (b) For x between −0.881 and 0.881. (c) 0.00017 with the input 1, all of it with the input 0, and at best a millionth through ten sigmoids. (d) Shown, and both ways give 0.420 at x = 1.")
+    share = lambda n: sin(2 * pi / n) / (2 * pi / n)
+    second = lambda om, t, h: (sin(om * (t + h)) - 2 * sin(om * t) + sin(om * (t - h))) / (h * h)
+    rows11 = ((4, "1.5708", "0.637"), (10, "0.6283", "0.935"), (20, "0.3142", "0.984"), (50, "0.1257", "0.997"))
+    a(11, all(rounds_to(2 * pi / n, wh) and rounds_to(share(n), f) for n, wh, f in rows11) and close(share(2), 0, abs_=1e-12) and share(25) < 0.99 <= share(26) and all(close(second(om, t, h), -om * om * sin(om * t) * (sin(om * h / 2) / (om * h / 2)) ** 2) and close((sin(om * (t + h)) - sin(om * (t - h))) / (2 * h), om * cos(om * t) * sin(om * h) / (om * h)) for om, t, h in ((2.0, 0.3, 0.1), (62.8, 0.011, 1 / 30))) and _all(((sqrt(0.06), "0.245"), (2 * pi / 0.245, "25.6"), (2 * pi / 26, "0.24166"), (sin(0.24166) / 0.24166, "0.9903"), (pi / 3, "1.0472"), (sin(1.0472), "0.8660"), (0.8660 / 1.0472, "0.827"), (0.827**2, "0.684"), (0.684 * 3.95, "2.70"), ((sin(pi / 24) / (pi / 24)) ** 2, "0.994"), (0.994 * 3.95, "3.93"), ((sin(pi / 60) / (pi / 60)) ** 2, "0.999"), (2 * sin(0.62832), "1.17557"), (2 * 0.62832, "1.25664"), (1.17557 / 1.25664, "0.935"))) and 30 / 10 == 3 and 240 / 10 == 24 and 30 * 2 == 60, says="(a) Shown. (b) 0.637, 0.935, 0.984 and 0.997, and 0 for n = 2. (c) 26. (d) Shown. (e) 2.70 m/s² in place of 3.93: the spurious part depends on the frame rate.")
+    feeder = lambda t: -0.09 * cos(4 * t) + 0.12 * sin(4 * t)
+    feeder_rate = lambda t: 0.36 * sin(4 * t) + 0.48 * cos(4 * t)
+    delta = atan(0.75)
+    a(12, feeder(0) == -0.09 and close(feeder_rate(0), 0.48) and _same_slopes(feeder, feeder_rate, xs) and _same_slopes(feeder_rate, lambda t: -16 * feeder(t), xs) and all(close(feeder(t), 0.15 * sin(4 * t - delta)) and close(feeder_rate(t) ** 2 + 16 * feeder(t) ** 2, 0.36) for t in xs) and close(sqrt(0.09**2 + 0.12**2), 0.15) and close(0.48**2, 0.2304) and close(16 * 0.09**2, 0.1296) and close(16 * 0.0225, 0.36) and close(0.6**2, 0.36) and _all(((delta, "0.6435"), (1.5708 + 0.6435, "2.2143"), (2.2143 / 4, "0.554"), (0.15 * sin(-0.6435), "−0.09"), (0.6 * cos(-0.6435), "0.48"))) and close(0.15 * 4, 0.6) and close(0.15 * 16, 2.4) and close(feeder((pi / 2 + delta) / 4), 0.15) and close(sqrt(0.09**2 + (0.48 / 4) ** 2), 0.15), says="(a) a = −0.09 and b = 0.12. (b) 0.15 m, $$y = 0.15\\sin(4t - 0.6435)$$. (c) After 0.554 s; 0.6 m/s and 2.4 m/s². (d) 0.36 each time. (e) Shown.")
+    e13 = 0.74
+    kepler = [0.1]
+    for _ in range(3):
+        kepler.append(0.1 + e13 * sin(kepler[-1]))
+    settled = 0.1
+    for _ in range(300):
+        settled = 0.1 + e13 * sin(settled)
+    a(13, _same_slopes(lambda e: e - e13 * sin(e), lambda e: 1 - e13 * cos(e), (0.0, 0.5, 2.0, pi)) and all(rounds_to(v, shown) for v, shown in zip(kepler[1:], ("0.174", "0.228", "0.267"))) and _all(((1 / 0.26, "3.85"), (1 / 0.26, "3.846"), (1 / 1.74, "0.575"), (1.74 / 0.26, "6.7"), (0.1 * 3.846, "0.385"), (settled, "0.3622"), (sin(0.3622), "0.35433"), (0.74 * 0.35433, "0.2622"), (0.3622 - 0.74 * 0.35433, "0.1000"), ((0.385 / 0.3622 - 1) * 100, "6"), (1 / (1 - 0.74 * cos(0.3622)), "3.25"), (pi / 2 - 0.74, "0.8308"), (0.8308 / (2 * pi) * 12, "1.59"), (1.59 * 60, "95"), (sin(0.01), "0.0099998"), (0.01 - 0.74 * 0.0099998, "0.0026001"), (0.01 / 0.0026001, "3.846"))) and close(1 - e13, 0.26) and close(1 + e13, 1.74) and (pi - 0.8308) / (2 * pi) * 12 > 4, says="(a) $$1 - e\\cos E$$, always positive, so M rises with E and can be turned round. (b) $$\\tfrac{1}{1 - e\\cos E}$$: 3.85 at the nearest point and 0.575 at the farthest. (c) 0.385 by the tangent line and 0.3622 in truth. (d) At $$E = \\tfrac{\\pi}{2}$$, 1.59 hours after the nearest point.")
+
+    net = lambda x: 0.5 * sin(3 * x) + 0.2 * sin(30 * x + 1)
+    net1 = lambda x: 1.5 * cos(3 * x) + 6 * cos(30 * x + 1)
+    net2 = lambda x: -4.5 * sin(3 * x) - 180 * sin(30 * x + 1)
+    a("paper, a derivative of the network", _same_slopes(net, net1, (-0.3, 0.05, 0.4)) and _same_slopes(net1, net2, (-0.3, 0.05, 0.4)) and all(close(net1(x), 1.5 * sin(3 * x + pi / 2) + 6 * sin(30 * x + 1 + pi / 2)) for x in xs) and rounds_to(pi / 2, "1.571") and rounds_to(1 + 1.571, "2.571") and close(0.2 / 0.5, 0.4) and 6 / 1.5 == 4 and 180 / 4.5 == 40 and 30 / 3 == 10, says="| in Φ″ | 4.5 | 180 | 40 |")
+    a("paper, the number 30", _all(((cos(1.5), "0.07074"), (0.5 * 0.07074, "0.03537"), (30 * 0.03537, "1.061"), (3 * 0.07074, "0.212"))) and close(_slope(lambda w: sin(w * 0.5), 3.0), 0.5 * cos(1.5), rel=1e-6) and close(_slope(lambda v: sin(30 * v * 0.5), 0.1), 30 * 0.5 * cos(1.5), rel=1e-6) and close(_slope(lambda x: sin(3 * x), 0.5), 3 * cos(1.5), rel=1e-6) and close(_slope(lambda x: sin(30 * 0.1 * x), 0.5), 3 * cos(1.5), rel=1e-6) and 30**2 == 900, says="The weight that the network computes with moves $$30^2 = 900$$ times as far as before.")
+    law = lambda y: asin(y) / pi + 0.5
+    a("paper, the arcsine law", _same_slopes(law, lambda y: 1 / (pi * sqrt(1 - y * y)), inner) and _all((((1 - law(0.9)) * 100, "14.4"), (_above97(-pi / 2, pi / 2) * 100, "14.4"), (_above97(-2, 2) * 100, "22.0"), (asin(0.9), "1.120"), (2 - 1.120, "0.880"), (0.880 / 4 * 100, "22.0"), (pi / 2 - 1.6, "−0.029"), (pi / 2 + 1.6, "3.171"), (2 * 0.029 / 3.2 * 100, "1.8"), (_above97(-30, 30) * 100, "14.5"), (_above97(-30 + pi / 2, 30 + pi / 2) * 100, "13.5"), (sin(2), "0.91"), ((law(-0.8) + 1 - law(0.8)) * 100, "41"))) and close(_above97(-2 * pi, 2 * pi), 1 - law(0.9)) and close(_above97(-2 * pi + 0.7, 2 * pi + 0.7), 1 - law(0.9)), says="For a = 30, the paper's ω0, the outputs above 0.9 are 14.5 per cent of all with b = 0 and 13.5 per cent with $$b = \\tfrac{\\pi}{2}$$.")
+    bend, tremor = (0.25, 0.5), (0.001, 10.0)
+    table = []
+    for parts in ([bend], [tremor], [bend, tremor]):
+        y = _record97(parts, 240, 4)
+        table.append((f"{_peak97(y):.4f}", f"{_peak97(_slopes97(y, 240)):.4f}", f"{_peak97(_bends97(y, 240)):.3f}"))
+    frames = []
+    for rate in (30, 60, 120, 240):
+        x = pi * 10 / rate
+        rule = 0.001 * (20 * pi) ** 2 * (sin(x) / x) ** 2
+        alone = _peak97(_bends97(_record97([tremor], rate, 4), rate))
+        both = _peak97(_bends97(_record97([bend, tremor], rate, 4), rate))
+        frames.append((f"{alone:.3f}", f"{rule:.3f}", f"{both:.3f}"))
+    a("code, the program and its frame rates", table == [("0.2500", "0.7854", "2.467"), ("0.0010", "0.0621", "3.925"), ("0.2510", "0.8451", "6.393")] and frames == [("2.700", "2.700", "5.165"), ("3.600", "3.600", "6.067"), ("3.858", "3.858", "6.326"), ("3.925", "3.925", "6.393")] and _all(((0.001 * 20 * pi, "0.0628"), (0.001 * (20 * pi) ** 2, "3.948"), (sin(2 * pi / 24) / (2 * pi / 24), "0.989"), ((sin(pi / 24) / (pi / 24)) ** 2, "0.994"), (0.0628 * 0.989, "0.0621"), (5.165, "5.2"), (6.393, "6.4"))), says="    30   2.700   2.700   5.165")

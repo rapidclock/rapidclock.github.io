@@ -11,7 +11,7 @@ prereqs:
   - /math/exponentials-and-logarithms/the-number-e/
   - /math/exponentials-and-logarithms/laws-of-logarithms/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
 ---
 
 ## The problem

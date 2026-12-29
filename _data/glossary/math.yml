@@ -7,6 +7,10 @@
   also: ["absolute values"]
   home: /math/algebra-refresher/inequalities-and-absolute-value/
   definition: "The size of a number without its sign, which is its distance from zero. |−3| = 3. For a complex number it is the length of the arrow from 0."
+- term: "acceleration"
+  also: ["accelerations"]
+  home: /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
+  definition: "The rate at which a velocity changes: the derivative of the velocity, and so the second derivative of the position. It is what a thing that rides on a moving surface feels, and by force = mass × acceleration it goes with the force."
 - term: "adjacent"
   also: ["adjacent side"]
   auto: false

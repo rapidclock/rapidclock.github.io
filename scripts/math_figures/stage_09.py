@@ -1905,3 +1905,388 @@ def _():
     ax.label(-5.6, -2.6, "fake rejected", "ink", 12.5, "start")
     ax.label(5.9, -2.6, "fake accepted", "ink", 12.5, "end")
     return f
+
+
+# -- 9.7 trigonometric, inverse and hyperbolic functions ---------------------------
+
+_SWELL = 2 * math.pi / 10
+
+
+def _pi_labels(ax, items, dy=14):
+    """Tick labels such as π/2 along the lower edge of a box."""
+    for v, s in items:
+        ax.f.text(ax.X(v), ax.y + ax.h + dy, s, "muted", 11)
+
+
+def _lift(t):
+    return 10 * (1 - math.exp(-2 * t) * (math.cos(10 * t) + 0.2 * math.sin(10 * t)))
+
+
+def _turning(i, n=1.333):
+    """The angle in degrees by which a raindrop turns a ray that goes in at i degrees."""
+    return 180 + 2 * i - 4 * math.degrees(math.asin(math.sin(math.radians(i)) / n))
+
+
+@figure("dtrig-deck")
+def _():
+    f = Fig(660, 330, "The height of a ship's deck in metres against the time from 0 to 20 seconds: a sine wave between minus 2 and 2 with a period of 10 seconds. Short tangent lines are drawn at nine moments. At 0, 10 and 20 seconds, where the wave crosses zero going up, the tangent rises steeply. At 5 and 15 seconds it falls as steeply. At the tops, 2.5 and 12.5 seconds, and at the bottoms, 7.5 and 17.5 seconds, the tangent is level.")
+    ax = _panel(f, (70, 40, 540, 240), (0, 20), (-3, 3), (2.5, 1), (0, 5, 10, 15, 20), (-2, -1, 0, 1, 2))
+    ax.label(0, 3, "height of the deck in metres", "ink", 13, "start", dx=6, dy=-14)
+    ax.label(20, -3, "seconds", "ink", 12, "end", dy=33)
+    wave = lambda t: 2 * math.sin(_SWELL * t)  # noqa: E731
+    ax.plot(wave, "path", 3)
+    for k in range(9):
+        t = 2.5 * k
+        m = 2 * _SWELL * math.cos(_SWELL * t)
+        run = 1.1 if abs(m) < 0.1 else 1.5
+        a, b = max(0, t - run), min(20, t + run)
+        colour = "done" if abs(m) < 0.1 else "warn"
+        ax.seg(a, wave(t) + m * (a - t), b, wave(t) + m * (b - t), colour, 2)
+        ax.dot(t, wave(t), colour)
+    ax.label(10, 0, "steepest: 1.26 m/s", "warn", 12.5, "start", dx=22, dy=16, bold=True)
+    ax.label(12.5, 2, "level: the deck stands still", "done", 12.5, "middle", dy=-16, bold=True)
+    return f
+
+
+@figure("dtrig-circle")
+def _():
+    f = Fig(660, 420, "A circle of radius 1 with its centre at the crossing of two axes. A point on the circle stands at the angle t, about 30 degrees. An arrow, the radius, runs from the centre to the point. Its two parts are marked: cos t along the horizontal axis and sin t upwards. A second arrow of the same length, the velocity, starts at the point and stands at a right angle to the radius, pointing up and to the left. Its two parts are marked as well: sin t to the left and cos t upwards.")
+    cx, cy, r, t = 230, 245, 140, math.radians(30)
+    f.line(cx - r - 30, cy, cx + r + 40, cy, "ink", 1.2, arrow=True)
+    f.line(cx, cy + r + 24, cx, cy - r - 40, "ink", 1.2, arrow=True)
+    f.circle(cx, cy, r, "muted", None, 1.5)
+    px, py = cx + r * math.cos(t), cy - r * math.sin(t)
+    vx, vy = px - r * math.sin(t), py - r * math.cos(t)
+    f.line(cx, cy, px, cy, "path", 1.4, dash=True)
+    f.line(px, cy, px, py, "path", 1.4, dash=True)
+    f.line(px, py, vx, py, "compare", 1.4, dash=True)
+    f.line(vx, py, vx, vy, "compare", 1.4, dash=True)
+    f.line(cx, cy, px, py, "path", 3, arrow=True)
+    f.line(px, py, vx, vy, "compare", 3, arrow=True)
+    f.arc(cx, cy, 40, 0, 30, "ink", 1.2)
+    f.text(cx + 52, cy - 13, "*t*", "ink", 14)
+    q = 13
+    ux, uy = -math.cos(t), math.sin(t)
+    wx, wy = -math.sin(t), -math.cos(t)
+    f.poly([(px + q * ux, py + q * uy), (px + q * ux + q * wx, py + q * uy + q * wy), (px + q * wx, py + q * wy)], "ink", None, 1.1)
+    f.dot(px, py, "ink")
+    f.text((cx + px) / 2, cy + 16, "cos *t*", "path", 13)
+    f.text(px + 10, (cy + py) / 2 + 8, "sin *t*", "path", 13, "start")
+    f.text((px + vx) / 2 - 4, py - 12, "sin *t*", "compare", 13)
+    f.text(vx - 10, (py + vy) / 2, "cos *t*", "compare", 13, "end")
+    f.text(440, 160, "the radius", "path", 14, "start", bold=True)
+    f.text(440, 182, "(cos *t*, sin *t*)", "path", 14, "start")
+    f.text(440, 228, "the velocity", "compare", 14, "start", bold=True)
+    f.text(440, 250, "(−sin *t*, cos *t*)", "compare", 14, "start")
+    f.text(440, 296, "the same arrow,", "ink", 13, "start")
+    f.text(440, 315, "a quarter turn ahead", "ink", 13, "start")
+    return f
+
+
+@figure("dtrig-slope")
+def _():
+    f = Fig(660, 450, "Two panels over the angles from 0 to 2 pi. Upper panel: one period of the sine, with short tangent lines at nine places a quarter of pi apart. The tangents rise at 45 degrees at 0 and at 2 pi, are level at the top and at the bottom, and fall at 45 degrees at pi. Lower panel: nine dots that show the slopes of those tangents, 1, 0.71, 0, minus 0.71, minus 1, minus 0.71, 0, 0.71 and 1, and through them the curve of the cosine.")
+    ticks = ((0, "0"), (math.pi / 2, "π/2"), (math.pi, "π"), (1.5 * math.pi, "3π/2"), (2 * math.pi, "2π"))
+    up = _panel(f, (70, 34, 540, 170), (-0.4, 6.7), (-1.4, 1.4), (math.pi / 2, 1), (), (-1, 0, 1))
+    lo = _panel(f, (70, 250, 540, 170), (-0.4, 6.7), (-1.4, 1.4), (math.pi / 2, 1), (), (-1, 0, 1))
+    _pi_labels(up, ticks)
+    _pi_labels(lo, ticks)
+    up.label(0, 1.4, "the sine", "ink", 13, "start", dx=12, dy=-12)
+    lo.label(0, 1.4, "its slope at each place: the cosine", "ink", 13, "start", dx=12, dy=-12)
+    up.plot(math.sin, "path", 3, domain=(0, 2 * math.pi))
+    lo.plot(math.cos, "compare", 3, domain=(0, 2 * math.pi))
+    for k in range(9):
+        x = k * math.pi / 4
+        m = math.cos(x)
+        run = 0.42 / math.sqrt(1 + m * m)
+        up.seg(x - run, math.sin(x) - m * run, x + run, math.sin(x) + m * run, "compare", 2)
+        up.dot(x, math.sin(x), "path")
+        lo.dot(x, m, "compare")
+    return f
+
+
+@figure("dtrig-three")
+def _():
+    f = Fig(660, 520, "Three panels over one period of ten seconds. Top: the height of the deck, a sine wave that starts at zero, has its top of 2 metres at 2.5 seconds and its bottom at 7.5 seconds. Middle: the speed, a cosine wave that starts at its top of 1.26 metres a second, is zero at 2.5 seconds and has its bottom at 5 seconds. Bottom: the acceleration, a sine wave upside down, with its bottom of minus 0.79 at 2.5 seconds and its top of 0.79 metres a second squared at 7.5 seconds. Dashed vertical lines at 2.5, 5 and 7.5 seconds run through all three panels.")
+    rows = (
+        ("height in metres", 34, (-3, 3), (-2, 0, 2), lambda t: 2 * math.sin(_SWELL * t), "path"),
+        ("speed in metres a second", 198, (-1.9, 1.9), (-1, 0, 1), lambda t: 2 * _SWELL * math.cos(_SWELL * t), "compare"),
+        ("acceleration in metres a second squared", 362, (-1.2, 1.2), (-0.5, 0, 0.5), lambda t: -2 * _SWELL ** 2 * math.sin(_SWELL * t), "warn"),
+    )
+    for title, top, yr, ys, fn, colour in rows:
+        ax = _panel(f, (70, top, 540, 120), (0, 10), yr, (2.5, ys[2] - ys[1]), (0, 2.5, 5, 7.5, 10), ys, fmt=_one if yr[1] < 1.5 else show)
+        ax.label(0, yr[1], title, "ink", 13, "start", dx=6, dy=-12)
+        for t in (2.5, 5, 7.5):
+            ax.seg(t, yr[0], t, yr[1], "muted", 1.2, dash=True)
+        ax.plot(fn, colour, 3)
+        if colour == "path":
+            ax.dot(2.5, 2, colour)
+            ax.label(2.5, 2, "top: 2.0", colour, 12.5, "start", dx=8, dy=-11, bold=True)
+        elif colour == "compare":
+            ax.dot(0, 2 * _SWELL, colour)
+            ax.dot(10, 2 * _SWELL, colour)
+            ax.label(0, 2 * _SWELL, "top: 1.26", colour, 12.5, "start", dx=10, dy=-11, bold=True)
+        else:
+            ax.dot(7.5, 2 * _SWELL ** 2, colour)
+            ax.label(7.5, 2 * _SWELL ** 2, "top: 0.79", colour, 12.5, "start", dx=8, dy=-11, bold=True)
+    f.text(272, 502, "seconds", "ink", 12)
+    return f
+
+
+@figure("dtrig-tan")
+def _():
+    f = Fig(660, 450, "Two panels over the angles from minus 1.45 to 1.45 radians. Upper panel: one piece of the tangent, rising from far below on the left through zero to far above on the right, with three straight tangent lines at minus 1, 0 and 1. The one at 0 has the slope 1 and the other two the slope 3.43. Lower panel: the slope of the tangent at every place, a valley-shaped curve with its lowest value 1 at the angle 0, the value 3.43 at minus 1 and at 1, and rising steeply out of the panel towards both edges.")
+    up = _panel(f, (70, 34, 540, 170), (-1.5, 1.5), (-6, 6), (0.5, 2), (-1.5, -1, -0.5, 0, 0.5, 1, 1.5), (-4, 0, 4))
+    lo = _panel(f, (70, 250, 540, 170), (-1.5, 1.5), (0, 12), (0.5, 2), (-1.5, -1, -0.5, 0, 0.5, 1, 1.5), (0, 4, 8, 12))
+    up.label(-1.5, 6, "the tangent", "ink", 13, "start", dx=6, dy=-12)
+    lo.label(-1.5, 12, "its slope: 1 + tan² *x*", "ink", 13, "start", dx=6, dy=-12)
+    up.plot(math.tan, "path", 3, domain=(-1.45, 1.45))
+    lo.plot(lambda x: 1 + math.tan(x) ** 2, "compare", 3, domain=(-1.45, 1.45))
+    for x in (-1, 0, 1):
+        m = 1 + math.tan(x) ** 2
+        run = 0.6 / math.sqrt(1 + (m / 4) ** 2)
+        up.seg(x - run, math.tan(x) - m * run, x + run, math.tan(x) + m * run, "compare", 2)
+        up.dot(x, math.tan(x), "path")
+        lo.dot(x, m, "compare")
+    lo.label(0, 1, "lowest: 1", "compare", 12.5, "start", dx=12, dy=-13, bold=True)
+    lo.label(1, 3.43, "3.43", "compare", 12.5, "end", dx=-10, dy=-4, bold=True)
+    lo.label(-1, 3.43, "3.43", "compare", 12.5, "start", dx=10, dy=-4, bold=True)
+    return f
+
+
+@figure("dtrig-fade")
+def _():
+    f = Fig(660, 340, "A wave that fades, for the time from 0 to 3.2. It swings between two dashed bounding curves, an exponential that falls from 1 towards zero and its mirror image below the axis. The first top of the wave is 0.70 high at the time 0.33, the first bottom is minus 0.32 at 1.12, and each later swing is smaller. Filled dots mark the tops and bottoms. Open dots mark the places where the wave touches a bounding curve, each a little later than the filled dot beside it.")
+    ax = _panel(f, (70, 34, 540, 250), (0, 3.2), (-1.1, 1.1), (0.4, 0.5), (0, 0.4, 0.8, 1.2, 1.6, 2, 2.4, 2.8, 3.2), (-1, -0.5, 0, 0.5, 1), fmt=_one)
+    ax.plot(lambda t: math.exp(-t), "muted", 1.6, dash=True)
+    ax.plot(lambda t: -math.exp(-t), "muted", 1.6, dash=True)
+    wave = lambda t: math.exp(-t) * math.sin(4 * t)  # noqa: E731
+    ax.plot(wave, "path", 3)
+    for k in range(4):
+        touch = (math.pi / 2 + k * math.pi) / 4
+        level = (math.atan(4) + k * math.pi) / 4
+        ax.dot(touch, wave(touch), "muted", hollow=True)
+        ax.dot(level, wave(level), "path")
+    ax.label(0.37, 0.36, "top: 0.33", "path", 12.5, "middle", bold=True)
+    ax.label(0.39, 0.675, "the sine's own top, at 0.39", "muted", 12.5, "start", dx=12, dy=-12)
+    ax.label(3.2, -1.1, "time", "ink", 12, "end", dy=33)
+    return f
+
+
+@figure("dtrig-inverse")
+def _():
+    f = Fig(660, 350, "Two panels. Left panel: the arcsine for x from minus 1 to 1, a solid curve that rises from minus 1.57 to 1.57 and stands upright at both ends. Its slope is drawn dashed: a valley with the lowest value 1 at x = 0 that rises out of the panel towards both ends. Right panel: the arctangent for x from minus 5 to 5, a solid curve that rises through zero and flattens towards 1.57 on the right and minus 1.57 on the left, with those two levels as thin dashed lines. Its slope, dashed, is a hill with the top 1 at x = 0 that dies away on both sides.")
+    le = _panel(f, (64, 50, 240, 240), (-1.1, 1.1), (-2, 4), (0.5, 1), (-1, -0.5, 0, 0.5, 1), (-2, -1, 0, 1, 2, 3, 4))
+    ri = _panel(f, (392, 50, 240, 240), (-5, 5), (-2, 2), (1, 1), (-4, -2, 0, 2, 4), (-2, -1, 0, 1, 2))
+    le.label(-1.1, 4, "the arcsine", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(-5, 2, "the arctangent", "ink", 13, "start", dx=4, dy=-14)
+    le.plot(lambda x: 1 / math.sqrt(1 - x * x), "compare", 2.2, domain=(-0.999, 0.999), dash=True, samples=800)
+    le.plot(math.asin, "path", 3, domain=(-1, 1), samples=800)
+    for s in (-1, 1):
+        ri.seg(-5, s * math.pi / 2, 5, s * math.pi / 2, "muted", 1.1, dash=True)
+    ri.plot(lambda x: 1 / (1 + x * x), "compare", 2.2, dash=True)
+    ri.plot(math.atan, "path", 3)
+    le.dot(0, 1, "compare")
+    ri.dot(0, 1, "compare")
+    le.label(0, 1, "slope 1", "compare", 12.5, "start", dx=10, dy=-14, bold=True)
+    ri.label(0, 1, "slope 1", "compare", 12.5, "end", dx=-12, dy=-10, bold=True)
+    le.label(0.12, 2.7, "its slope", "compare", 12.5, "start", bold=True)
+    ri.label(2.2, 0.17, "its slope", "compare", 12.5, "start", dx=4, dy=-12, bold=True)
+    return f
+
+
+@figure("dtrig-linger")
+def _():
+    f = Fig(660, 370, "Two panels. Left panel: half a swing, the height from minus 1 to 1 against the time from minus 1.57 to 1.57, an S-shaped curve that is steep in the middle and level at both ends. Level lines cut the height into ten equal bands, and dashed vertical lines mark the moments at which the curve crosses from one band into the next. Those moments lie close together in the middle and far apart at the two ends. Right panel: the share of the time for each unit of height against the height. Ten bars, one for each band, are tall at the two ends, about 1.02, and low in the middle, about 0.32. A U-shaped curve runs through the bars and rises out of the panel at both ends.")
+    le = _panel(f, (64, 60, 240, 240), (-1.6, 1.6), (-1, 1), (0, 0.2), (-1.5, -1, -0.5, 0, 0.5, 1, 1.5), (-1, -0.6, -0.2, 0.2, 0.6, 1), fmt=_one)
+    ri = _panel(f, (392, 60, 240, 240), (-1, 1), (0, 1.4), (0.2, 0.2), (-1, -0.6, -0.2, 0.2, 0.6, 1), (0, 0.4, 0.8, 1.2), fmt=_one)
+    le.label(-1.6, 1, "half a swing: height against time", "ink", 13, "start", dx=4, dy=-28)
+    ri.label(-1, 1.4, "share of the time per unit of height", "ink", 13, "start", dx=4, dy=-28)
+    le.label(1.6, -1, "time", "ink", 12, "end", dy=33)
+    ri.label(1, 0, "height", "ink", 12, "end", dy=33)
+    for k in range(1, 10):
+        y = -1 + 0.2 * k
+        le.seg(math.asin(y), -1, math.asin(y), y, "compare", 1.3, dash=True)
+    le.plot(math.sin, "path", 3, domain=(-math.pi / 2, math.pi / 2))
+    for k in range(10):
+        a, b = -1 + 0.2 * k, -1 + 0.2 * (k + 1)
+        h = (math.asin(min(1, b)) - math.asin(max(-1, a))) / math.pi / 0.2
+        ri.area([(a, 0), (a, h), (b, h), (b, 0)], "compare")
+        ri.seg(a, h, b, h, "compare", 1.6)
+    ri.plot(lambda y: 1 / (math.pi * math.sqrt(1 - y * y)), "path", 2.6, domain=(-0.9999, 0.9999), samples=900)
+    ri.label(-0.9, 1.02, "20.5%", "compare", 12, "start", dx=14, dy=-10, bold=True)
+    ri.label(0.08, 0.13, "6.4% each", "ink", 12, "start", bold=True)
+    return f
+
+
+@figure("dtrig-hyper")
+def _():
+    f = Fig(660, 350, "Two panels. Left panel: cosh, a valley-shaped curve with its lowest point 1 at x = 0, and sinh, a curve that rises through zero with the slope 1 and comes close to cosh on the right. A short level tangent touches cosh at its lowest point, and a short tangent with the slope 1 touches sinh at zero. Right panel: tanh, a solid S-shaped curve that rises through zero and flattens towards 1 and minus 1. Its slope is drawn dashed, a hill with the top 1 at x = 0. Below it lies a smaller dashed hill, the slope of the sigmoid, with the top one quarter.")
+    le = _panel(f, (64, 50, 220, 240), (-2.2, 2.2), (-4, 4), (1, 1), (-2, -1, 0, 1, 2), (-4, -2, 0, 2, 4))
+    ri = _panel(f, (352, 50, 280, 240), (-4, 4), (-1.2, 1.2), (1, 0.5), (-4, -2, 0, 2, 4), (-1, -0.5, 0, 0.5, 1), fmt=_one)
+    le.label(-2.2, 4, "cosh and sinh", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(-4, 1.2, "tanh and its slope", "ink", 13, "start", dx=4, dy=-14)
+    le.plot(math.cosh, "path", 3)
+    le.plot(math.sinh, "done", 3)
+    le.seg(-0.7, 1, 0.7, 1, "done", 1.8)
+    le.seg(-0.6, -0.6, 0.6, 0.6, "path", 1.8)
+    le.dot(0, 1, "path")
+    le.dot(0, 0, "done")
+    le.label(-1.25, 3.0, "cosh", "path", 12.5, "start", bold=True)
+    le.label(-1.4, -1.9, "sinh", "done", 12.5, "end", dx=-10, bold=True)
+    sig = lambda x: 1 / (1 + math.exp(-x))  # noqa: E731
+    ri.plot(lambda x: sig(x) * (1 - sig(x)), "muted", 2, dash=True)
+    ri.plot(lambda x: 1 - math.tanh(x) ** 2, "compare", 2.2, dash=True)
+    ri.plot(math.tanh, "path", 3)
+    ri.label(2.2, 0.976, "tanh", "path", 12.5, "start", dy=-12, bold=True)
+    ri.label(-0.55, 0.75, "slope of tanh", "compare", 12.5, "end", dx=-6, bold=True)
+    ri.seg(2, 0.1, 2.4, -0.2, "muted", 1)
+    ri.label(3.9, -0.3, "slope of the sigmoid", "muted", 12, "end")
+    return f
+
+
+@figure("dtrig-lift")
+def _():
+    f = Fig(660, 350, "The sinking of the cabin floor in millimetres against the time from 0 to 2 seconds. The curve starts at zero, sinks to its deepest value of 15.33 after 0.31 seconds, comes back to 7.15, goes to 11.52 and settles towards a dashed level line at 10. Two dashed bounding curves, one above and one below the level line, close in on it from 20.2 and from minus 0.2 at the start. Five dots mark the turning places, which are 0.31 seconds apart.")
+    ax = Axes(f, (86, 36, 500, 262), (0, 2), (0, 18), grid=(0.2, 2), ticks=(0.2, 2), xname="", yname="")
+    ax.label(0, 18, "sinking in millimetres", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(2, 0, "seconds", "ink", 13, "end", dy=33)
+    ax.seg(0, 10, 2, 10, "muted", 1.3, dash=True)
+    ax.plot(lambda t: 10 + 10.198 * math.exp(-2 * t), "compare", 1.6, dash=True)
+    ax.plot(lambda t: 10 - 10.198 * math.exp(-2 * t), "compare", 1.6, dash=True)
+    ax.plot(_lift, "path", 3)
+    for k in range(1, 6):
+        ax.dot(k * math.pi / 10, _lift(k * math.pi / 10), "path")
+    ax.label(0.314, 15.33, "15.33", "path", 12.5, "start", dx=10, dy=-8, bold=True)
+    ax.label(0.628, 7.15, "7.15", "path", 12.5, "middle", dy=-19, bold=True)
+    ax.label(0.942, 11.52, "11.52", "path", 12.5, "start", dx=6, dy=-12, bold=True)
+    ax.label(2, 10, "final level", "muted", 12.5, "end", dy=-17)
+    return f
+
+
+@figure("dtrig-drop")
+def _():
+    f = Fig(660, 420, "A round raindrop with one ray of light. The ray comes in level from the left and meets the drop high on its left side. There it is bent downwards a little, crosses the drop to the upper right, is thrown back from the inside of the surface, crosses the drop again to the bottom, and leaves downwards to the left. Dashed lines from the centre of the drop through the place where the ray goes in and through the place where it is thrown back are the radii. The angle i is marked outside the drop between the incoming ray and the radius, and the angle r inside the drop between the bent ray and the radius. At the place where the ray leaves, an arc marks the angle D of 138 degrees between the first direction of the ray and its last, and a smaller arc marks the 42 degrees that are missing to a half turn.")
+    cx, cy, r = 330, 190, 140
+    i, rr = math.radians(59.41), math.radians(40.2248)
+    at = lambda deg: (cx + r * math.cos(math.radians(deg)), cy - r * math.sin(math.radians(deg)))  # noqa: E731
+    a_in = 180 - math.degrees(i)
+    step = 180 - 2 * math.degrees(rr)
+    pa, pb, pc = at(a_in), at(a_in - step), at(a_in - 2 * step)
+    f.circle(cx, cy, r, "muted", "muted", 1.5)
+    ext = lambda p, k: (cx + (p[0] - cx) * k, cy + (p[1] - cy) * k)  # noqa: E731
+    f.line(cx, cy, *ext(pa, 1.45), "muted", 1.2, dash=True)
+    f.line(cx, cy, *pb, "muted", 1.2, dash=True)
+    f.line(40, pa[1], pa[0], pa[1], "path", 2.6, arrow=True)
+    f.poly([pa, pb, pc], "path", None, 2.6)
+    d_out = math.radians(-(180 + 2 * math.degrees(i) - 4 * math.degrees(rr)))
+    end = (pc[0] + 150 * math.cos(d_out), pc[1] - 150 * math.sin(d_out))
+    f.line(pc[0], pc[1], end[0], end[1], "path", 2.6, arrow=True)
+    f.line(pc[0] - 150, pc[1], pc[0] + 110, pc[1], "muted", 1.2, dash=True)
+    turn = 180 + 2 * math.degrees(i) - 4 * math.degrees(rr)
+    f.arc(pc[0], pc[1], 46, 0, -turn, "compare", 1.6)
+    f.arc(pc[0], pc[1], 78, -turn, -180, "warn", 1.6)
+    f.text(pc[0] + 58, pc[1] + 40, "*D* = 138°", "compare", 13, "start", bold=True)
+    f.text(pc[0] - 92, pc[1] + 34, "42°", "warn", 13, "end", bold=True)
+    f.arc(pa[0], pa[1], 30, 180 - math.degrees(i), 180, "ink", 1.2)
+    f.text(pa[0] - 44, pa[1] - 14, "*i*", "ink", 15)
+    f.arc(pa[0], pa[1], 44, -math.degrees(i), -(math.degrees(i) - math.degrees(rr)), "ink", 1.2)
+    f.text(pa[0] + 58, pa[1] + 40, "*r*", "ink", 15)
+    for p in (pa, pb, pc):
+        f.dot(p[0], p[1], "path", 4)
+    f.dot(cx, cy, "muted", 3)
+    f.text(44, pa[1] - 14, "sunlight", "path", 13, "start", bold=True)
+    f.text(pb[0] + 12, pb[1] - 10, "thrown back", "ink", 12.5, "start")
+    return f
+
+
+@figure("dtrig-bow")
+def _():
+    f = Fig(660, 350, "The turning D of a ray in degrees against the angle i at which it goes into the drop, from 0 to 90 degrees. The curve starts at 180 degrees for i = 0, falls to its lowest value, 137.9 degrees, at i = 59.4 degrees, and rises again to 165.6 degrees at i = 90. A dashed level line one degree above the lowest value cuts the curve at i = 52.4 and at i = 65.9. Between those two places the curve is drawn thick.")
+    ax = Axes(f, (86, 36, 500, 262), (0, 90), (130, 185), grid=(10, 10), ticks=(10, 10), xname="", yname="", fmt=_thousands)
+    ax.label(0, 185, "turning *D* in degrees", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(90, 130, "angle *i* in degrees", "ink", 13, "end", dy=33)
+    ax.plot(_turning, "path", 2.6)
+    ax.seg(40, 138.92, 80, 138.92, "muted", 1.2, dash=True)
+    ax.plot(_turning, "warn", 6, domain=(52.43, 65.9))
+    ax.dot(59.41, _turning(59.41), "ink")
+    ax.label(59.41, 137.92, "smallest turning: 137.9° at 59.4°", "ink", 12.5, "middle", dy=20, bold=True)
+    ax.label(59, 146, "these rays leave within 1°", "warn", 12.5, "middle", dy=-4, bold=True)
+    return f
+
+
+@figure("dtrig-squat")
+def _():
+    f = Fig(660, 520, "Three panels over two seconds. Top: the height of the hip, one smooth wave between minus 0.25 and 0.25 metres on which no ripple can be seen. Middle: the speed, a cosine wave between minus 0.8 and 0.8 metres a second with a fine ripple on it. Bottom: the acceleration. A dashed smooth wave between minus 2.5 and 2.5 is the part that belongs to the patient. The solid curve swings rapidly around it, twenty times in the two seconds, between about minus 6.4 and 6.4 metres a second squared.")
+    w, v = math.pi, 20 * math.pi
+    rows = (
+        ("height in metres", 34, (-0.34, 0.34), (-0.2, 0, 0.2), lambda t: 0.25 * math.sin(w * t) + 0.001 * math.sin(v * t), "path"),
+        ("speed in metres a second", 198, (-1.1, 1.1), (-0.5, 0, 0.5), lambda t: 0.25 * w * math.cos(w * t) + 0.001 * v * math.cos(v * t), "compare"),
+        ("acceleration in metres a second squared (dashed: the patient alone, 2.47 at most)", 362, (-7.5, 7.5), (-5, 0, 5), lambda t: -0.25 * w * w * math.sin(w * t) - 0.001 * v * v * math.sin(v * t), "warn"),
+    )
+    for title, top, yr, ys, fn, colour in rows:
+        ax = _panel(f, (70, top, 540, 120), (0, 2), yr, (0.25, ys[2] - ys[1]), (0, 0.5, 1, 1.5, 2), ys, fmt=show if yr[1] > 5 else _one)
+        ax.label(0, yr[1], title, "ink", 13, "start", dx=6, dy=-12)
+        if colour == "warn":
+            ax.plot(lambda t: -0.25 * w * w * math.sin(w * t), "ink", 2, dash=True)
+        ax.plot(fn, colour, 2.4, samples=900)
+    f.text(272, 502, "seconds", "ink", 12)
+    return f
+
+
+@figure("dtrig-window")
+def _():
+    f = Fig(660, 330, "A view from above. A level line along the bottom is the track, with a small box for the train and an arrow that shows it moving to the right at 40 metres a second. A dashed line runs from the window straight up, at a right angle to the track, and is marked d. A thing stands at the upper right, at the distance d from the track and x ahead of the window along the track. A solid line of sight runs from the window to the thing. The angle between the dashed line and the line of sight is marked theta.")
+    wx, wy, tx, ty = 190, 270, 470, 80
+    f.line(40, wy + 14, 630, wy + 14, "ink", 2)
+    f.rect(wx - 60, wy, 120, 28, "path", "path", 1.5, r=4)
+    f.line(wx + 70, wy + 14, wx + 150, wy + 14, "path", 2.4, arrow=True)
+    f.text(wx + 110, wy + 38, "40 m/s", "path", 13, bold=True)
+    f.line(wx, wy, wx, ty, "muted", 1.4, dash=True)
+    f.line(wx, ty, tx, ty, "muted", 1.4, dash=True)
+    f.line(wx, wy, tx, ty, "compare", 2.4)
+    f.arc(wx, wy, 52, 90, math.degrees(math.atan2(wy - ty, tx - wx)), "ink", 1.3)
+    f.text(wx + 24, wy - 66, "*θ*", "ink", 15)
+    f.text(wx - 12, (wy + ty) / 2, "*d*", "ink", 15, "end")
+    f.text((wx + tx) / 2, ty - 14, "*x*", "ink", 15)
+    f.dot(tx, ty, "compare", 6)
+    f.dot(wx, wy, "ink", 4)
+    f.text(tx + 14, ty, "the thing", "compare", 13, "start", bold=True)
+    f.text(wx, wy + 44, "the window", "ink", 12.5)
+    f.text(600, wy - 2, "the track", "ink", 12.5, "end")
+    return f
+
+
+@figure("dtrig-sinc")
+def _():
+    f = Fig(660, 340, "The share of the true slope that the symmetric quotient finds, from 0 to 1, against the number of samples in one period, from 2 to 40. The curve starts at 0 for 2 samples, rises quickly to 0.64 for 4 samples and 0.94 for 10, and comes close to 1. A dashed level line marks 0.99, which the curve reaches at 26 samples. Dots mark the values for 2, 4, 10 and 26 samples.")
+    ax = Axes(f, (86, 36, 500, 250), (0, 40), (0, 1.1), grid=(5, 0.2), ticks=(5, 0.2), xname="", yname="")
+    ax.label(0, 1.1, "share of the true slope", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(40, 0, "samples in one period", "ink", 13, "end", dy=33)
+    share = lambda m: math.sin(2 * math.pi / m) / (2 * math.pi / m)  # noqa: E731
+    ax.seg(0, 0.99, 40, 0.99, "muted", 1.2, dash=True)
+    ax.plot(share, "path", 3, domain=(2, 40))
+    for m, text, dx, dy, anchor in ((2, "2: nothing", 12, -10, "start"), (4, "4: 0.64", 12, 4, "start"), (10, "10: 0.94", 10, 16, "start"), (26, "26: 0.99", 0, 20, "middle")):
+        ax.dot(m, share(m), "path")
+        ax.label(m, share(m), text, "path", 12.5, anchor, dx=dx, dy=dy, bold=True)
+    return f
+
+
+@figure("dtrig-siren")
+def _():
+    f = Fig(660, 350, "The share of the outputs of a sine unit for each unit of output, against the output from minus 1 to 1. A solid U-shaped curve, the arcsine law, is 0.32 high in the middle and rises out of the panel at both ends. A dashed curve, the true spread for a = 2, is lower in the middle, 0.25, follows the same kind of shape up to the outputs minus 0.91 and 0.91, and jumps there to twice its height. Thin vertical lines mark those two outputs.")
+    ax = _panel(f, (86, 48, 500, 250), (-1, 1), (0, 2), (0.25, 0.5), (-1, -0.5, 0, 0.5, 1), (0, 0.5, 1, 1.5, 2), fmt=_one)
+    ax.label(-1, 2, "share of the outputs per unit of output", "ink", 13, "start", dx=6, dy=-28)
+    ax.label(1, 0, "output of the unit", "ink", 13, "end", dy=33)
+    edge = math.sin(2)
+    for s in (-1, 1):
+        ax.seg(s * edge, 0, s * edge, 2, "muted", 1.1)
+    law = lambda y: 1 / (math.pi * math.sqrt(1 - y * y))  # noqa: E731
+    ax.plot(law, "path", 3, domain=(-0.9999, 0.9999), samples=900)
+    ax.plot(lambda y: 0.25 / math.sqrt(1 - y * y), "compare", 2.4, domain=(-edge, edge), dash=True)
+    for a, b in ((-0.9999, -edge), (edge, 0.9999)):
+        ax.plot(lambda y: 0.5 / math.sqrt(1 - y * y), "compare", 2.4, domain=(a, b), dash=True, samples=300)
+    ax.label(0.08, 0.318, "the arcsine law", "path", 12.5, "start", dy=-17, bold=True)
+    ax.label(0.08, 0.25, "the true spread for *a* = 2", "compare", 12.5, "start", dy=18, bold=True)
+    ax.label(edge, 1.75, "0.91", "muted", 12, "end", dx=-6)
+    return f

@@ -745,6 +745,49 @@ function expo(p) {
   };
 }
 
+// A sine wave, its slope and the slope of its slope: each is the curve before it, a quarter period ahead and ω times as tall.
+function wave(p) {
+  const A = num(p.amp, 2, 0.5, 2.5);
+  const w = num(p.w, 1.2, 0.3, 1.4);
+  const a = num(p.a, 1, -9, 9);
+  const y = A * Math.sin(w * a);
+  const m = A * w * Math.cos(w * a);
+  const c = -w * w * y;
+  const prims = [
+    note("eq", 0, `thick: ${show(A)} sin(${show(w)}x)`, "path"),
+    note("eq1", 1, "dashed: its slope", "done"),
+    note("eq2", 2, "thin: slope of the slope", "warn"),
+    segment("drop", a, VIEW.y[0], a, VIEW.y[1], "muted", { width: 1, dashed: true, opacity: 0.7 }),
+  ];
+  prims.push(...curve("bend", (x) => -A * w * w * Math.sin(w * x), "warn", { width: 1.5 }));
+  prims.push(...curve("slope", (x) => A * w * Math.cos(w * x), "done", { width: 2, dashed: true }));
+  prims.push(...curve("base", (x) => A * Math.sin(w * x), "path"));
+  const run = 1.5 / Math.sqrt(1 + m * m);
+  prims.push(segment("tangent", a - run, y - m * run, a + run, y + m * run, "new", { width: 1.8 }));
+  prims.push({ k: "dot", id: "bend-d", x: sx(a), y: sy(c), r: 4.5, state: "warn" });
+  prims.push({ k: "dot", id: "slope-d", x: sx(a), y: sy(m), r: 4.5, state: "done" });
+  prims.push({ k: "dot", id: "base-d", x: sx(a), y: sy(y), r: 5, state: "path" });
+  const quarter = show(Math.PI / (2 * w));
+  const tall = Math.abs(w - 1) < 0.025 ? "exactly as tall" : `ω = ${show(w)} times as tall`;
+  const sizes = w < 0.975
+    ? "This is a slow wave, with ω below 1: each derivative is lower than the curve before it."
+    : w > 1.025
+      ? "This is a fast wave, with ω above 1: each derivative is taller than the curve before it."
+      : "With ω = 1 the three curves are equally tall, and to differentiate is only to move the wave.";
+  let here = "";
+  if (Math.abs(Math.cos(w * a)) < 0.06) here = " The place is close to a top or a bottom of the wave: the tangent is nearly level, the dashed curve crosses the axis, and the thin curve is as far from the axis as it gets, on the other side.";
+  else if (Math.abs(Math.sin(w * a)) < 0.06) here = " The place is close to a crossing of the wave: there the tangent is steepest, the dashed curve is at a top or a bottom, and the thin curve crosses the axis together with the wave.";
+  return {
+    prims,
+    caption: `At x = ${show(a)} the wave is ${show(y)} high and its tangent has the slope ${show(m)}, which is the height of the dashed curve at that place. The dashed curve is the wave once more, ${tall} and a quarter of a period, ${quarter}, further to the left. The thin curve is the slope of the dashed one. At every place it is −ω² = ${show(-w * w)} times the height of the wave, here about ${show(c)}. To two decimals the three tops are A = ${show(A)}, Aω = ${show(A * w)} and Aω² = ${show(A * w * w)}. ${sizes}${here}`,
+    panels: [
+      { label: "height of the wave", value: show(y), state: "active" },
+      { label: "its slope", value: show(m), state: "done" },
+      { label: "slope of the slope", value: show(c), state: "warn" },
+    ],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -820,6 +863,11 @@ const FAMILIES = {
     title: "An exponential and its mirror image: two tangents, two slopes",
     fields: [slider("k", "the constant k", -1.5, 1.5, 0.1, 1), slider("a", "the place x", -6, 6, 0.1, 1)],
     build: expo,
+  },
+  wave: {
+    title: "A wave, its slope and the slope of its slope",
+    fields: [slider("amp", "amplitude A", 0.5, 2.5, 0.25, 2), slider("w", "angular frequency ω", 0.3, 1.4, 0.05, 1.2), slider("a", "the place x", -9, 9, 0.1, 1)],
+    build: wave,
   },
   columns: {
     title: "An area between two staircases",
