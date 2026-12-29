@@ -459,6 +459,44 @@ function bend(p) {
   };
 }
 
+// A point walks along a curve, and the slope under it draws the graph of the derivative.
+function trace(p) {
+  const a = num(p.x, -3, -4.5, 4.5);
+  const f = (x) => x ** 3 / 8 - 1.5 * x;
+  const df = (x) => (3 * x * x) / 8 - 1.5;
+  const m = df(a);
+  const prims = [note("eq", 0, "f(x) = x³/8 − 1.5x", "path"), note("eq1", 1, "thin: its slope", "done")];
+  prims.push(...curve("base", f, "path"));
+  if (a > -4.5) prims.push(...curve("slopes", df, "done", { width: 1.8, from: -4.5, to: a }));
+  prims.push(...curve("tangent", (x) => f(a) + m * (x - a), "new", { width: 1.5, dashed: true, from: a - 2.5, to: a + 2.5 }));
+  prims.push(segment("drop", a, f(a), a, m, "muted", { width: 1, dashed: true }));
+  prims.push(...mark("sl", a, m, `slope ${show(m)}`, "done", { dy: m < f(a) ? 18 : -14 }));
+  prims.push({ k: "dot", id: "pt-d", x: sx(a), y: sy(f(a)), r: 5, state: "active" });
+  const near = (v) => Math.abs(a - v) < 0.05;
+  let caption;
+  let doing = m > 0 ? "rising" : "falling";
+  if (near(-2)) {
+    caption = "The point is on the hilltop. The tangent line is level, so the slope is 0, and the thin curve crosses the axis here, coming from above. A hilltop of the function is a zero of its derivative.";
+    doing = "level";
+  } else if (near(2)) {
+    caption = "The point is in the valley. The tangent line is level again, the slope is 0, and the thin curve crosses the axis from below. A valley of the function is a zero of its derivative too. What tells the two apart is the direction of the crossing.";
+    doing = "level";
+  } else if (near(0)) {
+    caption = "This is the steepest place of the descent. The slope is −1.5, the lowest value that the thin curve reaches. The function itself is 0 here, and the thin curve takes no notice: a derivative reports how fast the function changes, not how large it is.";
+  } else if (a < -2) {
+    caption = `The function rises here, so its slope is positive and the thin curve is above the axis, at ${show(m)}. Towards the hilltop the climb gets gentler, and the thin curve comes down. A falling derivative does not mean a falling function.`;
+  } else if (a < 2) {
+    caption = `The function falls here, so its slope is negative and the thin curve is below the axis, at ${show(m)}. ${a < 0 ? "The descent is still getting steeper, and the thin curve is still sinking." : "The descent is getting gentler, and the thin curve is already rising, while the function still falls."}`;
+  } else {
+    caption = `The function rises again, more and more steeply. Its slope is ${show(m)}, and the thin curve climbs with it. On this stretch both curves go up, which they did not do together anywhere else.`;
+  }
+  return {
+    prims,
+    caption,
+    panels: [{ label: "f(x)", value: show(f(a)), state: "active" }, { label: "slope at x", value: show(m), state: "done" }, { label: "the function is", value: doing, state: doing === "level" ? "new" : doing === "rising" ? "done" : "warn" }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -509,6 +547,11 @@ const FAMILIES = {
     title: "A corner, or only a tight bend?",
     fields: [slider("w", "width w", 0, 1, 0.01, 0), slider("z", "zoom: 10 to the power", 0, 3, 1, 0)],
     build: bend,
+  },
+  trace: {
+    title: "A slope for every place: the derivative drawn point by point",
+    fields: [slider("x", "the place x", -4.5, 4.5, 0.1, -3)],
+    build: trace,
   },
   columns: {
     title: "An area between two staircases",

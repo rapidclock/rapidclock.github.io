@@ -1328,6 +1328,8 @@
     children:
     - title: The Derivative at a Point
       url: /math/differential-calculus/the-derivative-at-a-point/
+    - title: The Derivative as a Function
+      url: /math/differential-calculus/the-derivative-as-a-function/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

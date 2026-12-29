@@ -11,7 +11,7 @@ prereqs:
   - /math/functions/reading-a-graph/
   - /math/functions/functions-in-pieces/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/the-derivative-as-a-function/
 ---
 
 ## The problem

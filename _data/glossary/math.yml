@@ -286,6 +286,10 @@
   also: ["differentiability"]
   home: /math/differential-calculus/the-derivative-at-a-point/
   definition: "Having a derivative at the place in question. The graph then has no corner, no break and no vertical direction there, and under the microscope it becomes a straight line."
+- term: "differentiate"
+  also: ["differentiation"]
+  home: /math/differential-calculus/the-derivative-as-a-function/
+  definition: "To find the derivative of a function: the new function that gives, for each place, the slope of the old one there. Its domain is the set of places where that slope exists."
 - term: "directrix"
   home: /math/advanced-algebra/conic-sections/
   definition: "A line that belongs to a conic section. The distances of each point of the curve to the focus and to this line have a fixed ratio."

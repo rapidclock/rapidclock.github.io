@@ -124,3 +124,127 @@ def _(a):
     a("paper, the symmetric quotients", _all(((fl("0.19"), "0.20238468"), (fl("0.199"), "0.27998203"), ((0.38239212 - 0.20238468) / 0.02, "9.000372"), ((0.29811289 - 0.27998203) / 0.002, "9.06543"), (9.000372 - 9.0660864, "−0.0657"), (9.06543 - 9.0660864, "−0.00066"))), says="| 0.001 | $$\\tfrac{0.29811289 - 0.27998203}{0.002} = 9.06543$$ | −0.00066 |")
     mf = lambda h: (float(_logistic3(0.2 + h)) - float(_logistic3(0.2))) / h
     a("paper, the machine", mf(1e-17) == 0 and rounds_to(mf(1e-6), "9.066120") and 1e-7 < abs(mf(1e-8) - 9.0660864) < 1e-6 and abs(mf(1e-12) - 9.0660864) > 1e-5, says="gives 9.066120 with the forward quotient")
+
+
+# ----- 9.2 the derivative as a function -----
+
+
+_TOWER = ((0, 400), (5, 380), (7, 300), (8, 320), (11, 440), (16, 340), (17, 300), (19, 340), (21, 340), (24, 430))  # hour, level in centimetres
+
+
+def _ease(u):
+    return 3 * u * u - 2 * u**3
+
+
+def _metro(t):
+    """Speed of the underground train in metres a second, t seconds after the start."""
+    if t <= 25:
+        return 20 * _ease(t / 25)
+    return 20.0 if t <= 55 else 20 * _ease((80 - t) / 25)
+
+
+def _kiln(t):
+    """The reaction curve behind the kiln's readings: three equal lags of 1.5 minutes, final rise 3 inches."""
+    u = t / 1.5
+    return 3 * (1 - math.exp(-u) * (1 + u + u * u / 2))
+
+
+def _sign_changes(f, xs):
+    """How often f changes sign along the places xs."""
+    vals = [f(x) for x in xs]
+    return sum(1 for u, v in zip(vals, vals[1:]) if u * v < 0)
+
+
+@page(S + "the-derivative-as-a-function/")
+def _(a):
+    # slopes of the level record in centimetres an hour, flows in cubic metres an hour on a floor of 50 square metres
+    sl = [F(q[1] - p[1], q[0] - p[0]) for p, q in zip(_TOWER, _TOWER[1:])]
+    flows = [s * 50 / 100 for s in sl]
+    a("opening, slopes and flows", sl == [-4, -40, 20, 40, -20, -40, 20, 0, 30] and flows == [-2, -20, 10, 20, -10, -20, 10, 0, 15] and F(40, 100) * 50 == 20, says="| 21 to 24 | +0.30 | +15 |")
+    a("opening, the leak and the pump", 2 * 24 == 48 and sl[2] - sl[1] == 60 and sl[3] - sl[4] == 60 and sl[6] - sl[5] == 60 and F(60, 100) * 50 == 30 and flows[7] == 0 and 40 - 30 == 10, says="So the jump of the slope, 0.60 metres an hour, is the pump alone, and 0.60 · 50 = 30 cubic metres an hour.")
+    pts = [(F(3), F(1, 5)), (F(-2), F(7, 3)), (F(1, 2), F(-1, 8))]
+    f = lambda x: x**3 - 3 * x
+    a("step 1, the cubic", all((f(x + h) - f(x)) / h == 3 * x * x + 3 * x * h + h * h - 3 for x, h in pts) and [f(x) for x in range(-2, 3)] == [-2, 2, 0, -2, 2] and [3 * x * x - 3 for x in range(-2, 3)] == [9, 0, -3, 0, 9], says="| $$f'(x) = 3x^2 - 3$$ | 9 | 0 | −3 | 0 | 9 |")
+    a("step 2, the train", _metro(12.5) == 10 and close(_slope(_metro, 12.5), 1.2, rel=1e-6) and rounds_to(_slope(_metro, 5.0), "0.8") and close(_slope(_metro, 67.5), -1.2, rel=1e-6) and _metro(40) == 20 and close(_slope(_metro, 40.0), 0, abs_=1e-9) and F(12, 10) == F(120, 100), says="$$\\frac{12 \\text{ m/s}}{10 \\text{ s}} = 1.2 \\text{ metres a second, per second}$$")
+    g = lambda x: x * x
+    a("step 4, the squeeze", all(close(_slope(lambda x: g(3 * x), x), 18 * x, rel=1e-6) and close(3 * _slope(g, 3 * x), 18 * x, rel=1e-6) for x in (0.7, 2.0, -1.3)), says="$$3 \\cdot f'(3x) = 3 \\cdot 6x = 18x$$")
+    a("step 4, a change of unit", F(40, 100) * 100 == 40 and rounds_to(0.40 / 60, "0.0067"), says="0.40 metres an hour is 0.0067 metres a minute")
+    a("step 5, the glued function", 1**2 == 1 and 2 * 1 == 2 and 2 * 1 - 1**2 == 1, says="The graph has a jump of 1 there.")
+    a("step 6, rebuilding the record", [400 + sum(int(s * (q[0] - p[0])) for s, p, q in list(zip(sl, _TOWER, _TOWER[1:]))[:k]) for k in range(10)] == [h for _, h in _TOWER], says="$$4.00 \\;\\xrightarrow{\\;5 \\text{ h at } -0.04\\;}\\; 3.80 \\;\\xrightarrow{\\;2 \\text{ h at } -0.40\\;}\\; 3.00 \\;\\xrightarrow{\\;1 \\text{ h at } +0.20\\;}\\; 3.20 \\;\\longrightarrow\\; \\dots$$")
+    cube = lambda x: x**3
+    a("derivation, the combined rule", all(close(_slope(lambda x: cube(k * x + c), x), k * 3 * (k * x + c) ** 2, rel=1e-6) for k, c, x in ((2.0, 1.0, 0.5), (-1.0, 3.0, 1.2), (0.5, -2.0, 3.0))), says="$$\\frac{d}{dx} f(kx + c) = k \\cdot f'(kx + c)$$")
+    C = lambda t: 20 * t / (t * t + 4)
+    dC = lambda t: 20 * (4 - t * t) / (t * t + 4) ** 2
+    a("example 1, the derivative", all(close(_slope(C, t), dC(t), rel=1e-6) for t in (0.5, 1.0, 2.5, 4.0, 7.0)) and all((C(t + h) - C(t)) / h == 20 * (4 - t * t - t * h) / (((t + h) ** 2 + 4) * (t * t + 4)) for t, h in ((F(1), F(1, 10)), (F(3), F(-1, 4)))), says="$$C'(t) = \\frac{20\\,(4 - t^2)}{(t^2 + 4)^2}$$")
+    a("example 1, three rates", C(2) == 5 and dC(2) == 0 and dC(0) == 5 and dC(1) == 2.4 and close(dC(4), -0.6), says="$$C'(4) = \\tfrac{20 \\cdot (-12)}{400} = -0.6$$")
+    a("example 1, the window", C(F(2, 3)) == 3 and C(6) == 3 and 400 - 144 == 16**2 and dC(F(2, 3)) == F(36, 10) and dC(F(6)) == F(-4, 10) and rounds_to(0.2 / 3.6, "0.056") and 0.2 / 0.4 == 0.5 and 3 < 0.056 * 60 < 4 and F(36, 4) == 9, says="$$t = \\frac{20 \\pm \\sqrt{400 - 144}}{6} = \\frac{20 \\pm 16}{6}$$")
+    a("example 1, the fastest fall", _all(((dC(3), "−0.592"), (dC(3.5), "−0.625"), (dC(4), "−0.600"), (dC(5), "−0.499"), (dC(6), "−0.400"))) and 3.4 < 2 * math.sqrt(3) < 3.5, says="| 3.5 | −0.625 |")
+    a("example 1, the checks", _all(((20.2 / 5.0201, "4.02382"), ((4.02382 - 4) / 0.01, "2.38"), ((20 + math.sqrt(236.16)) / 6.4, "5.53"), (6 - 5.53, "0.47"))) and close(20**2 - 4 * 3.2 * 12.8, 236.16) and close(C(5.53), 3.2, rel=1e-3), says="$$C(1.01) = \\tfrac{20.2}{5.0201} = 4.02382$$")
+    H = lambda x: 400 + 9 * x * x - F(3, 10) * x**3
+    dH = lambda x: F(9, 10) * x * (20 - x)
+    a("example 2, the gradient", all((H(x + h) - H(x)) / h == 18 * x + 9 * h - F(9, 10) * x * x - F(9, 10) * x * h - F(3, 10) * h * h for x, h in pts) and dH(5) == F(135, 2) and F(270, 4) == F(135, 2) and dH(10) == 90 and dH(0) == 0 and dH(20) == 0 and dH(24) == F(-864, 10) and rounds_to(math.degrees(math.atan(0.0675)), "3.9") and rounds_to(math.degrees(math.atan(0.675)), "34"), says="$$H'(x) = 18x - 0.9x^2 = 0.9x\\,(20 - x)$$")
+    a("example 2, the average and the rider", (H(20) - H(0)) / 20 == 60 and _all(((200 / 3, "66.67"), (100 - 66.67, "33.33"), (math.sqrt(33.33), "5.77"), (10 - 5.77, "4.23"), (10 + 5.77, "15.77"), (1200 / 67.5, "17.8"), (1200 / 90, "13.3"))) and close(float(dH(F(423, 100))), 60, rel=2e-3), says="(e) At kilometres 4.23 and 15.77. (f) 17.8 and 13.3 kilometres an hour.")
+    cash = [520]
+    for n in range(1, 7):
+        cash.append(cash[-1] - (130 - 10 * n))
+    run = lambda cut: sum(range(120, 0, -cut))
+    left15 = 520 - sum(120 - 15 * k for k in range(6))
+    a("example 3, the runway", cash == [520, 400, 290, 190, 100, 20, -50] and rounds_to(20 / 70 * 30, "9") and 10 * 12 * 13 // 2 == 780 == run(10) and 780 - 520 == 260 and run(20) == 420 and 520 - 420 == 100 and run(15) == 540 == 15 * 8 * 9 // 2 and left15 == 25 and 120 - 15 * 6 == 30 > left15, says="$$120 + 110 + \\dots + 10 = 10 \\cdot \\frac{12 \\cdot 13}{2} = 780$$")
+
+    # 1 four derivatives from the definition
+    a(1, all(close(_slope(lambda x: x * x - 4 * x + 1, x), 2 * x - 4, rel=1e-6, abs_=1e-8) and close(_slope(lambda x: 1 / (x + 2), x), -1 / (x + 2) ** 2, rel=1e-6) and close(_slope(lambda x: math.sqrt(x - 1), x), 1 / (2 * math.sqrt(x - 1)), rel=1e-6) and close(_slope(lambda x: 5 - x**3, x), -3 * x * x, rel=1e-6) for x in (1.5, 3.0, 7.25)) and rounds_to(3.01**2 - 4 * 3.01 + 1, "−1.9799") and rounds_to((-1.9799 + 2) / 0.01, "2.01") and 1 / (-3 + 2) == -1 and 1 / (0 + 2) == 0.5, says="(a) 2x − 4, for all x; negative below 2, zero at 2, positive above. (b) $$-\\tfrac{1}{(x + 2)^2}$$ for x ≠ −2; always negative. (c) $$\\tfrac{1}{2\\sqrt{x - 1}}$$ for x > 1; always positive. (d) −3x², for all x; zero at 0 and negative elsewhere.")
+    # 2 matching functions and derivatives
+    tops = (lambda x: 0.5 * x * x - 2, lambda x: x**3 / 3 - x, lambda x: abs(x) - 1, lambda x: 2 * x / math.sqrt(1 + x * x))
+    bottoms = {1: lambda x: 2 / (1 + x * x) ** 1.5, 2: lambda x: -1.0 if x < 0 else 1.0, 3: lambda x: x * x - 1, 4: lambda x: x}
+    a(2, all(close(_slope(tops[i], x), bottoms[k](x), rel=1e-6, abs_=1e-8) for i, k in enumerate((4, 3, 2, 1)) for x in (-2.0, -0.7, 0.4, 1.9)) and bottoms[3](0) == -1, says="(a) A with 4, B with 3, C with 2, D with 1. (b) Graph 2, at the corner of C. (c) D rises more and more slowly towards a level line, so its slope is positive and goes to 0.")
+    # 3 notation and units
+    V = lambda r: 4 / 3 * math.pi * r**3
+    a(3, 0.062 * 100 == 6.2 and _all(((V(10), "4188.79"), (V(10.01), "4201.37"), ((4201.37 - 4188.79) / 0.01, "1258"), (4 * math.pi * 100, "1256.6"))) and 3 * 2**2 - 3 == 9 and 2 * 3 == 6 and F(9, 3) == 3, says="(a) The tank loses 0.062 litres for each kilometre: 6.2 litres per 100 kilometres. (b) Kilowatts; it is the power. (c) $$\\tfrac{dV}{dr} = 4\\pi r^2$$, the surface of the ball. (d) $$f'(2) = 9$$, or $$\\tfrac{dy}{dx} = 9$$ at x = 2. (e) It gives 3 where 6 is right; it is right only for lines through the origin.")
+    # 4 a table of f and f'
+    f4 = lambda x: 2 * x * x - x + 1
+    d4 = lambda x: 4 * x - 1
+    a(4, [f4(x) for x in (-1, 0, 1, 2)] == [4, 1, 2, 7] and [d4(x) for x in (-1, 0, 1, 2)] == [-5, -1, 3, 7] and [d4(1), 5 * d4(1), d4(0), d4(2), 2 * d4(2), -d4(-1), 2 * d4(1)] == [3, 15, -1, 7, 14, 5, 6] and all(close(_slope(fn, 1.0), v, rel=1e-6) for fn, v in ((lambda x: f4(2 * x), 14), (lambda x: f4(-x), 5), (lambda x: f4(2 * x - 1), 6), (lambda x: f4(x - 1), -1))) and close(1.8 * 6, 10.8) and close(10.8 / 60, 0.18), says="(a) 3, 15, −1, 7, 14, 5 and 6. (b) 0.18 degrees Fahrenheit a minute.")
+    # 5 a meter read at uneven times
+    read = ((0, F(481240, 100)), (15, F(481250, 100)), (20, F(481270, 100)), (30, F(481280, 100)), (90, F(481540, 100)), (96, F(481546, 100)))
+    power = [(q[1] - p[1]) / F(q[0] - p[0], 60) for p, q in zip(read, read[1:])]
+    a(5, power == [F(4, 10), F(24, 10), F(6, 10), F(26, 10), F(6, 10)] and F(26, 10) / F(4, 10) == F(65, 10) and F(260, 10) / 10 / F(1, 10) == 26 and rounds_to(2.1 / 3.3, "0.64") and close(0.5 + 3.3, 3.8) and close(3.8 + 2, 5.8) and 5.8 > 4.6 and read[-1][1] - read[0][1] == F(306, 100), says="(a) 0.4, 2.4, 0.6, 2.6 and 0.6 kilowatts. (b) Differences were read as rates although the intervals differ in length: the true ratio is 6.5, and the last interval was not a quiet one. (c) Yes, 2.4 is the base plus 2. (d) An average of 2.6 kilowatts, so the element was on for about two thirds of the hour; when, and how high the power went, it cannot say. (e) The bill is about the function, the limit about the derivative; the kettle is not safe, because with the element on the flat draws about 3.8 and not 2.6.")
+    # 6 a road over a crest
+    road = lambda x: 100 + F(4, 100) * x - F(1, 10000) * x * x
+    grad = lambda x: F(4, 100) - F(2, 10000) * x
+    def meet(aa, bb, cc, x1, x2):
+        t = lambda p: (2 * aa * p + bb, -aa * p * p + cc)
+        (m1, n1), (m2, n2) = t(x1), t(x2)
+        return (n2 - n1) / (m1 - m2)
+    a(6, grad(0) == F(4, 100) and grad(300) == F(-2, 100) and grad(200) == 0 and road(200) == 104 and road(300) == 103 and 100 + F(4, 100) * 150 == 106 == 109 - F(2, 100) * 150 and road(150) == F(10375, 100) and 106 - road(150) == F(225, 100) and 25 * F(4, 100) == 1 and 25 * F(-2, 100) == F(-1, 2) and F(300, 25) == 12 and F(15, 10) / 12 == F(125, 1000) and all(meet(F(aa), F(bb), F(cc), F(x1), F(x2)) == F(x1 + x2, 2) for aa, bb, cc, x1, x2 in ((1, 0, 0, -1, 3), (-2, 5, 1, 0, 7), (F(1, 3), -4, 9, 2, 11))), says="(a) a = −0.0001 and b = 0.04. (b) $$H'(x) = 0.04 - 0.0002x$$; the top is at x = 200, 104 metres high. (c) They meet at x = 150 at 106 metres, 2.25 metres above the road. (d) A step against a ramp; the vertical speed of the car changes by 1.5 metres a second at once, or over 12 seconds. (e) The tangent lines at x₁ and x₂ meet at the middle, for every parabola.")
+    # 7 two cams
+    camB = lambda t: t * t / 225 if t <= 30 else 8 - (60 - t) ** 2 / 225
+    a(7, F(2, 15) * 30 == 4 and F(2, 15) * 60 == 8 and F(900, 225) == 4 and camB(60) == 8 and close(_slope(camB, 12.0), 2 * 12 / 225, rel=1e-6) and close(_slope(camB, 47.0), 2 * 13 / 225, rel=1e-6) and _all(((2 / 15, "0.133"), (60 / 225, "0.267"), (60 / 225, "0.2667"))) and 9000 * F(60, 225) == 2400 and F(60, 9000) == F(1, 150) and F(60, 225) == 2 * F(2, 15), says="(a) Both do. (b) A: 0.133 between 0 and 60. B: $$\\tfrac{2\\theta}{225}$$, then $$\\tfrac{2\\,(60 - \\theta)}{225}$$. Outside, 0. (c) A has corners at 0 and 60; B is differentiable everywhere. (d) In A the valve must jump from rest to full speed, which is a blow; B avoids it and pays with twice the top speed. (e) 2.4 metres a second.")
+    # 8 which curve a headline is about
+    index = [F(v, 10) for v in (1000, 1008, 1015, 1021, 1026, 1030)]
+    steps = [q - p for p, q in zip(index, index[1:])]
+    a(8, steps == [F(8, 10), F(7, 10), F(6, 10), F(5, 10), F(4, 10)] and all(q - p == F(-1, 10) for p, q in zip(steps, steps[1:])) and sum(steps) == 3 and index[-1] + F(3, 10) + F(2, 10) + F(1, 10) == F(1036, 10) and 70 // 2 == 35, says="(a) Change of the rate of the price level; the conclusion is false, prices still rise by 5 per cent a year. (b) Change of the rate of the length; correct. (c) The rate of the population is smaller and still positive; the conclusion does not follow. (d) The rate fell and is still positive; unemployment keeps rising. (e) A level and a rate; right as long as the rate holds. (f) Changes 0.8, 0.7, 0.6, 0.5, 0.4, each 0.1 less. Prices are rising, inflation is falling, prices are not falling; they would rise for three more months and then stand still at 103.6.")
+    # 9 the skate ramp
+    a(9, 0.5 * 2**2 == 2 and 2 * 2 == 4 and 2 + 2 * (3 - 2) == 2 * 3 - 2 and close(0.5 * 2.1**2, 2.205) and close(2 * 2.1 - 2, 2.2) and close(2.205 - 2.2, 0.5 * 0.1**2), says="(a) A step of two metres: the board is at 4 where the curve ends at 2. (b) She matched the slopes and not the values. (c) y = 2x − 2, the tangent line at x = 2. (d) Values 2 and 2, slopes 2 and 2. (e) The derivative is x up to 2 and then 2: continuous, with a corner at 2.")
+    # 10 activation functions in pieces
+    acts = (lambda x: max(0.0, x), lambda x: max(0.1 * x, x), lambda x: max(-1.0, min(1.0, x)), lambda x: max(0.0, min(6.0, x)))
+    table = [[round(_slope(fn, x), 6) for x in (-3.0, -0.5, 0.2, 2.0, 7.0)] for fn in acts]
+    a(10, table == [[0, 0, 1, 1, 1], [0.1, 0.1, 1, 1, 1], [0, 1, 1, 0, 0], [0, 0, 1, 1, 0]] and close(_slope(lambda x: acts[0](2 * x), 1.7), 2, rel=1e-6), says="(a) $$R'$$: 0 then 1, gap at 0. $$L'$$: 0.1 then 1, gap at 0. $$H'$$: 1 between −1 and 1 and 0 outside, gaps at −1 and 1. $$S'$$: 1 between 0 and 6 and 0 outside, gaps at 0 and 6. (b) The table above. (c) Its derivative is always 0, so it is never corrected again; L keeps a slope of 0.1 on that side and so lets a tenth of a negative input through. (d) No: the place is hit rarely, and any value from 0 to 1 is a fair convention. (e) 2, both as the slope of the line 2x and as $$2 R'(2x)$$.")
+    # 11 symmetry and the derivative
+    odd = lambda x: x**3 - 3 * x
+    hours = [q[0] - p[0] for p, q in zip(_TOWER, _TOWER[1:])]
+    a(11, all(close(_slope(odd, x), _slope(odd, -x), rel=1e-6) for x in (0.3, 1.7, 2.2)) and [fl * h for fl, h in zip(flows, hours)] == [-10, -40, 10, 60, -50, -20, 20, 0, 45] and sum(fl * h for fl, h in zip(flows, hours)) == 15 and F(15, 50) == F(30, 100) and 7 * F(30, 100) == F(210, 100) and _TOWER[-1][1] - _TOWER[0][1] == 30, says="(a) Differentiating f(−x) = −f(x) gives $$f'(-x) = f'(x)$$. (b) f(x + p) and f(x) are the same function, so their derivatives agree. (c) No: f(x) = x. (d) f(x + p) − f(x) has the derivative 0, so it is constant, and the constant is f(p) − f(0) = 0. (e) It would rise by 0.30 metres a day, 2.10 in a week, so the flows cannot repeat: the pump must run less.")
+    # 12 glued functions
+    q12 = lambda x: -x * x + 4 * x - 2
+    a(12, all(close(_slope(lambda x: x * abs(x), x), 2 * abs(x), rel=1e-6, abs_=1e-5) for x in (-2.0, -0.4, 0.0, 0.9, 3.0)) and 6 * 3 - 9 == 3**2 and 2 * 3 == 6 and q12(1) == 1 and q12(3) == 1 and close(_slope(q12, 1.0), 2, rel=1e-6) and all(q12(x) == 1 + 2 * (x - 1) - (x - 1) ** 2 for x in (0, 2, 5)), says="(a) $$f'(x) = 2\\,\\lvert x \\rvert$$ for every x. (b) No: $$f'$$ has a corner at 0. (c) a = 6 and b = −9. (d) q(x) = −x² + 4x − 2.")
+    # 13 back from the derivative
+    f13 = lambda x: x**3 - 12 * x + 5
+    k13 = lambda x: -1 / x + (3 if x < 0 else 0)
+    a(13, f13(0) == 5 and all(close(_slope(f13, x), 3 * x * x - 12, rel=1e-6, abs_=1e-6) for x in (-3.0, 0.5, 2.0)) and f13(-2) == 21 and f13(2) == -11 and f13(-4) == -11 and f13(4) == 21 and f13(1) == -6 and f13(0.5) == -0.875 and _sign_changes(f13, [k / 100 for k in range(-600, 601)]) == 3 and f13(0.42) > 0 > f13(0.43) and k13(1) == -1 and k13(-1) == 4 and all(close(_slope(k13, x), 1 / (x * x), rel=1e-6) for x in (-2.0, -0.5, 0.7, 3.0)), says="(a) f(x) = x³ − 12x + 5. (b) Rising below −2 and above 2, falling between; hilltop 21 at −2, valley −11 at 2. (c) Three, one on each stretch. (d) k(x) = $$-\\tfrac1x$$ for x > 0 and $$-\\tfrac1x + 3$$ for x < 0; the domain is not an interval, so each part has its own constant.")
+
+    # In a paper
+    a("paper, their curve", close(1.7 * 0.2, 0.34) and close(1.7 / 0.34, 5) and 1.7 / 1.7 == 1 and close(2 / (1 * 0.2), 10) and close(4 * 0.2, 0.8) and close(0.5 * 0.2, 0.1), says="$$S = \\frac{1.7}{0.34} = 5 \\text{ psi for each inch}$$")
+    reads = [round(_kiln(k / 2), 2) for k in range(13)]
+    rates = [round((q - p) / 0.5, 2) for p, q in zip(reads, reads[1:])]
+    a("paper, the kiln's readings", reads == [0, 0.01, 0.09, 0.24, 0.45, 0.70, 0.97, 1.24, 1.49, 1.73, 1.94, 2.13, 2.29] and rounds_to(_kiln(10), "2.89") and rates[:10] == [0.02, 0.16, 0.30, 0.42, 0.50, 0.54, 0.54, 0.50, 0.48, 0.42] and close((1.24 - 0.70) / 1, 0.54), says="| 3 | 0.97 | 10 | 2.89 |")
+    a("paper, the kiln's settings", _all(((0.97 / 0.54, "1.8"), (3 - 0.97 / 0.54, "1.2"), (0.54 * 1.2, "0.65"), (2 / 0.65, "3.1"), (3 - 0.97 / 0.52, "1.13"), (3 - 0.97 / 0.56, "1.27"))) and close(0.5 * 1.2, 0.6) and close(4 * 1.2, 4.8) and close(2 * 3.1, 6.2) and close(0.01 / 0.5, 0.02) and close(_slope(_kiln, 3.0), 0.5413, rel=1e-3), says="$$S = \\frac{\\Delta F}{R \\cdot L} = \\frac{2}{0.65} = 3.1 \\text{ psi for each inch}$$")
+    a("code, the meter that reads too high", F(5, 10) / 50 == F(1, 100) and F(1, 100) * 5 == F(5, 100) and F(1, 100) * 24 == F(24, 100) and F(430, 100) + F(24, 100) == F(454, 100), says="0.05 after 5 hours and 0.24 after a day, and the rebuilt level ends at 4.54")

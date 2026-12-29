@@ -283,3 +283,460 @@ def _():
     ax.label(3.5, 1.2, "round-off wins", "muted", 12.5)
     ax.label(13.3, 1.2, "the step is too large", "muted", 12.5)
     return f
+
+
+# -- 9.2 the derivative as a function ------------------------------------------
+
+
+def _panel(f, box, xr, yr, grid, xs=(), ys=(), fmt=show):
+    """A box with a grid and axes, labelled along its lower and left edge. fmt is for the left edge."""
+    ax = Axes(f, box, xr, yr, grid=grid, ticks=grid, xname="", yname="", tick_labels=False)
+    _edge_labels(ax, xs, (), show)
+    _edge_labels(ax, (), ys, fmt)
+    return ax
+
+
+def _steps(ax, pieces, colour, width=2.5):
+    """Level pieces (from, to, value) of a function that jumps, with an open circle at every jump."""
+    for a, b, v in pieces:
+        ax.seg(a, v, b, v, colour, width)
+    for (_, b, v), (a, _, w) in zip(pieces, pieces[1:]):
+        if v != w:
+            ax.dot(b, v, colour, hollow=True)
+            ax.dot(a, w, colour, hollow=True)
+
+
+_TOWER = ((0, 4.00), (5, 3.80), (7, 3.00), (8, 3.20), (11, 4.40), (16, 3.40), (17, 3.00), (19, 3.40), (21, 3.40), (24, 4.30))
+
+
+def _tower_slopes():
+    return [(a[0], b[0], round((b[1] - a[1]) / (b[0] - a[0]), 2)) for a, b in zip(_TOWER, _TOWER[1:])]
+
+
+def _one(v):
+    return f"{v:.1f}".replace("-", "−")
+
+
+@figure("fun-tower")
+def _():
+    f = Fig(660, 480, "Two panels over the hours 0 to 24. Upper panel: the water level in a tank in metres, a line of nine straight stretches. It starts at 4.00, sinks slowly to 3.80 at hour 5, drops to 3.00 at hour 7, rises to 3.20 at hour 8 and to 4.40 at hour 11, falls to 3.40 at hour 16 and to 3.00 at hour 17, rises to 3.40 at hour 19, stays level until hour 21 and rises to 4.30 at hour 24. Dashed lines mark 3.00, where the pump switches on, and 4.40, where it switches off. Lower panel: the slope of that line in metres an hour, a level piece for each stretch: −0.04, −0.40, 0.20, 0.40, −0.20, −0.40, 0.20, 0 and 0.30, with open circles at the ends of the pieces where the value jumps.")
+    hours = tuple(range(0, 25, 2))
+    up = _panel(f, (72, 40, 520, 180), (0, 24.6), (2.8, 4.6), (1, 0.2), hours, (3.0, 3.4, 3.8, 4.2, 4.6), _one)
+    up.label(0, 4.6, "level in metres", "ink", 13, "start", dx=10, dy=-14)
+    for v, s in ((3.0, "pump switches on at 3.00"), (4.4, "pump switches off at 4.40")):
+        up.seg(0, v, 24.6, v, "warn", 1.3, dash=True)
+    up.label(11.6, 4.4, "pump switches off at 4.40", "warn", 12, "start", dy=-9)
+    up.label(8.6, 3.0, "pump switches on at 3.00", "warn", 12, "start", dy=-9)
+    f.poly([(up.X(t), up.Y(h)) for t, h in _TOWER], "path", None, 3)
+    for t, h in _TOWER:
+        up.dot(t, h, "path")
+    lo = _panel(f, (72, 280, 520, 160), (0, 24.6), (-0.5, 0.5), (1, 0.1), hours, (-0.4, -0.2, 0.2, 0.4), _one)
+    lo.label(0, 0.5, "slope in metres an hour", "ink", 13, "start", dx=10, dy=-14)
+    lo.label(24.6, -0.5, "hours", "ink", 13, "end", dy=33)
+    _steps(lo, _tower_slopes(), "done", 3)
+    return f
+
+
+@figure("fun-pair")
+def _():
+    f = Fig(660, 480, "Two panels with the same horizontal axis, from −2.4 to 2.4. Upper panel: the graph of x cubed minus 3x. It rises to a hilltop at x = −1 with the height 2, falls through the origin to a valley at x = 1 with the height −2, and rises again. Lower panel: the graph of 3x squared minus 3, a parabola that opens upwards. It is above the axis left of −1, crosses the axis at −1, has its lowest point −3 at x = 0, crosses the axis again at 1 and is above it to the right. Dashed vertical lines join the hilltop and the valley above to the two crossings below.")
+    xs = (-2, -1, 1, 2)
+    up = _panel(f, (72, 34, 520, 190), (-2.4, 2.4), (-4.4, 4.4), (1, 1), (), (-4, -2, 2, 4))
+    lo = _panel(f, (72, 262, 520, 180), (-2.4, 2.4), (-4, 12), (1, 2), xs, (-4, 4, 8, 12))
+    for x in (-1, 1):
+        f.line(up.X(x), up.y, up.X(x), lo.y + lo.h, "muted", 1.3, True)
+    up.plot(lambda x: x**3 - 3 * x, "path", 3, domain=(-2.25, 2.25))
+    lo.plot(lambda x: 3 * x * x - 3, "done", 3, domain=(-2.23, 2.23))
+    up.dot(-1, 2, "path")
+    up.dot(1, -2, "path")
+    up.dot(0, 0, "path")
+    up.label(-1, 2, "hilltop", "ink", 12.5, "middle", dy=-13)
+    up.label(1, -2, "valley", "ink", 12.5, "middle", dy=19)
+    up.label(0, 0, "steepest fall", "ink", 12.5, "start", dx=12, dy=-4)
+    up.label(-2.4, 4.4, "*f*(*x*) = *x*³ − 3*x*", "path", 13, "start", dx=10, dy=-10, bold=True)
+    lo.dot(-1, 0, "done")
+    lo.dot(1, 0, "done")
+    lo.dot(0, -3, "done")
+    lo.label(0, -3, "lowest: −3", "ink", 12.5, "start", dx=10, dy=-12)
+    lo.label(-1, 0, "zero", "ink", 12.5, "end", dx=-10, dy=17)
+    lo.label(1, 0, "zero", "ink", 12.5, "start", dx=10, dy=17)
+    lo.label(-2.4, 12, "*f*′(*x*) = 3*x*² − 3", "done", 13, "start", dx=10, dy=-10, bold=True)
+    return f
+
+
+def _ease(u):
+    return 3 * u * u - 2 * u**3
+
+
+def _metro(t):
+    """The speed of the train in metres a second, t seconds after the start."""
+    if t <= 25:
+        return 20 * _ease(t / 25)
+    return 20.0 if t <= 55 else 20 * _ease((80 - t) / 25)
+
+
+def _metro_acc(t):
+    if t <= 25:
+        return 4.8 * (t / 25) * (1 - t / 25)
+    return 0.0 if t <= 55 else -4.8 * ((80 - t) / 25) * (1 - (80 - t) / 25)
+
+
+@figure("fun-metro")
+def _():
+    f = Fig(660, 480, "Two panels over 0 to 80 seconds. Upper panel: the speed of a train in metres a second. It starts at 0, rises in an S-shaped curve to 20 at 25 seconds, stays at 20 until 55 seconds, and comes down in a mirrored S-shaped curve to 0 at 80 seconds. A short tangent line at 12.5 seconds carries a triangle 10 seconds across and 12 metres a second up. A second tangent line at 67.5 seconds carries a triangle 10 seconds across and 12 metres a second down. Lower panel: the slope of the speed curve. It rises from 0 to a top of 1.2 at 12.5 seconds, returns to 0 at 25 seconds, stays at 0 until 55 seconds, sinks to −1.2 at 67.5 seconds and returns to 0 at 80 seconds. Dots mark 0.77 at 5 seconds, 1.2 at 12.5 seconds and −1.2 at 67.5 seconds.")
+    secs = tuple(range(0, 81, 10))
+    up = _panel(f, (72, 40, 520, 180), (0, 84), (0, 24), (10, 4), secs, (4, 8, 12, 16, 20, 24))
+    up.label(0, 24, "speed in metres a second", "ink", 13, "start", dx=10, dy=-14)
+    up.plot(_metro, "path", 3, domain=(0, 80))
+    for t, m, colour in ((12.5, 1.2, "done"), (67.5, -1.2, "compare")):
+        up.seg(t - 6.5, 10 - 6.5 * m, t + 6.5, 10 + 6.5 * m, colour, 2)
+        up.seg(t - 5, 10 - 5 * m, t + 5, 10 - 5 * m, colour, 1.3)
+        up.seg(t + 5, 10 - 5 * m, t + 5, 10 + 5 * m, colour, 1.3)
+        up.dot(t, 10, colour)
+    up.label(12.5, 4, "10 s", "done", 12, "middle", dy=15)
+    up.label(17.5, 10, "12 m/s up", "done", 12, "start", dx=7, dy=4)
+    up.label(67.5, 16, "10 s", "compare", 12, "middle", dy=-9)
+    up.label(72.5, 10, "12 m/s down", "compare", 12, "start", dx=7, dy=4)
+    lo = _panel(f, (72, 280, 520, 160), (0, 84), (-1.6, 1.6), (10, 0.4), secs, (-1.6, -0.8, 0.8, 1.6))
+    lo.label(0, 1.6, "slope: metres a second, per second", "ink", 13, "start", dx=10, dy=-14)
+    lo.label(84, -1.6, "seconds", "ink", 13, "end", dy=33)
+    lo.plot(_metro_acc, "done", 3, domain=(0, 80))
+    lo.dot(5, _metro_acc(5), "done")
+    lo.dot(12.5, 1.2, "done")
+    lo.dot(67.5, -1.2, "done")
+    lo.label(12.5, 1.2, "1.2", "ink", 12, "start", dx=9, dy=-6)
+    lo.label(5, 0.77, "0.77", "ink", 12, "start", dx=9, dy=13)
+    lo.label(67.5, -1.2, "−1.2", "ink", 12, "start", dx=9, dy=12)
+    return f
+
+
+def _bend_curve(x):
+    return 3.2 * _ease(x / 4)
+
+
+@figure("fun-stretch")
+def _():
+    f = Fig(660, 330, "Two panels, each from 0 to 4 across and 0 to 4.4 up. Left: an S-shaped curve that rises from 0 at x = 0 to 3.2 at x = 4, and a copy of it moved up by 1. Short tangent lines at x = 2 on both curves are parallel, each with the slope 1.2. Right: the same S-shaped curve, and a copy pressed to half its width, which rises from 0 to 3.2 between x = 0 and x = 2. Each curve has a dot at the height 1.6, the wide one at x = 2 and the narrow one at x = 1. The tangent line at the dot of the wide curve has the slope 1.2, and the one at the dot of the narrow curve has the slope 2.4.")
+    ticks = (0, 1, 2, 3, 4)
+    left = _panel(f, (56, 40, 250, 250), (0, 4.4), (0, 4.4), (1, 1), ticks, (1, 2, 3, 4))
+    right = _panel(f, (366, 40, 250, 250), (0, 4.4), (0, 4.4), (1, 1), ticks, (1, 2, 3, 4))
+    left.plot(_bend_curve, "path", 3, domain=(0, 4))
+    left.plot(lambda x: _bend_curve(x) + 1, "compare", 2.4, domain=(0, 4))
+    for y, colour in ((1.6, "path"), (2.6, "compare")):
+        left.seg(1.2, y - 0.96, 2.8, y + 0.96, "ink", 1.5)
+        left.dot(2, y, colour)
+    left.label(4, 3.2, "*f*(*x*)", "path", 13, "end", dx=-4, dy=18, bold=True)
+    left.label(3.5, 4.2, "*f*(*x*) + 1", "compare", 13, "end", dx=-22, dy=6, bold=True)
+    left.label(2.9, 1.55, "both slopes 1.2", "ink", 12.5, "start", dy=14)
+    right.plot(_bend_curve, "path", 3, domain=(0, 4))
+    right.plot(lambda x: _bend_curve(2 * x), "compare", 2.4, domain=(0, 2))
+    right.seg(1.2, 1.6 - 0.96, 2.8, 1.6 + 0.96, "ink", 1.5)
+    right.seg(0.55, 1.6 - 1.08, 1.45, 1.6 + 1.08, "ink", 1.5)
+    right.dot(2, 1.6, "path")
+    right.dot(1, 1.6, "compare")
+    right.label(4, 3.2, "*f*(*x*)", "path", 13, "end", dx=-4, dy=18, bold=True)
+    right.label(2, 3.2, "*f*(2*x*)", "compare", 13, "middle", dy=-12, bold=True)
+    right.label(2.9, 1.55, "slope 1.2", "ink", 12.5, "start", dy=14)
+    right.label(0.5, 2.75, "slope 2.4", "ink", 12.5, "start", dx=-22, dy=0)
+    return f
+
+
+@figure("fun-gaps")
+def _():
+    f = Fig(660, 410, "Three columns, each with a function above and its derivative below. First column, a corner: the function falls in a straight line to the point at x = 1 and rises from there in a less steep straight line. Its derivative is −0.8 left of 1 and 0.4 right of 1, with open circles at both ends of the jump. Second column, a vertical start: the square root of x begins at the origin, vertically, and flattens. Its derivative comes down from beyond the top of the panel near 0 and sinks towards the axis. Third column, a jump: the function is a rising straight line that ends in an open circle at x = 1 and continues from a filled dot higher up with the same slope. Its derivative is the same level line on both sides, with an open circle at x = 1.")
+    xs = (-1, 1, 2, 3)
+
+    def corner(x):
+        return 0.6 + (0.8 * (1 - x) if x < 1 else 0.4 * (x - 1))
+
+    def step(x):
+        return 0.5 + 0.3 * (x + 1) + (0.6 if x >= 1 else 0)
+
+    for k, title in enumerate(("a corner", "a vertical start", "a jump")):
+        x0 = 52 + 204 * k
+        up = _panel(f, (x0, 52, 170, 130), (-1, 3), (0, 2.6), (1, 1), (), (1, 2))
+        lo = _panel(f, (x0, 232, 170, 130), (-1, 3), (-1.2, 1.2) if k != 1 else (0, 2.4), (1, 1) if k != 1 else (1, 1), xs, (-1, 1) if k != 1 else (1, 2))
+        f.text(x0 + 85, 26, title, "ink", 13.5, "middle", True)
+        if k == 0:
+            up.plot(corner, "path", 3)
+            up.dot(1, 0.6, "path")
+            _steps(lo, ((-1, 1, -0.8), (1, 3, 0.4)), "done", 3)
+        elif k == 1:
+            up.plot(lambda x: math.sqrt(x), "path", 3, domain=(0, 3))
+            lo.plot(lambda x: 0.5 / math.sqrt(x), "done", 3, domain=(0.02, 3))
+        else:
+            up.plot(step, "path", 3, domain=(-1, 0.999))
+            up.plot(step, "path", 3, domain=(1, 3))
+            up.dot(1, 1.1, "path", hollow=True)
+            up.dot(1, 1.7, "path")
+            lo.seg(-1, 0.3, 3, 0.3, "done", 3)
+            lo.dot(1, 0.3, "done", hollow=True)
+    f.text(20, 117, "*f*", "path", 15, "middle", True)
+    f.text(20, 297, "*f*′", "done", 15, "middle", True)
+    return f
+
+
+@figure("fun-forget")
+def _():
+    f = Fig(660, 340, "Three copies of the water level record over 24 hours, one above the other. The middle one, drawn thick, starts at 4.00 metres. The upper one starts at 4.50 and the lower one at 3.50. All three have the same corners at the same hours and the same slopes on every stretch. Two short vertical bars, at hour 14 and at hour 20, measure the distance between neighbouring curves: 0.5 metres each. A dot marks the one known value, 4.00 at hour 0.")
+    ax = _panel(f, (72, 34, 520, 260), (0, 24.6), (2.2, 5.0), (2, 0.4), tuple(range(0, 25, 2)), (2.2, 2.6, 3.0, 3.4, 3.8, 4.2, 4.6, 5.0), _one)
+    ax.label(0, 5.0, "level in metres", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(24.6, 2.2, "hours", "ink", 13, "end", dy=33)
+    for shift, colour, width in ((0.5, "compare", 1.8), (-0.5, "new", 1.8), (0, "path", 3)):
+        f.poly([(ax.X(t), ax.Y(h + shift)) for t, h in _TOWER], colour, None, width)
+    ax.seg(14, 3.8, 14, 4.3, "ink", 1.4)
+    ax.label(14, 4.05, "0.5", "ink", 12.5, "start", dx=6, dy=4)
+    ax.seg(20, 2.9, 20, 3.4, "ink", 1.4)
+    ax.label(20, 3.15, "0.5", "ink", 12.5, "start", dx=6, dy=4)
+    ax.dot(0, 4.0, "ink")
+    ax.label(0, 4.0, "known: 4.00 at midnight", "ink", 12.5, "start", dx=10, dy=-10)
+    ax.label(2.2, 4.42, "start 4.50", "compare", 12.5, "start", dy=-9, bold=True)
+    ax.label(2.2, 3.42, "start 3.50", "new", 12.5, "start", dy=18, bold=True)
+    return f
+
+
+def _drug(t):
+    return 20 * t / (t * t + 4)
+
+
+def _drug_rate(t):
+    return 20 * (4 - t * t) / (t * t + 4) ** 2
+
+
+@figure("fun-drug")
+def _():
+    f = Fig(660, 480, "Two panels over 0 to 8 hours. Upper panel: the level of a drug in milligrams per litre. It rises from 0 to a peak of 5 at 2 hours and falls slowly, to 2.35 at 8 hours. A dashed level line at 3 crosses the curve at 40 minutes and at 6 hours. Lower panel: the derivative of the level. It starts at 5, falls through 2.4 at 1 hour, crosses the axis at 2 hours, reaches its lowest value, −0.625, near 3.5 hours, and climbs back towards the axis from below. A dashed vertical line joins the peak above to the crossing below.")
+    hrs = tuple(range(0, 9))
+    up = _panel(f, (72, 40, 520, 180), (0, 8.4), (0, 6), (1, 1), hrs, (1, 2, 3, 4, 5, 6))
+    lo = _panel(f, (72, 280, 520, 160), (0, 8.4), (-2, 5.5), (1, 1), hrs, (-2, -1, 1, 2, 3, 4, 5))
+    f.line(up.X(2), up.y, up.X(2), lo.y + lo.h, "muted", 1.3, True)
+    up.label(0, 6, "level in milligrams per litre", "ink", 13, "start", dx=10, dy=-14)
+    up.seg(0, 3, 8.4, 3, "warn", 1.4, dash=True)
+    up.label(8.3, 3, "works above 3", "warn", 12.5, "end", dy=-9)
+    up.plot(_drug, "path", 3, domain=(0, 8.2))
+    up.dot(2 / 3, 3, "warn")
+    up.dot(6, 3, "warn")
+    up.dot(2, 5, "path")
+    up.label(2, 5, "peak: 5 at 2 hours", "ink", 12.5, "start", dx=10, dy=-8)
+    lo.label(0, 5.5, "derivative: milligrams per litre, for each hour", "ink", 13, "start", dx=10, dy=-14)
+    lo.label(8.4, -2, "hours", "ink", 13, "end", dy=33)
+    lo.plot(_drug_rate, "done", 3, domain=(0, 8.2))
+    lo.dot(0, 5, "done")
+    lo.dot(2, 0, "done")
+    lo.dot(2 * math.sqrt(3), -0.625, "done")
+    lo.label(2, 0, "zero at the peak", "ink", 12.5, "start", dx=9, dy=-10)
+    lo.label(2 * math.sqrt(3), -0.625, "lowest: −0.625", "ink", 12.5, "middle", dy=18)
+    return f
+
+
+def _climb(x):
+    return 400 + 9 * x * x - 0.3 * x**3
+
+
+@figure("fun-stage")
+def _():
+    f = Fig(660, 370, "The height of a road in metres against the distance in kilometres, from 0 to 24. The road starts level at 400 metres, climbs more and more steeply, is steepest near kilometre 10 at 1,000 metres, flattens, reaches the pass at kilometre 20 at 1,600 metres, and descends to about 1,440 metres at kilometre 24. A dot marks kilometre 5 at about 590 metres. A straight line touches the curve there. Under it is a triangle that runs 4 kilometres across, from kilometre 3 to kilometre 7, and 270 metres up.")
+    ax = _panel(f, (72, 34, 500, 280), (0, 25), (300, 1700), (5, 100), (0, 5, 10, 15, 20, 25), (400, 600, 800, 1000, 1200, 1400, 1600), _thousands)
+    ax.label(0, 1700, "height in metres", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(25, 300, "kilometres", "ink", 13, "end", dy=33)
+    ax.plot(_climb, "path", 3, domain=(0, 24))
+    ax.seg(1.5, 587.5 - 3.5 * 67.5, 9.5, 587.5 + 4.5 * 67.5, "done", 2)
+    ax.seg(3, 452.5, 7, 452.5, "done", 1.3)
+    ax.seg(7, 452.5, 7, 722.5, "done", 1.3)
+    ax.dot(5, 587.5, "done")
+    ax.label(5, 452.5, "4 km", "done", 12.5, "middle", dy=16)
+    ax.label(7, 587.5, "270 m", "done", 12.5, "start", dx=7, dy=4)
+    ax.dot(0, 400, "path")
+    ax.dot(20, 1600, "path")
+    ax.label(20, 1600, "pass: 1,600 m", "ink", 12.5, "middle", dy=-12)
+    return f
+
+
+@figure("fun-stage-grad")
+def _():
+    f = Fig(660, 340, "The gradient of the road in per cent against the distance in kilometres. It is a parabola that opens downwards: 0 at kilometre 0, 6.75 at kilometre 5, a top of 9 at kilometre 10, 0 again at kilometre 20, and −8.64 at kilometre 24. A dashed level line at 6 per cent runs from kilometre 0 to kilometre 20 and crosses the parabola at kilometres 4.23 and 15.77.")
+    ax = _panel(f, (72, 34, 500, 260), (0, 25), (-10, 10), (5, 2), (0, 5, 10, 15, 20, 25), (-10, -8, -6, -4, -2, 2, 4, 6, 8, 10))
+    ax.label(0, 10, "gradient in per cent", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(25, -10, "kilometres", "ink", 13, "end", dy=33)
+    ax.seg(0, 6, 20, 6, "compare", 1.5, dash=True)
+    ax.plot(lambda x: 0.09 * x * (20 - x), "done", 3, domain=(0, 24))
+    for x in (4.2265, 15.7735):
+        ax.dot(x, 6, "compare")
+    ax.dot(10, 9, "done")
+    ax.dot(5, 6.75, "done")
+    ax.dot(20, 0, "done")
+    ax.label(10, 9, "steepest: 9 per cent", "ink", 12.5, "middle", dy=-11)
+    ax.label(10, 6, "average of the climb: 6", "compare", 12.5, "middle", dy=16)
+    ax.label(20, 0, "pass", "ink", 12.5, "start", dx=8, dy=-10)
+    ax.label(5, 6.75, "km 5: 6.75", "ink", 12.5, "end", dx=-9, dy=-7)
+    return f
+
+
+@figure("fun-runway")
+def _():
+    f = Fig(660, 310, "Three small panels over the months 0 to 6, in thousand euros. Left, the cash: 520 at the start, then 400, 290, 190, 100, 20 and −50 at the ends of months 1 to 6. The line falls and crosses zero during the sixth month. Middle, the result of each month: −120, −110, −100, −90, −80 and −70, all below zero, rising. Right, the change of the result from one month to the next: plus 10 every time, a level row of dots above zero.")
+    months = (0, 1, 2, 3, 4, 5, 6)
+    cash = (520, 400, 290, 190, 100, 20, -50)
+    a = _panel(f, (56, 56, 160, 196), (0, 6.6), (-100, 560), (1, 100), months, (-100, 100, 200, 300, 400, 500))
+    f.text(136, 30, "cash", "path", 13.5, "middle", True)
+    f.poly([(a.X(n), a.Y(k)) for n, k in zip(months, cash)], "path", None, 2.6)
+    for n, k in zip(months, cash):
+        a.dot(n, k, "path")
+    b = _panel(f, (272, 56, 160, 196), (0, 6.6), (-140, 40), (1, 20), months, (-120, -80, -40, 40))
+    f.text(352, 30, "result of the month", "done", 13.5, "middle", True)
+    f.poly([(b.X(n), b.Y(-130 + 10 * n)) for n in months[1:]], "done", None, 2.6)
+    for n in months[1:]:
+        b.dot(n, -130 + 10 * n, "done")
+    c = _panel(f, (488, 56, 160, 196), (0, 6.6), (-20, 20), (1, 5), months, (-20, -10, 10, 20))
+    f.text(568, 30, "change of the result", "compare", 13.5, "middle", True)
+    f.poly([(c.X(n), c.Y(10)) for n in months[2:]], "compare", None, 2.6)
+    for n in months[2:]:
+        c.dot(n, 10, "compare")
+    f.text(352, 296, "month (all values in thousand euros)", "ink", 12.5, "middle")
+    return f
+
+
+@figure("fun-match")
+def _():
+    f = Fig(660, 420, "Eight small panels in two rows of four, each from −2.5 to 2.5 in both directions. Upper row, the functions. A: a parabola that opens upwards with its lowest point at x = 0, two units below the axis. B: a curve that rises to a hilltop at x = −1, falls through the origin to a valley at x = 1 and rises again. C: two straight pieces that meet in a corner at x = 0, one unit below the axis, falling on the left and rising on the right. D: a curve that rises all the way, steepest at the origin, and flattens towards the height −2 on the far left and 2 on the far right. Lower row, the derivatives. 1: a bump that is positive everywhere, highest at x = 0 with the value 2, and close to 0 at both ends. 2: a level piece at −1 left of 0 and a level piece at 1 right of 0, with open circles at 0. 3: a parabola that opens upwards, crossing the axis at −1 and at 1, with its lowest point −1 at x = 0. 4: a straight line through the origin with the slope 1.")
+    ticks = (-2, -1, 1, 2)
+    top = (
+        lambda x: 0.5 * x * x - 2,
+        lambda x: x**3 / 3 - x,
+        lambda x: abs(x) - 1,
+        lambda x: 2 * x / math.sqrt(1 + x * x),
+    )
+    bottom = (
+        lambda x: 2 / (1 + x * x) ** 1.5,
+        None,
+        lambda x: x * x - 1,
+        lambda x: x,
+    )
+    for k in range(4):
+        x0 = 40 + 156 * k
+        up = _panel(f, (x0, 46, 134, 134), (-2.5, 2.5), (-2.5, 2.5), (1, 1), (), ticks)
+        lo = _panel(f, (x0, 238, 134, 134), (-2.5, 2.5), (-2.5, 2.5), (1, 1), ticks, ticks)
+        f.text(x0 + 67, 26, "ABCD"[k], "path", 15, "middle", True)
+        f.text(x0 + 67, 220, "1234"[k], "done", 15, "middle", True)
+        up.plot(top[k], "path", 2.8)
+        if bottom[k]:
+            lo.plot(bottom[k], "done", 2.8)
+        else:
+            _steps(lo, ((-2.5, 0, -1), (0, 2.5, 1)), "done", 2.8)
+    return f
+
+
+@figure("fun-crest")
+def _():
+    f = Fig(660, 480, "Two panels over the distance from −50 to 350 metres. Upper panel: the height of a road in metres. Two thin straight lines, one rising at 4 per cent from the left and one falling at 2 per cent to the right, meet in a kink at 150 metres at the height 106. A thick curve leaves the rising line at 0 metres at the height 100, bends over, passes its top at 200 metres at the height 104, and joins the falling line at 300 metres at the height 103. Under the kink the curve is at 103.75. Lower panel: the gradient in per cent. For the kink it is a thin level line at 4 that drops at 150 metres to a level line at −2, with open circles at the drop. For the curve it is a thick line: level at 4 up to 0 metres, a straight ramp down to −2 at 300 metres, crossing zero at 200 metres, and level at −2 after that.")
+    xs = tuple(range(-50, 351, 50))
+    up = _panel(f, (72, 40, 520, 190), (-50, 350), (98, 108), (50, 1), xs, (98, 100, 102, 104, 106, 108))
+    up.label(-50, 108, "height in metres", "ink", 13, "start", dx=10, dy=-14)
+
+    def road(x):
+        if x < 0:
+            return 100 + 0.04 * x
+        return 100 + 0.04 * x - 0.0001 * x * x if x <= 300 else 109 - 0.02 * x
+
+    up.seg(0, 100, 150, 106, "compare", 1.6)
+    up.seg(150, 106, 300, 103, "compare", 1.6)
+    up.plot(road, "path", 3)
+    up.dot(150, 106, "compare")
+    up.dot(0, 100, "path")
+    up.dot(300, 103, "path")
+    up.dot(200, 104, "path")
+    up.label(150, 106, "kink: 106", "compare", 12.5, "middle", dy=-11, bold=True)
+    up.label(200, 104, "top of the road: 104", "ink", 12.5, "start", dx=4, dy=20)
+    up.label(0, 100, "curve begins", "ink", 12.5, "start", dx=10, dy=10)
+    up.label(300, 103, "curve ends", "ink", 12.5, "start", dx=2, dy=-12)
+    lo = _panel(f, (72, 290, 520, 150), (-50, 350), (-3, 5), (50, 1), xs, (-3, -2, -1, 1, 2, 3, 4, 5))
+    lo.label(-50, 5, "gradient in per cent", "ink", 13, "start", dx=10, dy=-14)
+    lo.label(350, -3, "metres", "ink", 13, "end", dy=33)
+    _steps(lo, ((0, 150, 4), (150, 300, -2)), "compare", 1.6)
+    lo.plot(lambda x: 4 if x < 0 else (4 - 0.02 * x if x <= 300 else -2), "path", 3)
+    lo.dot(200, 0, "path")
+    lo.label(200, 0, "level at 200", "ink", 12.5, "start", dx=8, dy=-10)
+    lo.label(75, 4, "kink: a step", "compare", 12.5, "middle", dy=-9, bold=True)
+    lo.label(10, 1.0, "curve: a ramp", "path", 12.5, "start", dy=4, bold=True)
+    return f
+
+
+def _cam_b(t):
+    if t <= 0:
+        return 0.0
+    if t <= 30:
+        return t * t / 225
+    return 8 - (60 - t) ** 2 / 225 if t <= 60 else 8.0
+
+
+@figure("fun-cam")
+def _():
+    f = Fig(660, 480, "Two panels over the cam angle from −15 to 75 degrees. Upper panel: the lift of a valve in millimetres. Both designs rest at 0 before 0 degrees and at 8 after 60 degrees. Design A joins the two by a straight line, with a corner at each end. Design B joins them by an S-shaped curve made of two parabolas that meet at 30 degrees at the height 4, leaving 0 and arriving at 8 without a corner. Lower panel: the derivative of the lift in millimetres for each degree. Design A is 0 up to 0 degrees, jumps to 0.133, stays there until 60 degrees and jumps back to 0, with open circles at the jumps. Design B rises in a straight line from 0 at 0 degrees to 0.267 at 30 degrees and falls in a straight line to 0 at 60 degrees.")
+    xs = tuple(range(-15, 76, 15))
+    up = _panel(f, (72, 40, 520, 190), (-15, 75), (0, 9), (15, 1), xs, (2, 4, 6, 8))
+    up.label(-15, 9, "lift in millimetres", "ink", 13, "start", dx=10, dy=-14)
+    up.plot(lambda t: min(8.0, max(0.0, 2 * t / 15)), "compare", 2.2)
+    up.plot(_cam_b, "path", 3)
+    up.label(22, 2.93, "design A", "compare", 12.5, "end", dx=-8, dy=-12, bold=True)
+    up.label(22, 2.15, "design B", "path", 12.5, "start", dx=12, dy=12, bold=True)
+    lo = _panel(f, (72, 290, 520, 150), (-15, 75), (0, 0.32), (15, 0.04), xs, (0.08, 0.16, 0.24, 0.32))
+    lo.label(-15, 0.32, "derivative: millimetres for each degree", "ink", 13, "start", dx=10, dy=-14)
+    lo.label(75, 0, "degrees", "ink", 13, "end", dy=33)
+    lo.plot(lambda t: 0 if t <= 0 or t >= 60 else (2 * t / 225 if t <= 30 else 2 * (60 - t) / 225), "path", 3)
+    _steps(lo, ((-15, 0, 0), (0, 60, 2 / 15), (60, 75, 0)), "compare", 2.2)
+    lo.dot(30, 4 / 15, "path")
+    lo.label(30, 4 / 15, "0.267", "ink", 12.5, "start", dx=10, dy=2)
+    lo.label(52, 2 / 15, "0.133", "compare", 12.5, "start", dx=0, dy=-9, bold=True)
+    return f
+
+
+@figure("fun-act")
+def _():
+    f = Fig(660, 420, "Eight small panels in two rows of four, each over the inputs −4 to 8. Upper row, four functions made of straight pieces. R is 0 for negative inputs and rises with the slope 1 from the origin. L rises with the slope 0.1 for negative inputs and with the slope 1 from the origin on. H is level at −1 up to the input −1, rises with the slope 1 to the height 1 at the input 1, and is level from there. S is 0 for negative inputs, rises with the slope 1 to the height 6 at the input 6, and is level from there. Lower row, their derivatives, all between 0 and 1. For R: 0 left of 0 and 1 right of 0. For L: 0.1 left of 0 and 1 right of 0. For H: 1 between −1 and 1, and 0 outside. For S: 1 between 0 and 6, and 0 outside. Open circles stand at every jump.")
+    xs = (-2, 2, 4, 6)
+    funcs = (
+        lambda x: max(0.0, x),
+        lambda x: max(0.1 * x, x),
+        lambda x: max(-1.0, min(1.0, x)),
+        lambda x: max(0.0, min(6.0, x)),
+    )
+    slopes = (
+        ((-4, 0, 0), (0, 8, 1)),
+        ((-4, 0, 0.1), (0, 8, 1)),
+        ((-4, -1, 0), (-1, 1, 1), (1, 8, 0)),
+        ((-4, 0, 0), (0, 6, 1), (6, 8, 0)),
+    )
+    for k in range(4):
+        x0 = 40 + 156 * k
+        up = _panel(f, (x0, 46, 134, 150), (-4, 8), (-2, 7), (2, 1), (), (-2, 2, 4, 6))
+        lo = _panel(f, (x0, 262, 134, 110), (-4, 8), (-0.25, 1.25), (2, 0.25), xs, (0.5, 1))
+        f.text(x0 + 67, 26, "*" + "RLHS"[k] + "*", "path", 15, "middle", True)
+        f.text(x0 + 67, 244, "*" + "RLHS"[k] + "*′", "done", 15, "middle", True)
+        up.plot(funcs[k], "path", 2.8)
+        _steps(lo, slopes[k], "done", 2.8)
+    return f
+
+
+def _kiln(t):
+    """Three equal lags of 1.5 minutes, final rise 3 inches."""
+    u = t / 1.5
+    return 3 * (1 - math.exp(-u) * (1 + u + u * u / 2))
+
+
+@figure("fun-reaction")
+def _():
+    f = Fig(660, 380, "The pen position of a kiln recorder in inches against the minutes after the gas valve was moved, from 0 to 10. The curve stays near 0 for the first minute, turns upwards, is steepest at 3 minutes where it stands at 0.97, and then flattens, reaching 2.89 at 10 minutes. Dots mark the readings every half minute up to 6 minutes, and the reading at 10 minutes. A straight line touches the curve at 3 minutes. Followed down, it crosses the starting height 0 at 1.2 minutes, and at the time 0 it is 0.65 inches below the start. The stretch from 0 to 1.2 minutes on the time axis is marked L, and the stretch from 0 down to −0.65 on the vertical axis is marked R times L.")
+    ax = _panel(f, (72, 34, 520, 290), (0, 10.5), (-1, 3.25), (1, 0.5), tuple(range(0, 11)), (-1, -0.5, 0.5, 1, 1.5, 2, 2.5, 3))
+    ax.label(0, 3.25, "pen in inches above the start", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(10.5, -1, "minutes", "ink", 13, "end", dy=33)
+    ax.plot(_kiln, "path", 2.6, domain=(0, 10.3))
+    ax.seg(0, 0.97 - 3 * 0.54, 6.9, 0.97 + 3.9 * 0.54, "done", 2)
+    for k in range(13):
+        ax.dot(k / 2, round(_kiln(k / 2), 2), "path")
+    ax.dot(10, 2.89, "path")
+    ax.seg(0, 0, 1.2, 0, "warn", 4)
+    ax.seg(0, 0, 0, -0.65, "warn", 4)
+    ax.label(1.3, 0, "*L* = 1.2 min", "warn", 12.5, "start", dy=16, bold=True)
+    ax.label(0, -0.33, "*R* · *L* = 0.65 in.", "warn", 12.5, "start", dx=40, dy=24, bold=True)
+    ax.label(3, 0.97, "steepest here: 0.54 inches a minute", "done", 12.5, "start", dx=14, dy=8, bold=True)
+    return f
