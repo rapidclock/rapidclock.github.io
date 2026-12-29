@@ -42,7 +42,7 @@ sudo ./netlab.sh extra signed
 
 Two things are new. The root and the zone `example` are signed, as they are in real life. And the office has a resolver of its own, on `files` (192.168.20.5). It checks signatures, filters, and writes down every question. The laptop and the desk ask it from now on.
 
-Open a shell on each of three machines and go to the right folder. All commands of this page are typed there:
+Open a shell on each of three machines and go to the right folder. All commands of this page are typed there. Signatures are long, so long lines in the recordings are cut at the "…", and some answers show only the lines that matter:
 
 ```text
 $ sudo ./netlab.sh shell dns

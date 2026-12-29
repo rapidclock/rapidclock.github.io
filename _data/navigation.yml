@@ -296,6 +296,10 @@
       url: /networking/services/tls/
     - title: Certificates in Practice
       url: /networking/services/certificates/
+    - title: Can You Trust the Name?
+      url: /networking/services/trust-the-name/
+    - title: Who May Plug In?
+      url: /networking/services/who-may-plug-in/
     - title: HTTP
       url: /networking/services/http/
     - title: Proxies

@@ -750,20 +750,18 @@ last = 0
 while True:
     ready, _, _ = select.select([switch.server, ears] + [p.wire for p in switch.sockets.values()], [], [], 0.5)
     for s in ready:
+        try:
+            frame, where = s.recvfrom(4096)
+        except OSError:                     # a cable was pulled, or the server is off
+            continue
         if s is switch.server:
-            try:
-                switch.answer(s.recv(4096))
-            except OSError:
-                pass
+            switch.answer(frame)
         elif s is ears:
-            frame, where = s.recvfrom(200)
             port = switch.sockets.get(where[0])
             if port and where[2] != socket.PACKET_OUTGOING and frame[12:14] != b"\x88\x8e" and not port.vlan:
                 switch.silent(port, frame)
-        else:
-            frame, where = s.recvfrom(4096)
-            if where[2] != socket.PACKET_OUTGOING:
-                switch.heard(next(p for p in switch.sockets.values() if p.wire is s), frame)
+        elif where[2] != socket.PACKET_OUTGOING:
+            switch.heard(next(p for p in switch.sockets.values() if p.wire is s), frame)
     if time.time() - last > 0.5:
         switch.tick()
         last = time.time()
@@ -827,9 +825,9 @@ NFT
     on access bridge vlan add dev wifi vid 99 pvid untagged
     for v in 10 20; do on access bridge vlan add dev wifi vid $v; done
     ip -n ap link set eth0 up; ip -n ap address add 10.1.99.3/24 dev eth0
-    radios ap tablet
     : > /etc/netns/tablet/resolv.conf
-    has staffwifi; guard_service start staffwifi
+    if (radios ap tablet); then has staffwifi; guard_service start staffwifi
+    else say "(So the access point stays off. Everything else works.)"; fi
   else say "(Without the access point. It needs: apt install hostapd iw linux-modules-extra-$(uname -r), and no other radios in use)"; fi
   say "A switch 'access' with five sockets: ann, bert, till, printer and visitor hang on it, and"
   say "every socket is dead until somebody has logged in. radius (10.1.99.5) decides who may, core is"
@@ -876,7 +874,7 @@ sees()     { on "$1" curl -s -m 3 http://10.1.10.80/ | grep -q staff; }
 check_login() {
   local h
   say "Everybody pulls the cable out and plugs it in again. This takes half a minute."
-  for h in ann bert till printer visitor $([ ! -e /run/netns/tablet ] || echo tablet); do on $h $RUN/bin/plug-in > $J/$h.said 2>&1 & done
+  for h in ann bert till printer visitor $(! has_radio || echo tablet); do on $h $RUN/bin/plug-in > $J/$h.said 2>&1 & done
   wait
   works "Ann gets an address of the staff (10.1.10.x)"           in_net ann 10
   works "Bert, too"                                             in_net bert 10
@@ -886,9 +884,10 @@ check_login() {
   works "the printer gets an address of the printers (10.1.30.x)" in_net printer 30
   works "the visitor gets one of the guests (10.1.20.x)"         in_net visitor 20
   works "and does not see the page for the staff"               refused_page
-  [ ! -e /run/netns/tablet ] || works "the tablet gets an address of the staff over Wi-Fi"  in_net tablet 10
+  ! has_radio || works "the tablet gets an address of the staff over Wi-Fi"  in_net tablet 10
 }
 refused_page() { ! sees visitor; }
+has_radio()    { [ -e /run/netns/tablet ] && on tablet ip link show wlan0 > /dev/null 2>&1; }
 
 # ---------------------------------------------------------------- the doors
 # What netlab.sh calls.
