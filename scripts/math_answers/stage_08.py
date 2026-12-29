@@ -472,3 +472,124 @@ def _(a):
     wins = sum(math.comb(100, w) * 0.6**w * 0.4 ** (100 - w) for w in range(56))
     a("the paper", _all(((1.2**10, "6.19"), (0.6**10, "0.0060"), (1.2**50, "9100"), (lg(1.2), "0.26303"), (lg(0.8), "-0.32193"), (lg(1.4), "0.48543"), (lg(0.6), "-0.73697"), (0.6 * 0.26303 - 0.4 * 0.32193, "0.02905"), (0.6 * 0.48543 - 0.4 * 0.73697, "-0.00353"), (_kelly(0.2), "0.02905"), (_kelly(0.4), "-0.00353"), (1 / 0.02905, "34"), (1 / 0.00353, "283"), (_kelly(0.1), "0.02170"), (_kelly(0.3), "0.02128"), (0.4 * lg(0.4), "-0.52877"), (0.6 * lg(0.6), "-0.44218"), (1 - 0.52877 - 0.44218, "0.02905"), (1.2**60 * 0.8**40, "7.49"), (2**2.905, "7.49"), (1.2**55 * 0.8**45, "0.986"), (wins, "0.18"), (0.02905 - 0.02170, "0.00735"), (1 / 0.00735, "136"))) and close(0.6 * 1.4 + 0.4 * 0.6, 1.08) and 8.05e-12 < 0.6**50 < 8.15e-12 and 8.25e7 < 1.2**100 < 8.35e7 and 6.45e-23 < 0.6**100 < 6.55e-23 and 1.2**56 * 0.8**44 > 1 and 0.389 < 0.3894 < 0.39 and _kelly(0.389) > 0 > _kelly(0.39), says="$$1.2^{60} \\cdot 0.8^{40} = 7.49$$")
     a("the paper, a weaker wire", _all(((lg(1.1), "0.137504"), (lg(0.9), "-0.152003"), (lg(1.2), "0.263034"), (lg(0.8), "-0.321928"), (lg(0.55), "-0.862496"), (lg(0.45), "-1.152003"), (0.55 * 0.137504, "0.07563"), (0.45 * 0.152003, "0.06840"), (0.07563 - 0.06840, "0.00723"), (1 / 0.00723, "138"), (0.45 * 1.152003, "0.51840"), (0.55 * 0.862496, "0.47437"), (1 - 0.51840 - 0.47437, "0.00723"), (0.55 * 0.263034, "0.14467"), (0.45 * 0.321928, "0.14487"), (_kelly(0.2, 0.55), "-0.00020"), (0.55**10, "0.0025"), (1 / 0.0025, "400"))) and close(0.55 * 1.2 + 0.45 * 0.8, 1.02) and 4500 < -1 / _kelly(0.2, 0.55) < 5500 and close(2 * 0.55 - 1, 0.1) and 3.9 < _kelly(0.2) / _kelly(0.1, 0.55) < 4.1, says="&= 0.14467 - 0.14487 = -0.00020 \\end{aligned}$$")
+
+
+# ----- 8.6 orders of growth -----
+
+
+def _e(x, mantissa, exp):
+    """True when x is mantissa times 10 to the exp, to the digits shown."""
+    if isinstance(x, int):
+        return rounds_to(F(x) / F(10) ** exp, mantissa)
+    return rounds_to(x / 10.0**exp, mantissa)
+
+
+def _trips(n):
+    return math.factorial(n) // 2
+
+
+def _held_karp(n):
+    return n * n * 2**n
+
+
+def _reach(cost, start, speed):
+    """The largest n whose cost is at most speed times the cost at start."""
+    n = start
+    while cost(n + 1) <= speed * cost(start):
+        n += 1
+    return n
+
+
+def _stirling_formula(n):
+    return math.sqrt(2 * math.pi * n) * (n / math.e) ** n
+
+
+def _pairings(n):
+    """The number of ways to split n things into pairs, n even."""
+    out = 1
+    for k in range(n - 1, 0, -2):
+        out *= k
+    return out
+
+
+def _tie_log10(n, p):
+    """log10 of the chance that 2n voters, each saying yes with the chance p, end in a tie."""
+    return (math.lgamma(2 * n + 1) - 2 * math.lgamma(n + 1) + n * math.log(p * (1 - p))) / math.log(10)
+
+
+def _primes_up_to(n):
+    sieve = bytearray([1]) * (n + 1)
+    sieve[0:2] = b"\x00\x00"
+    for i in range(2, int(n**0.5) + 1):
+        if sieve[i]:
+            sieve[i * i :: i] = bytearray(len(sieve[i * i :: i]))
+    return sieve
+
+
+@page(S + "orders-of-growth/")
+def _(a):
+    year = 365.25 * 86400
+    sec = lambda steps: steps / 1e9
+    a("opening table", _trips(10) == 1814400 and _trips(12) == 239500800 and _e(_trips(15), "6.5", 11) and _e(_trips(20), "1.2", 18) and _e(_trips(25), "7.8", 24) and _held_karp(10) == 102400 and _held_karp(12) == 589824 and _held_karp(15) == 7372800 and _e(_held_karp(20), "4.2", 8) and _e(_held_karp(25), "2.1", 10) and _all(((sec(_trips(10)), "0.002"), (sec(_trips(12)), "0.24"), (sec(_trips(15)) / 60, "11"), (sec(_trips(20)) / year, "39"), (sec(_trips(25)) / year / 1e6, "246"), (sec(_held_karp(10)), "0.0001"), (sec(_held_karp(12)), "0.0006"), (sec(_held_karp(15)), "0.007"), (sec(_held_karp(20)), "0.4"), (sec(_held_karp(25)), "21"))), says="| 25 | 7.8 · 10²⁴ | 246 million years | 2.1 · 10¹⁰ | 21 s |")
+    a("opening, the faster machine", _trips(14) / 1e12 <= sec(_trips(12)) < _trips(15) / 1e12 and rounds_to(sec(_held_karp(40)) / 86400, "20") and 1.3e5 <= sec(_held_karp(60)) / year < 1.35e5 and 25 * 25 / 1e9 < 1e-6, says="it manages 14 stops instead of 12")
+    q = lambda n: F(2 * _held_karp(n), math.factorial(n))
+    a("step 1", _all(((q(5), "13.3"), (q(8), "0.81"), (q(10), "0.056"), (q(12), "0.0025"), (q(15), "0.000011"))) and _e(q(20), "3.4", -10) and q(7) > 1 > q(8), says="| B divided by A | 13.3 | 0.81 | 0.056 | 0.0025 | 0.000011 | 3.4 · 10⁻¹⁰ |")
+    a("step 2, the ladder in numbers", _all(((math.log2(10), "3.3"), (math.log2(100), "6.6"), (math.log2(1000), "10.0"), (10 * math.log2(10), "33"), (100 * math.log2(100), "664"), (1000 * math.log2(1000), "9966"), (1 / math.log(2), "1.4427"), (math.log(2), "0.69"))) and _e(2**100, "1.3", 30) and _e(2**1000, "1.1", 301) and _e(math.factorial(10), "3.6", 6) and _e(math.factorial(100), "9.3", 157) and _e(math.factorial(1000), "4.0", 2567), says="| 1,000 | 10.0 | 9,966 | 10⁶ | 10⁹ | 1.1 · 10³⁰¹ | 4.0 · 10²⁵⁶⁷ |")
+    late = lambda n: math.log(n) ** 3 / math.sqrt(n)
+    big = lambda n: n * math.log(1.01) - 100 * math.log(n)
+    a("step 2, how late", _all(((late(10), "3.9"), (late(1000), "10.4"), (late(10**6), "2.6"), (late(10**7), "1.3"), (late(10**8), "0.63"), (late(10**10), "0.12"))) and late(2.4e7) > 1 > late(2.5e7) and 10.7 < late(math.e**6) < 11 and big(117308) < 0 < big(117309) and all(big(n) > 0 for n in range(117309, 130000, 97)) and 506.5 < 117309 * math.log10(1.01) < 507.5 and 0.01 * math.log(10) * 281 < math.log(math.log(10) * 281) + 0.01 and 0.01 * math.log(10) * 282 > math.log(math.log(10) * 282), says="| $$(\\ln n)^3$$ divided by $$\\sqrt n$$ | 3.9 | 10.4 | 2.6 | 1.3 | 0.63 | 0.12 |")
+    st = _stirling_formula
+    root = lambda n: math.sqrt(n * n + n) - n - 0.5
+    harm = lambda n: sum(1 / k for k in range(1, n + 1))
+    a("step 3", _all(((st(5), "118.02"), (math.factorial(5) / st(5), "1.0168"), (120 - st(5), "1.98"), (st(10), "3598696"), (math.factorial(10) / st(10), "1.0084"), (math.factorial(10) - st(10), "30104"), (math.factorial(20) / st(20), "1.0042"), (-root(10), "0.012"), (-root(100), "0.0012"), (-root(1000), "0.00012"), (harm(10) / math.log(10), "1.27"), (harm(1000) / math.log(1000), "1.08"), (harm(10**6) / math.log(10**6), "1.04"))) and _e(math.factorial(20), "2.4329", 18) and _e(st(20), "2.4228", 18) and _e(math.factorial(20) - st(20), "1.0", 16), says="| 20 | 2.4329 · 10¹⁸ | 2.4228 · 10¹⁸ | 1.0042 | 1.0 · 10¹⁶ |")
+    f4 = lambda n: 3 * n * n + 5 * n + 20
+    a("step 4", all(f4(n) <= 28 * n * n for n in range(1, 500)) and all(f4(n) <= 4 * n * n for n in range(8, 500)) and f4(7) > 4 * 49 and all(f4(n) >= 3 * n * n for n in range(1, 500)) and all(n <= (2 + math.sin(n)) * n <= 3 * n for n in range(1, 2000)), says="The witnesses are C = 28 and N = 1.")
+    t5 = lambda n: (3 * n * n + 7 * n) * (math.log2(n) + 5) + 40 * n * n
+    a("step 5", abs(t5(10**12) / (3 * 10**24 * math.log2(10**12)) - 1) < 0.5 and abs(t5(10**150) / (3e300 * math.log2(10**150)) - 1) < 0.04 and 4 * 39**2 < 30 * 39 * math.log2(39) and 4 * 40**2 > 30 * 40 * math.log2(40) and close(2 ** (2 * 7), 4**7) and close(math.log(7**100), 100 * math.log(7)), says="near n = 40. Below 40 the \"negligible\" term is the larger one.")
+    one = lambda h: ((2 + h) ** 3 - 8) / h
+    sym = lambda h: ((2 + h) ** 3 - (2 - h) ** 3) / (2 * h)
+    a("step 6", all(close(one(h), 12 + 6 * h + h * h, 1e-7) and close(sym(h), 12 + h * h, 1e-7) for h in (0.5, 0.1, 0.01)) and rounds_to(one(0.01) - 12, "0.0601") and rounds_to(sym(0.01) - 12, "0.0001") and math.ceil(math.log(1e-10) / math.log(0.5)) == 34 and 0.6 ** (2**5) / 2 > 1e-10 > 0.6 ** (2**6) / 2 and 1e10 / math.log(10) > 4e9, says="At h = 0.01 that is 0.0601 against 0.0001.")
+    a("the derivation", all(math.exp(x) >= 1 + x for x in (-5, -1, -0.1, 0, 0.1, 1, 5)) and all(math.exp(x) / x**2 > x / 27 for x in (0.5, 1, 3, 10, 50)) and all(0 <= math.exp(h) - 1 - h <= h * h / (1 - h) <= 2 * h * h + 1e-15 for h in (-0.5, -0.1, 0.01, 0.1, 0.5)) and rounds_to(math.exp(0.1) - 1.1, "0.00517") and rounds_to(2 * 0.1**2, "0.02"), says="At h = 0.1 the true error is 0.00517 and the bound says 0.02.")
+    ratio = lambda n: F(2 * (n + 1), n * n)
+    a("example 1", all(n * n <= 2**n for n in range(4, 200)) and ratio(3) == F(8, 9) and all(q(n + 1) < q(n) for n in range(3, 60)) and all(close(q(n + 1) / q(n), float(ratio(n))) for n in range(1, 30)) and _all(((q(1), "4"), (q(2), "16"), (q(3), "24"), (q(4), "21.3"), (q(5), "13.3"), (25 * math.sqrt(1000), "790.6"), ((34 / 25) ** 2 * 2**9, "947"), ((35 / 25) ** 2 * 2**10, "2007"), ((34 / 25) ** 2, "1.8496"))) and _reach(lambda n: n * n, 25, 1000) == 790 and _reach(_held_karp, 25, 1000) == 34 and _reach(_trips, 15, 1000) == 17 and 16 * 17 == 272 and 16 * 17 * 18 == 4896 and _reach(_held_karp, 25, 10**9) == 52 and _reach(_trips, 15, 10**9) == 22 and 789000 < 25 * math.sqrt(1e9) < 791000, says="Method B reaches 52, and method A reaches 22.")
+    tie = lambda n: math.comb(2 * n, n) / 4**n
+    a("example 2", _all(((tie(5), "0.2461"), (1 / math.sqrt(5 * math.pi), "0.2523"), (5 * math.pi, "15.708"), (50 * math.pi, "157.08"), (tie(50), "0.07959"), (1 / math.sqrt(50 * math.pi), "0.07979"), (math.sqrt(math.pi * 500000), "1253.3"), (1 / math.sqrt(math.pi * 500000), "0.000798"), (0.51 * 0.49, "0.2499"), (4 * 0.51 * 0.49, "0.9996"), (-200 / math.log(10), "-86.9"))) and _e(math.comb(100, 50), "1.00891", 29) and _e(2**100, "1.26765", 30) and math.comb(10, 5) == 252 and abs(10 ** _tie_log10(500000, 0.5) * math.sqrt(math.pi * 500000) - 1) < 1e-5 and -90.5 < _tie_log10(500000, 0.51) < -89.5 and 2.4 < (1 / math.sqrt(5 * math.pi) / tie(5) - 1) * 100 < 2.6 and 0.24 < (1 / math.sqrt(50 * math.pi) / tie(50) - 1) * 100 < 0.26 and 790 < 0.000798 / 1e-6 < 810, says="$$P_n \\approx \\frac{1}{\\sqrt{\\pi \\cdot 500{,}000}} = \\frac{1}{1253.3} = 0.000798$$")
+    G, ms, mm, ds, dm, r = 6.674e-11, 1.989e30, 7.342e22, 1.496e11, 3.844e8, 6.371e6
+    ps, pm = G * ms / ds**2, G * mm / dm**2
+    xs, xm = r / ds, r / dm
+    exact = lambda x: (2 * x - x * x) / (1 - x) ** 2
+    a("example 3", _e(ps, "5.931", -3) and _e(pm, "3.316", -5) and _all(((ps / pm, "179"), (xm, "0.016574"), (xs, "0.0000426"), (2 * xm, "0.033148"), (xm * xm, "0.000275"), ((1 - xm) ** 2, "0.967127"), (exact(xm), "0.033990"), (1.5 * xm, "0.025"), ((2 * ps * xs) / (2 * pm * xm), "0.46"), (ds / dm, "389"), (ms / mm / 1e6, "27"), (1 / 0.46, "2.2"), (150 * xs, "0.006"))) and _e(2 * pm * xm, "1.099", -6) and _e(2 * 5.931e-3 * 0.0000426, "5.05", -7) and 151000 < 389**2 < 151500 and 0.024 < exact(xm) / (2 * xm) - 1 < 0.026 and all(abs(exact(x) - 2 * x) <= 4 * x * x for x in (0.1, 0.05, 0.0166, 1e-4)) and all(abs((2 * x + x * x) / (1 + x) ** 2 - (2 * x - 3 * x * x)) < 5 * x**3 for x in (0.05, 0.0166, 1e-3)), says="**Answer:** the Moon, by the factor $$\\tfrac{1}{0.46} = 2.2$$, although the Sun pulls 179 times as hard.")
+    v = [3 * math.log(100), math.log(100) ** 5, 10, 100, 10000, 100 * math.log(100), 1000, 1.1**100, 3**50, math.factorial(100)]
+    cross = lambda fn: next(n for n in range(100, 10**6) if math.log(n) ** 5 < fn(n))
+    a(1, _all(((v[0], "13.8"), (v[1], "2071"), (v[5], "461"), (v[7], "13781"))) and _e(v[8], "7.2", 23) and _e(v[9], "9.3", 157) and v[1] > max(v[2], v[3], v[5], v[6]) and v[1] < v[4] and 370 < cross(lambda n: n**1.5) < 390 and 5400 < cross(lambda n: n * math.log(n)) < 5600 and 320000 < cross(lambda n: n) < 340000 and math.log(3e15) ** 5 > math.sqrt(3e15) and math.log(4e15) ** 5 < math.sqrt(4e15) and close(2 ** math.log2(37), 37) and close(3 ** (10 / 2), math.sqrt(3) ** 10), says="the order shown. $$2^{\\log_2 n}$$ and $$100\\,n$$ are of the same order: one is n and the other a hundred times n.")
+    a(2, all(7 * n * n + 3 * n + 10 <= 20 * n * n for n in range(1, 300)) and 7 + 3 + 10 == 20 and 700 + 30 + 10 == 740 and 2 ** (9 + 3) == 8 * 2**9 and rounds_to(1 / math.log10(2), "3.3219") and math.log(3) >= 1 > math.log(2) and _e(1e6**1.01, "1.15", 6) and _e(1e6 * math.log(1e6), "1.38", 7), says="(a) true, (b) false, (c) true, (d) false, (e) true, (f) true and false, (g) false, (h) false.")
+    n3 = 1000
+    a(3, _all(((1 + 3 / n3, "1.003"), ((1 + 1 / n3) ** 2, "1.002"), (math.log(n3 * n3 + n3), "13.816510"), (2 * math.log(n3), "13.815511"), (math.log(n3 * n3 + n3) / (2 * math.log(n3)), "1.00007"), (1 - 1 / n3, "0.999"), (math.exp(1 / n3), "1.001"), (math.sqrt(n3 * n3 + n3) - n3, "0.499875"))), says="yes for (a), (b), (e), (f), (g) and (h). For (c) no, but Θ. For (d) no, and not Θ.")
+    err = lambda h: math.sqrt(1 + h) - 1 - h / 2
+    a(4, _e(math.exp(-100), "3.7", -44) and _all(((0.01 * math.log(100), "0.046"), (math.sqrt(1.02), "1.0099505"), (1 / 1.1, "0.909091"), (1 / 1.1 - 0.9, "0.0091"), (0.91 - 1 / 1.1, "0.0009"))) and all(abs(err(h)) <= h * h / 2 and err(h) <= 0 for h in (-0.9, -0.3, 0.02, 0.5, 3)) and 1.0098 < math.sqrt(1.02) < 1.01 and all(close(1 / (1 + h) - (1 - h), h * h / (1 + h)) and close(1 / (1 + h) - (1 - h + h * h), -(h**3) / (1 + h)) for h in (0.1, 0.3)), says="(a) as shown. (b) $$C = \\tfrac12$$. (c) 1.01, at most 0.0002 too large. (d) The second, with an error of the order $$h^3$$ against $$h^2$$. (e) True but weaker, and false.")
+    m32 = 2**32
+    pairs = 100000 * 99999 // 2
+    none = lambda n, m: math.exp(sum(math.log1p(-k / m) for k in range(1, n)))
+    a(5, m32 == 4294967296 and _all(((pairs / m32, "1.164"), (100000 / m32, "0.0000233"), (math.sqrt(2 * 365), "27"), (math.sqrt(2 * m32), "92682"), (math.exp(-1.164), "0.312"), (253 / 365, "0.693"), (12167 / 399675, "0.030"), (math.exp(-0.723), "0.485"), (math.exp(-0.693), "0.500"), (none(100000, m32), "0.31219"), (none(23, 365), "0.4927"), (math.sqrt(2), "1.41"))) and _e(math.sqrt(2 * 2.0**64), "6.1", 9) and _e(math.sqrt(2 * 2.0**122), "3.3", 18) and 2**20 == 1048576 and 23**3 == 12167 and 3 * 365**2 == 399675 and 23 * 22 // 2 == 253 and 1e15 / (3 * m32**2) < 0.00002 and 49000 < (pairs / m32) / (100000 / m32) < 51000, says="(a) $$\\tfrac{n\\,(n-1)}{2} \\sim \\tfrac{n^2}{2}$$. (b) 1.164 clashes expected. (c) $$n = \\sqrt{2m}$$: 27, 92,682, 6.1 · 10⁹ and 3.3 · 10¹⁸. (d) 20 bits. (e) 0.312 for the service, and about 0.49 for the birthdays.")
+    a(6, 1600 * 512 == 819200 and 40 * 512**2 == 10485760 and rounds_to(10485760 / 819200, "12.8") and 4096**2 * 512 == 8589934592 and 4096 * 512**2 == 1073741824 and 8589934592 // 1073741824 == 8 and 512**2 == 262144 and _e(4096**2 * 512, "8.6", 9) and _e(4096 * 512**2, "1.07", 9), says="(a) $$\\tfrac{n}{d}$$, below 1 when n is below d. (b) 12.8 times cheaper at n = 40, 8 times dearer at n = 4,096. (c) Ceilings only. The sentence needs Θ and equal constants, and both are roughly true. (d) Bounded by a constant, and k is a variable of the table. (e) Times 4 and times 2. Cheaper when r is below n.")
+    a(7, 100 * 101 // 2 == 5050 and 1000**2 + 5000 == 1005000 and 1000**2 - 3000 == 997000 and all((n * n + 5 * n) - (n * n - 3 * n) == 8 * n for n in range(1, 50)) and close(2 ** (2 * math.log2(1000)), 1e6, 1e-9), says="(a) the constant grows with n; the sum is $$\\Theta(n^2)$$. (b) Differences are not safe; the difference is 8n. (c) O is only a ceiling. (d) A constant factor may not be taken through an exponential.")
+    sieve = _primes_up_to(2 * 10**6)
+    count = lambda x: sum(sieve[: x + 1])
+    pi = {10**3: 168, 10**6: 78498, 10**9: 50847534}
+    bare = lambda x: x / math.log(x)
+    less = lambda x: x / (math.log(x) - 1)
+    a(8, count(10**3) == 168 and count(10**6) == 78498 and count(2 * 10**6) - count(10**6) == 70435 and _all(((bare(10**3), "144.8"), (bare(10**6), "72382"), (bare(10**9), "48254942"), (168 / bare(10**3), "1.161"), (78498 / bare(10**6), "1.084"), (pi[10**9] / bare(10**9), "1.054"), (168 - bare(10**3), "23"), (78498 - bare(10**6), "6116"), (pi[10**9] - bare(10**9), "2592592"), (1 / math.log(10**3), "0.145"), (1 / math.log(10**6), "0.072"), (1 / math.log(10**9), "0.048"), (less(10**3), "169.3"), (less(10**6), "78030"), (less(10**9), "50701542"), (168 / less(10**3), "0.9925"), (78498 / less(10**6), "1.0060"), (pi[10**9] / less(10**9), "1.0029"), (300 * math.log(10), "691"), (150 * math.log(10), "345"), (100 / math.log(10), "43.4"), (math.log(10**6), "13.8"), (10**6 / 70435, "14.2"))), says="(a) quotients 1.161, 1.084, 1.054; the second kind. (b) About $$\\tfrac{1}{\\ln x}$$; beyond $$10^{43}$$. (c) Quotients 0.9925, 1.0060, 1.0029; also asymptotically equal. (d) About 345.")
+    eps = 1e-16
+    a(9, close(2 * math.sqrt(eps), 2e-8) and _e((6 * eps) ** (1 / 3), "8.4", -6) and _e(2 * (8.4e-6) ** 2 / 6, "2.4", -11) and all(h / 2 + 2 * eps / h >= 2 * math.sqrt(eps) - 1e-20 for h in (1e-6, 1e-7, 2e-8, 1e-9, 1e-10)) and all(bound >= shown for bound, shown in ((1e-8 / 2 + 2 * eps / 1e-8, 6.1e-9), (1e-10 / 2 + 2 * eps / 1e-10, 8.3e-8), (1e-12 / 2 + 2 * eps / 1e-12, 8.9e-5), (1e-10 / 6 + eps / 1e-5, 1.2e-11), (1e-12 / 6 + eps / 1e-6, 2.7e-11), (eps / 1e-8, 6.1e-9), (eps / 1e-10, 8.3e-8), (eps / 1e-12, 3.3e-5))) and abs((math.exp(0.01) - 1) / 0.01 - 1 - 0.005) < 2e-5 and abs((math.exp(0.01) - math.exp(-0.01)) / 0.02 - 1 - 1.7e-5) < 4e-7, says="(a) $$\\sim \\tfrac{h}{2}$$ and $$\\sim \\tfrac{h^2}{6}$$. (b) Rounding, of the order $$\\tfrac{\\varepsilon}{h}$$. (c) $$h = 2 \\cdot 10^{-8}$$, best error of the order $$\\sqrt\\varepsilon$$. (d) $$h = 8.4 \\cdot 10^{-6}$$, best error of the order $$\\varepsilon^{2/3}$$. (e) Only four digits are right.")
+    leib = lambda n: 4 * sum((-1) ** k / (2 * k + 1) for k in range(n))
+    poly = lambda n: n * math.sin(math.pi / n)
+    a(10, _all(((leib(10), "3.041840"), (leib(100), "3.131593"), (leib(1000), "3.140593"), (math.pi - leib(10), "0.0998"), (math.pi - leib(100), "0.0100"), (math.pi - leib(1000), "0.0010"), (poly(6), "3.000000"), (poly(12), "3.105829"), (poly(24), "3.132629"), (poly(48), "3.139350"), (poly(96), "3.141032"), (math.pi - poly(6), "0.141593"), (math.pi - poly(12), "0.035764"), (math.pi - poly(24), "0.008964"), (math.pi - poly(48), "0.002242"), (math.pi - poly(96), "0.000561"), ((math.pi - poly(6)) * 36, "5.10"), ((math.pi - poly(12)) * 144, "5.15"), ((math.pi - poly(24)) * 576, "5.16"), ((math.pi - poly(48)) * 48**2, "5.17"), ((math.pi - poly(96)) * 96**2, "5.17"), (math.pi**3 / 6, "5.17"), (math.pi**3, "31"), (31 / 96**2, "0.0034"), (math.log10(4), "0.602"), (math.sqrt(5.17e10), "227376"))) and 6 * 2**15 < 227376 < 6 * 2**16 == 393216 and all(0 <= x - math.sin(x) <= x**3 for x in (0.01, 0.3, 0.785, 1.0)), says="(a) $$\\tfrac1n$$; $$\\tfrac{1}{n^2}$$; the error is squared. (b) 10¹⁰ terms; 16 doublings; 3 steps. (c) $$C = \\pi^3$$, N = 4. (d) $$\\Theta(4^{-k})$$: slow in n, fast in k.")
+    quasi = lambda n: math.log(n) ** 2 / math.log(10)
+    a(11, rounds_to(100 * math.log2(1000), "996.6") and rounds_to(100 / math.log(2), "144.3") and all(n**100 <= 2**n for n in range(1000, 1400)) and 996**100 > 2**996 and _e(math.exp(math.log(100) ** 2), "1.6", 9) and rounds_to(math.log(100) ** 2, "21.2") and rounds_to(quasi(10**6), "82.9") and rounds_to(10**6 * math.log10(2), "301030") and _e(2**100, "1.3", 30), says="(a) C = 1, N = 1000. (b) Proved: q lies strictly between all powers and all exponentials. (c) $$\\ln f$$ and $$e^f$$ serve.")
+    h1024 = sum(1 / k for k in range(1, 1025))
+    a(12, all(n ** (p + 1) / 2 ** (p + 1) <= sum(k**p for k in range(1, n + 1)) <= n ** (p + 1) for n in (1, 2, 7, 50) for p in (0, 0.5, 1, 2, 3.3)) and all(n * math.log(n) / 4 <= math.lgamma(n + 1) <= n * math.log(n) for n in range(4, 400)) and _all(((math.lgamma(101), "363.7"), (100 * math.log(100), "460.5"), (460.5 / 4, "115.1"), (h1024, "7.51"))) and 5 < h1024 <= 11 and sum(2**k for k in range(11)) == 2047 and all(c**n <= sum(c**k for k in range(n + 1)) <= c / (c - 1) * c**n for c in (1.5, 2, 3) for n in (1, 5, 20)), says="(a) $$\\Theta(n^{p+1})$$ with $$c = 2^{-(p+1)}$$, C = 1. (b) $$\\tfrac14 n \\ln n \\le \\ln(n!) \\le n \\ln n$$. (c) The upper half gives only $$\\tfrac12$$; the groups give $$\\Theta(\\log n)$$. (d) $$\\Theta(c^n)$$, $$\\Theta(n)$$, $$\\Theta(1)$$.")
+    a(13, _all(((100 / 100**1.5, "0.1"), (101**2 / 101**1.5, "10.05"), (1 / 101, "0.0099"))), says="(a) false, (b) false, (c) false, (d) true, (e) true.")
+    dfact = _pairings
+    a("the paper", dfact(10) == 945 and dfact(20) == 654729075 and _e(dfact(30), "6.2", 15) and _e(dfact(40), "3.2", 23) and 40**4 == 2560000 and 30**4 == 810000 and 20**4 == 160000 and rounds_to(40**4 / 1e6, "2.6") and 0.9e10 < dfact(40) / 1e6 / year < 1.1e10 and all(dfact(n) >= (n / 2) ** (n / 4) for n in range(2, 80, 2)) and all(sum(1 for k in range(n - 1, 0, -2) if k >= n / 2) >= n / 4 for n in range(2, 200, 2)), says="| complete pairings | 945 | 654,729,075 | 6.2 · 10¹⁵ | 3.2 · 10²³ |")
+    budget = 3.6e9
+    a("the paper, an hour of computing", 50 * 25**3 == 2 * 25**4 and 50 * 20**3 == 400000 and 2 * 20**4 == 320000 and 50 * 416**3 <= budget < 50 * 417**3 and 2 * 205**4 <= budget < 2 * 206**4 and 50 * 4160**3 <= 1000 * budget < 50 * 4161**3 and 2 * 1158**4 <= 1000 * budget < 2 * 1159**4 and _all(((1000 ** (1 / 4), "5.6"), (50 * 416**3 / 1e9, "3.60"), (2 * 205**4 / 1e9, "3.53"), (2 * 206**4 / 1e9, "3.60"))) and dfact(20) <= budget < dfact(22) and dfact(24) <= 1000 * budget < dfact(26) and _e(dfact(20), "6.5", 8) and _e(dfact(22), "1.4", 10) and _e(dfact(24), "3.2", 11) and _e(dfact(26), "7.9", 12), says="**Answer:** (a) No. (b) From n = 26 on; the original, at n = 20. (c) 416 and 205 vertices, then 4,160 and 1,158. (d) 20 vertices, then 24.")

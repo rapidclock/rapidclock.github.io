@@ -68,6 +68,10 @@
   also: ["asymptotes"]
   home: /math/functions/rational-functions/
   definition: "A line that a graph comes as close to as you like, far out or next to a gap."
+- term: "asymptotically equal"
+  also: ["asymptotic to"]
+  home: /math/limits-and-continuity/orders-of-growth/
+  definition: "Two quantities are asymptotically equal when their quotient goes to 1. Their difference may still grow without bound."
 - term: "average rate of change"
   home: /math/functions/reading-a-graph/
   definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
@@ -83,6 +87,15 @@
   auto: false
   home: /math/trigonometry/adding-waves/
   definition: "The slow swelling and fading that you hear when two tones of nearly the same frequency sound together."
+- term: "big O"
+  home: /math/limits-and-continuity/orders-of-growth/
+  definition: "A ceiling on growth: f = O(g) says that from some point on, f is at most a fixed multiple of g. It allows f to be far smaller."
+- term: "big Omega"
+  home: /math/limits-and-continuity/orders-of-growth/
+  definition: "A floor on growth: f = Ω(g) says that from some point on, f is at least a fixed positive multiple of g."
+- term: "big Theta"
+  home: /math/limits-and-continuity/orders-of-growth/
+  definition: "The same order: f = Θ(g) says that from some point on, f lies between two fixed positive multiples of g."
 - term: "binomial"
   auto: false
   home: /math/advanced-algebra/binomial-theorem/
@@ -479,6 +492,9 @@
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
+- term: "little o"
+  home: /math/limits-and-continuity/orders-of-growth/
+  definition: "Negligible beside: f = o(g) says that the quotient f/g goes to 0."
 - term: "local maximum"
   also: ["local maxima"]
   home: /math/functions/reading-a-graph/
@@ -827,6 +843,9 @@
   auto: false
   home: /math/advanced-algebra/recurrences/
   definition: "A fixed point is stable when values that start near it move towards it."
+- term: "Stirling's formula"
+  home: /math/limits-and-continuity/orders-of-growth/
+  definition: "The factorial n! is asymptotically equal to √(2πn) · (n/e)ⁿ. The quotient goes to 1, while the difference grows."
 - term: "subsequence"
   also: ["subsequences"]
   home: /math/limits-and-continuity/limits-of-sequences/

@@ -1311,6 +1311,8 @@
       url: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
     - title: Limits of Sequences
       url: /math/limits-and-continuity/limits-of-sequences/
+    - title: Orders of Growth
+      url: /math/limits-and-continuity/orders-of-growth/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

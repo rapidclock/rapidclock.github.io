@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/recurrences/
   - /math/exponentials-and-logarithms/the-number-e/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/orders-of-growth/
 ---
 
 ## The problem

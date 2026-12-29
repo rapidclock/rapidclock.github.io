@@ -1268,3 +1268,216 @@ def _():
     f.text(78, 20, "average growth per bet so far, in bits", "ink", 12.5, "start")
     f.text(610, 290, "number of bets N", "ink", 12.5, "end")
     return f
+
+
+# -- 8.6 orders of growth --
+_SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def _pow10(k):
+    """A label like 10⁻⁶, with 1 and 10 written out."""
+    return {0: "1", 1: "10"}.get(k, "10" + str(k).translate(_SUP))
+
+
+def _lfact(x):
+    """The logarithm to base 10 of x!, for any x from 0 up."""
+    return math.lgamma(x + 1) / math.log(10)
+
+
+@figure("ord-race")
+def _():
+    f = Fig(660, 340, "The computing time of three methods against the number of stops from 5 to 40, on a scale that runs from a thousand-millionth of a second to a million million million seconds. Method A, which tries every trip, rises ever more steeply: it passes one second near 12 stops, one day near 17, one year near 19 and the age of the universe near 26, and leaves the chart. Method B, with n squared times 2 to the n steps, is an almost straight rising line that passes one second near 21 stops and one day near 37. Method C, with n squared steps, stays along the bottom, below a millionth of a second.")
+    ax = Axes(f, (86, 36, 500, 250), (4, 41), (0, 28), grid=(5, 3), ticks=(5, 3), xname="", yname="", tick_labels=False)
+    for v in range(5, 41, 5):
+        f.text(ax.X(v), ax.y + ax.h + 14, str(v), "muted", 11)
+    for k in range(-9, 19, 3):
+        f.text(ax.x - 8, ax.Y(k + 9), _pow10(k) + " s", "muted", 11, "end")
+    for level, name in ((0.0, "one second"), (math.log10(86400), "one day"), (math.log10(365.25 * 86400), "one year"), (math.log10(4.35e17), "the age of the universe")):
+        ax.seg(4, level + 9, 41, level + 9, "muted", 1.2, dash=True)
+        ax.label(4.9, level + 9, name, "ink", 11.5, "start", dy=-5)
+    a = [(n, _lfact(n) - math.log10(2) - 9 + 9) for n in range(5, 28)]
+    b = [(n, math.log10(n * n * 2 ** n) - 9 + 9) for n in range(5, 41)]
+    c = [(n, math.log10(n * n) - 9 + 9) for n in range(5, 41)]
+    for pts, colour in ((c, "done"), (b, "path"), (a, "warn")):
+        f.poly([(ax.X(px), ax.Y(py)) for px, py in pts], colour, None, 2.5)
+    ax.label(19.4, 22.6, "A: every trip", "warn", 13, "end", bold=True)
+    ax.label(31.5, 10.6, "B: n² · 2ⁿ steps", "path", 13, "start", bold=True)
+    ax.label(30, 4.6, "C: n² steps", "done", 13, "start", bold=True)
+    f.text(94, 20, "time on the firm's computer", "ink", 12.5, "start")
+    f.text(586, 318, "stops", "ink", 12.5, "end")
+    return f
+
+
+@figure("ord-ladder")
+def _():
+    f = Fig(660, 340, "Six functions of n from 2 to 40 on a scale that multiplies by 1,000 at each mark, from 1 to 10 to the 15. The logarithm to base 2, n, n squared and n cubed are curves that bend over and flatten, ending at about 5, 40, 1,600 and 64,000. 2 to the n is a straight rising line that ends at 10 to the 12. The factorial bends upward and leaves the top of the chart, 10 to the 15, before n = 18.")
+    ax = Axes(f, (70, 36, 500, 250), (0, 41), (0, 15.5), grid=(10, 3), ticks=(10, 3), xname="", yname="", tick_labels=False)
+    for v in (10, 20, 30, 40):
+        f.text(ax.X(v), ax.y + ax.h + 14, str(v), "muted", 11)
+    for k in range(0, 16, 3):
+        f.text(ax.x - 8, ax.Y(k), _pow10(k), "muted", 11, "end")
+    curves = (
+        (lambda x: math.log10(math.log2(x)), "compare", "log₂ n"),
+        (lambda x: math.log10(x), "done", "n"),
+        (lambda x: 2 * math.log10(x), "done", "n²"),
+        (lambda x: 3 * math.log10(x), "done", "n³"),
+        (lambda x: x * math.log10(2), "path", "2ⁿ"),
+    )
+    for fn, colour, name in curves:
+        ax.plot(fn, colour, 2.5, domain=(2, 40))
+        ax.label(40, fn(40), name, colour, 13, "start", dx=8, dy={"log₂ n": 6, "n": 1}.get(name, 4), bold=True)
+    ax.plot(_lfact, "warn", 2.5, domain=(2, 40))
+    ax.label(15.4, 14.2, "n!", "warn", 13, "end", bold=True)
+    f.text(78, 20, "value", "ink", 12.5, "start")
+    f.text(570, 318, "n", "ink", 12.5, "end")
+    return f
+
+
+@figure("ord-late")
+def _():
+    f = Fig(660, 300, "The quotient of the cube of the natural logarithm of n by the square root of n, against n from 2 to ten thousand million on a scale that multiplies by 10 at each mark. The curve rises from about 0.2 to its highest value, 10.75, near n = 400, then falls. It crosses a dashed line at the height 1 near n = 24 million and is at 0.12 at the right edge.")
+    ax = Axes(f, (60, 36, 540, 216), (0, 10.3), (0, 12), grid=(1, 2), ticks=(1, 2), xname="", yname="", tick_labels=False)
+    for k in range(1, 11):
+        f.text(ax.X(k), ax.y + ax.h + 14, {1: "10", 2: "100", 3: "1,000"}.get(k, _pow10(k)), "muted", 11)
+    for v in (2, 4, 6, 8, 10, 12):
+        f.text(ax.x - 8, ax.Y(v), str(v), "muted", 11, "end")
+    q = lambda x: (x * math.log(10)) ** 3 / 10 ** (x / 2)  # noqa: E731
+    ax.seg(0, 1, 10.3, 1, "compare", 1.5, dash=True)
+    ax.plot(q, "path", 3, domain=(0.3, 10.2))
+    top = 6 / math.log(10)
+    ax.dot(top, q(top), "warn")
+    ax.label(top, q(top), "largest near n = 400: 10.75", "warn", 13, "start", dx=10, dy=-4, bold=True)
+    cross = math.log10(24127201)
+    ax.dot(cross, 1, "done")
+    ax.label(6.9, 3.0, "below 1 from 24 million on", "done", 13, "start", bold=True)
+    ax.label(0.15, 1, "1", "compare", 12, "start", dy=-6, bold=True)
+    f.text(68, 20, "(ln n)³ divided by √n", "ink", 12.5, "start")
+    f.text(600, 284, "n", "ink", 12.5, "end")
+    return f
+
+
+def _stirling(n):
+    return math.sqrt(2 * math.pi * n) * (n / math.e) ** n
+
+
+@figure("ord-about")
+def _():
+    f = Fig(660, 300, "Two charts for n from 1 to 20. In the left chart the quotient of n factorial by Stirling's formula starts at 1.084, falls quickly and comes close to a dashed line at 1: it is 1.017 at n = 5 and 1.004 at n = 20. In the right chart the difference of the two, on a scale that multiplies by a million at each mark, rises along an ever steeper line from 0.08 at n = 1 through 30,000 at n = 10 to 10 to the 16 at n = 20.")
+    ax = Axes(f, (56, 40, 250, 196), (0, 21), (0.98, 1.1), grid=(5, 0.02), ticks=(5, 0.02), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (5, 10, 15, 20), (1.0, 1.04, 1.08), fmt=lambda v: f"{v:g}")
+    ax.seg(0, 1, 21, 1, "compare", 1.5, dash=True)
+    _dots(ax, [(n, math.factorial(n) / _stirling(n)) for n in range(1, 21)], "path")
+    f.text(ax.x + ax.w / 2, 288, "the quotient goes to 1", "done", 13, bold=True)
+    f.text(ax.x + ax.w, 268, "n", "ink", 12, "end")
+    bx = Axes(f, (386, 40, 250, 196), (0, 21), (0, 19), grid=(5, 6), ticks=(5, 6), xname="", yname="", tick_labels=False)
+    for v in (5, 10, 15, 20):
+        f.text(bx.X(v), bx.y + bx.h + 14, str(v), "muted", 11)
+    for k in (0, 6, 12, 18):
+        f.text(bx.x - 8, bx.Y(k + 1), _pow10(k), "muted", 11, "end")
+    _dots(bx, [(n, math.log10(math.factorial(n) - _stirling(n)) + 1) for n in range(1, 21)], "warn")
+    f.text(bx.x + bx.w / 2, 288, "the difference passes every bound", "warn", 13, bold=True)
+    f.text(bx.x + bx.w, 268, "n", "ink", 12, "end")
+    return f
+
+
+@figure("ord-band")
+def _():
+    f = Fig(660, 310, "The quantity 2 plus the sine of n, times n, as dots for n from 1 to 60, joined by a thin line. The dots swing irregularly between two dashed straight lines through the origin, the lower one n and the upper one 3 n, and the band between the two lines is shaded. The dots touch both lines again and again and never leave the band.")
+    ax = Axes(f, (60, 30, 540, 236), (0, 62), (0, 190), grid=(10, 30), ticks=(10, 30), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (10, 20, 30, 40, 50, 60), (30, 60, 90, 120, 150, 180), fmt=lambda v: str(int(v)))
+    ax.area([(0, 0), (62, 62), (62, 186)], "compare")
+    ax.seg(0, 0, 62, 62, "compare", 1.5, dash=True)
+    ax.seg(0, 0, 62, 186, "compare", 1.5, dash=True)
+    _dots(ax, [(n, (2 + math.sin(n)) * n) for n in range(1, 61)], "path")
+    ax.label(61, 186, "3n", "compare", 13, "end", dx=-14, dy=-4, bold=True)
+    ax.label(61, 61, "n", "compare", 13, "end", dy=16, bold=True)
+    ax.label(22, 150, "(2 + sin n) · n stays between the two lines", "path", 13, "middle", bold=True)
+    f.text(600, 296, "n", "ink", 12.5, "end")
+    return f
+
+
+@figure("ord-speeds")
+def _():
+    f = Fig(660, 320, "The number of correct digits against the number of steps from 1 to 40, for four kinds of sequence. With an error of the order 1 over n the curve creeps up to 1.6 digits. With 1 over n squared it reaches 3.2 digits. With a factor of one half per step the digits rise along a straight line to 12 at 40 steps. With an error that is squared at every step the curve shoots up and passes 16 digits at the seventh step.")
+    ax = Axes(f, (60, 36, 520, 236), (0, 41), (0, 16.5), grid=(10, 4), ticks=(10, 4), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (10, 20, 30, 40), (4, 8, 12, 16), fmt=lambda v: str(int(v)))
+    ax.plot(lambda x: math.log10(x), "compare", 2.5, domain=(1, 40))
+    ax.plot(lambda x: 2 * math.log10(x), "done", 2.5, domain=(1, 40))
+    ax.plot(lambda x: x * math.log10(2), "path", 2.5, domain=(1, 40))
+    ax.plot(lambda x: 2 ** x * -math.log10(0.6) + math.log10(2), "warn", 2.5, domain=(1, 6.2))
+    ax.label(40, math.log10(40), "1/n", "compare", 13, "start", dx=8, dy=6, bold=True)
+    ax.label(40, 2 * math.log10(40), "1/n²", "done", 13, "start", dx=8, dy=2, bold=True)
+    ax.label(40, 40 * math.log10(2), "½ per step", "path", 13, "end", dx=-8, dy=-12, bold=True)
+    ax.label(7.2, 14.6, "the error is squared at each step", "warn", 13, "start", bold=True)
+    f.text(68, 20, "correct digits", "ink", 12.5, "start")
+    f.text(580, 300, "steps", "ink", 12.5, "end")
+    return f
+
+
+@figure("ord-tangent")
+def _():
+    f = Fig(660, 300, "The curve of e to the x and the straight line 1 plus x, for x from minus 3 to 2.2. The two touch at the point 0, 1. Everywhere else the curve lies above the line: on the left the line goes down below zero while the curve flattens towards zero, and on the right the curve climbs away from the line.")
+    ax = Axes(f, (60, 24, 540, 250), (-3.2, 2.4), (-2.6, 8.4), grid=(1, 2), ticks=(1, 2), xname="", yname="", tick_labels=False)
+    for v in (-3, -2, -1, 1, 2):
+        f.text(ax.X(v), ax.Y(0) + 15, show(v), "muted", 11)
+    for v in (-2, 2, 4, 6, 8):
+        f.text(ax.X(0) - 8, ax.Y(v), show(v), "muted", 11, "end")
+    ax.plot(lambda x: 1 + x, "compare", 2.2, domain=(-3.2, 2.4))
+    ax.plot(math.exp, "path", 3, domain=(-3.2, 2.13))
+    ax.dot(0, 1, "warn")
+    ax.label(0, 1, "they touch at (0, 1)", "warn", 13, "end", dx=-12, dy=-10, bold=True)
+    ax.label(1.55, 6.6, "eˣ", "path", 14, "end", bold=True)
+    ax.label(2.0, 2.3, "1 + x", "compare", 13, "start", bold=True)
+    return f
+
+
+def _tie(voters, p):
+    """The logarithm to base 10 of the chance of a tie among this many voters, each saying yes with the chance p."""
+    n = voters / 2
+    return (math.lgamma(2 * n + 1) - 2 * math.lgamma(n + 1) + n * math.log(p * (1 - p))) / math.log(10)
+
+
+@figure("ord-vote")
+def _():
+    f = Fig(660, 330, "The chance of a tie against the number of voters from 10 to ten million. Both scales multiply at each mark, the chance from 1 down to 10 to the minus 12. For the fair coin the chance is a straight falling line, from one quarter at 10 voters to 0.0008 at a million. For a coin with 50.1% the line bends away downward beyond a hundred thousand voters, for 50.5% beyond ten thousand, and for 51% beyond a thousand, and each of the three then plunges to the bottom of the chart.")
+    ax = Axes(f, (76, 36, 500, 240), (1, 7.2), (0, 12.6), grid=(1, 3), ticks=(1, 3), xname="", yname="", tick_labels=False)
+    for k in range(1, 8):
+        f.text(ax.X(k), ax.y + ax.h + 14, {1: "10", 2: "100", 3: "1,000"}.get(k, _pow10(k)), "muted", 11)
+    for k in (0, -3, -6, -9, -12):
+        f.text(ax.x - 8, ax.Y(k + 12), _pow10(k), "muted", 11, "end")
+    for p, colour in ((0.51, "warn"), (0.505, "active"), (0.501, "compare"), (0.5, "path")):
+        ax.plot(lambda x, p=p: _tie(10 ** x, p) + 12, colour, 2.8 if p == 0.5 else 2.2, domain=(1, 7.2), samples=600)
+    ax.label(7.15, 10.5, "the fair coin: a power law", "path", 13, "end", bold=True)
+    ax.label(5.14, 0.9, "51%", "warn", 13, "start", bold=True)
+    ax.label(5.66, 0.9, "50.5%", "active", 13, "start", bold=True)
+    ax.label(6.74, 2.6, "50.1%", "compare", 13, "end", bold=True)
+    f.text(84, 20, "chance of a tie", "ink", 12.5, "start")
+    f.text(576, 310, "voters", "ink", 12.5, "end")
+    return f
+
+
+@figure("ord-tide")
+def _():
+    f = Fig(660, 330, "Two drawings of the Earth as a circle, with the Moon far to the right. In the upper drawing three arrows point towards the Moon: a long one from the side of the Earth that faces the Moon, a middle one from the centre and a short one from the far side. In the lower drawing the arrow at the centre is gone, and two short arrows are left that point away from the centre: one towards the Moon on the near side and one away from the Moon on the far side. A dashed oval around the Earth, stretched along the line to the Moon, shows the two bulges of water.")
+    for cy, lower in ((88, False), (236, True)):
+        cx, r = 200, 46
+        f.circle(cx, cy, r, "ink", None, 1.8)
+        f.circle(600, cy, 13, "muted", "muted", 1.2)
+        f.text(600, cy + 32, "Moon", "ink", 12)
+        f.line(cx + r + 150, cy, 580, cy, "muted", 1, dash=True)
+        if not lower:
+            f.dot(cx, cy, "ink", 3)
+            f.line(cx - r, cy, cx - r + 32, cy, "path", 3, arrow=True)
+            f.line(cx, cy, cx + 40, cy, "ink", 3, arrow=True)
+            f.line(cx + r, cy, cx + r + 52, cy, "path", 3, arrow=True)
+            f.text(cx - r - 8, cy - 14, "far side: weakest", "ink", 12, "end")
+            f.text(cx + r + 64, cy - 12, "near side: strongest", "ink", 12, "start")
+            f.text(cx, cy - r - 12, "the pull at three points", "ink", 13, bold=True)
+        else:
+            f.poly([(cx + 1.34 * r * math.cos(math.radians(a)), cy + 0.9 * r * math.sin(math.radians(a))) for a in range(0, 361, 6)], "path", None, 1.5, dash=True)
+            f.dot(cx, cy, "ink", 3)
+            f.line(cx - r, cy, cx - r - 30, cy, "warn", 3, arrow=True)
+            f.line(cx + r, cy, cx + r + 32, cy, "warn", 3, arrow=True)
+            f.text(cx, cy - r - 12, "what is left when the pull at the centre is taken away", "warn", 13, bold=True)
+            f.text(cx, cy + r + 24, "two bulges, one on each side", "path", 12.5, bold=True)
+    return f
