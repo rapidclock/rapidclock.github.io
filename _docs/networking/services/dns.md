@@ -765,7 +765,7 @@ if __name__ == "__main__":
 | What you see | Likely cause | How to check, and the repair |
 | --- | --- | --- |
 | `NXDOMAIN` | A typing mistake, or the record was never created | `dig` at the authoritative server directly. If it says the same, [create the record](/networking/services/dns-in-practice/) |
-| `SERVFAIL` | The resolver tried and failed: a server is down, the pointer from above is wrong, or a signature is broken (DNSSEC) | `dig +trace` shows where the way ends. If `dig +cd` works, it is the signature. Repair it at the owner of that zone |
+| `SERVFAIL` | The resolver tried and failed: a server is down, the pointer from above is wrong, or a signature is broken (DNSSEC) | `dig +trace` shows where the way ends. If `dig +cd` works, it is the signature. Repair it at the owner of that zone: [here is how](/networking/services/trust-the-name/) |
 | A timeout | Your resolver cannot be reached | `dig @1.1.1.1`: does another one work? Then enter that one for now, and look for yours |
 | `REFUSED` | You have asked a server that does not work for you | Look at the line `SERVER`. An authoritative server refuses names of others. Ask your resolver |
 | Some people see the old address | Their notes have not expired | Compare TTLs: `dig @resolver` against `dig @authoritative`. Wait, or clear the notes that you can reach |

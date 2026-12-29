@@ -50,6 +50,8 @@ The router does not need one cable per VLAN either. It takes a trunk, and create
 
 Here is why this is worth the trouble: everything between the groups now passes through one place, and that place can have rules. "Staff may print. Guests may not. Cameras may talk to the recorder and to nothing else."
 
+Which VLANs does a company need, and who may cross from one into another? That is a question about people and not about cables, and it has [a page of its own](/networking/design/who-may-talk-to-whom/).
+
 ### Step 4: Two cables that act as one
 
 Now the second question. Spanning tree blocks the second cable, because two paths between switches make a loop. The way out is to make both ends treat the two cables as a single one. A frame that comes in on one half is never sent out on the other half, and the loop is gone.
