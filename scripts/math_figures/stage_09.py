@@ -2801,3 +2801,337 @@ def _():
     ax.label(1, 0, "input *z*", "ink", 12, "end", dy=33)
     ax.label(0, 1, "output", "ink", 12, "start", dx=8, dy=-14)
     return f
+
+
+# -- 9.9 linear approximation and error propagation --------------------------------
+
+
+def _age(s):
+    """The radiocarbon age in thousand years for the share s of carbon-14 that is left."""
+    return -8.267 * math.log(s)
+
+
+@figure("lin-dating")
+def _():
+    f = Fig(680, 350, "Two panels. Left: the age in thousand years against the share that is left, from 0 to 0.8. The curve comes down steeply from the top left and flattens to the right. Three dots lie on it: A at the share 0.67 and 3,311 years, where the curve is nearly level, with the note plus or minus 37 years; B at 0.05 and 24,766 years, with the note minus 482 and plus 511; C at 0.004 and 45,646 years, where the curve is nearly upright, with the note minus 4,626 and plus 11,460. Right: the curve near C, for shares from 0 to 0.01 and ages from 36 to 60 thousand years. A thick bar on the lower edge runs from 0.001 to 0.007. Thin lines carry its two ends and its middle up to the curve and across to the left edge, where a thick bar runs from 41,020 to 57,106, with the middle at 45,646 far below its centre. A dashed straight line touches the curve at C, and two open dots on it mark where it would put the ends: 6,200 years above and below the middle.")
+    ax = Axes(f, (58, 44, 262, 246), (0, 0.8), (0, 60), grid=(0.2, 10), ticks=(0.2, 10), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 0.2, 0.4, 0.6, 0.8), (0, 20, 40, 60))
+    ax.label(0, 60, "thousand years", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(0.8, 0, "share that is left", "ink", 13, "end", dy=33)
+    ax.plot(_age, "path", 2.8, domain=(0.00072, 0.8), samples=900)
+    for name, s, note, dy in (("A", 0.670, "A: ±37 years", -24), ("B", 0.050, "B: −482 and +511", -4), ("C", 0.004, "C: −4,626 and +11,460", -4)):
+        ax.dot(s, _age(s), "ink")
+        ax.label(s, _age(s), note, "ink", 12.5, "middle" if name == "A" else "start", dx=0 if name == "A" else 10, dy=dy, bold=True)
+    bx = Axes(f, (412, 44, 230, 246), (0, 0.010), (36, 60), grid=(0.002, 4), ticks=(0.002, 4), xname="", yname="", tick_labels=False)
+    _edge_labels(bx, (0, 0.002, 0.004, 0.006, 0.008, 0.010), (), lambda v: f"{v:.3f}")
+    _edge_labels(bx, (), (36, 44, 52, 60))
+    bx.label(0, 60, "thousand years", "ink", 13, "start", dx=10, dy=-12)
+    bx.label(0.010, 36, "share", "ink", 13, "end", dy=33)
+    slope = -8.267 / 0.004
+    line = lambda s: _age(0.004) + slope * (s - 0.004)  # noqa: E731
+    bx.seg(0.0004, line(0.0004), 0.0086, line(0.0086), "done", 1.6, dash=True)
+    for s in (0.001, 0.004, 0.007):
+        bx.seg(s, 36, s, _age(s), "muted", 1.1, dash=True)
+        bx.seg(s, _age(s), 0, _age(s), "muted", 1.1, dash=True)
+    bx.plot(_age, "path", 2.8, domain=(0.00072, 0.010), samples=900)
+    bx.seg(0.001, 36, 0.007, 36, "compare", 5)
+    bx.seg(0, _age(0.007), 0, _age(0.001), "warn", 5)
+    bx.dot(0.001, line(0.001), "done", hollow=True)
+    bx.dot(0.007, line(0.007), "done", hollow=True)
+    bx.dot(0.004, _age(0.004), "ink")
+    bx.label(0.004, _age(0.004), "C", "ink", 13, "start", dx=8, dy=-10, bold=True)
+    bx.label(0.0012, _age(0.001), "57,106", "warn", 12, "start", dx=6, dy=-2, bold=True)
+    bx.label(0.0072, _age(0.007), "41,020", "warn", 12, "start", dx=6, dy=-8, bold=True)
+    bx.label(0.0046, 54.6, "the line says ±6,200", "done", 12, "start")
+    return f
+
+
+@figure("lin-line")
+def _():
+    f = Fig(640, 330, "A curve that rises and flattens, and its tangent line at a point above the place a on the horizontal axis. A step h to the right leads to the place a plus h. Three lengths are marked there. From the axis up to the height of the point: the value f of a, which is known. From that height up to the tangent line: the rate times the step. And the short piece between the tangent line and the curve, which lies below it: the miss.")
+    ax = Axes(f, (60, 26, 500, 252), (0, 6.6), (0, 9.2), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    g = lambda x: 3 * math.sqrt(x)  # noqa: E731
+    a, h = 2.0, 2.6
+    m = 3 / (2 * math.sqrt(a))
+    ya, yl, yc = g(a), g(a) + m * h, g(a + h)
+    ax.seg(a, 0, a, ya, "muted", 1.2, dash=True)
+    ax.seg(a, ya, a + h, ya, "muted", 1.2, dash=True)
+    ax.seg(a + h, 0, a + h, ya, "path", 4)
+    ax.seg(a + h, ya, a + h, yl, "done", 4)
+    ax.seg(a + h + 0.1, yc, a + h + 0.1, yl, "warn", 4)
+    ax.seg(0.5, ya + m * (0.5 - a), 6.3, ya + m * (6.3 - a), "done", 1.8)
+    ax.plot(g, "path", 3, domain=(0.2, 6.3))
+    ax.dot(a, ya, "ink")
+    ax.label(a, 0, "*a*", "ink", 14, "middle", dy=16)
+    ax.label(a + h, 0, "*a* + *h*", "ink", 14, "middle", dy=16)
+    f.brace(ax.X(a), ax.X(a + h), ax.Y(ya) + 8, "the step *h*")
+    ax.label(a + h, ya / 2, "the value *f*(*a*)", "path", 13, "start", dx=12, bold=True)
+    ax.label(a + h, (ya + yc) / 2, "rate times step:", "done", 13, "start", dx=12, bold=True)
+    ax.label(a + h, (ya + yc) / 2, "*f*′(*a*) · *h*", "done", 13, "start", dx=12, dy=17, bold=True)
+    ax.label(a + h, yl, "the miss", "warn", 13, "end", dx=-6, dy=-12, bold=True)
+    ax.label(6.3, g(6.3), "the curve", "path", 13, "start", dx=7, dy=4)
+    ax.label(6.3, ya + m * (6.3 - a), "the tangent", "done", 13, "start", dx=7)
+    return f
+
+
+@figure("lin-gap")
+def _():
+    f = Fig(680, 320, "Two panels. Left: the square root of x from 0 to 100 and its tangent line at 25, which runs from 2.5 at the left edge to 12.5 at the right edge. The two touch at 25 and separate on both sides, the line above the curve. Short vertical bars mark the gap at 61, where it is 0.79, and at 100, where it is 2.5. Right: the slope against x from 25 to 100. The slope of the line is a level line at 0.1. The slope of the curve starts at 0.1 and falls, to 0.064 at 61 and 0.05 at 100. The region between the two, from 25 to 61, is shaded, and a vertical bar at 61 marks the distance between them there.")
+    ax = Axes(f, (52, 40, 262, 226), (0, 100), (0, 13), grid=(25, 2.5), ticks=(25, 2.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 25, 50, 75, 100), (0, 5, 10))
+    ax.label(100, 0, "*x*", "ink", 13, "end", dy=33)
+    ax.seg(0, 2.5, 100, 12.5, "done", 1.8)
+    ax.plot(math.sqrt, "path", 2.8, domain=(0, 100), samples=600)
+    for x in (61, 100):
+        ax.seg(x, math.sqrt(x), x, 5 + 0.1 * (x - 25), "warn", 4)
+    ax.dot(25, 5, "ink")
+    ax.label(61, 8.6, "gap 0.79", "warn", 12.5, "end", dx=-8, dy=-8, bold=True)
+    ax.label(100, 12.5, "gap 2.5", "warn", 12.5, "end", dx=-8, dy=-2, bold=True)
+    ax.label(72, math.sqrt(72), "the root", "path", 12.5, "start", dx=2, dy=16)
+    ax.label(84, 10.9, "the line", "done", 12.5, "end", dx=-8, dy=-8)
+    bx = Axes(f, (402, 40, 240, 226), (25, 100), (0.04, 0.11), grid=(25, 0.01), ticks=(25, 0.01), xname="", yname="", tick_labels=False)
+    _edge_labels(bx, (25, 50, 75, 100), ())
+    _edge_labels(bx, (), (0.04, 0.06, 0.08, 0.10), lambda v: f"{v:.2f}")
+    bx.label(25, 0.11, "slope", "ink", 13, "start", dx=10, dy=-12)
+    bx.label(100, 0.04, "*x*", "ink", 13, "end", dy=33)
+    slope = lambda x: 0.5 / math.sqrt(x)  # noqa: E731
+    xs = [25 + 36 * i / 60 for i in range(61)]
+    bx.area([(25, 0.1), (61, 0.1)] + [(x, slope(x)) for x in reversed(xs)], "warn")
+    bx.seg(25, 0.1, 100, 0.1, "done", 2)
+    bx.plot(slope, "path", 2.8, domain=(25, 100))
+    bx.seg(61, slope(61), 61, 0.1, "warn", 4)
+    bx.label(98, 0.1, "the line keeps 0.1", "done", 12.5, "end", dy=-10)
+    bx.label(64, 0.0525, "the curve", "path", 12.5, "start")
+    bx.label(61, 0.083, "the stray", "warn", 12.5, "start", dx=8, bold=True)
+    bx.label(61, 0.083, "of the slope", "warn", 12.5, "start", dx=8, dy=15, bold=True)
+    return f
+
+
+@figure("lin-dy")
+def _():
+    f = Fig(680, 310, "Two panels with the same curve, which bends upward, and its tangent line at a point. Left: a step dx to the right. A vertical bar at the end of the step has two parts. The lower part reaches from the height of the point up to the tangent line and is labelled dy. The upper part reaches from the tangent line up to the curve and is labelled gap. A bracket over both parts is labelled delta y. Right: half the step. The part dy is half as long as on the left, and the gap is a quarter as long.")
+    g = lambda x: 0.5 * x * x  # noqa: E731
+    for i, dx in enumerate((2.0, 1.0)):
+        ax = Axes(f, (36 + i * 330, 30, 280, 226), (0, 3.7), (0, 5.2), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        x1 = 1 + dx
+        ax.seg(1, 0.5, x1, 0.5, "muted", 1.2, dash=True)
+        ax.seg(0.55, 0.05, 3.55, 3.05, "done", 1.8)
+        ax.plot(g, "path", 3, domain=(0, 3.2))
+        ax.seg(x1, 0.5, x1, 0.5 + dx, "done", 5)
+        ax.seg(x1, 0.5 + dx, x1, g(x1), "warn", 5)
+        ax.dot(1, 0.5, "ink")
+        f.brace(ax.X(1), ax.X(x1), ax.Y(0.5) + 8, "*dx*")
+        ax.label(x1, 0.5 + dx / 2, "*dy*", "done", 14, "start", dx=10, bold=True)
+        ax.label(x1, g(x1), "gap", "warn", 13, "end", dx=-8, dy=-9, bold=True)
+        bx = ax.X(x1) + 38
+        f.line(bx, ax.Y(0.5), bx, ax.Y(g(x1)), "ink", 1.3)
+        f.line(bx - 4, ax.Y(0.5), bx + 4, ax.Y(0.5), "ink", 1.3)
+        f.line(bx - 4, ax.Y(g(x1)), bx + 4, ax.Y(g(x1)), "ink", 1.3)
+        f.text(bx + 8, (ax.Y(0.5) + ax.Y(g(x1))) / 2, "Δ*y*", "ink", 14, "start")
+        f.text(36 + i * 330 + 140, 284, ("a step *dx*", "half the step")[i], "ink", 13)
+    return f
+
+
+@figure("lin-box")
+def _():
+    f = Fig(640, 370, "The litres at the pump on the horizontal axis, from 40.5 to 42.1, and the kilometres on the vertical axis, from 603 to 621. Slanting lines that are nearly parallel and evenly spaced mark the places of equal consumption, from 6.55 at the top left to 6.95 at the bottom right, in steps of 0.05. A rectangle reaches from 40.8 to 41.8 litres and from 606 to 618 kilometres. A dot in its middle, at 41.3 litres and 612 kilometres, lies on the line 6.75. The lower right corner of the rectangle lies on the line 6.90 and the upper left corner on the line 6.60.")
+    ax = Axes(f, (86, 44, 440, 266), (40.5, 42.1), (603, 621), grid=(0.5, 3), ticks=(0.5, 3), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (40.5, 41, 41.5, 42), (603, 606, 609, 612, 615, 618, 621))
+    ax.label(40.5, 621, "kilometres", "ink", 13, "start", dx=10, dy=-26)
+    ax.label(42.1, 603, "litres", "ink", 13, "end", dy=33)
+    f.rect(ax.X(40.8), ax.Y(618), ax.X(41.8) - ax.X(40.8), ax.Y(606) - ax.Y(618), "compare", "compare", 0)
+    for k in range(9):
+        c = 6.55 + 0.05 * k
+        main = abs(c - 6.75) < 1e-9
+        ax.plot(lambda v, c=c: 100 * v / c, "path" if main else "muted", 2.2 if main else 1.2)
+        right = 100 * 42.1 / c
+        if right <= 621:
+            ax.label(42.1, right, f"{c:.2f}", "path" if main else "muted", 12, "start", dx=16)
+        else:
+            ax.label(621 * c / 100, 621, f"{c:.2f}", "path" if main else "muted", 12, "middle", dy=-9)
+    f.rect(ax.X(40.8), ax.Y(618), ax.X(41.8) - ax.X(40.8), ax.Y(606) - ax.Y(618), "compare", None, 2)
+    ax.dot(41.3, 612, "ink")
+    ax.label(41.3, 612, "6.75", "ink", 13, "start", dx=9, dy=12, bold=True)
+    ax.dot(41.8, 606, "warn")
+    ax.label(41.8, 606, "highest: 6.90", "warn", 12.5, "end", dx=-8, dy=-12, bold=True)
+    ax.dot(40.8, 618, "new")
+    ax.label(40.8, 618, "lowest: 6.60", "new", 12.5, "start", dx=8, dy=15, bold=True)
+    ax.label(41.3, 606, "pump: ±0.5 litres", "compare", 12, "middle", dy=15)
+    ax.label(41.8, 613.5, "±6 km", "compare", 12, "start", dx=8)
+    return f
+
+
+@figure("lin-legs")
+def _():
+    f = Fig(680, 250, "Two right triangles. Left: a level leg of 0.082 and an upright leg of 0.066, with a hypotenuse of 0.105. Below the triangle the two legs are laid end to end in one straight bar of 0.148. Right: a long level leg of 0.79 and a short upright leg of 0.26. The hypotenuse, 0.83, is hardly longer than the long leg. Below it the two legs laid end to end make a bar of 1.05.")
+    for x0, k, a, b, la, lb, lc, ls in ((50, 1500, 0.082, 0.066, "0.082", "0.066", "0.105", "end to end: 0.148"), (376, 250, 0.794, 0.257, "0.79", "0.26", "0.83", "end to end: 1.05")):
+        y0 = 150
+        w, h = a * k, b * k
+        f.poly([(x0, y0), (x0 + w, y0), (x0 + w, y0 - h)], "muted", "done", 0, closed=True)
+        f.line(x0, y0, x0 + w, y0, "compare", 3.5)
+        f.line(x0 + w, y0, x0 + w, y0 - h, "new", 3.5)
+        f.line(x0, y0, x0 + w, y0 - h, "done", 3.5)
+        f.poly([(x0 + w - 11, y0), (x0 + w - 11, y0 - 11), (x0 + w, y0 - 11)], "ink", None, 1.1)
+        f.text(x0 + w / 2, y0 + 15, la, "compare", 13, "middle", True)
+        f.text(x0 + w + 9, y0 - h / 2, lb, "new", 13, "start", True)
+        f.text(x0 + w / 2 - 10, y0 - h / 2 - 14, lc, "done", 13, "end", True)
+        f.line(x0, y0 + 50, x0 + w, y0 + 50, "compare", 3.5)
+        f.line(x0 + w, y0 + 50, x0 + w + h, y0 + 50, "new", 3.5)
+        f.line(x0 + w, y0 + 44, x0 + w, y0 + 56, "ink", 1.2)
+        f.text(x0 + (w + h) / 2, y0 + 70, ls, "ink", 13)
+    return f
+
+
+@figure("lin-budget")
+def _():
+    f = Fig(640, 290, "Top: three level bars for the contributions in per cent. The bar of the mass is very short, 0.066. The bar of the diameter is long, 0.794. The bar of the height is in between, 0.257. Bottom: one bar for the sum of the squares, 0.700, cut into three parts. The part of the diameter, 0.630, fills nine tenths of the bar. The part of the height, 0.066, fills most of the rest, and the part of the mass, 0.004, is a sliver at the end.")
+    names, pc, sq = ("mass", "diameter", "height"), (0.066, 0.794, 0.257), (0.004, 0.630, 0.066)
+    colours = ("new", "warn", "compare")
+    x0, k = 120, 520
+    f.text(x0, 24, "contributions in per cent", "ink", 13, "start")
+    for i in range(3):
+        y = 40 + 30 * i
+        f.rect(x0, y, pc[i] * k, 20, colours[i], "solid-" + colours[i], 1)
+        f.text(x0 - 10, y + 10, names[i], "ink", 13, "end")
+        f.text(x0 + pc[i] * k + 8, y + 10, f"{pc[i]:.3f}", colours[i], 13, "start", True)
+    f.text(x0, 168, "their squares, which add up to 0.700", "ink", 13, "start")
+    k2 = 440 / 0.700
+    x = x0
+    for i in (1, 2, 0):
+        f.rect(x, 184, sq[i] * k2, 26, colours[i], "solid-" + colours[i], 1)
+        x += sq[i] * k2
+    f.text(x0 + sq[1] * k2 / 2, 228, "diameter: 0.630", "warn", 13, "middle", True)
+    f.text(x0 + sq[1] * k2 + sq[2] * k2 / 2, 228, "height: 0.066", "compare", 13, "middle", True)
+    f.text(x0 + 440 + 6, 254, "mass: 0.004", "new", 13, "end", True)
+    f.line(x0 + 440 - 1, 212, x0 + 440 - 1, 244, "new", 1.1)
+    return f
+
+
+def _carry(f, ax, fn, x1, x2, values=None):
+    """A doubt on the horizontal axis, carried through the curve to the vertical axis."""
+    lo, hi = ax.yr[0], ax.xr[0]
+    for x in (x1, x2):
+        ax.seg(x, lo, x, fn(x), "muted", 1.1, dash=True)
+        ax.seg(x, fn(x), hi, fn(x), "muted", 1.1, dash=True)
+    ax.seg(x1, lo, x2, lo, "compare", 5)
+    if values is None:
+        n = 200
+        ys = [fn(x1 + (x2 - x1) * i / n) for i in range(n + 1)]
+        ax.seg(hi, min(ys), hi, max(ys), "warn", 5)
+    else:
+        for v in values:
+            ax.dot(hi, v, "warn")
+
+
+@figure("lin-fail")
+def _():
+    f = Fig(680, 250, "Four small panels. In each, a thick bar on the horizontal axis marks a doubt of the input, thin lines carry its ends up to a curve and across to the vertical axis, and a thick bar there marks the results. First panel, a level tangent: the doubt sits around the top of a hill, both ends land at the same height below the top, and the bar of results hangs down from the top. Second panel, an upright tangent: a root curve that starts straight up, a short bar of doubt at its start and a long bar of results. Third panel, a long step: a curve that falls steeply and then flattens, a wide doubt, and a bar of results that reaches much further above the middle than below it. Fourth panel, a jump: a level stretch, then a higher level stretch, with the doubt across the jump, and two separate dots as the only results.")
+    hill = lambda x: 4 - (x - 3) ** 2  # noqa: E731
+    root = lambda x: 2 * math.sqrt(x)  # noqa: E731
+    fall = lambda x: 4 / x  # noqa: E731
+    step = lambda x: 1.2 if x < 3 else 3.8  # noqa: E731
+    titles = ("a level tangent", "an upright tangent", "a long step", "a jump")
+    for i in range(4):
+        ax = Axes(f, (34 + i * 163, 30, 130, 150), (0, 6), (0, 5), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        if i == 0:
+            _carry(f, ax, hill, 2.1, 3.9)
+            ax.plot(hill, "path", 2.8, domain=(1, 5))
+            ax.dot(3, 4, "ink")
+        elif i == 1:
+            _carry(f, ax, root, 0.0, 0.8)
+            ax.plot(root, "path", 2.8, domain=(0, 5.8))
+        elif i == 2:
+            _carry(f, ax, fall, 0.9, 3.5)
+            ax.plot(fall, "path", 2.8, domain=(0.82, 5.8))
+            ax.seg(2.2, 0, 2.2, fall(2.2), "muted", 1.1, dash=True)
+            ax.seg(2.2, fall(2.2), 0, fall(2.2), "muted", 1.1, dash=True)
+            ax.dot(2.2, fall(2.2), "ink")
+        else:
+            _carry(f, ax, step, 2.3, 3.7, values=(1.2, 3.8))
+            ax.seg(0.4, 1.2, 3, 1.2, "path", 2.8)
+            ax.seg(3, 3.8, 5.8, 3.8, "path", 2.8)
+            ax.dot(3, 1.2, "path", hollow=True)
+            ax.dot(3, 3.8, "path")
+        f.text(34 + i * 163 + 65, 206, titles[i], "ink", 13)
+    return f
+
+
+def _balance(f, x, y, w, reading):
+    """A balance: a box with a display, a short post and a pan. Returns the height of the pan."""
+    f.rect(x, y, w, 34, "ink", "muted", 1.5, r=4)
+    f.rect(x + w / 2 - 34, y + 7, 68, 20, "ink", None, 1.1, r=2)
+    f.text(x + w / 2, y + 17, reading, "ink", 13, "middle", True, True)
+    f.line(x + w / 2, y, x + w / 2, y - 8, "ink", 1.5)
+    f.line(x + 8, y - 8, x + w - 8, y - 8, "ink", 3)
+    return y - 8
+
+
+def _glass(f, x, y, w, h, level):
+    """A glass with water up to `level` pixels below its rim."""
+    f.rect(x, y + level, w, h - level, "path", "path", 0)
+    f.poly([(x, y), (x, y + h), (x + w, y + h), (x + w, y)], "ink", None, 1.6)
+
+
+@figure("lin-ring")
+def _():
+    f = Fig(680, 300, "Three small drawings of a balance. First: a ring lies on the pan, and the display shows 7.52 grams. Second: the balance stands on a bench, and the ring hangs on a thread from a hook under the balance into a glass of water below the bench. The display shows 7.03 grams. Under these two drawings stands the difference, 0.49 grams. Third, to the right of a dividing line: a glass of water stands on the pan, and the ring hangs in the water on a thread from a stand beside the balance, without touching the glass. The display shows 0.49 grams directly.")
+    f.text(180, 20, "two readings and a difference", "ink", 13)
+    pan = _balance(f, 30, 196, 116, "7.52 g")
+    f.circle(88, pan - 11, 9, "warn", None, 3)
+    f.text(88, 252, "in air", "ink", 13)
+    f.line(184, 128, 336, 128, "ink", 2.5)
+    f.line(192, 128, 192, 236, "ink", 1.5)
+    f.line(328, 128, 328, 236, "ink", 1.5)
+    _balance(f, 204, 94, 112, "7.03 g")
+    _glass(f, 232, 160, 56, 74, 14)
+    f.line(260, 128, 260, 198, "ink", 1.1)
+    f.circle(260, 207, 9, "warn", None, 3)
+    f.text(260, 252, "in water", "ink", 13)
+    f.text(180, 280, "7.52 − 7.03 = 0.49 g", "ink", 13, "middle", True)
+    f.line(372, 34, 372, 284, "muted", 1.1, dash=True)
+    f.text(526, 20, "one reading", "ink", 13)
+    pan = _balance(f, 430, 196, 140, "0.49 g")
+    _glass(f, 472, pan - 76, 56, 74, 14)
+    f.line(616, 230, 616, 56, "ink", 2.5)
+    f.line(594, 230, 638, 230, "ink", 2.5)
+    f.line(616, 56, 500, 56, "ink", 2.5)
+    f.line(500, 56, 500, pan - 40, "ink", 1.1)
+    f.circle(500, pan - 31, 9, "warn", None, 3)
+    f.text(500, 252, "the display was set to zero", "ink", 13)
+    f.text(500, 270, "before the ring went in", "ink", 13)
+    return f
+
+
+_CELL = ((0, 2.50), (10, 3.00), (20, 3.20), (40, 3.26), (60, 3.29), (80, 3.32), (90, 3.34), (100, 3.45))
+
+
+@figure("lin-battery")
+def _():
+    f = Fig(640, 330, "The voltage of a cell at rest against its charge from 0 to 100 per cent, as eight dots joined by straight pieces. The voltage rises steeply from 2.5 volts at 0 per cent to 3.2 volts at 20 per cent. From there to 90 per cent the line is nearly level: 3.26 at 40, 3.29 at 60, 3.32 at 80 and 3.34 at 90 per cent. Over the last ten per cent it rises steeply again, to 3.45 volts.")
+    ax = Axes(f, (70, 36, 500, 240), (0, 100), (2.4, 3.6), grid=(20, 0.2), ticks=(20, 0.2), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 20, 40, 60, 80, 100), ())
+    _edge_labels(ax, (), (2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6), lambda v: f"{v:.1f}")
+    ax.label(0, 3.6, "volts", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(100, 2.4, "charge in per cent", "ink", 13, "end", dy=33)
+    f.poly([(ax.X(q), ax.Y(v)) for q, v in _CELL], "path", None, 2.8)
+    for q, v in _CELL:
+        ax.dot(q, v, "path")
+    return f
+
+
+@figure("lin-adv")
+def _():
+    f = Fig(640, 340, "The change of a sum against the number of inputs n, from 0 to 800, with both axes in the same unit. A straight line rises from 0 to 784 at n equal to 784: errors with signs chosen by an opponent. A second curve, the root of n, rises quickly at first and then hardly at all, and reaches only 28 at n equal to 784: errors with signs chosen by chance. Dots mark both curves at 784.")
+    ax = Axes(f, (76, 36, 480, 250), (0, 800), (0, 800), grid=(200, 200), ticks=(200, 200), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 200, 400, 600, 800), (0, 200, 400, 600, 800))
+    ax.label(0, 800, "change of the sum", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(800, 0, "number of inputs *n*", "ink", 13, "end", dy=33)
+    ax.plot(lambda n: n, "warn", 2.8, domain=(0, 784))
+    ax.plot(math.sqrt, "path", 2.8, domain=(0, 784), samples=800)
+    ax.dot(784, 784, "warn")
+    ax.dot(784, 28, "path")
+    ax.label(784, 784, "784", "warn", 13, "start", dx=9, bold=True)
+    ax.label(784, 28, "28", "path", 13, "start", dx=9, dy=-2, bold=True)
+    ax.label(430, 430, "an opponent: *n*", "warn", 13, "end", dx=-12, dy=-8, bold=True)
+    ax.label(430, math.sqrt(430), "chance: √*n*", "path", 13, "middle", dy=-16, bold=True)
+    return f

@@ -880,6 +880,89 @@ function shore(p) {
   };
 }
 
+// A doubt of the input, carried through a curve and through its tangent line.
+const DOUBT_CURVES = [
+  { name: "y = 5 − 0.15(x − 4)²", f: (x) => 5 - 0.15 * (x - 4) ** 2, d: (x) => -0.3 * (x - 4), from: -1 },
+  { name: "y = 1.8√x", f: (x) => 1.8 * Math.sqrt(x), d: (x) => 0.9 / Math.sqrt(x), from: 0 },
+  { name: "y = 6/x", f: (x) => 6 / x, d: (x) => -6 / (x * x), from: 0.02 },
+];
+
+function doubt(p) {
+  const which = Math.round(num(p.curve, 3, 1, 3));
+  const a = num(p.a, 3, 1, 8);
+  const u = num(p.u, 1, 0.1, 2);
+  const { name, f, d, from } = DOUBT_CURVES[which - 1];
+  const y = f(a);
+  const m = d(a);
+  const td = Math.abs(m) * u;
+  const x1 = a - u;
+  const x2 = a + u;
+  const wall = which === 3 && x1 < 1e-9;
+  const cut = which === 2 && x1 < -1e-9;
+  const left = which === 2 ? Math.max(x1, 0) : x1;
+  const top = which === 1 && x1 < 4 - 1e-9 && x2 > 4 + 1e-9;
+  let lo = Infinity;
+  let hi = -Infinity;
+  if (wall) {
+    lo = f(x2);
+    hi = Infinity;
+  } else {
+    for (let i = 0; i <= 400; i++) {
+      const v = f(left + ((x2 - left) * i) / 400);
+      lo = Math.min(lo, v);
+      hi = Math.max(hi, v);
+    }
+    if (top) hi = 5;
+  }
+  const down = y - lo;
+  const up = hi - y;
+  const clamp = (v) => Math.max(VIEW.y[0], Math.min(VIEW.y[1], v));
+  const thin = { width: 1, dashed: true, opacity: 0.7 };
+  const prims = [
+    note("k1", 0, "thick bar: curve", "path"),
+    note("k2", 1, "thin bar: tangent", "new"),
+    { k: "text", id: "eq", x: BOX.x + BOX.w - 8, y: BOX.y + 12, text: name, size: 14, variant: "mono", state: "path", anchor: "end" },
+  ];
+  // The doubt on the x-axis, and the lines that carry it to the curve and across.
+  for (const [id, x] of [["g1", left], ["g0", a], ["g2", x2]]) {
+    if (wall && id === "g1") continue;
+    const v = f(x);
+    prims.push(segment(`${id}v`, x, 0, x, clamp(v), "muted", thin));
+    if (v <= VIEW.y[1] && v >= VIEW.y[0]) prims.push(segment(`${id}h`, x, v, -1.3, v, "muted", thin));
+  }
+  prims.push(segment("in", Math.max(left, 0), 0, x2, 0, "compare", { width: 6 }));
+  prims.push(...curve("tan", (x) => y + m * (x - a), "new", { width: 1.8, from: Math.max(x1 - 0.6, from), to: Math.min(x2 + 0.6, VIEW.x[1]) }));
+  prims.push(...curve("base", f, "path", { from, to: VIEW.x[1] }));
+  prims.push(segment("lin", -1.9, clamp(y - td), -1.9, clamp(y + td), "new", { width: 3 }));
+  prims.push(segment("true", -1.3, clamp(lo), -1.3, clamp(hi), "path", { width: 6 }));
+  prims.push(segment("mid", -2.2, y, -1, y, "warn", { width: 2 }));
+  prims.push({ k: "dot", id: "place", x: sx(a), y: sy(y), r: 5, state: "warn" });
+  const line = `At x = ${show(a)} the curve is ${show(y)} high, and its tangent has the slope ${show(m, 3)}. By the tangent, a doubt of ±${show(u)} in x becomes ±${show(td)} in the result, which then runs from ${show(y - td)} to ${show(y + td)}.`;
+  let truth;
+  if (wall) {
+    truth = `The curve tells another story. The doubt reaches x = 0, where the curve has no value, and close to that place the results grow beyond every bound. The true answer has a lowest value, ${show(lo)}, and no highest. The tangent knows nothing of this.`;
+  } else {
+    truth = `Carried through the curve itself, the result runs from ${show(lo)} to ${show(hi)}: ${show(down)} below the middle and ${show(up)} above it.`;
+    const big = Math.max(up, down);
+    const small = Math.min(up, down);
+    if (cut) truth += " Part of the doubt lies below 0, where the root has no value, so the results start at 0.";
+    if (top && td < 0.005) truth += ` The tangent is level here and predicts no doubt at all. The curve says that the result can fall by ${show(down)} and cannot rise.`;
+    else if (top) truth += " The top of the hill lies inside the doubt. The highest result is the top itself, 5, and it does not belong to an end of the doubt.";
+    else if (Math.abs(lo - (y - td)) < 0.01 && Math.abs(hi - (y + td)) < 0.01) truth += " The two answers agree to within a hundredth: here the tangent can be trusted with the doubt.";
+    else if (big > 2 * small + 1e-9) truth += " One end lies more than twice as far from the middle as the other. No single number after a ± describes that: give the two ends.";
+    else truth += " The tangent has the size about right. The two sides are not equal, because the curve bends inside the doubt.";
+  }
+  return {
+    prims,
+    caption: `${line} ${truth}`,
+    panels: [
+      { label: "by the tangent", value: `${show(y)} ± ${show(td)}`, state: "done" },
+      { label: "by the curve, lowest", value: show(lo), state: "active" },
+      { label: "by the curve, highest", value: Number.isFinite(hi) ? show(hi) : "no bound", state: "warn" },
+    ],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -965,6 +1048,11 @@ const FAMILIES = {
     title: "A shoreline: its slope from the rates of the ground towards the east and the north",
     fields: [slider("c", "water level c", 10, 200, 1, 160), slider("a", "the place x", -5, 5, 0.05, 1)],
     build: shore,
+  },
+  doubt: {
+    title: "A doubt carried through a curve and through its tangent",
+    fields: [slider("curve", "curve: 1 hill, 2 root, 3 reciprocal", 1, 3, 1, 3), slider("a", "the working point x", 1, 8, 0.1, 3), slider("u", "the doubt of x, to either side", 0.1, 2, 0.1, 1)],
+    build: doubt,
   },
   columns: {
     title: "An area between two staircases",

@@ -197,6 +197,10 @@
 - term: "concave"
   home: /math/functions/reading-a-graph/
   definition: "A graph that bends downwards, like the top of a hill. Its rates of change shrink."
+- term: "condition number"
+  also: ["condition numbers", "ill-conditioned"]
+  home: /math/differential-calculus/linear-approximation-and-error-propagation/
+  definition: "The size of the elasticity of a formula at a place: the per cents by which the result changes for each per cent of the input. Where it is large, the formula turns good inputs into poor results, and no care in the arithmetic can repair that."
 - term: "conformal"
   home: /math/complex-numbers/functions-of-a-complex-number/
   definition: "A map that keeps the angle at which two curves cross, though it may stretch and turn."
@@ -293,6 +297,11 @@
   also: ["differentiability"]
   home: /math/differential-calculus/the-derivative-at-a-point/
   definition: "Having a derivative at the place in question. The graph then has no corner, no break and no vertical direction there, and under the microscope it becomes a straight line."
+- term: "differential"
+  also: ["differentials"]
+  auto: false
+  home: /math/differential-calculus/linear-approximation-and-error-propagation/
+  definition: "The change of a quantity along its tangent: dy = f′(x) dx, where dx is any change of the input. For a small dx it is the change of y up to an error of the second order, and dy divided by dx is the derivative exactly."
 - term: "differentiate"
   also: ["differentiation"]
   home: /math/differential-calculus/the-derivative-as-a-function/
@@ -356,6 +365,10 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "Two statements that are true in exactly the same cases."
+- term: "error propagation"
+  also: ["propagation of error", "propagation of uncertainty"]
+  home: /math/differential-calculus/linear-approximation-and-error-propagation/
+  definition: "Carrying the doubts of measured inputs through a formula to the doubt of its result. To first order each input contributes the size of its partial derivative times its own doubt. The parts add in the worst case, and their squares add when the causes are separate."
 - term: "escape speed"
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "The smallest speed at which a body that is thrown upwards never falls back. At the surface of the Earth it is about 11.2 km/s."
@@ -576,6 +589,10 @@
   also: ["limit law"]
   home: /math/limits-and-continuity/computing-limits/
   definition: "The rules that give the limit of a sum, a product, a quotient, a power or a root from the limits of its parts. Each one needs those limits to exist, and the quotient law needs the bottom's limit not to be 0."
+- term: "linear approximation"
+  also: ["linearisation", "linearization", "linear approximations"]
+  home: /math/differential-calculus/linear-approximation-and-error-propagation/
+  definition: "The tangent line of a function at a place a, used in place of the function near a: f(a) + f′(a)(x − a). Its miss is about half the second derivative times the square of the step."
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
@@ -927,6 +944,10 @@
   also: ["secant lines"]
   home: /math/functions/reading-a-graph/
   definition: "The straight line through two points of a graph. Its slope is the average rate of change between them."
+- term: "second derivative"
+  also: ["second derivatives"]
+  home: /math/differential-calculus/linear-approximation-and-error-propagation/
+  definition: "The derivative of the derivative, written f″: the rate at which the slope changes. Where it is negative the curve bends downward and lies below its tangents, and where it is positive it bends upward and lies above them."
 - term: "sector"
   also: ["sectors"]
   auto: false
@@ -939,7 +960,7 @@
 - term: "sensitivity"
   auto: false
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/
-  definition: "How strongly a result reacts to a number that went into it: the rate of the solution of an equation with respect to that number, often given in per cent for each per cent."
+  definition: "How strongly a result reacts to a number that went into it: the size of the rate of the result with respect to that number at the working point, in units of the result for each unit of the input. It is often given in per cent for each per cent."
 - term: "sequence"
   also: ["sequences"]
   auto: false

@@ -1342,6 +1342,8 @@
       url: /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
     - title: Implicit Differentiation and Related Rates
       url: /math/differential-calculus/implicit-differentiation-and-related-rates/
+    - title: Linear Approximation and Error Propagation
+      url: /math/differential-calculus/linear-approximation-and-error-propagation/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

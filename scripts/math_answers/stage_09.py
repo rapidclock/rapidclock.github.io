@@ -1260,3 +1260,186 @@ def _(a):
     edge_rows = ((0.5, 29, 2), (0.9, 167, 10), (0.99, 1426, 100), (0.999, 10901, 1000))
     creep, crept = _settle98(1.0, 0.0, start=0.5, tol=1e-9)
     a("code, near the edge", all(_settle98(w, 0.0, start=0.5, tol=1e-9)[1] == n and abs(_settle98(w, 0.0, start=0.5, tol=1e-9)[0]) < 1e-5 and close(1 / (1 - w), r) for w, n, r in edge_rows) and crept == 721118 and rounds_to(creep, "0.0014") and rounds_to(1 - creep * creep, "0.999998") and round((1 - creep * creep) / (creep * creep), -1) == 480750, says="After 721,118 rounds one more round changed z by less than the tolerance, and the loop stopped.")
+
+
+# ----- 9.9 linear approximation and error propagation -----
+
+
+def _age99(s):
+    """Carbon-14 age in years for the share s of the living level."""
+    return -8267 * math.log(s)
+
+
+def _root99(f, lo, hi):
+    """A zero of f between lo and hi by halving; f changes sign there."""
+    flo = f(lo)
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if (f(mid) > 0) == (flo > 0):
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def _line99(f, x, doubts, h=1e-6):
+    """Worst case and sum in squares of the doubts, carried through the tangent of f at x."""
+    parts = []
+    for i, u in enumerate(doubts):
+        up = [v + (h if j == i else 0) for j, v in enumerate(x)]
+        down = [v - (h if j == i else 0) for j, v in enumerate(x)]
+        parts.append(abs((f(up) - f(down)) / (2 * h)) * u)
+    return sum(parts), math.sqrt(sum(p * p for p in parts))
+
+
+def _corners99(f, x, doubts):
+    """Lowest and highest change of f over the corners of the box of doubts, and the root of their mean square."""
+    base = f(x)
+    moves = []
+    for k in range(2 ** len(x)):
+        corner = [v + (u if k >> i & 1 else -u) for i, (v, u) in enumerate(zip(x, doubts))]
+        moves.append(f(corner) - base)
+    return min(moves), max(moves), math.sqrt(sum(m * m for m in moves) / len(moves))
+
+
+def _scatter99(values):
+    """Mean and scatter (the root of the mean squared distance from the mean) of a list."""
+    mean = sum(values) / len(values)
+    return mean, math.sqrt(sum((v - mean) ** 2 for v in values) / len(values))
+
+
+@page(S + "linear-approximation-and-error-propagation/")
+def _(a):
+    sin, cos, tan, exp, ln, sqrt, pi = math.sin, math.cos, math.tan, math.exp, math.log, math.sqrt, math.pi
+    rad, log2 = math.radians, math.log2
+    age = _age99
+    sigma = lambda z: 1 / (1 + exp(-z))
+    soft = lambda z: ln(1 + exp(z))
+
+    lab = ((0.670, 3311, 37), (0.050, 24766, 496), (0.004, 45646, 6200))
+    a("opening, the sheet", rounds_to(5730 / ln(2), "8267") and all(round(age(s)) == t and round(24.8 / s) == d for s, t, d in lab) and round(age(0.5)) == 5730 and close(age(0.25), 2 * age(0.5)), says="| B, wood from a bog | 0.050 | 24,766 | 496 |")
+    ends = ((0.670, 3274, 3348, -37, 37), (0.050, 24284, 25277, -482, 511), (0.004, 41020, 57106, -4626, 11460))
+    a("opening, the two ends", all(round(age(s + 0.003)) == lo and round(age(s - 0.003)) == hi and lo - round(age(s)) == dn and hi - round(age(s)) == up for s, lo, hi, dn, up in ends) and 0.002 - 0.003 < 0, says="| C | 41,020 | 57,106 | −4,626 and +11,460 |")
+
+    a("step 1, the line at sample A", rounds_to(8267 / 0.670, "12339") and close(_slope(age, 0.670), -8267 / 0.670, rel=1e-6) and round(12339 * 0.003) == 37 and rounds_to(8267 * 0.003, "24.8") and rounds_to(12339 / 1000, "12.3") and 2**5 == 32, says=r"$$12{,}339 \cdot 0.003 = 37$$")
+    fixed = lambda k: _root99(lambda x: x - k * cos(x), 0.0, 1.5)
+    a("step 1, a line where no formula is", rounds_to(fixed(1.0), "0.739085") and rounds_to(_slope(fixed, 1.0), "0.4416") and rounds_to(0.739085 + 0.4416 * 0.05, "0.7612") and rounds_to(fixed(1.05), "0.7606"), says=r"$$0.739085 + 0.4416 \cdot 0.05 = 0.7612$$")
+    table = ((5 + 0.1, sqrt(26), "5.09902"), (2 + 0.3 / 12, 8.3 ** (1 / 3), "2.02469"), (1 + 0.02, 1 / 0.98, "1.02041"), (0.05, ln(1.05), "0.04879"), (1.1, exp(0.1), "1.10517"), (1 + 2 * 0.017453, tan(rad(46)), "1.03553"))
+    a("step 1, values by hand", all(rounds_to(true, shown) and abs(line - true) < 0.006 for line, true, shown in table) and rounds_to(rad(1), "0.017453") and rounds_to(1 + 2 * 0.017453, "1.03491") and close(1 / cos(rad(45)) ** 2, 2) and rounds_to(exp(0.1) - 1.1, "0.005") and rounds_to(2.025 - 8.3 ** (1 / 3), "0.0003") and round(0.005 / 0.0003) == 17, says="| tan 46° | 45° | 1.03491 | 1.03553 |")
+
+    a("step 2, the form 1 + h", rounds_to(7 * (1 + 1 / 98), "7.0714") and rounds_to(sqrt(50), "7.0711") and all(close(_slope(f, 0.0), m, rel=1e-6) for f, m in ((lambda h: 1 / (1 + h), -1), (lambda h: sqrt(1 + h), 0.5), (lambda h: 1 / sqrt(1 + h), -0.5), (exp, 1), (lambda h: ln(1 + h), 1), (sin, 1), (tan, 1))) and abs(_slope(cos, 0.0)) < 1e-9, says="The true value is 7.0711.")
+    a("step 2, small shares add", rounds_to(1.05 / 1.03, "1.0194") and close(1.03**2, 1.0609) and rounds_to(1 / 1.1, "0.909") and rounds_to(100 * (1 - 1 / 1.1), "9.1") and close(0.1**2, 0.01), says=r"Exactly, $$\tfrac{1.05}{1.03} = 1.0194$$.")
+    a("step 2, the trap", rounds_to(1.0001**100, "1.01005") and rounds_to(1.01**100, "2.70") and close(100 * 0.0001, 0.01) and close(100 * 0.01, 1), says="is 1.01005, and the rule gives 1.01")
+
+    rows = ((4, "5.385165", "0.014835"), (2, "5.196152", "0.003848"), (1, "5.099020", "0.000980"), (0.5, "5.049752", "0.000248"))
+    miss = lambda h: 5 + 0.1 * h - sqrt(25 + h)
+    a("step 3, the table", all(rounds_to(sqrt(25 + h), root) and rounds_to(miss(h), off) for h, root, off in rows) and all(3.7 < miss(2 * h) / miss(h) < 4.0 for h in (0.5, 1, 2)), says="| 0.5 | 5.049752 | 5.05 | 0.000248 |")
+    a("step 3, the slope strays", rounds_to(1 / (2 * sqrt(26)), "0.0981") and rounds_to(1 / (2 * sqrt(29)), "0.0928") and close(_second(sqrt, 25.0), -0.002, rel=1e-4) and rounds_to(-miss(1), "-0.00098") and rounds_to(-miss(4), "-0.0148") and close(0.5 * 0.002 * 16, 0.016), says="For h = 4 it gives −0.016 against a true −0.0148.")
+    a("step 3, a guarantee", close(5.4 - 0.016, 5.384) and 5.384 <= sqrt(29) <= 5.4 and rounds_to(sqrt(29), "5.3852"), says=r"$$5.384 \le \sqrt{29} \le 5.4$$")
+    kepler = lambda m: _root99(lambda e: e - 0.74 * sin(e) - m, 0.0, 3.0)
+    a("step 3, the satellite of lesson 9.7", rounds_to(1 / (1 - 0.74), "3.846") and rounds_to(3.846 * 0.1, "0.3846") and rounds_to(kepler(0.1), "0.3622") and rounds_to(1 - 0.74 * cos(0.3846), "0.3141") and rounds_to(1 / 0.3141, "3.184") and close(3.846 - 3.184, 0.662) and rounds_to(0.662 * 0.1, "0.066") and rounds_to(0.3846 - kepler(0.1), "0.022") and 0.022 < 0.066, says=r"$$\frac{1}{1 - 0.74\cos 0.3846} = \frac{1}{0.3141} = 3.184$$")
+    a("step 3, small against what", _all(((0.003 / 0.670, "0.0045"), (50 * 0.003 / 0.670, "0.2"), (0.003 / 0.05, "0.06"), (50 * 0.003 / 0.05, "3"), (0.003 / 0.004, "0.75"), (50 * 0.003 / 0.004, "37.5"), (0.03 * 496, "15"))), says="| C | 0.75 | 37.5 per cent |")
+    a("step 3, the rule with its error", all(close(_second(lambda h, p=p: (1 + h) ** p, 0.0), p * (p - 1), rel=1e-4, abs_=1e-6) for p in (0.5, -1.0, 2.0, 3.5)) and close(0.5 * 0.5 * -0.5, -1 / 8) and close(0.5 * -1 * -2, 1), says=r"For p = ½ that is $$-\tfrac{h^2}{8}$$")
+
+    a("step 4, a coat of paint", rounds_to(4 * pi * 100 * 0.01, "12.57") and rounds_to(4 / 3 * pi * (10.01**3 - 10**3), "12.58") and round(8267 * 0.01) == 83, says="The exact difference of the two volumes is 12.58.")
+
+    skid = lambda d: sqrt(13.734 * d)
+    a("step 5, a formula that enlarges and one that shrinks", close(8267 / 0.050, 165340) and round(165.34 * 3) == 496 and rounds_to(_slope(skid, 30.0), "0.338") and rounds_to(0.338 * 0.5, "0.17") and rounds_to(skid(30), "20.3") and close(0.003 / 0.050, 0.06), says=r"$$\tfrac{8{,}267}{0.050} = 165{,}340$$")
+    elast = lambda f, x: x * _slope(f, x) / f(x)
+    a("step 5, the table of elasticities", all(close(elast(lambda x, p=p: x**p, 2.5), p, rel=1e-6) for p in (3, 0.5, -1)) and close(elast(exp, 20.0), 20, rel=1e-6) and close(elast(ln, 1.05), 1 / ln(1.05), rel=1e-6) and 20 < 1 / ln(1.05) < 21 and close(elast(lambda x: x - 7.03, 7.52), 7.52 / 0.49, rel=1e-6), says="| x − c | x ⁄ (x − c) |")
+    a("step 5, decibels", rounds_to(ln(10) / 10, "0.2303") and rounds_to(0.2303 * 1.5, "0.345") and rounds_to(10**0.15, "1.41") and rounds_to(10**-0.15, "0.71"), says=r"$$0.2303 \cdot 1.5 = 0.345$$")
+
+    fuel = lambda v: 100 * v[0] / v[1]
+    a("step 6, the tank", _all(((4130 / 612, "6.75"), (100 / 612, "0.1634"), (100 * 41.3 / 612**2, "0.01103"), (0.1634 * 0.5, "0.082"), (0.01103 * 6, "0.066"), (fuel([41.8, 606]), "6.90"), (fuel([40.8, 618]), "6.60"), (_line99(fuel, [41.3, 612], [0.5, 6])[0], "0.148"))) and close(0.082 + 0.066, 0.148) and round(0.01 * 612) == 6, says="with the volume at 41.8 and the distance at 606, the formula gives 6.90, and with 40.8 and 618 it gives 6.60")
+    a("step 6, relative doubts add", _all(((100 * 0.5 / 41.3, "1.21"), (100 * 6 / 612, "0.98"), (0.0219 * 6.75, "0.148"))) and close(1.21 + 0.98, 2.19), says="together 2.19 per cent, and 2.19 per cent of 6.75 is 0.148")
+    a("step 6, is the difference real", rounds_to(fuel([39.9, 605]), "6.60") and rounds_to(_line99(fuel, [39.9, 605], [0.5, 6.05])[0], "0.15") and close(6.75 - 6.60, 0.15) and close(0.15 + 0.15, 0.30) and close(0.15 + 0.30, 0.45), says="39.9 litres for 605 kilometres, which is 6.60 with a doubt of 0.15")
+
+    four = [s * 0.082 + t * 0.066 for s in (1, -1) for t in (1, -1)]
+    a("step 7, two coins", sorted(round(v, 3) for v in four) == [-0.148, -0.016, 0.016, 0.148] and close(sum(v * v for v in four) / 4, 0.082**2 + 0.066**2) and rounds_to(sqrt(0.082**2 + 0.066**2), "0.105") and close(sum(four), 0, abs_=1e-12), says=r"$$\sqrt{a^2 + b^2} = \sqrt{0.082^2 + 0.066^2} = 0.105$$")
+    a("step 7, the triangle and the root of n", rounds_to(sqrt(3**2 + 1), "3.16") and round(100 * (3.16 / 3 - 1)) == 5 and rounds_to(sqrt(9 + 0.25), "3.04") and all(close(sqrt(n), r) for n, r in ((4, 2), (16, 4), (100, 10))) and rounds_to(1.21 / sqrt(10), "0.38"), says="Over ten fills of the tank, the 1.21 per cent of the pump shrinks to 0.38 per cent.")
+
+    ball = lambda d: pi / 6 * 0.00785 * d**3
+    a("step 8, the steel ball", rounds_to(ball(12.7), "8.419") and rounds_to(_slope(ball, 12.7), "1.989") and rounds_to(0.005 / 1.989, "0.0025") and close(0.02 / 0.0025, 8) and rounds_to(100 * 0.005 / 8.419, "0.06"), says=r"$$\tfrac{0.005}{1.989} = 0.0025$$")
+    parts = (100 * 0.1 / 152.3, 2 * 100 * 0.1 / 25.2, 100 * 0.1 / 38.9)
+    total = lambda p: sqrt(sum(v * v for v in p))
+    a("step 8, the budget", _all(((parts[0], "0.066"), (parts[1], "0.794"), (parts[2], "0.257"), (100 * 0.1 / 25.2, "0.397"), (parts[0] ** 2, "0.004"), (parts[1] ** 2, "0.630"), (parts[2] ** 2, "0.066"), (total(parts), "0.84"), (total(parts), "0.837"), (sum(parts), "1.12"), (4 * 152.3 / (pi * 2.52**2 * 3.89), "7.85"), (total((parts[0] / 10, parts[1], parts[2])), "0.834"), (total((parts[0], parts[1], parts[2] / 2)), "0.81"), (total((parts[0], parts[1] / 2, parts[2])), "0.48"))) and close(0.004 + 0.630 + 0.066, 0.700) and round(100 * 0.630 / 0.700) == 90, says="The squares add to 0.700, and the root is 0.84 per cent. The worst case would be 1.12 per cent.")
+    a("step 8, working points and the marathon", close(100 * 0.2 / 2, 10) and close(100 * 0.2 / 40, 0.5) and round(42.195) == 42, says="a marathon is laid out about 42 metres long")
+
+    power = lambda k: (3 / k + k**3) / 4
+    a("step 9, seven failures", abs(100 * (power(1.1) - 1) - 1.5) < 0.1 and abs(100 * (power(0.9) - 1) - 1.5) < 0.1 and abs(_slope(power, 1.0)) < 1e-8 and close(sqrt(0.01), 0.1) and rounds_to(1 / 0.35, "2.9") and close(1 / 0.05, 20) and round(log2(1e10)) == 33 and 24.8 - 0.4 < 25 < 24.8 + 0.4, says="A bird that is 10 per cent too fast or too slow needs about 1.5 per cent more power, and never less.")
+
+    bends = all(0.5 * _second(sqrt, 25.0) * h * h <= -miss(h) <= 0.5 * _second(sqrt, 25.0 + h) * h * h for h in (0.5, 1, 2, 4))
+    a("derivation, the two bounds and the limit", bends and all(abs(miss(h)) <= abs(1 / (2 * sqrt(25 + h)) - 0.1) * h for h in (0.5, 1, 2, 4)) and close(-miss(1e-3) / 1e-6, -0.001, rel=1e-3), says=r"$$\tfrac12 m h^2 \le f(a + h) - L(a + h) \le \tfrac12 M h^2$$")
+    change = fuel([41.8, 606]) - fuel([41.3, 612])
+    a("derivation, two letters on the tank", rounds_to(change, "0.1493") and _all(((100 / 612 * 0.5, "0.0817"), (100 * 41.3 / 612**2 * 6, "0.0662"), (100 / 612**2 * 0.5 * 6, "0.0008"), (100 * 41.3 / 612**3 * 36, "0.0006"))) and close(0.0817 + 0.0662, 0.1479) and close(0.1493 - 0.1479, 0.0014) and close(0.0008 + 0.0006, 0.0014), says="From (41.3, 612) to (41.8, 606) the consumption changes by 0.1493.")
+
+    ring = lambda v: v[0] / (v[0] - v[1])
+    worst, typical = _line99(ring, [7.52, 7.03], [0.01, 0.01])
+    a("example 1, two readings and a difference", _all(((ring([7.52, 7.03]), "15.35"), (7.03 / 0.2401, "29.28"), (7.52 / 0.2401, "31.32"), (worst, "0.606"), (typical, "0.429"), (0.293 + 0.313, "0.606"), (sqrt(0.293**2 + 0.313**2), "0.429"), (7.53 / 0.51, "14.76"), (7.51 / 0.47, "15.98"), (100 * 0.01 / 7.52, "0.13"), (100 * 0.606 / 15.35, "3.9"), (7.03 / 0.49, "14.3"))) and close(0.49**2, 0.2401) and round(3.9 / 0.13) == 30 and close(15.35 - 0.61, 14.74) and close(15.35 + 0.61, 15.96), says="**Answer:** (a) 15.35, with a doubt of 0.61 in the worst case and 0.43 typically.")
+    a("example 1, the difference read once", _all(((100 * 0.01 / 0.49, "2.04"), (sqrt(0.13**2 + 2.04**2), "2.04"), (0.0217 * 15.35, "0.33"), (0.0204 * 15.35, "0.31"), (14.74 - 14.6, "0.14"), (15.02 - 14.6, "0.42"), (7.6 / 0.4, "19.0"), (7.4 / 0.6, "12.3"), (4 / 3 * pi * 0.1**3, "0.0042"), (7.52 / 0.49 - 7.52 / 0.4942, "0.13"))) and close(0.13 + 2.04, 2.17) and close(15.35 - 0.33, 15.02) and close(15.35 + 0.33, 15.68) and 0.13 / 0.33 > 1 / 3 and 12.3 > 8.5, says="(c) 15.35, with a doubt of 0.33 in the worst case and 0.31 typically.")
+
+    c = 299_792_458
+    u = (3874 / c) ** 2
+    a("example 2, the speed", _all(((1e5 * 3874 / c, "1.29223"), (1e10 * u, "1.6699"), (1e11 * u / 2, "8.35"), (1e6 * 8.35e-11 * 86400, "7.21"), (0.25 * 0.99**-1.5, "0.25"), (1e21 * 0.13 * 1.67e-10**2, "3.6"), (1e11 * 3.6e-21 / 8.35e-11, "4"))) and 0.25 * 0.99**-1.5 < 0.26 and rounds_to(1 - u, "0.99999999983") and round(1 - u, 7) == 1.0 and abs(sqrt(1 - u) - (1 - u / 2)) < 1e-15, says=r"Over a day that is $$8.35 \cdot 10^{-11} \cdot 86{,}400 = 7.21 \cdot 10^{-6}$$ seconds.")
+    lift = lambda r: 0.004435 * (1 / 6.371e6 - 1 / r)
+    a("example 2, the height", _all(((1e7 / 6.371e6, "1.5696"), (1e7 / 2.656e7, "0.3765"), (1e10 * lift(2.656e7), "5.291"), (1e6 * 5.291e-10 * 86400, "45.7"), (10 / 6371, "0.0016"), (1e12 * 0.004435 * 1e4 / 6.371e6**2, "1.093"), (1e12 * lift(6.381e6), "1.091"), (1e9 * 1.093e-12 * 86400, "94"), (20189 / 6371, "3.17"), (1e9 * 0.004435 * 2.0189e7 / 6.371e6**2, "2.206"), (1e6 * 2.206e-9 * 86400, "191"), (1 + 20189 / 6371, "4.17"))) and close(1.5696 - 0.3765, 1.1931) and 26560 - 6371 == 20189 and close(0.004435 * 2.0189e7 / 6.371e6**2 / lift(2.656e7), 1 + 20189 / 6371), says="The rule is too large by the factor $$1 + \\tfrac{h}{R} = 4.17$$.")
+    a("example 2, together", close(5.291 - 0.835, 4.456) and rounds_to(1e6 * 4.456e-10 * 86400, "38.5") and abs(38.5e-6 * c - 11540) < 5, says="(e) The satellite clock gains 38.5 millionths of a second a day, in which light travels 11.5 kilometres.")
+
+    a("example 3, one tape", _all(((24.54 * 13.37, "328.1"), (sqrt(2) * 0.25, "0.354"), (0.00354 * 328.1, "1.16"), (0.005 * 328.1, "1.64"), (24.54 * 1.0025, "24.60"), (13.37 * 1.0025, "13.40"), (1.0025**2, "1.005006"), (328.10 * 1.005006, "329.74"), (330 - 329.74, "0.26"), (2 * (24.60 + 13.40), "76"), (24.54 / 13.37, "1.8355"))) and 165 * 2 == 330 and close(20.05 / 20, 1.0025) and close(24.54 * 1.0025 / (13.37 * 1.0025), 24.54 / 13.37), says="After the check against a steel tape the area is 329.74 square metres.")
+
+    one = ((9 + 2 / 18, sqrt(83), "9.1111", 1), (3 - 1 / 27, 26 ** (1 / 3), "2.9630", 1), (0.25 - 0.1 / 16, 1 / 4.1, "0.24375", -1), (-0.03, ln(0.97), "-0.03", 1), (0.96, exp(-0.04), "0.96", -1), (0.5 - sqrt(3) / 2 * rad(2), cos(rad(62)), "0.46977", 1))
+    a(1, all(rounds_to(line, shown) and (line - true) * sign > 0 and abs(line - true) < 0.001 for line, true, shown, sign in one), says="(a) 9.1111. (b) 2.9630. (c) 0.24375. (d) −0.03. (e) 0.96. (f) 0.46977. The lines of (a), (b), (d) and (f) are too high, and those of (c) and (e) too low.")
+    two = ((lambda h: (1 + h) ** 7, 1, 7), (lambda h: (1 + h) ** -3, 1, -3), (lambda h: sqrt(1 - 4 * h), 1, -2), (lambda h: (1 + 2 * h) / (1 - h), 1, 3), (lambda h: exp(3 * h) / sqrt(1 + h), 1, 2.5), (lambda h: ln((1 + h) / (1 - h)), 0, 2), (lambda h: sqrt(9 + h), 3, 1 / 6), (lambda h: (2 + h) ** 5, 32, 80))
+    shown = ("1.07214", "0.97059", "0.97980", "1.03030", "1.02534", "0.0200007", "3.001666", "32.80804")
+    a(2, all(close(f(0.0), v) and close(_slope(f, 0.0), m, rel=1e-6) and rounds_to(f(0.01), s) for (f, v, m), s in zip(two, shown)) and close(1000 * 0.01, 10) and round(1.01**1000) == 20959 and abs(ln(1.01 / 0.99) - 0.02) < 1e-6, says="(a) 1 + 7h. (b) 1 − 3h. (c) 1 − 2h. (d) 1 + 3h. (e) 1 + 2.5h. (f) 2h. (g) $$3 + \\tfrac{h}{6}$$. (h) 32 + 80h. (i) The term n a was 10, and the rule holds only while n a is small.")
+    a(3, close(10 + 2 / 20, 10.1) and close(0.5 * 0.00025 * 4, 0.0005) and 10.0995 <= sqrt(102) <= 10.1 and rounds_to(sqrt(102), "10.099505") and close(0.5 * 3 * 0.04, 0.06) and close(0.5 * 1.26 * 0.04, 0.0252) and 0.5 * 1.2252 * 0.04 <= 0.02451 < 0.5 * 1.2252 * 0.04 + 1e-5 and 1.2 <= exp(0.2) <= 1.2246 and 1.2 + 0.02451 <= 1.2246 and rounds_to(exp(0.2), "1.2214") and close(0.5 * 0.3 * 0.09, 0.0135) and rounds_to(0.3 - sin(0.3), "0.0045") and rounds_to(0.027 / 6, "0.0045") and rounds_to(sqrt(0.002), "0.0447") and rounds_to(1 / 0.9553**2, "1.096") and rounds_to(0.04472 / 1.04472, "0.0428") and rounds_to(0.0447 - ln(1.0447), "0.00097") and rounds_to(-0.0428 - ln(0.9572), "0.00094"), says="(a) Between 10.0995 and 10.1. (b) Between 1.2 and 1.2246. (c) At most 0.0135, against a true 0.0045, because the bend starts at 0. (d) For h up to 0.0447, and for negative h only down to −0.0428.")
+    a(4, _all(((pi * 60**2, "11310"), (2 * pi * 60, "376.99"), (376.99 * 0.5, "188.5"), (100 * 0.5 / 60, "0.833"), (100 * 188.5 / 11310, "1.667"), (377**2 / (4 * pi), "11310"), (377 / (2 * pi), "60.0"), (100 * 0.5 / 377, "0.133"), (100 * 30 / 11310, "0.265"), (1 / 0.0025, "400"), (0.00002 / 0.0025**2, "3.2"), (exp(-2.8), "0.0608"), (0.175 * 0.0608, "0.0106"), (exp(-2.625), "0.0724"), (exp(-2.975), "0.0510"), (log2(1e6), "19.93"), (0.10 / 0.693, "0.14"), (log2(1.1e6), "20.07"), (log2(0.9e6), "19.78"), (sqrt(2500), "50"), (30 * 0.01, "0.3"), (100 * 30 / 2500, "1.2"), (100 * 0.3 / 50, "0.6"))) and close(0.35 * 0.5, 0.175) and 2**19 + 1 == 524289 and 2**20 == 1048576 and 1.1e6 > 2**20 and round(188 / 30) == 6, says="(a) 11,310 ± 188 cm², doubled. (b) 11,310 ± 30 cm², doubled, from a doubt that was six times smaller. (c) 400 ± 3.2 Hz, unchanged. (d) 0.061 ± 0.011, with the true ends 0.051 and 0.072. (e) 19.93 ± 0.14 bits. (f) 50 ± 0.3 m, halved.")
+    a(5, _all(((0.5 + 0.0349 * 0.8660, "0.5302"), (rad(2), "0.0349"), (sin(rad(32)), "0.5299"), (sqrt(2) * 0.01, "0.014"), (100 * 1.8 / 150, "1.2"), (1.02**3, "1.0612"), (sin(rad(86)), "0.99756"), (100 * (1 - sin(rad(86))), "0.24"), (0.5 * 4 * 0.0349**2, "0.0024"), (1 / 0.75, "1.33"), (1 / 0.25, "4"))) and close(1.2 + 0.6, 1.8) and close(121.2 + 30.6, 151.8) and close(118.8 + 29.4, 148.2) and close(7.53 - 7.02, 0.51) and close(7.51 - 7.04, 0.47) and close(2 - 1.33, 0.67), says="(a) The step must be in radians: 0.5302. (b) The doubts add: 0.49 ± 0.02 at the worst. (c) 150 ± 1.8 cm, which is 1.2 per cent. (d) 6 per cent. (e) Up to 0.24 per cent shorter and never longer. (f) Between 1.33 and 4.")
+
+    speed = lambda v: 3.6 * sqrt(2 * v[0] * 9.81 * v[1])
+    kmh = speed([0.70, 30])
+    rel = lambda du, dd: 0.5 * sqrt((100 * du / 0.70) ** 2 + (100 * dd / 30) ** 2)
+    a(6, _all(((kmh, "73.07"), (100 * 0.5 / 30, "1.67"), (100 * 0.05 / 0.70, "7.14"), (0.5 * (1.67 + 7.14) / 100 * kmh, "3.22"), (rel(0.05, 0.5) / 100 * kmh, "2.68"), (kmh - 3.22, "69.85"), ((kmh - 70) / 2.68, "1.15"), (rel(0.02, 0.5) / 100 * kmh, "1.21"))) and round(100 * 7.14**2 / (7.14**2 + 1.67**2)) == 95 and abs(rel(0.05, 0.05) / 100 * kmh - 2.68) < 0.08 and rounds_to(_line99(speed, [0.70, 30], [0.05, 0.5])[0], "3.22"), says="(a) 1.67 and 7.14 per cent, both with the weight ½. (b) 3.22 kilometres an hour at the worst and 2.68 typically. (c) No longer with certainty: the worst case reaches down to 69.85. (d) The grip owns 95 per cent of the budget. The laser changes nothing, and a test skid would bring the doubt to 1.21. (e) The speed that was not lost in the skid, which makes the true speed higher.")
+    cell = ((0, 2.50), (10, 3.00), (20, 3.20), (40, 3.26), (60, 3.29), (80, 3.32), (90, 3.34), (100, 3.45))
+    slopes = [1000 * (v2 - v1) / (q2 - q1) for (q1, v1), (q2, v2) in zip(cell, cell[1:])]
+    a(7, all(close(s, t, rel=1e-6) for s, t in zip(slopes, (50, 20, 3, 1.5, 1.5, 2, 11))) and all(rounds_to(10 / s, t) for s, t in zip(slopes, ("0.2", "0.5", "3.3", "6.7", "6.7", "5", "0.9"))) and round(60 - 6.7) == 53 and round(60 + 6.7) == 67 and close(3.29 - 0.03, 3.26), says="(a) 50, 20, 3, 1.5, 1.5, 2 and 11 thousandths of a volt for each per cent. (b) 0.2, 0.5, 3.3, 6.7, 6.7, 5 and 0.9 per cent of charge. (c) Between 53 and 67 per cent. (d) It shows 40 per cent. (e) At full charge and near empty, where the curve is steep. Counting alone adds up the error of the current sensor without limit.")
+    loss = lambda t: 0.035 * (t - 25) ** 2
+    a(8, close(_slope(loss, 25.0), 0, abs_=1e-9) and close(-_slope(loss, 5.0), 1.4, rel=1e-6) and close(loss(20), 0.875) and close(loss(30), 0.875) and rounds_to(0.875 * 0.0864, "0.076") and close(loss(5), 14) and close(1.4 * 5, 7) and rounds_to(loss(10), "7.9") and rounds_to(loss(0), "21.9") and close(19 / 2 * 5, 47.5) and rounds_to(47.5 * 0.0864, "4.1") and round(47.5 / 0.875) == 54 and close(86400 / 1e6, 0.0864), says="(a) 0 at 25 °C and 1.4 parts in a million for each degree at 5 °C. (b) The rule says no error. The truth is a loss between 0 and 0.875 parts in a million, at most 0.076 seconds a day. (c) 14 ± 7 by the rule, and between 7.9 and 21.9 in truth. (d) Because a worn watch lives near that temperature, and the error is then of the second order. Its sign is always the same, so a small offset the other way balances it. (e) ± 47.5 parts in a million, or ± 4.1 seconds a day, 54 times the worst error of the watch.")
+    run_a, run_b = [76.1, 76.9, 76.4, 77.2, 76.4], [76.6, 77.5, 76.9, 77.9, 77.1]
+    (ma, sa), (mb, sb) = _scatter99(run_a), _scatter99(run_b)
+    md, sd = _scatter99([y - x for x, y in zip(run_a, run_b)])
+    a(9, _all(((ma, "76.6"), (sa, "0.395"), (mb, "77.2"), (sb, "0.456"), (sa / sqrt(5), "0.177"), (sb / sqrt(5), "0.204"), (sqrt(0.177**2 + 0.204**2), "0.270"), (0.6 / 0.270, "2.2"), (md, "0.6"), (sd, "0.089"), (sd / sqrt(5), "0.040"), (0.6 / 0.040, "15"), (sqrt(0.4**2 + 0.5**2), "0.64"))) and round(15 / 2.2) == 7, says="(a) 76.6 with a scatter of 0.395, and 77.2 with 0.456. The reader used the scatter of single runs. (b) 0.177 and 0.204, together 0.270, so 2.2 doubts. (c) The differences have the mean 0.6 and the scatter 0.089, the doubt of their mean is 0.040, so 15 doubts. (d) The two columns share the luck of the random start, which cancels in each pair. The paired calculation is right. (e) Single runs or mean, how many runs, and paired or not.")
+    x, y = 11.1556, 11.1264
+    cond = lambda f, at: abs(at * _slope(f, at, h=at * 1e-9) / f(at))
+    a(10, _all(((x - y, "0.0292"), (x / (x - y), "382"), (y / (x - y), "381"), (100 * (11.2 - x) / x, "0.398"), (100 * (y - 11.1) / y, "0.237"), (382 * 0.398 + 381 * 0.237, "242"), (100 * (0.1 - 0.0292) / 0.0292, "242"), (1 / ln(1.0000001) / 1e7, "1"), (1.5707 / (sin(1.5707) * cos(1.5707)) / 100, "163"), (1e-10 / ((1 + 1e-10) * math.log1p(1e-10)), "1"))) and close(cond(sqrt, 3.0), 0.5, rel=1e-5) and close(cond(lambda v: v**10, 3.0), 10, rel=1e-5) and close(cond(exp, 50.0), 50, rel=1e-5) and 1e-7 < 1.1e-16 / 1e-10 < 1e-5 and 1e-11 < 0.5 * 1e-10 < 1e-10, says="(a) $$\\tfrac{x}{x - y}$$ and $$\\tfrac{y}{x - y}$$, here 382 and 381. (b) 0.398 and 0.237 per cent, which become 242 per cent, exactly what the machine shows. (c) ½, 10, 50, 10⁷ and 16,300. The first three are harmless. (d) Six digits, against ten for the line. (e) About 1. The problem is well conditioned, and the loss comes from forming 1 + h on the way.")
+    a(11, _all((((24284.0 + 25277.2) / 2 - 24765.7, "14.9"), (0.5 * 8267 / 0.05**2 * 0.003**2, "14.9"), ((41020 + 57106) / 2 - 45646, "3417"), (0.5 * 8267 / 0.004**2 * 0.003**2, "2325"), (100 / 7.5, "13.3"), (0.5 * 200 / 7.5**3 * 2.5**2, "1.48"), (15 - 100 / 7.5, "1.67"), ((9.5**2 + 10.5**2) / 2 / 50, "2.005"))) and close((100 / 5 + 100 / 10) / 2, 15) and close(10**2 / 50, 2) and close(_second(age, 0.05, h=1e-4), 8267 / 0.05**2, rel=1e-4) and close(0.5 * (2 / 50) * 0.5**2, 0.005), says="(a) The average lies $$\\tfrac12 f''(a)\\,u^2$$ above f(a). The first-order terms cancel. (b) 14.9 years for B, as predicted. For C the truth is 3,417 against a predicted 2,325, because the step reaches most of the way to the wall. (c) 15 seconds against 13.3, with a predicted difference of 1.48 and a true one of 1.67. (d) 2.005 against 2.000 watts, and the estimate is exact for a function of the second degree. (e) The scatter is reduced and the shift is not. Average the shares first for the age. Average the squares for the heat.")
+    sens = lambda v: v / (1 + v) ** 2
+    ohm = 10000 * exp(3950 * (1 / 277.15 - 1 / 298.15))
+    steps = lambda r0: sens(ohm / r0) * 3950 / 277.15**2 * 1024
+    a(12, close(sens(1), 0.25) and all(sens(v) < 0.25 for v in (0.2, 0.5, 0.9, 1.1, 2, 10)) and round(100 * sens(2) / 0.25) == 89 and close(sens(0.5), sens(2)) and round(100 * sens(10) / 0.25) == 33 and rounds_to(ohm / 10, "2729") and rounds_to(-100 * 3950 / 277.15**2, "-5.14") and close(_slope(lambda t: ln(10000 * exp(3950 * (1 / t - 1 / 298.15))), 277.15), -3950 / 277.15**2, rel=1e-5) and _all(((ohm / 27000, "1.011"), (sens(ohm / 27000), "0.2500"), (steps(27000), "13.2"), (ohm / 10000, "2.729"), (sens(ohm / 10000), "0.1963"), (steps(10000), "10.3"), (ohm / 1000, "27.29"), (sens(ohm / 1000), "0.0341"), (steps(1000), "1.8"))), says="(a) As shown, from $$V = \\tfrac{V_s}{1 + x}$$ and $$dx = x\\,\\tfrac{dR}{R}$$. (b) x = 1, where S = ¼. (c) 89 per cent and 33 per cent. The top is broad, so R₀ need not be exact. (d) 27,290 ohms and −5.14 per cent for each kelvin. (e) 13.2, 10.3 and 1.8 steps. The first two reach a tenth of a degree, and the third does not.")
+    a(13, close(sqrt(100) * 0.05, 0.5) and close(100 * 0.005, 0.5) and close(sqrt(10000) * 0.05, 5) and close(10000 * 0.005, 50) and close((0.05 / 0.005) ** 2, 100) and _all(((100 * 0.5 / 75, "0.67"), (100 * 5 / 7500, "0.067"), (1000 / 1325, "0.7547"), (0.05 / sqrt(1325), "0.0014"), (sqrt(0.21**2 + 0.11**2), "0.24"))) and abs((0.05 / (0.05 / sqrt(1325))) ** 2 - 1325) < 1e-6 and close((0.3 / 0.05) ** 2, 36) and round(1000 / 0.755) in (1324, 1325), says="(a) 0.5 and 0.5 metres after 100 steps, 5 and 50 metres after 10,000. The repeating error adds in full. (b) After $$(u/b)^2$$ steps, here 100. (c) 0.67 and 0.067 per cent for the scatter, 0.67 per cent always for the repeating error. (d) To 0.0014 metres. The calibration overtakes the scatter after about 1,300 steps, the length of the calibration itself. (e) After 36 days. The steady error, because it can be measured and removed. (f) The statistical part shrinks with more data and the systematic part does not, and in combinations the systematic parts may share a cause.")
+
+    w = (0.8, -0.5, 0.3, -0.9, 0.6, -0.4)
+    px = (0.9, 0.1, 0.8, 0.2, 0.7, 0.1)
+    moved = [p - 0.1 * (1 if wi > 0 else -1) for wi, p in zip(w, px)]
+    dot = lambda p: sum(wi * v for wi, v in zip(w, p))
+    a("paper, six pixels", close(dot(px), 1.11) and close(dot(moved), 0.76) and all(close(m, t) for m, t in zip(moved, (0.8, 0.2, 0.7, 0.3, 0.6, 0.2))) and close(sum(abs(v) for v in w), 3.5) and rounds_to(3.5 / 6, "0.583") and rounds_to(0.1 * 0.583 * 6, "0.35") and close(sum(v * v for v in w), 2.31) and rounds_to(0.1 * sqrt(2.31), "0.152") and rounds_to(0.35 / 0.152, "2.3"), says=r"$$\epsilon m n = 0.1 \cdot 0.583 \cdot 6 = 0.35$$")
+    a("paper, n against the root of n", 28 * 28 == 784 and 224 * 224 * 3 == 150528 and round(sqrt(150528)) == 388 and round(0.007 * 150528) == 1054 and rounds_to(1 / 255, "0.0039") and round(0.25 * 255) == 64, says=r"$$0.007 \cdot 150{,}528 = 1{,}054$$")
+    a("paper, one unit", _all(((sigma(4), "0.982"), (0.25 * 0.051 * 784, "10.0"), (sigma(-6), "0.0025"), (0.25 * 0.051 * 28, "0.36"), (sigma(4 - 0.36), "0.974"), (sigma(4 + 0.36), "0.987"), (soft(-4), "0.0181"), (-sigma(-4), "-0.0180"), (0.0180 * 10, "0.18"), (soft(6), "6.0025"), (6.0025 - 0.0181, "5.98"), (5.98 / 0.18, "33"))) and close(_slope(lambda z: soft(-z), 4.0), -sigma(-4), rel=1e-6) and _second(soft, 1.0) > 0, says=r"$$\epsilon m n = 0.25 \cdot 0.051 \cdot 784 = 10.0$$")
+
+    ten = lambda v: sum(v)
+    cases = (
+        (ring, [7.52, 7.03], [0.01, 0.01], ("0.606", "0.429", "-0.582", "0.632", "0.430")),
+        (fuel, [41.3, 612], [0.5, 6], ("0.148", "0.105", "-0.146", "0.149", "0.105")),
+        (lambda v: age(v[0]), [0.670], [0.003], ("37.0", "37.0", "-36.9", "37.1", "37.0")),
+        (lambda v: age(v[0]), [0.004], [0.003], ("6200", "6200", "-4626", "11460", "8739")),
+        (ten, [1.0] * 10, [0.1] * 10, ("1.000", "0.316", "-1.000", "1.000", "0.316")),
+    )
+    a("code, the line against the corners", all(_all(zip(_line99(f, at, du) + _corners99(f, at, du), shown)) for f, at, du, shown in cases) and 2**10 == 1024, says="age C        6,200    6,200    -4,626   11,460    8,739")
+    hall = [24.54, 13.37]
+    shared = lambda f: (f([v * 0.9975 for v in hall]) - f(hall), f([v * 1.0025 for v in hall]) - f(hall))
+    area = lambda v: v[0] * v[1]
+    skirt = lambda v: 2 * (v[0] + v[1])
+    shape = lambda v: v[0] / v[1]
+    doubts = [v * 0.0025 for v in hall]
+    a("code, one shared error", _all(((area(hall), "328.1"), (_line99(area, hall, doubts)[1], "1.160"), (shared(area)[0], "-1.638"), (shared(area)[1], "1.643"), (skirt(hall), "75.8"), (_line99(skirt, hall, doubts)[1], "0.140"), (shared(skirt)[0], "-0.190"), (shared(skirt)[1], "0.190"), (shape(hall), "1.835"), (_line99(shape, hall, doubts)[1], "0.006"))) and all(abs(v) < 1e-12 for v in shared(shape)), says="area        328.1     1.160          -1.638    1.643")

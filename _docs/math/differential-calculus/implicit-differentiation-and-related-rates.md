@@ -11,7 +11,7 @@ prereqs:
   - /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
   - /math/advanced-algebra/conic-sections/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/linear-approximation-and-error-propagation/
 ---
 
 ## The problem
