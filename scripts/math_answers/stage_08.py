@@ -593,3 +593,127 @@ def _(a):
     a("the paper", dfact(10) == 945 and dfact(20) == 654729075 and _e(dfact(30), "6.2", 15) and _e(dfact(40), "3.2", 23) and 40**4 == 2560000 and 30**4 == 810000 and 20**4 == 160000 and rounds_to(40**4 / 1e6, "2.6") and 0.9e10 < dfact(40) / 1e6 / year < 1.1e10 and all(dfact(n) >= (n / 2) ** (n / 4) for n in range(2, 80, 2)) and all(sum(1 for k in range(n - 1, 0, -2) if k >= n / 2) >= n / 4 for n in range(2, 200, 2)), says="| complete pairings | 945 | 654,729,075 | 6.2 · 10¹⁵ | 3.2 · 10²³ |")
     budget = 3.6e9
     a("the paper, an hour of computing", 50 * 25**3 == 2 * 25**4 and 50 * 20**3 == 400000 and 2 * 20**4 == 320000 and 50 * 416**3 <= budget < 50 * 417**3 and 2 * 205**4 <= budget < 2 * 206**4 and 50 * 4160**3 <= 1000 * budget < 50 * 4161**3 and 2 * 1158**4 <= 1000 * budget < 2 * 1159**4 and _all(((1000 ** (1 / 4), "5.6"), (50 * 416**3 / 1e9, "3.60"), (2 * 205**4 / 1e9, "3.53"), (2 * 206**4 / 1e9, "3.60"))) and dfact(20) <= budget < dfact(22) and dfact(24) <= 1000 * budget < dfact(26) and _e(dfact(20), "6.5", 8) and _e(dfact(22), "1.4", 10) and _e(dfact(24), "3.2", 11) and _e(dfact(26), "7.9", 12), says="**Answer:** (a) No. (b) From n = 26 on; the original, at n = 20. (c) 416 and 205 vertices, then 4,160 and 1,158. (d) 20 vertices, then 24.")
+
+
+# ----- 8.7 continuity and the intermediate value theorem -----
+
+
+def _halve(f, lo, hi, steps):
+    """Bisection as the lesson does it: keep the half across which the sign changes. Returns the list of
+    (middle, value there, new left end, new right end), one entry for each halving."""
+    rows = []
+    for _ in range(steps):
+        mid = (lo + hi) / 2
+        fm = f(mid)
+        if (fm > 0) == (f(lo) > 0):
+            lo = mid
+        else:
+            hi = mid
+        rows.append((mid, fm, lo, hi))
+    return rows
+
+
+def _post(x):
+    return math.tan(x) - x
+
+
+def _wien(x):
+    return x - 5 + 5 * math.exp(-x)
+
+
+def _brewery(q):
+    return 1.5 * q - 9000 + (2000 if q >= 5000 else 0)
+
+
+def _loan_exact(r):
+    """The payment for 12,000 over 48 months, with exact fractions."""
+    r = F(r)
+    return 12000 * r / (1 - (1 + r) ** -48)
+
+
+def _js_mix(t):
+    """The Jensen-Shannon divergence between all sand at 0 and the shares 1 - t at 0, t at 1."""
+    kl1 = math.log(1 / (1 - t / 2))
+    kl2 = (1 - t) * math.log((1 - t) / (1 - t / 2)) + t * math.log(2)
+    return (kl1 + kl2) / 2
+
+
+@page(S + "continuity-and-the-intermediate-value-theorem/")
+def _(a):
+    pi = math.pi
+    a("opening table", _all(((_post(1), "0.557"), (_post(2), "-4.185"), (_post(3), "-3.143"), (_post(4), "-2.842"), (_post(5), "-8.381"))), says="| tan x − x | 0.557 | −4.185 | −3.143 | −2.842 | −8.381 |")
+    wrong = _halve(_post, 1.0, 2.0, 40)[-1][0]
+    a("opening, what the program reported", rounds_to(wrong, "1.570796326795") and rounds_to(1.5708**2 * 7.8, "19.2") and 19.2 < 60, says="$$P = 1.5708^2 \\cdot 7.8 = 19.2 \\text{ kilonewtons}$$")
+    root = _halve(_post, 4.0, 4.7, 50)[-1][0]
+    a("opening, the handbook", rounds_to(root, "4.4934") and rounds_to(root**2, "20.19") and rounds_to(root**2 * 7.8, "157") and 2.5 < root**2 * 7.8 / 60 < 2.75 and rounds_to(1.5 * pi, "4.7124") and 4 < root < 1.5 * pi < 5, says="It gives $$x^2 = 20.19$$ and a buckling load of 157 kilonewtons.")
+    d = lambda h: _post(4.4934 + h) - _post(4.4934)
+    a("step 1, near the solution", _all(((d(0.001), "0.0203"), (d(0.0001), "0.0020"), (d(0.00001), "0.0002"))), says="| change of tan x − x | 0.0203 | 0.0020 | 0.0002 |")
+    a("step 1, near the break", _all(((_post(pi / 2 - 0.001), "998"), (_post(pi / 2 - 0.0001), "9998"), (_post(pi / 2 - 0.00001), "99998"), (_post(pi / 2 + 0.001), "-1002"), (_post(pi / 2 + 0.0001), "-10002"), (_post(pi / 2 + 0.00001), "-100002"))), says="| value on the right | −1,002 | −10,002 | −100,002 |")
+    a("step 5, cost of a decimal place", rounds_to(math.log2(10), "3.32") and 2**10 == 1024, says="$$\\log_2 10 = 3.32$$")
+    a("step 5, the ends of the stretch", rounds_to(_post(4.7), "76.0") and close(_post(pi), -pi) and _post(4.0) < 0 < _post(4.7), says="At 4.7 it is 76.0.")
+    rows = _halve(_post, 4.0, 4.7, 40)
+    a("step 5, first five halvings", all(close(r[0], m) for r, m in zip(rows[:5], (4.35, 4.525, 4.4375, 4.48125, 4.503125))) and _all(((rows[0][1], "-1.712"), (rows[1][1], "0.749"), (rows[2][1], "-0.892"), (rows[3][1], "-0.232"), (rows[4][1], "0.206"))) and close(rows[4][2], 4.48125) and close(rows[4][3], 4.503125), says="| 5 | 4.503125 | 0.206 | 4.48125 and 4.503125 |")
+    a("step 5, halvings 10 and 20", _all(((rows[9][0], "4.492871"), (rows[9][1], "-0.011"), (rows[9][2], "4.492871"), (rows[9][3], "4.493555"), (rows[19][0], "4.4934098"), (rows[19][1], "0.00001"), (rows[19][2], "4.4934092"), (rows[19][3], "4.4934098"))), says="| 20 | 4.4934098 | 0.00001 | 4.4934092 and 4.4934098 |")
+    a("step 5, the post", rounds_to((rows[19][2] + rows[19][3]) / 2, "4.4934095") and rounds_to(0.7 / 2**21, "0.0000003") and rounds_to(root, "4.49341") and rounds_to(root**2, "20.1907") and rounds_to(20.1907 * 7.8, "157.5"), says="$$P = 20.1907 \\cdot 7.8 = 157.5 \\text{ kilonewtons}$$")
+    ends = lambda lo, hi, n: tuple(_post(v) for v in _halve(_post, lo, hi, n)[-1][2:])
+    good5, good10, good20 = ends(4.0, 4.7, 5), ends(4.0, 4.7, 10), ends(4.0, 4.7, 20)
+    bad5, bad10, bad20 = ends(1.0, 2.0, 5), ends(1.0, 2.0, 10), ends(1.0, 2.0, 20)
+    a("step 5, a zero that is none", _all(((good5[0], "-0.23"), (good5[1], "0.21"), (good10[0], "-0.011"), (good10[1], "0.003"), (good20[0], "-0.000006"), (good20[1], "0.000007"), (bad5[0], "119"), (bad5[1], "-45"), (bad10[0], "2065"), (bad10[1], "-2031"), (bad20[0] / 1e6, "3.2"), (bad20[1] / 1e6, "-1.6"))), says="| f at the two ends, between 1 and 2 | 119 and −45 | 2,065 and −2,031 | 3.2 million and −1.6 million | more than a million million in size |")
+    a("step 5, the machine's spacing", rounds_to(math.ulp(4.5) * 1e16, "9"), says="$$9 \\cdot 10^{-16}$$ apart")
+    lefts = sorted({r[2] for r in _halve(lambda x: x * x - 2, 1.0, 2.0, 5)} | {1.0})
+    u, v = 3.5, 4.2
+    a("where it comes from", lefts == [1.0, 1.25, 1.375, 1.40625] and close(math.tan(v) - math.tan(u), math.tan(v - u) * (1 + math.tan(u) * math.tan(v))), says="the left ends are 1, 1.25, 1.375, 1.40625 and so on")
+    g0, big_r = 9.81, 6371.0
+    a("example 1", rounds_to(g0 * (big_r - 3) / big_r, "9.8054") and rounds_to((big_r / (big_r + 3)) ** 2, "0.999059") and rounds_to(g0 * (big_r / (big_r + 3)) ** 2, "9.8008"), says="**Answer:** (a) continuous at the surface, with a kink; 9.8054 in the mine and 9.8008 on the mountain. (b) A jump of 9.81. (c) An infinite break.")
+    w = _halve(_wien, 4.0, 5.0, 60)
+    x_w = w[-1][0]
+    b = 0.014388 / x_w
+    a("example 2, the table and the halvings", _all(((_wien(1), "-2.161"), (_wien(2), "-2.323"), (_wien(3), "-1.751"), (_wien(4), "-0.908"), (_wien(5), "0.034"))) and _wien(0) == 0 and F(1, 2**11) <= F(5, 10000) < F(1, 2**10) and (w[4][2], w[4][3]) == (4.9375, 4.96875), says="(c) Ten. (d) Between 4.9375 and 4.96875 after five.")
+    a("example 2, three glowing bodies", rounds_to(x_w, "4.9651") and rounds_to(b, "0.0028978") and rounds_to(b / 5772 * 1e9, "502") and rounds_to(b / 2700 * 1e9, "1073") and rounds_to(b / 310 * 1e6, "9.35") and rounds_to(math.log(5), "1.609"), says="(e) 502 nanometres, 1,073 nanometres, 9.35 micrometres. (f) Yes.")
+    a("example 3", _brewery(4000) == -3000 and _brewery(6000) == 2000 and 1.5 * 5000 - 9000 == -1500 and _brewery(5000) == 500 and 9000 / 1.5 == 6000 and rounds_to(7000 / 1.5, "4666.7") and _brewery(4990) == -1515 and _brewery(5000) - _brewery(4990) == 2015 and close(_brewery(4999.9), -1500.15) and 1.5 * 10 == 15, says="**Answer:** No. The profit jumps from −1,500 to 500 at 5,000 litres and is never 0.")
+    near = lambda f, x0, h=1e-6: (f(x0 - h), f(x0 + h))
+    p1 = [near(lambda x: (x * x - 5 * x + 6) / (x - 2), 2), near(lambda x: abs(x - 2) / (x - 2), 2), near(lambda x: (1 - math.cos(x)) / (x * x), 0, 1e-3), near(lambda x: x * math.sin(1 / x), 0), near(lambda x: (math.sqrt(x) - 3) / (x - 9), 9)]
+    a(1, all(close(v, -1, abs_=1e-5) for v in p1[0]) and p1[1] == (-1.0, 1.0) and all(close(v, 0.5, abs_=1e-6) for v in p1[2]) and all(abs(v) <= 1e-6 for v in p1[3]) and all(close(v, 1 / 6, abs_=1e-6) for v in p1[4]) and (math.floor(2.4999 + 0.5), math.floor(2.5 + 0.5)) == (2, 3) and math.exp(-1 / 1e-3) < 1e-300 and math.exp(1 / 1e-3 / 2) > 1e200, says="(a) hole, value −1. (b) jump of 2. (c) infinite. (d) hole, value $$\\tfrac12$$. (e) hole, value 0. (f) no rest. (g) jump of 1. (h) infinite, from the left only. (i) hole, value $$\\tfrac16$$.")
+    fa, fb = 1, 3
+    a(2, fa + 3 == 1 + fb and 9 + fb == 15 - 3 * fa and 3 * 2**2 == 12 and all(close((x**3 - 8) / (x - 2), 12, abs_=1e-4) for x in (2 - 1e-5, 2 + 1e-5)), says="(a) a = 1 and b = 3. (b) c = 12. (c) No c works.")
+    a(3, (-2) ** 2 - (-2) - 6 == 0 and 3**2 - 3 - 6 == 0 and close(math.exp(math.log(2)) - 2, 0, abs_=1e-12) and math.floor(0.3**2) == math.floor((-0.3) ** 2) == 0 and math.floor(0.999**2) == 0 and math.floor(1.001**2) == 1 and close(math.cos(2 * (pi / 4)), 0, abs_=1e-12), says="(a) on $$[-3, 3]$$. (b) for x < −2 and for x > 2. (c) everywhere except −2 and 3. (d) everywhere except −2, a hole, and 3. (e) everywhere except $$\\tfrac{\\pi}{4} + k \\cdot \\tfrac{\\pi}{2}$$. (f) everywhere except ln 2. (g) everywhere except at $$\\pm\\sqrt{n}$$ for n = 1, 2, 3 and so on. (h) everywhere.")
+    r4 = _halve(lambda x: x - math.exp(-x), 0.0, 1.0, 40)
+    a(4, [r[0] for r in r4[:8]] == [0.5, 0.75, 0.625, 0.5625, 0.59375, 0.578125, 0.5703125, 0.56640625] and _all(((r4[0][1], "-0.107"), (r4[1][1], "0.278"), (r4[2][1], "0.090"), (r4[3][1], "-0.007"), (r4[4][1], "0.041"), (r4[5][1], "0.017"), (r4[6][1], "0.005"), (r4[7][1], "-0.001"))) and (round(r4[6][2], 2), round(r4[6][3], 2)) == (0.56, 0.57) and (round(r4[7][2], 2), round(r4[7][3], 2)) == (0.57, 0.57) and 2**19 == 524288 and 2**20 == 1048576 and rounds_to(r4[-1][0], "0.567143"), says="(a) $$f(x) = x - e^{-x}$$ is continuous and increasing, negative at 0 and positive at 1. (b) Eight halvings; 0.57. (c) 19.")
+    a(5, close(2.1 * 20, 42) and 42 + 334 == 376 and close(2.1 * 19.2, 40.32) and rounds_to(376 + 4.19 * 0.2, "376.84") and rounds_to(376.84 - 40.32, "336.5") and close(376 + 4.19 * 19.5, 457.705) and close(376 + 4.19 * 20.5, 461.895) and close(4.19 * 1.0, 4.19) and 79 < 336.52 / 4.19 < 81, says="(a) $$Q = 2.1\\,(T + 20)$$ below 0 and $$Q = 376 + 4.19\\,T$$ above; a jump of 334 at 0. (b) $$T = \\tfrac{Q}{2.1} - 20$$, then 0, then $$\\tfrac{Q - 376}{4.19}$$; continuous. (c) Cannot be decided: between 42 and 376 kilojoules. (d) By 336.5 kilojoules in the first pot and by 4.19 in the second.")
+    pay = lambda r: float(_loan_exact(r))
+    a(6, _all(((pay(F(1, 100)), "316.01"), (pay(F(5, 1000)), "281.82"), (pay(F(25, 10000)), "265.61"), (pay(F(375, 100000)), "273.64"), (pay(F(4375, 1000000)), "277.71"), (pay(F(46875, 10**7)), "279.76"), (pay(F(484375, 10**8)), "280.79"))) and pay(F(46875, 10**7)) < 280 < pay(F(484375, 10**8)) and 12000 / 48 == 250, says="(a) 0 divided by 0 at r = 0; set A(0) = 250. (b) 280 lies between A(0) = 250 and A(0.01) = 316.01, and A is continuous. (c) Between 0.0046875 and 0.00484375. (d) Cancellation in the bottom of the fraction.")
+    loan_rate = _halve(lambda r: pay(F(r)) - 280, 0.001, 0.01, 40)[-1][0]
+    a("6, the rate", rounds_to(loan_rate * 100, "0.4724") and rounds_to(loan_rate * 1200, "5.67") and close(pay(F(1, 10**6)), 250 + 6125e-6, abs_=1e-4), says="0.4724% a month")
+    g7 = lambda x: math.exp(x) - 3 * x
+    z7 = (_halve(g7, 0.0, 1.0, 50)[-1][0], _halve(g7, 1.0, 2.0, 50)[-1][0])
+    a(7, rounds_to(z7[0], "0.619") and rounds_to(z7[1], "1.512") and g7(0) > 0 and g7(2) > 0 and g7(1) < 0 and all(x * x + 1 > 0 for x in (0, 1, 2)) and math.floor(3 - 1 / 1000) == 2, says='(a) Equal signs do not rule out zeros; there are two. (b) g has an infinite break at $$\\sqrt2$$, and no zero. (c) "At least one", and no position. (d) The limit is 2, because the whole-number part jumps at 3.')
+    e, m = 0.967, 0.05
+    f8 = lambda x: x - e * math.sin(x) - m
+    need = lambda width, tol: next(n for n in range(1, 100) if width / 2 ** (n + 1) < tol)
+
+    def rule_steps(mm, tol=1e-6):
+        true = _halve(lambda x: x - e * math.sin(x) - mm, mm, mm + e, 60)[-1][0]
+        x, n = mm, 0
+        while abs(x - true) >= tol:
+            x, n = mm + e * math.sin(x), n + 1
+        return n, true
+
+    s8 = [rule_steps(mm) for mm in (0.01, 0.05, 1.0)]
+    a(8, rounds_to(m - e * 0.04998 - m, "-0.0483") and rounds_to(1.017 - e * 0.8505 - m, "0.1446") and f8(m) < 0 < f8(m + e) and need(e, 1e-6) == 19 and [s[0] for s in s8] == [207, 68, 12] and _all(((s8[0][1], "0.2377"), (s8[1][1], "0.5797"), (s8[2][1], "1.9114"), (e * math.cos(0.2377), "0.940"), (e * math.cos(0.5797), "0.809"), (e * math.cos(1.9114), "-0.323"))), says="(a) f(0.05) = −0.0483 and f(1.017) = 0.1446, and f is continuous. (b) 19. (c) 19, 19 and 19. (d) 0.940, 0.809 and −0.323 against 0.5; bisection, or a fast method that falls back on bisection.")
+    wind = (350, 355, 5, 10, 20)
+    north = sum((0.9848, 0.9962, 0.9962, 0.9848, 0.9397)) / 5
+    east = sum((-0.1736, -0.0872, 0.0872, 0.1736, 0.3420)) / 5
+    arrow = lambda angles: (sum(math.cos(math.radians(t)) for t in angles) / len(angles), sum(math.sin(math.radians(t)) for t in angles) / len(angles))
+    direction = lambda angles: math.degrees(math.atan2(arrow(angles)[1], arrow(angles)[0])) % 360
+    a(9, sum(wind) / 5 == 148 and sum((-10, -5, 5, 10, 20)) / 5 == 4 and rounds_to(math.degrees(math.atan2(east, north)), "4.0") and rounds_to(direction(wind), "4.0") and rounds_to(direction((0, 179)), "89.5") and rounds_to(direction((0, 181)), "270.5") and rounds_to(math.hypot(*arrow((0, 179))), "0.0087"), says="(a) 148°; the wind is from the north. (b) The number for a direction jumps by 360 at north. (c) 4°. (d) 4.0°. (e) 89.5° and 270.5°: opposite winds have no mean direction, and the short mean arrow shows it.")
+    a(10, 600 - 1900 == -1300, says="(a) $$g = u - d$$ is continuous, −1,300 at 8:00 and at least 0 at 14:00. (b) Cannot be decided. (c) Yes. (d) No.")
+    cosfix = _halve(lambda x: math.cos(x) - x, 0.0, 1.0, 50)[-1][0]
+    lake = lambda x: 3.2 * x * (1 - x)
+    a(11, 0 <= math.cos(1) <= math.cos(0) <= 1 and rounds_to(cosfix, "0.7391") and close(1 - 0.5, 0.5) and close(lake(1 - 1 / 3.2), 1 - 1 / 3.2) and abs(-3.2 * (1 - 2 * (1 - 1 / 3.2))) > 1, says="(a) $$g(x) = f(x) - x$$ is at least 0 at 0 and at most 0 at 1. (b) The cosine maps $$[0, 1]$$ into itself. (c) For example a step from 1 to 0, $$\\tfrac{x + 1}{2}$$ without the end 1, and x + 1. (d) No: 1 − x and the lake both have fixed points that the rule does not reach.")
+    a(12, all(abs(x * 1) <= abs(x) for x in (0.1, -0.01)) and close(math.sin(1 / (1 / (pi / 2 + 2 * pi * 50))), 1) and close(math.sin(1 / (1 / (3 * pi / 2 + 2 * pi * 50))), -1), says='(a) Every period of $$\\sin\\tfrac1x$$ near 0 gives all values from −1 to 1. s has a break at 0, so "skips no value" does not imply "continuous". (b) $$\\lvert t(x) \\rvert \\le \\lvert x \\rvert$$ gives continuity at 0. Elsewhere the values near a and the values 0 are mixed in every window.')
+    race = lambda t: 14.065 * t + 1.5 * (math.sin(pi * t / 2) ** 2 - t / 3)
+    a(13, close(42.195 / 3, 14.065) and close(race(0), 0, abs_=1e-12) and close(race(3), 42.195) and all(rounds_to(race(t + 2) - race(t), "27.13") for t in (0, 0.25, 0.5, 0.77, 1)) and close(2 * 14.065, 28.13) and all(race(t + 0.01) > race(t) for t in (0, 0.5, 1, 1.5, 2, 2.5, 2.99)), says="(a) $$g(t) = d(t + 1) - d(t) - 14.065$$ has $$g(0) + g(1) + g(2) = 0$$. (b) No: in the given race every stretch of two hours covers 27.13 kilometres. (c) One hour fits into three hours a whole number of times, and two hours do not.")
+    a("13, a possible race", 1.5 * pi < 4.713 and close(14.065 - 4.713 - 0.5, 8.852) and _all(((race(1) - race(0), "15.065"), (race(2) - race(1), "12.065"), (race(3) - race(2), "15.065"))), says="$$d(v) - d(u) \\ge (14.065 - 4.713 - 0.5)(v - u) = 8.852\\,(v - u)$$")
+    ln2 = math.log(2)
+    a("paper, by hand", rounds_to(ln2, "0.693") and rounds_to(2 * ln2, "1.386"), says="2 ln 2 = 1.386")
+    a("paper, work it", _all(((math.log(1 / 0.95), "0.05129"), (0.9 * math.log(0.9 / 0.95), "-0.04866"), (0.1 * ln2, "0.06931"), (0.9 * math.log(0.9 / 0.95) + 0.1 * ln2, "0.02065"), (_js_mix(0.1), "0.036"), (math.log(1 / 0.75), "0.28768"), (0.5 * math.log(0.5 / 0.75), "-0.20273"), (0.5 * ln2, "0.34657"), (0.5 * math.log(0.5 / 0.75) + 0.5 * ln2, "0.14384"), (_js_mix(0.5), "0.216"), (0.001 * math.log(0.001), "-0.0069"))) and _js_mix(1e-9) < 1e-8 and close(_js_mix(1 - 1e-12), ln2, abs_=1e-9), says="**Answer:** (a) W = t and δ = t. (b) 0.036 and 0.216.")

@@ -1481,3 +1481,343 @@ def _():
             f.text(cx, cy - r - 12, "what is left when the pull at the centre is taken away", "warn", 13, bold=True)
             f.text(cx, cy + r + 24, "two bulges, one on each side", "path", 12.5, bold=True)
     return f
+
+
+# -- 8.7 continuity -----------------------------------------------------------
+
+
+@figure("con-column")
+def _():
+    f = Fig(660, 340, "The graph of the tangent of x minus x, for x from 0 to 5.2. The curve leaves 0, climbs out of the top of the picture just before 1.57, comes back in from the bottom, rises slowly, crosses the axis at 4.49 and climbs out of the top again just before 4.71. Two dashed vertical lines mark the breaks at 1.57 and 4.71. Five dots mark the values at x = 1, 2, 3, 4 and 5: the first is just above the axis and the other four are below it.")
+    ax = Axes(f, (64, 36, 540, 256), (0, 5.2), (-10, 6), grid=(1, 2), ticks=(1, 2), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (1, 2, 3, 4, 5), (-8, -4, 4), fmt=lambda v: str(int(v)).replace("-", "−"))
+    f.text(ax.x + 8, 20, "tan x − x", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "x", "ink", 12.5, "end")
+    for b, name in ((math.pi / 2, "break at π/2"), (3 * math.pi / 2, "break at 3π/2")):
+        ax.seg(b, -10, b, 6, "warn", 1.5, dash=True)
+    ax.label(math.pi / 2, 6, "break at π/2 = 1.5708", "warn", 12.5, "start", dx=8, dy=14, bold=True)
+    ax.label(3 * math.pi / 2, -10, "break at 4.7124", "warn", 12.5, "end", dx=-8, dy=-8, bold=True)
+    fn = lambda x: math.tan(x) - x  # noqa: E731
+    ax.plot(fn, "path", 2.5, domain=(0, math.pi / 2 - 0.004), samples=600)
+    ax.plot(fn, "path", 2.5, domain=(math.pi / 2 + 0.004, 3 * math.pi / 2 - 0.004), samples=900)
+    ax.plot(fn, "path", 2.5, domain=(3 * math.pi / 2 + 0.004, 5.2), samples=400)
+    for k in (1, 2, 3, 4, 5):
+        ax.dot(k, fn(k), "ink")
+    ax.dot(4.4934, 0, "done")
+    ax.label(4.4934, 0, "the zero, 4.4934", "done", 12.5, "end", dx=-10, dy=-12, bold=True)
+    ax.label(1, fn(1), "0.557", "ink", 12, "end", dx=-8, dy=-10)
+    ax.label(2, fn(2), "−4.185", "ink", 12, "start", dx=9, dy=5)
+    ax.label(3, fn(3), "−3.143", "ink", 12, "middle", dy=20)
+    ax.label(4, fn(4), "−2.842", "ink", 12, "middle", dy=20)
+    ax.label(5, fn(5), "−8.381", "ink", 12, "start", dx=8, dy=14)
+    return f
+
+
+@figure("con-breaks")
+def _():
+    f = Fig(660, 236, "Four small graphs, each with a dashed vertical line at a place a. First: a rising curve with a hollow dot on it at a, and a filled dot well above the hollow one. Second: a curve that ends in a hollow dot at a and goes on from a filled dot at a greater height. Third: a curve that climbs out of the top of the picture on the left of a and comes in from the bottom on the right. Fourth: a wave that swings up and down faster and faster as it nears a, between the same two heights.")
+    names = ("a point out of place", "a jump", "an infinite break", "no rest")
+    for i, name in enumerate(names):
+        x0, y0, w, h = 16 + i * 161, 22, 146, 164
+        _panel(f, x0, y0, w, h, name)
+        cx = x0 + w / 2
+        f.line(cx, y0 + 4, cx, y0 + h, "muted", 1, dash=True)
+        f.text(cx - 5 if i == 2 else cx + 5, y0 + h - 7, "a", "ink", 12.5, "end" if i == 2 else "start")
+        X = lambda t: x0 + 10 + t * (w - 20)  # noqa: E731  t from 0 to 1
+        Y = lambda v: y0 + h - 24 - v * (h - 44)  # noqa: E731  v from 0 to 1
+        if i == 0:
+            pts = [(X(k / 60), Y(0.12 + 0.55 * (k / 60) ** 1.3)) for k in range(61)]
+            f.poly(pts, "path", None, 3)
+            hx, hy = pts[30]
+            f.hollow(hx, hy, "path")
+            f.dot(hx, Y(0.86), "path")
+        elif i == 1:
+            left = [(X(k / 60), Y(0.12 + 0.30 * (k / 30))) for k in range(31)]
+            right = [(X(k / 60), Y(0.70 + 0.22 * ((k - 30) / 30))) for k in range(30, 61)]
+            f.poly(left, "path", None, 3)
+            f.poly(right, "path", None, 3)
+            f.hollow(*left[-1], "path")
+            f.dot(*right[0], "path")
+        elif i == 2:
+            left = [(X(0.5 - d), Y(0.45 + 0.03 / d)) for d in [0.5 - 0.005 * k for k in range(0, 90)] if 0.45 + 0.03 / d <= 1.06]
+            right = [(X(0.5 + d), Y(0.45 - 0.03 / d)) for d in [0.5 - 0.005 * k for k in range(0, 90)] if 0.45 - 0.03 / d >= -0.1]
+            f.poly(left, "path", None, 3)
+            f.poly(right, "path", None, 3)
+        else:
+            for side in (-1, 1):
+                pts = []
+                for k in range(0, 1500):
+                    arg = 2 + 50 * k / 1499
+                    pts.append((X(0.5 + side / arg), Y(0.55 + 0.36 * side * math.sin(arg))))
+                f.poly(pts, "path", None, 1.6)
+    return f
+
+
+@figure("con-ivt")
+def _():
+    f = Fig(660, 300, "Two graphs over the same interval from a to b, each with a dashed level line at height k between the value at a and the value at b. On the left an unbroken curve rises, falls and rises again, and three dots mark the places where it meets the level. On the right the curve rises to a hollow dot below the level, and goes on from a filled dot above the level: it never meets the level.")
+    for i in range(2):
+        x0, y0, w, h = 40 + i * 320, 30, 270, 210
+        f.line(x0, y0 + h, x0 + w + 8, y0 + h, "ink", 1.5, arrow=True)
+        f.line(x0, y0 + h, x0, y0 - 8, "ink", 1.5, arrow=True)
+        X = lambda t: x0 + 30 + t * (w - 60)  # noqa: E731
+        Y = lambda v: y0 + h - 20 - v * (h - 40)  # noqa: E731
+        k = 0.5
+        f.line(x0, Y(k), x0 + w, Y(k), "compare", 1.5, dash=True)
+        f.text(x0 - 8, Y(k), "k", "compare", 13, "end", bold=True)
+        for t, name in ((0, "a"), (1, "b")):
+            f.line(X(t), y0 + h - 4, X(t), y0 + h + 4, "ink", 1.2)
+            f.text(X(t), y0 + h + 18, name, "ink", 13)
+        if i == 0:
+            fn = lambda t: 0.12 + 0.76 * t + 0.33 * math.sin(2 * math.pi * 1.5 * t) * (1 - 0.15 * t)  # noqa: E731
+            pts = [(X(j / 200), Y(fn(j / 200))) for j in range(201)]
+            f.poly(pts, "path", None, 3)
+            f.dot(*pts[0], "path")
+            f.dot(*pts[-1], "path")
+            prev = fn(0) - k
+            for j in range(1, 2001):
+                cur = fn(j / 2000) - k
+                if prev * cur < 0:
+                    f.dot(X(j / 2000), Y(k), "done")
+                prev = cur
+            f.text(x0 + w / 2, y0 + h + 44, "continuous: every level between is met", "done", 12.5, bold=True)
+            f.text(X(0) - 8, Y(fn(0)) + 4, "f(a)", "ink", 12, "end")
+            f.text(X(1) + 8, Y(fn(1)) + 4, "f(b)", "ink", 12, "start")
+        else:
+            left = [(X(j / 200), Y(0.12 + 0.50 * (j / 200) ** 0.8 * 0.55 / 0.574)) for j in range(0, 111)]
+            right = [(X(j / 200), Y(0.66 + 0.22 * ((j - 110) / 90))) for j in range(110, 201)]
+            f.poly(left, "path", None, 3)
+            f.poly(right, "path", None, 3)
+            f.dot(*left[0], "path")
+            f.dot(*right[-1], "path")
+            f.hollow(*left[-1], "warn")
+            f.dot(*right[0], "warn")
+            f.text(x0 + w / 2, y0 + h + 44, "one jump: the level is skipped", "warn", 12.5, bold=True)
+            f.text(X(0) - 8, Y(0.12) + 4, "f(a)", "ink", 12, "end")
+            f.text(X(1) + 8, Y(0.88) + 4, "f(b)", "ink", 12, "start")
+    return f
+
+
+def _equator_temp(x):
+    r = math.radians(x)
+    return 26.5 + 1.5 * math.sin(r - 1.45) + 0.9 * math.sin(2 * r + 1.1) + 0.6 * math.sin(3 * r - 4.35)
+
+
+@figure("con-equator")
+def _():
+    f = Fig(660, 400, "Two charts over the position along the equator, from 0 to 360 degrees. The upper chart shows a temperature that wanders between about 24 and 29 degrees and returns at 360 to the value it had at 0. The lower chart shows the difference between the temperature at each place and at the place opposite. It starts below zero, crosses the axis at a marked dot before 180, and its part from 180 to 360 is the part from 0 to 180 turned upside down. Dashed lines join the dot to two dots at equal height on the upper curve, half a turn apart.")
+    top = Axes(f, (64, 34, 540, 130), (0, 360), (23, 30), grid=(45, 1), ticks=(45, 1), xname="", yname="", tick_labels=False)
+    _edge_labels(top, (), (24, 26, 28), fmt=lambda v: str(int(v)))
+    f.text(top.x + 8, 20, "temperature T(x), °C", "ink", 12.5, "start")
+    top.plot(_equator_temp, "path", 2.5, samples=360)
+    g = lambda x: _equator_temp(x) - _equator_temp(x + 180)  # noqa: E731
+    bot = Axes(f, (64, 216, 540, 140), (0, 360), (-4, 4), grid=(45, 1), ticks=(45, 1), xname="", yname="", tick_labels=False)
+    for v in (-2, 2):
+        f.text(bot.x - 8, bot.Y(v), str(v).replace("-", "−"), "muted", 11, "end")
+    for v in (0, 90, 180, 270, 360):
+        f.text(bot.X(v), bot.y + bot.h + 14, f"{v}°", "muted", 11)
+    f.text(bot.x + 8, 202, "difference g(x) = T(x) − T(x + 180°)", "ink", 12.5, "start")
+    bot.plot(g, "compare", 2.5, samples=360)
+    zeros = []
+    prev = g(0)
+    for k in range(1, 1801):
+        cur = g(k / 10)
+        if prev * cur < 0:
+            zeros.append(k / 10 - 0.05)
+        prev = cur
+    c = zeros[0]
+    bot.dot(c, 0, "done")
+    bot.label(c, 0, "g(c) = 0", "done", 12.5, "start", dx=10, dy=17, bold=True)
+    for xx in (c, c + 180):
+        top.dot(xx, _equator_temp(xx), "done")
+        f.line(top.X(xx), top.Y(_equator_temp(xx)), top.X(xx), top.y + top.h, "done", 1, dash=True)
+    f.line(top.X(c), top.Y(_equator_temp(c)), top.X(c + 180), top.Y(_equator_temp(c)), "done", 1, dash=True)
+    f.text(top.x + top.w, 20, "the two dots: equally warm, half a turn apart", "done", 12.5, "end", bold=True)
+    f.line(bot.X(c), bot.Y(0), bot.X(c), top.y + top.h, "done", 1, dash=True)
+    f.text(bot.x + bot.w, bot.y + bot.h + 34, "place along the equator", "ink", 12.5, "end")
+    return f
+
+
+@figure("con-window")
+def _():
+    f = Fig(660, 310, "Two graphs with a shaded horizontal band around the height f(a) and a shaded vertical window around the place a. On the left an unbroken curve passes through the point over a, and the piece of the curve over the window lies wholly inside the band. On the right the curve arrives at a filled dot at a and continues from a hollow dot that lies above the band. Three windows of different widths are marked below the axis, and over each of them the right-hand piece of the curve lies outside the band.")
+    for i in range(2):
+        x0, y0, w, h = 44 + i * 320, 30, 266, 206
+        f.line(x0, y0 + h, x0 + w + 8, y0 + h, "ink", 1.5, arrow=True)
+        f.line(x0, y0 + h, x0, y0 - 8, "ink", 1.5, arrow=True)
+        X = lambda t: x0 + t * w  # noqa: E731
+        Y = lambda v: y0 + h - v * h  # noqa: E731
+        a = 0.5
+        if i == 0:
+            fn = lambda t: 0.16 + 0.72 * t ** 1.5  # noqa: E731
+            fa = fn(a)
+            band = 0.10
+            # the window whose image stays inside the band
+            lo = ((fa - band - 0.16) / 0.72) ** (1 / 1.5)
+            hi = ((fa + band - 0.16) / 0.72) ** (1 / 1.5)
+            half = min(a - lo, hi - a) * 0.9
+            f.rect(X(0), Y(fa + band), w, Y(fa - band) - Y(fa + band), "compare", "compare", 0)
+            f.rect(X(a - half), Y(1), X(a + half) - X(a - half), h, "done", "done", 0)
+            f.poly([(X(j / 100), Y(fn(j / 100))) for j in range(4, 101)], "path", None, 3)
+            f.dot(X(a), Y(fa), "ink")
+            f.text(X(a), y0 + h + 18, "a", "ink", 13)
+            f.text(x0 - 8, Y(fa) + 4, "f(a)", "ink", 12, "end")
+            f.text(X(0.02), Y(fa + band) - 6, "the band", "compare", 12.5, "start", bold=True)
+            f.text(X(a), y0 + h + 40, "a window that answers it", "done", 12.5, bold=True)
+            f.line(X(a - half), y0 + h + 26, X(a + half), y0 + h + 26, "done", 3)
+        else:
+            left = lambda t: 0.20 + 0.36 * t  # noqa: E731
+            right = lambda t: 0.66 + 0.30 * (t - 0.5)  # noqa: E731
+            fa = left(a)
+            band = 0.13
+            f.rect(X(0), Y(fa + band), w, Y(fa - band) - Y(fa + band), "compare", "compare", 0)
+            f.poly([(X(j / 100), Y(left(j / 100))) for j in range(4, 51)], "path", None, 3)
+            f.poly([(X(j / 100), Y(right(j / 100))) for j in range(50, 101)], "path", None, 3)
+            f.dot(X(a), Y(fa), "ink")
+            f.hollow(X(a), Y(right(a)), "warn")
+            f.text(X(a), y0 + h + 18, "a", "ink", 13)
+            f.text(x0 - 8, Y(fa) + 4, "f(a)", "ink", 12, "end")
+            for n, half in enumerate((0.30, 0.16, 0.06)):
+                yy = y0 + h + 28 + n * 7
+                f.line(X(a - half), yy, X(a + half), yy, "warn", 3)
+            f.text(X(a), y0 + h + 62, "every window reaches points outside the band", "warn", 12.5, bold=True)
+            f.text(X(0.98), Y(right(1)) - 12, "outside", "warn", 12.5, "end", bold=True)
+            f.text(X(0.02), Y(fa + band) - 6, "the band", "compare", 12.5, "start", bold=True)
+    return f
+
+
+@figure("con-gravity")
+def _():
+    f = Fig(660, 330, "The pull on one kilogram against the distance from the centre of a planet, from 0 to 3 radii. Beyond one radius a single curve falls from 9.81 at the surface to about 1.1 at three radii. Inside the planet there are three curves. The solid ball gives a straight line from 0 at the centre to 9.81 at the surface, where it meets the outer curve in a kink. The hollow shell gives 0 all the way to the surface, with a hollow dot at 0 and a filled dot at 9.81 there. The single point gives the outer curve continued inwards, which climbs out of the top of the picture near 0.7 radii.")
+    g0 = 9.81
+    ax = Axes(f, (70, 36, 530, 240), (0, 3.05), (0, 21), grid=(0.5, 3), ticks=(0.5, 3), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (1, 2, 3), (3, 6, 9, 12, 15, 18), fmt=lambda v: str(int(v)))
+    f.text(ax.x + 8, 20, "pull on one kilogram, N/kg", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "distance from the centre, in radii of the planet", "ink", 12.5, "end")
+    ax.seg(1, 0, 1, 21, "muted", 1.2, dash=True)
+    ax.label(1, 21, "surface", "ink", 12, "start", dx=6, dy=14)
+    ax.plot(lambda r: g0 / (r * r), "ink", 2.5, domain=(1, 3.05))
+    ax.plot(lambda r: g0 / (r * r), "warn", 2.5, domain=(0.5, 1), dash=True)
+    ax.seg(0, 0, 1, g0, "path", 2.8)
+    ax.seg(0, 0, 1, 0, "compare", 4)
+    f.hollow(ax.X(1), ax.Y(0), "compare")
+    ax.dot(1, g0, "ink")
+    ax.label(0.42, 6.6, "solid ball: a kink", "path", 12.5, "start", dx=-58, dy=-22, bold=True)
+    ax.label(0.5, 0, "hollow shell: a jump", "compare", 12.5, "middle", dy=-9, bold=True)
+    ax.label(0.05, 18.6, "single point:", "warn", 12.5, "start", bold=True)
+    ax.label(0.05, 18.6, "an infinite break", "warn", 12.5, "start", dy=16, bold=True)
+    ax.label(2.0, g0 / 4, "outside, all three agree", "ink", 12.5, "start", dx=6, dy=-10)
+    ax.label(1, g0, "9.81", "ink", 12, "start", dx=9, dy=-6)
+    return f
+
+
+@figure("con-wien")
+def _():
+    f = Fig(660, 310, "The graph of g(x) = x minus 5 plus 5 times e to the minus x, for x from 0 to 6. The curve starts on the axis at x = 0, dips to its lowest point, about minus 2.39 near x = 1.6, and rises again. It crosses the axis between 4 and 5, at a dot marked 4.9651, and is at 1 when x is 6. A hollow ring marks the zero at 0. Five small dots mark the values at x = 1, 2, 3, 4 and 5.")
+    ax = Axes(f, (64, 36, 540, 226), (0, 6.2), (-3, 1.5), grid=(1, 0.5), ticks=(1, 0.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (1, 2, 3, 4, 5, 6), (-3, -2, -1, 1), fmt=lambda v: str(int(v)).replace("-", "−"))
+    f.text(ax.x + 8, 20, "g(x) = x − 5 + 5e⁻ˣ", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "x", "ink", 12.5, "end")
+    g = lambda x: x - 5 + 5 * math.exp(-x)  # noqa: E731
+    ax.plot(g, "path", 2.8, domain=(0, 6.2))
+    for k in (1, 2, 3, 4, 5):
+        f.dot(ax.X(k), ax.Y(g(k)), "ink", 3.2)
+    f.hollow(ax.X(0), ax.Y(0), "warn")
+    ax.label(0, 0, "x = 0: a zero, and no wavelength", "warn", 12.5, "start", dx=12, dy=-12, bold=True)
+    ax.dot(4.9651, 0, "done")
+    ax.label(4.9651, 0, "x = 4.9651", "done", 12.5, "end", dx=-8, dy=-12, bold=True)
+    ax.label(1.609, g(1.609), "lowest point, near 1.61", "ink", 12, "middle", dy=20)
+    ax.label(4, g(4), "−0.908", "ink", 12, "end", dx=-8, dy=-6)
+    ax.label(5, g(5), "0.034", "ink", 12, "start", dx=8, dy=16)
+    return f
+
+
+@figure("con-brewery")
+def _():
+    f = Fig(660, 330, "The monthly profit of a brewery against the litres sold, from 3,000 to 7,000. A straight line rises from minus 4,500 at 3,000 litres to a hollow dot at minus 1,500 at 5,000 litres. From a filled dot at 500 at 5,000 litres a second straight line with the same steepness rises to 3,500 at 7,000 litres. Each line is continued as a thin dashed line to the axis: the first would reach it at 6,000 litres, the second at 4,667 litres. A vertical dashed line at 5,000 litres joins the two dots across the axis.")
+    ax = Axes(f, (84, 36, 516, 240), (3000, 7000), (-5000, 4000), grid=(500, 1000), ticks=(500, 1000), xname="", yname="", tick_labels=False)
+    for v in (3000, 4000, 5000, 6000, 7000):
+        f.text(ax.X(v), ax.y + ax.h + 14, f"{v:,}", "muted", 11)
+    for v in (-4000, -2000, 2000, 4000):
+        f.text(ax.x - 8, ax.Y(v), f"{v:,}".replace("-", "−"), "muted", 11, "end")
+    f.text(ax.x + 8, 20, "profit in a month", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "litres sold in a month", "ink", 12.5, "end")
+    p1 = lambda q: 1.5 * q - 9000  # noqa: E731
+    p2 = lambda q: 1.5 * q - 7000  # noqa: E731
+    ax.seg(5000, p1(5000), 6000, 0, "muted", 1.3, dash=True)
+    ax.seg(4666.7, 0, 5000, p2(5000), "muted", 1.3, dash=True)
+    ax.seg(5000, p1(5000), 5000, p2(5000), "warn", 1.5, dash=True)
+    ax.seg(3000, p1(3000), 5000, p1(5000), "path", 3)
+    ax.seg(5000, p2(5000), 7000, p2(7000), "path", 3)
+    f.hollow(ax.X(5000), ax.Y(p1(5000)), "path")
+    ax.dot(5000, p2(5000), "path")
+    f.hollow(ax.X(6000), ax.Y(0), "muted", 3.5)
+    f.hollow(ax.X(4666.7), ax.Y(0), "muted", 3.5)
+    ax.label(5000, p1(5000), "−1,500", "path", 12.5, "start", dx=10, dy=12, bold=True)
+    ax.label(5000, p2(5000), "500", "path", 12.5, "end", dx=-10, dy=-8, bold=True)
+    ax.label(6000, 0, "aimed at 6,000", "ink", 12, "start", dx=4, dy=18)
+    ax.label(4666.7, 0, "aimed at 4,667", "ink", 12, "end", dx=-4, dy=-10)
+    ax.label(5000, 4000, "the rebate starts", "warn", 12.5, "start", dx=8, dy=14, bold=True)
+    ax.seg(5000, p2(5000), 5000, 4000, "warn", 1, dash=True)
+    return f
+
+
+@figure("con-melt")
+def _():
+    f = Fig(660, 300, "Two charts for one kilogram of ice that is heated. On the left the heat that has gone in, in kilojoules, against the temperature from minus 20 to 40 degrees: a line rises gently from 0 to a hollow dot at 42 at 0 degrees, and a second line starts at a hollow dot at 376 at 0 degrees and rises to 544 at 40 degrees. On the right the temperature against the heat from 0 to 500 kilojoules: a line rises from minus 20 to 0 degrees at 42 kilojoules, runs flat at 0 degrees until 376 kilojoules and then rises to about 30 degrees at 500.")
+    # Both charts use "degrees above minus 20", so that the axes run along the edges and not through the graphs.
+    a1 = Axes(f, (62, 40, 240, 200), (0, 60), (0, 560), grid=(10, 100), ticks=(10, 100), xname="", yname="", tick_labels=False)
+    for v in (-20, 0, 20, 40):
+        f.text(a1.X(v + 20), a1.y + a1.h + 14, str(v).replace("-", "−"), "muted", 11)
+    for v in (100, 200, 300, 400, 500):
+        f.text(a1.x - 6, a1.Y(v), str(v), "muted", 11, "end")
+    f.text(a1.x + a1.w / 2, a1.y + a1.h + 36, "temperature, °C", "ink", 12.5)
+    f.text(a1.x - 30, 22, "heat that has gone in, kJ", "ink", 12.5, "start")
+    a1.seg(0, 0, 20, 42, "path", 3)
+    a1.seg(20, 376, 60, 376 + 4.19 * 40, "path", 3)
+    a1.seg(20, 42, 20, 376, "warn", 1.5, dash=True)
+    f.hollow(a1.X(20), a1.Y(42), "path")
+    f.hollow(a1.X(20), a1.Y(376), "path")
+    a1.label(20, 42, "42", "path", 12.5, "start", dx=9, dy=5, bold=True)
+    a1.label(20, 376, "376", "path", 12.5, "end", dx=-9, dy=-4, bold=True)
+    a1.label(20, 209, "a jump of 334", "warn", 12.5, "start", dx=8, bold=True)
+    a2 = Axes(f, (386, 40, 240, 200), (0, 500), (0, 60), grid=(100, 10), ticks=(100, 10), xname="", yname="", tick_labels=False)
+    for v in (100, 200, 300, 400, 500):
+        f.text(a2.X(v), a2.y + a2.h + 14, str(v), "muted", 11)
+    for v in (-20, 0, 20, 40):
+        f.text(a2.x - 6, a2.Y(v + 20), str(v).replace("-", "−"), "muted", 11, "end")
+    f.text(a2.x + a2.w / 2, a2.y + a2.h + 36, "heat that has gone in, kJ", "ink", 12.5)
+    f.text(a2.x - 30, 22, "temperature, °C", "ink", 12.5, "start")
+    a2.seg(0, 0, 42, 20, "compare", 3)
+    a2.seg(42, 20, 376, 20, "compare", 3)
+    a2.seg(376, 20, 500, 20 + (500 - 376) / 4.19, "compare", 3)
+    a2.dot(42, 20, "compare")
+    a2.dot(376, 20, "compare")
+    a2.label(209, 20, "flat while the ice melts", "compare", 12.5, "middle", dy=-12, bold=True)
+    return f
+
+
+@figure("con-loss")
+def _():
+    f = Fig(660, 300, "Two charts of a loss against the setting theta, from minus 1 to 1. On the left the Earth-Mover distance: a V-shaped graph, two straight lines that fall from 1 at both ends to 0 at theta = 0. On the right the Jensen-Shannon divergence: a level line at 0.693 over the whole range, with a hollow dot on it at theta = 0, and a single filled dot at height 0 at theta = 0.")
+    for i, (name, colour) in enumerate((("Earth-Mover distance: the absolute value of θ", "done"), ("Jensen-Shannon divergence", "warn"))):
+        ax = Axes(f, (52 + i * 322, 40, 254, 190), (-1, 1), (0, 1.1), grid=(0.5, 0.25), ticks=(0.5, 0.25), xname="", yname="", tick_labels=False)
+        for v in (-1, -0.5, 0.5, 1):
+            f.text(ax.X(v), ax.y + ax.h + 14, str(v).replace("-", "−"), "muted", 11)
+        f.text(ax.X(0), ax.y + ax.h + 14, "0", "muted", 11)
+        for v in (0.5, 1):
+            f.text(ax.x - 6, ax.Y(v), str(v), "muted", 11, "end")
+        f.text(ax.x + ax.w / 2, ax.y + ax.h + 36, "setting θ", "ink", 12.5)
+        f.text(ax.x + ax.w / 2, 22, name, colour, 12.5, bold=True)
+        if i == 0:
+            ax.seg(-1, 1, 0, 0, colour, 3)
+            ax.seg(0, 0, 1, 1, colour, 3)
+            ax.dot(0, 0, colour)
+        else:
+            ln2 = math.log(2)
+            ax.seg(-1, ln2, 1, ln2, colour, 3)
+            f.hollow(ax.X(0), ax.Y(ln2), colour)
+            ax.dot(0, 0, colour)
+            ax.label(-0.95, ln2, "ln 2 = 0.693", colour, 12.5, "start", dy=-10, bold=True)
+            ax.label(0, 0, "0 at the goal only", colour, 12.5, "start", dx=10, dy=-10, bold=True)
+    return f

@@ -10,7 +10,7 @@ prereqs:
   - /math/reading-and-reasoning/quantifiers/
   - /math/exponentials-and-logarithms/laws-of-logarithms/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
 ---
 
 ## The problem

@@ -104,6 +104,9 @@
   also: ["binomial coefficients"]
   home: /math/advanced-algebra/binomial-theorem/
   definition: "The number of ways to choose k things out of n. It is also the number in front of a term when (a + b)ⁿ is multiplied out."
+- term: "bisection"
+  home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
+  definition: "Finding a zero by halving: keep the half of the interval across which the sign changes, and repeat. Each step halves the possible error."
 - term: "bounded"
   auto: false
   local: ["bounded"]
@@ -188,8 +191,8 @@
   definition: "The part of a polynomial without the variable. It is the value at zero."
 - term: "continuous"
   auto: false
-  home: /math/functions/functions-in-pieces/
-  definition: "Without a jump: a small enough change of the input changes the output as little as you like."
+  home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
+  definition: "A function is continuous at a place when its limit there is its value there: a small enough change of the input changes the output as little as you like. Continuous on an interval means continuous at every place of it."
 - term: "contrapositive"
   home: /math/reading-and-reasoning/statements/
   definition: "“If not Q, then not P”. It says the same as “if P, then Q”."
@@ -260,6 +263,10 @@
 - term: "directrix"
   home: /math/advanced-algebra/conic-sections/
   definition: "A line that belongs to a conic section. The distances of each point of the curve to the focus and to this line have a fixed ratio."
+- term: "discontinuity"
+  also: ["discontinuities"]
+  home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
+  definition: "A place where a function is not continuous: a break. The limit there is missing, or it is not the value."
 - term: "discriminant"
   home: /math/algebra-refresher/quadratics/
   definition: "The number b² − 4ac under the root of the quadratic formula. Its sign says how many real solutions there are."
@@ -460,6 +467,9 @@
   also: ["integrals"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The total of a changing quantity, found as the limit of sums of narrow columns. For a positive function it is the area under the graph."
+- term: "intermediate value theorem"
+  home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
+  definition: "A function that is continuous on a closed interval takes every value between its values at the two ends. With the value 0: a change of sign traps a zero."
 - term: "inverse function"
   also: ["inverse functions"]
   home: /math/functions/inverse-functions/
@@ -468,6 +478,10 @@
   also: ["irrational number", "irrational numbers"]
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A number that is not a fraction of two whole numbers, such as √2 or π."
+- term: "jump discontinuity"
+  also: ["jump discontinuities"]
+  home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
+  definition: "A break at which the limits from the left and from the right are two different numbers."
 - term: "leading coefficient"
   home: /math/functions/polynomial-functions/
   definition: "The number in front of the highest power of a polynomial."
@@ -756,6 +770,10 @@
   auto: false
   home: /math/advanced-algebra/polynomials-in-depth/
   definition: "What is left over after a division."
+- term: "removable discontinuity"
+  also: ["removable discontinuities"]
+  home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
+  definition: "A break at which the limit exists, and the value is missing or is another number. Giving the function the limit as its value repairs it."
 - term: "residual"
   also: ["residuals"]
   home: /math/functions/choosing-a-function/
