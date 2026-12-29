@@ -17,14 +17,18 @@
 #             Needs: apt install freeradius freeradius-utils wpasupplicant
 #   sensor    a machine that hears a copy of the traffic at two places, and
 #             reports what fits its rules. Needs: apt install suricata jq
+#   crowd     a shop that can serve 50 pages in a second, and more visitors
+#             than that: customers, a sale, a wild program, slow phones.
+#   zones     a company with a network for each purpose, and a router that
+#             connects them all, until you tell it who needs whom.
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor"
+GUARD_EXTRAS="signed login sensor crowd zones"
 # shellcheck disable=SC2034
-GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver"
+GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
 # ---------------------------------------------------------------- programs
 
@@ -1148,6 +1152,623 @@ for p in range(20, 60):
   works "no rule was left out at the start"                       all_rules
 }
 all_rules() { test_suricata && ! grep -q ', [1-9][0-9]* rules failed' "$S/said" && ! grep -q '^E: ' "$S/log/suricata.log"; }
+
+# ------------------------------------------------------------------- crowd
+# A shop that can serve about 50 pages in a second, and a network full of
+# visitors. Everything that they ask for is a plain page of this shop.
+
+C=$RUN/crowd
+
+launch_store()  { become store python3 -u "$C/store.py"; }
+up_store()      { [ -n "$(on store ss -Hltn sport = :9000)" ]; }
+test_store()    { :; }
+launch_door()   { become web nginx -c "$C/door.conf" -g 'daemon off;'; }
+up_door()       { [ -n "$(on web ss -Hltn sport = :8080)" ]; }
+test_door()     { nginx -t -q -c "$C/door.conf"; }
+launch_shield() { become shield nginx -c "$C/shield.conf" -g 'daemon off;'; }
+up_shield()     { [ -n "$(on shield ss -Hltn sport = :80)" ]; }
+test_shield()   { nginx -t -q -c "$C/shield.conf"; }
+
+crowd_paths() { printf '  client_body_temp_path %s/tmp; proxy_temp_path %s/tmp; fastcgi_temp_path %s/tmp; uwsgi_temp_path %s/tmp; scgi_temp_path %s/tmp;\n' "$C" "$C" "$C" "$C" "$C"; }
+
+# The door as the lesson finds it: it works, and has no limit of any kind.
+door_bare() {
+  cat > "$C/door.conf" <<N
+# The web server of the shop. It stands between the visitors and the program.
+user root;
+worker_processes 1;
+pid $C/door.pid;
+error_log $C/door-error.log warn;
+events { worker_connections 200; }
+http {
+$(crowd_paths)
+  log_format door '\$remote_addr \$time_iso8601 \$status \$request_time \$upstream_response_time "\$request_uri" "\$http_user_agent"';
+  access_log $C/door.log door;
+
+  server {
+    listen 8080;
+    location /pictures/ { root $C/www; }
+    location /          { proxy_pass http://10.30.0.10:9000; proxy_read_timeout 10s; }
+  }
+}
+N
+}
+# And as it should be at the end.
+door_good() {
+  cat > "$C/door.conf" <<N
+# The web server of the shop. It stands between the visitors and the program.
+user root;
+worker_processes 1;
+pid $C/door.pid;
+error_log $C/door-error.log warn;
+events { worker_connections 1000; }
+http {
+$(crowd_paths)
+  log_format door '\$remote_addr \$time_iso8601 \$status \$request_time \$upstream_response_time "\$request_uri" "\$http_user_agent"';
+  access_log $C/door.log door;
+
+  # Who is asking? The shield tells us, and only the shield is believed.
+  set_real_ip_from 192.0.2.60;
+  real_ip_header X-Real-IP;
+
+  # Known large offices, with many people behind one address.
+  geo \$office { default 0; 198.51.100.200 1; }
+  map \$office \$single { 0 \$binary_remote_addr; 1 ""; }
+  map \$office \$many   { 1 \$binary_remote_addr; 0 ""; }
+  limit_req_zone \$single zone=single:10m rate=10r/s;
+  limit_req_zone \$many   zone=many:1m    rate=60r/s;
+  limit_req_status 429;
+
+  # The search is dear. Two of the four workers may do it, never more.
+  limit_conn_zone \$server_name zone=search:1m;
+  limit_conn_status 503;
+
+  # A page that ten people want at the same time is made once.
+  proxy_cache_path $C/cache keys_zone=pages:1m;
+
+  # Who takes this long to say what they want will not be waited for.
+  client_header_timeout 5s;
+  client_body_timeout 5s;
+
+  server {
+    listen 8080;
+    server_name shop;
+    limit_req zone=single burst=20 nodelay;
+    limit_req zone=many burst=60 nodelay;
+    error_page 429 = @slower;
+    location @slower { add_header Retry-After 5 always; return 429 "Too many requests. Please wait 5 seconds.\n"; }
+
+    location /pictures/ { root $C/www; }
+    location /search    { limit_conn search 2; proxy_cache pages; proxy_cache_valid 200 60s; proxy_cache_lock on;
+                          proxy_pass http://10.30.0.10:9000; proxy_read_timeout 10s; }
+    location /item/     { proxy_cache pages; proxy_cache_valid 200 5s; proxy_cache_lock on;
+                          proxy_pass http://10.30.0.10:9000; proxy_read_timeout 10s; }
+    location /          { proxy_pass http://10.30.0.10:9000; proxy_read_timeout 10s; }
+  }
+}
+N
+}
+# Only the shield may come to the door.
+door_lock() {
+  on web nft delete table inet door 2> /dev/null || true
+  [ "$1" = open ] || on web nft -f - <<'NFT'
+table inet door {
+  chain input {
+    type filter hook input priority filter; policy accept;
+    tcp dport 8080 ip saddr != 192.0.2.60 counter reject with tcp reset
+  }
+}
+NFT
+}
+
+crowd_files() {
+  mkdir -p "$C/www/pictures" "$C/tmp" "$C/cache"
+  head -c 20000 /dev/zero > "$C/www/pictures/boat.jpg"
+  door_bare
+  cat > "$C/shield.conf" <<N
+# The helper in front of us. At work this is a provider with a very wide line
+# and computers in many cities. Here it is one small machine.
+user root;
+pid $C/shield.pid;
+error_log $C/shield-error.log;
+events { worker_connections 1000; }
+http {
+$(crowd_paths)
+  access_log $C/shield.log;
+  client_header_timeout 5s;
+  server {
+    listen 80;
+    location / { proxy_set_header X-Real-IP \$remote_addr; proxy_pass http://192.0.2.80:8080; proxy_read_timeout 15s; }
+  }
+}
+N
+  echo 192.0.2.80:8080 > "$C/address"
+  cat > "$C/store.py" <<'PY'
+"""The program of the shop. It has four workers. A page takes a worker 80
+thousandths of a second, a search ten times as long. Who finds no free worker
+waits."""
+import asyncio, json, time
+
+WORKERS = 4
+free = asyncio.Semaphore(WORKERS)
+now = {"busy": 0, "waiting": 0, "done": 0}
+
+
+async def visitor(reader, writer):
+    try:
+        head = await reader.readuntil(b"\r\n\r\n")
+        path = head.split()[1].decode()
+        if path == "/status":
+            body = json.dumps({"workers": WORKERS, **now}) + "\n"
+        else:
+            now["waiting"] += 1
+            try:
+                await free.acquire()
+            finally:
+                now["waiting"] -= 1
+            now["busy"] += 1
+            try:
+                await asyncio.sleep(0.8 if path.startswith("/search") else 0.08)
+            finally:
+                now["busy"] -= 1
+                now["done"] += 1
+                free.release()
+            body = f"<h1>{path}</h1>\n"
+        writer.write(f"HTTP/1.0 200 OK\r\nContent-Type: text/html\r\nContent-Length: {len(body)}\r\n\r\n{body}".encode())
+        await writer.drain()
+    except (OSError, asyncio.IncompleteReadError, IndexError):
+        pass
+    finally:
+        writer.close()
+
+
+async def main():
+    async with await asyncio.start_server(visitor, "10.30.0.10", 9000, backlog=4096) as server:
+        await server.serve_forever()
+
+asyncio.run(main())
+PY
+  sed "s|@C@|$C|g" > "$RUN/bin/visit" <<'PY'
+#!/usr/bin/env python3
+"""visit WHO... [SECONDS]: let visitors come to the shop of the lab, and count
+how they get on (pages only, no pictures). Who: customers sale partner robot office phones searchers.
+They only ever go to the shop of the lab."""
+import asyncio, random, statistics, sys, time
+
+HOST, PORT = open("@C@/address").read().split(":")
+if HOST not in ("192.0.2.80", "192.0.2.60"):
+    sys.exit("visit: only to the shop of the lab")
+FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Firefox/140.0"
+results = {}
+end = 0
+
+
+async def ask(who, address, path, agent, count=True):
+    begin, status = time.time(), 0
+    try:
+        async with asyncio.timeout(12):
+            reader, writer = await asyncio.open_connection(HOST, int(PORT), local_addr=(f"198.51.100.{address}", 0))
+            writer.write(f"GET {path} HTTP/1.1\r\nHost: shop\r\nUser-Agent: {agent}\r\nConnection: close\r\n\r\n".encode())
+            answer = await reader.read()
+            status = int(answer.split()[1])
+            writer.close()
+    except (OSError, TimeoutError, IndexError, ValueError):
+        pass
+    if count:
+        results[who].append((status, time.time() - begin))
+    return status
+
+
+def page():
+    return f"/item/{random.randint(1, 30)}"
+
+
+async def person(who, address, pause, search=0.1, picture=True):
+    """Opens a page with a picture, reads, opens the next one."""
+    await asyncio.sleep(random.random() * pause)
+    while time.time() < end:
+        path = f"/search?q={random.choice(['boat', 'rope', 'lamp', 'anchor'])}" if random.random() < search else page()
+        jobs = [ask(who, address, path, FIREFOX)]
+        if picture:
+            jobs.append(ask(who, address, "/pictures/boat.jpg", FIREFOX, count=False))
+        await asyncio.gather(*jobs)
+        await asyncio.sleep(pause * (0.5 + random.random()))
+
+
+async def partner(who):
+    """The program of a partner. When an answer comes, it asks again at once."""
+    while time.time() < end:
+        await ask(who, 140, "/api/stock", "PartnerSync/1.4")
+
+
+async def robot(who, number):
+    """A search engine. It reads every page, and it obeys when it is told to slow down."""
+    while time.time() < end:
+        number += 1
+        if await ask(who, 150, f"/item/{number}?all=1", "FriendlyBot/2.0 (+https://bot.example/about)") in (429, 503):
+            await asyncio.sleep(5)
+
+
+async def searcher(who, address):
+    """One of very many. Each one asks seldom, but only for what is dear."""
+    while time.time() < end:
+        await asyncio.sleep(random.random() * 6)
+        await ask(who, address, f"/search?q={random.randint(1000, 9999)}", FIREFOX)
+
+
+async def phone(who, address):
+    """A phone with one bar of reception. Its question comes letter by letter,
+    and when it is thrown out, it tries again."""
+    while time.time() < end:
+        begin = time.time()
+        try:
+            reader, writer = await asyncio.open_connection(HOST, int(PORT), local_addr=(f"198.51.100.{address}", 0))
+            for letter in f"GET /item/1 HTTP/1.1\r\nHost: shop\r\nUser-Agent: {FIREFOX}\r\n":
+                if time.time() > end or reader.at_eof():
+                    break
+                writer.write(letter.encode())
+                await writer.drain()
+                await asyncio.sleep(1)
+            writer.close()
+        except OSError:
+            pass
+        results[who].append((0, time.time() - begin))
+        await asyncio.sleep(1)
+
+GROUPS = {
+    "customers": lambda w: [person(w, 160 + n, 2.0) for n in range(20)],
+    "sale": lambda w: [person(w, 130 + n % 60, 1.5, 0.02, False) for n in range(150)],
+    "partner": lambda w: [partner(w) for n in range(30)],
+    "robot": lambda w: [robot(w, 1000 * n) for n in range(12)],
+    "office": lambda w: [person(w, 200, 2.0) for n in range(25)],
+    "searchers": lambda w: [searcher(w, 130 + n) for n in range(100)],
+    "phones": lambda w: [phone(w, 130 + n % 100) for n in range(250)],
+}
+
+
+async def main():
+    global end
+    words = sys.argv[1:] or ["customers"]
+    seconds = int(words.pop()) if words[-1].isdigit() else 8
+    for who in words:
+        if who not in GROUPS:
+            sys.exit(f"visit: nobody is called '{who}'. There are: {' '.join(GROUPS)}")
+    end = time.time() + seconds
+    jobs = []
+    for who in words:
+        results[who] = []
+        jobs += GROUPS[who](who)
+    await asyncio.gather(*jobs)
+    print(f"{'who':10}{'asked':>7}{'good':>7}{'refused':>9}{'failed':>8}{'middle':>10}{'slowest':>10}")
+    for who, all_ in results.items():
+        good = [t for s, t in all_ if s == 200]
+        refused = sum(s in (429, 503) for s, _ in all_)
+        row = f"{who:10}{len(all_):7}{len(good):7}{refused:9}{len(all_) - len(good) - refused:8}"
+        print(row + (f"{statistics.median(good):8.2f} s{max(good):8.2f} s" if good else f"{'-':>10}{'-':>10}"))
+
+asyncio.run(main())
+PY
+  chmod +x "$RUN/bin/visit"
+}
+
+extra_crowd() {
+  local n
+  command -v nginx > /dev/null || die "the extra 'crowd' needs: apt install nginx"
+  has store door shield
+  machine crowd store
+  # The visitors: 120 addresses, behind the office's provider.
+  cable crowd eth0 - isp1 crowd -
+  ip -n isp1 link set crowd up; ip -n isp1 address add 198.51.100.129/25 dev crowd
+  ip -n crowd link set eth0 up
+  for n in $(seq 130 254); do ip -n crowd address add 198.51.100.$n/25 dev eth0; done
+  ip -n crowd route add default via 198.51.100.129
+  ip -n isp2 route add 198.51.100.128/25 via 198.51.100.1
+  # The program stands behind the web server, on a cable of its own.
+  cable store eth0 - web store -
+  ip -n store link set eth0 up; ip -n store address add 10.30.0.10/24 dev eth0
+  ip -n web link set store up; ip -n web address add 10.30.0.1/24 dev store
+  # The helper with the wide line.
+  host shield sw3 192.0.2.60/24 -
+  ip -n shield route add default via 192.0.2.1
+  crowd_files
+  guard_service start store; guard_service start door; guard_service start shield
+  say "The shop of the lab has a new program: 'store' (10.30.0.10) with four workers. The web server"
+  say "'door' on web (192.0.2.80, port 8080) passes the visitors on to it. 'crowd' is a network full"
+  say "of visitors. 'shield' (192.0.2.60) is a helper that you will need later. Files: $C"
+  say "Try: run crowd visit customers"
+}
+
+# shellcheck disable=SC2034
+FAULTS_crowd="wild-partner strict-limit slow-phones dear-search one-address side-door"
+fault_crowd() {
+  door_good; door_lock closed; echo 192.0.2.60:80 > "$C/address"
+  case $1 in
+    wild-partner) sed -i 's/rate=10r\/s/rate=500r\/s/' "$C/door.conf" ;;
+    strict-limit) sed -i 's/198.51.100.200 1; //' "$C/door.conf" ;;
+    slow-phones)  sed -i -e '/client_header_timeout/s/5s/600s/' -e 's/connections 1000/connections 200/' "$C/door.conf"
+                  echo 192.0.2.80:8080 > "$C/address"; door_lock open ;;
+    dear-search)  sed -i 's/limit_conn search 2; //' "$C/door.conf" ;;
+    one-address)  sed -i '/set_real_ip_from/s/192.0.2.60/192.0.2.61/' "$C/door.conf" ;;
+    side-door)    door_lock open ;;
+    *)            return 1 ;;
+  esac
+  guard_service restart door
+}
+explain_crowd() {
+  case $1 in
+    wild-partner) say "The limit for one caller is 500 a second. The program of a partner uses all of it." ;;
+    strict-limit) say "The large office is no longer in the list, so its 25 people have to share the limit of one." ;;
+    slow-phones)  say "The door waits ten minutes for a question, and has only 200 places." ;;
+    dear-search)  say "The limit for the search is gone, so searches can take all four workers." ;;
+    one-address)  say "The door does not believe the shield, so all visitors have the shield's address and share one limit." ;;
+    side-door)    say "Everybody can still go straight to the door, around the shield." ;;
+  esac
+}
+# fine WHO PERCENT SECONDS: this many of its requests were good, and half of them took less than SECONDS
+fine() { awk -v w="$1" -v p="$2" -v s="$3" '$1 == w { ok = $2 > 0 && 100 * $3 / $2 >= p && $6 != "-" && $6 + 0 < s } END { exit !ok }' "$C/said"; }
+held() { awk -v w="$1" '$1 == w { ok = $4 > 20 } END { exit !ok }' "$C/said"; }
+try_crowd() { on crowd "$RUN/bin/visit" "$@" > "$C/said" 2>&1 || true; }
+check_crowd() {
+  say "Five groups of visitors come, one after the other. This takes a minute."
+  try_crowd customers office 5                # the door gets to know the pages
+  try_crowd customers office 8
+  works "on a quiet day, the customers are served"                  fine customers 97 0.6
+  works "and the 25 people in the large office, behind one address" fine office 97 0.6
+  try_crowd customers partner 8
+  works "a wild program does not disturb the customers"             fine customers 95 0.6
+  works "and it is told to slow down"                               held partner
+  try_crowd customers searchers 10
+  works "very many searches at once don't, either"                  fine customers 80 0.6
+  try_crowd customers sale 8
+  works "and a sale is a good day"                                  fine sale 90 1
+  try_crowd customers phones 15
+  works "slow phones take nobody's place"                           fine customers 95 0.6
+  works "nobody comes to the door past the shield"                  no_side_door
+}
+no_side_door() { ! on crowd curl -s -m 3 -o /dev/null http://192.0.2.80:8080/item/1; }
+
+# ------------------------------------------------------------------- zones
+# A company in one house: a router with a cable for each zone. The zones are
+# there from the beginning, and so are the ways between all of them.
+
+Z=$RUN/zones
+ZONES="staff:10 guests:20 servers:30 public:40 things:50 backup:60 manage:99"
+
+# member NAME ZONE NUMBER SWITCH: a machine in a zone.
+member() {
+  local n; n=$(printf '%s\n' $ZONES | sed -n "s/^$2://p")
+  machine "$1"
+  plug "$1" eth0 - "$4"
+  ip -n "$1" link set eth0 up
+  ip -n "$1" address add "10.2.$n.$3/24" dev eth0
+  ip -n "$1" address add "fd00:2:$n::$3/64" dev eth0 nodad
+  ip -n "$1" route add default via "10.2.$n.1"
+  ip -n "$1" -6 route add default via "fd00:2:$n::1"
+}
+# opens NAME PORT...: the machine answers at these ports, with one line.
+opens() { local ns=$1; shift; on "$ns" setsid python3 "$Z/answers.py" "$ns" "$@" < /dev/null > /dev/null 2>&1 & }
+
+zone_rules() { # good | none
+  on middle nft delete table inet zones 2> /dev/null || true
+  on middle nft delete table ip zones 2> /dev/null || true
+  [ "$1" = good ] || return 0
+  cat > "$Z/zones.nft" <<'NFT'
+# Who may talk to whom. One line for each need, with the reason.
+table inet zones {
+  set wanted {
+    typeof iifname . oifname . tcp dport
+    flags timeout
+    elements = {
+      "staff"  . "servers" . 445  comment "files",
+      "staff"  . "things"  . 9100 comment "printing",
+      "staff"  . "public"  . 443  comment "our own shop",
+      "staff"  . "world"   . 443  comment "web",
+      "guests" . "world"   . 443  comment "web",
+      "world"  . "public"  . 443  comment "customers of the shop",
+      "public" . "servers" . 5432 comment "the shop asks its database",
+      "things" . "servers" . 445  comment "the printer files its scans",
+      "backup" . "servers" . 22   comment "the backup fetches",
+      "backup" . "public"  . 22   comment "the backup fetches",
+      "manage" . "servers" . 22   comment "administration",
+      "manage" . "public"  . 22   comment "administration",
+      "manage" . "backup"  . 22   comment "administration"
+    }
+  }
+  set refused {
+    typeof iifname . oifname . tcp dport
+    flags dynamic
+    counter
+    size 1000
+  }
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    meta l4proto { icmp, ipv6-icmp } limit rate 20/second accept
+    iifname . oifname . tcp dport @wanted accept
+    add @refused { iifname . oifname . tcp dport }
+    reject with icmpx admin-prohibited
+  }
+  chain input {
+    type filter hook input priority filter; policy accept;
+    ct state established,related accept
+    iifname != { "manage", "lo" } tcp dport { 22, 443 } counter reject with tcp reset
+  }
+}
+NFT
+}
+
+zones_files() {
+  mkdir -p "$Z"
+  cat > "$Z/answers.py" <<'PY'
+import socketserver, sys, threading, socket
+
+name, ports = sys.argv[1], [int(p) for p in sys.argv[2:]]
+
+
+class Line(socketserver.BaseRequestHandler):
+    def handle(self):
+        self.request.sendall(f"{name}, port {self.server.server_address[1]}\n".encode())
+
+
+class Server(socketserver.ThreadingTCPServer):
+    address_family, allow_reuse_address, daemon_threads = socket.AF_INET6, True, True
+
+for port in ports[1:]:
+    threading.Thread(target=Server(("::", port), Line).serve_forever, daemon=True).start()
+Server(("::", ports[0]), Line).serve_forever()
+PY
+  cat > "$RUN/bin/ways" <<'PY'
+#!/usr/bin/env python3
+"""ways [-6] [MACHINE...]: from which machine can you reach what? Every pair is
+tried once. Nothing is sent, the connection is only opened."""
+import os, subprocess, sys
+
+SIX = "-6" in sys.argv
+ROWS = [a for a in sys.argv[1:] if a != "-6"] or "pc guest printer shop vault admin outsider".split()
+WHAT = [("share", 30, 5, 445), ("db", 30, 6, 5432), ("db", 30, 6, 22), ("shop", 40, 10, 443), ("printer", 50, 9, 9100),
+        ("vault", 60, 8, 22), ("router", 30, 1, 443), ("internet", 0, 0, 443)]
+TRY = '''
+import socket, sys
+from concurrent.futures import ThreadPoolExecutor
+def go(t):
+    a, p = t.rsplit("|", 1)
+    s = socket.socket(socket.AF_INET6 if ":" in a else socket.AF_INET); s.settimeout(1.5)
+    try: s.connect((a, int(p))); return "yes"
+    except TimeoutError: return "."
+    except OSError as e: return "no"
+with ThreadPoolExecutor(8) as pool: print(*pool.map(go, sys.argv[1:]))
+'''
+
+
+def address(zone, number):
+    if not zone:
+        return "2001:db8:99::10" if SIX else "198.51.100.10"
+    return f"fd00:2:{zone}::{number}" if SIX else f"10.2.{zone}.{number}"
+
+targets = [f"{address(z, n)}|{p}" for _, z, n, p in WHAT]
+running = [(r, subprocess.Popen(["ip", "netns", "exec", r, sys.executable, "-c", TRY, *targets], stdout=subprocess.PIPE, text=True)) for r in ROWS]
+print(f"{'from':10}" + "".join(f"{n + ':' + str(p):>13}" for n, _, _, p in WHAT))
+for row, job in running:
+    print(f"{row:10}" + "".join(f"{x:>13}" for x in job.communicate()[0].split()))
+if len(sys.argv) == 1:
+    print("yes: open.  no: refused.  .: no answer")
+PY
+  sed "s|@Z@|$Z|g" > "$RUN/bin/office-week" <<'S'
+#!/bin/bash
+# office-week: what everybody does in a week, in ten seconds.
+go() { ip netns exec "$1" timeout 1 bash -c "exec 3<> /dev/tcp/$2/$3 && head -n 1 <&3" > /dev/null 2>&1; }
+for i in 1 2 3 4 5; do
+  go pc 10.2.30.5 445 & go pc2 10.2.30.5 445 & go pc 10.2.50.9 9100 & go pc 198.51.100.10 443 &
+  go pc2 10.2.40.10 443 & go guest 198.51.100.10 443 & go outsider 10.2.40.10 443 & go outsider 10.2.40.10 443 &
+  go shop 10.2.30.6 5432 & go shop 10.2.30.6 5432 &
+  [ $i != 2 ] || { go vault 10.2.30.5 22 & go vault 10.2.30.6 22 & go vault 10.2.40.10 22 & }
+  [ $i != 3 ] || { go admin 10.2.30.6 22 & go admin 10.2.40.10 22 & go admin 10.2.60.8 22 & }
+  [ $i != 4 ] || { go printer 10.2.30.5 445 & }
+  [ $i != 5 ] || { go camera 198.51.100.10 8883 & go guest 10.2.50.9 9100 & }
+  sleep 1.5
+done
+wait
+S
+  chmod +x "$RUN/bin/ways" "$RUN/bin/office-week"
+}
+
+extra_zones() {
+  local z n
+  mkdir -p "$RUN/bin" "$RUN/guard"
+  machine middle outsider
+  switch floor hall
+  # The router: one cable for each zone, called like the zone.
+  for z in $ZONES; do
+    n=${z#*:}; z=${z%:*}
+    if [ "$z" = staff ]; then plug middle "$z" - hall; else
+      ip -n floor link add "b-$z" type bridge stp_state 0 mcast_snooping 0; ip -n floor link set "b-$z" up
+      cable middle "$z" - floor "$z" -; ip -n floor link set "$z" master "b-$z" up
+    fi
+    ip -n middle link set "$z" up
+    ip -n middle address add "10.2.$n.1/24" dev "$z"
+    ip -n middle address add "fd00:2:$n::1/64" dev "$z" nodad
+  done
+  on middle sysctl -qw net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1
+  # The machines. Those on the switch "floor" are moved to the bridge of their zone.
+  member pc staff 21 hall; member pc2 staff 22 hall
+  member guest guests 31 floor;  member share servers 5 floor;  member db servers 6 floor
+  member shop public 10 floor;   member printer things 9 floor; member camera things 7 floor
+  member vault backup 8 floor;   member admin manage 2 floor
+  for z in guest:guests share:servers db:servers shop:public printer:things camera:things vault:backup admin:manage; do
+    ip -n floor link set "${z%:*}" master "b-${z#*:}"
+  done
+  # The internet: one server that anybody may ask.
+  cable middle world - outsider eth0 -
+  ip -n middle link set world up; ip -n middle address add 198.51.100.1/24 dev world
+  ip -n middle address add 2001:db8:99::1/64 dev world nodad
+  ip -n outsider link set eth0 up; ip -n outsider address add 198.51.100.10/24 dev eth0
+  ip -n outsider address add 2001:db8:99::10/64 dev eth0 nodad
+  ip -n outsider route add default via 198.51.100.1; ip -n outsider -6 route add default via 2001:db8:99::1
+  zones_files
+  opens share 445 22; opens db 5432 22; opens shop 443 22; opens printer 9100 80; opens camera 80
+  opens vault 22; opens middle 443 22; opens outsider 443 8883; opens pc 5000; opens pc2 5000
+  sleep 1
+  say "A company in one house. The router 'middle' has a cable for each zone: staff (pc, pc2), guests"
+  say "(guest), servers (share, db), public (shop), things (printer, camera), backup (vault) and"
+  say "manage (admin). Behind 'world' is the internet, with 'outsider'. The router passes everything on."
+  say "Try: run middle ways"
+}
+
+# shellcheck disable=SC2034
+FAULTS_zones="old-family second-card no-scans open-settings stale-exception no-way-back"
+fault_zones() {
+  local n
+  zone_rules good
+  # Take back what the fault of a second card has left.
+  on share sysctl -qw net.ipv4.ip_forward=0
+  ip -n share link del eth1 2> /dev/null || true
+  ip -n camera route del 10.2.30.0/24 2> /dev/null || true
+  ip -n db route del 10.2.50.0/24 2> /dev/null || true
+  case $1 in
+    old-family)    sed -i -e 's/^table inet zones/table ip zones/' -e 's/{ icmp, ipv6-icmp }/icmp/' -e 's/icmpx admin/icmp type admin/' "$Z/zones.nft" ;;
+    second-card)   cable share eth1 - floor share2 -
+                   ip -n floor link set share2 master b-things up
+                   ip -n share link set eth1 up; ip -n share address add 10.2.50.5/24 dev eth1
+                   on share sysctl -qw net.ipv4.ip_forward=1
+                   ip -n camera route add 10.2.30.0/24 via 10.2.50.5
+                   ip -n db route add 10.2.50.0/24 via 10.2.30.5 ;;
+    no-scans)      sed -i '/files its scans/d' "$Z/zones.nft" ;;
+    open-settings) sed -i '/iifname != { "manage", "lo" }/d' "$Z/zones.nft" ;;
+    stale-exception) sed -i '/"public" . "servers" . 5432/a\      "public" . "servers" . 22   comment "temporary, for the move, until Friday",' "$Z/zones.nft" ;;
+    no-way-back)   sed -i '0,/ct state established,related accept/{/ct state established,related accept/d}' "$Z/zones.nft" ;;
+    *)             return 1 ;;
+  esac
+  on middle nft -f "$Z/zones.nft"
+}
+explain_zones() {
+  case $1 in
+    old-family)    say "The rules stand in a table for IPv4 only. Over IPv6, everybody still reaches everything." ;;
+    second-card)   say "The file server has a second card in the zone of the things, and passes packets on." ;;
+    no-scans)      say "The way from the printer to the file server is missing, so its scans do not arrive." ;;
+    open-settings) say "Nothing protects the router itself. Its settings are open to every zone." ;;
+    stale-exception) say "An exception 'until Friday' is still there: the shop may log in to the servers." ;;
+    no-way-back)   say "The rule for answers is missing, so every conversation dies after the first packet." ;;
+  esac
+}
+# way FROM ADDRESS PORT: can it be opened?
+way()    { on "$1" timeout 2 bash -c "exec 3<> /dev/tcp/$2/$3" 2> /dev/null; }
+noway()  { ! way "$@"; }
+check_zones() {
+  works "the staff reaches its files"                              way pc 10.2.30.5 445
+  works "and the printer"                                          way pc 10.2.50.9 9100
+  works "customers reach the shop"                                 way outsider 10.2.40.10 443
+  works "and the shop its database"                                way shop 10.2.30.6 5432
+  works "the printer can file its scans"                           way printer 10.2.30.5 445
+  works "the backup can fetch"                                     way vault 10.2.30.6 22
+  works "a guest gets out to the internet"                         way guest 198.51.100.10 443
+  works "and nowhere inside"                                       noway guest 10.2.30.5 445
+  works "over IPv6, neither"                                       noway guest fd00:2:30::5 445
+  works "the shop can't log in to the servers"                     noway shop 10.2.30.6 22
+  works "the camera does not reach the database"                   noway camera 10.2.30.6 5432
+  works "nobody can open anything at the backup, except the admin" noway pc 10.2.60.8 22
+  works "a guest does not see the settings of the router"          noway guest 10.2.20.1 443
+  works "the admin does"                                           way admin 10.2.99.1 443
+}
 
 # ---------------------------------------------------------------- the doors
 # What netlab.sh calls.
