@@ -53,6 +53,9 @@ GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver stor
 
 # Every server program of a scene is started by a function launch_NAME, which
 # ends in "become". Its process ID and its log are in $RUN/guard.
+# Ubuntu allows some programs only their usual files (AppArmor), and ours are in /run/netlab.
+# For small scripts that start such a program: a line that sets $free for them.
+free_of_apparmor() { echo 'free=; ! aa-exec -p unconfined -- true 2> /dev/null || free="aa-exec -p unconfined --"'; }
 become() { # MACHINE COMMAND...: turn into this program, on this machine
   local ns=$1 free=(); shift
   ! aa-enabled -q 2>/dev/null || free=(aa-exec -p unconfined --)
@@ -515,6 +518,8 @@ C
 # plug-in: what a computer does when its cable goes in. It logs in, if there
 # is a file with its settings, and then it asks for an address.
 me=$(ip netns identify $$); card=eth0; driver=wired
+# Ubuntu allows dhclient only its usual files (AppArmor), and ours are here.
+free=; ! aa-exec -p unconfined -- true 2> /dev/null || free="aa-exec -p unconfined --"
 [ ! -e /sys/class/net/wlan0 ] || { card=wlan0; driver=nl80211; }
 pkill -F @J@/$me.pid 2> /dev/null; pkill -F @J@/$me-dhcp.pid 2> /dev/null; sleep 0.3
 ip address flush dev $card; ip link set $card down; ip link set $card up
@@ -525,7 +530,7 @@ if [ -e @J@/$me.conf ] && [ "$1" != silent ]; then
   for i in $(seq 60); do grep -q 'EAP-SUCCESS\|EAP-FAILURE' @J@/$me.log && tries=9 && break; sleep 0.25; done
 fi
 for i in $(seq ${tries:-9}); do
-  timeout 3 dhclient -1 -pf @J@/$me-dhcp.pid -lf @J@/$me.leases $card > /dev/null 2>&1
+  timeout 3 $free dhclient -1 -pf @J@/$me-dhcp.pid -lf @J@/$me.leases $card > /dev/null 2>&1
   ip -4 -br address show dev $card | grep -q / && break
 done
 address=$(ip -4 -br address show dev $card | awk '{ print $3 }')
@@ -2412,7 +2417,8 @@ C
   cat > "$w/again.sh" << C
 # again.sh collector|sender: start this rsyslogd again, with its present settings
 [ ! -s "$w/\$1.pid" ] || kill "\$(cat "$w/\$1.pid")"; sleep 1
-rsyslogd -f "$w/\$1.conf" -i "$w/\$1.pid" < /dev/null > /dev/null 2>&1
+$(free_of_apparmor)
+\$free rsyslogd -f "$w/\$1.conf" -i "$w/\$1.pid" < /dev/null > /dev/null 2>&1
 C
   unconfined files sh "$w/again.sh" collector
   unconfined laptop sh "$w/again.sh" sender
@@ -2450,7 +2456,8 @@ C
   cat > "$w/ask-again.sh" << C
 # ask-again.sh: start the laptop's chronyd again, with its present settings
 [ ! -s "$w/chrony-laptop.pid" ] || kill "\$(cat "$w/chrony-laptop.pid")"; sleep 1
-chronyd -x -u root -L 0 -l "$w/laptop-time.log" -f "$w/chrony-laptop.conf" < /dev/null > /dev/null 2>&1
+$(free_of_apparmor)
+\$free chronyd -x -u root -L 0 -l "$w/laptop-time.log" -f "$w/chrony-laptop.conf" < /dev/null > /dev/null 2>&1
 C
   unconfined laptop sh "$w/ask-again.sh"
   say "files gives out the time with a signature now (NTS), and the laptop asks it for that."
@@ -2773,8 +2780,18 @@ S
 }
 FAULTS_suspicion="false-router broken-signature calls-home own-job"
 fault_suspicion() {
+  local i
+  # Whatever the reader has tried before, a morning begins from the same state.
+  on files pkill -f "$P/files/[bcf]" || true
+  rm -f "$P/files/cache/fontd"
+  if ip netns list | grep -qw box; then
+    ip netns pids box | xargs -r kill; ip netns del box; ip -n sw1 link del box 2> /dev/null || true
+    ip -n laptop -6 route flush default; service restart dnsmasq > /dev/null 2>&1 || true
+  fi
+  signed_all; service restart named; guard_service restart resolver
   case $1 in
-    false-router)     extra_box > /dev/null; on laptop ping -6 -c 1 -W 1 2001:db8:80::80 > /dev/null 2>&1 || true ;;
+    false-router)     extra_box > /dev/null
+                      for i in $(seq 40); do ip -n laptop -6 route show default | grep -q 1077 && break; sleep 0.5; done ;;
     broken-signature) fault_signed expired-signature ;;
     calls-home)       printf 'while true; do (echo ready; sleep 5) | nc -q 0 192.0.2.66 443; sleep 5; done\n' > "$P/files/cache/fontd"
                       chown www-data: "$P/files/cache/fontd"; touch -d '03:12' "$P/files/cache/fontd"

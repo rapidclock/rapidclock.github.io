@@ -250,8 +250,10 @@ exit 0
 X
   cat > "$RUN/renew" <<X
 #!/bin/sh
+# Ubuntu allows dhclient only its usual files (AppArmor), and ours are here.
+free=; ! aa-exec -p unconfined -- true 2> /dev/null || free="aa-exec -p unconfined --"
 ip addr flush dev eth0 scope global
-timeout 12 dhclient -1 -sf $RUN/lease -lf /dev/null -pf $RUN/renew.\$\$ -cf /dev/null eth0 > /dev/null 2>&1
+timeout 12 \$free dhclient -1 -sf $RUN/lease -lf /dev/null -pf $RUN/renew.\$\$ -cf /dev/null eth0 > /dev/null 2>&1
 ip -4 -br addr show dev eth0 | grep '[0-9]\\.' || { echo "no server has answered"; exit 1; }
 ip route
 X
