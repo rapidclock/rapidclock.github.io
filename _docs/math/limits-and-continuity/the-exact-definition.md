@@ -11,7 +11,7 @@ prereqs:
   - /math/reading-and-reasoning/quantifiers/
   - /math/advanced-algebra/inequalities-as-tools/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/what-the-real-numbers-guarantee/
 ---
 
 ## The problem

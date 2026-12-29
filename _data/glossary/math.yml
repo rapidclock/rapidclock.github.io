@@ -107,6 +107,9 @@
 - term: "bisection"
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "Finding a zero by halving: keep the half of the interval across which the sign changes, and repeat. Each step halves the possible error."
+- term: "Bolzano-Weierstrass theorem"
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "Every bounded sequence has a subsequence that converges. The proof hunts for the limit by halving."
 - term: "bounded"
   auto: false
   local: ["bounded"]
@@ -118,6 +121,13 @@
 - term: "catenary"
   home: /math/complex-numbers/hyperbolic-functions/
   definition: "The curve of a chain or a string that hangs from two points under its own weight. It is a hyperbolic cosine."
+- term: "Cauchy criterion"
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "A sequence of real numbers converges exactly when it is a Cauchy sequence. It is a test for convergence that does not need the limit."
+- term: "Cauchy sequence"
+  also: ["Cauchy sequences"]
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "A sequence whose terms from some index on all lie within any given tolerance of each other. That neighbouring terms get close is not enough."
 - term: "ceiling"
   auto: false
   home: /math/functions/functions-in-pieces/
@@ -153,6 +163,14 @@
 - term: "common ratio"
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
   definition: "The factor that a geometric sequence multiplies by at each step."
+- term: "compact"
+  auto: false
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "Of an interval or a set: bounded, and with its ends or its rim included. Every sequence in it has a subsequence with a limit in it, and a continuous function reaches a largest and a smallest value on it."
+- term: "complete"
+  auto: false
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "Of the real numbers: they have the least upper bound property, so the number line has no gaps. The fractions are not complete."
 - term: "complex amplitude"
   also: ["complex amplitudes"]
   home: /math/complex-numbers/rotating-arrows/
@@ -353,6 +371,9 @@
   also: ["extrapolation", "extrapolate"]
   home: /math/functions/reading-a-graph/
   definition: "Reading a graph or a formula outside the range where there are data. Nothing there supports the answer."
+- term: "extreme value theorem"
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "A continuous function on a closed interval reaches a largest and a smallest value. It fails when an end is missing, when the interval runs on for ever, or when the function has a break."
 - term: "factoring"
   also: ["factor", "factored"]
   auto: false
@@ -392,6 +413,10 @@
   auto: false
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
   definition: "A list of numbers that is multiplied by the same factor at each step, like 3, 6, 12, 24."
+- term: "greatest lower bound"
+  also: ["infimum"]
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "The largest of the lower bounds of a set, also called the infimum. It need not belong to the set."
 - term: "growth factor"
   also: ["growth factors"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
@@ -493,6 +518,13 @@
   also: ["leading terms"]
   home: /math/advanced-algebra/sums-worth-knowing/
   definition: "The term that is far larger than all others when the variable is large."
+- term: "least upper bound"
+  also: ["supremum"]
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "The smallest of the upper bounds of a set, also called the supremum. It need not belong to the set."
+- term: "least upper bound property"
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "Every set of real numbers that has a member and an upper bound has a least upper bound. It is what tells the real numbers from the fractions."
 - term: "limit"
   also: ["limits"]
   auto: false
@@ -538,6 +570,10 @@
   also: ["marginal rates"]
   home: /math/functions/functions-in-pieces/
   definition: "What the next unit costs or brings, and not the average over all of them."
+- term: "maximum"
+  auto: false
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "The largest member of a set, or the largest value of a function. It has to be a member, so a set can have a least upper bound and no maximum."
 - term: "midline"
   home: /math/trigonometry/sine-waves/
   definition: "The level halfway between the top and the bottom of a wave."
@@ -545,6 +581,10 @@
   also: ["midpoints"]
   home: /math/algebra-refresher/lines/
   definition: "The point halfway between two points. Its coordinates are the averages of theirs."
+- term: "minimum"
+  auto: false
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "The smallest member of a set, or the smallest value of a function. It has to be a member, so a set can have a greatest lower bound and no minimum."
 - term: "modulus"
   also: ["moduli"]
   home: /math/complex-numbers/the-complex-plane/
@@ -578,6 +618,9 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "Q is necessary for P when P cannot be true without Q."
+- term: "nested intervals"
+  home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
+  definition: "Closed intervals that each lie inside the one before, with lengths that go to 0. Exactly one number lies in all of them."
 - term: "normal (of a line)"
   also: ["normal"]
   auto: false

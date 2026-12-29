@@ -830,3 +830,121 @@ def _(a):
     root_equal = lambda k: [((j - 0.5) / k, math.sqrt(j / k) - math.sqrt((j - 1) / k)) for j in range(1, k + 1)]
     root_rise = lambda k: [(((2 * j - 1) / (2 * k)) ** 2, 1 / k) for j in range(1, k + 1)]
     a("paper, work it", _stair_error(math.sqrt, root_equal(50)) < 0.1 < _stair_error(math.sqrt, root_equal(49), 20001) and rounds_to(1 / 12, "0.083") and _stair_error(math.sqrt, root_rise(6)) < 0.0834 and close(1 / (2 * 5), 0.1) and math.sqrt(1 / 100) == 0.1, says="**Answer:** (a) 50 pieces. (b) The error is at most $$\\tfrac{1}{2k}$$, and 6 steps win.")
+
+
+# ----- 8.9 what the real numbers guarantee -----
+
+
+def _route(r):
+    """Length in km of the tight route between two places 5 km from the centre, around a circle of radius r km."""
+    return 2 * math.sqrt(25 - r * r) + r * (math.pi - 2 * math.acos(r / 5))
+
+
+def _dedekind(x, d=2):
+    """Dedekind's step towards the square root of d."""
+    return x * (x * x + 3 * d) / (3 * x * x + d)
+
+
+def _cable(a):
+    """Yearly cost of the cable of example 1 with the cross-section a."""
+    return 40 * a + 250000 / a
+
+
+def _train_marks(marks, decay=0.0):
+    """Weights of the one-weight classifier after the numbers of steps in marks."""
+    w, out = 0.0, {}
+    for n in range(1, max(marks) + 1):
+        w += 1 / (1 + math.exp(w)) - decay * w
+        if n in marks:
+            out[n] = w
+    return out
+
+
+def _train_stop(tol):
+    """Step and weight at which the loss first changes by less than tol."""
+    loss = lambda w: math.log1p(math.exp(-w))
+    w, n = 0.0, 0
+    prev = loss(w)
+    while True:
+        n += 1
+        w += 1 / (1 + math.exp(w))
+        now = loss(w)
+        if prev - now < tol:
+            return n, w
+        prev = now
+
+
+def _chords(n):
+    """Total length of n chords under the parabola y = x^2 between 0 and 1."""
+    return sum(math.hypot(1 / n, ((k + 1) / n) ** 2 - (k / n) ** 2) for k in range(n))
+
+
+@page(S + "what-the-real-numbers-guarantee/")
+def _(a):
+    turn = math.acos(3 / 5)
+    a("opening, the tight route", math.sqrt(25 - 9) == 4 and _all(((turn, "0.9273"), (math.pi - 2 * 0.9273, "1.2870"), (3 * 1.2870, "3.861"), (_route(3), "11.861"))), says="$$4 + 3.861 + 4 = 11.861 \\text{ km}$$")
+    more = lambda d: (_route(3 + d) - _route(3)) * 1000
+    a("opening, the clearances", _all(((more(0.1), "131.2"), (more(0.01), "12.9"), (more(0.001), "1.29"), (more(1e-6) * 1000, "1.3"))) and all(more(d) > 0 for d in (1e-9, 1e-7, 1e-5)) and more(1e-7) < more(1e-6), says="| longer than 11.861 km by | 131.2 m | 12.9 m | 1.29 m | 1.3 mm |")
+    a("opening, the price of a metre", rounds_to(math.pi - 2 * turn, "1.29") and round(1.29 * 1800, -2) == 2300, says="which is 2,300 in money")
+    a("step 1, the test", F(100, 101) > 1 - F(1, 100) and rounds_to(100 / 101, "0.9901") and not F(99, 100) > 1 - F(1, 100), says="$$\\tfrac{100}{101} = 0.9901$$")
+    a("step 1, tops need not occur together", rounds_to(math.sqrt(2), "1.414") and all(close(math.sin(t) + math.cos(t), math.sqrt(2) * math.sin(t + math.pi / 4)) for t in (0.0, 0.3, 1.0, 2.5, 4.0)), says="and its supremum is $$\\sqrt2 = 1.414$$, not 2")
+    low = [F(1), _dedekind(F(1)), _dedekind(_dedekind(F(1)))]
+    high = [F(3, 2), _dedekind(F(3, 2)), _dedekind(_dedekind(F(3, 2)))]
+    a("step 2, the table", low[1:] == [F(7, 5), F(1393, 985)] and high[1:] == [F(99, 70), F(3880899, 2744210)] and all(x * x < 2 for x in low) and all(x * x > 2 for x in high) and low[0] < low[1] < low[2] < high[2] < high[1] < high[0] and _all(((low[2], "1.4142132"), (high[1], "1.4142857"), (high[2], "1.4142135624"))), says="| ceiling $$\\tfrac32$$ | $$\\tfrac{99}{70} = 1.4142857$$ | $$\\tfrac{3880899}{2744210} = 1.4142135624$$ |")
+    tries = [(F(p, q), d) for p in (1, 2, 7, 10) for q in (1, 3, 5) for d in (2, 3, 7)]
+    a("step 2, the two identities", all(_dedekind(x, d) - x == 2 * x * (d - x * x) / (3 * x * x + d) and _dedekind(x, d) ** 2 - d == (x * x - d) ** 3 / (3 * x * x + d) ** 2 for x, d in tries), says="$$y - x = \\frac{2x\\,(2 - x^2)}{3x^2 + 2} \\qquad\\qquad y^2 - 2 = \\frac{(x^2 - 2)^3}{(3x^2 + 2)^2}$$")
+    a("step 4, sines", _all(((math.sin(22), "-0.00885"), (math.sin(355), "-0.00003"), (math.sin(8), "0.989"), (math.sin(33), "0.99991"), (math.sin(366), "0.99999"))), says="sin 22 = −0.00885 and sin 355 = −0.00003")
+    harmonic = lambda n: sum(F(1, k) for k in range(1, n + 1))
+    a("step 5, the trap of the neighbours", rounds_to(math.sqrt(1000001) - math.sqrt(1000000), "0.0005") and close(math.sqrt(1000001) - math.sqrt(1000000), 1 / (math.sqrt(1000001) + math.sqrt(1000000)), rel=1e-6) and all(harmonic(2 * n) - harmonic(n) >= F(1, 2) for n in (1, 2, 5, 40, 150)), says="At n = 1,000,000 that is 0.0005")
+    a("step 5, the table", [q / (1 - q) for q in (F(1, 2), F(9, 10), F(99, 100), F(999, 1000))] == [1, 9, 99, 999], says="| the rest of the way is at most this times the last step | 1 | 9 | 99 | 999 |")
+    a("step 6, at least 50 metres", rounds_to(more(0.05), "65") and all(more(0.05) < more(d) for d in (0.0501, 0.06, 0.5, 1.0, 2.0)) and close(_route(5), 5 * math.pi), says="it is 65 m longer than 11.861 km")
+    a("step 7, one over x", all(F(1, n) - F(1, 2 * n) == F(1, 2 * n) and 2 * n - n == n for n in (1, 10, 1000)), says="their values n and 2n move apart")
+    best = math.sqrt(6250)
+    a("example 1, the box and the best size", _cable(100) == 6500 and 250000 / 38 > 6500 and 40 * 163 > 6500 and 38 < best < 163 and _all(((best, "79.06"), (_cable(best), "6324.56"), (40 * 79.06, "3162.40"), (250000 / 79.06, "3162.16"))), says="The cheapest cross-section is 79.06 mm², at 6,324.56 a year.")
+    sold = (35, 50, 70, 95, 120, 150)
+    a("example 1, the sizes that are sold", _all(((_cable(70), "6371.43"), (_cable(95), "6431.58"), (_cable(120), "6883.33"), (2800 + 3571.43, "6371.43"), (3800 + 2631.58, "6431.58"), (6371.43 - 6324.56, "46.87"), (46.87 / 6324.56 * 100, "0.7"))) and _cable(50) == 7000 and min(sold, key=_cable) == 70, says="It costs 46.87 a year more than the ideal size, which is 0.7%.")
+    a("example 1, at most 60", _all(((250000 / 60, "4166.67"), (_cable(60), "6566.67"))) and all(_cable(x) > _cable(60) for x in (40, 50, 59, 59.99)), says="(d) 60 mm² at 6,566.67")
+    q60, q1 = math.exp(-60 / 300), math.exp(-1 / 300)
+    first = lambda q: _first_index(lambda n: 60 * (1 - q) * q ** (n - 1) < 0.05)
+    a("example 2, a reading a minute", first(q60) == 28 and _all(((q60, "0.8187"), (60 * (1 - q60), "10.876"), (0.05 / 10.876, "0.004597"), (math.log(0.004597), "-5.3824"), (5.3824 / 0.2, "26.9"), (60 * q60**28, "0.22"), (80 - 60 * q60**28, "79.78"))), says="$$T_{28} = 80 - 60 \\cdot 0.8187^{28} = 80 - 0.22 = 79.78\\ °\\text{C}$$")
+    a("example 2, a reading a second", first(q1) == 417 and _all(((q1, "0.99667"), (60 * (1 - q1), "0.19967"), (0.05 / 0.19967, "0.2504"), (-math.log(0.2504), "1.3847"), (1.3847 * 300, "415.4"), (60 * math.exp(-417 / 300), "14.94"), (80 - 60 * math.exp(-417 / 300), "65.06"), (417 / 60, "7"))), says="$$T = 80 - 60\\,e^{-417/300} = 80 - 14.94 = 65.06\\ °\\text{C}$$")
+    a("example 2, the table", _all(((q60 / (1 - q60), "4.52"), (q1 / (1 - q1), "299.5"), (60 * (1 - q60) * q60**27, "0.0491"), (60 * (1 - q1) * q1**416, "0.0499"), (60 * (1 - q60) * q60**26, "0.0600"), (60 * q60**28, "0.22"), (60 * q1**417, "14.94"))), says="| a reading a second | 0.99667 | 299.5 | 0.0499 | 14.94 |")
+    temps = [80 - 60 * q60**n for n in range(3)]
+    a("example 2, the repair", _all(((0.25 * (1 - q60) / q60, "0.055"), (0.25 * (1 - q1) / q1, "0.0008"), (temps[1], "30.876"), (temps[2], "39.781"), (temps[2] - temps[1], "8.905"), (8.905 / 10.876, "0.8188"), (1 - 0.8188, "0.1812"), (0.8188 / 0.1812, "4.519"), (4.519 * 8.905, "40.24"), (39.781 + 40.24, "80.02"))), says="$$39.781 + 4.519 \\cdot 8.905 = 39.781 + 40.24 = 80.02$$")
+    marks = _train_marks({1, 10, 100, 1000, 10000, 1000000})
+    loss = lambda w: math.log1p(math.exp(-w))
+    a("example 3, the table", _all(((marks[1], "0.500"), (marks[10], "2.263"), (marks[100], "4.589"), (marks[1000], "6.905"), (marks[10000], "9.210"), (marks[1000000], "13.816"), (loss(marks[1]), "0.4741"), (loss(marks[10]), "0.0990"), (loss(marks[100]), "0.0101"), (loss(marks[1000]), "0.00100"), (loss(marks[10000]), "0.00010"), (loss(marks[1000000]), "0.000001"), (math.log(100), "4.605"), (math.log(1000), "6.908"), (math.log(10000), "9.210"), (math.log(1000000), "13.816"))), says="| weight w | 0.500 | 2.263 | 4.589 | 6.905 | 9.210 | 13.816 |")
+    stops = [_train_stop(tol) for tol in (1e-4, 1e-6, 1e-8)]
+    chance = lambda w, x=0.2: 1 / (1 + math.exp(-w * x))
+    a("example 3, three runs", [n for n, _ in stops] == [102, 1003, 10004] and _all(((stops[0][1], "4.61"), (stops[1][1], "6.91"), (stops[2][1], "9.21"), (chance(stops[0][1]), "0.715"), (chance(stops[1][1]), "0.799"), (chance(stops[2][1]), "0.863"), (stops[0][1], "4.609"), (0.2 * 4.609, "0.9218"), (1 / (1 + math.exp(-0.9218)), "0.715"))) and 15.9 < 36.8 / math.log(10) < 16.1, says="The three runs stop at step 102 with w = 4.61, at step 1,003 with w = 6.91, and at step 10,004 with w = 9.21.")
+    pen = lambda w: math.log1p(math.exp(-w)) + 0.005 * w * w
+    lo, hi = 0.0, 12.0
+    for _ in range(200):
+        m1, m2 = lo + (hi - lo) / 3, hi - (hi - lo) / 3
+        lo, hi = (lo, m2) if pen(m1) < pen(m2) else (m1, hi)
+    held = _train_marks({100, 500, 5000}, decay=0.01)
+    a("example 3, the penalty", _all(((pen(3), "0.0936"), (pen(3.3), "0.0907"), (pen(3.4), "0.0906"), (pen(3.5), "0.0910"), (pen(4), "0.0981"), (lo, "3.36"), (pen(lo), "0.0906"), (math.log(2), "0.693"), (0.005 * 144, "0.72"), (held[100], "3.343"), (held[500], "3.359"), (held[5000], "3.359"), (chance(held[500]), "0.662"))) and pen(0) == math.log(2) and all(pen(w) > pen(0) for w in (-12.0, 12.0, -30.0, 30.0)), says="It is at 3.343 after 100 steps and at 3.359 after 500")
+    a(1, True, says="(a) sup 3, not a member; inf −2, a member. (b) sup 3, a member; inf 2, not a member. (c) sup 1 and inf −1, neither a member. (d) sup 3 and inf −3, neither a member. (e) sup 3 and inf 2, neither a member. (f) sup 7 and inf −7, both members.")
+    a(2, (3 - 1) ** 2 - 4 == 0 and (5 - 2) ** 2 - 4 == 5 and max((x - 2) ** 2 - 4 for x in (0, 1, 2, 3, 4, 5)) == 5 and min((x - 2) ** 2 - 4 for x in (0, 1, 2, 3, 4, 5)) == -4, says="(a) max 5 at x = 5, min −4 at x = 2. (b) max 1 at x = 0; inf 0, not reached. (c) min 0.5 at x = 2; no upper bound. (d) min 0; sup 1, not reached. (e) max 1 at x = π/2; inf 0, not reached. (f) max 1 at x = 0; inf 0, not reached.")
+    part = lambda n: sum(F(1, k * 3**k) for k in range(1, n + 1))
+    a(3, _all(((part(5), "0.405144"), (F(1, 5 * 3**5), "0.000823"), (part(5) + F(1, 2 * 5 * 3**5), "0.405556"), (part(7), "0.405438"), (math.log(1.5), "0.405465"))) and all(F(1, (n + 1) * 3 ** (n + 1)) / F(1, n * 3**n) < F(1, 3) for n in range(1, 30)) and part(5) < math.log(1.5) < part(5) + F(1, 2 * 5 * 3**5) and all(math.log(2 * n) - math.log(n) > 0.69 for n in (10, 10**6)), says="(a) Yes, yes, yes. (b) Yes, no, no. (c) Yes, yes, yes. (d) No, no, no.")
+    a(4, sorted({round(0.3 * n % 1, 6) for n in range(1, 200)}) == [round(k / 10, 6) for k in range(10)] and sorted({round(math.cos(n * math.pi / 2)) for n in range(1, 50)}) == [-1, 0, 1], says="(a) 1 and −1. (b) −1, 0 and 1. (c) 0, 0.1, 0.2, …, 0.9. (d) Only 0.")
+    flow = lambda v: v / (5 + v + 0.08 * v * v)
+    v_best = math.sqrt(62.5)
+    a(5, _all(((flow(10), "0.435"), (v_best, "7.906"), (v_best * 3.6, "28.5"), (flow(v_best), "0.4415"), (flow(v_best) * 3600, "1589"), (20 / 3.6, "5.556"), (flow(20 / 3.6), "0.42654"), (450 / 1055, "0.42654"), (0.08 * (50 / 9) ** 2, "2.469"), (flow(20 / 3.6) * 3600, "1536"))) and all(flow(v) < flow(10) for v in (0.5, 1.0, 2.0, 32.0, 50.0, 300.0)) and F(50, 9) / (5 + F(50, 9) + F(8, 100) * F(50, 9) ** 2) == F(450, 1055) and F(8, 100) * F(50, 9) ** 2 == F(200, 81) and all(flow(v) < flow(v_best) for v in (7.0, 7.8, 8.0, 9.0)) and all(flow(v) < flow(20 / 3.6) for v in (1.0, 3.0, 5.0, 5.55)), says="(a) Outside the interval from 2 to 32 m/s the flow is below q(10), and inside it a largest value is reached. (b) 28.5 km/h and 1,589 cars an hour. (c) 1,536 cars an hour, at 20 km/h. (d) The supremum is still 1,536, and no permitted speed reaches it.")
+    cost = lambda s: 0.60 + 0.15 * s
+    a(6, 91 + 7 * F(4, 7) == 95 and _all(((cost(4 / 7), "0.6857"), (4.1 / 7, "0.5857"), (cost(4.1 / 7), "0.6879"), (cost(4.1 / 7) - cost(4 / 7), "0.00214"), (0.00214 * 50e6 / 1000, "107"))), says="(a) $$s = \\tfrac47$$, at 0.6857 a litre. (b) The infimum is 0.6857, not reached. (c) 0.00214 a litre, 107,000 a year. (d) The machine numbers that pass are a finite set, and it has a smallest member just above $$\\tfrac47$$.")
+    wall = lambda n: 2.52 - 0.5 * 0.9**n
+    q5 = (2.44495 - 2.43661) / (2.43661 - 2.42735)
+    q4 = (2.4450 - 2.4366) / (2.4366 - 2.4273)
+    a(7, _all(((wall(16), "2.42735"), (wall(17), "2.43661"), (wall(18), "2.44495"), (q5, "0.9006"), (q5, "0.90"), (1 - 0.9006, "0.0994"), (0.9006 / 0.0994, "9.06"), (math.log(0.0002), "-8.5172"), (math.log(0.9), "-0.10536"), (8.5172 / 0.10536, "80.8"), (0.5 * 0.9**17, "0.0834"), (0.91 / 0.09, "10.1"), (9.06 * 0.00926, "0.0839"), (2.43661 + 0.0839, "2.5205"), (0.0839 / 0.01, "8"), (wall(81) - wall(80), "0.0000109"), (q4, "0.9032"), (0.9032 / 0.0968, "9.33"), (9.33 * 0.0093, "0.0868"), (2.4366 + 0.0868, "2.5234"))) and _first_index(lambda n: 0.5 * 0.9**n < 0.0001) == 81 and wall(17) - wall(16) < 0.01, says="(a) q = 0.90. (b) About 0.084 to go, and a limit near 2.5205. (c) 8 tolerances. (d) After round 81, when the step is 0.0000109. (e) q = 0.9032 and a limit of 2.5234: the prediction is sensitive to rounding when q is near 1.")
+    a(8, True, says="(a) Its cut-off decimals rise and stay below 0.2, so they have a least upper bound. (b) No: it contains runs of zeros of every length and never ends in zeros. (c) A rule gives a fraction within any tolerance.")
+    totals = [_chords(n) for n in (1, 2, 4, 8, 16)]
+    steps = [0.04619, 0.01388, 0.00350, 0.00087]
+    a(9, _all(((totals[0], "1.41421"), (totals[1], "1.46040"), (totals[2], "1.47428"), (totals[3], "1.47778"), (totals[4], "1.47865"), (math.hypot(0.5, 0.25), "0.5590170"), (math.hypot(0.5, 0.75), "0.9013878"), (totals[1], "1.4604048"), (math.hypot(0.25, 0.0625), "0.25769"), (math.hypot(0.25, 0.1875), "0.31250"), (math.hypot(0.25, 0.3125), "0.40020"), (math.hypot(0.25, 0.4375), "0.50389"), (totals[1] - totals[0], "0.04619"), (totals[2] - totals[1], "0.01388"), (totals[3] - totals[2], "0.00350"), (totals[4] - totals[3], "0.00087"), (steps[1] / steps[0], "0.300"), (steps[2] / steps[1], "0.252"), (steps[3] / steps[2], "0.249"), (0.00087 / 3, "0.00029"), (1.47865 + 0.00029, "1.4789"), (math.sqrt(5) / 2 + math.asinh(2) / 4, "1.478943"), (1200 * 100**-0.25, "379"), (1200 * 0.001**-0.25, "6748"))) and all(t < 2 for t in totals) and totals == sorted(totals) and 0.25**2 + 0.1875**2 == 0.3125**2, says="(a) 1.41421, 1.46040 and 1.47428. (b) By the triangle inequality the totals rise and stay below 2, so they converge. (c) A factor near 0.25, and a length of about 1.4789 m. (d) The totals go to infinity, and the coast has no length in this model.")
+    a(10, _all(((math.hypot(0.03, 0.04), "0.05"), (math.atan2(0.04, 0.03), "0.9273"), (math.pi / 2 - 0.9273, "0.6435"), (0.03 * math.sin(0.6435) + 0.04 * math.cos(0.6435), "0.0500"), (0.03 + 0.04, "0.07"))) and all(0.03 * math.sin(t) + 0.04 * math.cos(t) <= 0.05 + 1e-12 for t in (0.0, 0.5, 0.6435, 1.0, 2.0, 4.0)), says="(a) 0.05 mm, at t = 0.6435. (b) 0.07 mm. (c) The supremum of a sum is at most the sum of the suprema, with equality when both are near their tops at the same places.")
+    a(11, True, says="(a) s + t is an upper bound, and for every ε a sum above s + t − ε exists. (b) An upper bound of B is one of A. (c) The mirror of the test. (d) The values of f + g are only a part of all sums f(x) + g(y).")
+    y, z = _dedekind(F(7, 5)), (F(7, 5) + 2 / F(7, 5)) / 2
+    a(12, y == F(1393, 985) and y * y == F(1940449, 970225) and y * y - 2 == F(-1, 970225) and rounds_to(float(y * y - 2), "-0.00000103") and z == F(99, 70) and z * z - 2 == F(1, 4900) and rounds_to(1 / 4900, "0.000204") and y * y < 2 < z * z, says="(a) Both follow by putting the terms over one bottom. (b) $$y = \\tfrac{1393}{985}$$, with $$y^2 - 2 = -0.00000103$$. (c) $$z = \\tfrac{99}{70}$$, with $$z^2 - 2 = 0.000204$$. (d) Quadratic against cubic convergence, and Dedekind's formula stays on its side of $$\\sqrt2$$.")
+    a(13, True, says="(a) Take a subsequence for the first coordinate and a subsequence of it for the second. (b) The three moves of Step 6. (c) The disc is bounded and contains its rim, so limits of its points stay in it. Without the rim a limit can fall on the rim.")
+    a("paper, work it", _dedekind(F(2), 3) == F(26, 15) and F(26, 15) ** 2 == F(676, 225) and F(676, 225) - 3 == F(1, 225) and _all(((26 / 15, "1.7333"), (1 / 225, "0.0044"))) and F(26, 15) < 2 and F(20, 21) > F(95, 100) and not F(19, 20) > F(95, 100), says="**Answer:** (a) $$y = \\tfrac{26}{15}$$, with $$y^2 - 3 = \\tfrac{1}{225}$$.")

@@ -2083,3 +2083,249 @@ def _():
     ax.label(0.05, 0.80, "staircase of ten steps", "warn", 12.5, "start", bold=True)
     ax.label(0.05, 0.68, "sum of ten smooth units, w = 40", "path", 12.5, "start", bold=True)
     return f
+
+
+# -- 8.9 what the real numbers guarantee --
+
+
+@figure("lub-route")
+def _():
+    f = Fig(660, 380, "A plan seen from above. Two points A and B lie on a level line, and a round reserve lies halfway between them. A dashed straight line joins A and B through the reserve. One route runs straight from A until it touches the circle, follows the circle over the top, and runs straight to B. A second route has the same shape around a slightly larger circle and never touches the reserve.")
+    cx, cy, k = 330, 222, 46
+    R = 3 * k
+    f.circle(cx, cy, R, "done", "done", 1.5)
+    f.text(cx, cy + 34, "reserve, radius 3 km", "done", 13, bold=True)
+    ax_, bx_ = cx - 5 * k, cx + 5 * k
+    f.line(ax_, cy, bx_, cy, "muted", 1.2, dash=True)
+    f.text(cx, cy - 8, "10 km in a straight line", "muted", 12)
+    for r, colour, width in ((3.55, "path", 2.2), (3.0, "warn", 2.6)):
+        th = math.degrees(math.acos(r / 5))
+        rr = r * k
+        t1 = (cx + rr * math.cos(math.radians(180 - th)), cy - rr * math.sin(math.radians(180 - th)))
+        t2 = (cx + rr * math.cos(math.radians(th)), cy - rr * math.sin(math.radians(th)))
+        f.line(ax_, cy, t1[0], t1[1], colour, width)
+        f.arc(cx, cy, rr, 180 - th, th, colour, width)
+        f.line(t2[0], t2[1], bx_, cy, colour, width)
+    f.dot(ax_, cy, "ink", 5)
+    f.dot(bx_, cy, "ink", 5)
+    f.text(ax_ - 12, cy + 5, "A", "ink", 14, "end", bold=True)
+    f.text(bx_ + 12, cy + 5, "B", "ink", 14, "start", bold=True)
+    f.text(cx, 20, "with a clearance: permitted, and longer", "path", 12.5, bold=True)
+    f.text(cx, cy - R + 54, "tight route: 11.861 km, touches", "warn", 12.5, bold=True)
+    return f
+
+
+@figure("lub-ceiling")
+def _():
+    f = Fig(660, 210, "Two number lines from 0 to 2, one above the other. On each, the stretch from 0 to 1 is drawn thick. On the upper line both ends of the stretch are filled dots. On the lower line both ends are open circles. On both lines the part from 1 to the right is marked as the upper bounds.")
+    rows = (("all x from 0 to 1, ends included: maximum 1", False), ("all x between 0 and 1, ends not included: no maximum", True))
+    for i, (name, open_) in enumerate(rows):
+        y = 70 + i * 92
+        X = f.number_line(110, y, 440, 0, 2, 0.5, labels={0: "0", 0.5: "0.5", 1: "1", 1.5: "1.5", 2: "2"})
+        f.line(X(1), y - 14, X(2) + 14, y - 14, "compare", 3, arrow=True)
+        f.text(X(1.5), y - 22, "upper bounds", "compare", 12, bold=True)
+        f.line(X(0), y, X(1), y, "path", 5)
+        for v in (0, 1):
+            if open_:
+                f.hollow(X(v), y, "path", 5.5)
+            else:
+                f.dot(X(v), y, "path", 5.5)
+        f.text(110, y - 36, name, "ink", 12.5, "start")
+    return f
+
+
+@figure("lub-gap")
+def _():
+    f = Fig(660, 330, "Three number lines, each an enlargement of a short stretch of the one above. The first runs from 1 to 2, the second from 1.4 to 1.5, the third from 1.41 to 1.42. On each line some dots on the left mark fractions whose square is below 2, and some dots on the right mark fractions whose square is above 2. A small mark between the two groups shows the place they close in on.")
+    root = math.sqrt(2)
+    rows = (
+        (1.0, 2.0, 0.1, (1.0, 1.4), (1.5, 2.0), 1),
+        (1.4, 1.5, 0.01, (1.4, 1.41), (1.42, 1.5), 2),
+        (1.41, 1.42, 0.001, (1.41, 1.414), (1.415, 1.42), 3),
+    )
+    x0, w = 90, 480
+    ys = (60, 165, 270)
+    prev = None
+    for (lo, hi, step, members, ceilings, dg), y in zip(rows, ys):
+        labels = {round(lo + i * step, 6): (f"{lo + i * step:.{dg}f}" if i % 2 == 0 else "") for i in range(11)}
+        X = f.number_line(x0, y, w, lo, hi, step, labels=labels)
+        if prev is not None:
+            pX, py = prev
+            f.line(pX(lo), py + 26, x0, y - 30, "muted", 0.9, dash=True)
+            f.line(pX(hi), py + 26, x0 + w, y - 30, "muted", 0.9, dash=True)
+        for v in members:
+            f.dot(X(v), y, "path", 5)
+        for v in ceilings:
+            f.dot(X(v), y, "compare", 5)
+        f.line(X(root), y - 11, X(root), y + 11, "warn", 2)
+        prev = (X, y)
+    f.text(x0, 32, "square below 2", "path", 12.5, "start", bold=True)
+    f.text(x0 + w, 32, "square above 2", "compare", 12.5, "end", bold=True)
+    f.text(prev[0](root), ys[2] - 20, "no fraction here", "warn", 12, bold=True)
+    return f
+
+
+def _rise_seq(n):
+    return 3 - 2.4 * 0.8**n
+
+
+@figure("lub-rise")
+def _():
+    f = Fig(660, 320, "The terms of a rising sequence as dots, for n from 1 to 20. They climb from about 1.1 towards a dashed level line at the height s and stay below it. A second dashed line runs a little lower, at s minus epsilon. The ninth term is the first above the lower line, and all later terms lie in the shaded strip between the two lines.")
+    ax = Axes(f, (64, 30, 540, 240), (0, 21), (0.8, 3.3), grid=(5, 0.5), ticks=(5, 0.5), xname="", yname="", tick_labels=False)
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "index n", "ink", 12.5, "end")
+    for v in (5, 10, 15, 20):
+        f.text(ax.X(v), ax.y + ax.h + 14, str(v), "muted", 11)
+    s, eps, N = 3.0, 0.4, 9
+    ax.area([(N, s - eps), (21, s - eps), (21, s), (N, s)], "done")
+    ax.seg(0, s, 21, s, "ink", 1.4, dash=True)
+    ax.seg(0, s - eps, 21, s - eps, "compare", 1.4, dash=True)
+    ax.label(0.3, s, "s, the least upper bound", "ink", 12.5, "start", dy=-7)
+    ax.label(20.8, s - eps, "s − ε", "compare", 12.5, "end", dy=17, bold=True)
+    ax.seg(N, 0.8, N, s, "done", 1.4, dash=True)
+    _dots(ax, [(n, _rise_seq(n)) for n in range(1, 21)], "path", line=False)
+    ax.label(N, _rise_seq(N), "this term is above s − ε", "done", 12.5, "start", dx=10, dy=30, bold=True)
+    ax.label(N, 1.0, "N", "done", 12.5, "start", dx=6, bold=True)
+    return f
+
+
+@figure("lub-halving")
+def _():
+    f = Fig(660, 300, "A number line from minus 1 to 1 with three hundred thin marks on it, the first terms of the sequence sine of n. The marks are spread over the whole line. Below it are four bars. Each bar shows an interval cut into two halves, with the left half shaded: first from minus 1 to 0, then from minus 1 to minus 0.5, then to minus 0.75, then to minus 0.875.")
+    x0, w, y = 60, 340, 62
+    X = f.number_line(x0, y, w, -1, 1, 0.5, labels={-1: "−1", -0.5: "−0.5", 0: "0", 0.5: "0.5", 1: "1"})
+    for n in range(1, 301):
+        v = math.sin(n)
+        f.line(X(v), y - 22, X(v), y - 8, "path", 0.8)
+    f.text(x0 + w / 2, 24, "sin 1, sin 2, …, sin 300", "path", 12.5, bold=True)
+    lo, hi = -1.0, 1.0
+    for k in range(4):
+        yy = 122 + k * 42
+        mid = (lo + hi) / 2
+        f.rect(X(lo), yy, X(hi) - X(lo), 16, "muted", None, 1.2)
+        f.rect(X(lo), yy, X(mid) - X(lo), 16, "done", "done", 1.2)
+        f.text(X(hi) + 12, yy + 12, f"round {k + 1}: keep {show(lo)} to {show(mid, 3)}".replace("-", "−"), "ink", 12, "start")
+        hi = mid
+    f.line(X(-1), 100, X(-1), 286, "warn", 1.3, dash=True)
+    f.text(X(-1) - 8, 280, "c", "warn", 13, "end", bold=True)
+    return f
+
+
+@figure("lub-cauchy")
+def _():
+    f = Fig(660, 300, "Two charts of sequences as dots. On the left the square roots of 1 to 40: the dots climb more and more slowly and keep climbing. On the right a sequence that jumps up and down around the height 2 with jumps that shrink. Three boxes are drawn, each starting at a later index and each holding all later dots, and each is flatter than the one before.")
+    a1 = Axes(f, (56, 40, 250, 200), (0, 42), (0, 7), grid=(10, 1), ticks=(10, 1), xname="", yname="", tick_labels=False)
+    _edge_labels(a1, (10, 20, 30, 40), (2, 4, 6), fmt=lambda v: str(v))
+    _dots(a1, [(n, math.sqrt(n)) for n in range(1, 41)], "warn", r=2.6, line=False)
+    f.text(a1.x + a1.w / 2, a1.y + a1.h + 38, "steps shrink, terms climb for ever", "warn", 12.5, bold=True)
+    a2 = Axes(f, (372, 40, 250, 200), (0, 26), (0.5, 3.5), grid=(5, 0.5), ticks=(5, 0.5), xname="", yname="", tick_labels=False)
+    for v in (5, 10, 15, 20, 25):
+        f.text(a2.X(v), a2.y + a2.h + 14, str(v), "muted", 11)
+    for v in (1, 2, 3):
+        f.text(a2.x - 8, a2.Y(v) + 4, str(v), "muted", 11, "end")
+    seq = lambda n: 2 + 1.4 * (-0.8) ** n  # noqa: E731
+    for N in (2, 8, 15):
+        later = [seq(n) for n in range(N, 200)]
+        lo, hi = min(later), max(later)
+        a2.area([(N, lo), (26, lo), (26, hi), (N, hi)], "done")
+        f.rect(a2.X(N), a2.Y(hi), a2.X(26) - a2.X(N), a2.Y(lo) - a2.Y(hi), "done", None, 1.2)
+    _dots(a2, [(n, seq(n)) for n in range(1, 26)], "path", r=2.6)
+    f.text(a2.x + a2.w / 2, a2.y + a2.h + 38, "all later terms fit into each tube", "done", 12.5, bold=True)
+    return f
+
+
+@figure("lub-fail")
+def _():
+    f = Fig(660, 250, "Three small graphs, each with a dashed level line at the height 1. First: a straight rising line with an open circle at each end, the upper one on the dashed line. Second: a curve that rises ever more slowly towards the dashed line and runs on to the right with an arrow. Third: a straight rising line that ends in an open circle on the dashed line, with a filled dot far below it at the same place.")
+    names = ("an end is missing", "the interval never ends", "a break at the top")
+    for i, name in enumerate(names):
+        box = (40 + i * 212, 26, 176, 170)
+        xr = (0, 1.25) if i != 1 else (0, 12)
+        ax = Axes(f, box, xr, (0, 1.3), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        f.text(box[0] + box[2] / 2, box[1] + box[3] + 22, name, "ink", 12.5)
+        ax.seg(0, 1, xr[1], 1, "warn", 1.3, dash=True)
+        ax.label(0, 1, "1", "warn", 12, "end", dx=-6, dy=4)
+        if i == 0:
+            ax.seg(0, 0, 1, 1, "path", 2.6)
+            ax.dot(0, 0, "path", hollow=True)
+            ax.dot(1, 1, "path", hollow=True)
+        elif i == 1:
+            ax.plot(lambda x: x / (1 + x), "path", 2.6, domain=(0, 11.2))
+            ax.seg(10.6, 10.6 / 11.6, 11.6, 11.6 / 12.6, "path", 2.6, arrow=True)
+            ax.dot(0, 0, "path")
+        else:
+            ax.seg(0, 0, 1, 1, "path", 2.6)
+            ax.dot(0, 0, "path")
+            ax.dot(1, 1, "path", hollow=True)
+            ax.dot(1, 0, "path")
+    return f
+
+
+def _cable_cost(a):
+    return 40 * a + 250000 / a
+
+
+@figure("lub-cable")
+def _():
+    f = Fig(660, 330, "A curve of yearly cost against the cross-section of a cable, from 25 to 200 square millimetres. It falls steeply, reaches a lowest point near 79 at about 6,325, and rises again more gently. A shaded box covers the cross-sections from 38 to 163. A dashed level line at 6,500 passes through a marked point at 100 and leaves the curve at the two edges of the box. Six small dots on the curve mark the sizes 35, 50, 70, 95, 120 and 150.")
+    ax = Axes(f, (76, 36, 540, 236), (25, 200), (6000, 9000), grid=(25, 500), ticks=(25, 500), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (50, 100, 150, 200), (6000, 6500, 7000, 7500, 8000, 8500), fmt=lambda v: f"{v:,}")
+    f.text(ax.x + 8, 20, "cost a year", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "cross-section in mm²", "ink", 12.5, "end")
+    ax.area([(38, 6000), (163, 6000), (163, 9000), (38, 9000)], "done")
+    ax.seg(25, 6500, 200, 6500, "compare", 1.4, dash=True)
+    ax.plot(_cable_cost, "path", 2.6, domain=(28.2, 200))
+    for s in (35, 50, 70, 95, 120, 150):
+        if _cable_cost(s) <= 9000:
+            f.dot(ax.X(s), ax.Y(_cable_cost(s)), "new", 4)
+    ax.dot(100, 6500, "compare")
+    ax.label(198, 6500, "C(100) = 6,500", "compare", 12.5, "end", dy=17, bold=True)
+    ax.dot(79.06, 6324.56, "ink")
+    ax.label(79.06, 6324.56, "lowest: 79.06", "ink", 12.5, "middle", dy=20, bold=True)
+    ax.label(100, 8700, "the box: 38 to 163", "done", 12.5, bold=True)
+    return f
+
+
+def _chamber(t):
+    return 80 - 60 * math.exp(-t / 5)
+
+
+@figure("lub-chamber")
+def _():
+    f = Fig(660, 320, "The temperature of a chamber against time in minutes, from 0 to 40. The curve starts at 20 degrees, rises quickly at first and levels off under a dashed line at 80 degrees. One marked point lies at 7 minutes and 65 degrees, well below the dashed line. A second marked point lies at 28 minutes, almost on the dashed line.")
+    ax = Axes(f, (64, 36, 540, 232), (0, 41), (0, 90), grid=(5, 10), ticks=(5, 10), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (10, 20, 30, 40), (20, 40, 60, 80), fmt=lambda v: str(v))
+    f.text(ax.x + 8, 20, "temperature in °C", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "minutes after the start", "ink", 12.5, "end")
+    ax.seg(0, 80, 41, 80, "ink", 1.2, dash=True)
+    ax.plot(_chamber, "path", 2.6, domain=(0, 41))
+    ax.dot(6.95, _chamber(6.95), "warn")
+    ax.label(6.95, _chamber(6.95), "a reading a second: stable at 65.1 °C", "warn", 12.5, "start", dx=12, dy=14, bold=True)
+    ax.dot(28, _chamber(28), "done")
+    ax.label(28, _chamber(28), "a reading a minute: 79.8 °C", "done", 12.5, "middle", dy=24, bold=True)
+    return f
+
+
+def _plain_loss(w):
+    return math.log1p(math.exp(-w))
+
+
+@figure("lub-train")
+def _():
+    f = Fig(660, 320, "Two curves of loss against the weight w, for w from minus 2 to 14. Both come down from the upper left together. The first comes closer and closer to the horizontal axis without reaching it. The second has a lowest point near w equal to 3.4 at the height 0.09, and rises again to 0.72 at w equal to 12. A dashed level line marks 0.69, the value at w equal to 0, and a dashed upright line marks w equal to 12.")
+    ax = Axes(f, (64, 36, 540, 232), (-2, 14), (0, 1), grid=(2, 0.2), ticks=(2, 0.2), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (2, 4, 6, 8, 10, 12), (0.2, 0.4, 0.6, 0.8), fmt=lambda v: str(v))
+    f.text(ax.x + ax.w * 0.125 + 10, 20, "loss", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "weight w", "ink", 12.5, "end")
+    ax.seg(-2, math.log(2), 14, math.log(2), "muted", 1.2, dash=True)
+    ax.label(6.5, math.log(2), "the value at w = 0", "muted", 12, "middle", dy=-7)
+    ax.seg(12, 0, 12, 1, "done", 1.4, dash=True)
+    ax.label(12, 0.93, "edge of the box", "done", 12, "end", dx=-8, bold=True)
+    ax.plot(_plain_loss, "warn", 2.4, domain=(-0.45, 14))
+    ax.plot(lambda w: _plain_loss(w) + 0.005 * w * w, "path", 2.6, domain=(-0.45, 14))
+    ax.dot(3.36, 0.0906, "ink")
+    ax.seg(3.36, 0.0906, 3.9, 0.37, "ink", 1)
+    ax.label(3.7, 0.40, "lowest point: w = 3.36", "path", 12.5, "start", bold=True)
+    ax.label(11.7, 0.03, "without the penalty: falls for ever", "warn", 12.5, "end", dy=-8, bold=True)
+    ax.label(9.3, 0.53, "with the penalty", "path", 12.5, "end", bold=True)
+    return f
