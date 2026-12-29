@@ -673,6 +673,78 @@ function layers(p) {
   };
 }
 
+// An exponential, its tangent, and the mirror image of both: the logarithm and its tangent.
+function expo(p) {
+  const k = num(p.k, 1, -1.5, 1.5);
+  const a = num(p.a, 1, -6, 6);
+  const flat = Math.abs(k) < 0.05;
+  const y = Math.exp(k * a);
+  const m = k * y;
+  // The notes stand on the side where no curve runs through them.
+  const side = k < 0 && !flat
+    ? (id, row, text, state) => ({ k: "text", id, x: BOX.x + BOX.w - 8, y: BOX.y + 12 + row * 20, text, size: 14, variant: "mono", state, anchor: "end" })
+    : note;
+  // Labels keep clear of the numbers under the x axis.
+  const clear = (height, dy) => {
+    const at = height - dy / 25;
+    return at > -1 && at < 0.15 ? (dy > 0 ? -12 : 18) : dy;
+  };
+  const prims = [segment("diag", -7, -7, 7, 7, "muted", { width: 1, dashed: true, opacity: 0.6 })];
+  if (flat) {
+    prims.push(note("eq", 0, "solid: e^(kx), k = 0", "path"), note("eq1", 1, "level at height 1", "path"));
+    prims.push(...curve("base", () => 1, "path"));
+    prims.push(segment("mirror", 1, VIEW.y[0], 1, VIEW.y[1], "done", { width: 1.8, dashed: true }));
+    prims.push(...mark("pt", a, 1, `(${show(a)}, 1)`, "active", { dy: -14 }));
+    return {
+      prims,
+      caption: "With k = 0 the solid curve is e to the power 0, the level line at height 1. Its slope is 0 times its height, which is 0 at every place, and a level tangent never meets the axis: 1 ÷ k has no value. The mirror image is the upright dashed line at x = 1. It gives no single output for the input 1 and none for any other input, so it is not the graph of a function, and there is no logarithm to this exponential. Every other k gives one.",
+      panels: [{ label: "height", value: "1", state: "active" }, { label: "slope of the solid curve", value: "0", state: "new" }, { label: "slope of the mirror curve", value: "none", state: "warn" }],
+    };
+  }
+  const foot = a - 1 / k;
+  // The tangent from a little before its foot to a little past the point, kept inside a square
+  // of the view so that the mirror image of the stretch can be drawn as well.
+  const edge = VIEW.y[1];
+  const line = (x) => y + m * (x - a);
+  const crossing = (v) => a + (v - y) / m;
+  const t1 = Math.max(Math.min(foot, a) - 0.8, -edge, Math.min(crossing(-edge), crossing(edge)));
+  const t2 = Math.min(Math.max(foot, a) + 0.8, edge, Math.max(crossing(-edge), crossing(edge)));
+  prims.push(side("eq", 0, `solid: e^(kx), k = ${show(k)}`, "path"), side("eq1", 1, "dashed: ln(x) ÷ k", "done"));
+  prims.push(...curve("base", (x) => Math.exp(k * x), "path"));
+  prims.push(...curve("mirror", (x) => Math.log(x) / k, "done", { width: 2, dashed: true, from: 0.0005, to: VIEW.x[1] }));
+  const seen = inView(a, y) && inView(y, a);
+  if (seen) {
+    if (t1 < t2) {
+      prims.push(segment("tangent", t1, line(t1), t2, line(t2), "new", { width: 1.5, dashed: true }));
+      prims.push(segment("tangent2", line(t1), t1, line(t2), t2, "new", { width: 1.5, dashed: true }));
+    }
+    prims.push(segment("drop", a, 0, a, y, "muted", { width: 1, dashed: true }));
+    if (inView(foot, 0)) {
+      prims.push(segment("under", foot, 0, a, 0, "warn", { width: 4 }));
+      prims.push({ k: "dot", id: "foot-d", x: sx(foot), y: sy(0), r: 4, state: "warn" });
+    }
+    prims.push(...mark("q", y, a, `slope ${show(1 / m)}`, "done", { dx: 10, dy: clear(a, k < 0 ? -12 : 18) }));
+    prims.push(...mark("pt", a, y, `slope ${show(m)}`, "active", k > 0 ? { dx: -10, dy: -10, anchor: "end" } : y > 1.1 ? { dx: -10, dy: 18, anchor: "end" } : { dx: 10, dy: -12, anchor: "start" }));
+  }
+  const away = show(Math.abs(1 / k));
+  const where = k > 0 ? "left" : "right";
+  let caption;
+  if (!seen) {
+    caption = `At x = ${show(a)} the solid curve has the height ${show(y)}, and either that point or its mirror image lies outside the picture. Move the place ${k > 0 ? "to the left" : "to the right"}, or bring k nearer to 0. The rule does not change out there: the slope is k times the height, here ${show(m)}.`;
+  } else {
+    const meets = inView(foot, 0)
+      ? `Its tangent meets the axis at ${show(foot)}, a distance of 1 ÷ ${show(Math.abs(k))} = ${away} to the ${where} of the place. Move the place: that distance, the thick stretch on the axis, does not change.`
+      : `Its tangent meets the axis ${away} to the ${where} of the place, outside the picture, and that distance is the same at every place.`;
+    const decay = k < 0 ? " For a decay this distance is the time constant: a tangent drawn anywhere aims at the axis one time constant later." : "";
+    caption = `At x = ${show(a)} the solid curve has the height ${show(y)} and the slope k times that, ${show(m)}. ${meets}${decay} The mirror image of the point is (${show(y)}, ${show(a)}), on the dashed logarithm. Run and rise change places in the mirror, so the slope there is one over the slope here, about ${show(1 / m)}. In words: one over k times the input of the logarithm.`;
+  }
+  return {
+    prims,
+    caption,
+    panels: [{ label: "height", value: show(y), state: "active" }, { label: "slope of the solid curve", value: show(m), state: "active" }, { label: "slope of the mirror curve", value: show(1 / m), state: "done" }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -743,6 +815,11 @@ const FAMILIES = {
     title: "A chain of equal links: the rates on the way, and their product",
     fields: [slider("n", "number of links n", 1, 8, 1, 3), slider("w", "weight w", 0.5, 3, 0.25, 2), slider("x", "the start x", -8, 8, 0.1, 0.5)],
     build: layers,
+  },
+  expo: {
+    title: "An exponential and its mirror image: two tangents, two slopes",
+    fields: [slider("k", "the constant k", -1.5, 1.5, 0.1, 1), slider("a", "the place x", -6, 6, 0.1, 1)],
+    build: expo,
   },
   columns: {
     title: "An area between two staircases",

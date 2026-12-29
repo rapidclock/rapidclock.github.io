@@ -548,6 +548,10 @@
   also: ["left-hand derivatives"]
   home: /math/differential-calculus/the-derivative-at-a-point/
   definition: "The limit of the difference quotient for negative steps alone: the slope with which the graph arrives from the left. See right-hand derivative."
+- term: "likelihood"
+  also: ["likelihoods"]
+  home: /math/differential-calculus/exponentials-and-logarithms/
+  definition: "The probability that a model gives to the record that was actually observed, read as a function of the model's unknown number. The method of maximum likelihood takes the number for which it is largest."
 - term: "limit"
   also: ["limits"]
   auto: false
@@ -588,6 +592,9 @@
   auto: false
   home: /math/exponentials-and-logarithms/logarithms/
   definition: "The exponent that is needed. The logarithm of 1000 to the base 10 is 3, because 10³ = 1000."
+- term: "logarithmic differentiation"
+  home: /math/differential-calculus/exponentials-and-logarithms/
+  definition: "Differentiating the logarithm of a formula in place of the formula. The logarithm turns products and powers into sums and factors, and its derivative is the relative rate of the formula."
 - term: "lower bound"
   also: ["lower bounds"]
   home: /math/advanced-algebra/inequalities-as-tools/
@@ -926,6 +933,10 @@
   auto: false
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A collection of things. The only question about a thing is whether it is in the set."
+- term: "sigmoid"
+  also: ["sigmoids"]
+  home: /math/differential-calculus/exponentials-and-logarithms/
+  definition: "The function 1 ÷ (1 + e⁻ˣ), which turns any number into a number between 0 and 1. Its slope is the value times one minus the value, and never more than a quarter."
 - term: "sine"
   also: ["sines"]
   home: /math/trigonometry/right-triangles/
@@ -943,6 +954,9 @@
   auto: false
   home: /math/algebra-refresher/lines/
   definition: "How much a line rises for each step to the right."
+- term: "softplus"
+  home: /math/differential-calculus/exponentials-and-logarithms/
+  definition: "The function ln(1 + eˣ), a smooth copy of the larger of 0 and x. Its slope is the sigmoid."
 - term: "speed at an instant"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The limit of the average speeds over shorter and shorter stretches of time around that instant."

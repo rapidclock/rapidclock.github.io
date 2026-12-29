@@ -661,3 +661,192 @@ def _(a):
     a("paper, two conditions for one unit", all(2 / (1 + x * x) ** 1.5 <= 2 for x in (0.0, 0.3, 1.0, 5.0)) and all(_squash_unit(x, 50, 0.9)[49][3] <= 0.9**50 + 1e-15 for x in (0.0, 0.5, 2.0)) and _same_slopes(lambda x: 2 * x / math.sqrt(1 + x * x), lambda x: 2 / (1 + x * x) ** 1.5, xs), says="So $$\\lvert w \\rvert < 1 \\div \\gamma$$ is sufficient for vanishing.")
     a("paper, the linear case", _all(((0.5 * 0.9**50, "0.0026"), (25 * 0.9**49, "0.143"), (1225 * 0.9**48, "7.8"), (0.5 * 1.1**50, "58.7"), (25 * 1.1**49, "2,668"), (1.1**49, "106.72"), (25 * 106.72, "2,668"))) and round(1225 * 1.1**48, -2) == 118800, says="| 1.1 | 58.7 | 2,668 | 118,800 |")
     a("paper, the tangent test", _all(((0.5 * 1.11**50, "92.28"), (0.5 * 1.1**50, "58.70"), (92.28 - 58.70, "33.6"), (2668 * 0.01, "26.7"), (2668 * 0.001, "2.67"), (0.5 * 1.101**50 - 0.5 * 1.1**50, "2.73"))) and 1.2 < 33.6 / 26.7 < 1.3, says="The true change is 33.6.")
+
+
+# ----- 9.6 exponentials and logarithms -----
+
+
+def _pot96(t, floor=0.0):
+    """Pressure in the vacuum pot in millibars: a decay from 1,000 towards floor with the time constant 20 s."""
+    return floor + (1000 - floor) * math.exp(-t / 20)
+
+
+def _sig96(x):
+    return 1 / (1 + math.exp(-x))
+
+
+def _pumpkin(t):
+    """Weight of the pumpkin in kilograms on day t."""
+    return 600 * _sig96((t - 45) / 8)
+
+
+def _tablet96(t, slow=0.15, front=8.0):
+    return front * (math.exp(-slow * t) - math.exp(-1.2 * t))
+
+
+def _tablet96_rate(t, slow=0.15, front=8.0):
+    return front * (-slow * math.exp(-slow * t) + 1.2 * math.exp(-1.2 * t))
+
+
+def _gompertz(t):
+    """Death rate, share alive and deaths in a year of age, t years after the age of 30."""
+    b = math.log(2) / 8
+    h = 0.001 * 2 ** (t / 8)
+    s = math.exp(-0.001 / b * (math.exp(b * t) - 1))
+    return h, s, h * s
+
+
+def _floor_from_three(p1, p2, p3):
+    return (p1 * p3 - p2 * p2) / (p1 + p3 - 2 * p2)
+
+
+@page(S + "exponentials-and-logarithms/")
+def _(a):
+    ln, exp = math.log, math.exp
+    p = _pot96
+    lost = lambda t: p(t) - p(t + 1)
+    record = ((0, "1000", "48.8"), (10, "607", "29.6"), (20, "368", "17.9"), (40, "135", "6.6"), (70, "30.2", "1.47"))
+    a("opening, the record", all(rounds_to(p(t), shown) and rounds_to(lost(t), gone) and rounds_to(float(gone) / float(shown), "0.049") for t, shown, gone in record) and F(15, 10) / 30 == F(1, 20), says="| 10 s | 607 | 29.6 | 0.049 |")
+    a("opening, the friend's forecast", 1000 - 607 == 393 and 607 - 30 == 577 and round(577 / 39.3) == 15 and rounds_to(p(25), "287") and round(10 + 577 / 39.3) == 25 and round(20 * ln(1000 / 30)) == 70, says="Fifteen seconds later the gauge shows 287. It reaches 30 after 70 seconds.")
+    a("opening, the rates", close(_slope(p, 0.0), -50, rel=1e-6) and rounds_to(p(10) / 20, "30.3") and 30 / 20 == 1.5 and 20 / 1000 == 0.02 and rounds_to(20 / 30, "0.67") and 20 / 1 == 20 and 20 / 0.02 == 1000, says="At 1,000 millibars a millibar is gone in 0.02 seconds. At 30 it takes 0.67 seconds, and at 1 millibar it takes 20 seconds")
+    a("step 1, a check at 2", _all(((exp(2), "7.389056"), (exp(2.001), "7.396449"), (7.396449 - 7.389056, "0.007393"), (0.007393 / 0.001, "7.393"), ((exp(2.001) - exp(1.999)) / 0.002, "7.38906"))), says="The difference is 0.007393, and divided by 0.001 that is 7.393.")
+    a("step 1, a small change of the exponent", rounds_to((1 - exp(-0.02)) * 100, "2") and rounds_to((exp(0.01) - 1) * 100, "1") and _same_slopes(lambda x: 5 * exp(x), lambda x: 5 * exp(x), (-2.0, 0.0, 1.5)), says="A loss that falls by 0.02 is a perplexity that falls by about 2 per cent")
+    a("step 2, the pot", _same_slopes(p, lambda t: -p(t) / 20, (0.0, 10.0, 40.0, 70.0)) and rounds_to(p(10) / 20, "30.3") and rounds_to(p(70) / 20, "1.51") and all(close(p(t) / (p(t) / 20), 20) for t in (0, 20, 40)), says="At t = 10 it gives −30.3 millibars a second, and at t = 70 it gives −1.51.")
+    a("step 2, a constant and a factor", _all(((exp(-0.05), "0.9512"), (ln(0.95), "-0.0513"), ((1 - exp(-0.05)) * 100, "4.88"))), says="The factor for one second is $$e^{-0.05} = 0.9512$$.")
+    bases = ((0.5, "-0.693"), (2, "0.693"), (math.e, "1"), (3, "1.099"), (10, "2.303"))
+    a("step 2, any base", all(rounds_to(ln(b), shown) and _same_slopes(lambda x, b=b: b**x, lambda x, b=b: ln(b) * b**x, (-1.0, 0.0, 1.0, 2.5)) for b, shown in bases) and rounds_to(ln(3) * 3, "3.296") and rounds_to(_slope(lambda x: 2**x, 0.0), "0.693"), says="| ln b | −0.693 | 0.693 | 1 | 1.099 | 2.303 |")
+    xs = (0.3, 1.0, 2.0)
+    inside = _same_slopes(lambda x: exp(3 * x + 1), lambda x: 3 * exp(3 * x + 1), xs) and _same_slopes(lambda x: exp(-x * x / 2), lambda x: -x * exp(-x * x / 2), xs) and _same_slopes(lambda x: exp(math.sqrt(x)), lambda x: exp(math.sqrt(x)) / (2 * math.sqrt(x)), xs) and _same_slopes(lambda x: 2 ** (x * x), lambda x: 2 * x * ln(2) * 2 ** (x * x), xs)
+    a("step 2, a function in the exponent", inside and 0 * 5 ** (0 - 1) == 0 and _slope(lambda x: 5**x, 0.0) > 1.6, says="$$2^{x^2}$$ is $$e^{x^2 \\ln 2}$$ and has the derivative $$2x \\ln 2 \\cdot 2^{x^2}$$.")
+    a("step 3, the slope of the logarithm", _same_slopes(ln, lambda x: 1 / x, (0.5, 1.0, 2.0, 4.0, 10.0)) and 4.001 / 4 == 1.00025 and rounds_to(ln(1.00025), "0.00024997") and rounds_to(0.00024997 / 0.001, "0.24997") and _same_slopes(lambda q: 20 * ln(1000 / q), lambda q: -20 / q, (1.0, 30.0, 607.0)) and _same_slopes(lambda x: ln(7 * x), lambda x: 1 / x, xs) and _same_slopes(lambda x: ln(-x), lambda x: 1 / x, (-3.0, -0.4)), says="*Check at x = 4.* ln 4.001 − ln 4 is ln 1.00025, which is 0.00024997. Divided by the step 0.001: 0.24997. ✓")
+    a("step 3, other bases", _all(((1 / ln(10), "0.4343"), (1 / ln(2), "1.4427"), (10 / ln(10), "4.343"), (4.343 * 0.01, "0.043"), (10 * math.log10(1.01), "0.043"), (1.4427 * 1000 / 1e6, "0.0014"), (ln(1.01), "0.00995"))), says="one per cent more power is 0.043 decibels more")
+    a("step 3, seconds for a millibar", _all(((20 / 1000, "0.02"), (20 / 100, "0.2"), (20 / 30, "0.67"), (20 / 1, "20"), (20 * ln(1000 / 30), "70"), (20 * ln(30), "68"))) and 30 - 1 == 29, says="| seconds for a millibar | 0.02 | 0.2 | 0.67 | 20 |")
+    days = (20, 30, 40, 50, 60, 70)
+    weights = ("25.3", "79.8", "209.2", "390.8", "520.2", "574.7")
+    gains = ("54.5", "129.4", "181.6", "129.4", "54.5")
+    logs = ("1.149", "0.964", "0.625", "0.286", "0.100")
+    w = [float(v) for v in weights]
+    record_ok = all(rounds_to(_pumpkin(d), shown) for d, shown in zip(days, weights)) and all(rounds_to(w[i + 1] - w[i], gains[i]) and rounds_to(ln(w[i + 1] / w[i]), logs[i]) for i in range(5))
+    a("step 4, the pumpkin's record", record_ok and [round(float(v) * 10, 2) for v in logs] == [11.49, 9.64, 6.25, 2.86, 1.0], says="| 40 | 209.2 kg | 129.4 | 0.964 |")
+    a("step 4, 215 per cent in ten days", rounds_to((79.8 / 25.3 - 1) * 100, "215") and rounds_to(1.149 / 10, "0.115") and rounds_to((exp(0.115) - 1) * 100, "12.2"), says="Counted from each day to the next, the same growth is $$e^{0.115} - 1$$, which is 12.2 per cent.")
+    a("step 4, changes that add", _all(((ln(1.8), "0.5878"), (ln(1.6), "0.4700"), (0.5878 - 0.4700, "0.1178"), (ln(1.125), "0.1178"), (ln(1.25), "0.2231"), (ln(0.8), "-0.2231"), (ln(1.03), "0.0296"), (100 * ln(1.8), "58.8"))) and F(18, 16) == F(1125, 1000) and F(125, 100) * F(8, 10) == 1, says="$$\\ln 1.8 - \\ln 1.6 = 0.5878 - 0.4700 = 0.1178 = \\ln 1.125$$")
+    cubic = lambda x: x * x * (1 + x)
+    a("step 4, the slope on log-log paper", all(close(x * _slope(cubic, x) / cubic(x), 2 + x / (1 + x), rel=1e-6) for x in (0.01, 0.5, 3.0, 200.0)) and 2 + 0.01 / 1.01 < 2.01 and 2 + 200 / 201 > 2.99, says="$$\\frac{x\\,y'}{y} = x\\left(\\frac2x + \\frac{1}{1 + x}\\right) = 2 + \\frac{x}{1 + x}$$")
+    r2 = math.sqrt(2)
+    powers = all(_same_slopes(lambda x, e=e: x**e, lambda x, e=e: e * x ** (e - 1), (0.5, 1.0, 4.0)) for e in (r2, math.pi, -0.3, 2.5))
+    a("step 5, an exponent that is no fraction", powers and _all(((r2, "1.41421"), (4 ** (r2 - 1), "1.77575"), (1.41421 * 1.77575, "2.5113"), (r2 * 4 ** (r2 - 1), "2.5113"), (4**r2, "7.102993"), (4.001**r2, "7.105505"), ((7.105505 - 7.102993) / 0.001, "2.512"))), says="From the values $$4^{\\sqrt2} = 7.102993$$ and $$4.001^{\\sqrt2} = 7.105505$$ the quotient is 2.512. ✓")
+    xx = lambda x: x**x
+    a("step 5, x to the power x", _same_slopes(xx, lambda x: xx(x) * (ln(x) + 1), (0.2, 1.0, 2.0, 3.0)) and _all(((ln(2) + 1, "1.69315"), (4 * 1.69315, "6.7726"), (_quotient(xx, 1.999, 0.002), "6.7726"), (1 / math.e, "0.368"), (xx(1 / math.e), "0.692"))) and xx(0.3) > xx(1 / math.e) < xx(0.45), says="*Check at x = 2.* The formula gives 4 · 1.69315 = 6.7726.")
+    y6 = lambda x: x**3 * math.sqrt(x + 1) / (2 * x - 1) ** 2
+    rate6 = lambda x: 3 / x + 1 / (2 * (x + 1)) - 4 / (2 * x - 1)
+    a("step 6, the logarithm first", _same_slopes(y6, lambda x: y6(x) * rate6(x), (1.0, 3.0, 5.5)) and close(rate6(3), 0.325) and close(y6(3), 2.16) and F(27 * 2, 25) == F(216, 100) and _all(((2.16 * 0.325, "0.702"), (y6(3.001), "2.160702"), ((2.160702 - 2.16) / 0.001, "0.702"))) and close(1 + 0.125 - 0.8, 0.325), says="*Check.* y(3.001) = 2.160702, and the quotient is 0.702. ✓")
+    a("step 6, the river engineer", 1 / 0.025 == 40 and close(math.sqrt(0.0009), 0.03) and _all(((0.8 ** (5 / 3), "0.6894"), (40 * 4 * 0.6894 * 0.03, "3.31"), (5 / 3 * 2, "3.3"), (3.31 * 0.033, "0.11"), (1.5 * 3 / 5, "0.9"), (0.009 * 800, "7"))), says="$$40 \\cdot 4 \\cdot 0.6894 \\cdot 0.03 = 3.31$$")
+    a("step 6, the best place", all(close(_slope(lambda x, n=n: x**n * exp(-x), n), 0, abs_=1e-7) and (n - 0.1) ** n * exp(-(n - 0.1)) < n**n * exp(-n) > (n + 0.1) ** n * exp(-(n + 0.1)) for n in (1, 2, 3.5)), says="$$\\tfrac{n}{x} - 1 = 0$$, so x = n")
+    pulse = lambda x: x * exp(-x)
+    a("step 7, the bell and the pulse", _same_slopes(pulse, lambda x: (1 - x) * exp(-x), (0.2, 1.0, 3.0)) and rounds_to(pulse(1), "0.368") and 1 / 0.2 == 5 and close(_slope(lambda t: 0.2 * t * exp(-0.2 * t), 5.0), 0, abs_=1e-8) and _same_slopes(lambda t: 3 + 9 * exp(-t / 4), lambda t: -(3 + 9 * exp(-t / 4) - 3) / 4, (0.0, 2.0, 9.0)), says="The top is at x = 1 with the height $$\\tfrac1e = 0.368$$.")
+    sg = _sig96
+    a("step 7, the sigmoid", _same_slopes(sg, lambda x: sg(x) * (1 - sg(x)), (-4.0, -1.0, 0.0, 2.0, 6.0)) and close(0.9 * 0.1, 0.09) and sg(0) * (1 - sg(0)) == 0.25 and all(sg(x) * (1 - sg(x)) < 0.25 for x in (-3, -0.1, 0.1, 5)) and rounds_to(sg(4) * (1 - sg(4)), "0.018") and rounds_to(sg(6) * (1 - sg(6)), "0.0025"), says="the slope is 0.018 at x = 4 and 0.0025 at x = 6")
+    a("step 7, the pumpkin's formula", _same_slopes(_pumpkin, lambda t: _pumpkin(t) * (1 - _pumpkin(t) / 600) / 8, (20.0, 45.0, 70.0)) and F(600, 4 * 8) == F(1875, 100) and F(1, 8) == F(125, 1000) and _pumpkin(45) == 300, says="$$\\tfrac{600}{4 \\cdot 8} = 18.75$$")
+    soft = lambda x: ln(1 + exp(x))
+    a("step 7, the softplus and the loss of lesson 8.9", _same_slopes(soft, sg, (-5.0, 0.0, 3.0)) and _same_slopes(lambda v: ln(1 + exp(-v)), lambda v: -1 / (1 + exp(v)), (-2.0, 0.0, 1.5, 6.0)) and all(-1 / (1 + exp(v)) < 0 for v in (-50, 0, 50)), says="$$L'(w) = -\\frac{1}{1 + e^{w}}$$")
+    try:
+        exp(710)
+        overflow = False
+    except OverflowError:
+        overflow = exp(709) > 1e307
+    a("step 8, where the rules stop", close(1 / 0.1, 10) and close(1 / 1e-6, 1e6) and close(10 * 0.01, 0.1) and close(30 * 0.01, 0.3) and _all(((exp(0.3), "1.35"), (ln(1.05), "0.0488"), (ln(1.5), "0.405"), (ln(2), "0.693"))) and overflow and all(close(soft(x), x + ln(1 + exp(-x))) for x in (-3.0, 0.5, 40.0, 700.0)), says="ln 1.05 = 0.0488, but ln 1.5 = 0.405")
+    cage = all(h / (x + h) <= ln(x + h) - ln(x) <= h / x for x in (0.2, 1.0, 7.0) for h in (0.001, 0.1, 3.0))
+    q = lambda x: 4 * exp(0.7 * x) * exp(-0.7 * x)
+    a("derivation, the cage for the logarithm", cage and _all(((0.1 / 1.1, "0.0909"), (ln(1.1), "0.0953"))) and close(_slope(q, 1.3), 0, abs_=1e-8) and all(close((b**1e-7 - 1) / 1e-7, ln(b), rel=1e-5) for b in (0.5, 2, 3, 10)), says="For x = 1 and h = 0.1 this reads 0.0909 < ln 1.1 < 0.1, and ln 1.1 is 0.0953.")
+    C, dC = _tablet96, _tablet96_rate
+    top = ln(8) / 1.05
+    a("example 1, the top", _same_slopes(C, dC, (0.5, 2.0, 12.0)) and close(dC(top), 0, abs_=1e-12) and close(7 * 1.2 / 1.05, 8) and _all(((ln(8), "2.0794"), (2.0794 / 1.05, "1.98"), (0.15 * top, "0.2971"), (exp(-0.2971), "0.7430"), (0.7430 / 8, "0.0929"), (8 * (0.7430 - 0.0929), "5.20"), (C(top), "5.20"), (dC(1.9), "0.080"), (dC(2.1), "-0.103"), (8 * 1.2 * 0.0929, "0.89"), (8 * 0.15 * 0.7430, "0.89"))), says="$$t = \\frac{\\ln 8}{1.05} = \\frac{2.0794}{1.05} = 1.98 \\text{ hours}$$")
+    a("example 1, twelve hours and four", exp(-14.4) < 1e-6 and _all(((exp(-1.8), "0.1653"), (8 * 0.1653, "1.322"), (-0.15 * 1.322, "-0.198"), (dC(12), "-0.198"), (exp(-0.6), "0.5488"), (exp(-4.8), "0.0082"), (8 * 0.5406, "4.325"), (C(4), "4.325"), (-0.15 * exp(-0.6), "-0.08232"), (1.2 * exp(-4.8), "0.00988"), (8 * (-0.08232 + 0.00988), "-0.580"), (dC(4), "-0.580"), (-0.580 / 4.325, "-0.134"), (0.693 / 0.15, "4.6"))) and close(0.5488 - 0.0082, 0.5406), says="$$C(12) = 8 \\cdot 0.1653 = 1.322 \\qquad\\qquad C'(12) = -0.15 \\cdot 1.322 = -0.198$$")
+    top2 = ln(16) / 1.125
+    a("example 1, the next tablet and the second patient", close(1.2 / 0.075, 16) and close(dC(top2, 0.075, 7.467), 0, abs_=1e-12) and _all(((ln(10), "2.3026"), (2.3026 / 0.15, "15.35"), (7 * 1.2 / 1.125, "7.467"), (ln(16), "2.7726"), (2.7726 / 1.125, "2.46"), (exp(-0.075 * top2), "0.8312"), (0.8312 / 16, "0.0520"), (7.467 * 0.7792, "5.82"), (C(top2, 0.075, 7.467), "5.82"), (7.467 / 0.8, "9.33"), (ln(9.33), "2.233"), (2.233 / 0.075, "29.8"), (0.075 * 15.35, "1.151"), (7.467 * exp(-1.151), "2.36"), (5.82 / 5.20, "1.12"))) and close(0.8312 - 0.0520, 0.7792) and round((2.46 - 1.98) * 60) == 29, says="at $$t = \\tfrac{2.7726}{1.125} = 2.46$$ hours")
+    a("example 1, the close", _all(((C(1.9), "5.1978"), (C(1.98), "5.2010"), (C(2.1), "5.1946"), (20 * 24 / (24**2 + 4), "0.83"), (8 * exp(-3.6), "0.22"))), says="C(1.9) = 5.1978, C(1.98) = 5.2010 and C(2.1) = 5.1946")
+    lives = (310, 520, 880, 1240, 2050)
+    lnL = lambda lam, n=5, hours=5000: n * ln(lam) - hours * lam
+    table = (("0.0008", "-35.654", "4", "-39.654"), ("0.001", "-34.539", "5", "-39.539"), ("0.0012", "-33.627", "6", "-39.627"))
+    a("example 2, five lamps", sum(lives) == 5000 and F(5, 5000) == F(1, 1000) and sum(lives) / 5 == 1000 and all(rounds_to(5 * ln(float(lam)), first) and close(5000 * float(lam), float(second)) and rounds_to(lnL(float(lam)), total) for lam, first, second, total in table) and 6e-18 < exp(-39.539) < 8e-18 and close(_slope(lnL, 0.001, 1e-9), 0, abs_=1e-3) and _same_slopes(lambda v: v**5 * exp(-5000 * v), lambda v: v**4 * exp(-5000 * v) * (5 - 5000 * v), (0.0005, 0.001, 0.002), rel=1e-4) and 200 * (-39.539 / 5) < ln(5e-324), says="| ln L | −39.654 | −39.539 | −39.627 |")
+    a("example 2, a lamp that has not failed", sum(lives[:4]) == 2950 and 2950 + 1500 == 4450 and rounds_to(4 / 4450, "0.00090") and 4450 / 4 == 1112.5 and 2950 / 4 == 737.5 and 4450 / 5 == 890 and close(_slope(lambda v: lnL(v, 4, 4450), 4 / 4450, 1e-9), 0, abs_=1e-3), says="$$\\lambda = \\frac{4}{4450} = 0.00090 \\text{ per hour}$$")
+    times = (0, 40, 80, 120, 160, 200)
+    shown = ("1000", "139", "22.2", "6.47", "4.33", "4.05")
+    logs3 = ("6.908", "4.934", "3.100", "1.867", "1.466", "1.399")
+    slopes3 = ("-0.049", "-0.046", "-0.031", "-0.010", "-0.002")
+    readings = [float(v) for v in shown]
+    stall = all(rounds_to(p(t, 4.0), s) for t, s in zip(times, shown)) and all(rounds_to(ln(v), s) for v, s in zip(readings, logs3)) and all(rounds_to((float(logs3[i + 1]) - float(logs3[i])) / 40, slopes3[i]) for i in range(5))
+    a("example 3, the record and its logarithm", stall, says="| 80 | 22.2 | 3.100 |")
+    above = ("996", "135", "18.2", "2.47", "0.33", "0.05")
+    logs4 = ("6.904", "4.905", "2.901", "0.904", "-1.109", "-3.0")
+    slopes4 = ("-0.0500", "-0.0501", "-0.0499", "-0.0503")
+    lifted = all(rounds_to(v - 4, s) for v, s in zip(readings, above)) and all(rounds_to(ln(float(v)), s) for v, s in zip(above, logs4)) and all(rounds_to((float(logs4[i + 1]) - float(logs4[i])) / 40, slopes4[i]) for i in range(4)) and rounds_to((-3.0 + 1.109) / 40, "-0.047")
+    a("example 3, the level subtracted", lifted and _same_slopes(lambda t: p(t, 4.0), lambda t: -p(t, 4.0) / 20 + 0.2, (0.0, 80.0, 200.0)) and close(996 / 20 * 4 / 996, 0.2) and close(0.2 * 20, 4) and close(0.2 * 60, 12) and 4 + 12 == 16 and rounds_to(4 + 996 * exp(-4), "22.24"), says="| 160 | 0.33 | −1.109 |")
+    a("what people get wrong", _all(((1.215**10, "7.0"), (ln(3.15), "1.15"), (ln(1.05), "0.0488"), (ln(10), "2.3"), (1 / ln(2), "1.44"), (ln(2), "0.69"), (math.log10(2), "0.30"), (_slope(lambda x: 2**x, 0.0), "0.693"))) and ln(1 + 1) > 0 == ln(1) + ln(1), says="Ten days at 21.5 per cent a day is $$1.215^{10} = 7.0$$, a rise of 600 per cent.")
+    f1 = ((lambda x: 4 * exp(-3 * x), lambda x: -12 * exp(-3 * x), 0.5, "-2.678"), (lambda x: 5 * 2**x, lambda x: 5 * ln(2) * 2**x, 3.0, "27.73"), (lambda x: ln(7 * x), lambda x: 1 / x, 2.0, "0.5"), (lambda x: x * x * exp(-x), lambda x: (2 * x - x * x) * exp(-x), 1.0, "0.368"), (lambda x: ln(x * x + 4), lambda x: 2 * x / (x * x + 4), 2.0, "0.5"), (lambda x: exp(math.sqrt(x)), lambda x: exp(math.sqrt(x)) / (2 * math.sqrt(x)), 4.0, "1.847"))
+    a(1, all(_same_slopes(f, df, (x0, x0 + 0.7)) and rounds_to(df(x0), shown) for f, df, x0, shown in f1) and (2 * 2 - 2 * 2) * exp(-2) == 0 and _all(((exp(-1.5), "0.22313"), (-12 * 0.22313, "-2.678"), (ln(2), "0.69315"), (5 * 0.69315 * 8, "27.73"), (5 * 2**3.001, "40.02774"), ((40.02774 - 40) / 0.001, "27.74"))), says="(a) $$-12e^{-3x}$$, −2.678. (b) $$5 \\ln 2 \\cdot 2^x$$, 27.73. (c) $$\\tfrac1x$$, 0.5. (d) $$(2x - x^2)\\,e^{-x}$$, 0.368 and 0. (e) $$\\tfrac{2x}{x^2 + 4}$$, 0.5. (f) $$\\tfrac{e^{\\sqrt{x}}}{2\\sqrt{x}}$$, 1.847.")
+    pw = lambda x: 2.5**x
+    a(2, 2.5 * 4**1.5 == 20 and 2.5**4 == 39.0625 and 4 * 2.5**3 == 62.5 and 4 * 4**3 == 256 == 4**4 and _all(((ln(2.5), "0.9163"), (0.9163 * 39.0625, "35.79"), (2.5**2.5, "9.88"), (ln(4) + 1, "2.3863"), (256 * 2.3863, "610.9"), (_quotient(pw, 4, 0.001), "35.81"), (256 * ln(4), "354.9"), (256 + 354.9, "610.9"))), says="(a) 20. (b) 35.79. (c) 0. (d) 610.9. (e) 62.5 from the wrong rule. The quotient gives 35.81.")
+    doubling = lambda r: ln(2) / ln(1 + r / 100)
+    better = lambda r: abs(72 / r - doubling(r)) < abs(69.3 / r - doubling(r))
+    a(3, _all(((exp(0.03), "1.0305"), (exp(-0.2), "0.8187"), (ln(1.02), "0.0198"), (ln(0.97), "-0.0305"), (ln(1.5), "0.4055"), (doubling(2), "35.00"), (doubling(8), "9.01"), (doubling(20), "3.80"), (69.3 / 2, "34.65"), (69.3 / 8, "8.66"), (69.3 / 20 + 1e-9, "3.47"), (1.08**9, "1.999"))) and 72 / 2 == 36 and 72 / 8 == 9 and 72 / 20 == 3.6 and not better(3.5) and better(4) and better(8) and better(20) and all(72 % d == 0 for d in (2, 3, 4, 6, 8, 9, 12)) and all(69.3 / r < doubling(r) for r in (0.5, 2, 8, 20, 60)) and abs(70 / 2 - doubling(2)) < 0.01 and abs(72 / 8 - doubling(8)) < 0.01, says="(a) 1 + x and x − 1. (b) 1.03, 0.8, 0.02, −0.03 and 0.5, against 1.0305, 0.8187, 0.0198, −0.0305 and 0.4055. (c) About 69.3 ÷ r years: 34.65, 8.66 and 3.47 against 35.00, 9.01 and 3.80. (d) 72 is better from about 4 per cent up, and best near 8. The rule with 69.3 always gives too short a time, because ln(1 + u) is below u.")
+    lg = math.log10
+    a(4, _all(((3**0.001, "1.0011"), (ln(3), "1.099"), (ln(1.001), "0.0009995"), (0.0009995 / 0.001, "0.9995"), (exp(1.002001), "2.72373"), ((2.72373 - 2.71828) / 0.001, "5.45"), (2 * math.e, "5.437"), (exp(5), "148.4"), (lg(10.01), "1.000434"), (0.000434 / 0.01, "0.0434"), (0.4343 / 10, "0.0434"), (0.001 + exp(0.001), "1.0020005"), (ln(1.0020005), "0.0019985"), (0.0019985 / 0.001, "2.00"))) and close(1.001**2, 1.002001) and _same_slopes(lambda x: ln(x + exp(x)), lambda x: (1 + exp(x)) / (x + exp(x)), (0.0, 1.0)) and _same_slopes(lambda x: exp(x * x), lambda x: 2 * x * exp(x * x), (0.3, 1.0)) and _same_slopes(lg, lambda x: 0.4343 / x, (2.0, 10.0), rel=1e-4), says="(a) $$\\ln 3 \\cdot 3^x$$. (b) $$\\tfrac1x$$. (c) $$2x\\,e^{x^2}$$. (d) $$\\tfrac{1 + e^x}{x + e^x}$$. (e) 0. (f) $$\\tfrac{0.4343}{x}$$.")
+    y5 = lambda x: x**3 * exp(-x) * math.sqrt(2 * x + 1)
+    r5 = lambda x: 3 / x - 1 + 1 / (2 * x + 1)
+    y5c = lambda x: (x * x + 1) ** x
+    best5 = (6 + math.sqrt(60)) / 4
+    a(5, _same_slopes(y5, lambda x: y5(x) * r5(x), (1.0, 2.0, 3.4)) and close(r5(2), 0.7) and close(r5(best5), 0, abs_=1e-12) and close(2 * best5**2 - 6 * best5 - 3, 0, abs_=1e-12) and _all(((exp(-2), "0.13534"), (math.sqrt(5), "2.23607"), (8 * 0.13534 * 2.23607, "2.4210"), (2.4210 * 0.7, "1.695"), (best5, "3.436"), (ln(2) + 1, "1.6931"), (2 * (ln(2) + 1), "3.386"), (y5(3.3), "3.654"), (y5(3.436), "3.664"), (y5(3.6), "3.651"), (y5c(1.0001), "2.000339"), ((2.000339 - 2) / 0.0001, "3.39"))) and _same_slopes(y5c, lambda x: y5c(x) * (ln(x * x + 1) + 2 * x * x / (x * x + 1)), (0.5, 1.0, 2.0)), says="(a) $$\\tfrac3x - 1 + \\tfrac{1}{2x + 1}$$, and $$y'(2) = 1.695$$. (b) At x = 3.436. (c) 3.386.")
+    amp = lambda t: 0.80 * exp(-(t - 2) / 5)
+    a(6, close(0.80 / 0.16, 5) and close(_slope(amp, 2.0), -0.16, rel=1e-6) and _all(((amp(0), "1.19"), (amp(10), "0.162"), (5 * ln(16), "13.86"), (2 + 5 * ln(16), "15.9"), (4.343 * 0.4, "1.74"), (10 / ln(10) * 0.4, "1.737"), (60 / 1.737, "34.5"), (exp(-13.8) * 1e6, "1.0"))) and close(0.05 / 0.80, 1 / 16) and close(_slope(lambda t: ln(amp(t) ** 2), 3.0), -0.4, rel=1e-6) and close(0.4 * 34.5, 13.8) and close(10 * math.log10(1e-6), -60), says="(a) 5 seconds. (b) $$0.80\\,e^{-(t-2)/5}$$: 1.19 micrometres at the stroke and 0.162 after 10 seconds. (c) After 15.9 seconds. (d) −0.4 per second, a time constant of 2.5 seconds. (e) 1.74 decibels a second, and 34.5 seconds for 60 decibels.")
+    v7 = lambda t: 4000 * t * 2**-t
+    dv7 = lambda t: 4000 * 2**-t * (1 - t * ln(2))
+    t7 = 1 / ln(2)
+    a(7, _same_slopes(v7, dv7, (0.5, 1.4, 3.0, 6.0)) and round((t7 - 1) * 60) == 27 and _all(((t7, "1.4427"), (math.e * ln(2), "1.8842"), (4000 / 1.8842, "2123"), (v7(t7), "2123"), (1 / 3 - ln(2), "-0.360"), (1 / 6 - ln(2), "-0.526"), (2**-1.4, "0.3789"), (1 - 1.4 * ln(2), "0.0296"), (4000 * 0.3789 * 0.0296, "44.9"), (dv7(1.4), "44.9"), (2**-1.5, "0.3536"), (1 - 1.5 * ln(2), "-0.0397"), (4000 * 0.3536 * -0.0397, "-56.2"), (dv7(1.5), "-56.2"), (v7(1.4), "2122.0"), (v7(1.5), "2121.3"))), says="(a) $$4{,}000 \\cdot 2^{-t}(1 - t \\ln 2)$$. (b) After 1.4427 hours, 1 hour 27 minutes, at 2,123 readers an hour. (c) $$\\tfrac1t - \\ln 2$$: −0.360 and −0.526, settling at −0.693, a halving in each hour. (d) 44.9 and −56.2.")
+    el8 = lambda n: 1 + 1 / ln(n)
+    T8 = lambda n: n * ln(n)
+    T8b = lambda n: 50 * n + 0.02 * n * n
+    el8b = lambda n: 1 + 0.02 * n / (50 + 0.02 * n)
+    a(8, all(close(n * _slope(T8, n, n * 1e-6) / T8(n), el8(n), rel=1e-6) and close(n * _slope(T8b, n, n * 1e-6) / T8b(n), el8b(n), rel=1e-6) for n in (100.0, 2500.0, 1e5)) and _all(((ln(1000), "6.908"), (el8(1e3), "1.145"), (ln(1e6), "13.816"), (el8(1e6), "1.072"), (ln(1e9), "20.723"), (el8(1e9), "1.048"), (el8(1e5), "1.087"), (ln(12), "2.4849"), (ln(10), "2.3026"), (2.4849 / 2.3026, "1.079"), (1000**1.08, "1738"), ((1738 / 1500 - 1) * 100, "16"), (el8b(100), "1.04"), (el8b(1e5), "1.98"))) and close(T8(1e6) / T8(1e5), 12) and close(1000 * ln(1e9) / ln(1e6), 1500) and el8b(2500) == 1.5 and 50 * 2500 == 0.02 * 2500**2 and close(el8(math.e), 2), says="(a) $$1 + \\tfrac{1}{\\ln n}$$. (b) 1.145, 1.072 and 1.048. (c) 1.079. (d) 1,738 against 1,500. Measure at sizes far apart: the slope of n ln n falls, and that of a power law does not. (e) 1.04, 1.5 and 1.98.")
+    m9 = lambda flux: -2.5 * math.log10(flux)
+    a(9, _same_slopes(m9, lambda flux: -1.0857 / flux, (0.5, 1.0, 20.0), rel=1e-4) and _all(((1 / ln(10), "0.43429"), (2.5 * 0.43429, "1.0857"), (1.0857 * 0.01, "0.0109"), (m9(0.99), "0.01091"), (1.0857 * 0.015, "0.0163"), (1.0857 * 0.000084, "0.000091"), (0.002 / 1.0857, "0.0018"), (1.5 / 0.18, "8"), (0.18 / 0.0084, "21"), (5 / 1.0857, "4.6"), (1 / 1.0857 * 100, "92"), (10**0.4, "2.512"))) and close(10 ** (5 / 2.5), 100) and round((2.512 - 1) * 100) == 151, says="(a) $$-\\tfrac{1.0857}{F}$$. One per cent less flux is 0.0109 magnitudes more. (b) 0.0163 and 0.000091 magnitudes. (c) 0.18 per cent. The giant, but not the small planet. (d) 460 per cent by the line, against a true factor of 100. The derivative is for small changes only.")
+    loss_yes = lambda wt, x: -ln(sg(wt * x))
+    loss_no = lambda wt, x: -ln(1 - sg(wt * x))
+    grads = all(close(_slope(lambda wt: loss_yes(wt, x), w0), -(1 - sg(w0 * x)) * x, rel=1e-6) and close(_slope(lambda wt: loss_no(wt, x), w0), sg(w0 * x) * x, rel=1e-6) for x in (1.0, -1.0, 2.5) for w0 in (-0.7, 0.0, 1.3))
+    steps, wt = [], 0.0
+    for _ in range(3):
+        slope = -1 / (1 + exp(wt))
+        steps.append((wt, slope))
+        wt -= slope
+    total = lambda wt: loss_yes(wt, 1) + loss_no(wt, -1) + loss_no(wt, 1)
+    a(10, grads and _all(((steps[0][1], "-0.5"), (steps[1][0], "0.5"), (steps[1][1], "-0.3775"), (steps[2][0], "0.8775"), (steps[2][1], "-0.2937"), (wt, "1.1712"), (ln(2), "0.693"), (sg(0.6), "0.6457"), (3 * 0.6457 - 2, "-0.063"), (sg(0.8), "0.6900"), (3 * 0.6900 - 2, "0.070"))) and all(close(loss_yes(v, 1), ln(1 + exp(-v))) and close(loss_no(v, -1), ln(1 + exp(-v))) and close(loss_no(v, 1), ln(1 + exp(v))) and close(_slope(total, v), 3 * sg(v) - 2, rel=1e-5, abs_=1e-8) for v in (-1.0, 0.3, 0.6, 0.8, 2.0)) and close(sg(ln(2)), 2 / 3) and close(ln((2 / 3) / (1 / 3)), ln(2)), says="(a) −(1 − p)x and px. (b) (p − t)x. (c) Both have the slope $$-\\tfrac{1}{1 + e^w}$$. The steps lead to 0.5, 0.8775 and 1.1712, and the slope is never 0. (d) At w = ln 2 = 0.693, where p = ⅔, the share of the examples that say yes.")
+    B11 = ln(2) / 8
+    g_h = lambda t: _gompertz(t)[0]
+    g_s = lambda t: _gompertz(t)[1]
+    g_d = lambda t: _gompertz(t)[2]
+    t11 = 8 * ln(86.64) / ln(2)
+    a(11, g_s(0) == 1 and all(close(-_slope(g_s, t, 1e-4) / g_s(t), g_h(t), rel=1e-6) and close(_slope(g_d, t, 1e-4) / g_d(t), B11 - g_h(t), rel=1e-5, abs_=1e-9) for t in (5.0, 20.0, 50.0, 60.0)) and _all(((B11, "0.0866"), (g_h(20), "0.0057"), (g_h(50), "0.0761"), (g_h(60), "0.181"), (2**6.25 - 1, "75.11"), (0.001 / B11, "0.011542"), (0.011542 * 75.11, "0.8669"), (exp(-0.8669), "0.420"), (g_s(50), "0.420"), (0.0866 / 0.001, "86.6"), (B11 / 0.001, "86.64"), (ln(86.64) / ln(2), "6.437"), (8 * 6.437, "51.5"), (t11, "51.5"), (exp(-0.011542 * 85.64), "0.372"), (0.0866 * 0.372, "0.0322"), (g_d(45), "0.0282"), (g_d(51.5), "0.0322"), (g_d(58), "0.0266"), (-(g_s(50.001) - g_s(49.999)) / (0.002 * g_s(50)), "0.0761"))) and close(86.64 - 1, 85.64) and 30 + 51.5 == 81.5, says="(a) The exponent has the rate −h, so $$S' = -hS$$. (b) 0.0057, 0.0761 and 0.181 a year, and 42 per cent reach 80. (c) At the age of 81.5, where the death rate equals B. (d) At age zero. A late hump of failures shows a rising rate.")
+    root12 = lambda x: x ** (1 / x)
+    pairs = [(x, y) for x in range(1, 60) for y in range(x + 1, 60) if x**y == y**x]
+    a(12, _same_slopes(root12, lambda x: root12(x) * (1 - ln(x)) / (x * x), (0.7, 2.0, math.e, 5.0)) and _all(((root12(math.e), "1.4447"), (math.sqrt(2), "1.4142"), (3 ** (1 / 3), "1.4422"), (exp(math.pi), "23.14"), (math.pi**math.e, "22.46"), (root12(2.7), "1.44466"), (root12(2.75), "1.44463"), (root12(math.e), "1.44467"))) and close(root12(4), math.sqrt(2)) and max(range(1, 200), key=root12) == 3 and pairs == [(2, 4)], says="(a) $$x^{1/x} \\cdot \\tfrac{1 - \\ln x}{x^2}$$. (b) At x = e, where it is 1.4447. (c) n = 3. The numbers 2 and 4 tie. (d) $$e^{\\pi}$$ is larger. (e) No.")
+    B13 = lambda x: x**5 / (exp(x) - 1)
+    N13 = lambda x: x**3 / (exp(x) - 1)
+    row13 = [3.0]
+    for _ in range(5):
+        row13.append(3 * (1 - exp(-round(row13[-1], 4))))
+    x13 = 3.0
+    for _ in range(200):
+        x13 = 3 * (1 - exp(-x13))
+    a(13, all(close(_slope(B13, x) / B13(x), 5 / x - exp(x) / (exp(x) - 1), rel=1e-6) for x in (1.0, 4.0, 6.0)) and close(_slope(B13, 4.965114), 0, abs_=1e-5) and close(_slope(N13, x13), 0, abs_=1e-6) and _all(((B13(4.9), "21.1926"), (B13(4.9651), "21.2014"), (B13(5.0), "21.1989"), (row13[1], "2.8506"), (row13[2], "2.8266"), (row13[3], "2.8224"), (row13[4], "2.8216"), (row13[5], "2.8215"), (x13, "2.8214"), (1 - exp(-2.8214), "0.94048"), (3 * 0.94048, "2.8214"), (0.014388 / (4.9651 * 5772) * 1e9, "502"), (0.014388 / (2.8214 * 5772) * 1e9, "883.5"), (5 * (1 - exp(-4.9651)), "4.9651"))) and close((1000 / 500) ** 2, 4), says="(a) $$\\tfrac5x - \\tfrac{e^x}{e^x - 1}$$. (b) Setting it to 0 gives $$x = 5(1 - e^{-x})$$. (c) 21.1926, 21.2014, 21.1989. (d) $$x = 3(1 - e^{-x})$$, with the solution 2.8214. (e) 502 nanometres and 883.5 nanometres. The top of a density depends on the unit against which it is counted.")
+    f37 = lambda y: 0.3 * ln(y) + 0.1 * ln(1 - y)
+    corner = lambda y: -ln(y) - ln(1 - y)
+    a("paper, the best answer of the discriminator", close(0.3 / (0.3 + 0.1), 0.75) and _all(((f37(0.70), "-0.2274"), (f37(0.75), "-0.2249"), (f37(0.80), "-0.2279"), (corner(0.5), "1.386"), (corner(0.1), "2.408"))) and close(_slope(f37, 0.75), 0, abs_=1e-8) and close(_slope(corner, 0.5), 0, abs_=1e-8) and corner(0.3) > corner(0.5) < corner(0.7) and _slope(ln, 1.0 - 1e-6) > 0.99, says="| value | −0.2274 | −0.2249 | −0.2279 |")
+    rows38 = ((-6, "0.0025", "0.9975"), (-4, "0.018", "0.982"), (-2, "0.119", "0.881"), (0, "0.5", "0.5"), (2, "0.881", "0.119"))
+    a("paper, the two losses of the generator", all(rounds_to(sg(s), d) and rounds_to(1 - sg(s), second) and close(_slope(lambda v: ln(1 - sg(v)), s), -sg(s), rel=1e-6) and close(_slope(lambda v: ln(sg(v)), s), 1 - sg(s), rel=1e-6) for s, d, second in rows38) and round(0.9975 / 0.0025) == 399 and close(1 / 0.0025, 400) and rounds_to(0.0025 * (1 - 0.0025), "0.0025"), says="| −6 | 0.0025 | −0.0025 | 0.9975 |")
+    a("paper, the value at the end", _all(((ln(0.5), "-0.693"), (2 * ln(0.5), "-1.386"), (-ln(4), "-1.386"), (-ln(0.5), "0.69"))), says="Each of the two logarithms in V is then ln ½ = −0.693, and their sum is −1.386, which is −ln 4.")
+    late = [p(t, 4.0) for t in (80, 120, 160)]
+    early = [p(t, 4.0) for t in (0, 40, 80)]
+    three = lambda values: [float(f"{v:.3g}") for v in values]
+    rates0 = [(ln(p(t + 40)) - ln(p(t))) / 40 for t in times[:5]]
+    rates4 = [(ln(p(t + 40, 4.0)) - ln(p(t, 4.0))) / 40 for t in times[:5]]
+    a("code, the program and the floor from three readings", all(close(r, -0.05) for r in rates0) and [f"{r:.4f}" for r in rates4] == ["-0.0494", "-0.0458", "-0.0309", "-0.0100", "-0.0017"] and _all(((_floor_from_three(*late), "4.000"), (_floor_from_three(late[0], late[1] + 0.05, late[2]), "3.982"), (_floor_from_three(*three(late)), "3.993"), (_floor_from_three(*early), "4.000"), (_floor_from_three(early[0], early[1] + 0.05, early[2]), "3.982"), (_floor_from_three(*three(early)), "3.869"))) and three(late) == [22.2, 6.47, 4.33] and three(early) == [1000.0, 139.0, 22.2] and close(4.000 - 3.982, 0.018), says="early readings: exact 4.000, middle +0.05 3.982, three digits 3.869")

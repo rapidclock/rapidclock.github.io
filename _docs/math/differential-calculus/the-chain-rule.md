@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/the-derivative-at-a-point/
   - /math/functions/composing-functions/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/exponentials-and-logarithms/
 ---
 
 ## The problem

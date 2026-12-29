@@ -1624,3 +1624,284 @@ def _():
     for i, (text, colour) in enumerate((("after 3 steps", "compare"), ("after 6 steps", "path"), ("after 12 steps", "done"))):
         ri.label(0.18, -0.5 - 0.42 * i, text, colour, 12.5, "start", bold=True)
     return f
+
+
+# -- 9.6 exponentials and logarithms -------------------------------------------
+
+
+def _pot(t, floor=0.0):
+    """Pressure in the vacuum pot in millibars after t seconds."""
+    return floor + (1000 - floor) * math.exp(-t / 20)
+
+
+def _tablet(t, front=8.0, out=0.15, into=1.2):
+    """Level of the drug in milligrams per litre t hours after the tablet."""
+    return front * (math.exp(-out * t) - math.exp(-into * t))
+
+
+def _sig(x):
+    return 1 / (1 + math.exp(-x))
+
+
+def _pumpkin(t):
+    return 600 * _sig((t - 45) / 8)
+
+
+@figure("dexp-pot")
+def _():
+    f = Fig(660, 350, "The pressure in the pot in millibars against the time from 0 to 100 seconds. The curve starts at 1,000, passes 607 after 10 seconds and 368 after 20, and flattens towards zero. It reaches 30 millibars after 70 seconds. A straight line through the first two readings falls much faster and reaches 30 millibars after 25 seconds. A dashed level line marks 30 millibars.")
+    ax = Axes(f, (86, 40, 500, 262), (0, 100), (0, 1100), grid=(10, 200), ticks=(10, 200), xname="", yname="", fmt=_thousands)
+    ax.label(0, 1100, "millibars", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(100, 0, "seconds", "ink", 13, "end", dy=33)
+    ax.seg(0, 30, 100, 30, "muted", 1.3, dash=True)
+    ax.seg(0, 1000, 25.41, 0, "warn", 2)
+    ax.plot(_pot, "path", 3)
+    for t in (0, 10):
+        ax.dot(t, _pot(t), "ink")
+    ax.dot(24.65, 30, "warn")
+    ax.dot(70.13, 30, "path")
+    ax.label(10, _pot(10), "607 after 10 s", "ink", 12.5, "start", dx=12, dy=-4)
+    ax.label(30, 470, "the friend's line: 30 millibars after 25 s", "warn", 12.5, "start", bold=True)
+    ax.label(70.13, 30, "the gauge: 30 millibars after 70 s", "path", 12.5, "middle", dy=-34, bold=True)
+    return f
+
+
+@figure("dexp-own")
+def _():
+    f = Fig(660, 380, "The curve of e to the x from minus 3 to 2.2, rising from almost zero through the height 1 at 0, 2.72 at 1 and 7.39 at 2. At each of these three points a straight tangent line is drawn, with a dashed vertical line from the point down to the axis. The tangent at 0 meets the axis at minus 1, the tangent at 1 meets it at 0, and the tangent at 2 meets it at 1. Under the axis each run from the meeting point to the foot of the dashed line is marked with the length 1.")
+    ax = _panel(f, (70, 30, 530, 300), (-3.2, 2.6), (-1.4, 9), (1, 1), (-3, -2, -1, 0, 1, 2), (0, 2, 4, 6, 8))
+    ax.plot(math.exp, "path", 3, domain=(-3.2, 2.2))
+    for a, colour in ((0, "done"), (1, "compare"), (2, "warn")):
+        h = math.exp(a)
+        ax.seg(a - 1.25, -0.25 * h, a + 0.22, 1.22 * h, colour, 1.8)
+        ax.seg(a, 0, a, h, "muted", 1.2, dash=True)
+        ax.dot(a, h, colour)
+        ax.dot(a - 1, 0, colour, hollow=True)
+        ax.seg(a - 0.94, -0.75, a - 0.06, -0.75, colour, 2)
+        ax.label(a - 0.5, -0.75, "1", colour, 12.5, "middle", dy=16, bold=True)
+    ax.label(0, 1, "height 1, slope 1", "done", 12.5, "end", dx=-12, dy=-6, bold=True)
+    ax.label(-0.15, math.e, "height 2.72, slope 2.72", "compare", 12.5, "end", dy=4, bold=True)
+    ax.label(2, math.exp(2), "height 7.39, slope 7.39", "warn", 12.5, "end", dx=-12, dy=-6, bold=True)
+    return f
+
+
+@figure("dexp-tau")
+def _():
+    f = Fig(660, 350, "The pressure in the pot against the time from 0 to 100 seconds, falling from 1,000 millibars. Three straight tangent lines touch the curve at 0, 20 and 40 seconds, at the heights 1,000, 368 and 135. The first reaches zero at 20 seconds, the second at 40 seconds and the third at 60 seconds. Each tangent runs 20 seconds from its touching point to the axis.")
+    ax = Axes(f, (86, 40, 500, 262), (0, 100), (0, 1100), grid=(10, 200), ticks=(10, 200), xname="", yname="", fmt=_thousands)
+    ax.label(0, 1100, "millibars", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(100, 0, "seconds", "ink", 13, "end", dy=33)
+    ax.plot(_pot, "path", 3)
+    for t0, colour, text, dx, dy in ((0, "done", "touches at 0, lands at 20", 14, -2), (20, "compare", "touches at 20, lands at 40", 14, -6), (40, "warn", "touches at 40, lands at 60", 12, -10)):
+        ax.seg(t0, _pot(t0), t0 + 20, 0, colour, 2)
+        ax.dot(t0, _pot(t0), colour)
+        ax.dot(t0 + 20, 0, colour, hollow=True)
+        ax.label(t0 + 5, _pot(t0) * 0.75, text, colour, 12.5, "start", dx=dx, dy=dy, bold=True)
+    return f
+
+
+@figure("dexp-mirror")
+def _():
+    f = Fig(660, 430, "Two curves and a dashed diagonal line through the origin. The exponential curve rises through the point (0, 1) and climbs steeply to the upper left of the diagonal. The logarithm rises through the point (1, 0) and flattens to the lower right of it. Each curve is the mirror image of the other in the diagonal. A tangent with the slope 2 touches the exponential at the point (0.69, 2). A tangent with the slope one half touches the logarithm at the point (2, 0.69). The two tangents are mirror images as well.")
+    ax = Axes(f, (150, 26, 360, 360), (-2.5, 4.5), (-2.5, 4.5), grid=(1, 1), ticks=(1, 1), xname="", yname="")
+    ax.seg(-2.4, -2.4, 4.4, 4.4, "muted", 1.3, dash=True)
+    ax.plot(math.exp, "path", 3, domain=(-2.5, 1.5))
+    ax.plot(math.log, "done", 3, domain=(0.085, 4.5))
+    k = math.log(2)
+    ax.seg(k - 0.9, 2 - 1.8, k + 0.9, 2 + 1.8, "path", 1.6)
+    ax.seg(2 - 1.8, k - 0.9, 2 + 1.8, k + 0.9, "done", 1.6)
+    ax.dot(k, 2, "path")
+    ax.dot(2, k, "done")
+    ax.label(-0.3, 2.5, "slope 2", "path", 12.5, "end", dy=4, bold=True)
+    ax.label(2, k, "slope ½", "done", 12.5, "start", dx=6, dy=20, bold=True)
+    ax.label(1.5, 4.2, "exponential", "path", 12.5, "start", dx=8, dy=0, bold=True)
+    ax.label(4.4, 1.48, "logarithm", "done", 12.5, "end", dx=0, dy=-12, bold=True)
+    ax.label(3.6, 3.6, "*y* = *x*", "muted", 12.5, "start", dx=8, dy=10)
+    return f
+
+
+@figure("dexp-pumpkin")
+def _():
+    f = Fig(660, 340, "Two panels with the days from 20 to 70 along the bottom. Left panel: the weight of the pumpkin in kilograms, with six dots at 25, 80, 209, 391, 520 and 575 kilograms. The curve through them is S-shaped, flat at first, steepest near day 45, and flat again at the end. Right panel: the logarithm of the weight, with dots at 3.23, 4.38, 5.34, 5.97, 6.25 and 6.35. This curve is steepest at the start and flattens all the way.")
+    le = _panel(f, (64, 50, 240, 226), (20, 70), (0, 600), (10, 100), (20, 30, 40, 50, 60, 70), (0, 200, 400, 600))
+    ri = _panel(f, (392, 50, 240, 226), (20, 70), (3, 6.5), (10, 0.5), (20, 30, 40, 50, 60, 70), (3, 4, 5, 6))
+    le.label(20, 600, "weight in kilograms", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(20, 6.5, "ln of the weight", "ink", 13, "start", dx=4, dy=-14)
+    le.label(70, 0, "day", "ink", 12, "end", dy=33)
+    ri.label(70, 3, "day", "ink", 12, "end", dy=33)
+    le.plot(_pumpkin, "path", 3)
+    ri.plot(lambda t: math.log(_pumpkin(t)), "done", 3)
+    for t in (20, 30, 40, 50, 60, 70):
+        le.dot(t, _pumpkin(t), "path")
+        ri.dot(t, math.log(_pumpkin(t)), "done")
+    le.seg(45, 0, 45, 300, "muted", 1.3, dash=True)
+    le.label(47, 130, "steepest near day 45", "path", 12.5, "start", bold=True)
+    ri.label(30, math.log(_pumpkin(30)), "steepest at the start", "done", 12.5, "start", dx=14, dy=22, bold=True)
+    return f
+
+
+@figure("dexp-xx")
+def _():
+    f = Fig(660, 350, "The curve of x to the power x for x from 0 to 2. It starts near the height 1 at the left edge, where an open circle marks the point that it approaches. It dips to its lowest point, 0.692, at x = 0.368, rises through the point (1, 1) and reaches 4 at x = 2, where it is still getting steeper.")
+    ax = Axes(f, (86, 36, 500, 266), (0, 2.1), (0, 4.4), grid=(0.5, 1), ticks=(0.5, 1), xname="", yname="")
+    ax.plot(lambda x: x ** x, "path", 3, domain=(0.0005, 2))
+    lo = 1 / math.e
+    ax.seg(lo, 0, lo, lo ** lo, "muted", 1.3, dash=True)
+    ax.dot(0, 1, "path", hollow=True)
+    ax.dot(lo, lo ** lo, "done")
+    ax.dot(1, 1, "ink")
+    ax.dot(2, 4, "ink")
+    ax.label(lo, lo ** lo, "lowest: 0.692 at 0.368", "done", 12.5, "start", dx=10, dy=22, bold=True)
+    ax.label(1, 1, "(1, 1)", "ink", 12.5, "start", dx=10, dy=14)
+    ax.label(2, 4, "(2, 4)", "ink", 12.5, "end", dx=-12, dy=-2)
+    ax.label(0, 1, "towards 1", "path", 12.5, "start", dx=10, dy=-12)
+    return f
+
+
+@figure("dexp-shapes")
+def _():
+    f = Fig(660, 340, "Two panels. Left panel: the bell curve, a solid hill that is 1 high at x = 0 and falls to almost zero at minus 3 and 3. Its derivative is drawn dashed: positive on the left with a top of 0.61 at minus 1, zero at x = 0, and negative on the right with a bottom of minus 0.61 at 1. Right panel: the pulse, a solid curve that starts at zero, rises to its top of 0.37 at x = 1 and dies away towards 6. Its derivative, dashed, starts at 1, crosses zero at x = 1, dips to minus 0.14 at x = 2 and returns towards zero.")
+    le = _panel(f, (64, 50, 240, 226), (-3, 3), (-0.8, 1.2), (1, 0.4), (-3, -2, -1, 0, 1, 2, 3), (-0.8, -0.4, 0, 0.4, 0.8, 1.2))
+    ri = _panel(f, (392, 50, 240, 226), (0, 6), (-0.4, 1.2), (1, 0.4), (0, 1, 2, 3, 4, 5, 6), (-0.4, 0, 0.4, 0.8, 1.2))
+    le.label(-3, 1.2, "the bell", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(0, 1.2, "the pulse", "ink", 13, "start", dx=4, dy=-14)
+    le.plot(lambda x: -x * math.exp(-x * x / 2), "compare", 2.2, dash=True)
+    le.plot(lambda x: math.exp(-x * x / 2), "path", 3)
+    ri.plot(lambda x: (1 - x) * math.exp(-x), "compare", 2.2, dash=True)
+    ri.plot(lambda x: x * math.exp(-x), "path", 3)
+    le.dot(0, 1, "path")
+    ri.dot(1, math.exp(-1), "path")
+    ri.dot(1, 0, "compare")
+    le.dot(0, 0, "compare")
+    le.label(-1, 0.607, "its slope", "compare", 12.5, "end", dx=-10, dy=-8, bold=True)
+    ri.label(2.2, 0.26, "top at 1", "path", 12.5, "start", dx=6, dy=-22, bold=True)
+    ri.label(0.4, 0.75, "its slope", "compare", 12.5, "start", dx=12, dy=-6, bold=True)
+    return f
+
+
+@figure("dexp-sigmoid")
+def _():
+    f = Fig(660, 340, "Two panels. Left panel: the sigmoid for x from minus 6 to 6, a solid S-shaped curve that rises from almost 0 through one half at x = 0 to almost 1. Its slope is drawn dashed: a low hill with its top of one quarter at x = 0, almost zero beyond minus 5 and 5. Right panel: the softplus for x from minus 5 to 5, a solid curve that lies almost on zero on the far left, passes 0.69 at x = 0 and runs along the diagonal line on the right. A dashed line with a corner at the origin, level on the left and the diagonal on the right, is drawn for comparison.")
+    le = _panel(f, (64, 50, 240, 226), (-6, 6), (0, 1.1), (2, 0.25), (-6, -4, -2, 0, 2, 4, 6), (0, 0.25, 0.5, 0.75, 1))
+    ri = _panel(f, (392, 50, 240, 226), (-5, 5), (0, 5.2), (1, 1), (-4, -2, 0, 2, 4), (0, 1, 2, 3, 4, 5))
+    le.label(-6, 1.1, "the sigmoid", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(-5, 5.2, "the softplus", "ink", 13, "start", dx=4, dy=-14)
+    le.plot(lambda x: _sig(x) * (1 - _sig(x)), "compare", 2.2, dash=True)
+    le.plot(_sig, "path", 3)
+    le.dot(0, 0.5, "path")
+    le.dot(0, 0.25, "compare")
+    le.label(0, 0.25, "slope: at most ¼", "compare", 12.5, "start", dx=12, dy=-6, bold=True)
+    ri.seg(-5, 0, 0, 0, "muted", 1.6, dash=True)
+    ri.seg(0, 0, 5, 5, "muted", 1.6, dash=True)
+    ri.plot(lambda x: math.log(1 + math.exp(x)), "path", 3)
+    ri.dot(0, math.log(2), "path")
+    ri.label(0, math.log(2), "0.69", "path", 12.5, "end", dx=-10, dy=-8, bold=True)
+    ri.label(-4.6, 1.2, "slope near 0", "ink", 12.5, "start")
+    ri.label(2.7, 1.5, "slope near 1", "ink", 12.5, "start")
+    return f
+
+
+@figure("dexp-tablet")
+def _():
+    f = Fig(660, 340, "Two panels with the hours after the tablet from 0 to 24 along the bottom. Left panel: the level of the drug in milligrams per litre. The solid curve rises steeply to its top of 5.2 after 2 hours and falls to 1.3 after 12 hours and 0.2 after 24. A dashed curve, the fraction of lesson 9.2, has its top of 5 at 2 hours as well and falls much more slowly, to 0.8 after 24 hours. Right panel: the logarithm of the level. The curve rises to 1.65 at 2 hours, bends over, and from about 6 hours on runs along a dashed straight line that falls from 2.08 at the left edge to minus 1.52 at 24 hours.")
+    le = _panel(f, (64, 50, 240, 226), (0, 24), (0, 6), (4, 1), (0, 4, 8, 12, 16, 20, 24), (0, 1, 2, 3, 4, 5, 6))
+    ri = _panel(f, (392, 50, 240, 226), (0, 24), (-2, 2.5), (4, 0.5), (0, 4, 8, 12, 16, 20, 24), (-2, -1, 0, 1, 2))
+    le.label(0, 6, "level in mg/L", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(0, 2.5, "ln of the level", "ink", 13, "start", dx=4, dy=-14)
+    le.label(24, 0, "hours", "ink", 12, "end", dy=33)
+    ri.label(24, -2, "hours", "ink", 12, "end", dy=33)
+    le.plot(lambda t: 20 * t / (t * t + 4), "compare", 2.2, dash=True)
+    le.plot(_tablet, "path", 3)
+    le.dot(1.98, _tablet(1.98), "path")
+    le.label(1.98, _tablet(1.98), "5.20 after 1.98 h", "path", 12.5, "start", dx=10, dy=-6, bold=True)
+    le.label(15, 1.25, "lesson 9.2", "compare", 12.5, "start", dx=4, dy=-10, bold=True)
+    ri.seg(0, math.log(8), 24, math.log(8) - 3.6, "compare", 1.8, dash=True)
+    ri.plot(lambda t: math.log(_tablet(t)), "path", 3, domain=(0.08, 24))
+    ri.label(9, 1.3, "tail: slope −0.15", "compare", 12.5, "start", bold=True)
+    return f
+
+
+@figure("dexp-likelihood")
+def _():
+    top = math.exp(5 * math.log(0.001) - 5)
+    f = Fig(660, 470, "Two panels, one above the other, with the failure rate from 0.2 to 3 failures in a thousand hours along the bottom. Upper panel: the likelihood as a share of its largest value. It is a lopsided hill that rises steeply from 0.02 at the left edge to its top at 1 failure in a thousand hours and falls more slowly to 0.01 at the right edge. Lower panel: the logarithm of the likelihood, a much broader and gentler hill from minus 43.6 at the left edge over minus 39.5 at the top to minus 44.1 at the right edge. A dashed vertical line through both panels shows that the two tops are at the same failure rate.")
+    up = _panel(f, (96, 44, 500, 170), (0.2, 3), (0, 1.1), (0.2, 0.25), (), (0, 0.5, 1))
+    lo = _panel(f, (96, 252, 500, 170), (0.2, 3), (-45, -39), (0.2, 1), (0.2, 0.6, 1, 1.4, 1.8, 2.2, 2.6, 3), (-45, -43, -41, -39))
+    up.label(0.2, 1.1, "likelihood, as a share of its largest value", "ink", 13, "start", dx=4, dy=-12)
+    lo.label(0.2, -39, "ln of the likelihood", "ink", 13, "start", dx=4, dy=-12)
+    lo.label(3, -45, "failures in a thousand hours", "ink", 12, "end", dy=33)
+    up.plot(lambda k: math.exp(5 * math.log(k / 1000) - 5 * k) / top, "path", 3)
+    lo.plot(lambda k: 5 * math.log(k / 1000) - 5 * k, "done", 3)
+    f.line(up.X(1), up.y, up.X(1), lo.y + lo.h, "muted", 1.3, dash=True)
+    up.dot(1, 1, "path")
+    lo.dot(1, 5 * math.log(0.001) - 5, "done")
+    up.label(1.25, 1, "top at 1", "path", 12.5, "start", dy=-2, bold=True)
+    lo.label(1, -39.54, "top at 1", "done", 12.5, "start", dx=12, dy=22, bold=True)
+    return f
+
+
+@figure("dexp-leak")
+def _():
+    shown = ((0, 1000), (40, 139), (80, 22.2), (120, 6.47), (160, 4.33), (200, 4.05))
+    f = Fig(660, 340, "Two panels with the time from 0 to 200 seconds along the bottom. Left panel: the logarithm of the pressure, with six dots. The curve starts at 6.9 and falls along a dashed straight line at first. From about 80 seconds on it bends away from the line and settles on a dashed level line at 1.39, which is the logarithm of 4. The dashed straight line goes on down and reaches 0 at 138 seconds. Right panel: the logarithm of the pressure above 4 millibars, with six dots. They lie on one straight line that falls from 6.9 at the start to minus 3.1 at 200 seconds.")
+    le = _panel(f, (64, 50, 240, 226), (0, 200), (0, 7.5), (40, 1), (0, 40, 80, 120, 160, 200), (0, 1, 2, 3, 4, 5, 6, 7))
+    ri = _panel(f, (392, 50, 240, 226), (0, 200), (-4, 8), (40, 2), (0, 40, 80, 120, 160, 200), (-4, -2, 0, 2, 4, 6, 8))
+    le.label(0, 7.5, "ln of the pressure", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(0, 8, "ln of the pressure above 4", "ink", 13, "start", dx=4, dy=-14)
+    le.label(200, 0, "seconds", "ink", 12, "end", dy=33)
+    ri.label(200, -4, "seconds", "ink", 12, "end", dy=33)
+    le.seg(0, math.log(1000), 138.1, 0, "compare", 1.8, dash=True)
+    le.seg(0, math.log(4), 200, math.log(4), "muted", 1.3, dash=True)
+    le.plot(lambda t: math.log(_pot(t, 4)), "path", 3)
+    ri.plot(lambda t: math.log(996) - t / 20, "done", 3)
+    for t, p in shown:
+        le.dot(t, math.log(p), "path")
+        ri.dot(t, math.log(p - 4), "done")
+    le.label(200, math.log(4), "ln 4", "muted", 12.5, "end", dx=-4, dy=-8)
+    le.label(60, 3.9, "tight pot", "compare", 12.5, "end", dx=-14, dy=24, bold=True)
+    le.label(110, 2.2, "this run", "path", 12.5, "start", dx=8, dy=-12, bold=True)
+    ri.label(100, 1.9, "slope −0.05", "done", 12.5, "start", dx=12, dy=-8, bold=True)
+    return f
+
+
+def _gompertz_alive(age):
+    b = math.log(2) / 8
+    return math.exp(-(0.001 / b) * (math.exp(b * (age - 30)) - 1))
+
+
+def _gompertz_deaths(age):
+    return 0.001 * 2 ** ((age - 30) / 8) * _gompertz_alive(age)
+
+
+@figure("dexp-gompertz")
+def _():
+    f = Fig(660, 470, "Two panels, one above the other, with the age from 30 to 110 years along the bottom. Upper panel: the share of the starting group that is still alive. It stays near 1 until about 50, is 0.95 at 50 and 0.7 at 70, falls most steeply near 80, where it is 0.42, and is almost zero by 100. Lower panel: the deaths in each year of age as a share of the starting group. The curve rises slowly at first, then faster, to its top of 0.032 at the age of 81.5, and falls steeply to almost zero by 100. A dashed vertical line through both panels marks the age of 81.5.")
+    up = _panel(f, (96, 44, 500, 170), (30, 110), (0, 1.1), (10, 0.25), (), (0, 0.5, 1))
+    lo = _panel(f, (96, 252, 500, 170), (30, 110), (0, 0.04), (10, 0.01), (30, 40, 50, 60, 70, 80, 90, 100, 110), (0, 0.01, 0.02, 0.03, 0.04))
+    up.label(30, 1.1, "share still alive", "ink", 13, "start", dx=4, dy=-12)
+    lo.label(30, 0.04, "deaths in a year of age, as a share of the group", "ink", 13, "start", dx=4, dy=-12)
+    lo.label(110, 0, "age in years", "ink", 12, "end", dy=33)
+    up.plot(_gompertz_alive, "path", 3)
+    lo.plot(_gompertz_deaths, "warn", 3)
+    f.line(up.X(81.5), up.y, up.X(81.5), lo.y + lo.h, "muted", 1.3, dash=True)
+    up.dot(81.5, _gompertz_alive(81.5), "path")
+    lo.dot(81.5, _gompertz_deaths(81.5), "warn")
+    up.label(81.5, _gompertz_alive(81.5), "0.37 alive at 81.5", "path", 12.5, "start", dx=12, dy=-4, bold=True)
+    lo.label(86, _gompertz_deaths(81.5), "top: 0.032 at 81.5", "warn", 12.5, "start", dy=-2, bold=True)
+    return f
+
+
+@figure("dexp-gan")
+def _():
+    f = Fig(660, 360, "Two curves against the score that the discriminator gives to a fake, from minus 6 to 6. The curve of ln(1 − D) lies almost on zero for scores below minus 3, bends downwards around a score of 0, where it is minus 0.69, and falls along a straight line with the slope minus 1 for positive scores, to minus 6 at the right edge. The curve of ln D is its mirror image: it rises along a straight line with the slope 1 from minus 6 at the left edge, bends around a score of 0, and lies almost on zero for scores above 3. The two curves cross at the score 0.")
+    ax = Axes(f, (86, 36, 500, 276), (-6.5, 6.5), (-6.6, 0.8), grid=(1, 1), ticks=(2, 1), xname="", yname="")
+    ax.label(6.5, 0, "score *s*", "ink", 13, "end", dy=-10)
+    ax.plot(lambda s: math.log(1 - _sig(s)), "warn", 3, domain=(-6.5, 6))
+    ax.plot(lambda s: math.log(_sig(s)), "done", 3, domain=(-6, 6.5))
+    ax.dot(-4, math.log(1 - _sig(-4)), "warn")
+    ax.dot(-4, math.log(_sig(-4)), "done")
+    ax.label(-5.9, -1.15, "ln(1 − *D*): rate −0.018", "warn", 12.5, "start", bold=True)
+    ax.label(-4, math.log(_sig(-4)), "ln *D*: rate 0.982", "done", 12.5, "start", dx=14, dy=8, bold=True)
+    ax.label(-5.6, -2.6, "fake rejected", "ink", 12.5, "start")
+    ax.label(5.9, -2.6, "fake accepted", "ink", 12.5, "end")
+    return f
