@@ -282,9 +282,9 @@ For an occasional 503 on a read, try `--retry 2 --retry-max-time 12 --max-time 4
 <details class="solution" markdown="1">
 <summary>A booking request times out after its upload. Can you retry it? What evidence can you share?</summary>
 
-The server may have committed the booking before the reply was lost. Check the booking status with its request identifier. Use the service's documented duplicate protection if available. Reuse the same operation identifier for the same intent. See [transactions](/cybersecurity/software/transactions/).
+The server may have committed the booking before the reply was lost. Check the booking status with its request identifier. Use the service's documented duplicate protection if available. Reuse the same operation identifier for the same intent. See [retries and idempotency](/distributed-systems/foundations/retries-and-idempotency/).
 
-Report time, method, sanitized path, destination, timing, HTTP status if received and curl exit code. Inspect verbose output locally. Remove cookies, authorization headers, signed query strings, personal data and response bodies before sharing. If a live session was disclosed, [revoke it](/cybersecurity/identity/sessions/) and check its activity.
+Report time, method, sanitized path, destination, timing, HTTP status if received and curl exit code. Inspect verbose output locally. Remove cookies, authorization headers, signed query strings, personal data and response bodies before sharing. If a live session was disclosed, revoke it and check its activity.
 
 </details>
 

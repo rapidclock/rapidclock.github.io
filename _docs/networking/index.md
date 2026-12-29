@@ -35,6 +35,4 @@ The times are for reading. If you type along in [the practice network](/networki
 
 Every term is explained where it first appears, and the [glossary](/networking/glossary/) has them all. The most important original texts are in the [reading list](/networking/reading-list/), with a note on what is worth reading in each.
 
-To practise defending the shop, continue with [Cybersecurity](/cybersecurity/). Start with [a disputed refund](/cybersecurity/foundations/first-shift/) or use the familiar network to [test a firewall policy](/cybersecurity/networks/segmentation/).
-
 This is about principles and about free tools that exist everywhere. No page needs a device from a certain manufacturer. If you want to know how *many* machines become one reliable system on top of such a network, go on with [Distributed Systems](/distributed-systems/).
