@@ -174,9 +174,9 @@ access$ tail -n 3 ../guard/switchd.log
 00:10:27 port5: the server refuses '02000000a105' (02:00:00:00:a1:05)
 00:10:27 port5: open for 02:00:00:00:a1:05 in VLAN 20 (the network for strangers)
 visitor$ curl -s -m 3 http://10.1.10.80/ || echo "no answer"
+no answer
 visitor$ ip address add 10.1.10.66/24 dev eth0
 visitor$ curl -s -m 3 --interface 10.1.10.66 http://10.1.10.80/ || echo "no answer"
-no answer
 no answer
 ```
 

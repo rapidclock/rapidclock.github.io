@@ -314,6 +314,8 @@
       url: /networking/services/email/
     - title: "Monitoring: SNMP, NTP"
       url: /networking/services/monitoring/
+    - title: A Sensor on the Wire
+      url: /networking/services/a-sensor-on-the-wire/
     - title: Changing a Running Service
       url: /networking/services/changing-a-service/
   - title: Inside the Machine

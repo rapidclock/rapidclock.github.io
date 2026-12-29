@@ -15,14 +15,16 @@
 #   login     a switch whose sockets stay dead until somebody has logged in,
 #             and the server that decides who may.
 #             Needs: apt install freeradius freeradius-utils wpasupplicant
+#   sensor    a machine that hears a copy of the traffic at two places, and
+#             reports what fits its rules. Needs: apt install suricata jq
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login"
+GUARD_EXTRAS="signed login sensor"
 # shellcheck disable=SC2034
-GUARD_SERVICES="resolver radius switchd leases staffwifi"
+GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver"
 
 # ---------------------------------------------------------------- programs
 
@@ -34,7 +36,7 @@ become() { # MACHINE COMMAND...: turn into this program, on this machine
   exec ip netns exec "$ns" "${free[@]}" setsid "$@"
 }
 guard_service() {
-  local what=$1 name=$2 pid=$RUN/guard/$2.pid tries=0
+  local what=$1 name=$2 pid=$RUN/guard/$2.pid tries=0 sig=HUP
   [ -e "$RUN/guard/$name.here" ] || die "'$name' is not here yet. It comes with one of these: extra ${GUARD_EXTRAS// /, extra }"
   case $what in
     start)
@@ -50,7 +52,10 @@ guard_service() {
       rm -f "$pid" ;;
     reload)
       "test_$name" || die "$name keeps its old settings"
-      kill -HUP "$(cat "$pid")" 2>/dev/null || die "$name is not running" ;;
+      # Most programs read their settings again after the signal HUP. For
+      # Suricata, HUP means "begin new log files", and USR2 "read the rules".
+      [ "$name" != suricata ] || sig=USR2
+      kill -$sig "$(cat "$pid")" 2>/dev/null || die "$name is not running" ;;
     restart) guard_service stop "$name" > /dev/null; guard_service start "$name" ;;
   esac
 }
@@ -888,6 +893,261 @@ check_login() {
 }
 refused_page() { ! sees visitor; }
 has_radio()    { [ -e /run/netns/tablet ] && on tablet ip link show wlan0 > /dev/null 2>&1; }
+
+# ------------------------------------------------------------------ sensor
+# A machine that listens: a copy of everything that goes to and from the office
+# router, and a copy of everything at the company's server in the data centre.
+
+S=$RUN/sensor
+
+launch_suricata() {
+  rm -f "$S/suricata.pid"; : > "$S/log/suricata.log"
+  become sensor suricata -c "$S/suricata.yaml" --af-packet -l "$S/log" --pidfile "$S/suricata.pid"
+}
+up_suricata()   { grep -q 'Engine started' "$S/log/suricata.log"; }
+test_suricata() {
+  on sensor suricata -T -c "$S/suricata.yaml" -l "$S/test" > "$S/said" 2>&1 || { grep '^E: ' "$S/said" | head -n 6; return 1; }
+}
+launch_badserver() { become isp1 python3 "$S/outside.py"; }
+up_badserver()     { [ -n "$(on isp1 ss -Hltn sport = :8443)" ]; }
+test_badserver()   { :; }
+
+# copy MACHINE PORT TO [one-way]: send a copy of what PORT hears and says to TO.
+copy() {
+  ip netns exec "$1" tc qdisc del dev "$2" clsact 2> /dev/null || true
+  ip netns exec "$1" tc qdisc add dev "$2" clsact
+  ip netns exec "$1" tc filter add dev "$2" ingress matchall action mirred egress mirror dev "$3"
+  [ "${4:-}" = one-way ] || ip netns exec "$1" tc filter add dev "$2" egress matchall action mirred egress mirror dev "$3"
+}
+
+sensor_settings() {
+  cat > "$S/suricata.yaml" <<C
+%YAML 1.1
+---
+# The sensor. On a server of your own this is /etc/suricata/suricata.yaml, and
+# it is much longer. This is the part that you will change.
+vars:
+  address-groups:
+    HOME_NET: "[192.168.0.0/16, 192.0.2.0/24, 203.0.113.0/29, 2001:db8::/32]"
+    EXTERNAL_NET: "!\$HOME_NET"
+
+# Two cards. Each hears a copy of what goes by at one place.
+af-packet:
+  - interface: office
+    cluster-id: 98
+    threads: 1
+    tpacket-v3: yes
+    ring-size: 2048
+  - interface: shop
+    cluster-id: 99
+    threads: 1
+    tpacket-v3: yes
+    ring-size: 2048
+
+default-rule-path: $S
+rule-files:
+  - harbor.rules
+threshold-file: $S/threshold.config
+classification-file: /etc/suricata/classification.config
+reference-config-file: /etc/suricata/reference.config
+
+# What it writes down. One line for each thing, in log/eve.json.
+stats:
+  enabled: yes
+  interval: 5
+outputs:
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert:
+            payload-printable: yes
+        - http:
+            extended: yes
+        - dns
+        - tls:
+            extended: yes
+        - ssh
+        - files
+        - flow
+        - stats
+logging:
+  default-log-level: notice
+  outputs:
+    - console:
+        enabled: yes
+    - file:
+        enabled: yes
+        level: info
+        filename: suricata.log
+
+app-layer:
+  protocols:
+    http: { enabled: yes, libhtp: { default-config: { personality: IDS, request-body-limit: 100kb, response-body-limit: 100kb } } }
+    dns: { udp: { enabled: yes, detection-ports: { dp: 53 } }, tcp: { enabled: yes, detection-ports: { dp: 53 } } }
+    tls: { enabled: yes, detection-ports: { dp: 443 } }
+    ssh: { enabled: yes }
+C
+  cat > "$S/harbor.rules" <<'C'
+# The rules of this company. One rule is one line.
+alert http any any -> any any (msg:"TEST the test word goes by"; http.uri; content:"/sensor-test"; sid:1000001; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"Somebody asks for a file with secrets"; flow:established,to_server; http.uri; content:"/.env"; endswith; sid:1000002; rev:1;)
+alert http any any -> $HOME_NET any (msg:"Words of a database language in an address"; flow:established,to_server; http.uri; content:"union"; nocase; content:"select"; nocase; distance:0; sid:1000003; rev:1;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"A Windows program is being fetched"; flow:established,to_client; file.data; content:"MZ"; startswith; sid:1000004; rev:1;)
+alert tcp $HOME_NET any -> $HOME_NET any (msg:"One machine knocks at many ports"; flags:S; threshold:type both, track by_src, count 30, seconds 20; sid:1000005; rev:1;)
+C
+  cat > "$S/threshold.config" <<'C'
+# What shall be quiet? One line for each decision, with a reason and a date.
+C
+}
+
+sensor_files() {
+  mkdir -p "$S/log" "$S/test" "$RUN/www/old"
+  sensor_settings
+  # Forgotten in the folder of the web server, as it happens. It opens nothing.
+  printf '# the old shop\nDB_HOST=db.harbor.internal\nDB_PASSWORD=not-a-real-password\n' > "$RUN/www/old/.env"
+  # What stands outside: a server with two "programs" and an open port. The
+  # programs are text that begins with the two letters of every Windows program.
+  cat > "$S/outside.py" <<'PY'
+import http.server, socketserver, threading
+
+PROGRAM = b"MZ" + b" This is a harmless text of the practice lab. It is no program." * 40
+
+
+class Files(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(PROGRAM)))
+        self.end_headers()
+        self.wfile.write(PROGRAM)
+
+    def log_message(self, *words):
+        pass
+
+
+class Hello(socketserver.BaseRequestHandler):
+    def handle(self):
+        self.request.recv(200)
+        self.request.sendall(b"nothing to do\n")
+
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = daemon_threads = True
+
+
+for address in "198.51.100.85", "198.51.100.90":
+    threading.Thread(target=Server((address, 80), Files).serve_forever, daemon=True).start()
+Server(("198.51.100.90", 8443), Hello).serve_forever()
+PY
+  sed "s|@RUN@|$RUN|g" > "$RUN/bin/sensor-day" <<'P'
+#!/bin/bash
+# sensor-day: what goes by on one ordinary day, in half a minute. Everything in
+# here is harmless. Most of it only looks bad.
+on() { ip netns exec "$@"; }
+ask() { on "$1" curl -s -m 4 -o /dev/null "${@:2}"; }
+export CURL_CA_BUNDLE=@RUN@/tls/ca.crt
+ask laptop https://www.harbor.example/
+ask isp1 --interface 198.51.100.77 -A "Mozilla/5.0 zgrab/0.x" http://192.0.2.80/.env
+ask isp1 --interface 198.51.100.80 "http://192.0.2.80/?q=union+jack+flag,+select+size"; sleep 1
+ask desk http://www.harbor.example/
+ask isp1 --interface 198.51.100.77 -A "Mozilla/5.0 zgrab/0.x" http://192.0.2.80/shop/.env; sleep 1
+ask laptop --resolve software.harbor.example:80:198.51.100.85 -A "HarborUpdater/2.1" http://software.harbor.example/printer-driver-4.2.exe
+ask isp1 --interface 198.51.100.77 -A "Mozilla/5.0 zgrab/0.x" http://192.0.2.80/backup/.env; sleep 1
+on files python3 - <<'PY'
+import socket
+for port in range(20, 60):                          # the nightly list: which doors are open?
+    s = socket.socket(); s.settimeout(0.3)
+    s.connect_ex(("192.168.10.20", port)); s.close()
+PY
+ask desk -A "Mozilla/5.0 (Windows NT 10.0)" http://198.51.100.90/invoice_2026.exe; sleep 1
+ask isp1 --interface 198.51.100.77 -A "Mozilla/5.0 zgrab/0.x" http://192.0.2.80/old/.env
+for i in 1 2 3 4 5; do on desk bash -c 'exec 3<> /dev/tcp/198.51.100.90/8443; echo desk >&3; head -n 1 <&3' > /dev/null; sleep 3; done &
+ask desk "http://www.harbor.example/edit?text=How+to+join+the+union+and+select+a+delegate"
+ask laptop https://www.harbor.example/api/health
+wait; sleep 8
+P
+  chmod +x "$RUN/bin/sensor-day"
+}
+
+extra_sensor() {
+  local a
+  for a in suricata jq; do command -v $a > /dev/null || die "the extra 'sensor' needs: apt install suricata jq"; done
+  has suricata badserver
+  machine sensor
+  # Addresses for the strangers outside, on the provider's router.
+  for a in 77 80 85 90; do ip -n isp1 address add 198.51.100.$a/32 dev lo; done
+  ip -n isp2 route add 198.51.100.64/27 via 198.51.100.1
+  cable sensor office - sw1 copy -
+  cable sensor shop - sw3 copy -
+  for a in sw1 sw3; do ip -n $a link set copy up; done
+  # The two cards have no address. They only listen.
+  for a in office shop; do
+    on sensor sysctl -qw "net.ipv6.conf.$a.disable_ipv6=1"
+    ip -n sensor link set $a up promisc on
+  done
+  copy sw1 gw copy; copy sw3 web copy
+  sensor_files
+  guard_service start badserver
+  guard_service start suricata
+  say "A machine 'sensor' listens at two places. Its card 'office' hears a copy of everything that"
+  say "goes to and from the office router (port gw of sw1), its card 'shop' a copy of everything at"
+  say "the web server (port web of sw3). Suricata reads both. Settings, rules and log: $S"
+  say "Try: run laptop curl -s http://www.harbor.example/sensor-test, then look into log/eve.json"
+}
+
+# shellcheck disable=SC2034
+FAULTS_sensor="one-way copy-gone wrong-home broken-rule too-quiet blind-filter"
+fault_sensor() {
+  copy sw1 gw copy; copy sw3 web copy
+  sensor_settings
+  case $1 in
+    one-way)     copy sw3 web copy one-way ;;
+    copy-gone)   on sw1 tc qdisc del dev gw clsact ;;
+    wrong-home)  sed -i 's|HOME_NET: .*|HOME_NET: "[192.168.0.0/16, 192.0.2.0/24, 203.0.113.0/29]"|' "$S/suricata.yaml" ;;
+    broken-rule) sed -i '/1000002/s/content:"\/.env"; endswith;/content:"\/.env" endswith;/' "$S/harbor.rules" ;;
+    too-quiet)   printf '# 2026-11-20 the nightly list of the file server is not an attack\nsuppress gen_id 1, sig_id 1000002\nsuppress gen_id 1, sig_id 1000005\n' >> "$S/threshold.config" ;;
+    blind-filter) sed -i '/cluster-id: 99/s/$/\n    bpf-filter: "not tcp port 80"/' "$S/suricata.yaml" ;;
+    *)           return 1 ;;
+  esac
+  guard_service restart suricata
+}
+explain_sensor() {
+  case $1 in
+    one-way)     say "The switch sw3 copies only what the web server says, and not what it is asked." ;;
+    copy-gone)   say "The switch sw1 no longer sends a copy to the sensor. After a restart, nobody had set it again." ;;
+    wrong-home)  say "HOME_NET has only the old addresses. Whatever goes over IPv6 is nobody's, and most rules never fit." ;;
+    broken-rule) say "A semicolon is missing in rule 1000002, so the sensor runs without this rule." ;;
+    too-quiet)   say "Somebody has silenced two rules completely, instead of one machine in one rule." ;;
+    blind-filter) say "A filter in the settings of the card 'shop' leaves out port 80, probably to save work." ;;
+  esac
+}
+# since SECONDS-AGO-MARK FILTER: is there such a line in the log since the mark?
+seen() { tail -c "+$MARK" "$S/log/eve.json" | jq -e -s "any($1)" > /dev/null; }
+check_sensor() {
+  MARK=$(($(stat -c %s "$S/log/eve.json" 2> /dev/null || echo 0) + 1))
+  on laptop curl -s -m 4 -o /dev/null http://www.harbor.example/sensor-test || true
+  on isp1 curl -s -m 4 -o /dev/null --interface 198.51.100.77 http://192.0.2.80/check/.env || true
+  on desk curl -s -m 4 -o /dev/null http://198.51.100.85/check.exe || true
+  on desk curl -6 -s -m 4 -o /dev/null "http://www.harbor.example/?check=union+select" || true
+  on files python3 -c 'import socket
+for p in range(20, 60):
+    s = socket.socket(); s.settimeout(0.3); s.connect_ex(("192.168.10.30", p)); s.close()' || true
+  on laptop python3 -c 'import socket
+for p in range(20, 60):
+    s = socket.socket(); s.settimeout(0.3); s.connect_ex(("192.168.20.5", p)); s.close()' || true
+  sleep 7
+  works "the office card hears both directions of a conversation"  seen '.[]; .event_type == "http" and .in_iface == "office" and .http.status == 404 and .http.url == "/sensor-test"'
+  works "the shop card, too"                                      seen '.[]; .event_type == "http" and .in_iface == "shop" and .http.status == 404 and .http.url == "/check/.env"'
+  works "the test word raises an alarm in the office"             seen '.[]; .in_iface == "office" and .alert.signature_id == 1000001'
+  works "a stranger who asks for secrets raises one at the shop"  seen '.[]; .in_iface == "shop" and .alert.signature_id == 1000002'
+  works "our own IPv6 addresses count as ours"                    seen '.[]; .alert.signature_id == 1000003 and .dest_port == 80 and (.dest_ip | startswith("2001"))'
+  works "a program that is fetched raises one"                    seen '.[]; .in_iface == "office" and .alert.signature_id == 1000004'
+  works "the laptop at many doors raises one"                     seen '.[]; .alert.signature_id == 1000005 and .src_ip == "192.168.10.20"'
+  works "no rule was left out at the start"                       all_rules
+}
+all_rules() { test_suricata && ! grep -q ', [1-9][0-9]* rules failed' "$S/said" && ! grep -q '^E: ' "$S/log/suricata.log"; }
 
 # ---------------------------------------------------------------- the doors
 # What netlab.sh calls.
