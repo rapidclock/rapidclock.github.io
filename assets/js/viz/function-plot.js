@@ -600,6 +600,79 @@ function share(p) {
   };
 }
 
+// A chain of n equal links: the rates that a value meets on its way, and their product.
+function layers(p) {
+  const n = Math.round(num(p.n, 3, 1, 8));
+  const w = num(p.w, 2, 0.5, 3);
+  const x = num(p.x, 0.5, -8, 8);
+  const run = (t) => {
+    const rates = [];
+    let product = 1;
+    for (let i = 0; i < n; i++) {
+      const r = w / Math.pow(1 + t * t, 1.5);
+      rates.push(r);
+      product *= r;
+      t = (w * t) / Math.sqrt(1 + t * t);
+    }
+    return { value: t, product, rates };
+  };
+  // A product can be 6,561 or 0.00002: show as many decimals as its size needs.
+  const size = (v) => {
+    const m = Math.abs(v);
+    if (m >= 1000) return Math.round(v).toLocaleString("en-US");
+    if (m >= 100) return show(v, 0);
+    if (m >= 1) return show(v, 2);
+    if (m >= 0.01) return show(v, 3);
+    if (m >= 0.000001) return show(v, 6);
+    return "less than 0.000001";
+  };
+  const here = run(x);
+  const list = here.rates.map((r) => show(r, r < 0.095 ? 3 : 2)).join(" · ");
+  const prims = [
+    note("eq", 0, `link: ${show(w)}·x ÷ √(1 + x²)`, "path"),
+    note("count", 1, n === 1 ? "used once" : `used ${n} times`, "path"),
+    note("prod", 2, `slope here: ${size(here.product)}`, "done"),
+  ];
+  prims.push(...curve("chain", (t) => run(t).value, "path"));
+  // The tangent at x, cut at the edges of the view. It can be almost vertical.
+  const tangent = (t) => here.value + here.product * (t - x);
+  let [x1, x2] = VIEW.x;
+  if (Math.abs(here.product) > 1e-9) {
+    const low = x + (VIEW.y[0] - here.value) / here.product;
+    const high = x + (VIEW.y[1] - here.value) / here.product;
+    x1 = Math.max(x1, Math.min(low, high));
+    x2 = Math.min(x2, Math.max(low, high));
+  }
+  prims.push(segment("tangent", x1, tangent(x1), x2, tangent(x2), "done", { width: 1.8, dashed: true }));
+  prims.push(...mark("pt", x, here.value, `(${show(x)}, ${show(here.value)})`, "active", x < 0 ? { dx: -10, dy: 18, anchor: "end" } : { dx: 10, dy: 18, anchor: "start" }));
+  const big = Math.abs(here.product);
+  const verdict = big > 10 ? "jumpy" : big < 0.1 ? "numb" : "moderate";
+  const lead = n === 1
+    ? `One link. At x = ${show(x)} its rate is ${show(here.rates[0], 3)}, and that is the slope of the dashed tangent.`
+    : `From x = ${show(x)} the value passes through ${n} links and meets the rates ${list}. Their product, ${size(here.product)}, is the slope of the whole chain at that x: the dashed tangent.`;
+  let rest;
+  if (n === 1) {
+    rest = `The link is steepest at 0, where its rate is w = ${show(w)}, and it flattens further out. Add links to see what happens when it is used again and again.`;
+  } else if (x === 0) {
+    rest = `At x = 0 the value stays at 0, where a link is steepest, and every rate is w = ${show(w)}.${w > 1 ? ` Each further link multiplies the slope by ${show(w)} again. This is the wall.` : w === 1 ? " With w = 1 the slope stays 1, however long the chain is." : ` Each further link multiplies the slope by ${show(w)} again, and it dies away.`}`;
+  } else if (w <= 1) {
+    rest = "With w at most 1 no link has a rate above 1 at any place, so no product of rates can be above 1. The longer the chain, the flatter it is, and every start is drawn towards 0.";
+  } else {
+    const plateau = Math.sqrt(w * w - 1);
+    const tail = verdict === "jumpy"
+      ? "This start is close enough to 0 to have met mostly steep links: here the chain is jumpy."
+      : verdict === "numb"
+        ? "Most of the links on this way are flat, and here the chain is numb: a small change of the start hardly reaches the end."
+        : "On this way the steep links and the flat ones roughly cancel.";
+    rest = `With w above 1 a link is steep near 0, where its rate is ${show(w)}, and flat further out. The value is pushed out towards ${x < 0 ? "−" : ""}${show(plateau)}, where a link returns what it receives, and there the rate of a link is only ${show(1 / (w * w), 3)}. ${tail}`;
+  }
+  return {
+    prims,
+    caption: `${lead} ${rest}`,
+    panels: [{ label: "links", value: String(n) }, { label: "product of the rates", value: size(here.product), state: "active" }, { label: "the chain here is", value: verdict, state: verdict === "moderate" ? "done" : "warn" }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -665,6 +738,11 @@ const FAMILIES = {
     title: "An average and a rate: the line from the origin and the tangent line",
     fields: [slider("x", "the place x", 0.5, 9.5, 0.1, 2), slider("c", "c, the fixed part", 0, 2, 0.25, 1), slider("b", "b, in front of x", 0, 0.2, 0.05, 0.1), slider("a", "a, in front of x²", 0, 0.04, 0.01, 0.04)],
     build: share,
+  },
+  layers: {
+    title: "A chain of equal links: the rates on the way, and their product",
+    fields: [slider("n", "number of links n", 1, 8, 1, 3), slider("w", "weight w", 0.5, 3, 0.25, 2), slider("x", "the start x", -8, 8, 0.1, 0.5)],
+    build: layers,
   },
   columns: {
     title: "An area between two staircases",

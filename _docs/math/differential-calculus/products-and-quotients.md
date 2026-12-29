@@ -10,7 +10,7 @@ prereqs:
   - /math/functions/rational-functions/
   - /math/algebra-refresher/algebraic-fractions-and-roots/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/the-chain-rule/
 ---
 
 ## The problem

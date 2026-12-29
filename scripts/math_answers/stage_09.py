@@ -502,3 +502,162 @@ def _(a):
     a("paper, the form in today's papers", today and close(_f_beta(0.75, 0.25, 1), 0.375) and rounds_to(_f_beta(0.75, 0.25, 2), "0.288") and close(5 * 0.1875, 0.9375) and close(4 * 0.75 + 0.25, 3.25) and close(dFP(0.75, 0.25, 1), 0.125) and close(dFR(0.75, 0.25, 1), 1.125) and close(1.125 / 0.125, 9) and close((0.75 / 0.25) ** 2, 9), says="A point of recall is worth nine points of precision to this system, and nine is the square of P ÷ R.")
     pairs = ((F(1, 5), F(1)), (F(16, 25), F(12, 5)), (F(-3, 7), F(2, 9)))
     a("code, the rule of lesson 9.1", all(4 * d * (1 - v) + 4 * v * (-d) == 4 * d - 8 * v * d for v, d in pairs), says="which is 4dv − 8v·dv")
+
+
+# ----- 9.5 the chain rule -----
+
+
+def _chain(links, x):
+    """Run x through (function, derivative) pairs: the values on the way and the rate of each link at the value that arrives."""
+    values, rates = [x], []
+    for f, df in links:
+        rates.append(df(values[-1]))
+        values.append(f(values[-1]))
+    return values, rates
+
+
+def _prod(numbers):
+    out = 1
+    for v in numbers:
+        out *= v
+    return out
+
+
+def _copier(x):
+    return 3 * x * x - 2 * x**3
+
+
+def _copier_rate(x):
+    return 6 * x * (1 - x)
+
+
+def _squash_unit(x, steps, w=2.0):
+    """The paper section's unit x -> w x / sqrt(1 + x^2): rows (arrives, rate, leaves, product so far)."""
+    rows, product = [], 1.0
+    for _ in range(steps):
+        rate = w / (1 + x * x) ** 1.5
+        nxt = w * x / math.sqrt(1 + x * x)
+        product *= rate
+        rows.append((x, rate, nxt, product))
+        x = nxt
+    return rows
+
+
+def _undo(f, y, lo, hi):
+    """The x between lo and hi with f(x) = y, for a rising f."""
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if f(mid) < y else (lo, mid)
+    return (lo + hi) / 2
+
+
+@page(S + "the-chain-rule/")
+def _(a):
+    ring = lambda r, w: math.pi * (r * r - (r - w) ** 2)
+    a("opening, the two rings", round(2 * math.pi * 120) == 754 and round(2 * math.pi * 600) == 3770 and round(ring(120, 4)) == 2966 and round(ring(600, 1)) == 3767 and 754 * 4 == 3016 and rounds_to(3767 / 2966, "1.27"), says="| area of the ring | 2,966 mm² | 3,767 mm² |")
+    a("opening, the corner of the strip", 3016 - 2966 == 50 == round(math.pi * 16), says="The difference for the young oak is π · 4², about 50 square millimetres")
+    cube_chain = lambda x: (x * x + 1) ** 3
+    rows = []
+    for h, shown in ((F(1, 10), ("2.1", "13.3041", "27.9386")), (F(1, 100), ("2.01", "12.1210", "24.3632")), (F(1, 1000), ("2.001", "12.0120", "24.0360"))):
+        du, dy = (1 + h) ** 2 + 1 - 2, cube_chain(1 + h) - 8
+        rows.append(_all(((du / h, shown[0]), (dy / du, shown[1]), (dy / h, shown[2]))) and (dy / du) * (du / h) == dy / h)
+    a("step 1, real steps", all(rows) and 2 * 1 == 2 and 3 * 2**2 == 12 and 6 * 1 * 2**2 == 24 and close(_slope(cube_chain, 1.0), 24, rel=1e-6) and 3 * 1**2 * 2 == 6, says="| 0.01 | 2.01 | 12.1210 | 24.3632 |")
+    a("step 2, the units of two earlier chains", rounds_to(1200 / 67.5, "17.8") and close(5 * (-0.0065) * 0.6, -0.0195), says="1,200 ÷ 67.5 = 17.8")
+    xs = (-1.5, 0.4, 1.0, 2.0, 3.7)
+    pos = (0.5, 1.0, 2.5, 7.0)
+    root = lambda x: math.sqrt(x * x + 1)
+    a("step 3, a power, a root and a bottom", _same_slopes(cube_chain, lambda x: 6 * x * (x * x + 1) ** 2, xs) and _same_slopes(lambda x: (x * x + 1) ** 30, lambda x: 60 * x * (x * x + 1) ** 29, (-0.3, 0.2, 0.5), rel=1e-5) and _same_slopes(root, lambda x: x / root(x), xs) and math.sqrt(1.5625) == 1.25 and 0.75 / 1.25 == 0.6 and rounds_to(_quotient(root, 0.75, 0.001), "0.60026") and _same_slopes(lambda x: (3 * x + 2) ** -4, lambda x: -12 / (3 * x + 2) ** 5, pos), says="A difference quotient with the step 0.001 gives 0.60026.")
+    fractions = all(_same_slopes(lambda x, r=r: x**r, lambda x, r=r: r * x ** (r - 1), pos) for r in (1.5, -0.4, 2 / 3, -7 / 5, 2.5))
+    a("step 3, the power rule for fractions", fractions and all(close(3 * math.sqrt(x) ** 2 / (2 * math.sqrt(x)), 1.5 * math.sqrt(x)) for x in pos), says="$$\\Bigl(\\bigl(\\sqrt{x}\\bigr)^3\\Bigr)' = 3\\,\\bigl(\\sqrt{x}\\bigr)^2 \\cdot \\frac{1}{2\\sqrt{x}} = \\frac32\\,\\sqrt{x}$$")
+    four = ((lambda x: 2 * x + 1, lambda x: 2), (lambda x: x**3, lambda x: 3 * x * x), (lambda x: x + 1, lambda x: 1), (math.sqrt, lambda x: 1 / (2 * math.sqrt(x))))
+    values, rates = _chain(four, 0.5)
+    whole = lambda x: math.sqrt(1 + (2 * x + 1) ** 3)
+    a("step 4, four links", values == [0.5, 2, 8, 9, 3] and rates[:3] == [2, 12, 1] and close(rates[3], 1 / 6) and close(_prod(rates), 4) and close(3 * 4 / 3, 4) and _same_slopes(whole, lambda x: 3 * (2 * x + 1) ** 2 / whole(x), pos) and rounds_to(_quotient(whole, 0.5, 0.001), "4.0013"), says="A difference quotient with the step 0.001 gives 4.0013.")
+    a("step 4, a product and a quotient with a chain inside", _same_slopes(lambda x: x * (2 * x + 1) ** 4, lambda x: (2 * x + 1) ** 3 * (10 * x + 1), xs) and _same_slopes(lambda x: x / root(x), lambda x: (x * x + 1) ** -1.5, xs) and all((x * x + 1) - x * x == 1 for x in range(-3, 4)), says="$$\\left(\\frac{x}{\\sqrt{x^2 + 1}}\\right)' = \\frac{1}{(x^2 + 1)^{3/2}}$$")
+    one = (lambda v: 4 * v * (1 - v), lambda v: 4 - 8 * v)
+    values, rates = _chain((one,) * 3, F(1, 5))
+    a("step 4, three rounds of one rule", values[1:] == [F(64, 100), F(9216, 10000), F(28901376, 100000000)] and rates == [F(24, 10), F(-112, 100), F(-33728, 10000)] and _prod(rates) == F(90660864, 10000000) == _logistic3_slope(F(1, 5)) and all((4 - 8 * v) * dv == 4 * dv - 8 * v * dv for v, dv in ((F(1, 5), F(1)), (F(64, 100), F(24, 10)))), says="$$2.4 \\cdot (-1.12) \\cdot (-3.3728) = 9.0660864$$")
+    mass = lambda d: 0.1 * d**2.5
+    young, old = (24, 0.8), (120, 0.2)
+    kilos = [mass(d) * 2.5 * grow / d for d, grow in (young, old)]
+    a("step 5, the oaks in kilograms", round(mass(24)) == 282 and round(mass(120)) == 15774 and _all(((0.8 / 24 * 100, "3.33"), (0.2 / 120 * 100, "0.167"), (2.5 * 0.8 / 24 * 100, "8.33"), (2.5 * 0.2 / 120 * 100, "0.417"), (kilos[0], "23.5"), (kilos[1], "65.7"), (0.25 * 24**1.5, "29.4"), (0.25 * 120**1.5, "328.6"), (29.4 * 0.8, "23.5"), (328.6 * 0.2, "65.7"))) and close(8.33 / 0.417, 20, rel=0.01) and 2.7 < kilos[1] / kilos[0] < 3, says="| which is | 23.5 kg a year | 65.7 kg a year |")
+    a("step 5, the rower", close((1 / 3) * (-1), -1 / 3) and 400 * 0.01 == 4 and rounds_to(1.1 ** (-1 / 3), "0.9687") and rounds_to((1 - 1.1 ** (-1 / 3)) * 100, "3.13"), says="It gives the factor $$1.1^{-1/3} = 0.9687$$, which is 3.13 per cent.")
+    dist = lambda x: math.sqrt(x * x - 4 * x + 13)
+    a("step 6, what a chain inherits", _same_slopes(dist, lambda x: (2 * x - 4) / (2 * dist(x)), xs) and dist(2) == 3 and 4 - 8 + 13 == 9 and all(dist(x) > 3 for x in (-1.0, 1.9, 2.1, 5.0)) and _same_slopes(lambda x: (x * x - 1) ** 2, lambda x: 2 * (x * x - 1) * 2 * x, xs) and all(2 * (x * x - 1) * 2 * x == 0 for x in (-1, 0, 1)), says="The root has its lowest value, 3, where the bracket has its lowest value, 9.")
+    a("step 6, a long chain", rounds_to(0.9**50, "0.0052") and round(1.1**50) == 117, says="$$0.9^{50} = 0.0052$$")
+    corner = lambda x: abs(x * x - 1)
+    a("step 7, a corner and two smooth chains", close(_quotient(corner, 1.0, 1e-7), 2, rel=1e-5) and close(_quotient(corner, 1.0, -1e-7), -2, rel=1e-5) and all(abs(x * x) == x * x for x in xs) and all(close(math.copysign(abs(x) ** (1 / 3), x) ** 3, x) for x in xs), says="its slope is −2 from the left and 2 from the right")
+    wobble = lambda x: x * x * math.sin(math.pi / x)
+    a("derivation, an inner function that returns to its value", all(abs(wobble(1 / k)) < 1e-12 for k in (1, 2, 3, 4, 10)), says="For each of these steps Δu is 0.")
+    gap = lambda k: (((2 + k) ** 3 - 8) / k - 12) if k else 0
+    a("derivation, the repair", all((2 + k) ** 3 - 8 == (12 + gap(k)) * k for k in (F(1, 2), F(-1, 3), F(1, 1000), F(0), F(-2))) and abs(gap(F(1, 10**6))) < F(1, 10**5), says="$$f(u + k) - f(u) = \\bigl(f'(u) + E(k)\\bigr) \\cdot k$$")
+    a("derivation, a power of a bracket for every fraction", all(_same_slopes(lambda x, r=r: (x * x + 1) ** r, lambda x, r=r: r * (x * x + 1) ** (r - 1) * 2 * x, xs) for r in (1 / 3, 1.5, -2.5, 0.5)), says="$$(u^r)' = r\\,u^{r-1} \\cdot u'$$")
+    d = lambda t: math.sqrt(400 + 625 * t * t)
+    dd = lambda t: 625 * t / d(t)
+    heard = lambda t: 700 * 340 / (340 + dd(t))
+    siren = all(_all(((d(t), dist_shown), (dd(t), rate_shown), (heard(t), hz))) for t, dist_shown, rate_shown, hz in ((-4, "101.98", "−24.51", "754"), (-1, "32.02", "−19.52", "743"), (0, "20.00", "0", "700"), (1, "32.02", "19.52", "662"), (4, "101.98", "24.51", "653")))
+    a("example 1, the table", siren and _same_slopes(d, dd, (-4.0, -1.0, 0.3, 1.0, 4.0)) and _all(((340 - 24.51, "315.49"), (700 * 340 / 315.49, "754"), (340 + 24.51, "364.51"), (700 * 340 / 364.51, "653"))), says="| −4 | −100 | 101.98 | −24.51 | 754 |")
+    a("example 1, the check and the reading", _all(((d(0.999), "31.996103"), (d(1.001), "32.035147"), ((32.035147 - 31.996103) / 0.002, "19.52"), (1 / math.sqrt(2) * 100, "71"), (25 / math.sqrt(2), "17.68"), (700 * 340 / (340 - 17.68), "738"), (700 * 340 / (340 + 17.68), "665"), ((1 - 100 / d(4)) * 100, "2"))) and 40 / 25 == 1.6 and 10 / 25 == 0.4 and 160 / 25 == 6.4 and all(close(dd(x / 25), 25 * x / math.sqrt(400 + x * x)) for x in (-100.0, -20.0, 5.0, 60.0)), says="At z = −1 and z = 1 it stands at 71 per cent of its full height.")
+    a("example 2, the acceleration", 150000 / 2000 == 75 and all(_all(((kmh / 3.6, ms), (75 / (kmh / 3.6), acc))) for kmh, ms, acc in ((50, "13.89", "5.40"), (100, "27.78", "2.70"), (150, "41.67", "1.80"))) and rounds_to(75 / 8, "9.4") and rounds_to(75 / 8 * 3.6, "34") and 200 / 2 == 100 and 200 / 10 == 20, says="| 100 km/h | 27.78 | 2.70 m/s² |")
+    a("example 2, the brakes", 144 / 3.6 == 40 and 2000 * 40 * 8 == 640000 and 2000 * 20 * 8 == 320000 and 640 / 150 > 4 and 1000 * 40**2 == 1600000 and 1000 * 32**2 == 1024000 and 1600000 - 1024000 == 576000 == (640000 + 2000 * 32 * 8) / 2, says="a loss of 576,000 joules in one second")
+    values, rates = _chain(((_copier, _copier_rate),) * 3, 0.3)
+    a("example 3, three copies", _all(((rates[0], "1.26"), (rates[1], "1.0161"), (rates[2], "0.6327"), (values[1], "0.216"), (values[2], "0.1198"), (values[3], "0.0396"), (_prod(rates), "0.81"), (1.26 * 1.0161 * 0.6327, "0.81"), (1.26**3, "2.0"), (2.0 / 0.81, "2.5"))) and _same_slopes(_copier, _copier_rate, (0.1, 0.3, 0.5, 0.8)), says="$$1.26 \\cdot 1.0161 \\cdot 0.6327 = 0.81$$")
+    light, dark = _chain(((_copier, _copier_rate),) * 3, 0.31)[0], values
+    a("example 3, the two patches", _all(((light[1], "0.22872"), (light[2], "0.13301"), (light[3], "0.04837"), (dark[1], "0.21600"), (dark[2], "0.11981"), (dark[3], "0.03963"), (0.22872 - 0.21600, "0.01272"), (0.13301 - 0.11981, "0.01320"), (0.04837 - 0.03963, "0.00874"), (0.00874 / 0.01, "0.87"))) and rounds_to((_chain(((_copier, _copier_rate),) * 3, 0.301)[0][3] - dark[3]) / 0.001, "0.816"), says="| copy 3 | 0.04837 | 0.03963 | 0.00874 |")
+    five = _prod(_chain(((_copier, _copier_rate),) * 5, 0.3)[1])
+    mid = _chain(((_copier, _copier_rate),) * 3, 0.51)[0][3]
+    a("example 3, mid grey", _copier(0.5) == 0.5 and 1.5**3 == 3.375 and rounds_to(mid - 0.5, "0.0337") and 0 < five < 0.01, says="Patches at 0.50 and 0.51 are 0.0337 apart on the third copy.")
+    a(1, _same_slopes(lambda x: (2 * x + 5) ** 7, lambda x: 14 * (2 * x + 5) ** 6, (-2.0, 0.1, 0.5), rel=1e-5) and _same_slopes(lambda x: (x * x - 3 * x) ** 4, lambda x: 4 * (x * x - 3 * x) ** 3 * (2 * x - 3), xs) and _same_slopes(lambda x: math.sqrt(4 * x + 1), lambda x: 2 / math.sqrt(4 * x + 1), pos) and _same_slopes(lambda x: 1 / (x * x + 1) ** 3, lambda x: -6 * x / (x * x + 1) ** 4, xs) and _same_slopes(lambda x: (x * x + 7) ** (1 / 3), lambda x: 2 * x / (3 * (x * x + 7) ** (2 / 3)), xs) and _same_slopes(lambda x: ((x - 1) / (x + 1)) ** 3, lambda x: 6 * (x - 1) ** 2 / (x + 1) ** 4, pos) and _all(((2 / 12, "0.1667"), ((1.001**2 + 7) ** (1 / 3), "2.00016674"), (0.00016674 / 0.001, "0.1667"))), says="(a) $$14\\,(2x + 5)^6$$. (b) $$4\\,(x^2 - 3x)^3\\,(2x - 3)$$. (c) $$\\tfrac{2}{\\sqrt{4x + 1}}$$. (d) $$-\\tfrac{6x}{(x^2 + 1)^4}$$. (e) $$\\tfrac{2x}{3\\,(x^2 + 7)^{2/3}}$$. (f) $$\\tfrac{6\\,(x - 1)^2}{(x + 1)^4}$$.")
+    a(2, _same_slopes(lambda x: x * x * (3 * x - 1) ** 5, lambda x: x * (3 * x - 1) ** 4 * (21 * x - 2), xs, rel=1e-5) and _same_slopes(lambda x: math.sqrt(1 + math.sqrt(x)), lambda x: 1 / (4 * math.sqrt(x) * math.sqrt(1 + math.sqrt(x))), pos) and _same_slopes(lambda x: ((x * x + 1) ** 3 + 1) ** 2, lambda x: 12 * x * (x * x + 1) ** 2 * ((x * x + 1) ** 3 + 1), (-1.0, 0.4, 1.0), rel=1e-5) and _same_slopes(lambda x: x * math.sqrt(4 - x * x), lambda x: (4 - 2 * x * x) / math.sqrt(4 - x * x), (-1.5, 0.4, 1.0, 1.8)) and _same_slopes(lambda x: (3 * x - 2) ** 4 * (x + 1) ** 3, lambda x: 3 * (3 * x - 2) ** 3 * (x + 1) ** 2 * (7 * x + 2), (-0.5, 0.4, 1.0, 2.0), rel=1e-5) and _same_slopes(lambda x: (x / (x + 1)) ** 2, lambda x: 2 * x / (x + 1) ** 3, pos) and 2 * 12 * 1 * 18 == 432 == 12 * 4 * 9 and _all(((1 / 24, "0.04167"), (math.sqrt(1 + math.sqrt(9.001)), "2.00004167"))), says="(a) $$x\\,(3x - 1)^4\\,(21x - 2)$$. (b) $$\\tfrac{1}{4\\sqrt{x}\\,\\sqrt{1 + \\sqrt{x}}}$$. (c) $$12x\\,(x^2 + 1)^2\\,\\bigl((x^2 + 1)^3 + 1\\bigr)$$. (d) $$\\tfrac{4 - 2x^2}{\\sqrt{4 - x^2}}$$. (e) $$3\\,(3x - 2)^3\\,(x + 1)^2\\,(7x + 2)$$. (f) $$\\tfrac{2x}{(x + 1)^3}$$.")
+    f, df, g, dg = {1: 3, 2: 1, 3: 2}, {1: -2, 2: 4, 3: 0.5}, {1: 2, 2: 3, 3: 1}, {1: 5, 2: -1, 3: 3}
+    a(3, df[g[1]] * dg[1] == 20 and dg[f[1]] * df[1] == -6 and df[f[2]] * df[2] == -8 and dg[1] * dg[g[1]] * dg[g[g[1]]] == -15 and 2 * f[3] * df[3] == 2 and rounds_to(dg[2] / (2 * math.sqrt(g[2])), "−0.289") and df[1] * dg[1] == -10, says="(a) 20. (b) −6. (c) −8. (d) −15. (e) 2. (f) −0.289.")
+    a(4, close(2.5 * 4**1.5, 20) and close(-0.4 * 32 ** (-7 / 5), -0.003125) and 0.4 / 128 == 0.003125 and _all(((24**1.5, "117.58"), (0.25 * 24**1.5, "29.39"), (mass(24), "282.18"), (mass(25), "312.50"), (mass(25) - mass(24), "30.32"), (((0.751**2 + 1) ** 1.5 - (0.749**2 + 1) ** 1.5) / 0.002, "2.8125"))) and 3 * 0.75 * 1.25 == 2.8125 and _same_slopes(lambda x: (x * x + 1) ** 1.5, lambda x: 3 * x * root(x), xs) and _same_slopes(lambda x: x ** (1 / 3), lambda x: x ** (-2 / 3) / 3, pos), says="(a) $$\\tfrac52\\,x^{3/2}$$, which is 20 at x = 4. (b) $$-\\tfrac25\\,x^{-7/5}$$, which is −0.003125 at x = 32. (c) 29.39 kilograms for each centimetre; the estimate is 29.4 kilograms and the rule gives 30.32. (d) $$3x\\,\\sqrt{x^2 + 1}$$, which is 2.8125. (e) $$w' = \\tfrac13\\,x^{-2/3}$$; at 0 the equation has no solution, and the cube root has no derivative there.")
+    a(5, _all(((1.003**5, "1.015090"), ((1.003**5 - 1) / 0.001, "15.09"), (math.sqrt(4.001**2 + 9), "5.000800"), (2.002001**4, "16.064128"), ((2.002001**4 - 16) / 0.001, "64.13"), (1 / 1.002**2, "0.996012"), ((1 / 1.002**2 - 1) / 0.001, "−3.99"), ((1.001**3 + 2) ** 2, "9.018027"), (((1.001**3 + 2) ** 2 - 9) / 0.001, "18.03"), (1.001 * 2.001**3, "8.020018"), ((1.001 * 2.001**3 - 8) / 0.001, "20.02"))) and _same_slopes(lambda x: (3 * x + 1) ** 5, lambda x: 15 * (3 * x + 1) ** 4, pos, rel=1e-5) and _same_slopes(lambda x: math.sqrt(x * x + 9), lambda x: x / math.sqrt(x * x + 9), xs) and _same_slopes(lambda x: (x * x + 1) ** 4, lambda x: 8 * x * (x * x + 1) ** 3, xs, rel=1e-5) and _same_slopes(lambda x: 1 / (2 * x - 1) ** 2, lambda x: -4 / (2 * x - 1) ** 3, (1.0, 2.5, 7.0)) and _same_slopes(lambda x: x * (x + 1) ** 3, lambda x: (x + 1) ** 2 * (4 * x + 1), xs) and 2 * 3 * 3 == 18, says="(b) and (d) are right. (a) $$15\\,(3x + 1)^4$$: the inner rate was missing. (c) $$8x\\,(x^2 + 1)^3$$: the inside was differentiated in place. (e) 18: the outer rate was taken at the wrong place. (f) $$(x + 1)^2\\,(4x + 1)$$: the product rule was skipped.")
+    bond = lambda r, n=10: 1000 / (1 + r) ** n
+    a(6, _all(((1.03**10, "1.343916"), (bond(0.03), "744.09"), (-10 / 1.03 * 744.09, "−7,224"), (10 / 1.03, "9.71"), (1.04**10, "1.480244"), (bond(0.04), "675.56"), (744.09 - 675.56, "68.53"), (68.53 / 744.09 * 100, "9.21"), (1.02**10, "1.218994"), (bond(0.02), "820.35"), (820.35 - 744.09, "76.26"), (76.26 / 744.09 * 100, "10.25"), (1.03**30, "2.427262"), (bond(0.03, 30), "411.99"), (30 / 1.03, "29.1"), (1.04**30, "3.243398"), (bond(0.04, 30), "308.32"), ((411.99 - 308.32) / 411.99 * 100, "25.2"), (0.01 / 1.03 * 100, "0.971"))) and _same_slopes(bond, lambda r: -10 / (1 + r) * bond(r), (0.02, 0.03, 0.05)), says="(a) 744.09 euros. (b) $$P' = -\\tfrac{10}{1 + r}\\,P$$: about 72.24 euros, or 9.71 per cent, for one point. (c) 675.56 and 820.35: a fall of 9.21 per cent and a rise of 10.25, because the curve bends away from its tangent. (d) 29.1 per cent for each point by the derivative, 25.2 per cent exactly. The longer the bond, the harder a rise of the interest rate hits it.")
+    leaky = lambda z: z if z >= 0 else 0.1 * z
+    leaky_rate = lambda z: 1 if z > 0 else 0.1
+    err = lambda w: (leaky(2 * w) - 3) ** 2
+    slope_w = lambda w: 2 * (leaky(2 * w) - 3) * leaky_rate(2 * w) * 2
+    two = lambda w1: (leaky(-0.5 * leaky(2 * w1)) - 3) ** 2
+    a(7, slope_w(1) == -4 and err(1) == 1 and close(1 - 0.1 * -4, 1.4) and close(err(1.4), 0.04) and close(leaky(-2), -0.2) and close(err(-1), 10.24) and close(slope_w(-1), -1.28) and close(-1 + 0.128, -0.872) and rounds_to(err(-0.872), "10.08") and close(_slope(err, 1.0), -4, rel=1e-6) and close(_slope(err, -1.0), -1.28, rel=1e-6) and close(2 * 1 * -0.5 * 0.1 * -6.2, 0.62) and close(_slope(two, 1.0), 0.62, rel=1e-6) and rounds_to(two(1.001), "9.61062") and close(two(1.0), 9.61), says="(a) $$\\tfrac{dE}{dw} = 4\\,(y - 3) \\cdot L'(2w)$$. (b) y = 2, E = 1, derivative −4; the new weight 1.4 has the error 0.04. (c) y = −0.2, E = 10.24, derivative −1.28; the new weight is −0.872 and the error still 10.08. (d) 0: the unit cannot learn from this input. (e) 0.62.")
+    conc = lambda t: 8 * t / (t + 2)
+    conc_rate = lambda t: 16 / (t + 2) ** 2
+    effect_rate = lambda c: 32 * c / (c * c + 16) ** 2
+    drip = lambda t: effect_rate(conc(t)) * conc_rate(t)
+    a(8, _same_slopes(conc, conc_rate, (0.5, 2.0, 14.0)) and _same_slopes(lambda c: c * c / (c * c + 16), effect_rate, (1.6, 4.0, 7.0)) and _all(((conc(0.5), "1.6"), (conc_rate(0.5), "2.56"), (effect_rate(1.6), "0.1486"), (drip(0.5), "0.380"), (effect_rate(4), "0.125"), (drip(2), "0.125"), (conc(14), "7"), (conc_rate(14), "0.0625"), (effect_rate(7), "0.0530"), (drip(14), "0.0033"), (drip(0.25), "0.319"), (drip(0.75), "0.343"), (drip(1), "0.284"), (0.125 * 0.0625, "0.0078"), (0.125 * 0.0625 / drip(14), "2.4"))) and drip(0) == 0 and conc_rate(0) == 4 and all(close(drip(t), 16 * t * (t + 2) / (5 * t * t + 4 * t + 4) ** 2) for t in (0.25, 0.5, 2.0, 14.0)) and 16 * 2 * 4 / 32**2 == 0.125, says="(a) $$C' = \\tfrac{16}{(t + 2)^2}$$ and $$E' = \\tfrac{32\\,C}{(C^2 + 16)^2}$$. (b) 0.380, 0.125 and 0.0033 of the full effect an hour. (c) 0, because the outer link is level at C = 0; the effect rises fastest near half an hour. (d) 2.4 times too large: the rate 0.125 belongs to C = 4 and not to C = 7.")
+    hover = lambda rho: 620 / math.sqrt(rho)
+    a(9, _all(((math.sqrt(1.225), "1.1068"), (hover(1.225), "560.2"), (6000 / hover(1.225), "10.71"), (math.sqrt(1.007), "1.0035"), (hover(1.007), "617.8"), (6000 / hover(1.007), "9.71"), (1.007 * 1.0035, "1.0105"), (-310 / 1.0105, "−306.8"), ((0.909 - 1.112) / 2000, "−0.0001015"), (306.8 * 0.0001015, "0.0311"), (hover(1.112), "587.9"), (hover(0.909), "650.3"), ((650.3 - 587.9) / 2000, "0.0312"), (0.0001015 / 1.007 * 100 * 100, "1.008"), (0.00504 * 617.8, "3.11"), (0.00504 * 9.71, "0.049"), (0.049 * 60, "3"))) and _same_slopes(hover, lambda rho: -310 * rho**-1.5, (0.9, 1.007, 1.2)) and close(-1.008 * -0.5 * -1, -0.504), says="(a) 560.2 watts and 10.71 minutes; 617.8 watts and 9.71 minutes. (b) −306.8 watts for each kilogram per cubic metre. (c) −0.0001015 kilograms per cubic metre for each metre. (d) 3.1 watts for each 100 metres. (e) The density falls by 1.008 per cent, the power rises by 0.504 per cent and the hover time falls by 0.504 per cent, about 3 seconds, for each 100 metres.")
+    visitors = lambda m: 400 * math.sqrt(m)
+    left = lambda m: visitors(m) * 0.03 * 25 - m
+    a(10, close(200 * 0.03 * 25, 150) and 150 / 100 == 1.5 and 150 / 200 == 0.75 and 150**2 == 22500 and visitors(22500) == 60000 and close(60000 * 0.03, 1800) and close(1800 * 25, 45000) and close(left(22500), 22500) and close(left(10000), 20000) and close(left(40000), 20000) and all(left(m) < left(22500) for m in (20000.0, 22000.0, 23000.0, 30000.0)) and _all(((60000 / 22500, "2.67"), (200 / 150, "1.33"), (visitors(22501), "60,001.33"))) and close(200 / 150 * 0.75, 1), says="(a) $$\\tfrac{150}{\\sqrt{a}}$$ euros of margin for each euro: 1.50 at 10,000. (b) 0.75 at 40,000. (c) 22,500 euros a day, which leaves 22,500. (d) The average, 2.67 visitors for each euro. The rate is 1.33, half of it.")
+    cubic = lambda x: x**3 + x
+    a(11, cubic(1) == 2 and cubic(2) == 10 and close(_slope(lambda y: _undo(cubic, y, 0, 3), 2.0, 1e-4), 1 / 4, rel=1e-5) and close(_slope(lambda y: _undo(cubic, y, 0, 3), 10.0, 1e-4), 1 / 13, rel=1e-5) and _all(((1.025**3 + 1.025, "2.1019"), (_undo(cubic, 2.1, 0, 3), "1.0245"), (_undo(cubic, 10.5, 0, 3), "2.0378"), (0.0378 / 0.5, "0.076"), (1 / 13, "0.077"))) and close(0.01 / 5, 0.002) and close(0.01 / 0.02, 0.5), says="(a) $$g'(f(x)) = \\tfrac{1}{f'(x)}$$: the slopes are reciprocals, each at its own place. (b) ¼ and $$\\tfrac{1}{13}$$. (c) About 1.025; the true solution is 1.0245. (d) $$\\tfrac13\\,y^{-2/3}$$, and no derivative at 0. (e) 0.002 and 0.5: on the flat part of its curve an instrument magnifies the errors of the reading.")
+    logistic = lambda r: (lambda x: r * x * (1 - x))
+
+    def orbit(r, x, rounds):
+        out = []
+        for _ in range(rounds):
+            x = logistic(r)(x)
+            out.append(x)
+        return out
+
+    low, high = orbit(2.8, 0.652857, 5), orbit(3.3, 0.706970, 4)
+    gaps = [0.01] + [v - 0.642857 for v in low]
+    swings = [b / c for b, c in zip(gaps[1:], gaps)]
+    a(12, _all(tuple(zip(low, ("0.634577", "0.649289", "0.637596", "0.646989", "0.639504")))) and _all(tuple(zip(high, ("0.683639", "0.713713", "0.674279", "0.724769")))) and _all(((1 - 1 / 2.8, "0.642857"), (1 - 1 / 3.3, "0.696970"), (0.01 * -0.8, "−0.0080"), (0.01 * 0.64, "0.0064"), (0.01 * (-0.8) ** 5, "−0.0033"), (0.634577 - 0.642857, "−0.0083"), (0.649289 - 0.642857, "0.0064"), (0.639504 - 0.642857, "−0.0034"), (0.01 * -1.3, "−0.0130"), (0.01 * 1.69, "0.0169"), (0.01 * -2.197, "−0.0220"), (0.01 * 1.3**4, "0.0286"), (0.683639 - 0.696970, "−0.0133"), (0.713713 - 0.696970, "0.0167"), (0.674279 - 0.696970, "−0.0227"), (0.724769 - 0.696970, "0.0278"), (_copier(0.04), "0.00467"), (_copier(_copier(0.04)), "0.000065"), (2.8 * 0.642857 * 0.357143, "0.642857"))) and all(close(_slope(logistic(r), 1 - 1 / r), 2 - r, rel=1e-6) for r in (1.5, 2.8, 3.3)) and [_copier_rate(x) for x in (0, 0.5, 1)] == [0, 1.5, 0] and _all(tuple(zip(swings, ("−0.83", "−0.78", "−0.82", "−0.79", "−0.81")))), says="(a) $$x^* = 1 - \\tfrac1a$$, with the slope 2 − a. (b) $$(2 - a)^n$$, because the value never leaves the fixed point. (c) −0.0080, 0.0064 and −0.0033, close to the true gaps. (d) The gap grows by the factor −1.3 in each round. (e) For a between 1 and 3. (f) 0, 1.5 and 0: a slope of 0 squares a small gap, here 0.04, then 0.0047, then 0.000065.")
+    bump = lambda x: 0.1 * (1 - x * x) ** 2
+    bump1 = lambda x: -0.4 * x + 0.4 * x**3
+    bump2 = lambda x: -0.4 + 1.2 * x * x
+    table = all(close(bump2(1) * (kmh / 3.6) ** 2, foot) and close(bump2(0) * (kmh / 3.6) ** 2, top) for kmh, foot, top in ((9, 5, -2.5), (18, 20, -10), (36, 80, -40)))
+    a(13, _same_slopes(bump, bump1, (-0.9, -0.3, 0.2, 0.7)) and _same_slopes(bump1, bump2, (-0.9, -0.3, 0.2, 0.7)) and close(bump2(0), -0.4) and close(bump2(1), 0.8) and all(abs(bump1(x)) < 1e-12 for x in (-1, 0, 1)) and table and close(_second(lambda t: bump(5 * t), 0.0, 1e-3), -10, rel=1e-3) and _all(((bump(0.05), "0.0995006"), (0.1 - 0.0995006, "0.0004994"), (0.0004994 / 0.01, "0.04994"), (-2 * 0.04994 / 0.01, "−9.99"))) and 49 < (36 / 5) ** 2 < 53, says="(a) $$y' = v \\cdot H'(vt)$$, the slope times the speed. (b) $$y'' = v^2 \\cdot H''(vt)$$. (c) $$H' = -0.4x + 0.4x^3$$ and $$H'' = -0.4 + 1.2x^2$$: −0.4 at the top and 0.8 at the foot. (d) At the foot 5, 20 and 80 metres a second squared, and at the top −2.5, −10 and −40. (e) The jolt goes with the square of the speed. (f) $$y'' = H''(x)\\,x'^{\\,2} + H'(x)\\,x''$$, by the product rule with a chain inside.")
+    rows = _squash_unit(0.5, 50)
+    shown = (("0.5000", "1.4311", "0.8944", "1.431"), ("0.8944", "0.8282", "1.3333", "1.185"), ("1.3333", "0.4320", "1.6000", "0.512"), ("1.6000", "0.2978", "1.6960", "0.152"), ("1.6960", "0.2621", "1.7228", "0.040"))
+    by_hand = _all(((2 / 1.3975, "1.4311"), (1.25**1.5, "1.3975"), (1 / 1.11803, "0.8944"), (1.431 * 0.8282, "1.185"), (1.185 * 0.4320, "0.512"), (0.512 * 0.2978, "0.152"), (0.152 * 0.2621, "0.040")))
+    a("paper, the unit from 0.5", all(_all(tuple(zip(row, texts))) for row, texts in zip(rows, shown)) and by_hand and rounds_to(rows[9][3], "0.00004") and 2.5e-29 < rows[49][3] < 3.5e-29 and close(rows[49][2], math.sqrt(3)) and rounds_to(math.sqrt(3), "1.7321") and 2 / 4**1.5 == 0.25, says="| 5 | 1.6960 | 0.2621 | 1.7228 | 0.040 |")
+    rows = _squash_unit(0.001, 20)
+    wall = (("2", "0.004", "4.00"), ("4", "0.016", "16.0"), ("6", "0.064", "63.9"), ("8", "0.253", "248"), ("10", "0.881", "653"), ("12", "1.595", "242"), ("14", "1.722", "19.0"), ("16", "1.731", "1.21"), ("20", "1.732", "0.0047"))
+    a("paper, the unit from 0.001", all(rounds_to(rows[int(n) - 1][2], state) and rounds_to(rows[int(n) - 1][3], product) for n, state, product in wall) and max(range(20), key=lambda i: rows[i][3]) == 9 and rounds_to(2 * math.sqrt(3), "3.46") and 2**10 == 1024 and 1e15 < 2**50 < 1.2e15, says="| 10 | 0.881 | 653 |")
+    a("paper, two conditions for one unit", all(2 / (1 + x * x) ** 1.5 <= 2 for x in (0.0, 0.3, 1.0, 5.0)) and all(_squash_unit(x, 50, 0.9)[49][3] <= 0.9**50 + 1e-15 for x in (0.0, 0.5, 2.0)) and _same_slopes(lambda x: 2 * x / math.sqrt(1 + x * x), lambda x: 2 / (1 + x * x) ** 1.5, xs), says="So $$\\lvert w \\rvert < 1 \\div \\gamma$$ is sufficient for vanishing.")
+    a("paper, the linear case", _all(((0.5 * 0.9**50, "0.0026"), (25 * 0.9**49, "0.143"), (1225 * 0.9**48, "7.8"), (0.5 * 1.1**50, "58.7"), (25 * 1.1**49, "2,668"), (1.1**49, "106.72"), (25 * 106.72, "2,668"))) and round(1225 * 1.1**48, -2) == 118800, says="| 1.1 | 58.7 | 2,668 | 118,800 |")
+    a("paper, the tangent test", _all(((0.5 * 1.11**50, "92.28"), (0.5 * 1.1**50, "58.70"), (92.28 - 58.70, "33.6"), (2668 * 0.01, "26.7"), (2668 * 0.001, "2.67"), (0.5 * 1.101**50 - 0.5 * 1.1**50, "2.73"))) and 1.2 < 33.6 / 26.7 < 1.3, says="The true change is 33.6.")

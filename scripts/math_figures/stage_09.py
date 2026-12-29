@@ -1274,3 +1274,353 @@ def _():
     ax.dot(0.75, 0.375, "warn")
     ax.label(0.75, 0.375, "the search of the text: 0.375", "ink", 12.5, "middle", dx=-10, dy=22)
     return f
+
+
+# -- 9.5 the chain rule ---------------------------------------------------------
+
+
+def _copy_curve(x):
+    return x * x * (3 - 2 * x)
+
+
+def _squash_run(x, steps, w=2.0):
+    """The state after some steps of x -> w x / sqrt(1 + x^2), and the product of the rates on the way."""
+    product = 1.0
+    for _ in range(steps):
+        product *= w / (1 + x * x) ** 1.5
+        x = w * x / math.sqrt(1 + x * x)
+    return x, product
+
+
+def _undo_cubic(y):
+    """The x with x^3 + x = y, by halving."""
+    lo, hi = -2.0, 3.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if mid**3 + mid < y:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+@figure("ch-rings")
+def _():
+    f = Fig(660, 330, "Above, the cross-sections of two trunks drawn to one scale: a small disc for the young oak, with the radius 120 millimetres and a last ring of 4 millimetres, and a disc five times as wide for the old oak, with the radius 600 millimetres and a last ring of 1 millimetre. Below, the two last rings unrolled into strips. The strip of the young oak is short and tall: 754 millimetres long and 4 wide, with the area 3,016 square millimetres. The strip of the old oak is five times as long and a quarter as tall: 3,770 millimetres long and 1 wide, with the area 3,770 square millimetres.")
+    f.circle(62, 84, 12, "done", "done", 3)
+    f.text(86, 70, "young oak", "done", 13.5, "start", True)
+    f.text(86, 88, "radius 120 mm", "ink", 12.5, "start")
+    f.text(86, 105, "last ring 4 mm", "ink", 12.5, "start")
+    f.circle(330, 84, 60, "path", "path", 2)
+    f.text(404, 70, "old oak", "path", 13.5, "start", True)
+    f.text(404, 88, "radius 600 mm", "ink", 12.5, "start")
+    f.text(404, 105, "last ring 1 mm", "ink", 12.5, "start")
+    x0, sx, sy = 50, 0.148, 15
+    f.text(x0, 176, "the last rings, unrolled", "ink", 12.5, "start")
+    f.rect(x0, 190, 754 * sx, 4 * sy, "done", "done", 1.8)
+    f.text(x0 + 754 * sx + 12, 213, "754 mm long, 4 mm wide", "ink", 12.5, "start")
+    f.text(x0 + 754 * sx + 12, 232, "754 · 4 = 3,016 mm²", "done", 13, "start", True)
+    f.rect(x0, 276, 3770 * sx, 1 * sy, "path", "path", 1.8)
+    f.text(x0, 310, "3,770 mm long, 1 mm wide", "ink", 12.5, "start")
+    f.text(x0 + 3770 * sx, 310, "3,770 · 1 = 3,770 mm²", "path", 13, "end", True)
+    return f
+
+
+@figure("ch-relay")
+def _():
+    f = Fig(660, 330, "Two panels. Left panel: the inner function, u equal to x squared plus 1, for x from 0 to 2, with its tangent at the point where x is 1 and u is 2. A small step h to the right along the tangent goes with a rise of 2 h. The tangent is labelled slope 2 at x equal to 1. An arrow labelled u equal to 2 leads to the right panel. Right panel: the outer function, y equal to u cubed, for u from 0 to 3, with its tangent at the point where u is 2 and y is 8, labelled slope 12 at u equal to 2. A hollow dot at u equal to 1 is labelled as the wrong place, where the slope would be 3.")
+    le = _panel(f, (56, 50, 230, 230), (0, 2), (0, 5), (0.5, 1), (0, 0.5, 1, 1.5, 2), (0, 1, 2, 3, 4, 5))
+    ri = _panel(f, (400, 50, 230, 230), (0, 3), (0, 30), (0.5, 5), (0, 1, 2, 3), (0, 10, 20, 30))
+    le.label(0, 5, "inner: *u* = *x*² + 1", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(0, 30, "outer: *y* = *u*³", "ink", 13, "start", dx=4, dy=-14)
+    le.label(2, 0, "*x*", "ink", 13, "end", dy=33)
+    ri.label(3, 0, "*u*", "ink", 13, "end", dy=33)
+    le.plot(lambda x: x * x + 1, "path", 3)
+    le.seg(0.3, 0.6, 2, 4, "done", 1.8)
+    le.seg(1, 2, 1.4, 2, "ink", 1.6)
+    le.seg(1.4, 2, 1.4, 2.8, "ink", 1.6)
+    le.label(1.2, 2, "*h*", "ink", 13, "middle", dy=16)
+    le.label(1.4, 2.4, "2*h*", "ink", 13, "start", dx=6, dy=4)
+    le.dot(1, 2, "done")
+    le.label(1, 2, "slope 2 at *x* = 1", "done", 12.5, "end", dx=-8, dy=-8, bold=True)
+    ri.plot(lambda u: u**3, "path", 3)
+    ri.seg(1.4, 0.8, 3, 20, "done", 1.8)
+    ri.dot(2, 8, "done")
+    ri.label(2, 8, "slope 12", "done", 12.5, "end", dx=-10, dy=-22, bold=True)
+    ri.label(2, 8, "at *u* = 2", "done", 12.5, "end", dx=-10, dy=-6, bold=True)
+    ri.dot(1, 1, "warn", hollow=True)
+    ri.label(1, 1, "wrong place:", "warn", 12, "middle", dx=4, dy=-34)
+    ri.label(1, 1, "slope 3", "warn", 12, "middle", dx=4, dy=-18)
+    f.line(304, 165, 356, 165, "ink", 1.8, arrow=True)
+    f.text(330, 153, "*u* = 2", "ink", 13.5, "middle", True)
+    return f
+
+
+@figure("ch-layers")
+def _():
+    f = Fig(660, 220, "Four boxes in a row, joined by arrows from left to right. The first box says double, add 1. The value 0.5 arrives at it, and its rate there is 2. The second box says cube. The value 2 arrives, and the rate there is 12. The third box says add 1. The value 8 arrives, and the rate there is 1. The fourth box says root. The value 9 arrives, and the rate there is one sixth. The value 3 leaves the chain. Below stands the product: 2 times 12 times 1 times one sixth is 4.")
+    links = (("double, add 1", "0.5", "2"), ("cube", "2", "12"), ("add 1", "8", "1"), ("root", "9", "⅙"))
+    for i, (name, arrives, rate) in enumerate(links):
+        x = 28 + i * 152
+        f.rect(x, 62, 112, 46, "path", "path", 1.8, r=6)
+        f.text(x + 56, 90, name, "ink", 13.5, "middle", True)
+        f.text(x + 56, 48, f"arrives: {arrives}", "ink", 13)
+        f.text(x + 56, 130, f"rate there: {rate}", "done", 13, "middle", True)
+        f.line(x + 114, 85, x + 150, 85, "ink", 1.6, arrow=True)
+    f.text(28 + 4 * 152 + 6, 90, "3", "ink", 15, "start", True)
+    f.text(330, 184, "the rate of the chain: 2 · 12 · 1 · ⅙ = 4", "done", 14.5, "middle", True)
+    return f
+
+
+@figure("ch-logistic")
+def _():
+    f = Fig(660, 380, "The curve of 4 v times 1 minus v for v from 0 to 1, an arch that rises from 0 to its top of 1 at v equal to 0.5 and falls back to 0. Three dots lie on it, each with a short piece of its tangent. The first is at v equal to 0.2, where the curve is at 0.64 and rises with the slope 2.4. The second is at v equal to 0.64, where the curve is at 0.92 and falls with the slope minus 1.12. The third is at v equal to 0.92, where the curve is at 0.29 and falls steeply with the slope minus 3.37. Under the arch stands the product of the three slopes, 9.07.")
+    ax = _panel(f, (72, 34, 500, 290), (0, 1), (0, 1), (0.1, 0.1), tuple(v / 10 for v in range(0, 11, 2)), tuple(v / 10 for v in range(0, 11, 2)), _one)
+    ax.label(0, 1, "value after the round", "ink", 13, "start", dx=6, dy=-12)
+    ax.label(1, 0, "value before the round", "ink", 12, "end", dy=33)
+    ax.plot(lambda v: 4 * v * (1 - v), "path", 3)
+    for v, half, text, anchor, dx, dy in ((0.2, 0.07, "round 1: slope 2.4", "start", 14, 14), (0.64, 0.07, "round 2: slope −1.12", "start", 10, -12), (0.9216, 0.045, "round 3: slope −3.37", "end", -14, 6)):
+        y, slope = 4 * v * (1 - v), 4 - 8 * v
+        ax.seg(v - half, y - slope * half, v + half, y + slope * half, "done", 2.2)
+        ax.dot(v, y, "done")
+        ax.label(v, y, text, "done", 12.5, anchor, dx=dx, dy=dy, bold=True)
+    ax.label(0.5, 0.12, "2.4 · (−1.12) · (−3.3728) = 9.07", "ink", 13.5, "middle", bold=True)
+    return f
+
+
+@figure("ch-percent")
+def _():
+    f = Fig(660, 300, "Two pairs of bars. The left pair shows the growth in per cent of the tree's own mass in a year: a tall bar of 8.33 for the young oak and a very short bar of 0.42 for the old oak. The right pair shows the growth in kilograms in a year: a short bar of 23.5 for the young oak and a tall bar of 65.7 for the old oak.")
+    base = 236
+    for x0, title, young, old, top, fmt in ((70, "per cent of its own mass a year", 8.33, 0.417, 8.33, _two), (390, "kilograms a year", 23.5, 65.7, 65.7, _one)):
+        f.text(x0, 34, title, "ink", 13.5, "start", True)
+        f.line(x0 - 10, base, x0 + 220, base, "ink", 1.5)
+        for i, (value, colour, name) in enumerate(((young, "done", "young oak"), (old, "path", "old oak"))):
+            x = x0 + 10 + i * 110
+            h = 170 * value / top
+            f.rect(x, base - h, 80, h, colour, colour, 1.8)
+            f.text(x + 40, base - h - 8, fmt(value), colour, 13.5, "middle", True)
+            f.text(x + 40, base + 20, name, "ink", 12.5)
+    return f
+
+
+@figure("ch-inherit")
+def _():
+    f = Fig(660, 330, "Two panels. Left panel: the curve of the square root of x squared minus 4 x plus 13 for x from minus 2 to 6. It falls from 5 to its lowest point of 3 at x equal to 2 and rises again to 5, and a dashed line marks x equal to 2. Right panel: the curve of the square of x squared minus 1 for x from minus 2 to 2, shaped like the letter W: it touches 0 at x equal to minus 1 and at x equal to 1 and has a low hill of height 1 between them at x equal to 0. A dashed parabola shows the inside, x squared minus 1, which has its lowest point at x equal to 0 and passes through 0 at minus 1 and 1. Dots mark the three level places of the W.")
+    le = _panel(f, (56, 50, 240, 220), (-2, 6), (0, 6), (1, 1), (-2, 0, 2, 4, 6), (0, 2, 4, 6))
+    ri = _panel(f, (392, 50, 240, 220), (-2, 2), (-2, 4), (1, 1), (-2, -1, 0, 1, 2), (-2, 0, 2, 4))
+    le.label(-2, 6, "root of a parabola", "ink", 13, "start", dx=4, dy=-26)
+    ri.label(-2, 4, "square of a parabola", "ink", 13, "start", dx=4, dy=-26)
+    le.plot(lambda x: math.sqrt(x * x - 4 * x + 13), "path", 3)
+    le.seg(2, 0, 2, 3, "muted", 1.3, dash=True)
+    le.dot(2, 3, "path")
+    le.label(2, 3, "level at *x* = 2,", "path", 12.5, "start", dx=8, dy=24, bold=True)
+    le.label(2, 3, "where the inside is", "path", 12.5, "start", dx=8, dy=40, bold=True)
+    ri.plot(lambda x: x * x - 1, "compare", 1.8, dash=True)
+    ri.plot(lambda x: (x * x - 1) ** 2, "path", 3)
+    for x, y in ((-1, 0), (0, 1), (1, 0)):
+        ri.dot(x, y, "path")
+    ri.label(0.45, -1.25, "inside: *x*² − 1", "compare", 12.5, "start", dy=4, bold=True)
+    ri.label(0, 1, "inside level", "path", 12, "start", dx=8, dy=-12, bold=True)
+    ri.label(1, 0, "inside is 0", "path", 12, "start", dx=10, dy=18, bold=True)
+    return f
+
+
+@figure("ch-long")
+def _():
+    f = Fig(660, 350, "The product of the rates of a chain against the number of its links, from 0 to 50, on a vertical scale whose marks are 0.001, 0.01, 0.1, 1, 10, 100 and 1,000. Three straight lines start at 1. With the rate 1.1 in every link the line rises and reaches 117 after 50 links. With the rate 1 it stays level at 1. With the rate 0.9 the line falls and reaches 0.0052 after 50 links.")
+    ax = _panel(f, (84, 34, 480, 260), (0, 50), (-3, 3), (10, 1), (0, 10, 20, 30, 40, 50), ())
+    for k, text in zip(range(-3, 4), ("0.001", "0.01", "0.1", "1", "10", "100", "1,000")):
+        f.text(ax.x - 8, ax.Y(k), text, "muted", 11, "end")
+    ax.label(0, 3, "product of the rates", "ink", 13, "start", dx=6, dy=-12)
+    ax.label(50, -3, "number of links", "ink", 12, "end", dy=33)
+    for rate, colour, value in ((1.1, "warn", "117"), (0.9, "done", "0.0052")):
+        ax.plot(lambda n, rate=rate: n * math.log10(rate), colour, 3)
+        ax.dot(50, 50 * math.log10(rate), colour)
+        ax.label(50, 50 * math.log10(rate), value, colour, 13, "start", dx=10, dy=4, bold=True)
+    ax.label(25, 25 * math.log10(1.1), "every rate 1.1", "warn", 12.5, "end", dx=-8, dy=-8, bold=True)
+    ax.label(25, 25 * math.log10(0.9), "every rate 0.9", "done", 12.5, "end", dx=-8, dy=18, bold=True)
+    ax.seg(0, 0, 50, 0, "path", 3)
+    ax.label(38, 0, "every rate 1", "path", 12.5, "middle", dy=-9, bold=True)
+    return f
+
+
+@figure("ch-corner")
+def _():
+    f = Fig(660, 340, "The curve of the absolute value of x squared minus 1 for x from minus 2.5 to 2.5. It comes down steeply from the left, touches 0 at x equal to minus 1 in a sharp corner, rises in a rounded hill to 1 at x equal to 0, comes down to a second sharp corner at 0 where x is 1, and rises steeply again. A dashed curve below the axis between minus 1 and 1 shows the inside, x squared minus 1, where it is negative. At the right corner the two slopes are labelled: minus 2 on the left and 2 on the right.")
+    ax = _panel(f, (130, 34, 400, 250), (-2.5, 2.5), (-1.5, 4), (1, 1), (-2, -1, 0, 1, 2), (-1, 0, 1, 2, 3, 4))
+    ax.plot(lambda x: x * x - 1, "muted", 1.8, domain=(-1, 1), dash=True)
+    ax.plot(lambda x: abs(x * x - 1), "path", 3)
+    ax.dot(-1, 0, "warn")
+    ax.dot(1, 0, "warn")
+    ax.label(1, 0, "slope −2 from the left,", "warn", 12.5, "start", dx=12, dy=22, bold=True)
+    ax.label(1, 0, "2 from the right", "warn", 12.5, "start", dx=12, dy=38, bold=True)
+    ax.label(-0.15, -1, "the inside, where it is negative", "muted", 12, "end", dy=20)
+    ax.label(-1, 0, "corner", "warn", 12.5, "end", dx=-12, dy=22, bold=True)
+    return f
+
+
+@figure("ch-siren")
+def _():
+    f = Fig(660, 480, "Above, a straight road with the ambulance at five places: 100 metres and 25 metres before the nearest point, at the nearest point, and 25 metres and 100 metres past it, at the times minus 4, minus 1, 0, 1 and 4 seconds. A listener stands 20 metres beside the nearest point, and a line of sight runs from the listener to each place. The pitch heard at the five moments is 754, 743, 700, 662 and 653 hertz. Below, the rate at which the distance changes against the time from minus 6 to 6 seconds, as three curves for listeners 5, 20 and 80 metres from the road. Each curve rises from near minus 25 metres a second through 0 at the time 0 to near 25. For the listener at 5 metres the curve crosses almost as a step. For 20 metres it crosses within about two seconds. For 80 metres it rises slowly over the whole picture.")
+    cx, road, sc = 330, 66, 2.6
+    f.line(50, road, 620, road, "ink", 2.2, arrow=True)
+    f.text(620, road + 18, "25 m/s", "ink", 12, "end")
+    ear = (cx, road + 20 * sc)
+    for x, t, hz in ((-100, "−4 s", "754"), (-25, "−1 s", "743"), (0, "0 s", "700"), (25, "1 s", "662"), (100, "4 s", "653")):
+        px = cx + x * sc
+        f.line(ear[0], ear[1], px, road, "muted", 1.2)
+        f.dot(px, road, "path", 5)
+        f.text(px, road - 30, t, "ink", 12.5, "middle", True)
+        f.text(px, road - 13, f"{hz} Hz", "path", 12.5)
+    f.dot(ear[0], ear[1], "done", 5.5)
+    f.text(ear[0] + 12, ear[1] + 5, "listener, 20 m from the road", "done", 12.5, "start", True)
+    ax = _panel(f, (72, 196, 520, 230), (-6, 6), (-30, 30), (1, 10), (-6, -4, -2, 0, 2, 4, 6), (-30, -20, -10, 0, 10, 20, 30))
+    ax.label(-6, 30, "rate of the distance in metres a second", "ink", 13, "start", dx=6, dy=-12)
+    ax.label(6, -30, "seconds after the nearest point", "ink", 12, "end", dy=33)
+    for a, colour in ((80, "done"), (20, "path"), (5, "warn")):
+        ax.plot(lambda t, a=a: 625 * t / math.sqrt(a * a + 625 * t * t), colour, 3)
+    ax.label(0.6, 24.3, "5 m", "warn", 12.5, "start", dx=0, dy=-9, bold=True)
+    ax.label(1.0, 19.5, "20 m", "path", 12.5, "start", dx=12, dy=17, bold=True)
+    ax.label(3.0, 18.8, "80 m", "done", 12.5, "start", dx=10, dy=18, bold=True)
+    return f
+
+
+@figure("ch-power")
+def _():
+    f = Fig(660, 330, "Two panels. Left panel: the acceleration of the car in metres a second squared against its speed from 0 to 200 kilometres an hour. Up to 34 kilometres an hour it is level at 8, the limit of the tyres. From there it falls along a curve: 5.4 at 50, 2.7 at 100 and 1.8 at 150 kilometres an hour. Right panel: power in kilowatts against the speed from 0 to 160 kilometres an hour. The power of the motor is a level line at 150. The power that the brakes take out is a straight line through the origin that reaches 320 at 72 and 640 at 144 kilometres an hour. The two lines cross at 34 kilometres an hour.")
+    le = _panel(f, (64, 50, 240, 220), (0, 200), (0, 10), (50, 2), (0, 50, 100, 150, 200), (0, 2, 4, 6, 8, 10))
+    ri = _panel(f, (392, 50, 240, 220), (0, 160), (0, 700), (40, 100), (0, 40, 80, 120, 160), (0, 200, 400, 600))
+    le.label(0, 10, "acceleration in m/s²", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(0, 700, "power in kilowatts", "ink", 13, "start", dx=4, dy=-14)
+    le.label(200, 0, "speed in km/h", "ink", 12, "end", dy=33)
+    ri.label(160, 0, "speed in km/h", "ink", 12, "end", dy=33)
+    le.plot(lambda v: min(8.0, 75 / (v / 3.6)) if v > 0 else 8.0, "path", 3)
+    le.seg(33.75, 0, 33.75, 8, "muted", 1.3, dash=True)
+    le.label(33.75, 8, "grip of the tyres: 8", "ink", 12.5, "start", dx=-10, dy=-9)
+    for v, a in ((50, 5.4), (100, 2.7), (150, 1.8)):
+        le.dot(v, a, "path")
+        le.label(v, a, _one(a), "path", 12.5, "start", dx=8, dy=-8, bold=True)
+    ri.seg(0, 150, 160, 150, "path", 3)
+    ri.plot(lambda v: 16 * v / 3.6, "warn", 3, domain=(0, 157.5))
+    ri.dot(72, 320, "warn")
+    ri.dot(144, 640, "warn")
+    ri.label(72, 320, "320", "warn", 12.5, "end", dx=-8, dy=-6, bold=True)
+    ri.label(144, 640, "640", "warn", 12.5, "end", dx=-8, dy=-6, bold=True)
+    ri.label(100, 440, "brakes", "warn", 12.5, "start", dx=12, dy=14, bold=True)
+    ri.label(160, 150, "motor: 150", "path", 12.5, "end", dx=-4, dy=-9, bold=True)
+    return f
+
+
+@figure("ch-copies")
+def _():
+    f = Fig(660, 350, "Two panels. Left panel: the curve of one copy, the tone that comes out against the tone that goes in, both from 0 to 1. The curve is shaped like the letter S: it lies below the dashed diagonal for tones below 0.5 and above it for tones above 0.5, and it is flat near 0 and near 1. A staircase starts at the tone 0.3 and steps down along the curve to 0.216, 0.12 and 0.04. At the three landings the slopes of the curve are 1.26, 1.02 and 0.63. Right panel: the factor by which a small difference of tone has been multiplied, against the number of copies from 1 to 6. The true factor is 1.26, 1.28, 0.81, 0.19, 0.01 and 0. The power of 1.26 rises instead: 1.26, 1.59, 2, 2.52, 3.18 and 4.")
+    le = _panel(f, (56, 50, 250, 250), (0, 1), (0, 1), (0.2, 0.2), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.2, 0.4, 0.6, 0.8, 1), _one)
+    ri = _panel(f, (392, 50, 240, 250), (0.5, 6.5), (0, 4.5), (1, 1), (1, 2, 3, 4, 5, 6), (0, 1, 2, 3, 4))
+    le.label(0, 1, "tone out against tone in", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(0.5, 4.5, "factor for a small difference", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(6.5, 0, "copies", "ink", 12, "end", dy=33)
+    le.seg(0, 0, 1, 1, "muted", 1.3, dash=True)
+    le.plot(_copy_curve, "path", 3)
+    x = 0.3
+    le.seg(x, 0, x, _copy_curve(x), "done", 1.6)
+    for landing in range(3):
+        y = _copy_curve(x)
+        le.dot(x, y, "done")
+        le.seg(x, y, y, y, "done", 1.6)
+        if landing < 2:
+            le.seg(y, y, y, _copy_curve(y), "done", 1.6)
+        x = y
+    le.label(0.44, 0.2, "slopes at the landings:", "done", 12.5, "start", bold=True)
+    le.label(0.44, 0.2, "1.26, then 1.02, then 0.63", "done", 12.5, "start", dy=17, bold=True)
+    true, power = [], []
+    for n in range(1, 7):
+        value, product = 0.3, 1.0
+        for _ in range(n):
+            product *= 6 * value * (1 - value)
+            value = _copy_curve(value)
+        true.append((n, product))
+        power.append((n, 1.26**n))
+    for points, colour in ((power, "warn"), (true, "path")):
+        for (a, b), (c, d) in zip(points, points[1:]):
+            ri.seg(a, b, c, d, colour, 2.4)
+        for a, b in points:
+            ri.dot(a, b, colour)
+    ri.label(4, 2.52, "1.26 to the power *n*", "warn", 12.5, "end", dx=-12, dy=-12, bold=True)
+    ri.label(3, 0.81, "true factor", "path", 12.5, "end", dx=-4, dy=24, bold=True)
+    return f
+
+
+@figure("ch-inverse")
+def _():
+    f = Fig(660, 410, "A square picture with both axes from minus 1 to 4. One curve, x cubed plus x, rises steeply through the origin and through the point 1, 2, where a piece of its tangent is labelled slope 4. A second curve, the function that undoes it, is the mirror image of the first in the dashed diagonal: it rises slowly through the origin and through the point 2, 1, where a piece of its tangent is labelled slope one quarter.")
+    ax = _panel(f, (160, 34, 330, 330), (-1, 4), (-1, 4), (1, 1), (-1, 0, 1, 2, 3, 4), (-1, 0, 1, 2, 3, 4))
+    ax.seg(-1, -1, 4, 4, "muted", 1.3, dash=True)
+    ax.plot(lambda x: x**3 + x, "path", 3)
+    ax.plot(_undo_cubic, "done", 3)
+    ax.seg(0.7, 0.8, 1.4, 3.6, "path", 1.5)
+    ax.seg(0.8, 0.7, 3.6, 1.4, "done", 1.5)
+    ax.dot(1, 2, "path")
+    ax.dot(2, 1, "done")
+    ax.label(1, 2, "slope 4", "path", 12.5, "end", dx=-10, dy=-2, bold=True)
+    ax.label(2, 1, "slope ¼", "done", 12.5, "start", dx=4, dy=20, bold=True)
+    ax.label(1.3, 3.5, "*x*³ + *x*", "path", 13, "end", dx=-12, dy=0, bold=True)
+    ax.label(3.9, 1.4, "undoes it", "done", 13, "end", dx=0, dy=-12, bold=True)
+    return f
+
+
+@figure("ch-bump")
+def _():
+    f = Fig(660, 410, "Two pictures, one above the other, both along the road from 1.5 metres before the middle of the bump to 1.5 metres past it. Above: the height of the road. It is flat at 0, rises smoothly from the foot at minus 1 metre to the top of 0.1 metres in the middle, and comes down smoothly to the other foot at 1 metre. Below: the bend of the profile. It is 0 on the flat road, jumps to 0.8 at each foot, falls along a parabola to minus 0.4 at the top, and passes through 0 about 0.58 metres on each side of the middle.")
+    top = _panel(f, (72, 44, 520, 100), (-1.5, 1.5), (0, 0.12), (0.5, 0.04), (), (0, 0.04, 0.08, 0.12), _two)
+    low = _panel(f, (72, 206, 520, 160), (-1.5, 1.5), (-0.8, 1), (0.5, 0.2), (-1.5, -1, -0.5, 0, 0.5, 1, 1.5), (-0.4, 0, 0.4, 0.8), _one)
+    top.label(-1.5, 0.12, "height of the road in metres", "ink", 13, "start", dx=6, dy=-12)
+    low.label(-1.5, 1, "bend *H*″ of the profile", "ink", 13, "start", dx=6, dy=-12)
+    low.label(1.5, -0.8, "metres along the road", "ink", 12, "end", dy=33)
+    top.plot(lambda x: 0.1 * (1 - x * x) ** 2 if abs(x) < 1 else 0.0, "path", 3)
+    top.dot(0, 0.1, "path")
+    top.label(0, 0.1, "top: 0.1", "path", 12.5, "start", dx=10, dy=-9, bold=True)
+    low.seg(-1.5, 0, -1, 0, "done", 3)
+    low.seg(1, 0, 1.5, 0, "done", 3)
+    low.plot(lambda x: -0.4 + 1.2 * x * x, "done", 3, domain=(-1, 1))
+    for x in (-1, 1):
+        low.dot(x, 0, "done", hollow=True)
+        low.dot(x, 0.8, "done")
+    low.dot(0, -0.4, "done")
+    low.label(0, -0.4, "−0.4 at the top", "done", 12.5, "start", dx=10, dy=20, bold=True)
+    low.label(1, 0.8, "0.8 at the foot", "done", 12.5, "start", dx=10, dy=4, bold=True)
+    return f
+
+
+@figure("ch-unit")
+def _():
+    f = Fig(660, 350, "Two panels. Left panel: the product of the rates against the number of steps from 0 to 20, on a vertical scale whose marks run from one millionth to 10,000 in steps of a factor of 100. For the start 0.5 the line stays near 1 for two steps and then falls steadily, below one millionth after 13 steps. For the start 0.001 the line rises steadily to 653 after 10 steps, turns, and falls just as steadily to 0.005 after 20 steps. Right panel: the state after 3, 6 and 12 steps against the start from minus 1 to 1. After 3 steps the curve is a gentle S through the origin. After 6 steps it is nearly level at minus 1.7 for negative starts and at 1.7 for positive starts, with a steep piece through the origin. After 12 steps it is a step: level at minus 1.73 on the left, level at 1.73 on the right, and almost vertical at 0.")
+    le = _panel(f, (84, 50, 226, 240), (0, 20), (-6, 4), (5, 1), (0, 5, 10, 15, 20), ())
+    ri = _panel(f, (392, 50, 240, 240), (-1, 1), (-2, 2), (0.5, 1), (-1, -0.5, 0, 0.5, 1), (-2, -1, 0, 1, 2))
+    for k, text in ((-6, "0.000001"), (-4, "0.0001"), (-2, "0.01"), (0, "1"), (2, "100"), (4, "10,000")):
+        f.text(le.x - 8, le.Y(k), text, "muted", 11, "end")
+    le.label(0, 4, "product of the rates", "ink", 13, "start", dx=4, dy=-14)
+    ri.label(-1, 2, "state reached", "ink", 13, "start", dx=4, dy=-14)
+    le.label(20, -6, "steps", "ink", 12, "end", dy=33)
+    ri.label(1, -2, "start", "ink", 12, "end", dy=33)
+
+    def logs(start):
+        values = [math.log10(_squash_run(start, n)[1]) for n in range(0, 21)]
+
+        def fn(x):
+            i = min(int(x), 19)
+            return values[i] + (x - i) * (values[i + 1] - values[i])
+
+        return fn
+
+    le.plot(logs(0.5), "done", 3)
+    le.plot(logs(0.001), "warn", 3)
+    le.dot(10, math.log10(_squash_run(0.001, 10)[1]), "warn")
+    le.label(10, 2.82, "653", "warn", 12.5, "middle", dx=0, dy=-10, bold=True)
+    le.label(15.3, 1.3, "start 0.001", "warn", 12.5, "start", bold=True)
+    le.label(6, -2, "start 0.5", "done", 12.5, "end", dx=-10, dy=6, bold=True)
+    for steps, colour in ((3, "compare"), (6, "path"), (12, "done")):
+        ri.plot(lambda x, steps=steps: _squash_run(x, steps)[0], colour, 2.6, samples=800)
+    for i, (text, colour) in enumerate((("after 3 steps", "compare"), ("after 6 steps", "path"), ("after 12 steps", "done"))):
+        ri.label(0.18, -0.5 - 0.42 * i, text, colour, 12.5, "start", bold=True)
+    return f

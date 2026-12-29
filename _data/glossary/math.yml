@@ -132,6 +132,9 @@
   auto: false
   home: /math/functions/functions-in-pieces/
   definition: "The next whole number at or above a number. The ceiling of 3.2 is 4."
+- term: "chain rule"
+  home: /math/differential-calculus/the-chain-rule/
+  definition: "The derivative of a function of a function is the rate of the outer one, taken at the value that the inner one hands over, times the rate of the inner one. Along a longer chain there is one such factor for every link."
 - term: "chord"
   also: ["chords"]
   auto: false
@@ -328,6 +331,10 @@
 - term: "eccentricity"
   home: /math/advanced-algebra/conic-sections/
   definition: "One number for the shape of a conic section: 0 for a circle, below 1 for an ellipse, 1 for a parabola, above 1 for a hyperbola."
+- term: "elasticity"
+  also: ["elasticities"]
+  home: /math/differential-calculus/the-chain-rule/
+  definition: "By how many per cent an output changes when its input changes by one per cent: the rate, times the input, divided by the output. For a power law it is the exponent, and along a chain the elasticities of the links multiply."
 - term: "empty set"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "The set with no elements at all."
