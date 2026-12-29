@@ -2514,3 +2514,254 @@ def _():
     f.line(X(1.5), 338, X(1.75), 338, "ink", 1.6)
     f.text(X(1.625), 356, "250 m", "ink", 11.5)
     return f
+
+
+# -- stage 8 paper lab -------------------------------------------------------
+
+
+@figure("lab8-readings")
+def _():
+    f = Fig(660, 300, "The curve sine of 1 over x for x from 0.03 to 0.75. It swings between minus 1 and 1, faster and faster towards the left edge, and falls slowly on the right. A shaded band marks the heights from minus 0.5 to 0.5. A dot at the origin is the value at 0. Filled dots sit on the axis at 0.318, 0.159, 0.106 and further places closer to 0, where the curve crosses the height 0. Hollow dots sit at the height 1 at 0.637, 0.127, 0.071 and 0.049, on crests of the curve.")
+    ax = Axes(f, (70, 30, 540, 226), (-0.03, 0.75), (-1.25, 1.25), grid=(0.1, 0.5), ticks=(0.1, 0.5), xname="", yname="", tick_labels=False)
+    ax.area([(-0.03, -0.5), (0.75, -0.5), (0.75, 0.5), (-0.03, 0.5)], "done")
+    for v in (0.2, 0.4, 0.6):
+        f.text(ax.X(v), ax.y + ax.h + 16, show(v, 1), "muted", 11.5)
+    for v in (-1, -0.5, 0.5, 1):
+        f.text(ax.x - 8, ax.Y(v), show(v, 1), "muted", 11.5, "end")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "x", "ink", 13, "end")
+    pts = []
+    k = 0
+    while True:
+        u = 1 / 0.75 + k * 0.02
+        if u > 1 / 0.03:
+            break
+        pts.append((ax.X(1 / u), ax.Y(math.sin(u))))
+        k += 1
+    f.poly(pts, "path", None, 1.6)
+    for k in range(1, 11):
+        f.dot(ax.X(1 / (k * math.pi)), ax.Y(0), "ink", 3.6)
+    for k in range(0, 4):
+        f.hollow(ax.X(1 / (math.pi / 2 + 2 * k * math.pi)), ax.Y(1), "warn", 4.2)
+    f.dot(ax.X(0), ax.Y(0), "warn", 4.6)
+    f.text(ax.X(0.45), ax.Y(-0.78), "s is 0 here: reading B is content", "ink", 12.5, "start", bold=True)
+    f.line(ax.X(0.44), ax.Y(-0.74), ax.X(0.325), ax.Y(-0.08), "ink", 1.1)
+    f.text(ax.X(0.2), ax.Y(1.13), "s is 1 here: reading A objects", "warn", 12.5, "start", bold=True)
+    return f
+
+
+@figure("lab8-property")
+def _():
+    f = Fig(660, 330, "Five number lines from minus 1 to 5, one under the other. First: a thick stretch from the left edge to a filled end at 3, with the mark U at 3. Second: the same with a hollow end at 3. Third: a thick stretch from the left edge to a hollow end at 1.41, with U there. Fourth: a thick stretch from the left edge to a hollow end at 1, with U at 1, and a second thick stretch between hollow ends at 2 and 3. Fifth: a thick stretch from the left edge to a hollow end at 4, with U at 4.")
+    x0, w = 228, 390
+    X = lambda v: x0 + (v + 1) / 6 * w  # noqa: E731
+    rows = (
+        ("(a)  x ≤ 3", [(-1, 3, True)], 3),
+        ("(b)  x < 3", [(-1, 3, False)], 3),
+        ("(c)  x ≤ 0 or x² < 2", [(-1, math.sqrt(2), False)], math.sqrt(2)),
+        ("(d)  x < 1, or 2 < x < 3", [(-1, 1, False), (2, 3, False)], 1),
+        ("(e)  1/(4 − x) is positive", [(-1, 4, False)], 4),
+    )
+    for v in range(-1, 6):
+        f.line(X(v), 34, X(v), 290, "muted", 0.8, dash=True)
+        f.text(X(v), 306, show(v), "muted", 12)
+    for i, (name, parts, big_u) in enumerate(rows):
+        y = 58 + i * 54
+        f.text(18, y, name, "ink", 13, "start")
+        f.line(X(-1) - 14, y, X(5) + 14, y, "muted", 1.2)
+        for lo, hi, closed in parts:
+            f.line(X(lo) - (14 if lo == -1 else 0), y, X(hi), y, "path", 5)
+            if lo != -1:
+                f.hollow(X(lo), y, "path", 5)
+            if closed:
+                f.dot(X(hi), y, "path", 5.5)
+            else:
+                f.hollow(X(hi), y, "path", 5)
+        f.line(X(big_u), y - 20, X(big_u), y - 9, "warn", 2)
+        f.text(X(big_u), y - 28, "U", "warn", 13, bold=True)
+    return f
+
+
+_HALVING = ((2, False), (1.5, False), (1.25, True), (1.375, True), (1.4375, False), (1.40625, True), (1.421875, False), (1.4140625, True))
+
+
+@figure("lab8-halving")
+def _():
+    f = Fig(660, 336, "A number line from 1 to 2 and under it eight rows, one for each question. Each row shows a bar from the last yes to the last no and a dot at the number asked about: hollow at 2 and 1.5, filled at 1.25 and 1.375, hollow at 1.4375, filled at 1.40625, hollow at 1.421875, filled at 1.4140625. The bars get shorter from row to row. A dashed vertical line near 1.414 passes through all of them.")
+    x0, w = 44, 380
+    X = f.number_line(x0, 40, w, 1, 2, 0.25, labels={1: "1", 1.25: "1.25", 1.5: "1.5", 1.75: "1.75", 2: "2"})
+    lo, hi = 1.0, 2.0
+    root = math.sqrt(2)
+    f.line(X(root), 76, X(root), 322, "warn", 1.3, dash=True)
+    for i, (c, yes) in enumerate(_HALVING):
+        y = 92 + i * 30
+        if yes:
+            lo = c
+        else:
+            hi = c
+        f.rect(X(lo), y - 6, max(X(hi) - X(lo), 1.5), 12, "done", "done", 1.2)
+        if yes:
+            f.dot(X(c), y, "ink", 4.6)
+        else:
+            f.hollow(X(c), y, "ink", 4.6)
+        f.text(x0 + w + 44, y, f"{c:.7f}".rstrip("0").rstrip("."), "ink", 12.5, "start", mono=True)
+        f.text(x0 + w + 148, y, "yes" if yes else "no", "ink" if yes else "muted", 12.5, "start", bold=yes)
+    f.text(X(root) + 8, 326, "the number with the square 2", "warn", 12, "start")
+    return f
+
+
+@figure("lab8-series")
+def _():
+    f = Fig(660, 310, "The values of two sums after 1 to 30 terms, as two rows of dots. The lower row rises quickly to just under the height 1 and stays there, below a dashed line at 1. The upper row passes the height 1 after 3 terms, the height 2 after 10 terms and the height 3 after 30 terms, and is still rising at the right edge.")
+    ax = Axes(f, (64, 30, 540, 232), (0, 31.5), (0, 3.4), grid=(5, 0.5), ticks=(5, 0.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (5, 10, 15, 20, 25, 30), (1, 2, 3), fmt=lambda v: str(v))
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "number of terms", "ink", 12.5, "end")
+    f.text(ax.x + 8, 18, "value", "ink", 12.5, "start")
+    ax.seg(0, 1, 31.5, 1, "done", 1.3, dash=True)
+    geo, har, s = [], [], 0.0
+    for k in range(1, 31):
+        s += 1 / (k + 1)
+        geo.append((k, 1 - 0.5 ** k))
+        har.append((k, s))
+    _dots(ax, har, "warn", r=3, line=False)
+    _dots(ax, geo, "done", r=3, line=False)
+    ax.label(17, 2.86, "1/2 + 1/3 + 1/4 + …", "warn", 13, "end", bold=True)
+    ax.label(30.6, 0.7, "1/2 + 1/4 + 1/8 + …", "done", 13, "end", bold=True)
+    return f
+
+
+@figure("lab8-cross")
+def _():
+    f = Fig(660, 310, "Two graphs for ω from 0 to 1. A straight line rises from 0 to 4. A curve starts at the height 1, stays almost level at first and rises to 2. The line is below the curve up to a dot at about 0.25, where they cross at the height 1.02, and above it after that. The stretch of the horizontal axis from 0 to the crossing is drawn thick and ends at the mark U.")
+    ax = Axes(f, (70, 28, 520, 236), (0, 1.04), (0, 4.2), grid=(0.25, 1), ticks=(0.25, 1), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0.25, 0.5, 0.75, 1), (1, 2, 3, 4), fmt=lambda v: show(v, 2))
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "ω", "ink", 13, "end")
+    u = 0.2541017
+    ax.seg(u, 0, u, 4 * u, "warn", 1.3, dash=True)
+    ax.seg(0, 0, 1, 4, "path", 2.8)
+    ax.plot(lambda x: x ** 3 + 1, "compare", 2.8, domain=(0, 1))
+    f.line(ax.X(0), ax.Y(0), ax.X(u), ax.Y(0), "done", 6)
+    ax.dot(u, 4 * u, "warn")
+    f.text(ax.X(u) + 8, ax.Y(0) - 16, "U", "warn", 13, "start", bold=True)
+    ax.label(0.84, 3.64, "f = 4ω", "path", 13, "end", bold=True)
+    ax.label(0.98, 1.05, "φ = ω³ + 1", "compare", 13, "end", bold=True)
+    ax.label(0.04, 1.36, "f < φ", "done", 13, "start", bold=True)
+    return f
+
+
+@figure("lab8-touch")
+def _():
+    f = Fig(660, 310, "The graph of a function for x from 0 to 4. It starts at the height 3, falls to the axis and touches it at x = 1 without crossing, rises again to a low hump of the height 1.2 near x = 2.3, falls through the axis at x = 3 and goes on down to minus 9 at x = 4. Dots mark the two places on the axis.")
+    ax = Axes(f, (70, 28, 520, 240), (0, 4.15), (-9.6, 3.6), grid=(1, 1), ticks=(1, 3), xname="", yname="", tick_labels=False)
+    for v in (1, 2, 3, 4):
+        f.text(ax.X(v), ax.Y(0) + 16, str(v), "muted", 11.5)
+    for v in (-9, -6, -3, 3):
+        f.text(ax.x - 8, ax.Y(v), show(v), "muted", 11.5, "end")
+    ax.plot(lambda x: (x - 1) ** 2 * (3 - x), "path", 2.8, domain=(0, 4))
+    ax.dot(1, 0, "warn")
+    ax.dot(3, 0, "warn")
+    ax.label(1, 0, "touches at 1", "warn", 13, "middle", dy=-44, bold=True)
+    f.line(ax.X(1), ax.Y(0) - 34, ax.X(1), ax.Y(0) - 8, "warn", 1.1)
+    ax.label(3.1, 0, "crosses at 3", "warn", 13, "start", dy=-18, bold=True)
+    ax.label(2.2, -6.2, "φ − f = (x − 1)² (3 − x)", "path", 13, "middle", bold=True)
+    return f
+
+
+@figure("lab8-chain")
+def _():
+    f = Fig(660, 270, "A chart of boxes joined by arrows. In the top row, from left to right: paragraph 5, geometric sums. Paragraph 7, such a sum has a limit, in a box with a dashed edge. Paragraph 12, the greatest U. Paragraph 15, f equals φ somewhere. Paragraph 18, a root between. Arrows lead from each box to the next. In the bottom row a box with the definition of continuity sends an arrow up to paragraph 15, and a box with the binomial theorem sends an arrow to a box for paragraph 17, polynomials are continuous, which sends an arrow up to paragraph 18.")
+    bw, bh, gap, x0, y0 = 108, 58, 22, 16, 34
+    top = (("§5", "geometric sums", False), ("§7", "the sum has a limit", True), ("§12", "the greatest U", False), ("§15", "f = φ somewhere", False), ("§18", "a root between", False))
+    xs = [x0 + i * (bw + gap) for i in range(5)]
+    for x, (head, body, dashed) in zip(xs, top):
+        f.rect(x, y0, bw, bh, "warn" if dashed else "ink", "warn" if dashed else None, 1.6, dash=dashed, r=6)
+        f.text(x + bw / 2, y0 + 20, head, "ink", 14, bold=True)
+        f.text(x + bw / 2, y0 + 40, body, "ink", 11.5)
+    for a, b in zip(xs, xs[1:]):
+        f.line(a + bw + 2, y0 + bh / 2, b - 3, y0 + bh / 2, "ink", 1.6, arrow=True)
+    y1 = 176
+    f.rect(xs[2] - 14, y1, 122, bh, "muted", None, 1.4, r=6)
+    f.text(xs[2] + 47, y1 + 20, "continuity", "ink", 12.5, bold=True)
+    f.text(xs[2] + 47, y1 + 40, "as he defines it", "muted", 11.5)
+    f.rect(xs[3] - 8, y1, 122, bh, "muted", None, 1.4, r=6)
+    f.text(xs[3] + 53, y1 + 20, "binomial theorem", "ink", 12.5, bold=True)
+    f.text(xs[3] + 53, y1 + 40, "lesson 5.8", "muted", 11.5)
+    f.rect(xs[4], y1, bw, bh, "ink", None, 1.6, r=6)
+    f.text(xs[4] + bw / 2, y1 + 20, "§17", "ink", 14, bold=True)
+    f.text(xs[4] + bw / 2, y1 + 40, "p is continuous", "ink", 11.5)
+    f.line(xs[2] + 76, y1 - 3, xs[3] + 34, y0 + bh + 4, "ink", 1.6, arrow=True)
+    f.line(xs[4] + bw / 2, y1 - 2, xs[4] + bw / 2, y0 + bh + 4, "ink", 1.6, arrow=True)
+    f.line(xs[3] + 116, y1 + bh / 2, xs[4] - 3, y1 + bh / 2, "ink", 1.6, arrow=True)
+    f.text(xs[1] + bw / 2, y0 + bh + 18, "stated, not proved", "warn", 12, bold=True)
+    return f
+
+
+@figure("lab8-witness")
+def _():
+    f = Fig(660, 310, "Three curves for n from 0 to 130. The two outer ones are the parabolas 2 n squared and 3 n squared. The third starts just below zero, turns upward, crosses the axis at n = 34, runs below the lower parabola and meets it at a dot at n = 100. From there on it lies between the two parabolas. It never reaches the upper one.")
+    ax = Axes(f, (84, 28, 510, 236), (0, 132), (-3000, 52000), grid=(20, 10000), ticks=(20, 10000), xname="", yname="", tick_labels=False)
+    for v in (20, 40, 60, 80, 100, 120):
+        f.text(ax.X(v), ax.Y(0) + 16, str(v), "muted", 11.5)
+    for v in (10000, 20000, 30000, 40000, 50000):
+        f.text(ax.x - 8, ax.Y(v), f"{v:,}", "muted", 11.5, "end")
+    f.text(ax.x + ax.w, ax.y + ax.h + 20, "n", "ink", 13, "end")
+    ax.plot(lambda x: 2 * x * x, "compare", 1.8, domain=(0, 132), dash=True)
+    ax.plot(lambda x: 3 * x * x, "compare", 1.8, domain=(0, 131.6), dash=True)
+    ax.plot(lambda x: 3 * x * x - 100 * x + 7, "path", 2.8, domain=(0, 132))
+    ax.dot(100, 20007, "warn")
+    ax.dot(33.26, 0, "warn")
+    ax.label(100, 20007, "n = 100", "warn", 13, "start", dx=10, dy=12, bold=True)
+    ax.label(33.26, 0, "n = 34", "warn", 13, "end", dx=-2, dy=-34, bold=True)
+    f.line(ax.X(33.26), ax.Y(0) - 6, ax.X(31), ax.Y(0) - 26, "warn", 1.1)
+    ax.label(117, 46800, "3n²", "compare", 13, "end", bold=True)
+    ax.label(130, 24500, "2n²", "compare", 13, "end", bold=True)
+    ax.label(119, 35200, "g", "path", 14, "end", bold=True)
+    return f
+
+
+def _append_cost(k):
+    m = k - 1
+    return k if m >= 1 and m & (m - 1) == 0 else 1
+
+
+@figure("lab8-append")
+def _():
+    f = Fig(660, 320, "A chart for the appends number 1 to 40. Thin bars show the cost of each one: most have the height 1, and the bars at 2, 3, 5, 9, 17 and 33 are as tall as their number. A row of dots shows the running total. It climbs in steps, with a jump at each tall bar, and stays between two dashed straight lines, the lower one through 40 and the upper one through 120 at the right edge. At 40 the total is 103.")
+    ax = Axes(f, (64, 28, 540, 246), (0, 41.5), (0, 126), grid=(5, 20), ticks=(5, 20), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (5, 10, 15, 20, 25, 30, 35, 40), (20, 40, 60, 80, 100, 120), fmt=lambda v: str(v))
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "number of the append", "ink", 12.5, "end")
+    f.text(ax.x + 8, 16, "steps", "ink", 12.5, "start")
+    ax.seg(0, 0, 41.5, 41.5, "muted", 1.4, dash=True)
+    ax.seg(0, 0, 41.5, 124.5, "muted", 1.4, dash=True)
+    total, pts = 0, []
+    for k in range(1, 41):
+        c = _append_cost(k)
+        total += c
+        pts.append((k, total))
+        f.rect(ax.X(k) - 3, ax.Y(c), 6, ax.Y(0) - ax.Y(c), "path", "solid-path", 0.5)
+    assert total == 103
+    _dots(ax, pts, "warn", r=2.8, line=False)
+    ax.label(36.5, 116, "3n", "muted", 13, "end", bold=True)
+    ax.label(40.5, 33, "n", "muted", 13, "end", bold=True)
+    ax.label(29.5, 76, "total", "warn", 13, "end", bold=True)
+    ax.label(18.2, 20, "cost of one append", "path", 13, "start", bold=True)
+    return f
+
+
+_KNUTH_C = ((10, -0.6064), (20, -0.6285), (50, -0.6381), (100, -0.6358), (200, -0.6294), (500, -0.6186), (1000, -0.6103), (2000, -0.6025), (5000, -0.5933), (10 ** 4, -0.5871), (2 * 10 ** 4, -0.5816), (5 * 10 ** 4, -0.5753), (10 ** 5, -0.5711), (2 * 10 ** 5, -0.5673), (5 * 10 ** 5, -0.5629), (10 ** 6, -0.5599))
+
+
+@figure("lab8-constant")
+def _():
+    f = Fig(660, 290, "Sixteen dots joined by a line, for n from 10 to one million on a logarithmic axis. The heights are negative. The line starts at minus 0.61, dips to minus 0.64 near n = 50 and then rises slowly to minus 0.56 at one million. A dashed horizontal line at minus 0.5 lies above all the dots.")
+    base = -0.7
+    ax = Axes(f, (84, 28, 510, 212), (0.8, 6.2), (0, 0.24), grid=(1, 0.05), ticks=(1, 0.05), xname="", yname="", tick_labels=False)
+    for v, name in ((1, "10"), (2, "100"), (3, "1,000"), (4, "10,000"), (5, "100,000"), (6, "1,000,000")):
+        f.text(ax.X(v), ax.y + ax.h + 16, name, "muted", 11.5)
+    for v in (-0.65, -0.6, -0.55, -0.5):
+        f.text(ax.x - 8, ax.Y(v - base), f"{v:.2f}".replace("-", "−"), "muted", 11.5, "end")
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "n", "ink", 13, "end")
+    ax.seg(0.8, -0.5 - base, 6.2, -0.5 - base, "done", 1.5, dash=True)
+    _dots(ax, [(math.log10(n), c - base) for n, c in _KNUTH_C], "path", r=3.2)
+    ax.label(1.0, -0.5 - base, "−1/2", "done", 13, "start", dy=-12, bold=True)
+    ax.label(6.1, -0.612 - base, "the constant that the O hides", "path", 13, "end", bold=True)
+    return f

@@ -1123,3 +1123,175 @@ def _(a):
     # 24 the readers of an article
     rate = lambda t: 4000 * t * 2 ** (-t)
     a(24, rate(1) == 2000 and _all([((ln(2) / 2) ** 2, "0.1201"), (rate(1.3), "2,111.9"), (rate(1.4), "2,122.0"), (rate(1.45), "2,122.9"), (rate(1.5), "2,121.3"), (rate(15), "1.83"), (rate(16), "0.977"), (rate(15.5), "1.338"), (rate(15.75), "1.143"), (rate(15.875), "1.057"), (rate(15.9375), "1.016"), (rate(15.96875), "0.996"), (1 / ln(2), "1.443"), (rate(17), "0.52"), (_zero_between(lambda t: rate(t) - 1, 15, 16), "15.96")]) and 4000 / 0.1201 <= 33310 and 33310 / 17 < 2000 < 33310 / 16 and all(rate(t / 100) < rate((t - 1) / 100) for t in range(146, 3000)) and all(2**t >= 0.1201 * t * t for t in range(0, 60)) and round((1.45 - 1) * 60) == 27 and 15.94 < _zero_between(lambda t: rate(t) - 1, 15, 16) < 15.97, says="**Answer:** (a) It goes to 0. (b) v(1) = 2,000, and $$v(t) \\le \\tfrac{33{,}310}{t}$$ is below that from t = 17 on, so the largest value on the closed interval from 0 to 17 is the largest overall. (c) About 2,123 readers an hour near 1.45 hours. The table proves \"at least 2,122.9\" and nothing about what lies between its rows. (d) From about 15.96 hours on, because the rate falls for all t above 1.443.")
+
+
+# ----- 8 paper lab -----
+
+
+def _bolzano(test, u, d, questions):
+    """Bolzano's questions without the repeated ones: the answers and the last u."""
+    answers, step = [], F(d)
+    for _ in range(questions):
+        step /= 2
+        if test(u + step):
+            u += step
+            answers.append(1)
+        else:
+            answers.append(0)
+    return answers, u
+
+
+def _append_cost(k):
+    m = k - 1
+    return k if m >= 1 and m & (m - 1) == 0 else 1
+
+
+def _knuth(n):
+    """Harmonic sum, both exponents of Knuth's derivation, the ratio of its two sides minus 1, and (ln n)^3 / n^2."""
+    h = math.fsum(1 / k for k in range(1, n + 1))
+    first = h * math.log1p(h / n)
+    last = (math.log(n) + 0.5772156649015329) ** 2 / n
+    return h, first, last, math.expm1(first - last), math.log(n) ** 3 / n**2
+
+
+@page(S + "paper-lab/")
+def _(a):
+    ln, sq, sin, cos, exp, pi = math.log, math.sqrt, math.sin, math.cos, math.exp, math.pi
+    gamma = 0.5772156649015329
+    s = lambda x: sin(1 / x) if x else 0.0
+
+    # 1 two readings of the definition
+    zeros = [1 / (k * pi) for k in (1, 10, 1000)]
+    ones = [1 / (pi / 2 + 2 * k * pi) for k in (0, 1, 2)]
+    foot = lambda x: x + sq((1 - x) * (2 - x))
+    a(1, _all([(zeros[0], "0.318"), (zeros[1], "0.0318"), (zeros[2], "0.000318"), (ones[0], "0.637"), (ones[1], "0.127"), (ones[2], "0.0707"), (0.99 + sq(0.0101), "1.0905"), (0.9999 + sq(0.00010001), "1.0099"), (foot(0.99), "1.0905"), (foot(0.9999), "1.0099"), (1 - foot(0.9999), "-0.0099")]) and all(abs(s(z)) < 1e-9 for z in zeros) and all(close(s(o), 1) for o in ones) and (1 - 1.5) * (2 - 1.5) == -0.25 and foot(1) == 1 and close(0.7**2, 0.49) and s(zeros[0]) < 0.5 < s(ones[1]) and ones[1] < zeros[0], says="**Answer:** (a) For every ε > 0 there is a δ > 0 so that every ω with $$\\lvert\\omega\\rvert < \\delta$$ gives $$\\lvert f(x + \\omega) - f(x)\\rvert < \\varepsilon$$. (b) Reading B calls s continuous at 0, reading A does not. (c) Reading A, and under B the step would not be allowed. (d) Between 1 and 2 the function has no values. At 1 and at 2 it is continuous from one side.")
+
+    # 2 skips no value
+    t = lambda x: -sin(1 / x) if x else 1.0
+    crest = [1 / (pi / 2 + 2 * k * pi) for k in (5, 50, 500)]
+    trough = [1 / (3 * pi / 2 + 2 * k * pi) for k in (5, 50, 500)]
+    a(2, all(close(s(c), 1) and close(s(d), -1) and d < c for c, d in zip(crest, trough)) and trough[2] < 0.001 and all(abs(s(x) + t(x)) < 1e-12 for x in (0.1, -2, 0.37, 1e-3)) and s(0) + t(0) == 1 and all(-1 <= v <= 1 for v in (t(0), t(0.3), s(0), s(-0.7))), says="**Answer:** (a) Away from 0 by the intermediate value theorem. Near 0 the function takes every value from −1 to 1 in every interval, however short. (b) s + t is 0 everywhere except at 0, where it is 1, and it skips every value between. (c) Put φ = M for one direction and g = f − φ for the other.")
+
+    # 3 the principle of zero or infinity
+    b3 = lambda x: (x - 2) * (x + 1)
+    j = lambda x: x - 1 if x < 0 else x + 1
+    h3 = lambda x: 1 / (3 - x)
+    a(3, 2 + sq(b3(2)) == 2 and -1 + sq(b3(-1)) == -1 and (b3(0), b3(0.5), b3(1)) == (-2, -2.25, -2) and all(b3(-1 + 3 * k / 100) < 0 for k in range(1, 100)) and (j(-1), j(2)) == (-2, 3) and min(abs(j(-1 + 3 * k / 1000)) for k in range(1001)) >= 1 and j(0) == 1 and _all([(h3(2), "1"), (h3(4), "-1"), (h3(2.9), "10"), (h3(2.99), "100"), (h3(3.01), "-100"), (h3(3.1), "-10"), (math.tan(1), "1.5574"), (math.tan(2), "-2.1850"), (math.tan(1) - 1, "0.557"), (math.tan(2) - 2, "-4.185")]) and 1 < pi / 2 < 2, says="**Answer:** (a) The values are 2 and −1, and between −1 and 2 the function has no real value. (b) For example x − 1 below 0 and x + 1 from 0 on. (c) 1 and −1, and 10, 100, −100, −10. The sizes grow without bound near 3 and the sign flips, and at 3 there is no value. (d) The theorem itself. (e) The state of infinity: the sign of tan x − x flips at π/2, where there is no value.")
+
+    # 4 no neighbours
+    f4 = lambda x: 1 - x
+    a(4, (0.9 + 1) / 2 == 0.95 and close((0.999 + 1) / 2, 0.9995) and f4(0.95) > 0 and f4(0.9995) > 0 and close(f4(1.05), -0.05) and close(f4(0.99), 0.01) and f4(1) == 0 and math.nextafter(1.0, 2.0) > 1.0 and (1.0 + math.nextafter(1.0, 2.0)) / 2 in (1.0, math.nextafter(1.0, 2.0)), says="**Answer:** (a) No last positive place and no first negative place. One zero, at x = 1. (b) Machine numbers have neighbours, so a halving program ends with two of them and opposite signs. (c) U = 1, and f(U) = 0.")
+
+    # 5 the geometric series of his paragraph 5
+    his = _first_index(lambda k: 40 * 0.95**k < 0.001)
+    sharp = _first_index(lambda k: 20 * 0.95**k < 0.001)
+    stop = _first_index(lambda k: 0.95**k < 0.001)
+    a(5, his == 207 and sharp == 194 and stop == 135 and his - sharp == 13 and _all([(ln(0.000025), "-10.5966"), (ln(0.95), "-0.051293"), (10.5966 / 0.051293, "206.59"), (40 * 0.95**206, "0.00103"), (40 * 0.95**207, "0.00098"), (ln(0.00005), "-9.9035"), (9.9035 / 0.051293, "193.08"), (0.95**135, "0.0009833"), (0.95**134, "0.0010351"), (0.0009833 / 0.05, "0.01967"), (19 * 0.0010351, "0.01967"), (20 * 0.95**194, "0.00095"), (20 * 0.95**193, "0.001004")]) and close(sum(0.95**k for k in range(194)), 20 * (1 - 0.95**194)) and all(close(a0 * e**(r + 1) * (1 - e**m) / (1 - e), sum(a0 * e**k for k in range(r + 1, r + m + 1))) and abs(a0 * e**(r + 1) * (1 - e**m) / (1 - e)) < abs(a0 * e**(r + 1)) * 2 / (1 - e) for a0, e, r, m in ((1, 0.9, 5, 7), (3, -0.8, 4, 3), (2, -0.5, 2, 1))), says="**Answer:** (a) Subtract the two values. (b) From $$1 - e^{\\,s} < 2$$, which is needed for a negative ratio. (c) 207 terms by his bound, 194 by the sharper one. (d) 0.01967, almost twenty times the tolerance, as the rule \"rest ≤ q/(1 − q) times the last step\" says.")
+
+    # 6 the condition, and the series 1/2 + 1/3 + ...
+    part = [sum(1 / k for k in range(2, m + 1)) for m in range(2, 32)]  # part[i] ends with the term 1/(i + 2)
+    shown = ["1.0833", "1.2833", "1.4500", "1.5929", "1.7179", "1.8290", "1.9290", "2.0199"]
+    run, n10 = 0.0, 1
+    while run <= 10:
+        n10 += 1
+        run += 1 / n10
+    a(6, _all(list(zip(part[2:10], shown))) and F(1, 2) + F(1, 3) + F(1, 4) == F(13, 12) and part[1] < 1 < part[2] and part[8] < 2 < part[9] and _all([(1.0833 + 0.2, "1.2833"), (1.2833 + 0.1667, "1.4500"), (1.45 + 0.1429, "1.5929"), (1.5929 + 0.125, "1.7179"), (1.7179 + 0.1111, "1.8290"), (1.829 + 0.1, "1.9290"), (1.929 + 0.0909, "2.0199"), (part[28], "2.9950"), (part[29], "3.0272"), (exp(3.4228), "30.7"), (1 / 5 + 1 / 6 + 1 / 7 + 1 / 8, "0.6345"), (2 * exp(10), "44053")]) and n10 == 33617 and abs(exp(10.4228) - 33600) < 50 and abs(exp(20.4228) / 1e6 - 740) < 5 and all(sum(1 / k for k in range(m + 1, 2 * m + 1)) >= 0.5 for m in (1, 4, 50, 1000)) and all(sum(1 / k for k in range(2, m + 1)) > ln((m + 1) / 2) for m in (2, 10, 500)), says="**Answer:** (a) For every d > 0 there is an n so that $$\\lvert F_{n+r} - F_n\\rvert < d$$ for every r ≥ 1. It is the Cauchy criterion of lesson 8.9. (b) It passes 1 with the 3rd term, 2 with the 10th, and 10 after about 33,600 terms. (c) The n terms after $$\\tfrac1n$$ add at least 0.5. (d) The value after $$\\tfrac1N$$ is above $$\\ln\\tfrac{N+1}{2}$$.")
+
+    # 7 the proof run among fractions
+    fact = math.factorial
+    sn = [sum(F(1, fact(k)) for k in range(m + 1)) for m in range(9)]
+    a(7, sn[1:7] == [2, F(5, 2), F(8, 3), F(65, 24), F(163, 60), F(1957, 720)] and all(0 < math.e - float(sn[m]) < 1 / (m * fact(m)) for m in range(1, 9)) and _all([(1 / (6 * 720), "0.00023"), (1957 / 720, "2.71806"), (1957 / 720, "2.718056"), (math.e, "2.718282"), (math.e - 1957 / 720, "0.000226"), (1 / 4320, "0.000231")]) and 1 / (6 * 720) < 0.001 < 1 / (5 * 120), says="**Answer:** (a) If X exists it can be computed to any accuracy, and there is at most one X. That X exists is not shown. (b) 2, 5/2, 8/3, 65/24, 163/60, 1957/720. The condition holds, the determining gives 2.71806 to within 0.001, and no fraction is the limit. (c) The proof never uses what separates the real numbers from the fractions, so it has a gap. (d) The least upper bound property, taken as given.")
+
+    # 8 digits do not tell the kind of a number
+    ones8 = lambda m: sum(F(1, 10**k) for k in range(1, m + 1))
+    a(8, all(ones8(m) == (1 - F(1, 10**m)) / 9 and F(1, 9) - ones8(m) == F(1, 9 * 10**m) for m in (1, 3, 8)) and F(1, 9) - F(111, 1000) == F(1, 9000) and repr(1 / 3) == "0.3333333333333333" and 0.33333333333333331 == 1 / 3, says="**Answer:** (a) The distance is $$\\tfrac{1}{9 \\cdot 10^n}$$. (b) e is known not to be a fraction. For γ it is not known. (c) Agreement with one third to 16 digits, and nothing about \"exactly\".")
+
+    # 9 five properties
+    props = {"a": lambda x: x <= 3, "b": lambda x: x < 3, "c": lambda x: x <= 0 or x * x < 2, "d": lambda x: x < 1 or 2 < x < 3, "e": lambda x: x != 4 and 1 / (4 - x) > 0}
+    grid = [k / 200 - 2 for k in range(1401)]  # from -2 to 5 in steps of 0.005
+
+    def big_u(m):
+        return next(x for x in grid if not m(x))
+
+    us = {k: big_u(m) for k, m in props.items()}
+    a(9, abs(us["a"] - 3) < 0.006 and abs(us["b"] - 3) < 0.006 and abs(us["c"] - sq(2)) < 0.006 and abs(us["d"] - 1) < 0.006 and abs(us["e"] - 4) < 0.006 and props["a"](3) and not props["b"](3) and not props["c"](sq(2) + 1e-9) and props["d"](2.5) and not props["d"](1.05) and not props["a"](3.05) and rounds_to(1.41**2, "1.9881") and rounds_to(1.42**2, "2.0164") and rounds_to(sq(2), "1.41421"), says="**Answer:** (a) U = 3, and 3 is the greatest x with M. (b) U = 3, no greatest x. (c) U = 1.41421…, no greatest x. (d) U = 1, no greatest x, and numbers above U have M. (e) U = 4, no greatest x. (f) U is the least upper bound of S and belongs to S, so it is the greatest member of S.")
+
+    # 10 the proof as a procedure
+    asked = [(2, False), (1.5, False), (1.25, True), (1.375, True), (1.4375, False), (1.40625, True), (1.421875, False), (1.4140625, True)]
+    ans10, u10 = _bolzano(lambda c: c * c < 2, F(1), 1, 7)
+    lo, hi, mids = 1.0, 2.0, []
+    for _ in range(7):
+        mid = (lo + hi) / 2
+        mids.append(mid)
+        if mid * mid < 2:
+            lo = mid
+        else:
+            hi = mid
+    a(10, all((c * c < 2) == yes for c, yes in asked) and ans10 == [0, 1, 1, 0, 1, 0, 1] and u10 == F(181, 128) == 1 + F(1, 4) + F(1, 8) + F(1, 32) + F(1, 128) and float(u10) == 1.4140625 and (2, 2 + 1, 2 + 1 + 2, 2 + 1 + 2 + 2) == (2, 3, 5, 7) and mids == [c for c, _ in asked[1:]] and (lo, hi) == (1.4140625, 1.421875) and _all([(1.25**2, "1.5625"), (1.375**2, "1.890625"), (1.4375**2, "2.0664"), (1.40625**2, "1.9775"), (1.421875**2, "2.0217"), (1.4140625**2, "1.99957"), (1 / 128, "0.0078125")]) and bin(math.isqrt(2 * 4**16))[2:] == "10110101000001001" and hi - lo == 1 / 128, says="**Answer:** (a) Yes if c² < 2, no if c² > 2. (b) The exponents are 2, 1, 2, 2. (c) 1.4140625, in the binary system 1.0110101. Each new question decides one binary digit. (d) The midpoints 1.5, 1.25, 1.375, 1.4375, 1.40625, 1.421875, 1.4140625 are the numbers of his questions. (e) The 1 must be a D, and n + n must be m + n.")
+
+    # 11 the two halves and the weak point
+    more = [1.4140625 + 1 / 256, 1.4140625 + 1 / 512, 1.4140625 + 1 / 1024]
+    a(11, 1.414 < 1.4140625 and 1.414**2 < 2 and more == [1.41796875, 1.416015625, 1.4150390625] and all(c * c > 2 for c in more) and _all([(more[0] ** 2, "2.0106"), (more[1] ** 2, "2.0051"), (more[2] ** 2, "2.0023"), (1.4145**2, "2.0008"), (sq(2) + 0.001, "1.41521"), (1.4150390625 - 1.4142136, "0.00083")]) and more[2] < sq(2) + 0.001 < more[1] and sq(2) < 1.4145 < more[2], says="**Answer:** (a) 1.414 is below 1.4140625, which got a yes. (b) The no at 1.4150390625 lies below U + 0.001. (c) Only to know that the values approach a number U. Among the fractions they approach none and §12 is false. (d) Take M as \"x is not an upper bound of T\". The U of §12 is the least upper bound of T.")
+
+    # 12 two mistakes that are mirror images
+    times = [2.0, 1.5, 1.25, 1.125]
+    a(12, _first_index(lambda k: 1 - 0.5**k > 0.999) == 10 and rounds_to(1 - 1 / 1024, "0.99902") and rounds_to(1 - 1 / 512, "0.99805") and times == [1 + 0.5**k for k in range(4)] and close(1.125 - 13 * 0.05, 0.475) and 1.125 - 12 * 0.05 > 0.5 and all(1 + 0.5**k > 1 for k in range(40)), says="**Answer:** (a) See the table. (b) Grows and bounded gives settles. Settles gives terms to 0. Nothing else follows. (c) After 10 terms. (d) The premise that what always improves improves without limit. The team must show a lower bound for the gains.")
+
+    # 13 the proof of paragraph 15 on 4x and x^3 + 1
+    g13 = lambda w: w**3 + 1 - 4 * w
+    u13 = _zero_between(g13, 0.0, 1.0)
+    a(13, _all([(g13(0.25), "0.015625"), (g13(0.3), "-0.173"), (g13(0.26), "-0.0224"), (g13(0.255), "-0.0034"), (g13(0.254), "0.00039"), (g13(0.2541), "0.000006"), (g13(0.2542), "-0.00037"), (u13, "0.2541"), (0.0156 / 4, "0.0039"), (0.0224 / 4, "0.0056"), (0.2541**3, "0.016406"), (0.2541**3 + 1, "1.016406"), (4 * 0.2541, "1.0164")]) and g13(0.2541) > 0 > g13(0.2542) and all(g13(k / 100) > g13((k + 1) / 100) for k in range(100)) and all(close(g13(q) - g13(p), (q - p) * (q * q + p * q + p * p - 4)) and -4 <= q * q + p * q + p * p - 4 <= -1 for p, q in ((0.1, 0.7), (0, 1), (0.25, 0.26))) and g13(0.2539) > 0 and g13(0.256) < 0 and 0.26 - 0.0056 < 0.256, says="**Answer:** (a) f(0) = 0 < 1 = φ(0) and f(1) = 4 > 2 = φ(1), and both are continuous. (b) For ω < 0.25, 4ω < 1 ≤ ω³ + 1. (c) g(b) − g(a) = (b − a)(b² + ab + a² − 4) < 0, and U = 0.2541. (d) From 0.25 the inequality carries on by 0.0039. From 0.26 the opposite inequality carries back by 0.0056.")
+
+    # 14 the remark of paragraph 16
+    f14 = lambda x: x**3 + 7 * x
+    p14 = lambda x: 5 * x * x + 3
+    g14 = lambda x: p14(x) - f14(x)
+    a(14, [f14(x) for x in range(5)] == [0, 8, 22, 48, 92] and [p14(x) for x in range(5)] == [3, 8, 23, 48, 83] and all(close(g14(x), (x - 1) ** 2 * (3 - x)) for x in (0, 0.5, 1.5, 2, 2.5, 4, -1)) and (g14(0.5), g14(1.5), g14(2), g14(3), g14(4)) == (0.625, 0.375, 1, 0, -9) and all(g14(k / 100) > 0 for k in range(0, 300) if k != 100) and all(g14(k / 100) < 0 for k in range(301, 401)), says="**Answer:** (a) f(0) = 0 < 3 and f(4) = 92 > 83. (b) Equal at 1 (both 8) and at 3 (both 48). (c) φ − f = (x − 1)²(3 − x), so exactly two places. (d) The sentence that f must become greater soon after. §12 gives only that f < φ fails somewhere, and it fails by equality. (e) Count with multiplicity, or count the changes of sign, and demand finitely many places. (f) It finds 3 and can never find 1.")
+
+    # 15 paragraph 17 for x^3 - 4x + 1 at 2
+    p = lambda x: x**3 - 4 * x + 1
+    br = lambda w: 8 + 6 * w + w * w
+    a(15, p(2) == 1 and all(close(p(2 + w) - p(2), w * br(w)) for w in (1, 0.1, -0.3, 0.0004)) and 12 + 6 + 1 + 4 == 23 and _all([(0.01 / 23, "0.000435"), (0.0004 * br(0.0004), "0.0032"), (0.01 / 15, "0.000667"), (2.0004**3, "8.004801"), (2.0004**3 - 4 * 2.0004 + 1, "1.003201")]) and (br(-1), br(1)) == (3, 15) and all(3 <= br(k / 50 - 1) <= 15 for k in range(101)) and 0.0004 * br(0.0004) < 0.01, says="**Answer:** (a) ω (8 + 6ω + ω²). (b) S = 23, so ω < 0.000435, and ω = 0.0004 changes p by 0.0032. (c) At most 15, which allows ω < 0.000667. (d) δ = min(1, D/23): a promise, a ceiling, a division.")
+
+    # 16 paragraph 18 for the same polynomial
+    roots = [_zero_between(p, -3.0, -2.0), _zero_between(p, 0.0, 1.0), _zero_between(p, 1.0, 2.0)]
+    a(16, [p(x) for x in range(-3, 3)] == [-14, 1, 4, 1, -2, 1] and (2**3 + 1, 4 * 2, 1 + 1, 4 * 1) == (9, 8, 2, 4) and (2**3, 4 * 2 + 1, 3**3, 4 * 3 + 1) == (8, 9, 27, 13) and _all([(roots[0], "-2.115"), (roots[1], "0.254"), (roots[2], "1.861"), (p(1.8), "-0.368"), (p(1.9), "0.259"), (p(1.86), "-0.0051"), (p(1.861), "0.0012"), (p(-2.2), "-0.848"), (p(-2.1), "0.139"), (p(-2.115), "-0.0009"), (p(-2.114), "0.0085"), (-2.115 + 0.254 + 1.861, "0.000"), (-2.115 * 0.254 * 1.861, "-0.9997"), (p(0.254), "0.0004"), (p(0.255), "-0.0034"), (0.254**3, "0.016387")]) and abs(sum(roots)) < 1e-9 and close(roots[0] * roots[1] * roots[2], -1), says="**Answer:** (a) −14, 1, 4, 1, −2, 1. One zero in each of the stretches −3 to −2, 0 to 1 and 1 to 2. (b) φ = x³ + 1 and f = 4x, with 8 < 9 at 2 and 4 > 2 at 1. Between 0 and 1 it is the pair of Problem 13. (c) f = t³ and φ = 4t + 1, with 8 < 9 and 27 > 13. (d) The split changes at 0, so he looks at p(0) first. (e) −2.115, 0.254 and 1.861, with the sum 0 and the product −1.")
+
+    # 17 the chain of paragraphs is answered in words
+    a.words(17)
+
+    # 18 the wrong letter
+    best, worst = (lambda m: m - 1), (lambda m: m * (m - 1) // 2)
+    a(18, all(m * math.log2(m) <= m * m for m in (1, 2, 10, 1000)) and (best(1000), worst(1000)) == (999, 499500) and all(0.49 * m * m <= worst(m) <= 0.5 * m * m for m in (50, 1000, 10**6)) and best(10**6) / 10**12 < 1e-5 and worst(10**6) > 1000 * 10**6 and all(m / 2 <= best(m) <= m for m in (2, 10, 10**6)), says="**Answer:** (a) Yes, with C = 1. So being O(n²) is no reason to reject anything. (b) \"Its running time is Ω(n²) in the worst case.\" (c) Best case: O(n²), O(n), Ω(n). Worst case: O(n²), Ω(n²), Θ(n²), Ω(n). For every input: O(n²) and Ω(n). (d) No. Ask whether the bound is reached.")
+
+    # 19 witnesses
+    g19 = lambda m: 3 * m * m - 100 * m + 7
+    a(19, (g19(33), g19(34), g19(99), g19(100), g19(1000)) == (-26, 75, 19510, 20007, 2900007) and (2 * 99**2, 2 * 100**2) == (19602, 20000) and _first_index(lambda m: g19(m) > 0 and all(g19(q) > 0 for q in range(m, m + 300))) == 34 and _first_index(lambda m: all(g19(q) >= 2 * q * q for q in range(m, m + 2000))) == 100 and _first_index(lambda m: all(10 * g19(q) >= 29 * q * q for q in range(m, m + 3000))) == 1000 and all(g19(m) <= 3 * m * m for m in range(1, 5000)) and all(g19(m) < 3 * m * m for m in (1, 10**3, 10**9)) and close(0.1 * 999**2 - 100 * 999 + 7, -92.9) and (4 * 50 * 50 + 7) - (50 * 50 + 100 * 50) == g19(50), says="**Answer:** (a) From n = 34. (b) 2n² ≤ g(n) ≤ 3n² for n ≥ 100. (c) n₀ = 1,000. Every C below 3 is usable and 3 is not, as in §13. (d) O bounds the size of error terms of either sign, Ω bounds positive quantities from below. (e) Split the double inequality, or take the larger n₀.")
+
+    # 20 two Omegas
+    costs = [_append_cost(k) for k in range(1, 10)]
+    total = lambda m: sum(_append_cost(k) for k in range(1, m + 1))
+    formula = lambda m: m + 2 ** ((m - 1).bit_length()) - 1
+    a(20, costs == [1, 2, 3, 1, 5, 1, 1, 1, 9] and sum(costs) == 24 and (total(100), total(1000), total(10**6)) == (227, 2023, 2048575) and all(total(m) == formula(m) and m <= total(m) < 3 * m for m in (2, 9, 100, 1000, 4097)) and (100 + 127, 1000 + 1023, 10**6 + 1048575) == (227, 2023, 2048575) and all(_append_cost(2**k + 1) == 2**k + 1 for k in range(12)) and sum(1 for k in range(1, 10**4) if _append_cost(k) == 1) > 9900 and (10**6) ** 2 / 2 == 5e11, says="**Answer:** (a) 1, 2, 3, 1, 5, 1, 1, 1, 9, with the sum 24. (b) O(n) and Ω(1) hold. O(1) and Knuth's Ω(n) fail. The Ω(n) of Hardy and Littlewood holds. (c) T(n) = n + 2^(K+1) − 1, which gives 227, 2,023 and 2,048,575. T(n) is below 3n, so the conclusion is false. (d) Bounds for all large n add up. The older Ω says that O(n) cannot be improved to o(n). (e) The night job needs T(n) = Θ(n). The sound program needs the worst single append, which is n again and again.")
+
+    # 21 the sign that runs one way
+    a(21, all(abs(1 + 3 / m) <= 1 + 3 for m in (1, 10, 10**6)) and all(m ** -0.5 > 40 / m for m in (10**4, 10**8)) and all(abs(m + 5) <= 6 * m for m in (1, 7, 10**5)) and (2 * 50) - 50 != 0 and exp(2 * ln(1000)) / 1000 > 999 and close(exp(2 * ln(1000)), 1e6, rel=1e-9) and all(exp(v) <= exp(3) for v in (-3, 0, 2.5, 3)), says="**Answer:** (a) $$\\lvert 1 + g\\rvert \\le 1 + C$$. The function 2 is not in 1 + O(1/n), and neither is $$1 + \\tfrac{1}{\\sqrt n}$$. (b) True: (i), (iii), (iv), (vi). False: (ii), (v), (vii). (c) That the left end belongs to the set at the right end, and nothing in the other direction.")
+
+    # 22 the rivals
+    lnln = lambda m: ln(ln(m))
+    a(22, (math.comb(284, 2), math.comb(283, 2), 200**2) == (40186, 39903, 40000) and _first_index(lambda m: math.comb(m, 2) >= 40000) == 284 and _first_index(lambda m: ln(m) ** ln(m) > m * m, start=3) == 1619 and _all([(exp(2), "7.389"), (exp(exp(2)), "1618.2"), (lnln(1000), "1.9326"), (1000**1.9326 / 1000, "628"), (lnln(10**6), "2.63"), (ln(1619), "7.38956"), (ln(7.38956), "2.00007"), (ln(1618), "7.38895"), (ln(7.38895), "1.99999")]) and close(ln(50) ** ln(50), 50 ** lnln(50)) and 1000 ** lnln(1000) < 10**6, says="**Answer:** (a) True, with C = 1 and n₀ = 284. For n ≤ 283 the constant is larger. The sign looks like \"much less\" and says only \"at most a constant times, in the long run\". (b) n² is of the smaller order, and it is the smaller number from n = 1,619 on. (c) The two-case function is not built from arithmetic, exp and log. Trouble comes only from things that swing.")
+
+    # 23 a function that fits no sign
+    w = lambda m: lnln(m) ** cos(m)
+    a(23, _all([(cos(22), "-0.99996"), (cos(44), "0.99984"), (cos(355), "-1.00000"), (cos(710), "1.00000"), (lnln(22), "1.1285"), (lnln(44), "1.3308"), (lnln(355), "1.7702"), (lnln(710), "1.8818"), (w(22), "0.8861"), (w(44), "1.3308"), (w(355), "0.5649"), (w(710), "1.8818"), (exp(3), "20.086"), (exp(4), "54.598"), (exp(20.086) / 1e8, "5.3"), (exp(54.598) / 1e23, "5.1"), (7 * pi, "21.9911"), (22 - 7 * pi, "0.0089"), (cos(0.0089), "0.99996"), (113 * pi, "354.99997")]) and close(1 / lnln(355), w(355), rel=1e-6) and abs(22 / 7 - pi) < 0.002 and abs(355 / 113 - pi) < 1e-6 and lnln(exp(exp(4))) == 4, says="**Answer:** (a) 0.8861, 1.3308, 0.5649 and 1.8818. The four n are close to whole multiples of π. (b) Not O(1), not Ω(1), not Θ of anything simple. It lies between 1/ln ln n and ln ln n. (c) Above 5.3 · 10⁸ and above 5.1 · 10²³. For every n that occurs, w is between about 1/4 and 4. (d) Only when the concept comes up often.")
+
+    # 24 the reasons for the five lines
+    cage = lambda x: x / (1 + x) <= math.log1p(x) <= x and 0 <= x - math.log1p(x) <= x * x
+    hs = {m: math.fsum(1 / k for k in range(1, m + 1)) for m in (1, 2, 10, 100, 1000)}
+    a(24, all(cage(x) for x in (0, 0.001, 0.05, 1, 30)) and all(hs[m] <= 1 + ln(m) and 0 < hs[m] - ln(m) - gamma < 1 / m for m in hs) and all(1 / (m + 1) - ln((m + 2) / (m + 1)) > 0 for m in (1, 5, 1000)) and _all([(hs[100], "5.187378"), (ln(100), "4.605170"), (4.605170 + 0.577216, "5.182386"), (hs[100] - ln(100) - gamma, "0.004992")]) and all(abs(exp(h) - 1) <= 2 * abs(h) for h in (0.5, -0.5, 0.01, -1e-6)) and 2 * gamma * ln(100) / 100 > ln(100) ** 3 / 100**2, says="**Answer:** (a) ln(1 + x) = x + O(x²) from the cage, and $$H_n = O(\\log n)$$. (b) Multiply out, with $$H_n = O(\\log n)$$ once more. (c) $$0 < H_n - \\ln n - \\gamma < \\tfrac1n$$, so the replacement costs $$O\\left(\\tfrac{\\log n}{n^2}\\right)$$, which is absorbed. With only O(1) the error would be $$O\\left(\\tfrac{\\log n}{n}\\right)$$. (d) $$e^{A + B} = e^A e^B$$ and $$e^B = 1 + O(B)$$.")
+
+    # 25 the print and the numbers
+    h, first, last, ratio1, size = _knuth(100)
+    h4, first4, last4, ratio4, size4 = _knuth(10**4)
+    c6 = _knuth(10**6)
+    a(25, _all([(h / 100, "0.05187378"), (ln(1.05187378), "0.0505731"), (5.187378 * 0.0505731, "0.262342"), (first, "0.262342"), (5.182386**2 / 100, "0.268571"), (last, "0.268571"), (exp(0.262342), "1.29997"), (exp(0.268571), "1.30809"), (0.262342 - 0.268571, "-0.006229"), (exp(-0.006229), "0.993790"), (ratio1, "-0.006210"), (ln(100) ** 3, "97.665"), (size, "0.0097665"), (-0.006210 / 0.0097665, "-0.636"), (ratio1 / size, "-0.636"), (ln(10**4) ** 3, "781.32"), (size4 * 1e6, "7.8132"), (ratio4 * 1e6, "-4.587"), (-0.000004587 / 0.0000078132, "-0.587"), (ratio4 / size4, "-0.587"), (c6[3] / c6[4], "-0.560"), (h**3, "139.59"), (-(h**3) / 20000, "-0.006979"), (first - last, "-0.006229"), (-0.006229 + 0.006979, "0.00075")]) and ratio1 < 0 and ratio4 < 0 and -0.64 < ratio1 / size < ratio4 / size4 < c6[3] / c6[4] < -0.5, says="**Answer:** (a) Only the missing bracket. (b) $$E_1 = 0.262342$$ and $$E_5 = 0.268571$$. The two sides are 1.29997 and 1.30809, with the ratio 0.993790. (c) −0.636 at n = 100 and −0.587 at n = 10,000. (d) To −1/2. The error is of exactly the stated order, so the O is the best possible.")

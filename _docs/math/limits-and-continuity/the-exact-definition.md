@@ -290,7 +290,7 @@ One fact, without its proof for now: a function that is continuous at every plac
 
 ## Where the formula comes from
 
-A definition is not derived. It is chosen, and what can be shown is why this one was chosen. The idea is in a paper of Bernard Bolzano from 1817, which the lab of this stage reads, and in the textbook that Augustin-Louis Cauchy wrote for his students in Paris in 1821. The form with ε and δ became the standard through the lectures of Karl Weierstrass in Berlin in the 1860s. It answers the objection of lesson 8.1, where Berkeley mocked quantities that were treated as zero and as not zero in the same calculation. Nothing in the sentence is infinitely small. ε and δ are ordinary positive numbers, and each line of a proof is ordinary arithmetic with inequalities.
+A definition is not derived. It is chosen, and what can be shown is why this one was chosen. The idea is in a paper of Bernard Bolzano from 1817, which [the lab of this stage](/math/limits-and-continuity/paper-lab/) reads, and in the textbook that Augustin-Louis Cauchy wrote for his students in Paris in 1821. The form with ε and δ became the standard through the lectures of Karl Weierstrass in Berlin in the 1860s. It answers the objection of lesson 8.1, where Berkeley mocked quantities that were treated as zero and as not zero in the same calculation. Nothing in the sentence is infinitely small. ε and δ are ordinary positive numbers, and each line of a proof is ordinary arithmetic with inequalities.
 
 The test of the definition is that every argument of this stage that said "near enough" goes through with it, and nothing in the argument has to change. Here are those arguments again, with every tolerance named.
 

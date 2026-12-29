@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/limits-and-continuity/what-the-real-numbers-guarantee/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/paper-lab/
 ---
 
 In the lessons of this stage the title told you which tool to take. Outside, nobody says "here is a limit". You get a table that rocks, a puck in a game that will not lie still, a log of speeds, three satellite images of one burn scar, or a colleague's page of calculations with a tick at the end of every line. Seeing the limit in it is a skill of its own, and it is trained only by problems that do not announce their kind.
@@ -945,4 +945,4 @@ Mark each problem: the answer agrees, and you could defend every step. Then sort
 
 </details>
 
-With 19 or more right you are ready for the paper lab of this stage.
+With 19 or more right you are ready for the [paper lab](/math/limits-and-continuity/paper-lab/) of this stage.
