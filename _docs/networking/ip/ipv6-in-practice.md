@@ -2,7 +2,7 @@
 title: "IPv6 in practice"
 description: Plug in a device and it gets an address, a router and a way out without asking any server. Then two versions of the internet run side by side, and some of the strangest faults are born.
 level: Intermediate
-time: 25 min
+time: 35 min
 prereqs:
   - /networking/ip/ipv6-addresses/
 next:
@@ -315,6 +315,110 @@ The first provider throws away IPv6 traffic to the data centre. IPv4 is fine.
 ```
 
 While a provider repairs its side, you can tell your own machines to prefer IPv4. On Linux that is one line in the file `/etc/gai.conf`, where it waits as a comment: `precedence ::ffff:0:0/96  100`. Take it out again afterwards, or the next fault of this kind is hidden from you too.
+
+### A machine that says "I am the router"
+
+On an IPv6 network, a machine doesn't need a server to learn its way out. A router calls into the room "I am the router", and everybody who hears it writes it down. This is comfortable. It also means that **anybody in the room can call it out**.
+
+Mostly it happens by accident. Somebody brings a small Wi-Fi router from home, or switches on "share my internet connection" on a laptop. Let it happen in the lab. First the good state, on the phone, which takes its settings from the air as most devices do. (After `fix`, the phone is switched off. The first line switches it on.)
+
+```text
+phone$ ip link set eth0 up; sleep 5
+phone$ ip -6 route show default
+default via fe80::ff:fe00:1001 dev eth0 proto ra metric 1024 expires 1798sec hoplimit 64 pref medium
+phone$ curl -6 -sS -m 5 http://[2001:db8:80::80]/
+<h1>Harbor</h1>
+$ sudo ./netlab.sh extra box
+Somebody has brought a small box from home and plugged it into a socket of the office. Its lamp
+is green, and they are happy with it. What does the rest of the office say?
+```
+
+**The complaint** comes some seconds later. "The page was there a moment ago, and now it isn't":
+
+```text
+phone$ for i in 1 2 3 4; do curl -6 -s -m 3 http://[2001:db8:80::80]/ || echo "no answer"; sleep 5; done
+<h1>Harbor</h1>
+no answer
+no answer
+no answer
+phone$ traceroute -6 -n -q 1 -w 1 -m 3 2001:db8:80::80
+traceroute to 2001:db8:80::80 (2001:db8:80::80), 3 hops max, 80 byte packets
+ 1  *
+ 2  *
+ 3  *
+laptop$ ping -6 -c 1 -W 1 2001:db8:80::80 | grep loss
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+Once good, and then never again. In the traceroute, not even the first line has a name: the phone doesn't reach *its own router* any more. But the laptop, on the same switch, is fine. So neither the provider nor the router is broken. What is different about the phone?
+
+**The cause.** Ask the phone for its way out:
+
+```text
+phone$ ip -6 route show default
+default via fe80::ff:fe00:1001 dev eth0 proto ra metric 1024 expires 1794sec hoplimit 64 pref medium
+default via fe80::ff:fe00:1077 dev eth0 proto ra metric 1024 expires 1787sec hoplimit 64 pref high
+phone$ ip -6 -br addr show eth0
+eth0@if1118  UP  2001:db8:bad::ff:fe00:1040/64 2001:db8:10::ff:fe00:1040/64 fe80::ff:fe00:1040/64
+```
+
+Two routers. The first is ours. The second ends in `1077`, and it says `pref high`: "take me first". The phone does. It even has a second address, in a network that you have never given out, `2001:db8:bad::`. Behind the box there is no internet, so everything that goes there is lost. If there *were* one, nobody would notice anything, and all traffic of the office would pass through this box. That is the dangerous version of the same event, and you find it with the same commands.
+
+And why is the laptop fine? It has fixed settings, and doesn't listen:
+
+```text
+laptop$ ip -6 route show default; sysctl net.ipv6.conf.eth0.accept_ra
+default via 2001:db8:10::1 dev eth0 metric 1024 pref medium
+net.ipv6.conf.eth0.accept_ra = 0
+```
+
+**Who is it?** Record what is called out in the room, without the voice of our own router. `134` is the number of the message "I am the router":
+
+```text
+phone$ tcpdump -t -e -v -n -i eth0 -c 1 "icmp6 and ip6[40] == 134 and not ether src 02:00:00:00:10:01"
+02:00:00:00:10:77 > 33:33:00:00:00:01, ethertype IPv6 (0x86dd), length 118: (class 0xc0, flowlabel 0x4 …
+        hop limit 64, Flags [none], pref high, router lifetime 1800s, reachable time 0ms, retrans time …
+          prefix info option (3), length 32 (4): 2001:db8:bad::/64, Flags [onlink, auto], valid time 3 …
+          mtu option (5), length 8 (1):  1500
+          source link-address option (1), length 8 (1): 02:00:00:00:10:77
+sw1$ bridge fdb show br br0 | grep 10:77
+02:00:00:00:10:77 dev box master br0
+```
+
+The first address is the hardware address of the box, and the switch knows its port. (Here the port is called `box`. On your switch it is a number, and your plan says which room that is.) Now you could go there and pull the plug, and with a single box that is right. But tomorrow somebody brings the next one.
+
+**The block.** The switch knows better than every phone where the router is: behind *one* port. So it can throw away this message from all the other ports. On bought switches, this is called **RA guard**. On our Linux switch it is one rule:
+
+```text
+sw1$ nft 'add table bridge guard; add chain bridge guard in { type filter hook prerouting priority filter; };
+  add rule bridge guard in iifname != gw icmpv6 type nd-router-advert counter drop'
+phone$ ip -6 route show default
+default via fe80::ff:fe00:1001 dev eth0 proto ra metric 1024 expires 1798sec hoplimit 64 pref medium
+default via fe80::ff:fe00:1077 dev eth0 proto ra metric 1024 expires 1797sec hoplimit 64 pref high
+```
+
+The rule works, and the phone still has two routers! This is the moment where many people think that the rule is wrong, and take it out again. But look at `expires` in the second line, 1797 seconds. The phone has written down the false router for half an hour, and nobody has told it otherwise. So either wait 30 minutes, or make the devices forget: Wi-Fi off and on again, or here:
+
+```text
+phone$ ip link set eth0 down; ip link set eth0 up; sleep 5; ip -6 route show default; ip -6 -br addr show eth0
+default via fe80::ff:fe00:1001 dev eth0 proto ra metric 1024 expires 1796sec hoplimit 64 pref medium
+eth0@if1118  UP  2001:db8:10::ff:fe00:1040/64 fe80::ff:fe00:1040/64
+phone$ curl -6 -sS -m 5 http://[2001:db8:80::80]/
+<h1>Harbor</h1>
+```
+
+One router, one address, and the page is there. **The proof** that the rule does it, and not luck, is its counter. The box still calls, and nobody hears it any more:
+
+```text
+sw1$ nft list chain bridge guard in | grep advert
+                iifname != "gw" icmpv6 type nd-router-advert counter packets 2 bytes 208 drop
+```
+
+Three things to take with you:
+
+- **IPv4 has the same story**, with a false DHCP server. The switch blocks it in the same way, and it is called [DHCP snooping](/networking/services/dhcp/). Many offices have that, and have forgotten the IPv6 one, because "we don't use IPv6". Your computers do. They listen for a router from the first second, also in a network where there is none.
+- **The guard must know all ports of the real routers.** If a second router is added next year, at another port, its call is thrown away by your own rule. Write this into the plan of the switch.
+- **On a server, don't listen at all.** It has a fixed address and a fixed route: `net.ipv6.conf.eth0.accept_ra = 0`, as on the laptop here.
 
 ## Build it by hand
 
@@ -631,11 +735,17 @@ if __name__ == "__main__":
 | Only fe80 addresses | No router advertisement arrives | `tcpdump -n icmp6` while you switch the card off and on. If the question goes out and no answer comes, look at the router. If the answer comes, look at the machine: `sysctl net.ipv6.conf.eth0.accept_ra` |
 | An address, but no default route | The router announces the network and not itself, or its 30 minutes ran out | `ip -6 route`. Look at `router lifetime` in the advertisement |
 | Every new connection takes a little too long, or some programs hang for minutes | IPv6 is broken further on | `curl -4` and `curl -6`, with [curl](/networking/tools/curl/). Then `traceroute -6`, and a ping to each address of the path |
-| An unknown prefix on all machines | Somebody else announces a router | `ip -6 route` shows its fe80 address, and `ip -6 neigh` its hardware address. Look for that card in the switch |
+| An unknown prefix on all machines, or two default routes, and one of them says `pref high` | Somebody else announces a router | `ip -6 route` shows its fe80 address, and `ip -6 neigh` its hardware address. Look for that card in the switch. Repair: RA guard, and then the devices must forget the false route |
+| The false router is blocked, and the devices still use it | They have written it down for up to half an hour | `expires` in `ip -6 route`. Switch the card off and on, or wait |
 | `dadfailed` next to an address | Somebody else has it | A copied virtual machine with the same hardware address. Give one of the two another one |
 | One app fails on mobile data, and works on Wi-Fi | An IPv4 address in its code, on a network with IPv6 only | Use a name |
 
 ## Check yourself
+
+<details class="check">
+<summary>An office "doesn't use IPv6". No router announces anything. Somebody plugs in a box that does. What happens to the computers?</summary>
+<p>They all take an address and a default route from it, within seconds, because they have been listening the whole time. Every name that has an IPv6 address is now tried through the box first. "We don't use it" is no protection. Block the announcement at the switch for all ports, as long as you have no router for IPv6.</p>
+</details>
 
 <details class="check">
 <summary>Your DHCPv6 server works. All machines have good addresses, and none can leave the network. What is missing?</summary>

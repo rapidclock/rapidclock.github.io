@@ -1,10 +1,10 @@
 ---
 title: "netstat: Read the Network Tables"
-description: "Follow one request from a listening socket to shutdown. Read TCP queues, UDP bindings, routes, interfaces and protocol counters on Linux, macOS and BSD, then investigate a change in exposure."
+description: "The old command that is still everywhere: on every Mac, on every BSD, and on servers that nobody has touched for ten years. Four tables of the kernel, how to read each, and how two looks at a counter find a loss that nobody sees."
 kind: tool
 tool: netstat
 level: Beginner
-time: 60 min
+time: 55 min
 prereqs:
   - /networking/transport/ports-and-udp/
   - /networking/transport/tcp-connections/
@@ -17,54 +17,91 @@ next:
 
 ## What it is for
 
-A page takes five seconds to appear. During those five seconds, is the browser still trying to connect? Has the server accepted the connection? Is a reply piling up because the browser has stopped reading? You can look while it happens.
+You sit in front of a Mac. Or you log in to an old server, and `ss` is not there. Or somebody sends you a file from last night, and the first line says `netstat -an`. In all three cases you need to be able to read this command.
 
-`netstat` means **network statistics**. It is a program in its own right. Think of the kernel as keeping several notebooks while it moves data. One has a line for each socket, another lists directions to networks, a third keeps totals. Pick the notebook that could answer your question.
+The kernel of every computer keeps notebooks about its network. `netstat` ("network statistics") reads them to you. It is from 1983, and it can read four of them:
 
-| Your question | Start with | Read it as |
-| --- | --- | --- |
-| Which local endpoints exist? | `netstat -an` | A snapshot of sockets |
-| Which way could a packet go? | `netstat -rn` | A table of forwarding choices |
-| Is an interface moving data or dropping it? | `netstat -i` | Counts for a particular interface |
-| Are TCP retries or UDP errors increasing? | `netstat -s` | Protocol counters across many conversations |
+| Your question | The notebook | The command | On Linux today |
+| --- | --- | --- | --- |
+| Who listens here, and who is talking to whom? | The connections | `netstat -an` | [ss](/networking/tools/ss/) |
+| Which way does a packet take? | The routes | `netstat -rn` | [ip route](/networking/tools/ip/) |
+| Does the card lose packets? | The counters of the cards | `netstat -i` | `ip -s link` |
+| Has something been sent twice, or thrown away? | The counters of TCP, UDP and IP | `netstat -s` | `nstat` |
 
-A socket can disappear between two readings. A counter can still include something that happened last week. A route can exist while the next router is down. Before deciding what broke, say **which table, which machine and which time**.
+On Linux, the tools on the right show more, and you should use them where you have them. For the fourth notebook, many people still take `netstat -s` on Linux too, because it writes whole sentences.
+
+It sends nothing into the network. It only reads what this one machine knows about itself.
 
 ## Your first run
 
-Open a terminal. Use the system switch on this page to match your computer. You can follow the recorded Linux exercise even without installing anything.
+- **On a Mac** and on BSD it is there.
+- **On Linux** it is in the old package `net-tools`: `sudo apt install net-tools` on Debian and Ubuntu.
 
-- **Linux** has a version in the `net-tools` package. Try `netstat --version`. On Debian or Ubuntu the package is available with `sudo apt install net-tools`. Small containers may have only a reduced BusyBox version. For everyday Linux work, [ss](/networking/tools/ss/) gives richer socket details and [ip](/networking/tools/ip/) covers routes and interfaces.
-- **macOS** ships its own BSD-derived program. Use `man netstat` for your installed release. Press `q` to leave the manual.
-- **BSD** is a family of systems. This page uses FreeBSD for specific comparisons. The **macOS and BSD** tab gives macOS commands with FreeBSD notes. If you use OpenBSD or NetBSD, check the local manual before borrowing switches.
+On the web server of [the lab](/networking/foundations/the-lab/): which doors are open?
 
-```bash
-netstat -an
+{% capture out %}
+
+```text
+web$ sudo netstat -lntp
+Active Internet connections (only servers)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name
+[[tcp]]        [[0]]      0 [[0.0.0.0:443]]             [[0.0.0.0:*]]               [[LISTEN]]      [[86808/nginx: master]]
+tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN      86808/nginx: master
+[[tcp6]]       0      0 :::443                  :::*                    LISTEN      86808/nginx: master
+tcp6       0      0 :::80                   :::*                    LISTEN      86808/nginx: master
 ```
 
-`-a` includes servers waiting for connections. `-n` keeps addresses and port numbers numeric. With names enabled, the program may wait for name lookups and show a familiar service name merely because it recognizes a port number.
+{% endcapture %}
+{% capture notes %}
 
-Find a heading containing *Local Address* and *Foreign Address*. Ignore any later Unix socket section for a moment. Choose one TCP row. The local end belongs to the machine where you ran the command. The foreign end is its peer, even when both programs are on the same computer. If there are no TCP rows, the next exercise gives you one.
+1. TCP over IPv4.
+2. For a listening door: how many callers are waiting because the program has not picked them up yet. It should be 0. For a connection it means something else, and [level 4](#level-4-who-is-too-slow) explains it.
+3. **The most important column.** The address and the port on *this* machine. `0.0.0.0` means "on every address that I have". `127.0.0.1` would mean "only for programs on this machine".
+4. The other side. Nobody has called yet, so there is a star. **It does not mean that everybody may come in.** That is decided by the column before it, and by the firewall.
+5. The state. Here somebody is waiting for callers.
+6. The number of the process and its name. You see this only for your own programs, unless you use `sudo`.
+7. The same over IPv6. `:::443` is hard to read: the address is `::`, "every address", and then comes a colon and the port.
+{% endcapture %}
+{% include anatomy.html out=out notes=notes %}
+
+And now on a Mac. The question is the same, the letters are others:
+
+```text
+netstat -an -p tcp | grep LISTEN
+```
+
+A line there ends for example with `*.443` or `127.0.0.1.8765`. **The last dot is not part of the address, it stands in front of the port.** The Mac shows no program here. For that, there is `sudo lsof -nP -iTCP -sTCP:LISTEN`.
 
 ## What happens underneath
 
-A program asks the kernel for a socket, a handle for sending or receiving data. A TCP server binds one to an address and port and asks the kernel to listen. As clients arrive, the kernel creates a separate connected socket for each successful conversation. The original listener stays available for the next client.
+When a program wants to use the network, the kernel gives it a *socket*, and writes a line into its notebook of sockets. When the program ends, the line goes away. When a packet arrives, the kernel adds 1 to some counter. All of this happens anyway, whether you look or not.
 
-`netstat` reads this local state. On Linux much of it is exposed through files under `/proc/net`. A **network namespace** gives a group of programs its own view of sockets, routes and interfaces. Inside a container you may be reading a different set of tables from the host. Record where you ran the command. Looking up names can produce extra traffic, another reason to begin with `-n`.
+On Linux, these notebooks look like files in the folder `/proc/net`. `netstat` opens these files, line after line, and makes a table of them. (`ss` asks the kernel directly. That is why it is quicker, and why it knows more.)
+
+Two things follow from this, and you should think of them every time:
+
+- **The tables of connections and routes are a photograph.** What lasts a tenth of a second is mostly not on it.
+- **The counters are a sum since the start of the machine.** "363 segments retransmitted" can all be from last month. A counter tells you something only when you look *twice*.
+
+There is a third one. A [container](/networking/machines/container-networks/) has notebooks of its own. Write down on which machine, and inside or outside of what, you have looked.
+
+And always take the `-n`. Without it, `netstat` asks the name server for the name of every address. If the name server is the thing that is broken, the command seems to hang.
 
 ## Level by level
 
-### Level 1: Create a listener you can recognise
+### Level 1: Is anybody listening?
 
-Download [socket_lab.py](/assets/labs/socket_lab.py). It needs Python 3.8 or newer, serves fixed HTTP replies and binds only to IPv4 loopback. In a terminal in the download directory, run `python3 socket_lab.py`. Leave it running. If it says the address is in use, identify the existing owner before continuing. Avoid sending requests to an unknown service.
+This is the question behind most uses of this command. Three answers are possible, and you know them from [ss](/networking/tools/ss/):
 
-In a second terminal choose the command for your machine.
+- There is no line with this port. Then nobody is listening. The program has crashed, or it is not started.
+- There is a line with `127.0.0.1`. Then only this machine itself can use it.
+- There is a line with `0.0.0.0` or `::`. Then the program is fine, and if it is silent from outside, look for a [firewall](/networking/machines/firewalls/).
 
 <div class="code-tabs os-tabs">
 <div class="tab-panel" data-lang="linux" markdown="1">
 
 ```bash
-netstat -lntp
+sudo netstat -lntp
 ```
 
 </div>
@@ -77,213 +114,349 @@ netstat -an -p tcp | grep LISTEN
 </div>
 </div>
 
-Here is the Linux run from a disposable Debian container with net-tools 2.10. The process number will vary.
+Look closely at the `-p`. On Linux it means "show the *program*". On a Mac it means "only this *protocol*", and the protocol must come behind it. The same letter, and two different questions. This is the mistake that everybody makes who changes between the two. If you want to see what a line means on your system, put it into the [box that explains commands](/networking/tools/reference/#explain-any-command).
 
-{% capture out %}
+### Level 2: One conversation, two lines
 
-```text
-Active Internet connections (only servers)
-Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name
-[[tcp]]        0      0 [[127.0.0.1:8765]]          [[0.0.0.0:*]]               [[LISTEN]]      [[128/python]]
-```
-
-{% endcapture %}
-{% capture notes %}
-
-1. TCP. A UDP socket can use the same number independently.
-2. Local IPv4 loopback and port 8765. Another machine cannot address this socket directly over the network.
-3. No particular client yet. This wildcard is in the **peer** column. The local address is still restricted.
-4. Ready to accept TCP connections. No HTTP request is required for this row to exist.
-5. Process ID 128, running Python. On Linux `-p` requests this information. Permissions can hide it.
-{% endcapture %}
-{% include anatomy.html out=out notes=notes %}
-
-On macOS look for `127.0.0.1.8765`. The final dot separates the port. For ownership use `lsof -nP -iTCP:8765 -sTCP:LISTEN`. On FreeBSD use `sockstat -4 -l` and match the local port. Several worker processes can share one listener.
-
-### Level 2: Watch one request appear twice
-
-In the second terminal run the following [curl](/networking/tools/curl/) request. The server deliberately waits five seconds before answering.
+This level needs no lab. Download [socket_lab.py](/assets/labs/socket_lab.py), a tiny web server that only your own computer can reach. Start it with `python3 socket_lab.py`. In a second window, ask for a page that takes five seconds:
 
 ```bash
-curl -sS --max-time 8 http://127.0.0.1:8765/slow
+curl -sS http://127.0.0.1:8765/slow
 ```
 
-During the wait, use a third terminal. Repeat the request if you miss it. The filter simply keeps lines containing the digits 8765. Verify the port column yourself.
-
-<div class="code-tabs os-tabs">
-<div class="tab-panel" data-lang="linux" markdown="1">
-
-```bash
-netstat -antp | grep 8765
-```
-
-</div>
-<div class="tab-panel" data-lang="macos" markdown="1">
-
-```bash
-netstat -an -p tcp | grep 8765
-```
-
-</div>
-</div>
-
-Here are the relevant rows from the recorded `netstat -antp` run, with unrelated rows omitted. A Python HTTP client requested the same `/slow` path in the recording. Your client process will say `curl`.
+And while it waits, look from a third window:
 
 ```text
-Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name
-tcp        0      0 127.0.0.1:8765          0.0.0.0:*               LISTEN      128/python
-tcp        0      0 127.0.0.1:8765          127.0.0.1:41246         ESTABLISHED 128/python
-tcp        0      0 127.0.0.1:41246         127.0.0.1:8765          ESTABLISHED 131/python
+laptop$ netstat -antp | grep 8765
+tcp        0      0 127.0.0.1:8765          0.0.0.0:*               LISTEN      62572/python3
+tcp        0      0 127.0.0.1:60488         127.0.0.1:8765          ESTABLISHED 62945/curl
+tcp        0      0 127.0.0.1:8765          127.0.0.1:60488         ESTABLISHED 62572/python3
 ```
 
-Cover the last line and predict it from the second. The server's peer port is 41246, a temporary port the kernel picked for the client. Swap the local and peer endpoints and you have the client's view. **Three rows describe one listener and one conversation.** When these programs run on different hosts, you usually see only the local half at each host.
+(On a Mac: `netstat -an -p tcp | grep 8765`. The program is not shown there.)
 
-The TCP handshake finished. Both queues are empty while curl is still waiting. In this controlled run we know why. The server has read the request and is sleeping. In an unfamiliar service, compare application timestamps with the client wait before blaming a database or a network.
+Cover the third line and try to write it down from the second. The number 60488 was given to curl for this one call. In the second line it is on the left, because this is curl's end. The third line is the server's end, so the same two numbers have changed places. **One listener, and one conversation with two ends.** You see both ends only because both programs run on this machine. Normally the second end is far away, and in the notebook of another kernel.
 
-### Level 3: Follow a connection through shutdown
+And what does `0 0` tell you? Nothing is on its way. The question has arrived, and the server has read it. It is simply thinking. So for these five seconds, *the network is not guilty*, and the table proves it.
 
-Run the port check again after the JSON arrives. Then stop the server with Ctrl+C in the first terminal and repeat. Here are the matching Linux rows from `netstat -ant` after the reply, before stopping Python.
+### Level 3: How a conversation ends
+
+Look again when the page has arrived, and once more after you have stopped the server with Ctrl+C:
 
 ```text
-tcp        0      0 127.0.0.1:8765          0.0.0.0:*               LISTEN
-tcp        0      0 127.0.0.1:8765          127.0.0.1:41246         TIME_WAIT
+laptop$ netstat -antp | grep 8765
+tcp        0      0 127.0.0.1:8765          0.0.0.0:*               LISTEN      62572/python3
+tcp        0      0 127.0.0.1:8765          127.0.0.1:60488         TIME_WAIT   -
+laptop$ netstat -antp | grep 8765
+tcp        0      0 127.0.0.1:8765          127.0.0.1:60488         TIME_WAIT   -
 ```
 
-After shutdown only the second row remained briefly. The kernel keeps enough state to handle delayed packets and a repeated close. A process can be gone while this bookkeeping continues. For another comparison, the lab's `/berths` path answers immediately. It is much harder to catch in an established snapshot.
+The conversation is over, the program is gone, and a line is still there. It has no program any more, only a `-`. The kernel keeps it for a minute, so that a late packet can't land in a new conversation with the same numbers. This is healthy. On a busy web server you see thousands of them.
 
-| State | What has happened here? | If it persists |
+These are all the names that you can meet. The spelling is a little different on a Mac (`SYN_RCVD`, `FIN_WAIT_1`).
+
+| State | What is going on | If it stays |
 | --- | --- | --- |
-| `SYN_SENT` | This end is trying to connect | Check destination, selected route and whether a reply comes back |
-| `SYN_RECV` or `SYN_RECEIVED` | A request arrived and the handshake is incomplete | Compare return traffic, load and ordinary connection rates |
-| `ESTABLISHED` | TCP can carry data in both directions | Inspect queues and application progress |
-| `FIN_WAIT1` or `FIN_WAIT_1` | This side asked to finish sending | Check whether the peer acknowledges the close |
-| `FIN_WAIT2` or `FIN_WAIT_2` | The peer acknowledged and may still send | Check whether it has work left |
-| `CLOSE_WAIT` | The peer finished sending | Check whether the local program eventually closes its end |
-| `LAST_ACK` | The local program closed after the peer | Look for the final acknowledgement |
-| `TIME_WAIT` | Closing state is being retained temporarily | Compare turnover with normal traffic |
+| `LISTEN` | A door is open | Good |
+| `SYN_SENT` | This machine calls, and nobody has answered yet | Nobody will. A silent firewall, or a wrong address |
+| `SYN_RECV` | Somebody has called, and has not confirmed our answer | Our answers get lost, or it is a [flood](/networking/design/attacks-and-defences/) |
+| `ESTABLISHED` | They can talk | Look at the queues: level 4 |
+| `FIN_WAIT1` | We have hung up, and wait for a confirmation | The other machine is gone |
+| `FIN_WAIT2` | The other side knows, but it has not hung up itself | Its program has not finished |
+| `CLOSE_WAIT` | The other side has hung up, and *our program has not noticed* | A bug in our program |
+| `LAST_ACK` | Now we have hung up as well, and wait for the last confirmation | The other machine is gone |
+| `TIME_WAIT` | Over. The kernel waits a minute | Good |
 
-Several `CLOSE_WAIT` rows immediately after work finishes may be harmless. Track whether the **same** rows linger and whether new ones accumulate. A rising count together with file descriptor exhaustion is a stronger clue than a single large total.
+**Only one of them never goes away by itself: `CLOSE_WAIT`.** A few of them for a second are nothing. If they grow from day to day, the program forgets to close, and one day it may not open any more files.
 
-### Level 4: Read queues without mixing units
+### Level 4: Who is too slow?
 
-For an established TCP socket, imagine two trays beside the local program. `Recv-Q` holds received bytes waiting for it to read. `Send-Q` counts outgoing bytes still outstanding, including data waiting for acknowledgement. A brief burst can fill either tray.
+The two columns in front of the addresses are queues, in bytes. `Recv-Q`: it has arrived, and the program has not picked it up. `Send-Q`: we have sent it or want to send it, and the other side has not confirmed it.
 
-Suppose three samples two seconds apart show the following. These are practice numbers.
-
-| Sample | Local Recv-Q | Local Send-Q | What would you check? |
-| --- | ---: | ---: | --- |
-| First | 0 | 0 | Record the owner and peer |
-| Second | 32768 | 0 | Did a batch arrive? |
-| Third | 65536 | 0 | Is the reader keeping up? |
-
-The receive queue grew by 65,536 bytes over four seconds. That is a **net buildup** of 16,384 bytes per second. The arrival rate could be much higher if the program was also reading. Check worker capacity and pauses. If the send queue grows instead, compare the peer's receive queue with retransmissions and round-trip times. On Linux `ss -tin` helps separate a slow reader from missing acknowledgements.
-
-For a listener the question changes to **how many connections are waiting to be accepted**. Use `ss -ltn` on Linux. On macOS and FreeBSD try `netstat -Lan`. Read the queue counts in order, including unaccepted connections, incomplete connections and the maximum. Compare repeated samples with connection failures. Treat a queue near its limit during a single burst differently from one that stays there after the burst ends.
-
-### Level 5: Follow UDP and local sockets
-
-On Linux compare `netstat -anu` and `netstat -anx`. On macOS or FreeBSD compare `netstat -an -p udp` and `netstat -an -f unix`.
-
-A DNS server can receive a datagram from one client and the next from another. UDP has no TCP handshake to wait for. A wildcard peer can be perfectly normal. A UDP client may also pick a default peer. Seeing that address tells you the program made a choice. It gives no assurance that the peer answered.
-
-A reverse proxy can listen on TCP 443 and pass each request to an application over a Unix domain socket. Look for the configured local path. If the proxy returns a gateway error, check that the application owns a live socket and the proxy account has permission to reach the path. A leftover file after a crash can look reassuring on disk. A missing pathname in the listing can also mean that the socket is unnamed. Compare against the service configuration before changing permissions.
-
-### Level 6: Work out the next hop by hand
-
-Read IPv4 routes with `netstat -rn -4` on Linux or `netstat -rn -f inet` on macOS and FreeBSD. Compare IPv6 with `netstat -rn -6` or `netstat -rn -f inet6` respectively. Here is the Linux container's recorded `netstat -rn` table.
+The laptop sends something to `files`, and it is terribly slow. (To see such a thing yourself, let a program on `files` take nothing at all: `nc -l 9000 | sleep 60`. And on the laptop: `head -c 900000 /dev/zero | nc -N 192.168.20.5 9000`. Then the numbers stand still, instead of going down slowly.) Three looks at `files`:
 
 ```text
+files$ date +%T; netstat -ant | grep 9000
+08:51:56
+tcp        0      0 0.0.0.0:9000            0.0.0.0:*               LISTEN
+tcp   124104      0 192.168.20.5:9000       192.168.10.20:51978     ESTABLISHED
+
+files$ date +%T; netstat -ant | grep 9000
+08:51:59
+tcp        0      0 0.0.0.0:9000            0.0.0.0:*               LISTEN
+tcp   122104      0 192.168.20.5:9000       192.168.10.20:51978     ESTABLISHED
+
+files$ date +%T; netstat -ant | grep 9000
+08:52:01
+tcp        0      0 0.0.0.0:9000            0.0.0.0:*               LISTEN
+tcp   120104      0 192.168.20.5:9000       192.168.10.20:51978     ESTABLISHED
+```
+
+And the other end:
+
+```text
+laptop$ netstat -ant | grep 9000
+tcp        0 398184 192.168.10.20:51978     192.168.20.5:9000       ESTABLISHED
+```
+
+<details class="check">
+<summary>Who is too slow: the laptop, the network, or the program on files? How much does it manage?</summary>
+<p>The program on <code>files</code>. More than 120,000 bytes are waiting for it, and it picks them up slowly: 2,000 bytes less after three seconds, and again 2,000 after two more. That is less than a kilobyte per second. The network has done its work, the bytes are there. The laptop has 398,184 bytes that it can't get rid of. Look only at the laptop, and you would say "the network".</p>
+</details>
+
+**A full `Send-Q` tells you that something is wrong, and the `Recv-Q` over there tells you what.** One look is not enough. A queue that is full for a moment is normal. A queue that stays full is a finding.
+
+On a line with `LISTEN`, the first number does not count bytes but *callers*. Here a program on `files` has opened its door and never looks who is there:
+
+```text
+files$ netstat -lnt
+Proto Recv-Q Send-Q Local Address           Foreign Address         State
+tcp        3      0 0.0.0.0:9100            0.0.0.0:*               LISTEN
+```
+
+Three callers believe that they are connected, and nobody talks to them. How many may wait like this? Linux can tell you only with `ss -ltn` (it says 5 here), and a Mac with `netstat -Lan`.
+
+### Level 5: Doors without conversations
+
+UDP knows no conversations. So its lines have no state. The [name server of the lab](/networking/services/dns/), with only a few of its lines:
+
+```text
+dns$ sudo netstat -anup
+Active Internet connections (servers and established)
+Proto Recv-Q Send-Q Local Address           Foreign Address         State       PID/Program name
+udp        0      0 192.0.2.53:53           0.0.0.0:*                           46993/named
+udp        0      0 192.0.2.53:53           0.0.0.0:*                           46993/named
+udp        0      0 192.0.2.53:53           0.0.0.0:*                           46993/named
+udp        0      0 192.0.2.53:53           0.0.0.0:*                           46993/named
+udp6       0      0 2001:db8:80::53:53      :::*                                46993/named
+udp6       0      0 2001:db8:80::53:53      :::*                                46993/named
+udp6       0      0 2001:db8:80::53:53      :::*                                46993/named
+udp6       0      0 2001:db8:80::53:53      :::*                                46993/named
+```
+
+Two things look wrong here and are not. The column `State` is empty: that is how UDP looks. And every line is there four times: this server opens its door several times, once for each of its threads, so that they can share the work.
+
+If a UDP line *has* an address on the right, the program has chosen a partner. That does not mean that the partner has ever answered.
+
+There are also doors that do not lead to the network at all, only to other programs on the same machine. `netstat -anx` shows them (`netstat -an -f unix` on a Mac). They have the name of a file. [ss, Level 10](/networking/tools/ss/#level-10-doors-that-are-not-in-the-list) shows what can go wrong with them.
+
+### Level 6: Which way does it go?
+
+`netstat -rn` reads the notebook of the routes. (On a Mac: `netstat -rn -f inet`.) This is the router of the lab:
+
+```text
+gw$ netstat -rn -4
 Kernel IP routing table
 Destination     Gateway         Genmask         Flags   MSS Window  irtt Iface
-0.0.0.0         172.17.0.1      0.0.0.0         UG        0 0          0 eth0
-172.17.0.0      0.0.0.0         255.255.0.0     U         0 0          0 eth0
+0.0.0.0         203.0.113.1     0.0.0.0         UG        0 0          0 eth2
+192.168.10.0    0.0.0.0         255.255.255.0   U         0 0          0 eth0
+192.168.20.0    0.0.0.0         255.255.255.0   U         0 0          0 eth1
+203.0.113.0     0.0.0.0         255.255.255.248 U         0 0          0 eth2
 ```
 
-1. For `172.17.12.34` both rows match. The second fixes the first 16 bits, so it wins over the zero-bit default. The kernel can try direct delivery through `eth0`.
-2. For Harbor's `192.0.2.80` only the default matches. The next hop would be `172.17.0.1`. `U` means the route is up, `G` means use a gateway. The final destination stays `192.0.2.80`. This exercise does not require sending a packet.
-3. Imagine a VPN adds `192.0.2.0/24` through a tunnel. For that address the more specific route wins in this table. A working default tells you little about the tunnel.
+In this old table, a network is written in two columns: where it begins, and the mask. `255.255.255.0` is `/24`, and `255.255.255.248` is `/29`. In `Flags`, `U` means that the route is up, and `G` that there is another router (a *gateway*) to hand the packet to. Without a `G`, the target is directly on this cable.
 
-On macOS a default can be labelled `default` and a direct link may appear as `link#` followed by a number. Read the outgoing interface too. Policy routing, source addresses and multiple tables can change the decision. Ask the kernel about a specific destination with `ip route get 192.0.2.80` on Linux or `route -n get 192.0.2.80` on macOS. See [routing](/networking/ip/routing/) for the matching rule.
+Take a pencil, and answer for each of these three where the router sends it. The rule is [as always](/networking/ip/routing/): of all lines that fit, the one with the longest mask wins.
 
-### Level 7: Turn old totals into useful rates
+<details class="check">
+<summary>192.168.20.5, 203.0.113.6 and 192.0.2.80</summary>
+<p><strong>192.168.20.5:</strong> the third line fits, and the first one fits everything. The third is more exact, so: out at <code>eth1</code>, and directly, because there is no <code>G</code>.</p>
+<p><strong>203.0.113.6:</strong> the mask 255.255.255.248 leaves the addresses from 203.0.113.0 to 203.0.113.7. So 6 is inside: <code>eth2</code>, directly.</p>
+<p><strong>192.0.2.80:</strong> only the first line fits. So it goes to the router 203.0.113.1, at <code>eth2</code>. The address in the packet stays 192.0.2.80. Only the frame goes to 203.0.113.1.</p>
+</details>
 
-Take two samples a known time apart. On Linux start with `netstat -i` and `netstat -ie`. On macOS use `netstat -ind` and `netstat -I en0 -nbd`, substituting your actual interface name. On FreeBSD use the name from `netstat -i`, perhaps `em0`. Identify the active interface from the route first.
+If several tables or a VPN are in play, don't calculate, ask. The kernel says what it would really do: `ip route get 192.0.2.80` on Linux, `route -n get 192.0.2.80` on a Mac.
 
-- **RX and TX** mean receive and transmit. BSD headings often use `Ipkts` and `Opkts`. Packet counts and byte counts have different units.
-- **Errors** count problems detected while receiving or sending. **Drops** can include discarded packets under resource pressure. Check driver definitions and [interface details](/networking/tools/ethtool/) before replacing hardware.
-- **MTU** gives the maximum transmission unit for that interface. A smaller limit elsewhere on the path can still affect large transfers.
+### Level 7: Look twice
 
-For practice, suppose the incoming byte count goes from 1,000,000 to 3,500,000 in ten seconds. Subtract first, then divide by ten. That gives 250,000 bytes per second. Multiply by eight for 2,000,000 bits per second, or 2 Mbit/s. This includes other applications. If a counter decreases, check for a restart, interface replacement or counter wrap before computing a rate.
+Now the counters. Somebody says: "the download from our web server has been slow since this morning." It is only a feeling. Can you prove it?
 
-Now run `netstat -s`. Narrow the view with `netstat -st` and `netstat -su` on Linux, or `netstat -s -p tcp` and `netstat -s -p udp` on macOS and FreeBSD. Apple's manual warns that TCP counters can all read zero without sufficient privileges. Confirm access and generate a known local request before trusting a row of zeros.
+What is lost on the way must be sent again, and the *sender* counts that. The sender of a download is the web server. So look there, once before a download and once after it:
 
-Compare TCP retransmissions before and after a slow download. A change could belong to another flow. Compare UDP delivery to closed ports with receive buffer errors. The first suggests checking the destination and listener. The second calls for checking arrival bursts and how fast the receiver reads. Use a scoped [packet recording](/networking/tools/tcpdump/) if the totals leave several explanations open.
+```text
+web$ netstat -st | grep "segments sent\|retransmitted"
+    0 segments sent out
+    0 segments retransmitted
 
-### Level 8: Investigate a change in exposure
+laptop$ curl -4 -s -r 0-1999999 -o /dev/null -w "%{time_total} s\n" http://192.0.2.80/big.bin
+0.528135 s
 
-Suppose a release moves a local dashboard from `127.0.0.1:8765` to `0.0.0.0:8765`. The process name is unchanged. Work through this as a paper exercise. Leave the practice server on loopback.
+web$ netstat -st | grep "segments sent\|retransmitted"
+    1386 segments sent out
+    6 segments retransmitted
+```
 
-1. **Establish the baseline.** Record the time, host or container, transport, family, bind address, port and expected service owner. Inspect IPv6 separately. A wildcard `[::]` can also accept IPv4 on some configurations.
-2. **Confirm the change.** Compare the running process with its [service definition](/networking/services/changing-a-service/). Check the startup arguments, release settings and approved change record. Process IDs can be reused.
-3. **Bound the exposure.** The wildcard widens the set of local addresses. Review host filtering, container port publication, proxies and [firewall rules](/networking/machines/firewalls/). A loopback-only service can still be published through a proxy. A wildcard alone cannot prove external access.
-4. **Look for actual use.** Compare approved access logs, connection records and authentication events across the change window. Preserve timestamps and relevant evidence privately. A clean snapshot now cannot clear earlier activity.
-5. **Repair and verify.** Restore the approved bind setting through the service configuration, restart under the normal change procedure and repeat the listing. Confirm the intended client still works and an approved test from the restricted side is denied. Add the expected listener inventory to release checks.
+Two million bytes in half a second. In this time, the server has sent 1,386 packets, and 6 of them were repetitions. That is 0.4 %. (At the end of a quick start, a queue on the way overflows for a moment. This is normal.) That was a good day. And now the slow one:
+
+```text
+web$ netstat -st | grep "segments sent\|retransmitted"
+    1386 segments sent out
+    6 segments retransmitted
+
+laptop$ curl -4 -s -r 0-1999999 -o /dev/null -w "%{time_total} s\n" http://192.0.2.80/big.bin
+2.221624 s
+
+web$ netstat -st | grep "segments sent\|retransmitted"
+    2771 segments sent out
+    83 segments retransmitted
+```
+
+<details class="check">
+<summary>How many packets were sent, how many of them twice, and what does this tell you?</summary>
+<p>Subtract first. Sent: 2,771 − 1,386 = 1,385, as many as before. Repeated: 83 − 6 = 77. That is 77 of 1,385, so 5.6 %. The same download, fourteen times as many repetitions, and it takes four times as long. <strong>Packets get lost on the way.</strong> The program, the disk and the name server are not guilty.</p>
+<p>If you had looked only once, you would have seen "83 of 2,771", which is 3 %, and you would have mixed the good time with the bad one.</p>
+</details>
+
+(To do this yourself: `sudo ./netlab.sh break loss` before the second download, and `fix` afterwards.)
+
+On which cable are they lost? Each machine can say something about its own card:
+
+```text
+web$ netstat -i
+Kernel Interface table
+Iface             MTU    RX-OK RX-ERR RX-DRP RX-OVR    TX-OK TX-ERR TX-DRP TX-OVR Flg
+eth0             1500      809      0      0 0           902      0      0      0 BMRU
+lo              65536        0      0      0 0             0      0      0      0 LRU
+```
+
+`RX` is received and `TX` is sent. `ERR` are broken packets, mostly from a bad cable or a bad plug. `DRP` were thrown away, mostly because there was no room. Everything is 0 here, and it is 0 on the laptop too. **So both cards are innocent, and the loss is somewhere in between.** Go from machine to machine and repeat the question, or use [mtr](/networking/tools/traceroute/). On a Mac, the command is `netstat -i`, with `-b` for the bytes, and the columns are called `Ierrs` and `Oerrs`.
+
+If a counter becomes *smaller*, the machine has been restarted. Then your subtraction is worthless.
+
+### Level 8: Two ways to lose a letter
+
+The counters of UDP tell apart two faults that look the same from outside: "I have sent something, and nothing happens."
+
+On `files`, a slow program takes messages on port 9000. (You can make it in two minutes, with [the lines in ss, Level 9](/networking/tools/ss/#level-9-a-queue-for-letters).) The laptop has sent 500 of them. Then somebody makes a typing mistake, and sends three to port 4000, where nobody listens. Before and after:
+
+```text
+files$ netstat -su
+    2 packets received
+    0 packets to unknown port received
+    277 packet receive errors
+    0 packets sent
+    277 receive buffer errors
+    0 send buffer errors
+files$ netstat -su
+    4 packets received
+    3 packets to unknown port received
+    277 packet receive errors
+    0 packets sent
+    277 receive buffer errors
+    0 send buffer errors
+```
+
+(These are only the lines under `Udp:`. The numbers of the first output don't add up to 500, and that is right: the rest was still waiting in the queue.)
+
+- **`packets to unknown port received`** went from 0 to 3. The messages came to the right house, and there is no such door. Look at the port number in the settings of the sender, and with `netstat -lnup` for whether the program is running. The sender has even been told: an ICMP message, "port unreachable".
+- **`packet receive errors`** stands at 277 and did not move. The first output says what kind of errors they are: `receive buffer errors`. The door was right, but the room behind it was full. The program is too slow. Nobody was told.
+
+Two counters, two completely different repairs. And if *neither* moves while messages are missing, they have never arrived here. Then look at the way.
+
+## Reading the answer
+
+| You see | It means | Do next |
+| --- | --- | --- |
+| No line with the port | Nobody is listening | Is the service running? Its log |
+| `127.0.0.1:PORT` | Only for this machine | Change the address in the settings of the program |
+| Many `SYN_SENT` | This machine calls into silence | The address, then the firewalls on the way |
+| `CLOSE_WAIT` that grows for days | The program forgets to close | The programmers |
+| `Recv-Q` stays high | The program *here* is too slow | Look at it |
+| `Send-Q` stays high | The other side does not confirm | Look at `Recv-Q` over there |
+| `segments retransmitted` grows quickly | Packets get lost behind this machine | `netstat -i` on each machine, [mtr](/networking/tools/traceroute/) |
+| `RX-ERR` grows | Broken packets on this cable | Cable, plug, [ethtool](/networking/tools/ethtool/) |
+| `receive buffer errors` grows | A UDP program is too slow | [ss -uam](/networking/tools/ss/#level-9-a-queue-for-letters) shows which |
+| `packets to unknown port` grows | Somebody sends to a door that does not exist | A [recording](/networking/tools/tcpdump/) shows who |
+| On a Mac, all counters of TCP are 0 | You are not allowed to see them | Again with `sudo` |
 
 ## What people get wrong
 
-- **Copying flags between machines.** Linux `-p` shows process information. On macOS and FreeBSD it consumes a protocol argument. Linux `-l` selects listeners. On macOS lowercase `-l` expands IPv6 addresses and uppercase `-L` shows listen queues.
-- **Using `-w` as a universal timer.** On Linux it selects raw sockets. For repeated snapshots try `netstat -ant 2`. On macOS or FreeBSD `netstat -I en0 -w 2` samples the chosen interface. Replace the interface name and use Ctrl+C to stop.
-- **Counting every line as a user.** A browser can open several connections. HTTP/2 can carry many requests on one. A local conversation can appear twice.
-- **Treating a remote port as an identity.** A peer on 443 could be a proxy, a shared service or another application. Check the owning process and application logs before attributing the traffic.
+- **Taking a command from one system to the other.** On Linux, `-p` shows the program, and on a Mac it wants a protocol. On Linux, `-l` means "only listening", and on a Mac "don't shorten long addresses". `-w 2` repeats every two seconds on a Mac, and on Linux it means something completely different. There, write the number at the end: `netstat -ant 2`.
+- **Reading a counter once.** "363 repetitions!" Since when? Of how many? Look twice, subtract, divide.
+- **Counting lines and saying "users".** A browser opens several connections for one page. With HTTP/2, a hundred requests go through a single one.
+- **Forgetting the `-n`.** Then the command hangs exactly on the day when the name server is broken.
+- **"There is a `*` on the right, so everybody can reach us."** The star only says that nobody has called yet. The address on the *left* decides.
 
 ## Practise
 
-### Is the network responsible for those five seconds?
+### Is the network guilty of these five seconds?
 
-Restart the loopback lab. Compare `/berths` and `/slow` using the same curl command from Level 2. Capture a socket snapshot during each. Predict the state, then compare the process and both queues. Stop the lab afterwards.
+Start `socket_lab.py` again. Ask once for `/berths` and once for `/slow`, and take a snapshot during each. A colleague says: "the second page is slow, so the network is slow." Write down three observations that speak against it.
 
 <details class="solution" markdown="1">
-<summary>What result explains a slow request with no network traffic?</summary>
+<summary>Three observations</summary>
 
-Both requests use the same local listener. The fast one may finish before the snapshot. During the slow one, the established pair can have empty queues because the server already read the request. Open `socket_lab.py` and find `sleep(5)`. That line explains the pause. The socket table alone could only narrow the possibilities. Repeating the fast request gives you a control.
+1. The same way, the same server, the same minute: `/berths` is there at once. A slow network would slow down both.
+2. During the five seconds, the state is `ESTABLISHED`. The connection was made at once. Nobody is waiting for an answer to a call.
+3. `Recv-Q` and `Send-Q` are 0 at both ends. No byte is on its way, and none is waiting. So the server has the question and is thinking.
+
+More the table can't say. *Why* it thinks, only the program knows. Open `socket_lab.py` and search for `sleep`. In real life, this is a slow database, and you find it in the log of the program.
+
+You will hardly ever catch `/berths` on a snapshot. It is over too quickly, and only the `TIME_WAIT` remains.
 
 </details>
 
-### The same letters, two different reports
+### Find the loss without a hint
 
-Paste `netstat -anp` into **Reference → Explain a command**. Switch operating systems without editing it. Then append a space and `tcp` on the macOS and BSD tab. Try the same experiment in [All Commands](/networking/tools/reference/#explain-any-command).
+This breaks one of three things in the lab, and does not tell you which. Save it as `hide-count.sh` next to `netlab.sh`, and run it with `bash hide-count.sh`:
+
+```bash
+faults=(loss service-down localhost-only)
+sudo ./netlab.sh fix > /dev/null
+sudo ./netlab.sh break "${faults[RANDOM % 3]}" > /dev/null 2>&1
+echo "Something is wrong with the web server 192.0.2.80."
+```
+
+You may use only `netstat`, and one `curl -s -o /dev/null http://192.0.2.80/big.bin` from the laptop. Which one is it, and which single number proves it?
 
 <details class="solution" markdown="1">
-<summary>Which part changed, and why?</summary>
+<summary>The three pictures</summary>
 
-Linux splits this into `-a`, `-n` and `-p`. It can show the owning process. On the other tab the final switch needs a protocol. With the extra word, `-p tcp` is one instruction. Compare `netstat -rn -f inet6` there with `netstat -rn -6` on Linux. Both narrow the route report to IPv6.
+Begin on the server with `web$ sudo netstat -lntp`.
+
+- **No line with port 80:** the service is down. Repair: `sudo ./netlab.sh start nginx`.
+- **A line with `127.0.0.1:80`:** it listens only to itself. Repair: change the address in the settings and restart it, as in [Ports and UDP](/networking/transport/ports-and-udp/).
+- **`0.0.0.0:80`, as it should be:** then the door is not the problem. Take `netstat -st` before and after a download, and subtract. Around 5 % repetitions instead of less than 1 %: packets get lost.
+
+After the repair, always the same question again, with the same command: the line is there, or the share of the repetitions is back at its old value. For the loss, `sudo ./netlab.sh fix` is the repair here. In a real network, you would now go from cable to cable.
 
 </details>
 
-### A busy server after a deployment
+### A busy server after an update
 
-In a one-minute interval, completed requests double. TCP retransmissions rise from 100 to 105. The same application's `CLOSE_WAIT` count rises from 8 to 380 and stays there ten minutes after traffic returns to normal. Interface errors stay flat. Write down the first two checks you would ask for.
+Yesterday, a program got a new version. In one minute of today's rush hour, it has served twice as many requests as usual. In the same minute, `segments retransmitted` rose from 100 to 105. The number of `CLOSE_WAIT` lines rose from 8 to 380, and ten minutes after the rush they are still there. `netstat -i` shows no errors. What do you look at first, and what do you *not* follow up?
 
 <details class="solution" markdown="1">
-<summary>Which hypothesis should you test first?</summary>
+<summary>What is loud, and what is important</summary>
 
-Follow a sample of the original socket pairs and verify the process still owns them. Check open descriptor counts and the application's cleanup paths, especially exceptions introduced in the release. Five additional retransmissions across the machine give little context without traffic volume. Compare a known good version under similar load. After repair, old sockets should drain and new work should complete without steady descriptor growth.
+**Important:** the 380. The other sides have all hung up, and the program does not notice. This does not go away by itself. Take three of these lines, note their port numbers, and look again after five minutes. If they are the same, it is proved. Then compare with the version of yesterday, and look above all at the code for errors: often a connection is closed when everything goes well, and forgotten when something fails.
+
+**What happens if nobody does anything?** Each of these lines is an open file. There is a limit (`ulimit -n`), often 1,024. At this speed it is reached tomorrow, and then the program can't take any callers: `Too many open files`. A restart helps at once, and only until the next rush hour. Write that into the ticket, so that nobody believes it has been repaired.
+
+**Not important:** five repetitions in a minute with thousands of packets.
+
+**The proof after the repair:** the same rush hour, and ten minutes later the number is back at 8.
 
 </details>
 
 ## Check yourself
 
 <details class="check">
-<summary>A listener shows a wildcard in the foreign column and loopback in the local column. Who can connect directly?</summary>
-<p>Clients that can reach that loopback address in the same network context. The peer wildcard means no client is selected yet. Check proxies and forwarding separately.</p>
+<summary>A line shows <code>127.0.0.1:5432</code> on the left and <code>0.0.0.0:*</code> on the right. A colleague is worried: "our database is open to everybody!" Is it?</summary>
+<p>No. The left side counts, and it says: only for programs on this machine. The right side only says that nobody has called yet. (It could still be reached through a detour: a web page on the same machine that asks the database, or a <a href="/networking/services/ssh/">tunnel</a>.)</p>
 </details>
 
 <details class="check">
-<summary>A route exists and the interface has transmitted packets. Has the destination received this request?</summary>
-<p>Those observations describe a possible path and aggregate activity. Match the particular request with an acknowledgement, a second capture or a server log.</p>
+<summary>The table has a route to 10.20.0.0, and <code>TX-OK</code> of the card grows. Has my request arrived there?</summary>
+<p>You don't know. The route says where the packet <em>would</em> go, and the counter says that <em>some</em> packets have gone out. Whether yours has arrived, only the other side can tell you: with an answer, with its log, or with a recording over there.</p>
 </details>
 
 <details class="check">
-<summary>On modern Linux, which tools take over the main jobs?</summary>
-<p>Use <code>ss</code> for sockets and timers, <code>ip route</code> for routes, <code>ip -s link</code> for interface counters and <code>nstat</code> for protocol counters. Check the sampling rules before comparing numbers across tools.</p>
+<summary><code>netstat -s</code> shows 40,000 <code>segments retransmitted</code>. The machine has been running for 300 days. Do you call somebody?</summary>
+<p>No. Look at how many were sent in the same time. If it was a billion, then 40,000 are nothing at all. And even with a bad share, you don't know <em>when</em> it happened. Look twice, a minute apart, during the time when people complain.</p>
+</details>
+
+<details class="check">
+<summary>You are on a new Linux without <code>netstat</code>, and somebody sends you a guide from 2009 with <code>netstat -tulpn</code>, <code>netstat -rn</code>, <code>netstat -i</code> and <code>netstat -s</code>. What do you type?</summary>
+<p><code>ss -tulpn</code> (the letters are the same, on purpose), <code>ip route</code>, <code>ip -s link</code>, and <code>nstat -az</code>. You don't need to install the old package for this.</p>
 </details>

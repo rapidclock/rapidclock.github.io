@@ -1,9 +1,9 @@
 ---
 title: "Case files"
 kind: playbook
-description: Eighteen real faults, each with a complaint and the recorded output of every command you may want to run. Find the cause with as few commands as you can.
+description: Eighteen real faults and four suspected attacks, each with a complaint and the recorded output of every command you may want to run. Find the cause with as few commands as you can.
 level: Intermediate
-time: 3 h
+time: 4 h
 prereqs:
   - /networking/diagnosis/the-method/
   - /networking/diagnosis/cannot-connect/
@@ -51,6 +51,23 @@ And when you know the cause, the case is only half done. **Find it, repair it, p
 
 {% include case-files.html %}
 
+### Four more: is it an attack?
+
+In the next four cases, somebody says the word "attack". Sometimes a person says it, and once a letter does. When people hear this word they become fast, and then they pull plugs. So the task is a little different here. **First find out what really happens. Only then decide whether somebody is to blame.** At least one of the four is quite harmless, and it is just as important to recognise that one.
+
+The network is the one from above, with a few things added:
+
+- **Names:** the domain `harbor.example` is signed. `laptop` and `desk` now ask the office's own name server on `files`, 192.168.20.5. It checks signatures and refuses an answer that doesn't pass. The phone still asks the router, 192.168.10.1, which doesn't check. If signatures are new to you, read [Trust the Name](/networking/services/trust-the-name/) first.
+- **IPv6:** `laptop` learns its way out from the router, as nearly every computer does. (In the cases above it had been typed in by hand.)
+- **The router** writes down every call that goes through it. Two small programs make a table of that: `talk.sh` shows who called whom, how often, and how much was sent. `when.sh` shows at what times `files` called somebody outside.
+- **The company's notes** say who may call whom, and what for. They were written *before* today. And they lie on `desk`, the administrators' computer, and not on `files`. Both together make them worth more than anything that you find on a machine about which you have doubts.
+
+- **Addresses:** the lab has only one network for "somewhere on the internet", 192.0.2.0/24. Our two servers in the data centre live there, `.80` and `.53`. Every other address in it is somewhere outside, at another company. Whether that is a good or a bad one, only the notes can tell you.
+
+The recordings were made on a Tuesday. The router had been counting for about a minute.
+
+{% include case-files.html data="guardcases" src="net-guard-cases" level="4" %}
+
 ## Practise
 
 The cases above are recordings. In the lab, you can do the same live, and there you have to think of the command yourself:
@@ -75,6 +92,12 @@ sudo ./netlab.sh shell laptop
 <p>The ones at the provider: the loop, the lost way back, the packet size, the losses, IPv6. Send what you have measured: from where, to where, when, with which command, and the last place that answered. "It doesn't work" costs you a day in the queue.</p>
 </details>
 
+<details class="check">
+<summary>Four mornings, live. Build the scene with <code>sudo ./netlab.sh extra suspicion</code>, wait a minute, and write down what an <em>ordinary</em> morning looks like. Then run <code>break suspicion</code> without a name. What do you see now that is not on your list?</summary>
+<p>Look at the same places in the same order both times: the default routes of <code>laptop</code>, one question to the name server, the two tables of the router, and the notes. Your folder is <code>/run/netlab/suspicion</code>. Whatever is on the second list and not on the first is your trail. This is why people who look after networks look at them on good days too: without a picture of an ordinary morning, <em>everything</em> looks suspicious.</p>
+<p><code>sudo ./netlab.sh check suspicion</code> is the judge, and <code>sudo ./netlab.sh reveal</code> tells you the cause. If the cause was the company's own copy, then <code>check</code> also wants to see that it is <em>still running</em>: whoever stopped it has done harm.</p>
+</details>
+
 ## Check yourself
 
 <details class="check">
@@ -90,4 +113,14 @@ sudo ./netlab.sh shell laptop
 <details class="check">
 <summary>In which three cases did you need the <em>other</em> end to be sure?</summary>
 <p>The missing NAT, the lost way back, and the packet size. From here, all of them are only silence. At the server you saw that the calls did arrive, with which sender, and what became of the answers.</p>
+</details>
+
+<details class="check">
+<summary>Two programs on <code>files</code> call somebody outside at regular times. One is harmless and one is not. Which observation separates them, and which one does not?</summary>
+<p>The rhythm does not separate them: both are regular, because both are programs. The amount does not either: both send very little. What separates them is that the one address is in the company's notes and the other is not, and that one program lives where programs live and the other in a folder for temporary files, put there at three in the morning.</p>
+</details>
+
+<details class="check">
+<summary>In the case of the large weekly copy, three things had to fit together. Why is the name of the program not enough?</summary>
+<p>Because a name costs nothing. Everybody can call a file <code>backup.py</code>. Address, port and time were written down before, by somebody else, in a place that this machine can't change. A thief would have to know all of it and stick to it, and then Tim would still say on the phone: "No, we stopped that in spring."</p>
 </details>

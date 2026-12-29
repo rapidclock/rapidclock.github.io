@@ -5,14 +5,16 @@
 // one file per case in assets/data/net-cases/ or ds-cases/, loaded when the case
 // is opened. A set of cases may bring its own `groups` for the menu, its own
 // `words`, and `signs`: what one would see if a wrongly chosen cause were right.
-const root = document.querySelector(".cases");
-const DONE = root?.dataset.key || "cs_net_cases";
-const LEVEL = Number(root?.dataset.level) || 2; // of the heading above a case
+// A page may hold several desks, each with its own set.
+const DESKS = document.querySelectorAll(".cases");
+const BASE = DESKS[0]?.dataset.base || "";
 const WORDS = {
   one: "command",
   many: "commands",
   label: "Output of your commands",
   empty: "Nothing yet. Choose a command on the left. Which question do you want answered first?",
+  break: "CAUSE",
+  check: "",
   tryit: "To feel it with your own hands, run `sudo ./netlab.sh break CAUSE` in the lab.",
 };
 
@@ -31,7 +33,7 @@ function rich(text) {
     if (s.startsWith("`")) out.append(make("code", { textContent: s.slice(1, -1) }));
     else if (s.startsWith("**")) out.append(make("strong", { textContent: s.slice(2, -2) }));
     else if (s.startsWith("*")) out.append(make("em", { textContent: s.slice(1, -1) }));
-    else if (link) out.append(make("a", { href: root.dataset.base + link[2], textContent: link[1] }));
+    else if (link) out.append(make("a", { href: BASE + link[2], textContent: link[1] }));
     else out.append(s);
   }
   return out;
@@ -49,22 +51,24 @@ const GROUPS = [
   ["Ask the provider for", ["isp1route", "isp2route"]],
 ];
 
-const load = () => {
+const load = (key) => {
   try {
-    return JSON.parse(localStorage.getItem(DONE)) || {};
+    return JSON.parse(localStorage.getItem(key)) || {};
   } catch (_) {
     return {};
   }
 };
 
-function start() {
-  const data = JSON.parse(document.getElementById("case-data").textContent);
+function start(root, number) {
+  const DONE = root.dataset.key || "cs_net_cases";
+  const LEVEL = Number(root.dataset.level) || 2; // of the heading above a case
+  const data = JSON.parse(root.querySelector("script[type='application/json']").textContent);
   const cases = data.cases;
   const words = { ...WORDS, ...data.words };
   const amount = (n) => `${n} ${n === 1 ? words.one : words.many}`;
-  const solved = load();
+  const solved = load(DONE);
   const list = make("ol", { className: "case-list" });
-  const desk = make("div", { className: "case-desk", id: "case-desk" });
+  const desk = make("div", { className: "case-desk" });
   const score = make("p", { className: "case-score" });
 
   const paintList = () => {
@@ -137,7 +141,7 @@ function start() {
     }
 
     // Naming the cause.
-    const pickId = "case-cause";
+    const pickId = `case-cause-${number}`;
     const select = make("select", { id: pickId }, [make("option", { value: "", textContent: "Choose…" }), ...Object.entries(data.causes).map(([k, v]) => make("option", { value: k, textContent: v }))]);
     const say = make("div", { className: "case-verdict" });
     say.setAttribute("aria-live", "polite");
@@ -147,7 +151,7 @@ function start() {
       if (!lines) return [];
       const theirs = data.provider?.includes(cause) ? " In real life, only the provider can do this. In the lab, you are the provider too." : "";
       return [
-        make("p", {}, [make("strong", { textContent: "Now with your own hands. " }), "Cause it in the lab with ", make("code", { textContent: `sudo ./netlab.sh break ${cause}` }), ". On which machine will you type what? Do it, and prove it with ", make("code", { textContent: "sudo ./netlab.sh check" }), `.${theirs}`]),
+        make("p", {}, [make("strong", { textContent: "Now with your own hands. " }), "Cause it in the lab with ", make("code", { textContent: `sudo ./netlab.sh break ${words.break.replace("CAUSE", cause)}` }), ". On which machine will you type what? Do it, and prove it with ", make("code", { textContent: `sudo ./netlab.sh check ${words.check}`.trim() }), `.${theirs}`]),
         make("details", { className: "case-repair" }, [make("summary", { textContent: "Compare your commands" }), make("pre", {}, make("code", { textContent: lines.join("\n") }))]),
       ];
     };
@@ -223,4 +227,4 @@ function start() {
   open(wanted >= 0 ? wanted : Math.max(0, first), wanted >= 0);
 }
 
-if (root) start();
+DESKS.forEach(start);

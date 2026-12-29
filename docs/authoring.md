@@ -26,7 +26,8 @@ build an interactive visual. Read it once end to end; after that, the
 | `templates/` | Starting points for each page type and for a visual module. |
 | `_data/nettools/`, `_data/netcmds.yml`, `_data/netcases.yml` | The networking tools' reference data, single commands, and the case files. See [Networking pages](#networking-pages). |
 | `assets/labs/netlab.sh` | The practice network behind every recorded output of the Networking track. |
-| `assets/labs/netcases.sh` | Six more small networks, each with one fault, for the page of networks that the reader has never seen. |
+| `assets/labs/netguard.sh` | The scenes of the security lessons (signed names, logins at the socket, a sensor, overload, zones, an incident …). `netlab.sh` reads it when somebody asks for one of them. Each scene has its own faults and its own `check`. |
+| `assets/labs/netcases.sh` | Eight more small networks, each with one fault, for the page of networks that the reader has never seen, and a ninth with five weak points for the final challenge. |
 | `_data/dscases.yml`, `assets/labs/lampshop.py` | The case files of the Distributed Systems track, and the simulated shop behind them. See [Case files](#case-files). |
 | `scripts/` | `validate_content.py`, `check_examples.py`, `smoke_visuals.js`, `check_protocols.mjs`, `check_net.mjs`, `check_break_games.mjs`, `check_tools.py`, `check_ds_cases.py`. |
 
@@ -562,6 +563,10 @@ must be there for every case, or an extra one would give the answer away.
 They are shown after the reader has named the cause. Test them: `break`, the
 commands, and then `netlab.sh check` must pass.
 
+The four cases below them, in which somebody says "attack", are a set of their
+own: `_data/guardcases.yml` and `assets/data/net-guard-cases/`, recorded in the
+scene `suspicion` of `assets/labs/netguard.sh`.
+
 The networks on `/networking/diagnosis/unseen-networks/` are in
 `assets/labs/netcases.sh`. Each has a `story`, an `up` and a `check` function.
 Test a change with `up`, `check` (must fail), the repair from the page, and
@@ -578,13 +583,14 @@ networking cases, and this one shows those of the lamp shop on
 ```
 
 `data` is the file in `_data/`, `src` the folder in `assets/data/`, and `level`
-the heading level of a case. A set may bring some things of its own:
+the heading level of a case. A page may hold several desks. A set may bring some things of its own:
 
 - `groups`: the menu, as a list of `[name, [ids of the recordings]]`
 - `words`: what one recording is called (`one`, `many`), and the line that is
   shown before the first one (`empty`) and after the last one (`tryit`, in which
   `CAUSE` becomes the name of the cause; it is left out for a cause that has
-  commands under `repairs`)
+  commands under `repairs`). For a cause with commands under `repairs`, `break`
+  and `check` say what follows `netlab.sh break` and `netlab.sh check`
 - `signs`: for each cause, what the reader *would* have seen if it were the right
   one. It answers a wrong choice, after the words "No. If that were the cause, "
 

@@ -4,7 +4,7 @@
   JavaScript, each case is a complaint with its solution folded away.
   Another set of cases: data="dscases" (the file in _data) src="ds-cases"
   (the folder in assets/data). level="4" makes the title of a case an h4, for a
-  desk below an h3. Without it, it is an h2.
+  desk below an h3. Without it, it is an h2. A page may hold several desks.
 {%- endcomment -%}
 {%- assign cfdata = include.data | default: "netcases" -%}
 {%- assign cfsrc = include.src | default: "net-cases" -%}
@@ -23,5 +23,5 @@
 </details>
 {%- endfor %}
 </div>
-<script type="application/json" id="case-data">{{ cf | jsonify | replace: "</", "<\/" }}</script>
+<script type="application/json">{{ cf | jsonify | replace: "</", "<\/" }}</script>
 </div>

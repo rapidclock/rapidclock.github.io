@@ -2,7 +2,7 @@
 title: "ICMP"
 description: When a packet dies on the way, somebody usually writes to the sender and says why. Learn to read these letters. Ping and traceroute are built from nothing else.
 level: Beginner
-time: 25 min
+time: 35 min
 prereqs:
   - /networking/ip/routing/
 next:
@@ -242,6 +242,119 @@ From 203.0.113.1 icmp_seq=11 Time to live exceeded
 All 20 packets died at the same router, and it wrote seven letters: six at once, and one more a second later. For the other 13 there is no line at all. This is Linux's own limit for one receiver (`net.ipv4.icmp_ratelimit`), and every router has one like it. So a missing letter does not prove that nothing happened.
 
 Each of these errors points to a different place in the network. Learn to look at *who* writes before you look at *what*.
+
+### The message that moves a route
+
+All the letters so far *report* something. One of them *changes* something. It is number 5, the **redirect**. Give the office a second router, and see it work:
+
+```text
+$ sudo ./netlab.sh extra secondrouter
+The office has a second router now, r2 (192.168.10.2). Behind it is the warehouse, 10.77.0.0/24.
+Only gw knows this. All other machines still send everything to gw.
+laptop$ ip route get 10.77.0.1
+10.77.0.1 via 192.168.10.1 dev eth0 src 192.168.10.20 uid 0
+    cache
+laptop$ ping -c 3 10.77.0.1
+PING 10.77.0.1 (10.77.0.1) 56(84) bytes of data.
+64 bytes from 10.77.0.1: icmp_seq=1 ttl=64 time=10.9 ms
+From 192.168.10.1: icmp_seq=2 Redirect Host(New nexthop: 192.168.10.2)
+64 bytes from 10.77.0.1: icmp_seq=2 ttl=64 time=4.90 ms
+From 192.168.10.1: icmp_seq=3 Redirect Host(New nexthop: 192.168.10.2)
+64 bytes from 10.77.0.1: icmp_seq=3 ttl=64 time=2.88 ms
+
+--- 10.77.0.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 2007ms
+rtt min/avg/max/mdev = 2.875/6.207/10.853/3.386 ms
+laptop$ ip route get 10.77.0.1
+10.77.0.1 via 192.168.10.2 dev eth0 src 192.168.10.20 uid 0
+    cache <redirected> expires 299sec
+```
+
+The laptop only knows gw, so it sends everything there. gw sees that the packet has to go back out on the same cable, to r2. It delivers it, and adds a letter: "next time, go to 192.168.10.2 yourself". The laptop obeys. Look at the last answer: `via 192.168.10.2`, `<redirected>`. Nobody has typed a route. A letter from the network has done it. (A router writes only a few such letters to one address and then keeps quiet for a while. If you repeat a step in this section and no `Redirect` comes, wait for half a minute.)
+
+Here the letter is honest, and it saves a detour. But read the words again as a careful person: **a machine changes the way of its traffic, because an unsigned message said so.** The laptop checks only that the letter *says* it comes from its present router, and an address is easy to write on a letter. Whoever sits on the same cable can say "for the bank, go to me", and then reads along or changes things. And there is a second danger, without any stranger. Somebody replaces r2 by a new router, with a new address, and enters it in gw, where the route belongs:
+
+```text
+r2$ ip addr del 192.168.10.2/24 dev eth0; ip addr add 192.168.10.3/24 dev eth0
+gw$ ip route replace 10.77.0.0/24 via 192.168.10.3
+desk$ ping -c 1 -W 1 10.77.0.1 | grep -E "ttl|loss"
+64 bytes from 10.77.0.1: icmp_seq=1 ttl=64 time=2.47 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+laptop$ ip neigh flush dev eth0; ping -c 3 -W 1 10.77.0.1 | grep -E "ttl|loss|From"
+3 packets transmitted, 0 received, 100% packet loss, time 2060ms
+laptop$ ip route get 10.77.0.1
+10.77.0.1 via 192.168.10.2 dev eth0 src 192.168.10.20 uid 0
+    cache <redirected>
+```
+
+(`desk` never got a letter, and works. `laptop` fails. The `ip neigh flush` is only for the lab: there, the "new router" has the same network card as the old one, so the laptop would still find it for a while by its hardware address.) Two machines side by side, the same settings, and one of them can't reach the warehouse. In the routing table of the laptop, which you would look at first, there is **nothing wrong**, because a redirected route isn't in it. You only see it with `ip route get`. After five minutes the fault is gone by itself, before you have found it. If you are in a hurry:
+
+```text
+laptop$ ip route flush cache; ping -c 1 -W 1 10.77.0.1 | grep -E "ttl|loss"
+64 bytes from 10.77.0.1: icmp_seq=1 ttl=64 time=1.56 ms
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+```
+
+**The rule that follows.** On a server, and on every machine with a fixed place, switch it off: such a machine should have its routes from you, and from nobody else. On Linux there are two switches for it, one for `all` and one for each card. Watch what happens if you only use the first one:
+
+```text
+laptop$ sysctl -w net.ipv4.conf.all.accept_redirects=0
+net.ipv4.conf.all.accept_redirects = 0
+laptop$ ping -c 3 10.77.0.1 | grep -E "ttl|loss|Redirect"; ip route get 10.77.0.1
+64 bytes from 10.77.0.1: icmp_seq=1 ttl=64 time=18.7 ms
+From 192.168.10.1: icmp_seq=2 Redirect Host(New nexthop: 192.168.10.3)
+64 bytes from 10.77.0.1: icmp_seq=2 ttl=64 time=6.44 ms
+From 192.168.10.1: icmp_seq=3 Redirect Host(New nexthop: 192.168.10.3)
+64 bytes from 10.77.0.1: icmp_seq=3 ttl=64 time=3.02 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+10.77.0.1 via 192.168.10.3 dev eth0 src 192.168.10.20 uid 0
+    cache <redirected> expires 299sec
+```
+
+Redirected, although `all` is 0! On a machine that is no router, one of the two is enough to say yes. So both must say no:
+
+```text
+laptop$ sysctl -w net.ipv4.conf.eth0.accept_redirects=0; ip route flush cache
+net.ipv4.conf.eth0.accept_redirects = 0
+laptop$ ping -c 3 10.77.0.1 | grep -E "ttl|loss|Redirect"; ip route get 10.77.0.1
+64 bytes from 10.77.0.1: icmp_seq=1 ttl=64 time=1.75 ms
+From 192.168.10.1: icmp_seq=2 Redirect Host(New nexthop: 192.168.10.3)
+64 bytes from 10.77.0.1: icmp_seq=2 ttl=64 time=1.90 ms
+From 192.168.10.1: icmp_seq=3 Redirect Host(New nexthop: 192.168.10.3)
+64 bytes from 10.77.0.1: icmp_seq=3 ttl=64 time=2.35 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2005ms
+10.77.0.1 via 192.168.10.1 dev eth0 src 192.168.10.20 uid 0
+    cache
+```
+
+The letters still come, and the laptop stays with `via 192.168.10.1`. Everything arrives, by the small detour. If you don't like the detour, write the route down yourself, and gw has no reason to write letters any more:
+
+```text
+laptop$ ip route add 10.77.0.0/24 via 192.168.10.3; ping -c 3 10.77.0.1 | grep -E "ttl|loss|Redirect"
+64 bytes from 10.77.0.1: icmp_seq=1 ttl=64 time=0.710 ms
+64 bytes from 10.77.0.1: icmp_seq=2 ttl=64 time=0.523 ms
+64 bytes from 10.77.0.1: icmp_seq=3 ttl=64 time=0.505 ms
+3 packets transmitted, 3 received, 0% packet loss, time 2006ms
+```
+
+To keep it after a restart, put these lines into the file `/etc/sysctl.d/60-no-redirects.conf`, and load it with `sudo sysctl --system`. `default` is for cards that appear later, and the last line is for IPv6, which has the same letter with another number:
+
+```ini
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.conf.default.accept_redirects = 0
+net.ipv4.conf.eth0.accept_redirects = 0
+net.ipv6.conf.all.accept_redirects = 0
+net.ipv6.conf.eth0.accept_redirects = 0
+```
+
+**How do you notice a false one?** Your network either has redirects for a good reason, or it has none. So look once on a quiet day, for some minutes, and then you know what is normal:
+
+```text
+laptop$ timeout 6 tcpdump -l -t -e -n -i eth0 "icmp[0] == 5"
+02:00:00:00:10:01 > 02:00:00:00:10:20, ethertype IPv4 (0x0800), length 126: 192.168.10.1 > 192.168.10. …
+```
+
+`-e` shows the hardware address of the writer, `02:00:00:00:10:01`. That is gw's own card. If the letter says "I am 192.168.10.1" and comes from another card, it is a lie, and the switch tells you [behind which port](/networking/link/switching/) this card is. The opposite proves nothing: a hardware address is copied in ten seconds. If the address is right and you still don't trust the letter, ask the router itself whether it has a route to this place, and look whether the address [jumps between two ports](/networking/link/switching/#an-address-that-jumps).
 
 ## Build it by hand
 
@@ -606,10 +719,16 @@ if __name__ == "__main__":
 | `Time to live exceeded` in a normal ping | A router on the way | A routing loop |
 | `Packet filtered`, or "admin prohibited" | A firewall | A rule forbids it |
 | `Redirect Host` between the answers | Your router | It had to pass your packet to a neighbour of yours. Your mask is too long, or another router on your cable is the better way |
+| Of two equal machines, one can't reach a network, for some minutes, and its routing table is right | The machine | It has followed a redirect to a router that is gone. `ip route get ADDRESS` shows `<redirected>`. Repair: `ip route flush cache`, and switch redirects off |
 | `Connection refused` from a UDP program | The machine | Its port is closed |
 | Nothing at all | Nobody | Machine off, dropped by a firewall, or no way back |
 
 ## Check yourself
+
+<details class="check">
+<summary>You have set `net.ipv4.conf.all.accept_redirects = 0` on a server. A week later `ip route get` shows `&lt;redirected&gt;`. How can that be?</summary>
+<p>On a machine that doesn't route, a yes from <code>all</code> <em>or</em> from the card is enough. The card still says 1. Set it for the card too, and for <code>default</code>, so that a new card doesn't bring it back. And test it: this setting looks right in the file and does nothing.</p>
+</details>
 
 <details class="check">
 <summary>You ping 10.4.7.9 and get "From 10.4.0.1: Destination Host Unreachable". Which parts of the network are proven to work?</summary>

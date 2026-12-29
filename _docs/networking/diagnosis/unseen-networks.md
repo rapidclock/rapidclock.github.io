@@ -1,9 +1,9 @@
 ---
 title: "Networks you have never seen"
 kind: playbook
-description: Six small networks that are not the lab's office, each with a drawing, a complaint and one fault. A clinic, a factory, containers, two routers, a data centre and a VPN. Read, find, repair, prove.
+description: Eight small networks that are not the lab's office, each with a drawing, a complaint and one fault. A clinic, a factory, containers, two routers, a data centre, a VPN, a camera and a school. Read, find, repair, prove.
 level: Advanced
-time: 4 h
+time: 6 h
 prereqs:
   - /networking/diagnosis/map-a-network/
   - /networking/diagnosis/case-files/
@@ -16,18 +16,18 @@ next:
 
 By now you know the lab's office as you know your own kitchen. If something is wrong there, your hand finds the place by itself. That is good, and it is also a danger. Do you know *networks*, or do you know *this* one?
 
-There is only one way to find out. Here are six others. Nothing in them comes from the lab: other addresses, other machines, other people. Each has a drawing, a complaint, and one fault. And each fault is one that people really have, and that has cost somebody a weekend.
+There is only one way to find out. Here are eight others. Nothing in them comes from the lab: other addresses, other machines, other people. Each has a drawing, a complaint, and one fault. And each fault is one that people really have, and that has cost somebody a weekend. The last two are about security: something in the network does what it should not do, and nobody has understood yet who it is.
 
 ## The way through
 
-### Get the six networks
+### Get the eight networks
 
 One script builds them, one at a time. Do not read it, because the faults are written in it.
 
 ```bash
 curl -O https://rapidclock.github.io/assets/labs/netcases.sh
 chmod +x netcases.sh
-sudo apt install -y keepalived wireguard-tools
+sudo apt install -y keepalived wireguard-tools nginx nftables conntrack
 sudo ./netcases.sh 1 up
 sudo ./netcases.sh 1 story
 ```
@@ -46,13 +46,13 @@ There is no `fix` and no `reveal`. If you have made a mess, `up` builds it again
 ### Work like this
 
 1. **Read the drawing** with the [six questions](/networking/diagnosis/map-a-network/), before you type anything. Put your finger on the way of one packet, there and back.
-2. **Write down what the people say, in two columns:** what they have *seen*, and what they *conclude* from it. "Ping works" was seen. "So it is the program" was concluded. In all six stories, the first column is true and the second is wrong.
+2. **Write down what the people say, in two columns:** what they have *seen*, and what they *conclude* from it. "Ping works" was seen. "So it is the program" was concluded. In all eight stories, the first column is true and the second is wrong.
 3. **Make the fault appear** with one command.
 4. **Cut in the middle**, as always.
-5. **Repair as little as possible.** One or two lines are enough each time (in number 2 it is four). If you need ten, you are repairing something that was not broken.
+5. **Repair as little as possible.** One or two lines are enough most times (in number 2 it is four, and in number 8 six). If you need ten, you are repairing something that was not broken.
 6. **`check`**, and then the question that is not in the script: how do we prevent the next one?
 
-Allow yourself 45 minutes for each, and take them on six different days. If you are stuck, there are two hints. The first tells you *where to look*, the second *what to compare*.
+Allow yourself 45 minutes for each, and take them on eight different days. If you are stuck, there are two hints. The first tells you *where to look*, the second *what to compare*.
 
 ### Network 1: the white page
 
@@ -370,15 +370,235 @@ And for the company? The real repair is another prefix for the *office*, one tha
 
 </details>
 
-## Practise
+### Network 7: the account is locked
+
+Four architects, one switch, and an account that is locked again and again.
 
 <details class="check">
-<summary>In all six stories, people had concluded something wrong from something true. Which sentence was it in each, and what would have been the right conclusion?</summary>
-<p>1: "Port 80 is open, so it is the program." Right: three small packets get through, and nothing is said about the fourth. 2: "The internet works, so it is not my computer." Right: her computer is in <em>some</em> network. 3: "The app answers, so it is the network." Right: it answers <em>him</em>. Whom does the proxy ask? 4: "Both lines are clean." Right: then it is something that both use. 5: "The program runs and has not crashed." Right: it has not failed, it is waiting. 6: "It says connected." Right: the tunnel stands.</p>
+<summary>First hint</summary>
+<p>"One of us keeps typing the old password." This is a guess, and there is somebody who knows. The server with the drawings writes down <em>who</em> has asked. How many people work at two-second intervals?</p>
 </details>
 
 <details class="check">
-<summary>Which of the six would you have found with a ping, and which not?</summary>
+<summary>Second hint</summary>
+<p>You know the address. Now find the device behind it, and the socket that it is plugged into. And before you write a rule: on which machine does a packet from this device to the server <em>really pass by</em>? Put your finger on the drawing and follow the way.</p>
+</details>
+
+<details class="solution" markdown="1">
+<summary>What it was</summary>
+
+```text
+lena$ curl -s -u office:gable26 http://172.20.5.10/
+<h1>Locked</h1>the account 'office' is locked: too many wrong passwords
+plans$ tail -n 4 /run/netcases/7/plans.log
+08:34:59 172.20.5.61 account office, WRONG password -> locked
+08:35:01 172.20.5.61 account office, WRONG password -> locked
+08:35:03 172.20.5.61 account office, WRONG password -> locked
+08:35:04 172.20.5.21 account office, right password -> locked
+```
+
+The last line is Lena, with the right password, and she is locked out as well. The others come every two seconds from 172.20.5.61. This isn't a person. And .61 is on no list. Two others know it, the recorder and the switch:
+
+```text
+recorder$ grep -n "http://" /run/netcases/7/recorder.py
+8:            last[:] = [time.time(), urllib.request.urlopen("http://172.20.5.61/picture", timeout=2).read().decode()]
+plans$ ip neigh show 172.20.5.61
+172.20.5.61 dev eth0 lladdr 06:3c:d9:48:b0:79 REACHABLE
+sw$ bridge fdb show br br0 | grep 06:3c:d9:48:b0:79
+06:3c:d9:48:b0:79 dev camera master br0
+```
+
+It is the **camera**. A camera does not want any drawings. Somebody else is using it. But the router lets nobody in, and this sentence is even true. So how did they come in? Ask the router with whom the camera talks:
+
+```text
+edge$ conntrack -L -p tcp 2> /dev/null | grep 172.20.5.61
+tcp      6 431987 ESTABLISHED src=172.20.5.61 dst=203.0.113.99 sport=56668 dport=443 src=203.0.113.99 dst=198.51.100.34 sport=443 dport=56668 [ASSURED] mark=0 use=1
+```
+
+Read the direction. The camera has called *out*, to 203.0.113.99, port 443. The router allows that, and it lets the answers in, because they belong to a call from inside. Whoever sits at the other end can say through this open line what the camera should do next. **"Nobody gets in from outside" doesn't help if something inside opens the door.** How the first program got onto the camera we don't know: perhaps through its factory password, or it came with it from the shop.
+
+**The first idea is a rule on the router.** Try it, because this mistake is made everywhere:
+
+```text
+edge$ nft insert rule inet filter forward ip saddr 172.20.5.61 counter drop
+edge$ nft list chain inet filter forward | grep drop
+		ip saddr 172.20.5.61 counter packets 0 bytes 0 drop
+plans$ tail -n 2 /run/netcases/7/plans.log
+08:35:05 172.20.5.61 account office, WRONG password -> locked
+08:35:07 172.20.5.61 account office, WRONG password -> locked
+camera$ nc -vz -w 2 172.20.5.10 80
+Connection to 172.20.5.10 80 port [tcp/http] succeeded!
+```
+
+The counter stands at 0, and the wrong passwords go on. (Take the rule out again afterwards. It does no harm, but in a year nobody will know what it was for.) Now look at the drawing again. The camera and the server are plugged into the same switch, and in the same prefix. The camera asks with ARP for the server's hardware address and sends the frame straight to it. It never passes the router. **A firewall only sees what goes through it.** In a network with one switch for everything, nothing between two neighbours goes through it. This is what people mean by a *flat* network.
+
+So the rule belongs where the frames do pass by: on the switch, at the camera's socket. What does the camera need? The recorder fetches its pictures. That is all.
+
+```text
+sw$ nft add table bridge guard
+sw$ nft add chain bridge guard ports "{ type filter hook forward priority 0; }"
+sw$ nft add rule bridge guard ports iifname camera oifname != recorder counter drop
+sw$ nft list table bridge guard
+table bridge guard {
+	chain ports {
+		type filter hook forward priority 0; policy accept;
+		iifname "camera" oifname != "recorder" counter packets 10 bytes 552 drop
+	}
+}
+```
+
+What comes in at the socket `camera` may go out only at the socket `recorder`. This covers everything at once: the drawings, the other computers, and the line to the outside, because the way to the router is closed too. The recorder still gets its pictures. And after twenty seconds without a wrong password, the lock opens by itself.
+
+```text
+$ sudo ./netcases.sh 7 check
+  (this takes up to half a minute)
+  works        Lena opens the drawings
+  works        they stay open for ten seconds more
+  works        Omar sees the door, on the recorder
+  works        Lena has the internet
+  closed       the camera can't reach the drawings
+  closed       the camera can't reach Lena's computer
+  closed       the camera can't reach the outside
+Everybody can work.
+```
+
+Two half repairs are tempting. A rule on the *server* that blocks .61: the drawings open, and the camera goes on with Lena's computer. And pulling the camera's plug: quick, and as first aid it is right. But then the picture of the door is gone, and next week somebody will plug it in again.
+
+**It isn't over yet.** The camera itself still belongs to somebody else. Take it off the wall, reset it, put the newest software on it, and give it a password of its own. If the maker no longer offers new software, throw it away. Then look through the logs: did one of its attempts ever succeed? And change the password `gable26` in any case: it goes over the wire unprotected (`http`, not `https`), and a stranger has been sitting in this network for days.
+
+**Remember:** devices that nobody looks after need a socket from which they can reach only what they need. Not when they become suspicious, but on the day when they are screwed to the wall. The whole way there is in [Who May Talk to Whom](/networking/design/who-may-talk-to-whom/).
+
+</details>
+
+### Network 8: the attack from the school
+
+A page for renting rooms, and an address from which nearly everything comes.
+
+<details class="check">
+<summary>First hint</summary>
+<p>"It comes from one address, so it is one attacker." Look at the drawing: how many computers can stand behind 198.51.100.7? Count the lines in the log of <code>door</code> not by address, but by something else that is written there.</p>
+</details>
+
+<details class="check">
+<summary>Second hint</summary>
+<p>You need a rule that hits only <em>one</em> of the callers behind the address. In what way do its questions differ from those of the pupils? In nginx, <code>limit_req</code> counts by a key, and you choose the key. A question whose key is empty is not counted at all.</p>
+</details>
+
+<details class="solution" markdown="1">
+<summary>What it was</summary>
+
+```text
+guest$ curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' -A Mozilla/5.0 http://203.0.113.10/
+200 after 5.070530 s
+door$ cut -d' ' -f3 /run/netcases/8/door.access | sort | uniq -c
+      5 192.0.2.50
+    102 198.51.100.7
+door$ cut -d'"' -f2,4 /run/netcases/8/door.access | sort | uniq -c
+     13 GET / HTTP/1.1"Mozilla/5.0
+     97 GET /free?day=all HTTP/1.1"HallBoard/0.9
+```
+
+Five seconds for a small page, half a minute after the start. It becomes ten later. (Sometimes two more lines are written between two commands, so the sums differ a little.)
+
+The first count is the one from the complaint: one address, nearly everything. The second count shows more: **two kinds of callers.** People with a browser look at the page now and then. And something that calls itself `HallBoard/0.9` asks for *all* rooms on *all* days, 97 times. This question costs the app ten times as much as the others.
+
+Behind the school's address there is NAT, so all of them have the same sender. Only the school's router can still tell them apart:
+
+```text
+school$ conntrack -L -p tcp 2> /dev/null | grep -o '^.*dport=80 ' | grep -o 'src=[0-9.]*' | sort | uniq -c
+      5 src=10.9.0.21
+      4 src=10.9.0.22
+    128 src=10.9.0.77
+```
+
+Three machines. Two are pupils, and .77 is the board in the hall that shows the free rooms. So the "attack" is a program with a mistake in it:
+
+```text
+board$ head -n 4 /run/netcases/8/board.py
+# the board in the hall of the school: which rooms are free? Version 0.9, since today
+import threading, time, urllib.request
+PAUSE = 200 / 1000                                 # ask again after 200 ... seconds?
+```
+
+It should ask every 200 *seconds*. It asks every 200 *milliseconds*. Nobody wants to harm anybody. And it makes no difference for the app: two questions of half a second at a time are four in a second, and five come.
+
+**Why is the block wrong?** Because it hits the address, and a school lives there. At other addresses there are whole towns: mobile phone providers put thousands of customers behind one. A limit *per address* is softer, but it has the same mistake. Try it, two per second with five in reserve:
+
+```nginx
+limit_req_zone $binary_remote_addr zone=caller:1m rate=2r/s;   # in front of "server {"
+limit_req zone=caller burst=5 nodelay;                         # in "location / {"
+```
+
+```text
+$ sudo ./netcases.sh 8 check
+  (this takes up to half a minute)
+  works        a guest gets the page, five times, each time quickly
+  DOES NOT     a class of twelve in the school gets it, all in the same second
+  works        the board in the school still gets an answer now and then
+Not healthy yet.
+```
+
+A teacher says "now everybody open the page", and half of the class gets an error.
+
+So we count not the address, but the caller who stands out. In `door.conf`, in front of `server {`, and one line in it:
+
+```text
+door$ sed -n '/map/,$p' /run/netcases/8/door.conf
+  map $http_user_agent $greedy {
+    default      "";
+    ~^HallBoard  $binary_remote_addr;
+  }
+  limit_req_zone $greedy zone=greedy:1m rate=12r/m;
+  limit_req_status 429;
+  server {
+    listen 80;
+    limit_req zone=greedy;
+    location / { proxy_pass http://10.30.0.5:8000; }
+  }
+}
+door$ nginx -t -c /run/netcases/8/door.conf
+nginx: the configuration file /run/netcases/8/door.conf syntax is ok
+nginx: configuration file /run/netcases/8/door.conf test is successful
+```
+
+Read it slowly. `map` makes a new word, `$greedy`, from the name with which the caller introduces itself. For everybody it is empty, and only for the board it is the address. `limit_req_zone` counts by this word, and **an empty word is not counted**. So the people have no limit at all, and the board gets one answer every five seconds. All others are sent away with `429 Too Many Requests`, *before* they reach the app.
+
+```text
+door$ nginx -s reload -c /run/netcases/8/door.conf
+2026/12/29 08:34:58 [notice] 26597#26597: signal process started
+guest$ curl -s -o /dev/null -w '%{http_code} after %{time_total} s\n' -A Mozilla/5.0 http://203.0.113.10/
+200 after 0.089504 s
+door$ grep HallBoard /run/netcases/8/door.access | tail -n 40 | cut -d'"' -f3 | cut -d' ' -f2 | sort | uniq -c
+      2 200
+     38 429
+$ sudo ./netcases.sh 8 check
+  (this takes up to half a minute)
+  works        a guest gets the page, five times, each time quickly
+  works        a class of twelve in the school gets it, all in the same second
+  works        the board in the school still gets an answer now and then
+  closed       a program that asks without a pause no longer gets all it wants
+Everybody can work.
+```
+
+Five seconds have become 0.09. About one in twenty questions of the board gets through, and that is still far more often than it needs.
+
+Then ring the school, with the line from the log in your hand. They can repair the pause in a minute. But leave your limit in place: the next program with this mistake is being written somewhere right now.
+
+**And what if somebody does it on purpose?** Then this rule falls within a minute, because the name `HallBoard` is only what the caller *says* about itself. Against that you need something that is harder to change: a session after a login, the cost of a question, or a waiting room for everybody. [Too Many Guests](/networking/machines/too-many-guests/) shows the whole row of defences, and in which order you build them.
+
+**Remember:** an address is not a person. Before you block one, ask who else lives there.
+
+</details>
+
+## Practise
+
+<details class="check">
+<summary>In all eight stories, people had concluded something wrong from something true. Which sentence was it in each, and what would have been the right conclusion?</summary>
+<p>1: "Port 80 is open, so it is the program." Right: three small packets get through, and nothing is said about the fourth. 2: "The internet works, so it is not my computer." Right: her computer is in <em>some</em> network. 3: "The app answers, so it is the network." Right: it answers <em>him</em>. Whom does the proxy ask? 4: "Both lines are clean." Right: then it is something that both use. 5: "The program runs and has not crashed." Right: it has not failed, it is waiting. 6: "It says connected." Right: the tunnel stands. 7: "The router lets nobody in, so it is one of us." Right: nobody is let in who <em>knocks</em>. The camera has called them. 8: "One address, so one attacker." Right: one <em>house</em>.</p>
+</details>
+
+<details class="check">
+<summary>Which of the first six would you have found with a ping, and which not?</summary>
 <p>With a ping alone, only number 2: Mia can't ping the plotter. In 1, 3 and 5, everybody answers. In 4, both routers answer, so it looks perfect. And in 6, 192.168.1.50 answers cheerfully, and it is the wrong machine. A ping never tells you <em>who</em> has answered.</p>
 </details>
 
@@ -388,7 +608,7 @@ And for the company? The real repair is another prefix for the *office*, one tha
 </details>
 
 <details class="check">
-<summary>Now you. Take one of the six, and change something in it on the command line so that there is another fault. Give it to a colleague, or to yourself in a week.</summary>
+<summary>Now you. Take one of the eight, and change something in it on the command line so that there is another fault. Give it to a colleague, or to yourself in a week.</summary>
 <p>Good ones: a wrong prefix length on one side of a cable. A default route on a server that points to the wrong router. MTU 1400 on one cable. First write down the one command that shows your fault, and run it before and after you put it in: it must work before, and fail after. The same command proves the repair. (<code>check</code> only knows the old complaint, so it can't judge a fault of your own.) Whoever can build a fault that is hard to find has understood where faults live.</p>
 </details>
 
@@ -407,4 +627,9 @@ And for the company? The real repair is another prefix for the *office*, one tha
 <details class="check">
 <summary>You have repaired something, and now something else does not work that worked before. Is your repair wrong?</summary>
 <p>Perhaps, but not necessarily. In number 2 the right first step made things worse, because there was a second fault behind the first. Ask whether the new picture fits your idea of the network. If it does, go on. If it does not, put it back, and look again.</p>
+</details>
+
+<details class="check">
+<summary>In networks 7 and 8, the first idea was a block, and both times it was in the wrong place. What was wrong with each?</summary>
+<p>In 7 the rule was on a machine that the packets never pass: neighbours on one switch talk to each other directly, and the router sees nothing of it. In 8 the block was in the right place and hit the wrong ones: it recognised the caller by an address that a whole school shares. So ask two questions before every block. Does the traffic <em>pass by</em> here? And <em>who else</em> does the rule hit?</p>
 </details>

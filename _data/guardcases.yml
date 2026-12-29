@@ -1,0 +1,125 @@
+# Four more case files on /networking/diagnosis/case-files/: somebody says
+# "attack", and it may be one or not. The outputs were recorded in the scene
+# `suspicion` of the lab (assets/labs/netguard.sh) and live in
+# assets/data/net-guard-cases/<id>.json. `cause` is a key of `causes`; the ones
+# with a repair are also the names of the faults: break suspicion CAUSE.
+words:
+  break: "suspicion CAUSE"
+  check: "suspicion"
+  tryit: "Look around on this morning in your own lab: `sudo ./netlab.sh extra suspicion`, and then `sudo ./netlab.sh break suspicion CAUSE`."
+
+groups:
+  - ["This laptop", ["route6", "neigh6", "curl4", "curl6", "trace6"]]
+  - ["The desk next door", ["deskcurl6"]]
+  - ["Listen at the laptop", ["ra"]]
+  - ["Names", ["dig", "digcd", "digphone", "digsig"]]
+  - ["On our router", ["talk", "when", "rules"]]
+  - ["On the server files", ["programs", "cache", "cron"]]
+  - ["The company's papers", ["notes"]]
+
+causes:
+  false-router: "A box in the office says that it is the router, and computers believe it"
+  broken-signature: "The signature of our domain is no longer valid, so whoever checks it refuses the name"
+  stolen-name: "Somebody has changed our names, and they lead to another machine"
+  calls-home: "A program that nobody knows calls a stranger again and again"
+  own-job: "Nothing is wrong. It is the company's own work"
+  flood: "Somebody outside fills our line, and nothing else gets through"
+  blocked: "A rule on our router blocks it"
+
+signs:
+  false-router: "the laptop would have **two** ways out for IPv6, `ip -6 route show default` would show a second router."
+  broken-signature: "the office's name server would refuse to answer (`SERVFAIL`), and the same question with `+cd` (\"don't check\") would bring the address."
+  stolen-name: "the answer to `dig` would hold an address that is not ours. Our shop is 192.0.2.80."
+  calls-home: "the router would show calls to an address that is not in the company's notes, and **On the server files** you could see which program makes them."
+  own-job: "you could name the job, the person who set it up, and the line in the timetable. Every one of the three must fit: address, port, and time."
+  flood: "nothing would be quick any more, IPv4 as little as IPv6, and for all people at once."
+  blocked: "you would see the rule: **On our router**, `nft list chain inet filter forward`. Is there a line with `drop` for this traffic?"
+
+# Tested: break suspicion CAUSE, these commands, and then `check suspicion` passes.
+repairs:
+  false-router:
+    - 'sw1$ bridge fdb show br br0 | grep 10:77'
+    - 'sw1$ ip link set box down'
+    - 'laptop$ ip -6 route del default via fe80::ff:fe00:1077 dev eth0'
+  broken-signature:
+    - 'dns$ cd /run/netlab/named; dnssec-signzone -S -z -N date -o harbor.example harbor.zone'
+    - '$ sudo ./netlab.sh restart named'
+    - '$ sudo ./netlab.sh restart resolver'
+  calls-home:
+    - 'gw$ nft insert rule inet filter forward ip daddr 192.0.2.66 drop'
+    - 'desk$ mkdir -p /root/evidence; cp -p /run/netlab/suspicion/files/cache/fontd /root/evidence/'
+    - 'desk$ sha256sum /root/evidence/fontd'
+    - "files$ pkill -f 'cache/[f]ontd'"
+
+cases:
+  - id: shop-under-attack
+    title: "They are attacking our shop"
+    cause: false-router
+    level: 2
+    who: "Ben, at the laptop, who tests the shop over IPv6"
+    says: "Since this morning the shop is dead over IPv6. I only get timeouts. I have rung a friend at home, and there it works. So they are attacking us here in the office! Should I ask the provider to block somebody?"
+    hints:
+      - "Don't ask yet who attacks. Ask how far the trouble reaches. Is it the shop, the office, or this one computer?"
+      - "The desk next door reaches the shop over IPv6, and this laptop does not. Both are on the same switch. So the difference is in the laptop: which way out has it learnt?"
+      - "There are two default routes. Which of the two is used, and who told the laptop about it? Listen for the messages with which routers introduce themselves."
+    proof:
+      - ["deskcurl6", "The desk next door gets the page. So the shop is well, the line is well, and nobody is flooding anything. One command takes \"attack from outside\" off the table."]
+      - ["route6", "Two routers. Our own is `…1001`, it is gw. The other one, `…1077`, says `pref high`, so the laptop takes that one."]
+      - ["ra", "The stranger introduces itself again and again: a *router advertisement* from the hardware address `02:00:00:00:10:77`. On the switch, this address leads you to the socket, and at the socket stands a box."]
+    fix: "Shut the port at the switch, not only the laptop: every other computer that listens would be next. Then remove the false route, or wait until it runs out (here after 30 minutes). Afterwards talk to the person with the box: they wanted better Wi-Fi, not to harm you. And so that it can't happen again, the switch should drop router advertisements from every port but the router's. This is called *RA guard*, see [IPv6](/networking/ip/ipv6-in-practice/)."
+    lesson: "\"Works at home, not here\" doesn't mean that you are under attack. Ask the computer next door first."
+
+  - id: domain-stolen
+    title: "Somebody has stolen our domain"
+    cause: broken-signature
+    level: 2
+    who: "Ann, at the laptop"
+    says: "Our shop is gone! The browser says that this name can't be found. But on my phone it opens. Two customers have the same trouble, and three others are fine. Has somebody taken our domain away from us?"
+    hints:
+      - "The name works for some and not for others. What is different between the phone and the laptop? They don't ask the same name server."
+      - "`SERVFAIL` is not \"this name does not exist\". It means: \"I have got something, but I can't give you a good answer\". Ask the same server once more, and tell it not to check: `+cd`."
+      - "With `+cd` the right address comes. So the address is fine, and the check fails. Look at the two long numbers in the line `RRSIG`: they are dates."
+    proof:
+      - ["dig", "`status: SERVFAIL` from the office's name server, 192.168.20.5. This one checks signatures."]
+      - ["digcd", "The same server, the same question, but \"don't check\": the address comes, and it is **our** address, 192.0.2.80. So nobody has stolen anything. Only the check fails."]
+      - ["digsig", "The line `RRSIG` holds the end and the beginning: `20261201000000` and `20261101000000`. The signature was good until 1 December 2026. The recording was made on 29 December."]
+    fix: "Sign the zone again, on our own name server, and look at the domain from outside with a resolver that checks. The office's name server has to forget the old answer (here: start it again). Then repair the real cause: a signature that ends needs a program that renews it, and an alarm some days before the end. **Don't switch the check off** in the resolver: it did exactly what it is for. [Trust the Name](/networking/services/trust-the-name/) shows all of it."
+    lesson: "A name that works for some and not for others: compare a resolver that checks with one that doesn't."
+
+  - id: letter-from-provider
+    title: "A letter from the provider"
+    cause: calls-home
+    level: 3
+    who: "An e-mail of our provider"
+    says: "Since last night, a machine behind your address 203.0.113.2 has been in contact with a machine that is on our list of dangerous addresses. Please check your network, and tell us within 24 hours what you have found."
+    hints:
+      - "All our computers share the address 203.0.113.2, so the provider can't say which one it is. Who can?"
+      - "The router knows who called whom. Compare its list with the company's notes: one address is missing there."
+      - "You know the machine, the address and the rhythm. Now go to the machine and ask: which program makes these calls, who runs it, and since when is it there?"
+    proof:
+      - ["talk", "The server files calls two addresses. 192.0.2.80 is known. And 192.0.2.66, port 443? It is little data, so it would never stand out by its size."]
+      - ["notes", "192.0.2.66 is not in the notes. Nobody admits to it."]
+      - ["when", "Every ten seconds, to the second. People don't work like that, a program does. But look at the other line: the updates are just as regular, and harmless. **Regular alone proves nothing. Regular and unknown does call for an answer.**"]
+      - ["programs", "It is `nc`, started by a script called `fontd`, in a folder `cache`, and it runs as `www-data`: this is the user of a web server program. No honest program needs to live in such a place."]
+      - ["cache", "`fontd` was put there last night at 03:12. Write this time down: whatever let it in happened before."]
+    fix: "First block the address at the router: this is quick, and it destroys nothing. Then secure what you will need later: the list of the router, the output of `programs.sh`, and a copy of the file with its times, on *another* machine. (The machines of the lab share one disk, so `desk` can simply copy it with `cp -p`. At work, take `scp -p`.) Only then stop the program. **And you are not done:** you know what runs, but not how it came in, and not whether it is alone. From here, go on with [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/). Answer the provider today, with what you know and what you don't know yet."
+    lesson: "Compare what happens with what you know. For that, somebody must have written down what is known, before the day on which you need it."
+
+  - id: somebody-steals-files
+    title: "Somebody is stealing our files"
+    cause: own-job
+    level: 2
+    who: "Carl, who looks at the router for the first time today"
+    says: "The server files is sending us empty! About 100 megabytes a minute, to an address outside that I have never seen, and it doesn't stop. I'm standing next to the server. Shall I pull the plug?"
+    hints:
+      - "Carl may be right. Take him seriously, and take one minute before you pull anything: to whom, on which port, since when, which program?"
+      - "Which user runs the program, and who started it?"
+      - "Now see whether somebody has announced exactly this: the same address, the same port, the same day and hour. All of it must fit, not only the name of a file."
+    proof:
+      - ["talk", "Carl has read it correctly: one single call, and it carries far more than everything else together. It goes to 192.0.2.70, port 873."]
+      - ["programs", "The program is `backup.py`, it runs as the user `backup`, and the timetable has started it. A thief could give a program this name too, so this is not enough yet."]
+      - ["cron", "Today is Tuesday, and the timetable starts exactly this program every Tuesday, at a time that is written there."]
+      - ["when", "The single call to 192.0.2.70 began in the same minute as in the timetable. This is what you should check: a thief who borrows the name of a program seldom keeps its hours, too."]
+      - ["notes", "The same address, the same port, the same day and time, and a person whom you can ring. This list was written before today, by somebody else, in another place. **Now** it fits together."]
+    fix: "Leave it running, and thank Carl: he looked, he described it well, and he asked before he pulled. Ring Tim nevertheless, because the last entry is from November, and ask whether the address is still ours. And note the job where Carl will see it next time: in the monitoring, not in a file on the server."
+    lesson: "An alarm that turns out to be harmless is not a wasted one. But whoever pulls the plug first and asks later has lost a week's copy, or worse, a night's evidence."

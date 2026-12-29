@@ -296,6 +296,10 @@
       url: /networking/services/tls/
     - title: Certificates in Practice
       url: /networking/services/certificates/
+    - title: Can You Trust the Name?
+      url: /networking/services/trust-the-name/
+    - title: Who May Plug In?
+      url: /networking/services/who-may-plug-in/
     - title: HTTP
       url: /networking/services/http/
     - title: Proxies
@@ -310,6 +314,8 @@
       url: /networking/services/email/
     - title: "Monitoring: SNMP, NTP"
       url: /networking/services/monitoring/
+    - title: A Sensor on the Wire
+      url: /networking/services/a-sensor-on-the-wire/
     - title: Changing a Running Service
       url: /networking/services/changing-a-service/
   - title: Inside the Machine
@@ -321,6 +327,8 @@
       url: /networking/machines/firewalls/
     - title: Load Balancers
       url: /networking/machines/load-balancers/
+    - title: Too Many Guests
+      url: /networking/machines/too-many-guests/
     - title: Tunnels and VPNs
       url: /networking/machines/tunnels-and-vpns/
     - title: Container Networks
@@ -332,6 +340,8 @@
     children:
     - title: Shapes of Networks
       url: /networking/design/topologies/
+    - title: Who May Talk to Whom
+      url: /networking/design/who-may-talk-to-whom/
     - title: Attacks and Defences
       url: /networking/design/attacks-and-defences/
     - title: Where Networking Stands
@@ -400,6 +410,8 @@
       url: /networking/diagnosis/intermittent/
     - title: A Chain of Machines
       url: /networking/diagnosis/a-chain-of-machines/
+    - title: Somebody Is in the Network
+      url: /networking/diagnosis/somebody-is-in-the-network/
     - title: Case Files
       url: /networking/diagnosis/case-files/
     - title: Networks You Have Never Seen

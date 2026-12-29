@@ -454,7 +454,7 @@ table bridge snooping {
 
 The phone is right, and the counter says that two answers have been thrown away. The desk itself can work as before: only this one kind of packet is forbidden to it.
 
-**The cause** is not the box. It is that a socket in the wall lets anybody join. Sockets that nobody uses should be switched off, guests belong in a [VLAN](/networking/link/vlans-and-bonding/) of their own, and larger offices ask every device who it is before the port opens (802.1X). Then end the lab's box with Ctrl+C, and clean up with `sudo ./netlab.sh fix`.
+**The cause** is not the box. It is that a socket in the wall lets anybody join. Sockets that nobody uses should be switched off, guests belong in a [VLAN](/networking/link/vlans-and-bonding/) of their own, and larger offices ask every device who it is before the port opens ([802.1X](/networking/services/who-may-plug-in/)). Then end the lab's box with Ctrl+C, and clean up with `sudo ./netlab.sh fix`.
 
 ### One server for two networks
 

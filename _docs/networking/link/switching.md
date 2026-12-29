@@ -2,7 +2,7 @@
 title: "Switches"
 description: How a box with no configuration learns where everybody is, why it sometimes shouts, and how one wrong cable can stop a whole building. Build a switch, loop it, and fix it with a spanning tree.
 level: Beginner
-time: 25 min
+time: 40 min
 prereqs:
   - /networking/link/ethernet/
 next:
@@ -178,6 +178,157 @@ pca$ ping -c 1 -W 1 10.77.0.2 | grep loss
 ```
 
 If you only switch the port on again and leave the stranger there, it goes off again after a second or two. On a Cisco switch, the two settings of a desk port are `spanning-tree portfast` and `spanning-tree bpduguard enable`, and `shutdown` followed by `no shutdown` brings the port back. Never set them on a port that leads to one of your own switches. (A Linux bridge has only the guard. It has no setting that skips the waiting, so the lab makes you wait. `bridge -d link show dev pca` tells you whether the guard is on.)
+
+### When the notebook is full
+
+A switch writes down who is behind which port. This notebook has a size. In a small office switch it is about 8,000 lines, in a large one some hundred thousand. What happens when it is full?
+
+Then the next address can't be written down. And you know what a switch does with a frame for somebody who isn't in its notebook: it sends it to **everybody**. That is not a fault. It is the rule from Step 3. But suddenly everybody hears what is meant for one, and everybody's cable carries everything. An attacker can fill the notebook on purpose, with frames from invented senders. A broken network card can do the same by accident.
+
+A Linux switch has room for very many lines, so you won't fill it. But you can see the effect with one address. Let `sw1` forget where `desk` is, and tell it not to learn it again. Then let `desk` ping the router (`ping 192.168.10.1`). And this is what the **laptop** hears, although none of it is meant for the laptop:
+
+```text
+sw1$ bridge link set dev desk learning off; bridge fdb del 02:00:00:00:10:30 dev desk master
+laptop$ timeout 5 tcpdump -n -i eth0 icmp and host 192.168.10.30 2> /dev/null | head -n 2
+13:25:43.600108 IP 192.168.10.1 > 192.168.10.30: ICMP echo reply, id 18888, seq 3, length 64
+13:25:44.102864 IP 192.168.10.1 > 192.168.10.30: ICMP echo reply, id 18888, seq 4, length 64
+```
+
+The answers for `desk`, word for word. A full notebook means this, for every new address. (`sudo ./netlab.sh run sw1 bridge link set dev desk learning on` ends it.)
+
+**How do you notice it?** Count the addresses behind each port. On a normal day:
+
+```text
+sw1$ bridge fdb show br br0 | grep -v permanent | awk '{ print $3 }' | sort | uniq -c
+      1 desk
+      1 gw
+      1 laptop
+```
+
+And here on a bad one. Nobody attacks anything here, but in the switch it looks the same:
+
+```text
+$ sudo ./netlab.sh extra manyhosts
+Under the desk, somebody is trying out 40 virtual machines on their computer. Each of them has a
+hardware address of its own, and all of them speak through one socket of sw1.
+sw1$ bridge fdb show br br0 | grep -v permanent | awk '{ print $3 }' | sort | uniq -c
+     40 desk
+      1 gw
+      1 laptop
+sw1$ bridge fdb show br br0 | grep "dev desk" | grep -v permanent | head -n 4
+b2:17:99:82:2d:6c dev desk master br0
+be:54:55:a8:2b:7b dev desk master br0
+3e:83:5e:71:1e:31 dev desk master br0
+8a:a3:a8:bf:80:ac dev desk master br0
+```
+
+One socket, 40 machines. Before you shout, think of the three innocent reasons: **another switch** is behind this port, an **access point** with 40 telephones, or a computer with **virtual machines**. All three are in your plan. If the port belongs to a single desk, it is none of them.
+
+**How do you block it?** With a number for each port: "at most three addresses here". Three, because a desk often has a telephone and a computer on one cable. On bought switches this is called **port security**: `switchport port-security maximum 3` on Cisco, and usually you say as well what should happen if there are more (throw away the surplus, or shut the port). On a Linux switch, nftables does it. Save this as `port-limit.nft`:
+
+```text
+table bridge ports {
+  set known {
+    typeof iifname . ether saddr
+    flags dynamic, timeout
+    timeout 5m
+    size 2
+  }
+  chain in {
+    type filter hook prerouting priority filter;
+    iifname != "desk" accept
+    ether saddr 02:00:00:00:10:30 accept comment "the computer that belongs here"
+    update @known { iifname . ether saddr } accept
+    counter drop
+  }
+}
+```
+
+The computer that belongs to this desk always gets through. Beside it, the set has room for two more. As long as there is room, a new address is written into it and may pass. When it is full, `update` fails, the line doesn't count, and the next one throws the frame away. Whoever is already in the set gets its five minutes anew with each frame, and after five minutes of silence the place is free again. Load it, clear the old notebook, wait a few seconds, and look again. The 40 go on sending all the time:
+
+```text
+sw1$ nft -f port-limit.nft; ip link set br0 type bridge fdb_flush
+desk$ ping -c 1 -W 1 192.168.10.1 | grep ttl
+64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=3.86 ms
+sw1$ nft list chain bridge ports in | grep drop; bridge fdb show br br0 | grep -v permanent | grep -c "dev desk"
+                counter packets 114 bytes 5244 drop
+3
+sw1$ nft list set bridge ports known | grep expires
+                elements = { "desk" . d6:cc:76:06:21:61 timeout 5m expires 4m58s366ms,
+                             "desk" . 36:6f:cd:d6:e3:65 timeout 5m expires 4m58s366ms }
+sw1$ nft list set bridge ports known | grep expires
+                elements = { "desk" . d6:cc:76:06:21:61 timeout 5m expires 4m58s652ms,
+                             "desk" . 36:6f:cd:d6:e3:65 timeout 5m expires 4m58s652ms }
+```
+
+Three addresses behind this port and not 40. The rest is thrown away and counted, and the desk still works. Both halves are proven. (And the last two outputs show the five minutes: they have begun again in between.)
+
+**The fault that this causes:** in a year somebody puts a new telephone, a dock and a small printer on this socket, and the fourth device is dead. The cable is good, the light is on, and nothing gets through. So write the limit beside the port in your plan, and look at the counter when a *new* device at an old socket stays silent.
+
+### An address that jumps
+
+An address lives behind one port. If it suddenly appears behind another one, that is always worth a look. First a good day, and then what the lab has prepared. (Before that, `sudo ./netlab.sh fix`, so that the port limit of the last section is gone.)
+
+```text
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+20 packets transmitted, 20 received, 0% packet loss, time 5737ms
+$ sudo ./netlab.sh extra sameaddress
+The computer desk was set up from a copy of the laptop. The copy holds everything, the hardware
+address too. Both of them are switched on now, and both of them talk.
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+20 packets transmitted, 1 received, 95% packet loss, time 5778ms
+```
+
+From 20 answers to almost none. The laptop is on, its cable is good, its address is right. `bridge monitor fdb` prints every change of the notebook at the moment it happens, and here is the reason:
+
+```text
+sw1$ timeout 9 bridge monitor fdb
+02:00:00:00:10:20 dev laptop master br0
+02:00:00:00:10:20 dev desk master br0
+02:00:00:00:10:20 dev laptop master br0
+02:00:00:00:10:20 dev desk master br0
+```
+
+One address, two ports, back and forth. The switch believes whoever spoke last. Each time the laptop says something, it wins its address back for a moment, so on the laptop itself the network seems slow and moody, and not dead. In the log of a bought switch this is called `MAC address flapping between port 3 and port 7`. What can it be?
+
+| The address jumps | What it is |
+| --- | --- |
+| Once, and then stays | A laptop was carried to another room. Or two routers have [changed places](/networking/design/topologies/) |
+| Many addresses, very fast, between two ports | A loop. See ["Cause a storm, and stop it"](#cause-a-storm-and-stop-it) |
+| One address, back and forth, again and again | Follow both cables. **Do they end in one box, or in two?** One box: a machine that uses two cables as one ([bonding](/networking/link/vlans-and-bonding/)), and nobody has told the switch. Two boxes: two machines with the same address. It is a copied computer, as here, or somebody who pretends to be somebody else. How *often* it jumps tells you nothing, only how much both of them talk |
+
+The repair is at the *wrong* port: go there, and look whose machine it is. But which of the two is the wrong one? The address can't tell you, because both have the same. Ask who was there first:
+
+- Where was this address last week? Your plan, the log of the switch, or a saved copy of the table knows it.
+- What else does each of them say about itself? A copied computer often still has its old name, and the DHCP server writes the name down.
+- If nothing helps, go to both desks. `ip link` (or the settings of the card) shows the address on each machine itself.
+
+Whether it was a copy by accident or somebody who wants to be mistaken for the other: that you learn from a person and not from the switch. A copied computer has an owner who says "oh, yes, I set it up on Monday". If nobody knows the machine, write down the times and both ports first, and then go on as in [Somebody is in the network](/networking/diagnosis/somebody-is-in-the-network/).
+
+**The block**, for the few machines that never move, such as the router and the servers: tell the switch where they live.
+
+```text
+sw1$ bridge fdb replace 02:00:00:00:10:20 dev laptop master static sticky
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+20 packets transmitted, 20 received, 0% packet loss, time 5744ms
+```
+
+The word `sticky` matters. I first tried it with `static` alone, and only 1 of 20 answers arrived: on a Linux switch, `static` means "never forget this line", and a stranger with the same address may still move it. `sticky` means "and never move it". On a bought switch, look for *sticky MAC* or *static MAC address*, and then test it, as here.
+
+The frames of the false one still come in, only the answers no longer go to it. A second line stops them at its own port, and counts them:
+
+```text
+sw1$ nft 'add table bridge ports; add chain bridge ports in { type filter hook prerouting priority filter; };
+  add rule bridge ports in iifname != laptop ether saddr 02:00:00:00:10:20 counter drop'
+gw$ ping -c 20 -i 0.3 -W 1 192.168.10.20 | tail -n 2
+20 packets transmitted, 20 received, 0% packet loss, time 5729ms
+sw1$ nft list chain bridge ports in | grep drop
+                iifname != "laptop" ether saddr 02:00:00:00:10:20 counter packets 17 bytes 1428 drop
+```
+
+This is a wall against one trick, and not a proof of who somebody is. An address can be copied by anybody in ten seconds. If you want to know *who* is at the socket, you need [a login for each port](/networking/services/who-may-plug-in/).
+
+`sudo ./netlab.sh fix` puts everything back, the address of `desk` too.
 
 ### Who is the root, and who should be?
 
@@ -622,14 +773,22 @@ if __name__ == "__main__":
 | The whole network stops at once, all lights blink together | A loop | Unplug the cables between switches one by one. Look for a port that changed today |
 | A machine is unreachable for some minutes after being moved, then fine | An old entry in a table | `bridge fdb show`, or make the machine send something |
 | No network for half a minute after a cable is plugged in | STP makes a new port wait 30 seconds | `bridge link` shows the port as `listening` or `learning`. Repair: mark ports for desks as edge ports (portfast) |
-| An address jumps between two ports in the log ("MAC flapping") | A loop, or the same address twice | `bridge fdb show`, several times: does the port change? Then find out what is behind both ports |
+| An address jumps between two ports in the log ("MAC flapping") | A loop, the same address twice, or one machine with two cables | `bridge fdb show`, several times: does the port change? Then find out what is behind both ports |
 | Traffic takes a strange detour through an old switch | It was elected root | `ip -d link show br0`: whose `root_port` is 0? Repair: a smaller priority for the switch in the middle |
+| Everybody's cable is busy with the traffic of others, and nobody has a loop | The table is full, and the switch sends everything everywhere | Count the addresses for each port. More than two or three behind a desk: a limit for this port |
+| A new device at an old socket is silent, the others work | The socket has a limit on addresses, and it is reached | The counter of the limit, or `show port-security interface`. Raise it, and write it into the plan |
+| One machine can be reached only now and then, from everywhere | Its address appears at two ports | `bridge monitor fdb` or "MAC flapping" in the log. Find out which of the two ports is the wrong one, and go there |
 
 ## The paper behind this
 
 {% include paper.html id="perlman-1985" %}
 
 ## Check yourself
+
+<details class="check">
+<summary>The switch's list shows 23 hardware addresses behind port 14. What do you do first: shut the port, or ask?</summary>
+<p>Ask your plan. Behind port 14 there may be another switch, an access point, or a computer with virtual machines, and then 23 is normal. If the plan says "one desk", go there and look. A limit for the port comes after that, with a number that fits what you found. Shutting the port of the meeting room's access point during a meeting is the worst of the three.</p>
+</details>
 
 <details class="check">
 <summary>A security camera only receives commands and never sends anything. What does the switch do with frames for it?</summary>
