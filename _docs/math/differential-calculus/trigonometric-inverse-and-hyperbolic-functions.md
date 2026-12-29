@@ -12,7 +12,7 @@ prereqs:
   - /math/trigonometry/inverse-trigonometric-functions/
   - /math/complex-numbers/hyperbolic-functions/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/implicit-differentiation-and-related-rates/
 ---
 
 ## The problem

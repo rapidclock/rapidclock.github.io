@@ -1340,6 +1340,8 @@
       url: /math/differential-calculus/exponentials-and-logarithms/
     - title: "Trigonometric, Inverse and Hyperbolic Functions"
       url: /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
+    - title: Implicit Differentiation and Related Rates
+      url: /math/differential-calculus/implicit-differentiation-and-related-rates/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

@@ -788,6 +788,98 @@ function wave(p) {
   };
 }
 
+// A piece of ground with two hollows, and its shoreline at a chosen water level: the slope of the shore from two rates.
+const shoreY = (c, x) => {
+  const inner = -(x * x + 9) + Math.sqrt(36 * x * x + c);
+  return inner >= 0 ? Math.sqrt(inner) : inner > -1e-9 ? 0 : null;
+};
+
+function shoreLoops(c) {
+  const root = Math.sqrt(c);
+  const lo = Math.sqrt(Math.max(0, 9 - root));
+  const hi = Math.sqrt(9 + root);
+  const top = [];
+  for (let i = 0; i <= 120; i++) {
+    const x = lo + ((hi - lo) * (1 - Math.cos((Math.PI * i) / 120))) / 2;
+    top.push([x, shoreY(c, x) ?? 0]);
+  }
+  const back = [...top].reverse();
+  if (lo === 0) return [[...top, ...back.map(([x, y]) => [x, -y]), ...top.map(([x, y]) => [-x, -y]), ...back.map(([x, y]) => [-x, y])]];
+  const right = [...top, ...back.map(([x, y]) => [x, -y])];
+  return [right, right.map(([x, y]) => [-x, y])];
+}
+
+function shore(p) {
+  const c = num(p.c, 160, 10, 200);
+  const a = num(p.a, 1, -5, 5);
+  const y = shoreY(c, a);
+  const ring = [];
+  for (let d = 0; d < 360; d += 5) ring.push([sx(3 * Math.cos((d * Math.PI) / 180)), sy(3 * Math.sin((d * Math.PI) / 180))]);
+  const prims = [
+    note("eq", 0, `water level c = ${show(c)}`, "path"),
+    { k: "path", id: "ring", points: ring, state: "muted", width: 1.2, dashed: true, closed: true },
+    { k: "dot", id: "hollow-r", x: sx(3), y: sy(0), r: 3, state: "muted" },
+    { k: "dot", id: "hollow-l", x: sx(-3), y: sy(0), r: 3, state: "muted" },
+  ];
+  shoreLoops(c).forEach((loop, i) => prims.push({ k: "path", id: `shore-${i}`, points: loop.map(([x, v]) => [sx(x), sy(v)]), state: "path", width: 2.5, closed: true }));
+  const lakes = c < 81
+    ? "At this level the water stands in two lakes, one in each hollow."
+    : c === 81
+      ? "At the level 81 the two lakes touch at the pass, and the shoreline crosses itself there."
+      : "At this level the water has risen over the pass, and there is one lake.";
+  if (y === null) {
+    prims.push(segment("drop", a, VIEW.y[0], a, VIEW.y[1], "muted", { width: 1, dashed: true, opacity: 0.7 }));
+    prims.push(note("pt", 1, "no shore above this x", "warn"));
+    return {
+      prims,
+      caption: `${lakes} Above x = ${show(a)} there is no shore at this level: the dashed upright line misses the curve. Move the place, or change the level.`,
+      panels: [
+        { label: "A, the rate towards the east", value: "none" },
+        { label: "B, the rate towards the north", value: "none" },
+        { label: "slope −A/B", value: "none", state: "warn" },
+      ],
+    };
+  }
+  const A = 4 * a * (a * a + y * y - 9);
+  const B = 4 * y * (a * a + y * y + 9);
+  const pass = B < 1e-6 && Math.abs(A) < 1e-6;
+  const upright = B < 1e-6 && !pass;
+  const m = pass || upright ? NaN : -A / B;
+  prims.push(note("pt", 1, `place (${show(a)}, ${show(y)})`, "warn"));
+  if (pass) {
+    prims.push(segment("tangent", -1.6, -1.6, 1.6, 1.6, "warn", { width: 2 }));
+    prims.push(segment("tangent2", -1.6, 1.6, 1.6, -1.6, "warn", { width: 2 }));
+  } else if (upright) {
+    prims.push(segment("tangent", a, -2.2, a, 2.2, "warn", { width: 2 }));
+  } else {
+    const run = 2.2 / Math.sqrt(1 + m * m);
+    prims.push(segment("tangent", a - run, y - m * run, a + run, y + m * run, "warn", { width: 2 }));
+  }
+  prims.push({ k: "dot", id: "place", x: sx(a), y: sy(y), r: 5, state: "warn" });
+  let here;
+  if (pass) {
+    here = "The place is the pass itself. Both rates are 0: the ground is level towards the east and towards the north, and the demand to stay level picks out no direction. The shoreline has two tangents here, with the slopes 1 and −1, and the formula has nothing to divide.";
+  } else if (upright) {
+    here = `The place is an end of the lake. B is 0 and A is ${show(A)}: the ground does not rise towards the north here, so the shore runs north and south. The tangent stands upright, and there is no slope.`;
+  } else {
+    const rates = `At (${show(a)}, ${show(y)}) the height of the ground changes at the rate A = ${show(A)} towards the east${A < -0.005 ? ", which is a fall," : ""} and at the rate B = ${show(B)} towards the north. A step along the shore must not change the height, so the two parts A dx and B dy cancel, and the slope of the shore is −A/B, about ${show(m, 3)}.`;
+    let extra = "";
+    if (c === 81 && Math.abs(a) < 0.5) extra = ` Close to the pass both rates are small, and their ratio stays near ${a < 0 ? "−1" : "1"}.`;
+    else if (Math.abs(m) > 4) extra = " B is small compared with A here: the place is close to an end of the lake, and the shore is steep.";
+    else if (Math.abs(m) < 0.04) extra = ` A is ${Math.abs(A) < 0.005 ? "0" : "nearly 0"} here, so the shore runs level. Such places lie on the dashed circle or on the y-axis.`;
+    here = rates + extra;
+  }
+  return {
+    prims,
+    caption: `${lakes} ${here}`,
+    panels: [
+      { label: "A, the rate towards the east", value: show(A), state: "active" },
+      { label: "B, the rate towards the north", value: show(B), state: "done" },
+      { label: "slope −A/B", value: pass ? "two tangents" : upright ? "upright" : show(m, 3), state: "warn" },
+    ],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -868,6 +960,11 @@ const FAMILIES = {
     title: "A wave, its slope and the slope of its slope",
     fields: [slider("amp", "amplitude A", 0.5, 2.5, 0.25, 2), slider("w", "angular frequency ω", 0.3, 1.4, 0.05, 1.2), slider("a", "the place x", -9, 9, 0.1, 1)],
     build: wave,
+  },
+  shore: {
+    title: "A shoreline: its slope from the rates of the ground towards the east and the north",
+    fields: [slider("c", "water level c", 10, 200, 1, 160), slider("a", "the place x", -5, 5, 0.05, 1)],
+    build: shore,
   },
   columns: {
     title: "An area between two staircases",

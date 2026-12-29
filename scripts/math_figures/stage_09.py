@@ -2290,3 +2290,514 @@ def _():
     ax.label(0.08, 0.25, "the true spread for *a* = 2", "compare", 12.5, "start", dy=18, bold=True)
     ax.label(edge, 1.75, "0.91", "muted", 12, "end", dx=-6)
     return f
+
+
+# -- 9.8 implicit differentiation and related rates --------------------------------
+
+
+def _shore(c, x):
+    """The upper shoreline of the ground with two hollows at the level c, or None where there is none."""
+    inner = -(x * x + 9) + math.sqrt(36 * x * x + c)
+    return math.sqrt(inner) if inner >= 0 else None
+
+
+def _shore_ends(c):
+    """The stretches of x over which the shoreline at the level c exists, on the side x >= 0."""
+    root = math.sqrt(c)
+    return (math.sqrt(max(0.0, 9 - root)), math.sqrt(9 + root))
+
+
+def _shore_draw(ax, c, colour, width=2.5, dash=False, steps=160):
+    """Both halves of the shoreline at the level c, drawn as closed loops."""
+    lo, hi = _shore_ends(c)
+    for side in ((1,) if lo == 0 else (1, -1)):
+        xs = [lo + (hi - lo) * (1 - math.cos(math.pi * i / steps)) / 2 for i in range(steps + 1)]
+        top = [(x, _shore(c, x) or 0.0) for x in xs]
+        if lo == 0:
+            loop = top + [(x, -y) for x, y in reversed(top)] + [(-x, -y) for x, y in top] + [(-x, y) for x, y in reversed(top)]
+        else:
+            loop = top + [(x, -y) for x, y in reversed(top)]
+        ax.f.poly([(ax.X(side * x), ax.Y(y)) for x, y in loop], colour, None, width, closed=True, dash=dash)
+
+
+@figure("impl-winch")
+def _():
+    f = Fig(660, 330, "A harbour wall on the left with a winch on top of it, 3 metres above the water line. Ropes run from the winch to five positions of a boat on the water line: 7.2 metres from the wall, then 5.88, 4.49, 2.94 and 0 metres. Between any two neighbouring positions the winch has taken in 1.2 metres of rope. The stretches of water between them are 1.32, 1.39, 1.55 and 2.94 metres. On the right a small sketch shows the boat's motion as a level arrow and, much shorter, the part of that arrow that points along a steep rope.")
+    s, x0, yw = 52, 78, 232
+    top = yw - 3 * s
+    f.rect(x0 - 30, top, 30, 3 * s + 40, "ink", "muted", 1.5)
+    f.line(x0 - 60, yw + 40, 490, yw + 40, "muted", 1)
+    f.line(x0, yw, 478, yw, "path", 1.2, dash=True)
+    f.circle(x0 - 10, top - 9, 9, "ink", "active", 1.5)
+    f.text(x0 - 10, top - 30, "winch", "ink", 13)
+    ropes = (7.8, 6.6, 5.4, 4.2, 3.0)
+    xs = [math.sqrt(length * length - 9) for length in ropes]
+    for i, x in enumerate(xs):
+        f.line(x0, top, x0 + s * x, yw, "compare", 2.2 if i == 0 else 1.4)
+        f.dot(x0 + s * x, yw, "path", 4.5)
+    hull = x0 + s * xs[0]
+    f.poly([(hull - 4, yw - 6), (hull + 64, yw - 6), (hull + 52, yw + 12), (hull + 6, yw + 12)], "ink", "path", 1.5, closed=True)
+    f.dot(hull, yw, "path", 4.5)
+    for a, b in zip(xs, xs[1:]):
+        f.brace(x0 + s * b + 3, x0 + s * a - 3, yw + 10, f"{a - b:.2f} m", "path", True, 12.5)
+    f.text(x0 + 150, top - 2, "1.2 m less rope from each position to the next", "compare", 13, "start")
+    f.line(x0 - 44, top, x0 - 44, yw, "ink", 1)
+    f.line(x0 - 49, top, x0 - 39, top, "ink", 1)
+    f.line(x0 - 49, yw, x0 - 39, yw, "ink", 1)
+    f.text(x0 - 52, (top + yw) / 2, "3 m", "ink", 13, "end")
+    f.text(x0 + s * 3.6, yw + 56, "water covered by the boat", "path", 13)
+    # the small sketch on the right
+    px, py, ang = 636, 176, math.radians(67.4)
+    ux, uy = -math.cos(ang), -math.sin(ang)
+    f.line(px - 6 * ux, py - 6 * uy, px + 128 * ux, py + 128 * uy, "compare", 1.4)
+    v = 104
+    part = v * math.cos(ang)
+    f.line(px, py, px - v, py, "path", 3, arrow=True)
+    f.line(px - v, py, px + part * ux, py + part * uy, "muted", 1.2, dash=True)
+    f.line(px, py, px + part * ux, py + part * uy, "warn", 3, arrow=True)
+    f.dot(px, py, "ink", 4)
+    f.text(px - v / 2, py + 18, "the boat's motion", "path", 12.5)
+    f.text(px - 34, py - 62, "the part along", "warn", 12.5, "end")
+    f.text(px - 34, py - 46, "the rope", "warn", 12.5, "end")
+    f.text(px + 128 * ux + 4, py + 128 * uy - 12, "rope", "compare", 12.5)
+    return f
+
+
+@figure("impl-pile")
+def _():
+    f = Fig(660, 330, "Left: a cone of road salt seen from the side at two sizes, with the same centre line. The small pile is 1.5 metres high and 5 metres across, the large one 3 metres high and 10 metres across. On each lies the salt of ten more minutes as a layer of even thickness measured straight up: 22 centimetres on the small pile and 6 centimetres on the large one. Right: the height of the pile against the time from 0 to 180 minutes. The curve rises steeply at first and then more and more slowly. It passes 1.5 metres after 20 minutes and 3 metres after 157 minutes.")
+    s, cx, base = 27, 168, 262
+    def cone(h, colour, fill, width, dash=False):
+        r = h / 0.6
+        f.poly([(cx - s * r, base), (cx, base - s * h), (cx + s * r, base)], colour, fill, width, closed=True, dash=dash)
+    grown = lambda h: (h ** 3 + 5 / 2.909) ** (1 / 3)  # noqa: E731
+    cone(grown(3.0), "new", "new", 1.2)
+    cone(3.0, "ink", "muted", 1.5)
+    cone(grown(1.5), "new", "new", 1.2)
+    cone(1.5, "ink", "path", 1.5)
+    f.line(20, base, 316, base, "ink", 1.5)
+    f.line(cx, base, cx, base - s * 3.0, "muted", 1, dash=True)
+    f.text(cx + 8, base - s * 0.7, "1.5 m", "ink", 12.5, "start")
+    f.text(cx + 8, base - s * 2.2, "3 m", "ink", 12.5, "start")
+    f.text(cx - 30, base - s * 3.0 - 44, "the salt of ten more minutes:", "new", 12.5, "middle", bold=True)
+    f.text(cx - 30, base - s * 3.0 - 27, "22 cm on the small pile,", "new", 12.5)
+    f.text(cx - 30, base - s * 3.0 - 10, "6 cm on the large one", "new", 12.5)
+    f.brace(cx - s * 2.5, cx + s * 2.5, base + 6, "5 m", "ink", True, 12.5)
+    f.brace(cx - s * 5, cx + s * 5, base + 32, "10 m", "ink", True, 12.5)
+    ax = _panel(f, (390, 50, 240, 212), (0, 180), (0, 3.5), (30, 0.5), (0, 60, 120, 180), (0, 1, 2, 3))
+    ax.label(0, 3.5, "height in metres", "ink", 13, "start", dx=6, dy=-14)
+    ax.label(180, 0, "minutes", "ink", 12, "end", dy=33)
+    ax.plot(lambda t: (0.5 * t / 2.909) ** (1 / 3), "path", 3, samples=600)
+    ax.dot(19.64, 1.5, "ink", "1.5 m after 20 min", dx=10, dy=12, size=12)
+    ax.dot(157.1, 3.0, "ink", "3 m after 157 min", dx=-8, dy=-15, anchor="end", size=12)
+    return f
+
+
+@figure("impl-circle")
+def _():
+    f = Fig(660, 410, "A circle of radius 5 round the origin. A dashed vertical line at x equal to 3 meets it at two points, (3, 4) and (3, minus 4). At (3, 4) a tangent falls to the right with the slope minus three quarters, and a thin line from the origin to that point meets the tangent at a right angle. At (3, minus 4) a tangent rises to the right with the slope plus three quarters. At (5, 0), the point furthest to the right, the tangent stands upright.")
+    ax = _panel(f, (40, 30, 392, 336), (-7, 7), (-6, 6), 1, (-5, 5), (-5, 5))
+    ax.f.poly([(ax.X(5 * math.cos(math.radians(a))), ax.Y(5 * math.sin(math.radians(a)))) for a in range(0, 361, 2)], "path", None, 3, closed=True)
+    ax.seg(3, -5.8, 3, 5.8, "muted", 1.3, dash=True)
+    ax.seg(0, 0, 3, 4, "muted", 1.3)
+    for (px, py), m in (((3, 4), -0.75), ((3, -4), 0.75)):
+        ax.seg(px - 2.6, py - 2.6 * m, px + 2.6, py + 2.6 * m, "compare", 2.4)
+        ax.dot(px, py, "ink")
+    ax.seg(5, -2.6, 5, 2.6, "warn", 2.4)
+    ax.dot(5, 0, "ink")
+    q = 0.36
+    ux, uy = -0.6, -0.8
+    wx, wy = 0.8, -0.6
+    ax.f.poly([(ax.X(3 + q * ux), ax.Y(4 + q * uy)), (ax.X(3 + q * ux + q * wx), ax.Y(4 + q * uy + q * wy)), (ax.X(3 + q * wx), ax.Y(4 + q * wy))], "ink", None, 1.1)
+    f.text(458, 92, "at (3, 4)", "compare", 14, "start", bold=True)
+    f.text(458, 113, "slope −3/4", "compare", 14, "start")
+    f.text(458, 160, "at (3, −4)", "compare", 14, "start", bold=True)
+    f.text(458, 181, "slope +3/4", "compare", 14, "start")
+    f.text(458, 228, "at (5, 0)", "warn", 14, "start", bold=True)
+    f.text(458, 249, "upright: no slope", "warn", 14, "start")
+    f.text(458, 296, "one *x*, two points,", "ink", 13, "start")
+    f.text(458, 315, "two slopes", "ink", 13, "start")
+    ax.label(7, 0, "*x*", "ink", 14, "start", dx=14)
+    ax.label(0, 6, "*y*", "ink", 14, dy=-20)
+    return f
+
+
+@figure("impl-shore")
+def _():
+    f = Fig(660, 440, "A map with three closed shorelines of one piece of ground, which has two hollows at 3 and at minus 3 on the horizontal axis and a pass between them at the origin. At the level 52 the shoreline is two separate ovals, one round each hollow. At the level 81 it is a figure of eight that crosses itself at the pass. At the level 160 it is one loop round both hollows, narrower in the middle. A dashed circle of radius 3 round the origin passes through both hollows and through the highest and the lowest point of every oval. On the outer loop the point (1, 2) is marked with a short tangent that rises gently to the right.")
+    ax = _panel(f, (44, 34, 572, 364), (-5.5, 5.5), (-3.5, 3.5), 1, (-5, -4, -3, -2, -1, 1, 2, 3, 4, 5), (-3, -2, -1, 1, 2, 3))
+    ax.f.poly([(ax.X(3 * math.cos(math.radians(a))), ax.Y(3 * math.sin(math.radians(a)))) for a in range(0, 361, 3)], "muted", None, 1.4, closed=True, dash=True)
+    _shore_draw(ax, 52, "done", 2.4)
+    _shore_draw(ax, 81, "warn", 2.4)
+    _shore_draw(ax, 160, "path", 3)
+    ax.dot(3, 0, "ink", "hollow", dx=0, dy=16, anchor="middle", size=12)
+    ax.dot(-3, 0, "ink", "hollow", dx=0, dy=16, anchor="middle", size=12)
+    ax.label(0, 0, "pass", "ink", 12, "start", dx=8, dy=16)
+    ax.seg(1 - 1.5, 2 - 1.5 / 7, 1 + 1.5, 2 + 1.5 / 7, "compare", 2.6)
+    ax.dot(1, 2, "ink", "(1, 2): slope 1/7", dx=-6, dy=-16, anchor="middle", size=12.5)
+    ax.label(3.0, 0.72, "52", "done", 13, bold=True)
+    ax.label(-3.0, 0.72, "52", "done", 13, bold=True)
+    ax.label(3.78, -1.36, "81", "warn", 13, bold=True)
+    ax.label(4.3, -2.05, "160", "path", 13, "start", bold=True)
+    ax.label(5.5, 0, "east", "ink", 12, "start", dx=14)
+    ax.label(0, 3.5, "north", "ink", 12, dy=-20)
+    return f
+
+
+@figure("impl-fail")
+def _():
+    f = Fig(660, 250, "Four small panels side by side. First: a shoreline that turns round at its point furthest to the right, where its tangent stands upright; below it, B is 0 and A is not. Second: two branches of a shoreline that cross at one point, with two tangents; below it, A and B are both 0. Third: a single point with two faint rings round it, the bottom of a hollow; below it, A and B are both 0. Fourth: an empty panel, an equation with no points at all; below it, the formula still gives a number.")
+    w, top, hgt = 138, 44, 138
+    lefts = [22 + i * (w + 21) for i in range(4)]
+    titles = ("an upright tangent", "a crossing", "a single point", "no points at all")
+    notes = ("*B* = 0, *A* not 0", "*A* = 0 and *B* = 0", "*A* = 0 and *B* = 0", "the formula still answers")
+    for x, t, note in zip(lefts, titles, notes):
+        f.rect(x, top, w, hgt, "muted", None, 1.2, r=6)
+        f.text(x + w / 2, top - 16, t, "ink", 13, bold=True)
+        f.text(x + w / 2, top + hgt + 20, note, "ink", 12.5)
+
+    def to(i, win):
+        x0, x1, y0, y1 = win
+        return lambda x, y: (lefts[i] + (x - x0) / (x1 - x0) * w, top + hgt - (y - y0) / (y1 - y0) * hgt)
+
+    # 1: the level 256 near (5, 0)
+    p = to(0, (4.2, 5.3, -1.6, 1.6))
+    xs = [5 - 1.2 * (1 - math.cos(math.pi * i / 240)) / 2 for i in range(121)]
+    upper = [(x, _shore(256, x)) for x in xs]
+    f.poly([p(x, -y) for x, y in reversed(upper)] + [p(x, y) for x, y in upper], "path", None, 3)
+    f.line(*p(5, -1.35), *p(5, 1.35), "warn", 2.4)
+    f.dot(*p(5, 0), "ink", 4.5)
+    # 2: the level 81 near the pass
+    p = to(1, (-1.0, 1.0, -1.0, 1.0))
+    f.line(*p(-0.85, -0.85), *p(0.85, 0.85), "warn", 2)
+    f.line(*p(-0.85, 0.85), *p(0.85, -0.85), "warn", 2)
+    xs = [0.9 * i / 80 for i in range(81)]
+    right = [(x, _shore(81, x)) for x in xs]
+    for sx, sy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        f.poly([p(sx * x, sy * y) for x, y in right], "path", None, 3)
+    f.dot(*p(0, 0), "ink", 4.5)
+    # 3: the level 0, with two low levels round it
+    p = to(2, (2.0, 4.0, -1.0, 1.0))
+    for c in (4, 16):
+        lo, hi = _shore_ends(c)
+        xs = [lo + (hi - lo) * (1 - math.cos(math.pi * i / 80)) / 2 for i in range(81)]
+        ring = [(x, _shore(c, x) or 0.0) for x in xs]
+        f.poly([p(x, y) for x, y in ring] + [p(x, -y) for x, y in reversed(ring)], "muted", None, 1.1, closed=True, dash=True)
+    f.dot(*p(3, 0), "path", 5)
+    # 4: nothing
+    f.text(lefts[3] + w / 2, top + hgt / 2 - 10, "level −5:", "muted", 13)
+    f.text(lefts[3] + w / 2, top + hgt / 2 + 10, "nothing to draw", "muted", 13)
+    return f
+
+
+@figure("impl-root")
+def _():
+    f = Fig(660, 430, "A square panel with both axes from 0.4 to 1.1. The line y equals x rises at 45 degrees. A falling curve, y equals cos x, crosses it at 0.739. A second falling curve, y equals 1.2 cos x, lies higher and crosses the line at 0.819. At the first crossing a vertical arrow shows how far the curve was lifted, 0.148, and an arrow along the line shows that the crossing moved by only 0.080.")
+    ax = _panel(f, (64, 36, 364, 364), (0.4, 1.1), (0.4, 1.1), 0.1, (0.4, 0.6, 0.8, 1.0), (0.4, 0.6, 0.8, 1.0), fmt=_one)
+    ax.plot(lambda x: x, "ink", 2)
+    ax.plot(math.cos, "path", 3)
+    ax.plot(lambda x: 1.2 * math.cos(x), "compare", 3)
+    a, b = 0.739085, 0.819289
+    ax.seg(a, a, a, 1.2 * a, "warn", 2.2, arrow=True)
+    ax.seg(a, a - 0.035, b, b - 0.035, "done", 2.2, arrow=True)
+    ax.dot(a, a, "ink")
+    ax.dot(b, b, "ink")
+    ax.label(0.42, 0.955, "*y* = cos *x*", "path", 13, "start", dy=14)
+    ax.label(0.5, 1.2 * math.cos(0.5), "*y* = 1.2 cos *x*", "compare", 13, "start", dx=10, dy=-10)
+    ax.label(1.0, 1.0, "*y* = *x*", "ink", 13, "end", dx=-10, dy=-8)
+    f.text(452, 150, "*a* = 1:", "path", 14, "start", bold=True)
+    f.text(452, 171, "crossing at 0.739", "path", 14, "start")
+    f.text(452, 216, "*a* = 1.2:", "compare", 14, "start", bold=True)
+    f.text(452, 237, "crossing at 0.819", "compare", 14, "start")
+    f.text(452, 284, "the curve was lifted", "warn", 13, "start", bold=True)
+    f.text(452, 303, "by 0.148 at the old crossing", "warn", 13, "start")
+    f.text(452, 346, "the crossing moved", "done", 13, "start", bold=True)
+    f.text(452, 365, "by only 0.080", "done", 13, "start")
+    return f
+
+
+@figure("impl-box")
+def _():
+    f = Fig(660, 400, "A stretch of a shoreline that runs from left to right and rises gently, with the point (1, 2) marked on it. A rectangle is drawn round the point, from 0.4 to 1.6 across and from 1.5 to 2.5 upwards. Five upright lines cross the rectangle from its lower edge to its upper edge, each with an arrow that points up, and each meets the shoreline at one dot. The lower edge is marked as lying below the level c along its whole length, the upper edge as lying above it.")
+    s, x0, y0 = 210, 60, 370
+    X = lambda x: x0 + s * x  # noqa: E731
+    Y = lambda y: y0 - s * (y - 1.2)  # noqa: E731
+    f.rect(X(0.4), Y(2.5), s * 1.2, s * 1.0, "ink", "muted", 1.5)
+    f.line(X(0.4), Y(1.5), X(1.6), Y(1.5), "done", 4)
+    f.line(X(0.4), Y(2.5), X(1.6), Y(2.5), "warn", 4)
+    for i in range(5):
+        x = 0.4 + 0.3 * i
+        f.line(X(x), Y(1.5), X(x), Y(2.5) + 9, "compare", 1.6, arrow=True)
+    f.poly([(X(2 * i / 100), Y(_shore(160, 2 * i / 100))) for i in range(101)], "path", None, 3)
+    for i in range(5):
+        x = 0.4 + 0.3 * i
+        f.dot(X(x), Y(_shore(160, x)), "path" if i != 2 else "ink", 4.5)
+    f.text(X(1.0) + 8, Y(2.0) + 16, "(1, 2)", "ink", 12.5, "start")
+    f.text(X(1.0), Y(2.5) - 14, "above the level *c* all along this edge", "warn", 13, bold=True)
+    f.text(X(1.0), Y(1.5) + 16, "below the level *c* all along this edge", "done", 13, bold=True)
+    f.text(X(1.6) + 14, Y(2.36), "the shore,", "path", 13, "start", bold=True)
+    f.text(X(1.6) + 14, Y(2.36) + 18, "where the height is *c*", "path", 13, "start")
+    f.text(X(1.6) + 14, Y(1.82), "up every line", "compare", 13, "start", bold=True)
+    f.text(X(1.6) + 14, Y(1.82) + 18, "the ground rises", "compare", 13, "start")
+    f.text(X(1.6) + 14, Y(1.82) + 36, "all the way (*B* > 0)", "compare", 13, "start")
+    return f
+
+
+def _ram(phi_deg):
+    """Length of the tipper's ram in metres when the lines to its two ends stand phi degrees apart."""
+    return math.sqrt(10.76 - 10.4 * math.cos(math.radians(phi_deg)))
+
+
+def _tilt_rate(phi_deg):
+    """Degrees a second by which the bed turns while the ram grows by 5 centimetres a second."""
+    return math.degrees(_ram(phi_deg) * 0.05 / (5.2 * math.sin(math.radians(phi_deg))))
+
+
+def _leak(u):
+    return 0.5 * 2 ** (u / 10)
+
+
+@figure("impl-tipper")
+def _():
+    f = Fig(660, 350, "Left: a triangle with the corners H, A and B. H is the hinge. A, the foot of the ram, lies 2.6 metres from H on a line that points 15 degrees below the level. B, the head of the ram, lies 2.0 metres from H on the bed. With the bed down, B lies level with H and the ram from A to B is short, 0.85 metres. With the bed up, B has swung 50 degrees upwards and the ram is 2.52 metres long. Right: the speed at which the bed turns, in degrees a second, against the tilt of the bed from 0 to 50 degrees. The solid curve starts at 1.8, sinks to 1.43 and ends at 1.53. A dashed curve, for a design with the foot level with the hinge, comes down from far above the panel near 0 degrees, passes 2.3 at 10 degrees and ends at 1.45.")
+    s, hx, hy = 92, 36, 250
+    pt = lambda r, deg: (hx + s * r * math.cos(math.radians(deg)), hy - s * r * math.sin(math.radians(deg)))  # noqa: E731
+    a = pt(2.6, -15)
+    f.line(hx, hy, *a, "ink", 2.5)
+    for tilt, colour, wid in ((0, "muted", 5), (50, "path", 5)):
+        f.line(hx, hy, *pt(3.0, tilt), colour, wid)
+        f.line(*a, *pt(2.0, tilt), "warn", 3)
+        f.dot(*pt(2.0, tilt), "ink", 4.5)
+    f.dot(hx, hy, "ink", 5)
+    f.dot(*a, "ink", 4.5)
+    f.arc(hx, hy, 46, -15, 50, "compare", 1.4)
+    f.text(hx - 8, hy - 16, "H", "ink", 14, bold=True)
+    f.text(a[0] + 12, a[1] + 8, "A", "ink", 14, bold=True)
+    b0, b1 = pt(2.0, 0), pt(2.0, 50)
+    f.text(b0[0] + 12, b0[1] - 14, "B, bed down", "ink", 12.5, "start")
+    f.text(b1[0] + 12, b1[1] - 4, "B, bed up", "ink", 12.5, "start")
+    f.text(hx + 62, hy - 14, "*φ*", "compare", 14)
+    f.text((hx + a[0]) / 2 - 6, (hy + a[1]) / 2 + 18, "2.6 m", "ink", 12.5)
+    f.text(*[v + d for v, d in zip(pt(1.0, 50), (-22, -8))], "2.0 m", "path", 12.5)
+    f.text((a[0] + b1[0]) / 2 + 10, (a[1] + b1[1]) / 2 - 6, "ram 2.52 m", "warn", 12.5, "start")
+    f.text((a[0] + b0[0]) / 2 + 12, (a[1] + b0[1]) / 2 + 4, "0.85 m", "warn", 12.5, "start")
+    ax = _panel(f, (400, 46, 230, 240), (0, 50), (0, 10), (10, 2), (0, 10, 20, 30, 40, 50), (0, 2, 4, 6, 8, 10))
+    ax.label(0, 10, "degrees a second", "ink", 13, "start", dx=6, dy=-14)
+    ax.label(50, 0, "tilt of the bed in degrees", "ink", 12, "end", dy=33)
+    ax.plot(lambda t: _tilt_rate(t), "compare", 2.5, domain=(0.5, 50), dash=True, samples=800)
+    ax.plot(lambda t: _tilt_rate(t + 15), "path", 3)
+    ax.label(26, 1.43, "this truck", "path", 12.5, dy=16, bold=True)
+    ax.label(7, 6.2, "foot level", "compare", 12.5, "start", bold=True)
+    ax.label(7, 6.2, "with the hinge", "compare", 12.5, "start", dy=17, bold=True)
+    return f
+
+
+@figure("impl-canal")
+def _():
+    f = Fig(660, 360, "Left: a map with a slanted oval, the line of equal height at 300 metres, round a summit at the origin. The point P at (5, 5) is marked, with a short tangent that falls to the right and a short arrow that points away from the summit, the way of the rain. Four more points are marked where the oval runs due north or due east. A small frame round P shows the part that the right panel enlarges. Right: the enlarged stretch from 4.8 to 6.3 towards the east. The line of equal height bends away below the straight tangent. At 6 units east the stake on the tangent stands 4.8 metres outside the line, and at 5.1 units the gap of 4.5 centimetres cannot be seen.")
+    ax = _panel(f, (36, 44, 312, 264), (-12, 12), (-10.15, 10.15), 2, (-10, -5, 5, 10), (-10, -5, 5, 10))
+    lim = math.sqrt(800 / 7)
+    xs = [lim * math.cos(math.pi * i / 200) for i in range(201)]
+    upper = [(x, (-x + math.sqrt(max(0.0, 800 - 7 * x * x))) / 4) for x in xs]
+    lower = [(x, (-x - math.sqrt(max(0.0, 800 - 7 * x * x))) / 4) for x in reversed(xs)]
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in upper + lower], "path", None, 2.6, closed=True)
+    ax.dot(0, 0, "ink", "summit, 400 m", dx=8, dy=14, size=12)
+    for px, py in ((10.69, -2.67), (-10.69, 2.67), (3.78, -7.56), (-3.78, 7.56)):
+        ax.dot(px, py, "done")
+    ax.seg(2.6, 5 + 0.6 * 2.4, 8.2, 5 - 0.6 * 3.2, "compare", 2.2)
+    ax.seg(5, 5, 5 + 1.5 * 1.2, 5 + 2.5 * 1.2, "warn", 2, arrow=True)
+    ax.dot(5, 5, "ink", "P", dx=-9, dy=15, anchor="end", size=13)
+    f.rect(ax.X(4.8), ax.Y(5.2), ax.X(6.3) - ax.X(4.8), ax.Y(4.1) - ax.Y(5.2), "ink", None, 1)
+    ax.label(-12, 10.15, "300 m", "path", 12.5, "start", dx=8, dy=14, bold=True)
+    ax.label(12, 0, "east", "ink", 12, "start", dx=12, dy=-12)
+    ax.label(0, 10.15, "north", "ink", 12, dy=-20)
+    zx = _panel(f, (404, 84, 232, 186), (4.8, 6.3), (4.0, 5.2), (0.3, 0.2), (4.8, 5.1, 5.4, 5.7, 6.0, 6.3), (4.0, 4.4, 4.8, 5.2), fmt=_one)
+    f.rect(404, 84, 232, 186, "ink", None, 1)
+    zx.plot(lambda x: (-x + math.sqrt(800 - 7 * x * x)) / 4, "path", 3)
+    zx.seg(4.8, 5.12, 6.3, 4.22, "compare", 2.2)
+    zx.dot(5, 5, "ink", "P", dx=8, dy=-12, size=13)
+    zx.dot(5.1, 4.94, "compare")
+    zx.dot(6, 4.4, "compare")
+    zx.seg(6, 4.4, 6, 4.3523, "warn", 2.4)
+    zx.label(6.28, 4.4, "the stake:", "compare", 12.5, "end", dy=-56, bold=True)
+    zx.label(6.28, 4.4, "4.8 m outside", "compare", 12.5, "end", dy=-39)
+    zx.label(5.1, 4.94, "after 10 m: 4.5 cm", "compare", 12.5, "start", dx=8, dy=-12)
+    zx.label(5.05, 4.28, "the line of 300 m", "path", 12.5, "start", bold=True)
+    zx.label(5.05, 4.28, "bends away inwards", "path", 12.5, "start", dy=17)
+    zx.label(4.8, 5.2, "the frame, enlarged", "ink", 12.5, "start", dx=4, dy=-14)
+    return f
+
+
+@figure("impl-heat")
+def _():
+    f = Fig(660, 350, "Left: watts against the temperature above the air from 0 to 60 kelvin. A straight line through the origin, the heat that the fin removes, reaches 30 watts at 60 kelvin. Three curves that bend upwards show the heat that arrives for three loads. For 8 watts the curve crosses the line at 20 kelvin and again at 51. For 12.04 watts it only touches the line, at 38.5 kelvin. For 14 watts it lies above the line everywhere. Right: the settled temperature against the load from 0 to 24 watts. A solid curve rises from 1 kelvin at no load through 10 kelvin at 4 watts, 20 at 8 and 30 at 11, grows steeper and ends with an upright tangent at 12.04 watts and 38.5 kelvin. From there a dashed branch runs back to the left and upwards. A straight line through 10 kelvin at 4 watts with 2 kelvin for each watt runs on to 42 kelvin at 20 watts, far to the right of where the curve ends.")
+    ax = _panel(f, (56, 46, 250, 240), (0, 60), (0, 30), (10, 5), (0, 20, 40, 60), (0, 10, 20, 30))
+    ax.label(0, 30, "watts", "ink", 13, "start", dx=6, dy=-14)
+    ax.label(60, 0, "kelvin above the air", "ink", 12, "end", dy=33)
+    ax.plot(lambda u: 0.5 * u, "done", 3)
+    for load, colour, dash in ((8, "path", False), (12.03998, "warn", False), (14, "compare", True)):
+        ax.plot(lambda u, load=load: load + _leak(u), colour, 2.5, dash=dash, samples=600)
+    ax.dot(20, 10, "ink")
+    ax.dot(51.49, 25.745, "ink", hollow=True)
+    ax.dot(38.507, 19.2535, "warn")
+    ax.label(59, 6, "the fin removes", "done", 12.5, "end", bold=True)
+    ax.label(2, 8.5, "8 W", "path", 12.5, "start", dy=10, bold=True)
+    ax.label(2, 12.5, "12.04 W", "warn", 12.5, "start", dy=15, bold=True)
+    ax.label(2, 14.5, "14 W", "compare", 12.5, "start", dy=-12, bold=True)
+    bx = _panel(f, (392, 46, 240, 240), (0, 24), (0, 60), (4, 10), (0, 4, 8, 12, 16, 20, 24), (0, 20, 40, 60))
+    bx.label(0, 60, "settled kelvin above the air", "ink", 13, "start", dx=6, dy=-14)
+    bx.label(24, 0, "load in watts", "ink", 12, "end", dy=33)
+    load = lambda u: 0.5 * u - _leak(u)  # noqa: E731
+    low = [(load(u), u) for u in [1.0756 + (38.507 - 1.0756) * i / 300 for i in range(301)]]
+    high = [(load(u), u) for u in [38.507 + (58.8 - 38.507) * i / 200 for i in range(201)]]
+    f.poly([(bx.X(a), bx.Y(u)) for a, u in high if a >= 0], "warn", None, 2.2, dash=True)
+    f.poly([(bx.X(max(a, 0.0)), bx.Y(u)) for a, u in low], "path", None, 3)
+    bx.seg(0, 2, 24, 50, "compare", 2)
+    for a, u in ((4, 10), (8, 20), (11, 30)):
+        bx.dot(a, u, "ink")
+    bx.dot(12.04, 38.507, "warn")
+    bx.dot(20, 42, "compare", hollow=True)
+    bx.label(13.2, 24, "the curve ends", "warn", 12.5, "start", bold=True)
+    bx.label(13.2, 24, "at 12.04 W", "warn", 12.5, "start", dy=17)
+    bx.label(23.6, 42, "the engineer's", "compare", 12.5, "end", dy=-41, bold=True)
+    bx.label(23.6, 42, "42 K at 20 W", "compare", 12.5, "end", dy=-24)
+    bx.label(0.7, 44, "upper crossing:", "warn", 12.5, "start")
+    bx.label(0.7, 44, "a threshold, no", "warn", 12.5, "start", dy=17)
+    bx.label(0.7, 44, "resting place", "warn", 12.5, "start", dy=34)
+    return f
+
+
+@figure("impl-pool")
+def _():
+    f = Fig(660, 250, "A swimming pool seen from the side, 25 metres long. Its rim is level. The floor slopes evenly from the shallow end on the left, 1.0 metre below the rim, to the deep end on the right, 2.5 metres below the rim. Two water levels are drawn. The lower one, with the depth d equal to 0.9 metres at the deep end, covers only the right part of the sloping floor, 15 metres of it. The higher one, with d equal to 2.0 metres, reaches from wall to wall. The depths are drawn larger than the lengths.")
+    x0, x1, rim, vs = 70, 570, 60, 60
+    floor_l, floor_r = rim + 1.0 * vs, rim + 2.5 * vs
+    lvl = lambda d: floor_r - d * vs  # noqa: E731
+    f.poly([(x0, lvl(2.0)), (x1, lvl(2.0)), (x1, floor_r), (x0, floor_l)], "path", "path", 0, closed=True)
+    wet = x1 - (0.9 / 1.5) * (x1 - x0)
+    f.poly([(wet, lvl(0.9)), (x1, lvl(0.9)), (x1, floor_r)], "compare", "compare", 0, closed=True)
+    f.line(x0, lvl(2.0), x1, lvl(2.0), "path", 2.5)
+    f.line(wet, lvl(0.9), x1, lvl(0.9), "compare", 2.5)
+    f.poly([(x0, rim), (x0, floor_l), (x1, floor_r), (x1, rim)], "ink", None, 2.5)
+    f.line(x0 - 30, rim, x0, rim, "ink", 2.5)
+    f.line(x1, rim, x1 + 30, rim, "ink", 2.5)
+    f.brace(x0, x1, rim - 8, "25 m", "ink", False, 12.5)
+    f.text(x0 - 10, (rim + floor_l) / 2, "1.0 m", "ink", 12.5, "end")
+    f.text(x1 + 10, (rim + floor_r) / 2 - 30, "2.5 m", "ink", 12.5, "start")
+    f.line(x1 + 44, lvl(0.9), x1 + 44, floor_r, "compare", 1.4)
+    f.line(x1 + 39, lvl(0.9), x1 + 49, lvl(0.9), "compare", 1.4)
+    f.line(x1 + 39, floor_r, x1 + 49, floor_r, "compare", 1.4)
+    f.text(x1 + 52, (lvl(0.9) + floor_r) / 2, "*d*", "compare", 14, "start")
+    f.text((x0 + x1) / 2 - 60, lvl(2.0) + 18, "later: it reaches from wall to wall", "path", 12.5, bold=True)
+    f.brace(wet, x1, floor_r + 8, "early: only this length is wet", "compare", True, 12.5)
+    return f
+
+
+@figure("impl-ships")
+def _():
+    f = Fig(660, 420, "A map with your own ship at the origin and north upwards. Another ship starts 4 kilometres east and 3 kilometres north. One track leaves that point in the direction 8 to the west and 5 to the south. It passes a little to the north and west of the origin, and a short line from the origin to the nearest point of the track is marked 424 metres. A second track leaves the same point in the direction 8 to the west and 6 to the south and runs straight through the origin.")
+    ax = _panel(f, (60, 30, 420, 360), (-2, 5), (-2, 4), 1, (-2, -1, 1, 2, 3, 4, 5), (-2, -1, 1, 2, 3, 4))
+    ax.seg(4, 3, 4 - 8 * 0.72, 3 - 6 * 0.72, "warn", 2.4, arrow=True)
+    ax.seg(4, 3, 4 - 8 * 0.72, 3 - 5 * 0.72, "path", 2.8, arrow=True)
+    ax.seg(0, 0, -0.2247, 0.3596, "done", 2.4)
+    ax.dot(-0.2247, 0.3596, "path")
+    ax.dot(4, 3, "ink", "seen first: 5 km away", dx=-4, dy=-16, anchor="end", size=12.5)
+    ax.dot(0, 0, "ink")
+    ax.label(0, 0, "your ship", "ink", 12.5, "start", dx=10, dy=16)
+    f.text(498, 120, "velocity (−8, −5):", "path", 13, "start", bold=True)
+    f.text(498, 139, "passes at 424 m", "path", 13, "start")
+    f.text(498, 158, "after 32 minutes", "path", 13, "start")
+    f.text(498, 206, "velocity (−8, −6):", "warn", 13, "start", bold=True)
+    f.text(498, 225, "the bearing stands", "warn", 13, "start")
+    f.text(498, 244, "still, a collision", "warn", 13, "start")
+    f.text(498, 292, "nearest distance", "done", 13, "start", bold=True)
+    ax.label(5, 0, "east", "ink", 12, "start", dx=14)
+    ax.label(0, 4, "north", "ink", 12, dy=-20)
+    return f
+
+
+@figure("impl-pass")
+def _():
+    f = Fig(660, 330, "Left: a figure of eight lying on its side, the shoreline at the level of the pass. It reaches from minus 4.24 to 4.24 across and crosses itself at the origin. Two dashed straight lines through the origin at 45 degrees, y equals x and y equals minus x, touch its two branches there. Right: a curve with a loop in the upper right quarter, whose tip lies at (4.5, 4.5), and two long wings that run off to the upper left and to the lower right. At the origin one branch of the curve touches the horizontal axis and the other touches the vertical axis.")
+    ax = _panel(f, (36, 60, 286, 215), (-5, 5), (-3.75, 3.75), 1, (-4, -2, 2, 4), (-2, 2))
+    ax.seg(-3.4, -3.4, 3.4, 3.4, "warn", 1.8, dash=True)
+    ax.seg(-3.4, 3.4, 3.4, -3.4, "warn", 1.8, dash=True)
+    _shore_draw(ax, 81, "path", 3)
+    ax.dot(0, 0, "ink")
+    ax.label(3.4, 3.4, "*y* = *x*", "warn", 12.5, "start", dx=4, dy=-4)
+    ax.label(3.4, -3.4, "*y* = −*x*", "warn", 12.5, "start", dx=4, dy=6)
+    ax.label(-5, 3.75, "the shoreline at the level 81", "ink", 13, "start", dy=-30)
+    bx = _panel(f, (380, 26, 256, 256), (-5, 6), (-5, 6), 1, (-4, -2, 2, 4), (-4, -2, 2, 4))
+    loop = [(9 * t / (1 + t ** 3), 9 * t * t / (1 + t ** 3)) for t in [i / 150 for i in range(151)]]
+    loop = loop + [(y, x) for x, y in reversed(loop)]
+    f.poly([(bx.X(x), bx.Y(y)) for x, y in loop], "path", None, 3)
+    wing = [(9 * t / (1 + t ** 3), 9 * t * t / (1 + t ** 3)) for t in [-0.49 * i / 150 for i in range(151)]]
+    f.poly([(bx.X(x), bx.Y(y)) for x, y in wing], "path", None, 3)
+    f.poly([(bx.X(y), bx.Y(x)) for x, y in wing], "path", None, 3)
+    bx.seg(-1.6, 0, 2.2, 0, "warn", 3.2)
+    bx.seg(0, -1.6, 0, 2.2, "warn", 3.2)
+    f.poly([(bx.X(x), bx.Y(y)) for x, y in loop[:40]], "path", None, 3)
+    f.poly([(bx.X(x), bx.Y(y)) for x, y in loop[-40:]], "path", None, 3)
+    bx.dot(0, 0, "ink")
+    bx.dot(4.5, 4.5, "ink", "(4.5, 4.5)", dx=20, dy=-24, anchor="end", size=12)
+    bx.label(-5, 6, "*x*³ + *y*³ = 9*xy*", "ink", 13, "start", dx=4, dy=-12)
+    bx.label(-4.7, -2.6, "tangents at", "warn", 12.5, "start", bold=True)
+    bx.label(-4.7, -2.6, "the origin:", "warn", 12.5, "start", dy=17, bold=True)
+    bx.label(-4.7, -2.6, "the two axes", "warn", 12.5, "start", dy=34)
+    return f
+
+
+@figure("impl-spiral")
+def _():
+    f = Fig(660, 420, "A circle of radius 5 round the origin and a chain of 40 straight steps of length 1 that starts on the circle at (3, 4) and runs clockwise. Each step is drawn along the tangent of the circle through the dot it starts from, so each one ends a little further out than it began. The dots leave the circle steadily. After 40 steps, a little less than a full round, the last dot is 8.1 from the origin.")
+    ax = _panel(f, (40, 26, 374, 374), (-8.5, 8.5), (-8.5, 8.5), 1, (-5, 5), (-5, 5))
+    f.poly([(ax.X(5 * math.cos(math.radians(a))), ax.Y(5 * math.sin(math.radians(a)))) for a in range(0, 361, 2)], "muted", None, 2, closed=True)
+    x, y = 3.0, 4.0
+    pts = [(x, y)]
+    for _i in range(40):
+        r = math.hypot(x, y)
+        x, y = x + y / r, y - x / r
+        pts.append((x, y))
+    f.poly([(ax.X(px), ax.Y(py)) for px, py in pts], "warn", None, 1.8)
+    for px, py in pts:
+        ax.dot(px, py, "path")
+    ax.dot(3, 4, "ink", "start (3, 4)", dx=-10, dy=-14, anchor="end", size=12.5)
+    f.text(438, 120, "the circle", "muted", 13, "start", bold=True)
+    f.text(438, 139, "*x*² + *y*² = 25", "muted", 13, "start")
+    f.text(438, 186, "40 steps of length 1,", "warn", 13, "start", bold=True)
+    f.text(438, 205, "each along the tangent", "warn", 13, "start")
+    f.text(438, 252, "every step adds 1", "path", 13, "start", bold=True)
+    f.text(438, 271, "to *x*² + *y*²:", "path", 13, "start")
+    f.text(438, 290, "25, 26, 27, …, 65", "path", 13, "start")
+    return f
+
+
+@figure("impl-deq")
+def _():
+    f = Fig(660, 440, "A square panel with the input z on the horizontal axis and the output of the layer on the vertical axis, both from 0 to 1. A straight line at 45 degrees marks output equal to input. A solid curve, tanh of 0.8 z plus 0.5, starts at 0.46, rises and bends to the right, and crosses the line at 0.82. A staircase starts at 0 on the horizontal axis, goes up to the curve at 0.46, across to the line, up to the curve at 0.70, across to the line, and so on in smaller and smaller steps into the crossing. A dashed curve for the weight 1 in place of 0.8 lies a little higher and crosses the line at 0.88.")
+    ax = _panel(f, (64, 32, 360, 360), (0, 1), (0, 1), 0.1, (0, 0.2, 0.4, 0.6, 0.8, 1.0), (0.2, 0.4, 0.6, 0.8, 1.0), fmt=_one)
+    ax.plot(lambda z: z, "ink", 2)
+    ax.plot(lambda z: math.tanh(z + 0.5), "compare", 2.2, dash=True)
+    ax.plot(lambda z: math.tanh(0.8 * z + 0.5), "path", 3)
+    z = 0.0
+    stairs = [(0.0, 0.0)]
+    for _i in range(9):
+        new = math.tanh(0.8 * z + 0.5)
+        stairs += [(z, new), (new, new)]
+        z = new
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in stairs], "warn", None, 1.8)
+    ax.dot(0.819637, 0.819637, "ink")
+    ax.dot(0.881225, 0.881225, "compare", hollow=True)
+    ax.label(0, 0.23, "layer 1", "warn", 12, "start", dx=8)
+    ax.label(0.4621, 0.56, "layer 2", "warn", 12, "end", dx=-8)
+    ax.label(0.3, 0.3, "output = input", "ink", 12.5, "start", dx=10, dy=10)
+    f.text(446, 110, "the layer,", "path", 13, "start", bold=True)
+    f.text(446, 129, "tanh(0.8*z* + 0.5)", "path", 13, "start")
+    f.text(446, 176, "its fixed point: 0.8196", "ink", 13, "start", bold=True)
+    f.text(446, 223, "the stack of layers,", "warn", 13, "start", bold=True)
+    f.text(446, 242, "one step for each", "warn", 13, "start")
+    f.text(446, 289, "weight 1 in place of 0.8:", "compare", 13, "start", bold=True)
+    f.text(446, 308, "the crossing moves to 0.8812", "compare", 13, "start")
+    ax.label(1, 0, "input *z*", "ink", 12, "end", dy=33)
+    ax.label(0, 1, "output", "ink", 12, "start", dx=8, dy=-14)
+    return f

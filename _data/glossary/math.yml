@@ -488,6 +488,12 @@
   also: ["imaginary parts"]
   home: /math/complex-numbers/why-i-had-to-be-invented/
   definition: "The real number b in a + bi."
+- term: "implicit differentiation"
+  home: /math/differential-calculus/implicit-differentiation-and-related-rates/
+  definition: "Differentiating an equation between x and y as it stands, with y taken as a function of x, and solving the result for y′. It gives the slope of a curve, or the rate at which a solution moves, without a formula for y."
+- term: "implicit function theorem"
+  home: /math/differential-calculus/implicit-differentiation-and-related-rates/
+  definition: "If a point satisfies an equation in x and y, and the rate of the equation's left side with respect to y is not 0 there, then near the point the curve is the graph of one function y(x) with a derivative. Its slope is minus the rate with respect to x over the rate with respect to y."
 - term: "in phase"
   home: /math/trigonometry/adding-waves/
   definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."
@@ -705,6 +711,10 @@
   also: ["parametric descriptions"]
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A curve given by where the point is at each value of a running number: x and y as two functions of t."
+- term: "partial derivative"
+  also: ["partial derivatives"]
+  home: /math/differential-calculus/implicit-differentiation-and-related-rates/
+  definition: "The derivative of an expression in several letters with respect to one of them, with the others held still. On a map of heights it is the rate at which the ground rises in one direction of the compass."
 - term: "partial fractions"
   home: /math/advanced-algebra/partial-fractions/
   definition: "Writing one fraction with a factored bottom as a sum of simple ones."
@@ -861,6 +871,9 @@
 - term: "reference angle"
   home: /math/trigonometry/the-unit-circle/
   definition: "The acute angle between an arrow and the horizontal axis. It gives the size of sine and cosine, and the quadrant gives the sign."
+- term: "related rates"
+  home: /math/differential-calculus/implicit-differentiation-and-related-rates/
+  definition: "Rates of quantities that change together and are tied by a relation that holds at every moment. Differentiating the relation gives an equation between the rates, so that one of them follows from the others."
 - term: "relative rate"
   also: ["relative rates"]
   home: /math/differential-calculus/products-and-quotients/
@@ -923,6 +936,10 @@
   also: ["semi-log plots"]
   home: /math/exponentials-and-logarithms/log-scales/
   definition: "A graph with a log scale on the vertical axis only. Exponential growth becomes a straight line in it."
+- term: "sensitivity"
+  auto: false
+  home: /math/differential-calculus/implicit-differentiation-and-related-rates/
+  definition: "How strongly a result reacts to a number that went into it: the rate of the solution of an equation with respect to that number, often given in per cent for each per cent."
 - term: "sequence"
   also: ["sequences"]
   auto: false

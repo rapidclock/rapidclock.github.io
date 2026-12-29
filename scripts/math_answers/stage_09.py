@@ -1034,3 +1034,229 @@ def _(a):
         both = _peak97(_bends97(_record97([bend, tremor], rate, 4), rate))
         frames.append((f"{alone:.3f}", f"{rule:.3f}", f"{both:.3f}"))
     a("code, the program and its frame rates", table == [("0.2500", "0.7854", "2.467"), ("0.0010", "0.0621", "3.925"), ("0.2510", "0.8451", "6.393")] and frames == [("2.700", "2.700", "5.165"), ("3.600", "3.600", "6.067"), ("3.858", "3.858", "6.326"), ("3.925", "3.925", "6.393")] and _all(((0.001 * 20 * pi, "0.0628"), (0.001 * (20 * pi) ** 2, "3.948"), (sin(2 * pi / 24) / (2 * pi / 24), "0.989"), ((sin(pi / 24) / (pi / 24)) ** 2, "0.994"), (0.0628 * 0.989, "0.0621"), (5.165, "5.2"), (6.393, "6.4"))), says="    30   2.700   2.700   5.165")
+
+
+# ----- 9.8 implicit differentiation and related rates -----
+
+
+def _ground98(x, y):
+    """Height of the ground with two hollows: the product of the squared distances to (3, 0) and (-3, 0)."""
+    return (x * x + y * y + 9) ** 2 - 36 * x * x
+
+
+def _shore98(c, x):
+    """The upper shoreline of that ground at the level c."""
+    return math.sqrt(-(x * x + 9) + math.sqrt(36 * x * x + c))
+
+
+def _rates98(x, y):
+    """The two partial rates A and B of the ground."""
+    return 4 * x * (x * x + y * y - 9), 4 * y * (x * x + y * y + 9)
+
+
+def _root98(f, lo, hi):
+    """A zero of f between lo and hi by halving; f changes sign there."""
+    flo = f(lo)
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if (f(mid) > 0) == (flo > 0):
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def _ram98(phi):
+    """Length of the tipper's ram for the angle phi in degrees at the hinge."""
+    return math.sqrt(10.76 - 10.4 * math.cos(math.radians(phi)))
+
+
+def _leak98(u):
+    return 0.5 * 2 ** (u / 10)
+
+
+def _settle98(w, x, start=0.0, tol=1e-12, rounds=2_000_000):
+    """The layer tanh(wz + x), applied until one more round changes z by less than tol."""
+    z = start
+    for n in range(1, rounds + 1):
+        new = math.tanh(w * z + x)
+        if abs(new - z) < tol:
+            return new, n
+        z = new
+    return z, rounds
+
+
+@page(S + "implicit-differentiation-and-related-rates/")
+def _(a):
+    sin, cos, tan, exp, ln, sqrt, pi = math.sin, math.cos, math.tan, math.exp, math.log, math.sqrt, math.pi
+    deg, rad, atan, acos, tanh = math.degrees, math.radians, math.atan, math.acos, math.tanh
+
+    winch = ((7.80, 7.20, "0.542"), (5.00, 4.00, "0.625"), (3.75, 2.25, "0.833"), (3.25, 1.25, "1.300"), (3.05, 0.55, "2.773"))
+    a("opening, the table", all(close(x * x + 9, L * L) and rounds_to(0.5 * L / x, v) for L, x, v in winch) and 2.773 / 0.5 > 5 and sqrt(9 / 24) > 0.55, says="| 3.05 m | 0.55 m | 2.773 m/s |")
+    boat = lambda L: sqrt(L * L - 9)
+    a("step 1, the rate and a real step", close(5 / 4 * -0.5, -0.625) and rounds_to(boat(4.9), "3.8743") and close(4.9**2 - 9, 15.01) and rounds_to(4 - 3.8743, "0.1257") and rounds_to((4 - boat(4.9)) / 0.2, "0.629") and close(_slope(lambda t: boat(5 - 0.5 * t), 0.0), -0.625, rel=1e-6), says="It has moved 0.1257 metres in 0.2 seconds, which is 0.629 metres a second.")
+    amb = lambda t: sqrt(400 + 625 * t * t)
+    a("step 1, both directions", all(close(_slope(amb, t), 25 * (25 * t) / amb(t), rel=1e-6) and 25 * (25 * t) / amb(t) < 25 for t in (0.3, 1.0, 4.0)) and all(L / x > 1 for L, x, _ in winch), says="The answer there was 25 times $$\\tfrac{x}{d}$$, less than 25.")
+
+    cone = pi / 3 / 0.36
+    height = lambda v: (v / cone) ** (1 / 3)
+    a("step 2, the pile", _all(((cone, "2.909"), (3 * 2.909, "8.727"), (0.5 / (8.727 * 2.25), "0.0255"), (0.5 / (8.727 * 9), "0.0064"), (2.909 * 1.5**3, "9.82"), (9.82 + 0.5, "10.32"), ((10.32 / 2.909) ** (1 / 3), "1.525"))) and close(0.0064 / 0.0255, 0.25, rel=0.01) and close(_slope(lambda t: height(cone * 1.5**3 + 0.5 * t), 0.0), 0.5 / (pi * 2.5**2), rel=1e-6) and close(8.727 * 2.25, pi * 2.5**2, rel=1e-4), says="When the pile is 3 metres high, the same line gives 0.0064 metres a minute, a quarter of that.")
+    a("step 2, the mistake and the figure", _all(((pi / 3 * 6.25, "6.545"), (0.5 / 6.545, "0.0764"))) and close(0.0764 / 0.0255, 3, rel=0.01) and round(100 * (height(cone * 1.5**3 + 5) - 1.5)) == 22 and round(100 * (height(cone * 27 + 5) - 3)) == 6 and round(cone * 1.5**3 / 0.5) == 20 and round(cone * 27 / 0.5) == 157, says="With V′ = 0.5, the height rises at 0.0764 metres a minute.")
+    flow = lambda p, r: 0.37 * p * r**4
+    a("step 3, per cent rates", close(flow(1.0, 0.99) / flow(1.0, 1.0), 0.99**4) and abs(0.99**4 - 0.96) < 0.001 and abs(1 / 0.99**4 - 1.04) < 0.002 and 4 * 50 == 200 and 2**4 == 16 and close(flow(16.0, 0.5), flow(1.0, 1.0)), says="It needs $$2^4 = 16$$ times the pressure.")
+
+    upper = lambda x: sqrt(25 - x * x)
+    second = lambda x: (-x + sqrt(x * x - 4 * (x * x - 7))) / 2
+    a("step 4, the circle", close(_slope(upper, 3.0), -0.75, rel=1e-6) and close(_slope(lambda x: -upper(x), 3.0), 0.75, rel=1e-6) and all(close(-x / upper(x) * (upper(x) / x), -1) for x in (1.0, 3.0, 4.5)) and 9 + 16 == 25, says="At (3, 4) the slope is $$-\\tfrac34$$. At (3, −4) it is $$+\\tfrac34$$.")
+    a("step 4, a curve with a product", 1 + 2 + 4 == 7 and close(second(1.0), 2) and close(_slope(second, 1.0), -4 / 5, rel=1e-6) and rounds_to(second(1.01), "1.99198") and rounds_to(2 - 1.99198, "0.00802") and all(close(_slope(second, x), -(2 * x + second(x)) / (x + 2 * second(x)), rel=1e-6) for x in (-1.0, 0.5, 2.0)), says="for x = 1.01 the equation gives y = 1.99198, a fall of 0.00802 over a run of 0.01.")
+
+    spots = ((1.0, 2.0), (-2.5, 0.7), (4.0, -1.5), (0.3, 3.1))
+    product = all(close(_ground98(x, y), ((x - 3) ** 2 + y * y) * ((x + 3) ** 2 + y * y)) for x, y in spots)
+    partials = all(close(_slope(lambda t, y=y: _ground98(t, y), x), _rates98(x, y)[0], rel=1e-5) and close(_slope(lambda t, x=x: _ground98(x, t), y), _rates98(x, y)[1], rel=1e-5) for x, y in spots)
+    slopes = all(close(_slope(lambda t, c=c: _shore98(c, t), x), -_rates98(x, _shore98(c, x))[0] / _rates98(x, _shore98(c, x))[1], rel=1e-5) for c, x in ((160, 1.0), (52, 3.0), (81, 2.0), (200, -4.0), (160, 4.2)))
+    a("step 5, the ground and its shore", product and partials and slopes and _ground98(1, 2) == 160 and _rates98(1, 2) == (-16, 112) and close(16 / 112, 1 / 7) and rounds_to(1 / 7, "0.143") and rounds_to(_shore98(160, 1.1), "2.0143") and _ground98(0, 0) == 81 and _ground98(3, 0) == 0 and all(close(_ground98(x, 0), (x * x - 9) ** 2) and close(_ground98(0, x), (x * x + 9) ** 2) for x in (0.5, 2.0, 4.0)), says="above x = 1.1 the same shore lies at y = 2.0143, a rise of 0.0143 over a run of 0.1.")
+    level = all(abs(_rates98(x, _shore98(c, x))[0]) < 1e-9 and close(x * x + _shore98(c, x) ** 2, 9) for c in (52, 81, 160) for x in (sqrt((324 - c) / 36),))
+    a("step 5, the figure and the visual", level and close(_ground98(4.0, 0.0), 49) and _rates98(4.0, 0.0) == (112, 0) and close(_shore98(81, 0.1) / 0.1, 1, rel=0.01) and all(_ground98(x, y) >= 0 for x in range(-6, 7) for y in range(-4, 5)), says="Every place where a shoreline runs level lies on the dashed circle or on the vertical axis.")
+    a("step 6, where there is no slope", (25 + 9) ** 2 - 36 * 25 == 256 and _rates98(5, 0) == (320, 0) and _rates98(0, 0) == (0, 0) and _rates98(3, 0) == (0, 0) and _rates98(-3, 0) == (0, 0) and 4 + 9 == 13, says="There A = 320 and B = 0.")
+
+    fixed = lambda k: _root98(lambda x: x - k * cos(x), 0.0, 1.5)
+    x1 = fixed(1.0)
+    a("step 7, a number that moves", rounds_to(x1, "0.739085") and rounds_to(x1, "0.7391") and rounds_to(sin(x1), "0.673612") and rounds_to(0.739085 / 1.673612, "0.4416") and rounds_to(0.739085 + 0.01 * 0.4416, "0.743501") and rounds_to(fixed(1.01), "0.743479") and close(_slope(fixed, 1.0, 1e-5), cos(x1) / (1 + sin(x1)), rel=1e-5), says="Pressing keys for a = 1.01 gives 0.743479.")
+    series = sum(0.8**n for n in range(400))
+    a("step 7, direct effect and feedback", rounds_to(-sin(x1), "−0.674") and rounds_to(1 / 1.674, "0.60") and close(1 / (1 - 0.8), 5) and close(series, 5) and close(cos(x1) / (1 - (-sin(x1))), cos(x1) / (1 + sin(x1))) and rounds_to(fixed(1.2), "0.819") and rounds_to(0.2 * x1, "0.148") and rounds_to(fixed(1.2) - x1, "0.080"), says="the solution moves only $$\\tfrac{1}{1.674} = 0.60$$ times as far as the direct effect alone would carry it.")
+    a("step 8, where the method stops", close(abs(0.3) + abs(0.7), 1) and close(_slope(lambda x: 1 - x, 0.3), -1, rel=1e-6) and close(_slope(lambda x: x - 1, 0.3), 1, rel=1e-6), says="Along each side the method gives the slope 1 or −1.")
+
+    curve = lambda x: second(x)
+    term = all(close(_slope(lambda t, m=m, n=n: t**m * curve(t) ** n, x), m * x ** (m - 1) * curve(x) ** n + n * x**m * curve(x) ** (n - 1) * _slope(curve, x), rel=1e-5) for m, n, x in ((2, 3, 1.0), (1, 1, 0.5), (3, 2, 2.0)))
+    a("derivation, first degree and the knob", term and 1**2 == 1 and 2 * 1 == 2 and close(_slope(lambda k: x1 - k * cos(x1), 1.0), -cos(x1), rel=1e-6) and close(_slope(lambda x: x - cos(x), x1), 1 + sin(x1), rel=1e-6), says="For $$F = x - a\\cos x$$ those are −cos x and 1 + a sin x, which gives the result of Step 7.")
+    gap = lambda t: sqrt((4 - 8 * t) ** 2 + (3 - 5 * t) ** 2)
+    a("derivation, the rate of a distance", close(_slope(gap, 0.0), (4 * -8 + 3 * -5) / 5, rel=1e-6) and close(_slope(gap, 0.2), ((4 - 1.6) * -8 + (3 - 1) * -5) / gap(0.2), rel=1e-6), says="$$s\\,s' = \\Delta x \\cdot (\\Delta x)' + \\Delta y \\cdot (\\Delta y)'$$")
+
+    turn = lambda phi: _ram98(phi) * 0.05 / (5.2 * sin(rad(phi)))
+    rows1 = ((15, "0.845", "0.03140", "1.80"), (40, "1.671", "0.02500", "1.43"), (65, "2.523", "0.02677", "1.53"))
+    a("example 1, the ram and the table", close(2.6**2 + 2.0**2, 10.76) and close(2 * 2.6 * 2.0, 10.4) and _all(((cos(rad(15)), "0.96593"), (10.76 - 10.4 * 0.96593, "0.7143"), (cos(rad(65)), "0.42262"), (10.76 - 10.4 * 0.42262, "6.3648"), (2.523 - 0.845, "1.678"), (1.678 / 0.05, "34"), (sin(rad(15)), "0.25882"), (0.8452 * 0.05, "0.04226"), (5.2 * 0.25882, "1.3459"), (0.04226 / 1.3459, "0.0314"))) and all(rounds_to(_ram98(p), c) and rounds_to(turn(p), r) and rounds_to(deg(turn(p)), d) and rounds_to(deg(float(r)), d) for p, c, r, d in rows1) and all(1.4 < deg(turn(p)) < 1.81 for p in range(15, 66)), says="| 65° | 2.523 m | 0.02677 | 1.53 a second |")
+    angle_of = lambda c: deg(acos((10.76 - c * c) / 10.4))
+    a("example 1, the rate against a real step", close(_slope(lambda t: rad(angle_of(_ram98(40) + 0.05 * t)), 0.0), turn(40), rel=1e-5) and rounds_to(_ram98(40), "1.6713") and _all(((1.6713 + 0.05, "1.7213"), ((10.76 - 1.7213**2) / 10.4, "0.74972"), (angle_of(1.7213), "41.43"), (41.43 - 40, "1.43"))), says="so φ = 41.43°. The bed turned 1.43° in that second.")
+    a("example 1, the force", _all(((12000 * 9.81, "117720"), (117720 * 2.4 * 0.0314, "8871"), (2.4 * 0.0314, "0.075"), (5.2 * 0.25882 / 0.8452, "1.592"))) and round(8871 / 0.05, -2) == 177400 and round(117720 * 2.4 / 1.592, -2) == 177500 and round(177400 / 9.81 / 1000) == 18 and 0.075 > 0.05, says="$$117{,}720 \\cdot 2.4 \\cdot 0.0314 = 8{,}871 \\text{ watts}$$")
+    a("example 1, the flat design", _all(((cos(rad(2)), "0.999391"), (10.76 - 10.4 * 0.999391, "0.36633"), (sqrt(0.36633), "0.6053"), (sin(rad(2)), "0.034899"), (0.6053 * 0.05 / (5.2 * 0.034899), "0.1668"), (deg(0.1668), "9.6"))) and 9.6 / 1.80 > 5 and round(177400 * 0.1668 / 0.0314, -4) == 940000 and sin(0) == 0, says="$$\\varphi' = \\frac{0.6053 \\cdot 0.05}{5.2 \\cdot 0.034899} = 0.1668 \\text{ rad/s}$$")
+
+    hill = lambda x, y: 400 - x * x - x * y - 2 * y * y
+    north = lambda x: (-x + sqrt(800 - 7 * x * x)) / 4
+    south = lambda x: (-x - sqrt(800 - 7 * x * x)) / 4
+    a("example 2, the line and its direction", hill(5, 5) == 300 and close(north(5.0), 5) and close(_slope(north, 5.0), -0.6, rel=1e-6) and 2 * 5 + 5 == 15 and 5 + 4 * 5 == 25 and round(deg(atan(0.6))) == 31 and all(close(hill(x, north(x)), 300) and close(hill(x, south(x)), 300) for x in (-9.0, 0.0, 5.0, 10.0)), says="At P the top is 15 and the bottom is 25, so the slope is −0.6.")
+    a("example 2, the stake", _all(((sqrt(137), "11.7047"), ((-3 + sqrt(137)) / 2, "4.3523"), (north(6.0), "4.3523"), (4.4 - 4.3523, "0.0477"), (100 * 0.0477, "4.8"), (hill(6, 4.4), "298.88"), (300 - 298.88, "1.12"), (north(5.1), "4.93955"), (4.94 - 4.93955, "0.00045"), (hill(5.1, 4.94), "299.989"), (100 * (300 - hill(5.1, 4.94)), "1.1"))) and close(6 * 4.4, 26.4) and close(2 * 4.4**2, 38.72) and close(5.1**2 - 100, -73.99) and close(10000 * 0.00045, 4.5), says="with the solution 4.93955. The stake is 0.00045 units off, which is 4.5 centimetres")
+    a("example 2, the four points and the second point", _all(((sqrt(100 / 14), "2.673"), (4 * sqrt(100 / 14), "10.69"), (sqrt(100 / 7), "3.780"), (2 * sqrt(100 / 7), "7.559"))) and close(hill(4 * sqrt(100 / 14), -sqrt(100 / 14)), 300) and close(hill(sqrt(100 / 7), -2 * sqrt(100 / 7)), 300) and 16 - 4 + 2 == 14 and 1 - 2 + 8 == 7 and close(south(5.0), -7.5) and close(_slope(south, 5.0), 0.1, rel=1e-6) and close(-(2 * 5 - 7.5) / (5 - 30), 0.1) and close(-0.6 * (1 / 0.6), -1) and close(1 / 0.6, 5 / 3) and _slope(lambda x: hill(x, 5), 5.0) < 0 and _slope(lambda y: hill(5, y), 5.0) < 0, says="so y = 5 or y = −7.5. The second point is (5, −7.5), on the south side of the hill.")
+
+    settled = lambda load, lo, hi: _root98(lambda u: 0.5 * u - load - _leak98(u), lo, hi)
+    feedback = lambda u: 0.13863 * _leak98(u)
+    rows3 = ((4, 10.0, "1", "0.1386", "2.32"), (8, 20.0, "2", "0.2773", "2.77"), (11, 30.0, "4", "0.5545", "4.49"), (12, 36.96, "6.48", "0.8983", "19.7"))
+    table3 = all(close(settled(load, 0, 38), u, rel=2e-4) and rounds_to(_leak98(u), g) and rounds_to(feedback(u), k) and rounds_to(2 / (1 - float(k)), r) and close(_slope(lambda t: settled(t, 0, 38), load, 1e-5), 2 / (1 - feedback(settled(load, 0, 38))), rel=1e-4) for load, u, g, k, r in rows3)
+    a("example 3, the table", table3 and close(2 * ln(2) / 10, 0.13863, rel=1e-4) and rounds_to(ln(2) / 10, "0.0693") and close(10 + 2 * 16, 42) and close(4 + (60 - 10) / 2, 29) and rounds_to(19.7 * 0.01, "0.2"), says="| 12 W | 36.96 | 6.48 W | 0.8983 | 19.7 |")
+    edge = 10 * math.log2(2 / 0.13863)
+    a("example 3, the end of the solutions", _all(((1 / 0.13863, "7.21"), (edge, "38.5"), (0.5 * 38.5, "19.25"), (19.25 - 7.21, "12.04"), (0.5 * edge - _leak98(edge), "12.04"))) and all(0.5 * u - 12.05 - _leak98(u) < 0 for u in range(0, 80)) and 13 > 12.04 and 20 > 12.04, says="so the load there is 19.25 − 7.21 = 12.04 watts.")
+    a("example 3, the second crossing", close(0.5 * 50, 9 + _leak98(50)) and _leak98(50) == 16 and _all(((0.13863 * 16, "2.22"), (2 / (1 - 2.22), "−1.64"), (settled(9, 0, 38), "22.9"), (settled(8.1, 0, 38), "20.278"), (20.278 - 20, "0.278"))) and close(_slope(lambda t: settled(t, 39, 70), 9.0, 1e-5), 2 / (1 - 0.13863 * 16), rel=1e-3) and 0.5 * 51 - 9 - _leak98(51) < 0 < 0.5 * 49 - 9 - _leak98(49), says="k = 0.13863 · 16 = 2.22, and $$u' = \\tfrac{2}{1 - 2.22} = -1.64$$.")
+    half = 10 * math.log2(1 / 0.13863)
+    a("example 3, how to notice", _all(((10 / 4, "2.5"), (10 / 3, "3.3"), (0.5 / 0.13863, "3.61"), (half, "28.5"), (0.5 * 28.5 - 3.61, "10.6"), (0.5 * half - _leak98(half), "10.6"))), says="a leakage below 3.61 watts, a temperature of 28.5 kelvin above the air and a load of 10.6 watts.")
+
+    e = math.e
+    folium = lambda x: _root98(lambda y: x**3 + y**3 - 9 * x * y, 3.0, 4.6)
+    p1 = (36 + 64 == 100 and 1 - 3 + 9 == 7 and 8 + 64 == 72 == 9 * 2 * 4 and sqrt(4) + sqrt(9) == 5 and 9 * 8 == 72 and close(1 * e**1, e)
+          and close(_slope(lambda x: -sqrt(100 - x * x), 6.0), 0.75, rel=1e-6)
+          and close(_slope(lambda x: (x + sqrt(x * x - 4 * (x * x - 7))) / 2, 1.0), 0.2, rel=1e-6)
+          and close(_slope(folium, 2.0), 0.8, rel=1e-5) and rounds_to(folium(2.01), "4.00798") and rounds_to(2.01**3, "8.1206") and close(9 * 2.01, 18.09)
+          and close(_slope(lambda x: (5 - sqrt(x)) ** 2, 4.0), -1.5, rel=1e-6)
+          and close(1 / _slope(lambda y: y * exp(y), 1.0), 1 / (2 * e), rel=1e-6) and rounds_to(1 / (2 * e), "0.184")
+          and close(_slope(lambda x: (72 / (x * x)) ** (1 / 3), 3.0), -4 / 9, rel=1e-6))
+    a(1, p1, says="(a) 0.75. (b) 0.2. (c) 0.8. (d) −1.5. (e) $$\\tfrac{1}{2e} = 0.184$$. (f) $$-\\tfrac49$$.")
+    hyper = all(close(0.5 * (2 * p) * (2 * 12 / p), 24) and close(_slope(lambda x: 12 / x, p), -(12 / p) / p, rel=1e-6) for p in (2.0, 3.0, 5.5))
+    p2 = (4 * 9 + 9 * 4 == 72 and close(_slope(lambda x: sqrt((72 - 4 * x * x) / 9), 3.0), -2 / 3, rel=1e-6) and 2 * 3 + 3 * 2 == 12 and 2 * 6 == 12 and 3 * 4 == 12
+          and hyper and 4 * 3 + 3 * 4 == 24 and 3 * 2 + 6 == 12 and 0.5 * 6 * 8 == 24 and 0.5 * 4 * 12 == 24
+          and close(_slope(lambda x: sqrt(8 * x), 8.0), 0.5, rel=1e-6) and close(8 + 0.5 * (-8 - 8), 0) and sqrt(6**2 + 8**2) == 10 and 2 + 8 == 10
+          and all(close(sqrt((x - 2) ** 2 + 8 * x), x + 2) for x in (0.5, 3.0, 8.0)))
+    a(2, p2, says="(a) Slope $$-\\tfrac23$$, tangent 2x + 3y = 12, through (6, 0) and (0, 4). (b) 4x + 3y = 24 and 3x + y = 12. Both triangles have the area 24, and so has every other. (c) Slope $$\\tfrac12$$, T = (−8, 0), FP = FT = 10. The ray is thrown to the focus.")
+    ball = lambda v: (3 * v / (4 * pi)) ** (1 / 3)
+    p3 = (close(-5 * 3 / 12, -1.25) and 5 * 5 + 12 * 12 == 169 and close(-12 * 2 / 5, -4.8) and close((8 * 3 + 6 * -2) / 10, 1.2)
+          and _all(((4 * pi * 25, "314.16"), (100 / 314.16, "0.318"), (deg(0.08), "4.6"), (86400 * 0.0001, "8.6"), (sqrt(8.3**2 + 5.8**2), "10.126")))
+          and close(_slope(lambda t: ball(4 / 3 * pi * 125 + 100 * t), 0.0), 100 / (4 * pi * 25), rel=1e-6)
+          and close(_slope(lambda t: atan((30 + 5 * t) / 40), 0.0), 0.08, rel=1e-6) and close(0.64 * 5 / 40, 0.08)
+          and close(sqrt(1.0002) - 1, 0.0001, rel=1e-3) and close(8.3**2, 68.89) and close(5.8**2, 33.64))
+    a(3, p3, says="(a) −1.25. (b) −4.8. (c) 1.2. (d) 0.318 cm a second. (e) 0.08 radians, or 4.6 degrees, a second. (f) 0.01 per cent, and 8.6 seconds a day.")
+    p4 = (4 + 8 == 12 and rounds_to(-2 * 2 / (3 * 4), "−0.333") and close(_slope(lambda x: (12 - x * x) ** (1 / 3), 2.0), -1 / 3, rel=1e-6)
+          and rounds_to(-4 / 3, "−1.333") and close((25 - 6) / 8, 2.375)
+          and close(1 / _slope(lambda y: y**3 + y, 1.0), 0.25, rel=1e-6) and 3 * 1 + 1 == 4
+          and close(_slope(lambda x: 3 * x ** (1 / 3) - x, 1.0), 0, abs_=1e-6) and rounds_to(27.27 ** (1 / 3), "3.00997") and rounds_to(3.00997 - 1.01, "1.99997") and close(27 * 1.01, 27.27)
+          and 16 - 9 == 7 and rounds_to(4 / 3, "1.333") and close(_slope(lambda x: sqrt(x * x - 7), 4.0), 4 / 3, rel=1e-6))
+    a(4, p4, says="1 and 6 are right. 2: the product rule was left out, $$-\\tfrac43$$. 3: a constant has the derivative 0, $$-\\tfrac34$$. 4: the factor y′ is missing, $$\\tfrac14$$. 5: the inside of the bracket has the derivative 1 + y′, so the slope is 0.")
+    quintic = lambda k: _root98(lambda x: x**5 + x - k, 0.0, 2.0)
+    lambert = lambda k: _root98(lambda x: x * exp(x) - k, 0.0, 2.0)
+    income = lambda k: (6 + sqrt(36 + k)) ** 2
+    p5 = (close(_slope(quintic, 2.0, 1e-5), 1 / 6, rel=1e-5) and close(1 + 0.3 / 6, 1.05) and _all(((1.05**5, "1.2763"), (1.2763 + 1.05, "2.3263"), (quintic(2.3), "1.0463")))
+          and close(_slope(lambert, e, 1e-5), 1 / (2 * e), rel=1e-5) and _all(((1 / (2 * e), "0.1839"), (3 - 2.7183, "0.2817"), (1 + 0.2817 * 0.1839, "1.0518"), (1.0518 * exp(1.0518), "3.011"), (lambert(3.0), "1.0499")))
+          and close(income(28), 196) and close(28 + 12 * 14, 196) and _all(((6 / 14, "0.4286"), (1 / (1 - 0.4286), "1.75"), (income(29), "197.747"), (197.747 - 196, "1.747")))
+          and close(_slope(income, 28.0), 1.75, rel=1e-6) and close(_slope(sqrt, 4.0), 1 / (2 * 2), rel=1e-6))
+    a(5, p5, says="(a) $$\\tfrac16$$, and about 1.05. (b) 0.1839, and about 1.052. (c) Direct effect 1, feedback 0.4286, Y′ = 1.75. (d) $$x' = \\tfrac{1}{2x}$$. At a = 0 two solutions meet and vanish, and the curve of the solutions has an upright tangent.")
+    depth = lambda v: sqrt(v / (10 * 25 / 1.5 / 2))
+    wedge = 250 / 3 * 0.75**2
+    p6 = (_all(((25 / 1.5, "16.67"), (0.5 * 25 / 1.5 * 10, "83.33"), (10 * 16.67, "166.7"), (2 * 83.33, "166.7"), (30 / 166.7, "0.18"), (0.18 / 0.3, "0.6"), (0.18 / 0.75, "0.24"), (0.18 / 1.5, "0.12"), (30 / 62.5, "0.48"), (83.33 * 1.5**2, "187.5"), (187.5 / 30, "6.25"), (250 / 30, "8.33"), (6.25 + 8.33, "14.58"), (83.33 * 0.5625, "46.87"), (sqrt(49.87 / 83.33), "0.7736"), (0.7736 - 0.75, "0.0236")))
+          and close(16.67 * 0.75, 12.5, rel=1e-3) and close(0.5 * 12.5 * 10, 62.5) and close(0.48 / 0.24, 2) and close(30 / 250, 0.12) and close(_slope(lambda t: depth(wedge + 30 * t), 0.0), 0.24, rel=1e-4))
+    a(6, p6, says="(a) $$d' = \\tfrac{0.18}{d}$$: 0.6, 0.24 and 0.12 metres an hour. (b) The wet length was frozen at its present value, which doubles the rate. (c) 0.12 metres an hour, and there is no jump, because the water surface grows without a jump. (d) About 14.6 hours.")
+    image = lambda u: 1 / (5 - 1 / u)
+    rows7 = ((40, "0.20101", "0.005025", "0.25"), (10, "0.20408", "0.020408", "4.2"), (4, "0.21053", "0.052632", "27.7"))
+    p7 = (all(rounds_to(image(u), v) and rounds_to(image(u) / u, s) and rounds_to(1e4 * (image(u) / u) ** 2, r) and close(_slope(lambda t, u=u: image(u - 10 * t), 0.0), 10 * (image(u) / u) ** 2, rel=1e-5) for u, v, s, r in rows7)
+          and _all(((1000 * (0.21053 - 0.20101), "9.5"), (sqrt(0.002), "0.04472"), (0.2 / 0.04472, "4.472"), (4.472 + 0.2, "4.67"), (1 / 9, "0.11111"), (1 / (5 - 0.11111), "0.204545"), (image(10), "0.204082"), (1000 * (0.204545 - 0.204082), "0.46")))
+          and close(10 * (image(4.672) / 4.672) ** 2, 0.02, rel=1e-3) and 40 - 4 == 36)
+    a(7, p7, says="(a) 201.0, 204.1 and 210.5 millimetres. (b) $$v' = -\\left(\\tfrac{v}{u}\\right)^2 u'$$. (c) 0.25, 4.2 and 27.7 millimetres a second. (d) From 4.67 metres on.")
+    bearing = lambda t: atan((4 - 8 * t) / (3 - 5 * t))
+    t8 = 47 / 89
+    p8 = (close(sqrt(16 + 9), 5) and close((4 * -8 + 3 * -5) / 5, -9.4) and close((-24 + 20) / 25, -0.16) and close(_slope(bearing, 0.0), -0.16, rel=1e-6)
+          and _all(((deg(-0.16), "−9.2"), (deg(-0.16) / 60, "−0.15"), (t8, "0.528"), (60 * t8, "32"), (4 - 8 * t8, "−0.225"), (3 - 5 * t8, "0.360"), (gap(t8), "0.424"), (0.424**2, "0.18"), (-4 / 0.18, "−22"), (deg(22) / 60, "21"), (sqrt(89), "9.434"), (4 / 9.434, "0.424")))
+          and close(_slope(gap, t8), 0, abs_=1e-6) and close(((-8) * 3 - 4 * (-6)) / 25, 0) and close((-32 - 18) / 5, -10)
+          and all(close(-8 * (3 - 5 * t) + 5 * (4 - 8 * t), -4) for t in (0.0, 0.3, 0.9)) and round(21 / 0.15) == 140 and close(-47 + 89 * t8, 0))
+    a(8, p8, says="(a) 5 km, shrinking at 9.4 km/h. (b) −0.15 degrees a minute. (c) 0.424 km, after 32 minutes. (d) β′ = 0 and r′ = −10 km/h: it comes straight at you and arrives in half an hour. (e) 21 degrees a minute. Far away the bearing changes too slowly to be read at a glance.")
+    p9 = (_all(((101325 / 1.225, "82714"), (sqrt(82714), "287.6"), (sqrt(115800), "340.3"), (0.004 * 288, "1.15"), (3**0.4, "1.552"), (288 * 1.552, "447"), (447 - 273, "174"), (sqrt(1.4), "1.183"), (287.6 * 1.183, "340.2"), (100 * (1 - 287.6 / 340), "15")))
+          and round(1.4 * 82714, -2) == 115800 and close(1.01**1.4 - 1, 0.014, rel=0.01) and close(1.01**0.4 - 1, 0.004, rel=0.01) and 1816 - 1687 > 100 and 15 + 273 == 288)
+    a(9, p9, says="(a) 1 per cent, $$\\tfrac{P}{\\rho}$$ = 82,714 and 287.6 m/s. (b) 1.4 per cent, 115,800 and 340.3 m/s. (c) By 0.4 per cent, about 1.15 kelvin. The pump squeezes the air too fast for the heat to leave.")
+    best = lambda c: _root98(lambda w: 2 * c * w * (1 + exp(w)) - 1, 0.5, 8.0)
+    w10 = best(0.005)
+    p10 = (rounds_to(w10, "3.3593") and rounds_to(w10, "3.36") and close(_slope(lambda w: ln(1 + exp(-w)) + 0.005 * w * w, w10), 0, abs_=1e-6)
+           and _all(((exp(3.3593), "28.769"), (3.3593 * 29.769, "100.0"), (3.3593 * 28.769, "96.64"), (29.769 + 96.64, "126.41"), (-100.0 / (0.005 * 126.41), "−158.2"), (3.3593 - 0.158, "3.20"), (-29.769 / 126.41, "−0.235"), (1 / 0.012, "83.33"), (best(0.006), "3.2155")))
+           and close(_slope(best, 0.005, 1e-7), -158.2, rel=1e-3) and (3.3593 - 3.2155) / 3.3593 < 1 / 20 and close(0.006 / 0.005 - 1, 0.2))
+    a(10, p10, says="(a) $$-\\tfrac{1}{1 + e^{w}} + 2cw = 0$$. (b) $$w' = -\\tfrac{w\\,(1 + e^{w})}{c\\,(1 + e^{w} + w\\,e^{w})}$$. (c) −158.2, and about 3.20. (d) −0.235 per cent for each per cent. The result depends only weakly on c, so c is searched in factors.")
+    eight = _root98(lambda y: (0.09 + y * y) ** 2 - 18 * (0.09 - y * y), 0.0, 0.3)
+    branch = lambda x: _root98(lambda y: x**3 + y**3 - 9 * x * y, 0.0, 0.5 * x)
+    p11 = (all(close(_ground98(x, y) - 81, (x * x + y * y) ** 2 - 18 * (x * x - y * y)) for x, y in spots) and close(_shore98(81, 0.3), eight) and _all(((eight, "0.2970"), (eight / 0.3, "0.990"), (2 * 0.09 / 9, "0.02"), (1 - eight**2 / 0.09, "0.0196")))
+           and all(1 - _shore98(81, x) ** 2 / (x * x) <= 2 * x * x / 9 for x in (0.05, 0.3, 1.0, 2.0)) and abs(-_rates98(0.01, _shore98(81, 0.01))[0] / _rates98(0.01, _shore98(81, 0.01))[1] - 1) < 0.001
+           and all(close(branch(x), x * x / 9, rel=0.01) for x in (0.05, 0.1)))
+    a(11, p11, says="(a) As stated. (b) $$\\tfrac{y}{x}$$ tends to 1 or to −1. The tangents are y = x and y = −x. (c) Nearly 1: the formula agrees on the way in. (d) The two axes.")
+
+    def walk(step, count):
+        x, y = 3.0, 4.0
+        for _ in range(count):
+            r = sqrt(x * x + y * y)
+            x, y = x + step * y / r, y - step * x / r
+        return x * x + y * y
+
+    p12 = (close(4 - 0.75 * 0.5, 3.625) and close(3.5**2 + 3.625**2, 25.390625) and close(0.5**2 + 0.375**2, 0.390625) and close(walk(0.1, 314), 28.14) and close(walk(0.01, 3142), 25.3142)
+           and _all(((2 * pi * 5, "31.4"), (sqrt(28.14), "5.30"), (sqrt(25.3142), "5.03"), (3.625 - 0.5 * 3.5 / 3.625, "3.14224"), (3.14224 - 0.5 * 4 / 3.14224, "2.50575"), (16 + 3.14224**2, "25.8737"), (20.25 + 2.50575**2, "26.5288"), (3.5**2 + 3.625**2, "25.3906"), (25.8737 - 25.3906, "0.4831"), (26.5288 - 25.8737, "0.6551"), (0.25 + (3.625 - 3.14224) ** 2, "0.4831"), (0.25 + (3.14224 - 2.50575) ** 2, "0.6551"), (0.5**2 + 0.375**2, "0.3906"), (100 * (5.30 / 5 - 1), "6")))
+           and close(walk(1.0, 40), 65))
+    a(12, p12, says="(a) At (3.5, 3.625), where $$x^2 + y^2 = 25.39$$. (b) The step is at a right angle to the radius, so Pythagoras adds $$s^2$$. (c) 5.30 from the origin after one round, and 5.03 with the shorter steps. (d) Rescale the point to the distance 5 after every step.")
+    speed = lambda L: -0.5 * L / boat(L)
+    accel = lambda x: -2.25 / x**3
+    p13 = (all(close(_slope(lambda t, L=L: -speed(L - 0.5 * t), 0.0, 1e-5), -accel(boat(L)), rel=1e-4) and close((0.25 - speed(L) ** 2) / boat(L), accel(boat(L))) for L in (5.0, 3.25, 3.05))
+           and _all(((2.25 / 64, "0.035"), (1.25**3, "1.953"), (2.25 / 1.953, "1.15"), (0.55**3, "0.1664"), (2.25 / 0.1664, "13.5"), (13.5 / 9.81, "1.4"), (400 * 13.5, "5400"), ((0.25 - 0.390625) / 4, "−0.0352"), (boat(4.8), "3.7470"), (3.8743 - 3.7470, "0.1273"), ((0.1273 - 0.1257) / 0.2, "0.0080"), (0.0080 / 0.2, "0.04")))
+           and round(5400 * 3.05 / 0.55, -3) == 30000 and close(0.625**2, 0.390625))
+    a(13, p13, says="(a) $$x'' = \\tfrac{L'^2 - x'^2}{x}$$. (b) As stated. (c) −0.035, −1.15 and −13.5 metres a second squared, the last 1.4 times g. (d) 5,400 newtons on the boat and about 30,000 on the rope. Something that was assumed fixed gives way first.")
+
+    zs, z = [], 0.0
+    for _ in range(8):
+        z = tanh(0.8 * z + 0.5)
+        zs.append(z)
+    star, _n = _settle98(0.8, 0.5)
+    shown = ("0.4621", "0.7012", "0.7860", "0.8106", None, "0.8190", None, "0.8196")
+    a("paper, the layers", all(s is None or rounds_to(v, s) for v, s in zip(zs, shown)) and _all(((0.7012 - 0.4621, "0.239"), (0.7860 - 0.7012, "0.085"), (0.8106 - 0.7860, "0.025"), (star, "0.819637"), (star, "0.81964"), (1 - 0.81964**2, "0.3282"), (0.8 * 0.3282, "0.2626"))) and 0.28 < 0.025 / 0.085 < 0.36 and 0.33 < 0.085 / 0.239 < 0.36 and close((zs[7] - zs[6]) / (zs[6] - zs[5]), 0.2626, rel=0.03), says="| 8 | 0.8196 |")
+    more, _n = _settle98(0.801, 0.5)
+    rate = (1 - star * star) * star / (1 - 0.8 * (1 - star * star))
+    a("paper, the backward pass", _all(((0.3282 * 0.8196, "0.2690"), (1 - 0.2626, "0.7374"), (0.2690 / 0.7374, "0.3648"), (rate, "0.3648"), (more, "0.820001"), (0.820001 - 0.819637, "0.000364"), (0.8196 - 1, "−0.1804"), (-0.1804 * 0.3648, "−0.0658"), (1 - 0.7860**2, "0.3822"), (0.3822 * 0.7860 / (1 - 0.8 * 0.3822), "0.433"))) and close((_settle98(0.8 + 1e-6, 0.5)[0] - _settle98(0.8 - 1e-6, 0.5)[0]) / 2e-6, rate, rel=1e-5) and rounds_to(rate, "0.364776") and rounds_to(rate, "0.365") and rounds_to(_settle98(1.0, 0.5)[0], "0.8812"), says="so it rose by 0.000364 for a thousandth more weight.")
+    edge_rows = ((0.5, 29, 2), (0.9, 167, 10), (0.99, 1426, 100), (0.999, 10901, 1000))
+    creep, crept = _settle98(1.0, 0.0, start=0.5, tol=1e-9)
+    a("code, near the edge", all(_settle98(w, 0.0, start=0.5, tol=1e-9)[1] == n and abs(_settle98(w, 0.0, start=0.5, tol=1e-9)[0]) < 1e-5 and close(1 / (1 - w), r) for w, n, r in edge_rows) and crept == 721118 and rounds_to(creep, "0.0014") and rounds_to(1 - creep * creep, "0.999998") and round((1 - creep * creep) / (creep * creep), -1) == 480750, says="After 721,118 rounds one more round changed z by less than the tolerance, and the loop stopped.")
