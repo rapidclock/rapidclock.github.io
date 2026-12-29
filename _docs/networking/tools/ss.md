@@ -4,7 +4,7 @@ description: One list shows every open door and every running conversation on a 
 kind: tool
 tool: ss
 level: Beginner
-time: 45 min
+time: 50 min
 prereqs:
   - /networking/transport/ports-and-udp/
   - /networking/transport/tcp-connections/
@@ -21,7 +21,7 @@ All three have the same kind of answer. Every conversation on the network belong
 
 It asks only your own machine. That is its strength: there is no firewall, no DNS and no network between you and the answer. When you have access to a server, this should be your first command there.
 
-No practice network yet? [Try the loopback exercise](#level-8-watch-both-ends-of-one-request) with Python 3, curl and two terminals for the first check. A third terminal lets you watch a request in progress.
+No lab on this computer? [Level 8](#level-8-both-ends-of-one-conversation) needs only Python and curl.
 
 ## Your first run
 
@@ -88,7 +88,7 @@ LISTEN 0      511        127.0.0.1:80        0.0.0.0:*
 
 There is a listener, on the right port, and the program is running. But it listens on `127.0.0.1`, the address that every machine has for itself. The door is open, and it leads only to its own living room. Many programs do this from the beginning, for safety: databases, development servers, admin pages. **If a service works on the machine and not from outside, look at this column first.**
 
-An empty list means no matching listener here at this instant. Check the address family and namespace first. The program may have crashed or still be starting. Then the reason is in its log, and not in the network.
+If the list is empty, nobody is listening at all. The program has crashed, or it has not finished starting. Then the reason is in its log, and not in the network. (Unless you are looking on the wrong machine: [level 10](#level-10-doors-that-are-not-in-the-list).)
 
 ### Level 2: Who is talking to whom?
 
@@ -131,11 +131,11 @@ So when something hangs, look at this twice, a few seconds apart:
 | Stays high | Who is slow |
 | --- | --- |
 | `Recv-Q` here | The program on this machine. It does not read. Is it overloaded, or stuck? |
-| `Send-Q` here | The network, or the program on the other machine. Look at `Recv-Q` *over there*: if it stays full, check the reader. If it is 0, compare TCP acknowledgements, retransmissions and the return path |
+| `Send-Q` here | The network, or the program on the other machine. Look at `Recv-Q` *over there*: if it is full, it is the program. If it is 0, the bytes never arrived, or their confirmations got lost, and it is the network |
 | Neither, and nothing moves | Nobody is sending. One of the two programs is thinking, or waiting for something else |
 | `Recv-Q` here is 0, and the data comes, but slowly | The program here is quick enough. Ask the *sender's* side with `ss -ti`: the line behind the connection says what holds it back, for example `rwnd_limited` or many `retrans`. [Reliability](/networking/transport/tcp-reliability/) shows how to read it |
 
-A single sample can catch a perfectly healthy burst. Repeat while the symptom is present and compare both ends over the same interval.
+In ten seconds you know whether to call the network people or the programmers. Hardly any other two numbers settle so many arguments. But look twice: a single look can catch a healthy moment in which something is just arriving.
 
 ### Level 4: Filter
 
@@ -217,7 +217,7 @@ If you take the rule away now (`gw$ nft delete table ip cut`), the numbers go ba
 
 ### Level 7: On a Mac
 
-macOS does not ship `ss`. The [netstat lesson](/networking/tools/netstat/) compares the Linux and BSD-derived commands and shows how to read their tables. Two commands share the work:
+macOS does not have `ss`. Two commands share the work, and one of them has [a page of its own](/networking/tools/netstat/):
 
 ```text
 sudo lsof -nP -iTCP -sTCP:LISTEN     who is listening, with the program
@@ -233,77 +233,207 @@ nginx   9012 root    5u  IPv4  14820      0t0  TCP *:80 (LISTEN)
 nginx   9012 root    6u  IPv6  14821      0t0  TCP *:80 (LISTEN)
 ```
 
-The star means every address in the family shown in the TYPE column.
+The star in `*:80` means the same as `0.0.0.0` or `[::]`: every address of the kind in the column `TYPE`.
 
-### Level 8: Watch both ends of one request
+### Level 8: Both ends of one conversation
 
-Here is a way to learn the columns without needing the whole practice network. Download [socket_lab.py](/assets/labs/socket_lab.py) and run `python3 socket_lab.py` from its directory. This small Python 3 server serves fixed replies on IPv4 loopback only. If it reports that the address is in use, stop here and identify the existing listener before sending anything. Leave the server running in window one.
+So far you have seen one end of each conversation, because the other end was on another machine. Now let both ends run on *your* computer. Then you see how a conversation begins, lives and dies. This works without the lab, too.
 
-**Predict the first line.** In window two run the first pair. The family switches ask separate questions about IPv4 and IPv6.
+Download [socket_lab.py](/assets/labs/socket_lab.py), start it with `python3 socket_lab.py`, and leave it running. It is a tiny web server that only this computer can reach. In a second window:
 
-```bash
-ss -4ltnp 'sport = :8765'
-ss -6ltnp 'sport = :8765'
+```text
+laptop$ ss -4ltnp 'sport = :8765'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8765      0.0.0.0:*    users:(("python3",pid=49506,fd=3))
+
+laptop$ ss -6ltnp 'sport = :8765'
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 ```
 
-Find the Python process on `127.0.0.1:8765`. The equivalent Mac check is `lsof -nP -iTCP:8765 -sTCP:LISTEN`. The lab opens no IPv6 socket. If a colleague uses `localhost` and their application picks `::1`, it can fail even on this machine. An IPv6 wildcard `[::]` on a different service may also handle IPv4 through mapped addresses. Check the service's IPv6-only setting and test each intended family separately before changing a bind address.
+`-4` asks only for IPv4, and `-6` only for IPv6. There is a door in the old world and none in the new one. Does this matter? Try the name `localhost`, and then the address that it has in IPv6:
 
-**Catch a connection in the act.** In window two, run the following. In a third window run the second line while the first waits five seconds. Repeat if you missed it.
-
-```bash
-curl -sS --max-time 8 http://127.0.0.1:8765/slow
-ss -tnp state established '( sport = :8765 or dport = :8765 )'
+```text
+$ curl -sS http://localhost:8765/berths
+{"berths":7}
+$ curl -sS 'http://[::1]:8765/berths'
+curl: (7) Failed to connect to ::1 port 8765 after 11 ms: Couldn't connect to server
 ```
 
-On a Mac use `lsof -nP -iTCP:8765 -sTCP:ESTABLISHED`. Expect two ends of **one** connection because both processes run here. Read across the Python row from local port 8765 to the client's temporary port. Find that number on curl's row and follow it back. Now run the same check after the page arrives. The established rows disappear. The listener remains, ready for the next call. A snapshot taken between calls can miss every request.
+curl tried both addresses of `localhost` and kept the one that worked. **Many programs try only the first one.** Then the service "is running", the test with curl works, and your program still can't connect. When this happens, look at both lists.
 
-**Who closed first?** Run these after the reply, then stop Python with Ctrl+C and repeat the original listener check.
+Now a slow page. It takes five seconds, and that is enough to look at the conversation while it lives. Start `curl http://127.0.0.1:8765/slow` in a third window, and quickly:
 
-```bash
-ss -ton state time-wait '( sport = :8765 or dport = :8765 )'
-ss -tnp state close-wait
+```text
+laptop$ ss -tnp state established '( sport = :8765 or dport = :8765 )'
+Recv-Q Send-Q Local Address:Port  Peer Address:Port Process
+0      0          127.0.0.1:51708    127.0.0.1:8765  users:(("curl",pid=50805,fd=5))
+0      0          127.0.0.1:8765     127.0.0.1:51708 users:(("python3",pid=49506,fd=4))
 ```
 
-The side that actively closes usually spends a while in `TIME-WAIT`, so late packets from the old connection cannot get confused with a new one. The process can already be gone. In `CLOSE-WAIT` the peer has finished sending but the local application still owns its end. It may have a final reply to send. Compare the same process over several intervals. If old connections accumulate after work ends, check its close paths, worker backlog and file descriptor limit.
+Two lines, but it is *one* conversation. The first line is curl's end: from port 51708 to 8765. The second is the server's end, with the same two numbers the other way round. The number 51708 was given to curl for this one call, and it connects the two lines. This is how you find the partner of any connection on a machine.
 
-### Level 9: Find the queue that is filling
+When the page has arrived, both lines are gone. What remains?
 
-A UDP program receives separate messages. It can bind a port, wait for anyone and reply to a different sender each time. It needs no TCP handshake. `UNCONN` can be the healthy state of a busy DNS server. A program can also select one default UDP peer with a call to `connect`. The kernel remembers that choice even if the peer never answers.
-
-```bash
-ss -uan
-ss -uanem 'sport = :53'
+```text
+laptop$ ss -ton state time-wait '( sport = :8765 or dport = :8765 )'
+Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+0      0          127.0.0.1:8765    127.0.0.1:60488 timer:(timewait,41sec,0)
 ```
 
-Try this on the lab's `dns` machine. `-a` includes sockets with and without a selected peer. `-e` gives extra identifiers including the inode, a number you can use to follow the same socket across nearby samples. `-m` adds `skmem`. Read `r` as memory charged to received data, `rb` as its budget and `d` as accumulated socket drops. Memory includes bookkeeping. Ten small messages can use much more than ten times their payloads.
+The server has closed first, so *its* end waits a minute before the number may be used again. A late packet of the old conversation must not land in a new one. No program belongs to this line any more, and that is why you never "find the process" of a `TIME-WAIT`. The kernel tidies it up. `-o` shows its clock: 41 seconds to go.
 
-Suppose `d` changes from 12 to 37 in ten seconds while `r` keeps approaching `rb` on the same socket. That is 25 additional drops, or 2.5 per second. Compare request rates, application processing time and CPU use over those ten seconds. A stalled reader is plausible. A restarted process with a fresh counter invalidates the subtraction. A zero here leaves room for loss at the interface or elsewhere on the path. After fixing the slow reader, repeat at a comparable load and check both the drop **increase** and client timeouts.
+<details class="check">
+<summary>You stop the server with Ctrl+C right after this, and start it again. The door is closed and open again. Is the line with TIME-WAIT gone?</summary>
+<p>No. It belongs to the kernel, and it stays until its minute is over. Some programs can't open their door again during this time and say <code>Address already in use</code>, although nobody listens. Well-written servers set an option for it (<code>SO_REUSEADDR</code>), and this small one does, too.</p>
+</details>
 
-### Level 10: Find the right machine inside the machine
+### Level 9: A queue for letters
 
-A reverse proxy can accept TCP on 443 and talk to its application through a **Unix domain socket**, a local endpoint often named by a file path. You could spend an hour looking for a second TCP port.
+UDP has no conversations, only single messages. So its lines look strange at first: `UNCONN`, "not connected", is the healthy state of a busy name server. But there is a queue here as well, and it can overflow. With TCP, a full queue makes the sender wait. With UDP, nobody tells the sender. **What does not fit is thrown away, and no message says so.**
 
-```bash
-ss -xlnp
-ss -xap
+On `files`, a small program needs a second for every message. The laptop sends 400 at once. `-m` shows the memory of the queue:
+
+```text
+files$ ss -uanm 'sport = :9000'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+UNCONN 210240 0            0.0.0.0:9000      0.0.0.0:*
+	 skmem:(r213120,rb212992,t0,tb212992,f3968,w0,o0,bl0,d177)
 ```
 
-Match the configured path against a listening stream socket. If a path exists on disk with no listener, check the service log for a failed start or stale socket. If there is a listener and the proxy reports permission denied, check the proxy's user, directory traversal rights and socket permissions. Grant only the required service group access. A name beginning with `@` can be a Linux abstract socket with no file to inspect.
+Don't be afraid of the last line. You need three of its numbers:
 
-A network namespace has its own network interfaces and socket tables. In the full lab, compare `ss -ltn` on the host with `sudo ss -N web -ltn` for the named `web` namespace. A container runtime can also publish a port on the host. Check its publishing rules separately. A host forwarding rule can deliver traffic without a host process listening on that port.
+- `r`: so many bytes are waiting now.
+- `rb`: so much room there is. `r` has reached it, so the queue is full.
+- `d`: so many messages have been thrown away since this door was opened. Here 177 of 400.
 
-### Level 11: Review a change to an admin service
+A single `d` tells you little, because you don't know when it happened. So look twice. The laptop sends 100 more:
 
-Write down the intended owner, address, port, family and allowed callers before a release. Save a dated listener list in a private place. Repeat after deployment. On Linux use `ss -lntupe`. On a Mac use the TCP listener command from Level 7 and `lsof -nP -iUDP`. Treat UDP rows as candidates to review, since clients appear there too.
+```text
+files$ ss -uanm 'sport = :9000'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+UNCONN 205440 0            0.0.0.0:9000      0.0.0.0:*
+	 skmem:(r213120,rb212992,t0,tb212992,f3968,w0,o0,bl0,d277)
+```
+
+177 has become 277. All 100 are lost, and they were lost *here*, in front of the program, not in the network. A [recording](/networking/tools/tcpdump/) on this machine would show every one of them arriving. That is why "but I can see it in tcpdump!" and "the program never got it" can both be true.
+
+<details class="check">
+<summary>What would you do about it, and how do you prove that it helped?</summary>
+<p>First ask why the program is slow. Is it waiting for a disk, or for a name server? Can it run twice? A larger queue (<code>net.core.rmem_max</code>, and the program must ask for it) helps against short bursts. It does not help against a program that is always too slow: then the queue only takes longer to fill, and every message in it is old. The proof: the same load as before, and <code>d</code> must stand still, and the senders must get their answers. If you restart the program, <code>d</code> begins again at 0. That is not a proof.</p>
+</details>
+
+If `d` stands still and messages are missing all the same, they were lost earlier: on the card ([`ip -s link`](/networking/tools/ip/)), at a firewall, or on the way.
+
+### Level 10: Doors that are not in the list
+
+You are sure that a program accepts calls, and it is not in the list. There are three places where it can be.
+
+**It has a door without a port.** Two programs on the same machine don't need the network. They can use a *Unix socket*, a door that looks like a file. Web servers often talk like this to the program behind them. `-x` shows these doors:
+
+```text
+web$ sudo ss -xlnp | grep '/run/tea'
+u_str LISTEN 0      5      /run/tea/app.sock 232605            * 0    users:(("python3",pid=55414,fd=3))
+```
+
+And here is the trap. The program was killed, and look what is left:
+
+```text
+web$ ls -l /run/tea; sudo ss -xlnp | grep -c /run/tea
+web$ curl -sS --unix-socket /run/tea/app.sock http://x/
+srwxr-xr-x 1 root root 0 Dec 29 08:52 app.sock
+0
+curl: (7) Failed to connect to x port 80 after 13 ms: Couldn't connect to server
+```
+
+(`ls` prints the first line, `grep -c` the second.) The file is there. But 0 programs listen behind it, and whoever knocks is refused. A file like this is only a sign on the door. **`ls` shows the sign, `ss` shows whether somebody is at home.** In the log of the web server in front, this is a 502 with `connect() to unix:/run/tea/app.sock failed (111: Connection refused)`. With `(13: Permission denied)` instead, somebody *is* at home, and the web server is not allowed to open the door: look at the owner and the rights of the file and of its folders.
+
+**It lives in another network.** A container has its own cards, its own addresses and [its own list of doors](/networking/machines/container-networks/). The machines of the lab are made in the same way. On your computer itself, there is no web server. With `-N`, you look into another one:
+
+```text
+$ ss -ltn
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+$ sudo ss -N web -ltn
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      511          0.0.0.0:443       0.0.0.0:*
+LISTEN 0      511          0.0.0.0:80        0.0.0.0:*
+LISTEN 0      511             [::]:443          [::]:*
+LISTEN 0      511             [::]:80           [::]:*
+```
+
+An empty list and a full one, on the same computer, at the same moment. Docker does not give its networks a name that `-N` knows. There you go in with the number of a process: `sudo nsenter -t PID -n ss -ltn`.
+
+**A rule of the firewall sends the call on.** Then no program listens on this machine at all, and still the port is open from outside. Docker does this for published ports. You see it with [`nft list ruleset`](/networking/tools/nft/), and never with `ss`.
+
+### Level 11: What has changed since yesterday?
+
+The list of open doors is also the list of what strangers can try. Nobody reads a list of 30 lines carefully every week. But a machine can compare two lists for you. On `files`, before a change:
+
+```text
+files$ ss -Hlntup | awk '{print $1, $5, $7}' | sort > before.txt; cat before.txt
+tcp 0.0.0.0:22 users:(("sshd",pid=51447,fd=4))
+tcp 127.0.0.1:8766 users:(("python3",pid=64040,fd=3))
+tcp [::]:22 users:(("sshd",pid=51447,fd=5))
+```
+
+`-H` leaves out the headings, and `awk` keeps the three columns that matter. (`before.txt` belongs in a folder where only you can read it.) Three doors. The last one is a small page with the takings of the day, and it listens on 127.0.0.1: only for people who work on this machine.
+
+Then somebody restarts the page "with a small change". Does anything look different? Everything works. Only the comparison tells you:
+
+```text
+files$ ss -Hlntup | awk '{print $1, $5, $7}' | sort > after.txt; diff before.txt after.txt
+2c2
+< tcp 127.0.0.1:8766 users:(("python3",pid=64040,fd=3))
+---
+> tcp 0.0.0.0:8766 users:(("python3",pid=64553,fd=3))
+```
+
+Before you read on: what has happened, and who can see the takings now?
 
 <details class="solution" markdown="1">
-<summary>A local dashboard moves from 127.0.0.1 to 0.0.0.0 on the same port. Is there an incident? How would you check and repair it?</summary>
+<summary>What has happened, how bad it is, how to repair it, and how to prove it</summary>
 
-The set of addresses accepting calls has widened. Identify the owner with `ss -ltnp`. Match the process number to the [running service](/networking/services/changing-a-service/), deployment record and startup settings. On a Mac, `lsof -nP -a -p 1234 -iTCP` intersects the process and TCP selections. Substitute the observed process number. Without `-a` different selections can be combined as alternatives.
+**What?** The door on port 8766 led only to its own machine, and now it leads to every network that this machine is in. From `desk`, a computer in the next room, it was closed before. Now:
 
-Check host policy, proxy routes and [firewall rules](/networking/machines/firewalls/). Review access logs for the change window. A wildcard alone cannot establish that someone reached the dashboard. If unintended, restore the approved bind address in the service configuration. Recheck after restart, confirm the local client still works and use an approved outside test client to verify denial. Record any gaps in the logs and arrange to compare listener lists on future releases.
+```text
+desk$ curl -sS -m 3 http://192.168.20.5:8766/
+orders today: 88, till: 1204.50
+```
+
+**Who has done it, and when?** The list gives you the number of the process, and `ps` knows more:
+
+```text
+files$ ps -o pid,user,lstart,args -p 64553
+    PID USER                      STARTED COMMAND
+  64553 root     Tue Dec 29 08:56:53 2026 python3 /root/dash.py 0.0.0.0
+```
+
+The start and the word `0.0.0.0` at the end say it all: a restart at 08:56:53, with another address. Now ask the owner. Mostly it was not an attack but "it did not work from my desk, so I changed it".
+
+**Has anybody seen it?** An open door does not mean that somebody came in. The program's own log knows:
+
+```text
+files$ cat dash.log
+08:57:01 192.168.10.30 /
+```
+
+One visitor, 192.168.10.30. That is `desk`, and it was you, a moment ago. If there were others, you would have to tell somebody that the takings were seen. If the program keeps no log, the honest answer is "we don't know".
+
+**Repair and proof.** Back to 127.0.0.1, in the settings and not only by hand, otherwise it comes back with the next restart. Then three looks: at the door, from inside, and from outside.
+
+```text
+files$ ss -Hltn 'sport = :8766'; curl -sS -m 3 http://127.0.0.1:8766/
+LISTEN 0      5      127.0.0.1:8766 0.0.0.0:*
+orders today: 88, till: 1204.50
+
+desk$ curl -sS -m 3 http://192.168.20.5:8766/
+curl: (7) Failed to connect to 192.168.20.5 port 8766 after 23 ms: Couldn't connect to server
+```
+
+It works where it should, and it is closed where it should be. If somebody really needs the page at another desk, there are better ways than an open door: [a tunnel with SSH](/networking/services/ssh/), or a rule in the [firewall](/networking/machines/firewalls/) for this one address, and a login.
 
 </details>
+
+Let the comparison run every night, and send yourself only the differences. The numbers of the processes change with every restart, so leave them out: `awk '{print $1, $5}'`. And don't trust a clean list too much. It shows the doors *into* this machine. A program that calls *out*, once an hour, is never in it. For that, there is [Somebody Is in the Network](/networking/diagnosis/somebody-is-in-the-network/).
 
 ## Reading the answer
 
@@ -311,15 +441,17 @@ Check host policy, proxy routes and [firewall rules](/networking/machines/firewa
 | --- | --- | --- |
 | Nothing on the port | No program is listening | Is the service running? Its log |
 | `127.0.0.1:PORT` or `[::1]:PORT` | Only for this machine | Change the *bind* or *listen* address in its settings |
-| `0.0.0.0:PORT` or `*:PORT`, and from outside it is still silent | The socket is bound | Check the local response, route and [firewall](/networking/tools/nft/) |
+| `0.0.0.0:PORT` or `*:PORT`, and from outside it is still silent | The program is fine | A [firewall](/networking/tools/nft/), here or on the way |
 | `Address already in use` when you start something | Somebody has the port | `ss -tlnp 'sport = :PORT'` shows who |
 | `Recv-Q` above 0 on a `LISTEN` line, for a long time | The program accepts callers too slowly | Overloaded, or stuck |
 | `Recv-Q` stays high on an `ESTAB` line | The program here does not read | Look at the program |
 | `Send-Q` stays high | The other side does not confirm | Losses? `ss -ti`, then [tcpdump](/networking/tools/tcpdump/) |
 | Many `SYN-SENT` | This machine calls and nobody answers | A silent firewall, or a wrong address |
 | Many `SYN-RECV` | Callers who never finish | A [SYN flood](/networking/design/attacks-and-defences/), or their answers get lost |
-| Many `CLOSE-WAIT` | The peer finished sending | Check for old sockets that persist after the work ends |
+| Many `CLOSE-WAIT` | The other side has hung up, and the program here has not noticed | A bug in the program. It forgets to close |
 | Many `TIME-WAIT` | Normal on a busy machine | Nothing |
+| `d` in `skmem` grows (`-m`) | Messages are thrown away in front of the program | It is too slow, or its queue too small ([level 9](#level-9-a-queue-for-letters)) |
+| A socket file, and no line in `ss -xl` | The program behind it is gone | Its log, then start it again |
 
 ## What people get wrong
 
@@ -396,7 +528,7 @@ State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
 ESTAB 0      0         192.0.2.80:9000  203.0.113.2:44716
 ```
 
-The sampled queues are empty. Check whether either side is sending. The server's program is thinking, or waiting for something itself. Now look at *its* connections: `ss -tnp` on the server. Perhaps it is a client of a third machine, and the same three pictures begin again there.
+A healthy connection with nothing in it. Nobody is sending. The server's program is thinking, or waiting for something itself. Now look at *its* connections: `ss -tnp` on the server. Perhaps it is a client of a third machine, and the same three pictures begin again there.
 
 </details>
 
