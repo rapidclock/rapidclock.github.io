@@ -578,6 +578,198 @@ laptop$ ip route get 192.0.2.80 mark 51820
 
 The snake is not biting any more, and it works in every Wi-Fi, whatever its router is called. IPv6 goes into the tunnel, too. (In the lab, web has no road for IPv6 inside the tunnel, so it ends there, and `curl` takes IPv4. That is what you want: rather nothing than a leak. For the IPv4 part, web needs its `masquerade` rule from above.)
 
+### A laptop is lost
+
+Monday, 8:40. Ann has left her laptop on the train. It has a key to the company, and the tunnel starts by itself when somebody opens the lid. What do you do, and how do you know that it has worked? (This scene needs the lab, but not the machine `core` from above.)
+
+```text
+$ sudo ./netlab.sh extra lostkey
+web is the VPN machine of a small company now. Four devices have a key for it: Ann's laptop, Ann's
+phone, Ben's laptop (desk) and Tim's laptop (dns). Its settings are in /run/netlab/lostkey/wg0.conf,
+and names.txt beside it says whose key is whose.
+```
+
+**First look: who has a key?** On the VPN machine, WireGuard only knows numbers:
+
+```text
+web$ wg show wg0 latest-handshakes
++HsEi97d/d8jS29dD+SW0iH7rSv6Cza/ecIxurzgLkg=    1798523007
+vHptcb+R8YOQKZ9rnK/fxkRsz0JAHAHcqaG3tm8SIjY=    0
+Cr6MLc990dQ1zzdi7ns6y1UE9fo+0QewQJ3jg1b5gBk=    1798523007
+Gpm0lSZ+oRvwGUDImcw32r/tS+L6eWaQ301jrDnJCzY=    1798523008
+```
+
+Which of these is Ann's laptop? If you have to find that out on such a morning, you lose an hour. So keep a small list from the first day: one line for each key, with the name of the **device**. Not of the person, because Ann also has a phone. Here it is `names.txt`. With this list, a few lines of shell turn the numbers into names:
+
+```bash
+# who.sh: which key was used last, when, and from where
+now=$(date +%s)
+wg show wg0 dump | tail -n +2 | while read -r key _ endpoint addresses last _; do
+  name=$(grep -F "$key" names.txt | cut -d' ' -f2)
+  if [ "$last" = 0 ]; then ago="not since the start"; else ago="$((now - last)) seconds ago"; fi
+  echo "${name:-WHO_IS_THIS} $addresses $endpoint $ago"
+done
+```
+
+(`wg show wg0 dump` is made for scripts: one line for each peer, with everything in fixed places. The number `latest-handshakes` is the time of the last handshake, in seconds since 1970.)
+
+```text
+web$ bash who.sh
+ann-laptop 10.9.0.2/32 203.0.113.2:43108 7 seconds ago
+ann-phone 10.9.0.3/32 (none) not since the start
+ben-laptop 10.9.0.4/32 203.0.113.2:37830 7 seconds ago
+tim-laptop 10.9.0.5/32 192.0.2.53:47221 6 seconds ago
+```
+
+While somebody uses the tunnel, there is a new handshake about every two minutes. So a number below 180 means **connected right now**. Everything older means "was here then". Read the list again, and don't stop at Ann's laptop. The last line is Tim's. **Tim left the company in October**, and his laptop had a handshake six seconds ago. Nobody has noticed, because everything works. That is why somebody should read this list once a month, even if nothing is lost.
+
+**First aid: take the key out.**
+
+```text
+web$ wg set wg0 peer $(cat ann-laptop.pub) remove; bash who.sh
+ann-phone 10.9.0.3/32 (none) not since the start
+ben-laptop 10.9.0.4/32 203.0.113.2:37830 9 seconds ago
+tim-laptop 10.9.0.5/32 192.0.2.53:47221 8 seconds ago
+laptop$ ping -c 1 -W 1 10.9.0.1
+PING 10.9.0.1 (10.9.0.1) 56(84) bytes of data.
+
+--- 10.9.0.1 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+```
+
+One command, and it works at once. The laptop isn't told. It keeps knocking, and gets no answer:
+
+```text
+web$ timeout 6 tcpdump -l -t -n -i eth0 udp port 43108
+IP 203.0.113.2.43108 > 192.0.2.80.51820: UDP, length 128
+IP 203.0.113.2.43108 > 192.0.2.80.51820: UDP, length 128
+IP 203.0.113.2.43108 > 192.0.2.80.51820: UDP, length 128
+```
+
+(Its packets still arrive, always from the same side, and never one back.)
+
+You would think that this is the end. Now somebody restarts the VPN machine, tonight, for an update:
+
+```text
+web$ wg-quick down ./wg0.conf; wg-quick up ./wg0.conf; sleep 9; bash who.sh
+ann-laptop 10.9.0.2/32 203.0.113.2:43108 5 seconds ago
+ann-phone 10.9.0.3/32 (none) not since the start
+ben-laptop 10.9.0.4/32 (none) not since the start
+tim-laptop 10.9.0.5/32 (none) not since the start
+```
+
+**Ann's laptop is back**, and whoever has found it is in the company again. `wg set` only changes the running tunnel. The file still knows the key. (It can also be the other way round. If the file has the line `SaveConfig = true`, then `wg-quick down` writes the running state over your careful changes.)
+
+**So do it in the file, and let the tunnel read the file.** Don't delete the lines. Comment them out with the date, because in half a year somebody will ask when this was:
+
+```bash
+# out.sh NAME: take a device out of the file, and out of the running VPN
+umask 077
+awk -v RS= -v ORS='\n\n' -v name="# $1" -v mark="# out since $(date +%F): " \
+  'index($0, name "\n") { gsub(/\n/, "\n" mark); $0 = mark $0 } 1' wg0.conf > wg0.new
+cat wg0.new > wg0.conf
+wg syncconf wg0 <(wg-quick strip ./wg0.conf)
+```
+
+`wg syncconf` compares the file with the running tunnel and changes only what is different. Ben, who is working at this moment, doesn't notice anything:
+
+```text
+web$ bash out.sh ann-laptop; bash out.sh tim-laptop; grep out wg0.conf
+# out since 2026-12-29: [Peer]
+# out since 2026-12-29: # ann-laptop
+# out since 2026-12-29: PublicKey = +HsEi97d/d8jS29dD+SW0iH7rSv6Cza/ecIxurzgLkg=
+# out since 2026-12-29: AllowedIPs = 10.9.0.2/32
+# out since 2026-12-29: [Peer]
+# out since 2026-12-29: # tim-laptop
+# out since 2026-12-29: PublicKey = Gpm0lSZ+oRvwGUDImcw32r/tS+L6eWaQ301jrDnJCzY=
+# out since 2026-12-29: AllowedIPs = 10.9.0.5/32
+web$ bash who.sh
+ann-phone 10.9.0.3/32 (none) not since the start
+ben-laptop 10.9.0.4/32 203.0.113.2:37830 5 seconds ago
+desk$ ping -c 1 -W 1 10.9.0.1 | grep "bytes from"
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=48.1 ms
+```
+
+**The proof** has three parts: the lost device doesn't get in, the others do, and *all of this is still true after a restart*:
+
+```text
+web$ wg-quick down ./wg0.conf; wg-quick up ./wg0.conf
+web$ bash who.sh
+ann-phone 10.9.0.3/32 (none) not since the start
+ben-laptop 10.9.0.4/32 203.0.113.2:37830 3 seconds ago
+laptop$ ping -c 1 -W 1 10.9.0.1 | tail -n 2
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+```
+
+The key was the most urgent thing, but not the only one on this laptop. Go through this list with Ann, on the same morning: the SSH keys, the passwords that the browser has stored, the mail program, the open sessions at web pages ("log out everywhere"), and whether the disk was encrypted.
+
+If your answer to "which key is Ann's?" is "we all have the same one", then you have to give a new one to everybody this morning. **One key for each device**, from the first day.
+
+### The same key in two places
+
+A lost laptop is at least noticed. A *copied* key isn't. The file with the key is small, and it can be stolen without the laptop. In the lab, this script plays the copy:
+
+```text
+$ sudo ./netlab.sh run isp1 sh /run/netlab/lostkey/copy.sh
+web$ for i in 1 2 3 4 5 6 7 8; do date +%T | tr "\n" " "; wg show wg0 endpoints | grep -F $(cat ben-laptop.pub) | cut -f2; sleep 2; done
+05:36:16 203.0.113.2:53642
+05:36:18 203.0.113.2:53642
+05:36:20 198.51.100.1:53102
+05:36:22 203.0.113.2:53642
+05:36:25 198.51.100.1:53102
+05:36:27 203.0.113.2:53642
+05:36:29 198.51.100.1:53102
+05:36:31 203.0.113.2:53642
+desk$ ping -c 10 -i 1 -W 1 10.9.0.1 | tail -n 3
+--- 10.9.0.1 ping statistics ---
+10 packets transmitted, 0 received, 100% packet loss, time 9225ms
+```
+
+Look at Ben's endpoint. It jumps, every few seconds, between two addresses. Ben can change his address, when he goes from the office to his phone. But he doesn't go back and forth every two seconds. Two machines use the same key, and WireGuard always answers the one that has spoken last. For Ben, this looks like "the VPN is very bad today", ten pings and no answer. So when somebody complains about a bad VPN, look at the endpoint for half a minute before you look for a fault in the network.
+
+**The repair** is a new pair of keys. The private one is made *on Ben's computer* and never leaves it:
+
+```text
+desk$ umask 077; wg genkey > new.key; wg pubkey < new.key > new.pub; wg set wg0 private-key new.key
+web$ wg set wg0 peer $(cat ben-laptop.pub) remove; wg set wg0 peer $(cat new.pub) allowed-ips 10.9.0.4/32
+web$ for i in 1 2 3 4; do date +%T | tr "\n" " "; wg show wg0 endpoints | grep -F $(cat new.pub) | cut -f2; sleep 2; done
+05:36:53 203.0.113.2:53642
+05:36:55 203.0.113.2:53642
+05:36:57 203.0.113.2:53642
+05:36:59 203.0.113.2:53642
+desk$ ping -c 1 -W 1 10.9.0.1 | grep "bytes from"
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=28.9 ms
+isp1$ ping -c 1 -W 1 10.9.0.1 | tail -n 2
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+```
+
+One endpoint, and it stays. The copy is worthless. (In the file, `new.pub` has to take the place of the old key, too. You have just seen why.) And the question that remains is the more important one: how did somebody get at this file?
+
+### The VPN machine gets its updates first
+
+A VPN machine is a door to the whole company, and it must be open to the whole internet. That makes it the most attractive machine that you have. Many companies buy one as a finished box, with a web page for the login. And in the last years, exactly these boxes were broken into again and again, without any password.
+
+The American agency CISA keeps a public list of holes that are *really being used* by attackers at this moment. It is a file that you can ask. This was the answer on 29 December 2026, for some well-known makers of such boxes:
+
+```text
+$ curl -sS https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json -o kev.json
+$ jq -r '.vulnerabilities[] | [.dateAdded, .cveID, .vendorProject, .product] | @tsv' kev.json | grep -E "Connect Secure|NetScaler|SSLVPN|FortiOS|PAN-OS" | sort -r | head -n 6
+2026-12-10      CVE-2026-0342   Palo Alto Networks      PAN-OS
+2026-11-06      CVE-2026-19868  SonicWall       SonicOS SSLVPN
+2026-10-30      CVE-2026-118527 Ivanti  Connect Secure
+2026-10-30      CVE-2026-111357 Ivanti  Connect Secure
+2026-10-14      CVE-2026-0322   Palo Alto Networks      PAN-OS
+2026-10-13      CVE-2026-104935 Ivanti  Connect Secure
+```
+
+Six entries in less than three months. So:
+
+- **Know what you have.** Which box, which version, and who gets the maker's mails about security? If it is a person who left in October, nobody gets them. Let the command above run every day, with the names of your own machines.
+- **Decide beforehand that you may switch it off.** In January 2024, two such holes in one product were used before there was a repair. CISA finally [ordered all American authorities](https://www.cisa.gov/news-events/directives/supplemental-direction-v1-ed-24-01-mitigate-ivanti-connect-secure-and-ivanti-policy-secure) to disconnect these boxes within two days, and to connect them again only after they had been set up from zero. Who in your company may take this decision, on a Friday evening?
+- **An update closes the hole. It doesn't throw anybody out.** In October 2023, a hole in another product gave away the *sessions* of people who were logged in. Whoever had such a session stayed inside after the update, without a password and without a second factor. The [advice](https://www.tenable.com/blog/cve-2023-4966-citrixbleed-invalidate-sessions-to-prevent-compromise) was: update first, and then end all sessions. That is a good habit after every such update.
+- **Show as little as possible.** The page for the *settings* of the box doesn't belong on the internet, only the door itself. WireGuard is pleasant here. It doesn't answer a stranger at all, so a scan doesn't even find it. (But it needs its updates, too. They come with the kernel.)
+- **Somebody will come through one day.** Whoever comes out of the tunnel should reach what they need for their work, and not the whole company. This is a zone of its own, and [the lesson about zones](/networking/design/who-may-talk-to-whom/) shows how to build it.
+
 ### For comparison: a tunnel without a lock
 
 GRE between the office's router and web. No keys, two commands on each side:
@@ -1038,6 +1230,8 @@ Work from the inside to the outside, or the other way round, but never both at o
 | Does the answer find its way back? | tcpdump on the target: does the answer leave, and to whom? | A route to 10.9.0.0/24 on the *target's* router |
 | Small works, large hangs | `ping -M do -s 1392`, then less | Lower the MTU on both ends: the road's minus 60, or minus 80 over IPv6 |
 | It works, then sleeps, then works | Only after a silence, and only from outside to inside | `persistent-keepalive 25` on the side behind the NAT |
+| It is bad for one person only, all day, everywhere | `watch wg show wg0 endpoints`: the address of this peer jumps | [Two machines have the same key](#the-same-key-in-two-places). A new pair for this device, the old one out |
+| A removed device is in again | It is in the file | [Take it out of the file](#a-laptop-is-lost), then `wg syncconf` |
 
 The way back is forgotten most often. The database gets a question from 10.9.0.2. Does *its* default router know that this address is behind the VPN server?
 
@@ -1046,6 +1240,16 @@ The way back is forgotten most often. The database gets a question from 10.9.0.2
 {% include paper.html id="donenfeld-2017" %}
 
 ## Check yourself
+
+<details class="check">
+<summary>A phone was stolen on Friday. You removed its key with <code>wg set ... remove</code>, and tested it: no connection. On Tuesday the phone is connected again. Nobody has changed anything. How is that possible?</summary>
+<p>The machine, or only the tunnel, was started again in between, and it read the old file. Take the key out of the file, then <code>wg syncconf</code>. And the test should have been: restart the tunnel, and then look.</p>
+</details>
+
+<details class="check">
+<summary>Your maker has published an update for a hole in your VPN box, and you have installed it within an hour. The hole was known for three weeks. Are you finished?</summary>
+<p>No. In these three weeks, somebody could have got in, and an update doesn't throw anybody out. End all sessions, change the passwords and keys that were on the box, and read its log of those weeks: who was there, from where, at what time?</p>
+</details>
 
 <details class="check">
 <summary>The VPN is up. `ping 10.20.0.1` works. The wiki page at 10.20.0.1 loads up to the title and then hangs. What is it, and how do you prove it?</summary>
