@@ -219,6 +219,172 @@ The last command is the **proof** that you should let run every day: it asks the
 
 With a public CA, nobody types this. A program such as `certbot` asks for the certificate, proves that you control the name, installs the file, and renews it a month before the end. What it needs from you is the reload: `sudo certbot renew --deploy-hook "systemctl reload nginx"`. This has to run by itself, because the certificates get shorter and shorter. In March 2026 the longest lifetime went down from 398 days to 200. [In March 2027 it will be 100, and in March 2029 47](https://siliconangle.com/2025/04/14/ssl-tls-certificate-lifespans-reduced-47-days-2029-new-industry-standard).
 
+### The old versions that are still open
+
+A server and a visitor agree on the best version that both can speak. So a new laptop gets TLS 1.3, and everything looks good. But what does the server say to somebody who can only speak an *old* version? If it says yes, then the old version is still open, with its known weaknesses. (TLS 1.0 is from 1999, TLS 1.1 from 2006. [Both have been declared dead](https://www.rfc-editor.org/rfc/rfc8996) since 2021.)
+
+```text
+$ sudo ./netlab.sh extra oldtls
+The web server was set up nine years ago, and nobody has changed its list of TLS versions since.
+It notes the version of every visitor in /run/netlab/visitors.log
+```
+
+You can't see this with a browser, because the browser takes the best one. You have to ask for each version alone. Save this as `versions.sh`:
+
+```bash
+# versions.sh HOST: which versions of TLS does this server accept?
+for v in tls1 tls1_1 tls1_2 tls1_3; do
+  if openssl s_client -connect "$1:443" -servername "$1" -$v -cipher DEFAULT@SECLEVEL=0 < /dev/null > /dev/null 2>&1
+  then echo "$v: yes"; else echo "$v: no"; fi
+done
+```
+
+The strange words after `-cipher` are important. A modern `openssl` refuses the old versions *itself*, before it has sent anything. `SECLEVEL=0` tells it to be less strict for this one test. Without it, every server in the world gets a "no" for the old ones, and you believe that all is well.
+
+```text
+laptop$ bash versions.sh www.harbor.example
+tls1: yes
+tls1_1: yes
+tls1_2: yes
+tls1_3: yes
+```
+
+Four times yes. Two of them should go. **But who still needs them?** Don't guess, and don't find out by the complaints. Ask the server, which writes down the version of each visitor (in nginx, `$ssl_protocol` in the `log_format`):
+
+```text
+web$ sort visitors.log | uniq -c
+      1 192.0.2.53 TLSv1.2 shop-app/7
+      9 2001:db8:10::30 TLSv1.3 Chrome
+      3 203.0.113.2 TLSv1 label-printer/1.4
+      9 203.0.113.2 TLSv1.3 Firefox
+```
+
+22 visits, and three of them with the old version. They come from 203.0.113.2, and so do nine good ones from a Firefox. That is the office: [its router](/networking/ip/nat/) gives all of them one address. The name of the program helps: a **label printer**. That is a typical answer. The old versions are never needed by people. They are needed by a printer, a cash desk, a machine in the cellar, or a program of a partner that nobody has touched for ten years. Let this log run for at least a month, because some of them come only once a month.
+
+Then you know whom to talk to: is there an update? Can the device be replaced? If neither is possible, don't keep the door open for the whole world because of one printer. Give the printer a door of its own: a small server inside the office that speaks the old version with the printer, and the new one with everybody else.
+
+**Switch them off:**
+
+```text
+web$ sed -i "s/TLSv1 TLSv1.1 TLSv1.2/TLSv1.2/" nginx.conf; nginx -t -q -c /run/netlab/nginx.conf && grep ssl_protocols nginx.conf
+  ssl_protocols TLSv1.2 TLSv1.3; ssl_ciphers DEFAULT@SECLEVEL=0;
+$ sudo ./netlab.sh reload nginx
+laptop$ bash versions.sh www.harbor.example
+tls1: no
+tls1_1: no
+tls1_2: yes
+tls1_3: yes
+```
+
+**Prove it for all three kinds of visitor:** the new one, the older one that must go on working, and the one that must now fail:
+
+```text
+laptop$ curl -sS https://www.harbor.example/
+<h1>Harbor</h1>
+dns$ curl -sS --tls-max 1.2 https://www.harbor.example/
+<h1>Harbor</h1>
+files$ curl -sS --tls-max 1.0 --ciphers DEFAULT@SECLEVEL=0 https://www.harbor.example/
+curl: (35) OpenSSL/3.0.13: error:0A00042E:SSL routines::tlsv1 alert protocol version
+```
+
+`alert protocol version`: the server says "I don't speak that". Remember these words. If a device stops working on the day when somebody "improved the security", they are the reason.
+
+And what does the *server* write when it sends somebody away? Nothing! For nginx this is no error. You have to ask for the details, with the word `info` behind the name of the log:
+
+```text
+web$ sed -i "s/^error_log.*/error_log \/run\/netlab\/nginx\/error.log info;/" nginx.conf
+$ sudo ./netlab.sh reload nginx
+web$ grep protocol nginx/error.log | tail -n 1
+2026/12/29 04:29:08 [info] 46704#46704: *34 SSL_do_handshake() failed (SSL: error:0A000102:SSL routines::unsupported …
+```
+
+(This is the next try of the printer. The line goes on with its address.) Leave `info` on for the first weeks after such a change. Then you know about the forgotten machine before its owner has found your telephone number.
+
+### The first visit
+
+Nobody types `https://`. People type `www.harbor.example`, and many old links and bookmarks still say `http://`. What happens then?
+
+```text
+laptop$ curl -sS -v http://www.harbor.example/ 2>&1 | grep -E "Connected|< HTTP/|< Location|<h1>H"
+* Connected to www.harbor.example (2001:db8:80::80) port 80
+< HTTP/1.1 200 OK
+<h1>Harbor</h1>
+```
+
+Port 80, and the page came. Without a key, without a certificate, readable and changeable for everybody on the way. All the work of this page was for nothing, because the visitor never got to the good door. So the first repair is that port 80 has nothing to offer except a signpost. In `nginx.conf`, the lines with port 80 move into a block of their own:
+
+```text
+web$ diff nginx.before nginx.conf
+10c10
+<     listen 80; listen [::]:80; listen 443 ssl http2; listen [::]:443 ssl http2;
+---
+>     listen 443 ssl http2; listen [::]:443 ssl http2;
+12a13
+>     add_header Strict-Transport-Security "max-age=300" always;
+15a17,21
+>   }
+>   server {
+>     listen 80; listen [::]:80;
+>     server_name www.harbor.example harbor.example;
+>     return 301 https://$host$request_uri;
+```
+
+Copy the file first (`cp nginx.conf nginx.before`), change it, and reload. Now a visit in the old way, with an eye on the ports. (`-L` follows the signpost. `--hsts` is explained below.)
+
+```text
+laptop$ curl -sS -v -L --hsts seen.txt http://www.harbor.example/ 2>&1 | grep -E "Connected|< HTTP/|< Location|< strict|HSTS|<h1>H"
+* Connected to www.harbor.example (2001:db8:80::80) port 80
+< HTTP/1.1 301 Moved Permanently
+< Location: https://www.harbor.example/
+* Connected to www.harbor.example (2001:db8:80::80) port 443
+< HTTP/2 200
+< strict-transport-security: max-age=300
+<h1>Harbor</h1>
+```
+
+First port 80, the signpost `301`, then port 443, and the page. Good. But there is still one moment without protection: the very first question on port 80. In a strange Wi-Fi, somebody could answer *that* one, and send the visitor to another place. The visitor would never know that a signpost to https existed.
+
+You can't protect the first visit. But you can protect **all the ones after it**. That is what the new line `Strict-Transport-Security` is for, called **HSTS**. It says to the browser: "for so many seconds, come to me *only* by https, whatever anybody tells you." The browser writes it down. So does curl, with `--hsts` and the name of a file:
+
+```text
+laptop$ cat seen.txt
+www.harbor.example "20261229 04:33:46"
+laptop$ curl -sS -v -L --hsts seen.txt http://www.harbor.example/ 2>&1 | grep -E "Connected|< HTTP/|< Location|< strict|HSTS|<h1>H"
+* Switched from HTTP to HTTPS due to HSTS => https://www.harbor.example/
+* Connected to www.harbor.example (2001:db8:80::80) port 443
+< HTTP/2 200
+< strict-transport-security: max-age=300
+<h1>Harbor</h1>
+```
+
+The same command as before, with `http://`. But now there is **no line with port 80**. curl has not even tried. It says why: `Switched from HTTP to HTTPS due to HSTS`.
+
+**The danger of this line** is that it can't be taken back quickly. You tell it to browsers that you will never see again. In the lab, it is for 300 seconds. On real sites, you often find 31536000, a whole year. Here is the usual accident. The company also has a small control for the lights of the hall, on `lights.harbor.example`. It only speaks http. (For this recording it is a tiny web server on `desk`, and `--connect-to` leads the name there.) Somebody finds a line on the internet that looks more complete, with `includeSubDomains`:
+
+```text
+laptop$ curl -sS --hsts seen.txt --connect-to lights.harbor.example::192.168.10.30: http://lights.harbor.example/
+Lights of the hall: on
+web$ sed -i "s/max-age=300/max-age=300; includeSubDomains/" nginx.conf
+laptop$ curl -sS --hsts seen.txt https://harbor.example/
+<h1>Harbor</h1>
+laptop$ curl -sS --hsts seen.txt --connect-to lights.harbor.example::192.168.10.30: http://lights.harbor.example/
+curl: (7) Failed to connect to 192.168.10.30 port 443 after 13 ms: Couldn't connect to server
+```
+
+The lights worked. Then the laptop visited the *web site*, and now it can't switch on the lights any more. Nobody has touched the lights! The word means "and every other name below harbor.example too", and this browser has written it down. It now goes to port 443, where nobody is. A colleague who hasn't visited the web site today has no problem at all, and that makes this fault a riddle: **it works on one computer and not on the next.**
+
+How do you see it? In a browser, `http://` turns into `https://` by itself, without any traffic. In Chrome, the page `chrome://net-internals/#hsts` shows what the browser has written down for a name. **The way back** is to say the same line with zero seconds, and every browser that visits you *by https* forgets it:
+
+```text
+web$ sed -i "s/max-age=300; includeSubDomains/max-age=0/" nginx.conf
+laptop$ curl -sS --hsts seen.txt https://harbor.example/
+<h1>Harbor</h1>
+laptop$ curl -sS --hsts seen.txt --connect-to lights.harbor.example::192.168.10.30: http://lights.harbor.example/
+Lights of the hall: on
+```
+
+So introduce it in steps: 300 seconds for a week, then a day, then a month, and a year only when the renewal of your certificates has run by itself several times. With HSTS, an expired certificate is no longer a warning that people click away. The browser doesn't offer that button any more. Use `includeSubDomains` only with a list of all your names in your hand.
+
 ### The missing link: find it, repair it, prove it
 
 The most common mistake with a *new* certificate:
@@ -630,6 +796,8 @@ if __name__ == "__main__":
 | Name does not match | Wrong certificate, or the server does not know the name and shows its default | Try with and without `-servername`. Get a certificate that lists the name, or correct `server_name` in the settings |
 | `wrong version number` | The port does not speak TLS | `curl http://` on the same port. Often `https` was typed for port 80, or `ssl` is missing in the line `listen` |
 | `handshake failure`, `no shared cipher` | One side is very old | `s_client -tls1_2`, `-tls1_3`. Update the old side. Do not switch the new one back to old versions |
+| `alert protocol version`, `unsupported protocol` | One side speaks only TLS 1.0 or 1.1, and the other has switched them off | `versions.sh`, and in the server's log at the level `info`: whose address is it? Update this device, or give it a door of its own inside |
+| An internal page without https "doesn't open", on some computers only | HSTS with `includeSubDomains` on the main site | `http://` turns into `https://` before anything is sent. Take the word out, and send `max-age=0` for a while |
 | Connected, and then silence before the certificate | Large packets get lost on the way (MTU) | [Path MTU](/networking/ip/the-ip-packet/) |
 | Fine outside the company, a strange issuer inside | A filter that opens TLS and signs again | Look at `issuer`. If the filter is meant to be there, the machine needs the company's CA |
 
@@ -638,6 +806,11 @@ Expiry is the most common of all. Renewal should run automatically, and somethin
 The page [Certificates in practice](/networking/services/certificates/) has a script that hides one of five certificate faults from you.
 
 ## Check yourself
+
+<details class="check">
+<summary>You test your server with <code>openssl s_client -tls1</code> and get an error. Is the old version switched off?</summary>
+<p>You don't know yet. Your own <code>openssl</code> may have refused before it sent anything. Repeat it with <code>-cipher DEFAULT@SECLEVEL=0</code>, and look at who says no: <code>alert protocol version</code> is an answer from the server. An error such as <code>no protocols available</code> comes from your own machine.</p>
+</details>
 
 <details class="check">
 <summary>A listener has recorded both halves and the whole conversation. A year later they steal the server's private key. Can they read the recording?</summary>

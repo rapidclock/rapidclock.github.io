@@ -30,12 +30,13 @@
 #   manyhosts    40 hardware addresses behind one port of the office's switch
 #   sameaddress  two machines of the office with the same hardware address
 #   secondrouter the office with a second router that leads to a warehouse
+#   oldtls       a web server that still speaks the old versions of TLS
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter"
+GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -2247,6 +2248,22 @@ extra_secondrouter() {
   ip -n gw route add 10.77.0.0/24 via 192.168.10.2
   say "The office has a second router now, r2 (192.168.10.2). Behind it is the warehouse, 10.77.0.0/24."
   say "Only gw knows this. All other machines still send everything to gw."
+}
+
+# -------------------------------------------------------------------- oldtls
+extra_oldtls() {
+  local i old="--tls-max 1.0 --ciphers DEFAULT@SECLEVEL=0"
+  sed -i "s|^http {|http {\n  ssl_protocols TLSv1 TLSv1.1 TLSv1.2 TLSv1.3; ssl_ciphers DEFAULT@SECLEVEL=0;\n  log_format visitors '\$remote_addr \$ssl_protocol \$http_user_agent';\n  access_log $RUN/visitors.log visitors;|" $RUN/nginx.conf
+  service reload nginx; sleep 1
+  for i in 1 2 3 4 5 6 7 8 9; do
+    on laptop curl -4 -s -o /dev/null -A Firefox https://www.harbor.example/
+    on desk curl -s -o /dev/null -A Chrome https://www.harbor.example/
+    # shellcheck disable=SC2086
+    [ $((i % 3)) != 0 ] || on files curl -4 -s -o /dev/null -A label-printer/1.4 $old https://www.harbor.example/
+  done
+  on dns curl -4 -s -o /dev/null -A shop-app/7 --tls-max 1.2 https://www.harbor.example/
+  say "The web server was set up nine years ago, and nobody has changed its list of TLS versions since."
+  say "It notes the version of every visitor in $RUN/visitors.log"
 }
 
 # --------------------------------------------------------- box, guestrouter
