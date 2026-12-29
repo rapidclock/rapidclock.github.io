@@ -39,12 +39,13 @@
 #   lostkey      a VPN machine with four devices, one of which gets lost
 #   badge        a small cloud whose machines can ask for their badge
 #   thirdrouter  a third router in the pair's street that says it is in charge
+#   suspicion    four mornings on which somebody says "attack", for the case files
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls logins safelogs signedtime wayout oldrules lostkey badge thirdrouter"
+GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls logins safelogs signedtime wayout oldrules lostkey badge thirdrouter suspicion"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -55,7 +56,8 @@ GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver stor
 become() { # MACHINE COMMAND...: turn into this program, on this machine
   local ns=$1 free=(); shift
   ! aa-enabled -q 2>/dev/null || free=(aa-exec -p unconfined --)
-  exec ip netns exec "$ns" "${free[@]}" setsid "$@"
+  # aa-exec comes last: AppArmor looks at the program that is started after it.
+  exec setsid ip netns exec "$ns" "${free[@]}" "$@"
 }
 guard_service() {
   local what=$1 name=$2 pid=$RUN/guard/$2.pid tries=0 sig=HUP
@@ -90,10 +92,9 @@ has() { local s; mkdir -p "$RUN/guard" "$RUN/bin"; for s in "$@"; do : > "$RUN/g
 G=$RUN/signed
 
 launch_resolver() {
-  local clock=()
   # A fault of this scene: a resolver whose clock is wrong.
-  [ ! -s "$G/clock" ] || clock=(env LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketimeMT.so.1 "FAKETIME=$(cat "$G/clock")")
-  become files "${clock[@]}" named -f -c "$G/resolver.conf"
+  [ ! -s "$G/clock" ] || export LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketimeMT.so.1 "FAKETIME=$(cat "$G/clock")"
+  become files named -f -c "$G/resolver.conf"
 }
 up_resolver() { on files dig +short +time=1 +tries=1 @127.0.0.1 . SOA; }
 test_resolver() { named-checkconf -z "$G/resolver.conf" > "$G/said" 2>&1 || { cat "$G/said"; return 1; }; }
@@ -2649,6 +2650,160 @@ extra_thirdrouter() {
   say "The street with the two routers. Somebody has found an old router in the cellar, spare"
   say "(172.16.1.9), and has plugged it in beside pc to have a look at it. The cable to it is the port"
   say "spare of the switch swin."
+}
+
+# ---------------------------------------------------------------- suspicion
+# Four mornings on which somebody says "attack". For the case files.
+P=$RUN/suspicion
+
+extra_suspicion() {
+  local h
+  command -v conntrack > /dev/null || die "the scene 'suspicion' needs: apt install conntrack"
+  mkdir -p "$P/files/cache" "$P/gw"
+  grep -qsx signed $RUN/extras || extra signed > /dev/null
+  signed_all; service restart named; guard_service restart resolver
+  for h in 66 70; do
+    host out$h sw3 192.0.2.$h/24 02:00:00:00:02:$h
+    ip -n out$h route add default via 192.0.2.1
+  done
+  suspicion_files
+  # The laptop learns its way for IPv6 from the router, as most computers do.
+  on laptop sysctl -qw net.ipv6.conf.eth0.accept_ra=1
+  ip -n laptop -6 route del default 2> /dev/null || true
+  service restart dnsmasq > /dev/null 2>&1 || true
+  on gw sysctl -qw net.netfilter.nf_conntrack_acct=1 net.netfilter.nf_conntrack_events=1
+  on out66 setsid python3 "$P/listen.py" 443 5 < /dev/null > /dev/null 2>&1 &
+  on out70 setsid python3 "$P/listen.py" 873 86400 < /dev/null > /dev/null 2>&1 &
+  on gw setsid conntrack -E -e NEW,DESTROY -p tcp -o timestamp < /dev/null > "$P/gw/calls.log" 2> /dev/null &
+  on files setsid sh "$P/files/updates.sh" < /dev/null > /dev/null 2>&1 &
+  for h in laptop desk; do
+    on $h setsid bash "$P/people.sh" < /dev/null > /dev/null 2>&1 &
+  done
+  say "An ordinary morning in the office. The folder $P holds:"
+  say "  notes.txt   what the company knows about its own calls to the outside"
+  say "  files/      on the server files: its timetable (cron) and its programs"
+  say "  gw/         on the router: talk.sh (who called whom?) and when.sh (at what times did files call?)"
+  say "The router has begun to write down every call. Give it a minute, then look at an"
+  say "ordinary morning. After that: break suspicion"
+}
+suspicion_files() {
+  cat > "$P/listen.py" << 'Y'
+# listen.py PORT SECONDS: takes whatever comes, and hangs up after some seconds
+import socketserver, sys, time
+class Take(socketserver.BaseRequestHandler):
+    def handle(self):
+        end = time.time() + float(sys.argv[2])
+        self.request.settimeout(float(sys.argv[2]))
+        try:
+            while time.time() < end and self.request.recv(65536):
+                pass
+        except OSError:
+            pass
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = daemon_threads = True
+Server(("0.0.0.0", int(sys.argv[1])), Take).serve_forever()
+Y
+  printf 'while true; do curl -4 -s -o /dev/null http://192.0.2.80/; sleep $((RANDOM %% 13 + 2)); done\n' > "$P/people.sh"
+  printf 'while true; do curl -4 -s -o /dev/null http://192.0.2.80/; sleep 20; done\n' > "$P/files/updates.sh"
+  cat > "$P/files/backup.py" << 'Y'
+# backup.py: the big copy of all files, to our second place
+import os, socket, time
+line = socket.create_connection(("192.0.2.70", 873))
+while True:
+    line.sendall(os.urandom(100_000))
+    time.sleep(0.05)
+Y
+  cat > "$P/files/cron" << C
+# min hour day month weekday  user    command
+0     3    *   *     *        root    logrotate /etc/logrotate.conf
+0     2    *   *     $(date +%a)      backup  python3 $P/files/backup.py
+C
+  cat > "$P/files/cron.sh" << S
+# cron.sh: plays the part of the program cron: starts the last line of the timetable, as its user
+cd $P/files && set -f && set -- \$(tail -n 1 cron)
+user=\$6; shift 6
+setpriv --reuid "\$user" --regid "\$user" --clear-groups "\$@"
+exit
+S
+  { say "Calls to the outside. Whoever starts something new writes it here. (Last entry: Tim, November)"
+    printf '%-7s  %-10s  %-4s  %-21s  %s\n' \
+      who    calls      port when                  "what for" \
+      people "the world" any "in the daytime"      "their work" \
+      files  192.0.2.80 80   "every 20 seconds"    "asks for updates" \
+      files  192.0.2.70 873  "$(date +%A), from 02:00" "the big copy of all files, 9 to 12 hours. Ask Tim, 555-0142"
+  } > "$P/notes.txt"
+  cat > "$P/gw/talk.sh" << 'S'
+# talk.sh: who has called whom outside since the counting began, how often, and how much was sent?
+# calls.log holds a line NEW for each call, and a line DESTROY with its size once it is forgotten.
+# The calls that the router still remembers come from its list, conntrack -L.
+{ cat calls.log; conntrack -L -p tcp 2> /dev/null | sed 's/^/LIST /'; } | grep 'src=192.168' | awk '
+  { from = to = port = ""; bytes = 0
+    for (i = 1; i <= NF; i++) { split($i, a, "=")
+      if (a[1] == "src" && from == "") from = a[2]
+      if (a[1] == "dst" && to == "") to = a[2]
+      if (a[1] == "dport" && port == "") port = a[2]
+      if (a[1] == "bytes" && !bytes) bytes = a[2] }
+    if (to ~ /^192.168/) next
+    k = from " " to " " port
+    if (/NEW/) n[k]++; else sum[k] += bytes }
+  END { for (k in n) printf "%s %d %.1f\n", k, n[k], sum[k] / 1000 }' | sort -k5 -rn | (echo "from to port calls kB-sent"; cat) | column -t
+S
+  cat > "$P/gw/when.sh" << 'S'
+# when.sh: the times at which the last calls of files to the outside began
+from='src=192.168.20.5 dst='
+for to in $(grep NEW calls.log | grep -o "$from[0-9.]*" | cut -d= -f3 | grep -v '^192.168' | sort -u); do
+  printf '%s  ' "$to"
+  grep NEW calls.log | grep "$from$to " | tail -n 6 | sed 's/^\[\([0-9]*\).*/\1/' | while read -r t; do printf '%s ' "$(date -d "@$t" +%T)"; done
+  echo
+done
+S
+  cat > "$P/files/programs.sh" << 'S'
+# programs.sh: watches for twelve seconds which programs of this machine hold a call to the outside
+for i in $(seq 12); do
+  ss -Htnp | grep -v '127.0.0' | while read -r _ _ _ _ peer rest; do
+    pid=$(echo "$rest" | grep -o 'pid=[0-9]*' | head -n 1 | cut -d= -f2)
+    [ -n "$pid" ] && set -- $(ps -o user=,ppid=,args= -p "$pid") && [ $# -gt 2 ] || continue
+    user=$1; parent=$2; shift 2
+    echo "to $peer, user $user, program: $*, started by: $(ps -o args= -p "$parent")"
+  done
+  sleep 1
+done | sort -u | grep . || echo "no call seen in these twelve seconds"
+S
+  chmod -R a+rX "$P"
+}
+FAULTS_suspicion="false-router broken-signature calls-home own-job"
+fault_suspicion() {
+  case $1 in
+    false-router)     extra_box > /dev/null; on laptop ping -6 -c 1 -W 1 2001:db8:80::80 > /dev/null 2>&1 || true ;;
+    broken-signature) fault_signed expired-signature ;;
+    calls-home)       printf 'while true; do (echo ready; sleep 5) | nc -q 0 192.0.2.66 443; sleep 5; done\n' > "$P/files/cache/fontd"
+                      chown www-data: "$P/files/cache/fontd"; touch -d '03:12' "$P/files/cache/fontd"
+                      on files setsid setpriv --reuid www-data --regid www-data --clear-groups sh "$P/files/cache/fontd" < /dev/null > /dev/null 2>&1 & ;;
+    own-job)          on files setsid sh "$P/files/cron.sh" < /dev/null > /dev/null 2>&1 & ;;
+    *)                return 1 ;;
+  esac
+}
+explain_suspicion() {
+  case $1 in
+    false-router)     say "The small box 'box' on switch sw1 says that it is a router, and laptop believes it for IPv6." ;;
+    broken-signature) say "The signatures of harbor.example ended on 1 December. Whoever checks them gets no address." ;;
+    calls-home)       say "A program on files, $P/files/cache/fontd, calls the stranger 192.0.2.66 every ten seconds." ;;
+    own-job)          say "Nothing is broken. It is the company's own big copy, every $(date +%A), to 192.0.2.70." ;;
+  esac
+}
+check_suspicion() {
+  works "laptop reaches the shop over IPv6"               on laptop curl -6 -s -m 4 -o /dev/null http://[2001:db8:80::80]/
+  works "the office resolver knows www.harbor.example"    gives laptop www.harbor.example A 192.0.2.80
+  works "files doesn't call 192.0.2.66 any more"          quiet_stranger
+  works "files still gets its updates"                    on files curl -4 -s -m 4 -o /dev/null http://192.0.2.80/
+  if grep -qs 'own-job' $RUN/guard-fault; then
+    works "and the big copy to 192.0.2.70 is still running" sh -c "ip netns exec files ss -Htn dst 192.0.2.70 | grep -q ESTAB"
+  fi
+}
+quiet_stranger() {
+  local a b
+  a=$(on out66 sh -c 'grep "^Tcp:" /proc/net/snmp | tail -n 1 | cut -d" " -f7'); sleep 11
+  b=$(on out66 sh -c 'grep "^Tcp:" /proc/net/snmp | tail -n 1 | cut -d" " -f7'); [ "$a" = "$b" ]
 }
 
 # --------------------------------------------------------- box, guestrouter

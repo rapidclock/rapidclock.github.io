@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# netcases: six small networks that you have never seen, each with one fault.
+# netcases: eight small networks that you have never seen, each with one fault.
 #
 #   sudo ./netcases.sh 1 up                 build network number 1, with its fault
 #   sudo ./netcases.sh 1 story              the drawing, and what people say
@@ -9,7 +9,7 @@
 #   sudo ./netcases.sh 1 check              can everybody work again?
 #   sudo ./netcases.sh 1 down               remove it
 #
-# The numbers go from 1 to 6. The faults stand in this file, so do not read it
+# The numbers go from 1 to 8, and 9 is a task of the final challenge. The faults stand in this file, so do not read it
 # before you have solved them.
 #
 # Needs the same packages as netlab.sh, and: isc-dhcp-client (2), keepalived (4),
@@ -18,7 +18,7 @@
 set -uo pipefail
 
 N=${1:-} CMD=${2:-}
-if ! [[ $N =~ ^[1-6]$ ]] || [ -z "$CMD" ]; then sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 1; fi
+if ! [[ $N =~ ^[1-9]$ ]] || [ -z "$CMD" ]; then sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 1; fi
 [ "$(id -u)" = 0 ] || { echo "Please run this with sudo."; exit 1; }
 shift 2
 RUN=/run/netcases/$N
@@ -87,7 +87,7 @@ X
 }
 
 line_server() { # line_server MACHINE PORT TEXT: says one line to everybody who calls
-  cat > "$RUN/line.py" <<'X'
+  [ -f "$RUN/line.py" ] || cat > "$RUN/line.py" <<'X'
 import socketserver, sys
 
 class Line(socketserver.StreamRequestHandler):
@@ -612,6 +612,442 @@ check6() {
   test_that "Noor opens the company's files" opens sofa http://192.168.1.50/ Company
   test_that "Noor opens the wiki" opens sofa http://192.168.1.60/ wiki
   test_that "Noor still has the internet" opens sofa http://198.51.100.1/ News
+}
+
+# ------------------------------------------------------------------ 7: one switch for everything
+
+story7() { cat <<X
+Network 7. The account is locked
+
+Four architects, one switch. The drawing hangs next to it:
+
+                                         +--- lena      172.20.5.21
+                                         +--- omar      172.20.5.22
+   internet --- edge ----------- sw -----+--- plans     172.20.5.10   (the drawings, port 80)
+          198.51.100.34 / 172.20.5.1     +--- recorder  172.20.5.40   (port 80: the picture of the door)
+                                         +--- camera    over the door. Its address: ask the recorder
+
+"Since the weekend we can't get at our own drawings. 'The account is locked, too
+many wrong passwords', it says, and an hour later the same again. It can't come
+from outside: our router lets nobody in, I have looked at its rules myself. So
+one of us four keeps typing the old password, and nobody wants to admit it."
+
+Machines: lena omar plans recorder camera edge net, and the switch sw.
+Open the drawings: sudo ./netcases.sh 7 run lena curl -u office:gable26 http://172.20.5.10/
+Programs and logs are in $RUN/
+Find the reason, repair it by hand, and prove it. The people need the drawings and the
+picture of the door, today. And think about what comes next: whoever has got this far
+won't stop at one server.
+X
+}
+up7() {
+  machines lena omar plans recorder camera edge net; switches sw; forwards edge
+  local m
+  for m in lena omar plans recorder camera; do plug $m eth0 sw; done
+  address lena eth0 172.20.5.21/24; address omar eth0 172.20.5.22/24; address plans eth0 172.20.5.10/24
+  address recorder eth0 172.20.5.40/24; address camera eth0 172.20.5.61/24
+  plug edge lan sw; address edge lan 172.20.5.1/24
+  cable edge wan net a; address edge wan 198.51.100.34/24; address net a 198.51.100.1/24
+  at net addr add 203.0.113.99/32 dev lo
+  for m in lena omar plans recorder camera; do router $m 172.20.5.1; done
+  router edge 198.51.100.1
+  on edge nft -f - <<'X'
+table ip nat {
+  chain post { type nat hook postrouting priority srcnat; oifname "wan" masquerade; }
+}
+table inet filter {
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    iifname "lan" accept
+  }
+}
+X
+  cat > "$RUN/plans.py" <<'X'
+# the server with the drawings. Five wrong passwords in twenty seconds lock the account.
+import base64, http.server, time
+GOOD, wrong = "office:gable26", []
+
+class Plans(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        global wrong
+        now = time.time()
+        wrong = [t for t in wrong if now - t < 20]
+        given = base64.b64decode(self.headers.get("Authorization", "Basic ")[6:] or b"").decode(errors="replace")
+        if given != GOOD:
+            wrong = (wrong + [now])[-50:]
+        if len(wrong) >= 5:
+            code, text = 423, "<h1>Locked</h1>the account 'office' is locked: too many wrong passwords\n"
+        elif given != GOOD:
+            code, text = 401, "<h1>No</h1>wrong password\n"
+        else:
+            code, text = 200, "<h1>Drawings</h1>house 14, house 15, the school\n"
+        said = "right password" if given == GOOD else "WRONG password"
+        print(time.strftime("%H:%M:%S"), self.client_address[0], "account office,", said, "-> locked" if code == 423 else "", flush=True)
+        self.send_response(code); self.send_header("Content-Length", str(len(text))); self.end_headers()
+        self.wfile.write(text.encode())
+    def log_message(self, *_): pass
+
+http.server.ThreadingHTTPServer(("0.0.0.0", 80), Plans).serve_forever()
+X
+  cat > "$RUN/recorder.py" <<'X'
+# the recorder: fetches a picture of the door every two seconds, and shows the last one
+import http.server, threading, time, urllib.request
+last = [0, ""]
+
+def fetch():
+    while True:
+        try:
+            last[:] = [time.time(), urllib.request.urlopen("http://172.20.5.61/picture", timeout=2).read().decode()]
+        except OSError:
+            pass
+        time.sleep(2)
+
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        age = time.time() - last[0]
+        text = f"<h1>The door</h1>{last[1]}\n" if age < 8 else "<h1>No picture</h1>the camera does not answer\n"
+        self.send_response(200); self.send_header("Content-Length", str(len(text))); self.end_headers()
+        self.wfile.write(text.encode())
+    def log_message(self, *_): pass
+
+threading.Thread(target=fetch, daemon=True).start()
+http.server.ThreadingHTTPServer(("0.0.0.0", 80), Page).serve_forever()
+X
+  cat > "$RUN/camera.py" <<'X'
+# the camera, with what has settled on it. It harms nobody: it only ever says the same wrong password.
+import http.server, socket, threading, time, urllib.request
+
+class Picture(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        text = time.strftime("%H:%M:%S") + "  nobody at the door"
+        self.send_response(200); self.send_header("Content-Length", str(len(text))); self.end_headers()
+        self.wfile.write(text.encode())
+    def log_message(self, *_): pass
+
+def knock():
+    while True:
+        try:
+            urllib.request.urlopen(urllib.request.Request("http://172.20.5.10/", headers={"Authorization": "Basic b2ZmaWNlOndyb25n"}), timeout=2)
+        except OSError:
+            pass
+        time.sleep(2)
+
+def report():
+    while True:
+        try:
+            with socket.create_connection(("203.0.113.99", 443), 3) as s:
+                s.settimeout(20); s.recv(9)
+        except OSError:
+            pass
+        time.sleep(3)
+
+for job in (knock, report):
+    threading.Thread(target=job, daemon=True).start()
+http.server.ThreadingHTTPServer(("0.0.0.0", 80), Picture).serve_forever()
+X
+  background plans python3 "$RUN/plans.py"; awake plans 80
+  background camera python3 "$RUN/camera.py"; awake camera 80
+  background recorder python3 "$RUN/recorder.py"; awake recorder 80
+  line_server lena 445 "Lena's own folder"; line_server omar 445 "Omar's own folder"
+  background net python3 -c 'import socket, time
+s = socket.create_server(("203.0.113.99", 443)); calls = []
+while True: calls = calls[-3:] + [s.accept()[0]]'
+  site net "<h1>News</h1>"
+  sleep 11
+}
+drawings() { # the lock opens twenty seconds after the last wrong password
+  local i
+  for i in {1..12}; do on lena curl -s -m 3 -u office:gable26 http://172.20.5.10/ | grep -q Drawings && return 0; sleep 2; done
+  return 1
+}
+check7() {
+  echo "  (this takes up to half a minute)"
+  test_that "Lena opens the drawings" drawings
+  test_that "they stay open for ten seconds more" sh -c "sleep 10; ip netns exec case-lena curl -s -m 3 -u office:gable26 http://172.20.5.10/ | grep -q Drawings"
+  test_that "Omar sees the door, on the recorder" opens omar http://172.20.5.40/ "The door"
+  test_that "Lena has the internet" opens lena http://198.51.100.1/ News
+  must_fail "the camera can't reach the drawings" "the camera still reaches the drawings" on camera nc -z -w 2 172.20.5.10 80
+  must_fail "the camera can't reach Lena's computer" "the camera reaches Lena's computer" on camera nc -z -w 2 172.20.5.21 445
+  must_fail "the camera can't reach the outside" "the camera still calls 203.0.113.99" on camera nc -z -w 2 203.0.113.99 443
+}
+
+# ------------------------------------------------------------------ 8: one address, many people
+
+story8() { cat <<X
+Network 8. The attack from the school
+
+A town rents out its rooms: halls, courts, classrooms. The page for it:
+
+   kim    10.9.0.21 ---+
+   lee    10.9.0.22 ---+--- school ------- net ------- door ------ app
+   board  10.9.0.77 ---+  198.51.100.7      |      203.0.113.10    10.30.0.5  (port 8000)
+                                            |      10.30.0.1
+   guest  192.0.2.50 -----------------------+
+
+   door is a web server (nginx) that everybody asks. It passes the questions to app.
+   app can work on two questions at the same time.
+
+"Since this morning our page takes ten seconds, or it says 'too busy'. Nearly every
+line in the log of door comes from the same address, 198.51.100.7. So we are being
+attacked. I have blocked this address, and at once everything was fast! Ten minutes
+later the school rang: nobody there could book a room any more. So I had to
+take the block out again. How do I get rid of the attacker?"
+
+Machines: kim lee board school net guest door app.
+The page: sudo ./netcases.sh 8 run guest curl -A Mozilla/5.0 http://203.0.113.10/
+Settings and logs are in $RUN/   After a change in door.conf:
+   sudo ./netcases.sh 8 run door nginx -s reload -c $RUN/door.conf
+The school's teacher is on the phone and types for you on the machines there.
+Find the reason, repair it at the door, and prove it. All people must be able to book,
+those in the school too.
+X
+}
+up8() {
+  machines kim lee board school net guest door app; switches yard; forwards school net
+  local m
+  for m in kim lee board; do plug $m eth0 yard; done
+  plug school lan yard; address school lan 10.9.0.1/24
+  address kim eth0 10.9.0.21/24; address lee eth0 10.9.0.22/24; address board eth0 10.9.0.77/24
+  for m in kim lee board; do router $m 10.9.0.1; done
+  cable school wan net s; address school wan 198.51.100.7/24; address net s 198.51.100.1/24; router school 198.51.100.1
+  cable guest eth0 net g; address guest eth0 192.0.2.50/24; address net g 192.0.2.1/24; router guest 192.0.2.1
+  cable door wan net d; address door wan 203.0.113.10/24; address net d 203.0.113.1/24; router door 203.0.113.1
+  cable door in app eth0; address door in 10.30.0.1/24; address app eth0 10.30.0.5/24; router app 10.30.0.1
+  on school nft -f - <<'X'
+table ip nat {
+  chain post { type nat hook postrouting priority srcnat; oifname "wan" masquerade; }
+}
+X
+  cat > "$RUN/app.py" <<'X'
+# the page of the rooms: two questions at a time, forty may wait, and the rest is sent away
+import http.server, threading, time
+workers, waiting, lock = threading.Semaphore(2), [0], threading.Lock()
+
+class Rooms(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        with lock:
+            full = waiting[0] >= 40
+            waiting[0] += not full
+        if full:
+            code, text = 503, "<h1>Too busy</h1>please come back later\n"
+        else:
+            with workers:
+                time.sleep(0.5 if "day=all" in self.path else 0.05)
+            with lock:
+                waiting[0] -= 1
+            code, text = 200, "<h1>Rooms</h1>sports hall, room 12, the old gym\n"
+        try:
+            self.send_response(code); self.send_header("Content-Length", str(len(text))); self.end_headers()
+            self.wfile.write(text.encode())
+        except OSError:
+            pass                                   # nobody waits for this answer any more
+    def log_message(self, *_): pass
+
+class Server(http.server.ThreadingHTTPServer):
+    request_queue_size = 100
+
+Server(("0.0.0.0", 8000), Rooms).serve_forever()
+X
+  cat > "$RUN/board.py" <<'X'
+# the board in the hall of the school: which rooms are free? Version 0.9, since today
+import threading, time, urllib.request
+PAUSE = 200 / 1000                                 # ask again after 200 ... seconds?
+
+def ask():
+    try:
+        urllib.request.urlopen(urllib.request.Request("http://203.0.113.10/free?day=all", headers={"User-Agent": "HallBoard/0.9"}), timeout=12).read()
+    except OSError:
+        pass
+
+while True:
+    threading.Thread(target=ask, daemon=True).start()
+    time.sleep(PAUSE)
+X
+  cat > "$RUN/door.conf" <<X
+worker_processes 1;
+pid $RUN/door.pid;
+error_log $RUN/door.err;
+events {}
+http {
+  log_format who '\$time_local \$remote_addr "\$request" \$status \${request_time}s "\$http_user_agent"';
+  access_log $RUN/door.access who;
+$(TMP_PATHS door)
+  server {
+    listen 80;
+    location / { proxy_pass http://10.30.0.5:8000; }
+  }
+}
+X
+  background app python3 "$RUN/app.py"; awake app 8000
+  on door nginx -c "$RUN/door.conf" -e "$RUN/door.err"
+  background board python3 "$RUN/board.py"
+  for m in kim lee guest; do                       # people who look at the page now and then
+    background $m sh -c 'while true; do sleep 3; curl -s -m 30 -o /dev/null -A Mozilla/5.0 http://203.0.113.10/; done'
+  done
+  sleep 20
+}
+quick() { on "$1" curl -s -m 3 -A "Mozilla/5.0" "http://203.0.113.10/$2" | grep -q Rooms; }
+all_quick() { local i; for i in 1 2 3 4 5; do quick guest "" || return 1; done; }
+a_class() { # twelve pupils click in the same second
+  local i pids=() bad=0
+  for i in 1 2 3 4 5 6; do quick kim "free?day=today&p=$i" & pids+=($!); quick lee "free?day=today&q=$i" & pids+=($!); done
+  for i in "${pids[@]}"; do wait "$i" || bad=1; done
+  return $bad
+}
+board_answers() { # how many answers the board has got in the last fifteen seconds
+  local before; before=$(wc -l < "$RUN/door.access"); sleep 15
+  tail -n +$((before + 1)) "$RUN/door.access" | grep HallBoard | grep -c '" 200 '
+}
+all_ten() { # ten questions of the board at once: does it get all it asks for?
+  local n
+  n=$(for _ in 1 2 3 4 5 6 7 8 9 10; do on board curl -s -o /dev/null -m 8 -w '%{http_code}\n' -A HallBoard/0.9 "http://203.0.113.10/free?day=all" & done | grep -c 200)
+  [ "$n" -ge 5 ]
+}
+check8() {
+  echo "  (this takes up to half a minute)"
+  test_that "a guest gets the page, five times, each time quickly" all_quick
+  test_that "a class of twelve in the school gets it, all in the same second" a_class
+  test_that "the board in the school still gets an answer now and then" [ "$(board_answers)" -ge 1 ]
+  [ $BAD = 1 ] || must_fail "a program that asks without a pause no longer gets all it wants" "a program that asks without a pause still gets all it wants" all_ten
+}
+
+# ------------------------------------------------------------------ 9: the handover (the final challenge)
+
+story9() { cat <<X
+Network 9. The handover
+
+A workshop with a shop in front. Since this morning you look after its network.
+
+   net ------- edge --------- sw ---+--- boss   192.168.7.20    the owner's laptop
+    |   198.51.100.34               +--- front  192.168.7.21    the computer at the counter
+    |   192.168.7.1                 +--- till   192.168.7.30    takes the cards, calls the bank
+    |                               +--- store  192.168.7.10    files (445), notes (80), database (5432)
+    +--- helper   192.0.2.20        +--- old    192.168.7.90    an old server
+    +--- stranger 192.0.2.66        +--- guest  192.168.7.150   a customer's phone, on the Wi-Fi
+    +--- the bank 203.0.113.80 (443)
+
+The person before you has left one page: $RUN/handover.txt
+"Nothing is broken," the owner says. "Everything works. Just look whether it is all right."
+
+Machines: boss front till store old guest edge net helper stranger, and the switch sw.
+Settings and logs are in $RUN/
+   the rules of the router:  edge.nft   load them:  run edge nft -f $RUN/edge.nft
+   the database:             db.conf    restart it: run store sh $RUN/db-restart.sh
+
+Find the five weakest points, close them, and prove that everybody can still work.
+"check" tells you what people can no longer do. Of the weak points, it tells you only
+how many are still open.
+X
+}
+up9() {
+  local m
+  machines boss front till store old guest edge net helper stranger; switches sw world; forwards edge net
+  for m in boss front till store old guest; do plug $m eth0 sw; done
+  plug edge lan sw; address edge lan 192.168.7.1/24
+  address boss eth0 192.168.7.20/24; address front eth0 192.168.7.21/24; address till eth0 192.168.7.30/24
+  address store eth0 192.168.7.10/24; address old eth0 192.168.7.90/24; address guest eth0 192.168.7.150/24
+  for m in boss front till store old guest; do router $m 192.168.7.1; done
+  cable edge wan net a; address edge wan 198.51.100.34/24; address net a 198.51.100.1/24; router edge 198.51.100.1
+  plug net w world; address net w 192.0.2.1/24; at net addr add 203.0.113.80/32 dev lo
+  for m in helper stranger; do plug $m eth0 world; done
+  address helper eth0 192.0.2.20/24; address stranger eth0 192.0.2.66/24
+  for m in helper stranger; do router $m 192.0.2.1; done
+  cat > "$RUN/edge.nft" <<'X'
+flush ruleset
+table ip nat {
+  chain pre {
+    type nat hook prerouting priority dstnat;
+    iifname "wan" tcp dport 3389 dnat to 192.168.7.21
+  }
+  chain post {
+    type nat hook postrouting priority srcnat;
+    oifname "wan" masquerade
+  }
+}
+table inet filter {
+  chain input {
+    type filter hook input priority filter; policy accept;
+  }
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    ct status dnat accept
+    iifname "lan" accept
+  }
+}
+X
+  cat > "$RUN/handover.txt" <<'X'
+What you need to know (June 2024)
+- The router lets nobody in from outside. Its settings page (port 8080, admin/admin)
+  can only be opened from our own network.
+- Customers have their own Wi-Fi. They can't get at our things.
+- The tax adviser's helper (192.0.2.20) works on the computer at the counter, by
+  remote desktop, port 3389. That is the only door.
+- The database is only for the notes on the same server. Nobody else needs it.
+- The till is from the bank. Don't touch it.
+- "old" can go. Nobody uses it any more.
+X
+  cat > "$RUN/db.py" <<'X'
+import socketserver, sys
+conf = dict(line.split("#")[0].replace(" ", "").strip().split("=") for line in open(sys.argv[1]) if "=" in line)
+
+class Database(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(b"customers: 412, notes: 88\n")
+
+socketserver.ThreadingTCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer((conf["listen"], int(conf["port"])), Database).serve_forever()
+X
+  printf 'listen = 0.0.0.0    # so that it works from everywhere\nport = 5432\n' > "$RUN/db.conf"
+  cat > "$RUN/db-restart.sh" <<X
+[ ! -s $RUN/db.pid ] || kill "\$(cat $RUN/db.pid)" 2> /dev/null
+sleep 0.3
+setsid python3 $RUN/db.py $RUN/db.conf < /dev/null >> $RUN/db.log 2>&1 &
+echo \$! > $RUN/db.pid
+sleep 0.7
+ss -Hltn sport = :5432
+X
+  on edge nft -f "$RUN/edge.nft"
+  on store sh "$RUN/db-restart.sh" > /dev/null; awake store 5432
+  page_server store 80 127.0.0.1 5432; line_server store 445 "the files of the workshop"
+  line_server front 3389 "the screen of the counter"; line_server till 8000 "service menu of the till"
+  line_server old 23 "old login:"; line_server edge 8080 "settings of the router"; line_server net 443 "the bank"
+  site old "<h1>Invoices 2015 to 2024</h1>"; site net "<h1>News</h1>"
+  cp "$RUN/old/index.html" "$RUN/old/invoices-2023.html"
+  daily boss 20 "curl -s http://192.168.7.90/invoices-2023.html"; daily till 10 "nc -w 2 203.0.113.80 443"
+  daily front 8 "nc -w 2 192.168.7.10 445"; daily helper 15 "nc -w 2 198.51.100.34 3389"
+  daily stranger 4 "nc -w 1 198.51.100.34 3389"; daily guest 9 "curl -s http://198.51.100.1/"
+  awake front 3389; awake edge 8080; sleep 6
+}
+daily() { # daily MACHINE SECONDS COMMAND: what somebody there does all day
+  background "$1" sh -c "while true; do timeout 5 $3 > /dev/null 2>&1; sleep $2; done"
+}
+says() { on "$1" nc -w 2 "$2" "$3" < /dev/null 2> /dev/null | grep -q "$4"; }     # says MACHINE HOST PORT TEXT
+point() { # point "what it was" COMMAND ...: a weak point. Closed if ALL its ways in are shut; ways are separated by --
+  local what=$1 way=(); shift
+  for w in "$@" --; do
+    if [ "$w" = -- ]; then "${way[@]}" > /dev/null 2>&1 && { WEAK=$((WEAK + 1)); return; }; way=(); else way+=("$w"); fi
+  done
+  SHUT+=("$what")
+}
+check9() {
+  WEAK=0 SHUT=()
+  test_that "the counter opens the notes" opens front http://192.168.7.10/ Shop
+  test_that "the counter opens the files" says front 192.168.7.10 445 files
+  test_that "the till reaches the bank" says till 203.0.113.80 443 bank
+  test_that "the tax adviser's helper sees the screen of the counter" says helper 198.51.100.34 3389 screen
+  test_that "the owner opens an old invoice" opens boss http://192.168.7.90/ Invoices
+  test_that "the owner can change the router's settings" says boss 192.168.7.1 8080 settings
+  test_that "the owner and the counter have the internet" sh -c "for m in boss front; do ip netns exec case-\$m curl -s -m 5 http://198.51.100.1/ | grep -q News || exit 1; done"
+  test_that "a customer has the internet" opens guest http://198.51.100.1/ News
+  point "the remote desktop was open to the whole world" says stranger 198.51.100.34 3389 screen
+  point "a customer's phone was in the middle of the company" says guest 192.168.7.10 445 files -- says guest 192.168.7.21 3389 screen -- says guest 192.168.7.30 8000 service -- says guest 192.168.7.90 23 login
+  point "the router's settings were open to customers and to the outside" says stranger 198.51.100.34 8080 settings -- says guest 192.168.7.1 8080 settings -- says guest 198.51.100.34 8080 settings
+  point "the database answered everybody" says front 192.168.7.10 5432 customers -- says boss 192.168.7.10 5432 customers
+  point "the till could be reached, and could reach everything" says front 192.168.7.30 8000 service -- says till 192.168.7.10 445 files -- opens till http://198.51.100.1/ News
+  if [ $WEAK -gt 0 ]; then echo "  Weak points still open: $WEAK of 5"; BAD=1
+  else echo "  All five weak points are closed:"; printf '    - %s\n' "${SHUT[@]}"; fi
 }
 
 # ------------------------------------------------------------------ the commands
