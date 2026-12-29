@@ -948,3 +948,178 @@ def _(a):
     a(12, y == F(1393, 985) and y * y == F(1940449, 970225) and y * y - 2 == F(-1, 970225) and rounds_to(float(y * y - 2), "-0.00000103") and z == F(99, 70) and z * z - 2 == F(1, 4900) and rounds_to(1 / 4900, "0.000204") and y * y < 2 < z * z, says="(a) Both follow by putting the terms over one bottom. (b) $$y = \\tfrac{1393}{985}$$, with $$y^2 - 2 = -0.00000103$$. (c) $$z = \\tfrac{99}{70}$$, with $$z^2 - 2 = 0.000204$$. (d) Quadratic against cubic convergence, and Dedekind's formula stays on its side of $$\\sqrt2$$.")
     a(13, True, says="(a) Take a subsequence for the first coordinate and a subsequence of it for the second. (b) The three moves of Step 6. (c) The disc is bounded and contains its rim, so limits of its points stay in it. Without the rim a limit can fall on the rim.")
     a("paper, work it", _dedekind(F(2), 3) == F(26, 15) and F(26, 15) ** 2 == F(676, 225) and F(676, 225) - 3 == F(1, 225) and _all(((26 / 15, "1.7333"), (1 / 225, "0.0044"))) and F(26, 15) < 2 and F(20, 21) > F(95, 100) and not F(19, 20) > F(95, 100), says="**Answer:** (a) $$y = \\tfrac{26}{15}$$, with $$y^2 - 3 = \\tfrac{1}{225}$$.")
+
+
+# ----- 8 mixed practice -----
+
+
+def _puck(v, w, steps, change=0.03):
+    """Velocities of the puck after each update. w = 0 is the bare sign rule, w > 0 the ramp of that width."""
+    out = []
+    for _ in range(steps):
+        if w == 0:
+            push = (v > 0) - (v < 0)
+        else:
+            push = max(-1.0, min(1.0, v / w))
+        v = v - change * push
+        out.append(v)
+    return out
+
+
+def _table_g(theta, corners, ground):
+    """Legs 1 and 3 touch, legs 2 and 4 hang equally high: that height, for a table turned by theta degrees."""
+    t = math.radians(theta)
+    h = [ground(x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t)) for x, y in corners]
+    return (h[1] + h[3]) / 2 - (h[0] + h[2]) / 2
+
+
+def _zero_between(f, lo, hi, steps=60):
+    for _ in range(steps):
+        mid = (lo + hi) / 2
+        if (f(mid) > 0) == (f(lo) > 0):
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def _scar(s, half=(1.5, 0.8), centre=(0.07, 0.03)):
+    """Pixels of the side s entirely inside an ellipse, and pixels that hold a part of it."""
+    (ha, hb), (cx, cy) = half, centre
+    inside = touched = 0
+    for i in range(int((cx - ha) / s) - 3, int((cx + ha) / s) + 3):
+        for j in range(int((cy - hb) / s) - 3, int((cy + hb) / s) + 3):
+            u0, u1, v0, v1 = (i * s - cx) / ha, ((i + 1) * s - cx) / ha, (j * s - cy) / hb, ((j + 1) * s - cy) / hb
+            far = max(u0 * u0, u1 * u1) + max(v0 * v0, v1 * v1)
+            du = 0 if u0 <= 0 <= u1 else min(abs(u0), abs(u1))
+            dv = 0 if v0 <= 0 <= v1 else min(abs(v0), abs(v1))
+            inside += far <= 1
+            touched += du * du + dv * dv < 1
+    return inside, touched
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    ln, sq, sin, cos, exp = math.log, math.sqrt, math.sin, math.cos, math.exp
+
+    # 1 the hundred-year flood
+    p = {n: 1 - (1 - 1 / n) ** n for n in (10, 100, 1000)}
+    two = 1 - 0.99**10 - 10 * 0.01 * 0.99**9
+    a(1, _all([(p[100], "0.634"), (p[10], "0.651"), (p[1000], "0.632"), (1 - 1 / math.e, "0.632"), (0.99**68, "0.5049"), (0.99**69, "0.4998"), (0.99**10, "0.90438"), (0.1 * 0.99**9, "0.09135"), (two, "0.0043")]) and rounds_to(1 - 0.90438 - 0.09135, "0.00427") and _first_index(lambda n: 0.99**n < 0.5) == 69 and round(5000 * two) == 21 and round(1 / two) == 234, says="**Answer:** (a) 0.634. (b) 0.651 and 0.632, settling on $$1 - \\tfrac1e = 0.632$$. (c) After 69 years. (d) 0.0043 at one gauge, and about 21 gauges among 5,000.")
+
+    # 2 the rain barrel
+    v = lambda h: 4.429 * sq(h)
+    a(2, _all([(sq(2 * 9.81), "4.429"), (v(0.65), "3.5708"), (v(0.64), "3.5432"), (3.5708 - 3.5432, "0.0276"), (4.429 / 1.6, "2.768"), (4.429 / 0.2, "22.1"), (v(0.01), "0.443"), (v(0.80), "3.9614"), (v(0.79), "3.9366"), (3.9614 - 3.9366, "0.0248")]) and round(0.443 / 0.0248) == 18 and v(0) == 0, says="**Answer:** (a) By 0.0276 m/s, an average rate of 2.76 m/s per metre. (b) 2.768 m/s per metre. (c) The rate grows without bound, and the last centimetre takes 0.443 m/s against 0.0248. (d) The speed at h = 0 is 0. It is the rate that has no value there.")
+
+    # 3 six claims with O
+    m = 58.0
+    for _ in range(80):
+        m = 10 * math.log2(m)
+    a(3, all(3 * n * n + 500 * n <= 4 * n * n for n in range(500, 4000)) and 3 * 499**2 + 500 * 499 > 4 * 499**2 and _all([(1 / ln(2), "1.4427"), (math.log2(1e6), "19.9"), (1e6**0.1, "3.98"), (m, "58.8"), (2**5.88, "58.9"), (ln(2), "0.693")]) and round(19.9 / 3.98) == 5 and 4e17 < 2**m < 6e17 and all(math.factorial(n + 1) // math.factorial(n) == n + 1 for n in range(1, 30)), says="**Answer:** (1) right, with C = 4 and N = 500. (2) wrong. (3) the first half right, the second wrong. (4) wrong. (5) the bound is right and the conclusion wrong below about $$5 \\cdot 10^{17}$$. (6) wrong.")
+
+    # 4 the puck that trembles
+    bare = _puck(0.02, 0, 6)
+    a(4, close(0.6 / 0.2 * 0.01, 0.03) and all(close(x, y) for x, y in zip(bare, [-0.01, 0.02] * 3)) and close(1 - 0.03 / 0.05, 0.4) and abs(_puck(0.02, 0.05, 60)[-1]) < 1e-12 and all(close(abs(x), y, abs_=1e-9) for x, y in zip(_puck(0.02, 0.01, 40)[-4:], [0.01, 0.02] * 2)) and abs(_puck(0.02, 0.016, 4000)[-1]) < 1e-9 and abs(_puck(0.02, 0.014, 4000)[-1]) > 0.005 and close(0.03 / 2, 0.015) and all(x >= 0 for x in _puck(0.02, 0.03, 50)), says="**Answer:** (a) −0.6 from the right, 0.6 from the left, no limit, value 0: a jump. (b) The velocity alternates between −0.01 and 0.02 for ever. (c) Continuous, and with w = 0.05 the velocity is multiplied by 0.4 at each update and goes to 0. (d) With w = 0.01 the trembling returns. The puck comes to rest exactly for w > 0.015.")
+
+    # 5 the log of a lift
+    r = [0, 0.8, 1.6, 2.4, 2.5, 2.5, 2.5, 2.02, 1.22, 0.42, 0]
+    lo, hi = sum(min(x, y) for x, y in zip(r, r[1:])), sum(max(x, y) for x, y in zip(r, r[1:]))
+    a(5, close(lo, 13.46) and close(hi, 18.46) and close(hi - lo, 5.0) and [n for n in range(1, 10) if lo <= 3.2 * n <= hi] == [5] and [n for n in range(1, 10) if lo <= 2.6 * n <= hi] == [6, 7] and close(2.6 / 5.0, 0.52), says="**Answer:** (a) Between 13.46 m and 18.46 m, if the speed stays between neighbouring readings. (b) Five floors. (c) At least every 0.52 s, for example twice a second.")
+
+    # 6 a colleague's six limits
+    a(6, _all([(sq(1000**2 + 6000) - 1000, "2.9955"), ((1 + 1e-6) ** 1000, "1.0010"), (sin(0.003) / sin(0.005), "0.60000"), (0.001 * ln(0.001), "-0.0069")]) and close(sin(3 * math.pi / 2) / sin(5 * math.pi / 2), -1) and close((2.001**2 - 4) / 0.001, 4.001) and abs((3e6 + sin(1e6)) / 1e6 - 3) < 1e-5 and abs(sq(1e12 + 6e6) - 1e6 - 3) < 1e-4, says="**Answer:** (1) 3. (2) $$\\tfrac35$$, by $$\\tfrac{\\sin u}{u} \\to 1$$. (3) 1. (4) 4. (5) 3. (6) 0, because the power beats the logarithm. Lines (2) and (6) have a right result with a wrong reason, and the other four are wrong.")
+
+    # 7 the wobbly table
+    ground = lambda x, y: 0.02 * sin(1.3 * x + 0.4) + 0.015 * cos(2.1 * y - x) + 0.01 * x * y
+    square = [(0.5, 0.5), (-0.5, 0.5), (-0.5, -0.5), (0.5, -0.5)]
+    long = [(1.0, 0.4), (-1.0, 0.4), (-1.0, -0.4), (1.0, -0.4)]
+    firm = _zero_between(lambda t: _table_g(t, square, ground), 0, 90)
+    a(7, all(close(_table_g(t + 90, square, ground), -_table_g(t, square, ground), abs_=1e-12) for t in range(0, 360, 7)) and abs(_table_g(firm, square, ground)) < 1e-12 and 0 < firm < 90 and all(close(_table_g(t + 180, long, ground), _table_g(t, long, ground), abs_=1e-12) for t in range(0, 360, 7)) and not close(_table_g(100, long, ground), -_table_g(10, long, ground), abs_=1e-6), says="**Answer:** (a) g changes sign over a quarter turn and is continuous, so it is 0 at some angle in between. (b) In the continuity of g, which a step can break. (c) No. (d) No: a half turn brings g back to its own value, and the argument shows nothing.")
+
+    # 8 the magnitude of a star
+    mag = lambda q: -2.5 * math.log10(q)
+    a(8, _all([(10**-0.004, "0.99083"), (10**0.004, "1.00925"), (ln(10), "2.3026"), (2.5 / ln(10), "1.0857"), (1.0857 * 0.01, "0.0109"), (0.01 / 1.0857 * 100, "0.921"), (mag(2002 / 2000), "-0.0011"), (mag(22 / 20), "-0.103"), (mag(18 / 20), "0.114"), (1.00925 * 0.99083, "1.0000"), ((1 - 10**-0.004) * 100, "0.917"), ((10**0.004 - 1) * 100, "0.925")]) and round((1.0857 - 1) * 100) == 9, says="**Answer:** (a) To within 0.917%. (b) From $$\\ln(1 + u) \\approx u$$: the error is about 1.0857 u, so 1% gives 0.011. (c) 0.0011 for the bright star and up to 0.114 for the faint one. (d) No. In counts the tolerance shrinks with F, and only in percent is it the same for all stars.")
+
+    # 9 four programs and their logs
+    k = _first_index(lambda j: 0.1 * 0.9 ** (j - 1) < 0.001)
+    harmonic = lambda n: sum(1 / j for j in range(1, n + 1))
+    d = [3.0]
+    for _ in range(3):
+        d.append((d[-1] + 7 / d[-1]) / 2)
+    a(9, [3 + 1 - 0.5**j for j in range(5)] == [3.0, 3.5, 3.75, 3.875, 3.9375] and _all([(2 + 1 - 0.9**j, s) for j, s in enumerate(["2.0000", "2.1000", "2.1900", "2.2710", "2.3439"])]) and close(9 * 0.0729, 0.6561) and rounds_to(3 - 0.9**k, "2.991") and rounds_to(0.9**k, "0.009") and _all([(harmonic(j + 1), s) for j, s in enumerate(["1.0000", "1.5000", "1.8333", "2.0833", "2.2833", "2.4500"])]) and _all([(1 / 3 / 0.5, "0.667"), (0.2 / 0.25, "0.8"), (1 / 6 / 0.2, "0.833")]) and rounds_to(harmonic(1001), "7.486") and rounds_to(harmonic(10001), "9.788") and _all([(d[1], "2.666667"), (d[2], "2.645833"), (d[3], "2.645751"), (2.666667 - 3, "-0.333333"), (2.645833 - 2.666667, "-0.020834"), (2.645751 - 2.645833, "-0.000082"), (0.020834 / 0.333333, "0.0625"), (0.000082 / 0.020834, "0.0039"), (2.645751**2, "7.00000"), (sq(7), "2.645751")]), says="**Answer:** A: limit 4, off by less than 0.001. B: limit 3, off by about 0.009. C: no limit, and the reported 7.486 means nothing. D: limit 2.645751, which is $$\\sqrt7$$, and the report is right to all digits.")
+
+    # 10 tree rings
+    c = 25 / math.pi
+    w = lambda rad: sq(rad * rad + c) - rad
+    a(10, _all([(c, "7.958"), (w(5), "0.741"), (w(20), "0.198"), (w(50), "0.080"), (c / 2, "3.979"), (3.979 / 5, "0.796"), (3.979 / 20, "0.199"), (3.979 / 50, "0.0796"), (math.pi * (5.741**2 - 25), "25.0"), ((c / 40 / w(20) - 1) * 100, "0.5"), ((c / 100 / w(50) - 1) * 100, "0.08")]) and round((c / 10 / w(5) - 1) * 100) == 7 and all(c / (2 * rad) > w(rad) for rad in range(1, 200)), says="**Answer:** (a) 7.4 mm, 2.0 mm and 0.8 mm. (b) The width goes to 0, and width times radius goes to 3.979 cm². (c) $$w \\approx \\tfrac{3.979}{r}$$, always a little too high: by 7%, 0.5% and 0.08%. (d) Thinner rings are what constant growth looks like on a thicker trunk.")
+
+    # 11 five sentences about a cruise control
+    speeds = {
+        "P": lambda n: 100 + 20 / n,
+        "Q": lambda n: 100 if n >= 30 else 60 + n,
+        "R": lambda n: 100 + 5 * (-1) ** n,
+        "S": lambda n: 100 if n % 2 == 0 else 105,
+        "T": lambda n: 100 + n,
+    }
+    tail = {name: [abs(f(n) - 100) for n in range(10**4, 2 * 10**4)] for name, f in speeds.items()}
+    row = lambda test: "".join("y" if test(tail[name]) else "n" for name in "PQRST")
+    a(11, row(lambda t: max(t) < 0.01) == "yynnn" and row(lambda t: max(t) == 0) == "nynnn" and row(lambda t: min(t) < 0.01) == "yynyn" and row(lambda t: max(t) >= 0.01) == "nnyyy" and row(lambda t: max(t) < 1000) == "yyyyn", says="**Answer:** (a) Settles on 100, is exactly 100 in the end, keeps coming back near 100, keeps being off, is bounded. (b) As in the table. (c) (D) is the opposite of (A). (B) gives (A), and (A) gives (C) and (E).")
+
+    # 12 is there a best value
+    cost = lambda x: 0.02 * x + 450 / x
+    a(12, close(cost(150), 6) and close(cost(100), 6.5) and 450 / 60 == 7.5 and close(0.02 * 400, 8) and rounds_to(450 / 140, "3.214") and rounds_to(cost(140), "6.014") and close(cost(160), 6.0125) and all(cost(x) >= 6 for x in range(60, 401)) and all(n / (n + 1) < 1 for n in range(1, 500)) and 3600 / 2 == 1800 and min((n * (5 if n < 100 else 4), n) for n in range(90, 300)) == (400, 100) and 90 * 5 == 450, says="**Answer:** (a) Yes, by the extreme value theorem. (b) Yes, after boxing: 6 at x = 150. (c) No: the supremum 1 is not reached. (d) No: the infimum 1,800 s is not reached. (e) Yes: 100 boxes for 400, although the cost has a jump. (f) Yes for the computer, no for the real numbers.")
+
+    # 13 eight limits
+    a(13, _all([((3.01**3 - 27) / (3.01**2 - 9), "4.5075"), ((sq(1.01) - sq(0.99)) / 0.01, "1.0000"), (100 * sin(0.02), "1.9999"), (sq(4 * 1000**2 + 1000) - 2000, "0.24998"), ((1 - 3 / 10000) ** 20000, "0.00248"), (exp(-6), "0.0025"), ((2**100 + 3**100) ** 0.01, "3.0000")]) and 27 / 6 == 4.5 and abs(1e-4**2 * cos(1e4)) <= 1e-8 and close((1.001**2 - 1) / abs(1.001 - 1), 2.001) and close((0.999**2 - 1) / abs(0.999 - 1), -1.999), says="**Answer:** (a) 4.5. (b) 1. (c) 2. (d) $$\\tfrac14$$. (e) $$e^{-6} = 0.0025$$. (f) 0. (g) No limit: 2 from the right and −2 from the left. (h) 3.")
+
+    # 14 the bulge of a canal
+    R = 6371000.0
+    x = 10000 / (2 * R)
+    a(14, _all([(x, "0.00078481"), (cos(x), "0.99999969204"), (R * (1 - cos(x)), "1.962"), (100**2 / (8 * R) * 1000, "0.196"), (sq(8 * R * 0.001), "226")]) and round(cos(100 / (2 * R)), 10) == 1.0 and close(2 * R * sin(100 / (4 * R)) ** 2, 100**2 / (8 * R), rel=1e-6) and close(2 * R * sin(10000 / (4 * R)) ** 2, R * (1 - cos(x)), rel=1e-6) and close((2 * 226) ** 2 / 226**2, 4), says="**Answer:** (a) 1.962 m. (b) The cosine differs from 1 only beyond the tenth digit, so the subtraction gives 0. (c) $$s \\approx \\tfrac{d^2}{8R}$$, or exactly $$s = 2R \\sin^2\\tfrac{d}{4R}$$: 0.196 mm for 100 m. (d) It grows fourfold, and it is 1 mm for 226 m.")
+
+    # 15 compressor, cheap copy and noise gate
+    comp = lambda q: q if q <= 0.5 else 0.5 + (q - 0.5) / 4
+    cheap = lambda q: q if q <= 0.5 else q / 4
+    gate = lambda q: 0 if q < 0.05 else q
+    ramp = lambda q: 0 if q <= 0.04 else 3 * (q - 0.04) if q < 0.06 else q
+    a(15, close(cheap(0.5) - cheap(0.5 + 1e-12), 0.375) and close(gate(0.05) - gate(0.05 - 1e-12), 0.05) and all(close(cheap(q / 100) + 0.375, comp(q / 100)) for q in range(51, 101)) and close(ramp(0.06 - 1e-12), 0.06) and ramp(0.04) == 0 and all(abs(ramp((q + 1) / 1000) - ramp(q / 1000)) <= 0.003 + 1e-12 for q in range(0, 100)) and all(abs(comp((q + 1) / 1000) - comp(q / 1000)) <= 0.001 + 1e-12 for q in range(0, 1000)), says="**Answer:** (a) The compressor is continuous. The copy jumps by 0.375 at 0.5 and the gate by 0.05 at 0.05. (b) Add 0.375, which gives the compressor. (c) By 0.375 at the copy and 0.05 at the gate, against at most 0.001 at the compressor. (d) y = 3 (x − 0.04) between 0.04 and 0.06, and the output then moves by at most 0.003.")
+
+    # 16 counting solutions
+    f5 = lambda q: q - 5 * sin(q)
+    f78 = lambda q: q - 7.8 * sin(q)
+    grid = [j / 1000 for j in range(1, 9001)]
+    crossings = [_zero_between(f78, lo_, hi_) for lo_, hi_ in zip(grid, grid[1:]) if f78(lo_) * f78(hi_) < 0]
+    a(16, _all([(_zero_between(f5, 2, 3), "2.596"), (f5(2.5), "-0.492"), (f5(2.6), "0.022"), (f5(2.55), "-0.238"), (f5(2.575), "-0.109"), (f5(2.5875), "-0.043"), (f5(2.59375), "-0.0105"), (f5(2.596), "0.0014"), (f5(2.595), "-0.0039"), (math.acos(0.2), "1.369"), (sin(1.369), "0.980"), (sin(2.596), "0.51892"), (5 * 0.51892, "2.5946"), (f78(7), "1.876"), (f78(7.6), "0.050"), (f78(7.7), "-0.008"), (f78(7.8), "0.011"), (f78(8), "0.283")]) and all(f5(j / 100) < 0 for j in range(1, 158)) and all(f5(j / 100) > 0 for j in range(315, 501)) and len(crossings) == 3 and _all(list(zip(crossings, ["2.778", "7.674", "7.777"]))) and [j for j in range(9) if f78(j) * f78(j + 1) < 0] == [2], says="**Answer:** (a) Exactly three, once a box, the symmetry and a reason on each stretch are added. (b) 2.596. (c) At least seven: the table missed two solutions near 7.674 and 7.777, and their mirror images.")
+
+    # 17 the van fleet
+    e_a = lambda n: F(20 * n, 40 + 20 * n)
+    e_b = lambda n: F(20 * n, max(40 - 5 * n, 0) + 20 * n)
+    a(17, all(e_a(n) == F(n, n + 2) for n in range(1, 300)) and _first_index(lambda n: e_a(n) >= F(9, 10)) == 18 and _first_index(lambda n: e_a(n) >= F(99, 100)) == 198 and all(e_a(n) < 1 for n in range(1, 3000)) and all(e_b(n) == F(20 * n, 40 + 15 * n) for n in range(1, 9)) and _first_index(lambda n: e_b(n) == 1) == 8 and rounds_to(17 / 19, "0.895") and rounds_to(140 / 145, "0.966"), says="**Answer:** (a) $$\\tfrac{n}{n+2}$$, with the limit 1, at 90% in year 18 and at 99% in year 198. (b) No. (c) $$\\tfrac{20n}{40 + 15n}$$ up to year 8, and exactly 100% from year 8 on. (d) Right for plan A only, and \"approaches\" never implies \"does not reach\".")
+
+    # 18 the sticker album
+    a(18, _all([(ln(600), "6.3969"), (6.3969 + 0.5772, "6.9741"), (ln(2), "0.693"), (harmonic(10), "2.929"), (ln(1200) + 0.5772, "7.6673"), (9201 / 4184, "2.20"), (ln(60) + 0.5772, "4.6715"), (harmonic(60), "4.6799")]) and round(600 * 6.9741) == 4184 and round(600 * harmonic(600)) == 4185 and round(600 * ln(2)) == 416 and round(600 * 2.929) == 1757 and round(1757 / 4184 * 100) == 42 and round(1200 * 7.6673) == 9201 and round(600 * 4.6715) == 2803 and round(2803 / 4184 * 100) == 67 and round(600 * 4.6799) == 2808, says="**Answer:** (a) About 4,184 stickers. (b) About 416 for the first half, and 1,757 for the last ten. (c) By the factor 2.20, the order being n ln n. (d) About 67%.")
+
+    # 19 two logs
+    level = lambda t: 11.60 + 0.05 * t if t < 6 else 12.20 + 0.05 * (t - 6)
+    a(19, close(level(6 - 1e-9), 11.90, rel=1e-8) and close(level(6), 12.20) and close(level(8), 12.30) and close(level(10), 12.40) and close(level(2), 11.70) and close(level(2) + 0.30, 12.00) and all(level(t / 10) + 0.30 < 12.2 for t in range(0, 60)), says="**Answer:** (a) At 6: 11.90 from the left, 12.20 from the right, value 12.20, no limit. At 8: limit 12.30, value 12.60. (b) Both breaks belong to the instrument. (c) Yes, at day 2. (d) No. The balance really jumps, and the theorem needs continuity.")
+
+    # 20 the cosine key
+    xs = [1.0]
+    for _ in range(12):
+        xs.append(cos(xs[-1]))
+    fixed = _zero_between(lambda q: cos(q) - q, 0, 1)
+    in_degrees = _zero_between(lambda q: cos(math.radians(q)) - q, 0, 1)
+    a(20, _all(list(zip(xs[1:], "0.5403 0.8576 0.6543 0.7935 0.7014 0.7640 0.7221 0.7504 0.7314 0.7442 0.7356 0.7414".split()))) and _all([(fixed, "0.739"), (cos(1) - 1, "-0.46"), (sin(1), "0.8415"), (in_degrees, "0.99985")]) and 0.7356 < fixed < 0.7442 and all(close(cos(p_) - cos(q_), 2 * sin((p_ + q_) / 2) * sin((q_ - p_) / 2)) for p_, q_ in [(0.2, 0.9), (0.7, 0.75), (0.1, 1.0)]) and all(abs(xs[j + 1] - fixed) <= 0.8415 * abs(xs[j] - fixed) for j in range(12)), says="**Answer:** (a) 0.739, the solution of x = cos x. (b) g(x) = cos x − x falls from 1 to −0.46 between 0 and 1 and has no zero elsewhere. (c) By $$\\cos a - \\cos b = 2 \\sin u \\sin w$$ the gap to the limit shrinks by a factor of at most 0.8415 at each press. (d) Between 0.7356 and 0.7442. (e) Degrees: the fixed point of the cosine in degrees is 0.99985.")
+
+    # 21 three ways to 1.02 to the power 30
+    a(21, _all([(1.02**30, "1.8114"), (exp(0.6), "1.8221"), (0.6 / 1.02, "0.5882"), (exp(0.5882), "1.8007"), (1.0001**30, "1.0030044"), (exp(0.003), "1.0030045"), (3000 * 0.0004 / 1.02, "1.18"), ((1.8221 / 1.8007 - 1) * 100, "1.2"), ((1.8221 / 1.8114 - 1) * 100, "0.6"), ((1 - 1.6 / 1.8114) * 100, "11.7"), (exp(60) / 1e26, "1.14"), (1.02**3000 / 1e25, "6.3"), (exp(60) / 1.02**3000, "1.8")]) and 0.5882 < 30 * ln(1.02) < 0.6 and close(1 + 30 * 0.02, 1.6) and 1 + 3000 * 0.02 == 61 and close(1 + 30 * 0.0001, 1.003), says="**Answer:** (a) Ben replaces ln(1 + x) by x, and Ada also replaces $$e^u$$ by 1 + u. Ben is high by at most 1.2%, in fact 0.6%. (b) Over 30 days all agree, 1.0030. Over 3,000 generations Ada gives 61, Ben $$1.14 \\cdot 10^{26}$$, and the truth is $$6.3 \\cdot 10^{25}$$. (c) Ada needs nx small, Ben needs n x² small.")
+
+    # 22 a burn scar on three grids
+    a(22, _scar(0.25) == (44, 82) and _scar(0.03) == (4038, 4344) and _scar(0.01) == (37210, 38124) and _all([(44 * 0.0625, "2.750"), (82 * 0.0625, "5.125"), (38 * 0.0625, "2.375"), (4038 * 0.0009, "3.634"), (4344 * 0.0009, "3.910"), (306 * 0.0009, "0.275"), (37210 * 0.0001, "3.721"), (38124 * 0.0001, "3.812"), (914 * 0.0001, "0.091"), (2.375 / 0.25, "9.5"), (0.275 / 0.03, "9.2"), (0.091 / 0.01, "9.1"), (0.01 / 9.1, "0.0011"), (math.pi * 1.5 * 0.8, "3.77")]) and close(100**-0.5, 0.1), says="**Answer:** (a) 2.750 to 5.125, 3.634 to 3.910 and 3.721 to 3.812 km². (b) The gap is about 9.2 km times the side of the pixel, because the edge pixels number about $$\\tfrac{P}{s}$$, and a pixel of about 1 m would be needed. (c) The supremum of the lower bounds, which equals the infimum of the upper bounds. (d) Like $$s^{0.5}$$ the gap still closes, slowly. Like $$s^{0}$$ it never closes, and there is no area.")
+
+    # 23 a proof that proves too much
+    a(23, all(1 / F(1, n + 1) == n + 1 and 0 < F(1, n + 1) <= 1 for n in range(1, 200)), says="**Answer:** (a) $$f(x) = \\tfrac1x$$. (b) Step (3): the limit c can be 0, which is outside the interval. (c) Close the interval, or demand that f has a limit at 0 from the right.")
+
+    # 24 the readers of an article
+    rate = lambda t: 4000 * t * 2 ** (-t)
+    a(24, rate(1) == 2000 and _all([((ln(2) / 2) ** 2, "0.1201"), (rate(1.3), "2,111.9"), (rate(1.4), "2,122.0"), (rate(1.45), "2,122.9"), (rate(1.5), "2,121.3"), (rate(15), "1.83"), (rate(16), "0.977"), (rate(15.5), "1.338"), (rate(15.75), "1.143"), (rate(15.875), "1.057"), (rate(15.9375), "1.016"), (rate(15.96875), "0.996"), (1 / ln(2), "1.443"), (rate(17), "0.52"), (_zero_between(lambda t: rate(t) - 1, 15, 16), "15.96")]) and 4000 / 0.1201 <= 33310 and 33310 / 17 < 2000 < 33310 / 16 and all(rate(t / 100) < rate((t - 1) / 100) for t in range(146, 3000)) and all(2**t >= 0.1201 * t * t for t in range(0, 60)) and round((1.45 - 1) * 60) == 27 and 15.94 < _zero_between(lambda t: rate(t) - 1, 15, 16) < 15.97, says="**Answer:** (a) It goes to 0. (b) v(1) = 2,000, and $$v(t) \\le \\tfrac{33{,}310}{t}$$ is below that from t = 17 on, so the largest value on the closed interval from 0 to 17 is the largest overall. (c) About 2,123 readers an hour near 1.45 hours. The table proves \"at least 2,122.9\" and nothing about what lies between its rows. (d) From about 15.96 hours on, because the rate falls for all t above 1.443.")

@@ -2329,3 +2329,188 @@ def _():
     ax.label(11.7, 0.03, "without the penalty: falls for ever", "warn", 12.5, "end", dy=-8, bold=True)
     ax.label(9.3, 0.53, "with the penalty", "path", 12.5, "end", bold=True)
     return f
+
+
+# -- stage 8 mixed practice --
+
+
+@figure("mix8-puck")
+def _():
+    f = Fig(660, 300, "A graph of force against velocity. For negative velocities the force is level at 0.6, ending in an open circle above 0. For positive velocities it is level at minus 0.6, starting from an open circle below 0. A single filled dot sits at the origin. A dashed straight line runs down from the left level piece at the velocity minus 0.05 through the origin to the right level piece at 0.05.")
+    ax = Axes(f, (70, 36, 520, 220), (-0.13, 0.13), (-0.9, 0.9), grid=(0.05, 0.3), ticks=(0.05, 0.3), xname="", yname="", tick_labels=False)
+    for v in (-0.1, -0.05, 0.05, 0.1):
+        ax.label(v, 0, show(v), "muted", 11.5, "middle", dy=18)
+    ax.label(0, 0.6, "0.6", "muted", 11.5, "start", dx=11, dy=4)
+    ax.label(0, -0.6, show(-0.6, 1), "muted", 11.5, "end", dx=-11, dy=4)
+    f.text(ax.x + ax.w / 2 + 10, 22, "force in N", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.Y(0) + 34, "velocity in m/s", "ink", 12.5, "end")
+    ax.seg(-0.05, 0.6, 0.05, -0.6, "compare", 2, dash=True)
+    ax.seg(-0.13, 0.6, 0, 0.6, "path", 2.8)
+    ax.seg(0, -0.6, 0.13, -0.6, "path", 2.8)
+    ax.dot(0, 0.6, "path", hollow=True)
+    ax.dot(0, -0.6, "path", hollow=True)
+    ax.dot(0, 0, "path")
+    ax.label(0.058, 0.2, "the ramp, w = 0.05", "compare", 12.5, "start", bold=True)
+    ax.label(-0.125, 0.6, "pushes forwards", "path", 12.5, "start", dy=-10, bold=True)
+    ax.label(0.125, -0.6, "pushes back", "path", 12.5, "end", dy=20, bold=True)
+    return f
+
+
+_LIFT = [0, 0.8, 1.6, 2.4, 2.5, 2.5, 2.5, 2.02, 1.22, 0.42, 0]
+
+
+@figure("mix8-lift")
+def _():
+    f = Fig(660, 310, "Eleven speed readings of a lift, one a second from 0 to 10 seconds. The speed climbs to 2.5 metres a second in four seconds, stays there for three seconds and falls back to 0. For every second a filled column reaches up to the smaller of the two readings at its ends, and an outlined column reaches up to the larger. The filled columns add up to 13.46 metres and the outlined ones to 18.46 metres.")
+    ax = Axes(f, (70, 36, 540, 210), (0, 10.4), (0, 3), grid=(1, 0.5), ticks=(1, 0.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 2, 4, 6, 8, 10), (1, 2, 3))
+    f.text(ax.x + 8, 20, "speed in m/s", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "seconds", "ink", 12.5, "end")
+    for k in range(10):
+        lo, hi = min(_LIFT[k], _LIFT[k + 1]), max(_LIFT[k], _LIFT[k + 1])
+        if lo > 0:
+            ax.area([(k, 0), (k + 1, 0), (k + 1, lo), (k, lo)], "done")
+        f.rect(ax.X(k), ax.Y(hi), ax.X(k + 1) - ax.X(k), ax.Y(0) - ax.Y(hi), "compare", None, 1.3, dash=True)
+    _dots(ax, [(k, v) for k, v in enumerate(_LIFT)], "path", r=3.6, line=False)
+    ax.label(10.3, 2.82, "high columns: 18.46 m", "compare", 12.5, "end", bold=True)
+    ax.label(10.3, 2.52, "low columns: 13.46 m", "done", 12.5, "end", bold=True)
+    return f
+
+
+@figure("mix8-table")
+def _():
+    f = Fig(660, 280, "Two views from above of a square table on four legs. In the first the legs are named A, B, C, D in order round the square. In the second the table has been turned by a quarter turn about its centre: the leg A stands where B stood, B where C stood, C where D stood and D where A stood. A dashed circle through the four places shows the path of the legs.")
+    for i, name in enumerate(("before", "after a quarter turn")):
+        cx, cy, r = 180 + i * 300, 128, 86
+        f.circle(cx, cy, r, "muted", None, 1.2, dash=True)
+        places = [(cx + r * math.cos(math.radians(a)), cy - r * math.sin(math.radians(a))) for a in (130, 40, 310, 220)]
+        f.poly(places, "ink", "muted", 1.6, closed=True)
+        legs = "ABCD" if i == 0 else "DABC"
+        for (x, y), leg in zip(places, legs):
+            colour = "path" if leg in "AC" else "warn"
+            f.dot(x, y, colour, 6)
+            dx = 18 if x > cx else -18
+            dy = -10 if y < cy else 20
+            f.text(x + dx, y + dy, leg, colour, 15, bold=True)
+        f.text(cx, cy + r + 44, name, "ink", 12.5)
+    f.arc(330, 128, 34, 30, 160, "muted", 1.4)
+    f.line(359.4, 111, 362.6, 120, "muted", 1.4, arrow=True)
+    return f
+
+
+@figure("mix8-gate")
+def _():
+    f = Fig(660, 300, "Two graphs of the level that goes out against the level that comes in. Left, from 0 to 1: the compressor follows the diagonal up to 0.5 and then rises a quarter as steeply, without a step. A dashed curve, the cheap copy, drops at 0.5 from the height 0.5 to 0.125 and rises from there. Right, enlarged from 0 to 0.1: the noise gate is 0 up to 0.05, where it jumps to 0.05 and follows the diagonal. A dashed curve is 0 up to 0.04, climbs in a straight ramp to the diagonal at 0.06 and follows it.")
+    ax = Axes(f, (56, 36, 250, 210), (0, 1.04), (0, 1.04), grid=(0.25, 0.25), ticks=(0.25, 0.25), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0.5, 1), (0.5, 1), fmt=lambda v: show(v, 1))
+    f.text(ax.x + 8, 20, "out", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 36, "in", "ink", 12.5, "end")
+    ax.seg(0.5, 0.125, 1, 0.25, "warn", 2.2, dash=True)
+    ax.dot(0.5, 0.125, "warn", hollow=True)
+    ax.seg(0, 0, 0.5, 0.5, "path", 2.8)
+    ax.seg(0.5, 0.5, 1, 0.625, "path", 2.8)
+    ax.label(0.98, 0.625, "compressor", "path", 12.5, "end", dy=-10, bold=True)
+    ax.label(0.98, 0.36, "cheap copy", "warn", 12.5, "end", bold=True)
+    bx = Axes(f, (386, 36, 250, 210), (0, 0.104), (0, 0.104), grid=(0.02, 0.02), ticks=(0.02, 0.02), xname="", yname="", tick_labels=False)
+    _edge_labels(bx, (0.04, 0.06, 0.1), (0.05, 0.1), fmt=lambda v: show(v, 2))
+    f.text(bx.x + 8, 20, "out", "ink", 12.5, "start")
+    f.text(bx.x + bx.w, bx.y + bx.h + 36, "in", "ink", 12.5, "end")
+    bx.seg(0.04, 0, 0.06, 0.06, "compare", 2.2, dash=True)
+    bx.seg(0, 0, 0.05, 0, "path", 2.8)
+    bx.seg(0.05, 0.05, 0.1, 0.1, "path", 2.8)
+    bx.dot(0.05, 0, "path", hollow=True)
+    bx.dot(0.05, 0.05, "path")
+    bx.label(0.1, 0.1, "gate", "path", 12.5, "end", dx=-14, dy=4, bold=True)
+    bx.label(0.039, 0.03, "ramp", "compare", 12.5, "end", bold=True)
+    return f
+
+
+@figure("mix8-count")
+def _():
+    f = Fig(660, 300, "Two graphs. Left, from minus 7 to 7: the straight line y = x and the wave y = 5 sin x cross three times, at 0 and near plus and minus 2.6. Right, enlarged from 7.2 to 8.2: the line y = x and the top of the wave y = 7.8 sin x. The wave rises just above the line between 7.67 and 7.78 and is below it at 7 and at 8.")
+    ax = Axes(f, (46, 30, 270, 220), (-7, 7), (-7, 7), grid=(1, 1), ticks=(1, 1), xname="", yname="", tick_labels=False)
+    for v in (-5, 5):
+        ax.label(v, 0, show(v), "muted", 11.5, "middle", dy=18)
+        ax.label(0, v, show(v), "muted", 11.5, "end", dx=-8, dy=4)
+    ax.seg(-7, -7, 7, 7, "ink", 1.8)
+    ax.plot(lambda x: 5 * math.sin(x), "path", 2.6, domain=(-7, 7))
+    for x in (-2.5957, 0, 2.5957):
+        ax.dot(x, x, "warn")
+    ax.label(-6.8, 6.0, "5 sin x", "path", 12.5, "start", bold=True)
+    ax.label(5.2, 6.2, "y = x", "ink", 12.5, "end", bold=True)
+    bx = Axes(f, (386, 30, 250, 220), (7.2, 8.2), (7.2, 8.2), grid=(0.2, 0.2), ticks=(0.2, 0.2), xname="", yname="", tick_labels=False)
+    for v in (7.4, 7.6, 7.8, 8.0):
+        f.text(bx.X(v), bx.y + bx.h + 18, show(v, 1), "muted", 11.5)
+        f.text(bx.x - 8, bx.Y(v) + 4, show(v, 1), "muted", 11.5, "end")
+    bx.seg(7.2, 7.2, 8.2, 8.2, "ink", 1.8)
+    bx.plot(lambda x: 7.8 * math.sin(x), "path", 2.6, domain=(7.462, 8.2))
+    for x in (7.674, 7.7767):
+        bx.dot(x, x, "warn")
+    bx.label(8.08, 7.34, "7.8 sin x", "path", 12.5, "end", bold=True)
+    bx.label(7.26, 7.52, "y = x", "ink", 12.5, "start", bold=True)
+    return f
+
+
+@figure("mix8-logs")
+def _():
+    f = Fig(660, 300, "Two logs over ten days. Left, the reported water level: a straight line rising from 11.60 metres at day 0 to an open circle at 11.90 at day 6, then, from a filled dot at 12.20 at day 6, a straight line rising to 12.40 at day 10. At day 8 the line has an open circle at 12.30 and a single filled dot above it at 12.60. Right, the balance of an account: level at 400 up to an open circle at day 3, level at 1,900 from a filled dot at day 3 to an open circle at day 7, and level at 1,100 from a filled dot at day 7 on.")
+    ax = Axes(f, (64, 36, 250, 210), (0, 10.4), (11.5, 12.7), grid=(1, 0.1), ticks=(1, 0.1), xname="", yname="", tick_labels=False)
+    for d in (2, 4, 6, 8, 10):
+        f.text(ax.X(d), ax.y + ax.h + 18, show(d), "muted", 11.5)
+    for v in (11.6, 11.8, 12.0, 12.2, 12.4, 12.6):
+        f.text(ax.x - 8, ax.Y(v) + 4, f"{v:.1f}", "muted", 11.5, "end")
+    f.text(ax.x + 8, 20, "level in m", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 38, "days", "ink", 12.5, "end")
+    ax.seg(0, 11.6, 6, 11.9, "path", 2.8)
+    ax.seg(6, 12.2, 10, 12.4, "path", 2.8)
+    ax.dot(6, 11.9, "path", hollow=True)
+    ax.dot(6, 12.2, "path")
+    ax.dot(8, 12.3, "path", hollow=True)
+    ax.dot(8, 12.6, "path")
+    bx = Axes(f, (396, 36, 240, 210), (0, 10.4), (0, 2400), grid=(1, 500), ticks=(1, 500), xname="", yname="", tick_labels=False)
+    _edge_labels(bx, (2, 4, 6, 8, 10), (500, 1000, 1500, 2000), fmt=lambda v: f"{v:,}")
+    f.text(bx.x + 8, 20, "balance", "ink", 12.5, "start")
+    f.text(bx.x + bx.w, bx.y + bx.h + 38, "days", "ink", 12.5, "end")
+    bx.seg(0, 400, 3, 400, "path", 2.8)
+    bx.seg(3, 1900, 7, 1900, "path", 2.8)
+    bx.seg(7, 1100, 10, 1100, "path", 2.8)
+    bx.dot(3, 400, "path", hollow=True)
+    bx.dot(3, 1900, "path")
+    bx.dot(7, 1900, "path", hollow=True)
+    bx.dot(7, 1100, "path")
+    return f
+
+
+def _scar_cells(s=0.25, a=1.5, b=0.8, cx=0.07, cy=0.03):
+    """Cells of a grid of the side s, as (i, j, kind), kind 'in' or 'edge', for an ellipse with these half-axes and this centre."""
+    cells = []
+    n = int(2 / s) + 2
+    for i in range(-n, n):
+        for j in range(-n, n):
+            u0, u1, v0, v1 = (i * s - cx) / a, ((i + 1) * s - cx) / a, (j * s - cy) / b, ((j + 1) * s - cy) / b
+            far = max(u0 * u0, u1 * u1) + max(v0 * v0, v1 * v1)
+            du = 0 if u0 <= 0 <= u1 else min(abs(u0), abs(u1))
+            dv = 0 if v0 <= 0 <= v1 else min(abs(v0), abs(v1))
+            if far <= 1:
+                cells.append((i, j, "in"))
+            elif du * du + dv * dv < 1:
+                cells.append((i, j, "edge"))
+    return cells
+
+
+@figure("mix8-scar")
+def _():
+    f = Fig(660, 370, "An oval shape on a grid of square pixels, 250 metres wide. The 44 pixels that lie entirely inside the oval are filled in one tone. The 38 pixels that the edge of the oval passes through are filled in another tone. Together they are the 82 pixels that hold a part of the shape.")
+    k, ox, oy, s = 150, 330, 175, 0.25
+    X = lambda x: ox + k * x
+    Y = lambda y: oy - k * y
+    cells = _scar_cells()
+    assert sum(1 for c in cells if c[2] == "in") == 44 and len(cells) == 82
+    for i, j, kind in cells:
+        f.rect(X(i * s), Y((j + 1) * s), k * s, k * s, "muted", "done" if kind == "in" else "warn", 0.8)
+    pts = [(X(0.07 + 1.5 * math.cos(t * math.pi / 90)), Y(0.03 + 0.8 * math.sin(t * math.pi / 90))) for t in range(180)]
+    f.poly(pts, "ink", None, 2.2, closed=True)
+    f.text(105, 352, "44 pixels entirely inside, and 38 more that the edge passes through", "ink", 12.5, "start")
+    f.line(X(1.5), 338, X(1.75), 338, "ink", 1.6)
+    f.text(X(1.625), 356, "250 m", "ink", 11.5)
+    return f

@@ -11,7 +11,7 @@ prereqs:
   - /math/reading-and-reasoning/contradiction-and-contrapositive/
   - /math/advanced-algebra/inequalities-as-tools/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/mixed-practice/
 ---
 
 ## The problem
