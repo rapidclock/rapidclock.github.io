@@ -11,7 +11,7 @@ prereqs:
   - /math/functions/functions-in-pieces/
   - /math/advanced-algebra/polynomials-in-depth/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/the-exact-definition/
 ---
 
 ## The problem

@@ -717,3 +717,116 @@ def _(a):
     ln2 = math.log(2)
     a("paper, by hand", rounds_to(ln2, "0.693") and rounds_to(2 * ln2, "1.386"), says="2 ln 2 = 1.386")
     a("paper, work it", _all(((math.log(1 / 0.95), "0.05129"), (0.9 * math.log(0.9 / 0.95), "-0.04866"), (0.1 * ln2, "0.06931"), (0.9 * math.log(0.9 / 0.95) + 0.1 * ln2, "0.02065"), (_js_mix(0.1), "0.036"), (math.log(1 / 0.75), "0.28768"), (0.5 * math.log(0.5 / 0.75), "-0.20273"), (0.5 * ln2, "0.34657"), (0.5 * math.log(0.5 / 0.75) + 0.5 * ln2, "0.14384"), (_js_mix(0.5), "0.216"), (0.001 * math.log(0.001), "-0.0069"))) and _js_mix(1e-9) < 1e-8 and close(_js_mix(1 - 1e-12), ln2, abs_=1e-9), says="**Answer:** (a) W = t and δ = t. (b) 0.036 and 0.216.")
+
+
+# ----- 8.8 the exact definition -----
+
+
+def _reading(t):
+    """The balance of the opening: grams, t seconds after the weight comes down."""
+    return 200 + 30 * math.exp(-2 * t) * math.cos(15 * t)
+
+
+def _supply_volts(t):
+    """The power supply of example 3: volts, t milliseconds after switching on."""
+    return 5 + 1.2 * math.exp(-t / 2) + 0.02 * math.sin(40 * t)
+
+
+def _first_index(test, start=1):
+    n = start
+    while not test(n):
+        n += 1
+    return n
+
+
+def _square_units(k):
+    """Places and heights of the k steps for the square on [0, 1]."""
+    return [((j - 0.5) / k, F(2 * j - 1, k * k)) for j in range(1, k + 1)]
+
+
+def _stair_error(f, steps, points=4001):
+    """Largest distance on a grid between f and the staircase with these (place, height) steps."""
+    worst = 0.0
+    for i in range(points):
+        x = i / (points - 1)
+        s = sum(float(h) for m, h in steps if x >= m)
+        worst = max(worst, abs(s - f(x)))
+    return worst
+
+
+def _sigma(t):
+    """The logistic function, written so that a large negative t does not overflow."""
+    if t >= 0:
+        return 1 / (1 + math.exp(-t))
+    return math.exp(t) / (1 + math.exp(t))
+
+
+def _smooth_error(k, w, points=4001):
+    units = _square_units(k)
+    worst = 0.0
+    for i in range(points):
+        x = i / (points - 1)
+        g = sum(float(h) * _sigma(w * (x - m)) for m, h in units)
+        worst = max(worst, abs(g - x * x))
+    return worst
+
+
+@page(S + "the-exact-definition/")
+def _(a):
+    k_beep = _first_index(lambda k: abs(_reading(k * 0.02) - _reading((k - 1) * 0.02)) < 0.01)
+    a("opening, the beep", k_beep == 21 and rounds_to(_reading(0.40), "212.943") and rounds_to(_reading(0.42), "212.949") and rounds_to(_reading(0.42), "212.95") and 0.06 < (_reading(0.42) - 200) / 200 < 0.07, says="The reading was 212.943 at 0.40 seconds and 212.949 at 0.42 seconds")
+    extremes = [t / 1000 for t in range(1, 600) if (_reading((t - 1) / 1000) - _reading(t / 1000)) * (_reading(t / 1000) - _reading((t + 1) / 1000)) < 0]
+    a("opening, the first swings", rounds_to(extremes[0], "0.20") and rounds_to(extremes[1], "0.41") and rounds_to(_reading(extremes[0]), "180.09") and rounds_to(_reading(extremes[1]), "213.10"), says="climb from 180.09 to 213.10")
+    settle = lambda eps: math.log(30 / eps) / 2
+    late = [settle(eps) + 0.001 * i for eps in (1, 0.1, 0.01) for i in range(1, 3000)]
+    a("opening, settling times", _all(((settle(1), "1.70"), (settle(0.1), "2.85"), (settle(0.01), "4.00"), (settle(0.001), "5.15"), (math.log(3000) / 2, "4.003"), (math.log(10) / 2, "1.15"))) and all(abs(_reading(t) - 200) < 30 * math.exp(-2 * t) + 1e-12 for t in late) and all(abs(_reading(settle(0.01) + 0.001 * i) - 200) < 0.01 for i in range(1, 3000)), says="| from this time on | 1.70 s | 2.85 s | 4.00 s | 5.15 s |")
+    a("step 1", rounds_to(15 / math.pi, "4.8") and [round((2 if n % 2 else 1) / n, 2) for n in range(1, 7)] == [2.0, 0.5, 0.67, 0.25, 0.4, 0.17], says="2, 0.5, 0.67, 0.25, 0.4, 0.17")
+    seq = lambda n: F(3 * n + 1, n + 2)
+    a("step 2, the table", all(abs(seq(n) - 3) == F(5, n + 2) for n in (1, 7, 100)) and [_first_index(lambda n, e=e: abs(seq(n) - 3) < e) for e in (F(1, 10), F(1, 100), F(1, 1000))] == [49, 499, 4999] and seq(48) == F(29, 10) and seq(49) == F(148, 51) and rounds_to(float(seq(49)), "2.902"), says="| you answer N | 49 | 499 | 4,999 |")
+    a("step 2, the figure", _first_index(lambda n: abs(seq(n) - 3) < F(3, 4)) == 5 and _first_index(lambda n: abs(seq(n) - 3) < F(35, 100)) == 13, says="entered for good at the index 5, the narrower one at the index 13")
+    lo, hi = math.sqrt(8.5), math.sqrt(9.5)
+    a("step 4, one tolerance", rounds_to(lo, "2.9155") and rounds_to(hi, "3.0822") and rounds_to(3 - lo, "0.0845") and rounds_to(hi - 3, "0.0822") and rounds_to(0.5 / 7, "0.0714") and 0.5 / 7 < hi - 3, says="$$\\delta = 0.0822 \\quad\\text{answers}\\quad \\varepsilon = 0.5$$")
+    worst = lambda d, a0, steps=2000: max(abs((a0 + d * (2 * i / steps - 1)) ** 2 - a0 * a0) for i in range(1, steps))
+    a("step 4, the promise", rounds_to(10 / 7, "1.43") and rounds_to(4.42**2, "19.54") and rounds_to(4.42**2 - 9, "10.54") and all(worst(min(1, e / 7), 3) < e for e in (0.001, 0.5, 3, 10, 100)) and worst(10 / 7, 3) > 10, says="$$4.42^2 = 19.54$$ is 10.54 away from 9")
+    a("step 6", rounds_to(1 / math.sqrt(1e6), "0.001") and all(abs(_reading(settle(e) * 1.0001) - 200) < e for e in (5, 0.3, 1e-4)), says="so $$\\delta = \\tfrac{1}{\\sqrt{B}} = 0.001$$ wins")
+    a("step 7", [2 * p + 1 for p in (3, 100, 10000)] == [7, 201, 20001] and all(worst(min(1, 0.3 / (2 * p + 1)), p) < 0.3 for p in (3, 100, 10000)) and [_first_index(lambda n, x=x: x**n < 0.01) for x in (0.9, 0.99, 0.999)] == [44, 459, 4603] and all((p + 0.05) ** 2 - p * p > 1 for p in (10.1, 50)), says="| first index N with $$x^N < 0.01$$ | 44 | 459 | 4,603 |")
+    a("where it comes from", rounds_to(0.01 / (2 * 5), "0.001") and rounds_to(0.01 / (2 * 4), "0.00125") and rounds_to(3.001 * 4.00125, "12.0078") and abs(3.001 * 4.00125 - 12) < 0.01, says="$$3.001 \\cdot 4.00125 = 12.0078$$")
+    speed = lambda t: 7200 / t
+    a("example 1", _all(((7200 / 101, "71.2871"), (7200 / 99, "72.7273"), (72 - 7200 / 101, "0.7129"), (7200 / 99 - 72, "0.7273"), (7200 / 100.1, "71.9281"), (7200 / 99.9, "72.0721"), (72 - 7200 / 100.1, "0.0719"), (7200 / 99.9 - 72, "0.0721"), (720 / 101, "7.1287"), (7.2 - 720 / 101, "0.0713"), (speed(72.71), "99.02"), (speed(71.29), "101.00"))) and F(71, 100) * F(100, 71) == 1 and all(abs(speed(72 + s * min(1, 0.71 * e) * 0.9999) - 100) < e for e in (0.01, 1, 5, 50) for s in (-1, 1)), says="**Answer:** (a) 0.71 seconds, and 0.0719 seconds. (b) $$\\delta = \\min(1, 0.71\\,\\varepsilon)$$. (c) The allowed timing error shrinks to 0.071 seconds.")
+    err = lambda n: 12 / n + 3 / math.sqrt(n)
+    a("example 2", _first_index(lambda n: n > 48 and n > 144) == 145 and _first_index(lambda n: n > 480 and n > 14400) == 14401 and _first_index(lambda n: err(n) < 0.5) == 77 and _first_index(lambda n: err(n) < 0.05) == 4066 and _all(((12 / 77, "0.156"), (3 / math.sqrt(77), "0.342"), (err(77), "0.498"), (err(76), "0.502"))) and (24 / 0.5, 36 / 0.25) == (48, 144) and close(24 / 0.05, 480) and close(36 / 0.05**2, 14400) and 145 == 2 * 60 + 25 and rounds_to(14401 / 3600, "4.0") and 4066 // 60 == 67 and all(err(n) < e for e, n in ((0.5, 145), (0.05, 14401), (0.003, int(36 / 0.003**2) + 1))), says="**Answer:** (a) 145 fixes. (b) 14,401 fixes.")
+    when = lambda e: 2 * math.log(1.2 / (e - 0.02))
+    a("example 3", _all(((when(0.5), "1.83"), (when(0.1), "5.42"), (when(0.05), "7.38"), (when(0.03), "9.57"), (when(0.025), "10.96"), (2 * math.pi / 40, "0.157"), (2 * math.log(1200), "14.2"))) and all(abs(_supply_volts(when(0.05) + 0.01 * i) - 5) < 0.05 for i in range(1, 2000)) and all(_supply_volts((math.pi / 2 + 2 * math.pi * j) / 40) - 5 > 0.02 for j in range(0, 400, 7)) and all(_supply_volts((3 * math.pi / 2 + 2 * math.pi * j) / 40) < 4.981 for j in range(91, 400, 7)), says="| within ε from this time on | 7.38 ms | 9.57 ms | 10.96 ms | never |")
+    p1 = lambda n: F(4 * n - 1, 2 * n + 3)
+    a(1, _first_index(lambda n: abs(p1(n) - 2) < F(1, 100)) == 349 and all(abs(p1(n) - 2) == F(7, 2 * n + 3) for n in (1, 9)) and _first_index(lambda n: n > 350) == 351 and _first_index(lambda n: 1 / math.sqrt(n) < 0.01, 9990) == 10001 and _first_index(lambda n: 0.9**n < 0.01) == 44 and _first_index(lambda n: F(1, n * n) < F(1, 100)) == 11 and _all(((float(p1(349)), "1.99001"), (float(p1(348)), "1.98999"), (0.9**44, "0.0097"), (0.9**43, "0.0108"), (1 / 121, "0.0083"), (math.log(0.01), "-4.6052"), (math.log(0.9), "-0.10536"), (math.log(0.01) / math.log(0.9), "43.7"))) and p1(349) == F(1395, 701) and p1(348) == F(1391, 699), says="(a) N = 349; any whole N above $$\\tfrac12\\left(\\tfrac7\\varepsilon - 3\\right)$$. (b) N = 10,001; above $$\\tfrac{1}{\\varepsilon^2}$$. (c) N = 44; above $$\\tfrac{\\ln \\varepsilon}{\\ln 0.9}$$. (d) N = 11; above $$\\tfrac{1}{\\sqrt\\varepsilon}$$.")
+    a(2, close(0.1 / 4, 0.025) and close(0.1 / 2, 0.05) and close(1.9**2, 3.61) and close(2.1**2, 4.41) and rounds_to(4 - 3.61, "0.39") and rounds_to(4.41 - 4, "0.41") and _all(((1 / 2.1, "0.47619"), (1 / 1.9, "0.52632"), (0.5 - 1 / 2.1, "0.02381"), (1 / 1.9 - 0.5, "0.02632"))) and min(4, 2 * 0.1) < 0.39 and close(0.1 / 8, 0.0125) and all(abs(math.sqrt(4 + s * min(4, 2 * e) * 0.999) - 2) < e for e in (0.01, 0.1, 1, 5) for s in (-1, 1)) and all(abs(1 / (0.5 + s * min(0.25, e / 8) * 0.999) - 2) < e for e in (0.01, 0.1, 1, 5) for s in (-1, 1)), says="(a) 0.025; $$\\tfrac\\varepsilon4$$. (b) 0.05; $$\\tfrac\\varepsilon2$$. (c) 0.39; for example $$\\min(4, 2\\varepsilon)$$. (d) 0.0238; for example $$\\min\\!\\left(0.25, \\tfrac\\varepsilon8\\right)$$.")
+    a(3, True, says="As in the solution. (e) The limit of f at −∞ is 3. (f) f goes to −∞ at a from the right.")
+    in_a = lambda seq, eps, n0: all(abs(seq(n)) < eps for n in range(n0, n0 + 400))
+    alt = lambda n: 1 if n % 2 else 0
+    drop = lambda n: max(0, 4 - n)
+    odd = lambda n: 0 if n % 2 else n // 2
+    a(4, in_a(lambda n: 1 / n, 0.01, 101) and not in_a(alt, 0.5, 1000) and any(alt(n) == 0 for n in (1000, 1001)) and in_a(alt, 2, 1) and in_a(drop, 1e-9, 4) and [drop(n) for n in range(1, 7)] == [3, 2, 1, 0, 0, 0] and [odd(n) for n in range(1, 9)] == [0, 1, 0, 2, 0, 3, 0, 4] and not in_a(lambda n: 1, 0.5, 1) and in_a(lambda n: 1, 2, 1), says="(a) A: the limit is 0. B: the terms are 0 from some index on. C: the terms come as close to 0 as you like again and again. D: the sequence is bounded. (b) As in the table. (c) B gives A, and A gives C and D. For example 0, 1, 0, 2, 0, 3 and so on.")
+    tau = 2.0
+    a(5, 2**12 == 4096 and 2**13 == 8192 and _all(((13 * math.log(2), "9.01"), (13 * math.log(2) * tau, "18.0"), (13 * math.log(2) * tau, "18.02"), (17 * math.log(2), "11.78"), (17 * math.log(2) * tau, "23.6"), (17 * math.log(2) * tau, "23.57"), (math.log(2), "0.693"), (math.log(2) * tau, "1.39"), (math.exp(-9.01), "0.000122"), (1 / 8192, "0.000122"), (4 * 1.39, "5.56"), (23.57 - 18.02, "5.55"))) and 55450 < 1e6 / 18.02 < 55550 and 55450 < 1e6 / (13 * math.log(2) * tau) < 55550 and 42350 < 1e6 / (17 * math.log(2) * tau) < 42450, says="(a) 18.0 microseconds. (b) About 55,500. (c) 23.6 microseconds and about 42,400. (d) $$(b + 1) \\ln 2 \\cdot \\tau$$; each bit costs 0.693 τ. (e) It never reaches $$V_0$$, and it has the limit $$V_0$$, with $$M = \\tau \\ln\\tfrac{V_0}{\\varepsilon}$$.")
+    power = lambda v: 2000 * (v / 12) ** 3
+    c_lo, c_hi = 1684.8 ** (1 / 3), 1771.2 ** (1 / 3)
+    s_lo, s_hi = 172.8 ** (1 / 3), 259.2 ** (1 / 3)
+    a(6, close(1950 * 1728 / 2000, 1684.8) and close(2050 * 1728 / 2000, 1771.2) and _all(((c_lo, "11.8992"), (c_hi, "12.0992"), (12 - c_lo, "0.1008"), (c_hi - 12, "0.0992"), (50 / 2000 * 100, "2.5"), (0.0992 / 12 * 100, "0.83"), (50 / 543, "0.092"), (s_lo, "5.570"), (s_hi, "6.376"), (6 - s_lo, "0.430"), (s_hi - 6, "0.376"), (power(12.0992), "2050.0"), (power(6.376), "300.0"))) and 12**3 == 1728 and 169 + 156 + 144 == 469 and 2000 * 469 / 1728 < 543 and power(6) == 250 and close(200 * 1728 / 2000, 172.8) and close(300 * 1728 / 2000, 259.2) and all(abs(power(12 + s * min(1, e / 543) * 0.9999) - 2000) < e for e in (0.5, 50, 400, 5000) for s in (-1, 1)) and all((v - 12) * (v * v + 12 * v + 144) == v**3 - 1728 for v in (5, 11, 13)), says="(a) Within 0.099 metres a second. (b) 2.5% of the power against 0.83% of the speed. (c) $$\\delta = \\min\\!\\left(1, \\tfrac{\\varepsilon}{543}\\right)$$, which gives 0.092 for ε = 50. (d) Within 0.376 metres a second, because the curve is flatter there.")
+    q = lambda x: x * x + x - 2
+    a(7, close(q(1.49), 1.7101) and close(1.49**2, 2.2201) and q(1.49) > 1 and close(q(1.25), 0.8125) and all(abs(q(1 + s * min(1, e / 4) * 0.9999)) < e for e in (0.01, 1, 3, 40) for s in (-1, 1)) and all(abs((2 + s * min(1, e / 5) * 0.9999) ** 2 - 4) < e for e in (0.01, 1, 4, 40) for s in (-1, 1)) and all(1 / n < e for e, n in ((0.3, 4), (0.01, 101))), says="(a) δ may not depend on x; $$\\min\\!\\left(1, \\tfrac\\varepsilon5\\right)$$ works. (b) ε was chosen and not given, and N came first; N above $$\\tfrac1\\varepsilon$$ works. (c) The place itself is excluded; the limit is 0, and the function is not continuous at 0. (d) The argument runs from the goal backwards and bounds the wrong way; $$\\min\\!\\left(1, \\tfrac\\varepsilon4\\right)$$ works.")
+    a(8, _all(((3 / 4, "0.75"), (3 / 25, "0.12"), (3 / 81, "0.037"), (math.sqrt(30), "5.5"), (math.sqrt(300), "17.3"))) and all(3 / (math.sqrt(3 / e) * 1.001) ** 2 < e for e in (1, 0.01, 1e-6)) and 0.002 > 0.001 and 0.01 > 0.002, says="(a) Cannot be decided. (b) Cannot be decided. (c) True, with $$M = \\sqrt{\\tfrac3\\varepsilon}$$. (d) False, by ε = 0.001. (e) Yes: the bound is a ceiling, and the measurements lie below it.")
+    a(9, rounds_to(math.ulp(1.0) * 1e16, "2.2") and rounds_to(math.ulp(1e9) * 1e7, "1.2") and math.ulp(1e9) > 100 * 1e-9 and abs(1e-12 - 5e-12) < 1e-9 and close(1e-9 * 1e9, 1) and not (abs(1e-12 - 5e-12) <= 1e-9 * 5e-12) and rounds_to(1.2e-7 / 1e-9, "120") and 8.0e6 < 1 / 1.2e-7 < 8.5e6 and not (abs(3.0 - 0.0) <= 1e-9 * 3.0), says='(a) A test for exact equality. (b) "Equal", which is not sensible. (c) Agreement in nine digits in (a), "not equal" in (b). (d) "Not equal" for every a except 0. (e) It is one ε, and it must fit the scale of the numbers.')
+    volt = lambda d: 27 / d
+    rows = {10: ("9.963", "10.037", "0.037"), 20: ("19.853", "20.149", "0.149"), 40: ("39.416", "40.602", "0.602"), 80: ("77.698", "82.443", "2.443")}
+    room = lambda d: 27 / d - 27 / (d + 0.5)
+    a(10, all(rounds_to(27 / (volt(d) + 0.01), lo_) and rounds_to(27 / (volt(d) - 0.01), hi_) and rounds_to(max(d - 27 / (volt(d) + 0.01), 27 / (volt(d) - 0.01) - d), e_) for d, (lo_, hi_, e_) in rows.items()) and (volt(10), volt(20), volt(40), volt(80)) == (2.7, 1.35, 0.675, 0.3375) and _all(((room(10), "0.129"), (room(20), "0.033"), (room(40), "0.0083"), (room(80), "0.0021"), (2.443 / 0.037, "66"), (27 / 0.3354, "80.50"))) and all(close(room(d), 13.5 / (d * (d + 0.5))) and room(d) < 27 / (d - 0.5) - 27 / d for d in (10, 33, 80)) and 4.5 < 0.01 / 0.0021 < 5 and all(room(d1) > room(d2) for d1, d2 in ((10, 11), (40, 80), (79, 80))), says="(a) 0.037, 0.149, 0.602 and 2.443 centimetres. (b) 0.129, 0.033, 0.0083 and 0.0021 volts. (c) Yes, 0.0021 volts: the function is uniformly continuous on that range. (d) No.")
+    a(11, all(abs(x * math.sin(1 / x)) <= abs(x) for x in (0.3, -0.01, 1e-5)) and 9 + 6 + 4 == 19 and rounds_to(1 / 19, "0.0526") and rounds_to(2.0526**3, "8.648") and all(abs((2 + s * min(1, e / 19) * 0.9999) ** 3 - 8) < e for e in (0.01, 1, 10, 100) for s in (-1, 1)) and all(abs(math.sqrt(p + s * min(p, e * math.sqrt(p)) * 0.9999) - math.sqrt(p)) < e for p in (0.01, 4, 900) for e in (0.001, 0.1, 5) for s in (-1, 1)) and all((x - 2) * (x * x + 2 * x + 4) == x**3 - 8 for x in (1, 3, 7)), says="(a) δ = ε. (b) $$\\delta = \\min\\!\\left(1, \\tfrac{\\varepsilon}{19}\\right)$$. (c) $$\\delta = \\min(a, \\varepsilon \\sqrt a)$$.")
+    a(12, _first_index(lambda n: 10 / n < 1) == 11 and max([10 / n for n in range(1, 11)] + [1]) == 10 and close(16 / 2 * 0.01, 0.08) and rounds_to(1 / 3.92, "0.2551") and abs(1 / 3.92 - 0.25) < 0.01 and abs(1 / 4.08 - 0.25) < 0.01, says="(a) Use ε = 1 and the largest of the finitely many early terms. (b) Use $$\\varepsilon = \\tfrac{L}{2}$$. (c) Ask for $$\\lvert a_n - L \\rvert < \\tfrac{L^2}{2}\\,\\varepsilon$$ beyond the index from (b).")
+    frac = lambda x: 1 / x - math.floor(1 / x)
+    a(13, all(close(frac(1 / (n + 0.5)), 0.5) for n in range(1, 40)) and close(frac(0.4), 0.5) and rounds_to(1 / 1.5, "0.667"), says="(a) Use the δ of f as the tolerance for the sequence. (b) The points handed back for $$\\delta = \\tfrac1n$$ form the sequence. (c) $$x_n = \\tfrac{1}{n + 0.5}$$ gives $$h(x_n) = 0.5$$, which does not go to h(0) = 0.")
+    square = lambda x: x * x
+    a("paper, the staircase", [float(h) for _, h in _square_units(10)][:3] == [0.01, 0.03, 0.05] and float(_square_units(10)[-1][1]) == 0.19 and sum(h for _, h in _square_units(10)) == 1 and rounds_to(_stair_error(square, _square_units(10)), "0.0975") and close(1 - 0.95**2, 0.0975) and close(0.95**2, 0.9025) and close(_stair_error(square, _square_units(100)), 0.009975) and F(4 * 100 - 1, 4 * 100**2) < F(1, 100) < F(4 * 99 - 1, 4 * 99**2) and 100**10 == 10**20, says="the staircase is at 1 and the curve at 0.9025, a distance of 0.0975")
+    a("paper, the smooth sum", _all(((_smooth_error(10, 10), "0.120"), (_smooth_error(10, 40), "0.023"), (_smooth_error(10, 200), "0.060"), (_smooth_error(10, 1000), "0.087"), (_smooth_error(10, 10000), "0.096"))) and 4 < 0.0975 / _smooth_error(10, 40) < 4.5 and _smooth_error(24, 96) < 0.01 < _smooth_error(23, 92), says="| largest distance from x² | 0.120 | 0.023 | 0.060 | 0.087 | 0.096 |")
+    root_equal = lambda k: [((j - 0.5) / k, math.sqrt(j / k) - math.sqrt((j - 1) / k)) for j in range(1, k + 1)]
+    root_rise = lambda k: [(((2 * j - 1) / (2 * k)) ** 2, 1 / k) for j in range(1, k + 1)]
+    a("paper, work it", _stair_error(math.sqrt, root_equal(50)) < 0.1 < _stair_error(math.sqrt, root_equal(49), 20001) and rounds_to(1 / 12, "0.083") and _stair_error(math.sqrt, root_rise(6)) < 0.0834 and close(1 / (2 * 5), 0.1) and math.sqrt(1 / 100) == 0.1, says="**Answer:** (a) 50 pieces. (b) The error is at most $$\\tfrac{1}{2k}$$, and 6 steps win.")

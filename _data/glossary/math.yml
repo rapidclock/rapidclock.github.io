@@ -301,6 +301,10 @@
 - term: "empty set"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "The set with no elements at all."
+- term: "epsilon-delta definition"
+  also: ["epsilon-N definition"]
+  home: /math/limits-and-continuity/the-exact-definition/
+  definition: "The exact meaning of a limit: for every tolerance ε on the values there is a distance δ around the place within which the values keep that tolerance. For a sequence an index N takes the part of δ."
 - term: "equation"
   also: ["equations"]
   auto: false
@@ -912,6 +916,10 @@
 - term: "triangle inequality"
   home: /math/complex-numbers/the-complex-plane/
   definition: "A detour is never shorter than the straight way: |z + w| is at most |z| + |w|."
+- term: "uniformly continuous"
+  also: ["uniform continuity"]
+  home: /math/limits-and-continuity/the-exact-definition/
+  definition: "Continuous on a set in such a way that one δ answers a given ε at every place of the set."
 - term: "unit circle"
   home: /math/trigonometry/the-unit-circle/
   definition: "The circle of radius 1 round the origin. The point at the angle θ has the coordinates cos θ and sin θ."

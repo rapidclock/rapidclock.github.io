@@ -1821,3 +1821,265 @@ def _():
             ax.label(-0.95, ln2, "ln 2 = 0.693", colour, 12.5, "start", dy=-10, bold=True)
             ax.label(0, 0, "0 at the goal only", colour, 12.5, "start", dx=10, dy=-10, bold=True)
     return f
+
+
+# -- 8.8 the exact definition -------------------------------------------------
+
+
+def _balance(t):
+    return 200 + 30 * math.exp(-2 * t) * math.cos(15 * t)
+
+
+@figure("eps-balance")
+def _():
+    f = Fig(660, 340, "The reading of a balance against time, for the first three seconds. The curve starts at 230 grams, swings down to 180 and up to 213 and then swings around 200 with smaller and smaller swings, between two dashed curves that close in on 200 from above and below. A dot at the top of the first upward swing, at 0.42 seconds and 212.95 grams, marks where the balance beeps. A shaded band runs from 199 to 201 grams. A dashed vertical line at 1.70 seconds marks the time from which the curve stays inside the band.")
+    ax = Axes(f, (70, 36, 530, 250), (0, 3.05), (176, 234), grid=(0.5, 10), ticks=(0.5, 10), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0.5, 1, 1.5, 2, 2.5, 3), (180, 190, 200, 210, 220, 230))
+    f.text(ax.x + 8, 20, "reading in grams", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "seconds after the weight comes down", "ink", 12.5, "end")
+    ax.area([(0, 199), (3.05, 199), (3.05, 201), (0, 201)], "compare")
+    for sign in (1, -1):
+        ax.plot(lambda t: 200 + sign * 30 * math.exp(-2 * t), "muted", 1.2, dash=True)
+    ax.plot(_balance, "path", 2.5, samples=900)
+    ax.seg(1.70, 176, 1.70, 234, "done", 1.5, dash=True)
+    ax.label(1.70, 234, "inside the band for good from 1.70 s", "done", 12.5, "start", dx=8, dy=14, bold=True)
+    ax.dot(0.42, 212.95, "warn")
+    ax.label(0.42, 212.95, "beeps here: 212.95 g", "warn", 12.5, "start", dx=10, dy=-10, bold=True)
+    ax.label(3.0, 201, "200 ± 1", "compare", 12.5, "end", dy=-8, bold=True)
+    return f
+
+
+@figure("eps-three")
+def _():
+    f = Fig(660, 250, "Three small charts of sequences as dots. First: the terms one over n fall from 1 towards a dashed line at 0, and a second dashed line lies lower, at minus 1. Second: the terms jump between 1 and minus 1, and a dashed line lies at 1. Third: the terms 2, 0.5, 0.67, 0.25, 0.4 and so on zigzag down towards a dashed line at 0, every second step going up again.")
+    names = ("closer and closer to −1", "as close to 1 as you like", "not closer at every step")
+    for i, name in enumerate(names):
+        box = (40 + i * 212, 26, 176, 170)
+        yr = ((-1.4, 1.3), (-1.5, 1.5), (-0.5, 2.2))[i]
+        ax = Axes(f, box, (0, 13), yr, grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        f.text(box[0] + box[2] / 2, box[1] + box[3] + 22, name, "ink", 12.5)
+        if i == 0:
+            pts = [(n, 1 / n) for n in range(1, 13)]
+            ax.seg(0, -1, 13, -1, "warn", 1.3, dash=True)
+            ax.label(12.8, -1, "−1", "warn", 12, "end", dy=-7)
+            ax.label(12.8, 0, "limit 0", "done", 12, "end", dy=16)
+        elif i == 1:
+            pts = [(n, (-1) ** (n + 1)) for n in range(1, 13)]
+            ax.seg(0, 1, 13, 1, "warn", 1.3, dash=True)
+            ax.label(12.8, 1, "1", "warn", 12, "end", dy=-8)
+            ax.label(12.8, -1, "−1", "ink", 12, "end", dy=17)
+        else:
+            pts = [(n, (2 if n % 2 else 1) / n) for n in range(1, 13)]
+            ax.label(12.8, 0, "limit 0", "done", 12, "end", dy=16)
+            ax.label(1, 2, "2", "ink", 12, "start", dx=8, dy=4)
+        _dots(ax, pts, "path")
+    return f
+
+
+def _rule_seq(n):
+    return (3 * n + 1) / (n + 2)
+
+
+@figure("eps-rule")
+def _():
+    f = Fig(660, 320, "The terms of the sequence 3 n plus 1 over n plus 2 as dots, for n from 1 to 20. They rise from 1.33 towards a dashed line at 3. A wide shaded band runs from 2.25 to 3.75 and a narrower, darker one from 2.65 to 3.35. A dashed vertical line at n = 5 marks the first term inside the wide band, and one at n = 13 the first term inside the narrow band. All later terms stay inside.")
+    ax = Axes(f, (64, 30, 540, 240), (0, 21), (1, 4), grid=(5, 0.5), ticks=(5, 0.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (5, 10, 15, 20), (1.5, 2, 2.5, 3, 3.5), fmt=lambda v: str(v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v))
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "index n", "ink", 12.5, "end")
+    ax.area([(0, 2.25), (21, 2.25), (21, 3.75), (0, 3.75)], "compare")
+    ax.area([(0, 2.65), (21, 2.65), (21, 3.35), (0, 3.35)], "done")
+    ax.seg(0, 3, 21, 3, "ink", 1.2, dash=True)
+    ax.label(0.3, 3, "L = 3", "ink", 12.5, "start", dy=-7)
+    for n, name, colour in ((5, "ε = 0.75: N = 5", "compare"), (13, "ε = 0.35: N = 13", "done")):
+        ax.seg(n, 1, n, 4, colour, 1.6, dash=True)
+        ax.label(n, 1.32, name, colour, 12.5, "start", dx=7, bold=True)
+    _dots(ax, [(n, _rule_seq(n)) for n in range(1, 21)], "path", line=False)
+    ax.label(20.8, 3.75, "band of 0.75", "compare", 12, "end", dy=-6, bold=True)
+    ax.label(20.8, 3.35, "band of 0.35", "done", 12, "end", dy=-6, bold=True)
+    return f
+
+
+@figure("eps-window")
+def _():
+    f = Fig(660, 320, "Two copies of the same rising curve with a hollow dot at the place a and the height L. On the left a shaded horizontal band of half-height epsilon lies around L and a shaded vertical window of half-width delta around a, and the piece of the curve over the window lies inside the band. On the right the band is narrower. The old window is drawn with dashed edges, and the curve leaves the band inside it. A narrower shaded window keeps the curve inside the band.")
+    for i in range(2):
+        x0, y0, w, h = 56 + i * 316, 28, 256, 212
+        f.line(x0, y0 + h, x0 + w + 8, y0 + h, "ink", 1.5, arrow=True)
+        f.line(x0, y0 + h, x0, y0 - 8, "ink", 1.5, arrow=True)
+        X = lambda t: x0 + t * w  # noqa: E731
+        Y = lambda v: y0 + h - v * h  # noqa: E731
+        fn = lambda t: 0.14 + 0.74 * t**1.6  # noqa: E731
+        inv = lambda v: ((v - 0.14) / 0.74) ** (1 / 1.6)  # noqa: E731
+        a = 0.55
+        big_l = fn(a)
+        eps = 0.16 if i == 0 else 0.07
+        delta = min(a - inv(big_l - eps), inv(big_l + eps) - a) * 0.92
+        f.rect(X(0), Y(big_l + eps), w, Y(big_l - eps) - Y(big_l + eps), "compare", "compare", 0)
+        f.rect(X(a - delta), Y(1), X(a + delta) - X(a - delta), h, "done", "done", 0)
+        if i == 1:
+            old = min(a - inv(big_l - 0.16), inv(big_l + 0.16) - a) * 0.92
+            for xx in (a - old, a + old):
+                f.line(X(xx), Y(1), X(xx), Y(0), "muted", 1.3, dash=True)
+            f.text(X(a + old) + 4, Y(0.96), "old window", "muted", 12, "start")
+        f.poly([(X(j / 100), Y(fn(j / 100))) for j in range(3, 101)], "path", None, 3)
+        f.hollow(X(a), Y(big_l), "path")
+        f.text(X(a), y0 + h + 18, "a", "ink", 13)
+        f.text(x0 - 8, Y(big_l) + 4, "L", "ink", 13, "end")
+        # ε on the left edge, δ under the axis
+        f.line(x0 + 10, Y(big_l), x0 + 10, Y(big_l + eps), "compare", 2)
+        f.text(x0 + 16, (Y(big_l) + Y(big_l + eps)) / 2 + 4, "ε", "compare", 14, "start", bold=True)
+        f.line(X(a), y0 + h + 30, X(a + delta), y0 + h + 30, "done", 3)
+        f.text(X(a + delta) + 6, y0 + h + 34, "δ", "done", 14, "start", bold=True)
+        f.text(x0 + w / 2, y0 + h + 60, ("the window answers the band", "a narrower band needs a narrower window")[i], "ink", 12.5)
+    return f
+
+
+@figure("eps-square")
+def _():
+    f = Fig(660, 330, "The graph of x squared close to x = 3, for x from 2.85 to 3.15. A shaded horizontal band runs from the height 8.5 to 9.5. The curve enters the band at x = 2.9155 and leaves it at x = 3.0822, and two dashed vertical lines mark these places. A darker window from 2.9178 to 3.0822, which reaches equally far to both sides of 3, lies between them. Labels give the room on the left as 0.0845 and on the right as 0.0822.")
+    ax = Axes(f, (70, 34, 530, 240), (2.85, 3.15), (8.0, 10.0), grid=(0.05, 0.5), ticks=(0.05, 0.5), xname="", yname="", tick_labels=False)
+    for v in (2.9, 3.0, 3.1):
+        f.text(ax.X(v), ax.y + ax.h + 14, f"{v:.1f}", "muted", 11)
+    for v in (8.5, 9, 9.5):
+        f.text(ax.x - 8, ax.Y(v), show(v), "muted", 11, "end")
+    f.text(ax.x + 8, 20, "x²", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "x", "ink", 12.5, "end")
+    lo, hi = math.sqrt(8.5), math.sqrt(9.5)
+    d = hi - 3
+    ax.area([(2.85, 8.5), (3.15, 8.5), (3.15, 9.5), (2.85, 9.5)], "compare")
+    ax.area([(3 - d, 8.0), (3 + d, 8.0), (3 + d, 10.0), (3 - d, 10.0)], "done")
+    ax.seg(lo, 8.0, lo, 10.0, "ink", 1.2, dash=True)
+    ax.seg(hi, 8.0, hi, 10.0, "ink", 1.2, dash=True)
+    ax.plot(lambda x: x * x, "path", 3)
+    ax.dot(3, 9, "ink")
+    ax.label(lo, 9.86, "2.9155", "ink", 12, "end", dx=-6)
+    ax.label(hi, 9.86, "3.0822", "ink", 12, "start", dx=6)
+    ax.label((lo + 3) / 2, 8.22, "room 0.0845", "ink", 12.5, "middle", bold=True)
+    ax.label((hi + 3) / 2, 8.22, "room 0.0822", "done", 12.5, "middle", bold=True)
+    ax.label(2.86, 9.5, "band: 9 ± 0.5", "compare", 12.5, "start", dy=-7, bold=True)
+    return f
+
+
+@figure("eps-fail")
+def _():
+    f = Fig(660, 250, "Three copies of the graph of a switch: the value 0 to the left of the place 0, with a hollow dot at its end, and the value 1 from 0 on, starting with a filled dot. In each copy a shaded horizontal band of the same height is drawn around another candidate for the limit: around 1 in the first, around one half in the second and around 0 in the third. In the first the left half of the graph lies outside the band, in the third the right half, and in the second both halves.")
+    for i, cand in enumerate((1, 0.5, 0)):
+        box = (44 + i * 210, 30, 170, 150)
+        ax = Axes(f, box, (-1, 1), (-0.6, 1.6), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        ax.area([(-1, cand - 0.4), (1, cand - 0.4), (1, cand + 0.4), (-1, cand + 0.4)], "compare")
+        ax.seg(-1, 0, 0, 0, "path", 3)
+        ax.seg(0, 1, 1, 1, "path", 3)
+        f.hollow(ax.X(0), ax.Y(0), "path")
+        ax.dot(0, 1, "path")
+        f.text(box[0] + box[2] / 2, box[1] + box[3] + 22, f"candidate {show(cand)}", "ink", 12.5)
+        outside = ("the left half is outside", "both halves are outside", "the right half is outside")[i]
+        f.text(box[0] + box[2] / 2, box[1] + box[3] + 42, outside, "warn", 12.5, bold=True)
+    return f
+
+
+@figure("eps-uniform")
+def _():
+    f = Fig(660, 340, "The graph of x squared for x from 0 to 4.5. Two shaded horizontal bands of the same height, 3 units, are drawn: one around the height 1 and one around the height 16. Under the first, a wide shaded window around x = 1 reaches from 0.42 to 1.58. Under the second, a narrow window around x = 4 reaches from 3.82 to 4.18. Labels give the half-widths 0.58 and 0.18.")
+    ax = Axes(f, (64, 30, 540, 256), (0, 4.6), (0, 21), grid=(1, 4), ticks=(1, 4), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (1, 2, 3, 4), (4, 8, 12, 16, 20), fmt=lambda v: str(int(v)))
+    f.text(ax.x + 8, 18, "x²", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "x", "ink", 12.5, "end")
+    eps = 1.5
+    for a in (1, 4):
+        d = math.sqrt(a * a + eps) - a
+        ax.area([(0, max(0, a * a - eps)), (a + d, max(0, a * a - eps)), (a + d, a * a + eps), (0, a * a + eps)], "compare")
+        ax.area([(a - d, 0), (a + d, 0), (a + d, a * a + eps), (a - d, a * a + eps)], "done")
+        ax.label(a, 0, f"δ = {d:.2f}", "done", 12.5, "middle", dy=32, bold=True)
+    ax.plot(lambda x: x * x, "path", 3)
+    ax.dot(1, 1, "ink")
+    ax.dot(4, 16, "ink")
+    ax.label(0.1, 17.5, "band: 16 ± 1.5", "compare", 12.5, "start", dy=-7, bold=True)
+    ax.label(1.75, 2.5, "band: 1 ± 1.5", "compare", 12.5, "start", dy=4, bold=True)
+    return f
+
+
+@figure("eps-camera")
+def _():
+    f = Fig(660, 330, "The computed speed, 7200 divided by the time, against the measured time from 70.5 to 73.5 seconds. The curve falls from 102.1 to 98.0 and passes through 100 at 72 seconds. A shaded band runs from 99 to 101. The curve is inside the band between 71.287 and 72.727 seconds, marked by dashed vertical lines. A darker window from 71.287 to 72.713, equally far to both sides of 72, is shaded. Labels give the room on the left as 0.713 seconds and on the right as 0.727 seconds.")
+    ax = Axes(f, (70, 34, 530, 240), (70.5, 73.5), (97.5, 102.5), grid=(0.5, 1), ticks=(0.5, 1), xname="", yname="", tick_labels=False)
+    for v in (71, 72, 73):
+        f.text(ax.X(v), ax.y + ax.h + 14, str(v), "muted", 11)
+    for v in (98, 99, 100, 101, 102):
+        f.text(ax.x - 8, ax.Y(v), str(v), "muted", 11, "end")
+    f.text(ax.x + 8, 20, "computed speed, km/h", "ink", 12.5, "start")
+    f.text(ax.x + ax.w, ax.y + ax.h + 34, "measured time, seconds", "ink", 12.5, "end")
+    lo, hi = 7200 / 101, 7200 / 99
+    d = 72 - lo
+    ax.area([(70.5, 99), (73.5, 99), (73.5, 101), (70.5, 101)], "compare")
+    ax.area([(72 - d, 97.5), (72 + d, 97.5), (72 + d, 102.5), (72 - d, 102.5)], "done")
+    ax.seg(lo, 97.5, lo, 102.5, "ink", 1.2, dash=True)
+    ax.seg(hi, 97.5, hi, 102.5, "ink", 1.2, dash=True)
+    ax.plot(lambda t: 7200 / t, "path", 3)
+    ax.dot(72, 100, "ink")
+    ax.label((lo + 72) / 2, 97.95, "room 0.713 s", "done", 12.5, "middle", bold=True)
+    ax.label((hi + 72) / 2, 97.95, "room 0.727 s", "ink", 12.5, "middle", bold=True)
+    ax.label(73.45, 101, "band: 100 ± 1", "compare", 12.5, "end", dy=-7, bold=True)
+    return f
+
+
+def _supply(t):
+    return 5 + 1.2 * math.exp(-t / 2) + 0.02 * math.sin(40 * t)
+
+
+@figure("eps-ripple")
+def _():
+    f = Fig(660, 320, "Two charts of the output voltage of a power supply. On the left, the first 12 milliseconds: the output falls from above 5.6 volts towards 5, enters a shaded band from 4.95 to 5.05 volts at 7.4 milliseconds, marked by a dashed line, and stays inside as a thick fuzzy line. On the right, one millisecond late in the run, much enlarged: the output is a wave between 4.98 and 5.02 volts, and a narrow shaded band from 4.99 to 5.01 volts lies around 5. The wave crosses the narrow band again and again and never stays inside.")
+    a1 = Axes(f, (60, 40, 300, 210), (0, 12.3), (4.9, 5.65), grid=(2, 0.1), ticks=(2, 0.1), xname="", yname="", tick_labels=False)
+    for v in (2, 4, 6, 8, 10, 12):
+        f.text(a1.X(v), a1.y + a1.h + 14, str(v), "muted", 11)
+    for v in (5.0, 5.2, 5.4, 5.6):
+        f.text(a1.x - 6, a1.Y(v), f"{v:.1f}", "muted", 11, "end")
+    f.text(a1.x - 20, 22, "output in volts", "ink", 12.5, "start")
+    f.text(a1.x + a1.w / 2, a1.y + a1.h + 36, "milliseconds", "ink", 12.5)
+    a1.area([(0, 4.95), (12.3, 4.95), (12.3, 5.05), (0, 5.05)], "compare")
+    a1.plot(_supply, "path", 1.6, samples=2400)
+    a1.seg(7.38, 4.9, 7.38, 5.65, "done", 1.4, dash=True)
+    a1.label(7.38, 5.6, "inside from 7.4 ms on", "done", 12.5, "start", dx=6, bold=True)
+    a1.label(12.2, 5.05, "5 ± 0.05", "compare", 12.5, "end", dy=-8, bold=True)
+    a2 = Axes(f, (430, 40, 200, 210), (14, 15), (4.97, 5.03), grid=(0.25, 0.01), ticks=(0.25, 0.01), xname="", yname="", tick_labels=False)
+    for v in (14, 14.5, 15):
+        f.text(a2.X(v), a2.y + a2.h + 14, show(v), "muted", 11)
+    for v in (4.98, 5.0, 5.02):
+        f.text(a2.x - 6, a2.Y(v), f"{v:.2f}", "muted", 11, "end")
+    f.text(a2.x + a2.w / 2, a2.y + a2.h + 36, "one late millisecond, enlarged", "ink", 12.5)
+    a2.area([(14, 4.99), (15, 4.99), (15, 5.01), (14, 5.01)], "compare")
+    a2.plot(_supply, "path", 2.5, samples=600)
+    a2.label(14.5, 5.03, "5 ± 0.01: never kept", "warn", 12.5, "middle", dy=-8, bold=True)
+    return f
+
+
+@figure("eps-stairs")
+def _():
+    f = Fig(660, 360, "The graph of x squared for x from 0 to 1, drawn thin, inside a shaded band that reaches 0.1 above and below it. A staircase of ten steps runs along the curve inside the band, each step at the middle of a tenth of the interval, the steps getting higher to the right. A smooth curve, the sum of ten S-shaped units, runs along the square much more closely than the staircase.")
+    ax = Axes(f, (64, 30, 540, 280), (0, 1.02), (-0.12, 1.12), grid=(0.1, 0.2), ticks=(0.1, 0.2), xname="", yname="", tick_labels=False)
+    for v in (0.2, 0.4, 0.6, 0.8, 1.0):
+        f.text(ax.X(v), ax.Y(-0.12) + 14, f"{v:.1f}", "muted", 11)
+        f.text(ax.x - 8, ax.Y(v), f"{v:.1f}", "muted", 11, "end")
+    f.text(ax.x + ax.w, ax.Y(-0.12) + 34, "x", "ink", 12.5, "end")
+    xs = [i / 200 for i in range(201)]
+    ax.area([(x, x * x - 0.1) for x in xs] + [(x, x * x + 0.1) for x in reversed(xs)], "compare")
+    ax.plot(lambda x: x * x, "ink", 1.2, domain=(0, 1))
+    k = 10
+    pts = [(0, 0)]
+    level = 0.0
+    for j in range(1, k + 1):
+        m = (j - 0.5) / k
+        pts.append((m, level))
+        level += (2 * j - 1) / k**2
+        pts.append((m, level))
+    pts.append((1, level))
+    f.poly([(ax.X(px), ax.Y(py)) for px, py in pts], "warn", None, 2)
+
+    def g(x):
+        return sum((2 * j - 1) / k**2 / (1 + math.exp(-40 * (x - (j - 0.5) / k))) for j in range(1, k + 1))
+
+    ax.plot(g, "path", 2.6, domain=(0, 1))
+    ax.label(0.05, 0.92, "band: x² ± 0.1", "compare", 12.5, "start", bold=True)
+    ax.label(0.05, 0.80, "staircase of ten steps", "warn", 12.5, "start", bold=True)
+    ax.label(0.05, 0.68, "sum of ten smooth units, w = 40", "path", 12.5, "start", bold=True)
+    return f
