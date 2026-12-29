@@ -406,6 +406,305 @@ ping: local error: message too long, mtu=1450
 
 **The proof**: all of the film, 3,000,033 bytes. And a packet that is too large now gets an honest error message from the container's own card. In Docker this is the setting `com.docker.network.driver.mtu` of a network, or `"mtu"` in `/etc/docker/daemon.json`. In Kubernetes it is a setting of the network plug-in.
 
+### Not everybody in one room
+
+Until now, the question was how containers reach each other. Now the other one: **which of them should?** Three containers run on one computer: a shop, its database, and `advert`, a small program from a stranger that shows advertisements. Here they are, all in one network, as most instructions on the internet do it. (For this section, you need a real Docker. All of it was recorded with version 29.)
+
+{% raw %}
+
+```text
+$ docker ps --format "{{.Names}}: {{.Networks}} {{.Ports}}"
+advert: harbor
+shop: harbor 0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+db: harbor
+$ docker exec advert nc -w 2 db 5432
+stock list: 12 anchors
+```
+
+{% endraw %}
+
+The advertising program asks the database for the stock list, and gets it. It isn't broken, and nobody has attacked anything. They are neighbours, and neighbours can talk. But if somebody finds a hole in `advert` one day, they stand directly in front of the database.
+
+A network costs nothing in Docker, so make two: `front` for everybody who has to do with visitors, and `back` for the database. The word `--internal` means "no way out into the world":
+
+```text
+$ docker network create front
+6da379711d66d62738a3c505f184f3d3acef0132e5b536f41ee7ec94e2314078
+$ docker network create --internal back
+3b43a0db7e2efa8177c8ad40d1c34d6242a36a1afc13bc8d021d8daa6b2bd881
+$ docker network connect back db; docker network disconnect harbor db
+$ docker network connect back shop; docker network connect front shop; docker network disconnect harbor shop
+$ docker network connect front advert; docker network disconnect harbor advert
+$ docker network rm harbor
+harbor
+```
+
+(You can do this while they run, as here. In a `compose.yaml`, each service gets a line `networks: [front, back]`, and `internal: true` stands under the network.) The shop is in both networks, because it needs both. Now **prove it**. A good proof always has two halves: what must work still works, and what must not work doesn't.
+
+{% raw %}
+
+```text
+$ docker ps --format "{{.Names}}: {{.Networks}} {{.Ports}}"
+advert: front
+shop: back,front 0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+db: back
+$ docker exec shop nc -w 2 db 5432
+stock list: 12 anchors
+$ docker exec advert nc -w 2 db 5432
+nc: bad address 'db'
+$ docker exec advert nc -w 2 172.20.0.2 5432 || echo 'no answer'
+no answer
+$ docker exec db nc -w 2 1.1.1.1 80 || echo 'no answer'
+no answer
+$ curl -s http://127.0.0.1:8080/ | grep title
+<title>Welcome to nginx!</title>
+```
+
+{% endraw %}
+
+The shop reaches the database, and visitors reach the shop. For `advert`, the name `db` doesn't exist any more, because Docker's DNS server only tells you names from your own networks. But don't let the name alone convince you. A program that wants to do harm uses addresses, and so the third question goes straight to 172.20.0.2. No answer there either. And the fourth: the database can't call anybody in the world, so nobody can make it send the customers away.
+
+Who stops them? Rules that you can read, and the first one has counted both packets of `advert`'s try:
+
+```text
+$ sudo iptables -vS DOCKER-INTERNAL
+-N DOCKER-INTERNAL
+-A DOCKER-INTERNAL ! -s 172.20.0.0/16 -o br-3b43a0db7e2e -c 2 120 -j DROP
+-A DOCKER-INTERNAL ! -d 172.20.0.0/16 -i br-3b43a0db7e2e -c 0 0 -j DROP
+```
+
+**Three things undo all of this**, and none of them gives you an error message:
+
+- `--network host`: the container has no network of its own. It stands in the computer's, and from there, every room is open.
+- The file `/var/run/docker.sock` inside a container. Whoever has this file can give orders to Docker, for example "start a container that sees the whole disk". Some practical helper programs ask for it.
+- `--privileged`: almost no walls at all.
+
+So have a list made of them, for everything that runs:
+
+{% raw %}
+
+```bash
+# holes.sh: every running container, its networks, its open ports, and three settings that undo it all
+docker ps -q | xargs docker inspect -f '{{.Name}}
+   networks:   {{range $n, $v := .NetworkSettings.Networks}}{{$n}} {{end}}
+   published:  {{range $p, $v := .NetworkSettings.Ports}}{{range $v}}{{.HostIp}}:{{.HostPort}} {{end}}{{end}}
+   privileged: {{.HostConfig.Privileged}}
+   mounts:     {{range .Mounts}}{{.Source}} {{end}}'
+```
+
+```text
+$ bash holes.sh
+/helper
+   networks:   host
+   published:
+   privileged: false
+   mounts:     /var/run/docker.sock
+```
+
+{% endraw %}
+
+The first of the four is a helper that somebody has installed. It has two of the three. And this is what it means:
+
+```text
+$ docker exec helper nc -w 2 172.20.0.2 5432
+stock list: 12 anchors
+```
+
+The best-protected container of this computer, read by the least-known one. Ask three questions about such a finding: does it need this? Is there another way (for the socket, there are small guards that only let reading questions through)? If not, should it run on *this* computer?
+
+And look at the line `published` in this list, too. For the shop, it says `0.0.0.0:8080`, so it is open to everybody who reaches the computer. That is right for a shop. If you find such a line under a database, [you know what to do](#the-rule-that-protects-nothing).
+
+### Kubernetes: everybody may, until you say no
+
+In Kubernetes, the rule of the house is: every pod reaches every other pod, in the whole cluster. The *namespaces* `shop` and `blog` look like separate rooms, but they are only names on the doors. (This was recorded with K3s, a small Kubernetes. In Docker terms, `kubectl exec POD --` is `docker exec`.)
+
+```text
+$ kubectl get pods -A
+NAMESPACE     NAME                      READY   STATUS    RESTARTS …
+blog          visitor                   1/1     Running   0 …
+shop          db                        1/1     Running   0 …
+shop          web                       1/1     Running   0 …
+$ kubectl -n blog exec visitor -- nc -w 2 db.shop 5432
+stock list: 12 anchors
+```
+
+A visitor from the blog reads the shop's database. What two networks were in Docker, a **NetworkPolicy** is here. It is a list of permissions for the pods that it names. The first policy closes a whole namespace:
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: closed
+  namespace: shop
+spec:
+  podSelector: {}            # every pod of this namespace
+  policyTypes: [Ingress]     # nothing may come in, because no rule follows
+```
+
+```text
+$ kubectl apply -f closed.yaml
+networkpolicy.networking.k8s.io/closed created
+$ kubectl -n shop exec web -- nc -w 2 db 5432 || echo "no answer"
+command terminated with exit code 1
+no answer
+$ kubectl -n blog exec visitor -- curl -sS -m 2 -o /dev/null -w '%{http_code}\n' http://web.shop/
+curl: (7) Failed to connect to web.shop:80 after 93 ms: Could not connect to server
+000
+command terminated with exit code 7
+```
+
+Now nobody comes in, not even the shop's own web server. (K3s refuses at once. With other plug-ins, the call hangs until it says `timed out`.) The second file opens exactly two doors. Read it from the inside out, "for whom, from whom, through which port":
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-to-db
+  namespace: shop
+spec:
+  podSelector:               # for whom is this rule? For the database
+    matchLabels: {app: db}
+  ingress:
+  - from:                    # who may come in? The shop's own web pods
+    - podSelector:
+        matchLabels: {app: web}
+    ports:                   # and only through this port
+    - port: 5432
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: all-to-web
+  namespace: shop
+spec:
+  podSelector:
+    matchLabels: {app: web}
+  ingress:
+  - ports:                   # no "from": everybody may come in
+    - port: 80
+```
+
+After each change, ask the same three questions:
+
+```text
+$ kubectl apply -f doors.yaml
+networkpolicy.networking.k8s.io/web-to-db created
+networkpolicy.networking.k8s.io/all-to-web created
+$ kubectl -n shop exec web -- nc -w 2 db 5432 || echo "no answer"
+stock list: 12 anchors
+$ kubectl -n blog exec visitor -- nc -w 2 db.shop 5432 || echo "no answer"
+command terminated with exit code 1
+no answer
+$ kubectl -n blog exec visitor -- curl -sS -m 2 -o /dev/null -w '%{http_code}\n' http://web.shop/
+200
+```
+
+The shop reads its database, the visitor doesn't, and everybody gets the web page. There is no "deny" in this language, by the way. Policies only add up: as soon as *one* policy names a pod, everything is forbidden for it except what *some* policy allows. So the order doesn't matter, and that is different from a [firewall](/networking/machines/firewalls/).
+
+Three faults belong to it. You will meet all of them.
+
+**Fault 1: one letter.** The file says `app: wep` in place of `app: web`. Kubernetes doesn't complain. It is a perfectly good rule about pods that don't exist:
+
+```text
+$ kubectl -n shop exec web -- nc -w 2 db 5432 || echo "no answer"
+command terminated with exit code 1
+no answer
+$ kubectl -n shop describe netpol web-to-db
+Spec:
+  PodSelector:     app=db
+  Allowing ingress traffic:
+    To Port: 5432/TCP
+    From:
+      PodSelector: app=wep
+  Not affecting egress traffic
+$ kubectl -n shop get pods --show-labels
+NAME   READY   STATUS    RESTARTS   AGE     LABELS
+db     1/1     Running   0          2m51s   app=db
+web    1/1     Running   0          109s    app=web
+$ kubectl -n shop get pods -l app=wep
+No resources found in shop namespace.
+```
+
+**Find it** with the last command: ask for the pods with exactly the label from the policy. `No resources found` is the answer to your question. **Repair** the letter, apply the file again, and **prove it** with the three questions.
+
+**Fault 2: the names are gone.** Somebody wants to close the way out as well, a very good idea, and allows the web server to call only the database:
+
+```yaml
+spec:
+  podSelector:
+    matchLabels: {app: web}
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - podSelector:
+        matchLabels: {app: db}
+    ports:
+    - port: 5432
+```
+
+```text
+$ kubectl apply -f out.yaml
+networkpolicy.networking.k8s.io/web-out created
+$ kubectl -n shop exec web -- nc -w 2 db 5432 || echo "no answer"
+nc: bad address 'db'
+command terminated with exit code 1
+no answer
+$ kubectl -n shop get service db
+NAME   TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE
+db     ClusterIP   10.43.206.34   <none>        5432/TCP   3m40s
+$ kubectl -n shop exec web -- nc -w 2 10.43.206.34 5432 || echo "no answer"
+stock list: 12 anchors
+```
+
+By its address, the database answers. By its name, `bad address`. Before every conversation, the pod asks the cluster's DNS server, and that is a call to the outside, too. Whoever closes the way out must open this door, for UDP *and* TCP:
+
+```yaml
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: kube-system}
+      podSelector:
+        matchLabels: {k8s-app: kube-dns}
+    ports:
+    - {port: 53, protocol: UDP}
+    - {port: 53, protocol: TCP}
+```
+
+```text
+$ kubectl apply -f names.yaml
+networkpolicy.networking.k8s.io/names created
+$ kubectl -n shop exec web -- nc -w 2 db 5432 || echo "no answer"
+stock list: 12 anchors
+$ kubectl -n shop exec web -- curl -sS -m 3 http://1.1.1.1/
+curl: (7) Failed to connect to 1.1.1.1:80 after 18 ms: Could not connect to server
+command terminated with exit code 7
+```
+
+The names work, the database works, and the rest of the world is closed.
+
+**Fault 3: everything is correct, and nobody obeys.** This is the worst one. The same cluster, the same two files:
+
+```text
+$ kubectl apply -f closed.yaml -f doors.yaml
+networkpolicy.networking.k8s.io/closed created
+networkpolicy.networking.k8s.io/web-to-db created
+networkpolicy.networking.k8s.io/all-to-web created
+$ kubectl -n shop get netpol
+NAME         POD-SELECTOR   AGE
+all-to-web   app=web        8s
+closed       <none>         8s
+web-to-db    app=db         8s
+$ kubectl -n blog exec visitor -- nc -w 2 db.shop 5432 || echo "no answer"
+stock list: 12 anchors
+```
+
+All three policies are there, without any error. And the visitor reads the database. Kubernetes itself only *stores* a NetworkPolicy. The network plug-in has to carry it out, and some can't (Flannel alone, for example), and with others it must be switched on. Here, K3s was started with `--disable-network-policy`. The list of policies looks the same in both cases.
+
+So **a policy that you haven't tested with a forbidden call isn't a policy.** Put the second question, the visitor at the database, into your monitoring, and let it raise the alarm when it *succeeds*.
+
 ## Build it by hand
 
 You will build a small container engine: addresses, published ports, NAT, an overlay to a second computer, and a service in front of changing containers. It is about 100 lines. Put the six pieces into one file in this order, and it runs. (The two functions of Build 3 and Build 4 belong to the class `Host`, so they are indented.) The complete program below is the same, with the lines of Build 6 inside `if __name__ == "__main__":`.
@@ -768,12 +1067,24 @@ Go from the inside to the outside. The first "no" is the place:
 | From inside to the outside? | `docker exec C ping 1.1.1.1` | `sysctl net.ipv4.ip_forward` must be 1, and the masquerade rule must be there. If somebody has emptied the rules, `sudo systemctl restart docker` writes them again |
 | Names? | `docker exec C getent hosts db` | Both containers in one network that you have created: `docker network create n`, then `--network n` |
 | Small yes, large no? | `ping -M do -s 1472`, `-s 1422` | The MTU of the overlay: give the containers a smaller one |
+| A policy is there, and the forbidden call works | `kubectl -n blog exec visitor -- nc -w 2 db.shop 5432` | The plug-in doesn't carry out policies: look into its documentation. Or the container is on the computer's own network (`hostNetwork`, `--network host`) |
+| A policy is there, and the *allowed* call fails | `kubectl get pods -l app=web`, with the label from the policy | `No resources found`: the label is wrong. `bad address`: the way to the DNS server is closed |
 
 If there is no `ping` or `ss` in the container, you can go into its network with the tools of the computer: `nsenter -t PID -n ss -ltn`. In Kubernetes, `kubectl debug` adds a container with tools to the pod.
 
 On a Mac, there is one more layer. Docker runs in a small Linux machine. The bridge and the addresses 172.17.0.x are inside it, and cannot be reached from macOS. Only published ports are passed on.
 
 ## Check yourself
+
+<details class="check">
+<summary>A colleague has put the database and the shop into a network of their own. As a proof they show you: <code>ping db</code> from the advertising container says "bad address". Are you satisfied?</summary>
+<p>Not yet. This only proves that the <em>name</em> isn't known there. Try the address itself, and the real port. And ask for the other half: does the shop still reach the database?</p>
+</details>
+
+<details class="check">
+<summary>You have written a NetworkPolicy that forbids every way out except to the payment service, by its name <code>pay.shop</code>. Now the payment fails at once with "bad address". What did you forget?</summary>
+<p>The question for the name is a call to the outside, too, to the cluster's DNS server in <code>kube-system</code>. Allow port 53 to it, UDP and TCP. Before you change anything, test with the address: if that works, you have the proof.</p>
+</details>
 
 <details class="check">
 <summary>A container with a web application should use a database that runs directly on the computer, outside of any container. It is configured with `localhost:5432` and says "refused". What is right?</summary>

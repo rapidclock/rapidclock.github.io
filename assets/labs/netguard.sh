@@ -34,12 +34,16 @@
 #   logins       a login log of three weeks, and the keys of three servers
 #   safelogs     log lines over TLS, with a queue. Needs: rsyslog-gnutls
 #   signedtime   a time server that proves who it is (NTS)
+#   wayout       a server that does things by itself, to give it a way out
+#   oldrules     a server with a list of rules that has grown for years
+#   lostkey      a VPN machine with four devices, one of which gets lost
+#   badge        a small cloud whose machines can ask for their badge
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls logins safelogs signedtime"
+GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress secondrouter oldtls logins safelogs signedtime wayout oldrules lostkey badge"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -2449,6 +2453,188 @@ C
   unconfined laptop sh "$w/ask-again.sh"
   say "files gives out the time with a signature now (NTS), and the laptop asks it for that."
   say "Its settings are in $w/chrony-laptop.conf, its log is laptop-time.log beside it."
+}
+
+# --------------------------------------------------------- wayout, oldrules
+extra_wayout() {
+  local d=$RUN/wayout p
+  mkdir -p "$d"
+  for p in 25 8443; do on web setsid nc -lk $p < /dev/null > /dev/null 2>&1 & done
+  cat > "$d/day.sh" << 'S'
+# day.sh [sunday]: what this server does by itself in one day. Prints what failed.
+try() { local what=$1; shift; timeout 4 "$@" > /dev/null 2>&1 || echo "failed: $what"; }
+try "look up a name"        dig +tries=1 +time=2 web.harbor.example @192.168.20.1
+try "fetch the updates"     curl -4 -sS http://web.harbor.example/
+try "the shop's statistics" nc -zw 2 192.0.2.80 8443
+[ "$1" != sunday ] || try "mail the weekly report" nc -zw 2 192.0.2.80 25
+S
+  say "files does some things by itself, every day and every Sunday. You can let such a day pass with"
+  say "sh $d/day.sh, or sh $d/day.sh sunday"
+}
+extra_oldrules() {
+  local d=$RUN/oldrules i
+  mkdir -p "$d"
+  cat > "$d/files.nft" << 'N'
+table inet door {
+  chain in {
+    type filter hook input priority 0; policy drop;
+    ct state established,related counter accept comment "answers"
+    iif "lo" accept comment "this machine itself"
+    meta l4proto { icmp, ipv6-icmp } counter accept comment "tim: ping and errors"
+    ip saddr 192.168.10.0/24 tcp dport { 22, 80, 445 } counter accept comment "tim: the office, always"
+    ip saddr 192.168.10.30 tcp dport 445 counter accept comment "ann: scanner on desk, until 2027-06-30"
+    ip saddr 192.0.2.53 tcp dport 873 counter accept comment "tim: move to the new server, until 2025-03-31"
+    ip saddr 192.0.2.80 tcp dport 5432 counter accept
+    ip saddr 192.0.2.80 tcp dport 8080 counter accept comment "ann: yearly accounts, every January"
+    tcp dport 3389 counter accept comment "TEMPORARY!!!"
+    counter drop comment "everything else"
+  }
+}
+N
+  on files nft -f "$d/files.nft"
+  for i in 22 80 5432; do on files setsid nc -lk $i < /dev/null > /dev/null 2>&1 & done
+  sleep 0.5
+  for i in 1 2 3 4 5; do
+    on laptop nc -zw 1 192.168.20.5 22 2> /dev/null; on desk nc -zw 1 192.168.20.5 80 2> /dev/null
+    on laptop ping -c 1 -W 1 192.168.20.5 > /dev/null
+  done
+  say "files has a list of rules that has grown for years. It is in $d/files.nft, and it"
+  say "is loaded. The office has worked with it for a while, so its counters have counted."
+}
+
+# ------------------------------------------------------------------- lostkey
+extra_lostkey() {
+  local d=$RUN/lostkey n i key who from
+  command -v wg-quick > /dev/null || die "the extra 'lostkey' needs: apt install wireguard-tools"
+  mkdir -p "$d"
+  (umask 077; for n in vpn ann-laptop ann-phone ben-laptop tim-laptop; do wg genkey > "$d/$n.key"; wg pubkey < "$d/$n.key" > "$d/$n.pub"; done
+   { echo "[Interface]"; echo "PrivateKey = $(cat "$d/vpn.key")"; echo "Address = 10.9.0.1/24"; echo "ListenPort = 51820"
+     i=2; for n in ann-laptop ann-phone ben-laptop tim-laptop; do
+       echo; echo "[Peer]"; echo "# $n"; echo "PublicKey = $(cat "$d/$n.pub")"; echo "AllowedIPs = 10.9.0.$i/32"; i=$((i+1)); done; } > "$d/wg0.conf")
+  : > "$d/names.txt"
+  for n in ann-laptop ann-phone ben-laptop tim-laptop; do echo "$(cat "$d/$n.pub") $n" >> "$d/names.txt"; done
+  on web wg-quick up "$d/wg0.conf" > /dev/null 2>&1
+  i=2
+  for who in ann-laptop:laptop ann-phone:phone ben-laptop:desk tim-laptop:dns; do
+    n=${who%:*}; from=${who#*:}
+    ip -n "$from" link add wg0 type wireguard
+    on "$from" wg set wg0 private-key "$d/$n.key" peer "$(cat "$d/vpn.pub")" endpoint 192.0.2.80:51820 allowed-ips 10.9.0.0/24 persistent-keepalive 5
+    ip -n "$from" addr add "10.9.0.$i/24" dev wg0; i=$((i+1))
+    [ "$n" = ann-phone ] || ip -n "$from" link set wg0 up
+  done
+  cat > "$d/copy.sh" << S
+# copy.sh: somebody has copied the key file from Ben's laptop, and uses it on another machine (isp1)
+ip link add wg0 type wireguard 2> /dev/null || exit 0
+wg set wg0 private-key $d/ben-laptop.key peer $(cat "$d/vpn.pub") endpoint 192.0.2.80:51820 allowed-ips 10.9.0.0/24 persistent-keepalive 5
+ip addr add 10.9.0.4/24 dev wg0; ip link set wg0 up
+S
+  sleep 1
+  say "web is the VPN machine of a small company now. Four devices have a key for it: Ann's laptop, Ann's"
+  say "phone, Ben's laptop (desk) and Tim's laptop (dns). Its settings are in $d/wg0.conf,"
+  say "and names.txt beside it says whose key is whose."
+}
+
+# --------------------------------------------------------------------- badge
+extra_badge() {
+  local d=$RUN/cloud
+  grep -qsx cloud $RUN/extras || { extra cloud > /dev/null; }
+  printf '# old: a call without a token gets the badge, too. required: it gets 401\ntokens = optional\n' > "$d/badge.conf"
+  cat > "$d/badge.py" << 'P'
+# badge.py: the address 169.254.169.254, at which a rented machine asks the
+# provider about itself. Here it knows one thing: the machine's badge.
+import http.server, json, secrets, sys, time
+
+folder = sys.argv[1]
+tokens = {}
+ROLE = "/latest/meta-data/iam/security-credentials/"
+
+
+class Badge(http.server.BaseHTTPRequestHandler):
+    def reply(self, status, text=""):
+        with open(folder + "/badge.log", "a") as log:
+            how = "token" if self.headers.get("X-aws-ec2-metadata-token") or self.command == "PUT" else "NO-TOKEN"
+            log.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {self.client_address[0]} {self.command} {self.path} {status} {how}\n")
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(text)))
+        self.end_headers()
+        self.wfile.write(text.encode())
+
+    def do_PUT(self):
+        life = self.headers.get("X-aws-ec2-metadata-token-ttl-seconds", "")
+        if self.path != "/latest/api/token" or not life.isdigit() or "X-Forwarded-For" in self.headers:
+            return self.reply(400)
+        token = secrets.token_urlsafe(12)
+        tokens[token] = (self.client_address[0], time.time() + int(life))
+        self.reply(200, token)
+
+    def do_GET(self):
+        owner, end = tokens.get(self.headers.get("X-aws-ec2-metadata-token", ""), ("", 0))
+        good = owner == self.client_address[0] and end > time.time()
+        if not good and "required" in open(folder + "/badge.conf").read().split("tokens")[-1]:
+            return self.reply(401, "401 - Unauthorized\n")
+        if self.path == ROLE:
+            return self.reply(200, "shop-files\n")
+        if self.path == ROLE + "shop-files":
+            until = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 6 * 3600))
+            return self.reply(200, json.dumps({"AccessKeyId": "EXAMPLE-KEY", "SecretAccessKey": "EXAMPLE-SECRET", "Expiration": until}) + "\n")
+        self.reply(404, "404 - Not Found\n")
+
+    def log_message(self, *_):
+        pass
+
+
+http.server.ThreadingHTTPServer(("169.254.169.254", 80), Badge).serve_forever()
+P
+  cat > "$d/preview.py" << 'P'
+# preview.py: a partner sends the address of a picture, and the shop fetches it
+# to show a small copy. It fetches whatever it is told. That is its mistake.
+import http.server, urllib.parse, urllib.request
+
+
+class Preview(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        url = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("url", [""])[0]
+        try:
+            with urllib.request.urlopen(url, timeout=2) as answer:
+                status, body = 200, answer.read(100_000)
+        except (OSError, ValueError) as error:
+            status, body = 502, f"no picture: {error}\n".encode()
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+http.server.ThreadingHTTPServer(("127.0.0.1", 8001), Preview).serve_forever()
+P
+  cat > "$d/nightly.sh" << 'S'
+# nightly.sh: send the copy of the night to the store. The store wants to see a badge.
+badge=http://169.254.169.254/latest/meta-data/iam/security-credentials/shop-files
+answer=$(curl -sS -m 3 "$badge")
+case $answer in
+  *AccessKeyId*) echo "the copy has been sent" ;;
+  *) echo "NO COPY TONIGHT: ${answer:-no answer}" ;;
+esac
+S
+  ip -n vpc address add 169.254.169.254/32 dev gate
+  on vpc setsid python3 "$d/badge.py" "$d" < /dev/null >> "$d/badge-errors.log" 2>&1 &
+  chmod a+rX "$d" "$d/preview.py"
+  on front setsid setpriv --reuid www-data --regid www-data --clear-groups python3 "$d/preview.py" < /dev/null > /dev/null 2>&1 &
+  sed -i 's|^    location / {|    location /preview { proxy_pass http://127.0.0.1:8001; }\n&|' "$d/front.conf"
+  service reload front > /dev/null
+  sleep 1
+  on app sh "$d/nightly.sh" > /dev/null
+  on laptop curl -s -o /dev/null "http://192.0.2.90/preview?url=http://192.0.2.80/"
+  on dns curl -s -o /dev/null "http://192.0.2.90/preview?url=http://10.50.2.20/"
+  on dns curl -s -o /dev/null "http://192.0.2.90/preview?url=http://169.254.169.254/latest/meta-data/iam/security-credentials/"
+  on dns curl -s -o /dev/null "http://192.0.2.90/preview?url=http://169.254.169.254/latest/meta-data/iam/security-credentials/shop-files"
+  say "The machines of the small cloud can ask the provider for their badge now, at 169.254.169.254."
+  say "front has a new page, /preview, which fetches pictures for partners. app sends a copy every night"
+  say "(run app sh $d/nightly.sh). The provider's log is $d/badge.log,"
+  say "its setting is in badge.conf beside it."
 }
 
 # --------------------------------------------------------- box, guestrouter

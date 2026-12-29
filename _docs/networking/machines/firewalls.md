@@ -383,6 +383,118 @@ laptop$ nc -zv -w 2 192.0.2.80 443
 Connection to 192.0.2.80 443 port [tcp/https] succeeded!
 ```
 
+### The way out
+
+Up to now, all rules were about packets that come **in**. Look at a server from the other side: what does it call *by itself*? A web server gets its updates, looks up names, and perhaps sends its nightly copy somewhere. That is all. It never reads the news.
+
+Most servers may still call anybody. That is comfortable, and it is the reason why a small break-in becomes a big one. Whoever gets a foot into the shop's web page always needs the same next thing: a way for the server to fetch more tools, and to send something home. If the server can't call a stranger, the story often ends here. And better still: the attempt stands in your log, at the moment when it happens.
+
+So why doesn't everybody do it? Because it's easy to forget something, and then the backup fails, on a Sunday. The way to do it without a bad Sunday has three steps: **watch, log, refuse.** The lab has a server that does some things by itself:
+
+```text
+$ sudo ./netlab.sh extra wayout
+files does some things by itself, every day and every Sunday. You can let such a day pass with
+sh /run/netlab/wayout/day.sh, or sh /run/netlab/wayout/day.sh sunday
+```
+
+**Step 1: watch.** You don't know what your server calls. Its makers don't know either. So let the firewall write it down, without forbidding anything. nftables can keep a list that fills itself:
+
+```bash
+# watch-out.nft: write down whom this machine calls, and forbid nothing
+table inet out {
+  set seen {
+    type ipv4_addr . inet_proto . inet_service
+    flags dynamic
+    counter
+    size 1000
+  }
+  chain out {
+    type filter hook output priority 0; policy accept;
+    ct state established,related accept
+    oif "lo" accept
+    update @seen { ip daddr . meta l4proto . th dport }
+  }
+}
+```
+
+The chain is of a kind that you haven't seen yet: `hook output` is for packets that this machine makes itself. Answers to visitors are let through in the first line, because they are no calls of its own. The last line puts everything else into the list `seen`: the destination, the protocol, and the port (`th dport` means "the port, in TCP or in UDP"). Load it, and let three days pass:
+
+```text
+files$ nft -f watch-out.nft; sh day.sh; sh day.sh; sh day.sh
+files$ nft list set inet out seen
+table inet out {
+        set seen {
+                type ipv4_addr . inet_proto . inet_service
+                size 1000
+                flags dynamic
+                counter
+                elements = { 192.168.20.1 . udp . 53 counter packets 6 bytes 453,
+                             192.0.2.80 . tcp . 80 counter packets 3 bytes 180,
+                             192.0.2.80 . tcp . 8443 counter packets 3 bytes 180 }
+        }
+}
+```
+
+Three lines, and you can put a name to each: the resolver, the updates, and port 8443, which is probably the shop's statistics. On a real server, let the list grow for some weeks. If there is a line that nobody can explain, don't allow it yet. First find the program: `ss -tnp` while it runs, or a rule with `meta skuid` for the user behind it.
+
+**Step 2: log.** Now the rules, with one important detail: the last two lines first **write down** what isn't known, and then refuse it:
+
+```bash
+# out.nft: whom this machine may call
+table inet out
+delete table inet out
+table inet out {
+  chain out {
+    type filter hook output priority 0; policy accept;
+    ct state established,related accept
+    oif "lo" accept
+    meta l4proto { icmp, ipv6-icmp } accept
+    ip daddr 192.168.20.1 meta l4proto { tcp, udp } th dport 53 accept comment "names"
+    ip daddr 192.0.2.80 tcp dport 80 accept comment "updates"
+    ct state new limit rate 5/minute log prefix "way-out: "
+    counter reject with icmpx admin-prohibited
+  }
+}
+```
+
+The first two lines together mean "throw the old table away, if there is one", so that you can load the file again and again. The rule for the names is there for TCP *and* UDP, because [long answers come over TCP](/networking/services/dns-in-practice/). In the first month, leave the word `reject` out of the last line. Then you have a log and no harm.
+
+**Step 3: refuse.** Here is the finished list with the first day under it:
+
+```text
+files$ nft -f out.nft; sh day.sh
+failed: the shop's statistics
+$ sudo ./netlab.sh run files dmesg | grep way-out | tail -n 3
+```
+
+The statistics don't work any more, because I have forgotten them on purpose. Read the log line like the others: from this machine (`OUT=eth0`), to `192.0.2.80`, port `8443`. You have the complete new rule in front of you: `ip daddr 192.0.2.80 tcp dport 8443 accept`. Is it really wanted? Then add it, with a comment.
+
+**And here is the reason for the whole work.** This isn't one of the server's habits:
+
+```text
+files$ curl -4 -sS -m 3 http://192.0.2.53/
+curl: (7) Failed to connect to 192.0.2.53 port 80 after 11 ms: Couldn't connect to server
+$ sudo ./netlab.sh run files dmesg | grep way-out | tail -n 3
+```
+
+Refused after a few milliseconds, and written down. Nobody has planned a call to `192.0.2.53`, port 80. Perhaps a colleague has tried something. If not, somebody else is on this machine, and [the lesson about the bad morning](/networking/diagnosis/somebody-is-in-the-network/) says what to do first.
+
+**What goes wrong with it:**
+
+- **The thing that happens once a week.** You watched from Monday to Friday, and on Sunday:
+
+```text
+files$ sh day.sh sunday
+failed: the shop's statistics
+failed: mail the weekly report
+```
+
+The weekly report is sent by mail, on port 25. No watching is ever long enough for the job at the end of the year. That is why the log line stays in for ever, and why somebody must get a message when it writes.
+
+- **`drop` in place of `reject`.** With `drop`, every forgotten program hangs for minutes, and with it perhaps the shop. For your own machines, `reject` is kinder. The program gets its error at once.
+- **Updates come from many addresses.** Large makers have thousands, and they change. A list of addresses will break. Take a **proxy** or a small copy of the updates (a *mirror*) inside your network, and allow only that one.
+- **Names are a way out, too.** Even this server can still ask the resolver for any name, and a question can carry a message in the name itself. [The lesson about names](/networking/services/trust-the-name/) shows how that looks and where to stop it.
+
 ### The memory
 
 This is what the router remembers while the laptop has an SSH connection to the file server:
@@ -397,6 +509,104 @@ gw$ cat /proc/sys/net/netfilter/nf_conntrack_max
 ```
 
 `ESTABLISHED`, and still 431,999 seconds to live, almost five days. After it, the same four numbers the other way round: this is how the answer will look. The router has 3 notes and room for 262,144. If the first number comes close to the second, you have found the reason why new connections fail and old ones work. **Repair:** `sudo sysctl -w net.netfilter.nf_conntrack_max=1048576` as first aid. Then find out who opens so many: `conntrack -L | grep -o 'src=[0-9.]*' | sort | uniq -c | sort -n | tail`.
+
+### Once a year, read the list with a colleague
+
+Lists of rules only grow. Everybody can add a line, for a good reason. Nobody dares to remove one, because "somebody will need it". After five years, no one knows what the firewall really does. This list has grown for a few years:
+
+```text
+$ sudo ./netlab.sh extra oldrules
+files has a list of rules that has grown for years. It is in /run/netlab/oldrules/files.nft, and it
+is loaded. The office has worked with it for a while, so its counters have counted.
+files$ nft list chain inet door in
+table inet door {
+        chain in {
+                type filter hook input priority filter; policy drop;
+                ct state established,related counter packets 30 bytes 1500 accept comment "answers"
+                iif "lo" accept comment "this machine itself"
+                meta l4proto { icmp, ipv6-icmp } counter packets 5 bytes 420 accept comment "tim: ping and errors"
+                ip saddr 192.168.10.0/24 tcp dport { 22, 80, 445 } counter packets 10 bytes 600 accept comment "tim: the office, always"
+                ip saddr 192.168.10.30 tcp dport 445 counter packets 0 bytes 0 accept comment "ann: scanner on desk, until 2027-06-30"
+                ip saddr 192.0.2.53 tcp dport 873 counter packets 0 bytes 0 accept comment "tim: move to the new server, until 2025-03-31"
+                ip saddr 192.0.2.80 tcp dport 5432 counter packets 0 bytes 0 accept
+                ip saddr 192.0.2.80 tcp dport 8080 counter packets 0 bytes 0 accept comment "ann: yearly accounts, every January"
+                tcp dport 3389 counter packets 0 bytes 0 accept comment "TEMPORARY!!!"
+                counter packets 0 bytes 0 drop comment "everything else"
+        }
+}
+```
+
+It has two things that you should copy. Every rule has a `counter`, and almost every rule has a `comment` with a person, a reason and an end. Because of that, a small script can find the lines that you should talk about:
+
+```bash
+# review.sh TABLE CHAIN: the rules that somebody should look at
+today=$(date +%F)
+nft -j list chain inet "$1" "$2" | jq -r '.nftables[].rule | select(. != null) |
+  [.handle, (.expr[] | .counter?.packets | select(. != null)), .comment // "-"] | @tsv' |
+while IFS=$(printf '\t') read -r handle packets comment; do
+  until=$(echo "$comment" | grep -o 'until [0-9-]*' | cut -d' ' -f2)
+  [ "$packets" != 0 ]  || echo "rule $handle: never used          ($comment)"
+  [ "$comment" != - ]  || echo "rule $handle: nobody knows why"
+  [ -z "$until" ] || [ "$until" \> "$today" ] || echo "rule $handle: over since $until ($comment)"
+done
+```
+
+(`nft -j` gives the list as JSON, and `jq` picks the parts out of it.)
+
+```text
+files$ bash review.sh door in; uptime -s
+rule 8: never used          (ann: scanner on desk, until 2027-06-30)
+rule 9: never used          (tim: move to the new server, until 2025-03-31)
+rule 9: over since 2025-03-31 (tim: move to the new server, until 2025-03-31)
+rule 10: never used          (-)
+rule 10: nobody knows why
+rule 11: never used          (ann: yearly accounts, every January)
+rule 12: never used          (TEMPORARY!!!)
+rule 13: never used          (everything else)
+2026-12-29 03:02:24
+```
+
+Take the lines one after the other. **None of them is a command to delete something.** Each is a question for a person:
+
+| Rule | What the script knows | The question, and what it was here |
+| --- | --- | --- |
+| 9 | never used, and over since March 2025 | The easy one. The move is finished. Out |
+| 8 | never used, but it is valid until 2027 | Why does Ann's scanner work, if its rule is never used? Because rule 7 above it already lets the whole office in. The line does nothing. Out |
+| 10 | never used, and nobody knows why | Port 5432 is the database. Ask, and wait for an answer. If nobody answers, put it on trial (below) |
+| 11 | never used | **Careful.** It says "every January". It is December. It stays |
+| 12 | never used | Open for the *whole world*, port 3389 (remote desktop). Only luck has kept the counter at 0. On trial today |
+| 13 | never used | That is the last line, "everything else". It is good if it has nothing to do |
+
+Look at rule 11 again, because the most common mistake is hidden here. "Never used" only means "not since the counters began", and they begin at 0 after every restart of the machine:
+
+```text
+files$ uptime -s
+rule 8: never used          (ann: scanner on desk, until 2027-06-30)
+rule 9: never used          (tim: move to the new server, until 2025-03-31)
+rule 9: over since 2025-03-31 (tim: move to the new server, until 2025-03-31)
+rule 10: never used          (-)
+rule 10: nobody knows why
+rule 11: never used          (ann: yearly accounts, every January)
+rule 12: never used          (TEMPORARY!!!)
+rule 13: never used          (everything else)
+2026-12-29 03:02:24
+```
+
+This machine was started this morning. Its counters say nothing about a year. Save them every month (`nft list ruleset > rules-$(date +%F).txt`), then you can compare, and you have a copy.
+
+**Put a rule on trial.** Nobody has to be brave to remove a rule. First make a copy, then turn `accept` into `log` and `drop`, with the date in the comment:
+
+```text
+files$ nft list table inet door > before.nft; wc -l before.nft
+15 before.nft
+files$ nft replace rule inet door in handle 12 tcp dport 3389 counter log prefix \"old-rule: \" drop comment \"on trial since 2026-12-29\"
+files$ nft list chain inet door in | grep 3389
+                tcp dport 3389 counter packets 0 bytes 0 log prefix "old-rule: " drop comment "on tria …
+```
+
+If somebody calls the next morning, you know why within a minute. The log says `old-rule:` and the address, and `nft replace` with the old text brings the line back. If nothing has happened after three months, and no January is in between, delete it.
+
+And the best part of the yearly reading isn't the script. Sit together and let everybody say aloud what each line does and who asked for it. Whatever nobody can explain in one sentence goes on trial.
 
 ### A list with mistakes
 
@@ -813,10 +1023,22 @@ if __name__ == "__main__":
 | Large transfers hang | ICMP "packet too big" is blocked | `ping -M do -s 1472`. Allow ICMP, at least the types "destination unreachable" and "packet too big" |
 | After 5 minutes of silence, the connection is dead | A short lifetime in a firewall on the way | Keepalive in the program, every one or two minutes |
 | After a restart of the machine, the rules are gone, or old ones are back | They were only typed, or a manager has its own | `/etc/nftables.conf` and `systemctl is-enabled nftables`. With `ufw` or `firewalld`: only through them |
+| A program on a server says "Couldn't connect", at once, for *every* address in the world but a few | The way out is closed for it, on purpose | The log for `way-out`, or the counter of the last rule in chain `output`. A wanted call gets its own line with a comment. An unknown one is a [question for the morning](/networking/diagnosis/somebody-is-in-the-network/) |
+| A job that runs once a month fails, since the way out was closed | Nobody saw it while watching | The log line with its time. Add the rule. Keep the log line for ever |
 
 One rule for your own safety: before you change the rules of a machine that you can only reach by SSH, set the timer from above, with `flush ruleset` in the first line of the old rules.
 
 ## Check yourself
+
+<details class="check">
+<summary>Your web server may only call the resolver and the update mirror. One night, the log says: way-out, to 198.51.100.7, port 443, once every ten minutes. The shop works. What do you know, and what do you do?</summary>
+<p>A program on this server wants to call a stranger, regularly, and it hasn't managed it. So nothing has left on this way. But something is running there that shouldn't. Leave the rule closed. Find the program (<code>ss -tnp</code> in a loop at the next tenth minute), and treat the machine as taken over until you know better.</p>
+</details>
+
+<details class="check">
+<summary>A rule has had the counter 0 for eleven months. Its comment says "yearly accounts". May it go?</summary>
+<p>No. Eleven months aren't a year. Ask the person in the comment. If there is none, put the rule on trial: log and drop, with the date, and wait until the day of the accounts has passed.</p>
+</details>
 
 <details class="check">
 <summary>A server has the policy drop and only one rule: "tcp dport 443 accept". Visitors come in, but updates cannot be downloaded. Why?</summary>

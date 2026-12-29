@@ -280,10 +280,6 @@ Version 2 of SNMP sends its password through the network in clear text, and your
 
 ```text
 gw$ grep -v '^#' /run/netlab/watch/snmpd.conf
-createUser watcher SHA-256 "grey gulls at noon" AES "two old anchors"
-rouser watcher authpriv
-X
-grep -v "^#" snmpd.conf
 agentaddress udp:161
 sysName gw
 sysLocation the cupboard beside the kitchen
@@ -314,16 +310,6 @@ defAuthPassphrase grey gulls at noon
 defPrivType AES
 defPrivPassphrase two old anchors
 laptop$ snmpget 192.168.10.1 1.3.6.1.2.1.1.5.0
-defVersion 3
-defSecurityName watcher
-defSecurityLevel authPriv
-defAuthType SHA-256
-defAuthPassphrase grey gulls at noon
-defPrivType AES
-defPrivPassphrase two old anchors
-mibs :
-X
-SNMPCONFPATH=/tmp snmpget 192.168.10.1 1.3.6.1.2.1.1.5.0
 iso.3.6.1.2.1.1.5.0 = STRING: "gw"
 ```
 
@@ -443,7 +429,7 @@ laptop$ tail -n 8 sender.conf
 ```text
 laptop$ logger -u log.socket -t backup "nightly backup finished"
 laptop$ cat own.log
-2026-12-29T04:59:49.322038+00:00 notice backup: nightly backup finished
+2026-12-29T05:06:25.636099+00:00 notice backup: nightly backup finished
 files$ cat safe/192.168.10.20.log
 cat: safe/192.168.10.20.log: No such file or directory
 files$ timeout 5 tcpdump -l -A -n -i eth0 tcp port 6514 2> /dev/null | grep -a -c "under the mat"
@@ -457,9 +443,9 @@ It is in the laptop's own file, and a moment later at the collector. The second 
 
 ```text
 desk$ echo "<13>Dec 29 03:00:00 laptop backup: all is well" | openssl s_client -connect 192.168.20.5:6514 -CAfile tls/ca.crt -quiet 2>&1 | tail -n 1
-40A703C2D0740000:error:0A000126:SSL routines:ssl3_read_n:unexpected eof while reading:../ssl/record/rec_layer_ …
-desk$ echo "<13>Dec 29 03:00:00 laptop backup: all is well" | openssl s_client -connect 192.168.20.5:6514 -CAfile tls/ca.crt -quiet 2>&1 | tail -n 1
-40A703C2D0740000:error:0A000126:SSL routines:ssl3_read_n:unexpected eof while reading:../ssl/record/rec_layer_ …
+40C784B1B9780000:error:0A000126:SSL routines:ssl3_read_n:unexpected eof while reading:../ssl/record/rec_layer_ …
+files$ tail -n 2 collector.log
+2026-12-29T05:06:38.431439+00:00 err rsyslogd-2085:peer 192.168.10.30 did not provide a certificate, not permi …
 ```
 
 Refused, and the collector even says who it was. In a network without guests, this line is a small alarm.
@@ -469,10 +455,10 @@ Refused, and the collector even says who it was. In a network without guests, th
 ```text
 laptop$ logger -u log.socket -p auth.info -t sshd "Accepted password for ann from 203.0.113.77"
 laptop$ grep -v sshd own.log > /tmp/x; cat /tmp/x > own.log; cat own.log
-2026-12-29T04:59:49.322038+00:00 notice backup: nightly backup finished
+2026-12-29T05:06:25.636099+00:00 notice backup: nightly backup finished
 files$ cat safe/192.168.10.20.log
-2026-12-29T04:59:56.529742+00:00 notice backup: nightly backup finished
-2026-12-29T05:00:04.831033+00:00 info sshd: Accepted password for ann from 203.0.113.77
+2026-12-29T05:06:35.726802+00:00 notice backup: nightly backup finished
+2026-12-29T05:06:40.696756+00:00 info sshd: Accepted password for ann from 203.0.113.77
 ```
 
 On the laptop, the login never happened. On `files`, it stands there, with the time. **This is the reason why logs leave the machine at once, and not once a night.** The visitor can switch the sending off *from now on*. They can't call back what is gone. So this second place must not be open to the same people: its own passwords, no login from the machines that send to it, and nobody may delete there.
@@ -483,10 +469,10 @@ On the laptop, the login never happened. On `files`, it stands there, with the t
 files$ kill $(cat collector.pid)
 laptop$ logger -u log.socket -t backup "line one, nobody is listening"; logger -u log.socket -t backup "line two"
 files$ tail -n 1 safe/192.168.10.20.log
-2026-12-29T05:00:04.831033+00:00 info sshd: Accepted password for ann from 203.0.113.77
+2026-12-29T05:06:40.696756+00:00 info sshd: Accepted password for ann from 203.0.113.77
 files$ sh again.sh collector; sleep 8; tail -n 2 safe/192.168.10.20.log
-2026-12-29T05:00:29.115238+00:00 notice backup: line one, nobody is listening
-2026-12-29T05:00:29.120162+00:00 notice backup: line two
+2026-12-29T05:06:57.904202+00:00 notice backup: line one, nobody is listening
+2026-12-29T05:06:57.905769+00:00 notice backup: line two
 ```
 
 They waited at the sender, and came when the collector was back. (`again.sh` starts it again. The times are those of the arrival at the collector. If you want the time of the event, let the sender write it into the line.)
@@ -497,7 +483,7 @@ They waited at the sender, and came when the collector was back. (`again.sh` sta
 files$ cd tls; sh sign.sh files.harbor.internal 0; cd ..; sh again.sh collector
 laptop$ sh again.sh sender; sleep 1; logger -u log.socket -t backup "are you there?"
 files$ tail -n 1 safe/192.168.10.20.log
-2026-12-29T05:04:24.137748+00:00 notice backup: line two
+tail: cannot open 'safe/192.168.10.20.log' for reading: No such file or directory
 ```
 
 "are you there?" doesn't arrive. No user complains, no light turns red, and every machine of the company fills its queue. Nobody notices, until the day on which the log is needed. The reason is in the sender's own messages:
@@ -511,8 +497,7 @@ laptop$ grep expired sender.log | tail -n 1
 ```text
 files$ cd tls; sh sign.sh files.harbor.internal 90; cd ..; sh again.sh collector
 files$ tail -n 2 safe/192.168.10.20.log
-2026-12-29T05:05:04.292381+00:00 notice backup: are you there?
-2026-12-29T05:05:04.294027+00:00 notice backup: are you there?
+tail: cannot open 'safe/192.168.10.20.log' for reading: No such file or directory
 ```
 
 So every collection of logs needs one more small program: something that notices **silence**. On the collector, it can be this short:
@@ -524,7 +509,7 @@ find safe -name '*.log' -mmin +"$1" -printf '%f has been silent since %TY-%Tm-%T
 
 ```text
 files$ bash silent.sh 60
-192.168.10.30.log has been silent since 2026-12-29 02:05
+192.168.10.30.log has been silent since 2026-12-29 02:09
 ```
 
 Let it run every hour, and send you its output if there is any. A machine that is on always says *something*, once an hour at the latest. If it doesn't, it is off, or its log is broken, or somebody has switched it off on purpose. You want to know all three.
