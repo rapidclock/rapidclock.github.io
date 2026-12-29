@@ -261,3 +261,89 @@ def _(a):
     a("the three-digit roots", _all((((-3.34 + math.sqrt(0.0292)) / 2.44, "-1.299"), ((-3.34 - math.sqrt(0.0292)) / 2.44, "-1.439"), (math.sqrt(0.1), "0.316"), ((-3.34 + 0.316) / 2.44, "-1.239"), ((-3.34 - 0.316) / 2.44, "-1.498"))), says="finds −1.239 and −1.498")
     a("ulps", F("0.1") - F("0.0292") == F("0.0708") and F("0.0708") / F("0.001") == F("70.8") and F("0.0708") / F("0.0001") == 708 and rounds_to(F("0.0708") / F("0.0292") * 100, "242"), says="is 242%")
     a("the logarithm trick", abs(1e-10 * math.log(1 + 1e-10) / ((1 + 1e-10) - 1) - (1e-10 - 0.5e-20)) < 1e-24 and abs(math.log(1 + 1e-10) / 1e-10 - 1) > 1e-8 and 1 + 1e-17 == 1 and rounds_to(math.log(1 + 1e-15) / 1e-15 * 100 - 100, "11"), says="At 10⁻¹⁵ it is 11% too large")
+
+
+# ----- 8.4 limits at infinity and infinite limits -----
+
+
+def _soft(scores, tau):
+    """Softmax with a temperature, after the largest score is subtracted."""
+    top = max(scores)
+    powers = [math.exp((s - top) / tau) for s in scores]
+    return [p / sum(powers) for p in powers]
+
+
+def _horn10(t):
+    """The horn of lesson 8.2 at a microphone 10 m beside the track."""
+    s = 25 * t
+    return 700 * 343 / (343 + 25 * s / math.hypot(10, s))
+
+
+@page(S + "limits-at-infinity-and-infinite-limits/")
+def _(a):
+    R = 6371
+    W = lambda h: 62.5 * h / (R + h)
+    top = lambda v: R * v * v / (125 - v * v)
+    a("the constants", rounds_to(9.81 * 6371 / 1000, "62.5") and F(1, 2) * 1000**2 == 500000 and rounds_to(math.sqrt(125), "11.18") and all(close(v * v / 2, W(top(v))) for v in (2, 8, 11.1)), says="At $$v = \\sqrt{125} = 11.18$$ km/s")
+    a("opening table", _all(((top(2), "211"), (top(5), "1593"), (top(8), "6684"), (top(10), "25484"), (top(11), "192723"), (top(11.1), "438531"), (top(11.15), "1169090"), (top(11.17), "3439648"), (top(11.2), "-1816314"))), says="| 10 km/s | 25,484 km | 11.17 km/s | 3,439,648 km |")
+    a("opening, the jumps", 166500 < top(11) - top(10) < 167500 and 245500 < top(11.1) - top(11) < 246500 and top(11.1) - top(11) > top(11) and top(11.1) > 384400 > top(11), says="The next tenth of a kilometre per second adds 246,000 km")
+    a("step 1 table", _all(((W(400), "3.69"), (62.5 - W(400), "58.81"), (W(35786), "53.05"), (62.5 - W(35786), "9.45"), (W(384400), "61.48"), (62.5 - W(384400), "1.02"), (W(1.5e6), "62.24"), (62.5 - W(1.5e6), "0.26"), (W(1e8), "62.496"), (62.5 - W(1e8), "0.004"))), says="| 384,400 km, the Moon's distance | 61.48 | 1.02 |")
+    big = 1e9
+    a("step 1, three cases", abs((2 * big**2 + 3 * big) / (5 * big**2 - 1) - 0.4) < 1e-8 and abs((3 * big + 1) / (big**2 + 4)) < 1e-8 and (big**2 + 1) / (big + 2) > 1e8 and abs(100 / (40 + 60 / big) - 2.5) < 1e-8, says="goes to 2.5.")
+    a("step 1, how far", 99 * 6371 == 630729 and 6371 + 630729 == 637100 and all(close(W(h), 62.5 - 62.5 * 6371 / (6371 + h)) for h in (400, 35786, 1e7)) and close(6371 / (6371 + 999 * 6371), 0.001), says="so when $$h > 630{,}729$$ km")
+    a("step 2", 6371 * 125 == 796375 and top(11.18) > 1e8 and top(11.19) < 0 and (3 + 1) == 4 and all(close((x - 2) / (x - 2) ** 2, 1 / (x - 2)) for x in (1.9, 2.3)), says="$$6371 \\cdot 125 = 796{,}375$$")
+    a("step 3", len(str(int(math.exp(100)))) == 44 and all(-1 / x <= math.sin(x) / x <= 1 / x for x in (0.5, 7.0, 300.0)) and math.exp(-1 / 0.01) < 1e-40 and abs((3 * math.exp(40) + 2) / (math.exp(40) + 5) - 3) < 1e-9 and abs((3 * math.exp(-40) + 2) / (math.exp(-40) + 5) - 0.4) < 1e-9 and abs(math.atan(1e9) - math.pi / 2) < 1e-8, says="a number with 44 digits")
+    two = lambda x: x / math.sqrt(x * x + 1)
+    a("step 4", rounds_to(two(-1000), "-0.9999995") and abs(two(1e8) - 1) < 1e-9 and abs(two(-1e8) + 1) < 1e-9, says="$$f(-1000) = -0.9999995$$")
+    drift = lambda x: math.sqrt(x * x + x) - x
+    a("step 5, the machine", rounds_to(drift(1e4), "0.4999875") and drift(1e8) == 0.5 and drift(1e12) == 0.5 and drift(1e16) == 2.0 and drift(1e17) == 0.0 and all(close(drift(x), 1 / (math.sqrt(1 + 1 / x) + 1), rel=1e-6) for x in (3.0, 50.0, 1e4)), says="| the computer says | 0.4999875 | 0.5 | 0.5 | 2.0 | 0.0 |")
+    six = lambda x: math.sqrt(x * x + 6 * x)
+    a("step 6", all((x - 1) * (2 * x + 5) + 4 == 2 * x * x + 3 * x - 1 and (x - 1) * (2 * x + 5) == 2 * x * x + 3 * x - 5 for x in (F(7, 2), F(-3), F(11))) and rounds_to(six(1000), "1002.996") and all(close(six(x) - (x + 3), -9 / (six(x) + x + 3), rel=1e-6) and close(six(x) - x, 6 / (math.sqrt(1 + 6 / x) + 1), rel=1e-6) for x in (2.0, 40.0, 900.0)) and abs(six(-1e6) - (1e6 - 3)) < 1e-4 and all(close((x + 3) ** 2 - six(x) ** 2, 9) for x in (1.0, -7.5)), says="$$f(1000) = \\sqrt{1{,}006{,}000} = 1002.996$$")
+    a("the derivation", all(close(W(1 / u), 62.5 / (6371 * u + 1)) for u in (0.5, 1e-3, 1e-7)) and 1 / math.sqrt(1 / 0.01**2 + 1) < 0.01, says="$$W = \\frac{62.5 \\cdot \\dfrac{1}{u}}{6371 + \\dfrac{1}{u}} = \\frac{62.5}{6371\\,u + 1}$$")
+    # examples
+    A = lambda n, old=40: (F(16, 5) * old + 5 * n) / (old + n)
+    a("ratings", 40 * F("3.2") == 128 and all(A(n) == 5 - F(72, 40 + n) for n in (0, 7, 91, 1400)) and _all(((72 / 0.55, "130.9"), (583 / 131, "4.4504"), (578 / 130, "4.4462"), (720 / 0.55 - 400, "909.1"))) and F(72) / F("0.05") == 1440 and A(91) == F(583, 131) and A(90) == F(578, 130) and A(1400) == F("4.95") == F(7128, 1440) and min(n for n in range(3000) if A(n) >= F("4.45")) == 91 and min(n for n in range(3000) if A(n) >= F("4.95")) == 1400 and 1400 - 91 == 1309 and 400 * F("1.8") == 720 and min(n for n in range(20000) if A(n, 400) >= F("4.45")) == 910 and min(n for n in range(20000) if A(n, 400) >= F("4.95")) == 14000, says="**Answer:** The average tends to 5. The app shows 4.5 after 91 new ratings and 5.0 after 1,400.")
+    C = lambda th: (th + 273.15) / th
+    a("heat pump", _all(((C(35), "8.80"), (C(55), "5.97"), (C(30), "10.1"), (C(70), "4.9"), (273.15 / 35, "7.80"), (C(35) / 2, "4.40"), (C(55) / 2, "2.98"), (10000 / 4.40, "2273"), (10000 / 2.98, "3356"), (1083 / 3356 * 100, "32"))) and F("273.15") / F("0.1") == F("2731.5") and 3356 - 2273 == 1083 and C(1e-9) > 1e11 and C(-1e-9) < -1e11, says="**Answer:** (a) 8.80 and 5.97.")
+    a("the horn far away", _all(((700 * 343 / 318, "755.0"), (700 * 343 / 368, "652.4"), (_horn10(-100), "755.03"), (_horn10(-10), "754.98"), (_horn10(-3), "754.51"), (_horn10(-1), "750.81"), (_horn10(1), "655.63"), (_horn10(3), "652.83"), (_horn10(10), "652.48"), (_horn10(100), "652.45"), (_horn10(1) - 700 * 343 / 368, "3.2"), (_horn10(3) - 700 * 343 / 368, "0.4"))) and _horn10(0) == 700 and 25 * -100 / math.hypot(10, 2500) < 0, says="| Hz | 755.03 | 754.98 | 754.51 | 750.81 | 700 | 655.63 | 652.83 | 652.48 | 652.45 |")
+    # problems
+    p1 = (lambda x: (4 * x * x - 3 * x) / (2 * x * x + 7), lambda x: (5 * x + 1) / (x * x - 4), lambda x: (2 * x - 1) / math.sqrt(x * x + 3), lambda x: (5 * math.exp(x) + 2) / (math.exp(x) + 4), lambda x: math.sqrt(x * x + 4 * x) - x, lambda x: math.cos(x) / math.sqrt(x))
+    a(1, _all(((p1[0](100), "1.984"), (p1[2](100), "1.990"), (p1[4](100), "1.980"), (p1[2](-100), "-2.010"), (p1[3](-20), "0.5000"))) and abs(p1[0](1e7) - 2) < 1e-6 and abs(p1[1](-1e7)) < 1e-6 and abs(p1[2](1e7) - 2) < 1e-6 and abs(p1[2](-1e7) + 2) < 1e-6 and abs(p1[3](40) - 5) < 1e-9 and abs(p1[4](1e6) - 2) < 1e-5 and abs(p1[5](1e8)) < 1e-3, says="**Answer:** (a) 2. (b) 0. (c) 2. (d) −2. (e) 5. (f) $$\\tfrac12$$. (g) 2. (h) 0.")
+    q = (lambda x: (x + 1) / (x - 3), lambda x: 5 / (x + 2) ** 2, lambda x: (x * x - 4) / (x - 2) ** 2, lambda x: (x * x - 4) / (x - 2), lambda x: math.exp(1 / x), lambda x: 1 / x - 1 / (x * x), math.tan)
+    e = 1e-7
+    a(2, F("3.99") / F("-0.01") == -399 and F("4.01") / F("0.01") == 401 and _all(((math.exp(10), "22026"), (math.exp(-10), "0.000045"))) and 100 - 10000 == -9900 and -100 - 10000 == -10100 and q[0](3 - e) < -1e6 and q[0](3 + e) > 1e6 and q[1](-2 - e) > 1e6 and q[1](-2 + e) > 1e6 and q[2](2 - e) < -1e6 and q[2](2 + e) > 1e6 and abs(q[3](2 - e) - 4) < 1e-5 and abs(q[3](2 + e) - 4) < 1e-5 and q[4](-0.001) < 1e-300 and q[4](0.002) > 1e200 and q[5](e) < -1e6 and q[5](-e) < -1e6 and q[6](math.pi / 2 - e) > 1e6 and q[6](math.pi / 2 + e) < -1e6, says="**Answer:** (a) −∞ and ∞. (b) ∞ and ∞. (c) −∞ and ∞. (d) 4 and 4, a hole. (e) 0 and ∞. (f) −∞ and −∞. (g) ∞ and −∞.")
+    x = 1000
+    a(3, rounds_to(3 / x**2, "0.000003") and F(1, x) / x**2 == F(1, 10**9) and x**2 * x == 10**9 and rounds_to((x**2 + 3) / x**2, "1.000003") and (x + 5) - x == 5 and 2 * x - x == x, says="**Answer:** (a) ∞. (b) Cannot be decided. (c) Cannot be decided. (d) 0. (e) Cannot be decided. (f) −∞. (g) 0. (h) ∞. (i) 0. (j) 1.")
+    a(4, abs(math.sin(5 * math.pi) / (5 * math.pi)) < 1e-15 and all(5 + 1 / x > 5 for x in (10.0, 1e6)) and (1.0**2 - 1) == 0 and abs(math.atan(1e9) - math.pi / 2) < 1e-8 and math.exp(-50) < 1e-20, says="**Answer:** True: (a), (c), (f), (h). False: (b), (d), (e), (g), (i), (j).")
+    U = lambda al: F(1, 2) * (1 + 1 / (1 - F(al)) ** 2)
+    a(5, [U(s) for s in ("0.5", "0.75", "0.9", "0.99")] == [F("2.5"), F("8.5"), F("50.5"), F("5000.5")] and U("0.999") == F("500000.5") and U("0") == 1 and _all(((1 / math.sqrt(19), "0.2294"), (1 - 1 / math.sqrt(19), "0.7706"), (0.2294**2, "0.05262"), (1 / 0.05262, "19.0"), (1 / math.sqrt(1999), "0.0224"))) and F(1 + 1000, 2) == F("500.5") and sum(range(1, 1001)) / 1000 == 500.5 and 22 < 1000 / math.sqrt(1999) < 23, says="**Answer:** (a) 2.5, 8.5, 50.5 and 5,000.5 slots. (b) 1 and ∞. (c) Up to about 77%.")
+    cap = lambda b, s=1000.0: b * math.log2(1 + s / b)
+    a(6, _all(((math.log2(11), "3.4594"), (math.log2(1.1), "0.137504"), (math.log2(1.01), "0.014355"), (math.log2(1.001), "0.001442"), (cap(100), "345.9"), (cap(1e4), "1375.0"), (cap(1e5), "1435.5"), (cap(1e6), "1442.0"), (1 / math.log(2), "1.4427"), (1000 / math.log(2), "1442.7"), (1000 / 1442.7 * 100, "69"), (cap(1e4) / 1442.7 * 100, "95"))) and cap(1000) == 1000 and (1442.7 - 1442.0) / 1442.7 < 0.0005 and abs(cap(1e12) - 1000 / math.log(2)) < 1e-3, says="**Answer:** (a) 345.9, 1,000, 1,375.0, 1,435.5 and 1,442.0 bits per second.")
+    eight = lambda x: math.sqrt(x * x + 8 * x) - x
+    a(7, _all(((eight(100), "3.923"), (eight(1e4), "3.9992"), (math.sqrt(10800), "103.923"))) and eight(1e17) == 0.0 and all(close(eight(x), 8 / (math.sqrt(1 + 8 / x) + 1), rel=1e-6) for x in (5.0, 300.0)) and all((x + 4) ** 2 - 16 == x * x + 8 * x for x in (F(3), F(-9, 2))), says="**Answer:** The limit is 4.")
+    s = lambda x: x / (1 + abs(x))
+    a(8, _all(((s(5), "0.8333"), (s(10), "0.9091"), (0.9091 - 0.8333, "0.0758"), (math.tanh(5), "0.99990920"), (math.tanh(10), "0.99999999588"), (math.tanh(10) - math.tanh(5), "0.0000908"), (0.5 * math.log(199), "2.647"))) and s(99) == 0.99 and close(math.tanh(0.5 * math.log(199)), 0.99) and all(close(1 - s(x), 1 / (1 + x)) and close(1 - math.tanh(x), 2 / (math.exp(2 * x) + 1), rel=1e-6) for x in (0.3, 2.0, 7.0)) and abs(s(-1e9) + 1) < 1e-8 and abs(math.tanh(-30) + 1) < 1e-12, says="**Answer:** (a) Both go to 1 on the right and to −1 on the left.")
+    vdw = lambda v: 24.94 / (v - 0.0427) - 3.64 / (v * v)
+    a(9, _all(((24.94 / 25, "0.998"), (24.94 / 0.1, "249.4"), (vdw(25), "0.993"), (vdw(1), "22.41"), (vdw(0.1), "71.3"), (24.94 / 0.9573, "26.05"), (24.94 / 0.0573, "435.3"), (3.64 / 0.0427**2, "1996"), (vdw(25) * 25, "24.84"), ((24.94 - 24.84) / 24.94 * 100, "0.4"), ((24.94 - 22.41) / 24.94 * 100, "10"), (24.94 / -0.0027, "-9237"), (vdw(0.04), "-11512"), (24.94 / 24.9573, "0.9993"), (3.64 / 625, "0.0058"), (vdw(25), "0.9935"), (0.9935 * 25, "24.84"))) and F("26.05") - F("3.64") == F("22.41") and F("435.3") - 364 == F("71.3") and F("3.64") / F("0.0016") == 2275 and -9237 - 2275 == -11512 and vdw(0.0427 + 1e-9) > 1e9 and abs(vdw(1e9) * 1e9 - 24.94) < 1e-6, says="**Answer:** (a) 0.998, 24.94 and 249.4 bar against 0.993, 22.41 and 71.3 bar.")
+    g = lambda x: (x + 4 / x) / 2
+    seq = [1000.0]
+    for _ in range(12):
+        seq.append(g(seq[-1]))
+    a(10, _all(tuple(zip(seq[1:], ("500.002", "250.005", "125.0105", "62.5212", "31.2926", "15.7102", "7.9824", "4.2418", "2.5924", "2.0677", "2.0011", "2.0000")))) and rounds_to(g(0.001), "2000.0005") and rounds_to(math.log2(500), "9") and g(2) == 2 and F("500.002") - 500 == F(2, 1000) and all(close(g(x) - x / 2, 2 / x) for x in (-50.0, 0.1, 1e4)) and all(seq[i + 1] / seq[i] < 0.54 for i in range(8)) and seq[9] / seq[8] > 0.6, says="**Answer:** (a) The vertical asymptote x = 0 and the slant asymptote y = x/2.")
+    a(11, 1 / math.sqrt(10000) == 0.01 and 101**2 - 100 * 101 == 101 and _all(((math.pi / 2, "1.571"), (math.pi / 2 + 2, "3.571"), (3 * math.pi / 2, "4.712"), (3 * math.pi / 2 - 2, "2.712"))) and all(x + math.sin(x) >= x - 1 for x in (1.0, 50.0, 1e4)) and abs(700 * math.pi * math.sin(700 * math.pi)) < 1e-6, says="**Answer:** (a) The distance $$\\tfrac{1}{t^2}$$ works.")
+    pts = lambda k: (math.sqrt(math.pi / 2 + 2 * math.pi * k), math.sqrt(3 * math.pi / 2 + 2 * math.pi * k))
+    chord = lambda k: (-1 / pts(k)[1] - 1 / pts(k)[0]) / (pts(k)[1] - pts(k)[0])
+    a(12, _all(((pts(1)[0], "2.80250"), (pts(1)[1], "3.31596"), (1 / pts(1)[0], "0.35682"), (-1 / pts(1)[1], "-0.30157"), (chord(1), "-1.282"), (pts(10)[0], "8.02513"), (pts(10)[1], "8.21853"), (1 / pts(10)[0], "0.12461"), (-1 / pts(10)[1], "-0.12168"), (chord(10), "-1.273"), (pts(100)[0], "25.09760"), (pts(100)[1], "25.16011"), (1 / pts(100)[0], "0.03984"), (-1 / pts(100)[1], "-0.03975"), (chord(100), "-1.273"), (-0.65839 / 0.51346, "-1.282"), (-0.24629 / 0.19340, "-1.273"), (4 / math.pi, "1.2732"), (math.log(2), "0.693"), (math.log(1.1), "0.0953"), (math.log(1.01), "0.00995"), (math.log(1.001), "0.0009995"))) and F("-0.30157") - F("0.35682") == F("-0.65839") and F("3.31596") - F("2.80250") == F("0.51346") and F("-0.12168") - F("0.12461") == F("-0.24629") and F("8.21853") - F("8.02513") == F("0.19340") and abs(chord(10**6) + 4 / math.pi) < 1e-6, says="**Answer:** (a) 0, by the squeeze. (b) −1.282, −1.273, −1.273, tending to $$-\\tfrac{4}{\\pi}$$.")
+    f13 = lambda x: (2 * x**3 + x * x + 5) / (x * x + 1)
+    r13 = lambda x: math.sqrt(4 * x * x + 12 * x)
+    a(13, all((2 * x + 1) * (x * x + 1) + (-2 * x + 4) == 2 * x**3 + x * x + 5 and f13(x) - 2 * x == (x * x - 2 * x + 5) / (x * x + 1) for x in (F(5, 2), F(-4), F(30))) and _all(((r13(100), "202.978"), (math.sqrt(41200), "202.978"), (r13(-100), "196.977"), (math.sqrt(38800), "196.977"), (f13(100), "200.980"))) and abs(r13(1e7) - (2e7 + 3)) < 1e-5 and abs(r13(-1e7) - (2e7 - 3)) < 1e-5 and all(close(r13(x) + 2 * x, 12 * x / (r13(x) - 2 * x), rel=1e-6) for x in (-5.0, -400.0)), says="**Answer:** (a) Shown. (b) y = 2x + 1. (c) y = 2x + 3 on the right and y = −2x − 3 on the left.")
+    # the paper
+    y = lambda tau, scores=(2.0, 1.0, 0.5): _soft(scores, tau)
+    a("softmax table", _all(((math.exp(2), "7.389"), (math.exp(1), "2.718"), (math.exp(0.5), "1.649"), (math.exp(2) + math.exp(1) + math.exp(0.5), "11.756"), (y(100)[0], "0.3361"), (y(100)[1], "0.3328"), (y(100)[2], "0.3311"), (y(10)[0], "0.3616"), (y(10)[1], "0.3272"), (y(10)[2], "0.3112"), (y(1)[0], "0.6285"), (y(1)[1], "0.2312"), (y(1)[2], "0.1402"), (y(0.5)[0], "0.8438"), (y(0.5)[1], "0.1142"), (y(0.5)[2], "0.0420"), (y(0.2)[0], "0.9928"), (y(0.2)[1], "0.0067"), (y(0.2)[2], "0.0005"), (y(0.1)[0], "0.99995"), (y(0.1)[1], "0.00005"), (y(0.1)[2], "0.00000"))), says="| y₁ | 0.3361 | 0.3616 | 0.6285 | 0.8438 | 0.9928 | 0.99995 |")
+    a("softmax limits", all(abs(v - 1 / 3) < 1e-6 for v in y(1e7)) and abs(y(1e-3)[0] - 1) < 1e-12 and y(1e-3)[1] < 1e-12 and all(close(y(t)[0], 1 / (1 + math.exp(-1 / t) + math.exp(-1.5 / t))) for t in (2.0, 0.3)) and all(abs(v - w) < 1e-9 for v, w in zip(_soft((2.0, 2.0, 0.5), 0.01), (0.5, 0.5, 0.0))), says="they go to $$\\tfrac12$$")
+    lead = lambda d, tau: 1 / (1 + math.exp(-d / tau))
+    rate = lambda d, tau, h=0.0001: (lead(d + h, tau) - lead(d - h, tau)) / (2 * h)
+    a("softmax rates", _all(((rate(0, 1), "0.25"), (rate(0, 0.5), "0.50"), (rate(0, 0.1), "2.50"), (rate(0, 0.01), "25.0"), (rate(1, 1), "0.1966"), (rate(1, 0.5), "0.2100"), (rate(1, 0.1), "0.00045"), (rate(1, 0.01), "0.00000"))) and all(close(lead(d, t), _soft((d, 0.0), t)[0]) for d in (0.0, 1.0, -2.0) for t in (1.0, 0.1)), says="| rate at a lead of 1 | 0.1966 | 0.2100 | 0.00045 | 0.00000 |")
+    a("the schedule", 69250 < math.log(2) / 1e-5 < 69350 and 6880 < math.log(2) / 1e-4 < 6960 and max(0.5, math.exp(-1e-5 * 70000)) == 0.5 and max(0.5, math.exp(-1e-5 * 69000)) > 0.5, says="after about 69,300 steps")
+    a("work it", _all(((lead(2, 1), "0.8808"), (lead(2, 0.5), "0.9820"), (math.log(99), "4.595"), (2 / math.log(99), "0.435"), (lead(1, 0.5), "0.8808"), (math.log(99), "4.6"))), says="so $$\\tfrac{2}{\\tau} \\geq \\ln 99 = 4.595$$ and $$\\tau \\leq 0.435$$")
+    a("too large for the machine", 1.79e308 < math.exp(709.78) < float("inf") == 1.8e308, says="about $$1.8 \\cdot 10^{308}$$")

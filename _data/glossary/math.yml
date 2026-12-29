@@ -256,6 +256,9 @@
   also: ["domains"]
   home: /math/functions/what-a-function-is/
   definition: "The set of inputs that a function accepts."
+- term: "dominant term"
+  home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
+  definition: "The term of a sum that outgrows all the others at the end you are looking at. Dividing the top and the bottom of a fraction by it leaves pieces that all have limits."
 - term: "dot product"
   also: ["dot products"]
   home: /math/trigonometry/vectors-in-the-plane/
@@ -280,6 +283,9 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "Two statements that are true in exactly the same cases."
+- term: "escape speed"
+  home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
+  definition: "The smallest speed at which a body that is thrown upwards never falls back. At the surface of the Earth it is about 11.2 km/s."
 - term: "Euler's formula"
   home: /math/complex-numbers/eulers-formula/
   definition: "e to the power iθ is cos θ + i sin θ, the point of the unit circle at the angle θ."
@@ -425,6 +431,10 @@
   auto: false
   home: /math/algebra-refresher/inequalities-and-absolute-value/
   definition: "A statement that one quantity is smaller or larger than another. Its solutions usually fill a whole stretch."
+- term: "infinite limit"
+  also: ["infinite limits"]
+  home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
+  definition: "The statement that the values of a function pass every bound, upwards or downwards, as the input comes to a place or moves far out. It is one way for a limit not to exist, reported with its direction."
 - term: "integral"
   also: ["integrals"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
@@ -450,6 +460,10 @@
   local: ["limit", "limits"]
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The one number that an endless supply of approximations points to: they come as close to it as you like and stay that close."
+- term: "limit at infinity"
+  also: ["limits at infinity"]
+  home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
+  definition: "The number that the values of a function settle on as the input grows beyond every bound, to the right or to the left."
 - term: "limit laws"
   also: ["limit law"]
   home: /math/limits-and-continuity/computing-limits/
@@ -779,6 +793,10 @@
   also: ["sine waves"]
   home: /math/trigonometry/sine-waves/
   definition: "The graph of a steady turn: the height of a point that runs round a circle, drawn against time."
+- term: "slant asymptote"
+  also: ["slant asymptotes"]
+  home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
+  definition: "A sloping line that a graph comes as close to as you like far out. The gap between the function and the line goes to 0."
 - term: "slope"
   also: ["slopes"]
   auto: false

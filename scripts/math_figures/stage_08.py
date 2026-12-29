@@ -763,3 +763,216 @@ def _():
     ax.label(math.pi, 0, "angle φ", "ink", 13, "end", dy=33)
     f.text(60, 16, "loudness factor", "ink", 13, "start")
     return f
+
+
+# -- 8.4 limits at infinity and infinite limits -------------------------------
+
+_GR = 9.81 * 6371 / 1000  # megajoules that lift one kilogram out of the Earth's pull
+
+
+def _lift(h):
+    """Megajoules that lift one kilogram from the ground to the height h, in kilometres."""
+    return _GR * h / (6371 + h)
+
+
+def _thousands(v):
+    return f"{v:,.0f}"
+
+
+@figure("inf-work")
+def _():
+    f = Fig(660, 330, "The energy that lifts one kilogram from the ground, against the height, from 0 to 400,000 kilometres. The curve rises steeply at first, bends over and then runs almost level just below a dashed line at 62.5 megajoules. Two dots mark the height of television satellites, 35,786 kilometres with 53.1 megajoules, and the distance of the Moon, 384,400 kilometres with 61.5 megajoules. A straight line for the rule of 9.81 megajoules for every 1,000 kilometres leaves the picture almost at once, next to the left edge.")
+    ax = Axes(f, (70, 40, 530, 240), (0, 400000), (0, 70), grid=(100000, 10), ticks=(100000, 10), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 100000, 200000, 300000, 400000), range(0, 71, 10), fmt=_thousands)
+    ax.seg(0, _GR, 400000, _GR, "done", 1.5, dash=True)
+    ax.seg(0, 0, 70 / 9.81 * 1000, 70, "warn", 1.8)
+    ax.plot(_lift, "path", 3, samples=2400)
+    ax.dot(35786, _lift(35786), "path", "television satellites: 53.1", 12, 16)
+    ax.dot(384400, _lift(384400), "path", "the Moon's distance: 61.5", -8, 20, "end")
+    ax.label(200000, _GR, "the level 62.5", "done", 13, dy=-10, bold=True)
+    ax.label(16000, 24, "9.81 for every 1,000 km", "warn", 13, "start", bold=True)
+    f.text(70, 18, "megajoules to lift 1 kg", "ink", 13, "start")
+    ax.label(400000, 0, "height in km", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("inf-height")
+def _():
+    f = Fig(660, 330, "The greatest height that a body reaches, against the speed with which it leaves the ground, from 0 to 12 kilometres per second. The curve stays near the bottom up to about 8 kilometres per second, then bends upwards more and more sharply and leaves the picture at the top just left of a dashed vertical line at 11.18 kilometres per second. Dots mark 10 kilometres per second with 25,500 kilometres and 11 kilometres per second with 193,000 kilometres. To the right of the dashed line there is no curve.")
+    ax = Axes(f, (86, 40, 514, 240), (0, 12), (0, 400000), grid=(1, 100000), ticks=(1, 100000), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 13, 2), (0, 100000, 200000, 300000, 400000), fmt=_thousands)
+    c2 = 2 * 9.81 * 6.371
+    vesc = math.sqrt(c2)
+    ax.seg(vesc, 0, vesc, 400000, "warn", 1.5, dash=True)
+    top = lambda v: 6371 * v * v / (c2 - v * v)  # noqa: E731
+    ax.plot(top, "path", 3, domain=(0, vesc - 0.002), samples=4000)
+    ax.dot(10, top(10), "path", "10 km/s: 25,500 km", -10, -12, "end")
+    ax.dot(11, top(11), "path", "11 km/s: 193,000 km", -12, -6, "end")
+    ax.label(vesc, 330000, "11.18", "warn", 13, "start", dx=8, bold=True)
+    ax.label(vesc, 300000, "no top", "warn", 13, "start", dx=8)
+    f.text(86, 18, "greatest height in km", "ink", 13, "start")
+    ax.label(12, 0, "speed at the start in km/s", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("inf-blocks")
+def _():
+    f = Fig(660, 330, "Six small graphs that show how six functions behave far to the right. The exponential e to the x climbs out of the picture. The exponential e to the minus x falls onto the axis. The logarithm keeps rising, more and more slowly. The arc tangent levels off under a dashed line at pi over 2, and on the left above a dashed line at minus pi over 2. The sine swings up and down for ever between minus 1 and 1. The sine of x divided by x swings as well, but its swings shrink onto the axis.")
+    half = math.pi / 2
+    panels = (
+        ("e to the x: beyond every bound", (-4, 4), (-0.6, 8), math.exp, None, ()),
+        ("e to the minus x: to 0", (-4, 4), (-0.6, 8), lambda x: math.exp(-x), None, ()),
+        ("ln x: beyond every bound, slowly", (0, 30), (-2.5, 4.5), math.log, (0.03, 30), ()),
+        ("arctan x: to π/2", (-14, 14), (-2.2, 2.2), math.atan, None, (half, -half)),
+        ("sin x: no limit", (0, 44), (-1.8, 1.8), math.sin, None, ()),
+        ("sin x / x: to 0", (0, 44), (-0.5, 1.25), lambda x: math.sin(x) / x, (0.01, 44), ()),
+    )
+    for i, (name, xr, yr, fn, dom, levels) in enumerate(panels):
+        x0 = 30 + (i % 3) * 212
+        y0 = 22 + (i // 3) * 156
+        ax = Axes(f, (x0, y0, 176, 104), xr, yr, grid=0, ticks=0, xname="", yname="")
+        for lv in levels:
+            ax.seg(xr[0], lv, xr[1], lv, "done", 1.3, dash=True)
+        ax.plot(fn, "path", 2.4, domain=dom, samples=900)
+        f.text(x0 + 88, y0 + 128, name, "ink", 12.5)
+    return f
+
+
+@figure("inf-two")
+def _():
+    f = Fig(660, 290, "The graph of x divided by the root of x squared plus 1, for x from minus 8 to 8. It is an S-shaped curve through the origin. On the right it levels off just under a dashed line at the height 1. On the left it levels off just above a dashed line at the height minus 1.")
+    ax = Axes(f, (60, 26, 540, 226), (-8, 8), (-1.4, 1.4), grid=(2, 0.5), ticks=(2, 0.5), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, range(-8, 9, 2), (-1, -0.5, 0, 0.5, 1))
+    ax.seg(-8, 1, 8, 1, "done", 1.5, dash=True)
+    ax.seg(-8, -1, 8, -1, "warn", 1.5, dash=True)
+    ax.plot(lambda x: x / math.sqrt(x * x + 1), "path", 3)
+    ax.label(-7.8, 1, "far to the right: 1", "done", 13, "start", dy=-10, bold=True)
+    ax.label(7.8, -1, "far to the left: −1", "warn", 13, "end", dy=18, bold=True)
+    return f
+
+
+@figure("inf-slant")
+def _():
+    f = Fig(660, 320, "The graph of the root of x squared plus 6x. It has two branches. The right one starts on the axis at x = 0 and rises, and comes closer and closer from below to a dashed line that climbs with the slope 1 and crosses the upright axis at 3. The left one starts on the axis at x = minus 6 and rises to the left, coming closer and closer from below to a second dashed line, the mirror image of the first, which falls with the slope minus 1. Between minus 6 and 0 there is no graph.")
+    ax = Axes(f, (60, 30, 540, 250), (-18, 12), (0, 15), grid=(3, 3), ticks=(3, 3), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, range(-18, 13, 3), range(0, 16, 3))
+    ax.seg(-3, 0, 12, 15, "done", 1.5, dash=True)
+    ax.seg(-18, 15, -3, 0, "warn", 1.5, dash=True)
+    g = lambda x: math.sqrt(x * x + 6 * x)  # noqa: E731
+    ax.plot(g, "path", 3, domain=(0, 12), samples=900)
+    ax.plot(g, "path", 3, domain=(-18, -6), samples=900)
+    ax.label(4.4, 9.2, "y = x + 3", "done", 13, "end", bold=True)
+    ax.label(-10.4, 9.2, "y = −x − 3", "warn", 13, "start", bold=True)
+    ax.label(9.5, 6.6, "the curve", "path", 13, "start", bold=True)
+    return f
+
+
+@figure("inf-rating")
+def _():
+    f = Fig(660, 310, "The average of a restaurant's ratings against the number of new ratings, from 0 to 1,500. It starts at 3.2 stars, climbs quickly at first and then more and more slowly towards a dashed line at 5 stars. Dots mark 91 new ratings, where the average passes 4.45, and 1,400 new ratings, where it passes 4.95. The gap between the curve and the dashed line is marked as 72 divided by the number of all ratings.")
+    ax = Axes(f, (70, 40, 530, 220), (0, 1500), (3, 5.2), grid=(250, 0.5), ticks=(250, 0.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 1501, 250), (3, 3.5, 4, 4.5, 5), fmt=lambda v: f"{v:,.0f}" if v > 5.5 or v == 0 else show(v))
+    a = lambda n: (128 + 5 * n) / (40 + n)  # noqa: E731
+    ax.seg(0, 5, 1500, 5, "done", 1.5, dash=True)
+    ax.plot(a, "path", 3, samples=1500)
+    ax.dot(91, a(91), "warn", "91 ratings: shown as 4.5", 12, 16)
+    ax.dot(1400, a(1400), "warn", "1,400 ratings: shown as 5.0", -6, 22, "end")
+    ax.seg(250, a(250), 250, 5, "ink", 1.6)
+    ax.label(262, 4.62, "the gap: 72 / (40 + n)", "ink", 13, "start")
+    f.text(70, 18, "average in stars", "ink", 13, "start")
+    ax.label(1500, 3, "new ratings n, all of 5 stars", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("inf-pump")
+def _():
+    f = Fig(660, 320, "The best possible heat output of a heat pump for each unit of electricity, against the temperature of the heating water, from 0 to 90 degrees Celsius, on a day with 0 degrees outside. The curve comes down steeply from the top of the picture beside the upright axis, bends, and then falls slowly. It stays above a dashed line at the height 1. Dots mark 35 degrees with 8.8 and 55 degrees with 6.0.")
+    ax = Axes(f, (70, 40, 530, 232), (0, 90), (0, 22), grid=(10, 2), ticks=(10, 2), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 91, 10), range(0, 23, 4))
+    cop = lambda c: (273.15 + c) / c  # noqa: E731
+    ax.seg(0, 1, 90, 1, "done", 1.5, dash=True)
+    ax.plot(cop, "path", 3, domain=(1, 90), samples=1800)
+    ax.dot(35, cop(35), "warn", "floor heating, 35°: 8.8", 12, -10)
+    ax.dot(55, cop(55), "warn", "radiators, 55°: 6.0", 10, -12)
+    ax.label(88, 1, "the level 1", "done", 13, "end", dy=-9, bold=True)
+    f.text(70, 18, "units of heat for one unit of electricity, at best", "ink", 13, "start")
+    ax.label(90, 0, "temperature of the heating water in °C", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("inf-horn")
+def _():
+    f = Fig(660, 310, "The pitch of the train's horn for a microphone 10 metres beside the track, against the time from 8 seconds before the train passes to 8 seconds after. The curve is S-shaped and falls. On the left it runs just under a dashed line at 755.0 hertz, around the time 0 it falls quickly through 700 hertz, and on the right it runs just above a dashed line at 652.4 hertz.")
+    ax = Axes(f, (70, 40, 530, 220), (-8, 8), (640, 770), grid=(2, 20), ticks=(2, 20), xname="", yname="", tick_labels=False)
+    for v in range(-8, 9, 2):
+        f.text(ax.X(v), ax.y + ax.h + 14, show(v), "muted", 11)
+    for v in range(640, 771, 20):
+        f.text(ax.x - 8, ax.Y(v), show(v), "muted", 11, "end")
+    pitch = lambda t: 700 * 343 / (343 + 25 * (25 * t) / math.hypot(10, 25 * t))  # noqa: E731
+    ax.seg(-8, 700 * 343 / 318, 8, 700 * 343 / 318, "done", 1.5, dash=True)
+    ax.seg(-8, 700 * 343 / 368, 8, 700 * 343 / 368, "warn", 1.5, dash=True)
+    ax.plot(pitch, "path", 3, samples=1600)
+    ax.label(7.8, 755.03, "long before: 755.0 Hz", "done", 13, "end", dy=-9, bold=True)
+    ax.label(-7.8, 652.45, "long after: 652.4 Hz", "warn", 13, "start", dy=-9, bold=True)
+    f.text(70, 18, "pitch in hertz", "ink", 13, "start")
+    ax.label(8, 640, "seconds after the train has passed", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("inf-babylon")
+def _():
+    f = Fig(660, 330, "The step function of the old rule for the root of 4, which sends x to half of x plus 4 over x, for x from 0 to 12. The curve comes down steeply from the top of the picture beside the upright axis, has its lowest point at x = 2 with the height 2, and then rises, coming closer and closer from above to a dashed line through the origin with the slope one half. A second thin line, y = x, crosses the curve at its lowest point.")
+    ax = Axes(f, (60, 30, 540, 262), (0, 12), (0, 8), grid=(1, 1), ticks=(1, 1), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 13, 2), range(0, 9, 2))
+    step = lambda x: (x + 4 / x) / 2  # noqa: E731
+    ax.seg(0, 0, 12, 6, "done", 1.5, dash=True)
+    ax.seg(0, 0, 8, 8, "muted", 1.2)
+    ax.plot(step, "path", 3, domain=(0.2, 12), samples=1800)
+    ax.dot(2, 2, "warn")
+    ax.label(3.1, 0.62, "the dot: the root, (2, 2)", "warn", 13, "start")
+    ax.label(10.6, 4.7, "y = x / 2", "done", 13, "start", bold=True)
+    ax.label(6.6, 7.4, "y = x", "muted", 13, "end")
+    ax.label(8, 5.1, "the next guess", "path", 13, "end", bold=True)
+    return f
+
+
+def _temper(scores, tau):
+    """The softmax of the scores at the temperature tau, worked out without overflow."""
+    m = max(scores)
+    e = [math.exp((s - m) / tau) for s in scores]
+    return [v / sum(e) for v in e]
+
+
+@figure("inf-softmax")
+def _():
+    f = Fig(660, 320, "Three curves that show the three outputs for the scores 2, 1 and 0.5, against the temperature on a scale from 0.05 to 100 in which each step is a factor of 10. At the right all three run together towards a dashed line at one third. Towards the left they separate: the output of the largest score climbs to 1, and the two others fall to 0. At the temperature 1 they are 0.63, 0.23 and 0.14.")
+    lo = math.log10(0.05)
+    ax = Axes(f, (70, 36, 530, 232), (0, 2 - lo), (0, 1.05), grid=(0, 0.25), ticks=(0, 0.25), xname="", yname="", tick_labels=False)
+    for v in (0, 0.25, 0.5, 0.75, 1):
+        f.text(ax.x - 8, ax.Y(v), show(v), "muted", 11, "end")
+    for name in ("0.05", "0.1", "1", "10", "100"):
+        x = math.log10(float(name)) - lo
+        f.line(ax.X(x), ax.y, ax.X(x), ax.y + ax.h, "muted", 0.6)
+        f.text(ax.X(x), ax.y + ax.h + 14, name, "muted", 11)
+    ax.seg(0, 1 / 3, 2 - lo, 1 / 3, "muted", 1.3, dash=True)
+    for i, colour in enumerate(("path", "done", "warn")):
+        ax.plot(lambda x, i=i: _temper((2.0, 1.0, 0.5), 10 ** (x + lo))[i], colour, 2.8, samples=600)
+    ax.label(math.log10(0.12) - lo, 0.87, "score 2", "path", 13, "start", bold=True)
+    ax.label(-0.15 - lo, 0.2, "score 1", "done", 13, "end", bold=True)
+    ax.label(0.12 - lo, 0.05, "score 0.5", "warn", 13, "start", bold=True)
+    ax.label(1.95 - lo, 1 / 3, "one third", "muted", 13, "end", dy=-9)
+    ax.label(2 - lo, 0, "temperature τ", "ink", 13, "end", dy=33)
+    f.text(70, 16, "outputs", "ink", 13, "start")
+    return f
+
+
+@figure("inf-flat")
+def _():
+    f = Fig(660, 300, "The graph of the sine of x squared, divided by x, for x from 1 to 14. It swings between two walls, one over x above the axis and its mirror image below, which both close in on the axis. The swings get lower and lower and at the same time closer and closer together, so that each fall from a top to the next bottom stays about as steep as the one before.")
+    ax = Axes(f, (60, 26, 540, 236), (0, 14), (-1.05, 1.05), grid=(2, 0.5), ticks=(2, 0.5), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 15, 2), (-1, -0.5, 0, 0.5, 1))
+    ax.plot(lambda x: 1 / x, "done", 1.6, domain=(0.95, 14), samples=600)
+    ax.plot(lambda x: -1 / x, "done", 1.6, domain=(0.95, 14), samples=600)
+    ax.plot(lambda x: math.sin(x * x) / x, "path", 1.9, domain=(1, 14), samples=9000)
+    ax.label(3.2, 0.52, "the wall 1 / x", "done", 13, "start", bold=True)
+    return f

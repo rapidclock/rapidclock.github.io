@@ -9,7 +9,7 @@ prereqs:
   - /math/algebra-refresher/algebraic-fractions-and-roots/
   - /math/trigonometry/small-angles/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
 ---
 
 ## The problem
