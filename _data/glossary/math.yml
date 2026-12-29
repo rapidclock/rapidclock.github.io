@@ -61,6 +61,9 @@
   auto: false
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
   definition: "A list of numbers that grows by adding the same amount at each step, like 5, 8, 11, 14."
+- term: "arithmetic-geometric mean"
+  home: /math/limits-and-continuity/limits-of-sequences/
+  definition: "The number that two sequences close in on when two positive numbers are replaced, again and again, by their arithmetic mean and their geometric mean. It gives the exact period of a pendulum."
 - term: "asymptote"
   also: ["asymptotes"]
   home: /math/functions/rational-functions/
@@ -88,6 +91,11 @@
   also: ["binomial coefficients"]
   home: /math/advanced-algebra/binomial-theorem/
   definition: "The number of ways to choose k things out of n. It is also the number in front of a term when (a + b)ⁿ is multiplied out."
+- term: "bounded"
+  auto: false
+  local: ["bounded"]
+  home: /math/limits-and-continuity/limits-of-sequences/
+  definition: "Of a sequence: all its terms lie between two fixed numbers. Every convergent sequence is bounded, and a bounded sequence need not converge."
 - term: "calculus"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The part of mathematics that works with limits: rates of change at a point, totals of changing quantities, and the link between the two."
@@ -507,6 +515,12 @@
   also: ["moduli"]
   home: /math/complex-numbers/the-complex-plane/
   definition: "The length of the arrow of a complex number, √(a² + b²)."
+- term: "monotone"
+  home: /math/limits-and-continuity/limits-of-sequences/
+  definition: "Of a sequence: rising all the way, or falling all the way. Equal neighbours are allowed."
+- term: "monotone convergence theorem"
+  home: /math/limits-and-continuity/limits-of-sequences/
+  definition: "A sequence that rises and has an upper bound converges, and so does one that falls and has a lower bound. It proves that a limit exists without saying what it is."
 - term: "monotonic"
   home: /math/functions/reading-a-graph/
   definition: "Always going up, or always going down."
@@ -813,6 +827,10 @@
   auto: false
   home: /math/advanced-algebra/recurrences/
   definition: "A fixed point is stable when values that start near it move towards it."
+- term: "subsequence"
+  also: ["subsequences"]
+  home: /math/limits-and-continuity/limits-of-sequences/
+  definition: "Endlessly many terms of a sequence, kept in their order. If a sequence has a limit, every subsequence has the same limit."
 - term: "subset"
   also: ["subsets"]
   home: /math/reading-and-reasoning/sets-and-intervals/

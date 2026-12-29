@@ -9,7 +9,7 @@ prereqs:
   - /math/functions/rational-functions/
   - /math/exponentials-and-logarithms/the-number-e/
 next:
-  - /math/limits-and-continuity/
+  - /math/limits-and-continuity/limits-of-sequences/
 ---
 
 ## The problem

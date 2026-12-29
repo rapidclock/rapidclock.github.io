@@ -347,3 +347,128 @@ def _(a):
     a("the schedule", 69250 < math.log(2) / 1e-5 < 69350 and 6880 < math.log(2) / 1e-4 < 6960 and max(0.5, math.exp(-1e-5 * 70000)) == 0.5 and max(0.5, math.exp(-1e-5 * 69000)) > 0.5, says="after about 69,300 steps")
     a("work it", _all(((lead(2, 1), "0.8808"), (lead(2, 0.5), "0.9820"), (math.log(99), "4.595"), (2 / math.log(99), "0.435"), (lead(1, 0.5), "0.8808"), (math.log(99), "4.6"))), says="so $$\\tfrac{2}{\\tau} \\geq \\ln 99 = 4.595$$ and $$\\tau \\leq 0.435$$")
     a("too large for the machine", 1.79e308 < math.exp(709.78) < float("inf") == 1.8e308, says="about $$1.8 \\cdot 10^{308}$$")
+
+
+# ----- 8.5 limits of sequences -----
+
+
+def _lake(r, x0, n):
+    """The shares of a lake with the rate r for the summers 0 to n."""
+    xs = [x0]
+    for _ in range(n):
+        xs.append(r * xs[-1] * (1 - xs[-1]))
+    return xs
+
+
+def _means(a, b, n):
+    """n steps of the arithmetic-geometric mean, as a list of pairs."""
+    out = [(a, b)]
+    for _ in range(n):
+        a, b = (a + b) / 2, math.sqrt(a * b)
+        out.append((a, b))
+    return out
+
+
+def _kelly(stake, q=0.6):
+    """Kelly's growth rate in bits per bet."""
+    return q * math.log2(1 + stake) + (1 - q) * math.log2(1 - stake)
+
+
+def _key_presses(count):
+    """A calculator with nine decimals: what it shows after each press of the root key, starting from 2."""
+    from decimal import Decimal, localcontext
+
+    shown = []
+    with localcontext() as ctx:
+        ctx.prec = 40
+        x = Decimal(2)
+        for _ in range(count):
+            x = x.sqrt().quantize(Decimal("0.000000001"))
+            shown.append(x)
+    return shown
+
+
+def _kepler(m, e, n):
+    """E_0 = M and n steps of E -> M + e sin E."""
+    out = [m]
+    for _ in range(n):
+        out.append(m + e * math.sin(out[-1]))
+    return out
+
+
+@page(S + "limits-of-sequences/")
+def _(a):
+    up, low = _lake(2.8, 0.2, 60), _lake(3.2, 0.2, 60)
+    L = 9 / 14
+    a("opening table", _all(((up[1], "0.4480"), (up[2], "0.6924"), (up[3], "0.5963"), (up[4], "0.6740"), (up[5], "0.6152"), (up[6], "0.6628"), (up[7], "0.6258"), (up[8], "0.6557"), (up[9], "0.6321"), (up[20], "0.6438"), (up[30], "0.6430"), (low[1], "0.5120"), (low[2], "0.7995"), (low[3], "0.5129"), (low[4], "0.7995"), (low[5], "0.5130"), (low[6], "0.7995"), (low[7], "0.5130"), (low[8], "0.7995"), (low[9], "0.5130"), (low[20], "0.7995"), (low[30], "0.7995"), (1 - 1 / 2.8, "0.643"))) and 1 - 1 / 3.2 == 0.6875 and close(3.2 * 0.6875 * 0.3125, 0.6875), says="| 5 | 0.6152 | 0.5130 | 30 | 0.6430 | 0.7995 |")
+    a("step 1", all(F(1, n + 1) < t and F(1, n) >= t for n, t in ((10, F(1, 10)), (100, F(1, 100)), (1000, F(1, 1000)), (10**6, F(1, 10**6)))) and abs(up[9] - L) > 0.01 and all(abs(v - L) < 0.01 for v in up[10:]) and abs(up[19] - L) >= 0.001 and all(abs(v - L) < 0.001 for v in up[20:]), says="within 0.01 of 0.6429 from summer 10 on, and within 0.001 from summer 20 on")
+    f3 = lambda n: (3**n + 2**n) / (3 ** (n + 1) - 2**n)
+    a("step 3", _all(((f3(1), "0.714"), (f3(2), "0.565"), (f3(5), "0.395"), (f3(10), "0.341"), (f3(20), "0.3335"))) and abs(1000 * math.sin(1 / 1000) - 1) < 1e-6 and all(abs(math.sin(math.pi * n)) < 1e-12 for n in range(8)), says="The terms are 0.714, 0.565 and 0.395 for n = 1, 2 and 5, then 0.341 for n = 10 and 0.3335 for n = 20.")
+    sq = [0.0]
+    for k in range(1, 1001):
+        sq.append(sq[-1] + 1 / k**2)
+    a("step 4", _all(((sq[10], "1.5498"), (sq[100], "1.6350"), (sq[1000], "1.6439"), (math.pi**2 / 6, "1.6449"))) and all(sq[n] < 2 - 1 / n for n in range(2, 1001)), says="$$s_{10} = 1.5498$$, $$s_{100} = 1.6350$$ and $$s_{1000} = 1.6439$$")
+    lo = lambda n: (1 + 1 / n) ** n
+    hi = lambda n: (1 + 1 / n) ** (n + 1)
+    a("step 5", _all(((lo(3), "2.3704"), (lo(4), "2.4414"), (lo(1000), "2.7169"), (hi(3), "3.1605"), (hi(4), "3.0518"), (hi(1000), "2.7196"), (lo(1000), "2.71692"), (hi(1000), "2.71964"), ((1 - 1 / 1000) ** 1000, "0.36770"), ((1 + 2 / 1000) ** 1000, "7.37431"), ((1 + 1e-6) ** 1000, "1.00100"), (math.e**2, "7.38906"), (1 / math.e, "0.36788"), (math.e, "2.71828"), (10**6 * math.log10(1.001), "434"))) and lo(2) == 2.25 and hi(2) == 3.375 and all(lo(n) < lo(n + 1) < math.e < hi(n + 1) < hi(n) for n in range(1, 200)), says="this cage reads $$2.71692 \\le e \\le 2.71964$$")
+    nest = [math.sqrt(2)]
+    gold = [1.0]
+    for _ in range(8):
+        nest.append(math.sqrt(2 + nest[-1]))
+        gold.append(1 + 1 / gold[-1])
+    phi = (1 + math.sqrt(5)) / 2
+    a("step 6", _all(((nest[0], "1.41421"), (nest[1], "1.84776"), (nest[2], "1.96157"), (nest[3], "1.99037"), (nest[4], "1.99759"), (gold[3], "1.6667"), (gold[5], "1.625"), (gold[6], "1.6154"), (phi, "1.6180"), (1 / phi, "0.618"))) and gold[:5] == [1.0, 2.0, 1.5, 1 + 1 / 1.5, 1.6] and 0.618**15 <= 0.001 < 0.618**14 and all(abs(gold[n + 1] - phi) <= 0.618034 * abs(gold[n] - phi) for n in range(8)), says="at most 0.001 after 14 steps")
+    c = lambda m: (1 - 1 / m) ** m
+    a("the derivation", _all(((100**0.01, "1.0471"), (1 + math.sqrt(2 / 99), "1.1421"), (1 / 11, "0.0909"), (math.log(1.1), "0.0953"))) and all(close(hi(n), 1 / c(n + 1)) and 1 / (n + 1) < math.log(1 + 1 / n) < 1 / n for n in (1, 2, 7, 50, 3000)) and all(c(m) < c(m + 1) for m in range(1, 200)) and all(n / (n + 2) < math.log(1 + u) / u < (n + 1) / n for n, u in ((1, 0.7), (3, 0.3), (99, 0.0101))), says="For n = 10 this reads $$0.0909 < 0.0953 < 0.1$$.")
+    # examples
+    root = lambda k: 2 ** (1 / 2**k)
+    ak = lambda k: 2**k * (root(k) - 1)
+    keys = _key_presses(33)
+    calc = lambda k: 2**k * (float(keys[k - 1]) - 1)
+    a("example 1", _all(((root(1), "1.414213562"), (root(2), "1.189207115"), (root(3), "1.090507733"), (root(5), "1.021897149"), (root(10), "1.000677131"), (ak(1), "0.828427"), (ak(2), "0.756828"), (ak(3), "0.724062"), (ak(5), "0.700709"), (ak(10), "0.693382"), (math.log(2), "0.693147"), (0.828427 - 0.693147, "0.135280"), (0.756828 - 0.693147, "0.063681"), (0.724062 - 0.693147, "0.030915"), (0.700709 - 0.693147, "0.007562"), (0.693382 - 0.693147, "0.000235"), (0.007562 / 0.000235, "32.2"), (1024 * (10 ** (1 / 1024) - 1), "2.305176"), (math.log(10), "2.302585"), (10 ** (1 / 1024), "1.002251148"), (0.000677131 / 0.002251148, "0.30079"), (math.log10(2), "0.30103"), (2**20 * 0.000000661, "0.693109"), (2**15 * 0.000021153, "0.693142"), (2**25 * 0.000000020, "0.671"))) and 1.4e-16 < (2.305176 - 2.302585) / 2**44 < 1.55e-16 and [str(keys[k - 1]) for k in (15, 20, 25, 30)] == ["1.000021153", "1.000000661", "1.000000020", "1.000000000"] and min(range(1, 34), key=lambda k: abs(calc(k) - math.log(2))) == 15 and all(calc(k) == 0 for k in range(30, 34)), says="$$2^{20} \\cdot 0.000000661 = 0.693109$$")
+    am = _means(1.0, math.cos(math.radians(30)), 3)
+    t0 = 2 * math.pi * math.sqrt(2.5 / 9.81)
+    a("example 2", _all(((am[0][1], "0.8660254"), (am[1][0], "0.9330127"), (am[1][1], "0.9306049"), (am[2][0], "0.9318088"), (am[2][1], "0.9318080"), (am[3][0], "0.9318084"), (am[3][1], "0.9318084"), (am[0][0] - am[0][1], "0.1339746"), (am[1][0] - am[1][1], "0.0024078"), (am[2][0] - am[2][1], "0.0000008"), (t0, "3.172"), (3.172 / 0.9318084, "3.404"), (math.pi / 3, "1.0472"), (1 + 1.0472**2 / 16, "1.0685"), (3.172 * 1.0685, "3.389"), (100 / 0.9318084 - 100, "7.3"), (1 / _means(1.0, math.cos(math.pi / 4), 8)[-1][0], "1.180"), (1 + (math.pi / 2) ** 2 / 16, "1.154"))) and all(close(p[0] - p[1], (math.sqrt(q[0]) - math.sqrt(q[1])) ** 2 / 2, abs_=1e-9) and p[0] - p[1] <= (q[0] - q[1]) / 2 and q[1] <= p[1] <= p[0] <= q[0] for q, p in zip(am, am[1:])) and 6.5 < (am[0][0] - am[0][1]) ** 2 / (am[1][0] - am[1][1]) < 8 and 0.004 < (1.0732 - 1.0685) / 1.0732 < 0.005, says="$$M(1,\\, 0.8660254) = 0.9318084$$")
+    fr = [F(1, 5)]
+    for _ in range(5):
+        fr.append(F(16, 5) * fr[-1] * (1 - fr[-1]))
+    a("example 3", all(close(r * x * (1 - x) - (1 - 1 / r), (1 - r * x) * (x - (1 - 1 / r))) for r in (2.8, 3.2) for x in (0.1, 0.55, 0.9)) and close(2.8 * 0.7 * 0.3, 0.588) and close(2.8 * 0.25, 0.7) and close(1 - 2.8 * 0.5, -0.4) and close(1 - 2.8 * 0.7, -0.96) and all(0.5 <= v <= 0.7 for v in up[2:]) and all(abs(w - L) <= 0.96 * abs(v - L) + 1e-15 for v, w in zip(up[2:], up[3:])) and abs(up[2] - L) <= 0.05 and close(1 - 3.2 * 0.6375, -1.04) and close(1 - 3.2 * 0.7375, -1.36) and fr[1] == F(64, 125) and fr[2] == F(62464, 78125) and all(v.denominator == 5 ** (2 ** (k + 1) - 1) for k, v in enumerate(fr)) and max(low) <= 0.8 and _all(((3.2 * 0.5130 * 0.4870, "0.7995"), ((0.5130 + 0.7995) / 2, "0.656"), (L, "0.6429"))) and all(abs(low[n] - 0.5130) < 1e-4 and abs(low[n + 1] - 0.7995) < 1e-4 for n in (41, 51)), says="$$3.2 \\cdot 0.5130 \\cdot 0.4870 = 0.7995$$")
+    # problems
+    n = 1000
+    a(1, _all((((3 * n * n - n) / (n * n + 5), "2.99899"), (math.sqrt(4 * n * n + 3 * n) - 2 * n, "0.74986"), (n * math.sin(2 / n), "1.9999987"), ((5 * n) ** (1 / n), "1.00855"), ((n * (n + 1) / 2) / n**2, "0.5005"), (math.factorial(10) / 10**10, "0.00036"), (0.99**100, "0.366"), (0.99**1000, "0.00004"))) and abs((3 * 10**12 - 10**6) / (10**12 + 5) - 3) < 1e-5 and abs(math.sqrt(4e12 + 3e6) - 2e6 - 0.75) < 1e-3 and 1.01**2000 > 1e8, says="(a) 3. (b) $$\\tfrac34$$. (c) 2. (d) 0. (e) No limit. (f) 1. (g) 0. (h) $$\\tfrac12$$.")
+    a(2, _all(((math.sqrt(101) - 10, "0.0499"), ((10**8 + 1) / 10100, "9901"), (math.cos(0.1), "0.9950"))) and F(10001, 200) == F("50.005") and str(10**12 // 7) == "142857142857" and [round(math.sin(k * math.pi / 2)) for k in range(1, 9)] == [1, 0, -1, 0, 1, 0, -1, 0] and [F(k) ** ((-1) ** k) for k in range(1, 7)] == [1, 2, F(1, 3), 4, F(1, 5), 6] and [F(1 + (-1) ** k, k) for k in range(1, 7)] == [0, 1, 0, F(1, 2), 0, F(1, 3)], says="(a) Diverges. (b) Diverges. (c) Diverges, unbounded. (d) 0. (e) 0. (f) Diverges. (g) Goes to ∞. (h) 1.")
+    n = 10000
+    a(3, _all((((1 + 3 / n) ** n, "20.0765"), ((1 - 2 / n) ** n, "0.13531"), ((1 + 1 / n) ** math.sqrt(n), "1.01005"), ((n / (n + 1)) ** n, "0.36790"), (((n + 2) / (n - 1)) ** n, "20.0825"), ((1 - 1 / n**2) ** n, "0.99990"), (1.1**100, "13781"), (math.e**3, "20.0855"), (math.e**-2, "0.1353"), (1 / math.e, "0.3679"))) and abs((1 + 1 / 10**7) ** (3 * 10**7) - math.e**3) < 1e-4, says="(a) $$e^3$$. (b) $$e^{-2}$$. (c) $$e^3$$. (d) 1. (e) ∞. (f) $$\\tfrac1e$$. (g) $$e^3$$. (h) 1.")
+    a(4, math.sqrt(10**8 + 1) - 10**4 < 1e-4 and all(0 < 1 / k for k in (1, 10**9)) and (-1) ** 2 == 1 and [(-1) ** k for k in (1, 2, 3)] == [-1, 1, -1], says="(a) True. (b) False. (c) False. (d) True. (e) False. (f) True. (g) False. (h) True. (i) True. (j) False.")
+    mars = _kepler(2.0, 0.0934, 40)
+    h1, h2 = _kepler(1.0, 0.967, 600), _kepler(2.0, 0.967, 600)
+    first = lambda h: next(i for i, v in enumerate(h) if abs(v - h[-1]) < 1e-6)
+    a(5, _all(((mars[1], "2.084928"), (mars[2], "2.081325"), (mars[3], "2.081490"), (mars[4], "2.081483"), (math.sin(2), "0.909297"), (math.log(1e-6), "-13.816"), (math.log(0.967), "-0.03356"), (-13.816 / -0.03356, "411.7"), (h1[-1], "1.9114"), (h2[-1], "2.5440"), (abs(math.cos(1.9114)), "0.3341"), (abs(math.cos(2.5440)), "0.8267"), (0.967 * 0.3341, "0.323"), (0.967 * 0.8267, "0.799"), (abs(mars[1] - mars[-1]), "0.0034"), (abs(mars[2] - mars[-1]), "0.00016"), (abs(mars[3] - mars[-1]), "0.0000072"), (0.0934**2, "0.0087"), (0.0934**3, "0.00081"), (0.0934**4, "0.000076"), (math.sin(2.081483), "0.872409"), (2 + 0.0934 * 0.872409, "2.081483"))) and 6.15e-8 < 0.0934**7 < 6.25e-8 and 5.75e-9 < 0.0934**8 < 5.85e-9 and 0.967**412 <= 1e-6 < 0.967**411 and first(h1) == 12 and first(h2) == 58 and 1.25e-6 < 0.323**12 < 1.35e-6 and 2.15e-6 < 0.799**58 < 2.25e-6 and all(abs(mars[k] - mars[-1]) <= 0.0934 ** (k + 1) for k in range(8)), says="(a) 2.084928, 2.081325, 2.081490, 2.081483. (b), (c) The gap shrinks at least by the factor e per step, and seven steps guarantee $$10^{-8}$$ for Mars. (d) 411 steps, and no contradiction: the guarantee covers the worst M. (e) The factor is about $$e\\,\\lvert \\cos E^* \\rvert$$, which is 0.323 and 0.799. The rule is slowest at the nearest and the farthest point of the orbit.")
+    m = 10000
+    z = (1 - 1 / m) ** 7000
+    a(6, _all(((z, "0.496568"), (math.exp(-0.7), "0.4966"), (math.exp(-0.7) * (1 - 1 / m) ** 0.7, "0.49655"), (math.exp(-0.7), "0.49659"), (0.5034**7, "0.0082"), ((1 - z) ** 7, "0.008196"), (1 / 0.0082, "122"), (math.exp(-1.4), "0.2466"), (0.7534**7, "0.138"), (math.exp(-0.6), "0.5488"), (0.4512**3, "0.092"))) and all((1 - 1 / k) / math.e < c(k) < 1 / math.e for k in (2, 10, 10000)) and close(z, c(m) ** 0.7), says="(a) $$z = c_m^{\\,0.7} \\approx e^{-0.7} = 0.4966$$. (b) The estimate is off by less than one part in ten thousand. (c) 0.0082. (d) It converges to $$\\left(1 - e^{-0.7}\\right)^7$$: only the bits per item and k matter. (e) 13.8% with k = 7 against 9.2% with k = 3.")
+    s7 = lambda k: sum(k / (k * k + j) for j in range(1, k + 1))
+    a(7, [round(2 + 0.1 * 3**k, 1) for k in range(6)] == [2.1, 2.3, 2.9, 4.7, 10.1, 26.3] and _all(((0.99**1024, "0.00003"), (s7(10), "0.9486"), (s7(100), "0.9950"), (10 / 11, "0.9091"), (100 / 101, "0.9901"), (10000 / 10001, "0.9999"), (0.99**4, "0.9606"), (0.99**16, "0.8515"))) and all(k / (k + 1) <= s7(k) <= k * k / (k * k + 1) for k in (3, 50, 400)), says="(a) The sequence goes to ∞, since the gap to 2 triples at every step. (b) The limit is 0. (c) The limit is 1. (d) The limit is 1, which is at least 1 and not greater than 1.")
+    norm = lambda p: (3**p + 4**p) ** (1 / p)
+    a(8, norm(1) == 7 and norm(2) == 5 and 3**10 + 4**10 == 1107625 and _all(((norm(4), "4.2846"), (norm(10), "4.0220"), (norm(8) / 4, "1.0120"), (norm(9) / 4, "1.0081"), (math.log(2) / math.log(1.01), "69.7"), (2 ** (1 / 69), "1.01010"), (2 ** (1 / 70), "1.00995"), (4 * 2**0.1, "4.287"))) and norm(8) / 4 > 1.01 >= norm(9) / 4 and all(4 <= norm(p) <= 4 * 2 ** (1 / p) for p in range(1, 60)), says="(a) 7, 5, 4.2846 and 4.0220. (b), (c) Squeeze between M and $$M \\cdot \\sqrt[p]{k}$$. (d) From p = 9 for (3, 4) and from p = 70 for (4, 4): a tie slows the approach.")
+    hsum, cs = 0.0, {}
+    for k in range(1, 10**6 + 1):
+        hsum += 1 / k
+        if k <= 300 or k in (1000, 10**6):
+            cs[k] = hsum - math.log(k)
+    a(9, _all(((cs[10], "0.6264"), (cs[100], "0.5822"), (cs[1000], "0.5777"), (cs[10**6], "0.5772"), (math.log(1e6), "13.816"), (math.log(1e9), "20.723"), (math.log(1e12), "27.631"), (math.log(1000), "6.91"), (13.816 + 0.577, "14.39"), (20.723 + 0.577, "21.30"), (27.631 + 0.577, "28.21"), (hsum, "14.39"))) and cs[1] == 1 and all(0 < cs[k + 1] < cs[k] for k in range(1, 300)) and 1.4e43 < math.exp(99.4228) < 1.6e43 and 4.5e26 < 1.5e34 / 3.156e7 < 5.2e26, says="(a) The sums have no limit, and the stopping rule cannot tell. (b), (c) See above. (d) $$H_n \\approx \\ln n + 0.5772$$, which gives 14.39, 21.30 and, for $$10^{-12}$$, 28.21. (e) About $$1.5 \\cdot 10^{43}$$ terms, some $$5 \\cdot 10^{26}$$ years.")
+    a(10, _all(((lo(100), "2.704814"), (lo(200), "2.711517"), (lo(1000), "2.716924"), (math.e - lo(100), "0.013468"), (math.e - lo(200), "0.006765"), (math.e - lo(1000), "0.001358"), (0.013468 / 0.006765, "1.99"), (0.013468 / 0.001358, "9.9"), (100 * 0.013468, "1.35"), (math.e / 2, "1.359"), (2.718282 - 2.718220, "0.000062"), (0.006765 / 0.000062, "109"), (1e-15 / 2.2204e-16, "4.504"), (math.exp(1.1102), "3.0350"), (math.exp(0.99989), "2.7180"), (math.exp(1.00011), "2.7186"))) and close(2 * 2.711517 - 2.704814, 2.718220) and 2.7e6 < 1.359 / 0.0000005 < 2.75e6 and (1 + 1e-16) ** 1e16 == 1.0 and abs((1 + 1e-15) ** 1e15 - 3.03503521) < 1e-6 and abs((1 + 1e-12) ** 1e12 - 2.7185235) < 1e-5 and abs((1 + 1e-8) ** 1e8 - 2.7182818) < 1e-7 and 1.3e-8 < math.e / 2e8 < 1.4e-8, says="(a) The error is about $$\\tfrac{1.36}{n}$$, so n must be about 2.7 million. (b) $$2a_{200} - a_{100} = 2.718220$$, with the error 0.000062. (c) The machine cannot hold a base so close to 1: it stores 1 for $$10^{16}$$ and $$1 + 1.1102 \\cdot 10^{-15}$$ for $$10^{15}$$. (d) Further out is better only up to a point. Beyond it, change the sequence.")
+    fact = [math.factorial(k) for k in range(14)]
+    ss = [sum(1 / fact[j] for j in range(k + 1)) for k in range(14)]
+    a(11, _all(((ss[10], "2.7182818011"), (ss[3], "2.6667"), (ss[5], "2.7167"))) and fact[10] == 3628800 and 2.7e-8 < 1 / 36288000 < 2.8e-8 and 2.7e-8 < math.e - ss[10] < 2.8e-8 and all(0 < math.e - ss[k] < 1 / (k * fact[k]) for k in range(1, 13)) and all(lo(k) <= ss[min(k, 13)] + 1e-12 for k in range(1, 60)) and all(fact[k] >= 2 ** (k - 1) for k in range(1, 14)) and all(k * (k + 2) < (k + 1) ** 2 for k in range(1, 50)) and all(fact[7] % fact[k] == 0 for k in range(8)), says="(a) to (c) The sums rise, stay below 3, and their limit is e. (d) The error of $$s_n$$ is below $$\\tfrac{1}{n \\cdot n!}$$, which is $$2.8 \\cdot 10^{-8}$$ for n = 10. (e) A fraction $$\\tfrac{p}{q}$$ would put a whole number strictly between 0 and 1.")
+    warm = [30, 25, 22, 21] + [20] * 96
+    a(12, [F(sum((-1) ** k for k in range(1, j + 1)), j) for j in range(1, 7)] == [-1, 0, F(-1, 3), 0, F(-1, 5), 0] and F(sum(warm[:10]), 10) == F("21.8") and F(sum(warm), 100) == F("20.18") and F(18, 1801) < F(1, 100) <= F(18, 1800) and 10 + 5 + 2 + 1 == 18, says="(a) −1, 0, $$-\\tfrac13$$, 0, $$-\\tfrac15$$, 0, with the limit 0. (b) See the proof. (c) 21.8 and 20.18, and within 0.01 only from n = 1,801 on. (d) An average can hide a flip, and it forgets a bad start slowly.")
+    two = _lake(2.0, 0.2, 6)
+    four, near = _lake(4.0, 0.2, 40), _lake(4.0, 0.2000001, 40)
+    sn = lambda t: math.sin(t) ** 2
+    a(13, 1 - 1 / 0.8 == -0.25 and close(two[1], 0.32) and close(two[2], 0.4352) and _all(((two[3], "0.49160"), (two[4], "0.4998589"), (two[5], "0.49999996"), (0.5 - two[2], "0.065"), (0.5 - two[3], "0.0084"), (0.5 - two[4], "0.00014"), (0.5 - two[5], "0.00000004"), (sn(math.pi / 5), "0.3455"), (sn(2 * math.pi / 5), "0.9045"), (sn(math.pi / 7), "0.1883"), (sn(2 * math.pi / 7), "0.6113"), (sn(4 * math.pi / 7), "0.9505"), (4 * 0.3455 * 0.6545, "0.9045"), (2 * 0.4352 * 0.5648, "0.4916019"), (0.5 - 0.6**8 / 2, "0.4916019"), (0.6**8 / 2, "0.0083981"), (math.log2(8e6), "23"), (0.8**5, "0.33"))) and all(close(two[k], 0.5 - 0.6 ** (2**k) / 2, abs_=1e-12) for k in range(7)) and all(close(4 * sn(t) * (1 - sn(t)), sn(2 * t)) for t in (0.3, 1.1, 2.5)) and close(2 * math.sqrt(0.2) * math.sqrt(0.8), 0.8) and close(1e-7 / 0.8, 1.25e-7) and all(close(four[k], sn(2**k * math.asin(math.sqrt(0.2))), abs_=1e-6) for k in range(12)) and abs(four[15] - near[15]) < 0.001 and abs(four[20] - near[20]) > 0.05 and 2**50 > 1e15, says="(a) The share goes to 0, and the formula gives a meaningless negative level. (b) $$x_n = \\tfrac12 - \\tfrac12 \\cdot 0.6^{2^n}$$: the correct digits double at every step. (c) Each summer doubles the angle. (d) A flip between 0.3455 and 0.9045, and a round of three: 0.1883, 0.6113, 0.9505. (e) After about 23 summers. Each summer of forecast costs one more binary digit of the start.")
+    # the paper
+    lg = math.log2
+    wins = sum(math.comb(100, w) * 0.6**w * 0.4 ** (100 - w) for w in range(56))
+    a("the paper", _all(((1.2**10, "6.19"), (0.6**10, "0.0060"), (1.2**50, "9100"), (lg(1.2), "0.26303"), (lg(0.8), "-0.32193"), (lg(1.4), "0.48543"), (lg(0.6), "-0.73697"), (0.6 * 0.26303 - 0.4 * 0.32193, "0.02905"), (0.6 * 0.48543 - 0.4 * 0.73697, "-0.00353"), (_kelly(0.2), "0.02905"), (_kelly(0.4), "-0.00353"), (1 / 0.02905, "34"), (1 / 0.00353, "283"), (_kelly(0.1), "0.02170"), (_kelly(0.3), "0.02128"), (0.4 * lg(0.4), "-0.52877"), (0.6 * lg(0.6), "-0.44218"), (1 - 0.52877 - 0.44218, "0.02905"), (1.2**60 * 0.8**40, "7.49"), (2**2.905, "7.49"), (1.2**55 * 0.8**45, "0.986"), (wins, "0.18"), (0.02905 - 0.02170, "0.00735"), (1 / 0.00735, "136"))) and close(0.6 * 1.4 + 0.4 * 0.6, 1.08) and 8.05e-12 < 0.6**50 < 8.15e-12 and 8.25e7 < 1.2**100 < 8.35e7 and 6.45e-23 < 0.6**100 < 6.55e-23 and 1.2**56 * 0.8**44 > 1 and 0.389 < 0.3894 < 0.39 and _kelly(0.389) > 0 > _kelly(0.39), says="$$1.2^{60} \\cdot 0.8^{40} = 7.49$$")
+    a("the paper, a weaker wire", _all(((lg(1.1), "0.137504"), (lg(0.9), "-0.152003"), (lg(1.2), "0.263034"), (lg(0.8), "-0.321928"), (lg(0.55), "-0.862496"), (lg(0.45), "-1.152003"), (0.55 * 0.137504, "0.07563"), (0.45 * 0.152003, "0.06840"), (0.07563 - 0.06840, "0.00723"), (1 / 0.00723, "138"), (0.45 * 1.152003, "0.51840"), (0.55 * 0.862496, "0.47437"), (1 - 0.51840 - 0.47437, "0.00723"), (0.55 * 0.263034, "0.14467"), (0.45 * 0.321928, "0.14487"), (_kelly(0.2, 0.55), "-0.00020"), (0.55**10, "0.0025"), (1 / 0.0025, "400"))) and close(0.55 * 1.2 + 0.45 * 0.8, 1.02) and 4500 < -1 / _kelly(0.2, 0.55) < 5500 and close(2 * 0.55 - 1, 0.1) and 3.9 < _kelly(0.2) / _kelly(0.1, 0.55) < 4.1, says="&= 0.14467 - 0.14487 = -0.00020 \\end{aligned}$$")

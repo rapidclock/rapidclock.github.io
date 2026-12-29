@@ -976,3 +976,295 @@ def _():
     ax.plot(lambda x: math.sin(x * x) / x, "path", 1.9, domain=(1, 14), samples=9000)
     ax.label(3.2, 0.52, "the wall 1 / x", "done", 13, "start", bold=True)
     return f
+
+
+# -- 8.5 limits of sequences --
+
+
+def _pond(r, x0, n):
+    """The first n + 1 shares of a lake whose insects follow the rule x -> r x (1 - x)."""
+    xs = [x0]
+    for _ in range(n):
+        xs.append(r * xs[-1] * (1 - xs[-1]))
+    return xs
+
+
+def _dots(ax, pts, colour, r=3.2, line=True):
+    """Small dots for the terms of a sequence, joined by a thin line so that the eye can follow them."""
+    if line:
+        ax.f.poly([(ax.X(px), ax.Y(py)) for px, py in pts], "muted", None, 0.8)
+    for px, py in pts:
+        ax.f.dot(ax.X(px), ax.Y(py), colour, r)
+
+
+@figure("seq-pond")
+def _():
+    f = Fig(660, 300, "Two charts of the share of a lake's capacity that the insects fill, summer by summer for 30 summers, both starting at 0.2. In the left chart, for the rate 2.8, the dots jump above and below a dashed level at 0.643 with smaller and smaller jumps and close in on it. In the right chart, for the rate 3.2, the dots jump for ever between two heights near 0.51 and 0.80, above and below a dashed level at 0.6875 that no dot ever sits on.")
+    for i, (r, name, colour) in enumerate(((2.8, "rate 2.8: the share settles", "done"), (3.2, "rate 3.2: boom and bust for ever", "warn"))):
+        ax = Axes(f, (56 + i * 318, 40, 262, 196), (0, 31), (0, 1), grid=(5, 0.25), ticks=(5, 0.25), xname="", yname="", tick_labels=False)
+        _edge_labels(ax, (0, 10, 20, 30), (0, 0.5, 1))
+        level = 1 - 1 / r
+        ax.seg(0, level, 31, level, "compare", 1.5, dash=True)
+        _dots(ax, list(enumerate(_pond(r, 0.2, 30))), "path")
+        ax.label(30.6, 0.33, "dashed: the level " + ("0.643" if i == 0 else "0.6875"), "compare", 12.5, "end", bold=True)
+        f.text(ax.x + ax.w / 2, 288, name, colour, 13, bold=True)
+        f.text(ax.x + ax.w, 268, "summer", "ink", 12, "end")
+    f.text(56, 22, "share of the lake's capacity", "ink", 12.5, "start")
+    return f
+
+
+@figure("seq-def")
+def _():
+    f = Fig(660, 310, "The first 30 terms of a sequence as dots. A dashed line marks the limit L and a shaded band around it marks the tolerance. The early dots swing far above and below the band. Two early dots happen to fall inside the band, and the dots after them leave it again. From the index N on, marked by an upright dashed line, every dot lies inside the band.")
+    ax = Axes(f, (60, 30, 560, 236), (0, 31), (0, 4), grid=0, ticks=(5, 1), xname="", yname="", tick_labels=False)
+    L, eps = 2.0, 0.3
+    term = lambda n: L + 1.9 * math.cos(0.83 * n + 0.4) * 0.9 ** n  # noqa: E731
+    pts = [(n, term(n)) for n in range(1, 31)]
+    last_out = max(n for n, v in pts if abs(v - L) >= eps)
+    big = last_out + 1
+    ax.area([(0, L - eps), (31, L - eps), (31, L + eps), (0, L + eps)], "done")
+    ax.seg(0, L, 31, L, "done", 1.5, dash=True)
+    ax.seg(big - 0.5, 0.1, big - 0.5, 3.9, "ink", 1.2, dash=True)
+    f.poly([(ax.X(px), ax.Y(py)) for px, py in pts], "muted", None, 0.8)
+    for n, v in pts:
+        f.dot(ax.X(n), ax.Y(v), "warn" if n < big else "path", 3.6)
+    early = [n for n, v in pts if n < big and abs(v - L) < eps]
+    ax.label(early[0] + 1.2, 0.72, "inside once, not for good", "warn", 12.5, "start")
+    f.line(ax.X(early[0] + 1.1), ax.Y(0.86), ax.X(early[0]) + 2, ax.Y(term(early[0])) + 7, "warn", 1)
+    ax.label(big - 0.2, 3.72, "from N on: every term in the band", "ink", 13, "start", bold=True)
+    ax.label(30.8, L + eps, "L + ε", "done", 12.5, "end", dy=-7, bold=True)
+    ax.label(30.8, L - eps, "L − ε", "done", 12.5, "end", dy=16, bold=True)
+    f.text(52, ax.Y(L) + 4, "L", "done", 14, "end", bold=True)
+    f.text(ax.X(big - 0.5), 284, "N", "ink", 14, bold=True)
+    f.text(620, 284, "index n", "ink", 12.5, "end")
+    return f
+
+
+@figure("seq-three")
+def _():
+    f = Fig(660, 250, "Three small charts of sequences that have no limit. In the first the dots climb steadily and leave the chart at the top. In the second the dots alternate between two heights, 1 and minus 1. In the third the dots lie scattered between minus 1 and 1 with no pattern that repeats.")
+    kinds = (
+        ("runs off: n / 2", lambda n: n / 2, (0, 10)),
+        ("flips: (−1) to the n", lambda n: (-1) ** n, (-1.6, 1.6)),
+        ("wanders: sin n", math.sin, (-1.6, 1.6)),
+    )
+    for i, (name, fn, yr) in enumerate(kinds):
+        x0, y0, w, h = 20 + i * 216, 22, 188, 170
+        ax = Axes(f, (x0 + 10, y0 + 6, w - 22, h - 12), (0, 25), yr, grid=0, ticks=0, xname="", yname="")
+        f.rect(x0, y0, w, h, "muted", None, 1.2)
+        pts = [(n, fn(n)) for n in range(1, 25) if yr[0] <= fn(n) <= yr[1]]
+        _dots(ax, pts, "path", 3.2)
+        f.text(x0 + w / 2, y0 + h + 22, name, "ink", 12.5)
+    return f
+
+
+@figure("seq-sample")
+def _():
+    f = Fig(660, 250, "The wave sin of pi x for x from 0 to 10, swinging between 1 and minus 1. On it, a dot at every whole number from 0 to 10. All eleven dots lie on the horizontal axis, at the height 0.")
+    ax = Axes(f, (60, 28, 550, 180), (0, 10.4), (-1.5, 1.5), grid=(1, 0.5), ticks=(1, 0.5), xname="x", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 11, 2), (-1, 1))
+    ax.plot(lambda x: math.sin(math.pi * x), "path", 2.2, samples=900)
+    for n in range(0, 11):
+        ax.dot(n, 0, "warn")
+    ax.label(0.5, 1.26, "the function sin(πx): no limit far out", "path", 13, "start", bold=True)
+    ax.label(10.3, -1.3, "the terms sin(πn): all 0, limit 0", "warn", 13, "end", bold=True)
+    return f
+
+
+@figure("seq-rising")
+def _():
+    f = Fig(660, 300, "The sums 1 + 1/4 + 1/9 and so on, up to the term 1 over n squared, as dots for n from 1 to 30. The dots rise, quickly at first and then ever more slowly. A dashed line at the height 2 lies well above all of them. A second dashed line at about 1.645 lies just above the last dots, which close in on it.")
+    ax = Axes(f, (60, 36, 550, 220), (0, 31), (0.9, 2.15), grid=(5, 0.25), ticks=(5, 0.25), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (5, 10, 15, 20, 25, 30), (1, 1.25, 1.5, 1.75, 2))
+    ax.seg(0, 2, 31, 2, "warn", 1.5, dash=True)
+    ax.seg(0, math.pi ** 2 / 6, 31, math.pi ** 2 / 6, "done", 1.5, dash=True)
+    s, pts = 0.0, []
+    for n in range(1, 31):
+        s += 1 / n ** 2
+        pts.append((n, s))
+    _dots(ax, pts, "path", 3.6)
+    ax.label(30.6, 2, "a ceiling: 2", "warn", 13, "end", dy=-8, bold=True)
+    ax.label(30.6, math.pi ** 2 / 6, "the limit: 1.6449…", "done", 13, "end", dy=-8, bold=True)
+    ax.label(12, 1.36, "the sums: always rising, never above the ceiling", "path", 13, "start")
+    f.text(610, 286, "number of terms n", "ink", 12.5, "end")
+    return f
+
+
+@figure("seq-cage")
+def _():
+    f = Fig(660, 310, "Two sequences as dots for n from 1 to 30. The lower one, 1 plus 1 over n to the power n, starts at 2 and rises. The upper one, the same base to the power n plus 1, starts at 4 and falls. Both close in on a dashed line at the height e, about 2.718, one from below and one from above.")
+    ax = Axes(f, (60, 36, 550, 226), (0, 31), (1.8, 4.2), grid=(5, 0.5), ticks=(5, 0.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (5, 10, 15, 20, 25, 30), (2, 2.5, 3, 3.5, 4))
+    ax.seg(0, math.e, 31, math.e, "done", 1.5, dash=True)
+    _dots(ax, [(n, (1 + 1 / n) ** n) for n in range(1, 31)], "path", 3.6)
+    _dots(ax, [(n, (1 + 1 / n) ** (n + 1)) for n in range(1, 31)], "active", 3.6)
+    ax.label(6.5, 3.45, "to the power n + 1: falls", "active", 13, "start", bold=True)
+    ax.label(6.5, 2.2, "to the power n: rises", "path", 13, "start", bold=True)
+    f.text(ax.X(31) + 16, ax.Y(math.e) + 5, "e", "done", 16, bold=True)
+    f.text(610, 292, "n", "ink", 13, "end")
+    return f
+
+
+def _ten_digit_roots(count):
+    """What a calculator with nine decimals shows after each press of the root key, starting from 2."""
+    from decimal import Decimal, localcontext
+
+    shown = []
+    with localcontext() as ctx:
+        ctx.prec = 40
+        x = Decimal(2)
+        for _ in range(count):
+            x = x.sqrt().quantize(Decimal("0.000000001"))
+            shown.append(float(x))
+    return shown
+
+
+@figure("seq-briggs")
+def _():
+    f = Fig(660, 316, "Two charts of the number 2 to the power k, times the k-th repeated square root of 2 minus 1. The left chart, worked out exactly for k from 0 to 12, shows dots that fall from 1 and close in on a dashed line at ln 2, about 0.693. The right chart shows what a calculator with ten digits gives for k from 10 to 33: the dots stay on the dashed line up to k = 24, then drop below it in two steps, and from k = 30 on they lie at 0.")
+    ax = Axes(f, (56, 40, 240, 200), (0, 12.6), (0.6, 1.05), grid=(2, 0.1), ticks=(2, 0.1), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (0, 2, 4, 6, 8, 10, 12), (0.6, 0.7, 0.8, 0.9, 1))
+    ax.seg(0, math.log(2), 12.6, math.log(2), "done", 1.5, dash=True)
+    _dots(ax, [(k, 2 ** k * (2 ** (1 / 2 ** k) - 1)) for k in range(0, 13)], "path", 3.6)
+    ax.label(12.4, math.log(2), "ln 2", "done", 13, "end", dy=18, bold=True)
+    f.text(176, 298, "worked out exactly", "done", 13, bold=True)
+    ax2 = Axes(f, (372, 40, 252, 200), (9, 34), (0, 1.5), grid=(5, 0.5), ticks=(5, 0.5), xname="", yname="", tick_labels=False)
+    _edge_labels(ax2, (10, 15, 20, 25, 30), (0, 0.5, 1, 1.5))
+    ax2.seg(9, math.log(2), 34, math.log(2), "done", 1.5, dash=True)
+    shown = _ten_digit_roots(33)
+    _dots(ax2, [(k, 2 ** k * (shown[k - 1] - 1)) for k in range(10, 34)], "warn", 3.6)
+    f.text(498, 298, "on a calculator with ten digits", "warn", 13, bold=True)
+    for a in (ax, ax2):
+        f.text(a.x + a.w, 272, "number of roots k", "ink", 12, "end")
+    return f
+
+
+def _agm(a, b):
+    for _ in range(40):
+        a, b = (a + b) / 2, math.sqrt(a * b)
+    return a
+
+
+@figure("seq-swing")
+def _():
+    f = Fig(660, 310, "The period of a pendulum, as a multiple of its period for small swings, against the angle of the swing from 0 to 170 degrees. The true curve starts at 1, is 1.073 at 60 degrees, where a dot marks it, 1.18 at 90 degrees, and climbs ever more steeply to about 2.44 at 170 degrees. A dashed curve for the small-swing rule of lesson 6.14 runs with it up to about 60 degrees and then falls more and more behind, reaching only 1.55 at 170 degrees.")
+    ax = Axes(f, (60, 36, 550, 226), (0, 182), (0.9, 2.6), grid=(30, 0.25), ticks=(30, 0.25), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 181, 30), (1, 1.5, 2, 2.5))
+    true = lambda d: 1 / _agm(1, math.cos(math.radians(d) / 2))  # noqa: E731
+    rule = lambda d: 1 + math.radians(d) ** 2 / 16  # noqa: E731
+    ax.plot(rule, "compare", 2, domain=(0, 170), dash=True)
+    ax.plot(true, "path", 3, domain=(0, 170))
+    ax.dot(60, true(60), "warn")
+    ax.label(60, true(60), "60°: 7.3% longer", "warn", 13, "middle", dy=-16, bold=True)
+    ax.label(128, 1.9, "true period", "path", 13, "end", bold=True)
+    ax.label(176, 1.22, "dashed: the rule 1 + θ²/16", "compare", 13, "end", bold=True)
+    f.text(610, 292, "angle of the swing in degrees", "ink", 12.5, "end")
+    f.text(70, 20, "period, as a multiple of the small-swing period", "ink", 12.5, "start")
+    return f
+
+
+def _web(f, box, r, start, steps, name, colour):
+    """The staircase of the rule x -> r x (1 - x) between its curve and the line y = x."""
+    x0, y0, s = box
+    X = lambda v: x0 + v * s  # noqa: E731
+    Y = lambda v: y0 + s - v * s  # noqa: E731
+    f.rect(x0, y0, s, s, "muted", None, 1)
+    f.line(X(0), Y(0), X(1), Y(1), "ink", 1.3)
+    f.poly([(X(i / 200), Y(r * (i / 200) * (1 - i / 200))) for i in range(201)], "path", None, 2.2)
+    v, pts = start, [(X(start), Y(0))]
+    for _ in range(steps):
+        nxt = r * v * (1 - v)
+        pts += [(X(v), Y(nxt)), (X(nxt), Y(nxt))]
+        v = nxt
+    f.poly(pts, colour, None, 1.2)
+    level = 1 - 1 / r
+    f.dot(X(level), Y(level), "compare", 5)
+    f.dot(X(start), Y(0), colour, 4)
+    f.text(x0 + s / 2, y0 + s + 22, name, colour, 13, bold=True)
+    f.text(X(0.93), Y(0.93) + 18, "y = x", "ink", 12.5, "start")
+    return X, Y
+
+
+@figure("seq-cobweb")
+def _():
+    f = Fig(660, 340, "Two square charts. Each shows the arch of the rule, which rises from 0, peaks in the middle and falls back to 0, and the diagonal y = x. They cross at the level, marked by a dot. A staircase runs between arch and diagonal. In the left chart, for the rate 2.8, the staircase winds inwards in a square spiral onto the dot. In the right chart, for the rate 3.2, the staircase starts right beside the dot and winds outwards, until it runs round and round one fixed square.")
+    X, Y = _web(f, (50, 24, 250), 2.8, 0.2, 40, "rate 2.8: the steps wind in", "done")
+    f.text(X(0.16), Y(0.5), "the rule", "path", 12.5, "end")
+    X, Y = _web(f, (360, 24, 250), 3.2, 0.66, 60, "rate 3.2: the steps wind out", "warn")
+    f.text(X(0.16), Y(0.56), "the rule", "path", 12.5, "end")
+    return f
+
+
+@figure("seq-chaos")
+def _():
+    f = Fig(660, 300, "The shares for the rate 4 over 40 summers, for two lakes whose starting shares differ by one ten-millionth. Up to about summer 15 the two sets of dots lie on top of each other, jumping irregularly between 0 and 1. From about summer 20 on they have nothing to do with each other.")
+    ax = Axes(f, (60, 36, 550, 210), (0, 41), (0, 1.05), grid=(5, 0.25), ticks=(5, 0.25), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, range(0, 41, 5), (0, 0.5, 1))
+    a, b = _pond(4, 0.2, 40), _pond(4, 0.2000001, 40)
+    f.poly([(ax.X(n), ax.Y(v)) for n, v in enumerate(a)], "path", None, 1)
+    f.poly([(ax.X(n), ax.Y(v)) for n, v in enumerate(b)], "warn", None, 1)
+    for n in range(41):
+        f.dot(ax.X(n), ax.Y(b[n]), "warn", 4.4)
+        f.dot(ax.X(n), ax.Y(a[n]), "path", 2.6)
+    f.text(70, 20, "share of the lake's capacity", "ink", 12.5, "start")
+    f.text(610, 276, "summer", "ink", 12.5, "end")
+    f.text(70, 290, "small dots: start 0.2", "path", 12.5, "start", bold=True)
+    f.text(250, 290, "large dots: start 0.2000001", "warn", 12.5, "start", bold=True)
+    return f
+
+
+def _kelly_rate(stake, q=0.6):
+    return q * math.log2(1 + stake) + (1 - q) * math.log2(1 - stake)
+
+
+@figure("seq-kelly")
+def _():
+    f = Fig(660, 300, "The growth rate G in bits per bet against the fraction of the capital that is staked, from 0 to 0.6, for a chance of 0.6 to win. The curve starts at 0, rises to its highest point 0.029 at the fraction 0.2, comes back down to 0 at the fraction 0.389, and falls ever more steeply below 0 after that, to about minus 0.11 at 0.6.")
+    ax = Axes(f, (70, 36, 540, 216), (0, 0.62), (-0.12, 0.05), grid=(0.1, 0.02), ticks=(0.1, 0.02), xname="", yname="", tick_labels=False)
+    for v in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6):
+        f.text(ax.X(v), ax.Y(-0.12) + 14, show(v), "muted", 11)
+    for v in (-0.12, -0.08, -0.04, 0, 0.04):
+        f.text(ax.x - 8, ax.Y(v), show(v) if v else "0", "muted", 11, "end")
+    ax.plot(_kelly_rate, "path", 3, domain=(0, 0.6))
+    ax.dot(0.2, _kelly_rate(0.2), "done")
+    ax.label(0.2, _kelly_rate(0.2), "stake a fifth: 0.029", "done", 13, "middle", dy=-12, bold=True)
+    ax.dot(0.3894, 0, "warn")
+    ax.label(0.37, 0.027, "beyond 0.389 the capital shrinks", "warn", 13, "start", bold=True)
+    f.text(78, 20, "growth rate G in bits per bet", "ink", 12.5, "start")
+    f.text(610, 286, "fraction of the capital staked on each bet", "ink", 12.5, "end")
+    return f
+
+
+def _kelly_path(seed, stake, marks, q=0.6):
+    """One gambler: the average growth per bet, in bits, read off at the numbers of bets in marks."""
+    import random
+
+    rng = random.Random(seed)
+    up, down = math.log2(1 + stake), math.log2(1 - stake)
+    total, out, n = 0.0, [], 0
+    for m in marks:
+        while n < m:
+            total += up if rng.random() < q else down
+            n += 1
+        out.append(total / m)
+    return out
+
+
+@figure("seq-rate")
+def _():
+    f = Fig(660, 310, "The average growth per bet of three simulated gamblers who each stake a fifth of their capital, against the number of bets from 10 to 100,000 on a scale where each step is a factor of 10. For few bets the three lines lie far apart, between about minus 0.05 and plus 0.13. With more bets they wobble less and less and close in on a dashed line at 0.029.")
+    marks = sorted({int(round(10 ** (1 + 4 * i / 160))) for i in range(161)})
+    ax = Axes(f, (70, 36, 540, 220), (1, 5.05), (-0.1, 0.17), grid=(1, 0.05), ticks=(1, 0.05), xname="", yname="", tick_labels=False)
+    for p, name in ((1, "10"), (2, "100"), (3, "1,000"), (4, "10,000"), (5, "100,000")):
+        f.text(ax.X(p), ax.Y(-0.1) + 14, name, "muted", 11)
+    for v in (-0.1, -0.05, 0, 0.05, 0.1, 0.15):
+        f.text(ax.x - 8, ax.Y(v), show(v) if v else "0", "muted", 11, "end")
+    g = _kelly_rate(0.2)
+    ax.seg(1, g, 5.05, g, "done", 1.5, dash=True)
+    for seed, colour in ((11, "path"), (12, "active"), (13, "compare")):
+        path = _kelly_path(seed, 0.2, marks)
+        f.poly([(ax.X(math.log10(m)), ax.Y(max(-0.1, min(0.17, v)))) for m, v in zip(marks, path)], colour, None, 1.8)
+    ax.label(5, g, "G = 0.029", "done", 13, "end", dy=-10, bold=True)
+    f.text(78, 20, "average growth per bet so far, in bits", "ink", 12.5, "start")
+    f.text(610, 290, "number of bets N", "ink", 12.5, "end")
+    return f
