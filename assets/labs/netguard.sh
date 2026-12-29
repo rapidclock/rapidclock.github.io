@@ -23,12 +23,18 @@
 #             connects them all, until you tell it who needs whom.
 #   incident  the same company on the morning after a bad night: its logs of
 #             two weeks, two programs that still run, and six more mornings.
+#   twin      two access points with the same name, and one of them is not
+#             ours. No faults. Needs: apt install iw hostapd wpasupplicant
+#   box       a small box in the office that says "I am the router", in IPv6
+#   guestrouter  the ring of the extra network ospf, with a router too many
+#   manyhosts    40 hardware addresses behind one port of the office's switch
+#   sameaddress  two machines of the office with the same hardware address
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones incident"
+GUARD_EXTRAS="signed login sensor crowd zones incident twin box guestrouter manyhosts sameaddress"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -2190,12 +2196,88 @@ check_incident() {
 }
 running_both() { pgrep -f "$C/thumb_cache" > /dev/null && pgrep -f "$C/helper" > /dev/null; }
 
+# -------------------------------------------------------------------- twin
+# Two access points with the same name in the air. One is ours. This scene has
+# no faults to hide: it belongs to the page about Wi-Fi.
+
+W=$RUN/twin
+
+extra_twin() {
+  local s
+  for s in iw hostapd wpa_supplicant; do
+    command -v $s > /dev/null || die "the scene 'twin' needs: apt install iw hostapd wpasupplicant"
+  done
+  machine ap sta van
+  radios ap sta van
+  mkdir -p "$W"
+  printf '%s\n' interface=wlan0 ssid=Harbor hw_mode=g channel=6 wpa=2 wpa_key_mgmt=WPA-PSK rsn_pairwise=CCMP \
+    "wpa_passphrase=nine fine ships" ctrl_interface=/run/hostapd-ap > "$W/ours.conf"
+  printf '%s\n' interface=wlan0 ssid=Harbor hw_mode=g channel=11 > "$W/stranger.conf"
+  on ap hostapd -B -f "$W/ours.log" -P "$W/ours.pid" "$W/ours.conf" > /dev/null || die "the access point did not start: see $W/ours.log"
+  on van hostapd -B -f "$W/stranger.log" -P "$W/stranger.pid" "$W/stranger.conf" > /dev/null || die "the second access point did not start"
+  ip -n sta link set wlan0 up
+  echo "$(on ap cat /sys/class/net/wlan0/address) first floor" > "$W/ours.txt"
+  say "Two access points with the name Harbor. One is ours (ap, password: nine fine ships). The other one"
+  say "came with a van that is parked in front of the house. The laptop sta has not joined yet."
+  say "The settings of ours, and the list of our access points, are in $W"
+}
+
+# --------------------------------------------------- manyhosts, sameaddress
+extra_manyhosts() {
+  on desk bash -c 'for i in $(seq 1 40); do ip link add link eth0 name vm$i type macvlan mode bridge; ip link set vm$i up; done'
+  sleep 3
+  say "Under the desk, somebody is trying out 40 virtual machines on their computer. Each of them has a"
+  say "hardware address of its own, and all of them speak through one socket of sw1."
+}
+extra_sameaddress() {
+  on desk ip link set eth0 address 02:00:00:00:10:20
+  on desk setsid bash -c 'while ping -c 1 -W 0.1 192.168.10.1; sleep 0.2; do :; done' > /dev/null 2>&1 < /dev/null &
+  on laptop setsid bash -c 'while ping -c 1 -W 1 192.168.10.1; sleep 4; do :; done' > /dev/null 2>&1 < /dev/null &
+  say "The computer desk was set up from a copy of the laptop. The copy holds everything, the hardware"
+  say "address too. Both of them are switched on now, and both of them talk."
+}
+
+# --------------------------------------------------------- box, guestrouter
+# Two uninvited guests for the pages about IPv6 and OSPF. Neither means any
+# harm, and neither has faults to hide.
+
+extra_box() {
+  command -v dnsmasq > /dev/null || die "the scene 'box' needs: apt install dnsmasq-base"
+  mkdir -p $RUN/box
+  host box sw1 192.168.10.77/24 02:00:00:00:10:77
+  ip -n box address add 2001:db8:bad::1/64 dev eth0
+  on box sysctl -qw net.ipv6.conf.all.forwarding=1
+  on box dnsmasq --conf-file=/dev/null --port=0 --interface=eth0 --bind-interfaces --enable-ra \
+    --dhcp-range=2001:db8:bad::,ra-only,64,1h --ra-param=eth0,high,10,1800 --pid-file=$RUN/box/pid --log-facility=$RUN/box/log
+  sleep 2
+  say "Somebody has brought a small box from home and plugged it into a socket of the office. Its lamp"
+  say "is green, and they are happy with it. What does the rest of the office say?"
+}
+
+extra_guestrouter() {
+  grep -qsx ospf $RUN/extras || { extra ospf > /dev/null; }
+  # Somebody has switched the silence off on the port to the staff, for a test.
+  local d=$RUN/frr/h1
+  mkdir -p "$d"; on h1 sysctl -qw net.ipv4.ip_forward=1
+  printf 'hostname h1\nlog file %s/zebra.log\n' "$d" > "$d/zebra.conf"
+  printf 'hostname h1\nlog file %s/ospfd.log\n' "$d" > "$d/ospfd.conf"
+  printf 'service integrated-vtysh-config\n' > "$d/vtysh.conf"
+  chown frr:frr "$d"
+  ip -n h1 link add test type dummy; ip -n h1 link set test up; ip -n h1 address add 10.10.4.1/25 dev test
+  printf 'interface eth0\n ip ospf network point-to-point\n ip ospf hello-interval 1\n ip ospf dead-interval 4\nrouter ospf\n ospf router-id 9.9.9.9\n network 10.10.0.0/16 area 0\n' >> $RUN/frr/h1/ospfd.conf
+  on r1 $RUN/bin/vtysh -c "conf t" -c "interface lan" -c "no ip ospf passive" -c "ip ospf network point-to-point" -c "ip ospf hello-interval 1" -c "ip ospf dead-interval 4" > /dev/null
+  route_with ospfd h1
+  say "The ring of the page about OSPF. In the office behind r1, somebody is trying out a router of their"
+  say "own, on h1, for a course. They have copied the settings from a book."
+}
+
 # ---------------------------------------------------------------- the doors
 # What netlab.sh calls.
 
 guard_extra() { "extra_$1"; }
 guard_break() { # SCENE [FAULT]
   local list="FAULTS_$1" f
+  [ -n "${!list:-}" ] || die "the scene '$1' has no faults to hide"
   grep -qsx "$1" $RUN/extras || { extra "$1" > /dev/null; }
   f=${2:-$(printf '%s\n' ${!list} | shuf -n 1)}
   printf '%s\n' ${!list} | grep -qx "$f" || die "the scene '$1' has no fault called '$f'. It has: ${!list}"
@@ -2208,6 +2290,7 @@ guard_reveal() { local s f; read -r s f < $RUN/guard-fault; "explain_$s" "$f"; }
 guard_check() {
   BAD=0
   grep -qsx "$1" $RUN/extras || die "build it first: extra $1"
+  declare -F "check_$1" > /dev/null || die "the scene '$1' has no test of its own"
   "check_$1"
   [ "$BAD" = 0 ] || { say "$BAD fail."; return 1; }
   if [ -e $RUN/guard-fault ] && [ "$(cut -d' ' -f1 $RUN/guard-fault)" = "$1" ]; then

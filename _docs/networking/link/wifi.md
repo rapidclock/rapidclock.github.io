@@ -355,6 +355,170 @@ So if somebody says "on the guests' Wi-Fi I get no address, and the staff's work
 
 On your own laptop, the same commands show your real network. `iw dev` prints the name of the interface, which is often `wlp` and some digits. `iw dev NAME link` and `sudo iw dev NAME scan` then show what you saw here, with a real signal and the neighbours' networks. On a Mac, hold the Option key and click the Wi-Fi symbol for the same numbers, or run `sudo wdutil info`.
 
+### A second access point with your name
+
+A name in the air proves nothing. `Harbor` is a word that every access point can send out, and nobody checks who may use it. So what happens if a stranger puts up an access point called `Harbor`?
+
+```text
+$ sudo ./netlab.sh extra twin
+Two access points with the name Harbor. One is ours (ap, password: nine fine ships). The other one
+came with a van that is parked in front of the house. The laptop sta has not joined yet.
+The settings of ours, and the list of our access points, are in /run/netlab/twin
+```
+
+From the desk of a colleague, this looks like nothing at all: there is one `Harbor` in the list of the laptop, as always. That is why it is dangerous. Telephones and laptops join a network that they know **by its name**, by themselves, in the pocket of their owner. If they join the wrong one, everything they send goes through the machine of a stranger. In English this is called an *evil twin*.
+
+**How can a user tell?** By three signs, and all three are worth a call to you:
+
+- The laptop asks for a password that it already knows. Or it asks for none, where there always was one.
+- A page appears that wants the *company password*, "to connect you".
+- The browser suddenly warns about certificates on pages that worked yesterday. This is the last wall, and it holds: [TLS](/networking/services/tls/) lets nobody in between, as long as the user doesn't click the warning away.
+
+**How can you tell?** By the BSSID, the hardware address behind the name. Save this as `names.sh`. It makes one line of each access point in the air:
+
+```bash
+# names.sh: one line for each access point in the air
+iw dev wlan0 scan | awk '
+  /^BSS/       { b = substr($2, 1, 17) }
+  /freq:/      { f = $2 }
+  /capability/ { p = /Privacy/ ? "password" : "OPEN" }
+  /signal:/    { s = $2 }
+  /SSID:/      { print b, $2, f, s, p }' | sort -u
+```
+
+Go to the lab's folder, `cd /run/netlab/twin` in the shell of `sta`, and compare the air with your own list. You have such a list if you wrote down the BSSID when you put each access point on the wall:
+
+```text
+sta$ bash names.sh
+02:00:00:00:00:00 Harbor 2437.0 -30.00 password
+02:00:00:00:02:00 Harbor 2462.0 -30.00 OPEN
+sta$ cat ours.txt
+02:00:00:00:00:00 first floor
+```
+
+Two with your name, and only one is in your list. The other one is on another channel, and it is **open**: whoever joins it is never asked for a password. That is typical, because the stranger doesn't know your password. (If the stranger's one also says `password`, this proves nothing either.)
+
+Before you run through the house, think of the innocent reasons: a colleague has replaced an access point and not told you, or somebody has bought a repeater, to have a better signal at their desk. Then walk with the laptop and watch the signal grow. It leads you to the box. Larger offices let their access points do this scan all day; the message is called *rogue access point* or *AP spoofing*.
+
+**What protects your people?** Look at what the laptop does in this air, with two networks of the same name. First with a stored password, then with a profile that was stored without one:
+
+```text
+sta$ wpa_passphrase Harbor 'nine fine ships' > harbor.conf
+sta$ wpa_supplicant -B -i wlan0 -c harbor.conf -f wpa.log -P wpa.pid > /dev/null
+sta$ iw dev wlan0 link | head -n 2
+Connected to 02:00:00:00:00:00 (on wlan0)
+        SSID: Harbor
+```
+
+It went to ours. A profile that says "with password" will not join an open network of the same name. And the other profile:
+
+```text
+sta$ cat open.conf
+network={
+  ssid="Harbor"
+  key_mgmt=NONE
+}
+sta$ iw dev wlan0 link | head -n 3
+Connected to 02:00:00:00:02:00 (on wlan0)
+        SSID: Harbor
+        freq: 2462.0
+```
+
+`:02:00` at the end: this laptop is with the stranger, and nobody was asked. So the rule for your people is short: **delete every open network that your device has stored**: the hotel, the airport, the café. Each of these names can be called out by anybody.
+
+What if the stranger does ask for a password, a wrong one? Then the proof fails in both directions, because in the 4-way handshake each side has to prove that it knows it:
+
+```text
+sta$ grep -a wlan0 wpa.log | tail -n 3
+wlan0: CTRL-EVENT-DISCONNECTED bssid=02:00:00:00:02:00 reason=15
+wlan0: WPA: 4-Way Handshake failed - pre-shared key may be incorrect
+wlan0: CTRL-EVENT-SSID-TEMP-DISABLED id=0 ssid="Harbor" auth_failures=1 duration=10 reason=WRONG_KEY
+```
+
+That is the same line as with a mistyped password. So if ten colleagues suddenly have a "wrong password" on the same morning in the same room, they haven't all forgotten it. Look at the BSSID they tried.
+
+One password for everybody has one more weakness: everybody knows it, the former colleague too, and with it a stranger can build a perfect twin. A login for each person, with a certificate of the server that the device checks, closes this. How that works, and how one wrong tick in the settings opens it again, is in [Who May Plug In](/networking/services/who-may-plug-in/).
+
+### Thrown out, again and again
+
+"The Wi-Fi throws me out every few minutes." It can be the battery-saving of a cheap telephone, or a wall. But there is also a message for it. An access point can say to a device: *you are no longer connected, please go*. It is called **deauthentication**, and it has a number for the reason. `iw event` shows such messages as they arrive. Here, our access point is being restarted, for an update:
+
+```text
+sta$ timeout 16 iw event -t
+1798517264.825288: wlan0 (phy #16): deauth 02:00:00:00:00:00 -> ff:ff:ff:ff:ff:ff reason 3: Deauthenticated be …
+1798517264.825933: wlan0 (phy #16): disconnected (by AP) reason: 3: Deauthenticated because sending station is …
+1798517274.318186: wlan0 (phy #16): scan finished: 2412 2417 2422 2427 2432 2437 2442 2447 2452 2457 2462 2467 …
+1798517274.347569: wlan0 (phy #16): connected to 02:00:00:00:00:00
+```
+
+(Only four of the 18 lines.) The order came, the laptop went, searched through all channels, and was back ten seconds later. The device obeys at once. And with WPA2, this order is **not signed**: anybody in the street can send it in the name of your access point. Whoever wants to annoy you can empty a meeting room with it. Whoever has a twin outside can use it to drive people over.
+
+How do you tell the cases apart?
+
+| What you see | What it is |
+| --- | --- |
+| One device, wherever it goes | The device: its driver, or its power saving |
+| Everybody at one spot | The air, or a spot between two access points |
+| Everybody, once, for a minute | An access point restarted. Its own log says so, and its uptime is short |
+| Everybody, again and again, and the access point's log says that **it sent nothing** | Somebody else sends in its name |
+
+The last line is the important one: compare what the *laptops* have received with what the *access point* says it has sent.
+
+**The repair** is a signature under these messages. It is called **PMF**, *protected management frames*, or `802.11w`. With it, an order without a valid signature is ignored. WPA3 always has it. So the real repair is to switch to WPA3, and here is what this looks like. In the file of our access point, two lines change:
+
+```text
+ap$ grep -E "wpa_key|80211w" ours.conf
+wpa_key_mgmt=SAE
+ieee80211w=2
+ap$ hostapd -B -f ours.log -P ours.pid ours.conf > /dev/null
+sta$ iw dev wlan0 scan | grep -E "Authentication|Capabilities: 1|MFP"
+                 * Authentication suites: SAE
+                 * Capabilities: 1-PTKSA-RC 1-GTKSA-RC MFP-required MFP-capable (0x00c0)
+```
+
+`SAE` is the way WPA3 proves the password, and `ieee80211w=2` means "only with signatures". In the air, everybody can read it: `MFP-required` (*MFP* is one more name for PMF). And the laptop, with the settings for it:
+
+```text
+sta$ cat new.conf
+ctrl_interface=/run/wpa
+network={
+  ssid="Harbor"
+  psk="nine fine ships"
+  key_mgmt=SAE
+  ieee80211w=2
+}
+sta$ wpa_cli -p /run/wpa -i wlan0 status | grep -E "^(ssid|key_mgmt|pmf|mgmt|sae|wpa_state)"
+ssid=Harbor
+key_mgmt=SAE
+pmf=2
+mgmt_group_cipher=BIP
+```
+
+`pmf=2`: this connection only obeys signed orders. WPA3 brings one more thing. With WPA2, somebody who records a single join can take the recording home and try millions of passwords on it in peace. With `SAE` the recording is useless for that. A short password is a danger with WPA2, and much less of one with WPA3.
+
+**The fault that this repair causes.** On the next morning the old laptop of the warehouse is out. It only knows WPA2:
+
+```text
+sta$ iw dev wlan0 link; grep -a wlan0 wpa.log | tail -n 4
+Not connected.
+```
+
+No error, no wrong password, and nothing in its log. It sees the name, it sees that it can't speak this language, and it stays silent. The user says: "The Wi-Fi is gone." For the time until such devices are replaced, there is a mode for both. An access point calls it *WPA2/WPA3 mixed* or *transition mode*:
+
+```text
+ap$ sed -i -e "s/=SAE/=SAE WPA-PSK/" -e "s/80211w=2/80211w=1/" ours.conf; grep -E "wpa_key|80211w" ours.conf
+wpa_key_mgmt=SAE WPA-PSK
+ieee80211w=1
+sta$ wpa_cli -p /run/wpa -i wlan0 status | grep -E "^(ssid|key_mgmt|pmf|wpa_state)"
+ssid=Harbor
+key_mgmt=WPA2-PSK
+wpa_state=COMPLETED
+```
+
+The `1` means "with a signature, if you can". The old laptop is in, with `WPA2-PSK`, and *without* the protection: there is no `pmf` line. The new ones keep it. So write down which devices still need this mode, and switch it off when the list is empty. Otherwise it stays for ten years.
+
+And what does PMF not do? A stranger can still shout so loudly on your channel that nobody understands anything. Against noise there is no signature. You find it as [you find every busy channel](#when-it-breaks), and then you go to another one.
+
 ## Build it by hand
 
 You will simulate devices that follow the rule of Step 2, and measure what each one gets. It is about 80 lines.
@@ -676,9 +840,17 @@ Always start with one question: **is it the Wi-Fi at all?** Ping your router. On
 | Fine alone, terrible in a full room | Not enough air for everybody | More access points, on different channels, at lower power |
 | Connects, then drops, at one spot | Between two access points | The BSSID before and after |
 | Joins and drops again after some seconds, with a good signal | Wrong password | The log of the program that joins: `4-Way Handshake failed`, `reason=WRONG_KEY`. On the access point: `PSK-MISMATCH` |
+| Many people have a "wrong password" on the same morning, in the same room | A second access point with your name | `names.sh` or the scan of your laptop: every BSSID with your name must be in your list |
+| Everybody is thrown out again and again, and the access point has sent nothing | Somebody sends the order to leave in its name | `iw event -t` on a laptop beside the log of the access point. Repair: PMF, best with WPA3 |
+| An old device doesn't join any more, without any error, since the security was "improved" | The access point only speaks WPA3 | `Authentication suites` in the scan: only `SAE`. Repair: the mixed mode, with a date for its end |
 | "Connected, no internet" | Wi-Fi works, something above does not | `ip addr`: do you have an address, and not 169.254? Then ping the router |
 
 ## Check yourself
+
+<details class="check">
+<summary>You scan and see three BSSIDs with your company's name. Your list has two. Name two innocent explanations and one that is not, and say how you find out.</summary>
+<p>A new access point that nobody wrote down, or one access point with two radios (2.4 and 5 GHz), which has two BSSIDs that differ only in a digit. Or a stranger with your name. Compare the first half of the address with yours: it names the maker. Is the third one open, where yours have a password? Then walk with the laptop to where its signal is strongest.</p>
+</details>
 
 <details class="check">
 <summary>A laptop shows 866 Mbit/s, and a download runs at 400. Is something wrong?</summary>
