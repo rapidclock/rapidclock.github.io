@@ -767,6 +767,9 @@
   also: ["principal values"]
   home: /math/complex-numbers/the-complex-plane/
   definition: "The one angle, out of all that differ by full turns, between −180° and 180°."
+- term: "product rule"
+  home: /math/differential-calculus/products-and-quotients/
+  definition: "The derivative of a product uv is u′v + uv′: the rate of each factor times the size of the other, added. It is not the product of the two derivatives."
 - term: "projection"
   also: ["projections"]
   auto: false
@@ -793,6 +796,9 @@
   also: ["quotients"]
   home: /math/advanced-algebra/polynomials-in-depth/
   definition: "The result of a division."
+- term: "quotient rule"
+  home: /math/differential-calculus/products-and-quotients/
+  definition: "The derivative of a quotient u/v is (u′v − uv′)/v²: the top's rate pushes the quotient up, the bottom's rate pulls it down, and the bottom is squared."
 - term: "radian"
   also: ["radians", "radian measure"]
   home: /math/trigonometry/angles-and-radians/
@@ -827,6 +833,9 @@
   also: ["reciprocals"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "One divided by the number. The reciprocal of 4 is 1/4, and the reciprocal of 2/3 is 3/2."
+- term: "reciprocal rule"
+  home: /math/differential-calculus/products-and-quotients/
+  definition: "The derivative of 1/v is −v′/v². When v grows, 1/v shrinks, and the smaller v is, the more a change in it matters."
 - term: "recurrence"
   also: ["recurrences"]
   home: /math/advanced-algebra/recurrences/
@@ -834,6 +843,10 @@
 - term: "reference angle"
   home: /math/trigonometry/the-unit-circle/
   definition: "The acute angle between an arrow and the horizontal axis. It gives the size of sine and cosine, and the quadrant gives the sign."
+- term: "relative rate"
+  also: ["relative rates"]
+  home: /math/differential-calculus/products-and-quotients/
+  definition: "A rate divided by the size of the quantity itself, f′/f: the change as a share of what is there, such as 3 per cent a year. Relative rates add for a product and subtract for a quotient."
 - term: "remainder"
   also: ["remainders"]
   auto: false

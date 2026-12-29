@@ -1017,3 +1017,260 @@ def _():
         if i == 2:
             ax.label(3, 0, "*h*", "ink", 13, "end", dy=33)
     return f
+
+
+# -- 9.4 products and quotients ------------------------------------------------
+
+
+def _two(v):
+    return f"{v:.2f}".replace("-", "−")
+
+
+def _wire_power(x):
+    return 96 * x / (2 * x + 1) ** 2
+
+
+def _two_branches(x):
+    return (x * x + 3) / (x - 1)
+
+
+def _countdown(a):
+    def fn(t):
+        return (1500 - 60 * t + 0.5 * a * t * t) / (60 - a * t)
+
+    return fn
+
+
+@figure("pq-landing")
+def _():
+    f = Fig(660, 270, "A runway drawn as a long bar, 1,500 metres from the touchdown point on the left to its end on the right, with marks every 500 metres. Three arrows start at the touchdown point, one for each landing. With the braking 1.5 the arrow ends in a dot at 1,200 metres, 300 metres before the end. With the braking 1.2 it ends in a dot exactly at the end of the runway. With the braking 1.0 it runs past the end, where the aircraft still moves at 24.5 metres a second. Beside each arrow stands what the countdown shows one second after touchdown: 24.63, 24.50 and 24.42 seconds.")
+    x0, sc = 96, 0.3
+    end = x0 + 1500 * sc
+    f.rect(x0, 52, 1500 * sc, 150, "muted", "muted", 1.2)
+    f.line(end, 40, end, 214, "ink", 2)
+    f.text(end, 30, "end of the runway", "ink", 12.5, "middle", True)
+    f.text(x0, 30, "touchdown: 60 m/s", "ink", 12.5, "middle")
+    rows = ((1.5, 1200, 84, "24.63", "stops with 300 m left"), (1.2, 1500, 127, "24.50", "stops at the end"), (1.0, 1740, 170, "24.42", "leaves at 24.5 m/s"))
+    for a, stop, y, shown, what in rows:
+        colour = "warn" if a == 1.0 else ("done" if a == 1.5 else "path")
+        f.line(x0, y, x0 + stop * sc, y, colour, 2.6, False, a == 1.0)
+        if a != 1.0:
+            f.dot(x0 + stop * sc, y, colour, 5)
+        f.text(x0 - 10, y + 4, f"{a:.1f}", colour, 13, "end", True)
+        f.text(x0 + 14, y - 9, f"after 1 s: T = {shown} s", colour, 12.5, "start", True)
+        f.text(x0 + 14, y + 17, what, "ink", 12, "start")
+    f.text(x0 - 10, 60, "m/s²", "muted", 11, "end")
+    for m in (0, 500, 1000, 1500):
+        f.line(x0 + m * sc, 202, x0 + m * sc, 210, "muted", 1.2)
+        f.text(x0 + m * sc, 226, _thousands(m), "muted", 11)
+    f.text(x0 + 750 * sc, 248, "metres of runway", "ink", 12.5)
+    return f
+
+
+@figure("pq-rect")
+def _():
+    f = Fig(660, 340, "A large rectangle with the width u and the height v, labelled u times v. At its right side stands a strip of the same height v and the small width delta u, labelled delta u times v. On top of the large rectangle lies a strip of the same width u and the small height delta v, labelled u times delta v. In the upper right corner, where the two strips would overlap if they were made longer, is a small rectangle delta u by delta v, labelled as the corner.")
+    x0, y0, w, h, du, dv = 110, 282, 340, 170, 70, 46
+    f.rect(x0, y0 - h, w, h, "path", "path", 1.8)
+    f.rect(x0 + w, y0 - h, du, h, "done", "done", 1.8)
+    f.rect(x0, y0 - h - dv, w, dv, "compare", "compare", 1.8)
+    f.rect(x0 + w, y0 - h - dv, du, dv, "warn", None, 1.8, True)
+    f.text(x0 + w / 2, y0 - h / 2 + 6, "*u* · *v*", "path", 19, "middle", True)
+    f.text(x0 + w + du / 2, y0 - h / 2 + 5, "Δ*u* · *v*", "done", 14, "middle", True)
+    f.text(x0 + w / 2, y0 - h - dv / 2 + 5, "*u* · Δ*v*", "compare", 14, "middle", True)
+    f.text(x0 + w + du + 12, y0 - h - dv / 2 - 3, "corner:", "warn", 13, "start", True)
+    f.text(x0 + w + du + 12, y0 - h - dv / 2 + 15, "Δ*u* · Δ*v*", "warn", 13, "start", True)
+    f.brace(x0, x0 + w, y0 + 8, "*u*")
+    f.brace(x0 + w, x0 + w + du, y0 + 8, "Δ*u*")
+    f.text(x0 - 14, y0 - h / 2 + 5, "*v*", "ink", 15, "end")
+    f.text(x0 - 14, y0 - h - dv / 2 + 5, "Δ*v*", "ink", 14, "end")
+    return f
+
+
+@figure("pq-shrink")
+def _():
+    f = Fig(660, 300, "Three copies of a rectangle 5 wide and 4 high, side by side. Each has gained a strip at its right side, a strip on top, and a small corner piece. In the first copy the step is 0.5: the strips have the areas 9 and 7.5 and the corner 3.38, which is 17 per cent of the gain. In the second the step is 0.25: strips 4.25 and 3.75, corner 0.8, 9 per cent. In the third the step is 0.125: strips 2.06 and 1.88, corner 0.19, 5 per cent. From copy to copy the strips become about half as wide and the corner about a quarter as large.")
+    sc, y0 = 25, 196
+    data = (("0.5", 2.25, 1.5, "17"), ("0.25", 1.0625, 0.75, "9"), ("0.125", 0.515625, 0.375, "5"))
+    for i, (h, du, dv, share) in enumerate(data):
+        x0 = 22 + i * 218
+        f.rect(x0, y0 - 4 * sc, 5 * sc, 4 * sc, "path", "path", 1.6)
+        f.rect(x0 + 5 * sc, y0 - 4 * sc, du * sc, 4 * sc, "done", "done", 1.6)
+        f.rect(x0, y0 - (4 + dv) * sc, 5 * sc, dv * sc, "compare", "compare", 1.6)
+        f.rect(x0 + 5 * sc, y0 - (4 + dv) * sc, du * sc, dv * sc, "warn", "warn", 1.6)
+        f.text(x0 + 2.5 * sc, y0 - 2 * sc + 5, "5 × 4", "path", 14, "middle", True)
+        f.text(x0, y0 + 22, f"step *h* = {h}", "ink", 13, "start", True)
+        f.text(x0, y0 + 42, f"strips {show(round(du * 4, 2))} and {show(round(5 * dv, 2))}", "ink", 12.5, "start")
+        f.text(x0, y0 + 60, f"corner {show(round(du * dv, 2))}", "warn", 12.5, "start", True)
+        f.text(x0, y0 + 78, f"{share} per cent of the gain", "ink", 12.5, "start")
+    return f
+
+
+@figure("pq-constant")
+def _():
+    f = Fig(660, 320, "Two rectangles of the same area. The left one is long and low. Its length grows by a short piece at the right end, and to keep the area it loses a very thin strip along its whole top. The right one is short and tall. Its length grows by a piece of the same size, and to keep the area it loses a wide strip along its top, about a quarter of its height. In each rectangle the piece gained at the end and the strip lost at the top have equal areas.")
+    y0 = 250
+
+    def draw(x0, w, h, d, name):
+        lost = d * h / (w + d)
+        f.rect(x0, y0 - h + lost, w + d, h - lost, "path", "path", 1.6)
+        f.rect(x0, y0 - h, w, lost, "compare", "compare", 1.6)
+        f.rect(x0 + w, y0 - h + lost, d, h - lost, "done", None, 2.2)
+        f.rect(x0, y0 - h, w, h, "ink", None, 1.4, True)
+        f.text(x0 + w + d / 2, y0 + 20, "gained", "done", 12.5, "middle", True)
+        f.text(x0 + w / 2, y0 - h - 10, "lost", "compare", 12.5, "middle", True)
+        f.text(x0 + (w + d) / 2, y0 + 44, name, "ink", 13, "middle")
+
+    draw(40, 330, 60, 30, "long and low: a thin strip pays for the gain")
+    draw(470, 90, 200, 30, "short and tall: a wide strip")
+    return f
+
+
+@figure("pq-origin")
+def _():
+    f = Fig(660, 400, "The power of the bird in watts against her speed from 0 to 22 metres a second. The curve comes down steeply from the upper left, has its lowest point, 9.48 watts, at 11.4 metres a second, and rises again. Three straight lines start at the origin. A steep one meets the curve at 8 metres a second and has the slope 1.37. A flatter one meets it at 20 metres a second and has the slope 0.84. The flattest one only touches the curve, at 15 metres a second and 10.8 watts, and has the slope 0.72. No line from the origin to the curve is flatter than that one.")
+    ax = _panel(f, (72, 34, 520, 310), (0, 22), (0, 20), (2, 2), tuple(range(0, 23, 2)), tuple(range(0, 21, 4)))
+    ax.label(0, 20, "power in watts", "ink", 13, "start", dx=6, dy=-12)
+    ax.label(22, 0, "m/s", "ink", 12, "end", dy=33)
+    ax.seg(0, 0, 8, _bird_power(8), "muted", 1.5, dash=True)
+    ax.seg(0, 0, 20, _bird_power(20), "muted", 1.5, dash=True)
+    ax.seg(0, 0, 22, 0.72 * 22, "warn", 2.2)
+    ax.plot(_bird_power, "path", 3, domain=(4.15, 22))
+    ax.dot(8, _bird_power(8), "muted")
+    ax.dot(20, _bird_power(20), "muted")
+    ax.dot(15, 10.8, "warn")
+    ax.dot(11.4, 9.48, "path")
+    ax.label(8, _bird_power(8), "slope 1.37", "ink", 12, "end", dx=-10, dy=4)
+    ax.label(20, _bird_power(20), "slope 0.84", "ink", 12, "end", dx=-10, dy=-8)
+    ax.label(15, 10.8, "touches at 15: slope 0.72", "warn", 12.5, "start", dx=4, dy=26, bold=True)
+    ax.label(11.4, 9.48, "lowest power: at 11.4 m/s", "path", 12.5, "middle", dy=-52, bold=True)
+    return f
+
+
+@figure("pq-wire")
+def _():
+    f = Fig(660, 300, "Three panels side by side, each over wire lengths from 0 to 2 metres, with a dashed vertical line at half a metre. Left panel: the power in the wire in watts. It rises steeply from 0 to a top of 12 at half a metre and then falls slowly, to 7.7 at 2 metres. Middle panel: the share of the energy that reaches the wire. It rises all the way, from 0 through one half at half a metre to 0.8 at 2 metres. Right panel: the watts on each metre of wire. They fall all the way, from 96 for a very short wire through 24 at half a metre to 3.8 at 2 metres.")
+    xs = (0, 0.5, 1, 1.5, 2)
+    boxes = ((52, 46, 160, 190), (272, 46, 160, 190), (492, 46, 150, 190))
+    a1 = _panel(f, boxes[0], (0, 2), (0, 14), (0.5, 2), xs, (0, 4, 8, 12))
+    a2 = _panel(f, boxes[1], (0, 2), (0, 1), (0.5, 0.2), xs, (0, 0.2, 0.4, 0.6, 0.8, 1), _one)
+    a3 = _panel(f, boxes[2], (0, 2), (0, 100), (0.5, 20), xs, (0, 20, 40, 60, 80, 100))
+    a1.label(0, 14, "power in watts", "ink", 12.5, "start", dx=2, dy=-12)
+    a2.label(0, 1, "share reaching the wire", "ink", 12.5, "start", dx=2, dy=-12)
+    a3.label(0, 100, "watts on each metre", "ink", 12.5, "start", dx=2, dy=-12)
+    for ax, top in ((a1, 12), (a2, 0.5), (a3, 24)):
+        ax.seg(0.5, ax.yr[0], 0.5, ax.yr[1], "muted", 1.3, dash=True)
+        ax.label(2, ax.yr[0], "length in m", "ink", 11.5, "end", dy=33)
+    a1.plot(_wire_power, "path", 3, domain=(0, 2))
+    a2.plot(lambda x: 2 * x / (2 * x + 1), "done", 3, domain=(0, 2))
+    a3.plot(lambda x: 96 / (2 * x + 1) ** 2, "compare", 3, domain=(0, 2))
+    a1.dot(0.5, 12, "path")
+    a2.dot(0.5, 0.5, "done")
+    a3.dot(0.5, 24, "compare")
+    a1.label(0.5, 12, "top: 12", "path", 12.5, "start", dx=8, dy=-6, bold=True)
+    a2.label(0.5, 0.5, "one half", "done", 12.5, "start", dx=8, dy=14, bold=True)
+    a3.label(0.5, 24, "24", "compare", 12.5, "start", dx=8, dy=-6, bold=True)
+    return f
+
+
+@figure("pq-syrup")
+def _():
+    f = Fig(660, 360, "The grams of sugar in each litre against the hours of boiling, from 0 to 20 hours. The curve starts at 20 grams a litre and creeps upward: 40 after 10 hours, 120 after 16 and 7 tenths hours, 240 after 18 and a third hours. Then it turns steeply upward and reaches 870 grams a litre, the ready syrup, after 19.54 hours.")
+    ax = _panel(f, (72, 34, 520, 270), (0, 20), (0, 900), (2, 100), tuple(range(0, 21, 2)), (0, 200, 400, 600, 800))
+    ax.label(0, 900, "grams of sugar in each litre", "ink", 13, "start", dx=6, dy=-12)
+    ax.label(20, 0, "hours of boiling", "ink", 12, "end", dy=33)
+    ax.plot(lambda t: 12000 / (600 - 30 * t), "path", 3, domain=(0, 19.54))
+    ax.dot(0, 20, "path")
+    ax.dot(18.333, 240, "path")
+    ax.dot(19.54, 870, "warn")
+    ax.label(0, 20, "sap: 20", "ink", 12.5, "start", dx=10, dy=-10)
+    ax.label(18.333, 240, "240, with 50 litres left", "ink", 12.5, "end", dx=-10, dy=-4)
+    ax.label(19.54, 870, "syrup: 870", "warn", 12.5, "end", dx=-10, dy=4, bold=True)
+    return f
+
+
+@figure("pq-real")
+def _():
+    f = Fig(660, 340, "The gain in what a wage buys, in per cent, against the rise of prices over the year, from 0 to 100 per cent, when wages rise by 20 points more than prices. A dashed level line at 20 shows the rule of subtracting per cents. A curve shows the true gain: it starts at 20 where prices do not rise, passes 19.4 at 3 per cent inflation and 12.5 at 60 per cent inflation, and falls to 10 at 100 per cent.")
+    ax = _panel(f, (72, 34, 520, 250), (0, 100), (0, 24), (10, 4), tuple(range(0, 101, 10)), (0, 4, 8, 12, 16, 20, 24))
+    ax.label(0, 24, "gain in what a wage buys, per cent", "ink", 13, "start", dx=6, dy=-12)
+    ax.label(100, 0, "rise of prices in per cent", "ink", 12, "end", dy=33)
+    ax.seg(0, 20, 100, 20, "muted", 2, dash=True)
+    ax.plot(lambda b: 20 / (1 + b / 100), "path", 3, domain=(0, 100))
+    ax.dot(3, 20 / 1.03, "path")
+    ax.dot(60, 12.5, "warn")
+    ax.label(100, 20, "the rule: 20", "ink", 12.5, "end", dx=-6, dy=-8)
+    ax.label(3, 20 / 1.03, "calm year: 19.4", "ink", 12.5, "start", dx=-2, dy=52)
+    ax.label(60, 12.5, "wages +80, prices +60: 12.5", "warn", 12.5, "start", dx=-40, dy=24, bold=True)
+    return f
+
+
+@figure("pq-valley")
+def _():
+    f = Fig(660, 440, "The graph of x squared plus 3, divided by x minus 1, for x from −5 to 7. A dashed vertical line stands at x = 1, where the function does not exist. On the left of it the curve rises to a hilltop at the point (−1, −2), passes through (0, −3) and falls away steeply downward. On the right of it the curve comes down steeply from above, passes through (2, 7), has a valley at the point (3, 6) and rises again. The whole right branch lies above the whole left branch.")
+    ax = _panel(f, (72, 30, 520, 370), (-5, 7), (-14, 18), (1, 2), tuple(v for v in range(-5, 8) if v != 0), tuple(v for v in range(-12, 19, 4) if v != 0))
+    ax.seg(1, -14, 1, 18, "muted", 1.5, dash=True)
+    ax.plot(_two_branches, "path", 3, domain=(-5, 0.72))
+    ax.plot(_two_branches, "path", 3, domain=(1.34, 7))
+    ax.dot(-1, -2, "warn")
+    ax.dot(3, 6, "done")
+    ax.dot(0, -3, "muted")
+    ax.dot(2, 7, "muted")
+    ax.label(-1, -2, "hilltop (−1, −2)", "warn", 12.5, "end", dx=-8, dy=-12, bold=True)
+    ax.label(3, 6, "valley (3, 6)", "done", 12.5, "start", dx=10, dy=18, bold=True)
+    ax.label(0, -3, "(0, −3)", "ink", 12, "end", dx=-6, dy=18)
+    ax.label(2, 7, "(2, 7)", "ink", 12, "start", dx=10, dy=-4)
+    return f
+
+
+@figure("pq-twins")
+def _():
+    f = Fig(660, 330, "Two panels with curves of the same shape. Left panel: the efficiency of the transformer against its load from 0 to 50 kilowatts, on a scale from 0.95 to 0.99. The curve rises steeply, reaches its top of 0.9858 at 25 kilowatts and falls slowly to 0.982 at 50. Right panel: the cars passing each second against the speed from 0 to 30 metres a second. The curve rises steeply, reaches its top of 0.44 at 7.9 metres a second and falls slowly to 0.28 at 30.")
+    le = _panel(f, (64, 46, 240, 220), (0, 50), (0.95, 0.99), (10, 0.01), (0, 10, 20, 30, 40, 50), (0.95, 0.96, 0.97, 0.98, 0.99), _two)
+    ri = _panel(f, (392, 46, 240, 220), (0, 30), (0, 0.5), (5, 0.1), (0, 5, 10, 15, 20, 25, 30), (0, 0.1, 0.2, 0.3, 0.4, 0.5), _one)
+    le.label(0, 0.99, "efficiency", "ink", 13, "start", dx=4, dy=-12)
+    ri.label(0, 0.5, "cars a second", "ink", 13, "start", dx=4, dy=-12)
+    le.label(50, 0.95, "load in kW", "ink", 12, "end", dy=33)
+    ri.label(30, 0, "speed in m/s", "ink", 12, "end", dy=33)
+    le.plot(lambda x: x / (x + 0.18 + 0.000288 * x * x), "path", 3, domain=(3.52, 50))
+    ri.plot(lambda v: v / (5 + v + 0.08 * v * v), "done", 3, domain=(0, 30))
+    le.seg(25, 0.95, 25, 0.9858, "muted", 1.3, dash=True)
+    ri.seg(7.906, 0, 7.906, 0.4415, "muted", 1.3, dash=True)
+    le.dot(25, 0.9858, "path")
+    ri.dot(7.906, 0.4415, "done")
+    le.label(25, 0.9858, "top: 0.9858 at 25", "path", 12.5, "middle", dy=-12, bold=True)
+    ri.label(7.906, 0.4415, "top: 0.44 at 7.9", "done", 12.5, "start", dx=4, dy=-12, bold=True)
+    return f
+
+
+@figure("pq-count")
+def _():
+    f = Fig(660, 400, "The countdown in seconds against the time since touchdown, from 0 to 50 seconds, for three brakings. All three curves start at 25 seconds. With the braking 1.2 the curve is a straight line that falls to 0 at 50 seconds. With the braking 1.0 the curve lies below that line, bends downward and reaches 0 after 35.5 seconds. With the braking 1.5 the curve lies above the line, falls more and more slowly to a lowest point of 20 seconds after 20 seconds, and then turns upward, steeper and steeper, leaving the picture at the top before 36 seconds.")
+    ax = _panel(f, (72, 34, 520, 310), (0, 50), (0, 45), (5, 5), tuple(range(0, 51, 5)), tuple(range(0, 46, 5)))
+    ax.label(0, 45, "countdown *T* in seconds", "ink", 13, "start", dx=6, dy=-12)
+    ax.label(50, 0, "seconds since touchdown", "ink", 12, "end", dy=33)
+    ax.plot(_countdown(1.0), "warn", 3, domain=(0, 35.505))
+    ax.plot(_countdown(1.2), "path", 3, domain=(0, 49.99))
+    ax.plot(_countdown(1.5), "done", 3, domain=(0, 35.42))
+    ax.dot(20, 20, "done")
+    ax.dot(35.505, 0, "warn")
+    ax.dot(50, 0, "path")
+    ax.label(20, 20, "lowest: 20 s after 20 s", "done", 12.5, "start", dx=6, dy=20, bold=True)
+    ax.label(33, 34, "braking 1.5", "done", 12.5, "end", dx=-10, bold=True)
+    ax.label(40, 5, "braking 1.2", "path", 12.5, "start", dx=6, dy=-10, bold=True)
+    ax.label(24, 9.3, "braking 1.0", "warn", 12.5, "end", dx=-10, dy=10, bold=True)
+    return f
+
+
+@figure("pq-f1")
+def _():
+    f = Fig(660, 360, "F one against the precision from 0 to 1, as three curves, one for each of three values of the recall. For the recall 0.9 the curve rises all the way, from 0 to 0.95, and bends only gently. For the recall 0.5 it rises to 0.67 and flattens in its right half. For the recall 0.25 it rises quickly at the very left and is nearly level from a precision of 0.5 on, ending at 0.4. A dot on the lowest curve marks the search of the text, with the precision 0.75 and F one equal to 0.375.")
+    ax = _panel(f, (72, 34, 500, 270), (0, 1), (0, 1), (0.1, 0.1), tuple(v / 10 for v in range(0, 11, 2)), tuple(v / 10 for v in range(0, 11, 2)), _one)
+    ax.label(0, 1, "*F*₁", "ink", 14, "start", dx=6, dy=-12)
+    ax.label(1, 0, "precision", "ink", 12, "end", dy=33)
+    for r, colour in ((0.9, "done"), (0.5, "path"), (0.25, "warn")):
+        ax.plot(lambda p, r=r: 2 * p * r / (p + r), colour, 3, domain=(0, 1))
+        ax.label(1, 2 * r / (1 + r), f"recall {show(r)}", colour, 12.5, "start", dx=6, dy=4, bold=True)
+    ax.dot(0.75, 0.375, "warn")
+    ax.label(0.75, 0.375, "the search of the text: 0.375", "ink", 12.5, "middle", dx=-10, dy=22)
+    return f

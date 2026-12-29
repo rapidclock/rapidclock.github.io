@@ -554,6 +554,52 @@ function termwise(p) {
   };
 }
 
+// The average f(x)/x as the slope of a line from the origin, beside the rate f′(x).
+function share(p) {
+  const c = num(p.c, 1, 0, 2);
+  const b = num(p.b, 0.1, 0, 0.2);
+  const a = num(p.a, 0.04, 0, 0.04);
+  const x = num(p.x, 2, 0.5, 9.5);
+  const f = (t) => c + b * t + a * t * t;
+  const average = f(x) / x;
+  const rate = b + 2 * a * x;
+  const prims = [
+    note("eq", 0, `f(x) = ${terms([[a, "x²"], [b, "x"], [c, ""]])}`, "path"),
+    note("avg", 1, `average f ÷ x = ${show(average, 3)}`, "new"),
+    note("rate", 2, `rate f′ = ${show(rate, 3)}`, "done"),
+  ];
+  prims.push(...curve("base", f, "path", { from: 0, to: 10 }));
+  prims.push(...curve("ray", (t) => average * t, "new", { width: 2, from: 0, to: 10 }));
+  prims.push(...curve("tangent", (t) => f(x) + rate * (t - x), "done", { width: 1.8, dashed: true, from: 0, to: 10 }));
+  const best = a > 0 && c > 0 ? Math.sqrt(c / a) : null;
+  if (best !== null && inView(best, f(best)) && Math.abs(best - x) > 0.05) {
+    prims.push(segment("best-drop", best, f(best), best, 0, "muted", { width: 1, dashed: true }));
+    prims.push(...mark("best", best, 0, show(best), "muted", { dy: 18 }));
+  }
+  prims.push(...mark("pt", x, f(x), `(${show(x)}, ${show(f(x))})`, "active", x > 5 ? { dx: -10, dy: -14, anchor: "end" } : { dx: 10, dy: 18, anchor: "start" }));
+  const gap = rate - average;
+  let verdict;
+  let caption;
+  const lead = `At x = ${show(x)} the line from the origin has the slope ${show(average, 3)}: that is the average f ÷ x. The dashed tangent line has the slope ${show(rate, 3)}: that is the rate f′.${inView(x, f(x)) ? "" : " The point itself lies above the picture."}`;
+  if (Math.abs(gap) < 0.004) {
+    verdict = "at a level place";
+    caption = c === 0 && a === 0
+      ? `With c = 0 and a = 0 the curve is itself a straight line through the origin. The line from the origin and the tangent line both lie on it, and the average equals the rate at every x: ${show(average, 3)}.`
+      : `At x = ${show(x)} the two lines are one line: the line from the origin touches the curve. The average and the rate are both ${show(average, 3)}. Left of here the average falls, right of here it rises, so this is the lowest average there is.`;
+  } else if (gap < 0) {
+    verdict = "falling";
+    caption = `${lead} The rate is below the average, so the average is falling: what one more step of x adds is less than the average so far.${a === 0 ? " With a = 0 that never changes. The average keeps falling towards b and has no lowest value." : ""}`;
+  } else {
+    verdict = "rising";
+    caption = `${lead} The rate is above the average, so the average is rising: what one more step of x adds is more than the average so far.${c === 0 ? " With c = 0 that is so at every x. There is no fixed part to spread out, and the average has no level place." : ""}`;
+  }
+  return {
+    prims,
+    caption,
+    panels: [{ label: "average f ÷ x", value: show(average, 3), state: "new" }, { label: "rate f′", value: show(rate, 3), state: "done" }, { label: "the average is", value: verdict, state: verdict === "falling" ? "compare" : "active" }],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -614,6 +660,11 @@ const FAMILIES = {
     title: "A cubic and its derivative, term by term",
     fields: [slider("a", "a, in front of x³", -0.3, 0.3, 0.05, 0.1), slider("b", "b, in front of x²", -1, 1, 0.1, 0), slider("c", "c, in front of x", -3, 3, 0.1, -1.2), slider("d", "d, the constant", -4, 4, 0.5, 1)],
     build: termwise,
+  },
+  share: {
+    title: "An average and a rate: the line from the origin and the tangent line",
+    fields: [slider("x", "the place x", 0.5, 9.5, 0.1, 2), slider("c", "c, the fixed part", 0, 2, 0.25, 1), slider("b", "b, in front of x", 0, 0.2, 0.05, 0.1), slider("a", "a, in front of x²", 0, 0.04, 0.01, 0.04)],
+    build: share,
   },
   columns: {
     title: "An area between two staircases",

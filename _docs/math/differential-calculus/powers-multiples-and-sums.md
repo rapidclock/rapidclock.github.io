@@ -10,7 +10,7 @@ prereqs:
   - /math/advanced-algebra/binomial-theorem/
   - /math/exponentials-and-logarithms/power-laws-and-scaling/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/products-and-quotients/
 ---
 
 ## The problem
