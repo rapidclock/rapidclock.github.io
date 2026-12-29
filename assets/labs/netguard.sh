@@ -21,12 +21,14 @@
 #             than that: customers, a sale, a wild program, slow phones.
 #   zones     a company with a network for each purpose, and a router that
 #             connects them all, until you tell it who needs whom.
+#   incident  the same company on the morning after a bad night: its logs of
+#             two weeks, two programs that still run, and six more mornings.
 #
 # Everything in here defends or tests. Where a lesson needs something to go
 # wrong, the lab breaks its own settings, or sends harmless nonsense.
 
 # shellcheck disable=SC2034
-GUARD_EXTRAS="signed login sensor crowd zones"
+GUARD_EXTRAS="signed login sensor crowd zones incident"
 # shellcheck disable=SC2034
 GUARD_SERVICES="resolver radius switchd leases staffwifi suricata badserver store door shield"
 
@@ -1770,6 +1772,423 @@ check_zones() {
   works "a guest does not see the settings of the router"          noway guest 10.2.20.1 443
   works "the admin does"                                           way admin 10.2.99.1 443
 }
+
+# ---------------------------------------------------------------- incident
+# The company of the scene 'zones', on the morning after a bad night. The logs
+# of the last two weeks were written for this scene. The programs that run and
+# the connections they have are real, and they only ever talk inside the lab.
+
+C=$RUN/incident
+
+incident_files() {
+  rm -rf "$C"; mkdir -p "$C/logs" "$C/mine"
+  cat > "$C/write_logs.py" <<'PY'
+"""Two weeks in a small company, as its machines wrote them down. True time is
+the router's. The shop's clock is 432 s slow, the one of the database 41 s fast."""
+import datetime as dt
+import random
+import sys
+
+OUT = sys.argv[1]
+R = random.Random(15)
+T = dt.datetime
+PC, PC2, GUEST = "10.2.10.21", "10.2.10.22", "10.2.20.31"
+SHARE, DB, SHOP, PRINTER, CAMERA, VAULT, ADMIN = "10.2.30.5", "10.2.30.6", "10.2.40.10", "10.2.50.9", "10.2.50.7", "10.2.60.8", "10.2.99.2"
+STRANGER, UPDATES, SAFE = "198.51.100.66", "198.51.100.20", "198.51.100.40"
+SITES = {"news.example": "192.0.2.10", "mail.example": "192.0.2.25", "maps.example": "192.0.2.31", "weather.example": "192.0.2.44",
+         "bank.example": "192.0.2.52", "video.example": "192.0.2.67", "wiki.example": "192.0.2.80", "travel.example": "192.0.2.91"}
+SLOW, FAST = dt.timedelta(seconds=-432), dt.timedelta(seconds=41)
+flows, names, refused, web, shop_ssh, db_log, share_log = [], [], [], [], [], [], []
+
+
+def sec(n): return dt.timedelta(seconds=n)
+def flow(t, took, a, b, port, sent, got): flows.append((t, took, a, b, port, int(sent), int(got)))
+def ask(t, who, name): names.append((t, who, name))
+def no(t, a, b, port): refused.append((t, a, b, port))
+def page(t, who, method, path, status, size): web.append((t + SLOW, who, method, path, status, size))
+
+
+def customer(t, who=None):
+    who = who or f"203.0.113.{R.choice([n for n in range(10, 250) if n not in (77, 91)])}"
+    for i in range(R.randint(1, 5)):
+        path = R.choice(["/", "/", f"/item/{R.randint(1, 60)}", f"/item/{R.randint(1, 60)}", "/search?q=lamp", "/basket"])
+        size = R.randint(4000, 19000)
+        page(t + sec(i * 9), who, "GET", path, 200, size)
+    flow(t, 9 * i + R.randint(1, 6), who, SHOP, 443, R.randint(900, 4000), size * (i + 2))
+    flow(t, 1, SHOP, DB, 5432, R.randint(400, 1500), R.randint(9000, 58000))
+
+
+day = T(2026, 12, 1)
+while day < T(2026, 12, 15, 9):
+    last = day.date() == dt.date(2026, 12, 15)
+    until = T(2026, 12, 15, 8, 40) if last else day + sec(86400)
+    works = day.weekday() < 5
+    # The nights: the backup fetches, and brings a copy to a safe place outside.
+    for n, m in enumerate((SHOP, DB, SHARE)):
+        t = day + sec(3600 + n * 300)
+        flow(t, R.randint(60, 150), VAULT, m, 22, R.randint(2, 4) * 10**5, R.randint(80, 110) * 10**(6 if m == SHARE else 5))
+        if m == SHOP: shop_ssh.append((t + SLOW, "Accepted publickey for backup from 10.2.60.8"))
+        if m == DB: db_log.append((t + FAST, "ssh   ok      user=backup    from 10.2.60.8"))
+    ask(day + sec(12600), VAULT, "safe.example")
+    flow(day + sec(12601), R.randint(600, 800), VAULT, SAFE, 443, R.randint(290, 320) * 10**6, R.randint(2, 3) * 10**5)
+    # The shop looks for updates every six hours.
+    for h in (0, 6, 12, 18):
+        t = day + sec(h * 3600 + 1140)
+        if t < until: ask(t, SHOP, "updates.shop-software.example"); flow(t, 2, SHOP, UPDATES, 443, 810, R.randint(2100, 2300))
+    # The camera calls its maker, and may not.
+    t = day + sec(17)
+    while t < until:
+        ask(t, CAMERA, "p2p.camera-maker.example"); no(t, CAMERA, "192.0.2.150", 8883); t += sec(1800)
+    # Customers: many by day, few at night.
+    for _ in range(140):
+        t = day + sec(min(86000, max(0, R.gauss(15, 4.5) * 3600)))
+        if t < until: customer(t)
+    # The staff.
+    for who in (PC, PC2):
+        if not works: continue
+        t = day + sec(8 * 3600 + R.randint(0, 900))
+        first = t
+        while t < min(until, day + sec(17.5 * 3600)):
+            what = R.random()
+            if what < .45:
+                n = R.choice(list(SITES)); ask(t, who, n)
+                flow(t, R.randint(2, 90), who, SITES[n], 443, R.randint(2, 30) * 1000, R.randint(40, 4000) * 1000)
+            elif what < .85:
+                k = R.randint(1, 4); flow(t, R.randint(3, 60), who, SHARE, 445, R.randint(2, 900) * 1000, R.randint(20, 5000) * 1000)
+                share_log.append((t, f"open  user={'ben' if who == PC else 'mia'}  from {who}  files={k}"))
+            elif what < .93: flow(t, 4, who, PRINTER, 9100, R.randint(100, 900) * 1000, 300)
+            else:
+                flow(t, 6, who, SHOP, 443, 2100, 61000); page(t, who, "GET", "/", 200, 15000)
+            t += sec(R.randint(300, 1500))
+        for h in (9, 13, 17):       # the system asks for updates
+            t = day + sec(h * 3600 + R.randint(0, 2400))
+            if t < until: ask(t, who, "updates.system.example"); flow(t, 3, who, "192.0.2.200", 443, 1900, R.randint(4, 40) * 1000)
+    # Monday at ten the administration counts what there is.
+    if day.weekday() == 0:
+        t = day + sec(36000)
+        for m in (SHARE, DB, SHOP, PRINTER, CAMERA, VAULT):
+            for p in (22, 80, 443, 445, 5432, 9100):
+                t += sec(1)
+                if (m in (SHARE, DB, SHOP, VAULT)) and p == 22: flow(t, 1, ADMIN, m, 22, 400, 600)
+                else: no(t, ADMIN, m, p)
+    # The printer files its scans.
+    if works:
+        for h in (10, 15):
+            t = day + sec(h * 3600 + R.randint(0, 3000))
+            if t < until: flow(t, 5, PRINTER, SHARE, 445, R.randint(1, 6) * 10**6, 4000); share_log.append((t, f"open  user=scans  from {PRINTER}  files=1"))
+    day += sec(86400)
+
+# Monday 7 December: Mia is back from her holiday and has forgotten her password.
+t = T(2026, 12, 7, 8, 1, 30)
+for i in range(6): share_log.append((t + sec(i * 11), f"login failed  user=mia  from {PC2}"))
+share_log.append((t + sec(78), f"login ok      user=mia  from {PC2}"))
+
+# Thursday 10 December: the accident. Ben installs what came with the new printer.
+t = T(2026, 12, 10, 9, 21, 8)
+ask(t, PC, "www.printer-maker.example"); flow(t, 95, PC, "192.0.2.140", 443, 21000, 184300000)
+t = T(2026, 12, 10, 9, 28, 40)
+for a, b in (("10.2.30.", (5, 6)), ("10.2.40.", (10,)), ("10.2.60.", (8,)), ("10.2.99.", (2,)), ("10.2.50.", (7, 9))):
+    for n in b:
+        for p in (9100, 631, 515):
+            t += sec(0.4)
+            if (a + str(n), p) == (PRINTER, 9100): flow(t, 1, PC, PRINTER, 9100, 120, 90)
+            else: no(t, PC, a + str(n), p)
+t = T(2026, 12, 10, 9, 29, 2)
+while t < T(2026, 12, 15, 8, 40):
+    if t.weekday() < 5 and 8 <= t.hour < 17:
+        code = "".join(R.choice("0123456789abcdef") for _ in range(24))
+        ask(t, PC, f"{code}.status.printer-maker.example"); flow(t, 1, PC, "192.0.2.141", 443, R.randint(640, 660), 210)
+    t += sec(300)
+
+# Monday 14 December, in the afternoon: somebody tries all the doors of the shop.
+t = T(2026, 12, 14, 14, 20, 11)
+flow(t, 63, "203.0.113.77", SHOP, 443, 61000, 90000)
+for i, p in enumerate("/admin /login.php /wp-login.php /backup.zip /.env /old/ /test/ /plugins/ /plugins/slider/ /plugins/gallery/ /plugins/gallery/readme.txt".split()):
+    page(t + sec(i * 5), "203.0.113.77", "GET", p, 200 if "gallery" in p else 404, 1830 if "gallery" in p else 162)
+# Tuesday 15 December, in the night: one of them opens.
+t = T(2026, 12, 15, 2, 46, 51)
+flow(t, 40, "203.0.113.77", SHOP, 443, 48200, 5100)
+page(t, "203.0.113.77", "POST", "/plugins/gallery/upload.php", 200, 31)
+page(t + sec(14), "203.0.113.77", "GET", "/media/thumb_0412.php", 200, 12)
+def calls(who, t, until):
+    ask(t, who, "cdn-status.example")
+    while t < until:
+        flow(t, 1, who, STRANGER, 443, 310, R.randint(170, 190))
+        t += sec(60 + R.choice((0, 0, 0, 1)))
+        if R.random() < .1: ask(t, who, "cdn-status.example")
+calls(SHOP, T(2026, 12, 15, 2, 47, 40), T(2026, 12, 15, 8, 40))
+t = T(2026, 12, 15, 3, 2, 5)
+for m in (SHARE, DB, VAULT, PRINTER, ADMIN):
+    for p in (22, 80, 443, 445, 3389): t += sec(1); no(t, SHOP, m, p)
+t = T(2026, 12, 15, 3, 6, 12)
+for i in range(31): db_log.append((t + sec(5 * i) + FAST, "sql   failed  user=postgres  from 10.2.40.10")); flow(t + sec(5 * i), 0, SHOP, DB, 5432, 240, 110)
+t = T(2026, 12, 15, 3, 11, 20)
+db_log.append((t + FAST, "sql   ok      user=shop      from 10.2.40.10")); flow(t, 74, SHOP, DB, 5432, 9100, 26300000)
+flow(T(2026, 12, 15, 3, 19, 2), 51, SHOP, STRANGER, 443, 26410000, 41000)
+page(T(2026, 12, 15, 3, 31, 40), "203.0.113.77", "POST", "/media/thumb_0412.php", 200, 9)
+# In the morning Mia opens the own shop, as every day.
+t = T(2026, 12, 15, 8, 4, 10)
+flow(t, 6, PC2, SHOP, 443, 2100, 64000); page(t, PC2, "GET", "/", 200, 15900)
+calls(PC2, T(2026, 12, 15, 8, 5, 2), T(2026, 12, 15, 8, 40))
+t = T(2026, 12, 15, 8, 20, 30)
+flow(t, 660, PC2, SHARE, 445, 910000, 641000000)
+share_log += [(t + sec(3 * i), f"open  user=mia  from {PC2}  files={R.randint(6, 11)}") for i in range(220)]
+
+for name, rows, form in (
+    ("router-flows", flows, lambda t, *r: "{} {:>4} {:<13} {:<14} {:>5} {:>10} {:>10}".format(t, *r)),
+    ("router-dns", names, lambda t, who, n: f"{t} {who:<11} {n}"),
+    ("router-refused", refused, lambda t, a, b, p: f"{t} {a:<11} {b:<12} {p}"),
+    ("shop-web", web, lambda t, w, m, p, s, n: f'{w} [{t}] "{m} {p}" {s} {n}'),
+    ("shop-ssh", shop_ssh, lambda t, x: f"{t} {x}"),
+    ("db-logins", db_log, lambda t, x: f"{t} {x}"),
+    ("share-files", share_log, lambda t, x: f"{t} {x}")):
+    rows.sort(key=lambda r: r[0])
+    with open(f"{OUT}/{name}.log", "w") as f:
+        for t, *rest in rows: f.write(form(t.strftime("%Y-%m-%dT%H:%M:%S"), *rest) + "\n")
+PY
+  python3 "$C/write_logs.py" "$C/logs"
+  cat > "$C/logs/README" <<'T'
+router-flows    start, seconds, from, to, port, bytes sent, bytes received
+router-dns      time, who asked, for which name
+router-refused  time, from, to, port: what the wall between the zones refused
+shop-web        who, time, what they asked for, status, bytes
+shop-ssh, db-logins, share-files   who came in, and what they opened
+T
+  cat > "$C/list-of-ports.txt" <<'T'
+admin
+camera 80
+db 22
+db 5432
+middle 22
+middle 443
+pc 5000
+pc2 5000
+printer 80
+printer 9100
+share 22
+share 445
+shop 22
+shop 443
+vault 22
+T
+  # The stand-in for a strange program: it says hello at regular times, and with
+  # "send" it also sends zeros. It takes no orders from anybody.
+  cat > "$C/strange.py" <<'PY'
+import socket, sys, threading, time
+
+to, every, door, send = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]), "send" in sys.argv
+
+
+def answer():
+    s = socket.create_server(("", door))
+    while True: s.accept()[0].close()
+
+def sender():
+    while True:
+        try:
+            with socket.create_connection((to, 443), 3) as s:
+                while True: s.sendall(bytes(2000)); time.sleep(0.5)
+        except OSError: time.sleep(2)
+
+if door: threading.Thread(target=answer, daemon=True).start()
+if send: threading.Thread(target=sender, daemon=True).start()
+while True:
+    try:
+        with socket.create_connection((to, 443), 3) as s: s.sendall(b"hello\n"); s.recv(100)
+    except OSError: pass
+    time.sleep(every)
+PY
+  cat > "$C/swallow.py" <<'PY'
+import socketserver
+
+
+class Drain(socketserver.BaseRequestHandler):
+    def handle(self):
+        if self.request.recv(65536): self.request.sendall(b"ok\n")
+        while self.request.recv(65536): pass
+
+socketserver.ThreadingTCPServer.allow_reuse_address = socketserver.ThreadingTCPServer.daemon_threads = True
+socketserver.ThreadingTCPServer(("", 8443), Drain).serve_forever()
+PY
+  cat > "$C/snapshot.sh" <<'S'
+#!/bin/bash
+# snapshot.sh: what does this machine look like right now? Changes nothing.
+for what in "date -u" "ss -tunap" "ip -br address" "ip route" "ip neigh" \
+            "nft list ruleset" "ps -eo lstart,user,pid,args" "last -n 20"; do
+  echo "=== $what"
+  $what 2>&1
+done
+S
+  cat > "$C/pairs.sh" <<'S'
+# which of our machines talk to whom? Without the desks and the guests.
+awk '$3 ~ /^10/ && $3 !~ /^10.2.[12]0/ { print $3, "->", $4, $5 }' | sort -u
+S
+  cat > "$C/new-pairs.sh" <<'S'
+# new-pairs.sh DAY: is there a pair on this day that has never been there before?
+comm -13 <(awk -v day="$1" '$1 < day' logs/router-flows.log | bash pairs.sh) \
+         <(grep "^$1" logs/router-flows.log | bash pairs.sh)
+S
+  cat > "$C/rhythm.sh" <<'S'
+# rhythm.sh FROM TO: how many seconds lie between two calls, and how often?
+awk -v from="$1" -v to="$2" '$3 == from && $4 == to {
+  split($1, a, /[T:]/); t = a[2] * 3600 + a[3] * 60 + a[4]
+  if (t > old && old) print t - old
+  old = t }' logs/router-flows.log | sort -n | uniq -c | sort -rn | head -n 4
+S
+  cat > "$C/one-time.sh" <<'S'
+# bring all clocks to the time of the router, and sort
+while read -r who when what; do
+  case $who in shop) wrong=432 ;; db) wrong=-41 ;; *) wrong=0 ;; esac
+  right=$(($(date -u -d "$when" +%s) + wrong))
+  echo "$(date -u -d "@$right" "+%d. %T")  $who  $what"
+done | sort
+S
+  cat > "$RUN/bin/ports" <<'S'
+#!/bin/bash
+# ports: which machine of the company listens on which port? One line for each.
+for m in admin camera db middle pc pc2 printer share shop vault; do
+  found=$(ip netns exec $m ss -Hltn | awk '{ sub(".*:", "", $4); print $4 }' | sort -nu)
+  [ -n "$found" ] || echo "$m"
+  for p in $found; do echo "$m $p"; done
+done
+S
+  chmod +x "$RUN/bin/ports"
+}
+
+extra_incident() {
+  grep -qsx zones $RUN/extras || { extra zones > /dev/null; }
+  zone_rules good
+  # In this company, somebody once allowed the shop to fetch updates. From everywhere.
+  sed -i '/"public" . "servers" . 5432/a\      "public" . "world"   . 443  comment "the shop looks for updates",' "$Z/zones.nft"
+  on middle nft -f "$Z/zones.nft"
+  incident_files
+  ip -n outsider address add 198.51.100.66/24 dev eth0 2> /dev/null || true
+  ip -n outsider address add 198.51.100.20/24 dev eth0 2> /dev/null || true
+  on outsider setsid python3 "$C/swallow.py" < /dev/null > /dev/null 2>&1 &
+  on outsider nft 'add table ip stranger; add chain ip stranger in { type nat hook prerouting priority dstnat; }; flush chain ip stranger in; add rule ip stranger in ip daddr 198.51.100.66 tcp dport 443 redirect to :8443'
+  cp "$C/strange.py" "$C/thumb_cache"; cp "$C/strange.py" "$C/helper"
+  on shop setsid python3 "$C/thumb_cache" 198.51.100.66 10 8022 < /dev/null > /dev/null 2>&1 &
+  on pc2 setsid python3 "$C/helper" 198.51.100.66 10 0 send < /dev/null > /dev/null 2>&1 &
+  sleep 1
+  say "Tuesday, 15 December, 08:40. The company is the one of the scene 'zones', and something is wrong."
+  say "The logs of the last two weeks are in $C/logs (read the README there)."
+  say "Work on the machine of the administration: sudo ./netlab.sh shell admin, then: cd $C"
+}
+
+# Six mornings for practice. Each has an alarm, and what the machines wrote.
+# shellcheck disable=SC2034
+FAULTS_incident="unknown-counter sunday-files printer-login long-names new-door night-login"
+fault_incident() {
+  rm -rf "$C/morning"; mkdir -p "$C/morning"
+  python3 - "$1" "$C/morning" <<'PY'
+import datetime as dt
+import random
+import sys
+
+which, out = sys.argv[1:]
+R, T, S = random.Random(7), dt.datetime, lambda n: dt.timedelta(seconds=n)
+def put(name, lines):
+    with open(f"{out}/{name}", "w") as f: f.write("\n".join(lines) + "\n")
+def at(t): return t.strftime("%Y-%m-%dT%H:%M:%S")
+def flow(t, took, a, b, p, sent, got): return f"{at(t)} {took:>4} {a:<13} {b:<14} {p:>5} {sent:>10} {got:>10}"
+
+if which == "unknown-counter":
+    put("alarm.txt", ["Monday, 21 December, 10:06. The wall has refused 180 attempts within three minutes, all from",
+                      "10.2.99.7. In the list of machines there is no 10.2.99.7."])
+    rows, t = [], T(2026, 12, 21, 10, 0, 2)
+    for m in ("10.2.30.5", "10.2.30.6", "10.2.40.10", "10.2.50.7", "10.2.50.9", "10.2.60.8"):
+        for p in (22, 23, 53, 80, 135, 139, 161, 443, 445, 515, 554, 631, 1433, 3306, 3389, 5432, 5900, 8000, 8080, 8443, 8883, 9090, 9100, 9200, 25, 21, 110, 143, 389, 636):
+            rows.append(f"{at(t)} 10.2.99.7   {m:<12} {p}"); t += S(1)
+    put("router-refused.log", rows)
+    put("router-dns.log", [f"{at(T(2026, 12, 21, 9, 52, 40))} 10.2.99.7   updates.system.example", f"{at(T(2026, 12, 21, 9, 53, 11))} 10.2.99.7   packages.system.example"])
+    put("switch.log", [f"{at(T(2026, 12, 21, 9, 51, 3))} floor: port 23 (server room, shelf 2) up, new address 02:00:0a:02:63:07"])
+    put("calendar.txt", ["Mon 21 Dec  09:30-11:00  Ann: put up the new machine that counts our devices, first run at 10",
+                         "Mon 21 Dec  14:00        everybody: Christmas coffee", "Tue 22 Dec  08:00        Ben: holiday until 4 January"])
+elif which == "sunday-files":
+    put("alarm.txt", ["Monday, 28 December, 08:10. The line to the internet was busy on Sunday night. The provider's",
+                      "picture shows it between one and three o'clock."])
+    rows = [flow(T(2026, 12, d, 3, 30, 1), R.randint(600, 800), "10.2.60.8", "198.51.100.40", 443, R.randint(290, 320) * 10**6, 230000) for d in range(21, 28)]
+    rows += [flow(T(2026, 12, 27, 0, 41, 9), 1610, "10.2.10.21", "10.2.30.5", 445, 3100000, 4120000000), flow(T(2026, 12, 27, 1, 10, 22), 6050, "10.2.10.21", "192.0.2.166", 443, 4180000000, 390000)]
+    put("router-flows.log", sorted(rows))
+    put("router-dns.log", [f"{at(T(2026, 12, 27, 1, 10, 20))} 10.2.10.21  up.sendbox.example", f"{at(T(2026, 12, 27, 3, 30, 0))} 10.2.60.8   safe.example"])
+    t = T(2026, 12, 27, 0, 41, 9); rows = [f"{at(T(2026, 12, 27, 0, 40, 51))} login ok      user=ben  from 10.2.10.21"]
+    while t < T(2026, 12, 27, 1, 7): rows.append(f"{at(t)} open  user=ben  from 10.2.10.21  files={R.randint(30, 60)}"); t += S(7)
+    put("share-files.log", rows)
+    put("calendar.txt", ["Tue 22 Dec  08:00        Ben: holiday until 4 January (in the mountains, no telephone)", "Sun 27 Dec                -"])
+elif which == "printer-login":
+    put("alarm.txt", ["Monday, 14 December, 08:05. Since Friday there have been almost 4,000 failed logins at the file",
+                      "server."])
+    t, rows = T(2026, 12, 11, 10, 4, 50), []
+    rows += [f"{at(t)} login ok      user=scans  from 10.2.50.9", f"{at(t + S(1))} open  user=scans  from 10.2.50.9  files=1"]
+    t = T(2026, 12, 11, 16, 5, 12)
+    while t < T(2026, 12, 14, 8, 5): rows.append(f"{at(t)} login failed  user=scans  from 10.2.50.9"); t += S(60)
+    put("share-files.log", rows)
+    put("router-refused.log", [f"{at(T(2026, 12, 11, 0, 0, 17) + S(1800 * i))} 10.2.50.7   192.0.2.150  8883" for i in range(160)])
+    put("calendar.txt", ["Fri 11 Dec  16:00        Ann: new passwords for all accounts that belong to machines", "Mon 14 Dec  10:00        count devices"])
+elif which == "long-names":
+    put("alarm.txt", ["Wednesday, 16 December, 11:20. The name server has twice as much to do as usual. No flow record",
+                      "looks unusual, and nothing was refused."])
+    rows, t = [], T(2026, 12, 16, 11, 2, 0)
+    while t < T(2026, 12, 16, 11, 19):
+        rows.append(f"{at(t)} 10.2.10.22  {''.join(R.choice('abcdefghijklmnopqrstuvwxyz234567') for _ in range(52))}.{R.randint(1, 9)}.t.quick-notes.example")
+        t += S(1)
+        if R.random() < .03: rows.append(f"{at(t)} 10.2.10.{R.choice((21, 22))}  {R.choice(('news', 'mail', 'maps', 'wiki', 'bank'))}.example")
+        if t.second == 40 and t.minute % 5 == 0: rows.append(f"{at(t)} 10.2.10.21  {''.join(R.choice('0123456789abcdef') for _ in range(24))}.status.printer-maker.example")
+    put("router-dns.log", rows)
+    put("router-flows.log", [flow(T(2026, 12, 16, 11, m, 40), 1, "10.2.10.21", "192.0.2.141", 443, 650, 210) for m in (5, 10, 15)] + [flow(T(2026, 12, 16, 11, 7, 12), 40, "10.2.10.22", "192.0.2.10", 443, 12000, 1900000)])
+    put("calendar.txt", ["Wed 16 Dec  09:00-12:00  Mia: writes the offer for the harbour office"])
+elif which == "new-door":
+    put("alarm.txt", ["Thursday, 17 December, 07:30. In the comparison of the ports there is one new line:", "", "  > share 8000"])
+    put("share-programs.txt", ["$ ss -ltnp | grep 8000", 'LISTEN 0 5 0.0.0.0:8000 0.0.0.0:* users:(("python3",pid=2214,fd=3))', "$ ps -o lstart,user,args -p 2214",
+                               "                 STARTED USER     COMMAND", "Wed Dec 16 17:12:08 2026 ben      python3 -m http.server 8000 --directory /srv/plans"])
+    put("share-logins.log", [f"{at(T(2026, 12, 16, 17, 10, 30))} ssh   ok      user=ben       from 10.2.99.2"])
+    put("share-port-8000.log", ['10.2.30.6 [2026-12-16T17:14:02] "GET / HTTP/1.1" 200 412', '10.2.30.6 [2026-12-16T17:14:20] "GET /hall-3.pdf HTTP/1.1" 200 8120334'])
+    put("router-refused.log", [f"{at(T(2026, 12, 16, 17, 13, 5))} 10.2.10.22  10.2.30.5    8000", f"{at(T(2026, 12, 16, 17, 13, 9))} 10.2.10.22  10.2.30.5    8000"])
+    put("calendar.txt", ["Wed 16 Dec  17:00        Ben and Mia: get the plans of hall 3 to the printing house, today!!"])
+elif which == "night-login":
+    put("alarm.txt", ["Sunday, 20 December, 09:00. The weekly list of logins from outside. There was no alarm. You are",
+                      "only reading it because it is your turn."])
+    rows = []
+    for d in range(14, 21):
+        if d < 19: rows.append((T(2026, 12, d, 7, 40 + d % 7, 12), "ok      user=ann  from 192.0.2.77"))
+    rows += [(T(2026, 12, 19, 21, 12, 40), "ok      user=ann  from 192.0.2.77"), (T(2026, 12, 20, 2, 58, 3), "failed  user=mia  from 203.0.113.91"), (T(2026, 12, 20, 2, 58, 31), "failed  user=ben  from 203.0.113.91"),
+             (T(2026, 12, 20, 2, 59, 2), "ok      user=ann  from 203.0.113.91"), (T(2026, 12, 20, 6, 30, 55), "closed  user=ann  from 192.0.2.77"), (T(2026, 12, 20, 6, 41, 7), "closed  user=ann  from 203.0.113.91")]
+    put("tunnel-logins.log", [f"{at(t)} vpn   {x}" for t, x in sorted(rows)])
+    put("router-flows.log", [flow(T(2026, 12, 20, 0, 30, 0), 14, "10.2.99.21", "10.2.60.8", 22, 900, 31000), flow(T(2026, 12, 20, 3, 4, 40), 30, "10.2.99.22", "10.2.30.6", 22, 2100, 9000),
+                             flow(T(2026, 12, 20, 3, 6, 2), 1980, "10.2.99.22", "10.2.60.8", 22, 88000, 41000)])
+    put("calendar.txt", ["Sat 19 Dec  21:00-?      Ann: from home: move the backup to the new disk", "Sun 20 Dec                -"])
+PY
+  say "A new morning. Everything that you know is in $C/morning. Begin with alarm.txt"
+}
+explain_incident() {
+  case $1 in
+    unknown-counter) say "NOTHING BAD. Ann's new machine counts the devices, on time, from the server room. Put it on the list." ;;
+    sunday-files)  say "BAD. Ben is in the mountains, and his computer has read 4 GB of files and sent them to a stranger." ;;
+    printer-login) say "NOTHING BAD. The printer does not know its new password. Once a minute it tries the old one." ;;
+    long-names)    say "BAD. Something on pc2 sends data out inside the names it asks for. No flow record shows that." ;;
+    new-door)      say "NO ATTACK, BUT A HOLE. Ben gave out a folder for a moment, and forgot to stop the program." ;;
+    night-login)   say "BAD. Ann was connected from home, and at the same time from somewhere else. That one went to the backup." ;;
+  esac
+}
+
+check_incident() {
+  local m p
+  if [ -e $RUN/guard-fault ] && grep -q '^incident ' $RUN/guard-fault; then
+    say "No test can do this for you. Write down your verdict and the line that decides it, and then: reveal"; exit 0
+  fi
+  works "the strange program on the shop no longer gets out"   noway shop 198.51.100.66 443
+  works "nor the one on pc2"                                    noway pc2 198.51.100.66 443
+  works "nor over IPv6"                                         noway shop 2001:db8:99::10 443
+  works "the shop does not reach the database any more"         noway shop 10.2.30.6 5432
+  works "pc2 does not reach the files"                          noway pc2 10.2.30.5 445
+  works "nor its neighbour"                                     noway pc2 10.2.10.21 5000
+  works "both programs still run, with all they know"           running_both
+  works "the administration can still look at the shop"         way admin 10.2.40.10 22
+  works "the others have their files"                           way pc 10.2.30.5 445
+  works "and the internet"                                      way pc 198.51.100.10 443
+  works "and the backup goes on"                                way vault 10.2.30.6 22
+}
+running_both() { pgrep -f "$C/thumb_cache" > /dev/null && pgrep -f "$C/helper" > /dev/null; }
 
 # ---------------------------------------------------------------- the doors
 # What netlab.sh calls.

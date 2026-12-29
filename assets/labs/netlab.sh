@@ -1846,7 +1846,7 @@ extra() {
   grep -qsx "$name" $RUN/extras && die "the extra network '$name' is there already"
   if one_of "$name" "$GUARD_EXTRAS"; then guard_extra "$name"; printf '%s\n' "$name" >> $RUN/extras; return; fi
   case $name in
-    signed|login|sensor|crowd|zones)
+    signed|login|sensor|crowd|zones|incident)
       die "'$name' is in a second file. Put it beside this one: curl -O https://rapidclock.github.io/assets/labs/netguard.sh" ;;
     loop)
       # Two switches with two cables between them, and spanning tree on.
