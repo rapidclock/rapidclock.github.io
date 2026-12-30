@@ -773,3 +773,120 @@ def _(a):
     like = lambda s, k=0: ((1 + k, s, F(4, 5)), (s, 1 + k, F(4, 5)), (F(4, 5), F(4, 5), 1 + k))
     chance = lambda s: 100 * _det(like(s)) / _det(like(s, 1))
     a("paper (e)", _det(like(F(1, 2))) == F(11, 100) and _det(like(F(3, 5))) == F(128, 1000) and _det(like(F(28, 100))) == 0 and _det(like(F(27, 100))) < 0 and _all([(chance(F(1, 2)), "2.0"), (chance(F(3, 5)), "2.3")]) and chance(F(1, 2)) < chance(F(3, 5)), says="1 + 0.768 − 0.36 − 0.64 − 0.64 = 0.128")
+
+
+# ----- 12.9 subspaces, basis, dimension and rank -----
+
+
+def _reduced(rows):
+    """The reduced staircase without its rows of zeros, and the columns of the pivots."""
+    rows, pivots = [[F(x) for x in row] for row in rows], []
+    for c in range(len(rows[0])):
+        top = len(pivots)
+        i = next((i for i in range(top, len(rows)) if rows[i][c]), None)
+        if i is None:
+            continue
+        rows[top], rows[i] = rows[i], rows[top]
+        rows[top] = [x / rows[top][c] for x in rows[top]]
+        rows = [row if k == top else [x - row[c] * y for x, y in zip(row, rows[top])] for k, row in enumerate(rows)]
+        pivots.append(c)
+    return tuple(tuple(row) for row in rows[: len(pivots)]), pivots
+
+
+def _rank(rows):
+    return len(_reduced(rows)[1])
+
+
+def _null(rows):
+    """One vector for each free unknown, with a 1 in its place."""
+    table, pivots = _reduced(rows)
+    out = []
+    for free in (c for c in range(len(rows[0])) if c not in pivots):
+        out.append(tuple(F(1) if c == free else -table[pivots.index(c)][free] if c in pivots else F(0) for c in range(len(rows[0]))))
+    return out
+
+
+def _mod2(rows):
+    """The rank with 1 + 1 = 0; every row is a whole number read as binary digits."""
+    basis = []
+    for r in rows:
+        for b in basis:
+            r = min(r, r ^ b)
+        if r:
+            basis.append(r)
+    return len(basis)
+
+
+@page(S + "subspaces-basis-dimension-and-rank/")
+def _(a):
+    cooker = ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1))
+    floor, rule = (0, 2, 9, 4), (1, -1, 1, -1)
+    a("the cooker", _rank(cooker) == 3 and _family(_tag(cooker, floor)) is None and _family(_tag(cooker, (0, 2, 6, 4)))[0] == (0, 2, 4) and _apply(_flip(cooker), rule) == (0, 0, 0) and _dot(rule, floor) == 3 and _apply(cooker, (0, 2, 5)) == (0, 2, 7, 5) and _family(_tag(cooker, (0, 5, 9, 4))) is not None and _family(_tag(cooker, (0, 2, 9, 7))) is not None and _dot(rule, (1, 2, 9, 4)) == 4, says="If foot 2 touches the floor, foot 4 hangs in the air by exactly these 3 millimetres.")
+    a("stool in a line", _null(((1, 0, 0), (1, F(1, 2), 0), (1, 1, 0))) == [(0, 0, 1)] and _rank(((1, 1, 0, 0), (0, 0, 1, 1), (0, 1, 1, 0))) == 3, says="The third column is zero. You can tip this stool backwards as far as you like")
+    panel = ((1, 0, 0, 1, 1), (1, 1, 0, 1, 0), (1, 1, 1, 0, 0), (1, 0, 1, 0, 1))
+    short, pivots = _reduced(panel)
+    a("the panel", short == ((1, 0, 0, 1, 1), (0, 1, 0, 0, -1), (0, 0, 1, -1, 0)) and pivots == [0, 1, 2] and _null(panel) == [(-1, 0, 1, 1, 0), (-1, 1, 0, 0, 1)] and _null(_flip(panel)) == [(-1, 1, -1, 1)] and _times(cooker, short) == panel, says="For the panel: 5 = 3 + 2.")
+
+    ball = ((1, 0, 0, 1, 1), (-3, 1, 1, 1, -1), (0, -1, 0, -2, -1))
+    air, water = (1.2, 25, 0.22, 0.000018), (1000, 366667 * 0.001 / 55, 0.055, 0.001)
+    push = lambda q: q[0] * q[1] ** 2 * q[2] ** 2
+    a("example 1", _null(ball) == [(-1, -2, -2, 1, 0), (-1, -1, -1, 0, 1)] and _all([(air[0] * air[1] * air[2] / air[3], "366667"), (water[1], "6.67"), (push(water), "134.4"), (push(air), "36.3"), (36.3 * 10.2 / 134.4, "2.75")]) and 0.6 < 2.75 / (0.43 * 9.81) < 0.7, says="Football: ρvD/μ = 1.2 · 25 · 0.22/0.000018 = 366,667.")
+    hinge = lambda points: _flip(tuple((-(points[-1][1] - q), points[-1][0] - p) for p, q in points[:-1]))
+    bent, straight = hinge(((0, 0), (3, 0), (1, 2), (0, 4))), hinge(((0, 0), (0, 3), (0, F(29, 5)), (0, 8)))
+    a("example 2", bent == ((-4, -4, -2), (0, -3, -1)) and _null(bent) == [(F(-1, 6), F(-1, 3), 1)] and straight == ((-8, -5, F(-11, 5)), (0, 0, 0)) and _rank(straight) == 1 and _family(_tag((*bent, (1, 1, 1)), (1, 0, 0))) == ((F(-1, 3), F(-1, 6), F(1, 2)), []), says="so b = −1/6, a = −1/3 and c = 1/2.")
+    pairs = {"AB": 320, "BC": 145, "AC": 465, "CD": -210, "DE": 505, "CE": 295, "AD": 265}
+    row = lambda p: tuple((b == p[1]) - (b == p[0]) for b in "ABCDE")
+    bolts, every = tuple(map(row, pairs)), tuple(row(p + q) for p in "ABCDE" for q in "ABCDE" if p < q)
+    heights = (21240, 21560, 21705, 21495, 22000)
+    circle = lambda *k: sum(s * pairs[p] for p, s in k)
+    a("example 3", _rank(bolts) == _rank(every) == 4 and _null(bolts) == [(1, 1, 1, 1, 1)] and _rank((*bolts, (1, 0, 0, 0, 0))) == 5 and len(_null(_flip(bolts))) == 3 and [circle(("AB", 1), ("BC", 1), ("AC", -1)), circle(("AC", 1), ("CD", 1), ("AD", -1)), circle(("CD", 1), ("DE", 1), ("CE", -1))] == [0, -10, 0] and _apply(bolts, heights) == tuple(255 if p == "AD" else v for p, v in pairs.items()), says="Now the heights: A 212.40, B 215.60, C 217.05, D 214.95, E 220.00.")
+
+    a(1, _rank(((1, 1, 1),)) == 1 and _rank(((1, -1, 0), (0, 1, -1))) == 2, says="Yes: (a) with 2, (e) with 1, (g) with 1. No: (b), (c), (d), (f).")
+    A = ((1, 2, 2, 1), (2, 4, 1, 5), (3, 6, 0, 9))
+    a(2, _reduced(A) == (((1, 2, 0, 3), (0, 0, 1, -1)), [0, 2]) and _null(A) == [(-2, 1, 0, 0), (-3, 0, 1, 1)] and _null(_flip(A)) == [(1, -2, 1)] and _family(_tag(A, (5, 4, 3)))[0] == (1, 0, 2, 0), says="(a) 2, with (1, 2, 3) and (2, 1, 0). (b) (−2, 1, 0, 0) and (−3, 0, 1, 1). (c) $$b_1 - 2b_2 + b_3 = 0$$. (d) The family above.")
+    wide = ((1, 0, 2, 0), (0, 1, 1, 0), (1, 1, 3, 0), (0, 0, 0, 0), (2, 0, 4, 0), (0, 0, 0, 0), (0, 3, 3, 0))
+    full = tuple(tuple(int(i == j) + int(j == i + 1) for j in range(7)) for i in range(7))
+    a(3, 9 - 4 == 5 and 6 - 4 == 2 and _rank(((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))) == 4 and _rank(full) == 7 and _rank(wide) == _rank(_times(full, wide)) == 2, says="(a) 5, and 2 conditions. (b) No. (c) No. (d) One solution each. (e) At least a line; in $$\\mathbb R^4$$ perhaps only a point. (f) 2.")
+    v, w = (1, 2, 0, 1), (2, 1, 3, 0)
+    rules = ((3, 0, -2, -3), (0, 3, -1, -6))
+    a(4, _rank((v, w, (3, 3, 3, 1), (1, -1, 3, -1))) == 2 and _apply(rules, v) == _apply(rules, w) == _apply(rules, (4, 5, 3, 2)) == (0, 0) and _apply(rules, (1, 0, 0, 0)) != (0, 0) and _mix((2, 1), (v, w)) == (4, 5, 3, 2) and _rank((v, w, (1, 0, 0, 0), (0, 1, 0, 0))) == 4, says="(a) 2. (b) $$3w_1 = 2w_3 + 3w_4$$ and $$3w_2 = w_3 + 6w_4$$. (c) Yes, no. (d) For example with (1, 0, 0, 0) and (0, 1, 0, 0).")
+    grid = lambda m, n, fn: tuple(tuple(fn(i, j) for j in range(1, n + 1)) for i in range(1, m + 1))
+    a(5, [_rank(t) for t in (grid(5, 5, lambda i, j: i * j), grid(4, 7, lambda i, j: 7 * (i - 1) + j), grid(8, 8, lambda i, j: (i + j) % 2), ((4, 1, 8), (0, 0, 5), (0, 0, 2)))] == [1, 2, 2, 2] and [_rank(((1, t), (t, 4))) for t in (-3, -2, 0, 1, 2)] == [2, 1, 2, 2, 1], says="(a) 1. (b) 2. (c) 2. (d) 2. (e) 2, but 1 for t = 2 and t = −2.")
+
+    blur = lambda n: grid(n, n, lambda i, j: int(abs(i - j) <= 1))
+    first = lambda t: (120 - t, t, 66, 99 - t, 9 + t)
+    edge = ((2, 1, 0, 0, 0), *blur(5)[1:4], (0, 0, 0, 1, 2))
+    a(6, _rank(blur(5)) == 4 and _null(_flip(blur(5))) == [(-1, 1, 0, -1, 1)] and all(_apply(blur(5), first(t)) == (120, 186, 165, 174, 108) for t in (20, 55, 91)) and [t for t in range(-50, 150) if all(0 <= x <= 100 for x in first(t))] == list(range(20, 92)) and _rank(edge) == 5 and [n for n in range(1, 13) if _rank(blur(n)) < n] == [2, 5, 8, 11], says="(a) 4, and $$y_2 - y_1 = y_4 - y_5$$. (b) The second. (c) The family above with t from 20 to 91; the middle point is 66. (d) No. (e) 2, 5, 8, 11, …")
+    drop, star = ((1, 1, 0, 0), (0, -3, 1, 0), (-2, 0, 0, -1)), ((-1, 1, 0, 0), (3, -3, 1, 0), (-2, 0, 0, -1))
+    a(7, _null(drop) == [(F(-1, 2), F(1, 2), F(3, 2), 1)] and _null(star) == [(F(-1, 2), F(-1, 2), 0, 1)] and _all([(1000 * 0.03**3 / 0.072, "0.375"), (math.sqrt(0.375), "0.6124"), (11 / 15 * 0.6124, "0.449"), (1000 * 0.0015**3 / 0.072 * 1e5, "4.688"), (math.sqrt(4.688e-5), "0.006847"), (0.449 / 0.006847, "65.6"), (math.sqrt(8) / 2 / math.pi, "0.450")]) and close(4**1.5, 8), says="(a) (−1/2, 1/2, 3/2, 1). (b) $$f = C\\sqrt{\\sigma/(\\rho R^3)}$$. (c) 0.449. (d) 66 per second. (e) The radius drops out. (f) The constant, and what is missing from the list.")
+    well = lambda t: _mix((1, t), ((80, 30, 50, 45), (-20, 20, 30, 5)))
+    four, fifth = tuple(map(well, (0, 1, 2, F(-3, 5)))), (70, 52, 65, F(145, 2))
+    a(8, four[1:] == ((60, 50, 80, 50), (40, 70, 110, 55), (92, 18, 32, 42)) and _rank(four) == 2 and _rank((*four, fifth)) == 3 and _less(fifth, well(F(1, 2))) == (0, 12, 0, 25) and well(F(-3, 2)) == (110, 0, 5, F(75, 2)) and well(4) == (0, 110, 170, 65) and rounds_to(25 / 12, "2.08") and rounds_to(96.06 / 45.98, "2.09"), says="(a) 2, so at least two springs. (b) Only limits: one between (110, 0, 5, 37.5) and well 4, one between well 3 and (0, 110, 170, 65). (c) No, a third source, probably washing water. (d) No, that is noise.")
+    eye = ((F(179, 10), F(435, 10), F(41, 10)), (F(35, 10), F(272, 10), F(39, 10)), (F(3, 100), F(18, 100), F(147, 100)))
+    gone = _null((eye[0], eye[2]))[0]
+    green, orange = (F(1, 10), F(6, 10), F(2, 10)), (F(82, 100), F(3, 10), F(22, 100))
+    a(9, _rank(eye) == 3 and _all([(-gone[0] / gone[1], "2.41"), (-gone[2] / gone[1], "0.07"), (0.3 * 2.41, "0.72")]) and [round(float(x), 3) for x in (*_apply(eye, green), *_apply(eye, orange))] == [28.71, 17.45, 0.405, 28.63, 11.888, 0.402], says="(a) No two settings look alike. (b) Rows 1 and 3, with the multiples of (2.41, −1, 0.07). (c) For example (0.82, 0.30, 0.22). (d) The difference must be far from the null space. (e) At least 297 dimensions are lost, so three lamps can imitate many lights.")
+    days = ((120, 60), (80, 100), (200, 90), (150, 30))
+    takings = lambda p, q: tuple((x, y, x + y, p * x + q * y) for x, y in days)
+    now = takings(9, 4)
+    a(10, [d[3] for d in now] == [1320, 1120, 2160, 1470] and _reduced(now) == (((1, 0, 1, 9), (0, 1, 1, 4)), [0, 1]) and all(_rank(tuple((d[i], d[j]) for d in now)) == 2 for i in range(4) for j in range(i)) and all((d[3] - 4 * d[2]) / 5 == d[0] for d in now) and _rank(tuple(d[2:] for d in takings(7, 7))) == 1 and _rank(((1, 1, 0), (1, 0, 1), (1, 1, 0))) == 2, says="(a) 2. (b) All the days; keep columns 1 and 2 of the original. (c) Yes, here each pair works. (d) No, guests and takings no longer suffice. (e) The three new columns are dependent.")
+
+    lamps = [int("".join(map(str, r)), 2) for r in blur(5)]
+    press = lambda *k: tuple(sum(int(abs(i - j) <= 1) for j in k) % 2 for i in range(1, 6))
+    reach = {press(*(k + 1 for k in range(5) if n >> k & 1)) for n in range(32)}
+    digits = [tuple(n >> k & 1 for k in range(6)) for n in range(64)]
+    even = lambda d, *k: sum(d[i - 1] for i in k) % 2 == 0
+    passed = [d for d in digits if even(d, 1, 2, 5, 6) and even(d, 2, 3, 4, 5)]
+    a(11, _mod2(lamps) == 4 and press(1, 2, 4, 5) == (0,) * 5 and len(reach) == 16 and all(even(r, 1, 2, 4, 5) for r in reach) and press(4, 5) == press(1, 2) == (0, 0, 1, 0, 0) and _mod2([0b110011, 0b011110, 0b101101]) == 2 and len(passed) == 16 and all(even(d, 1, 3, 4, 6) for d in passed), says="(a) 1, 2, 4 and 5 together. (b) 16. (c) An even number among lamps 1, 2, 4, 5. (d) Buttons 4 and 5, or 1 and 2. (e) The third check is the sum of the two others; 16 rows.")
+    magic = lambda p, q, c: (p, q, 3 * c - p - q, 4 * c - 2 * p - q, c, 2 * p + q - 2 * c, p + q - c, 2 * c - q, 2 * c - p)
+    lines = ((0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6))
+    line = lambda k: tuple(int(i in k) for i in range(9))
+    same = lambda ks: tuple(_less(line(k), line(ks[0])) for k in ks[1:])
+    a(12, magic(2, 7, 5) == (2, 7, 6, 9, 5, 1, 4, 3, 8) and all(sum(magic(3, -4, 7)[i] for i in k) == 21 for k in lines) and _rank(same(lines)) == 6 and _rank(same(lines[:6])) == 4, says="(b) c = s/3. (c) The square above, dimension 3. (d) 2, 7, 6; 9, 5, 1; 4, 3, 8. (e) 6, so one equation is superfluous. (f) 5.")
+    seq = [1, 8]
+    while len(seq) < 9:
+        seq.append(seq[-1] + 6 * seq[-2])
+    a(13, seq[:6] == [1, 8, 14, 62, 146, 518] and all(seq[n] == 2 * 3**n - (-2) ** n for n in range(9)) and [q for q in range(-9, 10) if q * q == q + 6] == [-2, 3] and -2 == -2 + 6 * -2 + 12, says="(b) 2. (c) Yes, with q = 3 and q = −2. (d) $$a_n = 2\\cdot 3^n - (-2)^n$$, $$a_5 = 518$$. (e) It is not a subspace, but it is −2 plus the subspace.")
+
+    d, r = 12288, 4
+    a("the count in the paper", _all([(2 * d * r, "98304"), (d * d, "150994944"), (d * d / (2 * d * r), "1536"), (192 * 2 * d * r / 1e6, "18.9"), (2 * 192 * 2 * d * r / 1e6, "37.7"), (2 * 192 * 2 * d * r / 2**20, "36")]) and 9200 < 175e9 / 18.9e6 < 9300 and _times(((2,), (-1,), (0,)), ((1, 0, 3),)) == ((2, 0, 6), (-1, 0, -3), (0, 0, 0)), says="In GPT-3 the matrices concerned have 12,288 rows and as many columns.")

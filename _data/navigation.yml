@@ -1441,6 +1441,8 @@
       url: /math/linear-algebra/the-inverse/
     - title: Determinants
       url: /math/linear-algebra/determinants/
+    - title: "Subspaces, Basis, Dimension and Rank"
+      url: /math/linear-algebra/subspaces-basis-dimension-and-rank/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

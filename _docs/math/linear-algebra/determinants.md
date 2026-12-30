@@ -8,7 +8,7 @@ prereqs:
   - /math/linear-algebra/the-inverse/
   - /math/linear-algebra/lines-planes-and-the-cross-product/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/subspaces-basis-dimension-and-rank/
 ---
 
 ## The problem

@@ -3311,6 +3311,54 @@ function slide(p) {
 }
 /* end of slide */
 
+/* A cooker over a crooked floor: three handles for four feet, and one screw. */
+function wobble(p) {
+  const x = Math.round(num(p.x, 5, 0, 5) * 2) / 2;
+  const y = Math.round(num(p.y, 1, -1, 6) * 2) / 2;
+  const z = Math.round(num(p.z, 3, -1, 6) * 2) / 2;
+  const s = Math.round(num(p.s, 0, 0, 4) * 2) / 2;
+  const floor = [0, 2, 9, 4];
+  const spot = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const at = (k, h) => [sx(-7.6 + 10 * spot[k][0] + 4.6 * spot[k][1]), sy(-5.2 + 4.4 * spot[k][1] + 0.38 * h)];
+  const high = [x, x + y, x + y + z, x + z];
+  const foot = high.map((h, k) => h - (k === 1 ? s : 0));
+  const gap = foot.map((h, k) => h - floor[k]);
+  const prims = [];
+  const seg = (id, a, b, state, o) => prims.push({ k: "edge", id, x1: a[0], y1: a[1], x2: b[0], y2: b[1], state, ...o });
+  for (let k = 0; k < 4; k++) seg(`g${k}`, at(k, 0), at((k + 1) % 4, 0), "muted", { width: 1.2, opacity: 0.6 });
+  const leg = 3;
+  const top = high.map((h, k) => at(k, h + leg));
+  prims.push({ k: "path", id: "top", closed: true, fill: true, state: "active", width: 2, opacity: 0.9, points: top });
+  const up = (id, k, h0, h1, state, width) => seg(id, at(k, h0), at(k, h1), state, { width });
+  for (let k = 0; k < 4; k++) {
+    up(`p${k}`, k, 0, floor[k], "compare", 5);
+    const [cx, cy] = at(k, floor[k]);
+    seg(`c${k}`, [cx - 13, cy], [cx + 13, cy], "compare", { width: 2.4 });
+    up(`l${k}`, k, high[k] + leg, foot[k], gap[k] < 0 ? "warn" : gap[k] === 0 ? "done" : "ink", 3.4);
+    const [tx, ty] = top[k];
+    prims.push({ k: "text", id: `n${k}`, x: tx + (k === 0 || k === 3 ? -16 : 16), y: ty - 6, text: String(k + 1), size: 15, state: "ink" });
+  }
+  const w = (v) => show(Math.round(v * 10) / 10 + 0, 1);
+  const sum = gap[0] - gap[1] + gap[2] - gap[3];
+  const on = gap.filter((g) => g === 0).length;
+  const under = gap.map((g, k) => (g < 0 ? k + 1 : 0)).filter(Boolean);
+  let text;
+  if (on === 4) text = "All four feet stand on the floor. The screw has made the one condition true, and then three handles are enough.";
+  else if (under.length) text = `${under.length > 1 ? "Feet" : "Foot"} ${under.join(" and ")} would have to sink into the floor. That is not possible.`;
+  else if (on === 3) text = `Three feet stand. The fourth hangs ${w(Math.max(...gap))} mm above the floor. The handles cannot help any more. ${sum < 0 ? "Screw out" : "Turn back"} foot 2.`;
+  else if (s === 0) text = "Bring the four gaps to 0 with the three handles. Watch the last number while you try: no handle can change it.";
+  else text = "The screw has changed the last number. If it is 0, the handles can bring all four feet to the floor.";
+  return {
+    prims,
+    caption: text,
+    panels: [
+      ...gap.map((g, k) => ({ label: `gap ${k + 1}`, value: w(g), state: g < 0 ? "warn" : g === 0 ? "done" : undefined })),
+      { label: "gap 1 − 2 + 3 − 4", value: w(sum), state: sum === 0 ? "done" : "active" },
+    ],
+  };
+}
+/* end of wobble */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3613,6 +3661,12 @@ const FAMILIES = {
     title: "Slide the edges of a tile",
     fields: [slider("t", "slide the second edge", -1, 0.5, 0.05, 0), slider("s", "slide the first edge", -0.6, 0.6, 0.05, 0), slider("c", "stretch the second edge", 0.5, 1.5, 0.1, 1)],
     build: slide,
+  },
+  wobble: {
+    own: true,
+    title: "Four feet, three handles",
+    fields: [slider("x", "lift the cooker", 0, 5, 0.5, 5), slider("y", "right side up", -1, 6, 0.5, 1), slider("z", "back side up", -1, 6, 0.5, 3), slider("s", "screw out foot 2", 0, 4, 0.5, 0)],
+    build: wobble,
   },
   columns: {
     title: "An area between two staircases",

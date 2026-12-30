@@ -1618,3 +1618,175 @@ def _():
     f.text(320, 290, "similarity of results 1 and 2", "ink", 13)
     f.text(70, 14, "determinant of the group of three", "ink", 13, "start")
     return f
+
+
+# -- 12.9 subspaces, basis, dimension and rank ----------------------------------------------------------------
+
+
+@figure("rk-cooker")
+def _():
+    f = Fig(560, 306, "A flat four-cornered base with a foot at each corner, seen from the front and above. Under each foot stands a post for the height of the floor: 0 front left, 2 front right, 9 back right, 4 back left. Three feet stand on their posts. The foot at the back left hangs 3 above its post.")
+    k = 11
+    P = lambda u, d, h=0: (62 + 316 * u + 150 * d, 272 - 96 * d - k * h)
+    floor, feet = (0, 2, 9, 4), (0, 2, 9, 7)
+    at = ((0, 0), (1, 0), (1, 1), (0, 1))
+    f.poly([P(*p) for p in at], "muted", None, 1.4, closed=True, dash=True)
+    leg = 30
+    top = [(P(*p, h)[0], P(*p, h)[1] - leg) for p, h in zip(at, feet)]
+    f.poly(top, "active", "active", 2.4, closed=True)
+    f.line(*top[0], *top[2], "path", 2.6)
+    f.line(*top[1], *top[3], "done", 2.6, dash=True)
+    for i, (p, h, g) in enumerate(zip(at, floor, feet)):
+        x, y = P(*p)
+        f.line(x, y, x, P(*p, h)[1], "compare", 9)
+        f.line(x - 13, P(*p, h)[1], x + 13, P(*p, h)[1], "compare", 3)
+        fx, fy = P(*p, g)
+        f.line(fx, fy - leg, fx, fy - 1, "ink", 5)
+        f.text(x + (24 if p[0] else -24), y + 2, f"{h}", "compare", 14, bold=True)
+        f.text(fx + (24 if p[0] else -24), fy - leg + 2, f"{i + 1}", "ink", 15, bold=True)
+    x, y = P(0, 1, 5.5)
+    f.text(x + 22, y + 15, "3 mm", "warn", 13.5, "start", bold=True)
+    f.line(x + 14, P(0, 1, 4)[1], x + 14, P(0, 1, 7)[1], "warn", 2.6)
+    f.text(16, 14, "foot number at the top, height of the floor below", "muted", 12.5, "start")
+    return f
+
+
+@figure("rk-sets")
+def _():
+    f = Fig(696, 214, "Four small planes. A line through 0, marked yes. A line that misses 0, with two members and their sum outside. The upper right quarter, with a member and its opposite outside. Two lines that cross in 0, with one member on each and their sum outside.")
+    names = (("line through 0", "yes"), ("line beside 0", "no"), ("one quarter", "no"), ("two lines", "no"))
+    for i, (name, ok) in enumerate(names):
+        ax = _plane(f, (14 + 172 * i, 14, 152, 152), (-3, 3), (-3, 3))
+        if i == 0:
+            ax.seg(-3, -1.5, 3, 1.5, "active", 3)
+            for x in (-2, 1.2, 2.4):
+                ax.dot(x, x / 2, "active")
+        if i == 1:
+            ax.seg(-3, 2.5, 3, -0.5, "active", 3)
+            p, q = (-0.6, 1.3), (1.4, 0.3)
+            ax.dot(*p, "active"), ax.dot(*q, "active")
+            s = (p[0] + q[0], p[1] + q[1])
+            ax.seg(*p, *s, "warn", 1.8, dash=True), ax.seg(*q, *s, "warn", 1.8, dash=True)
+            ax.dot(*s, "warn")
+        if i == 2:
+            ax.area([(0, 0), (3, 0), (3, 3), (0, 3)], "active")
+            ax.dot(1.6, 1.2, "active"), ax.seg(1.6, 1.2, -1.6, -1.2, "warn", 1.8, dash=True), ax.dot(-1.6, -1.2, "warn")
+        if i == 3:
+            ax.seg(-3, 0, 3, 0, "active", 3), ax.seg(0, -3, 0, 3, "active", 3)
+            ax.seg(1.8, 0, 1.8, 1.5, "warn", 1.8, dash=True), ax.seg(0, 1.5, 1.8, 1.5, "warn", 1.8, dash=True)
+            ax.dot(1.8, 0, "active"), ax.dot(0, 1.5, "active"), ax.dot(1.8, 1.5, "warn")
+        f.text(90 + 172 * i, 184, name, "ink", 13.5, bold=True)
+        f.text(90 + 172 * i, 203, ok, "done" if i == 0 else "warn", 13.5, bold=True)
+    return f
+
+
+@figure("rk-counts")
+def _():
+    f = Fig(470, 176, "Two rows of boxes. The five inputs are three boxes that get through and two that get lost. The four outputs are three boxes that are free and one that is a condition.")
+    w, h, x0 = 56, 44, 104
+    for y, n, name, rest, colour in ((14, 5, "5 inputs", "gets lost", "warn"), (104, 4, "4 outputs", "condition", "compare")):
+        f.text(x0 - 12, y + h / 2, name, "ink", 14, "end", bold=True)
+        for i in range(n):
+            f.rect(x0 + i * (w + 4), y, w, h, "active" if i < 3 else colour, "active" if i < 3 else colour, 1.8, r=5)
+        f.text(x0 + (3 * w + 8) / 2, y + h + 15, "rank 3", "active", 13.5, bold=True)
+        f.text(x0 + 3 * (w + 4) + ((n - 3) * (w + 4) - 4) / 2, y + h + 15, rest, colour, 13.5, bold=True)
+    for i in range(3):
+        x = x0 + i * (w + 4) + w / 2
+        f.line(x, 82, x, 100, "muted", 2, arrow=True)
+    return f
+
+
+@figure("rk-arm")
+def _():
+    f = Fig(336, 356, "An arm seen from above: shoulder at 0, 0, elbow at 3, 0, wrist at 1, 2, fingertip at 0, 4. A dashed arm has the same shoulder and fingertip, but the elbow is further forward and the wrist further to the left.")
+    k = 72
+    P = lambda x, y: (62 + k * x, 316 - k * y)
+    one = ((0, 0), (3, 0), (1, 2), (0, 4))
+    two = ((0, 0), (2.9344, 0.6237), (0.3590, 1.7929), (0, 4))
+    for p, q in zip(two, two[1:]):
+        f.line(*P(*p), *P(*q), "compare", 5, dash=True)
+    for x, y in two[1:3]:
+        f.circle(*P(x, y), 6, "compare", "compare", 2)
+    for i, (p, q) in enumerate(zip(one, one[1:])):
+        f.line(*P(*p), *P(*q), "active", (15, 12, 9)[i])
+    for x, y in one[:3]:
+        f.circle(*P(x, y), 7, "ink", "ink", 2)
+    f.circle(*P(0, 4), 6, "warn", "warn", 2)
+    for (x, y), s, dx, dy, a in ((one[0], "shoulder", 6, 24, "middle"), (one[1], "elbow", -4, 24, "middle"), (one[2], "wrist", 16, -8, "start"), (one[3], "fingertip", 16, 0, "start")):
+        f.text(P(x, y)[0] + dx, P(x, y)[1] + dy, s, "ink", 14, a, bold=True)
+    return f
+
+
+@figure("rk-heights")
+def _():
+    f = Fig(520, 306, "Five points A to E with seven arrows between them. They form three triangles: A, B, C with the sum 0, A, C, D with the sum minus 0.10, and C, D, E with the sum 0.")
+    at = {"A": (44, 150), "B": (180, 34), "C": (306, 142), "D": (190, 268), "E": (470, 238)}
+    rows = (("A", "B", "+3.20", -14, -12), ("B", "C", "+1.45", 26, -8), ("A", "C", "+4.65", 6, -12), ("C", "D", "−2.10", -33, 9), ("D", "E", "+5.05", 8, 18), ("C", "E", "+2.95", 26, -12), ("A", "D", "+2.65", -28, 10))
+    for p, q, name, dx, dy in rows:
+        (x1, y1), (x2, y2) = at[p], at[q]
+        d = math.hypot(x2 - x1, y2 - y1)
+        ux, uy = (x2 - x1) / d, (y2 - y1) / d
+        colour = "warn" if name == "+2.65" else "path"
+        f.line(x1 + 15 * ux, y1 + 15 * uy, x2 - 17 * ux, y2 - 17 * uy, colour, 2.4, arrow=True)
+        f.text((x1 + x2) / 2 + dx, (y1 + y2) / 2 + dy, name, colour, 13.5, bold=True)
+    for p, (x, y) in at.items():
+        f.circle(x, y, 13, "ink", None, 2)
+        f.text(x, y, p, "ink", 14, bold=True)
+    for x, y, s, c in ((178, 106, "sum 0", "done"), (156, 180, "sum −0.10", "warn"), (330, 212, "sum 0", "done")):
+        f.text(x, y, s, c, 14, bold=True)
+    return f
+
+
+@figure("rk-wells")
+def _():
+    f = Fig(400, 372, "A chart with calcium from 0 to 120 to the right and sodium from 0 to 120 upwards. The wells 4, 1, 2 and 3 lie on one falling line, from 92, 18 to 40, 70. The line goes on dashed to 110, 0 and to 0, 110. Well 5 at 70, 52 lies above it.")
+    ax = _panel(f, (52, 30, 320, 300), (0, 120), (0, 120), 20, (0, 40, 80, 120), (40, 80, 120))
+    ax.seg(92, 18, 40, 70, "active", 3)
+    ax.seg(110, 0, 92, 18, "compare", 3, dash=True)
+    ax.seg(40, 70, 0, 110, "compare", 3, dash=True)
+    for x, y, s, c, dx, dy in ((80, 30, "1", "active", -11, 12), (60, 50, "2", "active", -11, 12), (40, 70, "3", "active", -11, 12), (92, 18, "4", "active", -11, 12), (70, 52, "5", "warn", 13, -9)):
+        ax.dot(x, y, c)
+        ax.label(x, y, s, c, 15, dx=dx, dy=dy, bold=True)
+    ax.label(103, 9, "a spring", "compare", 13, "start", dx=8, dy=-6, bold=True)
+    ax.label(20, 90, "a spring", "compare", 13, "start", dx=10, dy=-6, bold=True)
+    f.text(212, 364, "calcium, mg per litre", "ink", 13)
+    f.text(52, 14, "sodium, mg per litre", "ink", 13, "start")
+    return f
+
+
+@figure("rk-vision")
+def _():
+    f = Fig(420, 236, "Three pairs of bars. For the L cones 28.7 and 28.6, for the M cones 17.5 and 11.9, for the S cones 0.405 and 0.402.")
+    base, top = 186, 150
+    for i, (name, a, b) in enumerate((("L cones", 28.71, 28.63), ("M cones", 17.451, 11.89), ("S cones", 0.405, 0.402))):
+        x = 40 + 130 * i
+        for j, (v, c) in enumerate(((a, "done"), (b, "compare"))):
+            h = top * v / a
+            f.rect(x + 42 * j, base - h, 36, h, c, c, 1.6, r=2)
+            f.text(x + 42 * j + 18, base - h - 11, f"{v:.3f}" if i == 2 else f"{v:.1f}", c, 12.5, bold=True)
+        f.text(x + 39, base + 18, name, "ink", 14, bold=True)
+    f.line(24, base, 400, base, "muted", 1.6)
+    f.rect(92, 215, 13, 13, "done", "done", 1.4, r=2)
+    f.text(112, 222, "the green point", "ink", 13, "start")
+    f.rect(238, 215, 13, 13, "compare", "compare", 1.4, r=2)
+    f.text(258, 222, "the orange one", "ink", 13, "start")
+    return f
+
+
+@figure("rk-lora")
+def _():
+    f = Fig(560, 236, "A large square W0, plus the product of a tall thin table B and a wide thin table A.")
+    s, t, y = 160, 14, 34
+    f.rect(16, y, s, s, "muted", "muted", 1.8, r=2)
+    f.text(16 + s / 2, y + s / 2 - 10, "the old matrix", "ink", 14, bold=True)
+    f.text(16 + s / 2, y + s / 2 + 12, "stays as it is", "ink", 13)
+    f.text(198, y + s / 2, "+", "ink", 24, bold=True)
+    f.rect(232, y, t, s, "active", "active", 1.8, r=2)
+    f.text(232 + t / 2, y - 14, "B", "active", 16, bold=True)
+    f.text(268, y + s / 2, "·", "ink", 26, bold=True)
+    f.rect(290, y + s / 2 - t / 2, s, t, "path", "path", 1.8, r=2)
+    f.text(290 + s / 2, y + s / 2 - 22, "A", "path", 16, bold=True)
+    f.text(16 + s / 2, y + s + 18, "d · k numbers", "muted", 13)
+    f.text(340, y + s + 18, "r (d + k) numbers", "muted", 13)
+    f.text(464, y + s / 2, "trained", "ink", 13.5, "start", bold=True)
+    return f
