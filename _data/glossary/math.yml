@@ -654,6 +654,9 @@
   also: ["frequencies"]
   home: /math/trigonometry/angles-and-radians/
   definition: "How many full turns or full waves happen in one unit of time."
+- term: "Frobenius norm"
+  home: /math/linear-algebra/the-singular-value-decomposition/
+  definition: "The length of a matrix: the root of the sum of the squares of all its entries. It equals the root of the sum of the squared singular values."
 - term: "function"
   also: ["functions"]
   auto: false
@@ -1281,6 +1284,10 @@
 - term: "present value"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "What a payment in the future is worth today, at a given rate of interest."
+- term: "principal component analysis"
+  also: ["principal components"]
+  home: /math/linear-algebra/the-singular-value-decomposition/
+  definition: "The singular value decomposition of a table of measurements after the average of each column has been taken off. The first directions are the ones along which the data are spread most."
 - term: "principal root"
   home: /math/complex-numbers/powers-and-roots/
   definition: "The one of the n roots that calculators give: the one with the smallest angle from the positive real axis."
@@ -1303,6 +1310,9 @@
 - term: "proof by contradiction"
   home: /math/reading-and-reasoning/contradiction-and-contrapositive/
   definition: "Suppose that the claim is false, and derive something impossible."
+- term: "pseudoinverse"
+  home: /math/linear-algebra/the-singular-value-decomposition/
+  definition: "The matrix that takes b to the shortest x for which Ax comes as near to b as possible. In the singular value decomposition every σ that is not 0 is replaced by its reciprocal."
 - term: "Pythagorean identity"
   home: /math/trigonometry/identities-you-can-rebuild/
   definition: "sin² + cos² = 1. It is the theorem of Pythagoras in the unit circle."
@@ -1550,6 +1560,14 @@
   also: ["singular matrix", "singular matrices"]
   home: /math/linear-algebra/the-inverse/
   definition: "Said of a square matrix without an inverse. It turns some list other than 0 into 0, so something is lost that nobody can bring back."
+- term: "singular value decomposition"
+  also: ["singular value decompositions"]
+  home: /math/linear-algebra/the-singular-value-decomposition/
+  definition: "Writing any matrix as A = UΣVᵀ: a turn, a stretch along the axes by the singular values, and a second turn. It exists for every matrix, square or not. In short SVD."
+- term: "singular values"
+  also: ["singular value"]
+  home: /math/linear-algebra/the-singular-value-decomposition/
+  definition: "The factors σ by which a matrix stretches along its special directions at right angles. They are the roots of the eigenvalues of AᵀA, never negative, and the largest one is the greatest stretch of all."
 - term: "skew"
   auto: false
   home: /math/linear-algebra/lines-planes-and-the-cross-product/

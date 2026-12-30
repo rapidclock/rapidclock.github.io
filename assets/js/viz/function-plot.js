@@ -3663,6 +3663,62 @@ function landscape(p) {
 }
 /* end of landscape */
 
+/* A cross of two sticks and its picture under the rows (1, k), (0, p): turn it until the right angle survives. */
+function survivor(p) {
+  const t = (num(p.t, 0, 0, 90) * Math.PI) / 180;
+  const k = num(p.k, 1, -1.5, 1.5);
+  const q = num(p.p, 1, 0.3, 1.5);
+  const prims = [];
+  const w = (v, n) => show(Math.round(v * 10 ** n) / 10 ** n + 0, n);
+  const draw = (tag, cx, unit, go) => {
+    const at = ([x, y]) => [sx(cx + unit * x), sy(0.6 + unit * y)];
+    const line = (id, a, b, state, o) => {
+      const [m, n] = [at(a), at(b)];
+      prims.push({ k: "edge", id: tag + id, x1: m[0], y1: m[1], x2: n[0], y2: n[1], state, ...o });
+    };
+    const ring = [];
+    for (let i = 0; i < 90; i++) {
+      const s = (i * Math.PI) / 45;
+      ring.push(at(go(Math.cos(s), Math.sin(s))));
+    }
+    prims.push({ k: "path", id: `${tag}ring`, points: ring, closed: true, fill: true, state: "path", width: 2 });
+    const a = go(Math.cos(t), Math.sin(t));
+    const b = go(-Math.sin(t), Math.cos(t));
+    line("a", [-a[0], -a[1]], a, "active", { width: 3 });
+    line("b", [-b[0], -b[1]], b, "compare", { width: 3 });
+    prims.push({ k: "dot", id: `${tag}da`, x: at(a)[0], y: at(a)[1], r: 5, state: "active" });
+    prims.push({ k: "dot", id: `${tag}db`, x: at(b)[0], y: at(b)[1], r: 5, state: "compare" });
+    return [a, b];
+  };
+  draw("l", -6.8, 2.6, (x, y) => [x, y]);
+  const [a, b] = draw("r", 3.4, 2.6, (x, y) => [x + k * y, q * y]);
+  prims.push({ k: "text", id: "tl", x: sx(-6.8), y: sy(-6.4), text: "before", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "tr", x: sx(3.4), y: sy(-6.4), text: "after", size: 14, state: "muted" });
+  const la = Math.hypot(...a);
+  const lb = Math.hypot(...b);
+  const cos = (a[0] * b[0] + a[1] * b[1]) / (la * lb);
+  const angle = (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+  const total = 1 + k * k + q * q;
+  const root = Math.sqrt(Math.max(0, total * total - 4 * q * q));
+  const s1 = Math.sqrt((total + root) / 2);
+  const s2 = q / s1;
+  const here = Math.abs(angle - 90) < 1.5;
+  let text;
+  if (root < 1e-9) text = "This table stretches all directions alike. Every right angle survives.";
+  else if (here) text = "This right angle survives. The two sticks are the special pair, and their lengths are the singular values.";
+  else text = `The sticks were at a right angle. Now they enclose ${w(angle, 0)}°. Turn the cross until it is 90°.`;
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "angle afterwards", value: `${w(angle, 0)}°`, state: here ? "done" : "active" },
+      { label: "half-lengths of the sticks", value: `${w(la, 2)} and ${w(lb, 2)}` },
+      { label: "singular values", value: `${w(s1, 2)} and ${w(s2, 2)}` },
+    ],
+  };
+}
+/* end of survivor */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4001,6 +4057,12 @@ const FAMILIES = {
     title: "Bowl, hill, saddle or gutter?",
     fields: [slider("a", "a, for x²", -4, 5, 0.5, 3.5), slider("b", "b, half of the mixed term", -4, 4, 0.5, -1), slider("c", "c, for y²", -4, 5, 0.5, 0.5)],
     build: landscape,
+  },
+  survivor: {
+    own: true,
+    title: "Which right angle survives?",
+    fields: [slider("t", "direction of the first stick", 0, 90, 1, 0), slider("k", "k, the slant", -1.5, 1.5, 0.1, 1), slider("p", "p, the height", 0.3, 1.5, 0.1, 1)],
+    build: survivor,
   },
   columns: {
     title: "An area between two staircases",

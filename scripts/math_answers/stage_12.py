@@ -1455,3 +1455,103 @@ def _(a):
     a("lemma without the word symmetric", _form(((1, 10), (0, -1)), (1, 1)) == 10 and _trace(((1, 10), (0, -1))) == 0 and _det(((1, 10), (0, -1))) == -1, says="**10 ≤ 2 is false.**")
     a("cone", rounds_to((1 - math.sqrt(0.5)) / 2, "0.146"), says="*Eigenvalues are not coins.")
     a("monkey saddle", all(close((lambda f: (f(1e-3, 0) - 2 * f(0, 0) + f(-1e-3, 0)) / 1e-6)(q), 0, 1e-6) for q in (lambda x, y: x ** 3 - 3 * x * y * y, lambda y, x: x ** 3 - 3 * x * y * y)), says="*If an eigenvalue is 0, the form does not decide what the landscape does in this direction.")
+
+
+# ----- 12.15 the singular value decomposition -----
+
+
+def _sigmas(A):
+    """The singular values of a matrix with two rows or two columns, the larger one first."""
+    left = _times(_flip(A), A) if len(A[0]) == 2 else _times(A, _flip(A))
+    small, large = _axes(left)
+    return math.sqrt(large), math.sqrt(max(small, 0))
+
+
+def _size(A):
+    """The square of the length of a matrix."""
+    return sum(v * v for row in A for v in row)
+
+
+def _layer(c, u, v):
+    """c times the table of products of u and v."""
+    return tuple(tuple(c * p * q for q in v) for p in u)
+
+
+@page(S + "the-singular-value-decomposition/")
+def _(a):
+    t = lambda v: F(v, 10)
+    M = ((t(12), t(4)), (t(11), t(12)))
+    v1, v2, u1, u2 = (t(8), t(6)), (t(-6), t(8)), (t(6), t(8)), (t(-8), t(6))
+    a("slab", _det(M) == 1 and _apply(M, v1) == (t(12), t(16)) and _apply(M, v2) == (t(-4), t(3)) and _dot(_apply(M, v1), _apply(M, v2)) == 0 and rounds_to(math.hypot(1.2, 1.1), "1.63") and rounds_to(math.hypot(0.4, 1.2), "1.26"), says="**They still stand at a right angle.**")
+    ang = lambda x: math.degrees(_angle(_apply(M, (math.cos(x), math.sin(x))), _apply(M, (-math.sin(x), math.cos(x)))))
+    unit = math.degrees(1) if ang(0) > 180 else 1
+    grow = [ang(j / 100) / unit for j in range(0, 158)]
+    a("the cross", rounds_to(grow[0], "29") and rounds_to(180 - grow[0], "151") and grow[0] < 90 < grow[-1] and close(ang(math.atan2(3, 4)) / unit, 90) and rounds_to(math.degrees(math.atan2(3, 4)), "36.9"), says="*The angle has grown from 29° to 151° without a jump.")
+    G = _times(_flip(M), M)
+    a("the pair", G == ((F(265, 100), F(18, 10)), (F(18, 10), F(16, 10))) and _own(G, 4, (4, 3)) and _own(G, F(1, 4), (-3, 4)), says="*They are the squares of the stretches,*")
+    a("three factors", _plus(_layer(2, u1, v1), _layer(F(1, 2), u2, v2)) == M and _layer(2, u1, v1) == ((F(96, 100), F(72, 100)), (F(128, 100), F(96, 100))) and _layer(F(1, 2), u2, v2) == ((F(24, 100), F(-32, 100)), (F(-18, 100), F(24, 100))) and _size(_layer(2, u1, v1)) == 4, says="0.9216 + 0.5184 + 1.6384 + 0.9216 = 4")
+    big, small = _pair(M)
+    a("eigenvalues of the slab", rounds_to(float(big), "1.86") and rounds_to(float(small), "0.54"), says="Here the eigenvalues are 1.86 and 0.54, and the largest stretch is 2.")
+
+    phi = (1 + math.sqrt(5)) / 2
+    C = ((1, 1), (0, 1))
+    s = _sigmas(C)
+    a("cards", _times(_flip(C), C) == ((1, 1), (1, 2)) and close(s[0], phi) and close(s[1], 1 / phi) and _near(_apply(C, (1, phi)), (phi * phi, phi)) and _near(_apply(C, (-phi, 1)), (1 - phi, 1)) and rounds_to(math.degrees(math.atan(phi)), "58.3") and rounds_to(math.degrees(math.atan(1 / phi)), "31.7") and rounds_to(math.degrees(math.atan(phi) - math.atan(1 / phi)), "26.6"), says="*The long axis lies much flatter than 45°.*")
+    far = _sigmas(((1, 10), (0, 1)))
+    a("pushed further", rounds_to(far[0], "10.1") and rounds_to(far[1], "0.099") and close(far[0] - far[1], 10) and rounds_to(math.degrees(math.atan(far[1])), "5.7"), says="the long axis lies at 5.7°")
+    K = ((22, 76, 74), (98, 134, 76), (161, 98, 22))
+    L1, L2, L3 = _layer(30, (1, 2, 2), (2, 2, 1)), _layer(10, (2, 1, -2), (-2, 1, 2)), _layer(1, (2, -2, 1), (1, -2, 2))
+    a("kiosks", _apply(K, (2, 2, 1)) == (270, 540, 540) and _apply(_flip(K), (1, 2, 2)) == (540, 540, 270) and _apply(K, (-2, 1, 2)) == (180, 90, -180) and _apply(K, (1, -2, 2)) == (18, -18, 9) and _cross((2, 2, 1), (-2, 1, 2)) == (3, -6, 6) and _plus(L1, L2, L3) == K, says="*Is it really a singular pair?*")
+    a("two layers", L1 == ((60, 60, 30), (120, 120, 60), (120, 120, 60)) and L2 == ((-40, 20, 40), (-20, 10, 20), (40, -20, -40)) and _plus(L1, L2) == ((20, 80, 70), (100, 130, 80), (160, 100, 20)) and _size(K) == 81081 == 270 ** 2 + 90 ** 2 + 81 and rounds_to(math.sqrt(8181), "90.4") and rounds_to(100 * 72900 / 81081, "90") and _size(L3) == 81, says="This is the nearest table of rank 2.")
+    a("lake", _mix((30, -10), ((2, 2, 1), (-2, 1, 2))) == (80, 50, 10) and 2 * 7 == 14 and 2 * (1000 + 500 + 1) == 3002, says="*That is how a shop guesses what you like")
+    fish = ((3, 4), (-2, -1), (-3, 0), (2, -3))
+    scaled = lambda p, q: _times(_flip(tuple((p * x, q * y) for x, y in fish)), tuple((p * x, q * y) for x, y in fish))
+    g, m = _axes(scaled(1, 10)), _axes(scaled(F(10), F(1, 100)))
+    a("trout", scaled(1, 1) == ((26, 8), (8, 26)) and scaled(1, 10) == ((26, 80), (80, 2600)) and rounds_to(g[1], "2602.5") and rounds_to(g[0], "23.5") and rounds_to(100 * g[1] / sum(g), "99.1") and rounds_to(80 / (g[1] - 26), "0.03") and rounds_to(100 * m[1] / sum(m), "99.9999") and [x - y for x, y in fish] == [-1, -1, -3, 5] and _own(((26, 8), (8, 26)), 34, (1, 1)) and _own(((26, 8), (8, 26)), 18, (1, -1)), says="Fish D jumps out at once.")
+
+    pairs = [(((3, 0), (0, -2)), (3, 2)), (((0, -2), (5, 0)), (5, 2)), (_turn(20), (1, 1)), (((1, 1), (1, 1)), (2, 0)), (((0, 0, 4), (0, 1, 0)), (4, 1))]
+    a(1, all(_near(_sigmas(T), w, 1e-7) for T, w in pairs) and math.hypot(3, 4) == 5, says="A singular value is never negative.")
+    A2 = ((6, -2), (7, 6))
+    a(2, _times(_flip(A2), A2) == ((85, 30), (30, 40)) and _near(_sigmas(A2), (10, 5)) and _apply(A2, (2, 1)) == (10, 20) and _apply(A2, (-1, 2)) == (-10, 5) and _det(A2) == 50 and _size(A2) == 125 and close(abs(_pair(A2)[0] - 6), math.sqrt(14)) and 144 - 200 < 0, says="**A surviving right angle always exists, a direction that stays the same does not.**")
+    A3, near = ((3, 0), (4, 5)), ((F(3, 2), F(3, 2)), (F(9, 2), F(9, 2)))
+    a(3, _near(_sigmas(A3), (math.sqrt(45), math.sqrt(5))) and _det(near) == 0 and _size(_plus(A3, _scale(-1, near))) == 5 and _det(((3, 3.75), (4, 5))) == 0 and rounds_to(math.sqrt(5), "2.24") and rounds_to(math.sqrt(45), "6.71"), says="*The theorem counts squares and treats all entries alike.*")
+    Z = ((0, 1), (0, 0))
+    a(4, _sigmas(Z) == (1, 0) and _times(Z, Z) == ((0, 0), (0, 0)) and all(_near(_sigmas(T), _sigmas(_flip(T))) and close(_sigmas(_inverse(T))[0], 1 / _sigmas(T)[1]) and abs(_pair(T)[0]) <= _sigmas(T)[0] + 1e-9 for T in (A2, A3, C)) and _sigmas(_plus(A2, A3))[0] <= _sigmas(A2)[0] + _sigmas(A3)[0] and _near(_sigmas(_turn(90)), (1, 1)) and rounds_to(math.sqrt(50), "7.07"), says="The order is reversed: the smallest σ gives the largest one of the inverse.")
+    lamp = ((1, 1, 0), (0, 1, 1))
+    a(5, _near(_sigmas(lamp), (math.sqrt(3), 1)) and _apply(_flip(lamp), (1, 1)) == (1, 2, 1) and _apply(_flip(lamp), (1, -1)) == (1, 0, -1) and _apply(lamp, (1, -1, 1)) == (0, 0) and _apply(lamp, (2, 1, -1)) == (3, 0) and _dot((2, 1, -1), (1, -1, 1)) == 0 and _apply(_flip(lamp), _apply(_inverse(_times(lamp, _flip(lamp))), (3, 0))) == (2, 1, -1), says="It would cost squares and bring nothing.")
+    leg = lambda d: ((2 * math.cos(math.radians(d)), math.cos(math.radians(d))), (0, -math.sin(math.radians(d))))
+    squat, straight = _sigmas(leg(60)), _sigmas(leg(10))
+    a(6, _near(squat, (math.sqrt(1.5), math.sqrt(0.5))) and rounds_to(squat[0], "1.22") and rounds_to(squat[1], "0.71") and rounds_to(straight[0], "2.20") and rounds_to(straight[1], "0.155") and rounds_to(math.sin(math.radians(60)), "0.87") and rounds_to(math.sin(math.radians(10)), "0.17") and 4.9 < math.sin(math.radians(60)) / math.sin(math.radians(10)) < 5.1, says="*Where the foot is slow, it is strong. Where it is fast, it is weak.*")
+    ray = ((F(67, 100), F(27, 100)), (F(22, 100), F(18, 100)))
+    r = _sigmas(ray)
+    wrong = _apply(_inverse(ray), (F(2, 100), F(-2, 100)))
+    second = _sigmas(((0.31, 0.20), (0.22, 0.18)))
+    a(7, _apply(ray, (1, 20)) == (F(607, 100), F(382, 100)) and _det(ray) == F(612, 10000) and rounds_to(r[0], "0.772") and rounds_to(r[1], "0.079") and 9.5 < r[0] / r[1] < 10 and rounds_to(float(wrong[0]), "0.147") and rounds_to(float(wrong[1]), "-0.29") and rounds_to(2 / 6.07, "0.3") and rounds_to(2 / 3.82, "0.5") and rounds_to(second[0], "0.465") and rounds_to(second[1], "0.025") and 3 < r[1] / second[1] < 3.2 and rounds_to(100 * math.hypot(*map(float, wrong)) / math.hypot(1, 20), "1.6") and rounds_to(0.2205 / math.hypot(0.491, 0.2205), "0.41"), says="In this direction the machine is nearly blind.")
+    rest = math.pi ** 2 / 6 - sum(1 / k ** 2 for k in range(1, 51))
+    a(8, 50 * 5001 == 250050 and rounds_to(100 * 250050 / 6e6, "4.2") and _rank(((0, 1, 0), (1, 0, 1), (0, 1, 0))) == 2 and 50 * 201 > 10 ** 4 and rounds_to(100 * math.sqrt(0.5), "71") and rounds_to(rest, "0.0198") and rounds_to(1 / 50.5, "0.0198") and rounds_to(100 * rest * 6 / math.pi ** 2, "1.2") and rounds_to(100 * math.sqrt(rest * 6 / math.pi ** 2), "11"), says="*71 per cent of the line is still missing*")
+    plan, stones = ((5, 0), (-5, 5), (0, -5)), ((t(42), t(29)), (t(-71), t(13)), (t(29), t(-42)))
+    H = tuple(tuple(sum(p[i] * q[j] for p, q in zip(plan, stones)) for j in range(2)) for i in range(2))
+    turn = math.degrees(math.atan2(H[0][1] - H[1][0], H[0][0] + H[1][1]))
+    miss = lambda R, qs: sum((float(q[0]) - w[0]) ** 2 + (float(q[1]) - w[1]) ** 2 for q, w in ((q, _apply(R, p)) for p, q in zip(plan, qs)))
+    back = tuple((-q[0], q[1]) for q in stones)
+    a(9, H == ((t(565), 8), (-50, t(275))) and rounds_to(turn, "34.6") and rounds_to(miss(_turn(turn), stones), "0.04") and min(miss(_turn(d), stones) for d in range(0, 360)) >= miss(_turn(turn), stones) and rounds_to(min(miss(_turn(d / 4), back) for d in range(0, 1440)), "102") and close(sum(_sigmas(H)), math.hypot(84, 58)) and _size(stones) == t(1042) and _size(plan) == 100, says="det R = −1 in place of 1")
+    W = ((8, -1), (11, 8))
+    a(10, _times(_flip(W), W) == ((185, 80), (80, 65)) and _near(_sigmas(W), (15, 5)) and _apply(W, (2, 1)) == (15, 30) and _apply(W, (-1, 2)) == (-10, 5) and _det(W) == 75 and (_apply(W, (1, 1))[0], _apply(W, (1, -1))[0]) == (7, 9), says="*Each message arrives alone, as if it had a wire of its own.*")
+    stretch = _plus(_layer(2, v1, v1), _layer(F(1, 2), v2, v2))
+    R = _plus(_layer(1, u1, v1), _layer(1, u2, v2))
+    a(11, stretch == ((F(146, 100), F(72, 100)), (F(72, 100), F(104, 100))) and _times(R, stretch) == M and _times(stretch, stretch) == G and rounds_to(math.degrees(math.atan2(R[1][0], R[0][0])), "16.26") and rounds_to(math.degrees(math.atan(0.7 / 2.4)), "16.26") and rounds_to(math.degrees(math.atan(-0.5)), "-26.6"), says="*That is the hidden turn of Example 1.*")
+    blind = lambda n: tuple(tuple(int(i == j) - int(i < j) for j in range(n)) for i in range(n))
+    powers = lambda n: tuple(2 ** (n - 2 - j) if j < n - 1 else 1 for j in range(n))
+    holed = lambda n: blind(n)[:-1] + ((F(-1, 2 ** (n - 2)),) + blind(n)[-1][1:],)
+    a(12, powers(5) == (8, 4, 2, 1, 1) and _det(blind(5)) == 1 and all(_apply(blind(n), powers(n)) == (0,) * (n - 1) + (1,) and set(_apply(holed(n), powers(n))) == {0} for n in (5, 30)) and _det(holed(5)) == 0 and rounds_to(_len(powers(5)), "9.27") and rounds_to(1 / math.sqrt(86), "0.108") and 1 / _len(powers(30)) < 4e-9 and 2 ** 28 > 268e6 and rounds_to(1e9 / 2 ** 28, "3.7") and rounds_to(1 / math.sqrt(_largest(_times(_inverse(_flip(blind(5))), _inverse(blind(5))))), "0.093"), says="*The table is that close to one without an inverse, and you do not see it.*")
+    wall = ((-3, -2), (-2, 0), (2, 0), (3, 2))
+    Q = _times(_flip(wall), wall)
+    a(13, Q == ((26, 12), (12, 8)) and _own(Q, 32, (2, 1)) and _own(Q, 2, (1, -2)) and sum(F(_dot(p, (1, -2)) ** 2, 5) for p in wall) == 2 and rounds_to(12 / 26, "0.46") and rounds_to(8 / 12, "0.67"), says="*The line of the wall lies between them.*")
+
+    l = math.sqrt(81081)
+    a("their bound", rounds_to(l, "284.7") and rounds_to(284.7 * math.sqrt(2 / 3), "232.5") and rounds_to(284.7 * math.sqrt(1 / 3), "164.4") and rounds_to(math.sqrt(270 ** 2 + 81), "270.1") and rounds_to(math.sqrt(270 ** 2 + 90 ** 2), "284.6"), says="The two others are **saddles**.")
+    B = _plus(L1, L2)
+    a("best for the product too", _plus(_layer(F(270 ** 2, 9), (1, 2, 2), (1, 2, 2)), _layer(F(90 ** 2, 9), (2, 1, -2), (2, 1, -2))) == _times(B, _flip(B)), says="*Squares of numbers that are not negative keep their order.*")
+    tilt = lambda e: _layer(90 / _len((2 + e, 1 + 2 * e, -2 + 2 * e)) / _len((-2 + 2 * e, 1 + 2 * e, 2 + e)), (2 + e, 1 + 2 * e, -2 + 2 * e), (-2 + 2 * e, 1 + 2 * e, 2 + e))
+    off = lambda T: _size(_plus(K, _scale(-1, T)))
+    a("a saddle among the tables", off(tilt(0.05)) < off(tilt(0)) < off(_scale(1.05, tilt(0))) and off(tilt(0)) < off(_scale(0.95, tilt(0))) and close(off(tilt(0)), 270 ** 2 + 81), says="So up in one direction and down in another.")

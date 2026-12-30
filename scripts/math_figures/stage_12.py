@@ -2740,3 +2740,186 @@ def _():
     ax.label(0.06, 1.12, "new method: 2, 4, 8, 16 times", "done", 14, "start", dx=8, bold=True)
     ax.label(-0.05, 0.24, "downhill: 1.1 times a step", "active", 14, "end", dx=-10, dy=-2, bold=True)
     return f
+
+
+# -- 12.15 the singular value decomposition ---------------------------------------------------------------------
+
+_SLAB = ((1.2, 0.4), (1.1, 1.2))
+
+
+def _trilobite(f, at, unit, table, turned, colour="path"):
+    """An outline with a head line, a middle line and ribs, turned by some degrees and then sent through the table."""
+    c, s = math.cos(math.radians(turned)), math.sin(math.radians(turned))
+
+    def put(x, y):
+        # x runs along the body, y across it
+        px, py = c * x - s * y, s * x + c * y
+        qx, qy = table[0][0] * px + table[0][1] * py, table[1][0] * px + table[1][1] * py
+        return at[0] + unit * qx, at[1] - unit * qy
+
+    ring = [put(math.cos(t), 0.72 * math.sin(t)) for t in [math.radians(5 * j) for j in range(72)]]
+    f.poly(ring, colour, colour, 2.2, closed=True)
+    for x in (-0.7, -0.48, -0.26, -0.04, 0.18):
+        w = 0.72 * math.sqrt(1 - x * x)
+        f.poly([put(x, -w), put(x, w)], "muted", None, 1.2)
+    w = 0.72 * math.sqrt(1 - 0.42 ** 2)
+    f.poly([put(0.42, -w), put(0.42, w)], "warn", None, 3)
+    f.poly([put(-1, 0), put(1, 0)], "active", None, 3)
+    for y in (-0.3, 0.3):
+        f.circle(*put(0.66, y), 2.6, "ink", "ink", 1)
+
+
+@figure("sv-shells")
+def _():
+    f = Fig(620, 372, "Upper row: the same animal three times, turned differently, each time with its middle line at a right angle to the edge of its head. Lower row, today: the first is long and narrow, the second short and broad, both still with a right angle. The third is slanted.")
+    plain = ((1, 0), (0, 1))
+    for i, (turned, name) in enumerate(((36.87, "long, narrow"), (126.87, "short, broad"), (0, "slanted"))):
+        x = 118 + 192 * i
+        _trilobite(f, (x, 72), 46, plain, turned)
+        _trilobite(f, (x, 236), 46, _SLAB, turned)
+        f.text(x, 354, name, "ink", 14.5, bold=True)
+    f.text(6, 22, "in the mud", "muted", 13, "start")
+    f.text(6, 158, "today", "muted", 13, "start")
+    f.line(6, 140, 614, 140, "muted", 1, dash=True)
+    return f
+
+
+@figure("sv-slate")
+def _():
+    f = Fig(620, 330, "Left, a circle with two arrows at a right angle, v1 along (0.8, 0.6) and v2 along (−0.6, 0.8). Right, a long slanted ellipse. The picture of v1 is its long half-axis of length 2, the picture of v2 its short half-axis of length 0.5, again at a right angle.")
+    for box, table, names, tone in (((8, 40, 220, 220), ((1, 0), (0, 1)), ("v₁", "v₂"), "in the mud"), ((232, 6, 380, 288), _SLAB, ("2", "0.5"), "today")):
+        half = (box[2] / 2 / 72, box[3] / 2 / 72)
+        ax = _Open(f, box, (-half[0], half[0]), (-half[1], half[1]))
+        ax.seg(-half[0] + 0.05, 0, half[0] - 0.05, 0, "muted", 1.1, arrow=True)
+        ax.seg(0, -half[1] + 0.05, 0, half[1] - 0.05, "muted", 1.1, arrow=True)
+        go = lambda x, y: (table[0][0] * x + table[0][1] * y, table[1][0] * x + table[1][1] * y)
+        ring = [go(math.cos(math.radians(3 * j)), math.sin(math.radians(3 * j))) for j in range(120)]
+        ax.area(ring, "path")
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in ring], "path", None, 2.2, closed=True)
+        p, q = go(0.8, 0.6), go(-0.6, 0.8)
+        ax.seg(0, 0, *p, "active", 3, arrow=True)
+        ax.seg(0, 0, *q, "compare", 3, arrow=True)
+        ax.label(*p, names[0], "active", 16, "start", dx=8, dy=-6, bold=True)
+        ax.label(*q, names[1], "compare", 16, "end", dx=-8, dy=-6, bold=True)
+        f.text(box[0] + box[2] / 2, 316, tone, "muted", 13.5)
+    return f
+
+
+@figure("sv-angle")
+def _():
+    f = Fig(600, 300, "The angle between the two pictures against the direction of the first stick, from 0 to 90 degrees. The curve rises from 29 to 151 degrees and crosses the level of 90 degrees at 36.9 degrees.")
+    ax = _panel(f, (56, 14, 526, 244), (0, 90), (0, 180), 0, xs=(0, 15, 30, 45, 60, 75, 90), ys=(0, 45, 90, 135, 180), fx=lambda v: f"{v}°", fy=lambda v: f"{v}°")
+
+    def angle(t):
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t))
+        p, q = (1.2 * c + 0.4 * s, 1.1 * c + 1.2 * s), (-1.2 * s + 0.4 * c, -1.1 * s + 1.2 * c)
+        return math.degrees(math.acos((p[0] * q[0] + p[1] * q[1]) / math.hypot(*p) / math.hypot(*q)))
+    ax.seg(0, 90, 90, 90, "done", 1.8, dash=True)
+    ax.seg(36.87, 0, 36.87, 90, "muted", 1.4, dash=True)
+    ax.plot(angle, "active", 2.8)
+    ax.dot(36.87, 90, "done")
+    ax.dot(0, angle(0), "active")
+    ax.dot(90, angle(90), "active")
+    ax.label(0, angle(0), "29°", "active", 14, "start", dx=10, dy=10, bold=True)
+    ax.label(90, angle(90), "151°", "active", 14, "end", dx=-10, dy=-14, bold=True)
+    ax.label(36.87, 90, "a right angle at 36.9°", "done", 14, "end", dx=-10, dy=-14, bold=True)
+    f.text(582, 292, "direction of the first stick", "muted", 12.5, "end")
+    return f
+
+
+@figure("sv-steps")
+def _():
+    f = Fig(620, 372, "Four pictures of the letter F with a cross of two arrows. First the original. Then turned clockwise, so that the arrows lie along the axes. Then stretched to double width and half height. Then turned counterclockwise, which gives the slanted letter.")
+    t = lambda d: ((math.cos(math.radians(d)), -math.sin(math.radians(d))), (math.sin(math.radians(d)), math.cos(math.radians(d))))
+    mul = lambda A, B: tuple(tuple(sum(A[i][k] * B[k][j] for k in range(2)) for j in range(2)) for i in range(2))
+    one = ((1, 0), (0, 1))
+    first = t(-36.87)
+    second = mul(((2, 0), (0, 0.5)), first)
+    third = mul(t(53.13), second)
+    letter = [(-0.45, -0.75), (-0.15, -0.75), (-0.15, -0.1), (0.35, -0.1), (0.35, 0.2), (-0.15, 0.2), (-0.15, 0.45), (0.55, 0.45), (0.55, 0.75), (-0.45, 0.75)]
+    for i, (table, name) in enumerate(((one, "in the mud"), (first, "1. turn"), (second, "2. stretch"), (third, "3. turn"))):
+        x0, y0 = 8 + 306 * (i % 2), 6 + 186 * (i // 2)
+        ax = _Open(f, (x0, y0, 298, 152), (-2.7, 2.7), (-1.377, 1.377))
+        go = lambda p: (table[0][0] * p[0] + table[0][1] * p[1], table[1][0] * p[0] + table[1][1] * p[1])
+        ax.seg(-2.6, 0, 2.6, 0, "muted", 1)
+        ax.seg(0, -1.34, 0, 1.34, "muted", 1)
+        shape = [go(p) for p in letter]
+        ax.area(shape, "path")
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in shape], "path", None, 2, closed=True)
+        ax.seg(0, 0, *go((0.8, 0.6)), "active", 2.8, arrow=True)
+        ax.seg(0, 0, *go((-0.6, 0.8)), "compare", 2.8, arrow=True)
+        f.text(x0 + 149, y0 + 164, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("sv-cards")
+def _():
+    f = Fig(620, 300, "Left, the side of a pack of cards with a circle and a steep line at 58 degrees in it. Right, the pack pushed to the right by its own height. The circle has become a slanted ellipse whose long axis lies at 31.7 degrees.")
+    for x0, k in ((130, 0), (404, 1)):
+        put = lambda x, y: (x0 + 74 * (x + k * y), 142 - 74 * y)
+        f.poly([put(-1.2, -1.2), put(1.2, -1.2), put(1.2, 1.2), put(-1.2, 1.2)], "muted", None, 1.8, closed=True)
+        for j in range(1, 16):
+            y = -1.2 + 2.4 * j / 16
+            f.poly([put(-1.2, y), put(1.2, y)], "muted", None, 0.7)
+        ring = [put(math.cos(math.radians(3 * j)), math.sin(math.radians(3 * j))) for j in range(120)]
+        f.poly(ring, "path", None, 2.6, closed=True)
+        p = (1.0, 1.618)
+        n = math.hypot(*p)
+        c, s = p[0] / n, p[1] / n
+        f.poly([put(-c, -s), put(c, s)], "active", None, 3)
+        f.poly([put(s, -c), put(-s, c)], "compare", None, 3)
+        tip = put(c, s)
+        f.text(tip[0] + (12 if k else 10), tip[1] - 12, "1.618" if k else "58.3°", "active", 14.5, "start", bold=True)
+        if k:
+            low = put(-s, c)
+            f.text(low[0] - 10, low[1] - 10, "0.618", "compare", 14.5, "end", bold=True)
+    f.text(130, 256, "before", "muted", 13.5)
+    f.text(404, 256, "after the push", "muted", 13.5)
+    return f
+
+
+@figure("sv-trout")
+def _():
+    f = Fig(620, 330, "Two scatter pictures of the fish A, B, C and D. On the left, with weight in grams on a common scale, all points lie nearly on the vertical axis and the line of the first layer is vertical. On the right the points are spread out, the line runs at 45 degrees, and D lies far to the side of it.")
+    fish = (("A", 3, 4), ("B", -2, -1), ("C", -3, 0), ("D", 2, -3))
+    left = _Open(f, (8, 8, 290, 288), (-46, 46), (-46, 46))
+    right = _Open(f, (322, 8, 290, 288), (-5.2, 5.2), (-5.2, 5.2))
+    for ax, far, k, names in ((left, 44, 10, ("cm", "g")), (right, 5, 1, ("cm", "10 g"))):
+        ax.seg(-far, 0, far, 0, "muted", 1.2, arrow=True)
+        ax.seg(0, -far, 0, far, "muted", 1.2, arrow=True)
+        ax.label(far, 0, names[0], "muted", 13, "end", dy=16)
+        ax.label(0, far, names[1], "muted", 13, "end", dx=-10, dy=4)
+        d = (0.03105, 0.99952) if k == 10 else (math.sqrt(0.5), math.sqrt(0.5))
+        reach = far * 0.95 if k == 10 else far * 1.25
+        ax.seg(-d[0] * reach, -d[1] * reach, d[0] * reach, d[1] * reach, "active", 2.6)
+        for name, x, y in fish:
+            ax.dot(x, y * k, "warn" if name == "D" else "done")
+            ax.label(x, y * k, name, "warn" if name == "D" else "done", 15, "start" if x > 0 and (k == 10 or name != "A") else "end", dx=11 if x > 0 and (k == 10 or name != "A") else -11, dy=5, bold=True)
+    f.text(153, 316, "weight in grams", "ink", 14, bold=True)
+    f.text(467, 316, "equal spread", "ink", 14, bold=True)
+    return f
+
+
+@figure("sv-leg")
+def _():
+    f = Fig(560, 352, "Two legs seen from the side. In the deep squat the knee points far forward and the ellipse at the foot is nearly round. In the nearly straight leg the ellipse is long and level and hardly has any height.")
+    for x0, deg, name in ((120, 60, "deep squat, 60°"), (392, 10, "nearly straight, 10°")):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        unit = 118
+        foot = (x0, 262)
+        hip = (x0, 262 - unit * 2 * c)
+        knee = (x0 + unit * s, 262 - unit * c)
+        f.line(*hip, *knee, "path", 11)
+        f.line(*knee, *foot, "path", 11)
+        for p in (hip, knee):
+            f.circle(*p, 8, "ink", "ink", 1)
+        ring = []
+        for j in range(120):
+            w = (math.cos(math.radians(3 * j)), math.sin(math.radians(3 * j)))
+            ring.append((foot[0] + 50 * (2 * c * w[0] + c * w[1]), foot[1] + 50 * s * w[1]))
+        f.poly(ring, "active", None, 2.6, closed=True)
+        f.circle(*foot, 5, "active", "active", 1)
+        f.text(x0, 338, name, "ink", 14, bold=True)
+    f.text(134, 262 - 118 * 1.0 - 4, "hip", "muted", 13, "start")
+    f.text(240, 262 - 118 * 0.5, "knee", "muted", 13, "start")
+    return f

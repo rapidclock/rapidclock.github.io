@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/change-of-basis/
   - /math/linear-algebra/orthogonality-and-least-squares/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/the-singular-value-decomposition/
 ---
 
 ## The problem

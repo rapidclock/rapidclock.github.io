@@ -1453,6 +1453,8 @@
       url: /math/linear-algebra/orthogonality-and-least-squares/
     - title: Symmetric Matrices and Quadratic Forms
       url: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+    - title: The Singular Value Decomposition
+      url: /math/linear-algebra/the-singular-value-decomposition/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
