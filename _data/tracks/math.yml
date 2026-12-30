@@ -18,6 +18,7 @@ columns:
   - { id: linear-algebra, title: "12 Linear Algebra" }
   - { id: multivariable-calculus, title: "13 Multivariable Calculus" }
   - { id: probability-and-statistics, title: "14 Probability and Statistics" }
+  - { id: differential-equations, title: "15 Differential Equations" }
 routes:
   - id: all
     title: "Stage by stage"

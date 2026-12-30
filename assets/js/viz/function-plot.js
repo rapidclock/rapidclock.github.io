@@ -3482,6 +3482,78 @@ function surprise(p) {
 }
 /* end of surprise */
 
+/* Neighbours: two paths of one rule that start a little apart, and what becomes of the gap. */
+function neighbours(p) {
+  const RULES = {
+    forget: { f: (t, y) => t - y, T: 6, lo: -2, hi: 6 },
+    flee: { f: (t, y) => y - t, T: 6, lo: -4, hi: 12 },
+    bay: { f: (t, y) => (y * (Math.PI / 3) * Math.sin((Math.PI * t) / 6)) / (8 + 2 * Math.cos((Math.PI * t) / 6)), T: 12, lo: 0, hi: 12 },
+    herd: { f: (t, y) => y * (3 - y), T: 6, lo: 0, hi: 4 },
+  };
+  const one = RULES[p.rule] ? RULES[p.rule] : RULES.forget;
+  const { f, T, lo, hi } = one;
+  const start = lo + ((hi - lo) * num(p.start, 75, 0, 100)) / 100;
+  const gap = num(p.gap, 0.5, 0.01, 1);
+  const end = (T * num(p.time, 100, 0, 100)) / 100;
+  const X = (t) => 40 + (500 * t) / T;
+  const Y = (y) => 366 - (350 * (y - lo)) / (hi - lo);
+  const prims = [];
+  for (let i = 0; i < 16; i++) {
+    for (let j = 0; j < 12; j++) {
+      const t = (T * (i + 0.5)) / 16;
+      const y = lo + ((hi - lo) * (j + 0.5)) / 12;
+      const dx = 500 / T;
+      const dy = (-350 / (hi - lo)) * f(t, y);
+      const s = 10 / Math.hypot(dx, dy);
+      prims.push({ k: "path", id: `s${i}-${j}`, points: [[X(t) - s * dx, Y(y) - s * dy], [X(t) + s * dx, Y(y) + s * dy]], state: "muted", width: 1.8 });
+    }
+  }
+  const walk = (y0, id, state) => {
+    const h = T / 1200;
+    const pts = [[X(0), Y(y0)]];
+    let y = y0;
+    let here = y0;
+    let inside = true;
+    for (let k = 0; k < 1200; k++) {
+      const t = k * h;
+      if (t >= end - 1e-9) break;
+      const a = f(t, y);
+      const b = f(t + h / 2, y + (h / 2) * a);
+      const c = f(t + h / 2, y + (h / 2) * b);
+      const d = f(t + h, y + h * c);
+      y += (h / 6) * (a + 2 * b + 2 * c + d);
+      here = y;
+      if (y < lo || y > hi) inside = false;
+      if (inside && k % 6 === 5) pts.push([X(t + h), Y(y)]);
+    }
+    if (pts.length > 1) prims.push({ k: "path", id, points: pts, state, width: 4 });
+    prims.push({ k: "dot", id: `${id}a`, x: pts[0][0], y: pts[0][1], r: 6, state });
+    const last = pts[pts.length - 1];
+    prims.push({ k: "dot", id: `${id}b`, x: last[0], y: last[1], r: 6, state });
+    return here;
+  };
+  const first = walk(start, "one", "path");
+  const second = walk(Math.min(hi, start + gap), "two", "active");
+  const d0 = Math.min(hi, start + gap) - start;
+  const d1 = Math.abs(second - first);
+  prims.push({ k: "path", id: "ax", points: [[40, 16], [40, 366], [540, 366]], state: "muted", width: 1.4 });
+  for (let k = 0; k <= 4; k++) {
+    prims.push({ k: "text", id: `u${k}`, x: 40 + 125 * k, y: 386, text: show((T * k) / 4, 1), size: 13, state: "muted" });
+    prims.push({ k: "text", id: `v${k}`, x: 32, y: Y(lo + ((hi - lo) * k) / 4) + 4, text: show(lo + ((hi - lo) * k) / 4, 1), size: 13, state: "muted", anchor: "end" });
+  }
+  const say = d0 < 1e-9 ? "Both start at the upper edge." : d1 > 1.02 * d0 ? "The neighbours have parted." : d1 < 0.98 * d0 ? "The neighbours have come together." : "The gap is what it was.";
+  return {
+    prims,
+    caption: `Starts at ${show(start, 2)} and ${show(start + d0, 2)}. After ${show(end, 1)} units of time the gap is ${d1 >= 0.01 || d1 === 0 ? show(d1, 2) : "less than 0.01"}. ${say}`,
+    panels: [
+      { label: "gap at the start", value: show(d0, 2) },
+      { label: "gap now", value: d1 > 9999 ? "huge" : show(d1, 4) },
+      { label: "factor", value: d0 < 1e-9 ? "none" : show(d1 / d0, 3) },
+    ],
+  };
+}
+/* end of neighbours */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6181,6 +6253,17 @@ const FAMILIES = {
       slider("qc", "book, cloud %", 1, 98, 1, 30),
     ],
     build: surprise,
+  },
+  neighbours: {
+    own: true,
+    title: "What becomes of a small error",
+    fields: [
+      { name: "rule", label: "the rule", type: "select", value: "forget", options: [{ value: "forget", label: "y\u2032 = t \u2212 y" }, { value: "flee", label: "y\u2032 = y \u2212 t" }, { value: "bay", label: "the boat in the bay" }, { value: "herd", label: "y\u2032 = y (3 \u2212 y)" }] },
+      slider("start", "height of the start (per cent)", 0, 100, 1, 75),
+      slider("gap", "gap at the start", 0.01, 1, 0.01, 0.5),
+      slider("time", "time (per cent)", 0, 100, 1, 100),
+    ],
+    build: neighbours,
   },
   columns: {
     title: "An area between two staircases",

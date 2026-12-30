@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/probability-and-statistics/mixed-practice/
 next:
-  - /math/probability-and-statistics/
+  - /math/differential-equations/what-a-differential-equation-says/
 ---
 
 Three papers, and in each of them somebody uses chance on purpose.

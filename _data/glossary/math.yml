@@ -121,6 +121,10 @@
   also: ["augmented matrices"]
   home: /math/linear-algebra/solving-linear-systems/
   definition: "The table of a system of linear equations: the matrix A, a dividing line, and the right side b. Each row is one equation without the letters."
+- term: "autonomous"
+  auto: false
+  home: /math/differential-equations/what-a-differential-equation-says/
+  definition: "Said of a differential equation in which the time does not occur by itself. Only the state counts, and it does not matter when one begins."
 - term: "average rate of change"
   home: /math/functions/reading-a-graph/
   definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
@@ -208,6 +212,10 @@
 - term: "bootstrap"
   home: /math/probability-and-statistics/confidence-intervals-and-error-bars/
   definition: "Finding the error of an estimate without a formula: draw new samples from your own data, with putting back, calculate the estimate for each, and look how much the results scatter."
+- term: "boundary condition"
+  also: ["boundary conditions"]
+  home: /math/differential-equations/what-a-differential-equation-says/
+  definition: "A condition at the edge of the region of a differential equation, as at both ends of a beam. Unlike starting values, conditions at two places may allow no solution or infinitely many."
 - term: "boundary term"
   also: ["boundary terms"]
   home: /math/integral-calculus/integration-by-parts/
@@ -838,6 +846,10 @@
   also: ["Gaussian integrals"]
   home: /math/multivariable-calculus/the-gaussian-integral/
   definition: "The area under e^(−x²) over the whole line. It is √π, although the function has no antiderivative that can be written down."
+- term: "general solution"
+  also: ["general solutions"]
+  home: /math/differential-equations/what-a-differential-equation-says/
+  definition: "The family of all solutions of a differential equation, with one free constant for each starting value. Where the constants sit is decided by the equation."
 - term: "generating function"
   home: /math/series-and-approximation/power-series/
   definition: "A function whose power series has the numbers of a list as its coefficients. One formula then carries the whole list."
@@ -1194,6 +1206,10 @@
   also: ["linear combinations"]
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   definition: "So many of one vector plus so many of another, and so on: each vector times a number, and all added up."
+- term: "linear differential equation"
+  also: ["linear differential equations"]
+  home: /math/differential-equations/what-a-differential-equation-says/
+  definition: "A differential equation in which the unknown and its derivatives occur only by themselves, each multiplied at most by something that depends on the time alone. Without an outside term, sums and multiples of solutions are solutions again."
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
@@ -1460,6 +1476,10 @@
   auto: false
   home: /math/trigonometry/right-triangles/
   definition: "In a right triangle, the short side that does not touch the chosen angle."
+- term: "order of a differential equation"
+  auto: false
+  home: /math/differential-equations/what-a-differential-equation-says/
+  definition: "The highest derivative that occurs in the equation. If the equation can be solved for this derivative, the order is also the number of starting values that fix one solution."
 - term: "order of magnitude"
   also: ["orders of magnitude"]
   home: /math/algebra-refresher/powers-roots-scientific-notation/
@@ -2041,6 +2061,10 @@
   also: ["standardised"]
   home: /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
   definition: "To measure a value on its own ruler: subtract the average and divide by the standard deviation. The result z says how many σ the value lies away from the average."
+- term: "state"
+  auto: false
+  home: /math/differential-equations/what-a-differential-equation-says/
+  definition: "All that one must know about now so that the past no longer matters. For an equation of the order 2 it is the value and the slope."
 - term: "statistically significant"
   home: /math/probability-and-statistics/hypothesis-tests-and-p-values/
   definition: "Having a p-value at or below the limit that was chosen before. It means hard to explain by luck alone, and not large or important."

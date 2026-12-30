@@ -1,0 +1,16 @@
+---
+title: "Stage 15: Differential Equations"
+layout: section
+permalink: /math/differential-equations/
+description: "How to work with laws that say how fast something changes. Read such a law, solve it where that is possible, find out what it does where that is not, and turn a situation in words into an equation."
+---
+
+Nobody has ever seen a law of nature that says where a planet will be in ten years. The laws that we know are of another kind. They say what happens in the next moment. The warm thing cools, the faster the warmer it is. The spring pulls back. The disease spreads where the sick meet the healthy. Each of these sentences is a **differential equation**, and between such a sentence and the next ten years lies the work of this stage.
+
+You have met the first ones in Stage 10. There you separated the two letters, and an integral did the rest. That works for a few. Here you get the methods for all those equations that can be solved: the ones that follow a changing world with a delay, the ones that swing, the ones that somebody shakes from outside, and whole systems that are tied together. In the second half come the equations without any formula, and that is most of them. You will see that one often need not solve them. *Where does it rest? Does it come back when somebody pushes it? What happens in the long run?* These questions have answers, and they need a pencil and no computer. And where one needs numbers, you learn to calculate them step by step, and to know how far they can be trusted.
+
+One piece of advice for the whole stage. Before you calculate, read the equation aloud as a sentence about the thing itself: "the more there is of it, the faster it goes". Then guess what will happen. Only after that begin to solve. If the result agrees with the guess, you have understood it. If it does not, one of the two is wrong, and to find out which one is the best exercise that there is.
+
+The stage opens with [What a Differential Equation Says](/math/differential-equations/what-a-differential-equation-says/). A boat has come loose in a bay. Nobody saw where it went, but the current is known at every place and at every hour, and that is enough to find it. You learn to read a law before you solve it: how many numbers it needs, how to check a proposed answer, why two paths never cross, and whether a small error dies out or takes over. A chairlift is stopped without a swing, half a year of learning words is weighed against forgetting them, and two pictures of a sign turn out to be worth no more than one. In the problems a sink runs over because of a sock, firewood gets a guarantee, and a bench sags five times as much for being laid down instead of held. In the paper by Liu, Gong and Liu (2022) noise becomes a picture, and a path that is known serves as a fence.
+
+The stage needs [Stage 7](/math/complex-numbers/), because swings are turning arrows, [Stage 11](/math/series-and-approximation/) for the series, and [Stage 12](/math/linear-algebra/) with its eigenvalues for the systems. From [Stage 13](/math/multivariable-calculus/) you use partial derivatives. The whole stage builds on the lesson [First Differential Equations](/math/integral-calculus/first-differential-equations/), so read that one again if it has been a while.

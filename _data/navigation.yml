@@ -1533,6 +1533,11 @@
       url: /math/probability-and-statistics/mixed-practice/
     - title: "Paper Lab 14: Probability and Statistics"
       url: /math/probability-and-statistics/paper-lab/
+  - title: "15 Differential Equations"
+    url: /math/differential-equations/
+    children:
+    - title: What a Differential Equation Says
+      url: /math/differential-equations/what-a-differential-equation-says/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
