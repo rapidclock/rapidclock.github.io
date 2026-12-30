@@ -4331,6 +4331,71 @@ function budget(p) {
 }
 /* end of budget */
 
+/* Valley: gradient descent on four landscapes, with the step in per cent of the limit 2 / largest bend. */
+const VALLEYS = {
+  screws: { label: "telescope, bends 1 and 9", f: (x, y) => 0.5 * (x * x + 9 * y * y), d: (x, y) => [x, 9 * y], start: [9, 1], box: [-4, 10.4, -7.2, 7.2], bends: [1, 9] },
+  round: { label: "best units, bends 1 and 1", f: (x, y) => 0.5 * (x * x + y * y), d: (x, y) => [x, y], start: [9, 3], box: [-4, 10.4, -7.2, 7.2], bends: [1, 1] },
+  slanted: { label: "slanted, bends 1 and 9", f: (x, y) => 0.5 * (5 * x * x + 8 * x * y + 5 * y * y), d: (x, y) => [5 * x + 4 * y, 4 * x + 5 * y], start: [7, -5], box: [-3, 8.5, -7, 4.5], bends: [1, 9] },
+  gorge: { label: "gorge, bends 1 and 100", f: (x, y) => 0.5 * (x * x + 100 * y * y), d: (x, y) => [x, 100 * y], start: [9, 1], box: [-4, 10.4, -7.2, 7.2], bends: [1, 100] },
+  product: { label: "½(xy − 1)²", f: (x, y) => 0.5 * (x * y - 1) ** 2, d: (x, y) => [(x * y - 1) * y, (x * y - 1) * x], start: [3, 0.3], box: [1.2, 3.4, -0.5, 1.7], bends: [0, 9.13] },
+};
+function valley(p) {
+  const one = VALLEYS[p.place] ? VALLEYS[p.place] : VALLEYS.screws;
+  const share = num(p.share, 90, 5, 130) / 100;
+  const n = Math.round(num(p.steps, 12, 0, 80));
+  const { f, d, start, box: [x0, x1, y0, y1], bends } = one;
+  const k = (2 * share) / bends[1];
+  const mx = (a) => sx(-9.2 + (8.6 * (a - x0)) / (x1 - x0));
+  const my = (b) => sy(-4.6 + (8.6 * (b - y0)) / (y1 - y0));
+  const inside = ([a, b]) => a >= x0 && b >= y0 && a <= x1 && b <= y1;
+  const prims = [];
+  prims.push({ k: "path", id: "frame", points: [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([a, b]) => [mx(a), my(b)]), state: "muted", width: 1 });
+  const wide = (u, v) => f(x0 + ((x1 - x0) * (u + 1)) / 2, y0 + ((y1 - y0) * (v + 1)) / 2);
+  const first = f(...start);
+  let count = 0;
+  for (const part of [0.05, 0.25, 0.6, 1, 1.8]) {
+    const level = p.place === "product" ? part * 0.5 : part * first;
+    for (const line of levelLines(wide, level, 1, 72)) prims.push({ k: "path", id: `c${count++}`, points: line.map(([u, v]) => [mx(x0 + ((x1 - x0) * (u + 1)) / 2), my(y0 + ((y1 - y0) * (v + 1)) / 2)]), state: "path", width: 1.3 });
+  }
+  const way = [start];
+  for (let i = 0; i < n; i++) { const [a, b] = way[i]; const g = d(a, b); const next = [a - k * g[0], b - k * g[1]]; if (!(Math.abs(next[0]) + Math.abs(next[1]) < 1e6)) break; way.push(next); }
+  for (let i = 0; i + 1 < way.length; i++) if (inside(way[i]) && inside(way[i + 1])) prims.push({ k: "edge", id: `s${i}`, x1: mx(way[i][0]), y1: my(way[i][1]), x2: mx(way[i + 1][0]), y2: my(way[i + 1][1]), state: "active", width: 2 });
+  way.forEach((q, i) => { if (inside(q)) prims.push({ k: "dot", id: `d${i}`, x: mx(q[0]), y: my(q[1]), r: i === 0 ? 5.5 : 3, state: i === 0 ? "compare" : "active" }); });
+  const vs = way.map((q) => f(...q));
+  const lg = (v) => Math.max(-4, Math.min(1, Math.log10(Math.max(v, 1e-300) / first)));
+  const px = (i) => sx(2 + (7 * i) / Math.max(n, 1));
+  const py = (v) => sy(-4.6 + (8.6 * (lg(v) + 4)) / 5);
+  prims.push({ k: "edge", id: "base", x1: px(0), y1: sy(-4.6), x2: sx(9.3), y2: sy(-4.6), state: "muted", width: 1.3 });
+  prims.push({ k: "edge", id: "one", x1: px(0), y1: py(first), x2: sx(9.3), y2: py(first), state: "muted", width: 1.3, dashed: true });
+  if (vs.length > 1) prims.push({ k: "path", id: "seen", points: vs.map((v, i) => [px(i), py(v)]), state: "active", width: 3 });
+  prims.push({ k: "dot", id: "now", x: px(vs.length - 1), y: py(vs[vs.length - 1]), r: 5.5, state: "active" });
+  prims.push({ k: "text", id: "t1", x: sx(-4.9), y: sy(5), text: "the way of the search", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t2", x: sx(5.6), y: sy(5), text: "value, logarithmic", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t3", x: sx(5.6), y: sy(-5.5), text: `after ${way.length - 1} steps`, size: 14, state: "muted" });
+  const last = vs[vs.length - 1];
+  const end = way[way.length - 1];
+  const steep = 1 - k * bends[1], flat = 1 - k * bends[0];
+  let caption = "";
+  if (p.place === "product") {
+    const bend = end[0] ** 2 + end[1] ** 2;
+    caption = last < 1e-6 * first ? `At rest where x² + y² is ${show(bend, 2)}. The limit 2/k is ${show(2 / k, 2)}.` : last > 100 * first ? "It has run away." : `Now x² + y² is ${show(bend, 2)}, and the limit 2/k is ${show(2 / k, 2)}.`;
+  } else if (share > 1.0001) caption = "The step is above the limit. The part along the steep direction grows in each step.";
+  else if (share > 0.9999) caption = "Exactly at the limit. The steep part swings for ever with the same size.";
+  else if (last < 1e-6 * first) caption = "Arrived, to a thousandth of the distance.";
+  else caption = Math.abs(steep) > Math.abs(flat) ? "Below the limit. Now the steep direction is the slow one." : "Below the limit. The flat direction is the slow one.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "step k", value: show(k, 4) },
+      { label: "factor along the steep direction", value: show(steep, 3) },
+      { label: "factor along the flat direction", value: show(flat, 3) },
+      { label: "value now, first value = 1", value: last / first < 1e-6 ? "below 0.000001" : last / first > 1000 ? "above 1,000" : show(last / first, 6) },
+    ],
+  };
+}
+/* end of valley */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4763,6 +4828,16 @@ const FAMILIES = {
       slider("place", "place on the limit", 2, 98, 1, 50),
     ],
     build: budget,
+  },
+  valley: {
+    own: true,
+    title: "One search, step by step",
+    fields: [
+      { name: "place", label: "landscape", type: "select", value: "screws", options: Object.entries(VALLEYS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("share", "step, per cent of the limit 2/λ", 5, 130, 1, 90),
+      slider("steps", "number of steps", 0, 80, 1, 12),
+    ],
+    build: valley,
   },
   columns: {
     title: "An area between two staircases",

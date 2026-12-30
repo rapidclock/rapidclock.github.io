@@ -1695,6 +1695,10 @@
   also: ["steady states"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/
   definition: "A distribution that a Markov chain reproduces in each step. It is an eigenvector for the eigenvalue 1, divided by the sum of its entries. The single parts still move, but the streams balance."
+- term: "step size"
+  also: ["learning rate"]
+  home: /math/multivariable-calculus/convexity-and-gradient-descent/
+  definition: "The number k in new place = old place minus k times the gradient. It has to stay below 2 divided by the largest bend, or the search runs away. For machine learning it is called the learning rate."
 - term: "Stirling's formula"
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/

@@ -1453,3 +1453,143 @@ def _():
     f.text(218, 404, "s = x + y", "ink", 14)
     f.text(18, 194, "λ", "ink", 15)
     return f
+
+
+# -- 13.9 convexity and gradient descent ---------------------------------------------
+
+
+def _walk(step, start, n):
+    """The places of a search: start, step(start), ..."""
+    pts = [start]
+    for _ in range(n):
+        pts.append(step(*pts[-1]))
+    return pts
+
+
+def _trail(ax, pts, colour, width=2.6, arrows=3, r=3.4):
+    """A search drawn as straight pieces with dots."""
+    for i, (p, q) in enumerate(zip(pts, pts[1:])):
+        ax.seg(*p, *q, colour, width, arrow=i < arrows)
+    for p in pts[1:]:
+        ax.f.dot(ax.X(p[0]), ax.Y(p[1]), colour, r)
+
+
+@figure("gd-nights")
+def _():
+    f = Fig(560, 560, "Three maps with long flat ellipses. In the first, a path drops from the upper right to the long axis and then creeps along it. In the second, a zigzag gets narrower. In the third, a zigzag gets wider.")
+    blur = lambda x, y: 0.5 * (x * x + 9 * y * y)
+    for i, (k, colour, n, word) in enumerate(((0.1, "done", 12, "k = 0.1"), (0.2, "active", 14, "k = 0.2"), (0.23, "warn", 13, "k = 0.23"))):
+        ax = _panel(f, (46, 30 + 178 * i, 490, 132), (-1, 10), (-2.9, 2.9), (1, 1), (0, 2, 4, 6, 8, 10), (-2, 0, 2))
+        _contour(ax, blur, [2, 8, 18, 32, 50], colour="path", width=1.3, cells=260)
+        pts = _walk(lambda x, y, k=k: (x - k * x, y - 9 * k * y), (9.0, 1.0), n)
+        _trail(ax, pts, colour)
+        f.dot(ax.X(9), ax.Y(1), "ink", 5.5)
+        f.text(536, 20 + 178 * i, word, colour, 14, "end", bold=True)
+    f.text(14, 18, "y, second screw", "ink", 13, "start")
+    f.text(291, 548, "x, first screw", "ink", 13)
+    return f
+
+
+@figure("gd-string")
+def _():
+    f = Fig(560, 260, "Left: a bowl-shaped curve with a string between two of its points, above the curve everywhere. Right: a curve with two hollows of different depth and a string that cuts through the hill between them.")
+    left = lambda x: 0.32 * x * x + 0.25 * x + 0.6
+    right = lambda x: 0.16 * (x * x - 3.2) ** 2 + 0.32 * x + 1.0
+    for i, (fn, a, b, title) in enumerate(((left, -2.2, 1.9, "convex"), (right, -1.95, 2.1, "not convex"))):
+        ax = _Open(f, (20 + 275 * i, 34, 245, 210), (-2.7, 2.7), (0, 3.6))
+        f.text(20 + 275 * i + 122, 20, title, "ink", 14, bold=True)
+        ax.plot(fn, "path", 3.2, (-2.55, 2.55))
+        ax.seg(a, fn(a), b, fn(b), "active", 2.8)
+        for x in (a, b):
+            f.dot(ax.X(x), ax.Y(fn(x)), "active", 5.5)
+        lows = [min((k / 100 for k in range(lo, hi)), key=fn) for lo, hi in (((-250, 250),) if i == 0 else ((-250, 0), (0, 250)))]
+        for x in lows:
+            f.dot(ax.X(x), ax.Y(fn(x)), "done", 6)
+    return f
+
+
+@figure("gd-units")
+def _():
+    f = Fig(560, 250, "Left: long ellipses. An arrow against the gradient starts at a point and misses the centre. Right: the same landscape with circles. The arrow against the gradient points straight at the centre.")
+    for i, (w, title) in enumerate(((9, "the second screw in y"), (1, "the second screw in z = 3y"))):
+        ax = _Open(f, (20 + 275 * i, 34, 245, 210), (-3.5, 3.5), (-3, 3))
+        f.text(20 + 275 * i + 122, 20, title, "ink", 14, bold=True)
+        _contour(ax, lambda x, y, w=w: 0.5 * (x * x + w * y * y), [0.4, 1.6, 3.6], colour="path", width=1.8, cells=100)
+        x, y = 2.2, (0.5 if w == 9 else 1.5)
+        n = math.hypot(x, w * y)
+        size = 1.9 if w == 9 else math.hypot(x, y) - 0.14
+        ax.seg(x, y, x - size * x / n, y - size * w * y / n, "active", 3.2, arrow=True)
+        f.dot(ax.X(x), ax.Y(y), "active", 5.5)
+        f.dot(ax.X(0), ax.Y(0), "done", 5.5)
+    return f
+
+
+@figure("gd-clocks")
+def _():
+    f = Fig(560, 300, "Left: very narrow slanted ellipses. A path jumps to and fro across them near the start and then creeps along the valley. Right: circles, and one arrow from the start to the centre.")
+    t1 = [1, 2, 3, 4, 5]
+    t2 = [(t - 3) / math.sqrt(2) for t in t1]
+    nests = [4, 7, 8, 11, 15]
+    err = lambda u, v, clock: sum((u + v * t - y) ** 2 for t, y in zip(clock, nests)) / 10
+    low = err(1.2, 2.6, t1)
+    ax = _panel(f, (46, 34, 216, 216), (-3, 6), (-1, 8), (1, 1), (-2, 0, 2, 4, 6), (0, 2, 4, 6, 8))
+    _contour(ax, lambda u, v: err(u, v, t1), [low + d for d in (0.25, 2, 8, 24)], colour="path", width=1.4, cells=120)
+    pts = _walk(lambda u, v: (u - sum(u + v * t - y for t, y in zip(t1, nests)) / 30, v - sum(t * (u + v * t - y) for t, y in zip(t1, nests)) / 30), (0.0, 0.0), 40)
+    _trail(ax, pts, "active", 1.8, 2, 2.4)
+    f.dot(ax.X(0), ax.Y(0), "ink", 5)
+    f.dot(ax.X(1.2), ax.Y(2.6), "done", 5.5)
+    ax = _panel(f, (324, 34, 216, 216), (-3, 15), (-7, 11), (2, 2), (0, 5, 10, 15), (-5, 0, 5, 10))
+    v = 2.6 * math.sqrt(2)
+    _contour(ax, lambda a, b: 0.5 * ((a - 9) ** 2 + (b - v) ** 2), [2, 10, 24, 47.3], colour="path", width=1.4, cells=100)
+    ax.seg(0, 0, 9 - 0.4, v - 0.16, "active", 2.6, arrow=True)
+    f.dot(ax.X(0), ax.Y(0), "ink", 5)
+    f.dot(ax.X(9), ax.Y(v), "done", 5.5)
+    f.text(154, 20, "clock B", "ink", 14, bold=True)
+    f.text(432, 20, "clock D", "ink", 14, bold=True)
+    f.text(154, 290, "u", "ink", 14)
+    f.text(432, 290, "u", "ink", 14)
+    f.text(20, 24, "v", "ink", 14)
+    f.text(298, 24, "v", "ink", 14)
+    return f
+
+
+@figure("gd-logs")
+def _():
+    f = Fig(560, 330, "Four curves over 60 steps, on a logarithmic scale. A falls in a straight line to the bottom. B falls quickly and then along a line with a small slope. C falls at first and then rises in a straight line. D falls and then stays level.")
+    ax = _panel(f, (58, 26, 480, 250), (0, 60), (0, 7), (10, 1), (0, 10, 20, 30, 40, 50, 60), ())
+    for p in range(-4, 4):
+        f.text(50, ax.Y(p + 4) + 4, {0: "1", 1: "10", 2: "100", 3: "1,000"}.get(p, f"0.{'0' * (-p - 1)}1"), "muted", 12, "end")
+    curves = (
+        ("A", "done", lambda n: 100 * 0.78**n, 20, 1),
+        ("B", "path", lambda n: 95 * 0.6**n + 5 * 0.965**n, 40, 1),
+        ("C", "warn", lambda n: 100 * 0.8**n + 0.0008 * 1.27**n, 48, 1),
+        ("D", "compare", lambda n: 90 * 0.72**n + 10, 33, 1),
+    )
+    for name, colour, fn, at, _side in curves:
+        pts = [(n, math.log10(fn(n)) + 4) for n in range(61)]
+        for (a, p), (b, q) in zip(pts, pts[1:]):
+            if q >= 0 and p >= 0 and q <= 7 and p <= 7:
+                ax.seg(a, p, b, q, colour, 3)
+        _plate(f, ax.X(at), ax.Y(math.log10(fn(at)) + 4), name, colour, 16, True)
+    f.text(298, 318, "steps", "ink", 13)
+    f.text(14, 16, "error", "ink", 13, "start")
+    return f
+
+
+@figure("gd-edge")
+def _():
+    f = Fig(560, 330, "A falling curve, the hyperbola xy = 1, for x from 2.3 to 3.15. A zigzag path begins near x = 3, crosses the curve again and again with growing swings while it moves to the left, and closes on the curve near x = 2.55.")
+    ax = _panel(f, (56, 26, 480, 250), (2.3, 3.15), (-0.1, 0.9), (0.1, 0.1), (2.4, 2.6, 2.8, 3), (0, 0.2, 0.4, 0.6, 0.8))
+    pts = _walk(lambda x, y: (x - 0.25 * (x * y - 1) * y, y - 0.25 * (x * y - 1) * x), (3.0, 0.3), 64)
+    for (a, b), (c, d) in zip(pts, pts[1:]):
+        ax.seg(a, b, c, d, "active", 1.5)
+    for a, b in pts[1:]:
+        f.dot(ax.X(a), ax.Y(b), "active", 2.6)
+    ax.plot(lambda x: 1 / x, "path", 3)
+    f.dot(ax.X(3), ax.Y(0.3), "ink", 5.5)
+    f.dot(ax.X(pts[-1][0]), ax.Y(pts[-1][1]), "done", 6.5)
+    _plate(f, ax.X(3.07), ax.Y(0.2), "start", "ink", 13, True)
+    _plate(f, ax.X(2.46), ax.Y(0.31), "at rest", "done", 13, True)
+    f.text(296, 318, "x", "ink", 14)
+    f.text(18, 20, "y", "ink", 14)
+    return f

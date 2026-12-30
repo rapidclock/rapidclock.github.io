@@ -8,7 +8,7 @@ prereqs:
   - /math/multivariable-calculus/maxima-minima-and-saddles/
   - /math/multivariable-calculus/gradient-and-directional-derivatives/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/convexity-and-gradient-descent/
 ---
 
 ## The problem

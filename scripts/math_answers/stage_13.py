@@ -701,3 +701,114 @@ def _(a):
         path.append((s, z))
         wrong.append((u, y))
     a("paper steps", path == [(0, -0.5), (0.5, -1), (1, -1.25), (1.25, -1.25), (1.25, -1.125), (1.125, -1)] and wrong == [(0, 0.5), (-0.5, 1), (-1, 1.75), (-1.75, 2.75), (-2.75, 4.125), (-4.125, 6)], says="| 6 | 1.125 | −1 | −4.125 | 6 |")
+
+
+# ----- 13.9 convexity and gradient descent -----
+
+
+def _search(f, p, k, n, grad=None):
+    """The places of n steps of gradient descent."""
+    way = [tuple(p)]
+    for _ in range(n):
+        g = grad(*way[-1]) if grad else _grad(f, way[-1])
+        way.append(tuple(x - k * y for x, y in zip(way[-1], g)))
+    return way
+
+
+def _need(q, share=1000):
+    """Steps with the factor q until the error is 1/share."""
+    n = 1
+    while abs(q) ** n > 1 / share * (1 + 1e-12):
+        n += 1
+        if n > 5000:
+            return math.ceil(math.log(share) / -math.log(abs(q)))
+    return n
+
+
+def _above(f, places, eps=1e-9):
+    """Every string between two of the places lies on or above the graph, at nine points of it."""
+    for p in places:
+        for q in places:
+            for t in range(1, 10):
+                s = t / 10
+                if f(*[(1 - s) * x + s * y for x, y in zip(p, q)]) > (1 - s) * f(*p) + s * f(*q) + eps:
+                    return False
+    return True
+
+
+@page(S + "convexity-and-gradient-descent/")
+def _(a):
+    E = lambda x, y: 0.5 * (x * x + 9 * y * y)
+    down = lambda x, y: (x, 9 * y)
+    w1, w2, w3 = (_search(E, (9, 1), k, 6, down) for k in (0.1, 0.2, 0.23))
+    a("step 1", _all([(w1[3][0], "6.56"), (w1[3][1], "0.001"), (w2[3][0], "4.61"), (w2[3][1], "-0.51"), (w3[2][0], "5.34"), (w3[2][1], "1.14"), (w3[3][0], "4.11"), (w3[3][1], "-1.23"), (E(*w3[1]), "29.2"), (E(*w3[2]), "20.1"), (E(*w3[3]), "15.2")]) and E(9, 1) == 45, says="and the blur falls: 45, 29.2, 20.1, 15.2")
+    a("step 2", _all([(2 / 9, "0.222"), (_need(0.9) / _need(0.8), "2")]) and [_need((c - 1) / (c + 1)) for c in (9, 100, 10000)] == [31, 346, 34539] and all(rounds_to((c - 1) / (c + 1), s) for c, s in ((9, "0.8"), (100, "0.98"), (10000, "0.9998"))), says="For large κ it is about 3.5 times κ.")
+    grid = [(x / 2, y / 2) for x in range(-4, 5) for y in range(-4, 5)]
+    a("step 5", _above(lambda x, y: (2 * x - 3 * y + 1) ** 2, grid) and _above(lambda x, y: math.exp(x + 2 * y), grid) and not _above(lambda x, y: x * y, grid) and not _above(lambda x, y: x * x - y * y, grid), says="Differences and products are not allowed")
+    a("step 6", _near(_search(None, (9, 3), 1, 1, lambda x, z: (x, z))[1], (0, 0), 1e-12), says="with k = 1 *one single step* is enough")
+    a("bound", all(E(x - k * x, y - 9 * k * y) <= E(x, y) - k * (1 - 9 * k / 2) * (x * x + 81 * y * y) + 1e-9 for k in (0.05, 0.1, 0.2, 0.22) for x, y in grid), says="The bracket is positive exactly when k < 2/L.")
+
+    nests = (4, 7, 8, 11, 15)
+    mean = lambda v: sum(v) / len(v)
+    clocks = {"A": range(2021, 2026), "B": range(1, 6), "C": range(-2, 3)}
+    facts = {n: (mean(t), mean([x * x for x in t])) for n, t in clocks.items()}
+    trace = 1 + facts["A"][1]
+    a("ex1 A", facts["A"] == (2023, 4092531) and 4092531 - 2023**2 == 2 and trace == 4092532 and rounds_to(2 / trace * 1e8, "49") and rounds_to(trace * trace / 2 / 1e12, "8.4") and rounds_to(math.log(1000) / 2 * trace * trace / 2 / 1e13, "2.9") and rounds_to(2.9e13 / 1e6 / 86400 / 30.4, "11"), says="The condition number is 8.4 · 10¹²")
+    root = math.sqrt(34)
+    a("ex1 B", facts["B"] == (3, 11) and _all([(6 + root, "11.83"), (6 - root, "0.169"), ((6 + root) / (6 - root), "70")]) and _need((69.986 - 1) / 70.986) == 242, says="so κ = 70, and the best k is 2/12 = 1/6. About 240 steps.")
+    path = _search(None, (0, 0), 2 / 3, 3, lambda u, v: (u - 9, 2 * v - 5.2))
+    a("ex1 C", facts["C"] == (0, 2) and _need(1 / 3) == 7 and close(mean([t * y for t, y in zip(clocks["C"], nests)]), 5.2) and _all([(path[1][1], "3.47"), (path[2][1], "2.31"), (path[3][1], "2.70"), (path[3][0], "8.67")]) and mean(nests) == 9, says="| 3 | 8.67 | 2.70 |")
+    form = lambda b: lambda x, y: x * x + b * x * y + y * y
+    a("ex2 a", _above(form(1), grid) and not _above(form(4), grid) and form(4)(1, -1) == -2, says="Look along (1, −1): t² − 4t² + t² = −2t².")
+    a("ex2 b", _above(math.hypot, grid), says="Convex. The graph is a cone.")
+    a("ex2 c", _above(lambda x, y: max(x, y, -x - y), grid), says="the largest of convex functions is convex")
+    a("ex2 d", _above(lambda x, y: -math.log(x) - math.log(y), [(x / 4, y / 4) for x in range(1, 9) for y in range(1, 9)]), says="The Hessian is diagonal with 1/x² and 1/y², both positive.")
+    ring = lambda x, y: (x * x + y * y - 1) ** 2
+    a("ex2 e", ring(1, 0) == ring(-1, 0) == 0 and ring(0, 0) == 1 and _same(_bend(ring, (0, 0)), [[-4, 0], [0, -4]], 1e-3), says="In the middle, at (0, 0), it is 1.")
+    bowl = lambda x, y: 0.25 * (x * x + y * y) ** 2
+    push = lambda x, y: ((x * x + y * y) * x, (x * x + y * y) * y)
+    way = _search(None, (4, 3), 0.1, 3, push)
+    half = _search(None, (4, 3), 0.05, 1, push)[1]
+    a("ex3", _near(way[1], (-6, -4.5), 1e-9) and _near(way[2], (27.75, 20.8125), 1e-9) and _near(way[3], (-3311, -2483), 1) and _all([(bowl(4, 3), "156"), (bowl(*way[1]), "791"), (bowl(*half), "0.61"), (2 / 75, "0.027")]) and _near(half, (-1, -0.75), 1e-9) and _search(None, (4, 1), 0.1, 400, push)[-1][0] ** 2 < 0.1, says="and leads to (−1, −0.75), with E = 0.61. Accepted.")
+
+    two = lambda x, y: (2 * x, 4 * y)
+    s = _search(None, (4, 2), 0.1, 2, two)
+    t = _search(None, (4, 2), 1 / 3, 1, two)[1]
+    a(1, _near(s[1], (3.2, 1.2), 1e-9) and _near(s[2], (2.56, 0.72), 1e-9) and _all([(t[0], "1.33"), (t[1], "-0.67")]) and _search(None, (4, 2), 0.5, 2, two)[1:] == [(0, -2), (0, 2)], says="(a) (3.2, 1.2) and (2.56, 0.72). (b) k < 0.5. (c) k = ⅓, factor ⅓, (1.33, −0.67).")
+    slant = lambda x, y: 1.5 * x * x + x * y + 1.5 * y * y
+    a(2, _same(_bend(slant, (0, 0)), [[3, 1], [1, 3]], 1e-3) and _near(_search(slant, (3, 1), 0.25, 1)[1], (0.5, -0.5), 1e-6) and slant(3, 1) == 18 and slant(0.5, -0.5) == 0.5 and _need(1 / 3) == 7, says="(a) 4 and 2, convex. (b) k < 0.5, best ⅓. (c) (0.5, −0.5). (d) 7.")
+    circle = lambda x, y: x * x + y * y
+    a(3, _above(circle, grid) and all(circle(*[(x + y) / 2 for x, y in zip(p, q)]) <= 4 for p in grid for q in grid if circle(*p) <= 4 and circle(*q) <= 4), says="(a) Disc, half-plane, point.")
+    a(4, not _above(lambda x, y: x * y, grid) and _above(lambda x, y: (x - y) ** 2, grid) and E(*w3[1]) < 45 and E(*w3[2]) < E(*w3[1]), says="(a) True, for a landscape with fixed bends. (b) False.")
+    price = [70.0]
+    for _ in range(3):
+        price.append(price[-1] + 2 * (100 - 1.25 * price[-1]))
+    a(5, price == [70, 95, 57.5, 113.75] and 2 / 1.25 == 1.6 and 1 - 0.8 * 1.25 == 0 and close(1 - 1.2 * 1.25, -0.5) and close(1 - 1.2 * 2, -1.4), says="(c) From 1.6 on; 70, 95, 57.5, 113.75. (d) The factor is −1.4")
+    logs = {"B": lambda n: 95 * 0.6**n + 5 * 0.965**n, "C": lambda n: 100 * 0.8**n + 0.0008 * 1.27**n, "D": lambda n: 90 * 0.72**n + 10}
+    a(6, logs["C"](20) < logs["C"](5) < 100 < logs["C"](60) and close(logs["B"](60) / logs["B"](59), 0.965, rel=1e-6) and close(logs["D"](60), 10, rel=1e-3), says="(a) C. (b) B. (c) D")
+    wish = lambda u, v, w: 0.5 * ((u - 6) ** 2 + (v - 16) ** 2 + (w - 2) ** 2 + (v - u) ** 2 + (w - v) ** 2)
+    H = [[2, -1, 0], [-1, 3, -1], [0, -1, 2]]
+    a(7, _flat(wish, (8, 10, 6), 1e-6) and _same(_bend(wish, (0, 0, 0)), H, 1e-3) and _apply(H, (1, 1, 1)) == (1, 1, 1) and _apply(H, (1, 0, -1)) == (2, 0, -2) and _apply(H, (1, -2, 1)) == (4, -8, 4) and _mix((8, 2, -4), ((1, 1, 1), (1, 0, -1), (1, -2, 1))) == (6, 16, 2), says="(b) (8, 10, 6). (c) Bends 1, 2 and 4, k < 0.5, best 0.4.")
+    a(8, _need(99 / 101) == 346 and _need(9 / 11) == 35 and _need(9999 / 10001) == 34539 and _need(999 / 1001) == 3454 and _need(0.2) == 5 and _all([(_need(999999 / 1000001) * 0.02 / 3600, "19"), (3454 * 0.02, "69"), ((9 / 11) ** 34, "0.0011"), ((9 / 11) ** 35, "0.0009")]), says="(a) 346. (b) 35. (c) 34,539 against 346: κ becomes √κ.")
+    miss = lambda x, y: (math.hypot(x + 3, y) - 5) ** 2 + (math.hypot(x - 3, y) - 5) ** 2
+    ends = [_search(miss, p, 0.2, 200)[-1] for p in ((1, 1), (1, -0.1), (1, 0))]
+    a(9, miss(0, 4) == miss(0, -4) == 0 and miss(0, 0) == 8 and _near(ends[0], (0, 4), 1e-3) and _near(ends[1], (0, -4), 1e-3) and _near(ends[2], (0, 0), 1e-3) and rounds_to(miss(0, 1), "6.75"), says="(a) (0, 4) and (0, −4), with E = 8 between them. (b) (0, 4) and (0, −4). (c) The saddle (0, 0).")
+    talk = lambda *x: [2 * x[i] - x[i - 1] - x[(i + 1) % 4] for i in range(4)]
+    r = _search(None, (10, 40, 20, 50), 0.25, 2, talk)
+    q = _search(None, (10, 40, 20, 50), 0.5, 2, talk)
+    a(10, r[1] == (27.5, 27.5, 32.5, 32.5) and r[2] == (28.75, 28.75, 31.25, 31.25) and q[1] == (45, 15, 45, 15) and q[2] == (15, 45, 15, 45) and talk(1, -1, 1, -1) == [4, -4, 4, -4] and talk(1, 0, -1, 0) == [2, 0, -2, 0], says="(a) 27.5, 27.5, 32.5, 32.5, then 28.75, 28.75, 31.25, 31.25.")
+    soft = lambda T: lambda x, y: T * math.log(math.exp(x / T) + math.exp(y / T))
+    share = lambda T, x, y: 1 / (1 + math.exp((y - x) / T))
+    ok = all(_same(_bend(soft(T), (x, y)), [[c, -c], [-c, c]], 1e-3) for T in (0.7, 1, 2) for x, y in ((2, 1), (0, 0.5)) for c in [share(T, x, y) * (1 - share(T, x, y)) / T])
+    a(11, ok and _above(soft(1), grid) and rounds_to(soft(1)(2, 1), "2.313") and rounds_to(2 + math.log(2), "2.693") and close(sum(_grad(soft(1), (2, 1))), 1, rel=1e-6), says="(c) At most 1/(2T), so k < 4T.")
+    gap = lambda u, v: 0.5 * mean([(u + v * t - y) ** 2 for t, y in zip(clocks["B"], nests)])
+    tail = _search(gap, (0, 0), 0.08, 100)[-1]
+    a(12, _all([(8.2 / 16, "0.51"), (1 / (6 + root), "0.0845"), (gap(0, 0), "47.5"), (gap(1.2, 2.6), "0.24")]) and close(1.2**2 + 2.6**2, 8.2) and gap(*tail) - gap(1.2, 2.6) <= 8.2 / 16, says="(c) At most d²/(2kn). (d) At most 0.51.")
+    f2 = lambda x, y: 0.5 * (x * y - 1) ** 2
+    d2 = lambda x, y: ((x * y - 1) * y, (x * y - 1) * x)
+    a(13, _same(_bend(f2, (3, 1 / 3)), [[1 / 9, 1], [1, 9]], 1e-3) and rounds_to(9 + 1 / 9, "9.11") and f2(0, 0) == 0.5 and f2(1, 1) == f2(-1, -1) == 0, says="(b) x² + y² across the valley and 0 along it. (c) Where x² + y² is at most 8, or at most 10. (d) For k > 1.")
+
+    a("paper factors", close(1 - 20 * 0.09, -0.8) and close(1 - 20 * 0.11, -1.2) and _all([(1.2**10, "6.2"), (1.2**40, "1470")]), says="after 10 steps six times, after 40 steps 1,470 times")
+    way = _search(None, (3, 0.3), 0.25, 64, d2)
+    a("paper steps", _all([(1 - 0.25 * (9 + 1 / 9), "-1.28"), (way[1][0], "3.0075"), (way[1][1], "0.375"), (way[2][0], "2.9955"), (way[2][1], "0.2789"), (way[3][0], "3.0070"), (way[3][1], "0.4021"), (way[3][0] * way[3][1] - 1, "0.209")]), says="The gap grows and changes its sign each time: −0.1, 0.128, −0.165, 0.209.")
+    a("paper end", _all([(way[-1][0], "2.55"), (way[-1][1], "0.39"), (_dot(way[-1], way[-1]), "6.66")]) and all(close(q[0] ** 2 - q[1] ** 2, (p[0] ** 2 - p[1] ** 2) * (1 - (0.25 * (p[0] * p[1] - 1)) ** 2), rel=1e-9) for p, q in zip(way, way[1:])), says="at (2.55, 0.39), with the bend 6.66")

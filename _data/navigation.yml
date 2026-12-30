@@ -1480,6 +1480,8 @@
       url: /math/multivariable-calculus/maxima-minima-and-saddles/
     - title: Constraints and Lagrange Multipliers
       url: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
+    - title: Convexity and Gradient Descent
+      url: /math/multivariable-calculus/convexity-and-gradient-descent/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
