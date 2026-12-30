@@ -3261,6 +3261,56 @@ function undo(p) {
 }
 /* end of undo */
 
+/* A tile between two arrows; each edge can slide along the other, and one edge can be stretched. */
+function slide(p) {
+  const t = Math.round(num(p.t, 0, -1, 0.5) * 20) / 20;
+  const s = Math.round(num(p.s, 0, -0.6, 0.6) * 20) / 20;
+  const c = Math.round(num(p.c, 1, 0.5, 1.5) * 10) / 10;
+  const g = 1.15;
+  const at = ([x, y]) => [sx(-6.1 + g * x), sy(-4.1 + g * y)];
+  const u0 = [4, 1];
+  const v0 = [2, 3];
+  const v = [c * (v0[0] + t * u0[0]), c * (v0[1] + t * u0[1])];
+  const u = [u0[0] + s * v[0], u0[1] + s * v[1]];
+  const prims = [];
+  const seg = (id, a, b, state, o) => {
+    const [x1, y1] = at(a);
+    const [x2, y2] = at(b);
+    prims.push({ k: "edge", id, x1, y1, x2, y2, state, ...o });
+  };
+  for (let k = -3; k <= 13; k++) seg(`gx${k}`, [k, -2], [k, 9], "muted", k ? { width: 0.6, opacity: 0.35 } : { width: 1.8, opacity: 0.9 });
+  for (let k = -2; k <= 9; k++) seg(`gy${k}`, [-3, k], [13, k], "muted", k ? { width: 0.6, opacity: 0.35 } : { width: 1.8, opacity: 0.9 });
+  const tile = (id, a, b, fill, state, width, opacity) => prims.push({ k: "path", id, closed: true, fill, state, width, opacity, points: [[0, 0], a, [a[0] + b[0], a[1] + b[1]], b].map(at) });
+  tile("old", u0, v0, false, "muted", 1.8, 0.9);
+  tile("now", u, v, true, "active", 1.8, 0.95);
+  seg("u", [0, 0], u, "path", { width: 2.4, arrow: true });
+  seg("v", [0, 0], v, "done", { width: 2.4, arrow: true });
+  const mid = at([(u[0] + v[0]) / 2, (u[1] + v[1]) / 2]);
+  const area = 10 * c;
+  const w = (x) => show(Math.round(x * 1000) / 1000 + 0, 3);
+  prims.push({ k: "text", id: "a", x: mid[0], y: mid[1], text: w(area), size: 17, state: "ink" });
+  const flat = Math.abs(u[1]) < 1e-9;
+  const upright = Math.abs(v[0]) < 1e-9;
+  let text;
+  if (t === 0 && s === 0 && c === 1) text = "The tile between the arrows (4, 1) and (2, 3). Slide the second edge until it stands upright: that happens at −0.5.";
+  else if (flat && upright) text = `Both edges stand straight. Width times height is ${w(u[0])} · ${w(v[1])} = ${w(area)}. No formula is needed.`;
+  else if (upright) text = `The second edge stands upright. Its length times the way to the right is ${w(v[1])} · ${w(u[0])} = ${w(area)}. Now slide the first edge until it lies flat.`;
+  else if (c !== 1) text = `One edge is ${w(c)} times as long, so the area is ${w(c)} times as large. Sliding does not change that.`;
+  else text = "The tile has another shape and the same area. Each edge was only pushed along the other one.";
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "first edge", value: `(${w(u[0])}, ${w(u[1])})`, state: "path" },
+      { label: "second edge", value: `(${w(v[0])}, ${w(v[1])})`, state: "done" },
+      { label: "ad", value: w(u[0] * v[1]) },
+      { label: "bc", value: w(v[0] * u[1]) },
+      { label: "ad − bc", value: w(area), state: "active" },
+    ],
+  };
+}
+/* end of slide */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3557,6 +3607,12 @@ const FAMILIES = {
     title: "Two microphones and the way back",
     fields: [slider("p", "guitar in microphone 1", 0, 1, 0.05, 0.5), slider("q", "voice in microphone 2", 0, 1, 0.05, 0.4), slider("r", "error of the readings", 0.1, 0.6, 0.05, 0.3)],
     build: undo,
+  },
+  slide: {
+    own: true,
+    title: "Slide the edges of a tile",
+    fields: [slider("t", "slide the second edge", -1, 0.5, 0.05, 0), slider("s", "slide the first edge", -0.6, 0.6, 0.05, 0), slider("c", "stretch the second edge", 0.5, 1.5, 0.1, 1)],
+    build: slide,
   },
   columns: {
     title: "An area between two staircases",

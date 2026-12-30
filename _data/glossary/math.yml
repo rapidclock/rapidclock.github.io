@@ -353,6 +353,9 @@
 - term: "cover-up rule"
   home: /math/advanced-algebra/partial-fractions/
   definition: "A fast way to split a fraction: cover one factor of the bottom and put its zero into what is left."
+- term: "Cramer's rule"
+  home: /math/linear-algebra/determinants/
+  definition: "A formula for the unknowns of a system of linear equations. Each unknown is the determinant with the right side in place of its column, divided by the determinant of the matrix."
 - term: "critical point"
   also: ["critical points"]
   home: /math/differential-calculus/maxima-and-minima/
@@ -410,8 +413,9 @@
   home: /math/differential-calculus/the-mean-value-theorem/
   definition: "A polynomial has at most as many positive zeros as its coefficients have changes of sign, zeros among the coefficients left out."
 - term: "determinant"
-  home: /math/algebra-refresher/systems-of-linear-equations/
-  definition: "One number made from the coefficients of a system of equations. If it is zero, the system has no solution or infinitely many."
+  also: ["determinants"]
+  home: /math/linear-algebra/determinants/
+  definition: "One number made from a square matrix. Its size is the factor by which the matrix changes every area or volume, and a minus means that it also mirrors. If it is zero, something is pressed flat: there is no inverse, and a system of equations has no solution or infinitely many."
 - term: "devil's staircase"
   home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
   definition: "A continuous function that climbs from 0 to 1 although it is level almost everywhere. It shows that a slope of 0 outside a set of length zero does not make a function constant."

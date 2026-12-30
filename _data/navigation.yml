@@ -1439,6 +1439,8 @@
       url: /math/linear-algebra/solving-linear-systems/
     - title: The Inverse
       url: /math/linear-algebra/the-inverse/
+    - title: Determinants
+      url: /math/linear-algebra/determinants/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

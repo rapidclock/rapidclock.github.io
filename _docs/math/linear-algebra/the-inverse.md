@@ -8,7 +8,7 @@ prereqs:
   - /math/linear-algebra/solving-linear-systems/
   - /math/functions/inverse-functions/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/determinants/
 ---
 
 ## The problem

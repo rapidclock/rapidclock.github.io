@@ -1478,3 +1478,143 @@ def _():
         f.line(406, y, 448, y, "ink", 2.4, arrow=True)
         f.text(464, y, how, "active", 18, "start", bold=True)
     return f
+
+
+# -- 12.8 determinants ----------------------------------------------------------------
+
+
+@figure("dt-slide")
+def _():
+    f = Fig(700, 246, "Three tiles with the same area. The first has the edges 1.3, 0.2 and 0.3, 1.1. The second has the edges 1.3, 0.2 and 0, 1.05. The third is an upright rectangle, 1.3 wide and 1.05 high.")
+    u = 120
+    v1 = 1.1 - 0.3 / 1.3 * 0.2
+    for k, (a, b, name) in enumerate((((1.3, 0.2), (0.3, 1.1), "the pressed tile"), ((1.3, 0.2), (0, v1), "left edge slid"), ((1.3, 0), (0, v1), "lower edge slid"))):
+        x0, y0 = 44 + 238 * k, 206
+        P = lambda p: (x0 + u * p[0], y0 - u * p[1])
+        c = (a[0] + b[0], a[1] + b[1])
+        if k:
+            old = (((1.3, 0.2), (0.3, 1.1)), ((1.3, 0.2), (0, v1)))[k - 1]
+            f.poly([P((0, 0)), P(old[0]), P((old[0][0] + old[1][0], old[0][1] + old[1][1])), P(old[1])], "muted", None, 1.4, closed=True, dash=True)
+        f.poly([P((0, 0)), P(a), P(c), P(b)], "active", "active", 1.4, closed=True)
+        f.line(*P((0, 0)), *P(a), "path", 3.4, arrow=True)
+        f.line(*P((0, 0)), *P(b), "done", 3.4, arrow=True)
+        f.text(x0 + u * 0.68, y0 + 26, name, "ink", 14, bold=True)
+        mid = P((c[0] / 2, c[1] / 2))
+        f.text(*mid, "1.37", "ink", 16, bold=True)
+        s, t = (("(1.3, 0.2)", "(0.3, 1.1)"), ("(1.3, 0.2)", "(0, 1.054)"), ("(1.3, 0)", "(0, 1.054)"))[k]
+        f.text(P(a)[0] - 6, P(a)[1] + 20 if k < 2 else y0 - 14, s, "path", 13, "end" if k == 2 else "middle", bold=True)
+        f.text(P(b)[0] + (4 if k == 0 else 34), P(b)[1] - (14 if k == 0 else 30), t, "done", 13, bold=True)
+    return f
+
+
+@figure("dt-add")
+def _():
+    f = Fig(560, 270, "Two slanted tiles, one on top of the other, both with the same horizontal base u. The lower one has the second edge v, the upper one w. A dashed tile from the bottom to the top has the edge v plus w. On the right the two heights add up to the whole height.")
+    x0, y0, k = 60, 236, 92
+    P = lambda x, y: (x0 + k * x, y0 - k * y)
+    v, w, b = (0.95, 1.05), (-0.45, 1.2), 3.2
+    s = (v[0] + w[0], v[1] + w[1])
+    f.poly([P(0, 0), P(b, 0), P(b + v[0], v[1]), P(*v)], "path", "path", 1.2, closed=True)
+    f.poly([P(*v), P(b + v[0], v[1]), P(b + s[0], s[1]), P(*s)], "done", "done", 1.2, closed=True)
+    f.poly([P(0, 0), P(b, 0), P(b + s[0], s[1]), P(*s)], "active", None, 2.2, closed=True, dash=True)
+    f.line(*P(0, 0), *P(b, 0), "ink", 3.2, arrow=True)
+    f.line(*P(0, 0), *P(*v), "path", 3.2, arrow=True)
+    f.line(*P(*v), *P(*s), "done", 3.2, arrow=True)
+    f.line(*P(0, 0), *P(*s), "active", 3.2, arrow=True)
+    f.text(P(b / 2, 0)[0], y0 + 18, "u", "ink", 15, bold=True)
+    f.text(P(v[0] * 0.5, 0)[0] + 20, P(0, v[1] * 0.5)[1] + 2, "v", "path", 15, bold=True)
+    f.text(P(v[0] + w[0] * 0.5, 0)[0] + 16, P(0, v[1] + w[1] * 0.5)[1], "w", "done", 15, bold=True)
+    f.text(P(s[0] * 0.5, 0)[0] - 26, P(0, s[1] * 0.62)[1], "v + w", "active", 15, bold=True)
+    for lo, hi, c, t in ((0, v[1], "path", "height of v"), (v[1], s[1], "done", "height of w")):
+        f.line(P(4.32, 0)[0], P(0, lo)[1] - 2, P(4.32, 0)[0], P(0, hi)[1] + 2, c, 2.4, arrow=True)
+        f.text(P(4.32, 0)[0] + 8, P(0, (lo + hi) / 2)[1], t, c, 13, "start", bold=True)
+    return f
+
+
+@figure("dt-colours")
+def _():
+    f = Fig(520, 396, "A chart with two axes from 0 to 0.8. A triangle with the corners red at 0.64, 0.33, green at 0.30, 0.60 and blue at 0.15, 0.06. A larger triangle with the same blue corner, with red at 0.68, 0.32 and green at 0.265, 0.69. Daylight is a point inside both.")
+    ax = _panel(f, (52, 26, 420, 330), (0, 0.95), (0, 0.746), 0.1, (0, 0.2, 0.4, 0.6, 0.8), (0.2, 0.4, 0.6))
+    R, G, B, W, P, Q = (0.64, 0.33), (0.30, 0.60), (0.15, 0.06), (0.3127, 0.3290), (0.68, 0.32), (0.265, 0.69)
+    ax.area([P, Q, B], "compare")
+    ax.area([R, G, B], "path")
+    for tri, c, dash in (((P, Q, B), "compare", True), ((R, G, B), "path", False)):
+        for p, q in zip(tri, tri[1:] + tri[:1]):
+            ax.seg(*p, *q, c, 2.4, dash=dash)
+    ax.dot(*W, "ink")
+    ax.label(*W, "daylight", "ink", 13, "start", dx=9, dy=-6, bold=True)
+    ax.label(*R, "red", "path", 13.5, "end", dx=-24, dy=1, bold=True)
+    ax.label(*G, "green", "path", 13.5, dx=14, dy=52, bold=True)
+    ax.label(*B, "blue", "path", 13.5, "end", dx=-9, dy=2, bold=True)
+    ax.label(*P, "the expensive screen", "compare", 13, "start", dx=9, dy=0, bold=True)
+    f.text(262, 388, "first number", "ink", 13)
+    f.text(52, 10, "second number", "ink", 13, "start")
+    return f
+
+
+@figure("dt-two")
+def _():
+    f = Fig(560, 232, "On the left a small square tile. On the right a long tile whose two edges point in almost the same direction. The right tile has the larger area.")
+    P = lambda x0, p: (x0 + 40 * p[0], 180 - 40 * p[1])
+    f.poly([P(90, q) for q in ((0, 0), (0.8, 0), (0.8, 0.8), (0, 0.8))], "active", "active", 1.2, closed=True)
+    a, b = (3.0, 1.75), (2.75, 2.05)
+    f.poly([P(290, (0, 0)), P(290, a), P(290, (a[0] + b[0], a[1] + b[1])), P(290, b)], "active", "active", 1.2, closed=True)
+    for x0, p, q in ((90, (0.8, 0), (0, 0.8)), (290, a, b)):
+        f.line(*P(x0, (0, 0)), *P(x0, p), "path", 3.2, arrow=True)
+        f.line(*P(x0, (0, 0)), *P(x0, q), "done", 3.2, arrow=True)
+    f.text(106, 206, "small and safe", "ink", 14, bold=True)
+    f.text(400, 206, "larger and dangerous", "ink", 14, bold=True)
+    return f
+
+
+@figure("dt-puzzle")
+def _():
+    f = Fig(680, 262, "On the left a square of 8 by 8, cut into two triangles with the sides 8 and 3 and two pieces with the parallel sides 3 and 5. On the right the same four pieces fill a rectangle of 13 by 5, except for a very thin gap along its diagonal.")
+    k = 26
+    def put(x0, y0, w, h, pieces):
+        P = lambda p: (x0 + k * p[0], y0 - k * p[1])
+        for pts, c in pieces:
+            f.poly([P(p) for p in pts], c, c, 0, closed=True)
+        for i in range(w + 1):
+            f.line(x0 + k * i, y0, x0 + k * i, y0 - k * h, "muted", 0.8)
+        for j in range(h + 1):
+            f.line(x0, y0 - k * j, x0 + k * w, y0 - k * j, "muted", 0.8)
+        for pts, c in pieces:
+            f.poly([P(p) for p in pts], c, None, 2, closed=True)
+    put(16, 226, 8, 8, (([(0, 5), (8, 5), (8, 8)], "path"), ([(0, 5), (8, 8), (0, 8)], "done"), ([(0, 0), (3, 0), (5, 5), (0, 5)], "compare"), ([(3, 0), (8, 0), (8, 5), (5, 5)], "active")))
+    put(320, 190, 13, 5, (([(0, 0), (8, 0), (8, 3)], "path"), ([(13, 5), (5, 5), (5, 2)], "done"), ([(0, 0), (0, 5), (5, 5), (5, 2)], "compare"), ([(8, 0), (13, 0), (13, 5), (8, 3)], "active")))
+    f.text(120, 246, "8 · 8 = 64", "ink", 15, bold=True)
+    f.text(489, 246, "5 · 13 = 65", "ink", 15, bold=True)
+    return f
+
+
+@figure("dt-villages")
+def _():
+    f = Fig(330, 232, "Four villages at the corners of a square, A at the upper left, B at the upper right, C at the lower right, D at the lower left. Paths run along the four sides and along the diagonal from A to C.")
+    at = {"A": (55, 46), "B": (275, 46), "C": (275, 186), "D": (55, 186)}
+    for p, q in ("AB", "BC", "CD", "DA", "AC"):
+        f.line(*at[p], *at[q], "path", 4)
+    for name, (x, y) in at.items():
+        f.circle(x, y, 21, "ink", "muted", 2)
+        f.text(x, y, name, "ink", 16, bold=True)
+    return f
+
+
+@figure("dt-three")
+def _():
+    f = Fig(600, 300, "A curve over the similarity of results 1 and 2. It begins with 0 at 0.28, rises to 0.13 at 0.64 and falls back to 0 at 1. The points at 0.5 and 0.6 are marked, and the second lies higher.")
+    ax = _panel(f, (70, 30, 500, 220), (0, 1.06), (0, 0.155), 0.1, (0, 0.2, 0.4, 0.6, 0.8, 1), ())
+    for v in (0.05, 0.1, 0.15):
+        f.text(62, ax.Y(v), f"{v:.2f}", "muted", 11, "end")
+    D = lambda s: 1 + 2 * 0.64 * s - s * s - 1.28
+    ax.area([(0, 0), (0.28, 0), (0.28, 0.155), (0, 0.155)], "muted")
+    f.text(ax.X(0.14), ax.Y(0.085), "not", "muted", 13)
+    f.text(ax.X(0.14), ax.Y(0.085) + 17, "possible", "muted", 13)
+    ax.plot(D, "active", 3, domain=(0.28, 1))
+    for s, t, dx, dy in ((0.5, "0.11", -10, -12), (0.6, "0.128", 0, -15)):
+        ax.seg(s, 0, s, D(s), "path", 1.4, dash=True)
+        ax.dot(s, D(s), "path")
+        ax.label(s, D(s), t, "path", 13.5, "end" if s < 0.55 else "middle", dx=dx, dy=dy if s < 0.55 else -16, bold=True)
+    f.text(320, 290, "similarity of results 1 and 2", "ink", 13)
+    f.text(70, 14, "determinant of the group of three", "ink", 13, "start")
+    return f

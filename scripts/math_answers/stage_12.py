@@ -686,3 +686,90 @@ def _(a):
     a("paper (d), (e)", 26**5 == 11881376 and 26**3 == 17576 and [word[k] for k in (1, 4, 7, 10)] == [18] * 4 and [x for x in range(26) if math.gcd(x, 26) == 1] == [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25], says="there are almost twelve million blocks")
     keys = sum(1 for p, q, r, s in itertools.product(range(26), repeat=4) if math.gcd(p * s - q * r, 26) == 1)
     a("read closely", (4 - 169) % 26 == 17 and math.gcd(17, 26) == 1 and math.gcd(2, 26) > 1 and math.gcd(13, 26) > 1 and keys == 157248, says="The determinant is 4 − 169 = −165 = 17")
+
+
+# ----- 12.8 determinants -----
+
+
+def _det(rows):
+    """The determinant, by crossing out along the first row."""
+    if not rows:
+        return 1
+    return sum((-1) ** k * x * _det([(*row[:k], *row[k + 1 :]) for row in rows[1:]]) for k, x in enumerate(rows[0]))
+
+
+@page(S + "determinants/")
+def _(a):
+    pressed = ((F(13, 10), F(3, 10)), (F(1, 5), F(11, 10)))
+    slid = F(11, 10) - F(3, 13) * F(1, 5)
+    a("the press", _det(pressed) == F(137, 100) == F(13, 10) * slid and _all([(slid, "1.0538"), (0.8 / 1.37, "0.584"), (0.8 / 1.43, "0.56")]) and 0.8 / 1.43 < 0.57 < 0.8 / 1.37, says="The sheet has 0.8/1.37 = 0.584 millimetres left.")
+    a("gallery", close(_det(_turn(37)), 1) and _det(((1, 7), (0, 1))) == 1 and _det(((2, 0), (0, 5))) == 10 and _det(((-1, 0), (0, 1))) == -1, says="A mirror does not change the size of anything.")
+    a("greenhouse", _det(((2, 1, 0), (0, 1, 1), (1, 0, 1))) == 3 == _dot((2, 0, 1), _cross((1, 1, 0), (0, 1, 1))), says="Do you remember that all numbers on the gardener's card were thirds?")
+    a("the stairs", _det(((0, 2, 1), (1, 3, 2), (2, 4, 7))) == -8 and _all([(math.factorial(20) / 1e18, "2.4"), (math.factorial(20) / 1e9 / 3600 / 24 / 365, "77")]) and 2600 < 20**3 / 3 < 2700, says="That is −(1 · 2 · 4) = −8.")
+    a("rules", _det(((2, 0), (0, 2))) == 4 and _det(_times(pressed, ((1, 2), (3, 5)))) == -_det(pressed) and _det(_flip(((1, 2, 0), (3, -1, 2), (0, 4, 1)))) == -15, says="det I = 1, and det(I + I) = 4 in the plane, not 2.")
+
+    edge = 0.3615
+    near = ((0, 1, 1), (1, 0, 1), (1, 1, 0))
+    a("example 1", _det(near) == 2 and _det(_flip(((1, 1, 0), (1, -1, 0), (0, 1, 1)))) == -2 and _all([(edge**3, "0.04724"), (edge**3 / 4, "0.01181"), (1.055 / 1.181 * 10, "8.93"), (63.55 / 6.022, "10.55")]), says="Cross out along the first row: 0 − 1 · (0 − 1) + 1 · (1 − 0) = 2.")
+    lamp = lambda *p: tuple(F(v, 10000) for v in p)
+    red, green, blue, white, laser = lamp(6400, 3300), lamp(3000, 6000), lamp(1500, 600), lamp(3127, 3290), lamp(1700, 8000)
+    tile = lambda p, q: _det((_less(p, blue), _less(q, blue)))
+    one, two = tile(red, green), tile(lamp(6800, 3200), lamp(2650, 6900))
+    share = lambda w: (tile(w, green) / one, tile(red, w) / one)
+    bent = lambda p: tuple(k * v / (-2 * p[0] + 12 * p[1] + 3) for k, v in zip((4, 9), p))
+    spread = lambda p, q: _det((_less(bent(p), bent(blue)), _less(bent(q), bent(blue))))
+    a("example 2", one == F(2241, 10000) and two == F(3040, 10000) and _all([(one / 2, "0.112"), (share(white)[0], "0.21"), (share(white)[1], "0.39"), (1 - sum(share(white)), "0.40"), (share(laser)[0], "-0.45"), (two / one, "1.36"), (spread(lamp(6800, 3200), lamp(2650, 6900)) / spread(red, green), "1.26")]), says="Red: 0.0475/0.2241 = 0.21. Green: 0.0879/0.2241 = 0.39. Blue: 0.40.")
+    pair = ((1000, 999), (999, 998))
+    a("example 3", _det(pair) == -1 and _inverse(pair) == ((-998, 999), (999, -1000)) and _apply(pair, (1, 1)) == (1999, 1997) and _apply(_inverse(pair), (F(3999, 2), 1997)) == (-498, F(1001, 2)) and _all([(_len((1000, 999)), "1413.5"), (_len((999, 998)), "1412.1"), (1e7 / (_len((1000, 999)) * _len((999, 998))), "5")]), says="1 − 998 · 0.5 = −498 units of the first gas and 1 + 999 · 0.5 = 500.5 of the second")
+
+    a(1, [_det(m) for m in (((4, 1), (2, 3)), ((2, -3), (-4, 6)), ((0, 1), (1, 0)), ((1, 2, 0), (3, -1, 2), (0, 4, 1)), ((2, 5, 7), (0, 3, 1), (0, 0, -1)))] == [10, 0, -1, -15, -6], says="10, 0, −1, −15, −6.")
+    A = ((1, 2, 0), (0, 5, 3), (0, 0, 1))
+    r, q = A[0], A[1]
+    more = tuple((*row[:2], row[2] + 4 * row[0]) for row in A)
+    a(2, _det(A) == 5 and [_det(m) for m in (_inverse(A), _scale(2, A), _scale(-1, A), _times(A, A), tuple((row[1], row[0], row[2]) for row in A), more, (r, _scale(3, (q,))[0], A[2]), _times(_flip(A), A))] == [F(1, 5), 40, -5, 25, -5, 5, 15, 25], says="1/5, 40, −5, 25, −5, 5, 15, 25.")
+    a(3, _det(((2, 1, 3), (4, 5, 1), (6, 2, 4))) == -40 == 2 * 3 * F(-20, 3) and 2 * 3 * -20 == -120, says="(a) −40 and −120. (b) Student 1. (c) Divide by 3. (d) Yes.")
+    ring = lambda k: ((k, 1, 1), (1, k, 1), (1, 1, k))
+    a(4, all(_det(ring(k)) == (k - 1) ** 2 * (k + 2) for k in range(-6, 7)) and _det(ring(3)) == 20 and [len(_family(_tag(ring(k), (0, 0, 0)))[1]) for k in (1, -2, 3)] == [2, 1, 0], says="k = 1 (onto a line) and k = −2 (onto a plane).")
+    a(5, _len((3, 1)) ** 2 > 9.9 and _det(((1, 2), (2, 1))) == -3 and _det(_times(A, ring(3))) == _det(_times(ring(3), A)) and _inverse(((2, 1), (5, 3))) == ((3, -1), (-5, 2)) and close(_det(_turn(10)), 1), says="(a) false, (b) false, (c) true, (d) true, (e) true, (f) false.")
+
+    u, v = (4, 1), (1, 5)
+    a(6, _all([(10000 / (5 * 4.33), "462"), (_len((2.5, 4.33)), "5.00"), (10000 / 19, "526"), (_len(u), "4.12"), (_len(v), "5.10")]) and _det((u, v)) == 19 and _less(u, v) == (3, -4) and _det(((5, 6), (9, 7))) == -19 and _det(((5, 6), (3, -4))) == -38 and _mix((1, 1), (u, v)) == (5, 6) and _mix((2, 1), (u, v)) == (9, 7) and _mix((2, -1), ((5, 6), (9, 7))) == v and rounds_to(462 / 400 * 100 - 100, "15"), says="(a) 400. (b) 5.00 m, 462. (c) 526, 4.12 m. (d) Yes; no, that one misses half of the trees.")
+    p, q, r = (1, 1, 1), (1, -1, -1), (-1, 1, -1)
+    down = lambda w: (w[0], w[1], -w[2])
+    a(7, _det((p, q, r)) == 4 and _det((q, p, r)) == -4 == _det(tuple(map(down, (p, q, r)))) == _det((p, q, (-1, -1, 1))) and _mix((-1, -1, -1), (p, q, r)) == (-1, -1, 1), says="(a) 4. (b) Stays; becomes −4. (c) −4, the wrong smell. (d) A wrong position in the file.")
+    glass, gap = ((1, 0), (F(-1, 100), 1)), ((1, 100), (0, 1))
+    a(8, _det(glass) == _det(gap) == 1 == _det(_times(gap, glass)) and _times(gap, glass) == ((0, 100), (F(-1, 100), 1)) and _all([(50 * 0.0093, "0.465"), (100 * 0.0093, "0.93"), (0.465 / 2, "0.2325")]) and abs((50 / 0.93) ** 2 - 2890) < 5 and abs((50 / 0.2325) ** 2 - 46250) < 10 and abs(46000 / 400000 - 1 / 9) < 0.01, says="(a) 1 each time. (b) 0.465; 0.93 mm. (c) 2,890. (d) At least 0.23 mm, at most 46,000 times. (e) No.")
+    market = lambda a_, d, s, t: _family([(d, 1, a_), (s, -1, s * t)])[0]
+    a(9, market(90, 3, 2, 0) == (18, 36) and market(90, 3, 2, 5) == (20, 30) and all(market(a_, d, s, t)[0] == F(a_ + s * t, d + s) for a_, d, s, t in ((90, 3, 2, 5), (70, 1, 6, 4))), says="(a) p = (a + st)/(d + s). (b) By s/(d + s). (c) 18 and 36; 20, 15 and 30. (d) If they cannot do without it.")
+    a(10, _det(((F(-105, 100), 0), (0, F(98, 100)))) == F(-1029, 1000) and rounds_to(1 / 1.029, "0.972") and _det(((F(-1, 100), 0), (0, F(-1, 100)))) == F(1, 10000) and _det(((0, 2), (2, 0))) == -4, says="(a) −, mirrored. (b) Readable. (c) diag(−1.05, 0.98), 3 per cent less. (d) It is only turned. (e) No.")
+
+    fib = [1, 1]
+    while len(fib) < 14:
+        fib.append(fib[-1] + fib[-2])
+    a(11, _det(((8, 5), (3, 2))) == 1 and _det(((13, 8), (5, 3))) == -1 and _all([(_len((8, 3)), "8.54"), (1 / _len((8, 3)), "0.117")]) and all(fib[n] * fib[n - 2] - fib[n - 1] ** 2 == (-1) ** n for n in range(2, 13)) and all(_det(_power(((1, 1), (1, 0)), n)) == (-1) ** n for n in range(1, 9)), says="(a) 1; the line is a gap. (b) 0.117 of a square. (c) −1; they overlap by one square. (d) Both sides are $$\\det G^n$$.")
+    V = lambda *x: tuple((1, t, t * t) for t in x)
+    room = lambda *x: _det(V(*x)) / math.prod(_len(c) for c in zip(*V(*x)))
+    a(12, _det(V(1, 2, 4)) == 6 and all(_det(V(x, y, z)) == (y - x) * (z - x) * (z - y) for x, y, z in itertools.product(range(-3, 4), repeat=3)) and _det(V(1000, 1001, 1002)) == _det(V(-1, 0, 1)) == 2 and _all([(room(-1, 0, 1), "0.58"), (1e10 * room(1000, 1001, 1002), "4")]), says="(a) 6. (b) See above. (c) Exactly one if the places are different. (d) 0.58 against 4 · 10⁻¹⁰; count from the middle.")
+
+    def ways(paths):
+        """The table without village 0, and the choices of three paths that connect all four."""
+        full = [[sum(p in e for e in paths) if p == q else -sum({p, q} == set(e) for e in paths) for q in range(4)] for p in range(4)]
+        good = 0
+        for trio in itertools.combinations(paths, 3):
+            seen = {0}
+            for _k in range(3):
+                seen |= {v for e in trio if seen & set(e) for v in e}
+            good += len(seen) == 4
+        return _det(full), _det([row[1:] for row in full[1:]]), good
+
+    five = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)]
+    a(13, ways(five) == (0, 8, 8) and ways([*five, (1, 3)]) == (0, 16, 16) and _det(((1, -1, 0), (-1, 3, -1), (0, -1, 2))) == 3 and _det(((3, -1), (-1, 2))) == 5, says="(a) 8. (b) 16. (c) 0, the columns add up to zero. (d) The choices without and with the path. (e) The network is in pieces.")
+
+    B = ((3, 3, 0), (0, 1, 2))
+    L = _times(_flip(B), B)
+    part = lambda Y: _det([[L[i][j] for j in Y] for i in Y])
+    teams = {Y: part(Y) for k in range(4) for Y in itertools.combinations(range(3), k)}
+    a("paper (a) to (d)", L == ((9, 9, 0), (9, 10, 2), (0, 2, 4)) and [*teams.values()] == [1, 9, 10, 4, 9, 36, 36, 0] and sum(teams.values()) == 105 == _det(_plus(L, _unit(3))) and _all([(3600 / 105, "34"), (900 / 105, "9")]), says="1 + 9 + 10 + 4 + 9 + 36 + 36 + 0 = 105")
+    like = lambda s, k=0: ((1 + k, s, F(4, 5)), (s, 1 + k, F(4, 5)), (F(4, 5), F(4, 5), 1 + k))
+    chance = lambda s: 100 * _det(like(s)) / _det(like(s, 1))
+    a("paper (e)", _det(like(F(1, 2))) == F(11, 100) and _det(like(F(3, 5))) == F(128, 1000) and _det(like(F(28, 100))) == 0 and _det(like(F(27, 100))) < 0 and _all([(chance(F(1, 2)), "2.0"), (chance(F(3, 5)), "2.3")]) and chance(F(1, 2)) < chance(F(3, 5)), says="1 + 0.768 − 0.36 − 0.64 − 0.64 = 0.128")
