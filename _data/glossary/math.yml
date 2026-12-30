@@ -443,6 +443,10 @@
   auto: false
   home: /math/linear-algebra/matrix-multiplication/
   definition: "diag(a, b, ...) is the square matrix with these numbers on the diagonal and 0 elsewhere. It stretches each place by its own number."
+- term: "diagonalisation"
+  also: ["diagonalisable"]
+  home: /math/linear-algebra/diagonalisation-and-matrix-powers/
+  definition: "Writing a matrix as A = PDP⁻¹ with a diagonal D. The columns of P are eigenvectors, the numbers in D their eigenvalues. It works exactly when there are n independent eigenvectors. Then Aᵏ = PDᵏP⁻¹."
 - term: "difference quotient"
   also: ["difference quotients"]
   home: /math/differential-calculus/the-derivative-at-a-point/
@@ -986,6 +990,10 @@
   also: ["marginal rates"]
   home: /math/functions/functions-in-pieces/
   definition: "What the next unit costs or brings, and not the average over all of them."
+- term: "Markov chain"
+  also: ["Markov chains"]
+  home: /math/linear-algebra/diagonalisation-and-matrix-powers/
+  definition: "Something that is in one of several states and moves at random, where the chances for the next step depend only on the present state."
 - term: "matrix"
   also: ["matrices"]
   home: /math/linear-algebra/matrices-as-machines/
@@ -1031,6 +1039,10 @@
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "The smallest member of a set, or the smallest value of a function. It has to be a member, so a set can have a greatest lower bound and no minimum."
+- term: "mixing time"
+  also: ["mixing times"]
+  home: /math/linear-algebra/diagonalisation-and-matrix-powers/
+  definition: "How many steps a Markov chain needs until its distance from the steady state has fallen by the factor e. With μ for the second largest eigenvalue in size it is 1/ln(1/μ)."
 - term: "modulus"
   also: ["moduli"]
   home: /math/complex-numbers/the-complex-plane/
@@ -1227,6 +1239,9 @@
   auto: false
   home: /math/algebra-refresher/powers-roots-scientific-notation/
   definition: "A number multiplied by itself a given number of times, like 2⁵ = 32."
+- term: "power iteration"
+  home: /math/linear-algebra/diagonalisation-and-matrix-powers/
+  definition: "Finding the largest eigenvalue by applying the matrix again and again. The arrow turns to the strongest eigenvector, and its growth per step runs to the eigenvalue."
 - term: "power law"
   also: ["power laws"]
   home: /math/exponentials-and-logarithms/power-laws-and-scaling/
@@ -1536,6 +1551,10 @@
 - term: "standard basis"
   home: /math/linear-algebra/matrices-as-machines/
   definition: "The vectors with a single 1 and otherwise zeros, one for each place of the list. Every vector is a mixture of them, with its own components as amounts."
+- term: "steady state"
+  also: ["steady states"]
+  home: /math/linear-algebra/diagonalisation-and-matrix-powers/
+  definition: "A distribution that a Markov chain reproduces in each step. It is an eigenvector for the eigenvalue 1, divided by the sum of its entries. The single parts still move, but the streams balance."
 - term: "Stirling's formula"
   also: ["Stirling’s formula"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
@@ -1621,6 +1640,10 @@
   auto: false
   home: /math/linear-algebra/change-of-basis/
   definition: "The sum of the numbers on the diagonal of a square matrix. It is the same in every net."
+- term: "transition matrix"
+  also: ["transition matrices"]
+  home: /math/linear-algebra/diagonalisation-and-matrix-powers/
+  definition: "The table of the chances with which a Markov chain goes from one state to another. In this track the columns say from where and have the sum 1. In many papers the rows do."
 - term: "transpose"
   also: ["transposed"]
   home: /math/linear-algebra/matrix-multiplication/

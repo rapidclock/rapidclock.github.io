@@ -1447,6 +1447,8 @@
       url: /math/linear-algebra/change-of-basis/
     - title: Eigenvalues and Eigenvectors
       url: /math/linear-algebra/eigenvalues-and-eigenvectors/
+    - title: Diagonalisation and Matrix Powers
+      url: /math/linear-algebra/diagonalisation-and-matrix-powers/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

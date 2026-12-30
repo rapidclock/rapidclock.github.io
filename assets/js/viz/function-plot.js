@@ -3489,6 +3489,59 @@ function compass(p) {
 }
 /* end of compass */
 
+/* Two towns: the share in the upper town, day by day, from two opposite starts. */
+function settle(p) {
+  const a = num(p.a, 0.3, 0, 1);
+  const b = num(p.b, 0.1, 0, 1);
+  const k = Math.round(num(p.k, 3, 0, 14));
+  const l = 1 - a - b;
+  const days = 14;
+  const at = (day, share) => [sx(-9.2 + (18.4 * day) / days), sy(-5.6 + 11.2 * share)];
+  const prims = [];
+  const seg = (id, q, r, state, o) => prims.push({ k: "edge", id, x1: q[0], y1: q[1], x2: r[0], y2: r[1], state, ...o });
+  const tag = (id, [x, y], text, state, dy = 5) => prims.push({ k: "text", id, x, y: y + dy, text, size: 14, state });
+  seg("floor", at(0, 0), at(days, 0), "muted", { width: 1.4 });
+  seg("top", at(0, 1), at(days, 1), "muted", { width: 1, opacity: 0.6 });
+  seg("wall", at(0, 0), at(0, 1), "muted", { width: 1.4 });
+  tag("t0", [at(0, 0)[0] - 18, at(0, 0)[1]], "0", "muted");
+  tag("t1", [at(0, 1)[0] - 18, at(0, 1)[1]], "1", "muted");
+  tag("td", [at(days, 0)[0] - 14, at(days, 0)[1]], "days", "muted", 24);
+  const still = a + b < 1e-9;
+  const home = still ? null : b / (a + b);
+  if (!still) seg("home", at(0, home), at(days, home), "done", { width: 2 });
+  seg("now", at(k, 0), at(k, 1), "muted", { width: 1.2, opacity: 0.8 });
+  const share = (start, day) => (still ? start : home + (start - home) * (day === 0 ? 1 : l ** day));
+  const rows = [["u", 1, "active"], ["d", 0, "warn"]];
+  for (const [id, start, state] of rows) {
+    for (let day = 0; day < days; day++) seg(`${id}s${day}`, at(day, share(start, day)), at(day + 1, share(start, day + 1)), state, { width: 2 });
+    for (let day = 0; day <= days; day++) {
+      const [x, y] = at(day, share(start, day));
+      prims.push({ k: "dot", id: `${id}p${day}`, x, y, r: day === k ? 6 : 3.4, state });
+    }
+  }
+  const w = (q, n) => show(Math.round(q * 10 ** n) / 10 ** n + 0, n);
+  const size = Math.abs(l);
+  let text;
+  if (still) text = "Nobody ever changes the town. Every distribution is steady, and the start is never forgotten.";
+  else if (size > 1 - 1e-9) text = "Everybody changes the town every day. The second eigenvalue is −1, and nothing ever settles.";
+  else if (size < 1e-9) text = "The second eigenvalue is 0. After a single day the start is forgotten completely.";
+  else {
+    const need = Math.ceil(Math.log(0.01) / Math.log(size) - 1e-9);
+    text = `${l < 0 ? "The second eigenvalue is negative, so the shares jump over the goal and back. " : ""}Each day ${w(size, 2)} of the distance is left. After ${need} ${need === 1 ? "day" : "days"} it is at most one hundredth.`;
+  }
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "second eigenvalue", value: w(l, 2), state: "done" },
+      { label: "steady share up", value: still ? "any" : w(home, 3) },
+      { label: `day ${k}, all start up`, value: w(share(1, k), 3), state: "active" },
+      { label: `day ${k}, all start down`, value: w(share(0, k), 3), state: "warn" },
+    ],
+  };
+}
+/* end of settle */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3809,6 +3862,12 @@ const FAMILIES = {
     title: "Which arrows stay on their line?",
     fields: [slider("t", "direction of the arrow (degrees)", 0, 360, 1, 90), slider("m", "machine (1 to 6)", 1, 6, 1, 1)],
     build: compass,
+  },
+  settle: {
+    own: true,
+    title: "Where does it settle, and how fast?",
+    fields: [slider("a", "chance to go down in a day", 0, 1, 0.05, 0.3), slider("b", "chance to come up in a day", 0, 1, 0.05, 0.1), slider("k", "day", 0, 14, 1, 3)],
+    build: settle,
   },
   columns: {
     title: "An area between two staircases",

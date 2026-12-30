@@ -1075,3 +1075,123 @@ def _(a):
     letters, links = "ABCDEFGH", "AB AC AD BC CD DE EF EG EH".split()
     without = lambda gone: _largest(_linked(8 - len(gone), {tuple([c for c in letters if c not in gone].index(c) for c in pair) for pair in links if not set(pair) & set(gone)}))
     a("whom to protect", _all([(without(""), "2.70"), (without("E"), "2.56"), (without("D"), "2.00")]) and min(letters, key=without) == "D", says="The best choice is D, with three connections, because D holds the dense part together: 2.00.")
+
+
+# ----- 12.12 diagonalisation and matrix powers -----
+
+
+def _after(A, x, k):
+    """The state after k steps."""
+    for _i in range(k):
+        x = _apply(A, x)
+    return x
+
+
+def _slem(A, rounds=3000):
+    """Second largest eigenvalue in size of a symmetric table of chances: the average is taken away in each step."""
+    n = len(A)
+    x = [math.sin(1 + 2.5 * k) for k in range(n)]
+    for _k in range(rounds):
+        mean = sum(x) / n
+        x = _apply(A, [v - mean for v in x])
+        x = [v / _len(x) for v in x]
+    return math.sqrt(_dot(x, _apply(A, _apply(A, x))))
+
+
+def _walk(n, links):
+    """A symmetric table of chances: weights on the connections (counted from 1), the rest is staying."""
+    A = [[0] * n for _i in range(n)]
+    for (i, j), w in links.items():
+        A[i - 1][j - 1] = A[j - 1][i - 1] = w
+    for i in range(n):
+        A[i][i] = 1 - sum(A[i])
+    return tuple(tuple(row) for row in A)
+
+
+@page(S + "diagonalisation-and-matrix-powers/")
+def _(a):
+    t = lambda k: F(k, 10)
+    town = ((t(7), t(1)), (t(3), t(9)))
+    up, down = [[_after(town, x, k) for k in range(6)] for x in ((800, 0), (0, 800))]
+    a("day after day", _all([(u[i], s) for row, u in zip((("560.0", "240.0"), ("416.0", "384.0"), ("329.6", "470.4"), ("277.8", "522.2"), ("246.7", "553.3")), up[1:]) for i, s in enumerate(row)]) and _all([(u[i], s) for row, u in zip((("80.0", "720.0"), ("128.0", "672.0"), ("156.8", "643.2"), ("174.1", "625.9"), ("184.4", "615.6")), down[1:]) for i, s in enumerate(row)]), says="Each is 0.6 times the one before.")
+    P, D = ((1, 1), (3, -1)), ((1, 0), (0, t(6)))
+    q = lambda k: t(6) ** k
+    a("into the net and back", _own(town, 1, (1, 3)) and _own(town, t(6), (1, -1)) and _times(P, D, _inverse(P)) == town and all(_power(town, k) == _scale(F(1, 4), ((1 + 3 * q(k), 1 - q(k)), (3 - 3 * q(k), 3 + q(k)))) for k in range(1, 7)) and all(_after(town, (800, 0), k)[0] == 200 + 600 * q(k) for k in range(31)) and rounds_to(200 + 600 * q(30), "200.0001"), says="*In a month 200 scooters stand up there.*")
+    night = lambda x, s: (_apply(town, x)[0] + s, _apply(town, x)[1] - s)
+    a("the van", night((300, 500), 40) == (300, 500) and F(40) / (1 - t(6)) == 100, says="The van must carry 40 a night, and not 100.")
+    a("how long", _all([(math.log(0.01) / math.log(0.6), "9.02")]) and 458 < math.log(0.01) / math.log(0.99) < 459 and _plus(_scale(t(6), _unit(2)), _scale(t(4), ((F(1, 4),) * 2, (F(3, 4),) * 2))) == town, says="With 0.99 in place of 0.6 it would take 459 days.")
+    B = ((3, 1), (2, 2))
+    a("the largest wins", [_after(B, (1, 0), k) for k in range(5)] == [(1, 0), (3, 2), (11, 10), (43, 42), (171, 170)] and _own(B, 4, (1, 1)) and _own(B, 1, (1, -2)) and _all([(43 / 11, "3.91"), (171 / 43, "3.98")]), says="Without any equation you have found an eigenvector and its eigenvalue")
+    new, old = _pair(((t(1), t(5)), (t(2), 0))), _pair(((t(6), t(9)), (t(8), 0)))
+    a("the island", _all([(new[0], "0.37"), (new[1], "-0.27")]) and close(old[0], 1.2) and close(old[1], -0.6), says="Trace 0.6, determinant −0.72, so 1.2 and −0.6.")
+    bars = [1, 2]
+    while len(bars) < 17:
+        bars.append(2 * bars[-1] + 3 * bars[-2])
+    a("the drummer", all(4 * v == 3 * 3 ** n + (-1) ** n for n, v in enumerate(bars)) and bars[16] == 32285041 and _own(((2, 3), (1, 0)), 3, (3, 1)) and _own(((2, 3), (1, 0)), -1, (-1, 1)), says="For 16 beats you get 32,285,041 bars.")
+    a("why a chain settles", all(sum(abs(x) for x in _apply(town, (v, -v))) == (1 - t(4)) * 2 * v for v in (1, 5)) and close(0.6 / 0.4, 1.5) and close(0.99 / 0.01, 99), says="For λ = 0.6 that is 1.5 times the last change.")
+
+    pit = ((0, 2), (t(3), t(7)))
+    years = [_after(pit, (0, 17), k) for k in range(11)]
+    a("example 1", _own(pit, F(12, 10), (5, 3)) and _own(pit, F(-1, 2), (4, -1)) and all(y == (20 * F(12, 10) ** k - 20 * F(-1, 2) ** k, 12 * F(12, 10) ** k + 5 * F(-1, 2) ** k) for k, y in enumerate(years)) and _all([(years[k][i], s) for k, i, s in ((1, 0, "34"), (1, 1, "11.9"), (2, 0, "23.8"), (2, 1, "18.5"), (3, 0, "37.1"), (3, 1, "20.1"), (4, 0, "40.2"), (4, 1, "25.2"), (10, 0, "123.8"), (10, 1, "74.3"))]) and rounds_to(math.log(2) / math.log(1.2), "3.8") and close(_pair(((0, 2), (0.15, 0.7)))[0], 1), says="If only 15 per cent of the young survive, the number just holds")
+    body = ((F(1, 2), t(4)), (t(3), t(6)))
+    blood = [_after(body, (700, 0), k) for k in range(13)]
+    p, r = 300 / (1 - 0.9 ** 6), 100 / (1 - 0.2 ** 6)
+    a("example 2", _own(body, t(9), (1, 1)) and _own(body, t(2), (4, -3)) and all(x[0] == 300 * t(9) ** k + 400 * t(2) ** k for k, x in enumerate(blood)) and blood[1][0] == 350 and blood[2][0] == 259 and _all([(blood[3][0], "221.9"), (blood[6][0], "159"), (blood[6][1], "159"), (700 / 64, "11"), (math.log(0.5) / math.log(0.9), "6.6"), (0.9 ** 6, "0.5314"), (300 / 0.4686, "640.2"), (r, "100.0"), (p + 4 * r, "1040"), (p * 0.9 ** 6 + 4 * r * 0.2 ** 6, "340"), (700 / (1 - 1 / 64), "711"), (100 * ((p + 4 * r) / 711 - 1), "46")]), says="*The truth is 46 per cent higher.*")
+    cellar = lambda valve: _walk(4, {(1, 2): t(4), (2, 3): valve, (3, 4): t(4)})
+    tanks = cellar(F(9, 100))
+    hours = [_after(tanks, (1000, 0, 0, 0), k) for k in range(31)]
+    fixed = cellar(t(4))
+    mixed = lambda A: next(k for k in range(200) if max(abs(v - 250) for v in _after(A, (1000, 0, 0, 0), k)) <= 25)
+    a("example 3", _own(tanks, F(92, 100), (5, 4, -4, -5)) and _own(tanks, t(1), (4, -5, 5, -4)) and _own(tanks, t(2), (1, -1, -1, 1)) and _own(tanks, 1, (1,) * 4) and _all([(hours[k][0], s) for k, s in ((1, "600"), (2, "520"), (3, "490"), (4, "469"), (5, "451"), (8, "406.47"), (9, "393.95"), (10, "382.44"))]) and _all(list(zip(hours[10], ("382", "356", "144", "118")))) and _all([((hours[9][0] - hours[10][0]) / (hours[8][0] - hours[9][0]), "0.92"), (11.51 * 0.92 / 0.08, "132"), (5000 / 82, "61.0"), (math.log(305 / 25) / -math.log(0.92), "30.0"), (_slem(fixed), "0.766")]) and mixed(tanks) == 30 and mixed(fixed) == 11, says="Thirty hours, and not ten.")
+    a("entry by entry", rounds_to(0.7 ** 2 + 0.3 ** 2, "0.58"), says="The squares of 0.7 and 0.3 have the sum 0.58.")
+
+    A = ((5, -3), (2, 0))
+    a(1, _own(A, 3, (3, 2)) and _own(A, 2, (1, 1)) and _power(A, 5) == ((665, -633), (422, -390)) and _inverse(A) == ((0, F(1, 2)), (F(-1, 3), F(5, 6))) and _power(A, 2) == ((19, -15), (10, -6)) == _power(((13, -15), (10, -12)), 2), says="(b) Rows (665, −633), (422, −390).")
+    a(2, 0.3 ** 4 < 0.01 < 0.3 ** 3 and _all([(math.log(0.5) / math.log(0.95), "13.5"), (1.02 ** 35, "2.0"), (math.degrees(math.atan2(0.8, 0.6)), "53.1")]) and close(abs(0.6 + 0.8j), 1), says="(b) Dies out while flipping, half-life 13.5 steps.")
+    three = ((t(8), t(2), t(1)), (t(1), t(7), t(3)), (t(1), t(1), t(6)))
+    a(3, _own(three, 1, (9, 7, 4)) and _apply(three, (1, 1, 1))[0] == F(11, 10) and all(_own(((1 - x, y), (x, 1 - y)), 1, (y, x)) and _own(((1 - x, y), (x, 1 - y)), 1 - x - y, (1, -1)) for x in (t(1), t(4)) for y in (t(3), t(9))), says="(b) 45, 35 and 20 per cent.")
+    def rule(m, n, x, y, k):
+        for _i in range(k):
+            x, y = y, m * y + n * x
+        return x
+    a(4, all(rule(1, 6, 0, 5, n) == 3 ** n - (-2) ** n and rule(4, -4, 1, 6, n) == (1 + 2 * n) * 2 ** n for n in range(12)) and [rule(1, -1, 0, 1, n) for n in range(8)] == [0, 1, 1, 0, -1, -1, 0, 1] and rule(1, -1, 0, 1, 100) == -1, says="(c) Period 6, $$x_{100} = -1$$.")
+    trap = ((1, F(1, 2)), (0, F(1, 2)))
+    a(5, _power(((0, 1), (0, 0)), 2) == ((0, 0), (0, 0)) and _own(trap, 1, (1, 0)) and _own(trap, F(1, 2), (1, -1)) and _power(trap, 9)[1][0] == 0 and float(_power(trap, 30)[0][1]) > 0.999999, says="(a) True. (b) False. (c) False. (d) True. (e) False. (f) False.")
+    bad = lambda k: 0.1 + 0.9 * 0.9 ** k
+    a(6, close(0.01 / 0.10 * 0.5, 0.05) and _all([(0.1 * 0.5 * 0.91 * 0.5, "0.0228"), (0.1 * 0.5 * 0.91 * 0.5 / 0.0025, "9"), (100 * bad(1) / 2, "45.5"), (bad(10), "0.414"), (100 * bad(10) / 2, "20.7"), (math.log(18) / -math.log(0.9), "27.4")]) and bad(28) <= 0.15 < bad(27), says="(c) 45.5 and 20.7 per cent. (d) 28 seconds.")
+    plan_a = ((t(8), 0, t(6)), (t(2), t(7), 0), (0, t(3), t(4)))
+    plan_b = ((t(8), t(4), t(6)), (t(2), t(4), 0), (0, t(2), t(4)))
+    cost = lambda x: (x[1] * t(4) * 50000 + x[2] * t(6) * 200000) / 1000000
+    start = (650, F(1300, 3), F(1300, 6))
+    a(7, _own(plan_a, 1, (3, 2, 1)) and _own(plan_b, 1, (900, 300, 100)) and start[2] * t(6) * 200000 == 26000000 and cost((900, 300, 100)) == 18 and _all([(cost(start), "34.7"), (cost(_apply(plan_b, start)), "26.9"), (math.sqrt(0.12), "0.346"), (0.12 ** 1.5, "0.04")]) and _det(plan_b) == F(12, 100) and _trace(plan_b) - 1 == t(6), says="(b) 26 and 18 million dollars. (c) 34.7 million.")
+    Q = ((0, t(4), t(6)), (t(6), 0, 0), (t(4), 0, 0))
+    visits = [row[0] for row in _inverse(_plus(_unit(3), _scale(-1, Q)))]
+    a(8, _all(list(zip(visits, ("1.923", "1.154", "0.769")))) and _all([(sum(visits), "3.85"), (visits[1] * t(6), "0.69"), (visits[2] * t(4), "0.31"), (math.sqrt(0.48), "0.693"), (0.48 ** 10, "0.00065"), (1 / 0.48 ** 10, "1540")]) and _own(Q, math.sqrt(0.48), (math.sqrt(0.48), 0.6, 0.4)) and _det(Q) == 0, says="(d) 3.85 points, 69 per cent. (e) 0.065 per cent.")
+    shirt = ((F(88, 100), F(16, 100)), (F(6, 100), F(92, 100)))
+    lean = lambda k: math.degrees(math.atan2(*map(float, _after(shirt, (0, 1), k))))
+    hem = _after(shirt, (1, 0), 10)
+    rise = math.degrees(math.atan2(float(hem[1]), float(hem[0])))
+    a(9, all(_after(shirt, (0, 1), k) == (t(8) - t(8) * t(8) ** k, t(6) + t(4) * t(8) ** k) for k in range(12)) and _all([(lean(1), "9.9"), (lean(5), "36.3"), (lean(10), "48.0"), (lean(11), "49.1"), (math.degrees(math.atan2(4, 3)), "53.1"), (rise, "30.0"), (90 - lean(10) - rise, "12.0"), (_len(hem), "0.536"), (_len(_after(shirt, (0, 1), 10)), "0.961"), (0.8 ** 10, "0.107"), (0.536 * 0.961 * math.sin(math.radians(12.0)), "0.107")]) and _mix((t(1), t(3)), ((4, 3), (2, -1))) == (1, 0), says="(b) 9.9, 36.3 and 48.0 degrees; 53.1. (c) 11.")
+    ray = lambda L: ((1, L), (-2, 1 - 2 * L))
+    far = [_after(ray(F(5, 2)), (F(1, 10), 0), k)[0] for k in range(11)]
+    a(10, all(_det(ray(L)) == 1 for L in (F(1, 2), 1, F(5, 2))) and _power(ray(F(1, 2)), 3) == ((-1, 0), (0, -1)) and _power(ray(F(1, 2)), 6) == _unit(2) and _all([(_pair(ray(F(5, 2)))[1], "-2.618"), (_pair(ray(F(5, 2)))[0], "-0.382"), (far[2], "-0.4"), (far[4], "-2.9"), (far[10], "-935")]) and 15000 < ((3 + math.sqrt(5)) / 2) ** 10 < 15200 and _pair(ray(2)) == (-1, -1) and _rank(_plus(ray(2), _unit(2))) == 1, says="(d) For 0 < L < 2R.")
+    fit = lambda v: _apply(_inverse(((v[1], -v[0]), (v[2], -v[1]))), (v[2], v[3]))
+    clean, late = fit((700, 350, 259, F(2219, 10))), fit([F(v, 10) for v in (1773, 1595, 1435, 1291)])
+    a(11, all(_power(m, 2) == _plus(_scale(_trace(m), m), _scale(-_det(m), _unit(2))) for m in (town, body, A, ((3, -7), (2, 11)))) and clean == (F(11, 10), F(18, 100)) and _all([(late[0], "0.51"), (late[1], "-0.35"), (_pair(((late[0], -late[1]), (1, 0)))[0], "0.90"), (_pair(((late[0], -late[1]), (1, 0)))[1], "-0.39"), (0.2 ** 5, "0.0003"), (177.3 * 143.5 - 159.5 ** 2, "2.3")]) and _all([(blood[k][0], s) for k, s in ((5, "177.28"), (6, "159.46"), (7, "143.49"), (8, "129.14"))]), says="(c) 0.9 and 0.2. (d) 0.90 and −0.39.")
+    def frog(n, x):
+        return tuple((x[m - 1] + x[(m + 1) % n]) / 2 for m in range(n))
+    w = lambda n, j: [complex(math.cos(2 * math.pi * j * m / n), math.sin(2 * math.pi * j * m / n)) for m in range(n)]
+    lazy = lambda n: math.log(0.01) / math.log(0.5 + 0.5 * math.cos(2 * math.pi / n))
+    a(12, all(abs(p - math.cos(2 * math.pi * j / n) * r) < 1e-12 for n in (4, 5, 12) for j in range(n) for p, r in zip(frog(n, w(n, j)), w(n, j))) and frog(4, (F(1, 2), 0, F(1, 2), 0)) == (0, F(1, 2), 0, F(1, 2)) and _all([(0.5 + 0.5 * math.cos(math.pi / 6), "0.933"), (0.5 + 0.5 * math.cos(math.pi / 12), "0.98296"), (lazy(12), "66.4"), (lazy(24), "268"), (lazy(24) / lazy(12), "4.0")]), says="(d) ½ + ½ cos(j · 360°/n). (e) 67 and about 268.")
+    dogs = tuple(tuple(F(4 - k, 4) if i == k + 1 else F(k, 4) if i == k - 1 else 0 for k in range(5)) for i in range(5))
+    a(13, _own(dogs, 1, (1, 4, 6, 4, 1)) and _own(dogs, -1, (1, -4, 6, -4, 1)) and _all([(25 + 25 * 0.96 ** 60, "27.2"), (0.96 ** 60, "0.0864"), (2 ** 50 / 1e15, "1.13"), (2 ** 50 / 31557600 / 1e6, "36")]), says="(d) $$1/2^n$$; 16 seconds and about 36 million years.")
+
+    e = F(1, 11)
+    simple, best = _walk(4, {(1, 2): F(1, 3), (2, 3): F(1, 3), (2, 4): F(1, 3), (3, 4): F(1, 3)}), lambda d: _walk(4, {(1, 2): 5 * e, (2, 3): 3 * e, (2, 4): 3 * e, (3, 4): d})
+    away = lambda P, s, k: sum(abs(v - F(1, 4)) for v in _after(P, _unit(4)[s - 1], k)) / 2
+    a("the paper by hand", _own(simple, F(2, 3), (2, 0, -1, -1)) and _own(simple, F(-1, 3), (1, -3, 1, 1)) and _own(simple, 0, (0, 0, 1, -1)) and _own(best(4 * e), 7 * e, (5, 1, -3, -3)) and _own(best(4 * e), -4 * e, (2, -4, 1, 1)) and all(_own(best(d), 8 * e - 2 * d, (0, 0, 1, -1)) and _own(best(d), 7 * e, (5, 1, -3, -3)) for d in (e / 2, 15 * e / 2, 3 * e)) and _all([(1 / math.log(1 / 0.6), "1.96"), (1 / math.log(1.5), "2.47"), (1 / math.log(11 / 7), "2.21"), (math.log(100) / math.log(1.5), "11.4"), (math.log(100) / math.log(11 / 7), "10.2"), (1 / math.log(7 / 3), "1.18"), (1 / math.log(1 / 0.931), "14.0"), (1 / math.log(1 / 0.88), "7.8"), (1 / math.log(1 / 0.796), "4.4")]), says="So d may be anything from 1/22 to 15/22.")
+    a("not the fastest from place 2", _all([(away(simple, 2, 2), "0.083"), (away(best(4 * e), 2, 2), "0.105"), (away(simple, 2, 10), "0.00001"), (away(best(4 * e), 2, 10), "0.0015")]) and all(away(simple, 2, k) < away(best(4 * e), 2, k) for k in range(2, 20)), says="After ten steps it is 0.00001 against 0.0015.")
+    s = F(1, 7)
+    five = _walk(5, {(i, j): 2 * s for i in (1, 3) for j in (2, 4, 5)})
+    links = {(1, 2), (1, 3), (1, 5), (2, 4), (2, 5), (3, 4), (3, 5), (4, 5)}
+    a("third and fourth example", _own(five, 3 * s, (0, 1, 0, -1, 0)) and _own(five, 3 * s, (0, 1, 0, 0, -1)) and _own(five, s, (1, 0, -1, 0, 0)) and _trace(five) == 11 * s and close(_slem(_walk(5, {l: 1 / 4 for l in links})), 1 / 4) and close(_slem(_walk(5, {l: 1 / (4 if 5 in l else 3) for l in links})), 7 / 12), says="The cleverer rule, named after Metropolis and Hastings, gives 7/12.")

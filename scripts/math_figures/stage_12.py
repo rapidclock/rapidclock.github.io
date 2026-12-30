@@ -2097,3 +2097,235 @@ def _():
         f.text(x0, 192, f"average {mean} connections", "muted", 13.5)
         f.text(x0, 216, "largest eigenvalue 2", "ink", 14.5, bold=True)
     return f
+
+
+# -- 12.12 diagonalisation and matrix powers --------------------------------------------------------------------
+
+
+def _chain(rows, x, k):
+    for _i in range(k):
+        x = [sum(p * q for p, q in zip(row, x)) for row in rows]
+    return x
+
+
+@figure("dp-days")
+def _():
+    f = Fig(600, 296, "Scooters in the upper town over ten days. Three rows of points start at 800, 400 and 0 and all run towards a dashed line at 200.")
+    ax = _panel(f, (52, 16, 520, 240), (0, 10), (0, 800), 0, xs=(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10), ys=(0, 200, 400, 600, 800))
+    ax.seg(0, 200, 10, 200, "done", 1.8, dash=True)
+    for start, colour in ((800, "active"), (400, "compare"), (0, "warn")):
+        ax.plot(lambda t, s=start: 200 + (s - 200) * 0.6 ** t, colour, 2)
+        for k in range(11):
+            ax.dot(k, 200 + (start - 200) * 0.6 ** k, colour)
+    ax.label(1.25, 575, "all start up", "active", 14, "start", bold=True)
+    ax.label(1.3, 62, "all start down", "warn", 14, "start", bold=True)
+    ax.label(9.95, 235, "steady: 200", "done", 14, "end", bold=True)
+    f.text(572, 288, "days", "muted", 12.5, "end")
+    return f
+
+
+@figure("dp-split")
+def _():
+    f = Fig(430, 400, "The plane with the upper town to the right and the lower town upwards. All states lie on the line from (800, 0) to (0, 800). An arrow runs from the origin to (200, 600). From its tip an arrow runs along the line to (800, 0), and marks show how far it still reaches after one, two and three days.")
+    ax = _Open(f, (44, 14, 364, 352), (-40, 880), (-20, 870))
+    ax.seg(0, 0, 870, 0, "muted", 1.3, arrow=True)
+    ax.seg(0, 0, 0, 860, "muted", 1.3, arrow=True)
+    ax.seg(0, 800, 800, 0, "muted", 1.2, dash=True)
+    ax.seg(0, 0, 200, 600, "done", 4, arrow=True)
+    ax.seg(200, 600, 800, 0, "active", 3, arrow=True)
+    for k in range(5):
+        x = 200 + 600 * 0.6 ** k
+        ax.dot(x, 800 - x, "active")
+        if k < 4:
+            ax.label(x, 800 - x, f"day {k}", "active", 13.5, "start", dx=9, dy=-14 if k == 0 else -5, bold=k == 0)
+    ax.label(42, 105, "200 · (1, 3)", "done", 14.5, "start", dx=12, bold=True)
+    ax.label(200, 600, "(200, 600)", "done", 13.5, "start", dx=8, dy=-14)
+    ax.label(385, 330, "600 · (1, −1)", "active", 14.5, "end", dx=-8, dy=26, bold=True)
+    f.text(408, 392, "upper town", "muted", 13, "end")
+    ax.label(18, 848, "lower town", "muted", 13, "start")
+    return f
+
+
+@figure("dp-three")
+def _():
+    f = Fig(600, 236, "Above, a row of boxes with the letter A leads from x to A to the power k times x. Below, one arrow goes down through P inverse, one box holds D to the power k, and one arrow goes up through P to the same end.")
+    y0, y1, w, h = 48, 178, 62, 44
+    def box(x, y, s, colour):
+        f.rect(x - w / 2, y - h / 2, w, h, colour, None, 2.2, r=8)
+        f.text(x, y + 6, s, colour, 17, bold=True)
+    f.text(40, y0 + 6, "x", "ink", 19, bold=True)
+    f.text(556, y0 + 6, "Aᵏx", "ink", 19, bold=True)
+    at = (126, 216, 390, 480)
+    ends = [54] + [v for x in at for v in (x - w / 2, x + w / 2)] + [534]
+    for i in range(0, len(ends), 2):
+        if i == 4:
+            f.line(ends[i] + 2, y0, 282, y0, "muted", 2, arrow=True)
+            f.text(303, y0 + 5, ". . .", "muted", 18, bold=True)
+            f.line(324, y0, ends[i + 1] - 4, y0, "muted", 2, arrow=True)
+        else:
+            f.line(ends[i] + 2, y0, ends[i + 1] - 4, y0, "muted", 2, arrow=True)
+    for x in at:
+        box(x, y0, "A", "warn")
+    f.text(303, 16, "k times", "warn", 13.5)
+    f.line(40, y0 + 18, 40, y1, "active", 2.4)
+    f.line(40, y1, 268, y1, "active", 2.4, arrow=True)
+    box(303, y1, "Dᵏ", "done")
+    f.line(336, y1, 556, y1, "active", 2.4)
+    f.line(556, y1, 556, y0 + 20, "active", 2.4, arrow=True)
+    f.text(52, 120, "P⁻¹: into the net", "active", 14.5, "start", bold=True)
+    f.text(544, 120, "P: back again", "active", 14.5, "end", bold=True)
+    f.text(303, 226, "stretch, k steps at once", "done", 14, bold=True)
+    return f
+
+
+@figure("dp-forget")
+def _():
+    f = Fig(520, 330, "Two bars of height 1. In both, the lowest part is 0.1 to the upper town and 0.3 to the lower town. The remaining 0.6 of the left bar stays in the upper town, that of the right bar in the lower town.")
+    base, unit = 286, 250
+    for x, own, name in ((150, "up", "from the upper town"), (330, "down", "from the lower town")):
+        y = base
+        for size, where in ((0.1, "up"), (0.3, "down"), (0.6, own)):
+            colour = "active" if where == "up" else "done"
+            f.rect(x - 50, y - size * unit, 100, size * unit, colour, colour, 1.4)
+            f.text(x, y - size * unit / 2 + 5, f"{size} {where}", "ink", 15 if size > 0.1 else 13.5, bold=size == 0.6)
+            y -= size * unit
+        f.text(x, base + 22, name, "ink", 13.5)
+    cut = base - 0.4 * unit
+    f.line(60, cut, 420, cut, "warn", 2, dash=True)
+    f.text(430, cut + 54, "placed anew,", "warn", 13.5, "start", bold=True)
+    f.text(430, cut + 72, "the same", "warn", 13.5, "start", bold=True)
+    f.text(430, cut + 90, "for both", "warn", 13.5, "start", bold=True)
+    f.text(430, cut - 76, "stays", "ink", 13.5, "start", bold=True)
+    f.text(430, cut - 58, "where it is", "ink", 13.5, "start", bold=True)
+    return f
+
+
+@figure("dp-toads")
+def _():
+    f = Fig(600, 296, "Grown toads in years 0 to 10 as points: 17, then down to 11.9, then up to 74. A dashed curve starts at 12 and grows by a fifth each year.")
+    ax = _panel(f, (52, 16, 520, 240), (0, 10), (0, 80), 0, xs=(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10), ys=(0, 20, 40, 60, 80))
+    ax.plot(lambda t: 12 * 1.2 ** t, "done", 2.2, dash=True)
+    dots = [(k, 12 * 1.2 ** k + 5 * (-0.5) ** k) for k in range(11)]
+    for (a, b), (c, d) in zip(dots, dots[1:]):
+        ax.seg(a, b, c, d, "active", 1.6)
+    for k, v in dots:
+        ax.dot(k, v, "warn" if k == 1 else "active")
+    ax.label(1, 11.9, "the ranger counts", "warn", 14, "start", dx=10, dy=14, bold=True)
+    ax.label(6.5, 52, "12 · 1.2ᵏ", "done", 15, "end", dx=-4, bold=True)
+    f.text(572, 288, "years", "muted", 12.5, "end")
+    return f
+
+
+@figure("dp-drug")
+def _():
+    f = Fig(580, 300, "The amount in the blood on a logarithmic scale from 10 to 1,000 milligrams. Points fall from 700 to 350 in one hour, then bend and follow a straight line that starts at 300. A dashed line shows halving every hour and is at 11 after six hours.")
+    x0, y0, w, h = 60, 16, 490, 236
+    ax = _Open(f, (x0, y0, w, h), (0, 12), (1, 3))
+    for v in (10, 20, 50, 100, 200, 500, 1000):
+        y = ax.Y(math.log10(v))
+        f.line(x0, y, x0 + w, y, "muted", 0.6)
+        f.text(x0 - 8, y + 4, f"{v:,}", "muted", 12, "end")
+    for k in range(0, 13, 2):
+        f.text(ax.X(k), y0 + h + 17, str(k), "muted", 12)
+    f.line(x0, y0, x0, y0 + h, "muted", 1.3)
+    f.line(x0, y0 + h, x0 + w, y0 + h, "muted", 1.3)
+    ax.plot(lambda t: math.log10(300 * 0.9 ** t), "done", 2.2, dash=True)
+    ax.plot(lambda t: math.log10(700 * 0.5 ** t), "warn", 2, domain=(0, 6), dash=True)
+    ax.plot(lambda t: math.log10(300 * 0.9 ** t + 400 * 0.2 ** t), "active", 2.6)
+    for k in range(13):
+        ax.dot(k, math.log10(300 * 0.9 ** k + 400 * 0.2 ** k), "active")
+    ax.label(6.3, 2.33, "the true amount", "active", 14.5, "start", bold=True)
+    ax.label(4.75, 1.62, "what the nurse expects", "warn", 14.5, "start", bold=True)
+    f.text(x0 + w, 294, "hours", "muted", 12.5, "end")
+    return f
+
+
+@figure("dp-tanks")
+def _():
+    f = Fig(600, 316, "The amounts in four tanks over 40 hours. Tanks 1 and 2 come close to each other after three hours, tanks 3 and 4 as well. The two pairs approach 250 only slowly. A vertical line stands at hour 10, where tank 1 holds 382 and tank 4 holds 118.")
+    ax = _panel(f, (52, 16, 520, 260), (0, 40), (0, 700), 0, xs=(0, 10, 20, 30, 40), ys=(0, 100, 250, 400, 500, 600, 700))
+    rows = ((0.6, 0.4, 0, 0), (0.4, 0.51, 0.09, 0), (0, 0.09, 0.51, 0.4), (0, 0, 0.4, 0.6))
+    ax.seg(0, 250, 40, 250, "ink", 1.4, dash=True)
+    ax.seg(10, 0, 10, 700, "warn", 1.8, dash=True)
+    states = [_chain(rows, [1000, 0, 0, 0], k) for k in range(41)]
+    for i, colour in enumerate(("active", "compare", "path", "done")):
+        first = 1 if i == 0 else 0
+        for k in range(first, 40):
+            ax.seg(k, states[k][i], k + 1, states[k + 1][i], colour, 2.2)
+        for k in (1, 2, 3, 10):
+            ax.dot(k, states[k][i], colour)
+    ax.label(10, 382, "tank 1", "active", 14, "start", dx=10, dy=-6, bold=True)
+    ax.label(10, 118, "tank 4", "done", 14, "start", dx=10, dy=20, bold=True)
+    ax.label(10, 640, "“It has settled.”", "warn", 14, "start", dx=8, bold=True)
+    ax.label(39.6, 268, "250", "ink", 13, "end", dy=-14)
+    f.text(572, 309, "hours", "muted", 12.5, "end")
+    return f
+
+
+@figure("dp-laser")
+def _():
+    f = Fig(600, 250, "Two pairs of curved mirrors. In the left pair, close together, a ray runs to and fro near the middle line. In the right pair, far apart, the ray moves further from the middle at each pass and finally misses the mirror.")
+    mid, unit = 116, 74
+    def mirrors(x0, x1):
+        for x, s in ((x0, 1), (x1, -1)):
+            pts = [(x + s * 13 * (v / 92) ** 2, mid + v) for v in range(-92, 93, 4)]
+            f.poly(pts, "ink", None, 4, closed=False)
+        f.line(x0, mid, x1, mid, "muted", 1.1, dash=True)
+    def ray(x0, x1, L, h, s, passes, scale, colour):
+        for k in range(passes):
+            g = h + L * s
+            a, b = (x0, x1) if k % 2 == 0 else (x1, x0)
+            sag = lambda v: 13 * (scale * v / 92) ** 2 if abs(scale * v) <= 92 else 0
+            sa, sb = sag(h), sag(g)
+            p, q = (a + (sa if a == x0 else -sa), mid - scale * h), (b + (sb if b == x0 else -sb), mid - scale * g)
+            cut = min(1, (214 - p[1]) / (q[1] - p[1])) if q[1] > 214 else 1
+            f.line(*p, p[0] + cut * (q[0] - p[0]), p[1] + cut * (q[1] - p[1]), colour, 2.2, arrow=True)
+            h, s = g, s - 2 * g
+    mirrors(40, 150)
+    ray(40, 150, 0.5, 0.1, 0, 6, 520, "done")
+    f.text(95, 236, "half a radius apart", "done", 14, bold=True)
+    mirrors(246, 560)
+    ray(246, 560, 2.5, 0.1, 0, 4, 66, "warn")
+    f.text(403, 236, "two and a half radii apart", "warn", 14, bold=True)
+    return f
+
+
+@figure("dp-ring")
+def _():
+    f = Fig(600, 296, "Left: twelve points on a circle of radius 1 and their shadows on the horizontal axis at 1, 0.87, 0.5, 0, −0.5, −0.87 and −1. Right: twelve points on a circle half as large around ½, with shadows from 0 to 1.")
+    y, unit = 132, 104
+    for x0, mid, r, colour, name in ((150, 0, 1, "warn", "the frog"), (452, 0.5, 0.5, "done", "the lazy frog")):
+        o = x0 if r == 1 else x0 - unit / 2
+        f.line(o - unit * (1.18 if r == 1 else 0.3), y, o + unit * 1.24, y, "muted", 1.3)
+        f.circle(o + mid * unit, y, r * unit, "muted", None, 1.5)
+        for j in range(12):
+            c, s = mid + r * math.cos(math.pi * j / 6), r * math.sin(math.pi * j / 6)
+            f.line(o + unit * c, y - unit * s, o + unit * c, y, "muted", 1.1, dash=True)
+            f.dot(o + unit * c, y - unit * s, "active", 4)
+        for j in range(7):
+            f.dot(o + unit * (mid + r * math.cos(math.pi * j / 6)), y, colour, 5)
+        for v in ((-1, 0, 1) if r == 1 else (0, 1)):
+            f.text(o + unit * v + (13 if v == 1 else -13 if v in (-1,) or r != 1 else 0), y + 20, show(v), "ink", 14, bold=v == -1)
+        f.text(o + mid * unit, 280, name, colour, 15, bold=True)
+    return f
+
+
+@figure("dp-graphs")
+def _():
+    f = Fig(600, 292, "The same small network twice: place 1 above, connected with 2; below it a triangle of 2, 3 and 4. Left with 1/3 on every connection and staying chances 2/3, 0, 1/3, 1/3. Right with 5/11, 3/11, 3/11, 4/11 and staying chances 6/11, 0, 4/11, 4/11.")
+    for x0, edge, stay, name, colour in ((150, ("1/3", "1/3", "1/3"), ("2/3", "0", "1/3", "1/3"), "simple: μ = 2/3", "warn"), (450, ("5/11", "3/11", "4/11"), ("6/11", "0", "4/11", "4/11"), "best: μ = 7/11", "done")):
+        at = {1: (x0, 34), 2: (x0, 122), 3: (x0 - 84, 222), 4: (x0 + 84, 222)}
+        wide = {"1/3": 3, "5/11": 5, "3/11": 2.4, "4/11": 3.4}
+        for i, j, w in ((1, 2, edge[0]), (2, 3, edge[1]), (2, 4, edge[1]), (3, 4, edge[2])):
+            f.line(*at[i], *at[j], "muted", wide[w])
+        f.text(x0 + 11, 84, edge[0], colour, 15, "start", bold=True)
+        f.text(x0 - 52, 170, edge[1], colour, 15, "end", bold=True)
+        f.text(x0 + 52, 170, edge[1], colour, 15, "start", bold=True)
+        f.text(x0, 207, edge[2], colour, 15, bold=True)
+        for k, (x, y) in at.items():
+            f.circle(x, y, 14, "active", "active", 2)
+            f.text(x, y + 5, str(k), "ink", 14.5, bold=True)
+        for k, dx, dy in ((1, 24, 5), (2, 24, 0), (3, -22, 5), (4, 22, 5)):
+            f.text(at[k][0] + dx, at[k][1] + dy, stay[k - 1], "ink", 13.5, "end" if k == 3 else "start")
+        f.text(x0, 278, name, colour, 15, bold=True)
+    return f

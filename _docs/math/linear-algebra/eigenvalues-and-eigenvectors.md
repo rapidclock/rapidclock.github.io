@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/determinants/
   - /math/linear-algebra/subspaces-basis-dimension-and-rank/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/diagonalisation-and-matrix-powers/
 ---
 
 ## The problem
