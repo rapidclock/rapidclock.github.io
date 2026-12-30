@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/linear-algebra/reading-matrix-formulas/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/paper-lab/
 ---
 
 A lesson on eigenvalues asks for eigenvalues. Outside, nobody asks for them. You are asked whether the piano will break through the floor, or why it gets louder and louder in a restaurant. The table of numbers is not there at first. You have to write it down yourself, and then you have to decide what it is.

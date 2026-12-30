@@ -3245,3 +3245,168 @@ def _():
     for x in range(5):
         f.text(X(x), 14, f"{x} m", "muted", 12.5)
     return f
+
+
+# -- 12.18 paper lab ----------------------------------------------------------
+
+
+@figure("lab12-earth")
+def _():
+    f = Fig(520, 330, "A quarter of a very flat ellipse, half as wide again as it is high. Dashed plumb lines stand at right angles on the ground at every ten degrees of latitude. The marks on the ground lie close together near the equator and far apart near the pole.")
+    a, b, ox, oy = 420.0, 260.0, 50.0, 296.0
+
+    def at(deg):
+        c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+        r = math.sqrt(a * a * c * c + b * b * s * s)
+        return a * a * c / r, b * b * s / r, c, s
+
+    f.poly([(ox, oy)] + [(ox + at(d)[0], oy - at(d)[1]) for d in range(0, 91, 2)], "path", "path", 0, closed=True)
+    f.line(ox, oy, ox + a + 26, oy, "muted", 1.2)
+    f.line(ox, oy, ox, oy - b - 22, "muted", 1.2)
+    f.poly([(ox + at(d)[0], oy - at(d)[1]) for d in range(0, 91, 1)], "path", None, 3)
+    for d in range(0, 91, 10):
+        x, y, c, s = at(d)
+        f.line(ox + x - 60 * c, oy - y + 60 * s, ox + x + 20 * c, oy - y - 20 * s, "muted", 1.3, dash=True)
+        f.dot(ox + x, oy - y, "ink", 4)
+    for d0, d1, colour in ((0, 10, "compare"), (80, 90, "active")):
+        f.poly([(ox + at(d)[0], oy - at(d)[1]) for d in range(d0, d1 + 1)], colour, None, 6)
+    f.text(ox + 12, oy - b - 26, "pole", "ink", 13.5, "start")
+    f.text(ox + a - 4, oy + 18, "equator", "ink", 13.5)
+    f.text(ox + 14, oy - b + 84, "ten degrees", "active", 13.5, "start", bold=True)
+    f.text(ox + a - 14, oy - 34, "ten degrees", "compare", 13.5, "end", bold=True)
+    return f
+
+
+@figure("lab12-degrees")
+def _():
+    f = Fig(540, 330, "Four points over the cosine from minus 0.2 to 0.12. The length of a degree falls from 28,538 at point 1 on the left to 28,472 at point 4 on the right. The best line runs through the middle of them. A dashed line with half of the slope is much flatter.")
+    ax = _panel(f, (78, 20, 440, 256), (-0.2, 0.12), (28460, 28560), (0.04, 20), (-0.2, -0.12, -0.04, 0.04, 0.12), range(28460, 28561, 20), fy=lambda v: f"{v:,}")
+    ax.plot(lambda x: 28497.72 - 271.1 * x, "path", 3)
+    ax.plot(lambda x: 28508.23 - 1.5 / 320 * 28500 * (x + 0.03875), "compare", 2, dash=True)
+    for x, y, name, dx, dy in ((-0.172, 28538.1, "1", -12, 10), (-0.088, 28533.1, "2", 14, -8), (0.011, 28489.5, "3", 0, 20), (0.094, 28472.2, "4", -12, 14)):
+        ax.dot(x, y, "active")
+        ax.label(x, y, name, "active", 15, dx=dx, dy=dy, bold=True)
+    ax.label(0.03, 28486, "1/158", "path", 13.5, "start", dx=26, dy=-4, bold=True)
+    ax.label(0.075, 28493, "1/320", "compare", 13.5, "start", dx=4, dy=-14, bold=True)
+    f.text(298, 314, "cosine of L + L′", "ink", 13)
+    return f
+
+
+@figure("lab12-stations")
+def _():
+    f = Fig(540, 310, "Two bars for each of the five places. In the best fit the errors are minus 0.73, 1.83, minus 1.55, 0.42 and 0.03 seconds. With the known flattening they are 3.06, 0.00, minus 5.83, minus 0.88 and 3.62 seconds.")
+    zero, unit = 134.0, 22.0
+    for k, (name, best, known) in enumerate((("Dunkirk", -0.73, 3.06), ("Panthéon", 1.83, 0.0), ("Evaux", -1.55, -5.83), ("Carcassonne", 0.42, -0.88), ("Montjuïc", 0.03, 3.62))):
+        x = 56 + 102 * k
+        for dx, v, colour in ((-19, best, "path"), (19, known, "warn")):
+            f.rect(x + dx - 14, zero - max(v, 0) * unit, 28, max(abs(v) * unit, 1), colour, colour, 1.6)
+            f.text(x + dx, zero - v * unit + (-12 if v >= 0 else 13), f"{v:.2f}".replace("-", "−"), colour, 12, bold=True)
+        f.text(x, 294, name, "ink", 13)
+    f.line(8, zero, 532, zero, "ink", 1.6)
+    f.rect(20, 14, 14, 14, "path", "path", 1.6)
+    f.text(42, 21, "best fit, 1/148", "path", 13, "start", bold=True)
+    f.rect(176, 14, 14, 14, "warn", "warn", 1.6)
+    f.text(198, 21, "known flattening, 1/320", "warn", 13, "start", bold=True)
+    return f
+
+
+_FACE = ((6, 6, 6), (5, 1, 5), (1, 2, 1), (1, 4, 1))
+
+
+@figure("lab12-faces")
+def _():
+    f = Fig(338, 146, "Three small pictures of three by four pixels and their average. Person 1 has the darkest hair and eyes as dark as the average. Person 2 has very dark eyes. Person 3 has light hair and light eyes. The nose, the cheeks and the mouth are the same.")
+    for k, (name, hair, eyes) in enumerate((("person 1", 1, 0), ("person 2", 0, 2), ("person 3", -1, -2), ("average", 0, 0))):
+        rows = [list(r) for r in _FACE]
+        rows[0] = [v + hair for v in rows[0]]
+        rows[1][0] += eyes
+        rows[1][2] += eyes
+        x = 4 + 83 * k + (3 if k == 3 else 0)
+        _tiles(f, x, 8, 26, [[v / 8 for v in r] for r in rows])
+        f.text(x + 39, 130, name, "muted" if k == 3 else "ink", 13, bold=k < 3)
+    return f
+
+
+@figure("lab12-eigenfaces")
+def _():
+    f = Fig(420, 238, "Two small pictures of three by four pixels with numbers. In the first the three hair pixels have plus 0.22 and the two eyes plus 0.65. In the second the hair has plus 0.53 and the eyes have minus 0.27. All other pixels are 0.")
+    for k, (name, hair, eyes) in enumerate((("first eigenface", 1 / math.sqrt(21), 3 / math.sqrt(21)), ("second eigenface", 2 / math.sqrt(14), -1 / math.sqrt(14)))):
+        rows = [[hair] * 3, [eyes, 0, eyes], [0, 0, 0], [0, 0, 0]]
+        x = 24 + 216 * k
+        for i, row in enumerate(rows):
+            for j, v in enumerate(row):
+                if v:
+                    colour = "active" if v > 0 else "warn"
+                    f.rect(x + 52 * j, 12 + 48 * i, 52, 48, colour, colour, 0)
+                f.rect(x + 52 * j, 12 + 48 * i, 52, 48, "muted", None, 0.9)
+                f.text(x + 52 * j + 26, 12 + 48 * i + 24, f"{v:+.2f}".replace("-", "−") if v else "0", "ink" if v else "muted", 13, bold=bool(v))
+        f.text(x + 78, 224, name, "ink", 13.5, bold=True)
+    return f
+
+
+@figure("lab12-space")
+def _():
+    f = Fig(500, 350, "A plane with the first weight to the right and the second upwards. Person 1 stands at 0.65 and 1.60, person 2 at 2.62 and minus 1.07, person 3 at minus 3.27 and minus 0.53. Arrows of equal length and direction start at all three. The arrow of person 3 ends exactly at person 1.")
+    ax = _panel(f, (40, 16, 440, 286), (-4.2, 7.2), (-2.4, 4.6), (1, 1), (-4, -2, 0, 2, 4, 6), (-2, 0, 2, 4))
+    ax.seg(-4.2, 0, 7.2, 0, "ink", 1.2)
+    ax.seg(0, -2.4, 0, 4.6, "ink", 1.2)
+    r21, r14 = math.sqrt(21), math.sqrt(14)
+    step = (18 / r21, 8 / r14)
+    for x, y, name, dx, dy, side in ((3 / r21, 6 / r14, "person 1", 12, 16, "start"), (12 / r21, -4 / r14, "person 2", 12, 14, "start"), (-15 / r21, -2 / r14, "person 3", 0, 22, "middle")):
+        ax.seg(x, y, x + 0.96 * step[0], y + 0.96 * step[1], "warn", 2.2, arrow=True)
+        ax.dot(x, y, "path")
+        ax.label(x, y, name, "path", 13.5, side, dx=dx, dy=dy, bold=True)
+    ax.label(-1.6, 0.55, "two steps darker", "warn", 12.5, "end", dx=-6, dy=-10)
+    f.text(260, 334, "first weight", "ink", 13)
+    f.text(ax.X(0) + 8, 28, "second weight", "ink", 13, "start")
+    return f
+
+
+def _page_box(f, x, y, name, colour, w=92, h=38):
+    f.rect(x - w / 2, y - h / 2, w, h, colour, colour, 1.8, r=6)
+    f.text(x, y, name, "ink", 14, bold=True)
+
+
+@figure("lab12-web")
+def _():
+    f = Fig(336, 236, "Weather at the upper left, Camping at the upper right, Fishing at the lower left, Boats at the lower right. Arrows go from Weather to Camping, from Boats to Weather and Fishing, from Fishing to Weather, and from Camping to all three.")
+    w, c, b, g = (54, 34), (282, 34), (282, 200), (54, 200)
+    f.line(102, 27, 233, 27, "active", 2.2, arrow=True)
+    f.line(234, 42, 103, 42, "active", 2.2, arrow=True)
+    f.line(g[0], 180, w[0], 56, "active", 2.2, arrow=True)
+    f.line(c[0], 54, b[0], 178, "active", 2.2, arrow=True)
+    f.line(235, 200, 103, 200, "active", 2.2, arrow=True)
+    f.line(238, 180, 90, 57, "active", 2.2, arrow=True)
+    f.line(238, 54, 90, 178, "active", 2.2, arrow=True)
+    for at, name in ((w, "Weather"), (c, "Camping"), (b, "Boats"), (g, "Fishing")):
+        _page_box(f, *at, name, "path")
+    return f
+
+
+@figure("lab12-sink")
+def _():
+    f = Fig(336, 206, "Four pages. On the left A above B with arrows in both directions between them. On the right C above D, also with arrows in both directions. One arrow goes from A to C.")
+    for x, colour in ((58, "path"), (274, "warn")):
+        f.line(x - 9, 58, x - 9, 144, colour, 2.2, arrow=True)
+        f.line(x + 9, 146, x + 9, 60, colour, 2.2, arrow=True)
+    f.line(90, 36, 240, 36, "active", 2.4, arrow=True)
+    for x, y, name, colour in ((58, 36, "A", "path"), (58, 168, "B", "path"), (274, 36, "C", "warn"), (274, 168, "D", "warn")):
+        _page_box(f, x, y, name, colour, 60, 40)
+    f.text(166, 176, "no way back", "muted", 13)
+    return f
+
+
+_ROUNDS = (1.57e7, 1.92e7, 9.89e6, 6.30e6, 4.19e6, 2.73e6, 1.83e6, 1.27e6, 8.86e5, 6.30e5, 4.52e5, 3.32e5, 2.47e5, 1.85e5, 1.41e5, 1.07e5, 8.20e4, 6.30e4, 4.89e4, 3.75e4, 2.94e4, 2.28e4, 1.79e4, 1.41e4, 1.10e4, 8.76e3, 6.88e3, 5.52e3, 4.38e3, 3.51e3, 2.82e3, 2.28e3, 1.83e3, 1.47e3, 1.21e3, 989, 802, 658, 541, 443, 367, 301, 252, 207, 173, 144, 119, 100, 83.8, 70.3)
+
+
+@figure("lab12-rounds")
+def _():
+    f = Fig(540, 340, "Fifty points from round 3 to round 52. The second lies above the first. After that they fall from twenty million to seventy, steeply at first and then more and more gently. A dashed straight line from round 4 falls more slowly and reaches twenty-four thousand in round 52.")
+    ax = _panel(f, (74, 18, 448, 272), (0, 54), (1, 8), (10, 1), range(0, 51, 10), range(1, 9), fy=lambda v: ("10" + "".join("⁰¹²³⁴⁵⁶⁷⁸⁹"[int(d)] for d in str(v))))
+    ax.plot(lambda n: math.log10(1.92e7) - (n - 4) * math.log10(1.15), "compare", 2.4, domain=(4, 54), dash=True)
+    for n, v in enumerate(_ROUNDS, 3):
+        ax.dot(n, math.log10(v), "path")
+    ax.label(36, 6.45, "13 per cent less in each round", "compare", 13)
+    ax.label(19, 2.9, "read from the paper", "path", 13)
+    f.text(298, 326, "round", "ink", 13)
+    return f

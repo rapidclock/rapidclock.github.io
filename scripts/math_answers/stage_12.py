@@ -1803,3 +1803,127 @@ def _(a):
     sag = lambda *w: _apply(_inverse(K), tuple(F(v, 100) for v in w))
     deepest = {w: max(sag(*w)) for w in itertools.permutations((10, 20, 5))}
     a(24, _inverse(K) == _scale(F(1, 4), ((3, 2, 1), (2, 4, 2), (1, 2, 3))) and sag(10, 20, 5) == (F(1875, 10000), F(275, 1000), F(1625, 10000)) and sag(10, 5, 20) == (F(15, 100), F(2, 10), F(2, 10)) and min(deepest.values()) == F(2, 10) and {w for w, v in deepest.items() if v == F(2, 10)} == {(10, 5, 20), (20, 5, 10)} and all(_form(K, v) == v[0] ** 2 + (v[0] - v[1]) ** 2 + (v[1] - v[2]) ** 2 + v[2] ** 2 for v in ((1, 2, 3), (-4, 0, 5), (2, 7, -1))), says="(a) 18.75, 27.5, 16.25 cm. (b) A weight at 3 lowers 1 as much as the same weight at 1 lowers 3. (c) The lightest in the middle: 20 cm. (d) Positive definite. (e) The line takes the shape with the lowest energy.")
+
+
+# ----- Stage 12 paper lab -----
+
+
+@page(S + "paper-lab/")
+def _(a):
+    sqrt, sin, cos, pi, rad, ln = math.sqrt, math.sin, math.cos, math.pi, math.radians, math.log
+    lat = [d + m / 60 + s / 3600 for d, m, s in ((51, 2, 10.5), (48, 50, 49.75), (46, 10, 42.5), (43, 12, 54.4), (41, 21, 44.8))]
+    arcs = (62472.59, 76145.74, 84424.55, 52749.48)
+    apart = [lat[i] - lat[i + 1] for i in range(4)]
+    both = [cos(rad(lat[i] + lat[i + 1])) for i in range(4)]
+    number, c, al = (0.003398, 0.000475, -0.002625, -0.001529, 0.000279), (4.912, 2.720, 0.048, -2.914, -4.765), (-0.590, -0.027, 0.324, 0.277, 0.014)
+
+    def earth(without=None, shift=0.0):
+        seen = list(lat)
+        seen[2] += shift / 3600
+        k, x, y = [0.0], [0.0], [0.0]
+        for i in range(4):
+            d = seen[i] - seen[i + 1]
+            k.append(k[-1] - (arcs[i] / 28500 - d))
+            x.append(x[-1] - arcs[i] / 28500)
+            y.append(y[-1] - 270 / pi * sin(rad(d)) * cos(rad(seen[i] + seen[i + 1])))
+        keep = [i for i in range(5) if i != without]
+        ones, xx, yy = [1.0] * len(keep), [x[i] for i in keep], [y[i] for i in keep]
+        # take away the averages, then two unknowns by Cramer
+        flat = lambda v: [p - sum(v) / len(v) for p in v]
+        kk, xx, yy = flat([k[i] for i in keep]), flat(xx), flat(yy)
+        det = _dot(xx, xx) * _dot(yy, yy) - _dot(xx, yy) ** 2
+        cc = (-_dot(xx, kk) * _dot(yy, yy) + _dot(yy, kk) * _dot(xx, yy)) / det
+        aa = (-_dot(yy, kk) * _dot(xx, xx) + _dot(xx, kk) * _dot(xx, yy)) / det
+        level = -(sum(k[i] + cc * x[i] + aa * y[i] for i in keep)) / len(keep)
+        return aa, cc, [3600 * (k[i] + level + cc * x[i] + aa * y[i]) for i in range(5)]
+
+    # 1 the rule
+    a(1, close(-_dot((1, 1), (-3, -5)) / 2, 4) and _dot((1, -1), (1, 1)) == 0, says="(a) The vertex x = −Σbr/Σb² is his equation. (b) ΣbE = 0, the errors stand at a right angle to the column. (c) No, the sum grows by Σe². (d) It must be bδx + cδy + fδz. (e) When the columns are linearly dependent.")
+    # 2 a degree
+    share = 1.5 / 320
+    whole = sum((1 - share * cos(rad(2 * (n + 0.5) / 100))) / 100 for n in range(9000))
+    part = sum(cos(rad(2 * (40 + (n + 0.5) / 100))) / 100 for n in range(1000))
+    a(2, rounds_to(share, "0.0047") and abs(share * 111000 - 520) < 5 and close(whole, 90, 1e-9) and close(part, 180 / pi * sin(rad(10)) * cos(rad(90)), 1e-6), says="(a) The integral of the lengths; 180/π turns radians into degrees. (b) 520 metres longer, 520 metres shorter. (c) At 45°.")
+    # 3 a line through four degrees
+    deg = [arcs[i] / apart[i] for i in range(4)]
+    x, y = (-0.172, -0.088, 0.011, 0.094), (38.1, 33.1, -10.5, -27.8)
+    det = 4 * _dot(x, x) - sum(x) ** 2
+    q = (4 * _dot(x, y) - sum(x) * sum(y)) / det
+    p = (sum(y) - q * sum(x)) / 4
+    a(3, _all([(apart[0], "2.189097"), (deg[0], "28538.1"), (deg[1], "28533.1"), (deg[2], "28489.5"), (deg[3], "28472.2"), (both[0], "-0.172"), (both[1], "-0.088"), (both[2], "0.011"), (sum(x), "-0.155"), (sum(y), "32.9"), (_dot(x, x), "0.046285"), (_dot(x, y), "-12.1947"), (det, "0.161115"), (q, "-271.1"), (p, "-2.3"), (-q / 1.5 / 28497.7, "0.00634"), (1 / (-q / 1.5 / 28497.7), "158"), (28500 * 0.0047 * 0.266, "36")]) and abs(deg[0] - deg[3] - 66) < 0.2 and all(abs(p + q * u - v - e) < 0.06 for u, v, e in zip(x, y, (6.2, -11.5, 5.2, 0.0))), says="(a) 28,538.1 modules, −0.172. (b) Yes, but almost twice as much: 66 against 36. (c) p = −2.3, q = −271.1. (d) D = 28,497.7 and α = 1/158.")
+    # 4 five errors
+    a(4, _all([(arcs[0] / 28500, "2.192021"), (270 / pi, "85.944"), (sin(rad(apart[0])), "0.038198"), (both[0], "-0.17164"), (0.013123 / 5, "0.002625"), (0.239 / 5, "0.048"), (1.622 / 5, "0.324")]) and rounds_to(270 / pi * sin(rad(apart[0])) * both[0], "-0.563") and abs(arcs[0] / 28500 - apart[0] - 0.002923) < 2e-6 and all(abs(arcs[i] / 28500 - apart[i] - v) < 1.5e-6 for i, v in ((1, 0.0031), (2, -0.001096), (3, -0.001808))) and close(0.006023 + 0.0031 + 0.001096 + 0.002904, 0.013123) and close(4.864 + 2.672 - 2.962 - 4.813, -0.239) and close(0.914 + 0.351 + 0.047 + 0.310, 1.622), says="(a) 0.002923, 2.192, 0.563. (b) The four equations fix only differences; the common level is free. (c) As above. (d) The sum of all five errors is zero, E‴ = −0.002625 + 0.048 C + 0.324 α.")
+    # 5 the two equations
+    C, al1 = _normal((c, al), [-v for v in number])[0]
+    err = [3600 * (k + 0.0000778 * u + 0.00675 * v) for k, u, v in zip(number, c, al)]
+    bad = 62.726 * -0.531 - 3.830**2
+    his = (-0.73, 1.83, -1.55, 0.42, 0.03)
+    a(5, abs(_dot(c, number) - 0.020983) < 2e-6 and abs(_dot(c, c) - 62.726) < 2e-3 and rounds_to(_dot(c, al), "-3.830") and abs(_dot(al, number) + 0.003287) < 3e-6 and rounds_to(_dot(al, al), "0.531") and _all([(al1, "0.0068"), (1 / 0.00675, "148"), (28500 / 1.0000778, "28497.78"), (0.003287 / 0.531, "0.0061902"), (3.830 / 0.531, "7.2128"), (3.830 * 7.2128, "27.625"), (3.830 * 0.0061902, "0.023708"), (0.002725 / 35.101, "0.0000776"), (err[1], "1.82"), (err[2], "-1.56"), (err[3], "0.41"), (err[4], "0.01"), (sum(map(abs, his)) / 5, "0.91"), ((62.726 * 0.003287 + 3.830 * -0.020983) / bad, "-0.0026")]) and close(sum(his), 0, 1e-9) and abs(_dot(his, c)) < 0.06 and rounds_to(2 / 3600 * pi / 180 * 2000, "0.019"), says="(a) 0 = 0.020983 + 62.726 C − 3.830 α. (b) 0 = −0.003287 − 3.830 C + 0.531 α. (c) A sum of squares is never negative; with the minus the Earth would be a lemon. (d) α = 0.00675 = 1/148, C = 0.0000778, D = 28,497.78. (e) −0.73″, 1.83″, −1.55″, 0.42″, 0.03″, with the sum 0.")
+    # 6 the best fit and the wrong Earth
+    k2 = (0.001554, 0.000391, -0.001612, -0.000663, 0.000323)
+    c2 = -_dot(k2, c) / 62.726
+    e2 = [3600 * (k + c2 * u) for k, u in zip(k2, c)]
+    move = (62.726 * 0.324 + 3.830 * 0.048) / (62.726 * 0.531 - 3.830**2)
+    a(6, all(abs(k + v / 320 - w) < 1.5e-6 for k, v, w in zip(number, al, k2)) and _all([(_dot(k2, c), "0.009012"), (c2, "-0.0001437"), (28500 / (1 + c2), "28504.1"), (sum(v * v for v in his), "6.5"), (40000000 / 1296000, "31"), (move, "1.10"), (move / 3600, "0.0003"), ((0.09 + 0.17) / 2, "0.13"), (lat[0] - lat[4], "9.67")]) and abs(sum(v * v for v in (3.06, 0, 5.83, 0.88, 3.62)) - 57.2) < 0.05 and all(abs(p - q) < 0.02 for p, q in zip(e2, (3.06, 0, -5.83, -0.88, 3.62))) and rounds_to(earth(shift=1)[0], "0.00707") and rounds_to(sum(arcs) * 2 * 1.949 / 1000, "1075"), says="(a) C = −0.000144, D = 28,504.1. (b) 6.5 against 57.2; the better fit is further from the truth. (c) 31 metres; α changes by 0.0003, a tenth of its true value. (d) All the points lie near 45°, where α is hardly visible; measure near the equator and near the pole.")
+    # 7 leave one out
+    out = [1 / earth(without=i)[0] for i in range(5)]
+    a(7, rounds_to(1 / earth()[0], "148") and [round(v) for v in out[:3]] == [121, 140, 176] and rounds_to(abs(earth(without=0)[2][0]), "5.5") and max(range(5), key=lambda i: abs(earth()[2][i])) == 1 and rounds_to(1e3 * (28509.4 / 28504.1 - 1), "0.19") and rounds_to(1e3 * (28509.4 / 28497.78 - 1), "0.41") and rounds_to(28504.1 / (28504.1 - 28497.78) / 1000, "4.5"), says="(a) The Panthéon; no, 1/140 is worse. (b) α is badly determined, between 1/121 and 1/176. (c) Evaux; an outlier is an outlier only for a model. (d) No, an end point has a large leverage; 5.5″ is the honest error.")
+    # 8 three photographs
+    faces = ((1, 1, 1, 0, 0), (0, 0, 0, 2, 2), (-1, -1, -1, -2, -2))
+    a(8, [sum(v) for v in zip(*faces)] == [0] * 5 and _rank(faces) == 2 and 128 * 128 == 16384 and round(16384**2 / 1e6) == 268 and 16 * 17 // 2 == 136 and rounds_to(136 * 16384 / 1e6, "2.2") and 256 * 256 == 65536, says="(a) Ψ has hair 6 and eyes 5; the differences as above. (b) Zero, always. (c) The columns add up to zero, so the rank is at most M − 1. (d) 268 million; 256; 2.2 million multiplications.")
+    # 9 small and large
+    small = [[_dot(p, q) for q in faces] for p in faces]
+    large = [[_dot(p, q) for q in zip(*faces)] for p in zip(*faces)]
+    u = (1, 1, 1, 3, 3)
+    back = [_dot(f, u) for f in faces]
+    a(9, _own(large, 18, u) and _own(small, 18, back) and _apply(small, (1, 1, 1)) in ([0, 0, 0], (0, 0, 0)) and _trace(large) == _trace(small) == 22, says="(a) A**v** must not be zero; it is zero for μ = 0. (b) No, Aᵀ**u** leads back. (c) √μ; divide by it. (d) The 1/M is lost; it changes the eigenvalues and not the eigenvectors.")
+    # 10 eigenfaces
+    w = (2, 2, 2, -1, -1)
+    a(10, small == [[3, 0, -3], [0, 8, -8], [-3, -8, 11]] and _own(small, 18, (1, 4, -5)) and _own(small, 4, (-3, 2, 1)) and [p + 4 * q - 5 * r for p, q, r in zip(*faces)] == [6, 6, 6, 18, 18] and [-3 * p + 2 * q + r for p, q, r in zip(*faces)] == [-4, -4, -4, 2, 2] and _own(large, 4, w) and _dot(u, u) == 21 and _dot(w, w) == 14 and _dot(u, w) == 0 and 36 * 21 == 18 * 42, says="(a) The matrix above. (b) 18, 4 and 0. (c) (1, 1, 1, 3, 3)/√21 and (2, 2, 2, −1, −1)/√14. (d) Neither, a mixture of both.")
+    # 11 addresses
+    one, two = [v / sqrt(21) for v in u], [v / sqrt(14) for v in w]
+    at = [(_dot(f, one), _dot(f, two)) for f in faces]
+    a(11, _all([(at[0][0], "0.655"), (at[0][1], "1.604"), (at[1][0], "2.619"), (at[1][1], "-1.069"), (at[2][0], "-3.273"), (at[2][1], "-0.535"), (sum(p * p for p, _ in at), "18"), (sum(q * q for _, q in at), "4"), (18 / 22 * 100, "82"), (at[0][0] ** 2, "0.43")]) and all(close(18 * at[0][0] * p + 4 * at[0][1] * q, 6) for p, q in zip(one, two)) and all(close(at[0][0] * p + at[0][1] * q, v, 1e-9) or abs(at[0][0] * p + at[0][1] * q - v) < 1e-12 for p, q, v in zip(one, two, faces[0])) and _all([(at[0][0] * one[0], "0.14"), (at[0][0] * one[3], "0.43"), (at[1][0] * one[0], "0.57"), (at[1][0] * one[3], "1.71"), (at[2][0] * one[0], "-0.71"), (at[2][0] * one[3], "-2.14")]), says="(a) See the table. (b) (1, 1, 1, 0, 0). (c) (6, 6, 6, 6, 6); a training photograph has to come back exactly. (d) Person 1 keeps 0.43 of 3; the eigenvalue is the total that a direction keeps, over all people.")
+    # 12 distance from face space
+    a(12, abs(8 - at[1][0] ** 2 - at[1][1] ** 2) < 1e-9 and rounds_to(8 + at[1][0] + at[1][1], "9.55") and 7 * 25 == 175 and 5 * 16 == 80, says='(a) The sign before the last term must be a minus; this term is zero. (b) Minus instead of plus, and squares; 9.55 instead of 0. (c) Any change in the seven other pixels, for example ε² = 175. (d) ε² = 80, "not a face".')
+    # 13 the cloud
+    dark = [v + 2 for v in faces[2]]
+    a(13, dark == list(faces[0]) and _all([(_dot((1,) * 5, one), "1.96"), (_dot((1,) * 5, two), "1.07")]) and abs(_dot(dark, one) - at[0][0]) < 1e-12 and abs(_dot(dark, two) - at[0][1]) < 1e-12 and 7 * 4 == 28, says="(a) ω₁ grows by 1.96k, ω₂ by 1.07k; the first. (b) Person 1, with distance 0; ε² = 28. (c) Subtract each photograph's own average. (d) A lamp from one side is not a constant. (e) Pixels are compared by their place, and a new size moves everything to another place.")
+    # 14 four pages
+    S4 = [[0, F(1, 2), 1, F(1, 3)], [0, 0, 0, F(1, 3)], [0, F(1, 2), 0, F(1, 3)], [1, 0, 0, 0]]
+    a(14, _own(S4, 1, (6, 2, 3, 6)) and all(sum(col) == 1 for col in zip(*S4)) and 6 + 2 + 3 + 6 == 17 and [sum(1 for v in row if v) for row in S4] == [3, 1, 2, 1], says="(a) Weather first with 3, Boats and Camping last with 1. (b) The matrix above; each column has the sum 1. (c) 6/17, 2/17, 3/17, 6/17; Camping. (d) It is Aᵀ that is needed; with A a page is honoured for its own links.")
+    # 15 c
+    loss = [[0, 1, 0], [F(1, 2), 0, 0], [F(1, 2), 0, 0]]
+    v = (1, sqrt(0.5), sqrt(0.5))
+    after = [sum(float(m) * t for m, t in zip(row, v)) for row in loss]
+    a(15, all(close(p, sqrt(0.5) * q) for p, q in zip(after, v)) and _all([(sqrt(0.5), "0.707"), (sqrt(2), "1.41"), (sum(v), "2.414"), (sum(after), "1.707")]), says="(a) The eigenvalue is 1/c. (b) λ = 0.707, c = 1.41, larger than 1. (c) What gets lost has to be put back, so c must be above 1.")
+    # 16 the trap
+    trap = [[0, 1, 0, 0], [F(1, 2), 0, 0, 0], [F(1, 2), 0, 0, 1], [0, 0, 1, 0]]
+    seen, now = [], (F(1, 4),) * 4
+    for _ in range(4):
+        now = tuple(_apply(trap, now))
+        seen.append(now)
+    jump = (1, 0, 0, 0)
+    for _ in range(6):
+        jump = tuple(_apply(trap, jump))
+    a(16, seen[1] == (F(1, 8), F(1, 8), F(3, 8), F(3, 8)) and seen[2] == (F(1, 8), F(1, 16), F(7, 16), F(3, 8)) and seen[3] == (F(1, 16), F(1, 16), F(7, 16), F(7, 16)) and jump == (F(1, 8), 0, 0, F(7, 8)) and _own(trap, 1, (0, 0, 1, 1)) and _own(trap, -1, (0, 0, 1, -1)), says="(a) See the table. (b) C and D get everything; the left pair loses half in two rounds. (c) The rank jumps between C and D for ever. (d) The loop has the eigenvalue −1.")
+    # 17 the source
+    s, t = F(20, 23), F(3, 92)
+    A = (s * t + t) / (1 - s * s / 2)
+    B = s * A / 2 + t
+    c3 = (s * A / 2 + s * t + t) / (1 - s * s)
+    D = s * c3 + t
+    a(17, F(1, 1) / (1 + F(15, 100)) == s and A + B + c3 + D == 1 and A == s * B + t and c3 == s * (A / 2 + D) + t and _all([(float(s), "0.870"), (float(1 - s), "0.130"), (float(t), "0.0326"), (float(A), "0.0980"), (float(B), "0.0752"), (float(c3), "0.4248"), (float(D), "0.4020"), (float(c3 + D), "0.83"), (float(s * t + t), "0.06096"), (float(1 - s * s / 2), "0.62193"), (float(1 - s * s), "0.24386"), (float(s * A / 2), "0.04262")]), says="(a) c = 1/(1 + e) = 0.870. (b) 13 per cent. (c) 0.098, 0.075, 0.425, 0.402. (d) No, 83 per cent sit in the loop.")
+    # 18 the printed program
+    first = _apply(trap, (F(1, 4),) * 4)
+    a(18, sum(first) == 1 and sum(_apply(trap, first)) == 1 and sum(_apply(loss, (F(1, 3),) * 3)) < 1 and 1 - s * sum(first) == F(3, 23) and _all([(float(s * first[0] + t), "0.25"), (float(s * first[1] + t), "0.141")]), says="(a) d = 0, twice. (b) The simple rank, trap included. (c) Only with pages that have no links, and these were removed. (d) R ← cAR.")
+    # 19 how many rounds
+    read = {10: 1.27e6, 20: 6.3e4, 30: 5.5e3, 40: 660, 50: 100}
+    a(19, _all([(ln(10) / ln(1.15), "16.5"), (ln(2) / ln(1.15), "5"), ((read[20] / read[10]) ** 0.1, "0.74"), ((read[30] / read[20]) ** 0.1, "0.78"), ((read[40] / read[30]) ** 0.1, "0.81"), ((read[50] / read[40]) ** 0.1, "0.83"), (70.3 / 83.8, "0.84")]) and abs(16.5 * ln(20 / 23) - ln(0.1)) < 0.01, says="(a) The source cancels, and links alone never enlarge the sum. (b) At most 0.87; 16.5 rounds per digit, for every number of pages. (c) Almost nothing; the source guarantees it for every web. (d) 0.74, 0.78, 0.81, 0.83, on the way to at most 0.87. (e) At most 5 rounds, and it was 5.")
+    # 20 a farm
+    gain = lambda m, k: (1 + k * m) / (1 + k)
+    n, m, k = 5000, 1000, float(s)
+    T = 1.0
+    for _ in range(400):
+        T = k * m * (k * T / m + (1 - k) / n) + (1 - k) / n
+    a(20, rounds_to(gain(1000, k), "466") and close(T * n, gain(m, k), 1e-9) and close(gain(1, k), 1) and rounds_to(1 / (1 - k * k), "4.1") and rounds_to(k / (1 + k), "0.47"), says="(a) T = (1 + cm)/(1 + c) · 1/n. (b) 466 times the average, for nothing. (c) 0; with b from outside 4.1 b. (d) Right for the personal source, wrong for the equal one.")
