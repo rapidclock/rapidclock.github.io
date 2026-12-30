@@ -5895,3 +5895,134 @@ def _():
         bx.dot(p, 100 * after(p / 100), "warn")
         bx.label(p, 100 * after(p / 100), name, "warn", 13, side, dx=10 if p < 0 else -10, dy=14, bold=True)
     return f
+
+
+# -- Stage 9 mixed practice ----------------------------------------------------
+
+
+@figure("mix9-clock")
+def _():
+    f = Fig(320, 300, "A clock face at 3 o'clock. The minute hand points up and is 1.2 metres long. The hour hand points to the right and is 0.9 metres long. A line D of 1.5 metres joins the two tips. The angle between the hands is marked.")
+    cx, cy, u = 160, 154, 96
+    f.circle(cx, cy, 134, "ink", None, 2)
+    for k in range(12):
+        a = math.radians(30 * k)
+        f.line(cx + 124 * math.cos(a), cy - 124 * math.sin(a), cx + 134 * math.cos(a), cy - 134 * math.sin(a), "ink", 2)
+    f.line(cx, cy, cx, cy - 1.2 * u, "path", 4)
+    f.line(cx, cy, cx + 0.9 * u, cy, "compare", 5)
+    f.line(cx, cy - 1.2 * u, cx + 0.9 * u, cy, "warn", 2, dash=True)
+    f.arc(cx, cy, 24, 0, 90, "ink", 1.8)
+    f.text(cx + 30, cy - 26, "*θ*", "ink", 17, bold=True)
+    f.dot(cx, cy - 1.2 * u, "path")
+    f.dot(cx + 0.9 * u, cy, "compare")
+    f.dot(cx, cy, "ink")
+    f.text(cx - 10, cy - 58, "1.2 m", "path", 14, "end", bold=True)
+    f.text(cx + 46, cy + 22, "0.9 m", "compare", 14, bold=True)
+    f.text(cx + 60, cy - 70, "*D*", "warn", 17, "start", bold=True)
+    return f
+
+
+@figure("mix9-lake")
+def _():
+    f = Fig(640, 340, "The rate at which a lake's level changes over one year, from month 0 to 12. The curve starts at 13 centimetres a month, falls through 0 at month 1 to nearly minus 10 a little after month 3, climbs through 0 at month 6 to nearly plus 10 a little before month 9, and falls through 0 at month 11 to minus 13.")
+    rate = lambda x: -(x - 1) * (x - 6) * (x - 11) / 5  # noqa: E731
+    ax = _panel(f, (56, 40, 560, 256), (0, 12), (-15, 15), (1, 5), range(0, 13), (-15, -10, -5, 0, 5, 10, 15))
+    ax.label(0, 15, "centimetres a month", "ink", 13, "start", dy=-14)
+    ax.label(12, -15, "months since 1 January", "ink", 13, "end", dy=33)
+    ax.seg(0, 0, 12, 0, "ink", 1.6)
+    ax.plot(rate, "path", 3)
+    return f
+
+
+@figure("mix9-ring")
+def _():
+    f = Fig(560, 320, "An ellipse that lies aslant, from lower left to upper right. It crosses the y axis at plus and minus 1.73 and the x axis at plus and minus 3.46. It reaches from minus 4 to 4 across and from minus 2 to 2 upwards. The point (0, 1.73) is marked.")
+    ax = _panel(f, (48, 34, 480, 240), (-5, 5), (-2.5, 2.5), (1, 0.5), (-4, -2, 0, 2, 4), (-2, -1, 0, 1, 2))
+    ax.seg(-5, 0, 5, 0, "ink", 1.4)
+    ax.seg(0, -2.5, 0, 2.5, "ink", 1.4)
+    pts = []
+    for k in range(181):
+        a = math.radians(2 * k)
+        # x - y = 3 cos a and sqrt(3) y = 2 sqrt(3) sin a give x^2 - 2xy + 4y^2 = 12
+        y = 2 * math.sin(a)
+        pts.append((ax.X(y + 2 * math.sqrt(3) * math.cos(a)), ax.Y(y)))
+    f.poly(pts, "path", None, 3, closed=True)
+    ax.dot(0, math.sqrt(3), "warn")
+    ax.label(0, math.sqrt(3), "(0, √3)", "warn", 14, "end", dx=-10, dy=-10, bold=True)
+    ax.label(5, -2.5, "*x* in centimetres", "ink", 13, "end", dy=33)
+    ax.label(-5, 2.5, "*y* in centimetres", "ink", 13, "start", dy=-12)
+    return f
+
+
+@figure("mix9-lamp")
+def _():
+    f = Fig(680, 280, "A round hill, 200 metres wide and 40 metres high, on level ground. On its top a mast of 30 metres with a lamp. A straight ray leaves the lamp, touches the hill on the right slope low down and meets the ground just beyond the foot. The part of the slope below the touching point and a narrow strip of ground are dark.")
+    ax = Axes(f, (40, 20, 610, 210), (-125, 125), (-6, 80), grid=(25, 20), ticks=(25, 20), xname="", yname="", tick_labels=False)
+    _edge_labels(ax, (-100, -50, 0, 50, 100), (0, 20, 40, 60, 80))
+    hill = lambda x: 40 - x * x / 250  # noqa: E731
+    top = [(ax.X(x), ax.Y(hill(x))) for x in range(-100, 101, 4)]
+    f.poly(top, "muted", "muted", 1, closed=True)
+    ax.plot(hill, "path", 3, domain=(-100, 100))
+    ax.seg(-125, 0, -100, 0, "ink", 2.4)
+    ax.seg(100, 0, 125, 0, "ink", 2.4)
+    ax.seg(0, 40, 0, 70, "ink", 3)
+    t = math.sqrt(7500)
+    ax.seg(0, 70, t + 10 / (2 * t / 250), 0, "new", 2.2)
+    ax.plot(hill, "ink", 6, domain=(t, 100))
+    ax.dot(0, 70, "new")
+    ax.dot(t, hill(t), "warn")
+    ax.label(0, 70, "lamp", "new", 14, "end", dx=-12, dy=0, bold=True)
+    ax.label(0, 55, "30 m", "ink", 13, "end", dx=-10, dy=6, bold=True)
+    ax.label(0, 20, "hill", "ink", 15, bold=True)
+    ax.label(t, hill(t), "last ray", "warn", 14, "start", dx=2, dy=-26, bold=True)
+    ax.label(125, -6, "metres", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("mix9-jack")
+def _():
+    f = Fig(520, 330, "A car jack: a rhombus of four equal arms, 16 centimetres each. A long horizontal screw runs through the left and the right corner. The width w is measured between these corners, the height h between the lower and the upper corner. A plate at the top carries the car.")
+    cx, cy, w, h = 250, 170, 150, 92
+    corners = [(cx - w, cy), (cx, cy - h), (cx + w, cy), (cx, cy + h)]
+    f.line(cx - w - 40, cy, cx + w + 60, cy, "muted", 4)
+    f.poly(corners, "path", None, 5, closed=True)
+    for px, py in corners:
+        f.dot(px, py, "ink")
+    f.line(cx - 34, cy - h - 8, cx + 34, cy - h - 8, "ink", 6)
+    f.line(cx - 44, cy + h + 8, cx + 44, cy + h + 8, "ink", 6)
+    f.line(cx, cy + h - 8, cx, cy - h + 10, "done", 2, arrow=True)
+    f.text(cx + 12, cy - 30, "*h*", "done", 18, "start", bold=True)
+    f.brace(cx - w, cx + w, cy + h + 24, "*w*", "warn", below=True, size=18)
+    f.text(cx - w / 2 - 14, cy - h / 2 - 10, "16 cm", "path", 14, "end", bold=True)
+    f.text(cx + w + 58, cy - 12, "screw", "muted", 14, "end")
+    return f
+
+
+@figure("mix9-primes")
+def _():
+    f = Fig(620, 380, "The graph of x divided by the logarithm of x. Between 0 and 1 a branch below the axis starts at 0 and drops ever faster towards an upright dashed line at 1. Right of 1 a branch comes down from above, has a valley at x equal to 2.72 with the same height, and climbs slowly. A point of inflection is marked at 7.39 with the height 3.69.")
+    ax = _panel(f, (48, 34, 540, 300), (0, 12), (-4, 8), (1, 1), (0, 2, 4, 6, 8, 10, 12), (-4, -2, 0, 2, 4, 6, 8))
+    ax.seg(0, 0, 12, 0, "ink", 1.4)
+    ax.seg(1, -4, 1, 8, "compare", 1.8, dash=True)
+    g = lambda x: x / math.log(x)  # noqa: E731
+    ax.plot(g, "path", 3, domain=(0.0001, _root_mix9(-4, 0.5, 0.99)), samples=500)
+    ax.plot(g, "path", 3, domain=(_root_mix9(8, 1.01, 2), 12), samples=700)
+    ax.dot(0, 0, "path", hollow=True)
+    ax.dot(math.e, math.e, "done")
+    ax.label(math.e, math.e, "valley (*e*, *e*)", "done", 14, "middle", dx=20, dy=26, bold=True)
+    ax.dot(math.e**2, math.e**2 / 2, "warn")
+    ax.label(math.e**2, math.e**2 / 2, "inflection (7.39, 3.69)", "warn", 14, "middle", dx=20, dy=-18, bold=True)
+    ax.label(12, -4, "*x*", "ink", 15, "end", dy=33)
+    return f
+
+
+def _root_mix9(goal, a, b):
+    """The place between a and b where x / ln x has the value goal."""
+    up = b / math.log(b) > goal
+    for _ in range(80):
+        m = (a + b) / 2
+        if (m / math.log(m) > goal) == up:
+            b = m
+        else:
+            a = m
+    return (a + b) / 2

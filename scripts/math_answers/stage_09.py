@@ -2456,3 +2456,133 @@ def _(a):
     a("the paper, three constants", all(abs(v - s) < 0.00021 for k, line in ((0x5F3759DF, (3.4376, 3.3960, 0.1752, 0.1749)), (0x5F37642F, (3.4213, 3.4213, 0.1736, 0.1776)), (0x5F375A86, (3.4365, 3.3976, 0.1751, 0.1751))) for v, s in zip(rows[k], line)), says="| …5a86 | 3.4365 | 3.3976 | 0.1751 and 0.1751 |")
     a("the paper, a slip", 0xB759DF - 0x400000 == 0x7759DF and 0xB759DF < 0x4000000, says="0x400000 is right, and then the result is right too")
     a("the paper, work it", rounds_to(begin(3), "0.5912") and rounds_to(after(0.5912, 3), "0.57685") and rounds_to(begin(3) * sqrt(3) - 1, "0.024") and rounds_to(1 - after(begin(3), 3) * sqrt(3), "0.0009") and rounds_to(1.5 * 0.0017523**2 * 1e6, "4.606") and rounds_to(sqrt(3) - 1, "0.73") and rounds_to(0.0342**2 / 3, "0.00039") and close(0.034365 - 0.033976, 0.00039, abs_=1e-5), says="0.034365 − 0.033976 = 0.00039")
+
+
+# ----- Stage 9 mixed practice -----
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    exp, ln, sqrt, sin, cos, tan, pi, e = math.exp, math.log, math.sqrt, math.sin, math.cos, math.tan, math.pi, math.e
+    rad = math.radians
+
+    # 1 kettle
+    y = [18, 21, 31, 41.5, 52, 62.5, 73, 83.5, 94, 100, 100]
+    mid = lambda k: (y[k + 1] - y[k - 1]) / 40
+    a(1, close(mid(5), 0.525) and all(close(y[k + 1] - y[k], 10.5) for k in range(2, 8)) and _all([(0.525 * 4186, "2198"), (6 / 0.525, "11.4"), (mid(8), "0.41"), (mid(9), "0.15"), (2200 * 171 / 1000, "376"), (82 * 4.186, "343")]), says="(a) 0.525 degrees a second, 2.2 kilowatts. (b) After about 171 seconds. (c) 0.41 and 0.15, mixtures of two rates. (d) It has none: a corner.")
+    # 2 six expressions
+    six = [
+        (lambda x: x * x * ln(x) - x * x / 2, lambda x: 2 * x * ln(x), 0),
+        (lambda x: ln(x * x * exp(-x)), lambda x: 2 / x - 1, 1),
+        (lambda x: exp(-x) / (1 + exp(-x)), lambda x: -exp(x) / (exp(x) + 1) ** 2, None),
+        (lambda x: sqrt(1 + sin(x) ** 2), lambda x: sin(x) * cos(x) / sqrt(1 + sin(x) ** 2), None),
+        (lambda x: (x + 1) ** 2 / (x * x + 1), lambda x: 2 * (1 - x * x) / (x * x + 1) ** 2, 0),
+        (lambda x: math.atan(sqrt(x)), lambda x: 1 / ((1 + x) * 2 * sqrt(x)), 0.25),
+    ]
+    a(2, all(close(_slope(f, x), d(x), rel=1e-6, abs_=1e-7) for f, d, _ in six for x in (0.7, 1, 2.3)) and all(v is None or close(d(1), v) for _, d, v in six) and rounds_to(six[2][1](1), "-0.1966") and rounds_to(six[3][1](1), "0.3479") and rounds_to((0.268745 - 0.269138) / 0.002, "-0.1965"), says="(a) 2x ln x, 0. (b) 2 ⁄ x − 1, 1. (c) −0.1966. (d) 0.3479. (e) 0. (f) 0.25.")
+    # 3 parcel
+    vol = lambda w: w * w * (300 - 4 * w)
+    tube = lambda r: pi * r * r * (300 - 2 * pi * r)
+    a(3, vol(50) == 250000 == max(vol(w / 10) for w in range(1, 750)) and max(vol(w / 10) for w in range(550, 750)) == vol(55) == 242000 and rounds_to(100 / pi, "31.8") and rounds_to(tube(100 / pi) / 10, "31831") and close(_slope(tube, 100 / pi), 0, abs_=1e-2) and vol(49) == 249704 and vol(51) == 249696 and 120 + 2 * (80 + 10) == 300, says="(a) 50 by 50 by 100, 250 litres. (b) 55 by 55 by 80, 242 litres. (c) 318 litres. (d) The shape is only a factor. (e) Yes, up to 10 cm thick.")
+    # 4 clock
+    turn = 5.5 * pi / 180
+    dist = lambda t: sqrt(2.25 - 2.16 * cos(pi / 2 - turn * t))
+    fast = max(range(9001), key=lambda k: -_slope(dist, k / 1000))
+    a(4, rounds_to(turn, "0.09599") and rounds_to(_slope(dist, 0), "-0.0691") and rounds_to(fast / 1000, "8.8") and rounds_to(math.degrees(math.acos(0.75)), "41.4") and rounds_to(-_slope(dist, fast / 1000), "0.0864") and close(1.08 * 5.5 / 1.5, 3.96) and rounds_to(2 * pi * 1.2 / 60, "0.126") and rounds_to(dist(1) - 1.5, "-0.0707") and close(0.9**2 + (1.2**2 - 0.9**2), 1.2**2), says="(a) D = √(2.25 − 2.16 cos θ). (b) −6.9 centimetres a minute. (c) At 41.4 degrees, at about 3:09. (d) Degrees.")
+    # 5 ticket price
+    e2 = -47 / 780 / 0.05
+    a(5, close(-35 / 1000 / 0.05, -0.7) and rounds_to(e2, "-1.2") and rounds_to(12.6 * 965, "12159") and 18 * 780 == 14040 and rounds_to(18.9 * 733, "13854") and close(12 + 0.6 * 6, 15.6) and close(-1.2 * 15 / 18, -1) and 15 * 780 == 11700 and rounds_to(15.9 * 733, "11655") and rounds_to(-5 / 50, "-0.1") and rounds_to(-65 / 50, "-1.3"), says="(a) 0.7 and 1.2 per cent. (b) The first raises, the second lowers. (c) About 15.60 euros. (d) It stays at 18. (e) One week is not enough.")
+    # 6 six limits
+    a(6, _all([((0.01**2 + 1) / 2.01, "0.4976"), ((2000 + cos(1000)) / 1000, "2.0006"), (sin(0.01) / 0.0101, "0.9901"), (ln(1.01) / (1.01**2 - 1), "0.4950"), (0.1**0.01, "0.9772")]) and close((1 - cos(0.003)) / 0.001**2, 4.5, rel=1e-5), says="(1) ½. (2) 2. (3) 1. (4) right. (5) ½. (6) 1, but not for that reason.")
+    # 7 lake
+    rate = lambda x: -(x - 1) * (x - 6) * (x - 11) / 5
+    level = lambda x: -(((x - 6) ** 4) / 4 - 12.5 * (x - 6) ** 2) / 5
+    low = min(range(1201), key=lambda k: rate(k / 100) if 100 < k < 600 else 99) / 100
+    a(7, close(_slope(level, 2.3), rate(2.3), rel=1e-6) and close(level(1), level(11)) and level(1) > level(0) > level(6) and rounds_to(low, "3.1") and -10 < rate(low) < -9.5 and rounds_to(rate(0), "13") and rounds_to(level(6) - level(1), "-31") and rounds_to(level(1) - level(0), "6") and rounds_to((12 - low - 8) * 30, "27"), says="(a) Highest on 1 February and 1 December, lowest on 1 July. (b) At the beginning of April, nearly 10 centimetres a month. (c) False, false, true, true. (d) Not the level itself, only its changes.")
+    # 8 river
+    wide = lambda al, b=40: b * tan(rad(al))
+    a(8, rounds_to(wide(80), "226.9") and _all([(2 * rad(0.5) / sin(rad(160)), "0.051"), (2 * rad(0.5), "0.017"), (1 / sin(rad(160)), "2.9"), (tan(rad(80.5)), "5.976"), (tan(rad(79.5)), "5.396"), (wide(80.5) / wide(80) - 1, "0.054"), (wide(79.5) / wide(80) - 1, "-0.049")]), says="(a) 227 metres. (b) 0.5 and 5.1 per cent. (c) 45 degrees: walk until the angle is that. (d) Degrees in place of radians.")
+    # 9 cod
+    a(9, close(0.5 / 50, 0.01) and rounds_to(0.5 / 15, "0.033") and rounds_to(0.5 / 15 / 3, "0.011") and close(5 / 4, 1.25) and rounds_to(100 * ln(5), "161") and close(_slope(lambda t: 50 * exp(-0.01 * t), 0), -0.5, rel=1e-6) and rounds_to(exp(1.61), "5.00"), says="(a) 1 and 3.3 per cent a second. (b) 1.25 and 2. (c) 1.1 per cent a second. (d) 10 + d = 50 e^(−0.01t), 161 seconds.")
+    # 10 ring
+    ring = lambda x, y: x * x - 2 * x * y + 4 * y * y
+    up = lambda x: (x + sqrt(48 - 3 * x * x)) / 4
+    a(10, close(ring(0, sqrt(3)), 12) and close(_slope(up, 0), 0.25, rel=1e-6) and ring(2, 2) == 12 and ring(4, 1) == 12 and close(max(up(k / 1000) for k in range(-4000, 4001)), 2) and close(up(4), 1), says="(a) The slope ¼. (b) 8 by 4 centimetres. (d) The point is not on the curve.")
+    # 11 tests
+    p1 = lambda x: x * x * 3**x
+    a(11, rounds_to(6 * ln(3), "6.59") and rounds_to(p1(1.01) - 3, "0.0941") and rounds_to(_slope(p1, 1), "9.30") and rounds_to(0.01 / 4.01, "0.002494") and rounds_to(-2 / e, "-0.7358") and rounds_to((exp(-(1.01**2)) - exp(-(0.99**2))) / 0.02, "-0.736") and rounds_to(5 * sin(7), "3.285") and rounds_to(_quotient(lambda x: sin(5 * x) ** 2, 0.699, 0.002), "3.285") and close(_slope(lambda x: sqrt(x * x + 9), 2), 2 / sqrt(13), rel=1e-6) and close(_slope(lambda x: x / (x + 4), 0.7), 4 / 4.7**2, rel=1e-6), says="(1), (2), (4) and (5) are wrong. (3) and (6) pass. The best single test is a symmetric quotient at an ordinary place.")
+    # 12 tracer
+    def scan(half):
+        b, k = ln(2) / half, 1 / 30
+        return b, 30 * ln(1 + k / b), lambda t: (1 - exp(-k * t)) * exp(-b * t)
+
+    b, t, f = scan(110)
+    c, s, g = scan(20.4)
+    a(12, _all([(b, "0.006301"), (1 / 30 / b, "5.290"), (t, "55.2"), (1 - exp(-t / 30), "0.841"), (exp(-b * t), "0.706"), (f(t), "0.594"), (f(45), "0.585"), (f(75), "0.572"), (1 - f(45) / f(t), "0.015"), (1 - f(75) / f(t), "0.037"), (c, "0.03398"), (1 / 30 / c, "0.981"), (s, "20.5"), (g(s), "0.247"), (b * exp(-b * t), "0.00445"), ((1 / 30 + b) * exp(-(1 / 30 + b) * t), "0.00445")]) and close(_slope(f, t), 0, abs_=1e-8), says="(b) 55 minutes. (c) 1.5 and 3.7 per cent. (d) After 20.5 minutes, with 0.247 in place of 0.594.")
+    # 13 floor
+    r = 8 / 8.005
+    phi = sqrt(6 * (1 - r))
+    fine = _root913(lambda p: p * r - sin(p), 0.01, 1)
+    high = lambda x: (lambda q: (8 + x) / (2 * q) * (1 - cos(q)))(_root913(lambda p: p * 8 / (8 + x) - sin(p), 0.001, 1))
+    a(13, _all([(r, "0.99937539"), (phi, "0.061218"), (fine, "0.061224"), ((sin(phi) - r * phi) * 1e9, "7.2"), (cos(phi) - r, "-0.0012486"), (high(0.005), "0.1225"), (sqrt(0.015), "0.1225"), (high(0.00125), "0.061"), (sqrt(4.0025**2 - 16), "0.141")]) and close(phi - (sin(phi) - r * phi) / (cos(phi) - r), fine, rel=1e-6), says="(b) φ = 0.061218, then 0.061224. (c) 12 centimetres. (d) A root is upright at 0. (e) They leave a gap.")
+    # 14 tax
+
+    def tax(x):
+        z = (x - 17005) / 10000
+        return (181.19 * z + 2397) * z + 991.21 if x <= 66760 else 0.42 * x - 10636.31 if x <= 277825 else 0.45 * x - 18971.06
+
+    a(14, _all([(tax(40000), "7461"), (tax(40000) / 40000, "0.187"), (_slope(tax, 40000, 1), "0.323"), (tax(41000), "7786"), (tax(66760), "17402.95"), (0.42 * 66760 - 10636.31, "17402.89"), ((2 * 181.19 * 4.9755 + 2397) / 10000, "0.4200"), (0.42 * 277825 - 10636.31, "106050.19"), (0.45 * 277825 - 18971.06, "106050.19")]) and rounds_to(tax(41000) - tax(40000), "325"), says="(a) 7,461 euros; 18.7 per cent; 32.3 cents. (b) 675 euros more. (c) Smooth at 66,760, a corner at 277,825.")
+    # 15 where is the x
+    nine = [
+        (lambda x: x**pi, lambda x: pi * x ** (pi - 1)),
+        (lambda x: pi**x, lambda x: pi**x * ln(pi)),
+        (lambda x: x ** sqrt(x), lambda x: x ** sqrt(x) * (ln(x) + 2) / (2 * sqrt(x))),
+        (lambda x: ln(x) ** 3, lambda x: 3 * ln(x) ** 2 / x),
+        (lambda x: ln(x**3), lambda x: 3 / x),
+        (lambda x: 2 ** (x * x), lambda x: 2 ** (x * x) * ln(2) * 2 * x),
+        (lambda x: math.log10(x), lambda x: 1 / (x * ln(10))),
+        (lambda x: (x * x + 1) ** x, lambda x: (x * x + 1) ** x * (ln(x * x + 1) + 2 * x * x / (x * x + 1))),
+    ]
+    logs = lambda x: [pi * ln(x), sqrt(x) * ln(x), x * ln(pi), x * ln(x * x + 1), x * x * ln(2)]
+    a(15, all(close(_slope(f, x), d(x), rel=1e-6) for f, d in nine for x in (0.7, 1.6, 2.4)) and logs(1000) == sorted(logs(1000)) and rounds_to(nine[2][1](4), "13.545") and rounds_to((4.001 ** sqrt(4.001) - 16) / 0.001, "13.55"), says="as above. The order from slow to fast is (a), (c), (b), (h), (f).")
+    # 16 lamp
+    hill = lambda x: 40 - x * x / 250
+    t = sqrt(7500)
+    a(16, rounds_to(t, "86.6") and close(hill(t), 10) and close(hill(t) + _slope(hill, t) * (0 - t), 70, rel=1e-6) and rounds_to(2 * t / 250, "0.6928") and rounds_to(t + 10 / (2 * t / 250), "101.0") and close(hill(100) + 0.8 * 100, 80) and close(70 / 0.8, 87.5) and rounds_to(hill(87.5), "9.4") and rounds_to(70 - 0.6928 * 50, "35.4") and hill(50) == 30, says="(a) To 86.6 metres. (b) From 100 to 101 metres. (c) 40 metres. (d) Four times. (e) Into the hill.")
+    # 17 tram
+    v = 36 - sqrt(216)
+    a(17, 900 / 60 * 3.6 == 54 and rounds_to(v, "21.3") and close(v * (60 - v / 1.2), 900) and rounds_to(v * 3.6, "77") and rounds_to(21.3 * (60 - 17.75), "899.9") and rounds_to(900 / (50 / 3.6) + 50 / 3.6 / 1.2, "76.4"), says="(a) Wrong: 54 was passed. (c) At least 77 kilometres an hour. (d) At least 76 seconds.")
+    # 18 cosine plan
+    eta = lambda t: (1 + cos(pi * t)) / 2
+    a(18, eta(0) == 1 and close(eta(0.5), 0.5) and close(eta(1), 0) and close(_slope(eta, 0.5), -pi / 2, rel=1e-6) and close(_slope(eta, 0.3), -pi / 2 * sin(0.3 * pi), rel=1e-6) and rounds_to(pi / 2, "1.57") and rounds_to(math.acos(0.8) / pi, "0.205") and close(eta(math.acos(0.8) / pi), 0.9), says="(b) In the middle, 1.57 times as fast as the line. (c) 20.5 per cent each, against 10. (d) Continuous everywhere, a corner at S.")
+    # 19 only exponentials
+    tea = lambda t: 20 + 60 * exp(-0.05 * t)
+    a(19, close(_slope(tea, 7), -0.05 * (tea(7) - 20), rel=1e-6) and rounds_to(tea(20), "42.1") and close(_slope(lambda x: 1 / (1 - x), 0.4), (1 / 0.6) ** 2, rel=1e-6), says="(a) Only $$C e^{kx}$$. (b) 20 + 60 e^(−0.05t), 42 degrees. (c) No. (d) It breaks down at x = 1.")
+    # 20 jack
+    w = lambda h: sqrt(1024 - h * h)
+    a(20, _all([(w(8), "30.98"), (w(16), "27.71"), (w(24), "21.17"), (0.2 * w(8) / 8, "0.77"), (0.2 * w(16) / 16, "0.35"), (0.2 * w(24) / 24, "0.18"), ((w(8) - w(24)) / 0.2, "49"), (16 / (0.2 * w(8) / 8), "21"), (sqrt(1024 - 30.784**2), "8.74")]) and [round(4000 * w(h) / h, -2) for h in (8, 16, 24)] == [15500, 6900, 3500], says="(a) −w ⁄ h. (b) 7.7, 3.5 and 1.8 millimetres. (c) 49 turns, not 21. (d) 15,500, 6,900 and 3,500 newtons.")
+    # 21 primes
+    f = lambda x: x / ln(x)
+    d1 = lambda x: (ln(x) - 1) / ln(x) ** 2
+    d2 = lambda x: (2 - ln(x)) / (x * ln(x) ** 3)
+    primes = [n for n in range(1000, 1101) if all(n % k for k in range(2, 34))]
+    a(21, all(close(_slope(f, x), d1(x), rel=1e-5) and close(_slope(d1, x), d2(x), rel=1e-5) for x in (0.3, 0.8, 1.9, 5, 20)) and close(f(e), e) and rounds_to(e * e, "7.39") and rounds_to(f(e * e), "3.69") and d2(0.5) < 0 < d2(3) and d2(9) < 0 and rounds_to(d1(1000), "0.124") and rounds_to(d1(1e6), "0.0671") and rounds_to(1 / d1(1000), "8") and rounds_to(1 / d1(1e6), "15") and len(primes) == 16, says="(a) As in the figure: valley at (e, e), inflection at (7.39, 3.69). (b) Below e. (c) One in 8 and one in 15.")
+    # 22 water
+    a(22, _all([(exp(-0.42), "0.657"), (exp(-0.34), "0.712"), (0.994 / 1.011, "0.98318")]) and close(-0.6 - 1.1 - 0.4, -2.1), says="(a) −2.1 and −1.7 per cent a year. (b) −34 and −29 per cent. (c) 3.1 per cent a year.")
+    # 23 pooled tests
+    cost = lambda n, p=0.01: 1 / n + 1 - (1 - p) ** n
+    q = 0.99
+    c1, c2 = -0.01 - q**10 * ln(q), 0.002 - q**10 * ln(q) ** 2
+    best = min(cost(n, p) for n in range(2, 200) for p in (0.307,))
+    a(23, _all([(cost(10), "0.19562"), (cost(11), "0.19557"), (c1, "-0.0009107"), (c2, "0.0019086"), (10 - c1 / c2, "10.48"), (2**-0.5, "0.7071"), (3 ** (-1 / 3), "0.6934"), (cost(3, 0.3), "0.990"), (cost(3, 0.31), "1.005")]) and min(range(2, 50), key=cost) in (10, 11) and best > 1 > min(cost(n, 0.306) for n in range(2, 200)), says="(b) n = 10, about 0.196 tests for each person. (c) 10.48; no. (d) For p above 0.307.")
+    # 24 backwards
+    back = [
+        (lambda x: 2 * x**3 - 2 * x * x + x, lambda x: 6 * x * x - 4 * x + 1),
+        (lambda x: sin(3 * x) / 3, lambda x: cos(3 * x)),
+        (lambda x: exp(x * x), lambda x: 2 * x * exp(x * x)),
+        (lambda x: ln(x + 5), lambda x: 1 / (x + 5)),
+        (math.atan, lambda x: 1 / (1 + x * x)),
+        (lambda x: x * exp(x), lambda x: (x + 1) * exp(x)),
+        (lambda x: sin(x) / x, lambda x: (x * cos(x) - sin(x)) / x**2),
+    ]
+    a(24, all(close(_slope(f, x), d(x), rel=1e-6) for f, d in back for x in (0.4, 1.3)) and back[0][0](1) + 9 == 10, says="(a) 2x³ − 2x² + x + C, with C = 9. (b) ⅓ sin 3x. (c) $$e^{x^2}$$. (d) ln(x + 5). (e) arctan x. (f) x eˣ. (g) sin x ⁄ x. (h) No formula.")

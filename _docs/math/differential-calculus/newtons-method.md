@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/the-second-derivative/
   - /math/differential-calculus/the-mean-value-theorem/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/mixed-practice/
 ---
 
 ## The problem
