@@ -3992,3 +3992,141 @@ def _():
     f.text(40, 17, "voltage", "ink", 13, "start")
     f.text(335, 282, "angle", "ink", 13)
     return f
+
+
+# -- 10.18 paper lab 10 --------------------------------------------------------
+
+
+@figure("lab10-layers")
+def _():
+    f = Fig(660, 330, "The curve x cubed over e to the x minus 1 for x from 0 to 11. The area under it is made of layers. The lowest and by far the largest is x cubed times e to the minus x. The second lies on top of it and is thin, the third is hardly visible.")
+    ax = _panel(f, (56, 36, 576, 240), (0, 11), (0, 1.6), (1, 0.4), (0, 2, 4, 6, 8, 10), (0, 0.4, 0.8, 1.2, 1.6), show, show)
+    layer = lambda n: (lambda x: sum(x**3 * math.exp(-j * x) for j in range(1, n + 1)) if x > 0 else 0.0)
+    xs = [11 * k / 220 for k in range(221)]
+    for n, colour in ((1, "path"), (2, "active"), (3, "done")):
+        low = layer(n - 1) if n > 1 else (lambda x: 0.0)
+        ax.area([(x, layer(n)(x)) for x in xs] + [(x, low(x)) for x in reversed(xs)], colour)
+        ax.plot(layer(n), colour, 1.6, domain=(0, 11), samples=240)
+    ax.plot(lambda x: x**3 / (math.exp(x) - 1) if x > 0 else 0.0, "ink", 2.6, domain=(0, 11), samples=260)
+    ax.label(3.3, 0.6, "first layer: area 6", "path", 15, bold=True)
+    ax.seg(1.55, 0.98, 0.95, 1.3, "active", 1.4)
+    ax.label(1.0, 1.4, "second: 6/16", "active", 14, bold=True)
+    ax.label(6.6, 1.2, "Planck's curve: 6.494", "ink", 15, bold=True)
+    f.text(56, 18, "energy for each unit of x", "ink", 13, "start")
+    f.text(344, 318, "x = frequency, measured in kϑ/h", "ink", 13)
+    return f
+
+
+@figure("lab10-quarter")
+def _():
+    f = Fig(660, 300, "Left: a hole in a level wall. A column of light goes straight through it, and a slanted column of the same length goes through it at the angle phi. The slanted one is narrower. Right: a half ball cut into rings. A ring at the angle phi from the upright line has the radius sine of phi.")
+    base = 236
+    f.line(20, base, 128, base, "ink", 3)
+    f.line(212, base, 330, base, "ink", 3)
+    f.poly([(128, base), (212, base), (212, 90), (128, 90)], "path", "path", 1.4)
+    s, c = math.sin(math.radians(42)), math.cos(math.radians(42))
+    dx, dy = 200 * s, 200 * c
+    f.poly([(128, base), (212, base), (212 + dx, base - dy), (128 + dx, base - dy)], "active", "active", 1.4)
+    f.line(170, base, 170, 58, "muted", 1.6, dash="5 4")
+    f.line(170, base, 170 + 226 * s, base - 226 * c, "muted", 1.6, dash="5 4")
+    f.arc(170, base, 58, 48, 90, "ink", 2)
+    f.text(194, 166, "φ", "ink", 16, bold=True)
+    f.text(170, base + 24, "the hole", "ink", 14)
+    f.text(116, 84, "straight", "path", 14, "end", bold=True)
+    f.text(300, 200, "slanted", "active", 14, bold=True)
+    cx, r = 520, 118
+    f.arc(cx, base, r, 0, 180, "ink", 2.4)
+    f.line(cx - r, base, cx + r, base, "ink", 2.4)
+    for deg in range(10, 90, 10):
+        y = base - r * math.cos(math.radians(deg))
+        w = r * math.sin(math.radians(deg))
+        f.line(cx - w, y, cx + w, y, "muted", 1)
+    y0, y1 = (base - r * math.cos(math.radians(d)) for d in (40, 50))
+    w0, w1 = (r * math.sin(math.radians(d)) for d in (40, 50))
+    f.poly([(cx - w0, y0), (cx + w0, y0), (cx + w1, y1), (cx - w1, y1)], "active", "active", 1.6)
+    f.line(cx, base, cx, base - r - 24, "muted", 1.6, dash="5 4")
+    f.line(cx, base, cx + w1, y1, "ink", 1.8)
+    f.arc(cx, base, 34, 42, 90, "ink", 2)
+    f.text(cx + 14, base - 42, "φ", "ink", 16, bold=True)
+    f.text(cx, base + 24, "all directions: rings", "ink", 14)
+    return f
+
+
+@figure("lab10-round")
+def _():
+    f = Fig(680, 330, "Four rows of sixteen digits. Row one: 3 1 4 1 5 9 2 6 5 3 5 8 9 7 9 3. A curved line joins the third digit and the last one, which change places. In row two the fifth and the tenth change places, in row three the sixth and the seventh. In the last row the 3 from the front has changed places with the sixth digit.")
+    row = [int(ch) for ch in "3141592653589793"]
+    x = lambda i: 60 + 37.5 * i
+    for r, pair in enumerate(((2, 15), (4, 9), (5, 6), (0, 5))):
+        y = 48 + 72 * r
+        for i, digit in enumerate(row):
+            hot = i in pair
+            f.rect(x(i) - 14, y - 15, 28, 30, "active" if hot else ("path" if i == 0 and r < 3 else "muted"), "active" if hot else None)
+            f.text(x(i), y + 5, str(digit), "ink", 16, bold=hot or (i == 0 and r < 3))
+        a, b = pair
+        for px in (x(a), x(b)):
+            f.line(px, y + 15, px, y + 28, "active", 2)
+        f.line(x(a), y + 28, x(b), y + 28, "active", 2)
+        f.text(22, y + 5, str(r + 1), "muted", 14)
+        row[a], row[b] = row[b], row[a]
+    return f
+
+
+@figure("lab10-bars")
+def _():
+    f = Fig(640, 320, "The rising curve 2 x ln x from 1 to 8 and seven bars below it. The bar for k stands from k to k plus 1 and has the height of the curve at k, so its upper left corner lies on the curve.")
+    ax = _panel(f, (56, 34, 556, 236), (0, 8.4), (0, 36), (1, 10), (1, 2, 3, 4, 5, 6, 7, 8), (0, 10, 20, 30), show, show)
+    grow = lambda t: 2 * t * math.log(t) if t > 0 else 0.0
+    for k in range(2, 8):
+        _column(ax, k, k + 1, grow(k), "path")
+    ax.plot(grow, "compare", 3, domain=(1, 8.3), samples=160)
+    for k in range(1, 8):
+        ax.dot(k, grow(k), "compare")
+    ax.label(4.6, 23, "2x ln x", "compare", 15, bold=True)
+    ax.label(6.05, 6, "bars: 2k ln k", "path", 15, bold=True)
+    return f
+
+
+@figure("lab10-cut")
+def _():
+    f = Fig(680, 290, "Left: the curve h of x between 0 and 1. It is 0 at both ends, rises steeply, and has its top 0.693 at one half. At one tenth it is still 0.325. Right: two densities on the same stretch. The one for a single random card is level at 1. The one for the middle of three cards is a parabola, 0 at the ends and 1.5 in the middle.")
+    ax = _panel(f, (50, 40, 270, 200), (0, 1), (0, 0.8), (0.1, 0.2), (0, 0.5, 1), (0, 0.2, 0.4, 0.6, 0.8), show, show)
+    worth = lambda x: -x * math.log(x) - (1 - x) * math.log(1 - x) if 0 < x < 1 else 0.0
+    _under(ax, worth, 0, 1, "path", 200)
+    ax.plot(worth, "path", 3, domain=(0, 1), samples=300)
+    ax.seg(0.1, 0, 0.1, worth(0.1), "ink", 1.8, dash="4 4")
+    ax.dot(0.1, worth(0.1), "ink")
+    ax.dot(0.5, worth(0.5), "ink")
+    ax.label(0.17, 0.27, "0.325", "ink", 13, "start", dx=-8)
+    ax.label(0.5, 0.62, "ln 2", "ink", 14, bold=True)
+    f.text(185, 22, "what the cut is worth", "ink", 15, bold=True)
+    bx = _panel(f, (390, 40, 270, 200), (0, 1), (0, 1.8), (0.1, 0.3), (0, 0.5, 1), (0, 0.6, 1.2, 1.8), show, show)
+    bx.plot(lambda x: 1.0, "muted", 3, domain=(0, 1), dash="7 5")
+    bx.plot(lambda x: 6 * x * (1 - x), "done", 3, domain=(0, 1), samples=160)
+    bx.label(0.5, 0.82, "one card", "ink", 14, bold=True)
+    bx.label(0.5, 1.62, "middle of three", "done", 14, bold=True)
+    f.text(525, 22, "how often it happens", "ink", 15, bold=True)
+    f.text(185, 280, "share x of the cut", "ink", 13)
+    f.text(525, 280, "share x of the cut", "ink", 13)
+    return f
+
+
+@figure("lab10-stop")
+def _():
+    f = Fig(640, 320, "Dots for M from 1 to 25. The value falls from 5.6 at M = 1 to minus 6.7 at M = 5, reaches its lowest value of minus 8.5 at M = 9 and rises slowly, to minus 3.3 at M = 20 and 0.7 at M = 25.")
+    ax = _panel(f, (60, 34, 550, 236), (0, 26), (-10, 7), (1, 2), (1, 5, 9, 15, 20, 25), (-10, -6, -2, 2, 6), show, show)
+    har = [0.0]
+    for k in range(1, 40):
+        har.append(har[-1] + 1 / k)
+    val = lambda m: (8 * m + 71 - 70 * har[m + 2] + 270 / (m + 2) + 54 / (2 * m + 3) - 36 * har[m + 1] / (m + 2)) / 6
+    ax.area([(5, -10), (5, 7), (20, 7), (20, -10)], "done")
+    ax.seg(0, 0, 26, 0, "ink", 1.2)
+    for m in range(1, 25):
+        ax.seg(m, val(m), m + 1, val(m + 1), "path", 1.6)
+    for m in range(1, 26):
+        ax.dot(m, val(m), "active" if m == 9 else "path")
+    ax.label(12.5, 4.6, "from 5 to 20", "done", 15, bold=True)
+    ax.label(9, -7.2, "M = 9", "active", 15, bold=True)
+    f.text(60, 18, "f(M)", "ink", 13, "start")
+    f.text(335, 308, "M, the largest part that is left alone", "ink", 13)
+    return f

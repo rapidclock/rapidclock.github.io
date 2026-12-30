@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/integral-calculus/first-differential-equations/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/paper-lab/
 ---
 
 In the lesson on parts every integral wants to be done by parts. Outside, an integral does not say what it wants. Often there is not even an integral, only a car at a charger, a glass that is half full, a snowplough that is late. You have to see that something is being added up.

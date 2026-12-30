@@ -1149,3 +1149,109 @@ def _(a):
     term = lambda x, j: (-1) ** j * x ** (2 * j + 1) / math.factorial(j) / (2 * j + 1)
     total = lambda x, n: sum(term(x, j) for j in range(n))
     a(24, _all([(total(1, n), s) for n, s in ((2, "0.66667"), (3, "0.76667"), (4, "0.74286"), (5, "0.74749"), (6, "0.74673"))] + [(term(2, j), s) for j, s in enumerate(("2", "-2.667", "3.2", "-3.048", "2.370", "-1.552", "0.875"))] + [(total(2, 5), "1.856"), (total(2, 6), "0.305"), (total(2, 12), "0.880"), (total(2, 16), "0.8821"), (sqrt(pi) / 2 * math.erf(1), "0.746824"), (sqrt(pi) / 2 * math.erf(2), "0.882081")]), says="(a) 0.74749. (b) In turn above and below. (c) At first the totals jump wildly, then they settle at the same value. (d) That the sum has a value, that it is the function, and that it may be integrated term by term.")
+
+
+# ----- Stage 10 paper lab -----
+
+
+@page(S + "paper-lab/")
+def _(a):
+    exp, ln, sqrt, sin, cos, pi, e = math.exp, math.log, math.sqrt, math.sin, math.cos, math.pi, math.e
+    har = lambda n: sum((F(1, j) for j in range(1, n + 1)), F(0))
+
+    # 1 complexions
+    row = [7, 38, 11, 0, 9, 2, 20, 4, 4, 5]
+    ways = lambda n, p: math.comb(n + p - 1, p)
+    a(1, sum(row) == 100 and len(row) == 10 and ways(2, 3) == 4 and ways(3, 2) == 6 and rounds_to(ways(10, 100) / 1e12, "4.263") and rounds_to(ln(ways(10, 100)), "29.08") and math.factorial(9) == 362880, says="(a) Yes. (b) Four; stars and bars. (c) 4.263 · 10¹² and 29.08.")
+    # 2 the daring line
+    true = lambda n: (math.lgamma(11 * n) - math.lgamma(n) - math.lgamma(10 * n + 1)) / n
+    rough = lambda n, p: (n + p) * ln(n + p) - n * ln(n) - p * ln(p)
+    a(2, _all([(true(10), "2.9081"), (true(100), "3.2953"), (true(1000), "3.3443"), (true(10000), "3.3502"), (rough(10, 100) / 10, "3.3510"), (rough(10, 100), "33.51"), (110 * ln(110), "517.05"), (10 * ln(10), "23.03"), (100 * ln(100), "460.52"), (1e10 / math.factorial(10), "2756"), (math.lgamma(101), "363.7"), (0.5 * ln(2 * pi * 100 * 110 / 10), "4.42"), (0.5 * ln(1000), "3.45"), (100 * (33.51 / 29.08 - 1), "15")]), says="(a) As a value for N! it is useless. (b) They cancel. (c) 33.51 instead of 29.08. (d) The gap in the whole grows like ½ ln N, so for one resonator it goes to 0.")
+    # 3 entropy and energy
+    ent = lambda x: (1 + x) * ln(1 + x) - x * ln(x)
+    a(3, rounds_to(ent(10), "3.3510") and rounds_to(ln(1.1), "0.0953") and rounds_to(ent(9.9), "3.34142") and rounds_to(ent(10.1), "3.36048") and close(_area(lambda w: 2 * w * ln(1 + 1 / w**2), 1e-9, sqrt(10), 40000), ent(10), rel=1e-5) and close((ent(3.001) - ent(2.999)) / 0.002, ln(4 / 3), rel=1e-5) and close(1 / (exp(ln(1.1)) - 1), 10), says="(a) N{(1 + x) ln(1 + x) − x ln x}. (b) U = ε/($$e^{\\varepsilon/k\\vartheta}$$ − 1). (c) The same function; the bracket is 0 at the lower end. (d) kϑ, and nearly 0.")
+    # 4 the letter f
+    a(4, close((ln(3.001 / 2) - ln(2.999 / 2)) / 0.002, 1 / 3, rel=1e-5), says='(a) No, f stands for "some function", each time a new one. (b) Into the new ruler, dw = dU/ν. (c) Six.')
+    # 5 the whole area
+    curve = lambda x: x**3 / (exp(x) - 1)
+    whole = _area(curve, 1e-9, 60, 20000)
+    a(5, close(whole, pi**4 / 15, rel=1e-6) and close(curve(0.001), 1e-6, rel=1e-3) and 2**4 == 16, says="(a) The four factors give $$\\vartheta^4$$. (b) Yes. (c) Infinite.")
+    # 6 layers
+    rest = lambda n: _area(lambda x: x**3 * exp(-n * x) / (exp(x) - 1), 1e-9, 60, 20000)
+    a(6, all(close(_area(lambda x: x**3 * exp(-n * x), 0, 60, 20000), 6 / n**4, rel=1e-5) and rest(n) < 2 / n**3 for n in (1, 2, 3, 4)) and rounds_to(rest(1), "0.494") and rounds_to(100 * (1 - 1 / 1.0823), "7.6") and rounds_to(6 * 0.0823, "0.494"), says="(a) A geometric series, for x > 0. (b) 6/n⁴. (c) The rest is below 2/n³, so the exchange is allowed. (d) 7.6 per cent.")
+    # 7 the tail
+    four = sum(1 / j**4 for j in (1, 2, 3, 4))
+    a(7, _all([(four, "1.078752"), (1 / (3 * 4.5**3), "0.003658"), (four + 1 / (3 * 4.5**3), "1.082410"), (pi**4 / 90, "1.082323"), (pi**4 / 15, "6.494"), (1 / 81, "0.012346"), (1 / 256, "0.003906")]) and 1 / (3 * 15**3) < 1e-4 < 1 / (3 * 14**3), says="(a) 1.0788. (b) 1.0824. (c) About 15.")
+    # 8 the quarter
+    a(8, close(_area(lambda f: cos(f) * sin(f), 0, pi / 2), 0.5, rel=1e-6) and close(_area(sin, 0, pi / 2), 1, rel=1e-6) and _all([(373**4 / 1e10, "1.93569"), (273**4 / 1e10, "0.55546"), ((373**4 - 273**4) / 1e10, "1.38023"), (4 * 7.31e5 / (3e10 * (373**4 - 273**4)) * 1e15, "7.062"), (2 / pi, "0.64")]), says="(a) cw. (b) Half. (c) ½. (d) ½ · ½ = ¼. (e) 7.062 · 10⁻¹⁵; it removes the instrument, and by the law of the fourth power.")
+    a("8, what the angle would do", 1 - 0.25 / (1 / pi) > 0.2, says="more than a fifth too small")
+    # 9 the constants
+    big, q = 7.061e-15 * 2.7e31 / (48 * pi * 1.0823), 4.9651 * 0.294 / 3e10
+    k, h = 1.1682e15 * 4.866e-11**3, 1.346e-16 * 4.866e-11
+    a(9, _all([(48 * pi * 1.0823, "163.21"), (big / 1e15, "1.168"), (q * 1e11, "4.866"), (k * 1e16, "1.346"), (h * 1e27, "6.55"), (8.31e7 / 1.346e-16 / 1e23, "6.17")]), says="(a) 1.168 · 10¹⁵. (b) 4.866 · 10⁻¹¹. (c) k = 1.346 · 10⁻¹⁶ erg per degree, h = 6.55 · 10⁻²⁷ erg seconds. (d) 6.17 · 10²³.")
+    # 10 two errors
+    sigma = 2 * pi**5 * 1.380649e-23**4 / (15 * 6.62607015e-34**3 * 299792458**2)
+    now = sigma * (373**4 - 273**4) / 1e4
+    dk, dh = 1.346 / 1.380649 - 1, 6.55 / 6.62607 - 1
+    a(10, _all([(now, "0.07826"), (0.0731 / 0.07826, "0.934"), (0.294 / 0.28978, "1.0146"), (-6.6 + 3 * 1.46, "-2.2"), (-6.6 + 4 * 1.46, "-0.8"), (100 * dk, "-2.5"), (100 * dh, "-1.1"), (1.0146**4, "1.0597"), (0.934 * 1.0597, "0.990"), (100 * (1 - 0.934 * 0.9854**4), "12")]), says="(a) −6.6 and +1.5 per cent. (b) About −2.2 and −0.8 per cent. (c) The peak, because of the fourth power; careful, and lucky.")
+    # 11 six slips
+    a(11, _all([(4.9561 * 0.294 / 3 * 10, "4.857"), (4.9651 * 0.294 / 3 * 10, "4.866"), (1 + 1 / 24 + 1 / 34 + 1 / 44, "1.094"), (7.061e15 / 1e7 / 4.184e6 / 10, "17")]) and 1e45 < 7.061e15 * 2.7e31 / 163.21 < 1e46, says="A: 1/2⁴ and so on. B: $$10^{-15}$$. C: $$\\lambda_m\\theta$$. D: with respect to λ. E: 4.9651, and $$10^{-11}$$.")
+    # 12 the figure
+    def round_one(cards):
+        c = [None] + cards + [99]
+        i, j, v, swaps, looks = 1, len(cards) + 1, c[1], 0, 0
+        while True:
+            i, looks = i + 1, looks + 1
+            while c[i] < v:
+                i, looks = i + 1, looks + 1
+            j, looks = j - 1, looks + 1
+            while c[j] > v:
+                j, looks = j - 1, looks + 1
+            if j < i:
+                break
+            c[i], c[j], swaps = c[j], c[i], swaps + 1
+        c[1], c[j] = c[j], c[1]
+        return c[1:-1], j, swaps, looks
+
+    printed, digits = [int(x) for x in "3141592653589743"], [int(x) for x in str(3141592653589793)]
+    second = [int(x) for x in "2131339655589794"]
+    a(12, round_one(digits) == (second, 6, 3, 17) and sorted(digits) == sorted(second) != sorted(printed) and printed[:14] == digits[:14] and (printed.count(4), printed.count(9), second.count(4), second.count(9)) == (2, 2, 1, 3) and round_one(second[6:])[0] == [7, 6, 5, 5, 5, 8, 4, 9, 9, 9] and round_one([7, 6, 5, 5, 5, 8, 4])[0] == [4, 6, 5, 5, 5, 7, 8], says="(a) One of the two lines is wrong. (b) The fifteenth digit must be 9. (c) 3 exchanges, 17 comparisons. (d) It is not larger than M.")
+    # 13 collapse
+    f = [F(0)]
+    for n in range(1, 60):
+        f.append(n + 1 + 2 * sum(f) / n)
+    a(13, f[1:4] == [2, 5, F(26, 3)] and all(f[n] == 2 * (n + 1) * (har(n + 1) - 1) for n in range(1, 60)) and rounds_to(float(har(1001)), "7.48647") and rounds_to(2 * 1001 * 6.48647, "12986") and rounds_to(float(2 * 1001 * har(1000) - 4000), "10986"), says="(a) 2, 5 and 26/3. (b) Only $$2F_{N-1}$$. (c) The same expression stands at N and at N − 1. (d) 12,986. (e) No; 2 comparisons more in each of 1,000 rounds.")
+    # 14 by parts
+    g = [F(j * j + 3, j + 2) for j in range(12)]
+    left = lambda lo, hi: sum(g[j - 1] * (F(1, j) - F(1, j + 1)) for j in range(lo, hi + 1))
+    right = lambda lo, hi: sum((g[j] - g[j - 1]) * F(1, j + 1) for j in range(lo, hi + 1)) + g[lo - 1] / lo - g[hi] / (hi + 1)
+    a(14, left(2, 3) == right(2, 3) and left(4, 11) == right(4, 11), says="(a) Equal. (b) Shift the number. (c) The last two pieces; f was differentiated, the factor 1/k − 1/(k + 1) was a step. (d) ∇f is simpler than f.")
+    # 15 the bound
+    c = [F(0), F(0)]
+    for n in range(2, 200):
+        c.append(n - 1 + 2 * sum(c) / n)
+    a(15, all(c[n] <= 2 * n * ln(n) + 1e-12 for n in range(1, 200)) and all(sum(2 * j * ln(j) for j in range(1, n)) <= n * n * ln(n) - n * n / 2 + 0.5 for n in range(1, 200)) and close(_area(lambda x: 2 * x * ln(x), 1, 7), 49 * ln(7) - 24, rel=1e-6) and rounds_to(2000 * ln(1000), "13816") and rounds_to(100 * (13816 / 10986 - 1), "26") and rounds_to(4 * ln(2), "2.77"), says="(a) The sum of 2k ln k. (b) n² ln n − ½n² + ½. (c) The bound becomes 2n ln n − 1 + 1/n. (d) For the kind of growth; not for a comparison of programs.")
+    # 16 the smooth copy
+    s = lambda x: 2 * x * ln(x) - 2.85 * x
+    a(16, close(5 * (s(5.001) - s(4.999)) / 0.002 - s(5), 10, rel=1e-6) and rounds_to(2 * 0.5772 - 4, "-2.85") and rounds_to((2000 * ln(1000) - 2846) / 10, "1097"), says="(a) xF′ − F = 2x. (b) 2x ln x + cx. (c) The table. (d) The leading piece is right, the constant stays open.")
+    # 17 the best possible
+    top = 2 * (10**6 + 1) * 14.3927 - 4e6
+    a(17, _all([(2 * ln(2), "1.386"), (top / 1e6, "24.79"), (1e6 * (19.93 - 1.44) / 1e6, "18.49"), (24.79 / 18.49, "1.34"), (10986 / (9966 - 1440), "1.29"), (math.log2(1e6), "19.93"), (1000 * math.log2(1000), "9966"), (sum(1 / j for j in range(1, 10**6 + 1)), "14.3927")]), says="(a) 1.386. (b) By 34 per cent. (c) The next piece is large for every n that occurs in life.")
+    # 18 a good cut
+    worth = lambda x: -x * ln(x) - (1 - x) * ln(1 - x)
+    a(18, close(_area(worth, 1e-9, 1 - 1e-9, 20000), 0.5, rel=1e-5) and close(_area(lambda x: 6 * x * (1 - x) * worth(x), 1e-9, 1 - 1e-9, 20000), F(7, 12), rel=1e-5) and _all([(worth(0.1), "0.3251"), (1 / worth(0.1), "3.08"), (12 / 7, "1.714"), (0.1 * ln(10), "0.2303"), (-0.9 * ln(0.9), "0.0948")]) and close(worth(0.5), ln(2)) and 1 / (har(4) - har(2)) == F(12, 7) and 1 / (har(2) - har(1)) == 2, says="(a) By a · n · h(x). (b) Mean ½, a = 2. (c) a = 1/ln 2, n log₂ n. (d) a = 12/7. (e) a = 3.08; only half as much again.")
+    # 19 smallest cases
+    rounds = lambda n, m: F(2 * (n + 1), m + 2) - 1
+    looks = lambda n, m: (n + 1) * (2 * har(n + 1) - 2 * har(m + 2) + 1)
+    swaps = lambda n, m: looks(n, m) / 6 - rounds(n, m) / 2
+    orders = [(1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1)]
+    a(19, looks(2, 0) == 5 and looks(3, 0) == F(26, 3) and swaps(2, 0) == F(-1, 6) and swaps(2, 1) == 0 and swaps(3, 1) == F(1, 6) and [round_one(list(o))[2] for o in orders] == [0, 0, 0, 1, 0, 0] and rounds_to(float(swaps(1000, 0)), "1664.3") and rounds_to(1001 / 3, "333.7") and rounds_to(1001 / 18, "55.6"), says="(a) Both fit. (b) −1/6, a negative number of exchanges. (c) For N = 1. (d) 0 and 1/6, both right; no, but the condition should be M ≥ 1.")
+    # 20 where to stop
+    part = lambda m: float(8 * m + 71 - 70 * har(m + 2) + F(270, m + 2) + F(54, 2 * m + 3) - 36 * har(m + 1) / (m + 2)) / 6
+    z = (70 + sqrt(4900 + 8640)) / 16
+    whole20 = lambda n, m: float(24 * rounds(n, m) + 11 * swaps(n, m) + 4 * looks(n, m) + 3 * (n + 1) * (1 - 2 * har(m + 1) / (m + 2)) + 8 * (n + 1) * F(m * (m - 1), 6 * (m + 2)) + 9 * (F(n + 1, 2 * m + 3) - 1) + 7 * n)
+    a(20, min(range(1, 40), key=part) == 9 and _all([(part(9), "-8.477"), (part(5), "-6.729"), (part(20), "-3.299"), (part(1), "5.578"), (z, "11.6"), (8 - 70 / 11.6 - 270 / 11.6**2, "-0.04"), (whole20(1000, 9), "78910"), (100 * 17480 / 1057203, "1.7"), (100 * 51800 / 1057203, "4.9"), (100 * 14069 / 78910, "17.8"), (100 * 140560 / 1057203, "13.3"), (14.055 * 1001, "14069")]) and close(whole20(1000, 9), float(F(35, 3) * 1001 * har(1001) - F(69, 2)) + 1001 * part(9)), says="(a) About 7. (b) z = 11.6, M about 9.6. (c) 1.7 and 4.9 per cent; the minimum is flat. (d) 17.8 ✓ and 13.3, where 14 is printed.")
+    # 21 the short form
+    a(21, 4 * 2 + F(11, 3) == F(35, 3) and _all([(35 / 3, "11.6667"), (7 - 2 * pi**2 / 3, "0.4203"), (sqrt(7 - 2 * pi**2 / 3), "0.648"), (100 * 648 / 13816, "4.7"), (2e6 * ln(1e6) / 1e6, "27.6"), (100 * 0.648 / 27.6, "2.3"), (35 / 3 * 0.5772157 + part(9), "-1.743")]), says="(a) 8 + 11/3. (b) 0.648; it comes from the sum of 1/k². (c) 4.7 and 2.3 per cent; large piles have little scatter.")
+    # code
+    a("code, good data", _all([(4 * 7.826e5 / (3e10 * (373**4 - 273**4)) * 2.7e31 / (48 * pi * 1.08241) * (4.9651 * 0.28978 / 3e10) ** 4 * 1e27, "6.616"), (4 * 7.826e5 / (3e10 * (373**4 - 273**4)) * 2.7e31 / (48 * pi * 1.08241) * (4.9651 * 0.28978 / 3e10) ** 3 * 1e16, "1.380")]), says="You get h = 6.616 · 10⁻²⁷ and k = 1.380 · 10⁻¹⁶")
