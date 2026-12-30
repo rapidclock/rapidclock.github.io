@@ -374,3 +374,88 @@ def _(a):
 
     small = lambda n, p: sum(math.prod((1 - p) * p ** (h - 1) for h in o) * path(o) for o in itertools.product(range(1, 15), repeat=n))
     a("paper figure", path([1, 2, 1, 3, 1, 1, 2, 1, 1, 2]) == 5 and close(small(3, 0.25), far(3, 0.25), rel=1e-6), says="After five hops it stands right in front of the goal.")
+
+
+# ----- 14.5 variance and covariance -----
+
+
+def _var(pairs):
+    """The variance of a list of (value, probability)."""
+    pairs = list(pairs)
+    return _mean((v * v, w) for v, w in pairs) - _mean(pairs) ** 2
+
+
+def _cov(table):
+    """The covariance of a list of (x, y, probability)."""
+    table = list(table)
+    return _mean((x * y, w) for x, y, w in table) - _mean((x, w) for x, _, w in table) * _mean((y, w) for _, y, w in table)
+
+
+@page(S + "variance-and-covariance/")
+def _(a):
+    root = math.sqrt
+    sure = math.erf(1 / (root(500) * 0.02) / root(2))
+    a("problem", 500 * 0.02 == 10 and 500 * 2 == 1000 and 0.95 < sure < 0.99 and rounds_to(root(500) * 0.02, "0.45") and rounds_to(root(500), "22.4"), says="In nineteen of them there are exactly 500 screws")
+    third = F(1, 3)
+    good, bad = [(490, third), (500, third), (510, third)], [(440, third), (500, third), (560, third)]
+    a("step 1", _all([(_var(good), "66.7"), (_var(bad), "2400"), (root(_var(good)), "8.2"), (root(_var(bad)), "49"), (20 / 3, "6.7"), (120 / 3, "40")]), says="8.2 grams and 49 grams")
+    die = [(k, F(1, 6)) for k in range(1, 7)]
+    a("step 2", _var(die) == F(35, 12) and rounds_to(35 / 12, "2.92") and rounds_to(root(35 / 12), "1.71") and _var((3 * v + 5, w) for v, w in die) == 9 * _var(die), says="91/6 − 12.25 = 2.92")
+    a("step 3", _var((i + j, F(1, 36)) for i, j in PAIRS) == F(35, 6) and _var((2 * v, w) for v, w in die) == F(35, 3) and _var((v + 7 - v, w) for v, w in die) == 0 and _all([(35 / 6, "5.83"), (35 / 3, "11.67")]), says="The variance is 4 · 2.917 = 11.67.")
+    a("step 4", all(close(_var(enumerate(_some_of(n, p))), n * p * (1 - p)) for n, p in ((100, 0.5), (13, 0.2))) and root(25) == 5, says="with a standard deviation of √25 = 5")
+    common = lambda n, r: root((1 - r) / n + r)
+    a("step 5", _all([(0.02 / root(10), "0.00632"), (500 * 0.00632, "3.2")]) and 0.99 / 1e6 + 0.01 >= 1 / 100 and common(25, 0) == 0.2 and common(100, 0) == 0.1, says="500 · 0.00632 = 3.2 grams")
+    table = [[1, 0.3, 0.3], [0.3, 1, 0.3], [0.3, 0.3, 1]]
+    a("step 5 formula", close(sum(map(sum, table)) / 9, (1 - 0.3) / 3 + 0.3), says=r"\sigma^2\Bigl(\frac{1-\rho}{n} + \rho\Bigr)")
+    square = [(x, x * x, third) for x in (-1, 0, 1)]
+    a("proof other way", _cov(square) == 0 and _var((x + y, w) for x, y, w in square) == F(8, 9), says="The covariance is 0, although Y is *completely* fixed by X.")
+    a("proof sides", [root(9 + 16 + 24 * r) for r in (1, 0, -1)] == [7, 5, 1], says="At a right angle it is 5.")
+
+    off = lambda m: 0.5 * 0.02 * root(500 + 250000 / m)
+    a("ex1", close(off(125), 0.5) and off(124) > 0.5 and _all([(off(10), "1.6"), (off(50), "0.74"), (off(500), "0.32"), (0.01 * root(500), "0.22"), (root(9 + 0.25), "3.04")]) and close(1 / 0.0004, 2500), says=r"m \ge 125")
+    mix = lambda w, r: 36 * w * w + 9 * (1 - w) ** 2 + 36 * r * w * (1 - w)
+    best = lambda r: min((mix(k / 7000, r), k / 7000) for k in range(7001))
+    a("ex2", close(best(-0.5)[1], 2 / 7) and _all([(best(-0.5)[0], "3.86"), (root(best(-0.5)[0]), "1.96"), (2 / 7, "0.29"), (9 - 36**2 / 252, "3.86")]) and best(0.5)[1] == 0 and all(close(mix(w, -0.5), 63 * w * w - 36 * w + 9) and close(mix(w, 0.5), 27 * w * w + 9) for w in (0, 0.3, 1)) and best(0.49)[1] > 0 and best(0.51)[1] == 0, says="Then V = 9 − 36²/252 = 3.86, and σ = 1.96.")
+    a("ex3", _all([(root(72), "8.5"), (root(72 / 10), "2.7"), (0.99 * 36, "35.64"), (72 - 71.28, "0.72"), (root(0.72), "0.85"), (root(0.072), "0.27")]) and 1.7 < 0.5 / 0.27 < 2, says="the variance of the difference is 72 − 71.28 = 0.72")
+
+    train = [(28, F(1, 4)), (30, F(1, 2)), (32, F(1, 4))]
+    car = [(20, F(6, 10)), (45, F(4, 10))]
+    a(1, _mean(train) == _mean(car) == 30 and _var(train) == 2 and _var(car) == 150 and _all([(root(2), "1.4"), (root(150), "12.2")]), says="(a) 30 and 30. (b), (c) 2 and 150. (d) The train.")
+    a(2, close(20 * 1.8 + 32, 68) and close(3 * 1.8, 5.4) and close(5.4**2, 29.16) and 20**2 + 3**2 == 409 and 3 / root(4) == 1.5 and rounds_to(root(18), "4.24"), says="(a) 68, 5.4, 29.16. (b) 409. (c) 1.5. (d) 4.24. (e) 12 against 6.")
+    cafe = [(1, 0, F(3, 10)), (1, 1, F(2, 10)), (2, 0, F(1, 10)), (2, 1, F(4, 10))]
+    a(3, _mean((x, w) for x, _, w in cafe) == F(3, 2) and _mean((y, w) for _, y, w in cafe) == F(6, 10) and _cov(cafe) == F(1, 10) and rounds_to(0.1 / root(0.06), "0.41") and _var((x + y, w) for x, y, w in cafe) == F(69, 100) and _var((3 * x + 4 * y, w) for x, y, w in cafe) == F(849, 100) and _all([(root(8.49), "2.91"), (root(6.09), "2.47")]), says="(a) 1.5, 0.6, 1.0. (b) 0.1 and 0.41. (c) 0.69. (e) 2.91.")
+    a(4, _all([(root(1000 / 12), "9.1"), (root(1 / 12), "0.29")]) and 120000 / 12 == 100**2 and close(sum(((k + 0.5) / 1000 - 0.5) ** 2 for k in range(1000)) / 1000, 1 / 12, rel=1e-5), says="(a) 1/12. (b) 9.1 cents. (c) 120,000. (d) About 5 dollars too much.")
+    a(5, _var((x, w) for x, _, w in square) == F(2, 3) and _var((y, w) for _, y, w in square) == F(2, 9) and F(8, 9) == F(2, 3) + F(2, 9), says="True: (b), (e). False: (a), (c), (d), (f).")
+    pair = lambda w: 9 * w * w + 36 * (1 - w) ** 2
+    a(6, _all([(root(pair(0.5)), "3.35"), (0.8 * 1842 + 0.2 * 1848, "1843.2"), (pair(0.8), "7.2"), (root(pair(0.8)), "2.68"), (root(7.2 + 16), "4.82"), (root(45), "6.7")]) and min((pair(k / 1000), k) for k in range(1001))[1] == 800 and F(1, 9) + F(1, 36) == F(5, 36), says="(a) 3.35. (b) w = 0.8, 1,843.2 ± 2.68. (d) 4.82. (e) No.")
+    a(7, _all([(100 * root(0.25 / 1000), "1.6"), (100 * root(0.25 * 2.8 / 1000), "2.6"), (1000 / 2.8, "357"), (100 * root(0.25 / 250), "3.2")]) and close((4 + 12 * 0.6) / 4, 2.8) and 357 - 250 == 107, says="(a) 1.6 points. (b) 2.8 times. (c) 2.6 points. (d) 357. (e) 3.2 points.")
+    gaps = [(2, F(1, 2)), (18, F(1, 2))]
+    a(8, _mean((t * t, w) for t, w in gaps) / (2 * _mean(gaps)) == F(82, 10) and _var(gaps) == 64 and close(5 * (1 + 64 / 100), 8.2) and (10 * 10 + 90 * 90) / 100 == 82, says="(a) 0.9. (b) 8.2 minutes. (d) 5. (e) 50 and 82.")
+    storm = 5000 * root(10000 * (1 + 9999 * 0.01))
+    a(9, root(10000) * 5000 == 500000 and _all([(1 + 99.99, "101"), (storm / 1e6, "5.0"), (10000 / 101, "99"), (5000 * common(10000, 0.01), "502")]) and storm / 500000 > 10, says="(a) 1 million ± 500,000. (b) 100 ± 50. (c) 5.0 million. (d) 99. (e) Spread over regions.")
+    skill = lambda n: 64 / (64 + 36 / n)
+    a(10, root(100) == 10 and _all([(skill(2), "0.78"), (64 / 9, "7.11"), (36 / 7.11, "5.06"), (skill(6), "0.914"), (skill(5), "0.899")]) and skill(5) < 0.9 < skill(6), says="(a) 10. (b) 0.64. (c) 0.78. (d) 6.")
+
+    def small(n, b):
+        """Average and variance of the estimate of a counter with the base b after n events."""
+        stand = {0: 1.0}
+        for _ in range(n):
+            later = {}
+            for c, w in stand.items():
+                later[c + 1] = later.get(c + 1, 0) + w * b**-c
+                later[c] = later.get(c, 0) + w * (1 - b**-c)
+            stand = later
+        guess = [((b**c - 1) / (b - 1), w) for c, w in stand.items()]
+        return _mean(guess), _var(guess)
+
+    a(11, all(close(small(n, 2)[0], n) and close(small(n, 2)[1], n * (n - 1) / 2, rel=1e-6, abs_=1e-9) for n in (1, 2, 3, 40)) and close(small(60, 1.02)[0], 60) and close(small(60, 1.02)[1], 0.02 * 60 * 59 / 2, rel=1e-6) and _all([(root(499500), "707"), (math.log(20001) / math.log(1.02), "500")]) and close(root(0.02 / 2), 0.1) and 2**9 > 501 and 49 < 0.707**2 * 100 < 50, says="(a) By 3Y. (c) 71 per cent. (d) 50. (e) b = 1.02, up to about 500.")
+    half = _mean((F((i - j) ** 2, 2), F(1, 36)) for i, j in PAIRS)
+    three = lambda o: sum((x - F(sum(o), 3)) ** 2 for x in o)
+    a(12, half == F(35, 12) == F(105, 36) and _mean((three(o), F(1, 216)) for o in itertools.product(range(1, 7), repeat=3)) == 2 * F(35, 12) and 0.10 < 1 - root(0.8) < 0.11 and 0.004 < 1 - root(0.99) < 0.006, says="(a) σ². (c) (n − 1)σ², so divide by n − 1. (e) For small n.")
+    fixed = lambda n: [(sum(x == i for i, x in enumerate(o)), F(1, math.factorial(n))) for o in itertools.permutations(range(n))]
+    a(13, all(_mean(fixed(n)) == 1 == _var(fixed(n)) for n in (2, 3, 5, 6)) and all(F(1, n * (n - 1)) - F(1, n * n) == F(1, n * n * (n - 1)) for n in (2, 5, 9)) and close(_var(enumerate(_events(1, 60))), 1) and 3 + 6 * F(-1, 2) == 0, says="(a) 1/n − 1/n². (b) 1/(n(n − 1)), covariance 1/(n²(n − 1)). (c) 1. (d) Poisson with λ = 1. (e) −1/(n − 1).")
+
+    a("paper factor", all(rounds_to(root(2 / (9 * d)), s) for d, s in ((64, "0.059"), (128, "0.042"), (256, "0.029"), (512, "0.021"))) and rounds_to(2 / 576, "0.003472"), says="0.059, the value in the paper")
+    a("paper left", 2**11 == 2048 and 2**15 == 32768 and 16500 < 5.9 * 4.2**2 * 2.9**2 * 2.1**4 < 17500, says="5.9 · 4.2² · 2.9² · 2.1⁴ = 17,000")
+    toy = [(w, x, F(1, 6)) for w in (-1, 1) for x in (0, 1, 3)]
+    a("paper product", _var((w * x, q) for w, x, q in toy) == 1 * F(10, 3) and _var((x, F(1, 3)) for x in (0, 1, 3)) != F(10, 3), says="Var(wx) = Var(w) · E(x²)")

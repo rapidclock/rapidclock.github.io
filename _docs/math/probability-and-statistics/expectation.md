@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/random-variables-and-their-distributions/
   - /math/advanced-algebra/infinite-geometric-series/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/variance-and-covariance/
 ---
 
 ## The problem

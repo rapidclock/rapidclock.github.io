@@ -479,3 +479,122 @@ def _():
     f.text(x(7), y(3), "express", "muted", 13)
     f.text(x(12) + 40, y(2), "", "muted", 13)
     return f
+
+
+# -- 14.5 variance and covariance ---------------------------------------------------
+
+
+@figure("vc-spread")
+def _():
+    f = Fig(600, 230, "Two bar charts with the values 0 to 10. On the left the weights sit at 3 to 7, mostly at 5. On the right they are spread from 0 to 10. A double arrow around 5 reaches one standard deviation to each side, short on the left and long on the right.")
+    lists = (("small scatter", [0, 0, 0, 0.05, 0.2, 0.5, 0.2, 0.05, 0, 0, 0]), ("large scatter", [0.05, 0.07, 0.09, 0.12, 0.11, 0.12, 0.11, 0.12, 0.09, 0.07, 0.05]))
+    for i, (title, w) in enumerate(lists):
+        x0 = 26 + 296 * i
+        mid = _bars(f, x0, 156, 23, 250, w, lambda k: "path")
+        sigma = math.sqrt(sum(v * (k - 5) ** 2 for k, v in enumerate(w)))
+        for k in range(0, 11, 5):
+            f.text(mid(k), 172, str(k), "ink", 12.5)
+        per = mid(1) - mid(0)
+        f.line(mid(5) - per * sigma, 192, mid(5) + per * sigma, 192, "active", 2.6, arrow=True)
+        f.line(mid(5) + per * sigma, 192, mid(5) - per * sigma, 192, "active", 2.6, arrow=True)
+        f.line(mid(5), 184, mid(5), 200, "active", 2)
+        f.text(mid(5), 214, f"σ = {sigma:.2f}", "active", 14, bold=True)
+        f.text(mid(5), 20, title, "ink", 14)
+    return f
+
+
+@figure("vc-quad")
+def _():
+    f = Fig(520, 330, "A cross of two lines at the averages. In the upper right a point with a rectangle marked plus, in the lower left another one marked plus, in the upper left and lower right smaller rectangles marked minus.")
+    cx, cy = 260, 160
+    for dx, dy, sign in ((130, 92, "+"), (-150, -70, "+"), (-64, 60, "−"), (96, -40, "−")):
+        colour = "path" if sign == "+" else "warn"
+        f.rect(min(cx, cx + dx), min(cy, cy - dy), abs(dx), abs(dy), colour, colour, 1.6)
+        f.text(cx + dx / 2, cy - dy / 2 + 1, sign, colour, 26, bold=True)
+        f.dot(cx + dx, cy - dy, colour, 5.5)
+    f.line(40, cy, 480, cy, "ink", 1.8)
+    f.line(cx, 24, cx, 300, "ink", 1.8)
+    f.text(cx + 10, 292, "average of X", "ink", 13.5, "start")
+    f.text(44, cy - 12, "average of Y", "ink", 13.5, "start")
+    f.text(cx + 65, cy - 104, "X'", "path", 14)
+    f.text(cx + 143, cy - 46, "Y'", "path", 14, "start")
+    f.text(424, 56, "both above", "muted", 13)
+    f.text(76, 262, "both below", "muted", 13)
+    return f
+
+
+@figure("vc-clouds")
+def _():
+    f = Fig(640, 176, "Five small clouds of points side by side: falling, round, slightly rising, close to a rising line, and a curve like a valley. Below them stand the correlations.")
+    rng = random.Random(1405)
+    for i, rho in enumerate((-0.8, 0, 0.5, 0.95, None)):
+        x0 = 8 + 126 * i
+        f.rect(x0, 10, 118, 118, "muted", None, 1.2)
+        for _k in range(70):
+            for _try in range(50):
+                a, b = rng.gauss(0, 1), rng.gauss(0, 1)
+                if rho is None:
+                    a = 1.9 * (2 * rng.random() - 1)
+                    b = 1.15 * a * a - 1.7 + 0.25 * b
+                else:
+                    b = rho * a + math.sqrt(1 - rho * rho) * b
+                if abs(a) < 2.6 and abs(b) < 2.6:
+                    break
+            f.dot(x0 + 59 + 21 * a, 69 - 21 * b, "path" if rho is not None else "compare", 2.3)
+        f.text(x0 + 59, 146, "ρ = 0" if not rho else f"ρ = {rho}".replace("-", "−"), "ink", 14, bold=True)
+    f.text(8 + 126 * 4 + 59, 164, "and yet not free", "muted", 12.5)
+    return f
+
+
+@figure("vc-sides")
+def _():
+    f = Fig(620, 190, "Three times the sides 3 and 4. On the left they lie in one line and reach 7. In the middle they stand at a right angle and the third side is 5. On the right the second runs back over the first and 1 is left.")
+    s = 25
+    f.line(16, 110, 16 + 4 * s, 110, "path", 3.2, arrow=True)
+    f.line(16 + 4 * s, 110, 16 + 7 * s, 110, "compare", 3.2, arrow=True)
+    f.text(16 + 2 * s, 94, "4", "path", 15, bold=True)
+    f.text(16 + 5.5 * s, 94, "3", "compare", 15, bold=True)
+    f.brace(16, 16 + 7 * s, 124, "7", "active", below=True)
+    f.text(16 + 3.5 * s, 178, "ρ = 1", "ink", 14)
+    x = 262
+    f.line(x, 130, x + 4 * s, 130, "path", 3.2, arrow=True)
+    f.line(x + 4 * s, 130, x + 4 * s, 130 - 3 * s, "compare", 3.2, arrow=True)
+    f.line(x, 130, x + 4 * s, 130 - 3 * s, "active", 3.2, arrow=True)
+    f.rect(x + 4 * s - 11, 119, 11, 11, "muted", None, 1.2)
+    f.text(x + 2 * s, 146, "4", "path", 15, bold=True)
+    f.text(x + 4 * s + 13, 130 - 1.5 * s, "3", "compare", 15, bold=True)
+    f.text(x + 1.5 * s, 80, "5", "active", 15, bold=True)
+    f.text(x + 2 * s, 178, "ρ = 0", "ink", 14)
+    x = 460
+    f.line(x, 110, x + 4 * s, 110, "path", 3.2, arrow=True)
+    f.line(x + 4 * s, 98, x + s, 98, "compare", 3.2, arrow=True)
+    f.line(x, 98, x + s, 98, "active", 3.2, arrow=True)
+    f.text(x + 2 * s, 128, "4", "path", 15, bold=True)
+    f.text(x + 2.7 * s, 82, "3", "compare", 15, bold=True)
+    f.text(x + 0.45 * s, 82, "1", "active", 15, bold=True)
+    f.text(x + 2 * s, 178, "ρ = −1", "ink", 14)
+    return f
+
+
+@figure("vc-mix")
+def _():
+    f = Fig(290, 230, "Three curves over the share of the kayaks from 0 to 1. All begin at 3 and end at 6. The lowest one dips to 1.96 at 0.29, the middle one to 2.68 at 0.2, and the upper one rises from the start.")
+    ax = _Open(f, (34, 14, 246, 176), (0, 1), (0, 6.6))
+    for rho, colour in ((0.5, "warn"), (0, "path"), (-0.5, "active")):
+        go = lambda w, r=rho: math.sqrt(36 * w * w + 9 * (1 - w) ** 2 + 36 * r * w * (1 - w))
+        _curve(ax, go, 0, 1, colour, 2.6, 60)
+    f.dot(ax.X(2 / 7), ax.Y(1.964), "active", 5)
+    f.dot(ax.X(0.2), ax.Y(2.683), "path", 4.5)
+    f.dot(ax.X(0), ax.Y(3), "ink", 4.5)
+    f.dot(ax.X(1), ax.Y(6), "ink", 4.5)
+    f.text(ax.X(0.34), ax.Y(1.45), "−0.5", "active", 13.5, "start", bold=True)
+    f.text(ax.X(0.43), ax.Y(2.62), "0", "path", 13.5, bold=True)
+    f.text(ax.X(0.36), ax.Y(4.1), "0.5", "warn", 13.5, "end", bold=True)
+    f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(6.4), "ink", 1.6)
+    for v in (2, 4, 6):
+        f.text(ax.X(0) - 8, ax.Y(v), str(v), "ink", 12.5, "end")
+    for w in (0, 0.5, 1):
+        f.text(ax.X(w), ax.Y(0) + 15, str(w), "ink", 12.5)
+    f.text(ax.X(0.5), 222, "share w of the kayaks", "ink", 13)
+    return f

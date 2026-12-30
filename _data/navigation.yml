@@ -1505,6 +1505,8 @@
       url: /math/probability-and-statistics/random-variables-and-their-distributions/
     - title: Expectation
       url: /math/probability-and-statistics/expectation/
+    - title: Variance and Covariance
+      url: /math/probability-and-statistics/variance-and-covariance/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

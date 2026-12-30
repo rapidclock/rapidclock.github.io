@@ -389,6 +389,10 @@
   auto: false
   home: /math/algebra-refresher/lines/
   definition: "The two numbers that say where a point lies: how far across and how far up."
+- term: "correlation"
+  also: ["correlations", "correlation coefficient"]
+  home: /math/probability-and-statistics/variance-and-covariance/
+  definition: "The covariance divided by the two standard deviations. A number from −1 to 1 that says how closely two quantities follow a common straight line."
 - term: "cosecant"
   also: ["csc"]
   home: /math/trigonometry/tangent-and-reciprocal-functions/
@@ -407,6 +411,14 @@
   also: ["counterexamples"]
   home: /math/reading-and-reasoning/quantifiers/
   definition: "One case that meets the conditions of a claim and breaks its conclusion. One is enough to show that the claim is false."
+- term: "covariance"
+  also: ["covariances"]
+  home: /math/probability-and-statistics/variance-and-covariance/
+  definition: "The average of the product of the distances of two random variables from their averages. Positive if they tend to go up and down together."
+- term: "covariance matrix"
+  also: ["covariance matrices"]
+  home: /math/probability-and-statistics/variance-and-covariance/
+  definition: "The table of all covariances between several random variables. The variances stand on its diagonal, and no eigenvalue is negative."
 - term: "cover-up rule"
   home: /math/advanced-algebra/partial-fractions/
   definition: "A fast way to split a fraction: cover one factor of the bottom and put its zero into what is left."
@@ -1838,6 +1850,10 @@
 - term: "standard basis"
   home: /math/linear-algebra/matrices-as-machines/
   definition: "The vectors with a single 1 and otherwise zeros, one for each place of the list. Every vector is a mixture of them, with its own components as amounts."
+- term: "standard deviation"
+  also: ["standard deviations"]
+  home: /math/probability-and-statistics/variance-and-covariance/
+  definition: "The square root of the variance, in the unit of the number itself. It says how far the number typically lies from its average."
 - term: "steady state"
   also: ["steady states"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/
@@ -2011,6 +2027,10 @@
   auto: false
   home: /math/algebra-refresher/expressions/
   definition: "A letter that stands for a number."
+- term: "variance"
+  also: ["variances"]
+  home: /math/probability-and-statistics/variance-and-covariance/
+  definition: "The average of the squared distance of a random variable from its expected value. For independent numbers the variances add."
 - term: "vector"
   also: ["vectors"]
   home: /math/trigonometry/vectors-in-the-plane/

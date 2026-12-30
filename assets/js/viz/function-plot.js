@@ -2782,6 +2782,47 @@ function seats(p) {
 }
 /* end of seats */
 
+/* Common: how the scatter of a mean falls with the number of readings, if each pair has the correlation r. */
+function common(p) {
+  const n = Math.round(num(p.n, 25, 1, 200));
+  const r = num(p.r, 0, 0, 1);
+  const sd = (m, q) => Math.sqrt((1 - q) / m + q);
+  const X = (m) => 78 + ((m - 1) / 199) * 452;
+  const Y = (v) => 322 - v * 274;
+  const prims = [];
+  for (let v = 0; v <= 10; v += 2) {
+    prims.push({ k: "path", id: `g${v}`, points: [[74, Y(v / 10)], [536, Y(v / 10)]], state: v ? "muted" : "path", width: v ? 1 : 2, opacity: v ? 0.4 : 1 });
+    prims.push({ k: "text", id: `y${v}`, x: 66, y: Y(v / 10), text: v ? `${(v / 10).toFixed(1)} σ` : "0", size: 13, state: "path", anchor: "end" });
+  }
+  for (const m of [1, 50, 100, 150, 200]) prims.push({ k: "text", id: `x${m}`, x: X(m), y: Y(0) + 17, text: String(m), size: 13, state: "path" });
+  const curve = (q) => {
+    const points = [];
+    for (let m = 1; m <= 200; m = m < 20 ? m + 0.25 : m + 2) points.push([X(m), Y(sd(m, q))]);
+    points.push([X(200), Y(sd(200, q))]);
+    return points;
+  };
+  prims.push({ k: "path", id: "free", points: curve(0), state: "compare", width: 2.4, dashed: true });
+  prims.push({ k: "path", id: "real", points: curve(r), state: "path", width: 3 });
+  if (r > 0) prims.push({ k: "path", id: "floor", points: [[X(1), Y(Math.sqrt(r))], [X(200), Y(Math.sqrt(r))]], state: "warn", width: 2, dashed: true });
+  if (r > 0) prims.push({ k: "text", id: "ft", x: 532, y: r > 0.9 ? Y(Math.sqrt(r)) + 16 : Y(Math.sqrt(r)) + 14, text: "never below this", size: 13, state: "warn", anchor: "end" });
+  prims.push({ k: "path", id: "at", points: [[X(n), Y(0)], [X(n), Y(sd(n, r))]], state: "active", width: 2, dashed: true });
+  prims.push({ k: "dot", id: "dot", x: X(n), y: Y(sd(n, r)), r: 7, state: "active" });
+  prims.push({ k: "text", id: "xn", x: 304, y: 362, text: "number of readings", size: 14, state: "path" });
+  prims.push({ k: "path", id: "kd", points: [[320, 20], [346, 20]], state: "compare", width: 2.4, dashed: true });
+  prims.push({ k: "text", id: "kt", x: 354, y: 20, text: "independent readings", size: 14, state: "compare", anchor: "start" });
+  const worth = 1 / (sd(n, r) * sd(n, r));
+  return {
+    prims,
+    caption: `The mean of ${n} ${n === 1 ? "reading" : "readings"} scatters by ${show(sd(n, r), 3)} σ, if σ is the scatter of a single one. ${r > 0 ? `Independent readings would give ${show(sd(n, 0), 3)} σ. With the correlation ${show(r, 2)} it can never fall below ${show(Math.sqrt(r), 3)} σ.` : "There is no common cause, so it falls like one over the root of the number."}`,
+    panels: [
+      { label: "scatter of the mean", value: `${show(sd(n, r), 3)} σ` },
+      { label: "worth as many independent ones", value: show(worth, 1) },
+      { label: "limit", value: `${show(Math.sqrt(r), 3)} σ` },
+    ],
+  };
+}
+/* end of common */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5353,6 +5394,15 @@ const FAMILIES = {
       slider("c", "taxi costs", 30, 300, 10, 70),
     ],
     build: seats,
+  },
+  common: {
+    own: true,
+    title: "What an average can do",
+    fields: [
+      slider("n", "readings n", 1, 200, 1, 25),
+      slider("r", "correlation ρ", 0, 1, 0.01, 0),
+    ],
+    build: common,
   },
   columns: {
     title: "An area between two staircases",
