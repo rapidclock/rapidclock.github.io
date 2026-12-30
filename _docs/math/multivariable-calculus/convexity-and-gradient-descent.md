@@ -8,7 +8,7 @@ prereqs:
   - /math/multivariable-calculus/maxima-minima-and-saddles/
   - /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/derivatives-with-respect-to-vectors-and-matrices/
 ---
 
 ## The problem

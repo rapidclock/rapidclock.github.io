@@ -1482,6 +1482,8 @@
       url: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
     - title: Convexity and Gradient Descent
       url: /math/multivariable-calculus/convexity-and-gradient-descent/
+    - title: Derivatives with Respect to Vectors and Matrices
+      url: /math/multivariable-calculus/derivatives-with-respect-to-vectors-and-matrices/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

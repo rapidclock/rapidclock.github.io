@@ -1075,6 +1075,11 @@
   also: ["matrices"]
   home: /math/linear-algebra/matrices-as-machines/
   definition: "A table of numbers with rows and columns, read as a machine that takes in a vector and gives out a vector. Its columns are the places where the standard basis lands."
+- term: "matrix gradient"
+  also: ["gradient of the table"]
+  auto: false
+  home: /math/multivariable-calculus/derivatives-with-respect-to-vectors-and-matrices/
+  definition: "The table of all partial derivatives of a number by the entries of a matrix. It has the shape of that matrix. For a layer of a network it is gap times input, a column times a row."
 - term: "matrix product"
   also: ["matrix products"]
   home: /math/linear-algebra/matrix-multiplication/

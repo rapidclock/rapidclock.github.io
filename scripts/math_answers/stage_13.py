@@ -812,3 +812,116 @@ def _(a):
     way = _search(None, (3, 0.3), 0.25, 64, d2)
     a("paper steps", _all([(1 - 0.25 * (9 + 1 / 9), "-1.28"), (way[1][0], "3.0075"), (way[1][1], "0.375"), (way[2][0], "2.9955"), (way[2][1], "0.2789"), (way[3][0], "3.0070"), (way[3][1], "0.4021"), (way[3][0] * way[3][1] - 1, "0.209")]), says="The gap grows and changes its sign each time: −0.1, 0.128, −0.165, 0.209.")
     a("paper end", _all([(way[-1][0], "2.55"), (way[-1][1], "0.39"), (_dot(way[-1], way[-1]), "6.66")]) and all(close(q[0] ** 2 - q[1] ** 2, (p[0] ** 2 - p[1] ** 2) * (1 - (0.25 * (p[0] * p[1] - 1)) ** 2), rel=1e-9) for p, q in zip(way, way[1:])), says="at (2.55, 0.39), with the bend 6.66")
+
+
+# ----- 13.10 derivatives with respect to vectors and matrices -----
+
+
+def _turn(A):
+    return [list(c) for c in zip(*A)]
+
+
+def _outer(u, v):
+    return [[x * y for y in v] for x in u]
+
+
+def _mgrad(f, M, t=1e-5):
+    """All partial derivatives of f by the entries of the table M."""
+    rows = []
+    for i, row in enumerate(M):
+        rows.append([])
+        for j in range(len(row)):
+            up, down = [list(r) for r in M], [list(r) for r in M]
+            up[i][j] += t
+            down[i][j] -= t
+            rows[-1].append((f(up) - f(down)) / (2 * t))
+    return rows
+
+
+@page(S + "derivatives-with-respect-to-vectors-and-matrices/")
+def _(a):
+    X, y = [[1, 0], [0, 1], [1, 1]], (15, 13, 31)
+    gap = lambda w: [p - q for p, q in zip(_apply(X, w), y)]
+    E = lambda *w: _dot(gap(w), gap(w))
+    back = lambda w: [2 * v for v in _apply(_turn(X), gap(w))]
+    a("step 4", all(_near(_grad(E, w), back(w), 1e-4) for w in ((15, 13), (16, 13), (3.3, 8.1))) and _near(back((16, 14)), (0, 0), 1e-12), says="Each letter collects the gaps of all weighings in which it took part.")
+    R = lambda W: [p - q for r, s in zip(_times(W, [[1, 0, 2], [0, 1, 1]]), [[1, 2, 3], [0, 1, 5]]) for p, q in zip(r, s)]
+    W0 = [[0.5, 1.0], [2.0, -1.0]]
+    want = _times([[2 * v for v in R(W0)[:3]], [2 * v for v in R(W0)[3:]]], _turn([[1, 0, 2], [0, 1, 1]]))
+    a("step 5", _same(_mgrad(lambda W: _dot(R(W), R(W)), W0), want, 1e-5) and _outer((-4, -2), (1, 0, 3)) == [[-4, 0, -12], [-2, 0, -6]], says="*gap times input.*")
+    M = [[2.0, 1.0], [0.5, 3.0]]
+    dM = [[1e-6, 2e-6], [-1e-6, 3e-6]]
+    N = [[p + q for p, q in zip(r, s)] for r, s in zip(M, dM)]
+    inv = _inverse(M)
+    first = _times(_times(inv, dM), inv)
+    a("inverse", _same([[p - q for p, q in zip(r, s)] for r, s in zip(_inverse(N), inv)], [[-v for v in r] for r in first], 1e-10) and _same(_mgrad(lambda T: math.log(abs(_det(T))), M), _turn(inv), 1e-6), says="For tables the small change stands *between* the two inverses.")
+
+    a("ex1", gap((15, 13)) == [0, 0, -3] and back((15, 13)) == [-6, -6] and _times(_turn(X), X) == ((2, 1), (1, 2)) and _apply(_turn(X), y) == (46, 44) and gap((16, 14)) == [1, 1, -1], says="The solution is a = 16, b = 14.")
+    w = (15.0, 13.0)
+    way = []
+    for _ in range(3):
+        w = tuple(p - q / 4 for p, q in zip(w, back(w)))
+        way.append(w)
+    a("ex1 steps", way == [(16.5, 14.5), (15.75, 13.75), (16.125, 14.125)], says="From (15, 13): (16.5, 14.5), (15.75, 13.75), (16.13, 14.13)")
+    a("ex2 a", _near(_grad(lambda x, z: 0.5 * (2 * x * x + 2 * x * z + 3 * z * z) - 5 * x - 5 * z, (1, 2)), (-1, 2), 1e-6), says="So ∇f = A**x** − **b**.")
+    a("ex2 b", _near(_grad(math.hypot, (3, 4)), (0.6, 0.8), 1e-6), says="the arrow of length 1 in the direction of **x**")
+    a("ex2 c", _flat(lambda p, q: E(p, q) + (p - 14) ** 2 + (q - 14) ** 2, (15.25, 14.25), 1e-6), says="So a = (180 − 58)/8 = 15.25 and b = (174 − 60)/8 = 14.25.")
+    a("ex2 d", _same(_mgrad(lambda T: _dot((1, 2), _apply(T, (3, -1))), W0), [[3, -1], [6, -2]], 1e-6), says=r"So the gradient is the table $$\mathbf{a}\mathbf{b}^{\mathsf T}$$")
+    quotient = lambda x, z: (5 * x * x + 4 * x * z + 2 * z * z) / (x * x + z * z)
+    a("ex2 e", _flat(quotient, (2, 1), 1e-6) and _flat(quotient, (1, -2), 1e-6) and close(quotient(2, 1), 6), says="The flat places are the eigenvectors, and the values there are the eigenvalues.")
+    lop = lambda x, z: x * x + 4 * x * z + z * z
+    a("ex3", _near(_grad(lop, (1, 1)), (6, 6), 1e-6) and _apply([[1, 4], [0, 1]], (1, 1)) == (5, 1) and rounds_to(lop(1.1, 1), "6.61") and rounds_to(lop(1, 1.1), "6.61"), says="(A + Aᵀ)**x** with A + Aᵀ = (2, 4; 4, 2) gives (6, 6).")
+
+    a(1, len(_apply(_turn([[0] * 3] * 5), [0] * 5)) == 3, says="(a) Only the second, and the fourth as a row.")
+    f2 = lambda x, z: 0.5 * (2 * x * x + 2 * x * z + 3 * z * z) - 5 * x - 5 * z
+    a(2, _near(_grad(f2, (1, 2)), (-1, 2), 1e-6) and _flat(f2, (2, 1), 1e-6) and f2(1, 2) == -6 and f2(2, 1) == -7.5, says="(a) (−1, 2). (b) At (2, 1), the lowest place. (c) −6 against −7.5.")
+    bi = lambda T: _dot((1, 2), _apply(T, (3, -1)))
+    a(3, close(bi([[0.5, 1], [2.1, -1]]) - bi(W0), 0.6) and _same(_mgrad(lambda T: T[0][0] + T[1][1], W0), [[1, 0], [0, 1]], 1e-6), says="(a) (3, −1; 6, −2). (b) 0.6, exact. (c) I and 2X.")
+    q = lambda t: abs((math.exp(1 + t) - math.exp(1 - t)) / (2 * t) - math.e)
+    a(4, rounds_to(E(15.01, 13), "8.9402") and rounds_to(E(14.99, 13), "9.0602") and back((16, 13)) == [-2, -4] and gap((16, 13)) == [1, 0, -2] and 2 * gap((16, 13))[2] == -4 and q(0.01) > 1e-5 > q(1e-5) < q(1e-10), says="(a) It should be −6. (b) A missing 2.")
+    a(5, gap((16, 14)) != [0, 0, 0] and _near(back((16, 14)), (0, 0), 1e-12), says="(a) True. (b) False. (c) False. (d) True. (e) False.")
+    heavy = lambda p, r: (p - 15) ** 2 + (r - 13) ** 2 + 4 * (p + r - 31) ** 2
+    a(6, _flat(heavy, (147 / 9, 129 / 9), 1e-5) and _all([(147 / 9, "16.33"), (129 / 9, "14.33"), (147 / 9 - 15, "1.33"), (276 / 9 - 31, "-0.33")]), says="(c) 16.33 and 14.33 kg. (d) 1.33, 1.33 and −0.33.")
+    seen, true = [[1, 0, 1], [0, 1, 1]], [[1.5, 0.3, 2.1], [0.1, 1.0, 0.8]]
+    fix = _times(_times(true, _turn(seen)), _inverse(_times(seen, _turn(seen))))
+    left = [[p - v for p, v in zip(r, s)] for r, s in zip(_times(fix, seen), true)]
+    a(7, _same(fix, [[1.6, 0.4], [0, 0.9]], 1e-9) and _same(left, [[0.1, 0.1, -0.1], [-0.1, -0.1, 0.1]], 1e-9), says="(b) (1.6, 0.4; 0, 0.9).")
+
+    def net(U, V, x=(1, 2)):
+        h = [max(v, 0) for v in _apply(U, x)]
+        return h, _dot(V[0], h)
+
+    U, V = [[1, 0], [-1, 1]], [[2, 1]]
+    h, z = net(U, V)
+    loss = lambda U, V: 0.5 * (net(U, V)[1] - 5) ** 2
+    gV, gU = _mgrad(lambda T: loss(U, T), V), _mgrad(lambda T: loss(T, V), U)
+    U2 = [[p - 0.05 * g for p, g in zip(r, s)] for r, s in zip(U, [[-4, -8], [-2, -4]])]
+    V2 = [[2.1, 1.1]]
+    a(8, h == [1, 1] and z == 3 and _same(gV, [[-2, -2]], 1e-5) and _same(gU, [[-4, -8], [-2, -4]], 1e-5) and rounds_to(net(U2, V2)[1], "5.85") and rounds_to(loss(U2, V2), "0.36") and rounds_to(loss([[1, 0.01], [-1, 1]], V), "1.9208"), says="(b) −2; (−2, −2); (−4, −2); (−4, −8; −2, −4). (c) z = 5.85, E = 0.36.")
+    powers = [math.exp(v) for v in (2, 1, 0)]
+    p = [v / sum(powers) for v in powers]
+    miss = lambda *s: -s[1] + math.log(sum(math.exp(v) for v in s))
+    a(9, _all([(p[0], "0.665"), (p[1], "0.245"), (p[2], "0.090"), (p[1] - 1, "-0.755"), (sum(powers), "11.107"), (miss(2, 1, 0), "1.408"), (miss(2, 1.01, 0), "1.4001")]) and _near(_grad(miss, (2, 1, 0)), (p[0], p[1] - 1, p[2]), 1e-6), says="(b) (0.665, −0.755, 0.090).")
+    a(10, _near(_apply([[4, 2], [2, 4]], (1, 1)), (6, 6)) and _near(_apply([[4, 2], [2, 4]], (1, -1)), (2, -2)), says="(b) k < ⅓. (c) It is n times as large.")
+    iA = _inverse([[2, 1], [1, 1]])
+    new = _apply(_inverse([[2.01, 1], [1, 1]]), (3, 2))
+    a(11, _same(iA, [[1, -1], [-1, 2]], 1e-12) and _apply(iA, (3, 2)) == (1, 1) and _all([(new[0], "0.9901"), (new[1], "1.0099"), (_len((1, -1)), "1.41"), (_len((-1, 2)), "2.24")]), says="(c) (0.99, 1.01), exactly (0.9901, 1.0099).")
+    C = [[2, 1], [1, 2]]
+    fit = lambda T: math.log(_det(T)) - sum(_times(T, C)[i][i] for i in (0, 1))
+    third = [[2 / 3, -1 / 3], [-1 / 3, 2 / 3]]
+    a(12, _same(_mgrad(fit, third), [[0, 0], [0, 0]], 1e-5) and rounds_to(fit(third), "-3.10") and rounds_to(2 * math.log(0.5) - 2, "-3.39"), says="(c) ⅓(2, −1; −1, 2), f = −3.10. (d) At most −3.39 on this line.")
+    low = lambda a1, a2, b1, b2: sum((p - q) ** 2 for r, s in zip(_outer((a1, a2), (b1, b2)), ((3, 0), (0, 1))) for p, q in zip(r, s))
+    a(13, _flat(low, (3, 0, 1, 0), 1e-5) and _flat(low, (0, 1, 0, 1), 1e-5) and low(3, 0, 1, 0) == 1 and low(0, 1, 0, 1) == 9 and low(0, 0, 0, 0) == 10 and low(0.1, 1, 0.1, 1) < 9, says="with f = 1 and (0, 0; 0, 1) with f = 9. (d) Not convex.")
+
+    B, v = [[1, 0], [1, 1], [0, 1]], (3, 5, 1)
+
+    def ring(h):
+        q, p = _apply(_turn(B), v), _apply(_turn(B), _apply(B, h))
+        return tuple(s * m / n for s, m, n in zip(h, q, p))
+
+    loud = lambda h: sum((m - n) ** 2 for m, n in zip(_apply(B, h), v))
+    path = [(1, 1)]
+    for _ in range(4):
+        path.append(ring(path[-1]))
+    a("paper", _apply(_turn(B), v) == (8, 6) and _all([(path[1][0], "2.67"), (path[2][0], "2.91"), (path[2][1], "1.80"), (path[3][0], "3.05"), (path[3][1], "1.66"), (path[4][0], "3.15"), (path[4][1], "1.56"), (loud(path[1]), "1.22"), (loud(path[2]), "0.73"), (loud(path[3]), "0.52"), (loud(path[4]), "0.42"), (loud((10 / 3, 4 / 3)), "0.33")]) and loud((1, 1)) == 13, says="with the errors 0.73, 0.52, 0.42")
+    a("paper stuck", ring((0, 1)) == (0, 3) and ring((0, 3)) == (0, 3) and loud((0, 3)) == 17 and _near(_grad(lambda *h: loud(h), (0, 3)), (-10, 0), 1e-5), says="The gradient is 2 · (3 − 8, 6 − 6) = (−10, 0).")

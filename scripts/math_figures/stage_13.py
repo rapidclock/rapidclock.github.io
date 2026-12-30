@@ -1593,3 +1593,133 @@ def _():
     f.text(296, 318, "x", "ink", 14)
     f.text(18, 20, "y", "ink", 14)
     return f
+
+
+# -- 13.10 derivatives with respect to vectors and matrices --------------------------
+
+
+def _slab(f, x, y, w, h, name, size, colour, bold=True):
+    """A matrix as a rectangle with its name inside and its size below."""
+    f.rect(x, y, w, h, colour, colour, 2)
+    f.text(x + w / 2, y + h / 2 + 6, name, colour, 16, bold=bold)
+    f.text(x + w / 2, y + h + 20, size, "ink", 12)
+
+
+@figure("dm-shapes")
+def _():
+    f = Fig(560, 250, "Rectangles in a row. A tall narrow result is equal to a flat wide table times, in brackets, a tall wide table times a narrow column minus a tall narrow column.")
+    top = 40
+    _slab(f, 20, top, 20, 64, "", "3 by 1", "done")
+    f.text(30, top - 12, "∇E/2", "done", 15, bold=True)
+    f.text(62, top + 38, "=", "ink", 20)
+    _slab(f, 86, top, 150, 64, "Xᵀ", "3 by 8", "path")
+    f.text(256, top + 42, "(", "ink", 34)
+    _slab(f, 274, top, 64, 150, "X", "8 by 3", "path")
+    _slab(f, 352, top, 20, 64, "", "3 by 1", "active")
+    f.text(362, top - 12, "w", "active", 15, bold=True)
+    f.text(398, top + 38, "−", "ink", 20)
+    _slab(f, 424, top, 20, 150, "", "8 by 1", "compare")
+    f.text(434, top - 12, "y", "compare", 15, bold=True)
+    f.text(466, top + 42, ")", "ink", 34)
+    return f
+
+
+@figure("dm-back")
+def _():
+    f = Fig(560, 290, "Two suitcases on the left, three weighings on the right, joined by four lines. Above, the arrows point to the right and the weights 15 and 13 become the forecasts 15, 13 and 28. Below, the arrows point to the left and the gap minus 3 goes to both suitcases.")
+    for i, title in enumerate(("forwards: Xw", "backwards: Xᵀr")):
+        x0 = 20 + 280 * i
+        f.text(x0 + 120, 18, title, "ink", 14, bold=True)
+        letters = [(x0 + 34, 96), (x0 + 34, 200)]
+        cases = [(x0 + 196, 62), (x0 + 196, 148), (x0 + 196, 234)]
+        links = ((0, 0), (1, 1), (0, 2), (1, 2))
+        for a, b in links:
+            (x1, y1), (x2, y2) = letters[a], cases[b]
+            n = math.hypot(x2 - x1, y2 - y1)
+            ux, uy = (x2 - x1) / n, (y2 - y1) / n
+            p, q = (x1 + 25 * ux, y1 + 25 * uy), (x2 - 27 * ux, y2 - 27 * uy)
+            live = i == 0 or b == 2
+            if i == 0:
+                f.line(*p, *q, "path", 2.4, arrow=True)
+            else:
+                f.line(*q, *p, "warn" if live else "muted", 2.8 if live else 1.4, arrow=True)
+        words = (("15", "13"), ("15", "13", "28")) if i == 0 else (("−3", "−3"), ("0", "0", "−3"))
+        for (x, y), s in zip(letters, words[0]):
+            f.circle(x, y, 22, "active", "active", 2)
+            f.text(x, y + 5, s, "active", 15, bold=True)
+        for (x, y), s in zip(cases, words[1]):
+            f.circle(x, y, 22, "compare", "compare", 2)
+            f.text(x, y + 5, s, "compare", 15, bold=True)
+    f.text(54, 278, "suitcases", "ink", 13)
+    f.text(216, 278, "weighings", "ink", 13)
+    f.text(334, 278, "pulls", "ink", 13)
+    f.text(496, 278, "gaps", "ink", 13)
+    return f
+
+
+@figure("dm-outer")
+def _():
+    f = Fig(430, 250, "A column with the gaps minus 4 and minus 2 stands beside a table. A row with the inputs 1, 0 and 3 lies above it. Each cell of the table holds the product of its gap and its input: minus 4, 0, minus 12 and minus 2, 0, minus 6.")
+    gaps, inputs = (-4, -2), (1, 0, 3)
+    s = lambda v: str(v).replace("-", "−")
+    f.text(245, 20, "input", "path", 14, bold=True)
+    f.text(56, 98, "gap", "warn", 14, bold=True)
+    for j, x in enumerate(inputs):
+        f.rect(140 + 74 * j, 32, 64, 40, "path", "path", 2)
+        f.text(172 + 74 * j, 58, s(x), "path", 17, bold=True)
+    for i, r in enumerate(gaps):
+        f.rect(66, 110 + 58 * i, 56, 48, "warn", "warn", 2)
+        f.text(94, 140 + 58 * i, s(r), "warn", 17, bold=True)
+        for j, x in enumerate(inputs):
+            f.rect(140 + 74 * j, 110 + 58 * i, 64, 48, "ink", None, 1.6)
+            f.text(172 + 74 * j, 140 + 58 * i, s(r * x), "ink", 17)
+    f.text(245, 242, "gradient of the table W", "ink", 14)
+    return f
+
+
+@figure("dm-net")
+def _():
+    f = Fig(560, 250, "Four boxes in a row: x, s, h and z, joined by arrows to the right named W1, phi and W2. Below them arrows to the left: the gap d at z, then W2 transposed, then phi prime, giving d1 at s. Under each table stands its gradient, gap times input.")
+    xs = (40, 200, 360, 510)
+    for x, name in zip(xs, ("x", "s", "h", "z")):
+        f.rect(x - 24, 40, 48, 44, "path", "path", 2)
+        f.text(x, 68, name, "path", 17, bold=True)
+    for a, b, name in zip(xs, xs[1:], ("W₁", "φ", "W₂")):
+        f.line(a + 28, 62, b - 28, 62, "path", 2.6, arrow=True)
+        f.text((a + b) / 2, 50, name, "ink", 15, bold=True)
+    f.rect(486, 130, 48, 44, "warn", "warn", 2)
+    f.text(510, 158, "d", "warn", 17, bold=True)
+    f.rect(176, 130, 48, 44, "warn", "warn", 2)
+    f.text(200, 158, "d₁", "warn", 17, bold=True)
+    f.line(510, 88, 510, 126, "warn", 2, dash=True)
+    f.line(482, 152, 384, 152, "warn", 2.6, arrow=True)
+    f.text(434, 142, "W₂ᵀ", "ink", 15, bold=True)
+    f.line(364, 152, 228, 152, "warn", 2.6, arrow=True)
+    f.text(296, 142, "∘ φ′", "ink", 15, bold=True)
+    f.text(434, 214, "∇ = d hᵀ", "done", 16, bold=True)
+    f.text(120, 214, "∇ = d₁ xᵀ", "done", 16, bold=True)
+    f.text(280, 242, "gap behind the table times input before it", "ink", 13)
+    return f
+
+
+@figure("dm-bells")
+def _():
+    f = Fig(430, 420, "Ellipses around the point 3.3, 1.3 in the plane of the two loudnesses. One path of dots goes from (1, 1) to the centre. Another path starts on the vertical axis at (0, 1) and goes up to (0, 3), where it stays.")
+    ax = _panel(f, (48, 34, 340, 340), (-0.6, 5), (-0.6, 5), (1, 1), (0, 1, 2, 3, 4, 5), (0, 1, 2, 3, 4, 5))
+    err = lambda a, b: (a - 3) ** 2 + (a + b - 5) ** 2 + (b - 1) ** 2
+    _contour(ax, err, [0.6, 1.5, 4, 8, 13, 17, 25], colour="path", width=1.5, cells=110)
+
+    def step(a, b):
+        return a * 8 / (2 * a + b), b * 6 / (a + 2 * b)
+
+    _trail(ax, _walk(step, (1.0, 1.0), 9), "done", 2.8, 1, 4)
+    ax.seg(0, 1, 0, 2.86, "warn", 3.4, arrow=True)
+    f.dot(ax.X(0), ax.Y(3), "warn", 6.5)
+    for p in ((1, 1), (0, 1)):
+        f.dot(ax.X(p[0]), ax.Y(p[1]), "ink", 5.5)
+    f.dot(ax.X(10 / 3), ax.Y(4 / 3), "active", 6)
+    _plate(f, ax.X(0) + 38, ax.Y(3) - 4, "stuck", "warn", 14, True)
+    _plate(f, ax.X(10 / 3) + 18, ax.Y(4 / 3) + 26, "best", "active", 14, True)
+    f.text(218, 414, "loudness of the first bell", "ink", 13)
+    f.text(14, 14, "second bell", "ink", 13, "start")
+    return f

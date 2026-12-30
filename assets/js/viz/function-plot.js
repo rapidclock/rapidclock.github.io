@@ -4396,6 +4396,58 @@ function valley(p) {
 }
 /* end of valley */
 
+/* Pulls: each case sends its gap back to the letters that took part in it. */
+const PULLS = {
+  cases: { label: "two suitcases, three weighings", X: [[1, 0], [0, 1], [1, 1]], y: [15, 13, 31], letters: ["first suitcase", "second suitcase"] },
+  bells: { label: "two bells, three pitches", X: [[1, 0], [1, 1], [0, 1]], y: [12, 20, 4], letters: ["first bell", "second bell"] },
+  line: { label: "a line through four points", X: [[1, 0], [1, 1], [1, 2], [1, 3]], y: [4, 9, 11, 18], letters: ["start", "slope"] },
+};
+function pulls(p) {
+  const one = PULLS[p.task] ? PULLS[p.task] : PULLS.cases;
+  const w = [num(p.first, 12, 0, 20), num(p.second, 10, 0, 20)];
+  const { X, y, letters } = one;
+  const gaps = X.map((row, i) => row[0] * w[0] + row[1] * w[1] - y[i]);
+  const pull = [0, 1].map((j) => X.reduce((s, row, i) => s + row[j] * gaps[i], 0));
+  const prims = [];
+  const n = X.length;
+  const top = Math.max(...X.flat()) * Math.max(8, ...gaps.map(Math.abs));
+  const spot = [[-6.4, 2.4], [-6.4, -2.4]];
+  const place = X.map((_, i) => [1.6, 4 - (8 * i) / (n - 1)]);
+  X.forEach((row, i) => row.forEach((x, j) => {
+    if (x === 0) return;
+    const load = x * gaps[i];
+    const flat = Math.abs(load) < 1e-9;
+    prims.push({ k: "edge", id: `l${i}${j}`, x1: sx(place[i][0] - 0.5), y1: sy(place[i][1]), x2: sx(spot[j][0] + 0.9), y2: sy(spot[j][1] + (0.25 * (place[i][1] - spot[j][1])) / 4), state: flat ? "muted" : load > 0 ? "compare" : "active", width: flat ? 1.2 : 1.4 + (6 * Math.abs(load)) / top, arrow: true });
+  }));
+  X.forEach((row, i) => {
+    prims.push({ k: "dot", id: `c${i}`, x: sx(place[i][0]), y: sy(place[i][1]), r: 9, state: "path" });
+    prims.push({ k: "text", id: `s${i}`, x: sx(6), y: sy(place[i][1] - 0.2), text: `${show(gaps[i] + y[i], 1)} for ${y[i]}: gap ${show(gaps[i], 1)}`, size: 14, state: "path" });
+  });
+  spot.forEach(([a, b], j) => {
+    prims.push({ k: "dot", id: `w${j}`, x: sx(a), y: sy(b), r: 13, state: "done" });
+    prims.push({ k: "text", id: `n${j}`, x: sx(a), y: sy(b + (j ? -2.9 : 2.3)), text: `${letters[j]} ${show(w[j], 1)}`, size: 14, state: "done" });
+    const len = Math.sign(-pull[j]) * Math.min(1.9, 0.12 * Math.abs(pull[j]) + 0.35);
+    if (Math.abs(pull[j]) > 1e-9) prims.push({ k: "edge", id: `p${j}`, x1: sx(a - 1.5), y1: sy(b - len / 2), x2: sx(a - 1.5), y2: sy(b + len / 2), state: pull[j] > 0 ? "compare" : "active", width: 4, arrow: true });
+  });
+  prims.push({ k: "text", id: "t1", x: sx(3.4), y: sy(5.6), text: "forecast for reading", size: 14, state: "muted" });
+  const error = gaps.reduce((s, g) => s + g * g, 0);
+  const rest = Math.max(...pull.map(Math.abs));
+  let caption = "";
+  if (rest < 0.12) caption = rest < 1e-9 ? "The pulls cancel. This is the best place, although the gaps are not 0." : "The pulls almost cancel. The best place is right beside this one, although the gaps are not 0.";
+  else if (Math.abs(pull[0]) >= Math.abs(pull[1])) caption = `The strongest pull: ${letters[0]} should go ${pull[0] > 0 ? "down" : "up"}.`;
+  else caption = `The strongest pull: ${letters[1]} should go ${pull[1] > 0 ? "down" : "up"}.`;
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: `gradient, ${letters[0]}`, value: show(2 * pull[0], 1) },
+      { label: `gradient, ${letters[1]}`, value: show(2 * pull[1], 1) },
+      { label: "sum of the squared gaps", value: show(error, 2) },
+    ],
+  };
+}
+/* end of pulls */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4838,6 +4890,16 @@ const FAMILIES = {
       slider("steps", "number of steps", 0, 80, 1, 12),
     ],
     build: valley,
+  },
+  pulls: {
+    own: true,
+    title: "Gaps that pull",
+    fields: [
+      { name: "task", label: "problem", type: "select", value: "cases", options: Object.entries(PULLS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("first", "first letter", 0, 20, 0.1, 15),
+      slider("second", "second letter", 0, 20, 0.1, 13),
+    ],
+    build: pulls,
   },
   columns: {
     title: "An area between two staircases",
