@@ -3604,3 +3604,269 @@ def _():
     ax.label(0.7, 0.86, "ReLU", "muted", 16, "end", bold=True)
     ax.label(-3.3, -0.05, "short cut", "warn", 15, dy=22, bold=True)
     return f
+
+
+# -- 10.15 first differential equations --------------------------
+
+
+def _field(ax, rule, xs, ys, colour="muted", half=8, width=1.6):
+    """Short lines that show the slope a rule demands, all of the same length on the page."""
+    sx, sy = ax.X(1) - ax.X(0), ax.Y(0) - ax.Y(1)
+    for x in xs:
+        for y in ys:
+            dx, dy = sx, rule(x, y) * sy
+            c = half / math.hypot(dx, dy)
+            ax.f.line(ax.X(x) - c * dx, ax.Y(y) + c * dy, ax.X(x) + c * dx, ax.Y(y) - c * dy, colour, width)
+
+
+@figure("fd-rope")
+def _():
+    f = Fig(700, 300, "Left: a round post from above. A rope comes from the hand on the left, goes round the post three times and leaves to the ferry on the right. Right: a short piece of the rope on the post, enlarged. It covers the small angle d theta. At its left end pulls T, at its right end T plus dT, and both arrows point a little inwards.")
+    cx, cy = 180, 130
+    f.circle(cx, cy, 54, "ink", "muted", 2)
+    pts = []
+    for k in range(0, 541):
+        w = math.radians(-90 + 2 * k)
+        r = 60 + 24 * k / 540
+        pts.append((cx + r * math.cos(w), cy - r * math.sin(w)))
+    f.poly([(30, cy + 60)] + pts + [(340, cy + 84)], "warn", None, 3.5)
+    f.text(30, cy + 84, "hand, 100 N", "ink", 14, "start")
+    f.text(340, cy + 108, "ferry, 20,000 N", "ink", 14, "end")
+    f.text(cx, cy + 5, "post", "ink", 14)
+    ox, oy, r = 530, 270, 170
+    a0, a1 = math.radians(68), math.radians(112)
+    P, Q = (ox + r * math.cos(a0), oy - r * math.sin(a0)), (ox + r * math.cos(a1), oy - r * math.sin(a1))
+    f.line(ox, oy, *P, "muted", 1.6, dash=True)
+    f.line(ox, oy, *Q, "muted", 1.6, dash=True)
+    f.arc(ox, oy, r - 6, 40, 140, "ink", 2)
+    f.arc(ox, oy, r, 68, 112, "warn", 7)
+    f.arc(ox, oy, 46, 68, 112, "ink", 1.8)
+    f.text(ox, oy - 56, "d*θ*", "ink", 15)
+    f.line(*P, P[0] + 92 * math.sin(a0), P[1] + 92 * math.cos(a0), "path", 3, arrow=True)
+    f.line(*Q, Q[0] - 78 * math.sin(a1), Q[1] - 78 * math.cos(a1), "path", 3, arrow=True)
+    f.text(P[0] + 46, P[1] - 6, "*T* + d*T*", "path", 15, "start", bold=True)
+    f.text(Q[0] - 46, Q[1] - 6, "*T*", "path", 15, "end", bold=True)
+    return f
+
+
+@figure("fd-field")
+def _():
+    f = Fig(640, 340, "A slope field for turns from 0 to 2 and pulls from 0 to 3,000 newtons. The short lines are flat near 0 and steeper further up. Three curves start at 50, 100 and 200 newtons and rise to 1,157, 2,314 and beyond the upper edge.")
+    ax = _panel(f, (64, 26, 550, 250), (0, 2.05), (0, 3000), (0.5, 500), (0, 0.5, 1, 1.5, 2), (0, 1000, 2000, 3000), show, _thousands)
+    g = 0.5 * math.pi
+    _field(ax, lambda x, y: g * y, [0.1 + 0.15 * k for k in range(13)], [125 + 250 * k for k in range(12)])
+    for start, colour in ((50, "path"), (100, "active"), (200, "warn")):
+        end = min(2, math.log(2950 / start) / g)
+        ax.plot(lambda x, s=start: s * math.exp(g * x), colour, 3.2, domain=(0, end), samples=200)
+    ax.label(1.66, 2720, "200", "warn", 15, "end", dx=-10, bold=True)
+    ax.label(1.84, 1880, "100", "active", 15, "end", dx=-10, bold=True)
+    ax.label(1.93, 760, "50", "path", 15, "start", dx=4, bold=True)
+    f.text(80, 16, "pull in newtons", "ink", 13, "start")
+    f.text(614, 316, "turns", "ink", 13, "end")
+    return f
+
+
+@figure("fd-clock")
+def _():
+    f = Fig(640, 300, "The curve 1 over 0.25 T from 90 to 850 newtons. It falls from 0.044 to 0.005 radians per newton. The areas from 100 to 200, from 200 to 400 and from 400 to 800 are shaded. Each has the value 2.77.")
+    ax = _panel(f, (64, 26, 550, 210), (0, 860), (0, 0.045), (100, 0.01), (0, 100, 200, 400, 600, 800), (0, 0.01, 0.02, 0.03, 0.04), show, show)
+    cost = lambda t: 4 / t
+    for a, b, colour in ((100, 200, "active"), (200, 400, "compare"), (400, 800, "path")):
+        _under(ax, cost, a, b, colour)
+    ax.plot(cost, "ink", 3, domain=(90, 850), samples=240)
+    for t in (100, 200, 400, 800):
+        ax.seg(t, 0, t, cost(t), "ink", 1.8)
+    ax.label(150, 0.0105, "2.77", "active", 15, bold=True)
+    ax.label(290, 0.0055, "2.77", "compare", 15, bold=True)
+    ax.label(560, 0.0024, "2.77", "path", 15, bold=True)
+    f.text(80, 16, "radians for one more newton", "ink", 13, "start")
+    f.text(614, 276, "pull in newtons", "ink", 13, "end")
+    return f
+
+
+@figure("fd-level")
+def _():
+    f = Fig(640, 300, "Three curves over five time constants. One starts at 6 and falls, one starts at 3 and falls, one starts at 0 and rises. All come close to the level 2. From each start a dashed tangent goes to the point where one time constant has passed and the level is reached.")
+    ax = _panel(f, (44, 24, 570, 220), (0, 5.1), (0, 6.4), (1, 1), range(0, 6), (0, 2, 4, 6), show, show)
+    ax.seg(0, 2, 5.1, 2, "ink", 2)
+    ax.label(4.9, 2, "level", "ink", 15, "end", dy=20)
+    for start, colour in ((6, "warn"), (3.4, "active"), (0, "path")):
+        ax.plot(lambda t, s=start: 2 + (s - 2) * math.exp(-t), colour, 3.2, domain=(0, 5), samples=200)
+        ax.seg(0, start, 1, 2, "muted", 2.2, dash=True)
+        ax.dot(0, start, colour)
+    ax.dot(1, 2, "ink")
+    f.text(614, 290, "time constants", "ink", 13, "end")
+    return f
+
+
+@figure("fd-logistic")
+def _():
+    f = Fig(700, 290, "Left: the growth per day against the number who know the story. It is a hill that starts at 0, reaches 250 at 500 people and is back at 0 at 1,000. Right: the number who know, over 14 days. It stays near 0 for four days, passes 500 on day 6.9 and is close to 1,000 from day 11 on.")
+    a1 = _panel(f, (48, 28, 280, 200), (0, 1050), (0, 280), (250, 50), (0, 500, 1000), (0, 100, 200), _thousands, show)
+    a1.plot(lambda y: y * (1 - y / 1000), "path", 3.2, domain=(0, 1000), samples=200)
+    a1.seg(500, 0, 500, 250, "muted", 2, dash=True)
+    a1.dot(500, 250, "warn")
+    a2 = _panel(f, (404, 28, 280, 200), (0, 14.4), (0, 1100), (2, 250), range(0, 15, 2), (0, 500, 1000), show, _thousands)
+    a2.seg(0, 1000, 14.4, 1000, "muted", 2, dash=True)
+    a2.plot(lambda t: 1000 / (1 + 999 * math.exp(-t)), "active", 3.2, domain=(0, 14.2), samples=240)
+    a2.seg(6.907, 0, 6.907, 500, "muted", 2, dash=True)
+    a2.dot(6.907, 500, "warn")
+    f.text(62, 18, "new listeners per day", "ink", 13, "start")
+    f.text(328, 270, "people who know", "ink", 13, "end")
+    f.text(418, 18, "people who know", "ink", 13, "start")
+    f.text(684, 270, "days", "ink", 13, "end")
+    return f
+
+
+@figure("fd-shapes")
+def _():
+    f = Fig(640, 340, "Five curves that start at the point 0, 1 with the slope 1. At time 2 the lowest is at 2.2, the line at 3, the parabola at 4. The exponential passes 6 at time 1.8. The curve for y squared shoots up and reaches infinity at time 1.")
+    ax = _panel(f, (44, 24, 570, 260), (0, 3.4), (0, 6.3), (0.5, 1), range(0, 4), range(0, 7), show, show)
+    ax.seg(1, 0, 1, 6.3, "muted", 2, dash=True)
+    ax.plot(lambda t: math.sqrt(1 + 2 * t), "path", 3.2, domain=(0, 2.7), samples=200)
+    ax.plot(lambda t: 1 + t, "ink", 3.2, domain=(0, 2.7))
+    ax.plot(lambda t: (1 + t / 2) ** 2, "active", 3.2, domain=(0, 2.7), samples=200)
+    ax.plot(math.exp, "compare", 3.2, domain=(0, 1.8), samples=200)
+    ax.plot(lambda t: 1 / (1 - t), "warn", 3.2, domain=(0, 0.838), samples=200)
+    ax.dot(0, 1, "ink")
+    for x, y, s, colour in ((2.76, 2.5, "1/*y*", "path"), (2.76, 3.7, "constant", "ink"), (2.76, 5.5, "√*y*", "active")):
+        ax.label(x, y, s, colour, 16, "start", dy=5, bold=True)
+    ax.label(1.84, 5.9, "*y*", "compare", 16, "start", dy=5, bold=True)
+    ax.label(0.78, 5.6, "*y*²", "warn", 16, "end", dy=5, bold=True)
+    f.text(614, 326, "*t*", "ink", 14, "end")
+    return f
+
+
+@figure("fd-two")
+def _():
+    f = Fig(640, 290, "The height of the water in four barrels over time. They start at 1, 2.25, 4 and 6.25 and are empty at the times 2, 3, 4 and 5. Each curve meets the axis flat. From time 5 on all four lie on the axis.")
+    ax = _panel(f, (44, 24, 570, 210), (0, 7.2), (0, 6.6), (1, 1), range(0, 8), (0, 2, 4, 6), show, show)
+    for end, colour in ((2, "path"), (3, "active"), (4, "compare"), (5, "warn")):
+        ax.plot(lambda t, e=end: ((e - t) / 2) ** 2, colour, 3, domain=(0, end), samples=160)
+        ax.dot(end, 0, colour)
+    ax.seg(5, 0, 7.1, 0, "warn", 4.5)
+    ax.label(6.1, 0.55, "all empty", "ink", 15)
+    f.text(58, 14, "height of the water", "ink", 13, "start")
+    f.text(614, 278, "time", "ink", 13, "end")
+    return f
+
+
+@figure("fd-yeast")
+def _():
+    f = Fig(700, 300, "Left: nineteen measurements of yeast from 9.6 at hour 0 to 661.8 at hour 18, on an S-shaped curve with the ceiling 665. Right: the logarithm of the odds for the same values. They lie on a straight line from minus 4.2 to 5.3.")
+    data = [9.6, 18.3, 29.0, 47.2, 71.1, 119.1, 174.6, 257.3, 350.7, 441.0, 513.3, 559.7, 594.8, 629.4, 640.8, 651.1, 655.9, 659.6, 661.8]
+    a1 = _panel(f, (44, 28, 290, 210), (0, 18.8), (0, 720), (4, 100), range(0, 19, 4), range(0, 601, 200), show, show)
+    a1.seg(0, 665, 18.8, 665, "muted", 2, dash=True)
+    a1.plot(lambda t: 665 / (1 + math.exp(4.223 - 0.5313 * t)), "active", 2.6, domain=(0, 18.4), samples=200)
+    a2 = _panel(f, (394, 28, 290, 210), (0, 18.8), (-5, 6), (4, 1), range(4, 19, 4), (-4, -2, 0, 2, 4, 6), show, show)
+    a2.plot(lambda t: -4.223 + 0.5313 * t, "active", 2.6, domain=(0, 18.4))
+    for t, y in enumerate(data):
+        a1.dot(t, y, "path")
+        a2.dot(t, math.log(y / (665 - y)), "path")
+    f.text(58, 18, "yeast", "ink", 13, "start")
+    f.text(408, 18, "ln odds", "ink", 13, "start")
+    f.text(334, 282, "hours", "ink", 13, "end")
+    f.text(684, 282, "hours", "ink", 13, "end")
+    return f
+
+
+@figure("fd-tablet")
+def _():
+    f = Fig(640, 310, "The share of the tablet that is left over 60 minutes. Three curves start at 1 and meet at one half after 10 minutes. The straight line reaches 0 at 20 minutes, the curve of the surface at 48.5 minutes. The curve of the half-life is still above 0 at 60 minutes.")
+    ax = _panel(f, (48, 24, 566, 230), (0, 61.5), (0, 1.08), (10, 0.25), range(0, 61, 10), (0, 0.25, 0.5, 0.75, 1), show, show)
+    ax.plot(lambda t: 1 - t / 20, "muted", 3, domain=(0, 20))
+    ax.plot(lambda t: 0.5 ** (t / 10), "path", 3, domain=(0, 60), samples=200, dash=True)
+    ax.plot(lambda t: (1 - 0.02063 * t) ** 3, "warn", 3.4, domain=(0, 48.47), samples=200)
+    ax.dot(10, 0.5, "ink")
+    ax.dot(48.5, 0, "warn")
+    ax.label(17.5, 0.06, "constant", "ink", 14, "end", bold=True)
+    ax.label(33, 0.16, "half-life", "path", 14, "start", bold=True)
+    ax.label(48.5, 0.0, "gone", "warn", 14, "middle", dy=-46, bold=True)
+    f.line(ax.X(48.5), ax.Y(0) - 40, ax.X(48.5), ax.Y(0) - 10, "warn", 2, arrow=True)
+    f.text(62, 14, "share that is left", "ink", 13, "start")
+    f.text(614, 298, "minutes", "ink", 13, "end")
+    return f
+
+
+@figure("fd-fish")
+def _():
+    f = Fig(700, 300, "Left: the growth of the stock is a hill with its top at 20 for a stock of 100. A horizontal line at 18 cuts it at 68.4 and 131.6. A line at 22 lies above it. Right: the stock with the quota 22 falls from 200 to 150 in four years, then slowly to 50 in 32 years, then to 0 in four years.")
+    a1 = _panel(f, (44, 28, 290, 210), (0, 210), (0, 25), (50, 5), range(0, 201, 50), (0, 10, 20), show, show)
+    a1.plot(lambda y: 0.4 * y * (1 - y / 200), "path", 3.2, domain=(0, 200), samples=200)
+    a1.seg(0, 18, 210, 18, "active", 2.6)
+    a1.seg(0, 22, 210, 22, "warn", 2.6)
+    for y in (68.4, 131.6):
+        a1.dot(y, 18, "active")
+    a1.label(200, 18, "18", "active", 15, "end", dy=18, bold=True)
+    a1.label(200, 22, "22", "warn", 15, "end", dy=-9, bold=True)
+    a2 = _panel(f, (394, 28, 290, 210), (0, 42), (0, 210), (10, 50), range(0, 41, 10), range(0, 201, 50), show, show)
+    s = math.sqrt(1000)
+    a2.plot(lambda t: 100 + s * math.tan(math.atan(100 / s) - t * s / 500), "warn", 3.2, domain=(0, 39.98), samples=400)
+    for t, y in ((4.07, 150), (35.9, 50)):
+        a2.dot(t, y, "ink")
+    f.text(58, 18, "growth per year", "ink", 13, "start")
+    f.text(408, 18, "stock", "ink", 13, "start")
+    f.text(334, 282, "stock", "ink", 13, "end")
+    f.text(684, 282, "years", "ink", 13, "end")
+    return f
+
+
+@figure("fd-census")
+def _():
+    f = Fig(660, 320, "The population of the United States in millions from 1790 to 2020. The curve goes through the three marked censuses of 1790, 1850 and 1910 and flattens towards 197. The later censuses follow it until 1950 with 151 and then rise far above it, to 331 in 2020.")
+    ax = _panel(f, (48, 26, 590, 240), (1785, 2045), (0, 350), (50, 50), range(1800, 2001, 50), range(0, 301, 100), lambda v: str(v), show)
+    ax.seg(1785, 197.3, 2045, 197.3, "muted", 2, dash=True)
+    ax.plot(lambda t: 197.27 / (1 + 49.21 * math.exp(-0.03134 * (t - 1790))), "active", 3.2, domain=(1785, 2040), samples=240)
+    for t, y in ((1820, 9.6), (1880, 50.2), (1930, 123), (1950, 151), (1970, 203), (1990, 249), (2000, 281), (2010, 309), (2020, 331)):
+        ax.dot(t, y, "path")
+    for t, y in ((1790, 3.929), (1850, 23.192), (1910, 91.972)):
+        ax.dot(t, y, "warn")
+        f.circle(ax.X(t), ax.Y(y), 9, "warn", None, 2)
+    ax.label(1830, 197.3, "ceiling 197", "ink", 14, dy=-10)
+    f.text(62, 16, "millions", "ink", 13, "start")
+    f.text(638, 308, "year", "ink", 13, "end")
+    return f
+
+
+@figure("fd-trailer")
+def _():
+    f = Fig(680, 190, "A straight line for the hitch. The path of the trailer's wheels starts 3 metres beside it and comes closer and closer. Four rods of 9 metres join the wheels to the hitch, and each lies along the direction of the path.")
+    k, x0, base = 16.6, 24, 120
+    wheel = []
+    x = 0.0
+    n = 2600
+    for i in range(n + 1):
+        s = 27.0 * i / n
+        y = 3 * math.exp(-s / 9)
+        wheel.append((x, y))
+        x += math.sqrt(81 - y * y) / 9 * 27.0 / n
+    P = lambda x, y: (x0 + k * x, base - k * y)
+    f.line(*P(0, 0), *P(38.6, 0), "ink", 2)
+    f.poly([P(*q) for q in wheel[::20]], "warn", None, 3.2)
+    for s in (0, 7, 14, 21):
+        wx, wy = wheel[int(s / 27.0 * n)]
+        hx = wx + math.sqrt(81 - wy * wy)
+        f.line(*P(wx, wy), *P(hx, 0), "path", 2.2)
+        f.dot(*P(wx, wy), "warn", 5)
+        f.dot(*P(hx, 0), "path", 5)
+    f.text(P(0.4, 3)[0], P(0, 3)[1] - 14, "wheels", "warn", 15, "start", bold=True)
+    f.text(P(8.5, 0)[0], base + 26, "hitch", "path", 15, bold=True)
+    f.line(*P(0, -0.2), *P(0, 2.8), "muted", 1.6, dash=True)
+    f.text(P(0, 0)[0], base + 26, "3 m", "ink", 14, "start")
+    f.text(P(38.6, 0)[0], base + 26, "direction of travel", "ink", 13, "end")
+    return f
+
+
+@figure("fd-worm")
+def _():
+    f = Fig(640, 310, "The share of infected machines from 4 o'clock to 20 o'clock. It is close to 0 until 9, passes 1 per cent at 9:21, one half at 11:54 and 99 per cent at 14:27, and then stays at 1.")
+    ax = _panel(f, (48, 24, 566, 230), (4, 20.4), (0, 1.08), (2, 0.25), range(4, 21, 2), (0, 0.25, 0.5, 0.75, 1), show, show)
+    share = lambda t: 1 / (1 + math.exp(-1.8 * (t - 11.9)))
+    ax.plot(share, "warn", 3.4, domain=(4, 20), samples=300)
+    for t, s, anchor, dx, dy in ((9.347, "1 %", "end", -6, -12), (11.9, "half", "end", -12, 4), (14.453, "99 %", "start", 8, 24)):
+        ax.seg(t, 0, t, share(t), "muted", 2, dash=True)
+        ax.dot(t, share(t), "ink")
+        ax.label(t, share(t), s, "ink", 15, anchor, dx=dx, dy=dy, bold=True)
+    f.text(62, 14, "share infected", "ink", 13, "start")
+    f.text(614, 298, "hour of the day", "ink", 13, "end")
+    return f

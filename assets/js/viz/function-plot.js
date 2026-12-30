@@ -2224,6 +2224,75 @@ function made(p) {
 }
 /* end of made */
 
+/* A field of slopes, and the one curve that starts at the left edge at a chosen height. */
+function field(p) {
+  const RULES = {
+    grow: { f: (y) => 0.2 * y, rest: [0], name: "0" },
+    level: { f: (y) => -0.35 * (y - 2), rest: [2], name: "2" },
+    ceiling: { f: (y) => 0.12 * y * (5 - y), rest: [0, 5], name: "0 and 5" },
+    three: { f: (y) => 0.035 * (y + 5) * (y - 1) * (5 - y), rest: [-5, 1, 5], name: "−5, 1 and 5" },
+    square: { f: (y) => 0.06 * y * y, rest: [0], name: "0" },
+    inverse: { f: (y) => (Math.abs(y) < 0.02 ? Infinity : 1 / y), rest: [], name: "none" },
+    barrel: { f: (y) => (y > 0 ? -0.5 * Math.sqrt(y) : 0), rest: [0], name: "0 and below" },
+  };
+  const id = RULES[p.rule] ? p.rule : "level";
+  const { f, rest, name } = RULES[id];
+  const start = num(p.start, 5, -6, 6);
+  const prims = [];
+  for (let i = 0; i <= 14; i++) {
+    for (let j = 0; j <= 12; j++) {
+      const x = -9.1 + 1.3 * i;
+      const y = -6 + j;
+      const m = f(y);
+      const c = Number.isFinite(m) ? 1 / Math.sqrt(1 + m * m) : 0;
+      const s = Number.isFinite(m) ? m * c : 1;
+      prims.push(segment(`s${i}-${j}`, x - 0.36 * c, y - 0.36 * s, x + 0.36 * c, y + 0.36 * s, "muted", { width: 2.4 }));
+    }
+  }
+  rest.forEach((y, k) => prims.push(segment(`r${k}`, -9.6, y, 9.6, y, "compare", { width: 2.5 })));
+  const pts = [[sx(-9.1), sy(start)]];
+  const h = 0.01;
+  let y = start;
+  let x = -9.1;
+  let left = false;
+  if (Number.isFinite(f(y))) {
+    for (let k = 1; k <= 1820; k++) {
+      const k1 = f(y);
+      const k2 = f(y + (h / 2) * k1);
+      const k3 = f(y + (h / 2) * k2);
+      const k4 = f(y + h * k3);
+      y += (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+      x += h;
+      if (id === "barrel" && start > 0 && y < 0.0004) y = 0;
+      if (!Number.isFinite(y) || Math.abs(y) > 6.9) {
+        left = true;
+        break;
+      }
+      if (k % 10 === 0) pts.push([sx(x), sy(y)]);
+    }
+  }
+  prims.push({ k: "path", id: "curve", state: "active", width: 4, points: pts });
+  prims.push(segment("start", -9.5, start, -9.1, start, "warn", { width: 6 }));
+  const m0 = f(start);
+  const still = Math.abs(m0) < 1e-9;
+  const near = rest.reduce((b, r) => (Math.abs(r - y) < Math.abs(b - y) ? r : b), rest.length ? rest[0] : 0);
+  let caption = "The curve follows the short lines.";
+  if (!Number.isFinite(m0)) caption = "At height 0 this rule names no slope at all. No curve starts here.";
+  else if (still) caption = "The rate is 0 here, so the height never changes. This line is a solution too.";
+  else if (id === "inverse") caption = "Far from 0 the lines are flat, close to 0 they are steep. The curve never stops and becomes slower and slower.";
+  else if (left && id === "square") caption = "The higher it is, the faster it rises, and faster than any exponential. This curve reaches infinity at a finite place.";
+  else if (left) caption = "The curve runs away from the resting height and leaves the picture.";
+  else if (id === "barrel") caption = "The curve comes down to 0 and is there after a finite time. Then it stays.";
+  else if (id === "square") caption = "Below 0 the curve rises towards 0, more and more slowly.";
+  else if (rest.length && Math.abs(near - y) < 0.6) caption = "The curve comes closer and closer to a resting height and never crosses it.";
+  return {
+    prims,
+    caption,
+    panels: [{ label: "start", value: show(start, 1), state: "warn" }, { label: "slope at the start", value: Number.isFinite(m0) ? show(m0, 2) : "none", state: "active" }, { label: "resting heights", value: name, state: "compare" }],
+  };
+}
+/* end of field */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2419,6 +2488,11 @@ const FAMILIES = {
     title: "A function made by an integral",
     fields: [{ name: "made", label: "the curve inside", type: "select", value: "bell", options: [{ value: "log", label: "1/t from 1 to x" }, { value: "bell", label: "bell from 0 to x" }, { value: "wave", label: "(sin t)/t from 0 to x" }, { value: "gamma", label: "gamma function" }] }, slider("at", "move x (per cent of the range)", 0, 100, 1, 60)],
     build: made,
+  },
+  field: {
+    title: "A rule for the slope, and its curves",
+    fields: [{ name: "rule", label: "the rule", type: "select", value: "level", options: [{ value: "grow", label: "y\u2032 = 0.2 y" }, { value: "level", label: "y\u2032 = \u22120.35 (y \u2212 2)" }, { value: "ceiling", label: "y\u2032 = 0.12 y (5 \u2212 y)" }, { value: "three", label: "y\u2032 = 0.035 (y + 5)(y \u2212 1)(5 \u2212 y)" }, { value: "square", label: "y\u2032 = 0.06 y\u00b2" }, { value: "inverse", label: "y\u2032 = 1/y" }, { value: "barrel", label: "y\u2032 = \u22120.5 \u221ay" }] }, slider("start", "height at the left edge", -6, 6, 0.1, 5)],
+    build: field,
   },
   columns: {
     title: "An area between two staircases",

@@ -379,6 +379,10 @@
   auto: false
   home: /math/differential-calculus/linear-approximation-and-error-propagation/
   definition: "The change of a quantity along its tangent: dy = f′(x) dx, where dx is any change of the input. For a small dx it is the change of y up to an error of the second order, and dy divided by dx is the derivative exactly."
+- term: "differential equation"
+  also: ["differential equations"]
+  home: /math/integral-calculus/first-differential-equations/
+  definition: "An equation for an unknown function in which its derivative appears. It is a rule for the next small step. Together with a starting value it usually fixes the whole function."
 - term: "differentiate"
   also: ["differentiation"]
   home: /math/differential-calculus/the-derivative-as-a-function/
@@ -468,6 +472,9 @@
 - term: "Euler's formula"
   home: /math/complex-numbers/eulers-formula/
   definition: "e to the power iθ is cos θ + i sin θ, the point of the unit circle at the angle θ."
+- term: "Euler's method"
+  home: /math/integral-calculus/first-differential-equations/
+  definition: "Solving a differential equation in small steps, each with the rate at its left end. Ten times as many steps make the error about ten times smaller."
 - term: "even function"
   also: ["even functions", "even"]
   auto: false
@@ -791,6 +798,10 @@
   also: ["log mean"]
   home: /math/differential-calculus/the-mean-value-theorem/
   definition: "The mean (b − a)/(ln b − ln a) of two positive numbers. It lies between the geometric and the arithmetic mean, and it is the place where the logarithm takes its average slope."
+- term: "logistic function"
+  also: ["logistic curve", "logistic equation"]
+  home: /math/integral-calculus/first-differential-equations/
+  definition: "The S-shaped function K/(1 + c e^(−rt)). It describes growth by contact that meets a ceiling K. The logarithm of its odds is a straight line."
 - term: "lower bound"
   also: ["lower bounds"]
   home: /math/advanced-algebra/inequalities-as-tools/
@@ -1199,6 +1210,9 @@
   auto: false
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/
   definition: "How strongly a result reacts to a number that went into it: the size of the rate of the result with respect to that number at the working point, in units of the result for each unit of the input. It is often given in per cent for each per cent."
+- term: "separable"
+  home: /math/integral-calculus/first-differential-equations/
+  definition: "A differential equation is separable if its rate is a product of one factor with y alone and one factor with t alone. Then each side can be integrated by itself."
 - term: "sequence"
   also: ["sequences"]
   auto: false
@@ -1244,6 +1258,10 @@
   auto: false
   home: /math/algebra-refresher/lines/
   definition: "How much a line rises for each step to the right."
+- term: "slope field"
+  also: ["slope fields"]
+  home: /math/integral-calculus/first-differential-equations/
+  definition: "A picture of a differential equation: at every point a short line shows the slope that the equation demands there. The solutions follow the lines."
 - term: "softplus"
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The function ln(1 + eˣ), a smooth copy of the larger of 0 and x. Its slope is the sigmoid."

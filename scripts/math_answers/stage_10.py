@@ -958,3 +958,80 @@ def _(a):
     a("paper", _all([(ge(1), "0.841"), (ge(-1), "-0.159"), (ge(-3), "-0.004"), (phi(sqrt(2)), "0.9214"), (den(sqrt(2)), "0.1468"), (phi(sqrt(2)) + sqrt(2) * den(sqrt(2)), "1.129"), (sig(-3), "-0.0181"), (max(abs(sig(x) - ge(x)) for x in xs), "0.020"), (max(abs(sig(x) / x - phi(x)) for x in xs if x), "0.0095"), (ta(0.044715), "0.00047"), (ta(2 / 3 / pi - 1 / 6), "0.00075")]), says="At √2 it is 0.9214 + 1.4142 · 0.1468 = 1.129.")
     g0 = phi(-0.75) - 0.75 * den(0.75)
     a("paper, work", _all([(phi(-0.75), "0.2266"), (den(0.75), "0.3011"), (g0, "0.0008"), (1.4375 * 0.3011, "0.4328"), (-0.75 - g0 / (1.4375 * den(0.75)), "-0.752"), (ge(-0.752), "-0.170"), (2 / 3 / pi - 1 / 6, "0.0455"), (1 / sqrt(2 * pi), "0.3989")]), says="Newton: x = −0.75 − 0.0008/0.4328 = −0.752.")
+
+
+# ----- 10.15 first differential equations -----
+
+
+@page(S + "first-differential-equations/")
+def _(a):
+    ln, sqrt, exp, atan, sin, pi = math.log, math.sqrt, math.exp, math.atan, math.sin, math.pi
+    near = lambda x, y, tol=1e-4: abs(x - y) <= tol
+    simp = lambda f, lo, hi, n=400: _rule(f, lo, hi, n)
+
+    def walk(rule, y, end, n=2000, t=0.0):
+        h = (end - t) / n
+        for _k in range(n):
+            k1 = rule(t, y)
+            k2 = rule(t + h / 2, y + h / 2 * k1)
+            k3 = rule(t + h / 2, y + h / 2 * k2)
+            y += h / 6 * (k1 + 2 * k2 + 2 * k3 + rule(t + h, y + h * k3))
+            t += h
+        return y
+
+    a("step 2", _all([(4 * 5.298, "21.2"), (4 * ln(200), "21.19"), (4 * ln(200) / 2 / pi, "3.4"), (4 * ln(2), "2.77"), (exp(-2 * pi) * 20000, "37")]) and near(walk(lambda t, y: 0.25 * y, 100, 4 * ln(200)), 20000, 0.01), says="So θ = 4 · 5.298 = 21.2 radians, and that is 3.4 turns.")
+    a("step 4", _all([(1 - exp(-1), "0.63"), (1 - exp(-3), "0.95"), (1 - exp(-5), "0.993")]) and near(walk(lambda t, y: 450 - 2 * y, 0, 5), 225, 0.02), says="The level is 225 litres and the time constant half an hour.")
+    know = lambda t, k: k / (1 + (k - 1) * exp(-t))
+    a("step 5", _all([(ln(999), "6.9"), (know(5, 1000), "129"), (know(7, 1000), "523"), (know(9, 1000), "890"), (know(3, 1000), "19.71"), (know(3, 10000), "20.05")]) and near(walk(lambda t, y: y * (1 - y / 1000), 1, 7), know(7, 1000), 1e-3), says="On day 3 it is only 20 people, on day 5 it is 129, on day 7 it is 523 and on day 9 it is 890.")
+    five = [(lambda y: 1 / y, lambda t: sqrt(1 + 2 * t)), (lambda y: 1.0, lambda t: 1 + t), (lambda y: sqrt(y), lambda t: (1 + t / 2) ** 2), (lambda y: y, exp), (lambda y: y * y, lambda t: 1 / (1 - t))]
+    a("step 6", all(near(walk(lambda t, y, f=f: f(y), 1, 0.8), g(0.8), 1e-6) for f, g in five), says="All start at height 1 with slope 1")
+    y, rows = 1.0, []
+    for k in range(5):
+        y += 0.2 * (0.2 * k - y)
+        rows.append(y)
+    miss = lambda n: 2 * exp(-1) - 2 * (1 - 1 / n) ** n
+    a("step 8", _all([(rows[0], "0.8"), (rows[1], "0.68"), (rows[2], "0.624"), (rows[3], "0.6192"), (rows[4], "0.6554"), (2 / math.e, "0.7358"), (miss(5), "0.080"), (miss(10), "0.038"), (miss(100), "0.0037")]), says="We are 0.080 too low. With ten steps you would be 0.038 too low, with a hundred 0.0037.")
+    pool = 25 * ln(4.7 / 1.2)
+    halves = lambda n: 50 * n * (1 - (1.2 / 4.7) ** (1 / n))
+    a("example 1", _all([(ln(4.7 / 1.2), "1.365"), (pool, "34.1"), (2 * pool, "68.3"), (3.5 / 0.188, "18.6"), (0.3 + 4.7 * exp(-0.04 * 18.6), "2.5"), (3.5 / 4.7 * 100, "74"), (halves(1), "37"), (halves(2), "49"), (halves(4), "58")]) and near(walk(lambda t, y: -0.04 * (y - 0.3), 5, pool), 1.5), says="In this time 68.3 cubic metres run in, more than the whole pool.")
+    yeast = [9.6, 71.1, 350.7, 594.8, 655.9]
+    odds = lambda k: [ln(v / (k - v)) for v in yeast]
+    r = (4.278 + 4.223) / 16
+    a("example 2", _all([(odds(665)[k], s) for k, s in enumerate(("-4.223", "-2.123", "0.110", "2.137", "4.278"))]) and _all([(odds(800)[k], s) for k, s in enumerate(("-4.411", "-2.327", "-0.248", "1.064", "1.516"))]) and _all([(r, "0.531"), (4.223 / 0.531, "7.95"), (0.531 * 665 / 4, "88"), (665 / (1 + exp(1.035)), "174.3"), (665 / (1 + exp(-3.215)), "639.3"), (665 / 2, "332")]), says="At hour 8 the data would have voted for the wrong ceiling.")
+    root = 0.5 ** (1 / 3)
+    c = (1 - root) / 10
+    a("example 3", _all([(root, "0.7937"), (c, "0.0206"), ((1 - 20 * c) ** 3, "0.203"), ((1 - 30 * c) ** 3, "0.055"), (1 / c, "48.5"), (10 * math.log2(100), "66"), ((1 - 60 * c) ** 3, "-0.013")]) and (1 - 100 * c) ** 3 < -1 and near(walk(lambda t, m: -3 * c * abs(m) ** (2 / 3), 1, 20), (1 - 20 * c) ** 3, 1e-6), says="And after 48.5 minutes the tablet is *gone*.")
+    a("wrong", _all([(20000 / exp(0.25 * 7 * pi), "82"), (20000 / exp(0.15 * 7 * pi), "739")]), says="With three and a half turns the hand must now hold not 82 but 739 newtons, nine times as much.")
+
+    slope = lambda f, t: (f(t + 1e-5) - f(t - 1e-5)) / 2e-5
+    a(1, near(slope(lambda t: 3 * exp(-2 * t), 0.7), -6 * exp(-1.4)) and near(slope(lambda t: t * t, -1), -2) and near(slope(sin, 2), -0.416, 1e-3) and near(sqrt(1 - sin(2) ** 2), 0.416, 1e-3), says="(c) only for t ≥ 0.")
+    a(2, near(walk(lambda t, y: 2 * t * y, 3, 1), 3 * math.e) and near(walk(lambda t, y: exp(-y), 0, 2), ln(3)) and near(walk(lambda t, y: 1 + y * y, 0, 1), math.tan(1)) and near(walk(lambda t, y: y / t, 4, 3, t=1.0), 12) and near(walk(lambda t, y: t * t / y / y, 2, 2), 16 ** (1 / 3)), says="(c) tan t, until t = π/2.")
+    a(3, _all([(4 * (1 - exp(-1.5)), "3.11"), (5 * ln(3.5), "6.26"), (2 * ln(10), "4.61")]) and near(walk(lambda t, y: 0.5 * y - 10, 18, 2 * ln(10)), 0), says="(a) level 4, time constant ⅓, 3.11. (b) level 20, time constant 5, t = 6.26.")
+    a(4, _all([(5 * 1.5**4, "25.31"), (sqrt(125), "11.18"), (ln(1.5), "0.405"), (5 * 1.5**3, "16.88")]) and near(walk(lambda t, y: 0.05 * y * y, 5, 3), 20) and near(walk(lambda t, y: 12.5 / y, 5, 3), 10) and near(walk(lambda t, y: -2 * sqrt(y), 100, 4), 36), says="(b) 17, 25.31, infinite, 11.18, 36. (c) At t = 10.")
+    birds = lambda t, y: y * (y - 2) * (5 - y)
+    a(5, all(near(walk(birds, s, 20, 20000), e, 1e-3) for s, e in ((-1, 0), (1.9, 0), (2.1, 5), (8, 5))), says="(c) To 0, 0, 5 and 5.")
+    grown = lambda x: (x * x + 0.165 * x) / 0.0117
+    thin = (-0.165 + sqrt(0.0272 + 0.2120)) / 2
+    a(6, _all([(grown(0.1), "2.26"), (grown(0.2), "6.24"), (grown(0.2) - grown(0.1), "3.97"), (thin, "0.162"), ((0.04 + 0.0452) / 0.287 * 60, "17.8"), (0.0117 / 0.165, "0.071")]) and near(walk(lambda t, x: 0.0117 / (0.165 + 2 * x), 0, grown(0.2)), 0.2), says="(c) 2.26 hours and 3.97 hours. (d) 0.162 micrometres. (e) 17.8 minutes.")
+    s = sqrt(1000)
+    fall = lambda lo, hi: simp(lambda y: 1 / (22 - 0.4 * y + 0.002 * y * y), lo, hi)
+    a(7, _all([(100 - s, "68.4"), (100 + s, "131.6"), (500 / s * 2 * atan(100 / s), "40"), (fall(50, 150), "31.8"), (fall(0, 50), "4")]) and near(fall(0, 200), 39.988, 1e-3) and near(walk(lambda t, y: 0.4 * y * (1 - y / 200) - 18, 200, 100), 131.62, 0.01) and near(walk(lambda t, y: 0.4 * y * (1 - y / 200) - 0.2 * y, 200, 100), 100, 0.01), says="(c) 40 years. (d) 31.8 years; almost nothing. (e) Level 100, catch 20")
+    back = lambda d8, d10: (ln(d8 / d10) / 2, ln(38 / d8) / (ln(d8 / d10) / 2))
+    a(8, _all([(back(29, 27)[0], "0.0357"), (back(29, 27)[1], "7.6"), (back(29.1, 26.9)[0], "0.0393"), (back(29.1, 26.9)[1], "6.8"), (back(28.9, 27.1)[0], "0.0322"), (back(28.9, 27.1)[1], "8.5")]), says="(a) k = 0.0357 per hour. (b) At about 0:25.")
+    power = 0.03417 / 0.0065
+    a(9, _all([(288 / 0.03417, "8428"), (power, "5.257"), (1013 * 0.9323**5.257, "701"), (1013 * exp(-3000 / 8430), "710")]) and near(3000 * 265 / 288, 2760, 1) and near(walk(lambda h, p: -0.03417 / (265 - 0.0065 * h) * p, 1013, 3000 * 265 / 288), 1013 * (1 - 0.0065 * 3000 / 288) ** power, 0.01), says="(c) 2,760 metres.")
+    a(10, _all([(ln(10), "2.3"), (ln(100), "4.6"), ((100 - 1) / 2, "49.5"), (1 / 1.5 * 2, "1.33")]) and near((10000 - 1) / 2, 5000, 1) and near(walk(lambda t, x: -(x**3), 1, 49.5), 0.1), says="(a) 2.3 and 4.6 minutes. (b) 49.5 and 5,000 minutes.")
+    y0, y1, y2 = 3.929, 23.192, 91.972
+    top = y1 * (y1 * (y0 + y2) - 2 * y0 * y2) / (y1 * y1 - y0 * y2)
+    odd = lambda y: y / (top - y)
+    rate = ln(odd(y2) / odd(y1)) / 60
+    usa = lambda t: top / (1 + (top / y0 - 1) * exp(-rate * (t - 1790)))
+    a(11, _all([(top, "197.3"), (y1 * (y0 + y2), "2224.1"), (2 * y0 * y2, "722.7"), (y1 * y1 - y0 * y2, "176.5"), (odd(y1), "0.1332"), (odd(y2), "0.8734"), (rate, "0.03134"), (top / y0 - 1, "49.21"), (usa(1950), "148.7"), (usa(2000), "184.7"), (usa(2020), "190.3"), (1790 + ln(49.21) / 0.03134, "1914")]) and near(usa(1850), y1), says="(c) r = 0.0313; 148.7, 184.7 and 190.3 million.")
+    people = lambda t: 218.2 / (2032.3 - t)
+    a(12, _all([(1 / 1.65, "0.6061"), (1 / 3.02, "0.3311"), (0.2750 / 60, "0.004583"), (0.3311 / 0.004583, "72"), (1 / 0.004583, "218.2"), (people(1800), "0.94"), (people(2000), "6.76"), (people(2020), "17.7"), (0.4583 * 3.02, "1.4"), (0.4583 * 6.76, "3.1")]), says="(b) About 2032. (c) 0.94, 6.76 and 17.7 billion.")
+    hitch = lambda y: 9 * ln((9 + sqrt(81 - y * y)) / y)
+    a(13, _all([(9 * ln(10), "20.7"), (9 * ln(30), "30.6"), (hitch(0.3) / 9, "4.094"), (hitch(3) / 9, "1.763"), (hitch(0.3) - hitch(3), "21.0"), (hitch(0.5), "32"), (hitch(0.5) / 9, "3.583"), (exp(5), "148"), (exp(10 / 9), "3")]) and near(simp(lambda s: 9 / sqrt(81 - 9 * exp(-2 * s / 9)), 0, 9 * ln(10)), hitch(0.3) - hitch(3)), says="(b) 20.7 and 30.6 metres. (c) 21.0 metres. (d) 32 metres")
+
+    code = lambda t: 1 / (1 + exp(-1.8 * (t - 11.9)))
+    a("paper", _all([(2 * ln(99), "9.19"), (2 * ln(99) / 1.8, "5.1"), (ln(300000) / 1.8, "7.0"), (exp(1.8), "6.0"), (ln(2) / 1.8 * 60, "23"), (0.7 / 1.8, "0.39")]) and near(code(9 + 21 / 60), 0.01, 1e-4) and near(code(14 + 27 / 60), 0.99, 1e-4), says="At 9:21 in the morning one machine in a hundred had it, at 14:27 only one in a hundred did not.")
+    a("paper, work", _all([(1.8 * 4.295e9 / 1.08e9, "7.2"), (3600 * 10 * 300000 / 2**32, "2.51"), (ln(150000) / 0.9, "13.2")]), says="takes ln(150,000)/0.9 = 13.2 hours instead of 7.0.")

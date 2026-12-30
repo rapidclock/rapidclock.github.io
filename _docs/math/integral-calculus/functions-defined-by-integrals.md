@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/integration-by-parts/
   - /math/integral-calculus/improper-integrals/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/first-differential-equations/
 ---
 
 ## The problem
