@@ -341,3 +341,67 @@ def _(a):
 
     a("paper (e)", _all([(1 / 1.978, "0.506"), (reached(0.6), "0.40"), (reached(0.8), "0.77"), (reached(1), "0.895")]) and reached(0.5) < 1e-6 and reached(0.4) < 1e-6, says="So the border is t = 1/1.978 = 0.506.")
     a("paper (f)", [-v * (-1) ** k for k, v in enumerate(root[1:5], 1)] == [F(1, 2), F(1, 8), F(1, 16), F(5, 128)] and close(float(sum(-v * (-1) ** k for k, v in enumerate(root[1:], 1))), 1, 0.1), says="Take the chances ½, ⅛, 1/16, 5/128, …")
+
+
+# ----- 11.4 taylor polynomials -----
+
+
+@page(S + "taylor-polynomials/")
+def _(a):
+    ln, exp, sqrt, pi, sin, cos, tan, fact = math.log, math.exp, math.sqrt, math.pi, math.sin, math.cos, math.tan, math.factorial
+    e_x = [F(1, fact(k)) for k in range(14)]
+    sine = [F(0) if k % 2 == 0 else F((-1) ** (k // 2), fact(k)) for k in range(14)]
+    cosine = [F(0) if k % 2 else F((-1) ** (k // 2), fact(k)) for k in range(14)]
+
+    def way(t, n):
+        return ([0, 30 * t, 30 * t, 30 * t - 1.8 * t**3][n], [0, 0, 9 * t * t, 9 * t * t][n])
+
+    def off(t, n):
+        x, y = way(t, n)
+        return math.hypot(x - 50 * sin(0.6 * t), y - 50 * (1 - cos(0.6 * t)))
+
+    table = {0.2: ("6.00", "0.36", "0.014", "0.0004"), 2: ("56", "35", "14", "4"), 5: ("100", "174", "190", "150")}
+    a("problem, the misses", all(rounds_to(off(t, n), v) for t, row in table.items() for n, v in enumerate(row)) and 15 < off(0.2, 0) / off(0.2, 1) < 25 and 24 < off(0.2, 1) / off(0.2, 2) < 26 and 30 < off(0.2, 2) / off(0.2, 3) < 36, says="| Dee: + its change | 0.0004 | 4 | 150 |")
+    a("step 2, the root", _all([(10 + 0.05 * 4 - 0.000125 * 16, "10.198"), (sqrt(104), "10.198039")]) and close(-0.25 * 100**-1.5, -0.00025), says="True: 10.198039.")
+    rows = {0.4: ("0.92106", "0.0789", "0.001061"), 0.2: ("0.98007", "0.0199", "0.0000666"), 0.1: ("0.99500", "0.0050", "0.0000042")}
+    a("step 3, the misses", all(_all([(cos(h), r[0]), (1 - cos(h), r[1]), (cos(h) - 1 + h * h / 2, r[2])]) for h, r in rows.items()) and close(0.5 * 18 * 0.04, 0.36), says="| 0.2 | 0.98007 | 0.0199 | 0.0000666 |")
+    a("step 4", rounds_to(50 / 30, "1.7"), says="In 50/30 = 1.7 seconds")
+    sec = _recip(cosine, 8)
+    a("step 5", _times(e_x, cosine, 4) == [1, 1, 0, F(-1, 3)] and sec[:5] == [1, 0, F(1, 2), 0, F(5, 24)] and abs(exp(-0.09) - (1 - 0.09 + 0.09**2 / 2)) < 0.09**3, says="= 1 + x²/2 + 5x⁴/24")
+    a("step 6", rounds_to((0.01 - sin(0.01)) / 0.01**3, "0.1667"), says="the limit is 1/6")
+    a("step 7", _all([(0.01 * sqrt(2) / 0.1, "0.14"), (0.01 * sqrt(6) / 0.01, "2.4"), (0.01 * sqrt(20) / 0.001, "45")]) and close(30 * 0.36, 10.8), says="its true value is 10.8")
+
+    d = 1500 - sqrt(1500**2 - 75**2)
+    a("example 1", _all([(75**2 / 3000, "1.875"), (75**4 / (8 * 1500**3), "0.00117"), (75**6 / (16 * 1500**5), "0.0000015"), (d, "1.876173"), (1.17 / 4, "0.29"), (2 * 1.17 / 4, "0.59"), (0.55 / 4, "0.14"), (50**4 / (8 * 2000**3) * 1000, "0.098"), (0.098 / 4 * 2, "0.05")]) and 75**4 == 31640625 and 8 * 1500**3 == 27000000000 and 50**4 == 6250000 and 8 * 2000**3 == 64000000000, says="1,500 − √(2,250,000 − 5,625) = 1.876173 mm")
+    b = 30 / 340
+    a("example 2", _all([(b, "0.0882"), (600 / 0.911765, "658.06"), (600 * 1.08824, "652.94"), (600 / (1 - b) - 600 * (1 + b), "5.1"), (600 * 0.00779, "4.7"), (sqrt(0.003), "0.055"), (0.055 * 340, "18.7"), (18.7 * 3.6, "67")]) and abs(sqrt(1.01 / 0.99) - (1 + 0.01 + 0.00005)) < 1e-6, says="600 · 0.00779 = 4.7 hertz")
+    a("example 3", _all([(40 / 35 + 40 / 15, "3.81"), ((40 / 35 + 40 / 15 - 3.2) * 60, "37"), (3.2 * 1.16, "3.71"), (3.2 * (1.16 + 0.4**4), "3.79"), (1.6 * 0.6, "0.96"), (1.6 * 1.4, "2.24")]), says="= 1.14 + 2.67 = 3.81 hours")
+    a("mistakes", _times([0, 1, 1], [0, 1, 1], 5) == [0, 0, 1, 2, 1], says="1 + x + 2x² + 2x³ + x⁴")
+
+    a(1, _all([(2 + 0.1 - 0.0025 + 0.000125, "2.097625"), (sqrt(4.4), "2.097618")]) and all(close(4 + 10 * h + 6 * h * h + h**3, (2 + h) ** 3 - 2 * (2 + h)) for h in (-1.5, 0.3, 4)) and [F(1), F(2), F(4, 2), F(8, 6)] == [2**k * e_x[k] for k in range(4)], says="(a) 1 + 2h + 2h² + 4h³/3. (b) 1 − h + h² − h³. (c) 2 + h/4 − h²/64 + h³/512. (d) 1 − h²/2. (e) 4 + 10h + 6h² + h³, exact.")
+    p3 = lambda h: 5 - 2 * h + 2 * h * h - h**3
+    a(2, _all([(p3(0.1), "4.819"), (p3(-0.2), "5.488"), (-2 + 0.4 - 0.03, "-1.63"), (p3(2), "1")]) and 16 - 24 < 0 and close(-2 + 4 * 0.5 - 3 * 0.25, -0.75), says="(a) 5 − 2h + 2h² − h³. (b) 4.819 and 5.488. (c) −1.63. (d) Nothing. (e) $$P_2$$ says yes, $$P_3$$ says no. You do not know enough.")
+    a(3, sin(-1.6) < 0 < sin(1.6) and cos(0.9) > 0 > -sin(0.9), says="(a) B 0, D 1, A 2, C 3. (b) f′ > 0, f″ < 0. (c) −1.6 with f″ > 0, 0 with f″ = 0, 1.6 with f″ < 0. (d) R.")
+    tangent = _times(sine, sec, 8)
+    inner = [0, 0, F(-1, 2), 0, F(1, 24)]
+    a(4, _times([0, 0, 1], e_x, 5) == [0, 0, 1, 1, F(1, 2)] and _recip([1, 1, 1], 4) == [1, -1, 0, 1] and [u - v / 2 for u, v in zip(inner, _times(inner, inner, 5))] == [0, 0, F(-1, 2), 0, F(-1, 12)] and tangent[:6] == [0, 1, 0, F(1, 3), 0, F(2, 15)] and _all([(0.3 + 0.009 + 0.000324, "0.309324"), (tan(0.3), "0.309336"), (2 * 0.3**5 / 15, "0.000324")]), says="(a) x² + x³ + x⁴/2. (b) 1 − x + x³. (c) −x²/2 − x⁴/12. (d) x + x³/3 + 2x⁵/15.")
+    x = 0.01
+    a(5, abs((exp(x) - 1 - x) / x**2 - 0.5) < 0.01 and abs((x - math.atan(x)) / x**3 - 1 / 3) < 1e-3 and abs((tan(x) - sin(x)) / x**3 - 0.5) < 1e-3 and abs((exp(x) + exp(-x) - 2) / (1 - cos(x)) - 2) < 1e-3 and close(cosine[4] - F(1, 8), F(-1, 12)) and _all([(cos(0.5), "0.877583"), (exp(-0.125), "0.882497"), (-0.004914 / 0.0625, "-0.0786")]), says="(a) ½. (b) ⅓. (c) ½. (d) 2. (e) −1/12.")
+    cost = lambda t: 60 / t + 2.4 * t
+    a(6, close(cost(5), 24) and close(cost(6), 24.4) and close(cost(4), 24.6) and close(cost(3), 27.2) and _all([(24 + 0.48 - 0.096, "24.38"), (24 + 0.48 + 0.096, "24.58"), (-60 / 16 + 2.4, "-1.35"), ((27.2 - 24.6) / 24.6 * 100, "11"), (24.6 + 1.35, "25.95")]), says="(a) 5 days, 24 euros. (b) 24 + 12x² − 12x³. (c) 24.40 and 24.60. (d) 2 per cent and 0.5 per cent. (e) No. At the edge the first order counts.")
+    high = lambda t, k: (1 + k) * cos(t) + t * sin(t)
+    a(7, abs((high(0.01, 0.3) - 1.3) / 0.0001 - 0.35) < 1e-3 and high(0.3, 0.9) > 1.9 and high(0.3, 1) < 2 and high(0.3, 1.1) < 2.1 and _all([(high(0.5, 1), "1.994878"), (2 - 0.0625 / 12, "1.994792")]) and F(2, 24) - F(1, 6) == F(-1, 12), says="(a) R + b + ½(R − b)θ². (b) b < R. (c) −Rθ⁴/12: it falls. (d) Just under 30 centimetres. With a person it is never stable.")
+    w = 2 * pi / 365
+    gain = lambda t: 4 * (1 - cos(w * t))
+    a(8, _all([(w, "0.017214"), (2 * w * w, "0.0005927"), (0.0005927 * 3600, "2.13"), (3600 * gain(3), "19"), (3600 * 2 * w * w * 7**2, "105"), (3600 * 2 * w * w * 14**2, "418"), (418 / 60, "7.0"), (4 * w, "0.06886"), (0.06886 * 3600, "248"), (248 / 60, "4.1"), (418 / 248, "1.7"), (2.134 * 900 / 60, "32.0"), (60 * gain(30), "31.3"), (2 * (w * 91) ** 2, "4.91"), (gain(91), "3.98"), (4 * (w * 30) ** 4 / 24, "0.0119")]), says="(a) 2.13 t² seconds. (b) 19 seconds, 1.7 minutes, 7 minutes. (c) 4.1 minutes a day, so 1.7 days. (d) 32.0 against 31.3 minutes, and 4.91 against 3.98 hours.")
+    dim = _times(_times(cosine, cosine, 5), _times(cosine, cosine, 5), 5)
+    t1, t3 = pi / 18, pi / 6
+    a(9, dim == [1, 0, -2, 0, F(5, 3)] and _all([(1 - 2 * t1**2, "0.9391"), (1 - 2 * t1**2 + 5 * t1**4 / 3, "0.9406"), (cos(t1) ** 4, "0.9406"), (1 - 2 * t3**2, "0.452"), (1 - 2 * t3**2 + 5 * t3**4 / 3, "0.577"), (0.006**0.25, "0.278"), (math.degrees(0.278), "16"), (1 + 2 * t3**2, "1.548"), (0.5625 * 1.548, "0.871"), (cos(0.27925) ** 4, "0.8538"), (1 - 2 * 0.27925**2, "0.8440")]) and close(cos(t3) ** 4, 0.5625), says="(a) 1 − 2θ² + 5θ⁴/3. (b) 0.939, 0.941, 0.941 and 0.452, 0.577, 0.5625. (c) About 16°. (d) 13 per cent.")
+    a(10, _all([((exp(0.6) + exp(-0.6)) / 2, "1.185"), (1 + 0.02 * 9, "1.18"), (1 + 0.02 * 4.5, "1.09"), (ln(1.18) / 0.2, "0.83")]), says="(a) The average of s². (b) 18 per cent, exactly 18.5. (c) 9 per cent. (d) 0.83 degrees. (e) f(m) + ½f″(m) · average of (X − m)². Larger if f″ > 0.")
+    h = 0.1
+    a(11, _all([((exp(h) - 1) / h, "1.0517"), ((exp(h) - exp(-h)) / (2 * h), "1.00167"), ((-1.5 + 2 * exp(h) - 0.5 * exp(2 * h)) / h, "0.99640"), (2 * exp(0.1), "2.2103418"), (exp(0.2) / 2, "0.6107014"), ((-1.5 + 2.2103418 - 0.6107014) / 0.1, "0.99640")]) and F(-3, 2) + 2 - F(1, 2) == 0 and 2 - 2 * F(1, 2) == 1 and F(2, 6) - F(4, 6) == F(-1, 3), says="(a) ½h f″. (b) ⅙h²f‴. (c) A = −3/2, B = 2, C = −½, miss −⅓h²f‴. (d) 1.0517, 1.00167, 0.99640.")
+    a(12, _all([(exp(-1), "0.368"), (exp(-4), "0.018"), (exp(-1 / 0.09), "0.000015"), (exp(-25), "0.000000000014")]) and 1e-44 < exp(-100) < 1e-43 and exp(-100) * 1e10 < 1e-33, says="(a) 0.37, 0.018, 0.000015, and then practically nothing. (b), (c) As shown. (d) All 0, R = ∞, sum 0. (e) No: f is not the sum of a power series.")
+    a(13, fact(9) // 6 == 60480 and fact(8) == 40320 and fact(100) // fact(98) == 9900 and _times([0, 0, 1], e_x, 4)[3] * 6 == 6, says="(a) As shown. (b) −60,480 and 0. (c) 40,320 and 0. (d) 9,900.")
+
+    a("paper (a)", close(0.5 * 5 * 0.04, 0.1) and close(0.5 * 0.05 * 1, 0.025), says="½ · 5 · 0.04 = 0.1, and ½ · 0.05 · 1 = 0.025")
+    a("paper (c) to (e)", (0 + 0 - 2) ** 2 == 4 and 0.5 * 2 * 9 == 9 and all(close((p + q) ** 2, p * p + 2 * p * q + q * q) for p, q in ((-1, -1), (0.3, 2))) and rounds_to(2578**2 / 1e6, "6.6"), says="With h = k = −1 it is 2, and that is the whole difference.")

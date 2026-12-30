@@ -1408,6 +1408,8 @@
       url: /math/series-and-approximation/tests-for-convergence/
     - title: Power Series
       url: /math/series-and-approximation/power-series/
+    - title: Taylor Polynomials
+      url: /math/series-and-approximation/taylor-polynomials/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

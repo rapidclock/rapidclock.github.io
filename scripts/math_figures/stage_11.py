@@ -911,3 +911,254 @@ def _():
     ax.label(0.5055, 0, "border 0.506", "warn", 13.5, "end", dx=-8, dy=-16, bold=True)
     ax.label(0.5, 0, "t, the chance that a contact passes it on", "ink", 13, dy=36)
     return f
+
+
+# -- 11.4 taylor polynomials ----------------------------------------------------
+
+
+@figure("ty-car")
+def _():
+    f = Fig(660, 372, "Seen from above. The true car goes round a circle to the left, with dots one second apart. Ann's car stands at the start. Ben's goes straight ahead. Cem's bends up on a parabola and gets too far to the right. Dee's stays close to the true way for two seconds and then turns away above it.")
+    ax = Axes(f, (30, 22, 390, 330), (-8, 109), (-9, 90), grid=(10, 10), ticks=(10, 10), xname="", yname="", tick_labels=False)
+    ways = (
+        (lambda t: (30 * t, 0), "compare", 2.4),
+        (lambda t: (30 * t, 9 * t * t), "new", 2.4),
+        (lambda t: (30 * t - 1.8 * t**3, 9 * t * t), "warn", 2.4),
+        (lambda t: (50 * math.sin(0.6 * t), 50 - 50 * math.cos(0.6 * t)), "path", 4),
+    )
+    for way, colour, width in ways:
+        pts = [way(k / 40) for k in range(121)]
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in pts], colour, None, width)
+        for t in (1, 2, 3):
+            ax.dot(*way(t), colour)
+    ax.dot(0, 0, "ink")
+    ax.label(0, 0, "last message", "ink", 13, "start", dx=8, dy=20)
+    ax.label(50, 0, "Ben: place and speed", "compare", 13.5, "start", dx=6, dy=-12, bold=True)
+    ax.label(90, 81, "Cem: + acceleration", "new", 13.5, "start", dx=12, bold=True)
+    ax.label(41.4, 81, "Dee: + its change", "warn", 13.5, "end", dx=-10, dy=-4, bold=True)
+    ax.label(48.7, 61.4, "the true car", "path", 13.5, "end", dx=-12, dy=2, bold=True)
+    f.text(444, 296, "Ann's car stays", "ink", 13.5, "start", bold=True)
+    f.text(444, 314, "at the first dot.", "ink", 13.5, "start", bold=True)
+    f.text(444, 336, "One square is 10 m.", "muted", 12.5, "start")
+    return f
+
+
+@figure("ty-touch")
+def _():
+    f = Fig(680, 340, "A wavy rising curve with a marked point. A flat line, a tangent, a parabola that opens downwards and a cubic curve all touch it there. The cubic follows it farthest on both sides.")
+    ax = _panel(f, (40, 22, 500, 284), (-2.6, 5.4), (-2.6, 3.1), (1, 1), (-2, -1, 0, 1, 2, 3, 4, 5), (-2, -1, 1, 2, 3))
+    a = 0.8
+    c = [math.sin(a) + a / 4, math.cos(a) + 0.25, -math.sin(a) / 2, -math.cos(a) / 6]
+    for k, colour in ((0, "muted"), (1, "compare"), (2, "new"), (3, "warn")):
+        ax.plot(lambda x, k=k: _ps(c[: k + 1], x - a), colour, 2.2, samples=900)
+    ax.plot(lambda x: math.sin(x) + x / 4, "path", 4)
+    ax.dot(a, c[0], "ink")
+    ax.label(5.4, c[0], "P₀", "ink", 15, "start", dx=8, dy=-10, bold=True)
+    ax.label(3.0, 3.1, "P₁", "compare", 15, "end", dx=-20, dy=12, bold=True)
+    ax.label(4.4, -2.6, "P₂", "new", 15, "start", dx=2, dy=-22, bold=True)
+    ax.label(3.62, -2.6, "P₃", "warn", 15, "end", dx=-10, dy=-22, bold=True)
+    ax.label(5.4, math.sin(5.4) + 1.35, "the curve", "path", 14, "start", dx=8, bold=True)
+    return f
+
+
+@figure("ty-order")
+def _():
+    f = Fig(680, 380, "Four nearly straight lines on two logarithmic scales. At h = 0.01 the misses are about one hundredth, five hundred-thousandths, two ten-millionths and four ten-billionths. At h = 1 they lie between 1.7 and 0.05.")
+    ax = _panel(f, (84, 20, 440, 308), (-2, 0.2), (-10, 1), (1, 2), (-2, -1, 0), (-10, -8, -6, -4, -2, 0), fx=lambda v: {-2: "0.01", -1: "0.1", 0: "1"}[v], fy=lambda v: {0: "1", -2: "0.01", -4: "0.0001", -6: "10⁻⁶", -8: "10⁻⁸", -10: "10⁻¹⁰"}[v])
+
+    def rest(h, n):
+        return sum(h**k / math.factorial(k) for k in range(n + 1, n + 24))
+
+    for n, colour in ((0, "muted"), (1, "compare"), (2, "new"), (3, "warn")):
+        ax.plot(lambda u, n=n: math.log10(rest(10**u, n)), colour, 2.8)
+        ax.dot(-2, math.log10(rest(0.01, n)), colour)
+        ax.dot(-1, math.log10(rest(0.1, n)), colour)
+        ax.dot(0, math.log10(rest(1, n)), colour)
+    ax.seg(0, -10, 0, 1, "ink", 1.3, dash=True)
+    for n, colour in ((0, "ink"), (1, "compare"), (2, "new"), (3, "warn")):
+        ax.label(-1.86, math.log10(rest(10**-1.86, n)), f"order {n}", colour, 14, "start", dx=6, dy=17, bold=True)
+    ax.label(-0.9, -10, "step h", "ink", 13.5, dy=36)
+    ax.label(-2, 1, "miss", "ink", 13.5, "end", dx=-10, dy=2)
+    return f
+
+
+@figure("ty-flat")
+def _():
+    f = Fig(690, 246, "Three small pictures. In the first the curve has a hill at the middle, the first power is h squared with a minus. In the second it is flat for a moment and goes on rising, the first power is h cubed. In the third it has a broad valley, the first power is h to the fourth.")
+    boxes = (
+        (lambda h: -h * h + 0.35 * h**3, "path", "−h² first", "even, minus: a hill"),
+        (lambda h: 1.1 * h**3 + 0.3 * h**4, "active", "h³ first", "odd: it goes on"),
+        (lambda h: h**4 - 0.35 * h**5, "new", "h⁴ first", "even, plus: a valley"),
+    )
+    for i, (g, colour, top, foot) in enumerate(boxes):
+        ax = Axes(f, (22 + 224 * i, 48, 196, 150), (-1.15, 1.15), (-1.2, 1.2), grid=(0.5, 0.5), ticks=(0.5, 0.5), xname="", yname="", tick_labels=False)
+        ax.plot(g, colour, 3.4)
+        ax.seg(-0.42, 0, 0.42, 0, "ink", 2)
+        ax.dot(0, 0, "ink")
+        f.text(120 + 224 * i, 18, top, colour, 15, bold=True)
+        f.text(120 + 224 * i, 222, foot, "ink", 13.5)
+    return f
+
+
+@figure("ty-mirror")
+def _():
+    f = Fig(680, 330, "Difference in thousandths of a millimetre from the middle to the rim at 75 millimetres. The upper curve rises slowly and then steeply to 1.17. The lower curve sinks to minus 0.29 at 53 millimetres and comes back to 0 at the rim. A dashed line lies at minus 0.07.")
+    ax = _panel(f, (56, 20, 440, 262), (0, 80), (-0.4, 1.3), (10, 0.2), (0, 20, 40, 60, 75), (-0.4, -0.2, 0.2, 0.4, 0.6, 0.8, 1, 1.2))
+    ax.seg(0, -0.069, 80, -0.069, "ink", 1.8, dash=True)
+    ax.plot(lambda r: 1.172 * (r / 75) ** 4, "compare", 3, domain=(0, 75))
+    ax.plot(lambda r: 1.172 * ((r / 75) ** 4 - (r / 75) ** 2), "active", 3, domain=(0, 75))
+    ax.dot(75, 1.172, "compare")
+    ax.dot(53.03, -0.293, "active")
+    ax.label(75, 1.172, "1.17", "compare", 14, "end", dx=-10, dy=-4, bold=True)
+    ax.label(53, -0.293, "−0.29", "active", 14, dx=2, dy=-14, bold=True)
+    ax.label(54, 0.45, "same focus", "compare", 13.5, "end", bold=True)
+    ax.label(80, -0.28, "moved a little:", "active", 13.5, "start", dx=8, bold=True)
+    ax.label(80, -0.28, "a quarter of it", "active", 13.5, "start", dx=8, dy=17, bold=True)
+    ax.label(80, -0.069, "allowed: 0.07", "ink", 13.5, "start", dx=8)
+    ax.label(40, -0.4, "distance from the middle in mm", "ink", 13, dy=34)
+    return f
+
+
+@figure("ty-siren")
+def _():
+    f = Fig(640, 318, "Three curves over b from 0 to 0.5, each with 1 + b taken away. The moving siren gives the highest curve, up to 0.5. Light gives half as much at small b. The moving listener gives 0.")
+    ax = _panel(f, (56, 20, 400, 246), (0, 0.5), (-0.04, 0.5), (0.1, 0.1), (0, 0.1, 0.2, 0.3, 0.4, 0.5), (0, 0.1, 0.2, 0.3, 0.4, 0.5), fx=lambda v: show(v, 1), fy=lambda v: show(v, 1))
+    ax.plot(lambda b: b * b / (1 - b), "warn", 3)
+    ax.plot(lambda b: math.sqrt((1 + b) / (1 - b)) - 1 - b, "active", 3)
+    ax.seg(0, 0, 0.5, 0, "compare", 3.4)
+    ax.seg(0.0882, 0, 0.0882, 0.14, "ink", 1.5, dash=True)
+    ax.label(0.0882, 0.14, "the ambulance", "ink", 13, dy=-10)
+    ax.label(0.5, 0.49, "moving siren: b² + …", "warn", 13.5, "start", dx=8, bold=True)
+    ax.label(0.5, 0.232, "light: b²/2 + …", "active", 13.5, "start", dx=8, bold=True)
+    ax.label(0.5, 0, "moving listener: 0", "compare", 13.5, "start", dx=16, bold=True)
+    ax.label(0.25, -0.04, "b, speed over speed of the waves", "ink", 13, dy=34)
+    return f
+
+
+@figure("ty-wind")
+def _():
+    f = Fig(660, 330, "Hours for the tour against the wind from minus 22 to 22 kilometres an hour. The true curve is a valley with its lowest point 3.2 at 0, and it rises steeply at the edges. The parabola of order 2 follows it up to about 10. The first order is a flat line at 3.2.")
+    ax = _panel(f, (54, 22, 430, 256), (-22, 22), (0, 10.5), (5, 2), (-20, -10, 0, 10, 20), (0, 2, 4, 6, 8, 10))
+    ax.plot(lambda w: 3.2, "compare", 2.6)
+    ax.plot(lambda w: 3.2 * (1 + (w / 25) ** 2), "new", 2.6)
+    ax.plot(lambda w: 3.2 / (1 - (w / 25) ** 2), "path", 3.6, samples=900)
+    ax.dot(10, 3.8095, "ink")
+    ax.label(10, 3.8095, "today: 3.81", "ink", 13.5, "end", dx=2, dy=-20, bold=True)
+    ax.label(22, 9.6, "true", "path", 13.5, "start", dx=8, bold=True)
+    ax.label(22, 5.68, "to second order", "new", 13.5, "start", dx=8, bold=True)
+    ax.label(22, 3.2, "to first order", "compare", 13.5, "start", dx=8, bold=True)
+    ax.label(0, 0, "wind on the way out, km/h", "ink", 13, dy=34)
+    ax.label(0, 10.5, "hours", "ink", 13, "start", dx=12, dy=2)
+    return f
+
+
+@figure("ty-read")
+def _():
+    f = Fig(700, 316, "Two pictures with the same thick wavy curve. Left: a flat line B, a rising line D, a parabola A that opens downwards and a curve C that has a valley and a hill all touch it at one point. Right: P is a parabola in the valley, Q a rising line in the middle, R a parabola on the hill.")
+    wave = lambda x: 1 + math.sin(x)  # noqa: E731
+    left = _panel(f, (30, 20, 306, 250), (-3.3, 3.9), (-1.2, 3.4), (1, 1), (-3, -2, -1, 0, 1, 2, 3), (-1, 1, 2, 3))
+    a = 0.9
+    c = [1 + math.sin(a), math.cos(a), -math.sin(a) / 2, -math.cos(a) / 6]
+    for k, colour in ((0, "muted"), (1, "compare"), (2, "new"), (3, "warn")):
+        left.plot(lambda x, k=k: _ps(c[: k + 1], x - a), colour, 2.3, samples=900)
+    left.plot(wave, "path", 4)
+    left.dot(a, wave(a), "ink")
+    left.label(-2.6, c[0], "B", "ink", 16, dy=-12, bold=True)
+    left.label(2.7, _ps(c[:2], 1.8), "D", "compare", 16, dx=-10, dy=-10, bold=True)
+    left.label(3.2, _ps(c[:3], 2.3), "A", "new", 16, "start", dx=8, dy=-8, bold=True)
+    left.label(3.0, _ps(c, 2.1), "C", "warn", 16, "end", dx=-10, dy=8, bold=True)
+    right = _panel(f, (376, 20, 306, 250), (-3.9, 3.9), (-1.2, 3.4), (1, 1), (-3, -2, -1, 0, 1, 2, 3), (-1, 1, 2, 3))
+    h = math.pi / 2
+    right.plot(lambda x: (x + h) ** 2 / 2, "new", 2.3, samples=900)
+    right.plot(lambda x: 1 + x, "compare", 2.3)
+    right.plot(lambda x: 2 - (x - h) ** 2 / 2, "warn", 2.3, samples=900)
+    right.plot(wave, "path", 4)
+    right.label(-3.4, 1.675, "P", "new", 16, "start", dx=8, dy=-8, bold=True)
+    right.label(1.9, 2.9, "Q", "compare", 16, "end", dx=-8, dy=-4, bold=True)
+    right.label(3.7, -0.27, "R", "warn", 16, "end", dx=-12, dy=6, bold=True)
+    return f
+
+
+@figure("ty-board")
+def _():
+    f = Fig(700, 316, "Left: a board lies on a round log and is tilted. Right: the change of the height of its centre of mass against the angle from minus 50 to 50 degrees. The curve for the thin board is a valley, the one at the border a very flat hill, the one for the thick board a hill.")
+    cx, cy, r, t = 146, 196, 62, math.radians(17)
+    f.circle(cx, cy, r, "ink", "muted", 2)
+    f.dot(cx, cy, "ink", 3)
+    ux, uy = math.cos(t), math.sin(t)
+    px, py = cx + r * math.sin(t), cy - r * math.cos(t)
+    mx, my = px - r * t * ux, py - r * t * uy
+    nx, ny = uy, -ux
+    b = 34
+
+    def at(s, d):
+        return mx + s * ux + d * nx, my + s * uy + d * ny
+
+    f.poly([at(-122, 0), at(-122, b), at(122, b), at(122, 0)], "path", "path", 2, closed=True)
+    f.dot(*at(0, b / 2), "warn", 5)
+    f.text(at(0, b)[0] + 24, 52, "centre of mass", "warn", 13, bold=True)
+    f.line(at(0, b)[0] + 12, 60, at(0, b / 2)[0] + 2, at(0, b / 2)[1] - 8, "warn", 1.3)
+    f.line(cx, cy, px, py, "ink", 1.5)
+    f.line(cx, cy, cx, cy - r, "ink", 1.5, dash=True)
+    f.text(cx + 23, cy - 30, "θ", "ink", 15)
+    f.text(cx - 14, cy + 20, "R", "ink", 15)
+    ax = _panel(f, (352, 22, 250, 240), (-0.9, 0.9), (-0.45, 0.3), (0.3, 0.15), (math.radians(-40), math.radians(-20), 0, math.radians(20), math.radians(40)), (), fx=lambda v: f"{show(round(math.degrees(v)))}°")
+    for k, colour in ((0.3, "path"), (1, "ink"), (2, "warn")):
+        ax.plot(lambda u, k=k: (1 + k) * (math.cos(u) - 1) + u * math.sin(u), colour, 3)
+    ax.dot(0, 0, "ink")
+    ax.label(0.9, 0.21, "thin: b = 0.3R", "path", 13, "start", dx=6, bold=True)
+    ax.label(0.9, -0.05, "border: b = R", "ink", 13, "start", dx=6, bold=True)
+    ax.label(0.9, -0.42, "thick: b = 2R", "warn", 13, "start", dx=6, bold=True)
+    ax.label(0, -0.45, "angle", "ink", 13, dy=34)
+    ax.label(-0.9, 0.3, "height", "ink", 13, "start", dx=6, dy=12)
+    return f
+
+
+@figure("ty-ghost")
+def _():
+    f = Fig(640, 268, "A curve from minus 3 to 3. It is high on both sides, near 0.9, and has a broad flat bottom at 0 between about minus 0.4 and 0.4.")
+    ax = _panel(f, (48, 20, 480, 196), (-3, 3), (-0.08, 1.05), (0.5, 0.25), (-3, -2, -1, 0, 1, 2, 3), (0.5, 1))
+    ax.plot(lambda x: x * x, "muted", 1.8, samples=900)
+    ax.plot(lambda x: x**6, "muted", 1.8, samples=900)
+    ax.plot(lambda x: math.exp(-1 / (x * x)) if abs(x) > 0.03 else 0.0, "active", 3.4, samples=900)
+    ax.dot(0, 0, "ink")
+    ax.label(-0.78, 0.6084, "x²", "ink", 14, "end", dx=-6, dy=2)
+    ax.label(-0.86, 0.4046, "x⁶", "ink", 14, "start", dx=12, dy=-2)
+    ax.label(3, 0.895, "the function", "active", 13.5, "start", dx=8, bold=True)
+    ax.label(0, -0.08, "all derivatives are 0 at x = 0", "ink", 13, dy=36)
+    return f
+
+
+@figure("ty-prune")
+def _():
+    f = Fig(700, 330, "Two pictures. In each a thick curve for the true error and a thin parabola touch at the trained weight, where the error is lowest. Left, for the weight 0.494, the two cannot be told apart down to 0, where the height is 0.15. Right, for the weight 1.169, the true curve climbs much faster towards 0, to 1.68, and the parabola only to 0.26.")
+    w = (1.7732, -1.2517, -1.8276, -1.8229, 1.2469, -1.8314, 0.2164, -0.4293, -1.4083, 1.6861, 1.1694, -0.1201, 0.4936, 1.2678, 0.4344, 0.1436)
+
+    def error(k, u):
+        v = list(w)
+        v[k] = u
+        total = 0.0
+        for i in range(-20, 21):
+            x = i / 10
+            y = v[15] + sum(v[3 * j] * math.tanh(v[3 * j + 1] * x + v[3 * j + 2]) for j in range(5))
+            total += (y - math.sin(2 * x)) ** 2
+        return total / 41
+
+    panels = (
+        ((52, 34, 270, 240), 12, 0.4936, 1.2422, (-0.15, 1.15), 0.26, (0, 0.5, 1), (0.1, 0.2), (0.25, 0.05), "a weight after the bend: a5"),
+        ((400, 34, 270, 240), 10, 1.1694, 0.3858, (-0.25, 2.6), 2.0, (0, 1, 2), (0.5, 1, 1.5), (0.5, 0.25), "a weight inside the bend: b4"),
+    )
+    for box, k, u, bend, xr, top, xs, ys, grid, title in panels:
+        ax = _panel(f, box, xr, (0, top), grid, xs, ys)
+        ax.plot(lambda x, k=k: error(k, x), "path", 4, samples=160)
+        ax.plot(lambda x, u=u, bend=bend: bend * (x - u) ** 2 / 2, "warn", 2, samples=300)
+        ax.dot(u, 0, "ink")
+        ax.dot(0, error(k, 0), "path")
+        ax.dot(0, bend * u * u / 2, "warn")
+        ax.label(u, 0, "trained", "ink", 13, dy=-14)
+        f.text(box[0] + 135, 18, title, "ink", 13.5, bold=True)
+        f.text(box[0] + 135, 312, "value of the weight", "muted", 13)
+    f.text(400 + 270 * 0.25 / 2.85 + 12, 34 + 240 * (1 - 1.684 / 2) - 4, "true: 1.68", "path", 13.5, "start", bold=True)
+    f.text(400 + 270 * 2.45 / 2.85, 34 + 240 * (1 - 0.52 / 2), "parabola: 0.26 at 0", "warn", 13.5, bold=True)
+    f.text(52 + 270 * 0.15 / 1.3 + 14, 34 + 240 * (1 - 0.151 / 0.26) - 8, "both: 0.15", "ink", 13.5, "start", bold=True)
+    return f

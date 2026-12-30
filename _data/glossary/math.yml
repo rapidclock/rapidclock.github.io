@@ -1366,6 +1366,9 @@
   auto: false
   home: /math/trigonometry/right-triangles/
   definition: "The opposite side divided by the adjacent side. It is the slope of the line at that angle."
+- term: "Taylor polynomial"
+  home: /math/series-and-approximation/taylor-polynomials/
+  definition: "The polynomial of order n that has the same value and the same first n derivatives as a function at one place. The number before the k-th power of the step is the k-th derivative divided by k!."
 - term: "telescoping series"
   home: /math/series-and-approximation/infinite-series/
   definition: "A series whose terms are the drops between neighbouring heights. Its sum is the first height minus the height at which the staircase ends."
@@ -1386,6 +1389,10 @@
   also: ["time constants"]
   home: /math/exponentials-and-logarithms/the-number-e/
   definition: "The time in which something with exponential decay falls to 1/e, about 37%, of its value."
+- term: "to first order"
+  auto: false
+  home: /math/series-and-approximation/taylor-polynomials/
+  definition: "Counting only the terms with the first power of the small step, and dropping its square and everything beyond. To second order keeps the square as well."
 - term: "trapezoid sum"
   also: ["trapezoid rule", "trapezoidal rule"]
   home: /math/integral-calculus/adding-up-change/

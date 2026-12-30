@@ -2434,6 +2434,60 @@ function reach(p) {
 }
 /* end of reach */
 
+/* A curve and its Taylor polynomial at a place that can be moved, and the stretch in which the two stay close. */
+const falling = (first, next) => (a, n) => { const c = [first(a)]; for (let k = 1; k <= n; k++) c.push(next(c, k, a)); return c; };
+const factorial = (k) => { let v = 1; for (let j = 2; j <= k; j++) v *= j; return v; };
+const TOUCHED = {
+  sin: { label: "sin x", f: Math.sin, c: (a, n) => Array.from({ length: n + 1 }, (_, k) => [Math.sin(a), Math.cos(a), -Math.sin(a), -Math.cos(a)][k % 4] / factorial(k)), lo: -2, hi: 2, far: Infinity },
+  exp: { label: "e to the power x", f: Math.exp, c: (a, n) => Array.from({ length: n + 1 }, (_, k) => Math.exp(a) / factorial(k)), lo: -2, hi: 10, far: Infinity },
+  hill: { label: "1/(1 + x²)", f: (x) => 1 / (1 + x * x), c: falling((a) => 1 / (1 + a * a), (c, k, a) => -(2 * a * c[k - 1] + (k > 1 ? c[k - 2] : 0)) / (1 + a * a)), lo: -0.6, hi: 1.6, far: (a) => Math.hypot(a, 1) },
+  log: { label: "ln(4 + x)", f: (x) => Math.log(4 + x), c: falling((a) => Math.log(4 + a), (c, k, a) => (k % 2 ? 1 : -1) / (k * (4 + a) ** k)), lo: -1, hi: 3, far: (a) => 4 + a },
+  root: { label: "√(4 + x)", f: (x) => Math.sqrt(4 + x), c: falling((a) => Math.sqrt(4 + a), (c, k, a) => (c[k - 1] * (1.5 - k)) / (k * (4 + a))), lo: -0.5, hi: 3.5, far: (a) => 4 + a },
+  cubic: { label: "x³/4 − x", f: (x) => x ** 3 / 4 - x, c: (a, n) => [a ** 3 / 4 - a, 0.75 * a * a - 1, 0.75 * a, 0.25, 0, 0, 0, 0, 0].slice(0, n + 1), lo: -4, hi: 4, far: Infinity, whole: 3 },
+};
+function hug(p) {
+  const one = TOUCHED[p.which] || TOUCHED.sin;
+  const n = Math.round(num(p.n, 2, 0, 8));
+  const a = Math.round(num(p.a, 0.5, -2.5, 2.5) * 20) / 20;
+  const list = one.c(a, n);
+  const poly = (x) => list.reduceRight((s, c) => s * (x - a) + c, 0);
+  const close = (x) => Math.abs(poly(x) - one.f(x)) <= 0.1;
+  const walk = (d) => { let x = a; while (Math.abs(x + d) <= 3.0001 && close(x + d)) x += d; return x; };
+  const left = walk(-0.01);
+  const right = walk(0.01);
+  const wide = 3;
+  const tall = 12 / (one.hi - one.lo);
+  const Y = (v) => -6 + (v - one.lo) * tall;
+  const prims = [];
+  prims.push({ k: "path", id: "stretch", state: "active", fill: true, width: 0.5, closed: true, points: [[sx(left * wide), sy(-6)], [sx(left * wide), sy(6)], [sx(right * wide), sy(6)], [sx(right * wide), sy(-6)]] });
+  prims.push(segment("xline", -9.4, Y(0), 9.4, Y(0), "muted", { width: 1.5 }), segment("yline", 0, -6, 0, 6.4, "muted", { width: 1.5 }));
+  for (let k = -3; k <= 3; k++) {
+    if (k) prims.push(segment(`t${k}`, k * wide, Y(0) - 0.12, k * wide, Y(0) + 0.12, "muted"), { k: "text", id: `x${k}`, x: sx(k * wide), y: sy(Y(0)) + 15, text: show(k), size: 12, variant: "mono", state: "muted" });
+  }
+  const step = one.hi - one.lo > 6 ? 2 : 1;
+  for (let v = Math.ceil(one.lo / step) * step; v <= one.hi; v += step) {
+    if (v) prims.push(segment(`u${v}`, -0.12, Y(v), 0.12, Y(v), "muted"), { k: "text", id: `y${v}`, x: sx(0) - 9, y: sy(Y(v)), text: show(v), size: 12, variant: "mono", state: "muted", anchor: "end" });
+  }
+  const inside = (g) => (u) => { const y = Y(g(u / wide)); return Number.isFinite(y) ? Math.max(-7.5, Math.min(7.5, y)) : NaN; };
+  prims.push(...curve("f", inside(one.f), "compare", { width: 4, from: -9, to: 9 }), ...curve("p", inside(poly), "new", { width: 2.5, from: -9, to: 9 }));
+  prims.push({ k: "dot", id: "place", x: sx(a * wide), y: sy(Y(one.f(a))), r: 6, state: "ink" });
+  const last = list[n];
+  const border = typeof one.far === "function" ? one.far(a) : Infinity;
+  let line;
+  if (one.whole && n >= one.whole) line = "From order 3 on the polynomial is the function itself.";
+  else if (n && Math.abs(last) < 1e-12) line = `The term of order ${n} is 0 at this place. It adds nothing.`;
+  else if (left <= -2.99 && right >= 2.99) line = "The two stay together over the whole picture.";
+  else if (n < 2) line = n ? "Order 1: the tangent. It knows the height and the slope." : "Order 0: it knows the height and nothing else.";
+  else if (border < 2.5 && n >= 5) line = `Beyond a distance of ${show(border)} no order will ever help. ${p.which === "hill" ? "The bad places are i and −i." : "The curve begins at −4."}`;
+  else line = n === 2 ? "Order 2: it bends as the curve bends." : "A higher order hugs the curve longer, and then it leaves it faster.";
+  return {
+    prims,
+    caption: line,
+    panels: [{ label: "closer than 0.1 from", value: `${show(left)} to ${show(right)}`, state: "active" }, { label: `number before the power ${n}`, value: Math.abs(last) < 1e-12 ? "0" : Math.abs(last) < 0.0001 ? "under 0.0001" : show(last, 4), state: "new" }],
+  };
+}
+/* end of hug */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2658,6 +2712,12 @@ const FAMILIES = {
     title: "How far does a series reach?",
     fields: [{ name: "which", label: "function", type: "select", value: "hill", options: Object.entries(POWERS).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "number of terms", 1, 40, 1, 5), slider("x", "your x", -2.8, 2.8, 0.05, 0.5)],
     build: reach,
+  },
+  hug: {
+    own: true,
+    title: "How long does a polynomial hug the curve?",
+    fields: [{ name: "which", label: "curve", type: "select", value: "sin", options: Object.entries(TOUCHED).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "order", 0, 8, 1, 2), slider("a", "place of contact", -2.5, 2.5, 0.05, 0.5)],
+    build: hug,
   },
   columns: {
     title: "An area between two staircases",
