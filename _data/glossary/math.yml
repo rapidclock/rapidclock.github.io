@@ -849,6 +849,10 @@
 - term: "fundamental theorem of calculus"
   home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
   definition: "The area under a continuous function up to x grows at a rate equal to the height at x. And the integral of a rate over a stretch is the change of the quantity: the value at the end minus the value at the start."
+- term: "gain"
+  auto: false
+  home: /math/differential-equations/forced-and-damped-oscillators/
+  definition: "How many times larger the steady answer to a rhythmic push is than the answer to a constant push of the same strength. It depends on the pace."
 - term: "gamma function"
   home: /math/integral-calculus/functions-defined-by-integrals/
   definition: "Γ(x), the integral of t^(x−1) times e^(−t) from 0 to infinity. It continues the factorial to all positive numbers: Γ(n + 1) = n!."
@@ -1419,6 +1423,9 @@
 - term: "natural domain"
   home: /math/functions/what-a-function-is/
   definition: "All real numbers for which a formula makes sense."
+- term: "natural frequency"
+  home: /math/differential-equations/forced-and-damped-oscillators/
+  definition: "The pace in which a thing swings by itself after a kick. For y″ + cy′ + ky = 0 with weak friction it is √k radians per second, or that divided by 2π swings per second."
 - term: "necessary"
   also: ["necessary condition"]
   auto: false
@@ -1744,6 +1751,11 @@
 - term: "quadratic formula"
   home: /math/algebra-refresher/quadratics/
   definition: "The formula for the solutions of ax² + bx + c = 0. It is x = (−b ± √(b² − 4ac)) / 2a."
+- term: "quality"
+  auto: false
+  also: ["quality factor"]
+  home: /math/differential-equations/forced-and-damped-oscillators/
+  definition: "How many times larger than under a constant push a swing becomes at resonance: Q = ω₀/c. It is also π divided by the logarithm of the shrinking from one swing to the next, and ω₀ divided by the width of the peak."
 - term: "quotient"
   also: ["quotients"]
   home: /math/advanced-algebra/polynomials-in-depth/
@@ -1868,6 +1880,9 @@
   also: ["residuals"]
   home: /math/functions/choosing-a-function/
   definition: "The measured value minus the value that the formula gives."
+- term: "resonance"
+  home: /math/differential-equations/forced-and-damped-oscillators/
+  definition: "A push that comes in the pace in which a thing swings by itself. Spring and mass then cancel, only the friction holds the push, and small pushes add up to a large swing."
 - term: "Reynolds number"
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
   definition: "The number ρvD/μ, made from the density, speed, size and viscosity of a flow. It has no unit. Two flows of the same shape with the same Reynolds number behave alike."

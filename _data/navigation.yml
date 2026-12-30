@@ -1542,6 +1542,8 @@
       url: /math/differential-equations/first-order-linear-equations/
     - title: Second-Order Linear Equations
       url: /math/differential-equations/second-order-linear-equations/
+    - title: Forced and Damped Oscillators
+      url: /math/differential-equations/forced-and-damped-oscillators/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

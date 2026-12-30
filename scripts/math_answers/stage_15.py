@@ -321,3 +321,88 @@ def _(a):
         highs.append(0.02 * x[0] ** 2 + 0.005 * x[1] ** 2)
     limit = max(sum(m / 2 * (2 * wave(root(m) * t) / (root(m) * t)) ** 2 for m in (0.04, 0.01)) for t in range(260, 291))
     a("the limit", _all([(exp(0.01 * 277), "16"), (limit / max(highs[259:290]), "21")]), says="gives twenty-one times")
+
+
+# ----- 15.4 forced and damped oscillators -----
+
+
+def _gain(r, quality):
+    """How many times the slow height a push with the pace r (own pace 1) brings."""
+    return 1 / math.hypot(1 - r * r, r / quality)
+
+
+def _through(r, quality):
+    """The same for shaking ground."""
+    return math.hypot(1, r / quality) * _gain(r, quality)
+
+
+def _late(r, quality):
+    """The delay in degrees, between 0 and 180."""
+    return math.degrees(math.atan2(r / quality, 1 - r * r))
+
+
+def _pushed(c, k, force, end, n=20000):
+    """The height at the time `end` of y'' + c y' + k y = force(t), from rest."""
+    return _follow(lambda t, u: [u[1], force(t) - c * u[1] - k * u[0]], 0, [0.0, 0.0], end, n)[0]
+
+
+@page(S + "forced-and-damped-oscillators/")
+def _(a):
+    pi, exp, ln, root, cos, sin = math.pi, math.exp, math.log, math.sqrt, math.cos, math.sin
+    times = [0.3 * k for k in range(1, 14)]
+    push = lambda c, k, force: lambda t, y, v: force(t) - k * y - c * v  # noqa: E731
+
+    c = 2 * 1.8 * ln(1 / 0.9)
+    k = (2 * pi * 1.8) ** 2 + (c / 2) ** 2
+    w = root(k)
+    a("bucket", _all([(c, "0.379"), (k, "128"), (w, "11.3"), (0.2 * 128, "25.6"), (25.6 / (0.379 * 11.3), "6.0"), (w / c, "30"), (pi / ln(1 / 0.9), "30"), (pi / ln(2), "4.5"), (0.2 * pi / ln(2), "0.9")]), says="In the pace ω₀ this gives nearly")
+    rows = [(0.9, "0.5", "1.3", "2.7"), (1.5, "0.83", "3.3", "6.5"), (1.7, "0.94", "8.9", "18"), (1.8, "1", "30", "60"), (1.9, "1.06", "8.4", "17"), (2.1, "1.17", "2.8", "5.5"), (3.6, "2", "0.33", "0.7")]
+    a("paces", all(_all([(s / 1.8, r), (_gain(s / 1.8, 29.82), g), (2 * _gain(s / 1.8, 29.82), h)]) for s, r, g, h in rows), says="| 1.7 | 0.94 | 8.9 | 18 mm |")
+    top = 0.2 * 29.82
+    a("build-up", all(_all([(1 - 0.9**n, x), (top * (1 - 0.9**n), h)]) for n, x, h in ((5, "0.41", "2.4"), (10, "0.65", "3.9"), (15, "0.79", "4.7"), (30, "0.96", "5.7"))) and rounds_to(2 * pi, "6") and close(1 - exp(-pi / 3), 2 / 3, abs_=0.02) and rounds_to(1 - exp(-pi), "0.96"), says="| 15 | 0.79 | 4.7 cm |")
+    near = _pushed(c, k, lambda t: 0.2 * k * cos(w * t), 10.25 / 1.8)
+    a("build-up by the law", close(near, top * (1 - 0.9**10.25), rel=0.01), says="There are Kim's ten steps.")
+    a("factor t", _solves(push(0, 9, lambda t: 5 * cos(3 * t)), lambda t: 5 / 6 * t * sin(3 * t), times, 2), says="Here it is again:")
+    a("nearly in step", _solves(push(0, 1, lambda t: 2 * cos(0.95 * t)), lambda t: 2 * (cos(0.95 * t) - cos(t)) / (1 - 0.95**2), times, 2) and all(close(cos(0.95 * t) - cos(t), 2 * sin(0.025 * t) * sin(0.975 * t), abs_=1e-12) for t in times), says="a difference of two cosines became a product")
+    a("ground", all(close(_through(root(2), q), 1) for q in (0.5, 1, 3, 10, 100)) and all(_through(r, 1) > _through(r, 10) for r in (1.5, 2, 5)) and all(_through(r, 1) < _through(r, 10) for r in (0.5, 1, 1.3)) and _solves(lambda t, y, v: -4 * (y - cos(3 * t)) - 0.5 * (v + 3 * sin(3 * t)), lambda t: ((4 + 1.5j) / (4 - 9 + 1.5j) * cmath.exp(3j * t)).real, times, 2), says="and *for every Q*")
+    p = lambda z: z * z + 0.7 * z + 5  # noqa: E731
+    r, s = _roots(0.7, 5)
+    a("plane", all(close(abs(p(1j * x)), abs(1j * x - r) * abs(1j * x - s)) for x in (0.5, 2, 2.236, 4)) and _all([(11.31 / 4.53 / 2, "1.25")]), says="The length of a product is the product of the lengths.")
+
+    d = ln(2) / 0.5
+    q = 2 * pi * 660 / (2 * d)
+    off = root(1e-6 - 1 / 1500**2)
+    a("ex1", _all([(d, "1.386"), (2 * d, "2.77"), (2 * pi * 660, "4147"), (ln(3) / d, "0.79"), (off, "0.000745"), (off / 2, "0.00037"), (660 * off / 2, "0.25"), (660 * (2 ** (1 / 12) - 1), "39"), (root(4e-6 - 1 / 1500**2) / 2, "0.0009"), (660 * root(4e-6 - 1 / 1500**2) / 2, "0.6")]) and abs(q - 1500) < 6 and _gain(1 + 0.24 / 660, q) > 1000 > _gain(1 + 0.26 / 660, q) and rounds_to(2 * pi * 660 * 0.02 / (2 * ln(2)), "60") and close(_gain(662 / 660, q) / 1000, 1 / 6, abs_=0.01), says="The voice must be right to *a quarter of a vibration in 660*")
+    a("ex2", _all([(root(11), "3.32"), (15 / root(11), "4.5"), ((2 * pi * 4.52) ** 2, "807"), (9.81 / 807, "0.012"), (_through(3.32, 5), "0.120"), (0.03 * _through(3.32, 5), "0.0036"), (_through(5, 5), "0.059"), (0.03 * _through(5, 5), "0.0018"), (9810 / (6 * pi) ** 2, "28"), (_through(3.32, 1), "0.33"), (0.03 * _through(3.32, 1), "0.01"), (exp(-pi / 5), "0.53"), (100 * exp(-pi), "4")]) and close(root(2 / 577), _through(5, 5), rel=1e-3), says="These springs sink by 28 millimetres.")
+    a("ex3", _all([(1.9 / 2, "0.95"), (1 / 0.014, "71"), (1 / 0.4, "2.5"), (_gain(2, 71), "0.33")]), says="moves it by 7 centimetres.")
+
+    a(1, all(close(f * _gain(x / root(k), root(k) / c) / k, size) and rounds_to(_late(x / root(k), root(k) / c), turn) for c, k, x, f, size, turn in ((4, 4, 1, 10, 2, "53"), (2, 1, 2, 10, 2, "127"), (0.5, 9, 3, 6, 4, "90"), (1e-12, 9, 2, 5, 1, "0"), (1e-12, 1, 3, 8, 1, "180"))), says="(a) 2, 53°. (b) 2, 127°. (c) 4, 90°. (d) 1, 0°. (e) 1, 180°.")
+    a(2, _all([(_gain(0.5, 8), "1.33"), (0.5 / 0.75, "0.67"), (_gain(2, 8), "0.33"), (0.5 * _gain(2, 8), "0.17"), (exp(-pi / 8), "0.68"), (8 / root(2), "5.7")]) and close(_gain(4.25 / 4, 8), 5.7, rel=0.06) and close(_gain(3.75 / 4, 8), 5.7, rel=0.07), says="(a) 4 a second, Q = 8. (b) 0.67 mm and 0.17 mm. (c) 0.68. (d) 0.5 a second, the same as 4/Q.")
+    three = lambda t: 2 * cos(t) + sin(t) - exp(-t) * (2 * cos(2 * t) + 1.5 * sin(2 * t))  # noqa: E731
+    a(3, _solves(push(0, 4, lambda t: 3 * cos(t)), lambda t: cos(t) - cos(2 * t), times, 2) and _solves(push(0, 4, lambda t: 4 * cos(2 * t)), lambda t: t * sin(2 * t), times, 2) and _solves(push(2, 5, lambda t: 10 * cos(t)), three, times, 2) and close(three(0), 0) and close(three(1e-6) / 1e-6, 0, abs_=1e-5), says="(a) cos t − cos 2t. (b) t sin 2t. (c) 2 cos t + sin t − $$e^{-t}$$(2 cos 2t + 1.5 sin 2t).")
+    a(4, close(4.5 / (0.75 * 3), 2) and close(4.5 / 9, 0.5) and close(_gain(1, 4), 4) and _all([(4.5 / math.hypot(27, 4.5), "0.16")]), says="(a) k = 9, F = 4.5, c = 0.75. (b) 4. (c) 0.16 cm.")
+    a(5, rounds_to(1 - exp(-pi / 10), "0.27"), says="(a) True. (b) False. (c) True. (d) False. (e) False. (f) True.")
+    q = pi / ln(1 / 0.99)
+    w = 2 * pi / 3
+    a(6, _all([(q, "313"), (0.02 / w**2, "0.00456"), (q * 0.02 / w**2, "1.43"), (1 - 0.99**20, "0.182"), (q * 0.02 / w**2 * (1 - 0.99**20), "0.26"), (q / 3, "104"), (q / 60, "5"), (1 / (1 / 3 - 1 / 3.1), "93"), (pi * 0.02 / w**2, "0.0143"), (20 * pi * 0.02 / w**2, "0.29")]), says="(a) x″ + ω₀²x = b cos ωt. (b) 1.43 m, and 0.26 m after a minute. (c) About 5 minutes. (d) 93 s. (e) Pull against the motion.")
+    pump = lambda x: 2 * x * x / root(x**4 - 7.84 * x * x + 16)  # noqa: E731
+    a(7, all(close(pump(x), 2 * x * x / 4 * _gain(x / 2, 5)) for x in (0.5, 1, 2, 6, 14)) and _all([(2 / root(0.0396), "10.05"), (1 / root(0.245), "2.02"), (7.84 / 32, "0.245")]) and all(pump(x) <= pump(1 / root(0.245)) for x in (1.9, 2, 2.01, 2.03, 2.1)), says="(a) The pull outwards has the factor ω². (b) c = 0.4, k = 4. (c) Q = 5, 200 turns. (d) 10.05 at x = 2.02. (e) It turns about the centre of mass. (f) Pass 200 quickly.")
+    moon, sun, dam = 13.3 / 12.42, 13.3 / 12, 12.9 / 12.42
+    a(8, _all([(moon, "1.071"), (1 / (moon**2 - 1), "6.8"), (_gain(moon, 5), "3.85"), (sun, "1.108"), (_gain(sun, 5), "3.14"), (0.46 * 3.14 / 3.85, "0.38"), (_late(moon, 5) / 360 * 12.42, "4.3"), (dam, "1.039"), (_gain(dam, 5), "4.5"), (100 * (_gain(dam, 5) / _gain(moon, 5) - 1), "17")]), says="(a) 6.8 and 3.85. (b) 3.14, and 0.38 instead of 0.46. (c) 4.3 hours. (d) It swings faster, and the tides rise by about 17 per cent.")
+    a(9, all(rounds_to(_through(n / 20, 10), g) for n, g in ((5, "1.07"), (10, "1.33"), (15, "2.26"), (20, "10"), (30, "0.80"), (40, "0.34"))) and _all([(root(2), "1.41"), (0.7 * root(2), "0.99"), (_through(0.7, 10), "1.9")]) and _through(0.7 * root(2), 10) > 9.9, says="(a) 20 storeys. (b) 1.07, 1.33, 2.26, 10, 0.80, 0.34. (c) 1.41 times as long. (d) Lower houses crack into the resonance, higher ones out of it. (e) It is much quicker than the ground.")
+    w = 2 * pi * 999e3
+    q = w * 2e-4 / 10
+    a(10, _all([(1e12 / (w * w * 2e-4), "127"), (q, "126"), (1008 / 999, "1.009"), (_gain(1008 / 999, q) / q, "0.40"), (999 / 2000, "0.5"), (1 / root(1 + 2.27**2), "0.40")]), says="(a) L, R, 1/C; ω₀ = 1/√(LC), Q = ω₀L/R. (b) 127 picofarads, Q = 126. (c) 0.40. (d) It would cut off the voice. (e) To a quarter.")
+    a(11, all(all(_gain(r, q) <= q / root(1 - 1 / (4 * q * q)) + 1e-9 for r in (0.3, 0.7, 0.9, 1, 1.2)) and close(_gain(root(1 - 1 / (2 * q * q)), q), q / root(1 - 1 / (4 * q * q))) for q in (1, 2, 30)) and _all([(root(1 - 1 / 1800), "0.9997"), (30 / root(1 - 1 / 3600), "30.004"), (root(0.5), "0.707"), (1 / root(0.75), "1.155"), (_gain(0.5, root(0.5)), "0.97")]) and close(_gain(0.8, root(0.5)), 1 / root(1 + 0.8**4)), says="(a) As shown. (b) Hardly anything for 30, and 15 per cent for 1. (c) Q ≤ 0.707. (d) No hump: 1/√(1 + r⁴).")
+    power = lambda x, c, k: 0.5 * c * x * x / ((k - x * x) ** 2 + (c * x) ** 2)  # noqa: E731
+    sides = [root(9 + 0.25 / 4) + e * 0.25 for e in (-1, 1)]
+    a(12, close(power(sides[0], 0.5, 9), power(3, 0.5, 9) / 2) and close(power(sides[1], 0.5, 9), power(3, 0.5, 9) / 2) and close(power(3, 0.5, 9), 1) and _all([(1.8 / 30, "0.06")]), says="(a), (b), (d) as shown. The push pays the friction. (c) At ω₀. (e) 0.06 steps a second.")
+    w = 2 * pi * 0.95
+    c = 0.007 * 2 * w * 250000
+    a(13, _all([(w, "5.97"), (c / 300, "70"), ((c - 30000) / 250000, "-0.0364"), (ln(50) / 0.0182, "215"), (20 / 0.7, "28.6")]) and abs(c - 20900) < 20 and abs(c / 300 * 20 / 0.7 - 1990) < 3 and close(35 * 300 / c, 0.5, abs_=0.01), says="(a) As −300N in the friction. (b) 70. (c) 215 s. (d) There is a threshold; measure the friction. (e) 1,990. (f) The push has no clock of its own.")
+
+    mile = 22 / 15
+    a("whirls", _all([(42 * mile, "61.6"), (0.11 * 61.6 / 8, "0.85"), (0.847 / 0.2, "4.2"), (1 / (4.2**2 - 1), "0.06"), (0.2 * 8 / 0.11, "14.5"), (14.545 / mile, "9.9"), (3.3 * root(50), "23.3"), (3.3 * root(50) / mile, "15.9"), (5 * root(50), "35.4"), (5 * root(50) / mile, "24.1")]), says="where it became violent?")
+    a("table", all(rounds_to(u * 0.2 * 39 / mile, v) for u, v in ((3.2, "17.0"), (3.5, "18.6"), (4.3, "22.9"), (5.15, "27.4"), (5.75, "30.6"))), says="| 0.020 | 30.6 |")
+    d = 0.015 * 2 * pi * 0.2
+    a("too quick", _all([(d, "0.0188"), (ln(2) / d, "37"), (0.2 * ln(2) / d, "7"), (2700 / 37, "73")]) and rounds_to(math.log10(2**73), "22"), says="2⁷³ is about 10²²")

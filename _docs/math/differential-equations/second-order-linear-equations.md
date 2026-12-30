@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/rotating-arrows/
   - /math/algebra-refresher/quadratics/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/forced-and-damped-oscillators/
 ---
 
 ## The problem

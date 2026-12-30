@@ -667,3 +667,315 @@ def _():
     f.text(ax.X(22), ax.Y(0.55), "flat valley", "active", 14.5, "start", bold=True)
     f.text(295, 291, "t", "ink", 13.5)
     return f
+
+
+# -- 15.4 forced and damped oscillators -------------------------------------
+
+
+def _forced(r, quality):
+    """The motion from rest of y'' + y'/Q + y = cos(r t): the steady part and the fading own motion."""
+    late = math.atan2(r / quality, 1 - r * r)
+    size = 1 / math.hypot(1 - r * r, r / quality)
+    own = _free(1 / quality, 1, -size * math.cos(late), -size * r * math.sin(late))
+    return lambda t: size * math.cos(r * t - late) + own(t)
+
+
+def _gain(r, quality):
+    """How many times the slow height a push on the thing itself brings."""
+    return 1 / math.hypot(1 - r * r, r / quality)
+
+
+def _tip(f, x0, y0, x1, y1, colour, width=3.0, head=9):
+    """A line with an arrow head at its end."""
+    f.line(x0, y0, x1, y1, colour, width)
+    a = math.atan2(y1 - y0, x1 - x0)
+    wings = [(x1 - head * math.cos(a + s * 0.42), y1 - head * math.sin(a + s * 0.42)) for s in (-1, 1)]
+    f.poly([wings[0], (x1, y1), wings[1]], colour, None, width, closed=False)
+
+
+@figure("fo-bucket")
+def _():
+    f = Fig(560, 338, "Two curves of the height of the water during 25 steps, each with a dashed line for the rim at 4 centimetres. Above, at 1.8 steps a second, the swing grows from nothing and passes the rim after ten steps. Below, at 1.5 steps a second, it stays small, with slow swells at the beginning.")
+    for (y, pace, name, colour) in ((16, 1.8, "1.8 steps a second", "compare"), (170, 1.5, "1.5 steps a second", "path")):
+        ax = _Open(f, (50, y, 490, 124), (0, 25), (-6.2, 6.2))
+        fn = _forced(pace / 1.8, 29.8)
+        f.line(ax.X(0), ax.Y(0), ax.X(25), ax.Y(0), "muted", 1.4)
+        f.line(ax.X(0), ax.Y(4), ax.X(25), ax.Y(4), "ink", 1.8, dash=True)
+        _curve(ax, lambda n: 0.2 * fn(2 * math.pi * 1.8 * n / pace), 0, 25, colour, 2.6, 900)
+        f.line(ax.X(0), ax.Y(-6.2), ax.X(0), ax.Y(6.2), "ink", 1.6)
+        for v in (-4, 0, 4):
+            f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+        f.text(ax.X(0.4), ax.Y(5.0), name, colour, 14, "start", bold=True)
+        f.text(ax.X(0) - 36, ax.Y(6.2) + 5, "cm", "ink", 13)
+    for k in range(0, 26, 5):
+        f.text(50 + 490 * k / 25, 310, str(k), "ink", 13)
+    f.text(480, 326, "steps", "ink", 13.5)
+    return f
+
+
+@figure("fo-three")
+def _():
+    f = Fig(560, 236, "Three small pictures of a thin push curve and a thick motion curve. Slow push: both rise and fall together, about equally high. Own pace: the motion is a quarter turn late and three times as high. Quick push: the motion is small and goes down when the push goes up.")
+    for x, r, name in ((14, 0.25, "slow"), (200, 1.0, "its own pace"), (386, 2.0, "quick")):
+        ax = _Open(f, (x, 34, 160, 170), (0, 4 * math.pi), (-3.1, 3.1))
+        late = math.atan2(r / 3, 1 - r * r)
+        f.line(ax.X(0), ax.Y(0), ax.X(4 * math.pi), ax.Y(0), "muted", 1.3)
+        _curve(ax, math.cos, 0, 4 * math.pi, "compare", 1.8, 160)
+        _curve(ax, lambda a: _gain(r, 3) * math.cos(a - late), 0, 4 * math.pi, "path", 3.4, 160)
+        f.text(x + 80, 20, name, "ink", 14.5, bold=True)
+    f.text(176, 226, "thin: the push", "compare", 13.5)
+    f.text(376, 226, "thick: the motion", "path", 13.5)
+    return f
+
+
+@figure("fo-arrows")
+def _():
+    f = Fig(560, 268, "A right triangle of arrows. Along the bottom a long arrow for the spring to the right, k times A, and above its end a shorter arrow back to the left for the mass, omega squared times A. From where that one ends the friction, c omega A, goes straight up. The push F runs from the start to its tip. The angle at the start is the delay.")
+    x0, y0, spring, mass, rub = 70, 212, 400, 150, 150
+    _tip(f, x0, y0, x0 + spring, y0, "path", 3.4)
+    _tip(f, x0 + spring, y0 - 12, x0 + spring - mass, y0 - 12, "compare", 3.4)
+    _tip(f, x0 + spring - mass, y0 - 12, x0 + spring - mass, y0 - 12 - rub, "active", 3.4)
+    _tip(f, x0, y0, x0 + spring - mass - 3, y0 - 12 - rub + 3, "ink", 3.4)
+    f.text(x0 + 150, y0 + 22, "spring: kA", "path", 15, bold=True)
+    f.text(x0 + spring - mass / 2 + 14, y0 - 24, "mass: ω²A", "compare", 15, bold=True)
+    f.text(x0 + spring - mass + 12, y0 - 100, "friction: cωA", "active", 15, "start", bold=True)
+    f.text(x0 + 104, y0 - 96, "push: F", "ink", 15, "end", bold=True)
+    f.arc(x0, y0, 56, 0, math.degrees(math.atan2(rub + 12, spring - mass)), "ink", 1.8)
+    f.text(x0 + 70, y0 - 16, "φ", "ink", 16, "start")
+    f.line(x0, y0 + 34, x0, y0 + 46, "ink", 1.4)
+    f.line(x0, y0 + 40, x0 + spring - mass, y0 + 40, "ink", 1.4)
+    f.line(x0 + spring - mass, y0 + 34, x0 + spring - mass, y0 + 46, "ink", 1.4)
+    f.text(x0 + spring - mass + 12, y0 + 45, "left over: (k − ω²)A", "ink", 14, "start")
+    return f
+
+
+@figure("fo-gain")
+def _():
+    f = Fig(560, 312, "The gain against the ratio of the paces from 0 to 2.5, for four qualities. All start at 1. For Q = 1 there is a low hump of 1.15, for Q = 2 one of 2, for Q = 5 a peak of 5, and for Q = 30 the curve leaves the picture at the top. Beyond 1.6 the four run close together towards 0.")
+    ax = _Open(f, (46, 18, 496, 246), (0, 2.5), (0, 6))
+    f.line(ax.X(0), ax.Y(1), ax.X(2.5), ax.Y(1), "muted", 1.3, dash=True)
+    for quality, colour in ((1, "done"), (2, "path"), (5, "active")):
+        _curve(ax, lambda r: _gain(r, quality), 0, 2.5, colour, 3, 260)
+    edge = next(r / 1000 for r in range(500, 1000) if _gain(r / 1000, 30) >= 6)
+    back = next(r / 1000 for r in range(1000, 2000) if _gain(r / 1000, 30) <= 6)
+    _curve(ax, lambda r: _gain(r, 30), 0, edge, "compare", 2.6, 200)
+    _curve(ax, lambda r: _gain(r, 30), back, 2.5, "compare", 2.6, 200)
+    f.line(ax.X(0), ax.Y(0), ax.X(2.5), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(6), "ink", 1.6)
+    for v in range(0, 7):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    for v, name in ((0.5, "0.5"), (1, "1"), (1.5, "1.5"), (2, "2"), (2.5, "2.5")):
+        f.text(ax.X(v), ax.Y(0) + 19, name, "ink", 13)
+    f.text(294, 306, "pace of the push / own pace", "ink", 13.5)
+    f.text(ax.X(1.13), ax.Y(5.5), "Q = 30", "compare", 14, "start", bold=True)
+    f.text(ax.X(1.17), ax.Y(3.9), "Q = 5", "active", 14, "start", bold=True)
+    f.text(ax.X(0.52), ax.Y(2.1), "Q = 2", "path", 14, "end", bold=True)
+    f.text(ax.X(0.68), ax.Y(0.55), "Q = 1", "done", 14, "end", bold=True)
+    f.text(56, 32, "gain", "ink", 13.5, "start")
+    return f
+
+
+@figure("fo-grow")
+def _():
+    f = Fig(560, 286, "Twenty swings from rest. A thin curve grows between two straight lines without end. A thick one follows it for about four swings, then grows more slowly and levels off between two horizontal dashed lines at 10.")
+    ax = _Open(f, (46, 14, 494, 222), (0, 20), (-31, 31))
+    turn = 2 * math.pi
+    for s in (-1, 1):
+        f.line(ax.X(0), ax.Y(0), ax.X(9.8), ax.Y(s * math.pi * 9.8), "compare", 1.4, dash=True)
+        f.line(ax.X(0), ax.Y(10 * s), ax.X(20), ax.Y(10 * s), "ink", 1.4, dash=True)
+    _curve(ax, lambda n: turn * n / 2 * math.sin(turn * n), 0, 9.75, "compare", 1.6, 500)
+    _curve(ax, lambda n: _forced(1, 10)(turn * n), 0, 20, "path", 2.8, 900)
+    f.line(ax.X(0), ax.Y(-31), ax.X(0), ax.Y(31), "ink", 1.6)
+    for v in (-10, 0, 10):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+    for k in range(0, 21, 5):
+        f.text(ax.X(k), 254, str(k), "ink", 13)
+    f.text(420, 274, "swings", "ink", 13.5)
+    f.text(ax.X(10.2), ax.Y(24), "no friction", "compare", 14.5, "start", bold=True)
+    f.text(ax.X(13), ax.Y(14), "Q = 10", "path", 14.5, "start", bold=True)
+    return f
+
+
+@figure("fo-beats")
+def _():
+    f = Fig(560, 266, "A thin curve that grows steadily, and a thick one that grows with it for about five swings, is largest after ten swings, falls back to nothing after twenty and grows again.")
+    ax = _Open(f, (46, 14, 494, 202), (0, 40), (-23, 23))
+    turn = 2 * math.pi
+    r = 0.95
+    size = 1 / (1 - r * r)
+    _curve(ax, lambda n: turn * n / 2 * math.sin(turn * n), 0, 7.2, "compare", 1.6, 300)
+    _curve(ax, lambda n: size * (math.cos(r * turn * n) - math.cos(turn * n)), 0, 40, "path", 2.6, 1200)
+    for s in (-1, 1):
+        _curve(ax, lambda n: s * 2 * size * abs(math.sin((1 - r) * math.pi * n)), 0, 40, "muted", 1.5, 300)
+    f.line(ax.X(0), ax.Y(-23), ax.X(0), ax.Y(23), "ink", 1.6)
+    f.text(ax.X(0) - 8, ax.Y(0) + 5, "0", "ink", 13, "end")
+    for k in range(0, 41, 10):
+        f.text(ax.X(k), 234, str(k), "ink", 13)
+    f.text(ax.X(35), 254, "swings", "ink", 13.5)
+    return f
+
+
+@figure("fo-base")
+def _():
+    f = Fig(560, 310, "The gain for shaking ground against the ratio of the paces, for Q = 1, 3 and 10. All start at 1, rise to different heights near 1, and cross in one point at the square root of 2, at the height 1. Beyond it the order is reversed: the curve for Q = 10 is lowest.")
+    ax = _Open(f, (46, 18, 496, 238), (0, 4), (0, 4))
+
+    def base(r, quality):
+        return math.hypot(1, r / quality) * _gain(r, quality)
+
+    f.line(ax.X(0), ax.Y(1), ax.X(4), ax.Y(1), "muted", 1.3, dash=True)
+    f.line(ax.X(math.sqrt(2)), ax.Y(0), ax.X(math.sqrt(2)), ax.Y(3.4), "muted", 1.3, dash=True)
+    _curve(ax, lambda r: base(r, 1), 0, 4, "done", 3, 260)
+    _curve(ax, lambda r: base(r, 3), 0, 4, "path", 3, 260)
+    edge = next(r / 1000 for r in range(500, 1000) if base(r / 1000, 10) >= 4)
+    back = next(r / 1000 for r in range(1000, 2000) if base(r / 1000, 10) <= 4)
+    _curve(ax, lambda r: base(r, 10), 0, edge, "active", 3, 160)
+    _curve(ax, lambda r: base(r, 10), back, 4, "active", 3, 200)
+    f.dot(ax.X(math.sqrt(2)), ax.Y(1), "ink", 6)
+    f.line(ax.X(0), ax.Y(0), ax.X(4), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(4), "ink", 1.6)
+    for v in range(0, 5):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    for v in (1, 2, 3, 4):
+        f.text(ax.X(v), ax.Y(0) + 19, str(v), "ink", 13)
+    f.text(ax.X(math.sqrt(2)), ax.Y(3.52), "√2", "ink", 14)
+    f.text(ax.X(1.5), ax.Y(3.0), "Q = 10", "active", 14, "start", bold=True)
+    f.text(ax.X(0.62), ax.Y(2.4), "3", "path", 14.5, "end", bold=True)
+    f.text(ax.X(0.42), ax.Y(1.42), "1", "done", 14.5, "end", bold=True)
+    f.text(ax.X(3), ax.Y(1.35), "the ground shakes the thing less", "ink", 13.5)
+    f.text(294, 298, "pace of the ground / own pace", "ink", 13.5)
+    return f
+
+
+@figure("fo-plane")
+def _():
+    f = Fig(560, 330, "The complex plane. Two roots a little to the left of the vertical axis, at 11.2 i and minus 11.2 i. Three points on the axis at 6 i, 11.3 i and 16 i, each joined to the upper root. The middle way is by far the shortest.")
+    ax = _Open(f, (150, 12, 260, 306), (-9, 8), (-13.5, 18))
+    f.line(ax.X(-9), ax.Y(0), ax.X(8), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(-13.5), ax.X(0), ax.Y(18), "ink", 1.5)
+    top = (-1.25, 11.24)
+    for w, colour in ((6, "done"), (11.3, "compare"), (16, "active")):
+        f.line(ax.X(0), ax.Y(w), ax.X(top[0]), ax.Y(top[1]), colour, 3)
+        f.dot(ax.X(0), ax.Y(w), colour, 6)
+        f.text(ax.X(0) + 14, ax.Y(w) + 5, {6: "slow push, 6i", 11.3: "in step, 11.3i", 16: "quick push, 16i"}[w], colour, 14, "start", bold=True)
+    for s in (1, -1):
+        f.dot(ax.X(top[0]), ax.Y(s * top[1]), "path", 7)
+    f.text(ax.X(top[0]) - 14, ax.Y(top[1]) + 5, "root −1.25 + 11.2i", "path", 14, "end", bold=True)
+    f.text(ax.X(top[0]) - 14, ax.Y(-top[1]) + 5, "root −1.25 − 11.2i", "path", 14, "end", bold=True)
+    f.text(ax.X(0) - 8, ax.Y(0) + 18, "0", "ink", 13, "end")
+    return f
+
+
+@figure("fo-glass")
+def _():
+    f = Fig(560, 268, "The swing of the rim in millimetres against the tone from 655 to 665 vibrations a second. A needle of 1.5 millimetres at 660. A dashed line at 1 millimetre is passed only between 659.75 and 660.25.")
+    ax = _Open(f, (50, 16, 490, 206), (655, 665), (0, 1.6))
+    f.line(ax.X(655), ax.Y(1), ax.X(665), ax.Y(1), "compare", 1.8, dash=True)
+    _curve(ax, lambda v: _gain(v / 660, 1496) / 1000, 655, 665, "path", 3, 800)
+    f.line(ax.X(655), ax.Y(0), ax.X(665), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(655), ax.Y(0), ax.X(655), ax.Y(1.6), "ink", 1.6)
+    for v in (0, 0.5, 1, 1.5):
+        f.text(ax.X(655) - 8, ax.Y(v) + 5, f"{v:g}", "ink", 13, "end")
+    for v in range(655, 666):
+        f.text(ax.X(v), ax.Y(0) + 19, str(v), "ink", 12.5)
+    f.text(295, 262, "vibrations a second", "ink", 13.5)
+    f.text(ax.X(655.3), ax.Y(1.07), "here the glass breaks", "compare", 14, "start", bold=True)
+    f.text(ax.X(655) + 10, ax.Y(1.5), "millimetres", "ink", 13, "start")
+    return f
+
+
+@figure("fo-feet")
+def _():
+    f = Fig(560, 292, "Above, six footprints from left to right, by turns on the left and on the right side of a line. Below, the push downwards, which has six humps, one for each step. Below that, the push sideways, which goes to the left with the first foot and to the right with the next, so that it has three full turns.")
+    x0, step = 96, 74
+    f.line(x0 - 20, 48, x0 + 6 * step, 48, "muted", 1.3, dash=True)
+    for k in range(6):
+        x, up = x0 + (k + 0.5) * step, k % 2 == 0
+        y = 32 if up else 64
+        colour = "path" if up else "active"
+        f.poly([(x + 17 * math.cos(a), y + 7 * math.sin(a)) for a in (j * math.pi / 12 for j in range(24))], colour, colour, 2, closed=True)
+    f.text(14, 37, "left", "path", 14, "start", bold=True)
+    f.text(14, 69, "right", "active", 14, "start", bold=True)
+    for y, name in ((150, "down"), (230, "sideways")):
+        f.line(x0, y, x0 + 6 * step, y, "muted", 1.4)
+        f.text(14, y + 5, name, "ink", 14, "start", bold=True)
+    f.poly([(x0 + 6 * step * j / 300, 150 - 36 * abs(math.sin(math.pi * 6 * j / 300))) for j in range(301)], "compare", None, 3, closed=False)
+    f.poly([(x0 + 6 * step * j / 300, 230 - 30 * math.sin(math.pi * 6 * j / 300)) for j in range(301)], "done", None, 3, closed=False)
+    f.line(x0, 162, x0, 178, "ink", 1.4)
+    f.line(x0, 170, x0 + step, 170, "ink", 1.4)
+    f.line(x0 + step, 162, x0 + step, 178, "ink", 1.4)
+    f.text(x0 + step + 10, 175, "repeats after 1 step", "ink", 13.5, "start")
+    f.line(x0, 268, x0, 284, "ink", 1.4)
+    f.line(x0, 276, x0 + 2 * step, 276, "ink", 1.4)
+    f.line(x0 + 2 * step, 268, x0 + 2 * step, 284, "ink", 1.4)
+    f.text(x0 + 2 * step + 10, 281, "repeats after 2 steps", "ink", 13.5, "start")
+    return f
+
+
+@figure("fo-read")
+def _():
+    f = Fig(560, 290, "A gain curve on a grid. It starts at 1, has a peak of 8 at 4 a second and falls to about a third at 8 a second.")
+    ax = _Open(f, (46, 16, 496, 226), (0, 9), (0, 9))
+    for v in range(0, 10):
+        f.line(ax.X(v), ax.Y(0), ax.X(v), ax.Y(9), "muted", 0.7)
+        f.line(ax.X(0), ax.Y(v), ax.X(9), ax.Y(v), "muted", 0.7)
+    _curve(ax, lambda v: _gain(v / 4, 8), 0, 9, "path", 3.2, 500)
+    f.line(ax.X(0), ax.Y(0), ax.X(9), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(9), "ink", 1.6)
+    for v in range(0, 9):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+        f.text(ax.X(v), ax.Y(0) + 19, str(v), "ink", 13)
+    f.text(ax.X(5), ax.Y(8.2), "gain", "ink", 13.5, "start")
+    f.text(294, 284, "pushes a second", "ink", 13.5)
+    return f
+
+
+@figure("fo-city")
+def _():
+    f = Fig(292, 236, "The gain against the number of storeys from 0 to 40, with a sharp peak of 10 at 20 storeys. An arrow leads from a house of 14 storeys up to nearly the top of the peak. Another leads from a house of 20 storeys at the top down to the gain 1.")
+    ax = _Open(f, (30, 14, 254, 172), (0, 40), (0, 11))
+
+    def base(n):
+        return math.hypot(1, n / 200) * _gain(n / 20, 10)
+
+    _curve(ax, base, 0, 40, "path", 3, 600)
+    f.line(ax.X(0), ax.Y(0), ax.X(40), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(11), "ink", 1.6)
+    for v in (0, 2, 4, 6, 8, 10):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    for v in (0, 10, 20, 30, 40):
+        f.text(ax.X(v), ax.Y(0) + 19, str(v), "ink", 13)
+    low, high = 14, 14 * math.sqrt(2)
+    _tip(f, ax.X(low), ax.Y(base(low)) - 6, ax.X(high) - 7, ax.Y(base(high)) + 4, "compare", 2.8)
+    f.dot(ax.X(low), ax.Y(base(low)), "compare", 6)
+    _tip(f, ax.X(20) + 7, ax.Y(base(20)) + 3, ax.X(20 * math.sqrt(2)), ax.Y(1) - 9, "done", 2.8)
+    f.dot(ax.X(20), ax.Y(base(20)), "done", 6)
+    f.text(ax.X(13.6), ax.Y(5.4), "14 storeys", "compare", 13.5, "end", bold=True)
+    f.text(ax.X(26), ax.Y(6.4), "20 storeys", "done", 13.5, "start", bold=True)
+    f.text(38, 26, "gain", "ink", 13.5, "start")
+    f.text(157, 226, "storeys", "ink", 13.5)
+    return f
+
+
+@figure("fo-tacoma")
+def _():
+    f = Fig(560, 300, "The damping ratio that is left against the wind in miles an hour. Five measured points on a falling, nearly straight line, from 0.002 at 17 to minus 0.015 at 30.6. It crosses zero at 18.6. A mark at 10 says that the whirls would be in step there. A mark at 42, far to the right of the points, is the wind on the day.")
+    ax = _Open(f, (62, 18, 480, 226), (0, 45), (-0.0165, 0.0075))
+    points = [(17.0, 0.003), (18.6, 0.005), (22.9, 0.010), (27.4, 0.015), (30.6, 0.020)]
+    f.line(ax.X(0), ax.Y(0), ax.X(45), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(-0.0165), ax.X(0), ax.Y(0.0075), "ink", 1.6)
+    f.poly([(ax.X(u), ax.Y(0.005 - z)) for u, z in points], "path", None, 3, closed=False)
+    for u, z in points:
+        f.dot(ax.X(u), ax.Y(0.005 - z), "path", 5.5)
+    for v, name in ((0.005, "0.005"), (0, "0"), (-0.005, "−0.005"), (-0.01, "−0.010"), (-0.015, "−0.015")):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, name, "ink", 12.5, "end")
+    for v in (10, 20, 30, 40):
+        f.line(ax.X(v), ax.Y(-0.0165) + 2, ax.X(v), ax.Y(-0.0165) - 4, "ink", 1.4)
+        f.text(ax.X(v), ax.Y(-0.0165) + 19, str(v), "ink", 13)
+    f.line(ax.X(9.9), ax.Y(0) - 26, ax.X(9.9), ax.Y(0) + 26, "done", 3)
+    f.text(ax.X(9.9), ax.Y(0) - 34, "whirls in step", "done", 13.5, bold=True)
+    f.line(ax.X(42), ax.Y(0) - 26, ax.X(42), ax.Y(0) + 26, "compare", 3)
+    f.text(ax.X(44.6), ax.Y(0) - 34, "7 November", "compare", 13.5, "end", bold=True)
+    f.text(ax.X(1), ax.Y(-0.011), "below 0: every twist grows", "ink", 13.5, "start")
+    f.text(302, 294, "wind, miles an hour", "ink", 13.5)
+    return f

@@ -3680,6 +3680,87 @@ function closer(p) {
 }
 /* end of closer */
 
+/* In step: a swing with its own pace 1 and quality Q, pushed from rest with the pace r. */
+function instep(p) {
+  const r = num(p.r, 0.9, 0.1, 2.5);
+  const q = num(p.q, 10, 0.5, 30);
+  const gain = (x) => 1 / Math.hypot(1 - x * x, x / q);
+  const g = gain(r);
+  const late = Math.atan2(r / q, 1 - r * r);
+  const a = -1 / (2 * q);
+  const under = 1 - a * a;
+  const w = Math.sqrt(Math.abs(under));
+  const y0 = -g * Math.cos(late);
+  const v0 = -g * r * Math.sin(late);
+  let own;
+  if (Math.abs(under) < 1e-9) own = (t) => (y0 + (v0 - a * y0) * t) * Math.exp(a * t);
+  else if (under > 0) own = (t) => Math.exp(a * t) * (y0 * Math.cos(w * t) + ((v0 - a * y0) / w) * Math.sin(w * t));
+  else own = (t) => Math.exp(a * t) * (y0 * Math.cosh(w * t) + ((v0 - a * y0) / w) * Math.sinh(w * t));
+  const move = (t) => g * Math.cos(r * t - late) + own(t);
+  const X = (x) => 66 + (250 * x) / 2.5;
+  let top = 1.2;
+  for (let j = 1; j <= 500; j++) top = Math.max(top, gain(j / 200));
+  const Y = (v) => 172 - (138 * v) / top;
+  const prims = [
+    { k: "path", id: "gx", points: [[66, 172], [322, 172]], state: "muted", width: 1.4 },
+    { k: "path", id: "gy", points: [[66, 26], [66, 172]], state: "muted", width: 1.4 },
+    { k: "path", id: "one", points: [[66, Y(1)], [316, Y(1)]], state: "muted", width: 1, dashed: true },
+    { k: "text", id: "gn", x: 74, y: 28, text: "gain", size: 13, state: "muted", anchor: "start" },
+    { k: "text", id: "gt", x: 60, y: Y(top) + 12, text: show(top, 1), size: 12, state: "muted", anchor: "end" },
+    { k: "text", id: "g1", x: 60, y: Y(1) + 4, text: "1", size: 12, state: "muted", anchor: "end" },
+  ];
+  for (const n of [1, 2]) prims.push({ k: "text", id: `gx${n}`, x: X(n), y: 189, text: String(n), size: 12, state: "muted" });
+  prims.push({ k: "text", id: "gp", x: 322, y: 189, text: "pace", size: 12, state: "muted", anchor: "end" });
+  const curve = [];
+  for (let j = 0; j <= 500; j++) curve.push([X(j / 200), Y(j ? gain(j / 200) : 1)]);
+  prims.push({ k: "path", id: "gain", points: curve, state: "done", width: 3 });
+  prims.push({ k: "dot", id: "here", x: X(r), y: Y(g), r: 7, state: "active" });
+  const cx = 446;
+  const cy = 98;
+  const ring = [];
+  for (let j = 0; j <= 72; j++) ring.push([cx + 62 * Math.cos((j * Math.PI) / 36), cy + 62 * Math.sin((j * Math.PI) / 36)]);
+  prims.push({ k: "path", id: "ring", points: ring, closed: true, state: "muted", width: 1.2 });
+  prims.push({ k: "path", id: "push", points: [[cx, cy], [cx + 62, cy]], state: "compare", width: 4 });
+  prims.push({ k: "dot", id: "pushtip", x: cx + 62, y: cy, r: 5, state: "compare" });
+  prims.push({ k: "path", id: "answer", points: [[cx, cy], [cx + 62 * Math.cos(late), cy + 62 * Math.sin(late)]], state: "path", width: 4 });
+  prims.push({ k: "dot", id: "tip", x: cx + 62 * Math.cos(late), y: cy + 62 * Math.sin(late), r: 6, state: "path" });
+  prims.push({ k: "text", id: "tp", x: cx + 70, y: cy - 8, text: "push", size: 13, state: "compare", anchor: "start" });
+  prims.push({ k: "text", id: "ta", x: cx + 80 * Math.cos(late) - (late > 1.2 ? 6 : 0), y: cy + 80 * Math.sin(late) + (late < 0.35 ? 18 : 5), text: "answer", size: 13, state: "path", anchor: late > 2.2 ? "end" : late > 1.2 ? "middle" : "start" });
+  const end = 40 * Math.PI;
+  let high = 1;
+  const values = [];
+  for (let j = 0; j <= 1600; j++) {
+    const v = move((end * j) / 1600);
+    values.push(v);
+    high = Math.max(high, Math.abs(v));
+  }
+  const T = (j) => 46 + (494 * j) / 1600;
+  const V = (v) => 298 - (72 * v) / high;
+  prims.push({ k: "path", id: "tx", points: [[46, 298], [540, 298]], state: "muted", width: 1.4 });
+  prims.push({ k: "path", id: "fp", points: values.map((_, j) => [T(j), V(Math.cos((r * end * j) / 1600))]), state: "compare", width: 1.2, opacity: 0.6 });
+  prims.push({ k: "path", id: "move", points: values.map((v, j) => [T(j), V(v)]), state: "path", width: 2.8 });
+  prims.push({ k: "text", id: "hi", x: 40, y: V(high) + 5, text: show(high, 1), size: 12, state: "muted", anchor: "end" });
+  prims.push({ k: "text", id: "ti", x: 293, y: 392, text: "time: twenty of its own swings", size: 13, state: "muted" });
+  const degrees = (late * 180) / Math.PI;
+  let say;
+  if (q < 0.7072) say = "So much friction that there is no resonance.";
+  else if (Math.abs(r - 1) < 0.005) say = "In step. Only the friction holds the push.";
+  else if (g > 2) say = "Nearly in step: a small push makes a large swing.";
+  else if (degrees < 45) say = "Slow: the answer goes with the push. The spring rules.";
+  else if (degrees > 135) say = "Quick: the answer goes against the push. The mass rules.";
+  else say = "In between: the answer comes about a quarter turn late.";
+  return {
+    prims,
+    caption: `Pace ${show(r, 2)} of its own, quality ${show(q, 1)}. ${say}`,
+    panels: [
+      { label: "gain", value: show(g, 2) },
+      { label: "late by", value: `${show(degrees, 0)} degrees` },
+      { label: "largest swing so far", value: show(high === 1 ? Math.max(...values.map(Math.abs)) : high, 2) },
+    ],
+  };
+}
+/* end of instep */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6410,6 +6491,15 @@ const FAMILIES = {
       slider("v", "speed at the start", -4, 4, 0.1, 0),
     ],
     build: closer,
+  },
+  instep: {
+    own: true,
+    title: "In step or not",
+    fields: [
+      slider("r", "pace of the push", 0.1, 2.5, 0.01, 0.9),
+      slider("q", "quality Q", 0.5, 30, 0.5, 10),
+    ],
+    build: instep,
   },
   columns: {
     title: "An area between two staircases",
