@@ -1888,6 +1888,10 @@
   also: ["standard deviations"]
   home: /math/probability-and-statistics/variance-and-covariance/
   definition: "The square root of the variance, in the unit of the number itself. It says how far the number typically lies from its average."
+- term: "standardise"
+  also: ["standardised"]
+  home: /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
+  definition: "To measure a value on its own ruler: subtract the average and divide by the standard deviation. The result z says how many σ the value lies away from the average."
 - term: "steady state"
   also: ["steady states"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/

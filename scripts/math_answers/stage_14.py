@@ -567,3 +567,59 @@ def _(a):
     both = lambda t: 10 ** (-1 - (t - 38) / 29)
     a("paper pair", 38 < 38.5 < 39 and both(38) * both(37) > 0.01 > both(39) * both(38) and both(53) * both(52) < 0.0011 and both(52) * both(51) > 0.001, says="near 53 ms. It is 61.")
     a("paper shared", rounds_to(1 - (1 - 0.1 * 0.01 - 0.9 * 0.0001) ** 100, "0.10"), says="Then (c) gives not one per cent but about ten.")
+
+
+# ----- 14.8 the normal distribution in one and many dimensions -----
+
+
+def _far(x, y, rho):
+    """The squared distance of (x, y) in a standard bell with the correlation rho."""
+    return (x * x - 2 * rho * x * y + y * y) / (1 - rho * rho)
+
+
+@page(S + "the-normal-distribution-in-one-and-many-dimensions/")
+def _(a):
+    root, ln = math.sqrt, math.log
+    low, high = (173.95 - 175.5) / 6.2, (177.95 - 175.5) / 6.2
+    a("one ruler", close(low, -0.25) and rounds_to(high, "0.395") and _all([(_left(low), "0.4013"), (_left(high), "0.6536"), (_left(high) - _left(low), "0.2523"), (4063 * 0.2523, "1025"), (175.5 + 1.645 * 6.2, "185.7")]), says="So the share is 0.2523, and of 4,063 men that is 1,025.")
+    a("table", _all([(_left(0.5), "0.691"), (_left(1), "0.841"), (_left(1.28), "0.900"), (_left(1.645), "0.950"), (_left(1.96), "0.975"), (_left(2.33), "0.990"), (_left(3.09), "0.999")]), says="| 1.28 | 0.900 | 3.09 | 0.999 |")
+    counted = [1055, 1023, 1253, 1105, 1093, 1113, 1713, 990, 1114, 1008]
+    left = [4063 * math.prod(c / 4063 for c in counted[:k]) for k in range(1, 11)]
+    a("average man", rounds_to(left[5], "1.6") and rounds_to(left[9], "0.01"), says="After six measures there would be 1.6 men left. In truth there were 12.")
+    a("ellipse", _all([(1 - _fade(0.5), "0.39"), (1 - _fade(2), "0.86")]), says="Inside d = 1 lie only 39 per cent, not 68, and inside d = 2 lie 86 per cent, not 95.")
+    a("recipe", close(0.6**2 + (1 - 0.6**2), 1), says="Check it: Var(Y) = ρ² + (1 − ρ²) = 1, and Cov(X, Y) = ρ.")
+
+    a("ex1", (10 * 5 + 6 * 5, 6 * 5 + 10 * 5) == (80, 80) and close(50 / 16, 3.125) and close(50 / 4, 12.5) and rounds_to((12.5 - 3.125) / 2, "4.69") and 108 < math.exp(4.6875) < 109.5 and (250 - 300 + 250) / 64 == 3.125 and (250 + 300 + 250) / 64 == 12.5 and rounds_to(root(50), "7.07"), says="for (5, 5): (250 − 300 + 250)/64 = 3.125.")
+    a("ex2", _all([(_left(-1.5), "0.0668"), (_left(1 / 6), "0.566"), (_left(11 / 6), "0.967"), (_left(1 / 6) - _left(-1.5), "0.50"), (_left(11 / 6) - _left(1 / 6), "0.40"), (62 + 0.842 * 6, "67.1"), (6 / root(10), "1.90"), (_left(-1.05), "0.147"), (_left(-1 / 3), "0.37"), (6 * root(2), "8.49"), (2 * (1 - _left(1.18)), "0.24"), (53 + 2.05 * 6, "65.3"), (_left(-2.05), "0.02")]), says="S: 6.7 per cent. M: 0.566 − 0.067 = 50 per cent. L: 0.967 − 0.566 = 40 per cent. XL: 3.3 per cent.")
+    d = _far(-1.8, 1.2, 0.8)
+    a("ex3", close(d, 22.6) and close((1.2 + 1.44) / 0.6, 4.4) and close(1.8**2 + 4.4**2, 22.6) and rounds_to(_fade(d / 2), "0.000012") and 80000 < 1 / _fade(d / 2) < 81500 and rounds_to(_far(1.8, 1.7, 0.8), "3.4") and rounds_to(_fade(1.7139), "0.18") and _all([(_left(-1.8), "0.04"), (1 - _left(1.2), "0.12")]), says="one trip in 80,000")
+
+    a(1, _all([(_left(-1), "0.16"), (2 * _left(1) - 1, "0.68"), (_left(-2), "0.023"), (260 - 1.28 * 40, "209")]), says="(a) 0.16. (b) 0.68. (c) 0.023. (d) 209 minutes.")
+    eight = 15 * root(8)
+    a(2, _all([(eight, "42.4"), (1 - _left(76 / eight), "0.037"), (624 + 3.09 * eight, "755"), (9.5 / 15, "0.63")]), says="(a) 0.037. (b) 755 kg. (c) Nothing.")
+    a(3, 4 * 4 - 9 == 7 and 1 + 7 == 4 + 4 and 1 * 1 - 2 * 2 < 0 and 4 * 9 - 36 == 0 and 4 + 4 - 6 == 2 * 1 and 4 + 4 + 6 == 2 * 7, says="(a) Yes, ρ = 0. (b) Yes, ρ = −¾. (c) No. (d) Yes, ρ = 1, a line.")
+    a(4, F(3, 6) == F(1, 2) and 20 + F(3, 4) * 4 == 23 and 9 - F(9, 4) == F(27, 4) and 10 + F(3, 9) * 6 == 12 and 4 - F(9, 9) == 3 and rounds_to(root(6.75), "2.6") and rounds_to(root(3), "1.7"), says="(a) ½. (b) $$\\mathcal N(23, 6.75)$$. (c) $$\\mathcal N(12, 3)$$. (d) 1σ each.")
+    a(5, rounds_to(1 - _fade(0.5), "0.393"), says="True: (b), (d). False: (a), (c), (e).")
+    a(6, 1600 + 900 - 960 == 1540 and _all([(root(1540), "39.2"), (_left(-80 / root(1540)), "0.021"), (_left(-1.6), "0.055"), (root(3460), "58.8"), (_left(-80 / root(3460)), "0.087"), (30 * root(0.84), "27.5"), (_left(-24 / 27.5), "0.19")]), says="(a) 0.021. (b) 0.055 and 0.087. (c) 104, 0.19.")
+    a(7, _all([(20 + 9 / 13 * 6, "24.2"), (9 - 81 / 13, "2.77"), (root(9 - 81 / 13), "1.7"), (314 / 13, "24.2")]), says="(a) (9, 9; 9, 13). (b) 24.2 °C, σ = 1.7. (c) The factor goes to 1 or to 0.")
+    a(8, _all([(_fade(2), "0.135"), (root(2 * ln(100)), "3.03"), ((2 * _left(2) - 1) ** 2, "0.91"), (1 - _fade(0.125), "0.12"), (_fade(0.75**2 / 2) - _fade(1.25**2 / 2), "0.30")]), says="(a) 0.135. (b) 0.30 mm. (c) 0.91. (d) In the ring, 0.30 against 0.12.")
+    a(9, _all([(_left(-1.65 / 6.2), "0.395"), (_left(2.35 / 6.2), "0.648"), (4063 * 0.253, "1028"), (_left(-1.65 / 7.3), "0.411"), (_left(2.35 / 7.3), "0.626"), (4063 * 0.215, "874"), (_left(-2.65 / 7.3), "0.358"), (4063 * 0.268, "1089"), (root(4063 * 0.1875), "28")]) and rounds_to((1093 - 874) / 28, "8"), says="(a) 1,028 and 874. (b) The trunk. (c) 161.95 in place of 162.95.")
+    mix = (49 + 6.5**2) / 2 + 6.5**2
+    a(10, _all([((1 - _left(1)) / 2 + (1 - _left(20 / 6.5)) / 2, "0.080"), (mix, "87.9"), (root(mix), "9.4"), (1 - _left(13.5 / root(mix)), "0.075"), ((1 - _left(17 / 7)) / 2 + (1 - _left(30 / 6.5)) / 2, "0.004"), (1 - _left(23.5 / root(mix)), "0.006")]), says="(a) 0.080. (b) 171.5 and 87.9. (c) 0.075. (d) Yes with a joint bell; the covariance.")
+    risk = lambda w: 16 * w * w + 9 * (1 - w) ** 2 - 9.6 * w * (1 - w)
+    a(11, close(risk(0.3), 34.6 * 0.09 - 27.6 * 0.3 + 9) and rounds_to(27.6 / 69.2, "0.40") and rounds_to(risk(27.6 / 69.2), "3.5") and rounds_to(root(3.496), "1.9") and rounds_to(13.8 / 34.6, "0.40"), says="(b) w = 0.40, variance 3.5. (c) Against 9.")
+    a(12, 32 * 32 * 3 == 3072 and _all([(root(6144), "78"), (root(3072), "55.4"), (78.4 / (2 * 55.4), "0.71")]), says="(a) 3,072 and 6,144. (b) 55.4 ± 0.7. (c) 78, about 90 degrees. (d) Grey, never.")
+    walk, back = [[1, 1, 1], [1, 2, 2], [1, 2, 3]], [[2, -1, 0], [-1, 2, -1], [0, -1, 1]]
+    a(13, [[sum(walk[i][k] * back[k][j] for k in range(3)) for j in range(3)] for i in range(3)] == [[1, 0, 0], [0, 1, 0], [0, 0, 1]] and close(0.3**2 + 1.7**2, 2 * 0.7**2 + 2), says="(a) (1, 1, 1; 1, 2, 2; 1, 2, 3). (c) Independent, given $$X_2$$. (d) $$\\mathcal N(1,\\tfrac12)$$.")
+
+    beta = [1e-4 + (0.02 - 1e-4) * i / 999 for i in range(1000)]
+    kept, value = [], 1
+    for b in beta:
+        value *= 1 - b
+        kept.append(value)
+    a("paper schedule", close(sum(beta), 10.05) and rounds_to(kept[-1], "0.00004") and rounds_to(root(kept[-1]), "0.006") and kept[259] < 0.5 < kept[258], says="After 260 steps it is half and half.")
+    a("paper slice", _all([(root(0.5) * 0.2 / 0.6, "0.236"), (root(0.8) * 0.5 / 0.6, "0.745"), (0.5 - 0.8 * 0.25 / 0.6, "0.167"), (root(0.5), "0.707"), (root(0.4), "0.632"), (root(0.8) * 0.5, "0.447")]) and close(root(0.5) - root(0.8) * 0.5 / 0.6 * root(0.4), root(0.5) * 0.2 / 0.6), says=r"&= 0.236\,x_0+0.745\,x_t")
+    ratio = lambda t: (1 - kept[t - 2]) / (1 - kept[t - 1])
+    a("paper scatter", _all([(ratio(2), "0.45"), (ratio(10), "0.85")]) and all(ratio(t) > 0.98 for t in range(100, 1001)), says="it is 0.45 for t = 2, 0.85 for t = 10, and from t = 100 on more than 0.98")
+    weight = lambda t: beta[t - 1] / (2 * (1 - beta[t - 1]) * (1 - kept[t - 1]))
+    a("paper weight", _all([(weight(1), "0.5"), (weight(500), "0.0055")]) and 88 < weight(1) / weight(500) < 92, says="That is 0.5 at t = 1 and 0.0055 at t = 500, ninety times less.")

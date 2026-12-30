@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/continuous-distributions/
   - /math/multivariable-calculus/double-and-triple-integrals/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
 ---
 
 ## The problem

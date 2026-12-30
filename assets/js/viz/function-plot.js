@@ -2932,6 +2932,65 @@ function trips(p) {
 }
 /* end of trips */
 
+/* Leaning: a normal hill over the plane with correlation rho, its ellipses, and the slice at x. */
+function leaning(p) {
+  const rho = num(p.rho, 0.6, -0.95, 0.95);
+  const wide = num(p.wide, 1, 0.5, 1.3);
+  const at = num(p.at, 1.5, -2.3, 2.3);
+  const X = (x) => 200 + 55 * x;
+  const Y = (y) => 190 - 55 * y;
+  const rest = Math.sqrt(1 - rho * rho);
+  const prims = [];
+  for (const r of [2, 1]) {
+    const points = [];
+    for (let i = 0; i < 90; i++) {
+      const t = (i / 90) * 2 * Math.PI;
+      points.push([X(r * Math.cos(t)), Y(wide * r * (rho * Math.cos(t) + rest * Math.sin(t)))]);
+    }
+    prims.push({ k: "path", id: `e${r}`, points, closed: true, fill: true, state: "path", width: 1.8 });
+  }
+  for (let i = 0; i < 220; i++) {
+    const r = Math.sqrt(-2 * Math.log(1 - (i + 0.5) / 220));
+    const t = 2 * Math.PI * ((i * 0.6180339887) % 1);
+    const x = r * Math.cos(t);
+    const y = wide * (rho * x + rest * r * Math.sin(t));
+    if (Math.abs(x) < 3.1 && Math.abs(y) < 3.1) prims.push({ k: "dot", id: `p${i}`, x: X(x), y: Y(y), r: 2.2, state: "muted" });
+  }
+  prims.push({ k: "path", id: "ax", points: [[X(-3.2), Y(0)], [X(3.2), Y(0)]], state: "path", width: 1.4 });
+  prims.push({ k: "path", id: "ay", points: [[X(0), Y(-3.2)], [X(0), Y(3.2)]], state: "path", width: 1.4 });
+  const slope = rho * wide;
+  const far = Math.min(3.1, 3.1 / Math.max(Math.abs(slope), 0.01));
+  prims.push({ k: "path", id: "mean", points: [[X(-far), Y(-far * slope)], [X(far), Y(far * slope)]], state: "done", width: 2.6, dashed: true });
+  prims.push({ k: "path", id: "cut", points: [[X(at), Y(-3.2)], [X(at), Y(3.2)]], state: "active", width: 2.2 });
+  const mean = slope * at;
+  const sigma = wide * rest;
+  const curve = (m, s, x0) => {
+    const points = [];
+    for (let i = 0; i <= 100; i++) {
+      const y = -3.2 + (6.4 * i) / 100;
+      points.push([x0 + Math.min(62 / s, 166) * Math.exp(-((y - m) ** 2) / (2 * s * s)), Y(y)]);
+    }
+    return points;
+  };
+  prims.push({ k: "path", id: "all", points: curve(0, wide, 400), state: "path", width: 2.4, dashed: true });
+  prims.push({ k: "path", id: "slice", points: curve(mean, sigma, 400), state: "active", width: 3 });
+  prims.push({ k: "path", id: "wall", points: [[400, Y(-3.2)], [400, Y(3.2)]], state: "path", width: 1.4 });
+  prims.push({ k: "dot", id: "m", x: X(at), y: Y(mean), r: 6, state: "active" });
+  prims.push({ k: "text", id: "nx", x: X(3.1), y: Y(0) + 16, text: "x", size: 15, state: "path" });
+  prims.push({ k: "text", id: "ny", x: X(0) + 12, y: Y(3.1), text: "y", size: 15, state: "path" });
+  prims.push({ k: "text", id: "ns", x: 404, y: 388, text: "slice, and all of Y", size: 13, state: "path", anchor: "start" });
+  return {
+    prims,
+    caption: `The correlation is ${show(rho, 2)}. X has σ = 1, Y has σ = ${show(wide, 2)}. If you learn that X = ${show(at, 2)}, the best guess for Y is ${show(mean, 2)}, and what remains open has σ = ${show(sigma, 2)}. The dashed line on the map joins the middles of all slices.`,
+    panels: [
+      { label: "middle of the slice", value: `${show(rho, 2)} · ${show(wide, 2)} · ${show(at, 2)} = ${show(mean, 2)}` },
+      { label: "σ of the slice", value: show(sigma, 2) },
+      { label: "covariance", value: show(slope, 2) },
+    ],
+  };
+}
+/* end of leaning */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5532,6 +5591,12 @@ const FAMILIES = {
       slider("mean", "average life", 5, 30, 1, 10),
     ],
     build: trips,
+  },
+  leaning: {
+    own: true,
+    title: "A leaning hill and its slices",
+    fields: [slider("rho", "correlation ρ", -0.95, 0.95, 0.05, 0.6), slider("wide", "σ of Y", 0.5, 1.3, 0.1, 1), slider("at", "slice at x", -2.3, 2.3, 0.1, 1.5)],
+    build: leaning,
   },
   columns: {
     title: "An area between two staircases",

@@ -906,3 +906,146 @@ def _():
             f.text(38, ax.Y(v), str(v), "ink", 12.5, "end")
     f.text(144, 248, "first lorry comes at", "ink", 13)
     return f
+
+
+# -- 14.8 the normal distribution in one and many dimensions ---------------------------
+
+
+@figure("nd-rulers")
+def _():
+    f = Fig(560, 260, "A bell curve over the heights from 157 to 194 centimetres. A second ruler below counts from minus three to three. The strip from 173.95 to 177.95 centimetres near the middle is shaded.")
+    ax = _Open(f, (26, 14, 508, 150), (-3.1, 3.1), (0, 1.06))
+    bell = lambda z: math.exp(-z * z / 2)  # noqa: E731
+    a, b = -0.25, 0.395
+    f.poly([(ax.X(a), ax.Y(0))] + [(ax.X(a + (b - a) * i / 20), ax.Y(bell(a + (b - a) * i / 20))) for i in range(21)] + [(ax.X(b), ax.Y(0))], "active", "active", 1.2, closed=True)
+    _curve(ax, bell, -3.1, 3.1, "path", 3, 140)
+    f.line(ax.X(-3.1), ax.Y(0), ax.X(3.1), ax.Y(0), "ink", 1.5)
+    for cm in (160, 165, 170, 175, 180, 185, 190):
+        z = (cm - 175.5) / 6.2
+        f.line(ax.X(z), ax.Y(0), ax.X(z), ax.Y(0) + 6, "ink", 1.3)
+        f.text(ax.X(z), ax.Y(0) + 19, str(cm), "ink", 12.5)
+    f.text(ax.X(2.98), ax.Y(0) + 19, "cm", "ink", 12.5)
+    low = 212
+    f.line(ax.X(-3.1), low, ax.X(3.1), low, "done", 1.8)
+    for z in range(-3, 4):
+        f.line(ax.X(z), low, ax.X(z), low + 6, "done", 1.5)
+        f.text(ax.X(z), low + 19, f"{z}".replace("-", "−"), "done", 13, bold=True)
+    f.text(280, 249, "standard deviations from the average", "done", 13)
+    f.text(ax.X(0.62), ax.Y(0.97), "about average: 25 per cent", "active", 13.5, "start", bold=True)
+    return f
+
+
+@figure("nd-hills")
+def _():
+    f = Fig(620, 226, "Three clouds of points with two ellipses each. In the first the lines are circles, in the second they are wider than high, in the third they are tilted from the lower left to the upper right.")
+    base = []
+    for u, v in _spots(110, 5):
+        r, t = math.sqrt(-2 * math.log(1 - 0.99 * u)), 2 * math.pi * v
+        base.append((r * math.cos(t), r * math.sin(t)))
+    root = math.sqrt(1 - 0.64)
+    kinds = (("round", lambda a, b: (a, b)), ("stretched", lambda a, b: (1.35 * a, 0.7 * b)), ("tilted", lambda a, b: (1.1 * a, 1.1 * (0.8 * a + root * b))))
+    for i, (name, go) in enumerate(kinds):
+        ax = _Open(f, (10 + 206 * i, 8, 188, 188), (-3.6, 3.6), (-3.6, 3.6))
+        for r in (2, 1):
+            f.poly([(ax.X(x), ax.Y(y)) for x, y in (go(r * math.cos(k * math.pi / 36), r * math.sin(k * math.pi / 36)) for k in range(72))], "path", "path" if r == 1 else None, 2, closed=True)
+        for a, b in base:
+            x, y = go(a, b)
+            if abs(x) < 3.6 and abs(y) < 3.6:
+                f.dot(ax.X(x), ax.Y(y), "muted", 2.1)
+        f.line(ax.X(-3.6), ax.Y(0), ax.X(3.6), ax.Y(0), "ink", 1.1)
+        f.line(ax.X(0), ax.Y(-3.6), ax.X(0), ax.Y(3.6), "ink", 1.1)
+        f.text(ax.X(0), 215, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("nd-far")
+def _():
+    f = Fig(560, 236, "Three curves over the distance from the middle. For one number it is highest at 0 and falls, for two it has its top at 1, for ten it is a narrow hill around 3 and practically zero below 1.")
+    ax = _Open(f, (26, 16, 508, 160), (0, 5.4), (0, 0.84))
+    shapes = (
+        (1, "muted", lambda r: math.sqrt(2 / math.pi) * math.exp(-r * r / 2)),
+        (2, "active", lambda r: r * math.exp(-r * r / 2)),
+        (10, "path", lambda r: r**9 * math.exp(-r * r / 2) / 384),
+    )
+    for _n, colour, fn in shapes:
+        _curve(ax, fn, 0, 5.4, colour, 3, 140)
+    f.line(ax.X(0), ax.Y(0), ax.X(5.4), ax.Y(0), "ink", 1.5)
+    for r in range(6):
+        f.text(ax.X(r), ax.Y(0) + 17, str(r), "ink", 12.5)
+    f.text(ax.X(0.3), ax.Y(0.81), "one number", "muted", 13.5, "start", bold=True)
+    f.text(ax.X(1.3), ax.Y(0.64), "two", "active", 13.5, "start", bold=True)
+    f.text(ax.X(3.5), ax.Y(0.55), "ten", "path", 13.5, "start", bold=True)
+    f.text(280, 222, "distance from the middle", "ink", 13)
+    return f
+
+
+@figure("nd-street")
+def _():
+    f = Fig(420, 370, "Three ellipses around the origin that are long towards the upper right. The bus stop at five to the right and five up lies inside the second one. The café at five to the right and five down lies outside the third one.")
+    ax = _Open(f, (34, 14, 340, 320), (-10.625, 10.625), (-10, 10))
+    for d in (3, 2, 1):
+        points = []
+        for k in range(72):
+            u, v = 4 * d * math.cos(k * math.pi / 36), 2 * d * math.sin(k * math.pi / 36)
+            points.append((ax.X((u + v) / math.sqrt(2)), ax.Y((u - v) / math.sqrt(2))))
+        f.poly(points, "path", "path" if d == 1 else None, 1.8, closed=True)
+    f.line(ax.X(-10.6), ax.Y(0), ax.X(10.6), ax.Y(0), "ink", 1.2)
+    f.line(ax.X(0), ax.Y(-10), ax.X(0), ax.Y(10), "ink", 1.2)
+    f.circle(ax.X(0), ax.Y(0), 7.07 * 16, "muted", None, 1.6)
+    f.dot(ax.X(0), ax.Y(0), "ink", 5)
+    f.dot(ax.X(5), ax.Y(5), "done", 7)
+    f.dot(ax.X(5), ax.Y(-5), "warn", 7)
+    f.text(ax.X(5.7), ax.Y(6.3), "bus stop", "done", 14, "start", bold=True)
+    f.text(ax.X(5.7), ax.Y(-5.6), "café", "warn", 14, "start", bold=True)
+    f.text(ax.X(10.2), ax.Y(0) - 11, "east", "ink", 13, "end")
+    f.text(ax.X(0) + 8, ax.Y(9.7), "north", "ink", 13, "start")
+    f.text(204, 356, "metres from the point on the display: 7 on the circle", "muted", 12.5)
+    return f
+
+
+@figure("nd-lamps")
+def _():
+    f = Fig(420, 360, "A square from minus two to two on both axes. A narrow tilted ellipse runs from its lower left to its upper right corner. The point at minus 1.8 and 1.2 lies in the upper left part of the square, far from the ellipse.")
+    ax = _Open(f, (40, 12, 320, 320), (-3, 3), (-3, 3))
+    f.rect(ax.X(-2), ax.Y(2), ax.X(2) - ax.X(-2), ax.Y(-2) - ax.Y(2), "done", "done", 2)
+    for u, v in _spots(150, 9):
+        r, t = math.sqrt(-2 * math.log(1 - 0.99 * u)), 2 * math.pi * v
+        a, b = r * math.cos(t), 0.8 * r * math.cos(t) + 0.6 * r * math.sin(t)
+        if abs(a) < 3 and abs(b) < 3:
+            f.dot(ax.X(a), ax.Y(b), "muted", 2.2)
+    f.poly([(ax.X(2 * math.cos(k * math.pi / 36)), ax.Y(1.6 * math.cos(k * math.pi / 36) + 1.2 * math.sin(k * math.pi / 36))) for k in range(72)], "path", None, 2.4, closed=True)
+    f.line(ax.X(-3), ax.Y(0), ax.X(3), ax.Y(0), "ink", 1.2)
+    f.line(ax.X(0), ax.Y(-3), ax.X(0), ax.Y(3), "ink", 1.2)
+    f.dot(ax.X(-1.8), ax.Y(1.2), "warn", 7)
+    f.text(ax.X(-1.62), ax.Y(1.42), "today", "warn", 14, "start", bold=True)
+    f.text(ax.X(3), ax.Y(0) + 16, "speed", "ink", 13, "end")
+    f.text(ax.X(0) + 8, ax.Y(2.9), "fuel", "ink", 13, "start")
+    f.text(ax.X(0.12), ax.Y(-2.28), "both lamps green", "done", 13.5, "start", bold=True)
+    return f
+
+
+@figure("nd-back")
+def _():
+    f = Fig(600, 220, "Two pictures of possible origins. On the left two spikes at minus one and plus one, the right one higher. On the right one narrow bell close to 0.3.")
+    for x0, giant in ((20, True), (320, False)):
+        ax = _Open(f, (x0, 34, 260, 130), (-1.6, 1.6), (0, 1.06))
+        f.line(ax.X(-1.6), ax.Y(0), ax.X(1.6), ax.Y(0), "ink", 1.5)
+        if giant:
+            left = 0.05
+            odds = math.exp(2 * math.sqrt(left) * 0.3 / (1 - left))
+            up = odds / (1 + odds)
+            for v, h in ((-1, 1 - up), (1, up)):
+                f.line(ax.X(v), ax.Y(0), ax.X(v), ax.Y(1.5 * h), "active", 9)
+        else:
+            left, beta = 0.5, 0.0053
+            before = lambda x: math.exp(-((x - math.sqrt(left)) ** 2) / (2 * (1 - left))) + math.exp(-((x + math.sqrt(left)) ** 2) / (2 * (1 - left)))  # noqa: E731
+            post = lambda x: before(x) * math.exp(-((0.3 - math.sqrt(1 - beta) * x) ** 2) / (2 * beta))  # noqa: E731
+            top = max(post(0.2 + i / 500) for i in range(100))
+            _curve(ax, lambda x: post(x) / top, -1.6, 1.6, "active", 3, 200)
+        f.line(ax.X(0.3), ax.Y(0) + 3, ax.X(0.3), ax.Y(0) + 12, "path", 3)
+        for v in (-1, 0, 1):
+            f.text(ax.X(v), ax.Y(0) + 24, f"{v}".replace("-", "−"), "ink", 12.5)
+        f.text(ax.X(0.42), ax.Y(0) + 24, "seen", "path", 12.5, "start", bold=True)
+        f.text(ax.X(0), 16, "one giant step" if giant else "one small step", "ink", 14, bold=True)
+    f.text(300, 210, "value before the step", "ink", 13)
+    return f
