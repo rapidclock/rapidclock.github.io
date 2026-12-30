@@ -2829,6 +2829,66 @@ function mixing(p) {
 }
 /* end of mixing */
 
+/* Walking along the line of b, and the rest that is missing to the tip of a. */
+function foot(p) {
+  const t = Math.round(num(p.t, 0.5, -2, 4) * 20) / 20;
+  const turn = Math.round(num(p.turn, 15, -90, 180) / 15) * 15;
+  const size = Math.round(num(p.size, 3, 1.5, 6) * 2) / 2;
+  const rad = Math.PI / 180;
+  const a = [5, 5];
+  const d = [Math.cos(turn * rad), Math.sin(turn * rad)];
+  const b = [size * d[0], size * d[1]];
+  const ab = a[0] * b[0] + a[1] * b[1];
+  const bb = size * size;
+  const best = ab / bb;
+  const at = [t * b[0], t * b[1]];
+  const rest = [a[0] - at[0], a[1] - at[1]];
+  const miss = Math.hypot(rest[0], rest[1]);
+  const least = Math.hypot(a[0] - best * b[0], a[1] - best * b[1]);
+  const tilt = rest[0] * b[0] + rest[1] * b[1];
+  const inside = (q) => Math.abs(q[0]) <= 10.4 && Math.abs(q[1]) <= 7.2;
+  const near = Math.abs(t - best) <= 0.0251;
+  const prims = [];
+  const reach = Math.min(Math.abs(d[0]) < 1e-9 ? 99 : 10.4 / Math.abs(d[0]), Math.abs(d[1]) < 1e-9 ? 99 : 7.2 / Math.abs(d[1]));
+  prims.push(segment("line", -reach * d[0], -reach * d[1], reach * d[0], reach * d[1], "muted", { width: 1.5, opacity: 0.7 }));
+  const arrow = (id, to, state, width) => prims.push({ k: "edge", id, x1: sx(0), y1: sy(0), x2: sx(to[0]), y2: sy(to[1]), arrow: true, state, width });
+  if (inside(at)) {
+    prims.push(segment("walk", 0, 0, at[0], at[1], "active", { width: 6, opacity: 0.55 }));
+    prims.push({ k: "path", id: "rest", points: [[sx(at[0]), sy(at[1])], [sx(a[0]), sy(a[1])]], state: near ? "done" : "warn", width: 2.5, dashed: true });
+  }
+  arrow("a", a, "path");
+  arrow("b", b, "new");
+  if (near && miss > 0.8 && inside(at)) {
+    const e = [rest[0] / miss, rest[1] / miss];
+    const s = 0.42;
+    const back = best > 0 ? -s : s;
+    const c = [[at[0] + back * d[0], at[1] + back * d[1]], [at[0] + back * d[0] + s * e[0], at[1] + back * d[1] + s * e[1]], [at[0] + s * e[0], at[1] + s * e[1]]];
+    prims.push({ k: "path", id: "corner", points: c.map((q) => [sx(q[0]), sy(q[1])]), state: "ink", width: 1.5 });
+  }
+  prims.push({ k: "text", id: "an", x: sx(a[0]) + 12, y: sy(a[1]) - 10, text: "a", size: 15, state: "path" });
+  prims.push({ k: "text", id: "bn", x: sx(b[0] + 0.55 * d[1]), y: sy(b[1] - 0.55 * d[0]), text: "b", size: 15, state: "new" });
+  prims.push({ k: "dot", id: "zero", x: sx(0), y: sy(0), r: 4, state: "ink" });
+  if (inside(at)) prims.push({ k: "dot", id: "at", x: sx(at[0]), y: sy(at[1]), r: 6, state: "active" });
+  let line;
+  if (!inside(at)) line = "You have walked out of the picture. The rest gets longer and longer.";
+  else if (near && Math.abs(best) < 0.03) line = "The arrow a stands at right angles to the line. The nearest point is 0, and the shadow has no length.";
+  else if (near && least < 0.05) line = "The arrow a lies on the line of b. There is no rest.";
+  else if (near) line = "This is the foot. The rest stands at right angles to the line, and no other point of the line is nearer.";
+  else if (tilt > 0) line = "The rest still leans forward along b. Its dot product with b is positive, so go farther along b.";
+  else line = "You have gone too far. The rest leans back, and its dot product with b is negative.";
+  return {
+    prims,
+    caption: line,
+    panels: [
+      { label: "length of the rest", value: show(miss), state: near ? "done" : "warn" },
+      { label: "rest · b", value: show(tilt), state: "ink" },
+      { label: "(a · b) / (b · b)", value: `${show(ab)} / ${show(bb)} = ${show(best)}`, state: "active" },
+      { label: "shortest possible rest", value: show(least), state: "done" },
+    ],
+  };
+}
+/* end of foot */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3089,6 +3149,12 @@ const FAMILIES = {
     title: "So many of this, so many of that",
     fields: [slider("a", "amount of u", -4, 4, 0.25, 1), slider("b", "amount of v", -4, 4, 0.25, 1), slider("turn", "direction of v in degrees", -90, 195, 15, 105)],
     build: mixing,
+  },
+  foot: {
+    own: true,
+    title: "The nearest point on a line",
+    fields: [slider("t", "steps t along b", -2, 4, 0.05, 0.5), slider("turn", "direction of b in degrees", -90, 180, 15, 15), slider("size", "length of b", 1.5, 6, 0.5, 3)],
+    build: foot,
   },
   columns: {
     title: "An area between two staircases",

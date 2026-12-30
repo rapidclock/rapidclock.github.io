@@ -330,6 +330,9 @@
   also: ["cosines"]
   home: /math/trigonometry/right-triangles/
   definition: "In a right triangle, the side next to the angle divided by the longest side. On the unit circle it is how far across the point lies."
+- term: "cosine similarity"
+  home: /math/linear-algebra/dot-product-length-and-projection/
+  definition: "The cosine of the angle between two lists of numbers: their dot product divided by both lengths. It compares directions and ignores sizes."
 - term: "cotangent"
   home: /math/trigonometry/tangent-and-reciprocal-functions/
   definition: "The cosine divided by the sine."
@@ -969,6 +972,10 @@
   also: ["Newton-Raphson method"]
   home: /math/differential-calculus/newtons-method/
   definition: "To solve f(x) = 0, replace a guess x by x − f(x)/f′(x), the place where the tangent crosses the axis, and repeat. Near a simple zero the number of correct digits doubles in every round. Far from one it promises nothing."
+- term: "norm"
+  auto: false
+  home: /math/linear-algebra/dot-product-length-and-projection/
+  definition: "The length of a vector: the square root of the sum of the squares of its components."
 - term: "normal (of a line)"
   also: ["normal"]
   auto: false
@@ -1009,6 +1016,10 @@
   auto: false
   home: /math/algebra-refresher/lines/
   definition: "The point where the two axes cross, with both coordinates zero."
+- term: "orthogonal"
+  also: ["orthogonality"]
+  home: /math/linear-algebra/dot-product-length-and-projection/
+  definition: "At a right angle. Two vectors are orthogonal exactly when their dot product is 0. Then adding one of them does not change the dot product with the other."
 - term: "p-series"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "The series of the terms 1 divided by n to a fixed power p. It has a sum exactly when p is larger than 1. The border case p = 1 is the harmonic series."

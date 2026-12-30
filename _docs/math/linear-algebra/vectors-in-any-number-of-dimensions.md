@@ -8,7 +8,7 @@ prereqs:
   - /math/trigonometry/vectors-in-the-plane/
   - /math/algebra-refresher/systems-of-linear-equations/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/dot-product-length-and-projection/
 ---
 
 ## The problem

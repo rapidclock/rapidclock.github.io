@@ -243,3 +243,256 @@ def _():
         ax.dot(*p, c)
         ax.label(*p, name, c, 14, dx=dx, dy=dy, bold=True)
     return f
+
+
+# -- 12.2 dot product, length and projection -----------------------------------
+
+
+@figure("dp-codes")
+def _():
+    f = Fig(700, 484, "Three rows of eight bars. Above, the numbers that the phone hears: 2, 0, 4, 6, minus 6, minus 4, 0, minus 2. In the middle these numbers times the pattern of A: all bars point upwards, the sum is 24. Below, times the pattern of C: bars up and down cancel, the sum is 0.")
+    r = (2, 0, 4, 6, -6, -4, 0, -2)
+    pats = (None, (1, 1, 1, 1, -1, -1, -1, -1), (1, -1, 1, -1, 1, -1, 1, -1))
+    names = ("what the phone hears", "times pattern A", "times pattern C")
+    sums = ("", "sum 24", "sum 0")
+    for k, pat in enumerate(pats):
+        y0 = (88, 262, 410)[k]
+        u = 9.0
+        f.text(24, y0 - 62, names[k], "ink", 14, "start", True)
+        f.line(24, y0, 560, y0, "muted", 1.2)
+        for i, v in enumerate(r):
+            w = v * (pat[i] if pat else 1)
+            x = 40 + 66 * i
+            colour = "path" if k == 0 else ("done" if w > 0 else "warn")
+            if w:
+                f.rect(x, y0 - max(w, 0) * u, 34, abs(w) * u, colour, colour, 1)
+            f.text(x + 17, y0 - w * u + (-9 if w >= 0 else 12), show(w).replace("-", "−"), "ink", 12)
+        f.text(596, y0, sums[k], "done" if k == 1 else "ink", 16, "start", True)
+    return f
+
+
+@figure("dp-box")
+def _():
+    f = Fig(560, 330, "A box that is 3 wide, 4 deep and 12 high, lying on its side for the drawing. The diagonal of the floor is 5. The long diagonal through the box is 13.")
+    s = _Space(f, 214, 292, 21, ex=(1.0, 0.16), ey=(0.62, -0.42), ez=(0.0, -1.0))
+    a, b, c = 5.0, 6.6, 11.0   # drawn sizes; the numbers in the picture are 3, 4 and 12
+    P = lambda i, j, k: (a * i, b * j, c * k)
+    s.area([P(0, 0, 0), P(1, 0, 0), P(1, 1, 0), P(0, 1, 0)], "path")
+    for p, q in ((P(0, 1, 0), P(1, 1, 0)), (P(0, 0, 0), P(0, 1, 0)), (P(0, 1, 0), P(0, 1, 1))):
+        s.seg(p, q, "muted", 1.2, dash=True)
+    for p, q in ((P(0, 0, 0), P(1, 0, 0)), (P(1, 0, 0), P(1, 1, 0)), (P(1, 1, 0), P(1, 1, 1)), (P(1, 0, 0), P(1, 0, 1)), (P(0, 0, 0), P(0, 0, 1)), (P(0, 0, 1), P(1, 0, 1)), (P(1, 0, 1), P(1, 1, 1)), (P(1, 1, 1), P(0, 1, 1)), (P(0, 1, 1), P(0, 0, 1))):
+        s.seg(p, q, "ink", 1.4)
+    s.seg(P(0, 0, 0), P(1, 1, 0), "path", 2.8)
+    s.seg(P(1, 1, 0), P(1, 1, 1), "done", 2.8)
+    s.seg(P(0, 0, 0), P(1, 1, 1), "active", 3)
+    s.label(P(0.5, 0, 0), "3", "ink", 15, dx=-2, dy=16)
+    s.label(P(1, 0.5, 0), "4", "ink", 15, dx=12, dy=12)
+    s.label(P(1, 1, 0.5), "12", "done", 15, "start", dx=9, bold=True)
+    s.label(P(0.62, 0.62, 0), "5", "path", 15, dx=2, dy=15, bold=True)
+    s.label(P(0.5, 0.5, 0.5), "13", "active", 16, dx=-17, dy=-8, bold=True)
+    return f
+
+
+@figure("dp-plane")
+def _():
+    f = Fig(620, 300, "A tilted sheet that stands for a plane in a space of any dimension. Two arrows a and b start at 0 in it and make the angle theta. The third side of the triangle is a minus b.")
+    sheet = [(60, 210), (420, 268), (572, 88), (212, 30)]
+    f.poly(sheet, "path", "path", 1.2, closed=True)
+    o, a, b = (170, 200), (448, 196), (300, 84)
+    f.line(*o, *a, "path", 3, arrow=True)
+    f.line(*o, *b, "done", 3, arrow=True)
+    f.line(*b, *a, "active", 2.4, dash=True, arrow=True)
+    f.dot(*o, "ink", 4.5)
+    f.arc(o[0], o[1], 52, 0, 42, "ink", 1.6)
+    f.text(236, 180, "θ", "ink", 16, bold=True)
+    f.text(154, 206, "0", "ink", 14)
+    f.text(462, 204, "a", "path", 16, "start", True)
+    f.text(296, 68, "b", "done", 16, bold=True)
+    f.text(392, 132, "a − b", "active", 15, "start", True)
+    return f
+
+
+@figure("dp-foot")
+def _():
+    f = Fig(660, 345, "A line through 0 along b. The arrow a ends beside it. From the tip of a the rest falls at right angles onto the line, at the point t times b.")
+    ax = _plane(f, (20, 10, 620, 325), (-1.2, 9.0), (-1.0, 4.346), 0)
+    import math as m
+    d = (m.cos(m.radians(14)), m.sin(m.radians(14)))
+    nrm = (-d[1], d[0])
+    L = lambda s, h=0.0: (s * d[0] + h * nrm[0], s * d[1] + h * nrm[1])
+    ax.seg(*L(-1.0), *L(8.8), "muted", 1.3)
+    a = L(6.3, 2.35)
+    foot = L(6.3)
+    ax.seg(*foot, *a, "warn", 2.4, dash=True)
+    q = 0.26
+    ax.seg(*L(6.3 - q), *L(6.3 - q, q), "ink", 1.3)
+    ax.seg(*L(6.3 - q, q), *L(6.3, q), "ink", 1.3)
+    ax.seg(0, 0, *foot, "active", 5)
+    _arrow(ax, *a, "path", "a", dx=2, dy=-14, width=3, size=16)
+    _arrow(ax, *L(2.6), "done", "b", dx=2, dy=19, width=3, size=16)
+    ax.dot(*foot, "active")
+    ax.label(*foot, "t · b, the projection", "active", 14, "start", dx=8, dy=20, bold=True)
+    ax.label(*L(6.3, 1.2), "the rest", "warn", 14, "start", dx=10, dy=0, bold=True)
+    ax.dot(0, 0, "ink")
+    ax.label(0, 0, "0", "ink", 14, dx=-8, dy=16)
+    return f
+
+
+@figure("dp-net")
+def _():
+    f = Fig(700, 330, "Two nets with the same point. Left: right-angled streets, the shadows of the point on the two arrows end exactly where the walk turns. Right: slanted streets, the shadow on each arrow reaches farther than the step of the walk.")
+    import math as m
+    p = (3.3, 2.5)
+    for k, (head, v) in enumerate((("right angles: shadow = step", (0.0, 1.0)), ("slanted: shadow is not the step", (m.cos(m.radians(58)), m.sin(m.radians(58)))))):
+        x0 = 20 + 350 * k
+        f.text(x0 + 155, 20, head, "ink", 14, bold=True)
+        ax = _plane(f, (x0, 36, 310, 284), (-0.6, 5.0), (-0.7, 4.43), 0)
+        u = (1.0, 0.0)
+        det = u[0] * v[1] - u[1] * v[0]
+        A = (p[0] * v[1] - p[1] * v[0]) / det
+        B = (u[0] * p[1] - u[1] * p[0]) / det
+        for i in range(-6, 9):
+            for q, r in ((u, v), (v, u)):
+                pts = [(i * q[0] + r[0] * t / 40, i * q[1] + r[1] * t / 40) for t in range(-400, 401)]
+                pts = [z for z in pts if -0.6 <= z[0] <= 5.0 and -0.7 <= z[1] <= 4.43]
+                if len(pts) > 2:
+                    ax.seg(*pts[0], *pts[-1], "muted", 0.8)
+        sh = p[0] * v[0] + p[1] * v[1]
+        ax.seg(0, 0, 4.7, 0, "muted", 1.6)
+        ax.seg(0, 0, 4.6 * v[0], 4.3 * v[1], "muted", 1.6)
+        ax.seg(*p, p[0], 0, "warn", 1.8, dash=True)
+        ax.seg(*p, sh * v[0], sh * v[1], "warn", 1.8, dash=True)
+        ax.seg(A * u[0], 0, *p, "done", 2.6)
+        ax.seg(0, 0, A * u[0], 0, "path", 5)
+        if k:
+            ax.dot(p[0], 0, "warn", hollow=True)
+            ax.label(p[0], 0, "shadow", "warn", 13, dx=4, dy=17, bold=True)
+            ax.label(A, 0, "step", "path", 13, dx=-24, dy=17, bold=True)
+            ax.dot(sh * v[0], sh * v[1], "warn", hollow=True)
+            ax.dot(A, 0, "path")
+        else:
+            ax.dot(p[0], 0, "path")
+            ax.label(p[0], 0, "step and shadow", "path", 13, dx=-36, dy=17, bold=True)
+            ax.dot(0, p[1], "done")
+        ax.dot(*p, "active")
+        ax.dot(0, 0, "ink")
+    return f
+
+
+@figure("dp-angles")
+def _():
+    f = Fig(680, 330, "Three curves over the angles from 0 to 180 degrees. For lists of 3 numbers a wide low hill. For 30 numbers a narrower one around 90 degrees. For 1,000 numbers a thin needle at 90 degrees.")
+    ax = _panel(f, (30, 40, 620, 252), (0, 180), (0, 1.06), 0, xs=(0, 30, 60, 90, 120, 150, 180), fx=lambda v: f"{v:g}°")
+    import math as m
+    for n, colour, dx, dy, at in ((3, "path", 0, -14, 38), (30, "done", 0, 0, 74), (1000, "active", 0, 0, 90)):
+        ax.plot(lambda t, n=n: m.sin(m.radians(t)) ** (n - 2) if 0 < t < 180 else 0.0, colour, 2.6, domain=(0.01, 179.99), samples=1600)
+    ax.label(34, 0.72, "3 numbers", "path", 14, "end", bold=True)
+    ax.label(112, 0.62, "30 numbers", "done", 14, "start", dx=8, bold=True)
+    ax.label(92.5, 1.0, "1,000 numbers", "active", 14, "start", dx=8, dy=-6, bold=True)
+    f.text(340, 322, "angle between two random lists (each curve drawn to the same height)", "muted", 13)
+    return f
+
+
+@figure("dp-bore")
+def _():
+    f = Fig(640, 330, "A drill hole runs from the rig down to the right. The end of a gallery lies above it. The shortest way from the hole to the gallery is 53.9 metres and starts at a drilling length of 240 metres.")
+    import math as m
+    sc = 1.95
+    down = m.radians(27)
+    d = (m.cos(down), m.sin(down))
+    o = (60, 60)
+    P = lambda s, h=0.0: (o[0] + sc * (s * d[0] + h * d[1]), o[1] + sc * (s * d[1] - h * d[0]))
+    f.line(20, 60, 620, 60, "muted", 1.4)
+    f.text(612, 46, "ground", "muted", 13, "end")
+    f.poly([(48, 60), (60, 26), (72, 60)], "ink", None, 1.8)
+    f.text(82, 34, "rig", "ink", 14, "start")
+    f.line(*P(0), *P(290), "path", 3.2, arrow=True)
+    foot, g = P(240), P(240, 53.85)
+    f.line(*foot, *g, "warn", 2.4, dash=True)
+    a, b, c = P(231), P(231, 9), P(240, 9)
+    f.line(*a, *b, "ink", 1.3)
+    f.line(*b, *c, "ink", 1.3)
+    f.rect(g[0], g[1] - 9, 620 - g[0], 18, "new", "new", 1.2)
+    f.dot(*g, "new", 5)
+    f.dot(*foot, "active", 5)
+    f.text(g[0] + 44, g[1] - 22, "flooded gallery", "new", 14, "middle", True)
+    mid = P(240, 27)
+    f.text(mid[0] + 12, mid[1] + 4, "53.9 m", "warn", 14, "start", True)
+    h = P(120, -12)
+    f.text(h[0] - 8, h[1] + 8, "240 m of drilling", "path", 14, "end", True)
+    return f
+
+
+@figure("dp-wind")
+def _():
+    f = Fig(700, 370, "Two pictures of a wind meter with an arm to the east and an arm along (0.6, 0.8). Left: the true wind (5, 7.5) with its shadows 5 and 9 on the arms. Right: the shadows added like steps give (10.4, 7.2), a much longer arrow.")
+    v = (0.6, 0.8)
+    for k, head in enumerate(("the wind and its two shadows", "the two shadows added")):
+        x0 = 10 + 330 * k
+        w = 310 if k == 0 else 350
+        f.text(x0 + w / 2, 18, head, "ink", 14, bold=True)
+        ax = _plane(f, (x0, 34, w, 326), (-1.0, -1.0 + w / 26.5), (-1.4, -1.4 + 326 / 26.5), 0)
+        ax.seg(0, 0, 9.8, 0, "muted", 1.3)
+        ax.seg(0, 0, 6.6, 8.8, "muted", 1.3)
+        if k == 0:
+            ax.seg(5, 7.5, 5, 0, "warn", 1.8, dash=True)
+            ax.seg(5, 7.5, 5.4, 7.2, "warn", 1.8, dash=True)
+            ax.seg(0, 0, 5, 0, "path", 5)
+            ax.seg(0, 0, 5.4, 7.2, "done", 5)
+            _arrow(ax, 5, 7.5, "active", "", width=3)
+            ax.label(5, 7.5, "wind (5, 7.5)", "active", 14, "end", dx=-6, dy=-10, bold=True)
+            ax.label(2.5, 0, "5", "path", 15, dy=17, bold=True)
+            ax.label(4.0, 4.6, "9", "done", 15, "start", dx=8, dy=4, bold=True)
+        else:
+            ax.seg(0, 0, 5, 0, "path", 5)
+            ax.seg(5, 0, 10.4, 7.2, "done", 3, dash=True)
+            ax.seg(0, 0, 5.4, 7.2, "done", 5)
+            _arrow(ax, 10.4, 7.2, "warn", "", width=3)
+            ax.label(10.4, 7.2, "(10.4, 7.2)", "warn", 14, dx=-14, dy=-14, bold=True)
+            ax.label(2.5, 0, "5", "path", 15, dy=17, bold=True)
+            ax.label(7.7, 3.6, "9", "done", 15, "start", dx=10, dy=4, bold=True)
+        ax.dot(0, 0, "ink")
+    return f
+
+
+@figure("dp-methane")
+def _():
+    f = Fig(420, 350, "A cube with its centre marked. Four bonds run from the centre to four corners, no two of them joined by an edge of the cube.")
+    s = _Space(f, 214, 172, 100, ex=(-0.42, 0.30), ey=(0.92, 0.12), ez=(0.0, -1.0))
+    import itertools
+    pts = list(itertools.product((-1, 1), repeat=3))
+    for p in pts:
+        for q in pts:
+            if p < q and sum(a != b for a, b in zip(p, q)) == 1:
+                s.seg(p, q, "muted", 1.2, dash=(-1, -1, -1) in (p, q))
+    for p in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)):
+        s.seg((0, 0, 0), p, "path", 4)
+        x, y = s.P(*p)
+        f.circle(x, y, 13, "done", "done", 1.8)
+        f.text(x, y + 1, "H", "ink", 13, bold=True)
+    x, y = s.P(0, 0, 0)
+    f.circle(x, y, 16, "ink", "active", 1.8)
+    f.text(x, y + 1, "C", "ink", 14, bold=True)
+    return f
+
+
+@figure("dp-weight")
+def _():
+    f = Fig(620, 300, "A spiral of steps. The arrow v starts short. Every step is at right angles to the present arrow and has the same length, so the arrow becomes longer and the turns become smaller.")
+    import math as m
+    sc, o = 62, (330, 262)
+    P = lambda q: (o[0] + sc * q[0], o[1] - sc * q[1])
+    v = (2.1, 0.0)
+    pts = [v]
+    for _ in range(5):
+        L = m.hypot(*v)
+        v = (v[0] - 1.35 * v[1] / L, v[1] + 1.35 * v[0] / L)
+        pts.append(v)
+    for k, q in enumerate(pts):
+        f.line(*o, *P(q), "path" if k in (0, len(pts) - 1) else "muted", 2.6 if k in (0, len(pts) - 1) else 1.2, arrow=k in (0, len(pts) - 1))
+    for a, b in zip(pts, pts[1:]):
+        f.line(*P(a), *P(b), "warn", 2.6, arrow=True)
+    f.dot(*o, "ink", 4.5)
+    f.text(P(pts[0])[0] - 40, o[1] + 17, "v at the start", "path", 14, bold=True)
+    f.text(P(pts[-1])[0] + 22, P(pts[-1])[1] + 52, "v after five steps", "path", 14, "end", True)
+    return f
