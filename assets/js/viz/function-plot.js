@@ -3852,6 +3852,107 @@ function storm(p) {
 }
 /* end of storm */
 
+/* A sleeping drug in two stores: the state on the map at the left, blood and muscles over time at the right. */
+function sleeper(p) {
+  const mode = ["one", "five", "drip"].includes(p.plan) ? p.plan : "one";
+  const t = num(p.minute, 0, 0, 150);
+  const after = (x, y, s) => {
+    const c1 = (4 * x - y) / 24;
+    const c2 = (4 * x + 5 * y) / 24;
+    const q = Math.exp(-0.25 * s);
+    const r = Math.exp(-0.01 * s);
+    return [5 * c1 * q + c2 * r, -4 * c1 * q + 4 * c2 * r];
+  };
+  const doses = [[0, 100, 0]];
+  if (mode === "five") {
+    for (let k = 1; k < 5; k++) {
+      const [from, x, y] = doses[k - 1];
+      let lo = 0;
+      let hi = 120;
+      for (let i = 0; i < 50; i++) {
+        const mid = (lo + hi) / 2;
+        if (after(x, y, mid)[0] > 30) lo = mid;
+        else hi = mid;
+      }
+      const [, rest] = after(x, y, lo);
+      doses.push([from + lo, 130, rest]);
+    }
+  }
+  const state = (s) => {
+    if (mode === "drip") return [40, 128 * (1 - Math.exp(-0.05 * s))];
+    let k = 0;
+    while (k < doses.length - 1 && doses[k + 1][0] <= s) k += 1;
+    return after(doses[k][1], doses[k][2], s - doses[k][0]);
+  };
+  const MX = (x) => 46 + 1.55 * x;
+  const MY = (y) => 340 - 1.62 * y;
+  const TX = (s) => 312 + 1.6 * s;
+  const prims = [];
+  const line = (id, points, tone, width, dashed) => prims.push({ k: "path", id, points, state: tone, width, dashed: Boolean(dashed) });
+  const word = (id, x, y, text, tone, size, anchor) => prims.push({ k: "text", id, x, y, text, state: tone, size, anchor });
+  line("mx", [[46, 340], [262, 340]], "muted", 1.4);
+  line("my", [[46, 340], [46, 50]], "muted", 1.4);
+  line("slow", [[46, 340], [MX(44), MY(176)]], "active", 2.4);
+  line("awake", [[MX(30), 340], [MX(30), 50]], "warn", 1.6, true);
+  line("tx", [[312, 340], [552, 340]], "muted", 1.4);
+  line("ty", [[312, 340], [312, 50]], "muted", 1.4);
+  line("limit", [[312, MY(30)], [552, MY(30)]], "warn", 1.6, true);
+  for (const v of [0, 30, 100]) {
+    word(`a${v}`, MX(v), 358, String(v), "muted", 12);
+    word(`b${v}`, 39, MY(v) + 4, String(v), "muted", 12, "end");
+    word(`c${v}`, 305, MY(v) + 4, String(v), "muted", 12, "end");
+  }
+  for (const v of [0, 50, 100, 150]) word(`s${v}`, TX(v), 358, String(v), "muted", 12);
+  word("lx", 154, 380, "in the blood", "muted", 13);
+  word("ly", 12, 38, "in the muscles", "muted", 13, "start");
+  word("lt", 432, 380, "minutes", "muted", 13);
+  word("ls", MX(46), MY(176) + 1, "slow line", "active", 13, "start");
+  const track = [];
+  const blood = [];
+  const muscle = [];
+  for (const [k, [from]] of doses.entries()) {
+    const to = Math.min(t, k + 1 < doses.length ? doses[k + 1][0] - 1e-9 : t);
+    if (to < from) continue;
+    const steps = Math.max(1, Math.ceil((to - from) * 4));
+    for (let i = 0; i <= steps; i++) {
+      const s = from + ((to - from) * i) / steps;
+      const [x, y] = state(s);
+      track.push([MX(x), MY(y)]);
+      blood.push([TX(s), MY(x)]);
+      muscle.push([TX(s), MY(y)]);
+    }
+  }
+  if (t > 0) {
+    line("track", track, "path", 3);
+    line("muscle", muscle, "compare", 2.2);
+    line("blood", blood, "path", 3.2);
+  }
+  const [x, y] = state(t);
+  prims.push({ k: "dot", id: "now", x: MX(x), y: MY(y), r: 6, state: "path" });
+  prims.push({ k: "dot", id: "nowb", x: TX(t), y: MY(x), r: 4.5, state: "path" });
+  prims.push({ k: "dot", id: "nowm", x: TX(t), y: MY(y), r: 4, state: "compare" });
+  const asleep = x > 30.0001;
+  const given = mode === "drip" ? 40 + 2 * t + 128 * (1 - Math.exp(-0.05 * t)) : 100 * doses.filter((d) => d[0] <= t).length;
+  const panels = [
+    { label: "in the blood", value: show(x, 1) },
+    { label: "in the muscles", value: show(y, 1) },
+    { label: "given so far", value: show(given, 0) },
+    { label: "the patient", value: asleep ? "asleep" : "awake" },
+  ];
+  let caption;
+  if (mode === "drip") {
+    caption = `The pump gives ${show(2 + 6.4 * Math.exp(-0.05 * t), 1)} per minute. Of this, 2 replace what the liver breaks down, and the rest goes into the muscles.`;
+  } else {
+    const k = doses.filter((d) => d[0] <= t).length;
+    const since = t - doses[k - 1][0];
+    const slow = ((4 * doses[k - 1][1] + 5 * doses[k - 1][2]) / 24) * Math.exp(-0.01 * since);
+    const ago = show(since, 0);
+    caption = `Dose ${k}, ${ago} ${ago === "1" ? "minute" : "minutes"} ago. The slow part of the blood is ${show(slow, 1)}, the quick part ${show(x - slow, 1)}.`;
+  }
+  return { prims, caption, panels };
+}
+/* end of sleeper */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6601,6 +6702,15 @@ const FAMILIES = {
       slider("day", "time t (days)", 0.1, 10, 0.1, 2),
     ],
     build: storm,
+  },
+  sleeper: {
+    own: true,
+    title: "Where the drug is",
+    fields: [
+      { name: "plan", label: "the plan", type: "select", value: "one", options: [{ value: "one", label: "one dose of 100" }, { value: "five", label: "five doses, each on waking" }, { value: "drip", label: "a drip that holds the blood at 40" }] },
+      slider("minute", "time (minutes)", 0, 150, 1, 20),
+    ],
+    build: sleeper,
   },
   columns: {
     title: "An area between two staircases",

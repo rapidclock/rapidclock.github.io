@@ -542,3 +542,124 @@ def _(a):
     w = root(1 - 0.75**2)
     over = lambda t: 1 - exp(-0.75 * t) * (cos(w * t) + 0.75 / w * sin(w * t))  # noqa: E731
     a("paper overshoot", rounds_to(100 * (max(over(k / 200) for k in range(3000)) - 1), "3") and rounds_to(root(2 * pi * 0.25), "1.25") and rounds_to(until(over, 6.0, 0.9) - until(over, 6.0, 0.1), "2.3"), says="is 1.25 instead of about 2.3")
+
+
+# ----- 15.6 systems of linear differential equations -----
+
+
+def _state(rows, start, t, push=None, n=2000):
+    """The state of x' = A x + push at the time t."""
+    push = push or [0.0] * len(start)
+    rule = lambda s, u: [sum(r * v for r, v in zip(row, u)) + b for row, b in zip(rows, push)]  # noqa: E731
+    return _follow(rule, 0, [float(v) for v in start], t, n)
+
+
+def _times(p, q):
+    return [[sum(x * y for x, y in zip(row, col)) for col in zip(*q)] for row in p]
+
+
+def _table(rows, t=1.0):
+    """The matrix exponential by its columns: what becomes of (1, 0, ...), (0, 1, ...) and so on."""
+    size = len(rows)
+    columns = [_state(rows, [float(i == j) for i in range(size)], t) for j in range(size)]
+    return [list(row) for row in zip(*columns)]
+
+
+def _same(p, q, abs_=1e-6):
+    return all(close(x, y, abs_=abs_) for r, s in zip(p, q) for x, y in zip(r, s))
+
+
+@page(S + "systems-of-linear-differential-equations/")
+def _(a):
+    pi, exp, ln, root, cos, sin = math.pi, math.exp, math.log, math.sqrt, math.cos, math.sin
+    body = [[-0.21, 0.05], [0.16, -0.05]]
+    split = lambda x, y: ((4 * x - y) / 24, (4 * x + 5 * y) / 24)  # noqa: E731
+    blood = lambda x, y: lambda t: 5 * split(x, y)[0] * exp(-0.25 * t) + split(x, y)[1] * exp(-0.01 * t)  # noqa: E731
+    a("mixtures", _same([_state(body, [20, 80], 30)], [[20 * exp(-0.3), 80 * exp(-0.3)]]) and _same([_state(body, [5, -4], 9)], [[5 * exp(-2.25), -4 * exp(-2.25)]]) and _all([(-10.5 + 2.5, "-8"), (8 - 2.5, "5.5"), (-4.2 + 4, "-0.2"), (3.2 - 4, "-0.8")]), says="*Both lose exactly 1 per cent.*")
+    rows = {2: ("66.9", "24.9", "91.8"), 5: ("39.7", "44.3", "84.0"), 7: ("30.0", "50.6", "80.6"), 10: ("21.9", "54.9", "76.8"), 30: ("12.4", "49.4", "61.7"), 60: ("9.1", "36.6", "45.7")}
+    a("table", all(_all(list(zip((*_state(body, [100, 0], t), sum(_state(body, [100, 0], t))), r))) for t, r in rows.items()), says="| 7 | 30.0 | 50.6 | 80.6 |")
+    x, y, sleeps, rests = 0.0, 0.0, [], []
+    for _ in range(5):
+        x += 100
+        nap = _first(blood(x, y), 200, 30)
+        c1, c2 = split(x, y)
+        x, y = 30.0, -4 * c1 * exp(-0.25 * nap) + 4 * c2 * exp(-0.01 * nap)
+        sleeps.append(nap)
+        rests.append((c1, c2, y))
+    a("doses", _all(list(zip(sleeps, ("7", "15", "39", "44", "44")))) and _all([(5 * rests[1][0], "97.8"), (rests[1][1], "32.2"), (rests[2][1], "44.4"), (100 * ln(rests[1][1] / 30), "7"), (rests[0][2], "51")]), says="After the third dose the slow part is 44.4. It needs 39 minutes to fall to 30.")
+    a("seven minutes", _all([(v, s) for r, t in zip(_table(body, 7.0), (("0.300", "0.158"), ("0.506", "0.806"))) for v, s in zip(r, t)]) and _same(_times(_table(body, 3.0), _table(body, 4.0)), _table(body, 7.0)), says="to wait 3 minutes and then 4 is to wait 7.")
+    a("too few", _same(_table([[-1, 0], [1, -1]], 1.7), [[exp(-1.7), 0], [1.7 * exp(-1.7), exp(-1.7)]]), says="The series for $$e^{Nt}$$ stops after two terms.")
+
+    drive = [[0, -1], [0.1, -0.2]]
+    gap = lambda t: -20 * exp(-0.1 * t) * sin(0.3 * t)  # noqa: E731
+    faster = lambda t: exp(-0.1 * t) * (6 * cos(0.3 * t) - 2 * sin(0.3 * t))  # noqa: E731
+    near = math.atan(3) / 0.3
+    a("ex1", all(_same([_state(drive, [0, 6], t)], [[gap(t), faster(t)]]) for t in (1, 4, 13)) and _all([(math.atan(3), "1.249"), (near, "4.16"), (sin(1.249), "0.949"), (exp(-0.416), "0.660"), (gap(near), "-12.5"), (40 + gap(near), "27.5"), (near + pi / 0.3, "14.6"), (gap(near + pi / 0.3), "4.4"), (6 / root(0.1), "19"), (root(0.1), "0.316")]), says="*The gap falls to 27.5 metres.* Half a turn later, at 14.6 seconds, it is too large by 4.4 metres.")
+    slow, quick = ln(2) / 66, ln(2) / 6
+    cow = [[-slow, 0], [slow, -quick]]
+    active = lambda t: quick / slow * _state(cow, [1, 0], t)[1]  # noqa: E731
+    best = ln(11) / (quick - slow)
+    a("ex2", _all([(slow, "0.0105"), (quick, "0.1155"), (quick - slow, "0.1050"), (best, "22.8"), (exp(-slow * best), "0.787"), (exp(-quick * best), "0.072"), (active(best), "0.787"), (exp(-3 * slow), "0.969"), (exp(-3 * quick), "0.707"), (active(3), "0.288"), (100 * active(3) / active(best), "37")]) and active(best) > max(active(best - 1), active(best + 1)) and close(active(300) / exp(-slow * 300), 1.1, rel=1e-6), says="(c) After 22.8 hours. (d) 0.787 of λ₁M₀, and 0.288 after three hours. (e) The daughter, by 10 per cent.")
+    link = lambda f, n: [[-1.0 if i == j else f if i == j + 1 else 0.0 for j in range(n)] for i in range(n)]  # noqa: E731
+    wave = lambda k, t, f=2: 100 * (f * t) ** k / math.factorial(k) * exp(-t)  # noqa: E731
+    whole = _state(link(2.0, 5), [100, 0, 0, 0, 0], 2.5)
+    told = [[-1, 0, 0], [2, -1, 0], [2, 0, -1]]
+    a("ex3", all(close(v, wave(k, 2.5), rel=1e-6) for k, v in enumerate(whole)) and _all([(wave(k, k), s) for k, s in enumerate(("100", "74", "108", "179", "313"))]) and all(wave(k, k) > max(wave(k, k - 0.1), wave(k, k + 0.1)) for k in range(1, 5)) and all(wave(k, k, 1) < 100 for k in range(1, 9)) and _all([(v, "74") for v in _state(told, [100, 0, 0], 1)[1:]]), says="Then all four have $$200\\,t\\,e^{-t}$$, and that is 74 at most, though everyone still orders double.")
+    a("alone", _all([(ln(2) / 0.21, "3.3"), (_first(blood(100, 0), 60, 50), "3.6"), (_first(blood(100, 0), 60, 25), "8.6"), (blood(100, 0)(30), "12"), (100 * exp(-6.3), "0.2")]), says="a quarter is left after 8.6 minutes, and after 30 minutes 12 per cent and not 0.2.")
+
+    grow = lambda t: [2 * exp(3 * t) + exp(-t), 2 * exp(3 * t) - exp(-t)]  # noqa: E731
+    pairs = [([[1, 2], [2, 1]], [3, 1], grow), ([[0, 1], [-4, 0]], [1, 0], lambda t: [cos(2 * t), -2 * sin(2 * t)]), ([[-3, 1], [0, -3]], [2, 5], lambda t: [(2 + 5 * t) * exp(-3 * t), 5 * exp(-3 * t)])]
+    a(1, all(_same([_state(m, s, t)], [f(t)]) for m, s, f in pairs for t in (0.4, 1.1)), says="(a) $$(2e^{3t} + e^{-t},\\ 2e^{3t} - e^{-t})$$. (b) (cos 2t, −2 sin 2t). (c) $$((2 + 5t)e^{-3t},\\ 5e^{-3t})$$.")
+    shapes = [([[-1, 0], [0, -3]], (-1, -3)), ([[0, 1], [1, 0]], (1, -1)), ([[0, -2], [2, 0]], (2j, -2j)), ([[-1, 2], [-2, -1]], (-1 + 2j, -1 - 2j)), ([[-3, 0], [0, -1]], (-3, -1))]
+    a(2, all(close(abs(p + q - m[0][0] - m[1][1]), 0) and close(abs(p * q - m[0][0] * m[1][1] + m[0][1] * m[1][0]), 0) for m, (p, q) in shapes) and _state([[0, -2], [2, 0]], [1, 0], 0.1)[1] > 0 > _state([[-1, 2], [-2, -1]], [1, 0], 0.1)[1], says="(a) R, (b) Q, (c) S, (d) P, (e) is left over.")
+    masses = [[0, 0, 1, 0], [0, 0, 0, 1], [-2, 1, 0, 0], [1, -2, 0, 0]]
+    third = _state([[0, 1, 0], [0, 0, 1], [-1, 2, 0]], [1, 1, 1], 2)
+    a(3, close(third[0], exp(2), rel=1e-6) and _same([_state([[0, 1], [-6, -5]], [1, -2], 1)], [[exp(-2), -2 * exp(-2)]]) and _same([_state(masses, [1, 1, 0, 0], 0.8)[:2], _state(masses, [1, -1, 0, 0], 0.8)[:2]], [[cos(0.8)] * 2, [cos(0.8 * root(3)), -cos(0.8 * root(3))]]), says="(a) rows (0, 1) and (−6, −5), λ = −2 and −3. (b) rows (0, 1, 0), (0, 0, 1), (−1, 2, 0). (c) 4 by 4; ω = 1 and √3.")
+    a(4, _same(_table([[2, 0], [0, -1]], 0.7), [[exp(1.4), 0], [0, exp(-0.7)]]) and _same(_table([[0, 1], [0, 0]], 0.7), [[1, 0.7], [0, 1]]) and _same(_table([[0, -1], [1, 0]], 0.7), [[cos(0.7), -sin(0.7)], [sin(0.7), cos(0.7)]]) and _same(_table([[2, 1], [0, 2]], 0.7), [[exp(1.4), 0.7 * exp(1.4)], [0, exp(1.4)]]) and _same(_table([[0, -1], [1, 0]], pi), [[-1, 0], [0, -1]]), says="(a) rows $$(e^{2t}, 0)$$, $$(0, e^{-t})$$. (b) rows (1, t), (0, 1). (c) rows (cos t, −sin t), (sin t, cos t). (d) $$e^{2t}$$ times rows (1, t), (0, 1). (e) −I; $$e^{i\\pi} = -1$$.")
+    a(5, _same(_times(_table(body, 5.0), _table([[-v for v in r] for r in body], 5.0)), [[1, 0], [0, 1]]) and _state([[-1, -2], [-2, -1]], [1, -1], 2)[0] > 7 and _same([_state([[-1, 0], [0, -1]], [2, 3], 1)], [[2 / math.e, 3 / math.e]]), says="(a) true, (b) false, (c) false, (d) false, (e) false, (f) true.")
+
+    fill = lambda t: 128 * (1 - exp(-0.05 * t))  # noqa: E731
+    pump = lambda t: 2 + 6.4 * exp(-0.05 * t)  # noqa: E731
+    held = _follow(lambda t, u: [-0.21 * u[0] + 0.05 * u[1] + pump(t), 0.16 * u[0] - 0.05 * u[1]], 0, [40.0, 0.0], 35)
+    a(6, _same([held], [[40, fill(35)]]) and _all([(pump(t), s) for t, s in ((0, "8.4"), (10, "5.88"), (20, "4.35"), (40, "2.87"))] + [(fill(10), "50.4"), (fill(120), "127.7"), (5 * split(40, fill(10))[0], "22.8"), (split(40, fill(10))[1], "17.2"), (5 * split(40, fill(120))[0], "6.7"), (split(40, fill(120))[1], "33.3"), (_first(blood(40, fill(10)), 60, 30), "2.2"), (_first(blood(40, fill(120)), 60, 30), "11.6")]), says="(a) $$y = 128(1 - e^{-0.05t})$$. (b) $$u = 2 + 6.4e^{-0.05t}$$. (c) 8.4, 5.9, 4.4, 2.9, 2. It fills the muscles first. (d) About 2.2 and 11.6 minutes.")
+    room = [[-0.2, 0.2], [0.004, -0.004]]
+    wide = _follow(lambda t, u: [0.2 * (u[1] - u[0]) + 1.0 * (4 - u[0]), 0.004 * (u[0] - u[1])], 0, [20.0, 20.0], 5)
+    tilted = _follow(lambda t, u: [0.2 * (u[1] - u[0]) + 0.3 * (4 - u[0]), 0.004 * (u[0] - u[1])], 0, [20.0, 20.0], 120)
+    a(7, _all(list(zip((*wide, *tilted), ("6.7", "19.8", "8.8", "16.1")))) and _all([(_state(room, [6.7, 19.8], 10)[0], "17.9"), (_state(room, [8.8, 16.1], 10)[0], "15.0"), ((6.7 + 50 * 19.8) / 51, "19.54"), ((8.8 + 50 * 16.1) / 51, "15.96"), (exp(-2.04), "0.130"), (1 / 0.204, "4.9"), (12.84 * 0.13, "1.67"), (7.16 * 0.13, "0.93")]) and _same([_state(room, [50, -1], 6)], [[50 * exp(-1.224), -exp(-1.224)]]), says="(a) 0 with (1, 1), −0.204 with (50, −1); T + 50W stays. (b) About 17.9 °C. (c) About 15.0 °C, and at most 16.0. (d) The heat of the walls.")
+    price = lambda s, t: _state([[-0.5, 0.5], [0.5, -0.5]], [186, 180], t, [-1, s])  # noqa: E731
+    a(8, all(_same([price(-1, t)], [[183 - t + 3 * exp(-t), 183 - t - 3 * exp(-t)]]) for t in (1, 4, 23)) and _all(list(zip(price(-1, 23), ("160", "160")))) and _same([price(1, 40)], [[182, 184]]), says="(a) 0 with (1, 1), −1 with (1, −1). (b) There are none. (c) $$p, q = 183 - t \\pm 3e^{-t}$$; after 23 days. (d) p = 182, q = 184. (e) From a push along the direction that nothing holds.")
+    ring = [[-0.1, 0, 0.1], [0.1, -0.1, 0], [0, 0.1, -0.1]]
+    first = lambda t: 300 + 600 * exp(-0.15 * t) * cos(root(0.0075) * t)  # noqa: E731
+    lowest = min(range(1, 6000), key=lambda k: first(k / 100)) / 100
+    a(9, all(close(_state(ring, [900, 0, 0], t)[0], first(t), rel=1e-6) for t in (3, 12, 25)) and _all([(root(0.0075), "0.0866"), (pi / 2 / root(0.0075), "18.1"), (lowest, "24.2"), (first(lowest), "292"), (ln(200) / 0.15, "35.3")]), says="(a) each basin gets a tenth of its neighbour and loses a tenth. (b) λ = 0.1(1/w − 1): 0 and −0.15 ± 0.0866i. (c) as given. (d) No, it falls to 292 first. (e) After 35.3 minutes.")
+    a(10, _all([(root(12), "3.46"), (ln(2) / root(12), "0.20"), (2 * pi / 5, "1.26"), (_state([[0, 1], [-25, -10]], [3, 0], 1)[0], "0.12"), (18 * 0.00674, "0.12")]) and abs(_state([[0, 1], [-25, 10]], [3, 0], 1)[0]) > abs(_state([[0, 1], [12, 0]], [3, 0], 1)[0]), says="(a) rows (0, 1), (12 − K, −C); it doubles every 0.20 s. (b) Rocking without end, period 1.26 s. (c) 0.12 degrees. (d) K > 12 and C > 0. (e) It throws you off.")
+
+    up, down, both = [[0, 1], [0, 0]], [[0, 0], [1, 0]], [[0, 1], [1, 0]]
+    half = _times(_table(up, 0.5), _table(down, 0.5))
+    mirror = _times(_table(up, 0.5), _times(_table(down), _table(up, 0.5)))
+    h = 1e-3
+    short = [[(p - q) / h**2 for p, q in zip(r, s)] for r, s in zip(_times(_table(up, h), _table(down, h)), _table(both, h))]
+    a(11, _same(_times(_table(up), _table(down)), [[2, 1], [1, 1]]) and _same(_times(_table(down), _table(up)), [[1, 1], [1, 2]]) and _same(_table(both), [[math.cosh(1), math.sinh(1)], [math.sinh(1), math.cosh(1)]]) and _all([(math.cosh(1), "1.543"), (math.sinh(1), "1.175")]) and _same(_times(half, half), [[1.8125, 1.125], [1.125, 1.25]]) and _same(mirror, [[1.5, 1.25], [1, 1.5]]) and _same(short, [[0.5, 0], [0, -0.5]], abs_=2e-3), says="(a) rows (2, 1), (1, 1) and rows (1, 1), (1, 2). (b) rows (1.543, 1.175), (1.175, 1.543). (c) Rows (1.813, 1.125), (1.125, 1.25); the error is about halved. (d) Rows (1.5, 1.25), (1, 1.5); wrong by 0.04 in the corner. (e) as shown.")
+    patch = _table(body, 10.0)
+    a(12, _all([(100 * (patch[0][0] * patch[1][1] - patch[0][1] * patch[1][0]), "7.4")]) and 3.2e6 < exp(15) < 3.4e6 and round(5 * 0.4 / 24 * exp(15), -4) == 270000, says="(a) as shown. (b) 7.4. (c) If the trace is 0, as for a swing without friction. (d) It grows to about 270,000 and is useless.")
+    push = lambda t: math.hypot(*_state([[-1, 10], [0, -2]], [0, 1], t, n=300))  # noqa: E731
+    top = max(push(k / 50) for k in range(1, 100))
+    lean = lambda s: 2 - s * s / 4  # noqa: E731
+    a(13, close(lean(root(8)), 0, abs_=1e-9) and lean(2.8) > 0 > lean(2.9) and rounds_to(root(8), "2.83") and rounds_to(top, "2.5") and push(0.01) < 1 < push(0.1) and rounds_to(10 * (0.5 - 0.25), "2.5"), says="(a) as shown. (b) ½(A + Aᵀ). (c) From $$\\lvert α\\rvert$$ > 2.83 on. (d) About 2.5. (e) There is no hump.")
+
+    digits = lambda v, n: float(f"{v:.{n - 1}e}")  # noqa: E731
+    terms = [digits((-5) ** k / math.factorial(k), 4) for k in range(30)]
+    a("four digits", _all([(terms[k], s) for k, s in enumerate(("1", "-5", "12.5", "-20.83", "26.04", "-26.04", "21.70", "-15.50", "9.688", "-5.382", "2.691", "-1.223"))] + [(sum(terms), "0.00999"), (exp(-5), "0.00674"), (sum(abs(v) for v in terms), "148.4"), (1 / 148.4, "0.00674")]), says="The sum of all of them is 0.00999. The true value is 0.00674.")
+    hard = [[-49, 24], [-64, 31]]
+    power = [[float(i == j) for j in range(2)] for i in range(2)]
+    for k in range(1, 17):
+        power = [[v / k for v in r] for r in _times(power, hard)]
+    after = [[v / 17 for v in r] for r in _times(power, hard)]
+    big = 17**16 / math.factorial(16)
+    e1 = exp(-1)
+    a("the matrix", _same(_table(hard), [[-2 * e1, 1.5 * e1], [-4 * e1, 3 * e1]], abs_=1e-5) and _all([(-2 * e1, "-0.735759"), (1.5 * e1, "0.551819"), (-4 * e1, "-1.471518"), (3 * e1, "1.103638"), (big / 1e6, "2.33"), (power[0][0] / 1e6, "7.0"), (power[0][1] / 1e6, "-3.5"), (power[1][0] / 1e6, "9.3"), (power[1][1] / 1e6, "-4.7")]) and all(close(p, -q, rel=1e-6) for r, s in zip(power, after) for p, q in zip(r, s)), says="So the entries are 7.0, −3.5, 9.3 and −4.7 million.")
+    small, chain = 0.5879, []
+    for _ in range(5):
+        small = digits(small * small, 4)
+        chain.append(small)
+    a("squaring", chain == [0.3456, 0.1194, 0.01426, 0.0002033, 4.133e-8] and rounds_to(exp(-17) * 1e8, "4.140") and rounds_to(sum((-17 / 32) ** k / math.factorial(k) for k in range(8)), "0.5879") and close(1 - 0.5313 + 0.1411 - 0.0250 + 0.0033 - 0.0004, 0.5877), says="Square 0.5879 five times: 0.3456, 0.1194, 0.01426, 0.0002033,")

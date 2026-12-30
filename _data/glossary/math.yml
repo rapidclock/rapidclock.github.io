@@ -228,6 +228,9 @@
 - term: "Breguet's formula"
   home: /math/integral-calculus/antiderivatives/
   definition: "The range of an aircraft whose fuel consumption is proportional to its mass: a constant times the logarithm of the mass at the start divided by the mass at the end."
+- term: "bullwhip effect"
+  home: /math/differential-equations/systems-of-linear-differential-equations/
+  definition: "A small change in what customers buy becomes larger from link to link of a supply chain, because each link answers only the orders of its neighbour, and with a little extra."
 - term: "calculus"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The part of mathematics that works with limits: rates of change at a point, totals of changing quantities, and the link between the two."
@@ -1332,6 +1335,9 @@
   also: ["matrices"]
   home: /math/linear-algebra/matrices-as-machines/
   definition: "A table of numbers with rows and columns, read as a machine that takes in a vector and gives out a vector. Its columns are the places where the standard basis lands."
+- term: "matrix exponential"
+  home: /math/differential-equations/systems-of-linear-differential-equations/
+  definition: "The matrix e^(At) that turns every start of x′ = Ax into its state at the time t. It is the series I + At + (At)²/2! + …, and with enough eigenvectors it is P e^(Dt) P⁻¹."
 - term: "matrix gradient"
   also: ["gradient of the table"]
   auto: false
@@ -2178,6 +2184,10 @@
 - term: "symmetry of second derivatives"
   home: /math/multivariable-calculus/partial-derivatives/
   definition: "The fact that the two mixed partial derivatives are equal, whichever letter comes first, wherever both are continuous."
+- term: "system of differential equations"
+  also: ["systems of differential equations", "systems of linear differential equations"]
+  home: /math/differential-equations/systems-of-linear-differential-equations/
+  definition: "Several laws of change that need each other, because the rate of each quantity depends on the others too. If they are linear, one line with a matrix says it all: x′ = Ax."
 - term: "system of equations"
   also: ["system of linear equations", "system"]
   auto: false

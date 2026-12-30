@@ -1546,6 +1546,8 @@
       url: /math/differential-equations/forced-and-damped-oscillators/
     - title: The Laplace Transform
       url: /math/differential-equations/the-laplace-transform/
+    - title: Systems of Linear Differential Equations
+      url: /math/differential-equations/systems-of-linear-differential-equations/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

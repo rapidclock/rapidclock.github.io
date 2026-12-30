@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/partial-fractions/
   - /math/integral-calculus/integration-by-parts/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/systems-of-linear-differential-equations/
 ---
 
 ## The problem

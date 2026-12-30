@@ -1299,3 +1299,236 @@ def _():
     _frame(f, bx, 7, 0.44, range(0, 8), (0, 0.2, 0.4))
     f.text(293, 349, "time, in clocks of one stage", "ink", 13.5)
     return f
+
+
+# -- 15.6 systems of linear differential equations ---------------------------
+
+
+def _walk(rows, start, end, n=400):
+    """The path of x' = A x from a start, by small Runge-Kutta steps."""
+    (a, b), (c, d) = rows
+    x, y = start
+    h = end / n
+    out = [(x, y)]
+    for _ in range(n):
+        def rate(p, q):
+            return a * p + b * q, c * p + d * q
+        k1 = rate(x, y)
+        k2 = rate(x + h * k1[0] / 2, y + h * k1[1] / 2)
+        k3 = rate(x + h * k2[0] / 2, y + h * k2[1] / 2)
+        k4 = rate(x + h * k3[0], y + h * k3[1])
+        x += h * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]) / 6
+        y += h * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]) / 6
+        out.append((x, y))
+    return out
+
+
+def _inside(ax, points, reach):
+    """The pieces of a path that lie inside the square map."""
+    pieces, piece = [], []
+    for p, q in points:
+        if abs(p) <= reach and abs(q) <= reach:
+            piece.append((ax.X(p), ax.Y(q)))
+        elif piece:
+            pieces.append(piece)
+            piece = []
+    return [k for k in [*pieces, piece] if len(k) > 1]
+
+
+def _map(f, box, rows, starts, lines=(), end=6.0, reach=1.0, colour="path", heads=True):
+    """A phase portrait: cross of axes, straight lines, paths with arrow heads."""
+    ax = _Open(f, box, (-reach, reach), (-reach, reach))
+    f.rect(*box, "muted", None, 1.2)
+    f.line(ax.X(-reach), ax.Y(0), ax.X(reach), ax.Y(0), "muted", 1.2)
+    f.line(ax.X(0), ax.Y(-reach), ax.X(0), ax.Y(reach), "muted", 1.2)
+    for p, q, way in lines:
+        k = reach / max(abs(p), abs(q))
+        f.line(ax.X(-k * p), ax.Y(-k * q), ax.X(k * p), ax.Y(k * q), "active", 2.6)
+        for s in (-k, k):
+            a, b = (0.72, 0.62) if way < 0 else (0.62, 0.72)
+            _tip(f, ax.X(a * s * p), ax.Y(a * s * q), ax.X(b * s * p), ax.Y(b * s * q), "active", 2.6, 10)
+    for s in starts:
+        for piece in _inside(ax, _walk(rows, s, end), reach):
+            f.poly(piece, colour, None, 2.2, closed=False)
+            if not heads:
+                continue
+            total = sum(math.dist(piece[i], piece[i + 1]) for i in range(len(piece) - 1))
+            if total < 26:
+                continue
+            gone, i = 0.0, 0
+            while gone < min(0.42 * total, 46) and i < len(piece) - 2:
+                gone += math.dist(piece[i], piece[i + 1])
+                i += 1
+            x0, y0 = piece[max(0, i - 3)]
+            x1, y1 = piece[i]
+            _tip(f, x0, y0, x1, y1, colour, 2.4, 8)
+    return ax
+
+
+BODY = ((-0.21, 0.05), (0.16, -0.05))
+
+
+def _doses(times, level=30.0):
+    """Doses of 100, each on waking: list of (start, end, points)."""
+    x, y, t, out = 0.0, 0.0, 0.0, []
+    for _ in range(times):
+        x += 100
+        points = _walk(BODY, (x, y), 60, 3000)
+        k = next(i for i, p in enumerate(points) if p[0] <= level)
+        out.append((t, t + k * 0.02, points[:k + 1]))
+        t += k * 0.02
+        x, y = points[k]
+    return out
+
+
+@figure("sy-doses")
+def _():
+    f = Fig(560, 300, "The drug in the blood over 62 minutes. Three times it jumps up by 100 and falls to the dashed line at 30: after 7 minutes, after 15 more and after 39 more. Each fall begins steeply, and each time the later part is flatter. A lighter curve shows the muscles, which stand at 51, 109 and 120 when the patient wakes, and rise to about 160 in between.")
+    ax = _Open(f, (46, 14, 500, 236), (0, 62), (0, 170))
+    f.rect(ax.X(0), ax.Y(30), ax.X(62) - ax.X(0), ax.Y(0) - ax.Y(30), "muted", "muted", 0)
+    runs = _doses(3)
+    muscles = [(ax.X(a + i * 0.02), ax.Y(p[1])) for a, _, pts in runs for i, p in enumerate(pts)]
+    f.poly(muscles[::10], "compare", None, 2.4, closed=False)
+    for k, (a, b, pts) in enumerate(runs):
+        f.poly([(ax.X(a + i * 0.02), ax.Y(p[0])) for i, p in enumerate(pts)][::5], "path", None, 3.4, closed=False)
+        f.line(ax.X(a), ax.Y(pts[0][0] - 100), ax.X(a), ax.Y(pts[0][0]), "path", 1.6, dash=True)
+        f.text(ax.X((a + b) / 2) + (6 if k == 0 else 0), ax.Y(12), f"{b - a:.0f} min", "ink", 14, bold=True)
+    f.line(ax.X(0), ax.Y(30), ax.X(62), ax.Y(30), "warn", 2, dash=True)
+    _frame(f, ax, 62, 170, range(0, 61, 10), (0, 30, 100, 150))
+    f.text(ax.X(36), ax.Y(56), "blood and brain", "path", 14.5, "start", bold=True)
+    f.text(ax.X(41), ax.Y(152), "muscles", "compare", 14.5, "start", bold=True)
+    f.text(296, 288, "minutes", "ink", 13.5)
+    return f
+
+
+@figure("sy-map")
+def _():
+    f = Fig(560, 408, "A map with the blood to the right from 0 to 140 and the muscles upwards from 0 to 130. A steep straight line, one to four, is the slow mixture. A falling straight direction, five to minus four, is the quick one. Five paths run parallel to the falling direction first and then bend into the steep line. The thick one starts at 100 on the axis, with dots one minute apart that lie far from each other at first and close together later.")
+    ax = _Open(f, (50, 30, 490, 330), (0, 140), (0, 130))
+    for s in ((60, 0), (140, 30), (140, 60), (4, 130), (18, 130)):
+        pts = [(ax.X(p), ax.Y(q)) for p, q in _walk(BODY, s, 160, 1600)]
+        pts = [k for k in pts if k[1] >= ax.Y(130)]
+        f.poly(pts, "muted", None, 1.8, closed=False)
+        i = 12 if s[0] > 20 else 24
+        _tip(f, *pts[i - 2], *pts[i], "muted", 1.8, 8)
+    f.line(ax.X(0), ax.Y(0), ax.X(32.5), ax.Y(130), "active", 2.8)
+    f.line(ax.X(100), ax.Y(0), ax.X(16.7), ax.Y(66.7), "done", 2.2, dash=True)
+    way = _walk(BODY, (100, 0), 90, 1800)
+    f.poly([(ax.X(p), ax.Y(q)) for p, q in way], "path", None, 3.4, closed=False)
+    for m in range(0, 21):
+        f.dot(ax.X(way[20 * m][0]), ax.Y(way[20 * m][1]), "path", 4.2)
+    f.line(ax.X(30), ax.Y(0), ax.X(30), ax.Y(130), "warn", 1.8, dash=True)
+    _frame(f, ax, 140, 130, (0, 30, 60, 100, 140), (50, 100))
+    f.text(ax.X(62), ax.Y(123), "the slow mixture, 1 to 4", "active", 14, "start", bold=True)
+    f.text(ax.X(66), ax.Y(37), "the quick direction, 5 to −4", "done", 14, "start", bold=True)
+    f.text(ax.X(100), ax.Y(0) - 10, "one dose", "path", 14, "start", bold=True)
+    f.text(ax.X(28), ax.Y(5), "awake", "warn", 13, "end")
+    f.text(295, 400, "in blood and brain", "ink", 13.5)
+    f.text(10, 18, "in the muscles", "ink", 13.5, "start")
+    return f
+
+
+@figure("sy-four")
+def _():
+    f = Fig(560, 566, "Four maps. First, two straight lines and paths that bend into the slow one, all running in: minus one and minus three. Second, one line in and one line out, and paths like hyperbolas: plus one and minus one. Third, spirals running in: minus a third plus or minus i. Fourth, closed ellipses around the centre: plus or minus i.")
+    f.text(134, 20, "−1 and −3", "ink", 15, bold=True)
+    _map(f, (14, 30, 240, 240), ((-1.5, -0.5), (-1.5, -2.5)), [(1, -0.2), (1, 0.4), (0.5, 1), (0, 1), (-0.45, 1), (-1, 0.2), (-1, -0.4), (-0.5, -1), (0, -1), (0.45, -1)], ((1, -1, -1), (1, 3, -1)), 7)
+    f.text(420, 20, "+1 and −1", "ink", 15, bold=True)
+    _map(f, (300, 30, 240, 240), ((0.6, 0.8), (0.8, -0.6)), [(s * p, s * q) for s in (1, -1) for p, q in ((-0.2, 1), (-0.36, 1), (-0.7, 1), (-0.88, 1))], ((2, 1, 1), (-1, 2, -1)), 6)
+    f.text(134, 304, "−0.3 ± i", "ink", 15, bold=True)
+    _map(f, (14, 314, 240, 240), ((-0.3, -1), (1, -0.3)), [(0.98, 0), (-0.98, 0)], (), 16)
+    f.text(420, 304, "± i", "ink", 15, bold=True)
+    _map(f, (300, 314, 240, 240), ((0.5, -1.25), (1, -0.5)), [(0.22, 0), (0.42, 0), (0.62, 0), (0.82, 0)], (), 6.284)
+    return f
+
+
+@figure("sy-lorry")
+def _():
+    f = Fig(560, 250, "The gap to the lorry over 30 seconds. It starts at 40 metres, falls to 27.5 at 4 seconds, rises to 44.4 at 15 seconds and comes to rest at 40. A dashed curve, for a driver who looks only at the gap, swings between 21 and 59 metres without end.")
+    ax = _Open(f, (46, 18, 500, 186), (0, 30), (15, 65))
+    f.line(ax.X(0), ax.Y(40), ax.X(30), ax.Y(40), "muted", 1.6, dash=True)
+    w = math.sqrt(0.1)
+    pts = [(ax.X(t / 10), ax.Y(40 - 6 / w * math.sin(w * t / 10))) for t in range(301)]
+    for i in range(0, 296, 12):
+        f.poly(pts[i:i + 8], "warn", None, 2.4, closed=False)
+    _curve(ax, lambda t: 40 - 20 * math.exp(-0.1 * t) * math.sin(0.3 * t), 0, 30, "path", 3.4, 240)
+    f.dot(ax.X(4.163), ax.Y(27.49), "path", 5)
+    f.line(ax.X(0), ax.Y(15), ax.X(30), ax.Y(15), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(15), ax.X(0), ax.Y(65), "ink", 1.6)
+    for t in range(0, 31, 5):
+        f.text(ax.X(t), ax.Y(15) + 18, str(t), "ink", 13)
+    for v in (20, 40, 60):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    f.text(ax.X(4.4), ax.Y(31), "27.5 m", "path", 14, bold=True)
+    f.text(ax.X(17.4), ax.Y(59), "looks only at the gap", "warn", 14, "start", bold=True)
+    f.text(296, 243, "seconds", "ink", 13.5)
+    f.text(52, 16, "metres behind the lorry", "ink", 13.5, "start")
+    return f
+
+
+@figure("sy-cow")
+def _():
+    f = Fig(560, 270, "The activity of the cow over five days. The molybdenum falls smoothly from 100 to about 28. The technetium starts at 0 each morning, climbs to about 79, 61, 48, 37 and 29 per cent within a day, and is taken away. At the end of each day its curve just meets the curve of the molybdenum.")
+    ax = _Open(f, (46, 18, 500, 206), (0, 120), (0, 105))
+    a, b = math.log(2) / 66, math.log(2) / 6
+    _curve(ax, lambda t: 100 * math.exp(-a * t), 0, 120, "active", 3, 200)
+    for day in range(5):
+        m = 110 * math.exp(-a * 24 * day)
+        _curve(ax, lambda t: m * (math.exp(-a * (t - 24 * day)) - math.exp(-b * (t - 24 * day))), 24 * day, 24 * day + 24, "path", 3.4, 80)
+        end = m * (math.exp(-a * 24) - math.exp(-b * 24))
+        f.line(ax.X(24 * day + 24), ax.Y(end), ax.X(24 * day + 24), ax.Y(0), "path", 1.8, dash=True)
+    _frame(f, ax, 120, 105, (), (0, 50, 100))
+    for day in range(6):
+        f.text(ax.X(24 * day), ax.Y(0) + 18, str(day), "ink", 13)
+    f.text(ax.X(36), ax.Y(78), "molybdenum", "active", 14.5, "start", bold=True)
+    f.text(ax.X(4), ax.Y(8), "technetium", "path", 13, "start", bold=True)
+    f.text(296, 263, "days", "ink", 13.5)
+    return f
+
+
+@figure("sy-whip")
+def _():
+    f = Fig(560, 280, "Extra orders over ten weeks. The shop starts at 100 and falls. The wholesaler peaks at 74 in week 1, the central store at 108 in week 2, the factory at 179 in week 3 and the supplier at 313 in week 4.")
+    ax = _Open(f, (46, 18, 500, 216), (0, 10), (0, 330))
+    for k, colour in enumerate(("ink", "done", "compare", "active", "path")):
+        _curve(ax, lambda t: 100 * (2 * t) ** k / math.factorial(k) * math.exp(-t), 0, 10, colour, 3.4 if k == 4 else 2.6, 240)
+    _frame(f, ax, 10, 330, range(0, 11, 2), (0, 100, 200, 300))
+    f.text(ax.X(5.1), ax.Y(286), "supplier, 313", "path", 14.5, "start", bold=True)
+    f.text(ax.X(3.3), ax.Y(198), "factory", "active", 14, "start", bold=True)
+    f.text(ax.X(2.6), ax.Y(118), "store", "compare", 14, "start", bold=True)
+    f.text(ax.X(0.22), ax.Y(98), "shop", "ink", 14, "start", bold=True)
+    f.text(ax.X(0.1), ax.Y(140), "wholesaler", "done", 14, "start", bold=True)
+    f.line(ax.X(0.95), ax.Y(134), ax.X(1), ax.Y(79), "done", 1.6)
+    f.text(296, 273, "weeks", "ink", 13.5)
+    return f
+
+
+@figure("sy-match")
+def _():
+    f = Fig(560, 566, "Four maps with the letters P, Q, R and S. P: a spiral running inwards with the clock. Q: hyperbolas, in along the falling diagonal and out along the rising one. R: paths that come in and touch the horizontal axis. S: circles against the clock.")
+    f.text(134, 20, "P", "ink", 17, bold=True)
+    _map(f, (14, 30, 240, 240), ((-1, 2), (-2, -1)), [(0.98, 0.3), (-0.98, -0.3), (0.1, 0.98), (-0.1, -0.98)], (), 6)
+    f.text(420, 20, "Q", "ink", 17, bold=True)
+    _map(f, (300, 30, 240, 240), ((0, 1), (1, 0)), [(s * p, s * q) for s in (1, -1) for p, q in ((-0.92, 1), (-0.55, 1), (-1, 0.92), (-1, 0.55))], (), 6)
+    f.text(134, 304, "R", "ink", 17, bold=True)
+    _map(f, (14, 314, 240, 240), ((-1, 0), (0, -3)), [(s * p, u) for s in (1, -1) for u in (1, -1) for p in (0.25, 0.6, 0.95)] + [(1, 0), (-1, 0)], (), 6)
+    f.text(420, 304, "S", "ink", 17, bold=True)
+    _map(f, (300, 314, 240, 240), ((0, -2), (2, 0)), [(0.3, 0), (0.55, 0), (0.8, 0)], (), 3.1416)
+    return f
+
+
+@figure("sy-terms")
+def _():
+    f = Fig(560, 236, "Bars for the terms of the series for e to the minus 5. They stand up and hang down in turn, grow to 26 and shrink again. Beside them, at the right, the sum: a line too thin to see any height, 0.007.")
+    ax = _Open(f, (40, 14, 420, 208), (-0.6, 18), (-29, 29))
+    f.line(ax.X(-0.6), ax.Y(0), 546, ax.Y(0), "ink", 1.6)
+    for k in range(18):
+        v = (-5) ** k / math.factorial(k)
+        colour = "path" if v > 0 else "compare"
+        f.rect(ax.X(k) - 8, ax.Y(max(v, 0)), 16, max(1.0, abs(ax.Y(v) - ax.Y(0))), colour, colour, 1)
+    f.text(ax.X(3.4), ax.Y(22), "26.04", "path", 14, "end", bold=True)
+    f.text(ax.X(4.4), ax.Y(-27), "−26.04", "compare", 14, "end", bold=True)
+    f.line(494, ax.Y(0), 530, ax.Y(0), "warn", 3.4)
+    f.text(512, ax.Y(0) - 26, "the sum", "warn", 14, bold=True)
+    f.text(512, ax.Y(0) - 9, "0.007", "warn", 14, bold=True)
+    return f
