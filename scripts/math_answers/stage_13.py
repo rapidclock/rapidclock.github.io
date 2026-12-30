@@ -1212,3 +1212,106 @@ def _(a):
     a("paper escape", _all([(fast(0.028), "771"), ((11200 / fast(0.028)) ** 2, "211"), ((11200 / fast(0.002016)) ** 2, "15.2")]) and abs(fast(0.002016) - 2870) < 5 and 3.8e6 < math.exp(15.2) < 4.2e6, says="one part in four million.")
     k = math.sqrt(287.055 * 288.706) / 0.3048
     a("paper count", _all([(2 * 930 * math.sqrt(2 / pi), "1484"), (math.sqrt(2 / pi), "0.7979"), (k, "944"), (2 * k * math.sqrt(2 / pi), "1507"), (1505 * 0.3048, "459")]), says="The two numbers do not belong together.")
+
+
+# ----- Stage 13 mixed practice -----
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    turn = math.radians
+    # 1 seven quick questions
+    pass1 = lambda x, y: 2 * x * x - 3 * x * y + y * y / 2
+    a(1, close(math.hypot(0.05, -0.12), 0.13) and close(0.05 * 12 - 0.12 * 5, 0, abs_=1e-12) and 4 * 1 - 9 == -5 and _same(_bend(pass1, (0, 0)), ((4, -3), (-3, 1)), 1e-3) and pass1(1, 1) == -0.5 and close(_sum(lambda r: math.exp(-r * r / 8) * 2 * math.pi * r, 0, 40), 8 * math.pi, rel=1e-6), says="(a) 13 per cent, level along (12, 5). (b) No, a pass. (c) y from 0 to 1, x from 0 to √y. (d) No to the first, some of the second. (e) Never lower, possibly equal. (f) 1/3. (g) 8π.")
+    # 2 two hoses
+    both = lambda x, y: x * y / (x + y)
+    dx, dy = _grad(both, (6, 3))
+    a(2, both(6, 3) == 2 and close(dx, 1 / 9, rel=1e-6) and close(dy, 4 / 9, rel=1e-6) and _all([(both(5.5, 3), "1.941"), (both(6, 2.5), "1.765"), (60 * (2 - both(5.5, 3)), "3.5"), (60 * (2 - both(6, 2.5)), "14"), (both(5, 3), "1.875")]) and close(6 * dx + 3 * dy, 2, rel=1e-6) and close(3 / 1.2, 2.5), says="(a) xy/(x + y), 2 hours. (b) The thick one: 14 minutes against 3.5. (c) The thick one. (d) If somebody has to wait. (e) Both 1 per cent slower, the whole 1 per cent slower.")
+    # 3 tilted glass
+    water = _twice(lambda th, r: 14 / 3 * r * math.cos(th) * r, -math.pi / 2, math.pi / 2, lambda th: 0, lambda th: 3)
+    cuts = _sum(lambda y: 14 / 6 * (9 - y * y), -3, 3)
+    a(3, close(water, 84, rel=1e-4) and close(cuts, 84, rel=1e-6) and _all([(math.pi * 9 * 14, "396"), (100 * 84 / (math.pi * 126), "21")]), says="(b) Half a disc, depth hx/r. (c) ⅔r²h = 84 cm³, 21 per cent. (d) The cuts are triangles. (e) Until it just covers the whole bottom.")
+    # 4 heat pump
+    bill = lambda out, room=20: 0.2 * (room - out) / (4 + 0.1 * out)
+    a(4, bill(0) == 1 and close(bill(-10), 2) and close(_rate(lambda t: bill(t), 0), -0.075, rel=1e-6) and close(bill(0) - bill(0, 19), 0.05) and rounds_to((bill(-10) - bill(-10, 19)) / 2 * 100, "3.3") and close(bill(10), 0.4) and close((bill(-10) + bill(10)) / 2, 1.2) and all(close(bill(t), (40 - 2 * t) / (40 + t)) for t in (-7, 3, 12)), says="(a) 1 and 2 kW. (b) 75 W: 50 from the need, 25 from the yield. (c) Need times 1.5, yield times 0.75. (d) 5 per cent at 0, 3.3 per cent at −10. (e) No, 20 per cent more.")
+    # 5 school
+    ways = lambda x, y, n=60: n * math.hypot(x, y) + 30 * math.hypot(x - 8, y) + 40 * math.hypot(x, y - 6)
+    ring = [(0.01 * math.cos(turn(g)), 0.01 * math.sin(turn(g))) for g in range(360)]
+    a(5, ways(0, 0) == 480 and rounds_to(ways(240 / 130, 240 / 130), "531") and rounds_to(240 / 130, "1.85") and rounds_to(ways(0.1, 0), "483.03") and all(ways(*p) >= 480 + 0.0999 for p in ring) and min(ways(p[0], p[1], 49) for p in ring) < 480 <= min(ways(p[0], p[1], 50) for p in ring) and all(ways(x / 4, y / 4) >= 480 for x in range(-8, 41) for y in range(-8, 33)) and math.hypot(4, 3) == math.hypot(4, -3) == 5, says="(b) 531 against 480 km. (c) 60 is more than the pull of 50. (d) From 49 on. (e) For the sum of the squares; for the longest way.")
+    # 6 valley
+    a(6, close(0.8 * 3, 0.6 * 4) and close(0.8 * 3 / 5, 0.48) and close(0.8 * 0.6, 0.6 * 0.8) and close(1 / 0.64 + 1 / 0.36, 1 / 0.48**2) and _all([(1 / 0.64 + 1 / 0.36, "4.3403")]) and 0.48 < 0.5 < 0.6, says="(a) Along (3, 4). (b) 0.48. (d) No, not in the valley. (e) The valley is always the flattest.")
+    # 7 blue circle
+    within = lambda r, s: 1 - math.exp(-r * r / (2 * s * s))
+    s = 15 / math.sqrt(-2 * math.log(0.32))
+    hill = [r / 100 for r in range(1, 4000)]
+    a(7, _all([(s, "9.9"), (s * math.sqrt(-2 * math.log(0.05)), "24.3"), (100 * within(30, s), "99"), (100 * within(1, 1), "39"), (within(15, 9.94), "0.680")]) and close(within(30, s), 1 - 0.32**4) and close(max(hill, key=lambda r: r * math.exp(-r * r / (2 * s * s))), s, rel=1e-2) and close(_sum(lambda r: r / s / s * math.exp(-r * r / 2 / s / s), 0, 15), 0.68, rel=1e-6), says="(b) 9.9 m; that rule is for one direction. (c) 24.3 m; 99 per cent. (d) At the point; at the distance σ, about 10 m. (e) No, since the errors hang together.")
+    # 8 parcel
+    box = lambda x, z: x * ((300 - 4 * z) / 2 - x) * z
+    a(8, box(50, 25) == 62500 == max(box(x, z) for x in range(1, 150) for z in range(1, 75)) and 50 * 50 / 4 == 625 and round(4 * (310 / 12) ** 3) == 68961 and box(55, 20) == 60500 == max(box(x, 20) for x in range(1, 110)) and 55 * 20 / 2 == 550 and 55 * 55 - 4 * 550 == 825 and 54 * 54 * 21 == 61236, says="(a) 50 by 50 by 25 cm, 62.5 litres. (b) 625 cm³; 6.25 against 6.46 litres. (c) 55 by 55 by 20; 550 and 825 cm³. (d) 0. (e) The empty boxes.")
+    # 9 breathing
+    air = lambda n, v, d=0.15: n * (v - d)
+    a(9, close(air(12, 0.5), 4.2) and _near(list(_grad(air, (12, 0.5))), [0.35, 12], 1e-6) and close(air(13.2, 0.5) - 4.2, 0.42) and close(air(12, 0.55) - 4.2, 0.6) and close(air(24, 0.25), 2.4) and close(air(12, 0.5, 0.35), 1.8) and close(air(12, 0.7, 0.35), 4.2) and close(air(28, 0.5, 0.35), 4.2), says="(a) 6 and 4.2 L. (b) 0.35 L, 12 and −12 per minute. (c) Deeper: 0.6 against 0.42. (d) 2.4 L for the same 6. (e) 1.8 L; 0.7 L deep or 28 breaths. (f) The work of stretching.")
+    # 10 crowd
+    crowd = lambda r, b=10: _sum(lambda t: 4 * math.exp(-t / b) * math.pi * t, 0, r)
+    a(10, round(0.5 * math.pi * 2500 * 4) == 15708 and round(crowd(400)) == 1257 and round(crowd(10)) == 332 and close(crowd(16.78), crowd(400) / 2, rel=1e-3) and round(4 * math.pi * 81) == 1018 and round(4 * math.pi * 121) == 1521 and max(range(1, 100), key=lambda r: r * math.exp(-r / 10)) == 10, says="(a) Half a disc, all full. (b) 1,257. (c) 332; 17 m. (d) At the stage; at 10 m. (e) About 20 per cent.")
+    # 11 biscuit
+    mark = lambda s, t: 70 + 10 * s + 11 * t - 2 * s * s - 3 * s * t - 2 * t * t
+    root = math.sqrt(0.5)
+    a(11, mark(1, 2) == 86 and _flat(mark, (1, 2), 1e-4) and _kind(mark, (1, 2)) == _kind(lambda x, y: -x * x - y * y, (0, 0)) and mark(0, 2.75) == 85.125 and rounds_to(mark(0.4375, 2.75), "85.5") and close(mark(1 + math.sqrt(2) * root, 2 - math.sqrt(2) * root), 85) and rounds_to(math.sqrt(2 / 7), "0.53") and close(mark(1 + math.sqrt(2 / 7) * root, 2 + math.sqrt(2 / 7) * root), 85) and mark(2, 1) == 85 and mark(2, 3) == 79 and mark(0.25, 3) == 85.125 and mark(1, 3) == 84, says="(a) 110 g, 14 min, 86. (b) At s = 0.44, t = 2.75 with 85.5. (c) 1.41 along (1, −1), 0.53 along (1, 1). (d) More sugar with less time forgives, more of both burns. (e) Take less sugar: 85.1 against 84.")
+    # 12 masts
+    better = lambda x, y, k=1: (x * x + y * y) ** -k - 4 * ((x - 3) ** 2 + y * y) ** -k
+    small = [(-1 + 2 * math.cos(turn(g)), 2 * math.sin(turn(g))) for g in range(0, 360, 7)]
+    large = [(-3 + math.sqrt(18) * math.cos(turn(g)), math.sqrt(18) * math.sin(turn(g))) for g in range(0, 360, 7)]
+    a(12, all(abs(better(*p)) < 1e-9 for p in small) and all(abs(better(*p, 2)) < 1e-9 for p in large) and better(-4, 0) < 0 < better(-4, 0, 2) and better(1, 0.5) < 0 and _all([(1 / 16, "0.063"), (4 / 49, "0.082"), (4 / 4.25, "0.94"), (math.sqrt(18), "4.24")]) and 18 / 4 == 4.5, says="(a) The circle around (−1, 0) with the radius 2, a disc. (b) B. (c) B. (d) The circle around (−3, 0) with the radius 4.24; for the weak mast. (e) The straight line halfway.")
+    # 13 dew point
+    g = lambda t: 17.62 * t / (243.12 + t)
+    dew = lambda t, h: 243.12 * (g(t) + math.log(h)) / (17.62 - g(t) - math.log(h))
+    slope = lambda t: 17.62 * 243.12 / (243.12 + t) ** 2
+    D = dew(20, 0.5)
+    kept = 0.5 * math.exp(g(20) - g(22))
+    a(13, _all([(D, "9.26"), (slope(D), "0.0673"), (slope(20), "0.0619"), (0.01 / (0.5 * slope(D)), "0.30"), (slope(20) / slope(D), "0.92"), (math.exp(g(11) - g(20)), "0.562"), (g(11), "0.7627"), (g(20), "1.3393"), (kept, "0.44")]) and close(dew(22, kept), D, rel=1e-9) and close(_rate(lambda h: dew(20, h), 0.5), 1 / (0.5 * slope(D)), rel=1e-5) and close(_rate(lambda t: dew(t, 0.5), 20), slope(20) / slope(D), rel=1e-5), says="(a) 1/(H g′(D)) and g′(T)/g′(D). (b) 0.30 and 0.92 degrees. (c) About 56 per cent. (d) The first is nearer to the truth: with the same water D stays where it is, and only the pane gets warmer.")
+    # 14 round park
+    gate = _twice(lambda th, r: r * r, -math.pi / 2, math.pi / 2, lambda th: 0, lambda th: 2 * math.cos(th)) / math.pi
+    square = lambda c: _twice(lambda th, r: ((r * math.cos(th) - c) ** 2 + (r * math.sin(th)) ** 2) * r, 0, 2 * math.pi, lambda th: 0, lambda th: 1) / math.pi
+    a(14, close(gate, 32 / (9 * math.pi), rel=1e-4) and round(300 * gate, -1) == 340 and all(close(square(c), 0.5 + c * c, rel=1e-3) for c in (0, 0.4, 1)) and round(300 * math.sqrt(1.5)) == 367 and 100 * (gate / (2 / 3) - 1) > 69.5, says="(a) 200 m. (b) 340 m. (c) The term with x has the mean 0. (d) The visitors choose their places.")
+    # 15 caravan
+    tilt = lambda x, y: ((x + y) / 6) ** 2 + ((x - y) / 2) ** 2
+    jack = [0.0, 10.0]
+    for k in range(10):
+        jack[k % 2] = 0.8 * jack[1 - k % 2]
+    a(15, all(close(36 * tilt(x, y), 10 * x * x - 16 * x * y + 10 * y * y, abs_=1e-9) for x, y in ((3, 1), (-2, 5), (0, 10))) and min(range(-20, 21), key=lambda x: tilt(x, 10)) == 8 and rounds_to(jack[1], "1.07") and rounds_to(jack[0], "1.34") and tilt(0, 0) == 0 and _axes(((20, -16), (-16, 20))) in ((4, 36), (36, 4)), says="(b) It moves it from 0 to 8. (c) By 0.8; 1.07 and 1.34 cm. (d) Both opposite, then both together. (e) If the jacks stood twice as far apart as they are behind the axle.")
+    # 16 oval pond
+    pond = lambda shape: 150 * 2.4 * _sum(lambda r: shape(r) * 2 * math.pi * r, 0, 1)
+    a(16, close(pond(lambda r: 1 - r * r), 180 * math.pi, rel=1e-6) and round(180 * math.pi) == 565 and rounds_to(2 * 180 * math.pi / 1000, "1.13") and close(pond(lambda r: 1 - r), 120 * math.pi, rel=1e-6) and round(120 * math.pi) == 377 and round(150 * math.pi) == 471 and close(2.4 * 0.75, 1.8) and _factor(lambda u, v: (15 * u, 10 * v), 0.3, 0.2) > 149.9, says="(a) x = 15u, y = 10v, factor 150. (b) 565 m³, 1.13 kg. (c) 1.2 m; no. (d) 377 m³. (e) The depth halfway: 1.8 or 1.2 m.")
+    # 17 hiking
+    tours, old = ((6, 3), (3, 6)), (12, 10)
+    table = _plus(_times(_flip(tours), tours), ((9, 0), (0, 9)))
+    more = _apply(_inverse(table), _apply(_flip(tours), (135 - 102, 126 - 96)))
+    error = lambda p, q: sum((r[0] * p + r[1] * q - m) ** 2 for r, m in zip(tours, (135, 126))) + 9 * ((p - 12) ** 2 + (q - 10) ** 2)
+    a(17, _apply(tours, (16, 13)) == (135, 126) and _apply(tours, old) == (102, 96) and _near(list(map(float, more)), [3.4, 2.9]) and _flat(error, (15.4, 12.9), 1e-3) and round(9 * 15.4 + 4 * 12.9) == 190 and 9 * 12 + 4 * 10 == 148 and close(3.15, 0.9 * 3.5) and close(0.25, 0.5 * 0.5) and close(3.15 - 0.25, 2.9), says="(a) 16 and 13 min. (c) (15.4, 12.9). (d) (16, 13) and (12, 10). (e) 90 per cent of the sum is kept, 50 per cent of the difference.")
+    # 18 pizza
+    centre = lambda al: 32 / 3 * math.sin(al) / al
+    a(18, rounds_to(centre(math.pi / 8), "10.4") and close(_sum(lambda t: 16**3 / 3 * math.cos(t), -math.pi / 8, math.pi / 8) / (128 * math.pi / 4), centre(math.pi / 8), rel=1e-6) and close(centre(math.pi / 2), 4 * 16 / (3 * math.pi)) and rounds_to((256 - 196) / 256, "0.2344") and rounds_to((4096 - 2744) / 4096, "0.3301") and rounds_to(10.39 * 1.3301 / 1.2344, "11.2") and rounds_to(10.39 * 0.3301 / 0.2344, "14.6"), says="(b) (2R/3) sin α/α, here 10.4 cm. (c) ⅔R, 0. (d) 11.2 cm.")
+    # 19 tug
+    late = lambda p: 12 / p + 12 / math.sqrt((6 - 0.02 * p * p) / 0.16)
+    a(19, close(12 * (0.02 * 100 + 0.16 * 25), 72) and close(late(10), 3.6) and all(late(10 + e) > 3.6 for e in (-2, -0.5, -0.1, 0.1, 0.5, 2)) and rounds_to(late(9.5), "3.607") and rounds_to(math.sqrt(72 / 2.16), "5.77") and rounds_to(24 / math.sqrt(72 / 2.16), "4.16") and close(60 / (0.04 * 1000), 1.5) and close(0.02 * 1000, 20) and close(0.16 * 125, 20), says="(a) 10 and 5 km/h. (b) 3.6 against 4.16 hours. (c) 1.5 minutes. (d) 20 litres an hour both times: equal power. (e) If other forces than drag count.")
+    # 20 one street
+    apart = _twice(lambda x, y: 2 * (x - y), 0, 1.2, lambda x: 0, lambda x: x) / 1.44
+    three = [abs(p - q) for p in (0.2, 0.6, 1.0) for q in (0.2, 0.6, 1.0)]
+    a(20, close(apart, 0.4, rel=1e-4) and round(1200 * 0.5214) == 626 and round(800 / math.sqrt(2)) == 566 and rounds_to(sum(three) / 9, "0.356") and close(1.2 / 2, 0.6), says="(a) A mean of distances is not a distance of means. (b) L/3 = 400 m. (c) 800 m. (d) 626 m, between 566 and 800. (e) 600 m.")
+    # 21 sunlight
+    light = _sum(lambda t: 1361 * math.cos(t) * math.sin(t) * 2 * math.pi, 0, math.pi / 2)
+    a(21, close(light, 1361 * math.pi, rel=1e-6) and round(1361 / 4) == 340 and close(1 - math.cos(turn(60)), 0.5) and rounds_to((0.7 * 340.25 / 5.67e-8) ** 0.25, "254.6") and rounds_to(0.7 * 340.25 / 5.67e-8 / 1e9, "4.201"), says="(a) 1,361 πR², the shadow. (b) 340 W/m². (c) Half. (d) 255 K. (e) The air holds heat back; how much each part does is not said.")
+    # 22 two students
+    x, W = (1, 2), ((1, 0), (1, 1))
+    wrong = lambda t: tuple(p - q for p, q in zip(_apply(W, x), t))
+    E = lambda M: sum((p - q) ** 2 for p, q in zip(_apply(M, x), (0, 2))) / 2
+    a(22, wrong((0, 1)) == (1, 2) and _outer((1, 2), x) == _outer(x, (1, 2)) and wrong((0, 2)) == (1, 1) and close((E(((1, 0.01), (1, 1))) - E(((1, -0.01), (1, 1)))) / 0.02, 2) and _same(_mgrad(E, W, 1e-4), _outer((1, 1), x), 1e-6) and not _same(_mgrad(E, W, 1e-4), _outer(x, (1, 1)), 0.5), says="(a) W is square. (b) Both (1, 2; 2, 4), since **e** = **x**. (c) The slope is 2: $$\\mathbf e\\mathbf x^{\\mathsf T}$$. (e) Random, uneven, not square.")
+    # 23 two eyes
+    eyes = lambda p, q: (math.atan((p + 3.2) / q), math.atan((p - 3.2) / q))
+    s = 40 * 40 + 3.2 * 3.2
+    a(23, _same(_table(eyes, (0, 40)), ((40 / s, -3.2 / s), (40 / s, 3.2 / s)), 1e-6) and _all([(s / 6.4 * 1e-3, "0.25"), (200 * 200 / 6.4 * 1e-3, "6"), (100 * 100 / 0.064 * 1e-4, "16"), (0.064 * 1e4, "640")]), says="(a) (1/s)(y, −a; y, a). (b) dy = s/(2a) · (dβ − dα). (c) 0.25 mm, 6 mm, 16 m. (d) 640 m. (e) The distance is lost, unless you move.")
+    # 24 potato bin
+    cost = lambda side, p: p * side * side + 320 / side
+    best = lambda p: cost((160 / p) ** (1 / 3), p)
+    a(24, cost(2, 20) == 240 and close(best(20), 240) and cost(2, 22) == 248 and rounds_to(best(22), "247.75") and rounds_to((160 / 22) ** (1 / 3), "1.937") and close(_rate(best, 20), 4, rel=1e-5) and all(best(p) <= 4 * p + 160 + 1e-9 for p in range(1, 60)) and cost(2, 40) == 320 and round(best(40)) == 302, says="(a) x = h = 2 m, 240 euros. (b) 248, 247.75, 25 cents. (c) The road over x, since C has no slope there. (d) The old bin is always allowed. (e) Large changes, edges, a second valley.")

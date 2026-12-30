@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/double-and-triple-integrals/
   - /math/integral-calculus/functions-defined-by-integrals/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/mixed-practice/
 ---
 
 ## The problem

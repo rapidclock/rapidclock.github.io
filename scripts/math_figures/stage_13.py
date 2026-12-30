@@ -2265,3 +2265,207 @@ def _():
         f.text(ax.X(k) + (6 if k == 0 else 0), 176, f"{k:,}", "muted", 13)
     f.text(ax.X(700), 194, "metres per second", "ink", 13)
     return f
+
+
+# -- 13.14 mixed practice ---------------------------------------------------------------------
+
+
+@figure("mx-glass")
+def _():
+    f = Fig(344, 210, "Left: a glass seen from the side, tilted until the level surface of the water runs from the rim on the lower side to the middle of the bottom. Right: the round bottom seen from above. A line through its centre cuts it in half. The half towards the lower side is under water, and the water is deepest at the rim.")
+    h, r = 150, 32.1
+    lean = math.atan2(h, r)
+    ux, uy = math.cos(math.pi / 2 - lean), math.sin(math.pi / 2 - lean)
+    base = (34, 106)
+
+    def spot(along, side):
+        return (base[0] + along * ux + side * uy, base[1] - along * uy + side * ux)
+
+    left, low, rim, top = spot(0, -r), spot(0, r), spot(h, r), spot(h, -r)
+    middle = spot(0, 0)
+    f.poly([middle, low, rim], "path", "path", 0, closed=True)
+    f.line(*middle, *rim, "path", 2.6)
+    f.line(*top, *left, "ink", 2.4)
+    f.line(*left, *low, "ink", 2.4)
+    f.line(*low, *rim, "ink", 2.4)
+    f.dot(*middle, "active", 4.5)
+    f.text((low[0] + rim[0]) / 2 + 6, (low[1] + rim[1]) / 2 + 18, "h", "ink", 15, bold=True)
+    f.text((middle[0] + rim[0]) / 2, middle[1] - 14, "surface", "path", 13)
+    f.text(104, 196, "from the side", "muted", 13)
+    cx, cy, big = 268, 98, 68
+    f.circle(cx, cy, big, "ink", None, 2.2)
+    half = [(cx + big * math.cos(math.radians(a)), cy + big * math.sin(math.radians(a))) for a in range(-90, 91, 5)]
+    f.poly(half, "path", "path", 0, closed=True)
+    f.poly(half, "ink", None, 2.2)
+    f.line(cx, cy - big, cx, cy + big, "active", 2.6)
+    f.line(cx, cy, cx + 44, cy, "compare", 2.6, arrow=True)
+    f.text(cx + 24, cy - 13, "x", "compare", 15, bold=True)
+    f.text(cx - 36, cy, "dry", "muted", 13)
+    f.text(cx + 32, cy + 26, "water", "path", 13)
+    f.text(cx, 196, "from above", "muted", 13)
+    return f
+
+
+@figure("mx-school")
+def _():
+    f = Fig(292, 246, "A map. Village A with 60 children at the origin, B with 30 children 8 kilometres to the east, C with 40 children 6 kilometres to the north. At A one arrow of length 30 points towards B, one of length 40 towards C. Their sum has the length 50. The centre of gravity lies at 1.85, 1.85, the point 4, 3 in the middle between B and C.")
+    ax = _Open(f, (12, 10, 270, 214), (-0.75, 8.75), (-0.9, 6.65))
+    ax.seg(0, 0, 8, 0, "muted", 1.2, dash=True)
+    ax.seg(0, 0, 0, 6, "muted", 1.2, dash=True)
+    ax.seg(8, 0, 0, 6, "muted", 1.2, dash=True)
+    k = 0.06
+    _arrow(ax, 30 * k, 0, "path", "30", width=3, dy=16, dx=-6)
+    _arrow(ax, 0, 40 * k, "path", "40", width=3, dx=-16, dy=6)
+    _arrow(ax, 30 * k, 40 * k, "active", "50", width=3, dx=17, dy=-4)
+    for x, y, name, dx, dy, anchor in ((0, 0, "A: 60", -4, 22, "middle"), (8, 0, "B: 30", 0, 22, "middle"), (0, 6, "C: 40", 14, -4, "start")):
+        f.dot(ax.X(x), ax.Y(y), "ink", 6)
+        f.text(ax.X(x) + dx, ax.Y(y) + dy, name, "ink", 14.5, anchor, bold=True)
+    f.dot(ax.X(240 / 130), ax.Y(240 / 130), "compare", 5)
+    f.text(ax.X(240 / 130) + 11, ax.Y(240 / 130) + 3, "centre of gravity", "compare", 12.5, "start")
+    f.dot(ax.X(4), ax.Y(3), "done", 5)
+    f.text(ax.X(4) + 11, ax.Y(3) - 7, "(4, 3)", "done", 13, "start")
+    return f
+
+
+@figure("mx-valley")
+def _():
+    f = Fig(340, 330, "The inner corner of a house seen from above. To the right of the valley line the lines of equal height run to the north, because that roof rises to the east. Above the valley line they run to the east, because that roof rises to the north. The valley goes from the corner in the direction 3 to the east and 4 to the north.")
+    ax = _Open(f, (26, 14, 290, 290), (0, 5), (0, 5))
+    f.poly([(ax.X(0), ax.Y(0)), (ax.X(5), ax.Y(0)), (ax.X(5), ax.Y(5)), (ax.X(3.75), ax.Y(5))], "path", "path", 0, closed=True)
+    f.poly([(ax.X(0), ax.Y(0)), (ax.X(0), ax.Y(5)), (ax.X(3.75), ax.Y(5))], "compare", "compare", 0, closed=True)
+    for k in range(1, 8):
+        z = 0.5 * k
+        x, y = z / 0.8, z / 0.6
+        if y <= 5:
+            ax.seg(x, y, x, 0, "path", 1.3)
+            ax.seg(x, y, 0, y, "compare", 1.3)
+        elif x <= 5:
+            ax.seg(x, 5, x, 0, "path", 1.3)
+    ax.seg(0, 0, 3.75, 5, "active", 4)
+    f.rect(ax.X(0), ax.Y(5), 290, 290, "ink", None, 1.6)
+    _plate(f, ax.X(3.75), ax.Y(1.45), "0.8 to the east", "path", 14)
+    _plate(f, ax.X(1.35), ax.Y(4.15), "0.6 to the north", "compare", 14)
+    _plate(f, ax.X(1.98), ax.Y(2.45), "valley", "active", 14)
+    f.text(ax.X(2.5), 322, "east", "muted", 13)
+    f.text(12, ax.Y(2.5), "N", "muted", 13)
+    return f
+
+
+@figure("mx-ribbon")
+def _():
+    f = Fig(330, 230, "A parcel with the edges x and y and the height z. One ribbon runs round it lengthwise over the top, down the front and the back and under the bottom. The other runs across.")
+    s = _Space(f, 128, 140, 26, ex=(-0.62, 0.42), ey=(0.98, 0.10), ez=(0.0, -1.0))
+    x, y, z = 4.4, 6.2, 2.9
+    s.area([(x, 0, 0), (x, y, 0), (x, y, z), (x, 0, z)], "path")
+    s.area([(0, y, 0), (x, y, 0), (x, y, z), (0, y, z)], "path")
+    s.area([(0, 0, z), (x, 0, z), (x, y, z), (0, y, z)], "path")
+    for p, q in (((x, 0, 0), (x, y, 0)), ((x, y, 0), (0, y, 0)), ((x, 0, z), (x, y, z)), ((x, y, z), (0, y, z)), ((0, y, z), (0, 0, z)), ((0, 0, z), (x, 0, z)), ((x, 0, 0), (x, 0, z)), ((x, y, 0), (x, y, z)), ((0, y, 0), (0, y, z))):
+        s.seg(p, q, "ink", 1.6)
+    s.seg((0, y / 2, z), (x, y / 2, z), "active", 4)
+    s.seg((x, y / 2, z), (x, y / 2, 0), "active", 4)
+    s.seg((x / 2, 0, z), (x / 2, y, z), "active", 4)
+    s.seg((x / 2, y, z), (x / 2, y, 0), "active", 4)
+    s.label((x, y / 2, 0), "y", "ink", 16, dx=-26, dy=13, bold=True)
+    s.label((x / 2, y, 0), "x", "ink", 16, dx=26, dy=20, bold=True)
+    s.label((x, 0, z / 2), "z", "ink", 16, dx=-14, bold=True)
+    return f
+
+
+def _biscuit(s, t):
+    """The mark of the biscuits of the mixed practice."""
+    return 70 + 10 * s + 11 * t - 2 * s * s - 3 * s * t - 2 * t * t
+
+
+@figure("mx-biscuit")
+def _():
+    f = Fig(292, 296, "Sugar in steps to the right from −3 to 5, time in minutes upwards from −2 to 6. Long narrow ellipses around the point (1, 2), lying along the falling diagonal. The mark falls to 85, 82 and 77 on them. Along the falling diagonal the ellipses are more than twice as long as across.")
+    ax = _panel(f, (30, 12, 252, 242), (-3.4, 5.4), (-1.9, 6), 1, xs=(-2, 0, 2, 4), ys=(0, 2, 4, 6))
+    _contour(ax, _biscuit, (85, 82, 77), {85: "active", 82: "path", 77: "path"}, 2.2, cells=110)
+    d = 0.09
+    ax.seg(1 - d, 2 - d, 1 + d, 2 + d, "done", 2.6)
+    ax.seg(1 - d, 2 + d, 1 + d, 2 - d, "done", 2.6)
+    for level, along in ((85, 1), (82, 2), (77, 3)):
+        _plate(f, ax.X(1 + along), ax.Y(2 - along), str(level), "active" if level == 85 else "path", 13)
+    f.text(ax.X(5.4), 286, "sugar, steps of 10 g", "muted", 12.5, "end")
+    f.text(36, 22, "minutes", "muted", 12.5, "start")
+    return f
+
+
+@figure("mx-masts")
+def _():
+    f = Fig(292, 262, "Mast A at 0 and mast B at 3 on a line. A disc with the radius 2 around −1 and a larger disc with the radius 4.24 around −3. Both contain A and not B. The farm at −4 lies outside the small disc and inside the large one.")
+    ax = _Open(f, (4, 8, 284, 244), (-7.6, 3.9), (-4.75, 4.8))
+    u = ax.X(1) - ax.X(0)
+    f.circle(ax.X(-3), ax.Y(0), math.sqrt(18) * u, "compare", "compare", 2.2, dash=True)
+    f.circle(ax.X(-1), ax.Y(0), 2 * u, "active", "active", 2.4)
+    ax.seg(-7.5, 0, 3.9, 0, "muted", 1.2)
+    for x in range(-7, 4):
+        ax.seg(x, -0.08, x, 0.08, "muted", 1.2)
+    for x, name, colour, dy in ((0, "A", "ink", -17), (3, "B", "ink", -17), (-4, "farm", "ink", -14)):
+        f.dot(ax.X(x), ax.Y(0), colour, 4.8)
+        f.text(ax.X(x), ax.Y(0) + dy, name, colour, 14, bold=True)
+    f.text(ax.X(-1), ax.Y(-0.85), "open", "active", 12.5)
+    f.text(ax.X(-3), ax.Y(3.0), "in the town", "compare", 13.5)
+    return f
+
+
+@figure("mx-park")
+def _():
+    f = Fig(330, 300, "A round park with the gate G at its left edge and the centre M. From G, ways go in seven directions to the opposite edge. The longest goes through M. One of them makes the angle θ with it and has the length 2R times the cosine of θ.")
+    cx, cy, r = 172, 142, 122
+    f.circle(cx, cy, r, "done", "done", 2)
+    g = (cx - r, cy)
+    for deg in (-66, -44, -22, 0, 44, 66):
+        long = 2 * r * math.cos(math.radians(deg))
+        f.line(*g, g[0] + long * math.cos(math.radians(deg)), g[1] - long * math.sin(math.radians(deg)), "path", 1.4)
+    a = math.radians(26)
+    long = 2 * r * math.cos(a)
+    f.line(*g, g[0] + long * math.cos(a), g[1] - long * math.sin(a), "active", 3)
+    f.poly([(g[0] + 58 * math.cos(math.radians(k)), g[1] - 58 * math.sin(math.radians(k))) for k in range(0, 27, 2)], "ink", None, 1.6)
+    f.text(g[0] + 74 * math.cos(a / 2), g[1] - 74 * math.sin(a / 2) + 1, "θ", "ink", 15, bold=True)
+    f.dot(cx, cy, "ink", 5)
+    f.text(cx + 4, cy + 18, "M", "ink", 15, bold=True)
+    f.dot(*g, "warn", 6)
+    f.text(g[0] - 18, g[1], "G", "warn", 16, bold=True)
+    f.text(g[0] + long * math.cos(a) + 8, g[1] - long * math.sin(a) - 13, "2R cos θ", "active", 14, bold=True)
+    f.text(cx, 288, "R = 300 m", "muted", 13)
+    return f
+
+
+@figure("mx-caravan")
+def _():
+    f = Fig(292, 312, "The error of the left jack to the right, of the right jack upwards. Lines of equal f are long ellipses along the rising diagonal. A path starts at (0, 10), goes to (8, 10), then down to (8, 6.4), left to (5.12, 6.4) and so on, in smaller and smaller steps towards (0, 0).")
+    ax = _panel(f, (26, 12, 256, 256), (-3, 11.4), (-3, 11.4), 2, xs=(0, 4, 8), ys=(0, 4, 8))
+    fn = lambda x, y: 10 * x * x - 16 * x * y + 10 * y * y
+    _contour(ax, fn, (12, 60, 150, 360), "path", 1.6, cells=110)
+    pts = [(0, 10)]
+    for k in range(12):
+        x, y = pts[-1]
+        pts.append((0.8 * y, y) if k % 2 == 0 else (x, 0.8 * x))
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in pts], "active", None, 2.6)
+    for x, y in pts[:7]:
+        f.dot(ax.X(x), ax.Y(y), "active", 3.6)
+    f.dot(ax.X(0), ax.Y(0), "done", 5.5)
+    f.text(ax.X(-1.5), ax.Y(10), "start", "active", 13.5, "middle", bold=True)
+    f.text(ax.X(0) - 24, ax.Y(0) - 10, "level", "done", 13.5, bold=True)
+    f.text(282, 302, "left jack, cm", "muted", 12.5, "end")
+    f.text(98, 24, "right jack, cm", "muted", 12.5, "start")
+    return f
+
+
+@figure("mx-price")
+def _():
+    f = Fig(292, 250, "The price of the floor from 0 to 40 euros to the right, the cost of the bin from 0 to 330 euros upwards. The straight line of the old bin goes from 160 to 320. The curve of the lowest cost begins at 0, touches the line at 20 and 240 and lies below it on both sides.")
+    ax = _panel(f, (32, 12, 250, 196), (0, 42), (0, 345), 0, xs=(0, 10, 20, 30, 40), ys=(0, 100, 200, 300))
+    for y in (100, 200, 300):
+        ax.seg(0, y, 42, y, "muted", 0.7)
+    ax.seg(0, 0, 42, 0, "ink", 1.4)
+    ax.seg(0, 0, 0, 345, "ink", 1.4)
+    ax.seg(0, 160, 42, 328, "compare", 2.4)
+    _curve(ax, lambda p: 3 * p ** (1 / 3) * 160 ** (2 / 3), 0, 42, "active", 2.8, 260)
+    f.dot(ax.X(20), ax.Y(240), "ink", 5)
+    f.text(ax.X(3), ax.Y(222), "old bin", "compare", 14, "start", bold=True)
+    f.text(ax.X(18), ax.Y(172), "lowest cost C*", "active", 14, "start", bold=True)
+    f.text(282, 240, "p, euros per square metre", "muted", 12.5, "end")
+    f.text(40, 22, "euros", "muted", 12.5, "start")
+    return f
