@@ -1,4 +1,10 @@
-"""Times the same work on the CPU and on the GPU of this machine. Prints one JSON object per line."""
+"""Times the same work on the CPU and on the GPU of this machine. All times are in milliseconds.
+
+    pip install torch torchvision
+    python bench_devices.py             # a few minutes. --quick is shorter, --json is for programs
+
+Close other programs first, and plug in the laptop.
+"""
 import json
 import os
 import platform
@@ -17,7 +23,10 @@ PLACES = ["cpu"] + ([GPU] if GPU else [])
 
 
 def say(**row):
-    print(json.dumps(row), flush=True)
+    if "--json" in sys.argv:
+        print(json.dumps(row), flush=True)
+    else:
+        print(f"{row.pop('test'):38}", "   ".join(f"{name} {value}" for name, value in row.items()), flush=True)
 
 
 def wait(place):
@@ -68,11 +77,11 @@ def mlp(width):
     return nn.Sequential(nn.Linear(64, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(), nn.Linear(width, 10))
 
 
-def step_of(model, x, y, place, bf16=False):
+def step_of(model, x, y, place, numbers=None):
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
 
     def step():
-        with torch.autocast(place, dtype=torch.bfloat16, enabled=bf16):
+        with torch.autocast(place, dtype=numbers, enabled=numbers is not None):
             out = model(x)
             loss = F.cross_entropy(out.flatten(0, -2), y.flatten())
         opt.zero_grad()
@@ -127,13 +136,14 @@ def main():
     # 4. An image network and a small GPT, with and without 16-bit numbers.
     from torchvision.models import resnet18
     for place in PLACES:
-        for bf16 in [False, True]:
+        for numbers in [None, torch.bfloat16] + ([torch.float16] if place == "mps" else []):
+            kind = str(numbers or torch.float32).removeprefix("torch.")
             x, y = torch.randn(32, 3, 224, 224, device=place), torch.randint(1000, (32,), device=place)
-            say(test="resnet18 step, 32 pictures of 224", place=place, bf16=bf16,
-                ms=timed(step_of(resnet18().to(place), x, y, place, bf16), place, 3 if not QUICK else 1, 3))
+            say(test="resnet18 step, 32 pictures of 224", place=place, numbers=kind,
+                ms=timed(step_of(resnet18().to(place), x, y, place, numbers), place, 3 if not QUICK else 1, 3))
             ids = torch.randint(4096, (16, 257), device=place)
-            say(test="gpt step, 10M weights, 16 x 256 tokens", place=place, bf16=bf16,
-                ms=timed(step_of(Gpt().to(place), ids[:, :-1], ids[:, 1:], place, bf16), place, 3 if not QUICK else 1, 3))
+            say(test="gpt step, 10M weights, 16 x 256 tokens", place=place, numbers=kind,
+                ms=timed(step_of(Gpt().to(place), ids[:, :-1], ids[:, 1:], place, numbers), place, 3 if not QUICK else 1, 3))
 
     # 5. torch.compile on each device.
     for place in PLACES:

@@ -20,6 +20,8 @@ Until now every gradient on this track was written by hand. That was the point: 
 
 PyTorch does two jobs. It works out gradients for you, and it runs the arithmetic on a GPU. Nothing else in it is magic, and after [Build an Autograd Engine](/ai/neural-networks/autograd/) you could write a small version yourself.
 
+This page is the quick version: just enough to read the programs that follow. To learn the library properly, with data loading, debugging, pretrained models, fine-tuning and Apple chips, go through the [PyTorch section](/ai/pytorch/). If you have done that, skip this page.
+
 Most programs in the image and multimodal sections use it. Install it with `pip install torch`. Everything on the concept pages runs on a laptop without a GPU, in about a minute or less.
 
 ## The mental model
