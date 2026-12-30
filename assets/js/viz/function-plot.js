@@ -1149,6 +1149,114 @@ function tug(p) {
   };
 }
 
+/* A sketch, one question at a time: six pictures, one for each question. */
+const SKETCHES = {
+  sum: {
+    label: "x²/4 + 4/x", f: (x) => (x * x) / 4 + 4 / x, gaps: [0], zeros: [-2.52],
+    live: "There is a gap at 0. The two halves are not copies of each other.",
+    zero: "It is 0 at −2.52, where x³ = −16. It is positive before that, negative up to the gap, and positive after the gap.",
+    guides: [[(x) => (x * x) / 4, -10, 10], [(x) => 4 / x, -10, 10]],
+    edge: "Near 0 the part 4/x rules, and far out the part x²/4. On the right the curve comes down from one and joins the other, so a valley must be there. On the left nothing is forced to turn.",
+    level: [[2, "valley (2, 3)"]], rise: "The slope x/2 − 4/x² is 0 only at 2. The curve falls before 2 and rises after it. On the left it falls all the way.",
+    bends: [-2.52], bend: "The second derivative 1/2 + 8/x³ is 0 at −2.52, exactly where the curve crosses the axis. It is a bowl far to the left, a dome from −2.52 to the gap, and a bowl on the right.",
+    done: "One valley, as was forced. The bend changes once on the left, on the way from the parabola to the dive. Everything agrees.",
+  },
+  hump: {
+    label: "4x³ · e^(−x)", f: (x) => 4 * x ** 3 * Math.exp(-x), gaps: [], zeros: [0],
+    live: "It lives everywhere. It has no symmetry.",
+    zero: "It is 0 only at 0. It is negative before 0 and positive after it.",
+    guides: [[(x) => 4 * x ** 3, -2, 1.3]],
+    edge: "Near 0 it runs along 4x³. Far to the right the exponential wins, and it goes to 0 from above. Far to the left it goes down without end. It leaves 0 and comes back to 0 on the right, so a hill must be there.",
+    level: [[0, "level"], [3, "hill (3, 5.38)"]], rise: "The slope is 4x²(3 − x)e^(−x). It is 0 at 0 and at 3, but it changes its sign only at 3. At 0 the curve pauses and goes on rising.",
+    bends: [0, 1.268, 4.732], bend: "The second derivative has the factor x(x² − 6x + 6), which is 0 at 0, 1.27 and 4.73. The bend changes at all three.",
+    done: "One hill, as was forced, and a change of bend behind it on the way to the level. Everything agrees.",
+  },
+  swing: {
+    label: "10x/(1 + x²)", f: (x) => (10 * x) / (1 + x * x), gaps: [], zeros: [0],
+    live: "It lives everywhere, and it is odd: half a turn about the origin changes nothing. The right half is enough.",
+    zero: "It is 0 only at 0, positive on the right and negative on the left.",
+    guides: [[(x) => 10 * x, -0.7, 0.7], [(x) => 10 / x, -10, 10]],
+    edge: "Near 0 it runs along the steep line 10x. Far out it runs along 10/x, so it goes to 0. A hill on the right and a valley on the left must be there.",
+    level: [[-1, "valley (−1, −5)"], [1, "hill (1, 5)"]], rise: "The slope has the sign of 1 − x². The curve rises from −1 to 1 and falls outside.",
+    bends: [-1.732, 0, 1.732], bend: "The second derivative has the sign of x(x² − 3). The bend changes at 0 and at √3 = 1.73 on both sides.",
+    done: "Hill, valley and three changes of bend, and the half turn is right. Everything agrees.",
+  },
+  branches: {
+    label: "x²/(2x − 4)", f: (x) => (x * x) / (2 * x - 4), gaps: [2], zeros: [0],
+    live: "There is a gap at 2. No symmetry about the y-axis or the origin.",
+    zero: "It is 0 only at 0, and it does not change its sign there. It is negative before the gap and positive after it.",
+    guides: [[(x) => x / 2 + 1, -10, 10], [(x) => 2 / (x - 2), -10, 10]],
+    edge: "Near the gap it runs along 2/(x − 2). Division gives x/2 + 1 + 2/(x − 2), so far out it runs along the line x/2 + 1. A hill on the left branch and a valley on the right one must be there.",
+    level: [[0, "hill (0, 0)"], [4, "valley (4, 4)"]], rise: "The slope 1/2 − 2/(x − 2)² is 0 where x − 2 is 2 or −2, at 0 and at 4.",
+    bends: [], bend: "The second derivative 4/(x − 2)³ is never 0. The left branch is a dome and the right one a bowl. The change happens in the gap, so there is no point of inflection.",
+    done: "The hill is lower than the valley, and that is no contradiction: they lie on different branches. Everything agrees.",
+  },
+  level: {
+    label: "5x²/(x² + 3)", f: (x) => (5 * x * x) / (x * x + 3), gaps: [], zeros: [0],
+    live: "It lives everywhere, and it is even: the left half is the mirror image of the right one. So it is level at 0.",
+    zero: "It is 0 only at 0 and positive everywhere else. So 0 is its lowest value.",
+    guides: [[() => 5, -10, 10], [(x) => (5 * x * x) / 3, -2.05, 2.05]],
+    edge: "Near 0 it runs along the parabola 5x²/3. Far out it goes to 5, from below. It starts as a bowl and has to settle at a level from below, so the bend must change on each side.",
+    level: [[0, "valley (0, 0)"]], rise: "The slope has the sign of x. The curve falls up to 0 and rises after it. There is no other level place.",
+    bends: [-1, 1], bend: "The second derivative has the sign of 1 − x². It is a bowl between −1 and 1 and a dome outside.",
+    done: "One valley and two changes of bend, as was forced. Everything agrees.",
+  },
+  cubic: {
+    label: "x³/4 − 3x", f: (x) => x ** 3 / 4 - 3 * x, gaps: [], zeros: [-3.464, 0, 3.464],
+    live: "It lives everywhere, and it is odd: half a turn about the origin changes nothing.",
+    zero: "It is 0 at 0 and at √12 = 3.46 on both sides, and it changes its sign at each of them.",
+    guides: [[(x) => x ** 3 / 4, -10, 10], [(x) => -3 * x, -2.4, 2.4]],
+    edge: "Near 0 it runs along the line −3x, and far out along x³/4. Between two zeros it has to turn, so a hill on the left and a valley on the right must be there.",
+    level: [[-2, "hill (−2, 4)"], [2, "valley (2, −4)"]], rise: "The slope 3x²/4 − 3 is 0 at −2 and at 2. It is negative between them.",
+    bends: [0], bend: "The second derivative 3x/2 is 0 at 0: a dome on the left and a bowl on the right.",
+    done: "Hill, change of bend, valley, in this order, as was forced. Everything agrees.",
+  },
+};
+
+function sketch(p) {
+  const s = SKETCHES[p.which] || SKETCHES.sum;
+  const [L, R] = VIEW.x;
+  const eps = 1e-3;
+  // The marks cut the view into pieces. On each piece one test value gives the sign.
+  const cut = (marks) => {
+    const all = [L, ...marks.filter((m) => m > L && m < R), R].sort((a, b) => a - b);
+    return all.slice(1).map((b, i) => [all[i], b]);
+  };
+  const strip = (id, marks, sign, up, down) => cut(marks).map(([a, b], i) => ({
+    k: "path", id: `${id}${i}`, points: [[sx(a) + 2, sy(VIEW.y[0]) + 14], [sx(b) - 2, sy(VIEW.y[0]) + 14]], state: sign((a + b) / 2) > 0 ? up : down, width: 7,
+  }));
+  const slope = (x) => s.f(x + eps) - s.f(x - eps);
+  const turn = (x) => s.f(x + eps) - 2 * s.f(x) + s.f(x - eps);
+  const at = (x) => (Math.abs(s.f(x)) < 1e-2 ? 0 : s.f(x));
+  const gaps = s.gaps.map((g, i) => segment(`gap${i}`, g, VIEW.y[0], g, VIEW.y[1], "warn", { width: 1.8, dashed: true }));
+  const zeros = s.zeros.map((z, i) => ({ k: "dot", id: `z${i}`, x: sx(z), y: sy(0), r: 5, state: "active" }));
+  const guides = s.guides.flatMap(([g, a, b], i) => curve(`gd${i}`, g, "warn", { width: 1.8, dashed: true, from: a, to: b }));
+  const levels = s.level.flatMap(([x, name], i) => [
+    segment(`lv${i}`, x - 0.8, at(x), x + 0.8, at(x), "active", { width: 3 }),
+    ...mark(`lm${i}`, x, at(x), name, "active", { dx: 8, dy: slope(x - 0.1) > 0 ? -14 : 16 }),
+  ]);
+  const bends = s.bends.map((x, i) => ({ k: "dot", id: `b${i}`, x: sx(x), y: sy(at(x)), r: 5.5, state: "warn" }));
+  const arcs = cut([...s.gaps, ...s.bends]).flatMap(([a, b], i) => curve(`arc${i}`, s.f, turn((a + b) / 2) > 0 ? "done" : "compare", { width: 3.4, from: a + eps, to: b - eps }));
+  const head = (row, text) => [note("fn", 0, s.label, "path"), note("qn", 1, `${row}. ${text}`, "active")];
+  const signs = strip("sg", [...s.gaps, ...s.zeros], s.f, "done", "compare");
+  const rises = strip("rs", [...s.gaps, ...s.level.map((l) => l[0])], slope, "done", "compare");
+  const curves = strip("cv", [...s.gaps, ...s.bends], turn, "done", "compare");
+  const say = (question, answer) => `${question} ${answer}`;
+  const key = (up, down) => [{ label: up, value: "━━", state: "done" }, { label: down, value: "━━", state: "compare" }];
+  const faint = guides.map((g) => ({ ...g, opacity: 0.45 }));
+  return {
+    steps: [
+      { prims: [...head(1, "where does it live?"), ...gaps], caption: say("Where does it live, and is one half a copy of the other?", s.live), panels: [] },
+      { prims: [...head(2, "zeros and signs"), ...gaps, ...zeros, ...signs], caption: say("Where is it 0, and what sign has it in between?", `${s.zero} The bar below the picture shows the sign.`), panels: key("above the axis", "below the axis") },
+      { prims: [...head(3, "what rules at the edges?"), ...gaps, ...guides, ...zeros, ...signs], caption: say("What happens at every edge?", s.edge), panels: key("above the axis", "below the axis") },
+      { prims: [...head(4, "rise and fall"), ...gaps, ...guides, ...zeros, ...levels, ...rises], caption: say("Where does it rise and where does it fall?", `${s.rise} The bar now shows rising and falling.`), panels: key("rises", "falls") },
+      { prims: [...head(5, "the bend"), ...gaps, ...faint, ...levels, ...bends, ...curves], caption: say("Which way does it bend?", `${s.bend} The bar now shows bowl and dome.`), panels: key("bends like a bowl", "bends like a dome") },
+      { prims: [...head(6, "join up"), ...gaps, ...faint, ...arcs, ...levels, ...bends], caption: say("Do the answers agree?", s.done), panels: key("bends like a bowl", "bends like a dome") },
+    ],
+  };
+}
+/* end of sketch */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1255,6 +1363,11 @@ const FAMILIES = {
     fields: [slider("x", "your choice, x", 0.5, 10, 0.1, 3), slider("a", "growing cost", 0.05, 1, 0.05, 0.3), slider("b", "shrinking cost", 2, 20, 1, 10), slider("m", "power of the growing part", 1, 2, 1, 1)],
     build: tug,
   },
+  sketch: {
+    title: "Six questions to a formula",
+    fields: [{ name: "which", label: "function", type: "select", value: "sum", options: Object.entries(SKETCHES).map(([value, one]) => ({ value, label: one.label })) }],
+    build: sketch,
+  },
   columns: {
     title: "An area between two staircases",
     fields: [slider("n", "number of columns n", 1, 64, 1, 4)],
@@ -1266,8 +1379,13 @@ const pick = (params) => FAMILIES[params.family] || FAMILIES.line;
 
 function frames(family, params) {
   const built = family.build(params);
-  const rec = new Recorder(() => [...grid(), ...built.prims]);
-  rec.snap(built.caption, { panels: built.panels });
+  // Most families draw one picture. A family with steps draws one picture for each.
+  let now = built;
+  const rec = new Recorder(() => [...grid(), ...now.prims]);
+  for (const step of built.steps || [built]) {
+    now = step;
+    rec.snap(step.caption, { panels: step.panels });
+  }
   return { state: null, frames: rec.frames };
 }
 

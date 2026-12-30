@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/implicit-differentiation-and-related-rates/
   - /math/differential-calculus/maxima-and-minima/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/sketching-a-curve-from-its-formula/
 ---
 
 ## The problem

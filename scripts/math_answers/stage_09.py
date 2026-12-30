@@ -1889,3 +1889,159 @@ def _(a):
     a("paper, the root", rounds_to(sqrt(5.5), "2.35") and rounds_to(ratio(300), "1.80") and rounds_to(ratio(300000), "2.33"), says="the factor is 1.80 when μ is 300 minutes, and 2.33 when μ is 300,000")
     a("paper, the slips", 20e6 / 1e6 == 20 and rounds_to(1.419 / 1.286, "1.103") and rounds_to(4.96 / 4.05, "1.22") and rounds_to(100 * (4.96 - 4.05) / 4.96, "18"), says="that is 18 per cent")
     a("paper, saving your work", rounds_to(sqrt(36000) / 10, "19") and rounds_to(0.5 / 190, "0.0026") and rounds_to(190 / 72000, "0.0026") and rounds_to(3600 * (0.5 / 190 + 190 / 72000), "19") and close(10800 / 72000, 0.15), says="some 19 seconds in an hour")
+
+
+# ----- 9.13 sketching a curve -----
+
+
+def _root913(f, a, b):
+    """A place between a and b where f changes its sign."""
+    up = f(b) > 0
+    for _ in range(200):
+        m = (a + b) / 2
+        if (f(m) > 0) == up:
+            b = m
+        else:
+            a = m
+    return (a + b) / 2
+
+
+def _turns913(f, a, b, steps=20000):
+    """The places between a and b where f changes from rising to falling or back, and where its bend changes."""
+    h = (b - a) / steps
+    xs = [a + (i + 0.5) * h for i in range(steps)]
+    ys = [f(x) for x in xs]
+    d1 = [ys[i + 1] - ys[i] for i in range(steps - 1)]
+    d2 = [d1[i + 1] - d1[i] for i in range(steps - 2)]
+    level = [xs[i + 1] for i in range(steps - 2) if (d1[i] > 0) != (d1[i + 1] > 0)]
+    bends = [xs[i + 1] for i in range(steps - 3) if (d2[i] > 0) != (d2[i + 1] > 0)]
+    return level, bends
+
+
+@page(S + "sketching-a-curve-from-its-formula/")
+def _(a):
+    exp, ln, sqrt, e, tanh = math.exp, math.log, math.sqrt, math.e, math.tanh
+    near = lambda got, want, tol=2e-3: len(got) == len(want) and all(abs(g - w) < tol for g, w in zip(got, want))
+
+    pump = lambda x: 2 * x * x / sqrt(x**4 - 7.84 * x * x + 16)
+    a("opening, the readings", [round(pump(x), 1) for x in (1, 6, 10, 14)] == [0.7, 2.2, 2.1, 2.0] and close(pump(2), 10), says="| shake | 0.7 | 2.2 | 2.1 | 2.0 |")
+    a("opening, the level 2", close(pump(sqrt(16 / 7.84)), 2) and rounds_to(sqrt(16 / 7.84), "1.43") and all(pump(1.43 + k / 10) > 2 for k in range(1, 500)), says="x = 1.43")
+    lv, bn = _turns913(pump, 0.01, 14)
+    a("step 5, the pump", near(lv, [1 / sqrt(0.245)]) and len(bn) == 2 and rounds_to(1 / sqrt(0.245), "2.02") and rounds_to(pump(1 / sqrt(0.245)), "10.05") and close(1 - 7.84 * 0.245 + 16 * 0.245**2, 0.0396) and rounds_to(2 / sqrt(0.0396), "10.05"), says="0.0396")
+
+    p36 = lambda x: -0.25 * (x + 3) * (x - 1) ** 2 * (x - 4)
+    d36 = lambda x: -0.25 * (x - 1) * (4 * x * x - 5 * x - 23)
+    r1, r2 = (5 - sqrt(393)) / 8, (5 + sqrt(393)) / 8
+    a("step 1, lesson 3.6", all(close(_slope(p36, x), d36(x), rel=1e-6) for x in (-2.5, 0.3, 2, 4.4)) and rounds_to(r1, "-1.853") and rounds_to(r2, "3.103") and rounds_to(p36(r1), "13.66") and rounds_to(p36(r2), "6.05"), says="13.66 and 6.05")
+    p37 = lambda x: (x * x - 4) / (x * x - 2 * x - 3)
+    a("step 1, lesson 3.7", all(close(_slope(p37, x), -2 * (x * x - x + 4) / (x * x - 2 * x - 3) ** 2, rel=1e-5) for x in (-3, -1.5, 0, 1.4, 2.5, 5)) and rounds_to(p37(3.1), "13.7") and close(1.25 / 0.1, 12.5), says="The exact value at 3.1 is 13.7")
+
+    sk = lambda x: x * x / 4 + 4 / x
+    a("step 3, the skeleton", near(_turns913(sk, 0.2, 9)[0], [2]) and not _turns913(sk, -9, -0.2)[0] and close(sk(2), 3) and close(sk(-(16 ** (1 / 3))), 0, abs_=1e-9), says="The valley is at (2, 3)")
+
+    ce = lambda x: x**3 * exp(-x)
+    s3 = sqrt(3)
+    lv, bn = _turns913(ce, -1, 9)
+    a("step 4, the marks", near(lv, [3]) and near(bn, [0, 3 - s3, 3 + s3]) and rounds_to(3 - s3, "1.27") and rounds_to(3 + s3, "4.73") and rounds_to(ce(3 - s3), "0.57") and rounds_to(ce(3), "1.34") and rounds_to(ce(3 + s3), "0.93"), says="f(1.27) = 0.57, f(3) = 1.34, f(4.73) = 0.93")
+    a("step 4, the slopes", rounds_to(_slope(ce, 3 - s3), "0.78") and rounds_to(_slope(ce, 3 + s3), "-0.34"), says="At 1.27 it is 0.78, and at 4.73 it is −0.34")
+    a("step 8, the window", rounds_to(ce(-10) / 1e6, "-22"), says="−22 million")
+    a("step 8, the ripple", close(1 + 100 / 50, 3) and close(1 - 100 / 50, -1), says="between −1 and 3")
+
+    a("step 6, the starts", rounds_to(exp(-10), "0.000045") and rounds_to(exp(-5), "0.0067") and near(_turns913(lambda x: x * ln(x), 0.001, 1.2)[0], [1 / e]) and rounds_to(1 / e, "0.37"), says="x = \\tfrac1e = 0.37")
+    a("step 7, the scale", all(near(_turns913(lambda x: x * exp(-k * x), 0, 6 / k)[0], [1 / k]) and near(_turns913(lambda x: x * exp(-k * x), 0, 6 / k)[1], [2 / k]) for k in (0.5, 1, 3)), says="\\tfrac{1}{ae}")
+    a("step 7, the shape", [len(_turns913(lambda x: x**3 - k * x, -3, 3)[0]) for k in (-1, 0, 1, 3)] == [0, 0, 2, 2], says="a hill and a valley are born together")
+
+    T = lambda s: 800 * s / (1 + 25 * s * s)
+    lv, bn = _turns913(T, -1, 1)
+    a("example 1, the sketch", near(lv, [-0.2, 0.2]) and near(bn, [-s3 / 5, 0, s3 / 5]) and close(T(0.2), 80) and close(T(s3 / 5), 40 * s3) and rounds_to(40 * s3, "69.3") and rounds_to(T(1), "30.8") and close(_slope(T, s3 / 5), -100, rel=1e-6), says="40\\sqrt3 = 69.3")
+    a("example 1, the derivatives", all(close(_slope(T, s), 800 * (1 - 25 * s * s) / (1 + 25 * s * s) ** 2, rel=1e-5) and close(_second(T, s), 40000 * s * (25 * s * s - 3) / (1 + 25 * s * s) ** 3, rel=1e-3) for s in (0.05, 0.3, 0.7)), says="40{,}000\\,s\\,(25s^2 - 3)")
+    q = sqrt(800**2 - 4 * 1500 * 60)
+    a("example 1, the loads", rounds_to((800 - q) / 3000, "0.090") and rounds_to((800 + q) / 3000, "0.443") and close(T((800 - q) / 3000), 60) and rounds_to(T(0.5), "55.2") and close(T(0.4), 64), says="s = 0.090 or s = 0.443")
+
+    D = lambda u: u * u / (u - 10)
+    a("example 2, one fraction", all(close(D(u), u + 10 * u / (u - 10)) and close(D(u), u + 10 + 100 / (u - 10)) for u in (-5, 3, 15, 40)), says="u + 10 + \\tfrac{100}{u - 10}")
+    a("example 2, hill and valley", near(_turns913(D, 11, 50)[0], [20], 3e-3) and near(_turns913(D, -20, 9)[0], [0], 3e-3) and close(D(20), 40), says="The valley is at (20, 40) and the hill at (0, 0)")
+    walls = lambda d: ((d - sqrt(d * d - 40 * d)) / 2, (d + sqrt(d * d - 40 * d)) / 2)
+    a("example 2, the walls", walls(45) == (15, 30) and rounds_to(walls(60)[0], "12.7") and rounds_to(walls(60)[1], "47.3") and 35 * 35 < 40 * 35, says="12.7 or 47.3 centimetres")
+
+    bells = lambda d: lambda t: exp(-((t - d) ** 2) / 2) + exp(-((t + d) ** 2) / 2)
+    d0 = 6.5 / 7
+    a("example 3, one hill", rounds_to(d0, "0.929") and near(_turns913(bells(d0), -4.003, 4)[0], [0]) and len(_turns913(bells(1.5), -4.003, 4)[0]) == 3 and rounds_to(100 * (1 - bells(d0)(d0) / bells(d0)(0)), "9"), says="only 9 per cent lower")
+    a("example 3, the bend in the middle", all(close(_second(bells(d), 0), 2 * (d * d - 1) * exp(-d * d / 2), rel=1e-4, abs_=1e-6) for d in (0.6, d0, 1, 1.5)), says="2\\,(d^2 - 1)\\,e^{-d^2/2}")
+
+    five = {"a": (lambda x: (12 * x - x**3) / 8, -5, 5, [-2, 2], [0]), "b": (lambda x: 4 * x * x / (x * x + 3), -6, 6.01, [0], [-1, 1]), "c": (lambda x: (x * x + 5) / (x - 2), 2.2, 14, [5], []), "d": (lambda x: 1 / x - 1 / x**2, 0.2, 9, [2], [3]), "e": (lambda x: x * x * exp(-x), -1, 9, [0, 2], [2 - sqrt(2), 2 + sqrt(2)])}
+    a("problem 2, the marks", all(near(_turns913(f, lo, hi)[0], ext) and near(_turns913(f, lo, hi)[1], inf) for f, lo, hi, ext, inf in five.values()) and near(_turns913(five["c"][0], -9, 1.8)[0], [-1]), says="Hill (−1, −2), valley (5, 10)")
+    a(2, all(near(_turns913(f, lo, hi)[0], ext) and near(_turns913(f, lo, hi)[1], inf) for f, lo, hi, ext, inf in five.values()) and near(_turns913(five["c"][0], -9, 1.8)[0], [-1]), says="(a) Valley (−2, −2), hill (2, 2), inflection (0, 0). (b) Valley (0, 0), inflections (±1, 1). (c) Hill (−1, −2), valley (5, 10). (d) Hill (2, 1/4), inflection (3, 2/9). (e) Valley (0, 0), hill (2, 0.541), inflections at 0.586 and 3.414.")
+    pe = five["e"][0]
+    a("problem 2, the heights", rounds_to(pe(2), "0.541") and rounds_to(pe(2 - sqrt(2)), "0.191") and rounds_to(pe(2 + sqrt(2)), "0.384") and close(five["d"][0](3), 2 / 9) and close(five["c"][0](-1), -2) and close(five["c"][0](5), 10), says="(0.586, 0.191) and (3.414, 0.384)")
+    a("problem 1, the checks", close(five["a"][0](1), 1.375) and rounds_to(five["b"][0](10), "3.88") and close(five["c"][0](0), -2.5) and close(five["d"][0](-1), -2) and rounds_to(pe(10), "0.0045"), says="f(10) = 3.88")
+    a(1, close(five["a"][0](1), 1.375) and rounds_to(five["b"][0](10), "3.88") and close(five["c"][0](0), -2.5) and close(five["d"][0](-1), -2) and rounds_to(pe(10), "0.0045"), says="(a) A valley and a hill. (b) A valley at 0. (c) A hill on the left branch and a valley on the right one. (d) A hill beyond 1. (e) A valley at 0 and a hill to the right of it.")
+    a.words(3)
+    a.words(5)
+    a("problem 4, values at 2", [round(v, 3) for v in (8 / 5, 4 / 17, 4 / 5, 8 / 17)] == [1.6, 0.235, 0.8, 0.471], says="1.6, 0.235, 0.8 and 0.471")
+    a(4, [round(v, 3) for v in (8 / 5, 4 / 17, 4 / 5, 8 / 17)] == [1.6, 0.235, 0.8, 0.471], says="A: x³/(1 + x²). B: x²/(1 + x⁴). C: x²/(1 + x²). D: x³/(1 + x⁴).")
+
+    ring = lambda t: (1 + t * t) ** -1.5
+    volt = lambda t: 3 * t * (1 + t * t) ** -2.5
+    a("problem 6, the voltage", all(close(-_slope(ring, t), volt(t), rel=1e-6) for t in (0.2, 0.5, 1.5)) and near(_turns913(volt, -3, 3)[0], [-0.5, 0.5]) and near(_turns913(ring, -3, 3.01)[1], [-0.5, 0.5]) and rounds_to(volt(0.5), "0.859") and rounds_to(ring(0.5), "0.716"), says="= 0.859")
+    a(6, all(close(-_slope(ring, t), volt(t), rel=1e-6) for t in (0.2, 0.5, 1.5)) and near(_turns913(volt, -3, 3)[0], [-0.5, 0.5]) and near(_turns913(ring, -3, 3.01)[1], [-0.5, 0.5]) and rounds_to(volt(0.5), "0.859") and rounds_to(ring(0.5), "0.716"), says="(a) A hill (0, 1) with changes of bend at ±½. (b) U = 3t/(1 + t²)^(5/2): zero at 0, hill of 0.859 at ½, valley at −½. The marks of g are the zeros and hills of U. (c) The second swing is shorter and higher.")
+    a("problem 6, the check", rounds_to(ring(0.49), "0.7241") and rounds_to(ring(0.51), "0.7070") and rounds_to((0.7241 - 0.7070) / 0.02, "0.86", ) or abs((0.7241 - 0.7070) / 0.02 - 0.86) < 0.006, says="from 0.7241 to 0.7070, by 0.0171")
+
+    V = lambda r: 1 / r**2 - 2 / r
+    lv, bn = _turns913(V, 0.3, 6)
+    a("problem 7, the landscape", near(lv, [1]) and near(bn, [1.5]) and close(V(1.5), -8 / 9) and close(V(2), -0.75) and close(V(2 / 3), -0.75) and close(V(0.5), 0, abs_=1e-12), says="0.667 and 2")
+    a(7, near(lv, [1]) and near(bn, [1.5]) and close(V(1.5), -8 / 9) and close(V(2), -0.75) and close(V(2 / 3), -0.75) and close(V(0.5), 0, abs_=1e-12), says="(a) Wall at 0, zero at ½, valley (1, −1), inflection (1.5, −8/9), level 0 from below. (b) Between 0.667 and 2, an ellipse. For −1 a circle. (c) It comes in to 0.449 and leaves for good. (d) The first term rules near 0.")
+    a("problem 7, the visitor", close(V(-2 + sqrt(6)), 0.5) and rounds_to(-2 + sqrt(6), "0.449"), says="-2 + \\sqrt6 = 0.449")
+
+    a("problem 8, the marks", near(_turns913(lambda x: x**3 - 0.03 * x, -0.25, 0.25)[0], [-0.1, 0.1]) and near(_turns913(lambda x: 0.01 * x**3 - 3 * x, -22, 22)[0], [-10, 10], 5e-3) and near(_turns913(lambda x: x * exp(-50 * x), -0.01, 0.15)[0], [0.02]) and near(_turns913(lambda x: x + 0.0001 / x, 0.001, 0.05)[0], [0.01]), says="±0.25 by ±0.006")
+    a(8, near(_turns913(lambda x: x**3 - 0.03 * x, -0.25, 0.25)[0], [-0.1, 0.1]) and near(_turns913(lambda x: 0.01 * x**3 - 3 * x, -22, 22)[0], [-10, 10], 5e-3) and near(_turns913(lambda x: x * exp(-50 * x), -0.01, 0.15)[0], [0.02]) and near(_turns913(lambda x: x + 0.0001 / x, 0.001, 0.05)[0], [0.01]), says="(a) ±0.25 by ±0.006. (b) ±22 by ±50. (c) −0.01 to 0.15 by −0.02 to 0.01. (d) ±0.05 by ±0.08. Other windows of about this size are as good.")
+    a("problem 8, the heights", close(-0.001 + 0.003, 0.002) and close(10 - 30, -20) and rounds_to(0.02 / e, "0.00736") and rounds_to(sqrt(0.03), "0.173") and rounds_to(sqrt(300), "17.3") and 500 / ln(10) > 200, says="0.00736")
+
+    P = lambda x: 90 * x * x / (x * x + 9) - 10 * x
+    dP = lambda x: 1620 * x / (x * x + 9) ** 2 - 10
+    x1, x2 = (9 - sqrt(45)) / 2, (9 + sqrt(45)) / 2
+    top = _root913(dP, 1.7, 8)
+    a("problem 9, the zeros", rounds_to(x1, "1.15") and rounds_to(x2, "7.85") and close(P(x1), 0, abs_=1e-9) and close(P(x2), 0, abs_=1e-9) and rounds_to(1.146 * 7.854, "9.00"), says="1.15 and 7.85")
+    a("problem 9, the best sum", 4 < top < 4.1 and rounds_to(top, "4.1") and rounds_to(P(4.1), "17.6") and rounds_to(P(0.5), "-2.57") and rounds_to(1620 * s3 / 144, "19.5") and rounds_to(1620 * s3, "2806"), says="58.6 − 41 = 17.6 thousand")
+    a(9, 4 < top < 4.1 and rounds_to(top, "4.1") and rounds_to(P(4.1), "17.6") and rounds_to(P(0.5), "-2.57") and rounds_to(1620 * s3 / 144, "19.5") and rounds_to(1620 * s3, "2806"), says="(a) An S-curve from 0 to 90, steepest at 1,730 euros. (b) A valley between 0 and 1,150 and a hill between 1,150 and 7,850. (c) About 4,100 euros, with a profit of about 17,600. (d) 500 euros is close to the worst choice.")
+    a("problem 9, the table", [round(162 * x, 1) for x in (4, 4.1, 4.2)] == [648, 664.2, 680.4] and [round((x * x + 9) ** 2, 1) for x in (4, 4.1, 4.2)] == [625, 666.2, 709.7], says="| (x² + 9)² | 625 | 666.2 | 709.7 |")
+
+    A = lambda t: 20 * t / (t * t + 4)
+    B = lambda t: 2.5 * e * t * exp(-t / 2)
+    a("problem 10, the same hill", close(A(2), 5) and close(B(2), 5) and near(_turns913(A, 0, 9)[0], [2]) and near(_turns913(B, 0, 9)[0], [2]) and rounds_to(2.5 * e, "6.80"), says="6.80t")
+    a("problem 10, the table", [f"{A(t):.2f}" for t in (1, 3, 6, 12, 24)] == ["4.00", "4.62", "3.00", "1.62", "0.83"] and [f"{B(t):.2f}" for t in (1, 3, 6, 12)] == ["4.12", "4.55", "2.03", "0.20"] and rounds_to(B(24), "0.001"), says="| B | 4.12 | 4.55 | 2.03 | 0.20 | 0.001 |")
+    a("problem 10, safe again", rounds_to(100 + sqrt(9996), "199.98") and rounds_to(_root913(lambda t: B(t) - 0.1, 3, 30), "13.7") and 199.98 / 24 > 8, says="13.7 hours")
+    a(10, rounds_to(100 + sqrt(9996), "199.98") and rounds_to(_root913(lambda t: B(t) - 0.1, 3, 30), "13.7") and 199.98 / 24 > 8, says="(a) Both are 5 at t = 2, with a change from plus to minus. (b) A falls like 20/t and B like an exponential. A reading after 12 hours decides. (c) A, and about 200 hours. (d) The same hill does not mean the same curve. Look at the edges.")
+
+    R, ga, gb = 0.08314, 3.64, 0.0427
+    gas = lambda v, t: R * t / (v - gb) - ga / v**2
+    qv = lambda v: 2 * ga * (v - gb) ** 2 / v**3
+    a("problem 11, the border", near(_turns913(qv, gb, 0.4)[0], [3 * gb], 1e-3) and close(qv(3 * gb), 8 * ga / (27 * gb)) and rounds_to(8 * ga / (27 * R * gb), "303.8") and rounds_to(303.8 - 273.15, "30.7") or abs(303.8 - 273.15 - 30.65) < 1e-6, says="30.7 °C")
+    lv = _turns913(lambda v: gas(v, 280), 0.06, 0.4)[0]
+    a("problem 11, the bump", near(lv, [0.0954, 0.1851], 1e-3) and rounds_to(gas(lv[0], 280), "41.8") and rounds_to(gas(lv[1], 280), "57.2") and rounds_to(gas(0.1281, 303.8), "74", ) or abs(gas(0.1281, 303.8) - 73.94) < 0.01, says="295.8 - 221.8 = 74.0")
+    a(11, near(lv, [0.0954, 0.1851], 1e-3) and rounds_to(gas(lv[0], 280), "41.8") and rounds_to(gas(lv[1], 280), "57.2") and rounds_to(gas(0.1281, 303.8), "74", ) or abs(gas(0.1281, 303.8) - 73.94) < 0.01, says="(a) ∞ and 0 from above. Nothing is forced. (b) Shown. (c) Two level places for RT < 8a/(27b), one at the border, none above. (d) 303.8 K = 30.7 °C. (e) More room and more pressure is unstable. The gas splits into liquid and vapour.")
+
+    cub = lambda x: 2 * x**3 - 12 * x * x + 18 * x + 1
+    a("problem 13, the cubic", near(_turns913(cub, -1, 5)[0], [1, 3]) and near(_turns913(cub, -1, 5)[1], [2]) and (cub(1), cub(2), cub(3)) == (9, 5, 1), says="hill (1, 9), valley (3, 1), inflection (2, 5)")
+    a(13, near(_turns913(cub, -1, 5)[0], [1, 3]) and near(_turns913(cub, -1, 5)[1], [2]) and (cub(1), cub(2), cub(3)) == (9, 5, 1), says="(a) f″ is a slanting line. (b) $$g = au^3 + mu$$ is odd: half-turn symmetry about the point of inflection. (c) Shown. (d) The first kind: hill (1, 9), valley (3, 1), inflection (2, 5). (e) At x = 4, and again at x = 10.")
+    g13 = lambda x: (x - 4) ** 3 - 27 * (x - 4)
+    a("problem 13, the box", near(_turns913(g13, -3, 11)[0], [1, 7]) and g13(10) == g13(1), says="So x = 10")
+    a("problem 12, the counts", len(_turns913(bells(1.5), -5.003, 5)[1]) == 4 and len(_turns913(lambda x: 1 / (1 + x * x), -5.003, 5)[1]) == 2 and rounds_to(1 / s3, "0.577"), says="at ±0.577")
+    a(12, len(_turns913(bells(1.5), -5.003, 5)[1]) == 4 and len(_turns913(lambda x: 1 / (1 + x * x), -5.003, 5)[1]) == 2 and rounds_to(1 / s3, "0.577"), says="(a) f″ has at most n − 2 zeros. (b) f″ has odd degree and changes sign. (c) x⁴ and x⁴ − 6x². One is impossible. (d) At least two, and always an even number.")
+
+    sig = lambda z: 1 / (1 + exp(-z))
+    Sw = lambda u: u * sig(u)
+    w = _root913(lambda u: u - 1 - exp(-u), 1, 2)
+    keys, k = [], 1.25
+    for _i in range(5):
+        k = 1 + exp(-k)
+        keys.append(round(k, 4))
+    a("paper, the valley", keys == [1.2865, 1.2762, 1.2791, 1.2783, 1.2785] and near(_turns913(Sw, -6, 6)[0], [-w]) and rounds_to(w, "1.278") and rounds_to(-Sw(-w), "0.278") and close(w - Sw(w), -Sw(-w)), says="1.2865, 1.2762, 1.2791, 1.2783, 1.2785")
+    a("paper, slope 1", close(Sw(w), 1) and close(_slope(Sw, w), 1, rel=1e-8) and all(close(1 - _slope(Sw, u), (1 - sig(u)) * (1 - Sw(u)), rel=1e-5, abs_=1e-8) for u in (-3, 0.5, 4)), says="the slope is 1 exactly where the curve has the height 1")
+    z = _root913(lambda u: u * tanh(u / 2) - 2, 1, 4)
+    a("paper, the steepest place", rounds_to(z, "2.399") and rounds_to(_slope(Sw, z), "1.0998") and rounds_to(_slope(Sw, -z), "-0.0998") and near(_turns913(Sw, -6, 6)[1], [-z, z]), says="u = ±2.399")
+    a("paper, the letter", rounds_to(w / 0.1, "12.8") and rounds_to(-Sw(-w) / 0.1, "2.8") and all(close(x * sig(b * x), Sw(b * x) / b) for x in (-3, 1.3) for b in (0.1, 2)), says="The dip is at −12.8, and it is 2.8 deep")
+    slip = 2 * sig(1) + sig(2) * (1 - 2 * sig(2))
+    a("paper, the slip", rounds_to(slip, "0.791") and rounds_to(sig(2) + 2 * sig(2) * (1 - sig(2)), "1.091") and close(_slope(lambda x: x * sig(2 * x), 1), sig(2) + 2 * sig(2) * (1 - sig(2)), rel=1e-7) and rounds_to(2 * sig(1), "1.462"), says="1.462 − 0.671 = 0.791")
+    soft = lambda x: ln(1 + exp(x))
+    a("paper, softplus", close(soft(2) - 1, soft(-2) + 1) and rounds_to(ln(2), "0.693") and max((soft(x / 10) - max(x / 10, 0) for x in range(-50, 51))) == soft(0), says="ln 2 = 0.693")

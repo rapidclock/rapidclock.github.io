@@ -4263,3 +4263,433 @@ def _():
     bx.dot(53.3, _save912(53.3)[1], "path")
     bx.label(53.3, _save912(53.3)[1], "53: a fifth more", "path", 13, "start", dx=8, dy=-6, bold=True)
     return f
+
+
+# -- 9.13 sketching a curve from its formula -------------------
+
+
+def _pump(x):
+    return 2 * x * x / math.sqrt(x**4 - 7.84 * x * x + 16)
+
+
+@figure("sk-pump")
+def _():
+    f = Fig(680, 300, "Two panels over the speed from 0 to 1,400 turns a minute. Both show four dots: 0.7 at 100 turns, 2.2 at 600, 2.1 at 1,000 and 2.0 at 1,400. Left: a dashed curve climbs through the dots and stays level at about 2. Right: the true curve climbs to a narrow peak of 10 at 202 turns, falls back quickly and passes through the same four dots.")
+    pts = ((1, 0.66), (6, 2.24), (10, 2.08), (14, 2.04))
+    for i in (0, 1):
+        ax = _panel(f, (48 + i * 340, 40, 274, 206), (0, 14), (0, 11), (2, 1), (0, 2, 4, 6, 8, 10, 12, 14), (0, 2, 4, 6, 8, 10))
+        ax.label(0, 11, "shake", "ink", 13, "start", dx=6, dy=-14)
+        ax.label(14, 0, "hundred turns a minute", "ink", 13, "end", dy=33)
+        if i == 0:
+            ax.plot(lambda x: 2.1 * (1 - math.exp(-0.38 * x * x / (0.6 + 0.4 * x))), "compare", 2.6, dash=True)
+            ax.label(7, 4.2, "four readings and a guess", "compare", 13, bold=True)
+        else:
+            ax.plot(_pump, "path", 3, samples=1400)
+            ax.dot(2.02, 10.05, "warn")
+            ax.label(2.02, 10.05, "202 turns: 10.05", "warn", 13, "start", dx=12, dy=2, bold=True)
+            ax.label(7, 4.2, "the formula", "path", 13, "start", bold=True)
+        for x, y in pts:
+            ax.dot(x, y, "ink")
+    return f
+
+
+@figure("sk-debts")
+def _():
+    f = Fig(680, 330, "Two panels. Left: a curve that comes up from below at minus 3, has a hill of 13.66 at minus 1.853, comes down to touch the axis at 1, has a second hill of 6.05 at 3.103 and goes down through 4. Right: three branches separated by dashed upright lines at minus 1 and 3. The left branch falls from just below 1 through minus 2 and dives. The middle branch falls from far above to far below through 2. The right branch falls from far above towards 1.")
+    ax = Axes(f, (28, 38, 288, 262), (-4, 5), (-6, 16), grid=(1, 2), ticks=(1, 4))
+    ax.plot(lambda x: -0.25 * (x + 3) * (x - 1) ** 2 * (x - 4), "path", 3)
+    for x, y, t, dx, an in ((-1.853, 13.661, "(−1.853, 13.66)", 10, "start"), (3.103, 6.053, "(3.103, 6.05)", 0, "middle")):
+        ax.dot(x, y, "warn")
+        ax.label(x, y, t, "warn", 13, an, dx=dx, dy=-13 if an == "middle" else 4, bold=True)
+    ax.dot(1, 0, "done")
+    bx = Axes(f, (370, 38, 280, 262), (-6, 8), (-6, 8), grid=(1, 1), ticks=(2, 2))
+    for v in (-1, 3):
+        bx.seg(v, -6, v, 8, "ink", 1.4, dash=True)
+    bx.seg(-6, 1, 8, 1, "ink", 1.2, dash=True)
+    bx.plot(lambda x: (x * x - 4) / (x * x - 2 * x - 3), "path", 3, domain=(-6, -1.001))
+    bx.plot(lambda x: (x * x - 4) / (x * x - 2 * x - 3), "path", 3, domain=(-0.999, 2.999))
+    bx.plot(lambda x: (x * x - 4) / (x * x - 2 * x - 3), "path", 3, domain=(3.001, 8))
+    bx.label(5.6, 5.6, "falls,", "done", 13, bold=True)
+    bx.label(5.6, 4.7, "always", "done", 13, bold=True)
+    return f
+
+
+@figure("sk-skeleton")
+def _():
+    f = Fig(600, 370, "A parabola through the origin and the two branches of 4 over x, both dashed, and their sum as a thick curve. On the right the sum comes down along the branch of 4 over x, has its lowest point at 2 with the height 3, and goes up along the parabola. On the left it comes down along the parabola, crosses the axis at minus 2.52 and dives along the other branch.")
+    ax = Axes(f, (40, 40, 510, 296), (-7, 7), (-7, 11), grid=(1, 1), ticks=(1, 2))
+    ax.plot(lambda x: x * x / 4, "done", 2, dash=True)
+    for d in ((-7, -0.01), (0.01, 7)):
+        ax.plot(lambda x: 4 / x, "compare", 2, domain=d, dash=True, samples=1400)
+        ax.plot(lambda x: x * x / 4 + 4 / x, "path", 3.2, domain=d, samples=1400)
+    ax.dot(2, 3, "warn")
+    ax.label(2, 3, "valley (2, 3)", "warn", 13, "middle", dx=8, dy=-18, bold=True)
+    ax.dot(-2.52, 0, "ink")
+    ax.label(-2.52, 0, "−2.52", "ink", 13, "end", dx=-4, dy=36, bold=True)
+    ax.label(-3.2, 5, "x²/4", "done", 14, "start", bold=True)
+    ax.label(5.6, 0.72, "4/x", "compare", 14, "middle", dy=-13, bold=True)
+    ax.label(5.1, 9, "the sum", "path", 14, "end", dx=-8, bold=True)
+    return f
+
+
+def _cube_exp(x):
+    return x**3 * math.exp(-x)
+
+
+@figure("sk-arcs")
+def _():
+    f = Fig(660, 330, "The curve of x cubed times e to the minus x from minus 1 to 8. It comes up from below on the left and is level at 0, goes on rising, bends over at 1.27 with the height 0.57, has its hill at 3 with the height 1.34, bends again at 4.73 with the height 0.93 and settles towards the axis. The parts that bend like a dome and the parts that bend like a bowl are drawn in two colours, and dots mark the places where they meet.")
+    ax = Axes(f, (36, 36, 580, 250), (-1, 8), (-1, 1.8), grid=(1, 0.5), ticks=(1, 0.5))
+    a, b = 3 - math.sqrt(3), 3 + math.sqrt(3)
+    for d, c in (((-1, 0), "compare"), ((0, a), "done"), ((a, b), "compare"), ((b, 8), "done")):
+        ax.plot(_cube_exp, c, 3.4, domain=d)
+    ax.seg(2.3, _cube_exp(3), 3.7, _cube_exp(3), "ink", 1.4)
+    ax.seg(-0.5, 0, 0.5, 0, "ink", 2.2)
+    for x, s in ((a, 0.784), (b, -0.342)):
+        y = _cube_exp(x)
+        ax.seg(x - 0.55, y - 0.55 * s, x + 0.55, y + 0.55 * s, "ink", 1.4)
+    for x in (0, a, 3, b):
+        ax.dot(x, _cube_exp(x), "ink")
+    ax.label(3, 1.344, "hill (3, 1.34)", "ink", 13, dy=-14, bold=True)
+    ax.label(a, _cube_exp(a), "(1.27, 0.57)", "ink", 13, "start", dx=10, dy=10, bold=True)
+    ax.label(b, _cube_exp(b), "(4.73, 0.93)", "ink", 13, "start", dx=10, dy=-10, bold=True)
+    ax.label(0, 0, "level, no turn", "ink", 13, "start", dx=12, dy=30, bold=True)
+    ax.label(4.2, -0.62, "dome", "compare", 14, bold=True)
+    ax.label(5.2, -0.62, "bowl", "done", 14, bold=True)
+    return f
+
+
+@figure("sk-forced")
+def _():
+    f = Fig(680, 236, "Three small drawings. Left: a curve between two dashed upright lines comes down from far above, has a lowest point marked by a dot and goes up again. Middle: a curve with two hills and a valley between them. Two dots on the slopes mark where the bend changes. Right: a curve comes down from a hill and settles above a dashed level line. A dot on the way down marks the change of bend.")
+    ax = Axes(f, (20, 28, 180, 160), (0, 4), (0, 6), grid=0, ticks=0, xname="", yname="")
+    ax.seg(0.3, 0, 0.3, 6, "muted", 1.4, dash=True)
+    ax.seg(3.7, 0, 3.7, 6, "muted", 1.4, dash=True)
+    g = lambda x: 0.55 / (x - 0.3) + 0.9 / (3.7 - x) + 0.6  # noqa: E731
+    ax.plot(g, "path", 3, domain=(0.31, 3.69))
+    m = min((0.31 + 0.001 * i for i in range(3380)), key=g)
+    ax.dot(m, g(m), "warn")
+    f.text(110, 212, "a lowest point", "ink", 13, bold=True)
+    bx = Axes(f, (252, 28, 180, 160), (0, 6), (0, 6), grid=0, ticks=0, xname="", yname="")
+    h = lambda x: 4.4 * math.exp(-((x - 1.7) ** 2) / 0.9) + 3.4 * math.exp(-((x - 4.5) ** 2) / 1.0) + 0.6  # noqa: E731
+    bx.plot(h, "path", 3)
+    d2 = lambda x: h(x + 1e-3) - 2 * h(x) + h(x - 1e-3)  # noqa: E731
+    for lo, hi in ((1.8, 2.8), (3.4, 4.4)):
+        for _k in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if (d2(mid) > 0) == (d2(lo) > 0) else (lo, mid)
+        bx.dot(lo, h(lo), "done")
+    f.text(342, 212, "a valley and two bends", "ink", 13, bold=True)
+    cx = Axes(f, (484, 28, 180, 160), (0, 6), (0, 6), grid=0, ticks=0, xname="", yname="")
+    q = lambda x: 1.4 + 4 * (x / 1.4) ** 2 * math.exp(2 - 2 * x / 1.4)  # noqa: E731
+    cx.seg(0, 1.4, 6, 1.4, "ink", 1.3, dash=True)
+    cx.plot(q, "path", 3, domain=(0, 6))
+    xi = 1.4 * (1 + 1 / math.sqrt(2))
+    cx.dot(xi, q(xi), "done")
+    f.text(574, 212, "a bend before the level", "ink", 13, bold=True)
+    return f
+
+
+@figure("sk-edges")
+def _():
+    f = Fig(680, 236, "Four small panels, each with a curve that begins at the origin. The square root starts straight up. x times its logarithm starts straight down, turns at 0.37 and comes back to the axis at 1. x squared times its logarithm leaves along the axis, sinks later and comes back at 1. e to the minus 1 over x lies on the axis at first and then rises.")
+    items = (("√x", lambda x: math.sqrt(x), (0, 1.2), (0, 0.5, 1)), ("x ln x", lambda x: x * math.log(x) if x > 0 else 0, (-0.5, 0.25), (-0.5, -0.25, 0, 0.25)), ("x² ln x", lambda x: x * x * math.log(x) if x > 0 else 0, (-0.5, 0.25), (-0.5, -0.25, 0, 0.25)), ("e to the −1/x", lambda x: math.exp(-1 / x) if x > 0 else 0, (0, 0.5), (0, 0.25, 0.5)))
+    for i, (name, g, yr, ys) in enumerate(items):
+        ax = _panel(f, (38 + i * 168, 28, 128, 152), (0, 1.2), yr, (0.2, 0.25), (0, 0.5, 1), ys)
+        if yr[0] < 0:
+            ax.seg(0, 0, 1.2, 0, "ink", 1.2)
+        ax.plot(g, "path", 3, samples=900)
+        ax.dot(0, 0, "warn")
+        f.text(38 + i * 168 + 64, 214, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("sk-family")
+def _():
+    f = Fig(600, 350, "Four curves through the origin. For a equal to minus 1 the curve rises steeply all the way. For a equal to 0 it rises with a level pause at the origin. For a equal to 1 it has a small hill at minus 0.58 and a small valley at 0.58. For a equal to 3 it has a hill of 2 at minus 1 and a valley of minus 2 at 1.")
+    ax = Axes(f, (44, 38, 500, 280), (-2.5, 2.5), (-4, 4), grid=(0.5, 1), ticks=(1, 1))
+    for a, c in ((-1, "compare"), (0, "ink"), (1, "done"), (3, "path")):
+        ax.plot(lambda x, a=a: x**3 - a * x, c, 3 if a == 3 else 2.4)
+        if a > 0:
+            r = math.sqrt(a / 3)
+            ax.dot(-r, 2 * r**3, c)
+            ax.dot(r, -2 * r**3, c)
+    for x, t, c, an in ((1.38, "a = −1", "compare", "end"), (1.587, "0", "ink", "middle"), (1.797, "1", "done", "middle"), (2.196, "3", "path", "middle")):
+        ax.label(x, 4, t, c, 14, an, dx=6 if an == "end" else 0, dy=-12, bold=True)
+    ax.label(-1, 2, "hill", "path", 13, dy=-12, bold=True)
+    ax.label(1, -2, "valley", "path", 13, dy=16, bold=True)
+    return f
+
+
+@figure("sk-window")
+def _():
+    f = Fig(680, 290, "Two panels with the same function. Left: from minus 10 to 10, with heights from minus 22 million to 0. The curve comes up steeply from the lower left corner and then lies on the axis. Right: from minus 1 to 10, with heights from minus 1 to 2. The curve has a level place at 0 and a hill of 1.34 at 3, and it settles towards the axis.")
+    ax = _panel(f, (74, 38, 250, 206), (-10, 10), (-22.1, 2), (5, 5), (-10, -5, 0, 5, 10), (-20, -15, -10, -5, 0))
+    ax.label(-10, 2, "millions", "ink", 13, "start", dx=6, dy=-14)
+    ax.plot(lambda x: _cube_exp(x) / 1e6, "path", 3, samples=900)
+    ax.label(1.5, -11, "nothing to see?", "compare", 14, bold=True)
+    bx = _panel(f, (402, 38, 250, 206), (-1, 10), (-1, 2), (1, 0.5), (0, 2, 4, 6, 8, 10), (-1, 0, 1, 2))
+    bx.seg(-1, 0, 10, 0, "ink", 1.2)
+    bx.plot(_cube_exp, "path", 3)
+    for x in (0, 3 - math.sqrt(3), 3, 3 + math.sqrt(3)):
+        bx.dot(x, _cube_exp(x), "ink")
+    return f
+
+
+@figure("sk-motor")
+def _():
+    f = Fig(660, 350, "The turning force against the slip from minus 1 to 1. The curve is the same after half a turn about the origin. On the right it rises steeply to 80 at 0.2 and falls, first quickly and later slowly, to 30.8 at 1. A level line at 60 meets it at 0.09 and at 0.443. A level line at 90 passes above it. A level line at 40 lies above the curve at the right end. On the left there is a valley of minus 80 at minus 0.2.")
+    ax = Axes(f, (52, 34, 570, 282), (-1, 1), (-100, 100), grid=(0.2, 20), ticks=(0.2, 40), xname="", yname="", fmt=show)
+    T = lambda s: 800 * s / (1 + 25 * s * s)  # noqa: E731
+    ax.label(1, 0, "slip *s*", "ink", 13, "end", dy=32)
+    ax.label(0, 100, "newton metres", "ink", 13, "start", dx=12, dy=-8)
+    ax.seg(0, 90, 1, 90, "warn", 1.6, dash=True)
+    ax.seg(0, 60, 1, 60, "done", 1.6, dash=True)
+    ax.plot(T, "path", 3.2)
+    ax.dot(0.2, 80, "path")
+    ax.label(0.2, 80, "80", "path", 13, "end", dx=-9, dy=-5, bold=True)
+    ax.dot(0.0903, 60, "done")
+    ax.dot(0.443, 60, "compare")
+    ax.label(0.443, 60, "stops from here", "compare", 13, "start", dx=8, dy=-10, bold=True)
+    ax.label(0.0903, 60, "runs", "done", 13, "end", dx=-30, dy=0, bold=True)
+    ax.label(1, 90, "load 90: stalls", "warn", 13, "end", dy=-10, bold=True)
+    ax.dot(1, 800 / 26, "ink")
+    ax.label(1, 800 / 26, "at rest: 30.8", "ink", 13, "end", dx=-4, dy=16, bold=True)
+    for s in (-1, 1):
+        ax.dot(s * math.sqrt(3) / 5, s * 40 * math.sqrt(3), "ink", hollow=True)
+    ax.dot(-0.2, -80, "path")
+    ax.label(-0.62, -84, "driven: a generator", "path", 13, bold=True)
+    return f
+
+
+@figure("sk-lens")
+def _():
+    f = Fig(620, 380, "The curve with a dashed upright line at 10 and a dashed slanting line. On the right a valley at 20 with the height 40, between the upright line and the slanting line. A level line at 45 meets it at 15 and at 30. A level line at 35 passes below the valley. On the left a hill at the origin, from which the curve dives along the upright line.")
+    ax = Axes(f, (44, 34, 530, 312), (-20, 60), (-40, 100), grid=(10, 20), ticks=(10, 20), xname="", yname="")
+    g = lambda u: u * u / (u - 10)  # noqa: E731
+    ax.label(60, 0, "lamp to glass, cm", "ink", 13, "end", dy=32)
+    ax.label(-20, 100, "lamp to wall, cm", "ink", 13, "start", dx=4, dy=4)
+    ax.seg(10, -40, 10, 100, "ink", 1.4, dash=True)
+    ax.seg(-20, -10, 60, 70, "ink", 1.4, dash=True)
+    ax.plot(g, "path", 3.2, domain=(-20, 9.99), samples=1200)
+    ax.plot(g, "path", 3.2, domain=(10.01, 60), samples=1200)
+    ax.seg(12, 45, 60, 45, "done", 1.5)
+    ax.seg(12, 35, 60, 35, "warn", 1.5)
+    ax.dot(15, 45, "done")
+    ax.dot(30, 45, "done")
+    ax.dot(20, 40, "path")
+    ax.label(60, 45, "wall at 45: twice", "done", 13, "end", dy=-9, bold=True)
+    ax.label(60, 35, "wall at 35: never", "warn", 13, "end", dy=13, bold=True)
+    ax.dot(0, 0, "path")
+    ax.label(9, -30, "magnifying glass", "path", 13, "end", dx=-14, bold=True)
+    return f
+
+
+@figure("sk-heights")
+def _():
+    f = Fig(680, 290, "Two panels over the height from 140 to 200 centimetres. Left: two dashed bells with their tops at 163 and 176, and their sum with one broad flat hill at 169.5. Right: two dashed bells with their tops at 159 and 180, and their sum with two hills and a valley at 169.5.")
+    for i, half in enumerate((6.5, 10.5)):
+        ax = _panel(f, (28 + i * 334, 40, 296, 204), (140, 200), (0, 1.5), (10, 0.25), (140, 150, 160, 170, 180, 190, 200), ())
+        lo, hi = 169.5 - half, 169.5 + half
+        b = lambda x, m: math.exp(-((x - m) ** 2) / 98)  # noqa: E731
+        ax.plot(lambda x, lo=lo: b(x, lo), "compare", 1.8, dash=True)
+        ax.plot(lambda x, hi=hi: b(x, hi), "done", 1.8, dash=True)
+        ax.plot(lambda x, lo=lo, hi=hi: b(x, lo) + b(x, hi), "path", 3.2)
+        ax.label(200, 0, "centimetres", "ink", 13, "end", dy=33)
+        ax.label(170, 1.5, "13 apart: one hill" if i == 0 else "21 apart: two hills", "path", 14, dy=-14, bold=True)
+        ax.dot(169.5, 2 * math.exp(-(half**2) / 98), "warn")
+    return f
+
+
+@figure("sk-five")
+def _():
+    f = Fig(680, 430, "Five small panels. a: a curve that falls, has a valley at (−2, −2), rises to a hill at (2, 2) and falls. b: a curve that touches the axis at 0 and settles at 4 on both sides. c: two branches beside a dashed upright line at 2, with a hill at (−1, −2) on the left one and a valley at (5, 10) on the right one. d: two branches beside the y-axis, both diving there. The right one crosses the axis at 1 and has a low hill at 2. e: a curve that comes down from the left, touches the axis at 0 and has a hill at 2.")
+    items = (
+        ("a", (-5, 5), (-5, 5), 1, 2, lambda x: (12 * x - x**3) / 8, ((-5, 5),), ((-2, -2), (2, 2)), ((0, 0),)),
+        ("b", (-6, 6), (-1, 5), 1, 2, lambda x: 4 * x * x / (x * x + 3), ((-6, 6),), ((0, 0),), ((-1, 1), (1, 1))),
+        ("c", (-10, 14), (-14, 22), 2, 4, lambda x: (x * x + 5) / (x - 2), ((-10, 1.99), (2.01, 14)), ((-1, -2), (5, 10)), ()),
+        ("d", (-4, 8), (-2, 1), 1, 2, lambda x: 1 / x - 1 / x**2, ((-4, -0.01), (0.01, 8)), ((2, 0.25),), ((3, 2 / 9),)),
+        ("e", (-1.5, 8), (-0.5, 2), 1, 2, lambda x: x * x * math.exp(-x), ((-1.5, 8),), ((0, 0), (2, 4 * math.exp(-2))), ((2 - math.sqrt(2), 0.191), (2 + math.sqrt(2), 0.384))),
+    )
+    for i, (name, xr, yr, g, t, fn, doms, ext, inf) in enumerate(items):
+        x0, y0 = 26 + (i % 3) * 222, 34 + (i // 3) * 204
+        gy = {"c": 4, "d": 0.5, "e": 0.5}.get(name, 1)
+        ax = Axes(f, (x0, y0, 184, 148), xr, yr, grid=(g, gy), ticks=(t, {"c": 8, "d": 1, "e": 1}.get(name, 2)), xname="", yname="")
+        if name == "c":
+            ax.seg(2, yr[0], 2, yr[1], "ink", 1.3, dash=True)
+            ax.seg(xr[0], xr[0] + 2, xr[1], xr[1] + 2, "ink", 1.2, dash=True)
+        if name == "b":
+            ax.seg(xr[0], 4, xr[1], 4, "ink", 1.2, dash=True)
+        for d in doms:
+            ax.plot(fn, "path", 2.8, domain=d, samples=900)
+        for p in ext:
+            ax.dot(*p, "warn")
+        for p in inf:
+            ax.dot(*p, "done")
+        f.text(x0 + 178, y0 + 10, f"({name})", "ink", 14, "end", bold=True)
+    return f
+
+
+def _hermite(knots):
+    """A smooth curve through (x, y, slope) triples, cubic between two of them."""
+    def g(x):
+        for (a, ya, sa), (b, yb, sb) in zip(knots, knots[1:]):
+            if a <= x <= b:
+                h = b - a
+                t = (x - a) / h
+                return ya * (1 + 2 * t) * (1 - t) ** 2 + yb * t * t * (3 - 2 * t) + h * (sa * t * (1 - t) ** 2 - sb * t * t * (1 - t))
+        return None
+    return g
+
+
+@figure("sk-repair")
+def _():
+    f = Fig(620, 320, "A curve that comes up from below through minus 2, has a hill of 4 at 0, falls through the axis between 1 and 2, has a valley of minus 1 at 3, rises through the axis again and settles below a dashed level line at 2. Hollow dots at 1 and at 5 mark the changes of bend.")
+    ax = Axes(f, (40, 32, 540, 256), (-3, 11), (-4, 5), grid=(1, 1), ticks=(1, 1))
+    ax.seg(-3, 2, 11, 2, "ink", 1.3, dash=True)
+    left = lambda x: 4 - x * x * (1 - 0.06 * x) * 0.893 if x <= 0 else None  # noqa: E731
+    mid = _hermite(((0, 4, 0), (1, 2.35, -2.75), (3, -1, 0), (5, 0.45, 1.0)))
+    ax.plot(lambda x: left(x) if x <= 0 else (mid(x) if x <= 5 else 2 - 1.55 * math.exp(-(x - 5) / 1.55)), "path", 3.2, samples=1400)
+    for p, t, dy in (((0, 4), "(0, 4)", -14), ((3, -1), "(3, −1)", 17)):
+        ax.dot(*p, "warn")
+        ax.label(*p, t, "warn", 13, dx=26 if dy < 0 else 0, dy=dy + (10 if dy < 0 else 0), bold=True)
+    ax.dot(-2, 0, "ink")
+    ax.dot(1, 2.35, "done", hollow=True)
+    ax.dot(5, 0.45, "done", hollow=True)
+    ax.label(5, 0.45, "our choice: 5", "done", 13, "middle", dx=12, dy=36, bold=True)
+    return f
+
+
+@figure("sk-match")
+def _():
+    f = Fig(680, 420, "Four graphs. A: level at the origin, then rising like a straight line on the right and falling like one on the left. B: touches the axis at 0, has a hill of one half on each side and returns to the axis. C: touches the axis at 0 and settles at 1 on both sides. D: level at the origin, with a hill on the right and a valley on the left, and returns slowly to the axis.")
+    items = (("A", lambda x: x**3 / (1 + x * x), (-4, 4), 1), ("B", lambda x: x * x / (1 + x**4), (-1, 1.5), 0.5), ("C", lambda x: x * x / (1 + x * x), (-1, 1.5), 0.5), ("D", lambda x: x**3 / (1 + x**4), (-1, 1), 0.5))
+    for i, (name, g, yr, gy) in enumerate(items):
+        x0, y0 = 34 + (i % 2) * 334, 32 + (i // 2) * 202
+        ax = Axes(f, (x0, y0, 286, 154), (-5, 5), yr, grid=(1, gy), ticks=(1, 2 if name == "A" else 0.5), xname="", yname="")
+        ax.plot(g, "path", 3)
+        f.text(x0 + 14, y0 + 14, name, "ink", 17, "start", bold=True)
+    return f
+
+
+@figure("sk-coil")
+def _():
+    f = Fig(600, 420, "Two graphs above each other over the time from minus 3 to 3. Above: a bell-shaped hill with the height 1 at 0. Below: a curve with a valley of minus 0.86 at minus one half, a zero at 0 and a hill of 0.86 at one half. Dashed upright lines join the points of inflection above with the valley and the hill below, and the hill above with the zero below.")
+    ax = Axes(f, (50, 30, 500, 140), (-3, 3), (0, 1.2), grid=(0.5, 0.2), ticks=(1, 0.4), xname="*t*", yname="")
+    bx = Axes(f, (50, 212, 500, 180), (-3, 3), (-1, 1), grid=(0.5, 0.25), ticks=(1, 0.5), xname="*t*", yname="")
+    g = lambda t: (1 + t * t) ** -1.5  # noqa: E731
+    u = lambda t: 3 * t * (1 + t * t) ** -2.5  # noqa: E731
+    for t in (-0.5, 0, 0.5):
+        f.line(ax.X(t), ax.Y(g(t)), bx.X(t), bx.Y(u(t)), "ink", 1.2, dash=True)
+    ax.plot(g, "path", 3)
+    bx.plot(u, "done", 3)
+    for t in (-0.5, 0.5):
+        ax.dot(t, g(t), "ink")
+        bx.dot(t, u(t), "warn")
+    ax.dot(0, 1, "warn")
+    bx.dot(0, 0, "ink")
+    ax.label(3, 1.05, "field through the ring", "path", 14, "end", bold=True)
+    bx.label(3, 0.8, "voltage", "done", 14, "end", bold=True)
+    bx.label(0.5, 0.859, "0.86", "warn", 13, "start", dx=9, dy=-4, bold=True)
+    return f
+
+
+@figure("sk-planet")
+def _():
+    f = Fig(620, 350, "A curve against the distance from 0 to 6. It comes down steeply from far above near 0, crosses the axis at one half, has its lowest point of minus 1 at the distance 1 and climbs slowly towards 0 from below. A level line at minus 0.75 meets it at 0.67 and at 2. A level line at 0.5 meets it once, at 0.45.")
+    ax = Axes(f, (56, 32, 520, 280), (0, 6), (-1.25, 1.25), grid=(0.5, 0.25), ticks=(1, 0.5), xname="*r*", yname="")
+    ax.label(0, 1.25, "height, energy", "ink", 13, "start", dx=60, dy=-6)
+    v = lambda r: 1 / r**2 - 2 / r  # noqa: E731
+    ax.plot(v, "path", 3.2, domain=(0.2, 6), samples=1600)
+    ax.seg(2 / 3, -0.75, 2, -0.75, "done", 2.4)
+    ax.dot(2 / 3, -0.75, "done")
+    ax.dot(2, -0.75, "done")
+    ax.label(2, -0.75, "to and fro between 0.67 and 2", "done", 13, "start", dx=10, dy=4, bold=True)
+    ax.seg(0.449, 0.5, 6, 0.5, "warn", 2, arrow=True)
+    ax.dot(0.449, 0.5, "warn")
+    ax.label(6, 0.5, "comes in once and leaves", "warn", 13, "end", dy=-12, bold=True)
+    ax.dot(1, -1, "ink")
+    ax.label(1, -1, "(1, −1)", "ink", 13, dy=17, bold=True)
+    ax.dot(1.5, -8 / 9, "ink", hollow=True)
+    return f
+
+
+@figure("sk-campaign")
+def _():
+    f = Fig(620, 330, "The profit in thousands of euros against the money spent, from 0 to 10 thousand. The curve starts at 0, dips to minus 2.6 at about 0.5, crosses the axis at 1.15, climbs to 17.6 at 4.1, falls and crosses the axis again at 7.85.")
+    ax = Axes(f, (52, 32, 520, 256), (0, 10), (-20, 25), grid=(1, 5), ticks=(1, 10), xname="", yname="")
+    ax.label(0, 25, "profit", "ink", 13, "start", dx=12, dy=-6)
+    ax.label(10, -20, "thousand euros spent", "ink", 13, "end", dy=18)
+    p = lambda x: 90 * x * x / (x * x + 9) - 10 * x  # noqa: E731
+    ax.plot(p, "path", 3.2)
+    ax.seg(4.1, 0, 4.1, p(4.1), "ink", 1.2, dash=True)
+    ax.dot(4.1, p(4.1), "done")
+    ax.label(4.1, p(4.1), "4,100 euros", "done", 13, dy=-14, bold=True)
+    ax.dot(0.5, p(0.5), "warn")
+    ax.label(0.5, p(0.5), "the careful trial", "warn", 13, "start", dx=6, dy=26, bold=True)
+    for x in (1.146, 7.854):
+        ax.dot(x, 0, "ink")
+        ax.label(x, 0, show(x), "ink", 13, "start" if x > 2 else "end", dx=8 if x > 2 else -4, dy=-12, bold=True)
+    return f
+
+
+@figure("sk-gas")
+def _():
+    f = Fig(680, 330, "Two panels. Left: a curve that starts level at 0.043, climbs to a hill at 0.128 and falls slowly. A level line below the top meets it twice, a line at the top touches it, and a line above it does not meet it. Right: three pressure curves against the volume. The lowest one falls, has a valley, a small hill and falls again. The middle one falls with one level place at 0.128. The highest one falls all the way.")
+    R, a, b = 0.08314, 3.64, 0.0427
+    ax = _panel(f, (48, 40, 270, 240), (0.04, 0.4), (0, 32), (0.1, 4), (0.1, 0.2, 0.3, 0.4), (0, 8, 16, 24, 32))
+    ax.label(0.04, 32, "*q*(*V*)", "ink", 14, "start", dx=6, dy=-14)
+    ax.label(0.4, 0, "volume, litres", "ink", 13, "end", dy=33)
+    ax.plot(lambda V: 2 * a * (V - b) ** 2 / V**3, "path", 3, domain=(b, 0.4))
+    for T, c, t in ((280, "done", "280: two"), (303.8, "warn", "303.8: one"), (330, "compare", "330: none")):
+        ax.seg(0.04, R * T, 0.4, R * T, c, 1.6, dash=True)
+        ax.label(0.4, R * T, t, c, 12, "end", dx=-4 if T != 303.8 else -80, dy=-8.5 if T != 280 else 12, bold=True)
+    bx = _panel(f, (398, 40, 260, 240), (0.04, 0.4), (0, 200), (0.1, 25), (0.1, 0.2, 0.3, 0.4), (0, 50, 100, 150, 200))
+    bx.label(0.04, 200, "pressure, bar", "ink", 13, "start", dx=6, dy=-14)
+    bx.label(0.4, 0, "volume, litres", "ink", 13, "end", dy=33)
+    p = lambda V, T: R * T / (V - b) - a / V**2  # noqa: E731
+    for T, c in ((280, "done"), (303.8, "warn"), (330, "compare")):
+        bx.plot(lambda V, T=T: p(V, T), c, 2.8, domain=(0.044, 0.4), samples=900)
+    for V in (0.09535, 0.18506):
+        bx.dot(V, p(V, 280), "done")
+    bx.dot(3 * b, p(3 * b, 303.8), "warn")
+    bx.label(0.22, 110, "330", "compare", 13, "start", dx=-4, dy=6, bold=True)
+    bx.label(0.13, 20, "280", "done", 13, "middle", dy=8, bold=True)
+    return f
+
+
+@figure("sk-cubics")
+def _():
+    f = Fig(660, 250, "Three small graphs through the origin. Left: a curve with a hill on the left and a valley on the right. Middle: a curve that rises with a level pause at the origin. Right: a curve that rises steeply all the way.")
+    for i, (name, k) in enumerate((("*u*³ − *u*", -1), ("*u*³", 0), ("*u*³ + *u*", 1))):
+        ax = Axes(f, (24 + i * 218, 26, 180, 174), (-1.6, 1.6), (-1.6, 1.6), grid=(0.5, 0.5), ticks=(1, 1), xname="", yname="")
+        ax.plot(lambda u, k=k: u**3 + k * u, "path", 3)
+        ax.dot(0, 0, "warn")
+        f.text(24 + i * 218 + 90, 226, name, "ink", 15, bold=True)
+    return f
+
+
+@figure("sk-swish")
+def _():
+    f = Fig(680, 340, "Two panels. Left: the curve S from minus 6 to 4 with the dashed line y = u. It comes from just below the axis, has a valley of minus 0.278 at minus 1.278, passes through the origin and approaches the line from below. Two short upright strokes of equal length mark the depth of the valley and the gap to the line at 1.278. Right: three curves in a window from minus 25 to 10. For beta equal to 10 the curve looks like a kinked line. For beta equal to 1 it has a small dip near 0. For beta equal to 0.1 it has a wide dip of minus 2.8 at minus 12.8. A dotted frame marks the window from minus 5 to 3.")
+    S = lambda u: u / (1 + math.exp(-u))  # noqa: E731
+    ax = Axes(f, (28, 36, 280, 268), (-5, 4), (-1.5, 4), grid=(1, 1), ticks=(1, 1), xname="*u*", yname="")
+    ax.seg(-1.5, -1.5, 4, 4, "ink", 1.4, dash=True)
+    ax.plot(S, "path", 3.2)
+    w = 1.2785
+    ax.seg(-w, 0, -w, S(-w), "warn", 4)
+    ax.seg(w, w, w, S(w), "warn", 4)
+    ax.label(-w, S(-w), "0.278", "warn", 13, dy=16, bold=True)
+    ax.label(w, 1.1, "0.278", "warn", 13, "start", dx=12, dy=8, bold=True)
+    ax.label(2.6, 2.6, "*y* = *u*", "ink", 13, "end", dx=-10, dy=-6)
+    bx = Axes(f, (366, 36, 280, 268), (-25, 9), (-5, 7), grid=(5, 1), ticks=(5, 2), xname="*x*", yname="")
+    for beta, c in ((10, "compare"), (0.1, "done"), (1, "path")):
+        bx.plot(lambda x, beta=beta: x / (1 + math.exp(-min(beta * x, 600)) if beta * x > -600 else math.inf), c, 2.8)
+    f.rect(bx.X(-5), bx.Y(3), bx.X(3) - bx.X(-5), bx.Y(-2) - bx.Y(3), "ink", None, 1.6, dash=True)
+    bx.dot(-12.785, -2.785, "warn")
+    bx.label(-12.785, -2.785, "−12.8, depth 2.8", "warn", 13, dx=6, dy=34, bold=True)
+    bx.label(-21, -3.2, "β = 0.1", "done", 13, "middle", dy=0, bold=True)
+    bx.label(-1.5, -0.8, "1", "path", 14, "end", dx=-6, bold=True)
+    bx.label(4, 5, "10", "compare", 14, "end", dx=-4, bold=True)
+    bx.label(-5, 3, "their window", "ink", 13, "end", dx=-6, dy=8, bold=True)
+    return f

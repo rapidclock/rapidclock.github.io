@@ -269,6 +269,10 @@
 - term: "curvature"
   home: /math/differential-calculus/the-second-derivative/
   definition: "How fast the direction of a curve turns for each unit of length along it. It is the size of y″ divided by (1 + y′²) to the power 3/2, and one over it is the radius of the circle that fits the curve best. Where the slope is small it is nearly the size of the second derivative."
+- term: "cusp"
+  also: ["cusps"]
+  home: /math/differential-calculus/sketching-a-curve-from-its-formula/
+  definition: "A sharp point of a curve at which the slope goes to minus infinity on one side and to infinity on the other, as for the graph of x to the power 2/3 at 0."
 - term: "De Moivre's formula"
   home: /math/complex-numbers/powers-and-roots/
   definition: "To take the n-th power of a complex number, take the n-th power of its length and n times its angle."
