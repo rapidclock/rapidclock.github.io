@@ -1309,3 +1309,147 @@ def _():
     f.text(213, 360, "weight x", "ink", 13)
     f.text(14, 12, "weight y", "ink", 13, "start")
     return f
+
+
+# -- 13.8 constraints and Lagrange multipliers ---------------------------------------
+
+
+def _exam(a, b):
+    """Points for a hours of mathematics and b hours of history."""
+    return 12 * math.sqrt(max(a, 0)) + 16 * math.sqrt(max(b, 0))
+
+
+@figure("lg-hours")
+def _():
+    f = Fig(430, 410, "Axes from 0 to 30. A falling straight line from 25 on one axis to 25 on the other. Four curves bend towards the origin. The third one touches the line in one marked point, the two lower ones cut it twice, the highest one stays away from it. Two arrows leave the marked point in the same direction.")
+    ax = _panel(f, (48, 30, 340, 340), (0, 30), (0, 30), (5, 5), (0, 5, 10, 15, 20, 25, 30), (0, 5, 10, 15, 20, 25, 30))
+    _contour(ax, _exam, [80, 90, 110], colour="path", width=1.8, cells=90)
+    _contour(ax, _exam, [100], colour="done", width=3, cells=90)
+    ax.seg(0, 25, 25, 0, "ink", 3.4)
+    ax.seg(9, 16, 14.2, 21.2, "done", 3, arrow=True)
+    ax.seg(9, 16, 12, 19, "ink", 3.4, arrow=True)
+    f.dot(ax.X(9), ax.Y(16), "active", 7)
+    _plate(f, ax.X(17.2), ax.Y(21.4), "∇P", "done", 15, True)
+    _plate(f, ax.X(10), ax.Y(19.8), "∇g", "ink", 15, True)
+    for level, a in ((80, 25.2), (90, 26.4), (100, 27.4), (110, 28.4)):
+        b = ((level - 12 * math.sqrt(a)) / 16) ** 2
+        _plate(f, ax.X(a), ax.Y(b), str(level), "done" if level == 100 else "path", 13, level == 100)
+    f.text(218, 404, "a, hours of mathematics", "ink", 13)
+    f.text(14, 18, "b, hours of history", "ink", 13, "start")
+    return f
+
+
+@figure("lg-price")
+def _():
+    f = Fig(520, 300, "A curve that rises ever more slowly from 0 to 126 points over 0 to 40 hours. At 25 hours and 100 points a straight line touches it, with a small slope triangle: 5 hours to the right, 10 points up.")
+    ax = _panel(f, (56, 30, 430, 216), (0, 40), (0, 140), (5, 20), (0, 5, 10, 15, 20, 25, 30, 35, 40), (0, 20, 40, 60, 80, 100, 120, 140))
+    ax.plot(lambda c: 20 * math.sqrt(max(c, 0)), "path", 3)
+    ax.seg(10, 70, 40, 130, "active", 2.2, dash=True)
+    ax.seg(25, 100, 30, 100, "ink", 2)
+    ax.seg(30, 100, 30, 110, "ink", 2)
+    f.dot(ax.X(25), ax.Y(100), "active", 6.5)
+    _plate(f, ax.X(27.5), ax.Y(90), "5 hours", "ink", 13)
+    _plate(f, ax.X(33.6), ax.Y(103), "10 points", "ink", 13)
+    f.text(271, 290, "c, hours in all", "ink", 13)
+    f.text(14, 16, "V, points of the best plan", "ink", 13, "start")
+    return f
+
+
+@figure("lg-power")
+def _():
+    f = Fig(520, 320, "Three rising straight lines over the power from 0 to 350 megawatts: plant A from 20 euros, plant B from 10 euros and steeper, plant C from 50 euros. A level line at 50 euros meets A at 300 megawatts and B at 200, and starts at the beginning of C.")
+    ax = _panel(f, (56, 30, 430, 236), (0, 350), (0, 80), (50, 10), (0, 50, 100, 150, 200, 250, 300, 350), (0, 20, 40, 60, 80))
+    ax.seg(0, 50, 350, 50, "active", 2.4, dash=True)
+    ax.seg(0, 20, 350, 55, "path", 3.2)
+    ax.seg(0, 10, 350, 80, "compare", 3.2)
+    ax.seg(0, 50, 300, 80, "warn", 3.2)
+    for x, colour in ((300, "path"), (200, "compare")):
+        ax.seg(x, 0, x, 50, colour, 1.8, dash=True)
+        f.dot(ax.X(x), ax.Y(50), colour, 6.5)
+    f.dot(ax.X(0), ax.Y(50), "warn", 6.5)
+    _plate(f, ax.X(70), ax.Y(34), "A", "path", 16, True)
+    _plate(f, ax.X(70), ax.Y(16), "B", "compare", 16, True)
+    _plate(f, ax.X(100), ax.Y(67), "C", "warn", 16, True)
+    _plate(f, ax.X(325), ax.Y(44.5), "λ = 50", "active", 14, True)
+    f.text(271, 310, "power of the plant, megawatts", "ink", 13)
+    f.text(14, 16, "euros for the next megawatt", "ink", 13, "start")
+    return f
+
+
+@figure("lg-rest")
+def _():
+    f = Fig(520, 250, "Two drawings of a curve through a point with an upright arrow for the gradient of g. Left: the gradient of f leans to the right, and its rest along the curve is drawn as an arrow. Right: both gradients point in one direction, and there is no rest.")
+    for i, (gx, title) in enumerate(((78, "not yet the best place"), (0, "the best place"))):
+        ox, oy = 120 + 262 * i, 176
+        f.text(ox + 10, 20, title, "ink", 14, bold=True)
+        f.poly([(ox + 10 * t, oy + 0.32 * t * t) for t in [k / 2 for k in range(-21, 25)]], "ink", None, 3)
+        f.line(ox, oy, ox + gx, oy - 116, "path", 3.4, arrow=True)
+        f.line(ox, oy, ox, oy - 62, "ink", 3.4, arrow=True)
+        if gx:
+            f.line(ox, oy, ox + gx, oy, "active", 3.4, arrow=True)
+            f.line(ox + gx, oy, ox + gx, oy - 116, "muted", 1.6, dash=True)
+            f.text(ox + gx + 6, oy - 10, "r", "active", 16, "start", bold=True)
+        f.dot(ox, oy, "ink", 6)
+        f.text(ox + gx + 10, oy - 116, "∇f", "path", 16, "start", bold=True)
+        f.text(ox - 10, oy - 48, "∇g", "ink", 16, "end", bold=True)
+        f.text(ox - 60, oy + 50, "g = c", "ink", 14)
+    return f
+
+
+@figure("lg-map")
+def _():
+    f = Fig(430, 410, "Circles around the crossing of the axes. A curve shaped like a wide cup comes down from the upper left, passes the point B, reaches its lowest point C on the vertical axis, passes D, and goes up to the upper right. A and E are its ends.")
+    ax = _panel(f, (48, 24, 340, 340), (-3.4, 3.4), (-3.4, 3.4), (1, 1), (-3, -2, -1, 0, 1, 2, 3), (-3, -2, -1, 0, 1, 2, 3))
+    for r2 in (1, 2, 3, 4, 6, 8, 11):
+        r = math.sqrt(r2) * 50
+        f.circle(ax.X(0), ax.Y(0), r, "path", None, 1.7 if r2 not in (3, 4) else 2.6)
+    ax.plot(lambda x: 0.5 * x * x - 2, "ink", 3.6, (-2.9, 2.9))
+    f.dot(ax.X(0), ax.Y(0), "path", 5)
+    s = math.sqrt(2)
+    for x, name, dx, dy in ((-2.9, "A", 16, 4), (-s, "B", -15, 14), (0, "C", 0, 22), (s, "D", 15, 14), (2.9, "E", -16, 4)):
+        y = 0.5 * x * x - 2
+        f.dot(ax.X(x), ax.Y(y), "active", 6.5)
+        _plate(f, ax.X(x) + dx, ax.Y(y) + dy, name, "active", 16, True)
+    f.text(218, 404, "x", "ink", 14)
+    f.text(18, 194, "y", "ink", 14)
+    return f
+
+
+@figure("lg-water")
+def _():
+    f = Fig(430, 320, "Three columns side by side. The ground of the first is 1 high, of the second 2, of the third 5. Water fills the first two up to the level 4.5. The third sticks out of the water.")
+    ax = _panel(f, (48, 30, 350, 240), (0, 3), (0, 6), (1, 1), (), (0, 1, 2, 3, 4, 5, 6))
+    for i, n in enumerate((1, 2, 5)):
+        x0, w = ax.X(i), ax.X(1) - ax.X(0)
+        if n < 4.5:
+            f.rect(x0, ax.Y(4.5), w, ax.Y(n) - ax.Y(4.5), "path", "path", 1.2)
+            f.text(x0 + w / 2, (ax.Y(n) + ax.Y(4.5)) / 2 + 5, f"{4.5 - n:g}", "path", 16, bold=True)
+        f.rect(x0, ax.Y(n), w, ax.Y(0) - ax.Y(n), "ink", "muted", 1.6)
+        f.text(x0 + w / 2, ax.Y(n / 2) + 5, f"noise {n}", "ink", 14)
+        f.text(x0 + w / 2, 290, f"channel {i + 1}", "ink", 13)
+    ax.seg(0, 4.5, 3, 4.5, "active", 2.4, dash=True)
+    _plate(f, ax.X(2.5), ax.Y(4.5) - 0, "level 4.5", "active", 14, True)
+    f.text(14, 16, "noise plus power", "ink", 13, "start")
+    return f
+
+
+@figure("lg-spiral")
+def _():
+    f = Fig(430, 410, "A chain of steps from the origin down to minus 1 and then in a narrowing loop around the point (1, minus 1). A second chain goes from the origin to the upper left and leaves the picture.")
+    ax = _panel(f, (48, 24, 340, 340), (-2, 2), (-2, 2), (0.5, 0.5), (-2, -1, 0, 1, 2), (-2, -1, 0, 1, 2))
+    for sign, colour, steps in ((1, "done", 16), (-1, "warn", 3)):
+        s = lam = 0.0
+        for k in range(steps):
+            a, b = -lam, lam + sign * 0.5 * (s - 1)
+            ax.seg(s, lam, a, b, colour, 2.6, arrow=k < 6)
+            s, lam = a, b
+            if k < 6:
+                f.dot(ax.X(s), ax.Y(lam), colour, 4)
+    f.dot(ax.X(0), ax.Y(0), "ink", 6)
+    f.hollow(ax.X(1), ax.Y(-1), "active", 9)
+    _plate(f, ax.X(-1.0), ax.Y(0.72), "both downhill", "warn", 14, True)
+    _plate(f, ax.X(1.05), ax.Y(-1.62), "λ uphill", "done", 14, True)
+    _plate(f, ax.X(0.36), ax.Y(0.16), "start", "ink", 13)
+    f.text(218, 404, "s = x + y", "ink", 14)
+    f.text(18, 194, "λ", "ink", 15)
+    return f

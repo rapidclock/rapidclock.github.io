@@ -913,6 +913,9 @@
 - term: "Kepler's barrel rule"
   home: /math/integral-calculus/numerical-integration/
   definition: "The volume of a barrel, or the area under one parabola, from three readings: a sixth of the length times (first + four times the middle + last). It is exact for every polynomial up to the third degree."
+- term: "KKT conditions"
+  home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
+  definition: "What must hold at a best place under limits of the form at most: the gradients balance, each limit is kept, no price is negative, and a limit that does not pinch has the price 0. After Karush, Kuhn and Tucker."
 - term: "Kronecker delta"
   home: /math/linear-algebra/reading-matrix-formulas/
   definition: "The symbol δ with two letters: 1 if they are equal and 0 otherwise. It is the unit matrix in letters, and in a sum it only renames a letter."
@@ -922,10 +925,17 @@
 - term: "L'Hôpital's rule"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g both go to 0, or g passes every bound, and the quotient of the rates f′/g′ has a limit, then f/g has the same limit. It says nothing if f′/g′ has none."
+- term: "Lagrange multiplier"
+  also: ["Lagrange multipliers"]
+  home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
+  definition: "The factor between the gradient of what is to be made best and the gradient of the limit, at the best place. It is the price of the limit: how much better the best value gets for one more unit."
 - term: "Lagrange's form"
   also: ["Lagrange form"]
   home: /math/series-and-approximation/how-good-is-the-approximation/
   definition: "The miss of a Taylor polynomial of order n, written as the next term with the derivative taken at some place ξ on the way: f with n + 1 derivatives at ξ, times h to the power n + 1, divided by (n + 1)!. The place is not known, but the worst value on the way gives a guarantee."
+- term: "Lagrangian"
+  home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
+  definition: "One function that holds the goal and the limits together: the goal minus multiplier times violation. Its flat places are the candidates for the best place on the limit."
 - term: "Laplace's method"
   also: ["Laplace’s method"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
@@ -1851,6 +1861,9 @@
   also: ["Wallis product"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
   definition: "The product (2·2)/(1·3) · (4·4)/(3·5) · (6·6)/(5·7) · …, whose value is π/2."
+- term: "water-filling"
+  home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
+  definition: "The best way to share power over channels with different noise: noise plus power gets the same level in all of them, and channels whose noise is above the level get nothing."
 - term: "x-intercept"
   also: ["x-intercepts"]
   home: /math/algebra-refresher/lines/

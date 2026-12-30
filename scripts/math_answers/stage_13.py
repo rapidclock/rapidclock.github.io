@@ -589,3 +589,115 @@ def _(a):
     a("paper", close(net(0.3, 0.7), error((0.3, 0.7), (0.3, 0.7))) and close(net(-1.1, 0.4), error((-1.1, 0.4), (-1.1, 0.4))), says=r"E(x, y) = 4(1 - x^2)^2 + (1 - y^2)^2 + 5x^2y^2")
     a("paper work", all(_flat(net, p1) for p1 in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) and (net(0, 0), net(1, 0), net(0, 1)) == (5, 1, 4) and [_kind(net, p1) for p1 in ((0, 0), (1, 0), (0, 1))] == ["summit", "hollow", "saddle"], says="At (±1, 0): 32 and 6, hollows. At (0, ±1): −6 and 8, saddles. At (0, 0): −16 and −4, a summit.")
     a("paper read", close(error((0.1, 0), (-0.1, 0)), 4 * 1.01**2 + 1) and rounds_to(1 - (1 - 0.01) ** 2, "0.02") and rounds_to(1 - (1 - 0.001) ** 2, "0.002"), says="the error has fallen by 0.02 with two layers, and by 0.002 with three")
+
+
+# ----- 13.8 constraints and Lagrange multipliers -----
+
+
+def _twist(f, g, p, eps=1e-5):
+    """The gradients of f and g are parallel at p, and that of g is not 0: returns the multiplier."""
+    F, G = _grad(f, p), _grad(g, p)
+    if max(abs(y) for y in G) < 1e-6:
+        return None
+    lam = sum(x * y for x, y in zip(F, G)) / sum(y * y for y in G)
+    return lam if all(abs(x - lam * y) < eps * (1 + abs(x)) for x, y in zip(F, G)) else None
+
+
+def _share(wishes, total, low, high):
+    """The price at which the wishes add up to the total."""
+    up = sum(w(high) for w in wishes) > sum(w(low) for w in wishes)
+    for _ in range(200):
+        m = (low + high) / 2
+        if (sum(w(m) for w in wishes) > total) == up:
+            high = m
+        else:
+            low = m
+    return (low + high) / 2
+
+
+@page(S + "constraints-and-lagrange-multipliers/")
+def _(a):
+    P = lambda x, y: 12 * math.sqrt(x) + 16 * math.sqrt(y)
+    total = lambda *p: sum(p)
+    a("problem", P(0, 25) == 80 and rounds_to(P(12.5, 12.5), "99"), says="That makes 16 · 5 = 80 points")
+    a("step 1", rounds_to(_slope(P, 12.5, 12.5), "1.70") and rounds_to(_grad(P, (12.5, 12.5))[1], "2.26") and max(range(1, 250), key=lambda k: P(k / 10, 25 - k / 10)) == 90 and P(9, 16) == 100, says="a = 9 and b = 16. The points are 12 · 3 + 16 · 4 = 100")
+    a("step 3", close(_twist(P, total, (9, 16)), 2, rel=1e-6), says="At the best place, λ = 6/√9 = 8/√16 = 2.")
+    a("step 4", _all([(20 * math.sqrt(26), "101.98"), (P(9.36, 16.64), "101.98"), (P(10, 16), "101.95"), (P(9, 17), "101.97")]), says="With 26 hours the same proportions give a = 9.36 and b = 16.64")
+    up, down = 6 / math.sqrt(13), 8 / math.sqrt(12)
+    a("step 5", _all([(P(13, 12), "98.7"), (up, "1.66"), (down, "2.31"), (down - up, "0.65")]) and max(range(0, 121), key=lambda k: P(25 - k / 10, k / 10)) == 120, says="So the price of the library limit is 2.31 − 1.66 = 0.65.")
+    a("step 6", 1000 * -999 == -999000 and close(_twist(lambda x, y: x * y, total, (0.5, 0.5)), 0.5, rel=1e-6), says="x = 1,000 and y = −999 gives almost minus a million")
+    v = lambda c: P(9 / 25 * c, 16 / 25 * c)
+    a("price is the slope", close(_slope(v, 25), 2, rel=1e-6), says="How* the plan changes is d**x**/dc, and it has dropped out.")
+
+    cost = lambda x, y, z: 20 * x + 0.05 * x * x + 10 * y + 0.1 * y * y + 50 * z + 0.05 * z * z
+    plants = [lambda p: max(0, 10 * p - 200), lambda p: max(0, 5 * p - 50), lambda p: max(0, 10 * p - 500)]
+    for load, lam, plan in ((500, 50, (300, 200, 0)), (560, 52.4, (324, 212, 24)), (440, 46, (260, 180, 0))):
+        got = _share(plants, load, 0, 1000)
+        a(f"ex1 {load}", close(got, lam, rel=1e-9) and _near([w(got) for w in plants], plan, 1e-6), says={500: "λ = 50, a = 300 and b = 200", 560: "λ = 52.4 and a = 324, b = 212, c = 24", 440: "λ = 46, a = 260, b = 180"}[load])
+    a("ex1 close", close(cost(300, 200, 0), 16500) and close(cost(250, 250, 0), 16875), says="500 megawatts cost 16,500 euros. If A and B shared equally, 250 each, it would be 16,875.")
+
+    E = lambda u, v, w: u * u + 4 * v * v + 4 * w * w
+    best = (2 / 3, 1 / 6, 1 / 6)
+    a("ex2 a", close(E(1 / 3, 1 / 3, 1 / 3), 1), says="(1 + 4 + 4)/9 = 1.")
+    a("ex2 b", _twist(E, total, best) is not None and close(sum(best), 1), says="u = ⅔, v = w = ⅙")
+    a("ex2 c", rounds_to(E(*best), "0.667") and rounds_to(math.sqrt(E(*best)), "0.82"), says="The root is 0.82 degrees.")
+    a("ex2 d", close(E(*best), 1 / (1 + 0.25 + 0.25)), says="1/(1 + ¼ + ¼) = ⅔")
+    a("ex2 e", close(_dot(best, (18.6, 19.5, 18.0)), 18.65) and rounds_to(0.65**2 + 4 * 0.183**2 + 4 * 0.167**2, "0.668"), says="= 12.4 + 3.25 + 3.0 = 18.65 degrees")
+    a("ex3", _near(_grad(lambda x, y: (x + y - 25) ** 2, (9, 16)), (0, 0), 1e-6) and _near(_grad(lambda x, y: y * y - x**3, (0, 0)), (0, 0), 1e-6) and _twist(P, lambda x, y: (x + y - 25) ** 2, (9, 16)) is None, says="On the limit the bracket is 0, so ∇g = (0, 0).")
+    a("pitfall far", rounds_to(20 * math.sqrt(50) - 100, "41"), says="For 25 more hours not 50 points, but 41.")
+
+    a(1, close(_twist(lambda x, y: x * y, lambda x, y: 2 * x + y, (3, 6)), 3, rel=1e-6) and close(_twist(lambda x, y: x * x + y * y, lambda x, y: 3 * x + 4 * y, (3, 4)), 2, rel=1e-6) and close(_twist(lambda x, y: x + 2 * y, lambda x, y: x * x + y * y, (1, 2)), 0.5, rel=1e-6) and close(_twist(lambda x, y: x + 2 * y, lambda x, y: x * x + y * y, (-1, -2)), -0.5, rel=1e-6), says="(a) 18 at (3, 6). (b) 25 at (3, 4). (c) 5 at (1, 2) and −5 at (−1, −2).")
+    a(2, rounds_to(12.5**2 / 8, "19.53") and 18 + 3 * 0.5 == 19.5, says="(a) 19.5, exactly 19.53.")
+    road = lambda x, y: y - 0.5 * x * x
+    hill = lambda x, y: -x * x - y * y
+    r = math.sqrt(2)
+    on = lambda x: hill(x, 0.5 * x * x - 2)
+    a(3, all(_twist(hill, road, p) is not None for p in ((-r, -1), (0, -2), (r, -1))) and _twist(hill, road, (2.9, 2.205)) is None and max(on(k / 1000) for k in range(-2900, 2901)) <= on(r) + 1e-9 and on(0) < on(0.1) and on(0) < on(-0.1) and on(2.8) > on(2.9), says="(a) B, C, D. (b) Highest at B and D; C is a lowest place in between.")
+    d2 = lambda x, y, z: x * x + y * y + z * z
+    a(4, close(_twist(d2, lambda x, y, z: 2 * x + 2 * y + z, (4, 4, 2)), 4, rel=1e-6) and 8 + 8 + 2 == 18 and _near(_grad(d2, (3, 1, 2)), [4 * p + 2 * q for p, q in zip((1, 1, 1), (1, -1, 0))], 1e-6) and d2(3, 1, 2) == 14, says="(a) (4, 4, 2), distance 6.")
+    a(5, close(_twist(P, lambda x, y: 2 * x + 2 * y, (9, 16)), 1, rel=1e-6) and close(_twist(total, P, (9, 16)), 0.5, rel=1e-6), says="(c) False: λ is halved. (d) True, with the multiplier ½.")
+
+    milk = lambda h, k: 5 * math.sqrt(h) + 6 * math.sqrt(k)
+    mu = 32 / (12.5 / 0.15 + 18 / 0.4)
+    h, k = (2.5 * mu / 0.15) ** 2, (3 * mu / 0.4) ** 2
+    m2 = 0.25 / 0.875
+    low, high = 0.1, 8.0
+    for _ in range(100):
+        mid = (low + high) / 2
+        low, high = (mid, high) if milk(mid, 20 - mid) < 32 else (low, mid)
+    a(6, _all([(mu, "0.2494"), (h, "17.3"), (k, "3.5"), (0.15 * h + 0.4 * k, "3.99"), (m2, "0.2857"), (m2 * 2.5 / 4 - 0.15, "0.029"), (h + k, "20.8")]) and close(milk(h, k), 32) and milk(16, 4) == 32 and close(0.15 * 16 + 0.4 * 4, 4) and 0.15 * low + 0.4 * (20 - low) > 7 and low < 3, says="(a) 17.3 kg of hay and 3.5 kg of grain, 3.99 euros.")
+    joy = lambda x, y, z: 0.5 * math.log(x) + 0.3 * math.log(y) + 0.2 * math.log(z)
+    a(7, close(_twist(joy, total, (3000, 1800, 1200), eps=1e-6), 1 / 6000, rel=1e-4) and close(3187.5 / 1912.5, 5 / 3) and 3187.5 + 1912.5 + 900 == 6000 and joy(3187.5, 1912.5, 900) > max(joy(5100 - q, q, 900) for q in range(100, 5000, 100)) and joy(2900, 1800, 1300) < joy(3000, 1800, 1200) and max((L * w * (150 - L / 2 - w), L, w) for L in range(2, 299, 2) for w in range(1, 150) if 150 - L / 2 - w > 0)[1:] == (100, 50), says="(b) 3,000, 1,800 and 1,200 euros. (c) 3,187.50, 1,912.50 and 900. (d) 100 cm by 50 cm by 50 cm.")
+    heat = lambda x, y: 2 * x * x + 3 * y * y
+    a(8, close(_twist(heat, total, (3, 2)), 12, rel=1e-6) and heat(3, 2) == 30 and heat(2.5, 2.5) == 31.25 and _all([(5 / 3, "1.67"), (5 / 6, "0.83")]) and close(2 * 2.5, 6 * 5 / 6), says="(a) 3 and 2 amperes, 30 watts.")
+    bits = lambda *p: sum(math.log2(1 + q / n) for q, n in zip(p, (1, 2, 5)))
+    waves = [lambda p, n=n: max(0, 1 / p - n) for n in (1, 2, 5)]
+    lam = _share(waves, 6, 1e-3, 1)
+    a(9, close(1 / lam, 4.5) and _near([w(lam) for w in waves], (3.5, 2.5, 0), 1e-6) and _all([(bits(3.5, 2.5, 0), "3.34"), (bits(2, 2, 2), "3.07"), (bits(6, 0, 0), "2.81"), (bits(3.4, 2.5, 0.1), "3.336"), (bits(3.5, 2.5, 0), "3.340")]) and close(1 / _share(waves, 7, 1e-3, 1), 5), says="(b) 3.5, 2.5 and 0. (c) 3.34 against 3.07 and 2.81. (d) From a power of 7.")
+    p, seen = 40.0, [40.0]
+    for _ in range(4):
+        p += 0.4 * (100 - 1.25 * p)
+        seen.append(p)
+    make = lambda x, y: 2 * x * x + y * y / 2
+    a(10, close(_twist(make, total, (20, 80)), 80, rel=1e-6) and make(20, 80) == 4000 and make(50, 50) == 6250 and _near(seen, (40, 60, 70, 75, 77.5), 1e-9), says="(c) 40, 60, 70, 75, 77.5, towards 80.")
+    q = lambda x, y: 5 * x * x + 4 * x * y + 2 * y * y
+    unit = lambda x, y: x * x + y * y
+    r5 = math.sqrt(5)
+    a(11, close(_twist(q, unit, (2 / r5, 1 / r5)), 6, rel=1e-6) and close(_twist(q, unit, (1 / r5, -2 / r5)), 1, rel=1e-6) and close(q(2 / r5, 1 / r5), 6) and close(q(1 / r5, -2 / r5), 1), says="(b) 6 in the direction (2, 1), and 1 in the direction (1, −2).")
+    grow = 1.6 * 0.6 * 1.05
+    a(12, close(grow, 1.008) and rounds_to(grow ** (1 / 3), "1.0027") and rounds_to(3.25 / 3, "1.083") and rounds_to(1.0027**3, "1.0081"), says="The true growth is 0.27 per cent a year.")
+    things = ((10, 60), (20, 100), (30, 120))
+    picks = [[t for i, t in enumerate(things) if n >> i & 1] for n in range(8)]
+    fits = {n: sum(v for _, v in s) for n, s in enumerate(picks) if sum(w for w, _ in s) <= 50}
+    bound = lambda w: 50 * w + sum(max(0, v - k * w) for k, v in things)
+    a(13, max(fits.values()) == 220 and fits[3] == 160 and fits[5] == 180 and fits[6] == 220 and bound(4) == 240 and bound(4.5) == 250 and bound(3) == 250 and min(bound(k / 100) for k in range(0, 800)) == 240, says="(a) 220. (b) 60, 160, and all three (too heavy). (d) 240, so at most 80 are missing.")
+
+    a("paper band", _all([(1 / 3, "0.333"), (10 / 21, "0.476"), (100 / 201, "0.498"), (2 * (2 / 3 - 1), "-0.667"), (20 * (20 / 21 - 1), "-0.952"), (200 * (200 / 201 - 1), "-0.995")]), says="it is −0.667, −0.952 and −0.995")
+    s, z, path = 0.0, 0.0, []
+    u, y, wrong = 0.0, 0.0, []
+    for _ in range(6):
+        s, z = -z, z + 0.5 * (s - 1)
+        u, y = -y, y - 0.5 * (u - 1)
+        path.append((s, z))
+        wrong.append((u, y))
+    a("paper steps", path == [(0, -0.5), (0.5, -1), (1, -1.25), (1.25, -1.25), (1.25, -1.125), (1.125, -1)] and wrong == [(0, 0.5), (-0.5, 1), (-1, 1.75), (-1.75, 2.75), (-2.75, 4.125), (-4.125, 6)], says="| 6 | 1.125 | −1 | −4.125 | 6 |")

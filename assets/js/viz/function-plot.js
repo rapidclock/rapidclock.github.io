@@ -4263,6 +4263,74 @@ function fog(p) {
 }
 /* end of fog */
 
+/* Budget: a limit, a place on it, and what the next unit brings by each letter. */
+const LIMITS = {
+  exams: { label: "two exams, most points", f: (x, y) => 12 * Math.sqrt(Math.max(x, 0)) + 16 * Math.sqrt(Math.max(y, 0)), g: (x, y) => x + y, low: 10, high: 35, box: 40, at: (c, t) => [c * t, c * (1 - t)], best: 1 },
+  plants: { label: "two power plants, least cost", f: (x, y) => 20 * x + 0.05 * x * x + 10 * y + 0.1 * y * y, g: (x, y) => x + y, low: 200, high: 700, box: 750, at: (c, t) => [c * t, c * (1 - t)], best: -1 },
+  bakery: { label: "bakery, least cost for the cakes", f: (x, y) => 20 * x + 5 * y, g: (x, y) => 12 * Math.sqrt(Math.max(x * y, 0)), low: 24, high: 104, box: 25, at: (c, t) => { const root = c / 12, k = 0.5 * Math.exp(4 * (t - 0.58)); return [root * k, root / k]; }, best: -1 },
+};
+function budget(p) {
+  const one = LIMITS[p.case] ? LIMITS[p.case] : LIMITS.exams;
+  const c = one.low + ((one.high - one.low) * num(p.limit, 60, 0, 100)) / 100;
+  const t = num(p.place, 50, 2, 98) / 100;
+  const { f, g, box, at, best: sign } = one;
+  const [x, y] = at(c, t);
+  const h = box * 1e-5;
+  const slope = (fn, a, b) => [(fn(a + h, b) - fn(a - h, b)) / (2 * h), (fn(a, b + h) - fn(a, b - h)) / (2 * h)];
+  const df = slope(f, x, y), dg = slope(g, x, y);
+  const mx = (a) => sx(-9.2 + (8.4 * a) / box);
+  const my = (b) => sy(-4.7 + (8.4 * b) / box);
+  const inside = ([a, b]) => a >= 0 && b >= 0 && a <= box && b <= box;
+  const prims = [];
+  prims.push({ k: "path", id: "frame", points: [[0, 0], [box, 0], [box, box], [0, box], [0, 0]].map(([a, b]) => [mx(a), my(b)]), state: "muted", width: 1 });
+  const wide = (fn) => (a, b) => fn((box * (a + 1)) / 2, (box * (b + 1)) / 2);
+  let count = 0;
+  for (const line of levelLines(wide(f), f(x, y), 1, 60)) prims.push({ k: "path", id: `c${count++}`, points: line.map(([a, b]) => [mx((box * (a + 1)) / 2), my((box * (b + 1)) / 2)]), state: "path", width: 2.4 });
+  const road = [];
+  let top = [0, -sign * Infinity];
+  for (let i = 0; i <= 480; i++) {
+    const s = 0.0005 + (0.999 * i) / 480;
+    const spot = at(c, s);
+    const v = f(...spot);
+    if (sign * v > sign * top[1]) top = [s, v];
+    road.push([s, spot, v]);
+  }
+  prims.push({ k: "path", id: "limit", points: road.filter((r) => inside(r[1])).map((r) => [mx(r[1][0]), my(r[1][1])]), state: "compare", width: 3.6 });
+  const arrow = (id, d, size, state) => { const n = Math.hypot(d[0], d[1]); const from = [mx(x), my(y)]; prims.push({ k: "edge", id, x1: from[0], y1: from[1], x2: from[0] + (sx(size) - sx(0)) * (d[0] / n), y2: from[1] + (sy(size) - sy(0)) * (d[1] / n), state, width: 3.4, arrow: true }); };
+  arrow("gf", df, 2.6, "active");
+  arrow("gg", dg, 1.6, "compare");
+  if (inside([x, y])) prims.push({ k: "dot", id: "me", x: mx(x), y: my(y), r: 6, state: "active" });
+  const seen = road.filter((r) => r[0] >= 0.02 && r[0] <= 0.98);
+  const vs = seen.map((r) => r[2]);
+  const lo = Math.min(...vs), hi = Math.max(...vs);
+  const px = (s) => sx(1.4 + 7.6 * s);
+  const py = (v) => sy(-4 + (7.4 * (v - lo)) / (hi - lo));
+  prims.push({ k: "edge", id: "base", x1: px(0), y1: sy(-4.7), x2: px(1.03), y2: sy(-4.7), state: "muted", width: 1.3 });
+  prims.push({ k: "path", id: "seen", points: seen.map((r) => [px(r[0]), py(r[2])]), state: "path", width: 3 });
+  prims.push({ k: "edge", id: "top", x1: px(top[0]), y1: sy(-4.7), x2: px(top[0]), y2: py(top[1]), state: "done", width: 1.8, dashed: true });
+  prims.push({ k: "dot", id: "now", x: px(t), y: py(f(x, y)), r: 6, state: "active" });
+  prims.push({ k: "text", id: "t1", x: mx(box / 2), y: sy(5.2), text: "the limit and one level line", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t2", x: px(0.5), y: sy(5.2), text: sign > 0 ? "value along the limit" : "cost along the limit", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t3", x: mx(box / 2), y: sy(-5.6), text: `x = ${show(x, 1)}, y = ${show(y, 1)}, limit ${show(c, 0)}`, size: 14, state: "muted" });
+  const by = [df[0] / dg[0], df[1] / dg[1]];
+  const near = Math.abs(by[0] - by[1]) < 0.02 * (Math.abs(by[0]) + Math.abs(by[1]));
+  const spot = at(c, top[0]);
+  const at1 = slope(f, ...spot), at2 = slope(g, ...spot);
+  let caption = "The two rates are equal, and the level line only touches the limit. This is the best place.";
+  if (!near) caption = sign * (by[0] - by[1]) > 0 ? "The level line cuts the limit. More of x would be better." : "The level line cuts the limit. More of y would be better.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "one more unit of the limit, by x", value: show(by[0], 2) },
+      { label: "one more unit of the limit, by y", value: show(by[1], 2) },
+      { label: "best value for this limit", value: show(top[1], 1) },
+      { label: "λ at the best place", value: show((at1[0] * at2[0] + at1[1] * at2[1]) / (at2[0] ** 2 + at2[1] ** 2), 2) },
+    ],
+  };
+}
+/* end of budget */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4685,6 +4753,16 @@ const FAMILIES = {
       slider("reach", "how far you look", 0.1, 1, 0.1, 1),
     ],
     build: fog,
+  },
+  budget: {
+    own: true,
+    title: "One limit, one place on it",
+    fields: [
+      { name: "case", label: "problem", type: "select", value: "exams", options: Object.entries(LIMITS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("limit", "limit, from tight to wide", 0, 100, 1, 60),
+      slider("place", "place on the limit", 2, 98, 1, 50),
+    ],
+    build: budget,
   },
   columns: {
     title: "An area between two staircases",

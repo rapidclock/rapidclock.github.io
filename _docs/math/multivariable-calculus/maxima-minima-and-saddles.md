@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   - /math/differential-calculus/maxima-and-minima/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/constraints-and-lagrange-multipliers/
 ---
 
 ## The problem

@@ -1478,6 +1478,8 @@
       url: /math/multivariable-calculus/implicit-and-inverse-functions/
     - title: "Maxima, Minima and Saddles"
       url: /math/multivariable-calculus/maxima-minima-and-saddles/
+    - title: Constraints and Lagrange Multipliers
+      url: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
