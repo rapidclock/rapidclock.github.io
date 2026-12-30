@@ -77,6 +77,10 @@
   auto: false
   home: /math/functions/what-a-function-is/
   definition: "What goes into a function, the x in f(x)."
+- term: "argument reduction"
+  also: ["shrinking the argument"]
+  home: /math/series-and-approximation/the-series-everyone-uses/
+  definition: "Replacing x by a small number with a law of the function, before a series is summed. For the sine it takes away full turns, for the exponential function it takes out powers of 2."
 - term: "arithmetic mean"
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
   definition: "The ordinary average: the sum of the numbers, divided by how many there are."
@@ -139,6 +143,9 @@
   also: ["binomial coefficients"]
   home: /math/advanced-algebra/binomial-theorem/
   definition: "The number of ways to choose k things out of n. It is also the number in front of a term when (a + b)ⁿ is multiplied out."
+- term: "binomial series"
+  home: /math/series-and-approximation/the-series-everyone-uses/
+  definition: "The series of (1 + x) to the power a, for any number a. Each coefficient is the last one times (a − k)/(k + 1), and it is good for x between −1 and 1."
 - term: "bisection"
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "Finding a zero by halving: keep the half of the interval across which the sign changes, and repeat. Each step halves the possible error."

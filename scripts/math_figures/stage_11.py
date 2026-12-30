@@ -1162,3 +1162,182 @@ def _():
     f.text(400 + 270 * 2.45 / 2.85, 34 + 240 * (1 - 0.52 / 2), "parabola: 0.26 at 0", "warn", 13.5, bold=True)
     f.text(52 + 270 * 0.15 / 1.3 + 14, 34 + 240 * (1 - 0.151 / 0.26) - 8, "both: 0.15", "ink", 13.5, "start", bold=True)
     return f
+
+
+# -- 11.5 the series everyone uses -----------------------------------------------
+
+
+@figure("se-bell")
+def _():
+    f = Fig(700, 316, "A wave that starts at full height and fades. A dashed curve touches its tops and sinks from 1 towards 0. Boxes point to the parts: the fading needs e to the power x, the wave needs a sine, the next key needs a twelfth root of 2, the volume wheel needs a logarithm.")
+    ax = Axes(f, (40, 30, 440, 240), (0, 1.5), (-1.1, 1.1), grid=(0.25, 0.5), ticks=(0.25, 0.5), xname="", yname="", tick_labels=False)
+    ax.plot(lambda t: math.exp(-3 * t) * math.sin(2 * math.pi * 4.4 * t), "active", 2.6, samples=1500)
+    ax.plot(lambda t: math.exp(-3 * t), "warn", 2, dash=True)
+    ax.plot(lambda t: -math.exp(-3 * t), "warn", 1.4, dash=True)
+    for v in (0, 0.5, 1, 1.5):
+        f.text(ax.X(v), 290, show(v, 1), "muted", 11)
+    f.text(260, 308, "time in seconds", "ink", 13)
+    ax.label(0.36, math.exp(-1.08), "the fading: e to a power", "warn", 13.5, "start", dx=8, dy=-10, bold=True)
+    ax.label(0.62, -0.5, "the wave: a sine", "active", 13.5, "start", bold=True)
+    for k, (top, foot) in enumerate((("the next key:", "times 2 to the 1/12"), ("the volume wheel:", "a logarithm"))):
+        f.rect(504, 74 + 92 * k, 178, 62, "path", None, 1.6, r=6)
+        f.text(593, 98 + 92 * k, top, "ink", 13.5)
+        f.text(593, 119 + 92 * k, foot, "path", 13.5, bold=True)
+    return f
+
+
+@figure("se-layers")
+def _():
+    f = Fig(700, 330, "The sine curve from 0 to 14. The polynomials with one to eight terms leave it one after the other, alternately upwards and downwards, the first at about 1, the last at about 7.")
+    ax = _panel(f, (40, 20, 560, 276), (0, 14), (-2.6, 2.6), (1, 1), (0, 2, 4, 6, 8, 10, 12, 14), (-2, -1, 1, 2))
+    c = [0.0] * 16
+    for k in range(1, 16, 2):
+        c[k] = (-1) ** (k // 2) / math.factorial(k)
+    for m in range(1, 9):
+        cut = c[: 2 * m]
+        ax.plot(lambda x, cut=cut: _ps(cut, x), "warn" if m % 2 else "compare", 1.9, samples=1500)
+    ax.plot(math.sin, "path", 4)
+
+    def leaves(m, v):
+        return next(k / 100 for k in range(1400) if abs(_ps(c[: 2 * m], k / 100)) >= v)
+
+    for m in range(1, 9):
+        up = m % 2
+        ax.label(leaves(m, 2.6), 2.6 if up else -2.6, str(m), "warn" if up else "compare", 14, dx=0 if up else 12, dy=-9 if up else -9, bold=True)
+    ax.label(14, math.sin(14), "sin x", "path", 14, "start", dx=8, bold=True)
+    f.text(618, 262, "1 to 8:", "ink", 13, "start", bold=True)
+    f.text(618, 279, "how many", "ink", 13, "start")
+    f.text(618, 295, "terms", "ink", 13, "start")
+    return f
+
+
+@figure("se-falls")
+def _():
+    f = Fig(680, 340, "Size of the coefficients on a logarithmic scale against the power from 0 to 12. The geometric series stays at 1. The logarithm sinks to one twelfth, the root to about one hundredth, and the exponential function to two billionths.")
+    ax = _panel(f, (64, 20, 440, 278), (0, 12), (-9, 0.6), (1, 1), (0, 2, 4, 6, 8, 10, 12), (0, -3, -6, -9), fy=lambda v: {0: "1", -3: "0.001", -6: "10⁻⁶", -9: "10⁻⁹"}[v])
+    root = [abs(v) for v in _root1103(13)]
+    rows = (
+        ([1.0] * 13, "muted"),
+        ([None] + [1 / k for k in range(1, 13)], "compare"),
+        (root, "new"),
+        ([1 / math.factorial(k) for k in range(13)], "warn"),
+    )
+    for row, colour in rows:
+        pts = [(k, math.log10(v)) for k, v in enumerate(row) if v]
+        f.poly([(ax.X(k), ax.Y(v)) for k, v in pts], colour, None, 2)
+        for k, v in pts:
+            ax.dot(k, v, colour)
+    ax.label(12, 0, "1/(1 − x): all 1", "ink", 13.5, "start", dx=12, dy=-6, bold=True)
+    ax.label(12, math.log10(1 / 12), "ln(1 + x): 1/k", "compare", 13.5, "start", dx=12, dy=-6, bold=True)
+    ax.label(12, math.log10(root[12]), "√(1 + x)", "new", 13.5, "start", dx=12, dy=2, bold=True)
+    ax.label(12, -8.68, "eˣ, sin x, cos x:", "warn", 13.5, "start", dx=12, dy=-12, bold=True)
+    ax.label(12, -8.68, "1/k!", "warn", 13.5, "start", dx=12, dy=6, bold=True)
+    ax.label(6, -9, "power k", "ink", 13.5, dy=36)
+    return f
+
+
+@figure("se-fold")
+def _():
+    f = Fig(700, 262, "One full wave of the sine and of the cosine from 0 to 2 pi, cut into eight strips. In the first strip, up to pi over 4, both curves are drawn thick. In the other strips they are thin.")
+    ax = Axes(f, (44, 22, 600, 184), (0, 2 * math.pi), (-1.15, 1.15), grid=(math.pi / 4, 0.5), ticks=(math.pi / 4, 0.5), xname="", yname="", tick_labels=False)
+    q = math.pi / 4
+    ax.area([(0, -1.15), (0, 1.15), (q, 1.15), (q, -1.15)], "active")
+    ax.seg(0, 0, q, 0, "ink", 1.5)
+    ax.plot(math.sin, "path", 1.8)
+    ax.plot(math.cos, "compare", 1.8)
+    ax.plot(math.sin, "path", 6, domain=(0, q))
+    ax.plot(math.cos, "compare", 6, domain=(0, q))
+    for k, s in ((1, "π/4"), (2, "π/2"), (4, "π"), (6, "3π/2"), (8, "2π")):
+        f.text(ax.X(k * q), 222, s, "muted", 12)
+    ax.label(2.0, math.sin(2.0), "sine", "path", 13.5, "start", dx=8, dy=-6, bold=True)
+    ax.label(5.35, math.cos(5.35), "cosine", "compare", 13.5, "end", dx=-10, dy=-4, bold=True)
+    f.text(ax.X(q / 2), 246, "calculated", "active", 13.5, bold=True)
+    f.text(ax.X(4.5 * q), 246, "copied: shifted, mirrored or turned over", "ink", 13.5)
+    return f
+
+
+@figure("se-bits")
+def _():
+    f = Fig(660, 330, "The miss on a logarithmic scale against x from 0.2 to a quarter turn. At pi over 4 the curves for 3, 4 and 5 terms stand at 0.00004, 0.0000003 and 0.000000002. At pi over 2 only the one with 5 terms is below the dashed line at 0.000015.")
+    ax = _panel(f, (76, 20, 420, 268), (0, 1.7), (-10, -2), (math.pi / 8, 1), (), (-2, -4, -6, -8, -10), fy=lambda v: {-2: "0.01", -4: "0.0001", -6: "10⁻⁶", -8: "10⁻⁸", -10: "10⁻¹⁰"}[v])
+
+    def miss(x, m):
+        return sum((-1) ** (j - m) * x ** (2 * j + 1) / math.factorial(2 * j + 1) for j in range(m, m + 8))
+
+    bar = math.log10(1 / 65536)
+    ax.seg(0, bar, 1.7, bar, "ink", 1.8, dash=True)
+    for m, colour in ((3, "warn"), (4, "compare"), (5, "active")):
+        ax.plot(lambda x, m=m: math.log10(miss(max(x, 0.02), m)), colour, 3, domain=(0.05, math.pi / 2))
+        ax.dot(math.pi / 2, math.log10(miss(math.pi / 2, m)), colour)
+        ax.dot(math.pi / 4, math.log10(miss(math.pi / 4, m)), colour)
+        ax.label(math.pi / 2, math.log10(miss(math.pi / 2, m)), f"{m} terms", colour, 13.5, "start", dx=44, dy=0, bold=True)
+    ax.label(1.7, bar, "16 binary digits", "ink", 13.5, "start", dx=8, dy=0)
+    for v, s in ((math.pi / 4, "π/4"), (math.pi / 2, "π/2"), (0, "0")):
+        f.text(ax.X(v), 304, s, "muted", 12)
+    ax.label(0.85, -10, "x", "ink", 14, dy=32)
+    ax.label(0, -2, "miss", "ink", 13.5, "start", dx=10, dy=12)
+    return f
+
+
+@figure("se-cancel")
+def _():
+    f = Fig(700, 336, "Thirty bars at x = minus 12. They point up and down in turn and grow to plus and minus 18,614 at the terms 11 and 12, then they shrink to nothing at about 28.")
+    ax = _panel(f, (70, 20, 560, 276), (-0.7, 29.7), (-21, 21), (5, 5), (0, 5, 10, 15, 20, 25), (-20, -10, 10, 20), fy=lambda v: _thousands(1000 * v))
+    for k in range(30):
+        v = (-12) ** k / math.factorial(k) / 1000
+        _column(ax, k - 0.36, k + 0.36, v, "warn" if k % 2 else "compare")
+    ax.label(12, 18.614, "18,614", "compare", 13.5, "start", dx=14, dy=2, bold=True)
+    ax.label(11, -18.614, "−18,614", "warn", 13.5, "end", dx=-14, dy=0, bold=True)
+    ax.label(24, 0, "sum of all bars: 0.000006", "ink", 13.5, dx=4, dy=-24, bold=True)
+    ax.label(15, -21, "term number", "ink", 13, dy=36)
+    return f
+
+
+@figure("se-terms")
+def _():
+    f = Fig(700, 272, "Three pictures with bars. A: 1, 3, 4.5, 4.5, 3.4, 2, 1, 0.4, 0.2, all upwards. B: 0.8, minus 0.32, 0.17, minus 0.10, 0.07 and so on, in turn up and down, slowly falling. C: 3, minus 4.5, 2.0, minus 0.4, 0.05.")
+    sets = (
+        ("A", [3**k / math.factorial(k) for k in range(9)], (0, 5), 1, (0, 2, 4)),
+        ("B", [(-1) ** (k + 1) * 0.8**k / k for k in range(1, 10)], (-0.5, 1), 0.25, (-0.5, 0.5, 1)),
+        ("C", [(-1) ** k * 3 ** (2 * k + 1) / math.factorial(2 * k + 1) for k in range(6)], (-5, 4), 1, (-4, -2, 2)),
+    )
+    for i, (name, row, yr, step, ys) in enumerate(sets):
+        ax = _panel(f, (46 + 226 * i, 36, 184, 200), (0, 9.4), yr, (1, step), (), ys)
+        for k, v in enumerate(row):
+            _column(ax, k + 0.3, k + 0.9, v, "warn" if v < 0 else "compare")
+        f.text(138 + 226 * i, 20, name, "ink", 17, bold=True)
+    return f
+
+
+@figure("se-seventy")
+def _():
+    f = Fig(660, 330, "Rate from 0 to 20 per cent. The number for growth rises from 69.3 through 72 at 7.8 per cent to 76. The number for loss sinks from 69.3 to 62. Dashed lines lie at 70 and 72.")
+    ax = _panel(f, (56, 20, 420, 262), (0, 20.5), (60, 78), (2, 2), (0, 5, 10, 15, 20), (60, 65, 70, 75))
+    ln2 = math.log(2)
+    for v in (70, 72):
+        ax.seg(0, v, 20.5, v, "ink", 1.6, dash=True)
+        ax.label(20.5, v, str(v), "ink", 14, "start", dx=10, bold=True)
+    ax.plot(lambda p: p * ln2 / math.log1p(p / 100) if p > 0.01 else 100 * ln2, "active", 3.2)
+    ax.plot(lambda p: -p * ln2 / math.log1p(-p / 100) if p > 0.01 else 100 * ln2, "warn", 3.2)
+    ax.dot(7.85, 72, "active")
+    ax.dot(1.98, 70, "active")
+    ax.label(20.5, 76.1, "growth", "active", 13.5, "start", dx=10, bold=True)
+    ax.label(20.5, 61.95, "loss", "warn", 13.5, "start", dx=10, bold=True)
+    ax.label(10, 60, "rate in per cent a year", "ink", 13.5, dy=36)
+    ax.label(0, 78, "years times rate", "ink", 13.5, "start", dx=10, dy=12)
+    return f
+
+
+@figure("se-loss")
+def _():
+    f = Fig(660, 326, "The sum of the first N terms against N from 0 to 4,000. It starts at 0, is 451 at 600 terms and comes close to the dashed line at 1,000 only after about 4,000.")
+    ax = _panel(f, (64, 20, 440, 256), (0, 4), (0, 1100), (0.5, 250), (0, 1, 2, 3, 4), (0, 250, 500, 750, 1000), fx=lambda v: _thousands(1000 * v), fy=_thousands)
+    ax.seg(0, 1000, 4, 1000, "ink", 1.7, dash=True)
+    ax.plot(lambda k: 1000 * (1 - 0.999 ** (1000 * k)), "active", 3.4)
+    ax.dot(0.6, 1000 * (1 - 0.999**600), "active")
+    ax.dot(0.008, 7.97, "warn")
+    ax.label(0.6, 451, "600 terms: 451", "active", 13.5, "start", dx=12, dy=10, bold=True)
+    ax.label(0.008, 7.97, "8 terms: 8", "warn", 13.5, "start", dx=16, dy=-12, bold=True)
+    ax.label(4, 1000, "true: 1/P = 1,000", "ink", 13.5, "start", dx=8)
+    ax.label(2, 0, "number of terms N", "ink", 13.5, dy=36)
+    return f

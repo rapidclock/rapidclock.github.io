@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/the-second-derivative/
   - /math/differential-calculus/lhopitals-rule/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/the-series-everyone-uses/
 ---
 
 ## The problem

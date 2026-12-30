@@ -2488,6 +2488,65 @@ function hug(p) {
 }
 /* end of hug */
 
+/* The terms of a series as bars, their running sum, and what a chip with seven digits makes of it. */
+const HEAPS = {
+  exp: { label: "e to the power x", f: Math.exp, first: () => 1, next: (t, k, x, r) => r(t * x) / k },
+  sin: { label: "sin x", f: Math.sin, first: (x) => x, next: (t, k, x, r) => r(-t * r(x * x)) / (2 * k * (2 * k + 1)) },
+  cos: { label: "cos x", f: Math.cos, first: () => 1, next: (t, k, x, r) => r(-t * r(x * x)) / ((2 * k - 1) * 2 * k) },
+};
+function heap(p) {
+  const one = HEAPS[p.which] || HEAPS.exp;
+  const x = Math.round(num(p.x, -6, -15, 15) * 2) / 2;
+  const n = Math.round(num(p.n, 30, 1, 60));
+  const chip = Math.fround;
+  let term = one.first(x);
+  let rough = chip(term);
+  let sum = term;
+  let dirty = rough;
+  const terms = [term];
+  const sums = [sum];
+  for (let k = 1; k < n; k++) {
+    term = one.next(term, k, x, (v) => v);
+    rough = chip(one.next(rough, k, x, chip));
+    sum += term;
+    dirty = chip(dirty + rough);
+    terms.push(term);
+    sums.push(sum);
+  }
+  const truth = one.f(x);
+  const top = Math.max(...terms.map(Math.abs), ...sums.map(Math.abs), 1e-9);
+  const mixed = terms.some((v) => v < 0) && terms.some((v) => v > 0);
+  const base = mixed ? 0 : -5.6;
+  const tall = (mixed ? 5.6 : 11.2) / top;
+  const Y = (v) => base + v * tall;
+  const wide = 18 / n;
+  const X = (k) => -9 + (k + 0.5) * wide;
+  const prims = [segment("ground", -9.4, base, 9.4, base, "muted", { width: 1.5 })];
+  terms.forEach((v, k) => {
+    const a = X(k) - 0.36 * wide;
+    const b = X(k) + 0.36 * wide;
+    prims.push({ k: "path", id: `bar${k}`, state: v < 0 ? "warn" : "compare", fill: true, width: 1, closed: true, points: [[sx(a), sy(base)], [sx(a), sy(Y(v))], [sx(b), sy(Y(v))], [sx(b), sy(base)]] });
+  });
+  prims.push({ k: "path", id: "sums", state: "new", width: 2.5, points: sums.map((v, k) => [sx(X(k)), sy(Y(v))]) });
+  if (n <= 24) sums.forEach((v, k) => prims.push({ k: "dot", id: `s${k}`, x: sx(X(k)), y: sy(Y(v)), r: 3.5, state: "new" }));
+  const large = Math.max(...terms.map(Math.abs));
+  const word = (v) => (v === 0 ? "0" : Math.abs(v) >= 1e5 ? String(Math.round(v)).replace("-", "−") : Math.abs(v) >= 0.001 ? show(v, 5) : v.toFixed(8).replace(/0+$/, "").replace("-", "−"));
+  const done = Math.abs(sum - truth) <= 1e-7 * Math.max(large, Math.abs(truth));
+  const lost = large / Math.max(Math.abs(truth), 1e-300);
+  const wrong = Math.abs(dirty - truth) / Math.abs(truth);
+  let line;
+  if (!done) line = "Not enough terms yet. The bars are still tall, or the sum has not settled.";
+  else if (wrong > 0.5) line = "The terms are down to nothing, and the chip is still completely wrong. All its digits were used up by the tall bars.";
+  else if (lost > 100) line = `The tallest bar is about ${lost >= 1000 ? Math.round(lost / 1000) + " thousand" : Math.round(lost)} times the answer. So many digits cancel.`;
+  else line = mixed ? "The signs change, but no bar is much taller than the answer. Little is lost." : "All bars point the same way. Nothing cancels.";
+  return {
+    prims,
+    caption: line,
+    panels: [{ label: "tallest bar", value: word(large), state: "compare" }, { label: "chip says", value: word(dirty), state: "warn" }, { label: "true value", value: word(truth), state: "new" }],
+  };
+}
+/* end of heap */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2718,6 +2777,12 @@ const FAMILIES = {
     title: "How long does a polynomial hug the curve?",
     fields: [{ name: "which", label: "curve", type: "select", value: "sin", options: Object.entries(TOUCHED).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "order", 0, 8, 1, 2), slider("a", "place of contact", -2.5, 2.5, 0.05, 0.5)],
     build: hug,
+  },
+  heap: {
+    own: true,
+    title: "What the terms add up to",
+    fields: [{ name: "which", label: "function", type: "select", value: "exp", options: Object.entries(HEAPS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "your x", -15, 15, 0.5, -6), slider("n", "number of terms", 1, 60, 1, 30)],
+    build: heap,
   },
   columns: {
     title: "An area between two staircases",
