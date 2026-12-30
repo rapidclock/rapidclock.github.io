@@ -4032,6 +4032,66 @@ function fallline(p) {
 }
 /* end of fallline */
 
+/* A ship on a sea whose temperature depends on time and place: the chart, and what ship and buoy read. */
+function ferry(p) {
+  const v = num(p.v, 20, -30, 30);
+  const a = num(p.a, 0.4, -1, 1);
+  const b = num(p.b, -0.05, -0.1, 0.1);
+  const road = b * v;
+  const total = a + road;
+  const prims = [];
+  const far = 60;
+  const tx = (t) => sx(-8.6 + 3.7 * t);
+  const xy = (x) => sy(-0.4 + (4.8 * x) / far);
+  prims.push({ k: "path", id: "frame", points: [[0, -far], [2, -far], [2, far], [0, far], [0, -far]].map(([t, x]) => [tx(t), xy(x)]), state: "muted", width: 1 });
+  const step = Math.abs(b) > 0.055 ? 1 : 0.5;
+  let count = 0;
+  for (let k = -20; k <= 20; k++) {
+    const d = k * step;
+    const ends = [];
+    const add = (t, x) => { if (t > -1e-9 && t < 2 + 1e-9 && Math.abs(x) < far + 1e-9 && !ends.some((e) => Math.hypot(e[0] - t, (e[1] - x) / far) < 1e-6)) ends.push([t, x]); };
+    if (Math.abs(b) > 1e-9) { add(0, d / b); add(2, (d - 2 * a) / b); }
+    if (Math.abs(a) > 1e-9) { add((d + b * far) / a, -far); add((d - b * far) / a, far); }
+    if (ends.length >= 2) prims.push({ k: "path", id: `c${count++}`, points: ends.slice(0, 2).map(([t, x]) => [tx(t), xy(x)]), state: "path", width: 1.3 });
+  }
+  prims.push({ k: "edge", id: "buoy", x1: tx(0), y1: xy(0), x2: tx(2), y2: xy(0), state: "done", width: 3.4, arrow: true });
+  prims.push({ k: "edge", id: "ship", x1: tx(0), y1: xy(0), x2: tx(2), y2: xy(2 * v), state: "active", width: 3.8, arrow: true });
+  prims.push({ k: "text", id: "t1", x: tx(1), y: sy(5.6), text: "north upwards, time to the right", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t2", x: sx(5.2), y: sy(5.6), text: "what they read", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "h1", x: tx(2), y: sy(-6.1), text: "2 hours", size: 12, state: "muted" });
+  const top = Math.max(1, Math.ceil(2 * Math.max(Math.abs(a), Math.abs(total)) - 1e-9));
+  const px = (t) => sx(2 + 2.9 * t);
+  const py = (d) => sy(-0.4 + (4.4 * d) / top);
+  prims.push({ k: "edge", id: "base", x1: px(0), y1: py(0), x2: px(2.15), y2: py(0), state: "muted", width: 1.3, arrow: true });
+  prims.push({ k: "edge", id: "up", x1: px(0), y1: py(-top), x2: px(0), y2: py(top * 1.05), state: "muted", width: 1.3, arrow: true });
+  for (const [id, d] of [["m0", -top], ["m1", 0], ["m2", top]]) prims.push({ k: "text", id, x: px(0) - 24, y: py(d), text: `${12 + d} °C`, size: 12, state: "muted" });
+  prims.push({ k: "path", id: "rb", points: [[px(0), py(0)], [px(2), py(2 * a)]], state: "done", width: 3 });
+  prims.push({ k: "path", id: "rs", points: [[px(0), py(0)], [px(2), py(2 * total)]], state: "active", width: 3.4 });
+  const close = Math.abs(2 * (a - total)) / top < 0.12;
+  prims.push({ k: "text", id: "nb", x: px(1.72), y: py(1.72 * a) + (a >= total ? -15 : 17), text: "buoy", size: 14, state: "done" });
+  prims.push({ k: "text", id: "ns", x: px(1.72), y: py(1.72 * total) + (a >= total ? 17 : -15), text: "ship", size: 14, state: "active" });
+  const flat = Math.abs(total) < 0.005;
+  const way = (r) => (r > 0 ? "rises" : "falls");
+  let caption = "";
+  if (flat && Math.abs(a) < 0.005 && Math.abs(b) < 1e-9) caption = "The water is the same everywhere and always.";
+  else if (flat && Math.abs(v) < 0.5) caption = "The ship stands still, and the water at this place does not change.";
+  else if (flat) caption = "The ship travels along a line of equal temperature. Its screen stands still.";
+  else if (Math.abs(a) < 0.005) caption = `At a fixed place nothing changes. The number on the ship ${way(total)} only because it moves.`;
+  else if (a * total < 0) caption = `At a fixed place the temperature ${way(a)}. On the ship it ${way(total)}.`;
+  else if (close) caption = `Ship and buoy read ${Math.abs(road) < 0.005 ? "" : "almost "}the same: the temperature ${way(a)}.`;
+  else caption = `At a fixed place the temperature ${way(a)}. On the ship it ${way(total)} too, but ${Math.abs(total) > Math.abs(a) ? "faster" : "more slowly"}.`;
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "time passes, ∂T/∂t", value: `${show(a, 1)} per hour` },
+      { label: "the place changes", value: `${show(b, 2)} · ${show(v, 0)} = ${show(road, 2)}` },
+      { label: "on the ship, dT/dt", value: `${show(total, 2)} per hour` },
+    ],
+  };
+}
+/* end of ferry */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4413,6 +4473,16 @@ const FAMILIES = {
       slider("angle", "direction you walk, in degrees", 0, 360, 5, 90),
     ],
     build: fallline,
+  },
+  ferry: {
+    own: true,
+    title: "The thermometer that travels",
+    fields: [
+      slider("v", "speed of the ship to the north, km per hour", -30, 30, 1, 20),
+      slider("a", "the sea warms up, degrees per hour", -1, 1, 0.1, 0.4),
+      slider("b", "one km further north, degrees", -0.1, 0.1, 0.01, -0.05),
+    ],
+    build: ferry,
   },
   columns: {
     title: "An area between two staircases",

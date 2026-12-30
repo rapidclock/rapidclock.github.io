@@ -669,3 +669,149 @@ def _():
         f.head(ax.X(a[0]), ax.Y(a[1]), ax.X(b[0]), ax.Y(b[1]), "active", 11)
     ax.dot(0, 0, "ink")
     return f
+
+
+# -- 13.4 chain rule in several variables --------------------------------------------
+
+
+def _stop(f, x, y, name, colour="path", value=None, r=19):
+    """A point of a map of dependence, with its name and, below it, its value."""
+    f.out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" class="s-{colour} f-surface" stroke-width="2.2"/>')
+    f.text(x, y, name, colour, 15, bold=True)
+    if value is not None:
+        f.text(x, y + r + 12, value, "ink", 13)
+
+
+def _road(f, a, b, rate="", colour="ink", side=1, r=19, bend=0.0, away=13, size=13.5):
+    """An arrow from stop a to stop b with its rate beside it; bend pushes the middle to one side."""
+    (x1, y1), (x2, y2) = a, b
+    d = math.dist(a, b)
+    nx, ny = (y2 - y1) / d, -(x2 - x1) / d
+    mx, my = (x1 + x2) / 2 + 2 * bend * nx, (y1 + y2) / 2 + 2 * bend * ny
+    at = lambda t: ((1 - t) ** 2 * x1 + 2 * t * (1 - t) * mx + t * t * x2, (1 - t) ** 2 * y1 + 2 * t * (1 - t) * my + t * t * y2)  # noqa: E731
+    pts = [at(i / 40) for i in range(41)]
+    pts = [p for p in pts if math.dist(p, a) > r + 2 and math.dist(p, b) > r + 5]
+    f.poly(pts, colour, None, 2.2)
+    f.head(*pts[-3], *(pts[-1][0] + 0.0, pts[-1][1]), colour, 10)
+    if rate:
+        cx, cy = at(0.5)
+        f.text(cx + side * away * nx, cy + side * away * ny, rate, colour, size, bold=True)
+
+
+@figure("mr-ferry")
+def _():
+    f = Fig(560, 330, "Time to the right, distance to the north upwards. Slanted parallel lines of equal temperature from 9 to 13 degrees rise to the right, the warm ones below. A level arrow, the buoy, crosses to warmer lines. A steep arrow, the ferry, crosses to colder lines.")
+    ax = _panel(f, (56, 28, 420, 250), (0, 3), (0, 70), (1, 20), (0, 1, 2, 3), (0, 20, 40, 60))
+    warm = lambda t, x: 12 + 0.4 * t - 0.05 * x  # noqa: E731
+    for level in (9, 9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13):
+        pts = [(t / 20, (12 + 0.4 * t / 20 - level) / 0.05) for t in range(61)]
+        pts = [p for p in pts if 0 <= p[1] <= 70]
+        if len(pts) > 1:
+            ax.seg(*pts[0], *pts[-1], "path", 1.5)
+            if pts[-1][0] > 2.9:
+                ax.label(3, pts[-1][1], f"{level:g} °C", "path", 12.5, "start", dx=8)
+    ax.seg(0, 20, 3, 20, "done", 3.6, arrow=True)
+    ax.seg(0, 5, 3, 65, "active", 3.6, arrow=True)
+    _plate(f, ax.X(1.05), ax.Y(20) + 16, "buoy", "done", 14)
+    _plate(f, ax.X(1.62), ax.Y(47), "ferry", "active", 14)
+    f.text(14, 13, "kilometres to the north", "ink", 13, "start")
+    f.text(266, 318, "hours", "ink", 13)
+    assert abs(warm(1, 25) - warm(0, 5) + 0.6) < 1e-9
+    return f
+
+
+@figure("mr-roads")
+def _():
+    f = Fig(620, 230, "Two small diagrams. Left: from t one arrow to x and one to y, with the rates dx over dt and dy over dt, and from both an arrow to z. Right: from t one arrow to x and on to T, and one bent arrow directly from t to T.")
+    t, x, y, z = (34, 112), (150, 44), (150, 180), (266, 112)
+    _road(f, t, x, "x′", side=1)
+    _road(f, t, y, "y′", side=-1)
+    _road(f, x, z, "∂z/∂x", side=1, away=24)
+    _road(f, y, z, "∂z/∂y", side=-1, away=24)
+    for p, name in ((t, "t"), (x, "x"), (y, "y"), (z, "z")):
+        _stop(f, *p, name)
+    t, x, z = (366, 150), (476, 60), (586, 150)
+    _road(f, t, x, "x′ = 20", side=1, away=30)
+    _road(f, x, z, "−0.05", "compare", side=1, away=26)
+    _road(f, t, z, "+0.4", "done", side=-1, bend=-22, away=14)
+    for p, name in ((t, "t"), (x, "x"), (z, "T")):
+        _stop(f, *p, name)
+    return f
+
+
+@figure("mr-price")
+def _():
+    f = Fig(580, 250, "A diagram from the price p to the takings R. A bent arrow goes directly, with the rate 300. Another goes to the number of portions n, with minus 120, and on to R with 2. A third goes to the size q with 20, on to n with 4, and on to R.")
+    p, q, n, r = (34, 128), (190, 206), (346, 128), (546, 128)
+    _road(f, p, n, "−120", "compare", side=1)
+    _road(f, p, q, "20", "done", side=-1)
+    _road(f, q, n, "4", "done", side=-1)
+    _road(f, n, r, "2", "ink", side=1)
+    _road(f, p, r, "300", "path", side=1, bend=92)
+    _stop(f, *p, "p", value=None)
+    _stop(f, *q, "q")
+    _stop(f, *n, "n")
+    _stop(f, *r, "R")
+    f.text(34, 166, "2 €", "ink", 13)
+    f.text(190, 238, "100 g", "ink", 13)
+    f.text(346, 166, "300", "ink", 13)
+    f.text(546, 166, "600 €", "ink", 13)
+    return f
+
+
+@figure("mr-leaves")
+def _():
+    f = Fig(520, 320, "The layer of leaves in grams per square metre against months from 0 to 8. The true curve rises to 363 at two months, bending, and then falls slowly. A dashed line rises straight to 400 at two months and then stays level.")
+    ax = _panel(f, (56, 28, 420, 236), (0, 8), (0, 450), (1, 100), (0, 2, 4, 6, 8), (0, 100, 200, 300, 400))
+    top = 2000 * (1 - math.exp(-0.2))
+    ax.seg(0, 0, 2, 400, "compare", 2.6, dash=True)
+    ax.seg(2, 400, 8, 400, "compare", 2.6, dash=True)
+    ax.plot(lambda t: 2000 * (1 - math.exp(-0.1 * t)) if t < 2 else top * math.exp(-0.1 * (t - 2)), "active", 3.2, (0, 8))
+    ax.dot(2, top, "ink", "363", dx=-8, dy=26)
+    ax.label(6.5, 400, "wrong rule", "compare", 14, "middle", dy=-13, bold=True)
+    ax.label(6.5, top * math.exp(-0.45), "true layer", "active", 14, "middle", dy=-15, bold=True)
+    f.text(14, 13, "grams per square metre", "ink", 13, "start")
+    f.text(266, 308, "months", "ink", 13)
+    return f
+
+
+@figure("mr-bus")
+def _():
+    f = Fig(600, 300, "A diagram with the bus 600, the guide 40 and the hours 8 on the left. Guide and hours lead to F with 320, F and the bus lead to S with 920, S and the people 40 lead to Q with 23, Q and the lunch 12 lead to the price P with 35.")
+    g, h, b, fee, s, n, q, lunch, p = (34, 128), (34, 238), (150, 40), (150, 182), (286, 112), (286, 234), (420, 170), (420, 48), (560, 110)
+    for a, c in ((g, fee), (h, fee), (b, s), (fee, s), (s, q), (n, q), (q, p), (lunch, p)):
+        _road(f, a, c)
+    for at, name, value, colour in ((g, "G", "40", "path"), (h, "H", "8", "path"), (b, "B", "600", "path"), (fee, "F", "320", "ink"), (s, "S", "920", "ink"), (n, "N", "40", "path"), (q, "Q", "23", "ink"), (lunch, "L", "12", "path"), (p, "P", "35", "active")):
+        _stop(f, *at, name, colour, value)
+    return f
+
+
+@figure("mr-pole")
+def _():
+    f = Fig(640, 330, "Left: a pole with slanted stripes; a level arrow shows how the paint moves, an upright arrow what the eye sees. Right: a plane of velocities with the falling line 3u plus 4v equals 2; the arrows to (2, minus 1), to (minus 2, 2) and to the nearest point of the line, 0.24 and 0.32, all end on it.")
+    x0, x1, y0, y1 = 70, 142, 40, 290
+    lean = lambda x: 44 * (x - x0) / (x1 - x0)  # noqa: E731
+    for k in range(-2, 6):
+        a = y0 + 52 * k
+        top = [(x0 + i, max(y0, min(y1, a + lean(x0 + i)))) for i in range(x1 - x0 + 1)]
+        low = [(x, max(y0, min(y1, a + 26 + lean(x)))) for x, _y in top]
+        if max(q[1] - p[1] for p, q in zip(top, low)) > 1:
+            f.poly(top + low[::-1], "warn", "warn", 1, closed=True)
+    f.rect(x0, y0, x1 - x0, y1 - y0, "ink", None, 2)
+    f.rect(x0 - 8, y0 - 14, x1 - x0 + 16, 14, "ink", "muted", 2)
+    f.rect(x0 - 8, y1, x1 - x0 + 16, 14, "ink", "muted", 2)
+    f.line(x1 + 14, 190, x1 + 78, 190, "path", 3.4, arrow=True)
+    f.text(x1 + 14, 210, "the paint", "path", 13.5, "start", bold=True)
+    f.line(x1 + 26, 140, x1 + 26, 76, "active", 3.4, arrow=True)
+    f.text(x1 + 38, 100, "the eye", "active", 13.5, "start", bold=True)
+    ax = _plane(f, (330, 34, 280, 260), (-2.6, 3), (-2.2, 3), 1)
+    ax.seg(-2.6, (2 + 7.8) / 4, 3, (2 - 9) / 4, "done", 2.6)
+    for u, v, c in ((2, -1, "path"), (-2, 2, "compare"), (0.24, 0.32, "active")):
+        ax.seg(0, 0, u, v, c, 3.2, arrow=c != "active")
+        ax.dot(u, v, "ink" if c != "active" else "active")
+    ax.label(2, -1, "(2, −1)", "path", 13.5, "end", dx=-4, dy=18, bold=True)
+    ax.label(0.24, 0.32, "(0.24, 0.32)", "active", 13.5, "start", dx=8, dy=-12, bold=True)
+    ax.label(-2, 2, "(−2, 2)", "compare", 13.5, "start", dx=8, dy=-10, bold=True)
+    f.text(618, ax.Y(0) + 14, "u", "ink", 14)
+    f.text(ax.X(0) + 14, 26, "v", "ink", 14)
+    return f

@@ -219,3 +219,74 @@ def _(a):
     stripes = [_toward(sure, (1.0, b, 1.0), (0.6, 0.8, 0)) for b in (0, 1, 1.4, 2)]
     a("paper, stripes", _all(list(zip(stripes, ("2.40", "0.80", "0.16", "-0.80")))) and sum(v > 0 for v in stripes) / 4 == 0.75, says="Three of four are positive, and the score is 0.75.")
     a("paper, work it", all(rounds_to(_toward(sure, (1.0, b, 1.0), (0, 0, 1)), "0.010") for b in (0, 1, 1.4, 2)) and _near([_toward(sure, (1.0, b, 1.0), (0, 1, 0)) for b in (0, 1, 1.4, 2)], (0, -2, -2.8, -4), 1e-5), says="S = −2b: 0, −2, −2.8, −4.")
+
+
+# ----- 13.4 the chain rule in several variables -----
+
+
+def _rate(f, t, h=1e-5):
+    """The slope of a function of one letter, by a step to each side."""
+    return (f(t + h) - f(t - h)) / (2 * h)
+
+
+def _roads(arrows, start, end):
+    """Multiply along each road from start to end, and add over the roads. arrows: {(from, to): rate}."""
+    if start == end:
+        return 1.0
+    return sum(rate * _roads(arrows, there, end) for (here, there), rate in arrows.items() if here == start)
+
+
+@page(S + "chain-rule-in-several-variables/")
+def _(a):
+    a("problem", close(-0.6 + 0.05 * 20, 0.4), says="so ∂T/∂t = +0.4.")
+    a("step 2", close(_rate(lambda t: (3 * t) ** 2 * (t * t + 1), 1), 54, abs_=1e-4) and 12 * 3 + 9 * 2 == 54, says="At t = 1 that is 54 as well.")
+    a("step 4", all(close(_rate(lambda x: x**x, x), x**x * (1 + math.log(x)), abs_=1e-5) for x in (0.5, 1, 2)), says="There it was")
+    a("proof", close(0.01**3 / (2 * 0.01**2) / 0.01, 0.5), says="But f(t, t) = t/2, and its derivative is ½.")
+
+    price = {("p", "R"): 300, ("p", "n"): -120, ("p", "q"): 20, ("q", "n"): 4, ("n", "R"): 2, ("q", "K"): 1.5, ("n", "K"): 0.5}
+    old = {k: v for k, v in price.items() if k != ("p", "q")}
+    a("example 1", _roads(price, "p", "R") == 220 and _roads(old, "p", "R") == 60 and _roads(price, "p", "K") == 10 and close(2.1 * 296, 621.6), says="so 21.60 more than 600.")
+    v = 0.5 * math.pi / 4 * 0.09 * 25
+    worth = lambda t: 0.5 * math.pi / 4 * (0.3 + 0.004 * t) ** 2 * (25 + 0.3 * t) * (85 + 0.6 * t)
+    a("example 2", _all([(v, "0.8836"), (0.8836 * 0.02667, "0.02357"), (v / 25 * 0.3, "0.0106"), (85 * 0.02357, "2.00"), (85 * 0.0106, "0.90"), (0.6 * v, "0.53"), (_rate(worth, 0, 1e-3), "3.43"), (v * 85, "75.1"), (_rate(worth, 0, 1e-3) / worth(0) * 100, "4.57"), (100 * 0.6 / 85, "0.71")]), says="It grows by")
+    layer = lambda t: 2000 * (1 - math.exp(-0.1 * t))
+    added = lambda t, n=4000: sum(200 * math.exp(-0.1 * (t - (i + 0.5) * t / n)) * t / n for i in range(n))
+    a("example 3", _all([(layer(1), "190"), (_rate(layer, 1), "181"), (200 - 0.1 * layer(1), "181"), (layer(2), "363"), (0.1 * layer(2), "36")]) and close(added(2), layer(2), abs_=1e-3), says="The rule gives 200 − 19.0 = 181.")
+
+    a(1, close(_rate(lambda t: (3 * math.cos(t)) ** 2 + (3 * math.sin(t)) ** 2, 0.7), 0, abs_=1e-6) and close(_rate(lambda t: t * t * (1 - t) ** 2, 2), 12, abs_=1e-5) and close(_rate(lambda t: math.log(3 * math.exp(t)), 0.4), 1, abs_=1e-6), says="(a) 0. (b) 12. (c) 1.")
+    a(2, close(_rate(lambda x: x * x**2, 1.3), 3 * 1.3**2, abs_=1e-5) and _roads({("t", "x"): 2, ("x", "z"): 3, ("x", "y"): 5, ("y", "z"): 7, ("t", "y"): 11}, "t", "z") == 3 * 2 + 7 * 5 * 2 + 7 * 11, says="(a) f_x x′ + f_y y′ + f_z z′. (b) f_x x_v + f_y y_v. (c) f_x + f_y g′. (d) f_x h′ + f_y g_x h′ + f_y g_t.")
+    a(3, _near(_times([[3, -2]], [[1, 2], [4, -1]])[0], (-5, 8)) and close(-5 * 0.01 + 8 * 0.03, 0.19) and -5 * 8 + 8 * 5 == 0, says="(a) −5 and 8. (b) 0.19. (c) 8 : 5.")
+    root = lambda x: x ** (1 / x)
+    a(4, all(close(_rate(root, x), root(x) * (1 - math.log(x)) / x**2, abs_=1e-5) for x in (0.7, 2, 5)) and close(_rate(lambda x: math.sin(x) ** math.cos(x), math.pi / 2), 0, abs_=1e-5) and _all([(root(math.e), "1.4447"), (root(2), "1.4142"), (root(3), "1.4422")]) and close(_rate(lambda x: x * math.exp(x) * math.cos(x), 0.8), math.exp(0.8) * (math.cos(0.8) + 0.8 * math.cos(0.8) - 0.8 * math.sin(0.8)), abs_=1e-5), says="(a) $$x^{1/x}(1 - \\ln x)/x^2$$. (b) 0. (c) eˣ(cos x + x cos x − x sin x).")
+    a(5, close(0.4 - 0.05 * 8, 0) and 0.5 * 0.5 < 0.5, says="(a) False. (b) False. (c) True, without a direct road. (d) False.")
+    a(6, _near([0.3 * (w - 40) for w in (0, 20, -20)], [-12, -6, -18]) and _near([20 / (40 - w) * 60 for w in (0, 20, -20)], [30, 60, 20]), says="(a) 0.3 degrees per km. (b) −12 per hour, half an hour. (c) −6 per hour, one hour. (d) −18 per hour, 20 minutes; the one who rides towards it.")
+    cone = lambda t: math.pi * (2 - 0.1 * t) ** 2 * (30 - 2 * t) / 3
+    a(7, _all([(_rate(cone, 0), "-20.9"), (20.9 / 0.05 / 60, "7"), (cone(0), "125.7"), (cone(1), "105.9"), (cone(0) - cone(1), "19.8"), (100 * 20.944 / cone(0), "16.7")]), says="(a) −20.9 cm³ per hour. (b) The radius. (c) 7 drops. (d) 16.7 per cent.")
+    a(8, _all([(1.01 * 0.98 * 1.04, "1.0294"), (1.03 / 1.025, "1.00488"), (100 * math.log(2) / 0.5, "139")]) and 1.5 * 0.5 == 0.75, says="(a) By the logarithm. (b) +3 per cent. (c) 0.5 per cent, about 140 years. (d) They leave out the products of the changes.")
+    f = lambda x, y: x * x * y + 3 * y
+    polar = lambda r, t: f(r * math.cos(t), r * math.sin(t))
+    r, t = 1.4, 0.6
+    g, q = _grad(f, (r * math.cos(t), r * math.sin(t))), _grad(polar, (r, t))
+    a(9, close(_dot(g, g), q[0] ** 2 + q[1] ** 2 / r**2, abs_=1e-4) and close(math.hypot(0.3, 8 / 20), 0.5), says="(a) See above. (b) Squares and cos² + sin² = 1. (c) The square of the steepest slope; a radian is r long. (d) 0.5 degrees per kilometre.")
+    bus = {("G", "F"): 8, ("H", "F"): 40, ("B", "S"): 1, ("F", "S"): 1, ("S", "Q"): 1 / 40, ("N", "Q"): -920 / 1600, ("Q", "P"): 1, ("L", "P"): 1}
+    fare = lambda b, g, h, n, lunch: (b + g * h) / n + lunch
+    slopes = [_roads(bus, name, "P") for name in "BGHNL"]
+    a(10, _near(slopes, [0.025, 0.2, 1, -0.575, 1]) and _near(_grad(fare, (600.0, 40.0, 8.0, 40.0, 12.0)), slopes, 1e-5) and fare(600, 40, 8, 40, 12) == 35 and rounds_to(fare(600, 40, 8, 41, 12), "34.44") and len(bus) == 8 and 4 + 4 + 3 + 2 + 1 == 14, says="(b) L 1, N −0.575, B 0.025, G 0.20, H 1.00. (c) 1 euro; 0.58 euros. (d) 8 against 14.")
+    a(11, all(close(math.sin(x) * math.cos(c * s), (math.sin(x - c * s) + math.sin(x + c * s)) / 2) for x, c, s in ((0.3, 2, 0.7), (1.9, 0.5, 3))), says="(a) u_x = u_ξ + u_η, u_t = c(u_η − u_ξ). (b) See above. (c) u_ξη = 0. (d) All solutions are F(x − ct) + G(x + ct).")
+    odd = lambda x, p: (x**p - 1) / math.log(x)
+    n = 20000
+    a(12, _all([(math.log(3), "1.0986"), (odd(0.25, 2), "0.676"), (odd(0.75, 2), "1.521"), ((odd(0.25, 2) + odd(0.75, 2)) / 2, "1.099"), (odd(0.5, 1), "0.72")]) and close(sum(odd((i + 0.5) / n, 2) for i in range(n)) / n, math.log(3), abs_=1e-4), says="(a) $$x^a\\ln x$$. (b) 1/(a + 1). (c) 0, and ln(a + 1). (d) ln 3 = 1.099.")
+    hill = lambda x, y: x * x * y - y**3
+    path = lambda s: (s * s + 1, 2 - s)
+    d2 = lambda k, s, h=1e-3: (k(s + h) - 2 * k(s) + k(s - h)) / h**2
+    x, y = path(0.5)
+    a(13, close(d2(lambda s: hill(*path(s)), 0.5), 2 * y * 1**2 + 2 * 2 * x * 1 * -1 - 6 * y * 1 + 2 * x * y * 2, abs_=1e-2) and close(-0.02 * 400, -8) and rounds_to((9.8 / 0.02) ** 0.5, "22") and rounds_to(3.6 * (9.8 / 0.02) ** 0.5, "80"), says="(a) See above. (b) The ground bends; the path bends or speeds up. (c) −8 m/s², the driver feels nearly weightless. (d) At 22 m/s.")
+
+    one, two = [[100, 103], [104, 107]], [[98, 101], [102, 105]]
+    ex = sum(m[j][1] - m[j][0] for m in (one, two) for j in (0, 1)) / 4
+    ey = sum(m[1][i] - m[0][i] for m in (one, two) for i in (0, 1)) / 4
+    et = sum(two[j][i] - one[j][i] for j in (0, 1) for i in (0, 1)) / 4
+    a("paper, count along", (ex, ey, et) == (3, 4, -2) and all(ex * u + ey * w + et == 0 for u, w in ((2, -1), (0, 0.5), (-2, 2))) and close(-et / math.hypot(ex, ey), 0.4), says="it is 2 : 5 = 0.4 cells per picture.")
+    fix = lambda u, w, soft: (u - ex * (ex * u + ey * w + et) / (soft + ex**2 + ey**2), w - ey * (ex * u + ey * w + et) / (soft + ex**2 + ey**2))
+    a("paper, work it", _near(fix(0, 0, 0), (0.24, 0.32)) and _near(fix(1, 0, 0), (0.88, -0.16)) and _near(fix(1, 0, 25), (0.94, -0.08)) and 4 * 2 - 3 * -1 == 11, says="it goes only half the way: (0.94, −0.08).")
+    a("code, solution", 3 * 9 + 2 * 3 == 33 and close(_rate(lambda x: x**3 + x**2, 3), 33, abs_=1e-4), says="The slope is 3 · 9 + 2 · 3 = 33.")

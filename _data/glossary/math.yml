@@ -221,6 +221,9 @@
 - term: "chain rule"
   home: /math/differential-calculus/the-chain-rule/
   definition: "The derivative of a function of a function is the rate of the outer one, taken at the value that the inner one hands over, times the rate of the inner one. Along a longer chain there is one such factor for every link."
+- term: "chain rule in several variables"
+  home: /math/multivariable-calculus/chain-rule-in-several-variables/
+  definition: "If z depends on several letters and these depend on t, then the rate of z is a sum with one part for each letter: the rate of z by the letter times the rate of the letter by t. Multiply along a road, add over the roads."
 - term: "change of basis"
   also: ["changes of basis"]
   home: /math/linear-algebra/change-of-basis/

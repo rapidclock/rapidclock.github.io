@@ -8,7 +8,7 @@ prereqs:
   - /math/multivariable-calculus/partial-derivatives/
   - /math/linear-algebra/dot-product-length-and-projection/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/chain-rule-in-several-variables/
 ---
 
 ## The problem
