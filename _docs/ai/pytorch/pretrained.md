@@ -17,7 +17,7 @@ next:
 
 Hardly anybody trains a large network from nothing. It takes weeks, a room full of GPUs, and data that you don't have. But the result is a file, and many people give that file away. A network that has looked at a million photos already knows edges, fur, wheels and leaves. Most of your job is to find a good one, feed it properly, and take out what you need.
 
-Everything on this page runs on a CPU. The models are downloaded the first time, between 45 and 270 MB each, and stay on your disk.
+Everything on this page runs on a CPU. The models are downloaded the first time, between 45 and 270 MB each, and stay on your disk. Hugging Face prints a warning about a missing token (`HF_TOKEN`). You don't need one for the models here.
 
 ```text
 pip install torchvision transformers

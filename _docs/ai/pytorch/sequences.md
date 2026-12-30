@@ -176,7 +176,7 @@ state at the last column: short rows 50%, all rows 51%
 state at the real end:  short rows 98%, all rows 95%
 ```
 
-With the last column, the network has learnt nothing at all, and there was no message. With the real end it is right 95% of the time. The line to remember is `states[torch.arange(len(x)), length - 1]`: for each row its own last step.
+With the last column, the network has learnt nothing at all here, and there was no message. The same program with the same seed reached 69% on a Mac, where a few numbers are rounded differently. Sometimes the network finds a way through the padding, and sometimes it doesn't. With the real end it was right 95% of the time on both. The line to remember is `states[torch.arange(len(x)), length - 1]`: for each row its own last step.
 
 ## Attention in one call
 

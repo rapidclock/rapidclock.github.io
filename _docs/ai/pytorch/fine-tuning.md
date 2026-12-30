@@ -131,9 +131,21 @@ a new last layer                85% right       4 s
 then everything, gently         86% right      23 s
 ```
 
-(Four cores of a server CPU.) The jump comes from the pretrained weights. A new last layer gets nearly all of it, in four seconds, because of a trick: if the body doesn't change, its output for a picture doesn't change either. So send each picture through it **once**, keep the 512 numbers, and train on those.
+The jump comes from the pretrained weights. A new last layer gets nearly all of it, in a few seconds, because of a trick: if the body doesn't change, its output for a picture doesn't change either. So send each picture through it **once**, keep the 512 numbers, and train on those.
 
 Letting everything move adds one point here, and luck alone can do that. With 100 pictures of each kind (`python satellites.py 100`), the same three runs give 61%, 89% and **93%**. That is the pattern: the more examples you have, the more of the network you can let go.
+
+You can do all of this without a GPU, but this is where one starts to pay. The same program on three devices:
+
+| | server CPU, 4 cores | M1 Max, CPU | M1 Max, GPU |
+| --- | --- | --- | --- |
+| 200 pictures, from nothing | 45 s | 37 s | 7 s |
+| 200 pictures, new last layer | 4 s | 3 s | 2 s |
+| 200 pictures, everything | 23 s | 19 s | 2 s |
+| 1,000 pictures, from nothing | 204 s | not tried | 21 s |
+| 1,000 pictures, everything | 104 s | not tried | 10 s |
+
+The percentages differ a little from device to device, because each of them draws other random numbers. "From nothing" varies the most: 46 to 51% with 200 pictures. The order of the three never changed.
 
 Two details in the third part are there for a reason. We tried it without them on the same 200 pictures, and it was **worse** than the new last layer alone: 74 to 82%, depending on the learning rate.
 
@@ -348,10 +360,10 @@ draw = random.Random(0)
 tests = [example(NEW, draw) for _ in range(40)]
 print("before:", ask(tests[0][0])[:150].replace("\n", " "))
 
+torch.manual_seed(0)                                    # LoRA starts with random numbers
 model = get_peft_model(model, LoraConfig(r=8, lora_alpha=16, target_modules=["q_proj", "v_proj"], task_type="CAUSAL_LM"))
 model.print_trainable_parameters()
 optimiser = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=2e-3)
-torch.manual_seed(0)
 started = time.perf_counter()
 model.train()
 for step in range(1, 41):
@@ -372,15 +384,19 @@ model.save_pretrained("smart-home")                     # the adapter only
 before: "Kill the fan in the kitchen. I'm not sure what you're talking about. Can you please explain what you mean?
 trainable params: 460,800 || all params: 134,975,808 || trainable%: 0.3414
 step  1  loss 2.921  1 s on cpu
-step 10  loss 0.078  8 s on cpu
-step 20  loss 0.005  16 s on cpu
-step 40  loss 0.001  31 s on cpu
+step 10  loss 0.075  9 s on cpu
+step 20  loss 0.006  19 s on cpu
+step 40  loss 0.001  39 s on cpu
 asked:  kill the fan in the kitchen
 after:  {"thing": "fan", "room": "kitchen", "set": "off"}
 right on new phrases: 40 of 40
 ```
 
 Forty steps with eight sentences each, and it answers all 40 test sentences correctly, although it had never seen their wording. It has learnt a **form**, not new knowledge, and that is what fine-tuning is good at.
+
+How sure is that? LoRA starts with random numbers, so luck has a say. We ran this six times on a Mac without fixing the seed. Five runs got 39 or 40 right. One got 23, and wrote `"set": "kill"`. Its loss was 0.001, just like that of the others. So the loss on sentences that it knows can't warn you. **Only new wording can.** The usual cure is more ways of saying the same thing in the training sentences.
+
+(On the GPU of the M1 Max, the forty steps took 5 seconds. On its CPU they took 17.)
 
 The line that matters most is in `batch`: the labels for the question are `-100`. Only the answer counts. Otherwise the model would learn to write requests as well.
 

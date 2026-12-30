@@ -177,9 +177,9 @@ all threads             18.5 ms
 + bfloat16               3.5 ms
 ```
 
-- **Threads.** PyTorch uses all the fast cores without being asked. Going from one to four made this about 2.4 times faster, not 4. If you start several programs next to each other, give each of them fewer threads with `torch.set_num_threads`, or they fight over the cores. Eight data loader workers and eight threads on eight cores are too many.
+- **Threads.** PyTorch uses all the fast cores without being asked. Going from one to four made this about 2.4 times faster, not 4. It depends on the work, too. On the M1 Max, this program took 4.6 ms with one thread and 4.7 with eight, but a training step of ResNet-18 went from 384 ms to 183. If you start several programs next to each other, give each of them fewer threads with `torch.set_num_threads`, or they fight over the cores. Eight data loader workers and eight threads on eight cores are too many.
 - **`inference_mode`.** Not much faster here, but it stops keeping what only training needs, so it uses less memory.
-- **bfloat16.** Here it was five times faster, because this chip has instructions for it. **On a chip that doesn't, it is a disaster.** The same switch on the CPU of the M1 Max made the language model from the table 100 times slower: 39 seconds instead of 0.4 for one step. Never switch it on without a stopwatch.
+- **bfloat16.** Here it was five times faster, because this chip has instructions for it. **On a chip that doesn't, it is a disaster.** On the CPU of the M1 Max, the same switch made this program six times slower, and the language model from the table 100 times: 39 seconds instead of 0.4 for one step. Never switch it on without a stopwatch.
 
 If that isn't enough, there is [compiling and smaller numbers](/ai/pytorch/faster/), and [an ONNX file or 8-bit weights](/ai/pytorch/shipping/) for a finished model. And there are three things that help on any machine: a smaller model, smaller pictures, and starting from a [pretrained model](/ai/pytorch/fine-tuning/) so that you need fewer steps.
 
@@ -201,7 +201,7 @@ Write `torch.tensor(array, dtype=torch.float32)`, and it won't happen.
 
 **The memory is shared with everything else.** That Mac with 32 GB recommends at most 27 GB for the GPU. PyTorch goes beyond that before it gives up, and the Mac starts to swap to disk. So the first sign of too large a batch isn't an error. It is a computer that gets very slow. Look at the memory pressure in Activity Monitor.
 
-**16-bit numbers save memory, not always time.** On the M1 Max, bfloat16 made training **slower** on the GPU (90 ms became 110 for ResNet-18). Newer chips may differ. Measure first.
+**16-bit numbers save memory, not always time.** On the GPU of the M1 Max, bfloat16 made training **slower** (90 ms became 110 for ResNet-18), and float16 was exactly as fast as 32 bits. Newer chips may differ. Measure first.
 
 **Other numbers, not wrong numbers.** The same seed gives different random numbers on `mps` than on `cpu`. If you need the same start on every machine, make the random tensor on the CPU and move it.
 

@@ -122,7 +122,7 @@ One training step, in milliseconds. ResNet-18 with 32 photos, and a language mod
 | **M1 Max, GPU**, ResNet | **90** | 110 | 115 | 9 s |
 | the same, language model | **67** | 106 | 69 | 4 s |
 
-No column wins everywhere. The Xeon has special instructions for bfloat16. The M1 Max doesn't, and its CPU does it by hand, a hundred times slower. On its GPU, plain is best. A newer Apple chip may give another picture, and so will an NVIDIA card, for which these two switches were mainly built. We had none to try. (The Mac was doing other work at the time, so don't read much into differences below 10%.)
+No column wins everywhere. The Xeon has special instructions for bfloat16. The M1 Max doesn't, and its CPU does it by hand, a hundred times slower. On its GPU, plain is best, and `float16`, which isn't in the table, took exactly as long as plain. A newer Apple chip may give another picture, and so will an NVIDIA card, for which these two switches were mainly built. We had none to try. (The Mac was doing other work at the time, so don't read much into differences below 10%.)
 
 The rule is short: **every switch needs a stopwatch, on the machine where it will run.** [bench_devices.py](/assets/labs/pytorch/bench_devices.py) measured this table. It runs on yours too.
 

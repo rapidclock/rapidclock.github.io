@@ -163,7 +163,7 @@ The last lines are the important ones. **Always compare** the answers of both, w
 
 ## A quarter of the size
 
-The weights have 32 bits because training needs them. For using the model, 8 are usually enough. The library for this is `torchao` (`pip install torchao`):
+The weights have 32 bits because training needs them. For using the model, 8 are usually enough. The library for this is `torchao` (`pip install torchao`). It may print a few warnings when it is imported. They don't matter here:
 
 ```python
 """Store the weights in 8 bits. A quarter of the size, nearly the same answers."""
