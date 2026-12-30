@@ -759,6 +759,9 @@
 - term: "exponential growth"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "Growing by the same factor in every equal step of time."
+- term: "exponential smoothing"
+  home: /math/differential-equations/first-order-linear-equations/
+  definition: "A mean of the past in which each step further back counts less by a fixed factor. New value = share of the old value plus share of the newest measurement. It shows the state from about one time constant ago."
 - term: "extraneous solution"
   also: ["extraneous solutions"]
   home: /math/exponentials-and-logarithms/exponential-and-logarithmic-equations/
@@ -940,6 +943,10 @@
 - term: "Hoeffding's inequality"
   home: /math/probability-and-statistics/tail-bounds/
   definition: "A promise for a sum of n independent values, each between a and b. The chance to be t or more above the average is at most e^(−2t²/(n(b − a)²))."
+- term: "homogeneous solution"
+  also: ["homogeneous equation"]
+  home: /math/differential-equations/first-order-linear-equations/
+  definition: "A solution of a linear equation whose input has been set to 0. Added to one particular solution, with free constants, it gives all solutions. If it fades, the particular solution is what remains in the long run."
 - term: "homogeneous system"
   also: ["homogeneous systems"]
   home: /math/linear-algebra/solving-linear-systems/
@@ -1059,6 +1066,9 @@
 - term: "integrand"
   home: /math/integral-calculus/the-definite-integral/
   definition: "The function between the integral sign and the dx."
+- term: "integrating factor"
+  home: /math/differential-equations/first-order-linear-equations/
+  definition: "The function μ by which one multiplies a linear equation y′ + p(t)y = q(t) so that its left side becomes the derivative of a product, (μy)′. It is e to the power of the integral of p. After that, one integral solves the equation."
 - term: "integration by parts"
   also: ["partial integration"]
   home: /math/integral-calculus/integration-by-parts/
@@ -1270,6 +1280,9 @@
   also: ["lognormal distribution"]
   home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
   definition: "A quantity whose logarithm is a bell curve. It appears where many independent causes multiply, and its average is larger than the typical value."
+- term: "low-pass filter"
+  home: /math/differential-equations/first-order-linear-equations/
+  definition: "Anything that lets slow changes through and makes fast ones small. A quantity that runs after its input with the time constant τ is the simplest one: a wave with angular speed ω is divided by √(1 + ω²τ²)."
 - term: "lower bound"
   also: ["lower bounds"]
   home: /math/advanced-algebra/inequalities-as-tools/
@@ -1536,6 +1549,9 @@
   also: ["partial sums"]
   home: /math/advanced-algebra/infinite-geometric-series/
   definition: "The sum of the first n terms of a series."
+- term: "particular solution"
+  home: /math/differential-equations/first-order-linear-equations/
+  definition: "One single solution of a linear equation with an input, whichever is easiest to find. All others differ from it by a solution of the equation without the input."
 - term: "partition function"
   also: ["partition functions"]
   home: /math/multivariable-calculus/paper-lab/
@@ -2262,6 +2278,10 @@
   also: ["variances"]
   home: /math/probability-and-statistics/variance-and-covariance/
   definition: "The average of the squared distance of a random variable from its expected value. For independent numbers the variances add."
+- term: "variation of the constant"
+  also: ["variation of constants", "variation of parameters"]
+  home: /math/differential-equations/first-order-linear-equations/
+  definition: "A way to solve a linear equation with an input. Take the solution without the input and let its constant depend on the time. For the first order it leads to the integrating factor."
 - term: "vector"
   also: ["vectors"]
   home: /math/trigonometry/vectors-in-the-plane/

@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/partial-derivatives/
   - /math/series-and-approximation/the-series-everyone-uses/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/first-order-linear-equations/
 ---
 
 ## The problem

@@ -122,3 +122,77 @@ def _(a):
     bend = lambda t: (4 * t / (1 - t) ** 2 - 1) / (1 - t)  # noqa: E731
     half = 0.5 + 0.5 * speed(0, 0.5)
     a("paper", _all([(odds(0.5, 0.5), "54.6"), (goal(0.5, 0.5), "1.93"), (speed(0.5, 0.5), "2.86"), (half, "0.25"), (odds(0.5, half), "7.39"), (goal(0.5, half), "1.52"), (speed(0.5, half), "2.55"), (half + 0.5 * speed(0.5, half), "1.52"), (bend(0), "-1"), (bend(0.5), "14")]) and close(bend(0.9), 3600, rel=0.01) and close((speed(0.5, 1e-5) - speed(0.5, -1e-5)) / 2e-5, 14, rel=1e-4), says="At t = 0.5 it is 14, and at t = 0.9 about 3,600.")
+
+
+# ----- 15.2 first-order linear equations -----
+
+
+@page(S + "first-order-linear-equations/")
+def _(a):
+    pi, exp, ln = math.pi, math.exp, math.log
+    times = [0.3 * k for k in range(1, 16)]
+
+    def dew(warm, share):
+        """Dew point after Magnus, for air of this temperature and relative humidity."""
+        g = ln(share) + 17.62 * warm / (243.12 + warm)
+        return 243.12 * g / (17.62 - g)
+
+    church = lambda t: 16 - 10 * exp(-t / 10)  # noqa: E731
+    a("wall", _solves(lambda t, y: (16 - y) / 10, church, times) and _all([(church(5), "9.9"), (10 * ln(1 / 0.44), "8.2"), (exp(-0.5), "0.607")]) and 11 < dew(16, 0.75) < 12 and church(9) > 11.6 > church(8), says="After nine mild days the doors may be opened.")
+    a("weights", _all([(100 * (1 - exp(-0.5)), "39"), (100 * (exp(-0.5) - exp(-1)), "24"), (100 * exp(-1), "37"), (0.393 * 16 + 0.239 * 10 + 0.368 * 6, "10.9"), (16 * (1 - exp(-0.5)) + 10 * (exp(-0.5) - exp(-1)) + 6 * exp(-1), "10.9")]) and exp(-3) < 0.05, says="0.393\\cdot16 + 0.239\\cdot10 + 0.368\\cdot6 = 10.9")
+    a("standard", all(_solves(lambda t, y: 4 * t - 2 * y / t, lambda t, c=c: t * t + c / t**2, [1 + s for s in times]) for c in (0, 1, -3)), says="It fits for every C.")
+    a("spring", _solves(lambda t, y: (6 + 0.3 * t - y) / 10, lambda t: 3 + 0.3 * t, times), says="If something changes evenly, the time constant is the delay itself.")
+    waves = []
+    for period in (1, 8, 365):
+        w = 2 * pi / period
+        waves.append((10 * w, 1 / math.hypot(1, 10 * w), math.atan(10 * w) / w))
+    a("waves", _all([(waves[0][0], "63"), (waves[0][1], "0.016"), (24 * waves[0][2], "6"), (waves[1][0], "7.9"), (waves[1][1], "0.13"), (waves[1][2], "1.8"), (waves[2][0], "0.17"), (waves[2][1], "0.99"), (waves[2][2], "9.9"), (6 * waves[0][1], "0.1")]), says="Inside this is 6 · 0.016 = 0.1 degree")
+
+    first = lambda t: 0.1 + 1960 / (20 + t) ** 2  # noqa: E731
+    a("ex1", _solves(lambda t, s: 0.2 - s / (20 + t), lambda t: first(t) * (20 + t), times) and _all([(first(20), "1.33"), (20 * ln(1.225 / 0.9), "6.2"), (0.1 + 4.9 * 20 / 40, "2.55"), (math.sqrt(490 / 0.9) - 10, "13.3"), (0.1 + 490 / 900, "0.64"), (0.9 / 1.225, "0.735")]) and close(first(0), 5) and close(first(20) - 0.1, 1.225), says="It is good after 13.3 days, in half the time")
+    fund = lambda start: lambda t: 500 * exp(0.02 * t) + (start - 500) * exp(0.04 * t)  # noqa: E731
+    a("ex2", all(_solves(lambda t, w: 0.04 * w - 10 * exp(0.02 * t), fund(s), times) for s in (300, 540)) and _all([(50 * ln(25), "161"), (50 * ln(5), "80"), (50 * ln(2.5), "46"), (fund(400)(40), "617"), (500 * 2.2255 - 100 * 4.953, "617"), (exp(2), "7.4")]) and close(_area(lambda s: 10 * exp(-0.02 * s), 0, 1500), 500, rel=1e-6) and max(range(80), key=lambda k: fund(400)(k)) == 46, says="It keeps growing until year 46, and it is empty at year 80.")
+    pond = lambda t: 2 * t * exp(-0.05 * t)  # noqa: E731
+    a("ex3", _solves(lambda t, p: 2 * exp(-0.05 * t) - 0.05 * p, pond, times) and rounds_to(pond(20), "14.7") and rounds_to(2 / 0.001 * (exp(-1) - exp(-1.02)), "14.6") and max(range(100), key=pond) == 20, says="With k = 0.051 the old formula gives 14.6 kilograms on day 20")
+
+    m = 1e-5
+    rate = lambda f, t: (f(t + m) - f(t - m)) / (2 * m)  # noqa: E731
+    mus = [(lambda t: exp(-3 * t), lambda t: -3), (lambda t: 1 / t, lambda t: -1 / t), (lambda t: exp(math.sin(t)), math.cos), (lambda t: 1 + t * t, lambda t: 2 * t / (1 + t * t))]
+    a(1, all(close(rate(mu, t), p(t) * mu(t), rel=1e-6, abs_=1e-8) for mu, p in mus for t in times), says="(a) $$e^{-3t}$$. (b) 1/t. (c) $$e^{\\sin t}$$. (d) None, it is not linear. (e) 1 + t², but nothing has to be done.")
+    a(2, _solves(lambda t, y: 6 - 2 * y, lambda t: 3 - 3 * exp(-2 * t), times) and _solves(lambda t, y: exp(-t) - y, lambda t: (t + 2) * exp(-t), times) and _solves(lambda t, y: (t**3 + y) / t, lambda t: t**3 / 2 + t / 2, times) and _solves(lambda t, y: 2 * t * (1 - y), lambda t: 1 + 2 * exp(-t * t), times), says="(a) 3 − 3$$e^{-2t}$$. (b) (t + 2)$$e^{-t}$$. (c) t³/2 + t/2. (d) 1 + 2$$e^{-t^2}$$.")
+    a(3, _solves(lambda t, y: 6 * t + 5 - 3 * y, lambda t: 2 * t + 1, times) and _solves(lambda t, y: 10 * exp(2 * t) - 3 * y, lambda t: 2 * exp(2 * t), times) and _solves(lambda t, y: 10 * math.cos(t) - 3 * y, lambda t: 3 * math.cos(t) + math.sin(t), times) and close(10 / 3 / math.sqrt(1 + 1 / 9), math.sqrt(10)), says="(a) 2t + 1. (b) 2$$e^{2t}$$. (c) 3 cos t + sin t. (d) The sum of (a) and (c). (e) For multiples of $$e^{-3t}$$.")
+    ten = 12 - 10 * exp(-1)
+    a(4, _all([(ten, "8.3"), (0.632 * 12 + 0.368 * 2, "8.3"), ((ten + 8) * exp(-0.2) - 8, "5.4"), (12 * exp(-0.7), "5.96"), ((-8 - ten) / 10, "-1.63"), (ten - 2 * 1.63, "5.1")]) and 12 * exp(-0.7) > 5, says="(a) 8.3 °C. (b) 5.4 °C. (c) The warm day a week earlier.")
+    a(5, _all([(1 - exp(-1), "0.63"), (1 - exp(-3), "0.95"), (100 * exp(-5), "0.7"), (math.atan(10), "1.471"), (math.atan(20), "1.521"), (1 / math.hypot(1, 10), "0.0995"), (1 / math.hypot(1, 20), "0.0499")]), says="(a) False. (b) True. (c) True. (d) False. (e) True, up to a difference that fades.")
+
+    def smooth(keep, values, start):
+        out = [start]
+        for v in values:
+            out.append(keep * out[-1] + (1 - keep) * v)
+        return out
+
+    alarm = lambda keep: next(k for k, v in enumerate(smooth(keep, [600] * 60, 100)) if v >= 500)  # noqa: E731
+    ramp = smooth(0.9, [5 * k for k in range(1, 400)], 0)
+    a(6, alarm(0.9) == 16 and alarm(0.5) == 3 and close(5 * 399 - ramp[-1], 45, abs_=1e-6) and _all([(-1 / ln(0.9), "9.5"), (5 * -1 / ln(0.9), "47"), (30 * math.sqrt(0.1 / 1.9), "6.9"), (math.sqrt(0.01 / 0.19), "0.229"), (30 * math.sqrt(0.25 / 0.75), "17")]), says="(a) 9.5 s. (b) In second 16. (c) 45 ms. (d) About 6.9 ms. (e) Alarm in second 3, scatter 17 ms.")
+    low = 16.0
+    for _ in range(40):
+        high = 60 - (60 - low) * exp(-0.2)
+        low = high * exp(-0.4)
+    day = lambda t: 60 - (60 - low) * exp(-t / 40) if t < 8 else high * exp(-(t - 8) / 40)  # noqa: E731
+    a(7, _all([(high, "24.1"), (low, "16.2")]) and close((_area(day, 0, 8) + _area(day, 8, 24)) / 24, 20, abs_=1e-3), says="(a) 24.1 and 16.2 °C. (b) 20 °C. (c) No, warmest at 8 in the evening. (d) No, the same.")
+    bog = lambda t: 5 * (1 - exp(-t / 10000))  # noqa: E731
+    a(8, rounds_to(bog(5000), "1.97") and round(bog(5000) / 0.0005, -2) == 3900 and round(10000 * ln(1.25), -1) == 2230 and round(10000 * ln(5), -3) == 16000 and rounds_to(bog(9000), "2.97"), says="(a) h′ = 0.0005 − h/10,000, at most 5 m. (b) 1.97 m, one would say 3,900 years. (c) About 2,230 years. (d) The numbers of the law do not hold there.")
+    w = 2 * pi / 24
+    a(9, _all([(8 / math.hypot(1, 6 * w), "4.3"), (math.atan(6 * w) / w, "3.8"), (math.sqrt(3) / w, "6.6"), (2 * pi * 6 / 8766, "0.0043")]) and close(math.atan(math.sqrt(3)) / w, 4) and pi / 2 / w < 10, says="(a) 4.3 degrees, warmest at about 18:50. (b) τ = 6.6 h, warmest at 19:00. (c) No, it is more than 6 hours late. (d) Whole, and 6 hours late.")
+    a(10, close(0.02 * 4 / 2, 0.2**2) and _all([(2 * ln(10), "4.6"), (math.sqrt(0.02 * 60), "1.1"), (math.sqrt(0.02), "0.14")]) and close(_follow(lambda t, v: 0.02 - 2 * v / 4, 0, 0.0, 2 * ln(10)), 0.036, rel=1e-6), says="(a) V′ = s² − 2V/τ. (b) 0.2 m. (c) After 4.6 s. (d) 1.1 m. (e) σ = 0.14 m.")
+    a(11, close(_area(lambda t: 10 * exp(-t / 10), 0, 400), 100, rel=1e-6) and _all([(high - low, "7.95"), (40 * (high - low), "318"), (60 - 318 / 8, "20.25"), (318 / 16, "19.875")]), says="(a) It is τ(T(P) − T(0)). (b) The difference of the means is at most τD/P. (c) 100 degree-days. (d) Because T(P) = T(0).")
+    u = lambda t: 1 + math.sqrt(2) / 4 * math.cos(t - pi / 4)  # noqa: E731
+    a(12, _solves(lambda t, y: y * (1 - y * (1 + math.cos(t) / 2)), lambda t: 1 / u(t), times) and _all([(1 / u(pi / 4), "0.739"), (1 / u(5 * pi / 4), "1.547"), (1 / 1.5, "0.667"), (1 / 0.5, "2")]), says="(a) u′ = −u + 1/K. (b) 1/y follows 1/K with time constant 1. (c) 1 + (√2/4) cos(t − π/4). (d) y between 0.739 and 1.547, K between 0.667 and 2.")
+    good = _area(lambda s: exp(-s) / (1 + s), 0, 45)
+    back = _follow(lambda t, y: y - 1 / (1 + t), 20, 0.0, 0)
+    a(13, rounds_to(good, "0.596347") and rounds_to(ln(1 / (good - 0.5963)), "10") and close(back, good, abs_=1e-6) and exp(-20) / 21 < 1e-10, says="(a) See above. (b) The integral of $$e^{-s}$$/(1 + s) from 0 to ∞. (c) At about t = 10. (d) Start at a late time with any guess, and go backwards.")
+
+    block = 0.72 * 0.64 * 3.45
+    tau = 45 * block
+    a("the copper", _all([(block, "1.59"), (16 / block, "10.1"), (tau, "71.5"), (tau * ln(16 / 15), "4.6"), (45 * 1.59 / 16, "4.5"), (45 * exp(-1), "16.6"), (45 * exp(-3), "2.2"), (45 * 1.59, "72"), (0.72 * 0.64 * 8.96, "4")]), says="= 4.6 seconds. In this short time almost nothing leaves the phone.")
+    a("the wax", _all([(0.15 * 100, "15"), (35 / 45, "0.78"), (15 / 0.78, "19")]), says="For its 15 joules it needs 15/0.78 = 19 seconds")

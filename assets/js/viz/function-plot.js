@@ -3554,6 +3554,66 @@ function neighbours(p) {
 }
 /* end of neighbours */
 
+/* Latecomer: a quantity runs after the outside with the time constant tau; below, the weights of the past days. */
+function latecomer(p) {
+  const tau = num(p.tau, 10, 0.5, 40);
+  const day = num(p.day, 30, 1, 60);
+  const wave = (P) => (t) => 12 + 6 * Math.sin((2 * Math.PI * t) / P);
+  const RULES = {
+    spell: { f: (t) => (t < 10 ? 6 : t < 25 ? 16 : t < 40 ? 7 : 14), start: 6 },
+    ramp: { f: (t) => 3 + 0.25 * t, start: 3 },
+    fast: { f: wave(4), start: 12 },
+    slow: { f: wave(50), start: 12 },
+  };
+  const { f, start } = RULES[p.weather] ? RULES[p.weather] : RULES.spell;
+  const X = (t) => 40 + (500 * t) / 60;
+  const Y = (v) => 262 - (246 * v) / 20;
+  const N = 2400;
+  const h = 60 / N;
+  const step = Math.exp(-h / tau);
+  const outside = [];
+  const inside = [[X(0), Y(start)]];
+  let y = start;
+  let now = start;
+  for (let k = 0; k < N; k++) {
+    const mid = f((k + 0.5) * h);
+    y = mid + (y - mid) * step;
+    if (k % 6 === 5) inside.push([X((k + 1) * h), Y(y)]);
+    if (Math.abs((k + 1) * h - day) < h / 2 + 1e-9) now = y;
+  }
+  for (let k = 0; k <= 1200; k++) outside.push([X(k / 20), Y(f(k / 20 + 1e-6))]);
+  const B = 366;
+  const w = (t) => B - 78 * Math.exp((t - day) / tau);
+  const past = [[X(0), B]];
+  for (let k = 0; k <= 120; k++) past.push([X((day * k) / 120), w((day * k) / 120)]);
+  past.push([X(day), B]);
+  const prims = [
+    { k: "path", id: "weights", points: past, closed: true, fill: true, state: "path", width: 1.5 },
+    { k: "path", id: "outside", points: outside, state: "compare", width: 2.6 },
+    { k: "path", id: "inside", points: inside, state: "path", width: 4 },
+    { k: "path", id: "now", points: [[X(day), 16], [X(day), B]], state: "active", width: 1.8, dashed: true },
+    { k: "dot", id: "dot", x: X(day), y: Y(now), r: 6.5, state: "active" },
+    { k: "path", id: "ax", points: [[40, 16], [40, 262], [540, 262]], state: "muted", width: 1.4 },
+    { k: "path", id: "ax2", points: [[40, B], [540, B]], state: "muted", width: 1.4 },
+    { k: "text", id: "tw", x: 48, y: 290, text: "weight of the past days", size: 13, state: "muted", anchor: "start" },
+  ];
+  for (let v = 0; v <= 20; v += 5) prims.push({ k: "text", id: `v${v}`, x: 32, y: Y(v) + 4, text: String(v), size: 13, state: "muted", anchor: "end" });
+  for (let t = 0; t <= 60; t += 10) prims.push({ k: "text", id: `t${t}`, x: X(t), y: 385, text: String(t), size: 13, state: "muted" });
+  const out = f(day - 1e-6);
+  const gap = now - out;
+  const say = Math.abs(gap) < 0.05 ? "Inside and outside agree." : gap < 0 ? "Inside it is colder, so it warms up." : "Inside it is warmer, so it cools down.";
+  return {
+    prims,
+    caption: `Day ${show(day, 0)}, time constant ${show(tau, 1)} days. Outside ${show(out, 1)}, inside ${show(now, 1)}. ${say} The last ${tau === 1 ? "day carries" : `${show(tau, 1)} days carry`} ${day >= tau ? "63" : show(100 * (1 - Math.exp(-day / tau)), 0)} per cent of the weight.`,
+    panels: [
+      { label: "outside", value: show(out, 1) },
+      { label: "inside", value: show(now, 1) },
+      { label: "inside minus outside", value: show(gap, 1) },
+    ],
+  };
+}
+/* end of latecomer */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6264,6 +6324,16 @@ const FAMILIES = {
       slider("time", "time (per cent)", 0, 100, 1, 100),
     ],
     build: neighbours,
+  },
+  latecomer: {
+    own: true,
+    title: "Running after the weather",
+    fields: [
+      { name: "weather", label: "outside", type: "select", value: "spell", options: [{ value: "spell", label: "warm and cold spells" }, { value: "ramp", label: "a quarter of a degree more each day" }, { value: "fast", label: "ups and downs of 4 days" }, { value: "slow", label: "ups and downs of 50 days" }] },
+      slider("tau", "time constant (days)", 0.5, 40, 0.5, 10),
+      slider("day", "day", 1, 60, 1, 30),
+    ],
+    build: latecomer,
   },
   columns: {
     title: "An area between two staircases",

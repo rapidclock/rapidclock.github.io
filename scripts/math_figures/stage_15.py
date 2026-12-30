@@ -6,7 +6,7 @@ import math
 
 from . import Fig, figure
 from .stage_12 import _Open
-from .stage_13 import _curve
+from .stage_13 import _curve, _under
 
 
 # -- 15.1 what a differential equation says ---------------------------------
@@ -235,4 +235,187 @@ def _():
             f.text(ax.X(0) - 9, ax.Y(v) + 4, str(v).replace("-", "\u2212"), "ink", 12.5, "end")
         f.text(left + 113, 22, name, "ink", 15, bold=True)
     f.text(280, 306, "time t, from noise to picture", "ink", 13.5)
+    return f
+
+
+# -- 15.2 first-order linear equations --------------------------------------
+
+WEATHER = ((0, 5, 6), (5, 15, 16), (15, 23, 7), (23, 33, 18), (33, 40, 11))
+
+
+def _church(days=WEATHER, start=6.0, tau=10.0, parts=40):
+    """Points of T' = (A - T)/tau for outside temperatures A that stay the same in each block (from, to, A)."""
+    out, temp = [(days[0][0], start)], start
+    for a, b, air in days:
+        for k in range(1, parts + 1):
+            t = a + (b - a) * k / parts
+            out.append((t, air + (temp - air) * math.exp(-(t - a) / tau)))
+        temp = out[-1][1]
+    return out
+
+
+@figure("fl-church")
+def _():
+    f = Fig(560, 316, "Outside temperature as a staircase over forty days, with the values 6, 16, 7, 18 and 11 degrees. The temperature inside the church runs after it on a smooth curve. It rises while the outside is warmer and falls while the outside is colder, with its corners exactly at the steps.")
+    ax = _Open(f, (46, 18, 494, 246), (0, 40), (4, 20))
+    for a, b, air in WEATHER:
+        f.line(ax.X(a), ax.Y(air), ax.X(b), ax.Y(air), "compare", 2.6)
+    for (_, b, low), (_, _, high) in zip(WEATHER, WEATHER[1:]):
+        f.line(ax.X(b), ax.Y(low), ax.X(b), ax.Y(high), "compare", 1.4, dash=True)
+    pts = _church()
+    f.poly([(ax.X(t), ax.Y(y)) for t, y in pts], "path", None, 3.4)
+    for (_, b, _), k in zip(WEATHER[:-1], range(1, 9)):
+        y = pts[40 * k][1]
+        f.dot(ax.X(b), ax.Y(y), "path", 5)
+    f.line(ax.X(0), ax.Y(4), ax.X(40), ax.Y(4), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(4), ax.X(0), ax.Y(20), "ink", 1.6)
+    for k in range(0, 41, 10):
+        f.text(ax.X(k), ax.Y(4) + 19, str(k), "ink", 13)
+    for v in (5, 10, 15, 20):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    f.text(ax.X(28), ax.Y(18) - 9, "outside", "compare", 14.5, bold=True)
+    f.text(ax.X(9.9), ax.Y(8.3), "inside", "path", 14.5, "start", bold=True)
+    f.text(293, 307, "days", "ink", 13.5)
+    f.text(ax.X(0) + 7, 16, "°C", "ink", 13, "start")
+    return f
+
+
+@figure("fl-memory")
+def _():
+    f = Fig(560, 262, "The weight of a past day against how long ago it was, a curve that falls from the right to the left like e to the minus s over 10. Three areas under it. The last five days have 39 per cent, the five days before them 24 per cent, and everything earlier 37 per cent.")
+    ax = _Open(f, (24, 20, 512, 186), (-40, 0), (0, 0.105))
+    w = lambda s: math.exp(s / 10) / 10  # noqa: E731
+    for a, b, colour, name, up in ((-40, -10, "compare", "37 %", 0.006), (-10, -5, "active", "24 %", 0.022), (-5, 0, "path", "39 %", 0.03)):
+        f.poly([(ax.X(s), ax.Y(v)) for s, v in _under(ax, w, a, b, 60)], colour, colour, 1, closed=True)
+        f.text(ax.X((a + b) / 2) + (134 if a == -40 else 0), ax.Y(up), name, colour, 15, bold=True)
+    _curve(ax, w, -40, 0, "ink", 2.4, 160)
+    f.line(ax.X(-40), ax.Y(0), ax.X(0), ax.Y(0), "ink", 1.6)
+    for k, name in ((-40, "40"), (-30, "30"), (-20, "20"), (-10, "10"), (-5, "5"), (0, "today")):
+        f.text(ax.X(k) + (-8 if k == 0 else 0), ax.Y(0) + 19, name, "ink", 13)
+    f.text(280, 252, "how many days ago", "ink", 13.5)
+    f.text(ax.X(-40), 34, "weight of that day", "ink", 13.5, "start")
+    return f
+
+
+@figure("fl-wave")
+def _():
+    f = Fig(560, 270, "Left, a right-angled triangle with the sides 1 and 1.05, the longest side 1.45 and the angle 46 degrees. Right, a wave with the height 1 and a second one with the height 0.69 that comes an eighth of a period later.")
+    x = 2 * math.pi / 6
+    s = 92
+    f.poly([(28, 178), (28 + s, 178), (28 + s, 178 - s * x)], "ink", None, 2.4, closed=True)
+    f.line(28, 178, 28 + s, 178 - s * x, "path", 3.4)
+    f.arc(28, 178, 30, 0, math.degrees(math.atan(x)), "active", 2.4)
+    f.text(28 + s / 2, 197, "1", "ink", 14.5, bold=True)
+    f.text(28 + s + 8, 178 - s * x / 2 + 5, "ωτ", "ink", 14.5, "start", bold=True)
+    f.text(12, 68, "√(1 + ω²τ²)", "path", 14, "start", bold=True)
+    f.text(64, 169, "late", "active", 13, "start", bold=True)
+    ax = _Open(f, (192, 24, 356, 186), (0, 2), (-1.12, 1.12))
+    f.line(ax.X(0), ax.Y(0), ax.X(2), ax.Y(0), "ink", 1.4)
+    late = math.atan(x) / (2 * math.pi)
+    high = 1 / math.hypot(1, x)
+    _curve(ax, lambda t: math.cos(2 * math.pi * t), 0, 2, "compare", 2.6, 220)
+    _curve(ax, lambda t: high * math.cos(2 * math.pi * (t - late)), 0, 2, "path", 3.4, 220)
+    f.line(ax.X(1), ax.Y(1), ax.X(1), ax.Y(-1), "compare", 1.4, dash=True)
+    f.line(ax.X(1 + late), ax.Y(high), ax.X(1 + late), ax.Y(-1), "path", 1.4, dash=True)
+    f.line(ax.X(1), ax.Y(-0.94), ax.X(1 + late), ax.Y(-0.94), "active", 4)
+    f.text(ax.X(1 + late) + 6, ax.Y(-0.94) + 5, "late", "active", 13.5, "start", bold=True)
+    f.text(ax.X(0.2), ax.Y(1) + 4, "outside", "compare", 14, "start", bold=True)
+    f.text(ax.X(1.3), ax.Y(high) - 2, "inside", "path", 14, "start", bold=True)
+    for k in (0, 1, 2):
+        f.text(ax.X(k), ax.Y(-1.12) + 20, str(k), "ink", 13)
+    f.text(370, 258, "periods", "ink", 13.5)
+    return f
+
+
+@figure("fl-rent")
+def _():
+    f = Fig(560, 300, "Money against years for the starts 540, 500, 480, 400 and 300. The start 500 grows evenly along a gentle curve. The one above shoots away upwards. The ones below bend down and reach 0, 300 after 46 years and 400 after 80 years.")
+    ax = _Open(f, (56, 18, 484, 230), (0, 100), (0, 2400))
+    fence = lambda t: 500 * math.exp(0.02 * t)  # noqa: E731
+    for w, colour in ((540, "done"), (500, "active"), (480, "path"), (400, "path"), (300, "path")):
+        pts = [(t / 2, fence(t / 2) + (w - 500) * math.exp(0.04 * t / 2)) for t in range(201)]
+        pts = [(t, v) for t, v in pts if 0 <= v <= 2400]
+        f.poly([(ax.X(t), ax.Y(v)) for t, v in pts], colour, None, 3.6 if w == 500 else 2.8)
+        f.dot(ax.X(0), ax.Y(w), colour, 4.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(100), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(2400), "ink", 1.6)
+    for k in range(0, 101, 20):
+        f.text(ax.X(k), ax.Y(0) + 19, str(k), "ink", 13)
+    for v in (0, 500, 1000, 1500, 2000):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, f"{v:,}", "ink", 13, "end")
+    f.text(ax.X(48), ax.Y(1750), "540", "done", 14, "end", bold=True)
+    f.text(ax.X(77), ax.Y(2180), "500", "active", 14, "start", bold=True)
+    f.text(ax.X(88), ax.Y(1950), "480", "path", 14, "start", bold=True)
+    f.text(ax.X(66), ax.Y(640), "400", "path", 14, "start", bold=True)
+    f.text(ax.X(35), ax.Y(310), "300", "path", 14, "start", bold=True)
+    f.text(300, 291, "years", "ink", 13.5)
+    return f
+
+
+@figure("fl-pond")
+def _():
+    f = Fig(560, 280, "Nitrogen in the pond against days, for three ponds. Each curve rises from 0 to a top and falls. The slower the pond is flushed, the higher and later is the top. The curve for equal rates lies between the other two and looks no different.")
+    ax = _Open(f, (46, 16, 494, 212), (0, 100), (0, 24))
+    f.line(ax.X(0), ax.Y(0), ax.X(100), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(24), "ink", 1.6)
+    for k, colour, x, y in ((0.02, "compare", 44, 22.2), (0.05, "active", 31, 14.6), (0.12, "path", 12, 6.2)):
+        if k == 0.05:
+            _curve(ax, lambda t: 2 * t * math.exp(-0.05 * t), 0, 100, colour, 3.6, 200)
+        else:
+            _curve(ax, lambda t, k=k: 2 * (math.exp(-0.05 * t) - math.exp(-k * t)) / (k - 0.05), 0, 100, colour, 2.8, 200)
+        f.text(ax.X(x), ax.Y(y), f"k = {k}", colour, 14.5, "start", bold=True)
+    f.dot(ax.X(20), ax.Y(40 / math.e), "active", 5.5)
+    for t in range(0, 101, 20):
+        f.text(ax.X(t), ax.Y(0) + 19, str(t), "ink", 13)
+    for v in (0, 10, 20):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    f.text(293, 271, "days", "ink", 13.5)
+    f.text(ax.X(0) + 7, 15, "kg", "ink", 13, "start")
+    return f
+
+
+@figure("fl-cottage")
+def _():
+    f = Fig(292, 226, "Temperature over three days. In each day it rises for eight hours from 16.2 to 24.1 and falls for sixteen hours back to 16.2. A line marks the mean, 20.")
+    ax = _Open(f, (36, 14, 246, 166), (0, 72), (14, 26))
+    low, high = 60 * (math.exp(-0.4) - math.exp(-0.6)) / (1 - math.exp(-0.6)), 60 * (1 - math.exp(-0.2)) / (1 - math.exp(-0.6))
+    pts = []
+    for d in range(3):
+        for k in range(17):
+            pts.append((24 * d + k / 2, 60 - (60 - low) * math.exp(-k / 2 / 40)))
+        for k in range(33):
+            pts.append((24 * d + 8 + k / 2, high * math.exp(-k / 2 / 40)))
+        f.rect(ax.X(24 * d), ax.Y(14) - 7, ax.X(8) - ax.X(0), 7, "warn", "warn", 1)
+    f.line(ax.X(0), ax.Y(20), ax.X(72), ax.Y(20), "muted", 1.8, dash=True)
+    f.poly([(ax.X(t), ax.Y(v)) for t, v in pts], "path", None, 3)
+    f.line(ax.X(0), ax.Y(14), ax.X(72), ax.Y(14), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(14), ax.X(0), ax.Y(26), "ink", 1.5)
+    for t in (0, 24, 48, 72):
+        f.text(ax.X(t), ax.Y(14) + 16, str(t), "ink", 12)
+    for v in (16, 20, 24):
+        f.text(ax.X(0) - 7, ax.Y(v) + 4, str(v), "ink", 12, "end")
+    f.text(159, 217, "hours", "ink", 13)
+    return f
+
+
+@figure("fl-sprint")
+def _():
+    f = Fig(560, 280, "The temperature of a chip above its surroundings, in kelvin, against seconds. A sprint of 4.6 seconds takes it from 0 to 45. Then it falls, first fast and then slowly, to 16.6 after 72 seconds and to 2.2 after 215 seconds. A line at 45 marks the limit.")
+    ax = _Open(f, (46, 18, 494, 210), (0, 240), (0, 50))
+    f.line(ax.X(0), ax.Y(45), ax.X(240), ax.Y(45), "warn", 2, dash=True)
+    f.poly([(ax.X(0), ax.Y(0))] + [(ax.X(t), ax.Y(720 * (1 - math.exp(-t / 71.5)))) for t in (1, 2, 3, 4, 4.617)], "active", None, 3.6)
+    _curve(ax, lambda t: 45 * math.exp(-(t - 4.617) / 71.5), 4.617, 240, "path", 3.2, 160)
+    f.dot(ax.X(4.617), ax.Y(45), "active", 5.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(240), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(50), "ink", 1.6)
+    for t, v in ((76.1, 45 / math.e), (219.1, 45 / math.e**3)):
+        f.dot(ax.X(t), ax.Y(v), "path", 5)
+        f.text(ax.X(t) + 4, ax.Y(v) - 11, f"{v:.1f}", "path", 14, "start", bold=True)
+    for t in range(0, 241, 60):
+        f.text(ax.X(t), ax.Y(0) + 19, str(t), "ink", 13)
+    for v in (0, 15, 30, 45):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    f.text(ax.X(17), ax.Y(39.3), "sprint, 4.6 s", "active", 14.5, "start", bold=True)
+    f.text(ax.X(150), ax.Y(45) - 8, "limit", "warn", 14, bold=True)
+    f.text(293, 270, "seconds", "ink", 13.5)
     return f
