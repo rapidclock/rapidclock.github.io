@@ -650,6 +650,10 @@
   auto: false
   home: /math/algebra-refresher/expressions/
   definition: "Multiplying out brackets until only a sum is left."
+- term: "expected value"
+  also: ["expected values", "expectation"]
+  home: /math/probability-and-statistics/expectation/
+  definition: "The average of a random variable over very many repetitions: each value times its probability, added up. It need not be a value that can come."
 - term: "exponent"
   also: ["exponents"]
   home: /math/algebra-refresher/powers-roots-scientific-notation/
@@ -904,6 +908,10 @@
   auto: false
   home: /math/advanced-algebra/sum-and-product-notation/
   definition: "The letter that counts, like the k under a sum sign. It runs through whole numbers."
+- term: "indicator variable"
+  also: ["indicator variables"]
+  home: /math/probability-and-statistics/expectation/
+  definition: "A random variable that is 1 if an event happens and 0 if not. Its expected value is the probability of the event, so sums of indicators count on the average."
 - term: "induction"
   home: /math/advanced-algebra/induction/
   definition: "A proof for all whole numbers: check the first case, and show that each case brings the next one with it."

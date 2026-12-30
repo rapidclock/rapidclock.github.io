@@ -252,3 +252,125 @@ def _(a):
     a("paper count", _all([(math.exp(-2 / 9), "0.80074"), (2 / 9 * math.exp(-2 / 9), "0.17794"), (80 / 81, "0.98765"), (0.80074 * 0.98765, "0.79085"), (0.17794 * 0.88889, "0.15817"), (race(0.1, 2, False), "0.0509779")]) and close(race(0.1, 2, True), 0.056, rel=1e-9) and close(0.81 * 80 / 81, 0.8), says="1 - 0.8 - 0.144 = 0.056")
     low = lambda q, exact, z: race(q, z, exact) < 0.001 <= race(q, z - 1, exact)
     a("paper table", all(low(q, False, x) and low(q, True, y) for q, x, y in ((0.1, 5, 6), (0.2, 11, 13), (0.3, 24, 32), (0.4, 89, 133))) and _all([(100 * race(0.1, 5, False), "0.09"), (100 * race(0.1, 5, True), "0.18"), (100 * race(0.3, 24, True), "0.4")]), says="| 0.30 | 24 | 32 |")
+
+
+# ----- 14.4 expectation -----
+
+
+def _mean(pairs):
+    """The expected value of a list of (value, probability); the weights must add up to 1."""
+    pairs = list(pairs)
+    assert abs(sum(float(w) for _, w in pairs) - 1) < 1e-9
+    return sum(v * w for v, w in pairs)
+
+
+def _harmonic(n):
+    return sum(F(1, k) for k in range(1, n + 1))
+
+
+@page(S + "expectation/")
+def _(a):
+    a("problem", 600 * F(3, 20) == 90 and F(1, 8) * 240 == 30 and 1000 * 90 == 90000 and 125 * 240 == 30000, says="For each customer the shop pays 30.")
+    wheel = _mean([(0, F(10, 20)), (2, F(5, 20)), (5, F(4, 20)), (20, F(1, 20))])
+    a("step 1", wheel == F(5, 2) and F(500 * 0 + 250 * 2 + 200 * 5 + 50 * 20, 1000) == wheel and 10 * 2.5 + 5 * 0.5 == 4 * 2.5 + 1 * 17.5, says=r"20\cdot\tfrac{1}{20} = 2.50")
+
+    def bus(n, come=0.8, taxi=70):
+        return _mean((20 * n - taxi * max(0, k - 8), w) for k, w in enumerate(_some_of(n, come)))
+
+    a("step 2", _all([(bus(8), "160.0"), (bus(9), "170.6"), (bus(10), "166.2"), (bus(11), "148.2"), (180 - bus(9), "9.4"), (200 - bus(10), "33.8"), (220 - bus(11), "71.8")]) and all(bus(9) > bus(n) for n in (8, 10, 11, 12, 13)) and rounds_to(70 * (0.2684 + 2 * 0.1074), "33.8"), says="*Nine tickets are best.*")
+    a("step 2 visual", max(range(8, 19), key=lambda n: bus(n, taxi=30)) == 11 and max(range(8, 19), key=lambda n: bus(n, taxi=200)) == 8 and max(range(8, 19), key=lambda n: bus(n, come=0.95)) == 8, says="Then make the taxi cheaper, 30")
+    dice = _mean((i + j, F(1, 36)) for i, j in PAIRS)
+    a("step 3", dice == 7 == _mean((2 * i, F(1, 6)) for i in range(1, 7)) == _mean((i + (7 - i), F(1, 6)) for i in range(1, 7)), says="Glue them so that they always add up to 7, and it is again 7.")
+    own = lambda n: _mean((sum(x == i for i, x in enumerate(o)), F(1, math.factorial(n))) for o in itertools.permutations(range(n)))
+    a("step 4", [own(n) for n in range(1, 7)] == [1] * 6 and close(_mean(enumerate(_some_of(13, 0.3))), 13 * 0.3), says="n tries, each with p, so E(X) = np.")
+    a("step 5", close(sum(k * 0.2 * 0.8 ** (k - 1) for k in range(1, 400)), 5) and rounds_to(0.8**5, "0.33") and rounds_to(6 * _harmonic(6), "14.7"), says="14.7 throws")
+    a("proof tail", close(sum(0.8**k for k in range(400)), 5) and close(sum(k * w for k, w in enumerate((0.36, 0.26, 0.18, 0.12, 0.08), 1)), 1 + 0.64 + 0.38 + 0.2 + 0.08), says=r"= \tfrac1p")
+    a("proof product", _mean((i * i, F(1, 6)) for i in range(1, 7)) == F(91, 6) and rounds_to(91 / 6, "15.2") and 3.5 * 3.5 == 12.25 and _mean((i * j, F(1, 36)) for i, j in PAIRS) == F(49, 4), says="E(X · X) = 91/6 = 15.2")
+    a("proof poisson", all(close(sum(k * w for k, w in enumerate(_events(m, 80))), m) for m in (0.5, 3, 12)), says=r"\lambda\sum\tfrac{\lambda^{k-1}}{(k-1)!}")
+
+    parts = {"pump": (F(1, 2), 60), "thermostat": (F(3, 10), 15), "valve": (F(1, 5), 5)}
+
+    def search(order):
+        left, total = F(1), F(0)
+        for name in order:
+            total += left * parts[name][1]
+            left -= parts[name][0]
+        return total
+
+    times = {o: search(o) for o in itertools.permutations(parts)}
+    a("ex1", times[("pump", "thermostat", "valve")] == F(137, 2) and times[("valve", "thermostat", "pump")] == 47 == min(times.values()) and sorted(float(t) for t in times.values()) == [47, 48.5, 57.5, 58, 67, 68.5], says="67, 58, 48.5 and 57.5 minutes")
+    pair = F(16, 20) * F(15, 19)
+    few = F(10, 20) * F(9, 19)
+    a("ex2", _all([(pair, "0.632"), (10 * pair, "6.32"), (20 * pair, "12.63"), (16 - 20 * pair, "3.37"), (few, "0.237"), (10 * few, "2.37")]) and pair == F(math.comb(18, 4), math.comb(20, 4)), says="So 6.32 pairs.")
+    lose = (19 / 37) ** 10
+    staked = _mean([(2**k - 1, (19 / 37) ** (k - 1) * 18 / 37) for k in range(1, 11)] + [(1023, lose)])
+    a("ex3", sum(2**k for k in range(10)) == 1023 and _all([(lose, "0.0013"), (lose, "0.001275"), (1023 * 0.001275, "1.3043"), (0.9987 - 1.3043, "-0.31"), (1 - lose - 1023 * lose, "-0.306"), (staked, "11.31"), (11.31 / 37, "0.306")]) and close(staked / 37, 1023 * lose - (1 - lose)), says="11.31/37 = 0.306")
+
+    a(1, _mean([(100, F(1, 200)), (20, F(5, 200)), (5, F(20, 200)), (0, F(174, 200))]) == F(3, 2) and 200 + 5 * 20 + 20 * 5 == 400 and 400 - 300 == 100, says="(a) 1.50. (b) 200. (c) 3.00, no. (d) You lose 100.")
+    high, low = _mean((max(o), F(1, 36)) for o in PAIRS), _mean((min(o), F(1, 36)) for o in PAIRS)
+    three = _mean((min(o), F(1, 216)) for o in itertools.product(range(1, 7), repeat=3))
+    a(2, 10 * 3.5 == 35 and 2 * 3.5 + 3 == 10 and high == F(161, 36) and low == F(91, 36) and three == F(441, 216) and _all([(high, "4.47"), (low, "2.53"), (three, "2.04")]), says="(a) 35. (b) 10. (c) 4.47. (d) 2.53. (e) 2.04.")
+    a(3, (60 + 30) / 2 == 45 and rounds_to(60 / 45, "1.33") and _mean([(1, 0.5), (2, 0.5)]) == 1.5, says="(a) 45. (c) 1.5 hours. (d) On half of the days.")
+    a(4, 1 / 0.25 == 4 and 0.75 / 0.25 == 3 and 4 * 4 == 16 and close(20 * 0.25 - 20 * 0.1, 3) and 0.25 * 0.75 == 0.1875 and rounds_to(0.25 * 0.75**2, "0.1406"), says="(a) 4. (b) 3. (c) 16. (d) 4. (e) 3.")
+    a(5, _mean([(1000, F(1, 100)), (0, F(99, 100))]) == 10 and high - low == F(70, 36) == F(1 * 10 + 2 * 8 + 3 * 6 + 4 * 4 + 5 * 2, 36), says="True: (b), (e). False: (a), (c), (d), (f).")
+    ask = {3: F(10, 100), 4: F(20, 100), 5: F(30, 100), 6: F(25, 100), 7: F(15, 100)}
+    gain = lambda n, late=0: _mean((4 * min(n, d) + late * max(0, n - d) - F(3, 2) * n, w) for d, w in ask.items())
+    a(6, _mean(ask.items()) == F(515, 100) and max(range(1, 9), key=gain) == 6 and gain(5) == F(109, 10) and gain(6) == 11 and max(range(1, 9), key=lambda n: gain(n, 1)) == 6 and 0.15 < 1 / 6 and F(3, 2) / 4 == F(3, 8), says="(a) 5.15. (b) Yes, by 0.10. (c) 6. (d) P(demand ≥ this number) > cost/price. (e) Still 6.")
+    a(7, _all([(20 / 0.9, "22.2"), (0.9**20, "0.12158"), (1 / 0.12158, "8.2"), (20 / 0.12158, "164.5"), (20 / 0.9**20, "164.5"), (100 / 0.9, "111"), (0.9**100, "0.0000266"), (0.9**-100, "37649"), (100 * 0.9**-100 / 1e6, "3.8")]), says="(a) 22.2. (b) 164.5. (c) 111 against 3.8 million. (d) Save often.")
+    pairs = lambda n: F(n * (n - 1), 2)
+    a(8, pairs(28) == 378 and rounds_to(378 / 365, "1.04") and pairs(27) == 351 < 365 and pairs(23) == 253 and rounds_to(253 / 365, "0.693") and rounds_to(math.exp(-0.693), "0.50") and 1 - math.perm(365, 23) / 365**23 > 0.5, says="(a) 1.04. (b) 28. (d) More.")
+    half = 20 * sum(F(1, k) for k in range(11, 21))
+    a(9, _all([(_harmonic(20), "3.5977"), (20 * _harmonic(20), "72"), (half, "13.4"), (20 * _harmonic(10), "59"), (0.95**20, "0.358"), (20 * (1 - 0.95**20), "12.8")]), says="(a) 72. (b) 13.4. (c) In turn. (d) 12.8.")
+    lift = lambda n: 8 * (1 - (7 / 8) ** n)
+    a(10, _all([((7 / 8) ** 10, "0.263"), (lift(10), "5.9"), ((7 / 8) ** 5, "0.5129"), (lift(5), "3.9"), ((7 / 8) ** 20, "0.0692"), (lift(20), "7.4")]) and lift(1) == 1, says="(a) 5.9. (b) 3.9 and 7.4. (d) Fewer.")
+
+    def wait(pattern):
+        """The average number of throws until the pattern comes, by the tails."""
+        alive, total = {"": F(1)}, F(0)
+        for _ in range(300):
+            total += sum(alive.values())
+            later = {}
+            for past, w in alive.items():
+                for side in "HT":
+                    now = (past + side)[-2:]
+                    if now != pattern:
+                        later[now] = later.get(now, 0) + w / 2
+            alive = later
+        return total
+
+    a(11, close(wait("HT"), 4) and close(wait("HH"), 6) and 100 / 4 == 25 and F(1, 4) + F(1, 8) == F(3, 8), says="(a) 4. (b) 6. (c) What a failure leaves behind is different. (d) 25 each.")
+    bank = lambda top: sum(F(min(2**k, top), 2**k) for k in range(1, 80)) + F(top, 2**79)
+    a(12, bank(1024) == 11 and bank(2**30) == 31 and bank(4) == 3 and sum(F(1, 2**k) for k in range(7, 60)) + F(1, 2**59) == F(1, 64), says="(a) Endless. (b) No, 1/64. (c) 11. (d) 31.")
+    stand = {0: F(1)}
+    seen = []
+    for n in range(1, 13):
+        later = {}
+        for c, w in stand.items():
+            up = F(1, 2**c)
+            later[c + 1] = later.get(c + 1, 0) + w * up
+            later[c] = later.get(c, 0) + w * (1 - up)
+        stand = {c: w for c, w in later.items() if w}
+        seen.append(dict(stand))
+    a(13, seen[2] == {1: F(1, 4), 2: F(5, 8), 3: F(1, 8)} and all(_mean((2**c, w) for c, w in s.items()) == n + 1 for n, s in enumerate(seen, 1)) and rounds_to(math.log2(1e6), "20"), says="(a) 1, then 1, 2 or 3 with ¼, ⅝, ⅛. (b) By 1. (d) About 20, and up to $$2^{255}$$. (e) How much it scatters.")
+
+    climb = lambda p, k: k / p
+    a("paper work", close(sum(0.5**k for k in range(80)), 2) and rounds_to(1 / 0.75, "1.33") and all(close(climb(p, k), 1 + p * climb(p, k - 1) + (1 - p) * climb(p, k)) for p in (0.5, 0.25) for k in range(1, 9)), says=r"C(k) = \frac1p + C(k-1) = \frac kp")
+    highest = lambda n, p: sum(1 - (1 - p**k) ** n for k in range(200))
+    a("paper highest", all(highest(n, p) <= math.log(n) / math.log(1 / p) + 1 / (1 - p) for n in (1, 2, 3, 10, 77, 1000, 65536) for p in (0.5, 0.25, 0.9)), says="Together that is L.")
+    bound = lambda n, p: math.log(n) / math.log(1 / p) / p + 1 / (1 - p)
+    a("paper bound", close(bound(65536, 0.5), 34) and rounds_to(bound(65536, 0.25), "33.3") and 4**8 == 65536 == 2**16, says="For p = ¼ it is L = 8, and at most 33.3 hops.")
+    passed = lambda m, p: sum((1 - p) * p**k * (1 - p ** (k + 1)) ** m for k in range(100))
+    far = lambda n, p: sum(passed(m, p) for m in range(n)) + highest(n, p) - 1
+    some = lambda n, p: sum((n - 1 - m) * passed(m, p) for m in range(n - 1)) / n + highest(n, p) - 1
+    a("paper gap", _all([(bound(1000, 0.5) - far(1000, 0.5), "1.3"), (bound(1000, 0.25) - far(1000, 0.25), "1.7"), (bound(1000, 0.5) - some(1000, 0.5), "2.8"), (bound(1000, 0.25) - some(1000, 0.25), "3.8")]), says="the difference is 2.8 and 3.8")
+
+    def path(heights):
+        """Hops from the start to the place in front of the goal, walked backwards."""
+        top, steps = 1, 0
+        for h in reversed(heights):
+            if h >= top:
+                steps, top = steps + 1 + h - top, h
+        return steps
+
+    small = lambda n, p: sum(math.prod((1 - p) * p ** (h - 1) for h in o) * path(o) for o in itertools.product(range(1, 15), repeat=n))
+    a("paper figure", path([1, 2, 1, 3, 1, 1, 2, 1, 1, 2]) == 5 and close(small(3, 0.25), far(3, 0.25), rel=1e-6), says="After five hops it stands right in front of the goal.")

@@ -1503,6 +1503,8 @@
       url: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
     - title: Random Variables and Their Distributions
       url: /math/probability-and-statistics/random-variables-and-their-distributions/
+    - title: Expectation
+      url: /math/probability-and-statistics/expectation/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

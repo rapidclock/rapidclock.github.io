@@ -9,7 +9,7 @@ prereqs:
   - /math/advanced-algebra/binomial-theorem/
   - /math/exponentials-and-logarithms/the-number-e/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/expectation/
 ---
 
 ## The problem

@@ -388,3 +388,94 @@ def _():
         f.circle(mid(k), 168 - 250 * w, 5, "active", "solid-active", 1.5)
     f.text(142, 202, "deaths in a corps year", "ink", 13)
     return f
+
+
+# -- 14.4 expectation --------------------------------------------------------------
+
+
+@figure("ev-beam")
+def _():
+    f = Fig(600, 220, "A beam with the values 0 to 20. At 0 stands a block of ten small squares, at 2 five, at 5 four and at 20 a single one. The beam rests on a triangle at 2.5.")
+    x = lambda v: 40 + 25.5 * v
+    f.line(x(-0.8), 150, x(20.8), 150, "ink", 3)
+    for v, count in ((0, 10), (2, 5), (5, 4), (20, 1)):
+        for k in range(count):
+            f.rect(x(v) - 9, 148 - 12.4 * (k + 1), 18, 11, "path", "path", 1.4)
+        f.text(x(v), 148 - 12.4 * count - 13, f"{count} of 20", "path", 13.5, bold=True)
+    for v in (0, 2, 5, 10, 15, 20):
+        f.line(x(v), 150, x(v), 156, "ink", 1.4)
+        f.text(x(v) - (7 if v == 2 else 0), 168, str(v), "ink", 13)
+    f.poly([(x(2.5), 152), (x(2.5) - 12, 180), (x(2.5) + 12, 180)], "active", "solid-active", 1.5, closed=True)
+    f.text(x(2.5), 194, "2.5", "active", 15, bold=True)
+    f.text(x(12), 206, "what the wheel pays", "ink", 13.5)
+    return f
+
+
+@figure("ev-tail")
+def _():
+    f = Fig(600, 256, "The same area twice. On the left horizontal bars: the bar for the value 1 has length 1, for 2 length 2, up to 5, and their thickness is the weight. On the right the area is cut into columns of width 1, whose heights are the tails.")
+    w = [0.36, 0.26, 0.18, 0.12, 0.08]
+    for x0, title in ((40, "by rows: value times weight"), (340, "by columns: the tails")):
+        X = lambda v, x0=x0: x0 + 42 * v
+        y = 208
+        left = 1.0
+        if x0 < 100:
+            for k, p in enumerate(w, 1):
+                f.rect(X(0), y - 176 * p, X(k) - X(0), 176 * p, "path", "path", 1.6)
+                f.text(X(k) + 18, y - 88 * p, f"T = {k}", "path", 12.5, "start" if k == 5 else "start")
+                y -= 176 * p
+        else:
+            for k in range(5):
+                f.rect(X(k), 208 - 176 * left, 42, 176 * left, "active", "active", 1.6)
+                f.text(X(k) + 21, 208 - 176 * left - 11, f"> {k}", "active", 12.5)
+                left -= w[k]
+        f.line(X(0) - 6, 208, X(5) + 12, 208, "ink", 1.4)
+        for k in range(6):
+            f.text(X(k), 222, str(k), "ink", 12.5)
+        f.text(X(2.6), 242, title, "ink", 13.5)
+    return f
+
+
+@figure("ev-double")
+def _():
+    f = Fig(600, 150, "A long beam. On the right end at plus 1 a large block of weight 0.9987. At the far left at minus 1,023 a tiny weight 0.0013. The beam rests at minus 0.31, slightly left of the large block, and the drawing notes that the distances are not to scale.")
+    f.line(30, 96, 570, 96, "ink", 3)
+    f.rect(470, 30, 76, 64, "path", "path", 2)
+    f.text(508, 62, "0.9987", "path", 14, bold=True)
+    f.text(508, 114, "+1", "ink", 14)
+    f.rect(50, 86, 8, 8, "warn", "solid-warn", 1.5)
+    f.text(64, 74, "0.0013", "warn", 14, "start", bold=True)
+    f.text(54, 114, "−1023", "ink", 14)
+    f.poly([(446, 98), (434, 124), (458, 124)], "active", "solid-active", 1.5, closed=True)
+    f.text(446, 138, "−0.31", "active", 14, bold=True)
+    f.line(70, 104, 432, 104, "muted", 1.2, dash=True)
+    f.text(250, 119, "very long arm (not to scale)", "muted", 13)
+    return f
+
+
+@figure("ev-skip")
+def _():
+    heights = [1, 2, 1, 3, 1, 1, 2, 1, 1, 2, 1, 1]
+    f = Fig(620, 190, "Twelve entries in a row with heights from 1 to 3, and a start post of height 3. A marked path goes along the top level from the start to entry 4, down one level, along to 7 and 10, and ends in front of 11 on the lowest level.")
+    x = lambda k: 42 + 44 * k
+    y = lambda level: 150 - 34 * (level - 1)
+    tall = [3] + heights
+    for level in (1, 2, 3):
+        last = 0
+        for k in range(1, 13):
+            if tall[k] >= level:
+                f.line(x(last), y(level), x(k), y(level), "muted", 1.4)
+                last = k
+    for k, h in enumerate(tall):
+        for level in range(1, h + 1):
+            f.rect(x(k) - 9, y(level) - 11, 18, 22, "path" if k else "ink", "path" if k else None, 1.6)
+        f.text(x(k), 176, str(k) if k else "start", "ink", 13)
+    steps = [(0, 3), (4, 3), (4, 2), (7, 2), (10, 2), (10, 1), (11, 1)]
+    for (a, la), (b, lb) in zip(steps, steps[1:]):
+        f.line(x(a), y(la), x(b), y(lb), "warn", 3)
+    for a, la in steps:
+        f.dot(x(a), y(la), "warn", 4.6)
+    f.text(x(1), 30, "", "ink", 13)
+    f.text(x(7), y(3), "express", "muted", 13)
+    f.text(x(12) + 40, y(2), "", "muted", 13)
+    return f

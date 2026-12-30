@@ -2735,6 +2735,53 @@ function counts(p) {
 }
 /* end of counts */
 
+/* Seats: the average income of a bus with 8 seats for each number of tickets, and the income of the average day as dots. */
+function seats(p) {
+  const q = num(p.p, 0.8, 0.7, 0.99);
+  const taxi = num(p.c, 70, 30, 300);
+  const some = [];
+  const plan = [];
+  for (let n = 8; n <= 18; n++) {
+    let weight = (1 - q) ** n;
+    let extra = 0;
+    for (let k = 0; k <= n; k++) {
+      if (k > 8) extra += weight * (k - 8);
+      weight = k < n ? (weight * (n - k) * q) / ((k + 1) * (1 - q)) : 0;
+    }
+    some.push(20 * n - taxi * extra);
+    plan.push(20 * n - taxi * Math.max(0, n * q - 8));
+  }
+  const best = some.indexOf(Math.max(...some));
+  const naive = plan.indexOf(Math.max(...plan));
+  const X = (i) => 78 + (i + 0.5) * 42;
+  const Y = (v) => 330 - v * 1.12;
+  const prims = [];
+  for (let v = 0; v <= 240; v += 40) {
+    prims.push({ k: "path", id: `g${v}`, points: [[74, Y(v)], [540, Y(v)]], state: v ? "muted" : "path", width: v ? 1 : 2, opacity: v ? 0.4 : 1 });
+    prims.push({ k: "text", id: `y${v}`, x: 66, y: Y(v), text: String(v), size: 13, state: "path", anchor: "end" });
+  }
+  some.forEach((v, i) => {
+    if (v > 1) prims.push({ k: "path", id: `b${i}`, points: [[X(i) - 15, Y(0)], [X(i) - 15, Y(v)], [X(i) + 15, Y(v)], [X(i) + 15, Y(0)]], closed: true, fill: i === best, state: i === best ? "active" : "path", width: 2 });
+    prims.push({ k: "text", id: `x${i}`, x: X(i), y: Y(0) + 17, text: String(i + 8), size: 13, state: i === best ? "active" : "path" });
+  });
+  plan.forEach((v, i) => {
+    if (v > 0 && v < 270) prims.push({ k: "dot", id: `d${i}`, x: X(i), y: Y(v), r: 4.5, state: "compare" });
+  });
+  prims.push({ k: "text", id: "xn", x: 309, y: 369, text: "tickets sold for 8 seats", size: 14, state: "path" });
+  prims.push({ k: "dot", id: "kd", x: 84, y: 22, r: 4.5, state: "compare" });
+  prims.push({ k: "text", id: "kt", x: 96, y: 22, text: "income of the average day", size: 14, state: "compare", anchor: "start" });
+  return {
+    prims,
+    caption: `Each guest comes with the chance ${show(q, 2)}, a taxi costs ${show(taxi, 0)}. The bars show the average income. It is largest with ${best + 8} tickets: ${show(some[best], 1)}. If you calculate with the average day, you choose ${naive + 8} tickets and expect ${show(plan[naive], 1)}. In truth they bring ${show(some[naive], 1)} on the average.`,
+    panels: [
+      { label: "best number", value: String(best + 8) },
+      { label: "average income", value: show(some[best], 1) },
+      { label: "average day says", value: String(naive + 8) },
+    ],
+  };
+}
+/* end of seats */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5297,6 +5344,15 @@ const FAMILIES = {
       slider("k", "at least", 0, 30, 1, 9),
     ],
     build: counts,
+  },
+  seats: {
+    own: true,
+    title: "How many tickets for 8 seats?",
+    fields: [
+      slider("p", "chance p", 0.7, 0.99, 0.01, 0.8),
+      slider("c", "taxi costs", 30, 300, 10, 70),
+    ],
+    build: seats,
   },
   columns: {
     title: "An area between two staircases",
