@@ -1,0 +1,14 @@
+---
+title: "Stage 13: Multivariable Calculus"
+layout: section
+permalink: /math/multivariable-calculus/
+description: "Calculus for things that depend on more than one number. How to read a landscape from its map, which way is steepest, how small changes add up when they come on several roads, where the best place is and what a rule costs, and how to add up over areas and volumes."
+---
+
+So far, one number has moved at a time. In the world outside, nothing waits. How cold you feel depends on the air and on the wind. How much a field yields depends on water, light and food for the plants. The error of a neural network depends on a million weights at once. This stage takes the two ideas of calculus, the rate of change and the adding up of small pieces, and carries them into this larger world.
+
+You will be glad to hear that hardly anything new is needed. A slope in many directions is a list of ordinary slopes. A volume is an area that is added up once more. What is new is the *looking*. A function of two letters is a landscape, and you will learn to walk in it: along the valley, across the slope, over the pass. Draw maps. Most mistakes of this stage are visible on a map long before they are visible in a formula. And whatever you see with two letters stays true with a million, where nobody can draw a map. There, the arrows and tables of Stage 12 take over.
+
+The stage opens with [Functions of Several Variables](/math/multivariable-calculus/functions-of-several-variables/). A school in the far north needs one line on the wall that tells when it feels too cold for the break, and one contour line is all it takes. You learn to turn a formula with two letters into a landscape and the landscape into a map, to read slopes from the spacing of lines, and to look along any path with one simple trick that works for a million letters as well. A lake sinks in autumn and the new shore is already on the old map, two dancers want a camera setting that does not exist, and a water pipe planned on a hiking map would hang in the air. In the problems you read the wind from the pressure, find out why three cups of coffee with the same strength taste different, find a gas leak and its depth from two circles, and meet a function that every straight path calls harmless. In the paper somebody draws the land in which neural networks learn, and one and the same network appears as a wide valley and as a narrow one.
+
+The stage needs [Stage 11](/math/series-and-approximation/), because a surface is approximated in the same way as a curve, and [Stage 12](/math/linear-algebra/), above all [the dot product](/math/linear-algebra/dot-product-length-and-projection/), [determinants](/math/linear-algebra/determinants/) and [quadratic forms](/math/linear-algebra/symmetric-matrices-and-quadratic-forms/).

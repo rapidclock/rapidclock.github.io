@@ -1461,6 +1461,11 @@
       url: /math/linear-algebra/mixed-practice/
     - title: "Paper Lab 12: Linear Algebra"
       url: /math/linear-algebra/paper-lab/
+  - title: "13 Multivariable Calculus"
+    url: /math/multivariable-calculus/
+    children:
+    - title: Functions of Several Variables
+      url: /math/multivariable-calculus/functions-of-several-variables/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

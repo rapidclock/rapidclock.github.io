@@ -3792,6 +3792,121 @@ const ROUTES = {
 };
 /* end of routes */
 
+/* A map with contour lines, a straight cut through it, and the profile along the cut. */
+function knife(p) {
+  const land = LANDS[p.land] ? p.land : "hills";
+  const { f, levels, lift } = LANDS[land];
+  const angle = (num(p.angle, 20, 0, 180) * Math.PI) / 180;
+  const shift = num(p.shift, 0, -2, 2);
+  const prims = [];
+  const mx = (x) => sx(-5.1 + 1.52 * x);
+  const my = (y) => sy(0.4 + 1.52 * y);
+  const half = 3;
+  const wall = [[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]];
+  prims.push({ k: "path", id: "frame", points: wall.map(([x, y]) => [mx(x), my(y)]), state: "muted", width: 1 });
+  let count = 0;
+  for (const level of levels) {
+    for (const line of levelLines(f, level, half, 54)) prims.push({ k: "path", id: `c${count++}`, points: line.map(([x, y]) => [mx(x), my(y)]), state: level < 0 ? "compare" : "path", width: 1.4 });
+  }
+  const d = [Math.cos(angle), Math.sin(angle)];
+  const at = (t) => [-shift * d[1] + t * d[0], shift * d[0] + t * d[1]];
+  const inside = (t) => at(t).every((v) => Math.abs(v) <= half + 1e-9);
+  const ts = [];
+  for (let i = -430; i <= 430; i++) if (inside(i / 100)) ts.push(i / 100);
+  const [from, to] = [at(ts[0]), at(ts[ts.length - 1])];
+  prims.push({ k: "edge", id: "cut", x1: mx(from[0]), y1: my(from[1]), x2: mx(to[0]), y2: my(to[1]), state: "active", width: 3, arrow: true });
+  prims.push({ k: "text", id: "t1", x: mx(0), y: sy(5.6), text: "the map", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t2", x: sx(5.2), y: sy(5.6), text: "the profile along the cut", size: 14, state: "muted" });
+  const px = (t) => sx(5.2 + t);
+  const py = (v) => sy(-2.6 + lift * v);
+  prims.push({ k: "edge", id: "base", x1: px(-4.4), y1: py(0), x2: px(4.6), y2: py(0), state: "muted", width: 1.2, arrow: true });
+  const g = ts.map((t) => f(...at(t)));
+  prims.push({ k: "path", id: "profile", points: ts.map((t, i) => [px(t), py(g[i])]), state: "active", width: 3 });
+  let tops = 0;
+  let lows = 0;
+  for (let i = 2; i < g.length - 2; i++) {
+    if (g[i] > g[i - 1] && g[i] >= g[i + 1] && g[i] - Math.min(g[0], g[g.length - 1]) > 0.02) tops++;
+    if (g[i] < g[i - 1] && g[i] <= g[i + 1]) lows++;
+  }
+  const most = Math.max(...g);
+  const least = Math.min(...g);
+  const word = (n, one, many) => (n === 0 ? `no ${one}` : n === 1 ? `one ${one}` : `${n} ${many}`);
+  const flat = most - least < 0.02;
+  return {
+    prims,
+    caption: flat ? "Along this cut the height does not change at all." : `On the way along this cut you meet ${word(tops, "top", "tops")} and ${word(lows, "low point", "low points")}. The land itself: ${LANDS[land].truth}.`,
+    panels: [
+      { label: "highest and lowest on the cut", value: `${show(most, 2)} and ${show(least, 2)}` },
+      { label: "in the middle of the cut", value: show(f(...at(0)), 2) },
+    ],
+  };
+}
+
+const LANDS = {
+  hills: { label: "two hills", f: (x, y) => 3.6 * Math.exp(-((x - 1.3) ** 2 + y * y) / 0.9) + 3 * Math.exp(-((x + 1.3) ** 2 + y * y) / 0.9), levels: [0.4, 0.8, 1.2, 1.8, 2.4, 3, 3.4], lift: 1.6, truth: "two hills" },
+  pass: { label: "a pass", f: (x, y) => 2 + (x * x - y * y) / 4, levels: [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75], lift: 1.5, truth: "a pass, up on two sides and down on the other two" },
+  bowl: { label: "a bowl", f: (x, y) => (x * x + 2 * y * y) / 6, levels: [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75], lift: 1.5, truth: "a bowl" },
+  gutter: { label: "a gutter", f: (x, y) => ((x + y) * (x + y)) / 8, levels: [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75], lift: 1.5, truth: "a gutter with a level bottom" },
+};
+
+/** Lines of equal height of f on the square from -half to half: marching squares, chained. */
+function levelLines(f, level, half, cells) {
+  const at = (i) => -half + (2 * half * i) / cells;
+  const v = [];
+  for (let i = 0; i <= cells; i++) {
+    v.push([]);
+    for (let j = 0; j <= cells; j++) v[i].push(f(at(i), at(j)));
+  }
+  const spot = new Map();
+  const links = new Map();
+  const cross = ([i, j], [p, q]) => {
+    const [a, b] = i < p || j < q ? [[i, j], [p, q]] : [[p, q], [i, j]];
+    const key = `${a}|${b}`;
+    if (!spot.has(key)) {
+      const s = (level - v[a[0]][a[1]]) / (v[b[0]][b[1]] - v[a[0]][a[1]]);
+      spot.set(key, [at(a[0]) + s * (at(b[0]) - at(a[0])), at(a[1]) + s * (at(b[1]) - at(a[1]))]);
+      links.set(key, []);
+    }
+    return key;
+  };
+  for (let i = 0; i < cells; i++) {
+    for (let j = 0; j < cells; j++) {
+      const ring = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      let hits = [];
+      ring.forEach((c, k) => {
+        const e = ring[(k + 1) % 4];
+        if (v[c[0]][c[1]] >= level !== v[e[0]][e[1]] >= level) hits.push(cross(c, e));
+      });
+      if (hits.length === 4) {
+        const middle = ring.reduce((s, c) => s + v[c[0]][c[1]], 0) / 4 >= level;
+        if (middle !== v[i][j] >= level) hits = [hits[1], hits[2], hits[3], hits[0]];
+      }
+      for (let k = 0; k + 1 < hits.length; k += 2) {
+        links.get(hits[k]).push(hits[k + 1]);
+        links.get(hits[k + 1]).push(hits[k]);
+      }
+    }
+  }
+  const used = new Set();
+  const lines = [];
+  for (const start of [...links.keys()].sort((a, b) => links.get(a).length - links.get(b).length)) {
+    if (used.has(start)) continue;
+    const line = [start];
+    used.add(start);
+    for (let next = start; next; ) {
+      next = links.get(line[line.length - 1]).find((k) => !used.has(k));
+      if (next) {
+        line.push(next);
+        used.add(next);
+      }
+    }
+    if (line.length > 2 && links.get(line[line.length - 1]).includes(start)) line.push(start);
+    if (line.length > 2) lines.push(line.map((k) => spot.get(k)));
+  }
+  return lines;
+}
+/* end of knife */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4142,6 +4257,16 @@ const FAMILIES = {
     title: "Which numbers meet?",
     fields: [{ name: "which", label: "sum", type: "select", value: "plain", options: Object.entries(ROUTES).map(([value, one]) => ({ value, label: one.label })) }, slider("i", "i", 1, 3, 1, 1), slider("j", "j", 1, 3, 1, 2)],
     build: routes,
+  },
+  knife: {
+    own: true,
+    title: "Cut through a landscape",
+    fields: [
+      { name: "land", label: "landscape", type: "select", value: "hills", options: Object.entries(LANDS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("angle", "direction of the cut, in degrees", 0, 180, 5, 20),
+      slider("shift", "distance of the cut from the middle", -2, 2, 0.1, 0),
+    ],
+    build: knife,
   },
   columns: {
     title: "An area between two staircases",

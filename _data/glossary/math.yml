@@ -332,6 +332,10 @@
   auto: false
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A function is continuous at a place when its limit there is its value there: a small enough change of the input changes the output as little as you like. Continuous on an interval means continuous at every place of it."
+- term: "contour line"
+  also: ["contour lines", "level curve", "level curves"]
+  home: /math/multivariable-calculus/functions-of-several-variables/
+  definition: "The set of all inputs (x, y) for which f has one given value. It lies in the plane of the inputs, like a line of equal height on a hiking map."
 - term: "contraction"
   also: ["contraction mapping"]
   auto: false
@@ -666,6 +670,10 @@
   auto: false
   home: /math/functions/what-a-function-is/
   definition: "A rule that gives exactly one output for every allowed input."
+- term: "function of two variables"
+  also: ["functions of two variables", "function of several variables", "functions of several variables"]
+  home: /math/multivariable-calculus/functions-of-several-variables/
+  definition: "A rule that takes a pair of numbers and gives back one number. Its graph is a surface above the plane of the pairs."
 - term: "fundamental theorem of calculus"
   home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
   definition: "The area under a continuous function up to x grows at a rate equal to the height at x. And the integral of a rate over a stretch is the change of the quantity: the value at the end minus the value at the start."
@@ -918,6 +926,10 @@
   also: ["left-hand derivatives"]
   home: /math/differential-calculus/the-derivative-at-a-point/
   definition: "The limit of the difference quotient for negative steps alone: the slope with which the graph arrives from the left. See right-hand derivative."
+- term: "level surface"
+  also: ["level surfaces"]
+  home: /math/multivariable-calculus/functions-of-several-variables/
+  definition: "The set of all points (x, y, z) at which a function of three variables has one given value. For x² + y² + z² it is a sphere."
 - term: "likelihood"
   also: ["likelihoods"]
   home: /math/differential-calculus/exponentials-and-logarithms/
@@ -1592,6 +1604,10 @@
   also: ["slant asymptotes"]
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "A sloping line that a graph comes as close to as you like far out. The gap between the function and the line goes to 0."
+- term: "slice"
+  auto: false
+  home: /math/multivariable-calculus/functions-of-several-variables/
+  definition: "What is left of a function of several letters when all letters but one, or but two, are held still, or when one walks along a straight line."
 - term: "slope"
   also: ["slopes"]
   auto: false

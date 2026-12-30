@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/linear-algebra/mixed-practice/
 next:
-  - /math/linear-algebra/
+  - /math/multivariable-calculus/functions-of-several-variables/
 ---
 
 Three papers, three centuries, and each of them is one matrix.
