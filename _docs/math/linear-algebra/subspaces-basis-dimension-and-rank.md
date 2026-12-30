@@ -8,7 +8,7 @@ prereqs:
   - /math/linear-algebra/solving-linear-systems/
   - /math/linear-algebra/the-inverse/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/change-of-basis/
 ---
 
 ## The problem

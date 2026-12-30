@@ -1443,6 +1443,8 @@
       url: /math/linear-algebra/determinants/
     - title: "Subspaces, Basis, Dimension and Rank"
       url: /math/linear-algebra/subspaces-basis-dimension-and-rank/
+    - title: Change of Basis
+      url: /math/linear-algebra/change-of-basis/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

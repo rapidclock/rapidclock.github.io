@@ -3359,6 +3359,70 @@ function wobble(p) {
 }
 /* end of wobble */
 
+/* A board with its grain: turn the grain, let it shrink, and read the same machine in two nets. */
+function grain(p) {
+  const deg = Math.round(num(p.t, 37, 0, 180));
+  const loss = Math.round(num(p.s, 5, 0, 40));
+  const a = (deg * Math.PI) / 180;
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const k = 1 - loss / 100;
+  const A = [c * c + k * s * s, (1 - k) * c * s, (1 - k) * c * s, s * s + k * c * c];
+  const size = 8;
+  const at = (x, y) => [sx(-7.6 + size * x), sy(-5 + size * y)];
+  const go = (x, y) => at(A[0] * x + A[1] * y, A[2] * x + A[3] * y);
+  const prims = [];
+  const seg = (id, u, v, state, o) => prims.push({ k: "edge", id, x1: u[0], y1: u[1], x2: v[0], y2: v[1], state, ...o });
+  const square = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  const goal = square.map(([x, y]) => go(x, y));
+  prims.push({ k: "path", id: "dry", closed: true, fill: true, state: "compare", width: 2, opacity: 0.9, points: goal });
+  for (let i = -8; i <= 8; i++) {
+    // the grain: lines through (0.5, 0.5) + shift across it, cut at the edges of the square
+    const [x0, y0] = [0.5 - s * i * 0.09, 0.5 + c * i * 0.09];
+    let [lo, hi] = [-9, 9];
+    for (const [q, d] of [[x0, c], [y0, s]]) {
+      if (Math.abs(d) < 1e-9) {
+        if (q < 0 || q > 1) hi = -10;
+        continue;
+      }
+      const ends = [-q / d, (1 - q) / d].sort((m, n) => m - n);
+      lo = Math.max(lo, ends[0]);
+      hi = Math.min(hi, ends[1]);
+    }
+    if (hi > lo) seg(`l${i}`, go(x0 + lo * c, y0 + lo * s), go(x0 + hi * c, y0 + hi * s), "compare", { width: 1.2, opacity: 0.8 });
+  }
+  square.forEach((q, i) => seg(`o${i}`, at(...q), at(...square[(i + 1) % 4]), "muted", { width: 1.6 }));
+  seg("e1", goal[0], goal[1], "active", { width: 2.4, arrow: true });
+  seg("e2", goal[0], goal[3], "done", { width: 2.4, arrow: true });
+  const mid = [5.4, 1.2];
+  const to = (x, y) => [sx(mid[0] + 2.8 * x), sy(mid[1] + 2.8 * y)];
+  seg("u", to(0, 0), to(c, s), "ink", { width: 2.4, arrow: true });
+  seg("v", to(0, 0), to(-s, c), "ink", { width: 2.4, arrow: true });
+  const name = (id, x, y, text) => prims.push({ k: "text", id, x: to(x, y)[0], y: to(x, y)[1] + 5, text, size: 15, state: "ink" });
+  name("tu", 1.22 * c, 1.22 * s, "u");
+  name("tv", -1.22 * s, 1.22 * c, "v");
+  prims.push({ k: "text", id: "net", x: sx(mid[0]), y: sy(-3.4), text: "net of the grain", size: 14, state: "muted" });
+  const w = (v) => show(Math.round(v * 1000) / 1000 + 0, 3);
+  const dot = A[0] * A[1] + A[2] * A[3];
+  const corner = (Math.acos(dot / Math.hypot(A[0], A[2]) / Math.hypot(A[1], A[3])) * 180) / Math.PI;
+  const straight = deg % 90 === 0;
+  let text;
+  if (loss === 0) text = "Nothing shrinks. The table is I, and I looks the same in every net.";
+  else if (straight) text = "The grain runs along an edge. Now both nets have the same directions, the table has zeros beside the diagonal, and the corners stay right angles.";
+  else text = `The board shrinks only across the grain, in the direction v. The corner at the lower left now has ${show(Math.round(corner * 10) / 10, 1)} degrees.`;
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "row 1", value: `${w(A[0])}, ${w(A[1])}`, state: "active" },
+      { label: "row 2", value: `${w(A[2])}, ${w(A[3])}`, state: "active" },
+      { label: "in the net of the grain", value: `1, ${w(k)}` },
+      { label: "trace", value: w(A[0] + A[3]), state: "done" },
+      { label: "determinant", value: w(A[0] * A[3] - A[1] * A[2]), state: "done" },
+    ],
+  };
+}
+/* end of grain */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3667,6 +3731,12 @@ const FAMILIES = {
     title: "Four feet, three handles",
     fields: [slider("x", "lift the cooker", 0, 5, 0.5, 5), slider("y", "right side up", -1, 6, 0.5, 1), slider("z", "back side up", -1, 6, 0.5, 3), slider("s", "screw out foot 2", 0, 4, 0.5, 0)],
     build: wobble,
+  },
+  grain: {
+    own: true,
+    title: "The board and its grain",
+    fields: [slider("t", "direction of the grain (degrees)", 0, 180, 1, 37), slider("s", "shrinking across the grain (%)", 0, 40, 1, 5)],
+    build: grain,
   },
   columns: {
     title: "An area between two staircases",

@@ -890,3 +890,95 @@ def _(a):
 
     d, r = 12288, 4
     a("the count in the paper", _all([(2 * d * r, "98304"), (d * d, "150994944"), (d * d / (2 * d * r), "1536"), (192 * 2 * d * r / 1e6, "18.9"), (2 * 192 * 2 * d * r / 1e6, "37.7"), (2 * 192 * 2 * d * r / 2**20, "36")]) and 9200 < 175e9 / 18.9e6 < 9300 and _times(((2,), (-1,), (0,)), ((1, 0, 3),)) == ((2, 0, 6), (-1, 0, -3), (0, 0, 0)), says="In GPT-3 the matrices concerned have 12,288 rows and as many columns.")
+
+
+# ----- 12.10 change of basis -----
+
+
+def _in_net(machine, *arrows):
+    """The table of a machine in the net with these arrows."""
+    p = _flip(arrows)
+    return _times(_inverse(p), machine, p)
+
+
+def _from_net(table, *arrows):
+    """The usual table of a machine whose table in the net with these arrows is given."""
+    p = _flip(arrows)
+    return _times(p, table, _inverse(p))
+
+
+def _trace(rows):
+    return sum(rows[i][i] for i in range(len(rows)))
+
+
+def _four_bits(x):
+    """Rounded to 4 bits, the largest entry gets the 7; and the length of the error."""
+    step = max(abs(v) for v in x) / 7
+    y = [round(v / step) * step for v in x]
+    return y, math.dist(x, y)
+
+
+@page(S + "change-of-basis/")
+def _(a):
+    along, across = (F(4, 5), F(3, 5)), (F(-3, 5), F(4, 5))
+    dry = _from_net(((1, 0), (0, F(95, 100))), along, across)
+    low, left = _flip(dry)
+    a("the board", dry == ((F(982, 1000), F(24, 1000)), (F(24, 1000), F(968, 1000))) and _apply(_inverse(_flip((along, across))), (100, 0)) == (80, -60) and _all([(100 * _len(low), "98.23"), (100 * _len(left), "96.83"), (_angle(low, left), "87.2"), (_angle(low, (1, 0)), "1.4"), (_angle(left, (0, 1)), "1.4"), (0.95 ** 3, "0.857")]) and _trace(dry) == F(195, 100) and _det(dry) == F(95, 100), says="The lower edge was (100, 0) and is now (98.2, 2.4). The left edge was (0, 100) and is now (2.4, 96.8). They have the lengths 98.23 and 96.83.")
+    a("the slant is not nothing", _trace(((1, 1), (0, 1))) == 2 and _det(((1, 1), (0, 1))) == 1 and _in_net(((1, 0), (0, 1)), (3, 1), (1, 2)) == ((1, 0), (0, 1)), says="And it is certainly not \"nothing\".")
+
+    h = math.sqrt(3) / 2
+    turn, spot = ((0, -1), (1, 1)), lambda p: (p[0] + p[1] / 2, p[1] * h)
+    six = lambda p: (p[0] * 0.5 - p[1] * h, p[0] * h + p[1] * 0.5)
+    a("example 1", _apply(turn, (3, 2)) == (-2, 5) and _near(spot((-2, 5)), six(spot((3, 2))), 1e-12) and close(_len(spot((3, 2))) ** 2, 19) and _all([(math.sqrt(19), "4.36"), (math.sqrt(13), "3.61"), (h, "0.866")]) and _power(turn, 6) == ((1, 0), (0, 1)), says="For (3, 2) this is 9 + 6 + 4 = 19, so the distance is 4.36. Pythagoras would have said √13 = 3.61.")
+    half = F(1, 2)
+    motors = ((half, half), (half, -half))
+    worn = _from_net(((F(98, 100), 0), (0, 1)), *motors)
+    edge, side = _flip(worn)
+    a("example 2", worn == ((F(99, 100), F(-1, 100)), (F(-1, 100), F(99, 100))) and _apply(_inverse(_flip(motors)), (10, 0)) == (10, 10) and _all([(100 * _len(edge), "99.0"), (_angle(edge, side), "91.2"), (100 * _len(_apply(worn, (1, 1))), "138.6"), (100 * _len(_apply(worn, (-1, 1))), "141.4"), (0.98 / 0.99, "0.99"), (1 / 0.99, "1.01")]) and _in_net(((F(1005, 1000), F(15, 1000)), (F(15, 1000), F(1005, 1000))), *motors) == ((F(102, 100), 0), (0, F(99, 100))), says="The angle between the two edges at the first corner is 91.2 degrees.")
+    camera = ((F(3, 5), F(-4, 5)), (F(4, 5), F(3, 5)))
+    hole, hand, seen = (3, 4), (0, 0), []
+    for _k in range(2):
+        away = _less(hole, hand)
+        move = _apply(_flip(camera), _apply(_flip(camera), away))
+        hand = (hand[0] + move[0], hand[1] + move[1])
+        seen.append(_len(_less(hole, hand)))
+    slow = abs(1 - 0.5 * complex(0.6, -0.8) ** 2)
+    a("example 3", _apply(camera, (5, 0)) == (3, 4) and _apply(_flip(camera), (5, 0)) == (3, -4) and close(seen[0], 8) and close(seen[1], 12.8) and slow > 1 and _all([(_angle((3, 4), (3, -4)), "106")]) and 2 * math.sin(math.radians(10)) < 1, says="Now the hole is 8 centimetres away instead of 5. It looks again, moves again, and is 12.8 centimetres away.")
+
+    p = _flip(((3, 1), (1, 2)))
+    a(1, _apply(p, (2, -1)) == (5, 0) and _apply(_inverse(p), (4, -7)) == (3, -5) and _apply(_inverse(p), (1, 0)) == (F(2, 5), F(-1, 5)) and _apply(p, (5, 0)) == (15, 5) and _apply(p, (15, 5)) == (50, 25), says="(a) (5, 0). (b) (3, −5). (c) (0.4, −0.2).")
+    van = _times(((1, 0), (0, F(8, 5))), ((24, 90), (3, 6)), ((F(1, 60), 0), (0, F(1, 60))))
+    a(2, van == ((F(2, 5), F(3, 2)), (F(2, 25), F(4, 25))) and _apply(van, (30, 60)) == (102, 12) and _trace(van) == F(56, 100), says="0.4 · 30 + 1.5 · 60 = 102 kilometres, and 0.08 · 30 + 0.16 · 60 = 12 euros.")
+    A = ((7, -2), (4, 1))
+    a(3, _in_net(A, (1, 2), (1, 1)) == ((3, 0), (0, 5)) and _in_net(A, (1, 1), (1, 2)) == ((5, 0), (0, 3)) and _apply(_power(A, 3), (1, 0)) == (223, 196) and _apply(_power(A, 2), (1, 0)) == (41, 32), says="Step by step in the old net: (1, 0), (7, 4), (41, 32), (223, 196) ✓.")
+    a(4, _det(((1, 2), (3, 4))) == -2 and _det(((2, 1), (0, 3))) == 6 and _in_net(((1, 2), (3, 4)), (0, 1), (1, 0)) == ((4, 3), (2, 1)) and _in_net(((half, half), (half, half)), (1, 1), (1, -1)) == ((1, 0), (0, 0)) and _in_net(((2, 1), (0, 3)), (1, 1), (1, 0)) == ((3, 0), (0, 2)) and _apply(((2, 1), (0, 2)), (0, 1)) == (1, 2), says="(a) no. (b) yes, axes swapped. (c) no. (d) yes, net (1, 1), (1, −1). (e) yes, net (1, 1), (1, 0).")
+    third = F(1, 3)
+    u, v, w = ((third, 2 * third, 2 * third), (2 * third, third, -2 * third), (2 * third, -2 * third, third))
+    net = _flip((u, v, w))
+    a(5, _times(_flip(net), net) == _unit(3) and _apply(_flip(net), (9, 3, -6)) == (1, 11, 2) and _det(net) == -1 and _dot((9, 3, -6), (9, 3, -6)) == 126 == 1 + 121 + 4, says="The address is (1, 11, 2).")
+    wide = lambda k: _from_net(((1, 0), (0, k)), (1, 1), (1, -1))
+    a(6, wide(F(3, 2)) == ((F(5, 4), F(-1, 4)), (F(-1, 4), F(5, 4))) and _apply(wide(F(3, 2)), (1, 1)) == (1, 1) and wide(-1) == ((0, 1), (1, 0)) and wide(0) == ((half, half), (half, half)), says="The guitar (1, 0) becomes (1.25, −0.25).")
+    ground = _from_net(((10, 0), (0, 1)), (F(4, 5), F(-3, 5)), (F(3, 5), F(4, 5)))
+    a(7, ground == ((F(676, 100), F(-432, 100)), (F(-432, 100), F(424, 100))) and _all([(math.degrees(math.atan2(4.32, 6.76)), "32.6"), (100 * 4.32 / 6.76, "63.9")]) and _det(ground) == 10, says="That is a direction of 32.6 degrees *downwards*. After 100 metres the water is 100 · 4.32/6.76 = 63.9 metres deeper than the tank.")
+    grey = (0.299, 0.587, 0.114)
+    y = _dot(grey, (200, 190, 60))
+    a(8, _all([(y, "178.17"), ((200 - y) / 1.402, "15.57"), ((60 - y) / 1.772, "-66.69"), (178.17 + 0.344 * 66.69 - 0.714 * 15.57, "189.99")]) and abs(_dot(grey, (14.02, -7.14, 0))) < 0.01 and abs(_dot(grey, (0, -0.344, 1.772))) < 0.001 and close(sum(grey), 1), says="The brightness changes by 0.299 · 14.02 − 0.587 · 7.14 = 4.19 − 4.19 = 0.")
+    shift = ((1, -20, 400), (0, 1, -40), (0, 0, 1))
+    a(9, _apply(shift, (3, half, F(1, 100))) == (-3, F(1, 10), F(1, 100)) and close(50 - 20 * 0.1965, 46.07) and _all([(0.1965 / 46.07, "0.00427"), (0.236 / 0.00393, "60.1"), (0.236 / 0.00427, "55.3"), (20 + 0.236 / 0.00393, "80.1"), (20 + 0.236 / 0.00427, "75.3")]), says="So the coil has 80.1 °C. The technician finds 0.236/0.00427 = 55.3, so 75.3 °C.")
+    tie = ((F(43, 10), F(-3, 10)), (F(-3, 10), F(43, 10)))
+    fast = math.sqrt(4.6)
+    t = math.pi / (fast - 2)
+    a(10, _in_net(tie, (1, 1), (1, -1)) == ((4, 0), (0, F(46, 10))) and _all([(fast, "2.145"), (t, "21.7"), (2 * t, "43")]) and abs(20 * math.cos(2 * t) + 20 * math.cos(fast * t)) < 1e-9 and max(abs(20 * math.cos(2 * s) - 20 * math.cos(fast * s)) for s in (t - 0.8 + k / 100 for k in range(161))) > 39.9, says="which gives t = 21.7 seconds. At this time the second swing makes its full 40 centimetres.")
+    whole = [n for n in range(1, 40) if abs(2 * math.cos(2 * math.pi / n) - round(2 * math.cos(2 * math.pi / n))) < 1e-9]
+    a(11, whole == [1, 2, 3, 4, 6] and _all([(2 * math.cos(math.radians(72)), "0.618"), (2 * math.cos(math.radians(45)), "1.414"), (2 * math.cos(math.radians(144)), "-1.618")]), says="Only 1, 2, 3, 4 and 6 steps to a full turn are possible, not 5 and not 8.")
+    w2 = _cross(u, v)
+    quarter = _from_net(((1, 0, 0), (0, 0, -1), (0, 1, 0)), u, v, w2)
+    b = tuple(tuple(third * x for x in row) for row in ((2, -1, 2), (2, 2, -1), (-1, 2, 2)))
+    a(12, w2 == (-2 * third, 2 * third, -third) and quarter == tuple(tuple(F(x, 9) for x in row) for row in ((1, -4, 8), (8, 4, 1), (-4, 7, 4))) and _apply(quarter, (1, 2, 2)) == (1, 2, 2) and _det(quarter) == 1 and _times(_flip(b), b) == _unit(3) and _det(b) == 1 and _trace(b) == 2 and _apply(b, (1, 1, 1)) == (1, 1, 1) and _power(b, 6) == _unit(3), says="60 degrees about (1, 1, 1).")
+    B = ((2, 7), (5, 11))
+    a(13, _in_net(B, (1, 0), (0, 2)) == ((2, 14), (F(5, 2), 11)) and _in_net(((2, 0), (0, 11)), (1, 0), (1, 1)) == ((2, 2 - 11), (0, 11)) and _in_net(B, (0, 1), (-1, 0)) == ((11, -5), (-7, 2)) and _in_net(((3, 4), (-4, 3)), (F(3, 5), F(4, 5)), (F(-4, 5), F(3, 5))) == ((3, 4), (-4, 3)) and _in_net(((3, 1), (1, 3)), (1, 1), (1, -1)) == ((4, 0), (0, 2)), says="No. It is diag(4, 2) in the net (1, 1), (1, −1).")
+
+    H = tuple(tuple(half * x for x in row) for row in ((1, 1, 1, 1), (1, -1, 1, -1), (1, 1, -1, -1), (1, -1, -1, 1)))
+    x, z = (21, 1, -1, 1), (20, 1, -2, 3)
+    back = _apply(H, _four_bits(_apply(H, x))[0])
+    a("the paper by hand", _times(H, H) == _unit(4) and _apply(H, x) == (11, 9, 11, 11) and _all([(_four_bits(x)[1], "1.73"), (_four_bits(_apply(H, x))[1], "0.43"), (9 / (11 / 7), "5.73"), (_four_bits((11, 9, 11, 11))[0][1], "9.43"), (back[0], "21.21"), (back[1], "0.79"), (_four_bits(z)[1], "1.32"), (_four_bits(_apply(H, z))[1], "0.78")]) and _apply(H, z) == (11, 7, 10, 12) and _apply(H, (11, -9, 11, 11)) == (12, 10, -10, 10), says="The error is √(0.714² + 0.143² + 0.286²) = 0.78.")

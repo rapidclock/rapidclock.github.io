@@ -1790,3 +1790,180 @@ def _():
     f.text(340, y + s + 18, "r (d + k) numbers", "muted", 13)
     f.text(464, y + s / 2, "trained", "ink", 13.5, "start", bold=True)
     return f
+
+
+# -- 12.10 change of basis ------------------------------------------------------------------------------------
+
+
+class _Open(Axes):
+    """The same units and helpers as Axes, but nothing is drawn: no grid and no axes."""
+
+    def __init__(self, f, box, xr, yr):
+        self.f, self.xr, self.yr = f, xr, yr
+        self.x, self.y, self.w, self.h = box
+
+
+def _streaks(ax, box, slope, gap, colour, width=1.0):
+    """Parallel lines of one slope, clipped to a box (x0, y0, x1, y1)."""
+    x0, y0, x1, y1 = box
+    ends = [y - slope * x for x in (x0, x1) for y in (y0, y1)]
+    c = min(ends) + gap / 2
+    while c < max(ends):
+        hits = [(x, slope * x + c) for x in (x0, x1) if y0 <= slope * x + c <= y1]
+        hits += [((y - c) / slope, y) for y in (y0, y1) if x0 < (y - c) / slope < x1]
+        if len(hits) >= 2:
+            ax.seg(*hits[0], *hits[1], colour, width)
+        c += gap
+
+
+@figure("cb-board")
+def _():
+    f = Fig(560, 330, "A square board with the grain running up to the right. From the lower left corner two ways lead to the lower right corner: straight along the edge, or 80 along the grain and then 60 back across the grain. A dashed outline shows the board after drying, with leaning edges.")
+    ax = _Open(f, (20, 14, 520, 286), (-32, 168), (-8, 102))
+    ax.area([(0, 0), (100, 0), (100, 100), (0, 100)], "compare")
+    _streaks(ax, (0, 0, 100, 100), 0.75, 11, "compare", 1.2)
+    for p, q in (((0, 0), (100, 0)), ((100, 0), (100, 100)), ((100, 100), (0, 100)), ((0, 100), (0, 0))):
+        ax.seg(*p, *q, "ink", 2)
+    A = ((0.946, 0.072), (0.072, 0.904))
+    corner = [(0, 0), (94.6, 7.2), (101.8, 97.6), (7.2, 90.4)]
+    for p, q in zip(corner, corner[1:] + corner[:1]):
+        ax.seg(*p, *q, "warn", 2, dash=True)
+    _arrow(ax, 64, 48, "active", "", width=3.4)
+    ax.label(29, 34, "80", "active", 17, bold=True)
+    _arrow(ax, 36, -48, "done", "", 64, 48, width=3.4)
+    ax.label(75, 19, "60 back", "done", 15, "end", bold=True)
+    ax.label(50, 0, "100", "ink", 14, dy=17, bold=True)
+    ax.dot(100, 0, "ink")
+    ax.label(104, 0, "(100, 0)", "ink", 13.5, "start", bold=True)
+    ax.label(104, 0, "or (80, −60)", "active", 13.5, "start", dy=17, bold=True)
+    _arrow(ax, 20, 15, "active", "", 124, 62)
+    ax.label(146, 80, "u, along", "active", 13.5, "middle", bold=True)
+    _arrow(ax, -15, 20, "done", "", 124, 62)
+    ax.label(106, 89, "v, across", "done", 13.5, "start", bold=True)
+    return f
+
+
+@figure("cb-route")
+def _():
+    f = Fig(560, 236, "Four boxes at the corners of a rectangle. At the top an arrow A leads from the fresh board to the dry board, in the language of the edges. Below are the same two in the language of the grain, joined by an arrow D. An arrow P inverse leads down on the left, an arrow P leads up on the right.")
+    boxes = ((20, 24, "fresh, edges", "(100, 0)"), (380, 24, "dry, edges", "(98.2, 2.4)"), (20, 158, "fresh, grain", "(80, −60)"), (380, 158, "dry, grain", "(80, −57)"))
+    for i, (x, y, name, value) in enumerate(boxes):
+        f.rect(x, y, 160, 56, "ink" if i < 2 else "active", None, 1.8, r=8)
+        f.text(x + 80, y + 21, name, "ink" if i < 2 else "active", 13.5)
+        f.text(x + 80, y + 43, value, "ink" if i < 2 else "active", 15, bold=True)
+    f.line(188, 52, 370, 52, "warn", 2.6, arrow=True)
+    f.text(279, 40, "A, hard to see", "warn", 14, bold=True)
+    f.line(188, 186, 370, 186, "done", 2.6, arrow=True)
+    f.text(279, 174, "D = diag(1, 0.95)", "done", 14, bold=True)
+    f.line(100, 86, 100, 150, "active", 2.6, arrow=True)
+    f.text(112, 122, "P⁻¹ (1st step)", "active", 14, "start", bold=True)
+    f.line(460, 152, 460, 88, "active", 2.6, arrow=True)
+    f.text(448, 122, "P (3rd step)", "active", 14, "end", bold=True)
+    f.text(279, 206, "2nd step", "done", 13)
+    return f
+
+
+@figure("cb-honey")
+def _():
+    f = Fig(560, 372, "A map of hexagons. The castle is in the middle. An arrow u leads to the right neighbour, an arrow v to the upper right neighbour, and v minus u to the upper left one. A ship at (3, 2) turns by 60 degrees to (−2, 5).")
+    h = math.sqrt(3) / 2
+    place = lambda a, b: (a + b / 2, b * h)
+    ax = _Open(f, (12, 12, 536, 348), (-3.6, 5.2), (-0.95, 4.763))
+    r = 1 / math.sqrt(3)
+    for b in range(-1, 6):
+        for a in range(-7, 7):
+            x, y = place(a, b)
+            if not (-3.2 < x < 4.8 and -0.6 < y < 4.5):
+                continue
+            pts = [(ax.X(x + r * math.sin(math.pi * k / 3)), ax.Y(y + r * math.cos(math.pi * k / 3))) for k in range(6)]
+            f.poly(pts, "muted", None, 1, closed=True)
+    arc = [(math.hypot(*place(3, 2)) * math.cos(t), math.hypot(*place(3, 2)) * math.sin(t)) for t in [math.atan2(place(3, 2)[1], place(3, 2)[0]) + math.pi / 3 * k / 40 for k in range(41)]]
+    for p, q in zip(arc[::2], arc[1::2]):
+        ax.seg(*p, *q, "warn", 2)
+    _arrow(ax, *place(1, 0), "active", "", width=3.2)
+    _arrow(ax, *place(0, 1), "done", "", width=3.2)
+    _arrow(ax, *place(-1, 1), "compare", "", width=3.2)
+    ax.label(*place(1, 0), "u", "active", 15, dx=14, dy=5, bold=True)
+    ax.label(*place(0, 1), "v", "done", 15, dx=12, dy=-6, bold=True)
+    ax.label(*place(-1, 1), "v − u", "compare", 14, dx=-8, dy=-12, bold=True)
+    ax.dot(0, 0, "ink")
+    ax.label(0, 0, "castle", "ink", 13, dy=22, bold=True)
+    for a, b, name in ((3, 2, "ship (3, 2)"), (-2, 5, "(−2, 5)")):
+        ax.dot(*place(a, b), "warn")
+        ax.label(*place(a, b), name, "warn", 14, dy=22, bold=True)
+    return f
+
+
+@figure("cb-robot")
+def _():
+    f = Fig(452, 396, "The hand starts at 0. The hole is at (3, 4). With the wrong table the hand goes to (3, −4) and then to (10.7, −6.2), away from the hole. The right step leads straight to the hole.")
+    ax = _panel(f, (40, 16, 394, 348), (-2, 11.6), (-7, 5), 2, xs=(-2, 0, 2, 4, 6, 8, 10), ys=(-6, -4, -2, 0, 2, 4))
+    _arrow(ax, 3, 4, "done", "", width=3.4)
+    ax.label(1.75, 3.35, "right", "done", 14, "end", bold=True)
+    _arrow(ax, 3, -4, "warn", "", width=3)
+    _arrow(ax, 7.68, -2.24, "warn", "", 3, -4, width=3)
+    ax.label(1.0, -2.9, "1st", "warn", 14, "end", bold=True)
+    ax.label(6.6, -4.3, "2nd", "warn", 14, bold=True)
+    ax.seg(3, 4, 3, -4, "muted", 1.4, dash=True)
+    ax.label(3.2, -1.5, "now 8 away", "muted", 13, "start")
+    ax.seg(3, 4, 10.68, -6.24, "muted", 1.4, dash=True)
+    ax.label(7.5, -1.1, "now 12.8 away", "muted", 13, "start")
+    ax.dot(3, 4, "ink")
+    ax.label(3, 4, "hole", "ink", 14, "start", dx=9, dy=-3, bold=True)
+    ax.dot(0, 0, "ink", hollow=True)
+    ax.label(0, 0, "hand", "ink", 14, "end", dx=-9, dy=-6, bold=True)
+    return f
+
+
+@figure("cb-water")
+def _():
+    f = Fig(560, 300, "A cut through the ground. Thin layers fall to the right. A leaking tank at the left. An arrow for the push goes straight to the right, to a test well that ends at the depth of the tank. An arrow for the water goes down to the right, under the well.")
+    ax = _Open(f, (14, 12, 532, 276), (-14, 119), (-60, 9))
+    _streaks(ax, (-14, -60, 119, 0), -0.75, 9, "muted", 1.1)
+    ax.seg(-14, 0, 119, 0, "ink", 2)
+    f.rect(ax.X(-9), ax.Y(-3), ax.X(9) - ax.X(-9), ax.Y(-10) - ax.Y(-3), "ink", "compare", 2, r=5)
+    ax.label(0, 3, "tank", "ink", 14, bold=True)
+    for x in (70, 92):
+        ax.seg(x, 1.5, x, -13, "ink", 5)
+    ax.label(81, 3.5, "test wells", "ink", 14, bold=True)
+    _arrow(ax, 50, 0, "active", "", 10, -8, width=3)
+    ax.label(42, -5, "push", "active", 14.5, bold=True)
+    _arrow(ax, 67.6, -43.2, "warn", "", 4, -11, width=4)
+    ax.label(56, -34, "water", "warn", 15, "start", bold=True)
+    ax.label(-10, -50, "layers", "muted", 13.5, "start", bold=True)
+    return f
+
+
+@figure("cb-swings")
+def _():
+    f = Fig(640, 300, "Two curves over 45 seconds. The first swing starts with 40 centimetres, dies down to nothing at 21.7 seconds and grows again. The second starts at rest, is at its largest at 21.7 seconds and dies down again.")
+    w = math.sqrt(4.6)
+    for y, name, g, colour in ((14, "first", lambda t: 20 * math.cos(2 * t) + 20 * math.cos(w * t), "active"), (152, "second", lambda t: 20 * math.cos(2 * t) - 20 * math.cos(w * t), "done")):
+        ax = _panel(f, (46, y, 580, 116), (0, 45), (-46, 46), 0, xs=(0, 10, 30, 40) if y > 100 else (), ys=(-40, 0, 40))
+        points = [(45 * k / 700, g(45 * k / 700)) for k in range(701)]
+        f.poly([(ax.X(a), ax.Y(b)) for a, b in points], colour, None, 1.8)
+        t = math.pi / (w - 2)
+        ax.seg(t, -46, t, 46, "warn", 1.6, dash=True)
+        if y > 100:
+            f.text(ax.X(t), y + 130, "21.7", "warn", 11.5, bold=True)
+    f.text(610, 296, "seconds", "muted", 12, "end")
+    return f
+
+
+@figure("cb-quarot")
+def _():
+    f = Fig(600, 268, "Two bar charts with thin lines for the steps. On the left the entries 21, 1, −1, 1 with steps of 3: only the first bar reaches a step. On the right the entries 11, 9, 11, 11 with steps of 1.57: every bar ends close to a step.")
+    for x, title, bars, note in ((44, "as it is: 21, 1, −1, 1", (21, 1, -1, 1), "one step is 3, error 1.73"), (344, "turned: 11, 9, 11, 11", (11, 9, 11, 11), "one step is 1.57, error 0.43")):
+        ax = _Open(f, (x, 34, 240, 196), (0, 4), (-3.4, 22))
+        step = max(bars) / 7
+        for k in range(-2, 8):
+            if k * step > -3.4:
+                ax.seg(0, k * step, 4, k * step, "muted", 1.6 if k == 0 else 0.8)
+        for i, b in enumerate(bars):
+            lo, hi = sorted((0, b))
+            f.rect(ax.X(i + 0.28), ax.Y(hi), ax.X(i + 0.72) - ax.X(i + 0.28), max(ax.Y(lo) - ax.Y(hi), 1), "warn" if b == 21 else "active", "warn" if b == 21 else "active", 1.4)
+            kept = round(b / step) * step
+            ax.seg(i + 0.14, kept, i + 0.86, kept, "done", 3.4)
+        f.text(x + 120, 20, title, "ink", 14, bold=True)
+        f.text(x + 120, 250, note, "muted", 13)
+    return f

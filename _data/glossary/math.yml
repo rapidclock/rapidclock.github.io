@@ -217,6 +217,10 @@
 - term: "chain rule"
   home: /math/differential-calculus/the-chain-rule/
   definition: "The derivative of a function of a function is the rate of the outer one, taken at the value that the inner one hands over, times the rate of the inner one. Along a longer chain there is one such factor for every link."
+- term: "change of basis"
+  also: ["changes of basis"]
+  home: /math/linear-algebra/change-of-basis/
+  definition: "Writing the same vector or the same machine in another net. The matrix P with the new arrows as columns turns new addresses into old ones, and a machine A becomes P⁻¹AP."
 - term: "chord"
   also: ["chords"]
   auto: false
@@ -674,6 +678,10 @@
   also: ["growth factors"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "What a quantity is multiplied by in one step. Growth of 5% has the factor 1.05."
+- term: "Hadamard matrix"
+  also: ["Hadamard matrices"]
+  home: /math/linear-algebra/change-of-basis/
+  definition: "A square matrix of entries +1 and −1 whose columns stand at right angles. Divided by √n it is an orthogonal matrix that spreads each single entry evenly over all places."
 - term: "half-angle substitution"
   also: ["Weierstrass substitution"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
@@ -1099,6 +1107,13 @@
   also: ["orthogonality"]
   home: /math/linear-algebra/dot-product-length-and-projection/
   definition: "At a right angle. Two vectors are orthogonal exactly when their dot product is 0. Then adding one of them does not change the dot product with the other."
+- term: "orthogonal matrix"
+  also: ["orthogonal matrices"]
+  home: /math/linear-algebra/change-of-basis/
+  definition: "A square matrix whose columns are orthonormal. It turns or mirrors, keeps all lengths and angles, and its inverse is its transpose."
+- term: "orthonormal"
+  home: /math/linear-algebra/change-of-basis/
+  definition: "Said of a list of vectors that all have length 1 and stand at right angles to each other. Coordinates in such a net are dot products."
 - term: "p-series"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "The series of the terms 1 divided by n to a fixed power p. It has a sum exactly when p is larger than 1. The border case p = 1 is the harmonic series."
@@ -1436,6 +1451,10 @@
   also: ["sigmoids"]
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The function 1 ÷ (1 + e⁻ˣ), which turns any number into a number between 0 and 1. Its slope is the value times one minus the value, and never more than a quarter."
+- term: "similar"
+  auto: false
+  home: /math/linear-algebra/change-of-basis/
+  definition: "Two square matrices are similar if they are the same machine in two nets, so if one is P⁻¹AP for the other one, A. They have the same trace, determinant and rank."
 - term: "Simpson's rule"
   also: ["Simpson rule", "Simpson sum"]
   home: /math/integral-calculus/numerical-integration/
@@ -1575,6 +1594,10 @@
   also: ["leading order"]
   home: /math/series-and-approximation/how-good-is-the-approximation/
   definition: "Only the first term that is not 0 is kept, whatever its power is. To leading order x − sin x is x³/6."
+- term: "trace"
+  auto: false
+  home: /math/linear-algebra/change-of-basis/
+  definition: "The sum of the numbers on the diagonal of a square matrix. It is the same in every net."
 - term: "transpose"
   also: ["transposed"]
   home: /math/linear-algebra/matrix-multiplication/
