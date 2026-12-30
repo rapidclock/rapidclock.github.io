@@ -959,3 +959,193 @@ def _():
                 if (x, y) in points:
                     f.rect(cx + 0.7, cy + 0.7, u - 1.4, u - 1.4, colour, colour, 1)
     return f
+
+
+# -- 12.5 matrix multiplication ---------------------------------------------------
+
+
+@figure("mp-routes")
+def _():
+    f = Fig(620, 300, "Three routes from the box at the left to the cocoa at the right, through nougat, marzipan and truffle. On each piece of the way stands a number: 4 times 4, 2 times 3, 3 times 6.")
+    a, b = (86, 150), (534, 150)
+    for y, name, n, g, colour in ((52, "nougat", 4, 4, "path"), (150, "marzipan", 2, 3, "done"), (248, "truffle", 3, 6, "active")):
+        f.line(a[0] + 44, a[1] + (y - 150) * 0.18, 252, y, colour, 2.4, arrow=True)
+        f.line(368, y, b[0] - 44, b[1] + (y - 150) * 0.18, colour, 2.4, arrow=True)
+        f.rect(254, y - 20, 112, 40, colour, "muted", 1.8, r=8)
+        f.text(310, y, name, colour, 14.5, bold=True)
+        f.text(182, 150 + (y - 150) * 0.56 + (16 if y > 150 else -14) + (y - 150) * 0.14, f"{n} pieces", "ink", 13.5)
+        f.text(440, 150 + (y - 150) * 0.56 + (16 if y > 150 else -14) + (y - 150) * 0.14, f"{g} g each", "ink", 13.5)
+    for (x, y), one, two in ((a, "one small", "box"), (b, "cocoa", "40 g")):
+        f.rect(x - 44, y - 30, 88, 60, "ink", "muted", 2, r=8)
+        f.text(x, y - 9, one, "ink", 14, bold=True)
+        f.text(x, y + 12, two, "ink", 14, bold=True)
+    return f
+
+
+@figure("mp-order")
+def _():
+    f = Fig(660, 460, "Two rows of three pictures each. Above, an F becomes wide and is then turned by a quarter. Below, the same F is turned first and then becomes wide. The two final letters differ.")
+    s, q, one = ((2, 0), (0, 1)), ((0, -1), (1, 0)), ((1, 0), (0, 1))
+    mul = lambda a, b: tuple(tuple(sum(a[i][k] * b[k][j] for k in (0, 1)) for j in (0, 1)) for i in (0, 1))
+    rows = (((one, "the letter"), (s, "S: wide"), (mul(q, s), "QS: then turned")), ((one, "the letter"), (q, "Q: turned"), (mul(s, q), "SQ: then wide")))
+    for r, row in enumerate(rows):
+        for c, (m, name) in enumerate(row):
+            x, y = 10 + 224 * c, 26 + 228 * r
+            f.rect(x, y, 194, 186, "muted", None, 1, r=4)
+            ax = _plane(f, (x + 6, y + 16, 174, 164), (-10.6, 1.5) if m[0][1] == -2 else (-7.8, 4.3) if m[0][1] else (-1.8, 10.3), (-1.6, 9.8), 0)
+            ax.f = f
+            _letter(ax, m, "path" if c == 0 else "new" if c == 1 else "active", width=1.7)
+            f.text(x + 97, y - 12, name, "ink", 14, bold=True)
+            if c:
+                f.line(x - 27, y + 93, x - 5, y + 93, "ink", 2, arrow=True)
+    return f
+
+
+@figure("mp-back")
+def _():
+    f = Fig(640, 232, "Three stations in a row: boxes, pieces, grams. Arrows to the right carry amounts through A and B. Arrows to the left carry prices through the transposed tables.")
+    for x, name in ((90, "boxes"), (320, "pieces"), (550, "grams")):
+        f.rect(x - 58, 92, 116, 46, "ink", "muted", 2, r=8)
+        f.text(x, 115, name, "ink", 15, bold=True)
+    for x, up, down in ((205, "A", "A transposed"), (435, "B", "B transposed")):
+        f.line(x - 50, 102, x + 50, 102, "path", 2.8, arrow=True)
+        f.line(x + 50, 128, x - 50, 128, "active", 2.8, arrow=True)
+        f.text(x, 82, up, "path", 15, bold=True)
+        f.text(x, 150, down, "active", 13.5, bold=True)
+    for x, a, b in ((90, "1 small box", "169.2 cents"), (320, "4, 2, 3 pieces", "18.6, 19.8, 18.4 cents"), (550, "40, 26, 22 grams", "3, 0.2, 2 cents")):
+        f.text(x, 58, a, "path", 13)
+        f.text(x, 178, b, "active", 13)
+    f.text(320, 22, "amounts run forwards", "path", 14.5, bold=True)
+    f.text(320, 212, "prices run backwards", "active", 14.5, bold=True)
+    return f
+
+
+@figure("mp-table")
+def _():
+    f = Fig(660, 236, "Three pictures. First the table with its middle at the corner of the room, then turned there, then back at its old place in the room, now upright.")
+    turned = [(40, -60), (40, 60), (-40, 60), (-40, -60)]
+    flat = [(-60, -40), (60, -40), (60, 40), (-60, 40)]
+    for k, (name, pts, mid, ghost) in enumerate((("1. middle to 0", flat, (0, 0), (flat, (200, 150))), ("2. turn", turned, (0, 0), (flat, (0, 0))), ("3. back again", turned, (200, 150), (flat, (200, 150))))):
+        x = 8 + 220 * k
+        ax = _plane(f, (x, 28, 206, 200), (-84, 300), (-84, 289), 0)
+        f.text(x + 103, 13, name, "ink", 14, bold=True)
+        f.rect(ax.X(0), ax.Y(270), ax.X(290) - ax.X(0), ax.Y(0) - ax.Y(270), "muted", None, 1.4)
+        P = lambda p, c: (ax.X(p[0] + c[0]), ax.Y(p[1] + c[1]))
+        f.poly([P(p, ghost[1]) for p in ghost[0]], "muted", None, 1.4, closed=True, dash=True)
+        f.poly([P(p, mid) for p in pts], "path", "path", 1.8, closed=True)
+        f.dot(*P((0, 0), mid), "warn", 4.5)
+        corner = pts[0]
+        f.dot(*P(corner, mid), "active", 5)
+    return f
+
+
+@figure("mp-huts")
+def _():
+    f = Fig(520, 270, "Four huts joined by paths. A, B and C form a triangle, and D hangs on C.")
+    at = {"A": (80, 60), "B": (80, 210), "C": (250, 135), "D": (430, 135)}
+    for p, q in ("AB", "AC", "BC", "CD"):
+        hot = (p, q) in (("A", "C"), ("B", "C"))
+        f.line(*at[p], *at[q], "active" if hot else "muted", 4 if hot else 3)
+    for name, (x, y) in at.items():
+        f.poly([(x - 24, y + 20), (x - 24, y - 6), (x, y - 26), (x + 24, y - 6), (x + 24, y + 20)], "path", "path", 2, closed=True)
+        f.rect(x - 24, y - 6, 48, 26, "path", "muted", 2)
+        f.text(x, y + 7, name, "ink", 16, bold=True)
+    f.text(214, 62, "from A to B in two days: by way of C", "active", 13.5, "start", bold=True)
+    return f
+
+
+@figure("mp-brick")
+def _():
+    f = Fig(640, 340, "Bars for red, green and blue. For the grey card the bars are equal in both orders. For the brick they differ: 160, 72, 26 in the right order and 148, 65, 13 in the wrong one.")
+    data = ((("grey card", (100, 100, 100)), ("first C, then P", (100, 100, 100)), ("first P, then C", (100, 100, 100))), (("brick", (120, 40, 30)), ("first C, then P", (160, 71.8, 26)), ("first P, then C", (148, 64.8, 12.8))))
+    for r, row in enumerate(data):
+        base = 112 + 194 * r
+        for c, (name, values) in enumerate(row):
+            x = 26 + 208 * c
+            f.line(x, base, x + 172, base, "ink", 1.4)
+            for k, v in enumerate(values):
+                h = 0.58 * v
+                f.rect(x + 14 + 52 * k, base - h, 40, h, "path" if c == 0 else "done" if c == 1 else "warn", "path" if c == 0 else "done" if c == 1 else "warn", 1.4)
+                f.text(x + 34 + 52 * k, base - h - 10, show(v, 1), "ink", 12.5)
+                f.text(x + 34 + 52 * k, base + 13, ("red", "green", "blue")[k], "muted", 12)
+            f.text(x + 86, base - (122 if r else 86) - 6, name, "path" if c == 0 else "done" if c == 1 else "warn", 14, bold=True)
+    return f
+
+
+@figure("mp-arm")
+def _():
+    f = Fig(520, 360, "An excavator arm. The first part rises at 60 degrees from the ground, 5 metres long. The second part goes from its end 3 metres to the right and down, at 30 degrees below the level.")
+    ax = _plane(f, (30, 16, 460, 326), (-1.0, 7.35), (-0.92, 5.0), 0)
+    a = math.radians(60)
+    e = (5 * math.cos(a), 5 * math.sin(a))
+    s = (e[0] + 3 * math.cos(math.radians(-30)), e[1] + 3 * math.sin(math.radians(-30)))
+    on = (e[0] + 1.25 * math.cos(a), e[1] + 1.25 * math.sin(a))
+    ax.seg(0, 0, *s, "muted", 1.4, dash=True)
+    ax.seg(0, 0, *e, "path", 7)
+    ax.seg(*e, *s, "active", 7)
+    ax.dot(0, 0, "ink")
+    ax.dot(*e, "ink")
+    ax.dot(*s, "warn")
+    u = ax.X(1) - ax.X(0)
+    f.arc(ax.X(0), ax.Y(0), 0.85 * u, 0, 60, "path", 1.8)
+    ax.label(1.02, 0.42, "α = 60°", "path", 14, "start", dx=4, dy=-3, bold=True)
+    ax.label(0.95, 2.35, "5 m", "path", 14, "end", bold=True)
+    ax.label((e[0] + s[0]) / 2, (e[1] + s[1]) / 2, "3 m", "active", 14, dx=24, dy=-8, bold=True)
+    ax.label(*e, "β = −90°, measured", "active", 13.5, "start", dx=26, dy=-26, bold=True)
+    ax.label(*e, "against the first part", "active", 13.5, "start", dx=26, dy=-8, bold=True)
+    ax.label(*s, "shovel (5.10, 2.83)", "warn", 14, dx=8, dy=20, bold=True)
+    ax.label(3.0, 1.45, "5.83 m", "muted", 13.5, dx=8, dy=14)
+    return f
+
+
+@figure("mp-corner")
+def _():
+    f = Fig(600, 292, "Two pictures of a pair of mirrors at right angles, the second pair tilted. In both a ray hits one mirror, then the other, and leaves parallel to the way it came.")
+    for x0, tilt, name in ((10, 45, "the pair stands straight"), (310, 62, "the pair is tilted")):
+        cx, cy, u = x0 + 62, 158, 176
+        r1, r2 = math.radians(tilt), math.radians(tilt - 90)
+        m1, m2 = (math.cos(r1), math.sin(r1)), (math.cos(r2), math.sin(r2))
+        P = lambda p: (cx + u * p[0], cy - u * p[1])
+        for m in (m1, m2):
+            f.line(*P((0, 0)), *P((0.86 * m[0], 0.86 * m[1])), "ink", 5)
+        d = (-1.0, 0.10)
+        h = 0.52 if tilt == 45 else 0.3
+        hit = (h * m1[0], h * m1[1])
+        mirror = lambda v, m: tuple(2 * (v[0] * m[0] + v[1] * m[1]) * k - w for k, w in zip(m, v))
+        v = mirror(d, m1)
+        det = v[0] * m2[1] - v[1] * m2[0]
+        t = (-hit[0] * m2[1] + hit[1] * m2[0]) / det
+        two = (hit[0] + t * v[0], hit[1] + t * v[1])
+        w = mirror(v, m2)
+        go = lambda p, k, q: (p[0] + k * q[0], p[1] + k * q[1])
+        reach = lambda p: 1.22 - p[0]
+        f.line(*P(go(hit, -reach(hit), d)), *P(hit), "active", 2.6, arrow=True)
+        f.line(*P(hit), *P(two), "active", 2.6, arrow=True)
+        f.line(*P(two), *P(go(two, reach(two), w)), "active", 2.6, arrow=True)
+        f.text(x0 + 140, 14, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("mp-attention")
+def _():
+    f = Fig(660, 356, "Above, a tall and a wide table multiply to a large square with N rows and N columns, and this is multiplied by V. Below, the wide table and V multiply first to a small square, and the tall table is multiplied by it.")
+    n, c = 92, 26
+
+    def box(x, y, w, h, colour, name, sub, bold=False):
+        f.rect(x, y, w, h, colour, colour, 2.4 if bold else 1.6)
+        f.text(x + w / 2, y - 11, name, colour, 13.5, bold=True)
+        f.text(x + w / 2, y + h + 13, sub, "muted", 12)
+
+    for y, title in ((60, "the large table first"), (236, "the small table first")):
+        f.text(8, y - 44, title, "ink", 14, "start", bold=True)
+        box(20, y, c, n, "path", "φ(Q)", "N × C")
+        box(70, y + 33, n, c, "path", "φ(K) turned", "C × N")
+        box(188, y, c, n, "done", "V", "N × M")
+        f.line(236, y + n / 2, 290, y + n / 2, "ink", 2, arrow=True)
+        f.line(496, y + n / 2, 550, y + n / 2, "ink", 2, arrow=True)
+        box(586, y, c, n, "active", "result", "N × M")
+    box(320, 60, n, n, "warn", "N × N", "very large", True)
+    box(442, 60, c, n, "done", "V", "N × M")
+    box(348, 236, c, n, "path", "φ(Q)", "N × C")
+    box(420, 269, c, c, "done", "S", "C × M", True)
+    return f

@@ -386,3 +386,93 @@ def _(a):
     square, wide = (_turn(90), (64, 32))
     pix = lambda x, y: tuple(p * k for p, k in zip(_apply(square, (x / 64, y / 32)), wide))
     a("paper (f)", _near(pix(64, 0), (0, 32), 1e-9) and _near(pix(0, 32), (-64, 0), 1e-9), says="The clock face becomes an ellipse, 4 times as wide as it is high.")
+
+
+# ----- 12.5 matrix multiplication -----
+
+
+def _times(*machines):
+    """The matrix product of two or more matrices given as tuples of rows."""
+    out = machines[-1]
+    for m in reversed(machines[:-1]):
+        assert len(m[0]) == len(out)
+        out = tuple(tuple(_dot(row, col) for col in zip(*out)) for row in m)
+    return out
+
+
+def _flip(m):
+    """The transpose."""
+    return tuple(zip(*m))
+
+
+def _power(m, n):
+    """The n-th power of a square matrix, n at least 1."""
+    return _times(*([m] * n))
+
+
+@page(S + "matrix-multiplication/")
+def _(a):
+    B, A = ((4, 3, 6), (3, 4, 2), (3, 5, 0)), ((4, 6), (2, 8), (3, 10))
+    BA = ((40, 108), (26, 70), (22, 58))
+    a("the third table", _times(B, A) == BA and _apply(A, (30, 20)) == (240, 220, 290) and _apply(B, (240, 220, 290))[0] == _apply(BA, (30, 20))[0] == 3360, says="30 · 40 + 20 · 108 = 3,360 grams of cocoa ✓.")
+    wide, quarter = ((2, 0), (0, 1)), ((0, -1), (1, 0))
+    a("step 4", _times(quarter, wide) == ((0, -1), (2, 0)) and _times(wide, quarter) == ((0, -2), (1, 0)), says="$$SQ = \\begin{pmatrix} 0 & -2 \\\\ 1 & 0 \\end{pmatrix}$$")
+    a("step 5", (1000**3 + 1000**2) / (2 * 1000**2) == 500.5, says="The second way is 500 times cheaper")
+    a("step 6", _times(((0, 0), (0, 1)), ((1, 0), (0, 0))) == ((0, 0), (0, 0)), says="*A product can be 0 although no factor is 0.*")
+    price = (3, F(1, 5), 2)
+    pieces = _apply(_flip(B), price)
+    a("step 7", pieces == (F(186, 10), F(198, 10), F(184, 10)) and _apply(_flip(A), pieces)[0] == _dot(price, (40, 26, 22)) == F(1692, 10) and _flip(BA) == _times(_flip(A), _flip(B)), says="4 · 18.6 + 2 · 19.8 + 3 · 18.4 = 169.2 cents ✓.")
+
+    shift = lambda x, y: ((1, 0, x), (0, 1, y), (0, 0, 1))
+    R = ((0, -1, 0), (1, 0, 0), (0, 0, 1))
+    whole = _times(shift(200, 150), R, shift(-200, -150))
+    a("example 1", _times(R, shift(-200, -150)) == ((0, -1, 150), (1, 0, -200), (0, 0, 1)) and whole == ((0, -1, 350), (1, 0, -50), (0, 0, 1)) and _apply(whole, (140, 110, 1)) == (240, 90, 1) and _apply(whole, (260, 190, 1)) == (160, 210, 1) and _apply(whole, (200, 150, 1)) == (200, 150, 1) and _apply(_times(shift(-200, -150), R, shift(200, 150)), (140, 110, 1)) == (-460, 190, 1), says="*The corner:* (−110 + 350, 140 − 50) = (240, 90).")
+    huts = ((0, 1, 1, 0), (1, 0, 1, 0), (1, 1, 0, 1), (0, 0, 1, 0))
+    walks = lambda n, i, j: sum(all(huts[p][q] for p, q in zip((i, *mid), (*mid, j))) for mid in itertools.product(range(4), repeat=n - 1))
+    a("example 2", all(_power(huts, n)[i][j] == walks(n, i, j) for n in (2, 3) for i in range(4) for j in range(4)) and _power(huts, 2) == ((2, 1, 1, 1), (1, 2, 1, 1), (1, 1, 3, 0), (1, 1, 0, 1)) and _power(huts, 3)[2][3] == 3 and [_power(huts, 3)[i][i] for i in range(4)] == [2, 2, 2, 0], says="In two days: 0.")
+    C = ((F(3, 2), F(-1, 2), 0), (F(-1, 10), F(13, 10), F(-1, 5)), (0, F(-3, 5), F(8, 5)))
+    P = ((1, 0, 0), (F(3, 10), F(7, 10), 0), (0, F(1, 5), F(4, 5)))
+    brick = (120, 40, 30)
+    a("example 3", _apply(C, brick) == (160, 34, 24) and _near(_apply(_times(P, C), brick), (160, 71.8, 26)) and _apply(P, brick) == (120, 64, 32) and _near(_apply(_times(C, P), brick), (148, 64.8, 12.8)) and _apply(C, (100,) * 3) == _apply(P, (100,) * 3) == (100,) * 3 and _near(sum(_times(P, C), ()), (1.5, -0.5, 0, 0.38, 0.76, -0.14, -0.02, -0.22, 1.24)), says="0.38 · 120 + 0.76 · 40 − 0.14 · 30 = 71.8 ✓.")
+
+    A, B, C = ((1, 2), (3, 0)), ((2, -1), (1, 4)), ((1, 0, 2), (-1, 3, 1))
+    a(1, _times(A, B) == ((4, 7), (6, -3)) and _times(B, A) == ((-1, 4), (13, 2)) and _times(A, C) == ((-1, 6, 4), (3, 0, 6)) and _apply(A, _apply(B, (1, -1))) == (-3, 9) == _apply(_times(A, B), (1, -1)) and len(_times(_flip(C), A)) == 3 and len(_times(C, _flip(C))) == 2, says="(a), (c) see above. (b) AC (2 × 3), $$C^{\\mathsf T}A$$ (3 × 2) and $$CC^{\\mathsf T}$$ (2 × 2) exist. (d) (−3, 9).")
+    K, Q, one = ((1, 0), (0, -1)), quarter, ((1, 0), (0, 1))
+    a(2, _times(K, Q) == ((0, -1), (-1, 0)) and _times(Q, K) == ((0, 1), (1, 0)) and _power(K, 2) == one == _power(Q, 4) and _power(Q, 2) == ((-1, 0), (0, -1)) and 2027 % 4 == 3 and _power(Q, 3) == ((0, 1), (-1, 0)), says="(a) Mirrors on y = −x and on y = x. (b) I, −I, I. (c) A quarter turn with the clock. (d) For example Q and K.")
+    drop = ((0, 1), (0, 0))
+    a(3, _power(drop, 2) == ((0, 0), (0, 0)) and _times(K, Q) != _times(Q, K) and _times(Q, ((1, 0), (0, 0))) == ((0, 0), (1, 0)) and _flip(_times(((5, 2), (-1, 3)), ((4, 0), (7, 0))))[1] == (0, 0) and _times(((2, 0), (0, 5)), ((3, 0), (0, 7))) == _times(((3, 0), (0, 7)), ((2, 0), (0, 5))), says="(a) false, (b) false, (c) true, (d) false, (e) true.")
+    A = ((1, 0), (2, -1), (2, 1))
+    a(4, _times(_flip(A), A) == ((9, 0), (0, 2)) and _times(A, _flip(A)) == ((1, 2, 2), (2, 5, 3), (2, 3, 5)) and _times(A, ((2, 0), (0, 5))) == tuple((2 * p, 5 * q) for p, q in A), says="(a) see above. (b) Lengths 3 and √2, right angle. (c) By $$(BA)^{\\mathsf T} = A^{\\mathsf T}B^{\\mathsf T}$$. (d) Columns times 2 and 5; rows times 2 and 5.")
+    a(5, 5 * 800 * 10 + 5 * 10 * 2000 == 140000 and 800 * 10 * 2000 + 5 * 800 * 2000 == 24000000 and 10 * 2000 + 800 * 10 + 5 * 800 == 32000 and rounds_to(24 / 0.14, "171"), says="(a) CBA; 2000 in, 5 out. (b) 140,000 and 24,000,000. (c) From right to left, 32,000. (d) The narrow place should stay narrow as long as possible.")
+    rain = ((F(8, 10), F(3, 10), 0, F(1, 10)), (0, F(6, 10), F(5, 10), 0), (F(1, 10), 0, F(4, 10), F(7, 10)))
+    lake = ((F(9, 10), F(5, 10), 0), (0, F(4, 10), F(8, 10)))
+    value = _apply(_flip(rain), _apply(_flip(lake), (F(9, 10), F(4, 10))))
+    a(6, _apply(rain, (100, 200, 50, 120)) == (152, 145, 114) and _apply(lake, (152, 145, 114)) == (F(2093, 10), F(1492, 10)) and value == (F(680, 1000), F(609, 1000), F(433, 1000), F(305, 1000)) and _dot(value, (100, 200, 50, 120)) == _dot((F(2093, 10), F(1492, 10)), (F(9, 10), F(4, 10))) == F(24805, 100), says="(a) 209.3 and 149.2 thousand cubic metres; 248,050 kWh. (b) 0.680, 0.609, 0.433, 0.305. (c) It agrees. (d) Valley 2. (e) Losses.")
+    link = lambda deg, r: _times(_turn(deg)[0:0] + tuple((*row, 0) for row in _turn(deg)) + ((0, 0, 1),), shift(r, 0))
+    shovel = lambda p, q: _apply(_times(link(p, 5), link(q, 3)), (0, 0, 1))
+    a(7, rounds_to(shovel(60, -90)[0], "5.10") and rounds_to(shovel(60, -90)[1], "2.83") and rounds_to(_len(shovel(60, -90)[:2]), "5.83") and all(close(_len(shovel(p, q)[:2]) ** 2, 34 + 30 * math.cos(math.radians(q))) for p in (10, 60) for q in (-120, -80, 20)), says="(a) First the shift, then the turn. (b) The two formulas. (c) (5.10, 2.83). (d) $$\\sqrt{34 + 30\\cos\\beta}$$; only on β; 5.83 m. (e) $$M_1$$.")
+    X, Z = ((1, 0, 0), (0, 0, -1), (0, 1, 0)), ((0, -1, 0), (1, 0, 0), (0, 0, 1))
+    c, s = math.cos(math.radians(1)), math.sin(math.radians(1))
+    x1, z1 = ((1, 0, 0), (0, c, -s), (0, s, c)), ((c, -s, 0), (s, c, 0), (0, 0, 1))
+    a(8, _times(Z, X) == ((0, 0, 1), (1, 0, 0), (0, 1, 0)) and _times(X, Z) == ((0, -1, 0), (0, 0, -1), (1, 0, 0)) and _power(_times(Z, X), 3) == ((1, 0, 0), (0, 1, 0), (0, 0, 1)) and rounds_to(_times(z1, x1)[0][2], "0.0003") and _times(x1, z1)[0][2] == 0, says="(a) To the right; towards you. (b) see above. (c) It lies as at the start. (d) sin²δ against 0, for 1° a difference of 0.0003.")
+    old, turn = ((3, 0), (0, 1)), ((0, 1), (-1, 0))
+    a(9, _times(((1, 2),), old, turn) == ((-2, 3),) and _apply(_times(_flip(turn), _flip(old)), (1, 2)) == (-2, 3) and _apply(_times(old, turn), (1, 2)) == (6, -1) and _len((3, 2)) == _len((-2, 3)) != _len((6, -1)), says="(a) S. (b) $$R^{\\mathsf T}S^{\\mathsf T}$$. (c) (−2, 3) in both; the student gets (6, −1). (d) XW.")
+    T = ((1, 1, 0), (1, 0, 0), (1, 1, 1), (0, 1, 1))
+    a(10, _times(_flip(T), T) == ((3, 2, 1), (2, 3, 2), (1, 2, 2)) and _times(T, _flip(T))[0] == (2, 1, 2, 1) and sum(map(sum, T)) == 8, says="(a) The matrix above. (b) Common species of two places; (2, 1, 2, 1). (c) The first holds in the data (2 of 2), the second does not (2 of 3). (d) It suggests goods; together does not mean because.")
+    mirror = lambda t: ((math.cos(math.radians(2 * t)), math.sin(math.radians(2 * t))), (math.sin(math.radians(2 * t)), -math.cos(math.radians(2 * t))))
+    a(11, all(_near(sum(_times(mirror(t), mirror(u)), ()), sum(_turn(2 * (t - u)), ()), 1e-9) for t, u in ((90, 0), (117, 27), (70, 25), (33, 33), (10, 80))) and _near(sum(_turn(180), ()), (-1, 0, 0, -1), 1e-9), says="(a) A turn by 2(θ − φ). (b) Back where it came from; no. (c) The direction does not change. (d) By 90°; errors of the mounting cancel. (e) No, except at 90°.")
+    net = lambda x: max(x, 0) + max(-x, 0)
+    W1, W2, b1, b2 = ((2, 1), (1, -1)), ((1, 3), (0, -1)), (4, -2), (1, 5)
+    two = lambda x: _mix((1, 1), (_apply(W2, _mix((1, 1), (_apply(W1, x), b1))), b2))
+    one_layer = lambda x: _mix((1, 1), (_apply(_times(W2, W1), x), _mix((1, 1), (_apply(W2, b1), b2))))
+    a(12, all(net(x) == abs(x) for x in range(-5, 6)) and all(two(x) == one_layer(x) for x in ((0, 0), (3, -1), (-2, 7))), says="(a) $$W_2W_1$$ and $$W_2\\mathbf b_1 + \\mathbf b_2$$. (b) It equals one layer. (c) $$\\lvert x\\rvert$$ with the kink, 0 without. (d) A line has no corner. (e) diag(1, 0) or diag(0, 1), depending on x.")
+    G, fib = ((1, 1), (1, 0)), [0, 1]
+    while len(fib) < 40:
+        fib.append(fib[-1] + fib[-2])
+    a(13, all(_power(G, n) == ((fib[n + 1], fib[n]), (fib[n], fib[n - 1])) for n in range(1, 30)) and fib[12] == 144 and all(fib[2 * n] == fib[n] * (fib[n + 1] + fib[n - 1]) and fib[2 * n + 1] == fib[n + 1] ** 2 + fib[n] ** 2 for n in range(1, 19)) and 64 + 32 + 4 == 100, says="(a) The matrix above. (b) By induction. (c) 144. (d) 8. (e) $$F_{2n} = F_n(F_{n+1} + F_{n-1})$$ and $$F_{2n+1} = F_{n+1}^2 + F_n^2$$.")
+
+    q, k, v = ((1, 1), (2, 0), (0, 1)), ((1, 2), (0, 1), (2, 0)), ((1, 0), (0, 2), (3, 1))
+    weights, small = _times(q, _flip(k)), _times(_flip(k), v)
+    a("paper (a)", weights == ((3, 1, 2), (2, 0, 4), (2, 1, 0)) and small == ((7, 2), (2, 2)) and _times(weights, v) == _times(q, small) == ((9, 4), (14, 4), (2, 2)), says="Then (1, 1) times S is (9, 4), (2, 0) times S is (14, 4), and (0, 1) times S is (2, 2) ✓.")
+    a("paper (b), (c)", [sum(w) for w in weights] == [_dot(r, (3, 3)) for r in q] and rounds_to(F(4, 6), "0.67") and _times(_flip((*k, (1, 1))), (*v, (2, 2))) == ((9, 4), (4, 4)), says="S becomes the table with the rows (9, 4) and (4, 4), and z becomes (4, 4).")
+    a("paper (d), (e)", 784 / 32 == 24.5 and 3072 / 32 == 96 and _all([(300.1 / 61.3, "4.9"), (70.4 / 61.3, "1.15")]) and 3072**2 > 9 * 10**6, says="24.5 for N = 784, and 96 for N = 3072.")

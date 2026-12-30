@@ -95,6 +95,9 @@
 - term: "arithmetic-geometric mean"
   home: /math/limits-and-continuity/limits-of-sequences/
   definition: "The number that two sequences close in on when two positive numbers are replaced, again and again, by their arithmetic mean and their geometric mean. It gives the exact period of a pendulum."
+- term: "associative law"
+  home: /math/linear-algebra/matrix-multiplication/
+  definition: "The rule (CB)A = C(BA): in a product the brackets may be moved as long as the order stays. The result is the same, the amount of work is not."
 - term: "asymptote"
   also: ["asymptotes"]
   home: /math/functions/rational-functions/
@@ -408,6 +411,10 @@
 - term: "devil's staircase"
   home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
   definition: "A continuous function that climbs from 0 to 1 although it is level almost everywhere. It shows that a slope of 0 outside a set of length zero does not make a function constant."
+- term: "diag"
+  auto: false
+  home: /math/linear-algebra/matrix-multiplication/
+  definition: "diag(a, b, ...) is the square matrix with these numbers on the diagonal and 0 elsewhere. It stretches each place by its own number."
 - term: "difference quotient"
   also: ["difference quotients"]
   home: /math/differential-calculus/the-derivative-at-a-point/
@@ -910,6 +917,10 @@
   also: ["matrices"]
   home: /math/linear-algebra/matrices-as-machines/
   definition: "A table of numbers with rows and columns, read as a machine that takes in a vector and gives out a vector. Its columns are the places where the standard basis lands."
+- term: "matrix product"
+  also: ["matrix products"]
+  home: /math/linear-algebra/matrix-multiplication/
+  definition: "BA is the matrix of the machine that does first A and then B. The number in row i and column k is row i of B times column k of A."
 - term: "maximum"
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -1487,6 +1498,10 @@
   also: ["leading order"]
   home: /math/series-and-approximation/how-good-is-the-approximation/
   definition: "Only the first term that is not 0 is kept, whatever its power is. To leading order x − sin x is x³/6."
+- term: "transpose"
+  also: ["transposed"]
+  home: /math/linear-algebra/matrix-multiplication/
+  definition: "The matrix with rows and columns exchanged, written with a raised T. It carries values back from the outputs to the inputs, and the transpose of a product has its factors in the opposite order."
 - term: "trapezoid sum"
   also: ["trapezoid rule", "trapezoidal rule"]
   home: /math/integral-calculus/adding-up-change/

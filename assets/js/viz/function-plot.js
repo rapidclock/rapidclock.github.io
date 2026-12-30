@@ -3021,6 +3021,51 @@ function letter(p) {
 }
 /* end of letter */
 
+/* A stretch and a turn, done in both orders, with the state in between shown pale. */
+function order(p) {
+  const deg = Math.round(num(p.turn, 90, -180, 180) / 15) * 15;
+  const k = Math.round(num(p.wide, 2, 0.5, 2) * 4) / 4;
+  const c = Math.cos((deg * Math.PI) / 180);
+  const s = Math.sin((deg * Math.PI) / 180);
+  const F = [[0, 0], [1, 0], [1, 2], [2, 2], [2, 3], [1, 3], [1, 4], [3, 4], [3, 5], [0, 5]];
+  const turn = ([x, y]) => [c * x - s * y, s * x + c * y];
+  const wide = ([x, y]) => [k * x, y];
+  const prims = [];
+  const size = 0.5;
+  const put = (id, mid, pts, state, width, opacity, fill) => prims.push({ k: "path", id, closed: true, fill, state, width, opacity, points: pts.map(([x, y]) => [sx(mid + size * x), sy(size * y - 0.3)]) });
+  const side = (id, mid, first, second, state, name) => {
+    prims.push(segment(`${id}h`, mid - 4.9, -0.3, mid + 4.9, -0.3, "muted", { width: 1, opacity: 0.6 }));
+    prims.push(segment(`${id}v`, mid, -6.2, mid, 5.4, "muted", { width: 1, opacity: 0.6 }));
+    put(`${id}1`, mid, F.map(first), "muted", 1.5, 0.8, false);
+    put(`${id}2`, mid, F.map((q) => second(first(q))), state, 2.2, 1, true);
+    prims.push({ k: "dot", id: `${id}0`, x: sx(mid), y: sy(-0.3), r: 4, state: "ink" });
+    prims.push({ k: "text", id: `${id}t`, x: sx(mid), y: sy(6.3), text: name, size: 14, state });
+  };
+  side("l", -5.1, wide, turn, "path", "QS: first wide, then turn");
+  side("r", 5.1, turn, wide, "active", "SQ: first turn, then wide");
+  const flat = Math.abs(k - 1) < 1e-9;
+  const line = deg % 180 === 0;
+  let text;
+  if (flat && deg === 0) text = "Neither machine does anything.";
+  else if (flat) text = "The stretch is 1, so S is the identity. The order does not matter.";
+  else if (deg === 0) text = "The turn is 0, so Q is the identity. The order does not matter.";
+  else if (line) text = "Half a turn is a stretch by −1 in every direction. It can be swapped with any machine, so the order does not matter.";
+  else if (Math.abs(deg) === 90) text = "A quarter turn: on the left the letter has changed its width, on the right its height.";
+  else text = "On the left right angles stay right, because the turn comes last. On the right the letter is slanted.";
+  const t = (v) => show(Math.round(v * 100) / 100 + 0);
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "QS, row 1", value: `${t(k * c)}   ${t(-s)}`, state: "path" },
+      { label: "QS, row 2", value: `${t(k * s)}   ${t(c)}`, state: "path" },
+      { label: "SQ, row 1", value: `${t(k * c)}   ${t(-k * s)}`, state: "active" },
+      { label: "SQ, row 2", value: `${t(s)}   ${t(c)}`, state: "active" },
+    ],
+  };
+}
+/* end of order */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3299,6 +3344,12 @@ const FAMILIES = {
     title: "Where do the two arrows land?",
     fields: [slider("a1", "arrow 1, right", -2, 2, 0.1, 1), slider("a2", "arrow 1, up", -2, 2, 0.1, 0), slider("b1", "arrow 2, right", -2, 2, 0.1, 0.2), slider("b2", "arrow 2, up", -2, 2, 0.1, 1)],
     build: letter,
+  },
+  order: {
+    own: true,
+    title: "Does the order matter?",
+    fields: [slider("turn", "turn, degrees", -180, 180, 15, 90), slider("wide", "stretch to the side", 0.5, 2, 0.25, 2)],
+    build: order,
   },
   columns: {
     title: "An area between two staircases",

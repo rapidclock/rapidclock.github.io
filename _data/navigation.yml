@@ -1433,6 +1433,8 @@
       url: /math/linear-algebra/lines-planes-and-the-cross-product/
     - title: Matrices as Machines
       url: /math/linear-algebra/matrices-as-machines/
+    - title: Matrix Multiplication
+      url: /math/linear-algebra/matrix-multiplication/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

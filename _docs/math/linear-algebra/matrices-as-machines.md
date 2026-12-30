@@ -7,7 +7,7 @@ math: true
 prereqs:
   - /math/linear-algebra/lines-planes-and-the-cross-product/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/matrix-multiplication/
 ---
 
 ## The problem
