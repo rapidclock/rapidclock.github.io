@@ -3542,6 +3542,55 @@ function settle(p) {
 }
 /* end of settle */
 
+/* Five points and a line: the squares of the errors, and the two sums that are 0 at the best line. */
+function fitline(p) {
+  const c = num(p.c, 0.5, 0, 5);
+  const m = num(p.m, 0.4, -1, 2);
+  const last = num(p.last, 4, 0, 6);
+  const xs = [0, 1, 2, 3, 4];
+  const ys = [1, 3, 2, 5, last];
+  const unit = 2.05;
+  const X = (x) => -5.4 + unit * x;
+  const Y = (y) => -6.2 + unit * y;
+  const prims = [];
+  const edge = (id, x1, y1, x2, y2, state, o) => prims.push({ k: "edge", id, x1: sx(X(x1)), y1: sy(Y(y1)), x2: sx(X(x2)), y2: sy(Y(y2)), state, ...o });
+  edge("floor", -0.5, 0, 6.2, 0, "muted", { width: 1.4 });
+  edge("wall", 0, -0.2, 0, 6.4, "muted", { width: 1.4 });
+  const e = xs.map((x, i) => ys[i] - c - m * x);
+  xs.forEach((x, i) => {
+    if (Math.abs(e[i]) < 1e-9) return;
+    const y = c + m * x;
+    const side = Math.abs(e[i]);
+    const corner = [[x, y], [x + side, y], [x + side, ys[i]], [x, ys[i]]].map(([u, v]) => [sx(X(u)), sy(Y(v))]);
+    prims.push({ k: "path", id: `q${i}`, closed: true, fill: true, points: corner, state: "warn", width: 1.4 });
+  });
+  edge("line", -0.5, c - 0.5 * m, 5.4, c + 5.4 * m, "active", { width: 2.8 });
+  xs.forEach((x, i) => prims.push({ k: "dot", id: `p${i}`, x: sx(X(x)), y: sy(Y(ys[i])), r: 5.5, state: i === 4 ? "compare" : "ink" }));
+  const total = e.reduce((s, v) => s + v * v, 0);
+  const sum = e.reduce((s, v) => s + v, 0);
+  const lean = e.reduce((s, v, i) => s + v * xs[i], 0);
+  const mean = ys.reduce((s, v) => s + v, 0) / 5;
+  const slope = ys.reduce((s, v, i) => s + v * (xs[i] - 2), 0) / 10;
+  const start = mean - 2 * slope;
+  const best = ys.reduce((s, v, i) => s + (v - start - slope * xs[i]) ** 2, 0);
+  const w = (q, n) => show(Math.round(q * 10 ** n) / 10 ** n + 0, n);
+  let text;
+  if (Math.abs(sum) < 0.051 && Math.abs(lean) < 0.051) text = "Both sums are 0. No other line has a smaller total area of the squares.";
+  else if (Math.abs(sum) >= 0.051) text = `The errors add up to ${w(sum, 1)}, so the line lies too ${sum > 0 ? "low" : "high"} on the whole. ${lean * sum > 0 ? "" : "And it has the wrong slope. "}Move it until the sum is 0.`;
+  else text = `The height is right in the middle, but the errors lean to one side. A ${lean > 0 ? "larger" : "smaller"} slope is better. Turn the line about the middle of the points.`;
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "area of all squares", value: w(total, 2), state: "warn" },
+      { label: "smallest possible", value: w(best, 2), state: "done" },
+      { label: "sum of errors", value: w(sum, 1) },
+      { label: "sum of error times x", value: w(lean, 1) },
+    ],
+  };
+}
+/* end of fitline */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3868,6 +3917,12 @@ const FAMILIES = {
     title: "Where does it settle, and how fast?",
     fields: [slider("a", "chance to go down in a day", 0, 1, 0.05, 0.3), slider("b", "chance to come up in a day", 0, 1, 0.05, 0.1), slider("k", "day", 0, 14, 1, 3)],
     build: settle,
+  },
+  fitline: {
+    own: true,
+    title: "Find the best line by hand",
+    fields: [slider("c", "height at x = 0", 0, 5, 0.1, 0.5), slider("m", "slope", -1, 2, 0.1, 0.4), slider("last", "height of the point on the right", 0, 6, 0.5, 4)],
+    build: fitline,
   },
   columns: {
     title: "An area between two staircases",

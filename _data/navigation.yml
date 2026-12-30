@@ -1449,6 +1449,8 @@
       url: /math/linear-algebra/eigenvalues-and-eigenvectors/
     - title: Diagonalisation and Matrix Powers
       url: /math/linear-algebra/diagonalisation-and-matrix-powers/
+    - title: Orthogonality and Least Squares
+      url: /math/linear-algebra/orthogonality-and-least-squares/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

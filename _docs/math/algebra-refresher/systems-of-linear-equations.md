@@ -555,7 +555,7 @@ $$\begin{aligned} 3a + 6b &= 10 \\ 6a + 14b &= 23 \end{aligned}$$
 
 Twice the first is $$6a + 12b = 20$$. Subtracting it from the second leaves $$2b = 3$$, so $$b = 1.5$$, and then $$3a + 9 = 10$$ gives $$a = \frac{1}{3}$$. The best line is $$y = \frac{1}{3} + 1.5x$$. At x = 1, 2, 3 it gives about 1.83, 3.33 and 4.83, against the measured 2, 3 and 5: it passes through none of the points and close to all of them.
 
-Why these two equations give the *best* line needs calculus, and Stage 13 derives them. Their determinant warns in the usual way: $$3 \times 14 - 6 \times 6 = 6$$ is not zero. It would be zero if all the x values were the same, and then no line can be fitted, because all the points stand above one another.
+Why these two equations give the *best* line is not visible here. Lesson 12.13 shows it with nothing but a right angle. Their determinant warns in the usual way: $$3 \times 14 - 6 \times 6 = 6$$ is not zero. It would be zero if all the x values were the same, and then no line can be fitted, because all the points stand above one another.
 
 ## In code
 

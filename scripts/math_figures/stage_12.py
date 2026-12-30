@@ -2329,3 +2329,248 @@ def _():
             f.text(at[k][0] + dx, at[k][1] + dy, stay[k - 1], "ink", 13.5, "end" if k == 3 else "start")
         f.text(x0, 278, name, colour, 15, bold=True)
     return f
+
+
+# -- 12.13 orthogonality and least squares ----------------------------------------------------------------------
+
+
+def _best(columns, b):
+    """The least squares fit for one or two or more columns, by the staircase."""
+    n = len(columns)
+    m = [[sum(p * q for p, q in zip(u, v)) for v in columns] + [sum(p * q for p, q in zip(u, b))] for u in columns]
+    for i in range(n):
+        for r in range(n):
+            if r != i:
+                k = m[r][i] / m[i][i]
+                m[r] = [x - k * y for x, y in zip(m[r], m[i])]
+    return [m[i][n] / m[i][i] for i in range(n)]
+
+
+@figure("ls-plane")
+def _():
+    f = Fig(560, 340, "A flat sheet with two arrows, the columns of A, which form an angle of 60 degrees. A point hangs above the sheet. A dashed line runs straight down from it to the nearest point of the sheet, where two right angles are marked.")
+    s = _Space(f, 70, 262, 100, ex=(0.98, 0.07), ey=(0.42, -0.50), ez=(0.0, -1.0))
+    a1, a2 = (1.35, 0.0, 0.0), (0.675, 1.169, 0.0)
+    mix = lambda p, q, h=0.0: tuple(p * u + q * v for u, v in zip(a1, a2))[:2] + (h,)
+    s.area([mix(-0.15, -0.12), mix(2.3, -0.12), mix(2.3, 1.55), mix(-0.15, 1.55)], "path")
+    s.seg((0, 0, 0), mix(1, 0), "path", 3, arrow=True)
+    s.seg((0, 0, 0), mix(0, 1), "done", 3, arrow=True)
+    s.label(mix(1, 0), "(1, 0, 1)", "path", 14, dx=-20, dy=22, bold=True)
+    s.label(mix(0, 1), "(0, 1, 1)", "done", 14, "end", dx=-8, dy=-8, bold=True)
+    foot, top = mix(1.15, 0.92), mix(1.15, 0.92, 1.2)
+    s.seg((0, 0, 0), foot, "active", 2.2, arrow=True)
+    s.seg(top, foot, "warn", 2.4, dash=True)
+    for u in (a1, a2):
+        size = math.hypot(*u[:2])
+        d = tuple(-0.2 * v / size for v in u)
+        p = tuple(x + y for x, y in zip(foot, d))
+        s.seg(p, p[:2] + (0.2,), "ink", 1.2)
+        s.seg(p[:2] + (0.2,), foot[:2] + (0.2,), "ink", 1.2)
+    s.dot(foot, "active", 6)
+    s.dot(top, "warn", 6)
+    s.label(top, "measured: (520, 810, 1390)", "warn", 14.5, dy=-16, bold=True)
+    s.label(foot, "nearest: (540, 830, 1370)", "active", 14.5, "start", dx=12, dy=12, bold=True)
+    x, y = s.P(*foot[:2], 0.62)
+    f.text(x + 12, y, "error", "warn", 14, "start")
+    s.label(mix(1.2, 0.2), "all possible results", "muted", 13.5, "start", dy=4)
+    return f
+
+
+@figure("ls-bike")
+def _():
+    f = Fig(600, 320, "Battery against distance. Five points at 100, 86, 75, 61 and 48 per cent and the best line, which reaches 0 at 77 kilometres. At each point a bar shows the error, ten times enlarged: small up, down, up, hardly any, small down.")
+    ax = _panel(f, (52, 16, 530, 262), (0, 85), (0, 118), 0, xs=(0, 10, 20, 30, 40, 50, 60, 70, 80), ys=(0, 25, 50, 75, 100))
+    ax.seg(0, 99.8, 40, 99.8 - 51.6, "active", 2.6)
+    ax.seg(40, 99.8 - 51.6, 99.8 / 1.29, 0, "active", 2, dash=True)
+    for t, b in zip((0, 10, 20, 30, 40), (100, 86, 75, 61, 48)):
+        line = 99.8 - 1.29 * t
+        ax.seg(t, line, t, line + 10 * (b - line), "warn", 5)
+        ax.dot(t, b, "ink")
+    ax.dot(99.8 / 1.29, 0, "active")
+    ax.label(70, 21, "empty at 77 km", "active", 14, "start", dx=-4, dy=-8, bold=True)
+    ax.label(43, 52, "last reading: 48 %", "ink", 13.5, "start", dy=-4)
+    ax.label(24, 86, "bars: ten times the error", "warn", 13.5, "start")
+    f.text(582, 312, "kilometres", "muted", 12.5, "end")
+    return f
+
+
+@figure("ls-gram")
+def _():
+    f = Fig(600, 250, "Left: two arrows with an angle of about 50 degrees. The shadow of the second on the first is marked, and a dashed line runs from its end up to the tip. Right: the first arrow and what is left of the second. They stand at a right angle.")
+    a1, a2 = (3.4, 0.0), (2.1, 2.5)
+    for k, x0 in enumerate((10, 320)):
+        ax = _Open(f, (x0, 10, 270, 216), (-0.6, 4.4), (-0.7, 3.3))
+        ax.area([(-0.5, -0.6), (4.3, -0.6), (4.3, 3.2), (-0.5, 3.2)], "path")
+        _arrow(ax, *a1, "path", "a₁" if k == 0 else "q₁ = a₁", dx=4 if k == 0 else -18, dy=22, width=3)
+        if k == 0:
+            _arrow(ax, *a2, "done", "a₂", dx=14, dy=-6, width=3)
+            ax.seg(2.1, 2.5, 2.1, 0, "warn", 1.8, dash=True)
+            ax.seg(0, 0, 2.1, 0, "warn", 5)
+            ax.label(1.05, 0, "shadow", "warn", 14, dy=20)
+        else:
+            _arrow(ax, 0, 2.5, "done", "q₂ = a₂ − shadow", dx=74, dy=2, width=3)
+            ax.seg(0, 0.28, 0.28, 0.28, "ink", 1.2)
+            ax.seg(0.28, 0.28, 0.28, 0, "ink", 1.2)
+    return f
+
+
+@figure("ls-slip")
+def _():
+    f = Fig(600, 310, "The same five readings, but at 30 kilometres 16 in place of 61 per cent. The solid line of least squares falls more steeply and passes far from all points on the right. The dashed line runs through the good points.")
+    ax = _panel(f, (52, 16, 530, 252), (0, 85), (0, 108), 0, xs=(0, 10, 20, 30, 40, 50, 60, 70, 80), ys=(0, 25, 50, 75, 100))
+    ax.seg(0, 99.8, 99.8 / 1.74, 0, "warn", 2.4)
+    ax.seg(0, 100, 100 / 1.3, 0, "done", 2.4, dash=True)
+    for t, b in zip((0, 10, 20, 30, 40), (100, 86, 75, 16, 48)):
+        ax.dot(t, b, "ink")
+    ax.seg(30, 16, 30, 99.8 - 52.2, "warn", 1.6, dash=True)
+    ax.label(30, 16, "16 in place of 61", "ink", 13.5, "end", dx=-10, dy=4)
+    ax.label(26, 42, "least squares", "warn", 14, "end", bold=True)
+    ax.label(56, 32, "least sum of sizes", "done", 14, "start", dy=-4, bold=True)
+    f.text(582, 302, "kilometres", "muted", 12.5, "end")
+    return f
+
+
+@figure("ls-clock")
+def _():
+    f = Fig(600, 300, "Temperature over 24 hours: six readings and a wave between 36.2 and 37.4 degrees. The top is marked at 17.3 hours, the lowest point at 5.3 hours.")
+    ax = _panel(f, (52, 16, 530, 240), (0, 24), (36, 37.7), 0, xs=(0, 4, 8, 12, 16, 20, 24), ys=(36, 36.4, 36.8, 37.2, 37.6))
+    wave = lambda t: 36.8 - 0.35 / 3 * math.cos(math.pi * t / 12) - 2.1 / 3 * math.sqrt(0.75) * math.sin(math.pi * t / 12)
+    ax.seg(0, 36.8, 24, 36.8, "muted", 1.2, dash=True)
+    ax.plot(wave, "active", 2.6)
+    for t, v in zip((0, 4, 8, 12, 16, 20), (36.6, 36.2, 36.4, 36.9, 37.3, 37.4)):
+        ax.dot(t, v, "ink")
+    ax.seg(17.27, 36, 17.27, wave(17.27), "done", 1.6, dash=True)
+    ax.seg(5.27, 36, 5.27, wave(5.27), "done", 1.6, dash=True)
+    ax.label(17.27, 37.42, "highest at 17.3 h", "done", 14, dy=-12, bold=True)
+    ax.label(5.5, 36.05, "lowest at 5.3 h", "done", 14, "start", dy=-4, bold=True)
+    f.text(582, 292, "hours", "muted", 12.5, "end")
+    return f
+
+
+@figure("ls-fan")
+def _():
+    f = Fig(600, 350, "Power against speed. Five points between 4 and 8 hundred turns lie close to a line and close to a curve. At 12 the line says 388 watts and the curve 710. A level line marks the 600 watts of the panels.")
+    ax = _panel(f, (52, 14, 530, 294), (0, 13), (-160, 860), 0, xs=(0, 2, 4, 6, 8, 10, 12), ys=(0, 200, 400, 600, 800))
+    ax.seg(0, 0, 13, 0, "muted", 1.2)
+    ax.seg(0, 600, 13, 600, "muted", 1.6, dash=True)
+    ax.label(0.2, 600, "the panels: 600 W", "muted", 14, "start", dy=-12)
+    ax.seg(0, -146.2, 13, 13 * 44.5 - 146.2, "warn", 2.4)
+    ax.plot(lambda n: 20.26 + 0.39895 * n ** 3, "done", 2.6, domain=(0, 12.75))
+    for n, p in zip((4, 5, 6, 7, 8), (45, 71, 106, 158, 224)):
+        ax.dot(n, p, "ink")
+    ax.dot(12, 387.8, "warn")
+    ax.dot(12, 709.7, "done")
+    ax.label(12, 387.8, "388 W", "warn", 14.5, "start", dx=2, dy=22, bold=True)
+    ax.label(12, 709.7, "710 W", "done", 14.5, "end", dx=-10, dy=-6, bold=True)
+    ax.label(1.25, -92, "line: −146 W at standstill", "warn", 13.5, "start", dx=8, dy=16)
+    f.text(582, 342, "hundreds of turns a minute", "muted", 12.5, "end")
+    return f
+
+
+@figure("ls-heart")
+def _():
+    f = Fig(560, 330, "Three rows of bars over eight moments. Belly: large bars at 2, 3, 6 and 7, small ones at 1 and 4. Chest: bars up at 2 and 6, down at 3 and 7. Without the shadow: clear bars at 1, 4 and 7, tiny ones elsewhere.")
+    m = (0, 6, -6, 0, 0, 6, -6, 0)
+    b = (1, 3, -3, 1, 0, 3, -2, 0)
+    c = 66 / 144
+    rows = (("belly", b, 10, "path"), ("chest", m, 6, "warn"), ("without the shadow", [p - c * q for p, q in zip(b, m)], 34, "done"))
+    for k, (name, row, unit, colour) in enumerate(rows):
+        y = 62 + 104 * k
+        f.line(100, y, 540, y, "muted", 1.2)
+        for i, v in enumerate(row):
+            x = 130 + 54 * i
+            if abs(v) > 1e-9:
+                f.rect(x - 9, y - max(v, 0) * unit, 18, abs(v) * unit, colour, colour, 1)
+        for j, part in enumerate(name.split(" the ") if " the " in name else [name]):
+            f.text(8, y + 4 + 17 * j - (9 if " the " in name else 0), ("the " if j else "") + part, colour, 13.5, "start", bold=True)
+    for i in range(8):
+        f.text(130 + 54 * i, 316, str(i + 1), "done" if i in (0, 3, 6) else "muted", 13.5, bold=i in (0, 3, 6))
+    return f
+
+
+@figure("ls-bat")
+def _():
+    f = Fig(420, 350, "Three lines, one upright, one level and one falling, enclose a small triangle. The best point lies inside it, nearest to the upright line.")
+    ax = _Open(f, (10, 10, 400, 330), (3.32, 4.92), (2.42, 3.74))
+    ax.seg(4, 2.45, 4, 3.7, "path", 2.2)
+    ax.seg(3.36, 3, 4.9, 3, "done", 2.2)
+    ax.seg(3.95, (5.3 - 0.6 * 3.95) / 0.8, 4.9, (5.3 - 0.6 * 4.9) / 0.8, "compare", 2.2)
+    ax.seg(3.95, (5.3 - 0.6 * 3.95) / 0.8, 3.94, (5.3 - 0.6 * 3.94) / 0.8, "compare", 2.2)
+    ax.area([(4, 3), (4, 3.625), (5.3 / 0.6 - 4, 3)], "path")
+    p = (4.15, 3.2)
+    for q in ((4, 3.2), (4.15, 3), (4.15 + 0.25 * 0.6, 3.2 + 0.25 * 0.8)):
+        ax.seg(*p, *q, "warn", 1.8, dash=True)
+    ax.dot(*p, "warn")
+    ax.label(3.98, 2.52, "x = 4", "path", 14, "end", dx=-6, bold=True)
+    ax.label(3.4, 3, "y = 3", "done", 14, "start", dy=-12, bold=True)
+    ax.label(4.42, 3.32, "0.6x + 0.8y = 5.3", "compare", 14, "start", dx=8, dy=-4, bold=True)
+    ax.label(4.72, 2.72, "best point (4.15, 3.2)", "warn", 14, dx=-14, bold=True)
+    ax.seg(4.42, 2.78, 4.18, 3.16, "warn", 1.1)
+    return f
+
+
+@figure("ls-corner")
+def _():
+    f = Fig(400, 372, "Accidents in the first year to the right, in the second year upwards. Five points and two lines that cross at (6, 6). One has the slope 0.6, the other the slope 1.67.")
+    ax = _panel(f, (46, 12, 336, 322), (3, 9), (3, 9), 1, xs=(3, 4, 5, 6, 7, 8, 9), ys=(3, 4, 5, 6, 7, 8, 9))
+    ax.seg(3, 4.2, 9, 7.8, "active", 2.4)
+    ax.seg(4.2, 3, 7.8, 9, "warn", 2.4)
+    for x, y, name in ((4, 4, "A"), (5, 7, "B"), (6, 6, "C"), (7, 5, "D"), (8, 8, "E")):
+        ax.dot(x, y, "ink")
+        ax.label(x, y, name, "ink", 13.5, dx=13 if name != "C" else 15, dy=12)
+    ax.label(3.1, 6.05, "second year", "active", 13.5, "start", dy=-6, bold=True)
+    ax.label(3.1, 6.05, "from the first", "active", 13.5, "start", dy=11, bold=True)
+    ax.label(7.35, 8.6, "first year", "warn", 13.5, "end", dx=-10, dy=-4, bold=True)
+    ax.label(7.35, 8.6, "from the second", "warn", 13.5, "end", dx=-10, dy=13, bold=True)
+    f.text(382, 366, "first year", "muted", 12.5, "end")
+    return f
+
+
+@figure("ls-app")
+def _():
+    f = Fig(600, 310, "Battery against distance up to 60 kilometres. The line falls evenly. The curve runs through all five points, turns round after 45 kilometres and climbs to 91 per cent at 60 kilometres.")
+    ax = _panel(f, (52, 16, 530, 252), (0, 64), (0, 112), 0, xs=(0, 10, 20, 30, 40, 50, 60), ys=(0, 25, 50, 75, 100))
+    ax.seg(0, 99.8, 64, 99.8 - 1.29 * 64, "active", 2.4)
+    app = lambda t: 100 - 20 * t + 109 / 12 * t ** 2 - 3.5 * t ** 3 + 5 / 12 * t ** 4
+    ax.plot(lambda x: app(x / 10), "warn", 2.4, domain=(0, 61.5))
+    for t, b in zip((0, 10, 20, 30, 40), (100, 86, 75, 61, 48)):
+        ax.dot(t, b, "ink")
+    ax.dot(60, 91, "warn")
+    ax.label(58, 91, "the app: 91 %", "warn", 14, "end", dx=-6, dy=-4, bold=True)
+    ax.label(56, 27, "the line", "active", 14, "end", dx=-14, dy=14, bold=True)
+    f.text(582, 302, "kilometres", "muted", 12.5, "end")
+    return f
+
+
+@figure("ls-abs")
+def _():
+    f = Fig(400, 260, "The function with a corner at 0, falling to 0 and rising again, and a smooth parabola that starts at 0.19 in the middle and ends a little above the corner function.")
+    ax = _panel(f, (42, 12, 340, 212), (-1.05, 1.05), (0, 1.25), 0, xs=(-1, -0.5, 0, 0.5, 1), ys=(0, 0.5, 1))
+    ax.seg(-1, 1, 0, 0, "path", 2.6)
+    ax.seg(0, 0, 1, 1, "path", 2.6)
+    ax.plot(lambda x: 3 / 16 + 15 / 16 * x * x, "active", 2.6, domain=(-1, 1))
+    ax.seg(0, 0, 0, 3 / 16, "warn", 3)
+    ax.label(0.03, 0.09, "3/16", "warn", 14, "start", dx=14, dy=2, bold=True)
+    ax.label(-0.47, 0.64, "the corner", "path", 14, "start", bold=True)
+    ax.label(0.36, 0.2, "the parabola", "active", 14, "start", bold=True)
+    return f
+
+
+@figure("ls-ridge")
+def _():
+    f = Fig(600, 310, "Two curves against k from 0 to 0.5. The first starts at 1.97 and falls quickly, then slowly to 0.44. The second starts at −1.03, rises quickly above 0 and stays near 0.3.")
+    ax = _panel(f, (52, 14, 530, 258), (0, 0.5), (-1.2, 2.1), 0, xs=(0, 0.1, 0.2, 0.3, 0.4, 0.5), ys=(-1, 0, 1, 2))
+    ax.seg(0, 0, 0.5, 0, "muted", 1.3)
+    one, two = lambda k: 0.94 / (1.98 + k) + 0.03 / (0.02 + k), lambda k: 0.94 / (1.98 + k) - 0.03 / (0.02 + k)
+    ax.plot(one, "active", 2.6)
+    ax.plot(two, "done", 2.6)
+    for k in (0, 0.1):
+        ax.dot(k, one(k), "active")
+        ax.dot(k, two(k), "done")
+    ax.seg(0.1, -1.2, 0.1, 2.1, "muted", 1.2, dash=True)
+    ax.label(0.012, 1.8, "first number: 1.97 at k = 0", "active", 14, "start", dx=12, bold=True)
+    ax.label(0.02, -0.75, "second number: −1.03 at k = 0", "done", 14, "start", dx=10, dy=10, bold=True)
+    ax.label(0.1, one(0.1), "0.70", "active", 14, "start", dx=8, dy=-10, bold=True)
+    ax.label(0.1, two(0.1), "0.20", "done", 14, "start", dx=8, dy=-12, bold=True)
+    f.text(582, 302, "k", "muted", 13, "end")
+    return f

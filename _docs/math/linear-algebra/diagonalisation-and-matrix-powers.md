@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/change-of-basis/
   - /math/advanced-algebra/recurrences/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/orthogonality-and-least-squares/
 ---
 
 ## The problem

@@ -694,6 +694,9 @@
 - term: "gradient descent"
   home: /math/differential-calculus/paper-lab/
   definition: "Making a function of many letters small by changing every letter a little against its derivative, again and again. It walks downhill, stops at level places of any kind, and nearly stops on a plain."
+- term: "Gram–Schmidt"
+  home: /math/linear-algebra/orthogonality-and-least-squares/
+  definition: "Making slanted vectors right-angled: from each one subtract its shadows on those before it. The new vectors span the same as the old ones."
 - term: "greatest lower bound"
   also: ["infimum"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -878,6 +881,10 @@
   also: ["leading terms"]
   home: /math/advanced-algebra/sums-worth-knowing/
   definition: "The term that is far larger than all others when the variable is large."
+- term: "least squares"
+  also: ["method of least squares"]
+  home: /math/linear-algebra/orthogonality-and-least-squares/
+  definition: "Finding the answer whose errors have the smallest sum of squares, when there are more measurements than unknowns. In a picture: the nearest point of everything that the columns can reach."
 - term: "least upper bound"
   also: ["supremum"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -1095,6 +1102,9 @@
   auto: false
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A direction at right angles to a line."
+- term: "normal equations"
+  home: /math/linear-algebra/orthogonality-and-least-squares/
+  definition: "The equations AᵀAx = Aᵀb. They say that the errors b − Ax stand at right angles to every column of A. Their solution is the least squares fit."
 - term: "normal vector"
   also: ["normal vectors"]
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
@@ -1149,6 +1159,9 @@
 - term: "orthonormal"
   home: /math/linear-algebra/change-of-basis/
   definition: "Said of a list of vectors that all have length 1 and stand at right angles to each other. Coordinates in such a net are dot products."
+- term: "overfitting"
+  home: /math/linear-algebra/orthogonality-and-least-squares/
+  definition: "When a model follows the accidents of its data as if they were the rule. The errors on the data it has seen are small, those on new data are large."
 - term: "p-series"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "The series of the terms 1 divided by n to a fixed power p. It has a sum exactly when p is larger than 1. The border case p = 1 is the harmonic series."
@@ -1270,6 +1283,10 @@
   auto: false
   home: /math/trigonometry/vectors-in-the-plane/
   definition: "The shadow that one vector throws on the direction of another."
+- term: "projection matrix"
+  also: ["projection matrices"]
+  home: /math/linear-algebra/orthogonality-and-least-squares/
+  definition: "A matrix P with P² = P and Pᵀ = P. It drops every point at a right angle onto a line, a plane or another subspace. Its trace is the dimension of that subspace."
 - term: "proof by contradiction"
   home: /math/reading-and-reasoning/contradiction-and-contrapositive/
   definition: "Suppose that the claim is false, and derive something impossible."
@@ -1382,6 +1399,9 @@
 - term: "Reynolds number"
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
   definition: "The number ρvD/μ, made from the density, speed, size and viscosity of a flow. It has no unit. Two flows of the same shape with the same Reynolds number behave alike."
+- term: "ridge regression"
+  home: /math/linear-algebra/orthogonality-and-least-squares/
+  definition: "Least squares with a small number k added to the diagonal of AᵀA. The numbers in the answer become smaller and calmer, and the fit to the data a little worse. In machine learning a close relative is called weight decay."
 - term: "Riemann sum"
   also: ["Riemann sums"]
   home: /math/integral-calculus/adding-up-change/

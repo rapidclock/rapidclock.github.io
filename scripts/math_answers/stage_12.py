@@ -1195,3 +1195,137 @@ def _(a):
     five = _walk(5, {(i, j): 2 * s for i in (1, 3) for j in (2, 4, 5)})
     links = {(1, 2), (1, 3), (1, 5), (2, 4), (2, 5), (3, 4), (3, 5), (4, 5)}
     a("third and fourth example", _own(five, 3 * s, (0, 1, 0, -1, 0)) and _own(five, 3 * s, (0, 1, 0, 0, -1)) and _own(five, s, (1, 0, -1, 0, 0)) and _trace(five) == 11 * s and close(_slem(_walk(5, {l: 1 / 4 for l in links})), 1 / 4) and close(_slem(_walk(5, {l: 1 / (4 if 5 in l else 3) for l in links})), 7 / 12), says="The cleverer rule, named after Metropolis and Hastings, gives 7/12.")
+
+
+# ----- 12.13 orthogonality and least squares -----
+
+
+def _normal(columns, b, k=0):
+    """Least squares by the normal equations: the answer and the errors. k is added to the diagonal."""
+    A = _flip(tuple(tuple(c) for c in columns))
+    n = len(columns)
+    left = _plus(_times(_flip(A), A), _scale(k, _unit(n)))
+    x = _apply(_inverse(left), _apply(_flip(A), tuple(b)))
+    return x, tuple(p - q for p, q in zip(b, _apply(A, x)))
+
+
+def _right(columns, e, eps=1e-9):
+    """Do the errors stand at right angles to every column?"""
+    return all(abs(_dot(c, e)) < eps for c in columns)
+
+
+def _foot(columns):
+    """The projection matrix onto the span of independent columns."""
+    A = _flip(tuple(tuple(c) for c in columns))
+    return _times(A, _inverse(_times(_flip(A), A)), _flip(A))
+
+
+@page(S + "orthogonality-and-least-squares/")
+def _(a):
+    pair, scale = ((1, 0, 1), (0, 1, 1)), (F(520), F(810), F(1390))
+    x, e = _normal(pair, scale)
+    a("hedgehogs", x == (540, 830) and e == (-20, -20, 20) and _dot(e, e) == 1200 and 60 ** 2 == 3600 and F(2 * 520 + 580, 3) == 540, says="The small hedgehog weighs about **540 grams**.")
+    P = _foot(pair)
+    back = _scale(F(1, 3), ((2, -1, 1), (-1, 2, 1)))
+    A = _flip(pair)
+    a("the matrix of 12.7", _times(_inverse(_times(_flip(A), A)), _flip(A)) == back and P == _scale(F(1, 3), ((2, -1, 1), (-1, 2, 1), (1, 1, 2))) and _times(P, P) == P and _flip(P) == P and _trace(P) == 2, says="twice the direct weighing, minus the second, plus the third")
+    q2 = tuple(F(v) - F(1, 2) * u for u, v in zip(*pair))
+    a("own part", q2 == (F(-1, 2), 1, F(1, 2)) and _dot(q2, scale) == 1245 and _dot(q2, q2) == F(3, 2) and F(1245) / F(3, 2) == 830, says="*That is already the weight of the large hedgehog.*")
+    off = _inverse(((1, 0, 1), (0, 1, 1), (1, 1, 1)))
+    a("scale with an offset", _apply(off, scale) == (580, 870, -60), says="*This also explains everything, and without any error.*")
+
+    ones, way, read = (1,) * 5, (0, 1, 2, 3, 4), (F(100), F(86), F(75), F(61), F(48))
+    line, err = _normal((ones, way), read)
+    a("battery", line == (F(998, 10), F(-129, 10)) and err == tuple(F(v, 10) for v in (2, -9, 10, -1, -2)) and _dot(way, read) == 611 and sum(read) == 370 and _right((ones, way), err) and rounds_to(99.8 / 12.9, "7.74") and _dot((-2, -1, 0, 1, 2), read) == -129, says="**after 77 kilometres**")
+    a("spread", _dot(err, err) == F(19, 10) and rounds_to(math.sqrt(1.9 / 3), "0.8") and 34 < math.sqrt(1200) < 35, says="= 0.8 per cent.")
+    slip = (100, 86, 75, 16, 48)
+    bad, worse = _normal((ones, way), tuple(F(v) for v in slip))
+    size = lambda c, m: sum(abs(v - c - m * t) for t, v in zip(way, slip))
+    through = [(F(slip[i] * j - slip[j] * i, j - i), F(slip[j] - slip[i], j - i)) for i in range(5) for j in range(i + 1, 5)]
+    a("two digits swapped", bad == (F(998, 10), F(-174, 10)) and worse == tuple(F(v, 10) for v in (2, 36, 100, -316, 178)) and rounds_to(998 / 17.4, "57.4") and min(through, key=lambda q: size(*q)) == (100, -13) and size(100, -13) == 47, says="the battery seems to last for only 57 kilometres")
+
+    meal, plan = ((F(10), F(4), F(2)), (F(4), F(2), F(14))), (F(48), F(20), F(50))
+    x, e = _normal(meal, plan)
+    got = tuple(p - q for p, q in zip(plan, e))
+    fat = (F(48) - F(14 * 13, 170), F(20), F(50) - F(14, 170))
+    share, part = _normal(tuple(tuple(v / t for v, t in zip(c, plan)) for c in meal), (F(1),) * 3)
+    a("example 1", 120 * 216 - 76 ** 2 == 20144 and _all([(x[0], "3.561"), (x[1], "3.062"), (got[0], "47.86"), (got[1], "20.37"), (got[2], "49.99"), (e[0], "0.145"), (e[1], "-0.367"), (e[2], "0.011"), (_len(e), "0.395"), (14 / math.sqrt(1259), "0.395"), (fat[0], "46.93"), (share[0], "3.523"), (share[1], "3.065")]) and _cross(*meal) == (52, -132, 4) and _dot((13, -33, 1), fat) == 0 and max(abs(v) for v in part) < F(112, 10000), says="*The badger loses a gram of protein because someone chose another unit.*")
+
+    turn = [math.radians(60 * k) for k in range(6)]
+    three, warm = ((1,) * 6, tuple(map(math.cos, turn)), tuple(map(math.sin, turn))), (36.6, 36.2, 36.4, 36.9, 37.3, 37.4)
+    x, e = _normal(three, warm)
+    a("example 2", all(abs(_dot(p, q)) < 1e-12 for p, q in ((three[0], three[1]), (three[0], three[2]), (three[1], three[2]))) and _all([(_dot(c, c), s) for c, s in zip(three, ("6", "3", "3"))]) and _all([(x[0], "36.8"), (x[1], "-0.117"), (x[2], "-0.606"), (math.hypot(x[1], x[2]), "0.617"), (180 + math.degrees(math.atan(x[2] / x[1])), "259.1")]) and _all([(p, s) for p, s in zip(e, ("-0.083", "-0.017", "0.067", "-0.017", "-0.083", "0.133"))]), says="*The clock has not moved at all.*")
+    five = tuple(c[:5] for c in three)
+    y, r = _normal(five, warm[:5])
+    a("example 2, one missing", _all([(y[0], "36.756"), (y[1], "-0.161"), (y[2], "-0.529"), (_dot(y, [c[5] for c in three]), "37.13"), (max(abs(v) for v in r), "0.022"), ((180 + math.degrees(math.atan(y[2] / y[1]))) / 15, "16.9"), (_dot(five[0], five[2]), "0.866"), (_dot(five[1], five[2]), "0.433"), (_dot(five[1], warm[:5]), "-19.05"), (_dot(five[2], warm[:5]), "30.57")]) and close((37.4 - _dot(y, [c[5] for c in three])) / max(abs(v) for v in r), 12), says="twelve times its largest error on those that it has seen")
+
+    n, power = (4, 5, 6, 7, 8), tuple(F(v) for v in (45, 71, 106, 158, 224))
+    x, e = _normal((ones, n), power)
+    mean = sum(power) / 5
+    whole = sum((v - mean) ** 2 for v in power)
+    cube, e3 = _normal((ones, tuple(F(v ** 3, 100) for v in n)), power)
+    bowl, e2 = _normal((ones, n, tuple(v * v for v in n)), power)
+    a("example 3", x == (F(-1462, 10), F(445, 10)) and _all([(v, s) for v, s in zip(e, ("13.2", "-5.3", "-14.8", "-7.3", "14.2"))]) and _all([(whole, "20479"), (_dot(e, e), "676"), (100 * (1 - _dot(e, e) / whole), "97"), (x[0] + 12 * x[1], "388"), (cube[0], "20.3"), (cube[1], "39.9"), (cube[0] + F(1728, 100) * cube[1], "710"), (((600 - cube[0]) / cube[1] * 100) ** (1 / 3), "11.3"), (bowl[0], "89.4"), (bowl[1], "-38.6"), (bowl[2], "6.93"), (bowl[0] + 12 * bowl[1] + 144 * bowl[2], "623")]) and _all([(v, s) for v, s in zip(e3, ("-0.8", "0.9", "-0.4", "0.9", "-0.5"))]) and max(abs(v) for v in e2) < 1.65, says="*At 1,100 turns the hay gets dry.*")
+    a("slanted shadows", F(1910, 2) == 955 and F(2200, 2) == 1100, says="955 and 2200/2 = 1100 grams")
+
+    p1, b1 = ((1, 1, 1), (1, 0, -1)), (F(7), F(1), F(-2))
+    x, e = _normal(p1, b1)
+    a(1, x == (2, F(9, 2)) and e == (F(1, 2), -1, F(1, 2)) and tuple(p - q for p, q in zip(b1, e)) == (F(13, 2), 2, F(-5, 2)) and _dot(b1, (1, -2, 1)) == 3 and rounds_to(math.sqrt(1.5), "1.22"), says="(c) 1.22.")
+    q = ((1, 1, 1, 1), (-3, -1, 1, 3), (1, -1, -1, 1))
+    y4 = (F(1), F(2), F(2), F(5))
+    s2, s3 = _normal(((1,) * 4, (0, 1, 2, 3)), y4)[1], _normal(((1,) * 4, (0, 1, 2, 3), (0, 1, 4, 9)), y4)[1]
+    a(2, all(_dot(q[i], q[j]) == 0 for i, j in ((0, 1), (0, 2), (1, 2))) and [F(_dot(c, y4)) / _dot(c, c) for c in q] == [F(5, 2), F(3, 5), F(1, 2)] and s2 == tuple(F(v, 10) for v in (3, 1, -11, 7)) and s3 == tuple(F(v, 10) for v in (-2, 6, -6, 2)) and _dot(s2, s2) == F(18, 10) and _dot(s3, s3) == F(8, 10) and all(_dot((-1, 3, -3, 1), c) == 0 for c in q), says="It has fallen by 1.")
+    t = lambda k: F(k, 10)
+    six = [((t(2), t(4)), (t(4), t(8))), ((1, 1), (0, 0)), ((0, 1), (1, 0)), _scale(F(1, 3), ((2, -1, -1), (-1, 2, -1), (-1, -1, 2))), _unit(2)]
+    flat = [_times(m, m) == m and _flip(m) == m for m in six]
+    a(3, flat == [True, False, False, True, True] and _times(six[1], six[1]) == six[1] and _times(six[2], six[2]) == _unit(2) and [_trace(m) for m in (six[0], six[3])] == [1, 2] and _apply(six[3], (1, 1, 1)) == (0, 0, 0) and _times(six[3], six[3]) == six[3], says="(b) is a slanted shadow, (c) a mirror.")
+    ring = _flip(((1, -1, 0, 0), (0, 1, -1, 0), (0, 0, 1, -1), (-1, 0, 0, 1)))
+    a(4, all(_apply(ring, (205 + s, 70 + s, 225 + s, s)) == (205, -135, 155, -225) for s in (0, 30)) and tuple(v + 5 for v in (200, -140, 150, -230)) == (205, -135, 155, -225) and _rank(ring) == 3, says="205 in, 135 out, 155 in, 225 out.")
+    w, e5 = _normal(((1, 2),), (F(1), F(3)))
+    a(5, w == (F(7, 5),) and e5 == (F(-2, 5), F(1, 5)) and sum(e5) == F(-1, 5), says="Fit the points (1, 1) and (2, 3) with y = wx")
+
+    chest, child = (0, 6, -6, 0, 0, 6, -6, 0), (1, 0, 0, 1, 0, 0, 1, 0)
+    belly = tuple(F(c) + F(m, 2) for c, m in zip(child, chest))
+    x, e = _normal((chest,), belly)
+    low = tuple(m + F(2, 5) * c for m, c in zip(chest, child))
+    z, left = _normal((low,), belly)
+    beat = lambda k: 1 if k % 3 == 0 else 0
+    a(6, belly == (1, 3, -3, 1, 0, 3, -2, 0) and _dot(belly, chest) == 66 and x == (F(66, 144),) and e == tuple(F(v, 4) for v in (4, 1, -1, 4, 0, 1, 3, 0)) and _dot(child, chest) == -6 and sum(beat(k) * (chest * 2)[k] for k in range(12)) == 0 and _dot(belly, low) == 66 and close(float(_dot(low, low)), 139.68) and _all([(z[0], "0.4725"), (z[0] * F(2, 5), "0.19")]) and _all([(v, s) for v, s in zip(left, ("0.81", "0.16", "-0.16", "0.81", "0", "0.16", "0.65", "0"))]), says="(b) At 1, 4 and 7.")
+    bat, e7 = _normal(((1, 0, t(6)), (0, 1, t(8))), (F(4), F(3), t(53)))
+    inside = sum(1 for k in range(8) if len({k & 1, (k >> 1) & 1, (k >> 2) & 1}) == 1)
+    a(7, bat == (F(415, 100), F(32, 10)) and e7 == (F(-15, 100), F(-2, 10), F(1, 4)) and F(inside, 8) == F(1, 4) and all(t(6) * (4 - u) + t(8) * (3 - v) - (t(53) - t(6) * u - t(8) * v) == F(-1, 2) for u, v in ((0, 0), (4, 3), (9, -2))), says="(c) One quarter.")
+    weigh = lambda rows: (sum(v / s ** 2 for v, s in rows) / sum(1 / s ** 2 for v, s in rows), 1 / math.sqrt(sum(1 / s ** 2 for v, s in rows)))
+    one = weigh([(53, 1.5), (50, 0.5)])
+    allin, step = weigh([(53, 1.5), (50, 0.5), (51, 1)]), weigh([one, (51, 1)])
+    a(8, close(one[0], 50.3) and rounds_to(one[1], "0.47") and close(2.25 / 2.5, 0.9) and close(53 + 0.9 * (50 - 53), 50.3) and rounds_to(allin[0], "50.43") and rounds_to(allin[1], "0.43") and close(allin[0], step[0]) and close(allin[1], step[1]) and rounds_to(50 * 60 / 1500, "2") and rounds_to(math.sqrt(0.625), "0.79"), says="(d) 50.43 m both ways.")
+    first, second = tuple(F(v) for v in (4, 5, 6, 7, 8)), tuple(F(v) for v in (4, 7, 6, 5, 8))
+    to, e9 = _normal((ones, first), second)
+    fro, _e = _normal((ones, second), first)
+    at = lambda v: to[0] + to[1] * v
+    a(9, to[1] == fro[1] == F(3, 5) and at(6) == 6 and at(8) == F(72, 10) and at(4) == F(48, 10) and at(11) == 9 and e9 == tuple(F(v, 5) for v in (-4, 8, 0, -8, 4)), says="(d) 9 was to be expected anyway.")
+    app = lambda k: 100 - 20 * k + F(109, 12) * k ** 2 - F(7, 2) * k ** 3 + F(5, 12) * k ** 4
+    four, _e = _normal(((1,) * 4, way[:4]), read[:4])
+    a(10, [app(k) for k in range(7)] == [100, 86, 75, 61, 48, 50, 91] and four[0] + 4 * four[1] == F(97, 2) and four[1] == F(-128, 10) and 4 * 61 - 6 * 75 + 4 * 86 - 100 == 38, says="(d) The line predicts 48.5, the curve 38, measured were 48.")
+
+    area = lambda f, m=20000: sum(f(-1 + (2 * k + 1) / m) for k in range(m)) * 2 / m
+    para = lambda v: 3 / 16 + 15 / 16 * v * v
+    miss = lambda v: abs(v) - para(v)
+    a(11, all(abs(area(lambda v, g=g: miss(v) * g(v))) < 1e-7 for g in (lambda v: 1, lambda v: v, lambda v: v * v)) and abs(area(lambda v: (v * v - 1 / 3) ** 2) - 8 / 45) < 1e-7 and F(1, 6) / F(8, 45) == F(15, 16) and rounds_to(miss(8 / 15), "0.08") and max(abs(miss(k / 1000)) for k in range(1001)) == 3 / 16, says="(d) At 0, by 3/16.")
+    H = _foot((ones, way))
+    out = []
+    for i in range(5):
+        keep = [j for j in range(5) if j != i]
+        u, _e = _normal((ones[:4], tuple(way[j] for j in keep)), tuple(read[j] for j in keep))
+        out.append(read[i] - u[0] - u[1] * way[i])
+    a(12, [H[i][i] for i in range(5)] == [F(1, 5) + F((k - 2) ** 2, 10) for k in range(5)] == [t(6), t(3), t(2), t(3), t(6)] and _trace(H) == 2 and out == [err[i] / (1 - H[i][i]) for i in range(5)] and _all([(v, s) for v, s in zip(out, ("0.5", "-1.29", "1.25", "-0.14", "-0.5"))]) and close(_foot(three)[5][5], 0.5), says="(d) 0.5, −1.29, 1.25, −0.14, −0.5.")
+    def short(rows, need):
+        return _apply(_flip(rows), _apply(_inverse(_times(rows, _flip(rows))), need))
+    boat = ((F(1),) * 4, (F(-2), F(-1), F(1), F(2)))
+    lame = tuple(r[:3] for r in boat)
+    a(13, short(boat, (40, 20)) == (6, 8, 12, 14) and short(lame, (40, 20)) == (0, 10, 30) and short(lame, (40, 34)) == (-4, 9, 35) and sum(v * v for v in (6, 8, 12, 14)) == 440 and 15 ** 2 + 25 ** 2 == 850 and rounds_to(1000 / 440, "2.3"), says="sum of squares 1,000. (e)")
+
+    C = ((1, 0.98), (0.98, 1))
+    ridge = lambda g, k: _apply(_inverse(_plus(C, _scale(k, _unit(2)))), g)
+    a("paper: count along", all(_near(ridge(g, k), v, 0.0051) for g, k, v in (((0.97, 0.91), 0, (1.97, -1.03)), ((0.97, 0.91), 0.1, (0.70, 0.20)), ((0.97, 0.93), 0, (1.48, -0.52)), ((0.97, 0.93), 0.1, (0.62, 0.29)))) and _own(C, 1.98, (1, 1)) and _all([(1 / 1.98 + 1 / 0.02, "50.5"), (2 / (1 - 0.98 ** 2), "50.5"), (math.sqrt(1 - 0.98 ** 2), "0.199")]), says="The small one is tamed.")
+    far = lambda beta, k: sum((l * 0.01 + k * k * al * al) / (l + k) ** 2 for l, al in ((1.98, (beta[0] + beta[1]) / math.sqrt(2)), (0.02, (beta[0] - beta[1]) / math.sqrt(2))))
+    a("paper: two truths", _all([(far((0.5, 0.5), 0), "0.505"), (far((0.5, 0.5), 0.1), "0.0196"), (far((1, -0.5), 0), "0.505"), (far((1, -0.5), 0.1), "0.800"), (0.01 / 1.125, "0.0089"), (far((0.5, 0.5), 0) / far((0.5, 0.5), 0.1), "26")]) and all(far((1, -0.5), k / 10000) < far((1, -0.5), 0) for k in range(1, 89)) and all(far((0.5, 0.5), k / 1000) < far((0.5, 0.5), 0) for k in range(1, 101)), says="*Now ridge makes it worse.*")
