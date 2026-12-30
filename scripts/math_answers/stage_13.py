@@ -495,3 +495,97 @@ def _(a):
         v -= 0.25 * 2 * v
         p, q = p - v, q + v
     a("paper recipe", abs(p) < 1e-9 and close(q, 2) and close(0.25 * q, 0.5), says="Now **p** goes to 2, and ¼ · 2 = ½. ✓")
+
+
+# ----- 13.7 maxima, minima and saddles -----
+
+
+def _flat(f, p, eps=1e-6):
+    """The gradient is 0 at p."""
+    return all(abs(g) < eps for g in _grad(f, p))
+
+
+def _kind(f, p):
+    """hollow, summit, saddle or silent, from the signs of the pivots of the measured Hessian."""
+    H = _bend(f, p)
+    D = _det(H)
+    if abs(D) < 1e-3:
+        return "silent"
+    return "saddle" if D < 0 else "hollow" if H[0][0] > 0 else "summit"
+
+
+@page(S + "maxima-minima-and-saddles/")
+def _(a):
+    h = lambda x, y: 12 + 4 * x * y * (x * x + y * y - 4)
+    want = {(1, 1): (4, "hollow"), (-1, -1): (4, "hollow"), (1, -1): (20, "summit"), (-1, 1): (20, "summit"), (0, 0): (12, "saddle")}
+    a("step 1", all(_flat(h, p) and close(h(*p), v[0]) and _kind(h, p) == v[1] for p, v in want.items()) and _flat(h, (2, 0)) and _flat(h, (0, 2)), says="There are five flat places on the map:")
+    s = 0.2 / math.sqrt(2)
+    a("step 2", _same(_bend(h, (0, 0)), [[0, -16], [-16, 0]], 1e-3) and rounds_to(s, "0.141") and rounds_to(100 * (12 - h(s, s)), "32") and rounds_to(100 * (h(s, -s) - 12), "32") and h(0.04, 0) == h(0, 0.04) == 12, says="so by 32 metres. One kilometre to the northwest it is 32 metres higher.")
+    a("step 3", _kind(lambda x, y: x * x + 3 * x * y + y * y, (0, 0)) == "saddle", says="so D = 4 − 9 < 0")
+    a("step 4", all(h(t / 100, t / 100) <= 12 + 1e-12 and close(h(t / 100, t / 100), 12 + 8 * (t / 100) ** 2 * ((t / 100) ** 2 - 2)) for t in range(-140, 141)), says="has the height 12 + 8x²(x² − 2), which on our map is never above 12")
+    edge = [h(1.4, t / 1000) for t in range(-1400, 1401)]
+    a("step 5", _all([(min(edge), "5.7"), (max(edge), "18.3"), (h(1.4, 1.4), "11.4"), (h(1.4, -1.4), "12.6"), ((2.04 / 3) ** 0.5, "0.825")]), says="y = ±0.825, with the heights 5.7 and 18.3. The corners have 11.4 and 12.6")
+
+    A = lambda x, t: (30 - 2 * x + x * math.cos(t)) * x * math.sin(t)
+    third = (10, math.pi / 3)
+    H = _bend(A, third)
+    a("example 1", _flat(A, third, 1e-5) and _same(H, [[-2.598, -15], [-15, -259.8]], 0.02) and rounds_to(A(*third), "129.9") and close(1.5 * 3**0.5 * 150 * 3**0.5, 675) and max(A(15, k / 1000) for k in range(3142)) < 112.5001, says="D = 2.598 · 259.8 − 225 = 675 − 225 = 450 > 0")
+    R = lambda p, q: p * (104 - 10 * p + 4 * q) + q * (160 - 10 * q + 4 * p)
+    a("example 2", _flat(R, (10, 12), 1e-5) and R(10, 12) == 1480 and _kind(R, (10, 12)) == "summit" and R(8, 9) == 1398 and 0.5 * (-20 * 4 - 20 * 9 + 96) == -82, says="R(10, 12) = 10 · 52 + 12 · 80 = 520 + 960 = 1,480 euros.")
+    p, q = 680 / 96, 5 * 680 / 96 - 26
+    a("example 2 managers", close(104 - 20 * p + 4 * q, 0, abs_=1e-9) and close(160 - 20 * q + 4 * p, 0, abs_=1e-9) and _all([(p, "7.08"), (q, "9.42"), (p * (104 - 10 * p + 4 * q), "502"), (q * (160 - 10 * q + 4 * p), "887"), (R(p, q), "1388"), (_grad(R, [p, q])[0], "37.67")]), says="The takings are 502 and 887 euros, together 1,388.")
+    plaster = lambda x, y: (y - x * x) * (y - 3 * x * x)
+    a("example 3", all(close(plaster(x, 2 * x * x), -(x**4)) for x in (0.1, 0.5)) and all(close(plaster(x, m * x), x * x * (m - x) * (m - 3 * x)) for x in (0.05, 0.3) for m in (0.3, -1)) and plaster(0.099, 0.0297) > 0 > plaster(0.101, 0.0303) and _kind(plaster, (0, 0)) == "silent", says="On the curve y = 2x² the height is x² · (−x²) = −x⁴")
+
+    one = [(lambda x, y: x * x + x * y + y * y - 3 * x, (2, -1), "hollow", -3), (lambda x, y: x**3 + y**3 - 3 * x * y, (0, 0), "saddle", 0), (lambda x, y: x**3 + y**3 - 3 * x * y, (1, 1), "hollow", -1)]
+    bell = lambda x, y: x * math.exp(-(x * x + y * y) / 2)
+    a(1, all(_flat(f, at) and _kind(f, at) == k and close(f(*at), v, abs_=1e-12) for f, at, k, v in one) and _kind(bell, (1, 0)) == "summit" and _kind(bell, (-1, 0)) == "hollow" and rounds_to(bell(1, 0), "0.607") and rounds_to(1.331 + 1 - 3.3, "-0.969"), says="(a) (2, −1), hollow, −3. (b) (0, 0), saddle, 0; (1, 1), hollow, −1. (c) (1, 0), summit, 0.607")
+    form = lambda t: lambda x, y: 0.5 * (t[0] * x * x + 2 * t[1] * x * y + t[2] * y * y)
+    kinds = [_kind(form(t), (0, 0)) for t in ((4, 2, 3), (1, 3, 4), (-2, 1, -1), (1, 2, 4), (0, 5, 0))]
+    a(2, kinds == ["hollow", "saddle", "summit", "silent", "saddle"] and form((1, 3, 4))(3, -1) == -2.5, says="A hollow, B saddle, C summit, D silent, E saddle. A, B and D.")
+    ground = lambda x, y: math.exp(-((x + 1.4) ** 2 + (y - 0.5) ** 2) / 1.3) + 0.9 * math.exp(-((x - 1.4) ** 2 + (y - 0.5) ** 2) / 1.3) - 0.75 * math.exp(-(x**2 + (y + 1.5) ** 2) / 0.9)
+    a(3, _kind(ground, (-1.396, 0.503)) == _kind(ground, (1.395, 0.503)) == "summit" and _kind(ground, (0.001, -1.533)) == "hollow" and _kind(ground, (0.036, 0.55)) == "saddle" and _bend(ground, (0.036, 0.55))[0][0] > 0, says="A, B summits; C hollow; D pass; E, F slope.")
+    T = lambda x, y: x * x + 2 * y * y - x
+    rim = [(T(math.cos(k / 1000), math.sin(k / 1000)), math.cos(k / 1000)) for k in range(6284)]
+    a(4, T(0.5, 0) == -0.25 and abs(max(rim)[0] - 2.25) < 1e-5 and abs(max(rim)[1] + 0.5) < 1e-2 and min(rim)[0] > -0.25 and rounds_to(0.75**0.5, "0.866"), says="Coldest (½, 0) with −¼, hottest (−½, ±0.866) with 2.25.")
+    a(5, _kind(lambda x, y: x**4 + y**4, (0, 0)) == "silent", says="(a) True. (b) False. (c) False. (d) False. (e) True.")
+    box = lambda x, y: x * y + 64 / x + 64 / y
+    a(6, _flat(box, (4, 4)) and _kind(box, (4, 4)) == "hollow" and box(4, 4) == 48 and rounds_to(100 * (box(5, 4) / 48 - 1), "1.7") and _same(_bend(box, (4, 4)), [[2, 1], [1, 2]], 1e-3), says="(b) 4 by 4, height 2, a hollow, 48 dm².")
+    days, grams = (1, 2, 4), (200, 180, 130)
+    E = lambda m, b: sum((m * x + b - y) ** 2 for x, y in zip(days, grams))
+    m = -330 / 14
+    a(7, _flat(E, (m, 225), 1e-3) and _all([(m, "-23.6"), (225 / 23.57, "9.5"), (m + 225, "201.4"), (2 * m + 225, "177.9"), (4 * m + 225, "130.7")]) and close(_det(_bend(E, (m, 225))), 56, rel=1e-3), says="(b) −23.6 and 225; after 9.5 evenings. (c) D = 56 > 0")
+    St = lambda u, v: 74 + 2 * u + 2 * v - 5 * u * u + 8 * u * v - 5 * v * v
+    a(8, _flat(St, (1, 1)) and St(1, 1) == 76 and _kind(St, (1, 1)) == "summit" and St(2, 1) == 71 and rounds_to(St(2, 1.8), "74.2") and close(St(1, 1) - St(1 + 0.5**0.5, 1 + 0.5**0.5), 1) and close(St(1, 1) - St(1 + 0.5**0.5 / 3, 1 - 0.5**0.5 / 3), 1), says="(b) −2 along (1, 1), −18 along (1, −1). (c) 1 and ⅓. (d) 5; with b = 1.8 only 1.8.")
+    V = lambda x, y, z: x * x + y * y - 2 * z * z
+    a(9, _same(_bend(V, (0, 0, 0)), [[2, 0, 0], [0, 2, 0], [0, 0, -4]], 1e-3), says="H has 2, 2, −4: a saddle.")
+    passes = {"AB": 900, "AC": 1100, "BC": 1000, "BD": 1400, "CD": 1300, "CE": 1500, "DE": 800}
+    lake, used = {v: v for v in "ABCDE"}, []
+    for name, top in sorted(passes.items(), key=lambda kv: kv[1]):
+        one1, two1 = lake[name[0]], lake[name[1]]
+        if one1 != two1:
+            used.append(top)
+            lake = {k: (one1 if v == two1 else v) for k, v in lake.items()}
+    a(10, used == [800, 900, 1000, 1300], says="(a) DE, AB, ABC, all at 1,300. (b) An island forms. (c) 1,300, by way of B, C and D. (d) n − 1.")
+    lone = lambda x, y: 3 * x * math.exp(y) - x**3 - math.exp(3 * y)
+    a(11, _flat(lone, (1, 0)) and _kind(lone, (1, 0)) == "summit" and lone(1, 0) == 1 and lone(-3, 0) == 17, says="(a) (1, 0). (b) A summit with the height 1. (c) (−3, 0) with 17.")
+    a(12, 2 - 1 + 0 == 1 and 4 - 4 + 1 == 1, says="4 − P + 1 = 1 gives P = 4")
+    f13 = lambda x, y: 0.5 * x * x - 0.5 * y * y + 0.25 * y**4
+    y, n = 0.01, 0
+    while y <= 0.5:
+        y, n = y + 0.1 * (y - y**3), n + 1
+    t1 = 2 * 0.3**3 / (3 * 0.09 - 1)
+    a(13, _kind(f13, (0, 0)) == "saddle" and _kind(f13, (0, 1)) == "hollow" and f13(0, 1) == -0.25 and n == 43 and rounds_to(math.log(50) / math.log(1.1), "41") and rounds_to(t1, "-0.074") and rounds_to(2 * t1**3 / (3 * t1 * t1 - 1), "0.0008"), says="(c) Only with y = 0. (d) (0, −0.074), (0, 0.0008): the saddle.")
+
+    net = lambda x, y: 4 * (1 - x * x) ** 2 + (1 - y * y) ** 2 + 5 * x * x * y * y
+
+    def error(out, inn):
+        total = 0
+        for v in ((2, 0), (0, 1)):
+            s1 = inn[0] * v[0] + inn[1] * v[1]
+            total += sum((v[i] - out[i] * s1) ** 2 for i in (0, 1))
+        return total
+
+    a("paper", close(net(0.3, 0.7), error((0.3, 0.7), (0.3, 0.7))) and close(net(-1.1, 0.4), error((-1.1, 0.4), (-1.1, 0.4))), says=r"E(x, y) = 4(1 - x^2)^2 + (1 - y^2)^2 + 5x^2y^2")
+    a("paper work", all(_flat(net, p1) for p1 in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) and (net(0, 0), net(1, 0), net(0, 1)) == (5, 1, 4) and [_kind(net, p1) for p1 in ((0, 0), (1, 0), (0, 1))] == ["summit", "hollow", "saddle"], says="At (±1, 0): 32 and 6, hollows. At (0, ±1): −6 and 8, saddles. At (0, 0): −16 and −4, a summit.")
+    a("paper read", close(error((0.1, 0), (-0.1, 0)), 4 * 1.01**2 + 1) and rounds_to(1 - (1 - 0.01) ** 2, "0.02") and rounds_to(1 - (1 - 0.001) ** 2, "0.002"), says="the error has fallen by 0.02 with two layers, and by 0.002 with three")

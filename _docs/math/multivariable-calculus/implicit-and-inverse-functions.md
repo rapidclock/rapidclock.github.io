@@ -8,7 +8,7 @@ prereqs:
   - /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
   - /math/differential-calculus/implicit-differentiation-and-related-rates/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/maxima-minima-and-saddles/
 ---
 
 ## The problem

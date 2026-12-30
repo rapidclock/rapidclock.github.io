@@ -1476,6 +1476,8 @@
       url: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
     - title: Implicit and Inverse Functions
       url: /math/multivariable-calculus/implicit-and-inverse-functions/
+    - title: "Maxima, Minima and Saddles"
+      url: /math/multivariable-calculus/maxima-minima-and-saddles/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

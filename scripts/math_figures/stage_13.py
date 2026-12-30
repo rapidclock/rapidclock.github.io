@@ -1155,3 +1155,157 @@ def _():
     f.text(14, 12, "weight w", "ink", 13.5, "start")
     f.text(266, 318, "punishment λ", "ink", 13.5)
     return f
+
+
+# -- 13.7 maxima, minima and saddles -------------------------------------------------
+
+
+def _mountains(x, y):
+    """Two villages, two summits, one pass: the height in hundreds of metres."""
+    return 12 + 4 * x * y * (x * x + y * y - 4)
+
+
+def _shore(fn, level, centre, reach, sign=1, steps=120):
+    """The closed line of equal height around a hollow (sign 1) or a summit (sign -1)."""
+    pts = []
+    for i in range(steps + 1):
+        t = 2 * math.pi * i / steps
+        low, high = 0.0, reach
+        for _ in range(40):
+            m = (low + high) / 2
+            if sign * (fn(centre[0] + m * math.cos(t), centre[1] + m * math.sin(t)) - level) < 0:
+                low = m
+            else:
+                high = m
+        pts.append((centre[0] + low * math.cos(t), centre[1] + low * math.sin(t)))
+    return pts
+
+
+@figure("ms-road")
+def _():
+    f = Fig(430, 400, "A square map. Closed rings around two villages in the lower left and the upper right, and around two summits in the other corners. Two thick straight lines cross in the middle. A diagonal road joins the villages through the crossing.")
+    ax = _panel(f, (48, 24, 340, 340), (-1.4, 1.4), (-1.4, 1.4), (0.7, 0.7), (-1.4, -0.7, 0, 0.7, 1.4), (-1.4, -0.7, 0, 0.7, 1.4))
+    _contour(ax, _mountains, [6, 8, 10], colour="path", width=1.6, cells=80)
+    _contour(ax, _mountains, [14, 16, 18], colour="compare", width=1.6, cells=80)
+    ax.seg(-1.4, 0, 1.4, 0, "ink", 3)
+    ax.seg(0, -1.4, 0, 1.4, "ink", 3)
+    ax.seg(-1, -1, 1, 1, "active", 4.5)
+    for x, y in ((1, 1), (-1, -1)):
+        _stop(f, ax.X(x), ax.Y(y), "V", "path", r=13)
+    for x, y in ((1, -1), (-1, 1)):
+        _stop(f, ax.X(x), ax.Y(y), "S", "compare", r=13)
+    f.dot(ax.X(0), ax.Y(0), "ink", 6.5)
+    _plate(f, ax.X(0.3), ax.Y(-0.11), "1,200 m", "ink", 14)
+    f.text(218, 392, "east, in units of 5 km", "ink", 13)
+    f.text(14, 14, "north", "ink", 13, "start")
+    return f
+
+
+@figure("ms-flood")
+def _():
+    f = Fig(600, 250, "Three square maps. Left: two separate lakes around the villages. Middle: the two lakes fill two opposite quarters and touch in the middle. Right: everything is water except two islands around the summits.")
+    for i, (level, name) in enumerate(((10, "1,000 m"), (12, "1,200 m"), (14, "1,400 m"))):
+        ax = _Open(f, (14 + 196 * i, 34, 180, 180), (-1.4, 1.4), (-1.4, 1.4))
+        put = lambda pts, ax=ax: [(ax.X(max(-1.4, min(1.4, x))), ax.Y(max(-1.4, min(1.4, y)))) for x, y in pts]
+        f.text(14 + 196 * i + 90, 18, "water at " + name, "ink", 14, bold=True)
+        x0, y0, s = 14 + 196 * i, 34, 180
+        if level == 10:
+            f.rect(x0, y0, s, s, "warn", "warn", 0.1)
+            for c in ((1, 1), (-1, -1)):
+                f.poly(put(_shore(_mountains, level, c, 0.95)), "path", "solid-path", 1.2)
+        elif level == 12:
+            f.rect(x0, y0, s, s, "warn", "warn", 0.1)
+            for a, b in ((0, 1.4), (-1.4, 0)):
+                f.rect(ax.X(a), ax.Y(b), s / 2, s / 2, "path", "solid-path", 1.2)
+            f.dot(ax.X(0), ax.Y(0), "ink", 6)
+        else:
+            f.rect(x0, y0, s, s, "path", "solid-path", 0.1)
+            for c in ((1, -1), (-1, 1)):
+                f.poly(put(_shore(_mountains, level, c, 1.0, -1)), "warn", "warn", 1.2)
+        for x, y in ((1, -1), (-1, 1)):
+            f.text(ax.X(x), ax.Y(y) + 5, "S", "ink", 14, bold=True)
+        f.rect(x0, y0, s, s, "muted", None, 1.2)
+    f.text(300, 238, "dark: water, light: land", "ink", 13)
+    return f
+
+
+@figure("ms-pool")
+def _():
+    f = Fig(470, 402, "The plane of the two prices from 5 to 14. Slanted oval rings around the point (10, 12). Two straight lines cross at (7.1, 9.4), below and to the left of the centre of the rings. A third point marks today's prices, 8 and 9.")
+    ax = _panel(f, (52, 36, 370, 320), (5, 14), (7, 15), (1, 1), (6, 8, 10, 12, 14), (8, 10, 12, 14))
+    takings = lambda a, b: 104 * a + 160 * b - 10 * a * a - 10 * b * b + 8 * a * b  # noqa: E731
+    _contour(ax, takings, [1300, 1350, 1400, 1440, 1470], colour="muted", width=1.7, cells=80)
+    ax.seg((104 + 28) / 20, 7, (104 + 60) / 20, 15, "path", 3)
+    ax.seg(5, 9, 14, 10.8, "done", 3)
+    ax.dot(10, 12, "active", size=7)
+    ax.dot(680 / 96, 904 / 96, "compare", size=6.5)
+    ax.dot(8, 9, "ink", size=5.5)
+    _plate(f, ax.X(10.1), ax.Y(12.55), "together: 1,480", "active", 14)
+    _plate(f, ax.X(8.95), ax.Y(8.2), "each for itself: 1,388", "compare", 14)
+    _plate(f, ax.X(8.65), ax.Y(8.95), "today", "ink", 13)
+    _plate(f, ax.X(7.85), ax.Y(13.9), "morning's answer", "path", 13)
+    _plate(f, ax.X(12.4), ax.Y(10.05), "evening's answer", "done", 13)
+    f.text(237, 392, "price in the morning a, euros", "ink", 13)
+    f.text(14, 14, "price in the evening b, euros", "ink", 13, "start")
+    return f
+
+
+@figure("ms-plaster")
+def _():
+    f = Fig(420, 330, "Two parabolas from the middle upwards, one three times as steep as the other. The strip between them is shaded. Three straight lines through the middle start outside of the strip and enter it later. A dashed curve runs inside the strip.")
+    ax = _Open(f, (24, 24, 372, 270), (-1, 1), (-0.35, 1.1))
+    for s in (-1, 1):
+        outer = [(s * x, x * x) for x in (i / 60 for i in range(61))]
+        inner = [(s * x, 3 * x * x) for x in (i / 60 for i in range(37))]
+        ring = outer + [(s * 1, 1.1), (s * (1.1 / 3) ** 0.5, 1.1)] + inner[::-1]
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in ring], "compare", "compare", 0.1)
+    ax.plot(lambda x: x * x, "compare", 3, (-1, 1))
+    ax.plot(lambda x: 3 * x * x, "compare", 3, (-((1.1 / 3) ** 0.5), (1.1 / 3) ** 0.5))
+    ax.plot(lambda x: 2 * x * x, "active", 3, (-(0.55**0.5), 0.55**0.5), dash=True)
+    for m in (0.3, 0.8, -0.5):
+        end = min(1, 1.1 / abs(m)) * (1 if m > 0 else -1)
+        ax.seg(-0.35 / abs(m) * (1 if m > 0 else -1) if 0.35 / abs(m) < 1 else -(1 if m > 0 else -1), m * (-0.35 / abs(m) * (1 if m > 0 else -1) if 0.35 / abs(m) < 1 else -(1 if m > 0 else -1)), end, m * end, "path", 2)
+    ax.dot(0, 0, "ink", size=6.5)
+    _plate(f, ax.X(0), ax.Y(0.62), "higher", "ink", 14)
+    _plate(f, ax.X(0.42), ax.Y(-0.24), "higher", "ink", 14)
+    _plate(f, ax.X(-0.78), ax.Y(0.98), "lower", "compare", 14)
+    _plate(f, ax.X(0.78), ax.Y(0.98), "lower", "compare", 14)
+    f.text(210, 318, "between y = x² and y = 3x²", "ink", 13.5)
+    return f
+
+
+@figure("ms-map")
+def _():
+    f = Fig(470, 360, "A map with closed rings around A in the west, around B in the east and around C in the south. D lies between A and B, where the lines bend away in four directions. E lies in the northwest and F in the east, each on a slope.")
+    ax = _Open(f, (14, 14, 442, 332), (-3.2, 3.2), (-2.6, 2.2))
+
+    def ground(x, y):
+        up = 1.0 * math.exp(-((x + 1.4) ** 2 + (y - 0.5) ** 2) / 1.3) + 0.9 * math.exp(-((x - 1.4) ** 2 + (y - 0.5) ** 2) / 1.3)
+        return up - 0.75 * math.exp(-(x**2 + (y + 1.5) ** 2) / 0.9)
+
+    for i, level in enumerate((-0.6, -0.45, -0.3, -0.15, 0.03, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9)):
+        _contour(ax, ground, [level], colour="path", width=0.8 + 0.3 * i, cells=90)
+    for name, x, y in (("A", -1.4, 0.5), ("B", 1.4, 0.5), ("C", 0, -1.5), ("D", 0, 0.62), ("E", -2.35, 1.35), ("F", 2.55, 0.1)):
+        f.circle(ax.X(x), ax.Y(y), 12, "ink", "active", 1.6)
+        f.text(ax.X(x), ax.Y(y) + 5, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("ms-net")
+def _():
+    f = Fig(420, 370, "The plane of the two weights from -1.4 to 1.4. Closed rings around (1, 0) and (-1, 0). A summit in the middle, and saddles above and below it at (0, 1) and (0, -1), where a line of equal error crosses itself.")
+    ax = _panel(f, (48, 22, 330, 300), (-1.5, 1.5), (-1.4, 1.4), (0.5, 0.5), (-1, 0, 1), (-1, 0, 1))
+    loss = lambda x, y: 4 * (1 - x * x) ** 2 + (1 - y * y) ** 2 + 5 * x * x * y * y  # noqa: E731
+    _contour(ax, loss, [1.2, 1.7, 2.5, 3.3], colour="path", width=1.5, cells=90)
+    _contour(ax, loss, [4.5, 4.9, 6, 9, 13], colour="muted", width=1.5, cells=90)
+    _contour(ax, loss, [4.0005], colour="done", width=2.8, cells=90)
+    for x in (-1, 1):
+        ax.dot(x, 0, "path", size=6.5)
+        ax.dot(0, x, "done", size=6.5)
+        _plate(f, ax.X(x), ax.Y(-0.17), "1", "path", 15)
+        _plate(f, ax.X(0.13), ax.Y(x * 1.0), "4", "done", 15)
+    ax.dot(0, 0, "compare", size=6.5)
+    _plate(f, ax.X(0.13), ax.Y(0.12), "5", "compare", 15)
+    f.text(213, 360, "weight x", "ink", 13)
+    f.text(14, 12, "weight y", "ink", 13, "start")
+    return f

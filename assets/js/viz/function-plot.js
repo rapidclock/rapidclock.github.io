@@ -4205,6 +4205,64 @@ function taps(p) {
 }
 /* end of taps */
 
+/* Fog: a flat place, one straight walk across it, and what the walk shows. */
+const FOG = {
+  pass: { label: "the spot in the fog", f: (x, y) => 4 * x * y * (x * x + y * y - 4), H: [0, -16, 0], half: 0.8 },
+  village: { label: "a village", f: (x, y) => 4 * (1 + x) * (1 + y) * ((1 + x) ** 2 + (1 + y) ** 2 - 4) + 8, H: [24, 8, 24], half: 0.8 },
+  summit: { label: "a summit", f: (x, y) => 4 * (1 + x) * (y - 1) * ((1 + x) ** 2 + (y - 1) ** 2 - 4) - 8, H: [-24, 8, -24], half: 0.8 },
+  two: { label: "x² + 3xy + y²", f: (x, y) => x * x + 3 * x * y + y * y, H: [2, 3, 2], half: 1 },
+  gutter: { label: "(x − y)²", f: (x, y) => (x - y) ** 2, H: [2, -2, 2], half: 1 },
+  plaster: { label: "the plaster surface", f: (x, y) => (y - x * x) * (y - 3 * x * x), H: [0, 0, 2], half: 1 },
+};
+function fog(p) {
+  const { f, H, half: wide } = FOG[p.place] ? FOG[p.place] : FOG.pass;
+  const angle = num(p.angle, 0, 0, 175);
+  const half = wide * num(p.reach, 1, 0.1, 1);
+  const u = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+  const prims = [];
+  const mx = (a) => sx(-5.1 + (4.4 * a) / half);
+  const my = (b) => sy(0.1 + (4.4 * b) / half);
+  let far = 0;
+  for (let i = -12; i <= 12; i++) for (let j = -12; j <= 12; j++) far = Math.max(far, Math.abs(f((half * i) / 12, (half * j) / 12)));
+  let count = 0;
+  for (const share of [-0.65, -0.35, -0.15, -0.04, 0.04, 0.15, 0.35, 0.65]) {
+    for (const line of levelLines((a, b) => f(a * half, b * half), share * far, 1, 48)) prims.push({ k: "path", id: `c${count++}`, points: line.map(([a, b]) => [mx(a * half), my(b * half)]), state: share < 0 ? "compare" : "path", width: 1.4 });
+  }
+  prims.push({ k: "path", id: "frame", points: [[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]].map(([a, b]) => [mx(a), my(b)]), state: "muted", width: 1 });
+  prims.push({ k: "edge", id: "walk", x1: mx(-half * u[0]), y1: my(-half * u[1]), x2: mx(half * u[0]), y2: my(half * u[1]), state: "active", width: 3.4, arrow: true });
+  prims.push({ k: "dot", id: "me", x: mx(0), y: my(0), r: 6, state: "active" });
+  const walk = [];
+  for (let i = -40; i <= 40; i++) walk.push(f((half * i * u[0]) / 40, (half * i * u[1]) / 40));
+  const size = Math.max(...walk.map(Math.abs));
+  const level = size < 1e-9 * Math.max(1, far) || size < 1e-12;
+  const px = (i) => sx(5.2 + (4 * i) / 40);
+  const py = (v) => sy(0.1 + (level ? 0 : (3.9 * v) / size));
+  prims.push({ k: "edge", id: "base", x1: px(-40), y1: py(0), x2: px(42), y2: py(0), state: "muted", width: 1.3, dashed: true });
+  prims.push({ k: "path", id: "seen", points: walk.map((v, k) => [px(k - 40), py(v)]), state: "active", width: 3 });
+  prims.push({ k: "dot", id: "mid", x: px(0), y: py(0), r: 6, state: "active" });
+  prims.push({ k: "text", id: "t1", x: mx(0), y: sy(5.7), text: "the map", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t2", x: px(0), y: sy(5.7), text: "the height on this walk", size: 14, state: "muted" });
+  const bend = H[0] * u[0] ** 2 + 2 * H[1] * u[0] * u[1] + H[2] * u[1] ** 2;
+  const D = H[0] * H[2] - H[1] ** 2;
+  const eps = 1e-9 * size;
+  const early = [walk[39], walk[41]].map((v) => (v > eps ? 1 : v < -eps ? -1 : 0));
+  const late = Math.min(...walk);
+  let caption = "On this walk it goes up on one side and down on the other.";
+  if (level) caption = "Level all the way. This walk tells you nothing about the others.";
+  else if (early[0] > 0 && early[1] > 0) caption = late < -eps ? "Uphill at first, on both sides. Further out it falls below the middle." : "Uphill on both sides. On this walk the middle is the lowest point.";
+  else if (early[0] < 0 && early[1] < 0) caption = "Downhill on both sides. On this walk the middle is the highest point.";
+  return {
+    prims,
+    caption,
+    panels: [
+      { label: "bend in this direction", value: Math.abs(bend) < 1e-9 ? "0" : show(bend, 2) },
+      { label: "determinant D of the Hessian", value: show(D, 0) },
+      { label: "the test says", value: D < 0 ? "a pass" : D === 0 ? "nothing" : H[0] > 0 ? "a hollow" : "a summit" },
+    ],
+  };
+}
+/* end of fog */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4617,6 +4675,16 @@ const FAMILIES = {
       slider("cold", "cold, litres a minute", 1, 8, 0.2, 4.4),
     ],
     build: taps,
+  },
+  fog: {
+    own: true,
+    title: "One walk through the fog",
+    fields: [
+      { name: "place", label: "place", type: "select", value: "pass", options: Object.entries(FOG).map(([value, one]) => ({ value, label: one.label })) },
+      slider("angle", "direction, degrees from east", 0, 175, 5, 0),
+      slider("reach", "how far you look", 0.1, 1, 0.1, 1),
+    ],
+    build: fog,
   },
   columns: {
     title: "An area between two staircases",

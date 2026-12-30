@@ -648,6 +648,10 @@
   also: ["fixed points"]
   home: /math/advanced-algebra/recurrences/
   definition: "A value that a rule leaves unchanged. A process that starts there stays there."
+- term: "flat place"
+  also: ["flat places", "stationary point"]
+  home: /math/multivariable-calculus/maxima-minima-and-saddles/
+  definition: "A point of a landscape at which all partial derivatives are 0, so that the tangent plane is level. It can be a summit, a hollow or a pass. Also called a critical point or a stationary point."
 - term: "floor"
   auto: false
   home: /math/functions/functions-in-pieces/
