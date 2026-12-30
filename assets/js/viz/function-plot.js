@@ -1962,6 +1962,65 @@ function blocks(p) {
 }
 /* end of blocks */
 
+/* Steps and chords for one curve: the area and the two lengths. */
+function stairs(p) {
+  const a = Math.round(num(p.a, 1, 0.1, 1.5) * 10) / 10;
+  const n = Math.max(1, Math.min(64, Math.round(num(p.n, 4, 1, 64))));
+  const f = (u) => (a * u * u) / 4;
+  const h = 4 / n;
+  // The same scale in both directions, so that lengths look as long as they are.
+  const X = (u) => -8.8 + 1.9 * u;
+  const Y = (v) => -6 + 1.9 * v;
+  const at = (u, v) => [sx(X(u)), sy(Y(v))];
+  const steps = [at(0, 0)];
+  const chords = [at(0, 0)];
+  let area = 0;
+  let chord = 0;
+  for (let k = 0; k < n; k++) {
+    const u = k * h;
+    steps.push(at(u + h, f(u)), at(u + h, f(u + h)));
+    chords.push(at(u + h, f(u + h)));
+    area += f(u) * h;
+    chord += Math.hypot(h, f(u + h) - f(u));
+  }
+  const slope = 2 * a;
+  const trueLength = (slope * Math.hypot(1, slope) + Math.asinh(slope)) / a;
+  const trueArea = (16 * a) / 3;
+  const stair = 4 + 4 * a;
+  const prims = [
+    { k: "path", id: "under", closed: true, fill: true, state: "active", width: 1, points: [...steps, at(4, 0)] },
+    segment("floor", X(0), -6, X(4), -6, "muted", { width: 1.5 }),
+    ...curve("f", (x) => {
+      const u = (x + 8.8) / 1.9;
+      return u >= 0 && u <= 4 ? Y(f(u)) : NaN;
+    }, "path", { from: -8.8, to: X(4) - 1e-6, width: 3 }),
+    { k: "path", id: "steps", state: "warn", width: 2.5, points: steps },
+    { k: "path", id: "chords", state: "compare", width: 2, points: chords },
+  ];
+  // Bars on the right: each quantity as a share of the true one.
+  const bars = [
+    ["area", area / trueArea, "active"],
+    ["steps", stair / trueLength, "warn"],
+    ["chords", chord / trueLength, "compare"],
+  ];
+  const top = (share) => -4.6 + 5.6 * share;
+  bars.forEach(([word, share, state], k) => {
+    const x = 1.3 + 2.8 * k;
+    prims.push({ k: "path", id: `bar${k}`, closed: true, fill: true, state, width: 1, points: [[sx(x), sy(-4.6)], [sx(x), sy(top(share))], [sx(x + 1.8), sy(top(share))], [sx(x + 1.8), sy(-4.6)]] });
+    prims.push({ k: "text", id: `w${k}`, x: sx(x + 0.9), y: sy(-5.5), text: word, size: 14, variant: "mono", state, anchor: "middle" });
+  });
+  prims.push(segment("truth", 0.8, top(1), 9.4, top(1), "path", { width: 2 }));
+  prims.push({ k: "text", id: "wt", x: sx(9.4), y: sy(top(1) + 0.5), text: "truth", size: 14, variant: "mono", state: "path", anchor: "end" });
+  prims.push(segment("ground", 0.8, -4.6, 9.4, -4.6, "muted", { width: 1.5 }));
+  const pieces = n === 1 ? "1 piece" : `${n} pieces`;
+  return {
+    prims,
+    caption: `${pieces}. Area under the steps ${show(area, 3)}, true ${show(trueArea, 3)}. Length of the steps ${show(stair, 3)}, of the chords ${show(chord, 3)}, true ${show(trueLength, 3)}.`,
+    panels: [{ label: "area / truth", value: show(area / trueArea, 3), state: "active" }, { label: "steps / truth", value: show(stair / trueLength, 3), state: "warn" }, { label: "chords / truth", value: show(chord / trueLength, 4), state: "compare" }],
+  };
+}
+/* end of stairs */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2137,6 +2196,11 @@ const FAMILIES = {
     title: "Pieces that double, pieces that halve",
     fields: [{ name: "side", label: "bad place", type: "select", value: "far", options: [{ value: "far", label: "far out, towards infinity" }, { value: "near", label: "near 0, where it is infinitely high" }] }, slider("p", "power p", 0.3, 2.5, 0.1, 1), slider("n", "pieces", 1, 12, 1, 6)],
     build: blocks,
+  },
+  stairs: {
+    title: "Steps and chords along a curve",
+    fields: [slider("n", "pieces", 1, 64, 1, 4), slider("a", "steepness", 0.1, 1.5, 0.1, 1)],
+    build: stairs,
   },
   columns: {
     title: "An area between two staircases",

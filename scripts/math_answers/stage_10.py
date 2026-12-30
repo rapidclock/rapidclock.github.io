@@ -701,3 +701,59 @@ def _(a):
     a("paper, (e)", _all([(top(2.37, 52.46, 580) / 10, "546"), (top(1.79, 323, 1711) / 1e6, "4.0"), (top(1.64, 0.794, 11697) / 1e6, "1.8"), (top(1.79, 323, 1711) / 231300, "17"), (top(1.64, 0.794, 11697) / 63096, "29"), (8009 / top(2.37, 52.46, 580), "1.5")]), says="| flares | 4,000,000 | 231,300 |")
     a("paper, (f)", all(near(_area(lambda u: u * (al - 1) * exp(-(al - 1) * u), 0, 60 / (al - 1), 8000), 1 / (al - 1)) for al in (1.2, 1.8, 3.5)), says="It exists for *every* α > 1")
     a("in code", rounds_to(1 / ln(2), "1.442695") and close(1 / 0.8, 1.25) and close(1 / 2.5, 0.4), says="The true value is 1.442695.")
+
+
+# ----- 10.11 areas, volumes and lengths -----
+
+
+@page(S + "areas-volumes-and-lengths/")
+def _(a):
+    ln, sqrt, pi, sin, cos = math.log, math.sqrt, math.pi, math.sin, math.cos
+    near = lambda x, y, tol=1e-4: abs(x - y) < tol * (1 + abs(y))
+    curve = lambda d, lo, hi, n=2000: _area(lambda x: sqrt(1 + d(x) ** 2), lo, hi, n)
+    discs = lambda n: sum(pi * 16 * k * 9 / n for k in range(n)) * 9 / n
+    edges = lambda n: sum(2 * pi * 4 * sqrt(k * 9 / n) for k in range(n)) * 9 / n
+    table = {9: "1810 410", 90: "2013 448", 900: "2033 452"}
+    a("opening", all(rounds_to(discs(n), t.split()[0]) and rounds_to(edges(n), t.split()[1]) for n, t in table.items()), says="| 90 | 2,013 cm³ | 448 cm² |")
+    skin = pi / 12 * (208**1.5 - 512)
+    a("opening, truth", _all([(8 * pi * 81, "2036"), (144 * pi, "452"), (skin, "651"), (288 * pi, "905"), (1 - 144 * pi / skin, "0.31")]) and near(_area(lambda z: 2 * pi * sqrt(16 * z + 64), 0, 9), skin), says="The real inside of the bowl has *651* square centimetres.")
+    a("step 1", close(_area(lambda x: 3 * x - x * x, 0, 3), 4.5), says="= 13.5 - 9 = 4.5")
+    a("step 2", close(F(4, 3) + F(19, 6), F(9, 2)) and close(_area(lambda y: y + 2 - y * y, -1, 2), 4.5) and near(_area(lambda x: sqrt(x) - x + 2, 1, 4), 19 / 6), says="so its length is *right minus left*")
+    a("step 4", close(pi * (25 - 16), 9 * pi) and close(_area(lambda z: 16 * pi * z, 0, 9), 648 * pi), says="With R = 5 and r = 4 the ring has 9π and the wrong formula gives π.")
+    a("step 5", close(_area(lambda r: 2 * pi * r * (9 - r * r / 16), 0, 12), 648 * pi) and close(9 * 144 / 2, 648) and close(12**4 / 64, 324), says="The same, as it must be.")
+    a("step 6", rounds_to((2 * sqrt(5) + ln(2 + sqrt(5))) / 4, "1.478943") and near(curve(lambda x: 2 * x, 0, 1), 1.478943, 1e-6) and rounds_to(sqrt(1.01), "1.005"), says="only half a per cent longer")
+    a("step 8", _all([(208**1.5, "2999.8"), (skin, "651.3"), (452 / 0.02, "22600")]) and close(4 * sqrt(5.0) * (2 / sqrt(5.0)), 8), says="That is 226 metres of travel.")
+
+    H = 100 - sqrt(8400)
+    lens = pi * H * H * (100 - H / 3)
+    big = pi * 1600 * (100 - 40 / 3)
+    a("example 1", _all([(sqrt(8400), "91.652"), (H, "8.348"), (2 * lens / 1000, "42.57"), (2 * lens / 1000 * 2.5, "106"), (pi * 1600 * 2 * H / 1000, "83.9"), (2 * big / 1e6 * 2.5, "2.2")]) and near(_area(lambda t: pi * (200 * t - t * t), 0, H), lens), says="The mass is 42.57 · 2.5 = 106 grams.")
+    flow = lambda v: _area(lambda r: v(r) * 2 * pi * r, 0, 1)
+    a("example 2", close(flow(lambda r: 1 - r * r), pi / 2) and _all([(0.3 * pi * 0.025**2 * 1000, "0.589"), (0.4 * pi * 0.025**2 * 1000, "0.785"), (2.5 / sqrt(2), "1.77"), (F(49, 60), "0.8167"), ((49 / 60) ** 7, "0.242")]) and close(2 * (F(7, 8) - F(7, 15)), F(49, 60)), says="This number, 0.242, stood in an international standard")
+    straight = lambda d: (d + sqrt(d * d + 4)) / 2 / d * 1000
+    def ring(d):
+        return sum(sqrt(p * p + q * q - 2 * p * q * cos(d / 50)) for p in (49, 51) for q in (49, 51)) / 4 / d * 1000
+    rows = {1: "1443 1443", 10: "1006 1004", 60: "1000 909", 120: "1000 665"}
+    a("example 3", all(rounds_to(straight(1.25 * s), t.split()[0]) and rounds_to(ring(1.25 * s), t.split()[1]) for s, t in rows.items()) and _all([(sqrt(1.25**2 + 4), "2.358"), ((1.25 + 2.358) / 2, "1.804"), (800 * 1.804, "1443"), (60000**0.25, "15.7"), (60000**0.25 / 1.25, "12.5"), (3600 / 1000, "3.6"), (pi * 2500, "7854"), (100 * pi * 1.443, "453")]), says="| 60 s | 75 | 1,000 | 909 |")
+
+    a(1, close(_area(lambda x: 4 * x - x * x, 0, 4), 32 / 3) and near(_area(lambda x: sin(x) - cos(x), pi / 4, 5 * pi / 4), 2 * sqrt(2)) and close(_area(lambda y: 8 - 2 * y * y, -2, 2), 64 / 3) and near(_area(lambda x: 2 * math.sinh(x), 0, ln(3)), 4 / 3), says="(a) 32/3. (b) 2√2. (c) 64/3. (d) 4/3.")
+    a(2, close(_area(lambda x: 4 * (9 - x * x), -3, 3), 144) and _all([(36 * sqrt(3), "62.35"), (18 * pi, "56.55"), (sqrt(3) / 4, "0.433"), (pi / 8, "0.393")]), says="(a) 144. (b) 36√3 = 62.35. (c) 18π = 56.55.")
+    a(3, near(_area(lambda x: 2 * pi * x * sqrt(x), 0, 4), 25.6 * pi, 1e-4) and close(_area(lambda y: 16 - y**4, 0, 2), 25.6) and close(F(4) * F(2, 3) * 8 - 8, F(40, 3)) and _all([(8 * pi, "25.1"), (25.6 * pi, "80.4"), (40 * pi / 3, "41.9")]), says="(a) 8π. (b) 128π/5. (c) the same. (d) 40π/3.")
+    a(4, near(curve(sqrt, 0, 3), 14 / 3) and near(curve(lambda x: x / 2 - 1 / (2 * x), 1, math.e), (math.e**2 - 1) / 4 + 0.5) and near(curve(math.sinh, 0, 1), math.sinh(1)) and near(_area(lambda t: 6 * t * sqrt(1 + t * t), 0, 1), 2 * (2**1.5 - 1)) and _all([((math.e**2 - 1) / 4 + 0.5, "2.097"), (math.sinh(1), "1.175"), (2 * (2**1.5 - 1), "3.657"), (sqrt(21), "4.58"), (sqrt(13), "3.61")]), says="(a) 14/3. (b) 2.097. (c) 1.175. (d) 3.657.")
+    a(5, close(F(1, 3) - F(1, 5), F(2, 15)) and close(F(1, 3) - F(1, 2) + F(1, 5), F(1, 30)) and close(2 * pi * 0.75 * 8 * 1.25, 15 * pi) and rounds_to(3 * sqrt(2), "4.24") and close(_area(lambda r: (30 - 3 * r) * 2 * r / 100, 0, 10), 10), says="(a) 2π/15. (b) 15π. (c) 3√2. (d) ½. (e) 10 mm.")
+    slope = lambda x: pi / 3 * cos(pi * x / 6)
+    wave = _rule(lambda x: sqrt(1 + slope(x) ** 2), 0, 12, 8, "T") / 12
+    a(6, _all([(pi / 3, "1.0472"), (sqrt(1 + slope(0) ** 2), "1.4480"), (sqrt(1 + slope(1.5) ** 2), "1.2443"), (wave, "1.2341"), (12 * wave, "14.81"), (90 * wave, "111"), (90 * 1.274, "115"), ((pi / 3) ** 2 / 4, "0.274"), (4 * sqrt(13), "14.42"), (math.degrees(math.atan(pi / 3)), "46")]) and near(curve(slope, 0, 12) / 12, wave, 1e-3), says="(a) slope up to 1.047. (b) 14.8 cm per wave. (c) 111 cm. (d) 115 cm, too much.")
+    cuts = [0, 3.1, 7.8, 11.2, 12.6, 11.0, 7.4, 2.9, 0]
+    a(7, close(sum(cuts), 56) and close(sum(cuts[::2]), 27.8) and close(sum(cuts[1::2]), 28.2) and close(12.6 * 4 * 2 / 3, 33.6) and _all([((4 * 28.2 + 2 * 27.8) / 6, "28.1"), (30.1 / 28, "1.075"), (1.075 ** (1 / 3), "1.024")]), says="(a) 28.0 cm³. (b) 27.8 and 28.2, so the error is small. (c) 33.6 cm³.")
+    a(8, close(_area(lambda z: 4 * (9 - z * z), -3, 3), 144) and rounds_to(2 * 9 * pi * 40, "2262") and close(144 * 90, 12960) and close(pi / 4 * 144, 36 * pi) and rounds_to(36 * pi, "113"), says="(a) a square, 4(9 − z²). (b) 144 m³. (c) 12,960 dollars.")
+    a(9, _all([(32 * pi / 0.025, "4021"), (sqrt(20), "4.47"), (11 * pi / 0.025, "1382"), (5 * pi / 0.025, "628"), ((sqrt(20) - 2) / 4, "0.62")]) and close(4 / 0.025, 160) and close(160 * 8 * pi, 32 * pi / 0.025), says="(a) 40 m. (b) 4.47 cm. (c) 13.8 m and 6.3 m.")
+    a(10, _all([(sin(math.radians(23.44)), "0.398"), ((1 - sin(math.radians(66.56))) / 2, "0.041"), (780 / 2 / 7151, "0.0545"), (35786 / 2 / (6371 + 35786), "0.424"), (1 / 0.0545, "18.3")]), says="(a) 39.8 per cent. (b) 4.1 per cent. (c) as shown. (d) 5.45 and 42.4 per cent; at least 19 and at least 3.")
+    thick = 9 / 2 / 637.1e6
+    a(11, close(_area(lambda z: 9 - z * z, -3, 3), 36) and near(4 * pi / 3 * 27, 36 * pi) and _all([(36 * pi, "113.1"), (thick * 1e9, "7.063"), (4 * thick * 1e8, "2.825"), (2 * pi * 637.1e6 / 1e9, "4.003"), (4 * thick * 2 * pi * 637.1e6, "113.1")]), says="(a) √(R² − 9). (b) 36π, for every ball.")
+    tail = sum(2 / (n + 0.5) for n in range(1, 100001))
+    a(12, _all([(tail, "23"), (2 * ln(1e5), "23"), (pi * pi / 3, "3.29")]) and 1 + pi * pi / 3 < 4.3, says="(a) at 1/n; at least 1/(n + ½). (b) no finite length.")
+    a(13, _all([(2 * pi**2 * 30 * 6.25, "3701"), (4 * pi**2 * 30 * 2.5, "2961")]) and close(25.6 / (16 / 3) / 2, 2.4), says="(c) 3.7 litres, 2,961 cm². (d) x = 2.4.")
+
+    a("paper, small layer", _all([(pi / 2, "1.571"), (sqrt(2) * pi / 2, "2.221"), (sqrt(2) * pi / 4, "1.111"), (sqrt(2) - 1, "0.414"), (sqrt(2) * pi / 4 + sqrt(2) - 1, "1.525")]) and 1.105 < pi / 2 / sqrt(2) < 1.115, says="= 1.111 + 0.414 = 1.525")
+    a("paper, claim", _all([(sqrt(2) * 10 / sqrt(101), "1.407"), (2 * 10 / sqrt(101), "1.99")]) and 920 < (sqrt(2) * 10 / sqrt(101)) ** 20 < 935 and 9.4e5 < (20 / sqrt(101)) ** 20 < 1e6 and close(sqrt(2) ** 20, 1024) and 0.5**20 < 1e-6, says="1,024 times in 20 layers")

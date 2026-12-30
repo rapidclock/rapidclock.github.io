@@ -43,6 +43,9 @@
   auto: false
   home: /math/trigonometry/angles-and-radians/
   definition: "A piece of the edge of a circle."
+- term: "arc length"
+  home: /math/integral-calculus/areas-volumes-and-lengths/
+  definition: "The length of a curve, measured along the curve. A short piece above dx has the length √(1 + y′²) dx, by Pythagoras, and the integral adds up the pieces."
 - term: "arccosine"
   also: ["arccos"]
   home: /math/trigonometry/inverse-trigonometric-functions/
@@ -164,6 +167,9 @@
 - term: "Cauchy's mean value theorem"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g are continuous from a to b and have derivatives inside, with g′ not 0 there, then the quotient of their two changes is the quotient of their two rates at one common place c. It is the reason for L'Hôpital's rule."
+- term: "Cavalieri's principle"
+  home: /math/integral-calculus/areas-volumes-and-lengths/
+  definition: "Two solids whose cuts have equal areas at every height have equal volumes, whatever their shapes are."
 - term: "ceiling"
   auto: false
   home: /math/functions/functions-in-pieces/
@@ -1189,6 +1195,9 @@
 - term: "shadow price"
   home: /math/differential-calculus/maxima-and-minima/
   definition: "How fast the best value would improve if a limit gave way a little: the size of the derivative at the edge where the best place sits. A limit that is not touched has the price 0."
+- term: "shell method"
+  home: /math/integral-calculus/areas-volumes-and-lengths/
+  definition: "A way to find the volume of a round solid. It is taken apart into thin tubes around the axis. A tube at the distance r, rolled flat, is a sheet with the volume 2πr · h · dr."
 - term: "sigmoid"
   also: ["sigmoids"]
   home: /math/differential-calculus/exponentials-and-logarithms/

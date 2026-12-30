@@ -11,7 +11,7 @@ prereqs:
   - /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   - /math/advanced-algebra/infinite-geometric-series/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/areas-volumes-and-lengths/
 ---
 
 ## The problem

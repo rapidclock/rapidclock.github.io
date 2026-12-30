@@ -2666,3 +2666,302 @@ def _():
     f.text(70, 17, "mean, in units of the smallest value", "ink", 13, "start")
     f.text(536, 306, "cut off at *b*", "ink", 13, "end")
     return f
+
+
+# -- 10.11 areas, volumes and lengths --------------------------
+
+
+def _bowl1011(ax, layers=0, rim=True):
+    """The wall of the bowl r = 4 sqrt(z), and layers as wide as the bowl at their lower edge."""
+    h = 9 / layers if layers else 0
+    for k in range(1, layers):
+        r = 4 * math.sqrt(k * h)
+        ax.area([(-r, k * h), (r, k * h), (r, k * h + h), (-r, k * h + h)], "active")
+        ax.seg(-r, k * h, r, k * h, "active", 1)
+        ax.seg(-r, k * h + h, r, k * h + h, "active", 1)
+        for s in (-1, 1):
+            ax.seg(s * r, k * h, s * r, k * h + h, "warn", 2.4)
+    ax.plot(lambda x: x * x / 16, "path", 3, domain=(-12, 12), samples=200)
+    if rim:
+        ax.seg(-12, 9, 12, 9, "muted", 1.4, dash=True)
+
+
+def _oval(ax, z, r, flat):
+    """A circle around the upright axis, seen a little from above."""
+    return [(ax.X(r * math.cos(t)), ax.Y(z + r * flat * math.sin(t))) for t in [math.pi * k / 40 for k in range(81)]]
+
+
+@figure("al-bowl")
+def _():
+    f = Fig(660, 308, "The bowl from the side, twice. On the left it is filled with nine flat discs with upright edges, on the right with thirty. The discs on the right follow the wall so closely that the steps can hardly be seen.")
+    for x0, n, word in ((20, 9, "9 layers"), (345, 30, "30 layers")):
+        ax = Axes(f, (x0, 50, 295, 221), (-12.4, 12.4), (0, 9.2), grid=None, ticks=None, xname="", yname="", tick_labels=False)
+        _bowl1011(ax, n, rim=False)
+        f.text(x0 + 147, 20, word, "ink", 15, bold=True)
+    f.text(330, 298, "24 cm wide, 9 cm deep", "muted", 13)
+    return f
+
+
+@figure("al-cut")
+def _():
+    f = Fig(660, 330, "The region between the parabola x equals y squared and the line x equals y plus 2, twice. On the left there are two upright strips. The first goes from the lower branch of the parabola to the upper one, the second from the line to the upper branch. On the right there are two lying strips. Both go from the parabola on the left to the line on the right.")
+    for x0, word in ((36, "upright strips: two kinds"), (366, "lying strips: one kind")):
+        ax = _panel(f, (x0, 40, 270, 250), (-0.3, 4.3), (-1.4, 2.4), (1, 1), (0, 1, 2, 3, 4), (-1, 0, 1, 2), show, show)
+        ys = [-1 + 3 * k / 80 for k in range(81)]
+        ax.area([(y * y, y) for y in ys], "path")
+        if x0 < 100:
+            for a, lo, colour in ((0.5, lambda x: -math.sqrt(x), "warn"), (2.5, lambda x: x - 2, "compare")):
+                b = a + 0.22
+                ax.area([(a, lo(a)), (b, lo(b)), (b, math.sqrt(b)), (a, math.sqrt(a))], colour)
+                ax.area([(a, lo(a)), (b, lo(b)), (b, math.sqrt(b)), (a, math.sqrt(a))], colour)
+                ax.seg(a, lo(a), a, math.sqrt(a), colour, 2)
+                ax.seg(b, lo(b), b, math.sqrt(b), colour, 2)
+            ax.seg(1, -1, 1, 1, "muted", 1.6, dash=True)
+        else:
+            for a in (-0.5, 1.1):
+                b = a + 0.18
+                pts = [(a * a, a), (a + 2, a), (b + 2, b), (b * b, b)]
+                ax.area(pts, "warn")
+                ax.area(pts, "warn")
+                ax.seg(a * a, a, a + 2, a, "warn", 2)
+                ax.seg(b * b, b, b + 2, b, "warn", 2)
+        ax.plot(lambda x: math.sqrt(x), "path", 3, domain=(0, 4.3), samples=300)
+        ax.plot(lambda x: -math.sqrt(x), "path", 3, domain=(0, 1.9), samples=300)
+        ax.seg(0.6, -1.4, 4.3, 2.3, "active", 3)
+        f.text(x0 + 135, 22, word, "ink", 15, bold=True)
+    return f
+
+
+@figure("al-shell")
+def _():
+    f = Fig(660, 352, "The bowl twice, seen a little from above. On the left one flat disc lies in it, at the height z, with the radius r. On the right one thin upright tube stands in it, at the distance r from the axis. It reaches from the wall of the bowl up to the rim.")
+    flat = 0.16
+    for x0, word in ((20, "a disc: πr² dz"), (345, "a tube: 2πr · h dr")):
+        ax = Axes(f, (x0, 100, 295, 222), (-12.4, 12.4), (-0.2, 9.2), grid=None, ticks=None, xname="", yname="", tick_labels=False)
+        ax.plot(lambda x: x * x / 16, "path", 3, domain=(-12, 12), samples=200)
+        f.poly(_oval(ax, 9, 12, flat), "path", None, 1.6, closed=True)
+        if x0 < 100:
+            z, r = 4.4, 4 * math.sqrt(4.4)
+            low, top = _oval(ax, z, r, flat), _oval(ax, z + 0.55, r, flat)
+            f.poly(low, "active", "active", 1.6, closed=True)
+            f.poly(top, "active", "active", 2.4, closed=True)
+            ax.seg(0, z + 0.55, r, z + 0.55, "ink", 2, arrow=True)
+            ax.label(r / 2, z + 0.55, "*r*", "ink", 17, dy=-11, bold=True)
+            ax.seg(0, 0, 0, z, "muted", 1.6, dash=True)
+            ax.label(0, 2.0, "*z*", "ink", 17, "start", dx=8, bold=True)
+        else:
+            r = 6.4
+            z = r * r / 16
+            for s in (-1, 1):
+                ax.area([(s * r, z), (s * (r - 0.55), z), (s * (r - 0.55), 9), (s * r, 9)], "active")
+                ax.seg(s * r, z, s * r, 9, "active", 2.4)
+            f.poly(_oval(ax, 9, r, flat), "active", None, 2.4, closed=True)
+            f.poly(_oval(ax, 9, r - 0.55, flat), "active", None, 1.4, closed=True)
+            f.poly(_oval(ax, z, r, flat), "active", "active", 1.6, closed=True)
+            ax.seg(0, 9, r, 9, "ink", 2, arrow=True)
+            ax.label(r / 2, 9, "*r*", "ink", 17, dy=-11, bold=True)
+            ax.label(r, 5.6, "*h*", "ink", 17, "start", dx=9, bold=True)
+        f.text(x0 + 147, 22, word, "ink", 15, bold=True)
+    return f
+
+
+@figure("al-chord")
+def _():
+    f = Fig(600, 380, "A narrow piece of a curve over a stretch dx. Below it lies a tall column, marked: grows with dx. On top of the column sits a small triangle with the sides dx and dy, marked: grows with dx squared. Its long side is the chord ds, and the curve runs close along it.")
+    x0, x1, yb, y0, y1 = 170, 350, 340, 200, 70
+    f.poly([(x0, yb), (x0, y0), (x1, y0), (x1, yb)], "path", "path", 1.6, closed=True)
+    f.poly([(x0, y0), (x1, y0), (x1, y1)], "warn", "warn", 1.6, closed=True)
+    f.line(x0, y0, x1, y1, "ink", 3)
+    pts = []
+    for k in range(-14, 75):
+        u = k / 60
+        pts.append((x0 + (x1 - x0) * u, y0 - (y0 - y1) * (u + 0.28 * u * (u - 1))))
+    f.poly(pts, "active", None, 3, closed=False)
+    f.text((x0 + x1) / 2, 276, "area:", "ink", 15)
+    f.text((x0 + x1) / 2, 298, "grows with d*x*", "ink", 15)
+    f.text(x1 + 22, 178, "area: grows with d*x*²", "warn", 15, "start", bold=True)
+    f.line(x1 + 18, 174, x1 - 26, 168, "warn", 1.4)
+    f.text((x0 + x1) / 2 - 14, 116, "d*s*", "ink", 19, "end", bold=True)
+    f.text((x0 + x1) / 2, 222, "d*x*", "ink", 17, bold=True)
+    f.text(x1 + 12, 120, "d*y* = *y*′ d*x*", "ink", 17, "start", bold=True)
+    f.line(110, yb, 420, yb, "ink", 1.6)
+    return f
+
+
+@figure("al-lens")
+def _():
+    f = Fig(520, 500, "One half of a lens, drawn to scale. It is a flat cap, 80 wide and 8.35 deep. Two lines of length 100 run from the centre of the sphere, far below, to the top of the cap and to its edge. In the cap one slice is marked, at the depth t below the top, with the radius r.")
+    s, cx, cy = 4.4, 230, 474
+    X, Y = (lambda x: cx + s * x), (lambda y: cy - s * y)
+    c = math.sqrt(8400)
+    cap = [(X(-40 + 80 * k / 80), Y(math.sqrt(10000 - (-40 + k) ** 2))) for k in range(81)]
+    f.poly(cap, "path", "path", 2.6, closed=True)
+    y = 100 - 4
+    r = math.sqrt(10000 - y * y)
+    f.line(X(-r), Y(y), X(r), Y(y), "warn", 4.5)
+    f.line(X(0), Y(0), X(0), Y(c), "muted", 1.6, dash=True)
+    f.line(X(0), Y(0), X(40), Y(c), "ink", 1.8)
+    f.line(X(0), Y(0), X(-40), Y(c), "ink", 1.8)
+    f.dot(X(0), Y(0), "ink", 4)
+    f.text(X(0) + 12, Y(0) + 4, "centre of the sphere", "ink", 13, "start")
+    f.text(X(-22), Y(46), "100", "ink", 16, "end", bold=True)
+    f.text(X(2), Y(50), "91.65", "muted", 15, "start")
+    f.text(X(20), Y(c) + 20, "40", "ink", 15, bold=True)
+    f.line(X(0), Y(c) + 8, X(40), Y(c) + 8, "ink", 1.4, arrow=True)
+    f.line(X(48), Y(100), X(48), Y(y), "warn", 2)
+    f.line(X(0), Y(100), X(50), Y(100), "muted", 1.2, dash=True)
+    f.line(X(r), Y(y), X(50), Y(y), "muted", 1.2, dash=True)
+    f.text(X(51), Y(98) + 5, "*t*", "warn", 17, "start", bold=True)
+    f.text(X(-r) - 38, Y(y) + 3, "slice", "warn", 14, "end")
+    f.line(X(-r) - 34, Y(y), X(-r) - 6, Y(y), "warn", 1.4)
+    return f
+
+
+@figure("al-pipe")
+def _():
+    f = Fig(660, 330, "Left: a pipe from the front with a thin ring at the distance r from the axis. Right: the speed against the distance from the axis, as shares of the largest speed and of the radius. The slow profile is a parabola and falls to 0 at the wall. It has its mean, 0.5, at 0.707. The fast profile stays high and drops just before the wall. It has its mean, 0.817, at 0.758.")
+    cx, cy, big = 145, 170, 112
+    f.circle(cx, cy, big, "ink", None, 3)
+    pts = _ring(cx, cy, 70, 0, 360, 80) + _ring(cx, cy, 60, 360, 0, 80)
+    f.poly(pts, "active", "active", 0.5, closed=True)
+    f.circle(cx, cy, 70, "active", None, 2)
+    f.circle(cx, cy, 60, "active", None, 2)
+    f.dot(cx, cy, "ink", 3.5)
+    f.line(cx, cy, cx + 59, cy, "ink", 2, arrow=True)
+    f.text(cx + 30, cy - 10, "*r*", "ink", 17, bold=True)
+    f.line(cx, cy, cx - big * 0.7071, cy + big * 0.7071, "muted", 1.6, arrow=True)
+    f.text(cx - 74, cy + 58, "*R*", "ink", 17, bold=True)
+    f.text(cx, 306, "2π*r* long, d*r* wide", "active", 14, bold=True)
+    ax = _panel(f, (330, 40, 290, 230), (0, 1.04), (0, 1.08), (0.25, 0.25), (0, 0.5, 1), (0, 0.5, 1), show, show)
+    ax.plot(lambda x: 1 - x * x, "path", 3, domain=(0, 1), samples=200)
+    ax.plot(lambda x: max(0.0, 1 - x) ** (1 / 7), "compare", 3, domain=(0, 1), samples=1500)
+    a, b = 1 / math.sqrt(2), 1 - (49 / 60) ** 7
+    ax.seg(0, 0.5, a, 0.5, "path", 1.5, dash=True)
+    ax.seg(0, 49 / 60, b, 49 / 60, "compare", 1.5, dash=True)
+    ax.dot(a, 0.5, "path")
+    ax.dot(b, 49 / 60, "compare")
+    ax.label(a, 0.5, "0.707", "path", 14, "end", dx=-10, dy=17, bold=True)
+    ax.label(b, 49 / 60, "0.758", "compare", 14, "end", dx=-8, dy=19, bold=True)
+    ax.label(0.2, 0.96, "slow", "path", 14, dy=22)
+    ax.label(0.5, 0.91, "fast", "compare", 14, dy=-13)
+    f.text(346, 22, "speed, as a share of the largest", "ink", 13, "start")
+    f.text(620, 306, "distance from the axis / *R*", "ink", 13, "end")
+    return f
+
+
+@figure("al-gps")
+def _():
+    f = Fig(640, 270, "The same straight walk of 50 metres, noted twice. Above, one note every second: the line jumps from one side to the other and back again and again. Below, one note every ten seconds: the line is almost straight. The errors are one metre to the side in both.")
+    signs = (1, -1, -1, 1, 1, 1, 1, 1, 1, 1, -1, 1, -1, -1, -1, -1, -1, 1, -1, 1, -1, 1, 1, -1, -1, -1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1, 1, -1, 1, 1)
+    s = 11.6
+    for y0, step, word in ((90, 1, "a note every second"), (200, 10, "a note every ten seconds")):
+        f.line(30, y0, 30 + 50 * s, y0, "muted", 6)
+        pts = [(30 + 1.25 * k * s, y0 - signs[k] * s) for k in range(0, 41, step)]
+        f.poly(pts, "warn", None, 2.4, closed=False)
+        for x, y in pts:
+            f.dot(x, y, "ink", 2.8)
+        f.text(30, y0 - 30, word, "ink", 15, "start", bold=True)
+        ks = list(range(0, 41, step))
+        total = sum(math.hypot(1.25 * step, signs[a] - signs[b]) for a, b in zip(ks, ks[1:]))
+        f.text(30 + 50 * s, y0 - 30, f"{total:.1f} m instead of 50 m", "warn", 15, "end", bold=True)
+    f.line(30, 246, 30 + 10 * s, 246, "ink", 2)
+    f.text(30 + 10 * s + 10, 250, "10 m", "ink", 13, "start")
+    return f
+
+
+@figure("al-tunnels")
+def _():
+    f = Fig(440, 430, "Two bands of the same width cross at a right angle. Their common part is a square. A circle inside the square touches all four sides.")
+    c, h = 215, 78
+    for pts in ([(20, c - h), (410, c - h), (410, c + h), (20, c + h)], [(c - h, 20), (c + h, 20), (c + h, 410), (c - h, 410)]):
+        f.poly(pts, "path", "path", 0.5, closed=True)
+    for a in (-h, h):
+        for lo, hi in ((20, c - h), (c + h, 410)):
+            f.line(lo, c + a, hi, c + a, "path", 2.6)
+            f.line(c + a, lo, c + a, hi, "path", 2.6)
+    f.poly([(c - h, c - h), (c + h, c - h), (c + h, c + h), (c - h, c + h)], "active", "active", 3, closed=True)
+    f.circle(c, c, h, "compare", None, 3)
+    f.line(c - h, 52, c + h, 52, "ink", 1.6)
+    for x in (c - h, c + h):
+        f.line(x, 46, x, 58, "ink", 1.6)
+    f.text(c, 42, "2√(9 − *z*²)", "ink", 16, bold=True)
+    f.text(c, c + 5, "the ball", "compare", 14, bold=True)
+    f.text(c + h + 14, c + h + 26, "4(9 − *z*²)", "active", 16, "start", bold=True)
+    f.line(c + h + 20, c + h + 14, c + h - 10, c + h - 10, "active", 1.4)
+    return f
+
+
+@figure("al-globe")
+def _():
+    f = Fig(560, 360, "A circle for the Earth and a satellite to the right of it. Two lines from the satellite touch the circle above and below. The part of the circle between the two points is the cap that the satellite sees. The chord between them is at the distance x from the centre. The radius to the upper point makes a right angle with the line of sight.")
+    cx, cy, rad = 180, 180, 140
+    d = 1.75 * rad
+    x = rad * rad / d
+    y = math.sqrt(rad * rad - x * x)
+    a = math.degrees(math.acos(x / rad))
+    f.circle(cx, cy, rad, "path", None, 3)
+    f.poly(_ring(cx, cy, rad, -a, a, 60), "active", "active", 4, closed=True)
+    f.line(cx, cy, cx + d, cy, "muted", 1.6, dash=True)
+    for s in (-1, 1):
+        f.line(cx + d, cy, cx + x, cy + s * y, "ink", 2)
+    f.line(cx, cy, cx + x, cy - y, "ink", 2)
+    f.dot(cx, cy, "ink", 4)
+    f.dot(cx + d, cy, "ink", 6)
+    f.dot(cx + x, cy - y, "ink", 4)
+    f.text(cx + d + 12, cy + 5, "satellite", "ink", 14, "start")
+    f.text(cx + x / 2 - 10, cy - y / 2 - 4, "*R*", "ink", 17, "end", bold=True)
+    f.line(cx, cy + 14, cx + x, cy + 14, "ink", 1.6)
+    f.text(cx + x / 2, cy + 34, "*x*", "ink", 17, bold=True)
+    f.line(cx + x, cy + 14, cx + rad, cy + 14, "active", 3)
+    f.text(cx + (x + rad) / 2, cy + 36, "*R* − *x*", "active", 15, bold=True)
+    f.text(cx + (rad + d) / 2 + 4, cy - 10, "*h*", "ink", 17, bold=True)
+    f.text(cx + rad * 0.95, cy - y - 14, "what it sees", "active", 14, "start", bold=True)
+    return f
+
+
+@figure("al-ring")
+def _():
+    f = Fig(660, 340, "Two balls from the side, each with a hole drilled through the middle. In both the ring that remains is 6 high. The left ball is small, and its ring is thick. The right ball is larger, its hole is much wider, and its ring is thin.")
+    s = 25
+    for cx, big in ((150, 3.9), (470, 6.4)):
+        cy = 172
+        b = math.sqrt(big * big - 9)
+        f.circle(cx, cy, s * big, "muted", None, 1.4)
+        a = math.degrees(math.asin(3 / big))
+        for s0 in (0, 180):
+            f.poly(_ring(cx, cy, s * big, s0 - a, s0 + a, 50), "active", "active", 2.4, closed=True)
+        for y in (-3, 3):
+            f.line(cx - s * b, cy + s * y, cx + s * b, cy + s * y, "muted", 1.6, dash=True)
+        f.text(cx, cy - 22, "hole", "muted", 14)
+        f.line(cx, cy, cx + s * big, cy, "ink", 1.6)
+        f.text(cx + 14, cy + 20, "*R*", "ink", 16, bold=True)
+        f.dot(cx, cy, "ink", 3)
+    f.line(282, 172 - 75, 282, 172 + 75, "ink", 2)
+    f.line(276, 97, 288, 97, "ink", 2)
+    f.line(276, 247, 288, 247, "ink", 2)
+    f.text(272, 178, "6", "ink", 18, "end", bold=True)
+    return f
+
+
+@figure("al-fold")
+def _():
+    f = Fig(640, 340, "Left: a quarter of a circle from (1, 0) to (0, 1), of length 1.571. Right: what the layer makes of it. From (1, 1) an arc runs down to the axis at 1.414, and from there the curve runs back along the axis to (1, 0). The lengths of the two parts are 1.111 and 0.414.")
+    for x0, word in ((50, "before: 1.571"), (370, "after: 1.111 + 0.414 = 1.525")):
+        ax = _panel(f, (x0, 40, 240, 240), (0, 1.6), (0, 1.6), (0.5, 0.5), (0, 0.5, 1, 1.5), (0, 0.5, 1, 1.5), show, show)
+        q = math.pi / 4
+        first = [q * k / 40 for k in range(41)]
+        second = [q + t for t in first]
+        if x0 < 100:
+            one = [(math.cos(t), math.sin(t)) for t in first]
+            two = [(math.cos(t), math.sin(t)) for t in second]
+        else:
+            one = [(math.cos(t) + math.sin(t), math.cos(t) - math.sin(t)) for t in first]
+            two = [(math.cos(t) + math.sin(t), 0.0) for t in second]
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in one], "path", None, 4, closed=False)
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in two], "warn", None, 6 if x0 > 100 else 4, closed=False)
+        ax.dot(*one[0], "path")
+        ax.dot(*one[-1], "ink")
+        ax.dot(*two[-1], "warn")
+        f.text(x0 + 120, 22, word, "ink", 15, bold=True)
+    f.text(330, 326, "first half of the arc: both units on. second half: one is silent", "muted", 13)
+    return f
