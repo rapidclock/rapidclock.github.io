@@ -1521,6 +1521,8 @@
       url: /math/probability-and-statistics/estimating-parameters/
     - title: Confidence Intervals and Error Bars
       url: /math/probability-and-statistics/confidence-intervals-and-error-bars/
+    - title: Hypothesis Tests and p-Values
+      url: /math/probability-and-statistics/hypothesis-tests-and-p-values/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

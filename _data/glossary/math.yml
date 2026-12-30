@@ -1385,6 +1385,10 @@
 - term: "nuclear norm"
   home: /math/linear-algebra/reading-matrix-formulas/
   definition: "The sum of all singular values of a matrix. Making it small tends to give a table of low rank."
+- term: "null hypothesis"
+  also: ["null hypotheses"]
+  home: /math/probability-and-statistics/hypothesis-tests-and-p-values/
+  definition: "The boring world of a test: nothing is going on, and only luck makes the data differ. Everything in it can be calculated."
 - term: "null space"
   also: ["null spaces", "nullspace"]
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
@@ -1449,6 +1453,10 @@
 - term: "p-series"
   home: /math/series-and-approximation/tests-for-convergence/
   definition: "The series of the terms 1 divided by n to a fixed power p. It has a sum exactly when p is larger than 1. The border case p = 1 is the harmonic series."
+- term: "p-value"
+  also: ["p-values"]
+  home: /math/probability-and-statistics/hypothesis-tests-and-p-values/
+  definition: "How often the boring world would bring a result that speaks against it at least as strongly as the one that was seen. It is not the chance that the result was luck."
 - term: "parabola"
   also: ["parabolas"]
   home: /math/algebra-refresher/quadratics/
@@ -1492,6 +1500,10 @@
   also: ["permutations"]
   home: /math/advanced-algebra/counting/
   definition: "An order in which things can be lined up."
+- term: "permutation test"
+  also: ["permutation tests"]
+  home: /math/probability-and-statistics/hypothesis-tests-and-p-values/
+  definition: "A test without any distribution: go through all ways in which a lot could have formed the groups, and count how often the difference is at least as large as the seen one."
 - term: "phase"
   also: ["phases"]
   auto: false
@@ -1561,6 +1573,9 @@
   also: ["power laws"]
   home: /math/exponentials-and-logarithms/power-laws-and-scaling/
   definition: "A rule of the form y = c · xᵖ. Multiplying x by a factor multiplies y by a fixed factor."
+- term: "power of a test"
+  home: /math/probability-and-statistics/hypothesis-tests-and-p-values/
+  definition: "The chance that a test finds an effect that is really there. It grows with the effect and with the number of values."
 - term: "power rule"
   home: /math/differential-calculus/powers-multiples-and-sums/
   definition: "The derivative of x to a fixed power r is r times x to the power r − 1: the exponent comes down as a factor and is lowered by one. It does not apply when the variable is in the exponent, as in 2ˣ."
@@ -1947,6 +1962,9 @@
   also: ["standardised"]
   home: /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
   definition: "To measure a value on its own ruler: subtract the average and divide by the standard deviation. The result z says how many σ the value lies away from the average."
+- term: "statistically significant"
+  home: /math/probability-and-statistics/hypothesis-tests-and-p-values/
+  definition: "Having a p-value at or below the limit that was chosen before. It means hard to explain by luck alone, and not large or important."
 - term: "steady state"
   also: ["steady states"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/
@@ -2013,6 +2031,10 @@
 - term: "t distribution"
   home: /math/probability-and-statistics/confidence-intervals-and-error-bars/
   definition: "How far a mean lies from the truth, counted in standard errors that were themselves estimated from the same few values. It has heavier tails than the bell and becomes the bell for many values."
+- term: "t-test"
+  also: ["t-tests"]
+  home: /math/probability-and-statistics/hypothesis-tests-and-p-values/
+  definition: "A test of a mean or of a difference of two means that counts the distance in standard errors estimated from the same few values, and so uses the t distribution in place of the bell."
 - term: "tail"
   auto: false
   home: /math/series-and-approximation/infinite-series/

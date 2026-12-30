@@ -3233,6 +3233,69 @@ function nets(p) {
 }
 /* end of nets */
 
+/* Overlook: two hills, the boring world at 0 and a real effect; a fence decides, and below one counts a thousand ideas. */
+function overlook(p) {
+  const effect = num(p.effect, 20, 5, 100) / 100;
+  const n = Math.round(num(p.n, 25, 4, 200));
+  const level = { five: [1.96, "0.05"], half: [2.807, "0.005"], tiny: [3.891, "0.0001"] }[p.level] || [1.96, "0.05"];
+  const good = num(p.good, 10, 1, 90) / 100;
+  const fence = level[0];
+  const top = effect * Math.sqrt(n);
+  const hi = Math.max(6, top + 3.6);
+  const lo = -4;
+  const X = (z) => 40 + (500 * (z - lo)) / (hi - lo);
+  const Y = (v) => 330 - 270 * v;
+  const bell = (z, m) => Math.exp(-((z - m) * (z - m)) / 2);
+  const line = (m, a, b) => {
+    const pts = [];
+    for (let i = 0; i <= 90; i++) { const z = a + ((b - a) * i) / 90; pts.push([X(z), Y(bell(z, m))]); }
+    return pts;
+  };
+  const area = (m, a, b) => [[X(a), Y(0)], ...line(m, a, b), [X(b), Y(0)]];
+  const comb = (a, b) => {
+    const pts = [];
+    for (let i = 0; i <= 44; i++) { const z = a + ((b - a) * i) / 44, foot = [X(z), Y(0)], head = [X(z), Y(bell(z, 0))]; pts.push(...(i % 2 ? [head, foot] : [foot, head])); }
+    return pts;
+  };
+  const upper = (z) => {
+    const h = 9 / 400;
+    let sum = 0;
+    for (let i = 0; i <= 400; i++) sum += (i % 400 === 0 ? 1 : i % 2 ? 4 : 2) * Math.exp(-((Math.abs(z) + i * h) ** 2) / 2);
+    const tail = (sum * h) / 3 / Math.sqrt(2 * Math.PI);
+    return z >= 0 ? tail : 1 - tail;
+  };
+  const alarm = 2 * upper(fence);
+  const power = upper(fence - top) + upper(fence + top);
+  const hits = 1000 * good * power;
+  const duds = 1000 * (1 - good) * alarm;
+  const wrong = duds / (hits + duds);
+  const prims = [
+    { k: "path", id: "miss", points: area(top, Math.max(lo, -fence), fence), closed: true, fill: true, state: "compare", width: 1 },
+    { k: "path", id: "alarmR", points: comb(fence, fence + 1.9), state: "warn", width: 2 },
+    { k: "path", id: "low", points: line(0, lo, Math.min(hi, 4.4)), state: "path", width: 3 },
+    { k: "path", id: "high", points: line(top, Math.max(lo, top - 4.4), Math.min(hi, top + 4.4)), state: "done", width: 3 },
+    { k: "path", id: "ground", points: [[X(lo), Y(0)], [X(hi), Y(0)]], state: "muted", width: 1.5 },
+    { k: "path", id: "fence", points: [[X(fence), 34], [X(fence), 336]], state: "active", width: 2.6 },
+    { k: "text", id: "ft", x: X(fence), y: 26, text: "fence", size: 14, state: "active" },
+    { k: "text", id: "lt", x: X(-1.3), y: 52, text: "boring", size: 14, state: "path", anchor: "end" },
+    { k: "text", id: "at", x: 290, y: 388, text: "measured effect, in standard errors", size: 13, state: "muted" },
+  ];
+  if (lo < -fence) prims.push({ k: "path", id: "alarmL", points: comb(Math.max(lo, -fence - 1.9), -fence), state: "warn", width: 2 });
+  if (top > 1.2) prims.push({ k: "text", id: "ht", x: Math.min(X(top + 1.3), 440), y: 52, text: "real effect", size: 14, state: "done", anchor: "start" });
+  for (let z = -4; z <= hi; z += hi > 9 ? 4 : 2) prims.push({ k: "text", id: `t${z}`, x: X(z), y: 354, text: String(z).replace("-", "−"), size: 13, state: "muted" });
+  const missed = power > 0.995 ? "hardly ever overlooked" : power < 0.005 ? "nearly always overlooked" : `overlooked in ${show(100 * (1 - power), 0)} of 100 cases`;
+  return {
+    prims,
+    caption: `An effect of ${show(effect, 2)}σ and ${n} values: the real effect is ${missed}. Of 1,000 ideas ${show(1000 * good, 0)} are good. The test finds ${hits < 0.95 ? "hardly any" : show(hits, 0)} of them, and gives ${duds < 0.95 ? "hardly any" : show(duds, 0)} false alarms.`,
+    panels: [
+      { label: "good ones found", value: power > 0.995 ? "nearly all" : `${show(100 * power, 0)} %` },
+      { label: "values for 80 %", value: String(Math.ceil(((fence + 0.8416) / effect) ** 2)) },
+      { label: "false findings", value: wrong < 0.005 ? "below 1 %" : `${show(100 * wrong, 0)} %` },
+    ],
+  };
+}
+/* end of overlook */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5888,6 +5951,17 @@ const FAMILIES = {
       slider("turn", "throw", 1, 50, 1, 1),
     ],
     build: nets,
+  },
+  overlook: {
+    own: true,
+    title: "What the test overlooks",
+    fields: [
+      slider("effect", "effect, in σ/100", 5, 100, 5, 20),
+      slider("n", "values n", 4, 200, 1, 25),
+      { name: "level", label: "limit", type: "select", value: "five", options: [{ value: "five", label: "0.05" }, { value: "half", label: "0.005" }, { value: "tiny", label: "0.0001" }] },
+      slider("good", "good ideas, of 100", 1, 90, 1, 10),
+    ],
+    build: overlook,
   },
   columns: {
     title: "An area between two staircases",

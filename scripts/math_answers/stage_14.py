@@ -888,3 +888,65 @@ def _(a):
     a("paper d", _all([(1.96 * root(0.49), "1.4"), (2 * 0.37 * 1.6 * 1.5, "1.78"), (root(2.56 + 2.25 - 1.78), "1.74"), (1.96 * 1.74, "3.4")]), says="so −2.7 ± 3.4")
     a("paper e", _all([(2.8**2, "7.84"), (1 / 9 / 0.03**2, "123.5"), (7.84 * 123.5, "968"), (2.8016**2 / 9 / 0.03**2, "969")]), says="= 968.")
     a("read closely", _all([(83.6 - 87.7, "-4.1"), (83.6 - 86.7, "-3.1"), (root(3.2**2 + 3**2 - 2 * 0.64 * 3.2 * 3), "2.6")]), says="one gets 2.6 for the difference")
+
+
+# ----- 14.13 hypothesis tests and p-values -----
+
+
+def _both(z):
+    """Share of a bell beyond z on both sides."""
+    return 2 * (1 - _left(abs(z)))
+
+
+def _right_ones(power, R, u=0.0, level=0.05):
+    """Ioannidis' PPV: share of true findings."""
+    yes, no = (power + u * (1 - power)) * R, level + u * (1 - level)
+    return yes / (yes + no)
+
+
+@page(S + "hypothesis-tests-and-p-values/")
+def _(a):
+    root, ln, exp, pi = math.sqrt, math.log, math.exp, math.pi
+    half = lambda n, k: F(sum(math.comb(n, i) for i in range(k, n + 1)), 2**n)  # noqa: E731
+    a("glasses", half(10, 8) == F(56, 1024) and half(10, 9) == F(11, 1024) and _all([(float(half(10, 8)), "0.055"), (11 / 1024, "0.011"), (1024 / 56, "18"), (100 * math.comb(1000, 500) / 2**1000, "2.5"), (1 / (1 - _left(5)) / 1e6, "3.5")]), says="So we ask for a result that is *at least as good*")
+    a("ideas", _all([(45 / 125, "0.36"), (45 / 65, "0.69"), (900 * 0.05, "45")]) and half(8, 8) == F(1, 256), says="With small studies, which find only 20 of the 100 good ones, it is 45 of 65.")
+    a("z table", _all([(_both(1), "0.32"), (_both(1.5), "0.13"), (_both(2), "0.046"), (_both(2.5), "0.012"), (_both(3), "0.0027"), (_both(4), "0.00006"), (1 / _both(1), "3"), (1 / _both(1.5), "7"), (1 / _both(2), "22"), (1 / _both(2.5), "81"), (1 / _both(3), "370"), (1 / _both(4) / 1000, "16")]), says="| 2.5 | 0.012 | 81 |")
+    a("overlooked", _all([(float(_some_of(10, 0.75)[9] + _some_of(10, 0.75)[10]), "0.244"), (float(half(30, 20)), "0.049"), (sum(_some_of(30, 0.75)[20:]), "0.89"), (1 - 0.95**20, "0.64"), (1.96**2 + 2 * 1.96 * 0.84 + 0.84**2, "7.84"), (_left(0.84), "0.80")]) and half(30, 19) > F(1, 20), says="at least 20 right, for then p = 0.049")
+    power = lambda d, n: _left(d * root(n) - 1.96) + _left(-1.96 - d * root(n))  # noqa: E731
+    a("try it", rounds_to(power(0.2, 25), "0.17") and 45 / (45 + 100 * power(0.2, 25)) > 0.7 and rounds_to(power(0.2, 200), "0.81"), says="The test finds it in about one of six cases.")
+
+    m, s, se = _line([6.4, 5.9, 6.6, 5.8, 6.9, 6.1, 6.3, 5.6])
+    a("ex1", _all([(m, "6.2"), (7 * s * s, "1.32"), (s, "0.434"), (0.434 / root(8), "0.153"), (0.6 / 0.153, "3.9"), (1 - _hits(7, 0.6 / se), "0.006"), (6.2 - 2.36 * 0.153, "5.8"), (6.2 + 2.36 * 0.153, "6.6"), (100 * (6.2 - 2.36 * 0.153) / 5.6 - 100, "4"), (100 * (6.2 + 2.36 * 0.153) / 5.6 - 100, "17")]), says="So 3.9 is far outside")
+    groups = [sum(g) for g in itertools.combinations([15, 17, 12, 18, 11, 13, 10, 14], 4)]
+    a("ex2", len(groups) == 70 and sum(g >= 62 for g in groups) == 4 == sum(g <= 48 for g in groups) and _all([(4 / 70, "0.057"), (8 / 70, "0.11"), (1 / 20, "0.05")]) and math.comb(6, 3) == 20, says="All others are below 62. So 4 ways.")
+    a("ex3", _all([(_both(2.2), "0.028"), (_both(1.4), "0.16"), (0.8 / 1.41, "0.57"), (_both(0.8 / root(2)), "0.57"), (1.8 / 0.707, "2.55"), (_both(2.55), "0.011")]), says="So z = 2.55 and p = 0.011.")
+
+    a(1, _all([(0.1085 / 0.0397, "2.7"), (_both(2.7), "0.0069"), (1 / _both(2.7), "144"), (_both(0.75), "0.45"), (_both(1.7), "0.089"), (_both(1.7) / 2, "0.045"), (1.96 * root(10), "6.2")]), says="(a) 2.7, once in 144. (b) Nothing. (c) 3. (d) 0.045 and 0.089. (e) 6.2.")
+    a(2, _all([(_both(2.17), "0.03"), (_left(0.21), "0.58")]), says="True: (b) and (f). False: (a), (c), (d), (e).")
+    a(3, _all([(1 / 70, "0.014"), (17 / 70, "0.24"), (1 / 256, "0.004")]) and [math.comb(4, k) ** 2 for k in range(5)] == [1, 16, 36, 16, 1], says="(a) 0.014. (b) 0.24. (d) 0.004. (e) None.")
+    a(4, _all([(45 / 200, "0.225"), (root(0.225 * 0.775 * 2 / 100), "0.059"), (0.03 / 0.059, "0.51"), (_both(0.51), "0.6"), (2 * 0.225 * 0.775, "0.349"), (7.84 * 0.349 / 0.03**2 / 10, "304"), (root(0.349 / 3040), "0.0107"), (0.03 / 0.0107, "2.8")]), says="(a) 0.225 for both. (b) 0.059, z = 0.51, p about 0.6. (c) About 3,040. (d) No.")
+    a(5, _all([(1.96 * 2, "3.92"), (_left(0.54), "0.71"), (7.84 * 4, "31.4"), (7.84 * 16, "125.4"), (3.65**2, "13.3"), (3.65**2 * 4, "53.3"), (54 / 32, "1.7"), (_both(2.81), "0.005")]), says="(a) 3.92. (b) In 71 of 100 cases. (c) 32. (d) 126. (e) 54.")
+    a(6, 190 * 0.05 == 9.5 and _all([(5 / 14.5, "0.34"), (9.5 * 0.05, "0.475"), (47.5 / 2.975, "16"), (190 * 0.005, "0.95"), (95 / 9.95, "10"), ((4.09 / 1.96) ** 2, "4.4"), (_left(1.28), "0.90"), (root(2 / pi), "0.80"), (100 * 2.76 / 1.96 - 100, "41")]), says="(a) 14.5, of which 5. (b) 16 per cent. (c) 10 per cent, 4.4 times. (d) Winners were lucky.")
+    a(7, _all([(1 - 0.98**12, "0.22"), (0.05 / 12, "0.0042"), (12 * 0.02, "0.24")]), says="(a) 0.22. (b) 0.0042. (c) One test, on Gemini. (d) Yes.")
+    lift = [30, 18, 17, 15, 20]
+    chi = sum((x - 20) ** 2 for x in lift) / 20
+    a(8, sum(lift) == 100 and close(chi, 6.9) and _all([(exp(-3.45), "0.0317"), (0.0317 * 4.45, "0.14"), (_both(2.5), "0.012"), (5 * 0.012, "0.06"), (1 / exp(math.lgamma(101) - 5 * math.lgamma(21) - 100 * ln(5)) / 1000, "7")]), says="(a) 6.9. (c) 0.14. (d) 2.5 and 0.012. (e) It depends on what came first. (f) Invented.")
+    one, two = _line([22, 25, 21, 24, 23]), _line([26, 24, 29, 25, 26])
+    a(9, one[0] == 23 and two[0] == 26 and close(4 * one[1] ** 2, 10) and close(4 * two[1] ** 2, 14) and _all([(root(6 / 5), "1.10"), (3 / 1.10, "2.7"), (2.31 * 1.10, "2.5"), (100 * _hits(8, 2.31), "95.0"), (1 - _hits(8, 3 / root(1.2)), "0.026")]), says="(a) 23, 26, 3. (b) 3 and 1.10. (c) 2.7, significant. (d) 0.5 to 5.5 minutes. (e) Nothing was drawn by lot.")
+    se = root(0.88 * 0.12 / 100 + 0.09 / 100)
+    a(10, _all([(se, "0.044"), (0.02 / se, "0.45"), (_both(0.02 / se), "0.65"), (-2 - 196 * se, "-10.7"), (-2 + 196 * se, "6.7"), (7.84 * 0.18 / 0.0025, "564.5"), (root(0.18 / 565), "0.0178"), (2.8 * 0.0178, "0.050")]), says="(a) −2, 0.044, 0.65. (b) −10.7 to 6.7. (c) Above −5. (d) 565.")
+    quiet = [0.01, 0.02, 0.02, 0.05, 0.10, 0.80]
+    swarm = [0.05, 0.02, 0.20, 0.10, 0.30, 0.33]
+    lists = [c for k in range(1, 7) for c in itertools.combinations(range(6), k)]
+    best = lambda budget: max((round(sum(swarm[i] for i in c), 9), c) for c in lists if sum(quiet[i] for i in c) <= budget + 1e-9)  # noqa: E731
+    a(11, close(sum(quiet), 1) and close(sum(swarm), 1) and best(0.03) == (0.25, (0, 2)) and best(0.13) == (0.55, (0, 2, 4)) and _all([(0.33 / 0.8, "0.41"), (100 * 0.00125 / 0.0311, "4"), (0.995 * 0.03, "0.0299"), (0.25 / 0.03, "8.3")]), says="(a) 3 and 1, a quarter. (b) 7 per cent. (c) 55 per cent. (d) 4.")
+    a(12, half(12, 9) == F(299, 4096) and _all([(299 / 4096, "0.073"), (67 / 2048, "0.033")]) and math.comb(12, 3) == 220 and math.comb(11, 2) == 55, says="(a) 0.073. (b) 0.033. (d) The same likelihood, up to a constant.")
+    c, d = 0.08 * 0.06, 0.08 * 0.06 * 0.7
+    a(13, _all([(c, "0.0048"), (ln(c), "-5.34"), (0.0048 * 6.34, "0.030"), (ln(0.0087), "-4.74"), (0.0087 * 5.74, "0.050"), (d, "0.00336"), (ln(d), "-5.70"), (5.70**2 / 2, "16.2"), (0.00336 * 22.9, "0.077")]), says="(b) 0.030. (c) 0.0087 · 5.74 = 0.050. (d) 0.077.")
+
+    a("paper a", _all([(_right_ones(0.8, 0.1), "0.62")]) and close(0.05 / 0.8, 1 / 16) and close(0.05 / 0.2, 1 / 4), says="0.08/(0.08 + 0.05) = 0.62")
+    table = ((0.8, 1, 0.1, "0.85"), (0.95, 2, 0.3, "0.85"), (0.8, 1 / 3, 0.4, "0.41"), (0.2, 0.2, 0.2, "0.23"), (0.2, 0.2, 0.8, "0.17"), (0.8, 0.1, 0.3, "0.20"), (0.2, 0.1, 0.3, "0.12"), (0.2, 0.001, 0.8, "0.0010"), (0.2, 0.001, 0.2, "0.0015"))
+    a("paper c", _all([(_right_ones(p, R, u), w) for p, R, u, w in table] + [(0.086 / 0.421, "0.20")]), says="So 0.086/0.421 = 0.20. ✓")
+    a("paper d", _all([(_right_ones(0.6, 1e-4), "0.0012"), (_right_ones(0.6, 1e-4, 0, 5e-7), "0.99"), ((5.28 / 2.21) ** 2, "5.7"), (_left(0.25), "0.60"), (_both(5.03) * 1e7, "5")]), says="(5.28/2.21)² = 5.7")
+    a("paper e", _all([(1 - 0.4**10, "0.9999"), (1 - 0.95**10, "0.40"), (1e-4 * 0.9999 / (1e-4 * 0.9999 + 1 - 0.95**10), "0.00025")]), says="= 0.00025.")
+    a("barely", _all([(exp(-0.03125), "0.97"), (exp(-1.9208), "0.146"), (0.97 / 0.292, "3.3"), (100 * _right_ones(0.8, 1), "94")]), says="0.97/0.29 = 3.3")

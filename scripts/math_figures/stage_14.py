@@ -1510,3 +1510,103 @@ def _():
     f.text(ax.X(1.5), 250, "with fertiliser", "active", 14, bold=True)
     f.text(ax.X(4.5), 250, "without", "compare", 14, bold=True)
     return f
+
+
+# -- 14.13 hypothesis tests and p-values -----------------------------------------------------
+
+
+@figure("ht-glasses")
+def _():
+    f = Fig(560, 268, "Eleven bars for 0 to 10 right answers. They are highest at 5 with 252 of 1,024 and symmetric. The three bars for 8, 9 and 10 are marked and small: 45, 10 and 1 of 1,024.")
+    ways = _choose(10, 0.5)
+    base, step = 214, 46
+    for k, p in enumerate(ways):
+        x, h = 50 + k * step, p * 740
+        colour = "warn" if k >= 8 else "path"
+        f.rect(x - 17, base - h, 34, h, colour, "solid-" + colour if k >= 8 else colour, 1.4)
+        f.text(x, base - h - 7, str(round(p * 1024)), colour if k >= 8 else "ink", 12.5, bold=k >= 8)
+        f.text(x, base + 19, str(k), "ink", 13)
+    f.line(24, base, 536, base, "ink", 1.5)
+    f.brace(50 + 8 * step - 19, 50 + 10 * step + 19, base - 60, "p = 56/1,024", "warn", below=False)
+    f.text(280, 256, "right answers of ten (numbers above: rows of 1,024)", "ink", 13)
+    return f
+
+
+@figure("ht-ideas")
+def _():
+    f = Fig(560, 318, "A field of 1,000 small squares, 40 wide and 25 high. The four columns on the left are the 100 good ideas: 80 of them are filled. The other 900 are not good: 45 of them, scattered over the field, are filled too.")
+    size, left, top = 11.4, 52, 34
+    rng = random.Random(12)
+    false = set(rng.sample([(c, r) for c in range(4, 40) for r in range(25)], 45))
+    for c in range(40):
+        for r in range(25):
+            x, y = left + c * size, top + r * size
+            if c < 4:
+                found = r * 4 + c < 80
+                f.rect(x, y, size - 1.6, size - 1.6, "done", "solid-done" if found else None, 1)
+            else:
+                f.rect(x, y, size - 1.6, size - 1.6, "warn" if (c, r) in false else "muted", "solid-warn" if (c, r) in false else None, 1 if (c, r) in false else 0.6)
+    f.text(left, 22, "100 good", "done", 13.5, "start", bold=True)
+    f.text(left + 40 * size, 22, "900 others", "ink", 13.5, "end", bold=True)
+    f.line(left + 4 * size - 0.8, 28, left + 4 * size - 0.8, top + 25 * size + 2, "ink", 1.6)
+    return f
+
+
+@figure("ht-hills")
+def _():
+    f = Fig(560, 258, "Two hills of the same width. The left one stands at 0, the right one at 2.8 standard errors. A fence stands at 1.96. The small tail of the left hill beyond the fence is marked as false alarms. The part of the right hill in front of the fence is marked as overlooked.")
+    ax = _Open(f, (20, 30, 520, 180), (-3.4, 6.2), (0, 1.08))
+    low = lambda x: math.exp(-x * x / 2)  # noqa: E731
+    high = lambda x: math.exp(-((x - 2.8) ** 2) / 2)  # noqa: E731
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, high, -0.6, 1.96, 60)], "compare", "compare", 1, closed=True)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _under(ax, low, 1.96, 3.4, 40)], "warn", "solid-warn", 1, closed=True)
+    _curve(ax, low, -3.4, 4, "path", 3, 120)
+    _curve(ax, high, -1, 6.2, "done", 3, 120)
+    f.line(ax.X(-3.4), ax.Y(0), ax.X(6.2), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(1.96), 26, ax.X(1.96), ax.Y(0) + 6, "ink", 2.4)
+    f.text(ax.X(1.96), 20, "fence", "ink", 13.5, bold=True)
+    f.text(ax.X(-1.05), 52, "boring world", "path", 13.5, "end", bold=True)
+    f.text(ax.X(4.0), 52, "real effect", "done", 13.5, "start", bold=True)
+    f.text(ax.X(0.9), 238, "overlooked", "compare", 13.5, bold=True)
+    f.text(ax.X(2.35), 238, "false alarm", "warn", 13.5, "start", bold=True)
+    f.line(ax.X(1.1), 224, ax.X(1.35), ax.Y(0.12), "compare", 1.4)
+    f.line(ax.X(2.9), 224, ax.X(2.35), ax.Y(0.025), "warn", 1.4)
+    return f
+
+
+@figure("ht-swap")
+def _():
+    f = Fig(560, 236, "Two overlapping bands, list A above and list B below. The part that both have is taken away. The rest of A is marked: use at least c times price. The rest of B is marked: use below c times price.")
+    for y in (24, 126):
+        f.rect(200, y, 150, 64, "muted", None, 1.4, dash="5 4")
+        f.text(275, y + 37, "in both", "ink", 13.5)
+    f.rect(350, 24, 150, 64, "done", "done", 2)
+    f.rect(50, 126, 150, 64, "warn", "warn", 2)
+    f.text(425, 52, "only in A", "done", 14, bold=True)
+    f.text(425, 73, "use ≥ c · price", "ink", 13.5)
+    f.text(125, 154, "only in B", "warn", 14, bold=True)
+    f.text(125, 175, "use < c · price", "ink", 13.5)
+    f.text(188, 61, "list A", "ink", 14, "end", bold=True)
+    f.text(362, 163, "list B", "ink", 14, "start", bold=True)
+    f.text(275, 222, "width = price in the boring world", "ink", 13)
+    return f
+
+
+@figure("ht-groups")
+def _():
+    f = Fig(560, 236, "Four intervals on a scale from minus 3 to 5 points. Under 50: 0.2 to 4.2. Over 50: minus 0.6 to 3.4. Their difference: minus 2.0 to 3.6. Both together: 0.4 to 3.2. A dashed line marks zero.")
+    ax = _Open(f, (150, 10, 390, 176), (-3, 5), (0, 4))
+    f.line(ax.X(0), 8, ax.X(0), 192, "ink", 1.8, dash="5 4")
+    for row, middle, half, name, colour in ((3.5, 2.2, 1.96, "under 50", "path"), (2.5, 1.4, 1.96, "over 50", "path"), (1.5, 0.8, 2.77, "difference", "compare"), (0.5, 1.8, 1.39, "together", "done")):
+        y = ax.Y(row)
+        f.line(ax.X(middle - half), y, ax.X(middle + half), y, colour, 3.4)
+        for side in (-1, 1):
+            f.line(ax.X(middle + side * half), y - 8, ax.X(middle + side * half), y + 8, colour, 3)
+        f.dot(ax.X(middle), y, colour, 5.5)
+        f.text(140, y + 5, name, "ink", 13.5, "end")
+    f.line(ax.X(-3), 194, ax.X(5), 194, "ink", 1.4)
+    for v in range(-3, 6):
+        f.line(ax.X(v), 194, ax.X(v), 199, "ink", 1.2)
+        f.text(ax.X(v), 215, str(v).replace("-", "−"), "ink", 12.5)
+    f.text(140, 215, "points", "ink", 13, "end")
+    return f

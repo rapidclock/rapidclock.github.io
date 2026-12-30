@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/estimating-parameters/
   - /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/hypothesis-tests-and-p-values/
 ---
 
 ## The problem
