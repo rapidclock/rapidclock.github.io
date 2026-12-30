@@ -1610,3 +1610,189 @@ def _():
         f.text(ax.X(v), 215, str(v).replace("-", "−"), "ink", 12.5)
     f.text(140, 215, "points", "ink", 13, "end")
     return f
+
+
+# -- 14.14 regression ----------------------------------------------
+
+
+def _fitted(points):
+    """Intercept and slope of the least-squares line."""
+    n = len(points)
+    mx, my = sum(x for x, _ in points) / n, sum(y for _, y in points) / n
+    b = sum((x - mx) * (y - my) for x, y in points) / sum((x - mx) ** 2 for x, _ in points)
+    return my - b * mx, b
+
+
+_GAS_BEFORE = [(0, 12.0), (2, 10.5), (4, 8.2), (6, 6.1), (8, 5.2)]
+_GAS_AFTER = [(-4, 10.7), (-2, 8.9), (0, 7.8), (2, 6.9), (4, 5.7)]
+
+
+def _cross(f, x, y, colour):
+    f.line(x - 7, y, x + 7, y, colour, 3)
+    f.line(x, y - 7, x, y + 7, colour, 3)
+
+
+@figure("rg-gas")
+def _():
+    f = Fig(560, 330, "Gas in cubic metres a day against the temperature outside. Five points before the insulation lie on a line from 12 at 0 degrees to 4.8 at 8 degrees. Five points after it lie on a lower and flatter line from 10.4 at minus 4 to 5.6 at 4 degrees. Two crosses mark the means 8.4 and 8.0.")
+    ax = _Open(f, (56, 14, 484, 262), (-5, 9), (0, 14))
+    for y in range(0, 15, 2):
+        f.line(ax.X(-5), ax.Y(y), ax.X(9), ax.Y(y), "muted", 0.6)
+        f.text(46, ax.Y(y) + 4.5, str(y), "ink", 12.5, "end")
+    for x in range(-4, 9, 2):
+        f.text(ax.X(x), 295, str(x).replace("-", "−"), "ink", 12.5)
+    for points, colour, lo, hi in ((_GAS_BEFORE, "active", -0.8, 8.8), (_GAS_AFTER, "path", -4.8, 4.8)):
+        a, b = _fitted(points)
+        ax.seg(lo, a + b * lo, hi, a + b * hi, colour, 3)
+        for x, y in points:
+            f.dot(ax.X(x), ax.Y(y), colour, 5)
+        _cross(f, ax.X(sum(x for x, _ in points) / 5), ax.Y(sum(y for _, y in points) / 5), "ink")
+    f.text(ax.X(1.2), ax.Y(12.3), "before", "active", 14.5, "start", bold=True)
+    f.text(ax.X(-3.6), ax.Y(11.5), "after", "path", 14.5, "start", bold=True)
+    f.text(ax.X(4), ax.Y(9.5), "mean 8.4", "ink", 13, "start")
+    f.text(ax.X(-0.35), ax.Y(6.5), "mean 8.0", "ink", 13, "end")
+    f.text(298, 322, "temperature outside, °C", "ink", 13.5)
+    return f
+
+
+@figure("rg-bands")
+def _():
+    f = Fig(560, 330, "The five points before the insulation with their line. A narrow band around the line is thinnest at 4 degrees and widens to both sides. A wider band around it, about one and a half cubic metres on each side, contains all points.")
+    ax = _Open(f, (56, 14, 484, 262), (-5, 13), (-2, 20))
+    s = math.sqrt(0.54 / 3)
+    xs = [-5 + 18 * i / 60 for i in range(61)]
+    for extra, colour in ((1, "active"), (0, "path")):
+        half = lambda x: 3.18 * s * math.sqrt(extra + 0.2 + (x - 4) ** 2 / 40)  # noqa: B023, E731
+        up = [(ax.X(x), ax.Y(12 - 0.9 * x + half(x))) for x in xs]
+        down = [(ax.X(x), ax.Y(12 - 0.9 * x - half(x))) for x in reversed(xs)]
+        f.poly(up + down, colour, colour, 1.4, closed=True)
+    for y in range(0, 21, 5):
+        f.text(46, ax.Y(y) + 4.5, str(y), "ink", 12.5, "end")
+    for x in range(-4, 13, 4):
+        f.text(ax.X(x), 295, str(x).replace("-", "−"), "ink", 12.5)
+    ax.seg(-5, 16.5, 13, 0.3, "ink", 2.4)
+    for x, y in _GAS_BEFORE:
+        f.dot(ax.X(x), ax.Y(y), "ink", 4.5)
+    f.line(ax.X(-5), ax.Y(0), ax.X(13), ax.Y(0), "muted", 1)
+    f.text(ax.X(5.6), ax.Y(15.4), "a new week", "active", 14.5, "start", bold=True)
+    f.line(ax.X(5.5), ax.Y(15), ax.X(3.6), ax.Y(9.9), "active", 1.4)
+    f.text(ax.X(-1.2), ax.Y(3.6), "the line itself", "path", 14.5, "middle", bold=True)
+    f.line(ax.X(-1.2), ax.Y(5), ax.X(0.2), ax.Y(11.2), "path", 1.4)
+    f.text(298, 322, "temperature outside, °C", "ink", 13.5)
+    return f
+
+
+@figure("rg-triangle")
+def _():
+    f = Fig(560, 300, "A right-angled triangle. The long side goes from the origin up to the right and is called total. The side along the direction of x is the explained part. The third side stands at a right angle on it and is the rest. The angle at the origin has the cosine r.")
+    o, p, q = (60, 250), (430, 250), (430, 70)
+    f.poly([o, p, q], "muted", None, 1, closed=True)
+    f.line(*o, 524, 250, "muted", 1.6, arrow=True)
+    f.line(*o, *p, "done", 4)
+    f.line(*p, *q, "warn", 3.4)
+    f.line(*o, *q, "path", 3.4)
+    f.line(414, 250, 414, 234, "ink", 1.6)
+    f.line(414, 234, 430, 234, "ink", 1.6)
+    n = 16
+    top = math.atan2(180, 370)
+    f.poly([(60 + 78 * math.cos(top * i / n), 250 - 78 * math.sin(top * i / n)) for i in range(n + 1)], "active", None, 2.6)
+    f.text(150, 236, "cos = r", "active", 14.5, "start", bold=True)
+    f.text(225, 140, "total", "path", 15.5, "end", bold=True)
+    f.text(245, 277, "explained by the line", "done", 15, bold=True)
+    f.text(442, 165, "rest", "warn", 15.5, "start", bold=True)
+    f.text(522, 236, "x − x̄", "ink", 14, "end")
+    f.text(438, 60, "y − ȳ", "ink", 14, "middle")
+    return f
+
+
+def _two_years(seed):
+    """Two hundred crossings with their own danger: accidents in two years."""
+    rng = random.Random(seed)
+
+    def count(mean):
+        k, q = 0, rng.random()
+        limit = math.exp(-mean)
+        while q > limit:
+            k, q = k + 1, q * rng.random()
+        return k
+
+    pairs = []
+    for _ in range(200):
+        danger = rng.gammavariate(4, 1)
+        pairs.append((count(danger), count(danger)))
+    return sorted(pairs, key=lambda p: -p[0]), rng
+
+
+@figure("rg-cross")
+def _():
+    f = Fig(560, 390, "Two hundred points: accidents in the first year to the right, accidents in the second year upwards. Most lie between 0 and 8. The ten points furthest to the right are marked. Most of them lie below the diagonal. A flat line starts at 2 and rises by one half for each accident.")
+    ax = _Open(f, (50, 14, 490, 322), (-0.6, 15.6), (-0.6, 13))
+    pairs, rng = _two_years(3780)
+    for v in range(0, 16, 5):
+        f.text(ax.X(v), 354, str(v), "ink", 12.5)
+        if v < 13:
+            f.text(40, ax.Y(v) + 4.5, str(v), "ink", 12.5, "end")
+    ax.seg(-0.3, -0.3, 13, 13, "muted", 2)
+    ax.seg(-0.3, 1.85, 15.3, 9.65, "path", 3.2)
+    for i, (x, y) in enumerate(pairs):
+        dx, dy = rng.uniform(-0.27, 0.27), rng.uniform(-0.27, 0.27)
+        f.dot(ax.X(x + dx), ax.Y(y + dy), "warn" if i < 10 else "muted", 5.2 if i < 10 else 2.6)
+    f.text(ax.X(12.75), ax.Y(12.2), "no change", "ink", 13.5, "start")
+    f.text(ax.X(15.3), ax.Y(10.4), "regression line", "path", 14, "end", bold=True)
+    f.text(295, 380, "accidents in the first year", "ink", 13.5)
+    f.text(58, 28, "second year", "ink", 13.5, "start")
+    return f
+
+
+@figure("rg-four")
+def _():
+    f = Fig(560, 420, "Four small pictures, each with eleven points and the same rising line. First: points scattered around the line. Second: points on a smooth arch. Third: ten points exactly on a flatter line and one far above. Fourth: ten points above each other at the same x and one far to the right.")
+    x1 = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5]
+    sets = [
+        (x1, [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]),
+        (x1, [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74]),
+        (x1, [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73]),
+        ([8] * 7 + [19] + [8] * 3, [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89]),
+    ]
+    for i, (xs, ys) in enumerate(sets):
+        left, top = 20 + 275 * (i % 2), 28 + 200 * (i // 2)
+        f.rect(left, top, 245, 160, "muted", None, 1.2)
+        ax = _Open(f, (left, top, 245, 160), (2, 21), (2, 14))
+        ax.seg(2, 4, 21, 13.5, "path", 2.4)
+        for x, y in zip(xs, ys):
+            f.dot(ax.X(x), ax.Y(y), "active", 4.6)
+        f.text(left + 6, top - 8, ("first", "second", "third", "fourth")[i], "ink", 14, "start", bold=True)
+    return f
+
+
+_GALTON = [
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 0], [0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 7, 2, 4],
+    [0, 0, 0, 0, 1, 3, 4, 3, 5, 10, 4, 9, 2, 2], [1, 0, 1, 0, 1, 1, 3, 12, 18, 14, 7, 4, 3, 3],
+    [0, 0, 1, 16, 4, 17, 27, 20, 33, 25, 20, 11, 4, 5], [1, 0, 7, 11, 16, 25, 31, 34, 48, 21, 18, 4, 3, 0],
+    [0, 3, 5, 14, 15, 36, 38, 28, 38, 19, 11, 4, 0, 0], [0, 3, 3, 5, 2, 17, 17, 14, 13, 4, 0, 0, 0, 0],
+    [1, 0, 9, 5, 7, 11, 11, 7, 7, 5, 2, 1, 0, 0], [1, 1, 4, 4, 1, 5, 5, 0, 2, 0, 0, 0, 0, 0],
+    [1, 0, 2, 4, 1, 2, 2, 1, 1, 0, 0, 0, 0, 0],
+]
+
+
+@figure("rg-galton")
+def _():
+    f = Fig(560, 440, "A field of circles: mid-parents from 63.5 to 73.5 inches to the right, children from 61.2 to 74.2 inches upwards. The largest circles lie near 68 for both. A flat full line rises by two thirds of an inch for each inch. A steep dashed line rises by three inches for each inch. Both cross in the middle.")
+    ax = _Open(f, (110, 12, 360, 384), (62.5, 74.5), (60.4, 76.4))
+    for i, row in enumerate(_GALTON):
+        for j, k in enumerate(row):
+            if k:
+                f.dot(ax.X(73.5 - i), ax.Y(61.2 + j), "active", 1.75 * math.sqrt(k))
+    for x in range(64, 75, 2):
+        f.text(ax.X(x), 412, str(x), "ink", 12.5)
+    for y in range(62, 75, 4):
+        f.text(100, ax.Y(y) + 4.5, str(y), "ink", 12.5, "end")
+    ax.seg(62.7, 68.09 + 0.646 * (62.7 - 68.3), 74.3, 68.09 + 0.646 * (74.3 - 68.3), "path", 3.4)
+    y0, y1 = 60.6, 76.2
+    f.line(ax.X(68.3 + 0.328 * (y0 - 68.09)), ax.Y(y0), ax.X(68.3 + 0.328 * (y1 - 68.09)), ax.Y(y1), "done", 3.2, dash="8 5")
+    f.text(290, 434, "mid-parents, inches", "ink", 13.5)
+    f.text(118, 24, "children", "ink", 13.5, "start")
+    f.text(476, ax.Y(71.8), "from", "path", 13.5, "start", bold=True)
+    f.text(476, ax.Y(71.8) + 17, "parents", "path", 13.5, "start", bold=True)
+    f.text(ax.X(71.2), 24, "from children", "done", 13.5, "start", bold=True)
+    return f

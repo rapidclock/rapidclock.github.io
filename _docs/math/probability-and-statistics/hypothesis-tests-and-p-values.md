@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/confidence-intervals-and-error-bars/
   - /math/probability-and-statistics/conditional-probability-and-bayes-rule/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/regression/
 ---
 
 ## The problem

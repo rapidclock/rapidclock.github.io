@@ -1582,6 +1582,10 @@
 - term: "power series"
   home: /math/series-and-approximation/power-series/
   definition: "A polynomial that never ends: a fixed list of numbers, each multiplied by one more power of x. For every x it is an endless sum, which has a value or has none."
+- term: "prediction interval"
+  also: ["prediction intervals"]
+  home: /math/probability-and-statistics/regression/
+  definition: "The range in which a single new value is expected. It holds the error of the fitted line and in addition the noise of the new value, and so it never shrinks below that noise."
 - term: "present value"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "What a payment in the future is worth today, at a given rate of interest."
@@ -1654,6 +1658,11 @@
 - term: "quotient rule"
   home: /math/differential-calculus/products-and-quotients/
   definition: "The derivative of a quotient u/v is (u′v − uv′)/v²: the top's rate pushes the quotient up, the bottom's rate pulls it down, and the bottom is squared."
+- term: "R squared"
+  also: ["R²"]
+  auto: false
+  home: /math/probability-and-statistics/regression/
+  definition: "The share of the variance of y that a fitted line or model explains: 1 minus the rest divided by the total. For one column it is the square of the correlation. A high value does not say that the model is right."
 - term: "radian"
   also: ["radians", "radian measure"]
   home: /math/trigonometry/angles-and-radians/
@@ -1720,6 +1729,14 @@
 - term: "reference angle"
   home: /math/trigonometry/the-unit-circle/
   definition: "The acute angle between an arrow and the horizontal axis. It gives the size of sine and cosine, and the quadrant gives the sign."
+- term: "regression"
+  auto: false
+  home: /math/probability-and-statistics/regression/
+  definition: "Asking how the mean of one quantity moves when another one moves. In its simplest form a line is fitted to points by least squares."
+- term: "regression to the mean"
+  also: ["regression towards the mean"]
+  home: /math/probability-and-statistics/regression/
+  definition: "Cases chosen because they were extreme are less extreme when the same thing is measured again, without any cause. It happens whenever the correlation of the two measurements is below 1."
 - term: "related rates"
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/
   definition: "Rates of quantities that change together and are tied by a relation that holds at every moment. Differentiating the relation gives an equation between the rates, so that one of them follows from the others."

@@ -950,3 +950,78 @@ def _(a):
     a("paper d", _all([(_right_ones(0.6, 1e-4), "0.0012"), (_right_ones(0.6, 1e-4, 0, 5e-7), "0.99"), ((5.28 / 2.21) ** 2, "5.7"), (_left(0.25), "0.60"), (_both(5.03) * 1e7, "5")]), says="(5.28/2.21)² = 5.7")
     a("paper e", _all([(1 - 0.4**10, "0.9999"), (1 - 0.95**10, "0.40"), (1e-4 * 0.9999 / (1e-4 * 0.9999 + 1 - 0.95**10), "0.00025")]), says="= 0.00025.")
     a("barely", _all([(exp(-0.03125), "0.97"), (exp(-1.9208), "0.146"), (0.97 / 0.292, "3.3"), (100 * _right_ones(0.8, 1), "94")]), says="0.97/0.29 = 3.3")
+
+
+# ----- 14.14 regression -----
+
+
+def _fit(xs, ys):
+    """Least squares: a, b, the rests, s, SE(b), R squared, Sxx."""
+    n = len(xs)
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+    a = my - b * mx
+    rests = [y - a - b * x for x, y in zip(xs, ys)]
+    ssr = sum(r * r for r in rests)
+    s = math.sqrt(ssr / (n - 2)) if n > 2 else 0.0
+    return a, b, rests, s, s / math.sqrt(sxx), 1 - ssr / sum((y - my) ** 2 for y in ys), sxx
+
+
+@page(S + "regression/")
+def _(a):
+    root, ln, exp = math.sqrt, math.log, math.exp
+    before = _fit([0, 2, 4, 6, 8], [12.0, 10.5, 8.2, 6.1, 5.2])
+    after = _fit([-4, -2, 0, 2, 4], [10.7, 8.9, 7.8, 6.9, 5.7])
+    a("two lines", close(before[0], 12) and close(before[1], -0.9) and close(after[0], 8) and close(after[1], -0.6) and _all([(100 * (1 - 8.0 / 8.4), "5"), (12 / 0.9, "13.3"), (8 / 0.6, "13.3"), (12 - 2.7, "9.3"), (8 - 1.8, "6.2")]), says="At 3 °C that is 9.3 against 6.2.")
+    a("errors", all(close(u, v, abs_=1e-9) for u, v in zip(before[2], (0, 0.3, -0.2, -0.5, 0.4))) and _all([(sum(r * r for r in before[2]), "0.54"), (before[3], "0.42"), (before[4], "0.067"), (3.18 * before[4], "0.21"), (after[4], "0.045"), (root(0.067**2 + 0.045**2), "0.081"), (2.45 * 0.081, "0.20"), (100 * _hits(3, 3.18), "95"), (100 * _hits(6, 2.45), "95")]), says="So 0.30 ± 0.20.")
+    a("R squared", _all([(before[5], "0.98"), (0.54 / (1 - before[5]), "32.94")]), says="The squares of the distances from the mean add up to 32.94.")
+    a("bands", _all([(0.42 * root(0.3), "0.23"), (0.42 * root(1.3), "0.48"), (3.18 * before[3] * root(0.3), "0.7"), (3.18 * before[3] * root(1.3), "1.5"), (12 - 18, "-6")]), says="the mean is 10.2 ± 0.7, and a single week is 10.2 ± 1.5")
+
+    deep = _fit([1, 2, 3, 4, 5], [13.1, 16.0, 19.4, 22.1, 25.4])
+    a("ex1", _all([(deep[0], "9.99"), (deep[1], "3.07"), (0.174**2 * 3, "0.091"), (deep[3], "0.174"), (deep[4], "0.055"), (3.18 * 0.055, "0.17"), (9.99 + 8 * 3.07, "34.55"), (0.174 * root(3.7), "0.335"), (3.18 * 0.335, "1.1"), ((60 - 9.99) / 3.07, "16.3"), (0.174 * root(1.2 + 13.3**2 / 10), "0.76"), (3.18 * 0.76, "2.4"), (100 * 2.4 / 3.07, "78")]) and [round(r, 2) for r in deep[2]] == [0.04, -0.13, 0.2, -0.17, 0.06], says="So 34.6 ± 1.1 °C.")
+    price = [16.0, 12.9, 10.0, 8.3, 6.5]
+    car, logs = _fit([1, 2, 3, 4, 5], price), _fit([1, 2, 3, 4, 5], [ln(p) for p in price])
+    a("ex2", _all([(car[0], "17.82"), (car[1], "-2.36"), (car[0] + 8 * car[1], "-1.06"), (car[5], "0.98"), (logs[1], "-0.224"), (logs[0], "2.997"), (exp(-0.224), "0.80"), (exp(1.203), "3.3")]) and [round(r, 2) for r in car[2]] == [0.54, -0.2, -0.74, -0.08, 0.48] and max(abs(r) for r in logs[2]) < 0.03, says="so 3.3 thousand.")
+    # A Poisson count with a gamma(4, 1) danger: next year's mean is 2 + k/2 exactly.
+    a("ex3", 2 + 11 / 2 == 7.5 == 4 + 0.5 * 7 and close(1 - 7.5 / 11, 1 / 3, abs_=0.02), says="$$4.0+0.5\\cdot(11.0-4.0)=7.5$$")
+
+    soap = _fit([1, 2, 3, 4], [91, 84, 74, 67])
+    a(1, _all([(soap[0], "99.5"), (soap[1], "-8.2"), (soap[3], "0.95"), (soap[4], "0.42"), (99.5 / 8.2, "12.1")]) and close(sum(r * x for r, x in zip(soap[2], (1, 2, 3, 4))), 0, abs_=1e-9), says="(a) 99.5 − 8.2x. (b) s = 0.95, SE = 0.42. (c) 99.5 g. (d) After 12.1 weeks, but the line will not hold so long.")
+    bend = _fit([-1, 0, 1], [1, 0, 1])
+    a(2, bend[1] == 0 and close(bend[5], 0, abs_=1e-12) and close(_fit([1, 3], [2, 7])[5], 1), says="(a) false, (b) false, (c) true, (d) true, (e) true, (f) false.")
+    a(3, _all([(0.70 / 0.14, "5"), (2 * 0.14, "0.28"), (25 / 83, "0.30"), (98 + 35, "133"), (0.7 * 40, "28"), (15 * root(1 / 60 + 50**2 / (15 / 0.14) ** 2), "7.3")]), says="(a) 0.70 ± 0.28 mmHg a year. (b) Nothing by itself. (c) The slope is sure, a guess for one person is not. (d) 133 ± 30. (e) No.")
+    spread = lambda xs: sum((x - sum(xs) / len(xs)) ** 2 for x in xs)  # noqa: E731
+    a(4, spread([0, 2, 4, 6, 8, 10]) == 70 and spread([0, 0, 0, 10, 10, 10]) == 150 and spread([0, 0, 5, 5, 10, 10]) == 100 and _all([(root(70 / 150), "0.68"), (root(70 / 100), "0.84"), (150 / 70, "2.1")]), says="(a) 70. (b) 150, factor 0.68. (c) Any sign of a bend. (d) 100, factor 0.84.")
+    a(5, _all([(0.8 * 4 / 5, "0.64"), (20 + 6.4, "26.4"), (0.8 * 5 / 4, "1.0"), (30 + 6.4, "36.4"), (0.64, "0.64")]), says="(a) 20 + 0.64 · (d − 30), 26.4 m. (b) 30 + 1.0 · (h − 20), 36.4 cm. (c) Each line goes back towards the mean of what it predicts. (d) R² = 0.64.")
+    x1 = [10, 8, 13, 9, 11, 14, 6, 4, 12, 7, 5]
+    four = [
+        (x1, [8.04, 6.95, 7.58, 8.81, 8.33, 9.96, 7.24, 4.26, 10.84, 4.82, 5.68]),
+        (x1, [9.14, 8.14, 8.74, 8.77, 9.26, 8.10, 6.13, 3.10, 9.13, 7.26, 4.74]),
+        (x1, [7.46, 6.77, 12.74, 7.11, 7.81, 8.84, 6.08, 5.39, 8.15, 6.42, 5.73]),
+        ([8] * 7 + [19] + [8] * 3, [6.58, 5.76, 7.71, 8.84, 8.47, 7.04, 5.25, 12.50, 5.56, 7.91, 6.89]),
+    ]
+    fits = [_fit(*pair) for pair in four]
+    third = [(x, y) for x, y in zip(*four[2]) if x != 13]
+    clean = _fit([x for x, _ in third], [y for _, y in third])
+    a(6, all(rounds_to(f[0], "3.0") and rounds_to(f[1], "0.50") and rounds_to(f[5], "0.67") for f in fits) and _all([(fits[2][2][2], "3.24"), (clean[0], "4.0"), (clean[1], "0.345"), (12.74 - 8.5, "4.2")]) and max(abs(r) for r in clean[2]) < 0.01, says="(a) The first. (b) Bend the model; look into the point; measure at more places. (c) 3.24; one point makes a third of the slope. (d) It does not exist.")
+    age, shoe, points = [6, 6, 8, 8, 10, 10], [29, 31, 32, 34, 35, 37], [41, 39, 61, 59, 81, 79]
+    a(7, rounds_to(_fit(shoe, points)[1], "5.6") and all(_fit(shoe[i : i + 2], points[i : i + 2])[1] == -1 for i in (0, 2, 4)) and all(1 - s + 11.5 * g == p for g, s, p in zip(age, shoe, points)) and _fit(shoe, points)[6] == 42, says="(a) 5.6. (b) −1 each time. (c) Yes. (d) 5.6 for guessing from a found shoe, the other for comparing children of the same age.")
+    a(8, 50 + 0.4 * 20 == 58 and 50 - 0.4 * 20 == 42 and 58 + 2 - 70 == -10 and 42 - 2 - 30 == 10, says="(a) 58 and 42. (b) 60 and 40: praise seems to harm and shouting to help. (c) By lot, against landings without a word.")
+    a(9, _all([(5.4 / 12, "0.45"), (5.4 / 10.5, "0.51"), (0.45 * 12 / 9, "0.6"), (0.514 * 10.5 / 9, "0.6")]), says="(a) 0.45. (b) That too little water arrives. (c) 0.51. (d) 0.45. (e) No wrong slope, only more scatter.")
+    a(10, _all([(1 / 30 + 16 / 400, "0.0733"), (5 * root(0.0733), "1.35"), (5 * root(1.0733), "5.18"), (28 + 1.70 * 5.18, "36.8"), (1.35**2 + 25, "26.8"), (5.18**2, "26.8")]) and rounds_to((1 - _hits(28, 1.70)) / 2, "0.05"), says="(a) 28 minutes, 1.35. (b) 5.18. (c) 37 minutes. (d) Far customers need more room than that.")
+    a(11, _all([(2.31**2 / (2.31**2 + 8), "0.40"), (root(2.31**2 / (2.31**2 + 8)), "0.63"), (3.84 / (3.84 + 998), "0.0038"), (root(0.0038), "0.062"), (3 * 0.984 / 0.016, "184.5"), (root(184.5), "13.6"), (0.9 / 0.067, "13.4"), (1 - _hits(8, 2.31), "0.05")]), says="(a) As shown. (b) 0.63. (c) 0.062. (d) About 5.")
+    a(12, 5 / 20 == 0.25 and close(1 - 0.6 * 20 / 15, 0.2) and all(close(1 - (1 - F(k, 20)) * F(20, 20 - k), 0) for k in range(1, 19)), says="(a) k of n − 1 directions. (b) 0.25; R² = 1. (c) 0.20. (d) Try it on data that were held back.")
+    coins, secs = [10, 50, 200], [1.0, 3.5, 12.6]
+    free = _fit(coins, secs)
+    a(13, _all([(2705 / 42600, "0.0635"), (17.1 / 260, "0.0658"), (sum(y / x for x, y in zip(coins, secs)) / 3, "0.0777"), (free[0], "0.42"), (free[1], "0.061")]) and sum(x * y for x, y in zip(coins, secs)) == 2705 and max(abs(r) for r in free[2]) < 0.035, says="(a) Σxy/Σx² = 0.0635. (b) 0.0658. (c) 0.0777. (d) The line does not go through the origin: 0.42 seconds are needed to start.")
+
+    row = dict(zip([65.2, 66.2, 67.2, 68.2, 69.2, 70.2, 71.2, 72.2, 73.2, 74.2], [1, 3, 4, 3, 5, 10, 4, 9, 2, 2]))
+    col = {65.5: 2, 67.5: 11, 68.5: 18, 69.5: 20, 70.5: 7, 71.5: 4, 72.5: 2}
+    middle = lambda d: sum(x * k for x, k in d.items()) / sum(d.values())  # noqa: E731
+    a("paper row and column", sum(row.values()) == 43 and sum(col.values()) == 64 and _all([(middle(row), "70.11"), (1.86 / 3.25, "0.57"), (middle(col), "69.08"), (0.83 / 2.95, "0.28"), (root(2 / 9), "0.47")]), says="The mean is 69.5 − 27/64 = 69.08.")
+    a("paper parts", _all([(1.7 / root(2), "1.20"), (2 / 3 * 1.2, "0.80"), (0.8**2 + 1.5**2, "2.89"), (1.7**2, "2.89"), (0.64 / 2.89, "0.22")]), says="As squares 0.64 + 2.25 = 2.89, and 1.7² = 2.89.")
+    couples = [[12, 20, 18], [25, 51, 28], [9, 28, 14]]
+    rows, cols = [sum(r) for r in couples], [sum(c) for c in zip(*couples)]
+    a("paper couples", sum(rows) == 205 and 12 + 14 == 26 and 9 + 18 == 27 and _all([((rows[0] * cols[0] + rows[2] * cols[2]) / 205, "26"), ((rows[2] * cols[0] + rows[0] * cols[2]) / 205, "26")]), says="By pure chance one expects 26 couples of each kind.")
+    a("code", _all([(4.84 / (1 - 2 / 9), "6.2"), (root(4.84 / (1 - 2 / 9)), "2.5")]), says="so V = 4.84/(1 − 2/9) = 6.2 and σ = 2.5")

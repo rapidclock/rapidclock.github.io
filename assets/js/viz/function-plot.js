@@ -3296,6 +3296,72 @@ function overlook(p) {
 }
 /* end of overlook */
 
+/* Hourglass: the same true line, forty other draws of the points, and the bundle of fitted lines that they give. */
+function hourglass(p) {
+  const n = Math.round(num(p.n, 8, 3, 40));
+  const wide = num(p.wide, 1.5, 0.5, 5);
+  const noise = num(p.noise, 1, 0.1, 2);
+  const turn = Math.round(num(p.turn, 1, 1, 50));
+  const TRUE_A = 2;
+  const TRUE_B = 0.6;
+  let seed = (turn * 7919 + n * 104729) >>> 0;
+  const draw = () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const bell = () => Math.sqrt(-2 * Math.log(1 - draw())) * Math.cos(2 * Math.PI * draw());
+  const xs = [];
+  for (let i = 0; i < n; i++) xs.push(5 - wide + (2 * wide * i) / (n - 1));
+  const sxx = xs.reduce((a, x) => a + (x - 5) ** 2, 0);
+  const sample = () => {
+    const ys = xs.map((x) => TRUE_A + TRUE_B * x + noise * bell());
+    const my = ys.reduce((a, b) => a + b, 0) / n;
+    const b = xs.reduce((a, x, i) => a + (x - 5) * (ys[i] - my), 0) / sxx;
+    const total = ys.reduce((a, y) => a + (y - my) ** 2, 0);
+    return { ys, my, b, r2: (b * b * sxx) / total };
+  };
+  const X = (x) => 40 + 50 * x;
+  const Y = (y) => 366 - 35 * y;
+  const clip = (my, b) => {
+    const at = (x) => my + b * (x - 5);
+    const ends = [0, 10];
+    if (Math.abs(b) > 1e-9) for (const v of [0, 10]) ends.push(5 + (v - my) / b);
+    const inside = ends.filter((x) => x >= -1e-9 && x <= 10 + 1e-9 && at(x) >= -1e-6 && at(x) <= 10 + 1e-6).sort((a, c) => a - c);
+    if (inside.length < 2) return null;
+    const [u, v] = [inside[0], inside[inside.length - 1]];
+    return [[X(u), Y(at(u))], [X(v), Y(at(v))]];
+  };
+  const mine = sample();
+  const prims = [];
+  for (let k = 0; k < 40; k++) {
+    const s = sample();
+    const points = clip(s.my, s.b);
+    if (points) prims.push({ k: "path", id: `o${k}`, points, state: "path", width: 1, opacity: 0.45 });
+  }
+  prims.push({ k: "path", id: "truth", points: clip(TRUE_A + 5 * TRUE_B, TRUE_B), state: "active", width: 2.6, dashed: true });
+  const own = clip(mine.my, mine.b);
+  if (own) prims.push({ k: "path", id: "own", points: own, state: "path", width: 3.4 });
+  mine.ys.forEach((y, i) => {
+    if (y >= 0 && y <= 10) prims.push({ k: "dot", id: `p${i}`, x: X(xs[i]), y: Y(y), r: 5, state: "done" });
+  });
+  prims.push({ k: "path", id: "ax", points: [[40, 366], [540, 366]], state: "muted", width: 1.4 });
+  for (let v = 0; v <= 10; v += 2) prims.push({ k: "text", id: `t${v}`, x: X(v), y: 384, text: String(v), size: 13, state: "muted" });
+  const se = noise / Math.sqrt(sxx);
+  return {
+    prims,
+    caption: `${n} points between x = ${show(5 - wide, 1)} and ${show(5 + wide, 1)}. The thick line belongs to these points, the forty thin ones to other draws, the dashed one is the truth, with the slope 0.6. All lines are close together in the middle, at x = 5.`,
+    panels: [
+      { label: "slope here", value: show(mine.b, 2) },
+      { label: "SE = σ/√Sxx", value: show(se, 2) },
+      { label: "R² here", value: show(mine.r2, 2) },
+    ],
+  };
+}
+/* end of hourglass */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5962,6 +6028,17 @@ const FAMILIES = {
       slider("good", "good ideas, of 100", 1, 90, 1, 10),
     ],
     build: overlook,
+  },
+  hourglass: {
+    own: true,
+    title: "Forty families, forty lines",
+    fields: [
+      slider("wide", "x reaches from 5 to each side by", 0.5, 5, 0.5, 1.5),
+      slider("n", "points n", 3, 40, 1, 8),
+      slider("noise", "noise σ", 0.1, 2, 0.1, 1),
+      slider("turn", "draw", 1, 50, 1, 1),
+    ],
+    build: hourglass,
   },
   columns: {
     title: "An area between two staircases",
