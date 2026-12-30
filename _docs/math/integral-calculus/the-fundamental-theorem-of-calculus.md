@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/exponentials-and-logarithms/
   - /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/antiderivatives/
 ---
 
 ## The problem

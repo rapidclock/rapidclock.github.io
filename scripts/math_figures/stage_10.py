@@ -1071,3 +1071,183 @@ def _():
     ax.label(2 / 9 - 1 / 18, 0.25, "¹⁄₉", "warn", 13, dy=-13, bold=True)
     ax.label(8 / 9 - 1 / 18, 0.75, "¹⁄₉", "warn", 13, dy=-13, bold=True)
     return f
+
+
+# -- 10.4 antiderivatives ---------------------------------------------------------
+
+
+@figure("ad-quake")
+def _():
+    f = Fig(680, 420, "Two panels above each other over 20 seconds. Top: the acceleration, a dense wave between −1.5 and 1.5 metres per second squared. Bottom: two curves for the position. One is a wave between 0 and 5 centimetres that ends at 0. The other is the same wave on a parabola that climbs to 80 centimetres after 20 seconds.")
+    w = 2.5 * math.pi
+    ax = _panel(f, (64, 36, 580, 120), (0, 20.6), (-2, 2), (2, 1), (0, 5, 10, 15, 20), (-1.5, 0, 1.5))
+    ax.plot(lambda t: 1.5 * math.cos(w * t) + 0.004, "path", 1.3, domain=(0, 20), samples=1600)
+    ax.label(0, 2, "acceleration, m/s²", "path", 13, "start", dx=10, dy=-11, bold=True)
+    bx = _panel(f, (64, 212, 580, 160), (0, 20.6), (0, 92), (2, 20), (0, 5, 10, 15, 20), (0, 20, 40, 60, 80))
+    true = lambda t: 100 * 1.5 / w**2 * (1 - math.cos(w * t))  # noqa: E731
+    bx.plot(lambda t: true(t) + 0.2 * t * t, "warn", 1.6, domain=(0, 20), samples=1600)
+    bx.plot(true, "done", 1.6, domain=(0, 20), samples=1600)
+    bx.label(13, 62, "what the program says", "warn", 14, bold=True)
+    bx.label(17.4, 13, "the pier", "done", 14, bold=True)
+    bx.label(0, 92, "position, cm", "ink", 13, "start", dx=10, dy=-11, bold=True)
+    bx.label(20.6, 0, "seconds", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("ad-log")
+def _():
+    f = Fig(690, 300, "Left: the curve 1 over x with its two branches, one above the axis for positive x and one below it for negative x. Right: the logarithm of the size of x. Its right branch rises, its left branch falls. The left branch is drawn at three heights, the right branch at two others, to show that the two constants are independent.")
+    ax = _panel(f, (40, 36, 280, 220), (-4.2, 4.2), (-4, 4), (1, 1), (-4, -2, 2, 4), (-3, 3))
+    for a, b in ((-4.2, -0.25), (0.25, 4.2)):
+        ax.plot(lambda x: 1 / x, "path", 3, domain=(a, b))
+    ax.label(1.6, 1.7, "1/*x*", "path", 16, bold=True)
+    bx = _panel(f, (376, 36, 280, 220), (-4.2, 4.2), (-4, 4), (1, 1), (-4, -2, 2, 4), (-3, 3))
+    for c, tone, width in ((-1.6, "done", 1.8), (0, "done", 3), (1.4, "done", 1.8)):
+        bx.plot(lambda x, c=c: math.log(-x) + c, tone, width, domain=(-4.2, -0.02))
+    for c, tone, width in ((0, "active", 3), (2, "active", 1.8)):
+        bx.plot(lambda x, c=c: math.log(x) + c, tone, width, domain=(0.02, 4.2))
+    bx.seg(0, -4, 0, 4, "warn", 1.8, dash=True)
+    bx.label(-2.1, -2.6, "ln(−*x*) + *C*", "done", 14.5, bold=True)
+    bx.label(2.4, -1.3, "ln *x* + *D*", "active", 14.5, bold=True)
+    return f
+
+
+@figure("ad-drift")
+def _():
+    f = Fig(700, 280, "Three panels over 20 seconds: acceleration, velocity and position. In each the true wave is drawn and, separately, what the offset has become. In the acceleration the offset is a line that cannot be told from 0. In the velocity it is a slanting straight line that reaches 0.08 metres per second at the end, a good third of the height of the wave. In the position it is a parabola that reaches 0.8 metres, sixteen times the height of the wave.")
+    w = 2.5 * math.pi
+    rows = (("acceleration", 1.7, lambda t: 1.5 * math.cos(w * t), lambda t: 0.004, "0.004", 1.5), ("velocity", 0.22, lambda t: 1.5 / w * math.sin(w * t), lambda t: 0.004 * t, "0.08", 0.1), ("position", 0.88, lambda t: 1.5 / w**2 * (1 - math.cos(w * t)), lambda t: 0.002 * t * t, "0.8", 0.4))
+    for i, (name, top, wave, drift, end, mark) in enumerate(rows):
+        ax = _panel(f, (48 + i * 226, 44, 162, 176), (0, 21), (-top * (0.12 if i == 2 else 1), top), (5, mark), (0, 10, 20), (0, mark))
+        ax.plot(wave, "path", 1.1, domain=(0, 20), samples=1600)
+        ax.plot(drift, "warn", 3, domain=(0, 20))
+        ax.dot(20, drift(20), "warn")
+        ax.label(20, drift(20), end, "warn", 13, "start", dx=8, dy=-10, bold=True)
+        ax.label(0, top, name, "ink", 13.5, "start", dx=8, dy=-12, bold=True)
+        ax.label(21, -top * (0.12 if i == 2 else 1), "seconds", "ink", 12, "end", dy=33)
+    return f
+
+
+@figure("ad-layers")
+def _():
+    f = Fig(620, 330, "Five curves from x = 0 to 2, all starting at the height 1. A level line, the line 1 plus x, then two curves that bend upwards more and more, and on top the exponential function. At x = 2 the heights are 1, 3, 5, 6.33 and 7.39.")
+    ax = _panel(f, (48, 26, 480, 250), (0, 2.06), (0, 7.8), (0.5, 1), (0, 0.5, 1, 1.5, 2), (0, 1, 3, 5, 7))
+    parts = (lambda x: 1, lambda x: 1 + x, lambda x: 1 + x + x * x / 2, lambda x: 1 + x + x * x / 2 + x**3 / 6)
+    names = ("1", "1 + *x*", "+ *x*²/2", "+ *x*³/6")
+    for g, s, tone in zip(parts, names, ("muted", "new", "done", "active")):
+        ax.plot(g, tone, 2.6, domain=(0, 2))
+        ax.label(2, g(2), s, tone, 14, "start", dx=12, bold=True)
+    ax.plot(math.exp, "path", 3.2, domain=(0, 2))
+    ax.label(2, math.exp(2), "*e*ˣ", "path", 16, "start", dx=12, bold=True)
+    return f
+
+
+@figure("ad-plank")
+def _():
+    f = Fig(660, 262, "A plank on two supports, 3 metres apart, seen from the side. Arrows show the load, evenly spread. The plank sags in a smooth curve, deepest in the middle, where the sag is marked with 28 millimetres. At the left support a short line shows the slope of 3 in 100.")
+    x0, y0, k = 70, 96, 170
+    y = lambda x: 0.03 * x - x**3 / 150 + x**4 / 900  # noqa: E731
+    pts = [(x0 + k * i / 40, y0 + 10 * k * y(i / 40)) for i in range(121)]
+    f.line(x0, y0, x0 + 3 * k, y0, "muted", 1.4, dash=True)
+    f.poly(pts + [(x, v + 12) for x, v in reversed(pts)], "path", "path", 1.8, closed=True)
+    for x in (x0, x0 + 3 * k):
+        f.poly([(x, y0 + 14), (x - 16, y0 + 42), (x + 16, y0 + 42)], "ink", "ink", 1.6, closed=True)
+    for i in range(13):
+        x = i / 4
+        px, py = x0 + k * x, y0 + 10 * k * y(x)
+        f.line(px, py - 40, px, py - 5, "warn", 1.6, arrow=True)
+    mx, my = x0 + 1.5 * k, y0 + 10 * k * y(1.5)
+    f.line(mx + 14, y0, mx + 14, my - 2, "done", 2.4)
+    f.text(mx + 14, my + 32, "28 mm", "done", 14, bold=True)
+    f.line(x0, y0 + 12, x0 + 90, y0 + 12 + 0.3 * 90, "active", 2.4)
+    f.text(x0 + 60, y0 + 62, "slope *C* = 0.03", "active", 13.5, "start", bold=True)
+    f.text(mx, 28, "800 newtons on each metre", "warn", 13.5, bold=True)
+    f.text(x0, y0 + 60, "*y* = 0", "ink", 13.5)
+    f.text(x0 + 3 * k, y0 + 60, "*y* = 0", "ink", 13.5)
+    f.line(x0, 226, x0 + 3 * k, 226, "ink", 1.4, arrow=True)
+    f.text(x0, 244, "0", "ink", 13)
+    f.text(x0 + 3 * k, 244, "3 m", "ink", 13)
+    return f
+@figure("ad-bottle")
+def _():
+    f = Fig(700, 280, "Three panels over the first second. Left: the acceleration falls along a straight line from 240 to 60 within 0.2 seconds, then it jumps to −9.8. Middle: the velocity climbs along a curve to 30 metres per second at 0.2 seconds and then falls slowly along a straight line, with a corner. Right: the height climbs smoothly from 0 through 3.6 metres at 0.2 seconds to 24 metres after one second.")
+    acc = lambda t: 240 - 900 * t if t < 0.2 else -9.8  # noqa: E731
+    vel = lambda t: 240 * t - 450 * t * t if t < 0.2 else 30 - 9.8 * (t - 0.2)  # noqa: E731
+    hei = lambda t: 120 * t * t - 150 * t**3 if t < 0.2 else 3.6 + 30 * (t - 0.2) - 4.9 * (t - 0.2) ** 2  # noqa: E731
+    for i, (name, g, lo, hi, ys) in enumerate((("acceleration, m/s²", acc, -30, 260, (0, 60, 240)), ("velocity, m/s", vel, 0, 34, (0, 15, 30)), ("height, m", hei, 0, 27, (0, 3.6, 24)))):
+        ax = _panel(f, (48 + i * 226, 44, 180, 176), (0, 1.04), (lo, hi), (0.2, 60 if i == 0 else 15 if i == 1 else 6), (0, 0.2, 1), ys)
+        ax.plot(g, ("warn", "path", "done")[i], 3, domain=(0, 0.1999))
+        ax.plot(g, ("warn", "path", "done")[i], 3, domain=(0.2, 1))
+        ax.seg(0.2, lo, 0.2, hi, "muted", 1.2, dash=True)
+        ax.label(0, hi, name, "ink", 13, "start", dx=8, dy=-12, bold=True)
+        ax.label(1.04, lo, "seconds", "ink", 12, "end", dy=33)
+        ax.label(0.62, (120, 13, 6)[i], ("jumps", "corner", "smooth")[i], ("warn", "path", "done")[i], 13.5, bold=True)
+    return f
+
+
+@figure("ad-wheel")
+def _():
+    f = Fig(640, 310, "The angle of the wheel in radians over 6 seconds. One curve is a hill: it rises to 13.5 at 3 seconds and comes back to 0 at 6 seconds. The other rises steeply at first, then less and less, and is level at 27 at 6 seconds. A dashed branch leaves it at 4 seconds, where it stands at 24, and gets level at 25.5 after 5 seconds.")
+    ax = _panel(f, (54, 30, 540, 220), (0, 6.3), (0, 30), (1, 5), (0, 1, 2, 3, 4, 5, 6), (0, 10, 20, 24, 27))
+    ax.plot(lambda t: 9 * t - 1.5 * t * t, "warn", 3, domain=(0, 6))
+    ax.plot(lambda t: 9 * t - 0.75 * t * t, "done", 3, domain=(0, 6))
+    ax.plot(lambda t: 24 + 3 * (t - 4) - 1.5 * (t - 4) ** 2, "path", 2.6, domain=(4, 5), dash=True)
+    ax.seg(5, 25.5, 6, 25.5, "path", 2.6, dash=True)
+    ax.dot(4, 24, "ink")
+    ax.label(3, 13.5, "speed times time", "warn", 14, dy=-13, bold=True)
+    ax.label(2.3, 9 * 2.3 - 0.75 * 2.3**2, "antiderivative", "done", 14, "end", dx=-14, dy=-8, bold=True)
+    ax.label(5.5, 25.5, "second brake", "path", 13, dy=17, bold=True)
+    ax.label(0, 30, "radians", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(6.3, 0, "seconds", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("ad-pump")
+def _():
+    f = Fig(620, 330, "Three dots on each of three straight lines, over the frequencies 5, 50 and 500 hertz, with powers of ten on both scales. Acceleration: the line rises from left to right by two powers of ten. Velocity: the line is level. Position: the line falls by two powers of ten.")
+    ax = _panel(f, (70, 34, 400, 230), (0.4, 3), (-1.5, 1.5), (1, 1), (), ())
+    for v in (5, 50, 500):
+        f.text(ax.X(math.log10(v)), ax.y + ax.h + 16, f"{v} Hz", "muted", 12)
+    for v, s in ((-1, "0.1"), (0, "1"), (1, "10")):
+        f.text(ax.x - 10, ax.Y(v), s, "muted", 12, "end")
+    for slope, tone, name in ((1, "warn", "acceleration"), (0, "done", "velocity"), (-1, "path", "position")):
+        pts = [(math.log10(v), slope * (k - 1)) for k, v in enumerate((5, 50, 500))]
+        ax.seg(*pts[0], *pts[2], tone, 2.6)
+        for p in pts:
+            ax.dot(*p, tone)
+        ax.label(*pts[2], name, tone, 14, "start", dx=14, dy=-13 if slope == 0 else 0, bold=True)
+    ax.label(0.4, 1.5, "size, compared with the blades", "ink", 13, "start", dx=8, dy=-13)
+    f.text(120, 306, "rotor", "ink", 13, bold=True)
+    f.text(ax.X(math.log10(50)), 306, "blades", "ink", 13, bold=True)
+    f.text(ax.X(math.log10(500)), 306, "bearing", "ink", 13, bold=True)
+    return f
+
+
+@figure("ad-boore")
+def _():
+    f = Fig(660, 430, "Two panels above each other over 90 seconds. Top: the correction of the acceleration. It is 0 until t1, then a negative constant until t2, then a larger negative constant until the end. Bottom: its antiderivative. It is 0 until t1, runs along a straight line down to the height of the fitted line at t2, and follows the fitted line down to about −70 at the end. The fitted line itself is drawn dashed over the whole time. The area under the velocity after t2 is divided into a box and a triangle.")
+    t1, t2, tf, v0, af = 20.65, 60, 90, 45.95, -1.305
+    vf = lambda t: v0 + af * t  # noqa: E731
+    am = vf(t2) / (t2 - t1)
+    ax = _panel(f, (64, 36, 550, 110), (0, 94), (-1.7, 0.6), (10, 0.5), (0, 90), (-1, 0))
+    ax.seg(0, 0, t1, 0, "path", 3)
+    ax.seg(t1, am, t2, am, "path", 3)
+    ax.seg(t2, af, tf, af, "path", 3)
+    for t, a, b in ((t1, 0, am), (t2, am, af)):
+        ax.seg(t, a, t, b, "path", 1.3, dash=True)
+    ax.label((t1 + t2) / 2, am, "in the middle", "path", 13.5, dy=-14, bold=True)
+    ax.label((t2 + tf) / 2, af, "from *t*₂ on", "path", 13.5, dy=-14, bold=True)
+    ax.label(0, 0.6, "correction of the acceleration, cm/s²", "ink", 13, "start", dx=10, dy=-11, bold=True)
+    bx = _panel(f, (64, 206, 550, 176), (0, 94), (-80, 52), (10, 20), (0, 90), (-60, -40, -20, 0, 40))
+    bx.area([(t1, 0), (t2, vf(t2)), (t2, 0)], "active")
+    bx.area([(t2, 0), (t2, vf(t2)), (tf, vf(t2)), (tf, 0)], "done")
+    bx.area([(t2, vf(t2)), (tf, vf(t2)), (tf, vf(tf))], "compare")
+    bx.seg(0, v0, tf, vf(tf), "warn", 1.8, dash=True)
+    f.poly([(bx.X(a), bx.Y(b)) for a, b in ((0, 0), (t1, 0), (t2, vf(t2)), (tf, vf(tf)))], "path", None, 3)
+    bx.label(12, vf(12), "fitted line", "warn", 13.5, "start", dx=10, dy=-10, bold=True)
+    for t, s in ((t1, "*t*₁"), (t2, "*t*₂")):
+        bx.seg(t, -80, t, 0, "muted", 1.2, dash=True)
+        bx.label(t, -80, s, "ink", 14, dy=17, bold=True)
+    bx.label(0, 52, "its velocity, cm/s", "ink", 13, "start", dx=10, dy=-11, bold=True)
+    bx.label(94, -80, "seconds", "ink", 12.5, "end", dy=33)
+    return f

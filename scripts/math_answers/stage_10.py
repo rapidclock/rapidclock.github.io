@@ -270,3 +270,51 @@ def _(a):
     a("paper, (d)", close(sum(F(2**k, 3 ** (k + 1)) for k in range(80)), 1), says="= \\frac{1/3}{1 - 2/3} = 1$$")
     step = lambda z: 1 if z > 0 else 0
     a("paper, (e)", shares(lambda u, v: (step(u - v), 1 - step(u - v)), (1, 1), 50, 1) != shares(lambda u, v: (1 - step(v - u), step(v - u)), (1, 1), 50, 1) and all(v + relu(u - v) == u + relu(v - u) == max(u, v) for u in range(-3, 4) for v in range(-3, 4)), says="One function, two answers.")
+
+
+# ----- 10.4 antiderivatives -----
+
+
+@page(S + "antiderivatives/")
+def _(a):
+    exp, ln, sqrt, sin, cos, tan, atan, asin, pi = math.exp, math.log, math.sqrt, math.sin, math.cos, math.tan, math.atan, math.asin, math.pi
+    slope = lambda G, x, h=1e-5: (G(x + h) - G(x - h)) / (2 * h)
+    fits = lambda pairs, places=(0.3, 0.7, 1.1): all(abs(slope(G, x) - f(x)) < 1e-6 * (1 + abs(f(x))) for f, G in pairs for x in places)
+    w = 2.5 * pi
+    a("opening", _all([(1.5 / w, "0.191"), (1.5 / w**2, "0.0243"), (300 / w**2, "4.9")]) and close(0.002 * 400, 0.8), says="the position is −0.0243 cos(2.5πt)")
+    a("step 3, the table", fits([(lambda x: 3**x, lambda x: 3**x / ln(3)), (lambda x: 1 / cos(x) ** 2, tan), (math.cosh, math.sinh), (math.sinh, math.cosh), (lambda x: 1 / sqrt(1 + x * x), math.asinh)]) and fits([(lambda x: 1 / x, lambda x: ln(-x))], (-0.5, -2)) and fits([(lambda x: 1 / sqrt(1 - x * x), asin)], (-0.5, 0.6)), says="| 1/√(1 + x²) | arsinh x | all x |")
+    a("step 4, rewriting", all(close((x * x + 1) ** 2 / x, x**3 + 2 * x + 1 / x) and close((x + 2) / sqrt(x), x**0.5 + 2 * x**-0.5) and close(sin(x) ** 2, 0.5 - 0.5 * cos(2 * x)) and close(tan(x) ** 2, 1 / cos(x) ** 2 - 1) and close(sin(3 * x) * sin(5 * x), 0.5 * cos(2 * x) - 0.5 * cos(8 * x)) for x in (0.4, 1.2, 2.2)), says="| sin 3x · sin 5x | ½ cos 2x − ½ cos 8x |")
+    a("step 5, a line inside", fits([(lambda x: exp(-0.4 * x), lambda x: -exp(-0.4 * x) / 0.4), (lambda x: cos(5 * x + 2), lambda x: sin(5 * x + 2) / 5), (lambda x: 1 / (3 * x + 2), lambda x: ln(3 * x + 2) / 3), (lambda x: 1 / (9 + x * x), lambda x: atan(x / 3) / 3)]), says="\\frac1r\\,\\arctan\\frac xr + C")
+    a("step 6, repairs", fits([(lambda x: x * sqrt(x * x + 1), lambda x: (x * x + 1) ** 1.5 / 3), (ln, lambda x: x * ln(x) - x), (lambda x: x * exp(-x), lambda x: -x * exp(-x) - exp(-x)), (lambda x: exp(-x) * sin(2 * x), lambda x: exp(-x) * (-sin(2 * x) / 5 - 2 * cos(2 * x) / 5))]), says="So A = −⅕ and B = −⅖.")
+    a("step 7, offset", close(0.004 * 20, 0.08) and close(0.5 * 0.004 * 400, 0.8) and rounds_to(w, "7.85"), says="½ · 0.004 · 400 = 0.8 metres")
+    rough = lambda t: 1.0
+    a("derivation, the rounds", rounds_to(1 + 1 + F(1, 2) + F(1, 6) + F(1, 24), "2.708") and rough(0) == 1 and all(1 + x + x * x / 2 + x**3 / 6 < exp(x) for x in (0.2, 1, 2)), says="1 + x + \\frac{x^2}{2} + \\frac{x^3}{6}")
+    y = lambda x: F(3, 100) * x - F(x) ** 3 / 150 + F(x) ** 4 / 900
+    a("example 1", y(3) == 0 and y(F(3, 2)) == F(28125, 1000000) and all(y(F(k, 7)) == (27 * F(k, 7) - 6 * F(k, 7) ** 3 + F(k, 7) ** 4) / 900 for k in range(20)) and F(800, 60000) == F(1, 75) and _all([(28.125 / 16, "1.8"), (math.degrees(atan(0.03)), "1.7")]), says="= 0.028125 metres, or 28 millimetres")
+    s = (30 + sqrt(970.56)) / 9.8
+    a("example 2", close(240 * 0.2 - 450 * 0.04, 30) and close(120 * 0.04 - 150 * 0.008, 3.6) and _all([(30 / 9.8, "3.06"), (3.6 + 900 / 19.6, "49.5"), (s, "6.24"), (s + 0.2, "6.44")]) and close(900 + 4 * 4.9 * 3.6, 970.56), says="= 6.24 seconds, 6.44 seconds after the start")
+    a("example 3", _all([(27 / (2 * pi), "4.30"), (25.5 / (2 * pi), "4.06")]) and 12 * 8 - 0.75 * 64 == 48 and 9 * 4 - 0.75 * 16 == 24 and 24 + 3 - 1.5 == 25.5, says="A stronger click with 12 − 1.5t lasts 8 seconds and turns 48 radians.")
+
+    a(1, fits([(lambda x: 4 * x**3 - 6 * x + 5, lambda x: x**4 - 3 * x * x + 5 * x), (lambda x: 3 * sqrt(x) + 2 / x**3, lambda x: 2 * x**1.5 - x**-2), (lambda x: 5 / x - 2 * exp(x), lambda x: 5 * ln(x) - 2 * exp(x)), (lambda x: 3 * cos(x) + 4 * sin(x), lambda x: 3 * sin(x) - 4 * cos(x)), (lambda x: 10**x, lambda x: 10**x / ln(10))]) and fits([(lambda x: 6 / (1 + x * x) - 1 / sqrt(1 - x * x), lambda x: 6 * atan(x) - asin(x))], (-0.5, 0.4)), says="(f) 6 arctan x − arcsin x + C")
+    a(2, fits([(lambda x: (x - 2) ** 2 / x, lambda x: x * x / 2 - 4 * x + 4 * ln(x)), (lambda x: (x**3 + 1) / sqrt(x), lambda x: 2 / 7 * x**3.5 + 2 * sqrt(x)), (lambda x: (2**x + 1) ** 2, lambda x: 4**x / ln(4) + 2 * 2**x / ln(2) + x), (lambda x: cos(x) ** 2, lambda x: x / 2 + sin(2 * x) / 4), (lambda x: (x * x - 1) / (x * x + 1), lambda x: x - 2 * atan(x)), (lambda x: sin(2 * x) * cos(6 * x), lambda x: cos(4 * x) / 8 - cos(8 * x) / 16)]), says="(f) ⅛ cos 4x − (1/16) cos 8x.")
+    a(3, fits([(lambda x: (3 * x - 5) ** 4, lambda x: (3 * x - 5) ** 5 / 15), (lambda x: 1 / (7 - 2 * x), lambda x: -ln(7 - 2 * x) / 2), (lambda x: sin(pi * x + 1), lambda x: -cos(pi * x + 1) / pi), (lambda x: 1 / (x * x + 25), lambda x: atan(x / 5) / 5), (lambda x: 1 / sqrt(16 - x * x), lambda x: asin(x / 4)), (lambda x: 1 / (x * x + 6 * x + 13), lambda x: atan((x + 3) / 2) / 2)]), says="(f) ½ arctan((x + 3)/2).")
+    a(4, fits([(lambda x: x * exp(x * x), lambda x: exp(x * x) / 2), (lambda x: sin(x) ** 2, lambda x: x / 2 - sin(2 * x) / 4), (lambda x: x * sin(x), lambda x: sin(x) - x * cos(x)), (lambda x: 1 / (1 + 4 * x * x), lambda x: atan(2 * x) / 2), (lambda x: 1 / (1 + exp(x)), lambda x: x - ln(1 + exp(x)))]), says="(a), (c) and (e) are right.")
+    a(5, 2 - 4 + 9 == 7 and close(3 * ln(math.e) - 1, 2) and 16 - 12 + 1 == 5 and fits([(lambda x: -4 * sin(2 * x), lambda x: 2 * cos(2 * x) - 2), (lambda x: 2 * cos(2 * x) - 2, lambda x: sin(2 * x) - 2 * x + 3)]), says="(d) sin 2x − 2x + 3.")
+    T = ln(1.75) / 0.03
+    a(6, _all([(T, "18.7"), (25 - T, "6.3"), (1e6 / 18.65 / 100, "536")]) and close(40000 / 0.03 * (exp(0.03 * T) - 1), 1e6) and close(40000 * 1.75, 70000), says="(c) 70,000 t. (d) 6.3 years.")
+    z = 3 * (exp(0.72) - 1)
+    a(7, _all([(ln(2) / 0.6, "1.16"), (exp(0.72), "2.054"), (z, "3.16"), (z / 1.2, "2.64"), (1.8 + 0.6 * z, "3.70")]) and close(1.8 * 1.2, 2.16) and close(_area(lambda u: 1 / (1.8 + 0.6 * u), 0, z), 1.2, 1e-6), says="(a) 1.16 s. (b) 3.16 km. (c) 1 km too shallow.")
+    k = 0.000039
+    a(8, _all([(k * 78000, "3.04"), (k * 60000, "2.34"), (ln(78 / 60) / k, "6727"), (18000 / (k * 78000), "5917"), (18000 / (k * 69000), "6689"), (ln(76 / 58) / k, "6931"), (18000 / 2.34, "7692"), (100 * (1 - 5917 / 6727), "12")]) and 6931 - 6727 == 204, says="= 6,931 kilometres, 204 more")
+    a(9, _all([(15 * (1.2 * 2 / pi) ** 2, "8.8"), (4 / pi**2, "0.405"), (15 * 0.25 / 2, "1.9"), (10.8 + 15 * 0.25 / 2, "12.7"), (9 * (1 / 1.4 + 1 / 3.2), "9.24")]) and close(10.8 * 3600, 38880) and close(21.6 / 2 / 1.8, 6) and abs(_area(lambda t: 18 * sin(0.9 * t) * sin(2.3 * t), 0, 500, 20000)) < 9.3, says="In both cases somebody has taken a mean first and squared then.")
+    a(10, all(rounds_to(1000 * A_ / (2 * pi * f_), "6.4") for f_, A_ in ((5, 0.2), (50, 2), (500, 20))) and _all([(1000 * 0.2 / (10 * pi) ** 2, "0.20"), (2000 / (100 * pi) ** 2, "0.020"), (20000 / (1000 * pi) ** 2, "0.0020")]), says="| bearing | 6.4 mm/s | 0.0020 mm |")
+    a(11, all(close(sin(x) ** 2 + cos(x) ** 2, 1) and close(sin(x) ** 2 - 0.5, -0.5 * cos(2 * x)) and close(atan(x) + atan(1 / x), math.copysign(pi / 2, x)) and close(0.5 * ln(4 * x * x + 4), 0.5 * ln(x * x + 1) + ln(2)) for x in (-2, -0.3, 0.7, 5)), says="(d) Both, the difference is ln 2.")
+    low = 0.2 - 0.02 + 0.008 / 3 - 0.0004
+    a(12, all(close(1 / (1 + t), 1 - t + t * t - t**3 + t**4 / (1 + t)) for t in (0.1, 1, 3)) and 0.18226 < low < ln(1.2) < low + 0.000064 < 0.18234 and rounds_to(low, "0.1822667") and close(ln(4 / 3) + ln(1.5), ln(2)), says="(c) 0.18226 < ln 1.2 < 0.18234.")
+    a(13, fits([(lambda x: x * exp(-x * x), lambda x: -exp(-x * x) / 2), (lambda x: x**3 * exp(-x * x), lambda x: -(x * x + 1) / 2 * exp(-x * x)), (lambda x: (x * x - 0.5) * exp(-x * x), lambda x: -x / 2 * exp(-x * x))]), says="(d) For odd n only.")
+
+    v0, af, t1, tf = 45.95, -1.305, 20.65, 90
+    a("paper, (a) and (f)", close(0.5 * 1.3 * 2500, 1625) and _all([(1 / 981, "0.00102"), (math.degrees(1 / 981), "0.06")]) and close(0.5 * 2500, 1250), says="½ · 1.3 · 2,500 = 1,625")
+    corr = lambda t2, D=-1924.4: D - ((v0 + af * t2) * (t2 - t1) / 2 + (v0 + af * t2) * (tf - t2) + af * (tf - t2) ** 2 / 2)
+    a("paper, (d)", close(corr(40) - corr(30), 5 * (v0 + af * t1), 1e-6) and close(corr(80) - corr(70), 5 * (v0 + af * t1), 1e-6), says="with the slope $$\\tfrac12(v_0 + a_f t_1) = \\tfrac12 v_f(t_1)$$")
+    a("paper, (e)", _all([(541 / 56.93, "9.50"), (118 / 9.5, "12.4"), (33.07 - 12.42, "20.65"), (19 + 1.305 * 20.65, "45.95"), (45.95 - 1.305 * 90, "-71.5")]), says="45.95 − 117.45 = −71.5 cm/s")

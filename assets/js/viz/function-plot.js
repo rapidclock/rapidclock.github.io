@@ -1607,6 +1607,44 @@ function sweep(p) {
 }
 /* end of sweep */
 
+/* A field of slopes, and the one antiderivative that passes a chosen point. */
+const FLOWS = {
+  wave: { label: "f = cos x", f: Math.cos, area: Math.sin, formula: "sin x + C" },
+  line: { label: "f = x/2 − 1", f: (x) => x / 2 - 1, area: (x) => (x * x) / 4 - x, formula: "x²/4 − x + C" },
+  over: { label: "f = 1/x, two stretches", f: (x) => (x === 0 ? NaN : 1 / x), area: (x) => (x === 0 ? NaN : Math.log(Math.abs(x))), formula: "ln|x| + C", split: true },
+  grow: { label: "f = 0.5·e^(0.3x)", f: (x) => 0.5 * Math.exp(0.3 * x), area: (x) => (0.5 / 0.3) * Math.exp(0.3 * x), formula: "1.667·e^(0.3x) + C" },
+};
+
+function flow(p) {
+  const s = FLOWS[p.which] || FLOWS.wave;
+  const x0 = num(p.x, 2, -9, 9);
+  const y0 = num(p.y, 1, -6, 6);
+  const prims = [];
+  for (let i = -9; i <= 9; i++) {
+    const h = s.f(i);
+    if (!Number.isFinite(h)) continue;
+    // The view has 25 pixels for a unit both ways, so a slope is drawn at its true angle.
+    const dx = 0.3 / Math.hypot(1, h);
+    for (let j = -6; j <= 6; j++) prims.push(segment(`k${i}_${j}`, i - dx, j - h * dx, i + dx, j + h * dx, "muted", { width: 1.5 }));
+  }
+  const hole = s.split && x0 === 0;
+  if (hole) {
+    prims.push(note("eq", 0, s.label.split(",")[0], "path"));
+    return { prims, caption: "At x = 0 there is no slope 1/x, so no antiderivative passes this line. Move the point to one side.", panels: [{ label: "C", value: "none", state: "warn" }] };
+  }
+  const c = y0 - s.area(x0);
+  const range = s.split ? (x0 > 0 ? { from: 0.001, to: 10 } : { from: -10, to: -0.001 }) : {};
+  prims.push(...curve("one", (x) => s.area(x) + c, "active", { ...range, width: 3 }));
+  prims.push({ k: "dot", id: "known", x: sx(x0), y: sy(y0), r: 6, state: "compare" });
+  prims.push(note("eq", 0, s.label.split(",")[0], "path"), note("eq1", 1, `C = ${show(c, 3)}`, "active"));
+  return {
+    prims,
+    caption: `The curve through (${show(x0)}, ${show(y0)}) is ${s.formula} with C = ${show(c, 3)}. ${s.split ? "It fills only one side of 0. The other side is free to have a constant of its own." : "Move the point up or down, and the whole curve moves with it. Its shape stays."}`,
+    panels: [{ label: "slope at the point", value: show(s.f(x0), 3), state: "path" }, { label: "C", value: show(c, 3), state: "active" }],
+  };
+}
+/* end of flow */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1747,6 +1785,11 @@ const FAMILIES = {
     title: "The area so far and its slope",
     fields: [{ name: "which", label: "function f", type: "select", value: "road", options: Object.entries(SWEEPS).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "start a", -8, 8, 0.5, 0), slider("x", "end x", -8, 8, 0.1, 3)],
     build: sweep,
+  },
+  flow: {
+    title: "One known point picks one curve",
+    fields: [{ name: "which", label: "slope", type: "select", value: "wave", options: Object.entries(FLOWS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "known at x", -9, 9, 0.5, 2), slider("y", "known value y", -6, 6, 0.5, 1)],
+    build: flow,
   },
   columns: {
     title: "An area between two staircases",

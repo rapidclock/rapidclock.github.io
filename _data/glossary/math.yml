@@ -131,6 +131,9 @@
   local: ["bounded"]
   home: /math/limits-and-continuity/limits-of-sequences/
   definition: "Of a sequence: all its terms lie between two fixed numbers. Every convergent sequence is bounded, and a bounded sequence need not converge."
+- term: "Breguet's formula"
+  home: /math/integral-calculus/antiderivatives/
+  definition: "The range of an aircraft whose fuel consumption is proportional to its mass: a constant times the logarithm of the mass at the start divided by the mass at the end."
 - term: "calculus"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The part of mathematics that works with limits: rates of change at a point, totals of changing quantities, and the link between the two."
@@ -588,6 +591,10 @@
 - term: "in phase"
   home: /math/trigonometry/adding-waves/
   definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."
+- term: "indefinite integral"
+  also: ["indefinite integrals"]
+  home: /math/integral-calculus/antiderivatives/
+  definition: "The family of all antiderivatives of a function, written with an integral sign without limits. On one unbroken stretch its members differ only by a constant."
 - term: "indeterminate form"
   also: ["indeterminate forms"]
   home: /math/limits-and-continuity/computing-limits/
