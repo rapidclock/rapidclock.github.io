@@ -9,7 +9,7 @@ prereqs:
   - /math/differential-calculus/the-chain-rule/
   - /math/exponentials-and-logarithms/laws-of-logarithms/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/integration-by-parts/
 ---
 
 ## The problem

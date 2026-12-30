@@ -129,6 +129,10 @@
 - term: "Bolzano-Weierstrass theorem"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Every bounded sequence has a subsequence that converges. The proof hunts for the limit by halving."
+- term: "boundary term"
+  also: ["boundary terms"]
+  home: /math/integral-calculus/integration-by-parts/
+  definition: "The bracket in integration by parts: the product at the upper end minus the product at the lower end. It vanishes only if one factor is 0 at each end, and every jump in between adds a bracket of its own."
 - term: "bounded"
   auto: false
   local: ["bounded"]
@@ -635,6 +639,10 @@
 - term: "integrand"
   home: /math/integral-calculus/the-definite-integral/
   definition: "The function between the integral sign and the dx."
+- term: "integration by parts"
+  also: ["partial integration"]
+  home: /math/integral-calculus/integration-by-parts/
+  definition: "The product rule read backwards: the integral of u times v′ is the bracket of uv at the two ends minus the integral of u′ times v. It moves a derivative from one factor to the other."
 - term: "intermediate value theorem"
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A function that is continuous on a closed interval takes every value between its values at the two ends. With the value 0: a change of sign traps a zero."
@@ -1098,6 +1106,9 @@
 - term: "scientific notation"
   home: /math/algebra-refresher/powers-roots-scientific-notation/
   definition: "A number from 1 up to 10, times a power of ten: 5,300 is 5.3 · 10³."
+- term: "score function"
+  home: /math/integral-calculus/integration-by-parts/
+  definition: "The derivative of the logarithm of a density with respect to its variable. The constant that makes the area 1 disappears from it."
 - term: "secant (function)"
   also: ["secant"]
   auto: false

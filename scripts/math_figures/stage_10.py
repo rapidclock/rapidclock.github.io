@@ -1469,3 +1469,193 @@ def _():
     bx.label(-5.4, 0.3, "after", "path", 14, "start", dx=10, bold=True)
     bx.label(5.4, 0, "*z*′", "ink", 15, dx=16, bold=True)
     return f
+
+
+# -- 10.6 integration by parts ------------------------------------------------------
+
+
+@figure("ip-ward")
+def _():
+    f = Fig(700, 310, "Two copies of the same area. It lies under a curve that falls from 100 patients to 8.2 over 30 days. Left: the area is cut into 15 columns. Right: it is cut into rows that begin at day 0 and end at the curve. A block at the bottom, 30 days long and 8.2 patients high, is set off from the rows.")
+    n = lambda t: 100 * math.exp(-t / 12)  # noqa: E731
+    left = _panel(f, (48, 40, 288, 210), (0, 31.5), (0, 106), (5, 20), (0, 10, 20, 30), (0, 20, 40, 60, 80, 100))
+    right = _panel(f, (394, 40, 288, 210), (0, 31.5), (0, 106), (5, 20), (0, 10, 20, 30), (0, 20, 40, 60, 80, 100))
+    for k in range(15):
+        _under(left, n, 2 * k, 2 * k + 2, "active" if k % 2 else "done", 12)
+        left.seg(2 * k + 2, 0, 2 * k + 2, n(2 * k + 2), "muted", 1)
+    end = n(30)
+    day = lambda y: -12 * math.log(y / 100)  # noqa: E731
+    count = 15
+    for k in range(count):
+        lo = end + (100 - end) * k / count
+        hi = end + (100 - end) * (k + 1) / count
+        ys = [lo + (hi - lo) * j / 10 for j in range(11)]
+        right.area([(0, lo)] + [(day(y), y) for y in ys] + [(0, hi)], "active" if k % 2 else "done")
+        right.seg(0, hi, day(hi), hi, "muted", 1)
+    right.area([(0, 0), (30, 0), (30, end), (0, end)], "warn")
+    right.seg(0, end, 30, end, "warn", 2)
+    right.seg(30, 0, 30, end, "warn", 2)
+    for ax in (left, right):
+        ax.plot(n, "path", 3, domain=(0, 30))
+        ax.label(0, 106, "patients", "ink", 13, "start", dx=8, dy=-12, bold=True)
+        ax.label(31.5, 0, "days", "ink", 12.5, "end", dy=33)
+    left.label(16, 62, "night by night", "ink", 14, bold=True)
+    right.label(16, 62, "patient by patient", "ink", 14, bold=True)
+    right.label(22.5, 36, "still there: 246", "warn", 13.5, bold=True)
+    return f
+
+
+@figure("ip-plane")
+def _():
+    f = Fig(560, 360, "The plane of u and v. A small rectangle from the corner of the axes to the point (1.5, 1), a large one to the point (5, 4). A curve leads from the first point to the second. It divides the region between the two rectangles into a part below the curve and a part to the left of it.")
+    ax = _panel(f, (56, 28, 440, 280), (0, 5.6), (0, 4.6), (1, 1))
+    g = lambda u: 1 + 3 * ((u - 1.5) / 3.5) ** 1.6  # noqa: E731
+    us = [1.5 + 3.5 * k / 100 for k in range(101)]
+    pts = [(u, g(u)) for u in us]
+    ax.area([(1.5, 0)] + pts + [(5, 0)], "done")
+    ax.area([(0, 1)] + pts + [(0, 4)], "active")
+    ax.area([(0, 0), (1.5, 0), (1.5, 1), (0, 1)], "muted")
+    for a, b in (((0, 4), (5, 4)), ((5, 4), (5, 0)), ((0, 1), (1.5, 1)), ((1.5, 1), (1.5, 0))):
+        ax.seg(*a, *b, "ink", 1.5)
+    f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], "path", None, 3.2)
+    ax.dot(1.5, 1, "path")
+    ax.dot(5, 4, "path")
+    ax.label(3.6, 0.95, "∫ *v* d*u*", "ink", 18, bold=True)
+    ax.label(1.7, 2.9, "∫ *u* d*v*", "ink", 18, bold=True)
+    ax.label(0.75, 0.48, "*uv* at *a*", "ink", 13.5, bold=True)
+    ax.label(5, 4, "*uv* at *b*", "ink", 13.5, "end", dx=8, dy=-17, bold=True)
+    ax.label(5.6, 0, "*u*", "ink", 16, dx=4, dy=18, bold=True)
+    ax.label(0, 4.6, "*v*", "ink", 16, dx=-16, dy=0, bold=True)
+    return f
+
+
+@figure("ip-saw")
+def _():
+    f = Fig(700, 380, "Four panels. Top: the saw over two and a half periods with its jumps, and the triangle with its corners. Bottom: the size of the overtones 1 to 9. For the saw 0.64, 0.32, 0.21, 0.16 and so on. For the triangle 0.81, then 0, 0.09, 0, 0.03, and after that hardly anything.")
+
+    def tri(t):
+        t %= 1
+        return 4 * t if t < 0.25 else 2 - 4 * t if t < 0.75 else 4 * t - 4
+
+    saw = _panel(f, (44, 34, 290, 110), (0, 2.5), (-1.2, 1.2), (0.5, 0.5), (1, 2), (-1, 0, 1))
+    peak = _panel(f, (396, 34, 290, 110), (0, 2.5), (-1.2, 1.2), (0.5, 0.5), (1, 2), (-1, 0, 1))
+    for k, end in ((0, 1), (1, 2), (2, 2.5)):
+        saw.seg(k, 1, end, 1 - 2 * (end - k), "path", 3)
+        if end < 2.5:
+            saw.seg(end, -1, end, 1, "warn", 2, dash=True)
+    peak.plot(tri, "path", 3, domain=(0, 2.5), samples=1000)
+    low = _panel(f, (44, 210, 290, 120), (0, 9.8), (0, 0.9), (1, 0.2), range(1, 10), (0, 0.4, 0.8))
+    high = _panel(f, (396, 210, 290, 120), (0, 9.8), (0, 0.9), (1, 0.2), range(1, 10), (0, 0.4, 0.8))
+    for k in range(1, 10):
+        _column(low, k - 0.3, k + 0.3, 2 / (math.pi * k), "active")
+        if k % 2:
+            _column(high, k - 0.3, k + 0.3, 8 / (math.pi * k) ** 2, "active")
+    saw.label(0, 1.2, "saw: jumps", "path", 13.5, "start", dx=8, dy=-11, bold=True)
+    peak.label(0, 1.2, "triangle: corners", "path", 13.5, "start", dx=8, dy=-11, bold=True)
+    for ax in (low, high):
+        ax.label(0, 0.9, "size of the overtone", "active", 13, "start", dx=8, dy=-11, bold=True)
+        ax.label(9.8, 0, "number *k*", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("ip-winch")
+def _():
+    f = Fig(640, 320, "Force over position. From 0 to 2 metres the force falls along a slanting line from 900 to 800 newtons, then drops to 300 and stays there up to 5 metres. Three regions: a long block 5 metres long and 300 high, a block 2 metres long from 300 to 800, and a thin triangle on top of it.")
+    ax = _panel(f, (60, 32, 520, 230), (0, 5.4), (0, 1000), (1, 100), (0, 1, 2, 3, 4, 5), (0, 300, 800))
+    ax.area([(0, 0), (5, 0), (5, 300), (0, 300)], "done")
+    ax.area([(0, 300), (2, 300), (2, 800), (0, 800)], "warn")
+    ax.area([(0, 800), (2, 800), (0, 900)], "active")
+    ax.seg(0, 900, 2, 800, "path", 3)
+    ax.seg(2, 300, 5, 300, "path", 3)
+    ax.seg(2, 300, 2, 800, "path", 2, dash=True)
+    ax.seg(0, 300, 2, 300, "muted", 1.4)
+    ax.seg(0, 800, 2, 800, "muted", 1.4)
+    ax.label(2.5, 150, "300 · 5 = 1,500", "ink", 15, bold=True)
+    ax.label(1, 550, "the jump: 500 · 2 = 1,000", "ink", 14, bold=True)
+    ax.label(2.15, 860, "the leak: 100", "active", 14, "start", bold=True)
+    ax.label(0, 1000, "force, newtons", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    ax.label(5.4, 0, "position, metres", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("ip-saver")
+def _():
+    f = Fig(700, 290, "Two panels with the number of shares from 0 to 192 on the lower axis and the price on the other. In both a box is 192 wide and 50 high. Left: the path rises from 50 to 74 and comes back to 50. Right: the path falls from 50 to 26 and comes back to 50.")
+    for i, (sign, title, tone) in enumerate(((1, "up, then down", "warn"), (-1, "down, then up", "done"))):
+        ax = _panel(f, (48 + 346 * i, 38, 288, 194), (0, 204), (0, 82), (24, 10), (0, 96, 192), (0, 26, 50, 74))
+        price = lambda q, sign=sign: 50 + sign * (q / 8) * (24 - q / 8) / 6  # noqa: E731
+        qs = [192 * k / 100 for k in range(101)]
+        if sign > 0:
+            ax.area([(0, 0), (192, 0), (192, 50), (0, 50)], "path")
+        else:
+            ax.area([(0, 0)] + [(q, price(q)) for q in qs] + [(192, 0)], "path")
+        ax.area([(q, price(q)) for q in qs], tone)
+        ax.seg(0, 50, 192, 50, "ink", 1.6)
+        ax.seg(192, 0, 192, 50, "ink", 1.6)
+        ax.plot(price, "path", 3, domain=(0, 192))
+        ax.label(96, 60 if sign > 0 else 40, "loss 3,072" if sign > 0 else "gain 3,072", tone, 14, dy=0, bold=True)
+        ax.label(0, 82, f"price, euros: {title}", "ink", 13, "start", dx=8, dy=-12, bold=True)
+        ax.label(204, 0, "shares", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("ip-museum")
+def _():
+    f = Fig(640, 310, "Visitors over the fee from 0 to 40 euros. The curve falls from 400 to 0. A block 8 wide and 256 high is marked 2,048. The area under the curve to the right of 8 is marked 2,731. One thin row in it, at the height of 100 visitors, reaches from 8 to the curve at 20.")
+    q = lambda p: 400 * (1 - p / 40) ** 2  # noqa: E731
+    ax = _panel(f, (60, 32, 530, 220), (0, 42), (0, 420), (5, 50), (0, 8, 20, 30, 40), (0, 100, 256, 400))
+    ax.area([(0, 0), (8, 0), (8, 256), (0, 256)], "active")
+    _under(ax, q, 8, 40, "done")
+    ax.plot(q, "path", 3, domain=(0, 40))
+    ax.seg(8, 0, 8, 256, "ink", 1.6)
+    ax.seg(0, 256, 8, 256, "ink", 1.6)
+    ax.seg(8, 100, 20, 100, "warn", 5)
+    ax.label(4, 128, "2,048", "ink", 15, bold=True)
+    ax.label(13.2, 50, "2,731", "ink", 15, bold=True)
+    ax.label(20.6, 112, "one visitor with the limit 20 gains 12", "warn", 13.5, "start", dy=-6, bold=True)
+    ax.label(0, 420, "visitors a day", "ink", 13, "start", dx=8, dy=-11, bold=True)
+    ax.label(42, 0, "fee, euros", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("ip-recipe")
+def _():
+    f = Fig(660, 300, "The numbers E 0 to E 8. The true values fall slowly from 0.63 to 0.10. The forward recipe follows them up to E 5, is visibly too low at E 6, too high at E 7 and at −0.73 at E 8. The backward recipe, from E 12 = 0 on the right, joins the true values at once.")
+    true = [0.63212, 0.36788, 0.26424, 0.20728, 0.17089, 0.14553, 0.12680, 0.11238, 0.10093, 0.09161, 0.08388, 0.07735, 0.07177]
+    forward = [0.6321, 0.3679, 0.2642, 0.2074, 0.1704, 0.1480, 0.1120, 0.2160, -0.7280]
+    back = {12: 0.0, 11: 0.08333, 10: 0.08333, 9: 0.09167, 8: 0.10093}
+    ax = _panel(f, (56, 28, 560, 220), (0, 12.6), (-0.8, 0.8), (1, 0.2), range(0, 13), (-0.8, -0.4, 0, 0.4, 0.8))
+    f.poly([(ax.X(k), ax.Y(v)) for k, v in enumerate(true)], "path", None, 2.4)
+    f.poly([(ax.X(k), ax.Y(v)) for k, v in enumerate(forward)], "warn", None, 2.2, dash=True)
+    f.poly([(ax.X(k), ax.Y(v)) for k, v in back.items()], "done", None, 2.2, dash=True)
+    for k, v in enumerate(forward):
+        ax.dot(k, v, "warn")
+    for k, v in back.items():
+        ax.dot(k, v, "done")
+    ax.label(7.3, -0.5, "forwards", "warn", 14, "end", bold=True)
+    ax.label(11, 0.08, "backwards", "done", 14, dy=-24, bold=True)
+    ax.label(1.2, 0.42, "true values", "path", 14, "start", dx=2, dy=-4, bold=True)
+    ax.label(12.6, -0.8, "number *n*", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("ip-edge")
+def _():
+    f = Fig(690, 260, "Left: a bell curve over −3.4 to 3.4 that is practically 0 at both ends. Right: a density that is 0 for negative x, jumps to 0.4 at 0 and falls from there. The height at 0 is marked.")
+    ax = _panel(f, (40, 34, 290, 170), (-3.6, 3.6), (0, 0.48), (1, 0.1), (-3, 0, 3), (0, 0.2, 0.4))
+    bx = _panel(f, (386, 34, 290, 170), (-1.5, 9), (0, 0.48), (1, 0.1), (0, 3, 6, 9), (0, 0.2, 0.4))
+    bell = lambda z: math.exp(-z * z / 2) / math.sqrt(2 * math.pi)  # noqa: E731
+    wait = lambda x: 0.4 * math.exp(-0.4 * x)  # noqa: E731
+    _under(ax, bell, -3.6, 3.6, "done")
+    _under(bx, wait, 0, 9, "done")
+    ax.plot(bell, "path", 3)
+    bx.plot(wait, "path", 3, domain=(0, 9))
+    bx.seg(-1.5, 0, 0, 0, "path", 3)
+    bx.seg(0, 0, 0, 0.4, "warn", 4)
+    bx.dot(0, 0.4, "warn")
+    for x in (-3.3, 3.3):
+        ax.dot(x, bell(x), "active")
+    ax.label(-3.3, 0.04, "0", "active", 15, dy=-10, bold=True)
+    ax.label(3.3, 0.04, "0", "active", 15, dy=-10, bold=True)
+    bx.label(0.3, 0.42, "not 0 at this end", "warn", 14, "start", bold=True)
+    return f

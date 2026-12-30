@@ -1375,6 +1375,8 @@
       url: /math/integral-calculus/antiderivatives/
     - title: Substitution
       url: /math/integral-calculus/substitution/
+    - title: Integration by Parts
+      url: /math/integral-calculus/integration-by-parts/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

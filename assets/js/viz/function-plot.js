@@ -1696,6 +1696,53 @@ function swap(p) {
 }
 /* end of swap */
 
+/* The same region by columns and by rows: integration by parts as two ways of counting. */
+const PILES = {
+  leave: { label: "6·e^(−x/3), falling", f: (x) => 6 * Math.exp(-x / 3), back: (y) => -3 * Math.log(y / 6), area: (x) => -18 * Math.exp(-x / 3), least: 0 },
+  root: { label: "2·√x, rising", f: (x) => 2 * Math.sqrt(x), back: (y) => (y * y) / 4, area: (x) => (4 / 3) * x ** 1.5, least: 0 },
+  log: { label: "2.5·ln x, rising", f: (x) => 2.5 * Math.log(x), back: (y) => Math.exp(y / 2.5), area: (x) => 2.5 * (x * Math.log(x) - x), least: 1 },
+};
+
+function rowsAndColumns(p) {
+  const s = PILES[p.which] || PILES.leave;
+  const a = Math.max(s.least, num(p.a, 0, 0, 8));
+  const b = Math.max(a + 0.5, num(p.b, 6, 0.5, 9));
+  const n = Math.round(num(p.n, 8, 2, 24));
+  const prims = [];
+  const fall = s.f(b) < s.f(a);
+  const lo = Math.min(s.f(a), s.f(b));
+  const hi = Math.max(s.f(a), s.f(b));
+  const shape = (id, points, state, width = 1) => ({ k: "path", id, closed: true, fill: true, state, width, points: points.map(([x, y]) => [sx(x), sy(y)]) });
+  const edge = (from, to, steps, at) => Array.from({ length: steps + 1 }, (_, k) => at(from + ((to - from) * k) / steps));
+  // Rising: the columns lie under the curve and the rows to the left of it. Falling: the rows are a part of the columns.
+  if (!fall) for (let k = 0; k < n; k++) {
+    const l = a + ((b - a) * k) / n;
+    const r = a + ((b - a) * (k + 1)) / n;
+    prims.push(shape(`c${k}`, [[l, 0], ...edge(l, r, 8, (x) => [x, s.f(x)]), [r, 0]], "done"));
+  }
+  if (fall) prims.push(shape("block", [[0, 0], [0, lo], [b, lo], [b, 0]], "active", 2));
+  for (let k = 0; k < n; k++) {
+    const l = lo + ((hi - lo) * k) / n;
+    const h = lo + ((hi - lo) * (k + 1)) / n;
+    prims.push(shape(`r${k}`, [[0, l], ...edge(l, h, 8, (y) => [s.back(y), y]), [0, h]], "compare"));
+  }
+  if (a > 0) prims.push(segment("ia", a, 0, a, s.f(a), "warn", { width: 2 }), segment("ja", 0, s.f(a), a, s.f(a), "warn", { width: 2 }));
+  prims.push(segment("ib", b, 0, b, s.f(b), "active", { width: 2.5 }), segment("jb", 0, s.f(b), b, s.f(b), "active", { width: 2.5 }));
+  prims.push(...curve("f", s.f, "path", { from: s.least, to: 9.8, width: 3 }));
+  prims.push({ k: "dot", id: "pa", x: sx(a), y: sy(s.f(a)), r: 5, state: "warn" }, { k: "dot", id: "pb", x: sx(b), y: sy(s.f(b)), r: 5, state: "active" });
+  const columns = s.area(b) - s.area(a);
+  const change = b * s.f(b) - a * s.f(a);
+  const rows = Math.abs(change - columns);
+  prims.push(note("n0", 0, `y = ${s.label.split(",")[0]}`, "path"), note("n1", 1, `from ${show(a)} to ${show(b)}`, "muted"));
+  const small = a > 0 ? ` minus ${show(a)} · ${show(s.f(a))}` : "";
+  return {
+    prims,
+    caption: `The rectangle at the end${a > 0 ? ", without the one at the start," : ""} is ${show(b)} · ${show(s.f(b))}${small} = ${show(change, 2)}. The rows have the area ${show(rows, 2)}. ${fall ? `The curve falls, so the area under it is rectangle plus rows: ${show(columns, 2)}.${a > 0 ? "" : " The rows are those who have left, and the block is those who are still there."}` : `The curve rises, so the area under it is rectangle minus rows: ${show(columns, 2)}.`}`,
+    panels: [{ label: "bracket", value: show(change, 2), state: "active" }, { label: "by rows", value: show(rows, 2), state: "compare" }, { label: "area under the curve", value: show(columns, 2), state: "done" }],
+  };
+}
+/* end of rows */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1846,6 +1893,11 @@ const FAMILIES = {
     title: "One integral on two rulers",
     fields: [{ name: "which", label: "new ruler", type: "select", value: "half", options: Object.entries(SWAPS).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "start at x", -4, 3, 0.5, 0), slider("n", "strips", 1, 30, 1, 8), slider("k", "look at strip", 1, 30, 1, 3)],
     build: swap,
+  },
+  rows: {
+    title: "Columns, rows and the rectangle at the end",
+    fields: [{ name: "which", label: "curve", type: "select", value: "leave", options: Object.entries(PILES).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "from", 0, 8, 0.5, 0), slider("b", "to", 0.5, 9, 0.5, 6), slider("n", "rows", 2, 24, 1, 8)],
+    build: rowsAndColumns,
   },
   columns: {
     title: "An area between two staircases",
