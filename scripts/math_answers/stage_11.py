@@ -849,3 +849,85 @@ def _(a):
     s50 = 4 * math.fsum((-1) ** k / (2 * k + 1) for k in range(50))
     many = 4 * math.fsum((-1) ** k / (2 * k + 1) for k in range(500000))
     a(24, f"{many:.15f}" == "3.141590653589793" and rounds_to(s50, "3.121594652591") and close(3.121594652591 + 0.02 - 1 / 500000, 3.141592652591, 1e-13) and abs(3.141592652591 + 5 / (16 * 50**5) - pi) < 2e-12 and close(500000**-3 / 4, 2e-18), says="(a) One wrong digit, then right ones again. (c) c = −¼. (d) 1/N is a single digit here, and the next term stands in the 18th place. (e) 3.14159265.")
+
+
+# ----- Stage 11 paper lab -----
+
+
+@page(S + "paper-lab/")
+def _(a):
+    ln, exp, sqrt, sin, cos, pi, fact = math.log, math.exp, math.sqrt, math.sin, math.cos, math.pi, math.factorial
+    light = lambda b, c: (1 - b * c) / sqrt(1 - b * b)
+    curly = lambda b: 1 / sqrt(1 - b * b) - 1
+
+    def ladder(al, be, ga, de):
+        p = al
+        q = p * al - 2 * be
+        r = q * al - p * be + 3 * ga
+        return p, q, r, r * al - q * be + p * ga - 4 * de
+
+    def factors(s, n):
+        value = 1
+        for k in range(1, n + 1):
+            value *= 1 - (s / (k * pi)) ** 2
+        return value
+
+    # 1 one flash
+    a(1, close(light(0.6, 1), 0.5) and close(light(0.6, -1), 2) and close(light(0.6, 0), 1.25) and close(light(0.3, -1), sqrt(1.3 / 0.7)) and close(light(0.6, 1 / 3), 1) and rounds_to(math.degrees(math.acos(1 / 3)), "70.5") and abs(light(0.01, 0.4) - (1 - 0.004 + 0.00005)) < 1e-6 and close((1 - sqrt(1 - 1e-4)) / 0.01, 0.005, 1e-3), says="(a) 0.5, 2 and 1.25. (b) The factor of the pitch, lesson 11.4. (c) 1 − b cos φ + b²/2; only the first order knows the direction. (d) 70.5°; for small b the cosine is about b/2.")
+    # 2 two flashes
+    a(2, close(light(0.6, 1) + light(0.6, -1), 2.5) and close(2 / 0.8, 2.5) and close(light(0.6, 0.37) + light(0.6, -0.37), 2.5), says="(a) It cancels. (b) 2.5 on both ways. (c) The body stays at rest. (d) L; the effect begins with the second order.")
+    # 3 two books
+    a(3, 137 - 2.5 == 134.5 and 134.5 - 98 == 36.5 and 187 - 100 == 87 and 184.5 - 98 == 86.5 and close(2 * curly(0.6), 0.5), says="(a) 98, 134.5; 37 and 36.5. (b) 187, 184.5; the difference 0.5 stays. (c) No. (d) K₀ − K₁ would no longer be known.")
+    # 4 the bracket
+    a(4, close(curly(0.2), 0.02 + 3 / 8 * 0.2**4 + 5 / 16 * 0.2**6, 1e-4) and _all([(0.75 * 0.0001**2 * 1e9, "7.5"), (0.75 * 0.01, "0.0075"), (sqrt(0.01 / 0.75), "0.115"), (0.115 * 300000 / 1000, "34"), (0.18 + 3 / 8 * 0.6**4, "0.2286"), (curly(0.1), "0.0050378")]) and close(curly(0.6), 0.25), says="(a) ½b² + ⅜b⁴ + (5/16)b⁶ + … (b) In v/V. (c) ¾b²; 7.5 · 10⁻⁹ and 0.75 per cent. (d) Up to 0.115 of the speed of light.")
+    # 5 exact or not
+    a(5, close(0.5 / curly(0.6), 2) and rounds_to(0.5 / 0.18, "2.78") and close(curly(1e-3) / (1e-6 / 2), 1, 1e-5), says="(a) m₀ − m₁ = L/V². (b) The mass is a limit for v → 0, so the result is exact. (c) The bracket cancels, nothing is neglected. (d) Because every reader trusted ½mv².")
+    # 6 momentum
+    a(6, close(light(0.6, -1) - light(0.6, 1), 1.5) and close(2 * 0.6 / 0.8, 1.5) and all(close((light(b, -1) - light(b, 1)) * sqrt(1 - b * b) / b, 2) for b in (0.01, 0.3, 0.9)), says="(a) (L/2)(1 ∓ b)/√(1 − b²); the backward one. (b) (L/V²)v/√(1 − b²), backwards. (c) The mass, by L/V². (d) The same, exactly. (e) Second order in the energy, first order in the momentum.")
+    # 7 how much
+    a(7, _all([(2.99792458**2, "8.98755"), (100 * (9 / 2.99792458**2 - 1), "0.14"), (15 * 3600 / 9e16 * 1e13, "6"), (1e-15 * 2000 / 6e-13, "3.3"), (4186 * 80 / 1000, "335"), (4186 * 80 / 9e16 * 1e12, "3.7"), (1 / 3.72e-12 / 1e9, "269"), (9e13 / 3.6e6 / 1e6, "25"), (25e6 / 3500, "7143"), (3.83e26 / 9e16 / 1e9, "4.3"), (1e10 * 3.156e7 / 1e17, "3.16"), (3.83e26 / 9e16 * 3.156e17 / 1e27, "1.3"), (100 * 1.343e27 / 2e30, "0.07")]), says="(a) It is V² in cm²/s²; 0.14 per cent too large. (b) 6 · 10⁻¹³ kilograms. (c) 3.7 · 10⁻¹² kilograms. (d) 25 million kilowatt-hours, about 7,000 households. (e) 4.3 million tonnes; 0.07 per cent.")
+    # 8 radium
+    a(8, 365.25 * 24 == 8766 and _all([(100 * 4.184e7 * 8766 / 1e13, "3.67"), (3.67e13 / 9e20 * 1e8, "4.1"), (1 / 0.041, "24"), (0.041 * 25, "1.0")]) and -1.4 - 4.4 < 0 < -1.4 + 4.4, says="(a) 4.1 · 10⁻⁸ grams. (b) About 25 years. (c) Lost gas, and the precision of the balance. (d) No deviation larger than a few parts in ten million; that is a strong test and no proof.")
+    # 9 the tail
+    ten = sum(F(1, k * k) for k in range(1, 11))
+    corr = [F(1, 10), F(-1, 200), F(1, 6000), F(-1, 3 * 10**6), F(1, 42 * 10**7), F(-1, 30 * 10**9)]
+    value = lambda n: float(ten + sum(corr[:n]))
+    a(9, 1 + 2 * F(-1, 2) == 0 and 1 + 3 * F(-1, 2) + 3 * F(1, 6) == 0 and 1 + 4 * F(-1, 2) + 6 * F(1, 6) == 0 and 1 + 5 * F(-1, 2) + 10 * F(1, 6) + 5 * F(-1, 30) == 0 and rounds_to(float(ten), "1.549767731167") and abs(value(4) - 1.644934064501) < 2e-12 and abs(value(4) - pi**2 / 6) < 5e-9 and abs(value(6) - 1.644934066849) < 2e-12 and abs(value(6) - pi**2 / 6) < 1e-12 and close(sqrt(6 * 1.6449340668482264364), pi, 1e-15) and rounds_to(sqrt(6 * 1.644934066842264364), "3.141592653584") and "1.6449340668482264364".replace("066848", "06684", 1) == "1.644934066842264364", says="(a) One term more, 1/N². (b) a = −½, b = ⅙. (c) Eight digits with four corrections, eleven with six. (d) The translation, the 8 in the twelfth place. (e) It gets better, then worse; stop at the smallest term.")
+    # 10 a polynomial
+    al, be = F(1, 2) + F(1, 3) + F(1, 6), F(1, 6) + F(1, 12) + F(1, 18)
+    a(10, al == 1 and be == F(11, 36) and al * al - 2 * be == F(7, 18) == F(1, 4) + F(1, 9) + F(1, 36) and ladder(4, 6, 4, 1) == (4, 4, 4, 4) and 16 - 24 + 16 + 4 == 12, says="(a) The sum is 1. (b) 7/18 on both ways. (c) It must be −4δ.")
+    # 11 y = 1
+    odd = sum(1 / (2 * k + 1) ** 2 for k in range(10))
+    a(11, close(4 / pi * (pi / 4), 1) and close(2 * 4 / pi**2 * pi**2 / 8, 1) and _all([(odd, "1.2087"), (odd + 0.025, "1.2337"), (pi**2 / 8, "1.2337")]) and F(4, 3) * F(1, 8) == F(1, 6), says="(a) π/2 + 2πk; the curve touches there. (b) 1 − ⅓ + ⅕ − … = π/4. (c) 1 + 1/9 + 1/25 + … = π²/8. (d) π²/6.")
+    # 12 another order
+    new = math.fsum(1 / (8 * k + 1) + 1 / (8 * k + 5) - 1 / (4 * k + 3) for k in range(100000))
+    a(12, _all([(new, "0.95868"), (pi / 4 + ln(2) / 4, "0.9587"), (4 / pi * 0.9587, "1.22"), (ln(2) / 4, "0.1733"), (pi / 4, "0.7854")]), says="(a) 0.9587, and the sum of the 1/A would be 1.22. (b) For windows that grow evenly on both sides. (c) No, that sum converges absolutely.")
+    # 13 slips
+    first = [sum((1 if k % 4 < 2 else -1) / (2 * k + 1) for k in range(n)) for n in range(13)]
+    rows = [(1, 1), (2, 1), (4, -1), (5, -1), (7, 1), (8, 1), (10, -1), (11, -1), (13, 1), (14, 1), (16, -1), (17, -1)]
+    second = lambda n: sum(sg / k for k, sg in rows[:n])
+    four = sum(1 / (2 * k + 1) ** 4 for k in range(200))
+    a(13, _all([(first[6], "1.1925"), (first[8], "1.0489"), (first[10], "1.1604"), (first[12], "1.0693"), (pi / (2 * sqrt(2)), "1.1107"), (2 * (1 / 9 + 1 / 11), "0.404"), (1.1107 - 0.404, "0.71"), (2 * pi / (3 * sqrt(3)), "1.2092"), (second(10), "1.2753"), (second(12), "1.1540"), (four, "1.0147"), (pi**4, "97.41"), (2 * four / pi**4, "0.0208"), ((pi / 2) ** 4, "6.088"), (2 * four / (pi / 2) ** 4, "0.3333")]) and all(close(sin(k * pi / 4), sqrt(0.5)) for k in (1, 3, -5, -7, 9, 11, -13, -15)), says="(a) 1 + ⅓ − ⅕ − 1/7 + 1/9 + 1/11 − …. (b) The signs of 1/9 and 1/11. (c) The sign of ⅛. (d) No; q instead of p.")
+    # 14 the sine as a product
+    p, q, r, _ = ladder(F(1, 6), F(1, 120), F(1, 5040), F(1, fact(9)))
+    a(14, (p, q, r) == (F(1, 6), F(1, 90), F(1, 945)) and F(1, 540) - F(1, 720) + F(1, 1680) == F(1, 945) and _all([(pi**4 / 90, "1.0823"), (pi**6 / 945, "1.0173"), (1 + 1 / 16 + 1 / 81 + 1 / 256, "1.0788"), (1 / (3 * 4.5**3), "0.0037"), (1 - 0.0370 + 0.0080 - 0.0029 + 0.0014, "0.9695"), (pi**3 / 32, "0.9689")]), says="(a) π²/6. (b) 1/90, π⁴/90. (c) 1/945, π⁶/945. (d) The third powers cancel or alternate; the method is blind to this sum.")
+    # 15 testing it
+    a(15, F(3, 4) * F(15, 16) * F(35, 36) == F(175, 256) and _all([(2 / pi, "0.63662"), (175 / 256, "0.6836"), (factors(pi / 2, 10), "0.65195"), (100 * (0.6836 / 0.63662 - 1), "7"), (100 * (0.65195 / 0.63662 - 1), "2.4"), (exp(-0.25 / 10.5), "0.97647"), (0.65195 * 0.97647, "0.63661"), (factors(10, 10), "-0.145"), (sin(10) / 10, "-0.0544"), ((10 / pi) ** 2, "10.1"), (factors(10, 10) * exp(-0.965), "-0.0552")]), says="(a) 2/π, Wallis' product. (b) 0.6836 and 0.65195; 7 and 2.4 per cent. (c) 0.63661. (d) The size of s²/π² counts; N must be much larger than it.")
+    # 16 complex zeros
+    z = 0.7 + 1.3j
+    a(16, abs(cmath.sin(z) - (sin(0.7) * math.cosh(1.3) + 1j * cos(0.7) * math.sinh(1.3))) < 1e-12 and close(abs(cmath.sin(z)) ** 2, sin(0.7) ** 2 + math.sinh(1.3) ** 2) and rounds_to(math.sinh(1), "1.175"), says="(a), (b) as shown. (c) Only at the multiples of π on the line. Yes.")
+    # 17 the impostor
+    sinc = math.sinh(pi) / pi
+    a(17, F(-1, 6) + F(1, 12) == F(-1, 12) and _all([(math.sinh(pi), "11.549"), (sinc, "3.676"), (exp(-(pi**2) / 12), "0.4393"), (exp(-(pi**2) / 12) * sinc, "1.615"), (abs(factors(1j * pi, 10)), "3.3428"), (exp(1 / 10.5), "1.0999"), (3.3428 * 1.0999, "3.677"), (abs(factors(1j * pi, 100)) * exp(1 / 100.5), "3.67608"), (sinc, "3.67608")]), says="(a) The same zeros, and f(0) = 1. (b) π²/12. (c) A series can have a factor without zeros, a polynomial can't. (d) At s = iπ: 3.676 against 1.615; the product gives 3.677.")
+    # 18 the second road
+    area, coeff, good = F(1), F(1), True
+    for n in range(1, 12):
+        area, coeff = area * F(2 * n, 2 * n + 1), coeff * F(2 * n - 1, 2 * n)
+        good = good and area * coeff / (2 * n + 1) == F(1, (2 * n + 1) ** 2)
+    a(18, good and F(1, 2) * F(1, 3) * F(2, 3) == F(1, 9) and F(3, 8) * F(1, 5) * F(8, 15) == F(1, 25) and close(sum(1 / (2 * k + 1) ** 2 for k in range(20000)) + 1 / 80000, pi**2 / 8, 1e-8), says="(a) π²/8. (b) As shown. (c) 1/(2n + 1)², so the odd squares give π²/8. (d) Positive terms, bounded from both sides.")
+    # 19 fractions
+    row = [sum(math.gcd(i, j) == 1 for j in range(1, 11)) for i in range(1, 11)]
+    a(19, row == [10, 5, 7, 5, 8, 3, 9, 5, 7, 4] and sum(row) == 63 and sum(math.gcd(i, j) == 1 for i in range(1, 101) for j in range(1, 101)) == 6087 and F(1, 4) * F(1, 81) == F(1, 18**2) and _all([(3 / 4 * 8 / 9 * 24 / 25 * 48 / 49, "0.627"), (6 / pi**2, "0.608")]), says="(a) 1/4, 1/r², 1 − 1/r². (b) 0.627 with four primes. (c) Every 1/n² exactly once. (d) 6/π² = 0.608. (e) 63 of 100.")
+    # figures and code
+    a("orchard", sum(math.gcd(i, j) == 1 for i in range(1, 21) for j in range(1, 21)) == 255, says="The filled dots are the trees that you can see")
+    a("power station", rounds_to(3e9 * 3.156e7 / 9e16, "1.1"), says="The heat of a large power station weighs about a kilogram a year")

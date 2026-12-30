@@ -2207,3 +2207,156 @@ def _():
     f.text(363, 304, "particles a second", "ink", 13)
     f.text(84, 14, "clicks a second", "ink", 13, "start")
     return f
+
+
+# -- 11.10 paper lab ----------------------------------------------------------
+
+
+@figure("lab11-flashes")
+def _():
+    f = Fig(660, 230, "Left: a body at rest sends out two equal arrows, one to each side. Right: the same body flies to the left. Its arrow to the right is half as long as before, its arrow to the left is twice as long.")
+    for x, title in ((160, "seen from the body"), (485, "seen from the gliding system")):
+        f.text(x, 26, title, "ink", 14.5, bold=True)
+    y = 112
+    for x, left, right in ((160, 60, 60), (500, 120, 30)):
+        f.line(x - 14, y, x - 8 - left, y, "active", 4)
+        f.head(x - 14, y, x - 16 - left, y, "active", 14)
+        f.line(x + 14, y, x + 8 + right, y, "active", 4)
+        f.head(x + 14, y, x + 16 + right, y, "active", 14)
+        f.circle(x, y, 13, "path", "path", 2)
+    f.text(116, 92, "½ L", "active", 13.5)
+    f.text(204, 92, "½ L", "active", 13.5)
+    f.line(520, 160, 440, 160, "muted", 1.8, arrow=True)
+    f.text(480, 182, "the body moves", "muted", 13)
+    f.text(160, 182, "the body rests", "muted", 13)
+    f.line(330, 44, 330, 206, "muted", 1.2, dash=True)
+    return f
+
+
+@figure("lab11-books")
+def _():
+    f = Fig(640, 320, "Two pairs of columns. Before: the first book has 100, the second 137, which is 37 more. After: 98 and 134.5, which is 36.5 more.")
+    base = 262
+    for x, name, e, h, le, lh, gap in ((90, "before", 110, 220, "100", "137", "37"), (360, "after", 80, 176, "98", "134.5", "36.5")):
+        f.rect(x, base - e, 62, e, "path", "path", 1.8)
+        f.rect(x + 84, base - h, 62, e, "path", None, 0)
+        f.rect(x + 84, base - e, 62, e, "path", "path", 1.8)
+        f.rect(x + 84, base - h, 62, h - e, "active", "active", 1.8)
+        f.text(x + 31, base - e - 9, le, "ink", 14, bold=True)
+        f.text(x + 115, base - h - 9, lh, "ink", 14, bold=True)
+        f.text(x + 31, base + 19, "E", "ink", 14)
+        f.text(x + 115, base + 19, "H", "ink", 14)
+        f.text(x + 73, base + 44, name, "muted", 14)
+        f.text(x + 156, base - (e + h) / 2 + 5, gap + " more", "active", 14, "start", bold=True)
+    f.line(60, base, 600, base, "ink", 1.8)
+    return f
+
+
+@figure("lab11-bracket")
+def _():
+    f = Fig(680, 340, "The curly bracket over the speed as a share of the speed of light. It starts flat, passes 0.25 at 0.6 and climbs steeply near 1. The curve one half b squared lies below it and reaches only 0.4 at 0.9. With the next term the curve reaches 0.65 at 0.9.")
+    ax = _panel(f, (60, 26, 580, 256), (0, 1), (0, 1.4), (0.2, 0.2), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4))
+    ax.plot(lambda b: b * b / 2, "compare", 2.6)
+    ax.plot(lambda b: b * b / 2 + 3 * b**4 / 8, "active", 2.6)
+    ax.plot(lambda b: 1 / math.sqrt(1 - b * b) - 1, "path", 3.2, domain=(0, 0.9115))
+    ax.label(0.885, 1.14, "the curly bracket", "path", 14, "end", dx=-12, bold=True)
+    ax.label(0.9, 0.95, "two terms", "active", 14, "start", dx=2, bold=True)
+    ax.label(0.86, 0.86**2 / 2, "one term", "compare", 14, "start", dx=-8, dy=24, bold=True)
+    f.text(350, 318, "speed as a share of the speed of light", "ink", 13)
+    return f
+
+
+@figure("lab11-scale")
+def _():
+    f = Fig(700, 270, "A scale of masses from ten to the minus 15 to ten to the 12 kilograms. A phone battery, a litre of hot water and a gram of radium in a year lie between ten to the minus 13 and ten to the minus 10. The finest scales begin at ten to the minus 10. A large power station loses about one kilogram in a year, the Sun four billion kilograms a second.")
+    X = lambda e: 40 + (e + 15) * 23
+    f.line(30, 150, 676, 150, "ink", 2, arrow=True)
+    for e in range(-15, 13, 3):
+        f.line(X(e), 144, X(e), 156, "ink", 1.6)
+        f.text(X(e), 176, "1 kg" if e == 0 else "10" + str(e).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")), "muted", 12.5)
+    for e, up, name, colour, anchor, dx in ((-12.22, 86, "a phone battery, full to empty", "path", "start", -6), (-11.43, 60, "a litre of water, 20 to 100 °C", "path", "start", -6), (-10.39, 34, "a gram of radium in a year", "path", "start", -6), (0.02, 60, "a power station in a year", "active", "middle", 0), (9.63, 34, "the Sun in a second", "active", "end", 46)):
+        f.dot(X(e), 150, colour, 5)
+        f.line(X(e), 144, X(e), 150 - up + 4, colour, 1.3)
+        f.text(X(e) + dx, 150 - up - 4, name, colour, 13, anchor)
+    f.rect(X(-10), 196, 676 - X(-10), 12, "muted", "muted", 1, r=3)
+    f.text(X(-10), 230, "the finest scales begin to feel something here", "muted", 13, "start")
+    return f
+
+
+@figure("lab11-arcs")
+def _():
+    f = Fig(700, 270, "A sine wave from minus 3.9 p to 3.9 p with a level line at 0.71. On the right it meets the wave at A, p minus A, 2p plus A and 3p minus A, on the left at minus p minus A, minus 2p plus A, minus 3p minus A and minus 4p plus A. A dashed line at 1 touches the tops.")
+    p = math.pi
+    ax = Axes(f, (30, 40, 640, 170), (-4.1 * p, 4.1 * p), (-1.35, 1.45), grid=(p, 1), ticks=(p, 5), xname="s", yname="", tick_labels=False)
+    ax.plot(math.sin, "path", 2.6)
+    ax.seg(-4.1 * p, 1, 4.1 * p, 1, "muted", 1.4, dash=True)
+    h = math.sin(p / 4)
+    ax.seg(-4.1 * p, h, 4.1 * p, h, "active", 2)
+    for k, name, side in ((0.25, "A", "end"), (0.75, "p − A", "start"), (2.25, "2p + A", "end"), (2.75, "3p − A", "start"), (-1.25, "−p − A", "start"), (-1.75, "−2p + A", "end"), (-3.25, "−3p − A", "start"), (-3.75, "−4p + A", "end")):
+        ax.seg(k * p, h, k * p, 0, "warn", 1.2, dash=True)
+        ax.dot(k * p, h, "warn")
+        ax.label(k * p, -1.35, name, "warn", 12, side, dy=26, dx=10 if side == "end" else -10)
+    for k in (-3, -2, -1, 1, 2, 3):
+        ax.label(k * p, 0, {1: "p", -1: "−p"}.get(k, f"{k}p".replace("-", "−")), "muted", 12, "start", dx=5, dy=14 if k % 2 == 0 else -10)
+    ax.label(-4.1 * p, 1, "y = 1", "muted", 12.5, "start", dx=2, dy=-10)
+    return f
+
+
+def _euler(s, n):
+    v = 1.0
+    for k in range(1, n + 1):
+        v *= 1 - (s / (k * math.pi)) ** 2
+    return v
+
+
+@figure("lab11-product")
+def _():
+    f = Fig(700, 350, "The sine divided by its angle from 0 to 12, falling from 1 through zeros at 3.14, 6.28 and 9.42. The product with one factor leaves the picture after its first zero. With three factors it follows through three zeros and then drops. With ten factors it swings a little too far but keeps all zeros.")
+    ax = _panel(f, (56, 24, 610, 280), (0, 12), (-0.8, 1.1), (1, 0.2), range(0, 13), (-0.8, -0.4, 0, 0.4, 0.8), fy=lambda v: show(v, 1))
+    ax.seg(0, 0, 12, 0, "ink", 1.4)
+    ax.plot(lambda s: math.sin(s) / s if s else 1.0, "muted", 6)
+    ax.plot(lambda s: _euler(s, 1), "warn", 2, domain=(0, 4.21))
+    ax.plot(lambda s: _euler(s, 3), "active", 2, domain=(0, 9.76))
+    ax.plot(lambda s: _euler(s, 10), "path", 2)
+    ax.label(4.2, -0.72, "1 factor", "warn", 13.5, "end", dx=-10, bold=True)
+    ax.label(9.72, -0.7, "3 factors", "active", 13.5, "end", dx=-10, bold=True)
+    ax.label(10.9, 0.0, "10 factors", "path", 13.5, "middle", dy=26 if _euler(10.9, 10) > 0 else -26, bold=True)
+    ax.label(1.9, math.sin(1.9) / 1.9, "sin s / s", "ink", 13.5, "start", dx=16, dy=-14, bold=True)
+    return f
+
+
+@figure("lab11-impostor")
+def _():
+    f = Fig(680, 330, "Two curves from minus 6.5 to 6.5 with the value 1 at 0 and the zeros at plus and minus 3.14 and 6.28. The sine divided by its angle dips to minus 0.22 between the zeros, the other curve dips to minus 1.6.")
+    ax = _panel(f, (50, 24, 600, 280), (-6.6, 6.6), (-1.8, 1.3), (1, 0.5), range(-6, 7), (-1.5, -1, -0.5, 0, 0.5, 1), fy=lambda v: show(v, 1))
+    ax.seg(-6.6, 0, 6.6, 0, "ink", 1.4)
+    g = lambda s: math.sin(s) / s if s else 1.0
+    ax.plot(g, "path", 3)
+    ax.plot(lambda s: math.exp(s * s / 12) * g(s), "warn", 3)
+    for k in (-2, -1, 1, 2):
+        ax.dot(k * math.pi, 0, "ink")
+    ax.dot(0, 1, "ink")
+    ax.label(4.6, g(4.6), "sin s / s", "path", 14, "middle", dy=26, bold=True)
+    ax.label(3.72, -1.0, "the impostor", "warn", 14, "end", dx=-14, bold=True)
+    return f
+
+
+@figure("lab11-orchard")
+def _():
+    f = Fig(420, 400, "A square grid of 20 by 20 places. 255 of the 400 are filled dots, scattered in a pattern with rows and lanes. The others are small and hollow. No filled dot has another dot on the straight line between itself and the lower left corner.")
+    a, x0, y0 = 17.5, 40, 366
+    f.line(x0, y0, x0 + 21 * a, y0, "ink", 1.6)
+    f.line(x0, y0, x0, y0 - 20.8 * a, "ink", 1.6)
+    for i in range(1, 21):
+        for j in range(1, 21):
+            x, y = x0 + i * a, y0 - j * a
+            if math.gcd(i, j) == 1:
+                f.dot(x, y, "path", 5)
+            else:
+                f.hollow(x, y, "muted", 2.4)
+    f.dot(x0, y0, "active", 6)
+    f.text(x0 - 4, y0 + 22, "you", "active", 13.5, bold=True)
+    for k in (5, 10, 15, 20):
+        f.text(x0 + k * a, y0 + 20, str(k), "muted", 12)
+        f.text(x0 - 10, y0 - k * a + 4, str(k), "muted", 12, "end")
+    return f

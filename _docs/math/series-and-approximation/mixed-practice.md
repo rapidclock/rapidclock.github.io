@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/series-and-approximation/stirling-and-asymptotic-formulas/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/paper-lab/
 ---
 
 In the lesson on tests every series wants to be tested. Outside, a series does not say what it wants. Often there is not even a series, only a cable on a boat, a hat full of names, a counter that clicks. You have to see that something is being added up without end, or that something small is hiding behind something large.
