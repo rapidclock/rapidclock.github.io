@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/variance-and-covariance/
   - /math/integral-calculus/improper-integrals/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/several-random-variables/
 ---
 
 ## The problem

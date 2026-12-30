@@ -729,3 +729,180 @@ def _():
     f.text(x0 - (y1 - y0), y1 + 20, "−1 km", "ink", 13)
     f.text(x0, 214, "equal angles, unequal distances", "muted", 13)
     return f
+
+
+# -- 14.7 several random variables ----------------------------------------------------
+
+
+def _spots(n, seed):
+    """The same cloud of points in the unit square every time, without clumps."""
+    rng = random.Random(seed)
+    return [((i + rng.random()) / n, (i * 0.6180339887 + 0.13 * rng.random()) % 1) for i in range(n)]
+
+
+@figure("sv-fence")
+def _():
+    f = Fig(600, 320, "Two copies of the same cloud of points, dense near the lower left corner. On the left the square up to 15 days on both axes is shaded, on the right the triangle below the slanting line from 15 to 15.")
+    cloud = [(-10 * math.log(1 - 0.999 * u), -10 * math.log(1 - 0.999 * v)) for u, v in _spots(170, 7)]
+    for x0, kind in ((46, "square"), (344, "triangle")):
+        ax = _Open(f, (x0, 30, 236, 236), (0, 32), (0, 32))
+        corner = [(0, 0), (15, 0), (15, 15), (0, 15)] if kind == "square" else [(0, 0), (15, 0), (0, 15)]
+        f.poly([(ax.X(a), ax.Y(b)) for a, b in corner], "warn", "warn", 2, closed=True)
+        for a, b in cloud:
+            if a < 32 and b < 32:
+                lost = max(a, b) < 15 if kind == "square" else a + b < 15
+                f.dot(ax.X(a), ax.Y(b), "warn" if lost else "path", 2.6)
+        f.line(ax.X(0), ax.Y(0), ax.X(32) + 6, ax.Y(0), "ink", 1.5)
+        f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(32) - 6, "ink", 1.5)
+        for v in (0, 15, 30):
+            f.text(ax.X(v), ax.Y(0) + 17, str(v), "ink", 12.5)
+            if v:
+                f.text(ax.X(0) - 8, ax.Y(v), str(v), "ink", 12.5, "end")
+        f.text(ax.X(16), 14, "both on" if kind == "square" else "one in the bag", "ink", 14, bold=True)
+        f.text(ax.X(16), ax.Y(0) + 37, "days of the first radio", "ink", 13)
+    return f
+
+
+@figure("sv-map")
+def _():
+    f = Fig(480, 400, "A tilted oval cloud of points. Above it a bell curve, the shadow on the x axis, on the right another one, the shadow on the y axis. A thin vertical strip through the cloud carries a narrower bell that lies higher than the middle.")
+    ax = _Open(f, (40, 110, 260, 260), (-3, 3), (-3, 3))
+    rho = 0.75
+    for u, v in _spots(240, 3):
+        r, t = math.sqrt(-2 * math.log(1 - 0.995 * u)), 2 * math.pi * v
+        a, b = r * math.cos(t), r * math.sin(t)
+        b = rho * a + math.sqrt(1 - rho * rho) * b
+        if abs(a) < 3 and abs(b) < 3:
+            f.dot(ax.X(a), ax.Y(b), "muted", 2.3)
+    bell = lambda x, m, s: math.exp(-((x - m) ** 2) / (2 * s * s)) / s  # noqa: E731
+    f.rect(ax.X(1.2) - 4, ax.Y(3), 8, 260, "active", "active", 1.2)
+    grid = [-3 + 6 * i / 80 for i in range(81)]
+    f.poly([(ax.X(1.2) + 5 + 40 * bell(y, 1.2 * rho, math.sqrt(1 - rho * rho)), ax.Y(y)) for y in grid if -1.3 < y < 3], "active", None, 2.8)
+    f.poly([(ax.X(x), 100 - 66 * bell(x, 0, 1)) for x in grid], "path", None, 2.8)
+    f.poly([(312 + 66 * bell(y, 0, 1), ax.Y(y)) for y in grid], "path", None, 2.8)
+    f.line(ax.X(-3), 100, ax.X(3), 100, "ink", 1.3)
+    f.line(312, ax.Y(-3), 312, ax.Y(3), "ink", 1.3)
+    f.line(ax.X(-3), ax.Y(-3), ax.X(3), ax.Y(-3), "ink", 1.5)
+    f.line(ax.X(-3), ax.Y(-3), ax.X(-3), ax.Y(3), "ink", 1.5)
+    f.text(ax.X(1.2), ax.Y(-3) + 16, "x", "active", 14, bold=True)
+    f.text(ax.X(-2.0), 40, "shadow on X", "path", 13.5, bold=True)
+    f.text(386, ax.Y(-1.0), "shadow on Y", "path", 13.5, "start", bold=True)
+    f.text(386, ax.Y(1.4), "slice at x", "active", 13.5, "start", bold=True)
+    return f
+
+
+@figure("sv-dice")
+def _():
+    f = Fig(560, 270, "On the left a square of 36 cells with the sums from 2 to 12, in which the five cells with the sum 6 lie on a diagonal. On the right the columns 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, with the column for 6 marked.")
+    size = 34
+    for a in range(1, 7):
+        for b in range(1, 7):
+            x, y = 34 + size * (a - 1), 16 + size * (6 - b)
+            hit = a + b == 6
+            f.rect(x, y, size, size, "active" if hit else "muted", "active" if hit else None, 1.2)
+            f.text(x + size / 2, y + size / 2, str(a + b), "active" if hit else "ink", 13.5, bold=hit)
+    for k in range(1, 7):
+        f.text(34 + size * (k - 0.5), 16 + 6 * size + 15, str(k), "muted", 12.5)
+        f.text(24, 16 + size * (6.5 - k), str(k), "muted", 12.5, "end")
+    for s in range(2, 13):
+        n = 6 - abs(7 - s)
+        x = 284 + 23 * (s - 2)
+        for i in range(n):
+            f.rect(x, 220 - 23 * (i + 1), 23, 23, "active" if s == 6 else "path", "active" if s == 6 else "path", 1.2)
+        f.text(x + 11.5, 235, str(s), "active" if s == 6 else "ink", 12.5, bold=s == 6)
+    f.text(410, 256, "sum of the two dice", "ink", 13)
+    return f
+
+
+@figure("sv-tent")
+def _():
+    f = Fig(600, 190, "Three densities: a rectangle from 0 to 1, a tent from 0 to 2 with its top at 1, and a rounded hill from 0 to 3 with its top at one and a half.")
+
+    def three(x):
+        if x < 1:
+            return x * x / 2
+        return (-2 * x * x + 6 * x - 3) / 2 if x < 2 else (3 - x) ** 2 / 2
+
+    shapes = [(1, [(0, 0), (0, 1), (1, 1), (1, 0)]), (2, [(0, 0), (1, 1), (2, 0)]), (3, [(3 * i / 60, three(3 * i / 60)) for i in range(61)])]
+    x0 = 30
+    for n, points in shapes:
+        scale = 56
+        f.poly([(x0 + scale * a, 130 - 100 * b) for a, b in points], "path", "path", 2.8, closed=True)
+        f.line(x0 - 10, 130, x0 + scale * n + 10, 130, "ink", 1.5)
+        for v in range(n + 1):
+            f.text(x0 + scale * v, 147, str(v), "ink", 12.5)
+        f.text(x0 + scale * n / 2, 172, ["one", "two", "three"][n - 1], "ink", 14, bold=True)
+        x0 += scale * n + 80
+    return f
+
+
+@figure("sv-rolls")
+def _():
+    f = Fig(540, 304, "A rectangle, 20 minutes wide and 10 high. The region left of a slanting line that runs from 8 at the bottom to 18 at the top is shaded. Three lines across it, near the bottom, in the middle and near the top, get longer from below upwards.")
+    ax = _Open(f, (76, 36, 430, 200), (0, 20), (0, 10))
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in ((0, 0), (8, 0), (18, 10), (0, 10))], "done", "done", 1.4, closed=True)
+    f.rect(ax.X(0), ax.Y(10), 430, 200, "ink", None, 1.6)
+    f.line(ax.X(8), ax.Y(0), ax.X(18), ax.Y(10), "done", 3)
+    for y, n in ((1.2, 9.2), (5, 13), (8.8, 16.8)):
+        f.line(ax.X(0), ax.Y(y), ax.X(n), ax.Y(y), "active", 3.4)
+        f.dot(ax.X(n), ax.Y(y), "active", 4.5)
+    f.text(ax.X(5), ax.Y(6.9), "you get rolls", "done", 15, bold=True)
+    f.text(ax.X(15.6), ax.Y(2.4), "you are too early", "muted", 15, bold=True)
+    for v in (0, 8, 18, 20):
+        f.text(ax.X(v), ax.Y(0) + 17, str(v), "ink", 12.5)
+    for v in (0, 5, 10):
+        f.text(ax.X(0) - 9, ax.Y(v), str(v), "ink", 12.5, "end")
+    f.text(ax.X(10), 276, "x: the rolls come so many minutes after 7:00", "ink", 13)
+    f.text(24, 14, "y: you come so many minutes after 7:08", "ink", 13, "start")
+    return f
+
+
+@figure("sv-ten")
+def _():
+    f = Fig(560, 230, "A narrow bell around 50 days. A dashed line at 54 days cuts off a small tail on the right. Far to the right, where the curve has long reached the axis, another dashed line stands at 63 days.")
+    ax = _Open(f, (24, 20, 512, 156), (38, 66), (0, 1.08))
+    s = math.sqrt(10)
+    bell = lambda x: math.exp(-((x - 50) ** 2) / (2 * s * s))  # noqa: E731
+    f.poly([(ax.X(54.05), ax.Y(0))] + [(ax.X(54.05 + i * 0.2), ax.Y(bell(54.05 + i * 0.2))) for i in range(51)] + [(ax.X(64.05), ax.Y(0))], "warn", "warn", 1.2, closed=True)
+    _curve(ax, bell, 38, 66, "path", 3, 160)
+    f.line(ax.X(38), ax.Y(0), ax.X(66), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(54.05), ax.Y(0), ax.X(54.05), ax.Y(0.86), "done", 2.4, dash=True)
+    f.text(ax.X(54.5), ax.Y(0.82), "54: kept nine times in ten", "done", 13.5, "start", bold=True)
+    f.line(ax.X(62.8), ax.Y(0), ax.X(62.8), ax.Y(0.5), "warn", 2.4, dash=True)
+    f.text(ax.X(62.4), ax.Y(0.46), "63: ten limits added", "warn", 13.5, "end", bold=True)
+    for v in range(40, 66, 5):
+        f.text(ax.X(v), ax.Y(0) + 17, str(v), "ink", 12.5)
+    f.text(280, 214, "days for all ten steps", "ink", 13)
+    return f
+
+
+@figure("sv-flats")
+def _():
+    f = Fig(280, 250, "A square full of points. Those above the falling diagonal are pale, those below are strong. A vertical slice near the left is long, one near the right is short.")
+    ax = _Open(f, (46, 14, 196, 196), (0, 1), (0, 1))
+    f.poly([(ax.X(0), ax.Y(0)), (ax.X(1), ax.Y(0)), (ax.X(0), ax.Y(1))], "path", "path", 1.4, closed=True)
+    for a, b in _spots(120, 11):
+        f.dot(ax.X(a), ax.Y(b), "path" if a + b < 1 else "muted", 2.7)
+    for x in (0.2, 0.7):
+        f.line(ax.X(x), ax.Y(0), ax.X(x), ax.Y(1 - x), "active", 3.2)
+        f.dot(ax.X(x), ax.Y((1 - x) / 2), "active", 5)
+    f.rect(ax.X(0), ax.Y(1), 196, 196, "ink", None, 1.4)
+    f.text(144, 228, "size", "ink", 13)
+    f.text(24, 112, "quiet", "ink", 13)
+    return f
+
+
+@figure("sv-ramp")
+def _():
+    f = Fig(280, 260, "A square with the side 24 hours. Along the diagonal runs a narrow shaded band. The two triangles beside it have legs of 22.5 hours.")
+    ax = _Open(f, (46, 14, 196, 196), (0, 24), (0, 24))
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in ((0, 0), (1.5, 0), (24, 22.5), (24, 24), (22.5, 24), (0, 1.5))], "warn", "warn", 1.6, closed=True)
+    f.rect(ax.X(0), ax.Y(24), 196, 196, "ink", None, 1.4)
+    f.text(ax.X(7), ax.Y(17), "free", "done", 14, bold=True)
+    f.text(ax.X(17), ax.Y(7), "free", "done", 14, bold=True)
+    for v in (0, 12, 24):
+        f.text(ax.X(v), 226, str(v), "ink", 12.5)
+        if v:
+            f.text(38, ax.Y(v), str(v), "ink", 12.5, "end")
+    f.text(144, 248, "first lorry comes at", "ink", 13)
+    return f

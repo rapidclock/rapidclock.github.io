@@ -326,6 +326,9 @@
   also: ["condition numbers", "ill-conditioned"]
   home: /math/differential-calculus/linear-approximation-and-error-propagation/
   definition: "The size of the elasticity of a formula at a place: the per cents by which the result changes for each per cent of the input. Where it is large, the formula turns good inputs into poor results, and no care in the arithmetic can repair that."
+- term: "conditional density"
+  home: /math/probability-and-statistics/several-random-variables/
+  definition: "The density of Y when X = x is known: the slice of the joint density at x, enlarged until its area is 1."
 - term: "conditional independence"
   also: ["conditionally independent"]
   home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
@@ -384,6 +387,10 @@
 - term: "convex"
   home: /math/functions/reading-a-graph/
   definition: "A graph that bends upwards, like the bottom of a valley. Its rates of change grow."
+- term: "convolution"
+  also: ["convolutions"]
+  home: /math/probability-and-statistics/several-random-variables/
+  definition: "The density of a sum of two independent random numbers: go along the diagonal x + y = z and add up the products of the two densities."
 - term: "coordinates"
   also: ["coordinate"]
   auto: false
@@ -1013,6 +1020,10 @@
   auto: false
   home: /math/differential-calculus/the-second-derivative/
   definition: "The rate at which an acceleration changes: the third derivative of a position. People who stand in a vehicle feel it as a push that builds up slowly or comes as a blow."
+- term: "joint density"
+  also: ["joint densities", "joint distribution"]
+  home: /math/probability-and-statistics/several-random-variables/
+  definition: "The density of two random numbers at once, a landscape over the plane. The chance of a region is the volume above it."
 - term: "jump discontinuity"
   also: ["jump discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
@@ -1177,6 +1188,10 @@
   also: ["LU factorisation"]
   home: /math/linear-algebra/solving-linear-systems/
   definition: "Writing a matrix as a lower triangular matrix times an upper one. L keeps the multipliers of the elimination, U is the staircase, and every new right side becomes cheap."
+- term: "marginal distribution"
+  also: ["marginal distributions"]
+  home: /math/probability-and-statistics/several-random-variables/
+  definition: "The distribution of one of several random numbers alone: add up the joint density over the others. In a table it stands in the margin."
 - term: "marginal rate"
   also: ["marginal rates"]
   home: /math/functions/functions-in-pieces/

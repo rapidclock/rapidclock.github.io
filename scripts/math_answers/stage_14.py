@@ -522,3 +522,48 @@ def _(a):
     a("paper gaps", _all([(1 - _fade(1 / 96), "0.010"), (1 - _fade(10 / 96), "0.099"), (1 - gap(1), "0.048"), (10**0.71, "5.13"), (1 - gap(10), "0.222"), ((1 - gap(1)) / (1 - _fade(1 / 96)), "4.6"), ((1 - gap(10)) / (1 - _fade(10 / 96)), "2.2"), (0.049 * 0.71, "0.035")]), says="4.6 times and 2.2 times as much as in (c)")
     long = _area(gap, 0, 6000, 60000)
     a("paper average", _all([(long, "87"), (long / 24, "3.6"), (60 * 0.049 * math.gamma(1 + 1 / 0.71), "4")]), says="Then the average is 87 hours, 3.6 days, and it fits.")
+
+
+# ----- 14.7 several random variables -----
+
+
+@page(S + "several-random-variables/")
+def _(a):
+    root, ln = math.sqrt, math.log
+    a("radios", _all([(_fade(1.5), "0.22"), ((1 - _fade(1.5)) ** 2, "0.604"), (1 - 2.5 * _fade(1.5), "0.442"), (1 - (1 - _fade(1.5)) ** 2, "0.40"), (2.5 * _fade(1.5), "0.56")]) and close(_area(lambda x: 0.1 * _fade(x / 10) * (1 - _fade((15 - x) / 10)), 0, 15), 1 - 2.5 * _fade(1.5), rel=1e-6), says="So the link holds with 0.22 for one radio, 0.40 for two that are both on, and 0.56 for one with a spare in the bag.")
+    a("visual", 1.5 * _fade(0.5) > 0.9 > 1.6 * _fade(0.6) and 1 - (1 - _fade(0.3)) ** 2 > 0.9 > 1 - (1 - _fade(0.4)) ** 2, says="which trip length gives 90 per cent safety with the spare?")
+    a("dice", [sum(1 for i, j in PAIRS if i + j == s) for s in range(2, 13)] == [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1], says="1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1")
+    a("hundred", rounds_to(1 - 0.99**100, "0.63"), says="= 63 per cent of the cases")
+    a("poisson sum", all(close(sum(_events(2, k)[i] * _events(3, k)[k - i] for i in range(k + 1)), _events(5, k)[k]) for k in range(9)), says="*The sum has a Poisson distribution again*")
+
+    a("ex1", close(_area(lambda y: 8 + y, 0, 10), 130) and F(130, 200) == F(13, 20) and close(_area(lambda y: (8 + y) ** 2 / 2, 0, 10) / 130, 5320 / 780, rel=1e-6) and rounds_to(5320 / 780, "6.8") and rounds_to(_area(lambda y: y * (8 + y), 0, 10) / 130, "5.6"), says="So the chance is 130/200 = 0.65.")
+    a("ex2", close(_area(lambda t: 3 * t**3, 0, 1), 0.75, rel=1e-6) and close(_area(lambda t: (1 - t) ** 3, 0, 1), 0.25, rel=1e-6) and F(11, 12) * 60 == 55 and close(30 / 3, 10), says="11/12 of an hour are 55 minutes, so n = 11.")
+    a("ex3", _all([(root(10), "3.16"), (50 + 1.2816 * root(10), "54"), (10 * 6.2816, "63"), (0.9**10, "0.35"), (_left(1.2816), "0.90")]) and 4 < 13 / root(10) < 4.2, says=r"50 + 1.28\cdot3.16 = 54\text{ days}")
+
+    table = {(1, 0): F(3, 10), (1, 1): F(1, 10), (2, 0): F(2, 10), (2, 1): F(4, 10)}
+    rows = {x: sum(w for (i, _), w in table.items() if i == x) for x in (1, 2)}
+    a(1, sum(table.values()) == 1 and rows == {1: F(2, 5), 2: F(3, 5)} and rows[1] * F(1, 2) != table[1, 0] and table[1, 1] / rows[1] == F(1, 4) and table[2, 1] / rows[2] == F(2, 3) and rows[1] * F(1, 4) + rows[2] * F(2, 3) == F(1, 2) and table[1, 1] + table[2, 0] == F(3, 10), says="(a) 0.4, 0.6 and 0.5, 0.5. (b) No. (c) ¼, ⅔, 0.5. (d) 0.3, 0.3, 0.4.")
+    small = [(i, j) for i in range(1, 5) for j in range(1, 7)]
+    a(2, [sum(1 for i, j in small if i + j == s) for s in range(2, 11)] == [1, 2, 3, 4, 4, 4, 3, 2, 1] and sum(1 for i, j in small if i > j) == 6 and sum(1 for i, j in small if max(i, j) == 4) == 7, says="(a) 1, 2, 3, 4, 4, 4, 3, 2, 1 of 24. (b) ¼. (c) 7/24.")
+    a(3, close(_area(lambda x: x * (1 - x) + (1 - x) ** 2 / 2, 0, 1), 1 / 3, rel=1e-6) and close(_area(lambda y: 2 * y * y, 0, 1), 2 / 3, rel=1e-6) and close(_area(lambda y: y * (1 + y) / 1.5, 0, 1), 5 / 9, rel=1e-6), says="(b) x + ½. (c) No. (d) ⅓. (e) ⅔ and 5/9.")
+    a(4, _all([(_fade(2.5), "0.082"), (_events(5, 4)[4], "0.175"), (_events(3, 4)[4] * _events(2, 0)[0] / _events(5, 4)[4], "0.13"), (625 / 24, "26.04")]), says="(a) 0.082. (b) 0.175. (c) 0.13. (d) 0.6.")
+    a(5, _all([(10 * ln(2), "6.9"), (20 * ln(2), "13.9"), (_fade(1.68) * 2.68, "0.50")]), says="True: (c), (d). False: (a), (b), (e).")
+    shuttle = lambda t: max(0, min(t, 20, 40) - max(0, t - 10)) / 200
+    a(6, close(_area(shuttle, 0, 30), 1, rel=1e-5) and close(shuttle(15), 1 / 20) and close(_area(shuttle, 25, 30), 0.0625, rel=1e-5) and close(_area(shuttle, 28, 30), 0.01, rel=1e-5) and rounds_to(root(500 / 12), "6.5"), says="(a) From 40 to 50, 1/20. (b) 0.0625. (c) 58 minutes. (d) 45 and 6.5. (e) 2 minutes less.")
+    play = root(0.02**2 + 0.015**2)
+    a(7, close(play, 0.025) and _all([(_left(-2), "0.023"), (_left(-1.6), "0.055"), (_left(-3.09), "0.001"), (3.09 * play, "0.077"), (root(0.000325), "0.018"), (_left(-0.05 / root(0.000325)), "0.003")]) and close(0.0004 + 0.000225 - 0.02 * 0.015, 0.000325), says="(a) 0.023. (b) 0.055. (c) 0.077 mm. (d) Good, 0.003.")
+    rare = 1 - 0.9**0.01
+    a(8, _all([(1 - 0.99**30, "0.26"), (1 - 0.99**100, "0.63"), (0.9**0.01, "0.99895"), (rare, "0.00105"), (-ln(rare) / 2, "3.4"), (ln(10) / 2, "1.15")]) and 940 < 1 / rare < 955, says="(a) 0.26. (b) 0.63. (c) Once in 950 years. (d) 8.4 m, 1.15 m each time.")
+    a(9, 25 * 40 + 144 * 1640 == 237160 and 237160 - 480**2 == 6760 and _all([(root(6760), "82"), (5760 / 6760, "0.85"), (root(1000), "32"), (root(5760), "76")]), says="(a) 12n, 480. (b) 6,760, σ = 82. (c) 85 per cent. (d) Orders in advance.")
+    cov = _area(lambda x: x * (1 - x) ** 2, 0, 1) - 1 / 9
+    var = _area(lambda x: 2 * x * x * (1 - x), 0, 1) - 1 / 9
+    a(10, close(cov, -1 / 36, rel=1e-5) and close(var, 1 / 18, rel=1e-5) and close(cov / var, -0.5, rel=1e-5), says="(a) 2. (b) (1 − x)/2. (c) Only in the offers. (d) −½.")
+    a(11, close(_area(lambda x: _fade(x) * _fade(3 * x), 0, 20), 0.25, rel=1e-5) and close(_area(lambda x: _fade(4 * x), 2, 20), 0.25 * _fade(8), rel=1e-4), says="(a) ¼ here. (b) $$\\tfrac14e^{-4t}$$. (c) No, still ¼. (d) Smallest exponential number wins.")
+    a(12, _all([(1 - (22.5 / 24) ** 2, "0.121"), (45 * (1 - (22.5 / 24) ** 2), "5.4")]) and rounds_to(45 * 0.121, "5.4") and close(3 / 24, 0.125), says="(b) 0.121. (c) 5.4. (d) No, queues are normal.")
+    r, s = 0.3, 1.7
+    a(13, close(s * (1 - r) + r * s, s), says="(a) s. (b) $$\\lambda^2se^{-\\lambda s}$$. (c) Yes, evenly spread. (d) Anywhere in the hour.")
+
+    a("paper chances", _all([(1 - 0.99**100, "0.634"), (1 - 0.9999**2000, "0.181"), (1 - 0.999**2000, "0.865"), (0.5**0.01, "0.9931"), (0.99**0.01, "0.9999"), (1 - 0.9999**100, "0.01"), (root(0.001), "0.032")]) and rounds_to(1 / (1 - 0.5**0.01), "145"), says="One in 145 is slower than 40 ms.")
+    both = lambda t: 10 ** (-1 - (t - 38) / 29)
+    a("paper pair", 38 < 38.5 < 39 and both(38) * both(37) > 0.01 > both(39) * both(38) and both(53) * both(52) < 0.0011 and both(52) * both(51) > 0.001, says="near 53 ms. It is 61.")
+    a("paper shared", rounds_to(1 - (1 - 0.1 * 0.01 - 0.9 * 0.0001) ** 100, "0.10"), says="Then (c) gives not one per cent but about ten.")

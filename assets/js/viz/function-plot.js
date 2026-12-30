@@ -2885,6 +2885,53 @@ function shade(p) {
 }
 /* end of shade */
 
+/* Trips: each point is a pair of lifetimes, and the rule decides which region is lost. */
+function trips(p) {
+  const rule = ["both", "spare", "need"].includes(p.rule) ? p.rule : "both";
+  const days = num(p.days, 15, 1, 40);
+  const mean = num(p.mean, 10, 5, 30);
+  const X = (t) => 62 + 8.6 * t;
+  const Y = (t) => 362 - 8.6 * t;
+  const holds = { both: (x, y) => Math.max(x, y) > days, spare: (x, y) => x + y > days, need: (x, y) => Math.min(x, y) > days }[rule];
+  const fence = {
+    both: [[0, 0], [days, 0], [days, days], [0, days]],
+    spare: [[0, 0], [days, 0], [0, days]],
+    need: [[0, 0], [40, 0], [40, days], [days, days], [days, 40], [0, 40]],
+  }[rule];
+  const prims = [{ k: "path", id: "region", points: fence.map(([x, y]) => [X(x), Y(y)]), closed: true, fill: true, state: "warn", width: 2 }];
+  const total = 400;
+  let kept = 0;
+  for (let i = 0; i < total; i++) {
+    const x = -mean * Math.log(1 - (i + 0.5) / total);
+    const y = -mean * Math.log(1 - ((i * 0.6180339887 + 0.31) % 1));
+    const ok = holds(x, y);
+    if (ok) kept++;
+    if (x < 40 && y < 40) prims.push({ k: "dot", id: `p${i}`, x: X(x), y: Y(y), r: 2.6, state: ok ? "path" : "warn" });
+  }
+  prims.push({ k: "path", id: "axes", points: [[X(0), Y(40) - 6], [X(0), Y(0)], [X(40) + 8, Y(0)]], state: "path", width: 1.8 });
+  for (const t of [0, 10, 20, 30, 40]) {
+    prims.push({ k: "text", id: `x${t}`, x: X(t), y: 380, text: String(t), size: 13, state: "path" });
+    if (t) prims.push({ k: "text", id: `y${t}`, x: X(0) - 10, y: Y(t), text: String(t), size: 13, state: "path", anchor: "end" });
+  }
+  prims.push({ k: "text", id: "nx", x: X(20), y: 399, text: "days of the first radio", size: 13, state: "path" });
+  const note = [["400 trips", "muted"], [`${kept} hold`, "path"], [`${total - kept} lost`, "warn"]];
+  note.forEach(([text, state], i) => prims.push({ k: "text", id: `n${i}`, x: 432, y: 40 + 26 * i, text, size: 16, state, anchor: "start" }));
+  const t = days / mean;
+  const e = Math.exp(-t);
+  const chance = { both: 1 - (1 - e) ** 2, spare: e * (1 + t), need: e * e }[rule];
+  const words = { both: "Both radios are on, and one is enough", spare: "The second radio waits in the bag", need: "Both radios are needed all the time" }[rule];
+  return {
+    prims,
+    caption: `${words}. A radio lasts ${show(mean, 0)} days on the average, the trip takes ${show(days, 0)}. The chance that the link holds is ${show(chance, 3)}. Of the 400 trips drawn here it holds in ${kept}, so in ${show(kept / total, 3)}. (Trips with a lifetime above 40 days lie outside the picture.)`,
+    panels: [
+      { label: "chance to hold", value: show(chance, 3) },
+      { label: "one radio alone", value: show(e, 3) },
+      { label: "in the cloud", value: `${kept} of ${total}` },
+    ],
+  };
+}
+/* end of trips */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5475,6 +5522,16 @@ const FAMILIES = {
       slider("b", "to b", 0, 100, 1, 20),
     ],
     build: shade,
+  },
+  trips: {
+    own: true,
+    title: "Two lifetimes, one map",
+    fields: [
+      { name: "rule", label: "rule", type: "select", value: "both", options: [{ value: "both", label: "both on" }, { value: "spare", label: "spare in the bag" }, { value: "need", label: "both needed" }] },
+      slider("days", "days of the trip", 1, 40, 1, 15),
+      slider("mean", "average life", 5, 30, 1, 10),
+    ],
+    build: trips,
   },
   columns: {
     title: "An area between two staircases",
