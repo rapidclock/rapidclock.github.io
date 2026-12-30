@@ -9,7 +9,7 @@ prereqs:
   - /math/multivariable-calculus/chain-rule-in-several-variables/
   - /math/integral-calculus/averages-and-accumulated-quantities/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/changing-variables/
 ---
 
 ## The problem

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import random
 
 from . import F, close, page, rounds_to
 from .stage_12 import _all, _apply, _axes, _cross, _det, _dot, _family, _flip, _form, _inverse, _len, _mix, _near, _normal, _plus, _scale, _times
@@ -1029,3 +1030,118 @@ def _(a):
     two, three, four = places(2) * places(1), places(3) * places(1), places(2) ** 2
     a("paper count", (places(2), places(1), two, three, four) == (144, 300, 43200, 27600, 20736) and 2 * two + 2 * three + four == 162336, says="The sum is 162,336.")
     a("paper variance", 2**2 - (1 + 9) / 2 == -1, says="So σ² would be −1.")
+
+
+# ----- 13.12 changing variables -----
+
+
+def _factor(go, u, v, h=1e-5):
+    """The Jacobian determinant of a map (u, v) to (x, y) by small steps."""
+    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = go(u + h, v), go(u - h, v), go(u, v + h), go(u, v - h)
+    return ((x1 - x2) * (y3 - y4) - (x3 - x4) * (y1 - y2)) / (4 * h * h)
+
+
+def _box(f, go, us, vs, n=200):
+    """Add f over the image of a box, with the size of the measured factor."""
+    du, dv = (us[1] - us[0]) / n, (vs[1] - vs[0]) / n
+    total = 0.0
+    for i in range(n):
+        for j in range(n):
+            u, v = us[0] + (i + 0.5) * du, vs[0] + (j + 0.5) * dv
+            total += f(*go(u, v)) * abs(_factor(go, u, v))
+    return total * du * dv
+
+
+def _sum(f, a, b, n=20000):
+    """The middle rule for one letter."""
+    h = (b - a) / n
+    return h * math.fsum(f(a + (i + 0.5) * h) for i in range(n))
+
+
+def _polar(r, t):
+    return r * math.cos(t), r * math.sin(t)
+
+
+@page(S + "changing-variables/")
+def _(a):
+    pi, turn = math.pi, (0, 2 * math.pi)
+    one = lambda x, y: 1
+    ash = lambda r, t: 20 * math.exp(-r / 5) * (1 + 0.8 * math.cos(t))
+    a("ash", _all([(ash(5, 0), "13"), (ash(5, pi), "1.5")]), says="Five kilometres to the east lie 13 cm, five kilometres to the west 1.5 cm.")
+    whole = _box(lambda x, y: ash(math.hypot(x, y), math.atan2(y, x)), _polar, (0, 80), turn, 400)
+    a("step 1", close(whole, 1000 * pi, rel=1e-3) and rounds_to(1000 * pi, "3142") and close(20 * _sum(lambda r: math.exp(-r / 5), 0, 200) * 2 * pi, 628, rel=1e-3), says="So about 31 million cubic metres of ash have come down.")
+    a("step 2", close(_box(lambda x, y: 4 - x * x - y * y, _polar, (0, 2), turn), 8 * pi, rel=1e-3), says="In x and y you would need limits with √(4 − x²) and a page of roots.")
+    a("step 2 table", close(_twice(lambda t, r: r, -pi / 2, pi / 2, _const(0), lambda t: 2 * 3 * math.cos(t)), 9 * pi, rel=1e-4), says="The ray in the direction θ leaves this disc at r = 2a cos θ.")
+    tip = lambda u, v: ((u + v) / 2, (u - v) / 2)
+    a("step 4", close(_box(lambda x, y: (x + y) ** 2, tip, (-1, 1), (-1, 1)), 2 / 3, rel=1e-3) and close(_box(one, tip, (-1, 1), (-1, 1)), 2) and close(_factor(lambda x, y: (x + y, x - y), 0.3, 0.2), -2, rel=1e-6), says="and a square with the diagonal 2 has the area 2. ✓")
+    ball = lambda r, p, t: (r * math.sin(p) * math.cos(t), r * math.sin(p) * math.sin(t), r * math.cos(p))
+    spot = (1.7, 0.8, 2.1)
+    h = 1e-5
+    cols = []
+    for k in range(3):
+        up, down = list(spot), list(spot)
+        up[k] += h
+        down[k] -= h
+        cols.append([(p - q) / (2 * h) for p, q in zip(ball(*up), ball(*down))])
+    a("step 5", close(abs(_det(_flip(cols))), 1.7**2 * math.sin(0.8), rel=1e-6) and all(abs(_dot(cols[i], cols[j])) < 1e-6 for i, j in ((0, 1), (0, 2), (1, 2))) and close(_len(cols[2]), 1.7 * math.sin(0.8), rel=1e-6), says="So the small box has the volume")
+    a("proof cell", close((2.1**2 - 2**2) / 2 * 0.1, 2.05 * 0.1 * 0.1), says="So the exact factor is the *middle* radius.")
+
+    lux = lambda x, y: 80 / (x * x + y * y + 0.64) ** 1.5
+    lit = _box(lux, _polar, (0, 0.6), turn)
+    a("ex1", close(lit, 40 * pi, rel=1e-4) and _all([(lux(0, 0), "156"), (lux(0.6, 0), "80"), (40 * pi, "126"), (lit / (pi * 0.36), "111"), (pi * 0.36, "1.13")]) and close(lit / (400 * pi), (1 - 0.8) / 2, rel=1e-4), says="So one tenth of the light reaches the table.")
+    a("ex2 a", close(_box(lambda x, y: x * y, _polar, (0, 2), (0, pi / 2)), 2, rel=1e-3) and rounds_to(2 / pi, "0.64"), says="Check with the average: 2/π = 0.64 for xy.")
+    oval = lambda r, t: (3 * r * math.cos(t), 2 * r * math.sin(t))
+    a("ex2 b", close(_box(one, oval, (0, 1), turn), 6 * pi, rel=1e-4) and close(_box(lambda x, y: x * x, oval, (0, 1), turn) / (6 * pi), 2.25, rel=1e-3), says="So the average of x² is 9 · ¼ = 2.25.")
+    curved = lambda u, v: (math.sqrt(u / v), math.sqrt(u * v))
+    a("ex2 c", close(_box(one, curved, (1, 3), (1, 4)), math.log(4), rel=1e-4) and rounds_to(math.log(4), "1.39") and close(_factor(curved, 2, 3), 1 / 6, rel=1e-5), says="So dx dy = du dv/(2v), and the area is")
+    a("ex2 d", close(3 * _sum(lambda s: s**3, 0, 1), 0.75, rel=1e-6) and close(2 * _sum(lambda s: s * s, 0, 1), 2 / 3, rel=1e-6), says="Three quarters, not one half. In a disc it is ⅔R, on a line ½R.")
+    c20 = math.cos(math.radians(20))
+    a("ex2 e", _all([(1000 / 3 * (1 - c20) * 2 * pi, "126"), (1 - c20, "0.0603"), (10 * math.tan(math.radians(20)), "3.64"), (10 / c20, "10.6"), (pi * 3.64**2 * 10 / 3, "139")]), says="About 126 cubic centimetres.")
+    rnd = random.Random(4)
+    seeds = [rnd.random() for _ in range(40000)]
+    a("ex3", abs(sum(u < 0.5 for u in seeds) / 4e4 - 0.5) < 0.01 and abs(sum(math.sqrt(u) < 0.5 for u in seeds) / 4e4 - 0.25) < 0.01 and rounds_to(400 * math.sqrt(0.5), "283"), says="Half of them now lie inside 400 · √½ = 283 m.")
+
+    ring = pi * (2.1**2 - 2**2)
+    a(1, close(0.5 * (2.1**2 - 4) * 0.1, 0.0205) and rounds_to(ring, "1.288") and rounds_to(62.83 * 0.0205, "1.288") and rounds_to(2 * pi / 0.1, "62.8") and close(math.cos(pi / 3), 0.5), says="(a) 0.0200 against 0.0205. (b) 1 to 5, and 1 to 25. (c) Half as large.")
+    a(2, close(_box(lambda x, y: x * x + y * y, _polar, (0, 2), turn), 8 * pi, rel=1e-3) and close(_box(math.hypot, _polar, (0, 1), (0, pi / 2)), pi / 6, rel=1e-3) and close(_box(lambda x, y: y, _polar, (1, 2), (0, pi)), 14 / 3, rel=1e-3) and close(_twice(lambda t, r: r, -pi / 2, pi / 2, _const(0), lambda t: 2 * math.cos(t)), pi, rel=1e-4), says="(a) 8π. (b) π/6. (c) 14/3. (d) π.")
+    u, v = 0.7, 1.3
+    maps = ((lambda u, v: (3 * u, 2 * v), 6), (lambda u, v: (u + v, u - v), 2), (lambda u, v: (u / v, u * v), 2 * u / v), (lambda u, v: (math.exp(u) * math.cos(v), math.exp(u) * math.sin(v)), math.exp(2 * u)), (lambda x, y: (x * x - y * y, 2 * x * y), 4 * (u * u + v * v)))
+    a(3, all(close(abs(_factor(go, u, v)), want, rel=1e-5) for go, want in maps), says="(a) 6. (b) 2. (c) 2u/v. (d) $$e^{2u}$$.")
+    a(4, close(_factor(lambda u, v: (u + v * v, v), 0.4, 0.8), 1, rel=1e-6) and close(_box(one, lambda u, v: (u + v * v, v), (0, 1), (0, 1)), 1, rel=1e-6) and close(_box(lambda x, y: x + 1, lambda v, u: (u, v), (0, 2), (0, 1)), _box(lambda x, y: x + 1, lambda u, v: (u, v), (0, 1), (0, 2)), rel=1e-6), says="(a) False. (b) True. (c) False. (d) True. (e) False.")
+    a(5, close(2 * pi * _sum(lambda r: 6 * (1 - r / 2) * r, 0, 2), pi * 4 * 6 / 3, rel=1e-5) and close(2 * pi * _sum(lambda r: (8 - 2 * r * r) * r, 0, 2), 16 * pi, rel=1e-5) and close(_sum(lambda s: s**3, 0, 1) * _sum(lambda p: math.cos(p) * math.sin(p), 0, pi / 2) * 2 * pi / (2 * pi / 3), 3 / 8, rel=1e-5), says="(a) πR²h/3. (b) 16π. (c) ⅜R.")
+    cups, at = (8, 7, 6, 4, 2), (1, 3, 5, 7, 9)
+    fair = _dot(cups, at) / sum(at)
+    a(6, close(sum(cups) / 5, 5.4) and close(fair, 4.2) and all(close(pi * ((r + 1) ** 2 - (r - 1) ** 2), 4 * pi * r) for r in at) and _all([(fair * 100 * pi, "1319"), (5.4 * 100 * pi, "1696")] + [(4 / 3 * c, w) for c, w in zip(cups, ("10.7", "9.3", "8", "5.3", "2.7"))]), says="(a) 4.2 mm and not 5.4. (b) 1,319 litres. (c) 4/3 of each value.")
+    m = math.log(0.5) / math.log(math.cos(pi / 6))
+    beam = lambda q: 2 * pi * _sum(lambda p: math.cos(p) ** q * math.sin(p), 0, pi / 2)
+    a(7, close(beam(1), pi, rel=1e-5) and close(beam(m), 2 * pi / (m + 1), rel=1e-4) and _all([(60 / pi, "19.1"), (m, "4.82"), (60 / beam(m), "55.6")]), says="(a) 19.1 cd. (b) m = 4.82, 55.6 cd.")
+    dense = lambda s: 13 - 10 * s
+    mean = _sum(lambda s: dense(s) * 3 * s * s, 0, 1)
+    turnable = 2 / 3 * _sum(lambda s: dense(s) * 3 * s**4, 0, 1) / mean
+    a(8, close(mean, 5.5, rel=1e-6) and rounds_to(turnable, "0.339") and close(_sum(lambda p: math.sin(p) ** 3, 0, pi), 4 / 3, rel=1e-6) and close(1 - 0.5**3, 7 / 8), says="(c) 0.339. The real Earth has more mass near the centre.")
+    lift = lambda w: w * w * 0.01 / (4 * 9.81)
+    most = math.sqrt(0.03 * 4 * 9.81 / 0.01)
+    a(9, _all([(4 * pi, "12.57"), (100 * lift(4 * pi), "4.0"), (12 + 100 * lift(4 * pi), "16.0"), (most, "10.8"), (most / (2 * pi), "1.7"), (2 * lift(4 * pi), "0.0805"), (16 * pi * pi, "157.9")]) and close(2 * pi * _sum(lambda r: (0.12 - lift(9) + 81 / 19.62 * r * r) * r, 0, 0.1), pi * 0.01 * 0.12, rel=1e-6), says="(b) Yes, the edge would be at 16.0 cm. (c) At most 1.7 turns a second.")
+    warm, cuts = (-25, 8, 25, 26, 9, -12), [math.sin(math.radians(b)) for b in range(-90, 91, 30)]
+    shares = [(q - p) / 2 for p, q in zip(cuts, cuts[1:])]
+    a(10, _all([(sum(warm) / 6, "5.2"), (_dot(warm, shares), "13.4"), (100 * shares[0], "6.7"), (100 * shares[1], "18.3"), (100 * shares[2], "25"), (_dot(warm, shares) - sum(warm) / 6, "8.2"), (0.067 * -37, "-2.48"), (0.183 * 17, "3.11")]), says="(c) 13.4 °C, the program is 8.2 degrees too low.")
+    s60 = math.sin(pi / 3)
+    belt = 2 * pi * _sum(math.sin, math.acos(0.7), math.acos(0.2))
+    a(11, close(belt, 2 * pi * 0.5, rel=1e-6) and _all([(100 / 6, "16.7"), (50 * (1 - s60), "6.7")]) and close(math.acos(1 - 2 * 0.5), pi / 2), says="(c) 16.7 instead of 6.7 per cent.")
+    bent = lambda u, v: (math.sin(u) / math.cos(v), math.sin(v) / math.cos(u))
+    x, y = bent(0.5, 0.9)
+    odd = math.fsum(1 / (2 * k + 1) ** 2 for k in range(200000))
+    a(12, close(_factor(bent, 0.5, 0.9), 1 - x * x * y * y, rel=1e-6) and 0 < x < 1 and 0 < y < 1 and close(math.sin(0.5) ** 2, x * x * (1 - y * y) / (1 - x * x * y * y)) and close(odd, pi * pi / 8, rel=1e-5) and _all([(sum(1 / k**2 for k in (1, 3, 5, 7, 9)), "1.184"), (pi * pi / 8, "1.234")]), says="(a) The sum of 1/(2k + 1)². (c) W = π²/8. (d) π²/6.")
+    V = {1: 2, 2: pi}
+    for n in range(3, 11):
+        V[n] = 2 * pi / n * V[n - 2]
+    peel = lambda n: 100 * (1 - 0.9**n)
+    a(13, close(V[3], 4 * pi / 3) and close(V[10], pi**5 / 120) and close(V[8], pi**4 / 24) and _all([(V[4], "4.93"), (V[6], "5.17"), (V[10], "2.55"), (100 * V[2] / 4, "79"), (100 * V[3] / 8, "52"), (100 * V[10] / 1024, "0.25"), (peel(2), "19"), (peel(3), "27"), (peel(10), "65"), (peel(100), "99.997")]), says="(b) 4.93, 5.17 and 2.55. (c) 79, 52 and 0.25 per cent. (d) 19, 27, 65 and 99.997 per cent.")
+
+    layer = lambda p, q: (p, q * math.exp(p / 2) + 1 - p * p)
+    y1, y2 = layer(2, 1)
+    cloud = math.exp(-(y1 * y1 + y2 * y2) / 2) / (2 * pi)
+    a("paper", _all([(y2, "-0.282"), (cloud, "0.0207"), (cloud * math.e, "0.0563"), (y2 * y2, "0.079"), (1 / (2 * pi), "0.1592")]) and close(_factor(layer, 2, 1), math.e, rel=1e-6) and close((y2 + 3) / math.e, 1), says="Times the factor 2.718: 0.0563.")
+    a("paper cost", 3 * 32 * 32 == 3072 and 9e9 < 3072**3 / 3 < 1e10, says="takes about 3,072³/3 multiplications")
+    A, B = [[1, 0], [1, 1]], [[1, 1], [0, 1]]
+    a("paper order", _times(B, A) == ((2, 1), (1, 1)) and _times(A, B) == ((1, 1), (1, 2)) and close(_det(_times(A, B)), 1) and close(_det(_times(B, A)), 1), says="*Whoever copies formula (10) for another purpose gets a wrong table.*")

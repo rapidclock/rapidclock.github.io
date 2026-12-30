@@ -4516,6 +4516,93 @@ function slices(p) {
 }
 /* end of slices */
 
+/* Cells: a small box in the plane of the new letters and its image, with the two areas and the determinant. */
+const CELLS = {
+  polar: {
+    label: "polar: x = r cos θ, y = r sin θ", names: ["r", "θ"], u: [0, 3], v: [0, 6.283],
+    go: (u, v) => [u * Math.cos(v), u * Math.sin(v)], det: (u) => u, wide: 3.2, tick: [0.5, Math.PI / 8],
+  },
+  slanted: {
+    label: "slanted: x = 0.8u + 0.3v, y = 0.2u + 0.9v", names: ["u", "v"], u: [-3, 3], v: [-3, 3],
+    go: (u, v) => [0.8 * u + 0.3 * v, 0.2 * u + 0.9 * v], det: () => 0.66, wide: 3.5, tick: [0.5, 0.5],
+  },
+  mirror: {
+    label: "square on its tip: x = (u + v)/2, y = (u − v)/2", names: ["u", "v"], u: [-3, 3], v: [-3, 3],
+    go: (u, v) => [(u + v) / 2, (u - v) / 2], det: () => -0.5, wide: 3.2, tick: [0.5, 0.5],
+  },
+  parabolas: {
+    label: "parabolas: x = u² − v², y = 2uv", names: ["u", "v"], u: [-1.5, 1.5], v: [0, 1.5],
+    go: (u, v) => [u * u - v * v, 2 * u * v], det: (u, v) => 4 * (u * u + v * v), wide: 4.7, tick: [0.25, 0.25],
+  },
+};
+function cells(p) {
+  const one = CELLS[p.net] ? CELLS[p.net] : CELLS.polar;
+  const part = (ends, share) => ends[0] + ((ends[1] - ends[0]) * share) / 100;
+  const u = part(one.u, num(p.first, 30, 0, 100));
+  const v = part(one.v, num(p.second, 15, 0, 100));
+  const size = num(p.size, 0.5, 0.05, 1);
+  const [du, dv] = [Math.min(size, one.u[1] - one.u[0]), Math.min(size, one.v[1] - one.v[0])];
+  const u0 = Math.min(u, one.u[1] - du);
+  const v0 = Math.min(v, one.v[1] - dv);
+  const flat = Math.min(8.4 / (one.u[1] - one.u[0]), 10.6 / (one.v[1] - one.v[0]));
+  const left = (a, b) => [sx(-5.1 + (a - (one.u[0] + one.u[1]) / 2) * flat), sy(0.7 + (b - (one.v[0] + one.v[1]) / 2) * flat)];
+  const bent = 4.5 / one.wide;
+  const high = one.wide > 4 ? -0.5 : 0.7;
+  const right = (a, b) => {
+    const [x, y] = one.go(a, b);
+    return [sx(5.1 + x * bent), sy(high + y * bent)];
+  };
+  const prims = [];
+  const grid = (ends, step) => {
+    const list = [];
+    for (let k = 0; ends[0] + k * step <= ends[1] + 1e-9; k++) list.push(ends[0] + k * step);
+    return list;
+  };
+  const n = 48;
+  const run = (ends) => Array.from({ length: n + 1 }, (_, i) => ends[0] + ((ends[1] - ends[0]) * i) / n);
+  grid(one.u, one.tick[0]).forEach((a, i) => {
+    prims.push({ k: "path", id: `lu${i}`, points: [left(a, one.v[0]), left(a, one.v[1])], state: "muted", width: 1.2 });
+    prims.push({ k: "path", id: `ru${i}`, points: run(one.v).map((b) => right(a, b)), state: "muted", width: 1.2 });
+  });
+  grid(one.v, one.tick[1]).forEach((b, i) => {
+    prims.push({ k: "path", id: `lv${i}`, points: [left(one.u[0], b), left(one.u[1], b)], state: "muted", width: 1.2 });
+    prims.push({ k: "path", id: `rv${i}`, points: run(one.u).map((a) => right(a, b)), state: "muted", width: 1.2 });
+  });
+  const m = 40;
+  const edge = [];
+  for (let i = 0; i < m; i++) edge.push([u0 + (du * i) / m, v0]);
+  for (let i = 0; i < m; i++) edge.push([u0 + du, v0 + (dv * i) / m]);
+  for (let i = 0; i < m; i++) edge.push([u0 + du - (du * i) / m, v0 + dv]);
+  for (let i = 0; i < m; i++) edge.push([u0, v0 + dv - (dv * i) / m]);
+  prims.push({ k: "path", id: "cell", points: edge.map(([a, b]) => left(a, b)), closed: true, fill: true, state: "active", width: 2.4 });
+  prims.push({ k: "path", id: "image", points: edge.map(([a, b]) => right(a, b)), closed: true, fill: true, state: "active", width: 2.4 });
+  let area = 0;
+  edge.forEach(([a, b], i) => {
+    const [x0, y0] = one.go(a, b);
+    const [x1, y1] = one.go(...edge[(i + 1) % edge.length]);
+    area += (x0 * y1 - x1 * y0) / 2;
+  });
+  const now = du * dv;
+  const [mu, mv] = [u0 + du / 2, v0 + dv / 2];
+  const det = one.det(mu, mv);
+  prims.push({ k: "text", id: "t1", x: sx(-5.1), y: sy(-5.6), text: `${one.names[0]} to the right, ${one.names[1]} upwards`, size: 14.5, state: "path" });
+  prims.push({ k: "text", id: "t2", x: sx(5.1), y: sy(-5.6), text: "x to the right, y upwards", size: 14.5, state: "path" });
+  const [a, b] = one.names;
+  const turned = det < 0 ? " The determinant is negative: the map turns the cell over. For the area only its size counts." : "";
+  const flatNow = Math.abs(det) < 0.02 ? " Here the cell has nearly no area left." : "";
+  return {
+    prims,
+    caption: `The cell begins at ${a} = ${show(u0, 2)} and ${b} = ${show(v0, 2)}. Its image is ${show(Math.abs(area) / now, 2)} times as large.${turned}${flatNow}`,
+    panels: [
+      { label: "area of the cell", value: show(now, 4) },
+      { label: "area of its image", value: show(Math.abs(area), 4) },
+      { label: "ratio of the two", value: show(Math.abs(area) / now, 3) },
+      { label: "determinant at the first corner", value: show(one.det(u0, v0), 3) },
+    ],
+  };
+}
+/* end of cells */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4978,6 +5065,17 @@ const FAMILIES = {
       slider("place", "place of the strip, per cent", 0, 100, 1, 40),
     ],
     build: slices,
+  },
+  cells: {
+    own: true,
+    title: "A cell and its image",
+    fields: [
+      { name: "net", label: "new letters", type: "select", value: "polar", options: Object.entries(CELLS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("first", "first letter, per cent of the way", 0, 100, 1, 30),
+      slider("second", "second letter, per cent of the way", 0, 100, 1, 15),
+      slider("size", "side of the cell", 0.05, 1, 0.05, 0.5),
+    ],
+    build: cells,
   },
   columns: {
     title: "An area between two staircases",

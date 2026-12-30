@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import random
 
 from . import Axes, Fig, figure, show
 from .stage_12 import _arrow, _Open, _panel, _plane, _Space
@@ -1905,4 +1906,206 @@ def _():
         for c in (1, 5):
             f.dot(x + a * c, y + a * r, "ink", 6)
     f.text(141, 210, "eyes 7, cheeks 33, feature 26", "ink", 14)
+    return f
+
+
+# -- 13.12 changing variables ----------------------------------------------------
+
+
+@figure("cv-ash")
+def _():
+    f = Fig(334, 340, "Closed curves around a crater, seen from above, on a net of squares five kilometres wide. The curves reach much farther to the east than to the west. The outermost is one centimetre, the next three, the innermost ten.")
+    ax = _Open(f, (8, 8, 318, 318), (-12.4, 20.4), (-16.4, 16.4))
+    for k in range(-15, 21, 5):
+        if k >= -10:
+            ax.seg(k, -16.4, k, 16.4, "muted", 1)
+        if k <= 15:
+            ax.seg(-12.4, k, 20.4, k, "muted", 1)
+    for h, c in ((1, "path"), (3, "active"), (10, "warn")):
+        pts = []
+        for i in range(241):
+            t = 2 * math.pi * i / 240
+            r = max(0.0, 5 * math.log(20 * (1 + 0.8 * math.cos(t)) / h))
+            pts.append((ax.X(r * math.cos(t)), ax.Y(r * math.sin(t))))
+        f.poly(pts, c, c, 2, closed=True)
+    f.line(ax.X(-0.2), ax.Y(-0.6), ax.X(-0.9), ax.Y(-5.6), "ink", 1.2)
+    f.dot(ax.X(0), ax.Y(0), "ink", 4.5)
+    for x, y, s, c in ((9.6, 10.2, "1 cm", "path"), (6.8, 6.9, "3 cm", "active"), (4.2, 1.2, "10 cm", "warn")):
+        f.text(ax.X(x), ax.Y(y), s, c, 13.5, bold=True)
+    f.text(ax.X(-0.6), ax.Y(-6.6), "crater", "ink", 13.5)
+    ax.seg(-10.5, -13.4, -5.2, -13.4, "ink", 2.4, arrow=True)
+    f.text(ax.X(-7.6), ax.Y(-11.9), "wind", "ink", 13.5)
+    return f
+
+
+def _ring(cx, cy, r, a, b, n=40):
+    """Points of an arc around (cx, cy) on the paper, angles in degrees, counted upwards."""
+    return [(cx + r * math.cos(math.radians(a + (b - a) * i / n)), cy - r * math.sin(math.radians(a + (b - a) * i / n))) for i in range(n + 1)]
+
+
+@figure("cv-cells")
+def _():
+    f = Fig(336, 262, "Circles and rays from one point. Two cells between the same two rays are filled, one near the centre and one three times as far away. They are equally long outwards, but the outer one is three times as wide.")
+    cx, cy, u = 22, 236, 84
+    for r in (0.75, 1.25, 1.75, 2.25, 2.75, 3.25):
+        f.poly(_ring(cx, cy, r * u, 0, 62), "muted", None, 1.1)
+    for a in (0, 20, 40, 60):
+        p = _ring(cx, cy, 3.5 * u, a, a, 1)[0]
+        f.line(cx, cy, *p, "muted", 1.1)
+    for r, c in ((1, "done"), (3, "active")):
+        f.poly(_ring(cx, cy, (r - 0.25) * u, 20, 40) + _ring(cx, cy, (r + 0.25) * u, 40, 20), c, c, 2.6, closed=True)
+    f.dot(cx, cy, "ink", 4.5)
+    p = _ring(cx, cy, 3.46 * u, 31, 31, 1)[0]
+    f.text(p[0] + 4, p[1], "r dθ", "active", 14, "start", bold=True)
+    p = _ring(cx, cy, 3 * u, 46, 46, 1)[0]
+    f.text(p[0] + 2, p[1] + 2, "dr", "active", 14, bold=True)
+    p = _ring(cx, cy, 0.52 * u, 30, 30, 1)[0]
+    f.text(p[0], p[1], "dθ", "ink", 13)
+    p = _ring(cx, cy, 1 * u, 30, 30, 1)[0]
+    f.text(p[0], p[1], "1", "done", 14, bold=True)
+    p = _ring(cx, cy, 3 * u, 30, 30, 1)[0]
+    f.text(p[0], p[1], "3", "active", 15, bold=True)
+    return f
+
+
+@figure("cv-map")
+def _():
+    f = Fig(600, 292, "On the left a net of squares with the axes u and v, one small square filled. On the right the bent image of the net. The filled image of the square is nearly a parallelogram, and two arrows along its sides are the columns of the Jacobian matrix times du and dv.")
+    go = lambda u, v: (u + 0.16 * v * v, 0.85 * v + 0.22 * u * u - 0.1 * u)  # noqa: E731
+    a = _Open(f, (30, 36, 210, 210), (0, 2), (0, 2))
+    b = _Open(f, (330, 16, 256, 240), (-0.05, 2.7), (-0.1, 2.48))
+    n = 8
+    for i in range(n + 1):
+        k = 2 * i / n
+        a.seg(k, 0, k, 2, "muted", 1.1)
+        a.seg(0, k, 2, k, "muted", 1.1)
+        for pts in ([go(k, 2 * j / 40) for j in range(41)], [go(2 * j / 40, k) for j in range(41)]):
+            f.poly([(b.X(x), b.Y(y)) for x, y in pts], "muted", None, 1.1)
+    u, v, d = 1.25, 0.75, 0.5
+    f.poly([(a.X(x), a.Y(y)) for x, y in ((u, v), (u + d, v), (u + d, v + d), (u, v + d))], "path", "path", 1, closed=True)
+    edge = [go(u + d * j / 10, v) for j in range(11)] + [go(u + d, v + d * j / 10) for j in range(11)] + [go(u + d - d * j / 10, v + d) for j in range(11)] + [go(u, v + d - d * j / 10) for j in range(11)]
+    f.poly([(b.X(x), b.Y(y)) for x, y in edge], "path", "path", 1, closed=True)
+    a.seg(u, v, u + d, v, "active", 3.2, arrow=True)
+    a.seg(u, v, u, v + d, "done", 3.2, arrow=True)
+    x, y = go(u, v)
+    j1, j2 = (1, 0.44 * u - 0.1), (0.32 * v, 0.85)
+    b.seg(x, y, x + d * j1[0], y + d * j1[1], "active", 3.2, arrow=True)
+    b.seg(x, y, x + d * j2[0], y + d * j2[1], "done", 3.2, arrow=True)
+    p = (x + d * (j1[0] + j2[0]), y + d * (j1[1] + j2[1]))
+    b.seg(x + d * j1[0], y + d * j1[1], *p, "ink", 1.6, dash=True)
+    b.seg(x + d * j2[0], y + d * j2[1], *p, "ink", 1.6, dash=True)
+    f.text(a.X(u + d / 2), a.Y(v) + 15, "du", "active", 14, bold=True)
+    f.text(a.X(u) - 15, a.Y(v + d / 2), "dv", "done", 14, bold=True)
+    f.text(a.X(1), a.Y(0) + 18, "u", "ink", 14)
+    f.text(a.X(0) - 13, a.Y(1), "v", "ink", 14)
+    f.text(b.X(x + d * 0.62), b.Y(y + d * 0.1) + 6, "column 1 · du", "active", 13.5, "start", bold=True)
+    f.text(b.X(x) - 6, b.Y(y + d * 0.55), "column 2 · dv", "done", 13.5, "end", bold=True)
+    f.line(262, 140, 306, 140, "ink", 2.2, arrow=True)
+    f.text(a.X(1), 282, "new letters: a net of squares", "ink", 13.5)
+    f.text(b.X(1.3), 282, "x and y: the same net, bent", "ink", 13.5)
+    return f
+
+
+@figure("cv-sphere")
+def _():
+    f = Fig(334, 312, "A ball with a small box at its surface. Two sides of the box lie on lines of longitude and on circles around the axis, the third points outwards. From the axis a dashed line, the radius of the circle, goes to the box.")
+    az, el = math.radians(18), math.radians(24)
+    s = _Space(f, 150, 162, 134, ex=(-math.sin(az), math.cos(az) * math.sin(el)), ey=(math.cos(az), math.sin(az) * math.sin(el)), ez=(0.0, -math.cos(el)))
+    at = lambda r, p, t: (r * math.sin(math.radians(p)) * math.cos(math.radians(t)), r * math.sin(math.radians(p)) * math.sin(math.radians(t)), r * math.cos(math.radians(p)))  # noqa: E731
+    front = lambda q: q[0] * math.cos(az) * math.cos(el) + q[1] * math.sin(az) * math.cos(el) + q[2] * math.sin(el) > -0.01  # noqa: E731
+
+    def curve(points, colour, width):
+        run = []
+        for q in points + [None]:
+            if q is not None and front(q):
+                run.append(s.P(*q))
+            elif len(run) > 1:
+                f.poly(run, colour, None, width)
+                run = []
+            else:
+                run = []
+
+    f.circle(150, 162, 134, "path", None, 2)
+    for p in (30, 60, 90, 120, 150):
+        curve([at(1, p, t) for t in range(0, 364, 4)], "muted", 1)
+    for t in range(0, 360, 30):
+        curve([at(1, p, t) for p in range(0, 181, 4)], "muted", 1)
+    s.seg((0, 0, 0), (0, 0, 1.17), "ink", 1.6, arrow=True)
+    p0, p1, t0, t1, r0, r1 = 46, 66, 50, 76, 1.0, 1.22
+    s.seg((0, 0, math.cos(math.radians(p0))), at(1, p0, t0), "warn", 1.8, dash=True)
+    s.seg((0, 0, 0), at(1, p0, t0), "ink", 1.8)
+    arc = lambda r, p: [at(r, p, t0 + (t1 - t0) * i / 12) for i in range(13)]  # noqa: E731
+    mer = lambda r, t: [at(r, p0 + (p1 - p0) * i / 12, t) for i in range(13)]  # noqa: E731
+    faces = ((arc(r0, p1) + arc(r1, p1)[::-1]), (mer(r0, t1) + mer(r1, t1)[::-1]), (arc(r0, p0) + arc(r1, p0)[::-1]), (mer(r0, t0) + mer(r1, t0)[::-1]), (arc(r1, p0) + mer(r1, t1) + arc(r1, p1)[::-1] + mer(r1, t0)[::-1]))
+    for q in faces:
+        f.poly([s.P(*v) for v in q], "path", "path", 1.6, closed=True)
+    f.poly([s.P(*v) for v in arc(r1, p0)], "warn", None, 3.4)
+    f.poly([s.P(*v) for v in mer(r1, t0)], "active", None, 3.4)
+    s.seg(at(r0, p0, t0), at(r1, p0, t0), "done", 3.4)
+    s.dot((0, 0, 0), "ink", 4)
+    f.text(250, 66, "ρ sin φ dθ", "warn", 13.5, "start", bold=True)
+    s.label(at(r1, 56, t0), "ρ dφ", "active", 13.5, "start", dx=9, dy=2, bold=True)
+    s.label(at(1.11, p0, t0), "dρ", "done", 13.5, "end", dx=-3, dy=-9, bold=True)
+    s.label(at(0.34, 21, t0), "φ", "ink", 14, dx=3, dy=0)
+    s.label(at(0.5, p0, t0), "ρ", "ink", 14, dx=9, dy=8)
+    s.label((0, 0, 1.17), "axis", "ink", 13, "end", dx=-8, dy=4)
+    return f
+
+
+@figure("cv-lake")
+def _():
+    f = Fig(334, 206, "Two round lakes with 400 points each. On the left the points crowd in the middle. On the right they are evenly spread. A dashed circle with half the radius is drawn in both.")
+    rnd = random.Random(12)
+    seeds = [(rnd.random(), 2 * math.pi * rnd.random()) for _ in range(400)]
+    for k, (name, rule, c) in enumerate((("r = R · U", lambda u: u, "warn"), ("r = R · √U", math.sqrt, "done"))):
+        x, y, R = 84 + 166 * k, 88, 78
+        inside = 0
+        for u, t in seeds:
+            r = rule(u)
+            inside += r < 0.5
+            f.dot(x + R * r * math.cos(t), y - R * r * math.sin(t), c, 1.7)
+        f.circle(x, y, R, "path", None, 2)
+        f.circle(x, y, R / 2, "ink", None, 1.6, dash=True)
+        f.text(x, 180, name, "ink", 14, bold=True)
+        f.text(x, 198, f"{inside} of 400 inside", "ink", 13)
+    return f
+
+
+@figure("cv-globe")
+def _():
+    f = Fig(284, 204, "A globe seen from the side, cut into six bands. The two bands at the equator are the tallest and hold 25 per cent each, the next two 18.3 per cent, the caps at the poles 6.7 per cent.")
+    x, y, R = 82, 116, 78
+    cuts = [-90, -60, -30, 0, 30, 60, 90]
+    colours = ["compare", "path", "active", "active", "path", "compare"]
+    f.text(208, 12, "mean", "ink", 13, "end")
+    f.text(276, 12, "area", "ink", 13, "end")
+    for i in range(6):
+        a, b = cuts[i], cuts[i + 1]
+        right = _ring(x, y, R, a, b)
+        left = [(2 * x - p, q) for p, q in right]
+        f.poly(right + left[::-1], colours[i], colours[i], 1.6, closed=True)
+        share = (math.sin(math.radians(b)) - math.sin(math.radians(a))) / 2
+        m = y - R * (math.sin(math.radians(a)) + math.sin(math.radians(b))) / 2 + (i - 2.5) * -3
+        f.text(208, m, f"{('−25', '8', '25', '26', '9', '−12')[i]} °C", "ink", 13.5, "end")
+        f.text(276, m, f"{100 * share:.1f} %".replace("25.0", "25"), "ink", 13.5, "end")
+    return f
+
+
+@figure("cv-layer")
+def _():
+    f = Fig(560, 292, "On the left a square net. On the right its image: the upright lines are still upright and at the same places, but each is stretched and shifted by its own amount, so that the level lines have become waves.")
+    s, t = (lambda a: 0.32 * a), (lambda a: 0.55 * math.sin(1.7 * a))
+    for k, x0 in enumerate((14, 306)):
+        ax = _Open(f, (x0, 14, 240, 240), (-2.1, 2.1), (-3.1, 3.1))
+        go = (lambda a, b: (a, b)) if k == 0 else (lambda a, b: (a, b * math.exp(s(a)) + t(a)))
+        for i in range(9):
+            a = -2 + i / 2
+            hot = i in (2, 7)
+            c = {2: "active", 7: "done"}.get(i, "muted")
+            ax.seg(*go(a, -1.5), *go(a, 1.5), c, 3 if hot else 1.2)
+        for j in range(7):
+            b = -1.5 + j / 2
+            f.poly([(ax.X(p), ax.Y(q)) for p, q in (go(-2 + i / 20, b) for i in range(81))], "path", None, 1.5)
+        f.text(ax.X(0), 280, ("before: x₁ to the right, x₂ upwards", "after: y₁ to the right, y₂ upwards")[k], "ink", 13.5)
+    f.line(262, 134, 298, 134, "ink", 2.2, arrow=True)
     return f

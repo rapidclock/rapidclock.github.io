@@ -401,6 +401,10 @@
   also: ["cusps"]
   home: /math/differential-calculus/sketching-a-curve-from-its-formula/
   definition: "A sharp point of a curve at which the slope goes to minus infinity on one side and to infinity on the other, as for the graph of x to the power 2/3 at 0."
+- term: "cylinder coordinates"
+  also: ["cylindrical coordinates"]
+  home: /math/multivariable-calculus/changing-variables/
+  definition: "Polar coordinates with a height: distance r from an axis, angle θ around it, and height z. The volume element is r dr dθ dz."
 - term: "De Moivre's formula"
   home: /math/complex-numbers/powers-and-roots/
   definition: "To take the n-th power of a complex number, take the n-th power of its length and n times its angle."
@@ -906,6 +910,10 @@
   also: ["irrational number", "irrational numbers"]
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A number that is not a fraction of two whole numbers, such as √2 or π."
+- term: "Jacobian determinant"
+  also: ["Jacobian determinants"]
+  home: /math/multivariable-calculus/changing-variables/
+  definition: "The determinant of the Jacobian matrix of a map. Its size says how many times larger a small area, or a small volume, becomes under the map. It is the extra factor when an integral gets new letters."
 - term: "Jacobian matrix"
   also: [Jacobian, Jacobians]
   home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
@@ -1696,6 +1704,9 @@
 - term: "speed at an instant"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The limit of the average speeds over shorter and shorter stretches of time around that instant."
+- term: "spherical coordinates"
+  home: /math/multivariable-calculus/changing-variables/
+  definition: "A point given by its distance ρ from the centre, the angle φ from the pole and the angle θ around the axis. The volume element is ρ² sin φ dρ dφ dθ. Many books swap the names φ and θ."
 - term: "squeeze theorem"
   also: ["squeeze"]
   home: /math/limits-and-continuity/computing-limits/
