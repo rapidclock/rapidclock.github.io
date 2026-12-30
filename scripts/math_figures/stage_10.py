@@ -2965,3 +2965,206 @@ def _():
         f.text(x0 + 120, 22, word, "ink", 15, bold=True)
     f.text(330, 326, "first half of the arc: both units on. second half: one is silent", "muted", 13)
     return f
+
+
+# -- 10.12 averages and accumulated quantities -----------------
+
+
+def _pulse1012(t):
+    """Blood pressure during one beat of 0.9 seconds."""
+    return 80 + 400 * t if t < 0.1 else 75 + 45 * math.exp(-(t - 0.1) / (0.8 / math.log(9)))
+
+
+@figure("av-pulse")
+def _():
+    f = Fig(640, 340, "The pressure during one heartbeat of 0.9 seconds. It rises from 80 to 120 in the first tenth of a second and then falls, quickly at first and then slowly, back to 80. A dashed line marks 100. A solid line at 94 marks the mean. The area between the curve and this line is shaded above it and below it.")
+    ax = _panel(f, (62, 34, 520, 250), (0, 0.93), (74, 124), (0.1, 10), (0, 0.3, 0.6, 0.9), (80, 100, 120), show, show)
+    m = 93.96
+    ts = [0.9 * k / 360 for k in range(361)]
+    up = [(t, max(m, _pulse1012(t))) for t in ts]
+    down = [(t, min(m, _pulse1012(t))) for t in ts]
+    ax.area([(0, m)] + up + [(0.9, m)], "active")
+    ax.area([(0, m)] + down + [(0.9, m)], "compare")
+    ax.seg(0, 100, 0.92, 100, "muted", 1.8, dash=True)
+    ax.seg(0, m, 0.92, m, "ink", 2.4)
+    ax.plot(_pulse1012, "path", 3.2, domain=(0, 0.9), samples=900)
+    ax.label(0.92, 100, "100, the middle", "muted", 14, "end", dy=-12, bold=True)
+    ax.label(0.92, m, "94, the mean", "ink", 14, "end", dy=-9, bold=True)
+    f.text(80, 18, "pressure", "ink", 13, "start")
+    f.text(582, 326, "seconds", "ink", 13, "end")
+    return f
+
+
+@figure("av-balance")
+def _():
+    f = Fig(600, 340, "The region under the square root of x from 0 to 4 as a flat plate. It lies on a pointed support at 2.4. A strip to the left of the support and a strip to the right are marked, each with an arrow for its distance from the support.")
+    s, x0, y0 = 110, 70, 250
+    X, Y = (lambda x: x0 + s * x), (lambda y: y0 - s * y)
+    pts = [(X(0), Y(0))] + [(X(4 * (k / 80) ** 2), Y(2 * k / 80)) for k in range(81)] + [(X(4), Y(0))]
+    f.poly(pts, "path", "path", 2.8, closed=True)
+    for a, colour in ((0.9, "warn"), (3.3, "active")):
+        b = a + 0.14
+        strip = [(X(a), Y(0)), (X(a), Y(math.sqrt(a))), (X(b), Y(math.sqrt(b))), (X(b), Y(0))]
+        f.poly(strip, colour, colour, 2, closed=True)
+        c = (a + b) / 2
+        f.line(X(2.4), Y(-0.16), X(c), Y(-0.16), colour, 2.2, arrow=True)
+    f.poly([(X(2.4), Y(0)), (X(2.4) - 20, Y(0) + 40), (X(2.4) + 20, Y(0) + 40)], "ink", "ink", 2, closed=True)
+    f.line(X(2.4), Y(0), X(2.4), Y(0.75), "muted", 1.6, dash=True)
+    f.dot(X(2.4), Y(0.75), "ink", 5)
+    f.text(X(2.4) + 12, Y(0.75) + 5, "(2.4, 0.75)", "ink", 15, "start", bold=True)
+    f.text(X(1.6), Y(-0.16) + 24, "*x* − 2.4 < 0", "warn", 15)
+    f.text(X(2.98), Y(-0.16) + 24, "*x* − 2.4 > 0", "active", 15, "middle")
+    f.text(X(0), Y(0) + 20, "0", "muted", 14)
+    f.text(X(4), Y(0) + 20, "4", "muted", 14)
+    f.text(X(1.35), Y(1.42), "*y* = √*x*", "path", 17, "end", bold=True)
+    return f
+
+
+@figure("av-pond")
+def _():
+    f = Fig(640, 330, "The pond from the side. The flat bottom is 4 metres wide, the surface 12. A layer at the height z is marked, with an arrow from it up to the height of the top of the wall. The wall ends half a metre above the water.")
+    s, cx, y0 = 44, 280, 290
+    X, Y = (lambda x: cx + s * x), (lambda z: y0 - s * 2.2 * z)
+    f.poly([(X(-2), Y(0)), (X(2), Y(0)), (X(6), Y(2)), (X(-6), Y(2))], "path", "path", 0.5, closed=True)
+    f.poly([(X(-6), Y(2)), (X(-2), Y(0)), (X(2), Y(0)), (X(6), Y(2)), (X(6), Y(2.5)), (X(6.5), Y(2.5)), (X(6.5), Y(1.2))], "ink", None, 3, closed=False)
+    f.line(X(-6), Y(2), X(6), Y(2), "path", 2.4)
+    z, dz = 0.62, 0.13
+    f.poly([(X(-2 - 2 * z), Y(z)), (X(2 + 2 * z), Y(z)), (X(2 + 2 * (z + dz)), Y(z + dz)), (X(-2 - 2 * (z + dz)), Y(z + dz))], "active", "active", 2, closed=True)
+    f.line(X(-1), Y(z + dz), X(-1), Y(2.5), "active", 2.6, arrow=True)
+    f.text(X(-1) + 12, Y(1.55), "2.5 − *z*", "active", 17, "start", bold=True)
+    f.line(X(1.4), Y(0), X(1.4), Y(z), "ink", 1.8, arrow=True)
+    f.text(X(1.4) + 10, Y(0.3) + 5, "*z*", "ink", 17, "start", bold=True)
+    f.line(X(-1.6), Y(2.5), X(6), Y(2.5), "muted", 1.5, dash=True)
+    f.line(X(0), Y(z + dz / 2), X(2 + 2 * z + dz), Y(z + dz / 2), "ink", 1.4)
+    f.text(X(2 + 2 * z) + 16, Y(z) + 4, "radius 2 + 2*z*", "ink", 15, "start")
+    f.text(X(6.5), Y(2.5) - 10, "wall", "ink", 14, "end")
+    return f
+
+
+@figure("av-sign")
+def _():
+    f = Fig(600, 300, "The sign. The upper edge is straight, 1.2 long. The left edge is 0.5 long. The lower edge is a parabola that rises to the right end. A dot marks the centre of mass, 0.45 from the left end and 0.20 below the edge. A dashed circle of radius 0.1 sits to the left of it.")
+    s, x0, y0 = 400, 70, 60
+    X, Y = (lambda x: x0 + s * x), (lambda d: y0 + s * d)
+    curve = [(X(1.2 * k / 60), Y(0.5 * (1 - (k / 60) ** 2))) for k in range(61)]
+    f.poly([(X(0), Y(0))] + curve + [(X(1.2), Y(0))], "path", "path", 3, closed=True)
+    f.circle(X(0.3), Y(0.2), s * 0.1, "warn", None, 2.4)
+    f.line(X(0.45), Y(0), X(0.45), Y(0.2), "ink", 1.6, dash=True)
+    f.dot(X(0.45), Y(0.2), "ink", 6)
+    f.text(X(0.45) + 12, Y(0.2) + 5, "centre of mass", "ink", 15, "start", bold=True)
+    f.line(X(0), Y(0) - 16, X(0.45), Y(0) - 16, "ink", 1.6, arrow=True)
+    f.text(X(0.225), Y(0) - 24, "0.45", "ink", 15, bold=True)
+    f.text(X(0.45) + 9, Y(0.1) + 4, "0.20", "ink", 15, "start", bold=True)
+    f.text(X(1.2), Y(0) - 12, "1.2 m", "muted", 14, "end")
+    f.text(X(0) - 10, Y(0.25), "0.5 m", "muted", 14, "end")
+    f.text(X(0.3), Y(0.2) + 5, "window", "warn", 13)
+    return f
+
+
+@figure("av-bus")
+def _():
+    f = Fig(660, 280, "Ten right triangles in a row over 100 minutes. Each starts at the height of its gap and falls to zero. The highest ones, 17 and 18, are also the widest. A horizontal line at 6.3 marks the mean.")
+    ax = _panel(f, (50, 34, 580, 190), (0, 101), (0, 19), (10, 5), range(0, 101, 20), (0, 5, 10, 15), show, show)
+    t = 0
+    for g in (3, 17, 6, 14, 10, 2, 18, 9, 11, 10):
+        ax.area([(t, 0), (t, g), (t + g, 0)], "active")
+        ax.seg(t, g, t + g, 0, "active", 2.6)
+        ax.seg(t, 0, t, g, "active", 1.4, dash=True)
+        t += g
+    ax.seg(0, 6.3, 100, 6.3, "warn", 2.6)
+    ax.label(100, 6.3, "6.3", "warn", 15, "end", dy=-10, bold=True)
+    f.text(68, 18, "minutes to wait", "ink", 13, "start")
+    f.text(630, 266, "you come at this minute", "ink", 13, "end")
+    return f
+
+
+@figure("av-lorry")
+def _():
+    f = Fig(660, 280, "A lorry from the side. The front axle is at 0, the rear axle at 5, the bed reaches from 1 to 7. The load on the bed rises from front to rear like a ramp. An arrow points down at 4.5, the centre of mass of the load. Two arrows point up at the axles.")
+    s, x0, y0 = 72, 90, 190
+    X = lambda x: x0 + s * x
+    f.poly([(X(-0.7), y0 - 6), (X(-0.7), y0 - 58), (X(-0.3), y0 - 100), (X(0.8), y0 - 100), (X(0.8), y0 - 6)], "muted", "muted", 2, closed=True)
+    f.rect(X(1), y0 - 22, 6 * s, 14, "ink", "ink", 1.5)
+    f.poly([(X(1), y0 - 22), (X(1), y0 - 22 - 40), (X(7), y0 - 22 - 120), (X(7), y0 - 22)], "active", "active", 2.4, closed=True)
+    for x in (0, 5):
+        f.circle(X(x), y0 + 8, 22, "ink", "ink", 3)
+        f.line(X(x), y0 + 78, X(x), y0 + 36, "compare", 3, arrow=True)
+    f.line(X(4.5), y0 - 128, X(4.5), y0 - 30, "warn", 3.4, arrow=True)
+    f.text(X(4.5), y0 - 138, "6 t at 4.5 m", "warn", 15, bold=True)
+    f.text(X(0) + 12, y0 + 66, "0 m", "ink", 15, "start", bold=True)
+    f.text(X(5) + 12, y0 + 66, "5 m", "ink", 15, "start", bold=True)
+    f.text(X(1.05), y0 - 84, "0.5 t/m", "active", 14, "start")
+    f.text(X(6.95), y0 - 150, "1.5 t/m", "active", 14, "end")
+    return f
+
+
+@figure("av-can")
+def _():
+    f = Fig(560, 340, "The height of the centre of mass against the level of the drink, from 0 to 12 centimetres. The curve starts at 6, falls steeply to 2.07 at the level 2.07, and climbs again to 6 at the level 12. A dashed line for the level itself meets the curve at its lowest point.")
+    ax = _panel(f, (56, 34, 440, 250), (0, 12.3), (0, 7), (2, 1), range(0, 13, 2), range(0, 8, 2), show, show)
+    ax.seg(0, 0, 7, 7, "muted", 2, dash=True)
+    ax.plot(lambda h: (90 + 13.75 * h * h) / (15 + 27.5 * h), "path", 3.2, domain=(0, 12), samples=400)
+    ax.dot(2.07, 2.07, "warn")
+    ax.label(2.07, 2.07, "2.07", "warn", 15, "start", dx=8, dy=20, bold=True)
+    ax.label(5.6, 5.6, "the level", "muted", 14, "end", dx=-10, dy=-6)
+    ax.label(9.2, 4.7, "centre of mass", "path", 14, "start", dx=-6, dy=18)
+    f.text(72, 18, "height in cm", "ink", 13, "start")
+    f.text(496, 326, "level of the drink in cm", "ink", 13, "end")
+    return f
+
+
+@figure("av-wall")
+def _():
+    f = Fig(600, 330, "The wall from the side with water on its left. The pressure is drawn as a triangle that becomes wider with the depth. One thick arrow acts on the wall at a third of the height of the water. In the wall an arrow points down from its middle, and the rear lower edge is marked as the turning point.")
+    x0, y0, top, w = 330, 280, 60, 82
+    f.poly([(30, 88), (x0, 88), (x0, y0), (30, y0)], "path", "path", 0.5, closed=True)
+    f.line(30, 88, x0, 88, "path", 2.6)
+    f.poly([(x0, 88), (x0 - 120, y0), (x0, y0)], "active", "active", 2, closed=True)
+    for k in range(1, 6):
+        y = 88 + (y0 - 88) * k / 5.4
+        f.line(x0 - 120 * k / 5.4, y, x0 - 3, y, "active", 1.8, arrow=True)
+    f.rect(x0, top, w, y0 - top, "ink", "ink", 3)
+    yp = y0 - (y0 - 88) / 3
+    f.line(x0 - 190, yp, x0 - 3, yp, "warn", 5, arrow=True)
+    f.text(x0 - 200, yp + 5, "4,905*h*²", "warn", 17, "end", bold=True)
+    f.line(x0 + w / 2, 160, x0 + w / 2, 236, "ink", 4, arrow=True)
+    f.text(x0 + w / 2, 148, "weight", "ink", 14, bold=True)
+    f.dot(x0 + w, y0, "compare", 7)
+    f.text(x0 + w + 6, y0 + 24, "turns here", "compare", 14, "start", bold=True)
+    f.line(20, y0, 580, y0, "ink", 2)
+    f.line(x0 + w + 24, y0, x0 + w + 24, yp, "warn", 1.8)
+    f.line(x0 + w + 4, yp, x0 + w + 30, yp, "muted", 1.4, dash=True)
+    f.text(x0 + w + 36, (yp + y0) / 2 - 8, "*h*/3", "warn", 16, "start", bold=True)
+    f.text(44, 80, "water", "path", 14, "start")
+    f.text(x0 + w / 2, y0 + 24, "*d*", "ink", 17, bold=True)
+    return f
+
+
+@figure("av-count")
+def _():
+    f = Fig(660, 400, "Above: seven bars, one for each customer, from the arrival to the leaving. Below: the number of people inside, a staircase between 0 and 3. Every step in the lower picture is the start or the end of a bar.")
+    people = ((5, 25), (12, 42), (20, 50), (40, 60), (47, 82), (75, 95), (90, 115))
+    ax = _panel(f, (50, 30, 570, 168), (0, 121), (0, 7.2), (20, 1), range(0, 121, 20), (), show, show)
+    for k, (a, b) in enumerate(people):
+        y = 6.2 - k
+        colour = "active" if k % 2 == 0 else "compare"
+        ax.area([(a, y), (b, y), (b, y + 0.8), (a, y + 0.8)], colour)
+        for p, q in (((a, y), (b, y)), ((b, y), (b, y + 0.8)), ((b, y + 0.8), (a, y + 0.8)), ((a, y + 0.8), (a, y))):
+            ax.seg(*p, *q, colour, 1.6)
+        ax.label((a + b) / 2, y + 0.4, str(b - a), "ink", 13, dy=1, bold=True)
+    bx = _panel(f, (50, 250, 570, 108), (0, 121), (0, 3.3), (20, 1), range(0, 121, 20), (0, 1, 2, 3), show, show)
+    steps = sorted([(a, 1) for a, _ in people] + [(b, -1) for _, b in people])
+    n, last, pts = 0, 0, [(0, 0)]
+    for t, c in steps:
+        pts += [(t, n), (t, n + c)]
+        n += c
+    pts.append((120, 0))
+    bx.area(pts, "path")
+    for p, q in zip(pts, pts[1:]):
+        bx.seg(*p, *q, "path", 2.4)
+    bx.seg(0, 1.5, 120, 1.5, "warn", 2, dash=True)
+    bx.label(119, 1.5, "*L* = 1.5", "warn", 14, "end", dy=-9, bold=True)
+    f.text(66, 18, "who is inside, and for how many minutes", "ink", 13, "start")
+    f.text(66, 238, "how many are inside", "ink", 13, "start")
+    f.text(620, 392, "minutes", "ink", 13, "end")
+    return f

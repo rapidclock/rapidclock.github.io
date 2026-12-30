@@ -757,3 +757,62 @@ def _(a):
 
     a("paper, small layer", _all([(pi / 2, "1.571"), (sqrt(2) * pi / 2, "2.221"), (sqrt(2) * pi / 4, "1.111"), (sqrt(2) - 1, "0.414"), (sqrt(2) * pi / 4 + sqrt(2) - 1, "1.525")]) and 1.105 < pi / 2 / sqrt(2) < 1.115, says="= 1.111 + 0.414 = 1.525")
     a("paper, claim", _all([(sqrt(2) * 10 / sqrt(101), "1.407"), (2 * 10 / sqrt(101), "1.99")]) and 920 < (sqrt(2) * 10 / sqrt(101)) ** 20 < 935 and 9.4e5 < (20 / sqrt(101)) ** 20 < 1e6 and close(sqrt(2) ** 20, 1024) and 0.5**20 < 1e-6, says="1,024 times in 20 layers")
+
+
+# ----- 10.12 averages and accumulated quantities -----
+
+
+@page(S + "averages-and-accumulated-quantities/")
+def _(a):
+    ln, sqrt, pi, exp, cos = math.log, math.sqrt, math.pi, math.exp, math.cos
+    near = lambda x, y, tol=1e-4: abs(x - y) < tol * (1 + abs(y))
+    mean = lambda f, lo, hi: _area(f, lo, hi) / (hi - lo)
+    centre = lambda w, lo, hi: _area(lambda x: x * w(x), lo, hi) / _area(w, lo, hi)
+    tau = 0.8 / ln(9)
+    fall = _area(lambda s: 75 + 45 * exp(-s / tau), 0, 0.8)
+    beat = lambda t: 80 + 400 * t if t < 0.1 else 75 + 45 * exp(-(t - 0.1) / tau)
+    high = sum(beat((k + 0.5) * 0.9 / 9000) > 100 for k in range(9000)) / 9000
+    a("opening", _all([(tau, "0.364"), (fall, "74.56"), ((10 + fall) / 0.9, "94.0"), (0.8 / 0.364, "2.198")]) and close(80 + 40 / 3, 93.0 + F(1, 3)) and high < 1 / 3 and close(beat(0.9), 80), says="Together 84.56, and divided by 0.9 seconds that is 94.0.")
+    a("step 3", close((40 * 40 + 120 * 120) / 160, 100) and close((40 + 120) / 2, 80), says="The averages are 80 and 100, and both are right.")
+    a("step 4", close((3600 + 400) / 2, 2000) and close(1600 / 2000, 0.8) and _all([(sqrt(2000), "44.7"), (325 / sqrt(2), "230")]), says="√2,000 = 44.7 amperes")
+    a("step 6", close(_area(lambda x: 0.8 * (40 - x), 0, 40), 640) and close(32 * 20, 640) and rounds_to(10 * 9.81 * 2, "196"), says="32 · 20 = 640.")
+    a("step 7", close(centre(sqrt, 0, 4), 2.4) or near(centre(sqrt, 0, 4), 2.4) and close(8 / 2 / (16 / 3), 0.75) and close(F(64, 5) / F(16, 3), F(12, 5)), says="So x̄ = (64/5)/(16/3) = 2.4")
+
+    work = 9810 * 4 * pi * F(31, 3)
+    water = 4 * pi * 26 / 3
+    lower = _area(lambda z: (1 + z) ** 2 * (2.5 - z), 0, 1) / (31 / 3)
+    a("example 1", near(_area(lambda z: (1 + z) ** 2 * (2.5 - z), 0, 2), 31 / 3) and _all([(water, "108.9"), (work / 3.6e6, "0.35"), (2.5 - centre(lambda z: (1 + z) ** 2, 0, 2), "1.19"), (water * 9810 * 1.5 / 1e6, "1.60"), (work / 1e6, "1.27"), (108.9 * 9.81 * 1.19, "1271")]) and 0.42 < lower < 0.44 and close(7 / 26, 7 / 26) and water * 9810 * 1.5 / work < 1.27, says="W = 9,810 · 4π · 10.33 = 1,273,000 joules")
+    sign = lambda x: 0.5 * (1 - x * x / 1.44)
+    hole = 0.01 * pi
+    a("example 2", close(_area(sign, 0, 1.2), 0.4) and close(centre(sign, 0, 1.2), 0.45) and near(_area(lambda x: sign(x) ** 2 / 2, 0, 1.2), 0.08) and _all([(3.2 * 9.81 * 0.15, "4.7"), ((0.18 - 0.3 * hole) / (0.4 - hole), "0.463"), (math.degrees(math.atan(20 / 45)), "24")]), says="The hook moves by 1.3 centimetres to the right")
+    gaps = (3, 17, 6, 14, 10, 2, 18, 9, 11, 10)
+    calm = (7, 13, 8, 12, 10, 7, 13, 9, 11, 10)
+    wait = lambda g: sum(x * x for x in g) / 2 / sum(g)
+    a("example 3", sum(gaps) == sum(calm) == 100 and close(wait(gaps), 6.3) and close(wait(calm), 5.23) and close(2 * wait(gaps), 12.6) and close(wait((0, 20)), 10), says="the mean wait is 5.23 minutes")
+
+    e2 = exp(-2)
+    a(1, close(mean(lambda x: x * x, 0, 3), 3) and near(mean(sqrt, 0, 4), 4 / 3) and _all([(sqrt(3), "1.73"), ((1 - e2) / 2, "0.432"), (-ln((1 - e2) / 2), "0.839"), ((1 + e2) / 2, "0.568"), (2 / (exp(2) - 1), "0.313"), ((exp(2) - 1) / 2, "3.19"), (16 / 9, "1.78")]), says="(a) 3 at 1.73. (b) 0.432 at 0.839. (c) 0.313 at 3.19. (d) 1.333 at 1.78.")
+    a(2, close(8 - 3 * 1, 5) and near(mean(lambda t: 5 + 2 * cos(pi * t / 12), 0, 24), 5) and rounds_to(3 * pi / 4, "2.356") and near(mean(lambda x: abs(x - 2), 0, 8), 2.5) and near(mean(lambda x: abs(x) ** 3, -2, 2), 2), says="(a) 5. (b) 5. (c) 2.356. (d) 2.5. (e) 0 and 2.")
+    town = 8000 * pi * 9 * (1 - 3 * e2)
+    a(3, close(mean(lambda t: 2.4 - 0.2 * t, 0, 6) * 6, 10.8) and close(_area(lambda x: 3 - 0.5 * x, 0, 4), 8) and close(_area(lambda x: 40 + 15 * x, 0, 2), 110) and near(_area(lambda r: 4000 * exp(-r / 3) * 2 * pi * r, 0, 6), town) and 133500 < town < 134500 and _all([(town / 36 / pi / 10, "119"), (4000 * e2, "541")]), says="(a) 10.8 kWh. (b) 8 kg. (c) 110 J. (d) about 134,000 people.")
+    a(4, close(100 * 0.01, 1) and close(100 * 0.04 - 1, 3) and rounds_to(900 * 9.81 * 60, "529740") and close(900 * 60, 1800 * 30) and _all([(2 * 529740 / 12000, "88"), (60 * ln(2), "41.6")]), says="(a) 1 J and 3 J. (b) 1.06 MJ, 88 seconds. (c) 41.6 J.")
+    a(5, close(F(4 + 18 + 80, 20), F(51, 10)) and close(_area(lambda x: x * x / 2, 0, 6) / 9, 4) and close(_area(lambda x: x * x / 8, 0, 6) / 9, 1) and _all([(4 / 3 / pi, "0.424"), (centre(lambda z: (1 + z) ** 2, 0, 2), "1.31"), (26 / 3, "8.667")]), says="(a) 5.1. (b) (4, 1).")
+    drop = lambda w: (w + sqrt(w * w + 100 * 20 * w)) / 50
+    a(6, _all([(70 * 9.81, "686.7"), (drop(686.7), "40.9"), (20 + drop(686.7), "60.9"), (50 * 40.9, "2045"), (95 * 9.81, "932"), (drop(95 * 9.81), "51.7"), (20 + drop(95 * 9.81), "71.7")]) and 2.9 < drop(686.7) * 50 / 686.7 < 3.1, says="(b) 60.9 m. (c) 2,045 N, about three times the weight. (d) No: 71.7 m.")
+    lake = lambda z: 4 + 18 * exp(-z / 5)
+    a(7, _all([(mean(lake, 0, 20), "8.4"), (_area(lambda z: (1 - z / 20) * lake(z), 0, 20) / 10, "10.8"), (90 * (1 - exp(-4)), "88.35"), (25 * (1 - 5 * exp(-4)), "22.71"), (5 * (1 - exp(-4)), "4.908"), (20 * (1 - sqrt(0.5)), "5.9")]) and lake(5.86) > 9.5, says="(a) 8.4 degrees. (b) 10.8 degrees.")
+    load = lambda u: 0.5 + u / 6
+    a(8, close(_area(load, 0, 6), 6) and close(centre(load, 0, 6), 3.5) and all(close(6 * (1 + u) / 5 + 2, r) and close(6 - 6 * (1 + u) / 5 + 3, f) for u, r, f in ((3.5, 7.4, 3.6), (2.5, 6.2, 4.8), (3, 6.8, 4.2))), says="(a) 4.5 m. (b) 3.6 t and 7.4 t, not legal. (c) 4.8 t and 6.2 t, legal. (d) 4.2 t and 6.8 t, legal.")
+    can = lambda h: (90 + 13.75 * h * h) / (15 + 27.5 * h)
+    low = (-15 + sqrt(225 + 4950)) / 27.5
+    a(9, rounds_to(low, "2.07") and close(can(low), low) and close(can(0), 6) and close(can(12), 6) and can(low) < min(can(low - 0.1), can(low + 0.1)), says="(b) 6 cm both times. (c) When the level is at the centre of mass. (d) 2.07 cm.")
+    a(10, close(F(72, 18), 4) and close(F(72 - 54, 18 - 12), 3) and rounds_to(768 / 36 / pi, "6.79") and near(_area(lambda t: 576 * cos(t) ** 3, -pi / 2, pi / 2), 768) and rounds_to((5.33 / 6) ** 2, "0.79") and close(4 / 40 * 60, 6), says="(a) 3 km and 6 km. (b) 4 km. (c) 3 km. (d) 6.79 km.")
+    a(11, all(near(mean(lambda t: 12 * t - 3 * t * t, 0, x), 6 * x - x * x) for x in (1, 2.5, 4)) and close((64 + 7.5) / 11, 6.5), says="(b) where f = A. (c) f = 12x − 3x². (d) 7.5.")
+    a(12, near(mean(lambda x: (x * x + (1 - x) ** 2) / 2, 0, 1), 1 / 3) and near(mean(lambda x: (x**3 + (1 - x) ** 3) / 3, 0, 1), 1 / 6) and _all([(sqrt(1 / 6), "0.408"), (12 * 8 / 15, "6.4"), (12 / sqrt(3), "6.93")]), says="(b) ⅓. (c) ⅙, root 0.408. (d) 6.4 ms; the short way gives 6.93 ms.")
+    a(13, close(9810 / 2 / 3, 1635) and close(2400 * 9.81 * 1.5, 35316) and _all([(sqrt(1635 * 1.5**3 / 17658), "0.56"), (sqrt(1635 / 17658), "0.30"), (1.5**3, "3.4"), (1635 * 1.5**3, "5518")]), says="(b) h/3 above the foot. (d) 0.56 m and 0.30 m.")
+
+    people = ((5, 25), (12, 42), (20, 50), (40, 60), (47, 82), (75, 95), (90, 115))
+    inside = [sum(p <= t < q for p, q in people) for t in range(120)]
+    runs = [7, 16, 15, 30, 6, 10, 9, 20, 15, 14, 8, 10, 20]
+    a("paper, seven customers", sum(inside) == 180 == sum(q - p for p, q in people) == sum(runs) and sum(inside[:45]) == 80 and sum(q - p for p, q in people[:4]) == 100 and close(F(7, 120) * F(180, 7), F(3, 2)) and rounds_to(180 / 7, "25.7"), says="7 + 16 + 15 + 30 + 6 + 10 + 9 + 20 + 15 + 14 + 8 + 10 + 20 = 180")
+    a("paper, uses", close(170 / 34, 5) and close(500 * 0.2, 100) and close(60 / 40, 1.5), says="Hospital: W = 170/34 = 5 days.")

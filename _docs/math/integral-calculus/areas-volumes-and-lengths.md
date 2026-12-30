@@ -10,7 +10,7 @@ prereqs:
   - /math/integral-calculus/trigonometric-integrals-and-substitutions/
   - /math/differential-calculus/the-mean-value-theorem/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/averages-and-accumulated-quantities/
 ---
 
 ## The problem

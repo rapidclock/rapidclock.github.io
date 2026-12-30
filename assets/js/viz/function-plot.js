@@ -2021,6 +2021,68 @@ function stairs(p) {
 }
 /* end of stairs */
 
+/* The mean level of a shape, and the place where it balances. */
+function balance(p) {
+  const SHAPES = {
+    root: (u) => Math.sqrt(u),
+    pulse: (u) => (u < 0.4 ? 5 * u : 2 * Math.exp(-(u - 0.4) / 0.9)),
+    ramp: (u) => u / 2,
+    hump: (u) => (u * (4 - u)) / 2,
+    stair: (u) => (u < 1 ? 2 : 0.5),
+  };
+  const f = SHAPES[p.shape] || SHAPES.root;
+  const level = Math.round(num(p.level, 1, 0, 2) * 100) / 100;
+  const prop = Math.round(num(p.prop, 2, 0, 4) * 20) / 20;
+  const N = 400;
+  const du = 4 / N;
+  let area = 0;
+  let moment = 0;
+  let above = 0;
+  let below = 0;
+  for (let k = 0; k < N; k++) {
+    const u = (k + 0.5) * du;
+    const v = f(u);
+    area += v * du;
+    moment += (u - prop) * v * du;
+    if (v > level) above += (v - level) * du;
+    else below += (level - v) * du;
+  }
+  const prims = [];
+  // Upper half: the curve and the level.
+  const X = (u) => -8 + 4 * u;
+  const Y = (v) => 1 + 2.6 * v;
+  const us = Array.from({ length: N + 1 }, (_, k) => k * du);
+  const line = (g) => us.map((u) => [sx(X(u)), sy(Y(g(u)))]);
+  const flat = [[sx(X(4)), sy(Y(level))], [sx(X(0)), sy(Y(level))]];
+  prims.push({ k: "path", id: "above", closed: true, fill: true, state: "active", width: 0.5, points: [...line((u) => Math.max(level, f(u))), ...flat] });
+  prims.push({ k: "path", id: "below", closed: true, fill: true, state: "compare", width: 0.5, points: [...line((u) => Math.min(level, f(u))), ...flat] });
+  prims.push({ k: "path", id: "f", state: "path", width: 3, points: line(f) });
+  prims.push(segment("level", X(0), Y(level), X(4), Y(level), "warn", { width: 2.5 }));
+  prims.push(segment("base", X(0), Y(0), X(4), Y(0), "muted", { width: 1.5 }));
+  // Lower half: the same shape as a plate on a support. It tips to the heavier side.
+  const place = moment / area;
+  const still = Math.abs(place) < 0.03;
+  const angle = still ? 0 : -Math.max(-0.17, Math.min(0.17, place * 0.35));
+  const cx = -6 + 3 * prop;
+  const cy = -5.2;
+  const turn = (u, v) => {
+    const x = 3 * (u - prop);
+    const y = 1.35 * v;
+    return [sx(cx + x * Math.cos(angle) - y * Math.sin(angle)), sy(cy + x * Math.sin(angle) + y * Math.cos(angle))];
+  };
+  prims.push({ k: "path", id: "plate", closed: true, fill: true, state: still ? "done" : "path", width: 2, points: [turn(0, 0), ...us.map((u) => turn(u, f(u))), turn(4, 0)] });
+  prims.push({ k: "path", id: "prop", closed: true, fill: true, state: "warn", width: 2, points: [[sx(cx), sy(cy)], [sx(cx - 0.55), sy(cy - 1.3)], [sx(cx + 0.55), sy(cy - 1.3)]] });
+  const even = Math.abs(above - below) < 0.021;
+  const one = even ? `The two areas are equal: the mean value is about ${show(level, 2)}.` : above > below ? "There is more above the level than below it. Go up." : "There is more below the level than above it. Go down.";
+  const two = still ? `The plate rests: it balances near x = ${show(prop, 2)}.` : `The plate tips to the ${place > 0 ? "right" : "left"}.`;
+  return {
+    prims,
+    caption: `${one} ${two}`,
+    panels: [{ label: "area above the level", value: show(above, 2), state: "active" }, { label: "area below the level", value: show(below, 2), state: "compare" }, { label: "sum of the pulls", value: show(moment, 2), state: "warn" }],
+  };
+}
+/* end of balance */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2201,6 +2263,11 @@ const FAMILIES = {
     title: "Steps and chords along a curve",
     fields: [slider("n", "pieces", 1, 64, 1, 4), slider("a", "steepness", 0.1, 1.5, 0.1, 1)],
     build: stairs,
+  },
+  balance: {
+    title: "The mean level and the point of balance",
+    fields: [{ name: "shape", label: "shape", type: "select", value: "root", options: [{ value: "root", label: "root of x" }, { value: "pulse", label: "heartbeat" }, { value: "ramp", label: "ramp" }, { value: "hump", label: "hump" }, { value: "stair", label: "two steps" }] }, slider("level", "level", 0, 2, 0.01, 1), slider("prop", "support at x", 0, 4, 0.05, 2)],
+    build: balance,
   },
   columns: {
     title: "An area between two staircases",
