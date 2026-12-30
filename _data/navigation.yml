@@ -1445,6 +1445,8 @@
       url: /math/linear-algebra/subspaces-basis-dimension-and-rank/
     - title: Change of Basis
       url: /math/linear-algebra/change-of-basis/
+    - title: Eigenvalues and Eigenvectors
+      url: /math/linear-algebra/eigenvalues-and-eigenvectors/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

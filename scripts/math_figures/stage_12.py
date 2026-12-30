@@ -1967,3 +1967,133 @@ def _():
         f.text(x + 120, 20, title, "ink", 14, bold=True)
         f.text(x + 120, 250, note, "muted", 13)
     return f
+
+
+# -- 12.11 eigenvalues and eigenvectors -------------------------------------------------------------------------
+
+
+@figure("ev-ring")
+def _():
+    f = Fig(460, 420, "Sixteen thin arrows of equal length in all directions, and sixteen thick arrows showing where the wash sends them. Along (4, 3) thin and thick arrow lie on each other. Along (2, −1) the thick arrow is shorter but on the same line. All others have turned a little.")
+    ax = _Open(f, (20, 10, 400, 400), (-1.25, 1.25), (-1.25, 1.25))
+    for x, y, colour in ((0.8, 0.6, "done"), (2 / math.sqrt(5), -1 / math.sqrt(5), "warn")):
+        ax.seg(-1.22 * x, -1.22 * y, 1.22 * x, 1.22 * y, colour, 1.2, dash=True)
+    own = (math.degrees(math.atan2(3, 4)), math.degrees(math.atan2(-1, 2)))
+    for d in (0, 18, 60, 90, 112, 132, 180, 198, 240, 270, 292, 312, own[0], own[0] + 180, own[1], own[1] + 180):
+        c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
+        ax.seg(0, 0, c, s, "muted", 1.3, arrow=True)
+        colour = "done" if d in (own[0], own[0] + 180) else "warn" if d in (own[1], own[1] + 180) else "active"
+        ax.seg(0, 0, 0.88 * c + 0.16 * s, 0.06 * c + 0.92 * s, colour, 3 if colour == "active" else 4, arrow=True)
+    ax.label(1.06, 0.93, "(4, 3)", "done", 15, bold=True)
+    ax.label(1.13, 0.80, "stays", "done", 13)
+    ax.label(1.10, -0.20, "(2, −1)", "warn", 15, bold=True)
+    ax.label(1.10, -0.33, "times 0.8", "warn", 13)
+    return f
+
+
+@figure("ev-chalk")
+def _():
+    f = Fig(620, 250, "On the left an axle lying across the picture. Two outward arrows along a line that rises by 18 degrees, marked 90, two inward arrows across it, marked 10, and a crack at right angles to the pull. On the right a piece of chalk with a spiral crack at 45 degrees.")
+    ax = _Open(f, (16, 24, 290, 200), (-14.5, 14.5), (-10, 10))
+    for y in (-7, 7):
+        ax.seg(-14.5, y, 14.5, y, "ink", 2)
+    ax.seg(-14.5, 0, 14.5, 0, "muted", 1.1, dash=True)
+    u, v = (3 / math.sqrt(10), 1 / math.sqrt(10)), (1 / math.sqrt(10), -3 / math.sqrt(10))
+    for s in (1, -1):
+        ax.seg(2.4 * s * u[0], 2.4 * s * u[1], 10 * s * u[0], 10 * s * u[1], "active", 4, arrow=True)
+        ax.seg(5.4 * s * v[0], 5.4 * s * v[1], 3.2 * s * v[0], 3.2 * s * v[1], "done", 3, arrow=True)
+    ax.seg(-6.9 * v[0] * 0.98, -6.9 * v[1] * 0.98, 6.9 * v[0] * 0.98, 6.9 * v[1] * 0.98, "warn", 1.6, dash=True)
+    ax.label(10.6, 5.3, "90", "active", 16, bold=True)
+    ax.label(4.2, -4.7, "10", "done", 15, bold=True)
+    ax.label(-3.6, 5.4, "crack", "warn", 14, "end", bold=True)
+    f.text(161, 240, "the axle: bent and twisted", "ink", 13.5, bold=True)
+    x0, x1, y0, r = 346, 600, 124, 42
+    f.rect(x0, y0 - r, x1 - x0, 2 * r, "ink", None, 2, r=4)
+    pts, back = [], []
+    for i in range(61):
+        t = -math.pi / 2 + math.pi * i / 60
+        pts.append((474 + r * t, y0 - r * math.sin(t)))
+    f.poly(pts, "warn", None, 3)
+    for i in range(41):
+        t = math.pi / 2 + math.pi * i / 40 * 0.999
+        back.append((474 + r * t, y0 - r * math.sin(t)))
+    f.poly([p for p in back if p[0] < x1], "warn", None, 1.4, dash=True)
+    for s in (1, -1):
+        f.line(474 + s * 12 * 0.707 - (0 if s > 0 else 0), y0 + s * 12 * 0.707, 474 + s * 46 * 0.707, y0 + s * 46 * 0.707, "active", 3.4, arrow=True)
+    f.text(474, 240, "chalk: only twisted", "ink", 13.5, bold=True)
+    f.text(474, 66, "torn at right angles to the pull", "muted", 12.5)
+    return f
+
+
+@figure("ev-wheel")
+def _():
+    f = Fig(400, 372, "A flat wheel from above. Four weights on a cross at distance 1 and a slanted bar with weights at (1, 2) and (−1, −2). A line along the bar and a line at right angles to it are marked as quiet axes with 1 and 6. The x-axis is marked as shaking.")
+    ax = _Open(f, (28, 14, 344, 344), (-2.9, 2.9), (-2.9, 2.9))
+    f.circle(ax.X(0), ax.Y(0), 2.45 * 344 / 5.8, "muted", None, 1.6)
+    ax.seg(-2.9, 0, 2.9, 0, "warn", 1.8, dash=True)
+    ax.label(1.74, -0.22, "shakes", "warn", 13.5, bold=True)
+    for x, y, colour, name, at in ((1, 2, "done", "1", (1.38, 2.42)), (2, -1, "active", "6", (2.62, -1.02))):
+        n = 2.85 / math.sqrt(5)
+        ax.seg(-n * x, -n * y, n * x, n * y, colour, 2.2)
+        ax.label(*at, name, colour, 17, bold=True)
+    ax.seg(-1, 0, 1, 0, "ink", 3), ax.seg(0, -1, 0, 1, "ink", 3)
+    ax.seg(-1, -2, 1, 2, "ink", 5)
+    for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 2), (-1, -2)):
+        f.dot(ax.X(x), ax.Y(y), "ink", 8)
+    return f
+
+
+@figure("ev-branch")
+def _():
+    f = Fig(600, 296, "Two falling curves from 166.7, one with the factor 0.8 per week, one with 0.5. Points show their difference: 0, 50, 65, 64.5, 57.85 and then slowly down.")
+    ax = _panel(f, (52, 16, 520, 240), (0, 14), (0, 180), 0, xs=(0, 2, 4, 6, 8, 10, 12, 14), ys=(0, 50, 100, 150))
+    ax.plot(lambda t: 166.667 * 0.8 ** t, "active", 2.4)
+    ax.plot(lambda t: 166.667 * 0.5 ** t, "done", 2.4)
+    for n in range(15):
+        a, b = 166.667 * 0.8 ** n, 166.667 * 0.5 ** n
+        if 0 < n < 7:
+            ax.seg(n, a, n, b, "muted", 1.2, dash=True)
+        ax.dot(n, a - b, "warn")
+    ax.label(3.6, 95, "part 1", "active", 14, "start", bold=True)
+    ax.label(4.15, 21, "part 2", "done", 14, "start", bold=True)
+    ax.label(6.4, 57, "cases in the hall = difference", "warn", 14, "start", bold=True)
+    f.text(572, 288, "weeks", "muted", 12.5, "end")
+    return f
+
+
+@figure("ev-house")
+def _():
+    f = Fig(520, 270, "Two drawings of a house with two floors. On the left both floors have moved to the right, the upper one further. On the right the lower floor has moved to the right and the upper one to the left. Thin lines show the house at rest.")
+    for x0, moves, name in ((140, (1, 1.618), "slow: swaying"), (390, (1, -0.618), "fast: snaking")):
+        ys, half, unit = (222, 132, 42), 56, 34
+        for i in range(3):
+            f.line(x0 - half, ys[i], x0 + half, ys[i], "muted", 1.2, dash=True)
+        at = [x0] + [x0 + unit * m for m in moves]
+        for s in (-half, half):
+            f.line(x0 + s, ys[0], x0 + s, ys[2], "muted", 1.2, dash=True)
+            for i in range(2):
+                a, b, ya, yb = at[i] + s, at[i + 1] + s, ys[i], ys[i + 1]
+                f.poly([(a + (b - a) * (3 * t * t - 2 * t ** 3), ya + (yb - ya) * t) for t in [k / 20 for k in range(21)]], "ink", None, 2.6)
+        f.line(x0 - half - 18, ys[0], x0 + half + 18, ys[0], "ink", 3)
+        for i, m in enumerate(moves):
+            f.line(at[i + 1] - half, ys[i + 1], at[i + 1] + half, ys[i + 1], "active", 9)
+            y = ys[i + 1] - 16
+            f.line(x0, y, x0 + unit * m, y, "warn", 2.8, arrow=True)
+        f.text(x0, 254, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("ev-nets")
+def _():
+    f = Fig(520, 236, "On the left a star: one computer in the middle, connected to four others. On the right a ring of five computers. Under both stands: largest eigenvalue 2. Under the star: 1.6 connections on average, under the ring: 2.")
+    for x0, name, mean in ((130, "star", "1.6"), (390, "ring", "2")):
+        y0, r = 92, 70
+        spots = [(x0, y0)] + [(x0 + r * math.cos(math.radians(45 + 90 * k)), y0 - r * math.sin(math.radians(45 + 90 * k))) for k in range(4)] if name == "star" else [(x0 + r * math.cos(math.radians(90 + 72 * k)), y0 - r * math.sin(math.radians(90 + 72 * k))) for k in range(5)]
+        pairs = [(0, k) for k in range(1, 5)] if name == "star" else [(k, (k + 1) % 5) for k in range(5)]
+        for i, j in pairs:
+            f.line(*spots[i], *spots[j], "ink", 2.2)
+        for k, (x, y) in enumerate(spots):
+            f.dot(x, y, "warn" if name == "star" and k == 0 else "active", 11)
+        f.text(x0, 192, f"average {mean} connections", "muted", 13.5)
+        f.text(x0, 216, "largest eigenvalue 2", "ink", 14.5, bold=True)
+    return f

@@ -21,6 +21,10 @@
   also: ["adaptive integration"]
   home: /math/integral-calculus/numerical-integration/
   definition: "A way to calculate an integral in which the program compares a coarse and a fine sum strip by strip, and halves only those strips in which the two disagree. Quadrature is an old word for finding an area."
+- term: "adjacency matrix"
+  also: ["adjacency matrices"]
+  home: /math/linear-algebra/eigenvalues-and-eigenvectors/
+  definition: "A network written as a table: entry 1 if two nodes are connected, otherwise 0. Its powers count the ways through the network."
 - term: "adjacent"
   also: ["adjacent side"]
   auto: false
@@ -221,6 +225,10 @@
   also: ["changes of basis"]
   home: /math/linear-algebra/change-of-basis/
   definition: "Writing the same vector or the same machine in another net. The matrix P with the new arrows as columns turns new addresses into old ones, and a machine A becomes P⁻¹AP."
+- term: "characteristic polynomial"
+  also: ["characteristic equation"]
+  home: /math/linear-algebra/eigenvalues-and-eigenvectors/
+  definition: "The expression det(A − λI), read as a polynomial in λ. Its zeros are the eigenvalues. For a 2 by 2 matrix it is λ² − (trace)λ + (determinant)."
 - term: "chord"
   also: ["chords"]
   auto: false
@@ -508,6 +516,14 @@
 - term: "eccentricity"
   home: /math/advanced-algebra/conic-sections/
   definition: "One number for the shape of a conic section: 0 for a circle, below 1 for an ellipse, 1 for a parabola, above 1 for a hyperbola."
+- term: "eigenvalue"
+  also: ["eigenvalues"]
+  home: /math/linear-algebra/eigenvalues-and-eigenvectors/
+  definition: "The number λ by which a matrix stretches one of its eigenvectors. The eigenvalues are the solutions of det(A − λI) = 0. Their sum is the trace and their product the determinant."
+- term: "eigenvector"
+  also: ["eigenvectors"]
+  home: /math/linear-algebra/eigenvalues-and-eigenvectors/
+  definition: "An arrow, not the zero arrow, that a square matrix only stretches, so that Av = λv. Every multiple of it, except 0, is one too."
 - term: "elasticity"
   also: ["elasticities"]
   home: /math/differential-calculus/the-chain-rule/
@@ -522,6 +538,10 @@
 - term: "entropy"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "For shares p₁, p₂ and so on with the sum 1: minus the sum of p ln p. It is 0 if one share is everything, and largest if all shares are equal."
+- term: "epidemic threshold"
+  also: ["epidemic thresholds"]
+  home: /math/linear-algebra/eigenvalues-and-eigenvectors/
+  definition: "The border between infection rates at which an epidemic dies out and rates at which it stays. In a network it depends on the largest eigenvalue of the adjacency matrix."
 - term: "epsilon-delta definition"
   also: ["epsilon-N definition"]
   home: /math/limits-and-continuity/the-exact-definition/
@@ -777,6 +797,9 @@
   auto: false
   home: /math/algebra-refresher/inequalities-and-absolute-value/
   definition: "A statement that one quantity is smaller or larger than another. Its solutions usually fill a whole stretch."
+- term: "inertia matrix"
+  home: /math/linear-algebra/eigenvalues-and-eigenvectors/
+  definition: "The matrix that says how a body resists turning about each axis. Its eigenvectors are the axes about which the body turns without shaking its bearing."
 - term: "infinite limit"
   also: ["infinite limits"]
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/

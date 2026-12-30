@@ -982,3 +982,96 @@ def _(a):
     x, z = (21, 1, -1, 1), (20, 1, -2, 3)
     back = _apply(H, _four_bits(_apply(H, x))[0])
     a("the paper by hand", _times(H, H) == _unit(4) and _apply(H, x) == (11, 9, 11, 11) and _all([(_four_bits(x)[1], "1.73"), (_four_bits(_apply(H, x))[1], "0.43"), (9 / (11 / 7), "5.73"), (_four_bits((11, 9, 11, 11))[0][1], "9.43"), (back[0], "21.21"), (back[1], "0.79"), (_four_bits(z)[1], "1.32"), (_four_bits(_apply(H, z))[1], "0.78")]) and _apply(H, z) == (11, 7, 10, 12) and _apply(H, (11, -9, 11, 11)) == (12, 10, -10, 10), says="The error is √(0.714² + 0.143² + 0.286²) = 0.78.")
+
+
+# ----- 12.11 eigenvalues and eigenvectors -----
+
+
+def _own(A, value, v):
+    """Is v an eigenvector of A with this eigenvalue?"""
+    out = _apply(A, v)
+    return any(v) and all(p == value * q or abs(p - value * q) < 1e-9 for p, q in zip(out, v))
+
+
+def _pair(A):
+    """The two eigenvalues of a 2 by 2 matrix, the larger one first (complex ones as complex numbers)."""
+    half, root = (A[0][0] + A[1][1]) / 2, (A[0][0] + A[1][1]) ** 2 / 4 - _det(A)
+    r = math.sqrt(root) if root >= 0 else complex(0, math.sqrt(-root))
+    return half + r, half - r
+
+
+def _linked(n, links):
+    """A network as a table of zeros and ones."""
+    return tuple(tuple(1 if (i, j) in links or (j, i) in links else 0 for j in range(n)) for i in range(n))
+
+
+def _largest(A, rounds=600):
+    x = [1.0] * len(A)
+    for _k in range(rounds):
+        y = [p + q for p, q in zip(_apply(A, x), x)]
+        x = [v / _len(y) for v in y]
+    return _dot(_apply(A, x), x)
+
+
+@page(S + "eigenvalues-and-eigenvectors/")
+def _(a):
+    shirt = ((F(88, 100), F(16, 100)), (F(6, 100), F(92, 100)))
+    tilt = lambda v: math.degrees(math.atan2(*_apply(shirt, v)[::-1]))
+    a("the shirt", _own(shirt, 1, (4, 3)) and _own(shirt, F(8, 10), (2, -1)) and _all([(tilt((1, 0)), "3.9"), (tilt((1, 1)), "43.3"), (tilt((0, 1)), "80.1"), (tilt((-1, 1)), "129.9")]) and _in_net(shirt, (4, 3), (2, -1)) == ((1, 0), (0, F(8, 10))) and _mix((2, -4), ((4, 3), (2, -1))) == (0, 10) and _apply(shirt, (0, 10)) == (F(16, 10), F(92, 10)), says="So λ = 1 or λ = 0.8, and there are no others.")
+    a("a turn and a slant", _pair(((0, -1), (1, 0))) == (1j, -1j) and _pair(((1, 1), (0, 1))) == (1, 1) and _null(((0, 1), (0, 0))) == [(1, 0)] and _all([(_pair(((1, 1), (F(1, 10000), 1)))[0], "1.01"), (_pair(((1, 1), (F(1, 10000), 1)))[1], "0.99")]), says="and the eigenvalues jump from 1 and 1 to 0.99 and 1.01.")
+    long, short = (4 * F(1, 1), 3), (2, -1)
+    a("not the greatest shrinking", min(_len(_apply(shirt, (math.cos(t / 100), math.sin(t / 100)))) for t in range(315)) < 0.795 and _dot(long, short) == 5, says="The shirt too shrinks a little more in another direction than in (2, −1).")
+
+    axle = ((80, 30), (30, 0))
+    a("example 1", _own(axle, 90, (3, 1)) and _own(axle, -10, (1, -3)) and _det(axle) == -900 and _own(((0, 1), (1, 0)), 1, (1, 1)) and _own(((0, 1), (1, 0)), -1, (1, -1)) and rounds_to(math.degrees(math.atan2(1, 3)), "18.4"), says="So along (3, 1), that is 18.4 degrees away from the axis of the axle")
+    weights = [(x, y) for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 2), (-1, -2))]
+    h = F(1, 2)
+    J = ((sum(h * y * y for x, y in weights), -sum(h * x * y for x, y in weights), 0), (-sum(h * x * y for x, y in weights), sum(h * x * x for x, y in weights), 0), (0, 0, sum(h * (x * x + y * y) for x, y in weights)))
+    a("example 2", J == ((5, -2, 0), (-2, 2, 0), (0, 0, 7)) and _own(J, 1, (1, 2, 0)) and _own(J, 6, (2, -1, 0)) and _own(J, 7, (0, 0, 1)) and rounds_to(_angle(_apply(J, (1, 0, 0)), (1, 0, 0)), "21.8"), says="It points 21.8 degrees away from the axis.")
+    weeks = lambda strong: [_apply(_power(((F(8, 10), strong), (0, F(1, 2))), n), (0, 10)) for n in range(1, 15)]
+    plan = weeks(5)
+    cases = [sum(w) for w in plan]
+    a("example 3", _own(((F(8, 10), 5), (0, h)), h, (5, F(-3, 10))) and plan[0] == (50, 5) and plan[1] == (65, F(25, 10)) and _all([(plan[2][0], "64.5"), (plan[3][0], "57.85"), (cases[1], "67.5"), (_angle((1, 0), (5, -0.3)), "3.4"), (500 / 3, "166.7"), (100 / 3, "33.3"), (0.8 * 500 / 3, "133.3"), (500 / 3 / 2, "83.3")]) and cases[11] > 10 > cases[12] and float(max(w[0] for w in weeks(h))) == 6.5, says="Only after 13 weeks are there fewer than 10 cases again.")
+
+    a(1, _own(((4, 1), (2, 3)), 5, (1, 1)) and _own(((4, 1), (2, 3)), 2, (1, -2)) and _own(((1, 4), (1, 1)), 3, (2, 1)) and _own(((1, 4), (1, 1)), -1, (2, -1)) and _own(((3, 1), (0, 2)), 3, (1, 0)) and _own(((3, 1), (0, 2)), 2, (1, -1)), says="(a) 5 with (1, 1), 2 with (1, −2). (b) 3 with (2, 1), −1 with (2, −1). (c) 3 with (1, 0), 2 with (1, −1).")
+    ones = ((1, 1, 1),) * 3
+    a(2, _own(ones, 3, (1, 1, 1)) and _own(ones, 0, (1, -1, 0)) and _own(ones, 0, (0, 1, -1)) and _own(((-1, 0), (0, -1)), -1, (3, 7)) and all(isinstance(v, complex) for v in _pair(((math.cos(0.5236), -math.sin(0.5236)), (math.sin(0.5236), math.cos(0.5236))))), says="(f) 3 with (1, 1, 1), and 0 with the plane x + y + z = 0.")
+    beads, r = ((2, -1, 0), (-1, 2, -1), (0, -1, 2)), math.sqrt(2)
+    a(3, _own(beads, 2, (1, 0, -1)) and _own(beads, 2 - r, (1, r, 1)) and _own(beads, 2 + r, (1, -r, 1)) and _apply(beads, (1, 1, 1)) == (1, 0, 1) and _det(beads) == 4 and _all([(2 - r, "0.586"), (2 + r, "3.414")]), says="So the third is 6 − 2 − (2 − √2) = 2 + √2 = 3.414.")
+    six = ((1, 6), (1, 0))
+    side = ((4, 2), (1, 3))
+    a(4, _power(six, 2) == ((7, 6), (1, 6)) and _plus(_power(six, 2), _scale(-1, six), _scale(-6, _unit(2))) == ((0, 0), (0, 0)) and _own(side, 5, (2, 1)) and _own(side, 2, (1, -1)) and not _own(side, 5, (1, 1)), says="(a) 9, 4; 6, −4; 8, 3; 1/3, −1/2, always with v and w.")
+    turned = _pair(((3, -2), (4, -1)))[0]
+    a(5, _pair(((1, -1), (1, 1)))[0] == 1 + 1j and turned == 1 + 2j and _all([(abs(turned), "2.24"), (math.degrees(math.atan2(2, 1)), "63.4")]) and _pair(((1, 3), (0, 1))) == (1, 1), says="(b) 1 ± 2i: 63.4° and √5 in a slanted net.")
+    house = ((2, -1), (-1, 1))
+    fast, slow = _pair(house)
+    a(6, _all([(slow, "0.382"), (fast, "2.618"), (math.sqrt(400 * slow), "12.36"), (math.sqrt(400 * fast), "32.36"), (math.sqrt(400 * slow) / 2 / math.pi, "1.97"), (math.sqrt(400 * fast) / 2 / math.pi, "5.15"), (2 - slow, "1.618"), (2 - fast, "-0.618")]) and _own(house, slow, (1, 2 - slow)) and _own(house, fast, (1, 2 - fast)), says="Divide by 2π: 1.97 and 5.15 swings per second.")
+    fair, odd = ((1, 2, 6), (h, 1, 3), (F(1, 6), F(1, 3), 1)), ((1, 2, 4), (h, 1, 3), (F(1, 4), F(1, 3), 1))
+    w = (2, 1.1447, 0.4368)
+    got = _apply(odd, w)
+    a(7, _own(fair, 3, (6, 3, 1)) and _rank(fair) == 1 and _all([(got[0], "6.0366"), (got[1], "3.4551"), (got[2], "1.3184")]) and all(rounds_to(p / q, "3.018") for p, q in zip(got, w)) and _all([(100 * v / sum(w), t) for v, t in zip(w, ("56", "32", "12"))]), says="Divide by the arrow: 3.018 each time.")
+    board, again = ((F(91, 100), F(3, 100)), (F(3, 100), F(99, 100))), ((F(90, 100), F(3, 100)), (F(3, 100), F(99, 100)))
+    big, small = _pair(again)
+    a(8, _own(board, 1, (1, 3)) and _own(board, F(9, 10), (3, -1)) and _all([(math.degrees(math.atan2(3, 1)), "71.6"), (big, "0.999"), (small, "0.891"), (math.degrees(math.atan2(float(big) - 0.9, 0.03)), "73.2"), (100 * (1 - small), "10.9")]) and _det(again) == F(8901, 10000), says="(a) Along (1, 3), 71.6°, with 10 per cent across. (b) It is not exactly across the grain. (c) 73.2° and 10.9 per cent.")
+    q = F(1, 4)
+    mean = ((0, q, q, 0), (q, 0, 0, q), (q, 0, 0, q), (0, q, q, 0))
+    wrong = (F(-85, 2), F(-95, 2), F(-45, 2), F(-55, 2))
+    rounds = math.log(2) / -math.log(math.cos(math.pi / 1001))
+    a(9, _own(mean, h, (1, 1, 1, 1)) and _own(mean, -h, (1, -1, -1, 1)) and _own(mean, 0, (1, 0, 0, -1)) and _own(mean, 0, (0, 1, -1, 0)) and _mix((-35, F(-15, 2), F(-25, 2)), ((1, 1, 1, 1), (1, 0, 0, -1), (0, 1, -1, 0))) == wrong and _dot(wrong, (1, -1, -1, 1)) == 0 and _apply(mean, wrong) == (F(-35, 2),) * 4 and 140500 < rounds < 141500 and rounds_to(math.cos(math.pi / 1001), "0.999995"), says="(d) About 141,000.")
+    hall = ((h, F(2, 10)), (F(3, 10), F(4, 10)))
+    m = F(50, 26)
+    second = ((h, F(2, 10)), (F(3, 10) * m, F(4, 10) * m))
+    a(10, _own(hall, F(7, 10), (1, 1)) and _own(hall, F(2, 10), (2, -3)) and _all([(1 / 0.7, "1.43"), (m, "1.92"), (_pair(second)[1], "0.27")]) and close(_pair(second)[0], 1), says="(a) 1.43. (b) Both equally. (c) Up to 1.92.")
+    a(11, all((x + z) ** 2 - 4 * (x * z - y * y) == (x - z) ** 2 + 4 * y * y for x in range(-3, 4) for y in range(-3, 4) for z in range(-3, 4)) and _dot((3, 1), (1, -3)) == 0, says="A sum of squares is never negative. So the root is real.")
+    t = F(1, 9)
+    R = tuple(tuple(t * x for x in row) for row in ((1, -4, 8), (8, 4, 1), (-4, 7, 4)))
+    a(12, _times(_flip(R), R) == _unit(3) and _det(R) == 1 and _det(_plus(R, _scale(-1, _unit(3)))) == 0 and _own(R, 1, (1, 2, 2)) and _det(_plus(((0, -1), (1, 0)), _scale(-1, _unit(2)))) == 2, says="So R − I is singular, and 1 is an eigenvalue.")
+    all4 = _linked(4, {(i, j) for i in range(4) for j in range(i)})
+    star = _linked(10, {(0, k) for k in range(1, 10)})
+    a(13, _own(all4, 3, (1, 1, 1, 1)) and all(_own(all4, -1, v) for v in ((1, -1, 0, 0), (0, 1, -1, 0), (0, 0, 1, -1))) and _trace(_power(all4, 2)) == 12 and _trace(_power(all4, 3)) == 24 and _own(star, 3, (3,) + (1,) * 9) and _own(star, -3, (-3,) + (1,) * 9) and _rank(star) == 2 and _trace(_power(star, 3)) == 0, says="(d) 3 and three times −1. (e) √d, −√d, and otherwise 0.")
+
+    ring, small_star, web = _linked(5, {(k, (k + 1) % 5) for k in range(5)}), _linked(5, {(0, k) for k in range(1, 5)}), _linked(100, {(0, k) for k in range(1, 100)})
+    a("the paper by hand", _own(ring, 2, (1,) * 5) and _own(small_star, 2, (2, 1, 1, 1, 1)) and _all([(math.sqrt(99), "9.95"), (0.016 * math.sqrt(99), "0.159"), (0.016 * 1.98, "0.032"), (1 - 0.2 + 0.11 * 2, "1.02"), (0.11 * 1.6, "0.176"), (2 * 31180 / 10900, "5.72"), (0.001 * 58.7211, "0.0587")]) and close(_largest(web), math.sqrt(99)), says="The largest eigenvalue of S is 1 − 0.2 + 0.11 · 2 = 1.02 in both.")
+    letters, links = "ABCDEFGH", "AB AC AD BC CD DE EF EG EH".split()
+    without = lambda gone: _largest(_linked(8 - len(gone), {tuple([c for c in letters if c not in gone].index(c) for c in pair) for pair in links if not set(pair) & set(gone)}))
+    a("whom to protect", _all([(without(""), "2.70"), (without("E"), "2.56"), (without("D"), "2.00")]) and min(letters, key=without) == "D", says="The best choice is D, with three connections, because D holds the dense part together: 2.00.")

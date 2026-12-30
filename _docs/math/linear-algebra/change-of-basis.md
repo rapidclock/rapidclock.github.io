@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/the-inverse/
   - /math/linear-algebra/dot-product-length-and-projection/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/eigenvalues-and-eigenvectors/
 ---
 
 ## The problem
