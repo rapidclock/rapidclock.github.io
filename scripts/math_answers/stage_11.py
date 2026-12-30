@@ -98,3 +98,117 @@ def _(a):
     a(13, _all([(exp(2 * (2 - ln(2))), "13.65"), (ln(2) + ln(41 / 3) / 2, "2.0006"), (walk[7][1], "2.0218"), (walk[8][1], "1.5218"), (dict(walk)[41], "2.0041"), (dict(walk)[-4], "1.7541"), (dict(walk)[69], "2.0094"), (pi**2 / 8, "1.2337"), (pi**2 / 24, "0.4112"), (pi**2 / 12, "0.8225")]) and walk[7][0] == 15 and walk[8][0] == -2 and walk[9][0] == 17, says="(a) For example p = 41, q = 3. (b) 1 to 1/15, then −½, then 1/17; 2.0218, 1.5218, 2.0041, 1.7541. (c) Both heaps are endless and the terms go to 0. (d) The positive heap is finite; the sum is 0.8225 in every order.")
     a("paper (a), (b)", close(0.5 * 20 * 1, 10) and 4.5e12 < exp(30 - 0.577) < 6.5e12 and close(20 * pi**2 / 6, 32.9, 0.01), says="levels between 50 and 70")
     a("paper (c), one block", all(_sum(lambda n: n**-0.75 / _sum(lambda k: k**-0.75, 1, n - 1), n0 + 1, m) >= 0.5 for n0, m in ((2, 20), (5, 60))) and _sum(lambda k: k**-0.75, 1, 20) >= 2 * _sum(lambda k: k**-0.75, 1, 2), says="\\ge \\frac12")
+
+
+# ----- 11.2 tests for convergence -----
+
+
+def _zone(n):
+    """The strength of ring n in the model of the zone plate."""
+    return 200 / (200 + n)
+
+
+def _sums_of(term, n):
+    """The partial sums as a list, with the sum of the first k terms at place k."""
+    out = [0.0]
+    for k in range(1, n + 1):
+        out.append(out[-1] + term(k))
+    return out
+
+
+def _eta(p):
+    """1 - 1/2^p + 1/3^p - ... , by repeated means of neighbours."""
+    s = _sums_of(lambda k: (-1) ** (k + 1) / k**p, 60)[20:]
+    while len(s) > 1:
+        s = [(x + y) / 2 for x, y in zip(s, s[1:])]
+    return s[0]
+
+
+@page(S + "tests-for-convergence/")
+def _(a):
+    ln, exp, sqrt, pi = math.log, math.exp, math.sqrt, math.pi
+    home = [1.0]
+    for n in range(1, 2001):
+        home.append(home[-1] * (2 * n - 1) / (2 * n))
+    a("problem, the chances", all(close(home[n], math.comb(2 * n, n) / 4**n, 1e-9) for n in (1, 5, 40)) and abs(home[2000] * sqrt(pi * 2000) - 1) < 1e-3, says="the chance is about 1/√(πn)")
+    back = {}
+    for name, u in (("corridor", home), ("hall", [h * h for h in home])):
+        first = [0.0]
+        for n in range(1, 51):
+            first.append(u[n] - sum(first[k] * u[n - k] for k in range(1, n)))
+        back[name] = [100 * sum(first[: k + 1]) for k in (1, 5, 50)]
+    a("problem, the table", _all([(v, s) for v, s in zip(back["corridor"] + back["hall"], ("50.0", "75.4", "92.0", "25.0", "42.1", "58.3"))]), says="| 100 | 92.0 | 58.3 | 31.2 |")
+    a("step 2, the factors", _all([(2**0.5, "1.41"), (2**-0.5, "0.71"), (ln(2), "0.69"), (ln(2) / pi, "0.22"), (0.516 / 1.516, "0.34")]) and rounds_to(_sum(lambda m: 1 / m, 2**12, 2**13 - 1), "0.69"), says="f = 0.516/1.516 = 0.34")
+    a("step 3, the quotients", rounds_to((3e6 + 5) * 1e12 / (1e18 - 1e6 + 1), "3.00") and rounds_to(1e4 * math.sin(1e-4), "1.000") and rounds_to(2e8 * (1 - math.cos(1e-4)), "1.000"), says="goes to 3. The series converges")
+    sq = lambda n: n * n / 2**n
+    a("step 4, the ratios", _all([(sq(n + 1) / sq(n), s) for n, s in ((1, "2"), (2, "1.125"), (3, "0.889"), (4, "0.781"), (5, "0.72"))]) and _all([(sq(5), "0.78")]), says="The first factors are 2, 1.125, 0.889, 0.781, 0.72.")
+    a("step 4, two warnings", 1.0e42 < 100**100 / math.factorial(100) < 1.1e42 and rounds_to(math.factorial(9) / 10**9, "0.00036") and all(math.factorial(n + 1) / 10 ** (n + 1) < math.factorial(n) / 10**n for n in range(1, 9)) and rounds_to(1 / exp(1), "0.37"), says="down to 0.00036")
+    a("step 4, the tail", _all([(121 / 2048, "0.0591"), (0.5 * (12 / 11) ** 2, "0.595"), (0.0591 / 0.405, "0.146"), (6 - _sum(sq, 1, 10), "0.143")]) and close(_sum(sq, 1, 80), 6), says="In fact it is 0.143.")
+    a("step 5, the lost share", _all([(100 / 101, "0.9901"), ((100 / 101) ** 2, "0.9803")]) and all(F((2 * n + 1) ** 1, 2 * n + 2) == F(math.comb(2 * n + 2, n + 1), 4 * math.comb(2 * n, n)) for n in range(1, 12)), says="At n = 100 the ratio of 1/n is 0.9901 and that of 1/n² is 0.9803.")
+    slow, less = _sum(lambda n: 1 / (n * ln(n)), 2, 10**6), _sum(lambda n: 1 / (n * ln(n) ** 2), 2, 10**6)
+    gap = slow - ln(ln(10**6 + 0.5))
+    a("step 5, the border", _all([(slow, "3.42"), (less, "2.037"), (less + 1 / ln(10**6 + 0.5), "2.110")]) and 28.5 < exp(5 - gap) / ln(10) < 29.5 and 4316 < exp(10 - gap) / ln(10) < 4326, says="After a million terms the first sum is 3.42.")
+    root = _sums_of(lambda k: (-1) ** (k + 1) / sqrt(k), 12)
+    a("step 6, the middle", _all([(root[9], "0.767"), (root[10], "0.451"), ((root[9] + root[10]) / 2, "0.609"), (_eta(0.5), "0.605")]) and (0.5 / ((root[9] + root[10]) / 2 - _eta(0.5))) ** 2 > 10**4 and rounds_to(pi**2 / 6, "1.64"), says="Their mean is 0.609. The sum is 0.605.")
+    signs = _sums_of(lambda k: (1, 1, -1, -1)[(k - 1) % 4] / k, 8)
+    a("step 7, partial sums", _all([(signs[k], s) for k, s in zip(range(1, 9), ("1", "1.5", "1.17", "0.92", "1.12", "1.28", "1.14", "1.02"))]), says="The partial sums are 1, 1.5, 1.17, 0.92, 1.12, 1.28, 1.14, 1.02.")
+    fall = lambda n: n**-1.3
+    a("formula, the blocks", all(2**k * fall(2 ** (k + 1)) <= _sum(fall, 2**k, 2 ** (k + 1) - 1) <= 2**k * fall(2**k) for k in range(12)), says="\\text{block } k")
+    b, w = [1, 1, -1, 1, -1, -1, 1, -1], [F(1, k) for k in range(1, 9)]
+    run = [sum(b[: k + 1]) for k in range(8)]
+    a("formula, by parts", sum(x * y for x, y in zip(b, w)) == run[7] * w[7] + sum(run[k] * (w[k] - w[k + 1]) for k in range(7)), says="B_n w_n")
+    need = lambda n: 400 * n / 1.04**n
+    fund = [260000.0]
+    for n in range(1, 60):
+        fund.append(fund[-1] * 1.04 - 400 * n)
+    a("example 1", _all([(1 / 1.04, "0.9615"), (need(1), "385"), (need(10), "2702"), (need(25), "3751"), (need(100), "792"), (need(200), "31"), (_sum(need, 1, 100), "235052"), (_sum(need, 1, 3000), "260000"), (260000 - _sum(need, 1, 100), "24948"), (need(101), "769"), (102 / 101 / 1.04, "0.9711")]) and need(25) > need(24) and close(need(26), need(25)) and close(400 * 1.02 / 0.02**2, 1020000) and abs(769 / 0.0289 - 26600) < 50, says="The first hundred terms add up to 235,052")
+    a("example 1, the fund", all(close(fund[k] - fund[k - 1], 10000, 1e-6) for k in range(1, 60)), says="Again it goes up by 10,000.")
+    rings = _sums_of(lambda n: (-1) ** (n + 1) * _zone(n), 40001)
+    whole = (rings[40000] + rings[40001]) / 2
+    odd = sum(_zone(n) for n in range(1, 20, 2))
+    a("example 2 (a), (b)", _all([(rings[1], "0.995"), (rings[2], "0.005"), (rings[10], "0.0237"), (rings[11], "0.9716"), ((rings[10] + rings[11]) / 2, "0.498"), (whole, "0.499"), (rings[1] / whole, "2.0"), ((rings[1] / whole) ** 2, "4"), (rings[2] / whole, "0.01"), ((rings[2] / whole) ** 2, "0.0001")]), says="The true value is 0.499.")
+    a("example 2 (c), (d)", _all([(odd, "9.53"), (odd / whole, "19.1"), ((odd / whole) ** 2, "365"), (whole - rings[1], "-0.496"), ((whole - rings[1]) ** 2, "0.246"), (whole**2, "0.249"), (((whole - rings[1]) / whole) ** 2, "0.99")]), says="the brightness is 19.1² = 365 times as large")
+    water = [500, 429, 375, 333, 300, 273]
+    q = [v / u for u, v in zip(water, water[1:])]
+    a("example 3, the ratios", [round(3000 / (n + 5)) for n in range(1, 7)] == water and _all([(v, s) for v, s in zip(q, ("0.858", "0.874", "0.888", "0.901", "0.910"))]) and _all([(sum(q) / 5, "0.886"), (500 * 0.886**5, "273")]) and abs(500 / 0.114 - 4390) < 5, says="The mean ratio is 0.886.")
+    a("example 3, upside down", _all([(1 - v, s) for v, s in zip(q, ("0.142", "0.126", "0.112", "0.099", "0.090"))]) and _all([(1 / (1 - v), s) for v, s in zip(q, ("7.0", "7.9", "8.9", "10.1", "11.1"))]), says="| 1 divided by it | 7.0 | 7.9 | 8.9 | 10.1 | 11.1 |")
+    came = lambda d: _sum(lambda n: 3000 / (n + 5), 1, d)
+    a("example 3, the basin", came(19) < 4500 < came(20) and rounds_to(came(30), "5590") and abs(came(100) - 8860) < 5 and abs(came(365) - 12600) < 50 and abs(3000 * ln(2) - 2080) < 1, says="The basin ran over on day 20.")
+
+    a(1, all(1 / (n * n + 3 * n) < 1 / n**2 for n in range(1, 50)) and rounds_to(1e8 / (1e8 + 1), "1.000") and rounds_to(10001 / 20007, "0.500") and _all([(1 / (1 - 0.5), "2"), (1 / (1 - 0.5**10), "1.001")]) and [n for n in range(1, 9) if 5 / (n + 1) >= 1] == [1, 2, 3, 4], says="(a), (d), (e) and (f) converge. (b) and (c) diverge.")
+    a(2, _all([(100**1.01, "104.7"), (100**-1.01, "0.00955"), (1 / 15, "0.067")]) and all(1 / (n * n - 10) <= 2 / n**2 for n in range(5, 99)) and all(1 / (n * n - 10) > 1 / n**2 for n in range(4, 99)) and ln(3) > 1, says="(b) and (d) are proofs. (a) is true but not proved. (c) and (e) are false: (c) converges, (e) diverges.")
+    dd = [F(105, 100) ** n / n for n in range(1, 40)]
+    a(3, dd[19] == dd[20] == min(dd) and all(F(n, n + 2) == F(1, (n + 1) * (n + 2)) / F(1, n * (n + 1)) for n in range(1, 20)) and rounds_to(sqrt(1e6 / (1e6 + 1)) * 1e6 - 1e6, "-0.5"), says="A and C converge, B and D diverge. D is smallest at n = 20 and 21.")
+    cube = lambda n: F(n * n, 3**n)
+    s6 = float(sum(cube(n) for n in range(1, 7)))
+    a(4, _all([(float(cube(n)), s) for n, s in enumerate(("0.3333", "0.4444", "0.3333", "0.1975", "0.1029", "0.0494", "0.0224"), 1)]) and close(0.3333 + 0.4444 + 0.3333 + 0.1975 + 0.1029 + 0.0494, 1.4608) and _all([((8 / 7) ** 2 / 3, "0.4354"), (0.0224 / 0.5646, "0.0397"), (s6 + float(cube(7)), "1.483"), (s6 + float(cube(7)) / 0.5646, "1.501")]) and F(4, 9) / F(8, 27) == F(3, 2), says="It converges, and the sum is between 1.483 and 1.501 (exactly 1.5).")
+    eta3 = _sums_of(lambda n: (-1) ** (n + 1) / n**3, 2001)
+    m1, m2 = (root[9] + root[10]) / 2, (root[10] + root[11]) / 2
+    a(5, _all([(eta3[9], "0.9021"), (eta3[10], "0.9011"), ((eta3[9] + eta3[10]) / 2, "0.9016"), (eta3[2001], "0.9015"), (root[9], "0.7670"), (root[10], "0.4507"), (root[11], "0.7522"), (0.6089, "0.6089"), (m2, "0.6015"), ((m1 + m2) / 2, "0.6052"), (_eta(0.5), "0.6049")]) and rounds_to(0.6052 - 0.6049, "0.0003") and close(sqrt(10**6), 1000), says="(a) 9 terms, 0.902. (b) 999,999 terms, or 0.605 from three partial sums. (c) It diverges.")
+    left = [sum(1 / x for x in range(10 ** (k - 1), 10**k) if "4" not in str(x)) for k in range(1, 5)]
+    a(6, [sum(1 for x in range(10 ** (k - 1), 10**k) if "4" not in str(x)) for k in (1, 2, 3)] == [8, 72, 648] and _all([(left[0], "2.579"), (left[1], "1.910"), (8 / 9 * 0.9**99, "0.000026"), (1 / (8 / 9 * 0.9**99) / 1000, "38"), (8 / (1 - 0.9), "80")]) and sum(left) < 21.3, says="(a) 8, 72, and $$8 \\cdot 9^{k-1}$$. (b) 80, so the series converges. (c) 0.0026 per cent, one in 38,000.")
+    a(7, _all([(_sum(lambda n: n**-1.5, 1, 58), "2.351"), (2.351 / 2.612, "0.900"), (2 / 0.2612, "7.657"), (7.657**2 - 0.5, "58"), (10 / 1.058, "9.45"), (9.45**10 / 1e9, "5.7"), (ln(10**6) + 0.577, "14.39"), (ln(10**9) + 0.577, "21.30"), (10.65 - 0.577, "10.07")]) and abs(exp(6.62) - 750) < 2 and abs(exp(10.07) - 23600) < 50 and rounds_to(_sum(lambda n: n**-1.5, 1, 10**5) + 2 / sqrt(10**5 + 0.5), "2.612"), says="(a) s > 1. (b) 58. (c) About 5.7 billion. (d) About 750, and about 23,600.")
+    a(8, 2**21 == 2097152 and 2**12 == 4096 and _all([(ln(2**21), "14.556"), (ln(2**21) + 0.577, "15.13"), (48 * ln(2), "33.27"), (48 * ln(2) + 0.577, "33.85"), (2**48 / 1e14, "2.8"), (2**48 / 1e9 / 86400, "3.3"), (1 / 4096, "0.00024"), (15.40 - 15.13, "0.27"), (1.64493 - 1.64473, "0.0002")]) and rounds_to(pi**2 / 6, "1.64493"), says="(a) At n = 2,097,152. (b) About 15.13. (c) At n = 2.8 · 10¹⁴, with 33.85, after about three days. (d) At n = 4,096, and three digits are right.")
+    prime = bytearray([1]) * (10**5 + 3)
+    prime[0] = prime[1] = 0
+    for i in range(2, 317):
+        if prime[i]:
+            prime[i * i :: i] = bytes(len(range(i * i, 10**5 + 3, i)))
+    twins = _sum(lambda i: 1 / i + 1 / (i + 2) if prime[i] and prime[i + 2] else 0.0, 3, 10**5)
+    a(9, _all([(ln(10**7), "16.118"), (2.64 / 16.118, "0.164"), (1.7384 + 0.164, "1.902"), (264 / ln(10), "115")]) and rounds_to(twins + 2.64 / ln(10**5), "1.90"), says="(a) It diverges. (b) It converges. (c) About 1.902. (d) Up to about 10¹¹⁵.")
+    u, chain = 1.0, []
+    for n in range(1, 9):
+        u *= 0.75 * (2 * n - 1) / (2 * n)
+        chain.append(u)
+    a(10, _all([(v, s) for v, s in zip(chain, ("0.375", "0.2109", "0.1318", "0.0865", "0.0584", "0.0401", "0.0280", "0.0197"))]) and _all([(0.375 + 0.2109 + 0.1318 + 0.0865 + 0.0584 + 0.0401 + 0.0280 + 0.0197, "0.9504"), (0.75 * 0.0197, "0.0148"), (0.0148 / 0.25, "0.059"), (0.9504 + 0.059, "1.009"), (4 * 0.505 * 0.495, "0.9999")]) and close(_sum(lambda n: math.comb(2 * n, n) * (3 / 16) ** n, 1, 300), 1, 1e-6), says="(a) It converges, so the robot may be lost. (b) Between 0.950 and 1.010. (c) ½. (d) 99 of 100, on average 99 times.")
+    a(11, close(10**9 / (3 * 10**9 + 100), 1 / 3, 1e-6) and _sum(lambda n: 1 / n if math.isqrt(n) ** 2 == n else 1 / n**2, 1, 10**4) < 2 * pi**2 / 6 and 1 / ln(10**100) < 0.005, says="(a) See above. (b) It diverges. (c) No: 1/(n ln n). (d) Yes, it is needed.")
+    a(12, all(close(0.5**n / sqrt(0.5 ** (n - 1)), (1 / sqrt(2)) ** (n + 1)) for n in range(1, 30)) and rounds_to(0.5 / (1 - 0.7071), "1.707") and all(0.5**n / sqrt(0.5 ** (n - 1)) <= 2 * (sqrt(0.5 ** (n - 1)) - sqrt(0.5**n)) for n in range(1, 30)), says="(a) It goes to infinity. (b) The sum is at most $$2\\sqrt{r_0}$$. (c) $$\\left(\\tfrac{1}{\\sqrt2}\\right)^{n+1}$$, with the sum 1.707. (d) No.")
+    four = _sums_of(lambda k: (1, 1, -1, -1)[(k - 1) % 4] / k, 40001)
+    a(13, _all([(pi / 4, "0.7854"), (ln(2) / 2, "0.3466"), (pi / 4 + ln(2) / 2, "1.1320"), (four[40], "1.107"), (four[42], "1.155")]) and close(four[40001], pi / 4 + ln(2) / 2, 1e-4) and all(abs(sum(math.cos(k * t) for k in range(1, n + 1))) <= 1 / abs(math.sin(t / 2)) for t in (0.3, 1.0, 2.5, 4.0) for n in range(1, 60)), says="(a) See above. (b) Converges, diverges, converges. (c) π/4 + ½ ln 2 = 1.132. (d) For all θ that are not a multiple of 360°.")
+
+    h1023 = _sum(lambda j: 1 / j, 1, 1023)
+    a("paper, the blocks", all(2 ** (2 * j - 1) < 1 + sum(4 * i for i in range(1, 2**j + 1)) for j in range(1, 8)) and F(1, 128) == F(2 ** (2 * 5 - 1), 4 * 2 ** (2 * 5 + 4)), says="128 \\ln(6n)")
+    a("paper, the lost 4", _all([(_sum(lambda j: 1 / j**2, 51, 200000), "0.0198"), (4 * 0.0198, "0.079"), (1 / 50, "0.020")]), says="As it stands, the step is false.")
+    a("paper (a), (b)", _all([(h1023, "7.51"), (4 * 7.51, "30.0"), (4 / 30, "0.13"), (_sum(lambda j: 1 / j, 512, 1023), "0.694"), (4 * 0.694, "2.78"), (2.78 / 30, "0.09"), (2 / 2.612 / 10, "0.077"), (2 / 2.612 / 100, "0.0077")]), says="2.78/30 = 9 per cent")
+    bound = lambda n: (1 + math.log2(n)) * 128 * ln(6 * n)
+    a("paper (e)", _all([(math.log2(1000), "9.97"), (ln(6000), "8.70")]) and abs(bound(1000) - 12200) < 50 and bound(9500) > 2 * 9500 - 2 and bound(10200) < 2 * 10200 - 2, says="The bound beats 2n − 2 only from about n = 10,000 on.")

@@ -1404,6 +1404,8 @@
     children:
     - title: Infinite Series
       url: /math/series-and-approximation/infinite-series/
+    - title: Tests for Convergence
+      url: /math/series-and-approximation/tests-for-convergence/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

@@ -2340,6 +2340,47 @@ function riffle(p) {
 }
 /* end of riffle */
 
+/* The series of q^n / n^p, added up in blocks of 1, 2, 4, 8, ... terms. */
+function doubling(p) {
+  const power = Math.round(num(p.power, 1, 0, 2.5) * 10) / 10;
+  const q = Math.round(num(p.q, 1, 0.95, 1.01) * 100) / 100;
+  const n = Math.round(num(p.n, 8, 2, 12));
+  const blocks = [];
+  for (let k = 0; k < n; k++) {
+    let s = 0;
+    for (let m = 2 ** k; m < 2 ** (k + 1); m++) s += Math.pow(q, m) * Math.pow(m, -power);
+    blocks.push(s);
+  }
+  const top = Math.max(...blocks);
+  const X = (k) => -8 + 1.4 * k;
+  const Y = (v) => -5.2 + (10.4 * v) / top;
+  const word = (v) => (v >= 1e6 ? "over a million" : v >= 100 ? String(Math.round(v)) : v >= 0.01 ? show(v, 2) : "≈0");
+  const prims = [segment("floor", -8.8, -5.2, 9, -5.2, "muted", { width: 1.5 })];
+  blocks.forEach((v, k) => {
+    const x = X(k);
+    const y = Y(v);
+    const last = k === n - 1;
+    prims.push({ k: "path", id: `b${k}`, state: last ? "active" : "compare", fill: true, width: 1.5, closed: true, points: [[sx(x - 0.55), sy(-5.2)], [sx(x - 0.55), sy(y)], [sx(x + 0.55), sy(y)], [sx(x + 0.55), sy(-5.2)]] });
+    prims.push({ k: "text", id: `n${k}`, x: sx(x), y: sy(-5.75), text: String(k), size: 13, variant: "mono", state: "muted" });
+    if (v < 1e5) prims.push({ k: "text", id: `v${k}`, x: sx(x), y: sy(y + 0.45), text: word(v), size: 12, variant: "mono", state: last ? "active" : "compare" });
+  });
+  prims.push({ k: "text", id: "foot", x: sx(0), y: sy(-6.5), text: "number of the block", size: 13, state: "muted" });
+  const factor = blocks[n - 1] / blocks[n - 2];
+  const long = 2 ** (1 - power);
+  let line;
+  if (q > 1) line = "Every step multiplies by a little more than 1. In the end that beats every power of n: the terms grow, and there is no sum.";
+  else if (q < 1) line = factor > 1 ? "The blocks still grow. But every step multiplies by a little less than 1. Add more blocks." : "In the end the factor below 1 wins against every power of n. There is a sum.";
+  else if (power > 1) line = `Each block is about ${show(long, 2)} times the one before. That is a geometric series, and there is a sum.`;
+  else if (power === 1) line = "Every block brings about the same, 0.69. This is the border, and there is no sum.";
+  else line = `Each block is about ${show(long, 2)} times the one before. The blocks grow, and there is no sum.`;
+  return {
+    prims,
+    caption: line,
+    panels: [{ label: "last block divided by the one before", value: factor < 0.001 ? "≈0" : factor > 100 ? "over 100" : show(factor, 3), state: "active" }, { label: `sum of all ${2 ** n - 1} terms`, value: word(blocks.reduce((a, b) => a + b, 0)), state: "compare" }, { label: "has a sum?", value: q < 1 || (q === 1 && power > 1) ? "yes" : "no", state: "warn" }],
+  };
+}
+/* end of doubling */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2552,6 +2593,12 @@ const FAMILIES = {
     title: "The same numbers in another order",
     fields: [slider("plus", "positive terms per round", 1, 6, 1, 2), slider("minus", "negative terms per round", 1, 6, 1, 1), slider("n", "terms added", 1, 90, 1, 40)],
     build: riffle,
+  },
+  doubling: {
+    own: true,
+    title: "Blocks that double",
+    fields: [slider("power", "power of n below", 0, 2.5, 0.1, 1), slider("q", "factor q in every step", 0.95, 1.01, 0.01, 1), slider("n", "number of blocks", 2, 12, 1, 8)],
+    build: doubling,
   },
   columns: {
     title: "An area between two staircases",

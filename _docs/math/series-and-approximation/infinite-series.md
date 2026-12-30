@@ -9,7 +9,7 @@ prereqs:
   - /math/limits-and-continuity/limits-of-sequences/
   - /math/integral-calculus/sums-and-integrals/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/tests-for-convergence/
 ---
 
 ## The problem

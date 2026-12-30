@@ -27,6 +27,9 @@
   also: ["algebraic fractions"]
   home: /math/algebra-refresher/algebraic-fractions-and-roots/
   definition: "A fraction with letters in it. The rules are those of ordinary fractions, and values that make the bottom zero are not allowed."
+- term: "alternating test"
+  home: /math/series-and-approximation/tests-for-convergence/
+  definition: "If the signs of a series take turns and the sizes of its terms fall and go to 0, the series converges. When you stop, the error is smaller than the next term."
 - term: "amplitude"
   also: ["amplitudes"]
   home: /math/trigonometry/sine-waves/
@@ -218,6 +221,9 @@
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Of an interval or a set: bounded, and with its ends or its rim included. Every sequence in it has a subsequence with a limit in it, and a continuous function reaches a largest and a smallest value on it."
+- term: "comparison test"
+  home: /math/series-and-approximation/tests-for-convergence/
+  definition: "A series of positive terms converges if its terms stay below those of a series that converges. It diverges if they stay above those of one that diverges. The two other cases say nothing."
 - term: "complete"
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -396,6 +402,9 @@
 - term: "directrix"
   home: /math/advanced-algebra/conic-sections/
   definition: "A line that belongs to a conic section. The distances of each point of the curve to the focus and to this line have a fixed ratio."
+- term: "Dirichlet's test"
+  home: /math/series-and-approximation/tests-for-convergence/
+  definition: "If the running totals of some numbers stay between two bounds, and each is multiplied by a weight, and the weights fall to 0, then the series of the products converges."
 - term: "discontinuity"
   also: ["discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
@@ -762,6 +771,9 @@
   also: ["limits at infinity"]
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "The number that the values of a function settle on as the input grows beyond every bound, to the right or to the left."
+- term: "limit comparison"
+  home: /math/series-and-approximation/tests-for-convergence/
+  definition: "If the quotient of the terms of two positive series goes to a number above 0, then either both series converge or both diverge."
 - term: "limit laws"
   also: ["limit law"]
   home: /math/limits-and-continuity/computing-limits/
@@ -946,6 +958,9 @@
   auto: false
   home: /math/algebra-refresher/lines/
   definition: "The point where the two axes cross, with both coordinates zero."
+- term: "p-series"
+  home: /math/series-and-approximation/tests-for-convergence/
+  definition: "The series of the terms 1 divided by n to a fixed power p. It has a sum exactly when p is larger than 1. The border case p = 1 is the harmonic series."
 - term: "parabola"
   also: ["parabolas"]
   home: /math/algebra-refresher/quadratics/
@@ -1099,6 +1114,9 @@
   auto: false
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "How many times one quantity contains another."
+- term: "ratio test"
+  home: /math/series-and-approximation/tests-for-convergence/
+  definition: "Look at the factor from each term to the next. If it goes to a number below 1, the series converges. If it goes to a number above 1, it diverges. If it goes to 1, the test says nothing."
 - term: "rational function"
   also: ["rational functions"]
   home: /math/functions/rational-functions/
@@ -1164,6 +1182,9 @@
 - term: "root mean square"
   home: /math/integral-calculus/averages-and-accumulated-quantities/
   definition: "The root of the mean of the squares. It is the steady value that would have the same effect as the changing one, when the effect goes with the square."
+- term: "root test"
+  home: /math/series-and-approximation/tests-for-convergence/
+  definition: "Take the n-th root of the n-th term. If it goes to a number below 1, the series converges, and above 1 it diverges. At 1 the test says nothing."
 - term: "roots of unity"
   also: ["n-th roots of unity"]
   home: /math/complex-numbers/powers-and-roots/
