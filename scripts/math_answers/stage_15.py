@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import cmath
 import math
 
 from . import close, page, rounds_to
@@ -196,3 +197,127 @@ def _(a):
     tau = 45 * block
     a("the copper", _all([(block, "1.59"), (16 / block, "10.1"), (tau, "71.5"), (tau * ln(16 / 15), "4.6"), (45 * 1.59 / 16, "4.5"), (45 * exp(-1), "16.6"), (45 * exp(-3), "2.2"), (45 * 1.59, "72"), (0.72 * 0.64 * 8.96, "4")]), says="= 4.6 seconds. In this short time almost nothing leaves the phone.")
     a("the wax", _all([(0.15 * 100, "15"), (35 / 45, "0.78"), (15 / 0.78, "19")]), says="For its 15 joules it needs 15/0.78 = 19 seconds")
+
+
+# ----- 15.3 second-order linear equations -----
+
+
+def _roots(c, k):
+    """The two roots of r^2 + c r + k, the one nearer to the right first."""
+    w = cmath.sqrt(c * c / 4 - k)
+    return -c / 2 + w, -c / 2 - w
+
+
+def _free(c, k, y, v):
+    """The motion of y'' + c y' + k y = 0 that starts at y with the speed v, and its speed."""
+    r, s = _roots(c, k)
+    if abs(r - s) < 1e-9:
+        b = v - r * y
+        return lambda t: ((y + b * t) * cmath.exp(r * t)).real, lambda t: ((b + r * (y + b * t)) * cmath.exp(r * t)).real
+    p = (v - s * y) / (r - s)
+    q = y - p
+    return lambda t: (p * cmath.exp(r * t) + q * cmath.exp(s * t)).real, lambda t: (p * r * cmath.exp(r * t) + q * s * cmath.exp(s * t)).real
+
+
+def _first(fn, end, level=0.0, n=6000):
+    """The first time at which fn falls to the level (None if it does not until `end`)."""
+    for k in range(1, n + 1):
+        if fn(end * k / n) <= level:
+            lo, hi = end * (k - 1) / n, end * k / n
+            for _ in range(60):
+                mid = (lo + hi) / 2
+                lo, hi = (lo, mid) if fn(mid) <= level else (mid, hi)
+            return hi
+    return None
+
+
+@page(S + "second-order-linear-equations/")
+def _(a):
+    pi, exp, ln, root = math.pi, math.exp, math.log, math.sqrt
+    times = [0.3 * k for k in range(1, 14)]
+    law = lambda c, k, more=0: lambda t, y, v: more - k * y - c * v  # noqa: E731
+
+    door = lambda t: 120 * exp(-0.5 * t) - 30 * exp(-2 * t)  # noqa: E731
+    a("creeping", _solves(law(2.5, 1), door, times, 2) and close(door(0), 90) and rounds_to(2 * ln(120), "9.6") and rounds_to(_first(_free(2.5, 1, 90, 0)[0], 40, 1), "9.6") and rounds_to(_first(_free(10 / 3, 1, 90, 0)[0], 40, 1), "14"), says="Down to 1 degree it takes until")
+    swing = lambda t: exp(-0.6 * t) * (90 * math.cos(0.8 * t) + 67.5 * math.sin(0.8 * t))  # noqa: E731
+    fn, speed = _free(1.2, 1, 90, 0)
+    hit = _first(fn, 6)
+    a("swinging", _solves(law(1.2, 1), swing, times, 2) and all(close(swing(t), fn(t), abs_=1e-9) for t in times) and _all([(hit, "2.77"), (0.8 * hit, "2.214"), (-speed(hit), "17")]) and close(math.tan(0.8 * hit), -4 / 3, rel=1e-6) and rounds_to(-_free(0, 1, 90, 0)[1](pi / 2), "90"), says="It is 17 degrees a second.")
+    a("double", _solves(law(2, 1), lambda t: 90 * (1 + t) * exp(-t), times, 2) and _first(lambda t: 90 * (1 + t) * exp(-t), 60) is None, says="For the door A = 90 and B = 90.")
+    a("circle", all(close(abs(z), 1) for c in (0, 0.5, 1.2, 1.9) for z in _roots(c, 1)) and all(close(abs(_roots(c, 1)[0] * _roots(c, 1)[1]), 1) for c in (2.5, 4)), says="So they stay *on a circle*.")
+    late = lambda c: max(0.01 * k for k in range(4000) if abs(_free(c, 1, 1, 0)[0](0.01 * k)) > 0.02)  # noqa: E731
+    small = lambda c: max(0.01 * k for k in range(4000) if abs(_free(c, 1, 1, 0)[0](0.01 * k)) > 1e-6)  # noqa: E731
+    a("try it", _all([(late(1.2), "5.9"), (late(1.6), "3.8"), (late(2), "5.8")]) and small(2) < small(1.6), says="It is 5.9 at 1.2, it jumps down to 3.8 at 1.6")
+    signs = [0.37 * j - 2.9 for j in range(17)]
+    a("quarter", all((max(z.real for z in _roots(c, k)) < 0) == (c > 0 and k > 0) for c in signs for k in signs), says="Both roots lie on the left side exactly if c > 0 and k > 0.")
+
+    p, b = ln(0.8) / 2.5, 2 * pi / 2.5
+    c, k = -2 * p, p * p + b * b
+    more = _roots(1.785, k)[0]
+    a("ex1", _all([(ln(12) / ln(1.25), "11.1"), (ln(12) / -p, "28"), (p, "-0.0893"), (b, "2.513"), (c, "0.1785"), (k, "6.32"), (2 * root(k), "5.03"), (100 * c / (2 * root(k)), "3.5"), (more.imag, "2.35"), (ln(12) / 0.893, "2.8"), (2 * pi / 2.35, "2.67")]), says="*Ten times the friction, a tenth of the waiting.*")
+    rows = []
+    for c in (0, 1.6, 4):
+        fn, speed = _free(c, 4, 0, 1.5)
+        grid = [0.0005 * j for j in range(8000)]
+        away = _first(fn, 4)
+        inside = [t for t in grid if away is None or t <= away]
+        rows.append((100 * max(map(fn, inside)), max(abs(4 * fn(t) + c * speed(t)) for t in inside), 0 if away is None else -speed(away)))
+    a("ex2", _all([(rows[0][0], "75"), (rows[1][0], "45"), (rows[2][0], "28"), (rows[0][1], "3.0"), (rows[1][1], "2.6"), (rows[2][1], "6.0"), (rows[0][2], "1.5"), (rows[1][2], "0.4"), (root(3.36), "1.833"), (1.5 / 1.833, "0.818"), (0.818 * 0.603 * 0.916, "0.452")]) and rows[2][2] < 1e-3, says="| 1.6 | 45 cm | 2.6 | 0.4 m/s |")
+    fn, speed = _free(2, 1, 90, -200)
+    hit = _first(fn, 5)
+    need = 200 / 90
+    a("ex3", _all([(hit, "0.82"), (-speed(hit), "48.5"), (need, "2.22"), (1 / need, "0.45"), (need + 1 / need, "2.67"), (_first(_free(need + 1 / need, 1, 90, 0)[0], 60, 1), "10.5")]) and _first(_free(2, 1, 90, -89)[0], 40) is None and _first(_free(2.68, 1, 90, -200)[0], 40) is None and _first(_free(2.6, 1, 90, -200)[0], 40) is not None, says="= −48.5 degrees a second.")
+
+    a(1, [tuple(round(z.real, 6) + 1j * round(z.imag, 6) for z in _roots(c, k)) for c, k in ((5, 6), (6, 9), (4, 13), (-1, -2), (0, 16), (3, 0))] == [(-2, -3), (-3, -3), (-2 + 3j, -2 - 3j), (2, -1), (4j, -4j), (0, -3)], says="(a) −2, −3: creeps back. (b) −3 twice: creeps back. (c) −2 ± 3i: swings and fades. (d) 2, −1: runs away. (e) ±4i: swings for ever. (f) 0, −3: comes to rest somewhere.")
+    a(2, _solves(law(5, 6), lambda t: 3 * exp(-2 * t) - 2 * exp(-3 * t), times, 2) and _solves(law(6, 9), lambda t: (2 + 6 * t) * exp(-3 * t), times, 2) and _solves(law(4, 13), lambda t: 2 * exp(-2 * t) * math.sin(3 * t), times, 2), says="(a) 3$$e^{-2t}$$ − 2$$e^{-3t}$$. (b) (2 + 6t)$$e^{-3t}$$. (c) 2$$e^{-2t}$$ sin 3t.")
+    a(3, _solves(law(5, 4), lambda t: exp(-t) + exp(-4 * t), times, 2) and _solves(law(-4, 4), lambda t: t * exp(2 * t), times, 2) and _solves(law(2, 26), lambda t: exp(-t) * math.cos(5 * t), times, 2) and _solves(law(2, 0), lambda t: 3 + exp(-2 * t), times, 2), says="(a) y″ + 5y′ + 4y = 0. (b) y″ − 4y′ + 4y = 0. (c) y″ + 2y′ + 26y = 0. (d) y″ + 2y′ = 0. (e) Three roots are needed, so the order is at least three.")
+    a(4, _all([(2 * pi / root(4 - 0.04), "3.16"), (exp(-0.2 * 3.16), "0.53")]) and _free(0, -1, 1, -1.01)[0](9) < 0 < _free(0, -1, 1, -0.99)[0](9), says="(a) B. (b) A. (c) C. (d) D. (e) Yes, with a speed below −1.")
+    a(5, _solves(law(1, 3, 5), lambda t: 5 / 3 + exp(-t / 2) * math.cos(root(2.75) * t), times, 2) and not _solves(law(1, 3, 5), lambda t: 10 / 3 + exp(-t / 2) * math.cos(root(2.75) * t), times, 2), says="(a) True. (b) False. (c) True, nearly. (d) True. (e) False. (f) True.")
+
+    def sugar(last):
+        p, q = (13 * 48 - 80 * last) / 1264, (48 * last - 13 * 13) / 1264
+        z = p / 2 + cmath.sqrt(p * p / 4 + q)
+        return p, q, cmath.log(z) / 0.5
+
+    p, q, r = sugar(-5)
+    a(6, 48 * 48 - 80 * 13 == 1264 and _all([(p, "0.810"), (q, "-0.324"), (r.real, "-1.13"), (r.imag, "1.56"), (-2 * r.real, "2.26"), (abs(r) ** 2, "3.7"), (0.810 * -5 - 0.324 * 13, "-8.3"), (0.810 * -8.3 + 0.324 * 5, "-5.1"), (sugar(0)[2].real, "-2.0"), (sugar(0)[2].imag, "1.66"), (sugar(-10)[2].real, "-0.67"), (sugar(-10)[2].imag, "1.33"), (100 * 2.26 / (2 * root(3.7)), "59")]), says="(a) p = x + z, q = −xz with x = $$e^{rh}$$, z = $$e^{sh}$$. (b) p = 0.810, q = −0.324. (c) −1.13 ± 1.56i per hour, c = 2.26, k = 3.7. (d) −8.3 and −5.1. (e) b changes little, a by a factor of three.")
+    a(7, _all([(root(40 / 1.125), "6.0"), ((11 / 6) ** 2, "3.4")]), says="(a) T″ = (4H/(λd)) T. (b) m = √(4H/(λd)). (c) 3.4 times. (d) Thin. (e) There is a condition at each end, not two at the start.")
+    a(8, _all([(9.81 * 9 / (4 * pi**2), "2.24"), (9.81 * 4 / (4 * pi**2), "0.99")]), says="(a) y″ = −(g/L) y. (b) 2.24 m. (c) No. (d) No, 0.99 m. (e) Friction and water carried along; L is a little smaller.")
+    a(9, _all([(2 * pi / 0.5, "12.6"), (100 / 3.6 * 4, "111"), (100 / 3.6 * 3, "83"), (ln(2) / 0.0625, "11")]) and close(0.25 * (1 - 1.5), -0.125) and close(0.25 * 3 / 1, 0.75), says="(a) It weaves for ever, 12.6 s per swing. (b) It is the friction; critical at τ = 4 s. (c) 111 m; 3 s give 75 per cent of critical, which is good. (d) c = −0.125, the weaving grows. (e) 11 s.")
+    w = root(9.81 * 1.5 / 1.6)
+    a(10, _all([(0.8 / 1.5, "0.533"), (w * w, "9.20"), (math.acosh(1.0667 / 0.02) / w, "1.54"), (ln(2) / w, "0.23"), (1.0667 / 0.02, "53.3")]), says="(a) x″ = g(1.5x − 0.8)/1.6. (b) x = 0.533 m; y″ = 9.20y. (c) After 1.54 s. (d) 0.23 s. (e) The harder hold at rest.")
+    fn, speed = _free(0.179, 6.32, 1, 0)
+    energy = lambda t: speed(t) ** 2 / 2 + 6.32 * fn(t) ** 2 / 2  # noqa: E731
+    a(11, rounds_to(exp(-0.179 * 2.5), "0.64") and close((energy(1 + 1e-5) - energy(1 - 1e-5)) / 2e-5, -0.179 * speed(1) ** 2, rel=1e-5) and close(energy(25) / energy(0), exp(-0.179 * 25), rel=0.05), says="(a) Differentiate and put the law in. (b) E starts at 0 and can only fall. (c) Like $$e^{-ct}$$, and the size like $$e^{-ct/2}$$. (d) 36 per cent.")
+
+    def best(share):
+        ratio = ln(1 / share) / pi
+        return 2 * ratio / math.hypot(1, ratio)
+
+    fn, speed = _free(best(0.02), 1, 1, 0)
+    low = pi / root(1 - best(0.02) ** 2 / 4)
+    a(12, _all([(best(0.02), "1.56"), (best(0.001), "1.82"), (low, "5.02"), (_first(fn, 5, 0.02), "3.60"), (_first(_free(2, 1, 1, 0)[0], 20, 0.02), "5.83")]) and close(fn(low), -0.02, rel=1e-6) and close(speed(low), 0, abs_=1e-9) and late(1.5) > 5, says="(a) At t = π/b, with the depth $$e^{a\\pi/b}$$. (b) c = 1.56. (c) Because the lowest point leaves the band. (d) Towards the critical value, c = 1.82.")
+    cost = [0.0, 0.0, 0.0]
+    for n in range(3, 300):
+        cost.append(n + 1 + 12 / (n * (n - 1) * (n - 2)) * sum((k - 1) * (n - k) * cost[k - 1] for k in range(1, n + 1)))
+    tops = (cost[299] / 300 - cost[149] / 150) / ln(300 / 150)
+    a(13, 2 * 7 * 12 == 24 * 7 and close(tops, 12 / 7, rel=0.01) and all((r + 1) * (r + 2) - 12 == 0 for r in (2, -5)), says="(a) By the chain rule. (b) Both give the factor r(r + 1)(r + 2). (c) D(D − 2)(D + 5)F = 24$$e^{2s}$$; 0, 2, −5. (d) (12/7) s$$e^{2s}$$. (e) (12/7) n ln n.")
+
+    ramp = lambda t: 1 - t * t / 8  # noqa: E731
+    a("the ramp", _solves(lambda t, x, v: -3 / t * v - 1, ramp, times, 2) and _all([(1.5 / 0.2, "7.5"), (1.5 / 0.1, "15"), (3.83 / 0.2, "19"), (3.83 / 0.1, "38"), (root(0.001), "0.0316")]), says="So after 15 and 30 steps.")
+    wave = lambda u: _area(lambda s: math.cos(s - u * math.sin(s)), 0, pi, 400) / pi  # noqa: E731
+    zeros = []
+    for lo, hi in ((3, 5), (6, 8), (9, 11)):
+        for _ in range(50):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if (wave(lo) > 0) == (wave(mid) > 0) else (lo, mid)
+        zeros.append(lo)
+    a("the zeros", _all([(zeros[0], "3.832"), (zeros[1], "7.016"), (zeros[2], "10.173"), (zeros[1] - zeros[0], "3.184"), (zeros[2] - zeros[1], "3.158")]) and zeros[1] - zeros[2] < 0, says="with the distances 3.832, 3.184 and 3.158")
+    x, y, highs = [1.0, 1.0], [1.0, 1.0], []
+    for n in range(1, 301):
+        new = [v - m * v for v, m in zip(y, (0.04, 0.01))]
+        y = [u + (n - 1) / (n + 2) * (u - v) for u, v in zip(new, x)]
+        x = new
+        highs.append(0.02 * x[0] ** 2 + 0.005 * x[1] ** 2)
+    limit = max(sum(m / 2 * (2 * wave(root(m) * t) / (root(m) * t)) ** 2 for m in (0.04, 0.01)) for t in range(260, 291))
+    a("the limit", _all([(exp(0.01 * 277), "16"), (limit / max(highs[259:290]), "21")]), says="gives twenty-one times")

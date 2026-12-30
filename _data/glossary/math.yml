@@ -279,6 +279,9 @@
   also: ["changes of basis"]
   home: /math/linear-algebra/change-of-basis/
   definition: "Writing the same vector or the same machine in another net. The matrix P with the new arrows as columns turns new addresses into old ones, and a machine A becomes P⁻¹AP."
+- term: "characteristic equation"
+  home: /math/differential-equations/second-order-linear-equations/
+  definition: "The equation r² + cr + k = 0 that remains when e to the rt is put into y″ + cy′ + ky = 0. Its roots give the pure motions of the law. A double root brings a second motion with a factor t."
 - term: "characteristic polynomial"
   also: ["characteristic equation"]
   home: /math/linear-algebra/eigenvalues-and-eigenvectors/
@@ -479,6 +482,10 @@
   also: ["credible intervals"]
   home: /math/probability-and-statistics/bayesian-inference/
   definition: "A range that holds the unknown value with a given chance, for somebody who starts from the stated prior. Unlike a confidence interval it speaks about this case and not about the method."
+- term: "critical friction"
+  also: ["critical damping", "critically damped"]
+  home: /math/differential-equations/second-order-linear-equations/
+  definition: "The friction at which y″ + cy′ + ky = 0 just stops swinging: c = 2√k, where the two roots meet. With less it swings, with more it creeps."
 - term: "critical point"
   also: ["critical points"]
   home: /math/differential-calculus/maxima-and-minima/
@@ -505,6 +512,9 @@
   also: ["cylindrical coordinates"]
   home: /math/multivariable-calculus/changing-variables/
   definition: "Polar coordinates with a height: distance r from an axis, angle θ around it, and height z. The volume element is r dr dθ dz."
+- term: "damping ratio"
+  home: /math/differential-equations/second-order-linear-equations/
+  definition: "The friction as a share of the critical friction, c/(2√k). Below 1 the motion swings, above 1 it creeps. Instruments are often built with 0.6 to 0.8."
 - term: "De Moivre's formula"
   home: /math/complex-numbers/powers-and-roots/
   definition: "To take the n-th power of a complex number, take the n-th power of its length and n times its angle."
@@ -1516,6 +1526,9 @@
   auto: false
   home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   definition: "One entry of the sample space, a single possible result."
+- term: "overdamped"
+  home: /math/differential-equations/second-order-linear-equations/
+  definition: "With more than the critical friction. The two roots are real, there is no swinging, and the root nearer to 0 decides how long it takes."
 - term: "overfitting"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "When a model follows the accidents of its data as if they were the rule. The errors on the data it has seen are small, those on new data are large."
@@ -2244,6 +2257,9 @@
 - term: "triple product"
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
   definition: "The dot product of a vector with the cross product of two others. Its size is the volume of the slanted box with these three edges, and its sign says on which side the third lies."
+- term: "underdamped"
+  home: /math/differential-equations/second-order-linear-equations/
+  definition: "With less than the critical friction. The two roots are complex, and the motion swings while it fades."
 - term: "uniform distribution"
   home: /math/probability-and-statistics/continuous-distributions/
   definition: "All stretches of the same length between a and b are equally likely. The density is level, with the height 1/(b − a)."

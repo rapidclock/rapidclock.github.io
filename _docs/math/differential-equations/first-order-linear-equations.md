@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/integration-by-parts/
   - /math/complex-numbers/eulers-formula/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/second-order-linear-equations/
 ---
 
 ## The problem

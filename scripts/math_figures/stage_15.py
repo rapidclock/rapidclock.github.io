@@ -419,3 +419,251 @@ def _():
     f.text(ax.X(150), ax.Y(45) - 8, "limit", "warn", 14, bold=True)
     f.text(293, 270, "seconds", "ink", 13.5)
     return f
+
+
+# -- 15.3 second-order linear equations -------------------------------------
+
+
+def _free(c, k, y, v):
+    """The motion y(t) of y'' + c y' + k y = 0 that starts at y with the speed v."""
+    inside = c * c / 4 - k
+    if abs(inside) < 1e-12:
+        r = -c / 2
+        return lambda t: (y + (v - r * y) * t) * math.exp(r * t)
+    if inside > 0:
+        r, s = -c / 2 + math.sqrt(inside), -c / 2 - math.sqrt(inside)
+        p = (v - s * y) / (r - s)
+        return lambda t: p * math.exp(r * t) + (y - p) * math.exp(s * t)
+    a, b = -c / 2, math.sqrt(-inside)
+    return lambda t: math.exp(a * t) * (y * math.cos(b * t) + (v - a * y) / b * math.sin(b * t))
+
+
+def _until(fn, end, level=0.0, n=4000):
+    """The first time at which fn falls to the level, or `end`."""
+    return next((end * k / n for k in range(1, n + 1) if fn(end * k / n) <= level), end)
+
+
+@figure("sl-door")
+def _():
+    f = Fig(560, 322, "The angle of a door against time, from 90 degrees. With the friction 0.4 it reaches the frame after 1.8 seconds on a steep line. With 1.2 it arrives after 2.8 seconds, less steep. With 2 it comes down to 1 degree after 6.5 seconds. With 3.3 it still stands open by 7 degrees after 8 seconds.")
+    ax = _Open(f, (50, 20, 490, 250), (0, 8), (0, 90))
+    for c, colour in ((0.4, "compare"), (1.2, "active"), (2.0, "path"), (10 / 3, "done")):
+        fn = _free(c, 1, 90, 0)
+        end = _until(fn, 8)
+        _curve(ax, fn, 0, end, colour, 3.2, 160)
+        if end < 8:
+            f.dot(ax.X(end), ax.Y(0), colour, 6)
+    f.line(ax.X(0), ax.Y(0), ax.X(8), ax.Y(0), "ink", 2.4)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(90), "ink", 1.6)
+    for k in range(0, 9, 2):
+        f.text(ax.X(k), ax.Y(0) + 20, str(k), "ink", 13)
+    for v in (0, 30, 60, 90):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v) + "°", "ink", 13, "end")
+    f.text(ax.X(1.12), ax.Y(22), "0.4", "compare", 14.5, "end", bold=True)
+    f.text(ax.X(2.32), ax.Y(18), "1.2", "active", 14.5, "start", bold=True)
+    f.text(ax.X(3.35), ax.Y(17), "2", "path", 14.5, "start", bold=True)
+    f.text(ax.X(3.35), ax.Y(37), "3.3", "done", 14.5, "start", bold=True)
+    f.text(295, 313, "seconds", "ink", 13.5)
+    f.text(ax.X(3.35), ax.Y(76), "the numbers are the friction c", "ink", 13.5, "start")
+    return f
+
+
+@figure("sl-two")
+def _():
+    f = Fig(560, 286, "Three curves from 0 to 6 seconds. A slow one that starts at 120 and fades like e to the minus 0.5 t. A quick one that starts at minus 30 and fades like e to the minus 2 t. Their sum starts at 90 with a level tangent and soon runs together with the slow one.")
+    ax = _Open(f, (50, 18, 490, 220), (0, 6), (-34, 124))
+    f.line(ax.X(0), ax.Y(0), ax.X(6), ax.Y(0), "ink", 1.5)
+    _curve(ax, lambda t: 120 * math.exp(-t / 2), 0, 6, "compare", 2.4, 120)
+    _curve(ax, lambda t: -30 * math.exp(-2 * t), 0, 6, "active", 2.4, 120)
+    _curve(ax, lambda t: 120 * math.exp(-t / 2) - 30 * math.exp(-2 * t), 0, 6, "path", 3.6, 160)
+    f.line(ax.X(0), ax.Y(-34), ax.X(0), ax.Y(124), "ink", 1.6)
+    for v, name in ((-30, "−30"), (0, "0"), (90, "90"), (120, "120")):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, name, "ink", 13, "end")
+    for k in range(1, 7):
+        f.text(ax.X(k), ax.Y(-34) + 16, str(k), "ink", 13)
+    f.text(ax.X(0.42), ax.Y(110), "slow part", "compare", 14, "start", bold=True)
+    f.text(ax.X(0.55), ax.Y(-22), "quick part", "active", 14, "start", bold=True)
+    f.text(ax.X(1.75), ax.Y(60), "the door", "path", 14, "start", bold=True)
+    f.text(295, 277, "seconds", "ink", 13.5)
+    return f
+
+
+@figure("sl-roots")
+def _():
+    f = Fig(560, 330, "The complex plane. For c = 0 the two roots stand at i and minus i. With growing c they wander on a circle of radius 1 to the left, at c = 1.2 they are at minus 0.6 plus and minus 0.8 i, and at c = 2 they meet at minus 1. From there one goes to the left and the other one towards 0. At c = 2.5 they stand at minus 2 and minus 0.5.")
+    ax = _Open(f, (24, 12, 512, 306), (-2.75, 0.75), (-1.2, 1.2))
+    unit = ax.X(1) - ax.X(0)
+    f.line(ax.X(-2.75), ax.Y(0), ax.X(0.75), ax.Y(0), "ink", 1.4)
+    f.line(ax.X(0), ax.Y(-1.2), ax.X(0), ax.Y(1.2), "ink", 1.4)
+    k = unit / (ax.Y(0) - ax.Y(1))
+    for sign in (1, -1):
+        f.poly([(ax.X(-math.sin(0.01 * j)), ax.Y(sign * k * math.cos(0.01 * j))) for j in range(158)], "path", None, 3)
+    f.line(ax.X(-1), ax.Y(0), ax.X(-2.7), ax.Y(0), "path", 3.2)
+    f.line(ax.X(-1), ax.Y(0), ax.X(-0.12), ax.Y(0), "path", 3.2)
+    for x, y, colour in ((0, 1, "compare"), (0, -1, "compare"), (-0.6, 0.8, "active"), (-0.6, -0.8, "active"), (-1, 0, "path"), (-2, 0, "done"), (-0.5, 0, "done")):
+        f.dot(ax.X(x), ax.Y(k * y), colour, 6.5)
+    f.text(ax.X(0) + 12, ax.Y(k) + 5, "c = 0", "compare", 14.5, "start", bold=True)
+    f.text(ax.X(-0.6) - 12, ax.Y(0.8 * k) - 6, "c = 1.2", "active", 14.5, "end", bold=True)
+    f.text(ax.X(-1) - 6, ax.Y(0) - 14, "c = 2", "path", 14.5, "end", bold=True)
+    f.text(ax.X(-2), ax.Y(0) - 14, "c = 2.5", "done", 14.5, bold=True)
+    f.text(ax.X(-0.5), ax.Y(0) - 14, "c = 2.5", "done", 14.5, bold=True)
+    for v, name in ((-2, "−2"), (-1, "−1")):
+        f.text(ax.X(v) - (14 if v == -1 else 0), ax.Y(0) + 22, name, "ink", 13)
+    f.text(ax.X(0) + 8, ax.Y(-k) + 5, "−i", "ink", 13, "start")
+    f.text(ax.X(0) - 8, ax.Y(k) + 24, "i", "ink", 13, "end")
+    return f
+
+
+@figure("sl-map")
+def _():
+    f = Fig(560, 372, "A map with the friction c to the right and the pull k upwards. Above the parabola k = c squared over 4 there is swinging, fading on the right and growing on the left. Below the parabola and above 0 it creeps back on the right and runs away on the left. Below 0 it runs away for every c.")
+    ax = _Open(f, (24, 14, 512, 330), (-4, 4), (-1.6, 4))
+    f.poly([(ax.X(-4), ax.Y(4)), (ax.X(4), ax.Y(4)), *[(ax.X(4 - 0.1 * j), ax.Y((4 - 0.1 * j) ** 2 / 4)) for j in range(81)]], "path", "path", 1, closed=True)
+    f.poly([(ax.X(0.1 * j), ax.Y((0.1 * j) ** 2 / 4)) for j in range(41)] + [(ax.X(4), ax.Y(0))], "done", "done", 1, closed=True)
+    f.rect(ax.X(-4), ax.Y(0), ax.X(4) - ax.X(-4), ax.Y(-1.6) - ax.Y(0), "compare", "compare", 1)
+    f.poly([(ax.X(-0.1 * j), ax.Y((0.1 * j) ** 2 / 4)) for j in range(41)] + [(ax.X(-4), ax.Y(0))], "compare", "compare", 1, closed=True)
+    f.poly([(ax.X(-4 + 0.1 * j), ax.Y((-4 + 0.1 * j) ** 2 / 4)) for j in range(81)], "ink", None, 2.6)
+    f.line(ax.X(-4), ax.Y(0), ax.X(4), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(-1.6), ax.X(0), ax.Y(4), "ink", 1.8)
+    f.text(ax.X(1.3), ax.Y(2.7), "swings,", "path", 14.5, bold=True)
+    f.text(ax.X(1.3), ax.Y(2.7) + 18, "fades", "path", 14.5, bold=True)
+    f.text(ax.X(-1.3), ax.Y(2.7), "swings,", "path", 14.5, bold=True)
+    f.text(ax.X(-1.3), ax.Y(2.7) + 18, "grows", "path", 14.5, bold=True)
+    f.text(ax.X(3.05), ax.Y(0.75), "creeps back", "done", 14.5, bold=True)
+    f.text(ax.X(-3.05), ax.Y(0.75), "runs away", "compare", 14.5, bold=True)
+    f.text(ax.X(-2), ax.Y(-0.9), "runs away", "compare", 14.5, bold=True)
+    f.text(ax.X(2), ax.Y(-0.9), "runs away", "compare", 14.5, bold=True)
+    f.text(ax.X(4) - 8, ax.Y(0) + 18, "c", "ink", 14.5, "end", bold=True)
+    f.text(ax.X(0) + 8, ax.Y(4) + 14, "k", "ink", 14.5, "start", bold=True)
+    f.text(280, 364, "friction c to the right, pull k upwards", "ink", 13)
+    return f
+
+
+@figure("sl-ladder")
+def _():
+    f = Fig(560, 300, "A swing of 60 centimetres that takes 2.5 seconds and gets smaller by a fifth each time, between two curves that fade together. After 11 swings, at 28 seconds, it stays within 5 centimetres.")
+    ax = _Open(f, (50, 16, 490, 226), (0, 32), (-64, 64))
+    a, b = math.log(0.8) / 2.5, 2 * math.pi / 2.5
+    f.line(ax.X(0), ax.Y(0), ax.X(32), ax.Y(0), "ink", 1.2)
+    for sign in (1, -1):
+        _curve(ax, lambda t, s=sign: s * 60 * math.exp(a * t), 0, 32, "compare", 2, 120)
+    _curve(ax, lambda t: 60 * math.exp(a * t) * math.cos(b * t), 0, 32, "path", 2.6, 900)
+    end = math.log(12) / -a
+    f.line(ax.X(end), ax.Y(-40), ax.X(end), ax.Y(26), "active", 2.2, dash=True)
+    f.text(ax.X(end), ax.Y(32), "5 cm", "active", 14.5, bold=True)
+    f.line(ax.X(0), ax.Y(-64), ax.X(0), ax.Y(64), "ink", 1.6)
+    for v, name in ((-60, "−60"), (0, "0"), (60, "60")):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, name, "ink", 13, "end")
+    for k in range(0, 31, 5):
+        f.text(ax.X(k), ax.Y(-64) + 20, str(k), "ink", 13)
+    f.text(295, 291, "seconds", "ink", 13.5)
+    f.text(ax.X(0) + 9, 15, "cm", "ink", 13, "start")
+    return f
+
+
+@figure("sl-buffer")
+def _():
+    f = Fig(560, 292, "How far a buffer is pressed in, in centimetres, over 3 seconds. Without friction it goes to 75 and comes back at 1.6 seconds with full speed. With friction 1.6 it goes to 45 and comes back slower. With friction 4 it goes to 28 and creeps back.")
+    ax = _Open(f, (50, 18, 490, 222), (0, 3), (0, 80))
+    for c, colour in ((0, "compare"), (1.6, "active"), (4, "path")):
+        fn = _free(c, 4, 0, 150)
+        end = _until(fn, 3)
+        _curve(ax, fn, 0, end, colour, 3.2, 160)
+        if end < 3:
+            f.dot(ax.X(end), ax.Y(0), colour, 6)
+    f.line(ax.X(0), ax.Y(0), ax.X(3), ax.Y(0), "ink", 1.8)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(80), "ink", 1.6)
+    for v in (0, 25, 50, 75):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", 13, "end")
+    for k in range(0, 4):
+        f.text(ax.X(k), ax.Y(0) + 20, str(k), "ink", 13)
+    f.text(ax.X(1.13), ax.Y(66), "c = 0", "compare", 14.5, "start", bold=True)
+    f.text(ax.X(0.52), ax.Y(37), "c = 1.6", "active", 14.5, "start", bold=True)
+    f.text(ax.X(1.72), ax.Y(12), "c = 4", "path", 14.5, "start", bold=True)
+    f.text(295, 283, "seconds", "ink", 13.5)
+    f.text(ax.X(0) + 7, 17, "cm", "ink", 13, "start")
+    return f
+
+
+@figure("sl-push")
+def _():
+    f = Fig(560, 316, "The same door with the friction 2 and three starts at 90 degrees. Let go, it needs over 6 seconds and never passes 0. Pushed with 90 degrees per second it falls like a pure exponential. Pushed with 200 degrees per second it reaches 0 after 0.8 seconds on a steep line.")
+    ax = _Open(f, (50, 18, 490, 220), (0, 5), (-20, 92))
+    for v, colour in ((0, "path"), (-90, "done"), (-200, "compare")):
+        fn = _free(2, 1, 90, v)
+        end = _until(fn, 5)
+        _curve(ax, fn, 0, end, colour, 3.2, 160)
+        if end < 5:
+            _curve(ax, fn, end, 5, "muted", 1.8, 100)
+            f.dot(ax.X(end), ax.Y(0), colour, 6.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(5), ax.Y(0), "ink", 2.4)
+    f.line(ax.X(0), ax.Y(-20), ax.X(0), ax.Y(92), "ink", 1.6)
+    for v in (0, 30, 60, 90):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v) + "°", "ink", 13, "end")
+    for k in range(1, 6):
+        f.text(ax.X(k), ax.Y(-20) + 18, str(k), "ink", 13)
+    f.text(ax.X(1.3), ax.Y(62), "0", "path", 14.5, "start", bold=True)
+    f.text(ax.X(1.3), ax.Y(30), "90", "done", 14.5, "start", bold=True)
+    f.text(ax.X(0.3), ax.Y(21), "200", "compare", 14.5, "middle", bold=True)
+    f.text(ax.X(1.9), ax.Y(76), "the numbers are the push, in degrees a second", "ink", 13.5, "start")
+    f.text(295, 290, "seconds", "ink", 13.5)
+    return f
+
+
+@figure("sl-four")
+def _():
+    f = Fig(560, 330, "Four curves. A starts at 1, dips to about 0.4 and then rises for ever. B swings, and each swing is smaller. C falls without swinging and creeps to 0. D swings, and each swing is larger.")
+    plans = (("A", _free(0, -1, 1, -0.9), 3.6, 30, 12), ("B", _free(0.4, 4, 1, 0), 9, 292, 12), ("C", _free(5, 4, 1, 0), 6, 30, 172), ("D", _free(-0.3, 4, 0.3, 0), 9, 292, 172))
+    for name, fn, end, x, y in plans:
+        ax = _Open(f, (x + 14, y + 8, 226, 130), (0, end), (-1.15, 1.15))
+        f.line(ax.X(0), ax.Y(0), ax.X(end), ax.Y(0), "ink", 1.3)
+        f.line(ax.X(0), ax.Y(-1.15), ax.X(0), ax.Y(1.15), "ink", 1.3)
+        out = next((end * j / 400 for j in range(1, 401) if abs(fn(end * j / 400)) > 1.14), end)
+        _curve(ax, fn, 0, out, "path", 3, 260)
+        f.text(x + 4, y + 26, name, "active", 18, bold=True)
+    return f
+
+
+@figure("sl-weave")
+def _():
+    f = Fig(292, 214, "The distance from the middle of the lane over 40 seconds, twice from 0.5 metres. The rested driver swings once or twice and is back in the middle. The tired driver swings further out each time, up to more than 2 metres.")
+    ax = _Open(f, (34, 12, 246, 160), (0, 40), (-3, 3))
+    f.line(ax.X(0), ax.Y(0), ax.X(40), ax.Y(0), "ink", 1.2)
+    tired = _free(-0.125, 0.25, 0.5, 0)
+    end = next(0.01 * k for k in range(1, 4001) if abs(tired(0.01 * k)) > 2.9 or k == 4000)
+    _curve(ax, tired, 0, end, "compare", 2.6, 300)
+    _curve(ax, _free(0.375, 0.25, 0.5, 0), 0, 40, "path", 3, 300)
+    f.line(ax.X(0), ax.Y(-3), ax.X(0), ax.Y(3), "ink", 1.4)
+    for v, name in ((-2, "−2"), (0, "0"), (2, "2")):
+        f.text(ax.X(0) - 6, ax.Y(v) + 4, name, "ink", 12, "end")
+    for k in (0, 10, 20, 30, 40):
+        f.text(ax.X(k), ax.Y(-3) + 17, str(k), "ink", 12)
+    f.text(ax.X(1.5), ax.Y(2.3), "tired", "compare", 13, "start", bold=True)
+    f.text(ax.X(1.5), ax.Y(1.3), "rested", "path", 13, "start", bold=True)
+    f.text(160, 208, "seconds", "ink", 12.5)
+    return f
+
+
+def _first_bessel(u, n=400):
+    """J1(u) as the mean of cos(s - u sin s) for s from 0 to pi."""
+    return sum(math.cos(s - u * math.sin(s)) for s in (math.pi * (k + 0.5) / n for k in range(n))) / n
+
+
+@figure("sl-nesterov")
+def _():
+    f = Fig(560, 300, "Two motions with the friction 3 over t, from 1 at rest. In the steep valley the way crosses 0 at t = 19 and then swings with shrinking size. In the flat valley it takes twice as long for everything and crosses 0 at t = 38. A dot marks where the friction falls below the critical value, at 7.5 and at 15.")
+    ax = _Open(f, (50, 16, 490, 226), (0, 80), (-0.2, 1.04))
+    f.line(ax.X(0), ax.Y(0), ax.X(80), ax.Y(0), "ink", 1.4)
+    for root, colour in ((0.2, "path"), (0.1, "active")):
+        way = lambda t, r=root: 2 * _first_bessel(r * t) / (r * t) if t > 1e-9 else 1.0  # noqa: E731
+        _curve(ax, way, 0, 80, colour, 3.2, 200)
+        f.dot(ax.X(1.5 / root), ax.Y(way(1.5 / root)), colour, 6.5)
+    f.line(ax.X(0), ax.Y(-0.2), ax.X(0), ax.Y(1.04), "ink", 1.6)
+    for v, name in ((0, "0"), (0.5, "0.5"), (1, "1")):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, name, "ink", 13, "end")
+    for k in range(0, 81, 20):
+        f.text(ax.X(k), ax.Y(-0.2) + 19, str(k), "ink", 13)
+    f.text(ax.X(1.2), ax.Y(0.12), "steep valley", "path", 14.5, "start", bold=True)
+    f.text(ax.X(22), ax.Y(0.55), "flat valley", "active", 14.5, "start", bold=True)
+    f.text(295, 291, "t", "ink", 13.5)
+    return f

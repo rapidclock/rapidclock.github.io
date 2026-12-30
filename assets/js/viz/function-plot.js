@@ -3614,6 +3614,72 @@ function latecomer(p) {
 }
 /* end of latecomer */
 
+/* Closer: the two roots of r² + c r + k in the plane, and beside them the motion that starts at 1. */
+function closer(p) {
+  const c = num(p.c, 1.2, -1, 6);
+  const k = num(p.k, 1, -1, 6);
+  const v = num(p.v, 0, -4, 4);
+  const under = (c * c) / 4 - k;
+  const tie = Math.abs(under) < 1e-9;
+  const m = -c / 2;
+  const w = Math.sqrt(Math.abs(under));
+  let move;
+  if (tie) move = (t) => (1 + (v - m) * t) * Math.exp(m * t);
+  else if (under > 0) {
+    const share = (v - (m - w)) / (2 * w);
+    move = (t) => share * Math.exp((m + w) * t) + (1 - share) * Math.exp((m - w) * t);
+  } else move = (t) => Math.exp(m * t) * (Math.cos(w * t) + ((v - m) / w) * Math.sin(w * t));
+  const PX = (x) => 172 + 27 * Math.max(-5.6, Math.min(1.9, x));
+  const PY = (y) => 191 - 27 * y;
+  const X = (t) => 272 + (268 * t) / 12;
+  const Y = (y) => 191 - 88 * y;
+  const prims = [
+    { k: "path", id: "re", points: [[20, 191], [226, 191]], state: "muted", width: 1.4 },
+    { k: "path", id: "im", points: [[172, 110], [172, 272]], state: "muted", width: 1.4 },
+    { k: "text", id: "tr", x: 123, y: 96, text: "the two roots", size: 13, state: "muted" },
+    { k: "path", id: "tx", points: [[272, 191], [540, 191]], state: "muted", width: 1.4 },
+    { k: "path", id: "ty", points: [[272, 22], [272, 360]], state: "muted", width: 1.4 },
+    { k: "text", id: "tm", x: 406, y: 384, text: "time, 0 to 12", size: 13, state: "muted" },
+  ];
+  for (const n of [-4, -2]) prims.push({ k: "text", id: `re${n}`, x: PX(n), y: 209, text: String(n).replace("-", "−"), size: 12, state: "muted" });
+  for (const n of [-2, 2]) prims.push({ k: "text", id: `im${n}`, x: 180, y: PY(n) + 4, text: n > 0 ? "2i" : "−2i", size: 12, state: "muted", anchor: "start" });
+  for (const n of [-1, 1]) prims.push({ k: "text", id: `ty${n}`, x: 264, y: Y(n) + 4, text: n > 0 ? "1" : "−1", size: 12, state: "muted", anchor: "end" });
+  const roots = under > 0 && !tie ? [[m + w, 0], [m - w, 0]] : tie ? [[m, 0]] : [[m, w], [m, -w]];
+  roots.forEach(([x, y], i) => prims.push({ k: "dot", id: `r${i}`, x: PX(x), y: PY(y), r: 7, state: x > 1e-9 ? "compare" : "active" }));
+  const points = [];
+  for (let j = 0; j <= 600; j++) {
+    const y = move(j / 50);
+    if (Math.abs(y) > 1.9) break;
+    points.push([X(j / 50), Y(y)]);
+  }
+  prims.push({ k: "path", id: "move", points, state: "path", width: 4 });
+  prims.push({ k: "dot", id: "start", x: X(0), y: Y(1), r: 6, state: "path" });
+  const steady = c > 0 && k > 0;
+  let calm = "never";
+  if (steady) {
+    let last = 0;
+    for (let j = 0; j <= 20000; j++) if (Math.abs(move(j / 100)) > 0.02) last = j / 100;
+    calm = last < 199 ? show(last, 1) : "after more than 200";
+  }
+  let kind;
+  if (steady) kind = tie ? "The two roots have met. This is the critical friction." : under > 0 ? "Two real roots: no swinging. The one nearer to 0 decides how long it takes." : "Two complex roots: it swings, and the real part says how fast that dies out.";
+  else if (k === 0 && c >= 0) kind = v === 0 ? "Nothing pulls, so it stays where it is." : c > 0 ? "Nothing pulls it back. It comes to rest somewhere else." : "Nothing pulls and nothing brakes. It goes on for ever.";
+  else if (c === 0 && k > 0) kind = "It swings for ever.";
+  else if (k <= 0) kind = "It runs away, unless the start is exactly right.";
+  else kind = under < 0 ? "It swings and grows." : "It runs away.";
+  const say = under > 0 && !tie ? `${show(m + w, 2)} and ${show(m - w, 2)}` : tie ? `${show(m, 2)}, twice` : `${show(m + 0, 2)} ± ${show(w, 2)}i`;
+  return {
+    prims,
+    caption: `Friction ${show(c, 2)}, pull ${show(k, 2)}, start at 1 with the speed ${show(v, 1)}. ${kind}`,
+    panels: [
+      { label: "roots", value: say },
+      { label: "critical friction", value: k > 0 ? show(2 * Math.sqrt(k), 2) : "none" },
+      { label: "below 2 per cent from", value: calm },
+    ],
+  };
+}
+/* end of closer */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6334,6 +6400,16 @@ const FAMILIES = {
       slider("day", "day", 1, 60, 1, 30),
     ],
     build: latecomer,
+  },
+  closer: {
+    own: true,
+    title: "Two roots and one motion",
+    fields: [
+      slider("c", "friction c", -1, 6, 0.1, 1.2),
+      slider("k", "pull k", -1, 6, 0.1, 1),
+      slider("v", "speed at the start", -4, 4, 0.1, 0),
+    ],
+    build: closer,
   },
   columns: {
     title: "An area between two staircases",
