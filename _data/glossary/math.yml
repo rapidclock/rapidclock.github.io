@@ -159,6 +159,10 @@
 - term: "Benford's law"
   home: /math/integral-calculus/substitution/
   definition: "In many collections of numbers that reach over several powers of ten, the share with the first digit d is the logarithm to the base 10 of 1 + 1/d. It is the only law of first digits that does not depend on the unit."
+- term: "Bernoulli variable"
+  also: ["Bernoulli variables", "Bernoulli distribution"]
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "A random variable with the values 1 and 0 only, one yes or no. It is 1 with the probability p."
 - term: "big O"
   home: /math/limits-and-continuity/orders-of-growth/
   definition: "A ceiling on growth: f = O(g) says that from some point on, f is at most a fixed multiple of g. It allows f to be far smaller."
@@ -176,6 +180,9 @@
   also: ["binomial coefficients"]
   home: /math/advanced-algebra/binomial-theorem/
   definition: "The number of ways to choose k things out of n. It is also the number in front of a term when (a + b)ⁿ is multiplied out."
+- term: "binomial distribution"
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "How many of n independent tries succeed, if each succeeds with the same probability p. The weight of k is the number of ways to choose k from n, times the weight of one such story."
 - term: "binomial series"
   home: /math/series-and-approximation/the-series-everyone-uses/
   definition: "The series of (1 + x) to the power a, for any number a. Each coefficient is the last one times (a − k)/(k + 1), and it is good for x between −1 and 1."
@@ -526,6 +533,10 @@
 - term: "disjoint"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "Two sets with no element in common."
+- term: "distribution"
+  auto: false
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "The complete list of the values of a random variable together with their probabilities."
 - term: "distributive law"
   home: /math/algebra-refresher/expressions/
   definition: "A factor in front of a bracket multiplies every term inside: a(b + c) = ab + ac."
@@ -744,6 +755,9 @@
   also: ["geometric caps"]
   home: /math/series-and-approximation/how-good-is-the-approximation/
   definition: "A guarantee for missing terms with the same sign. If each is at most q times the one before, all of them together are at most the first one divided by 1 − q."
+- term: "geometric distribution"
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "How many independent tries it takes until the first success. The weights fall by the same factor from each number to the next."
 - term: "geometric mean"
   also: ["geometric means"]
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
@@ -805,6 +819,10 @@
 - term: "harmonic series"
   home: /math/series-and-approximation/infinite-series/
   definition: "The series 1 + 1/2 + 1/3 + 1/4 + … Its terms go to 0, and still it has no sum. It is the standard example that small terms alone prove nothing."
+- term: "has no memory"
+  also: ["memoryless"]
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "Said of a waiting time for which the past does not matter: however long you have waited, the rest of the wait has the same distribution as at the start."
 - term: "Hessian matrix"
   also: [Hessian, Hessians]
   home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
@@ -1234,6 +1252,9 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "Q is necessary for P when P cannot be true without Q."
+- term: "negative binomial distribution"
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "How many failures come before the r-th success in independent tries with the same probability. For r = 1 it is the geometric distribution, counted from 0."
 - term: "nested intervals"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Closed intervals that each lie inside the one before, with lengths that go to 0. Exactly one number lies in all of them."
@@ -1397,6 +1418,9 @@
 - term: "point-slope form"
   home: /math/algebra-refresher/lines/
   definition: "The equation of a line from its slope m and one of its points: y − y₁ = m(x − x₁)."
+- term: "Poisson distribution"
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "How many events happen in a time or a space, if there are very many chances, each is tiny, and none cares about another. It is fixed by the average number alone."
 - term: "polar coordinates"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A place given by its distance from a centre and its direction."
@@ -1517,6 +1541,10 @@
 - term: "radius of convergence"
   home: /math/series-and-approximation/power-series/
   definition: "The distance R from 0 up to which a power series converges. Closer than R it converges, farther away it diverges, and the two ends must be tested one by one."
+- term: "random variable"
+  also: ["random variables"]
+  home: /math/probability-and-statistics/random-variables-and-their-distributions/
+  definition: "A number that is fixed by the outcome of a chance experiment. Before the experiment only its possible values and their probabilities are known."
 - term: "range (of a function)"
   also: ["range"]
   auto: false

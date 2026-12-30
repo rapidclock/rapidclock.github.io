@@ -285,3 +285,106 @@ def _():
     f.text(66, 146, "bad", "ink", 13.5, "end")
     f.text(66, 163, "food", "ink", 13.5, "end")
     return f
+
+
+# -- 14.3 random variables and their distributions ---------------------------------
+
+
+def _choose(n, p):
+    """The weights of the binomial distribution, from 0 to n."""
+    return [math.comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(n + 1)]
+
+
+def _rare(mean, top):
+    """The weights of the Poisson distribution, from 0 to top."""
+    return [mean**k / math.factorial(k) * math.exp(-mean) for k in range(top + 1)]
+
+
+def _bars(f, x, y, step, high, weights, colour_of, first=0, wide=0.76):
+    """Bars that stand on the line y; `high` pixels are the weight 1. Returns the middle of bar k."""
+    mid = lambda k: x + (k - first + 0.5) * step
+    f.line(x - 4, y, x + step * len(weights) + 4, y, "ink", 1.4)
+    for i, w in enumerate(weights):
+        c = colour_of(i + first)
+        if w * high > 0.5:
+            f.rect(mid(i + first) - wide * step / 2, y - w * high, wide * step, w * high, c, c, 1.6)
+    return mid
+
+
+@figure("rv-bus")
+def _():
+    f = Fig(622, 250, "Eleven columns for 0 to 10 guests. The columns for 0 to 4 are almost nothing, then 0.03, 0.09, 0.20, 0.30 at 8, 0.27 at 9 and 0.11 at 10. The columns for 9 and 10 stand to the right of a line and are marked.")
+    w = _choose(10, 0.8)
+    mid = _bars(f, 20, 204, 51, 500, w, lambda k: "warn" if k > 8 else "path")
+    for k in range(11):
+        f.text(mid(k), 220, str(k), "ink", 13.5)
+        if w[k] > 0.004:
+            f.text(mid(k), 204 - 500 * w[k] - 11, f"{w[k]:.2f}", "warn" if k > 8 else "path", 13.5, bold=k in (8, 9, 10))
+    f.line(mid(8) + 25.5, 14, mid(8) + 25.5, 204, "ink", 1.6, dash=True)
+    f.text(mid(8) + 16, 14, "8 seats", "ink", 13.5, "end")
+    f.text(mid(8) + 36, 14, "somebody stands", "warn", 13.5, "start", bold=True)
+    f.text(300, 241, "guests who come", "ink", 13.5)
+    return f
+
+
+@figure("rv-wait")
+def _():
+    f = Fig(610, 226, "Two rows of falling columns. On the left the weights 0.2, 0.16, 0.128 and so on for the tries 1 to 12. On the right the weights for the tries 6 to 17, given that five have failed. Both pictures have the same shape.")
+    w = [0.2 * 0.8**k for k in range(12)]
+    for x, first, colour, title in ((14, 1, "path", "at the start"), (324, 6, "active", "after five failures")):
+        mid = _bars(f, x, 178, 22.5, 700, w, lambda k, c=colour: c, first)
+        for k in range(first, first + 12):
+            f.text(mid(k), 193, str(k), "ink", 12.5)
+        f.text(mid(first) - 8, 26, "0.20", colour, 13.5, "start", bold=True)
+        f.text(x + 134, 54, title, colour, 14.5, "start", bold=True)
+        f.text(x + 134, 214, "number of the first yes", "ink", 13)
+    return f
+
+
+@figure("rv-strip")
+def _():
+    f = Fig(610, 208, "Five strips, one under the other, each cut into 96 small cells. In each strip a few cells are marked, in random places. The numbers of marks are written at the right end. Some marks stand close together, and there are long gaps.")
+    rnd = random.Random(33)
+    for d in range(5):
+        y = 14 + 36 * d
+        hits = [k for k in range(96) if rnd.random() < 3 / 96]
+        f.text(12, y + 11, f"day {d + 1}", "ink", 13.5, "start")
+        for k in range(1, 96):
+            f.line(64 + 5 * k, y, 64 + 5 * k, y + 22, "muted", 0.6)
+        for k in hits:
+            f.rect(64 + 5 * k, y, 5, 22, "warn", "solid-warn", 0.6)
+        f.rect(64, y, 480, 22, "ink", None, 1.3)
+        f.text(566, y + 11, str(len(hits)), "warn", 15, bold=True)
+    f.text(64, 196, "0 h", "muted", 13)
+    f.text(304, 196, "12 h", "muted", 13)
+    f.text(544, 196, "24 h", "muted", 13)
+    return f
+
+
+@figure("rv-storm")
+def _():
+    f = Fig(610, 240, "Two rows of columns for 0 to 20 calls. Left: a single hill around 3 that has died out at 9. Right: a higher hill around 2, and a second, low and broad hill around 12, whose columns from 9 on are marked.")
+    calm, wild = _rare(2, 20), _rare(12, 20)
+    for x, w, title, tail in ((12, _rare(3, 20), "planned: always 3", "0.4 per cent"), (322, [0.9 * a + 0.1 * b for a, b in zip(calm, wild)], "in fact: mostly 2, sometimes 12", "8.5 per cent")):
+        mid = _bars(f, x, 192, 13.2, 640, w, lambda k: "warn" if k > 8 else "path")
+        for k in range(0, 21, 5):
+            f.text(mid(k), 207, str(k), "ink", 13)
+        f.line(mid(8) + 6.6, 60, mid(8) + 6.6, 192, "ink", 1.3, dash=True)
+        f.text(x + 138, 14, title, "ink", 14, bold=True)
+        f.text(mid(9), 82, "9 or more:", "warn", 13.5, "start")
+        f.text(mid(9), 101, tail, "warn", 14, "start", bold=True)
+        f.text(x + 138, 230, "calls in an hour", "ink", 13)
+    return f
+
+
+@figure("rv-kicks")
+def _():
+    f = Fig(286, 210, "Columns for 109, 65, 22, 3 and 1 corps years with 0 to 4 deaths. Dots at 108.7, 66.3, 20.2, 4.1 and 0.6 lie almost exactly on their tops.")
+    seen = [109, 65, 22, 3, 1]
+    mid = _bars(f, 14, 168, 51, 1.25, seen, lambda k: "path")
+    for k, w in enumerate(_rare(0.61, 4)):
+        f.text(mid(k), 183, str(k), "ink", 13)
+        f.text(mid(k), 168 - 1.25 * seen[k] - 15, str(seen[k]), "path", 13.5, bold=True)
+        f.circle(mid(k), 168 - 250 * w, 5, "active", "solid-active", 1.5)
+    f.text(142, 202, "deaths in a corps year", "ink", 13)
+    return f

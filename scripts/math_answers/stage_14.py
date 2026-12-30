@@ -178,3 +178,77 @@ def _(a):
     a("paper count", lines(["97.1", "94.3", "87.7", "93.4"]) == [(165, 10, 5, 71)] and lines(["97.6", "94.3", "87.8", "94.7"]) == [(165, 10, 4, 72)] and (172, 3, 0, 76) in lines(["100.0", "98.3", "96.2", "100.0"]), says="*165, 10, 5 and 71.*")
     a("paper steps", _all([(0.057 / 0.943, "0.0604"), (0.029 / 0.971, "0.0299"), (0.123 / 0.877, "0.1403"), (0.0604 / 0.1403, "0.4305"), (1 + 0.0604 + 0.0299 + 0.4305, "1.5208"), (251 / 1.5208, "165.0"), (165.04 * 0.0604, "10.0"), (165.04 * 0.0299, "4.9"), (165.04 * 0.4305, "71.0")]), says="So a = 251/1.5208 = 165.0")
     a("paper base", 36 + 9 + 3 + 174 == 222 and _all([(36 / 45, "0.80"), (3 / 177, "0.0169"), (0.8 / (3 / 177), "47"), (100 * 175 / 251, "70"), (100 * 45 / 222, "20"), (5 / 76, "0.0658"), (0.943 / 0.0658, "14.3"), (14.33 * 45 / 177, "3.6"), (100 * _after(45 / 222, (165 / 175) / (5 / 76)), "78"), (100 * _after(175 / 251, (165 / 175) / (5 / 76)), "97")]), says="odds of 3.6 : 1, a precision of 78 per cent")
+
+
+# ----- 14.3 random variables and their distributions -----
+
+
+def _some_of(n, p, top=None):
+    """The weights of the binomial distribution, from 0 to n (or to top)."""
+    return [math.comb(n, k) * p**k * (1 - p) ** (n - k) for k in range((n if top is None else top) + 1)]
+
+
+def _events(mean, top):
+    """The weights of the Poisson distribution, from 0 to top."""
+    return [mean**k / math.factorial(k) * math.exp(-mean) for k in range(top + 1)]
+
+
+@page(S + "random-variables-and-their-distributions/")
+def _(a):
+    bus = _some_of(10, 0.8)
+    a("problem", close(sum(k * w for k, w in enumerate(bus)), 8) and rounds_to(30 * (bus[9] + bus[10]), "11"), says="On 11 of 30 days there was somebody at the door")
+    a("step 2", _all([(0.2 * 0.8**9, "0.02684"), (bus[9], "0.2684"), (bus[10], "0.1074"), (bus[9] + bus[10], "0.3758"), (0.8**9, "0.134"), (30 * 0.8**9, "4"), (0.8**8, "0.168"), (bus[8], "0.30")]) and max(bus) == bus[8], says="= 0.2684 + 0.1074 = 0.3758")
+    first = lambda k, p: (1 - p) ** (k - 1) * p
+    a("step 3", _all([(first(1, 0.2), "0.2"), (first(2, 0.2), "0.16"), (first(3, 0.2), "0.128")]) and close(sum(first(k, 0.2) for k in range(8, 400)), 0.8**7), says="The weights are 0.2, 0.16, 0.128 and so on.")
+    a("step 4", _all([((1 - 3 / 1440) ** 1440, "0.0496"), (math.exp(-3), "0.0498"), (_events(3, 7)[7], "0.0216"), (365 * _events(3, 7)[7], "8")]) and 3 / 24 == 1 / 8, says="= 0.0216, about eight days a year")
+    a("step 5", rounds_to(0.8**5, "0.328"), says="0.8^5 = 0.328")
+    a("proof limit", all(abs(x - y) < 0.0004 for x, y in zip(_some_of(5000, 3 / 5000, 8), _events(3, 8))) and close(sum(_events(3, 60)), 1), says=r"\tfrac{\lambda^k}{k!}e^{-\lambda}")
+    a("proof ratio", all(close(bus[k + 1] / bus[k], (10 - k) / (k + 1) * 4, rel=1e-9) for k in range(10)) and all(close(_events(2.5, 9)[k + 1] / _events(2.5, 9)[k], 2.5 / (k + 1), rel=1e-9) for k in range(9)), says=r"\frac{P(X=k+1)}{P(X=k)} = \frac{\lambda}{k+1}")
+    a("proof sum", all(close(sum(_events(3, 9)[k] * _events(2, 9)[n - k] for k in range(n + 1)), _events(5, 9)[n], rel=1e-9) for n in range(10)), says=r"\frac{(\lambda+\mu)^n}{n!}")
+
+    parts = _events(2, 7)
+    upto = list(itertools.accumulate(parts))
+    a("ex1", _all([(w, s) for w, s in zip(parts, ("0.1353", "0.2707", "0.2707", "0.1804", "0.0902", "0.0361"))] + [(w, s) for w, s in zip(upto, ("0.1353", "0.4060", "0.6767", "0.8571", "0.9473", "0.9834"))] + [(100 * parts[5], "3.6"), (100 * parts[6], "1.2")]) and upto[4] < 0.95 < upto[5] and 0.32 < 1 - upto[2] < 0.34, says="Four parts are just not enough. Five parts last in 98 of 100 months.")
+    ten = _some_of(10, 0.15)
+    a("ex2", _all([(ten[0], "0.197"), (1 - ten[0], "0.803"), (0.15**2 * 0.85**8, "0.00613"), (ten[2], "0.276"), (first(5, 0.15), "0.078"), (math.log(0.05) / math.log(0.85), "18.4"), (1 - 0.85**5, "0.556")]), says="So 19 people.")
+    calm, wild = _events(2, 8), _events(12, 8)
+    bad = 0.9 * (1 - sum(calm)) + 0.1 * (1 - sum(wild))
+    plan = 1 - sum(_events(3, 8))
+    mix = [0.9 * x + 0.1 * y for x, y in zip(calm, wild)]
+    a("ex3", _all([(plan, "0.0038"), (8760 * plan, "33"), (1 - sum(calm), "0.00024"), (1 - sum(wild), "0.845"), (bad, "0.0847"), (8760 * bad, "742"), (bad / plan, "22"), (100 * math.exp(-3), "5.0"), (100 * mix[0], "12")]) and close(0.9 * 2 + 0.1 * 12, 3) and all(0.4 < x / y < 2.5 for x, y in zip(mix[:5], _events(3, 4))), says="That is 742 hours a year.")
+
+    gap = lambda d: _part(lambda i, j: abs(i - j) == d) * 36
+    a(1, [gap(d) for d in range(6)] == [6, 10, 8, 6, 4, 2] and _part(lambda i, j: abs(i - j) >= 3) == F(1, 3) and _part(lambda i, j: abs(i - j) <= 1) == F(4, 9), says="(a) 6, 10, 8, 6, 4, 2 of 36. (b) 1. (c) ⅓. (d) No, 4/9.")
+    quiz = [math.comb(6, k) * 3 ** (6 - k) for k in range(7)]
+    a(2, quiz == [729, 1458, 1215, 540, 135, 18, 1] and sum(quiz) == 4096 and _all([(1215 / 4096, "0.297"), (1 - 729 / 4096, "0.822"), (154 / 4096, "0.0376"), (300 * 154 / 4096, "11")]), says="(a) 0.297. (b) 0.822. (c) 0.038. (d) About 11.")
+    a(3, close(first(3, 0.6), 0.096) and close(0.4**3, 0.064) and close(0.4**2, 0.16) and rounds_to(0.4**5, "0.01") and close(sum(first(k, 0.6) for k in (1, 2, 3)), 0.936), says="(a) 0.096. (b) 0.064. (c) 0.16. (d) That five failures are news about p.")
+    page_of = _events(1.5, 3)
+    a(4, _all([(page_of[0], "0.2231"), (page_of[1], "0.3347"), (page_of[2], "0.2510"), (1 - sum(page_of[:3]), "0.191"), (page_of[0] ** 4, "0.00248"), (math.exp(-6), "0.00248"), (200 * page_of[0], "45")]), says="(a) 0.223. (b) 0.251 and 0.191. (c) 0.0025. (d) 45.")
+    a(5, close(sum(math.comb(4, k) * math.comb(28, 5 - k) for k in range(5)) / math.comb(32, 5), 1) and close(7 * 0.3, 2.1) and 60 / 10 == 6 and 200 * 0.1 == 20, says="(a) and (h) binomial, (b) geometric, (c) Poisson, (f) Bernoulli, (d), (e), (g) none.")
+    kicks = _events(0.61, 4)
+    a(6, 65 + 44 + 9 + 4 == 122 and 109 + 65 + 22 + 3 + 1 == 200 and _all([(w, s) for w, s in zip(kicks, ("0.5434", "0.3314", "0.1011", "0.0206", "0.0031"))] + [(200 * w, s) for w, s in zip(kicks, ("108.7", "66.3", "20.2", "4.1", "0.6"))]), says="(a) 122 and 0.61. (c) 108.7, 66.3, 20.2, 4.1, 0.6. (d) One such year is what chance would do anyway.")
+    one, half = _events(1, 6), _events(0.5, 1)
+    exact = _some_of(1000, 0.001, 6)
+    a(7, _all([(one[0], "0.368"), (1 - 2 * one[0], "0.264"), (1 - sum(one[:5]), "0.00366"), (1000 * (1 - sum(one[:5])), "3.7"), (1000 * (1 - sum(one)), "0.08"), (half[0], "0.607"), (half[1], "0.303"), (1 - sum(half), "0.090"), (2000 * half[1], "607"), (2000 * (1 - sum(half)), "180"), (1000 - 2000 * half[1], "393")]) and all(abs(x - y) < 0.0003 for x, y in zip(exact, one)), says="(b) 0.368 and 0.368. (c) 0.264. (d) 3.7 and 0.08. (e) 0.607 and 0.090.")
+    a(8, _all([(0.99**300, "0.049"), (0.05 ** (1 / 300), "0.99006"), (1 - 0.05 ** (1 / 300), "0.0099"), (math.log(20), "2.996")]), says="(a) 0.049. (b) 0.0099. (c) Because ln 20 is nearly 3. (d) Up to 10,000 people could be hit.")
+    keys, rare = _some_of(6, 0.1), _events(0.6, 2)
+    a(9, _all([(keys[0], "0.5314"), (keys[1], "0.3543"), (keys[2], "0.0984"), (1 - sum(keys[:3]), "0.0159"), (0.98415**52, "0.436"), (1 - 0.98415**52, "0.56"), (sum(rare), "0.9769"), (1 - sum(rare), "0.0231")]) and close(sum(keys[:3]), 0.98415, rel=1e-9), says="(b) 0.016. (c) 0.56. (d) 0.023, because the Poisson distribution has no end.")
+    many = 1 - sum(one[:5])
+    a(10, _all([(many, "0.0037"), (10000 * many, "36.6"), (36.6 / math.log(10), "15.9")]) and 1e-17 < (1 - many) ** 10000 < 2e-16, says="(a) 0.0037. (b) About 37. (c) Practically 0. (d) A reason that does not come from the same count.")
+    third = lambda n: math.comb(n - 1, 2) * 0.2**3 * 0.8 ** (n - 3)
+    blood = _some_of(10, 0.2)
+    a(11, _all([(third(10), "0.0604"), (blood[0], "0.1074"), (blood[1], "0.2684"), (blood[2], "0.3020"), (sum(blood[:3]), "0.6778"), (1 - sum(blood[:3]), "0.322")]) and close(sum(third(n) for n in range(3, 11)), 1 - sum(blood[:3]), rel=1e-9), says="(b) 0.060. (c) 0.32.")
+    guests = _events(10, 90)
+    both = lambda k, m: guests[k + m] * math.comb(k + m, k) * 0.3**k * 0.7**m
+    a(12, all(close(both(k, m), _events(3, k)[k] * _events(7, m)[m], rel=1e-9) for k in range(6) for m in range(12)), says="(b) λp = 3. (d) Nothing. (e) Binomial, and no.")
+    a(13, close(0.8**5, 0.32768) and close(0.64 * 0.512, 0.32768) and 0.999 > 0.84, says="(b) Only the geometric ones. (c) No. (d) People have a memory. Look at the ratio of neighbours.")
+
+    def race(q, z, exact):
+        ratio = q / (1 - q)
+        weight = (lambda k: math.comb(k + z - 1, k) * (1 - q) ** z * q**k) if exact else (lambda k: _events(z * ratio, k)[k])
+        return 1 - sum(weight(k) * (1 - ratio ** (z - k)) for k in range(z + 1))
+
+    a("paper work", close((1 - 9.0**60) / (1 - 9.0**63), (1 / 9) ** 3, rel=1e-9), says=r"r^{-z} = \left(\frac qp\right)^z")
+    a("paper count", _all([(math.exp(-2 / 9), "0.80074"), (2 / 9 * math.exp(-2 / 9), "0.17794"), (80 / 81, "0.98765"), (0.80074 * 0.98765, "0.79085"), (0.17794 * 0.88889, "0.15817"), (race(0.1, 2, False), "0.0509779")]) and close(race(0.1, 2, True), 0.056, rel=1e-9) and close(0.81 * 80 / 81, 0.8), says="1 - 0.8 - 0.144 = 0.056")
+    low = lambda q, exact, z: race(q, z, exact) < 0.001 <= race(q, z - 1, exact)
+    a("paper table", all(low(q, False, x) and low(q, True, y) for q, x, y in ((0.1, 5, 6), (0.2, 11, 13), (0.3, 24, 32), (0.4, 89, 133))) and _all([(100 * race(0.1, 5, False), "0.09"), (100 * race(0.1, 5, True), "0.18"), (100 * race(0.3, 24, True), "0.4")]), says="| 0.30 | 24 | 32 |")

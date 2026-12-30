@@ -2686,6 +2686,55 @@ function news(p) {
 }
 /* end of news */
 
+/* Counts: how many of n say yes, and the Poisson distribution with the same average as dots. */
+function counts(p) {
+  const n = Math.round(num(p.n, 10, 1, 60));
+  const q = num(p.p, 0.8, 0.01, 0.99);
+  const from = Math.round(num(p.k, 9, 0, 30));
+  const mean = n * q;
+  const some = [(1 - q) ** n];
+  const rare = [Math.exp(-mean)];
+  const top = Math.max(12, Math.ceil(mean + 4.5 * Math.sqrt(mean * (1 - q)) + 2), Math.min(from + 1, 31));
+  for (let k = 0; k < top; k++) {
+    some.push(k < n ? (some[k] * (n - k) * q) / ((k + 1) * (1 - q)) : 0);
+    rare.push((rare[k] * mean) / (k + 1));
+  }
+  const step = 500 / (top + 1);
+  const X = (k) => 40 + (k + 0.5) * step;
+  const high = 270 / Math.max(...some, ...rare);
+  const y = 330;
+  const prims = [];
+  some.forEach((w, k) => {
+    const h = w * high;
+    const d = step * 0.4;
+    if (h > 0.4) prims.push({ k: "path", id: `b${k}`, points: [[X(k) - d, y], [X(k) - d, y - h], [X(k) + d, y - h], [X(k) + d, y]], closed: true, fill: k >= from, state: k >= from ? "active" : "path", width: 2 });
+  });
+  prims.push({ k: "path", id: "base", points: [[40, y], [540, y]], state: "path", width: 2 });
+  rare.forEach((w, k) => prims.push({ k: "dot", id: `r${k}`, x: X(k), y: y - w * high, r: 4, state: "compare" }));
+  const every = top > 40 ? 10 : top > 20 ? 5 : top > 14 ? 2 : 1;
+  for (let k = 0; k <= top; k += every) prims.push({ k: "text", id: `x${k}`, x: X(k), y: y + 16, text: String(k), size: 13, state: "path" });
+  prims.push({ k: "path", id: "cut", points: [[X(from) - step / 2, 44], [X(from) - step / 2, y]], state: "active", width: 2, dashed: true });
+  const right = X(from) < 380;
+  prims.push({ k: "text", id: "cutt", x: X(from) - step / 2 + (right ? 8 : -8), y: 50, text: `${from} or more`, size: 14, state: "active", anchor: right ? "start" : "end" });
+  prims.push({ k: "text", id: "xn", x: 290, y: y + 38, text: "how many say yes", size: 14, state: "path" });
+  prims.push({ k: "dot", id: "kd", x: 48, y: 22, r: 5, state: "compare" });
+  prims.push({ k: "text", id: "kt", x: 60, y: 22, text: "Poisson with the same average", size: 14, state: "compare", anchor: "start" });
+  const below = (list) => list.slice(0, from).reduce((a, b) => a + b, 0);
+  const tail = Math.max(0, 1 - below(some));
+  const other = Math.max(0, 1 - below(rare));
+  const best = some.indexOf(Math.max(...some));
+  return {
+    prims,
+    caption: `${n} ${n === 1 ? "try" : "tries"} with the chance ${show(q, 2)} each. The average is ${show(mean, 2)}. In ${show(100 * tail, 1)} of 100 cases there are ${from} or more. With the Poisson distribution it would be ${show(100 * other, 1)}.`,
+    panels: [
+      { label: `P(X ≥ ${from})`, value: show(tail, 4) },
+      { label: "Poisson", value: show(other, 4) },
+      { label: "most likely number", value: `${best}, with ${show(some[best], 3)}` },
+    ],
+  };
+}
+/* end of counts */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5238,6 +5287,16 @@ const FAMILIES = {
       slider("wrong", "clean ones accused, per cent", 0.1, 20, 0.1, 1),
     ],
     build: news,
+  },
+  counts: {
+    own: true,
+    title: "How many of n?",
+    fields: [
+      slider("n", "tries n", 1, 60, 1, 10),
+      slider("p", "chance p", 0.01, 0.99, 0.01, 0.8),
+      slider("k", "at least", 0, 30, 1, 9),
+    ],
+    build: counts,
   },
   columns: {
     title: "An area between two staircases",

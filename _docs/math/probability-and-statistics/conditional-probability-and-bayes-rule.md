@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   - /math/exponentials-and-logarithms/laws-of-logarithms/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/random-variables-and-their-distributions/
 ---
 
 ## The problem
