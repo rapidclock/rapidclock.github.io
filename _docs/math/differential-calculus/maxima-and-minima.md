@@ -598,7 +598,7 @@ It is 0 at 2. At 0 it does not exist, and the function does: so 0 is a critical 
 
 - (a) List the candidates.
 - (b) What kind is each critical point?
-- (c) Over a stretch, f changes by the average slope times the length. Find f at every candidate, and give its largest and its smallest value on $$[-5, 6]$$.
+- (c) Over a stretch, f changes by the average slope times the width. Find f at every candidate, and give its largest and its smallest value on $$[-5, 6]$$.
 - (d) What changes in your answers if f(−5) is 10?
 
 <details class="check" markdown="1">
