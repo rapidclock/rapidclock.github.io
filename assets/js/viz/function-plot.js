@@ -4150,6 +4150,61 @@ function strings(p) {
 }
 /* end of strings */
 
+/* Two taps and two wishes: a small square of tap positions and what becomes of it. */
+function taps(p) {
+  const old = p.heater === "old";
+  const hot = num(p.hot, 5.6, 5, 12);
+  const cold = num(p.cold, 4.4, 1, 8);
+  const heat = (h, c) => (old ? 10 + 300 / (h + c) : (60 * h + 10 * c) / (h + c));
+  const lx = (h) => sx(-9 + (7.6 * (h - 4)) / 9);
+  const ly = (c) => sy(-5 + (9.6 * c) / 9);
+  const rx = (t) => sx(1.6 + (7.6 * (t - 10)) / 65);
+  const ry = (f) => sy(-5 + (9.6 * (f - 4)) / 18);
+  const prims = [];
+  const both = (id, h0, c0, h1, c1, state, width) => {
+    prims.push({ k: "edge", id: `${id}l`, x1: lx(h0), y1: ly(c0), x2: lx(h1), y2: ly(c1), state, width });
+    const pts = [];
+    for (let i = 0; i <= 24; i++) { const h = h0 + ((h1 - h0) * i) / 24, c = c0 + ((c1 - c0) * i) / 24; pts.push([rx(heat(h, c)), ry(h + c)]); }
+    prims.push({ k: "path", id: `${id}r`, points: pts, state, width });
+  };
+  for (let i = 0; i <= 4; i++) { both(`gh${i}`, 5 + 2 * i, 0, 5 + 2 * i, 9, "muted", 1); both(`gc${i}`, 5, 2.25 * i, 13, 2.25 * i, "muted", 1); }
+  const flow = hot + cold;
+  const t = heat(hot, cold);
+  /* the lines of equal flow and of equal temperature through the point */
+  const line = (id, dh, dc, state, dash) => {
+    let lo = -20, hi = 20;
+    for (const [v, d, a, b] of [[hot, dh, 5, 13], [cold, dc, 0, 9]]) if (Math.abs(d) > 1e-9) { const u = (a - v) / d, w = (b - v) / d; lo = Math.max(lo, Math.min(u, w)); hi = Math.min(hi, Math.max(u, w)); }
+    prims.push({ k: "edge", id, x1: lx(hot + lo * dh), y1: ly(cold + lo * dc), x2: lx(hot + hi * dh), y2: ly(cold + hi * dc), state, width: dash ? 2.2 : 3.4, dashed: dash });
+  };
+  if (old) line("same", 1, -1, "path", false); else line("same", hot / flow, cold / flow, "path", false);
+  line("flow", 1, -1, "done", true);
+  const s = 0.6;
+  const corners = [[-s, -s], [s, -s], [s, s], [-s, s]];
+  corners.forEach(([a, b], i) => { const [c, d] = corners[(i + 1) % 4]; both(`q${i}`, hot + a, cold + b, hot + c, cold + d, "active", 3); });
+  prims.push({ k: "dot", id: "pl", x: lx(hot), y: ly(cold), r: 5, state: "active" });
+  prims.push({ k: "dot", id: "pr", x: rx(t), y: ry(flow), r: 5, state: "active" });
+  const word = (id, x, y, text, state = "muted") => prims.push({ k: "text", id, x: sx(x), y: sy(y), text, size: 13.5, state });
+  word("t1", -5.2, 6, "the taps");
+  word("t2", 5.6, 6, "the wishes");
+  word("a1", -5.2, -6.1, "hot, 5 to 13");
+  word("a2", 5.6, -6.1, "temperature, 10° to 75°");
+  word("b1", -8.4, 5.1, "cold");
+  word("b2", 1.9, 5.1, "flow");
+  const det = old ? 0 : 50 / flow;
+  return {
+    prims,
+    caption: old
+      ? "The two lines are one line. The square has collapsed: every wish off this curve stays a wish."
+      : "The two lines cross. The square keeps an area, so every wish near this one has its own position of the taps.",
+    panels: [
+      { label: "temperature", value: `${show(t, 1)}°` },
+      { label: "total flow", value: `${show(flow, 1)} litres a minute` },
+      { label: "determinant of J", value: show(det, 2) },
+    ],
+  };
+}
+/* end of taps */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4552,6 +4607,16 @@ const FAMILIES = {
       slider("parts", "number of pieces", 1, 10, 1, 1),
     ],
     build: strings,
+  },
+  taps: {
+    own: true,
+    title: "Two taps, two wishes",
+    fields: [
+      { name: "heater", label: "heater", type: "select", value: "new", options: [{ value: "new", label: "modern, always 60°" }, { value: "old", label: "old, always 21 kilowatts" }] },
+      slider("hot", "hot, litres a minute", 5, 12, 0.2, 5.6),
+      slider("cold", "cold, litres a minute", 1, 8, 0.2, 4.4),
+    ],
+    build: taps,
   },
   columns: {
     title: "An area between two staircases",

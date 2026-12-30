@@ -404,3 +404,94 @@ def _(a):
     m = 3 / 7
     w = (2 + m, 1 + m)
     a("paper, work it", _all([(m, "0.43"), (w[0], "2.43"), (w[1], "1.43"), (w[0] * w[1], "3.47"), ((w[0] * w[1] - 3) ** 2 / 2, "0.11"), (22 / 5, "4.4"), (95 / 22, "4.32"), ((5 + 13**0.5) / 2, "4.303")]) and [_apply([[1, 1], [1, 4]], v) for v in ((1, 1), (2, 5), (7, 22))] == [(2, 5), (7, 22), (29, 95)], says="They approach the largest eigenvalue")
+
+
+# ----- 13.6 implicit and inverse functions -----
+
+
+def _answer(G, given, unknown):
+    """The table of the implicit function theorem: how the unknown letters answer to the given ones."""
+    n, k = len(given), len(unknown)
+    J = _table(lambda *p: G(p[:n], p[n:]), [*given, *unknown])
+    A = [row[n:] for row in J]
+    B = [row[:n] for row in J]
+    back = [[1 / A[0][0]]] if k == 1 else _inverse(A)
+    return [[-sum(back[i][m] * B[m][j] for m in range(k)) for j in range(n)] for i in range(k)]
+
+
+def _zero(f, lo, hi):
+    """A zero of f between two places with different signs."""
+    up = f(hi) > 0
+    for _ in range(200):
+        m = (lo + hi) / 2
+        lo, hi = (lo, m) if (f(m) > 0) == up else (m, hi)
+    return (lo + hi) / 2
+
+
+@page(S + "implicit-and-inverse-functions/")
+def _(a):
+    old = lambda h, c: ((h * (10 + 300 / h) + 10 * c) / (h + c), h + c)
+    new = lambda h, c: ((60 * h + 10 * c) / (h + c), h + c)
+    a("opening", rounds_to(21000 * 60 / 4186, "301") and all(close(old(h, 10 - h)[0], 40) for h in (10, 8, 6)) and close((8 * 40 + 20) / 10, 34), says="The thermometer shows 40.")
+    a("step 2 old", _same(_table(old, [8, 2]), [[-3, -3], [1, 1]]), says=r"\begin{pmatrix} -3 & -3 \\ 1 & 1 \end{pmatrix}")
+    a("step 2 new", _near(new(5.6, 4.4), (38, 10), 1e-9) and _same(_table(new, [5.6, 4.4]), [[2.2, -2.8], [1, 1]]) and _same(_inverse([[2.2, -2.8], [1, 1]]), [[0.2, 0.56], [-0.2, 0.44]]), says=r"\begin{pmatrix} 0.2 & 0.56 \\ -0.2 & 0.44 \end{pmatrix}")
+    shower = lambda g, u: (g[0] * u[0] + 10 * u[1] - 380, u[0] + u[1] - 10)
+    a("step 5", _same(_answer(shower, [60], [5.6, 4.4]), [[-0.112], [0.112]]) and rounds_to(5.6 + 1.12, "6.7") and close(new(5.6, 4.4)[0], 38) and close((50 * 7 + 30) / 10, 38), says="The exact answer is 7.0.")
+    a("step 5 end", _det([[38, 10], [1, 1]]) == 28 and close(38 * 10 + 0, 380), says="although the determinant is still 28")
+    a("step 6", _near(_apply(_inverse([[1, -0.5], [-0.4, 1]]), [3, 0]), [3.75, 1.5], 1e-9) and close(3 / (1 - 0.2), 3.75), says="3.75 decibels for A and 0.4 · 3.75 = 1.5 for B")
+
+    ride = lambda v, w=0.0, s=0.0: 0.2 * (v + w) ** 2 * v + 800 * (s + 0.005) * v
+    speed = lambda P, w=0.0, s=0.0: _zero(lambda v: ride(v, w, s) - P, 0, 60)
+    rates = _answer(lambda g, u: (ride(u[0], g[1], g[2]) - g[0],), [240, 0, 0], [10])[0]
+    a("example 1", _near(rates, [1 / 64, -0.625, -125], 1e-3) and rounds_to(20 / 64, "0.31") and rounds_to(1 / 64, "0.0156"), says=r"&= \frac{1}{64} = 0.0156")
+    a("example 1 close", _all([(speed(260), "10.30"), (speed(240, s=0.01), "8.77"), (speed(240, w=1), "9.39"), (speed(240, s=0.08), "3.41")]) and rounds_to(0.6 * 3.41**2 + 68, "75") and rounds_to(0.4 * 3.41**2 / 75, "0.06"), says="10.30 with 260 watts, 8.77 on one per cent, 9.39 against the wind")
+    trees = lambda g, u: (u[0] * u[1] - 3600, u[1] - 400 * u[0] * (1 - g[0]))
+    a("example 2", _same(_answer(trees, [0], [3, 1200]), [[1.5], [-600]], 1e-3), says="dp/dr = 1.5 euros and dq/dr = −600 kilograms")
+    a("example 2 exact", _all([(10**0.5, "3.162"), (360 * 10**0.5, "1138.4"), (100 * (10**0.5 / 3 - 1), "5"), (100 * (1 - 360 * 10**0.5 / 1200), "5")]), says="p = √10 = 3.162 and q = 1,138.4")
+    x = lambda t: 5 * math.cos(t) + math.sqrt(625 - 25 * math.sin(t) ** 2)
+    a("example 3", rounds_to(50 / (10 * 30 * math.sin(0.001)), "167") and abs(x(0.1) - (30 - 3 * 0.01)) < 2e-4 and rounds_to((0.1 / 3) ** 0.5, "0.183") and rounds_to(math.degrees((0.1 / 3) ** 0.5), "10.5") and abs(x(0.183) - 29.9) < 1e-3, says="θ = ±0.183 radians, or 10.5 degrees")
+
+    slope = lambda F, p: -_grad(F, p)[0] / _grad(F, p)[1]
+    e1 = lambda x, y: x * x + x * y + y * y - 7
+    a(1, _near([slope(e1, (1, 2)), slope(lambda x, y: x**3 + y**3 - 9, (1, 2)), slope(lambda x, y: y * math.exp(y) - x, (0, 0))], [-0.8, -0.25, 1], 1e-5) and rounds_to((7 / 3) ** 0.5, "1.53") and rounds_to(2 * (7 / 3) ** 0.5, "3.06") and rounds_to((9 - 1.01**3) ** (1 / 3), "1.99747"), says="(a) −0.8. (b) −0.25. (c) 1. (d) At (−3.06, 1.53) and (3.06, −1.53).")
+    three = [(lambda x, y, z: x * x + y * y + z * z, (1, 2, 3)), (lambda x, y, z: x * y * z, (1, 2, 3)), (lambda x, y, z: z**3 + x * z - y, (1, 0, 2))]
+    got = [[-_grad(F, p)[i] / _grad(F, p)[2] for i in (0, 1)] for F, p in three]
+    a(2, _same(got, [[-1 / 3, -2 / 3], [-3, -1.5], [-2 / 13, 1 / 13]]), says="(a) −1/3, −2/3. (b) −3, −1.5. (c) −2/13, 1/13.")
+    J = _table(lambda x, y: (x + y, x * y), [3, 2])
+    a(3, _same(J, [[1, 1], [2, 3]]) and _same(_inverse(J), [[3, -1], [-2, 1]]) and _near(_apply(_inverse(J), [0.1, 0]), [0.3, -0.2], 1e-5) and rounds_to(3.3 * 1.8, "5.94"), says="(b) +0.3 and −0.2.")
+    G4 = lambda g, u: (g[0] ** 2 + u[0] ** 2 + u[1] ** 2 - 14, g[0] + u[0] + u[1] - 6)
+    a(4, _same(_answer(G4, [1], [2, 3]), [[-2], [1]]) and rounds_to(1.01**2 + 1.98**2 + 3.01**2, "14.0006"), says="(b) −2 and 1. (c) 14.0006.")
+    a(5, (1 + 1j) ** 2 == (-1 - 1j) ** 2 == 2j, says="(a) False. (b) False. (c) False. (d) Not decided by the number alone.")
+    tilt = math.tan(math.radians(23.4))
+    rise = lambda lat: math.degrees(math.acos(-math.tan(math.radians(lat)) * tilt))
+    more = lambda lat: 8 * (rise(lat + 1e-4) - rise(lat - 1e-4)) / 2e-4
+    by = lambda lat: 8 * tilt / (math.cos(math.radians(lat)) ** 2 * math.sin(math.radians(rise(lat))))
+    a(6, _all([(rise(50), "121.0"), (2 * rise(50) / 15, "16.1"), (more(50), "9.8"), (more(60), "20.9"), (rise(60), "138.5"), (2 * rise(49.5) / 15, "16.06"), (2 * rise(50.5) / 15, "16.22"), (300 / 111 * more(50), "26"), (math.degrees(math.atan(1 / tilt)), "66.6")]) and _near([by(50), by(60)], [more(50), more(60)], 1e-4), says="(a) 16.1 hours. (b) 9.8 and 20.9 minutes. (c) About 26 minutes. (d) At 66.6° north")
+    milk = lambda h, k: 5 * math.sqrt(h) + 6 * math.sqrt(k)
+    hay = lambda k: ((32 - 6 * math.sqrt(k)) / 5) ** 2
+    rate = lambda h, k: _grad(milk, [h, k])[1] / _grad(milk, [h, k])[0]
+    a(7, milk(16, 4) == 32 and close(rate(16, 4), 2.4, rel=1e-6) and _all([(hay(3), "18.68"), (hay(3) - 16, "2.68"), (rate(hay(3), 3), "2.99"), (0.4 / 0.15, "2.67"), (3 * 0.15, "0.45")]), says="(d) 2.68 kg; 2.99; stop where the rate is 2.67.")
+    sides = lambda area: (10 + math.sqrt(100 - area), 10 - math.sqrt(100 - area))
+    a(8, _same(_table(lambda x, y: (x * y, 2 * x + 2 * y), [7, 4]), [[4, 7], [2, 2]]) and [sides(v) for v in (96, 99, 100)] == [(12, 8), (11, 9), (10, 10)], says="(b) 12 and 8, 11 and 9, 10 and 10. (c) 10 per cent.")
+    cubic = lambda a1, c: [_zero(lambda x: x**3 - 6 * x * x + a1 * x + c, *w) for w in ((0.7, 1.3), (1.7, 2.3), (2.7, 3.3))]
+    a(9, _near(cubic(11, -6.01), [1.005, 1.990, 3.005], 1.5e-4) and _near(cubic(11.01, -6), [0.995, 2.02, 2.985], 7e-4) and abs(1.005**3 - 6 * 1.005**2 + 11 * 1.005 - 6.01) < 8e-5, says="(b) 1.005, 1.990, 3.005. (c) 0.995, 2.02, 2.985.")
+    warm = lambda k: 1.2 / (1 - k)
+    a(10, _all([(warm(0.6), "3.0"), (1.2 * (1 + 0.6 + 0.36 + 0.216), "2.61"), (warm(0.5), "2.4"), (warm(0.7), "4.0"), (1.2 / 0.25, "4.8"), (1.2 / 0.09, "13.3"), (1.2 / 0.16, "7.5")]), says="(c) 2.4 to 4.0, longer upwards. (d) 4.8 and 13.3.")
+    F11 = lambda x, y, z: x**2 * y + math.sin(z) + y * z + x * z
+    r = _grad(F11, [0.7, 1.3, 0.4])
+    a(11, close((-r[1] / r[0]) * (-r[2] / r[1]) * (-r[0] / r[2]), -1), says="(a) −1. (b) Different letters are held. (c) +1.")
+    a(12, rounds_to(0.01 * 1.01**0.5, "0.01005") and _same(_bend(lambda x, y: y * y - x * x * (x + 1), [0, 0]), [[-2, 0], [0, 2]], 1e-2) and _same(_bend(lambda x, y: y * y - x**3, [0, 0]), [[0, 0], [0, 2]], 1e-2), says="(a) A crossing with the slopes ±1. (b) A tip. (c) One point. (d) The Hessian.")
+    seen, spot = [], [5.6, 4.4]
+    for _ in range(3):
+        off = [w - v for w, v in zip((40, 12), new(*spot))]
+        spot = [s + d for s, d in zip(spot, _apply([[0.2, 0.56], [-0.2, 0.44]], off))]
+        seen.append((*spot, new(*spot)[0]))
+    a(13, _all([(seen[0][0], "7.12"), (seen[0][1], "4.88"), (seen[0][2], "39.667"), (seen[1][0], "7.187"), (seen[1][1], "4.813"), (seen[1][2], "39.944"), (7.2 - seen[2][0], "0.0022")]) and close(new(7.2, 4.8)[0], 40) and close(1 - (50 / 12) / 5, 1 / 6), says="(a) (7.12, 4.88) with 39.667; (7.187, 4.813) with 39.944.")
+    best = lambda lam: 4 / (1 + lam)
+    a("paper", best(1) == 2 and close(_slope(best, 1), -1, rel=1e-6) and close(_slope(lambda m: 0.5 * (best(m) - 3) ** 2, 1), 1, rel=1e-5), says=r"\frac{dL_V}{d\lambda} = (-1)\cdot(-1) = 1")
+    a("paper work", close(_slope(lambda m: 0.5 * (best(m) - 3) ** 2, 0), -4, rel=1e-5) and rounds_to(best(0.4), "2.857") and rounds_to(0.5 * (best(0.4) - 3) ** 2, "0.0102") and close(best(1 / 3), 3), says="At λ = 0.4: w\\* = 4/1.4 = 2.857")
+    v = p = q = 1.0
+    for _ in range(60):
+        v -= 0.25 * 2 * v
+        p, q = p - v, q + v
+    a("paper recipe", abs(p) < 1e-9 and close(q, 2) and close(0.25 * q, 0.5), says="Now **p** goes to 2, and ¼ · 2 = ½. ✓")

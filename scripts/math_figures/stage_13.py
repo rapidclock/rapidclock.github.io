@@ -986,3 +986,172 @@ def _():
     ax.label(-0.3, -6.5, "step too large", "ink", 14, "end", bold=True)
     ax.label(-14.6, -6.5, "digits run out", "ink", 14, "start", bold=True)
     return f
+
+
+# -- 13.6 implicit and inverse functions ---------------------------------------------
+
+
+def _levels(ax, fn, levels, colour, width=1.5, dash=False, box=None, cells=80):
+    """Contour lines of a function over the whole panel, clipped to it."""
+    _contour(ax, fn, levels, colour=colour, width=width, cells=cells, dash=dash, box=box)
+
+
+@figure("mk-taps")
+def _():
+    f = Fig(620, 330, "Two planes with the hot flow to the right and the cold flow upwards. Left, the old heater: the solid lines of equal temperature and the dashed lines of equal flow are the same falling lines. Right, the modern heater: the temperature lines fan out from the corner and cross the dashed falling lines everywhere.")
+    for x0, name in ((44, "old heater"), (354, "modern heater")):
+        ax = _panel(f, (x0, 44, 236, 236), (0, 12), (0, 12), (2, 2), (0, 4, 8, 12), (0, 4, 8, 12))
+        f.text(x0 + 118, 18, name, "ink", 15, bold=True)
+        old = name == "old heater"
+        lines = [(t, max(0, t - 12), min(12, t)) for t in (6, 8, 10, 12, 15)]
+        for total, a, b in lines:
+            if old:
+                ax.seg(a, total - a, b, total - b, "path", 7)
+        for total, a, b in lines:
+            ax.seg(a, total - a, b, total - b, "active", 2.2, dash=True)
+            if old:
+                at = max(a, 0) + 1.6
+                _plate(f, ax.X(at), ax.Y(total - at), f"{10 + 300 / total:g}°", "path", 12.5)
+        if name != "old heater":
+            for t in (20, 30, 38, 45, 52):
+                k = (60 - t) / (t - 10)
+                end = (12, 12 * k) if k <= 1 else (12 / k, 12)
+                ax.seg(0, 0, *end, "path", 2.4 if t != 38 else 3.4)
+                q = 0.86
+                _plate(f, ax.X(end[0] * q), ax.Y(end[1] * q), f"{t}°", "path", 12.5)
+            ax.dot(5.6, 4.4, "ink", size=5.5)
+        f.text(x0 - 34, 34, "cold", "ink", 13, "start")
+    f.text(162, 316, "hot, litres a minute", "ink", 13)
+    f.text(472, 316, "hot, litres a minute", "ink", 13)
+    return f
+
+
+@figure("mk-loop")
+def _():
+    f = Fig(420, 190, "From the printer an arrow with the rate 1 goes to A. From A a bent arrow with 0.4 goes to B, and from B a bent arrow with 0.5 goes back to A.")
+    p, a, b = (40, 95), (180, 95), (360, 95)
+    _road(f, p, a, "+3", "compare", side=1)
+    _road(f, a, b, "0.4", "path", side=1, bend=46)
+    _road(f, b, a, "0.5", "path", side=1, bend=46)
+    f.hollow(*p, "compare", 19)
+    f.text(*p, "P", "compare", 15, bold=True)
+    _stop(f, *a, "A")
+    _stop(f, *b, "B")
+    f.text(40, 128, "printer", "ink", 13)
+    return f
+
+
+@figure("mk-bike")
+def _():
+    f = Fig(520, 310, "The speed at 240 watts against the slope in per cent, from minus 2 to 8. The curve falls from 13.9 at minus 2 through 10 at zero to 3.4 at 8 per cent, and flattens. A straight line touches it at zero and falls by 1.25 for each per cent.")
+    ax = _panel(f, (56, 26, 430, 230), (-2, 8), (0, 15), (1, 2.5), (-2, 0, 2, 4, 6, 8), (0, 5, 10, 15))
+
+    def speed(s):
+        low, high = 0.1, 40.0
+        for _ in range(60):
+            v = (low + high) / 2
+            if 0.2 * v**3 + 800 * (s / 100 + 0.005) * v < 240:
+                low = v
+            else:
+                high = v
+        return low
+
+    ax.plot(speed, "path", 3.2, (-2, 8))
+    ax.seg(-2, 12.5, 6, 2.5, "active", 2.4, dash=True)
+    ax.dot(0, 10, "ink")
+    ax.label(0.3, 10.6, "10 m/s", "ink", 13.5, "start", dy=-6)
+    ax.label(5.6, speed(5.6), "true speed", "path", 14, "middle", dy=-18, bold=True)
+    ax.label(3.3, 5.6, "by the rate", "active", 14, "end", dy=14, bold=True)
+    f.text(14, 12, "speed, metres per second", "ink", 13, "start")
+    f.text(271, 298, "slope of the road, per cent", "ink", 13)
+    return f
+
+
+@figure("mk-crank")
+def _():
+    f = Fig(600, 330, "Left: a wheel with a crank pointing straight up and a rod in the same line going up from it. Right: the distance x against the angle from minus 90 to 90 degrees, a hill with its top at 30; a level line at 28 cuts it at two angles, one on each side.")
+    k, cx, cy = 8.0, 110, 262
+    f.hollow(cx, cy, "muted", 46)
+    f.hollow(cx, cy, "ink", 5)
+    f.line(cx, cy, cx, cy - 5 * k, "active", 5)
+    f.line(cx, cy - 5 * k, cx, cy - 30 * k, "path", 4)
+    f.dot(cx, cy - 5 * k, "ink", 5)
+    f.dot(cx, cy - 30 * k, "ink", 6)
+    f.text(cx + 56, cy + 4, "crank 5", "active", 14, "start", bold=True)
+    f.text(cx + 16, cy - 17 * k, "rod 25", "path", 14, "start", bold=True)
+    f.text(cx - 16, 26, "pedal", "ink", 14, "end", bold=True)
+    for s in (-1, 1):
+        a = [(cx + s * 58 * math.sin(t / 20), cy - 58 * math.cos(t / 20)) for t in range(8, 21)]
+        f.poly(a, "compare", None, 2.4)
+        f.head(*a[-3], *a[-1], "compare", 9)
+    ax = _panel(f, (300, 40, 270, 230), (-90, 90), (24, 31), (30, 1), (-90, -45, 0, 45, 90), (24, 26, 28, 30))
+    x = lambda t: 5 * math.cos(math.radians(t)) + math.sqrt(625 - 25 * math.sin(math.radians(t)) ** 2)  # noqa: E731
+    ax.plot(x, "path", 3.2, (-90, 90))
+    low, high = 0.0, 90.0
+    for _ in range(50):
+        m = (low + high) / 2
+        low, high = (m, high) if x(m) > 28 else (low, m)
+    ax.seg(-90, 28, 90, 28, "compare", 2, dash=True)
+    for s in (-1, 1):
+        ax.dot(s * low, 28, "compare", size=5.5)
+    ax.dot(0, 30, "active", size=5.5)
+    f.text(306, 24, "x in centimetres", "ink", 13, "start")
+    f.text(435, 314, "angle of the crank, degrees", "ink", 13)
+    return f
+
+
+@figure("mk-field")
+def _():
+    f = Fig(400, 340, "The plane of the sides a and b. A falling line for 40 metres of fence. Three hyperbolas: 84 and 96 cross the line twice, 100 touches it at the point (10, 10).")
+    ax = _panel(f, (48, 26, 300, 260), (4, 16), (4, 16), (2, 2), (4, 8, 12, 16), (4, 8, 12, 16))
+    for area, colour, width in ((84, "muted", 2.2), (96, "path", 2.6), (100, "active", 3)):
+        ax.plot(lambda a, area=area: area / a, colour, width, (max(4, area / 16), 16))
+    ax.seg(4, 16, 16, 4, "done", 3)
+    for a in (8, 12):
+        ax.dot(a, 20 - a, "path", size=5.5)
+    for a in (6, 14):
+        ax.dot(a, 20 - a, "ink", size=5)
+    ax.dot(10, 10, "active", size=6)
+    ax.label(16, 100 / 16, "100", "active", 13.5, "start", dx=8, dy=-6, bold=True)
+    ax.label(16, 84 / 16, "84", "ink", 13.5, "start", dx=8, dy=8)
+    ax.label(10.4, 10.4, "(10, 10)", "active", 14, "start", dx=4, dy=-12, bold=True)
+    ax.label(12.2, 8.4, "(12, 8)", "path", 14, "start", dx=6, dy=-8, bold=True)
+    f.text(198, 326, "side a, metres", "ink", 13)
+    f.text(14, 12, "side b, metres", "ink", 13, "start")
+    return f
+
+
+@figure("mk-odd")
+def _():
+    f = Fig(600, 220, "Three small planes. First a loop that crosses itself at the origin. Second a curve that ends in a tip at the origin and opens to the right. Third a single dot at the origin.")
+    for i, name in enumerate(("a crossing", "a tip", "one point")):
+        ax = _plane(f, (18 + 196 * i, 38, 172, 160), (-1.3, 1.5), (-1.3, 1.3), 1)
+        f.text(18 + 196 * i + 86, 16, name, "ink", 14.5, bold=True)
+        if i == 0:
+            for s in (-1, 1):
+                pts = [(x, s * x * math.sqrt(x + 1)) for x in (-1 + j / 100 for j in range(0, 186))]
+                f.poly([(ax.X(x), ax.Y(y)) for x, y in pts if abs(y) <= 1.3], "path", None, 3)
+        elif i == 1:
+            for s in (-1, 1):
+                f.poly([(ax.X(x), ax.Y(s * x**1.5)) for x in (j / 100 for j in range(0, 119))], "path", None, 3)
+        ax.dot(0, 0, "active", size=6)
+    return f
+
+
+@figure("mk-best")
+def _():
+    f = Fig(520, 330, "The plane with lambda from 0 to 2 to the right and the weight w from 0 to 5 upwards. A thick falling curve from 4 at lambda 0 to 1.33 at lambda 2, with contour lines of the training loss that are upright where they cross it. A dashed level line at w = 3 meets the curve at one third.")
+    ax = _panel(f, (56, 26, 420, 250), (0, 2), (0, 5), (0.25, 1), (0, 0.5, 1, 1.5, 2), (0, 1, 2, 3, 4, 5))
+    loss = lambda lam, w: 0.5 * (w - 4) ** 2 + 0.5 * lam * w * w  # noqa: E731
+    _contour(ax, loss, [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 8, 10], colour="muted", width=1.5, cells=80)
+    ax.seg(0, 3, 2, 3, "done", 2.6, dash=True)
+    ax.plot(lambda lam: 4 / (1 + lam), "path", 3.6, (0, 2))
+    ax.dot(1, 2, "ink", size=5.5)
+    ax.dot(1 / 3, 3, "active", size=6.5)
+    ax.label(1.0, 2, "λ = 1", "ink", 14, "start", dx=6, dy=-13, bold=True)
+    _plate(f, ax.X(0.62), ax.Y(3.33), "best: λ = 1/3", "active", 14)
+    _plate(f, ax.X(1.62), ax.Y(3.33), "new examples want 3", "done", 13.5)
+    _plate(f, ax.X(1.7), ax.Y(1.15), "w*(λ)", "path", 14.5)
+    f.text(14, 12, "weight w", "ink", 13.5, "start")
+    f.text(266, 318, "punishment λ", "ink", 13.5)
+    return f

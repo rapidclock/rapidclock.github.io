@@ -1474,6 +1474,8 @@
       url: /math/multivariable-calculus/chain-rule-in-several-variables/
     - title: "Jacobians, Hessians and Second-Order Approximation"
       url: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
+    - title: Implicit and Inverse Functions
+      url: /math/multivariable-calculus/implicit-and-inverse-functions/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

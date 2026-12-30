@@ -8,7 +8,7 @@ prereqs:
   - /math/multivariable-calculus/chain-rule-in-several-variables/
   - /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/implicit-and-inverse-functions/
 ---
 
 ## The problem

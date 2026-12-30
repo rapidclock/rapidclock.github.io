@@ -877,6 +877,9 @@
   also: ["inverse functions"]
   home: /math/functions/inverse-functions/
   definition: "The function that undoes another one. It takes the output and gives back the input."
+- term: "inverse function theorem"
+  home: /math/multivariable-calculus/implicit-and-inverse-functions/
+  definition: "If a map has as many results as letters, continuous partial derivatives and a Jacobian whose determinant is not 0 at a point, then near this point it can be undone, and the way back has the inverse Jacobian."
 - term: "inverse matrix"
   also: ["inverse matrices", "inverse of a matrix"]
   home: /math/linear-algebra/the-inverse/
