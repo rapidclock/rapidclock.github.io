@@ -347,6 +347,10 @@
   also: ["critical points"]
   home: /math/differential-calculus/maxima-and-minima/
   definition: "A place inside the range of a function where its derivative is 0 or does not exist. Together with the edges of the range the critical points are the only places where a largest or a smallest value can be."
+- term: "cross product"
+  also: ["cross products"]
+  home: /math/linear-algebra/lines-planes-and-the-cross-product/
+  definition: "A vector made from two vectors in space. It stands at right angles to both, and its length is the area of the parallelogram between them."
 - term: "curvature"
   home: /math/differential-calculus/the-second-derivative/
   definition: "How fast the direction of a curve turns for each unit of length along it. It is the size of y″ divided by (1 + y′²) to the power 3/2, and one over it is the radius of the circle that fits the curve best. Where the slope is small it is nearly the size of the second derivative."
@@ -981,6 +985,10 @@
   auto: false
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "A direction at right angles to a line."
+- term: "normal vector"
+  also: ["normal vectors"]
+  home: /math/linear-algebra/lines-planes-and-the-cross-product/
+  definition: "A vector at right angles to a plane. The numbers in front of x, y and z in the equation of the plane are one."
 - term: "numerator"
   also: ["numerators"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
@@ -1350,6 +1358,10 @@
   also: ["sine waves"]
   home: /math/trigonometry/sine-waves/
   definition: "The graph of a steady turn: the height of a point that runs round a circle, drawn against time."
+- term: "skew"
+  auto: false
+  home: /math/linear-algebra/lines-planes-and-the-cross-product/
+  definition: "Said of two lines in space that are not parallel and still do not meet."
 - term: "slant asymptote"
   also: ["slant asymptotes"]
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
@@ -1469,6 +1481,9 @@
   also: ["trigonometric substitutions"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
   definition: "A change of variable that writes a root such as √(a² − x²) as a side of a right triangle and uses an angle of the triangle as the new variable. The root becomes a single trigonometric function."
+- term: "triple product"
+  home: /math/linear-algebra/lines-planes-and-the-cross-product/
+  definition: "The dot product of a vector with the cross product of two others. Its size is the volume of the slanted box with these three edges, and its sign says on which side the third lies."
 - term: "uniformly continuous"
   also: ["uniform continuity"]
   home: /math/limits-and-continuity/the-exact-definition/

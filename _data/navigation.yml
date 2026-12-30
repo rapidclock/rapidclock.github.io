@@ -1429,6 +1429,8 @@
       url: /math/linear-algebra/vectors-in-any-number-of-dimensions/
     - title: "Dot Product, Length and Projection"
       url: /math/linear-algebra/dot-product-length-and-projection/
+    - title: "Lines, Planes and the Cross Product"
+      url: /math/linear-algebra/lines-planes-and-the-cross-product/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

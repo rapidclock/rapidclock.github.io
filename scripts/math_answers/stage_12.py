@@ -226,3 +226,84 @@ def _(a):
         return out
 
     a("paper (d), the table", all(_all(list(zip(turns(rate), shown))) for rate, shown in ((0.01, ("0.57", "0.57", "0.33")), (0.1, ("5.7", "3.3", "0.40")), (1, ("45", "4.0", "0.41")), (10, ("84", "3.3", "0.40")))), says="| 0.01 | 0.57° | 0.57° | 0.33° |")
+
+
+# ----- 12.3 lines, planes and the cross product -----
+
+
+def _less(u, v):
+    """The difference of two lists."""
+    return tuple(p - q for p, q in zip(u, v))
+
+
+@page(S + "lines-planes-and-the-cross-product/")
+def _(a):
+    A, B, C = (0, 0, F(9, 2)), (4, 0, 4), (2, 4, F(9, 4))
+    u, v = _less(B, A), _less(C, A)
+    n = _cross(u, v)
+    a("step 1", _mix((1, F(1, 2)), (A, u)) == (2, 0, F(17, 4)) and u == (4, 0, F(-1, 2)), says="$$\\mathbf x = A + t\\,\\mathbf u = (4t,\\; 0,\\; 4.5 - 0.5t)$$")
+    a("step 2", all(_dot((1, 4, 8), q) == 36 for q in (A, B, C)) and _dot((1, 4, 8), (3, 1, F(7, 2))) == 35 and _len((1, 4, 8)) == 9 and rounds_to(-1 / 9, "-0.11"), says="Put its top into the left side: 3 + 4 + 28 = 35.")
+    a("step 3", n == (2, 8, 16) and _dot(n, u) == _dot(n, v) == 0 and rounds_to(math.degrees(math.acos(8 / 9)), "27.3"), says="cos θ = 8/9, so θ = 27.3°.")
+    flat = lambda i, j: abs(u[i] * v[j] - u[j] * v[i]) / 2
+    a("step 4", _len(n) == 18 and (flat(1, 2), flat(0, 2), flat(0, 1)) == (1, 4, 8) and 1 + 16 + 64 == 81, says="1² + 4² + 8² = 81 = 9² ✓")
+    a("step 6", _cross((10, 4, 2), (4, 2, 14)) == (52, -132, 4) and [p * q for p, q in zip((52, -132, 4), (12, 5, 9))] == [624, -660, 36], says="is 624 − 660 + 36 = 0 ✓")
+    t = F(23, 12)
+    a("step 7", _dot((1, 4, 8), (1, 1 + t, 1 + t)) == 36 and rounds_to(t, "1.92") and rounds_to(1 + t, "2.92") and rounds_to((1 + t) / 2, "1.46") and (1 + t) / 2 > 1, says="So t = 23/12 = 1.92 and the point is (1, 2.92, 2.92).")
+    a("formula, the length", all(_dot(_cross(p, q), _cross(p, q)) == _dot(p, p) * _dot(q, q) - _dot(p, q) ** 2 for p, q in itertools.product(((1, 2, 3), (2, -1, 1), (0, 5, -7), (4, 4, 1)), repeat=2)), says="$$\\text{area}^2 = \\lvert\\mathbf u\\rvert^2\\,\\lvert\\mathbf v\\rvert^2 - (\\mathbf u\\cdot\\mathbf v)^2$$")
+
+    roof = _cross((8, 0, 0), (0, 6, 3))
+    spot = _mix((1, F(7, 5)), ((5, 1, 7), (-2, 1, -2)))
+    a("example 1", roof == (0, -24, 48) and _dot((0, -1, 2), spot) == 6 == _dot((0, -1, 2), (0, 6, 6)) == _dot((0, -1, 2), (5, 1, F(7, 2))) and spot == (F(11, 5), F(12, 5), F(21, 5)) and rounds_to(0.8 / 2.8 * 100, "29"), says="So t = 1.4, and the tip throws its shadow at (2.2, 2.4, 4.2).")
+    line, cable = (1, 1, 0), (1, 2, 2)
+    nn = _cross(line, cable)
+    p, q = (40, 40, 30), _mix((1, 15), ((31, 4, 3), cable))
+    a("example 2", nn == (2, -2, 1) and _mix((1, 27), ((31, 4, 3), cable)) == (58, 58, 57) and _dot((31, 4, -27), nn) == 27 and q == (46, 34, 33) and _less(q, p) == (6, -6, 3) and _len(_less(q, p)) == 9, says="So (40, 40, 30) on the power line and (46, 34, 33) on the cable.")
+    one, two = (lambda s: (6 * s, 2 * s, 40)), (lambda s: (60 - 2 * s, -20 + 6 * s, 34 + s))
+    near = min(_len(_less(two(k / 100), one(k / 100))) for k in range(0, 1500))
+    a("example 3", one(8) == two(6) == (48, 16, 40) and rounds_to(near, "9.0") and rounds_to(F(566, 81), "7.0"), says="*The paths do cross*, at (48, 16, 40).")
+
+    u, v = (1, 2, 3), (2, -1, 1)
+    n = _cross(u, v)
+    a(1, n == (5, 5, -5) and _cross(v, u) == (-5, -5, 5) and _cross(u, u) == (0, 0, 0) and _cross(u, _mix((5,), (v,))) == (25, 25, -25) and _cross(u, _mix((1, 3), (v, u))) == n and _all([(_len(n), "8.66"), (_len(n) / 2, "4.33"), (_len(u) * _len(v), "9.165"), (_len(n) / _len(u) / _len(v), "0.945"), (_angle(u, v), "70.9")]), says="(a) (5, 5, −5). (b) 4.33 and 70.9°. (c) (−5, −5, 5), 0, (25, 25, −25), (5, 5, −5).")
+    n = _cross((2, 1, 0), (0, 2, 1))
+    a(2, n == (1, -2, 4) and all(_dot(n, q) == 9 for q in ((1, 0, 2), (3, 1, 2), (1, 2, 3), (5, 2, 2))) and _dot(n, (0, 0, 2)) == 8 and rounds_to(9 / _len(n), "1.96"), says="(a) x − 2y + 4z = 9. (b) The first is, the second is not. (c) (0, 0, 2.25). (d) 1.96.")
+    at = lambda t: (1 + 3 * t, -2 + 2 * t, 4 - 2 * t)
+    a(3, at(1) == (4, 0, 2) and at(3) == (10, 4, -2) and at(-1) == (-2, -4, 6) and at(2) == (7, 2, 0) and _all(list(zip(at(1 / 3), ("2", "-1.33", "3.33")))) and all(at(2 - 2 * s) == (7 - 6 * s, 2 - 4 * s, 4 * s) for s in range(4)), says="(a) (1 + 3t, −2 + 2t, 4 − 2t). (b) (2, −1.33, 3.33). (c) Yes, no. (d) (7, 2, 0). (e) Yes.")
+    n = (2, -1, 2)
+    a(4, _len(n) == 3 and _dot(n, n) == 9 and F(15 - 9, 3) == 2 and close((9 - 4.5) / 3, 1.5) and rounds_to(_angle(n, (1, 2, 2)), "63.6") and _dot(n, (1, 2, 2)) == 4, says="(a) 3, at (2, −1, 2). (b) 2 and 1.5. (c) 63.6°. (d) An upright wall.")
+    e1, e2, e3 = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+    a(5, _cross(_cross(e1, e1), e2) == (0, 0, 0) and _cross(e1, _cross(e1, e2)) == (0, -1, 0) and _cross(e1, (7, 1, 0)) == _cross(e1, e2) == e3, says="(a) and (d) are true.")
+    arm = (0.25, 0, 0.04)
+    bad = (-40, -80 * math.sin(math.radians(60)), 0)
+    a(6, _near(_cross(arm, (0, -80, 0)), (3.2, 0, -20), 1e-9) and _all([(_cross(arm, bad)[2], "-17.3"), (45 / 80, "0.56"), (20 * math.sin(math.radians(120)), "17.3")]), says="(a) (3.2, 0, −20); the third turns, the first tilts. (b) 17.3 newton metres. (c) 0.56 m. (d) Only the part across the arm turns.")
+    P, Q, R, T = (1, 1, 1), (4, 1, 1), (1, 3, 1), (1, 1, 5)
+    tri = lambda x, y, z: _dot(x, _cross(y, z))
+    parts = [tri(P, R, Q), tri(P, Q, T), tri(P, T, R), tri(Q, R, T)]
+    a(7, parts == [-6, -12, -8, 50] and sum(parts) == 24 and tri(Q, T, R) == -50 and rounds_to(F(-76, 6), "-12.7") and [_cross(R, Q), _cross(Q, T), _cross(T, R), _cross(R, T)] == [(2, 3, -11), (4, -19, 3), (-14, 4, 2), (14, -4, -2)], says="(a) 4 cm³. (b) −6, −12, −8, 50, together 24. (c) Pyramids from the origin, with a sign. (d) −12.7; an edge that is used twice in the same direction.")
+    a(8, _all([(0.564 / math.sqrt(3), "0.326"), (0.564 / math.sqrt(13), "0.156"), ((0.564 / 0.282) ** 2, "4")]) and [t for t in itertools.product(range(5), repeat=3) if _dot(t, t) == 4] == [(0, 0, 2), (0, 2, 0), (2, 0, 0)], says="(a) x + y + z = a, 0.326 nm. (b) 2x + 3y = a, 0.156 nm. (c) a divided by the length of (h, k, l). (d) (2, 0, 0), (0, 2, 0) or (0, 0, 2).")
+    valley = _cross((0, -3, 4), (-1, 0, 1))
+    a(9, valley == (-3, -4, -3) and _all([(math.degrees(math.atan(0.75)), "36.9"), (math.degrees(math.atan(1)), "45"), (0.8 * math.sqrt(34), "4.66"), (math.sqrt(21.76), "4.66"), (math.degrees(math.atan(0.6)), "31.0")]), says="(a) (0, −3, 4) with 36.9° and (−1, 0, 1) with 45°. (b) (3, 4, 3). (c) 4.66 m. (d) 31.0°, flatter than both.")
+    hand = (1.4, 1.6)
+    a(10, _all([(4 * 1.4 + 3 * 1.6 - 12, "-1.6"), (1.6 / 5, "0.32"), (40 * 1.4 + 30 * 1.6 - 120, "-16"), (4 * 1.656 + 3 * 1.792, "12.0")]) and _near(_mix((1, 0.32), (hand, (0.8, 0.6))), (1.656, 1.792), 1e-9), says="(a) −1.6, and it goes on. (b) 0.32 m. (c) Both tests are blind to a factor. (d) It gets worse. (e) Divide by 5, and ask where the wall ends.")
+    p, q = (4, 1, -2), (-1, 3, 5)
+    r = _mix((-1, -1), (p, q))
+    a(11, _cross(p, q) == _cross(q, r) == _cross(r, p) and 3 * 4 == 12 and close(4 * 5 * 3 / 5, 12), says="(b) The law of sines. (c) Hidden in the area.")
+    a(12, _all([(math.sqrt(3), "1.73"), (math.sqrt(2 / 3), "0.816"), (3 * math.sqrt(3) / 2 * 2 / 3, "1.73"), (math.sqrt(1 - 1 / 3), "0.816")]) and max(sum(map(abs, d)) / _len(d) for d in itertools.product(range(-6, 7), repeat=3) if any(d)) <= math.sqrt(3) + 1e-12, says="(a) the size of $$d_1$$. (b) One of each pair, three together. (c) 1 for light straight onto a face, 1.73 along a diagonal. (d) A regular hexagon.")
+    w = (3, -2, -1, 1, 1)
+    a(13, _dot(w, (1, 1, 0, 2, 0)) == 3 and _len(w) == 4 and _dot(w, (1, 2, 0, 2, 0)) == 1 and _dot(w, (1, 1, 1, 2, 0)) == 2 and all(_dot(x, y) == 0 for x in ((-1, -1, 1, 0), (0, -1, 0, 1)) for y in ((1, 0, 1, 0), (0, 1, 1, 1))), says='(a) Junk, at the distance 0.25. (b) "Meeting" or "invoice", once. (c) A plane, spanned by the two vectors. (d) Only in three dimensions a single line is left.')
+
+    start, go = (1, 1, 0), (2, -1, 4)
+
+    def seen(q):
+        """The corner q, moved to the start of the ray, slid and stretched."""
+        x, y, z = _less(q, start)
+        return (x - F(go[0], go[2]) * z, y - F(go[1], go[2]) * z, F(z, go[2]))
+
+    A, B, C = seen((5, 1, 4)), seen((2, 1, 8)), seen((2, -3, 4))
+    two = lambda x, y: x[0] * y[1] - x[1] * y[0]
+    U, V, W = two(C, B), two(A, C), two(B, A)
+    t = F(U * A[2] + V * B[2] + W * C[2], U + V + W)
+    hit = _mix((1, t), (start, go))
+    a("paper (a) to (d)", (A, B, C) == ((2, 1, 1), (-3, 2, 2), (-1, -3, 1)) and (U, V, W) == (-11, -5, -7) and t == F(28, 23) and two(A, B) == 7 and _mix((F(11, 23), F(5, 23), F(7, 23)), ((5, 1, 4), (2, 1, 8), (2, -3, 4))) == hit and _all(list(zip(hit, ("3.43", "-0.22", "4.87")))), says="The point is P + tD = (3.43, −0.22, 4.87).")
+    A, B, C = (1, 1), (2, 1), (3, 1)
+    a("paper, the correction", (two(C, B), two(A, C), two(B, A)) == (1, -2, 1), says="U = 3 · 1 − 1 · 2 = 1, V = 1 · 1 − 1 · 3 = −2, W = 2 · 1 − 1 · 1 = 1.")

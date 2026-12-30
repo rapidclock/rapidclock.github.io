@@ -8,7 +8,7 @@ prereqs:
   - /math/linear-algebra/vectors-in-any-number-of-dimensions/
   - /math/trigonometry/vectors-in-the-plane/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/lines-planes-and-the-cross-product/
 ---
 
 ## The problem

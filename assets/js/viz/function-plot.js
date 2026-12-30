@@ -2889,6 +2889,66 @@ function foot(p) {
 }
 /* end of foot */
 
+/* A triangular sail between three hooks, seen from a direction that you choose, with its normal. */
+function sail(p) {
+  const hb = Math.round(num(p.hb, 4, 2.5, 5.5) * 4) / 4;
+  const hc = Math.round(num(p.hc, 2.25, 1.5, 5) * 4) / 4;
+  const turn = Math.round(num(p.turn, 20, -80, 80) / 5) * 5;
+  const A = [0, 0, 4.5];
+  const B = [4, 0, hb];
+  const C = [2, 4, hc];
+  const u = [4, 0, hb - 4.5];
+  const v = [2, 4, hc - 4.5];
+  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const size = Math.hypot(...n);
+  const lamp = [3, 1, 3.5];
+  const gap = (n[0] * lamp[0] + n[1] * lamp[1] + n[2] * (lamp[2] - 4.5)) / size;
+  const slope = (Math.acos(Math.min(1, n[2] / size)) * 180) / Math.PI;
+  const r = (turn * Math.PI) / 180;
+  const at = (q) => {
+    const x = q[0] - 2;
+    const y = q[1] - 1.5;
+    return [2.15 * (x * Math.cos(r) - y * Math.sin(r)), 2.05 * (q[2] - 2.85) - 0.75 * (x * Math.sin(r) + y * Math.cos(r))];
+  };
+  const xy = (q) => at(q).map((z, k) => (k ? sy(z) : sx(z)));
+  const low = (q) => [q[0], q[1], 0];
+  const prims = [];
+  const flat = (id, pts, state, width) => prims.push({ k: "path", id, closed: true, fill: true, state, width, points: pts.map(xy) });
+  const line = (id, a, b, state, extra = {}) => prims.push({ k: "path", id, points: [xy(a), xy(b)], state, width: 1.5, ...extra });
+  flat("shadow", [A, B, C].map(low), "path", 1);
+  for (const [id, q] of [["pa", A], ["pb", B], ["pc", C]]) line(id, low(q), q, "muted", { width: 3 });
+  line("pole", low(lamp), lamp, "ink", { width: 2.5 });
+  const cloth = () => flat("cloth", [A, B, C], slope < 15 ? "warn" : "active", 2);
+  const bulb = () => prims.push({ k: "dot", id: "lamp", x: xy(lamp)[0], y: xy(lamp)[1], r: 6, state: gap < 0 ? "done" : "warn" });
+  if (gap < 0) {
+    bulb();
+    cloth();
+  } else {
+    cloth();
+    bulb();
+  }
+  const mid = [0, 1, 2].map((k) => (A[k] + B[k] + C[k]) / 3);
+  const tip = mid.map((q, k) => q + (1.5 * n[k]) / size);
+  prims.push({ k: "edge", id: "n", x1: xy(mid)[0], y1: xy(mid)[1], x2: xy(tip)[0], y2: xy(tip)[1], arrow: true, state: "new", width: 3 });
+  for (const [name, q] of [["A", A], ["B", B], ["C", C]]) prims.push({ k: "text", id: `t${name}`, x: xy(q)[0], y: xy(q)[1] - 13, text: name, size: 15, state: "ink" });
+  let line2;
+  if (gap >= 0) line2 = "The lamp sticks through the cloth. Hang the sail higher.";
+  else if (slope < 15) line2 = "Too flat. Rain collects on it, and the cloth sags.";
+  else if (gap > -0.5) line2 = "The rain runs off, but the lamp is less than half a metre from the cloth.";
+  else line2 = "The rain runs off, and the lamp has half a metre of room or more. This is a good sail.";
+  return {
+    prims,
+    caption: line2,
+    panels: [
+      { label: "u × v", value: `(${show(n[0])}, ${show(n[1])}, ${show(n[2])})`, state: "new" },
+      { label: "area, half its length", value: `${show(size / 2)} m²`, state: "active" },
+      { label: "slope", value: `${show(slope, 1)}°`, state: slope < 15 ? "warn" : "done" },
+      { label: "lamp to cloth", value: gap < 0 ? `${show(-gap)} m below` : `${show(gap)} m above`, state: gap < -0.5 ? "done" : "warn" },
+    ],
+  };
+}
+/* end of sail */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3155,6 +3215,12 @@ const FAMILIES = {
     title: "The nearest point on a line",
     fields: [slider("t", "steps t along b", -2, 4, 0.05, 0.5), slider("turn", "direction of b in degrees", -90, 180, 15, 15), slider("size", "length of b", 1.5, 6, 0.5, 3)],
     build: foot,
+  },
+  sail: {
+    own: true,
+    title: "One arrow, three answers",
+    fields: [slider("hb", "height of hook B", 2.5, 5.5, 0.25, 4), slider("hc", "height of hook C", 1.5, 5, 0.25, 2.25), slider("turn", "walk around it", -80, 80, 5, 20)],
+    build: sail,
   },
   columns: {
     title: "An area between two staircases",

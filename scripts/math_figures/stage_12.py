@@ -29,6 +29,16 @@ def _arrow(ax, x, y, colour, name="", x0=0.0, y0=0.0, width=2.6, dx=0, dy=0, das
         ax.label(x0 + x, y0 + y, name, colour, size, dx=dx, dy=dy, bold=True)
 
 
+def _dot3(u, v):
+    """The dot product of two vectors in space."""
+    return sum(p * q for p, q in zip(u, v))
+
+
+def _cross3(u, v):
+    """The cross product of two vectors in space."""
+    return (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+
+
 class _Space:
     """Three axes drawn on paper: x to the lower left, y to the right, z up."""
 
@@ -495,4 +505,201 @@ def _():
     f.dot(*o, "ink", 4.5)
     f.text(P(pts[0])[0] - 40, o[1] + 17, "v at the start", "path", 14, bold=True)
     f.text(P(pts[-1])[0] + 22, P(pts[-1])[1] + 52, "v after five steps", "path", 14, "end", True)
+    return f
+
+
+# -- 12.3 lines, planes and the cross product -----------------------------------
+
+
+@figure("cp-sail")
+def _():
+    f = Fig(640, 440, "A triangular sail between two hooks in the wall of a house and one hook on a post. Under it, on the ground, its shadow. A lamp on a pole ends just under the cloth.")
+    s = _Space(f, 250, 306, 57, ex=(0.92, 0.10), ey=(-0.45, 0.42), ez=(0.0, -1.0))
+    A, B, C = (0, 0, 4.5), (4, 0, 4), (2, 4, 2.25)
+    low = lambda p: (p[0], p[1], 0)
+    s.area([(-1.2, 0, 0), (5.4, 0, 0), (5.4, 0, 5.1), (-1.2, 0, 5.1)], "muted")
+    s.area([low(A), low(B), low(C)], "path")
+    s.seg((-1.2, 0, 0), (5.4, 0, 0), "muted", 1.4)
+    s.seg(low(C), C, "ink", 3)
+    for p in (A, B):
+        s.seg(p, low(p), "muted", 1.1, dash=True)
+    lamp = (3, 1, 3.5)
+    s.seg(low(lamp), lamp, "ink", 2.4)
+    s.area([A, B, C], "active", 1.6)
+    s.dot(lamp, "warn", 6)
+    s.label(lamp, "lamp", "warn", 14, "end", dx=-11, dy=-4, bold=True)
+    for p, n, dx, dy in ((A, "A", -14, -6), (B, "B", 15, -4), (C, "C", -15, -4)):
+        s.dot(p, "ink", 4.5)
+        s.label(p, n, "ink", 15, dx=dx, dy=dy, bold=True)
+    s.label((2.0, 1.4, 0), "shadow", "path", 14, dx=-10, dy=4, bold=True)
+    s.label((5.4, 0, 5.1), "house wall", "muted", 13, "end", dx=-10, dy=16)
+    return f
+
+
+@figure("cp-pole")
+def _():
+    f = Fig(620, 376, "A tilted plane and a pole that stands at right angles to it, starting from 0. Three points of the plane are joined to the pole by lines at right angles. All three lines meet the pole at the same spot.")
+    s = _Space(f, 214, 346, 56, ex=(0.96, 0.12), ey=(0.46, -0.32), ez=(0.0, -1.0))
+    n = (0.26, -0.16, 0.95)
+    k = math.sqrt(_dot3(n, n))
+    n = tuple(q / k for q in n)
+    p1 = _cross3((0, 1, 0), n)
+    p1 = tuple(q / math.sqrt(_dot3(p1, p1)) for q in p1)
+    p2 = _cross3(n, p1)
+    foot = tuple(2.6 * q for q in n)
+    at = lambda a, b: tuple(o + a * x + b * y for o, x, y in zip(foot, p1, p2))
+    s.seg((0, 0, 0), foot, "ink", 2.4)
+    s.area([at(-2.7, -2.0), at(3.2, -2.0), at(3.2, 2.4), at(-2.7, 2.4)], "path", 1.2)
+    for a, b in ((2.0, -1.3), (-2.0, -0.7), (2.4, 1.4)):
+        s.seg(at(a, b), foot, "active", 1.8, dash=True)
+        s.dot(at(a, b), "active", 5.5)
+    s.seg(foot, tuple(5.7 * q for q in n), "ink", 2.4, arrow=True)
+    s.dot(foot, "warn", 6)
+    s.dot((0, 0, 0), "ink", 4.5)
+    s.label((0, 0, 0), "0", "ink", 14, dx=-14, dy=4)
+    s.label(tuple(5.7 * q for q in n), "n", "ink", 16, dx=12, dy=-6, bold=True)
+    s.label(foot, "the same spot for all", "warn", 14, "start", dx=26, dy=-34, bold=True)
+    return f
+
+
+@figure("cp-shadows")
+def _():
+    f = Fig(660, 424, "The sail in the corner of a room with its three shadows. On the floor 8 square metres, on the back wall 4 square metres, on the side wall 1 square metre.")
+    s = _Space(f, 288, 300, 42, ex=(0.94, 0.10), ey=(-0.50, 0.42), ez=(0.0, -1.0))
+    A, B, C = (0, 0, 4.5), (4, 0, 4), (2, 4, 2.25)
+    x0, y0 = -2.2, -4.4
+    s.area([(x0, y0, 0), (5.4, y0, 0), (5.4, y0, 4.9), (x0, y0, 4.9)], "muted")
+    s.area([(x0, y0, 0), (x0, 5, 0), (x0, 5, 4.9), (x0, y0, 4.9)], "muted")
+    for p, q in (((x0, y0, 0), (5.4, y0, 0)), ((x0, y0, 0), (x0, 5, 0)), ((x0, y0, 0), (x0, y0, 4.9))):
+        s.seg(p, q, "muted", 1.4)
+    floor = [(p[0], p[1], 0) for p in (A, B, C)]
+    back = [(p[0], y0, p[2]) for p in (A, B, C)]
+    side = [(x0, p[1], p[2]) for p in (A, B, C)]
+    for pts, colour in ((floor, "path"), (back, "done"), (side, "new")):
+        s.area(pts, colour, 1.4)
+    s.area([A, B, C], "active", 1.8)
+    s.label((2, 1.7, 0), "8", "path", 18, dy=6, bold=True)
+    s.label((2.4, y0, 3.35), "4", "done", 18, dx=8, dy=-12, bold=True)
+    s.label((x0, 1.4, 3.6), "1", "new", 17, dx=-26, dy=24, bold=True)
+    s.label((2.2, 1.5, 3.5), "9", "active", 19, dx=0, dy=8, bold=True)
+    f.text(646, 408, "areas in square metres", "muted", 13, "end")
+    return f
+
+
+@figure("cp-box")
+def _():
+    f = Fig(600, 340, "A slanted box over a floor with the edges u and v. The cross product stands upright on the floor. The third edge w leans, and its height is its shadow on the upright arrow.")
+    s = _Space(f, 128, 266, 66, ex=(1.0, 0.10), ey=(0.55, -0.36), ez=(0.0, -1.0))
+    u, v, w = (3.6, 0, 0), (0.5, 2.2, 0), (0.9, 0.35, 2.1)
+    add = lambda *q: tuple(sum(c) for c in zip(*q))
+    o = (0, 0, 0)
+    s.area([o, u, add(u, v), v], "path")
+    for p, q in ((v, add(u, v)), (v, add(v, w))):
+        s.seg(p, q, "muted", 1.2, dash=True)
+    for p, q in ((u, add(u, v)), (u, add(u, w)), (add(u, v), add(u, v, w)), (w, add(u, w)), (w, add(v, w)), (add(u, w), add(u, v, w)), (add(v, w), add(u, v, w))):
+        s.seg(p, q, "muted", 1.3)
+    s.seg(w, (0, 0, w[2]), "warn", 1.8, dash=True)
+    s.seg(o, (0, 0, w[2]), "warn", 5)
+    s.seg(o, (0, 0, 3.15), "active", 2.6, arrow=True)
+    s.seg(o, u, "path", 3, arrow=True)
+    s.seg(o, v, "done", 3, arrow=True)
+    s.seg(o, w, "new", 3, arrow=True)
+    s.label(u, "u", "path", 16, dx=4, dy=18, bold=True)
+    s.label(v, "v", "done", 16, dx=16, dy=-2, bold=True)
+    s.label(w, "w", "new", 16, dx=12, dy=-12, bold=True)
+    s.label((0, 0, 3.15), "u × v", "active", 16, "start", dx=10, dy=4, bold=True)
+    s.label((0, 0, 1.1), "height", "warn", 14, "end", dx=-10, bold=True)
+    s.label((2.6, 1.1, 0), "area of the floor", "path", 13, dy=8)
+    return f
+
+
+@figure("cp-roof")
+def _():
+    f = Fig(660, 416, "A house with a roof that rises to the back. On the roof a solar panel and a pole. A ray of light touches the tip of the pole and ends on the panel. The shadow of the pole runs from its foot to this point.")
+    s = _Space(f, 60, 352, 50, ex=(0.96, 0.10), ey=(0.40, -0.26), ez=(0.0, -0.86))
+    roof = lambda x, y: (x, y, 3 + 0.5 * y)
+    s.area([(0, 0, 0), (8, 0, 0), roof(8, 0), roof(0, 0)], "muted", 1.2)
+    s.area([(8, 0, 0), (8, 6, 0), roof(8, 6), roof(8, 0)], "muted", 1.2)
+    s.area([roof(0, 0), roof(8, 0), roof(8, 6), roof(0, 6)], "path", 1.4)
+    s.area([roof(1, 2), roof(3, 2), roof(3, 5), roof(1, 5)], "done", 1.6)
+    foot, tip, spot = roof(5, 1), (5, 1, 7), roof(2.2, 2.4)
+    s.seg((5 + 1.4, 1 - 0.7, 7 + 1.4), tip, "active", 1.8, dash=True)
+    s.seg(tip, spot, "active", 1.8, dash=True, arrow=True)
+    s.seg(foot, spot, "ink", 5)
+    s.seg(foot, tip, "warn", 3.4)
+    s.dot(tip, "warn", 5)
+    s.dot(spot, "active", 5)
+    s.label(roof(2, 4.1), "panel", "done", 14, dx=6, dy=0, bold=True)
+    s.label((5, 1, 5.6), "pole", "warn", 14, "start", dx=9, bold=True)
+    s.label((5 + 1.4, 1 - 0.7, 7 + 1.4), "light", "active", 14, "start", dx=8, dy=2, bold=True)
+    s.label(roof(3.9, 1.5), "shadow", "ink", 13, "end", dx=-4, dy=16)
+    s.label((4, 0, 1.4), "house", "muted", 14)
+    return f
+
+
+@figure("cp-cables")
+def _():
+    f = Fig(400, 390, "Two straight lines in space, a level power line and a rising cable. A dashed upright line of 27 metres joins them where they cross on the map. A much shorter line of 9 metres joins the two nearest points, some way back.")
+    s = _Space(f, 12, 296, 9.0, ex=(0.9, 0.2), ey=(-0.35, 0.35), ez=(0.0, -1.0))
+    P = lambda t: (t, t, 30)
+    Q = lambda t: (31 + t, 4 + 2 * t, 3 + 2 * t)
+    s.seg(P(4), P(68), "path", 3)
+    s.seg(Q(-1), Q(30), "done", 3)
+    s.seg(P(58), Q(27), "active", 2, dash=True)
+    s.seg(P(40), Q(15), "warn", 3.2)
+    for p, c in ((P(58), "active"), (Q(27), "active"), (P(40), "warn"), (Q(15), "warn")):
+        s.dot(p, c, 5)
+    s.label((58, 58, 43), "27 m", "active", 15, "start", dx=9, bold=True)
+    s.label((43, 37, 31.5), "9 m", "warn", 15, "middle", dx=-6, dy=-14, bold=True)
+    s.label(P(14), "power line", "path", 14, "start", dx=14, dy=-6, bold=True)
+    s.label(Q(0), "cable car", "done", 14, "end", dx=-10, dy=2, bold=True)
+    return f
+
+
+@figure("cp-drones")
+def _():
+    f = Fig(660, 380, "Two straight paths seen from above, with a dot for every second. They cross at a point that the first drone reaches after 8 seconds and the second after 6 seconds.")
+    ax = _panel(f, (46, 14, 590, 326), (-4, 72), (-24, 18 + 0.0), 10, xs=(0, 20, 40, 60), ys=(-20, -10, 0, 10))
+    one = lambda t: (6 * t, 2 * t)
+    two = lambda t: (60 - 2 * t, -20 + 6 * t)
+    ax.seg(*one(0), *one(8.9), "path", 2.4, arrow=True)
+    ax.seg(*two(0), *two(6.3), "done", 2.4, arrow=True)
+    for t in range(0, 9):
+        ax.dot(*one(t), "path")
+    for t in range(0, 7):
+        ax.dot(*two(t), "done")
+    ax.dot(48, 16, "warn")
+    ax.label(*one(0), "0 s", "path", 13, dx=2, dy=17)
+    ax.label(*one(4), "4 s", "path", 13, dx=4, dy=17)
+    ax.label(*two(0), "0 s", "done", 13, "start", dx=10)
+    ax.label(*two(3), "3 s", "done", 13, "start", dx=10)
+    ax.label(48, 16, "second drone after 6 s, first after 8 s", "warn", 14, "end", dx=-14, dy=-6, bold=True)
+    ax.label(17, 5.7, "first drone", "path", 14, dx=-6, dy=-18, bold=True)
+    ax.label(*two(1.5), "second drone", "done", 14, "start", dx=12, bold=True)
+    return f
+
+
+@figure("cp-seam")
+def _():
+    f = Fig(680, 330, "Two pictures along the ray, which is a small point. Left: the point is inside a triangle, and lines from it to the corners cut the triangle into three parts U, V and W. Right: two triangles with a common edge, and the point almost on this edge.")
+    A, B, C, o = (70, 272), (300, 224), (150, 54), (170, 186)
+    f.text(180, 16, "inside", "ink", 14, bold=True)
+    for p, q, colour, name, at in ((B, C, "path", "U", (212, 158)), (C, A, "done", "V", (126, 172)), (A, B, "new", "W", (178, 229))):
+        f.poly([p, q, o], colour, colour, 1, closed=True)
+        f.text(*at, name, colour, 17, bold=True)
+    f.poly([A, B, C], "ink", None, 2.2, closed=True)
+    f.dot(*o, "warn", 5.5)
+    for p, n, dx, dy in ((A, "A′", -14, 10), (B, "B′", 16, 8), (C, "C′", -22, 4)):
+        f.text(p[0] + dx, p[1] + dy, n, "ink", 15, bold=True)
+    A, B, C, E = (440, 270), (560, 56), (392, 96), (650, 226)
+    f.text(500, 16, "on the seam", "ink", 14, bold=True)
+    f.poly([A, B, C], "path", "path", 1.6, closed=True)
+    f.poly([A, B, E], "done", "done", 1.6, closed=True)
+    f.line(*A, *B, "ink", 3)
+    r = (504.5, 158)
+    f.dot(*r, "warn", 5.5)
+    f.text(A[0] - 6, A[1] + 18, "A′", "ink", 15, bold=True)
+    f.text(B[0] + 4, B[1] - 14, "B′", "ink", 15, bold=True)
+    f.text(446, 138, "p − q", "path", 16, bold=True)
+    f.text(580, 180, "q − p", "done", 16, bold=True)
     return f
