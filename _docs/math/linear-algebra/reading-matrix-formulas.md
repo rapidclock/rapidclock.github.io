@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/the-singular-value-decomposition/
   - /math/advanced-algebra/sum-and-product-notation/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/mixed-practice/
 ---
 
 ## The problem

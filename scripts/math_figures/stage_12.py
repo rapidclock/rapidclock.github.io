@@ -3105,3 +3105,143 @@ def _():
     f.text(x(3.15), 144, "like ice", "active", 13.5, "end", bold=True)
     f.text(x(0), 144, "says nothing about it", "muted", 13.5)
     return f
+
+
+# -- 12.17 mixed practice ---------------------------------------------------------------------
+
+
+@figure("lm-piano")
+def _():
+    f = Fig(330, 330, "A grand piano seen from above. Leg A is at the lower left, leg B 12 decimetres to the right of it, leg C at the narrow end, 15 decimetres further back. The point G lies between A and B, a little inside. P is on the right side, outside the triangle but still above the case.")
+    ax = _Open(f, (20, 16, 290, 290), (-3, 15), (-1.5, 16.5))
+    body = [(-1.6, -0.9), (13.6, -0.9), (13.6, 5.5)] + [(13.6 - 6.4 * math.sin(math.radians(4.5 * k)) ** 2, 5.5 + 9 * k / 20) for k in range(1, 21)] + [(2.8 + 4.4 * math.cos(math.radians(9 * k)), 14.5 + 1.7 * math.sin(math.radians(9 * k))) for k in range(1, 21)]
+    ax.area(body, "path")
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in body], "muted", None, 1.6, closed=True)
+    legs = (("A", 0, 0, "end", -12, -2), ("B", 12, 0, "start", 11, -12), ("C", 3, 15, "end", -12, 4))
+    f.poly([(ax.X(x), ax.Y(y)) for _n, x, y, *_r in legs], "active", None, 2.2, closed=True)
+    for name, x, y, anchor, dx, dy in legs:
+        ax.dot(x, y, "active")
+        ax.label(x, y, name, "active", 16, anchor, dx=dx, dy=dy, bold=True)
+    ax.dot(6, 3, "done")
+    ax.label(6, 3, "G", "done", 16, "start", dx=10, dy=0, bold=True)
+    ax.dot(12, 6, "compare")
+    ax.label(12, 6, "P", "compare", 16, "middle", dx=0, dy=-16, bold=True)
+    return f
+
+
+@figure("lm-debts")
+def _():
+    f = Fig(330, 300, "Four people A, B, C, D at the corners of a square. Arrows: A to B with 30, B to C with 50, C to A with 20, C to D with 15, D to A with 40.")
+    at = {"A": (62, 60), "B": (268, 60), "C": (268, 240), "D": (62, 240)}
+    for one, two, text, dx, dy in (("A", "B", 30, 0, -14), ("B", "C", 50, 18, 0), ("C", "A", 20, 14, -12), ("C", "D", 15, 0, 18), ("D", "A", 40, -18, 0)):
+        (x1, y1), (x2, y2) = at[one], at[two]
+        r = math.hypot(x2 - x1, y2 - y1)
+        ux, uy = (x2 - x1) / r, (y2 - y1) / r
+        f.line(x1 + 25 * ux, y1 + 25 * uy, x2 - 27 * ux, y2 - 27 * uy, "active", 2.4, arrow=True)
+        f.text((x1 + x2) / 2 + dx, (y1 + y2) / 2 + dy, text, "ink", 15, bold=True)
+    for name, (x, y) in at.items():
+        f.circle(x, y, 21, "ink", "path", 1.6)
+        f.text(x, y, name, "ink", 16, bold=True)
+    return f
+
+
+@figure("lm-notes")
+def _():
+    f = Fig(420, 402, "Deviation of the length to the right, of the width upwards, from −5 to 5. A slanted ellipse along the rising diagonal and a square from −2 to 2. The point (1.2, −1.2) lies in the square but outside the ellipse. The point (2.2, 2) lies in the ellipse but outside the square.")
+    ax = _panel(f, (44, 12, 348, 348), (-4.6, 4.6), (-4.6, 4.6), 0, xs=(-4, -2, 0, 2, 4), ys=(-4, -2, 0, 2, 4))
+    p, q = 3 * math.sqrt(1.8), 3 * math.sqrt(0.2)
+    ring = []
+    for k in range(120):
+        t = math.radians(3 * k)
+        u, v = p * math.cos(t), q * math.sin(t)
+        ring.append(((u + v) / math.sqrt(2), (u - v) / math.sqrt(2)))
+    ax.area(ring, "active")
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ring], "active", None, 2.4, closed=True)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ((-2, -2), (2, -2), (2, 2), (-2, 2))], "compare", None, 2.2, closed=True, dash=True)
+    for x, y, text, colour, dx, dy, anchor in ((1.5, 1.5, "q = 2.5", "done", -10, 6, "end"), (1.2, -1.2, "q = 14.4", "warn", 8, 18, "end"), (2.2, 2.0, "q = 5.0", "done", 38, 4, "start")):
+        ax.dot(x, y, colour)
+        ax.label(x, y, text, "ink", 14, anchor, dx=dx, dy=dy, bold=True)
+    f.text(392, 394, "length", "muted", 12.5, "end")
+    f.text(54, 22, "width", "muted", 12.5, "start")
+    return f
+
+
+@figure("lm-robot")
+def _():
+    f = Fig(330, 320, "A path of nine straight stretches that bends to the left each time and closes nearly to a circle. The start is at the origin, the middle of the circle at (1, 3).")
+    ax = _plane(f, (12, 10, 306, 296), (-3.1, 5.2), (-1.0, 7.03))
+    ring = [(1 + math.sqrt(10) * math.cos(math.radians(3 * k)), 3 + math.sqrt(10) * math.sin(math.radians(3 * k))) for k in range(121)]
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ring], "done", None, 1.6, dash=True)
+    p, d = (0.0, 0.0), (2.0, 0.0)
+    for k in range(9):
+        n = (p[0] + d[0], p[1] + d[1])
+        ax.seg(*p, *n, "active", 2.8, arrow=True)
+        p, d = n, (0.8 * d[0] - 0.6 * d[1], 0.6 * d[0] + 0.8 * d[1])
+    ax.dot(1, 3, "done")
+    ax.label(1, 3, "c = (1, 3)", "done", 14.5, "start", dx=10, dy=-10, bold=True)
+    ax.dot(0, 0, "ink")
+    ax.label(0, 0, "start", "ink", 14, "end", dx=-8, dy=12, bold=True)
+    return f
+
+
+@figure("lm-shears")
+def _():
+    f = Fig(620, 372, "Four pictures of the letter F. First upright. Then pushed sideways, so that it leans to the left. Then its columns pushed upwards to the right. After the third push it is the upright letter again, but turned to the left by 37 degrees.")
+    S, T = ((1, -1 / 3), (0, 1)), ((1, 0), (0.6, 1))
+    mul = lambda A, B: tuple(tuple(sum(A[i][k] * B[k][j] for k in range(2)) for j in range(2)) for i in range(2))
+    letter = [(-0.6, -1), (-0.2, -1), (-0.2, -0.15), (0.45, -0.15), (0.45, 0.25), (-0.2, 0.25), (-0.2, 0.6), (0.75, 0.6), (0.75, 1), (-0.6, 1)]
+    one = ((1, 0), (0, 1))
+    for i, (m, name) in enumerate(((one, "the picture"), (S, "1. rows sideways"), (mul(T, S), "2. columns up and down"), (mul(S, mul(T, S)), "3. rows sideways again"))):
+        x0, y0 = 8 + 306 * (i % 2), 6 + 186 * (i // 2)
+        ax = _Open(f, (x0, y0, 298, 152), (-2.7, 2.7), (-1.377, 1.377))
+        go = lambda p: (m[0][0] * p[0] + m[0][1] * p[1], m[1][0] * p[0] + m[1][1] * p[1])
+        ax.seg(-2.6, 0, 2.6, 0, "muted", 1)
+        ax.seg(0, -1.34, 0, 1.34, "muted", 1)
+        shape = [go(p) for p in letter]
+        ax.area(shape, "path")
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in shape], "path", None, 2.2, closed=True)
+        f.text(x0 + 149, y0 + 164, name, "ink", 14, bold=True)
+    return f
+
+
+@figure("lm-stork")
+def _():
+    f = Fig(620, 230, "Two long strips cross at an angle of 10 degrees. The region where they overlap is a diamond, 1,148 metres long and 100 metres wide. The true place is in its middle.")
+    k = 0.44
+    X, Y = lambda x: 310 + k * x, lambda y: 108 - k * y
+    c, s = math.cos(math.radians(5)), math.sin(math.radians(5))
+    for sign, colour in ((1, "active"), (-1, "compare")):
+        ends = []
+        for e, side in ((50, -1), (50, 1), (-50, 1), (-50, -1)):
+            x = 690 * side
+            ends.append((X(x), Y((e + sign * x * s) / c)))
+        f.poly(ends, colour, colour, 1.6, closed=True)
+    far, wide = 50 / s, 50 / c
+    f.poly([(X(-far), Y(0)), (X(0), Y(wide)), (X(far), Y(0)), (X(0), Y(-wide))], "ink", None, 2.6, closed=True)
+    f.dot(X(0), Y(0), "done", 5)
+    f.text(X(0) + 12, Y(0), "stork", "done", 14.5, "start", bold=True)
+    f.line(X(0), 200, X(far), 200, "ink", 1.6, arrow=True)
+    f.line(X(0), 200, X(-far), 200, "ink", 1.6, arrow=True)
+    f.text(X(0), 218, "574 m to each side", "ink", 14)
+    return f
+
+
+@figure("lm-line")
+def _():
+    f = Fig(600, 236, "A line between two posts that are four metres apart. It is bent at three pegs. The second peg is deepest, the first is a little less deep, the third least. From the pegs hang things with 10, 20 and 5 newtons.")
+    X, Y = lambda x: 40 + 130 * x, lambda y: 40 + 390 * y
+    pegs = ((0, 0), (1, 0.1875), (2, 0.275), (3, 0.1625), (4, 0))
+    f.line(X(0), 40, X(4), 40, "muted", 1.4, dash=True)
+    for x in (0, 4):
+        f.line(X(x), 22, X(x), 226, "ink", 5)
+    f.poly([(X(x), Y(y)) for x, y in pegs], "active", None, 3)
+    for (x, y), w, text in zip(pegs[1:4], (26, 34, 20), ("10 N", "20 N", "5 N")):
+        f.line(X(x), 46, X(x), Y(y) - 7, "compare", 1.4, dash=True)
+        f.rect(X(x) - w, Y(y) + 4, 2 * w, 1.35 * w, "path", "path", 1.6, r=3)
+        f.dot(X(x), Y(y), "active", 5)
+        f.text(X(x), Y(y) + 4 + 0.68 * w, text, "ink", 14, bold=True)
+    for (x, y), name in zip(pegs[1:4], ("y₁", "y₂", "y₃")):
+        f.text(X(x) + 9, (46 + Y(y)) / 2, name, "compare", 15, "start", bold=True)
+    for x in range(5):
+        f.text(X(x), 14, f"{x} m", "muted", 12.5)
+    return f

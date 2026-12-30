@@ -1668,3 +1668,138 @@ def _(a):
     logX = tuple(tuple(_dot(w[i], wt[k]) + b[i] + bt[k] for k in R3) for i in R3)
     less = lambda u, v: tuple(p - q for p, q in zip(u, v))
     a("the biases fall away", all(_dot(less(w[i], w[j]), less(wt[i], wt[j])) == logX[i][i] + logX[j][j] - logX[i][j] - logX[j][i] for i in R3 for j in R3), says="All the biases fall away:")
+
+
+# ----- Stage 12 mixed practice -----
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    I2, I3 = _unit(2), _unit(3)
+    R3 = range(3)
+    # 1 seven quick questions
+    a(1, 1 * 2 * 3 * (10 - 6) == 24 and _rank(_layer(1, (1, 2, 3, 4, 5, 6), (2, 0, 1, 5))) == 1 and _times(((0, 1), (1, 0)), ((0, 1), (1, 0))) == I2 and _rank(_times(((1, 0), (0, 1), (2, 3)), _flip(((1, 0), (0, 1), (2, 3))))) == 2, says="(a) No. (b) 24. (c) 6 by 4, rank 1. (d) No. (e) The first. (f) No. (g) One of them is **0**.")
+    # 2 piano
+    legs = ((1, 1, 1), (0, 12, 3), (0, 0, 15))
+    share = _apply(_inverse(legs), (1, 6, 3))
+    guest = _apply(_inverse(legs), (1, 12, 6))
+    area = lambda p, q, r: abs(F(_det(((q[0] - p[0], q[1] - p[1]), (r[0] - p[0], r[1] - p[1]))), 2))
+    a(2, tuple(480 * v for v in share) == (168, 216, 96) and tuple(80 * v for v in guest) == (-24, 72, 32) and tuple(480 * v + 80 * w for v, w in zip(share, guest)) == (144, 288, 128) and 168 / F(3, 10) == 560 and area((0, 0), (12, 0), (6, 3)) == 18 and area((0, 0), (12, 0), (3, 15)) == 90 and share[2] == F(18, 90), says="(b) 168, 216, 96 kg. (c) 144, 288, 128 kg, it does not tip. (d) They are equal, by Cramer's rule. (e) The share of each single leg.")
+    # 3 mattress
+    X, Y, Z = ((1, 0, 0), (0, -1, 0), (0, 0, -1)), ((-1, 0, 0), (0, 1, 0), (0, 0, -1)), ((-1, 0, 0), (0, -1, 0), (0, 0, 1))
+    quarter = ((0, -1, 0), (1, 0, 0), (0, 0, 1))
+    group = {I3}
+    while True:
+        more = group | {_times(m, g) for g in group for m in (X, Y, Z, quarter)}
+        if more == group:
+            break
+        group = more
+    a(3, _times(X, Y) == _times(Y, X) == Z and _times(X, X) == I3 and _times(X, Z) == Y and _times(quarter, X) != _times(X, quarter) and _apply(_times(quarter, X), (1, 0, 0)) == (0, 1, 0) and _apply(_times(X, quarter), (1, 0, 0)) == (0, -1, 0) and len(group) == 8 and {_det(m) for m in group} == {1}, says="(b) A spin, and I. No. (c) Four, but one move repeated reaches only two. (d) Alternate roll and flip. (e) It matters, 8 positions.")
+    # 4 duckweed
+    t = lambda v: F(v, 10)
+    D = ((t(12), t(8)), (t(3), t(14)))
+    six = _apply(_power(D, 6), (1, 1))
+    a(4, _own(D, t(18), (4, 3)) and _own(D, t(8), (2, -1)) and rounds_to(float(six[0]), "40.8") and rounds_to(float(six[1]), "30.6") and rounds_to(1.8**6, "34.01") and rounds_to(0.8**6, "0.26") and rounds_to(0.8 / 1.8, "0.44") and _mix((t(3), t(-1)), ((4, 3), (2, -1))) == (1, 1) and all(_mix((F(x + 2 * y, 10), F(3 * x - 4 * y, 10)), ((4, 3), (2, -1))) == (x, y) for x, y in ((1, 0), (0, 1), (5, 2))), says="(a) 1.5 and 2.2. (b) 1.8 with (4, 3), 0.8 with (2, −1). (c) About 40.8 and 30.6. (d) 4 to 3, the deviation shrinks by 0.44 a week. (e) No, and no.")
+    # 5 debts
+    M = ((-1, 0, 1, 0, 1), (1, -1, 0, 0, 0), (0, 1, -1, -1, 0), (0, 0, 0, 1, -1))
+    owed = (30, 50, 20, 15, 40)
+    pay = (30 - 20 - 10, -20 + 20, 15 - 15, -25 + 10 + 15)
+    a(5, _apply(M, owed) == (30, -20, 15, -25) and pay == (0, 0, 0, 0) and sum(owed) == 155 and 20 + 10 + 15 == 45 and _rank(M) == 3 and all(set(_apply(M, v)) == {0} for v in ((1, 1, 1, 0, 0), (0, 0, -1, 1, 1))) and _apply(_flip(M), (1, 1, 1, 1)) == (0,) * 5 and all(p + q != 0 for p, q in itertools.combinations((30, -20, 15, -25), 2)), says="(b) (30, −20, 15, −25), three payments. (c) Circles of debts. (d) 0, so the balances add up to 0. (e) Each payment finishes at least one person.")
+    # 6 plate
+    rim = ((-5, 0), (5, 0), (F(-3), t(6)), (F(3), t(6)), (0, 1))
+    rows = tuple((y, 1) for _x, y in rim)
+    right = tuple(x * x + y * y for x, y in rim)
+    N, b = _times(_flip(rows), rows), _apply(_flip(rows), right)
+    u, s = map(float, _apply(_inverse(N), b))
+    low = (0.81 - 25) / 1.8
+    a(6, N == ((F(172, 100), F(22, 10)), (F(22, 10), 5)) and b == (F(12232, 1000), F(6972, 100)) and rounds_to(u, "-24.53") and rounds_to(s, "24.74") and rounds_to(math.sqrt(s + u * u / 4), "13.2") and rounds_to(low, "-13.44") and rounds_to(math.sqrt(25 + low * low), "14.3") and 25 + 144 == 169, says="(b) 13 cm. (c) About 13.2 cm. (d) 14.3 cm, so a small piece says little.")
+    # 7 crane
+    biggest = lambda v: max(map(abs, v))
+    a(7, (biggest((30, 40)), sum((30, 40)), _len((30, 40))) == (40, 70, 50) and rounds_to(_len((28, 28)), "39.6") and _len((0, 38)) < _len((28, 28)) and rounds_to(38 / 28, "1.36") and 38 / 28 < math.sqrt(2) and all(biggest(v) <= _len(v) <= math.sqrt(2) * biggest(v) + 1e-9 for v in ((3, 1), (-2, 5), (4, 4), (0, 7))), says="(a) 40, 70, 50 s: largest, sum, root of squares. (c) It takes (0, 38), 10 seconds too slow. (d) 41 per cent. (e) $$\\max(\\lvert x\\rvert/2, \\lvert y\\rvert)$$.")
+    # 8 cat
+    Q = ((0, F(1, 2), F(1, 2)), (F(1, 2), 0, F(1, 2)), (F(1, 3), F(1, 3), 0))
+    Q2 = _times(Q, Q)
+    a(8, _apply(_inverse(_plus(I3, _scale(-1, Q))), (1, 1, 1)) == (9, 9, 7) and max(sum(row) for row in Q2) == F(5, 6), says="(b) 9, 9 and 7 hours. (c) The mean number of hours in each room. (d) Because the garden can be reached from everywhere.")
+    # 9 smudge
+    one, two = ((6, 10, 16), (9, 15, 24), (15, 25, 40)), ((6, 10, 16), (9, 13, 19), (15, 19, 25))
+    a(9, _rank(one) == 1 and _rank(two) == 2 and _det(((1, 2, 3), (4, 5, 6), (7, 8, 9))) == 0 and _det(((1, 2, 3), (4, 5, 6), (7, 8, 10))) == -3 and {_det(((1, 2, 3), (2, 4, 7), (5, 10, z))) for z in range(-5, 20)} == {0} and 6 * 15 == 10 * 9 and 6 + 13 == 10 + 9, says="(a) 40 and 25. (b) 1 and 2. (c) 9. (d) Every number is possible.")
+    # 10 phone
+    up, north, east = ((F(2, 3), F(-2, 3), F(1, 3)), (F(1, 3), F(2, 3), F(2, 3)), (F(2, 3), F(1, 3), F(-2, 3)))
+    seen, field = (6.54, -6.54, 3.27), (-23.3, 43.3, -1.7)
+    c = _cross(field, tuple(v / 9.81 for v in seen))
+    a(10, close(_len(seen), 9.81) and _cross(north, up) == east and _cross(up, east) == north and all(rounds_to(v, w) for v, w in zip(c, ("13.3", "6.6", "-13.3"))) and 19.8 < _len(c) < 20.1 and _near(field, tuple(float(20 * n - 45 * w) for n, w in zip(north, up)), 0.05) and rounds_to(math.degrees(math.atan2(east[1], north[1])), "27") and rounds_to(math.degrees(math.asin(2 / 3)), "42"), says='(a) (2, −2, 1)/3. (b) The part along "up" has no cross product with "up". (c) (1, 2, 2)/3. (d) 27° east of north, 42° downwards. (e) Upper edge straight up or down.')
+    # 11 bank notes
+    S2 = ((1, t(8)), (t(8), 1))
+    q = lambda v: _form(_inverse(S2), v)
+    a(11, q((F(3, 2), F(3, 2))) == F(5, 2) and q((t(12), t(-12))) == F(144, 10) and _own(S2, t(18), (1, 1)) and _own(S2, t(2), (1, -1)) and rounds_to(3 * math.sqrt(1.8), "4.02") and rounds_to(3 * math.sqrt(0.2), "1.34") and q((t(22), 2)) == F(882, 180) + F(1, 10) and rounds_to(float(q((t(22), 2))), "5.0"), says="(a) 2.5 and 14.4. (b) 1.8 and 0.2. (c) An ellipse, 4.02 and 1.34. (d) It accepts the first and rejects the second, both wrongly.")
+    # 12 bus or bicycle
+    B = ((t(8), t(3)), (t(2), t(7)))
+    back = _inverse(B)
+    days = [(F(54, 100), F(46, 100))]
+    for _k in range(4):
+        days.append(_apply(back, days[-1]))
+    a(12, _apply(B, days[0])[0] == F(57, 100) and [d[0] for d in days] == [F(54, 100), F(48, 100), F(36, 100), F(12, 100), F(-36, 100)] and back == ((t(14), t(-6)), (t(-4), t(16))) and _apply(back, (t(1), t(9)))[0] == t(-4) and (_apply(B, (0, 1))[0], _apply(B, (1, 0))[0]) == (t(3), t(8)) and _own(B, 1, (6, 4)) and _own(B, F(1, 2), (1, -1)), says="(a) 57 per cent. (b) 48 per cent. (c) −40 per cent, so the rule did not hold. (d) 30 to 80 per cent. (e) Three days.")
+    # 13 notes
+    E, G = ((0, 1), (0, 0)), ((0, 0), (1, 0))
+    H = ((1, 2), (2, 1))
+    a(13, _det(_plus(I2, I2)) == 4 and _times(E, E) == _times(G, G) == ((0, 0), (0, 0)) and _own(_plus(E, G), 1, (1, 1)) and _own(_plus(E, G), -1, (1, -1)) and _times(((1, 0), (0, 0)), ((0, 0), (0, 1))) == ((0, 0), (0, 0)) and _det(_scale(2, H)) == 4 * _det(H) and _form(H, (1, -1)) == -2 and _own(H, 3, (1, 1)) and _own(H, -1, (1, -1)), says="True: (c) and (g). False: the others.")
+    # 14 robot
+    R, d = ((t(8), t(-6)), (t(6), t(8))), (2, 0)
+    spots = [(0, 0)]
+    for _k in range(9):
+        spots.append(tuple(x + y for x, y in zip(_apply(R, spots[-1]), d)))
+    centre = _apply(_inverse(_plus(I2, _scale(-1, R))), d)
+    a(14, spots[1:4] == [(2, 0), (F(36, 10), F(12, 10)), (F(416, 100), F(312, 100))] and centre == (1, 3) and {(p[0] - 1) ** 2 + (p[1] - 3) ** 2 for p in spots} == {10} and rounds_to(math.sqrt(10), "3.16") and rounds_to(1 / (2 * math.sin(math.radians(0.5))), "57") and _inverse(_plus(I2, _scale(-1, R))) == ((F(1, 2), F(-3, 2)), (F(3, 2), F(1, 2))), says="(a) (2, 0), (3.6, 1.2), (4.16, 3.12). (c) (1, 3), always 3.16 m. (d) Radius 57 m. (e) I − R has no inverse, and there is no circle.")
+    # 15 lenses
+    lens = _plus(((2, 0), (0, 0)), ((1, 1), (1, 1)))
+    weak, strong = _axes(lens)
+    a(15, lens == ((3, 1), (1, 1)) and rounds_to(strong, "3.41") and rounds_to(weak, "0.59") and _near(_apply(lens, (1, math.sqrt(2) - 1)), (strong, strong * (math.sqrt(2) - 1))) and close(math.degrees(math.atan(math.sqrt(2) - 1)), 22.5) and all(_near(sorted(_axes(_plus(_layer(2, (1, 0), (1, 0)), _layer(2, (cos, sin), (cos, sin))))), sorted((2 - 2 * abs(cos), 2 + 2 * abs(cos)))) for cos, sin in ((0.6, 0.8), (0.8, 0.6), (0, 1), (1, 0))), says="(b) 3.41 at 22.5°, 0.59 at right angles to it. (c) 2 in all directions, and a cylinder of 4. (d) C(1 ± cos φ). (e) Because every symmetric table with two rows is a round part plus one cylinder.")
+    # 16 fire engines
+    off = lambda v: tuple(x - F(sum(v), len(v)) for x in v)
+    size, engines, damage = off((1, 2, 3, 4, 5)), off((3, 9, 10, 11, 17)), off((14, 15, 18, 23, 30))
+    rest1, rest2 = _rest(engines, size), _rest(damage, size)
+    fit = _apply(_inverse(_times((size, engines), _flip((size, engines)))), (_dot(size, damage), _dot(engines, damage)))
+    a(16, engines == (-7, -1, 0, 1, 7) and damage == (-6, -5, -2, 3, 10) and _dot(engines, damage) == 120 and _dot(engines, engines) == 100 and rounds_to(120 / math.sqrt(100 * 174), "0.91") and tuple(rest1) == (-1, 2, 0, -2, 1) and tuple(rest2) == (2, -1, -2, -1, 2) and _dot(rest1, rest2) == 0 and fit == (4, 0), says="(a) 0.91. (b) 1.2 thousand euros per engine. (c) 0. (d) 4 for the size and 0 for the engines. (e) That the size of the fire is behind both.")
+    # 17 restaurant
+    room = lambda s: tuple(tuple(1 if i == j else -s for j in R3) for i in R3)
+    loud = lambda s: _apply(_inverse(room(s)), (1, 1, 1))
+    steps = [1.0]
+    for _k in range(4):
+        steps.append(1 + 1.2 * steps[-1])
+    a(17, loud(t(3)) == (F(5, 2),) * 3 and loud(t(4)) == (5,) * 3 and loud(t(6)) == (-5,) * 3 and loud(F(45, 100)) == (10,) * 3 and _det(room(F(1, 2))) == 0 and all(_det(room(s)) == (1 - 2 * s) * (1 + s) ** 2 for s in (t(1), t(3), t(7))) and all(rounds_to(v, w) for v, w in zip(steps, ("1.0", "2.2", "3.64", "5.4"))), says="(b) 2.5 and 5. (c) (1 − 2a)(1 + a)², none for a = ½. (d) −5, in truth it gets louder and louder. (e) a < 1/(n − 1).")
+    # 18 averages
+    factor = lambda deg: (1 + 2 * math.cos(math.radians(deg))) / 3
+    wave = [math.cos(math.radians(50) * k) for k in range(40)]
+    a(18, (10 + 4 + 10, 4 + 10 + 4) == (24, 18) and rounds_to(factor(360 / 7), "0.75") and close(factor(120), 0) and close(factor(180), -1 / 3) and factor(130) < 0 < factor(110) and all(close((wave[k - 1] + wave[k] + wave[k + 1]) / 3, factor(50) * wave[k]) for k in range(1, 39)) and rounds_to(100 * (1 + math.cos(math.radians(360 / 7))) / 2, "81"), says="(a) 8,000 and 6,000. (b) (1 + 2 cos θ)/3. (c) 75 per cent. (d) Three days is wiped out, two to below three days is turned upside down. (e) No factor is negative.")
+    # 19 pane
+    B3, C3, D3 = (2, 1, 2), (2, -2, -1), (F(402, 100), F(-98, 100), F(97, 100))
+    n = _cross(B3, C3)
+    wrong = tuple(p - q for p, q in zip(D3, (4, -1, 1)))
+    out = F(_dot(n, D3), 9)
+    flat = tuple(w - out * F(v, 9) for w, v in zip(wrong, n))
+    a(19, _dot(B3, C3) == 0 and _len(B3) == _len(C3) == 3 and n == (3, 6, -6) and out == F(4, 100) and wrong == (F(2, 100), F(2, 100), F(-3, 100)) and rounds_to(_len(wrong), "0.0412") and rounds_to(_len(flat), "0.01"), says="(a) Yes, 3 m. (b) (4, −1, 1). (c) 4 cm, not all right. (d) This time nearly, but not in general.")
+    # 20 three pushes
+    push = lambda th: (((1, -math.tan(th / 2)), (0, 1)), ((1, 0), (math.sin(th), 1)))
+    S3, T3 = ((1, F(-1, 3)), (0, 1)), ((1, 0), (F(3, 5), 1))
+    three = lambda th: _times(push(th)[0], push(th)[1], push(th)[0])
+    a(20, _times(S3, T3, S3) == ((t(8), t(-6)), (t(6), t(8))) and all(_near(three(math.radians(g))[r], ((math.cos(math.radians(g)), -math.sin(math.radians(g))), (math.sin(math.radians(g)), math.cos(math.radians(g))))[r]) for g in (10, 36.87, 90, -10, 135) for r in (0, 1)) and rounds_to(math.degrees(math.acos(0.8)), "36.9"), says="(a) The turn by 36.9°. (c) A row is moved as a whole. (d) Eigenvalues do not multiply, determinants do. (e) 180°. Half a turn first, then −10°.")
+    # 21 boule
+    match = ((1, -1, 0, 0), (0, 1, -1, 0), (1, 0, -1, 0), (0, 0, 1, -1))
+    points = (4, 3, 5, 2)
+    L = _times(_flip(match), match)
+    best = (F(23, 3), F(13, 3), 2, 0)
+    a(21, L == ((2, -1, -1, 0), (-1, 2, -1, 0), (-1, -1, 3, -1), (0, 0, -1, 1)) and _apply(_flip(match), points) == (9, -1, -6, -2) and _apply(L, best) == (9, -1, -6, -2) and _apply(L, (1, 1, 1, 1)) == (0, 0, 0, 0) and _apply(match, best) == (F(10, 3), F(7, 3), F(17, 3), 2) and rounds_to(23 / 3, "7.67"), says="(a) 7 against 5. (c) 7.67, 4.33, 2, 0. (d) Only differences count. (e) A wins by about 7.7, on the word of a single match.")
+    # 22 stork
+    s5, c5 = math.sin(math.radians(5)), math.cos(math.radians(5))
+    lines = ((-s5, c5), (s5, c5))
+    big, small = _sigmas(lines)
+    worst = [abs(_apply(_inverse(lines), (50 * p, 50 * q))[k]) for k in (0, 1) for p, q in ((1, -1), (1, 1))]
+    a(22, rounds_to(big, "1.41") and rounds_to(small, "0.123") and rounds_to(max(worst[:2]), "574") and rounds_to(max(worst[2:]), "50") and rounds_to(50 / math.sin(math.radians(45)), "71") and rounds_to((100 * s5 + 50) / (2 * s5 * s5 + 1), "58") and rounds_to(2 * s5 * s5 + 1, "1.0152") and close(big * small, math.sin(math.radians(10))), says="(b) 1.41 and 0.123. (c) 574 m along x, 50 m along y. (d) 71 m. (e) 58 m in place of 574, and no.")
+    # 23 genes
+    ridge = lambda k: _apply(_inverse(_plus(_layer(1, (1, 2, 2), (1, 2, 2)), _scale(k, I3))), (9, 18, 18))
+    a(23, ridge(9) == (F(1, 2), 1, 1) and _dot(ridge(9), (1, 2, 2)) == F(9, 2) and _near(tuple(map(float, ridge(F(1, 10**6)))), (1, 2, 2), 1e-5) and 20000**3 == 8 * 10**12 and 8e12 / (5e7 + 125000) > 1e5, says="(a) W is 20,000 by 3, prediction **x**W. (b) 50. With k > 0 no eigenvalue is 0. (d) By more than a factor of 100,000. (e) (0.5, 1, 1) and nearly (1, 2, 2).")
+    # 24 washing line
+    K = ((2, -1, 0), (-1, 2, -1), (0, -1, 2))
+    sag = lambda *w: _apply(_inverse(K), tuple(F(v, 100) for v in w))
+    deepest = {w: max(sag(*w)) for w in itertools.permutations((10, 20, 5))}
+    a(24, _inverse(K) == _scale(F(1, 4), ((3, 2, 1), (2, 4, 2), (1, 2, 3))) and sag(10, 20, 5) == (F(1875, 10000), F(275, 1000), F(1625, 10000)) and sag(10, 5, 20) == (F(15, 100), F(2, 10), F(2, 10)) and min(deepest.values()) == F(2, 10) and {w for w, v in deepest.items() if v == F(2, 10)} == {(10, 5, 20), (20, 5, 10)} and all(_form(K, v) == v[0] ** 2 + (v[0] - v[1]) ** 2 + (v[1] - v[2]) ** 2 + v[2] ** 2 for v in ((1, 2, 3), (-4, 0, 5), (2, 7, -1))), says="(a) 18.75, 27.5, 16.25 cm. (b) A weight at 3 lowers 1 as much as the same weight at 1 lowers 3. (c) The lightest in the middle: 20 cm. (d) Positive definite. (e) The line takes the shape with the lowest energy.")
