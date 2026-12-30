@@ -452,6 +452,9 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "Two statements that are true in exactly the same cases."
+- term: "error function"
+  home: /math/integral-calculus/functions-defined-by-integrals/
+  definition: "erf(x), the share of the right half of the hill e^(−t²) that lies between 0 and x. It has no formula made of the usual functions, but a table and a known slope."
 - term: "error propagation"
   also: ["propagation of error", "propagation of uncertainty"]
   home: /math/differential-calculus/linear-approximation-and-error-propagation/
@@ -541,6 +544,9 @@
 - term: "fundamental theorem of calculus"
   home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
   definition: "The area under a continuous function up to x grows at a rate equal to the height at x. And the integral of a rate over a stretch is the change of the quantity: the value at the end minus the value at the start."
+- term: "gamma function"
+  home: /math/integral-calculus/functions-defined-by-integrals/
+  definition: "Γ(x), the integral of t^(x−1) times e^(−t) from 0 to infinity. It continues the factorial to all positive numbers: Γ(n + 1) = n!."
 - term: "geometric mean"
   also: ["geometric means"]
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/

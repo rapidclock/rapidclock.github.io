@@ -2149,6 +2149,81 @@ function fence(p) {
 }
 /* end of fence */
 
+/* Above the curve inside an integral, below the function that the integral makes. */
+function made(p) {
+  const simpson = (f, a, b, m) => {
+    const h = (b - a) / m;
+    let s = f(a) + f(b);
+    for (let k = 1; k < m; k++) s += (k % 2 ? 4 : 2) * f(a + k * h);
+    return (s * h) / 3;
+  };
+  const gammaOf = (x) => simpson((u) => (u === 0 ? (x === 0.5 ? 2 : 0) : 2 * Math.pow(u, 2 * x - 1) * Math.exp(-u * u)), 0, 7, 400);
+  const KINDS = {
+    log: { f: () => (t) => 1 / t, start: 1, lo: 0.2, hi: 6, view: [0, 6], top: 3, F: (x) => Math.log(x), low: -1.8, high: 2, at: "1" },
+    bell: { f: () => (t) => Math.exp(-t * t), start: 0, lo: -3, hi: 3, view: [-3, 3], top: 1.1, F: (x) => (x < 0 ? -1 : 1) * simpson((t) => Math.exp(-t * t), 0, Math.abs(x), 60), low: -1, high: 1, at: "0" },
+    wave: { f: () => (t) => (Math.abs(t) < 1e-9 ? 1 : Math.sin(t) / t), start: 0, lo: 0, hi: 14, view: [0, 14], top: 1.1, F: (x) => simpson((t) => (Math.abs(t) < 1e-9 ? 1 : Math.sin(t) / t), 0, x, 120), low: 0, high: 2, at: "0" },
+    gamma: { f: (x) => (t) => (t <= 0 ? (x > 1 ? 0 : x === 1 ? 1 : 9) : Math.pow(t, x - 1) * Math.exp(-t)), start: 0, lo: 0.5, hi: 4, view: [0, 10], top: 1.4, F: gammaOf, low: 0, high: 6, at: "0" },
+  };
+  const id = KINDS[p.made] ? p.made : "bell";
+  const kind = KINDS[id];
+  const share = num(p.at, 60, 0, 100) / 100;
+  const x = Math.round((kind.lo + (kind.hi - kind.lo) * share) * 100) / 100;
+  const f = kind.f(x);
+  const [a, b] = kind.view;
+  const X = (u) => -8.5 + (17 * (u - a)) / (b - a);
+  const base = id === "wave" ? 2.2 : 1.2;
+  const Y = (v) => base + (4.6 * Math.min(v, kind.top * 1.12)) / kind.top;
+  const prims = [];
+  const shade = (from, to, state, name) => {
+    const pts = [[sx(X(from)), sy(Y(0))]];
+    for (let k = 0; k <= 160; k++) {
+      const u = from + ((to - from) * k) / 160;
+      pts.push([sx(X(u)), sy(Y(f(u)))]);
+    }
+    pts.push([sx(X(to)), sy(Y(0))]);
+    prims.push({ k: "path", id: name, closed: true, fill: true, state, width: 0.5, points: pts });
+  };
+  if (id === "gamma") shade(0, b, "active", "area");
+  else if (x >= kind.start) shade(kind.start, x, "active", "area");
+  else shade(x, kind.start, "compare", "area");
+  const top = [];
+  for (let k = 0; k <= 400; k++) {
+    const u = a + ((b - a) * k) / 400;
+    const v = f(u);
+    if (Number.isFinite(v) && v <= kind.top * 1.12) top.push([sx(X(u)), sy(Y(v))]);
+  }
+  prims.push({ k: "path", id: "inside", state: "path", width: 3, points: top });
+  prims.push(segment("axis1", -8.5, base, 8.5, base, "muted", { width: 1.5 }));
+  // Below: the function itself, with its own scale.
+  const [c, d] = id === "gamma" ? [0, 5] : [a, b];
+  const X2 = (u) => -8.5 + (17 * (u - c)) / (d - c);
+  const Y2 = (v) => -6 + (5.2 * (v - kind.low)) / (kind.high - kind.low);
+  const low = [];
+  for (let k = 0; k <= 120; k++) {
+    const u = kind.lo + ((kind.hi - kind.lo) * k) / 120;
+    low.push([sx(X2(u)), sy(Y2(kind.F(u)))]);
+  }
+  prims.push({ k: "path", id: "made", state: "active", width: 3, points: low });
+  prims.push(segment("axis2", -8.5, Y2(0), 8.5, Y2(0), "muted", { width: 1.5 }));
+  if (id === "gamma") [1, 2, 3, 4].forEach((n) => prims.push({ k: "text", id: `f${n}`, x: sx(X2(n)), y: sy(Y2(0) - 0.75), text: String(n), size: 13, variant: "mono", state: "muted", anchor: "middle" }));
+  const value = kind.F(x);
+  prims.push(segment("mark", X2(x), Y2(0), X2(x), Y2(value), "warn", { width: 3 }));
+  if (id !== "gamma") prims.push(segment("end", X(x), base, X(x), Y(f(x)), "warn", { width: 3 }));
+  const slope = id === "gamma" ? (kind.F(x + 0.001) - kind.F(x - 0.001)) / 0.002 : f(x);
+  const texts = {
+    log: x >= 1 ? "The area from 1 to x is the logarithm of x." : "To the left of 1 the area counts as negative, and so does the logarithm.",
+    bell: Math.abs(x) > 1.8 ? "Out here almost no area is added. The function below hardly rises any more." : "Where the hill is high, the function below is steep.",
+    wave: f(x) > 0.02 ? "The curve inside is above 0, so the function below rises." : f(x) < -0.02 ? "The curve inside is below 0, so the function below falls." : "The curve inside is 0: a peak or a hollow below.",
+    gamma: "The whole curve changes with x, and the shaded area is always all of it.",
+  };
+  return {
+    prims,
+    caption: texts[id],
+    panels: [{ label: "x", value: show(x, 2), state: "warn" }, { label: id === "gamma" ? "whole area" : `area from ${kind.at} to x`, value: show(value, 3), state: "active" }, { label: "slope of the function below", value: show(slope, 3), state: "path" }],
+  };
+}
+/* end of made */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2339,6 +2414,11 @@ const FAMILIES = {
     title: "A sum and its integral",
     fields: [{ name: "kind", label: "function", type: "select", value: "inv", options: [{ value: "inv", label: "1/x" }, { value: "root", label: "1/√x" }, { value: "square", label: "1/x²" }, { value: "rise", label: "√x" }, { value: "grow", label: "1.5 to the x" }] }, { name: "place", label: "the bars stand", type: "select", value: "right", options: [{ value: "right", label: "right of the number" }, { value: "middle", label: "around the number" }, { value: "left", label: "left of the number" }] }, { name: "gaps", label: "gaps", type: "select", value: "stay", options: [{ value: "stay", label: "leave them" }, { value: "push", label: "push together" }] }, slider("n", "number of bars", 1, 10, 1, 6)],
     build: fence,
+  },
+  made: {
+    title: "A function made by an integral",
+    fields: [{ name: "made", label: "the curve inside", type: "select", value: "bell", options: [{ value: "log", label: "1/t from 1 to x" }, { value: "bell", label: "bell from 0 to x" }, { value: "wave", label: "(sin t)/t from 0 to x" }, { value: "gamma", label: "gamma function" }] }, slider("at", "move x (per cent of the range)", 0, 100, 1, 60)],
+    build: made,
   },
   columns: {
     title: "An area between two staircases",

@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/numerical-integration/
   - /math/integral-calculus/improper-integrals/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/functions-defined-by-integrals/
 ---
 
 ## The problem

@@ -3385,3 +3385,222 @@ def _():
     f.text(80, 18, "hit ratio", "ink", 13, "start")
     f.text(612, 310, "pages in the cache, *C*", "ink", 13, "end")
     return f
+
+
+# -- 10.14 functions defined by integrals -----------------------
+
+
+@figure("fi-pipe")
+def _():
+    f = Fig(620, 330, "Temperature against depth from 0 to 3 metres. All three curves start at minus 10 at the surface and climb towards plus 10. After 1 day the curve is steep and reaches 0 at 0.21 metres. After 7 days it reaches 0 at 0.56 metres, after 30 days at 1.17 metres.")
+    ax = _panel(f, (56, 34, 540, 240), (0, 3.05), (-11, 11.5), (0.5, 5), (0, 1, 2, 3), (-10, -5, 0, 5, 10), show, show)
+    ax.seg(0, 0, 3, 0, "ink", 2, dash=True)
+    for days, colour, at, dy in ((1, "path", 0.42, -12), (7, "active", 1.12, -10), (30, "warn", 2.05, 22)):
+        w = math.sqrt(0.2 * days)
+        ax.plot(lambda x, w=w: -10 + 20 * math.erf(x / w), colour, 3, domain=(0, 3), samples=240)
+        zero = 0.47694 * w
+        ax.dot(zero, 0, colour)
+        ax.label(at, -10 + 20 * math.erf(at / w), f"{days} day" + ("s" if days > 1 else ""), colour, 15, "start" if days == 30 else "end", dx=6 if days == 30 else -8, dy=dy, bold=True)
+    f.text(74, 18, "degrees", "ink", 13, "start")
+    f.text(596, 322, "depth in metres", "ink", 13, "end")
+    return f
+
+
+@figure("fi-ln")
+def _():
+    f = Fig(640, 280, "The curve 1/t from 0.8 to 6.5. The area from 1 to 2 and the area from 3 to 6 are shaded. The second is wide and flat, the first narrow and high.")
+    ax = _panel(f, (44, 24, 570, 210), (0, 6.6), (0, 1.15), (1, 0.25), range(0, 7), (0, 0.5, 1), show, show)
+    _under(ax, lambda t: 1 / t, 1, 2, "active")
+    _under(ax, lambda t: 1 / t, 3, 6, "compare")
+    ax.plot(lambda t: 1 / t, "path", 3.2, domain=(0.88, 6.6), samples=240)
+    for t in (1, 2, 3, 6):
+        ax.seg(t, 0, t, 1 / t, "ink", 1.8)
+    ax.label(1.5, 0.3, "0.693", "active", 15, bold=True)
+    ax.label(4.4, 0.08, "0.693", "compare", 15, bold=True)
+    f.line(ax.X(1.9), ax.Y(0.72), ax.X(3.9), ax.Y(0.36), "ink", 2, arrow=True)
+    ax.label(3.0, 0.62, "3 times as wide, a third as high", "ink", 14, "start")
+    f.text(614, 272, "*t*", "ink", 14, "end")
+    return f
+
+
+@figure("fi-erf")
+def _():
+    f = Fig(680, 270, "Left: the hill e to the minus t squared from minus 2.5 to 2.5, with the area from 0 to 1 shaded. Right: the error function. It climbs from minus 1 on the left through 0 to plus 1 on the right. The point at 1 has the height 0.84.")
+    a1 = _panel(f, (40, 24, 290, 200), (-2.6, 2.6), (0, 1.15), (1, 0.5), range(-2, 3), (0.5, 1), show, show)
+    bell = lambda t: math.exp(-t * t)
+    _under(a1, bell, 0, 1, "active")
+    a1.plot(bell, "path", 3, domain=(-2.6, 2.6), samples=240)
+    a1.seg(1, 0, 1, bell(1), "ink", 1.8)
+    a2 = _panel(f, (384, 24, 280, 200), (-2.6, 2.6), (-1.15, 1.15), (1, 0.5), range(-2, 3), (-1, 1), show, show)
+    for y in (-1, 1):
+        a2.seg(-2.6, y, 2.6, y, "muted", 1.6, dash=True)
+    a2.plot(math.erf, "active", 3.2, domain=(-2.6, 2.6), samples=240)
+    a2.seg(1, 0, 1, math.erf(1), "ink", 1.8)
+    a2.dot(1, math.erf(1), "warn")
+    a2.label(1, math.erf(1), "0.84", "warn", 15, "start", dx=8, dy=20, bold=True)
+    f.text(185, 262, "the curve inside", "path", 14, bold=True)
+    f.text(524, 262, "erf", "active", 14, bold=True)
+    return f
+
+
+@figure("fi-gamma")
+def _():
+    f = Fig(680, 280, "Left: four curves. For x = 1 it falls from 1. For 2, 3 and 4 it starts at 0, has a hill further to the right each time, and is higher each time. Right: the gamma function from 0.3 to 4.4. It comes down from the left, has a lowest point of 0.89 near 1.5, and climbs through 1, 2 and 6 at 2, 3 and 4.")
+    a1 = _panel(f, (40, 24, 300, 210), (0, 9), (0, 1.5), (1, 0.5), range(0, 9, 2), (0.5, 1), show, show)
+    for x, colour in ((1, "muted"), (2, "path"), (3, "active"), (4, "warn")):
+        a1.plot(lambda t, x=x: t ** (x - 1) * math.exp(-t), colour, 2.8, domain=(0, 9), samples=240)
+    for x, colour in ((4, "warn"), (3, "active"), (2, "path"), (1, "muted")):
+        y = 0.8 + 0.16 * x
+        a1.seg(6.0, y, 6.8, y, colour, 3)
+        a1.label(7.0, y, f"*x* = {x}", "ink", 14, "start", dy=5)
+    a2 = _panel(f, (392, 24, 270, 210), (0, 4.5), (0, 8), (1, 1), range(0, 5), (0, 2, 4, 6, 8), show, show)
+    a2.plot(math.gamma, "active", 3.2, domain=(0.13, 4.4), samples=300)
+    for n in range(1, 5):
+        a2.dot(n, math.gamma(n), "warn")
+    a2.label(4, 6, "Γ(4) = 3!", "warn", 14, "end", dx=-10, dy=-4, bold=True)
+    a2.label(3, 2, "Γ(3) = 2!", "warn", 14, "end", dx=-6, dy=-10, bold=True)
+    f.text(190, 272, "the curves inside", "ink", 14)
+    f.text(527, 272, "their areas", "ink", 14)
+    return f
+
+
+@figure("fi-tail")
+def _():
+    f = Fig(600, 280, "The hill e to the minus t squared between 0.8 and 3. The tail to the right of 1.5 is shaded. A second curve starts at the same point at 1.5 and stays a little above the first.")
+    ax = _panel(f, (50, 24, 520, 210), (0.8, 3), (0, 0.55), (0.5, 0.1), (1, 1.5, 2, 2.5, 3), (0, 0.2, 0.4), show, show)
+    bell = lambda t: math.exp(-t * t)
+    _under(ax, bell, 1.5, 3, "active")
+    ax.plot(bell, "path", 3, domain=(0.8, 3), samples=240)
+    ax.plot(lambda t: t / 1.5 * bell(t), "warn", 2.6, domain=(1.5, 3), dash=True, samples=240)
+    ax.seg(1.5, 0, 1.5, bell(1.5), "ink", 2)
+    f.line(ax.X(2.05), ax.Y(0.2), ax.X(1.86), ax.Y(0.055), "warn", 1.8, arrow=True)
+    ax.label(2.0, 0.22, "with the factor *t*/1.5", "warn", 15, "start", bold=True)
+    f.text(570, 272, "*t*", "ink", 14, "end")
+    return f
+
+
+def _tram1014(s):
+    """The transition of 20 metres into a circle of 50: position after s metres."""
+    n = 40
+    h = s / n
+    total = [0.0, 0.0]
+    for k in range(n + 1):
+        w = 1 if k in (0, n) else 4 if k % 2 else 2
+        turn = (k * h) ** 2 / 2000
+        total[0] += w * math.cos(turn)
+        total[1] += w * math.sin(turn)
+    return total[0] * h / 3, total[1] * h / 3
+
+
+@figure("fi-tram")
+def _():
+    f = Fig(660, 260, "The track from above. It comes from the left as a straight line, bends more and more between two marks, and goes on as an arc of a circle. A dashed line continues the straight piece.")
+    s, x0, y0 = 11, 150, 220
+    X, Y = (lambda x: x0 + s * x), (lambda y: y0 - s * y)
+    f.line(X(-12), Y(0), X(0), Y(0), "ink", 4)
+    f.line(X(0), Y(0), X(44), Y(0), "muted", 1.8, dash=True)
+    pts = [(X(x), Y(y)) for x, y in (_tram1014(20 * k / 40) for k in range(1, 41))]
+    f.poly([(X(0), Y(0))] + pts, "warn", None, 4, closed=False)
+    cx, cy = 9.98668, 50.33286
+    arc = [(X(cx + 50 * math.sin(0.2 + 0.55 * k / 40)), Y(cy - 50 * math.cos(0.2 + 0.55 * k / 40))) for k in range(41)]
+    f.poly(arc, "path", None, 4, closed=False)
+    for x, y in ((0, 0), _tram1014(20)):
+        f.circle(X(x), Y(y), 6, "ink", "ink", 1)
+    f.text(X(-6), Y(0) - 14, "straight", "ink", 15, bold=True)
+    f.text(X(9), Y(0) - 26, "transition, 20 m", "warn", 15, bold=True)
+    f.text(X(30), Y(8), "circle, *R* = 50 m", "path", 15, "end", bold=True)
+    return f
+
+
+@figure("fi-air")
+def _():
+    f = Fig(640, 300, "Carbon dioxide in litres against minutes from 0 to 60. The solid curve climbs to 175 at minute 45 and falls to 106 at minute 60. The dashed line climbs straight to 338 at minute 45 and then stays level.")
+    ax = _panel(f, (62, 34, 550, 208), (0, 61), (0, 370), (15, 50), range(0, 61, 15), (0, 100, 200, 300), show, show)
+    true = lambda m: 225 * (1 - math.exp(-m / 30)) if m <= 45 else 174.796 * math.exp(-(m - 45) / 30)
+    ax.plot(true, "path", 3.4, domain=(0, 60), samples=480)
+    ax.plot(lambda m: 7.5 * min(m, 45), "warn", 2.6, domain=(0, 60), dash=True, samples=240)
+    ax.seg(45, 0, 45, 360, "muted", 1.8, dash=True)
+    ax.label(33, 20, "lesson", "ink", 15)
+    ax.label(52.5, 20, "break", "ink", 15)
+    ax.label(28, 210, "the program", "warn", 15, "end", dx=-4, dy=-10, bold=True)
+    ax.label(38, 162, "the room", "path", 15, "middle", dy=28, bold=True)
+    f.text(80, 18, "litres", "ink", 13, "start")
+    f.text(612, 290, "minutes", "ink", 13, "end")
+    return f
+
+
+@figure("fi-si")
+def _():
+    f = Fig(640, 290, "The function S from 0 to 20. It climbs to 1.85 at pi, falls to 1.42 at 2 pi, and swings with smaller and smaller waves around a dashed line at 1.57.")
+    ax = _panel(f, (50, 24, 560, 218), (0, 20.2), (0, 2.1), (math.pi, 0.5), (), (0, 0.5, 1, 1.5, 2), show, show)
+    total, step, pts = 0.0, 0.02, [(0.0, 0.0)]
+    g = lambda t: math.sin(t) / t if t else 1.0
+    for k in range(1000):
+        t = k * step
+        total += step / 6 * (g(t) + 4 * g(t + step / 2) + g(t + step))
+        if k % 5 == 4:
+            pts.append((t + step, total))
+    ax.seg(0, math.pi / 2, 20, math.pi / 2, "muted", 1.8, dash=True)
+    for p, q in zip(pts, pts[1:]):
+        ax.seg(*p, *q, "active", 3)
+    for k, name, y in ((1, "π", 1.852), (2, "2π", 1.418), (3, "3π", 1.675), (4, "4π", 1.492)):
+        ax.dot(k * math.pi, y, "warn")
+        f.text(ax.X(k * math.pi), ax.y + ax.h + 18, name, "ink", 14)
+    ax.label(math.pi, 1.852, "1.852", "warn", 15, dy=-12, bold=True)
+    ax.label(2 * math.pi, 1.418, "1.418", "warn", 15, dy=24, bold=True)
+    f.text(610, 282, "*x*", "ink", 14, "end")
+    return f
+
+
+@figure("fi-wind")
+def _():
+    f = Fig(640, 300, "Two hills over the wind speed from 0 to 20 metres per second. The shares of the time have their peak near 5. The shares of the energy have their peak near 9.6 and are almost nothing below 3.")
+    ax = _panel(f, (44, 24, 570, 226), (0, 20.2), (0, 0.145), (2, 0.05), range(0, 21, 4), (), show, show)
+    c = 6 / math.gamma(1.5)
+    share = lambda v: 2 * v / c**2 * math.exp(-((v / c) ** 2))
+    energy = lambda v: v**3 * share(v) / (c**3 * math.gamma(2.5))
+    _under(ax, share, 0, 20, "path")
+    _under(ax, energy, 0, 20, "active")
+    ax.plot(share, "path", 3, domain=(0, 20), samples=240)
+    ax.plot(energy, "active", 3, domain=(0, 20), samples=240)
+    ax.seg(6, 0, 6, 0.138, "ink", 1.8, dash=True)
+    ax.label(6, 0.138, "mean", "ink", 14, "start", dx=6, dy=2)
+    ax.label(3.4, 0.118, "time", "path", 16, "end", dx=-10, bold=True)
+    ax.label(12.4, 0.092, "energy", "active", 16, "start", dx=4, bold=True)
+    f.text(614, 292, "wind speed in m/s", "ink", 13, "end")
+    return f
+
+
+@figure("fi-rice")
+def _():
+    f = Fig(640, 290, "Two bell curves over the weight from 965 to 1045 grams. The wide one is centred at 1008.5, the narrow one at 1000. A line marks 985. The small area of the wide curve to the left of the line is shaded.")
+    ax = _panel(f, (44, 24, 570, 214), (965, 1046), (0, 0.075), (10, 0.02), range(970, 1041, 10), (), show, show)
+    bell = lambda m, s: lambda g: math.exp(-(((g - m) / s) ** 2) / 2) / (s * math.sqrt(2 * math.pi))
+    old, new = bell(1008.5, 12), bell(1000, 6)
+    _under(ax, old, 965, 985, "active")
+    ax.plot(old, "warn", 3, domain=(965, 1046), samples=240)
+    ax.plot(new, "path", 3, domain=(970, 1030), samples=240)
+    ax.seg(985, 0, 985, 0.068, "ink", 2.2)
+    ax.label(985, 0.068, "985 g", "ink", 14, "end", dx=-8, dy=6, bold=True)
+    ax.label(1006, 0.052, "new machine", "path", 15, "start", dx=4, bold=True)
+    ax.label(1021, 0.022, "old machine", "warn", 15, "start", dx=6, bold=True)
+    f.text(614, 280, "weight in grams", "ink", 13, "end")
+    return f
+
+
+@figure("fi-gelu")
+def _():
+    f = Fig(620, 330, "Three curves from minus 4 to 2. The ReLU is 0 on the left and x on the right. The GELU dips to minus 0.17 near minus 0.75 and is almost 0 at minus 3. The short cut dips in the same way but is still visibly below 0 at minus 3.")
+    ax = _panel(f, (50, 24, 540, 262), (-4.05, 1.6), (-0.3, 1.0), (1, 0.2), range(-4, 2), (-0.2, 0, 0.2, 0.4, 0.6, 0.8, 1), show, lambda v: f"{v:.1f}".replace("-", "−"))
+    ax.seg(-4, 0, 0, 0, "muted", 3.2)
+    ax.seg(0, 0, 1, 1, "muted", 3.2)
+    gelu = lambda x: x * (1 + math.erf(x / math.sqrt(2))) / 2
+    fast = lambda x: x / (1 + math.exp(-1.702 * x))
+    ax.plot(fast, "warn", 2.6, domain=(-4, 1.12), dash=True, samples=240)
+    ax.plot(gelu, "active", 3.4, domain=(-4, 1.13), samples=240)
+    ax.dot(-0.7518, -0.17, "active")
+    ax.label(-0.75, -0.17, "−0.17", "active", 14, dy=24, bold=True)
+    ax.label(1.06, 0.72, "GELU", "active", 16, "start", bold=True)
+    ax.label(0.7, 0.86, "ReLU", "muted", 16, "end", bold=True)
+    ax.label(-3.3, -0.05, "short cut", "warn", 15, dy=22, bold=True)
+    return f

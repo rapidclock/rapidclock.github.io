@@ -888,3 +888,73 @@ def _(a):
     hit = sum(omega / i * (1 - (1 - omega / i) ** 1000) for i in range(1, 10**6 + 1))
     a("paper, edge", _all([(1000 * omega, "69.5"), (omega * ln(1000 * omega), "0.295"), (omega * ln(1000), "0.480"), (hit, "0.375"), (omega * (ln(1000 * omega) + 2 * gamma), "0.375"), (2 * gamma, "1.154")]), says="The exact sum, added by a machine, is 0.375.")
     a("paper, return", _all([(0.7 ** (1 / 0.36), "0.37"), (0.7 ** (1 / 0.17), "0.12"), (1 - 1 / (pi**2 / 6), "0.39"), (1000 / 1000 / ln(10**6), "0.0724"), (omega, "0.0695")]) and near(sum((omega / i) ** 2 * (1 - omega / i) ** 999 for i in range(1, 10**6 + 1)), 6.95e-5, 5e-8), says="The approximation is 39 per cent too small.")
+
+
+# ----- 10.14 functions defined by integrals -----
+
+
+@page(S + "functions-defined-by-integrals/")
+def _(a):
+    ln, sqrt, pi, exp, cos, sin = math.log, math.sqrt, math.pi, math.exp, math.cos, math.sin
+    erf, erfc, gam = math.erf, math.erfc, math.gamma
+    near = lambda x, y, tol=1e-4: abs(x - y) <= tol
+    simp = lambda f, lo, hi, n=400: _rule(f, lo, hi, n)
+    half = sqrt(pi) / 2
+    phi = lambda z: (1 + erf(z / sqrt(2))) / 2
+    bell = lambda t: exp(-t * t)
+    a("step 2", near(simp(lambda t: 1 / t, 3, 6), ln(2)) and near(simp(lambda t: 1 / t, 1, 6), ln(2) + ln(3)), says="So the area from 3 to 6 is L(2).")
+    a("step 3", _all([(sqrt(pi), "1.7725"), (half, "0.8862"), (2 / sqrt(pi), "1.128"), (erf(0.25), "0.2763"), (erf(0.5), "0.5205"), (erf(0.75), "0.7112"), (erf(1), "0.8427"), (erf(1.5), "0.9661"), (erf(2), "0.9953"), (erf(3), "0.99998"), (simp(bell, 0, 1), "0.7468"), (0.8862 * 0.8427, "0.7468")]), says="it is 0.8862 · 0.8427 = 0.7468.")
+    a("step 4", _all([(phi(1), "0.841"), (phi(2), "0.977")]) and near(simp(lambda x: exp(-((x / 3) ** 2)), 0, 2), half * 3 * erf(2 / 3)), says="So Φ(0) = 0.5, Φ(1) = 0.841 and Φ(2) = 0.977.")
+    a("step 6", _all([(half, "0.886"), (gam(1.5), "0.886")]) and close(gam(0.5), sqrt(pi)) and close(gam(4), 6) and near(simp(lambda t: t**2.5 * exp(-3 * t), 0, 20, 4000), gam(3.5) / 3**3.5), says="So ½! = ½√π = 0.886.")
+    a("step 8", _all([(exp(-4) / 4, "0.00458"), (half * erfc(2), "0.00415")]) and 1e-8 < erfc(4) < 1e-7, says="At x = 2 the formula says 0.00458, and the true value is 0.00415.")
+    newton = lambda u, goal: u - (erf(u) - goal) / (2 / sqrt(pi) * bell(u))
+    pipe = newton(0.5, 0.5)
+    u1 = 1 / sqrt(6)
+    a("example 1", _all([(1.1284 * exp(-0.25), "0.8788"), (pipe, "0.4767"), (sqrt(6), "2.449"), (pipe * sqrt(6), "1.17"), (u1, "0.4082"), (-u1 / 60, "-0.00680"), (20 * 1.1284 * exp(-u1 * u1) * -u1 / 60, "-0.13"), (0.4767 * sqrt(0.2) * 100, "21"), (0.4767 * sqrt(18), "2.02"), (1.5 / sqrt(6), "0.612"), (erf(1.5 / sqrt(6)), "0.6135"), (-10 + 20 * 0.6135, "2.3")]), says="Twice the depth takes *four times* as long.")
+    turn = lambda s: s * s / 2000
+    x4, y4 = simp(lambda s: cos(turn(s)), 0, 20, 4), simp(lambda s: sin(turn(s)), 0, 20, 4)
+    xe, ye = simp(lambda s: cos(turn(s)), 0, 20), simp(lambda s: sin(turn(s)), 0, 20)
+    a("example 2", _all([(math.degrees(0.2), "11.46"), (x4, "19.920"), (y4, "1.3295"), (xe, "19.920"), (ye, "1.3295"), (19.92**3 / 6000, "1.3174"), ((ye - 19.92**3 / 6000) * 100, "1.2"), (19.92**2 / 2000, "0.1984"), (math.tan(0.2), "0.2027"), (xe - 50 * sin(0.2), "9.99"), (ye + 50 * cos(0.2), "50.33"), (60 - 2 * math.degrees(0.2), "37.08"), (50 * math.radians(37.08), "32.4")]), says="The centre is at (9.99, 50.33).")
+    room = 225 * (1 - exp(-1.5))
+    a("example 3", _all([(1 - exp(-1.5), "0.7769"), (room, "174.8"), (room / 200000 * 1e6, "874"), (2 * room, "350"), (room * exp(-0.5), "106")]) and near(simp(lambda s: 450 * exp(-2 * (0.75 - s)), 0, 0.75), room), says="The break removes less than half.")
+    a("tables", _all([(erf(1), "0.8427"), (phi(1), "0.8413"), (phi(1) - 0.5, "0.3413")]) and 1 - erf(6) == 0 and erfc(6) > 0, says="If it says 0.8427, it is erf. If it says 0.8413, it is Φ. If it says 0.3413, it is Φ − ½.")
+
+    slope = lambda F, x: (F(x + 1e-4) - F(x - 1e-4)) / 2e-4
+    a(1, near(slope(lambda x: simp(bell, 0, x), 0.8), bell(0.8)) and near(slope(lambda x: simp(lambda t: sqrt(1 + t**3), x, 5), 2), -3) and near(slope(lambda x: simp(bell, 0, sqrt(x)), 2), exp(-2) / 2 / sqrt(2)) and near(slope(lambda x: simp(lambda t: 1 / t, x, 3 * x), 2), 0) and near(slope(lambda x: simp(lambda t: (x - t) * cos(t), 0, x), 1.2), sin(1.2)), says="(d) 0. (e) sin x.")
+    a(2, _all([(2 * 0.6931 + 1.0986, "2.4848"), (ln(12), "2.4849"), (2 * 1.0986, "2.1972"), (5 * ln(3), "5.4931")]), says="(a) 2.485. (b) 2.197. (c) 1.099. (d) 5.493.")
+    a(3, _all([(simp(bell, 0, 0.5), "0.4613"), (simp(bell, -1, 1), "1.4936"), (half * erfc(1), "0.1394"), (simp(lambda t: exp(-4 * t * t), 0, 1), "0.4410"), (simp(lambda t: exp(-t * t / 4), 0, 3), "1.712"), (2 * 0.8862 * 0.9661, "1.7123")]), says="(a) 0.4613. (b) 1.4936. (c) 0.1394. (d) 0.4410. (e) 1.712.")
+    a(4, close(gam(6), 120) and rounds_to(gam(3.5), "3.3234") and near(simp(lambda t: t**4 * exp(-2 * t), 0, 25, 4000), 0.75) and near(simp(lambda x: x**3 * bell(x), 0, 8, 4000), 0.5) and close(gam(4), 6), says="(a) 120. (b) 3.323. (c) 0.75. (d) 0.5. (e) 6.")
+    g = lambda t: sin(t) / t if t else 1.0
+    a(5, _all([(simp(g, 0, pi, 4), "1.852"), (simp(g, pi, 2 * pi, 4), "-0.434"), (simp(g, 0, pi), "1.852"), (simp(g, 0, 2 * pi), "1.418"), (pi / 2, "1.571"), (g(pi / 4), "0.9003"), (g(pi / 2), "0.6366"), (g(3 * pi / 4), "0.3001"), (g(5 * pi / 4), "-0.1801"), (g(3 * pi / 2), "-0.2122"), (g(7 * pi / 4), "-0.1286")]), says="(b) 1.852 and 1.418. (c) −1.852.")
+    c = 6 / gam(1.5)
+    wind = lambda v: 2 * v / c**2 * exp(-((v / c) ** 2))
+    a(6, _all([(c, "6.77"), (gam(2.5), "1.3293"), (c**3 * gam(2.5), "412.5"), (6 / pi, "1.91"), (1 - exp(-((3 / c) ** 2)), "0.178")]) and near(simp(wind, 0, 60, 4000), 1) and near(simp(lambda v: v * wind(v), 0, 60, 4000), 6) and near(simp(lambda v: v**3 * wind(v), 0, 60, 4000), 412.53, 0.01), says="(b) c = 6.77. (c) 412.5, and that is 1.91 times 216.")
+    one = newton(1.5, 0.95)
+    two = newton(one, 0.95)
+    a(7, _all([(15 / 12 / sqrt(2), "0.884"), (erf(15 / 12 / sqrt(2)), "0.789"), (50 * erfc(15 / 12 / sqrt(2)), "10.6"), (one, "1.365"), (erf(one), "0.9464"), (985 + 1.386 * 12 * sqrt(2), "1008.5"), (985 + 1.386 * 6 * sqrt(2), "996.8"), (1.386 * sqrt(2), "1.96")]) and near(two, 1.386, 1e-3) and close(8.5 * 3, 25.5) and near(25.5 * 1500, 38000, 500), says="(a) No, 10.6 per cent are too light. (b) 1,008.5 g. (c) 25.5 tonnes, 38,000 dollars. (d) 1,000 g.")
+    tail = lambda u: exp(-u * u) / (2 * u * sqrt(pi))
+    a(8, _all([(50 * erfc(sqrt(2)), "2.3"), (1 / 0.0228, "44"), (tail(sqrt(12.5)) * 1e7, "3.0"), (erfc(sqrt(12.5)) / 2 * 1e7, "2.87"), (tail(4) * 1e9, "7.9"), (tail(4.3) * 1e10, "6.1"), (tail(4.24) * 1e9, "1.04"), (1 / 4.245 / sqrt(2), "0.167"), (exp(5.5), "245")]) and 270 < erfc(sqrt(12.5)) / 2 / 1e-9 < 300, says="(a) 2.3 per cent. (b) 3 · 10⁻⁷. (c) σ = 0.167. (d) 17 per cent less noise, almost 300 times fewer mistakes.")
+    lx = ln(10**6)
+    li = simp(lambda s: exp(s) / s, ln(2), lx, 4000)
+    prime = lambda n: n % 2 and all(n % d for d in range(3, math.isqrt(n) + 1, 2))
+    a(9, _all([(lx, "13.8155"), (10**6 / lx, "72382"), (1 / lx, "0.07238"), (2 / lx**2, "0.01048"), (6 / lx**3, "0.00228"), (li, "78627")]) and near(72382 * 1.08514, 78545, 1) and sum(1 for n in range(10**6, 10**6 + 1000) if prime(n)) == 75, says="(c) About 78,545. (d) About 72.")
+    risk = lambda n: 1 - exp(-1.5) * sum(1.5**k / math.factorial(k) for k in range(n))
+    a(10, _all([(risk(3), "0.191"), (risk(4), "0.066"), (risk(5), "0.019"), (exp(1.5), "4.4817")]) and near(simp(lambda x: x * x * exp(-x) / 2, 0, 1.5), risk(3)), says="(b) 19 per cent. (c) Four.")
+    log_quotient = lambda p: lambda x: 0.0 if x == 0 else float(p) if x == 1 else (x**p - 1) / ln(x)
+    q = log_quotient(1)
+    a(11, _all([(q(0.25), "0.5410"), (q(0.5), "0.7213"), (q(0.75), "0.8690"), (simp(q, 0, 1, 4), "0.674")]) and near(simp(q, 0, 1, 20000), ln(2)) and near(simp(log_quotient(3), 0, 1, 20000), ln(4)), says="(b) ln(a + 1), so ln 2. (c) 0.674.")
+    gamma = 0.5772156649
+    dig = lambda x: slope(math.lgamma, x)
+    a(12, near(dig(1), -gamma) and near(dig(2) * gam(2), 0.4228) and near(dig(11), 2.3518) and _all([(gam(1.4616), "0.8856"), (ln(10.5), "2.3514")]) and near(dig(1.4616), 0), says="(b) −0.5772. (c) 0.4228.")
+    first = exp(-4) / 4
+    terms = [1, -1 / 8, 3 / 64, -15 / 512, 105 / 16 / 256, -945 / 32 / 1024]
+    a(13, _all([(first, "0.0045789"), (0.875 * first, "0.0040065"), (half * erfc(2), "0.0041455"), (exp(-25) / 10 * 1e12, "1.3888"), (0.98 * exp(-25) / 10 * 1e12, "1.3610"), (half * erfc(2) / first, "0.905"), (terms[2], "0.0469"), (terms[3], "-0.0293"), (terms[4], "0.0256"), (terms[5], "-0.0288")]) and 0.875 * first < half * erfc(2) < first and 0.98 * exp(-25) / 10 < half * erfc(5) < exp(-25) / 10, says="(c) 0.00401 and 0.00458; 1.361 · 10⁻¹² and 1.389 · 10⁻¹².")
+
+    den = lambda x: exp(-x * x / 2) / sqrt(2 * pi)
+    ge = lambda x: x * phi(x)
+    xs = [k / 100 for k in range(-600, 1)]
+    ta = lambda k: max(abs(x * (1 + math.tanh(sqrt(2 / pi) * (x + k * x**3))) / 2 - ge(x)) for x in xs)
+    sig = lambda x: x / (1 + exp(-1.702 * x))
+    a("paper", _all([(ge(1), "0.841"), (ge(-1), "-0.159"), (ge(-3), "-0.004"), (phi(sqrt(2)), "0.9214"), (den(sqrt(2)), "0.1468"), (phi(sqrt(2)) + sqrt(2) * den(sqrt(2)), "1.129"), (sig(-3), "-0.0181"), (max(abs(sig(x) - ge(x)) for x in xs), "0.020"), (max(abs(sig(x) / x - phi(x)) for x in xs if x), "0.0095"), (ta(0.044715), "0.00047"), (ta(2 / 3 / pi - 1 / 6), "0.00075")]), says="At √2 it is 0.9214 + 1.4142 · 0.1468 = 1.129.")
+    g0 = phi(-0.75) - 0.75 * den(0.75)
+    a("paper, work", _all([(phi(-0.75), "0.2266"), (den(0.75), "0.3011"), (g0, "0.0008"), (1.4375 * 0.3011, "0.4328"), (-0.75 - g0 / (1.4375 * den(0.75)), "-0.752"), (ge(-0.752), "-0.170"), (2 / 3 / pi - 1 / 6, "0.0455"), (1 / sqrt(2 * pi), "0.3989")]), says="Newton: x = −0.75 − 0.0008/0.4328 = −0.752.")
