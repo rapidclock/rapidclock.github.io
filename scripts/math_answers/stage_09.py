@@ -2045,3 +2045,120 @@ def _(a):
     a("paper, the slip", rounds_to(slip, "0.791") and rounds_to(sig(2) + 2 * sig(2) * (1 - sig(2)), "1.091") and close(_slope(lambda x: x * sig(2 * x), 1), sig(2) + 2 * sig(2) * (1 - sig(2)), rel=1e-7) and rounds_to(2 * sig(1), "1.462"), says="1.462 − 0.671 = 0.791")
     soft = lambda x: ln(1 + exp(x))
     a("paper, softplus", close(soft(2) - 1, soft(-2) + 1) and rounds_to(ln(2), "0.693") and max((soft(x / 10) - max(x / 10, 0) for x in range(-50, 51))) == soft(0), says="ln 2 = 0.693")
+
+
+# ----- 9.14 the mean value theorem -----
+
+
+def _ceiling914(fa, fb, h, up, down=None):
+    """The upper corner of the diamond between two readings: how far along the gap, and how high."""
+    down = up if down is None else down
+    s = (fb - fa + down * h) / (up + down)
+    return s, fa + up * s
+
+
+@page(S + "the-mean-value-theorem/")
+def _(a):
+    exp, ln, sqrt, sin, cos, pi = math.exp, math.log, math.sqrt, math.sin, math.cos, math.pi
+    lg = math.log10
+    near = lambda xs, ys, tol=5e-3: len(xs) == len(ys) and all(abs(x - y) < tol for x, y in zip(xs, ys))
+    avg = lambda f, p, q: (f(q) - f(p)) / (q - p)
+
+    a("the diver", close((27.0 - 5.4) / 2, 10.8) and close(5.4 / 9 * 60, 36) and close(120 - 72, 48), says="looked for the boat for 48 seconds")
+    a("step 1, three examples", avg(lambda x: x * x, 1, 5) == 6 and avg(lambda x: x**3, -1, 2) == 3 and avg(lambda x: x**3, -2, 2) == 4 and rounds_to(sqrt(4 / 3), "1.155"), says="3x² = 4 gives x = 1.155 and x = −1.155")
+    f = lambda x: 3**x - 2 * x - 1
+    lv = _turns913(f, -6, 5)[0]
+    a("step 2, the count", close(f(0), 0) and close(f(1), 0) and rounds_to(2 / ln(3), "1.820") and near(lv, [ln(2 / ln(3)) / ln(3)]) and f(-6) > 0 and f(5) > 0, says="= 1.820$$")
+    a("step 4, the corner", close(_ceiling914(-5.4, -5.4, 2, 9)[1], 3.6) and close(5.4 + 9, 14.4), says="somewhere between −3.6 and 14.4 metres")
+    a("step 4, the sampling", close(9 * (1 / 9) / 2, 0.5) and rounds_to(60 / 9, "6.7"), says="which is 6.7 seconds")
+    a("step 5, the root", close(10.2**2, 104.04) and rounds_to(10 + 4 / 20.4, "10.1961") and 10.1960 < sqrt(104) < 10.2 and rounds_to(sqrt(104), "10.1980"), says="10.1960 and 10.2")
+    a("step 5, one per cent", rounds_to(0.01 / 1.01, "0.00990") and all(x / (1 + x) <= ln(1 + x) <= x for x in (0.001, 0.01, 0.5, 3, 40)), says="between 0.00990 and 0.01000")
+    x = 0.5
+    r = (x, 1 - x**2 / 2, x - x**3 / 6, 1 - x**2 / 2 + x**4 / 24, x - x**3 / 6 + x**5 / 120)
+    a("step 5, the ladder", r[2] < sin(x) < r[4] < r[0] and r[1] < cos(x) < r[3] and rounds_to(r[2], "0.479167") and 0.479427 < r[4] < 0.479428, says="between 0.479167 and 0.479428")
+    p = 0.7390851332151607
+    v = 1.0
+    for _i in range(20):
+        v = cos(v)
+    a("step 6, the cosine key", close(cos(p), p) and rounds_to(cos(1), "0.5403") and rounds_to(sin(1), "0.8415") and rounds_to(1 - p, "0.2609") and rounds_to(0.8415**20 * 0.2609, "0.0083") and rounds_to(abs(v - p), "0.0001") and rounds_to(sin(p), "0.67"), says="0.8415^{20} \\cdot 0.2609 = 0.0083")
+    a("step 6, when to stop", rounds_to(0.98 / 0.02 * 0.001, "0.049") and close(0.5 / 0.5, 1), says="an error of 0.049")
+    a("step 7, the list", close(avg(math.cbrt, -1, 8), 1 / 3) and close(_slope(math.cbrt, 1), 1 / 3, rel=1e-8) and avg(lambda x: x**3, 0, 3) == 9 and 3 * 1.5**2 == 6.75 and (0 + 27) / 2 == 13.5 and rounds_to(sqrt(3), "1.73") and rounds_to(sqrt(4 / 3), "1.155"), says="The place is c = 1.73")
+
+    n1 = 4 / 0.004
+    steps = [math.ceil(exp(-k) / 0.004 - 1e-9) for k in range(4)]
+    a("example 1, the steps", close(n1, 1000) and steps == [250, 92, 34, 13] and sum(steps) == 389 and [f"{exp(-k):.4f}" for k in (1, 2, 3)] == ["0.3679", "0.1353", "0.0498"], says="Together 389 steps")
+    a("example 1, the spacings", rounds_to(0.004 / 0.3679, "0.01087") and rounds_to(0.004 / 0.1353, "0.02956") and rounds_to(0.004 / 0.0498, "0.0803"), says="| 4th | 0.0498 | 0.0803 | 13 |")
+    a("example 1, the lines", rounds_to(sqrt(0.016), "0.1265") and rounds_to(4 / 0.1265, "31.6") and rounds_to((1 + exp(-0.125)) / 2 - exp(-0.0625), "0.001835") and rounds_to(1 - exp(-0.002), "0.001998") and 0.125**2 / 8 < 0.002, says="an error of 0.001835")
+
+    ka, kb = 0.0000541, 0.0000251
+    g = lambda u: -2 * lg(ka + kb * u)
+    dg = lambda u: -2 / ln(10) * kb / (ka + kb * u)
+    a("example 2, the slope", close(dg(6), _slope(g, 6), rel=1e-6) and rounds_to(-dg(5), "0.1214") and all(-dg(5) >= -dg(5 + i / 10) for i in range(51)), says="So k = 0.1214")
+    a("example 2, the range", rounds_to(g(5), "7.491") and rounds_to(g(10), "7.031") and rounds_to(g(5) - 5, "2.49") and rounds_to(g(10) - 10, "-2.97"), says="F(5) = 2.49")
+    u = [5.0]
+    for _i in range(40):
+        u.append(g(u[-1]))
+    fix = u[-1]
+    a("example 2, three rounds", [f"{q:.4f}" for q in u[1:4]] == ["7.4914", "7.2319", "7.2556"] and rounds_to(5 * 0.1214**2, "0.074") and rounds_to(5 * 0.1214**3, "0.0089") and rounds_to(fix, "7.2536") and rounds_to(0.1214 / 0.8786 * 0.0237, "0.0033") and rounds_to(u[3] - fix, "0.0020"), says="5 \\to 7.4914 \\to 7.2319 \\to 7.2556")
+    a("example 2, the pressure", rounds_to(1 / 7.2556**2, "0.0190") and close(0.0190 * 5000 * 125, 11875) and rounds_to(11875 / 9810, "1.2") and rounds_to(100 * 2 * 0.01 / 7.2556, "0.3"), says="= 11,875 pascals")
+    back = lambda q: (10 ** (-q / 2) - ka) / kb
+    w = [7.25]
+    for _i in range(5):
+        w.append(back(w[-1]))
+    a("example 2, the other way", rounds_to(w[1], "7.292") and rounds_to(w[2], "6.843") and rounds_to(w[3], "12.94") and rounds_to(w[4], "-2.14") and rounds_to(w[5] / 1000, "469") and rounds_to(1 / dg(fix), "-10.8") and rounds_to(dg(fix), "-0.0923"), says="7.25 \\to 7.292 \\to 6.843 \\to 12.94 \\to -2.14")
+    chord = lambda t: 2 * 60 * abs(sin(pi * t / 60))
+    a("example 3, the table", [f"{abs(chord(t)):.1f}" for t in (60, 30, 20, 10, 5)] == ["0.0", "120.0", "103.9", "60.0", "31.1"] and [f"{abs(chord(t)) / t:.1f}" for t in (60, 30, 20, 10, 5)] == ["0.0", "4.0", "5.2", "6.0", "6.2"] and rounds_to(2 * pi, "6.28"), says="| 20 s | 103.9 m | 5.2 m/s |")
+    a("mistake 9", (-1) ** 3 + 3 + 5 == 7 and 1 - 3 + 5 == 3, says="both places lie above the axis")
+
+    a(1, avg(lambda x: x * x - 3 * x, 1, 6) == 4 and avg(sqrt, 4, 36) == 1 / 8 and close(avg(lambda x: 1 / x, 2, 18), -1 / 36) and avg(lambda x: x**3, -2, 4) == 12, says="(a) 3.5, the middle. (b) 16, not the middle (20). (c) 6, not the middle (10). (d) 2, not the middle (1); −2 does not count, because it is an end.")
+    a(2, close(avg(lambda x: abs(x - 2), 0, 5), 0.2) and close(avg(math.cbrt, -8, 8), 0.25) and rounds_to((4 / 3) ** 1.5, "1.54") and close(_slope(math.cbrt, (4 / 3) ** 1.5), 0.25, rel=1e-7) and close(_slope(lambda x: sqrt(4 * x - x * x), 2), 0, abs_=1e-9), says="(a) not allowed, and no c. (b) not allowed, yet c = 1.54 and c = −1.54. (c) not allowed, and no c. (d) allowed, c = 2.")
+    f3 = lambda x: 2**x - x * x
+    z = _root913(f3, -1, 0)
+    a(3, f3(2) == 0 == f3(4) and rounds_to(z, "-0.7667") and rounds_to(0.7667**2, "0.5878") and rounds_to(2**-0.7667, "0.5878") and ln(1) - 1 + 2 == 1, says="(a) one. (b) two. (c) three: 2, 4 and −0.7667.")
+    a("problem 3, the counts", len(_turns913(lambda x: x**5 + 2 * x - 1, -3.001, 3)[0]) == 0 and near(_turns913(lambda x: ln(x) - x + 2, 0.01, 9)[0], [1]), says="**Exactly two**")
+    a(4, 7 + 1 / 14.2 < sqrt(50) < 7 + 1 / 14 and 7.0704 < 7 + 1 / 14.2 and 7 + 1 / 14 < 7.0715 and 0.1742 < 0.1 / 1.1 + 0.1 / 1.2 < ln(1.2) < 0.1 + 0.1 / 1.1 < 0.19092 and rounds_to(pi / 180, "0.01745"), says="(a) 7.0704 and 7.0715. (b) 0.1667 and 0.2. (c) 0.1742 and 0.1909. (d) 0.01745. With more and shorter pieces the two bounds in (c) close in on ln 1.2 from both sides. That is how Stage 10 begins.")
+    a("problem 4, half as wide", rounds_to(0.2 - 0.2 / 1.2, "0.0333") and rounds_to(0.1 + 0.1 / 1.1 - 0.1 / 1.1 - 0.1 / 1.2, "0.0167"), says="was 0.0333 and is now 0.0167")
+    r5 = [(36 + s * sqrt(36**2 - 48 * 22)) / 24 for s in (-1, 1)]
+    a(5, 1 / (1.5 - 1) == 2 and 1 / (1.5 - 2) == -2 and rounds_to(r5[0], "0.85") and rounds_to(r5[1], "2.15"), says="true are (c), (e) and (f). False are (a), (b) and (d).")
+    a(6, close(12 / 80 * 60, 9) and close(560 - 540, 20) and rounds_to(12 / (8.75 / 60), "82.3") and rounds_to(12 / (560 / 3600), "77.1"), says="(a) 9 minutes. (b) It was 80 at every moment. (c) Yes, for at most 20 seconds. (d) At some moment it did 82.3, so one of the assumptions is wrong.")
+    s, top = _ceiling914(812, 816, 10, 6, 4)
+    s2, low = _ceiling914(-812, -816, 10, 4, 6)
+    a(7, close(s, 4.4) and close(top, 838.4) and close(s2, 5.6) and close(-low, 789.6) and close(_ceiling914(0, 0, 1, 6, 4)[1], 2.4) and rounds_to(5 / 2.4, "2.08") and close(2.4 * 2, 4.8), says="(a) 838.4 degrees. (b) 789.6 degrees. (c) The log does not exclude a spoiled glaze. (d) Every two minutes (at most 2.08).")
+    big, stop = {}, {}
+    for c in (3, 1.2):
+        S0, n = 1.0, 0
+        while True:
+            S1 = 1 - exp(-c * S0)
+            n += 1
+            if S0 - S1 < 0.001:
+                break
+            S0 = S1
+        stop[c] = (S1, S0 - S1)
+        for _i in range(2000):
+            S1 = 1 - exp(-c * S1)
+        big[c] = S1
+    a(8, rounds_to(big[3], "0.9405") and rounds_to(stop[3][0], "0.94053") and rounds_to(big[1.2], "0.3137") and rounds_to(stop[1.2][0], "0.3179") and rounds_to(stop[1.2][1], "0.0009") and rounds_to(3 * 0.05952, "0.1786"), says="(a) c(1 − S). (b) k = 0.179 and about 0.82; the second answer is off by about 0.004. (c) g′ falls, so its value at the solution is the largest on the way, and the estimate becomes a guarantee. (d) The program stays at 0, a fixed point that repels.")
+    a("problem 8, the factors", rounds_to(1.2 * (1 - 0.3179), "0.8185") and rounds_to(0.8185 / 0.1815, "4.5") and rounds_to(1.2 * (1 - big[1.2]), "0.8236") and rounds_to(0.8236 / 0.1764, "4.67") and rounds_to(0.1786 / 0.8214, "0.22") and rounds_to(stop[1.2][0] - big[1.2], "0.004"), says="the factor is 4.67")
+    D = lambda t: 1000 * 1.03**t - 1000 - 36 * t
+    a(9, rounds_to(1000 * ln(1.03), "29.56") and D(12) < 0 < D(13) and rounds_to(_root913(D, 12, 13), "12.93") and near(_turns913(D, 0, 40)[0], [6.67], 0.01) and rounds_to(-D(7), "22.13") and rounds_to(ln(1.218) / ln(1.03), "6.67"), says="(a) the second, 36 against 29.56 euros a year. (b) D′ has at most one zero, so D has at most two. (c) In the 13th year. (d) After 6.67 years, just before the saver looked.")
+    a("problem 9, the accounts", rounds_to(1000 * 1.03**12, "1425.76") and rounds_to(1000 * 1.03**13, "1468.53") and 1000 + 36 * 12 == 1432 and 1000 + 36 * 13 == 1468, says="1,468.53 and 1,468")
+    up = [52, 57, 63, 60, 54]
+    a(10, [round(_ceiling914(q, r_, 10, 0.8)[1], 6) for q, r_ in zip(up, up[1:])] == [58.5, 64, 65.5, 61] and close(_ceiling914(63, 62, 3, 0.8)[1], 63.7) and close(_ceiling914(62, 60, 7, 0.8)[1], 63.8) and close(_ceiling914(63, 60, 10, 0.8)[0], 3.125) and close((60 - 49) / 10, 1.1), says="(a) 58.5, 64, 65.5 and 61. (b) The first and the last. (c) 64. (d) At most one point can be gained. (e) Their readings refute the 0.8.")
+    L = 63 / ln(6.25)
+    a(11, sqrt(12 * 75) == 30 and rounds_to(ln(6.25), "1.8326") and rounds_to(L, "34.38") and (12 + 75) / 2 == 43.5 and rounds_to(sqrt(100 + 1 / 3), "10.01665") and rounds_to(sqrt(100 + 0.01 / 3), "10.000167") and close(avg(lambda x: x**3, 9, 11), 301), says="(a) as shown. (b) $$\\tfrac{b - a}{\\ln b - \\ln a}$$; 30, 34.38 and 43.5. (c) s ≤ sinh s ≤ s cosh s, by two races. (d) $$\\sqrt{m^2 + d^2/3}$$; 0.01665 and 0.000167. (e) It shrinks with the square of the length.")
+    a("problem 11, the two races", all(t <= math.sinh(t) <= t * math.cosh(t) for t in (0.01, 0.5, 2, 6)), says="s ≤ sinh s ≤ s cosh s")
+    W = lambda q: -100 * q - 40 + 60 / q + 60 / q**2 + 60 / q**3
+    irr = _root913(W, 2, 1)
+    f12 = lambda x: x**7 - 3 * x * x + 1
+    a(12, rounds_to(100 * (irr - 1), "9.8") and f12(0) == 1 and f12(1) == -1 and f12(2) > 0 and f12(-2) < 0 and len([1 for i in range(-400, 400) if f12((i + 0.5) / 100) * f12((i + 1.5) / 100) < 0]) == 3, says="(a) W falls, so at most one zero. (b) W′ has at most one zero, so W has at most two. (c) Induction on the number of changes: each step loses one change and allows one zero more. (d) Three real zeros, two of them positive, and four that are not real.")
+    V = lambda q: -100 * q**3 + 220 * q * q - 61 * q - 66
+    a("problem 12, the pit", abs(V(1.1)) < 1e-9 and abs(V(1.5)) < 1e-9 and rounds_to(-40 / 1.098, "-36.43") and rounds_to(60 / 1.098**2, "49.77") and rounds_to(60 / 1.098**3, "45.33") and rounds_to(60 / 1.098**4, "41.28"), says="Lesson 7.10 found two")
+    h = pi / 180
+    a(13, rounds_to(h * h / 8, "0.0000381") and rounds_to(h * h, "0.00030462") and rounds_to(sin(89.5 * h) - (sin(89 * h) + 1) / 2, "0.0000381") and all(sin((k + 0.5) * h) > (sin(k * h) + sin((k + 1) * h)) / 2 for k in range(180)), says="(a) $$\\tfrac{h^2}{4}$$. (b) F has at least three zeros, so F″ has at least one. (c) as shown. (d) at most 0.0000381. (e) Too small, because the curve is a dome.")
+    a("problem 13, the middle", rounds_to(sin(89 * h), "0.99984770") and rounds_to((sin(89 * h) + 1) / 2, "0.99992385") and rounds_to(sin(89.5 * h), "0.99996192"), says="0.99996192")
+
+    crit = lambda y: -y if y <= 2 else (-2 if y <= 3 else y - 5)
+    a("paper, the critic", close((crit(0) + crit(6)) / 2 - (crit(2) + crit(3)) / 2, 2.5), says="No critic can beat 2.5")
+    a("paper, the chance", rounds_to((1 / 3 + 1 / 4) / 4, "0.146") and close(0.99 + 0.01 * 20, 1.19), says="= 0.146$$")
+    best = lambda d: max((v_ / 1000 * d - 10 * (v_ / 1000 - 1) ** 2, v_ / 1000) for v_ in range(0, 4000))[1]
+    a("paper, work it", close(best(1), 1.05) and close(best(3), 1.15) and close(best(20), 2) and close(1.15 * 3 - 10 * 0.0225, 3.225) and close(1.3 * 3 - 0.9, 3), says="= 3.225")

@@ -1257,6 +1257,77 @@ function sketch(p) {
 }
 /* end of sketch */
 
+/* The mean value theorem, in the order of its proof. */
+const RULERS = {
+  cubic: { label: "x³/30 − x", f: (x) => x ** 3 / 30 - x, d: (x) => (x * x) / 10 - 1 },
+  bowl: { label: "x²/8 − 3", f: (x) => (x * x) / 8 - 3, d: (x) => x / 4 },
+  wave: { label: "4·sin x", f: (x) => 4 * Math.sin(x), d: (x) => 4 * Math.cos(x) },
+  corner: { label: "|x| − 3", f: (x) => Math.abs(x) - 3, d: (x) => Math.sign(x), odd: 0, why: "a corner" },
+  root: { label: "3 · cube root of x", f: (x) => 3 * Math.cbrt(x), d: (x) => (x ? 1 / Math.cbrt(x) ** 2 : NaN), odd: 0, why: "an upright place" },
+};
+
+function ruler(p) {
+  const s = RULERS[p.which] || RULERS.cubic;
+  const p1 = num(p.a, -5, -9, 9);
+  const p2 = num(p.b, 7, -9, 9);
+  const a = Math.min(p1, p2);
+  const b = Math.max(p1, p2) - a < 0.5 ? a + 0.5 : Math.max(p1, p2);
+  const m = (s.f(b) - s.f(a)) / (b - a);
+  const line = (x) => s.f(a) + m * (x - a);
+  const high = (x) => s.f(x) - line(x);
+  const odd = s.odd !== undefined && a < s.odd && s.odd < b;
+  const straight = s.why === "a corner" && !odd;
+  // Every place inside with the average slope: a change of sign of f' - m, away from the odd place.
+  const n = 3000;
+  const at = (i) => a + ((b - a) * (i + 0.5)) / (n + 1);
+  const places = [];
+  for (let i = 0; i < n && !straight; i += 1) {
+    let u = at(i);
+    let v = at(i + 1);
+    if (odd && u <= s.odd && s.odd <= v) continue;
+    const g = (x) => s.d(x) - m;
+    if (g(u) * g(v) > 0) continue;
+    for (let k = 0; k < 40; k += 1) {
+      const mid = (u + v) / 2;
+      if (g(u) * g(mid) <= 0) v = mid;
+      else u = mid;
+    }
+    places.push((u + v) / 2);
+  }
+  let far = (a + b) / 2;
+  for (let i = 0; i <= n; i += 1) if (Math.abs(high(at(i))) > Math.abs(high(far))) far = at(i);
+  if (odd && Math.abs(high(s.odd)) >= Math.abs(high(far)) - 1e-3) far = s.odd;
+  const atOdd = odd && far === s.odd;
+  const fn = curve("fn", s.f, "path", { width: 3 });
+  const ends = [...mark("a", a, s.f(a), "a", "ink", { dx: -14, dy: 18 }), ...mark("b", b, s.f(b), "b", "ink", { dx: 10, dy: 18 })];
+  const chord = curve("chord", line, "active", { width: 2.6, from: a, to: b });
+  const bars = [];
+  for (let i = 1; i < 16; i += 1) {
+    const x = a + ((b - a) * i) / 16;
+    bars.push(...curve(`bar${i}`, (z) => line(x) + ((z - x) / 1e-3) * high(x), "muted", { width: 1.6, from: x, to: x + 1e-3 }));
+  }
+  const tall = curve("tall", (z) => line(far) + ((z - far) / 1e-3) * high(far), "warn", { width: 4, from: far, to: far + 1e-3 });
+  const touch = (id, c, state) => curve(id, (x) => s.f(c) + m * (x - c), state, { width: 2, dashed: true, from: Math.max(VIEW.x[0], c - 3), to: Math.min(VIEW.x[1], c + 3) });
+  const dot = (id, c, state) => (inView(c, s.f(c)) ? [{ k: "dot", id, x: sx(c), y: sy(s.f(c)), r: 6, state }] : []);
+  const head = (row, text) => [note("fn-t", 0, s.label, "path"), note("qn", 1, `${row}. ${text}`, "active")];
+  const slope = { label: "average slope", value: show(m, 3), state: "active" };
+  const list = straight ? "all of them" : places.length ? listed(places.map((c) => show(c))) : "none";
+  const count = { label: "places with this slope", value: list, state: places.length || straight ? "done" : "warn" };
+  let end;
+  if (straight) end = "From a to b the curve is itself a straight line, so every place has the average slope.";
+  else if (!places.length) end = `The average slope is ${show(m, 3)}, and no place between a and b has it. There is ${s.why} at 0, so the theorem promised nothing.`;
+  else end = `${places.length === 1 ? "One place has" : `${places.length} places have`} the average slope ${show(m, 3)}: ${list}. The middle is ${show((a + b) / 2)}.${odd ? ` There is ${s.why} at 0, so the theorem promised nothing, and the result is there all the same.` : ""}`;
+  return {
+    steps: [
+      { prims: [...head(1, "the line through the ends"), ...fn, ...chord, ...ends], caption: `From a = ${show(a)} to b = ${show(b)} the function changes by ${show(s.f(b) - s.f(a))}. Over the length ${show(b - a)} that is an average slope of ${show(m, 3)}.`, panels: [slope] },
+      { prims: [...head(2, "the height above the line"), ...bars, ...fn, ...chord, ...ends], caption: straight ? "The curve lies on the line, so the height is 0 everywhere." : "Take the line away and look at the height of the curve above it, or its depth below it. At both ends it is 0.", panels: [slope] },
+      { prims: [...head(3, "the largest height"), ...bars, ...fn, ...chord, ...tall, ...(atOdd || straight ? [] : touch("touch", far, "warn")), ...dot("top", far, "warn"), ...ends], caption: straight ? "There is no largest height, because all of them are 0." : atOdd ? `The largest height is at ${show(far)}, exactly at the corner. The curve has no slope there, and the argument stops.` : `The largest height is at ${show(far)}. There the height is level, so the curve has the slope of the line.`, panels: [slope] },
+      { prims: [...head(4, "every such place"), ...fn, ...chord, ...places.flatMap((c, i) => [...touch(`t${i}`, c, "done"), ...dot(`c${i}`, c, "done")]), ...ends], caption: end, panels: [slope, count] },
+    ],
+  };
+}
+/* end of ruler */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1367,6 +1438,11 @@ const FAMILIES = {
     title: "Six questions to a formula",
     fields: [{ name: "which", label: "function", type: "select", value: "sum", options: Object.entries(SKETCHES).map(([value, one]) => ({ value, label: one.label })) }],
     build: sketch,
+  },
+  ruler: {
+    title: "Somewhere the slope is the average",
+    fields: [{ name: "which", label: "function", type: "select", value: "cubic", options: Object.entries(RULERS).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "end a", -9, 9, 0.1, -5), slider("b", "end b", -9, 9, 0.1, 7)],
+    build: ruler,
   },
   columns: {
     title: "An area between two staircases",

@@ -4693,3 +4693,429 @@ def _():
     bx.label(4, 5, "10", "compare", 14, "end", dx=-4, bold=True)
     bx.label(-5, 3, "their window", "ink", 13, "end", dx=-6, dy=8, bold=True)
     return f
+
+
+# -- 9.14 the mean value theorem ------------------------------------
+
+
+def _hermite914(knots):
+    """A smooth curve through (x, y, slope) triples, cubic between two of them."""
+    def g(x):
+        for (a, ya, sa), (b, yb, sb) in zip(knots, knots[1:]):
+            if a <= x <= b:
+                h = b - a
+                t = (x - a) / h
+                return ya * (1 + 2 * t) * (1 - t) ** 2 + yb * t * t * (3 - 2 * t) + h * (sa * t * (1 - t) ** 2 - sb * t * t * (1 - t))
+        return None
+    return g
+
+
+def _parallel914(g, a, b, slope, steps=4000):
+    """The places between a and b at which g has the given slope."""
+    e, out = 1e-5, []
+    d = lambda x: (g(x + e) - g(x - e)) / (2 * e) - slope  # noqa: E731
+    xs = [a + 2 * e + (b - a - 4 * e) * i / steps for i in range(steps + 1)]
+    for p, q in zip(xs, xs[1:]):
+        if d(p) * d(q) < 0:
+            for _i in range(50):
+                m = (p + q) / 2
+                if d(p) * d(m) <= 0:
+                    q = m
+                else:
+                    p = m
+            out.append((p + q) / 2)
+    return out
+
+
+@figure("mvt-dive")
+def _():
+    f = Fig(680, 330, "Two panels with the depth in metres downwards over the time in minutes. Left, minutes 40 to 42: a dashed straight line from 27.0 metres up to 5.4 metres and three curves between the same two points. On each curve dots mark the places where it runs parallel to the straight line. Right, minutes 42 to 44: a level line at 5.4 metres, and a second line that goes up to the surface in 36 seconds, stays there for 48 seconds and comes down again.")
+    ax = _panel(f, (50, 40, 280, 246), (40, 42), (-30, 0), (0.5, 5), (40, 41, 42), (0, -10, -20, -30), lambda v: show(-v))
+    ax.label(40, 0, "depth", "ink", 13, "start", dy=-14)
+    ax.label(42, -30, "minutes", "ink", 13, "end", dy=33)
+    ax.seg(40, -27, 42, -5.4, "ink", 1.6, dash=True)
+    curves = (
+        (((40, -27, 0), (40.8, -24.6, 9), (42, -5.4, 14)), "path"),
+        (((40, -27, 22), (41, -8.6, 9), (42, -5.4, 0)), "compare"),
+        (((40, -27, 3), (40.6, -21, 14), (41.3, -14.6, 5.5), (42, -5.4, 12)), "done"),
+    )
+    for knots, colour in curves:
+        g = _hermite914(knots)
+        ax.plot(g, colour, 2.6)
+        for c in _parallel914(g, 40, 42, 10.8):
+            ax.dot(c, g(c), colour)
+    bx = _panel(f, (388, 40, 268, 246), (42, 44), (-8, 0), (0.5, 1), (42, 43, 44), (0, -2, -4, -6, -8), lambda v: show(-v))
+    bx.label(42, 0, "depth", "ink", 13, "start", dy=-14)
+    bx.label(44, -8, "minutes", "ink", 13, "end", dy=33)
+    bx.seg(42, -5.4, 44, -5.4, "path", 2.8)
+    for p, q in (((42, -5.4), (42.6, 0)), ((42.6, 0), (43.4, 0)), ((43.4, 0), (44, -5.4))):
+        bx.seg(*p, *q, "warn", 2.8)
+    bx.label(43, -5.4, "waits", "path", 13, dy=18, bold=True)
+    bx.label(43, 0, "at the surface", "warn", 13, dy=18, bold=True)
+    for x in (42, 44):
+        bx.dot(x, -5.4, "ink")
+    for x, y in ((40, -27), (42, -5.4)):
+        ax.dot(x, y, "ink")
+    return f
+
+
+@figure("mvt-ruler")
+def _():
+    f = Fig(600, 340, "A smooth curve between two places a and b. A straight line joins its two ends. Three dashed lines are parallel to it, each further up. The highest one only touches the curve, at a place c, and there the direction of the curve is the same.")
+    g = lambda x: 1.2 + 5.4 * (1 - math.exp(-0.62 * (x - 1))) - 0.04 * (x - 1) ** 2  # noqa: E731
+    ax = Axes(f, (36, 30, 530, 270), (0, 9), (0, 8), grid=(1, 1), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    a, b = 1, 8
+    m = (g(b) - g(a)) / (b - a)
+    c = _parallel914(g, a, b, m)[0]
+    lift = g(c) - g(a) - m * (c - a)
+    for part, colour, dash in ((0, "ink", False), (0.36, "muted", True), (0.7, "muted", True), (1, "warn", True)):
+        ax.seg(a - 0.5, g(a) - 0.5 * m + part * lift, b + 0.5, g(b) + 0.5 * m + part * lift, colour, 2.2 if part in (0, 1) else 1.5, dash=dash)
+    ax.plot(g, "path", 3.2, domain=(a, b))
+    for x, t in ((a, "a"), (b, "b")):
+        ax.dot(x, g(x), "ink")
+        ax.seg(x, 0, x, g(x), "muted", 1.2, dash=True)
+        ax.label(x, 0, f"*{t}*", "ink", 15, dy=16)
+    ax.seg(c, 0, c, g(c), "warn", 1.2, dash=True)
+    ax.dot(c, g(c), "warn")
+    ax.label(c, 0, "*c*", "warn", 15, dy=16, bold=True)
+    ax.label(c, g(c), "last touch", "warn", 13, "end", dx=-14, dy=-14, bold=True)
+    ax.seg(6.3, g(a) + m * (6.3 - a) + 0.1, 6.3, g(a) + m * (6.3 - a) + lift - 0.1, "muted", 1.6, arrow=True)
+    return f
+
+
+@figure("mvt-count")
+def _():
+    f = Fig(680, 320, "Two panels for x from minus 2 to 2. Left: a rising exponential curve and a straight line that meet at (0, 1) and at (1, 3). Right: the difference of the two, a curve that comes down from the left, crosses the axis at 0, has its lowest point at 0.57 and crosses the axis upwards at 1.")
+    ax = Axes(f, (36, 34, 288, 250), (-2, 2), (-4, 6), grid=(0.5, 1), ticks=(1, 2))
+    ax.plot(lambda x: 3**x, "path", 3)
+    ax.plot(lambda x: 2 * x + 1, "compare", 2.6)
+    for p in ((0, 1), (1, 3)):
+        ax.dot(*p, "warn")
+    ax.label(1.36, 5.2, "3ˣ", "path", 15, "end", dx=2, bold=True)
+    ax.label(-1.2, -2.6, "2x + 1", "compare", 14, "start", bold=True)
+    bx = Axes(f, (376, 34, 280, 250), (-2, 2), (-1, 4), grid=(0.5, 0.5), ticks=(1, 1))
+    d = lambda x: 3**x - 2 * x - 1  # noqa: E731
+    bx.plot(d, "path", 3)
+    c = math.log(2 / math.log(3)) / math.log(3)
+    bx.seg(c - 0.45, d(c), c + 0.45, d(c), "done", 2.6)
+    bx.dot(c, d(c), "done")
+    bx.label(c, d(c), "level once", "done", 13, dy=20, bold=True)
+    for x in (0, 1):
+        bx.dot(x, 0, "warn")
+    bx.label(0.14, 3.24, "the difference", "path", 13, "start", bold=True)
+    return f
+
+
+@figure("mvt-floors")
+def _():
+    f = Fig(600, 330, "Three panels, one below the other, over the same interval. At the bottom the second derivative, a curve that never touches the axis. In the middle the first derivative, a rising curve with one zero. At the top the function, a bowl with two zeros. Dashed upright lines lead from the level place of the function down to the zero of the first derivative.")
+    fn = (lambda x: 0.16 * (x - 1.6) * (x - 7.2) * (1 + 0.04 * x), lambda x: None, lambda x: None)[0]
+    e = 1e-3
+    d1 = lambda x: (fn(x + e) - fn(x - e)) / (2 * e)  # noqa: E731
+    d2 = lambda x: (fn(x + e) - 2 * fn(x) + fn(x - e)) / e**2  # noqa: E731
+    c = next(x / 1000 for x in range(9000) if d1(x / 1000) > 0)
+    for i, (g, yr, name, count, colour) in enumerate((
+        (fn, (-1.6, 2.2), "f", "at most two zeros", "path"),
+        (d1, (-1.4, 1.8), "f′", "at most one zero", "compare"),
+        (d2, (-0.25, 0.8), "f″", "no zero", "done"),
+    )):
+        y0 = 18 + i * 104
+        ax = Axes(f, (52, y0, 360, 86), (0, 9), yr, grid=(1, 20), ticks=(20, 20), xname="", yname="", tick_labels=False)
+        ax.plot(lambda x, g=g, yr=yr: g(x) if yr[0] <= g(x) <= yr[1] else None, colour, 3)
+        f.text(26, y0 + 43, name, colour, 17, bold=True)
+        f.text(432, y0 + 43, count, colour, 14, "start", bold=True)
+        if i == 0:
+            for z in (1.6, 7.2):
+                ax.dot(z, 0, "warn")
+            ax.seg(c, fn(c), c, yr[0], "muted", 1.3, dash=True)
+            ax.dot(c, fn(c), "compare")
+        if i == 1:
+            ax.seg(c, yr[1], c, 0, "muted", 1.3, dash=True)
+            ax.dot(c, 0, "warn")
+    return f
+
+
+@figure("mvt-gap")
+def _():
+    f = Fig(680, 300, "Two panels with a gap at 0. Left: the two branches of minus 1 over x. Each branch rises, the left one from just above 0 up out of the picture, the right one from far below up towards 0. A dot at (−1, 1) lies higher than a dot at (1, −1). Right: a function that is 1 on the left of the gap and 3 on the right, with an open circle at each inner end.")
+    ax = Axes(f, (32, 32, 290, 236), (-4, 4), (-4, 4), grid=(1, 1), ticks=(2, 2))
+    for d in ((-4, -0.2), (0.2, 4)):
+        ax.plot(lambda x: -1 / x if abs(x) >= 0.25 else None, "path", 3, domain=d, samples=900)
+    ax.dot(-1, 1, "warn")
+    ax.label(-1, 1, "(−1, 1)", "warn", 13, "end", dx=-4, dy=-14, bold=True)
+    ax.dot(1, -1, "warn")
+    ax.label(1, -1, "(1, −1)", "warn", 13, "start", dx=8, dy=14, bold=True)
+    bx = Axes(f, (366, 32, 290, 236), (-4, 4), (-1, 5), grid=(1, 1), ticks=(2, 2))
+    bx.seg(-4, 1, 0, 1, "path", 3.2)
+    bx.seg(0, 3, 4, 3, "path", 3.2)
+    bx.dot(0, 1, "path", hollow=True)
+    bx.dot(0, 3, "path", hollow=True)
+    bx.label(-2.2, 1, "slope 0", "done", 13, dy=-14, bold=True)
+    bx.label(2.2, 3, "slope 0", "done", 13, dy=-14, bold=True)
+    return f
+
+
+@figure("mvt-diamond")
+def _():
+    f = Fig(680, 310, "Two panels. Left: from one dot two straight lines open to the right like a cone, one rising and one falling, and a wavy curve runs between them. Right: two dots with a rising and a falling line from each. The lines enclose a shape with four sides, a curve runs inside it from dot to dot, and the upper corner is marked as the highest hidden value.")
+    k = 1.1
+    ax = Axes(f, (32, 30, 290, 250), (0, 8), (0, 8), grid=(1, 1), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    p = (1, 4)
+    ax.area([p, (4.6, 7.96), (4.6, 0.04)], "path")
+    ax.seg(*p, 4.6, 7.96, "compare", 2.2, dash=True)
+    ax.seg(*p, 4.6, 0.04, "compare", 2.2, dash=True)
+    ax.plot(lambda x: 4 + 0.75 * math.sin(1.3 * (x - 1)), "path", 3, domain=(1, 4.6))
+    ax.dot(*p, "ink")
+    ax.label(3, 6.2, "up at *K*", "compare", 13, "end", dx=-12, dy=-6, bold=True)
+    ax.label(3, 1.8, "down at *K*", "compare", 13, "end", dx=-12, dy=10, bold=True)
+    bx = Axes(f, (366, 30, 290, 250), (0, 8), (0, 8), grid=(1, 1), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    a, fa, b, fb = 1, 3.4, 7, 4.6
+    h = b - a
+    s = h / 2 + (fb - fa) / (2 * k)
+    top = (a + s, (fa + fb) / 2 + k * h / 2)
+    low = (b - s, (fa + fb) / 2 - k * h / 2)
+    bx.area([(a, fa), top, (b, fb), low], "path")
+    for q in (top, low):
+        bx.seg(a, fa, *q, "compare", 2.2, dash=True)
+        bx.seg(b, fb, *q, "compare", 2.2, dash=True)
+    g = _hermite914(((a, fa, 0.9), (2.7, 4.7, 0), (4.8, 3.2, 0), (b, fb, 0.8)))
+    bx.plot(g, "path", 3)
+    bx.dot(a, fa, "ink")
+    bx.dot(b, fb, "ink")
+    bx.dot(*top, "warn")
+    bx.label(*top, "the highest hidden value", "warn", 13, dy=-15, dx=-16, bold=True)
+    return f
+
+
+@figure("mvt-ladder")
+def _():
+    f = Fig(600, 340, "The sine from 0 to 4 as a thick curve, with three others. The straight line x lies above it. The curve x minus x cubed over 6 lies below it and leaves it at about 1.5. The curve with the next term lies above it and leaves it at about 2.5.")
+    ax = Axes(f, (40, 30, 520, 276), (0, 4), (-1.5, 2.5), grid=(0.5, 0.5), ticks=(1, 1))
+    clip = lambda g: (lambda x: g(x) if -1.5 <= g(x) <= 2.5 else None)  # noqa: E731
+    ax.plot(clip(lambda x: x), "compare", 2.4)
+    ax.plot(clip(lambda x: x - x**3 / 6), "done", 2.4)
+    ax.plot(clip(lambda x: x - x**3 / 6 + x**5 / 120), "warn", 2.4)
+    ax.plot(math.sin, "path", 3.6)
+    ax.label(2.2, 2.2, "*x*", "compare", 15, "end", dx=-14, bold=True)
+    ax.label(2.93, -1.2, "two terms", "done", 13, "end", dx=-14, bold=True)
+    ax.label(3.72, 1.55, "three terms", "warn", 13, "end", dx=-20, bold=True)
+    ax.label(3.5, -0.35, "sin *x*", "path", 14, "end", dx=-14, dy=10, bold=True)
+    return f
+
+
+@figure("mvt-key")
+def _():
+    f = Fig(680, 344, "Two panels. Left: a falling curve crosses the rising diagonal at the fixed point p. Two dashed lines through p with the slopes k and minus k form a double cone, and the curve lies inside it. A path of level and upright pieces starts at a value to the right and winds in towards p. Right: the gap after 0 to 20 rounds of the cosine key on a logarithmic scale, dots that fall along a straight line, and a dashed line above them that falls more slowly.")
+    ax = Axes(f, (32, 34, 290, 262), (0, 8), (0, 8), grid=(1, 1), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    p, k = 4, 0.8
+    g = lambda x: p - 2.1 * math.tanh((x - p) / 3.1) - 0.05 * (x - p)  # noqa: E731
+    ax.area([(p, p), (8, p + 4 * k), (8, p - 4 * k)], "done")
+    ax.area([(p, p), (0, p + 4 * k), (0, p - 4 * k)], "done")
+    for q in (k, -k):
+        ax.seg(0, p - 4 * q, 8, p + 4 * q, "done", 1.8, dash=True)
+    ax.seg(0, 0, 8, 8, "ink", 1.6)
+    ax.plot(g, "path", 3.2)
+    x = 7.6
+    y = 0
+    for _i in range(6):
+        ax.seg(x, y, x, g(x), "warn", 1.8)
+        ax.seg(x, g(x), g(x), g(x), "warn", 1.8)
+        y = x = g(x)
+    ax.dot(p, p, "ink")
+    ax.seg(p, 0, p, p, "muted", 1.3, dash=True)
+    ax.label(p, 0, "*p*", "ink", 15, dy=16, bold=True)
+    ax.label(7.6, 0, "start", "warn", 13, dy=15, bold=True)
+    ax.label(1.0, g(1.0), "*g*", "path", 15, dy=-14, bold=True)
+    bx = _panel(f, (410, 34, 246, 262), (0, 20), (-4.4, 0), (2, 1), (0, 5, 10, 15, 20), (0, -1, -2, -3, -4), lambda v: {0: "1", -1: "0.1", -2: "0.01", -3: "0.001", -4: "0.0001"}[round(v)])
+    bx.label(20, -4.4, "rounds", "ink", 13, "end", dy=33)
+    fix, v = 0.7390851332151607, 1.0
+    for i in range(21):
+        bx.dot(i, math.log10(abs(v - fix)), "path")
+        v = math.cos(v)
+    bx.plot(lambda t: math.log10((1 - fix) * math.sin(1) ** t), "warn", 2.6, dash=True)
+    bx.label(13, -0.95, "guarantee", "warn", 13, bold=True)
+    bx.label(6.5, -2.9, "true gap", "path", 13, bold=True)
+    return f
+
+
+@figure("mvt-tilt")
+def _():
+    f = Fig(680, 310, "Two panels. Left: a curve above the straight line through its two ends, with upright bars from the line to the curve. The longest bar is drawn thicker, at the place c, and there a dashed line touches the curve parallel to the straight line. Right: the same bars standing on a level axis. Their tops form a hill that is level at c.")
+    g = lambda x: 1.2 + 0.42 * x + 2.5 * math.sin(math.pi * (x - 1) / 6) ** 1.0 * (1 + 0.09 * (x - 4))  # noqa: E731
+    a, b = 1, 7
+    m = (g(b) - g(a)) / (b - a)
+    line = lambda x: g(a) + m * (x - a)  # noqa: E731
+    c = _parallel914(g, a, b, m)[0]
+    ax = Axes(f, (32, 30, 290, 244), (0, 8), (0, 7), grid=(1, 1), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    bx = Axes(f, (366, 30, 290, 244), (0, 8), (0, 7), grid=(1, 1), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    for i in range(1, 12):
+        x = a + i * 0.5
+        ax.seg(x, line(x), x, g(x), "muted", 1.6)
+        bx.seg(x, 0, x, g(x) - line(x), "muted", 1.6)
+    ax.seg(c, line(c), c, g(c), "warn", 3.4)
+    bx.seg(c, 0, c, g(c) - line(c), "warn", 3.4)
+    ax.seg(a, g(a), b, g(b), "ink", 1.8)
+    ax.seg(c - 2, g(c) - 2 * m, c + 2, g(c) + 2 * m, "warn", 1.8, dash=True)
+    bx.seg(c - 2, g(c) - line(c), c + 2, g(c) - line(c), "warn", 1.8, dash=True)
+    ax.plot(g, "path", 3.2, domain=(a, b))
+    bx.plot(lambda x: g(x) - line(x), "path", 3.2, domain=(a, b))
+    for z in (ax, bx):
+        z.label(c, 0, "*c*", "warn", 15, dy=16, bold=True)
+        z.label(a, 0, "*a*", "ink", 15, dy=16)
+        z.label(b, 0, "*b*", "ink", 15, dy=16)
+    ax.label(1.2, 6.2, "the curve and the line", "ink", 13, "start", bold=True)
+    bx.label(1.2, 6.2, "the height above the line", "ink", 13, "start", bold=True)
+    return f
+
+
+@figure("mvt-table")
+def _():
+    f = Fig(680, 300, "Two panels with the falling curve of e to the minus x from 0 to 3.2. Left: a staircase of level pieces, each centred on an entry of the table, crosses the curve again and again, and the space between the two is shaded. Right: straight lines from entry to entry lie close above the curve and only a thin sliver is left.")
+    g = lambda x: math.exp(-x)  # noqa: E731
+    h = 0.8
+    boxes = [Axes(f, (44 + i * 338, 30, 284, 230), (0, 3.2), (0, 1), grid=(0.4, 0.2), ticks=(0.8, 0.2), xname="", yname="") for i in (0, 1)]
+    ax, bx = boxes
+    for i in range(5):
+        lo, hi = max(0, (i - 0.5) * h), min(3.2, (i + 0.5) * h)
+        pts = [(lo + (hi - lo) * j / 20, g(lo + (hi - lo) * j / 20)) for j in range(21)]
+        ax.area([(lo, g(i * h)), *pts, (hi, g(i * h))], "warn")
+        ax.seg(lo, g(i * h), hi, g(i * h), "warn", 2.6)
+        if i < 4:
+            a, b = i * h, (i + 1) * h
+            pts = [(a + h * j / 20, g(a + h * j / 20)) for j in range(21)]
+            bx.area([*pts, (b, g(b))], "warn")
+            bx.seg(a, g(a), b, g(b), "warn", 2.6)
+    for z in boxes:
+        z.plot(g, "path", 2.6)
+        for i in range(5):
+            z.dot(i * h, g(i * h), "ink")
+    ax.label(1.3, 0.86, "nearest entry", "warn", 13, "start", bold=True)
+    bx.label(1.3, 0.86, "straight lines", "warn", 13, "start", bold=True)
+    return f
+
+
+@figure("mvt-pipe")
+def _():
+    f = Fig(600, 330, "The size of the gap over the rounds 0 to 4, on a logarithmic scale from 0.0001 to 100. One line of dots starts at 2.25 and falls by about a factor of eleven in each round. The other starts at 0.0036 and rises by about the same factor, and at the third round it lies above the first line.")
+    ax = _panel(f, (70, 34, 480, 246), (0, 4), (-4, 2), (1, 1), (0, 1, 2, 3, 4), (-4, -3, -2, -1, 0, 1, 2), lambda v: {-4: "0.0001", -3: "0.001", -2: "0.01", -1: "0.1", 0: "1", 1: "10", 2: "100"}[round(v)])
+    ax.label(4, -4, "rounds", "ink", 13, "end", dy=33)
+    ax.label(0, 2, "gap to the solution", "ink", 13, "start", dx=8, dy=-14)
+    ka, kb = 5.41e-5, 2.51e-5
+    g = lambda u: -2 * math.log10(ka + kb * u)  # noqa: E731
+    back = lambda u: (10 ** (-u / 2) - ka) / kb  # noqa: E731
+    fix = 7.0
+    for _i in range(60):
+        fix = g(fix)
+    for step, u, colour, name, at in ((g, 5.0, "done", "ours, from 5", (1.75, -3.2)), (back, 7.25, "warn", "his, from 7.25", (2.05, 0.75))):
+        last = None
+        for i in range(5):
+            q = (i, math.log10(abs(u - fix)))
+            if last:
+                ax.seg(*last, *q, colour, 1.8)
+            ax.dot(*q, colour)
+            last, u = q, step(u)
+        ax.label(*at, name, colour, 14, "start" if colour == "done" else "end", bold=True)
+    return f
+
+
+@figure("mvt-boat")
+def _():
+    f = Fig(680, 330, "Left: a circle with a radius of 60 metres. Two dots on it are 20 seconds apart, joined by a dashed straight line of 103.9 metres, which is shorter than the arc between them. Right: two waves over the 60 seconds of a lap, the rates to the east and to the north. The first is zero at 0, 30 and 60 seconds and the second at 15 and 45 seconds.")
+    cx, cy, r = 160, 168, 112
+    f.circle(cx, cy, r, "path", None, 3)
+    a0, a1 = math.radians(20), math.radians(140)
+    p, q = [(cx + r * math.cos(a), cy - r * math.sin(a)) for a in (a0, a1)]
+    f.line(*p, *q, "warn", 2.4, dash=True)
+    f.line(cx, cy, cx + r * math.cos(-0.9), cy - r * math.sin(-0.9), "muted", 1.4)
+    f.text(cx + 48, cy + 34, "60 m", "ink", 13, "end")
+    f.dot(*p, "ink", 5)
+    f.dot(*q, "ink", 5)
+    f.text((p[0] + q[0]) / 2 - 2, (p[1] + q[1]) / 2 + 22, "103.9 m", "warn", 14, bold=True)
+    f.text(p[0] + 12, p[1] - 6, "first report", "ink", 12, "start")
+    f.text(q[0] + 4, q[1] - 14, "20 s later", "ink", 12, "end")
+    f.dot(cx, cy, "muted", 3)
+    ax = _panel(f, (376, 40, 280, 244), (0, 60), (-8, 8), (5, 2), (0, 15, 30, 45, 60), (-8, -4, 0, 4, 8))
+    ax.label(0, 8, "metres a second", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(60, -8, "seconds", "ink", 13, "end", dy=33)
+    v, w = 2 * math.pi, 2 * math.pi / 60
+    ax.plot(lambda t: -v * math.sin(w * t), "compare", 2.8)
+    ax.plot(lambda t: v * math.cos(w * t), "done", 2.8)
+    for t in (0, 30, 60):
+        ax.dot(t, 0, "compare")
+    for t in (15, 45):
+        ax.dot(t, 0, "done")
+    ax.label(8, -6.3, "east", "compare", 14, "start", dx=26, dy=12, bold=True)
+    ax.label(30, -6.3, "north", "done", 14, dy=12, dx=10, bold=True)
+    return f
+
+
+@figure("mvt-kiln")
+def _():
+    f = Fig(600, 330, "The temperature over ten minutes. From the reading 812 a line rises steeply by 6 degrees a minute to a corner of 838.4 degrees after 4.4 minutes and from there falls by 4 degrees a minute to the reading 816. Below, a line falls to 789.6 degrees after 5.6 minutes and rises again. The four lines enclose a shaded shape. A dashed level line at 830 marks where the glaze is spoiled.")
+    ax = _panel(f, (56, 34, 500, 250), (0, 10), (785, 845), (1, 5), (0, 2, 4, 6, 8, 10), (790, 800, 810, 820, 830, 840))
+    ax.label(0, 845, "degrees", "ink", 13, "start", dx=8, dy=-12)
+    ax.label(10, 785, "minutes", "ink", 13, "end", dy=33)
+    top, low = (4.4, 838.4), (5.6, 789.6)
+    ax.area([(0, 812), top, (10, 816), low], "path")
+    ax.seg(0, 830, 10, 830, "warn", 1.8, dash=True)
+    ax.label(9.9, 830, "glaze spoiled above", "warn", 13, "end", dy=-11, bold=True)
+    for z in (top, low):
+        ax.seg(0, 812, *z, "path", 2.6)
+        ax.seg(*z, 10, 816, "path", 2.6)
+        ax.dot(*z, "compare")
+    ax.label(*top, "838.4", "compare", 14, dy=-14, bold=True)
+    ax.label(*low, "789.6", "compare", 14, dy=-16, bold=True)
+    ax.dot(0, 812, "ink")
+    ax.dot(10, 816, "ink")
+    ax.label(0, 812, "812", "ink", 14, "start", dx=40, dy=0, bold=True)
+    ax.label(10, 816, "816", "ink", 14, "end", dx=-44, dy=0, bold=True)
+    return f
+
+
+@figure("mvt-search")
+def _():
+    f = Fig(600, 340, "The five tests at 60 to 100 degrees with the uptakes 52, 57, 63, 60 and 54, joined by four shaded diamonds. The upper corners are at 58.5, 64, 65.5 and 61. A dashed level line at 63 marks the best test. Only the second and the third diamond reach above it.")
+    ax = _panel(f, (52, 34, 500, 256), (60, 100), (48, 68), (5, 2), (60, 70, 80, 90, 100), (48, 52, 56, 60, 64, 68))
+    ax.label(60, 68, "dye taken up, per cent", "ink", 13, "start", dx=8, dy=-14)
+    ax.label(100, 48, "°C", "ink", 13, "end", dy=33)
+    pts = ((60, 52), (70, 57), (80, 63), (90, 60), (100, 54))
+    k = 0.8
+    ax.seg(60, 63, 100, 63, "ink", 1.5, dash=True)
+    for (a, fa), (b, fb) in zip(pts, pts[1:]):
+        h = b - a
+        s = h / 2 + (fb - fa) / (2 * k)
+        hi, lo = (fa + fb) / 2 + k * h / 2, (fa + fb) / 2 - k * h / 2
+        colour = "warn" if hi > 63 else "path"
+        ax.area([(a, fa), (a + s, hi), (b, fb), (b - s, lo)], colour)
+        for z in ((a + s, hi), (b - s, lo)):
+            ax.seg(a, fa, *z, colour, 1.8)
+            ax.seg(b, fb, *z, colour, 1.8)
+        ax.dot(a + s, hi, colour)
+        ax.label(a + s, hi, show(hi), colour, 14, dy=-14, bold=True)
+    for p in pts:
+        ax.dot(*p, "ink")
+    return f
+
+
+@figure("mvt-critic")
+def _():
+    f = Fig(600, 320, "Three curves over the numbers from 0 to 6. All three fall with the slope minus 1 from 0 to 2 and rise with the slope 1 at the end from 3 to 6. Between 2 and 3 the first makes a sharp valley at 2.5, the second is level and the third keeps on falling before it turns at 3. Filled dots mark the real samples 0 and 6 on the axis and hollow dots the made samples 2 and 3.")
+    ax = Axes(f, (44, 30, 510, 250), (0, 6), (-3.5, 1.5), grid=(0.5, 0.5), ticks=(1, 1), xname="", yname="")
+    ax.seg(0, 0, 2, -2, "path", 3.4)
+    for knots, colour in (
+        (((2, -2), (2.5, -2.5), (3, -2), (6, 1)), "path"),
+        (((2, -2), (3, -2)), "done"),
+        (((2, -2), (3, -3), (6, 0)), "compare"),
+    ):
+        for p, q in zip(knots, knots[1:]):
+            ax.seg(*p, *q, colour, 3.2 if colour == "path" else 2.8)
+    for x in (0, 6):
+        ax.dot(x, 0, "ink")
+    for x in (2, 3):
+        ax.dot(x, 0, "ink", hollow=True)
+    ax.label(1.05, -1, "slope −1", "path", 13, "start", dx=10, dy=-4, bold=True)
+    ax.label(4.3, -0.7, "slope 1", "path", 13, "end", dx=-10, dy=-8, bold=True)
+    ax.label(2.5, -2, "level", "done", 13, dy=-14, bold=True)
+    ax.label(2.5, 0.6, "nothing is forced here", "ink", 13, bold=True)
+    ax.seg(2.5, 0.4, 2.5, -1.45, "muted", 1.4, arrow=True)
+    return f

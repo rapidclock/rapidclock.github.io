@@ -226,6 +226,11 @@
   auto: false
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A function is continuous at a place when its limit there is its value there: a small enough change of the input changes the output as little as you like. Continuous on an interval means continuous at every place of it."
+- term: "contraction"
+  also: ["contraction mapping"]
+  auto: false
+  home: /math/differential-calculus/the-mean-value-theorem/
+  definition: "A function that brings any two inputs closer together, by a fixed factor below 1 at least. Applied again and again it runs to its one fixed point from every start."
 - term: "contrapositive"
   home: /math/reading-and-reasoning/statements/
   definition: "“If not Q, then not P”. It says the same as “if P, then Q”."
@@ -301,6 +306,9 @@
   also: ["derivatives"]
   home: /math/differential-calculus/the-derivative-at-a-point/
   definition: "The limit of the difference quotient (f(a + h) − f(a))/h as h goes to 0, written f′(a). It is the rate at which f changes at the place a, the slope of the tangent line there, and the factor that turns a small change of the input into a change of the output."
+- term: "Descartes' rule of signs"
+  home: /math/differential-calculus/the-mean-value-theorem/
+  definition: "A polynomial has at most as many positive zeros as its coefficients have changes of sign, zeros among the coefficients left out."
 - term: "determinant"
   home: /math/algebra-refresher/systems-of-linear-equations/
   definition: "One number made from the coefficients of a system of equations. If it is zero, the system has no solution or infinitely many."
@@ -636,6 +644,10 @@
 - term: "linearity"
   home: /math/differential-calculus/powers-multiples-and-sums/
   definition: "The property of an operation that passes through sums and constant factors: applied to a · f + b · g it gives a times its result for f plus b times its result for g. Differentiating has it, and so has averaging."
+- term: "Lipschitz"
+  also: ["Lipschitz constant", "Lipschitz continuous", "K-Lipschitz", "1-Lipschitz"]
+  home: /math/differential-calculus/the-mean-value-theorem/
+  definition: "A function is Lipschitz with the constant K if two of its values never differ by more than K times the distance of their inputs. It is a speed limit for the function. A differentiable function on an interval has it exactly when its derivative is never larger than K in size."
 - term: "little o"
   home: /math/limits-and-continuity/orders-of-growth/
   definition: "Negligible beside: f = o(g) says that the quotient f/g goes to 0."
@@ -659,6 +671,10 @@
 - term: "logarithmic differentiation"
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "Differentiating the logarithm of a formula in place of the formula. The logarithm turns products and powers into sums and factors, and its derivative is the relative rate of the formula."
+- term: "logarithmic mean"
+  also: ["log mean"]
+  home: /math/differential-calculus/the-mean-value-theorem/
+  definition: "The mean (b − a)/(ln b − ln a) of two positive numbers. It lies between the geometric and the arithmetic mean, and it is the place where the logarithm takes its average slope."
 - term: "lower bound"
   also: ["lower bounds"]
   home: /math/advanced-algebra/inequalities-as-tools/
@@ -671,6 +687,10 @@
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "The largest member of a set, or the largest value of a function. It has to be a member, so a set can have a least upper bound and no maximum."
+- term: "mean value theorem"
+  also: ["mean-value theorem"]
+  home: /math/differential-calculus/the-mean-value-theorem/
+  definition: "If a function is continuous on a closed interval and has a derivative inside it, then at some place inside, the derivative equals the average rate of change over the interval. So a change is a rate times a length, if the rate is taken at the right place."
 - term: "median"
   auto: false
   home: /math/differential-calculus/maxima-and-minima/
@@ -962,6 +982,9 @@
   also: ["right-hand derivatives", "one-sided derivative", "one-sided derivatives"]
   home: /math/differential-calculus/the-derivative-at-a-point/
   definition: "The limit of the difference quotient for positive steps alone: the slope with which the graph leaves to the right. A function is differentiable at a place exactly when its right-hand and its left-hand derivative exist and are equal."
+- term: "Rolle's theorem"
+  home: /math/differential-calculus/the-mean-value-theorem/
+  definition: "The mean value theorem for two equal values: between two places where a smooth function has the same value there is a place where its derivative is 0. So a function has at most one zero more than its derivative."
 - term: "root"
   also: ["roots"]
   auto: false
