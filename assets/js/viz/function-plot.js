@@ -1743,6 +1743,53 @@ function rowsAndColumns(p) {
 }
 /* end of rows */
 
+/* A root as the side of a right triangle, and the area under it in strips of equal angle. */
+const ROOTS = {
+  minus: { label: "√(25 − x²), 5 is the longest side", a: 5, name: "√(25 − x²)", root: (x) => Math.sqrt(Math.max(0, 25 - x * x)), angle: (x) => Math.asin(Math.min(1, x / 5)), at: (t) => 5 * Math.sin(t), rule: "x = 5·sin θ, root = 5·cos θ" },
+  plus: { label: "√(9 + x²), the root is the longest side", a: 3, name: "√(9 + x²)", root: (x) => Math.sqrt(9 + x * x), angle: (x) => Math.atan(x / 3), at: (t) => 3 * Math.tan(t), rule: "x = 3·tan θ, root = 3/cos θ" },
+  over: { label: "√(x² − 9), x is the longest side", a: 3, name: "√(x² − 9)", root: (x) => Math.sqrt(Math.max(0, x * x - 9)), angle: (x) => Math.acos(Math.min(1, 3 / x)), at: (t) => 3 / Math.cos(t), rule: "x = 3/cos θ, root = 3·tan θ" },
+};
+
+function rootTriangle(p) {
+  const kind = ROOTS[p.root] ? p.root : "minus";
+  const s = ROOTS[kind];
+  const [lo, hi] = kind === "minus" ? [0, 5] : kind === "plus" ? [0, 6] : [3, 7];
+  const x = Math.min(hi, Math.max(lo + 0.1, num(p.x, 4, 0, 7)));
+  const n = Math.round(num(p.n, 8, 2, 20));
+  const angle = s.angle(x);
+  const root = s.root(x);
+  const prims = [];
+  // The triangle, with the angle at its lower left corner.
+  const sides = kind === "minus" ? [root, x, 5] : kind === "plus" ? [3, x, root] : [3, root, x];
+  const [low, side] = sides.map((v) => 0.84 * v);
+  const [px, py] = [-9.2, -6.2];
+  const names = { minus: ["root", "x", "5"], plus: ["3", "x", "root"], over: ["3", "root", "x"] }[kind];
+  const tone = (name) => (name === "root" ? "warn" : name === "x" ? "active" : "path");
+  prims.push({ k: "path", id: "tri", closed: true, fill: true, state: "muted", width: 1, points: [[px, py], [px + low, py], [px + low, py + side]].map(([a, b]) => [sx(a), sy(b)]) });
+  prims.push(segment("low", px, py, px + low, py, tone(names[0]), { width: 4 }), segment("side", px + low, py, px + low, py + side, tone(names[1]), { width: 4 }), segment("long", px, py, px + low, py + side, tone(names[2]), { width: 4 }));
+  const word = (id, a, b, name, value, anchor, dx, dy) => ({ k: "text", id, x: sx(a) + dx, y: sy(b) + dy, text: name === String(value) ? name : `${name} ${show(value)}`, size: 13, variant: "mono", state: tone(name), anchor });
+  prims.push(word("w0", px + low / 2, py, names[0], sides[0], "middle", 0, 17), word("w1", px + low, py + side / 2, names[1], sides[1], "start", 7, 0), word("w2", px + low / 2, py + side / 2, names[2], sides[2], "end", -10, -12));
+  // The strips: equal steps of the angle, not of x.
+  for (let k = 0; k < n; k++) {
+    const l = s.at((angle * k) / n);
+    const r = k === n - 1 ? x : s.at((angle * (k + 1)) / n);
+    const top = Array.from({ length: 9 }, (_, j) => l + ((r - l) * j) / 8).map((v) => [sx(v), sy(s.root(v))]);
+    prims.push({ k: "path", id: `s${k}`, closed: true, fill: true, state: k % 2 ? "done" : "compare", width: 1, points: [[sx(l), sy(0)], ...top, [sx(r), sy(0)]] });
+  }
+  prims.push(...curve("f", s.root, "path", { from: lo, to: kind === "minus" ? 5 : 9, width: 2.5 }));
+  prims.push(segment("h", x, 0, x, root, "warn", { width: 4 }), segment("xx", 0, 0, x, 0, "active", { width: 4 }));
+  prims.push(note("n0", 0, s.rule, "muted"), note("n1", 1, `θ = ${show((angle * 180) / Math.PI, 1)}°`, "muted"));
+  const area = kind === "minus" ? 12.5 * angle + (x * root) / 2 : kind === "plus" ? (x * root + 9 * Math.log((x + root) / 3)) / 2 : (x * root - 9 * Math.log((x + root) / 3)) / 2;
+  const first = s.at(angle / n) - s.at(0);
+  const last = x - s.at((angle * (n - 1)) / n);
+  return {
+    prims,
+    caption: `At x = ${show(x)} the root is ${show(root, 3)}. On the left it is a side of the triangle with the angle ${show((angle * 180) / Math.PI, 1)}°. Each strip on the right belongs to the same step of the angle. The first is ${show(first, 3)} wide and the last ${show(last, 3)}. Together they have the area ${show(area, 3)}.`,
+    panels: [{ label: "root", value: show(root, 3), state: "warn" }, { label: "angle", value: `${show((angle * 180) / Math.PI, 1)}°`, state: "path" }, { label: "area up to x", value: show(area, 3), state: "done" }],
+  };
+}
+/* end of triangle */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1898,6 +1945,11 @@ const FAMILIES = {
     title: "Columns, rows and the rectangle at the end",
     fields: [{ name: "which", label: "curve", type: "select", value: "leave", options: Object.entries(PILES).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "from", 0, 8, 0.5, 0), slider("b", "to", 0.5, 9, 0.5, 6), slider("n", "rows", 2, 24, 1, 8)],
     build: rowsAndColumns,
+  },
+  triangle: {
+    title: "The root in the triangle",
+    fields: [{ name: "root", label: "root", type: "select", value: "minus", options: Object.entries(ROOTS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "x", 0, 7, 0.1, 4), slider("n", "strips", 2, 20, 1, 8)],
+    build: rootTriangle,
   },
   columns: {
     title: "An area between two staircases",

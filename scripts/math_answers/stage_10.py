@@ -430,3 +430,65 @@ def _(a):
     m2, m6 = (sum(x**p for x in data) / 5 for p in (2, 6))
     a("paper, (c)", _all([(m2, "0.9"), (m6, "3.957"), (0.75 * m2 / m6, "0.171"), (5 * m6, "19.784"), (1.6**6, "16.777"), (1.2**6, "2.986")]), says="So a = 0.75 · 0.9/3.957 = 0.171.")
     a("paper, (e)", all((r * r / 2 - r * 0.4) >= 0.4**2 / 2 - 0.16 - 1e-12 for r in (0, 0.2, 0.3, 0.4, 0.5, 0.6)), says="the best value is λ = p(0)")
+
+
+# ----- 10.7 trigonometric integrals and substitutions -----
+
+
+@page(S + "trigonometric-integrals-and-substitutions/")
+def _(a):
+    exp, ln, sqrt, sin, cos, tan, atan, asin, acos, pi, rad, deg = math.exp, math.log, math.sqrt, math.sin, math.cos, math.tan, math.atan, math.asin, math.acos, math.pi, math.radians, math.degrees
+    slope = lambda G, x, h=1e-5: (G(x + h) - G(x - h)) / (2 * h)
+    fits = lambda pairs, places=(0.3, 0.7, 1.1): all(abs(slope(G, x) - f(x)) < 1e-5 * (1 + abs(f(x))) for f, G in pairs for x in places)
+    cap = lambda m: 2 / pi * (acos(1 - m) - (1 - m) * sqrt(1 - (1 - m) ** 2))
+    piece = _area(lambda x: sqrt(1 - x * x), 0.5, 1, 40000)
+    a("opening and steps 1 to 3", abs(piece - 0.30709) < 1e-5 and _all([(4 * 0.307092, "1.228"), (cap(0.5) * 100, "39.1"), (40 * (1 - cap(0.5)), "24.4"), (cap(0.25) * 100, "14"), (cap(0.75) * 100, "69"), (cap(0.9) * 100, "87"), (325 / sqrt(2), "230")]) and close(4 * piece / pi, cap(0.5), 1e-4), says="1.228/3.1416 = 39.1 per cent")
+    a("step 3, the general formula", fits([(lambda x: sqrt(9 - x * x), lambda x: 4.5 * asin(x / 3) + x / 2 * sqrt(9 - x * x)), (lambda x: cos(x) ** 3, lambda x: sin(x) - sin(x) ** 3 / 3), (lambda x: cos(x) ** 4, lambda x: 3 * x / 8 + sin(2 * x) / 4 + sin(4 * x) / 32)]), says="\\tfrac38 + \\tfrac12\\cos 2\\theta + \\tfrac18\\cos 4\\theta")
+    a("steps 6 and 7", fits([(lambda x: 1 / (x * x * sqrt(4 - x * x)), lambda x: -sqrt(4 - x * x) / (4 * x)), (lambda x: 1 / cos(x), lambda x: ln(1 / cos(x) + tan(x))), (lambda x: sqrt(1 + x * x), lambda x: (x * sqrt(1 + x * x) + ln(x + sqrt(1 + x * x))) / 2)]), says="-\\frac{\\sqrt{4 - x^2}}{4x} + C")
+    a("steps 8 and 9", rounds_to(atan(0.5) / 2, "0.232") and close(_area(lambda t: 1 / (5 + 3 * cos(t)), 0, pi / 2), atan(0.5) / 2, 1e-6) and _all([(pi / 16, "0.196"), (pi / 10, "0.314")]) and fits([(lambda x: x * sqrt(1 - x * x), lambda x: -((1 - x * x) ** 1.5) / 3)], (0.2, 0.5, 0.8)) and all(close(5 + 4 * x - x * x, 9 - (x - 2) ** 2) for x in (0.0, 1.5, 4.0)), says="the value is ½ arctan ½ = 0.232")
+    rise = lambda d: ln(1 / cos(rad(d)) + tan(rad(d)))
+    a("example 1", _all([(100 / (2 * pi), "15.92"), (rise(30), "0.5493"), (rise(60), "1.3170"), (rise(80), "2.4362"), (rise(30) * 15.92, "8.7"), (rise(60) * 15.92, "21.0"), (rise(80) * 15.92, "38.8"), (exp(pi), "23.14"), ((exp(pi) - exp(-pi)) / 2, "11.55"), (deg(atan((exp(pi) - exp(-pi)) / 2)), "85.05"), (0.17453 * sum(1 / cos(rad(5 + 10 * k)) for k in range(6)), "1.3126")]), says="So tan φ = ½(S − 1/S) = 11.55, and φ = 85.05°.")
+    s = 12 / 7
+    pole = 2.8 / (2 * s) * (s * sqrt(1 + s * s) + ln(s + sqrt(1 + s * s)))
+    a("example 2", _all([(pole, "3.85"), (sqrt(1 + s * s), "1.9846"), (s * sqrt(1 + s * s), "3.4022"), (ln(3.6989), "1.3080"), (2 * math.hypot(1.4, 1.2), "3.69"), (2.8 * (1 + 8 / 3 * (1.2 / 2.8) ** 2), "4.17")]) and close(2 * _area(lambda x: sqrt(1 + (s * x / 1.4) ** 2), 0, 1.4), pole, 1e-6) and 1.015 / (0.5 * (sqrt(1.09) + math.asinh(0.3) / 0.3)) - 1 < 0.001, says="L = 3.85 metres.")
+    turn = _area(lambda t: 1 / (2 + cos(t)), 0, 2 * pi)
+    a("example 3", close(turn, 2 * pi / sqrt(3), 1e-9) and _all([(turn, "3.63"), (24 * turn, "87"), (2 * pi / 3, "2.09"), (2 * pi, "6.28"), (2 * pi * F(7, 12), "3.67"), (2 * pi / turn, "1.73")]), says="24 turns take 87 seconds.")
+
+    a(1, fits([(lambda x: sin(3 * x) ** 2, lambda x: x / 2 - sin(6 * x) / 12), (lambda x: sin(x) ** 3, lambda x: -cos(x) + cos(x) ** 3 / 3), (lambda x: sin(x) ** 2 * cos(x) ** 3, lambda x: sin(x) ** 3 / 3 - sin(x) ** 5 / 5), (lambda x: (sin(x) * cos(x)) ** 2, lambda x: x / 8 - sin(4 * x) / 32), (lambda x: tan(x) ** 2, lambda x: tan(x) - x), (lambda x: cos(5 * x) * cos(2 * x), lambda x: sin(3 * x) / 6 + sin(7 * x) / 14)]), says="(d) x/8 − (sin 4x)/32.")
+    a(2, fits([(lambda x: 1 / sqrt(16 - x * x), lambda x: asin(x / 4)), (lambda x: sqrt(9 - x * x), lambda x: 4.5 * asin(x / 3) + x * sqrt(9 - x * x) / 2), (lambda x: (x * x + 4) ** -1.5, lambda x: x / (4 * sqrt(x * x + 4))), (lambda x: 1 / sqrt(x * x + 9), lambda x: ln(x + sqrt(x * x + 9)))]) and fits([(lambda x: 1 / (x * x * sqrt(x * x - 1)), lambda x: sqrt(x * x - 1) / x)], (1.3, 2.0, 5.0)), says="(e) √(x² − 1)/x.")
+    a(3, _all([(pi / 2, "1.571"), (pi / 8 + 0.25, "0.643"), (3 * pi / 16, "0.589")]) and close(_area(lambda x: 1 / (1 + x * x) ** 2, 0, 1), pi / 8 + 0.25, 1e-6) and close(_area(lambda x: cos(x) ** 4, 0, pi / 2), 3 * pi / 16, 1e-6) and abs(_area(lambda x: sin(3 * x) * sin(5 * x), 0, 2 * pi)) < 1e-9, says="(c) 0.643. (d) 0.589. (e) 0 and π.")
+    a(4, fits([(lambda x: x**3 * sqrt(1 - x * x), lambda x: -((1 - x * x) ** 1.5) / 3 + (1 - x * x) ** 2.5 / 5)], (0.2, 0.5, 0.8)) and fits([(lambda x: 1 / sqrt(6 * x - x * x), lambda x: asin((x - 3) / 3)), (lambda x: 1 / (x * x + 4 * x + 13), lambda x: atan((x + 2) / 3) / 3), (lambda x: cos(x) / (1 + sin(x) ** 2), lambda x: atan(sin(x)))]) and fits([(lambda x: sqrt(x * x - 25) / x, lambda x: sqrt(x * x - 25) - 5 * acos(5 / x))], (6.0, 9.0, 20.0)), says="(e) √(x² − 25) − 5 arccos(5/x).")
+    a(5, close(_area(lambda x: abs(sin(x)), 0, 2 * pi), 4, 1e-5) and rounds_to(ln(1 + sqrt(2)), "0.881") and close(_area(lambda x: 1 / sqrt(4 + x * x), 0, 2), ln(1 + sqrt(2)), 1e-6) and fits([(lambda x: sin(x) ** 2, lambda x: (x - sin(x) * cos(x)) / 2)]) and fits([(lambda x: 1 / sqrt(x * x - 1), lambda x: ln(x + sqrt(x * x - 1)))], (1.5, 3.0)), says="(a) 4. (b) 0.881.")
+    force = 9810 * 4 * pi * 0.09
+    moment = _area(lambda y: 9810 * (4 - y) * (0.3 - y) * 2 * sqrt(max(0, 0.09 - y * y)), -0.3, 0.3, 40000)
+    a(6, _all([(force, "11095"), (moment, "3391"), (moment / 0.6, "5651"), (force / 2, "5547"), (pi * 0.3**4 / 4, "0.006362"), (0.09 / 16 * 1000, "5.6")]) and close(moment / 0.6 / (force / 2), 1 + 0.3 / 16, 1e-4), says="(b) 11,095 newtons.")
+    glow = lambda L, h, J=150: _area(lambda x: J * h / (x * x + h * h) ** 1.5, -L, L)
+    a(7, rounds_to(glow(0.3, 0.5), "309") and _all([(0.3 / sqrt(0.34), "0.5145"), (0.9 / sqrt(0.19), "2.065"), (2.065 * 0.5, "1.03")]) and close(150 * 0.6 / 0.25, 360) and close(glow(0.3, 0.5), 600 * 0.3 / sqrt(0.34), 1e-6), says="(c) 309 and 600 lux.")
+    a(8, close(_area(lambda t: abs(cos(t)), 0, 2 * pi) / (2 * pi), 2 / pi, 1e-5) and _all([(pi / 4 * 213 * 2, "335"), (F(11, 14), "0.7857"), (pi / 4, "0.785"), (pi / 4 * sqrt(2), "1.11")]), says="(c) 335 cm.")
+    mean = lambda f, T: _area(f, 0, T, 60000) / T
+    lamp = lambda t: sin(2 * pi * 130 * t)
+    hum = lambda t: 100 * sin(2 * pi * 50 * t)
+    a(9, close(mean(lambda t: (lamp(t) + hum(t) + 2000) * lamp(t), 0.1), 0.5, 1e-5) and rounds_to(mean(lambda t: hum(t) * lamp(t), 0.03), "1.08") and rounds_to(mean(lambda t: lamp(t) ** 2, 0.03), "0.51") and _all([(2 * 1.59, "3.2"), (50 / (160 * pi) + 50 / (360 * pi), "0.144"), (0.1437 / 0.005, "29")]), says="(d) + 1.08, A = 3.2.")
+    swing = lambda k2, n=2000: _area(lambda p: 1 / sqrt(1 - k2 * sin(p) ** 2), 0, pi / 2, n) / (pi / 2)
+    three = [1 / sqrt(1 - 0.25 * sin(rad(d)) ** 2) for d in (15, 45, 75)]
+    a(10, _all([(three[0], "1.00848"), (three[1], "1.06904"), (three[2], "1.14202"), (sum(three) / 3, "1.07318"), (swing(0.25), "1.0732")]) and all(close(cos(t) - cos(1), 2 * (sin(0.5) ** 2 - sin(t / 2) ** 2)) for t in (0.1, 0.6)), says="(e) 1.0732, the same.")
+    C = lambda n: _area(lambda t: cos(t) ** n, 0, pi / 2)
+    W = lambda m: math.prod((2 * k) ** 2 / ((2 * k - 1) * (2 * k + 1)) for k in range(1, m + 1))
+    a(11, close(C(5), 8 / 15, 1e-6) and close(C(6), 5 * pi / 32, 1e-6) and close(C(7), 16 / 35, 1e-6) and _all([(W(1), "1.333"), (W(2), "1.422"), (W(3), "1.463"), (W(50), "1.563"), (F(16 * 16, 35 * 5), "1.4629"), (F(16 * 8, 5 * 15), "1.7067")]) and all(W(m) < pi / 2 < W(m) * (2 * m + 1) / (2 * m) for m in (1, 5, 40)), says="(b) 8/15, 5π/32, 16/35.")
+    gauss = lambda p, q: _area(lambda t: 1 / sqrt((p * cos(t)) ** 2 + (q * sin(t)) ** 2), 0, pi / 2)
+    p, q = 1.0, cos(rad(30))
+    steps = []
+    for _k in range(3):
+        p, q = (p + q) / 2, sqrt(p * q)
+        steps.append((p, q))
+    a(12, close(gauss(3, 1), gauss(2, sqrt(3)), 1e-8) and close(gauss(1, cos(rad(30))), pi / 2 / p, 1e-8) and _all([(steps[0][0], "0.9330"), (steps[0][1], "0.9306"), (steps[1][0], "0.9318"), (steps[1][1], "0.9318"), (1 / 0.9318, "1.0732")]), says="1/0.9318 = 1.0732 ✓.")
+    edge = lambda t: sqrt(900 * sin(t) ** 2 + 400 * cos(t) ** 2)
+    a(13, _all([(2 * pi * sqrt(650), "160.2"), (2 * pi * 25, "157.1"), (edge(rad(22.5)), "21.754"), (edge(rad(67.5)), "28.754"), (2 * pi * 25.254, "158.7"), (4 * _area(edge, 0, pi / 2), "158.65"), (2 * pi * 15, "94.2"), (2 * pi * sqrt(450), "133.3")]), says="(b) 160.2 m. (c) 157.1 m. (d) 158.7 m.")
+
+    J1 = lambda t: sin(t) + (pi - t) * cos(t)
+    a("paper, (b)", all(close(_area(lambda f: cos(f) * cos(f - t), t - pi / 2, pi / 2), J1(t) / 2, 1e-5) for t in (0.4, 1.3, 2.6)) and close(_area(lambda r: r**3 * exp(-r * r / 2), 0, 12), 2, 1e-5), says="= \\tfrac12 J_1")
+    a("paper, (c)", all(close(_area(lambda f: 1 / (1 - cos(t) * cos(f)), 0, pi / 2), (pi - t) / sin(t), 1e-5) for t in (0.4, 1.3, 2.6)), says="the result is (π − θ)/sin θ ✓")
+    chain = [pi / 2]
+    for _k in range(32):
+        chain.append(acos(J1(chain[-1]) / pi))
+    a("paper, (d) and (e)", _all([(1 / pi, "0.318"), (deg(chain[1]), "71.4"), (deg(chain[2]), "60.4"), (deg(chain[3]), "52.8"), (deg(chain[32]), "13")]) and all(sin(t) - t * cos(t) > 0 for t in (0.1, 1, 2, 3.1)), says="90° → 71.4° → 60.4° → 52.8°")

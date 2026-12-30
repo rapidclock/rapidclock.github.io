@@ -412,6 +412,10 @@
   also: ["elasticities"]
   home: /math/differential-calculus/the-chain-rule/
   definition: "By how many per cent an output changes when its input changes by one per cent: the rate, times the input, divided by the output. For a power law it is the exponent, and along a chain the elasticities of the links multiply."
+- term: "elliptic integral"
+  also: ["elliptic integrals"]
+  home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
+  definition: "An integral that contains the root of a cubic or quartic polynomial, or of 1 − k² sin²θ, and has no antiderivative made of the usual functions. The length of an ellipse and the period of a pendulum lead to one."
 - term: "empty set"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "The set with no elements at all."
@@ -548,6 +552,10 @@
   also: ["growth factors"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "What a quantity is multiplied by in one step. Growth of 5% has the factor 1.05."
+- term: "half-angle substitution"
+  also: ["Weierstrass substitution"]
+  home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
+  definition: "The change of variable t = tan(θ/2). It turns every fraction made of sines and cosines into a fraction of polynomials in t. It breaks at θ = 180°, where t is infinite."
 - term: "half-life"
   also: ["half-lives"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
@@ -1259,6 +1267,10 @@
 - term: "triangle inequality"
   home: /math/complex-numbers/the-complex-plane/
   definition: "A detour is never shorter than the straight way: |z + w| is at most |z| + |w|."
+- term: "trigonometric substitution"
+  also: ["trigonometric substitutions"]
+  home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
+  definition: "A change of variable that writes a root such as √(a² − x²) as a side of a right triangle and uses an angle of the triangle as the new variable. The root becomes a single trigonometric function."
 - term: "uniformly continuous"
   also: ["uniform continuity"]
   home: /math/limits-and-continuity/the-exact-definition/
@@ -1291,6 +1303,10 @@
   also: ["vertices"]
   home: /math/algebra-refresher/quadratics/
   definition: "The lowest or the highest point of a parabola."
+- term: "Wallis' product"
+  also: ["Wallis product"]
+  home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
+  definition: "The product (2·2)/(1·3) · (4·4)/(3·5) · (6·6)/(5·7) · …, whose value is π/2."
 - term: "x-intercept"
   also: ["x-intercepts"]
   home: /math/algebra-refresher/lines/

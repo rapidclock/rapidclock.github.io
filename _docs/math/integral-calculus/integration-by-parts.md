@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/antiderivatives/
   - /math/differential-calculus/products-and-quotients/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/trigonometric-integrals-and-substitutions/
 ---
 
 ## The problem

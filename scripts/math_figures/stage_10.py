@@ -1659,3 +1659,274 @@ def _():
     ax.label(3.3, 0.04, "0", "active", 15, dy=-10, bold=True)
     bx.label(0.3, 0.42, "not 0 at this end", "warn", 14, "start", bold=True)
     return f
+
+
+# -- 10.7 trigonometric integrals and substitutions ---------------------------------
+
+
+def _ring(cx, cy, r, a0, a1, steps=60):
+    """Points on a circle from angle a0 to a1 in degrees, counter-clockwise."""
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / steps)), cy - r * math.sin(math.radians(a0 + (a1 - a0) * k / steps))) for k in range(steps + 1)]
+
+
+@figure("tr-eclipse")
+def _():
+    f = Fig(660, 270, "Left: two discs of the same size. The centre of the second lies on the edge of half of the diameter of the first, one radius away. Their common part is a lens, cut into two equal caps by a vertical line at one half. Right: the right-hand cap alone, between the line at one half and the edge at 1, above and below the axis.")
+    r, y0, xs = 100, 135, 130
+    f.circle(xs, y0, r, "active", "active", 2)
+    f.poly(_ring(xs, y0, r, -60, 60) + _ring(xs + r, y0, r, 120, 240), "path", "path", 1.5, closed=True)
+    f.circle(xs + r, y0, r, "path", None, 2)
+    f.line(xs + r / 2, y0 - 87, xs + r / 2, y0 + 87, "ink", 1.6, dash=True)
+    f.dot(xs, y0, "ink", 4)
+    f.dot(xs + r, y0, "ink", 4)
+    f.text(xs - 45, y0 - 40, "sun", "ink", 15, bold=True)
+    f.text(xs + r + 48, y0 - 40, "moon", "ink", 15, bold=True)
+    f.text(xs - 10, y0 + 17, "0", "ink", 13)
+    f.text(xs + r + 6, y0 + 17, "1", "ink", 13)
+    x1, s = 420, 190
+    f.poly(_ring(x1, y0, s * 0.62, -60, 60), "path", "path", 2.4, closed=True)
+    f.line(x1 - 14, y0, x1 + s * 0.62 + 60, y0, "muted", 1.6, arrow=True)
+    top = y0 - s * 0.62 * math.sin(math.radians(60))
+    f.line(x1 + s * 0.31, top, x1 + s * 0.31, y0 + (y0 - top), "ink", 1.6, dash=True)
+    xx = x1 + s * 0.62 * 0.8
+    f.line(xx, y0, xx, y0 - s * 0.62 * 0.6, "warn", 3)
+    f.text(xx + 34, y0 - s * 0.62 * 0.6 + 8, "√(1 − *x*²)", "warn", 15, "start", bold=True)
+    f.dot(x1, y0, "ink", 4)
+    f.text(x1, y0 + 17, "0", "ink", 13)
+    f.text(x1 + s * 0.31 - 13, y0 + 17, "½", "ink", 15)
+    f.text(x1 + s * 0.62 + 10, y0 + 17, "1", "ink", 13)
+    f.text(xx + 4, y0 + 17, "*x*", "warn", 15, bold=True)
+    return f
+
+
+@figure("tr-squares")
+def _():
+    f = Fig(640, 250, "Two curves between 0 and 1 over a full turn. The squared cosine begins at 1, falls to 0 at 90 degrees and rises again to 1 at 180 degrees, twice in a turn. The squared sine does the opposite. A level line at one half runs through the middle of both.")
+    ax = _panel(f, (46, 28, 560, 170), (0, 2 * math.pi), (0, 1.12), (math.pi / 2, 0.5), [k * math.pi / 2 for k in range(5)], (0, 0.5, 1), lambda v: f"{math.degrees(v):.0f}°", lambda v: "½" if v == 0.5 else show(v))
+    cos2 = lambda t: math.cos(t) ** 2  # noqa: E731
+    _under(ax, cos2, 0, 2 * math.pi, "path", 300)
+    ax.seg(0, 0.5, 2 * math.pi, 0.5, "ink", 2, dash=True)
+    ax.plot(cos2, "path", 3, samples=300)
+    ax.plot(lambda t: math.sin(t) ** 2, "warn", 3, samples=300)
+    ax.label(math.pi, 1, "cos² *θ*", "path", 15, dy=-13, bold=True)
+    ax.label(math.pi / 2, 1, "sin² *θ*", "warn", 15, dy=-13, bold=True)
+    return f
+
+
+@figure("tr-sector")
+def _():
+    f = Fig(420, 330, "A quarter of the unit circle. The strip from 0 to x under the arc is cut by the radius that goes to the point on the arc. Above the radius lies a sector with the angle theta at the centre, below it a right triangle with the base x and the height root of one minus x squared.")
+    ax = _panel(f, (50, 26, 280, 265), (0, 1.12), (0, 1.06), (0.5, 0.5), (0, 1), (1,))
+    th = math.radians(44)
+    x, y = math.sin(th), math.cos(th)
+    arc = [(math.sin(th * k / 40), math.cos(th * k / 40)) for k in range(41)]
+    ax.area([(0, 0)] + arc, "active")
+    ax.area([(0, 0), (x, 0), (x, y)], "done")
+    ax.plot(lambda v: math.sqrt(max(0, 1 - v * v)), "path", 3, domain=(0, 1), samples=400)
+    ax.seg(0, 0, x, y, "ink", 2.4)
+    ax.seg(x, 0, x, y, "warn", 3)
+    f.arc(ax.X(0), ax.Y(0), 62, 46, 90, "ink", 1.6)
+    ax.label(0.115, 0.3, "*θ*", "ink", 17, bold=True)
+    ax.label(0.25, 0.7, "½ *θ*", "ink", 17, bold=True)
+    ax.label(0.44, 0.17, "½ *x* √(1 − *x*²)", "ink", 14, bold=True)
+    ax.label(x, 0, "*x*", "warn", 16, dy=15, bold=True)
+    ax.label(x, 0.13, "√(1 − *x*²)", "warn", 14, "start", dx=7, dy=0, bold=True)
+    ax.label(0.42, 0.42, "1", "ink", 15, dx=-14, dy=-8, bold=True)
+    return f
+
+
+@figure("tr-triangles")
+def _():
+    f = Fig(700, 250, "Three right triangles with the angle theta at the lower left. First: hypotenuse a, opposite side x, the root of a squared minus x squared along the bottom. Second: bottom a, opposite side x, the hypotenuse is the root of a squared plus x squared. Third: bottom a, hypotenuse x, the opposite side is the root of x squared minus a squared.")
+    data = (
+        (30, 160, 120, "√(*a*² − *x*²)", "*x*", "*a*", ("warn", "ink", "path"), "*x* = *a* sin *θ*"),
+        (275, 130, 130, "*a*", "*x*", "√(*a*² + *x*²)", ("path", "ink", "warn"), "*x* = *a* tan *θ*"),
+        (500, 105, 140, "*a*", "√(*x*² − *a*²)", "*x*", ("path", "warn", "ink"), "*x* = *a*/cos *θ*"),
+    )
+    y0 = 185
+    for x0, w, h, low, side, hyp, tones, rule in data:
+        f.poly([(x0, y0), (x0 + w, y0), (x0 + w, y0 - h)], "muted", "muted", 1, closed=True)
+        f.line(x0, y0, x0 + w, y0, tones[0], 3.4)
+        f.line(x0 + w, y0, x0 + w, y0 - h, tones[1], 3.4)
+        f.line(x0, y0, x0 + w, y0 - h, tones[2], 3.4)
+        f.rect(x0 + w - 11, y0 - 11, 11, 11, "ink", None, 1.2)
+        f.arc(x0, y0, 34, 0, math.degrees(math.atan2(h, w)), "ink", 1.6)
+        f.text(x0 + 46, y0 - 15, "*θ*", "ink", 16, bold=True)
+        f.text(x0 + w / 2, y0 + 17, low, tones[0], 15, bold=True)
+        f.text(x0 + w + 8, y0 - h / 2, side, tones[1], 15, "start", bold=True)
+        f.text(x0 + w / 2 - 12, y0 - h / 2 - 16, hyp, tones[2], 15, "end", bold=True)
+        f.text(x0 + w / 2, y0 + 47, rule, "ink", 16, bold=True)
+    return f
+
+
+@figure("tr-half")
+def _():
+    f = Fig(520, 330, "A unit circle. From the point (−1, 0) on its left edge a line rises to the right and meets the circle in a second point. The angle between this line and the axis is half of theta. The angle at the centre between the axis and the radius to the second point is theta. On the vertical axis the line cuts off the height t.")
+    cx, cy, r = 240, 172, 130
+    th = math.radians(66)
+    px, py = cx + r * math.cos(th), cy - r * math.sin(th)
+    t = math.tan(th / 2)
+    f.line(cx - r - 36, cy, cx + r + 60, cy, "muted", 1.5, arrow=True)
+    f.line(cx, cy + r + 18, cx, cy - r - 26, "muted", 1.5, arrow=True)
+    f.circle(cx, cy, r, "path", None, 2.6)
+    f.line(cx - r, cy, px + 0.32 * (px - cx + r), py - 0.32 * (cy - py), "warn", 3)
+    f.line(cx, cy, px, py, "ink", 2.4)
+    f.arc(cx, cy, 32, 0, 66, "ink", 1.8)
+    f.arc(cx - r, cy, 52, 0, 33, "warn", 1.8)
+    f.text(cx + 45, cy - 23, "*θ*", "ink", 17, bold=True)
+    f.text(cx - r + 72, cy - 17, "*θ*/2", "warn", 16, bold=True)
+    f.line(cx, cy, cx, cy - r * t, "done", 4)
+    f.text(cx - 12, cy - r * t / 2 - 2, "*t*", "done", 18, "end", bold=True)
+    f.dot(cx - r, cy, "warn", 5)
+    f.dot(px, py, "path", 5)
+    f.text(cx - r - 8, cy + 18, "(−1, 0)", "ink", 14, "end", bold=True)
+    f.text(px + 26, py + 6, "(cos *θ*, sin *θ*)", "path", 15, "start", bold=True)
+    return f
+
+
+@figure("tr-mercator")
+def _():
+    f = Fig(640, 370, "Left: a quarter of the globe with parallels of latitude every 10 degrees. Right: the same parallels on Mercator's map. Near the equator they lie as far apart as on the globe. At 60 degrees the steps are twice as large, at 80 degrees nearly six times. The top line of the map is 85.05 degrees.")
+    r, x0, y0 = 104, 40, 350
+    left, right = 330, 600
+    high = lambda d: r * math.log(1 / math.cos(math.radians(d)) + math.tan(math.radians(d)))  # noqa: E731
+    f.arc(x0, y0, r, 0, 90, "path", 3)
+    f.line(x0, y0, x0 + r, y0, "muted", 1.5)
+    f.line(x0, y0, x0, y0 - r, "muted", 1.5)
+    for d in (0, 10, 20, 30, 40, 50, 60, 70, 80):
+        big = d in (0, 30, 60, 80)
+        a = math.radians(d)
+        gx, gy = x0 + r * math.cos(a), y0 - r * math.sin(a)
+        f.line(x0, gy, gx, gy, "path" if big else "muted", 2 if big else 1.1)
+        f.line(gx, gy, left, y0 - high(d), "muted", 1, dash=True)
+        f.line(left, y0 - high(d), right, y0 - high(d), "path" if big else "muted", 2.4 if big else 1.3)
+        if big:
+            f.text(right + 6, y0 - high(d), f"{d}°", "path", 14, "start", bold=True)
+    top = high(85.0511)
+    f.line(left, y0 - top, right, y0 - top, "warn", 3)
+    f.text(right + 6, y0 - top, "85°", "warn", 14, "start", bold=True)
+    f.line(left, y0, left, y0 - top, "ink", 1.4)
+    f.line(right, y0, right, y0 - top, "ink", 1.4)
+    f.text(x0, y0 - r - 34, "globe", "ink", 15, "start", bold=True)
+    f.text((left + right) / 2, y0 - high(80) - 32, "map", "ink", 15, bold=True)
+    return f
+
+
+@figure("tr-jump")
+def _():
+    f = Fig(640, 300, "Time over angle for one turn of the crank. The true time rises all the way, more steeply around 180 degrees, up to 3.63 seconds. The formula with the half angle agrees up to 180 degrees, drops there from 1.81 to −1.81 and rises back to 0.")
+    ax = _panel(f, (54, 26, 540, 230), (0, 6.6), (-2, 4), (math.pi / 2, 1), [k * math.pi / 2 for k in range(5)], (-2, 0, 2, 4), lambda v: f"{math.degrees(v):.0f}°")
+    s = math.sqrt(3)
+    F = lambda a: 2 / s * math.atan(math.tan(a / 2) / s)  # noqa: E731
+    e = 1e-4
+    ax.plot(F, "path", 3.2, domain=(0, math.pi - e))
+    ax.plot(lambda a: F(a) + 2 * math.pi / s, "done", 3.2, domain=(math.pi + e, 2 * math.pi))
+    ax.plot(F, "warn", 3.2, domain=(math.pi + e, 2 * math.pi))
+    ax.seg(math.pi, math.pi / s, math.pi, -math.pi / s, "warn", 2, dash=True)
+    ax.dot(2 * math.pi, 2 * math.pi / s, "done")
+    ax.dot(2 * math.pi, 0, "warn")
+    ax.label(2 * math.pi, 2 * math.pi / s, "3.63", "done", 15, "end", dx=-10, dy=-8, bold=True)
+    ax.label(4.6, 3.55, "the time that passes", "done", 14, "end", bold=True)
+    ax.label(4.9, -1.3, "the formula alone", "warn", 14, "start", bold=True)
+    ax.label(0, 4, "seconds", "ink", 13, "start", dx=8, dy=-11, bold=True)
+    return f
+
+
+@figure("tr-window")
+def _():
+    f = Fig(560, 280, "Left: a round window with a horizontal strip at the height y above the centre. Right: arrows for the pressure, short at the top edge and longer towards the bottom. The hinge is at the top, the latch at the bottom.")
+    cx, cy, r = 150, 140, 105
+    f.circle(cx, cy, r, "path", "path", 2.6)
+    y = 42
+    w = math.sqrt(r * r - y * y)
+    f.rect(cx - w, cy - y - 5, 2 * w, 10, "warn", "warn", 2)
+    f.line(cx - r - 20, cy, cx + r + 20, cy, "muted", 1.3, dash=True)
+    f.line(cx, cy, cx, cy - y + 5, "ink", 2)
+    f.text(cx + 12, cy - y / 2 + 2, "*y*", "ink", 16, bold=True)
+    f.text(cx, cy - y - 20, "2 √(*r*² − *y*²)", "warn", 14, bold=True)
+    f.text(cx, cy - r - 16, "hinge", "ink", 14, bold=True)
+    f.text(cx, cy + r + 18, "latch", "ink", 14, bold=True)
+    x1 = 330
+    f.line(x1, cy - r, x1, cy + r, "path", 5)
+    for k in range(9):
+        yy = cy - r + 2 * r * k / 8
+        size = 70 + 90 * k / 8
+        f.line(x1 + size + 10, yy, x1 + 8, yy, "active", 2.2, arrow=True)
+    f.text(x1 + 100, cy - r - 16, "pressure", "active", 14, bold=True)
+    return f
+
+
+@figure("tr-net")
+def _():
+    import random
+    rng = random.Random(5)
+    f = Fig(520, 260, "A tangle of thin roots on a net of squares. Each place where a root crosses a line of the net is marked with a dot.")
+    s, x0, y0, nx, ny = 40, 40, 20, 11, 5.5
+    for k in range(nx + 1):
+        f.line(x0 + k * s, y0, x0 + k * s, y0 + ny * s, "muted", 1)
+    for k in range(6):
+        f.line(x0, y0 + k * s, x0 + nx * s, y0 + k * s, "muted", 1)
+    marks = []
+    for start in ((60, 70, 10), (70, 180, -25), (250, 40, 60), (470, 60, 160), (300, 215, -40), (170, 120, 20)):
+        x, y, a = start
+        a = math.radians(a)
+        pts = [(x, y)]
+        for _k in range(34):
+            a += rng.uniform(-0.32, 0.32)
+            nx1, ny1 = x + 7 * math.cos(a), y + 7 * math.sin(a)
+            if not (x0 + 4 < nx1 < x0 + nx * s - 4 and y0 + 4 < ny1 < y0 + ny * s - 4):
+                a += 0.9
+                continue
+            for lines, p, q, other in ((x0, x, nx1, 0), (y0, y, ny1, 1)):
+                if math.floor((p - lines) / s) != math.floor((q - lines) / s):
+                    c = lines + s * max(math.floor((p - lines) / s), math.floor((q - lines) / s))
+                    t = (c - p) / (q - p)
+                    marks.append((x + t * (nx1 - x), y + t * (ny1 - y)))
+            x, y = nx1, ny1
+            pts.append((x, y))
+        f.poly(pts, "done", None, 2.6)
+    for mx, my in marks:
+        f.dot(mx, my, "warn", 4)
+    return f
+
+
+@figure("tr-units")
+def _():
+    f = Fig(520, 320, "A circle of directions. The arrow x points to the right, the arrow y is turned from it by 50 degrees. One half of the circle belongs to x, another half to y. The two halves overlap in a sector of 130 degrees, from −40 to 90 degrees.")
+    cx, cy, r, th = 250, 165, 112, 50
+    f.arc(cx, cy, r, -90, 90, "path", 1.2, fill="path")
+    f.arc(cx, cy, r, th - 90, th + 90, "active", 1.2, fill="active")
+    f.arc(cx, cy, r, th - 90, 90, "done", 2.4, fill="done")
+    f.circle(cx, cy, r, "muted", None, 1.4)
+    f.line(cx, cy, cx + r + 38, cy, "path", 3.4, arrow=True)
+    a = math.radians(th)
+    f.line(cx, cy, cx + (r + 38) * math.cos(a), cy - (r + 38) * math.sin(a), "active", 3.4, arrow=True)
+    f.arc(cx, cy, 40, 0, th, "ink", 1.8)
+    f.text(cx + 54, cy - 22, "*θ*", "ink", 16, bold=True)
+    f.text(cx + r + 52, cy, "*x*", "path", 18, bold=True)
+    f.text(cx + (r + 54) * math.cos(a), cy - (r + 54) * math.sin(a), "*y*", "active", 18, bold=True)
+    f.text(cx + r + 14, cy + 74, "both answer", "done", 14, "start", bold=True)
+    f.text(cx + 20, cy + r + 18, "only *x*", "path", 14, "start", bold=True)
+    f.text(cx - r + 14, cy - r + 6, "only *y*", "active", 14, "end", bold=True)
+    f.text(cx - r - 12, cy + 50, "neither", "muted", 14, "end", bold=True)
+    return f
+
+
+@figure("tr-depth")
+def _():
+    f = Fig(640, 290, "The angle after each of 32 layers, for four starts: 180, 90, 45 and 20 degrees. All four curves fall. The first falls to 90 and then to 71 degrees in two layers. After 32 layers all of them lie between 9 and 14 degrees.")
+    ax = _panel(f, (56, 26, 540, 220), (0, 33), (0, 190), (4, 30), range(0, 33, 4), (0, 90, 180), show, lambda v: f"{v}°")
+    step = lambda t: math.acos(min(1.0, (math.sin(t) + (math.pi - t) * math.cos(t)) / math.pi))  # noqa: E731
+    for start, tone in ((180, "warn"), (90, "path"), (45, "active"), (20, "done")):
+        t = math.radians(start)
+        pts = []
+        for k in range(33):
+            pts.append((ax.X(k), ax.Y(math.degrees(t))))
+            t = step(t)
+        f.poly(pts, tone, None, 2.4)
+        for p in pts:
+            f.dot(*p, tone, 2.8)
+    ax.label(1.6, 128, "start at 180°", "warn", 14, "start", bold=True)
+    ax.label(33, 0, "layers", "ink", 12.5, "end", dy=33)
+    ax.label(0, 190, "angle", "ink", 13, "start", dx=8, dy=-10, bold=True)
+    return f
