@@ -1251,3 +1251,221 @@ def _():
     bx.label(0, 52, "its velocity, cm/s", "ink", 13, "start", dx=10, dy=-11, bold=True)
     bx.label(94, -80, "seconds", "ink", 12.5, "end", dy=33)
     return f
+
+
+# -- 10.5 substitution ------------------------------------------------------------
+
+
+@figure("sb-core")
+def _():
+    f = Fig(700, 300, "Two panels with eight slices each. Left: dust per metre over the depth. The slices are equally wide, 200 metres, and rise from 100 to 500 milligrams. Right: dust per year over the age. The slices are all equally high, 20 milligrams, and get wider and wider, from about 1,000 to about 4,000 years. Matching slices have the same area and the same shade.")
+    age = lambda z: -10000 * math.log(1 - z / 2000)  # noqa: E731
+    ax = _panel(f, (48, 40, 288, 200), (0, 1600), (0, 520), (200, 100), (0, 400, 800, 1200, 1600), (0, 100, 300, 500), _thousands)
+    bx = _panel(f, (394, 40, 288, 200), (0, age(1600)), (0, 520 * 1600 / age(1600)), (2000, 10), (0, 4000, 8000, 12000, 16000), (0, 20, 40), _thousands)
+    dust = lambda z: 100 / (1 - z / 2000)  # noqa: E731
+    for k in range(8):
+        a, b = 200 * k, 200 * (k + 1)
+        tone = "done" if k % 2 == 0 else "active"
+        _under(ax, dust, a, b, tone, 30)
+        bx.area([(age(a), 0), (age(a), 20), (age(b), 20), (age(b), 0)], tone)
+        ax.seg(b, 0, b, dust(b), "muted", 1)
+        bx.seg(age(b), 0, age(b), 20, "muted", 1)
+    ax.plot(dust, "path", 3)
+    bx.seg(0, 20, age(1600), 20, "path", 3)
+    ax.label(0, 520, "mg in one metre", "path", 13.5, "start", dx=8, dy=-13, bold=True)
+    bx.label(0, 520 * 1600 / age(1600), "mg in one year", "path", 13.5, "start", dx=8, dy=-13, bold=True)
+    ax.label(1600, 0, "depth, metres", "ink", 12.5, "end", dy=33)
+    bx.label(age(1600), 0, "age, years", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("sb-turn")
+def _():
+    f = Fig(690, 280, "Left: the parabola x squared from −1 to 1 with the area under it. Right: two number lines. On the upper one x runs from −1 to 1. Lines lead from it to the lower one, the ruler u. The left half of the way is an arrow from 1 back to 0, the right half an arrow from 0 to 1. Two places of x, −0.7 and 0.7, lead to the same mark 0.49.")
+    ax = _panel(f, (40, 36, 250, 190), (-1.15, 1.15), (0, 1.15), (0.5, 0.25), (-1, 0, 1), (0, 0.5, 1))
+    _under(ax, lambda x: x * x, -1, 0, "compare")
+    _under(ax, lambda x: x * x, 0, 1, "done")
+    ax.plot(lambda x: x * x, "path", 3, domain=(-1.07, 1.07))
+    left, right, top, low = 380, 660, 76, 186
+    X = lambda x: (left + right) / 2 + x * (right - left) / 2  # noqa: E731
+    U = lambda u: left + 60 + u * (right - left - 60)  # noqa: E731
+    f.line(left - 12, top, right + 14, top, "ink", 1.6, arrow=True)
+    f.line(U(0) - 24, low, right + 14, low, "ink", 1.6, arrow=True)
+    f.text(left - 26, top - 2, "*x*", "ink", 16, bold=True)
+    f.text(U(0) - 40, low - 2, "*u*", "ink", 16, bold=True)
+    for x in (-1, 0, 1):
+        f.line(X(x), top - 5, X(x), top + 5, "ink", 1.6)
+        f.text(X(x), top - 18, show(x), "ink", 13)
+    for u in (0, 1):
+        f.line(U(u), low - 5, U(u), low + 5, "ink", 1.6)
+        f.text(U(u), low + 62, show(u), "ink", 13)
+    for x, tone in ((-1, "compare"), (-0.7, "compare"), (0, "muted"), (0.7, "done"), (1, "done")):
+        f.line(X(x), top + 6, U(x * x), low - 6, tone, 1.5, dash=x in (-0.7, 0.7))
+    f.line(X(-1), top, X(0) - 3, top, "compare", 4)
+    f.line(X(0) + 3, top, X(1), top, "done", 4)
+    f.line(U(1), low + 18, U(0) + 6, low + 18, "compare", 3.5, arrow=True)
+    f.line(U(0), low + 38, U(1) - 6, low + 38, "done", 3.5, arrow=True)
+    return f
+
+
+@figure("sb-scale")
+def _():
+    f = Fig(620, 280, "The curve 1 over x from 0.6 to 4.4. Two areas are shaded under it, one from 1 to 2 and one from 2 to 4. The second is twice as wide. At its left end it is one half high, at its right end a quarter. The first is 1 high at its left end and one half at its right end.")
+    ax = _panel(f, (44, 24, 540, 204), (0, 4.5), (0, 1.6), (0.5, 0.25), (1, 2, 4), (0, 0.25, 0.5, 1, 1.5))
+    _under(ax, lambda x: 1 / x, 1, 2, "active")
+    _under(ax, lambda x: 1 / x, 2, 4, "done")
+    ax.plot(lambda x: 1 / x, "path", 3, domain=(0.63, 4.4))
+    for x in (1, 2, 4):
+        ax.seg(x, 0, x, 1 / x, "ink", 1.3)
+    ax.label(1.45, 0.3, "ln 2", "ink", 16, bold=True)
+    ax.label(2.85, 0.16, "ln 2", "ink", 16, bold=True)
+    ax.label(1.25, 1.0, "1/*x*", "path", 17, "start", bold=True)
+    return f
+
+
+@figure("sb-duct")
+def _():
+    f = Fig(700, 300, "Left: a duct seen from the side. Arrows show the speed of the air at different distances from the middle, 12 metres per second in the middle, nearly the same over most of the width, and falling steeply to 0 at the wall. Right: the speed over the share of the cross-section that lies further inside. It falls slowly from 12 to about 9 and then steeply to 0. A level line at 9.8 cuts it at a share of 0.57.")
+    ax = _panel(f, (48, 40, 270, 210), (0, 13.5), (-28, 28), (2, 7), (0, 4, 8, 12), (-25, 0, 25))
+    speed = lambda r: 12 * (1 - min(1, abs(r) / 25)) ** (1 / 7)  # noqa: E731
+    for y in (-25, 25):
+        ax.seg(0, y, 13.5, y, "ink", 4)
+    for r in (-23, -18, -12, -6, 0, 6, 12, 18, 23):
+        ax.seg(0, r, speed(r) - 0.15, r, "active", 1.8, arrow=True)
+    rs = [-25 + 50 * k / 1000 for k in range(1001)]
+    f.poly([(ax.X(speed(r)), ax.Y(r)) for r in rs], "path", None, 3)
+    ax.label(0, 28, "distance from the middle, cm", "ink", 13, "start", dx=8, dy=-13, bold=True)
+    ax.label(13.5, -28, "metres per second", "ink", 12.5, "end", dy=33)
+    bx = _panel(f, (400, 40, 270, 210), (0, 1.02), (0, 14), (0.25, 2), (0, 0.5, 1), (0, 4, 8, 12))
+    prof = lambda s: 12 * (1 - math.sqrt(min(1, s))) ** (1 / 7)  # noqa: E731
+    _under(bx, prof, 0, 1, "path", 800)
+    pts = [1 - (1 - k / 400) ** 3 for k in range(401)]
+    f.poly([(bx.X(s), bx.Y(prof(s))) for s in pts], "path", None, 3)
+    bx.seg(0, 9.8, 1, 9.8, "warn", 2.4, dash=True)
+    bx.label(0.3, 9.8, "mean 9.8", "warn", 14, dy=18, bold=True)
+    bx.label(0, 14, "metres per second", "ink", 13, "start", dx=8, dy=-13, bold=True)
+    bx.label(1.02, 0, "share of the area", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("sb-runway")
+def _():
+    f = Fig(660, 320, "Speed through the air over the distance on the ground. Three curves. Without air resistance the curve reaches 30 metres per second at 180 metres. With resistance and no wind it is at 29.2 when the strip ends at 240 metres, and would reach 30 at 259. With wind from the front it starts at 5 and reaches 30 at 187 metres.")
+    ax = _panel(f, (52, 32, 570, 230), (0, 285), (0, 34), (20, 5), (0, 100, 180, 240), (0, 10, 20, 30))
+    ax.area([(240, 0), (240, 34), (285, 34), (285, 0)], "warn")
+    ax.seg(240, 0, 240, 34, "warn", 2.5)
+    ax.seg(0, 30, 285, 30, "muted", 1.6, dash=True)
+    c2 = 2.5 / 0.0015
+    ax.plot(lambda x: math.sqrt(5 * x), "muted", 2.2, domain=(0, 180), dash=True, samples=600)
+    ax.plot(lambda x: math.sqrt(c2 * (1 - math.exp(-0.003 * x))), "path", 3, domain=(0, 258.8), samples=600)
+    c = math.sqrt(c2)
+    run = lambda u: math.log((2.5 - 0.0375) / (2.5 - 0.0015 * u * u)) / 0.003 - 5 / (0.0015 * c) * (math.atanh(u / c) - math.atanh(5 / c))  # noqa: E731
+    us = [5 + 25 * k / 200 for k in range(201)]
+    f.poly([(ax.X(run(u)), ax.Y(u)) for u in us], "done", None, 3)
+    ax.dot(run(30), 30, "done")
+    ax.dot(258.8, 30, "path")
+    ax.dot(180, 30, "muted")
+    ax.label(5, 26, "wind from the front", "done", 13.5, "start", bold=True)
+    ax.label(180, 30, "no resistance", "muted", 13, "end", dy=-13, bold=True)
+    ax.label(100, 17.5, "no wind", "path", 13.5, "start", bold=True)
+    ax.label(0, 34, "speed through the air, m/s", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    ax.label(262, 8, "no grass", "warn", 13.5, bold=True)
+    ax.label(285, 0, "metres of runway", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("sb-sun")
+def _():
+    f = Fig(700, 300, "Two spectra of the Sun. Left: power per nanometre over the wavelength from 200 to 2,200 nanometres. The peak is at 502, inside a shaded band from 400 to 700. Right: power per terahertz over the frequency from 0 to 1,200 terahertz. The peak is at 339. The shaded band of visible light runs from 428 to 749 terahertz and lies to the right of the peak.")
+    q = 2492.68
+    c = 299792.458
+    per_nm = lambda w: (500 / w) ** 5 / (math.exp(q / w) - 1)  # noqa: E731
+    per_thz = lambda v: (v / 339.33) ** 3 / (math.exp(q * v / c) - 1)  # noqa: E731
+    top_nm = per_nm(502)
+    top_thz = per_thz(339.33)
+    ax = _panel(f, (40, 40, 294, 200), (200, 2200), (0, 1.12), (200, 0.25), (200, 502, 1000, 1600, 2200), (), _thousands)
+    bx = _panel(f, (386, 40, 294, 200), (0, 1200), (0, 1.12), (100, 0.25), (0, 339, 600, 900, 1200), (), _thousands)
+    _under(ax, lambda w: per_nm(w) / top_nm, 400, 700, "done")
+    _under(bx, lambda v: per_thz(v) / top_thz, c / 700, c / 400, "done")
+    ax.plot(lambda w: per_nm(w) / top_nm, "path", 3, domain=(200, 2200))
+    bx.plot(lambda v: per_thz(v) / top_thz, "path", 3, domain=(1, 1200))
+    ax.seg(502, 0, 502, 1, "ink", 1.6, dash=True)
+    bx.seg(339.33, 0, 339.33, 1, "ink", 1.6, dash=True)
+    ax.dot(502, 1, "active")
+    bx.dot(339.33, 1, "active")
+    ax.label(550, 0.25, "visible", "ink", 13.5, bold=True)
+    bx.label(570, 0.25, "visible", "ink", 13.5, bold=True)
+    ax.label(200, 1.12, "power per nanometre", "path", 13.5, "start", dx=8, dy=-13, bold=True)
+    bx.label(0, 1.12, "power per terahertz", "path", 13.5, "start", dx=8, dy=-13, bold=True)
+    ax.label(2200, 0, "wavelength, nm", "ink", 12.5, "end", dy=33)
+    bx.label(1200, 0, "frequency, THz", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("sb-disc")
+def _():
+    f = Fig(690, 290, "Left: the disc of a star, darker towards the edge, drawn as rings of equal area, with a small planet in the middle and another place for it at nine tenths of the radius. Right: the brightness over the ruler u from the edge to the middle. It rises from 0.4 like a root to 1. A level line marks the mean 0.8.")
+    x0, y0, R = 160, 142, 112
+    f.circle(x0, y0, R, "active", "active", 1.4)
+    for k in range(1, 6):
+        f.circle(x0, y0, R * math.sqrt(k / 6), "muted", None, 1.2)
+    f.circle(x0, y0, R * 0.1, "ink", "ink", 1)
+    f.circle(x0 + 0.9 * R, y0, R * 0.1, "ink", "ink", 1)
+    f.text(x0, y0 + 27, "1.25%", "ink", 14, bold=True)
+    f.text(x0 + 0.9 * R + 18, y0 - 26, "0.83%", "ink", 14, bold=True)
+    ax = _panel(f, (376, 36, 280, 200), (0, 1), (0, 1.1), (0.25, 0.2), (0, 0.5, 1), (0, 0.4, 0.8, 1))
+    _under(ax, lambda u: 0.4 + 0.6 * math.sqrt(u), 0, 1, "path", 300)
+    ax.plot(lambda u: 0.4 + 0.6 * math.sqrt(u), "path", 3, samples=600)
+    ax.seg(0, 0.8, 1, 0.8, "warn", 2.4, dash=True)
+    ax.label(0.03, 0.8, "mean", "warn", 14, "start", dy=-12, bold=True)
+    ax.label(0, 0, "edge", "ink", 12.5, "start", dx=-6, dy=33)
+    ax.label(1, 0, "middle", "ink", 12.5, "end", dx=6, dy=33)
+    ax.label(0.5, 0, "ruler *u*", "ink", 13, dy=33, bold=True)
+    ax.label(0, 1.1, "brightness", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    return f
+
+
+@figure("sb-seeds")
+def _():
+    f = Fig(690, 280, "Two panels over the distance from the trunk, 0 to 35 metres. Left: seeds per square metre. The curve starts at 40 and falls. Right: seeds per metre of distance. It starts at 0, has its peak of 1,524 at 10 metres and falls. In the right panel the area up to 11.8 metres is shaded. It is half of the whole.")
+    ax = _panel(f, (44, 40, 280, 186), (0, 35), (0, 44), (5, 10), (0, 10, 20, 30), (0, 20, 40))
+    bx = _panel(f, (396, 40, 280, 186), (0, 35), (0, 1700), (5, 500), (0, 10, 20, 30), (0, 500, 1000, 1500), show, _thousands)
+    n = lambda r: 80 * math.pi * r * math.exp(-r * r / 200)  # noqa: E731
+    ax.plot(lambda r: 40 * math.exp(-r * r / 200), "path", 3)
+    _under(bx, n, 0, 11.774, "done")
+    bx.plot(n, "path", 3)
+    bx.seg(10, 0, 10, n(10), "ink", 1.6, dash=True)
+    bx.dot(10, n(10), "active")
+    ax.dot(0, 40, "active")
+    ax.label(0, 44, "seeds per square metre", "path", 13.5, "start", dx=8, dy=-13, bold=True)
+    bx.label(0, 1700, "seeds per metre of distance", "path", 13.5, "start", dx=8, dy=-13, bold=True)
+    bx.label(6.6, 420, "half", "ink", 14, bold=True)
+    for axis in (ax, bx):
+        axis.label(35, 0, "metres from the trunk", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("sb-flow")
+def _():
+    f = Fig(660, 440, "Above: the bell curve over z from −5 to 5, 0.4 high. Below: the density of the moved numbers over the same range. It is 0.133 high in the middle, has two low hills of 0.138 near −1.8 and 1.8 and falls to nearly 0 at 5. Between the two axes lines connect each z with its new place. Lines from z between −1 and 1 spread out, to places between −2.5 and 2.5. The outer lines are shifted by nearly 2 without spreading.")
+    bell = lambda z: math.exp(-z * z / 2) / math.sqrt(2 * math.pi)  # noqa: E731
+    move = lambda z: z + 2 * math.tanh(z)  # noqa: E731
+    marks = (-3, -2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2, 3)
+    ax = _panel(f, (48, 32, 580, 130), (-5.4, 5.4), (0, 0.44), (1, 0.1), (), (0, 0.2, 0.4))
+    bx = _panel(f, (48, 262, 580, 130), (-5.4, 5.4), (0, 0.44), (1, 0.1), (-4, -2, 0, 2, 4), (0, 0.2, 0.4))
+    for lo, hi, tone in ((-1, 1, "active"), (1, 3, "done"), (-3, -1, "done")):
+        _under(ax, bell, lo, hi, tone)
+        zs = [lo + (hi - lo) * k / 120 for k in range(121)]
+        bx.area([(move(lo), 0)] + [(move(z), bell(z) / (1 + 2 / math.cosh(z) ** 2)) for z in zs] + [(move(hi), 0)], tone)
+    ax.plot(bell, "path", 3)
+    zs = [-3.3 + 6.6 * k / 400 for k in range(401)]
+    f.poly([(bx.X(move(z)), bx.Y(bell(z) / (1 + 2 / math.cosh(z) ** 2))) for z in zs], "path", None, 3)
+    for z in marks:
+        y = move(z)
+        f.line(ax.X(z), ax.Y(0) + 3, bx.X(y), bx.y - 4, "muted", 1.4, arrow=True)
+        bx.seg(y, 0, y, 0.44, "muted", 0.9, dash=True)
+    ax.label(-5.4, 0.44, "before", "path", 14, "start", dx=10, dy=-12, bold=True)
+    ax.label(5.4, 0, "*z*", "ink", 15, dx=14, bold=True)
+    bx.label(-5.4, 0.3, "after", "path", 14, "start", dx=10, bold=True)
+    bx.label(5.4, 0, "*z*′", "ink", 15, dx=16, bold=True)
+    return f

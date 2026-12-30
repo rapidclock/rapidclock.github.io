@@ -1645,6 +1645,57 @@ function flow(p) {
 }
 /* end of flow */
 
+/* One integral on two rulers: strips above the axis over x, the same strips below it over u. */
+const SWAPS = {
+  half: { label: "u = x²/2", g: (x) => (x * x) / 2, slope: (x) => x, f: (u) => 4 * Math.exp(-u / 3), top: "4x·e^(−x²/6)", low: "4·e^(−u/3)", least: -4, end: 4, turn: 0, at: (a, b) => (a + b) / 2, whole: (a, b) => 12 * (Math.exp(-a / 3) - Math.exp(-b / 3)) },
+  twice: { label: "u = 2x", g: (x) => 2 * x, slope: () => 2, f: (u) => 1.8 + Math.cos(u), top: "3.6 + 2·cos 2x", low: "1.8 + cos u", least: -4, end: 4, at: (a, b) => (a + b) / 2, whole: (a, b) => 1.8 * (b - a) + Math.sin(b) - Math.sin(a) },
+  log: { label: "u = 2·ln x", g: (x) => 2 * Math.log(x), slope: (x) => 2 / x, f: (u) => 1.2 * u, top: "4.8·(ln x)/x", low: "1.2·u", least: 1, end: 9, at: (a, b) => (b - a) / Math.log(b / a), whole: (a, b) => 0.6 * (b * b - a * a) },
+};
+
+function swap(p) {
+  const s = SWAPS[p.which] || SWAPS.half;
+  const a = Math.max(s.least, num(p.a, 0, -4, 3));
+  const n = Math.round(num(p.n, 8, 1, 30));
+  const pick = Math.min(n, Math.round(num(p.k, 3, 1, 30)));
+  const h = (s.end - a) / n;
+  const prims = [];
+  const front = [];
+  let above = 0;
+  let below = 0;
+  let mine = null;
+  for (let k = 0; k < n; k++) {
+    const x0 = a + k * h;
+    const x1 = x0 + h;
+    // The place where the slope of the ruler is exactly the ratio of the two widths.
+    const c = s.at(x0, x1);
+    const high = s.f(s.g(c)) * s.slope(c);
+    const deep = s.f(s.g(c));
+    const u0 = s.g(x0);
+    const u1 = s.g(x1);
+    above += high * h;
+    below += deep * (u1 - u0);
+    const on = k + 1 === pick;
+    const tone = on ? "active" : high < 0 ? "warn" : "done";
+    const box = (id, l, r, y) => ({ k: "path", id, closed: true, fill: true, state: tone, width: on ? 2 : 1, points: [[sx(l), sy(0)], [sx(l), sy(y)], [sx(r), sy(y)], [sx(r), sy(0)]] });
+    const out = on ? front : prims;
+    out.push(box(`t${k}`, x0, x1, high), box(`b${k}`, u0, u1, -deep));
+    if (on) mine = { high, deep, w: u1 - u0, area: high * h };
+  }
+  const uLow = Math.min(s.g(a), s.turn === undefined || a > 0 ? s.g(a) : 0);
+  const uHigh = Math.max(s.g(a), s.g(s.end));
+  prims.push(...front);
+  prims.push(...curve("top", (x) => s.f(s.g(x)) * s.slope(x), "path", { from: a, to: s.end, width: 3 }), ...curve("low", (u) => -s.f(u), "compare", { from: uLow, to: uHigh, width: 3 }));
+  prims.push(note("eq", 0, s.label, "ink"), { k: "text", id: "lt", x: BOX.x + 8, y: sy(4.2), text: "above: x", size: 14, variant: "mono", state: "path", anchor: "start" }, { k: "text", id: "lb", x: BOX.x + 8, y: sy(-6), text: "below: u", size: 14, variant: "mono", state: "compare", anchor: "start" });
+  const turned = s.turn !== undefined && a < s.turn;
+  const strip = `Strip ${pick} of ${n}: above it is ${show(h, 3)} wide and ${show(mine.high, 3)} high, below ${show(mine.w, 3)} wide and ${show(mine.deep, 3)} high. Both products are ${show(mine.area, 3)}.`;
+  return {
+    prims,
+    caption: `${strip} All strips together give ${show(above, 3)} above and ${show(below, 3)} below. The integral is ${show(s.whole(s.g(a), s.g(s.end)), 3)}.${turned ? " Left of 0 the ruler u runs backwards, so its widths are negative there. What it takes away on the way back it adds again on the way out." : ""}${s.least === 1 && num(p.a, 0, -4, 3) < 1 ? " This ruler starts at x = 1." : ""}`,
+    panels: [{ label: "strip above", value: `${show(h, 3)} × ${show(mine.high, 3)}`, state: "path" }, { label: "strip below", value: `${show(mine.w, 3)} × ${show(mine.deep, 3)}`, state: "compare" }, { label: "all strips", value: show(above, 3), state: "done" }],
+  };
+}
+/* end of swap */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1790,6 +1841,11 @@ const FAMILIES = {
     title: "One known point picks one curve",
     fields: [{ name: "which", label: "slope", type: "select", value: "wave", options: Object.entries(FLOWS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "known at x", -9, 9, 0.5, 2), slider("y", "known value y", -6, 6, 0.5, 1)],
     build: flow,
+  },
+  swap: {
+    title: "One integral on two rulers",
+    fields: [{ name: "which", label: "new ruler", type: "select", value: "half", options: Object.entries(SWAPS).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "start at x", -4, 3, 0.5, 0), slider("n", "strips", 1, 30, 1, 8), slider("k", "look at strip", 1, 30, 1, 3)],
+    build: swap,
   },
   columns: {
     title: "An area between two staircases",

@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
   - /math/trigonometry/angle-sums/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/substitution/
 ---
 
 ## The problem

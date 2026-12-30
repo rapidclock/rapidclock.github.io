@@ -103,6 +103,9 @@
   auto: false
   home: /math/trigonometry/adding-waves/
   definition: "The slow swelling and fading that you hear when two tones of nearly the same frequency sound together."
+- term: "Benford's law"
+  home: /math/integral-calculus/substitution/
+  definition: "In many collections of numbers that reach over several powers of ten, the share with the first digit d is the logarithm to the base 10 of 1 + 1/d. It is the only law of first digits that does not depend on the unit."
 - term: "big O"
   home: /math/limits-and-continuity/orders-of-growth/
   definition: "A ceiling on growth: f = O(g) says that from some point on, f is at most a fixed multiple of g. It allows f to be far smaller."
@@ -327,6 +330,9 @@
   also: ["denominators"]
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "The bottom number of a fraction. It says into how many equal parts the whole is cut."
+- term: "density"
+  home: /math/integral-calculus/substitution/
+  definition: "The share of all values per unit of the variable. Shares are areas under it. When the variable is measured on another ruler, the density is divided by the stretching factor, and the areas stay."
 - term: "derivative"
   also: ["derivatives"]
   home: /math/differential-calculus/the-derivative-at-a-point/
@@ -1188,6 +1194,9 @@
   also: ["subsets"]
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A set all of whose elements are also in another set."
+- term: "substitution"
+  home: /math/integral-calculus/substitution/
+  definition: "For an integral: calculating it along another ruler: the variable, the width of the strips and the limits are changed together, so that the total stays the same. It is the chain rule read backwards."
 - term: "subtangent"
   home: /math/differential-calculus/paper-lab/
   definition: "The piece of the axis between the foot of a point of a curve and the place where its tangent meets the axis. Its length is f(x)/f′(x), and for an exponential function it is the same everywhere."

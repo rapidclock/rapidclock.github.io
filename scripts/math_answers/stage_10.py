@@ -318,3 +318,58 @@ def _(a):
     corr = lambda t2, D=-1924.4: D - ((v0 + af * t2) * (t2 - t1) / 2 + (v0 + af * t2) * (tf - t2) + af * (tf - t2) ** 2 / 2)
     a("paper, (d)", close(corr(40) - corr(30), 5 * (v0 + af * t1), 1e-6) and close(corr(80) - corr(70), 5 * (v0 + af * t1), 1e-6), says="with the slope $$\\tfrac12(v_0 + a_f t_1) = \\tfrac12 v_f(t_1)$$")
     a("paper, (e)", _all([(541 / 56.93, "9.50"), (118 / 9.5, "12.4"), (33.07 - 12.42, "20.65"), (19 + 1.305 * 20.65, "45.95"), (45.95 - 1.305 * 90, "-71.5")]), says="45.95 − 117.45 = −71.5 cm/s")
+
+
+# ----- 10.5 substitution -----
+
+
+@page(S + "substitution/")
+def _(a):
+    exp, ln, sqrt, sin, cos, tan, atan, asin, tanh, cosh, atanh, pi = math.exp, math.log, math.sqrt, math.sin, math.cos, math.tan, math.atan, math.asin, math.tanh, math.cosh, math.atanh, math.pi
+    slope = lambda G, x, h=1e-5: (G(x + h) - G(x - h)) / (2 * h)
+    fits = lambda pairs, places=(0.3, 0.7, 1.1): all(abs(slope(G, x) - f(x)) < 1e-5 * (1 + abs(f(x))) for f, G in pairs for x in places)
+    dust = lambda z: 100 / (1 - z / 2000)
+    a("opening and step 1", all(rounds_to(dust(z), s) for z, s in ((0, "100"), (400, "125"), (800, "167"), (1200, "250"), (1600, "500"))) and close(dust(800) * 0.12, 20) and close(dust(1600) * 0.04, 20) and _all([(10000 * ln(5), "16094"), (_area(dust, 0, 1600) / 1000, "322")]), says="10{,}000\\,\\ln 5 = 16{,}094")
+    a("step 2 and 3", fits([(lambda x: 2 * x * cos(x * x), lambda x: sin(x * x)), (lambda x: x * exp(-x * x / 2), lambda x: -exp(-x * x / 2)), (lambda x: x / (1 + x * x), lambda x: 0.5 * ln(1 + x * x)), (lambda x: ln(x) / x, lambda x: ln(x) ** 2 / 2), (lambda x: cos(x) ** 3 * sin(x), lambda x: -cos(x) ** 4 / 4), (lambda x: exp(x) / (1 + exp(x)), lambda x: ln(1 + exp(x))), (lambda x: exp(1 / x) / x**2, lambda x: -exp(1 / x)), (tan, lambda x: -ln(abs(cos(x))))]), says="| e^(1/x)/x² | 1/x | −dx/x² | −eᵘ |")
+    a("step 4", rounds_to(0.5 * ln(5), "0.805") and close(_area(lambda x: x / (1 + x * x), 0, 2), 0.5 * ln(5), 1e-6) and close(_area(lambda x: sin(x) / (1 + cos(x) ** 2), 0, pi / 2), pi / 4, 1e-6), says="\\frac12\\ln 5 = 0.805")
+    a("step 5", fits([(lambda x: x * sqrt(x + 1), lambda x: 0.4 * (x + 1) ** 2.5 - 2 / 3 * (x + 1) ** 1.5), (lambda x: 1 / (1 + sqrt(x)), lambda x: 2 * sqrt(x) - 2 * ln(1 + sqrt(x)))]), says="2\\sqrt x - 2\\ln(1 + \\sqrt x) + C")
+    a("step 6 and 7", close(_area(lambda x: x * exp(x * x), -1, 1), 0, 1e-9) and close(_area(lambda x: 1 / x, 1, 3), _area(lambda x: 1 / x, 10, 30), 1e-6) and close(_area(lambda x: sin(x) ** 2, 0, pi / 2), pi / 4, 1e-9), says="From 1 to 3 there is as much area as from 10 to 30 or from 0.1 to 0.3.")
+    area = pi * 0.25**2
+    a("example 1", F(7, 8) - F(7, 15) == F(49, 120) and close(24 * 49 / 120, 9.8) and _all([(area, "0.196"), (12 * area, "2.36"), (12 * area * 3600, "8482"), (9.8 * area, "1.924"), (9.8 * area * 3600, "6927"), ((49 / 60) ** 7, "0.242"), (49 / 60, "0.82")]), says="So Q = 1.924 cubic metres a second".replace("So Q", "so Q"))
+    c = sqrt(2.5 / 0.0015)
+    still = ln(2.5 / 1.15) / 0.003
+    wind = ln(2.4625 / 1.15) / 0.003 - 5 / (0.0015 * c) * (atanh(30 / c) - atanh(5 / c))
+    a("example 2", _all([(still, "259"), (ln(2.4625 / 1.15) / 0.003, "253.8"), (5 / (0.0015 * c), "81.65"), (atanh(30 / c), "0.9392"), (atanh(5 / c), "0.1231"), (wind, "187"), (c, "40.825")]) and close(_area(lambda v: v / (2.5 - 0.0015 * v * v), 0, 30), still, 1e-5) and close(_area(lambda u: (u - 5) / (2.5 - 0.0015 * u * u), 5, 30), wind, 1e-5) and 1.35 / 2.5 > 0.5, says="= 333.3 \\cdot 0.7765 = 259")
+    x3 = 3.0
+    steps = []
+    for _k in range(60):
+        x3 = 3 * (1 - exp(-x3))
+        steps.append(x3)
+    planck = lambda x: x**3 / (exp(x) - 1)
+    total = pi**4 / 15
+    a("example 3", all(rounds_to(v, s) for v, s in zip(steps, ("2.851", "2.827", "2.822"))) and _all([(steps[-1], "2.821"), (2493 / 4.965, "502"), (2493 / 2.821, "884"), (299792 / 884, "339"), (299792 / 502, "597"), (299792 / 500**2, "1.20"), (299792 / 884**2, "0.38"), (_area(planck, 2492.68 / 700, 2492.68 / 400) / total, "0.37"), (_area(planck, 1e-6, 2492.68 / 712) / total, "0.50"), (2492.68 / 3.920690, "636")]) and close(3.920690, 4 * (1 - exp(-3.920690)), 1e-5), says="start with 3 and repeat: 2.851, 2.827, 2.822, 2.821")
+
+    a(1, fits([(lambda x: 2 * x * (x * x + 5) ** 7, lambda x: (x * x + 5) ** 8 / 8), (lambda x: x * x * exp(x**3), lambda x: exp(x**3) / 3), (lambda x: cos(x) ** 3 * sin(x), lambda x: -cos(x) ** 4 / 4), (lambda x: ln(x) ** 2 / x, lambda x: ln(x) ** 3 / 3), (lambda x: exp(sqrt(x)) / sqrt(x), lambda x: 2 * exp(sqrt(x))), (lambda x: exp(x) / (1 + exp(2 * x)), lambda x: atan(exp(x)))]), says="(f) arctan(eˣ).")
+    a(2, fits([(lambda x: x / (x * x + 4), lambda x: 0.5 * ln(x * x + 4)), (lambda x: sin(x) / cos(x) ** 2, lambda x: 1 / cos(x)), (lambda x: (x + 1) * sqrt(x * x + 2 * x + 6), lambda x: (x * x + 2 * x + 6) ** 1.5 / 3), (tanh, lambda x: ln(cosh(x))), (lambda x: 1 / (x * ln(x)), lambda x: ln(abs(ln(x))))]) and fits([(lambda x: x / sqrt(1 - x**4), lambda x: asin(x * x) / 2)], (0.3, 0.7)), says="(f) ½ arcsin(x²).")
+    a(3, _all([(1 - exp(-2), "0.865"), (ln(20) ** 2 / 2, "4.487")]) and close(_area(lambda x: x * exp(-x * x / 2), 0, 2), 1 - exp(-2), 1e-6) and close(_area(lambda x: sin(x) / cos(x) ** 3, 0, pi / 3), 1.5, 1e-5) and close(_area(lambda x: x**3 / sqrt(x * x + 1), 0, sqrt(3)), 4 / 3, 1e-6), says="(a) 0.865. (b) 4.487. (c) 1.5. (d) 4/3.")
+    a(4, fits([(lambda x: x * sqrt(x + 4), lambda x: 0.4 * (x + 4) ** 2.5 - 8 / 3 * (x + 4) ** 1.5), (lambda x: x * (x - 3) ** 9, lambda x: (x - 3) ** 11 / 11 + 3 * (x - 3) ** 10 / 10), (lambda x: 1 / sqrt(exp(x) - 1), lambda x: 2 * atan(sqrt(exp(x) - 1)))]) and rounds_to(6 - 2 * ln(4), "3.227"), says="(c) 3.227.")
+    a(5, close(_area(lambda x: x * exp(x * x), 0, 1), (exp(1) - 1) / 2, 1e-6) and close(_area(lambda x: x / sqrt(x * x + 16), 0, 3), 1, 1e-6) and close(_area(lambda x: cos(x) ** 2 * sin(x), 0, pi), 2 / 3, 1e-6) and close(_area(lambda x: cos(x) ** 2, 0, pi), pi / 2, 1e-9) and not close(slope(lambda x: (1 + x * x) ** 1.5 / (3 * x), 1), sqrt(2), 1e-3), says="(a) and (c) are right.")
+    light = lambda r: 0.4 + 0.6 * sqrt(1 - r * r)
+    a(6, close(_area(lambda r: light(r) * 2 * r, 0, 1), 0.8, 1e-5) and _all([(light(0.9), "0.6615"), (light(0.9) / 0.8, "0.83"), (1 / 0.8, "1.25"), (sqrt(0.0125), "0.112"), (sqrt(5 / 9), "0.745")]) and close(light(sqrt(5) / 3), 0.8), says="(a) 0.8. (b) 1.25 and 0.83 per cent.")
+    a(7, _all([(100000 / 9.81, "10194"), (1200 / 9.81, "122.3"), (1200 / 9.81 / 4, "30.6"), (1 - 0.8**4, "0.59")]), says="(c) 30.6 mm. (d) 59 per cent.")
+    a(8, _all([(8000 * pi, "25133"), (sqrt(200 * ln(2)), "11.8"), (800 * pi * exp(-0.5), "1524"), (exp(-0.72), "0.487")]) and close(_area(lambda r: 80 * pi * r * exp(-r * r / 200), 0, 100), 8000 * pi, 1e-5), says="(b) 11.8 m.")
+    end = 40 * (1 - exp(-0.6))
+    a(9, _all([(end, "18.048"), (3 * end + 0.05 * end**2, "70.43"), ((3 * end + 0.05 * end**2) * 24 / end, "93.7"), (-40 * ln(0.625), "18.8"), (15 * 24 / end, "19.9")]) and close(_area(lambda t: 3 + 0.1 * 40 * (1 - exp(-t / 40)), 0, 24), 95.8099, 1e-4), says="(b) 95.8 m³. (c) 93.7 m³.")
+    a(10, _all([(sqrt(4450), "66.7"), (F(2, 3900) * 129000, "66.2"), (_area(lambda x: sqrt(6400 - 32.5 * x), 0, 120) / 120, "66.2")]) and 6400 - 32.5 * 120 == 2500, says="(b) 66.2 bar.")
+    a(11, close(_area(lambda x: x * sin(x) / (1 + cos(x) ** 2), 0, pi), pi**2 / 4, 1e-5) and close(_area(lambda x: x * x / (1 + exp(x)), -2, 2), 8 / 3, 1e-5) and close(_area(lambda x: sin(x) ** 5 / (sin(x) ** 5 + cos(x) ** 5), 0, pi / 2), pi / 4, 1e-6) and close(_area(lambda x: cos(x) / (1 + exp(x)), -1, 1), sin(1), 1e-6), says="(a) π/4. (b) π²/4. (c) 8/3.")
+    a(12, F(1, 18) * 8 + F(5, 9) == 1 and _all([(1 / ln(10), "0.4343"), (math.log10(2), "0.301"), (math.log10(1.5), "0.176"), (math.log10(10 / 9), "0.046")]), says="(d) 30.1, 17.6 and 4.6 per cent.")
+    a(13, close(_area(lambda x: 1 / (1 + x * x), -1, 1), pi / 2, 1e-6) and abs(_area(lambda x: ln(x) / (1 + x * x), 1 / 3, 3, 20000)) < 1e-6 and all(close(_area(lambda x, n=n: 1 / ((1 + x * x) * (1 + x**n)), 1 / sqrt(3), sqrt(3)), pi / 12, 1e-5) for n in (0, 1, 2, 7, 30)), says="(c) 0. (d) π/12.")
+
+    bell = lambda z: exp(-z * z / 2) / sqrt(2 * pi)
+    new = lambda z, u: bell(z) / (1 + u / cosh(z) ** 2)
+    a("paper, (b)", _all([(1 + 2 * tanh(1), "2.523"), (2 + 2 * tanh(2), "3.928"), (1 + 2 / cosh(1) ** 2, "1.840"), (1 + 2 / cosh(2) ** 2, "1.141"), (new(0, 2), "0.133"), (new(1, 2), "0.132"), (new(2, 2), "0.047"), (bell(2.523), "0.017")]), says="| 1 | 2.523 | 1.840 | 0.242 | 0.132 |")
+    best = max((k / 1000 for k in range(3000)), key=lambda z: new(z, 2))
+    a("paper, (c)", _all([(best + 2 * tanh(best), "1.8"), (new(best, 2), "0.138")]) and new(0.05, 0.9) < new(0, 0.9) and new(0.05, 1.1) > new(0, 1.1), says="two low hills at z′ = ±1.8 with the height 0.138")
+    r3 = 2.985
+    a("paper, (d)", abs(r3 - 3 * tanh(r3)) < 0.001 and _all([(math.acosh(sqrt(3)), "1.146"), (bell(0) / 2, "0.199"), (bell(r3) / (1 - 3 / cosh(r3) ** 2), "0.0048"), (bell(0) / 2 + 2 * 0.00478, "0.209")]), says="0.199 + 0.0048 + 0.0048 = 0.209")
+    a("paper, (e)", _all([(-1 + ln(2), "-0.307"), (bell(0) / ln(2), "0.576"), (ln(math.e - 1), "0.541")]), says="so u = ln(e − 1) = 0.541")
