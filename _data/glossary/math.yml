@@ -154,6 +154,9 @@
 - term: "Cauchy criterion"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "A sequence of real numbers converges exactly when it is a Cauchy sequence. It is a test for convergence that does not need the limit."
+- term: "Cauchy principal value"
+  home: /math/integral-calculus/improper-integrals/
+  definition: "A number given to an integral across a place where the function is infinitely high, by stopping at the same distance on both sides. The two infinite parts cancel. It is an agreement and not an area."
 - term: "Cauchy sequence"
   also: ["Cauchy sequences"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -610,6 +613,10 @@
 - term: "implicit function theorem"
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/
   definition: "If a point satisfies an equation in x and y, and the rate of the equation's left side with respect to y is not 0 there, then near the point the curve is the graph of one function y(x) with a derivative. Its slope is minus the rate with respect to x over the rate with respect to y."
+- term: "improper integral"
+  also: ["improper integrals"]
+  home: /math/integral-calculus/improper-integrals/
+  definition: "An integral over an endless stretch, or of a function with an infinite height. It is the limit of ordinary integrals that stop before the bad place. If there is no limit, it has no value."
 - term: "in phase"
   home: /math/trigonometry/adding-waves/
   definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."

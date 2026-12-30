@@ -642,3 +642,62 @@ def _(a):
     a("paper, (d)", abs(_area(haze, 2, 4) + _area(wall, 4, 6, 20000) - 0.8275) < 1e-4 and _all([(0.5 * (1 - exp(-0.2)), "0.0906"), (0.9 * exp(-0.2), "0.7369"), (0.5 * (1 - exp(-0.2)) + 0.9 * exp(-0.2), "0.8275")]), says="(d) 0.8275;")
     fog = lambda x: exp(-x * x / 2) * x * x / 2
     a("in code", rounds_to(_area(fog, 0, 2, 20000), "0.462809"), says="The exact value is 0.462809.")
+
+
+# ----- 10.10 improper integrals -----
+
+
+@page(S + "improper-integrals/")
+def _(a):
+    ln, sqrt, pi, exp, atan = math.log, math.sqrt, math.pi, math.exp, math.atan
+    near = lambda x, y, tol=1e-4: abs(x - y) < tol * (1 + abs(y))
+    r2 = sqrt(2) - 1
+    rates = [lambda t: 60 * 2.0**-t, lambda t: 60 / (1 + r2 * t) ** 2, lambda t: 60 / (1 + t), lambda t: 60 / sqrt(1 + 3 * t)]
+    whole = [lambda T: 60 / ln(2) * (1 - 2.0**-T), lambda T: 60 / r2 * (1 - 1 / (1 + r2 * T)), lambda T: 60 * ln(1 + T), lambda T: 40 * (sqrt(1 + 3 * T) - 1)]
+    table = {2: "15.0 17.9 20.0 22.7", 5: "1.9 6.4 10.0 15.0"}
+    a("opening, rates", all(close(r(0), 60) and close(r(1), 30) for r in rates) and all(rounds_to(r(t), w) for t, row in table.items() for r, w in zip(rates, row.split())), says="after 5 years")
+    table = {10: "86.5 116.7 143.9 182.7", 100: "86.6 141.4 276.9 654.0", 1000: "86.6 144.5 414.5 2151.3"}
+    a("opening, totals", all(near(_area(r, 0, 10, 4000), w(10)) for r, w in zip(rates, whole)) and all(rounds_to(w(T), t) for T, row in table.items() for w, t in zip(whole, row.split())), says="2,151.3")
+    a("step 1", _all([(60 / ln(2), "86.6"), (60 / r2, "144.9"), (60 / 32 / ln(2), "2.7"), (whole[0](1e3) - whole[0](5), "2.7"), (1 - 2.0**-10, "0.999")]) and 1 / ln(2) < 1.5, says="So 1.875/0.693 = 2.7 million cubic metres are left in it.")
+    piece = lambda p, lo: _area(lambda x: x**-p, lo, 2 * lo)
+    a("step 2", all(near(piece(1, 2**k), ln(2)) and near(piece(2, 2**k), 0.5 ** (k + 1)) and near(piece(1.7, 2**k * 2) / piece(1.7, 2**k), 2**-0.7) for k in range(4)) and rounds_to(ln(2), "0.693"), says="Each piece has ln 2 = 0.693.")
+    a("step 3", all(near(piece(p, 2.0 ** -(k + 1)) / piece(p, 2.0**-k), 2 ** (p - 1)) for p in (0.5, 1, 2) for k in (1, 3)) and close(5000 * 2 * 1.5, 15000) and near(1 + _area(lambda y: 1 / y**2, 1, 1000, 200000), 2, 1e-3) and rounds_to(sqrt(2) / 2, "0.71"), says="Together 2 ✓.")
+    a("step 4", near(2 * (atan(1e6) - atan(0)), pi) and close(1.5 * 8 ** (2 / 3), 6) and close(6 - 1.5, 4.5) and rounds_to(ln(8), "2.08"), says="−1.5 from the left and 6 from the right, 4.5 together")
+    a("step 5", _area(lambda x: exp(-x * x), 1, 12) < exp(-1) and rounds_to(exp(-1), "0.37"), says="the area under that is 1/e = 0.37")
+    wave = lambda x: math.sin(x) / x if x else 1.0
+    a("step 6", _all([(_area(wave, k * pi, (k + 1) * pi), w) for k, w in enumerate(("1.852", "-0.434", "0.257", "-0.183", "0.142", "-0.116"))]) and abs(_area(wave, 0, 400 * pi, 80000) - pi / 2) < 1e-3, says="1.852, −0.434, 0.257, −0.183")
+    a("step 7", exp(-6.9) < 0.00101 and close(10 / (1e40) ** 0.1, 1e-3) and _all([(atan(10), "1.4711"), (atan(10) + 0.1, "1.5711"), (pi / 2, "1.5708")]) and 2900 < 1 / (atan(10) + 0.1 - pi / 2) < 3100 and abs(_rule(lambda u: u * u / (1 + u**4), 0, 1, 8) - (pi / 2 / sqrt(2) - _area(lambda x: 1 / (1 + x**4), 0, 1))) < 1e-4, says="= 1.4711 + 0.1 = 1.5711")
+    a("step 8", _all([(whole[2](30), "206"), (whole[2](60), "247"), (whole[0](5), "84"), (whole[3](5), "120")]), says="It is \"206 million *in 30 years*, 247 in 60\".")
+
+    a("example 1", close(2.5 * 2, 5) and _all([(2 * ln(400), "12.0"), (2 * ln(4000), "16.6"), (2 * ln(10), "4.6"), (0.64 / 2, "0.32")]) and near(_area(lambda s: 1 / (0.8 * sqrt(s)), 0.01, 4, 20000), 2.5 * (2 - 0.1)), says="B arrives after 5 seconds. A never arrives.")
+    a("example 2", _all([(pi, "3.14"), (16 / pi, "5.1"), (2 * pi, "6.28"), (8 / (2 * pi), "1.3"), (2 * pi * ln(10), "14.5"), (2 * pi * ln(100), "28.9")]) and near(_area(lambda r: 2 * pi * r**-3, 1, 1000, 200000), pi, 1e-3), says="(b) 5.1 times and 1.3 times.")
+    g = lambda t: 300 * (1 - (1 + t) ** -0.2)
+    a("example 3", near(_area(lambda t: 60 / (1 + t) ** 1.2, 0, 27), g(27)) and _all([(g(6), "96.7"), (g(13), "123.0"), (g(27), "145.9"), (g(27) - g(26), "1"), (22.9 / 26.3, "0.871"), (22.9 * 0.871 / 0.129, "155"), (300 - g(27), "154")]) and rounds_to(g(31), "150") and close(g(99999), 270), says="300 − 145.9 = 154")
+
+    a(1, near(_area(lambda x: 8 / x**3, 2, 400, 400000), 1) and near(_area(lambda x: 3 * exp(-x / 5), 0, 200), 15) and close(4 / 3 * 8, 32 / 3) and close(16**0.75, 8) and near(_area(lambda x: exp(2 * x), -20, 0), 0.5), says="(a) 1. (b) 15. (c) none. (d) 32/3. (e) ½.")
+    a(2, near(_area(lambda u: 2 / (1 + u**3), 0, 1), 2 * _area(lambda u: 1 / (1 + u**3), 0, 1)) and close(-1 / (3 - 2) - (-1 / (0 - 2)), -1.5), says="(a) yes. (b) no. (c) yes, nothing is bad. (d) no. (e) yes.")
+    a(3, near(_area(lambda x: x * exp(-x / 4), 0, 200, 4000), 16) and near(_area(ln, 1e-9, 1, 400000), -1, 1e-3), says="(a) 16. (b) −1.")
+    grid = [1 + k / 7 for k in range(700)]
+    a(4, all((3 + math.cos(x)) / x**2 <= 4 / x**2 and sqrt(x) / (x * x + x + 1) < x**-1.5 for x in grid) and all(1 / sqrt((x + 1) ** 2 - 1) > 1 / (x + 1) and 1 / ln(x + 1) > 1 / (x + 1) for x in grid), says="(a), (c), (d) converge. (b), (e) diverge.")
+    cube = lambda x: 1 / (x**3 + x)
+    a(5, 1 / (2 * 71**2) < 1e-4 < 1 / (2 * 70**2) and _all([(_area(cube, 1, 10, 4000), "0.341598"), (_area(cube, 1, 10, 4000) + 0.005, "0.346598"), (ln(2) / 2, "0.346574"), (0.346598 - 0.346574, "0.00002")]) and near(_area(lambda u: u / (1 + u * u), 0, 1), ln(2) / 2), says="(c) ½ ln 2 = 0.346574.")
+    left = lambda t, tau: exp(-t / tau)
+    a(6, close(80000 * 0.00375, 300) and close(50000 * 0.006, 300) and close(2000**2 / 50, 80000) and close(2000**2 / 80, 50000) and close(0.5 * 0.00015 * 2000**2, 300) and _all([(left(8, 3.75), "0.118"), (300 * (1 - left(8, 3.75)), "264"), (3.75 * ln(20), "11.2"), (left(8, 6), "0.264"), (300 * (1 - left(8, 6)), "221"), (100 * (1 - left(12.8, 6)), "88.2")]), says="(a) 300 J. (b) 264 J. (c) 11.2 ms.")
+    a(7, close(50000 / 0.02, 2.5e6) and _all([(2.5e6 * exp(-2) / 1000, "338"), (50000 / 0.015 / 1e6, "3.3"), (2.5e6 * (1 - exp(-1.6)) / 1000, "1995")]) and close(50000 / 0.01, 5e6) and close(50000 / 0.005, 1e7), says="(b) 338,000. (c) 5 million, 10 million, no sum.")
+    a.words(8)
+    ten = lambda x: 30 / sqrt(2 * pi * x)
+    a(9, _all([(ten(1e-3), "378"), (ten(1e-4), "1197"), (ten(1e-5), "3785"), (0.005 * 30 / sqrt(2 * pi) * 2 * 0.1, "0.0120"), (0.0036 / (2 * pi), "0.00057"), (sqrt(0.057), "0.24")]) and close(sqrt(0.1 / 10), 0.1), says="(b) No, 12 kN. (c) 10 per cent.")
+    a(10, near(_area(lambda r: 0.72 / r**2, 1.41, 2000, 400000), 0.72 / 1.41, 1e-3) and _all([(0.72 / 0.511, "1.41"), (0.72 / 0.001, "720"), (720 / 0.511 / 100, "14")]), says="(c) 1.41 fm.")
+    fold = lambda k: _area(lambda u: (1 + u**k) / ((1 + u * u) * (1 + u**k)), 0, 1)
+    both = lambda k: _area(lambda u: 1 / ((1 + u * u) * (1 + u**k)) + u**k / ((1 + u * u) * (1 + u**k)), 0, 1)
+    a(11, all(close(fold(k), both(k)) and near(both(k), pi / 4) for k in (0, 1, 2, 3.5)) and near(_area(lambda x: 1 / (1 + x * x) ** 2, 0, 300, 60000), pi / 4), says="(a) π/4.")
+    a(12, near(_area(lambda u: 1 / u**2, ln(2), 2000, 800000), 1 / ln(2), 1e-3) and _all([(1 / ln(2), "1.443"), (ln(2) * exp(5), "102.9"), (ln(2) * exp(5) / ln(10), "44.7"), (10 / 12, "0.83"), (100 / 102, "0.98")]), says="(a) p > 1; 1.443.")
+    a(13, near(_area(lambda x: pi / x**2, 1, 2000, 400000), pi, 1e-3) and rounds_to(2 * ln(1000), "13.8"), says="(d) ½ < q ≤ 1.")
+
+    cut = lambda b: 0.7 / 0.3 * 2.1**0.7 * (b**0.3 - 2.1**0.3)
+    dens = lambda x: 0.7 * 2.1**0.7 * x**-1.7
+    a("paper, (d)", near(_area(lambda x: x * dens(x), 2.1, 382, 40000), cut(382)) and near(_area(dens, 2.1, 5000, 400000), 1 - (5000 / 2.1) ** -0.7) and _all([(0.7 / 0.3 * 2.1**0.7, "3.922"), (2.1**0.3, "1.249"), (382**0.3, "5.951"), (3820**0.3, "11.875"), (cut(382), "18.4"), (cut(3820), "41.7")]), says="(d) 18.4 and 41.7.")
+    top = lambda al, lo, n: lo * n ** (1 / (al - 1))
+    a("paper, (e)", _all([(top(2.37, 52.46, 580) / 10, "546"), (top(1.79, 323, 1711) / 1e6, "4.0"), (top(1.64, 0.794, 11697) / 1e6, "1.8"), (top(1.79, 323, 1711) / 231300, "17"), (top(1.64, 0.794, 11697) / 63096, "29"), (8009 / top(2.37, 52.46, 580), "1.5")]), says="| flares | 4,000,000 | 231,300 |")
+    a("paper, (f)", all(near(_area(lambda u: u * (al - 1) * exp(-(al - 1) * u), 0, 60 / (al - 1), 8000), 1 / (al - 1)) for al in (1.2, 1.8, 3.5)), says="It exists for *every* α > 1")
+    a("in code", rounds_to(1 / ln(2), "1.442695") and close(1 / 0.8, 1.25) and close(1 / 2.5, 0.4), says="The true value is 1.442695.")

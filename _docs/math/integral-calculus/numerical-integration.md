@@ -10,7 +10,7 @@ prereqs:
   - /math/integral-calculus/integration-by-parts/
   - /math/differential-calculus/the-second-derivative/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/improper-integrals/
 ---
 
 ## The problem

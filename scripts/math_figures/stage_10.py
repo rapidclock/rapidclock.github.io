@@ -2466,3 +2466,203 @@ def _():
     bx.label(2.6, 0.5, "light that is left", "path", 14, "start", bold=True)
     f.text(616, 372, "distance along the ray", "ink", 13, "end")
     return f
+
+
+# -- 10.10 improper integrals ---------------------------------
+
+
+@figure("ii-well")
+def _():
+    f = Fig(640, 320, "Four falling curves over ten years. All start at 60 and pass through 30 after one year. Curve A is close to zero after six years, curve D is still above ten after ten years.")
+    ax = _panel(f, (56, 26, 500, 240), (0, 10), (0, 64), (1, 10), range(0, 11, 2), (0, 20, 40, 60), show, show)
+    r2 = math.sqrt(2) - 1
+    rows = (
+        (lambda t: 60 / math.sqrt(1 + 3 * t), "warn", "D", 3),
+        (lambda t: 60 / (1 + t), "compare", "C", -2),
+        (lambda t: 60 / (1 + r2 * t) ** 2, "done", "B", 0),
+        (lambda t: 60 * 2.0**-t, "path", "A", 6),
+    )
+    for fn, colour, word, dy in rows:
+        ax.plot(fn, colour, 3, samples=200)
+        ax.label(10, fn(10), word, colour, 16, "start", dx=8, dy=dy, bold=True)
+    for t, y in ((0, 60), (1, 30)):
+        ax.dot(t, y, "ink")
+    ax.label(1, 30, "the two readings", "ink", 14, "start", dx=60, dy=-62)
+    ax.seg(1.12, 31.5, 2.1, 44, "muted", 1.4)
+    f.text(72, 17, "million cubic metres a year", "ink", 13, "start")
+    f.text(556, 306, "years", "ink", 13, "end")
+    return f
+
+
+@figure("ii-blocks")
+def _():
+    f = Fig(640, 440, "Two curves from 1 to 16, cut at 2, 4 and 8. Under 1/x the four pieces have the same area, 0.693. Under 1/x squared the areas are a half, a quarter, an eighth and a sixteenth.")
+    for y0, fn, words, name in (
+        (26, lambda x: 1 / x, ("0.693",) * 4, "1/*x*"),
+        (240, lambda x: 1 / x**2, ("0.5", "0.25", "0.125", "0.0625"), "1/*x*²"),
+    ):
+        ax = _panel(f, (50, y0, 560, 150), (0, 16.6), (0, 1.08), (1, 0.5), (1, 2, 4, 8, 16), (0, 0.5, 1), show, show)
+        for k in range(4):
+            a = 2**k
+            _under(ax, fn, a, 2 * a, "active" if k % 2 == 0 else "compare", 40)
+        ax.plot(fn, "path", 3, domain=(0.93, 16.5), samples=300)
+        for k in range(5):
+            ax.seg(2**k, 0, 2**k, fn(2**k), "ink", 1.6)
+        for k, word in enumerate(words):
+            x = 1.5 * 2**k
+            ax.label(x, fn(x), word, "ink", 14, "start" if k < 2 else "middle", dx=8 if k < 2 else 0, dy=-10 if k == 1 else -14, bold=True)
+        f.text(600, y0 + 14, name, "path", 18, "end", bold=True)
+    return f
+
+
+@figure("ii-mirror")
+def _():
+    f = Fig(470, 440, "The first quadrant with the diagonal as a dashed line. A chimney rises over the stretch from 0 to 1 on the horizontal axis. A tail runs along the horizontal axis from 1 to the right. Chimney and tail are mirror images. Between them lies a square with side 1.")
+    ax = _panel(f, (50, 26, 380, 380), (0, 5), (0, 5), (1, 1), range(6), range(6), show, show)
+    pts = [(0, 1), (0, 5)] + [(1 / y**2, y) for y in [5 - 4 * k / 60 for k in range(61)]]
+    ax.area(pts, "compare")
+    ax.area([(0, 0), (0, 1), (1, 1), (1, 0)], "muted")
+    _under(ax, lambda x: 1 / x**2, 1, 5, "active", 80)
+    ax.seg(0, 0, 5, 5, "muted", 1.6, dash=True)
+    ax.plot(lambda x: x**-0.5, "compare", 3, domain=(0.04, 1), samples=300)
+    ax.plot(lambda x: 1 / x**2, "path", 3, domain=(1, 5), samples=200)
+    ax.dot(1, 1, "ink")
+    ax.label(0.7, 0.2, "1", "ink", 18, bold=True)
+    ax.label(0.72, 2.6, "chimney of 1/√*x*", "compare", 15, "start", bold=True)
+    ax.label(2.5, 0.5, "tail of 1/*x*²", "path", 15, "start", bold=True)
+    return f
+
+
+@figure("ii-arches")
+def _():
+    f = Fig(640, 280, "The curve sine x over x from 0 to 19. The first arch is large and above the axis, with the area 1.852. Then smaller arches follow, below and above the axis in turn, with the areas 0.434, 0.257, 0.183, 0.142 and 0.116.")
+    ax = _panel(f, (50, 26, 560, 220), (0, 19), (-0.4, 1.1), (math.pi, 0.5), (), (0, 0.5, 1), show, show)
+    g = lambda x: math.sin(x) / x if x else 1.0  # noqa: E731
+    words = ("1.852", "0.434", "0.257", "0.183", "0.142", "0.116")
+    for k, word in enumerate(words):
+        a, b = k * math.pi, (k + 1) * math.pi
+        _under(ax, g, a, b, "active" if k % 2 == 0 else "compare", 50)
+        mid = (a + b) / 2
+        if k == 0:
+            ax.label(1.2, 0.4, word, "ink", 16, bold=True)
+        else:
+            ax.label(mid, g(mid), ("−" if k % 2 else "") + word, "ink", 13, dy=22 if k % 2 else -12)
+    ax.plot(g, "path", 3, samples=400)
+    ax.seg(0, 0, 19, 0, "ink", 1.4)
+    return f
+
+
+@figure("ii-robot")
+def _():
+    f = Fig(640, 300, "Distance to the shelf against time. The curve with the root reaches zero after five seconds and ends there. The other curve comes closer and closer to zero and is still above it after twelve seconds.")
+    ax = _panel(f, (56, 26, 520, 216), (0, 12), (0, 4.3), (1, 1), range(0, 13, 2), range(5), show, show)
+    ax.plot(lambda t: 4 * math.exp(-0.5 * t), "warn", 3, samples=200)
+    ax.plot(lambda t: (2 - 0.4 * t) ** 2, "path", 3, domain=(0, 5), samples=100)
+    ax.seg(5, 0, 12, 0, "path", 4)
+    ax.dot(5, 0, "path")
+    ax.label(0.2, 0.45, "with the root", "path", 15, "start", bold=True)
+    ax.label(3.4, 1.1, "speed = half of what is left", "warn", 15, "start", bold=True)
+    f.text(70, 17, "metres to go", "ink", 13, "start")
+    f.text(576, 286, "seconds", "ink", 13, "end")
+    return f
+
+
+@figure("ii-rings")
+def _():
+    f = Fig(560, 380, "A phone in the middle of many masts. Its own mast is close to it. Rings around the phone are shaded in turn. The outer rings contain more masts than the inner ones.")
+    cx, cy, s = 280, 190, 40
+    for k in range(4, 0, -1):
+        f.circle(cx, cy, s * (k + 0.4), "muted", "active" if k % 2 else "path", 1.2)
+    f.circle(cx, cy, s * 0.9, "muted", None, 1.2)
+    seed = 7
+    for i in range(-7, 8):
+        for j in range(-5, 6):
+            seed = (seed * 1103515245 + 12345) % 2**31
+            u = seed / 2**31 - 0.5
+            seed = (seed * 1103515245 + 12345) % 2**31
+            v = seed / 2**31 - 0.5
+            x, y = i + 0.55 * u, j + 0.55 * v
+            r = math.hypot(x, y)
+            if r < 1 or abs(x * s) > 268 or abs(y * s) > 180:
+                continue
+            f.dot(cx + s * x, cy + s * y, "ink", 3.2)
+    f.line(cx, cy, cx + 14, cy - 14, "warn", 2.4)
+    f.dot(cx + 14, cy - 14, "warn", 5)
+    f.rect(cx - 5, cy - 8, 10, 16, "ink", "done", 2)
+    return f
+
+
+@figure("ii-bugs")
+def _():
+    f = Fig(640, 320, "The number of mistakes found against the weeks, on an axis on which equal steps double the time. The curve is still rising steeply at week 27, where it stands at 146. A dashed line marks the total of 300.")
+    ax = _panel(f, (56, 26, 530, 232), (0, 12), (0, 320), (1, 100), range(13), (0, 100, 200, 300), lambda k: str(2 ** int(k) - 1) if k <= 9 or k % 2 == 0 else "", show)
+    g = lambda k: 300 * (1 - 2 ** (-0.2 * k))  # noqa: E731
+    _under(ax, g, 0, math.log2(28), "active", 60)
+    ax.plot(g, "path", 3, samples=200)
+    ax.seg(0, 300, 12, 300, "warn", 2.2, dash=True)
+    ax.label(8.6, 300, "all of them: 300", "warn", 14, "start", dy=18, bold=True)
+    for w, n in ((6, "97"), (13, "123"), (27, "146")):
+        k = math.log2(1 + w)
+        ax.dot(k, g(k), "ink")
+        ax.label(k, g(k), n, "ink", 14, "end", dx=-8, dy=-8, bold=True)
+    ax.label(math.log2(28), 60, "today", "ink", 14, "end", dx=-6)
+    ax.seg(math.log2(28), 0, math.log2(28), g(math.log2(28)), "ink", 1.6)
+    f.text(70, 17, "mistakes found", "ink", 13, "start")
+    f.text(586, 304, "weeks", "ink", 13, "end")
+    return f
+
+
+@figure("ii-crack")
+def _():
+    f = Fig(620, 300, "Tension against the distance from the tip of the crack, from 0 to 10 millimetres. The curve climbs without a bound near 0. A dashed line at 500 megapascals meets it at 0.57 millimetres.")
+    ax = _panel(f, (66, 26, 500, 216), (0, 10), (0, 1500), (1, 500), range(0, 11, 2), (0, 500, 1000, 1500), show, lambda v: f"{int(v):,}")
+    g = lambda x: 30 / math.sqrt(2 * math.pi * x / 1000)  # noqa: E731
+    lo = 0.0637
+    ax.area([(0, 0), (0, 1500)] + [(lo + (10 - lo) * (k / 120) ** 2, g(lo + (10 - lo) * (k / 120) ** 2)) for k in range(121)] + [(10, 0)], "active")
+    pts = [(lo + (10 - lo) * (k / 120) ** 2, g(lo + (10 - lo) * (k / 120) ** 2)) for k in range(121)]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        ax.seg(x0, y0, x1, y1, "path", 3)
+    ax.seg(0, 500, 10, 500, "warn", 2.2, dash=True)
+    ax.seg(0.573, 0, 0.573, 500, "warn", 1.8)
+    ax.label(5.2, 500, "here the metal gives way", "warn", 14, "start", dy=-9, bold=True)
+    ax.label(3, 80, "carries 12 kilonewtons", "ink", 14, "start")
+    f.text(80, 17, "megapascals", "ink", 13, "start")
+    f.text(566, 286, "millimetres in front of the tip", "ink", 13, "end")
+    return f
+
+
+@figure("ii-horn")
+def _():
+    f = Fig(640, 260, "A horn lying on its side. Its mouth is on the left, at 1, with radius 1. To the right it gets narrower and narrower and never ends.")
+    x0, y0, s, v = 70, 130, 62, 100
+    xs = [1 + 8.2 * (k / 90) ** 1.6 for k in range(91)]
+    px = lambda x: x0 + s * (x - 1)  # noqa: E731
+    f.poly([(px(x), y0 - v / x) for x in xs] + [(px(x), y0 + v / x) for x in reversed(xs)], "active", "active", 0.5, closed=True)
+    for side in (-1, 1):
+        f.poly([(px(x), y0 + side * v / x) for x in xs], "path", None, 2.6)
+    f.line(x0 - 30, y0, px(9.2) + 30, y0, "muted", 1.4, dash=True)
+    for x in (1, 2, 3, 5, 8):
+        r = v / x
+        pts = [(px(x) + 0.24 * r * math.cos(math.radians(a)), y0 - r * math.sin(math.radians(a))) for a in range(0, 360, 8)]
+        f.poly(pts, "compare" if x == 1 else "muted", "compare" if x == 1 else None, 2, closed=True)
+        f.text(px(x), 252, str(x), "ink", 13)
+    f.text(px(3.0), 54, "radius 1/*x*", "ink", 15, "start")
+    f.line(px(2.95), 60, px(2.1), y0 - v / 2.1 - 3, "muted", 1.4)
+    return f
+
+
+@figure("ii-mean")
+def _():
+    f = Fig(640, 320, "The mean against the cut b, from 1 to 10,000 on a scale of powers of ten. For alpha 2.5 the curve becomes flat at 3. For alpha 2 it is a straight line up to 9.2. For alpha 1.7 it climbs faster and faster to 34.6.")
+    ax = _panel(f, (56, 26, 480, 236), (0, 4), (0, 37), (1, 10), range(5), (0, 10, 20, 30), lambda k: f"{10 ** int(k):,}", show)
+    rows = (
+        (lambda k: 0.7 / 0.3 * (10 ** (0.3 * k) - 1), "warn", "α = 1.7"),
+        (lambda k: k * math.log(10), "compare", "α = 2"),
+        (lambda k: 3 * (1 - 10 ** (-0.5 * k)), "path", "α = 2.5"),
+    )
+    for fn, colour, word in rows:
+        ax.plot(fn, colour, 3, samples=120)
+        ax.label(4, fn(4), word, colour, 15, "start", dx=10, dy=5, bold=True)
+    f.text(70, 17, "mean, in units of the smallest value", "ink", 13, "start")
+    f.text(536, 306, "cut off at *b*", "ink", 13, "end")
+    return f

@@ -1910,6 +1910,58 @@ function roofs(p) {
 }
 /* end of roofs */
 
+/* A power cut into pieces that double (towards infinity) or halve (towards 0). */
+function blocks(p) {
+  const near = p.side === "near";
+  const power = Math.round(num(p.p, 1, 0.3, 2.5) * 10) / 10;
+  const n = Math.max(1, Math.min(12, Math.round(num(p.n, 4, 1, 12))));
+  const fn = (u) => u ** -power;
+  const factor = near ? 2 ** (power - 1) : 2 ** (1 - power);
+  const first = Math.abs(power - 1) < 1e-9 ? Math.log(2) : near ? (1 - 2 ** (power - 1)) / (1 - power) : (2 ** (1 - power) - 1) / (1 - power);
+  // Upper half: the curve itself. The four pieces next to 1 are drawn.
+  const shown = Math.min(n, 4);
+  const X = near ? (u) => -9 + 18 * u : (u) => -9 + (18 * (u - 1)) / 15;
+  const top = near ? 4 : 1;
+  const Y = (v) => 0.8 + 5.4 * (Math.min(v, top) / top);
+  const prims = [];
+  for (let k = 0; k < shown; k++) {
+    const a = near ? 2 ** -(k + 1) : 2 ** k;
+    const b = 2 * a;
+    const line = Array.from({ length: 25 }, (_, j) => a + ((b - a) * j) / 24).map((u) => [sx(X(u)), sy(Y(fn(u)))]);
+    prims.push({ k: "path", id: `a${k}`, closed: true, fill: true, state: k % 2 ? "compare" : "active", width: 1, points: [[sx(X(a)), sy(0.8)], ...line, [sx(X(b)), sy(0.8)]] });
+  }
+  prims.push(segment("base", -9, 0.8, 9, 0.8, "muted", { width: 1.5 }));
+  prims.push(...curve("f", (x) => {
+    const u = near ? (x + 9) / 18 : 1 + ((x + 9) * 15) / 18;
+    return u > 0 && fn(u) <= top * 1.001 ? Y(fn(u)) : NaN;
+  }, "path", { from: -9, to: 9, width: 3 }));
+  // Lower half: one bar for the area of each piece, the first one always equally high.
+  const largest = Math.max(1, factor ** (n - 1));
+  for (let k = 0; k < n; k++) {
+    const x = -9 + 1.5 * k;
+    const h = (5 * factor ** k) / largest;
+    prims.push({ k: "path", id: `b${k}`, closed: true, fill: true, state: k % 2 ? "compare" : "active", width: 1, points: [[sx(x + 0.15), sy(-6.3)], [sx(x + 0.15), sy(-6.3 + h)], [sx(x + 1.35), sy(-6.3 + h)], [sx(x + 1.35), sy(-6.3)]] });
+  }
+  prims.push(segment("ground", -9, -6.3, 9, -6.3, "muted", { width: 1.5 }));
+  let sum = 0;
+  for (let k = 0; k < n; k++) sum += first * factor ** k;
+  const ends = factor < 1 - 1e-9;
+  const total = ends ? first / (1 - factor) : NaN;
+  const pieces = n === 1 ? "1 piece" : `${n} pieces`;
+  const place = near ? `from ${n < 10 ? `1/${2 ** n}` : `1/${(2 ** n).toLocaleString("en-US")}`} to 1` : `from 1 to ${(2 ** n).toLocaleString("en-US")}`;
+  const verdict = ends
+    ? `The factor is below 1, so all pieces together have the area ${show(total, 3)}.`
+    : Math.abs(factor - 1) < 1e-9
+      ? "All pieces are equal, and there is no end of them. No value."
+      : "The pieces even grow. No value.";
+  return {
+    prims,
+    caption: `1/x to the power ${show(power, 1)}, ${place}: ${pieces} with the area ${show(sum, 3)}. Each piece has ${show(factor, 3)} times the area of the one before. ${verdict}`,
+    panels: [{ label: "area so far", value: show(sum, 3), state: "active" }, { label: "factor", value: show(factor, 3), state: "compare" }, { label: "whole area", value: ends ? show(total, 3) : "none", state: "path" }],
+  };
+}
+/* end of blocks */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2080,6 +2132,11 @@ const FAMILIES = {
     title: "Three rules, four curves",
     fields: [{ name: "curve", label: "curve", type: "select", value: "smooth", options: [{ value: "smooth", label: "smooth hill" }, { value: "edge", label: "upright edge at the left" }, { value: "corner", label: "corner" }, { value: "turn", label: "one full turn" }] }, { name: "rule", label: "rule", type: "select", value: "parabola", options: [{ value: "slanted", label: "trapezoid" }, { value: "middle", label: "midpoint" }, { value: "parabola", label: "Simpson" }] }, slider("n", "strips", 4, 32, 4, 4)],
     build: roofs,
+  },
+  blocks: {
+    title: "Pieces that double, pieces that halve",
+    fields: [{ name: "side", label: "bad place", type: "select", value: "far", options: [{ value: "far", label: "far out, towards infinity" }, { value: "near", label: "near 0, where it is infinitely high" }] }, slider("p", "power p", 0.3, 2.5, 0.1, 1), slider("n", "pieces", 1, 12, 1, 6)],
+    build: blocks,
   },
   columns: {
     title: "An area between two staircases",
