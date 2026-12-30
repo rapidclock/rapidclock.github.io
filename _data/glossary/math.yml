@@ -30,6 +30,10 @@
 - term: "angular speed"
   home: /math/trigonometry/angles-and-radians/
   definition: "How fast something turns, as an angle per unit of time."
+- term: "antiderivative"
+  also: ["antiderivatives"]
+  home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
+  definition: "A function whose derivative is the given function. If there is one on a stretch, there are infinitely many, and any two of them differ by a constant."
 - term: "arc"
   also: ["arcs"]
   auto: false
@@ -330,6 +334,9 @@
 - term: "determinant"
   home: /math/algebra-refresher/systems-of-linear-equations/
   definition: "One number made from the coefficients of a system of equations. If it is zero, the system has no solution or infinitely many."
+- term: "devil's staircase"
+  home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
+  definition: "A continuous function that climbs from 0 to 1 although it is level almost everywhere. It shows that a slope of 0 outside a set of length zero does not make a function constant."
 - term: "difference quotient"
   also: ["difference quotients"]
   home: /math/differential-calculus/the-derivative-at-a-point/
@@ -495,6 +502,9 @@
   auto: false
   home: /math/functions/what-a-function-is/
   definition: "A rule that gives exactly one output for every allowed input."
+- term: "fundamental theorem of calculus"
+  home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
+  definition: "The area under a continuous function up to x grows at a rate equal to the height at x. And the integral of a rate over a stretch is the change of the quantity: the value at the end minus the value at the start."
 - term: "geometric mean"
   also: ["geometric means"]
   home: /math/advanced-algebra/arithmetic-and-geometric-sequences/
@@ -738,6 +748,9 @@
   also: ["mean-value theorem"]
   home: /math/differential-calculus/the-mean-value-theorem/
   definition: "If a function is continuous on a closed interval and has a derivative inside it, then at some place inside, the derivative equals the average rate of change over the interval. So a change is a rate times a length, if the rate is taken at the right place."
+- term: "measure zero"
+  home: /math/integral-calculus/the-fundamental-theorem-of-calculus/
+  definition: "A set of places has measure zero if it can be covered by pieces whose total length is as small as you like."
 - term: "median"
   auto: false
   home: /math/differential-calculus/maxima-and-minima/

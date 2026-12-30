@@ -705,3 +705,369 @@ def _():
     f.text(x0 - 12, y0 + 5 * c, "ill people,", "ink", 13, "end")
     f.text(x0 - 12, y0 + 5 * c + 17, "by score", "ink", 13, "end")
     return f
+
+
+# -- 10.3 the fundamental theorem of calculus -------------------------------------
+
+
+def _road103(x):
+    """The gradient of the road, in metres per kilometre."""
+    return 30 * x - 3 * x * x
+
+
+def _pass103(x):
+    """Its height above the village, in metres."""
+    return 15 * x * x - x**3
+
+
+@figure("ft-road")
+def _():
+    f = Fig(680, 470, "Two panels above each other over the distance from 0 to 12 kilometres. Top: the gradient of the road. It rises from 0 to 75 at 5 kilometres, falls to 0 at 10 and to −72 at 12. The area above the axis is marked +500, the small area below it −68. Bottom: the height above the village. It rises, most steeply at 5 kilometres, to 500 metres at 10 kilometres, the pass, and falls to 432 metres at 12.")
+    ax = _panel(f, (64, 40, 580, 170), (0, 12.4), (-80, 90), (1, 20), (0, 2, 4, 5, 6, 8, 10, 12), (-60, 0, 40, 80))
+    _under(ax, _road103, 0, 10, "done")
+    _under(ax, _road103, 10, 12, "warn")
+    ax.plot(_road103, "path", 3, domain=(0, 12))
+    ax.label(4.6, 30, "+500", "done", 18, bold=True)
+    ax.label(11.5, -22, "−68", "warn", 14, bold=True)
+    ax.label(0, 90, "gradient g, metres per kilometre", "path", 13, "start", dx=10, dy=-12, bold=True)
+    bx = _panel(f, (64, 270, 580, 150), (0, 12.4), (0, 540), (1, 100), (0, 2, 4, 5, 6, 8, 10, 12), (0, 200, 400))
+    bx.plot(_pass103, "active", 3, domain=(0, 12))
+    for x, s, anchor, dx, dy in ((5, "250, steepest", "end", -12, -4), (10, "pass: 500", "middle", 0, 18), (12, "432", "middle", -4, 20)):
+        bx.dot(x, _pass103(x), "ink")
+        bx.label(x, _pass103(x), s, "ink", 12.5, anchor, dx=dx, dy=dy, bold=True)
+    bx.label(0, 540, "height A, metres above the village", "active", 13, "start", dx=10, dy=-10, bold=True)
+    bx.label(12.4, 0, "kilometres from the village", "ink", 12.5, "end", dy=33)
+    for x in (5, 10):
+        f.line(ax.X(x), ax.Y(-80), bx.X(x), bx.Y(_pass103(x)), "muted", 1.2, dash=True)
+    return f
+
+
+@figure("ft-strip")
+def _():
+    f = Fig(660, 300, "Two panels. Left: a wavy curve f with the area from a to x shaded, and next to it a narrow strip from x to x plus h. Right: this strip, much enlarged. The curve goes up and down in it. A box with a level top has the same area as the strip. Its top meets the curve at a place c between x and x plus h.")
+    w = lambda x: 2.2 + 0.7 * math.sin(1.3 * x) + 0.25 * math.sin(5 * x)  # noqa: E731
+    ax = Axes(f, (44, 44, 280, 200), (0, 6), (0, 3.6), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+    _under(ax, w, 0.6, 4, "done")
+    _under(ax, w, 4, 4.5, "active")
+    ax.plot(w, "path", 3, domain=(0.2, 5.8))
+    ax.label(2.3, 1.1, "*A*(*x*)", "done", 17, bold=True)
+    for x, s in ((0.6, "*a*"), (3.93, "*x*"), (4.75, "*x* + *h*")):
+        ax.label(x, 0, s, "ink", 13, dy=16)
+    ax.label(1, w(1), "*f*", "path", 16, dy=-16, bold=True)
+    z = lambda x: 2 + 0.75 * math.sin(2.6 * x + 0.4) + 0.25 * x  # noqa: E731
+    n = 400
+    mean = sum(z(3 * (k + 0.5) / n) for k in range(n)) / n
+    c = next(3 * k / n for k in range(n) if k > 100 and (z(3 * k / n) - mean) * (z(3 * (k + 1) / n) - mean) <= 0)
+    bx = Axes(f, (392, 44, 240, 200), (0, 3), (0, 3.9), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+    _under(bx, z, 0, 3, "active")
+    bx.plot(z, "path", 3, domain=(0, 3))
+    bx.seg(0, mean, 3, mean, "warn", 2.4)
+    bx.seg(3, 0, 3, mean, "warn", 1.6)
+    bx.seg(c, 0, c, mean, "warn", 1.6, dash=True)
+    bx.dot(c, mean, "warn")
+    for x, s in ((0, "*x*"), (c, "*c*"), (2.95, "*x* + *h*")):
+        bx.label(x, 0, s, "warn" if x == c else "ink", 13.5, dy=16, bold=x == c)
+    bx.label(2, 0.8, "strip = *h* · *f*(*c*)", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("ft-shift")
+def _():
+    f = Fig(660, 310, "Four copies of one curve, shifted up and down. At a and at b there are vertical lines. On each curve a bracket shows the rise from a to b, and all four rises are equal.")
+    g = lambda x: 0.55 * (x - 1.2 * math.cos(1.1 * x))  # noqa: E731
+    ax = Axes(f, (50, 24, 560, 240), (0, 6.6), (-1.2, 6.8), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+    a, b = 1.2, 5
+    for x, s in ((a, "*a*"), (b, "*b*")):
+        ax.seg(x, -1.2, x, 6.7, "muted", 1.2, dash=True)
+        ax.label(x, 0, s, "ink", 15, dx=-11, dy=15, bold=True)
+    for i, c in enumerate((-0.5, 0.75, 2, 3.25)):
+        h = lambda x, c=c: g(x) + c  # noqa: E731
+        ax.plot(h, "active", 2.8, domain=(0.1, 6.2))
+        ax.seg(a, h(a), b, h(a), "done", 1.4, dash=True)
+        ax.seg(b, h(a), b, h(b), "done", 4)
+        ax.dot(a, h(a), "ink")
+        ax.dot(b, h(b), "ink")
+    ax.label(b, 1.3, "always", "done", 13.5, "start", dx=12, bold=True)
+    ax.label(b, 0.7, "*F*(*b*) − *F*(*a*)", "done", 13.5, "start", dx=12, bold=True)
+    return f
+
+
+@figure("ft-collapse")
+def _():
+    f = Fig(690, 320, "Left: the gradient curve from 0 to 10 with five columns, 2 kilometres wide, and in each the number of metres that the road rises on it: 52, 124, 148, 124 and 52. Right: the height curve of the road. The same five numbers stand as upright steps of a staircase that follows the curve. At the right edge the five steps are stacked on each other and reach from 0 to 500.")
+    cuts = (0, 2, 4, 6, 8, 10)
+    tones = ("path", "done", "compare", "active", "new")
+    ax = _panel(f, (46, 40, 260, 230), (0, 10.4), (0, 86), (2, 20), cuts, (0, 40, 80))
+    bx = _panel(f, (386, 40, 230, 230), (0, 10.4), (0, 540), (2, 100), cuts, (0, 100, 300, 500))
+    ax.plot(_road103, "ink", 2.4, domain=(0, 10))
+    for tone, u, v in zip(tones, cuts, cuts[1:]):
+        rise = _pass103(v) - _pass103(u)
+        _column(ax, u, v, rise / 2, tone, 1.6)
+        ax.label((u + v) / 2, 8, f"{rise:.0f}", tone, 14, bold=True)
+        bx.seg(u, _pass103(u), v, _pass103(u), "muted", 1.2, dash=True)
+        bx.seg(v, _pass103(u), v, _pass103(v), tone, 5)
+        top, low = bx.Y(_pass103(v)), bx.Y(_pass103(u))
+        f.rect(640, top, 26, low - top, tone, tone, 1.4)
+        f.text(653, (top + low) / 2, f"{rise:.0f}", tone, 12.5, bold=True)
+    ax.plot(_road103, "ink", 2.4, domain=(0, 10))
+    bx.plot(_pass103, "ink", 2.4, domain=(0, 10))
+    ax.label(0, 86, "gradient × 2 km", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    bx.label(0, 540, "height", "ink", 13, "start", dx=8, dy=-12, bold=True)
+    f.text(653, 30, "500", "ink", 14, bold=True)
+    return f
+
+
+@figure("ft-window")
+def _():
+    f = Fig(660, 270, "A curve and a window under it from the place v to the place u. The window is shaded. At its front, on the right, a narrow strip is marked with a plus. At its back, on the left, a narrow strip is marked with a minus. An arrow shows that the window moves to the right.")
+    w = lambda x: 2.1 + 0.9 * math.sin(0.9 * x + 0.3)  # noqa: E731
+    ax = Axes(f, (40, 44, 580, 170), (0, 8), (0, 3.4), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+    _under(ax, w, 1.8, 5.6, "path")
+    _under(ax, w, 1.4, 1.8, "warn")
+    _under(ax, w, 5.6, 6, "done")
+    ax.plot(w, "ink", 2.8, domain=(0.2, 7.8))
+    ax.label(1.6, 1.3, "−", "warn", 24, bold=True)
+    ax.label(5.8, 0.75, "+", "done", 24, bold=True)
+    ax.label(3.7, 0.9, "stays", "path", 14.5, bold=True)
+    ax.label(1.4, 0, "back *v*", "ink", 13.5, dy=17)
+    ax.label(5.6, 0, "front *u*", "ink", 13.5, dy=17)
+    ax.seg(3, 3.3, 4.6, 3.3, "ink", 2, arrow=True)
+    ax.label(3.8, 3.3, "moves on", "ink", 13, dy=-13)
+    return f
+
+
+@figure("ft-hole")
+def _():
+    f = Fig(690, 300, "Left: the curve 1 over x squared from −1 to 1. It is positive everywhere and shoots up without end on both sides of 0. The area below it is shaded, with a question mark. Right: the curve −1 over x. On the left it rises from 1 at −1 to infinity. On the right it comes from minus infinity and rises to −1 at 1. The two end points are marked, and an arrow shows that the right one lies 2 lower.")
+    ax = _panel(f, (46, 36, 270, 220), (-1.15, 1.15), (0, 16), (0.5, 4), (-1, 0, 1), (0, 4, 8, 12))
+    g = lambda x: 1 / (x * x)  # noqa: E731
+    for a, b in ((-1, -0.25), (0.25, 1)):
+        _under(ax, g, a, b, "done")
+        ax.plot(g, "path", 3, domain=(a, b))
+    ax.area([(-0.25, 0), (-0.25, 16), (0.25, 16), (0.25, 0)], "warn")
+    ax.label(0, 6, "?", "warn", 26, bold=True)
+    ax.label(0.62, 9, "1/*x*²", "path", 15, bold=True)
+    bx = _panel(f, (386, 36, 270, 220), (-1.15, 1.15), (-9, 9), (0.5, 3), (-1, 0, 1), (-6, 0, 6))
+    k = lambda x: -1 / x  # noqa: E731
+    bx.plot(k, "active", 3, domain=(-1, -0.112))
+    bx.plot(k, "active", 3, domain=(0.112, 1))
+    bx.seg(0, -9, 0, 9, "warn", 1.8, dash=True)
+    bx.seg(-1, 1, 1, 1, "muted", 1.2, dash=True)
+    bx.seg(1, 1, 1, -1, "warn", 3)
+    bx.dot(-1, 1, "ink")
+    bx.dot(1, -1, "ink")
+    bx.label(1, 1, "−2", "warn", 15, dy=-14, bold=True)
+    bx.label(-0.62, 5, "−1/*x*", "active", 15, bold=True)
+    return f
+
+
+@figure("ft-secant")
+def _():
+    f = Fig(620, 300, "One piece of a rising curve F between two cuts. The chord joins its two ends. At a place c between the cuts the tangent is parallel to the chord. The upright side of the triangle under the chord is the rise, and it is marked f of c times the width.")
+    g = lambda x: 0.5 + 0.2 * x + 0.13 * x * x  # noqa: E731
+    ax = Axes(f, (44, 26, 480, 220), (0, 6.2), (0, 6), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+    a, b = 1.2, 5.2
+    c = (a + b) / 2
+    s = (g(b) - g(a)) / (b - a)
+    ax.plot(g, "path", 3, domain=(0.1, 5.8))
+    ax.seg(a, g(a), b, g(b), "done", 2.4)
+    ax.seg(a, g(a), b, g(a), "done", 1.4, dash=True)
+    ax.seg(b, g(a), b, g(b), "done", 4)
+    ax.seg(c - 1.5, g(c) - 1.5 * s, c + 1.5, g(c) + 1.5 * s, "warn", 2.4)
+    ax.dot(c, g(c), "warn")
+    ax.seg(c, 0, c, g(c), "warn", 1.2, dash=True)
+    for x, t in ((a, "start"), (c, "*c*"), (b, "end")):
+        ax.label(x, 0, t, "warn" if x == c else "ink", 14, dy=16, bold=x == c)
+    ax.label(5.7, g(5.7), "*F*", "path", 17, "start", dx=6, dy=4, bold=True)
+    ax.label(b, (g(a) + g(b)) / 2, "rise =", "done", 13.5, "start", dx=12, dy=-9, bold=True)
+    ax.label(b, (g(a) + g(b)) / 2, "*f*(*c*) · width", "done", 13.5, "start", dx=12, dy=9, bold=True)
+    return f
+@figure("ft-heater")
+def _():
+    f = Fig(660, 310, "The heat for one kilogram and one degree against the temperature in kelvin, from 350 to 900. The curve rises from 1.00 to 1.20, quickly at first and then more slowly. The area under it is divided by an upright line at 636 kelvin into two equal halves. A dashed line at 625, the middle of the stretch, stands a little to the left of it.")
+    c = lambda t: 1.06 + 0.00018 * t - 15000 / (t * t)  # noqa: E731
+    ax = _panel(f, (58, 40, 560, 220), (330, 920), (0, 1.35), (50, 0.2), (350, 450, 550, 636, 700, 800, 900), (0, 0.4, 0.8, 1.2))
+    _under(ax, c, 350, 636, "path")
+    _under(ax, c, 636, 900, "done")
+    ax.plot(c, "warn", 3, domain=(350, 900))
+    ax.seg(636, 0, 636, c(636), "ink", 2.2)
+    ax.seg(625, 0, 625, c(625), "muted", 1.4, dash=True)
+    ax.label(490, 0.55, "309 kJ", "path", 17, bold=True)
+    ax.label(770, 0.55, "309 kJ", "done", 17, bold=True)
+    ax.label(330, 1.35, "kilojoules per kilogram and degree", "ink", 13, "start", dx=8, dy=-12)
+    ax.label(920, 0, "kelvin", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("ft-bow")
+def _():
+    f = Fig(640, 320, "Force in newtons against the draw in metres, from 0 to 0.5. The curve of the bow rises steeply at first and flattens towards 180 newtons at 0.5 metres. The straight line of a spring goes from 0 to the same point. The triangle below the line is marked 45 joules, the region between line and curve 10 joules.")
+    b = lambda x: 600 * x - 480 * x * x  # noqa: E731
+    ax = _panel(f, (62, 36, 530, 230), (0, 0.54), (0, 200), (0.1, 40), (0, 0.1, 0.2, 0.3, 0.4, 0.5), (0, 40, 80, 120, 160))
+    ax.area([(0, 0), (0.5, 180), (0.5, 0)], "path")
+    ax.area([(0, 0)] + [(k / 100, b(k / 100)) for k in range(51)], "done")
+    ax.seg(0, 0, 0.5, 180, "path", 2.4)
+    ax.plot(b, "done", 3, domain=(0, 0.5))
+    ax.dot(0.5, 180, "ink")
+    ax.label(0.37, 48, "spring: 45 J", "path", 15.5, bold=True)
+    ax.label(0.25, 105, "+10 J", "done", 14.5, bold=True)
+    ax.label(0.2, b(0.2), "bow", "done", 15, "end", dx=-8, dy=-12, bold=True)
+    ax.label(0, 200, "newtons", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(0.54, 0, "metres of draw", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("ft-joint")
+def _():
+    f = Fig(660, 470, "Two panels above each other over the angle of the first shaft from 0 to 180 degrees. Top: the rate of the second shaft. It falls from 1.25 to 0.8 at 90 degrees and rises to 1.25 again. The area below it is shaded. Bottom: the antiderivative of the program. It rises from 0 to 90 degrees, jumps down to −90 at the middle and rises to 0. A dashed copy of the right-hand branch, lifted by 180 degrees, continues the left-hand branch without a jump and reaches 180.")
+    r = lambda d: 0.8 / (0.64 * math.cos(math.radians(d)) ** 2 + math.sin(math.radians(d)) ** 2)  # noqa: E731
+    F = lambda d: math.degrees(math.atan(1.25 * math.tan(math.radians(d))))  # noqa: E731
+    marks = (0, 45, 90, 120, 180)
+    ax = _panel(f, (62, 36, 560, 120), (0, 186), (0, 1.5), (15, 0.5), marks, (0, 0.8, 1.25))
+    _under(ax, r, 0, 180, "done")
+    ax.plot(r, "path", 3, domain=(0, 180))
+    ax.label(0, 1.5, "rate of the second shaft", "path", 13, "start", dx=10, dy=-11, bold=True)
+    bx = _panel(f, (62, 216, 560, 206), (0, 186), (-95, 190), (15, 45), marks, (-90, 0, 90, 180))
+    bx.plot(F, "warn", 3, domain=(0, 89.9))
+    bx.plot(F, "warn", 3, domain=(90.1, 180))
+    bx.plot(lambda d: F(d) + 180, "done", 3, domain=(90.1, 180), dash=True)
+    bx.seg(90, -90, 90, 90, "warn", 1.4, dash=True)
+    bx.dot(90, 90, "warn", hollow=True)
+    bx.dot(90, -90, "warn", hollow=True)
+    bx.dot(120, F(120), "warn")
+    bx.dot(120, F(120) + 180, "done")
+    bx.label(120, F(120), "−65.2°", "warn", 13, "start", dx=8, dy=12, bold=True)
+    bx.label(120, F(120) + 180, "114.8°", "done", 13, "start", dx=10, dy=10, bold=True)
+    bx.label(140, 172, "repaired", "done", 13.5, "end", dx=-10, bold=True)
+    bx.label(45, 100, "the program's *F*", "warn", 13.5, bold=True)
+    bx.label(186, -95, "degrees of the first shaft", "ink", 12.5, "end", dy=33)
+    return f
+
+
+_POND103 = ((0, 0), (2, 4), (4, 0), (6, -2), (8, -2), (9, 0), (10, 2))
+
+
+@figure("ft-pond")
+def _():
+    f = Fig(660, 280, "The net flow into a pond in cubic metres per hour over ten hours, made of straight pieces: from 0 up to 4 at 2 hours, down through 0 at 4 hours to −2 at 6 hours, level at −2 until 8 hours, then up through 0 at 9 hours to 2 at 10 hours.")
+    ax = _panel(f, (52, 30, 570, 200), (0, 10.3), (-2.6, 4.6), (1, 1), (2, 4, 6, 8, 9, 10), (-2, 0, 2, 4))
+    ax.area([(0, 0), (2, 4), (4, 0)], "done")
+    ax.area([(4, 0), (6, -2), (8, -2), (9, 0)], "warn")
+    ax.area([(9, 0), (10, 2), (10, 0)], "done")
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in _POND103], "path", None, 3)
+    ax.label(0, 4.6, "cubic metres per hour", "ink", 13, "start", dx=10, dy=-8)
+    ax.label(10.3, -2.6, "hours", "ink", 13, "end", dy=33)
+    ax.label(6.6, 2.4, "*f*", "path", 18, bold=True)
+    return f
+
+
+@figure("ft-pond2")
+def _():
+    f = Fig(660, 280, "The area so far. It starts at 0, bends upwards to 4 at 2 hours, bends over to its hill of 8 at 4 hours, falls to 6 at 6 hours, runs down a straight line to 2 at 8 hours, reaches its valley of 1 at 9 hours and rises to 2 at 10 hours.")
+
+    def area(x):
+        total = 0.0
+        for (a, u), (b, v) in zip(_POND103, _POND103[1:]):
+            e = min(max(x, a), b)
+            total += (e - a) * (u + (u + (v - u) * (e - a) / (b - a))) / 2
+        return total
+
+    ax = _panel(f, (52, 30, 570, 200), (0, 10.3), (0, 9), (1, 1), (0, 2, 4, 6, 8, 9, 10), (0, 2, 4, 6, 8))
+    ax.plot(area, "active", 3, domain=(0, 10))
+    for x, _u in _POND103:
+        ax.dot(x, area(x), "ink")
+    ax.label(4, 8, "hill", "ink", 13.5, dy=-14, bold=True)
+    ax.label(9, 1, "valley", "ink", 13.5, dy=-16, bold=True)
+    ax.label(2, 4, "steepest", "ink", 13.5, "end", dx=-10, dy=-6, bold=True)
+    ax.label(7, 4, "straight", "ink", 13.5, "start", dx=12, dy=-6, bold=True)
+    ax.label(0, 9, "cubic metres", "ink", 13, "start", dx=10, dy=-10)
+    ax.label(10.3, 0, "hours", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("ft-layers")
+def _():
+    f = Fig(690, 270, "Three drawings. First: a dark disc for the nut with rings around it up to a radius of 9 millimetres, one ring shaded and marked with its thickness dr. Second: a square with the side s and two strips, one on the right and one at the top. Third: a square with its centre marked and half side r. It has strips on all four sides.")
+    x, y, k = 120, 126, 11
+    for r in (9, 8.5, 8, 7.5):
+        f.circle(x, y, r * k, "active", "active" if r == 9 else None, 1.4)
+    f.circle(x, y, 7 * k, "warn", "warn", 2)
+    f.text(x, y, "nut, 7 mm", "warn", 14, bold=True)
+    f.text(x, 246, "out to 9 mm", "active", 13, bold=True)
+    x0, y0, s, d = 300, 66, 130, 16
+    f.rect(x0, y0, s, s, "path", "path", 2)
+    f.poly([(x0, y0), (x0, y0 - d), (x0 + s, y0 - d), (x0 + s, y0)], "done", "done", 1.4, closed=True)
+    f.poly([(x0 + s, y0), (x0 + s + d, y0), (x0 + s + d, y0 + s), (x0 + s, y0 + s)], "done", "done", 1.4, closed=True)
+    f.dot(x0, y0 + s, "ink", 5)
+    f.text(x0 + s / 2, y0 + s / 2, "*s*²", "path", 18, bold=True)
+    f.text(x0 + s / 2, y0 + s + 18, "*s*", "ink", 15)
+    f.text(x0 + s / 2 + 8, 246, "two strips: 2*s* · *ds*", "done", 13, bold=True)
+    x0 = 512
+    f.rect(x0, y0, s, s, "path", "path", 2)
+    for pts in (((0, 0), (0, -d), (s, -d), (s, 0)), ((s, 0), (s + d, 0), (s + d, s), (s, s)), ((0, s), (0, s + d), (s, s + d), (s, s)), ((0, 0), (-d, 0), (-d, s), (0, s))):
+        f.poly([(x0 + a, y0 + b) for a, b in pts], "done", "done", 1.4, closed=True)
+    f.dot(x0 + s / 2, y0 + s / 2, "ink", 5)
+    f.line(x0 + s / 2, y0 + s / 2, x0 + s, y0 + s / 2, "ink", 1.6)
+    f.text(x0 + 0.75 * s, y0 + s / 2 - 12, "*r*", "ink", 15)
+    f.text(x0 + s / 2, 246, "four strips: 8*r* · *dr*", "done", 13, bold=True)
+    return f
+
+
+@figure("ft-average")
+def _():
+    f = Fig(660, 290, "Sales in euros a day over the days from −5 to 12. The rate of the sales is level at 2,000 until day 0, jumps to 1,400 and stays there. The average over seven days is level at 2,000 until day 0, falls along a straight line to 1,400 at day 7 and is level after that.")
+    ax = _panel(f, (66, 30, 560, 200), (-5, 12.4), (1200, 2150), (1, 200), (-4, 0, 3.5, 7, 12), (1400, 1700, 2000), show, _thousands)
+    ax.seg(-5, 2000, 0, 2000, "path", 3)
+    ax.seg(0, 2000, 0, 1400, "path", 1.4, dash=True)
+    ax.seg(0, 1400, 12, 1400, "path", 3)
+    f.poly([(ax.X(x), ax.Y(y) - 4) for x, y in ((-5, 2000), (0, 2000), (7, 1400), (12, 1400))], "warn", None, 3)
+    ax.label(3.5, 1700, "average *M*", "warn", 14.5, "start", dx=14, dy=-8, bold=True)
+    ax.label(0, 1400, "sales *f*", "path", 14.5, "end", dx=-10, dy=-4, bold=True)
+    ax.label(12.4, 1200, "days since the opening next door", "ink", 12.5, "end", dy=33)
+    return f
+
+
+@figure("ft-path")
+def _():
+    f = Fig(560, 330, "The plane of the two features. x1 runs to the right from 0 to 4, x2 upwards from 0 to 2. The region to the right of the slanting line x1 minus x2 equals 1 is shaded: there the network answers. A straight arrow goes from the baseline at (0, 0) to the input at (3, 1). It crosses the slanting line at (1.5, 0.5), exactly in its middle.")
+    ax = _panel(f, (50, 30, 470, 240), (0, 4), (0, 2.04), (1, 1), (0, 1, 2, 3, 4), (0, 1, 2))
+    ax.area([(1, 0), (3.04, 2.04), (4, 2.04), (4, 0)], "done")
+    ax.seg(1, 0, 3.04, 2.04, "done", 2.4)
+    ax.seg(0, 0, 3, 1, "path", 3, arrow=True)
+    ax.dot(0, 0, "ink")
+    ax.dot(1.5, 0.5, "warn")
+    ax.dot(3, 1, "ink")
+    ax.label(1.5, 0.5, "α = ½", "warn", 14, "end", dx=-8, dy=-14, bold=True)
+    ax.label(3, 1, "input (3, 1)", "ink", 13.5, dy=-16, bold=True)
+    ax.label(0, 0, "baseline", "ink", 13.5, "start", dx=10, dy=-52, bold=True)
+    ax.label(3.2, 0.35, "answers: *x*₁ − 1 − *x*₂", "done", 13.5, bold=True)
+    ax.label(0.9, 1.5, "silent: 0", "muted", 15, bold=True)
+    ax.label(4, 0, "feature *x*₁", "ink", 13, "end", dy=34)
+    ax.label(0, 2.04, "feature *x*₂", "ink", 13, "start", dx=8, dy=-12)
+    return f
+
+
+@figure("ft-stairs")
+def _():
+    f = Fig(600, 340, "The devil's staircase from (0, 0) to (1, 1). The longest level piece lies at the height one half, from one third to two thirds. Two shorter ones lie at one quarter and three quarters, four still shorter ones at one eighth, three eighths and so on. Between them the curve climbs through smaller and smaller copies of the same picture.")
+    ax = _panel(f, (56, 26, 490, 260), (0, 1), (0, 1.02), (1 / 9, 0.25), (0, 1 / 3, 2 / 3, 1), (0, 0.25, 0.5, 0.75, 1), lambda v: {0: "0", 1: "1"}.get(v, "⅓" if v < 0.5 else "⅔"), lambda v: {0: "0", 0.25: "¼", 0.5: "½", 0.75: "¾", 1: "1"}[v])
+    flats, points = [], []
+
+    def build(a, b, low, high, depth):
+        if depth == 0:
+            points.extend([(a, low), (b, high)])
+            return
+        third, mid = (b - a) / 3, (low + high) / 2
+        build(a, a + third, low, mid, depth - 1)
+        flats.append((a + third, b - third, mid, depth))
+        build(b - third, b, mid, high, depth - 1)
+
+    build(0, 1, 0, 1, 7)
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in points], "path", None, 2)
+    for a, b, h, depth in flats:
+        if depth >= 4:
+            ax.seg(a, h, b, h, "warn", 3)
+    ax.label(0.5, 0.5, "level: ⅓", "warn", 13.5, dy=-13, bold=True)
+    ax.label(2 / 9 - 1 / 18, 0.25, "¹⁄₉", "warn", 13, dy=-13, bold=True)
+    ax.label(8 / 9 - 1 / 18, 0.75, "¹⁄₉", "warn", 13, dy=-13, bold=True)
+    return f

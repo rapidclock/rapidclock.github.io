@@ -10,7 +10,7 @@ prereqs:
   - /math/advanced-algebra/sums-worth-knowing/
   - /math/advanced-algebra/infinite-geometric-series/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/the-fundamental-theorem-of-calculus/
 ---
 
 ## The problem

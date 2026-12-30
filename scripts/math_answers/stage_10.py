@@ -193,3 +193,80 @@ def _(a):
     rows = [order[i:].count("n") for i, k in enumerate(order) if k == "p"]
     a("paper, columns and layers", columns == [2, 5, 5, 6, 7, 8, 8, 8, 9, 10] and rows == [10, 10, 9, 9, 9, 7, 6, 5, 2, 1] and sum(columns) == sum(rows) == 68, says="2, 5, 5, 6, 7, 8, 8, 8, 9 and 10, together 68")
     a("paper, work it", 0.5 * 0.5 + 0.5 == 0.75 and (50 + 50 / 2) / 100 == 0.75 and 0.5 * (0.5 + 1) == 0.75 and 90 * 45 / (10 * 90) == 4.5 and 90 * 5 / 900 == 0.5, says="90 · 45/(10 · 90) = 4.5")
+
+
+# ----- 10.3 the fundamental theorem of calculus -----
+
+
+@page(S + "the-fundamental-theorem-of-calculus/")
+def _(a):
+    exp, ln, sqrt, sin, cos, tan, atan, pi = math.exp, math.log, math.sqrt, math.sin, math.cos, math.tan, math.atan, math.pi
+    g, A = lambda x: 30 * x - 3 * x * x, lambda x: 15 * x * x - x**3
+    a("opening, Ana", rounds_to(_sums(g, 0, 12, 60)[3], "432.1") and A(12) == 432 and g(5) == 75, says="After half an hour she has 432.1 metres")
+    a("step 1, the table", [g(x) for x in (0, 2, 4, 5, 8, 10, 12)] == [0, 48, 72, 75, 48, 0, -72] and [A(x) for x in (0, 2, 4, 5, 8, 10, 12)] == [0, 52, 176, 250, 448, 500, 432], says="| A(x) | 0 | 52 | 176 | 250 | 448 | 500 | 432 |")
+    a("step 2, the strip", close(A(4.1), 183.229) and close((A(4.1) - A(4)) / 0.1, 72.29) and rounds_to(g(4.1), "72.57"), says="7.229 metres on 0.1 kilometres, a rate of 72.29")
+    a("step 3", A(6) - A(2) == 272 and A(6) == 324, says="climbs 324 − 52 = 272 metres")
+    table = [(lambda x: x**2.5, lambda x: x**3.5 / 3.5), (lambda x: 1 / x, ln), (lambda x: exp(-0.7 * x), lambda x: exp(-0.7 * x) / -0.7), (lambda x: cos(3 * x), lambda x: sin(3 * x) / 3), (lambda x: sin(3 * x), lambda x: -cos(3 * x) / 3), (lambda x: 1 / (1 + x * x), atan)]
+    a("step 4, the table", all(close(_area(f, 0.5, 2.3), H(2.3) - H(0.5), 1e-5) for f, H in table), says="| 1/(1 + x²) | arctan x | all x |")
+    a("step 4, open accounts", rounds_to(24 / pi, "7.64") and close(_area(lambda s: cos(pi * s / 12), -6, 6), 24 / pi, 1e-5) and close(_area(sin, 0, pi), 2, 1e-5) and close(_area(lambda x: 1 / (1 + x * x), 0, 1), pi / 4, 1e-6), says="= \\frac{24}{\\pi} = 7.64")
+    a("step 5, up and down", A(10) - (A(12) - A(10)) == 568, says="and that is 568")
+    K = lambda x: A(x + 1) - A(x)
+    a("step 6, hardest kilometre", close(K(4.5), 74.75) and K(4.4) < K(4.5) > K(4.6) and close(g(5.5), g(4.5)), says="with a climb of 74.75 metres")
+
+    c, Q = lambda T: 1.06 + 0.00018 * T - 15000 / T**2, lambda T: 1.06 * T + 0.00009 * T * T + 15000 / T
+    H = Q(900) - Q(350)
+    a("example 1, (a)", _all([(Q(900), "1043.567"), (Q(350), "424.882"), (H, "618.685"), (120 * H, "74242"), (120 * H / 3600, "20.6")]) and close(_area(c, 350, 900), H, 1e-3), says="so the heater stores 20.6 kilowatt-hours")
+    a("example 1, (b)", _all([(c(350), "1.0006"), (c(900), "1.2035"), (c(350) * 550, "550.3"), ((c(350) + c(900)) * 275, "606.1"), (100 * (1 - 550.3 / 618.7), "11"), (100 * (1 - 606.1 / 618.7), "2")]), says="1.102 · 550 = 606.1")
+    a("example 1, (c)", _all([(Q(625), "721.66"), (c(625), "1.134"), (12.56 / 1.134, "11.1"), (Q(636.1), "734.26"), ((Q(900) + Q(350)) / 2, "734.22")]) and abs(Q(636.07) - 734.22) < 0.02, says="The heater is half full at 636 kelvin or 363 °C")
+    a("example 1, (d)", _all([(2.6 / 120 / c(350), "0.02165"), (156 / 120 / c(350), "1.30"), (156 / 120 / c(900), "1.08"), (74242 / 2.6, "28555"), (1.2035 * 550, "662")]), says="Filling takes 74,242/2.6 = 28,555 seconds")
+    W = lambda x: 300 * x * x - 160 * x**3
+    a("example 2", close(W(0.5), 55) and close(W(0.4), 37.76) and _all([(sqrt(3300), "57.4"), (57.4 * 3.6, "207"), (W(0.4) / W(0.5), "0.687"), (sqrt(0.687), "0.829"), (W(0.5) - W(0.49), "1.79")]) and close(180 * 0.25, 45) and close(0.75 * 55, 41.25), says="(Exactly it is 1.79.)")
+    r = lambda x: 0.8 / (0.64 * cos(x) ** 2 + sin(x) ** 2)
+    deg = math.degrees
+    a("example 3", close(_area(r, 0, pi), pi, 1e-6) and _all([(deg(_area(r, 0, 2 * pi / 3)), "114.8"), (deg(atan(1.25 * tan(2 * pi / 3))), "-65.2"), (deg(atan(1.25)), "51.3"), (deg(math.acos(0.8)), "36.9")]) and close(r(0), 1.25) and close(r(pi / 2), 0.8) and close(1 / 0.64, 1.5625), says="From 0 to 120° it is 90° + (−65.2° − (−90°)) = 114.8°")
+
+    a(1, close(_area(lambda x: 3 * x * x - 4 * x + 1, 0, 2), 2, 1e-5) and close(_area(lambda x: 6 / sqrt(x), 1, 4), 12, 1e-5) and close(_area(lambda x: exp(2 * x), 0, ln(3)), 4, 1e-5) and close(_area(lambda x: sin(3 * x), 0, pi / 6), 1 / 3, 1e-5) and close(_area(lambda x: 1 / x, 2, 2 * math.e), 1, 1e-5) and close(_area(lambda x: 1 / (1 + x * x), 0, sqrt(3)), pi / 3, 1e-5), says="(a) 2. (b) 12. (c) 4. (d) ⅓. (e) 1. (f) π/3.")
+    slope = lambda F_, x, h=1e-4: (F_(x + h) - F_(x - h)) / (2 * h)
+    a(2, close(slope(lambda x: _area(lambda t: sqrt(1 + t**3), x, 5), 2), -3, 1e-4) and close(slope(lambda x: _area(lambda t: exp(-t * t), 0, x * x), 0.9), 1.8 * exp(-(0.9**4)), 1e-4) and close(_area(lambda t: 1 / t, 1.7, 3.4), ln(2), 1e-5), says="2x·e^(−x⁴)")
+    pond = ((0, 0), (2, 4), (4, 0), (6, -2), (8, -2), (9, 0), (10, 2))
+    run, total = [0], 0
+    for (s, u), (t, v) in zip(pond, pond[1:]):
+        total += (t - s) * (u + v) / 2
+        run.append(total)
+    a(3, run == [0, 4, 8, 6, 2, 1, 2] and min(run[2:]) + 5 == 6, says="| A | 0 | 4 | 8 | 6 | 2 | 1 | 2 |")
+    a(4, close(_area(lambda x: sin(2 * x), 0, pi / 4), 0.5, 1e-5) and close(_area(abs, -3, 1), 5, 1e-3) and rounds_to(-ln(2), "-0.693") and close(_area(lambda x: (x * x + 1) ** 2, 0, 1), 28 / 15, 1e-5) and rounds_to(28 / 15, "1.867") and close((0.25 + 1) ** 2, 1.5625), says="(e) 28/15.")
+    a(5, all(close(_area(cos, 0, -x), -_area(cos, 0, x), 1e-6) for x in (1, 2.5)), says="(d) False. (e) True. (f) True.")
+    U = lambda t: 135 * t * t * (0.2 - t)
+    a(6, close(_area(U, 0, 0.2), 0.018, 1e-6) and close(_area(lambda t: 2 * U(2 * t), 0, 0.1), 0.018, 1e-6) and rounds_to(U(54 / 405), "0.16") and close(0.018 / 0.015, 1.2) and max(U(k / 1000) for k in range(201)) <= U(54 / 405) and close(0.0006 / 6, 0.0001), says="(b) 1.2 tesla.")
+    C = lambda t: 80 * exp(-0.008 * t)
+    a(7, _all([(_area(C, 0, 240), "8534"), (870 / 8534, "0.1019"), (0.1019 * 10000, "1019"), (240 * C(120), "7352"), (3.625 / C(120), "0.118"), (100 * (118.3 / 101.9 - 1), "16"), (C(120), "30.6")]) and abs(0.853 * 1019 - 870) < 1, says="(c) 118 is 16 per cent too large.")
+    a(8, _all([(4 * pi / 3 * 386, "1617"), (4 * pi / 3 * 343, "1437"), (386 / 7.29, "53"), (160 / (4 * pi * 49), "0.26"), (160 / (4 * pi * 81), "0.16"), (1617 / 160, "10.1"), (128 * pi * 4, "1608")]), says="0.26 and 0.16 mm a minute, 10.1 minutes")
+    flow = lambda t: 900 * 3600 * sin(pi * t / 6.2)
+    a(9, _all([(_area(flow, 0, 6.2) / 1e6, "12.79"), (12.79 / 5.2, "2.46"), (_area(flow, 0, 2) / 1e6, "3.01"), (301 / 12.79, "24"), (3.24 / 5.2, "0.62"), (900 * 2 / pi, "573"), (573 * 3600 * 6.2 / 1e6, "12.79"), (cos(2 * pi / 6.2), "0.5290")]), says="(d) 2/π of the top: 573.")
+    sales = lambda t: 2000 if t < 0 else 1400
+    M = lambda x: (2000 * max(0, 7 - x) + 1400 * min(7, x)) / 7
+    a(10, close(M(3.5), 1700) and close(M(7), 1400) and close(M(9), 1400) and rounds_to(600 / 7, "86") and close((1900 - 2600) / 7, -100) and sales(-1) == 2000, says="M shows 1,700")
+    a(11, close(1 + 2 * _area(lambda t: exp(2 * t), 0, 1.3), exp(2.6), 1e-4) and close(_area(lambda t: t / 2, 0, 6), 9), says="(a) 2x. (b) None. (c) e^(2x). (d) x/2.")
+    rough = lambda x: 2 * x * sin(1 / x) - cos(1 / x)
+    a(12, rounds_to(2 * sin(1), "1.683") and abs(2 * _area(rough, 0.001, 1, 200000) - 2 * sin(1)) < 1e-4, says="2 sin 1 = 1.683")
+    sq = lambda n: F(n * (n - 1) * (n - 2), 3) + F(n * (n - 1), 2)
+    a(13, all(sum(k * k for k in range(n)) == sq(n) == F(n * (n - 1) * (2 * n - 1), 6) and sum(k * 2**k for k in range(n)) == (n - 2) * 2**n + 2 for n in range(1, 30)), says="and 2 · 16 + 2 = 34")
+
+    relu = lambda z: max(z, 0)
+
+    def shares(slopes, x, m, where):
+        out = [0.0, 0.0]
+        for k in range(m):
+            al = (k + where) / m
+            for i, s in enumerate(slopes(al * x[0], al * x[1])):
+                out[i] += x[i] * s / m
+        return out
+
+    net = lambda u, v: relu(relu(u) - 1 - relu(v))
+    ns = lambda u, v: (1, -1) if net(u, v) > 0 else (0, 0)
+    s1, s2, s3 = shares(ns, (3, 1), 10000, 0.5), shares(ns, (2.5, 0.8), 20, 1), shares(ns, (2.5, 0.8), 100000, 0.5)
+    a("paper, (a) and (b)", close(s1[0], 1.5, 1e-3) and close(s1[1], -0.5, 1e-3) and net(3, 1) == 1 and net(0, 0) == 0, says="So the shares are 3 · ½ = 1.5 and 1 · (−½) = −0.5.")
+    a("paper, (c)", close(s2[0], 1.125) and close(s2[1], -0.36) and _all([(s3[0], "1.029"), (s3[1], "-0.329"), (net(2.5, 0.8), "0.700"), (1 / 1.7, "0.588"), (1 - 1 / 1.7, "0.4118"), (100 * (0.765 / 0.7 - 1), "9")]), says="their sum is 0.765, off by 9 per cent")
+    a("paper, (d)", close(sum(F(2**k, 3 ** (k + 1)) for k in range(80)), 1), says="= \\frac{1/3}{1 - 2/3} = 1$$")
+    step = lambda z: 1 if z > 0 else 0
+    a("paper, (e)", shares(lambda u, v: (step(u - v), 1 - step(u - v)), (1, 1), 50, 1) != shares(lambda u, v: (1 - step(v - u), step(v - u)), (1, 1), 50, 1) and all(v + relu(u - v) == u + relu(v - u) == max(u, v) for u in range(-3, 4) for v in range(-3, 4)), says="One function, two answers.")

@@ -1547,6 +1547,66 @@ function cuts(p) {
 }
 /* end of cuts */
 
+/* The area that has been swept so far, as a second curve whose slope is the height of the first. */
+const SWEEPS = {
+  road: { label: "1.2 − 0.075x²", f: (x) => 1.2 - 0.075 * x * x, area: (x) => 1.2 * x - 0.025 * x ** 3 },
+  wave: { label: "2·cos(0.6x)", f: (x) => 2 * Math.cos(0.6 * x), area: (x) => (2 / 0.6) * Math.sin(0.6 * x) },
+  step: { label: "0.7, then −1: a jump at 3", f: (x) => (x < 3 ? 0.7 : -1), area: (x) => (x < 3 ? 0.7 * x : 2.1 - (x - 3)), breaks: 3 },
+  bell: {
+    label: "1.8·e^(−x²/4), no formula",
+    f: (x) => 1.8 * Math.exp((-x * x) / 4),
+    // No formula exists, so the area is a sum of 200 columns with the height in the middle.
+    area: (x) => { let s = 0; for (let k = 0; k < 200; k++) s += 1.8 * Math.exp(-((((k + 0.5) * x) / 200) ** 2) / 4); return (s * x) / 200; },
+  },
+};
+
+function sweep(p) {
+  const s = SWEEPS[p.which] || SWEEPS.road;
+  const a = num(p.a, 0, -8, 8);
+  const x = num(p.x, 3, -8, 8);
+  const area = (v) => s.area(v) - s.area(a);
+  const prims = [];
+  // Fill between the start and the end, one piece for each sign.
+  const n = 240;
+  let run = [];
+  let sign = 0;
+  let count = 0;
+  const flush = () => {
+    if (run.length > 1) prims.push({ k: "path", id: `s${count++}`, closed: true, fill: true, state: sign * (x - a) > 0 ? "done" : "warn", width: 1, points: [[sx(run[0][0]), sy(0)], ...run.map(([u, v]) => [sx(u), sy(v)]), [sx(run[run.length - 1][0]), sy(0)]] });
+    run = [];
+  };
+  for (let k = 0; k <= n; k++) {
+    const u = a + ((x - a) * k) / n;
+    const v = s.f(u);
+    if (Math.sign(v) !== sign) { flush(); sign = Math.sign(v); }
+    run.push([u, v]);
+  }
+  flush();
+  if (s.breaks) prims.push(...curve("f1", s.f, "path", { from: -9, to: s.breaks - 1e-6, width: 3 }), ...curve("f2", s.f, "path", { from: s.breaks, to: 9, width: 3 }));
+  else prims.push(...curve("f1", s.f, "path", { from: -9, to: 9, width: 3 }));
+  prims.push(...curve("whole", area, "active", { from: -9, to: 9, width: 1.5, dashed: true }), ...curve("sofar", area, "active", { from: Math.min(a, x), to: Math.max(a, x), width: 3 }));
+  const h = s.f(x);
+  const y = area(x);
+  const corner = s.breaks === x;
+  const reach = 1.6 / Math.hypot(1, h);
+  if (inView(x, y)) {
+    prims.push(segment("link", x, 0, x, y, "muted", { dashed: true, width: 1.5 }));
+    if (!corner) prims.push(segment("slope", x - reach, y - reach * h, x + reach, y + reach * h, "compare", { width: 3 }));
+    prims.push({ k: "dot", id: "now", x: sx(x), y: sy(y), r: 6, state: "active" });
+  }
+  prims.push({ k: "dot", id: "top", x: sx(x), y: sy(h), r: 5, state: "path" });
+  prims.push(note("n0", 0, s.breaks ? "f = 0.7, then −1" : `f = ${s.label.split(",")[0]}`, "path"), note("n1", 1, `start ${show(a)}, end ${show(x)}`, "muted"));
+  const words = corner
+    ? "Here f jumps, and the area has a corner: a slope of 0.7 on the left and of −1 on the right, but none at the place itself."
+    : `There f has the height ${show(h, 3)}, and that is the slope of the second curve at this place.`;
+  return {
+    prims,
+    caption: `Swept from ${show(a)} to ${show(x)}, the area is ${show(y, 3)}. ${words}${a === 0 ? "" : " Another start only shifts the second curve up or down."}`,
+    panels: [{ label: "height f(x)", value: show(h, 3), state: "path" }, { label: "area so far", value: show(y, 3), state: "active" }, { label: "its slope", value: corner ? "none" : show(h, 3), state: "compare" }],
+  };
+}
+/* end of sweep */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1682,6 +1742,11 @@ const FAMILIES = {
     title: "Random cuts, random readings",
     fields: [{ name: "which", label: "function", type: "select", value: "hollow", options: Object.entries(CUTTABLE).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "number of pieces n", 1, 80, 1, 6), slider("deal", "deal", 1, 50, 1, 1)],
     build: cuts,
+  },
+  sweep: {
+    title: "The area so far and its slope",
+    fields: [{ name: "which", label: "function f", type: "select", value: "road", options: Object.entries(SWEEPS).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "start a", -8, 8, 0.5, 0), slider("x", "end x", -8, 8, 0.1, 3)],
+    build: sweep,
   },
   columns: {
     title: "An area between two staircases",
