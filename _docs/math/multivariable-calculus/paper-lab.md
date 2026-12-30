@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/multivariable-calculus/mixed-practice/
 next:
-  - /math/multivariable-calculus/
+  - /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
 ---
 
 Three papers, and in each of them somebody looks for the best place in a landscape.

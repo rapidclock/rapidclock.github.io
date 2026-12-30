@@ -614,6 +614,10 @@
   auto: false
   home: /math/functions/transformations/
   definition: "A function with the same value at x and at −x. Its graph is its own mirror image in the y-axis."
+- term: "event"
+  auto: false
+  home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+  definition: "A group of outcomes. The event happens if the result is one of its members, as the sum 7 happens in six of the 36 throws of two dice."
 - term: "expanding"
   also: ["expand", "expanded"]
   auto: false
@@ -843,6 +847,9 @@
 - term: "in phase"
   home: /math/trigonometry/adding-waves/
   definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."
+- term: "inclusion and exclusion"
+  home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+  definition: "The way to find the probability that at least one of several events happens: add the single ones, subtract all pairs, add all threes, and so on, so that every outcome is counted exactly once."
 - term: "indefinite"
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   definition: "Said of a symmetric matrix whose quadratic form takes positive and negative values. The landscape is a saddle."
@@ -1185,6 +1192,9 @@
   auto: false
   home: /math/algebra-refresher/fractions-ratios-percentages/
   definition: "The one number that carries out a change in percent. For 20% off it is 0.8."
+- term: "mutually exclusive"
+  home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+  definition: "Said of events that have no outcome in common, so that they cannot happen together. Only then may their probabilities simply be added."
 - term: "n-th root"
   also: ["n-th roots"]
   home: /math/complex-numbers/powers-and-roots/
@@ -1276,6 +1286,10 @@
 - term: "orthonormal"
   home: /math/linear-algebra/change-of-basis/
   definition: "Said of a list of vectors that all have length 1 and stand at right angles to each other. Coordinates in such a net are dot products."
+- term: "outcome"
+  auto: false
+  home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+  definition: "One entry of the sample space, a single possible result."
 - term: "overfitting"
   home: /math/linear-algebra/orthogonality-and-least-squares/
   definition: "When a model follows the accidents of its data as if they were the rule. The errors on the data it has seen are small, those on new data are large."
@@ -1407,6 +1421,10 @@
   also: ["principal values"]
   home: /math/complex-numbers/the-complex-plane/
   definition: "The one angle, out of all that differ by full turns, between −180° and 180°."
+- term: "probability"
+  auto: false
+  home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+  definition: "A number between 0 and 1 that says how likely something is. It is the sum of the weights of all outcomes for which the thing happens."
 - term: "product rule"
   home: /math/differential-calculus/products-and-quotients/
   definition: "The derivative of a product uv is u′v + uv′: the rate of each factor times the size of the other, added. It is not the product of the two derivatives."
@@ -1574,6 +1592,10 @@
   also: ["saddle points"]
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   definition: "A flat place of a landscape from which it goes up in some directions and down in others. A test along the axes alone can miss it."
+- term: "sample space"
+  also: ["sample spaces"]
+  home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+  definition: "The complete list of everything that can happen in an experiment. Exactly one entry of the list happens each time."
 - term: "saturation curve"
   also: ["saturation curves"]
   home: /math/functions/rational-functions/
@@ -1888,6 +1910,9 @@
   also: ["uniform continuity"]
   home: /math/limits-and-continuity/the-exact-definition/
   definition: "Continuous on a set in such a way that one δ answers a given ε at every place of the set."
+- term: "union bound"
+  home: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
+  definition: "The chance that at least one of several events happens is at most the sum of their chances. It holds however the events hang together."
 - term: "unit circle"
   home: /math/trigonometry/the-unit-circle/
   definition: "The circle of radius 1 round the origin. The point at the angle θ has the coordinates cos θ and sin θ."

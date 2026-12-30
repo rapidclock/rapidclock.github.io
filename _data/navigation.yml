@@ -1494,6 +1494,11 @@
       url: /math/multivariable-calculus/mixed-practice/
     - title: "Paper Lab 13: Multivariable Calculus"
       url: /math/multivariable-calculus/paper-lab/
+  - title: "14 Probability and Statistics"
+    url: /math/probability-and-statistics/
+    children:
+    - title: "Outcomes, Events and the Rules of Probability"
+      url: /math/probability-and-statistics/outcomes-events-and-the-rules-of-probability/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

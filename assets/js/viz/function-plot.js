@@ -2547,6 +2547,78 @@ function heap(p) {
 }
 /* end of heap */
 
+/* Dice: all 36 throws of two dice, two events, and what "or", "and", "not" pick out of them. */
+const THROWS = {
+  seven: ["the sum is 7", (i, j) => i + j === 7],
+  high: ["the sum is 11 or more", (i, j) => i + j >= 11],
+  six: ["at least one six", (i, j) => i === 6 || j === 6],
+  same: ["both show the same", (i, j) => i === j],
+  even: ["the blue die is even", (i) => i % 2 === 0],
+  more: ["blue shows more than red", (i, j) => i > j],
+  low: ["both show 1, 2 or 3", (i, j) => i < 4 && j < 4],
+};
+const PICKS = {
+  or: ["A or B", (a, b) => a || b],
+  and: ["A and B", (a, b) => a && b],
+  not: ["not A", (a) => !a],
+  only: ["A, but not B", (a, b) => a && !b],
+};
+
+function dice(p) {
+  const [nameA, inA] = THROWS[p.a] ?? THROWS.seven;
+  const [nameB, inB] = THROWS[p.b] ?? THROWS.six;
+  const [word, pick] = PICKS[p.pick] ?? PICKS.or;
+  const prims = [];
+  const size = 46;
+  const x0 = 152;
+  const y0 = 32;
+  const count = { a: 0, b: 0, both: 0, pick: 0 };
+  for (let i = 1; i <= 6; i++) {
+    for (let j = 1; j <= 6; j++) {
+      const a = inA(i, j);
+      const b = inB(i, j);
+      const hot = pick(a, b);
+      count.a += a;
+      count.b += b;
+      count.both += a && b;
+      count.pick += hot;
+      const x = x0 + (i - 1) * size;
+      const y = y0 + (6 - j) * size;
+      const at = (d) => [[x + d, y + d], [x + size - d, y + d], [x + size - d, y + size - d], [x + d, y + size - d]];
+      prims.push({ k: "path", id: `c${i}${j}`, points: at(2), closed: true, fill: hot, state: hot ? "active" : "path", width: hot ? 2.5 : 1, opacity: hot ? 1 : 0.35 });
+      if (a) prims.push({ k: "dot", id: `a${i}${j}`, x: x + 11, y: y + 11, r: 4, state: "done" });
+      if (b) prims.push({ k: "dot", id: `b${i}${j}`, x: x + size - 11, y: y + 11, r: 4, state: "compare" });
+      prims.push({ k: "text", id: `t${i}${j}`, x: x + size / 2, y: y + size / 2 + 6, text: `${i}, ${j}`, size: 13, state: hot ? "active" : "path" });
+    }
+  }
+  for (let k = 1; k <= 6; k++) {
+    prims.push({ k: "text", id: `x${k}`, x: x0 + (k - 0.5) * size, y: y0 + 6 * size + 14, text: String(k), size: 13, state: "path" });
+    prims.push({ k: "text", id: `y${k}`, x: x0 - 12, y: y0 + (6.5 - k) * size, text: String(k), size: 13, state: "path" });
+  }
+  prims.push({ k: "text", id: "xn", x: x0 + 3 * size, y: y0 + 6 * size + 34, text: "blue die", size: 14, state: "path" });
+  prims.push({ k: "text", id: "yn", x: x0 - 26, y: y0 + 3 * size, text: "red die", size: 14, state: "path", anchor: "end" });
+  prims.push({ k: "dot", id: "ka", x: x0 + 6 * size + 22, y: y0 + 20, r: 5, state: "done" });
+  prims.push({ k: "text", id: "kat", x: x0 + 6 * size + 34, y: y0 + 20, text: "in A", size: 14, state: "done", anchor: "start" });
+  prims.push({ k: "dot", id: "kb", x: x0 + 6 * size + 22, y: y0 + 46, r: 5, state: "compare" });
+  prims.push({ k: "text", id: "kbt", x: x0 + 6 * size + 34, y: y0 + 46, text: "in B", size: 14, state: "compare", anchor: "start" });
+  const story = {
+    or: `${count.a} + ${count.b} − ${count.both} = ${count.pick}. ${count.both === 0 ? "They have no throw in common, so nothing is counted twice." : count.both === 1 ? "One common throw would be counted twice." : `${count.both} common throws would be counted twice.`}`,
+    and: `${count.both === 1 ? "1 throw lies" : `${count.both} throws lie`} in both.${count.both === 0 ? " The two events exclude each other." : count.both === count.a ? " Whenever A happens, B happens too." : count.both * 36 === count.a * count.b ? " That is just the product of the two chances." : " That is not the product of the two chances."}`,
+    not: `36 − ${count.a} = ${count.pick} throws are left.`,
+    only: `${count.a} − ${count.both} = ${count.pick}.`,
+  };
+  return {
+    prims,
+    caption: `A: ${nameA}, ${count.a} of 36. B: ${nameB}, ${count.b} of 36. ${word[0].toUpperCase()}${word.slice(1)}: ${story[p.pick] ?? story.or}`,
+    panels: [
+      { label: `P(${word})`, value: `${count.pick}/36 = ${show(count.pick / 36, 3)}` },
+      { label: "P(A) + P(B)", value: show((count.a + count.b) / 36, 3) },
+      { label: "P(A) times P(B)", value: show((count.a * count.b) / 1296, 3) },
+    ],
+  };
+}
+/* end of dice */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5079,6 +5151,16 @@ const FAMILIES = {
       slider("size", "side of the cell", 0.05, 1, 0.05, 0.5),
     ],
     build: cells,
+  },
+  dice: {
+    own: true,
+    title: "Two events on one list of 36 throws",
+    fields: [
+      { name: "a", label: "event A", type: "select", value: "seven", options: Object.entries(THROWS).map(([value, [label]]) => ({ value, label })) },
+      { name: "b", label: "event B", type: "select", value: "six", options: Object.entries(THROWS).map(([value, [label]]) => ({ value, label })) },
+      { name: "pick", label: "mark", type: "select", value: "or", options: Object.entries(PICKS).map(([value, [label]]) => ({ value, label })) },
+    ],
+    build: dice,
   },
   columns: {
     title: "An area between two staircases",
