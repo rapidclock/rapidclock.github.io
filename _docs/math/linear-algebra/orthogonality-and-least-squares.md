@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/the-inverse/
   - /math/linear-algebra/subspaces-basis-dimension-and-rank/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
 ---
 
 ## The problem

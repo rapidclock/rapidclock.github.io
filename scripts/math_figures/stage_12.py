@@ -2574,3 +2574,169 @@ def _():
     ax.label(0.1, two(0.1), "0.20", "done", 14, "start", dx=8, dy=-12, bold=True)
     f.text(582, 302, "k", "muted", 13, "end")
     return f
+
+
+# -- 12.14 symmetric matrices and quadratic forms ---------------------------------------------------------------
+
+
+def _levels(ax, a, b, c, levels, box, colours=("done", "warn"), width=1.8, low=None):
+    """Lines of equal height of a x^2 + 2 b x y + c y^2, clipped to |x| <= box[0], |y| <= box[1]. Dashed below zero."""
+    low = -box[1] if low is None else low
+    for level in levels:
+        run = []
+        for i in range(721):
+            t = math.radians(i / 2)
+            v = a * math.cos(t) ** 2 + 2 * b * math.cos(t) * math.sin(t) + c * math.sin(t) ** 2
+            r = math.sqrt(level / v) if v * level > 1e-9 else 1e9
+            x, y = r * math.cos(t), r * math.sin(t)
+            if abs(x) <= box[0] and low <= y <= box[1]:
+                run.append((ax.X(x), ax.Y(y)))
+            if (abs(x) > box[0] or not low <= y <= box[1] or i == 720) and run:
+                if len(run) > 1:
+                    ax.f.poly(run, colours[0] if level > 0 else colours[1], None, width, dash=level < 0)
+                run = []
+
+
+@figure("qf-round")
+def _():
+    f = Fig(600, 300, "The energy against the direction from 0 to 180 degrees. It starts at 7, falls to −1 at 63 degrees, passes 1 at 90 degrees and rises to 9 at 153 degrees. The two tests at 0 and at 90 degrees are marked, both above zero.")
+    ax = _panel(f, (48, 14, 534, 244), (0, 180), (-2, 10), 0, xs=(0, 45, 90, 135, 180), ys=(0, 2, 4, 6, 8), fx=lambda v: f"{v}°")
+    ax.seg(0, 0, 180, 0, "muted", 1.4)
+    e = lambda t: 4 + 5 * math.cos(math.radians(2 * t) - math.atan2(-4, 3))
+    ax.plot(e, "active", 2.6)
+    ax.plot(e, "warn", 4.4, domain=(45, 81.87))
+    for t in (0, 90):
+        ax.dot(t, e(t), "done")
+    ax.label(0, 7, "test 1: lower rod", "done", 14, "start", dx=12, dy=-6, bold=True)
+    ax.label(90, 1, "test 2: upper rod", "done", 14, "start", dx=14, dy=8, bold=True)
+    ax.label(63.4, -1, "−1: here it falls", "warn", 14, dy=20, bold=True)
+    ax.label(150, 9, "9", "active", 14, dy=-12, bold=True)
+    f.text(582, 292, "direction of the lean", "muted", 12.5, "end")
+    return f
+
+
+@figure("qf-turn")
+def _():
+    f = Fig(460, 430, "Lines of equal energy of the lamp in the plane of x and y. Solid hyperbolas open towards the lower right and upper left, dashed ones towards (1, 2). The axes u along (2, −1) and v along (1, 2) are drawn as arrows at right angles.")
+    ax = _Open(f, (10, 8, 440, 414), (-2.44, 2.44), (-2.3, 2.3))
+    ax.seg(-2.3, 0, 2.38, 0, "muted", 1.2, arrow=True)
+    ax.seg(0, -2.2, 0, 2.25, "muted", 1.2, arrow=True)
+    ax.label(2.36, 0, "x", "muted", 14, dy=16)
+    ax.label(0, 2.2, "y", "muted", 14, dx=-14)
+    _levels(ax, 7, -4, 1, (1, 4, 9, -1), (2.2, 2.1))
+    k = 1 / math.sqrt(5)
+    ax.seg(-1.9 * k * 2, 1.9 * k, 2.15 * k * 2, -2.15 * k, "active", 2.6, arrow=True)
+    ax.seg(-2.2 * k, -2.2 * k * 2, 2.3 * k, 2.3 * k * 2, "compare", 2.6, arrow=True)
+    ax.label(2.15 * k * 2, -2.15 * k, "u: 9", "active", 15, dy=20, bold=True)
+    ax.label(2.3 * k, 2.3 * k * 2, "v: −1", "compare", 15, "start", dx=10, dy=6, bold=True)
+    ax.dot(0, 0, "ink")
+    return f
+
+
+@figure("qf-shapes")
+def _():
+    f = Fig(620, 352, "Four small maps. Bowl: solid ellipses. Hill: dashed ellipses. Saddle: solid hyperbolas to the sides and dashed ones above and below. Gutter: solid straight lines, parallel to a level line in the middle.")
+    maps = (("bowl", (1, 0.35, 0.6), "+ +"), ("hill", (-1, -0.35, -0.6), "− −"), ("saddle", (1, 0, -0.7), "+ −"), ("gutter", None, "+ 0"))
+    for i, (name, abc, signs) in enumerate(maps):
+        x0, y0 = 14 + 306 * (i % 2), 10 + 172 * (i // 2)
+        ax = _Open(f, (x0, y0, 280, 134), (-3.6, 3.6), (-1.72, 1.72))
+        ax.area([(-3.55, -1.68), (3.55, -1.68), (3.55, 1.68), (-3.55, 1.68)], "path")
+        if abc:
+            _levels(ax, *abc, (0.15, 0.6, 1.35, 2.4, 5, 9, -0.15, -0.6, -1.35, -2.4, -5, -9), (3.5, 1.62))
+            ax.dot(0, 0, "ink")
+        else:
+            for k in (-1.5, -1.0, -0.5, 0.5, 1.0, 1.5):
+                x = [p for p in (-3.5, 3.5)]
+                ax.seg(x[0], k + (-0.0), x[1], k, "done", 1.8)
+            ax.seg(-3.5, 0, 3.5, 0, "ink", 2)
+        f.text(x0 + 140, y0 + 150, f"{name}  ({signs})", "ink", 14.5, bold=True)
+    return f
+
+
+@figure("qf-kayak")
+def _():
+    f = Fig(560, 390, "A slanted ellipse with the centre 0. The long half-axis of 3 kilometres runs to the lower right, the short one of 2 kilometres to the upper right. The easternmost point lies below the horizontal axis at x = 2.83. The cut with the horizontal axis lies at 2.68.")
+    ax = _Open(f, (10, 8, 540, 372), (-3.92, 3.92), (-2.7, 2.7))
+    ax.seg(-3.8, 0, 3.85, 0, "muted", 1.2, arrow=True)
+    ax.seg(0, -2.6, 0, 2.62, "muted", 1.2, arrow=True)
+    ax.label(3.8, 0, "east", "muted", 13, "end", dy=-12)
+    ax.label(0, 2.55, "north", "muted", 13, "end", dx=-10)
+    k = 1 / math.sqrt(5)
+    ring = [(3 * math.cos(t) * 2 * k + 2 * math.sin(t) * k, -3 * math.cos(t) * k + 2 * math.sin(t) * 2 * k) for t in [math.radians(3 * j) for j in range(120)]]
+    ax.area(ring, "path")
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in ring], "path", None, 2.4, closed=True)
+    ax.seg(0, 0, 6 * k, -3 * k, "active", 2.8, arrow=True)
+    ax.seg(0, 0, 2 * k, 4 * k, "done", 2.8, arrow=True)
+    ax.label(3 * k, -1.5 * k, "3 km", "active", 15, "end", dx=-6, dy=16, bold=True)
+    ax.label(k, 2 * k, "2 km", "done", 15, "start", dx=12, dy=2, bold=True)
+    e = math.sqrt(8)
+    ax.dot(e, -e / 4, "warn")
+    ax.seg(e, -2.3, e, 1.2, "warn", 1.4, dash=True)
+    ax.label(e, -2.3, "farthest east: 2.83", "warn", 14, dy=14, bold=True)
+    ax.dot(math.sqrt(7.2), 0, "ink")
+    ax.label(math.sqrt(7.2), 0, "2.68", "ink", 13.5, "end", dx=-8, dy=-13)
+    return f
+
+
+@figure("qf-angle")
+def _():
+    f = Fig(340, 330, "An L-shaped piece of steel. From its centre of gravity one arrow points along the diagonal between the legs, labelled 73, one across it, labelled 281, and dashed arrows along the legs, labelled 177.")
+    ax = _Open(f, (10, 8, 320, 312), (-4.4, 8.4), (-4.3, 8.2))
+    c = (10 * 1 * 5 + 9 * 1 * 0.5) / 19
+    shape = [(0, 0), (10, 0), (10, 1), (1, 1), (1, 10), (0, 10)]
+    pts = [(x - c, y - c) for x, y in shape]
+    ax.area(pts, "path")
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in pts], "path", None, 2.2, closed=True)
+    ax.seg(0, 0, 4.4, 0, "muted", 2, dash=True, arrow=True)
+    ax.seg(0, 0, 0, 4.4, "muted", 2, dash=True, arrow=True)
+    ax.label(4.4, 0, "177", "muted", 14, "start", dx=6, dy=4)
+    ax.label(0, 4.4, "177", "muted", 14, dy=-12)
+    ax.seg(0, 0, 3.6, 3.6, "warn", 3, arrow=True)
+    ax.seg(0, 0, 2.5, -2.5, "done", 3, arrow=True)
+    ax.label(3.6, 3.6, "73: weakest", "warn", 15, "start", dx=6, dy=-6, bold=True)
+    ax.label(1.3, -1.3, "281", "done", 15, "start", dx=12, dy=-2, bold=True)
+    ax.dot(0, 0, "ink")
+    return f
+
+
+@figure("qf-gauge")
+def _():
+    f = Fig(600, 300, "The stretch against the direction from 0 to 180 degrees, a wave between 380 at 26.6 degrees and −20 at 116.6 degrees. A dashed line marks the limit 350. The gauges at 0, 45 and 90 degrees read 300, 340 and 60.")
+    ax = _panel(f, (52, 14, 530, 244), (0, 180), (-60, 430), 0, xs=(0, 45, 90, 135, 180), ys=(0, 100, 200, 300, 400), fx=lambda v: f"{v}°")
+    ax.seg(0, 0, 180, 0, "muted", 1.3)
+    e = lambda t: 180 + 200 * math.cos(math.radians(2 * t) - math.atan2(160, 120))
+    ax.seg(0, 350, 180, 350, "warn", 1.8, dash=True)
+    ax.label(178, 350, "limit 350", "warn", 14, "end", dy=-12, bold=True)
+    ax.plot(e, "active", 2.6)
+    for t, s, dx, dy, side in ((0, "300", 12, 10, "start"), (45, "340", 12, 6, "start"), (90, "60", 12, -4, "start")):
+        ax.dot(t, e(t), "done")
+        ax.label(t, e(t), s, "done", 14.5, side, dx=dx, dy=dy, bold=True)
+    ax.dot(26.57, 380, "warn")
+    ax.label(26.57, 380, "380", "warn", 15, dy=-14, bold=True)
+    f.text(582, 292, "direction", "muted", 12.5, "end")
+    return f
+
+
+@figure("qf-steps")
+def _():
+    f = Fig(600, 372, "A map of a saddle in the axes of its eigenvectors. From a start on the right one arrow runs straight into the middle and ends there. A chain of short steps first jumps to the left near the middle and then creeps upwards. A third chain climbs away with steps that double.")
+    ax = _Open(f, (10, 8, 580, 356), (-2.3, 2.3), (-0.42, 2.4))
+    ax.area([(-2.25, -0.4), (2.25, -0.4), (2.25, 2.36), (-2.25, 2.36)], "path")
+    _levels(ax, 9, 0, -1, (1.5, 6, 14, 26, -0.3, -1.5, -3.6), (2.2, 2.32), ("muted", "muted"), 1.2, low=-0.38)
+    start = (1.5, 0.14)
+    down = [(start[0] * 0.1 ** k, start[1] * 1.1 ** k) for k in range(10)]
+    free = [start] + [(0, start[1] * 2 ** k) for k in range(1, 5)]
+    ax.seg(*start, 0.04, 0.0, "warn", 2.4, arrow=True)
+    for p, q in zip(free, free[1:]):
+        ax.seg(*p, *q, "done", 2.6, arrow=True)
+    for p in free[1:]:
+        ax.dot(*p, "done")
+    for p in down[1:]:
+        ax.f.circle(ax.X(p[0]) - 0, ax.Y(p[1]), 3.2, "active", "active", 1)
+    ax.dot(*start, "ink")
+    ax.dot(0, 0, "warn")
+    ax.label(*start, "start", "ink", 14, "start", dx=8, dy=-10, bold=True)
+    ax.label(0.62, 0, "Newton: into the middle", "warn", 14, "start", dy=22, bold=True)
+    ax.label(0.06, 1.12, "new method: 2, 4, 8, 16 times", "done", 14, "start", dx=8, bold=True)
+    ax.label(-0.05, 0.24, "downhill: 1.1 times a step", "active", 14, "end", dx=-10, dy=-2, bold=True)
+    return f

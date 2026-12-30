@@ -1329,3 +1329,129 @@ def _(a):
     a("paper: count along", all(_near(ridge(g, k), v, 0.0051) for g, k, v in (((0.97, 0.91), 0, (1.97, -1.03)), ((0.97, 0.91), 0.1, (0.70, 0.20)), ((0.97, 0.93), 0, (1.48, -0.52)), ((0.97, 0.93), 0.1, (0.62, 0.29)))) and _own(C, 1.98, (1, 1)) and _all([(1 / 1.98 + 1 / 0.02, "50.5"), (2 / (1 - 0.98 ** 2), "50.5"), (math.sqrt(1 - 0.98 ** 2), "0.199")]), says="The small one is tamed.")
     far = lambda beta, k: sum((l * 0.01 + k * k * al * al) / (l + k) ** 2 for l, al in ((1.98, (beta[0] + beta[1]) / math.sqrt(2)), (0.02, (beta[0] - beta[1]) / math.sqrt(2))))
     a("paper: two truths", _all([(far((0.5, 0.5), 0), "0.505"), (far((0.5, 0.5), 0.1), "0.0196"), (far((1, -0.5), 0), "0.505"), (far((1, -0.5), 0.1), "0.800"), (0.01 / 1.125, "0.0089"), (far((0.5, 0.5), 0) / far((0.5, 0.5), 0.1), "26")]) and all(far((1, -0.5), k / 10000) < far((1, -0.5), 0) for k in range(1, 89)) and all(far((0.5, 0.5), k / 1000) < far((0.5, 0.5), 0) for k in range(1, 101)), says="*Now ridge makes it worse.*")
+
+
+# ----- 12.14 symmetric matrices and quadratic forms -----
+
+
+def _form(A, x):
+    """The quadratic form x^T A x."""
+    return _dot(x, _apply(A, x))
+
+
+def _axes(A, eps=1e-9):
+    """The eigenvalues of a symmetric 2x2 table, the smaller one first."""
+    (a, b), (_c, d) = A
+    r = math.hypot((a - d) / 2, b)
+    return (a + d) / 2 - r, (a + d) / 2 + r
+
+
+def _pivots(A):
+    """The pivots of the staircase without swapping rows, or None if one of them is 0 too early."""
+    m = [[F(v) if isinstance(v, int) else v for v in row] for row in A]
+    out = []
+    for i in range(len(m)):
+        out.append(m[i][i])
+        if m[i][i] == 0:
+            return out if i == len(m) - 1 else None
+        for r in range(i + 1, len(m)):
+            f = m[r][i] / m[i][i]
+            m[r] = [p - f * q for p, q in zip(m[r], m[i])]
+    return out
+
+
+def _outer(q):
+    """The projection onto the line of q, exactly."""
+    n = F(_dot(q, q))
+    return tuple(tuple(a * b / n for b in q) for a in q)
+
+
+@page(S + "symmetric-matrices-and-quadratic-forms/")
+def _(a):
+    A = ((7, -4), (-4, 1))
+    E = lambda x, y: 7 * x * x - 8 * x * y + y * y
+    seen = [((1, 0), 7), ((0, 1), 1), ((1, 1), 0), ((1, 2), -5), ((1, -1), 16), ((2, 4), -20)]
+    a("lamp", all(E(*v) == n == _form(A, v) for v, n in seen), says="*There it is.*")
+    a("lamp turned", _own(A, 9, (2, -1)) and _own(A, -1, (1, 2)) and _dot((2, -1), (1, 2)) == 0 and all(E(x, y) == F(9 * (2 * x - y) ** 2 - (x + 2 * y) ** 2, 5) for x in range(-3, 4) for y in range(-3, 4)), says="*The mixed term is gone.*")
+    a("sum of shadows", _plus(_scale(9, _outer((2, -1))), _scale(-1, _outer((1, 2)))) == A, says="*Take this apart, change the weights as you like, and put it together again.*")
+    a("pivots of the lamp", _pivots(A) == [7, F(-9, 7)] and rounds_to(-9 / 7, "-1.29") and all(E(x, y) == 7 * (x - F(4, 7) * y) ** 2 - F(9, 7) * y * y for x in range(-2, 3) for y in range(-2, 3)), says="*The pivots are the same numbers.*")
+    a("round the circle", all(-1 - 1e-9 <= E(math.cos(t / 50), math.sin(t / 50)) <= 9 + 1e-9 for t in range(320)), says="They have to, and they say nothing about the ends.")
+    P = lambda x, y: 90 - 3 * x * x + 8 * x * y - 3 * y * y
+    a("baker", [P(1, 0), P(-1, 0), P(0, 1), P(0, -1), P(1, 1)] == [87, 87, 87, 87, 92] and _own(((-3, 4), (4, -3)), 1, (1, 1)) and _own(((-3, 4), (4, -3)), -7, (1, -1)), says="gives 90 − 3 + 8 − 3 = **92 points**")
+    a("valley of 9.3", _own(((8, 6), (6, 8)), 14, (1, 1)) and _own(((8, 6), (6, 8)), 2, (1, -1)) and F(14, 2) == 7, says="*Those were the eigenvalues, and the sum and the difference were the eigenvectors (1, 1) and (1, −1).*")
+    a("far-out test", all(q * q - 4 * p * r == -4 * _det(((F(p), F(q, 2)), (F(q, 2), F(r)))) for p in range(-3, 4) for q in range(-3, 4) for r in range(-3, 4)), says="A view from far away has become a proof.")
+
+    K = ((5, 2), (2, 8))
+    k = 1 / math.sqrt(5)
+    tip = (6 * k, -3 * k)
+    top = max(math.sqrt(36 / _form(K, (math.cos(t / 5000), math.sin(t / 5000)))) * math.cos(t / 5000) for t in range(-8000, 8000))
+    a("kayak", _own(K, 4, (2, -1)) and _own(K, 9, (1, 2)) and close(_form(K, tip), 36) and rounds_to(tip[0], "2.683") and rounds_to(tip[1], "-1.342") and rounds_to(6 * math.pi, "18.8") and close(top, math.sqrt(8), 1e-6) and rounds_to(top, "2.83") and rounds_to(math.sqrt(7.2), "2.68") and close(_form(K, (math.sqrt(8), -math.sqrt(8) / 4)), 36), says="Then 4.5x² = 36, so x = √8 = **2.83** kilometres.")
+    lamp = lambda p, h: ((p + h, -h), (-h, h - 3))
+    a("lamp parts", lamp(3, 4) == A and all(_det(lamp(3, h)) == -9 for h in range(1, 60)) and all(_det(lamp(p, h)) == p * h - 3 * p - 3 * h for p in range(20) for h in range(20)) and lamp(3, 8) == ((11, -8), (-8, 5)), says="*Always −9, whatever h is.*")
+    a("lower spring", all((_axes(lamp(p, 4))[0] > 1e-9) == (p > 12) for p in range(40)) and lamp(12, 4) == ((16, -4), (-4, 1)) and _apply(lamp(12, 4), (1, 4)) == (0, 0), says="four times as much as now")
+    low, high = _axes(lamp(20, 4))
+    a("twenty", rounds_to(low, "0.32") and rounds_to(high, "24.68") and rounds_to((24 - low) / 4, "5.9"), says="only a third of the smaller single test")
+    a("stiff rod", all((_det(lamp(6, h)) > 0) == (h > 6) for h in range(3, 30)) and F(3 * 6, 6 - 3) == 6, says="With p = 6, for example, h must be above 6.")
+    c = math.cos(math.radians(115))
+    G = lambda c, n: tuple(tuple(1.0 if i == j else c for j in range(n)) for i in range(n))
+    piv = _pivots(G(c, 4))
+    a("four tubes", rounds_to(c, "-0.4226") and rounds_to(4 - 12 * 0.4226, "-1.07") and rounds_to(4 + 12 * c, "-1.07") and rounds_to(3 + 6 * c, "0.46") and _own(G(-0.25, 4), 0.25, (1, 1, 1, 1)) and _own(G(-0.25, 4), 1.25, (1, -1, 0, 0)), says="*A squared length cannot be negative.*")
+    a("pivots of the tubes", [round(v, 3) for v in piv[:3]] == [1, 0.821, 0.381] and rounds_to(piv[3], "-2.46") and min(_pivots(G(c, 3))) > 0, says="The first three pass, and the fourth gives the alarm.")
+    c2 = math.cos(math.radians(100))
+    a("angle of methane", rounds_to(math.degrees(math.acos(-1 / 3)), "109.5") and rounds_to(1 + 3 * c2, "0.479") and rounds_to(1 - c2, "1.174") and min(_pivots(G(c2, 4))) > 0, says="So the only angle for four tubes in a knot is 109.5°")
+    a("mistakes", 5 + 4 + 8 == sum(map(sum, K)) and _form(((5, 4), (0, 8)), (3, -2)) == _form(K, (3, -2)) and _form(((1, 2), (2, 1)), (1, -1)) == -2, says="Both must give the same, here 17.")
+
+    B1 = ((1, 0, 2), (0, -1, -3), (2, -3, 2))
+    three = lambda x, y, z: x * x - y * y + 2 * z * z + 4 * x * z - 6 * y * z
+    a(1, _form(((3, 5), (5, 3)), (2, 7)) == 3 * 4 + 10 * 14 + 3 * 49 and all(_form(B1, (x, y, z)) == three(x, y, z) for x in range(-2, 3) for y in range(-2, 3) for z in range(-2, 3)) and all(_form(((1, 7), (-1, 2)), v) == _form(((1, 3), (3, 2)), v) for v in ((1, 0), (0, 1), (1, 1), (2, -3))) and _det(((1, 3), (3, 2))) == -7 and 3 ** 2 - 4 * 9 < 0, says="Its determinant is 2 − 9 = −7, so it is a saddle.")
+    M = ((2, -2), (-2, 5))
+    P1, P2 = _outer((2, 1)), _outer((1, -2))
+    r6 = math.sqrt(6)
+    S6 = tuple(tuple(float(p) + r6 * float(q) for p, q in zip(u, v)) for u, v in zip(P1, P2))
+    a(2, _plus(P1, _scale(6, P2)) == M and _inverse(M) == _scale(F(1, 6), ((5, 2), (2, 2))) and _power(M, 3) == ((44, -86), (-86, 173)) and _det(_power(M, 3)) == 216 and _near(_times(S6, S6)[0], M[0]) and _near(_times(S6, S6)[1], M[1]) and _plus(_scale(2, P1), _scale(3, P2)) == _scale(F(1, 5), ((11, -2), (-2, 14))) and _plus(_scale(-2, P1), _scale(3, P2)) == _plus(M, _scale(-3, _unit(2))), says="*Just change the weights.*")
+    kind = lambda T: tuple(int(v > 1e-9) - int(v < -1e-9) for v in _axes(T))
+    H = F(1, 2)
+    a(3, kind(((2, 1), (1, 2))) == (1, 1) and kind(((1, 3), (3, 9))) == (0, 1) and kind(((-1, 2), (2, -5))) == (-1, -1) and kind(((0, H), (H, 0))) == (-1, 1) and kind(((4, 2), (2, -1))) == (-1, 1) and _apply(((1, 0, -1), (0, 1, 0), (-1, 0, 1)), (1, 0, 1)) == (0, 0, 0) and _det(((-1, 2), (2, -5))) == 1, says="It is (x − z)² + y².")
+    X, Y = ((1, 0), (0, 2)), ((0, 1), (1, 0))
+    a(4, _form(((1, 2), (2, 1)), (1, -1)) == -2 and _times(X, Y) == ((0, 1), (2, 0)) and _flip(_times(X, Y)) != _times(X, Y) and _det(((1, 0, 0), (0, -1, 0), (0, 0, -1))) == 1 and all(_axes(T)[1] >= max(T[0][0], T[1][1]) for T in (A, K, M)) and close(_axes(_plus(A, _scale(5, _unit(2))))[0], 4), says="*So the diagonal gives you a first estimate for free.*")
+    C = ((2, 2), (2, -1))
+    near = tuple(math.sqrt(8) * v / math.sqrt(5) for v in (2, 1))
+    a(5, 4 ** 2 + 4 * 2 == 24 and _det(C) == -6 and _own(C, 3, (2, 1)) and _own(C, -2, (1, -2)) and close(_form(C, near), 24) and rounds_to(near[0], "2.53") and rounds_to(near[1], "1.26") and all((_axes(((2, 2), (2, F(j, 4))))[0] > 1e-9) == (j > 8) for j in range(-8, 30)) and rounds_to(math.sqrt(8), "2.83"), says="*two parallel lines*")
+    I = ((177, -104), (-104, 177))
+    inv = _inverse(I)
+    way = _apply(inv, (0, -1))
+    a(6, _own(I, 281, (1, -1)) and _own(I, 73, (1, 1)) and 41 <= 100 * 73 / 177 < 42 and way[0] * 177 == way[1] * 104 and way[0] < 0 and rounds_to(354 / 73, "4.8") and _plus(I, ((177, 104), (104, 177))) == _scale(354, _unit(2)), says="*It moves not only in the direction in which you push.*")
+    patch = lambda gs: tuple(tuple(sum(g[i] * g[j] for g in gs) for j in range(2)) for i in range(2))
+    edge, chim = patch([(1, 2), (2, 4), (2, 4), (1, 2)]), patch([(3, 1), (3, 1), (-1, 2), (-1, 2)])
+    score = lambda T: _det(T) - F(1, 20) * _trace(T) ** 2
+    lo, hi = _axes(chim)
+    a(7, edge == ((10, 20), (20, 40)) and _own(edge, 50, (1, 2)) and _own(edge, 0, (2, -1)) and chim == ((20, 2), (2, 10)) and rounds_to(hi, "20.4") and rounds_to(lo, "9.6") and score(edge) == -125 and score(chim) == 151, says="*A corner is a place where the smallest eigenvalue is large.*")
+    ice, soup = (3, 1, -1, -3), (-2, 1, -1, 2)
+    T = ((F(_dot(ice, ice), 4), F(_dot(ice, soup), 4)), (F(_dot(ice, soup), 4), F(_dot(soup, soup), 4)))
+    mix = lambda s, x: s[0] * x * x + s[1] * x * (1 - x) + s[2] * (1 - x) ** 2
+    own8 = (F(5), F(-5), F(5, 2))
+    best = min((F(j, 100) for j in range(101)), key=lambda x: mix(own8, x))
+    a(8, T == ((5, F(-5, 2)), (F(-5, 2), F(5, 2))) and best == F(2, 5) and mix(own8, best) == F(1, 2) and rounds_to(100 * math.sqrt(0.5), "71") and rounds_to(100 * math.sqrt(5), "224") and rounds_to(100 * math.sqrt(2.5), "158") and _apply(T, (F(2, 5), F(3, 5))) == (H, H) and all(mix((5, 5, F(5, 2)), F(j, 20)) == F(5, 2) * F(j, 20) ** 2 + F(5, 2) for j in range(21)) and tuple(F(2, 5) * p + F(3, 5) * q for p, q in zip(ice, soup)) == (0, 1, -1, 0), says="*Less than half of what the calmer product alone has.*")
+    W = ((1, -1, 0), (-1, 2, -1), (0, -1, 1))
+    a(9, all(_form(W, v) == (v[1] - v[0]) ** 2 + (v[2] - v[1]) ** 2 for v in ((1, 4, 2), (3, -1, 0))) and _own(W, 0, (1, 1, 1)) and _own(W, 1, (1, 0, -1)) and _own(W, 3, (1, -2, 1)) and rounds_to(math.sqrt(3), "1.73") and _pivots(((2, -1, 0), (-1, 2, -1), (0, -1, 1))) == [2, F(3, 2), F(1, 3)] and _pivots(W)[-1] == 0, says="*All three are positive, so it is a bowl.*")
+    rows = ((1, 0), (0, 1), (F(3, 5), F(4, 5)))
+    N = _times(_flip(rows), rows)
+    a(10, N == ((F(136, 100), F(48, 100)), (F(48, 100), F(164, 100))) and _det(N) == 2 and _own(N, 1, (4, -3)) and _own(N, 2, (3, 4)) and rounds_to(20 / math.sqrt(2), "14") and _plus(N, _outer((4, -3))) == _scale(2, _unit(2)) and _dot(_apply(rows, (F(4, 5), F(-3, 5))), _apply(rows, (F(4, 5), F(-3, 5)))) == 1, says="A new measurement helps most in the direction of the smallest eigenvalue.")
+    g = lambda t: 300 * math.cos(t) ** 2 + 320 * math.sin(t) * math.cos(t) + 60 * math.sin(t) ** 2
+    a(11, close(g(0), 300) and close(g(math.pi / 4), 340) and close(g(math.pi / 2), 60) and _own(((300, 160), (160, 60)), 380, (2, 1)) and _own(((300, 160), (160, 60)), -20, (1, -2)) and rounds_to(math.degrees(math.atan(0.5)), "26.6") and close(max(g(j / 1000) for j in range(3142)), 380, 1e-3) and math.hypot(1.5, 2) == 2.5, says="*There are your right angles again.*")
+    Ks, Ms = ((5, -4), (-4, 8)), ((1, 0), (0, 4))
+    Ni = ((1, 0), (0, H))
+    a(12, _times(Ni, Ks, Ni) == ((5, -2), (-2, 2)) and _own(((5, -2), (-2, 2)), 1, (1, 2)) and _own(((5, -2), (-2, 2)), 6, (2, -1)) and _apply(Ks, (1, 1)) == _apply(Ms, (1, 1)) and _apply(Ks, (4, -1)) == (24, -24) == _apply(_scale(6, Ms), (4, -1)) and _dot((1, 1), _apply(Ms, (4, -1))) == 0 and _dot((1, 1), (4, -1)) == 3, says="*They are at right angles if you measure with the masses.*")
+    R = ((2, 1, -1), (0, 3, 1), (0, 0, 1))
+    Gg = lambda s: ((4, 2, -2), (2, 10, 2), (-2, 2, s))
+    a(13, _times(_flip(R), R) == Gg(3) and _pivots(Gg(3)) == [4, 9, 1] and _apply(Gg(2), (2, -1, 3)) == (0, 0, 0) and all((_pivots(Gg(F(j, 4)))[-1] > 0) == (j > 8) for j in range(-8, 30)), says="*So whenever R can be found, there are arrows for this table.*")
+
+    a("crawling", rounds_to(math.log(1000) / math.log(1.002), "3457") and rounds_to(2.5 / 2.48, "1.008") and round(math.log(1000) / math.log(2.5 / 2.48), -1) == 860 and 2 ** 10 == 1024 and [close(1 - 0.1 * v, w) for v, w in ((10, 0), (-2, 1.2), (-0.02, 1.002))] == [True] * 3 and 2.5 / 12.5 == 0.2 and 2.5 / 0.5 == 5, says="*Such weak slopes are what looks like a plateau from outside.*")
+    Hh = _scale(2, A)
+    s = _apply(Hh, (1, 1))
+    size = _plus(_scale(18, _outer((2, -1))), _scale(2, _outer((1, 2))))
+    step = _apply(_inverse(size), s)
+    a("one step", s == (6, -6) and close(E(0.7, 1.3), -2.16) and size == ((F(148, 10), F(-64, 10)), (F(-64, 10), F(52, 10))) and _det(size) == 36 and step == (F(-1, 5), F(-7, 5)) and E(F(6, 5), F(12, 5)) == F(-72, 10), says="*Newton has gained nothing at all, and it will never move again.*")
+    a("lemma without the word symmetric", _form(((1, 10), (0, -1)), (1, 1)) == 10 and _trace(((1, 10), (0, -1))) == 0 and _det(((1, 10), (0, -1))) == -1, says="**10 ≤ 2 is false.**")
+    a("cone", rounds_to((1 - math.sqrt(0.5)) / 2, "0.146"), says="*Eigenvalues are not coins.")
+    a("monkey saddle", all(close((lambda f: (f(1e-3, 0) - 2 * f(0, 0) + f(-1e-3, 0)) / 1e-6)(q), 0, 1e-6) for q in (lambda x, y: x ** 3 - 3 * x * y * y, lambda y, x: x ** 3 - 3 * x * y * y)), says="*If an eigenvalue is 0, the form does not decide what the landscape does in this direction.")

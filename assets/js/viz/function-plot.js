@@ -3591,6 +3591,78 @@ function fitline(p) {
 }
 /* end of fitline */
 
+/* Lines of equal height of a x^2 + 2 b x y + c y^2, with the two own directions. */
+function landscape(p) {
+  const a = num(p.a, 3.5, -4, 5);
+  const b = num(p.b, -1, -4, 4);
+  const c = num(p.c, 0.5, -4, 5);
+  const unit = 2.4;
+  const reach = 6.6;
+  const prims = [];
+  const edge = (id, x1, y1, x2, y2, state, o) => prims.push({ k: "edge", id, x1: sx(x1), y1: sy(y1), x2: sx(x2), y2: sy(y2), state, ...o });
+  edge("ax", -9.6, 0, 9.6, 0, "muted", { width: 1.2, arrow: true });
+  edge("ay", 0, -6.8, 0, 6.8, "muted", { width: 1.2, arrow: true });
+  prims.push({ k: "text", id: "tx", x: sx(9.5), y: sy(-0.6), text: "x", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "ty", x: sx(0.55), y: sy(6.4), text: "y", size: 14, state: "muted" });
+  const q = (t) => a * Math.cos(t) ** 2 + 2 * b * Math.cos(t) * Math.sin(t) + c * Math.sin(t) ** 2;
+  const inside = (r, t) => Math.abs(r * Math.cos(t)) <= 9.6 && Math.abs(r * Math.sin(t)) <= reach;
+  let count = 0;
+  for (const level of [1, 4, 9, -1, -4, -9]) {
+    let run = [];
+    const flush = () => {
+      if (run.length > 1) {
+        const dash = level < 0;
+        if (!dash) prims.push({ k: "path", id: `l${count++}`, points: run, state: "done", width: 2 });
+        else for (let i = 0; i + 3 < run.length; i += 6) prims.push({ k: "path", id: `l${count++}`, points: run.slice(i, i + 4), state: "warn", width: 2 });
+      }
+      run = [];
+    };
+    for (let i = 0; i <= 360; i++) {
+      const t = (i * Math.PI) / 180;
+      const v = q(t);
+      const r = v * level > 1e-9 ? unit * Math.sqrt(level / v) : Infinity;
+      if (r < 40 && inside(r, t)) run.push([sx(r * Math.cos(t)), sy(r * Math.sin(t))]);
+      else flush();
+    }
+    flush();
+  }
+  const mid = (a + c) / 2;
+  const half = (a - c) / 2;
+  const R = Math.hypot(half, b);
+  const t = R < 1e-9 ? 0 : Math.atan2(b, half) / 2;
+  const w = (v, n) => show(Math.round(v * 10 ** n) / 10 ** n + 0, n);
+  const values = [mid + R, mid - R];
+  values.forEach((v, i) => {
+    const d = t + (i * Math.PI) / 2;
+    const [x, y] = [4.4 * Math.cos(d), 4.4 * Math.sin(d)];
+    const s = y < -1e-9 || (Math.abs(y) < 1e-9 && x < 0) ? -1 : 1;
+    edge(`e${i}`, 0, 0, s * x, s * y, i === 0 ? "active" : "compare", { width: 3, arrow: true });
+    const [lx, ly] = [s * x * 1.16, s * y * 1.16];
+    prims.push({ k: "text", id: `n${i}`, x: sx(lx), y: sy(ly) + 5, text: w(v, 2), size: 15, state: i === 0 ? "active" : "compare" });
+  });
+  const near = 1e-6;
+  const low = values[1];
+  const high = values[0];
+  let text;
+  if (Math.abs(high) < near && Math.abs(low) < near) text = "Everything is 0. The land is flat.";
+  else if (low > near) text = `A bowl. Every direction goes up, at least ${w(low, 2)} for a step of length 1.`;
+  else if (high < -near) text = "A hill. Every direction goes down.";
+  else if (Math.abs(low) < near) text = "A gutter. Along one arrow nothing changes, in the other direction it goes up.";
+  else if (Math.abs(high) < near) text = "A ridge. Along one arrow nothing changes, in the other direction it goes down.";
+  else if (a > 0 && c > 0) text = "A saddle, although both tests along the axes go up. The way down lies between them.";
+  else text = "A saddle. It goes up along one arrow and down along the other.";
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "largest and smallest value", value: `${w(high, 2)} and ${w(low, 2)}` },
+      { label: "tests along the axes", value: `${w(a, 1)} and ${w(c, 1)}` },
+      { label: "ac − b²", value: w(a * c - b * b, 2), state: a * c - b * b > near ? "done" : "warn" },
+    ],
+  };
+}
+/* end of landscape */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3923,6 +3995,12 @@ const FAMILIES = {
     title: "Find the best line by hand",
     fields: [slider("c", "height at x = 0", 0, 5, 0.1, 0.5), slider("m", "slope", -1, 2, 0.1, 0.4), slider("last", "height of the point on the right", 0, 6, 0.5, 4)],
     build: fitline,
+  },
+  landscape: {
+    own: true,
+    title: "Bowl, hill, saddle or gutter?",
+    fields: [slider("a", "a, for x²", -4, 5, 0.5, 3.5), slider("b", "b, half of the mixed term", -4, 4, 0.5, -1), slider("c", "c, for y²", -4, 5, 0.5, 0.5)],
+    build: landscape,
   },
   columns: {
     title: "An area between two staircases",

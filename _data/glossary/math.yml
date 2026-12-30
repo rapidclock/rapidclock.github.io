@@ -229,6 +229,9 @@
   also: ["characteristic equation"]
   home: /math/linear-algebra/eigenvalues-and-eigenvectors/
   definition: "The expression det(A − λI), read as a polynomial in λ. Its zeros are the eigenvalues. For a 2 by 2 matrix it is λ² − (trace)λ + (determinant)."
+- term: "Cholesky factorisation"
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "Writing a positive definite matrix as G = RᵀR with an upper triangle R. It is the quickest test for positive definiteness: it fails when a root of a negative number would be needed."
 - term: "chord"
   also: ["chords"]
   auto: false
@@ -780,6 +783,9 @@
 - term: "in phase"
   home: /math/trigonometry/adding-waves/
   definition: "Two waves whose tops come at the same moment. Their amplitudes add in full."
+- term: "indefinite"
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "Said of a symmetric matrix whose quadratic form takes positive and negative values. The landscape is a saddle."
 - term: "indefinite integral"
   also: ["indefinite integrals"]
   home: /math/integral-calculus/antiderivatives/
@@ -1247,6 +1253,13 @@
   also: ["polynomials"]
   home: /math/functions/polynomial-functions/
   definition: "A sum of whole-number powers of x, each with a number in front, such as 2x³ − 5x + 1."
+- term: "positive definite"
+  also: ["positive definiteness"]
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "Said of a symmetric matrix whose quadratic form is positive for every vector except 0. This is so exactly when all eigenvalues are positive, and exactly when all pivots are. The landscape is a bowl."
+- term: "positive semidefinite"
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "Said of a symmetric matrix whose quadratic form is never negative but may be 0 for other vectors than 0. The smallest eigenvalue is at least 0. Every matrix AᵀA is of this kind."
 - term: "power"
   also: ["powers"]
   auto: false
@@ -1304,6 +1317,10 @@
   also: ["quadratic equations"]
   home: /math/algebra-refresher/quadratics/
   definition: "An equation in which x² is the highest power."
+- term: "quadratic form"
+  also: ["quadratic forms"]
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "A sum in which every term has the degree two, such as 7x² − 8xy + y². With a symmetric matrix A it is xᵀAx. In the axes of the eigenvectors only squares are left, with the eigenvalues in front."
 - term: "quadratic formula"
   home: /math/algebra-refresher/quadratics/
   definition: "The formula for the solutions of ax² + bx + c = 0. It is x = (−b ± √(b² − 4ac)) / 2a."
@@ -1431,6 +1448,10 @@
 - term: "rule of 70"
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "Divide 70 by the growth in percent per step, and you have about the number of steps that a doubling takes."
+- term: "saddle point"
+  also: ["saddle points"]
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "A flat place of a landscape from which it goes up in some directions and down in others. A test along the axes alone can miss it."
 - term: "saturation curve"
   also: ["saturation curves"]
   home: /math/functions/rational-functions/
@@ -1553,6 +1574,9 @@
   auto: false
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   definition: "Everything that can be made from a set of vectors with all possible amounts. It is a line, a plane or a larger flat space, and it always contains 0."
+- term: "spectral theorem"
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "Every symmetric matrix can be written as A = QDQᵀ, with orthonormal eigenvectors in Q and the real eigenvalues in D."
 - term: "speed at an instant"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The limit of the average speeds over shorter and shorter stretches of time around that instant."
@@ -1602,6 +1626,10 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "P is sufficient for Q when P alone already makes Q true."
+- term: "symmetric matrix"
+  also: ["symmetric matrices"]
+  home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
+  definition: "A square matrix that is equal to its own transpose. Its eigenvalues are real, and it has a complete net of eigenvectors at right angles."
 - term: "symmetric quotient"
   also: ["symmetric quotients"]
   home: /math/differential-calculus/the-derivative-at-a-point/

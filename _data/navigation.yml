@@ -1451,6 +1451,8 @@
       url: /math/linear-algebra/diagonalisation-and-matrix-powers/
     - title: Orthogonality and Least Squares
       url: /math/linear-algebra/orthogonality-and-least-squares/
+    - title: Symmetric Matrices and Quadratic Forms
+      url: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   - title: Glossary
     url: /math/glossary/
 - title: Languages
