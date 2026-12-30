@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/the-derivative-as-a-function/
   - /math/differential-calculus/maxima-and-minima/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/lhopitals-rule/
 ---
 
 ## The problem

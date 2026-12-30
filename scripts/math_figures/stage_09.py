@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import struct
 
 from . import Axes, Fig, figure, show
 
@@ -5118,4 +5119,338 @@ def _():
     ax.label(2.5, -2, "level", "done", 13, dy=-14, bold=True)
     ax.label(2.5, 0.6, "nothing is forced here", "ink", 13, bold=True)
     ax.seg(2.5, 0.4, 2.5, -1.45, "muted", 1.4, arrow=True)
+    return f
+
+
+# -- 9.15 L'Hopital's rule --------------------------------------------
+
+
+def _ten915(k):
+    """10 to the power k, as people write it."""
+    return "10" + str(int(k)).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
+
+
+def _panel915(f, box, xr, yr, grid, xs, ys, fx=show, fy=show):
+    """Like _panel, with a way to write the numbers for each edge."""
+    ax = Axes(f, box, xr, yr, grid=grid, ticks=grid, xname="", yname="", tick_labels=False)
+    _edge_labels(ax, xs, (), fx)
+    _edge_labels(ax, (), ys, fy)
+    return ax
+
+
+def _gate915(v):
+    """The opening rate of the nerve's gate."""
+    u = (10 - v) / 10
+    return 0.1 if abs(u) < 1e-9 else 0.1 * u / math.expm1(u)
+
+
+@figure("lh-nerve")
+def _():
+    f = Fig(680, 330, "Two panels. Left: a gently rising curve from 0.058 at 0 millivolts to 0.158 at 20, with an open circle at 10 millivolts and 0.1. Right: the value of the formula on a computer against the distance from 10 on a logarithmic scale, from 1 down to a hundred-millionth of a millionth. The dots go to 0.1 and stay there, and the last ones on the left jump down to 0.096 and to 0.08.")
+    ax = _panel(f, (50, 40, 280, 246), (0, 20), (0, 0.2), (2.5, 0.025), (0, 5, 10, 15, 20), (0, 0.05, 0.1, 0.15, 0.2))
+    ax.label(0, 0.2, "rate", "ink", 13, "start", dy=-14)
+    ax.label(20, 0, "millivolts", "ink", 13, "end", dy=33)
+    ax.plot(_gate915, "path", 3)
+    for v in (0, 5, 15, 20):
+        ax.dot(v, _gate915(v), "path")
+    ax.dot(10, 0.1, "warn", hollow=True)
+    ax.label(10, 0.1, "error", "warn", 13, "start", dx=8, dy=17, bold=True)
+    bx = _panel915(f, (400, 40, 256, 246), (-15.5, 0.5), (0.07, 0.11), (0.5, 0.005), (-15, -10, -5, 0), (0.07, 0.08, 0.09, 0.1, 0.11), _ten915)
+    bx.label(-15.5, 0.11, "the computer says", "ink", 13, "start", dy=-14)
+    bx.label(0.5, 0.07, "distance from 10", "ink", 13, "end", dy=33)
+    bx.seg(-15.5, 0.1, 0.5, 0.1, "muted", 1.4, dash=True)
+    for k in range(0, -16, -1):
+        u = (10 - (10 - 10.0**k)) / 10
+        bottom = math.exp(u) - 1
+        if bottom:
+            y = 0.1 * u / bottom
+            bx.dot(k, y, "warn" if abs(y - 0.1) > 0.0008 and k < -9 else "path")
+    return f
+
+
+@figure("lh-lens")
+def _():
+    f = Fig(700, 280, "Three square windows around the origin with the curves sine of 2x and e to the x minus 1. In the first window, 2 wide to each side, both are curved. In the second, ten times enlarged, they are nearly straight. In the third, a hundred times enlarged, they are two straight lines through the origin, one twice as steep as the other.")
+    for i, (r, name) in enumerate(((2, "as it is"), (0.2, "10 times larger"), (0.02, "100 times larger"))):
+        ax = Axes(f, (20 + i * 232, 44, 200, 200), (-r, r), (-r, r), grid=(r / 4, r / 4), ticks=(20, 20), xname="", yname="", tick_labels=False)
+        clip = lambda g, r=r: (lambda x: g(x) if abs(g(x)) <= r else None)  # noqa: E731
+        ax.plot(clip(lambda x: math.sin(2 * x)), "path", 3)
+        ax.plot(clip(lambda x: math.exp(x) - 1), "compare", 3)
+        f.text(120 + i * 232, 28, name, "ink", 13, bold=True)
+        if i:
+            x = 0.4 * r
+            ax.seg(x, 0, x, math.sin(2 * x), "path", 1.4, dash=True)
+            ax.dot(x, math.sin(2 * x), "path")
+            ax.dot(x, math.exp(x) - 1, "compare")
+        else:
+            ax.label(-1.92, 1.0, "sin 2*x*", "path", 13, "start", dy=-6, bold=True)
+            ax.label(0.96, 1.62, "*eˣ* − 1", "compare", 13, "end", dx=-10, bold=True)
+        f.text(120 + i * 232, 262, f"from {show(-r)} to {show(r)}", "muted", 12)
+    return f
+
+
+@figure("lh-rounds")
+def _():
+    f = Fig(680, 330, "Two panels. Left: three curves from 0 to 2 that are all 0 at 0: sine x, which leaves at once, 1 minus cosine x, which leaves more slowly, and x minus sine x, which stays flat for the longest time. Right: the same three on two logarithmic scales, three straight lines with the slopes 1, 2 and 3.")
+    trio = ((math.sin, "path", "sin *x*"), (lambda x: 2 * math.sin(x / 2) ** 2, "compare", "1 − cos *x*"), (lambda x: x - math.sin(x) if x > 0.02 else x**3 / 6, "warn", "*x* − sin *x*"))
+    ax = _panel(f, (46, 34, 280, 250), (0, 2), (0, 1.5), (0.25, 0.25), (0, 0.5, 1, 1.5, 2), (0, 0.5, 1, 1.5))
+    for g, colour, _name in trio:
+        ax.plot(g, colour, 3)
+    ax.label(0.62, 0.62, "sin *x*", "path", 14, "end", dx=-10, dy=-6, bold=True)
+    ax.label(1.78, 1.28, "1 − cos *x*", "compare", 14, "end", dx=-10, bold=True)
+    ax.label(1.4, 0.4, "*x* − sin *x*", "warn", 14, "start", dx=6, dy=20, bold=True)
+    bx = _panel915(f, (398, 34, 258, 250), (-2, 0), (-7, 0), (0.5, 1), (-2, -1, 0), (-6, -4, -2, 0), _ten915, _ten915)
+    for (g, colour, _name), slope, y in zip(trio, (1, 2, 3), ((-1.75, -1.1), (-1.85, -2.9), (-1.05, -5.6))):
+        bx.plot(lambda t, g=g: math.log10(g(10**t)), colour, 3)
+        bx.label(*y, f"slope {slope}", colour, 13, "start", bold=True)
+    return f
+
+
+@figure("lh-lead")
+def _():
+    f = Fig(680, 320, "Two panels over the time from 0 to 10 minutes. Left: the distance of the lorry, a line that starts at 2 kilometres and rises to 17, and the distance of the bus, a line from 0 to 10. Right: the quotient of the two, a curve that comes down from far above, 3.5 at one minute, and approaches a dashed line at 1.5.")
+    ax = _panel(f, (50, 40, 270, 236), (0, 10), (0, 20), (1, 2.5), (0, 2, 4, 6, 8, 10), (0, 5, 10, 15, 20))
+    ax.label(0, 20, "kilometres", "ink", 13, "start", dy=-14)
+    ax.label(10, 0, "minutes", "ink", 13, "end", dy=33)
+    ax.seg(0, 2, 10, 17, "path", 3)
+    ax.seg(0, 0, 10, 10, "compare", 3)
+    ax.label(5.4, 10.1, "lorry", "path", 14, "end", dx=-10, dy=-8, bold=True)
+    ax.label(6.4, 6.4, "bus", "compare", 14, "start", dx=8, dy=12, bold=True)
+    bx = _panel(f, (386, 40, 270, 236), (0, 10), (0, 5), (1, 0.5), (0, 2, 4, 6, 8, 10), (0, 1, 2, 3, 4, 5))
+    bx.label(0, 5, "quotient of the distances", "ink", 13, "start", dy=-14)
+    bx.label(10, 0, "minutes", "ink", 13, "end", dy=33)
+    bx.plot(lambda t: 1.5 + 2 / t if t and 1.5 + 2 / t <= 5 else None, "path", 3, domain=(0, 10), samples=900)
+    bx.seg(0, 1.5, 10, 1.5, "warn", 2, dash=True)
+    bx.label(5.6, 1.5, "quotient of the speeds, 1.5", "warn", 13, dy=17, bold=True)
+    bx.dot(1, 3.5, "path")
+    return f
+
+
+@figure("lh-forms")
+def _():
+    f = Fig(700, 396, "A map. On the left the forms: a product 0 times infinity, a difference infinity minus infinity, and the three powers 1 to infinity, 0 to the 0 and infinity to the 0. Arrows with instructions lead to the right to a box with the two quotients 0 over 0 and infinity over infinity. The powers go first to the product by taking the logarithm. From the quotient box an arrow leads down to: compare the rates. A last arrow leads back to the powers: e to the limit.")
+    def box(x, y, w, h, lines, colour, size=16):
+        f.rect(x, y, w, h, colour, fill=None, width=2)
+        for i, t in enumerate(lines):
+            f.text(x + w / 2, y + h / 2 + (i - (len(lines) - 1) / 2) * 22, t, colour if i == 0 else "ink", size if i == 0 else 13, bold=i == 0)
+    box(20, 26, 150, 60, ("∞ − ∞",), "compare")
+    box(20, 156, 150, 60, ("0 · ∞",), "path")
+    f.rect(20, 296, 150, 74, "done", fill=None, width=2)
+    for x, base, top in ((44, "1", "∞"), (88, "0", "0"), (128, "∞", "0")):
+        f.text(x, 335, base, "done", 17, bold=True)
+        f.text(x + (13 if base == "∞" else 11), 326, top, "done", 12, bold=True)
+    box(470, 126, 200, 120, ("0 ⁄ 0   or   ∞ ⁄ ∞", "both parts differentiated", "form checked each time"), "warn")
+    f.line(170, 56, 466, 146, "compare", 2.2, arrow=True)
+    f.text(330, 74, "one fraction", "compare", 14, "start", bold=True)
+    f.line(170, 186, 466, 186, "path", 2.2, arrow=True)
+    f.text(318, 170, "one factor below the line", "path", 14, bold=True)
+    f.line(95, 296, 95, 220, "done", 2.2, arrow=True)
+    f.text(106, 258, "take the logarithm", "done", 14, "start", bold=True)
+    f.line(570, 246, 570, 333, "warn", 2.2)
+    f.line(570, 333, 174, 333, "warn", 2.2, arrow=True)
+    f.text(372, 318, "only for powers: back with *e* to the limit", "warn", 14, bold=True)
+    return f
+
+
+@figure("lh-powers")
+def _():
+    f = Fig(680, 320, "Two panels. Left, x from 0 to 1.5: the curve x to the power x comes from an open circle at height 1, dips to 0.69 and rises, and the curve x times ln x comes from an open circle at 0, dips to minus 0.37 and rises. Right, x from 0 to 20: the curve x to the power 1 over x rises steeply from 0, has its top 1.44 at 2.72 and comes down slowly towards a dashed line at 1.")
+    ax = _panel(f, (46, 34, 280, 246), (0, 1.5), (-0.5, 2), (0.25, 0.25), (0, 0.5, 1, 1.5), (-0.5, 0, 0.5, 1, 1.5, 2))
+    ax.plot(lambda x: x**x if x > 0 else None, "path", 3)
+    ax.plot(lambda x: x * math.log(x) if x > 0 else None, "compare", 3)
+    ax.dot(0, 1, "path", hollow=True)
+    ax.dot(0, 0, "compare", hollow=True)
+    ax.label(1.18, 1.22, "*xˣ*", "path", 16, "end", dx=-8, dy=-10, bold=True)
+    ax.label(0.8, -0.2, "*x* ln *x*", "compare", 14, "start", dx=6, dy=16, bold=True)
+    bx = _panel(f, (392, 34, 264, 246), (0, 20), (0, 1.75), (2.5, 0.25), (0, 5, 10, 15, 20), (0, 0.5, 1, 1.5))
+    bx.plot(lambda x: x ** (1 / x) if x > 0.05 else 0, "path", 3, samples=900)
+    bx.seg(0, 1, 20, 1, "warn", 2, dash=True)
+    e = math.e
+    bx.dot(e, e ** (1 / e), "done")
+    bx.label(e, e ** (1 / e), "top at *e*", "done", 13, "start", dx=6, dy=-13, bold=True)
+    bx.label(12, 1, "1", "warn", 14, dy=17, bold=True)
+    bx.label(16.6, 1.3, "*x* to the power 1/*x*", "path", 13, "end", dx=14, dy=-4, bold=True)
+    return f
+
+
+@figure("lh-meter")
+def _():
+    f = Fig(640, 320, "Kilowatt hours a day over the time from 0 to 10 days. The power is a wave between 0 and 24 with one hill a day. The average since the start swings a little in the first days and settles on 12.")
+    ax = _panel(f, (50, 40, 560, 236), (0, 10), (0, 30), (1, 5), tuple(range(0, 11, 2)), (0, 10, 20, 30))
+    ax.label(0, 30, "kilowatt hours a day", "ink", 13, "start", dy=-14)
+    ax.label(10, 0, "days", "ink", 13, "end", dy=33)
+    ax.plot(lambda t: 12 + 12 * math.sin(2 * math.pi * t), "muted", 1.8, samples=1200)
+    ax.plot(lambda t: 12 + 6 / math.pi * (1 - math.cos(2 * math.pi * t)) / t if t > 0 else 12, "path", 3.4, samples=1200)
+    ax.seg(0, 12, 10, 12, "warn", 1.6, dash=True)
+    ax.label(0.42, 24, "the power now", "muted", 13, "start", dy=-14, bold=True)
+    ax.label(3.0, 24, "the average since the start", "path", 13, "start", dx=30, dy=-14, bold=True)
+    return f
+
+
+@figure("lh-zone")
+def _():
+    f = Fig(640, 340, "The relative error against the distance u from the hole, both on logarithmic scales, u from a hundred-millionth of a millionth to 1. The error of the formula is a line that falls to the right from about 1 to about ten to the minus 16. The error of the straight line rises to the right, twice as steeply. They cross at u of about ten to the minus 5, at an error of about ten to the minus 11.")
+    ax = _panel915(f, (64, 40, 546, 256), (-16, 0), (-18, 0), (1, 1), (-16, -12, -8, -4, 0), (-16, -12, -8, -4, 0), _ten915, _ten915)
+    ax.label(-16, 0, "relative error", "ink", 13, "start", dy=-14)
+    ax.label(0, -18, "distance *u*", "ink", 13, "end", dy=33)
+    ax.area([(-16, -18), (-16, 0), (-4.97, 0), (-4.97, -18)], "done")
+    ax.seg(-16, 0, 0, -16, "path", 3)
+    ax.seg(-8.46, -18, 0, math.log10(1 / 12), "compare", 3)
+    ax.dot(-4.97, -11.03, "warn")
+    ax.label(-4.97, -11.03, "change over here", "warn", 13, "start", dx=14, bold=True)
+    ax.label(-10.4, -5.6, "the formula", "path", 14, "start", dx=16, dy=-8, bold=True)
+    ax.label(-3.3, -9.3, "the straight line", "compare", 14, "start", bold=True)
+    ax.label(-13.6, -15.4, "use the straight line", "done", 13, "start", bold=True)
+    return f
+
+
+@figure("lh-path")
+def _():
+    f = Fig(600, 350, "A curved path in the plane from a start to an end, with g to the right and f upwards. A straight line joins the two ends. A dashed line parallel to it touches the path at one point, marked with the time c. An arrow at this point shows the direction of travel, split into a step f′ upwards and a step g′ to the right.")
+    ax = Axes(f, (44, 26, 520, 280), (0, 10), (0, 7), grid=(1, 1), ticks=(20, 20), xname="*g*", yname="*f*", tick_labels=False)
+    when = lambda x: (math.sqrt(0.3025 + 1.8 * (x - 1) / 7.6) - 0.55) / 0.9  # noqa: E731
+    path = lambda x: 1 + 5.2 * (1 - (1 - min(when(x), 1)) ** 2.3) - 0.9 * when(x) ** 2  # noqa: E731
+    ax.plot(path, "path", 3.2, domain=(1, 8.6))
+    a, b = (1, path(1)), (8.6, path(8.6))
+    m = (b[1] - a[1]) / (b[0] - a[0])
+    cx = max((1 + 7.6 * i / 2000 for i in range(2001)), key=lambda x: path(x) - m * x)
+    cy = path(cx)
+    ax.seg(*a, *b, "ink", 2.2)
+    ax.seg(cx - 2.6, cy - 2.6 * m, cx + 3.9, cy + 3.9 * m, "warn", 2, dash=True)
+    ax.seg(cx, cy, cx, cy + 3 * m, "compare", 2.4, arrow=True)
+    ax.seg(cx, cy + 3 * m, cx + 3, cy + 3 * m, "compare", 2.4, arrow=True)
+    ax.label(cx + 1.5, cy + 3 * m, "*g*′(*c*)", "compare", 14, dy=-15, bold=True)
+    ax.label(cx, cy + 1.5 * m, "*f*′(*c*)", "compare", 14, "end", dx=-8, bold=True)
+    ax.dot(cx, cy, "warn")
+    ax.label(cx, cy, "time *c*", "warn", 14, "start", dx=8, dy=20, bold=True)
+    ax.dot(*a, "ink")
+    ax.dot(*b, "ink")
+    ax.label(*a, "time *a*", "ink", 14, "start", dx=2, dy=20, bold=True)
+    ax.label(*b, "time *b*", "ink", 14, "start", dx=8, dy=16, bold=True)
+    return f
+
+
+@figure("lh-press")
+def _():
+    f = Fig(600, 330, "The work in kilojoules against the number n from 0.9 to 1.45. The curve rises from about 206 through an open circle at n = 1 and 230 up to 378 at 1.4. A dashed straight line touches it at the open circle and lies below it further right.")
+    ax = _panel(f, (54, 40, 516, 246), (0.9, 1.45), (150, 400), (0.05, 25), (0.9, 1, 1.1, 1.2, 1.3, 1.4), (150, 200, 250, 300, 350, 400))
+    ax.label(0.9, 400, "work in kilojoules", "ink", 13, "start", dy=-14)
+    ax.label(1.45, 150, "*n*", "ink", 15, "end", dy=33)
+    w = lambda n: 100 * math.log(10) if abs(n - 1) < 1e-6 else 100 / (n - 1) * (10 ** (n - 1) - 1)  # noqa: E731
+    ax.seg(0.9, w(1) - 26.5, 1.45, w(1) + 265.1 * 0.45, "compare", 2, dash=True)
+    ax.plot(w, "path", 3)
+    ax.dot(1, w(1), "warn", hollow=True)
+    ax.label(1, w(1), "the logarithm, 230.3", "warn", 13, "start", dx=8, dy=24, bold=True)
+    ax.dot(1.4, w(1.4), "path")
+    ax.label(1.4, w(1.4), "in a flash, 378", "path", 13, "end", dx=-10, dy=-8, bold=True)
+    ax.label(1.35, w(1) + 265.1 * 0.35, "slope 265", "compare", 13, "start", dx=-10, dy=20, bold=True)
+    return f
+
+
+@figure("lh-wash")
+def _():
+    f = Fig(600, 320, "The share of drivers turned away against the load from 0 to 4. The curve is almost 0 up to a load of 0.4, passes an open circle at load 1 and 0.2, and rises towards 1.")
+    ax = _panel(f, (54, 40, 516, 236), (0, 4), (0, 1), (0.5, 0.1), (0, 1, 2, 3, 4), (0, 0.2, 0.4, 0.6, 0.8, 1))
+    ax.label(0, 1, "share turned away", "ink", 13, "start", dy=-14)
+    ax.label(4, 0, "load", "ink", 13, "end", dy=33)
+    ax.plot(lambda s: s**4 / (1 + s + s**2 + s**3 + s**4), "path", 3)
+    ax.seg(0, 0.2, 1, 0.2, "muted", 1.3, dash=True)
+    ax.seg(1, 0, 1, 0.2, "muted", 1.3, dash=True)
+    ax.dot(1, 0.2, "warn", hollow=True)
+    ax.label(1, 0.2, "one fifth", "warn", 13, "start", dx=12, dy=8, bold=True)
+    return f
+
+
+@figure("lh-pumps")
+def _():
+    f = Fig(640, 330, "The mean age of the failed pumps in years against the mean life of all pumps from 1 to 60 years. The curve rises steeply to about 2.1 at a life of 5 years and then runs almost level, just below a dashed line at 2.5. A level band between 2.26 and 2.54 covers the curve from a life of about 9 years on.")
+    ax = _panel(f, (54, 40, 556, 246), (0, 60), (0, 3), (5, 0.25), (0, 10, 20, 30, 40, 50, 60), (0, 1, 2, 3))
+    ax.label(0, 3, "mean age of the failed pumps in years", "ink", 13, "start", dy=-14)
+    ax.label(60, 0, "mean life in years", "ink", 13, "end", dy=33)
+    ax.area([(0, 2.26), (60, 2.26), (60, 2.54), (0, 2.54)], "warn")
+    ax.seg(0, 2.5, 60, 2.5, "ink", 1.6, dash=True)
+    ax.plot(lambda t: t - 5 / math.expm1(5 / t) if t > 0.05 else t, "path", 3, samples=900)
+    for t, name, dx, dy in ((2.4, "what the manager believed: 2.4 years", 12, 6), (20.8, "2.4", 0, 20)):
+        y = t - 5 / math.expm1(5 / t)
+        ax.dot(t, y, "path")
+        ax.label(t, y, name, "path", 13, "start" if dx else "middle", dx=dx, dy=dy, bold=True)
+    ax.label(44, 2.26, "uncertain by chance", "warn", 13, dy=17, bold=True)
+    return f
+
+
+@figure("lh-bell")
+def _():
+    f = Fig(680, 330, "The distance of the bell from the middle over 120 seconds, two curves. Pulled in its own rhythm the bell swings further and further out, in a widening wedge up to 0.57 metres. Pulled every 3.1 seconds it swings out to 0.14 metres, comes back to rest after 93 seconds and starts again.")
+    b, w0, w = 0.02, 2 * math.pi / 3, 2 * math.pi / 3.1
+    for i, (g, colour, name) in enumerate((
+        (lambda t: b * t * math.sin(w0 * t) / (2 * w0), "path", "pulls every 3.0 seconds"),
+        (lambda t: b * (math.cos(w * t) - math.cos(w0 * t)) / (w0**2 - w**2), "compare", "pulls every 3.1 seconds"),
+    )):
+        ax = _panel(f, (50 + 342 * i, 40, 264, 246), (0, 120), (-0.6, 0.6), (10, 0.1), (0, 30, 60, 90, 120), (-0.6, -0.3, 0, 0.3, 0.6))
+        ax.plot(g, colour, 1.8, samples=2400)
+        ax.label(0, 0.6, name, colour, 13, "start", dy=-14, bold=True)
+        ax.label(120, -0.6, "seconds", "ink", 13, "end", dy=33)
+        edge = (lambda t: b * t / (2 * w0)) if i == 0 else (lambda t: 0.1437)
+        for sign in (1, -1):
+            ax.plot(lambda t, sign=sign: sign * edge(t), "warn", 1.6, dash=True)
+    return f
+
+
+@figure("lh-moths")
+def _():
+    f = Fig(620, 330, "The number of effective species against the dial q from 0 to 6. Garden A begins at 6, falls steeply, passes an open circle at q = 1 and 2.62 and ends near 1.4. Garden B begins at 3 and falls slowly, with an open circle at 2.95, to about 2.75. The curves cross just before q = 1.")
+    ax = _panel(f, (50, 40, 540, 246), (0, 6), (0, 7), (0.5, 1), (0, 1, 2, 3, 4, 5, 6), (0, 2, 4, 6))
+    ax.label(0, 7, "effective species", "ink", 13, "start", dy=-14)
+    ax.label(6, 0, "dial *q*", "ink", 13, "end", dy=33)
+    for shares, colour, name, at, dy in (([0.75] + [0.05] * 5, "path", "garden A", 4.2, 20), ([0.4, 0.35, 0.25], "compare", "garden B", 4.2, -14)):
+        ent = math.exp(-sum(p * math.log(p) for p in shares))
+        d = lambda q, s=shares, e=ent: e if abs(q - 1) < 1e-4 else sum(p**q for p in s) ** (1 / (1 - q))  # noqa: E731
+        ax.plot(d, colour, 3)
+        ax.dot(1, ent, colour, hollow=True)
+        ax.label(at, d(at), name, colour, 14, dy=dy, bold=True)
+    return f
+
+
+@figure("lh-diamond")
+def _():
+    f = Fig(620, 320, "The heat in joules for one degree against the temperature from 0 to 3,000 kelvin. The curve is 0 up to about 150 kelvin, has the value 6.1 at 300, rises in an S and approaches a dashed line at 24.94 from below.")
+    ax = _panel915(f, (50, 40, 540, 236), (0, 3000), (0, 30), (250, 5), (0, 500, 1000, 1500, 2000, 2500, 3000), (0, 10, 20, 30), _thousands)
+    ax.label(0, 30, "joules for a degree", "ink", 13, "start", dy=-14)
+    ax.label(3000, 0, "kelvin", "ink", 13, "end", dy=33)
+    c = lambda t: 0 if t < 40 else 24.94 * (660 / t / math.sinh(660 / t)) ** 2  # noqa: E731
+    ax.seg(0, 24.94, 3000, 24.94, "ink", 1.8, dash=True)
+    ax.plot(c, "path", 3)
+    ax.dot(300, c(300), "warn")
+    ax.label(300, c(300), "at room temperature", "warn", 13, "start", dx=12, dy=6, bold=True)
+    ax.label(700, 24.94, "the old rule", "ink", 13, dy=-13, bold=True)
+    return f
+
+
+@figure("lh-dial")
+def _():
+    f = Fig(640, 330, "The rate of the first share against alpha minus 1 on a logarithmic scale from one hundred-thousandth to 1. A smooth line runs at 0.203 and rises a little at the right end. The dots computed with seven digits lie on it down to about one thousandth. Closer to the hole they scatter wildly, up to the edge of the picture, from minus 2 to 2.")
+    p1, p2 = 0.8, 0.2
+    ent = -(p1 * math.log(p1) + p2 * math.log(p2))
+    limit = p1 / 2 * (p1 * math.log(p1) ** 2 + p2 * math.log(p2) ** 2 - math.log(p1) ** 2)
+    short = lambda x: struct.unpack("f", struct.pack("f", x))[0]  # noqa: E731
+
+    def rate(d, r):
+        a1 = r(r(1 + d) - 1)
+        p = [r(p1), r(p2)]
+        h = [r(-x * r(math.log(x))) for x in p]
+        q = [r(x ** r(1 - a1)) for x in p]
+        q1 = r(q[0] / r(sum(q)))
+        return r(r(r(p[0] - q1) / r(a1 * a1)) + r(r(h[0] - r(q1 * r(sum(h)))) / a1))
+
+    assert abs(limit - 0.20324) < 1e-4 and abs(ent - 0.500402) < 1e-6
+    ax = _panel915(f, (54, 40, 556, 246), (-5, 0), (-2, 2), (0.5, 0.5), (-5, -4, -3, -2, -1, 0), (-2, -1, 0, 1, 2), _ten915)
+    ax.label(-5, 2, "rate of the first share", "ink", 13, "start", dy=-14)
+    ax.label(0, -2, "α − 1", "ink", 14, "end", dy=33)
+    ax.plot(lambda t: rate(10**t, float), "path", 3)
+    for i in range(0, 101):
+        y = rate(10 ** (-5 + i / 20), short)
+        if -2 < y < 2:
+            ax.dot(-5 + i / 20, y, "warn")
+    ax.label(-1, 0.2, "exact", "path", 14, dy=-16, bold=True)
+    ax.label(-3.1, 1.2, "with seven digits", "warn", 14, "start", bold=True)
     return f

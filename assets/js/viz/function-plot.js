@@ -1328,6 +1328,60 @@ function ruler(p) {
 }
 /* end of ruler */
 
+/* Two functions that are 0 at the same place, under a magnifying glass. */
+const LENSES = {
+  two: { label: "sin 2x over eˣ − 1", f: (x) => Math.sin(2 * x), g: (x) => Math.expm1(x), fn: "sin 2x", gn: "eˣ − 1", m: [1, 1], c: [2, 1], end: "2" },
+  gate: { label: "x over eˣ − 1", f: (x) => x, g: (x) => Math.expm1(x), fn: "x", gn: "eˣ − 1", m: [1, 1], c: [1, 1], end: "1" },
+  cosine: { label: "1 − cos x over x²", f: (x) => 2 * Math.sin(x / 2) ** 2, g: (x) => x * x, fn: "1 − cos x", gn: "x²", m: [2, 2], c: [1 / 2, 1], end: "1/2" },
+  flat: { label: "x² over sin x", f: (x) => x * x, g: Math.sin, fn: "x²", gn: "sin x", m: [2, 1], c: [1, 1], end: "0" },
+  steep: { label: "eˣ − 1 over x²", f: (x) => Math.expm1(x), g: (x) => x * x, fn: "eˣ − 1", gn: "x²", m: [1, 2], c: [1, 1], end: "none" },
+  third: { label: "x − sin x over x³", f: (x) => (Math.abs(x) < 0.02 ? x ** 3 / 6 - x ** 5 / 120 : x - Math.sin(x)), g: (x) => x ** 3, fn: "x − sin x", gn: "x³", m: [3, 3], c: [1 / 6, 1], end: "1/6" },
+};
+
+function lens(p) {
+  const s = LENSES[p.which] || LENSES.two;
+  const wide = 10 ** num(p.zoom, 0, 0, 3);
+  const row = Math.round(num(p.power, 1, 1, 3));
+  const tall = wide ** row;
+  const seen = (h) => (x) => h(x / wide) * tall;
+  const top = seen(s.f);
+  const bottom = seen(s.g);
+  const at = 1.5;
+  const here = at / wide;
+  const ratio = s.f(here) / s.g(here);
+  const dot = (id, y, state) => (inView(at, y) ? [{ k: "dot", id, x: sx(at), y: sy(y), r: 6, state }] : []);
+  const times = (v) => Math.round(v).toLocaleString("en-US");
+  const look = (m) => (wide < 5 ? "" : m > row ? "flat" : m < row ? "gone" : "seen");
+  const looks = [look(s.m[0]), look(s.m[1])];
+  const said = (name, l, m, c) => (l === "flat" ? `${name} lies almost flat on the axis: this stretch is too small to show it.` : l === "gone" ? `${name} has left the picture, almost upright.` : `${name} looks like ${m === 1 ? (c === 1 ? "the straight line y = x" : `a straight line of slope ${show(c)}`) : `${c === 1 ? "" : `${c === 1 / 2 ? "½" : "⅙"} · `}${m === 2 ? "x²" : "x³"}`} and does not change any more.`);
+  let caption;
+  if (wide < 5) caption = `Both curves are 0 at 0. At x = ${show(here, 3)}, marked by dots, their quotient is ${show(ratio, 4)}. Turn the magnification up.`;
+  else if (wide < 50 && (looks[0] !== "seen" || looks[1] !== "seen")) caption = `The picture still changes. ${[[s.fn, looks[0]], [s.gn, looks[1]]].filter(([, l]) => l !== "seen").map(([name, l]) => `${name} is getting ${l === "flat" ? "flatter" : "steeper"}`).join(", and ")}. Turn the magnification up further.`;
+  else {
+    caption = `${said(s.fn, looks[0], s.m[0], s.c[0])} ${said(s.gn, looks[1], s.m[1], s.c[1])}`;
+    if (looks[0] === "seen" && looks[1] === "seen") caption += ` The heights compare like these two, so the quotient goes to ${s.end}.`;
+    else if (looks[0] === "flat" && looks[1] === "flat") caption += " Stretch the height more.";
+    else caption += s.m[0] > s.m[1] ? " The top is the flatter of the two at every setting, so the quotient goes to 0." : s.m[0] < s.m[1] ? " The bottom is the flatter of the two at every setting, so the quotient passes every bound." : " Stretch the height less.";
+  }
+  return {
+    prims: [
+      note("fn-t", 0, `top: ${s.fn}`, "path"),
+      note("gn-t", 1, `bottom: ${s.gn}`, "compare"),
+      ...curve("bottom", bottom, "compare", { width: 3 }),
+      ...curve("top", top, "path", { width: 3 }),
+      ...dot("g", bottom(at), "compare"),
+      ...dot("f", top(at), "path"),
+    ],
+    caption,
+    panels: [
+      { label: "width enlarged", value: `${times(wide)} times`, state: "active" },
+      { label: "height enlarged", value: `${times(tall)} times`, state: "active" },
+      { label: `quotient at x = ${show(here, 5)}`, value: show(ratio, 4), state: "done" },
+    ],
+  };
+}
+/* end of lens */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1443,6 +1497,11 @@ const FAMILIES = {
     title: "Somewhere the slope is the average",
     fields: [{ name: "which", label: "function", type: "select", value: "cubic", options: Object.entries(RULERS).map(([value, one]) => ({ value, label: one.label })) }, slider("a", "end a", -9, 9, 0.1, -5), slider("b", "end b", -9, 9, 0.1, 7)],
     build: ruler,
+  },
+  lens: {
+    title: "Two zeros under the glass",
+    fields: [{ name: "which", label: "quotient", type: "select", value: "two", options: Object.entries(LENSES).map(([value, one]) => ({ value, label: one.label })) }, slider("zoom", "magnification: 10 to the power", 0, 3, 0.25, 0), slider("power", "height: magnification to the power", 1, 3, 1, 1)],
+    build: lens,
   },
   columns: {
     title: "An area between two staircases",

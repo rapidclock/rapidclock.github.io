@@ -132,6 +132,9 @@
   also: ["Cauchy sequences"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "A sequence whose terms from some index on all lie within any given tolerance of each other. That neighbouring terms get close is not enough."
+- term: "Cauchy's mean value theorem"
+  home: /math/differential-calculus/lhopitals-rule/
+  definition: "If f and g are continuous from a to b and have derivatives inside, with g′ not 0 there, then the quotient of their two changes is the quotient of their two rates at one common place c. It is the reason for L'Hôpital's rule."
 - term: "ceiling"
   auto: false
   home: /math/functions/functions-in-pieces/
@@ -374,6 +377,9 @@
 - term: "empty set"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "The set with no elements at all."
+- term: "entropy"
+  home: /math/differential-calculus/lhopitals-rule/
+  definition: "For shares p₁, p₂ and so on with the sum 1: minus the sum of p ln p. It is 0 if one share is everything, and largest if all shares are equal."
 - term: "epsilon-delta definition"
   also: ["epsilon-N definition"]
   home: /math/limits-and-continuity/the-exact-definition/
@@ -598,6 +604,9 @@
   also: ["jump discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A break at which the limits from the left and from the right are two different numbers."
+- term: "L'Hôpital's rule"
+  home: /math/differential-calculus/lhopitals-rule/
+  definition: "If f and g both go to 0, or g passes every bound, and the quotient of the rates f′/g′ has a limit, then f/g has the same limit. It says nothing if f′/g′ has none."
 - term: "leading coefficient"
   home: /math/functions/polynomial-functions/
   definition: "The number in front of the highest power of a polynomial."

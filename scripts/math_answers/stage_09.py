@@ -2162,3 +2162,115 @@ def _(a):
     a("paper, the chance", rounds_to((1 / 3 + 1 / 4) / 4, "0.146") and close(0.99 + 0.01 * 20, 1.19), says="= 0.146$$")
     best = lambda d: max((v_ / 1000 * d - 10 * (v_ / 1000 - 1) ** 2, v_ / 1000) for v_ in range(0, 4000))[1]
     a("paper, work it", close(best(1), 1.05) and close(best(3), 1.15) and close(best(20), 2) and close(1.15 * 3 - 10 * 0.0225, 3.225) and close(1.3 * 3 - 0.9, 3), says="= 3.225")
+
+
+# ----- 9.15 L'Hopital's rule -----
+
+
+@page(S + "lhopitals-rule/")
+def _(a):
+    exp, ln, sqrt, sin, cos, tan, pi = math.exp, math.log, math.sqrt, math.sin, math.cos, math.tan, math.pi
+    sinh, cosh = math.sinh, math.cosh
+    at = lambda q, x, limit, tol: abs(q(x) - limit) < tol
+
+    plain = lambda v: 0.01 * (10 - v) / (exp((10 - v) / 10) - 1)
+    a("the table of rates", [f"{plain(v):.4f}" for v in (0, 5, 15, 20)] == ["0.0582", "0.0771", "0.1271", "0.1582"], says="| rate | 0.0582 | 0.0771 | error | 0.1271 | 0.1582 |")
+    a("three repairs", rounds_to((0.0771 + 0.1271) / 2, "0.1021") and rounds_to(plain(9.999999999999998), "0.08") and at(plain, 10.001, 0.1, 1e-5), says="The program answers 0.08.")
+    a("step 1, the nerve", close(-0.01 / -0.1, 0.1) and close(_slope(lambda v: 0.01 * (10 - v), 10), -0.01, rel=1e-6) and close(_slope(lambda v: exp((10 - v) / 10) - 1, 10), -0.1, rel=1e-6), says="\\frac{-0.01}{-0.1} = 0.1")
+    a("step 1, four quotients", at(lambda x: (exp(2 * x) - 1) / ln(1 + x), 1e-6, 2, 1e-5) and at(lambda x: (sqrt(9 + x) - 3) / x, 1e-5, 1 / 6, 1e-5) and at(lambda x: (x**3 - 8) / (x * x + x - 6), 2.00001, 12 / 5, 1e-4) and at(lambda x: cos(x) / (x - pi / 2), pi / 2 + 1e-5, -1, 1e-6), says="| 12 and 5 | $$\\tfrac{12}{5}$$ |")
+    a("step 2, one round is enough", at(lambda x: (exp(x) - 1) / (x * x + x), 1e-6, 1, 1e-5), says="The limit is 1, and you have finished.")
+    a("step 2, three rounds", at(lambda x: (x - sin(x)) / x**3, 0.01, 1 / 6, 1e-6) and at(lambda x: (1 - cos(x)) / x**2, 0.001, 0.5, 1e-6), says="The limit is $$\\tfrac16$$.")
+    a("step 3, the lorry", close((90 / 60 + 2) / 1, 3.5) and rounds_to(92 / 60, "1.533") and rounds_to(902 / 600, "1.503"), says="| 10 hours | 902 km | 600 km | 1.503 |")
+    a("step 3, the long run", rounds_to(exp(10) / 1000, "22.026") and rounds_to(100**3 / exp(10), "45.4") and at(lambda x: ln(x) / sqrt(x), 1e14, 0, 1e-5) and at(lambda x: x**3 / exp(x / 10), 600, 0, 1e-15), says="= 45.4$$")
+    a("step 4, the product", at(lambda x: x * ln(x), 1e-9, 0, 1e-7) and at(lambda x: x**x, 1e-9, 1, 1e-7) and at(lambda x: x ** (1 / x), 1e9, 1, 1e-7) and rounds_to(math.e ** (1 / math.e), "1.44"), says="It rises to 1.44 at e first.")
+    a("step 4, the difference", at(lambda x: 1 / ln(x) - 1 / (x - 1), 1.0001, 0.5, 1e-4), says="\\frac{1}{\\ln x + 2} \\longrightarrow \\frac12")
+    a("step 4, the power", at(lambda x: (1 + sin(2 * x)) ** (1 / x), 1e-6, exp(2), 1e-4) and rounds_to(exp(2), "7.39"), says="e² = 7.39")
+    a("step 4, any number", all(close(x ** (3 / ln(x)), exp(3), rel=1e-12) for x in (0.5, 1e-3, 1e-9)), says="the expression is the constant $$e^c$$")
+    meter = lambda t: 12 * t + 6 / pi * (1 - cos(2 * pi * t))
+    a("step 5, the meter", close(_slope(meter, 0.3), 12 + 12 * sin(0.6 * pi), rel=1e-6) and at(lambda t: meter(t) / t, 1e5 + 0.5, 12, 1e-4), says="E'(t) = 12 + 12\\sin 2\\pi t")
+    a("step 5, the circle and the worse", at(lambda x: x / sqrt(x * x + 1), 1e5, 1, 1e-9) and at(lambda x: exp(-1 / x) / x, 0.02, 0, 1e-15), says="satisfies $$L = \\tfrac1L$$")
+    a("step 5, first terms", at(lambda x: (exp(3 * x) - 1) * sin(x) ** 2 / (x * x * ln(1 + 2 * x)), 1e-6, 1.5, 1e-5), says="The limit is $$\\tfrac32$$, and nobody")
+    q = lambda u: u / math.expm1(u)
+    a("step 7, Chen", rounds_to((10 - 9.999999999999998) / 10 * 1e16, "1.8") and exp((10 - 9.999999999999998) / 10) - 1 == 2.0**-52 and rounds_to(2.0**-52 * 1e16, "2.2") and rounds_to(2.22 / 1.776, "1.25"), says="25 per cent too large")
+    a("step 7, the slope", at(lambda u: (q(u) - 1) / u, 1e-5, -0.5, 1e-5) and at(lambda u: (q(u) - 1 + u / 2) / u**2, 0.01, 1 / 12, 1e-5), says="The next term, found in the same way with more patience, is $$\\tfrac{u^2}{12}$$")
+    cross = 1.2e-15 ** (1 / 3)
+    a("step 7, where to change over", rounds_to(cross * 1e5, "1.06") and 1e-16 / 1e-5 < 1.01e-11 and 1e-10 / 12 < 1e-11, says="about one part in $$10^{11}$$")
+    a("step 7, Ben", rounds_to(0.1 * (1 + 0.25 / 12), "0.1021") and (plain(9) + plain(11)) / 2 - 0.1 < 0.0001, says="0.1 \\cdot \\left(1 + \\tfrac{0.25}{12}\\right) = 0.1021")
+
+    st = lambda x: x + sin(x) * cos(x)
+    x = 40.3
+    a("derivation, Stolz", close(_slope(st, x), 2 * cos(x) ** 2, rel=1e-6) and close(_slope(lambda t: exp(sin(t)) * st(t), x), exp(sin(x)) * cos(x) * (2 * cos(x) + st(x)), rel=1e-6) and rounds_to(exp(-1), "0.37") and rounds_to(exp(1), "2.72"), says="swings between 0.37 and 2.72")
+    a("derivation, two places", close(3 * (1 / sqrt(3)) ** 2, 1) and close(2 * 0.5, 1), says="the first is at $$\\tfrac{x}{\\sqrt 3}$$")
+
+    w = lambda n: 100 / (n - 1) * (10 ** (n - 1) - 1)
+    a("example 1, the table", [f"{w(n):.1f}" for n in (1.4, 1.2, 1.1, 1.05, 1.01)] == ["378.0", "292.4", "258.9", "244.0", "232.9"] and rounds_to(100 * ln(10), "230.3"), says="| W | 378.0 | 292.4 | 258.9 | 244.0 | 232.9 | 230.3 |")
+    a("example 1, the slope", rounds_to(ln(10) ** 2, "5.302") and rounds_to(50 * ln(10) ** 2, "265") and rounds_to(265 * 0.05, "13.3") and rounds_to(230.3 + 13.3, "243.6") and rounds_to((378 - 230.3) / 3.78, "39") and at(lambda n: (w(n) - 100 * ln(10)) / (n - 1), 1.0001, 50 * ln(10) ** 2, 0.1), says="230.3 + 13.3 = 243.6")
+    full = lambda s, m=4: s**m * (1 - s) / (1 - s ** (m + 1))
+    cars = lambda s: s / (1 - s) - 5 * s**5 / (1 - s**5)
+    a("example 2, the share", rounds_to(full(0.5), "0.0323") and at(full, 1.00001, 0.2, 1e-5) and close(full(0.7), 0.7**4 / sum(0.7**k for k in range(5))), says="= 0.0323 \\end{aligned}$$")
+    a("example 2, the cars", at(cars, 1.001, 2, 0.01) and close(cars(0.6), sum(k * 0.6**k for k in range(5)) / sum(0.6**k for k in range(5))) and 1 - 25 + 24 == 0 and -1 - 5 + 6 == 0, says="\\longrightarrow \\frac{20}{10} = 2")
+    a("example 2, the crowd", at(full, 1e4, 1, 2e-4) and at(lambda s: s * (1 - full(s)), 1e4, 1, 2e-4), says="One car in the time of one wash")
+    a("example 2, the choice", rounds_to(1 / 6, "0.167") and rounds_to(0.8333**4, "0.4822") and rounds_to((1 / 1.2) ** 4, "0.4823") and rounds_to((1 / 1.2) ** 5, "0.4019") and rounds_to(full(1 / 1.2), "0.134") and rounds_to(0.4823 * 0.1667, "0.0804"), says="13.4 per cent are lost in place of 16.7")
+    age = lambda life: life - 5 / math.expm1(5 / life)
+    a("example 3, the wrong turn", rounds_to(5 / 2.4, "2.083") and rounds_to(exp(2.083), "8.03") and rounds_to(age(2.4), "1.69") and rounds_to(5 / 7.03, "0.711"), says="= 2.4 - 0.711 = 1.69")
+    a("example 3, the ceiling", at(age, 1e5, 2.5, 1e-3), says="come back after 2.5 years on average")
+    life = lambda m: 25 / (12 * (2.5 - m))
+    a("example 3, the life", close(12 * 0.1 / 5, 0.24) and close(0.24 / 5, 0.048) and [f"{life(m):.1f}" for m in (2.3, 2.4, 2.45)] == ["10.4", "20.8", "41.7"] and rounds_to(5 * (1 / 0.24 - 1 / math.expm1(0.24)), "2.400"), says="| mean life in years | 10.4 | 20.8 | 41.7 | without end |")
+    a("example 3, the uncertainty", rounds_to(5 / sqrt(12) / 10, "0.14") and 9 < 25 / 12 / (2.5 - 2.27) < 11 and rounds_to(100 * (1 - exp(-0.24)), "21") and rounds_to(100 * (1 - exp(-5 / 2.4)), "88"), says="21 per cent, and for a mean life of 2.4 years 88 per cent")
+    a("example 3, close", rounds_to(1 / 0.24, "4.16667") and rounds_to(1 / math.expm1(0.24), "3.68665"), says="4.16667 - 3.68665 = 0.48002")
+    a("pitfall 9", rounds_to(30**3 / exp(3) / 1000, "1.344"), says="at x = 30 it is 1,344")
+
+    a(1, at(lambda x: (x**5 - 1) / (x**3 - 1), 1.00001, 5 / 3, 1e-4) and at(lambda x: (exp(4 * x) - 1) / sin(2 * x), 1e-6, 2, 1e-5) and at(lambda x: tan(3 * x) / ln(1 + x), 1e-6, 3, 1e-5) and at(lambda x: (5**x - 2**x) / x, 1e-7, ln(2.5), 1e-5) and at(lambda x: (1 - cos(x)) / (x + x * x), 1e-5, 0, 1e-5) and rounds_to(ln(2.5), "0.916") and rounds_to(0.61051 / 0.331, "1.844"), says="(a) $$\\tfrac53$$. (b) 2. (c) 1. (d) 3. (e) ln 2.5. (f) 0. (g) none.")
+    a(2, at(lambda x: (x - ln(1 + x)) / x**2, 1e-4, 0.5, 1e-4) and at(lambda x: (tan(x) - x) / x**3, 0.001, 1 / 3, 1e-4) and at(lambda x: (cosh(x) - cos(x)) / x**2, 0.001, 1, 1e-6) and at(lambda x: (2 * sinh(x) - 2 * x) / (x - sin(x)), 0.01, 2, 1e-3) and rounds_to((tan(0.1) - 0.1) / 0.001, "0.3347") and rounds_to((0.1 - ln(1.1)) / 0.01, "0.4690"), says="(a) two rounds, $$\\tfrac12$$. (b) three rounds, or one and a known limit, $$\\tfrac13$$. (c) two rounds, 1. (d) three rounds, 2.")
+    a(3, at(lambda x: ln(x) ** 2 / x, 1e8, 0, 1e-5) and at(lambda x: exp(x) / (exp(x) + x), 40, 1, 1e-12) and at(lambda x: ln(1 + exp(x)) / x, 100, 1, 1e-9) and at(lambda x: (x * x + 3 * x) / 2**x, 60, 0, 1e-12) and at(lambda x: (2 * x + cos(x)) / x, 1e6, 2, 1e-5) and rounds_to(13.8155**2 / 1e6, "0.00019"), says="(a) 0. (b) 1. (c) 1. (d) 0. (e) 2, but not by the rule.")
+    a(4, at(lambda x: x * x * ln(x), 1e-5, 0, 1e-8) and at(lambda x: x * sin(3 / x), 1e4, 3, 1e-6) and at(lambda x: 1 / x - 1 / sin(x), 1e-3, 0, 1e-3) and at(lambda x: cos(x) ** (1 / x**2), 0.01, exp(-0.5), 1e-4) and rounds_to(exp(-0.5), "0.6065") and at(lambda x: (exp(x) + x) ** (1 / x), 50, math.e, 1e-6) and rounds_to(0.99995**10000, "0.6065"), says="(a) 0. (b) 3. (c) 0. (d) $$e^{-1/2}$$. (e) e.")
+    a(5, at(lambda x: ln(1 + x) / (x * x + 2 * x), 1e-6, 0.5, 1e-5) and at(lambda x: sqrt(x) * ln(x), 1e-10, 0, 1e-3) and at(lambda x: (1 + 2 / x) ** (3 * x), 1e7, exp(6), 0.01) and rounds_to(exp(6), "403") and rounds_to(1.002**3000, "401") and at(lambda x: x * sin(1 / x), 1e-7, 0, 1e-6), says="only (3) is right. The others: $$\\tfrac32$$, $$\\tfrac12$$, e⁶, 1 and 0.")
+    w0, w1 = 2 * pi / 3, 2 * pi / 3.1
+    bell = lambda t, o: 0.02 * (cos(o * t) - cos(w0 * t)) / (w0**2 - o**2)
+    a(6, at(lambda o: bell(40.6, o), w0 * (1 + 1e-6), 0.02 * 40.6 * sin(w0 * 40.6) / (2 * w0), 1e-4) and rounds_to(1.2 / (2 * 2.0944), "0.286") and rounds_to(0.5 * 4.1888 / 0.02, "105") and rounds_to(w1, "2.0268") and rounds_to(w0**2, "4.3865") and rounds_to(w1**2, "4.1081") and rounds_to(0.04 / 0.2784, "0.144") and max(abs(bell(k / 50, w1)) for k in range(20000)) < 0.144, says="(a) $$\\tfrac{b t \\sin \\omega_0 t}{2\\omega_0}$$. (b) 0.29 m, and 105 seconds. (c) At most 0.144 m. (d) The bound depends on ω and has no bound itself.")
+    ga, gb = [0.75] + [0.05] * 5, [0.4, 0.35, 0.25]
+    hill = lambda p, d: sum(x**d for x in p) ** (1 / (1 - d))
+    ent = lambda p: -sum(x * ln(x) for x in p)
+    a(7, hill(ga, 0) == 6 and hill(gb, 0) == 3 and rounds_to(hill(ga, 2), "1.74") and rounds_to(hill(gb, 2), "2.90") and rounds_to(ent(ga), "0.96469") and rounds_to(ent(gb), "1.08053") and rounds_to(exp(ent(ga)), "2.62") and rounds_to(exp(ent(gb)), "2.95") and at(lambda d: hill(ga, d), 1.0001, exp(ent(ga)), 1e-3) and at(lambda d: hill(ga, d), 500, 4 / 3, 1e-2) and at(lambda d: hill(gb, d), 500, 2.5, 1e-2) and hill(ga, 0.81) > hill(gb, 0.81) and hill(ga, 0.84) < hill(gb, 0.84), says="(a) The number of species; 1.74 and 2.90. (b) $$1^\\infty$$, with the limit $$e^H$$: 2.62 and 2.95. (c) One divided by the largest share. (d) A for rare species, B for common ones.")
+    win = lambda s, i, m: (s**i - 1) / (s**m - 1)
+    s = 19 / 18
+    a(8, rounds_to(s**20, "2.9486") and rounds_to(s**100, "222.90") and rounds_to(win(s, 20, 100), "0.0088") and at(lambda v: win(v, 20, 100), 1.0000001, 0.2, 1e-5) and close((win(1.00001, 20, 100) - 0.2) / 0.00001, -8, rel=1e-2) and rounds_to(8 / 18, "0.44") and rounds_to(40 / 18, "2.2") and rounds_to(s**5, "1.3104") and rounds_to(win(s, 1, 5), "0.179") and rounds_to(win(1.001, 20, 100), "0.1921"), says="(a) 0.9 per cent. (b) 20 per cent. (c) The slope is −8 for each 1 of s; the line fails because 40h is not small. (d) 18 per cent.")
+    ein = lambda x: x * x * exp(x) / (exp(x) - 1) ** 2
+    a(9, close(ein(1.7), (0.85 / sinh(0.85)) ** 2) and rounds_to(sinh(2.2), "4.4571") and rounds_to(ein(4.4), "0.2436") and rounds_to(24.94 * ein(4.4), "6.08") and at(ein, 1e-3, 1, 1e-6) and at(ein, 60, 0, 1e-20) and rounds_to(sqrt(0.15), "0.387") and rounds_to(1320 / 0.775 / 100, "17") and rounds_to(ein(0.775), "0.9514") and at(lambda y: (sinh(y) - y) / y**3, 0.01, 1 / 6, 1e-5), says="(b) 24.94 and 0. (c) 6.08 joules. (d) From about 1,700 kelvin on.")
+    side = lambda o, t: 3 / o * (1 - cos(o * t))
+    a(10, close(3 * 0.0002 * 3600 / 2, 1.08) and close(3 * 0.0009 * 3600 / 2, 4.86) and rounds_to(side(0.0002, 60), "1.08") and rounds_to(sin(0.027), "0.0269967") and rounds_to(180 * 0.999878 * 0.0269967, "4.859") and rounds_to(side(0.0009, 60), "4.859") and at(lambda o: 3 / o * sin(o * 60), 1e-6, 180, 1e-4), says="(a) X = v t, Y = 0. (b) About $$\\tfrac{v\\omega t^2}{2}$$; 1.08 m. (c) It misses 4.9 m sideways. (d) With $$\\tfrac{\\sin h}{h}$$, h = $$\\tfrac{\\omega t}{2}$$.")
+    first = lambda x: (sqrt(2 * x - x**4) - x ** (1 / 3)) / (1 - x**0.75)
+    a(11, at(first, 1.00001, 16 / 9, 1e-3) and rounds_to(first(1.001), "1.7825") and rounds_to(first(0.999), "1.7730") and rounds_to(16 / 9, "1.7778") and at(lambda x: (1 - x) / (1 - sqrt(x)), 1.00001, 2, 1e-4), says="(a) A number times a. (b) $$\\tfrac{16}{9}a$$. (c) 2a, both ways.")
+    loss = lambda al, z: abs(al - 2) / al * ((z / abs(al - 2) + 1) ** (al / 2) - 1)
+    a(12, at(lambda al: loss(al, 9), 1e-6, ln(5.5), 1e-5) and at(lambda al: loss(al, 9), 2 - 1e-7, 4.5, 1e-4) and at(lambda al: loss(al, 9), -1e6, 1 - exp(-4.5), 1e-4) and rounds_to((2 - loss(1.999, 4)) / 0.001, "7.28") and rounds_to(ln(4 / 0.001), "8.294") and rounds_to(ln(10), "2.303") and all(abs((9 / 2 - loss(2 - b, 9)) / b - 9 / 4 * (ln(9 / b) - 1)) < 0.05 for b in (1e-4, 1e-5)), says="(a) $$\\ln(\\tfrac w2 + 1)$$. (b) $$\\tfrac w2$$. (c) $$1 - e^{-w/2}$$. (d) It is ln 10, because the rate grows like $$\\tfrac w4 \\ln\\tfrac1b$$.")
+    place = lambda h: h / math.log1p(h)
+    a(13, rounds_to((place(0.1) - 1) / 0.1, "0.492") and rounds_to((place(0.01) - 1) / 0.01, "0.4992") and rounds_to(place(0.1), "1.0492") and rounds_to(place(0.01), "1.0049917") and rounds_to(1 / sqrt(3), "0.577") and rounds_to(ln(1.1), "0.0953102"), says="(a) θ = 0.492 and 0.4992. (c) θ = $$\\tfrac{1}{\\sqrt 3}$$. (d) The middle of the stretch.")
+
+    p, l1, l2 = 0.8, ln(0.8), ln(0.2)
+    h2 = ent([0.8, 0.2])
+
+    def skew(al, p1=0.8):
+        u, v = p1 ** (2 - al), (1 - p1) ** (2 - al)
+        return u / (u + v)
+
+    def rate(al, p1=0.8):
+        e = ent([p1, 1 - p1])
+        return (p1 - skew(al, p1) - (al - 1) * (p1 * ln(p1) + skew(al, p1) * e)) / (al - 1) ** 2
+
+    mean = 0.8 * l1**2 + 0.2 * l2**2
+    a("paper, by hand", rounds_to(l1, "-0.223144") and rounds_to(l2, "-1.609438") and rounds_to(h2, "0.500402") and rounds_to(0.8**0.9, "0.818052") and rounds_to(0.2**0.9, "0.234924") and rounds_to(skew(1.1), "0.776895") and rounds_to(p * l1, "-0.178515") and rounds_to(0.776895 * h2, "0.388760") and close((0.8 - 0.776895) / 0.01, 2.3105) and rounds_to(rate(1.1), "0.2080"), says="2.3105 − 2.1025 = 0.2080")
+    a("paper, the limit", rounds_to(mean, "0.55789") and rounds_to(l1**2, "0.04979") and rounds_to(l2**2, "2.59029") and rounds_to(0.4 * (mean - l1**2), "0.2032") and at(rate, 1.0001, 0.4 * (mean - l1**2), 1e-4), says="= 0.4 \\cdot (0.55789 - 0.04979) = 0.2032")
+
+    def entmax(al):
+        """The first of two shares for the scores ln 4 and 0: p1^(al - 1) - p2^(al - 1) = (al - 1) ln 4."""
+        lo, hi = 0.5, 1.0
+        for _i in range(200):
+            m = (lo + hi) / 2
+            lo, hi = (m, hi) if m ** (al - 1) - (1 - m) ** (al - 1) < (al - 1) * ln(4) else (lo, m)
+        return (lo + hi) / 2
+
+    a("paper, moving shares", [f"{rate(al):.4f}" for al in (1.1, 1.01, 1.001)] == ["0.2080", "0.2037", "0.2033"] and [f"{rate(al, entmax(al)):.4f}" for al in (1.1, 1.01, 1.001)] == ["0.2208", "0.2049", "0.2034"] and rounds_to((entmax(1.1) - 0.8) / 0.1, "0.21"), says="| shares moving with α | 0.2208 | 0.2049 | 0.2034 |")
+    a("paper, the slip", close(h2 * p * (l1 + h2), h2 * p * l1 + p * h2**2) and not close(h2 * h2 * p * (l1 + h2), h2 * p * l1 + p * h2**2), says="So one of the two factors in the first line is too many.")
+    a("paper, two numbers near 2,218", rounds_to((0.8 - skew(1.0001)) / 1e-8 / 1000, "2.218") and rounds_to((p * l1 + skew(1.0001) * h2) / 1e-4 / 1000, "2.218"), says="Two numbers near 2,218 are subtracted")
+    fam = lambda al, t: (t - t**al) / (al * (al - 1))
+    a("paper, work it", rounds_to(0.2**1.1, "0.170268") and rounds_to(fam(1.1, 0.2), "0.2703") and rounds_to(0.2 * 1.609438, "0.3219") and rounds_to(fam(1.01, 0.2), "0.3161") and close(fam(2, 0.3), (0.3 - 0.09) / 2) and fam(3, 1) == 0, says="At α = 1.01 the value is 0.3161, on the way.")
