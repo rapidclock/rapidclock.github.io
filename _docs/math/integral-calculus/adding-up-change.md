@@ -164,9 +164,9 @@ $$\begin{aligned} 4 \cdot 30 &+ 0 \cdot 10 + (-2.5) \cdot 40 \\ &= 120 - 100 = 2
 
 The engine is 20 metres ahead of where it started. The sum has worked out the **net change**, the change from the beginning to the end. An area below the axis counts as negative, and that is right for this question.
 
-The engine has driven 220 metres. That is another question, and it needs another sum: with the sizes of the rates, |f| in place of f. Fuel, wear and the driver's overtime follow the 220. Where the engine stands follows the 20. A water meter that turns back when water flows back shows the net amount. A meter that cannot turn back shows something else.
+The engine has driven 220 metres. That is another question, and it needs another sum: with the sizes of the rates, $$\lvert f\rvert$$ in place of f. Fuel, wear and the driver's overtime follow the 220. Where the engine stands follows the 20. A water meter that turns back when water flows back shows the net amount. A meter that cannot turn back shows something else.
 
-> The sum of rate × length is the net change. The sum of |rate| × length is the total amount of movement. They agree only when the rate never changes its sign.
+> The sum of rate × length is the net change. The sum of (size of the rate) × length is the total amount of movement. They agree only when the rate never changes its sign.
 
 ### Step 7: What dies out and what piles up
 
@@ -211,7 +211,7 @@ So the change *is* a Riemann sum. There is only one catch: you do not know the p
 
 **From the highest and lowest rate.** In each piece both f(c) and the rate that you took lie between the lowest and the highest rate in that piece. So the piece is off by at most (highest − lowest) × width. That was Step 3.
 
-**From a bound on the slope of the rate.** Suppose that the rate itself changes at most at the speed K, that is, |f′(x)| ≤ K everywhere. With the left end, f(x_{k−1})·h is what the tangent of F at x_{k−1} predicts for the change of F over the step h. By lesson 9.9 the tangent misses by at most half of the largest second derivative times the square of the step. The second derivative of F is f′. So each piece is off by at most ½Kh², and n = (b − a)/h pieces together by at most
+**From a bound on the slope of the rate.** Suppose that the rate itself changes at most at the speed K, that is, $$\lvert f'(x)\rvert \le K$$ everywhere. With the left end, f(x_{k−1})·h is what the tangent of F at x_{k−1} predicts for the change of F over the step h. By lesson 9.9 the tangent misses by at most half of the largest second derivative times the square of the step. The second derivative of F is f′. So each piece is off by at most ½Kh², and n = (b − a)/h pieces together by at most
 
 $$\lvert\text{miss of } L_n\rvert \;\le\; \frac{K\,(b - a)\,h}{2}$$
 
@@ -458,7 +458,7 @@ $$\begin{aligned} L_3 &= 12 + 6 + 4 = 22 \\ R_3 &= 6 + 4 + 3 = 13 \\ T_3 &= \tfr
 
 (c) The rate falls, so the left sum is too large and the right sum too small. The curve bends like a bowl. So the chord lies above it, and the trapezoid sum is too large. The tangent lies below it, and the midpoint sum is too small. The closest walls are 16.22 and 17.5.
 
-(d) The gap between left and right is |3 − 12| · h = 9h, and the left sum misses by less than that. 9h ≤ 0.1 needs h ≤ 0.0111, and that is 270 pieces.
+(d) The gap between left and right is (12 − 3) · h = 9h, and the left sum misses by less than that. 9h ≤ 0.1 needs h ≤ 0.0111, and that is 270 pieces.
 
 **Check.** The rate of 12 ln x is 12/x. So the true value is 12 ln 4 = 16.64. It lies between 16.23 and 17.5. ✓
 
@@ -562,7 +562,7 @@ A rises and bends like a bowl, B rises and bends like a dome, C falls like a bow
 
 (d) False. Take the rate f(x) = 1 + cos 2πx from 0 to 2. It swings up and down, and the true change is 2, because the hills and valleys of the cosine cancel. With one piece the midpoint sum is 2 · f(1) = 4. With two pieces it is f(0.5) + f(1.5) = 0. The miss is as large as before. With four pieces the sum is exactly 2. In the long run the sums do go to the true value. A single doubling promises nothing.
 
-(e) True. If f is never negative, |f| is f, and the two sums have the same terms. If f is never positive, all the terms have the other sign.
+(e) True. If f is never negative, its size is f itself, and the two sums have the same terms. If f is never positive, all the terms have the other sign.
 
 **Check.** For (d) with four pieces: the middles are 0.25, 0.75, 1.25 and 1.75. The cosine is 0 at all of them, so the sum is 0.5 · 4 = 2. ✓
 
