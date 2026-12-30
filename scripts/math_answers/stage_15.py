@@ -406,3 +406,139 @@ def _(a):
     a("table", all(rounds_to(u * 0.2 * 39 / mile, v) for u, v in ((3.2, "17.0"), (3.5, "18.6"), (4.3, "22.9"), (5.15, "27.4"), (5.75, "30.6"))), says="| 0.020 | 30.6 |")
     d = 0.015 * 2 * pi * 0.2
     a("too quick", _all([(d, "0.0188"), (ln(2) / d, "37"), (0.2 * ln(2) / d, "7"), (2700 / 37, "73")]) and rounds_to(math.log10(2**73), "22"), says="2⁷³ is about 10²²")
+
+
+# ----- 15.5 the laplace transform -----
+
+
+def _weigh(f, s, breaks=(0, 60), n=6000):
+    """The Laplace transform of f at s, by Simpson's rule on each stretch between the breaks."""
+    total = 0.0
+    for a, b in zip(breaks, breaks[1:]):
+        h = (b - a) / n
+        inner = sum((4 if k % 2 else 2) * f(a + k * h) * cmath.exp(-s * (a + k * h)) for k in range(1, n))
+        total += h / 3 * (f(a + 1e-12) * cmath.exp(-s * a) + inner + f(b - 1e-12) * cmath.exp(-s * b))
+    return total
+
+
+def _pair(f, transform, breaks=(0, 60), points=(0.7, 1.3, 2.9, 1.1 + 0.8j)):
+    """Do a function and its transform belong together?"""
+    return all(close(abs(_weigh(f, s, breaks) - transform(s)), 0, abs_=1e-6) for s in points)
+
+
+def _late_sum(r, h, t, breaks=(0,), n=4000):
+    """The convolution of r and h at the time t; `breaks` are the times at which r jumps."""
+    edges = [b for b in breaks if b < t] + [t]
+    return sum(_area(lambda u: r(u) * h(t - u), a + 1e-12, b - 1e-12, n) for a, b in zip(edges, edges[1:]))
+
+
+@page(S + "the-laplace-transform/")
+def _(a):
+    pi, exp, ln, root, cos, sin = math.pi, math.exp, math.log, math.sqrt, math.cos, math.sin
+    times = [0.3 * k for k in range(1, 14)]
+    kick = lambda t: t * exp(-t) if t > 0 else 0.0  # noqa: E731
+    g = lambda t: 1 - (1 + t) * exp(-t) if t > 0 else 0.0  # noqa: E731
+    rain = 10e6 * 0.02 / 86400
+
+    a("record", _all([(rain / 2 * kick(t), v) for t, v in ((0.5, "0.35"), (1, "0.43"), (1.5, "0.39"), (2.5, "0.24"), (3.5, "0.12"), (4.5, "0.06"))]), says="| m³/s | 0.35 | 0.43 | 0.39 |")
+    lump = [0.70, 0.78, 0.48, 0.24, 0.12]
+    sums = [sum(lump[k - j] for j in range(3) if k >= j) for k in range(5)]
+    a("three noons", [round(v, 2) for v in sums] == [0.70, 1.48, 1.96, 1.50, 0.84], says="| **together** | **0.70** | **1.48** | **1.96** | **1.50** | **0.84** |")
+    wet = lambda u: 1.0 if u < 3 else 0.0  # noqa: E731
+    a("convolution", all(close(_late_sum(wet, kick, t, (0, 3)), g(t) - g(t - 3), abs_=1e-6) for t in (0.5, 2, 3.157, 5)), says="With thinner and thinner slices of rain it becomes an integral.")
+    r, h = [2, 1], [3, 4, 1]
+    out = [sum(r[i] * h[n - i] for i in range(2) if 0 <= n - i < 3) for n in range(4)]
+    weigh = lambda xs, q: sum(x * q**k for k, x in enumerate(xs))  # noqa: E731
+    a("weights", out == [6, 11, 6, 1] and weigh(r, 0.5) == 2.5 and weigh(h, 0.5) == 5.25 and weigh(out, 0.5) == 13.125 and all(close(weigh(r, q) * weigh(h, q), weigh(out, q)) for q in (1 / 3, 0.9, 2)) and rounds_to(ln(2), "0.693"), says="And 2.5 · 5.25 = 13.125.")
+    a("dictionary", _pair(kick, lambda s: 1 / (s + 1) ** 2) and _pair(lambda t: 1, lambda s: 1 / s, points=(0.7, 1.3)) and _pair(lambda t: t**3, lambda s: 6 / s**4, points=(0.9, 1.3)) and _pair(lambda t: cos(2 * t), lambda s: s / (s * s + 4), points=(0.7, 1.3)) and _pair(lambda t: sin(2 * t), lambda s: 2 / (s * s + 4), points=(0.7, 1.3)) and rounds_to(1 / 1.5**2, "0.44"), says="| cos ωt | s/(s² + ω²) |")
+    y = lambda t: 3 - 6 * exp(-t) + 3 * exp(-2 * t)  # noqa: E731
+    a("first solution", _solves(lambda t, u, v: 6 - 3 * v - 2 * u, y, times, 2) and close(y(0), 0) and close(y(1e-6) / 1e-6, 0, abs_=1e-5) and _pair(y, lambda s: 6 / (s * (s * s + 3 * s + 2)), points=(0.7, 1.3)), says="*Check at the start.* 3 − 6 + 3 = 0")
+    a("double zero", _pair(g, lambda s: 1 / (s * (s + 1) ** 2), points=(0.7, 1.3)), says="The finger gives A = 1 and C = 1/(−1) = −1")
+    a("complex zeros", _pair(lambda t: exp(-2 * t) * (cos(3 * t) + 5 / 3 * sin(3 * t)), lambda s: (s + 7) / (s * s + 4 * s + 13)), says="The top was written with s + 2")
+    a("switch", _pair(wet, lambda s: (1 - cmath.exp(-3 * s)) / s, (0, 3)) and abs(1 + cmath.exp(-1j * pi)) < 1e-12, says="Rain that starts now and stops after three days")
+    a("start and end", close(1e-7 * 6 / (1e-7 * (1e-14 + 3e-7 + 2)), 3, rel=1e-6), says="At s = 0 this is 3.")
+
+    top = 3 * exp(3) / (exp(3) - 1)
+    flow = lambda t: rain * (g(t) - g(t - 3))  # noqa: E731
+    rows = [(1, "0.264", "0.61"), (2, "0.594", "1.37"), (3, "0.801", "1.85"), (4, "0.644", "1.49"), (5, "0.366", "0.85"), (6, "0.182", "0.42")]
+    a("ex1 table", all(_all([(g(t) - g(t - 3), d), (flow(t), v)]) for t, d, v in rows) and _all([(g(4), "0.908"), (g(5), "0.960"), (g(6), "0.983")]), says="| 4 | 0.908 | 0.264 | 0.644 | 1.49 |")
+    a("ex1 top", _all([(rain, "2.315"), (exp(3), "20.09"), (60.26 / 19.09, "3.157"), (g(3.157), "0.8231"), (g(0.157), "0.0111"), (2.315 * 0.812, "1.88"), (0.157 * 24, "3.8"), (600000 * 0.3679 / 86400, "2.55"), (100 * (1 - 1.88 / 2), "6"), (1.88 / 2.55, "0.74")]) and close(top, 3.157, abs_=5e-4) and all(flow(top) >= flow(top + d) for d in (-0.05, 0.05)), says="The highest water comes 3.8 hours *after the rain has stopped*.")
+    stream = lambda s, years: (1 - exp(-s * years)) / s  # noqa: E731
+    pause = exp(-0.1)
+    a("ex2", _all([(20 * exp(-1), "7.358"), (stream(0.05, 20), "12.642"), (100000 / 12.642, "7910"), (pause, "0.90484"), (12.642 * 0.90484, "11.439"), (100000 / 11.439, "8742"), (100000 * exp(0.1), "110517"), (110517 / 12.642, "8742"), (1 - exp(-0.6), "0.4512"), (stream(0.03, 20), "15.04"), (15.04 * 0.9048, "13.61"), (exp(0.4), "1.4918"), (20 * 8742, "174840")]) and abs(100000 / 13.61 - 7350) < 5 and abs(7350 * 1.492 - 10970) < 6 and abs(7350 * 0.4918 / 0.02 - 180700) < 60, says="With growing payments: 7,350 · (1.4918 − 1)/0.02 = 180,700.")
+    debt = _follow(lambda t, b: 0.05 * b - (0 if t < 2 else 8741.77), 0, 100000.0, 2, 2000)
+    debt = _follow(lambda t, b: 0.05 * b - 8741.773, 2, debt, 22, 4000)
+    a("ex2 as an equation", abs(debt) < 1, says="b(0) is the present value of p")
+    bottom = lambda s, k: s**3 + 2 * s**2 + s + k  # noqa: E731
+    house = lambda k: lambda t, u: [k * (1 - u[2]), u[0] - u[1], u[1] - u[2]]  # noqa: E731
+    warm = lambda k, t: _follow(house(k), 0, [0.0, 0.0, 0.0], t, 3000)[2]  # noqa: E731
+    pole = 0.0873 + 1.1713j
+    a("ex3", abs(bottom(pole, 3)) < 1e-3 and abs(bottom(-2.1746, 3)) < 1e-3 and _all([(2 * pi / 1.17, "5.4"), (exp(0.087 * 5.4), "1.6"), (4 / 27, "0.15")]) and abs(bottom(1j, 2)) < 1e-12 and all(close(bottom(s, 4 / 27), (s + 1 / 3) ** 2 * (s + 4 / 3), abs_=1e-12) for s in (0.3, 1, -2)) and warm(3, 1.7) > 1 and warm(3, 3.09) > 2.1 and warm(3, 5.77) < -0.4 and close(warm(4 / 27, 12.5), 0.9, abs_=2e-3) and close(warm(0.3, 5.95), 0.9, abs_=2e-3) and close(warm(0.3, 9.47), 1.09, abs_=2e-3), says="It has 90 per cent after 12.5 hours.")
+    a("a switch without a shift", _pair(lambda t: t if t > 3 else 0.0, lambda s: cmath.exp(-3 * s) * (1 / s**2 + 3 / s), (0, 3, 60), points=(0.7, 1.3)), says="write the function in terms of t − 3")
+
+    a(1, _pair(lambda t: 5 + 2 * t, lambda s: 5 / s + 2 / s**2, points=(0.7, 1.3)) and _pair(lambda t: 3 * exp(-2 * t) - exp(-5 * t), lambda s: 3 / (s + 2) - 1 / (s + 5)) and _pair(lambda t: exp(-t) * sin(4 * t), lambda s: 4 / ((s + 1) ** 2 + 16)) and _pair(lambda t: t * t * exp(-3 * t), lambda s: 2 / (s + 3) ** 3) and _pair(lambda t: 4.0, lambda s: 4 / s * (1 - cmath.exp(-s)), (0, 1)) and _pair(lambda t: cos(t) ** 2, lambda s: 1 / (2 * s) + s / (2 * (s * s + 4)), points=(0.7, 1.3)), says="(a) 5/s + 2/s². (b) 3/(s + 2) − 1/(s + 5). (c) 4/((s + 1)² + 16). (d) 2/(s + 3)³. (e) and (f) as above.")
+    a(2, _pair(lambda t: 5 * exp(-3 * t), lambda s: 5 / (s + 3)) and _pair(lambda t: 2 * sin(3 * t), lambda s: 6 / (s * s + 9), points=(0.7, 1.3)) and _pair(lambda t: 0.4 * exp(-3 * t) + 0.6 * exp(2 * t), lambda s: (s + 1) / (s * s + s - 6), points=(2.9, 3.4)) and _pair(lambda t: exp(-t) * (2 * cos(2 * t) + sin(2 * t) / 2), lambda s: (2 * s + 3) / (s * s + 2 * s + 5)) and _pair(lambda t: exp(-(t - 2)) if t > 2 else 0.0, lambda s: cmath.exp(-2 * s) / (s + 1), (0, 2, 60)) and _pair(lambda t: 4 * t - 2 + 2 * exp(-2 * t), lambda s: 8 / (s * s * (s + 2)), points=(0.7, 1.3)), says="(a) $$5e^{-3t}$$. (b) 2 sin 3t. (c) $$0.4e^{-3t} + 0.6e^{2t}$$. (d) $$e^{-t}\\left(2\\cos 2t + \\tfrac12\\sin 2t\\right)$$. (e) 0, then $$e^{-(t-2)}$$ from t = 2 on. (f) $$4t - 2 + 2e^{-2t}$$.")
+    b3 = lambda t: 3 * exp(-t) - exp(-3 * t)  # noqa: E731
+    a(3, _solves(lambda t, u: 10 - 2 * u, lambda t: 5 - 4 * exp(-2 * t), times) and _solves(lambda t, u, v: -4 * v - 3 * u, b3, times, 2) and close(b3(0), 2) and close((b3(1e-6) - 2) / 1e-6, 0, abs_=1e-5) and _solves(lambda t, u, v: t - u, lambda t: t - sin(t), times, 2) and _solves(lambda t, u, v: -2 * v - 2 * u, lambda t: exp(-t) * sin(t), times, 2) and close(exp(-1e-7) * sin(1e-7) / 1e-7, 1, rel=1e-5), says="(a) $$5 - 4e^{-2t}$$. (b) $$3e^{-t} - e^{-3t}$$. (c) t − sin t. (d) $$e^{-t}\\sin t$$.")
+    a(4, _all([(ln(10) / 0.3, "7.7"), (exp(pi), "23")]) and _pair(lambda t: 1 - exp(-t), lambda s: 1 / (s * (s + 1)), points=(0.7, 1.3)), says="(a) 1 C, 2 A, 3 D, 4 B. (b) It has a pole at 0. (c) 7.7 s. (d) Map 2.")
+    a(5, _pair(lambda t: exp(-t) - exp(-2 * t), lambda s: 1 / ((s + 1) * (s + 2))) and _pair(lambda t: 2 * exp(-t) - exp(-2 * t), lambda s: (s + 3) / ((s + 1) * (s + 2))), says="(a), (d), (e), (g) true. (b), (c), (f) false.")
+
+    def times_(p, q):
+        """The product of two polynomials."""
+        full = [0] * (len(p) + len(q) - 1)
+        for i, x in enumerate(p):
+            for j, z in enumerate(q):
+                full[i + j] += x * z
+        return full
+
+    def shared(flows, drops, n):
+        """The first n numbers of flow / rain, lowest power first."""
+        found = []
+        for k in range(n):
+            now = flows[k] if k < len(flows) else 0
+            found.append((now - sum(drops[j] * found[k - j] for j in range(1, len(drops)) if k >= j)) / drops[0])
+        return found
+
+    wrong = shared([2.2, 7, 9, 5, 1], [1, 2, 1], 6)
+    slip = shared([0.2], [2, 1], 4)
+    a(6, times_([1, 2, 1], [2, 3, 1]) == [2, 7, 9, 5, 1] and shared([2, 7, 9, 5, 1], [1, 2, 1], 6) == [2, 3, 1, 0, 0, 0] and times_([3, 0, 2], [2, 3, 1]) == [6, 9, 7, 6, 2] and all(close(x, z, abs_=1e-9) for x, z in zip(wrong, [2.2, 2.6, 1.6, -0.8, 1.0, -1.2])) and all(close(x, z, abs_=1e-9) for x, z in zip(slip, [0.1, -0.05, 0.025, -0.0125])), says="(a) 2, 3, 1. (b) Yes, 4 · 6 = 24. (c) 6, 9, 7, 6, 2. (d) 2.2, 2.6, 1.6, −0.8, 1.0, −1.2: the errors grow. (e) It dies out. The heaviest hour should come first.")
+
+    def beyond(means, t):
+        """The chance that a chain of clocks without memory takes longer than t."""
+        return sum(exp(-t / m) * math.prod(m / (m - k) for k in means if k != m) for m in means)
+
+    a(7, _all([(1 / 0.24, "4.167"), (beyond((2, 3, 5), 20), "0.071"), (4.167 * exp(-4), "0.0763"), (4.5 * exp(-20 / 3), "0.0057"), (1.333 * exp(-10), "0.0001"), (100 * beyond((2, 3, 5), 20), "7.1"), (100 * beyond((1, 3, 5), 20), "5.4"), (100 * beyond((2, 1.5, 5), 20), "4.3"), (100 * beyond((2, 3, 2.5), 20), "1.5")]) and close(beyond((2, 3, 5), 0), 1) and close(_area(lambda t: beyond((2, 3, 5), t), 0, 200), 10, rel=1e-5), says="(a) 1/((1 + 2s)(1 + 3s)(1 + 5s)). (b) 10 days. (c) See above. (d) 7 per cent. (e) 5.4, 4.3 and 1.5 per cent. Help the slowest office.")
+    clap = [0.6**k for k in range(12)]
+    a(8, all(close(clap[k] - 0.6 * clap[k - 1], 0, abs_=1e-12) for k in range(1, 12)) and _all([(clap[1] - 0.5, "0.1"), (clap[2] - 0.5 * clap[1], "0.06"), (clap[3] - 0.5 * clap[2], "0.036"), (1.25**10, "9.3"), (1 / 1.25, "0.8")]) and ln(1.25) / 0.3 > 0, says="(a) 1/(1 − 0.6$$e^{-sT}$$). (b) x(t) = y(t) − 0.6 y(t − T), one subtraction. (c) 1, 0, 0, …. (d) 1, 0.1, 0.06, 0.036, …. (e) An infinite series, or x(t) = y(t) − 0.6 x(t − T). With 1.25 every error grows.")
+    level = lambda t: 5 * (1 - exp(-t / 10)) - 3 * (1 - exp(-t / 2))  # noqa: E731
+    low = ln(3) / 0.4
+    a(9, _all([(low, "2.75"), (level(low), "-1.04"), (5 * (1 - exp(-0.9)), "2.967"), (3 * (1 - exp(-4.5)), "2.967"), (2 * pi / 0.33, "19"), (root(60 - 16) / 20, "0.33"), (root(2.2 / 20), "0.33")]) and all(level(low) <= level(low + d) for d in (-0.1, 0.1)) and close((level(1e-6)) / 1e-6, -1, rel=1e-4) and all(close(5 / (1 + 10 * s) - 3 / (1 + 2 * s), (2 - 20 * s) / ((1 + 10 * s) * (1 + 2 * s))) for s in (0.3, 1, 2)) and abs(20 * (0.2 + 0.3317j) ** 2 - 8 * (0.2 + 0.3317j) + 3) < 1e-3 and 42 < exp(0.2 * 2 * pi / 0.3317) < 48, says="(a) It sinks at 1 cm a minute, is lowest at 2.75 min with −1.04 cm, is back at 9 min and ends at +2 cm. (b) (2 − 20s)/((1 + 10s)(1 + 2s)), poles −0.1 and −0.5, top zero at +0.1. (c) K < 0.6. (d) Swings of 19 minutes that grow 45 times. Wait.")
+    m = lambda t: (t - 1 + exp(-t)) / 4  # noqa: E731
+    life = lambda t: t / 4 * exp(-t / 2)  # noqa: E731
+    a(10, _all([(1000 * (m(k) - m(k - 1)), v) for k, v in ((1, "92"), (2, "192"), (3, "229"), (4, "242"))]) and _all([(m(1), "0.0920"), (m(2), "0.2838"), (m(3), "0.5124"), (m(4), "0.7546"), (m(0.5), "0.027")]) and _pair(life, lambda s: 1 / (1 + 2 * s) ** 2) and close(_area(lambda t: t * life(t), 0, 120), 4, rel=1e-5) and all(close(m(t), _area(life, 0, t) + _area(lambda u: life(u) * m(t - u), 0, t), rel=1e-5) for t in (1, 3, 6)), says="(a) 1/(1 + 2s)². (b) See above. (c) (t − 1 + $$e^{-t}$$)/4. (d) 92, 192, 229, 242, then 250 a year. (e) The number will nearly triple. The first year is a guide only if batteries do not age.")
+    a(11, all(close(_weigh(lambda t: sin(t) / t if t else 1.0, s).real, pi / 2 - math.atan(s), abs_=1e-6) for s in (0.7, 1.5, 3)) and close(_area(lambda t: (exp(-t) - exp(-3 * t)) / t, 1e-9, 60), ln(3), rel=1e-4), says="(a) See above. (b) π/2 − arctan s. (c) The rest is below 1/N for all s at once. (d) ln 3.")
+    big = root(2 * 9.81) / pi
+    drop = lambda y: _area(lambda v: big / (root(y) * sin(v)) / root(2 * 9.81 * y * cos(v) ** 2) * 2 * y * sin(v) * cos(v), 0, pi / 2)  # noqa: E731
+    roll = lambda y: _follow(lambda t, u: [u[1], -9.81 / (2 * big**2) * u[0]], 0, [2 * big * root(y), 0.0], 1.0)[0]  # noqa: E731
+    a(12, _all([(big, "1.410"), (2 * big, "2.82"), (big**2, "1.99"), (big**2 / 2, "0.99")]) and all(close(drop(y), 1, rel=1e-6) for y in (0.4, 1, 1.6)) and all(close(roll(y), 0, abs_=1e-6) for y in (0.4, 1, 1.6)) and close(root(9.81 / (2 * big**2)), pi / 2), says="(a) $$\\int_0^y f(u)/\\sqrt{2g(y-u)}\\,du$$, a convolution. (b) C/√u with C = T√(2g)/π. (c) y = ℓ²/(4C²), a pure swing. (d) 2.82 m, and at most 1.99 m high.")
+
+    def climbed(n, t):
+        """Share of the signal at the end of n stations at the time t."""
+        term, total = exp(-n * t), 0.0
+        for k in range(n):
+            total += term
+            term *= n * t / (k + 1)
+        return 1 - total
+
+    until = lambda fn, end, level: _first(lambda t: -fn(t), end, -level)  # noqa: E731
+    rise = lambda n: until(lambda t: climbed(n, t), 6.0, 0.9) - until(lambda t: climbed(n, t), 6.0, 0.1)  # noqa: E731
+    a(13, _all([(rise(1), "2.20"), (rise(10), "0.80"), (rise(100), "0.256"), (2.56 / root(10), "0.81"), (ln(9), "2.197")]) and close((1 + 0.7 / 1e6) ** -1e6, exp(-0.7), rel=1e-5) and 1.15 < 2.56 / rise(1) < 1.18, says="(a) 1/(1 + s/n)ⁿ, and $$e^{-s}$$ in the limit. (b) A pure delay by 1, without poles. (c) 1 and 1/√n. (d) 2.56/√n: 2.56, 0.81, 0.256. (e) The smear grows like √n, but the delay like n.")
+
+    hump = root(4 * pi)
+    half = until(g, 10.0, 0.5)
+    a("paper counts", _all([(root(2 * pi), "2.51"), (root(2 * pi * 7 / 16), "1.66"), (2.507 * 0.661, "1.66"), (root(16 / 7), "1.51"), (2.507 * 7, "17.5"), (2 * ln(1000), "13.8"), (exp(0.5), "1.65"), (10 * root(3), "17.3"), (root(6) * 1000 ** (1 / 6), "7.7"), (root(14) * 1000 ** (1 / 14), "6.1"), (half, "1.678"), (ln(2), "0.693"), (hump, "3.54")]) and all(close(1 - 0.75 * s + 0.5 * s * s, (1 + s / 4) / (1 + s / 2) ** 2, abs_=2 * s**3) for s in (0.01, 0.02)), says="So $$T_{D}$$ = ¾.")
+    gap = lambda n: root(2 * pi * n) / (n * rise(n))  # noqa: E731
+    a("paper ten per cent", _all([(100 * (gap(1) - 1), "14"), (100 * (root(2 * pi) / 2 - 1), "25"), (100 * (gap(2) - 1), "6"), (100 * (gap(4) - 1), "2")]), says="it differs by 14 per cent")
+    w = root(1 - 0.75**2)
+    over = lambda t: 1 - exp(-0.75 * t) * (cos(w * t) + 0.75 / w * sin(w * t))  # noqa: E731
+    a("paper overshoot", rounds_to(100 * (max(over(k / 200) for k in range(3000)) - 1), "3") and rounds_to(root(2 * pi * 0.25), "1.25") and rounds_to(until(over, 6.0, 0.9) - until(over, 6.0, 0.1), "2.3"), says="is 1.25 instead of about 2.3")

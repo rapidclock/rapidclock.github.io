@@ -979,3 +979,323 @@ def _():
     f.text(ax.X(1), ax.Y(-0.011), "below 0: every twist grows", "ink", 13.5, "start")
     f.text(302, 294, "wind, miles an hour", "ink", 13.5)
     return f
+
+
+# -- 15.5 the laplace transform ----------------------------------------------
+
+
+def _brook(t):
+    """The brook in rain of strength 1 that begins at 0 and never ends."""
+    return 1 - (1 + t) * math.exp(-t) if t > 0 else 0.0
+
+
+def _kick(t):
+    """The answer of the brook to one cloudburst."""
+    return t * math.exp(-t) if t > 0 else 0.0
+
+
+def _frame(f, ax, right, top, ticks, levels, size=13):
+    """Axes from (0, 0) with numbers below and at the left."""
+    f.line(ax.X(0), ax.Y(0), ax.X(right), ax.Y(0), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(top), "ink", 1.6)
+    for v in ticks:
+        f.text(ax.X(v), ax.Y(0) + 18, str(v), "ink", size)
+    for v in levels:
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v), "ink", size, "end")
+
+
+@figure("lt-copies")
+def _():
+    f = Fig(560, 360, "Two charts over eight days. Above, three thin bars at half a day, one and a half and two and a half days, and three equal humps, each beginning at its bar and highest one day later. Below, the sum of the three, a hill with its top just under 2 at about day 3, and close to it a dashed hill, a little lower.")
+    ax = _Open(f, (46, 14, 494, 132), (0, 8), (0, 1.25))
+    for k, colour in ((0.5, "path"), (1.5, "active"), (2.5, "compare")):
+        f.rect(ax.X(k) - 3, ax.Y(1.18), 6, ax.Y(0) - ax.Y(1.18), colour, colour, 1)
+        _curve(ax, lambda t: 2.3148 * _kick(t - k), k, 8, colour, 3, 160)
+    _frame(f, ax, 8, 1.25, range(0, 9), (0, 0.5, 1))
+    f.text(ax.X(3.4), ax.Y(1.02), "three cloudbursts, and the answer to each", "ink", 14, "start", bold=True)
+    bx = _Open(f, (46, 186, 494, 132), (0, 8), (0, 2.25))
+    f.line(bx.X(0), bx.Y(2), bx.X(8), bx.Y(2), "warn", 2, dash=True)
+    _curve(bx, lambda t: 2.3148 * sum(_kick(t - k) for k in (0.5, 1.5, 2.5)), 0, 8, "path", 3.2, 260)
+    pts = [(bx.X(8 * i / 320), bx.Y(2.3148 * (_brook(8 * i / 320) - _brook(8 * i / 320 - 3)))) for i in range(321)]
+    for i in range(0, 312, 14):
+        f.poly(pts[i:i + 9], "ink", None, 2.2, closed=False)
+    _frame(f, bx, 8, 2.25, range(0, 9), (0, 1, 2))
+    f.text(bx.X(4.5), bx.Y(1.42), "their sum", "path", 14.5, "start", bold=True)
+    f.text(bx.X(0.14), bx.Y(1.3), "steady rain", "ink", 14, "start")
+    f.text(bx.X(8), bx.Y(2) + 18, "the bed is full", "warn", 14, "end", bold=True)
+    f.text(293, 351, "days", "ink", 13.5)
+    f.text(6, ax.Y(1.25) + 4, "m³/s", "ink", 12.5, "start")
+    f.text(6, bx.Y(2.25) + 2, "m³/s", "ink", 12.5, "start")
+    return f
+
+
+@figure("lt-weigh")
+def _():
+    f = Fig(560, 214, "Three small charts over eight days, with a times sign and an equals sign between them. The answer of the brook, a hump up to 0.37. The weight, falling from 1 towards 0. Their product, a lower hump that is over sooner, with the area below it shaded and marked 0.44.")
+    for x, fn, top, colour, name in ((34, _kick, 0.42, "path", "the answer"), (222, lambda t: math.exp(-t / 2), 1.12, "active", "the weight"), (410, lambda t: _kick(t) * math.exp(-t / 2), 0.42, "done", "weighted")):
+        ax = _Open(f, (x, 36, 140, 132), (0, 8), (0, top))
+        if name == "weighted":
+            f.poly([(ax.X(p), ax.Y(q)) for p, q in _under(ax, fn, 0, 8, 120)], None, "done", 0)
+        _curve(ax, fn, 0, 8, colour, 3.2, 160)
+        _frame(f, ax, 8, top, (0, 2, 4, 6, 8), ())
+        f.text(x + 70, 22, name, colour, 15, bold=True)
+        level = 1 if name == "the weight" else 0.3
+        f.line(ax.X(0) - 5, ax.Y(level), ax.X(0), ax.Y(level), "ink", 1.6)
+        f.text(ax.X(0) - 8, ax.Y(level) + 5, str(level), "ink", 12.5, "end")
+    f.text(188, 108, "×", "ink", 22, bold=True)
+    f.text(376, 108, "=", "ink", 22, bold=True)
+    f.text(ax.X(4.6), ax.Y(0.2), "area 0.44", "done", 15, "start", bold=True)
+    f.text(280, 208, "days", "ink", 13.5)
+    return f
+
+
+@figure("lt-pairs")
+def _():
+    f = Fig(560, 300, "Left, three streams against the time: the constant 1, a fading one that starts at 1, and the hump t e to the minus t. Right, what they are worth against the interest rate s from 0 to 4. The constant gives the highest curve, without limit at 0. The fading one starts at 1 and falls. The hump also starts at 1 and falls quickest.")
+    ax = _Open(f, (34, 34, 236, 214), (0, 8), (0, 1.25))
+    bx = _Open(f, (314, 34, 232, 214), (0, 4), (0, 1.6))
+    streams = ((lambda t: 1, lambda s: 1 / s, "compare"), (lambda t: math.exp(-t), lambda s: 1 / (s + 1), "path"), (_kick, lambda s: 1 / (s + 1) ** 2, "done"))
+    for fn, value, colour in streams:
+        _curve(ax, fn, 0, 8, colour, 3, 240)
+        _curve(bx, value, 0.63 if colour == "compare" else 0, 4, colour, 3, 200)
+    _frame(f, bx, 4, 1.6, range(0, 5), (0, 0.5, 1, 1.5))
+    _frame(f, ax, 8, 1.25, range(0, 9, 2), (0, 0.5, 1))
+    f.text(152, 20, "the stream f(t)", "ink", 15, bold=True)
+    f.text(430, 20, "its worth F(s)", "ink", 15, bold=True)
+    f.text(152, 292, "time t", "ink", 13.5)
+    f.text(430, 292, "interest rate s", "ink", 13.5)
+    f.text(ax.X(4.6), ax.Y(1) - 9, "1", "compare", 15, bold=True)
+    f.text(ax.X(2.2), ax.Y(0.3), "t e⁻ᵗ", "done", 15, "start", bold=True)
+    f.text(ax.X(0.5), ax.Y(0.72), "e⁻ᵗ", "path", 15, "start", bold=True)
+    f.text(bx.X(0.95), bx.Y(1.2), "1", "compare", 15, "start", bold=True)
+    f.text(bx.X(0.2), bx.Y(0.92), "e⁻ᵗ", "path", 15, "start", bold=True)
+    f.text(bx.X(2.3), bx.Y(0.14), "t e⁻ᵗ", "done", 15, "start", bold=True)
+    return f
+
+
+@figure("lt-detour")
+def _():
+    f = Fig(560, 236, "Four boxes in a square. Top left the equation with its start, top right the fraction Y(s). An arrow to the right between them says transform. Below the fraction its parts, with an arrow down that says take apart. From there an arrow to the left, look back, to the solution y(t), bottom left. A dashed arrow goes straight down from the equation to the solution and is marked with the word hard.")
+    boxes = ((16, 18, "equation", "with its start", "path"), (356, 18, "Y(s)", "one fraction", "active"), (356, 152, "simple parts", "partial fractions", "active"), (16, 152, "solution", "y(t)", "done"))
+    for x, y, one, two, colour in boxes:
+        f.rect(x, y, 188, 66, colour, colour, 2.4)
+        f.text(x + 94, y + 29, one, "ink", 16, bold=True)
+        f.text(x + 94, y + 51, two, "ink", 14)
+    _tip(f, 214, 51, 346, 51, "ink", 3.2)
+    _tip(f, 450, 92, 450, 144, "ink", 3.2)
+    _tip(f, 346, 185, 214, 185, "ink", 3.2)
+    for k in range(3):
+        f.line(110, 92 + 17 * k, 110, 101 + 17 * k, "warn", 3)
+    f.poly([(103, 136), (110, 145), (117, 136)], "warn", None, 3, closed=False)
+    f.text(280, 40, "table", "ink", 14.5)
+    f.text(280, 174, "table, backwards", "ink", 14.5)
+    f.text(440, 123, "algebra", "ink", 14.5, "end")
+    f.text(124, 123, "the hard way", "warn", 14.5, "start", bold=True)
+    return f
+
+
+@figure("lt-map")
+def _():
+    f = Fig(560, 372, "The plane of complex numbers with a vertical middle line and a horizontal axis. Seven crosses, each with a small picture of its motion. On the horizontal axis: far left a quick fading, near the middle a slow fading, on the middle line a constant, to the right a growing curve. Above: at the left a swing that fades, on the middle line a swing that stays, at the right a swing that grows.")
+    f.rect(280, 12, 268, 330, None, "warn", 0)
+    f.line(12, 256, 548, 256, "ink", 1.6)
+    f.line(280, 12, 280, 342, "ink", 2)
+    f.text(544, 276, "real part", "ink", 13, "end")
+    f.text(272, 26, "pace of the swing", "ink", 13, "end")
+    f.text(146, 362, "fades", "done", 15.5, bold=True)
+    f.text(414, 362, "grows", "warn", 15.5, bold=True)
+    places = ((60, 256, -1.6, 0, "done"), (190, 256, -0.42, 0, "done"), (280, 256, 0, 0, "ink"), (440, 256, 0.24, 0, "warn"), (150, 120, -0.34, 3.4, "done"), (280, 120, 0, 3.4, "ink"), (456, 120, 0.2, 3.4, "warn"))
+    for x, y, a, w, colour in places:
+        for s in (-1, 1):
+            f.line(x - 6, y - 6 * s, x + 6, y + 6 * s, colour, 3.2)
+        size = math.exp(-max(a, 0) * 7)
+        ax = _Open(f, (x - 42 + (52 if x == 280 else 0), y - 76, 84, 58), (0, 7), (-1.05, 1.05) if w else (0, 1.05))
+        f.line(ax.X(0), ax.Y(0), ax.X(7), ax.Y(0), "muted", 1.3)
+        _curve(ax, lambda t: size * math.exp(a * t) * math.cos(w * t), 0, 7, colour, 2.6, 160)
+    return f
+
+
+@figure("lt-storm")
+def _():
+    f = Fig(560, 300, "Three curves over nine days. The first climbs from 0 towards 2.3. The second is the same curve, three days later. The third follows the first for three days, reaches 1.88 just after day 3 and then falls. It is the distance between the other two. A dashed line lies at 2.")
+    ax = _Open(f, (46, 16, 494, 236), (0, 9), (0, 2.5))
+    f.line(ax.X(0), ax.Y(2), ax.X(9), ax.Y(2), "warn", 2, dash=True)
+    _curve(ax, lambda t: 2.3148 * _brook(t), 0, 9, "compare", 2.6, 200)
+    _curve(ax, lambda t: 2.3148 * _brook(t - 3), 3, 9, "active", 2.6, 200)
+    _curve(ax, lambda t: 2.3148 * (_brook(t) - _brook(t - 3)), 0, 9, "path", 3.4, 300)
+    f.line(ax.X(5), ax.Y(2.3148 * _brook(5)), ax.X(5), ax.Y(2.3148 * _brook(2)), "ink", 2)
+    f.line(ax.X(5), ax.Y(0), ax.X(5), ax.Y(2.3148 * (_brook(5) - _brook(2))), "ink", 2)
+    f.dot(ax.X(3.157), ax.Y(1.88), "path", 5.5)
+    _frame(f, ax, 9, 2.5, range(0, 10), (0, 1, 2))
+    f.text(ax.X(3.0), ax.Y(1.88) - 34, "rain for ever", "compare", 14.5, "end", bold=True)
+    f.text(ax.X(7.3), ax.Y(1.72), "the same, 3 days later", "active", 14.5, bold=True)
+    f.text(ax.X(5.75), ax.Y(0.66), "the storm", "path", 15, "start", bold=True)
+    f.text(ax.X(4.05), ax.Y(1.62), "1.88", "path", 14.5, "start", bold=True)
+    f.text(293, 292, "days", "ink", 13.5)
+    f.text(56, 28, "m³/s", "ink", 13, "start")
+    return f
+
+
+def _greenhouse(gain, end=16.0, n=1600):
+    """Air temperature in parts of the wish: a valve that adds up the error, a pipe and the air in a row."""
+    h, state, out = end / n, [0.0, 0.0, 0.0], [(0.0, 0.0)]
+
+    def law(v):
+        return [gain * (1 - v[2]), v[0] - v[1], v[1] - v[2]]
+
+    for i in range(n):
+        a = law(state)
+        b = law([p + h / 2 * q for p, q in zip(state, a)])
+        c = law([p + h / 2 * q for p, q in zip(state, b)])
+        d = law([p + h * q for p, q in zip(state, c)])
+        state = [p + h / 6 * (q + 2 * r + 2 * s + u) for p, q, r, s, u in zip(state, a, b, c, d)]
+        out.append(((i + 1) * h, state[2]))
+    return out
+
+
+@figure("lt-control")
+def _():
+    f = Fig(560, 318, "Three curves over 16 hours, and a line at 1. For K = 0.15 the curve climbs slowly to 1 without passing it. For K = 0.5 it passes 1, reaches 1.25 after 7 hours and comes back. For K = 3 it is at 1 after less than two hours, shoots to 2.1, falls to minus 0.4, climbs to 2.8, and each swing is larger than the last.")
+    ax = _Open(f, (46, 14, 494, 254), (0, 16), (-2.7, 4))
+    f.line(ax.X(0), ax.Y(1), ax.X(16), ax.Y(1), "ink", 1.6, dash=True)
+    f.line(ax.X(0), ax.Y(0), ax.X(16), ax.Y(0), "muted", 1.3)
+    for gain, colour, width in ((3, "warn", 2.8), (0.5, "active", 3), (4 / 27, "done", 3.2)):
+        _path(f, ax, _greenhouse(gain), colour, width, box=(-2.7, 4))
+    f.line(ax.X(0), ax.Y(-2.7), ax.X(16), ax.Y(-2.7), "ink", 1.6)
+    f.line(ax.X(0), ax.Y(-2.7), ax.X(0), ax.Y(4), "ink", 1.6)
+    for v in range(0, 17, 2):
+        f.text(ax.X(v), ax.Y(-2.7) + 18, str(v), "ink", 13)
+    for v in range(-2, 5):
+        f.text(ax.X(0) - 8, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 13, "end")
+    f.text(ax.X(3.2), ax.Y(2.3), "K = 3", "warn", 15, bold=True)
+    f.text(ax.X(10.0), ax.Y(1.24), "K = 0.5", "active", 14.5, "start", bold=True)
+    f.text(ax.X(7.2), ax.Y(0.28), "K = 0.15", "done", 14.5, "start", bold=True)
+    f.text(293, 310, "hours", "ink", 13.5)
+    return f
+
+
+@figure("lt-match")
+def _():
+    f = Fig(560, 356, "Upper row, four maps of poles. Map 1 has two crosses high above and below the axis, close to the middle line at the left. Map 2 has two crosses at minus 1, one up and one down. Map 3 has two crosses on the axis, at minus 0.4 and minus 3. Map 4 has one cross at 0 and one at minus 1. Lower row, four curves. A rises to one arch and is then nearly flat at 0. B rises and stays at its level. C swings quickly and fades slowly. D rises quickly and comes down slowly without swinging.")
+    maps = (((-0.3, 3), (-0.3, -3)), ((-1, 1), (-1, -1)), ((-0.4, 0), (-3, 0)), ((0, 0), (-1, 0)))
+    for i, poles in enumerate(maps):
+        x = 12 + 138 * i
+        ax = _Open(f, (x, 30, 122, 130), (-3.6, 1.2), (-3.6, 3.6))
+        f.rect(x, 30, 122, 130, "muted", None, 1.3)
+        f.line(ax.X(-3.6), ax.Y(0), ax.X(1.2), ax.Y(0), "ink", 1.4)
+        f.line(ax.X(0), ax.Y(-3.6), ax.X(0), ax.Y(3.6), "ink", 1.4)
+        for v in (-3, -2, -1, 1):
+            f.line(ax.X(v), ax.Y(0) - 3, ax.X(v), ax.Y(0) + 3, "ink", 1.4)
+        for v in (-3, -2, -1, 1, 2, 3):
+            f.line(ax.X(0) - 3, ax.Y(v), ax.X(0) + 3, ax.Y(v), "ink", 1.4)
+        for a, b in poles:
+            for s in (-1, 1):
+                f.line(ax.X(a) - 5.5, ax.Y(b) - 5.5 * s, ax.X(a) + 5.5, ax.Y(b) + 5.5 * s, "active", 3.3)
+        f.text(x + 61, 20, str(i + 1), "ink", 16, bold=True)
+    slow = -0.4, -3
+    curves = ((lambda t: 3.0 * math.exp(-t) * math.sin(t), "A"), (lambda t: 0.8 * (1 - math.exp(-t)), "B"), (lambda t: math.exp(-0.3 * t) * math.sin(3 * t), "C"), (lambda t: 1.4 * (math.exp(slow[0] * t) - math.exp(slow[1] * t)), "D"))
+    for i, (fn, name) in enumerate(curves):
+        x = 12 + 138 * i
+        ax = _Open(f, (x, 206, 122, 116), (0, 8), (-1.05, 1.15))
+        f.rect(x, 206, 122, 116, "muted", None, 1.3)
+        f.line(ax.X(0), ax.Y(0), ax.X(8), ax.Y(0), "ink", 1.4)
+        _curve(ax, fn, 0, 8, "path", 3, 240)
+        f.text(x + 61, 196, name, "ink", 16, bold=True)
+    f.text(280, 346, "8 seconds in each of the lower pictures", "ink", 13.5)
+    return f
+
+
+@figure("lt-boiler")
+def _():
+    f = Fig(292, 226, "The level over 30 minutes. It starts at 0, sinks to minus 1.04 at 2.75 minutes, passes 0 again at 9 minutes and climbs towards 2.")
+    ax = _Open(f, (34, 14, 246, 164), (0, 30), (-1.4, 2.2))
+    f.line(ax.X(0), ax.Y(0), ax.X(30), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(2), ax.X(30), ax.Y(2), "muted", 1.6, dash=True)
+
+    def level(t):
+        return 5 * (1 - math.exp(-t / 10)) - 3 * (1 - math.exp(-t / 2))
+
+    _curve(ax, level, 0, 30, "path", 3.2, 220)
+    for t, colour in ((2.747, "warn"), (9, "active")):
+        f.dot(ax.X(t), ax.Y(level(t)), colour, 5)
+    f.line(ax.X(0), ax.Y(-1.4), ax.X(0), ax.Y(2.2), "ink", 1.5)
+    for v in (-1, 0, 1, 2):
+        f.text(ax.X(0) - 7, ax.Y(v) + 5, str(v).replace("-", "−"), "ink", 12.5, "end")
+    for v in (0, 10, 20, 30):
+        f.text(ax.X(v), ax.Y(-1.4) + 17, str(v), "ink", 12.5, "end" if v == 30 else "middle")
+    f.text(ax.X(4.4), ax.Y(-1.1) + 5, "2.75 min, −1.04 cm", "warn", 13, "start", bold=True)
+    f.text(ax.X(10), ax.Y(0) + 17, "9 min", "active", 13, "start", bold=True)
+    f.text(157, 218, "minutes", "ink", 13)
+    f.text(ax.X(0) + 6, 13, "cm", "ink", 12.5, "start")
+    return f
+
+
+@figure("lt-ramp")
+def _():
+    f = Fig(292, 214, "Three copies of the ramp, one beside the other, flat at the bottom and steeper the higher they get. On the first a ball starts at 1.6 metres, on the second at 1 metre, on the third at 0.4 metres. Five dots on each show the ball every quarter of a second. All three reach the bottom with the fifth dot.")
+    radius, scale = 9.81 / math.pi ** 2, 82
+
+    def place(length, off):
+        """Point at this distance from the bottom along the ramp, moved inwards by some pixels."""
+        a = 2 * math.asin(length / (4 * radius))
+        x, y = radius * (a + math.sin(a)), radius * (1 - math.cos(a))
+        return 20 + scale * x - off * math.sin(a / 2), 186 - scale * y - off * math.cos(a / 2)
+
+    for k, (height, colour) in enumerate(((1.6, "path"), (1.0, "active"), (0.4, "done"))):
+        full = math.sqrt(8 * radius * height)
+        f.poly([place(full * i / 80, 15 * k) for i in range(81)], "muted", None, 2, closed=False)
+        for j in range(5):
+            f.dot(*place(full * math.cos(math.pi / 8 * j), 15 * k), colour, 4.8)
+        x, y = place(full, 15 * k)
+        f.text(x - 12, y - 6 if k else y + 2, f"{height:g} m", colour, 13.5, "end", bold=True)
+    f.text(14, 206, "bottom", "ink", 13, "start")
+    return f
+
+
+@figure("lt-chain")
+def _():
+    f = Fig(292, 230, "Four curves that climb from 0 to 1 over the time from 0 to 2.5. With 1 station the climb begins at once and is slow. With 4, 20 and 100 stations it begins later and gets steeper, close to the time 1.")
+    ax = _Open(f, (34, 14, 248, 168), (0, 2.5), (0, 1.08))
+    f.line(ax.X(0), ax.Y(1), ax.X(2.5), ax.Y(1), "muted", 1.4, dash=True)
+
+    def climbed(n, t):
+        """Share of the signal that has arrived at the end of n stations at the time t."""
+        term, total = math.exp(-n * t), 0.0
+        for k in range(n):
+            total += term
+            term *= n * t / (k + 1)
+        return 1 - total
+
+    for n, colour in ((1, "compare"), (4, "active"), (20, "done"), (100, "path")):
+        _curve(ax, lambda t: climbed(n, t), 0, 2.5, colour, 3, 220)
+    _frame(f, ax, 2.5, 1.08, (0, 1, 2), (0, 0.5, 1), 12.5)
+    for k, (name, colour) in enumerate((("1 station", "compare"), ("4 stations", "active"), ("20 stations", "done"), ("100 stations", "path"))):
+        f.text(ax.X(1.34), ax.Y(0.52 - 0.13 * k), name, colour, 13.5, "start", bold=True)
+    f.text(158, 222, "time", "ink", 13)
+    return f
+
+
+@figure("lt-elmore")
+def _():
+    f = Fig(560, 358, "Two charts over seven units of time. Above, a curve that climbs from 0 to 1. Its half height is reached at 1.68. Below, its slope, a hump with a long tail to the right. A line at 2 marks the mean, and a bar of the length 3.54 around it the rise time.")
+    ax = _Open(f, (46, 14, 494, 130), (0, 7), (0, 1.12))
+    f.line(ax.X(0), ax.Y(1), ax.X(7), ax.Y(1), "muted", 1.4, dash=True)
+    _curve(ax, _brook, 0, 7, "path", 3.2, 220)
+    f.line(ax.X(0), ax.Y(0.5), ax.X(1.678), ax.Y(0.5), "compare", 1.8, dash=True)
+    f.line(ax.X(1.678), ax.Y(0.5), ax.X(1.678), ax.Y(0), "compare", 1.8, dash=True)
+    f.dot(ax.X(1.678), ax.Y(0.5), "compare", 5)
+    f.text(ax.X(1.8), ax.Y(0.16), "half height at 1.68", "compare", 14.5, "start", bold=True)
+    _frame(f, ax, 7, 1.12, range(0, 8), (0, 0.5, 1))
+    bx = _Open(f, (46, 190, 494, 122), (0, 7), (0, 0.44))
+    f.poly([(bx.X(p), bx.Y(q)) for p, q in _under(bx, _kick, 0, 7, 200)], None, "path", 0)
+    _curve(bx, _kick, 0, 7, "path", 3.2, 220)
+    f.line(bx.X(2), bx.Y(0), bx.X(2), bx.Y(0.42), "active", 2.6)
+    half = math.sqrt(4 * math.pi) / 2
+    f.line(bx.X(2 - half), bx.Y(0.1), bx.X(2 + half), bx.Y(0.1), "done", 3)
+    for v in (2 - half, 2 + half):
+        f.line(bx.X(v), bx.Y(0.1) - 7, bx.X(v), bx.Y(0.1) + 7, "done", 3)
+    f.text(bx.X(2.1), bx.Y(0.38), "delay: the mean, 2", "active", 14.5, "start", bold=True)
+    f.text(bx.X(3.9), bx.Y(0.1) - 10, "rise time: 3.54", "done", 14.5, "start", bold=True)
+    _frame(f, bx, 7, 0.44, range(0, 8), (0, 0.2, 0.4))
+    f.text(293, 349, "time, in clocks of one stage", "ink", 13.5)
+    return f

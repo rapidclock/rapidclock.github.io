@@ -1161,6 +1161,10 @@
 - term: "Lagrangian"
   home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
   definition: "One function that holds the goal and the limits together: the goal minus multiplier times violation. Its flat places are the candidates for the best place on the limit."
+- term: "Laplace transform"
+  also: ["Laplace transforms"]
+  home: /math/differential-equations/the-laplace-transform/
+  definition: "The function F(s) that adds up all values of f(t) with the weight e^(−st). It is what a stream of money f is worth today at the interest rate s. Derivatives become multiplications by s, and convolutions become products."
 - term: "Laplace's method"
   also: ["Laplace’s method"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
@@ -2246,6 +2250,10 @@
   auto: false
   home: /math/linear-algebra/change-of-basis/
   definition: "The sum of the numbers on the diagonal of a square matrix. It is the same in every net."
+- term: "transfer function"
+  also: ["transfer functions"]
+  home: /math/differential-equations/the-laplace-transform/
+  definition: "What a linear thing does to the transform of its push: Y(s) = H(s)F(s), from rest. It is the transform of the answer to a kick, and its poles are the own motions of the thing."
 - term: "transition matrix"
   also: ["transition matrices"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/

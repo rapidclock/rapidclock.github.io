@@ -3761,6 +3761,97 @@ function instep(p) {
 }
 /* end of instep */
 
+/* A brook under a storm: the rain, the answer of the brook run backwards from t, and the flow. */
+function storm(p) {
+  const tau = num(p.tau, 1, 0.5, 2.5);
+  const t = num(p.day, 2, 0.1, 10);
+  const hour = 1 / 24;
+  const rains = {
+    storm: [[0, 3, 20]],
+    hour: [[0, hour, 60 / hour]],
+    bursts: [[0, 0.5, 60], [2, 2.5, 60]],
+  };
+  const rain = rains[p.rain] || rains.storm;
+  const kick = (u) => (u > 0 ? (u / (tau * tau)) * Math.exp(-u / tau) : 0);
+  const upTo = (u) => (u > 0 ? 1 - (1 + u / tau) * Math.exp(-u / tau) : 0);
+  const flow = (x) => rain.reduce((sum, [a, b, r]) => sum + (10000 / 86400) * r * (upTo(x - a) - upTo(x - b)), 0);
+  const X = (d) => 48 + 49 * d;
+  const R = (v) => 166 - 1.9 * Math.min(v, 68);
+  const H = (v) => 166 - (118 * v * tau) / 0.38;
+  const F = (v) => 366 - 27 * v;
+  const prims = [];
+  for (const [i, [a, b, r]] of rain.entries()) {
+    const left = X(a);
+    const right = Math.max(X(b), left + 4);
+    prims.push({ k: "path", id: `rain${i}`, points: [[left, 166], [left, R(r)], [right, R(r)], [right, 166]], closed: true, fill: true, state: "compare", width: 1.6 });
+  }
+  for (const [i, [a, b]] of rain.entries()) {
+    const to = Math.min(b, t);
+    if (to <= a) continue;
+    const area = [[X(a), 166]];
+    for (let j = 0; j <= 80; j++) {
+      const u = a + ((to - a) * j) / 80;
+      area.push([X(u), H(kick(t - u))]);
+    }
+    area.push([X(to), 166]);
+    prims.push({ k: "path", id: `share${i}`, points: area, closed: true, fill: true, state: "active", width: 1 });
+  }
+  const mirror = [];
+  for (let j = 0; j <= 240; j++) {
+    const u = (t * j) / 240;
+    mirror.push([X(u), H(kick(t - u))]);
+  }
+  prims.push({ k: "path", id: "mirror", points: mirror, state: "active", width: 3 });
+  prims.push({ k: "path", id: "gx", points: [[48, 166], [540, 166]], state: "muted", width: 1.4 });
+  prims.push({ k: "path", id: "now", points: [[X(t), 30], [X(t), F(flow(t))]], state: "muted", width: 1.4, dashed: true });
+  prims.push({ k: "text", id: "tr", x: 540, y: 28, text: "the rain", size: 14, state: "compare", anchor: "end" });
+  prims.push({ k: "text", id: "tm", x: 540, y: 47, text: "the answer, run backwards", size: 14, state: "active", anchor: "end" });
+  prims.push({ k: "path", id: "fx", points: [[48, 366], [540, 366]], state: "muted", width: 1.4 });
+  prims.push({ k: "path", id: "fy", points: [[48, 222], [48, 366]], state: "muted", width: 1.4 });
+  prims.push({ k: "path", id: "bed", points: [[48, F(2)], [540, F(2)]], state: "warn", width: 1.8, dashed: true });
+  prims.push({ k: "text", id: "tb", x: 540, y: F(2) - 7, text: "the bed is full", size: 13, state: "warn", anchor: "end" });
+  for (const v of [0, 2, 4]) prims.push({ k: "text", id: `f${v}`, x: 41, y: F(v) + 5, text: String(v), size: 12, state: "muted", anchor: "end" });
+  for (let d = 0; d <= 10; d += 2) {
+    prims.push({ k: "text", id: `d${d}`, x: X(d), y: 183, text: String(d), size: 12, state: "muted" });
+    prims.push({ k: "text", id: `e${d}`, x: X(d), y: 383, text: String(d), size: 12, state: "muted" });
+  }
+  prims.push({ k: "text", id: "un", x: 56, y: 226, text: "flow, m³/s", size: 13, state: "muted", anchor: "start" });
+  prims.push({ k: "text", id: "da", x: 293, y: 402, text: "days", size: 13, state: "muted" });
+  const whole = [];
+  const past = [];
+  let top = 0;
+  let when = 0;
+  for (let j = 0; j <= 1000; j++) {
+    const x = j / 100;
+    const v = flow(x);
+    if (v > top) {
+      top = v;
+      when = x;
+    }
+    if (j % 4 === 0) whole.push([X(x), F(v)]);
+    if (j % 2 === 0 && x <= t) past.push([X(x), F(v)]);
+  }
+  past.push([X(t), F(flow(t))]);
+  prims.push({ k: "path", id: "whole", points: whole, state: "muted", width: 1.6 });
+  prims.push({ k: "path", id: "past", points: past, state: "path", width: 3.2 });
+  prims.push({ k: "dot", id: "here", x: X(t), y: F(flow(t)), r: 6.5, state: "path" });
+  const last = rain[rain.length - 1][1];
+  let say;
+  if (top > 2) say = "At its highest the water leaves the bed.";
+  else if (t > last && t < when) say = "The rain has stopped, and the brook still rises.";
+  else say = "The water stays in the bed.";
+  return {
+    prims,
+    caption: `Day ${show(t, 1)}, clock of the brook ${show(tau, 1)} ${tau === 1 ? "day" : "days"}. ${say}`,
+    panels: [
+      { label: "flow now", value: `${show(flow(t), 2)} m³/s` },
+      { label: "highest", value: `${show(top, 2)} m³/s` },
+      { label: "on day", value: show(when, 1) },
+    ],
+  };
+}
+/* end of storm */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -6500,6 +6591,16 @@ const FAMILIES = {
       slider("q", "quality Q", 0.5, 30, 0.5, 10),
     ],
     build: instep,
+  },
+  storm: {
+    own: true,
+    title: "From one cloudburst to any storm",
+    fields: [
+      { name: "rain", label: "the rain", type: "select", value: "storm", options: [{ value: "storm", label: "three days, 20 mm a day" }, { value: "hour", label: "60 mm in one hour" }, { value: "bursts", label: "two bursts of 30 mm, two days apart" }] },
+      slider("tau", "clock of the brook (days)", 0.5, 2.5, 0.1, 1),
+      slider("day", "time t (days)", 0.1, 10, 0.1, 2),
+    ],
+    build: storm,
   },
   columns: {
     title: "An area between two staircases",

@@ -9,7 +9,7 @@ prereqs:
   - /math/complex-numbers/rotating-arrows/
   - /math/trigonometry/adding-waves/
 next:
-  - /math/differential-equations/
+  - /math/differential-equations/the-laplace-transform/
 ---
 
 ## The problem
