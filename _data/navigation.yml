@@ -1422,6 +1422,11 @@
       url: /math/series-and-approximation/mixed-practice/
     - title: "Paper Lab 11: Series and Approximation"
       url: /math/series-and-approximation/paper-lab/
+  - title: "12 Linear Algebra"
+    url: /math/linear-algebra/
+    children:
+    - title: Vectors in Any Number of Dimensions
+      url: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

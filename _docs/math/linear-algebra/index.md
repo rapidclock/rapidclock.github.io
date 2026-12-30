@@ -1,0 +1,14 @@
+---
+title: "Stage 12: Linear Algebra"
+layout: section
+permalink: /math/linear-algebra/
+description: "Many numbers at once. How to mix, compare and turn lists of numbers, how a table of numbers moves a whole space, when a system of equations has an answer, and which directions a machine leaves alone. The language in which most papers about data, physics and learning machines are written."
+---
+
+One number answers one question. But a photo has a million numbers, a patient's blood test has thirty, and a bridge has a force in every bar. Whoever treats such numbers one by one soon gets lost. This stage treats a whole list as one thing, and it asks simple questions about it. What can be mixed from what? How much do two lists have in common? What does a machine do that takes in one list and gives out another? The machines of this stage are the simplest there are: twice the input gives twice the output, and a sum gives the sum. That sounds poor. But every smooth machine looks like this from close by, and so this mathematics turns up wherever somebody computes.
+
+You will find that nearly everything here can be *seen*. A table of numbers turns, stretches or flattens the plane. An equation without a solution is an arrow that points out of a plane. Work with small cases on paper, two or three numbers at a time, and draw them. What you see there stays true with a million numbers, where nobody can draw anything.
+
+The stage opens with [Vectors in Any Number of Dimensions](/math/linear-algebra/vectors-in-any-number-of-dimensions/). A keeper mixes a badger's ration from three sacks and has three numbers to hit. Protein and fat come out, and the carbohydrates stop at 36 grams whatever is tried. You learn to treat a whole list as one thing, to mix such lists, and to say what can be mixed from what. The third sack turns out to be a mixture of the other two, and one line of calculation would have shown it. A foundry melts old bells into valves, a drone with three nozzles that can only push reaches every direction, and a café concludes from perfect equations that its radio spots drive guests away. In the problems you take a reflection out of a photo, find a broken thermometer by its pattern, learn from the potassium in the air that it is New Year, and find out why five people at a table give away their ages by the sums of neighbours and four do not. The paper adds and subtracts whole neural networks as if they were arrows.
+
+The stage needs [Stage 1](/math/algebra-refresher/), above all [systems of linear equations](/math/algebra-refresher/systems-of-linear-equations/), and from [Stage 6](/math/trigonometry/) the lesson on [vectors in the plane](/math/trigonometry/vectors-in-the-plane/). For complex eigenvalues it also uses [Stage 7](/math/complex-numbers/). Calculus is needed only in a few places, and each of them says so. You can read this stage any time after Stage 7.

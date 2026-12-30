@@ -2754,6 +2754,81 @@ function turning(p) {
 }
 /* end of turning */
 
+/* Two arrows and their amounts: a walk along the first and then along the second, in the net that they span. */
+function mixing(p) {
+  const a = Math.round(num(p.a, 1, -4, 4) * 4) / 4;
+  const b = Math.round(num(p.b, 1, -4, 4) * 4) / 4;
+  const turn = Math.round(num(p.turn, 105, -90, 195) / 15) * 15;
+  const rad = Math.PI / 180;
+  const u = [3 * Math.cos(15 * rad), 3 * Math.sin(15 * rad)];
+  const v = [2.5 * Math.cos(turn * rad), 2.5 * Math.sin(turn * rad)];
+  const w = [1.5 * u[0] + 2 * 2.5 * Math.cos(105 * rad), 1.5 * u[1] + 2 * 2.5 * Math.sin(105 * rad)];
+  const flat = turn === 15 || turn === 195;
+  const prims = [];
+  // One street of the net: the part of the line through (x, y) along d that lies in the view.
+  const street = (id, x, y, d, state, width, opacity) => {
+    let lo = -40;
+    let hi = 40;
+    for (const [q, dq, range] of [[x, d[0], VIEW.x], [y, d[1], VIEW.y]]) {
+      if (Math.abs(dq) < 1e-9) {
+        if (q < range[0] || q > range[1]) return;
+      } else {
+        const s = [(range[0] - q) / dq, (range[1] - q) / dq].sort((m, n) => m - n);
+        lo = Math.max(lo, s[0]);
+        hi = Math.min(hi, s[1]);
+      }
+    }
+    if (hi > lo) prims.push(segment(id, x + lo * d[0], y + lo * d[1], x + hi * d[0], y + hi * d[1], state, { width, opacity }));
+  };
+  if (flat) street("line", 0, 0, u, "done", 5, 0.45);
+  else {
+    for (let k = -9; k <= 9; k++) {
+      street(`u${k}`, k * v[0], k * v[1], u, "muted", 1, 0.4);
+      street(`v${k}`, k * u[0], k * u[1], v, "muted", 1, 0.4);
+    }
+  }
+  const arrow = (id, from, to, state, extra = {}) => prims.push({ k: "edge", id, x1: sx(from[0]), y1: sy(from[1]), x2: sx(to[0]), y2: sy(to[1]), arrow: true, state, ...extra });
+  const mid = [a * u[0], a * u[1]];
+  const end = [mid[0] + b * v[0], mid[1] + b * v[1]];
+  const inside = (q) => Math.abs(q[0]) <= 10.4 && Math.abs(q[1]) <= 7.2;
+  // Long walks may leave the view. Draw only the part that can be seen.
+  const walk = (id, from, to, state) => {
+    const pts = [];
+    for (let k = 0; k <= 200; k++) {
+      const q = [from[0] + ((to[0] - from[0]) * k) / 200, from[1] + ((to[1] - from[1]) * k) / 200];
+      if (inside(q)) pts.push([sx(q[0]), sy(q[1])]);
+    }
+    if (pts.length > 1) prims.push({ k: "path", id, points: pts, state, width: 2.5, dashed: true });
+  };
+  walk("first", [0, 0], mid, "path");
+  walk("second", mid, end, "new");
+  arrow("u", [0, 0], u, "path");
+  arrow("v", [0, 0], v, "new");
+  prims.push({ k: "text", id: "un", x: sx(u[0]) + 4, y: sy(u[1]) + 18, text: "u", size: 15, state: "path" });
+  prims.push({ k: "text", id: "vn", x: sx(v[0] * 1.16) - 4, y: sy(v[1] * 1.16), text: "v", size: 15, state: "new" });
+  prims.push({ k: "dot", id: "zero", x: sx(0), y: sy(0), r: 4, state: "ink" });
+  prims.push({ k: "dot", id: "mark", x: sx(w[0]), y: sy(w[1]), r: 9, state: "warn" });
+  if (inside(end)) prims.push({ k: "dot", id: "end", x: sx(end[0]), y: sy(end[1]), r: 5, state: "active" });
+  const miss = Math.hypot(end[0] - w[0], end[1] - w[1]);
+  let line;
+  if (flat) line = "Both arrows lie on one line. However far you walk, you never leave it, and the mark is not on it.";
+  else if (miss < 0.05) line = `You are on the mark. Its address in this net is ${show(a)} and ${show(b)}, and it has no other.`;
+  else if (miss < 1) line = `Close. The mark is ${show(miss)} away.`;
+  else line = "Every point of the plane has an address in this net. Walk along u first, then along v.";
+  if (!inside(end) && !flat) line = "You have walked out of the picture. Take smaller amounts.";
+  return {
+    prims,
+    caption: line,
+    panels: [
+      { label: "you are at", value: `(${show(end[0])}, ${show(end[1])})`, state: "active" },
+      { label: "the mark is at", value: `(${show(w[0])}, ${show(w[1])})`, state: "warn" },
+      { label: "still missing", value: show(miss), state: "ink" },
+      { label: "what u and v reach", value: flat ? "one line" : "the whole plane", state: "done" },
+    ],
+  };
+}
+/* end of mixing */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -3008,6 +3083,12 @@ const FAMILIES = {
     title: "Stop before the terms grow",
     fields: [slider("x", "x", 1, 20, 0.5, 5), slider("m", "number of terms", 1, 30, 1, 3)],
     build: turning,
+  },
+  mixing: {
+    own: true,
+    title: "So many of this, so many of that",
+    fields: [slider("a", "amount of u", -4, 4, 0.25, 1), slider("b", "amount of v", -4, 4, 0.25, 1), slider("turn", "direction of v in degrees", -90, 195, 15, 105)],
+    build: mixing,
   },
   columns: {
     title: "An area between two staircases",

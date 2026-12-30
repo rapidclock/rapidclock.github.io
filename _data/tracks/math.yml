@@ -15,6 +15,7 @@ columns:
   - { id: differential-calculus, title: "9 Differential Calculus" }
   - { id: integral-calculus, title: "10 Integral Calculus" }
   - { id: series-and-approximation, title: "11 Series and Approximation" }
+  - { id: linear-algebra, title: "12 Linear Algebra" }
 routes:
   - id: all
     title: "Stage by stage"

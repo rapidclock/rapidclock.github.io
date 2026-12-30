@@ -821,12 +821,24 @@
   also: ["linearisation", "linearization", "linear approximations"]
   home: /math/differential-calculus/linear-approximation-and-error-propagation/
   definition: "The tangent line of a function at a place a, used in place of the function near a: f(a) + f′(a)(x − a). Its miss is about half the second derivative times the square of the step."
+- term: "linear combination"
+  also: ["linear combinations"]
+  home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
+  definition: "So many of one vector plus so many of another, and so on: each vector times a number, and all added up."
 - term: "linear interpolation"
   home: /math/trigonometry/polar-coordinates-and-parametric-curves/
   definition: "Moving in a straight line from one value to another: (1 − t) of the first and t of the second."
 - term: "linearity"
   home: /math/differential-calculus/powers-multiples-and-sums/
   definition: "The property of an operation that passes through sums and constant factors: applied to a · f + b · g it gives a times its result for f plus b times its result for g. Differentiating has it, and so has averaging."
+- term: "linearly dependent"
+  also: ["linear dependence"]
+  home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
+  definition: "Said of vectors of which at least one is a linear combination of the others, so that it brings nothing new."
+- term: "linearly independent"
+  also: ["linear independence"]
+  home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
+  definition: "Said of vectors of which none is a linear combination of the others. Then every point of their span has exactly one address."
 - term: "Lipschitz"
   also: ["Lipschitz constant", "Lipschitz continuous", "K-Lipschitz", "1-Lipschitz"]
   home: /math/differential-calculus/the-mean-value-theorem/
@@ -1343,6 +1355,10 @@
 - term: "softplus"
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The function ln(1 + eˣ), a smooth copy of the larger of 0 and x. Its slope is the sigmoid."
+- term: "span"
+  auto: false
+  home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
+  definition: "Everything that can be made from a set of vectors with all possible amounts. It is a line, a plane or a larger flat space, and it always contains 0."
 - term: "speed at an instant"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The limit of the average speeds over shorter and shorter stretches of time around that instant."

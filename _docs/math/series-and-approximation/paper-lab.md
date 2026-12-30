@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/series-and-approximation/mixed-practice/
 next:
-  - /math/series-and-approximation/
+  - /math/linear-algebra/
 ---
 
 This lab reads two very short papers. One has three pages, the other has twelve. Each of them rests on *one* line with a series.
