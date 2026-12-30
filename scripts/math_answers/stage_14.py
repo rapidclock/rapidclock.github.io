@@ -680,3 +680,76 @@ def _(a):
     a("paper table", first == [11, 4, 1] and second == [1, 9, 6] and min(first[0], second[1]) == 9 and min(first[0], second[2]) == 6 and min(first[1], second[2]) == 4 and min(first[2], second[0]) == 1, says="the first row holds 11, 4, 1, and the second row 1, 9, 6")
     a("paper size", math.ceil(e / 0.001) == 2719 and math.ceil(ln(1000)) == 7 and 2719 * 7 == 19033 and _all([(2 / ln(2), "2.885"), (4 / ln(4), "2.885"), (100 * (2.885 / e - 1), "6")]), says="w = 2,719 and d = 7, since ln 1,000 = 6.9. That makes 19,033 counters.")
     a("paper median", 1 / (3 * e) < 1 / 8 and close(2 * (3 / 8) ** 2, 0.28125) and rounds_to(_fade(0.28125 * 7), "0.14") and math.ceil(ln(1000) / 0.28125) == 25, says="To promise 0.001 you would need 25 rows.")
+
+
+# ----- 14.10 the law of large numbers and the central limit theorem -----
+
+
+def _above(z):
+    return 1 - _left(z)
+
+
+def _waits_above(n, z):
+    """Chance that n waiting times with mean 1 add up to more than n + z sqrt(n)."""
+    x = n + z * math.sqrt(n)
+    return sum(math.exp(k * math.log(x) - x - math.lgamma(k + 1)) for k in range(n))
+
+
+@page(S + "the-law-of-large-numbers-and-the-central-limit-theorem/")
+def _(a):
+    root, ln, pi = math.sqrt, math.log, math.pi
+    a("coin table", close(root(100) / 2, 5) and close(root(10**4) / 2, 50) and close(root(10**6) / 2, 500), says="| 10,000 | 50 | 0.005 |")
+    a("schools", close(100 / root(25), 20) and close(100 / root(400), 5) and rounds_to(100 * _above(2), "2.3"), says="A large school needs 8σ.")
+    wins = 1 - _tail_of(100, 0.6, 56)
+    s = root(24)
+    a("wins", _all([(s, "4.90"), (4.5 / 4.90, "0.918"), (_left(-4.5 / 4.90), "0.179"), (wins, "0.179"), (_left(-5 / s), "0.154")]), says=r"\Phi(-0.918)=0.179")
+    a("waits", _all([(_waits_above(5, 2), "0.041"), (_waits_above(30, 2), "0.032"), (_waits_above(100, 2), "0.028"), (_above(2), "0.023")]), says="0.041 for a sum of 5, 0.032 for 30 and 0.028 for 100")
+    a("strong law", all(close(sum(2 * math.exp(-2 * n * d * d) for n in range(m + 1, m + 40000)), 2 * math.exp(-2 * (m + 1) * d * d) / (1 - math.exp(-2 * d * d)), rel=1e-6) for m, d in ((10, 0.1), (100, 0.05))), says="As m grows, this goes to 0.")
+    low, high = 0.0, 100.0
+    for _ in range(60):
+        z = (low + high) / 2
+        low, high = (z, high) if _waits_above(400, z) > 0.01 else (low, z)
+    a("ex1", rounds_to(200 + 10 * low, "224") and rounds_to(200 + 23.3, "223") and close(200 + 10 * root(1 / 0.01), 300), says="200 + 2.33 · 10 = 223 hours")
+    sd = root(240 * 0.35 * 0.65)
+    a("ex2", close(240 * 0.35, 84) and _all([(sd, "7.39"), (11.5 / sd, "1.56"), (_above(1.56), "0.06"), (84 + 2.33 * sd, "101.2"), (root(480 * 0.2275), "10.45"), (168 + 2.33 * root(480 * 0.2275), "192.3")]), says="and that gives 192 beds")
+    logs = _area(lambda u: ln(u), 0.4, 1) / 0.6
+    spread = _area(lambda u: ln(u) ** 2, 0.4, 1) / 0.6 - logs**2
+    square = _area(lambda u: u * u, 0.4, 1) / 0.6
+    ten = root(10 * spread)
+    a("ex3", _all([(logs, "-0.389"), (spread, "0.0671"), (ten, "0.82"), (0.7**10, "0.028"), (root(square**10 - 0.7**20), "0.025"), (math.exp(-5.50), "0.004"), (math.exp(-3.89), "0.020"), (math.exp(-2.28), "0.10"), (_left((ln(0.7**10) - 10 * logs) / ten), "0.65")]), says="65 of 100 pieces are smaller than that")
+
+    a(1, close(0.2 / root(25), 0.04) and close((0.2 / 0.01) ** 2, 400) and close((0.2 / 0.05) ** 2, 16) and 400 - 100 == 300 and 25 * 16 == 400, says="(a) 0.04. (b) 400. (c) 300. (d) 16.")
+    a(2, close(root(10**4) / 2, 50) and rounds_to(2 * _left(2) - 1, "0.95") and 10 + 9990 / 2 == 5005, says="(a) 0.95. (b) 5,005, off by 0.0005. (c) True for shares, false for numbers.")
+    a(3, (5 / 6) ** 50 < 0.0002 and 1.1 * 0.9 != 1, says="(b) No. This is not a sum. It is nearly always 6.")
+    dice = [1.0]
+    for _ in range(100):
+        new = [0.0] * (len(dice) + 6)
+        for i, p in enumerate(dice):
+            for k in range(1, 7):
+                new[i + k] += p / 6
+        dice = new
+    sd = root(100 * 35 / 12)
+    a(4, _all([(sd, "17.08"), (10.5 / sd, "0.615"), (2 * _left(10.5 / sd) - 1, "0.461"), (10 / 17.08, "0.585"), (_left(0.585), "0.7207"), (2 * 0.7207 - 1, "0.441"), (sum(dice[340:361]), "0.4608")]), says="(a) 350 and 17.1. (b) 0.461. (c) 0.441.")
+    a(5, _all([(0.5 / root(15), "0.129"), (0.5 / root(45), "0.075"), (_above(2 / root(3.75)), "0.151"), (_above(5 / root(11.25)), "0.068"), (365 * 0.151, "55"), (365 * 0.068, "25")]) and close(_tail_of(15, 0.5, 10), 0.151, abs_=0.001) and close(_tail_of(45, 0.5, 28), 0.068, abs_=0.001), says="(a) The small one. (b) 0.129 and 0.075. (c) 0.151 and 0.068. (d) 55 and 25.")
+    a(6, close(128 / 400, 0.32) and close(0.32 * 10, 3.2) and close(20 / 1.6, 12.5) and rounds_to(200000 / 128, "1563") and math.ceil((4 * 0.16 / 0.05) ** 2) == 164 and rounds_to(0.05 / 0.016, "3.1"), says="(a) 0.32 and 32 grains. (b) 3.2 grains. (c) Passed, 12.5σ. (d) About 1,560 coins. (e) 164.")
+    a(7, rounds_to(root(0.02 * 0.98 / 1000), "0.0044") and close(400 * 0.98 / 0.02, 19600) and rounds_to(0.999 / 0.001 / 0.07**2 / 1000, "204") and rounds_to(7 * root(2), "10") and close(19600 * 0.02, 392) and 240 < 1e8 / 408000 < 250, says="(a) ±0.0044. (b) 19,600. (c) 100 million. (d) About 400,000.")
+    a(8, 5000 * 0.75 == 3750 and _all([(0.05 * root(5000), "3.5"), (root(3.5**2 + 25**2), "25.2"), (25 / 3750 * 100, "0.7")]) and close(5000 * 5 / root(5000), 5 * root(5000)), says="(a) 3,750 ± 3.5 m. (b) 0.5 cm. (c) 25 m. (d) The common one, 5,000 steps.")
+    r = 0.8
+    real = sum(r ** abs(i - j) for i in range(90) for j in range(90)) / 90
+    a(9, close(1 + 2 * r / (1 - r), 9) and close((1 + r) / (1 - r), 9) and close(real, 9, rel=0.06) and _all([(4 / root(90), "0.42"), (12 / root(90), "1.26"), (2 / 0.4216, "4.7"), (2 / 1.265, "1.6"), (1 / (2 * _above(2 / 1.265)), "9")]), says="(a) 0.42. (b) 9. (c) 1.26, ten days. (d) 4.7σ against 1.6σ.")
+    fact = math.factorial
+    under = sum((-1) ** k * math.comb(12, k) * (8 - k) ** 12 for k in range(9)) / fact(12)
+    a(10, close((4096 - 12) / fact(12), sum((-1) ** k * math.comb(12, k) * (2 - k) ** 12 for k in range(3)) / fact(12)) and fact(12) == 479001600 and _all([(1 - under, "0.0223"), (4084 / fact(12), "0.0000085"), (_above(4), "0.0000317"), (3.17 / 0.85, "3.7")]), says="(b) Yes. (c) 0.0000085. (d) 6. (e) Not for the far ends.")
+    a(11, all(close(_area(lambda z, t=t: math.cos(t * z) * math.exp(-z * z / 2) / root(2 * pi), -9, 9), math.exp(-t * t / 2), rel=1e-5) for t in (0.5, 1, 2)) and _all([(math.cos(0.5) ** 4, "0.593"), (math.exp(-0.5), "0.607")]) and close(math.cos(1 / 100) ** 10000, math.exp(-0.5), rel=1e-4), says="(a) cos t. (c) $$e^{-t^2/2}$$. (e) The sum of coins becomes a bell.")
+    both = lambda s, x: (1 + x * x) * (1 + (s - x) ** 2)
+    a(12, all(close(s * (s * s + 4) / both(s, x), (2 * x + s) / (1 + x * x) + (3 * s - 2 * x) / (1 + (s - x) ** 2)) for s in (0.5, 1, 3) for x in (-2.3, 0.4, 5)) and all(close(_area(lambda x, s=s: 1 / both(s, x), -200, 200, 80000), 2 * pi / (s * s + 4), rel=1e-4) for s in (0, 1, 3)), says="(d) 2/(π(s² + 4)) and 1/(π(1 + u²)). (e) Always the same distribution.")
+    a(13, _all([(1 / root(50 * pi), "0.07979"), (math.exp(-2), "0.13534"), (0.07979 * 0.13534, "0.01080"), (math.comb(100, 60) / 2**100, "0.01084"), (math.comb(100, 50) / 2**100, "0.07959"), (100 / 400, "0.25")]) and all(sum(2 * i - 1 for i in range(1, k + 1)) == k * k for k in range(1, 30)), says="(c) $$\\frac1{\\sqrt{\\pi m}}e^{-k^2/m}$$. (d) 0.01080 against 0.01084.")
+
+    turn = lambda c: (root(1 - c * c) + (pi - math.acos(c)) * c) / pi
+    looks, c = [], 0.0
+    for _ in range(21):
+        c = turn(c)
+        looks.append(c)
+    a("paper e", _all([(looks[0], "0.318"), (looks[1], "0.49"), (looks[4], "0.74"), (looks[19], "0.95")]), says="after five layers it is 0.74, and after twenty 0.95")
+    a("paper loudness", close(4 * (1.5 - 0.25), 5) and rounds_to(root(5 / 100), "0.22") and 2**-10 == 1 / 1024, says="For 100 units that is still 0.22.")
+    a("paper table", _all([(root(0.977 * 0.023 / 10000), "0.0015"), (0.0015 * root(2), "0.0021"), (0.0028 / 0.0021, "1.3")]), says="it has an error of √(p(1 − p)/10,000)")

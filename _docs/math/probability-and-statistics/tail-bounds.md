@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
   - /math/probability-and-statistics/variance-and-covariance/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
 ---
 
 ## The problem

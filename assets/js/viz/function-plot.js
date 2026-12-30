@@ -3050,6 +3050,72 @@ function promise(p) {
 }
 /* end of promise */
 
+/* Adding: the distribution of the sum of n copies of a source, stretched so that sigma has one length, with the bell over it. */
+function adding(p) {
+  const n = Math.round(num(p.n, 5, 1, 40));
+  const wild = new Array(81).fill(0);
+  let all = 0;
+  for (let k = 1; k <= 80; k++) all += 1 / (k * k);
+  for (let k = 1; k <= 80; k++) wild[k] = 1 / (k * k) / all;
+  const sources = {
+    coin: [0.5, 0.5],
+    die: [0, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6],
+    humps: [0.15, 0.2, 0.15, 0, 0, 0.15, 0.2, 0.15],
+    lopsided: [0.5, 0.4, 0, 0, 0, 0, 0.1],
+    rare: [0.9, 0.1],
+    wild,
+  };
+  const source = sources[p.source] || sources.die;
+  let total = [1];
+  for (let step = 0; step < n; step++) {
+    const next = new Array(total.length + source.length - 1).fill(0);
+    for (let j = 0; j < source.length; j++) {
+      if (source[j] === 0) continue;
+      for (let i = 0; i < total.length; i++) next[i + j] += total[i] * source[j];
+    }
+    total = next;
+  }
+  const mean = source.reduce((s, q, k) => s + k * q, 0);
+  const variance = source.reduce((s, q, k) => s + (k - mean) ** 2 * q, 0);
+  const middle = n * mean;
+  const sigma = Math.sqrt(n * variance);
+  const X = (z) => 290 + 62 * z;
+  const Y = (h) => 340 - 330 * Math.min(h, 0.95);
+  const prims = [];
+  let high = 0;
+  const first = Math.max(0, Math.ceil(middle - 4 * sigma));
+  const last = Math.min(total.length - 1, Math.floor(middle + 4 * sigma));
+  const stairs = [[X((first - 0.5 - middle) / sigma), Y(0)]];
+  for (let k = first; k <= last; k++) {
+    const h = total[k] * sigma;
+    stairs.push([X((k - 0.5 - middle) / sigma), Y(h)], [X((k + 0.5 - middle) / sigma), Y(h)]);
+  }
+  stairs.push([X((last + 0.5 - middle) / sigma), Y(0)]);
+  for (let k = 0; k < total.length; k++) if (k > middle + 2 * sigma) high += total[k];
+  prims.push({ k: "path", id: "sum", points: stairs, closed: true, fill: true, state: "active", width: 1.6 });
+  const bell = [];
+  for (let i = 0; i <= 120; i++) {
+    const z = -4 + (8 * i) / 120;
+    bell.push([X(z), Y(Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI))]);
+  }
+  prims.push({ k: "path", id: "bell", points: bell, state: "path", width: 3 });
+  prims.push({ k: "path", id: "ground", points: [[42, 340], [538, 340]], state: "path", width: 1.4 });
+  prims.push({ k: "path", id: "two", points: [[X(2), 340], [X(2), 250]], state: "compare", width: 2, dashed: true });
+  for (let z = -3; z <= 3; z++) prims.push({ k: "text", id: `z${z}`, x: X(z), y: 360, text: String(z).replace("-", "−"), size: 13, state: "path" });
+  prims.push({ k: "text", id: "zl", x: 290, y: 384, text: "distance from the average, in σ of the sum", size: 13, state: "path" });
+  const names = { coin: "a coin (0 or 1)", die: "a die", humps: "two humps", lopsided: "0, 1 or 6", rare: "a rare 1", wild: "a wild number" };
+  return {
+    prims,
+    caption: `The sum of ${n} ${n === 1 ? "copy" : "copies"} of ${names[p.source] || names.die}. Average ${show(middle, 2)}, σ ${show(sigma, 2)}. The curve is the bell with the same average and σ. The dashed line stands 2σ above the average.`,
+    panels: [
+      { label: "chance above 2σ", value: show(high, 3) },
+      { label: "with the bell", value: "0.023" },
+      { label: "σ of the average", value: show(sigma / n, 2) },
+    ],
+  };
+}
+/* end of adding */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5662,6 +5728,28 @@ const FAMILIES = {
     title: "Three promises and the truth",
     fields: [slider("n", "flips n", 10, 500, 10, 100), slider("chance", "chance of heads", 0.05, 0.5, 0.05, 0.5), slider("gap", "gap", 0.01, 0.45, 0.01, 0.1)],
     build: promise,
+  },
+  adding: {
+    own: true,
+    title: "Adding copies",
+    fields: [
+      {
+        name: "source",
+        label: "source",
+        type: "select",
+        value: "die",
+        options: [
+          { value: "coin", label: "a coin" },
+          { value: "die", label: "a die" },
+          { value: "humps", label: "two humps" },
+          { value: "lopsided", label: "0, 1 or 6" },
+          { value: "rare", label: "a rare 1" },
+          { value: "wild", label: "a wild number" },
+        ],
+      },
+      slider("n", "copies n", 1, 40, 1, 5),
+    ],
+    build: adding,
   },
   columns: {
     title: "An area between two staircases",

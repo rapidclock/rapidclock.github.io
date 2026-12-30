@@ -234,6 +234,9 @@
   auto: false
   home: /math/functions/functions-in-pieces/
   definition: "The next whole number at or above a number. The ceiling of 3.2 is 4."
+- term: "central limit theorem"
+  home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
+  definition: "The sum of many independent values, none of which dominates, is nearly a bell curve, whatever a single value looks like. Only the average and the standard deviation of the parts matter."
 - term: "centre of mass"
   home: /math/integral-calculus/averages-and-accumulated-quantities/
   definition: "The point at which a thing balances. It is the average place of its mass: add up place times mass, and divide by the whole mass."
@@ -839,6 +842,10 @@
 - term: "Hadamard product"
   home: /math/linear-algebra/reading-matrix-formulas/
   definition: "The product of two tables of the same size place by place, written A ∘ B. No sum is taken, unlike in the matrix product AB."
+- term: "half step"
+  auto: false
+  home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
+  definition: "Moving a limit by ½ when a bell stands in for whole numbers, because the bar for 55 reaches from 54.5 to 55.5. Also called the continuity correction."
 - term: "half-angle substitution"
   also: ["Weierstrass substitution"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
@@ -1068,6 +1075,9 @@
   also: ["Laplace’s method"]
   home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
   definition: "A way to estimate an integral over a high, narrow hill: the height at the top, times the width, times √(2π). The width is 1 divided by the root of how strongly the logarithm bends at the top."
+- term: "law of large numbers"
+  home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
+  definition: "The average of more and more independent values from the same source comes as near to the true average as you like, with a chance that goes to 1. Early luck is not paid back, only outnumbered."
 - term: "law of total probability"
   home: /math/probability-and-statistics/conditional-probability-and-bayes-rule/
   definition: "Sort all cases by their cause, and add prior times likelihood over all causes. This gives the chance of the event itself."
@@ -1186,6 +1196,10 @@
   also: ["logistic curve", "logistic equation"]
   home: /math/integral-calculus/first-differential-equations/
   definition: "The S-shaped function K/(1 + c e^(−rt)). It describes growth by contact that meets a ceiling K. The logarithm of its odds is a straight line."
+- term: "lognormal"
+  also: ["lognormal distribution"]
+  home: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
+  definition: "A quantity whose logarithm is a bell curve. It appears where many independent causes multiply, and its average is larger than the typical value."
 - term: "lower bound"
   also: ["lower bounds"]
   home: /math/advanced-algebra/inequalities-as-tools/

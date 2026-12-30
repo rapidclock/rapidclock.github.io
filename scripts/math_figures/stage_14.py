@@ -1151,3 +1151,138 @@ def _():
             f.text(x + 76, y + 57, inside, "ink", 13)
     f.text(304, 222, "answer for rice: the smaller of 11 and 6", "active", 14, bold=True)
     return f
+
+
+# -- 14.10 the law of large numbers and the central limit theorem ---------------------------
+
+
+@figure("cl-settle")
+def _():
+    f = Fig(620, 250, "Two panels with the same twelve wandering lines over 1,000 flips. On the left, the share of heads, they are pressed together towards one half. On the right, the surplus of heads, they fan out.")
+    rng = random.Random(21)
+    runs = [[rng.random() < 0.5 for _ in range(1000)] for _ in range(12)]
+    left = _Open(f, (44, 14, 252, 184), (0, 1000), (0.3, 0.7))
+    right = _Open(f, (356, 14, 238, 184), (0, 1000), (-48, 48))
+    for share in (0.3, 0.4, 0.5, 0.6, 0.7):
+        f.text(38, left.Y(share) + 4, f"{share}", "ink", 12, "end")
+    for more in (-40, -20, 0, 20, 40):
+        f.text(350, right.Y(more) + 4, f"{more}".replace("-", "−"), "ink", 12, "end")
+    for i, run in enumerate(runs):
+        heads, a, b = 0, [], []
+        for n, hit in enumerate(run, 1):
+            heads += hit
+            if n % 10 == 0 or n < 40 and n % 4 == 0:
+                share = heads / n
+                if n >= 12 and 0.3 <= share <= 0.7:
+                    a.append((left.X(n), left.Y(share)))
+                b.append((right.X(n), right.Y(max(-47, min(47, heads - n / 2)))))
+        colour = "active" if i == 0 else "path"
+        width = 2.6 if i == 0 else 1.1
+        f.poly(a, colour, None, width)
+        f.poly(b, colour, None, width)
+    for ax, fn, start in ((left, lambda n, s: 0.5 + s / math.sqrt(n), 26), (right, lambda n, s: s * math.sqrt(n), 0.1)):
+        for s in (1, -1):
+            _curve(ax, lambda n, s=s, fn=fn: fn(n, s), start, 1000, "warn", 2.4, 80)
+        f.line(ax.X(0), ax.Y(0.5 if ax is left else 0), ax.X(1000), ax.Y(0.5 if ax is left else 0), "ink", 1.4)
+        for n in (0, 500, 1000):
+            f.text(ax.X(n), 214, f"{n:,}", "ink", 12)
+    f.text(170, 240, "share of heads", "ink", 13.5, bold=True)
+    f.text(475, 240, "heads minus half", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("cl-schools")
+def _():
+    f = Fig(560, 300, "600 points over the number of pupils on a scale from 10 to 500. On the left the points lie between 420 and 580, on the right very near 500. Two curves form a funnel. The ten highest and the ten lowest points are marked, and all are on the left.")
+    ax = _Open(f, (46, 14, 498, 222), (0, math.log(50)), (410, 590))
+    rng = random.Random(8)
+    schools = []
+    for _ in range(600):
+        size = 10 * 50 ** rng.random()
+        schools.append((rng.gauss(500, 100 / math.sqrt(size)), size))
+    schools.sort()
+    for i, (score, size) in enumerate(schools):
+        marked = i < 10 or i >= 590
+        if 410 < score < 590:
+            f.dot(ax.X(math.log(size / 10)), ax.Y(score), "warn" if marked else "muted", 4.4 if marked else 2.4)
+    for s in (2, -2):
+        _curve(ax, lambda t, s=s: max(411, min(589, 500 + s * 100 / math.sqrt(10 * math.exp(t)))), 0, math.log(50), "path", 2.6, 80)
+    f.line(ax.X(0), ax.Y(500), ax.X(math.log(50)), ax.Y(500), "ink", 1.4)
+    for score in (420, 460, 500, 540, 580):
+        f.text(40, ax.Y(score) + 4, str(score), "ink", 12, "end")
+    for size in (10, 20, 50, 100, 200, 500):
+        f.text(ax.X(math.log(size / 10)), 254, str(size), "ink", 12.5)
+    f.text(295, 284, "pupils who took the test", "ink", 13)
+    return f
+
+
+@figure("cl-grow")
+def _():
+    f = Fig(620, 210, "Four panels. With one copy three separate bars of different height, with three copies a jagged row of bars, with ten a lopsided hill, with forty a hill that follows the bell curve.")
+    source = {0: 0.5, 1: 0.4, 6: 0.1}
+    for i, n in enumerate((1, 3, 10, 40)):
+        total = {0: 1.0}
+        for _ in range(n):
+            new = {}
+            for a, p in total.items():
+                for b, q in source.items():
+                    new[a + b] = new.get(a + b, 0) + p * q
+            total = new
+        mean, sigma = float(n), math.sqrt(3 * n)
+        ax = _Open(f, (8 + 153 * i, 12, 145, 154), (-2.9, 3.6), (0, 0.92))
+        half = 0.42 / sigma
+        for k, p in total.items():
+            z = (k - mean) / sigma
+            if -2.8 < z < 3.5 and p * sigma > 0.002:
+                f.rect(ax.X(z - half), ax.Y(p * sigma), ax.X(z + half) - ax.X(z - half), ax.Y(0) - ax.Y(p * sigma), "active", "active", 1)
+        _curve(ax, lambda z: math.exp(-z * z / 2) / math.sqrt(2 * math.pi), -2.9, 3.6, "path", 2.4, 80)
+        f.line(ax.X(-2.9), ax.Y(0), ax.X(3.6), ax.Y(0), "ink", 1.4)
+        f.text(ax.X(0.35), 190, f"{n} cop{'y' if n == 1 else 'ies'}", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("cl-stone")
+def _():
+    f = Fig(560, 250, "A curve over the size from 0 to 12 per cent. It rises steeply to a top near 1 per cent and falls with a long tail to the right. The median at 2.0 and the average at 2.8 per cent are marked. A dashed bell reaches below 0.")
+    ax = _Open(f, (20, 14, 520, 178), (-2.6, 12.4), (0, 0.38))
+    m, s = -3.891 + math.log(100), 0.819
+    curve = lambda x: math.exp(-(((math.log(x) - m) / s) ** 2) / 2) / (x * s * math.sqrt(2 * math.pi)) if x > 0.02 else 0  # noqa: E731
+    _curve(ax, lambda x: math.exp(-(((x - 2.8) / 2.5) ** 2) / 2) / (2.5 * math.sqrt(2 * math.pi)), -2.6, 11, "muted", 2.6, 100)
+    f.poly([(ax.X(0), ax.Y(0))] + [(ax.X(k / 10), ax.Y(curve(k / 10))) for k in range(1, 125)] + [(ax.X(12.4), ax.Y(0))], "active", "active", 3, closed=True)
+    f.line(ax.X(-2.6), ax.Y(0), ax.X(12.4), ax.Y(0), "ink", 1.5)
+    for value, colour, label, top in ((2.04, "done", "typical: 2.0", 0.335), (2.82, "path", "average: 2.8", 0.265)):
+        f.line(ax.X(value), ax.Y(0), ax.X(value), ax.Y(top), colour, 2.2)
+        f.text(ax.X(value) + 7, ax.Y(top) + 10, label, colour, 13.5, "start", bold=True)
+    for k in (0, 2, 4, 6, 8, 10, 12):
+        f.text(ax.X(k), 210, str(k), "ink", 12.5)
+    f.text(ax.X(-2.5), ax.Y(0.075), "bell?", "muted", 13, "start", bold=True)
+    f.text(280, 238, "size after ten blows, in per cent of the first size", "ink", 13)
+    return f
+
+
+@figure("cl-wide")
+def _():
+    f = Fig(620, 226, "Three panels with a bell curve in each. With one unit there is a thick bar at zero and a sharp peak around it, with three units a small bar and a narrower peak, with thirty units the curve lies almost on the bell.")
+    rng = random.Random(3)
+    for i, units in enumerate((1, 3, 30)):
+        loud = []
+        for _ in range(900):
+            q = 2 / units * sum(max(rng.gauss(0, 1), 0) ** 2 for _ in range(units))
+            loud.append(q)
+        off = 0.5**units
+        inside = [q for q in loud if q > 0]
+        dens = lambda z, inside=inside, off=off: (1 - off) * sum(math.exp(-z * z / (2 * max(q, 0.003))) / math.sqrt(max(q, 0.003)) for q in inside) / (len(inside) * math.sqrt(2 * math.pi))  # noqa: E731
+        ax = _Open(f, (10 + 206 * i, 12, 190, 164), (-3.3, 3.3), (0, 0.72))
+        points = []
+        for k in range(-66, 67):
+            z = k / 20
+            points.append((ax.X(z), ax.Y(min(0.72, dens(z)))))
+        f.poly(points, "active", None, 3)
+        _curve(ax, lambda z: math.exp(-z * z / 2) / math.sqrt(2 * math.pi), -3.3, 3.3, "path", 2, 80)
+        if off > 0.01:
+            f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(off), "warn", 6)
+        f.line(ax.X(-3.3), ax.Y(0), ax.X(3.3), ax.Y(0), "ink", 1.4)
+        for z in (-2, 0, 2):
+            f.text(ax.X(z), 192, str(z).replace("-", "−"), "ink", 12)
+        f.text(ax.X(0), 216, f"{units} unit{'s' if units > 1 else ''}", "ink", 14, bold=True)
+    return f
