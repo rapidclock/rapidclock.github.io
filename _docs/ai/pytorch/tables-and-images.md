@@ -240,7 +240,7 @@ dirty              cleaned            original
     ..  ::OO             ooOOOO..           oo@@@@..
 ```
 
-Look at what is new: only the **target**. The loss compares the output with the clean picture, and no human wrote a single label. The dirt was added on the way in. Many large models are trained like that: break something, and let the network repair it. [Autoencoders](/ai/images/autoencoders/) go on from here.
+Look at what is new: only the **target**. The loss compares the output with the clean picture, and no human wrote a single label. The dirt was added on the way in. Many large models are trained like that: break something, and let the network repair it. [Autoencoders](/ai/images/image-autoencoders/) go on from here.
 
 ## One network, two answers
 
