@@ -1049,3 +1049,105 @@ def _():
         f.text(ax.X(0), 16, "one giant step" if giant else "one small step", "ink", 14, bold=True)
     f.text(300, 210, "value before the step", "ink", 13)
     return f
+
+
+# -- 14.9 tail bounds ---------------------------
+
+
+@figure("tb-lids")
+def _():
+    f = Fig(620, 226, "Three panels with the same stair, which is 0 up to a and then 1, and the same small hill of values to the left of it. In the first a straight line from the origin passes the corner of the stair, in the second a parabola with its lowest point at the average, in the third a curve that rises faster and faster.")
+    lids = (("Markov", "path", lambda x: x / 2.5), ("Chebyshev", "done", lambda x: ((x - 1) / 1.5) ** 2), ("Chernoff", "active", lambda x: math.exp(1.7 * (x - 2.5))))
+    for i, (name, colour, lid) in enumerate(lids):
+        ax = _Open(f, (12 + 206 * i, 12, 184, 164), (0, 3.4), (0, 1.75))
+        hill = [(ax.X(x / 20), ax.Y(0.42 * math.exp(-(((x / 20) - 1) ** 2) / 0.32))) for x in range(0, 61)]
+        f.poly([(ax.X(0), ax.Y(0))] + hill + [(ax.X(3), ax.Y(0))], "muted", "muted", 1, closed=True)
+        f.line(ax.X(0), ax.Y(0), ax.X(3.4), ax.Y(0), "ink", 1.4)
+        f.poly([(ax.X(0), ax.Y(0)), (ax.X(2.5), ax.Y(0)), (ax.X(2.5), ax.Y(1)), (ax.X(3.4), ax.Y(1))], "ink", None, 3.2)
+        top = 3.4
+        while lid(top) > 1.72:
+            top -= 0.01
+        _curve(ax, lid, 0, top, colour, 3, 100)
+        f.text(ax.X(1), ax.Y(0) + 18, "average", "ink", 12.5)
+        f.text(ax.X(2.5), ax.Y(0) + 18, "a", "ink", 14, bold=True)
+        f.text(ax.X(3.36), ax.Y(1) + 18, "stair", "ink", 12.5, "end")
+        f.text(ax.X(1.7), 218, name, colour, 14.5, bold=True)
+    return f
+
+
+@figure("tb-tanks")
+def _():
+    f = Fig(560, 262, "Four horizontal bars. With the average alone 800,000 litres, a bar that runs out of the picture. With the scatter 11,536 litres, with limit and independence 10,575 litres. The last one, 8,824 litres, is dashed. A vertical line marks the average of 8,000 litres.")
+    x0, scale = 16, 500 / 12600
+    rows = (("average alone: 800,000 litres", None, "warn"), ("and the scatter: 11,536", 11536, "path"), ("limit and independence: 10,575", 10575, "active"), ("estimate with a bell: 8,824", 8824, "done"))
+    for i, (label, size, colour) in enumerate(rows):
+        y = 28 + 58 * i
+        f.text(x0, y - 7, label, colour, 13.5, "start", bold=True)
+        if size is None:
+            f.rect(x0, y, 488, 22, colour, colour, 1.6)
+            f.line(x0 + 490, y + 11, x0 + 530, y + 11, colour, 3.2, arrow=True)
+        else:
+            f.rect(x0, y, size * scale, 22, colour, None if colour == "done" else colour, 1.8, dash=colour == "done")
+    line = x0 + 8000 * scale
+    f.line(line, 80, line, 230, "ink", 1.8, dash=True)
+    f.text(line, 250, "average: 8,000 litres", "ink", 13)
+    return f
+
+
+@figure("tb-year")
+def _():
+    f = Fig(560, 270, "Two curves over the number of mornings from 1 to 10,000. The one of Chebyshev climbs from 11,500 litres to over 45,000 at about 100 mornings and leaves the picture. The one of Hoeffding climbs from 10,600 to 12,700.")
+    ax = _Open(f, (62, 16, 474, 196), (0, 4), (0, 46000))
+    for litres in (0, 10000, 20000, 30000, 40000):
+        f.line(ax.X(0), ax.Y(litres), ax.X(4), ax.Y(litres), "muted" if litres else "ink", 1 if litres else 1.5)
+        f.text(ax.X(0) - 8, ax.Y(litres) + 4, f"{litres:,}", "ink", 12, "end")
+    for k in range(5):
+        f.line(ax.X(k), ax.Y(0), ax.X(k), ax.Y(0) + 6, "ink", 1.3)
+        f.text(ax.X(k), ax.Y(0) + 20, f"{10**k:,}", "ink", 12.5)
+    f.text(ax.X(2), 258, "mornings that must all go well", "ink", 13)
+    _curve(ax, lambda k: 8000 + 353.55 * math.sqrt(100 * 10**k), 0, 2.06, "path", 3, 90)
+    _curve(ax, lambda k: 8000 + 120 * math.sqrt(100 * math.log(100 * 10**k)), 0, 4, "active", 3, 60)
+    day = math.log10(365)
+    f.dot(ax.X(day), ax.Y(11889), "active", 5)
+    f.text(ax.X(day), ax.Y(11889) - 12, "a year: 11,889", "active", 13, bold=True)
+    f.text(ax.X(1.5), ax.Y(33500), "Chebyshev", "path", 13.5, "end", bold=True)
+    f.text(ax.X(3.98), ax.Y(5200), "Hoeffding", "active", 13.5, "end", bold=True)
+    return f
+
+
+@figure("tb-cable")
+def _():
+    f = Fig(560, 236, "Two hills over the load of the cable, both around 600 kilowatts. The first is high and narrow and ends far before the limit of 1,000. The second is flat and wide, and a part of it lies beyond the limit.")
+    ax = _Open(f, (22, 14, 516, 168), (0, 1800), (0, 1.02))
+    narrow = lambda x: math.exp(-(((x - 600) / 33.5) ** 2) / 2)  # noqa: E731
+    wide = lambda x: 0.16 * math.exp(-(((x - 600) / 337) ** 2) / 2)  # noqa: E731
+    f.poly([(ax.X(1000), ax.Y(0))] + [(ax.X(1000 + 8 * i), ax.Y(wide(1000 + 8 * i))) for i in range(101)] + [(ax.X(1800), ax.Y(0))], "warn", "warn", 1, closed=True)
+    _curve(ax, wide, 0, 1800, "warn", 3, 120)
+    _curve(ax, narrow, 460, 740, "path", 3, 120)
+    f.line(ax.X(0), ax.Y(0), ax.X(1800), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(1000), ax.Y(0), ax.X(1000), ax.Y(0.86), "ink", 2.2, dash=True)
+    f.text(ax.X(1000), ax.Y(0.9), "limit of the cable", "ink", 13)
+    for kw in (0, 600, 1000, 1500):
+        f.text(ax.X(kw) + (6 if kw == 0 else 0), ax.Y(0) + 18, f"{kw:,}", "ink", 12.5)
+    f.text(ax.X(545), ax.Y(0.66), "independent", "path", 13.5, "end", bold=True)
+    f.text(ax.X(1120), ax.Y(0.2), "hanging together", "warn", 13.5, "start", bold=True)
+    f.text(280, 226, "load of 500 houses in kilowatts", "ink", 13)
+    return f
+
+
+@figure("tb-table")
+def _():
+    f = Fig(560, 236, "A table with two rows and three cells. The first row holds tea 9 and rice 2, jam 4, and salt 1. The second row holds salt 1, tea 9, and jam 4 and rice 2. The two cells of the rice, 11 and 6, are marked.")
+    cells = ((("tea 9 + rice 2", 11, True), ("jam 4", 4, False), ("salt 1", 1, False)), (("salt 1", 1, False), ("tea 9", 9, False), ("jam 4 + rice 2", 6, True)))
+    for c in range(3):
+        f.text(150 + 155 * c, 20, f"cell {c + 1}", "ink", 13)
+    for r, row in enumerate(cells):
+        y = 30 + 84 * r
+        f.text(62, y + 42, f"row {r + 1}", "ink", 13, "end")
+        for c, (inside, number, mine) in enumerate(row):
+            x = 74 + 155 * c
+            f.rect(x, y, 152, 72, "active" if mine else "path", "active" if mine else None, 3 if mine else 1.6)
+            f.text(x + 76, y + 33, str(number), "ink", 21, bold=True)
+            f.text(x + 76, y + 57, inside, "ink", 13)
+    f.text(304, 222, "answer for rice: the smaller of 11 and 6", "active", 14, bold=True)
+    return f

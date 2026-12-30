@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/several-random-variables/
   - /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/tail-bounds/
 ---
 
 ## The problem

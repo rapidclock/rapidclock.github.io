@@ -623,3 +623,60 @@ def _(a):
     a("paper scatter", _all([(ratio(2), "0.45"), (ratio(10), "0.85")]) and all(ratio(t) > 0.98 for t in range(100, 1001)), says="it is 0.45 for t = 2, 0.85 for t = 10, and from t = 100 on more than 0.98")
     weight = lambda t: beta[t - 1] / (2 * (1 - beta[t - 1]) * (1 - kept[t - 1]))
     a("paper weight", _all([(weight(1), "0.5"), (weight(500), "0.0055")]) and 88 < weight(1) / weight(500) < 92, says="That is 0.5 at t = 1 and 0.0055 at t = 500, ninety times less.")
+
+
+# ----- 14.9 tail bounds -----
+
+
+def _rare_bound(mean, d):
+    """Chernoff's promise for a sum of rare switches to reach (1 + d) times its mean."""
+    return math.exp(-mean * ((1 + d) * math.log(1 + d) - d))
+
+
+def _tail_of(n, p, first):
+    return sum(math.comb(n, k) * p**k * (1 - p) ** (n - k) for k in range(first, n + 1))
+
+
+@page(S + "tail-bounds/")
+def _(a):
+    root, ln, fact = math.sqrt, math.log, math.factorial
+    e = math.e
+    a("markov", 67 * 120 == 8040 > 8000 >= 66 * 120 and close(8000 / 0.01, 800000), says="67 · 120 = 8,040 litres")
+    total = 25 * root(200)
+    a("chebyshev", _all([(total, "354"), (8000 + 10 * total, "11536")]), says="8,000 + 10 · 353.6 = 11,536 litres")
+    one = 120 * root(100 * ln(100))
+    a("hoeffding", rounds_to(one, "2575") and close(2 * one**2 / (200 * 120**2), ln(100)) and 75 < 800000 / (8000 + one) < 76, says=r"120\,\sqrt{100\ln100} = 2{,}575")
+    year = 120 * root(100 * ln(36500))
+    a("year", 8000 * 36500 == 292000000 and _all([(8000 + root(36500) * total, "75546"), (8000 + year, "11889"), (ln(100), "4.6"), (ln(36500), "10.5"), (100 * (year - one) / (8000 + one), "12")]), says="| Hoeffding | 10,575 | 11,889 |")
+    a("bell", _all([(8000 + 2.33 * total, "8824")]), says="8,000 + 2.33 · 354 = 8,824 litres")
+    a("cosh", all((math.exp(s) + math.exp(-s)) / 2 <= math.exp(s * s / 2) for s in (0.1, 0.5, 1, 2, 5)) and all(fact(2 * k) >= 2**k * fact(k) for k in range(12)), says=r"$$E(e^{sX})\le e^{s^2/2}$$")
+    chord = lambda u, h: -u * h + ln(1 - u + u * math.exp(h))
+    a("lemma", all(chord(u, h) <= h * h / 8 + 1e-12 for u in (0.02, 0.2, 0.5, 0.9) for h in (-6, -1, 0.3, 2, 7)), says="L(h) is at most ½ · ¼ · h² = h²/8")
+
+    ask = ln(40) / 0.0032
+    a("ex1", close(1 / (4 * 0.0016 * 0.05), 3125) and _all([(ln(40), "3.689"), (ask, "1153"), (ln(800) / 0.0032, "2089")]) and close(20 / (4 * 0.0016 * 0.05), 62500), says=r"\frac{\ln 800}{0.0032} = 2{,}089")
+    a("ex2", close(60 / 150, 0.4) and close(90 / 12, 7.5) and _all([(1 / 7.5**2, "0.018"), (2 * 90**2 / (300 * 9), "6"), (_fade(6), "0.0025"), (300 / 7.5**2, "5.3"), (300 * 0.0025, "0.75"), (root(300 * 9 * ln(30000) / 2), "118")]), says="A box for 60 + 118 = 178 books.")
+    wide = 500 * 1.5**2 * (1 + 499 * 0.2)
+    a("ex3", _all([(9 * root(250 * ln(1000)), "374"), (wide, "113400"), (root(wide), "337"), (1.5 * root(500), "34"), (400 / root(wide), "1.19"), (1 / 1.19**2, "0.71")]) and close(500 * 1.5**2, 1125) and close(1.5 * 500, 750) and 500 * 4 == 2000, says="Chebyshev allows a chance of 1/1.19² = 0.71")
+
+    a(1, close(12 / 60, 0.2) and close(0.3 * 45, 13.5) and rounds_to(7 / 55, "0.127") and close(24 / 40, 0.6), says="(a) 0.2. (b) No. (c) 0.127. (d) Nothing.")
+    a(2, 1 - F(1, 4) == F(3, 4) and 1 - F(1, 9) == F(8, 9) and 45 + 30 == 75 and rounds_to(45 + 2.33 * 3, "52"), says="(a) ¾. (b) 8/9. (c) 75 minutes. (d) 52 minutes.")
+    a(3, 2 * 100**2 / (400 * 25) == 2 and _all([(_fade(2), "0.135"), (50 * (1.6 * ln(1.6) - 0.6), "7.6"), (_rare_bound(50, 0.6), "0.0005"), (_fade(2 * 900 / 5000), "0.70")]) and close(900 / 1e6, 0.0009), says="Hoeffding for (e): 2 · 30²/5,000 = 0.36, so at most 0.70.")
+    a(4, _all([(_tail_of(100, 0.5, 60), "0.028"), (_tail_of(100, 0.5, 75), "0.00000028"), (_fade(2), "0.135"), (_fade(12.5), "0.0000037"), (0.125 / 0.02844, "4.4"), (_fade(2) / 0.02844, "4.8"), (_fade(12.5) / _tail_of(100, 0.5, 75), "13")]) and 69000 < 0.02 / _tail_of(100, 0.5, 75) < 72000, says="(a) 0.125 and 0.135. (b) 0.02 and 0.0000037. (c) 4.4 and 4.8, 70,000 and 13.")
+    a(5, _all([(2 * math.log2(1000), "19.9"), (2 * math.log2(1e6), "39.9")]) and 2**-20 <= 1e-6 < 2**-19, says="(a) At most 1/n = 0.001. (b) Nothing. (c) 20 times. (d) 40 times.")
+    a(6, close(2 * 60**2 / 1000, 7.2) and _all([(_fade(7.2), "0.00075"), (1.6 * ln(1.6) - 0.6, "0.152"), (_rare_bound(100, 0.6), "0.00000025"), (_rare_bound(100, 0.4), "0.0008"), (1.4 * ln(1.4) - 0.4, "0.0711")]) and _rare_bound(100, 0.4) < 0.001, says="(a) 0.00075. (b) 0.00000025. (c) 140. (d) Gone.")
+    a(7, close(0.05 / 10, 0.005) and rounds_to(root(ln(400) / ln(40)), "1.27") and close(0.05 * (F(1, 2) + F(1, 6) + F(1, 12)), 0.0375) and close(sum(0.05 / (k * (k + 1)) for k in range(1, 5000)), 0.05, rel=3e-4), says="(a) At most 0.5. (b) Overlap, never below 0.05. (c) 0.005. (d) 1.27. (e) 0.05/(k(k + 1)).")
+    a(8, close(15 / 4, 3.75) and _all([(2 * 4.25**2 / 15, "2.41"), (_fade(2 * 4.25**2 / 15), "0.09"), (_tail_of(15, 0.25, 8), "0.017"), (8 * ln(1e6), "110.5"), (8 * 13.82, "110.6")]) and _fade(111 / 8) < 1e-6 < _fade(110 / 8), says="(c) 0.09. (d) 111.")
+    a(9, _all([(root(ln(40) / 20000), "0.0136"), (ln(40000), "10.60"), (root(ln(40000) / 20000), "0.023"), (ln(4e7), "17.5"), (root(ln(4e7) / 20000), "0.030"), (root(10.6 / 3.69), "1.7")]), says="(a) 1.4 points. (c) 2.3 points, at most 10.3 per cent. (d) 3.0 points.")
+    a(10, _all([(root(10000 * ln(1000) / 2), "186"), (1.25 * ln(1.25) - 0.25, "0.0289"), (1.28 * ln(1.28) - 0.28, "0.0360"), (3.09 * root(196), "43")]) and 386 * 150 == 57900 and 256 * 150 == 38400 and 243 * 150 == 36450 and _rare_bound(200, 0.28) < 0.001 < _rare_bound(200, 0.25), says="(a) 57,900. (b) 38,400. (c) 36,500. (d) Nothing.")
+    a(11, all(close((1 + 1 / k**2) / (k + 1 / k) ** 2, 1 / (1 + k * k)) and all((1 + x * x) / (k + x) ** 2 >= 1 / (1 + k * k) - 1e-12 for x in (0.1, 0.5, 1, 2, 5)) for k in (0.5, 1, 2, 3)), says="(b) 1/(1 + k²). (c) ½.")
+    a(12, fact(7) == 5040 < 36500 < fact(8) == 40320 and fact(11) == 39916800 < 10**8 < fact(12) == 479001600 and rounds_to(365 / fact(8), "0.009") and all(math.comb(365, k) / 365**k <= 1 / fact(k) for k in range(1, 12)), says="(b) 8. (c) 12.")
+    a(13, _all([(ln(1.2), "0.1823"), (ln(1e10), "23.03"), (23.03 / 0.00885, "2602")]) and all(close(-x / 2 + ln(1 + x) / 2, -(1 + x) * x / (2 * (1 + x)) - ln(1 - x / (1 + x)) / 2) for x in (0.1, 0.2, 1)) and math.comb(10000, 2) == 49995000, says="(d) About 2,600. (e) The length of the vectors.")
+
+    first, second = [0] * 3, [0] * 3
+    for amount, i, j in ((9, 1, 2), (4, 2, 3), (2, 1, 3), (1, 3, 1)):
+        first[i - 1] += amount
+        second[j - 1] += amount
+    a("paper table", first == [11, 4, 1] and second == [1, 9, 6] and min(first[0], second[1]) == 9 and min(first[0], second[2]) == 6 and min(first[1], second[2]) == 4 and min(first[2], second[0]) == 1, says="the first row holds 11, 4, 1, and the second row 1, 9, 6")
+    a("paper size", math.ceil(e / 0.001) == 2719 and math.ceil(ln(1000)) == 7 and 2719 * 7 == 19033 and _all([(2 / ln(2), "2.885"), (4 / ln(4), "2.885"), (100 * (2.885 / e - 1), "6")]), says="w = 2,719 and d = 7, since ln 1,000 = 6.9. That makes 19,033 counters.")
+    a("paper median", 1 / (3 * e) < 1 / 8 and close(2 * (3 / 8) ** 2, 0.28125) and rounds_to(_fade(0.28125 * 7), "0.14") and math.ceil(ln(1000) / 0.28125) == 25, says="To promise 0.001 you would need 25 rows.")

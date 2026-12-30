@@ -251,6 +251,13 @@
   also: ["characteristic equation"]
   home: /math/linear-algebra/eigenvalues-and-eigenvectors/
   definition: "The expression det(A − λI), read as a polynomial in λ. Its zeros are the eigenvalues. For a 2 by 2 matrix it is λ² − (trace)λ + (determinant)."
+- term: "Chebyshev's inequality"
+  home: /math/probability-and-statistics/tail-bounds/
+  definition: "A value lies k standard deviations or more from its average with a chance of at most 1/k², whatever the distribution looks like."
+- term: "Chernoff bound"
+  also: ["Chernoff bounds"]
+  home: /math/probability-and-statistics/tail-bounds/
+  definition: "A promise about a far tail that you get by taking the average of e^(s(X − a)) in place of the chance, and then choosing the best s. For sums of independent values it falls exponentially."
 - term: "Cholesky factorisation"
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   definition: "Writing a positive definite matrix as G = RᵀR with an upper triangle R. It is the quickest test for positive definiteness: it fails when a root of a negative number would be needed."
@@ -861,6 +868,9 @@
   also: [Hessian, Hessians]
   home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
   definition: "The symmetric table of all second derivatives of a function with one result. It says how much the function bends in each direction, and it is the Jacobian of the gradient."
+- term: "Hoeffding's inequality"
+  home: /math/probability-and-statistics/tail-bounds/
+  definition: "A promise for a sum of n independent values, each between a and b. The chance to be t or more above the average is at most e^(−2t²/(n(b − a)²))."
 - term: "homogeneous system"
   also: ["homogeneous systems"]
   home: /math/linear-algebra/solving-linear-systems/
@@ -1200,6 +1210,9 @@
   also: ["Markov chains"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/
   definition: "Something that is in one of several states and moves at random, where the chances for the next step depend only on the present state."
+- term: "Markov's inequality"
+  home: /math/probability-and-statistics/tail-bounds/
+  definition: "A quantity that is never negative reaches a or more with a chance of at most its average divided by a. It needs nothing but the average."
 - term: "matrix"
   also: ["matrices"]
   home: /math/linear-algebra/matrices-as-machines/
@@ -2087,6 +2100,9 @@
 - term: "water-filling"
   home: /math/multivariable-calculus/constraints-and-lagrange-multipliers/
   definition: "The best way to share power over channels with different noise: noise plus power gets the same level in all of them, and channels whose noise is above the level get nothing."
+- term: "with high probability"
+  home: /math/probability-and-statistics/tail-bounds/
+  definition: "In papers about algorithms: the chance of failure is at most a power of 1/n, where n is the size of the problem. Such a statement may be made about n things at once."
 - term: "x-intercept"
   also: ["x-intercepts"]
   home: /math/algebra-refresher/lines/

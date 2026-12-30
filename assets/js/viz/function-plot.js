@@ -2991,6 +2991,65 @@ function leaning(p) {
 }
 /* end of leaning */
 
+/* Promise: the chance that the share of heads exceeds p by a gap, exact and by three bounds, on a scale of tens. */
+function promise(p) {
+  const n = Math.round(num(p.n, 100, 10, 500));
+  const chance = num(p.chance, 0.5, 0.05, 0.5);
+  const gap = num(p.gap, 0.1, 0.01, 0.45);
+  const LOW = -8;
+  const X = (g) => 62 + (460 * g) / 0.45;
+  const Y = (value) => 20 + (320 * Math.max(LOW, Math.log10(Math.max(value, 1e-30)))) / LOW;
+  const weights = [];
+  let log = n * Math.log(1 - chance);
+  for (let k = 0; k <= n; k++) {
+    weights.push(Math.exp(log));
+    if (k < n) log += Math.log(((n - k) / (k + 1)) * (chance / (1 - chance)));
+  }
+  const tail = new Array(n + 2).fill(0);
+  for (let k = n; k >= 0; k--) tail[k] = tail[k + 1] + weights[k];
+  const truth = (g) => tail[Math.min(n + 1, Math.ceil(n * (chance + g) - 1e-9))];
+  const markov = (g) => chance / (chance + g);
+  const chebyshev = (g) => Math.min(1, (chance * (1 - chance)) / (n * g * g));
+  const hoeffding = (g) => Math.exp(-2 * n * g * g);
+  const prims = [];
+  for (let k = 0; k >= LOW; k--) {
+    prims.push({ k: "path", id: `h${k}`, points: [[62, Y(10 ** k)], [522, Y(10 ** k)]], state: k === 0 || k === LOW ? "path" : "muted", width: k === 0 || k === LOW ? 1.4 : 0.8 });
+    if (k % 2 === 0) prims.push({ k: "text", id: `t${k}`, x: 54, y: Y(10 ** k) + 4, text: k === 0 ? "1" : `1/10${["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸"][-k]}`, size: 13, state: "path", anchor: "end" });
+  }
+  const curve = (fn, id, state, width, dashed) => {
+    const points = [];
+    for (let i = 1; i <= 230; i++) {
+      const g = (0.45 * i) / 230;
+      const value = fn(g);
+      points.push([X(g), Y(value)]);
+      if (Math.log10(Math.max(value, 1e-30)) <= LOW) break;
+    }
+    prims.push({ k: "path", id, points, state, width, dashed });
+  };
+  curve(markov, "markov", "warn", 2.4, true);
+  curve(chebyshev, "chebyshev", "done", 2.6);
+  curve(hoeffding, "hoeffding", "active", 3);
+  curve(truth, "truth", "path", 2.6);
+  prims.push({ k: "path", id: "cut", points: [[X(gap), 20], [X(gap), 340]], state: "compare", width: 1.8, dashed: true });
+  for (const [id, fn, state] of [["dm", markov, "warn"], ["dc", chebyshev, "done"], ["dh", hoeffding, "active"], ["dt", truth, "path"]]) {
+    if (fn(gap) > 1e-8) prims.push({ k: "dot", id, x: X(gap), y: Y(fn(gap)), r: 5.5, state });
+  }
+  for (const g of [0.1, 0.2, 0.3, 0.4]) prims.push({ k: "text", id: `g${g}`, x: X(g), y: 359, text: String(g), size: 13, state: "path" });
+  prims.push({ k: "text", id: "gl", x: 292, y: 382, text: "gap: how much the share is too large", size: 13, state: "path" });
+  const short = (value) => (value >= 0.001 ? show(value, 3) : value < 1e-12 ? "less than 1 in 10¹²" : `about 1 in ${Math.round(Number((1 / value).toPrecision(2))).toLocaleString("en-US")}`);
+  return {
+    prims,
+    caption: `${n} flips, each heads with the chance ${show(chance, 2)}. How likely is a share of ${show(chance + gap, 2)} or more? Markov (dashed) and Chebyshev bend away. Hoeffding falls ever faster, as the truth does, the lowest curve.`,
+    panels: [
+      { label: "Markov", value: short(markov(gap)) },
+      { label: "Chebyshev", value: short(chebyshev(gap)) },
+      { label: "Hoeffding", value: short(hoeffding(gap)) },
+      { label: "truth", value: short(truth(gap)) },
+    ],
+  };
+}
+/* end of promise */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5597,6 +5656,12 @@ const FAMILIES = {
     title: "A leaning hill and its slices",
     fields: [slider("rho", "correlation ρ", -0.95, 0.95, 0.05, 0.6), slider("wide", "σ of Y", 0.5, 1.3, 0.1, 1), slider("at", "slice at x", -2.3, 2.3, 0.1, 1.5)],
     build: leaning,
+  },
+  promise: {
+    own: true,
+    title: "Three promises and the truth",
+    fields: [slider("n", "flips n", 10, 500, 10, 100), slider("chance", "chance of heads", 0.05, 0.5, 0.05, 0.5), slider("gap", "gap", 0.01, 0.45, 0.01, 0.1)],
+    build: promise,
   },
   columns: {
     title: "An area between two staircases",
