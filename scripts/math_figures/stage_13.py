@@ -74,6 +74,13 @@ def _contour(ax, fn, levels, colour="path", width=1.8, cells=90, dash=False, box
                     ax.f.poly(_thin(points), c, None, width, dash=dash)
 
 
+def _plate(f, x, y, text, colour="path", size=13.5, bold=True):
+    """A word on a small plate of the background's colour, so that lines behind it do not cross it."""
+    w = 0.62 * size * len(text) + 4
+    f.out.append(f'<rect x="{x - w / 2:.1f}" y="{y - size * 0.62:.1f}" width="{w:.1f}" height="{size * 1.2:.1f}" class="f-surface"/>')
+    f.text(x, y, text, colour, size, bold=bold)
+
+
 # -- 13.1 functions of several variables ------------------------------------------
 
 _chill = lambda t, v: 13.12 + 0.6215 * t - 11.37 * v**0.16 + 0.3965 * t * v**0.16  # noqa: E731
@@ -290,4 +297,149 @@ def _():
     bx.label(0.1, 3.4, "Q", "warn", 16, dx=16, bold=True)
     f.text(480, 14, "loss", "ink", 13, "start")
     f.text(575, 330, "step in b", "ink", 13)
+    return f
+
+
+# -- 13.2 partial derivatives -----------------------------------------------------
+
+_grow = lambda light, gas: 60 * light / (light + 4) * gas / (gas + 4)  # noqa: E731
+
+
+@figure("pd-slices")
+def _():
+    f = Fig(700, 330, "Two charts. Left: growth against light, two curves that rise fast and then flatten, the one for more carbon dioxide higher; at light 1 the lower one is steep, at light 12 nearly level. Right: growth against carbon dioxide, a low flat curve for January and a high steep one for July.")
+    ax = _panel(f, (52, 46, 266, 246), (0, 15), (0, 50), (5, 10), (0, 5, 10, 15), (0, 10, 20, 30, 40, 50))
+    for gas, c in ((4, "path"), (12, "muted")):
+        ax.plot(lambda u, g=gas: _grow(u, g), c, 2.6, (0, 15))
+        ax.label(15, _grow(15, gas), f"C = {gas}", c, 13, "end", dx=-4, dy=-13, bold=True)
+    for u, name, dx, dy in ((1, "January", 14, 14), (12, "July", 0, 20)):
+        slope = 60 * 4 / (u + 4) ** 2 * 0.5
+        d = 1.0 if u == 1 else 2.6
+        ax.seg(u - d, _grow(u, 4) - d * slope, u + d, _grow(u, 4) + d * slope, "active", 4)
+        ax.dot(u, _grow(u, 4), "ink")
+        ax.label(u, _grow(u, 4), name, "ink", 13, "start" if u == 1 else "middle", dx=dx, dy=dy)
+    f.text(52, 20, "growth", "ink", 13, "start")
+    f.text(185, 322, "light L", "ink", 13)
+    bx = _panel(f, (400, 46, 266, 246), (0, 15), (0, 50), (5, 10), (0, 5, 10, 15), (0, 10, 20, 30, 40, 50))
+    for light, name, c in ((1, "January, L = 1", "compare"), (12, "July, L = 12", "warn")):
+        bx.plot(lambda v, u=light: _grow(u, v), c, 2.6, (0, 15))
+        bx.label(15, _grow(light, 15), name, c, 13, "end", dx=-4, dy=-13, bold=True)
+        slope = 60 * light / (light + 4) * 4 / 64
+        bx.seg(4 - 2.4, _grow(light, 4) - 2.4 * slope, 4 + 2.4, _grow(light, 4) + 2.4 * slope, "active", 4)
+        bx.dot(4, _grow(light, 4), "ink")
+    f.text(400, 20, "growth", "ink", 13, "start")
+    f.text(533, 322, "carbon dioxide C", "ink", 13)
+    return f
+
+
+@figure("pd-map")
+def _():
+    f = Fig(560, 360, "A map with light to the right and carbon dioxide upwards. The lines of equal growth stand upright on the left, lie flat at the bottom and bend like bows in between. From the point January at light 1 an arrow to the right soon meets the next line and an arrow upwards is long. From the point July at light 12 the arrow upwards is short and the one to the right is long.")
+    ax = _panel(f, (52, 30, 476, 280), (0, 17), (0, 10), (5, 2), (0, 5, 10, 15), (0, 2, 4, 6, 8, 10))
+    levels = list(range(2, 36, 2))
+    _contour(ax, _grow, levels, "path", 1.6, 120)
+    for k, x in ((14, 5.05), (18, 7.25), (28, 13.6)):
+        s = k / 60 * (x + 4) / x
+        _plate(f, ax.X(x), ax.Y(4 * s / (1 - s)), str(k))
+    for a, b, name, c, dx, dy in (((1, 4), (32 / 22, 8), "January", "compare", 44, 17), ((12, 4), (16, 32 / 7), "July", "warn", 0, 19)):
+        ax.seg(*a, b[0], a[1], c, 3.4, arrow=b[0] - a[0] > 1)
+        ax.seg(*a, a[0], b[1], c, 3.4, arrow=b[1] - a[1] > 1)
+        ax.dot(*a, "ink")
+        _plate(f, ax.X(a[0]) + dx, ax.Y(a[1]) + dy, name, c, 14)
+    f.text(14, 14, "carbon dioxide C", "ink", 13, "start")
+    f.text(290, 346, "light L", "ink", 13)
+    return f
+
+
+@figure("pd-plane")
+def _():
+    f = Fig(520, 350, "A round hill drawn as a net of lines. A flat tilted sheet touches it at one point on its side. In the sheet two thick lines cross at the point, one along x and one along y.")
+    s = _Space(f, 236, 262, 62, ex=(-0.66, 0.36), ey=(0.9, 0.24), ez=(0.0, -0.95))
+    hill = lambda x, y: 2.9 - 0.3 * x * x - 0.34 * y * y  # noqa: E731
+    s.seg((0, 0, 0), (3.1, 0, 0), "muted", 1.4, arrow=True)
+    s.seg((0, 0, 0), (0, 3.1, 0), "muted", 1.4, arrow=True)
+    s.label((3.25, 0, 0), "x", "muted", 14)
+    s.label((0, 3.25, 0), "y", "muted", 14)
+    for i in range(-5, 6):
+        c = i * 0.4
+        s.f.poly([s.P(c, y / 10, hill(c, y / 10)) for y in range(-20, 21)], "path", None, 1.1)
+        s.f.poly([s.P(x / 10, c, hill(x / 10, c)) for x in range(-20, 21)], "path", None, 1.1)
+    a, b = 0.8, 0.9
+    p, q = -0.6 * a, -0.68 * b
+    flat = lambda x, y: hill(a, b) + p * (x - a) + q * (y - b)  # noqa: E731
+    d = 1.15
+    s.area([(a + i * d, b + j * d, flat(a + i * d, b + j * d)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], "done")
+    s.seg((a - d, b, flat(a - d, b)), (a + d, b, flat(a + d, b)), "active", 4)
+    s.seg((a, b - d, flat(a, b - d)), (a, b + d, flat(a, b + d)), "warn", 4)
+    s.dot((a, b, hill(a, b)), "ink")
+    s.label((a - d, b, flat(a - d, b)), "slope along x", "active", 13.5, "start", dx=9, dy=-6)
+    s.label((a, b - d, flat(a, b - d)), "slope along y", "warn", 13.5, "end", dx=-9, dy=-6)
+    f.text(300, 30, "the plane that touches", "done", 14, bold=True)
+    return f
+
+
+@figure("pd-tank")
+def _():
+    f = Fig(520, 340, "The volume of a tank against its radius from 0.4 to 1.6 metres. One curve, for a fixed height of 2 metres, rises ever faster. The other, for a fixed amount of steel, rises to a highest point at radius 1 and falls again. They cross at radius 1 at the volume 6.28.")
+    ax = _panel(f, (52, 30, 430, 262), (0, 1.6), (0, 14), (0.4, 2), (0, 0.4, 0.8, 1.2, 1.6), (0, 2, 4, 6, 8, 10, 12, 14))
+    ax.plot(lambda r: 2 * math.pi * r * r, "path", 3, (0.0, 1.49))
+    ax.plot(lambda r: 3 * math.pi * r - math.pi * r**3, "active", 3, (0.0, 1.6))
+    ax.dot(1, 2 * math.pi, "ink")
+    ax.label(1, 2 * math.pi, "our tank", "ink", 13.5, "middle", dy=22)
+    ax.label(1.32, 11.6, "height held", "path", 14, "end", dx=-8, dy=-4, bold=True)
+    ax.label(0.42, 4.6, "steel held", "active", 14, "end", dx=0, dy=-4, bold=True)
+    f.text(14, 14, "volume in cubic metres", "ink", 13, "start")
+    f.text(266, 328, "radius in metres", "ink", 13)
+    return f
+
+
+@figure("pd-read")
+def _():
+    f = Fig(420, 330, "A map of a single hill with oval lines marked 10, 20, 30 and 40 from the outside to the inside. A lies on the line 20 at its far left end, C on the line 20 at its lowest point, and B between the lines 10 and 20 to the upper right.")
+    ax = _plane(f, (20, 16, 380, 296), (-4, 4), (-3.1, 3.1), 1)
+    for h, r in ((10, 3.6), (20, 2.7), (30, 1.8), (40, 0.9)):
+        ax.f.poly([(ax.X(r * math.cos(math.radians(t))), ax.Y(0.78 * r * math.sin(math.radians(t)))) for t in range(0, 361, 4)], "path", None, 2.2)
+        ax.label(r * math.cos(-0.7), 0.78 * r * math.sin(-0.7), str(h), "path", 13.5, dx=11, dy=8, bold=True)
+    for x, y, name, dx, dy in ((-2.7, 0, "A", -13, -12), (2.0, 1.86, "B", -13, -6), (0, -0.78 * 2.7, "C", 0, 17)):
+        ax.dot(x, y, "active")
+        ax.label(x, y, name, "active", 16, dx=dx, dy=dy, bold=True)
+    return f
+
+
+@figure("pd-cellar")
+def _():
+    f = Fig(560, 330, "Temperature through a year at three depths. At the surface a large wave between 1 and 19 degrees. At 2.4 metres a wave of a third of the height whose top comes about two months later. At 7.5 metres an almost level line whose top lies where the surface is coldest.")
+    ax = _panel(f, (52, 30, 470, 250), (0, 365), (0, 20), (91.25, 5), (), (0, 5, 10, 15, 20))
+    w = 2 * math.pi / 365
+    heat = lambda t, z: 10 + 9 * math.exp(-z / 2.4) * math.sin(w * t - z / 2.4)  # noqa: E731
+    deep = 2.4 * math.pi
+    for z, c, width in ((0, "path", 2.4), (2.4, "active", 3), (deep, "warn", 3.4)):
+        ax.plot(lambda t, z=z: heat(t, z), c, width, (0, 365))
+    ax.label(91, 19, "surface", "path", 14, "start", dx=34, dy=-2, bold=True)
+    ax.label(150, heat(150, 2.4), "2.4 metres", "active", 14, "start", dx=36, dy=-6, bold=True)
+    ax.label(290, heat(290, deep), "7.5 metres", "warn", 14, "middle", dx=4, dy=-13, bold=True)
+    for t, name in ((0, "April"), (91.25, "July"), (182.5, "October"), (273.75, "January"), (365, "April")):
+        f.text(ax.X(t), 300, name, "muted", 13)
+    f.text(14, 14, "temperature in °C", "ink", 13, "start")
+    return f
+
+
+@figure("pd-option")
+def _():
+    f = Fig(700, 330, "Two charts against the price of the share from 9 to 21. Left: the value of the option, a curve that bends upwards through 2.875, 5 and 7.875, with a straight line of slope one half touching it at 15. Right: what is left in the bet, highest with 5 at 15 and falling to 4.25 at 10 and at 20.")
+    ax = _panel(f, (52, 46, 266, 246), (9, 21), (0, 10), (3, 2), (9, 12, 15, 18, 21), (0, 2, 4, 6, 8, 10))
+    w = lambda x: 5 + 0.5 * (x - 15) + 0.015 * (x - 15) ** 2  # noqa: E731
+    ax.seg(9, 2, 21, 8, "muted", 2, dash=True)
+    ax.plot(w, "path", 3)
+    for x, name, dx, dy in ((10, "2.875", 10, 16), (15, "5", -8, -15), (20, "7.875", -26, -10)):
+        ax.dot(x, w(x), "ink", name, dx=dx, dy=dy, anchor="start" if x == 10 else "middle")
+    f.text(52, 20, "value of the option", "ink", 13, "start")
+    f.text(185, 322, "price of the share", "ink", 13)
+    bx = _panel(f, (400, 46, 266, 246), (9, 21), (3, 6), (3, 0.5), (9, 12, 15, 18, 21), (3, 4, 5, 6))
+    bx.seg(9, 5, 21, 5, "muted", 2, dash=True)
+    bx.plot(lambda x: x - 2 * w(x), "active", 3)
+    for x, name, dx in ((10, "4.25", 20), (15, "5.00", 0), (20, "4.25", -20)):
+        bx.dot(x, x - 2 * w(x), "ink", name, dx=dx, dy=17 if x != 15 else -15, anchor="middle")
+    f.text(400, 20, "left in the bet", "ink", 13, "start")
+    f.text(533, 322, "price of the share", "ink", 13)
     return f

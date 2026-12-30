@@ -1080,6 +1080,10 @@
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "The smallest member of a set, or the smallest value of a function. It has to be a member, so a set can have a greatest lower bound and no minimum."
+- term: "mixed partial derivative"
+  also: ["mixed partial derivatives", "mixed derivative", "mixed derivatives", "mixed second derivative"]
+  home: /math/multivariable-calculus/partial-derivatives/
+  definition: "What you get by differentiating with respect to one letter and then with respect to another. It says how the effect of the one depends on the other: positive if they help each other, negative if they stand in for each other."
 - term: "mixing time"
   also: ["mixing times"]
   home: /math/linear-algebra/diagonalisation-and-matrix-powers/
@@ -1695,6 +1699,9 @@
   also: ["symmetric quotients"]
   home: /math/differential-calculus/the-derivative-at-a-point/
   definition: "(f(a + h) − f(a − h))/(2h): the slope of the chord across a place, from a − h to a + h. As an estimate of the derivative its error shrinks like h², against h for a quotient to one side. Papers call it the central or center difference."
+- term: "symmetry of second derivatives"
+  home: /math/multivariable-calculus/partial-derivatives/
+  definition: "The fact that the two mixed partial derivatives are equal, whichever letter comes first, wherever both are continuous."
 - term: "system of equations"
   also: ["system of linear equations", "system"]
   auto: false
@@ -1714,6 +1721,10 @@
   auto: false
   home: /math/trigonometry/right-triangles/
   definition: "The opposite side divided by the adjacent side. It is the slope of the line at that angle."
+- term: "tangent plane"
+  also: ["tangent planes"]
+  home: /math/multivariable-calculus/partial-derivatives/
+  definition: "The plane that touches a surface at a point and has the same slopes as the surface along x and along y. From close by the surface looks like it."
 - term: "Taylor polynomial"
   home: /math/series-and-approximation/taylor-polynomials/
   definition: "The polynomial of order n that has the same value and the same first n derivatives as a function at one place. The number before the k-th power of the step is the k-th derivative divided by k!."
@@ -1745,6 +1756,10 @@
   also: ["leading order"]
   home: /math/series-and-approximation/how-good-is-the-approximation/
   definition: "Only the first term that is not 0 is kept, whatever its power is. To leading order x − sin x is x³/6."
+- term: "total differential"
+  also: ["total differentials"]
+  home: /math/multivariable-calculus/partial-derivatives/
+  definition: "The change of a function for small changes of all its letters: each partial derivative times the change of its letter, all added up."
 - term: "trace"
   auto: false
   home: /math/linear-algebra/change-of-basis/

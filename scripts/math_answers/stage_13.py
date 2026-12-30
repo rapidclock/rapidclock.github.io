@@ -78,3 +78,82 @@ def _(a):
     loss = lambda u, v: (u * v - 2) ** 2
     a("paper, cuts", all(close(loss(2, 1 + b), 4 * b * b) and close(loss(20, 0.1 + b), 400 * b * b) and close(loss(2, 1 * (1 + b)), loss(20, 0.1 * (1 + b))) for b in (0.1, -0.03, 0.5)), says="In the picture, Q sits in a valley that is 100 times as steep.")
     a("paper, work it", all(close(loss(2 + s, 1), s * s) and close(loss(20 + s, 0.1), 0.01 * s * s) and close(loss(2 * (1 + s), 1 + t), 4 * (s + t + s * t) ** 2) and close(loss(20 * (1 + s), 0.1 * (1 + t)), 4 * (s + t + s * t) ** 2) for s in (0.1, -0.2) for t in (0.3, 0.05)) and rounds_to(loss(2.2, 1.1), "0.1764") and rounds_to(loss(2.2, 0.9), "0.0004"), says="At α = 0.1 these are 0.1764 and 0.0004.")
+
+
+# ----- 13.2 partial derivatives -----
+
+
+def _bell(z):
+    """The area under the bell curve up to z."""
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
+def _ticket(x, left, c=100.0, r=0.05, v=0.2):
+    """Black and Scholes, equation (13): share price x, remaining time, fixed price, interest, unrest."""
+    d1 = (math.log(x / c) + (r + v * v / 2) * left) / (v * math.sqrt(left))
+    return x * _bell(d1) - c * math.exp(-r * left) * _bell(d1 - v * math.sqrt(left)), d1
+
+
+@page(S + "partial-derivatives/")
+def _(a):
+    def d(f, i, *at, h=1e-4):
+        up, down = list(at), list(at)
+        up[i] += h
+        down[i] -= h
+        return (f(*up) - f(*down)) / (2 * h)
+
+    def both(f, *at, h=1e-3):
+        x, y = at
+        return (f(x + h, y + h) - f(x - h, y + h) - f(x + h, y - h) + f(x - h, y - h)) / (4 * h * h)
+
+    grow = lambda u, v: 60 * u / (u + 4) * v / (v + 4)
+    a("problem", close(grow(1, 4), 6), says="so P = 60 · 0.2 · 0.5 = 6.")
+    a("step 3, table", _all([(d(grow, 0, 1, 4), "4.80"), (d(grow, 1, 1, 4), "0.75"), (d(grow, 0, 12, 4), "0.47"), (d(grow, 1, 12, 4), "2.81"), (4.8 / 4, "1.20"), (0.47 / 4, "0.12")]), says="| January | 1 | 4 | 4.80 | 0.75 |")
+    a("step 4", close(grow(32 / 22, 4), 8) and close(grow(1, 8), 8) and _all([(32 / 22 - 1, "0.45"), (2 / 0.45, "4.4")]), says="From January it is 0.45 to the next line on the right")
+    a("step 5", _all([(grow(1, 5), "6.67"), (grow(2, 4), "10.00"), (grow(2, 5), "11.11"), (grow(2, 5) - grow(2, 4) - grow(1, 5) + grow(1, 4), "0.44"), (both(grow, 1, 4), "0.60")]), says="and at (1, 4) this is 960/(25 · 64) = 0.60.")
+    a("step 6", _all([(d(lambda x, y: x**3 * y * y, 0, 2.0, 3.0), "108.0"), (both(lambda x, y: x**3 * y * y, 2.0, 3.0), "72.0")]), says="f_{yx} &= 6x^2y")
+    a("step 7", _all([(4.8 * 0.5 + 0.75 * 0.5, "2.8"), (grow(1.5, 4.5) - 6, "2.66"), (5.55 * 0.05, "0.278"), (grow(1.05, 4.05) - 6, "0.276"), (0.6 * 0.25, "0.15")]), says="The true value is 2.66, because half a unit is not quite small here.")
+
+    loss = lambda t, w: 480 * (t - 5) / (w + 2)
+    a("example 1", (loss(21, 6), loss(21, 18), loss(20, 7)) == (960, 384, 800) and _all([(d(loss, 0, 21, 6), "60.0"), (d(loss, 1, 21, 6), "-120.0"), (both(loss, 21, 6), "-7.5"), (d(loss, 0, 21, 18), "24.0"), (d(loss, 1, 21, 18), "-19.2")]), says="The formula gives H(20, 7) = 480 · 15 : 9 = 800, a saving of 160.")
+    pv, vt, tp = (lambda v, t: 8.3 * t / v), (lambda p, t: 8.3 * t / p), (lambda p, v: p * v / 8.3)
+    v = vt(100, 300)
+    a("example 2", rounds_to(d(pv, 0, v, 300) * d(vt, 1, 100, 300) * d(tp, 0, 100, v), "-1.0000") and _all([(d(pv, 1, v, 300), "0.33"), (d(tp, 0, 100, v), "3.00"), (v, "24.9"), (8.3 * 301 / 24.9, "100.33")]), says="At 301 kelvin the pressure is 8.3 · 301 : 24.9 = 100.33.")
+    keep = lambda r, s: r * s / 2 - math.pi * r**3
+    a("example 3", _all([(2 * math.pi, "6.28"), (4 * math.pi, "12.57"), (6 * math.pi, "18.85"), (d(keep, 0, 1.0, 6 * math.pi), "0.000"), (math.pi * 1.21 * 2, "7.60"), (18.85 / (2 * math.pi * 1.1) - 1.1, "1.63"), (1.1 * 18.85 / 2, "10.37"), (math.pi * 1.331, "4.18"), (keep(1.1, 6 * math.pi), "6.19"), (2 * math.pi - 6.186, "0.10")]), says="the second formula gives 1.1 · 18.85 : 2 − π · 1.331 = 10.37 − 4.18 = 6.19.")
+
+    p = (1.3, 0.7)
+    r = math.hypot(*p)
+    a(1, _near([d(f, i, *p) for f in (lambda x, y: 4 * x * x * y - 3 * y * y + 7, lambda x, y: math.exp(x * y), lambda x, y: x / (x + y), math.hypot, lambda x, y: x**y) for i in (0, 1)], [8 * 1.3 * 0.7, 4 * 1.69 - 4.2, 0.7 * math.exp(0.91), 1.3 * math.exp(0.91), 0.7 / 4, -1.3 / 4, 1.3 / r, 0.7 / r, 0.7 * 1.3**-0.3, 1.3**0.7 * math.log(1.3)], 1e-6) and rounds_to(3.01 / 4.01 - 0.75, "0.000623"), says="(a) 8xy and 4x² − 6y. (b) y e^(xy) and x e^(xy). (c) y/(x + y)² and −x/(x + y)². (d) x/√(x² + y²) and y/√(x² + y²). (e) y x^(y−1) and xʸ ln x.")
+    rows = ((12.6, 14.2, 15.8), (12.0, 13.4, 14.6), (11.0, 12.2, 13.0))
+    a(2, _all([((rows[1][2] - rows[1][0]) / 4, "0.65"), ((rows[2][1] - rows[0][1]) / 2, "-1.0"), (13.4 + 0.325 - 0.2, "13.5"), ((rows[2][2] - rows[2][0] - rows[0][2] + rows[0][0]) / 8, "-0.15")]) and _near([(q[2] - q[0]) / 4 for q in rows], [0.8, 0.65, 0.5]), says="(a) 0.65 and −1.0 degrees per kilometre. (b) 13.5 degrees. (c) −0.15. (d) The further north, the weaker the warming to the east.")
+    hill = lambda x, y: 50 - 100 / 9 * math.hypot(x, y / 0.78)
+    a(3, d(hill, 0, -2.7, 0) > 1 and abs(d(hill, 1, -2.7, 0)) < 1e-6 and d(hill, 0, 2.0, 1.86) < -1 and d(hill, 1, 2.0, 1.86) < -1 and abs(d(hill, 0, 0, -2.106)) < 1e-6 and d(hill, 1, 0, -2.106) > 1 and close(hill(-2.7, 0), 20) and close(hill(0, -2.106), 20) and 10 < hill(2, 1.86) < 20, says="A: positive and 0. B: negative and negative. C: 0 and positive. Largest at A.")
+    q = 1.3 + 1.4
+    a(4, _near([both(f, *p) for f in (lambda x, y: x**3 * y + 2 * x * y * y, lambda x, y: math.log(x + 2 * y), lambda x, y: x * math.sin(y))], [3 * 1.69 + 2.8, -2 / q**2, math.cos(0.7)], 1e-5), says="(a) 6xy, 4x, mixed 3x² + 4y. (b) −1/(x + 2y)², −4/(x + 2y)², mixed −2/(x + 2y)². (c) 0, −x sin y, mixed cos y.")
+    a(5, d(lambda x, y: y * y, 0, 1.0, 2.0) == 0 and close(0.1 * 0.1 / 0.02, 0.5) and rounds_to(both(lambda x, y: math.sin(x) + y**3, *p), "0.00000"), says="(a) False. (b) True. (c) False. (d) True. (e) True.")
+    feel = lambda t, w: _wind(t, w)
+    a(6, _all([(20**0.16, "1.615"), (20**-0.84, "0.0807"), (d(feel, 0, -10, 20), "1.26"), (-11.37 - 3.965, "-15.335"), (d(feel, 1, -10, 20), "-0.198"), (1.26 / 0.198, "6.4"), (both(feel, -10, 20), "0.0051"), (60**-0.84, "0.0321"), (d(feel, 1, -10, 60), "-0.079"), (_wind(-10, 21) - _wind(-10, 20), "-0.194")]), says="(a) 1.26 per degree and −0.198 per km/h. (b) 6.4 km/h. (c) 0.0051; they strengthen each other. (d) −0.079; more wind on top of much wind hardly counts.")
+    tea, coffee = (lambda p, q: 150 - 40 * p + 12 * q), (lambda p, q: 260 - 45 * q + 12 * p)
+    a(7, _near([tea(3, 3.5), coffee(3, 3.5), tea(3, 3.7), coffee(3, 3.7), 3 * (tea(3, 3.7) - tea(3, 3.5)), 3.7 * 129.5 - 3.5 * 138.5, 260 - 315 + 36, -3.8 - 1.8], [72, 138.5, 74.4, 129.5, 7.2, -5.6, -19, -5.6]), says="(a) Rivals, because both cross terms are positive. (b) They are bought together. (c) Tea +7.20, coffee −5.60 euros. (d) Too little.")
+    w = 2 * math.pi / 365
+    earth = lambda t, z: 10 + 9 * math.exp(-z / 2.4) * math.sin(w * t - z / 2.4)
+    bend = lambda t, z: d(lambda t, z: d(earth, 1, t, z, h=1e-3), 1, t, z, h=1e-3)
+    a(8, _all([(w, "0.0172"), (9 * math.exp(-1), "3.3"), (9 * math.exp(-2.5), "0.74"), (2.4 * math.pi, "7.5"), (9 * math.exp(-math.pi), "0.39"), (0.0172 * 5.76 / 2, "0.050")]) and all(rounds_to(d(earth, 0, t, z) - w * 2.88 * bend(t, z), "0.0000") for t in (10, 200) for z in (1.0, 5.0)) and all(earth(273.75, 2.4 * math.pi) >= earth(t, 2.4 * math.pi) for t in range(366)), says="(a) ±3.3 and ±0.74 degrees. (b) 7.5 metres. (c) ωE cos s and 2a²E cos s. (d) k = ω/(2a²) = 0.050 m² per day.")
+    hump = lambda x, t: math.exp(-((x - 3 * t) ** 2))
+    a(9, close(-12 * -0.4, 4.8) and rounds_to(d(hump, 1, 0.4, 0.2) + 3 * d(hump, 0, 0.4, 0.2), "0.0000") and rounds_to(d(lambda x, t: d(hump, 1, x, t, h=1e-3), 1, 0.4, 0.2, h=1e-3) - 9 * d(lambda x, t: d(hump, 0, x, t, h=1e-3), 0, 0.4, 0.2, h=1e-3), "0.000"), says="(a) The same value of x − ct is found further right later. (b), (c) Chain rule; yes, waves to the left as well. (d) They rise at 4.8 metres per second.")
+    a(10, 300 - 150 - 200 + 100 == 50 and F(150, 100) == F(300, 200) and rounds_to(both(lambda x, y: math.log(grow(x, y)), 1, 4), "0.0000"), says="(a) Yes, by 50 sacks. (b) Right as well, on the scale of percentages. (c) ln f is a sum. (d) One has to name the scale.")
+    odd = lambda x, y: x * y * (x * x - y * y) / (x * x + y * y) if x or y else 0.0
+    a(11, all(rounds_to(d(odd, 0, 0.0, y, h=1e-6) + y, "0.000000") and rounds_to(d(odd, 1, y, 0.0, h=1e-6) - y, "0.000000") for y in (0.5, -2.0, 0.01)) and odd(0.1, 0.001) / 1e-4 > 0.99 and odd(0.001, 0.1) / 1e-4 < -0.99, says="(a) −y. (b) x. (c) −1 and 1. (d) The mixed derivative is not continuous at the origin.")
+    one, two = (lambda x, y: x * x * y + x + y**3), (lambda x, y: 3 * x * x * y + x * y * y)
+    a(12, _near([d(one, 0, *p), d(one, 1, *p), d(two, 0, *p), d(two, 1, *p)], [2 * 0.91 + 1, 1.69 + 3 * 0.49, 6 * 0.91 + 0.49, 3 * 1.69 + 1.82], 1e-6), says="(a) x²y + x + y³ + c. (b) There is none, because g′(y) would have to contain x. (c) Compare the mixed derivatives. (d) c = 6, f = 3x²y + xy² + const.")
+    cakes = lambda x, y: 12 * math.sqrt(x * y)
+    a(13, _all([(d(cakes, 0, 4, 9), "9.000"), (d(cakes, 1, 4, 9), "4.000")]) and close(cakes(4, 9), 72) and close(4 * 9 + 9 * 4, 72), says="(a) Yes. (b) x f_x + y f_y = f. (c) 9 and 4 cakes per hour, and nothing is left. (d) x f_x + y f_y = 2f.")
+
+    worth = {10: 2.875, 15: 5.0, 20: 7.875}
+    a("paper, bet", [x - 2 * worth[x] for x in (10, 15, 20)] == [4.25, 5.0, 4.25] and close((worth[20] - worth[10]) / 10, 0.5) and close((worth[20] - 10 + worth[10]) / 25, 0.03), says="That is the missing money, to the cent.")
+    steps = [0.5 + 0.03 * k for k in range(5)]
+    a("paper, adjusting", rounds_to(sum(0.015 / one for one in steps), "0.13"), says="loses about 13 cents on the way to 20, and not 75.")
+    a("paper, time", close(0.06 * 5 - 0.06 * 15 * 0.5 - 0.5 * 0.16 * 225 * 0.03, -0.69) and close(-2 * 0.54 + 2 * 0.69, 0.3) and close(0.06 * 5, 0.3), says="0.30 − 0.45 − 0.54 = −0.69 dollars per year.")
+    a("paper, delta", all(rounds_to(d(lambda x, t: _ticket(x, t)[0], 0, x, 0.5) - _bell(_ticket(x, 0.5)[1]), "0.00000") for x in (80.0, 100.0, 125.0)), says="The bracket is 0, and that needs a proof.")
+    a("code", _all([(_ticket(100, 0.5)[0], "6.889"), (0.43 / 6.89, "0.06")]), says="With an option worth 6.89, daily adjusting still leaves an error of about 6 per cent.")

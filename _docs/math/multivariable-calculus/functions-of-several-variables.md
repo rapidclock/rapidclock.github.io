@@ -9,7 +9,7 @@ prereqs:
   - /math/functions/reading-a-graph/
   - /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/partial-derivatives/
 ---
 
 ## The problem

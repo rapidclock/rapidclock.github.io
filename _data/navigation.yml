@@ -1466,6 +1466,8 @@
     children:
     - title: Functions of Several Variables
       url: /math/multivariable-calculus/functions-of-several-variables/
+    - title: Partial Derivatives
+      url: /math/multivariable-calculus/partial-derivatives/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

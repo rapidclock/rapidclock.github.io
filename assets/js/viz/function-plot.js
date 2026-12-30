@@ -3907,6 +3907,72 @@ function levelLines(f, level, half, cells) {
 }
 /* end of knife */
 
+/* Two curves in one letter for two values of the other, and the map with the corners of the rectangle. */
+function helper(p) {
+  const one = PAIRS[p.pair] ? PAIRS[p.pair] : PAIRS.greenhouse;
+  const { f, wide, high, top, step, levels } = one;
+  const x0 = wide[0] + ((wide[1] - wide[0]) * num(p.first, 10, 5, 80)) / 100;
+  const y0 = high[0] + ((high[1] - high[0]) * num(p.other, 30, 5, 70)) / 100;
+  const y1 = y0 + step;
+  const h = 1e-3;
+  const slope = (y) => (f(x0 + h, y) - f(x0 - h, y)) / (2 * h);
+  const mixed = (f(x0 + h, y0 + h) - f(x0 - h, y0 + h) - f(x0 + h, y0 - h) + f(x0 - h, y0 - h)) / (4 * h * h);
+  const prims = [];
+  const u = (x) => (x - wide[0]) / (wide[1] - wide[0]);
+  const v = (y) => (y - high[0]) / (high[1] - high[0]);
+  const lx = (x) => sx(-9.2 + 8 * u(x));
+  const ly = (z) => sy(-4.6 + (9.2 * z) / top);
+  const mx = (x) => sx(1 + 8.4 * u(x));
+  const my = (y) => sy(-4.6 + 9.2 * v(y));
+  prims.push({ k: "edge", id: "ax", x1: sx(-9.2), y1: sy(-4.6), x2: sx(-0.8), y2: sy(-4.6), state: "muted", width: 1.4, arrow: true });
+  prims.push({ k: "edge", id: "ay", x1: sx(-9.2), y1: sy(-4.6), x2: sx(-9.2), y2: sy(5), state: "muted", width: 1.4, arrow: true });
+  prims.push({ k: "text", id: "n1", x: sx(-5), y: sy(-5.5), text: one.x, size: 13, state: "muted" });
+  prims.push({ k: "text", id: "n2", x: sx(-5.2), y: sy(5.6), text: one.z, size: 13, state: "muted" });
+  for (const [id, y, state] of [["low", y0, "path"], ["up", y1, "done"]]) {
+    const points = [];
+    for (let i = 0; i <= 60; i++) {
+      const x = wide[0] + ((wide[1] - wide[0]) * i) / 60;
+      points.push([lx(x), ly(f(x, y))]);
+    }
+    prims.push({ k: "path", id, points, state, width: 2.6 });
+    const d = (wide[1] - wide[0]) * 0.1;
+    const a = Math.max(wide[0], x0 - d);
+    const line = (x) => f(x0, y) + slope(y) * (x - x0);
+    prims.push({ k: "edge", id: `t${id}`, x1: lx(a), y1: ly(line(a)), x2: lx(x0 + d), y2: ly(line(x0 + d)), state: "active", width: 4 });
+    prims.push({ k: "dot", id: `d${id}`, x: lx(x0), y: ly(f(x0, y)), r: 5, state });
+    prims.push({ k: "text", id: `l${id}`, x: sx(-2.3), y: ly(f(wide[0] + 0.86 * (wide[1] - wide[0]), y)) + (f(wide[1], y) > f(wide[1], y === y0 ? y1 : y0) ? -20 : 24), text: `${one.short} = ${show(y, 1)}`, size: 13, state });
+  }
+  prims.push({ k: "path", id: "frame", points: [[mx(wide[0]), my(high[0])], [mx(wide[1]), my(high[0])], [mx(wide[1]), my(high[1])], [mx(wide[0]), my(high[1])], [mx(wide[0]), my(high[0])]], state: "muted", width: 1 });
+  const g = (a, b) => f(wide[0] + ((a + 1) / 2) * (wide[1] - wide[0]), high[0] + ((b + 1) / 2) * (high[1] - high[0]));
+  let count = 0;
+  for (const level of levels) {
+    for (const line of levelLines(g, level, 1, 48)) prims.push({ k: "path", id: `c${count++}`, points: line.map(([a, b]) => [sx(1 + 4.2 * (a + 1)), sy(-4.6 + 4.6 * (b + 1))]), state: "muted", width: 1.4 });
+  }
+  prims.push({ k: "edge", id: "r1", x1: mx(wide[0]), y1: my(y0), x2: mx(wide[1]), y2: my(y0), state: "path", width: 2.2 });
+  prims.push({ k: "edge", id: "r2", x1: mx(wide[0]), y1: my(y1), x2: mx(wide[1]), y2: my(y1), state: "done", width: 2.2 });
+  prims.push({ k: "dot", id: "p1", x: mx(x0), y: my(y0), r: 5, state: "path" });
+  prims.push({ k: "dot", id: "p2", x: mx(x0), y: my(y1), r: 5, state: "done" });
+  prims.push({ k: "text", id: "n3", x: sx(5.2), y: sy(-5.5), text: one.x, size: 13, state: "muted" });
+  prims.push({ k: "text", id: "n4", x: sx(5.2), y: sy(5.6), text: `the map (upwards: ${one.y})`, size: 13, state: "muted" });
+  const word = Math.abs(mixed) < 5e-4 * one.unit ? "The two slopes are equal. The one letter does not care about the other." : mixed > 0 ? "The slope is larger on the upper line of the map. The two help each other." : "The slope is smaller on the upper line of the map. The two stand in for each other.";
+  return {
+    prims,
+    caption: word,
+    panels: [
+      { label: `slope at ${one.short} = ${show(y0, 1)}`, value: show(slope(y0), 2) },
+      { label: `slope at ${one.short} = ${show(y1, 1)}`, value: show(slope(y1), 2) },
+      { label: "mixed derivative", value: Math.abs(mixed) < 5e-4 * one.unit ? "0" : show(mixed, 3) },
+    ],
+  };
+}
+
+const PAIRS = {
+  greenhouse: { label: "greenhouse", f: (x, y) => (((60 * x) / (x + 4)) * y) / (y + 4), wide: [0, 14], high: [0, 14], top: 40, step: 4, unit: 1, levels: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36], x: "light L", y: "carbon dioxide C", z: "growth", short: "C" },
+  house: { label: "heated house", f: (x, y) => (480 * (x - 5)) / (y + 2), wide: [5, 25], high: [2, 18], top: 2400, step: 4, unit: 100, levels: [100, 200, 300, 400, 600, 800, 1000, 1300, 1600, 2000], x: "inside temperature T", y: "insulation d", z: "loss in watts", short: "d" },
+  stalls: { label: "two separate stalls", f: (x, y) => 40 * Math.sqrt(x) + 30 * Math.sqrt(y), wide: [0, 9], high: [0, 9], top: 230, step: 2.5, unit: 10, levels: [25, 50, 75, 100, 125, 150, 175, 200], x: "hours at the first stall", y: "hours at the second", z: "takings", short: "y" },
+};
+/* end of helper */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4267,6 +4333,16 @@ const FAMILIES = {
       slider("shift", "distance of the cut from the middle", -2, 2, 0.1, 0),
     ],
     build: knife,
+  },
+  helper: {
+    own: true,
+    title: "Does one letter care about the other?",
+    fields: [
+      { name: "pair", label: "situation", type: "select", value: "greenhouse", options: Object.entries(PAIRS).map(([value, one]) => ({ value, label: one.label })) },
+      slider("first", "first letter, in per cent of the range", 5, 80, 5, 10),
+      slider("other", "other letter, in per cent of the range", 5, 70, 5, 30),
+    ],
+    build: helper,
   },
   columns: {
     title: "An area between two staircases",
