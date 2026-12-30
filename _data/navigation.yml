@@ -1356,6 +1356,8 @@
       url: /math/differential-calculus/the-mean-value-theorem/
     - title: L'Hôpital's Rule
       url: /math/differential-calculus/lhopitals-rule/
+    - title: Newton's Method
+      url: /math/differential-calculus/newtons-method/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

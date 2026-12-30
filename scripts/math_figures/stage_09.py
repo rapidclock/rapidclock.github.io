@@ -5454,3 +5454,444 @@ def _():
     ax.label(-1, 0.2, "exact", "path", 14, dy=-16, bold=True)
     ax.label(-3.1, 1.2, "with seven digits", "warn", 14, "start", bold=True)
     return f
+
+
+# -- 9.16 Newton's method ---------------------------------------------
+
+
+def _tank916(t):
+    """The tank's function for a quarter: zero at the right angle."""
+    return t - math.sin(t) - math.pi / 2
+
+
+def _path916(f, slope, x, rounds):
+    """The guesses of the bare rule."""
+    out = [x]
+    for _ in range(rounds):
+        x -= f(x) / slope(x)
+        out.append(x)
+    return out
+
+
+def _walk916(ax, g, guesses, colour="compare", dots=True):
+    """From each guess up or down to the curve, then along the tangent to the next guess."""
+    for a, b in zip(guesses, guesses[1:]):
+        ax.seg(a, 0, a, g(a), "muted", 1.4, dash=True)
+        ax.seg(a, g(a), b, 0, colour, 2)
+        if dots:
+            ax.dot(a, g(a), "path")
+
+
+@figure("nw-tank")
+def _():
+    f = Fig(680, 330, "Left: the round end of a tank, 1.60 metres high, with oil up to 0.477 metres. The surface line spans the angle θ at the centre, 2.31 radians. Right: the curve θ minus sine θ from 0 to 2π. It starts level at 0, climbs and ends at 6.28. A dashed line at the height 1.571 meets it at θ = 2.31.")
+    cx, cy, r, t = 170, 166, 122, 2.30988
+    pts = [(cx + r * math.sin(t * (0.5 - k / 60)), cy + r * math.cos(t * (0.5 - k / 60))) for k in range(61)]
+    f.poly(pts, "done", "done", 1, closed=True)
+    f.circle(cx, cy, r, "ink", width=2.5)
+    a, b = pts[0], pts[-1]
+    f.line(cx, cy, *a, "path", 2)
+    f.line(cx, cy, *b, "path", 2)
+    f.arc(cx, cy, 16, 270 - math.degrees(t) / 2, 270 + math.degrees(t) / 2, "path", 2)
+    f.text(cx, cy + 36, "*θ*", "path", 17, bold=True)
+    f.line(cx + r + 14, cy + r, cx + r + 14, a[1], "warn", 2, arrow=True)
+    f.text(cx + r + 20, (cy + r + a[1]) / 2 + 5, "depth", "warn", 13, "start", bold=True)
+    f.text(cx, cy - 60, "air", "muted", 14)
+    f.text(cx, cy + r - 26, "oil, a quarter", "ink", 14, bold=True)
+    ax = _panel(f, (396, 40, 262, 246), (0, 6.4), (0, 6.4), (1, 1), (0, 1, 2, 3, 4, 5, 6), (0, 1, 2, 3, 4, 5, 6))
+    ax.label(0, 6.4, "*θ* − sin *θ*", "path", 14, "start", dy=-14, bold=True)
+    ax.label(6.4, 0, "*θ*", "ink", 15, "end", dy=33)
+    ax.plot(lambda x: x - math.sin(x), "path", 3, domain=(0, 2 * math.pi))
+    ax.seg(0, math.pi / 2, t, math.pi / 2, "warn", 1.8, dash=True)
+    ax.seg(t, math.pi / 2, t, 0, "warn", 1.8, dash=True)
+    ax.label(0.1, math.pi / 2, "*π* ⁄ 2", "warn", 14, "start", dx=6, dy=-10, bold=True)
+    ax.dot(t, math.pi / 2, "warn")
+    return f
+
+
+@figure("nw-tangent")
+def _():
+    f = Fig(620, 350, "The curve of the tank near its zero, for θ from 1.6 to 2.8. At the guess 2 the curve lies 0.48 below the axis. The tangent there climbs and crosses the axis at 2.339, a little to the right of the solution 2.310. The height 0.4801 and the step 0.3390 are marked.")
+    ax = Axes(f, (48, 24, 548, 288), (1.6, 2.8), (-0.95, 0.75), grid=(0.1, 0.25), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    for v in (1.6, 1.8, 2.2, 2.6, 2.8):
+        f.text(ax.X(v), 330, show(v), "muted", 11)
+    for v in (-0.75, -0.5, -0.25, 0, 0.25, 0.5):
+        f.text(40, ax.Y(v), show(v), "muted", 11, "end")
+    ax.seg(1.6, 0, 2.8, 0, "ink", 1.8)
+    g, m = _tank916(2), 1 - math.cos(2)
+    ax.seg(1.7, g - 0.3 * m, 2.74, g + 0.74 * m, "compare", 2.4)
+    ax.plot(_tank916, "path", 3.2)
+    ax.seg(2, 0, 2, g, "warn", 2.4, arrow=False)
+    ax.seg(2, 0.02, 2 - g / m, 0.02, "done", 3, arrow=True)
+    ax.label(2, g / 2, "height 0.4801", "warn", 14, "end", dx=-9, bold=True)
+    ax.label(2.17, 0, "step 0.3390", "done", 14, dy=-16, bold=True)
+    ax.label(2.5, g + 0.5 * m, "tangent, slope 1.4161", "compare", 14, "start", dx=-4, dy=20, bold=True)
+    ax.label(2.58, _tank916(2.58), "the curve", "path", 14, "end", dx=-10, dy=-4, bold=True)
+    ax.dot(2, g, "path")
+    ax.dot(2, 0, "ink")
+    ax.dot(2 - g / m, 0, "done")
+    ax.label(2, 0, "2", "ink", 14, "end", dx=-6, dy=-12, bold=True)
+    ax.label(2 - g / m, 0, "2.3390", "done", 14, "start", dx=6, dy=18, bold=True)
+    return f
+
+
+@figure("nw-miss")
+def _():
+    f = Fig(620, 340, "A curve that bends upwards and crosses the axis at the solution r. From the guess x, right of r at the distance e, the tangent runs down to the axis and crosses it a little to the right of r. Below r, a short vertical piece between the axis and the tangent is marked: half the bend times e squared. The short level piece between r and the new guess is the new error.")
+    ax = Axes(f, (24, 20, 572, 300), (0, 10), (-3.4, 6), grid=(1, 1), ticks=(20, 20), xname="", yname="", tick_labels=False)
+    g = lambda x: 0.09 * (x - 2.5) ** 2 + 0.5 * (x - 2.5)  # noqa: E731
+    x0, m = 8, 0.18 * 5.5 + 0.5
+    ax.seg(0, 0, 10, 0, "ink", 1.8)
+    ax.plot(g, "path", 3.2, domain=(0.2, 8.9))
+    line = lambda x: g(x0) + m * (x - x0)  # noqa: E731
+    new = x0 - g(x0) / m
+    ax.seg(2.2, line(2.2), 8.25, line(8.25), "compare", 2.4)
+    ax.seg(x0, 0, x0, g(x0), "muted", 1.6, dash=True)
+    ax.dot(x0, g(x0), "path")
+    ax.dot(2.5, 0, "ink")
+    ax.dot(new, 0, "done")
+    ax.dot(x0, 0, "ink")
+    ax.label(2.5, 0, "*r*", "ink", 16, "end", dx=-6, dy=-12, bold=True)
+    ax.label(x0, 0, "*x*", "ink", 16, "start", dx=8, dy=-12, bold=True)
+    ax.label(new, 0, "new guess", "done", 14, "start", dx=6, dy=19, bold=True)
+    ax.label(7.3, line(7.3), "tangent", "compare", 14, "start", dx=12, dy=10, bold=True)
+    ax.label(6.6, g(6.6), "curve", "path", 14, "end", dx=-12, dy=-6, bold=True)
+    ax.seg(new, 1.5, 2.5, 1.5, "done", 2.2)
+    for v in (2.5, new):
+        ax.seg(v, 0, v, 1.7, "done", 1.2, dash=True)
+    ax.label((new + 2.5) / 2, 1.5, "new error", "done", 14, dy=-12, bold=True)
+    ax.seg(2.5, -3.05, x0, -3.05, "ink", 1.6)
+    for v in (2.5, x0):
+        ax.seg(v, -2.85, v, -3.25, "ink", 1.6)
+    ax.label((2.5 + x0) / 2 + 0.5, -3.05, "old error *e*", "ink", 14, dy=-10, bold=True)
+    ax.seg(2.5, 0, 2.5, line(2.5), "warn", 2.6)
+    ax.dot(2.5, line(2.5), "warn")
+    ax.label(2.5, -1.4, "the miss", "warn", 14, "end", dx=-10, bold=True)
+    return f
+
+
+@figure("nw-digits")
+def _():
+    f = Fig(620, 330, "Correct decimals after each round, from 0 to 10 rounds, for three methods. Halving: dots on a very flat line that reaches 3 after ten rounds. A rule with the factor one tenth: a straight line that reaches 10 after ten rounds. Newton: dots at 1, 2, 5, 10 and 20 that shoot up and leave the picture after round 4.")
+    ax = _panel(f, (48, 40, 540, 246), (0, 10), (0, 20), (1, 2), tuple(range(11)), (0, 4, 8, 12, 16, 20))
+    ax.label(0, 20, "correct decimals", "ink", 13, "start", dy=-14)
+    ax.label(10, 0, "rounds", "ink", 13, "end", dy=33)
+    root = 2.0945514815423265915
+    newton = [-math.log10(abs(v)) for v in (2 - root, 2.1 - root, 1.664e-5, 1.559e-10, 1.368e-20)]
+    f.poly([(ax.X(k), ax.Y(v)) for k, v in enumerate(newton)], "done", None, 2.4)
+    for k, v in enumerate(newton):
+        ax.dot(k, v, "done")
+    for slope, base, colour in ((1, 0.02, "path"), (math.log10(2), 0.3, "warn")):
+        ax.seg(0, base, 10, base + slope * 10 if slope < 1 else 10, colour, 2.4)
+        for k in range(11):
+            ax.dot(k, base + slope * k, colour)
+    ax.label(3.6, 15, "Newton: doubled in each round", "done", 14, "start", dx=10, bold=True)
+    ax.label(6.6, 6.6, "factor 0.1: one more in each round", "path", 14, "middle", dx=20, dy=-52, bold=True)
+    ax.label(8, 2.7, "halving: 0.3 more in each round", "warn", 14, "middle", dx=-10, dy=-18, bold=True)
+    return f
+
+
+@figure("nw-fail")
+def _():
+    f = Fig(700, 460, "Six small panels. 1: the tank's curve, a nearly level tangent at 0.5 that leaves the picture to the right. 2: the cubic x cubed minus 2x plus 2, with two tangents that lead from 0 to 1 and from 1 back to 0. 3: the hill x times e to the minus x with tangents on its falling side that lead from 2 to 4, to 5.3 and on. 4: the cube root, with guesses that jump from side to side, each twice as far out. 5: a curve that touches the axis at 1, with tangents that come nearer by half each time. 6: the parabola x squared plus 1 above the axis, with tangents that lead to and fro.")
+    def pane(i, title, xr, yr, g, start, slope, rounds, samples=400):
+        x, y = 16 + (i % 3) * 228, 34 + (i // 3) * 226
+        ax = Axes(f, (x, y, 212, 172), xr, yr, grid=((xr[1] - xr[0]) / 8, (yr[1] - yr[0]) / 8), ticks=(500, 500), xname="", yname="", tick_labels=False)
+        f.text(x + 106, y - 14, title, "ink", 13, bold=True)
+        ax.seg(xr[0], 0, xr[1], 0, "ink", 1.6)
+        ax.plot(lambda v: g(v) if yr[0] <= g(v) <= yr[1] else None, "path", 2.8, samples=samples)
+        guesses = _path916(g, slope, start, rounds)
+        for a, b in zip(guesses, guesses[1:]):
+            m = slope(a)
+            lo, hi = sorted((a, b))
+            lo, hi = max(lo, xr[0]), min(hi, xr[1])
+            if lo < hi:
+                ax.seg(a, 0, a, g(a), "muted", 1.2, dash=True)
+                p, q = (a, max(min(b, xr[1]), xr[0]))
+                ax.seg(p, g(a), q, g(a) + m * (q - a), "compare", 1.9)
+                ax.dot(a, g(a), "path")
+        ax.dot(start, 0, "warn")
+        f.text(ax.X(start) + (20 if i == 3 else 0), ax.Y(0) + (16 if g(start) > 0 else -14), show(start), "warn", 12, bold=True)
+        return ax
+    cube = lambda v: math.copysign(abs(v) ** (1 / 3), v)  # noqa: E731
+    pane(0, "nearly level", (0, 6.4), (-2.2, 5), _tank916, 0.5, lambda v: 1 - math.cos(v), 1)
+    pane(1, "a circle", (-2.2, 1.8), (-1.6, 3.6), lambda v: v**3 - 2 * v + 2, 0, lambda v: 3 * v * v - 2, 2)
+    pane(2, "a run without end", (0, 8), (-0.1, 0.42), lambda v: v * math.exp(-v), 2, lambda v: (1 - v) * math.exp(-v), 4)
+    pane(3, "upright at the zero", (-5, 5), (-2.1, 2.1), cube, 0.5, lambda v: 1 / (3 * abs(v) ** (2 / 3)), 3, 1500)
+    pane(4, "a double zero", (-0.2, 2.2), (-0.9, 4.6), lambda v: (v - 1) ** 2 * (v + 2), 2, lambda v: 3 * v * v - 3, 4)
+    pane(5, "no zero", (-2.4, 2.4), (-0.7, 4.4), lambda v: v * v + 1, 0.5, lambda v: 2 * v, 4)
+    return f
+
+
+@figure("nw-safe")
+def _():
+    f = Fig(700, 340, "Two panels with the curve of the tank. Left: from the start π, right of the solution, the tangent leads to 2.356 and from there to 2.310, always to the right of the solution. Right: from the start 1.4, left of the solution, the first tangent passes the solution and leads to 2.793, on the other side. From there the next tangent comes back.")
+    for i, (start, name, colour) in enumerate(((math.pi, "from the safe side", "done"), (1.4, "from the other side", "warn"))):
+        ax = _panel(f, (44 + i * 346, 40, 290, 250), (1, 3.4), (-1.5, 2.1), (0.2, 0.3), (1, 1.4, 1.8, 2.2, 2.6, 3, 3.4), (-1.2, -0.6, 0, 0.6, 1.2, 1.8))
+        ax.label(1, 2.1, name, colour, 14, "start", dy=-14, bold=True)
+        ax.label(3.4, -1.5, "*θ*", "ink", 15, "end", dy=33)
+        ax.seg(1, 0, 3.4, 0, "ink", 1.8)
+        guesses = _path916(_tank916, lambda v: 1 - math.cos(v), start, 2)
+        _walk916(ax, _tank916, guesses)
+        ax.plot(_tank916, "path", 3)
+        for v in guesses[:2]:
+            ax.dot(v, _tank916(v), "path")
+            ax.dot(v, 0, colour)
+        up = _tank916(start) > 0
+        ax.label(start, 0, "*π*" if i == 0 else "1.4", colour, 14, dy=18 if up else -14, bold=True)
+        ax.label(guesses[1], 0, f"{guesses[1]:.3f}", colour, 14, "start", dx=4 if i == 0 else -22, dy=18, bold=True)
+        ax.dot(2.30988, 0, "ink", hollow=True)
+    return f
+
+
+@figure("nw-led")
+def _():
+    f = Fig(700, 340, "Two panels, the voltage across. Left: the curve with the exponential, from 1.6 to 2.05 volts. It is nearly level at minus 3.4, turns up sharply and leaves the picture at 1.96. Tangents from 1.95 come down in steps of a little less than 0.05. Right: the curve with the logarithm from 1 to 5 volts, almost a straight line, with one tangent from 1 that lands on the solution 1.823.")
+    g = lambda v: v + 2 * math.exp(20 * (v - 1.8)) - 5  # noqa: E731
+    ax = _panel(f, (48, 40, 286, 250), (1.6, 2.05), (-5, 45), (0.05, 5), (1.6, 1.7, 1.8, 1.9, 2.0), (0, 10, 20, 30, 40))
+    ax.label(1.6, 45, "with the exponential", "ink", 14, "start", dy=-14, bold=True)
+    ax.label(2.05, -5, "volts", "ink", 13, "end", dy=33)
+    ax.seg(1.6, 0, 2.05, 0, "ink", 1.8)
+    guesses = _path916(g, lambda v: 1 + 40 * math.exp(20 * (v - 1.8)), 1.95, 4)
+    _walk916(ax, g, guesses)
+    ax.plot(lambda v: g(v) if g(v) <= 45 else None, "path", 3, samples=900)
+    for v in guesses[:4]:
+        ax.dot(v, g(v), "path")
+    ax.dot(1.823137, 0, "warn")
+    h = lambda v: v - 1.8 - 0.05 * math.log((5 - v) / 2) if v < 4.9999 else None  # noqa: E731
+    bx = _panel(f, (396, 40, 286, 250), (1, 5), (-1.5, 3.5), (0.5, 0.5), (1, 2, 3, 4, 5), (-1, 0, 1, 2, 3))
+    bx.label(1, 3.5, "with the logarithm", "ink", 14, "start", dy=-14, bold=True)
+    bx.label(5, -1.5, "volts", "ink", 13, "end", dy=33)
+    bx.seg(1, 0, 5, 0, "ink", 1.8)
+    m = 1 + 0.05 / 4
+    bx.seg(1, h(1), 4.6, h(1) + 3.6 * m, "compare", 2, dash=True)
+    bx.plot(h, "path", 3)
+    bx.seg(1, 0, 1, h(1), "muted", 1.4, dash=True)
+    bx.dot(1, h(1), "path")
+    bx.dot(1.823137, 0, "warn")
+    bx.label(1.823137, 0, "1.823", "warn", 14, "end", dx=-6, dy=-13, bold=True)
+    bx.label(3.4, h(3.4), "curve and tangent", "path", 14, "end", dx=-10, dy=-4, bold=True)
+    return f
+
+
+@figure("nw-comet")
+def _():
+    f = Fig(700, 340, "Two panels. Left: Kepler's curve for the comet with M = 0.05, for E from 0 to 1.2. It dips slightly below the axis, turns up and crosses it at 0.580. Three tangents lead from 1.017 down to the solution. Right: the curve for M = 1 from 0 to 3.2. It starts at minus 1, almost level. The tangent at 0 runs to the right almost level below the axis and leaves the picture.")
+    e = 0.967
+    for i, (m, xr, yr, grid, xs, ys, name) in enumerate((
+        (0.05, (0, 1.2), (-0.1, 0.3), (0.1, 0.05), (0, 0.2, 0.4, 0.6, 0.8, 1, 1.2), (-0.1, 0, 0.1, 0.2, 0.3), "*M* = 0.05, from 1.017"),
+        (1, (0, 3.2), (-1.5, 2.5), (0.4, 0.5), (0, 0.8, 1.6, 2.4, 3.2), (-1, 0, 1, 2), "*M* = 1, from 0"))):
+        ax = _panel(f, (48 + i * 350, 40, 286, 250), xr, yr, grid, xs, ys)
+        ax.label(xr[0], yr[1], name, "ink", 14, "start", dy=-14, bold=True)
+        ax.label(xr[1], yr[0], "*E*", "ink", 15, "end", dy=33)
+        ax.seg(xr[0], 0, xr[1], 0, "ink", 1.8)
+        g = lambda v, m=m: v - e * math.sin(v) - m  # noqa: E731
+        slope = lambda v: 1 - e * math.cos(v)  # noqa: E731
+        if i == 0:
+            guesses = _path916(g, slope, 1.017, 3)
+            _walk916(ax, g, guesses)
+            ax.plot(g, "path", 3)
+            for v in guesses[:3]:
+                ax.dot(v, g(v), "path")
+            ax.label(1.017, 0, "1.017", "ink", 13, dy=17, bold=True)
+            ax.label(0.7229, 0, "0.723", "ink", 13, dy=17, dx=6, bold=True)
+            ax.dot(0.57968, 0, "warn")
+            ax.label(0.57968, 0, "0.580", "warn", 13, "end", dx=-8, dy=-12, bold=True)
+        else:
+            ax.seg(0, -1, 3.2, -1 + 3.2 * 0.033, "compare", 2.4)
+            ax.plot(g, "path", 3)
+            ax.dot(0, -1, "path")
+            ax.dot(1.91144, 0, "warn")
+            ax.label(1.91144, 0, "1.911", "warn", 13, "end", dx=-8, dy=-12, bold=True)
+            ax.label(3.2, -0.9, "to 30.3", "compare", 14, "end", dx=-6, dy=19, bold=True)
+    return f
+
+
+@figure("nw-drain")
+def _():
+    f = Fig(640, 360, "The flow as a share of the full pipe against the depth as a share of the full depth. The curve rises from 0, passes 0.5 at half depth, reaches 1 at a depth of 0.82, has its top 1.076 at 0.94 and falls back to 1 at the full depth. A level line at 1.05 cuts it at the depths 0.874 and 0.985. A level line at 1.10 passes above it.")
+    ax = _panel(f, (54, 40, 556, 270), (0.4, 1), (0.3, 1.2), (0.05, 0.1), (0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1), (0.4, 0.6, 0.8, 1, 1.2))
+    ax.label(0.4, 1.2, "flow ⁄ flow of the full pipe", "ink", 13, "start", dy=-14)
+    ax.label(1, 0.3, "depth ⁄ full depth", "ink", 13, "end", dy=33)
+    q = lambda t: (t - math.sin(t)) ** (5 / 3) / (2 * math.pi * t ** (2 / 3))  # noqa: E731
+    ax.seg(0.4, 1.05, 1, 1.05, "ink", 1.7, dash=True)
+    ax.seg(0.4, 1.1, 1, 1.1, "warn", 1.7, dash=True)
+    ax.plot(lambda h: q(2 * math.acos(1 - 2 * min(h, 1))), "path", 3, samples=900)
+    ax.label(0.42, 1.05, "315 litres, 1.05", "ink", 13, "start", dy=14, bold=True)
+    ax.label(0.42, 1.1, "330 litres, 1.10", "warn", 13, "start", dy=-12, bold=True)
+    ax.dot(0.87399, 1.05, "done")
+    ax.dot(0.98521, 1.05, "warn")
+    ax.label(0.87399, 1.05, "real: 52.4 cm", "done", 14, "end", dx=8, dy=46, bold=True)
+    ax.seg(0.862, 0.93, 0.8725, 1.035, "done", 1.4)
+    ax.label(0.985, 1.05, "59.1 cm", "warn", 14, "end", dx=8, dy=74, bold=True)
+    ax.seg(0.969, 0.85, 0.984, 1.032, "warn", 1.4)
+    return f
+
+
+@figure("nw-starts")
+def _():
+    f = Fig(640, 380, "A cubic for x from −6 to 7. It comes from below, crosses the axis at −3, has a hilltop of 3.5 at −1.4, crosses at 1, has a valley of −2.1 at 2.7, crosses at 4 and rises steeply. Six starts are marked on the axis and on the curve: A at −5, B at −1.2 just right of the hilltop, C at 0, D at 2.6 just left of the valley bottom, E at 3 just right of it and F at 6.")
+    ax = Axes(f, (30, 20, 584, 330), (-6, 7), (-9, 9), grid=(1, 1), ticks=(1, 3), xname="*x*", yname="")
+    g = lambda x: (x + 3) * (x - 1) * (x - 4) / 6  # noqa: E731
+    ax.plot(lambda x: g(x) if abs(g(x)) <= 9 else None, "path", 3, samples=900)
+    for name, x, dx, dy in (("A", -5, 0, -15), ("B", -1.2, 9, -14), ("C", 0, 13, -10), ("D", 2.6, -9, 18), ("E", 3, 11, 17), ("F", 6, 13, -13)):
+        if abs(g(x)) <= 9:
+            ax.seg(x, 0, x, g(x), "muted", 1.4, dash=True)
+            ax.dot(x, g(x), "warn")
+            ax.label(x, g(x), name, "warn", 16, dx=dx, dy=dy, bold=True)
+        else:
+            ax.seg(x, 0, x, math.copysign(8.6, g(x)), "muted", 1.4, dash=True)
+            ax.label(x, 0, name, "warn", 16, dx=dx, dy=dy, bold=True)
+        ax.dot(x, 0, "warn")
+    return f
+
+
+@figure("nw-goat")
+def _():
+    f = Fig(440, 330, "A round meadow with a post on its left edge. A larger circle around the post, with a radius of 11.59 metres, covers the left half of the grass, shaded, and reaches over the edge of the meadow. Two ropes run from the post to the two points where the circles meet, and the angle a between them is marked.")
+    cx, cy, s = 232, 164, 13.2
+    a = 1.905695729
+    r = 20 * math.cos(a / 2)
+    px = cx - 10 * s
+    pts = [(px + r * s * math.cos(-a / 2 + a * k / 40), cy + r * s * math.sin(-a / 2 + a * k / 40)) for k in range(41)]
+    end = math.atan2(pts[-1][1] - cy, pts[-1][0] - cx)
+    back = [(cx + 10 * s * math.cos(end + (2 * math.pi - 2 * end) * k / 60), cy + 10 * s * math.sin(end + (2 * math.pi - 2 * end) * k / 60)) for k in range(61)]
+    f.poly(pts + back, "done", "done", 1, closed=True)
+    f.circle(cx, cy, 10 * s, "ink", width=2.5)
+    f.arc(px, cy, r * s, -70, 70, "done", 2)
+    for p in (pts[0], pts[-1]):
+        f.line(px, cy, *p, "warn", 2.4)
+        f.dot(*p, "ink")
+    f.dot(px, cy, "ink", 5.5)
+    f.arc(px, cy, 30, -math.degrees(a) / 2, math.degrees(a) / 2, "warn", 2)
+    f.text(px + 50, cy + 5, "*a*", "warn", 17, bold=True)
+    f.text(px - 10, cy + 5, "post", "ink", 14, "end", bold=True)
+    f.text((px + pts[0][0]) / 2 + 12, (cy + pts[0][1]) / 2 + 2, "rope", "warn", 14, "start", bold=True)
+    f.text(cx + 78, cy + 5, "other half", "muted", 13)
+    f.text(px + 96, cy + 54, "goat's half", "ink", 13, bold=True)
+    return f
+
+
+@figure("nw-saver")
+def _():
+    f = Fig(640, 330, "The curve F against the monthly rate from −0.1 to 0.7 per cent. It falls from 0.017 through 0 at the rate 0, has its lowest value −0.017 at 0.21 per cent, crosses the axis at 0.409 per cent and rises. A tangent from the start 0.1 per cent leads to the left, to −0.042 per cent. A tangent from 0.6 per cent leads down towards 0.409.")
+    ax = _panel915(f, (62, 40, 548, 246), (-0.1, 0.7), (-0.03, 0.06), (0.1, 0.01), (0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7), (-0.02, 0, 0.02, 0.04, 0.06))
+    ax.label(-0.1, 0.06, "*F*", "ink", 15, "start", dy=-14)
+    ax.label(0.7, -0.03, "rate in per cent a month", "ink", 13, "end", dy=33)
+    ax.seg(-0.1, 0, 0.7, 0, "ink", 1.8)
+    g = lambda p: (1 + p / 100) ** 84 - 1 - p  # noqa: E731
+    slope = lambda p: 0.84 * (1 + p / 100) ** 83 - 1  # noqa: E731
+    for start, colour, rounds in ((0.1, "warn", 1), (0.6, "done", 2)):
+        guesses = _path916(g, slope, start, rounds)
+        _walk916(ax, g, guesses, colour)
+    ax.plot(lambda p: g(p) if g(p) <= 0.06 else None, "path", 3)
+    for start, colour in ((0.1, "warn"), (0.6, "done")):
+        ax.dot(start, g(start), "path")
+        ax.dot(start, 0, colour)
+    ax.label(0.1, 0, "start 0.1", "warn", 13, "start", dx=2, dy=-13, bold=True)
+    ax.label(0.6, 0, "start 0.6", "done", 13, dy=17, bold=True)
+    ax.dot(0, 0, "warn", hollow=True)
+    ax.label(0, 0, "nonsense: 0", "warn", 13, "start", dx=8, dy=-40, bold=True)
+    ax.seg(0.012, 0.0105, 0.003, 0.0025, "warn", 1.3)
+    ax.dot(0.40916, 0, "done")
+    ax.label(0.40916, 0, "0.409", "done", 13, "end", dx=-4, dy=-13, bold=True)
+    return f
+
+
+@figure("nw-bar")
+def _():
+    f = Fig(660, 300, "The cosine from 0 to 12.6 and the curve 1 over cosh x, which starts at 1 as well and falls to nearly nothing by x = 5. They meet at 0 and then at 4.730, 7.853 and 10.996, right beside the places where the cosine is 0.")
+    ax = _panel(f, (46, 30, 588, 226), (0, 12.6), (-1.2, 1.2), (1, 0.4), (0, 2, 4, 6, 8, 10, 12), (-1, 0, 1), show)
+    ax.seg(0, 0, 12.6, 0, "ink", 1.6)
+    ax.plot(math.cos, "path", 3)
+    ax.plot(lambda x: 1 / math.cosh(x), "compare", 2.4)
+    for x, dx in ((4.73004, -2), (7.8532, 4), (10.9956, -2)):
+        ax.dot(x, math.cos(x), "warn")
+        ax.label(x, 0, f"{x:.3f}", "warn", 13, "end" if dx < 0 else "start", dx=-8 if dx < 0 else 8, dy=-13, bold=True)
+    ax.label(1.15, 1 / math.cosh(1.15), "1 ⁄ cosh *x*", "compare", 14, "start", dx=10, dy=-8, bold=True)
+    ax.label(6.28, 1, "cos *x*", "path", 14, "start", dx=26, dy=4, bold=True)
+    return f
+
+
+@figure("nw-bike")
+def _():
+    f = Fig(640, 350, "The power needed downhill minus 50 watts, against the speed from −4 to 21 metres a second. The curve starts at minus 50 at speed 0, falls to a valley of −191 at 7.1, crosses the axis at 13.0 and climbs steeply. The tangent at 0 leads to the left, to −1.67. The tangent from 20 leads down to 15.5 and the next one to 13.5.")
+    ax = _panel(f, (58, 40, 552, 262), (-4, 21), (-300, 1000), (1, 100), (0, 5, 10, 15, 20), (-200, 0, 200, 400, 600, 800, 1000))
+    ax.label(-4, 1000, "watts too much or too little", "ink", 13, "start", dy=-14)
+    ax.label(21, -300, "metres a second", "ink", 13, "end", dy=33)
+    ax.seg(-4, 0, 21, 0, "ink", 1.8)
+    g = lambda v: 0.2 * v**3 - 30 * v - 50  # noqa: E731
+    slope = lambda v: 0.6 * v * v - 30  # noqa: E731
+    ax.seg(-4, -50 + 120, 5.5, -50 - 165, "warn", 2.2)
+    _walk916(ax, g, _path916(g, slope, 20, 2), "done")
+    ax.plot(lambda v: g(v) if g(v) <= 1000 else None, "path", 3)
+    ax.dot(0, -50, "path")
+    ax.dot(20, g(20), "path")
+    ax.dot(-5 / 3, 0, "warn")
+    ax.label(-5 / 3, 0, "−1.67", "warn", 14, "start", dx=2, dy=-15, bold=True)
+    ax.dot(20, 0, "done")
+    ax.label(20, 0, "20", "done", 14, dy=18, bold=True)
+    ax.dot(15.476, 0, "done")
+    ax.label(15.476, 0, "15.5", "done", 14, "start", dx=2, dy=18, bold=True)
+    ax.dot(13.0084, 0, "ink", hollow=True)
+    ax.label(13.0084, 0, "13.0", "ink", 14, "end", dx=-8, dy=-13, bold=True)
+    return f
+
+
+@figure("nw-angle")
+def _():
+    f = Fig(680, 330, "Left: the start 0.5 and twelve guesses for x squared plus 1, joined by lines. They jump up and down between −2.4 and 2.8 without order. Right: a half circle with the angles that belong to the first five guesses, numbered 0 to 4. The angles are 63.4, 126.9, 73.7, 147.5 and 115.1 degrees. Each is twice the one before, with half turns left out.")
+    ax = _panel(f, (44, 40, 330, 246), (0, 12), (-4, 4), (1, 1), (0, 2, 4, 6, 8, 10, 12), (-4, -2, 0, 2, 4))
+    ax.label(0, 4, "guess", "ink", 13, "start", dy=-14)
+    ax.label(12, -4, "round", "ink", 13, "end", dy=33)
+    ax.seg(0, 0, 12, 0, "ink", 1.6)
+    x, pts = 0.5, []
+    for k in range(13):
+        pts.append((k, x))
+        x = (x - 1 / x) / 2
+    f.poly([(ax.X(a), ax.Y(b)) for a, b in pts], "muted", None, 1.4)
+    for a, b in pts:
+        ax.dot(a, b, "path")
+    cx, cy, r = 536, 252, 118
+    f.line(cx - r - 14, cy, cx + r + 14, cy, "ink", 1.6)
+    f.arc(cx, cy, r, 0, 180, "ink", 2)
+    t = math.atan2(1, 0.5)
+    for k in range(5):
+        px, py = cx + r * math.cos(t), cy - r * math.sin(t)
+        f.line(cx, cy, px, py, "warn" if k == 0 else "path", 2)
+        f.dot(px, py, "warn" if k == 0 else "path")
+        f.text(cx + (r + 16) * math.cos(t), cy - (r + 16) * math.sin(t) + 5, str(k), "warn" if k == 0 else "path", 15, bold=True)
+        t = 2 * t % math.pi
+    f.text(cx, cy + 26, "the angle doubles in each round", "ink", 13, bold=True)
+    return f
+
+
+@figure("nw-fast")
+def _():
+    f = Fig(700, 340, "Left: the relative error in per cent for x from 1 to 4. The start swings between minus 3.44 and plus 3.40, falling and rising twice. After one round the error is a line just below 0, never lower than minus 0.18. Right: the error after one round against the error before it, both in per cent. A curve like an upside-down parabola with its top at 0. At minus 3.42 it has the value minus 0.174 and at plus 3.42 the value minus 0.178.")
+    ax = _panel(f, (48, 40, 330, 246), (1, 4), (-4, 4), (0.25, 1), (1, 2, 3, 4), (-4, -2, 0, 2, 4))
+    ax.label(1, 4, "error in per cent", "ink", 13, "start", dy=-14)
+    ax.label(4, -4, "*x*", "ink", 15, "end", dy=33)
+    ax.seg(1, 0, 4, 0, "ink", 1.6)
+
+    def miss(x):
+        e = 0 if x < 2 else 1 if x < 4 else 2
+        code = 190.43243014812469 - (127 + e + x / 2**e - 1) / 2
+        k = math.floor(code)
+        return 2.0 ** (k - 127) * (1 + code - k) * math.sqrt(x) - 1
+
+    after = lambda d: -1.5 * d * d - 0.5 * d**3  # noqa: E731
+    ax.plot(lambda x: 100 * miss(x), "path", 3, samples=900)
+    ax.plot(lambda x: 100 * after(miss(x)), "done", 3, samples=900)
+    ax.label(2.55, 2.4, "the start", "path", 14, bold=True)
+    ax.label(2.02, -0.2, "after one round", "done", 14, "start", dx=26, dy=17, bold=True)
+    bx = _panel(f, (450, 40, 230, 246), (-4, 4), (-0.24, 0.02), (1, 0.02), (-4, -2, 0, 2, 4), (-0.2, -0.1, 0))
+    bx.label(-4, 0.02, "error after, per cent", "ink", 13, "start", dy=-14)
+    bx.label(4, -0.24, "error before, per cent", "ink", 13, "end", dy=33)
+    bx.seg(-4, 0, 4, 0, "ink", 1.6)
+    bx.plot(lambda p: 100 * after(p / 100), "done", 3, domain=(-3.9, 3.9))
+    for p, name, side in ((-3.42, "−0.174", "start"), (3.42, "−0.178", "end")):
+        bx.seg(p, 0, p, 100 * after(p / 100), "muted", 1.3, dash=True)
+        bx.dot(p, 100 * after(p / 100), "warn")
+        bx.label(p, 100 * after(p / 100), name, "warn", 13, side, dx=10 if p < 0 else -10, dy=14, bold=True)
+    return f

@@ -2274,3 +2274,185 @@ def _(a):
     a("paper, two numbers near 2,218", rounds_to((0.8 - skew(1.0001)) / 1e-8 / 1000, "2.218") and rounds_to((p * l1 + skew(1.0001) * h2) / 1e-4 / 1000, "2.218"), says="Two numbers near 2,218 are subtracted")
     fam = lambda al, t: (t - t**al) / (al * (al - 1))
     a("paper, work it", rounds_to(0.2**1.1, "0.170268") and rounds_to(fam(1.1, 0.2), "0.2703") and rounds_to(0.2 * 1.609438, "0.3219") and rounds_to(fam(1.01, 0.2), "0.3161") and close(fam(2, 0.3), (0.3 - 0.09) / 2) and fam(3, 1) == 0, says="At α = 1.01 the value is 0.3161, on the way.")
+
+
+# ----- 9.16 Newton's method -----
+
+
+def _newton916(f, d, x, rounds):
+    """The guesses of the bare rule, the start first. Stops early at a level place."""
+    xs = [x]
+    for _ in range(rounds):
+        if d(x) == 0:
+            break
+        x = x - f(x) / d(x)
+        xs.append(x)
+    return xs
+
+
+def _shown916(xs, places):
+    return [f"{x:.{places}f}" for x in xs]
+
+
+@page(S + "newtons-method/")
+def _(a):
+    exp, ln, sqrt, sin, cos, pi = math.exp, math.log, math.sqrt, math.sin, math.cos, math.pi
+    sinh, cosh = math.sinh, math.cosh
+    go, show = _newton916, _shown916
+
+    tank = lambda t: t - sin(t) - pi / 2
+    slope = lambda t: 1 - cos(t)
+    theta = go(tank, slope, 2, 9)[-1]
+    share = lambda depth: (lambda t: (t - sin(t)) / (2 * pi))(2 * math.acos(1 - depth / 0.8))
+    a("the mark on the stick", rounds_to(0.8 * (1 - cos(theta / 2)), "0.477") and rounds_to(theta / 2, "1.154941") and rounds_to(share(0.4), "0.196") and close(2 * math.acos(0.5), 2 * pi / 3), says="= 0.477 \\text{ metres}")
+    a("Chen's four numbers", show(go(tank, slope, 2, 3), 6) == ["2.000000", "2.339014", "2.310063", "2.309881"], says="2, 2.3390, 2.310063, 2.309881.")
+    a("Ben's halvings", 1 / 2**20 < 1e-6 and tank(2) < 0 < tank(3), says="Twenty rounds, and you have six decimals.")
+    a("step 1", rounds_to(tank(2), "-0.4801") and rounds_to(slope(2), "1.4161") and rounds_to(0.4801 / 1.4161, "0.3390"), says="\\frac{0.4801}{1.4161} = 0.3390")
+    g = go(tank, slope, 2, 4)
+    a("step 2, the table", _all([(tank(g[1]), "0.0491"), (slope(g[1]), "1.6949"), (g[2] - g[1], "-0.0290"), (tank(g[2]), "0.000304"), (slope(g[2]), "1.6737"), (g[3] - g[2], "-0.000182"), (slope(g[3]), "1.6736")]), says="| 3 | 2.310063 | 0.000304 | 1.6737 | −0.000182 |")
+    from fractions import Fraction as Fr
+    c, cd = lambda x: x**3 - 2 * x - 5, lambda x: 3 * x * x - 2
+    xs = go(c, cd, Fr(2), 5)
+    err = [float(x - xs[5]) for x in xs[:5]]
+    a("step 2, the equation of 1669", _all([(err[0], "-0.095"), (err[1], "0.0054"), (err[2], "0.000017"), (err[3] * 1e10, "1.6"), (err[4] * 1e20, "1.4")]) and round(xs[4] * 10**19) == 20945514815423265915, says="| 4 | 2.0945514815423265915 |")
+    a("step 2, the law", [f"{abs(err[k + 1]) / err[k] ** 2:.3f}" for k in range(4)] == ["0.609", "0.561", "0.563", "0.563"] and 2.0**-66 < 1.5e-20 < 2.0**-65, says="gives 0.609, 0.561, 0.563 and 0.563")
+    r = float(xs[5])
+    a("step 3, K", rounds_to(6 * r, "12.567") and rounds_to(cd(r), "11.161") and rounds_to(12.567 / 2 / 11.161, "0.563") and rounds_to(1 / 0.563, "1.8"), says="\\frac{12.567}{2 \\cdot 11.161} = 0.563")
+    a("step 3, 0.9 squared", _all([(0.9**2, "0.81"), (0.9**4, "0.66"), (0.9**8, "0.43")]), says="it becomes 0.81, 0.66, 0.43")
+    a("step 3, when to stop", rounds_to(sin(theta) / 2 / slope(theta), "0.221") and rounds_to(0.221 * 0.000182**2 * 1e9, "7") and abs(g[3] - theta) < 8e-9, says="= 7 \\cdot 10^{-9}$$")
+    a("step 4, nearly level", rounds_to(tank(0.5), "-1.5502") and rounds_to(slope(0.5), "0.1224") and rounds_to(1.5502 / 0.1224, "12.7") and rounds_to(go(tank, slope, 0.5, 1)[1], "13.2"), says="= 12.7$$, and the new guess 13.2")
+    q, qd = lambda x: x**3 - 2 * x + 2, lambda x: 3 * x * x - 2
+    near = go(q, qd, 0.1, 60)
+    a("step 4, a circle", go(q, qd, 0, 4) == [0, 1, 0, 1, 0] and sorted(show(near[-2:], 6)) == ["0.000000", "1.000000"] and close(q(-1.7692923542), 0, abs_=1e-8), says="a solution exists at −1.769")
+    h, hd = lambda x: x * exp(-x), lambda x: (1 - x) * exp(-x)
+    run = go(h, hd, 2, 4)
+    a("step 4, a run", show(run, 2) == ["2.00", "4.00", "5.33", "6.56", "7.74"] and _all([(h(run[0]), "0.27"), (h(run[1]), "0.073"), (h(run[2]), "0.026"), (h(run[3]), "0.009")]), says="0.27, 0.073, 0.026, 0.009")
+    a("step 4, the cube root", close(5 - math.cbrt(5) / (math.cbrt(5) / 15), -10), says="$$x - 3x = -2x$$")
+    b, bd = lambda x: x**3 - 3 * x + 2, lambda x: 3 * x * x - 3
+    a("step 4, a double zero", show(go(b, bd, 2, 5), 3) == ["2.000", "1.556", "1.298", "1.155", "1.080", "1.040"] and close(b(5), (5 - 1) ** 2 * (5 + 2)), says="1.556, 1.298, 1.155, 1.080, 1.040")
+    w = go(lambda x: x * x + 1, lambda x: 2 * x, 0.5, 5)
+    a("step 4, no zero", show(w, 2) == ["0.50", "-0.75", "0.29", "-1.57", "-0.47", "0.84"], says="−0.75, 0.29, −1.57, −0.47, 0.84")
+    safe = go(tank, slope, pi, 6)
+    five = go(lambda t: t - sin(t) - pi / 10, slope, pi, 8)
+    a("step 5, the safe start", show(safe[:3], 4) == ["3.1416", "2.3562", "2.3103"] and rounds_to(safe[3], "2.30988") and all(u > v for u, v in zip(safe[:4], safe[1:5])) and abs(five[6] - five[8]) < 1e-9 < abs(five[4] - five[8]), says="3.1416, 2.3562, 2.3103, 2.30988")
+    mid = (0.5 + 2 * pi) / 2
+    a("step 5, the net", rounds_to(mid, "3.39") and show(go(tank, slope, mid, 3)[1:], 5) == ["2.34116", "2.31009", "2.30988"], says="so halve: 3.39")
+    e1, e1d = lambda x: exp(x) - 1000, lambda x: exp(x)
+    far = go(e1, e1d, 1, 400)
+    k = next(i for i in range(1, 400) if abs(far[i] - ln(1000)) < 1e-9)
+    a("step 6, the exponential", rounds_to(far[1], "367.9") and rounds_to(far[2], "366.9") and rounds_to(far[3], "365.9") and 366 <= k <= 370 and abs(go(e1, e1d, 8, 5)[-1] - ln(1000)) < 1e-9, says="It takes 368 rounds to get back.")
+    F, Fd = lambda v: 0.0032 * v**4 - 3 * v - 162, lambda v: 0.0128 * v**3 - 3
+    a("step 7, the godwit", _all(list(zip(go(F, Fd, 15, 3)[1:], ["16.119", "16.0070", "16.0058"]))), says="From v = 15: 16.119, 16.0070, 16.0058.")
+    t0, t1 = 2.0, 2.4
+    s1 = tank(t1) - tank(t0) - slope(t0) * (t1 - t0)
+    bend = 2 * s1 / (t1 - t0) ** 2
+    a("derivation, the miss", sin(t0) > bend > sin(t1), says="+ \\tfrac12 f''(c)\\,(t - x)^2 \\end{aligned}$$")
+    a("derivation, the new error", all((x2 := x - tank(x) / slope(x)) > theta and min(sin(x), sin(theta)) <= 2 * slope(x) * (x2 - theta) / (x - theta) ** 2 <= 1 for x in (2.0, 2.2, 2.5, 3.0)), says="x_{\\text{new}} - r = \\frac{f''(c)}{2f'(x)}\\,(x - r)^2")
+
+    L, Ld = lambda v: v + 2 * exp(20 * (v - 1.8)) - 5, lambda v: 1 + 40 * exp(20 * (v - 1.8))
+    v = go(L, Ld, 1.8, 4)
+    a("example 1, the table", show(v[:4], 4) == ["1.8000", "1.8293", "1.8235", "1.8231"] and _all([(L(v[1]), "0.4206"), (Ld(v[1]), "72.83"), (v[2] - v[1], "-0.0058"), (L(v[2]), "0.0231"), (Ld(v[2]), "64.99"), (v[3] - v[2], "-0.0004"), (L(v[3]), "0.0001"), (Ld(v[3]), "64.54")]), says="| 2 | 1.8293 | 0.4206 | 72.83 | −0.0058 |")
+    vol = go(L, Ld, 1.8, 9)[-1]
+    slow = go(L, Ld, 5, 80)
+    k = next(i for i in range(80) if abs(slow[i] - vol) < 1e-6)
+    a("example 1, the current and the slow start", rounds_to(5 - vol, "3.1769") and rounds_to((5 - vol) / 100, "0.0318") and rounds_to((5 - 1.82) / 0.05, "64") and 67 <= k <= 70 and len(str(int(exp(64)))) == 28 and close(20 * 46.2, 924), says="needs 69 rounds")
+    H, Hd = lambda v: v - 1.8 - 0.05 * ln((5 - v) / 2), lambda v: 1 + 0.05 / (5 - v)
+    key = [1.8]
+    for _ in range(3):
+        key.append(1.8 + 0.05 * ln((5 - key[-1]) / 2))
+    a("example 1, the logarithm", _all(list(zip(go(H, Hd, 1, 2)[1:], ["1.8244", "1.823137"]))) and _all(list(zip(key[1:], ["1.8235", "1.82313", "1.823137"]))) and 1.01 < Hd(1) < Hd(2.5) <= 1.0201 and rounds_to(0.05 / (5 - vol), "0.016") and close(3.2 / 0.02, 160), says="1.8244 and 1.823137")
+    kep = lambda M: ((lambda E: E - 0.967 * sin(E) - M), (lambda E: 1 - 0.967 * cos(E)))
+    E = go(*kep(0.05), 1.017, 8)
+    f, d = kep(0.05)
+    a("example 2, the rounds", _all([(E[1], "0.7229"), (E[2], "0.6022"), (E[3], "0.5804"), (E[4], "0.57968"), (E[8], "0.579681"), (f(E[0]), "0.14453"), (d(E[0]), "0.4914"), (E[1] - E[0], "-0.2941"), (f(E[1]), "0.03317"), (d(E[1]), "0.2749"), (E[2] - E[1], "-0.1207"), (f(E[2]), "0.00444"), (d(E[2]), "0.2031"), (E[3] - E[2], "-0.0219"), (f(E[3]), "0.00013"), (d(E[3]), "0.1913"), (E[4] - E[3], "-0.0007")]) and abs(E[4] - E[8]) < 1e-6 < abs(E[3] - E[8]), says="| 0.7229 | 0.03317 | 0.2749 | −0.1207 |")
+    count = {}
+    for M in (0.01, 1):
+        path = go(*kep(M), M + 0.967, 12)
+        count[M] = (next(i for i in range(12) if abs(path[i] - path[-1]) < 1e-6), 0.967 * sin(path[-1]) / 2 / (1 - 0.967 * cos(path[-1])), path[0] - path[-1])
+    a("example 2, early and late", count[0.01][0] == 6 and count[1][0] == 2 and _all([(count[0.01][1], "1.89"), (count[1][1], "0.344"), (count[0.01][2], "0.74"), (count[1][2], "0.06"), (1 / count[0.01][1], "0.53"), (1 / count[1][1], "2.9")]), says="\\tfrac{0.9114}{2 \\cdot 1.3231} = 0.344")
+    wild = go(*kep(1), 0, 13)
+    a("example 2, the innocent start", show(wild[1:7], 1) == ["30.3", "-22.4", "-9.8", "-3.9", "-0.6", "4.5"] and rounds_to(wild[13], "1.9114") and abs(wild[12] - 1.9114) > 1e-7, says="30.3, −22.4, −9.8, −3.9, −0.6, 4.5")
+    a("example 2, where it is", rounds_to(17.8 * (1 - 0.967 * cos(E[8])), "3.40") and rounds_to(0.05 / 2 / pi * 76, "0.605"), says="17.8 · (1 − 0.8090) = 3.40")
+    flow = lambda t: (t - sin(t)) ** (5 / 3) / (2 * pi * t ** (2 / 3))
+    fd = lambda t: flow(t) * (5 / 3 * (1 - cos(t)) / (t - sin(t)) - 2 / 3 / t)
+    want = lambda goal: ((lambda t: flow(t) - goal), fd)
+    wrong, right = go(*want(1.05), 2 * pi, 6), go(*want(1.05), 3, 7)
+    a("example 3, two answers", show(wrong[:4], 4) == ["6.2832", "5.8119", "5.7956", "5.7955"] and rounds_to(30 * (1 - cos(wrong[-1] / 2)), "59.1") and rounds_to(fd(2 * pi), "-0.106") and show(right[1:6], 4) == ["4.4746", "4.7476", "4.8243", "4.8315", "4.8316"] and rounds_to(30 * (1 - cos(right[-1] / 2)), "52.4") and rounds_to(30 * (1 - cos(right[-1] / 2)) / 60, "0.87"), says="= 52.4 \\text{ centimetres}")
+    top = _root913(fd, 4.5, 6)
+    odd = go(*want(1.05), 5.3, 12)
+    lost = go(*want(1.10), 5.0, 6)
+    a("example 3, two surprises", rounds_to(fd(5.3), "-0.005") and rounds_to(odd[1], "10.4") and rounds_to(odd[-1], "8.1348") and rounds_to(30 * (1 - cos(odd[-1] / 2)), "48.0") and rounds_to(flow(top), "1.076") and rounds_to((1 - cos(top / 2)) / 2, "0.94") and show(lost, 2) == ["5.00", "5.47", "4.79", "5.20", "6.61", "5.05", "5.57"], says="5.00, 5.47, 4.79, 5.20, 6.61, 5.05, 5.57")
+    a("wrong 1", rounds_to(h(10), "0.0005"), says="at 10 the value is 0.0005")
+
+    a(1, _all([(go(lambda x: x * x - 7, lambda x: 2 * x, 3, 1)[1], "2.6667"), (go(lambda x: x**3 + x - 1, lambda x: 3 * x * x + 1, 1, 1)[1], "0.7500"), (go(lambda x: 3 * x - 12, lambda x: 3, 100, 1)[1], "4"), (go(lambda x: ln(x) - 1, lambda x: 1 / x, 2, 1)[1], "2.6137"), (go(lambda x: exp(x) - 5, exp, 2, 1)[1], "1.6767"), (go(lambda x: sin(x) - x / 2, lambda x: cos(x) - 0.5, 2, 1)[1], "1.9010"), (sin(1.9010) - 0.9505, "-0.0045")]), says="(a) 2.6667. (b) 0.7500. (c) 4. (d) 2.6137. (e) 1.6767. (f) 1.9010.")
+    cube = lambda x: (2 * x + 20 / x**2) / 3
+    rec = [0.1]
+    for _ in range(3):
+        rec.append(rec[-1] * (2 - 7 * rec[-1]))
+    bad = [0.3]
+    for _ in range(2):
+        bad.append(bad[-1] * (2 - 7 * bad[-1]))
+    a(2, rounds_to(cube(3), "2.7407") and rounds_to(cube(cube(3)), "2.7147") and rounds_to(20 ** (1 / 3), "2.7144") and _all(list(zip(rec[1:], ["0.13", "0.1417", "0.142848"]))) and rounds_to(1 - 7 * rec[3], "0.0000656") and close(1 - 7 * rec[2], (1 - 7 * rec[1]) ** 2, rel=1e-9) and _all([(1 - 7 * bad[0], "-1.1"), (1 - 7 * bad[1], "1.21"), (1 - 7 * bad[2], "1.46")]), says="(a) The Babylonian rule. (b) $$\\tfrac13\\left(2x + \\tfrac{a}{x^2}\\right)$$; 2.7407 and 2.7147. (c) The first form divides by a. (d) 0.13, 0.1417, 0.142848. (e) From every start between 0 and $$\\tfrac2a$$.")
+    halves, keys = [1.5, 1.25, 1.125, 1.1875, 1.21875], [0.7640, 0.7221, 0.7504, 0.7314, 0.7442]
+    cosine = go(lambda x: x - cos(x), lambda x: 1 + sin(x), 0.75, 3)
+    dub = [3.5, 3.25, 3.125, 3.0625, 3.03125]
+    steps = lambda xs: [v - u for u, v in zip(xs, xs[1:])]
+    a(3, [abs(s) for s in steps(halves)] == [0.25, 0.125, 0.0625, 0.03125] and all(abs(v / u + 0.67) < 0.01 for u, v in zip(steps(keys), steps(keys)[1:])) and show(cosine, 6) == ["0.750000", "0.739111", "0.739085", "0.739085"] and rounds_to(0.7442 - cosine[-1], "0.0051") and all(v / u == 0.5 for u, v in zip(steps(dub), steps(dub)[1:])), says="(A) halving, 1.2. (B) a key with the slope −0.67, 0.7. (C) Newton, all six. (D) a double zero, near 3.0.")
+    u3, u3d = lambda x: (x + 3) * (x - 1) * (x - 4) / 6, lambda x: (3 * x * x - 4 * x - 11) / 6
+    ends = {x: go(u3, u3d, x, 40)[-1] for x in (-5, -1.2, 0, 2.6, 3, 6)}
+    a(4, _all([(ends[-5], "-3"), (ends[-1.2], "4"), (ends[0], "1"), (ends[2.6], "-3"), (ends[3], "4"), (ends[6], "4"), (u3(-1.2), "3.432"), (u3d(-1.2), "-0.3133"), (go(u3, u3d, -1.2, 1)[1], "9.75"), (u3(2.6), "-2.0907"), (u3d(2.6), "-0.1867"), (go(u3, u3d, 2.6, 1)[1], "-8.6")]) and close(go(u3, u3d, 3, 1)[1], 6) and close(u3d(3), 2 / 3), says="(a) A to −3, F to 4. (c) B to 4, D to −3, E to 4. A start does not find the nearest zero, but the one that its tangents lead to.")
+    a(5, close(2 + 1 / 4, 2.25) and rounds_to(1.75**2, "3.06") and rounds_to(1 + cos(1) / sin(1), "1.64") and rounds_to(1 - (1 - cos(1)) / (1 + sin(1)), "0.7504") and rounds_to(sin(math.radians(2)), "0.0349") and rounds_to(0.8**10, "0.107") and show(go(lambda x: x**5, lambda x: 5 * x**4, 1, 4)[1:], 4) == ["0.8000", "0.6400", "0.5120", "0.4096"], says="(1) sign, (2) f was not brought to one side, (3) level start, (4) degrees, (5) a zero that counts five times.")
+    gt, gd = lambda x: sin(x) - x * cos(x) - pi / 2, lambda x: x * sin(x)
+    goat = go(gt, gd, 2, 6)
+    grass = lambda x: 1 + (x * cos(x) - sin(x)) / pi
+    a(6, _all([(grass(2 * pi / 3), "0.39"), (goat[1], "1.90608"), (goat[2], "1.905696"), (goat[-1], "1.905696"), (gt(2), "0.17079"), (gd(2), "1.81859"), (gt(goat[1]), "0.000699"), (gd(goat[1]), "1.79995"), (20 * cos(goat[-1] / 2), "11.587"), (gd(goat[-1]) / pi, "0.573"), (10 * sin(goat[-1] / 2), "8.15"), (0.1 / 8.15 * 0.573, "0.0070")]) and close(grass(goat[-1]), 0.5, abs_=1e-9), says="(a) 39 per cent. (c) a = 1.905696, 11.59 metres. (d) By about 0.7 per cent of the meadow.")
+    sv, sd = lambda r: (1 + r) ** 84 - 1 - 100 * r, lambda r: 84 * (1 + r) ** 83 - 100
+    low, high = go(sv, sd, 0.001, 9), go(sv, sd, 0.00459, 9)
+    valley = (100 / 84) ** (1 / 83) - 1
+    a(7, _all([(sv(0.001), "-0.012417"), (sd(0.001), "-8.734"), (low[1], "-0.000422"), (low[2], "-0.000032"), (valley, "0.0021"), (16 / 3486, "0.00459"), (sv(0.00459), "0.010141"), (sd(0.00459), "22.844"), (high[1], "0.004146"), (high[2], "0.004092"), (high[-1], "0.0040916"), ((1 + high[-1]) ** 12, "1.0502")]) and abs(low[-1]) < 1e-12 and close(100 * ((1 + high[-1]) ** 84 - 1) / high[-1], 10000, rel=1e-6) and 84 * 83 // 2 == 3486, says="(a) r = 0, from the multiplication. (b) To 0. (c) At 0.0021; start to the right of it. (d) 0.409 per cent a month. (e) 5.02 per cent.")
+    vin, vd = lambda x: x**3 + 18 * x * x - 18.01 * x - 0.18, lambda x: 3 * x * x + 36 * x - 18.01
+    drop = go(vin, vd, 1, 8)
+    raw = lambda n: n**3 + 1.8e-5 * n * n - 1.801e-11 * n - 1.8e-19
+    a(8, _all([(vin(1), "0.81"), (vd(1), "20.99"), (drop[1], "0.9614"), (vin(drop[1]), "0.0312"), (vd(drop[1]), "19.374"), (drop[2], "0.95980"), (6 - math.log10(drop[-1]), "6.018"), (-1.8e-19 / 1.801e-11 * 1e8, "-1.0"), (go(vin, vd, 0, 9)[-1], "-0.0099"), (go(vin, vd, -20, 12)[-1], "-18.95")]) and close(raw(drop[-1] * 1e-6) * 1e18, 0, abs_=1e-9), says="(a) −10⁻⁸ after one round. (c) 0.9598. (d) 6.02. (e) A step small against the guess.")
+    f1, d1 = lambda x: cos(x) * cosh(x) - 1, lambda x: -sin(x) * cosh(x) + cos(x) * sinh(x)
+    f2, d2 = lambda x: cos(x) - 1 / cosh(x), lambda x: -sin(x) + sinh(x) / cosh(x) ** 2
+    bars = [go(f2, d2, k * pi / 2, 6)[-1] for k in (3, 5, 7)]
+    a(9, _all([(cosh(1.5 * pi), "55.6634"), (go(f1, d1, 1.5 * pi, 1)[1], "4.73035"), (go(f2, d2, 1.5 * pi, 1)[1], "4.73004"), (f1(4), "-18.85"), (d1(4), "2.83"), (f2(4), "-0.690"), (d2(4), "0.793"), (go(f1, d1, 4, 1)[1], "10.66"), (go(f2, d2, 4, 1)[1], "4.87"), (bars[0], "4.7300"), (bars[1], "7.8532"), (bars[2], "10.9956"), ((bars[1] / bars[0]) ** 2, "2.76"), ((bars[2] / bars[0]) ** 2, "5.40")]), says="(a) Because $$\\tfrac{1}{\\cosh x}$$ is nearly 0 there. (b) 4.73035 and 4.73004. (c) The first form is nearly level at 4. (d) 1 : 2.76 : 5.40.")
+    ride = lambda P: ((lambda v: 0.2 * v**3 + 4 * v - P), (lambda v: 0.6 * v * v + 4))
+    hill = ((lambda v: 0.2 * v**3 - 30 * v - 50), (lambda v: 0.6 * v * v - 30))
+    old, new = go(*ride(200), 8, 9), go(*ride(230), 10, 9)[-1]
+    warm = go(*ride(230), old[-1], 1)[1]
+    a(10, _all([(old[1], "9.547"), (old[2], "9.339"), (old[-1], "9.334"), (3.6 * old[-1], "33.6"), (new, "9.8414"), (warm, "9.8675"), (warm - new, "0.026"), (1.2 * new / 2 / (0.6 * new**2 + 4), "0.1"), (go(*hill, 0, 1)[1], "-1.67"), (go(*hill, 0, 9)[-1], "-1.70"), (sqrt(50), "7.07")]) and _all(list(zip(go(*hill, 20, 4)[1:], ["15.48", "13.48", "13.03", "13.008"]))), says="(a) 9.547 and 9.339. (b) 9.8675, an error of 0.026. (d) −1.67. (e) v = 20, or any speed that is surely too high.")
+    a(11, all(rounds_to(v / u, s) for u, v, s in ((0.0904, 0.0606, "0.670"), (0.0606, 0.0405, "0.668"), (0.0405, 0.0271, "0.669"))) and rounds_to(0.0904 * 8 / 27, "0.0268") and rounds_to(sqrt(2e-16 / 3) * 1e9, "8") and close(go(lambda x: (x - 2) ** 3, lambda x: 3 * (x - 2) ** 2, 5, 1)[1] - 2, 3 * (1 - 1 / 3)), says="(b) 3. (c) It jumps to and fro. (e) To about $$10^{-8}$$: half of the digits.")
+    sec = [Fr(2), Fr(21, 10)]
+    for _ in range(3):
+        x, y = sec[-2], sec[-1]
+        sec.append(y - c(y) * (y - x) / (c(y) - c(x)))
+    miss = [abs(float(x - xs[5])) for x in sec]
+    x, y, n = Fr(3), Fr(2), Fr(5)
+    a(12, _all([(miss[2], "0.00030"), (miss[3] * 1e7, "9.2"), (miss[4] * 1e10, "1.6"), (0.563 * 0.00030 * 0.00000092 * 1e10, "1.6"), (1.618**2, "2.618")]) and y - (y * y - n) * (y - x) / (y * y - x * x) == (x * y + n) / (x + y) and rounds_to((1 + sqrt(5)) / 2, "1.618"), says="(b) The product of the two errors over x + y. (c) dₙ₊₁ = dₙ + dₙ₋₁, Fibonacci. (d) 1.618. (e) The secant method.")
+    cot = lambda t: cos(t) / sin(t)
+    turn = lambda x: (x - 1 / x) / 2
+    ring = [cot(pi / 7)]
+    for _ in range(3):
+        ring.append(turn(ring[-1]))
+    z = [1 + 1j]
+    for _ in range(3):
+        z.append(turn(z[-1]))
+    a(13, close(turn(0.5), -0.75) and rounds_to(math.atan2(1, 0.5), "1.10715") and close(cot(2 * math.atan2(1, 0.5)), -0.75) and turn(1) == 0 and show(ring, 4) == ["2.0765", "0.7975", "-0.2282", "2.0765"] and _all([(0.00008 * 2**10, "0.08"), (0.00008 * 2**14, "1.3")]) and z[1] == 0.25 + 0.75j and close(z[2].real, -0.075) and close(z[2].imag, 0.975) and rounds_to(z[3].real, "0.0017") and rounds_to(z[3].imag, "0.9973"), says="(b) Doubling the angle. (c) 1; and cot $$\\tfrac\\pi7$$ = 2.0765. (d) About 14 rounds. (e) To i.")
+
+    code = lambda x: math.frexp(x)[1] - 1 + 127 + (2 * math.frexp(x)[0] - 1)
+    back = lambda c: (1 + (c - math.floor(c))) * 2.0 ** (math.floor(c) - 127)
+    const = {k: k / 2**23 for k in (0x5F3759DF, 0x5F37642F, 0x5F375A86)}
+    begin = lambda x, k=0x5F3759DF: back(const[k] - code(x) / 2)
+    after = lambda y, x: y / 2 * (3 - x * y * y)
+    a("the paper, x = 16", rounds_to(const[0x5F3759DF], "190.4324") and code(16) == 131 and rounds_to(begin(16), "0.24155") and rounds_to(after(0.24155, 16), "0.24958") and rounds_to(3 - 16 * 0.24155**2, "2.06646") and rounds_to(begin(16) / 0.25 - 1, "-0.034") and rounds_to(after(begin(16), 16) * 4 - 1, "-0.0017"), says="= 0.120775 \\cdot 2.06646 = 0.24958")
+    a("the paper, the error law", all(close(after((1 + e) / sqrt(3), 3) * sqrt(3) - 1, -1.5 * e * e - 0.5 * e**3, rel=1e-6) for e in (-0.034, 0.01, 0.2)) and _all([(-1.5 * 0.034376**2, "-0.0017726"), (0.5 * 0.034376**3, "0.0000203"), (-1.5 * 0.034376**2 + 0.5 * 0.034376**3, "-0.0017523")]), says="-\\tfrac32\\delta^2 - \\tfrac12\\delta^3")
+    rows = {}
+    for k in const:
+        rel = [begin(1 + i / 4000, k) * sqrt(1 + i / 4000) - 1 for i in range(12000)]
+        lo, hi = -min(rel), max(rel)
+        rows[k] = [100 * v for v in (lo, hi, 1.5 * lo**2 - 0.5 * lo**3, 1.5 * hi**2 + 0.5 * hi**3)]
+    a("the paper, three constants", all(abs(v - s) < 0.00021 for k, line in ((0x5F3759DF, (3.4376, 3.3960, 0.1752, 0.1749)), (0x5F37642F, (3.4213, 3.4213, 0.1736, 0.1776)), (0x5F375A86, (3.4365, 3.3976, 0.1751, 0.1751))) for v, s in zip(rows[k], line)), says="| …5a86 | 3.4365 | 3.3976 | 0.1751 and 0.1751 |")
+    a("the paper, a slip", 0xB759DF - 0x400000 == 0x7759DF and 0xB759DF < 0x4000000, says="0x400000 is right, and then the result is right too")
+    a("the paper, work it", rounds_to(begin(3), "0.5912") and rounds_to(after(0.5912, 3), "0.57685") and rounds_to(begin(3) * sqrt(3) - 1, "0.024") and rounds_to(1 - after(begin(3), 3) * sqrt(3), "0.0009") and rounds_to(1.5 * 0.0017523**2 * 1e6, "4.606") and rounds_to(sqrt(3) - 1, "0.73") and rounds_to(0.0342**2 / 3, "0.00039") and close(0.034365 - 0.033976, 0.00039, abs_=1e-5), says="0.034365 − 0.033976 = 0.00039")

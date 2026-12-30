@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/exponentials-and-logarithms/
   - /math/differential-calculus/the-mean-value-theorem/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/newtons-method/
 ---
 
 ## The problem

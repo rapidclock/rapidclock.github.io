@@ -1382,6 +1382,87 @@ function lens(p) {
 }
 /* end of lens */
 
+/* Newton's method, one round for each step: the tangent at the guess and the place where it meets the axis. */
+const TANGENTS = {
+  bowl: { label: "x²/8 − 2", tip: "", f: (x) => (x * x) / 8 - 2, d: (x) => x / 4, zeros: [-4, 4] },
+  wave: { label: "4·sin x", tip: "try 1.5", f: (x) => 4 * Math.sin(x), d: (x) => 4 * Math.cos(x), zeros: [-3, -2, -1, 0, 1, 2, 3].map((k) => k * Math.PI) },
+  circle: { label: "x³/8 − x + 2", tip: "try 0", f: (x) => x ** 3 / 8 - x + 2, d: (x) => (3 * x * x) / 8 - 1, zeros: [-3.5385847] },
+  run: { label: "6x·e^(−x)", tip: "try 2", f: (x) => 6 * x * Math.exp(-x), d: (x) => 6 * (1 - x) * Math.exp(-x), zeros: [0] },
+  root: { label: "3 · cube root of x", tip: "try 1", f: (x) => 3 * Math.cbrt(x), d: (x) => 1 / Math.cbrt(x) ** 2, zeros: [0] },
+  double: { label: "(x − 2)²/4", tip: "try 7", f: (x) => (x - 2) ** 2 / 4, d: (x) => (x - 2) / 2, zeros: [2] },
+  none: { label: "x²/4 + 1", tip: "try 1", f: (x) => (x * x) / 4 + 1, d: (x) => x / 2, zeros: [] },
+};
+
+function newton(p) {
+  const s = TANGENTS[p.which] || TANGENTS.bowl;
+  const start = num(p.start, 8, -9, 9);
+  const still = 5e-7;
+  // The guesses, until they stand still, the tangent is level or 60 rounds are over.
+  const xs = [start];
+  let stop = "";
+  while (xs.length <= 60 && !stop) {
+    const x = xs[xs.length - 1];
+    const y = s.f(x);
+    if (Math.abs(y) < 1e-14) stop = "zero";
+    else if (Math.abs(s.d(x)) < 1e-12) stop = "level";
+    else {
+      xs.push(x - y / s.d(x));
+      if (Math.abs(y / s.d(x)) < still) stop = "still";
+      else if (Math.abs(xs[xs.length - 1]) > 1e6) stop = "gone";
+    }
+  }
+  const last = xs[xs.length - 1];
+  const rounds = xs.length - 1;
+  const settled = stop === "still" || stop === "zero";
+  const near = s.zeros.length ? s.zeros.reduce((u, v) => (Math.abs(v - start) < Math.abs(u - start) - 1e-9 ? v : u)) : NaN;
+  const back = xs.length > 40 && Math.abs(xs[40] - xs[38]) < 1e-6 && Math.abs(xs[40] - xs[39]) > 0.01;
+  const verdict = () => {
+    if (settled) {
+      const slow = rounds > 12 ? ` That took ${rounds} rounds. The curve only touches the axis there, and each round just halves the distance.` : "";
+      const other = Math.abs(last - near) > 0.01 ? ` The zero nearest to the start is ${show(near, 3)}, but the tangents have led to another one.` : "";
+      return `The guess stands still at ${show(last, 6)}.${slow}${other}`;
+    }
+    if (back) return `The guesses go round between ${show(xs[40], 3)} and ${show(xs[39], 3)} for ever.`;
+    if (stop === "gone") return "Each guess is further away than the one before. The rounds never come back.";
+    if (!s.zeros.length) return "The guesses jump about without end, because there is no zero to find.";
+    return `After 60 rounds the guess is ${show(last, 1)} and still moving away. The curve sinks towards the axis there, and the tangents run after a zero that it does not have.`;
+  };
+  const fn = curve("fn", s.f, "path", { width: 3 });
+  const head = (k, text) => [note("fn-t", 0, s.label, "path"), note("qn", 1, `round ${k}. ${text}`, "active")];
+  const old = (k) => xs.slice(0, k).flatMap((x, i) => (inView(x, 0) ? [{ k: "dot", id: `old${i}`, x: sx(x), y: sy(0), r: 4, state: "muted" }] : []));
+  const upright = (id, x, state) => (Math.abs(x) <= VIEW.x[1] ? [segment(id, x, 0, x, Math.max(VIEW.y[0], Math.min(VIEW.y[1], s.f(x))), state, { width: 2.4, dashed: true })] : []);
+  const steps = [];
+  for (let k = 0; k < xs.length && k < 7; k += 1) {
+    const x = xs[k];
+    const y = s.f(x);
+    const m = s.d(x);
+    const base = [...fn, ...old(k), ...upright("tall", x, "warn"), ...(inView(x, y) ? [{ k: "dot", id: "on", x: sx(x), y: sy(y), r: 6, state: "path" }] : []), ...mark("now", x, 0, show(x, 3), "warn", xs[k + 1] > x ? { dx: -7, dy: y > 0 ? 28 : -12, anchor: "end" } : { dx: 7, dy: y > 0 ? 28 : -12 })];
+    const read = [{ label: "guess", value: show(x, 6), state: "warn" }, { label: "height", value: show(y, 4), state: "path" }, { label: "slope", value: show(m, 4), state: "compare" }];
+    if (k === xs.length - 1) {
+      // No next guess: a level tangent, or a start that is a zero already.
+      const flat = stop === "level";
+      steps.push({
+        prims: [...head(k + 1, flat ? "a level tangent" : "nothing left to do"), ...(flat ? curve("tan", () => y, "compare", { width: 2.4 }) : []), ...base],
+        caption: flat ? `At ${show(x, 3)} the tangent is level. It never meets the axis, so there is no next guess.` : `At ${show(x, 6)} the height is 0. ${k ? verdict() : "The start is a zero already."}`,
+        panels: read,
+      });
+      break;
+    }
+    const next = xs[k + 1];
+    const reach = curve("tan", (v) => y + m * (v - x), "compare", { width: 2.4, from: Math.max(VIEW.x[0], Math.min(x, next) - 0.6), to: Math.min(VIEW.x[1], Math.max(x, next) + 0.6) });
+    const land = mark("next", next, 0, show(next, 3), "done", next < x ? { dx: -7, dy: y > 0 ? 28 : -12, anchor: "end" } : { dx: 7, dy: y > 0 ? 28 : -12 });
+    const step = Math.abs(y / m) < still ? "Height divided by slope is less than a millionth, so the guess hardly moves." : `Height divided by slope is ${show(y / m, 6)}. Take it away from ${show(x, 6)}: the tangent meets the axis at ${show(next, 6)}.`;
+    const out = Math.abs(next) > VIEW.x[1];
+    const end = k === xs.length - 2 || k === 6 || out;
+    let text = out && inView(x, 0) ? `${step} That is outside the picture.` : step;
+    if (end) text = `${text} ${out && settled && rounds > k + 1 ? "The rounds go on out there. " : ""}${k === 6 && settled && rounds > 7 ? "It is not over yet. " : ""}${verdict()}`;
+    steps.push({ prims: [...head(k + 1, "the tangent lands"), ...reach, ...base, ...land], caption: text, panels: [...read, { label: "next guess", value: show(next, 6), state: "done" }] });
+    if (out) break;
+  }
+  return { steps };
+}
+/* end of newton */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1502,6 +1583,11 @@ const FAMILIES = {
     title: "Two zeros under the glass",
     fields: [{ name: "which", label: "quotient", type: "select", value: "two", options: Object.entries(LENSES).map(([value, one]) => ({ value, label: one.label })) }, slider("zoom", "magnification: 10 to the power", 0, 3, 0.25, 0), slider("power", "height: magnification to the power", 1, 3, 1, 1)],
     build: lens,
+  },
+  newton: {
+    title: "Newton's method, round by round",
+    fields: [{ name: "which", label: "curve", type: "select", value: "bowl", options: Object.entries(TANGENTS).map(([value, one]) => ({ value, label: one.tip ? `${one.label} (${one.tip})` : one.label })) }, slider("start", "start", -9, 9, 0.25, 8)],
+    build: newton,
   },
   columns: {
     title: "An area between two staircases",

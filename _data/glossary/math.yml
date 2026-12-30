@@ -751,6 +751,10 @@
 - term: "nested intervals"
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "Closed intervals that each lie inside the one before, with lengths that go to 0. Exactly one number lies in all of them."
+- term: "Newton's method"
+  also: ["Newton-Raphson method"]
+  home: /math/differential-calculus/newtons-method/
+  definition: "To solve f(x) = 0, replace a guess x by x − f(x)/f′(x), the place where the tangent crosses the axis, and repeat. Near a simple zero the number of correct digits doubles in every round. Far from one it promises nothing."
 - term: "normal (of a line)"
   also: ["normal"]
   auto: false
@@ -909,6 +913,9 @@
   also: ["quadrants"]
   home: /math/trigonometry/the-unit-circle/
   definition: "One of the four quarters into which the two axes cut the plane."
+- term: "quadratic convergence"
+  home: /math/differential-calculus/newtons-method/
+  definition: "Each error is about a fixed number times the square of the one before, so the number of correct digits doubles in every round."
 - term: "quadratic equation"
   also: ["quadratic equations"]
   home: /math/algebra-refresher/quadratics/
@@ -1026,6 +1033,9 @@
   also: ["secant lines"]
   home: /math/functions/reading-a-graph/
   definition: "The straight line through two points of a graph. Its slope is the average rate of change between them."
+- term: "secant method"
+  home: /math/differential-calculus/newtons-method/
+  definition: "Newton's method with the slope between the last two points in place of the derivative. It needs one new value of the function in each round, and the number of digits grows by the factor 1.6."
 - term: "second derivative"
   also: ["second derivatives"]
   home: /math/differential-calculus/the-second-derivative/
