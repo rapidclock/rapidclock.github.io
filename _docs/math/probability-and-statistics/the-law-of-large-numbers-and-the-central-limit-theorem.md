@@ -8,7 +8,7 @@ prereqs:
   - /math/probability-and-statistics/tail-bounds/
   - /math/probability-and-statistics/the-normal-distribution-in-one-and-many-dimensions/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/estimating-parameters/
 ---
 
 ## The problem

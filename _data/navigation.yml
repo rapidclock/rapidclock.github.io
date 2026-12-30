@@ -1517,6 +1517,8 @@
       url: /math/probability-and-statistics/tail-bounds/
     - title: The Law of Large Numbers and the Central Limit Theorem
       url: /math/probability-and-statistics/the-law-of-large-numbers-and-the-central-limit-theorem/
+    - title: Estimating Parameters
+      url: /math/probability-and-statistics/estimating-parameters/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

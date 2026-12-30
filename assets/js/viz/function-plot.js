@@ -3116,6 +3116,63 @@ function adding(p) {
 }
 /* end of adding */
 
+/* Worlds: above, what the world p would give in n tries, with the bar that was really seen; below, how well each world explains it. */
+function worlds(p) {
+  const n = Math.round(num(p.n, 20, 5, 100));
+  const seen = num(p.seen, 35, 0, 100) / 100;
+  const world = num(p.world, 20, 1, 99) / 100;
+  const k = Math.round(n * seen);
+  const logs = [0];
+  for (let i = 1; i <= n; i++) logs.push(logs[i - 1] + Math.log(i));
+  const chance = (q, j) => {
+    if (q <= 0) return j === 0 ? 1 : 0;
+    if (q >= 1) return j === n ? 1 : 0;
+    return Math.exp(logs[n] - logs[j] - logs[n - j] + j * Math.log(q) + (n - j) * Math.log(1 - q));
+  };
+  const X = (v) => 62 + 456 * v;
+  const top = 168;
+  const low = 340;
+  const prims = [];
+  let most = 0;
+  for (let j = 0; j <= n; j++) most = Math.max(most, chance(world, j));
+  const best = k / n;
+  const peak = chance(best, k);
+  const high = Math.max(most, peak);
+  const wide = Math.min(9, 200 / n);
+  for (let j = 0; j <= n; j++) {
+    const h = (132 * chance(world, j)) / high;
+    if (h < 0.4 && j !== k) continue;
+    const x = X(j / n);
+    prims.push({ k: "path", id: `b${j}`, points: [[x - wide, top], [x - wide, top - h], [x + wide, top - h], [x + wide, top]], closed: true, fill: true, state: j === k ? "active" : "muted", width: j === k ? 2.4 : 1.2 });
+  }
+  prims.push({ k: "path", id: "g1", points: [[42, top], [538, top]], state: "path", width: 1.4 });
+  const hill = [];
+  for (let i = 0; i <= 200; i++) hill.push([X(i / 200), low - (118 * chance(i / 200, k)) / high]);
+  prims.push({ k: "path", id: "hill", points: hill, state: "path", width: 3 });
+  prims.push({ k: "path", id: "g2", points: [[42, low], [538, low]], state: "path", width: 1.4 });
+  const here = low - (118 * chance(world, k)) / high;
+  prims.push({ k: "path", id: "stem", points: [[X(world), low], [X(world), here]], state: "active", width: 2.4 });
+  prims.push({ k: "dot", id: "now", x: X(world), y: here, r: 7, state: "active" });
+  for (let i = 0; i <= 5; i++) {
+    prims.push({ k: "text", id: `t${i}`, x: X(i / 5), y: 360, text: i === 0 ? "0" : show(i / 5, 1), size: 13, state: "path" });
+  }
+  prims.push({ k: "text", id: "l1", x: 290, y: 26, text: `share of hits that the world ${show(world, 2)} gives`, size: 13, state: "path" });
+  prims.push({ k: "text", id: "l2", x: 290, y: 384, text: "world p: how well does it explain the data?", size: 13, state: "path" });
+  const now = chance(world, k);
+  const ratio = now / peak;
+  const small = (v) => (v < 0.0005 ? "less than 0.0005" : show(v, 3));
+  return {
+    prims,
+    caption: `Seen: ${k} of ${n}. In the world p = ${show(world, 2)} this has the chance ${small(now)}. The best world is ${show(best, 3)}, where it has the chance ${show(peak, 3)}.`,
+    panels: [
+      { label: "chance of the data", value: small(now) },
+      { label: "compared with the best", value: small(ratio) },
+      { label: "width of the hill", value: k === 0 || k === n ? "no parabola at the edge" : show(Math.sqrt((best * (1 - best)) / n), 3) },
+    ],
+  };
+}
+/* end of worlds */
+
 /* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
 function strides(p) {
   const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
@@ -5750,6 +5807,16 @@ const FAMILIES = {
       slider("n", "copies n", 1, 40, 1, 5),
     ],
     build: adding,
+  },
+  worlds: {
+    own: true,
+    title: "Ask every world",
+    fields: [
+      slider("world", "world p, per cent", 1, 99, 1, 20),
+      slider("n", "tries n", 5, 100, 5, 20),
+      slider("seen", "hits seen, per cent", 0, 100, 5, 35),
+    ],
+    build: worlds,
   },
   columns: {
     title: "An area between two staircases",

@@ -753,3 +753,76 @@ def _(a):
     a("paper e", _all([(looks[0], "0.318"), (looks[1], "0.49"), (looks[4], "0.74"), (looks[19], "0.95")]), says="after five layers it is 0.74, and after twenty 0.95")
     a("paper loudness", close(4 * (1.5 - 0.25), 5) and rounds_to(root(5 / 100), "0.22") and 2**-10 == 1 / 1024, says="For 100 units that is still 0.22.")
     a("paper table", _all([(root(0.977 * 0.023 / 10000), "0.0015"), (0.0015 * root(2), "0.0021"), (0.0028 / 0.0021, "1.3")]), says="it has an error of √(p(1 − p)/10,000)")
+
+
+# ----- 14.11 estimating parameters -----
+
+
+def _log_share(p, k, n):
+    return k * math.log(p) + (n - k) * math.log(1 - p)
+
+
+def _top(fn, a, b, n=20000):
+    """The place of the largest value of fn on a fine grid."""
+    return max((a + (b - a) * i / n for i in range(1, n)), key=fn)
+
+
+@page(S + "estimating-parameters/")
+def _(a):
+    root, ln, exp, pi = math.sqrt, math.log, math.exp, math.pi
+    seen = [47, 113, 158, 202, 259, 287, 331, 388]
+    a("three recipes", rounds_to(sum(seen) / 8, "223.1") and rounds_to(2 * sum(seen) / 8 - 1, "445") and (388 - 8) / 8 == 47.5 and 388 + 47.5 == 435.5 == 388 * 9 / 8 - 1, says="So 388 + 47.5 = 435.5.")
+    def spread(n, N=431):
+        s = root(n * (N - n) * (N + 1) / ((n + 1) ** 2 * (n + 2)))
+        return s, 2 * root((N + 1) * (N - n) / (12 * n)), s * (n + 1) / n
+    s = spread(8)
+    a("table", 8 * 432 / 9 == 384 and _all([(s[0], "42"), (root(47**2 + s[0] ** 2), "63"), (s[1], "87"), (s[2], "48"), (spread(32)[1], "42"), (spread(32)[2], "13")]) and 47**2 + 42**2 == 3973 and rounds_to(root(3973), "63"), says="| one more gap | 431 | 48 | 48 |")
+    a("seeds", _all([(1e6 * 0.2**7 * 0.8**13, "0.7"), (1e6 * 0.35**7 * 0.65**13, "2.4"), (1e6 * 0.5**20, "1.0"), (root(0.35 * 0.65 / 20), "0.11"), (root(0.35 * 0.65 / 200), "0.034")]) and close(_top(lambda p: _log_share(p, 7, 20), 0, 1), 0.35, abs_=1e-4), says="for p = 0.35 it is 0.0000024")
+    a("taxi likelihood", all(math.comb(N, 8) < math.comb(N + 1, 8) for N in range(388, 600)), says="The best world is N = 388.")
+    rests = [8, 11, 9, 14, 13]
+    a("bell", all(sum((x - 11) ** 2 for x in rests) <= sum((x - m) ** 2 for x in rests) for m in (10, 10.9, 11.1, 12)), says="least squares is maximum likelihood")
+    a("score", all(close(p * (1 / p) + (1 - p) * (-1 / (1 - p)), 0, abs_=1e-12) and close(p / p**2 + (1 - p) / (1 - p) ** 2, 1 / (p * (1 - p))) for p in (0.1, 0.35, 0.7)), says="I = 1/p + 1/(1 − p) = 1/(p(1 − p))")
+
+    a("ex1", _all([(-ln(0.4) / 10, "0.092"), (root(0.6 * 0.4 / 10), "0.155"), (1 / (10 * 0.4), "0.25"), (0.25 * 0.155, "0.039")]) and close(_top(lambda l: 6 * ln(1 - exp(-10 * l)) - 40 * l, 0.001, 0.4), 0.0916, abs_=1e-4) and rounds_to(1 - exp(-_top(lambda x: -(exp(x) - 1) / x**2, 0.5, 3)), "0.80"), says="So the error is 0.25 · 0.155 = 0.039")
+    a("ex2", close(248 / 400, 0.62) and close(2 * 0.62 - 1, 0.24) and _all([(root(0.62 * 0.38 / 400), "0.024"), (2 * root(0.62 * 0.38 / 400), "0.049"), (root(0.24 * 0.76 / 400), "0.021"), (4 * 0.62 * 0.38 / (0.24 * 0.76), "5"), (root(4 * 0.62 * 0.38 / (0.24 * 0.76)), "2.3"), (0.24 / 0.62, "0.39")]), says="By Bayes: 0.24 · 1/0.62 = 0.39.")
+    rate = _top(lambda l: 60 * ln(l) - 40 * l - 40 * ln(1 - exp(-l)), 0.2, 3)
+    many = lambda N, l, k: N * exp(-l) * l**k / math.factorial(k)
+    all_of = 40 / (1 - exp(-rate))
+    a("ex3", 26 + 9 + 4 + 1 == 40 and 26 + 18 + 12 + 4 == 60 and _all([(rate, "0.874"), (exp(-0.874), "0.417"), (all_of, "69"), (exp(-1.5), "0.22"), (40 / 0.78, "51"), (many(51, 1.5, 1), "17"), (many(51, 1.5, 2), "13"), (many(51, 1.5, 0), "11"), (0.8 / (1 - exp(-0.8)), "1.453"), (0.9 / (1 - exp(-0.9)), "1.517"), (0.87 / (1 - exp(-0.87)), "1.497"), (0.874 / (1 - exp(-0.874)), "1.500")]) and [round(many(all_of, rate, k)) for k in range(5)] == [29, 25, 11, 3, 1], says="should give 25, 11, 3 and 1 animals")
+
+    a(1, close(3 / 40, 0.075) and _all([((0.1 / 0.075) ** 3, "2.370"), ((0.9 / 0.925) ** 37, "0.363"), (2.370 * 0.363, "0.86"), (1 / 0.86, "1.16"), ((0.2 / 0.075) ** 3, "18.96"), ((0.8 / 0.925) ** 37, "0.00465"), (18.96 * 0.00465, "0.088"), (1 / 0.088, "11"), (root(0.075 * 0.925 / 40), "0.042")]), says="(a) 0.075. (b) 1.16 times. (c) 11 times. (d) 0.1 is possible, 0.2 hardly.")
+    a(2, 12 + 19 + 44 + 50 + 230 == 355 and 2 * 71 - 1 == 141 < 230 and 230 + 225 / 5 == 275 == 230 * 6 / 5 - 1, says="(a) 141. (b) It is less than 230. (c) 275. (d) They are no longer allowed.")
+    calls = [2, 0, 1, 4, 3, 1, 0, 2, 5, 2]
+    a(3, sum(calls) == 20 and len(calls) == 10 and rounds_to(root(1 / 5), "0.45") and rounds_to(52 * exp(-2), "7") and close(_top(lambda l: 20 * ln(l) - 10 * l, 0.5, 5), 2, abs_=1e-3), says="(a) 20 ln λ − 10λ. (b) 2. (c) 0.45. (d) 7.")
+    a(4, 36 / 9 == 4 and 25 + 1 == 26 and rounds_to(root(12), "3.5") and close(1 + 12 / 4, 4) and rounds_to(-root(12) / 2, "-1.73"), says="(a) 36, 4, 1, 0. (b) 36, 4, 26, 100. (c) Between 46.5 and 53.5.")
+    off = lambda c: 8 / c**2 + (4 / c - 1) ** 2
+    a(5, sum((x - 11) ** 2 for x in rests) == 26 and sum(rests) == 55 and 26 / 5 == 5.2 and 26 / 4 == 6.5 and _all([(off(4), "0.50"), (off(5), "0.36"), (off(6), "0.333")]) and close(48 / 6**3, 8 / 36), says="(a) 5.2. (b) 6.5. (c) 0.50, 0.36 and 0.33 times σ⁴. (d) n + 1.")
+    sizes = [1.2, 0.5, 2.1, 1.6, 0.9]
+    total = sum(r * r for r in sizes)
+    a(6, close(total, 9.47) and close(sum(sizes), 6.3) and _all([(root(0.947), "0.97"), (1 - exp(-9 / 1.894), "0.991"), (root(2 * ln(1000)), "3.717"), (0.973 * 3.717, "3.6"), (1.26 * 3.717, "4.7"), (1.26 / 0.973, "1.3"), ((1.26 / 0.973) ** 2, "1.7")]) and close(_top(lambda q: -10 * ln(q) - total / (2 * q * q), 0.3, 3), root(0.947), abs_=1e-3), says="(a) 0.97 m. (b) 0.991. (c) 3.6 m. (d) 4.7 m.")
+    p, q = 0.5425, root(0.213)
+    a(7, 298 + 489 + 213 == 1000 and close((2 * 298 + 489) / 2000, p) and _all([(1000 * p * p, "294"), (2000 * p * (1 - p), "496"), (1000 * (1 - p) ** 2, "209"), (root(p * (1 - p) / 2000), "0.0111"), (1 - q, "0.5385"), (root(0.787 / 4000), "0.0140"), ((0.0140 / 0.0111) ** 2, "1.6"), (root(0.213 * 0.787 / 1000), "0.01295")]), says="(a) 0.5425. (b) 294, 496, 209. (c) 0.011. (d) 0.5385. (e) 1,600.")
+    waits = [14, 31, 52, 8, 45, 27, 39, 20, 48]
+    a(8, sum(waits) == 284 and max(waits) == 52 and _all([(520 / 9, "57.8"), (2 * 284 / 9, "63.1"), (57.8 / root(99), "5.8"), (57.8 / root(27), "11.1")]) and 9 * 11 == 3 * 33, says="(a) 52 s. (b) 57.8 s. (c) 63.1 s. (d) 5.8 s and 11.1 s. (e) 33.")
+    a(9, 30 + 24 - 20 == 34 and 30 * 24 / 20 == 36 and rounds_to(20 / 24, "0.83") and close(36 * (1 - 20 / 24) * (1 - 20 / 30), 2), says="(a) 34. (b) 0.83. (c) 36. (d) 2. (e) Larger.")
+    fires = [1.2, 1.5, 1.1, 3.0, 1.8, 7.4, 2.2, 1.3, 1.6, 22]
+    logs = sum(ln(x) for x in fires)
+    a(10, _all([(logs, "8.98"), (10 / logs, "1.11"), (1.11 / root(10), "0.35"), (100**-1.11, "0.006"), (100**-0.76, "0.03"), (100**-1.47, "0.001"), (100**-0.76 / 100**-1.47, "26"), (1.11 / 0.11, "10")]), says="(b) 1.11. (c) ±0.35. (d) 0.006, from 0.001 to 0.03. (e) 10 ha, but nearly undetermined.")
+    e1, e2 = lambda p: p * (1 - p) / 10, lambda p: (10 * p * (1 - p) + (1 - 2 * p) ** 2) / 144
+    a(11, _all([(1 / 12, "0.083"), (e1(0.5), "0.025"), (e2(0.5), "0.017"), (e1(0.05), "0.0048"), (e2(0.05), "0.0089"), (10 / 84, "0.119"), (0.5 - root(0.25 - 10 / 84), "0.14"), (0.5 + root(0.25 - 10 / 84), "0.86")]), says="(a) 0 and 0.083. (c) 0.025 against 0.017, and 0.0048 against 0.0089. (d) Between 0.14 and 0.86.")
+    a(12, rounds_to(100 * pi / 2, "157") and all(close(sum(exp(-l) * l**k / math.factorial(k) * (k / l - 1) ** 2 for k in range(80)), 1 / l) for l in (0.5, 2, 7)), says="(a) 1/λ, yes. (b) 1/σ², 157. (c) Because of giants. (d) The derivative goes past a moving end.")
+    pairs = [(10.1, 10.5), (7.2, 6.8), (12.0, 12.6), (9.3, 9.1)]
+    gaps = sum((x - y) ** 2 for x, y in pairs)
+    a(13, close(gaps, 0.72) and close(gaps / 16, 0.045) and close(gaps / 8, 0.09) and rounds_to(root(0.045), "0.21") and close(root(0.09), 0.3), says="(b) Σ(x − y)²/(4k). (c) σ²/2. (d) 0.21, and 0.30 is right. (e) Too many unknowns.")
+
+    best = (15 + root(53809)) / 394
+    step = lambda v: (125 * v / (2 + v) + 34) / (125 * v / (2 + v) + 72)
+    path = [0.5]
+    for _ in range(6):
+        path.append(step(path[-1]))
+    bend = 125 / (2 + best) ** 2 + 38 / (1 - best) ** 2 + 34 / best**2
+    hidden = 125 * best / (2 + best)
+    whole = (hidden + 34) / best**2 + 38 / (1 - best) ** 2
+    a("paper", 125 + 18 + 20 + 34 == 197 and close(197 * best**2 - 15 * best - 68, 0, abs_=1e-9) and _all([(path[1], "0.608"), (path[2], "0.624"), (path[3], "0.6265"), (path[4], "0.6268"), (bend, "377.5"), (1 / root(bend), "0.051"), (whole, "435.3"), (1 - bend / whole, "0.133"), (hidden, "30"), (125 - hidden, "95"), (1.5 * exp(-rate), "0.63")]), says="So s = 1/√377.5 = 0.051.")
+    a("paper factor", close((step(best + 1e-5) - step(best - 1e-5)) / 2e-5, 0.132778, abs_=2e-6), says="shrinks each time by nearly the same factor, 0.1328")
+    a("paper same place", all(close(v * (1 - v) * (2 + v) * (125 / (2 + v) - 38 / (1 - v) + 34 / v), -197 * v * v + 15 * v + 68) for v in (0.2, 0.5, 0.9)), says="You get −197π² + 15π + 68 = 0")

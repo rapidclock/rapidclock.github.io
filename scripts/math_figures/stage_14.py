@@ -1286,3 +1286,114 @@ def _():
             f.text(ax.X(z), 192, str(z).replace("-", "−"), "ink", 12)
         f.text(ax.X(0), 216, f"{units} unit{'s' if units > 1 else ''}", "ink", 14, bold=True)
     return f
+
+
+# -- 14.11 estimating parameters ------------------------------------------------------------
+
+
+@figure("es-recipes")
+def _():
+    f = Fig(560, 338, "Three hills over the answers from 200 to 700, one under the other, with a vertical line at 431. The hill of the largest number leans against the line from the left. The hill of twice the mean is wide and centred on the line. The hill of one more gap is steeper, falls slowly to the left and ends at 484.")
+    n, taxis = 8, 431
+    left, right = 200, 700
+    X = lambda v: 24 + 512 * (v - left) / (right - left)  # noqa: E731
+    top = lambda m: n / m * math.prod((m - i) / (taxis - i) for i in range(n)) if n <= m <= taxis else 0  # noqa: E731
+    twice = lambda v: math.exp(-(((v - 431) / 87.3) ** 2) / 2) / (87.3 * math.sqrt(2 * math.pi))  # noqa: E731
+    gap = lambda v: top((v + 1) / 1.125) / 1.125  # noqa: E731
+    rows = (("the largest number", top, "active", 384), ("twice the mean", twice, "done", 431), ("one more gap", gap, "path", 431))
+    for i, (name, fn, colour, mean) in enumerate(rows):
+        base = 92 + 98 * i
+        points = [(X(left), base)]
+        for k in range(251):
+            v = left + 2 * k
+            points.append((X(v), base - 3900 * fn(v)))
+        points.append((X(right), base))
+        f.poly(points, colour, colour, 2.6, closed=True)
+        f.line(X(left), base, X(right), base, "ink", 1.3)
+        f.dot(X(mean), base, colour, 5)
+        f.text(X(505), base - 46, name, colour, 14, "start", bold=True)
+    f.line(X(431), 8, X(431), 292, "warn", 2, dash="5 4")
+    for v in (200, 300, 400, 500, 600, 700):
+        f.text(X(v), 308, str(v), "ink", 12.5)
+    f.text(X(450), 330, "answer of the recipe", "ink", 13)
+    return f
+
+
+@figure("es-hill")
+def _():
+    f = Fig(560, 236, "Two hills over the worlds p from 0 to 0.8 with their top at 0.35. The hill for 20 seeds reaches from about 0.1 to 0.65, the hill for 200 seeds from about 0.25 to 0.45.")
+    ax = _Open(f, (24, 14, 512, 170), (0, 0.8), (0, 1.06))
+    for n, colour, width in ((20, "active", 3), (200, "path", 3)):
+        k = 0.35 * n
+        fn = lambda p, n=n, k=k: math.exp(k * math.log(p / 0.35) + (n - k) * math.log((1 - p) / 0.65)) if 0.001 < p < 0.999 else 0  # noqa: E731
+        _curve(ax, fn, 0.002, 0.8, colour, width, 200)
+    f.line(ax.X(0), ax.Y(0), ax.X(0.8), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0.35), ax.Y(0), ax.X(0.35), ax.Y(1), "muted", 1.8, dash="4 4")
+    f.text(ax.X(0.52), ax.Y(0.5), "7 of 20", "active", 14.5, "start", bold=True)
+    f.text(ax.X(0.425), ax.Y(0.93), "70 of 200", "path", 14.5, "start", bold=True)
+    for k in range(9):
+        f.text(ax.X(k / 10), 203, f"{k / 10:.1f}" if k else "0", "ink", 12.5)
+    f.text(280, 229, "world p", "ink", 13)
+    return f
+
+
+@figure("es-germs")
+def _():
+    f = Fig(560, 240, "A curve over the water in each tube from 1 to 50 ml. It falls steeply from 10 at 1 ml, is lowest with 3.6 near 17 ml and rises again to 6.2 at 50 ml. The point at 10 ml has the error 3.9.")
+    ax = _Open(f, (40, 14, 500, 172), (0, 50), (0, 10.4))
+    lam = 0.0916
+    error = lambda v: 100 * math.sqrt((math.exp(lam * v) - 1) / 10) / v  # noqa: E731
+    for y in (2, 4, 6, 8, 10):
+        f.line(ax.X(0), ax.Y(y), ax.X(50), ax.Y(y), "muted", 0.8)
+        f.text(34, ax.Y(y) + 4, str(y), "ink", 12.5, "end")
+    _curve(ax, error, 0.95, 50, "path", 3, 160)
+    f.line(ax.X(0), ax.Y(0), ax.X(50), ax.Y(0), "ink", 1.5)
+    f.dot(ax.X(10), ax.Y(error(10)), "active", 6)
+    f.text(ax.X(10), ax.Y(error(10)) + 24, "our test", "active", 13.5, bold=True)
+    f.dot(ax.X(17.4), ax.Y(error(17.4)), "done", 6)
+    f.text(ax.X(18.6), ax.Y(error(17.4)) + 24, "best", "done", 13.5, bold=True)
+    for v in (0, 10, 20, 30, 40, 50):
+        f.text(ax.X(v), 205, str(v), "ink", 12.5)
+    f.text(290, 231, "ml of water in each tube", "ink", 13)
+    return f
+
+
+@figure("es-lynx")
+def _():
+    f = Fig(560, 260, "Bars of the height 26, 9, 4 and 1 over one, two, three and four pictures. Filled points at 25, 11, 3 and 1 lie near the tops of the bars. Open points at 17, 13, 6 and 2 do not. Over zero pictures there is no bar, only a filled point at 29 and an open one at 11.")
+    ax = _Open(f, (40, 14, 500, 190), (-0.6, 4.6), (0, 31))
+    for y in (0, 10, 20, 30):
+        f.line(ax.X(-0.6), ax.Y(y), ax.X(4.6), ax.Y(y), "ink" if y == 0 else "muted", 1.5 if y == 0 else 0.8)
+        f.text(34, ax.Y(y) + 4, str(y), "ink", 12.5, "end")
+    for k, seen in ((1, 26), (2, 9), (3, 4), (4, 1)):
+        f.rect(ax.X(k - 0.32), ax.Y(seen), ax.X(k + 0.32) - ax.X(k - 0.32), ax.Y(0) - ax.Y(seen), "active", "active", 1.6)
+    f.text(ax.X(0), ax.Y(2), "not seen", "muted", 13, bold=True)
+    for k in range(5):
+        right = 68.64 * math.exp(-0.874) * 0.874**k / math.factorial(k)
+        wrong = 51.5 * math.exp(-1.5) * 1.5**k / math.factorial(k)
+        f.dot(ax.X(k), ax.Y(right), "done", 6)
+        f.hollow(ax.X(k), ax.Y(wrong), "warn", 6)
+        f.text(ax.X(k), 224, str(k), "ink", 13)
+    f.text(290, 250, "pictures of one lynx in the winter", "ink", 13)
+    return f
+
+
+@figure("es-em")
+def _():
+    f = Fig(560, 190, "A long bar for 197 animals, divided into 125, 18, 20 and 34. Below it the same bar with the first part divided again into 95.2 and 29.8. The parts 29.8 and 34 have the same colour, and so have the parts 18 and 20.")
+    scale = 520 / 197
+    x = 20
+    for size, colour, label in ((125, "compare", "125"), (18, "active", "18"), (20, "active", "20"), (34, "done", "34")):
+        f.rect(x, 34, size * scale, 40, colour, colour, 1.6)
+        f.text(x + size * scale / 2, 59, label, "ink", 14.5, bold=True)
+        x += size * scale
+    f.text(20, 24, "seen", "ink", 13.5, "start", bold=True)
+    x = 20
+    for size, colour, label in ((95.17, "muted", "95.2"), (29.83, "done", "29.8"), (18, "active", "18"), (20, "active", "20"), (34, "done", "34")):
+        f.rect(x, 114, size * scale, 40, colour, colour, 1.6)
+        f.text(x + size * scale / 2, 139, label, "ink", 14.5, bold=True)
+        x += size * scale
+    f.text(20, 104, "filled in", "ink", 13.5, "start", bold=True)
+    for a, word, colour in ((47.6, "tells nothing", "muted"), (110.1, "hits", "done"), (144, "misses", "active"), (180, "hits", "done")):
+        f.text(20 + a * scale, 175, word, "ink", 13)
+    return f

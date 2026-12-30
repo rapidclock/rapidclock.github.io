@@ -163,6 +163,10 @@
   also: ["Bernoulli variables", "Bernoulli distribution"]
   home: /math/probability-and-statistics/random-variables-and-their-distributions/
   definition: "A random variable with the values 1 and 0 only, one yes or no. It is 1 with the probability p."
+- term: "bias"
+  auto: false
+  home: /math/probability-and-statistics/estimating-parameters/
+  definition: "How far a recipe for an estimate is off on the average. Its square and the variance together give the mean squared error."
 - term: "big O"
   home: /math/limits-and-continuity/orders-of-growth/
   definition: "A ceiling on growth: f = O(g) says that from some point on, f is at most a fixed multiple of g. It allows f to be far smaller."
@@ -626,6 +630,9 @@
   also: ["elliptic integrals"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
   definition: "An integral that contains the root of a cubic or quartic polynomial, or of 1 − k² sin²θ, and has no antiderivative made of the usual functions. The length of an ellipse and the period of a pendulum lead to one."
+- term: "EM algorithm"
+  home: /math/probability-and-statistics/estimating-parameters/
+  definition: "A way to maximum likelihood when a part of the data is hidden. Fill in what you would expect, estimate as if it were real, and repeat."
 - term: "empty set"
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "The set with no elements at all."
@@ -660,6 +667,10 @@
 - term: "escape speed"
   home: /math/limits-and-continuity/limits-at-infinity-and-infinite-limits/
   definition: "The smallest speed at which a body that is thrown upwards never falls back. At the surface of the Earth it is about 11.2 km/s."
+- term: "estimator"
+  also: ["estimators"]
+  home: /math/probability-and-statistics/estimating-parameters/
+  definition: "A recipe that turns data into an estimate of an unknown number. It is a random variable, so it has an average and a scatter."
 - term: "Euler's constant"
   home: /math/integral-calculus/sums-and-integrals/
   definition: "The number γ = 0.577216…, by which the sum 1 + 1/2 + … + 1/n finally exceeds ln n. It is the area of all the gaps between the bars 1/k and the curve 1/x."
@@ -731,6 +742,9 @@
 - term: "Fibonacci numbers"
   home: /math/advanced-algebra/recurrences/
   definition: "1, 1, 2, 3, 5, 8 and so on. Each number is the sum of the two before it."
+- term: "Fisher information"
+  home: /math/probability-and-statistics/estimating-parameters/
+  definition: "The variance of the slope of the log-likelihood at the truth. For n independent values it is n times as large, and no recipe without bias can have a variance below one over it."
 - term: "fixed point"
   also: ["fixed points"]
   home: /math/advanced-algebra/recurrences/
@@ -1244,6 +1258,9 @@
   auto: false
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
   definition: "The largest member of a set, or the largest value of a function. It has to be a member, so a set can have a least upper bound and no maximum."
+- term: "maximum likelihood"
+  home: /math/probability-and-statistics/estimating-parameters/
+  definition: "A method of estimating: ask every possible world how probable the data would have been with it, and choose the world with the largest answer."
 - term: "mean value"
   also: ["mean value of a function"]
   home: /math/integral-calculus/the-definite-integral/
