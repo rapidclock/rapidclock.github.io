@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/differential-calculus/newtons-method/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/paper-lab/
 ---
 
 In a lesson on the chain rule every problem wants the chain rule. That is good for learning the rule and useless for learning when to use it. Outside, an expression does not say which rule it needs, and a situation does not even say that it is about a derivative. You get a kettle, a tax table, a fish on a line, a page of answers from a program that sounds very sure of itself.

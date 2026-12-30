@@ -46,7 +46,7 @@ The fourth move is the one that people skip, and it is the one that separates an
 
 ## The stages
 
-The track has twenty stages. **Stages 1 to 8 are here now, and Stage 9 has begun**, and the others follow in this order.
+The track has twenty stages. **Stages 1 to 9 are here now**, and the others follow in this order.
 
 | Stage | What it gives you |
 | --- | --- |

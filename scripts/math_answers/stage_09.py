@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import math
+import random
 
 from . import F, close, page, rounds_to
 
@@ -2586,3 +2588,224 @@ def _(a):
         (lambda x: sin(x) / x, lambda x: (x * cos(x) - sin(x)) / x**2),
     ]
     a(24, all(close(_slope(f, x), d(x), rel=1e-6) for f, d in back for x in (0.4, 1.3)) and back[0][0](1) + 9 == 10, says="(a) 2x³ − 2x² + x + C, with C = 9. (b) ⅓ sin 3x. (c) $$e^{x^2}$$. (d) ln(x + 5). (e) arctan x. (f) x eˣ. (g) sin x ⁄ x. (h) No formula.")
+
+
+# ----- Stage 9 paper lab: Leibniz 1684, Rumelhart, Hinton and Williams 1986 -----
+
+
+def _net918(hidden, out, row):
+    """Totals and states of the symmetry network for one row; the bias is the last weight."""
+    sig = lambda x: 1 / (1 + math.exp(-x))
+    low = list(row) + [1]
+    h = [sum(p * q for p, q in zip(low, w)) for w in hidden]
+    o = sum(p * q for p, q in zip([sig(v) for v in h] + [1], out))
+    return h, [sig(v) for v in h], o, sig(o)
+
+
+def _train918(start, eps, most):
+    """The error at every sweep of the network trained as in the paper, until every miss is below 0.2."""
+    rows = [(r, float(r == r[::-1])) for r in itertools.product((0, 1), repeat=6)]
+    rng = random.Random(start)
+    net = [[rng.uniform(-0.3, 0.3) for _ in range(k)] for k in (7, 7, 3)]
+    speed = [[0.0] * k for k in (7, 7, 3)]
+    errors, outputs = [], {}
+    for t in range(most):
+        by, error, worst, seen = [[0.0] * k for k in (7, 7, 3)], 0.0, 0.0, []
+        for r, d in rows:
+            _, h, _, y = _net918(net[:2], net[2], r)
+            seen.append(y)
+            error, worst = error + (y - d) ** 2 / 2, max(worst, abs(y - d))
+            top = (y - d) * y * (1 - y)
+            for j, v in enumerate(h + [1]):
+                by[2][j] += top * v
+            for j in (0, 1):
+                under = top * net[2][j] * h[j] * (1 - h[j])
+                for i, v in enumerate(r + (1,)):
+                    by[j][i] += under * v
+        errors.append(error)
+        outputs[t] = (min(seen), max(seen))
+        if worst < 0.2:
+            break
+        for w, v, g in zip(net, speed, by):
+            for i in range(len(w)):
+                v[i] = -eps * g[i] + 0.9 * v[i]
+                w[i] += v[i]
+    return errors, outputs
+
+
+@page(S + "paper-lab/")
+def _(a):
+    ln, sq, exp = math.log, math.sqrt, math.exp
+    sig = lambda x: 1 / (1 + exp(-x))
+
+    # 1 the definition of dv
+    v = lambda x: x * x / 4
+    a(1, _slope(v, 4, 1e-6) - 2 < 1e-6 and v(4) == 4 and 4 - v(4) / 2 == 2 and _all([(sq(20), "4.472"), (4 / 4.472, "0.894"), (v(4.01), "4.020025"), ((v(4.01) - v(4)) / 0.01, "2.0025"), (math.sin(math.pi / 4), "0.707")]) and 4 / 2 == 2 and v(14) - v(4) == 45 and 10 * 2 == 20, says="(a) Slope 2, B at x = 2, XB = 2, VB = 4.472. (b) 0.894 as printed and 2 with the subtangent. The curve grows by 2.0025 for each unit, so 2 is right. (c) No, a sine stays below 1. (d) The subtangent DX. The first definition has a slip. (e) dv = 20, while the curve grows by 45. Nothing in it is infinitely small.")
+
+    # 2 the product
+    a(2, _all([(5.1 * 3.2 - 15, "1.32"), (5 * 0.2 + 3 * 0.1, "1.3"), (0.1 * 0.2, "0.02"), (5.01 * 3.02, "15.1302"), (5 * 0.02 + 3 * 0.01, "0.13"), (0.01 * 0.02, "0.0002")]) and all(close((x + h) * (w + k) - x * w, x * k + w * h + h * k) for x, w, h, k in ((5, 3, 0.1, 0.2), (-2, 7, 0.3, -1))), says="(a) 1.32 against 1.3, then 0.1302 against 0.13. The leftover falls with the square of the step. (b) The leftover is Δx · Δv. It disappears only in the limit. (c) A constant v would make the product constant, and the two sides would not double together. (d) da = 0. Going back leaves a constant open.")
+
+    # 3 the double sign
+    low = lambda v0, y0, dv, dy: (y0 * dv - v0 * dy) / y0**2
+    odd = [(6, 3, 1, 1), (6, 3, 1, 0.2), (6, 3, -1, 1), (-4, 2, 1, 3), (5, -2, -1, 0.5), (0.3, 7, 2, -2)]
+    a(3, _all([(6.1 / 3.1, "1.9677"), (low(6, 3, 1, 1), "-0.333"), (6.1 / 3.02, "2.0199"), (low(6, 3, 1, 0.2), "0.2"), (low(6, 3, -1, 1), "-1"), ((2 - 6.1 / 3.1) / 0.1, "0.323")]) and all((low(*o) > 0) == ((o[0] + 1e-6 * o[2]) / (o[1] + 1e-6 * o[3]) > o[0] / o[1]) for o in odd), says="(a) It falls, and the lower signs are chosen. (b) It rises, and the lower signs are chosen. (c) The lower signs always, because dv and dy carry their own signs. (d) The true rate is −1, and neither reading gives it.")
+
+    # 4 the bend from the sign of ddv alone
+    four = {"x2": lambda x: x * x, "root": sq, "arch": lambda x: 10 - x * x, "over": lambda x: 1 / x}
+    convex = {k: g(0.9) + g(1.1) > 2 * g(1) for k, g in four.items()}
+    rising = {k: g(1.1) > g(1) for k, g in four.items()}
+    curved = {k: _second(g, 1, 1e-3) > 0 for k, g in four.items()}
+    same = {k: rising[k] == curved[k] for k in four}
+    a(4, {k for k in four if same[k] == (not convex[k])} == {"arch", "over"} and {k for k in four if same[k] == convex[k]} == {"x2", "root"} and curved == convex and [round((1 + 0.1 * (k + 1)) ** 2 - (1 + 0.1 * k) ** 2, 2) for k in range(3)] == [0.21, 0.23, 0.25] and [10 - x * x for x in range(-2, 3)] == [6, 9, 10, 9, 6], says="(a) See the table. (b) For 10 − x² and 1/x. (c) For x² and √x. (d) The sign of ddv alone. The size of the increments tells steepness and not the bend. (e) Increments 3, 1, −1, −3. Only the reading as sizes needs the exception.")
+
+    # 5 contrary flexure
+    cub = lambda x: x**3 - 3 * x * x + 5 * x
+    q4 = lambda x: x**4 + x + 1
+    a(5, all(close(cub(x) - (2 * x + 1), (x - 1) ** 3, abs_=1e-9) for x in (-2, 0.3, 4)) and _second(cub, 0.9, 1e-3) < 0 < _second(cub, 1.1, 1e-3) and all(q4(x) - (x + 1) > 0 for x in (-0.1, 0.1)) and _second(q4, -0.1, 1e-3) > 0 and (-0.1) ** 3 < 0 < 0.1**3, says="(a) At x = 1, with the tangent 2x + 1 and the difference (x − 1)³. (b) All three conditions are met and the bend does not change. (c) The bend changes, and the sentence excludes it. (d) ddv changes its sign. The number of equal roots is odd and at least 3.")
+
+    # 6 the fourth line
+    printed = lambda p, q, x: -q / (p * x ** ((q + p) / q))
+    right = lambda p, q, x: -p / (q * x ** ((p + q) / q))
+    a(6, printed(1, 1, 3) == right(1, 1, 3) and _all([(4.01**-0.5, "0.499376"), ((4.01**-0.5 - 0.5) / 0.01, "-0.0624"), (printed(1, 2, 4), "-0.25"), (right(1, 2, 4), "-0.0625")]) and all(abs(_slope(lambda x: x ** (-p / q), 1.7, 1e-6) - right(p, q, 1.7)) < 1e-6 for p, q in ((1, 2), (3, 2), (2, 5))) and all(close(printed(p, p, 2.3), right(p, p, 2.3)) for p in (1, 2, 5)) and abs(printed(3, 2, 1.7) - right(3, 2, 1.7)) > 0.1, says="(a) A plus, and the line passes. (b) −0.25 against the true −0.0625, so it fails. (c) $$-a\\,dx$$ over $$b\\,\\sqrt[b]{x^{a+b}}$$. (d) Every pair with a = b. His own test was made on the line above.")
+
+    # 7 one root
+    at7 = lambda y: 10 / sq(9 + y * y)
+    a(7, at7(4) == 2 and close(-2 * 8 / 10 / 5, -0.32) and abs(_slope(at7, 4, 1e-6) + 0.32) < 1e-6 and close(-32 / 100, -0.32) and _all([(at7(4.1), "1.9684"), ((at7(4.1) - 2) / 0.1, "-0.316"), (4 * 0.32, "1.28"), (2 + 1.28, "3.28"), (1 / 0.32, "3.125")]), says="(a) dr = 8 dy, 5 dx + 1.6 dy = 0, dx : dy = −0.32. (b) The same. (c) +0.32, and the step along the curve gives −0.316, so the printed minus is wrong. (d) 1.28 long, with D at 3.28, on the far side from A.")
+
+    # 8 the long equation
+    A, B, C, E0, F0, G, H, L, M = -2, 3, 8, 1, 1, 3, 1, 1, 2
+
+    def left(x, y):
+        return x / y + (A + B * x) * (C - x * x) / (E0 * x + F0 * x * x) ** 2 + A * x * sq(G * G + y * y) + y * y / sq(H * H + L * x + M * x * x)
+
+    n, p, q, r, s = 1, 7, 2, 25, 4
+    by_x, by_y = _slope(lambda t: left(t, 4), 1, 1e-6), _slope(lambda t: left(1, t), 4, 1e-6)
+    print_y = -1 / 4 + A * 4 / sq(r) - 2 * 4 / sq(s)
+    print_x = 1 / 4 - 2 * n * p * 3 / q**3 + (-2 * n + p * B) / q**2 + A * sq(r) - 16 * 5 / (2 * s * sq(s))
+    a(8, left(1, 4) == 0 and abs(by_x + 15.25) < 1e-4 and abs(by_y - 2.3375) < 1e-4 and close(print_x, -15.25) and close(print_y, -5.85) and _all([(2.3375 / 15.25, "0.1533"), (15.25 / 2.3375, "6.524"), (4 * 2.3375 / 15.25, "0.613"), (5.85 / 15.25, "0.384")]) and close(0.0625 + 1.6 - 4, -2.3375) and abs(left(1.001, 4.0065)) < 2e-4 and rounds_to(left(1.001, 4), "-0.0153"), says="(a) n = 1, p = 7, q = 2, r = 25, s = 4, sum 0. (b) 3 dx, −2 dx, 3 dx, 8 dy, 5 dx. (c) −15.25 dx + 2.3375 dy = 0. (d) dx : dy = 0.1533, slope 6.524, DX = 0.613. (e) The second half gives −15.25 and is right. In the first half the double sign of the first piece, its yy, and the sign of the second piece are wrong. (f) The piece x : y has one length too many.")
+
+    # 9 refraction
+    f9 = lambda x: sq(16 + (7 - x) ** 2)
+    g9 = lambda x: sq(9 + x * x)
+    w9 = lambda x: 4 * f9(x) + 3 * g9(x)
+    a(9, f9(4) == 5 == g9(4) and close(4 * 3 / 5, 2.4) and close(3 * 4 / 5, 2.4) and w9(4) == 35 and _all([(f9(3.9), "5.0606"), (g9(3.9), "4.9204"), (w9(3.9), "35.004"), (f9(4.1), "4.9406"), (g9(4.1), "5.0804"), (w9(4.1), "35.004")]) and all(_second(w9, x, 1e-3) > 0 for x in (-5, 0, 2, 4, 7, 12)) and abs(_slope(w9, 4, 1e-6)) < 1e-6, says="(a) −h(p − x)/f + rx/g = 0. (b) Two negative pieces would have to add up to 0. The sign of dl is the slip. (c) The angles do not depend on the lengths. QF and FP are then the sines, and h : r = QF : FP. (d) 2.4 on both sides, and ω = 35 against 35.004 on either side. (e) ω bulges downwards everywhere, so the level place is the only one and a least one.")
+
+    # 10 six points
+    six = (-16, -5, 3.5, 9, 16, 35)
+    dist = lambda x, y: [math.hypot(x - t, y) for t in six]
+    up, along = sum(12 / t for t in dist(0, 12)), sum(-(0 - t) / d for t, d in zip(six, dist(0, 12)))
+    a(10, dist(0, 12) == [20, 13, 12.5, 15, 20, 37] and sum(dist(0, 12)) == 117.5 and _all([(up, "4.207"), (along, "1.441"), (along / up, "0.343"), (12 * up / along, "35.0"), (sum(dist(0.1, 12.034)), "117.500")]) and _all(list(zip(dist(0.1, 12.034), ("20.100", "13.070", "12.505", "14.968", "19.941", "36.916")))) and 2**6 == 64 and 2**2 == 4, says="(a) The six differentials add up to 0. The points 4 and 5 lie to the left of the foot. (b) 20, 13, 12.5, 15, 20, 37, g = 117.5, slope 0.343, T2 = 35.0. (c) The sum is 117.500. (d) 4 and 64.")
+
+    # 11 the constant subtangent
+    a(11, _all([(100 * 1.1, "110"), (100 * 1.1**2, "121"), (100 * 1.1**3, "133.1"), (100 * 1.1**10, "259.4"), (100 * 1.01**100, "270.5"), (100 * math.e, "271.8")]) and all(abs(3 * sq(x) / _slope(lambda t: 3 * sq(t), x, 1e-6) - 2 * x) < 1e-4 for x in (0.5, 2, 9)) and abs(100 * exp(0.7) / _slope(lambda t: 100 * exp(t / 10), 7, 1e-6) - 10) < 1e-4, says="(a) The derivative of w is w/a, and $$w = w_0\\,e^{x/a}$$. (b) 110, 121, 133.1 and 259.4, then 270.5, and the true curve 271.8. (c) For all three, each with its own ratio. (d) $$w = C\\sqrt x$$.")
+
+    # 12 the forward pass
+    def forward(w):
+        h1, h2 = sig(w[0]), sig(w[1])
+        o1, o2 = sig(w[2] * h1 + w[3] * h2), sig(w[4] * h1 + w[5] * h2)
+        return h1, h2, o1, o2, ((o1 - 1) ** 2 + o2**2) / 2
+
+    start = [1, -1, 2, -1, -1, 3]
+    h1, h2, o1, o2, err = forward(start)
+    a(12, _all([(h1, "0.7311"), (h2, "0.2689"), (h1, "0.73106"), (h2, "0.26894"), (2 * h1 - h2, "1.1932"), (-h1 + 3 * h2, "0.0758"), (o1, "0.7673"), (o2, "0.5189"), (err, "0.1617")]) and close(h1 + h2, 1), says="(a) Hidden 0.7311 and 0.2689, outputs 0.7673 and 0.5189. (b) E = 0.1617. (c) For 2y₁ − 3y₂ > 1. The bias −1 is the threshold 1 moved to the other side. (d) Yes, E changes smoothly.")
+
+    # 13 symmetry needs a hidden layer
+    rows = list(itertools.product((0, 1), repeat=6))
+    sym = [t for t in rows if t == t[::-1]]
+    tries = [(b, w1, w2) for b in range(-6, 7) for w1 in range(-6, 7) for w2 in range(-6, 7)]
+    a(13, len(sym) == 8 and sum(t[0] for t in sym) == 4 and not any(b > 0 and w1 + w2 + b > 0 and w1 + b < 0 and w2 + b < 0 for b, w1, w2 in tries), says="(a) 8 of 64, 4 of 32, 4 of 32, one in eight each time. (b) The sums of the pairs contradict each other. (c) The rows 000000, 100001, 100000, 000001 give the same four conditions. (d) No. The derivatives exist, but straight functions make the hidden layer useless.")
+
+    # 14, 15 the backward pass
+    e1, e2 = (o1 - 1) * o1 * (1 - o1), o2 * o2 * (1 - o2)
+    y1, y2 = 2 * e1 - e2, -e1 + 3 * e2
+    t1, t2 = y1 * h1 * (1 - h1), y2 * h2 * (1 - h2)
+    by = [t1, t2, e1 * h1, e1 * h2, e2 * h1, e2 * h2]
+    nudge = [_slope(lambda z: forward(start[:k] + [z] + start[k + 1:])[4], start[k], 1e-6) for k in range(6)]
+    a(14, all(abs(u - w) < 1e-6 for u, w in zip(by, nudge)), says="(a) The derivative of the square, then the chain rule with y(1 − y). (b) The weight enters $$x_j$$ multiplied by $$y_i$$. For a bias that factor is 1. (c) Every way from $$y_i$$ to E adds its part. (d) (7) replaces (4), and the work goes from the top down.")
+    moved = forward([w - g for w, g in zip(start, by)])[4]
+    nudged = forward([1, -1, 2, -1, -0.99, 3])[4]
+    a(15, _all([(e1, "-0.0415"), (e2, "0.1295"), (y1, "-0.2126"), (y2, "0.4302"), (t1, "-0.0418"), (t2, "0.0846"), (by[2], "-0.0304"), (by[3], "-0.0112"), (by[4], "0.0947"), (by[5], "0.0348"), (nudged, "0.162667"), (err, "0.161718"), ((nudged - err) / 0.01, "0.095"), (sum(g * g for g in by), "0.0201"), (moved, "0.1424")]) and max(by, key=abs) == by[4], says="(a) Outputs −0.0415 and 0.1295, hidden −0.2126 and 0.4302 for the states, −0.0418 and 0.0846 for the totals. (b) See the table. The weight from hidden 1 to output 2, with 0.0947. (c) 0.095. (d) By 0.0201. In truth it falls by about 0.019.")
+
+    # 16 Leibniz's equation backwards
+    bn, bp, bq, br, bs = p / q**2, n / q**2, -2 * n * p / q**3, A / (2 * sq(r)), -16 / (2 * s * sq(s))
+    a(16, (bn, bp, bq, bs) == (1.75, 0.25, -1.75, -1) and close(br, -0.2) and close(1 / 4 + A * sq(r) + bn * 3 - bp * 2 + bq * 3 + bs * 5, -15.25) and close(-1 / 16 + 8 / 2 + br * 8, 2.3375), says="(a) 1.75, 0.25, −1.75, −0.2 and −1. (b) −15.25 and 2.3375. (c) The same. (d) One run for each letter there, one run for all letters here.")
+
+    # 17 counting
+    family = 24 * 6 + 12 * 6 + 12 * 12 + 12 * 6 + 6 * 24
+    a(17, 6 * 2 + 2 + 3 == 17 and family == 576 and 12 + 12 + 6 + 24 == 54 and family + 54 == 630 and 1500 * 100 * 631 == 94_650_000 and 631 / 2 == 315.5, says="(a) 17. (b) 630. (c) 631 against 2. (d) 94.65 million against 300,000.")
+
+    # 18 a shared weight
+    e18 = lambda w: (2 * w**3 - 1) ** 2 / 2
+    a(18, 3 * -0.375 == -1.125 and abs(_slope(e18, 0.5, 1e-6) + 1.125) < 1e-6 and rounds_to(e18(0.51), "0.26989") and e18(0.5) == 0.28125 and rounds_to(e18(0.51) - e18(0.5), "-0.0114"), says="(a) −0.375 for each. (b) −1.125, the sum. (c) The direction is the same, with a third of the step. (d) Because (5) and (6) use the states of every step.")
+
+    # 19 confident and wrong
+    push = lambda y: y * y * (1 - y)
+    a(19, _all([(push(0.5), "0.125"), (push(0.9), "0.081"), (push(0.99), "0.0098"), (push(0.999), "0.0010"), (4 / 27, "0.148"), (ln(0.8 / 0.2), "1.39"), (ln(0.99 / 0.01), "4.60")]) and close(push(2 / 3), 4 / 27) and all(push(k / 1000) <= 4 / 27 for k in range(1001)) and abs(_slope(lambda x: -ln(1 - sig(x)), 1.3, 1e-6) - sig(1.3)) < 1e-6, says="(a) 0.125, 0.081, 0.0098 and 0.0010. The worst unit is pushed least. (b) At y = 2/3, with 4/27 = 0.148. (c) 1.39, 4.60, and none. (d) It becomes y, and the push grows with the error.")
+
+    # 20 momentum
+    step = [0.0]
+    for _ in range(200):
+        step.append(-1 + 0.9 * step[-1])
+    flip = 0.0
+    for k in range(200):
+        flip = -((-1) ** k) + 0.9 * flip
+    a(20, close(step[-1], -10, rel=1e-6) and rounds_to(-step[7] / 10, "0.52") and rounds_to(abs(flip), "0.53") and close(0.1 / 0.1, 1) and close(0.005 / 0.5, 0.01) and close(0.01 / 0.1, 0.1), says="(a) −ε times the sum of αᵏ g(t − k). (b) 10 times −εg, and 52 per cent of it after 7 sweeps. (c) 0.53 times the plain step. (d) Factors 1, 0.01 and 0.1.")
+
+    # 21 one valley
+    def sweeps(h, alpha):
+        w, move, k = 1.0, 0.0, 0
+        while abs(w) > 0.001 or abs(move) > 0.001:
+            move = -0.1 * h * w + alpha * move
+            w, k = w + move, k + 1
+        return k
+
+    big, small = (1.899 + sq(1.899**2 - 3.6)) / 2, (1.899 - sq(1.899**2 - 3.6)) / 2
+    a(21, _all([(ln(1000) / -ln(0.9), "65.6"), (big, "0.98887"), (small, "0.91013"), (sq(0.9), "0.9487")]) and [math.ceil(ln(1000) / -ln(z)) for z in (0.9, 0.999, big, sq(0.9))] == [66, 6905, 618, 132] and sweeps(1, 0) == 66 and abs(sweeps(1, 0.9) - 132) < 21 and abs(sweeps(0.01, 0.9) - 618) < 15 and close(abs(complex(0.9, 0.3)), sq(0.9)), says="(a) 0.9 and 66 sweeps, 0.999 and 6,905 sweeps. (b) r = 0.98887 and 0.91013. (c) Both have the size 0.9487, and w swings to a stop. (d) 6,905 sweeps against about 618.")
+
+    # 22 weight decay
+    a(22, rounds_to(0.002 / 0.998, "0.002004") and close(-0.01 * -0.02004 + 0.9 * 0.002004, 0.002004) and _all([(0.02004 * 4, "0.080"), (0.02004 * 0.01, "0.0002"), (0.998**1500, "0.05")]), says="(a) 0.002004w. (b) g = −0.02004w. (c) 0.080 and 0.0002. Yes, as the square of the weight. (d) Those on which E does not depend.")
+
+    # 23 equal units stay equal
+    def twin(first):
+        net, speed = [list(first), list(first), [0.2, 0.2, 0.1]], [[0.0] * 7, [0.0] * 7, [0.0] * 3]
+        for _ in range(5):
+            g = [[0.0] * 7, [0.0] * 7, [0.0] * 3]
+            for t in rows:
+                _, h, _, y = _net918(net[:2], net[2], t)
+                top = (y - (t == t[::-1])) * y * (1 - y)
+                for j, u in enumerate(h + [1]):
+                    g[2][j] += top * u
+                for j in (0, 1):
+                    for i, u in enumerate(t + (1,)):
+                        g[j][i] += top * net[2][j] * h[j] * (1 - h[j]) * u
+            for w, m, d in zip(net, speed, g):
+                for i in range(len(w)):
+                    m[i] = -0.1 * d[i] + 0.9 * m[i]
+                    w[i] += m[i]
+        return net
+
+    t23 = twin([0.1, -0.2, 0.3, 0.05, -0.1, 0.2, 0.1])
+    a(23, t23[0] == t23[1] and t23[2][0] == t23[2][1] and t23[0] != [0.1, -0.2, 0.3, 0.05, -0.1, 0.2, 0.1], says="(a) Every line of the computation gives equal results for equal units. (b) Those of the weights from the inputs, and the hidden units stay equal afterwards. (c) No.")
+
+    # 24, 25 the audit of Figure 1
+    hid = [[14.2, -3.6, 7.2, -7.2, 3.6, -14.2, -1.1], [-14.2, 3.6, -7.1, 7.1, -3.6, 14.2, -1.1]]
+    out = [-8.8, -8.8, 6.4]
+    ans = {t: _net918(hid, out, t) for t in rows}
+    off = {t: ans[t][3] for t in rows if t not in sym}
+    worst = max(off, key=off.get)
+    a(24, all(rounds_to(ans[t][1][0], "0.2497") and rounds_to(ans[t][1][1], "0.2497") and rounds_to(ans[t][3], "0.881") for t in sym) and worst == (1, 1, 0, 1, 0, 0) and _all([(off[worst], "0.156"), (ans[worst][1][0], "0.9089"), (ans[worst][1][1], "0.0100"), (ans[worst][2], "-1.686"), (off[(1, 0, 0, 0, 0, 0)], "0.083"), (17.6 * sig(-1.1), "4.40"), (8.8 * sum(ans[worst][1]), "8.09"), ((4.395 + 8.086) / 2, "6.24")]), says="(a) Totals −1.1, states 0.2497, output 0.881. (b) 0.156. (c) 0.083. (d) On above 0.8 and off below 0.2. (e) Between 4.40 and 8.09.")
+    sums = sorted(round(sum(u * w for u, w in zip(t, (14.2, -3.6, 7.2))), 1) for t in itertools.product((0, 1), repeat=3))
+    cancel = lambda w: ["".join(map(str, t)) for t in rows if t not in sym and sum(u * z for u, z in zip(t, list(w) + [-z for z in w[::-1]])) == 0]
+    a(25, sums == [-3.6, 0, 3.6, 7.2, 10.6, 14.2, 17.8, 21.4] and rounds_to(min(y - x for x, y in zip(sums, sums[1:])), "3.4") and sorted(cancel((1, 2, 3))) == ["001011", "110100"] and not cancel((2, 3, 4)) and not cancel((1, 2, 4)) and 3.6 * 512 > 1800, says="(a) −3.6, 0, 3.6, 7.2, 10.6, 14.2, 17.8, 21.4, with the smallest gap 3.4. (b) 110100 and 001011, two rows. (c) No, 2 : 3 : 4 works as well. The three sizes must differ, and none may be the sum of the other two. (d) Double nine times, to 512 times the smallest.")
+
+    # 26 the plain, from this page's own run
+    errors, outputs = _train918(3, 0.1, 5200)
+    calm, seen = _train918(3, 0.03, 1300)
+    e26 = lambda y: (8 * (1 - y) ** 2 + 56 * y * y) / 2
+    a(26, e26(0) == 4 and e26(1 / 8) == 3.5 and all(e26(k / 1000) >= 3.5 for k in range(1001)) and 56 * 0.125 - 8 * 0.125 == 6 and len(errors) - 1 == 5073 and len(calm) - 1 == 1203 and _all(list(zip(errors[:6], ("8.00", "4.41", "3.50", "3.71", "3.86", "3.94")))[1:]) and errors[4600] > 3.9 > errors[4700] and outputs[50][1] < 0.000013 and 0.001 < seen[50][1] < 0.01, says="(a) 4 for y = 0, and least at y = 1/8 with 3.5. (b) About −0.00001 for each of the eight rows. (c) No, the network left it without help. (d) The derivative is 6, and momentum carries the bias far below 0. (e) A slower start does not overshoot to where the slope dies out.")
+
+    # 27 a barrier and the way round it
+    e27 = lambda w, b=0.0: (sig(4 * w + b) ** 2 + (1 - sig(w + b)) ** 2) / 2
+    a(27, _all([(e27(-1), "0.267"), (e27(-0.33), "0.191"), (e27(0), "0.250"), (e27(1.1), "0.519"), (e27(3), "0.501"), (e27(6), "0.500"), (_slope(lambda b: e27(-0.33, b), 0, 1e-6), "-0.106"), (sig(-4), "0.018"), (sig(5), "0.993"), (_slope(lambda b: e27(2, b), 0, 1e-6), "-0.012")]) and abs(_slope(e27, -0.3284, 1e-6)) < 1e-4 and abs(_slope(e27, 1.104, 1e-6)) < 1e-4 and all(e27(k / 10) > 0.4999 for k in range(8, 200)), says="(a) A valley with 0.191 near −0.33, a hill with 0.519 near 1.1, and a plain towards 0.5. From −1 the valley, from 2 the plain. (b) Both totals have the sign of w. (c) −0.106, so it is a hillside. (d) For example w = −3, b = 8. (e) The first output is wrong and sure of itself, so it hardly counts. The extra direction opened the valley. It does not lead off the plain.")
+    a("the table of six points", _all([(12 / 13, "0.923"), (12 / 37, "0.324"), (-5 / 13, "-0.385"), (35 / 37, "0.946")]), says="| dx | −0.8 | −0.385 | 0.28 | 0.6 | 0.8 | 0.946 |")
+    a("the cheap trick", rounds_to((7 * (8 / 9) ** 2 + 56 * (1 / 9) ** 2) / 2, "3.11"), says="= 3.11$$")

@@ -79,6 +79,10 @@
 - term: "average rate of change"
   home: /math/functions/reading-a-graph/
   definition: "How much the output changed, divided by how much the input changed. It is the slope of the straight line between two points of the graph."
+- term: "back-propagation"
+  also: ["reverse mode"]
+  home: /math/differential-calculus/paper-lab/
+  definition: "Finding the derivatives of one result with respect to all the letters of a long calculation in a single run: the rates are carried from the result back to the letters by the chain rule, and where several ways meet they are added."
 - term: "base"
   also: ["bases"]
   auto: false
@@ -493,6 +497,9 @@
   also: ["global maxima", "global minimum", "global minima"]
   home: /math/differential-calculus/maxima-and-minima/
   definition: "The largest value of a function on its whole range, as opposed to a local maximum, which is only the largest among its neighbours. For the smallest value one says global minimum."
+- term: "gradient descent"
+  home: /math/differential-calculus/paper-lab/
+  definition: "Making a function of many letters small by changing every letter a little against its derivative, again and again. It walks downhill, stops at level places of any kind, and nearly stops on a plain."
 - term: "greatest lower bound"
   also: ["infimum"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -1120,6 +1127,9 @@
   also: ["subsets"]
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A set all of whose elements are also in another set."
+- term: "subtangent"
+  home: /math/differential-calculus/paper-lab/
+  definition: "The piece of the axis between the foot of a point of a curve and the place where its tangent meets the axis. Its length is f(x)/f′(x), and for an exponential function it is the same everywhere."
 - term: "sufficient"
   also: ["sufficient condition"]
   auto: false

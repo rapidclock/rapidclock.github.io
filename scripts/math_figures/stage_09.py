@@ -6026,3 +6026,314 @@ def _root_mix9(goal, a, b):
         else:
             a = m
     return (a + b) / 2
+
+
+# -- Stage 9 paper lab ---------------------------------------------------------
+
+
+@figure("lab9-tangent")
+def _():
+    f = Fig(560, 400, "A rising curve over a level axis that starts at A. The point V lies on the curve, X straight below it on the axis. The tangent at V meets the axis at B, left of X. VX is called v, and the piece from B to X is the subtangent. From V a level line dx runs to the right, and from its end an upright line dv goes up to the tangent.")
+    ax = Axes(f, (40, 24, 480, 324), (0, 6.4), (-0.4, 7), grid=99, ticks=99, xname="", yname="", tick_labels=False)
+    ax.seg(0, 0, 6.4, 0, "ink", 2)
+    ax.plot(lambda x: x * x / 4, "path", 3.2, domain=(0, 5.25))
+    ax.seg(1.8, -0.4, 5.45, 6.9, "compare", 2.2)
+    ax.seg(4, 0, 4, 4, "ink", 2.4)
+    ax.seg(4, 4, 5.2, 4, "done", 3)
+    ax.seg(5.2, 4, 5.2, 6.4, "warn", 3)
+    for x, y in ((4, 4), (4, 0), (2, 0), (0, 0)):
+        ax.dot(x, y, "ink")
+    ax.label(0, 0, "A", "ink", 16, dy=24, bold=True)
+    ax.label(2, 0, "B", "ink", 16, dx=12, dy=24, bold=True)
+    ax.label(4, 0, "X", "ink", 16, dx=4, dy=24, bold=True)
+    ax.label(4, 4, "V", "ink", 16, "end", dx=-10, dy=-8, bold=True)
+    ax.label(4, 2, "*v*", "ink", 17, "start", dx=10, dy=5, bold=True)
+    ax.label(4.6, 4, "*dx*", "done", 17, dy=22, bold=True)
+    ax.label(5.2, 5.2, "*dv*", "warn", 17, "start", dx=10, dy=5, bold=True)
+    ax.label(3, 0, "subtangent", "muted", 14, dy=-9, bold=True)
+    ax.label(2.8, 1.96, "curve", "path", 14, "end", dx=-8, dy=-4, bold=True)
+    ax.label(3.05, 2.1, "tangent", "compare", 14, "end", dx=-46, dy=-36, bold=True)
+    return f
+
+
+@figure("lab9-shapes")
+def _():
+    f = Fig(640, 420, "Four small graphs above their axes. Upper row: x squared rises and bulges downwards, and 1 over x falls and bulges downwards. Lower row: the square root of x rises and bulges upwards, and 10 minus x squared falls and bulges upwards.")
+    f.text(210, 22, "rising: *dv* positive", "ink", 15, bold=True)
+    f.text(490, 22, "falling: *dv* negative", "ink", 15, bold=True)
+    panes = (
+        (90, 40, lambda x: x * x, (0.2, 1.8), (0, 3.6), "*x*²", "path", 1.55),
+        (370, 40, lambda x: 1 / x, (0.3, 1.8), (0, 3.6), "1/*x*", "path", 0.42),
+        (90, 236, lambda x: math.sqrt(x), (0.02, 1.8), (0, 1.8), "√*x*", "compare", 1.3),
+        (370, 236, lambda x: 10 - x * x, (0.02, 1.8), (0, 13), "10 − *x*²", "compare", 1.15),
+    )
+    for x0, y0, g, dom, yr, name, colour, at in panes:
+        ax = Axes(f, (x0, y0, 240, 150), (0, 1.9), yr, grid=99, ticks=99, xname="", yname="", tick_labels=False)
+        ax.seg(0, 0, 1.9, 0, "ink", 2)
+        ax.plot(g, colour, 3.2, domain=dom)
+        ax.seg(1, 0, 1, g(1), "muted", 1.4, dash=True)
+        ax.dot(1, g(1), "ink")
+        ax.label(1, 0, "1", "ink", 14, dy=20)
+        side = "end" if x0 == 90 else "start"
+        ax.label(at, g(at), name, colour, 17, side, dx=-12 if side == "end" else 12, dy=-8 if y0 == 40 else -16, bold=True)
+    f.text(42, 118, "*ddv* > 0", "path", 14, "middle", bold=True)
+    f.text(42, 314, "*ddv* < 0", "compare", 14, "middle", bold=True)
+    return f
+
+
+@figure("lab9-root")
+def _():
+    f = Fig(560, 380, "A falling curve through the point Y at x equal to 2 and y equal to 4, with the axis below. The tangent at Y runs down to the right and meets the axis at D, at 3.28. A dashed line through Y rises to the right with the opposite slope and crosses the curve.")
+    ax = _panel(f, (50, 24, 470, 310), (0, 4), (0, 8), (0.5, 1), (0, 1, 2, 3, 4), (0, 2, 4, 6, 8))
+    ax.seg(0, 0, 4, 0, "ink", 2)
+
+    def height(x):
+        return math.sqrt(max(100 / (x * x) - 9, 0))
+
+    ax.plot(height, "path", 3.2, domain=(100 / math.sqrt(73) / 10 + 0.001, 10 / 3), samples=900)
+    ax.seg(0.72, 8, 3.28, 0, "compare", 2.4)
+    ax.seg(0.72, 0, 3.28, 8, "warn", 2, dash=True)
+    ax.seg(2, 0, 2, 4, "ink", 2)
+    ax.dot(2, 4, "ink")
+    ax.dot(3.28, 0, "compare")
+    ax.dot(2, 0, "ink")
+    ax.label(2, 4, "Y", "ink", 16, "end", dx=-20, dy=6, bold=True)
+    ax.label(2, 0, "X", "ink", 16, "end", dx=-8, dy=-10, bold=True)
+    ax.label(3.28, 0, "D", "compare", 16, "start", dx=12, dy=-10, bold=True)
+    ax.label(2.6, 2.12, "tangent", "compare", 14, "end", dx=-8, dy=8, bold=True)
+    ax.label(2.9, 6.8, "with the printed minus", "warn", 14, "end", dx=-14, dy=-6, bold=True)
+    return f
+
+
+@figure("lab9-light")
+def _():
+    f = Fig(560, 380, "A level line SS. C lies above it on the left and E below it on the right. P is the foot of C and Q the foot of E on the line. The way goes from C down to F, a point on the line between P and Q, and on to E with a bend.")
+    u, y0, x0 = 48, 200, 110
+    f.rect(20, y0, 520, 160, "muted", None, 0.01)
+    f.line(24, y0, 536, y0, "ink", 2.4)
+    px, fx, qx = x0, x0 + 3 * u, x0 + 7 * u
+    cy, ey = y0 - 3.4 * u, y0 + 3 * u
+    f.line(px, y0, px, cy, "muted", 2, dash=True)
+    f.line(qx, y0, qx, ey, "muted", 2, dash=True)
+    f.line(px, cy, fx, y0, "path", 3.4)
+    f.line(fx, y0, qx, ey, "compare", 3.4)
+    for x, y in ((px, y0), (fx, y0), (qx, y0), (px, cy), (qx, ey)):
+        f.dot(x, y, "ink")
+    f.text(px, cy - 14, "C", "ink", 17, bold=True)
+    f.text(qx, ey + 26, "E", "ink", 17, bold=True)
+    f.text(px - 8, y0 + 24, "P", "ink", 17, bold=True)
+    f.text(qx + 8, y0 - 12, "Q", "ink", 17, bold=True)
+    f.text(fx - 4, y0 + 26, "F", "ink", 17, bold=True)
+    f.text(34, y0 - 10, "S", "ink", 17, bold=True)
+    f.text(526, y0 - 10, "S", "ink", 17, bold=True)
+    f.text(px - 14, (cy + y0) / 2, "*c*", "muted", 17, "end", bold=True)
+    f.text(qx + 14, (ey + y0) / 2, "*e*", "muted", 17, "start", bold=True)
+    f.text((px + fx) / 2 + 12, (cy + y0) / 2 - 4, "*f*", "path", 18, "start", bold=True)
+    f.text((fx + qx) / 2 - 14, (ey + y0) / 2 + 14, "*g*", "compare", 18, "end", bold=True)
+    f.text((px + fx) / 2, y0 + 22, "*p* − *x*", "ink", 16, bold=True)
+    f.text((fx + qx) / 2 + 14, y0 - 12, "*x*", "ink", 17, bold=True)
+    f.text(430, 60, "density *h*", "path", 15, bold=True)
+    f.text(130, 340, "density *r*", "compare", 15, bold=True)
+    return f
+
+
+_SIX918 = (-16, -5, 3.5, 9, 16, 35)
+
+
+def _height918(x):
+    """The height at which the six distances add up to 117.5."""
+    a, b = 0.0, 40.0
+    for _ in range(60):
+        m = (a + b) / 2
+        if sum(math.hypot(x - p, m) for p in _SIX918) > 117.5:
+            b = m
+        else:
+            a = m
+    return a
+
+
+@figure("lab9-six")
+def _():
+    f = Fig(660, 250, "A level axis with six fixed points called 4 to 9. An arched curve starts on the axis left of the point 5, passes over it and comes down between the points 8 and 9. The point 3 on the curve is joined to all six points by thin lines. Its foot on the axis is called 2. The tangent at 3 meets the axis far to the left at T.")
+    u, x0, y0 = 8.2, 320, 200
+
+    def at(x, y):
+        return x0 + u * x, y0 - u * y
+
+    f.line(12, y0, 648, y0, "ink", 2)
+    f.line(*at(-37, -0.68), *at(16, 17.48), "compare", 2.4)
+    for p in _SIX918:
+        f.line(*at(0, 12), *at(p, 0), "muted", 1.5)
+    xs = [-10.75 + 33.25 * (1 - math.cos(math.pi * k / 160)) / 2 for k in range(161)]
+    f.poly([at(x, _height918(x)) for x in xs], "path", None, 3.4)
+    f.line(*at(0, 12), *at(0, 0), "ink", 1.6, dash=True)
+    for n, p in zip("456789", _SIX918):
+        f.dot(*at(p, 0), "ink")
+        f.text(at(p, 0)[0], y0 + 24, n, "ink", 16, bold=True)
+    f.dot(*at(0, 12), "warn", 5.5)
+    f.dot(*at(-35.03, 0), "compare")
+    f.text(at(0, 12)[0] - 2, at(0, 12)[1] - 16, "3", "warn", 17, bold=True)
+    f.text(at(0, 0)[0], y0 + 24, "2", "ink", 16, bold=True)
+    f.text(at(-35, 0)[0], y0 + 24, "T", "compare", 16, bold=True)
+    f.text(at(20, 0)[0] + 24, at(0, 8)[1], "curve", "path", 14, "start", bold=True)
+    f.text(at(-20, 0)[0] - 6, at(0, 7)[1], "tangent", "compare", 14, "end", bold=True)
+    return f
+
+
+def _net918(f, low, mid, top, names, edges, colour):
+    """The network of Problem 12: input, two hidden units, two outputs, with a label on each connection."""
+    (ix, iy), hidden, outs = low, mid, top
+    ways = [((ix, iy), h) for h in hidden] + [(h, o) for o in outs for h in hidden]
+    for (a, b), (s, t, dx, side, *low) in zip(ways, edges):
+        f.line(*a, *b, "muted", 2)
+        x, y = a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+        f.text(x + dx, y + (low[0] if low else 5), s, colour, 16, side, bold=True)
+    for (x, y), n in zip([(ix, iy)] + list(hidden) + list(outs), names):
+        f.circle(x, y, 25, "ink", "path", 2.2)
+        f.text(x, y + 5, n, "ink", 14, bold=True)
+
+
+@figure("lab9-net")
+def _():
+    f = Fig(520, 420, "One input unit at the bottom with the state 1. It is connected to two hidden units, with the weights 1 and minus 1. The first hidden unit is connected to the first output with 2 and to the second with minus 1. The second hidden unit is connected to the first output with minus 1 and to the second with 3. Wanted at the top are 1 and 0.")
+    outs = ((130, 90), (390, 90))
+    hidden = ((130, 230), (390, 230))
+    edges = (("1", 0.5, -14, "end"), ("−1", 0.5, 14, "start"), ("2", 0.5, -12, "end"), ("−1", 0.7, 6, "start", -12), ("−1", 0.7, -6, "end", -12), ("3", 0.5, 12, "start"))
+    _net918(f, (260, 366), hidden, outs, ("1", "", "", "", ""), edges, "compare")
+    f.text(130, 46, "wanted: 1", "done", 15, bold=True)
+    f.text(390, 46, "wanted: 0", "done", 15, bold=True)
+    f.text(60, 96, "output 1", "ink", 14, bold=True)
+    f.text(464, 96, "output 2", "ink", 14, bold=True)
+    f.text(56, 236, "hidden 1", "ink", 14, bold=True)
+    f.text(466, 236, "hidden 2", "ink", 14, bold=True)
+    f.text(296, 372, "input", "ink", 14, "start", bold=True)
+    return f
+
+
+@figure("lab9-back")
+def _():
+    f = Fig(640, 420, "The same network with derivatives. At the output units minus 0.0415 and 0.1295, at the hidden units minus 0.0418 and 0.0846. On the connections: input to hidden minus 0.0418 and 0.0846, hidden 1 to output 1 minus 0.0304, hidden 2 to output 1 minus 0.0112, hidden 1 to output 2 0.0947, hidden 2 to output 2 0.0348. Arrows at the side point downwards.")
+    outs = ((130, 70), (510, 70))
+    hidden = ((130, 225), (510, 225))
+    edges = (("−0.0418", 0.5, -12, "end"), ("0.0846", 0.5, 12, "start"), ("−0.0304", 0.5, -10, "end"), ("−0.0112", 0.73, 2, "start", -14), ("0.0947", 0.73, -2, "end", -14), ("0.0348", 0.5, 10, "start"))
+    _net918(f, (320, 366), hidden, outs, ("1", "", "", "", ""), edges, "compare")
+    for (x, y), s in zip(outs + hidden, ("−0.0415", "0.1295", "−0.0418", "0.0846")):
+        f.text(x + (-34 if x < 320 else 34), y + 6, s, "warn", 16, "end" if x < 320 else "start", bold=True)
+    f.line(320, 14, 320, 66, "warn", 3, arrow=True)
+    f.text(332, 34, "the way back", "warn", 14, "start", bold=True)
+    f.text(356, 372, "input", "ink", 14, "start", bold=True)
+    return f
+
+
+@figure("lab9-ways")
+def _():
+    f = Fig(660, 360, "Two diagrams of the same calculation: x and y at the bottom, the letters n, p, q, r and s in the middle, E at the top. Left: arrows run upwards from x to n, p, q and s and from y to r, and on to E, in two colours for two runs. Right: arrows run downwards from E to the five letters and on to x and y, all in one colour for one run.")
+    for x0, down in ((20, False), (350, True)):
+        f.text(x0 + 145, 20, "downwards: one run" if down else "upwards: a run for each letter", "ink", 15, bold=True)
+        top = (x0 + 145, 62)
+        mids = [(x0 + 25 + 60 * k, 182) for k in range(5)]
+        x, y = (x0 + 90, 306), (x0 + 215, 306)
+        ways = [(x, mids[k], "path") for k in (0, 1, 2, 4)] + [(y, mids[3], "compare")]
+        ways += [(mids[k], top, "compare" if k == 3 else "path") for k in range(5)]
+        ways += [(x, top, "path"), (y, top, "compare")]
+        for a, b, c in ways:
+            d = math.hypot(b[0] - a[0], b[1] - a[1])
+            ux, uy = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+            p, q = (a[0] + 19 * ux, a[1] + 19 * uy), (b[0] - 21 * ux, b[1] - 21 * uy)
+            if down:
+                p, q, c = (b[0] - 19 * ux, b[1] - 19 * uy), (a[0] + 21 * ux, a[1] + 21 * uy), "warn"
+            f.line(*p, *q, c, 2, arrow=True)
+        for (cx, cy), s in zip([top] + mids + [x, y], ("E", "*n*", "*p*", "*q*", "*r*", "*s*", "*x*", "*y*")):
+            f.circle(cx, cy, 17, "ink", "active", 2)
+            f.text(cx, cy + 6, s, "ink", 16, bold=True)
+    return f
+
+
+@figure("lab9-confident")
+def _():
+    f = Fig(560, 330, "The graph of y squared times 1 minus y between 0 and 1. It rises slowly from 0, reaches 0.148 at two thirds and falls steeply to 0 at 1.")
+    ax = _panel(f, (64, 34, 460, 246), (0, 1), (0, 0.16), (0.1, 0.02), (0, 0.2, 0.4, 0.6, 0.8, 1), (0, 0.04, 0.08, 0.12, 0.16))
+    ax.plot(lambda y: y * y * (1 - y), "path", 3.4)
+    ax.seg(2 / 3, 0, 2 / 3, 4 / 27, "muted", 1.6, dash=True)
+    ax.dot(2 / 3, 4 / 27, "done")
+    ax.label(2 / 3, 4 / 27, "greatest at 2/3", "done", 14, "end", dx=-24, dy=-6, bold=True)
+    ax.dot(0.99, 0.0098, "warn")
+    ax.label(0.99, 0.0098, "very wrong,", "warn", 14, "end", dx=-40, dy=-20, bold=True)
+    ax.label(0.99, 0.0098, "hardly pushed", "warn", 14, "end", dx=-40, dy=-3, bold=True)
+    ax.label(0, 0.16, "push", "ink", 14, "start", dx=12, dy=-10)
+    ax.label(1, 0, "state *y*", "ink", 14, "end", dy=36)
+    return f
+
+
+@figure("lab9-sym")
+def _():
+    f = Fig(660, 470, "Six input units in a column in the middle, a hidden unit on each side and the output unit at the top. The weights to the left hidden unit are 14.2, minus 3.6, 7.2, minus 7.2, 3.6 and minus 14.2 from top to bottom, those to the right one minus 14.2, 3.6, minus 7.1, 7.1, minus 3.6 and 14.2. The hidden units have the bias minus 1.1 and send the weight minus 8.8 to the output unit, whose bias is 6.4.")
+    left, right, top = (96, 286), (564, 286), (330, 44)
+    rows = [(330, 136 + 60 * k) for k in range(6)]
+    names = (("14.2", "−14.2"), ("−3.6", "3.6"), ("7.2", "−7.1"), ("−7.2", "7.1"), ("3.6", "−3.6"), ("−14.2", "14.2"))
+    for h, side, k in ((left, -1, 0), (right, 1, 1)):
+        f.line(h[0], h[1], top[0] + side * 22, top[1] + 12, "compare", 2.4)
+        f.text((h[0] + top[0]) / 2 + side * 14, (h[1] + top[1]) / 2 - 16, "−8.8", "compare", 17, "end" if side < 0 else "start", bold=True)
+        for (x, y), pair in zip(rows, names):
+            f.line(h[0], h[1], x, y, "muted", 1.6)
+            lx = x + side * 62
+            ly = y + (h[1] - y) * 62 / abs(h[0] - x)
+            good = not pair[k].startswith("−")
+            f.text(lx, ly - 5 - 17 * abs(h[1] - y) / abs(h[0] - x), pair[k], "done" if good else "warn", 15, bold=True)
+        f.circle(h[0], h[1], 27, "ink", "path", 2.4)
+        f.text(h[0], h[1] + 5, "−1.1", "ink", 15, bold=True)
+    f.circle(top[0], top[1], 27, "ink", "path", 2.4)
+    f.text(top[0], top[1] + 5, "6.4", "ink", 15, bold=True)
+    for k, (x, y) in enumerate(rows):
+        f.circle(x, y, 17, "ink", "active", 2.2)
+        f.text(x, y + 5, str(k + 1), "ink", 15, bold=True)
+    f.line(280, 286, 380, 286, "ink", 1.6, dash=True)
+    f.text(top[0] + 40, top[1] - 8, "output", "ink", 14, "start", bold=True)
+    f.text(left[0], left[1] + 50, "hidden", "ink", 14, bold=True)
+    f.text(right[0], right[1] + 50, "hidden", "ink", 14, bold=True)
+    return f
+
+
+_LONG918 = ((0, 8.00), (1, 4.41), (2, 3.50), (3, 3.71), (4, 3.86), (6, 3.97), (10, 4.00), (20, 4.00), (100, 4.00), (2000, 4.00), (4000, 4.00), (4300, 4.00), (4500, 4.00), (4600, 3.99), (4640, 3.97), (4660, 3.94), (4670, 3.90), (4680, 3.79), (4690, 3.54), (4700, 3.54), (4720, 3.53), (4760, 3.52), (4800, 3.51), (4840, 3.48), (4880, 3.44), (4900, 3.41), (4920, 3.32), (4940, 3.12), (4960, 2.79), (4980, 2.26), (5000, 1.72), (5020, 1.22), (5040, 0.73), (5060, 0.41), (5073, 0.29))
+_SHORT918 = ((0, 8.00), (1, 6.57), (2, 4.83), (3, 3.80), (4, 3.51), (5, 3.54), (7, 3.72), (10, 3.87), (20, 3.96), (50, 3.97), (70, 3.95), (90, 3.92), (100, 3.88), (110, 3.81), (120, 3.68), (135, 3.52), (150, 3.51), (250, 3.50), (400, 3.50), (500, 3.49), (600, 3.46), (650, 3.42), (700, 3.34), (750, 3.19), (800, 2.96), (850, 2.61), (900, 2.17), (950, 1.75), (1000, 1.33), (1050, 0.94), (1100, 0.63), (1150, 0.43), (1203, 0.29))
+
+
+@figure("lab9-runs")
+def _():
+    f = Fig(660, 350, "The error against the number of sweeps, from 0 to 5,200. The curve for the smaller step drops to 3.5, stays there until about sweep 600 and is at 0.3 after 1,203. The curve for the larger step lies flat at 4.0 until about 4,650, drops to 3.5, waits there for 200 sweeps and falls to 0.3 at 5,073.")
+    ax = _panel915(f, (54, 34, 580, 262), (0, 5200), (0, 5), (500, 0.5), (0, 1000, 2000, 3000, 4000, 5000), (0, 1, 2, 3, 4, 5), lambda v: f"{v:,.0f}", show)
+    for points, colour in ((_LONG918, "warn"), (_SHORT918, "path")):
+        pts = [(ax.X(t), ax.Y(e)) for t, e in points if e <= 5]
+        f.poly(pts, colour, None, 3)
+        f.dot(*pts[-1], colour)
+    ax.label(2600, 4, "*ε* = 0.1", "warn", 16, dy=-12, bold=True)
+    ax.label(1000, 1.33, "*ε* = 0.03", "path", 16, "start", dx=14, bold=True)
+    ax.label(0, 5, "error E", "ink", 14, "start", dx=12, dy=-10)
+    ax.label(5200, 0, "sweeps", "ink", 14, "end", dy=36)
+    return f
+
+
+@figure("lab9-trap")
+def _():
+    f = Fig(620, 350, "The error E against the weight w from minus 5 to 6. From the left it falls into a valley at minus 0.33 with the height 0.19, climbs over a hill at 1.1 with the height 0.52 and then sinks very slowly to 0.5. A point at minus 1 has an arrow into the valley, a point at 2 has an arrow to the right.")
+    ax = _panel(f, (54, 30, 540, 262), (-5, 6), (0, 0.6), (1, 0.1), (-4, -2, 0, 2, 4, 6), (0, 0.2, 0.4, 0.6))
+
+    def s(x):
+        return 1 / (1 + math.exp(-x))
+
+    def err(w):
+        return (s(4 * w) ** 2 + (1 - s(w)) ** 2) / 2
+
+    ax.plot(err, "path", 3.4, samples=700)
+    ax.dot(-0.3284, err(-0.3284), "done")
+    ax.label(-0.3284, err(-0.3284), "valley 0.191", "done", 14, dy=28, bold=True)
+    ax.dot(1.104, err(1.104), "compare")
+    ax.label(1.104, err(1.104), "hill 0.519", "compare", 14, dy=-16, bold=True)
+    ax.dot(-1, err(-1), "ink")
+    ax.dot(2, err(2), "ink")
+    f.line(ax.X(-1) - 6, ax.Y(err(-1)) + 26, ax.X(-0.55) - 8, ax.Y(err(-0.4)) + 14, "ink", 2, arrow=True)
+    f.line(ax.X(2) + 6, ax.Y(0.5) + 26, ax.X(3.6), ax.Y(0.5) + 26, "ink", 2, arrow=True)
+    ax.label(4.6, 0.5, "plain", "warn", 15, dy=-14, bold=True)
+    ax.label(-5, 0.6, "E", "ink", 14, "start", dy=-10)
+    ax.label(6, 0, "weight *w*", "ink", 14, "end", dy=36)
+    return f
