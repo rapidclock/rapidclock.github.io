@@ -1943,3 +1943,184 @@ def _():
             ax.label(2.6, -0.8, "the promise", "active", 13, "start", dx=10, bold=True)
             ax.label(3.2, -3.5, "the true miss", "path", 13, "end", dx=6, bold=True)
     return f
+
+
+# -- 11.8 stirling and asymptotic formulas ---------------------------------------
+
+
+@figure("st-train")
+def _():
+    f = Fig(700, 330, "The sums for x = 10 with 1 to 30 terms. Up to about 22 terms they lie on the line of the true value 0.916. Then they swing: 1.4 with 25 terms, −7 with 28, 23 with 29, and −65 with 30 terms.")
+    ax = _panel(f, (62, 30, 596, 236), (0, 31), (-72, 36), (5, 20), (1, 5, 10, 15, 20, 25, 30), (-60, -40, -20, 0, 20))
+    ax.seg(0, 0.9156, 31, 0.9156, "done", 2)
+    sums = _sums([(-1) ** k * math.factorial(k) / 10**k for k in range(30)])
+    f.poly([(ax.X(k + 1), ax.Y(v)) for k, v in enumerate(sums)], "path", None, 1.8)
+    for k, v in enumerate(sums):
+        f.dot(ax.X(k + 1), ax.Y(v), "warn" if k == 29 else "path", 5.5 if k == 29 else 3.6)
+    ax.label(1, 0.9156, "true value 0.9156", "done", 13, "start", dx=6, dy=-16, bold=True)
+    ax.label(30, -65, "−65", "warn", 14, "end", dx=-12, bold=True)
+    ax.label(10, 0.9156, "never more than ten", "ink", 13, "middle", dy=48, bold=True)
+    ax.seg(10, -17, 10, -4, "ink", 1.6, arrow=True)
+    f.text(360, 304, "number of terms", "ink", 13)
+    return f
+
+
+@figure("st-hill")
+def _():
+    f = Fig(700, 330, "Three hills with their tops at the height 1: for n = 4 with the top at 4, for n = 16 with the top at 16, for n = 49 with the top at 49. The dashed bells have the widths 2, 4 and 7. The bell fits badly for 4, better for 16, and well for 49.")
+    ax = _panel(f, (50, 30, 610, 240), (0, 76), (0, 1.24), (10, 0.5), (0, 10, 20, 30, 40, 50, 60, 70), (0, 0.5, 1))
+    for n, colour in ((4, "path"), (16, "done"), (49, "active")):
+        hill = lambda t, n=n: math.exp(n * math.log(t / n) - (t - n)) if t > 0 else 0.0
+        bell = lambda t, n=n: math.exp(-((t - n) ** 2) / (2 * n))
+        w = math.sqrt(n)
+        ax.plot(bell, "ink", 1.7, domain=(max(0, n - 3.6 * w), min(76, n + 3.6 * w)), dash=True)
+        ax.plot(hill, colour, 2.6, domain=(0.001, min(76, n + 5.5 * w)))
+        ax.seg(n, 0.607, n + w, 0.607, colour, 2.2)
+        ax.label(n, 1, f"n = {n}", colour, 13.5, "middle", dx=14 if n == 4 else 0, dy=-28, bold=True)
+        ax.label(n, 1, f"width {w:.0f}", colour, 12.5, "middle", dx=14 if n == 4 else 0, dy=-12)
+    f.text(355, 306, "t", "ink", 13)
+    return f
+
+
+@figure("st-coins")
+def _():
+    f = Fig(700, 340, "The cosine to the powers 2, 10 and 100 over one full turn. All have the height 1 at 0, 180 and 360 degrees. The average heights are 0.5, 0.246 and 0.080, drawn as level lines. The hills get narrower as the power grows.")
+    for k, (n, colour) in enumerate(((1, "path"), (5, "done"), (50, "active"))):
+        ax = _panel(f, (44 + 222 * k, 54, 196, 210), (0, 360), (0, 1.1), (90, 0.5), (0, 180, 360), (0, 0.5, 1) if k == 0 else (), fx=lambda v: f"{v}°" if v else "0")
+        g = lambda d, n=n: math.cos(math.radians(d)) ** (2 * n)
+        pts = [(d / 2, g(d / 2)) for d in range(721)]
+        ax.area([(0, 0), *pts, (360, 0)], colour)
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], colour, None, 2.2)
+        mean = math.comb(2 * n, n) / 4**n
+        ax.seg(0, mean, 360, mean, "ink", 2, dash=True)
+        f.text(44 + 222 * k + 98, 20, f"{2 * n} coins", colour, 14, bold=True)
+        f.text(44 + 222 * k + 98, 39, f"average {mean:.3f}" if n > 1 else "average 0.5", "ink", 12.5)
+    f.text(350, 304, "angle θ", "ink", 13)
+    return f
+
+
+@figure("st-sliver")
+def _():
+    f = Fig(700, 330, "A curve that bends downward, with straight lines from one whole number to the next below it. Between each line and the curve lies a thin sliver. The slivers get thinner from left to right.")
+    ax = Axes(f, (50, 30, 610, 250), (0.6, 5.4), (0, 3.5), grid=(9, 9), ticks=(9, 9), xname="", yname="", tick_labels=False)
+    g = lambda x: 0.7 + 3.2 * (1 - x**-0.9)
+    for p in (1, 2, 3, 4):
+        curve = [(p + i / 40, g(p + i / 40)) for i in range(41)]
+        ax.area(curve, "warn")
+        ax.area(curve, "warn")
+        ax.seg(p, g(p), p + 1, g(p + 1), "ink", 1.8)
+    ax.plot(g, "path", 2.6, domain=(0.84, 5.35))
+    for p in (1, 2, 3, 4, 5):
+        ax.seg(p, 0, p, g(p), "muted", 1.2, dash=True)
+        ax.dot(p, g(p), "ink")
+        f.text(ax.X(p), ax.Y(0) + 17, "p" if p == 1 else f"p + {p - 1}", "muted", 12.5)
+    ax.label(1.25, 2.75, "sliver", "warn", 13.5, "middle", bold=True)
+    ax.seg(1.25, 2.6, 1.45, 1.55, "warn", 1.4)
+    ax.label(4.6, g(4.6), "ln x", "path", 14, "middle", dy=-18, bold=True)
+    ax.label(3.05, 2.1, "the straight lines", "ink", 13, "start", bold=True)
+    return f
+
+
+@figure("st-stop")
+def _():
+    f = Fig(700, 340, "The sums of the series for x = 5, from one term to twelve. They swing around the true value 0.852, come nearest with five terms, swing wider again, and with eleven terms reach 1.10. The next one falls to 0.29.")
+    ax = _panel(f, (60, 34, 600, 240), (0.4, 12.6), (0.55, 1.15), (1, 0.1), range(1, 13), (0.6, 0.7, 0.8, 0.9, 1.0, 1.1), fy=lambda v: f"{v:.1f}")
+    s, pts = 0.0, []
+    for k in range(12):
+        s += (-1) ** k * math.factorial(k) / 5**k
+        pts.append((k + 1, s))
+    ax.seg(0.4, 0.852111, 12.6, 0.852111, "done", 2.2)
+    cut = pts[:11]
+    a, b = pts[10], pts[11]
+    share = (a[1] - 0.56) / (a[1] - b[1])
+    f.poly([(ax.X(u), ax.Y(v)) for u, v in cut + [(a[0] + share, 0.56)]], "path", None, 1.8)
+    for u, v in cut:
+        f.dot(ax.X(u), ax.Y(v), "active" if u == 5 else "path", 6 if u == 5 else 4.2)
+    ax.label(5, 0.8704, "stop here", "active", 14, "middle", dy=-20, bold=True)
+    ax.label(1.3, 0.852111, "true value 0.852", "done", 13, "start", dx=24, dy=-26, bold=True)
+    ax.label(11.8, 0.62, "0.29", "path", 12.5, "start", dx=4, dy=8)
+    f.text(360, 312, "number of terms", "ink", 13)
+    return f
+
+
+@figure("st-alarm")
+def _():
+    f = Fig(700, 340, "The right end of the bell, much enlarged. A dashed simple curve starts at the mark a = 2.5 at the same height and runs a little above the bell. The area under the bell beyond the mark is filled.")
+    ax = _panel(f, (70, 34, 580, 240), (2.2, 3.9), (0, 0.036), (0.5, 0.01), (2.5, 3, 3.5), (0, 0.01, 0.02, 0.03), fy=lambda v: f"{v:.2f}" if v else "0")
+    bell = lambda x: math.exp(-x * x / 2) / math.sqrt(2 * math.pi)
+    a = 2.5
+    ax.area([(a, 0), *[(a + i * 1.4 / 100, bell(a + i * 1.4 / 100)) for i in range(101)], (3.9, 0)], "warn")
+    ax.plot(bell, "path", 2.6)
+    ax.plot(lambda x: bell(a) * math.exp(-a * (x - a)), "ink", 1.8, domain=(a, 3.9), dash=True)
+    ax.seg(a, 0, a, 0.031, "warn", 2.4)
+    ax.label(a, 0.031, "the mark a", "warn", 13.5, "start", dx=9, bold=True)
+    ax.label(2.3, bell(2.3), "the bell", "path", 13.5, "start", dx=12, dy=-6, bold=True)
+    ax.seg(a, 0.0016, a + 1 / a, 0.0016, "ink", 2.2, arrow=True)
+    ax.label(a + 0.17, 0.0037, "one step 1/a", "ink", 12.5, "middle", bold=True)
+    ax.label(2.86, 0.0095, "falls like e to the −t", "ink", 13, "start", bold=True)
+    f.text(360, 312, "distance from the middle, in widths of the bell", "ink", 13)
+    return f
+
+
+@figure("st-gates")
+def _():
+    f = Fig(700, 330, "Bars for the chance of each number of fans at gate A, from 440 to 560. They form a bell with the middle bar at 500 and the height 0.0252. A box of the width 40 and the same height has the same area.")
+    ax = _panel(f, (66, 34, 590, 236), (440, 560), (0, 0.029), (20, 0.005), (440, 460, 480, 500, 520, 540, 560), (0, 0.005, 0.01, 0.015, 0.02, 0.025), fy=lambda v: f"{v:.3f}" if v else "0")
+    p = [math.exp(math.lgamma(1001) - math.lgamma(k + 1) - math.lgamma(1001 - k) - 1000 * math.log(2)) for k in range(1001)]
+    for k in range(441, 560):
+        _column(ax, k - 0.42, k + 0.42, p[k], "active" if k == 500 else "path", 0.7)
+    h, w = p[500], math.sqrt(500 * math.pi) / 2
+    ax.seg(500 - w, 0, 500 - w, h, "ink", 1.8, dash=True)
+    ax.seg(500 + w, 0, 500 + w, h, "ink", 1.8, dash=True)
+    ax.seg(500 - w, h, 500 + w, h, "ink", 1.8, dash=True)
+    ax.label(500, h, "0.0252", "active", 13.5, "middle", dy=-12, bold=True)
+    ax.label(500 + w, 0.021, "a box about 40 wide", "ink", 13, "start", dx=10, bold=True)
+    ax.label(500 + w, 0.0188, "with the same area", "ink", 13, "start", dx=10, bold=True)
+    f.text(360, 308, "fans at gate A", "ink", 13)
+    return f
+
+
+@figure("st-lamp")
+def _():
+    f = Fig(700, 320, "Two pictures of the strength over the angle. On the left, for m = 45.3, a narrow hill and its bell lie on top of each other. On the right, for m = 1, the hill is the cosine. It ends at 90 degrees, while its bell lies above it and still has the height 0.29 there.")
+    for left, m, name in ((50, 45.2776, "m = 45.3"), (394, 1.0, "m = 1")):
+        ax = _panel(f, (left, 44, 270, 210), (-95, 95), (0, 1.1), (30, 0.5), (-90, -60, -30, 0, 30, 60, 90), (0, 0.5, 1), fx=lambda v: f"{v}°".replace("-", "−"))
+        pts = [(d / 2, math.cos(math.radians(d / 2)) ** m) for d in range(-180, 181)]
+        ax.area([*pts, (90, 0), (-90, 0)], "path")
+        ax.plot(lambda d: math.exp(-m * math.radians(d) ** 2 / 2), "active", 2.4, dash=True, samples=300)
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], "path", None, 2.4)
+        f.text(left + 135, 19, name, "ink", 14, bold=True)
+        if m == 1:
+            ax.label(66, 0.66, "bell", "active", 13.5, "start", bold=True)
+            ax.label(0, 0.45, "lamp", "path", 13.5, bold=True)
+        else:
+            ax.label(24, 0.62, "lamp and bell", "path", 13.5, "start", dx=-4, bold=True)
+    f.text(350, 296, "angle from the axis", "ink", 13)
+    return f
+
+
+@figure("st-paper")
+def _():
+    f = Fig(700, 350, "One bar over the piece from p to p + 1. The curve rises from the left edge to the top right corner. The straight line between its ends runs below it. Under the curve lies the curved area. Above the straight line lies the triangle. Both overlap in the sliver between the line and the curve.")
+    ax = Axes(f, (120, 30, 330, 270), (-0.12, 1.12), (0, 3.3), grid=(9, 9), ticks=(9, 9), xname="", yname="", tick_labels=False)
+    lo, hi = 1.5, 2.9
+    curve = [(i / 60, lo + (hi - lo) * (i / 60) + 1.15 * (i / 60) * (1 - i / 60)) for i in range(61)]
+    ax.area([(0, 0), *curve, (1, 0)], "path")
+    ax.area([(0, lo), (0, hi), (1, hi)], "done")
+    ax.area(curve, "warn")
+    ax.area(curve, "warn")
+    f.poly([(ax.X(u), ax.Y(v)) for u, v in curve], "path", None, 2.8)
+    ax.seg(0, lo, 1, hi, "ink", 1.8)
+    for p, q in (((0, 0), (0, hi)), ((0, hi), (1, hi)), ((1, hi), (1, 0)), ((0, 0), (1, 0))):
+        ax.seg(*p, *q, "ink", 2.2)
+    f.text(ax.X(0), ax.Y(0) + 18, "p", "ink", 13.5)
+    f.text(ax.X(1), ax.Y(0) + 18, "p + 1", "ink", 13.5)
+    ax.label(0.5, 0.9, "area under the curve", "path", 14, bold=True)
+    ax.label(0.27, 2.68, "triangle", "done", 14, bold=True)
+    ax.label(1, hi, "log(p + 1)", "ink", 13.5, "start", dx=12, bold=True)
+    ax.label(0, lo, "log p", "ink", 13.5, "end", dx=-10, bold=True)
+    x, y = ax.X(0.62), ax.Y(lo + (hi - lo) * 0.62 + 0.13)
+    f.line(x, y, 492, 180, "warn", 1.6)
+    f.text(498, 180, "the sliver, in both", "warn", 14, "start", bold=True)
+    f.text(498, 236, "bar = area + triangle − sliver", "ink", 13.5, "start", bold=True)
+    return f

@@ -96,6 +96,9 @@
   also: ["asymptotes"]
   home: /math/functions/rational-functions/
   definition: "A line that a graph comes as close to as you like, far out or next to a gap."
+- term: "asymptotic series"
+  home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
+  definition: "A sum whose first terms are very good for large x, although the whole sum need not have a value. The terms fall, then they grow. Stop before the smallest one."
 - term: "asymptotically equal"
   also: ["asymptotic to"]
   home: /math/limits-and-continuity/orders-of-growth/
@@ -771,6 +774,10 @@
   also: ["Lagrange form"]
   home: /math/series-and-approximation/how-good-is-the-approximation/
   definition: "The miss of a Taylor polynomial of order n, written as the next term with the derivative taken at some place ξ on the way: f with n + 1 derivatives at ξ, times h to the power n + 1, divided by (n + 1)!. The place is not known, but the worst value on the way gives a guarantee."
+- term: "Laplace's method"
+  also: ["Laplace’s method"]
+  home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
+  definition: "A way to estimate an integral over a high, narrow hill: the height at the top, times the width, times √(2π). The width is 1 divided by the root of how strongly the logarithm bends at the top."
 - term: "leading coefficient"
   home: /math/functions/polynomial-functions/
   definition: "The number in front of the highest power of a polynomial."
@@ -1348,8 +1355,9 @@
   home: /math/advanced-algebra/recurrences/
   definition: "A fixed point is stable when values that start near it move towards it."
 - term: "Stirling's formula"
-  home: /math/limits-and-continuity/orders-of-growth/
-  definition: "The factorial n! is asymptotically equal to √(2πn) · (n/e)ⁿ. The quotient goes to 1, while the difference grows."
+  also: ["Stirling’s formula"]
+  home: /math/series-and-approximation/stirling-and-asymptotic-formulas/
+  definition: "The approximation n! ~ √(2πn) · (n/e)ⁿ. Its relative miss is about 1/(12n). If you only need the logarithm, n ln n − n is often enough."
 - term: "subsequence"
   also: ["subsequences"]
   home: /math/limits-and-continuity/limits-of-sequences/

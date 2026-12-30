@@ -654,3 +654,90 @@ def _(a):
     kernel = lambda z, r: exp(-z) * sum(z**k / fact(k) for k in range(r + 1))
     a("paper (a), (b)", _all([(sum(1 / fact(k) for k in range(5)), "2.70833"), (exp(-1), "0.367879"), (kernel(1, 4), "0.99634"), (1 - kernel(1, 4), "0.0037"), (1 / 120, "0.0083"), (sum(8**k / fact(k) for k in range(5)), "297"), (exp(-8), "0.00033546"), (kernel(8, 4), "0.0996"), (1 - kernel(8, 4), "0.90"), (8**5 / 120, "273")]), says="Two equal lists get the mark 0.10 instead of 1.")
     a("paper (c)", _all([(8**23 / fact(23), "0.0228"), (8**24 / fact(24), "0.0076"), (math.comb(62, 23) / 1e16, "6"), (max(8 ** (r + 1) / fact(r + 1) for r in range(25)), "416")]) and math.comb(42, 3) == 11480 and close(0.5 / 0.03125, 16) and 3.5 < 12.3 / 3.3 < 4, says="With lists of 39 numbers such a polynomial would have about 6 · 10¹⁶ terms.")
+
+
+# ----- 11.8 stirling and asymptotic formulas -----
+
+
+def _stir(n):
+    """Stirling's formula for the factorial."""
+    return math.sqrt(2 * math.pi * n) * (n / math.e) ** n
+
+
+def _handbook(x, terms):
+    """The sum 1 - 1/x + 2/x^2 - 6/x^3 + ... with so many terms, exactly."""
+    return sum((-1) ** k * F(math.factorial(k)) / F(x) ** k for k in range(terms))
+
+
+def _share(x):
+    """The average of 1/(1 + t/x) for a waiting time t with the mean 1."""
+    n, h = 12000, 1 / 200
+    f = lambda t: math.exp(-t) / (1 + t / x)
+    return h / 3 * math.fsum((1 if i in (0, n) else 4 if i % 2 else 2) * f(i * h) for i in range(n + 1))
+
+
+def _coins(n):
+    """The chance of n heads in 2n tosses."""
+    return math.comb(2 * n, n) / 4**n
+
+
+@page(S + "stirling-and-asymptotic-formulas/")
+def _(a):
+    ln, exp, sqrt, pi, fact, comb = math.log, math.exp, math.sqrt, math.pi, math.factorial, math.comb
+    log2, log10 = math.log2, math.log10
+    logfact = lambda n: math.lgamma(n + 1)
+    true = {x: _share(x) for x in (2, 3, 5, 10, 20)}
+    a("problem", _all([(float(_handbook(10, 5)), "0.9164"), (true[10], "0.9156"), (float(_handbook(10, 30)), "-65")]), says="$$F = -65$$")
+    five = [float(_handbook(5, m)) for m in range(1, 13)]
+    a("figure of the sums", _all([(true[5], "0.852"), (five[10], "1.10"), (five[11], "0.29")]) and min(range(12), key=lambda k: abs(five[k] - true[5])) == 4, says="With the fifth term they are nearest.")
+    a("step 2", all(0 < (true[x] - float(_handbook(x, m))) * (-1) ** m < fact(m) / x**m for x in (2, 3, 5, 10) for m in range(1, 14)) and all(min(range(1, 40), key=lambda k: F(fact(k), x**k)) in (x - 1, x) for x in (3, 5, 10, 20)), says="The miss is smaller than the next term, and it has its sign.")
+    a("step 3", _all([(fact(10) / 1e10, "0.00036"), (100 / math.e, "36.8"), (1 / 0.3989, "2.507"), (sqrt(2 * pi), "2.5066"), (exp(-0.5), "0.61"), (6 / 27, "0.22"), (120 / 3125, "0.038"), (fact(20) / 20**20 * 1e9, "23")]) and all(rounds_to(n * ln((n + sqrt(n)) / n) - sqrt(n) + 0.5, v) for n, v in ((400, "0.02"), (10000, "0.003"))), says="| 20 | 0.000000023 | seven |")
+    mean = lambda p: math.fsum(math.cos(2 * pi * k / 500) ** p for k in range(500)) / 500
+    a("step 4", all(close(mean(2 * n), _coins(n)) for n in (1, 2, 5, 50)) and _coins(1) == 0.5 and _coins(2) == 0.375 and all(close(_coins(n) ** 2 * (2 * n + 1) * math.prod(4 * k * k / (4 * k * k - 1) for k in range(1, n + 1)), 1) for n in (1, 2, 3, 40)), says="*A question about coins is a question about a circle.*")
+    a("step 5", _all([(_stir(1), "0.9221"), (_stir(1) * exp(1 / 12), "1.0023"), (_stir(2), "1.9190"), (_stir(2) * exp(1 / 24), "2.0007"), (_stir(5), "118.019"), (_stir(5) * exp(1 / 60), "120.003"), (_stir(10), "3598696"), (_stir(10) * exp(1 / 120), "3628810"), (360360 / 691, "521.5"), (122400 / 3617, "33.8")]), says="| 10 | 3,628,800 | 3,598,696 | 3,628,810 |")
+    n = 500
+    size, parts = logfact(n) / ln(10), [n * log10(n), -n / ln(10), 0.5 * log10(n), 0.5 * log10(2 * pi)]
+    a("step 6", _all([(size, "1134.09"), (parts[0], "1349.49"), (sum(parts[:2]), "1132.34"), (sum(parts[:3]), "1133.69"), (sum(parts), "1134.09"), (parts[0] - size, "215"), (10 ** (size - sum(parts[:2])), "56"), (10 ** (size - sum(parts[:3])), "2.5"), (100 * (10 ** (size - sum(parts)) - 1), "0.02"), (sqrt(1000 * pi), "56")]), says="| all four | 1,134.09 | right to 0.02 per cent |")
+    y = lambda p: F(1, 2 * p + 1)
+    a("proof", all(y(p) ** 2 / (1 - y(p) ** 2) / 3 == F(1, 12) * (F(1, p) - F(1, p + 1)) for p in range(1, 20)) and all(0 < logfact(k) - ln(_stir(k)) < 1 / (12 * k) for k in range(1, 60)), says="So from n on, ln uₙ can fall by less than 1/(12n) altogether.")
+
+    tail = lambda b: 0.5 * math.erfc(b / sqrt(2))
+    count = 10 * 86400 * 365.25 * 10
+    a("example 1, the formula", _all([(1 / 16, "0.0625"), (3 / 256, "0.0117"), (15 / 4096, "0.0037"), (105 / 65536, "0.0016"), (1 - 1 / 16 + 3 / 256 - 15 / 4096, "0.9456"), (tail(4) * sqrt(2 * pi) * 4 * exp(8), "0.9466"), (count / 1e9, "3.156"), (ln(count), "21.872")]), says="The first four give 0.9456, and the true factor is 0.9466.")
+    low, high = 5.0, 8.0
+    for _ in range(60):
+        low, high = ((low + high) / 2, high) if tail((low + high) / 2) * count > 1 else (low, (low + high) / 2)
+    a("example 1, the mark", _all([(sqrt(2 * 21.872), "6.61"), (ln(2.5066 * 6.61), "2.808"), (sqrt(2 * 19.064), "6.175"), (ln(2.5066 * 6.175), "2.739"), (sqrt(2 * 19.133), "6.186"), (1 - 6.186**-2 + 3 * 6.186**-4, "0.976"), (ln(0.976), "-0.024"), (sqrt(2 * 19.109), "6.182"), (low, "6.1818"), (count * tail(6), "3"), (10 / (count * tail(6.5)), "79")]), says="A computer finds 6.1818.")
+    p = 0.03
+    main = 1000 * (p * log2(1 / p) + (1 - p) * log2(1 / (1 - p)))
+    a("example 2", _all([(main, "194.4"), (0.5 * log2(2000 * pi * p * (1 - p)), "3.76"), (log2(comb(1000, 30)), "190.63"), (194.4 - 3.8, "190.6"), (30 * log2(1000 / 30), "151.8"), (151.8 + 43.2, "195.0"), (log2(fact(30)), "107.7"), (300 - 107.7 - 190.6, "1.7")]) and all(log2(comb(1000, k)) < 1000 * (k / 1000 * log2(1000 / k) + (1 - k / 1000) * log2(1000 / (1000 - k))) < k * log2(1000 / k) + k / ln(2) for k in range(1, 1000, 7)), says="194.4 − 3.8 = 190.6. (The exact value is 190.63.)")
+    a("example 3", _all([(ln(comb(1000, 500)), "689.5"), (1000 * ln(2), "693.1"), (1 / sqrt(500 * pi), "0.02523"), (_coins(500), "0.025225"), (sqrt(500 * pi), "39.6")]), says="The exact chance is 0.025225.")
+    a("wrong ideas", rounds_to(fact(10) - _stir(10), "30104") and 0.99e16 < fact(20) - _stir(20) < 1.02e16 and rounds_to(1 - _stir(2) / 2, "0.04") and rounds_to(1 / ln(10), "0.434"), says="At n = 10 Stirling's formula misses by 30,104.")
+
+    whole = 365 * log10(365) - 0.4342945 * 365 + 0.5 * log10(730 * pi)
+    a(1, len(str(fact(365))) == 779 and str(fact(365)).startswith("251041") and _all([(365 * log10(365), "935.23690"), (0.4342945 * 365, "158.51749"), (0.5 * log10(730 * pi), "1.68024"), (10**0.39965, "2.5099"), (2.5099 * (1 + 1 / 4380), "2.5105")]) and abs(whole - 778.39965) < 2e-5, says="(a) 365!, with 779 digits. (b) 2.5. (c) 2.510 · 10⁷⁷⁸.")
+    a(2, fact(268) < 100**268 and fact(269) > 100**269 and all(fact(k) < 100**k for k in range(2, 269)) and _all([(100 * math.e, "271.8"), (0.5 * ln(2 * pi * 270), "3.72"), (271.8 * exp(-3.72 / 270), "268.1"), (fact(100) / 100**100 * 1e43, "9.3"), (float(F(fact(268), 100**268)), "0.917"), (float(F(fact(269), 100**269)), "2.47")]), says="(a) From 101 on, but it is not larger yet. (b) About 272. (c) 269. (d) By the factor 9.3 · 10⁻⁴³.")
+    a(3, _all([(sqrt(160) - 10, "2.6491"), (sqrt(10600) - 100, "2.9563"), (3 - 0.45, "2.55"), (3 - 0.045, "2.9550"), (1 / 9, "0.11111"), (1 / 99, "0.010101"), (10 * ln(1.1), "0.9531"), (100 * ln(1.01), "0.995033")]), says="(a) 3 − 9/(2n). (b) 1/n + 1/n². (c) 1 − 1/(2n).")
+    a(4, _all([(729 * exp(-6), "1.8070"), (sqrt(1.5), "1.2247"), (1.8070 * 1.2247 * 2.5066, "5.547"), (720 / 128, "5.625"), (1 - 5.547 / 5.625, "0.014"), (1 / 72, "0.014"), (_sum(lambda i: (i / 500) ** 6 * exp(-i / 250) / 500, 1, 15000), "5.625")]), says="(a) At 3, height 1.807. (b) 1.225. (c) 5.547 instead of 5.625.")
+    least = lambda x: sqrt(2 * pi * x) * exp(-x)
+    a(5, _handbook(20, 4) == F(95425, 100000) and _handbook(20, 5) == F(95440, 100000) and 0.95425 < true[20] < 0.95440 and next(m for m in range(1, 20) if fact(m) / 20**m < 1e-5) == 7 and rounds_to(float(_handbook(20, 7)), "0.954374") and least(14) > 5e-6 > least(15) and len(str(fact(59) // 2**59)) == 63 and 0.5 < true[2] < 1 and _all([(true[2], "0.7227"), (true[20], "0.954371"), (least(14) * 1e6, "7.8"), (least(15) * 1e6, "3.0")]), says="(a) Between 0.95425 and 0.95440. (b) Seven. (c) From x = 15. (d) Do not add up more, use another method.")
+    exact = lambda n: exp(n * ln(n) - n - logfact(n))
+    a(6, _all([(1 / sqrt(72 * pi), "0.0665"), (sqrt(72 * pi), "15.04"), (52 / 15.04, "3.5"), (0.0665 * (1 - 1 / 432), "0.0663"), (exact(36), "0.066337"), (1 / sqrt(288 * pi), "0.033")]) and close(sqrt(144 / 36), 2) and all(exact(36) >= exp(-36 + k * ln(36) - logfact(k)) - 1e-15 for k in range(100)), says="(a) 1/√(2πn). (b) 0.0665, three or four times a year. (c) With the factor 1 − 1/(12n). (d) Half as likely. (e) Height divided by area.")
+    a(7, _all([(comb(100, 60) / comb(100, 50), "0.1362"), (exp(-2), "0.1353"), (sqrt(1e22) / 2 / 1e10, "5"), (2 * 25e36 / 1e22 / 1e15, "5"), (5e15 / ln(10) / 1e15, "2")]) and close(5e10 / 5e21, 1e-11), says="(c) 5 · 10¹⁰, one part in 10¹¹. (d) $$e^{-5 \\cdot 10^{15}}$$. (e) In one with a few hundred molecules.")
+    even = lambda n, r: fact(r * n) / fact(n) ** r / r ** (r * n)
+    a(8, _all([(even(10, 3), "0.02696"), (sqrt(3) / (20 * pi), "0.02757"), (sqrt(3) / (20 * pi) / even(10, 3) - 1, "0.022"), (2 / 90, "0.022"), (even(10, 4), "0.0039"), (2 / (20 * pi) ** 1.5, "0.0040")]) and F(1, 36) - F(3, 12) == F(-2, 9), says="(a) 0.02696. (b) √3/(2πn). (c) 2.2 per cent, from −2/(9n). (d) Like $$n^{-3/2}$$.")
+    rows = lambda n: comb(2 * n, n) // (n + 1)
+    a(9, rows(3) == 5 and rows(10) == 16796 and _all([(0.5 * log2(pi), "0.83"), (1.5 * log2(1000), "14.95"), (log2(rows(1000)), "1984.2"), (2000 - log2(rows(1000)), "16"), (sqrt(pi) * 1000**1.5 / 1000, "56"), (log2(rows(10)), "14.04"), (20 - 4.98 - 0.83, "14.19")]), says="(b) 2n − 1.5 log₂ n − 0.83. (c) 16 bits. (d) One in 56,000, and that is only 16 bits.")
+    ten = math.radians(10)
+    m = ln(2) / -ln(math.cos(ten))
+    light = lambda w: _sum(lambda i: math.cos((i + 0.5) * w / 4000) ** m * w / 2000, 0, 3999)
+    a(10, _all([(m, "45.3"), (-ln(math.cos(ten)), "0.015309"), (1 / sqrt(m), "0.1486"), (math.degrees(1 / sqrt(m)), "8.5"), (0.1486 * 2.5066, "0.3725"), (ten / 0.14861, "1.174"), (math.erf(1.174 / sqrt(2)), "0.760"), (light(pi / 2), "0.3705"), (light(ten) / light(pi / 2), "0.764"), (sqrt(2 * pi) / 2, "1.25"), (0.37252 / light(pi / 2) - 1, "0.0055"), (1 / (4 * m), "0.0055")]), says="(a) 45.3. (b) 0.149, or 8.5°. (c) 0.3725. (d) 76 per cent. (e) 2.51, because the hill is as wide as the range.")
+    a(11, F(1, 24) - F(2, 12) == F(-1, 8) and _all([(1 / sqrt(50 * pi), "0.079788"), (0.079788 * (1 - 1 / 400), "0.079589"), (_coins(50), "0.0795892"), (1 / sqrt(5 * pi) * (1 - 1 / 40), "0.24601"), (252 / 1024, "0.24609"), (10000 / pi, "3183")]) and _coins(3183) > 0.00999 and _coins(3185) < 0.01 and all(exp(-1 / (6 * k)) < _coins(k) * sqrt(pi * k) < exp(1 / (24 * k)) for k in range(1, 200)), says="(b) 0.07979 and 0.07959. (c) From about 6,370 tosses. (d) Between $$e^{-1/(6n)}$$ and $$e^{1/(24n)}$$ times 1/√(πn).")
+    h10 = float(_harm(10)) if callable(globals().get("_harm")) else math.fsum(1 / k for k in range(1, 11))
+    a(12, _all([(h10, "2.928968254"), (ln(10), "2.302585093"), (2.928968254 - 2.302585093 - 0.05 + 0.000833333 - 0.000000833, "0.577215661"), (0.5772156649 * 1e9 - 577215661, "4"), (sqrt(1 / (12 * 4e-9)), "4564"), (1 / 252e6 * 1e9, "4")]), says="(a) 1/(6p³), together 1/(12n²). (c) 0.57721566. (d) About 4,600. (e) You stop long before the terms grow.")
+    half = lambda x: float(_handbook(x, x) + F((-1) ** x * fact(x), 2 * x**x))
+    a(13, _all([(float(_handbook(5, 5)), "0.8704"), (half(5), "0.8512"), (true[5], "0.852111"), (true[5] - half(5), "0.0009"), (0.8704 - true[5], "0.018"), (float(_handbook(10, 10)), "0.915456"), (half(10), "0.915638"), (true[10], "0.915633"), ((half(10) - true[10]) * 1e6, "4.4"), (true[10] - float(_handbook(10, 10)), "0.00018"), ((0.8704 - true[5]) / 0.0384, "0.476"), ((true[10] - float(_handbook(10, 10))) / 0.00036288, "0.488")]), says="(b) At t = x, and there it is ½. (c) Half of the next term. (d) 0.8512 and 0.915638.")
+
+    r = lambda n: logfact(n) - ln(_stir(n))
+    a("paper, both sides", all(1 / (12 * k + 1) < r(k) < 1 / (12 * k) and r(k) > 1 / (12 * k + 0.66) for k in range(1, 40)) and all(3 * (2 * p + 1) ** 2 - 1 == 12 * p * p + 12 * p + 2 and (p + F(1, 12)) * (p + F(13, 12)) * 12 == 12 * p * p + 14 * p + F(13, 12) for p in range(1, 9)), says="So the same proof even gives 1/(12n + 0.66).")
+    a("paper, by hand", _all([(exp(1 / 121), "1.0082987"), (exp(1 / 120), "1.0083682"), (3598695.62 * exp(1 / 121), "3628560"), (3598695.62 * exp(1 / 120), "3628810"), (1 / (12000 * 12001) * 1e9, "7"), (1 / 1200 - 2 / 601, "-0.0024945"), (1 / 1201 - 2 / 600, "-0.0025007"), (0.07978846 * exp(-0.0024945), "0.0795897"), (_coins(50), "0.0795892"), (12 * 0.0546, "0.655"), (12 * 0.0546**2 + 36 * 0.0546, "2.00"), (exp(11 / 12), "2.501"), (exp(12 / 13), "2.517"), (r(10), "0.0083306"), (1 / 121, "0.0082645"), (1 / 120, "0.0083333")]) and 12 * 0.0545**2 + 36 * 0.0545 < 2 and 0.0795891 < 0.07978846 * exp(-0.0025007) < _coins(50), says="so a ≥ 0.0546. Then 12a = 0.655.")

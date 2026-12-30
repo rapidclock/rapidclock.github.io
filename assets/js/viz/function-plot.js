@@ -2691,6 +2691,69 @@ function walls(p) {
 }
 /* end of walls */
 
+/* A series that is good for large x: what is missing after each number of terms, first less, then more. */
+function turning(p) {
+  const x = Math.round(num(p.x, 5, 1, 20) * 2) / 2;
+  const m = Math.round(num(p.m, 3, 1, 30));
+  const slices = 6000;
+  const h = 60 / slices;
+  let truth = 0;
+  for (let i = 0; i <= slices; i++) truth += (i === 0 || i === slices ? 1 : i % 2 ? 4 : 2) * Math.exp(-i * h) / (1 + (i * h) / x);
+  truth *= h / 3;
+  const next = [];
+  const miss = [];
+  const sums = [];
+  let term = 1;
+  let sum = 0;
+  for (let k = 1; k <= 30; k++) {
+    sum += term;
+    term *= -k / x;
+    sums[k] = sum;
+    next[k] = Math.abs(term);
+    miss[k] = Math.abs(truth - sum);
+  }
+  const best = Math.floor(x);
+  const X = (k) => -9.3 + 0.6 * k;
+  const Y = (v) => 3.2 + 0.98 * Math.log10(v);
+  const prims = [];
+  const tens = { 2: "100", 0: "1", "-2": "0.01", "-4": "0.0001", "-6": "10⁻⁶", "-8": "10⁻⁸" };
+  for (const e of [2, 0, -2, -4, -6, -8]) {
+    prims.push(segment(`g${e}`, X(0), Y(10 ** e), X(30) + 0.3, Y(10 ** e), "muted", { width: 1 }));
+    prims.push({ k: "text", id: `n${e}`, x: sx(X(0)) - 6, y: sy(Y(10 ** e)), text: tens[e], size: 12, variant: "mono", state: "muted", anchor: "end" });
+  }
+  for (const k of [1, 5, 10, 15, 20, 25, 30]) prims.push({ k: "text", id: `k${k}`, x: sx(X(k)), y: sy(-5.4) + 14, text: String(k), size: 12, variant: "mono", state: "muted" });
+  prims.push({ k: "text", id: "below", x: sx(X(15.5)), y: sy(-5.4) + 36, text: "number of terms", size: 13, state: "ink" });
+  prims.push(segment("now", X(m), -5.3, X(m), 6.3, "new", { width: 2 }));
+  const seen = (list) => {
+    const points = [];
+    for (let k = 1; k <= 30; k++) {
+      const y = Y(list[k]);
+      if (y <= 6.4 && y >= -5.4) points.push([k, y]);
+    }
+    return points;
+  };
+  prims.push({ k: "path", id: "terms", state: "active", width: 2, points: seen(next).map(([k, y]) => [sx(X(k)), sy(y)]) });
+  for (const [k, y] of seen(next)) prims.push({ k: "dot", id: `a${k}`, x: sx(X(k)), y: sy(y), r: k === m ? 6 : 3.5, state: "active" });
+  for (const [k, y] of seen(miss)) prims.push({ k: "dot", id: `r${k}`, x: sx(X(k)), y: sy(y), r: k === m ? 6 : 3.5, state: "warn" });
+  const small = (v) => (v >= 1000 ? "above 1000" : v >= 0.001 ? show(v, 4) : v >= 1e-8 ? v.toFixed(8) : "below 0.00000001");
+  let line;
+  if (m < best) line = `The terms are still falling. Take one more.`;
+  else if (m > best) line = `Too far. The terms grow again from term ${best + 2} on, and every new one makes it worse.`;
+  else if (x < 3) line = "This is the best place to stop, but x is too small. The sum is hardly worth anything.";
+  else line = "Stop here. The next term is the smallest of all.";
+  return {
+    prims,
+    caption: line,
+    panels: [
+      { label: `sum of ${m} ${m === 1 ? "term" : "terms"}`, value: Math.abs(sums[m]) >= 1000 ? "above 1000" : show(sums[m], 6), state: "ink" },
+      { label: "true value", value: show(truth, 6), state: "ink" },
+      { label: "next term, the guarantee", value: small(next[m]), state: "active" },
+      { label: "true miss", value: small(miss[m]), state: "warn" },
+    ],
+  };
+}
+/* end of turning */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2939,6 +3002,12 @@ const FAMILIES = {
     title: "The band of the guarantee",
     fields: [{ name: "which", label: "curve", type: "select", value: "exp", options: Object.entries(TOUCHED).map(([value, one]) => ({ value, label: one.label })) }, slider("n", "order", 0, 6, 1, 1), slider("a", "place of contact", -2.5, 2.5, 0.05, 0), slider("x", "your x", -3, 3, 0.05, 1.5)],
     build: walls,
+  },
+  turning: {
+    own: true,
+    title: "Stop before the terms grow",
+    fields: [slider("x", "x", 1, 20, 0.5, 5), slider("m", "number of terms", 1, 30, 1, 3)],
+    build: turning,
   },
   columns: {
     title: "An area between two staircases",

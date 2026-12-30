@@ -10,7 +10,7 @@ prereqs:
   - /math/differential-calculus/the-mean-value-theorem/
   - /math/limits-and-continuity/orders-of-growth/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/stirling-and-asymptotic-formulas/
 ---
 
 ## The problem
