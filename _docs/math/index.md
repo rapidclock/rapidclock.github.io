@@ -46,7 +46,7 @@ The fourth move is the one that people skip, and it is the one that separates an
 
 ## The stages
 
-The track has twenty stages. **Stages 1 to 13 are here now**, and the others follow in this order.
+The track has twenty stages. **Stages 1 to 14 are here now**, and the others follow in this order.
 
 | Stage | What it gives you |
 | --- | --- |
@@ -63,7 +63,8 @@ The track has twenty stages. **Stages 1 to 13 are here now**, and the others fol
 | 11 [Series and approximation](/math/series-and-approximation/) | Endless sums, power series, Taylor polynomials, and how good an approximation is |
 | 12 [Linear algebra](/math/linear-algebra/) | Arrows with many numbers, matrices as machines, solving systems, eigenvalues, least squares, the singular value decomposition |
 | 13 [Multivariable calculus](/math/multivariable-calculus/) | Landscapes instead of curves, gradients, the best place under limits and its price, going downhill, double and triple integrals, the bell |
-| 14 to 19 Beyond | Probability and statistics, differential equations, vector calculus, Fourier analysis, complex analysis, discrete mathematics |
+| 14 [Probability and statistics](/math/probability-and-statistics/) | How likely something is and how to change your mind, averages and scatter, the bell, promises about rare events, estimates and what a ± means, tests, regression, information |
+| 15 to 19 Beyond | Differential equations, vector calculus, Fourier analysis, complex analysis, discrete mathematics |
 | 20 Reading and reproducing papers | Whole papers, read and rebuilt from the first line to the last |
 
 ## Beside the AI track

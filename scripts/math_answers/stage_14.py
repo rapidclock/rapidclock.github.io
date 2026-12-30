@@ -1333,3 +1333,155 @@ def _(a):
     # 24 the road
     days = ((10, 0.06), (30, 0.01), (60, 0.001))
     a(24, _all([(0.03 / 2, "0.015"), (2 * sum(n * p for n, p in days), "1.92"), (0.3 + 2 * sum(n * p for n, p in days[1:]), "1.02"), (0.94**10, "0.54"), (0.9 * 0.01 * 2e6, "18000"), (0.9 * 0.001 * 2e6, "1800"), (0.006 * 2e6 + 8000, "20000"), (2e6 / 3e4, "67")]), says="(a) 0.015. (b) 1.92, 3 and 1.02 million. (c) That is the price of the rule. (d) 0.54; no. (e) On the days with 0.01 and 0.06, not with 0.001.")
+
+
+# ----- Stage 14 paper lab -----
+
+
+@page(S + "paper-lab/")
+def _(a):
+    exp, ln, root, log2 = math.exp, math.log, math.sqrt, math.log2
+    H = _surprises
+    h = lambda p: H([p, 1 - p])  # noqa: E731
+    C = math.comb
+    bin_ = lambda n, p: [C(n, k) * p**k * (1 - p) ** (n - k) for k in range(n + 1)]  # noqa: E731
+    rng = random.Random(1948)
+
+    # ----- Shannon -----
+    # 1 the language with three letters
+    share = [F(9, 27), F(16, 27), F(2, 27)]
+    step = [[0, F(4, 5), F(1, 5)], [F(1, 2), F(1, 2), 0], [F(1, 2), F(2, 5), F(1, 10)]]
+    text = "ABBABABABABABABBBABBBBBABABABABABBBACACABBABBBBABBABACBBBABA"
+    each = [H([float(p) for p in row if p]) for row in step]
+    a(1, [sum(share[i] * step[i][j] for i in range(3)) for j in range(3)] == share and (text.count("A"), text.count("B"), text.count("C"), len(text)) == (22, 35, 3, 60) and "AA" not in text and "BC" not in text and _all([(each[0], "0.722"), (each[1], "1"), (each[2], "1.361"), (sum(float(s) * e for s, e in zip(share, each)), "0.934"), (H([float(s) for s in share]), "1.254"), (log2(3), "1.585"), (1.254 - 0.934, "0.32"), (60 * 16 / 27, "35.6"), (0.934 / 1.585, "0.59")]), says="(a) Yes. (b) 22, 35, 3; neither. (c) 0.722, 1, 1.361; mean 0.934. (d) 1.254 and 1.585; the memory saves 0.32 bits.")
+    # 2 the strange book
+    book = "EXEYYYYYYY"
+    met = [next(book[(s + k + 1) % 10] for k in range(10) if book[(s + k) % 10] == "E") for s in range(10)]
+    a(2, met.count("X") == 8 and met.count("Y") == 2 and [book[k + 1] for k in range(10) if book[k] == "E"] == ["X", "Y"], says="(a) ½ each. (b) 8 of 10. (c) Long gaps are hit more often. (d) At double letters. (e) Try again instead of reading on, or one pass with a fair lot.")
+    # 3 long messages
+    ways = lambda *n: math.factorial(sum(n)) // math.prod(math.factorial(k) for k in n)  # noqa: E731
+    src = [0.5, 0.25, 0.125, 0.125]
+    var = sum(p * (log2(1 / p) - 1.75) ** 2 for p in src)
+    a(3, ways(4, 2, 1, 1) == 840 and 2**14 == 16384 and H(src) == 1.75 and var == 0.6875 and _all([(840 / 16384, "0.051"), (log2(840) / 8, "1.21"), (log2(ways(40, 20, 10, 10)), "131.0"), (log2(ways(400, 200, 100, 100)), "1386"), (131.0 / 80, "1.64"), (1386 / 800, "1.73"), (root(var), "0.83"), (root(var / 800), "0.029")]) and 80 * 1.75 - 80 == 60, says="(a) $$2^{-14}$$; 840; 0.051. (b) 1.64, 1.73, towards 1.75. (c) Eighty A; $$2^{60}$$ times; it is only one. (d) The law of large numbers; 0.029.")
+    # 4 the code by sums
+    four, words, below = [0.4, 0.3, 0.2, 0.1], [], F(0)
+    for p in four:
+        size = math.ceil(log2(1 / p))
+        words.append(format(int(below * 2**size), f"0{size}b"))
+        below += F(round(10 * p), 10)
+    cost = lambda code: sum(p * len(w) for p, w in zip(four, code))  # noqa: E731
+    a(4, words == ["00", "01", "101", "1110"] and close(cost(words), 2.4) and rounds_to(H(four), "1.846") and close(cost(["0", "10", "110", "111"]), 1.9) and not any(v.startswith(w) for v in words for w in words if v != w), says="(a) 00, 01, 101, 1110. (b) 2.4 against H = 1.846. (c) Later sums are at least $$2^{-m}$$ away. (d) 0, 10, 110, 111 with 1.9; not minor here. (e) Less than 1/N per letter for blocks of N.")
+    # 5 what a mistake costs
+    a(5, _all([(h(0.01), "0.081"), (1000 * (1 - h(0.01)), "919"), (0.99 * log2(1 / 0.99), "0.0144"), (0.01 * log2(100), "0.0664"), (log2(C(1000, 10)), "77.8")]) and 2**10 == 1024 and close(h(0.99), h(0.01)), says="(a) 500 for a coin; it does not ask which digits are right. (b) 0.081 bits; 919 per second. (c) 990. (d) 919. (e) 100 with plain numbers, 81 with a good code.")
+    # 6 the capacity
+    some = 0.9 * 0.9 + 0.1 * 0.1
+    a(6, _all([(1 - h(0.01), "0.919"), (1 - h(0.11), "0.500"), (1 - h(0.9), "0.531"), (some, "0.82"), (h(some), "0.680"), (h(0.1), "0.469"), (h(some) - h(0.1), "0.211")]) and h(0.5) == 1 and _top(lambda s: h(s * 0.9 + (1 - s) * 0.1) - h(0.1), 0.01, 0.99) == _top(lambda s: -abs(s - 0.5), 0.01, 0.99), says="(a) h(p), no. (b) 1, with equal shares; C = 1 − h(p). (c) 0.919, 0.500, 0, 0.531. (d) 0.211 against 0.531. (e) One bit for every two digits, and in no particular one.")
+    # 7 three signs
+    alpha = h(0.9)
+    beta = 2**alpha
+    rate = lambda q: (1 - 2 * q) * log2(1 / (1 - 2 * q)) + 2 * q * log2(1 / q) - 2 * q * alpha  # noqa: E731
+    best = log2((beta + 2) / beta)
+    a(7, all(rate(k / 1000) <= best + 1e-12 for k in range(1, 500)) and close(rate(1 / (beta + 2)), best) and _all([(beta / (beta + 2), "0.409"), (1 / (beta + 2), "0.295"), (best, "1.290"), (rate(1 / 3), "1.272")]), says="(a) Only the last two signs leave α open. (b) Surprise minus confusion is equal. (c) P = βQ. (d) log 3 and log 2. (e) 0.409, 0.295, 1.290 bits; 1.272 with equal shares, 1 without the third.")
+    # 8 say it several times
+    wrong = lambda m, p: sum(bin_(m, p)[m // 2 + 1:])  # noqa: E731
+    a(8, _all([(wrong(3, 0.1), "0.028"), (wrong(3, 0.01), "0.000298"), (wrong(5, 0.01), "0.0000099"), (wrong(7, 0.01), "0.00000034"), ((1 - wrong(3, 0.01)) ** 1000, "0.742")]) and wrong(5, 0.01) > 1e-6 > wrong(7, 0.01) and close(wrong(3, 0.5), 0.5), says="(a) 0.028 and 0.000298; ⅓. (b) 0.0000099 and 0.00000034. (c) Seven; 0.14. (d) 0.742. (e) 0.919 would be possible.")
+    # 9 Hamming's codes on this line
+    hurt = lambda n: 1 - sum(bin_(n, 0.01)[:2])  # noqa: E731
+    a(9, 7 - log2(8) == 4 and _all([(hurt(7), "0.0020"), (4 / 7, "0.571"), (1 - (1 - wrong(3, 0.01)) ** 4, "0.0012"), (hurt(31), "0.038"), (26 / 31, "0.839"), (hurt(127), "0.36"), (120 / 127, "0.945"), (120 - 127 * (1 - h(0.01)), "3.3")]), says="(a) 4/7, reached. (b) 0.0020 at 0.571, against 0.0012 at 0.333. (c) 0.038 at 0.839. (d) No, 36 blocks of 100 are damaged; at least 3.3 bits stay open. (e) Long blocks need many repairs.")
+    # 10 the code drawn by lot
+    near = lambda n, r: log2(sum(C(n, k) for k in range(r + 1)))  # noqa: E731
+    noise = 1 - sum(C(1000, k) * 0.01**k * 0.99 ** (1000 - k) for k in range(21))
+    a(10, _all([(noise, "0.0015"), (1 - sum(_events(10, 21)[:21]), "0.0016"), (near(1000, 20), "138.0"), (near(10000, 130), "996"), (2**-12, "0.00024"), (noise + 2**-12, "0.0017"), (1 - (1 - wrong(3, 0.01)) ** 850, "0.22"), ((10000 - 996 - 12) / 10000, "0.899")]) and 138 - 1000 == -862 and len(str(2**850)) == 256 and near(7, 1) == 3, says="(a) 0.0015. (b) $$2^{-862}$$. (c) At most $$2^{-12}$$ = 0.00024. (d) 0.0017 at rate 0.85; repetition 0.22 at rate 0.33. (e) 0.899; the number of errors is known better and better. (f) The list can't be stored.")
+    # 11 read closely
+    a(11, close(0.1 * 0.017, 0.0017) and rounds_to(0.919 / 0.5, "1.84"), says="(a) Not all can lie above their mean. (b) Markov; at most one in ten. (c) They can't be read; only an order helps the receiver. (d) 1.84, so Theorem 12 is not proven there.")
+
+    # ----- Vitter -----
+    # 12 the reservoir keeps every group
+    def groups(n, end):
+        """The exact chance of every reservoir, as a set."""
+        now = {frozenset(range(1, n + 1)): F(1)}
+        for t in range(n + 1, end + 1):
+            new = {}
+            for seats, p in now.items():
+                new[seats] = new.get(seats, 0) + p * F(t - n, t)
+                for out in seats:
+                    other = seats - {out} | {t}
+                    new[other] = new.get(other, 0) + p * F(1, t)
+            now = new
+        return now
+
+    a(12, all(set(groups(n, m).values()) == {F(1, C(m, n))} and len(groups(n, m)) == C(m, n) for n, m in ((1, 6), (2, 4), (2, 7), (3, 7))), says="(a) n/t · t/(t + 1). (b) Both kinds of groups get 1/C(t + 1, n). (c) ⅙ each. (d) Equal chances for each one, but not for groups; it goes wrong when the stream has a rhythm.")
+    # 13 five other ways
+    a(13, F(5, 1000) / F(5, 9000) == 9 and rounds_to(0.9**50, "0.0052") and [F(1, 2) ** k for k in (1, 2)] == [F(1, 2), F(1, 4)], says="(a) No, the last ones win. (b) Yes. (c) No, the last ones win. (d) No, nine times as much for the small stream. (e) Merge by the random numbers.")
+    # 14 the stream gets quiet
+    inn = sum(10 / k for k in range(11, 10**6 + 1))
+    more = sum(10 / k for k in range(10**6 + 1, 2 * 10**6 + 1))
+    still = lambda n, t: math.prod(1 - n / k for k in range(t + 1, 2 * t + 1))  # noqa: E731
+    a(14, _all([(inn, "114.6"), (10 * ln(1e5), "115"), (more, "6.9"), (still(10, 100000), "0.001"), (exp(-6.93), "0.001"), (20 * ln(1e5), "230")]) and close(still(1, 5000), 0.5) and 10**6 - 10 == 999990, says="(a) 115. (b) 7. (c) No; the last record always needs the chance n/t. (d) 999,990 against 230; one for the jump and one for the place. (e) 0.001 and ½.")
+    # 15 the jump
+    past = lambda n, t, s: math.prod((F(t + i - n, t + i) for i in range(1, s + 1)), start=F(1))  # noqa: E731
+
+    def jump(n, t, end):
+        """Mean and mean square of the jump, from its tails up to end."""
+        tail, one, two = 1.0, 0.0, 0.0
+        for s in range(1, end):
+            tail *= (t + s - n) / (t + s)
+            one += tail
+            two += (2 * s - 1) * tail
+        return one, two
+
+    spread = lambda n, t, end: (lambda m: root(m[1] - m[0] ** 2) / m[0])(jump(n, t, end))  # noqa: E731
+    a(15, [past(1, 10, s) for s in (10, 90, 990)] == [F(1, 2), F(1, 10), F(1, 100)] and close(jump(2, 40, 400000)[0], 39, rel=1e-3) and close(jump(10, 100, 5000)[0], 91 / 9, rel=1e-6) and _all([(root(100 / 98), "1.01"), (root(10 / 8), "1.12"), (root(3), "1.73")]) and close(spread(100, 20000, 20000), root(100 / 98), rel=0.01) and close(spread(10, 5000, 200000), root(10 / 8), rel=0.01), says="(a) ½, 0.1, 0.01. (b) Infinite, both ways. (c) The sum telescopes to t − 1. (d) The last jump runs beyond the end. (e) For large n: 1.01 at 100, 1.12 at 10, 1.73 at 3, infinite at 2.")
+    # 16 four jumps by hand
+    over = [float(past(3, 10, s + 1)) for s in range(9)]
+    draw = (0.62, 0.15, 0.90, 0.30)
+    a(16, _all(list(zip(over, ("0.727", "0.545", "0.420", "0.330", "0.264", "0.214", "0.176", "0.147")))) and [next(s for s, p in enumerate(over) if p <= v) for v in draw] == [1, 7, 0, 4] and [int(10 * (v ** (-1 / 3) - 1)) for v in draw] == [1, 8, 0, 4] and _all([(8 / 11, "0.73"), (64 / 67, "0.96")]), says="(a) 0.727, 0.545; 1, 7, 0, 4. (b) S > s exactly if V < P(S > s). (c) 1, 8, 0, 4; three times. (d) Rejection; 0.73 and 0.96. (e) Short jumps are counted faster.")
+    # 17 the stopwatch
+    clock = lambda size, n: (950 * n * ln(size / n) - 1250 * n) / 1e6  # noqa: E731
+    a(17, _all([(clock(1e7, 1e2), "1.0"), (clock(1e7, 1e3), "7.5"), (clock(1e7, 1e4), "53"), (clock(1e7, 1e5), "312"), (clock(1e6, 5e5), "−296"), (clock(1e6, 1e4), "31")]), says="(a) 1.0, 7.5, 53, 312. (b) −296 seconds; far outside the data. (c) X counts each record, Z jumps. (d) The second R should be Z, the t should be n.")
+
+    # ----- Student -----
+    # 18 the yardstick
+    even = lambda n, k: math.prod(n - 1 + 2 * i for i in range(k)) / n**k  # noqa: E731
+    a(18, even(2, 1) == 0.5 and even(2, 2) == 0.75 == 3 * 4 / 16 and even(2, 3) == 15 / 8 == 15 * 8 / 64 and all(close(root(even(n, 2) / even(n, 1) ** 2 - 1), root(2 / (n - 1))) for n in (2, 4, 10, 100)) and _all([(root(2 / 3), "0.82"), (root(2 / 9), "0.47"), (root(2 / 99), "0.14"), (1 - 2 * _above(0.2 / root(2)), "0.11")]), says="(a) μ₂/2, as the formula says. (b) ¾ and 15/8, both right. (c) 0.82, 0.47, 0.14. (d) 0.11. (e) Four means do not fix a curve; he says so and tests it.")
+    # 19 not correlated, not independent
+    pop = [(-1, F(1, 6)), (0, F(2, 3)), (1, F(1, 6))]
+    pairs = [(F((x + y) ** 2, 4), F((x - y) ** 2, 4), p * q) for x, p in pop for y, q in pop]
+    of = lambda fn: sum(fn(u, s) * p for u, s, p in pairs)  # noqa: E731
+    seen = {}
+    for u, s, p in pairs:
+        seen[u, s] = seen.get((u, s), 0) + p
+    a(19, seen == {(0, 0): F(4, 9), (F(1, 4), F(1, 4)): F(4, 9), (1, 0): F(1, 18), (0, 1): F(1, 18)} and of(lambda u, s: u) == of(lambda u, s: s) == F(1, 6) and of(lambda u, s: u * s) == F(1, 36) and sum(x**4 * p for x, p in pop) == 3 * sum(x * x * p for x, p in pop) ** 2, says="(a) See the table. (b) ⅙, ⅙, 1/36; not correlated. (c) Not independent; infinite in one of 18. (d) μ₄ = 3μ₂², one condition only. (e) A round hill can be turned.")
+    # 20 two and three measurements
+    to = lambda n, z: 0.5 + _hits(n - 1, z * root(n - 1)) / 2  # noqa: E731
+    flat = sum(min(p) < 0.5 < max(p) for p in ((rng.random(), rng.random()) for _ in range(40000))) / 40000
+    a(20, all(close(to(2, math.tan(t)), 0.5 + t / math.pi, abs_=1e-4) and close(to(3, math.tan(t)), 0.5 + math.sin(t) / 2, abs_=1e-4) for t in (0.2, math.pi / 4, 1.1)) and close(flat, 0.5, abs_=0.01) and rounds_to(math.sin(math.pi / 4), "0.707"), says="(a) An even angle. (b) ½. (c) Above and below with ½ each. (d) 0.707. (e) That average does not settle.")
+    # 21 a piece of the table
+    mine = lambda z: 0.5 + (math.atan(z) + z / (1 + z * z)) / math.pi  # noqa: E731
+    a(21, all(close(mine(z), to(4, z), abs_=1e-4) for z in (0.3, 1, 2)) and _all([(mine(1), "0.9092"), (mine(2), "0.9797"), (3.18 / root(3), "1.84"), (mine(1.84), "0.975"), (1.84 * 0.5, "0.92"), (1.96 * 0.5 / 2, "0.49")]), says="(a) As stated. (b) 0.909 and 0.980. (c) 1.84. (d) 0.92 degrees against 0.49.")
+    # 22 ten people who can't sleep
+    one = [0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0, 2.0]
+    two = [1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4]
+    gain = [round(y - x, 1) for x, y in zip(one, two)]
+
+    def z_of(v):
+        m = sum(v) / len(v)
+        s = root(sum((x - m) ** 2 for x in v) / len(v))
+        return m, s, m / s
+
+    apart = (z_of(two)[0] - z_of(one)[0]) / root((z_of(one)[1] ** 2 + z_of(two)[1] ** 2) / 9)
+    signs = sum(sum(s * g for s, g in zip(turn, gain)) > sum(gain) - 1e-9 for turn in itertools.product((1, -1), repeat=10))
+    rest = gain[:8] + gain[9:]
+    a(22, gain == [1.2, 2.4, 1.3, 1.3, 0, 1.0, 1.8, 0.8, 4.6, 1.4] and signs == 2 and _all([(z_of(one)[0], "0.75"), (z_of(one)[1], "1.70"), (z_of(one)[2], "0.44"), (z_of(gain)[0], "1.58"), (z_of(gain)[1], "1.17"), (z_of(gain)[2], "1.35"), (0.8697 + 0.4 * 0.0464, "0.888"), (to(10, 0.44), "0.890"), (0.888 / 0.112, "8"), ((0.99819 + 0.99885) / 2, "0.9985"), (to(10, 1.3), "0.9982"), (to(10, 1.4), "0.99885"), (0.9985 / 0.0015, "666"), (apart, "1.86"), (2 / 1024, "0.002"), (z_of(rest)[0], "1.24"), (z_of(rest)[2], "2.0")]) and close(z_of(gain)[1] ** 2 / (z_of(one)[1] ** 2 + z_of(two)[1] ** 2), 0.2, abs_=0.02), says="(a) 0.75, 1.70, 0.44; 8 to 1. (b) 1.58, 1.17, 1.35; 666 to 1. (c) The differences between patients fall out. (d) In 2. (e) The mean falls to 1.24, z rises to 2.0.")
+    # 23 the slipped column
+    bell = lambda z: 1 - _above(z * root(7))  # noqa: E731
+    column = {0.9: "0.99137", 1.0: "0.99592", 1.1: "0.99819", 1.2: "0.99925", 1.3: "0.99971", 1.4: "0.99989"}
+    a(23, all(rounds_to(bell(z), s) for z, s in column.items()) and all(abs(p - bell(z + 0.1)) < 1.5e-5 for z, p in ((1.0, 0.99820), (1.1, 0.99926), (1.2, 0.99971))) and _all([(99819 / 181, "551"), (99986 / 14, "7142"), (1.3 * root(7), "3.44"), (_above(3.44), "0.00029"), (1.3 * root(10), "4.11"), (_above(4.11), "0.00002"), (to(10, 1.3), "0.9982")]) and close(0.99971 / 0.00029, 3400, rel=0.02) and close(0.99998 / 0.00002, 50000, rel=0.001), says="(a) Both divisions are right. (b) 3.44; 0.99971. (c) Three values have slipped up by one line. (d) About 3,400 to 1; yes. (e) 50,000 to 1.")
+    # 24 two pots
+    pots = lambda d: (sum(d) / 2, abs(d[0] - d[1]) / 2)  # noqa: E731
+    odds = lambda d: (lambda p: p / (1 - p))(0.5 + math.atan(pots(d)[0] / pots(d)[1]) / math.pi)  # noqa: E731
+    a(24, close(8.7 - 7.3, 1.4) and close(14.4 - 13.9, 0.5) and _all([(0.55 / 0.05, "11"), (0.95 / 0.45, "2.11"), (odds((0.5, 1.4)), "6"), (0.5 + 84.8 / 180, "0.971"), (0.5 + 64.6 / 180, "0.859"), (0.971 / 0.029, "33"), (math.degrees(math.atan(11)), "84.8"), (math.degrees(math.atan(2.11)), "64.6")]) and close(odds((0.5, 0.6)), 34, abs_=1), says="(a) 33 to 1. (b) 1.4 instead of 0.6. (c) 0.95, 0.45, 2.11; 6 to 1. (d) The scatter has grown nine times. (e) The usual scatter of pots; as a prior, or from many pairs.")
+    # 25 all three together
+    wait = [12, 25, 8, 31, 17, 22, 9, 40, 15, 21]
+    mean, s, se = _line(wait)
+    a(25, mean == 20 and _all([(s, "10.1"), (se, "3.19"), (2.26 * se, "7.2"), (10 + 10 * ln(400), "70"), (10 * ln(2), "7"), (1 - 0.99**6, "0.059"), (6 / (1 - h(0.01)), "6.5")]) and close(4000 / 300 * 20, 270, abs_=5) and close(1 / (1 - (1 - wrong(3, 0.01)) ** 6), 560, abs_=2) and close(_hits(9, 2.262), 0.95, abs_=0.001), says="(a) A reservoir of answers, asked at once. (b) 70, and 7 in the second half. (c) 20, between 13 and 27. (d) About 270. (e) 5.9 per cent; 6.5 bits. (f) Those who left, rounding, rushes, skewed waits.")

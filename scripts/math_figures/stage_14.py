@@ -2208,3 +2208,270 @@ def _():
     f.text(160, 226, "chance of an avalanche", "ink", 13)
     f.text(ax.X(0) + 6, 22, "thousand euros a day", "ink", 12, "start")
     return f
+
+
+# -- 14.18 paper lab --------------------------------------------------------
+
+
+def _two(p):
+    """Entropy of two chances p and 1 - p in bits."""
+    return 0.0 if p <= 0 or p >= 1 else -p * math.log2(p) - (1 - p) * math.log2(1 - p)
+
+
+@figure("lab14-letters")
+def _():
+    f = Fig(560, 300, "Three circles A, B and C with arrows between them. From A to B 4/5 and to C 1/5. From B to A 1/2 and to itself 1/2. From C to A 1/2, to B 2/5 and to itself 1/10. The circles have areas like 9, 16 and 2.")
+    A, B, C = (150, 96), (420, 96), (285, 236)
+    r = {"A": 33, "B": 44, "C": 20}
+
+    def go(p, q, rp, rq, shift, name, dx, dy, colour):
+        ux, uy = q[0] - p[0], q[1] - p[1]
+        size = math.hypot(ux, uy)
+        ux, uy = ux / size, uy / size
+        ox, oy = -uy * shift, ux * shift
+        f.line(p[0] + ux * (rp + 3) + ox, p[1] + uy * (rp + 3) + oy, q[0] - ux * (rq + 5) + ox, q[1] - uy * (rq + 5) + oy, colour, 2.6, arrow=True)
+        f.text((p[0] + q[0]) / 2 + ox + dx, (p[1] + q[1]) / 2 + oy + dy, name, colour, 15, bold=True)
+
+    go(A, B, r["A"], r["B"], -11, "4/5", 0, -9, "path")
+    go(B, A, r["B"], r["A"], -11, "1/2", 0, 20, "active")
+    go(A, C, r["A"], r["C"], 9, "1/5", -20, 14, "path")
+    go(C, A, r["C"], r["A"], 9, "1/2", 20, -2, "compare")
+    go(C, B, r["C"], r["B"], 0, "2/5", 22, 12, "compare")
+    for (x, y), name, colour in ((A, "A", "path"), (B, "B", "active"), (C, "C", "compare")):
+        f.circle(x, y, r[name], colour, colour, 2.4)
+        f.text(x, y + 7, name, colour, 20, bold=True)
+    f.arc(B[0] + 58, B[1] - 34, 27, 215, 455, "active", 2.6)
+    f.text(B[0] + 101, B[1] - 36, "1/2", "active", 15, bold=True)
+    f.arc(C[0] - 4, C[1] + 31, 17, 160, 380, "compare", 2.6)
+    f.text(C[0] - 48, C[1] + 48, "1/10", "compare", 15, bold=True)
+    return f
+
+
+@figure("lab14-typical")
+def _():
+    f = Fig(560, 300, "Three distributions of the surprise per letter around 1.75. For 8 letters broad bars from 1 to 3, for 80 letters a narrow hill, for 800 letters a needle.")
+    ax = _Open(f, (24, 20, 512, 212), (1, 2.75), (0, 14.5))
+    base = {0: 1.0}
+    f.line(ax.X(1), ax.Y(0), ax.X(2.75), ax.Y(0), "ink", 1.5)
+
+    def spread(n):
+        out = [1.0]
+        for _ in range(n):
+            new = [0.0] * (len(out) + 3)
+            for k, w in enumerate(out):
+                new[k + 1] += w / 2
+                new[k + 2] += w / 4
+                new[k + 3] += w / 4
+            out = new
+        return out
+
+    for n, colour, width in ((8, "compare", 2.4), (80, "path", 2.6), (800, "warn", 2.6)):
+        w = spread(n)
+        points = [(k / n, p * n) for k, p in enumerate(w) if 1 <= k / n <= 2.75]
+        f.poly([(ax.X(1), ax.Y(0))] + [(ax.X(x), ax.Y(y)) for x, y in points] + [(ax.X(2.75), ax.Y(0))], colour, colour, 0, closed=True)
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in points], colour, None, width)
+    for t in (1, 1.25, 1.5, 1.75, 2, 2.25, 2.5):
+        f.line(ax.X(t), ax.Y(0), ax.X(t), ax.Y(0) + 5, "ink", 1.5)
+        f.text(ax.X(t), 254, f"{t:g}", "ink", 12.5)
+    f.text(ax.X(1.82), ax.Y(12.2), "800 letters", "warn", 14.5, "start", bold=True)
+    f.text(ax.X(1.94), ax.Y(3.3), "80 letters", "path", 14.5, "start", bold=True)
+    f.text(ax.X(2.2), ax.Y(1.15), "8 letters", "compare", 14.5, "start", bold=True)
+    f.text(280, 286, "surprise of the whole message, per letter, in bits", "ink", 13.5)
+    return f
+
+
+@figure("lab14-capacity")
+def _():
+    f = Fig(560, 320, "Over the chance of an error from 0 to 1 a curve that starts at 1, falls steeply to 0 at one half and climbs back to 1. A dashed straight line from 1 down to 0 at chance 1 lies above it on the left. Marked: 0.01 with 0.919, 0.11 with one half, 0.9 with 0.531.")
+    ax = _Open(f, (52, 18, 480, 240), (0, 1), (0, 1.06))
+    f.line(ax.X(0), ax.Y(0), ax.X(1), ax.Y(0), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(1.05), "ink", 1.5)
+    good = lambda p: 1 - _two(p)  # noqa: E731
+    f.line(ax.X(0), ax.Y(1), ax.X(1), ax.Y(0), "muted", 2, dash=True)
+    _curve(ax, good, 0, 1, "path", 3.2, 400)
+    for p, name, dx, dy, anchor in ((0.01, "0.919", 16, 3, "start"), (0.11, "0.500", 14, -4, "start"), (0.5, "0", 0, -14, "middle"), (0.9, "0.531", -14, 0, "end")):
+        f.dot(ax.X(p), ax.Y(good(p)), "warn", 6)
+        f.text(ax.X(p) + dx, ax.Y(good(p)) + dy, name, "warn", 14.5, anchor, bold=True)
+    f.text(ax.X(0.42), ax.Y(0.66), "share of right digits", "muted", 13.5, "start", bold=True)
+    for t in range(0, 11, 2):
+        f.text(ax.X(t / 10), 278, f"{t / 10:.1f}", "ink", 12.5)
+    for v in (0.5, 1):
+        f.text(ax.X(0) - 9, ax.Y(v) + 4, f"{v:g}", "ink", 12.5, "end")
+    f.text(292, 308, "chance that a digit is turned round", "ink", 13.5)
+    return f
+
+
+@figure("lab14-seven")
+def _():
+    f = Fig(560, 330, "Three circles that overlap. In the middle X7. In the overlaps of two circles X6, X5 and X3. In the parts that belong to one circle only X4, X2 and X1. The first circle has 4, 5, 6, 7, the second 2, 3, 6, 7, the third 1, 3, 5, 7.")
+    R, d = 96, 58
+    centres = [(280 + d * math.cos(math.radians(a)), 168 - d * math.sin(math.radians(a))) for a in (90, 210, 330)]
+    for (x, y), colour in zip(centres, ("path", "active", "compare")):
+        f.circle(x, y, R, colour, None, 3)
+    put = lambda a, far: (280 + far * math.cos(math.radians(a)), 168 - far * math.sin(math.radians(a)) + 7)  # noqa: E731
+    for name, spot, colour in (("4", put(90, 108), "path"), ("2", put(210, 108), "active"), ("1", put(330, 108), "compare"), ("6", put(150, 66), "ink"), ("5", put(30, 66), "ink"), ("3", put(270, 66), "ink"), ("7", put(0, 0), "ink")):
+        f.text(*spot, name, colour, 22, bold=True)
+    f.text(168, 52, "α even", "path", 15.5, "end", bold=True)
+    f.text(116, 226, "β even", "active", 15.5, "end", bold=True)
+    f.text(444, 226, "γ even", "compare", 15.5, "start", bold=True)
+    return f
+
+
+@figure("lab14-trade")
+def _():
+    f = Fig(290, 300, "Rates from 0 to 1 against the chance of a damaged message, from 1 down to 0.0001. Repeated three, five and seven times: rates one third, one fifth and one seventh, chances 0.26, 0.01 and 0.0003. Hamming's codes with 7, 15 and 31 positions lie at the top right. The drawn code lies far below, at rate 0.85. A dashed line at 0.919.")
+    ax = _small(f, (0, 1), (-4, 0), (50, 12, 230, 214))
+    for k in range(-3, 1):
+        f.line(ax.X(0), ax.Y(k), ax.X(1), ax.Y(k), "muted", 0.7)
+    for k, name in ((0, "1"), (-1, "0.1"), (-2, "0.01"), (-3, "0.001")):
+        f.text(ax.X(0) - 6, ax.Y(k) + 4, name, "ink", 12, "end")
+    f.line(ax.X(0.919), ax.Y(-4), ax.X(0.919), ax.Y(0), "warn", 2, dash=True)
+    f.text(ax.X(0.9), ax.Y(-3.72), "C", "warn", 14.5, "end", bold=True)
+    one = lambda k: sum(math.comb(k, j) * 0.01**j * 0.99 ** (k - j) for j in range((k + 1) // 2, k + 1))  # noqa: E731
+    block = lambda n: 1 - 0.99**n - n * 0.01 * 0.99 ** (n - 1)  # noqa: E731
+    for k in (3, 5, 7):
+        y = math.log10(1 - (1 - one(k)) ** 1000)
+        f.dot(ax.X(1 / k), ax.Y(y), "active", 5.5)
+        side = -1 if k == 3 else 1
+        f.text(ax.X(1 / k) + 10 * side, ax.Y(y) + 5, f"{k} times", "active", 13, "end" if k == 3 else "start", bold=True)
+    for n, m in ((7, 4), (15, 11), (31, 26)):
+        f.dot(ax.X(m / n), ax.Y(math.log10(1 - (1 - block(n)) ** (1000 / m))), "path", 5.5)
+    f.text(ax.X(0.73), ax.Y(-0.62), "Hamming", "path", 13, bold=True)
+    f.dot(ax.X(0.85), ax.Y(math.log10(0.0020)), "warn", 5.5)
+    f.text(ax.X(0.81), ax.Y(math.log10(0.0020)) + 5, "drawn", "warn", 13, "end", bold=True)
+    for v in (0, 0.5, 1):
+        f.text(ax.X(v), 246, f"{v:g}", "ink", 12)
+    f.text(165, 268, "rate", "ink", 13)
+    f.text(165, 290, "height: message damaged", "ink", 13)
+    return f
+
+
+def _lab14_run(seed, n=3, size=60):
+    rng, t, out = random.Random(seed), n, []
+    while t < size:
+        if rng.random() < n / (t + 1):
+            out.append((t, rng.randrange(n)))
+        t += 1
+    return out
+
+
+@figure("lab14-reservoir")
+def _():
+    f = Fig(560, 268, "A strip of 60 records. The first three are taken. After that arcs jump over the records that are not even looked at, to the records 4, 9, 18, 19, 31, 34, 39 and 52. The arcs become longer. Below three rows show who sits in the three places at which time.")
+    X = lambda k: 22 + 8.7 * k  # noqa: E731
+    taken = _lab14_run(37)
+    for k in range(60):
+        colour = "active" if k < 3 else ("path" if any(k == t for t, _ in taken) else "muted")
+        f.rect(X(k), 92, 7.2, 24, colour, colour, 1)
+    last = 2
+    for t, _ in taken:
+        a, b = X(last) + 3.6, X(t) + 3.6
+        if t - last > 1:
+            high = min(62, 12 + 2.4 * (t - last))
+            pts = [(a + (b - a) * i / 24, 88 - high * math.sin(math.pi * i / 24)) for i in range(25)]
+            f.poly(pts, "path", None, 2)
+        last = t
+    rows = [[(0, k)] for k in range(3)]
+    for t, place in taken:
+        rows[place].append((t, t))
+    for place, row in enumerate(rows):
+        y = 150 + 32 * place
+        for i, (start, who) in enumerate(row):
+            end = row[i + 1][0] if i + 1 < len(row) else 60
+            colour = "active" if who < 3 else "path"
+            f.rect(X(start) if start else X(0), y, X(end) - (X(start) if start else X(0)) - 2, 22, colour, colour, 1.2)
+            if end - start > 2:
+                f.text((X(start) + X(end)) / 2 - 1, y + 16, str(who + 1), colour, 13, bold=True)
+    f.text(280, 260, "records 1 to 60, and who sits in the three places meanwhile", "ink", 13.5)
+    return f
+
+
+@figure("lab14-angle")
+def _():
+    f = Fig(560, 300, "Left a circle around the true value with a diagonal. The diagonal belongs to the error of the mean, the line at right angles to it belongs to s. The angle theta goes from that line to the ray through the point. Right three curves over z: for two measurements low with long tails, for four higher, for ten a narrow hill.")
+    cx, cy, r = 140, 146, 104
+    f.circle(cx, cy, r, "muted", None, 1.6)
+    f.line(cx - r - 12, cy, cx + r + 12, cy, "ink", 1.4)
+    f.line(cx, cy + r + 12, cx, cy - r - 12, "ink", 1.4)
+    c = math.cos(math.pi / 4)
+    f.line(cx - 112 * c, cy + 112 * c, cx + 112 * c, cy - 112 * c, "path", 2, dash=True)
+    a = math.radians(45 + 28)
+    px, py = cx + r * math.cos(a), cy - r * math.sin(a)
+    f.line(cx, cy, px, py, "warn", 3)
+    f.dot(px, py, "warn", 6)
+    f.line(cx, cy, cx - 112 * c, cy - 112 * c, "active", 2, dash=True)
+    f.arc(cx, cy, 46, 73, 135, "warn", 2.4)
+    f.text(cx - 14, cy - 54, "θ", "warn", 16, bold=True)
+    f.text(cx - r * c - 14, cy - r * c - 8, "s", "active", 14.5, "end", bold=True)
+    f.text(cx + r * c + 14, cy - r * c - 8, "mean", "path", 13.5, "start", bold=True)
+    f.text(cx + r + 14, cy + 17, "x₁", "ink", 14, bold=True)
+    f.text(cx - 15, cy - r - 4, "x₂", "ink", 14, bold=True)
+    ax = _Open(f, (300, 24, 246, 224), (-3, 3), (0, 1.25))
+    f.line(ax.X(-3), ax.Y(0), ax.X(3), ax.Y(0), "ink", 1.5)
+
+    def curve(n):
+        size = math.gamma(n / 2) / math.gamma((n - 1) / 2) / math.sqrt(math.pi)
+        return lambda z: size * (1 + z * z) ** (-n / 2)
+
+    for n, colour in ((10, "path"), (4, "active"), (2, "warn")):
+        _curve(ax, curve(n), -3, 3, colour, 2.8, 160)
+    f.text(ax.X(0.42), ax.Y(1.05), "n = 10", "path", 14, "start", bold=True)
+    f.text(ax.X(0.85), ax.Y(0.42), "n = 4", "active", 14, "start", bold=True)
+    f.text(ax.X(1.75), ax.Y(0.15), "n = 2", "warn", 14, "start", bold=True)
+    for t in (-2, -1, 0, 1, 2):
+        f.text(ax.X(t), 268, f"{t}".replace("-", "−"), "ink", 12.5)
+    f.text(ax.X(0), 291, "z", "ink", 14)
+    return f
+
+
+@figure("lab14-sleep")
+def _():
+    f = Fig(290, 300, "Ten patients, one row each. A mark for the first drug and one for the second, joined by a line. In nine rows the second mark lies further to the right, in one row both are at the same place.")
+    ax = _Open(f, (34, 10, 246, 236), (-2, 6), (0, 10))
+    one = (0.7, -1.6, -0.2, -1.2, -0.1, 3.4, 3.7, 0.8, 0, 2.0)
+    two = (1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4)
+    f.line(ax.X(0), ax.Y(0), ax.X(0), ax.Y(10), "muted", 1.4, dash=True)
+    for k, (a, b) in enumerate(zip(one, two)):
+        y = ax.Y(9.5 - k)
+        f.line(ax.X(a), y, ax.X(b), y, "muted", 2.4)
+        f.dot(ax.X(a), y, "path", 5)
+        f.hollow(ax.X(b), y, "warn", 5) if a == b else f.dot(ax.X(b), y, "warn", 5)
+        f.text(22, y + 4, str(k + 1), "ink", 12)
+    f.line(ax.X(-2), ax.Y(0), ax.X(6), ax.Y(0), "ink", 1.5)
+    for t in (-2, 0, 2, 4, 6):
+        f.text(ax.X(t), 264, f"{t}".replace("-", "−"), "ink", 12)
+    f.text(158, 290, "hours of sleep gained", "ink", 13)
+    return f
+
+
+@figure("lab14-security")
+def _():
+    f = Fig(560, 340, "The chance to be mistaken, on a scale of powers of ten, over z from 0 to 1.5. The curve for ten measurements falls slowly to about one in 1,350. The bell with the root of 7 falls faster, the bell with the root of 10 fastest. The points that Student printed for the bell with the root of 7 lie on its curve up to 0.9, lie below it from 1.0 to 1.3, and are back on it at 1.4.")
+    ax = _Open(f, (62, 16, 476, 254), (0, 1.5), (-6, 0))
+    f.line(ax.X(0), ax.Y(-6), ax.X(1.5), ax.Y(-6), "ink", 1.5)
+    f.line(ax.X(0), ax.Y(-6), ax.X(0), ax.Y(0), "ink", 1.5)
+    for k in range(-6, 1):
+        f.line(ax.X(0), ax.Y(k), ax.X(1.5), ax.Y(k), "muted", 0.7)
+        f.text(ax.X(0) - 8, ax.Y(k) + 4, {0: "1", -1: "0.1", -2: "0.01", -3: "0.001"}.get(k, f"10{str(-k).translate(str.maketrans('0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹'))}".replace("10", "10⁻")), "ink", 12.5, "end")
+    over = lambda x: math.log10(0.5 * math.erfc(x / math.sqrt(2)))  # noqa: E731
+    size = math.gamma(5) / math.gamma(4.5) / math.sqrt(math.pi)
+
+    def own(z):
+        steps = 400
+        h = math.atan(z) / steps
+        return math.log10(0.5 - h * sum(size * math.cos((i + 0.5) * h) ** 8 for i in range(steps)))
+
+    _curve(ax, own, 0, 1.5, "path", 3.2, 60)
+    _curve(ax, lambda z: over(z * math.sqrt(7)), 0, 1.5, "active", 2.8, 90)
+    _curve(ax, lambda z: over(z * math.sqrt(10)), 0, 1.5, "warn", 2.8, 90)
+    printed = (0.60411, 0.70159, 0.78641, 0.85520, 0.90691, 0.94375, 0.96799, 0.98253, 0.99137, 0.99820, 0.99926, 0.99971, 0.99986, 0.99989, 0.99999)
+    for k, p in enumerate(printed, 1):
+        f.dot(ax.X(k / 10), ax.Y(math.log10(1 - p)), "active", 4.6)
+    for t in (0, 0.3, 0.6, 0.9, 1.2, 1.5):
+        f.text(ax.X(t), 290, f"{t:g}", "ink", 12.5)
+    for k, (name, colour) in enumerate((("ten measurements", "path"), ("bell with √7", "active"), ("bell with √10", "warn"))):
+        y = ax.Y(-0.42 - 0.5 * k)
+        f.line(ax.X(0.97), y - 5, ax.X(1.05), y - 5, colour, 3)
+        f.text(ax.X(1.07), y, name, colour, 14.5, "start", bold=True)
+    f.text(300, 322, "z, the distance of the mean in units of s", "ink", 13.5)
+    return f

@@ -223,6 +223,11 @@
 - term: "calculus"
   home: /math/limits-and-continuity/two-questions-algebra-cannot-answer/
   definition: "The part of mathematics that works with limits: rates of change at a point, totals of changing quantities, and the link between the two."
+- term: "capacity"
+  also: ["channel capacity"]
+  auto: false
+  home: /math/probability-and-statistics/paper-lab/
+  definition: "The most information that a line with noise can carry, in bits per digit or per second, with the best possible source. Below it one can send with as few errors as one likes, above it not."
 - term: "catenary"
   home: /math/complex-numbers/hyperbolic-functions/
   definition: "The curve of a chain or a string that hangs from two points under its own weight. It is a hyperbolic cosine."
@@ -685,6 +690,9 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "Two statements that are true in exactly the same cases."
+- term: "equivocation"
+  home: /math/probability-and-statistics/paper-lab/
+  definition: "What is still open about the message that was sent, when the received one is known, measured in bits. A noisy line carries what the source says, minus the equivocation."
 - term: "error function"
   home: /math/integral-calculus/functions-defined-by-integrals/
   definition: "erf(x), the share of the right half of the hill e^(−t²) that lies between 0 and x. It has no formula made of the usual functions, but a table and a known slope."
@@ -1762,6 +1770,10 @@
   also: ["reduced row echelon form"]
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
   definition: "A staircase form in which every pivot is 1 and is the only number in its column that is not 0."
+- term: "redundancy"
+  auto: false
+  home: /math/probability-and-statistics/paper-lab/
+  definition: "The share of a message that could be saved, because the language could have said the same with fewer signs. It is 1 minus the entropy divided by the largest possible entropy. It is also what allows a reader to repair mistakes."
 - term: "reference angle"
   home: /math/trigonometry/the-unit-circle/
   definition: "The acute angle between an arrow and the horizontal axis. It gives the size of sine and cosine, and the quadrant gives the sign."
@@ -1777,6 +1789,11 @@
   auto: false
   home: /math/probability-and-statistics/bayesian-inference/
   definition: "What a rule has lost, in the sum over all decisions, against somebody who knew the best choice from the start."
+- term: "rejection"
+  also: ["rejection sampling"]
+  auto: false
+  home: /math/probability-and-statistics/paper-lab/
+  definition: "A way to draw from a difficult distribution. Draw from an easy one that covers it, and accept the draw only with the right chance. Otherwise draw again."
 - term: "related rates"
   home: /math/differential-calculus/implicit-differentiation-and-related-rates/
   definition: "Rates of quantities that change together and are tied by a relation that holds at every moment. Differentiating the relation gives an equation between the rates, so that one of them follows from the others."
@@ -1793,6 +1810,11 @@
   also: ["removable discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A break at which the limit exists, and the value is missing or is another number. Giving the function the limit as its value repairs it."
+- term: "reservoir"
+  also: ["reservoir sampling"]
+  auto: false
+  home: /math/probability-and-statistics/paper-lab/
+  definition: "A sample of n records that is kept fair while a stream of unknown length goes by. Record number k comes in with the chance n/k and replaces a random one of the n."
 - term: "residual"
   also: ["residuals"]
   home: /math/functions/choosing-a-function/

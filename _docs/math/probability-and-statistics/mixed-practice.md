@@ -8,7 +8,7 @@ math: true
 prereqs:
   - /math/probability-and-statistics/information-entropy-cross-entropy-and-divergence/
 next:
-  - /math/probability-and-statistics/
+  - /math/probability-and-statistics/paper-lab/
 ---
 
 A lesson on the Poisson distribution has Poisson problems. Outside, a suitcase does not come, and nobody says that this is a problem about Bayes' rule with a clock in it. Most wrong answers in this field are correctly calculated. They answer another question.
