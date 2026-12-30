@@ -176,6 +176,10 @@
 - term: "Cauchy principal value"
   home: /math/integral-calculus/improper-integrals/
   definition: "A number given to an integral across a place where the function is infinitely high, by stopping at the same distance on both sides. The two infinite parts cancel. It is an agreement and not an area."
+- term: "Cauchy product"
+  also: ["Cauchy products"]
+  home: /math/series-and-approximation/eulers-formula-proved/
+  definition: "The product of two series, with all products of their terms collected by diagonals: first those with the numbers 0 and 0, then 0 and 1 with 1 and 0, and so on. Allowed if both converge absolutely."
 - term: "Cauchy sequence"
   also: ["Cauchy sequences"]
   home: /math/limits-and-continuity/what-the-real-numbers-guarantee/
@@ -249,6 +253,9 @@
 - term: "complex plane"
   home: /math/complex-numbers/the-complex-plane/
   definition: "The plane in which the complex number a + bi is the point a to the right and b up."
+- term: "complex-step method"
+  home: /math/series-and-approximation/eulers-formula-proved/
+  definition: "A way to get the slope of a function from one value. Put in x + ih with a tiny h, and divide the imaginary part of the result by h. Nothing is subtracted, so no digits are lost."
 - term: "composition"
   also: ["compositions"]
   auto: false
@@ -447,6 +454,10 @@
   also: ["doubling times"]
   home: /math/exponentials-and-logarithms/exponential-growth-and-decay/
   definition: "The time in which something with exponential growth becomes twice as large. It is the same at every stage."
+- term: "dual number"
+  also: ["dual numbers"]
+  home: /math/series-and-approximation/eulers-formula-proved/
+  definition: "A pair a + bε with a symbol ε whose square is 0. A calculation with dual numbers carries the slope along in the second part, without any error of the method."
 - term: "dummy variable"
   home: /math/integral-calculus/the-definite-integral/
   definition: "A letter that only runs inside a sum or an integral. It can be replaced by any other letter, and it does not appear in the result."

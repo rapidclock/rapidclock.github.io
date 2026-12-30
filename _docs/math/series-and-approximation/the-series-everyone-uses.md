@@ -10,7 +10,7 @@ prereqs:
   - /math/advanced-algebra/binomial-theorem/
   - /math/integral-calculus/first-differential-equations/
 next:
-  - /math/series-and-approximation/
+  - /math/series-and-approximation/eulers-formula-proved/
 ---
 
 ## The problem

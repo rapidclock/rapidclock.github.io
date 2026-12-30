@@ -2547,6 +2547,87 @@ function heap(p) {
 }
 /* end of heap */
 
+/* The layers of the exponential function as a walk in the plane, with the rest of the way as a leash. */
+function strides(p) {
+  const turn = Math.round(num(p.turn, 90, 0, 180) / 5) * 5;
+  const r = Math.round(num(p.r, 2, 0, 6) * 4) / 4;
+  const n = Math.round(num(p.n, 5, 1, 20));
+  const a = (turn * Math.PI) / 180;
+  const z = [turn === 90 ? 0 : r * Math.cos(a), turn === 0 || turn === 180 ? 0 : r * Math.sin(a)];
+  const places = [[0, 0]];
+  const sizes = [];
+  let stroke = [1, 0];
+  let size = 1;
+  for (let k = 0; k < 40; k++) {
+    const [u, v] = places[k];
+    places.push([u + stroke[0], v + stroke[1]]);
+    sizes.push(size);
+    stroke = [(stroke[0] * z[0] - stroke[1] * z[1]) / (k + 1), (stroke[0] * z[1] + stroke[1] * z[0]) / (k + 1)];
+    size = (size * r) / (k + 1);
+  }
+  const end = places[40];
+  const span = (i) => [Math.min(...places.map((q) => q[i]), -0.2), Math.max(...places.map((q) => q[i]), 0.2)];
+  const [x0, x1] = span(0);
+  const [y0, y1] = span(1);
+  const scale = Math.min(17 / (x1 - x0), 10.6 / (y1 - y0), 6);
+  const X = (u) => (u - (x0 + x1) / 2) * scale;
+  const Y = (v) => (v - (y0 + y1) / 2) * scale;
+  const prims = [];
+  const ring = (id, cx, cy, radius, state, extra) => {
+    let run = [];
+    let part = 0;
+    const flush = () => {
+      if (run.length > 1) prims.push({ k: "path", id: `${id}${part++}`, state, width: 1.5, points: run, ...extra });
+      run = [];
+    };
+    for (let i = 0; i <= 180; i++) {
+      const u = X(cx + radius * Math.cos((i * Math.PI) / 90));
+      const v = Y(cy + radius * Math.sin((i * Math.PI) / 90));
+      if (Math.abs(u) <= 9.9 && Math.abs(v) <= 6.7) run.push([sx(u), sy(v)]);
+      else flush();
+    }
+    flush();
+  };
+  prims.push(segment("ew", -9.8, Y(0), 9.8, Y(0), "muted", { width: 1, opacity: 0.5 }), segment("ns", X(0), -6.7, X(0), 6.7, "muted", { width: 1, opacity: 0.5 }));
+  if (turn === 90) ring("one", 0, 0, 1, "muted", { dashed: true });
+  const here = places[n];
+  const walked = sizes.slice(0, n).reduce((s, v) => s + v, 0);
+  const left = Math.max(Math.exp(r) - walked, 0);
+  if (left * scale > 0.12) ring("leash", here[0], here[1], left, "warn");
+  for (let k = 0; k < n; k++) {
+    const [u, v] = places[k];
+    const [s, w] = places[k + 1];
+    const long = Math.hypot(s - u, w - v) * scale > 0.7;
+    const state = k === n - 1 ? "active" : "path";
+    if (long) prims.push({ k: "edge", id: `e${k}`, x1: sx(X(u)), y1: sy(Y(v)), x2: sx(X(s)), y2: sy(Y(w)), arrow: true, state });
+    else prims.push(segment(`p${k}`, X(u), Y(v), X(s), Y(w), state, { width: 2.5 }));
+  }
+  prims.push({ k: "dot", id: "start", x: sx(X(0)), y: sy(Y(0)), r: 4.5, state: "ink" }, { k: "dot", id: "end", x: sx(X(end[0])), y: sy(Y(end[1])), r: 6, state: "new" });
+  const plain = (v, d) => (Math.abs(v) < 0.5 * 10 ** -d ? "0" : show(v, d));
+  const place = ([u, v], d) => (plain(v, d) === "0" ? plain(u, d) : `${plain(u, d)} ${v < 0 ? "−" : "+"} ${plain(Math.abs(v), d)}i`);
+  const far = Math.exp(z[0]);
+  const digits = far >= 20 ? 1 : 3;
+  let line;
+  if (r === 0) line = "z is 0. One stroke, and you are there.";
+  else if (n < r) line = "The strokes are still growing. Do not stop here.";
+  else if (turn === 0) line = "All strokes point to the east. The whole way counts.";
+  else if (turn === 180) line = "To and fro on one line. Each stroke takes back most of the one before.";
+  else if (turn === 90) line = "Right angles only. The end lies on the dashed circle, at the distance 1 from the start.";
+  else if (turn < 90) line = "Less than a right angle. The strokes help each other, and the end is farther away than 1.";
+  else line = "More than a right angle. The strokes take each other back, and the end is nearer than 1.";
+  return {
+    prims,
+    caption: line,
+    panels: [
+      { label: "way walked", value: show(walked, 3), state: "path" },
+      { label: "way left", value: left < 0.0005 ? "below 0.001" : show(left, 3), state: "warn" },
+      { label: "you are at", value: place(here, digits), state: "active" },
+      { label: "the end", value: `${place(end, digits)}, distance ${show(far, 3)}`, state: "new" },
+    ],
+  };
+}
+/* end of strides */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2783,6 +2864,12 @@ const FAMILIES = {
     title: "What the terms add up to",
     fields: [{ name: "which", label: "function", type: "select", value: "exp", options: Object.entries(HEAPS).map(([value, one]) => ({ value, label: one.label })) }, slider("x", "your x", -15, 15, 0.5, -6), slider("n", "number of terms", 1, 60, 1, 30)],
     build: heap,
+  },
+  strides: {
+    own: true,
+    title: "Walk to e to the power z",
+    fields: [slider("turn", "angle of z in degrees", 0, 180, 5, 90), slider("r", "size of z", 0, 6, 0.25, 2), slider("n", "number of strokes", 1, 20, 1, 5)],
+    build: strides,
   },
   columns: {
     title: "An area between two staircases",

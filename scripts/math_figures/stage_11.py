@@ -1341,3 +1341,315 @@ def _():
     ax.label(4, 1000, "true: 1/P = 1,000", "ink", 13.5, "start", dx=8)
     ax.label(2, 0, "number of terms N", "ink", 13.5, dy=36)
     return f
+
+
+# -- 11.6 euler's formula, proved ------------------------------------------------
+
+
+def _layers1106(z, n):
+    """The places after 0, 1, 2 … n strokes of the walk of e to the power z."""
+    here, stroke, out = 0j, 1 + 0j, [0j]
+    for k in range(n):
+        here += stroke
+        out.append(here)
+        stroke = stroke * z / (k + 1)
+    return out
+
+
+def _powers1106(z, n):
+    """The places after 0, 1, 2 … n strokes of the walk 1 + z + z² + …"""
+    out = [0j]
+    for k in range(n):
+        out.append(out[-1] + z**k)
+    return out
+
+
+def _walk1106(ax, places, colour, width=2.6, heads=0.12):
+    """Draw a walk stroke by stroke, with a head on every stroke that is long enough."""
+    for a, b in zip(places, places[1:]):
+        ax.seg(a.real, a.imag, b.real, b.imag, colour, width, arrow=abs(b - a) > heads)
+
+
+@figure("ep-throw")
+def _():
+    f = Fig(700, 336, "A ball leaves the hand at a height of 2.1 metres and lands 18.77 metres away. A second flight, one degree steeper, lands 12 centimetres further on. A round window shows the two landing places enlarged.")
+    ax = _panel(f, (40, 96, 640, 200), (0, 20.5), (0, 6.4), (1, 1), (0, 5, 10, 15, 20), (0, 2, 4, 6))
+
+    def flight(deg):
+        a = math.radians(deg)
+        return lambda x: 2.1 + x * math.tan(a) - 9.81 * x * x / (2 * (13 * math.cos(a)) ** 2)
+
+    ax.plot(flight(35), "path", 3, domain=(0, 18.7744))
+    ax.plot(flight(36), "active", 2, domain=(0, 18.8911))
+    ax.seg(0, 2.1, 3.4, 2.1, "muted", 1.5, dash=True)
+    f.arc(ax.X(0), ax.Y(2.1), 74, 0, 35, "path", 2)
+    ax.label(2.75, 2.75, "35°", "path", 14, bold=True)
+    ax.dot(0, 2.1, "ink")
+    ax.label(9.4, 4.05, "18.77 m", "path", 15, dy=2, bold=True)
+    ax.label(10, 0, "metres from the foot of the shot-putter", "ink", 13, dy=30)
+    cx, cy, r = 610, 74, 62
+    f.circle(cx, cy, r, "muted", None, 1.5)
+    f.line(ax.X(18.83), ax.Y(0.25), cx - 4, cy + r, "muted", 1.2, dash=True)
+    f.line(cx - 58, cy + 22, cx + 58, cy + 22, "ink", 1.6)
+    f.line(cx - 52, cy - 32, cx - 20, cy + 22, "path", 3)
+    f.line(cx - 12, cy - 32, cx + 20, cy + 22, "active", 2.4)
+    f.line(cx - 20, cy + 32, cx + 20, cy + 32, "warn", 2)
+    f.text(cx, cy + 47, "12 cm", "warn", 13, bold=True)
+    f.text(cx + 14, cy - 40, "36°", "active", 13, bold=True)
+    f.text(cx - 34, cy - 40, "35°", "path", 13, bold=True)
+    return f
+
+
+@figure("ep-geo")
+def _():
+    f = Fig(660, 330, "A walk from 0: 1 to the east, a half to the north, a quarter to the west, an eighth to the south, and so on. It winds into the point 0.8 to the east and 0.4 to the north.")
+    ax = _panel(f, (52, 26, 540, 270), (-0.1, 1.3), (-0.1, 0.6), (0.1, 0.1), (0, 0.2, 0.4, 0.6, 0.8, 1, 1.2), (0, 0.2, 0.4, 0.6), fx=lambda v: show(v, 1), fy=lambda v: show(v, 1))
+    ax.seg(0.8, 0.4, 0.8, 0, "new", 1.6, dash=True)
+    ax.seg(0.8, 0.4, 0, 0.4, "new", 1.6, dash=True)
+    _walk1106(ax, _powers1106(0.5j, 9), "path", 3, 0.05)
+    ax.dot(0, 0, "ink")
+    ax.dot(0.8, 0.4, "new")
+    ax.label(0.5, 0, "1", "path", 15, dy=-12, bold=True)
+    ax.label(1, 0.25, "½", "path", 15, "start", dx=10, bold=True)
+    ax.label(0.88, 0.5, "¼", "path", 15, dy=-13, bold=True)
+    ax.label(0.75, 0.45, "⅛", "path", 15, "end", dx=-7, dy=-2, bold=True)
+    ax.label(0.8, 0, "0.8", "new", 14, "start", dx=6, dy=-14, bold=True)
+    ax.label(0, 0.4, "0.4", "new", 14, "start", dx=8, dy=-12, bold=True)
+    ax.label(1.3, 0, "east", "ink", 13, "end", dx=-4, dy=-10)
+    ax.label(0, 0.6, "north", "ink", 13, "start", dx=8, dy=8)
+    return f
+
+
+@figure("ep-leash")
+def _():
+    f = Fig(680, 384, "The same walk. Around the places after 2, 3, 4 and 5 strokes circles are drawn with radii of a half, a quarter, an eighth and a sixteenth. Each circle lies inside the one before and touches it, and the end lies in all of them.")
+    s = 310
+    ax = _panel(f, (20, 14, 1.62 * s, 1.14 * s), (-0.06, 1.56), (-0.07, 1.07), (0.1, 0.1))
+    places = _powers1106(0.5j, 9)
+    _walk1106(ax, places, "path", 2.6, 0.05)
+    rows = ((2, "muted", "2", "½"), (3, "compare", "3", "¼"), (4, "active", "4", "⅛"), (5, "warn", "5", "1/16"))
+    for m, (k, colour, word, left) in enumerate(rows):
+        p = places[k]
+        f.circle(ax.X(p.real), ax.Y(p.imag), s * 0.5 ** (k - 1), colour, None, 2.4)
+        ax.dot(p.real, p.imag, colour)
+        f.text(536, 60 + 62 * m, f"after {word} strokes", "ink" if colour == "muted" else colour, 14, "start", bold=True)
+        f.text(536, 79 + 62 * m, f"{left} is left", "ink" if colour == "muted" else colour, 14, "start")
+    ax.dot(0, 0, "ink")
+    return f
+
+
+@figure("ep-walk")
+def _():
+    f = Fig(680, 380, "The walk for z = 2i: 1 east, 2 north, 2 west, 1.33 south, 0.67 east and so on. It winds into a point on the unit circle, at the angle of 2 radians.")
+    ax = _panel(f, (150, 16, 380, 336), (-1.9, 1.9), (-1.12, 2.24), (0.5, 0.5))
+    s = 100
+    f.circle(ax.X(0), ax.Y(0), s, "muted", None, 1.6, dash=True)
+    end = complex(math.cos(2), math.sin(2))
+    ax.seg(0, 0, end.real, end.imag, "new", 2.6)
+    f.arc(ax.X(0), ax.Y(0), 36, 0, math.degrees(2), "new", 2)
+    _walk1106(ax, _layers1106(2j, 12), "path", 2.8, 0.2)
+    ax.dot(0, 0, "ink")
+    ax.dot(end.real, end.imag, "new")
+    ax.label(0.62, 0, "1", "path", 15, dy=14, bold=True)
+    ax.label(1, 1.4, "2", "path", 15, "start", dx=10, bold=True)
+    ax.label(0.1, 2, "2", "path", 15, dy=-12, bold=True)
+    ax.label(-1, 1.4, "1.33", "path", 15, "end", dx=-8, bold=True)
+    ax.label(-0.72, 0.6667, "0.67", "path", 14, dy=15, bold=True)
+    ax.label(0.3, 0.44, "2 rad", "new", 14, "start", bold=True)
+    ax.label(end.real, end.imag, "end", "new", 14, "end", dx=-9, dy=0, bold=True)
+    ax.label(0.71, -0.71, "distance 1 from the start", "muted", 13, "start", dx=10, dy=8)
+    return f
+
+
+@figure("ep-roads")
+def _():
+    f = Fig(680, 372, "Two walks that share the strokes 1 east and 2 north. The exponential function goes on with 2 west, 1.33 south, 0.67 east. The product with four small steps goes on with 1.5 west, 0.5 south and a very short stroke, and ends at a place outside the unit circle.")
+    ax = _panel(f, (60, 16, 380, 336), (-1.9, 1.9), (-1.12, 2.24), (0.5, 0.5))
+    f.circle(ax.X(0), ax.Y(0), 100, "muted", None, 1.6, dash=True)
+    _walk1106(ax, _layers1106(2j, 12), "path", 2.8, 0.2)
+    short = [1, 2j, -1.5, -0.5j, 0.0625]
+    here, places = 0j, [0j]
+    for v in short:
+        here += v
+        places.append(here)
+    shift = 0.06
+    ax.seg(1 - shift, 0.05, 1 - shift, 2 - shift, "warn", 2.8, arrow=True)
+    ax.seg(1 - shift, 2 - shift, -0.5, 2 - shift, "warn", 2.8, arrow=True)
+    ax.seg(-0.5, 2 - shift, -0.5, 1.5, "warn", 2.8, arrow=True)
+    ax.dot(-0.4375, 1.5, "warn")
+    ax.dot(math.cos(2), math.sin(2), "new")
+    ax.dot(0, 0, "ink")
+    f.text(462, 60, "e to the power 2i:", "path", 14, "start", bold=True)
+    f.text(462, 80, "2 west, 1.33 south, …", "path", 14, "start")
+    f.text(462, 100, "ends on the circle", "path", 14, "start")
+    f.text(462, 142, "(1 + 2i/4)⁴:", "warn", 14, "start", bold=True)
+    f.text(462, 162, "1.5 west, 0.5 south, …", "warn", 14, "start")
+    f.text(462, 182, "ends at the distance 1.56", "warn", 14, "start")
+    ax.label(0.71, -0.71, "distance 1", "muted", 13, "start", dx=10, dy=8)
+    return f
+
+
+@figure("ep-table")
+def _():
+    f = Fig(680, 350, "A table with the layers of e to the z in the rows and those of e to the w in the columns. Each cell holds the product of two layers. Slanted bands join the cells with the same total number of factors: 1, then w and z, then half w squared, zw and half z squared.")
+    rows = ("1", "z", "z²/2", "z³/6")
+    cols = ("1", "w", "w²/2", "w³/6")
+    cells = (("1", "w", "w²/2", "w³/6"), ("z", "zw", "zw²/2", "zw³/6"), ("z²/2", "z²w/2", "z²w²/4", "…"), ("z³/6", "z³w/6", "…", "…"))
+    x0, y0, w, h = 110, 62, 98, 62
+    X = lambda k: x0 + (k + 0.5) * w
+    Y = lambda j: y0 + (j + 0.5) * h
+    for n, colour in ((1, "compare"), (2, "active"), (3, "new")):
+        ax, ay, bx, by = X(n), Y(0), X(0), Y(n)
+        d = math.hypot(bx - ax, by - ay)
+        ux, uy = (bx - ax) / d, (by - ay) / d
+        g = 21
+        ax, ay, bx, by = ax - 22 * ux, ay - 22 * uy, bx + 22 * ux, by + 22 * uy
+        f.poly([(ax - g * uy, ay + g * ux), (bx - g * uy, by + g * ux), (bx + g * uy, by - g * ux), (ax + g * uy, ay - g * ux)], colour, colour, 1.6, closed=True)
+    for k in range(5):
+        f.line(x0 + k * w, y0, x0 + k * w, y0 + 4 * h, "muted", 1)
+        f.line(x0, y0 + k * h, x0 + 4 * w, y0 + k * h, "muted", 1)
+    for j, row in enumerate(cells):
+        f.text(x0 - 34, Y(j), rows[j], "path", 16, bold=True)
+        f.text(X(j), y0 - 20, cols[j], "path", 16, bold=True)
+        for k, s in enumerate(row):
+            f.text(X(k), Y(j), s, "ink", 15)
+    f.text(x0 - 34, y0 - 20, "times", "muted", 13)
+    f.text(520, 92, "diagonal 1:", "compare", 14, "start", bold=True)
+    f.text(520, 111, "z + w", "compare", 14, "start")
+    f.text(520, 154, "diagonal 2:", "active", 14, "start", bold=True)
+    f.text(520, 173, "(z + w)²/2", "active", 14, "start")
+    f.text(520, 216, "diagonal 3:", "new", 14, "start", bold=True)
+    f.text(520, 235, "(z + w)³/6", "new", 14, "start")
+    f.text(306, 330, "row by row: the product; diagonal by diagonal: the sum in the exponent", "ink", 13)
+    return f
+
+
+@figure("ep-side")
+def _():
+    f = Fig(690, 316, "The cube of 2 + 0.5i as a walk: 8 to the east is the value, 6 to the north is the slope 12 times the step 0.5, then 1.5 to the west and a short stroke to the south.")
+    ax = _panel(f, (46, 20, 400, 260), (0, 10), (0, 6.5), (1, 1), (0, 2, 4, 6, 8, 10), (0, 2, 4, 6))
+    ax.seg(0, 0, 8, 0, "new", 4, arrow=True)
+    ax.seg(8, 0, 8, 6, "active", 4, arrow=True)
+    ax.seg(8, 6, 6.5, 6, "warn", 3, arrow=True)
+    ax.seg(6.5, 6, 6.5, 5.875, "warn", 3)
+    ax.dot(6.5, 5.875, "ink")
+    ax.label(4, 0, "the value: 8", "new", 15, dy=-15, bold=True)
+    ax.label(7.86, 3, "slope times step:", "active", 14, "end", dy=-9, bold=True)
+    ax.label(7.86, 3, "12 · 0.5 = 6", "active", 14, "end", dy=10, bold=True)
+    ax.label(6.5, 5.875, "(2 + 0.5i)³", "ink", 14, "end", dx=-10, dy=0, bold=True)
+    f.text(466, 44, "the bends: 1.5 and 0.125", "warn", 14, "start", bold=True)
+    f.text(466, 78, "With half the step:", "ink", 14, "start", bold=True)
+    f.text(466, 98, "north 3, half as long,", "active", 14, "start")
+    f.text(466, 118, "west 0.375, a quarter,", "warn", 14, "start")
+    f.text(466, 138, "south 0.016, an eighth.", "warn", 14, "start")
+    return f
+
+
+@figure("ep-shower")
+def _():
+    f = Fig(700, 372, "Four walks in one scale. At 142.9 swings a second all strokes go east and reach 5. At 150 swings the walk bends into a curl and ends at the distance 2.92. At 178.6 swings it winds tightly around a point at the distance 0.78. At 214.4 swings it goes to and fro and ends at 0.56.")
+    s = 74
+    T = 2.4 / 343
+
+    def walk(fr, x0, y0, n, colour, lift=0.0):
+        z = 0.8 * complex(math.cos(2 * math.pi * fr * T), -math.sin(2 * math.pi * fr * T))
+        here, k = 0j, 0
+        for k in range(n):
+            nxt = here + z**k
+            a = (x0 + s * here.real, y0 - s * here.imag + lift * k)
+            b = (x0 + s * nxt.real, y0 - s * nxt.imag + lift * k)
+            f.line(*a, *b, colour, 2.4, arrow=abs(z**k) > 0.14)
+            here = nxt
+        end = 1 / (1 - z)
+        f.dot(x0, y0, "ink", 4.5)
+        return x0 + s * end.real, y0 - s * end.imag
+
+    ex, ey = walk(1 / T, 40, 62, 24, "active")
+    f.dot(ex, ey, "new", 5.5)
+    f.text(40, 30, "142.9 swings a second: in step", "active", 14, "start", bold=True)
+    f.text(ex + 14, ey, "5", "new", 16, "start", bold=True)
+    ex, ey = walk(150, 40, 146, 40, "path")
+    f.line(40, 146, ex, ey, "new", 1.8, dash=True)
+    f.dot(ex, ey, "new", 5.5)
+    f.text(40, 116, "150 swings: 18° in each round", "path", 14, "start", bold=True)
+    f.text(ex - 16, ey + 18, "2.92", "new", 15, "end", bold=True)
+    ex, ey = walk(1.25 / T, 370, 160, 22, "compare")
+    f.line(370, 160, ex, ey, "new", 1.8, dash=True)
+    f.dot(ex, ey, "new", 5.5)
+    f.text(360, 116, "178.6 swings: a quarter turn", "compare", 14, "start", bold=True)
+    f.text(458, ey, "0.78", "new", 15, "start", bold=True)
+    ex, ey = walk(1.5 / T, 370, 282, 12, "warn", 5)
+    f.dot(ex, ey + 60, "new", 5.5)
+    f.text(360, 256, "214.4 swings: half a turn", "warn", 14, "start", bold=True)
+    f.text(ex + 14, ey + 62, "0.56", "new", 15, "start", bold=True)
+    f.text(480, 300, "(drawn step by", "muted", 13, "start")
+    f.text(480, 318, "step downwards)", "muted", 13, "start")
+    return f
+
+
+@figure("ep-four")
+def _():
+    f = Fig(700, 402, "Four small pictures. A: right angles, the second stroke three times as long as the first, the walk swings out widely. B: a gentle turn by about 63 degrees. C: a sharp turn by about 117 degrees. D: to and fro on one line.")
+    boxes = (("A", 3j, 12, 0, 0), ("B", 1 + 2j, 12, 1, 0), ("C", -1 + 2j, 12, 0, 1), ("D", -2 + 0j, 11, 1, 1))
+    for name, z, n, col, row in boxes:
+        x, y, w, h = 14 + 342 * col, 10 + 194 * row, 330, 184
+        f.rect(x, y, w, h, "muted", None, 1.2, r=6)
+        f.text(x + 22, y + 22, name, "ink", 18, bold=True)
+        pts = _layers1106(z, n)
+        drop = 0.16 if name == "D" else 0.0
+        pts = [(p.real, p.imag, k) for k, p in enumerate(pts)]
+        ys = [v - drop * k for _u, v, k in pts]
+        xs = [u for u, _v, _k in pts]
+        s = min((w - 90) / (max(xs) - min(xs)), (h - 34) / max(max(ys) - min(ys), 0.5))
+        mx, my = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+        X = lambda u: x + w / 2 + 12 + s * (u - mx)
+        Y = lambda v: y + h / 2 - s * (v - my)
+        for (u, v, k), (p, q, _m) in zip(pts, pts[1:]):
+            f.line(X(u), Y(v - drop * k), X(p), Y(q - drop * k), "path" if k else "active", 2.6, arrow=s * math.hypot(p - u, q - v) > 12)
+        f.dot(X(0), Y(0), "ink", 4.5)
+        end = 2.718281828 ** z.real * complex(math.cos(z.imag), math.sin(z.imag))
+        f.dot(X(end.real), Y(end.imag - drop * (n - 1)), "new", 5)
+    return f
+
+
+@figure("ep-saw")
+def _():
+    f = Fig(700, 310, "A straight line falls from half of pi at 0 to minus half of pi at two pi, and jumps up again. The sum of three waves swings around it. The sum of twenty waves follows it closely and only at the jumps goes from one end to the other in a steep climb.")
+    ax = _panel(f, (46, 20, 630, 246), (-1.2, 7.6), (-2.1, 2.1), (1, 1), (0, 1, 2, 3, 4, 5, 6, 7), (-2, -1, 0, 1, 2))
+    tau = 2 * math.pi
+    for a, b in ((-1.2, 0), (0, tau), (tau, 7.6)):
+        k = 0 if a == 0 else (-1 if a < 0 else 1)
+        line = lambda x, k=k: (math.pi - (x - k * tau)) / 2
+        ax.seg(a, line(a), b, line(b), "new", 6)
+    ax.plot(lambda x: sum(math.sin(k * x) / k for k in range(1, 4)), "compare", 2.4, samples=700)
+    ax.plot(lambda x: sum(math.sin(k * x) / k for k in range(1, 21)), "path", 2, samples=2400)
+    ax.label(3.35, 0.55, "3 terms", "compare", 14, "start", bold=True)
+    ax.seg(3.3, 0.5, 2.42, 0.17 + 0.05, "compare", 1.2)
+    ax.label(1.1, -0.9, "20 terms", "path", 14, "start", bold=True)
+    ax.seg(1.6, -0.72, 1.86, 0.52, "path", 1.2)
+    ax.label(4.6, -1.3, "the line (π − θ)/2", "new", 14, "end", dx=-6, bold=True)
+    ax.label(3.2, -2.1, "θ in radians", "ink", 13, dy=32)
+    return f
+
+
+@figure("ep-paper")
+def _():
+    f = Fig(700, 350, "Size of the miss against the step h, both on log scales, with h shrinking to the right. Both columns fall together from one thousandth at a hundredth to about a trillionth at a millionth. Then equation 1 climbs again up to 18.6, and the step to the side falls to the last digit and stays there.")
+    up = str.maketrans("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+    ax = _panel(f, (70, 18, 450, 286), (0, 20.8), (-16.4, 2.2), (2, 2), (2, 6, 10, 14, 18), (-16, -12, -8, -4, 0), fx=lambda v: "10" + f"-{v}".translate(up), fy=lambda v: "1" if v == 0 else "10" + str(v).translate(up))
+    first = "18.602018344501897 18.600824790342307 18.600812854818738 18.600812735480865 18.600812734248517 18.600812735081185 18.600812723423843 18.600812723423843 18.600814222224926 18.600815332447951 18.600898599174798 18.601231666082185 18.585133432225120 18.596235662471372 20.539125955565396 0 0 0 0".split()
+    side = "18.599607128036329 18.600800678177631 18.600812613698936 18.600812733054151 18.600812734247702 18.600812734259637 18.600812734259757 18.600812734259759".split()
+    digits = lambda t: int((t.split(".")[0] + "." + (t.split(".") + [""])[1].ljust(15, "0")).replace(".", ""))
+    true = digits("18.600812734259759")
+    one = [(k + 2, math.log10(max(abs(digits(t) - true), 1) / 1e15)) for k, t in enumerate(first)]
+    two = [(k + 2, math.log10(max(abs(digits(t) - true), 1) / 1e15)) for k, t in enumerate(side)]
+    two += [(k, -15.0) for k in range(10, 21)]
+    for pts, colour in ((one, "warn"), (two, "path")):
+        f.poly([(ax.X(u), ax.Y(v)) for u, v in pts], colour, None, 2.4)
+        for u, v in pts:
+            ax.dot(u, v, colour)
+    ax.label(20, 1.27, "equation (1)", "warn", 14, "start", dx=14, bold=True)
+    ax.label(20, -15, "to the side", "path", 14, "start", dx=14, bold=True)
+    ax.label(10.4, -16.4, "the step h, smaller and smaller", "ink", 13, dy=34)
+    ax.label(0, 2.2, "size of the miss", "ink", 13, "start", dx=12, dy=8)
+    return f

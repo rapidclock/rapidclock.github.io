@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import cmath
 import math
 import struct
 
@@ -488,3 +489,91 @@ def _(a):
     cut = lambda m: (1 - 0.999**m) / 0.001
     a("paper (a) to (d)", _all([(cut(1), "1"), (cut(8), "7.97"), (cut(600), "451"), (ln(0.001) / ln(0.999), "6904"), (ln(0.00001) / ln(0.999), "11507"), (0.999**601 / 0.001, "548"), (-ln(0.001) - sum(0.999**j / j for j in range(1, 601)), "0.45")]) and 124 < 1000 / cut(8) < 126, says="For N = 600 the bound is 548, and the true tail is 0.45.")
     a("paper (e)", _all([(1 / 0.9, "1.11"), (1 / 0.9 + 2, "3.11")]) and close(1 / 0.001 + 2, 1002), says="At P = 0.9 it is 3.11 instead of 1.11")
+
+
+# ----- 11.6 euler's formula, proved -----
+
+
+def _strokes(z, n):
+    """The places after 1, 2 … n strokes of the walk of e to the power z."""
+    here, stroke, out = 0j, 1 + 0j, []
+    for k in range(n):
+        here += stroke
+        out.append(here)
+        stroke = stroke * z / (k + 1)
+    return out
+
+
+def _near(z, w, eps):
+    """Two places in the plane that differ by less than eps."""
+    return abs(z - w) < eps
+
+
+@page(S + "eulers-formula-proved/")
+def _(a):
+    ln, exp, sqrt, pi, sin, cos, fact, rad = math.log, math.exp, math.sqrt, math.pi, math.sin, math.cos, math.factorial, math.radians
+
+    def throw(deg, drop=0.0):
+        x, v = deg * pi / 180, 13 - drop * (deg - 35)
+        up = v * cmath.sin(x)
+        return v * cmath.cos(x) / 9.81 * (up + cmath.sqrt(up * up + 2 * 9.81 * 2.1))
+
+    far = lambda deg: throw(deg).real
+    side = throw(35 + 0.01j)
+    a("problem, the table", _all([(far(35), "18.77439"), (far(36), "18.89100"), (far(35.01), "18.77565"), (far(35.001), "18.77452"), (far(35.0001), "18.77441"), (18.891 - 18.77439, "0.1166"), ((18.77565 - 18.77439) / 0.01, "0.126"), ((18.77452 - 18.77439) / 0.001, "0.13"), ((18.77441 - 18.77439) / 0.0001, "0.2")]), says="35.0001 | 18.77441 | 0.2")
+    a("problem, the side", _all([(side.real, "18.774395"), (side.imag, "0.00125218"), (side.imag / 0.01, "0.125218"), (throw(35 + 0.0001j).imag, "0.0000125218"), (throw(35 + 1e-20j).imag / 1e-20, "0.125218")]), says="0.125218 metres for each degree")
+    a("step 1", _near(1 / (1 - 0.5j), 0.8 + 0.4j, 1e-12) and _near(sum(0.5j**k for k in range(5)), 0.8125 + 0.375j, 1e-12) and close(sum(0.5**k for k in range(5)), 1.9375) and rounds_to(abs(0.8125 + 0.375j - (0.8 + 0.4j)), "0.028"), says="The true distance is 0.028.")
+    a("step 2, turning", _near(sum(1j**k / k for k in range(1, 40001)), complex(-ln(2) / 2, pi / 4), 1e-4), says="With an endless length, it depends on the directions.")
+    walk = _strokes(2j, 9)
+    lens = [2.0**k / fact(k) for k in range(9)]
+    a("step 3", _all([(exp(2), "7.389"), (exp(2) - sum(lens[:1]), "6.3891"), (exp(2) - sum(lens[:4]), "1.0557"), (exp(2) - sum(lens[:5]), "0.3891"), (exp(2) - sum(lens[:7]), "0.0335"), (exp(2) - sum(lens), "0.0018"), (walk[8].real, "-0.4159"), (walk[8].imag, "0.9079"), (walk[6].real, "-0.4222"), (lens[8], "0.0063")]) and all(abs(p - cmath.exp(2j)) <= exp(2) - sum(lens[: k + 1]) for k, p in enumerate(walk)), says="0.0063 east | −0.4159 + 0.9079i | 0.0018")
+    binom = [math.comb(4, k) / 4**k for k in range(5)]
+    a("step 5", _all([(binom[2], "0.375"), (binom[3], "0.0625"), (binom[4], "0.0039"), (1 / 6, "0.1667"), (1 / 24, "0.0417"), (exp(0.02), "1.0202"), (8 / 3 / 100**2, "0.00027"), (abs((1 + 0.02j) ** 100), "1.0202"), (2 - cmath.phase((1 + 0.02j) ** 100), "0.00027"), (exp(2) - 1.02**100, "0.144"), (abs(cmath.exp(2j) - (1 + 0.02j) ** 100), "0.020")]), says="the bound is 0.144, and the true miss is 0.020")
+    a("step 6", all(sum(F(1, fact(j) * fact(n - j)) for j in range(n + 1)) == F(2**n, fact(n)) for n in range(9)) and _near(cmath.exp(0.3 + 1.1j) * cmath.exp(-0.7 + 2j), cmath.exp(-0.4 + 3.1j), 1e-12), says="how many products lie on a diagonal")
+
+    tee = 2.4 / 343
+    echo = lambda f: 1 / (1 - 0.8 * cmath.exp(-2j * pi * f * tee))
+    z = 0.8 * cmath.exp(-0.3114j)
+    a("example 1", _all([(tee, "0.006997"), (1 / tee, "142.9"), (2 / tee, "285.8"), (3 / tee, "428.8"), (1.5 / tee, "214.4"), (1.25 / tee, "178.6"), (abs(echo(1.5 / tee)), "0.56"), (1 / 1.64, "0.610"), (0.8 / 1.64, "0.488"), (abs(echo(1.25 / tee)), "0.78"), (2 * pi * (150 * tee - 1), "0.3114"), (z.real, "0.7615"), (z.imag, "-0.2451"), (abs(1 - z), "0.3420"), (abs(echo(150)), "2.92"), (math.degrees(0.3114), "18"), (14 * tee, "0.10"), (1 / 1.3, "0.77"), (1 / 0.7, "1.43"), (1.8 / 0.2, "9")]) and close(abs(echo(1 / tee)), 5) and 0.8**14 < 0.05 < 0.8**13 and 12 * math.log2(150 * tee) < 1, says="so there is a value for every note")
+    a("example 2", _near((2 + 0.1j) ** 3, 7.94 + 1.199j, 1e-12) and _near((25 + 1j) * 0.8 + (25 + 1j) ** 2 / 14, 64.5714286 + 4.3714286j, 1e-6) and _all([((1 / (2 + 0.1j)).real, "0.498753"), ((1 / (2 + 0.1j)).imag, "-0.0249377"), (0.25 - 0.249377, "0.000623"), (sqrt(16.04), "4.004997"), (math.atan(0.05), "0.0499584"), (cmath.sqrt(4 + 0.2j).imag, "0.0499844"), (0.0499844 / 0.2, "0.249922"), (4.371 / 3.6, "1.2")]), says="The slope is 4.371 metres for each metre per second.")
+    fee = lambda x: 40 * exp(-x / 4)
+    cost = lambda x: 6 * abs(x) + 4 * abs(x - 3) + 5 * abs(x - 8) + fee(x)
+    slope = lambda x: -fee(x) / 4
+    a("example 3", _all([(slope(5), "-2.865"), (slope(6), "-2.231"), (slope(8), "-1.353"), (slope(10), "-0.821"), (cost(10), "101"), (cost(5), "64.4602"), (cost(5.01), "64.4816"), (sqrt(4 + 0.0001), "2.000025"), (5 + slope(5), "2.135"), (0.05 - 0.0286504, "0.0213496"), (cost(3), "61.89")]) and min(range(0, 1001), key=lambda k: cost(k / 100)) == 300, says="the car park at 3, with 61.89 euros a day")
+    a("wrong ideas", _all([(exp(10), "22026")]) and len(str(60**60 // fact(60))) == 25, says="For z = 10i the way is 22,026 long")
+
+    b1 = (1 + 1j) / 2
+    a(1, _near(1 / (1 - 1j / 3), 0.9 + 0.3j, 1e-12) and _near(1 / (1 - b1), 1 + 1j, 1e-12) and _near(sum(b1**k for k in range(9)), 1 + 0.9375j, 1e-12) and rounds_to(abs(b1) ** 9 / (1 - abs(b1)), "0.15") and close(abs(0.6 + 0.8j), 1), says="(a) 0.9 + 0.3i. (b) 1 + i. (c) No end. (d) No end.")
+    five = _strokes(0.8j, 5)[-1]
+    a(2, _all([(five.real, "0.697067"), (five.imag, "0.714667"), (exp(0.8) - 2.2224, "0.003141"), (abs(cmath.exp(0.8j) - five), "0.002713"), (0.8**5 / 120, "0.002731"), (cos(0.8), "0.696707"), (sin(0.8), "0.717356")]), says="(a) 0.697067 + 0.714667i. (b) 0.003141. (c) 0.002713, the leash holds. (d) The next stroke alone has the length 0.002731.")
+    w = cmath.exp(3 + 4j)
+    a(3, _near(6 / (3 - 4j), 0.72 + 0.96j, 1e-12) and _all([(w.real, "-13.13"), (w.imag, "-15.20"), (exp(5), "148.4"), (exp(3), "20.09")]) and close(sqrt(13.13**2 + 15.2**2), exp(3), 1e-3) and sum((1 + (1j**k).real) / k for k in range(1, 200001)) > 6, says="(a) Arrives, finite way. (b) Arrives, but the way is endless. (c) 0.72 + 0.96i, finite way. (d) −13.13 − 15.20i, finite way. (e) Does not arrive, because of the east ledger.")
+    turn = lambda t: complex(cos(t), sin(t))
+    a(4, all(_near((turn(t + 1e-6) - turn(t - 1e-6)) / 2e-6, 1j * turn(t), 1e-8) and _near(turn(t) * cmath.exp(-1j * t), 1, 1e-12) for t in (0.0, 0.7, 2.0, 5.0)), says="(a) Both are −sin θ + i cos θ. (b) 0. (c) g is 1 everywhere, and that is Euler's formula. (d) The walk arrives, the layers may be differentiated, and the exponents add.")
+    a(5, _all([(math.degrees(3), "171.9"), (exp(1), "2.718"), (math.degrees(2), "114.6"), (exp(-1), "0.368"), (exp(-2), "0.135"), (exp(sqrt(5)), "9.36")]), says="(a) A: 3i, B: 1 + 2i, C: −1 + 2i, D: −2. (b) See the table. (c) Same size of z, so the same length of way; the real part decides about the distance.")
+    fall = throw(35 + 0.01j, 0.05)
+    best = max(range(3000, 5000), key=lambda k: far(k / 100)) / 100
+    a(6, _all([(side.real, "18.774394851"), (side.imag, "0.001252182"), (fall.real, "18.774394971"), (fall.imag, "-0.000017162"), (0.1252 + 0.0017, "0.1269"), (0.1269 / 0.05, "2.54"), (far(35), "18.774393996"), (-2 * 0.000000855 / 0.01**2, "-0.0171"), (0.1252 / 0.0171, "7.3"), (best, "41.9"), (far(best) - far(35), "0.44"), (2 * 18.77 / 13, "2.9")]), says="(a) 0.1252 m and −0.0017 m for each degree. (b) About 2.54 m for each m/s. (c) −0.0171 m per degree squared. (d) About 42.3°; the curve is not a parabola. (e) About three; the east ledger needs a subtraction.")
+    s1, s2 = 8 * pi / 125, 8 * pi / 25
+    a(7, _all([(s1, "0.201"), (s1**2, "0.040"), (s2, "1.005"), (s2**2, "1.011"), (exp(-(s1**2)), "0.960"), (exp(-(s2**2)), "0.364"), (1 - s1**2, "0.96"), (1 - s2**2, "-0.01")]) and all(F(fact(2 * m), 2**m * fact(m)) / fact(2 * m) == F(1, 2**m * fact(m)) for m in range(8)), says="(a) $$1 - \\tfrac{\\sigma^2}{2}$$, and the power falls by σ². (b) 0.201 and 96 %; 1.005 and −1 %. (c) An angle of one radian is not small. (d) $$e^{-\\sigma^2}$$: 96 % and 36 %. A dented wok is fine for Wi-Fi and poor for satellite television.")
+    y = math.acosh(1.5 * sin(rad(60)))
+    rate = 2 * pi / 0.65 * math.sinh(y)
+    a(8, _all([(1.5 * sin(rad(60)), "1.2990"), (y, "0.7553"), (math.sinh(y), "0.8292"), (2 * pi / 0.65, "9.666"), (rate, "8.015"), (exp(-0.1 * rate), "0.449"), (exp(-0.5 * rate), "0.018"), (exp(-rate), "0.0003")]) and _near(cmath.sin(pi / 2 - 1j * y), 1.5 * sin(rad(60)), 1e-12) and _near(cmath.cos(pi / 2 - 1j * y), 1j * math.sinh(y), 1e-12) and close(1.6875 - 0.6875, 1), says="(a) 1.299, larger than 1. (b) y = ±0.7553. (c) It fades as $$e^{-0.8292kx}$$. (d) 0.449, 0.018 and 0.0003; ridges are dark, grooves are bright.")
+    buzz = lambda t, r=0.9: (1 - r * cos(t)) / (1 - 2 * r * cos(t) + r * r)
+    a(9, _all([(buzz(0), "10"), (buzz(pi / 2), "0.552"), (buzz(pi), "0.526"), (buzz(0.1), "5.50"), (buzz(0.11), "5.05"), (buzz(0.12), "4.64"), (math.degrees(0.111), "6.4")]) and close(sum(0.9**k * cos(0.3 * k) for k in range(600)), buzz(0.3)), says="(a) See above. (b) 10, 0.552, 0.526. (c) About 0.11; a sharp peak in every swing. (d) A smaller r; at r = 1 there is no sum.")
+    w = cmath.exp(1j * rad(300))
+    a(10, _near(w, 0.5 - 0.8660254j, 1e-6) and _near(cmath.sqrt(w), turn(rad(-30)), 1e-12) and _near(turn(rad(150)) ** 2, w, 1e-12) and _near(cmath.exp(1j * pi), -1, 1e-12), says="(a) −1. (b) The second; 1 has forgotten the turn. (c) For whole numbers t. (d) It shows −30° and should show 150°. Store the angle.")
+    prod = lambda p, q: (p[0] * q[0], p[0] * q[1] + p[1] * q[0])
+    a(11, prod(prod((1, 1), (1, 1)), (1, 1)) == (1, 3) and rounds_to(3 * exp(1), "8.155") and prod((F(5), F(7)), (F(1, 5), F(-7, 25))) == (1, 0), says="(a) The product rule. (b) No miss. (c) $$\\tfrac1c - \\tfrac{d}{c^2}\\varepsilon$$, not for c = 0. (d) 3e = 8.155. (e) Dual numbers have no error and need slightly less work.")
+    saw = lambda t, n: sum(sin(k * t) / k for k in range(1, n + 1))
+    a(12, _all([((pi - 1) / 2, "1.0708"), (sin(1), "0.8415"), (sin(2) / 2, "0.4546"), (sin(3) / 3, "0.0470"), (0.8415 + 0.4546 + 0.0470, "1.3431"), (saw(1, 20), "1.0726")]) and abs(saw(1, 40000) - (pi - 1) / 2) < 1e-4 and abs(saw(pi / 2, 40000) - pi / 4) < 1e-4 and abs(sum(cos(k) / k for k in range(1, 40001)) + ln(2 * sin(0.5))) < 1e-4 and all(_near(1 - turn(t), 2 * sin(t / 2) * cmath.exp(1j * (t - pi) / 2), 1e-12) for t in (0.3, 2.0, 6.0)), says="(a) See above. (b) See above. (c) $$-\\ln\\left(2\\sin\\tfrac\\theta2\\right)$$ and $$\\tfrac{\\pi - \\theta}{2}$$. (d) 1 − ⅓ + ⅕ − … = π/4. (e) 0 against π/2; the sum takes the middle of the jump.")
+    five = [(-1) ** k * 1.57079 ** (2 * k) / fact(2 * k) for k in range(6)]
+    a(13, _all([(1.6**4 / 24, "0.27307"), (1 - 1.28 + 0.27307, "-0.00693"), (cos(1.6), "-0.02920"), (sin(1.6), "0.99957"), (1.6 - 0.0292 / 0.99957, "1.57079"), (five[1], "-1.233691"), (five[2], "0.253665"), (five[3], "-0.020863"), (five[4], "0.000919"), (five[5], "-0.000025"), (1 - 1.233691 + 0.253665 - 0.020863 + 0.000919, "0.000030"), (4 * 1.5708, "6.283")]), says="(a) See above. (b) C(1.6) ≤ −0.0069. (c) 1. (d) i and 1; both repeat after 4q. (e) q = 1.571, half of π.")
+
+    third = 4.5 * 3.5 * 2.5 * 1.5**1.5
+    a("paper (a), (b)", _all([(4.5 * 1.5**3.5, "18.600813"), (third, "72.34"), (third / 6 * 1e-4, "0.001206"), (((1.5 + 0.01) ** 4.5 - (1.5 - 0.01) ** 4.5) / 0.02, "18.602018345"), (((1.5 + 0.01j) ** 4.5).imag / 0.01, "18.599607128"), (18.602018 - 18.600813, "0.001205"), (18.599607 - 18.600813, "-0.001206"), (4.5 * 3.5 * 2.5 * 1.5 * 0.5 / sqrt(1.5) / 120 * 1e-8 * 1e9, "2.0")]) and abs((18.602018345 + 18.599607128) / 2 - 18.6008127365) < 1e-9, says="(18.602018345 + 18.599607128)/2 = 18.600812737.")
+    grain = 2.0**-53
+    a("paper (c), (d)", _all([(grain * 1e16, "1.1102"), (20.539126 * 2, "41.078"), (20.539126 * 2e-16 / grain, "37.0"), (36 * grain / 2e-16, "19.98"), (38 * grain / 2e-16, "21.09"), (1.5**4.5, "6.2"), (2.0**-55 * 1e17, "2.8")]) and 1e-17 < 2.0**-56, says="So the difference of the two values was 37 grains.")
+    inner = lambda x: (1 - cmath.cos(x)) / (x * x)
+    other = lambda x: 2 * cmath.sin(x / 2) ** 2 / (x * x)
+    a("paper, inside F", _all([(-1e-4 / 12, "-0.0000083"), (other(1e-4 + 1e-20j).imag / 1e-20, "-0.0000083333")]) and all(4.3e-5 < inner(complex(1e-4, h)).imag / h < 4.5e-5 for h in (1e-10, 1e-20)), says="It has the wrong sign, and it does not change when you change h")
