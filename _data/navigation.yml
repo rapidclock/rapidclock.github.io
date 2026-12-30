@@ -1455,6 +1455,8 @@
       url: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
     - title: The Singular Value Decomposition
       url: /math/linear-algebra/the-singular-value-decomposition/
+    - title: Reading Matrix Formulas
+      url: /math/linear-algebra/reading-matrix-formulas/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

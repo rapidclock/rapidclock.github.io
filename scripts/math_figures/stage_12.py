@@ -2923,3 +2923,185 @@ def _():
     f.text(134, 262 - 118 * 1.0 - 4, "hip", "muted", 13, "start")
     f.text(240, 262 - 118 * 0.5, "knee", "muted", 13, "start")
     return f
+
+
+# -- 12.16 reading matrix formulas ---------------------------------------------------------------------
+
+_LEFT, _RIGHT = ((1, 2, 0), (3, 1, 2), (0, 1, 4)), ((2, 0, 1), (1, 3, 0), (4, 1, 2))
+
+
+def _cells(f, x, y, size, rows, marked, colour):
+    """A small table of numbers. The marked cells are filled and bold."""
+    for i, row in enumerate(rows):
+        for j, v in enumerate(row):
+            on = (i, j) in marked
+            if on:
+                f.rect(x + j * size, y + i * size, size, size, colour, colour, 1)
+    for i, row in enumerate(rows):
+        for j, v in enumerate(row):
+            on = (i, j) in marked
+            f.rect(x + j * size, y + i * size, size, size, "muted", None, 0.9)
+            f.text(x + (j + 0.5) * size, y + (i + 0.5) * size, v, "ink" if on else "muted", 15, bold=on)
+
+
+@figure("mf-routes")
+def _():
+    f = Fig(620, 214, "Three times the same two tables of three by three numbers. First row 1 of A is marked and column 2 of B, the sum is 6. Then column 1 of A and column 2 of B, the sum is 9. Then row 1 of A and row 2 of B, the sum is 7.")
+    row = lambda i: {(i, k) for k in range(3)}
+    column = lambda j: {(k, j) for k in range(3)}
+    for n, (left, right, first, second, sign, result) in enumerate((
+            (row(0), column(1), "row 1", "column 2", "AB", "1·0 + 2·3 + 0·1 = 6"),
+            (column(0), column(1), "column 1", "column 2", "AᵀB", "1·0 + 3·3 + 0·1 = 9"),
+            (row(0), row(1), "row 1", "row 2", "ABᵀ", "1·1 + 2·3 + 0·0 = 7"))):
+        x = 10 + 209 * n
+        f.text(x + 41, 16, "A", "ink", 15, bold=True)
+        f.text(x + 141, 16, "B", "ink", 15, bold=True)
+        _cells(f, x, 30, 27, _LEFT, left, "active")
+        _cells(f, x + 100, 30, 27, _RIGHT, right, "compare")
+        f.text(x + 40.5, 128, first, "active", 13, bold=True)
+        f.text(x + 140.5, 128, second, "compare", 13, bold=True)
+        f.text(x + 90, 160, sign, "ink", 17, bold=True)
+        f.text(x + 90, 188, result, "ink", 13.5)
+    return f
+
+
+@figure("mf-tours")
+def _():
+    f = Fig(560, 330, "Two lakes above, three villages below. Solid arrows lead up from the villages, dashed arrows lead down. Three tours begin at the first village, one at the second and two at the third. Four begin at the first lake and two at the second.")
+    lakes, villages = ((170, 74), (390, 74)), ((90, 250), (280, 250), (470, 250))
+    up, down = ((2, 1), (0, 1), (1, 0)), ((1, 0, 2), (1, 1, 0))
+    for i, v in enumerate(villages):
+        for k, lake in enumerate(lakes):
+            kinds = ["up"] * up[i][k] + ["down"] * down[k][i]
+            for n, kind in enumerate(kinds):
+                dx, dy = lake[0] - v[0], lake[1] - v[1]
+                r = math.hypot(dx, dy)
+                ux, uy = dx / r, dy / r
+                off = 13 * (n - (len(kinds) - 1) / 2)
+                p = (v[0] + 28 * ux - off * uy, v[1] + 28 * uy + off * ux)
+                q = (lake[0] - 34 * ux - off * uy, lake[1] - 34 * uy + off * ux)
+                if kind == "up":
+                    f.line(*p, *q, "active", 2.2, arrow=True)
+                else:
+                    f.line(*q, *p, "compare", 2.2, dash=True, arrow=True)
+    for k, (x, y) in enumerate(lakes):
+        f.rect(x - 38, y - 22, 76, 44, "path", "path", 1.6, r=20)
+        f.text(x, y, f"lake {k + 1}", "ink", 14, bold=True)
+        f.text(x, y - 40, ("4 tours", "2 tours")[k], "done", 14.5, bold=True)
+    for i, (x, y) in enumerate(villages):
+        f.circle(x, y, 23, "ink", "path", 1.6)
+        f.text(x, y, i + 1, "ink", 16, bold=True)
+        f.text(x, y + 42, ("3 tours", "1 tour", "2 tours")[i], "done", 14.5, bold=True)
+    f.text(6, 250, "village", "muted", 12.5, "start")
+    return f
+
+
+@figure("mf-homes")
+def _():
+    f = Fig(560, 330, "A picture with the price from 50 to 130 euros to the right and the walk from 0 to 35 minutes upwards. Three points form a thin triangle: home 1 at 60 and 30, home 2 at 90 and 10, home 3 at 120 and 2. Guest 1 lies inside at 107 and 6.5, guest 2 at 82 and 17.")
+    ax = _panel(f, (52, 14, 494, 270), (50, 130), (0, 35), 0, xs=(60, 80, 100, 120), ys=(0, 10, 20, 30), fx=lambda v: f"{v} €")
+    homes = ((60, 30), (90, 10), (120, 2))
+    ax.area(homes, "path")
+    f.poly([(ax.X(x), ax.Y(y)) for x, y in homes], "path", None, 2, closed=True)
+    for (x, y), name, (dx, dy, anchor) in zip(homes, ("home 1", "home 2", "home 3"), ((10, -8, "start"), (-10, 14, "end"), (10, -8, "start"))):
+        ax.dot(x, y, "ink")
+        ax.label(x, y, name, "ink", 14, anchor, dx=dx, dy=dy, bold=True)
+    e = math.e
+    for scores, name, colour, (dx, dy, anchor) in (((1, e, e * e), "guest 1", "active", (6, -20, "start")), ((e, e, 1), "guest 2", "compare", (-22, 8, "end"))):
+        s = sum(scores)
+        x, y = (sum(w * h[c] for w, h in zip(scores, homes)) / s for c in (0, 1))
+        ax.dot(x, y, colour)
+        ax.label(x, y, name, colour, 14.5, anchor, dx=dx, dy=dy, bold=True)
+    f.text(546, 322, "price per night", "muted", 12.5, "end")
+    f.text(62, 24, "minutes on foot", "muted", 12.5, "start")
+    return f
+
+
+@figure("mf-buses")
+def _():
+    f = Fig(600, 296, "Bars whose width is the number of trips. The night line is very narrow, 10 trips, and 40 per cent high. The main line has 200 trips and the ring 90, both 10 per cent high. A dashed line at 20 per cent runs far above nearly all of it, a solid line at 11 per cent just above the wide bars.")
+    ax = _panel(f, (52, 14, 534, 236), (0, 300), (0, 45), 0, xs=(10, 210, 300), ys=(0, 10, 20, 30, 40), fy=lambda v: f"{v} %")
+    for x0, w, h, colour in ((0, 10, 40, "warn"), (10, 200, 10, "active"), (210, 90, 10, "compare")):
+        ax.area([(x0, 0), (x0 + w, 0), (x0 + w, h), (x0, h)], colour)
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in ((x0, 0), (x0 + w, 0), (x0 + w, h), (x0, h))], colour, None, 1.8, closed=True)
+    ax.seg(0, 20, 300, 20, "warn", 2.2, dash=True)
+    ax.seg(0, 11, 300, 11, "done", 2.6)
+    ax.label(300, 20, "average of the three heights: 20 %", "warn", 14, "end", dx=-6, dy=-14, bold=True)
+    ax.label(300, 11, "late trips out of all trips: 11 %", "done", 14, "end", dx=-6, dy=-14, bold=True)
+    ax.label(10, 40, "night: 10 trips", "ink", 13.5, "start", dx=8, dy=8)
+    ax.label(110, 5, "main: 200 trips", "ink", 13.5, "middle")
+    ax.label(255, 5, "ring: 90 trips", "ink", 13.5, "middle")
+    f.text(586, 288, "trips, line after line", "muted", 12.5, "end")
+    return f
+
+
+@figure("mf-hens")
+def _():
+    f = Fig(330, 300, "Five hens A to E on a circle, joined by ten arrows. A points to B, C and D. B points to C, D and E. C points to D and E. D points to E. A thick arrow points from E back to A.")
+    at = {n: (165 + 112 * math.sin(math.radians(72 * i)), 152 - 112 * math.cos(math.radians(72 * i))) for i, n in enumerate("ABCDE")}
+    for pair in ("AB", "AC", "AD", "BC", "BD", "BE", "CD", "CE", "DE", "EA"):
+        (x1, y1), (x2, y2) = at[pair[0]], at[pair[1]]
+        r = math.hypot(x2 - x1, y2 - y1)
+        ux, uy = (x2 - x1) / r, (y2 - y1) / r
+        back = pair == "EA"
+        f.line(x1 + 24 * ux, y1 + 24 * uy, x2 - 25 * ux, y2 - 25 * uy, "warn" if back else "active", 3.4 if back else 1.9, arrow=True)
+    for name, (x, y) in at.items():
+        f.circle(x, y, 20, "ink", "path", 1.6)
+        f.text(x, y, name, "ink", 16, bold=True)
+    return f
+
+
+@figure("mf-map")
+def _():
+    f = Fig(600, 270, "Left, three nests at (1, 2), (4, 6) and (−2, 6), a triangle that stands on its tip. Right, the map from the distances: the points (0, 8/3), (3, −4/3) and (−3, −4/3), the same triangle standing on its base.")
+    for (x0, xr, yr, pts, name) in ((8, (-3.2, 5.2), (0.4, 7), ((1, 2), (4, 6), (-2, 6)), "on the wall"), (308, (-4.2, 4.2), (-3.1, 3.5), ((0, 8 / 3), (3, -4 / 3), (-3, -4 / 3)), "from the distances")):
+        ax = _plane(f, (x0, 8, 284, 223), xr, yr)
+        ax.area(pts, "path")
+        f.poly([(ax.X(x), ax.Y(y)) for x, y in pts], "path", None, 2.2, closed=True)
+        up = pts[1][1] > pts[0][1]
+        for n, (x, y) in enumerate(pts):
+            ax.dot(x, y, "active")
+            ax.label(x, y, n + 1, "active", 15.5, "middle", dx=0 if n or up else 14, dy=(18 if (n == 0) == up else -16), bold=True)
+        mid = ((pts[1][0] + pts[2][0]) / 2, pts[1][1])
+        ax.label(*mid, "6 m", "ink", 14, "middle", dy=16 if up else -14)
+        for a, side in ((pts[1], 1), (pts[2], -1)):
+            ax.label((a[0] + pts[0][0]) / 2, (a[1] + pts[0][1]) / 2, "5 m", "ink", 14, "start" if side > 0 else "end", dx=10 * side, dy=6 if up else -6)
+        f.text(x0 + 142, 254, name, "muted", 13.5)
+    return f
+
+
+@figure("mf-scarf")
+def _():
+    f = Fig(620, 236, "Two planks under a pull to both sides. In the upper one the cut runs straight across, and the arrow n points along the plank. In the lower one the cut is a long slant of 1 to 8, and the arrow n points nearly straight up.")
+    for y in (28, 148):
+        f.rect(70, y, 480, 44, "muted", "path", 1.8)
+        f.line(62, y + 22, 14, y + 22, "ink", 3, arrow=True)
+        f.line(558, y + 22, 606, y + 22, "ink", 3, arrow=True)
+    f.line(310, 28, 310, 72, "warn", 3.6)
+    f.line(310, 50, 372, 50, "active", 3, arrow=True)
+    f.text(382, 50, "n", "active", 17, "start", bold=True)
+    f.line(134, 148, 486, 192, "warn", 3.6)
+    c, s = 1 / math.sqrt(65), 8 / math.sqrt(65)
+    f.line(310, 170, 310 + 62 * c, 170 - 62 * s, "active", 3, arrow=True)
+    f.text(328, 112, "n", "active", 17, "start", bold=True)
+    f.text(70, 88, "butt joint", "ink", 13.5, "start")
+    f.text(70, 212, "scarf joint, 1 to 8", "ink", 13.5, "start")
+    return f
+
+
+@figure("mf-ice")
+def _():
+    f = Fig(620, 156, "A ruler from −3 to 3. Gas stands at −2.47, fashion at −0.04, water at 0.31 and solid at 2.19.")
+    x = lambda v: 310 + 92 * v
+    f.line(x(-3.15), 92, x(3.2), 92, "muted", 1.6, arrow=True)
+    for v in range(-3, 4):
+        f.line(x(v), 86, x(v), 98, "muted", 1.4)
+        f.text(x(v), 114, show(v), "muted", 12.5)
+    for v, name, colour, dx, anchor in ((-2.47, "gas", "compare", 0, "middle"), (-0.04, "fashion", "muted", -4, "end"), (0.31, "water", "muted", 4, "start"), (2.19, "solid", "active", 0, "middle")):
+        f.dot(x(v), 92, colour if colour != "muted" else "ink", 6)
+        f.text(x(v) + dx, 66, name, "ink" if colour == "muted" else colour, 15, anchor, bold=True)
+        f.text(x(v) + dx, 46, show(v, 2), "muted", 13, anchor)
+    f.text(x(-3.15), 144, "like steam", "compare", 13.5, "start", bold=True)
+    f.text(x(3.15), 144, "like ice", "active", 13.5, "end", bold=True)
+    f.text(x(0), 144, "says nothing about it", "muted", 13.5)
+    return f

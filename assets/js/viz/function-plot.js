@@ -3719,6 +3719,79 @@ function survivor(p) {
 }
 /* end of survivor */
 
+/* Two tables and a rule in letters: which row or column of A meets which row or column of B. */
+function routes(p) {
+  const A = [[1, 2, 0], [3, 1, 2], [0, 1, 4]];
+  const B = [[2, 0, 1], [1, 3, 0], [4, 1, 2]];
+  const i = Math.round(num(p.i, 1, 1, 3)) - 1;
+  const j = Math.round(num(p.j, 2, 1, 3)) - 1;
+  const rule = ROUTES[p.which] ? p.which : "plain";
+  const one = ROUTES[rule];
+  const pairs = one.pairs(i, j);
+  const prims = [];
+  const size = 2.2;
+  const cell = (tag, x0, rows, marked, state) => {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const [l, t] = [x0 + c * size, 4.6 - r * size];
+        const k = marked.findIndex(([a, b]) => a === r && b === c);
+        const box = [[l, t], [l + size, t], [l + size, t - size], [l, t - size]].map(([x, y]) => [sx(x), sy(y)]);
+        prims.push({ k: "path", id: `${tag}${r}${c}`, points: box, closed: true, fill: k >= 0, state: k >= 0 ? state : "muted", width: k >= 0 ? 2.4 : 1 });
+        prims.push({ k: "text", id: `${tag}t${r}${c}`, x: sx(l + size / 2), y: sy(t - size / 2), text: String(rows[r][c]), size: k >= 0 ? 19 : 15, state: k >= 0 ? "ink" : "muted" });
+      }
+    }
+  };
+  cell("a", -9.2, A, pairs.map((q) => q[0]), "active");
+  cell("b", 2.6, B, pairs.map((q) => q[1]), "compare");
+  prims.push({ k: "text", id: "na", x: sx(-5.9), y: sy(5.9), text: "A", size: 17, state: "active" });
+  prims.push({ k: "text", id: "nb", x: sx(5.9), y: sy(5.9), text: "B", size: 17, state: "compare" });
+  const terms = pairs.map(([a, b]) => [A[a[0]][a[1]], B[b[0]][b[1]]]);
+  const sum = terms.reduce((s, [u, v]) => s + u * v, 0);
+  const work = terms.map(([u, v]) => `${u} · ${v}`).join(" + ");
+  prims.push({ k: "text", id: "work", x: sx(0), y: sy(-4.4), text: `${work} = ${sum}`, size: 18, state: "ink" });
+  return {
+    prims,
+    caption: one.say(i + 1, j + 1),
+    panels: [
+      { label: "in letters", value: one.letters },
+      { label: "with matrices", value: `entry (${i + 1}, ${j + 1}) of ${one.sign}`, state: "active" },
+      { label: "value", value: String(sum), state: "done" },
+    ],
+  };
+}
+
+const ROUTES = {
+  plain: {
+    label: "k stands inside in both",
+    letters: "sum over k: a(i,k) · b(k,j)",
+    sign: "AB",
+    pairs: (i, j) => [0, 1, 2].map((k) => [[i, k], [k, j]]),
+    say: (i, j) => `The two k are neighbours. Row ${i} of A meets column ${j} of B: the ordinary product.`,
+  },
+  left: {
+    label: "k in front in both",
+    letters: "sum over k: a(k,i) · b(k,j)",
+    sign: "AᵀB",
+    pairs: (i, j) => [0, 1, 2].map((k) => [[k, i], [k, j]]),
+    say: (i, j) => `Column ${i} of A meets column ${j} of B. To make the k neighbours, A must be turned round.`,
+  },
+  right: {
+    label: "k behind in both",
+    letters: "sum over k: a(i,k) · b(j,k)",
+    sign: "ABᵀ",
+    pairs: (i, j) => [0, 1, 2].map((k) => [[i, k], [j, k]]),
+    say: (i, j) => `Row ${i} of A meets row ${j} of B. To make the k neighbours, B must be turned round.`,
+  },
+  place: {
+    label: "no k at all",
+    letters: "no sum: a(i,j) · b(i,j)",
+    sign: "A ∘ B",
+    pairs: (i, j) => [[[i, j], [i, j]]],
+    say: (i, j) => `No letter is summed. Place (${i}, ${j}) meets the same place in the other table, and nothing else.`,
+  },
+};
+/* end of routes */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4063,6 +4136,12 @@ const FAMILIES = {
     title: "Which right angle survives?",
     fields: [slider("t", "direction of the first stick", 0, 90, 1, 0), slider("k", "k, the slant", -1.5, 1.5, 0.1, 1), slider("p", "p, the height", 0.3, 1.5, 0.1, 1)],
     build: survivor,
+  },
+  routes: {
+    own: true,
+    title: "Which numbers meet?",
+    fields: [{ name: "which", label: "sum", type: "select", value: "plain", options: Object.entries(ROUTES).map(([value, one]) => ({ value, label: one.label })) }, slider("i", "i", 1, 3, 1, 1), slider("j", "j", 1, 3, 1, 2)],
+    build: routes,
   },
   columns: {
     title: "An area between two staircases",

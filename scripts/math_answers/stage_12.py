@@ -1555,3 +1555,116 @@ def _(a):
     tilt = lambda e: _layer(90 / _len((2 + e, 1 + 2 * e, -2 + 2 * e)) / _len((-2 + 2 * e, 1 + 2 * e, 2 + e)), (2 + e, 1 + 2 * e, -2 + 2 * e), (-2 + 2 * e, 1 + 2 * e, 2 + e))
     off = lambda T: _size(_plus(K, _scale(-1, T)))
     a("a saddle among the tables", off(tilt(0.05)) < off(tilt(0)) < off(_scale(1.05, tilt(0))) and off(tilt(0)) < off(_scale(0.95, tilt(0))) and close(off(tilt(0)), 270 ** 2 + 81), says="So up in one direction and down in another.")
+
+
+# ----- 12.16 reading matrix formulas -----
+
+
+def _had(A, B):
+    """The product of two tables place by place."""
+    return tuple(tuple(p * q for p, q in zip(r, s)) for r, s in zip(A, B))
+
+
+def _shares(row):
+    """Softmax: e to the power of each number, divided by the sum."""
+    powers = [math.exp(v) for v in row]
+    return tuple(v / sum(powers) for v in powers)
+
+
+def _kron(B, A):
+    """Every entry of B times the whole table A."""
+    return tuple(tuple(b * x for b in r for x in s) for r in B for s in A)
+
+
+def _far(X):
+    """All squared distances between the rows of X."""
+    return tuple(tuple(sum((p - q) ** 2 for p, q in zip(u, v)) for v in X) for u in X)
+
+
+@page(S + "reading-matrix-formulas/")
+def _(a):
+    P3 = ((0, 2, 1), (3, 0, 4), (1, 0, 0))
+    ones = (1, 1, 1)
+    a("plants", _apply(P3, ones) == (3, 7, 1) and _apply(_flip(P3), ones) == (4, 2, 5) and _trace(_times(P3, P3)) == 14 and _size(P3) == 31 and _trace(_times(_flip(P3), P3)) == 31, says="Every pair appears twice, so 2 · (2 · 3 + 1 · 1 + 4 · 0) = 14.")
+    A0, B0 = ((1, 2, 0), (3, 1, 2), (0, 1, 4)), ((2, 0, 1), (1, 3, 0), (4, 1, 2))
+    a("three routes", _times(A0, B0)[0][1] == 6 and _times(_flip(A0), B0)[0][1] == 9 and _times(A0, _flip(B0))[0][1] == 7, says="The same two tables, three ways to place the letters.")
+    up, down = ((2, 1), (0, 1), (1, 0)), ((1, 0, 2), (1, 1, 0))
+    one, two = _times(up, down), _times(down, up)
+    a("tours", tuple(one[i][i] for i in range(3)) == (3, 1, 2) and tuple(two[k][k] for k in range(2)) == (4, 2), says="3 + 1 + 2 tours begin in the villages and 4 + 2 at the lakes")
+    x = (3, -4, 12)
+    a("bars", _len(x) == 13 and sum(map(abs, x)) == 19 and max(map(abs, x)) == 12, says="root of the sum of squares")
+    sign = lambda i, j, k: (i - j) * (j - k) * (k - i) // 2
+    R3 = range(3)
+    cross = lambda u, v: tuple(sum(sign(i, j, k) * u[j] * v[k] for j in R3 for k in R3) for i in R3)
+    tests = ((1, 2, -3), (4, 0, 5), (-2, 7, 1))
+    a("sign symbol", sign(0, 1, 2) == 1 and sign(0, 2, 1) == -1 and all(cross(u, v) == _cross(u, v) for u in tests for v in tests) and sum(sign(i, j, k) * tests[0][i] * tests[1][j] * tests[2][k] for i in R3 for j in R3 for k in R3) == _det(tests), says="the determinant of three arrows is")
+
+    X = ((1, 2), (4, 6), (-2, 6))
+    r = tuple(_size((u,)) for u in X)
+    XX = _times(X, _flip(X))
+    D = _far(X)
+    a("nests", r == (5, 52, 40) and XX == ((5, 16, 10), (16, 52, 28), (10, 28, 40)) and D == ((0, 25, 25), (25, 0, 36), (25, 36, 0)) and all(D[i][j] == r[i] + r[j] - 2 * XX[i][j] for i in R3 for j in R3) and 2.6e13 < 5200000 ** 2 < 2.8e13 and 5e5 < 5200000 ** 2 * 2 ** -24 < 2e6, says="So the distances are 5, 5 and 6 metres.")
+    Q, K, V = ((1, 2, 0, 1), (0, 0, 2, 1)), ((0, 0, 1, 0), (0, 1, 1, 0), (2, 1, 0, 0)), ((60, 30), (90, 10), (120, 2))
+    scores = _scale(F(1, 2), _times(Q, _flip(K)))
+    P = tuple(_shares(row) for row in scores)
+    Z = _times(P, V)
+    a("two guests", scores == ((0, 1, 2), (1, 1, 0)) and all(rounds_to(v, w) for row, ws in zip(P, (("0.090", "0.245", "0.665"), ("0.422", "0.422", "0.155"))) for v, w in zip(row, ws)) and rounds_to(Z[0][0], "107") and rounds_to(Z[0][1], "6.5") and rounds_to(Z[1][0], "82") and rounds_to(Z[1][1], "17"), says="*Each row of Z is a weighted mean of the rows of V.*")
+    wrong = _flip(tuple(_shares(c) for c in _flip(scores)))
+    a("the wrong direction", all(rounds_to(v, w) for v, w in zip(wrong[0], ("0.27", "0.5", "0.88"))) and rounds_to(sum(wrong[0]), "1.65") and rounds_to(_times(wrong, V)[0][0], "167"), says="*They add up to 1.65.*")
+    order = (2, 0, 1)
+    K2, V2 = tuple(K[n] for n in order), tuple(V[n] for n in order)
+    Z2 = _times(tuple(_shares(row) for row in _scale(F(1, 2), _times(Q, _flip(K2)))), V2)
+    a("another order", all(_near(p, q) for p, q in zip(Z, Z2)) and all(rounds_to(v, w) for v, w in zip(_shares((0, 10, 20)), ("0.000", "0.000", "1.000"))), says="*So Z does not change.*")
+    n, p = (10, 200, 90), (F(4, 10), F(1, 10), F(1, 10))
+    mn, mp = F(sum(n), 3), sum(p) / 3
+    a("buses", _dot(n, p) == 33 and F(33, sum(n)) == F(11, 100) and mp == F(2, 10) and sum(n) * sum(p) / 3 == 60 and F(_dot(n, p)) / 3 - mn * mp == sum((u - mn) * (v - mp) for u, v in zip(n, p)) / 3 == -9 and rounds_to(100 * float((F(4, 10) + 29) / 291), "10.1"), says="That is **11 per cent**, about half.")
+
+    A, B, c = ((1, 2), (3, 4)), ((2, -1), (0, 5)), (7, 3)
+    R2 = range(2)
+    odd = lambda M, v: tuple(sum(M[i][j] * v[j] for i in R2) for j in R2)
+    a(1, tuple(sum(A[i][j] * B[j][k] * c[k] for j in R2 for k in R2) for i in R2) == _apply(_times(A, B), c) and odd(((1, 0), (0, 1)), (5, 7)) == (5, 7) and odd(((1, 1), (1, 1)), (5, 7)) == (10, 14) and _apply(((1, 1), (1, 1)), (5, 7)) == (12, 12), says="*This one looks like A**x** and is something else.*")
+    C, d = ((1, -2), (6, 3)), (2, 9)
+    s3 = lambda f: sum(f(i, j, k) for i in R2 for j in R2 for k in R2)
+    a(2, tuple(sum(c[j] * A[k][j] * B[k][i] for j in R2 for k in R2) for i in R2) == _apply(_times(_flip(B), A), c) and tuple(tuple(sum(A[i][k] * d[k] * B[k][j] for k in R2) for j in R2) for i in R2) == _times(A, ((d[0], 0), (0, d[1])), B) and s3(lambda i, j, k: A[i][j] * B[j][k] * C[i][k]) == _trace(_times(A, B, _flip(C))) and _apply(_had(A, A), (1, 1)) == (5, 25), says="*The order in the formula was no help at all. The letters were.*")
+    H = tuple(tuple(int(i == j) - F(1, 3) for j in R3) for i in R3)
+    a(3, tuple(tuple(sum(A[i][k] * B[m][k] * C[m][j] for k in R2 for m in R2) for j in R2) for i in R2) == _times(A, _flip(B), C) and s3(lambda i, k, m: A[k][i] * B[k][m] * A[m][i]) == _trace(_times(_flip(A), B, A)) and _apply(H, (1, 5, 9)) == (-4, 0, 4) and _times(H, H) == H, says="It **subtracts the mean**.")
+    E, G, J = ((0, 1), (0, 0)), ((0, 0), (1, 0)), ((1, 0), (0, 0))
+    turn = ((0, -1), (1, 0))
+    a(4, _trace(_times(E, G, J)) == 1 and _trace(_times(J, G, E)) == 0 and _trace(_times(turn, turn)) == -2 and _trace(_times(E, E)) == 0 and _dot(c, _apply(A, d)) == _dot(d, _apply(_flip(A), c)) and sum(map(sum, _had(((1, 2), (2, 5)), ((0, 3), (-3, 0))))) == 0, says="CB = 0, so tr(CBA) = 0.")
+    W = ((2, 2), (-1, 1))
+    sg = _sigmas(W)
+    a(5, (7, 5, 4) == (3 + 4, _len((3, 0, -4)), 4) and _len((3, 3, 3, 3)) == 6 and _times(_flip(W), W) == ((5, 3), (3, 5)) and rounds_to(math.sqrt(_size(W)), "3.16") and rounds_to(sg[0], "2.83") and rounds_to(sg[1], "1.41") and rounds_to(sum(sg), "4.24"), says="*The same order as in (b), since these are the three norms of the list of the σ.*")
+    T = ((0, 1, 1, 1, 0), (0, 0, 1, 1, 1), (0, 0, 0, 1, 1), (0, 0, 0, 0, 1), (1, 0, 0, 0, 0))
+    wins = tuple(sum(row) for row in T)
+    rounds = sum(1 for t in itertools.combinations(range(5), 3) if not any(sum(T[i][j] for j in t) == 2 for i in t))
+    a(6, wins == (3, 3, 2, 1, 1) and all(T[i][j] + T[j][i] == 1 for i in range(5) for j in range(i)) and _times(T, T)[0] == (0, 0, 1, 2, 3) and _trace(_power(T, 3)) == 9 and rounds == 3 and 10 - sum(math.comb(w, 2) for w in wins) == 3, says="*You do not even have to know who pecks whom, only how many each one pecks.*")
+    BB = _scale(F(-1, 2), _times(H, D, H))
+    places = ((0, F(8, 3)), (3, F(-4, 3)), (-3, F(-4, 3)))
+    a(7, BB == _scale(F(1, 9), ((64, -32, -32), (-32, 97, -65), (-32, -65, 97))) and _own(BB, F(32, 3), (2, -1, -1)) and _own(BB, 18, (0, 1, -1)) and _far(places) == D and _times(places, _flip(places)) == BB and F(sum(map(sum, D)), 9) == F(172, 9), says="*The map may be shifted, turned or mirrored.*")
+    N = ((0, 2, 0), (2, 0, 1), (0, 1, 0))
+    L = tuple(tuple((sum(N[i]) if i == j else 0) - N[i][j] for j in R3) for i in R3)
+    heat = (22, 18, 12)
+    a(8, L == ((2, -2, 0), (-2, 3, -1), (0, -1, 1)) and _apply(_scale(-1, L), heat) == (-8, 2, 6) and _form(L, heat) == 68 == F(sum(N[i][j] * (heat[i] - heat[j]) ** 2 for i in R3 for j in R3), 2) and _apply(L, ones) == (0, 0, 0), says="*everywhere the same temperature, and then nothing flows.*")
+    drone = ((2, (1, 1, 0)), (2, (-1, -1, 0)), (1, (0, 0, 2)), (1, (0, 0, -2)))
+    I3 = _plus(*(_scale(m, tuple(tuple(_dot(q, q) * int(i == j) - q[i] * q[j] for j in R3) for i in R3)) for m, q in drone))
+    about = lambda n: sum(m * (_dot(q, q) - F(_dot(n, q) ** 2, _dot(n, n))) for m, q in drone)
+    a(9, I3 == ((12, -4, 0), (-4, 12, 0), (0, 0, 8)) and _own(I3, 16, (1, -1, 0)) and _own(I3, 8, (1, 1, 0)) and _own(I3, 8, (0, 0, 1)) and about((1, -1, 0)) == 16 and about((1, 1, 0)) == about((0, 0, 1)) == about((1, 1, 3)) == 8, says="*The δ has turned $$n_in_j$$ into $$n_in_i = 1$$.*")
+    across, along = lambda m: F(39, 1 + m * m), lambda m: F(39 * m, 1 + m * m)
+    a(10, across(8) == F(6, 10) and along(8) == F(48, 10) and across(0) == 39 and close(float(across(8)) ** 2 + float(along(8)) ** 2, 39 ** 2 / 65) and rounds_to(39 / math.sqrt(65), "4.84") and across(8) < 2 and along(8) < 8 and 19 < 39 / 2 < 20, says="The dangerous part falls with the square of m.")
+    U, Y = ((1, 2), (0, 3), (4, -1)), ((2, 5), (1, 1))
+    a(11, sum(_dot(u, v) ** 2 for u in U for v in Y) == _trace(_times(_flip(U), U, _flip(Y), Y)) and 3 * 10 ** 9 / (2 * 10 ** 6 + 1000) > 1000 and 10 ** 7 / (2 * 1000 * 100) == 50, says="*Fifty times less, and the million numbers in between need never be stored.*")
+    A2, B2 = ((1, 2), (0, 1)), ((3, 0), (1, 1))
+    big = _kron(B2, A2)
+    stack = lambda M: tuple(v for col in _flip(M) for v in col)
+    a(12, big == ((3, 6, 0, 0), (0, 3, 0, 0), (1, 2, 1, 2), (0, 1, 0, 1)) and all(_apply(big, stack(X2)) == stack(_times(A2, X2, _flip(B2))) for X2 in (J, A, C)) and _apply(big, (1, 0, 0, 0)) == (3, 0, 1, 0) and _apply(_kron(((2, 1), (1, 2)), W), (1, 0, 1, 0)) == tuple(3 * v for v in (2, -1, 2, -1)), says="*Nobody ever writes the large one down. It is there for thinking, not for calculating.*")
+    delta = lambda i, j: int(i == j)
+    a(13, all(sum(sign(i, j, k) * sign(i, l, m) for i in R3) == delta(j, l) * delta(k, m) - delta(j, m) * delta(k, l) for j in R3 for k in R3 for l in R3 for m in R3) and all(_cross(u, _cross(v, w)) == tuple(p * _dot(u, w) - q * _dot(u, v) for p, q in zip(v, w)) for u in tests for v in tests for w in tests) and _cross((1, 0, 0), _cross((1, 0, 0), (0, 1, 0))) == (0, -1, 0) and _trace(H) == 2, says="*Each δ renames one letter, and nothing else has to be thought about.*")
+
+    a("ice and steam", all(rounds_to(math.log(v), w) for v, w in ((8.9, "2.19"), (0.085, "-2.47"), (1.36, "0.31"), (0.96, "-0.04"))) and rounds_to(6.6e-5 / 7.8e-4, "0.085") and rounds_to(3.0 / 2.2, "1.36"), says="*These are the four dot products of one single arrow,*")
+    w, wt = ((1, 2), (0, 1), (3, -1)), ((2, 1), (1, 1), (0, 4))
+    M2 = ((2, 1), (1, 1))
+    a("nothing changes", _times(_times(w, M2), _flip(_times(wt, _flip(_inverse(M2))))) == _times(w, _flip(wt)) and _rank(_times(w, _flip(wt))) == 2, says="**Nothing changes.**")
+    b, bt = (3, -1, 2), (5, 4, -6)
+    logX = tuple(tuple(_dot(w[i], wt[k]) + b[i] + bt[k] for k in R3) for i in R3)
+    less = lambda u, v: tuple(p - q for p, q in zip(u, v))
+    a("the biases fall away", all(_dot(less(w[i], w[j]), less(wt[i], wt[j])) == logX[i][i] + logX[j][j] - logX[i][j] - logX[j][i] for i in R3 for j in R3), says="All the biases fall away:")

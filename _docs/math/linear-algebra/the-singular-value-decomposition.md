@@ -9,7 +9,7 @@ prereqs:
   - /math/linear-algebra/subspaces-basis-dimension-and-rank/
   - /math/linear-algebra/orthogonality-and-least-squares/
 next:
-  - /math/linear-algebra/
+  - /math/linear-algebra/reading-matrix-formulas/
 ---
 
 ## The problem

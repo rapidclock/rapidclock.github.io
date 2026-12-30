@@ -935,12 +935,10 @@ details.check > :last-child {
 }
 
 /* On a phone a figure keeps a readable size and scrolls sideways. Scaled to
-   the width of the column, its labels would be about 7 px high. */
+   the width of the column, its labels would be about 7 px high. A drawing
+   that is narrower than that keeps its own width, so it needs no scrolling. */
 @media (max-width: 640px) {
-  .fig-svg {
-    max-width: none;
-    width: 540px;
-  }
+  .fig-svg { max-width: 540px; }
 }
 
 .fig figcaption {

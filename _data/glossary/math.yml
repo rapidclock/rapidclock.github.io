@@ -646,6 +646,10 @@
   auto: false
   home: /math/advanced-algebra/conic-sections/
   definition: "One of the special points of a conic section. In an ellipse the distances to the two foci always add up to the same length."
+- term: "free index"
+  also: ["free indices"]
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "A small letter in a formula that is left over after all sums. The free letters tell the shape of the result: none is a number, one a list, two a table."
 - term: "free unknown"
   also: ["free unknowns", "free variable", "free variables"]
   home: /math/linear-algebra/solving-linear-systems/
@@ -715,6 +719,9 @@
   also: ["Hadamard matrices"]
   home: /math/linear-algebra/change-of-basis/
   definition: "A square matrix of entries +1 and −1 whose columns stand at right angles. Divided by √n it is an orthogonal matrix that spreads each single entry evenly over all places."
+- term: "Hadamard product"
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "The product of two tables of the same size place by place, written A ∘ B. No sum is taken, unlike in the matrix product AB."
 - term: "half-angle substitution"
   also: ["Weierstrass substitution"]
   home: /math/integral-calculus/trigonometric-integrals-and-substitutions/
@@ -872,6 +879,12 @@
 - term: "Kepler's barrel rule"
   home: /math/integral-calculus/numerical-integration/
   definition: "The volume of a barrel, or the area under one parabola, from three readings: a sixth of the length times (first + four times the middle + last). It is exact for every polynomial up to the third degree."
+- term: "Kronecker delta"
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "The symbol δ with two letters: 1 if they are equal and 0 otherwise. It is the unit matrix in letters, and in a sum it only renames a letter."
+- term: "Kronecker product"
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "The large table B ⊗ A in which every entry of B is replaced by that entry times the whole table A. It holds all products of an entry of B with an entry of A."
 - term: "L'Hôpital's rule"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g both go to 0, or g passes every bound, and the quotient of the rates f′/g′ has a limit, then f/g has the same limit. It says nothing if f′/g′ has none."
@@ -1118,6 +1131,9 @@
   also: ["normal vectors"]
   home: /math/linear-algebra/lines-planes-and-the-cross-product/
   definition: "A vector at right angles to a plane. The numbers in front of x, y and z in the equation of the plane are one."
+- term: "nuclear norm"
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "The sum of all singular values of a matrix. Making it small tends to give a table of low rank."
 - term: "null space"
   also: ["null spaces", "nullspace"]
   home: /math/linear-algebra/subspaces-basis-dimension-and-rank/
@@ -1592,6 +1608,9 @@
   auto: false
   home: /math/linear-algebra/vectors-in-any-number-of-dimensions/
   definition: "Everything that can be made from a set of vectors with all possible amounts. It is a line, a plane or a larger flat space, and it always contains 0."
+- term: "spectral norm"
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "The largest factor by which a matrix stretches any arrow. It equals the largest singular value."
 - term: "spectral theorem"
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
   definition: "Every symmetric matrix can be written as A = QDQᵀ, with orthonormal eigenvectors in Q and the real eigenvalues in D."
@@ -1644,6 +1663,14 @@
   auto: false
   home: /math/reading-and-reasoning/statements/
   definition: "P is sufficient for Q when P alone already makes Q true."
+- term: "summation convention"
+  also: ["Einstein summation"]
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "The rule to leave out the sum sign: a letter that appears twice in a product is summed, a letter that appears once is free."
+- term: "summed index"
+  also: ["summed indices", "dummy index"]
+  home: /math/linear-algebra/reading-matrix-formulas/
+  definition: "A small letter in a formula that runs over all its values while the products are added. It does not appear in the result, and it may be renamed freely."
 - term: "symmetric matrix"
   also: ["symmetric matrices"]
   home: /math/linear-algebra/symmetric-matrices-and-quadratic-forms/
