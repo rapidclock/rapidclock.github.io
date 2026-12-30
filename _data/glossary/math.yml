@@ -11,6 +11,10 @@
   also: ["accelerations"]
   home: /math/differential-calculus/trigonometric-inverse-and-hyperbolic-functions/
   definition: "The rate at which a velocity changes: the derivative of the velocity, and so the second derivative of the position. It is what a thing that rides on a moving surface feels, and by force = mass × acceleration it goes with the force."
+- term: "adaptive quadrature"
+  also: ["adaptive integration"]
+  home: /math/integral-calculus/numerical-integration/
+  definition: "A way to calculate an integral in which the program compares a coarse and a fine sum strip by strip, and halves only those strips in which the two disagree. Quadrature is an old word for finding an area."
 - term: "adjacent"
   also: ["adjacent side"]
   auto: false
@@ -673,6 +677,9 @@
   also: ["jump discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
   definition: "A break at which the limits from the left and from the right are two different numbers."
+- term: "Kepler's barrel rule"
+  home: /math/integral-calculus/numerical-integration/
+  definition: "The volume of a barrel, or the area under one parabola, from three readings: a sixth of the length times (first + four times the middle + last). It is exact for every polynomial up to the third degree."
 - term: "L'Hôpital's rule"
   home: /math/differential-calculus/lhopitals-rule/
   definition: "If f and g both go to 0, or g passes every bound, and the quotient of the rates f′/g′ has a limit, then f/g has the same limit. It says nothing if f′/g′ has none."
@@ -1179,6 +1186,10 @@
   also: ["sigmoids"]
   home: /math/differential-calculus/exponentials-and-logarithms/
   definition: "The function 1 ÷ (1 + e⁻ˣ), which turns any number into a number between 0 and 1. Its slope is the value times one minus the value, and never more than a quarter."
+- term: "Simpson's rule"
+  also: ["Simpson rule", "Simpson sum"]
+  home: /math/integral-calculus/numerical-integration/
+  definition: "A rule for an area from equally spaced readings, with one parabola over each pair of strips. The readings get the weights 1, 4, 2, 4, …, 4, 1, times a third of the step. For smooth curves twice the strips make the miss about 16 times smaller."
 - term: "sine"
   also: ["sines"]
   home: /math/trigonometry/right-triangles/

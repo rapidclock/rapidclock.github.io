@@ -2212,3 +2212,257 @@ def _():
     f.text(80, 17, "constant", "ink", 13, "start")
     f.text(596, 296, "share of the sugar that has been cut", "ink", 13, "end")
     return f
+
+
+# -- 10.9 numerical integration ---------------------------------
+
+
+def _parabola(p, q, r):
+    """The parabola through three points with equal steps in x, as a function."""
+    (x0, y0), (x1, y1), (x2, y2) = p, q, r
+    h = x1 - x0
+    b, c = (y2 - y0) / (2 * h), ((y0 + y2) / 2 - y1) / (h * h)
+    return lambda x: y1 + b * (x - x1) + c * (x - x1) ** 2
+
+
+@figure("nu-barrel")
+def _():
+    f = Fig(640, 280, "A barrel lying on its side, 90 centimetres long. Two lids with a diameter of 56 and a belly of 70. Three cuts are marked, at the left lid, in the middle and at the right lid. A dashed line runs from the bung hole at the top of the belly slanting down to the lower edge of the right lid.")
+    x0, y0, s = 95, 135, 5
+    r = lambda t: (35 - 7 * ((t - 45) / 45) ** 2) * 2.9  # noqa: E731
+    top = [(x0 + s * t, y0 - r(t)) for t in range(0, 91, 3)]
+    low = [(x0 + s * t, y0 + r(t)) for t in range(90, -1, -3)]
+    f.poly(top + low, "muted", "active", 2, closed=True)
+    for t, colour in ((0, "path"), (45, "warn"), (90, "path")):
+        x = x0 + s * t
+        f.poly([(x + 13 * math.cos(math.radians(a)), y0 - r(t) * math.sin(math.radians(a))) for a in range(0, 360, 6)], colour, colour, 2.2, closed=True)
+    f.line(x0 + s * 45, y0 - r(45), x0 + s * 90, y0 + r(90), "ink", 2.4, dash=True)
+    f.dot(x0 + s * 45, y0 - r(45), "ink", 5)
+    f.text(x0 + s * 45 + 12, y0 - r(45) - 8, "bung hole", "ink", 14, "start")
+    f.text(x0 + s * 48, y0 + 52, "the merchant's stick", "ink", 14, "start")
+    for t, word in ((0, "56 cm"), (45, "70 cm"), (90, "56 cm")):
+        f.text(x0 + s * t, y0 + 128, word, "ink", 15, bold=True)
+    return f
+
+
+@figure("nu-parabola")
+def _():
+    f = Fig(620, 290, "A curve and a dashed parabola that meets it at three readings with equal distances h. The area under the parabola is shaded. Below the three readings stand the weights 1, 4 and 1.")
+    ax = _panel(f, (50, 26, 520, 210), (0, 6), (0, 4.6), (10, 10), (), (), show, show)
+    g = lambda x: 1.2 + 2.6 * math.sin(0.62 * x) ** 2 + 0.12 * x  # noqa: E731
+    xs = (1.2, 2.9, 4.6)
+    par = _parabola(*[(x, g(x)) for x in xs])
+    _under(ax, par, xs[0], xs[2], "active", 60)
+    ax.plot(g, "path", 3, samples=200)
+    ax.plot(par, "warn", 2.6, domain=(0.75, 5.05), dash=True, samples=100)
+    for x, word, w in zip(xs, ("*y*₀", "*y*₁", "*y*₂"), ("1", "4", "1")):
+        ax.seg(x, 0, x, g(x), "ink", 1.8)
+        ax.dot(x, g(x), "ink")
+        ax.label(x, g(x) / 2, word, "ink", 16, "start", dx=8, bold=True)
+        ax.label(x, 0, w, "warn", 20, dy=28, bold=True)
+    ax.label((xs[0] + xs[1]) / 2, 0, "*h*", "ink", 15, dy=-9)
+    ax.label((xs[1] + xs[2]) / 2, 0, "*h*", "ink", 15, dy=-9)
+    ax.label(5.1, par(5.05), "parabola", "warn", 15, "start", dx=3, dy=6, bold=True)
+    f.text(60, 264, "weights", "warn", 14, "start")
+    return f
+
+
+@figure("nu-order")
+def _():
+    f = Fig(660, 330, "Four straight falling lines on scales with powers of ten. The trapezoid line falls by two steps for each step to the right, Simpson's by four steps. Simpson for a curve with an upright edge falls by one and a half steps. The left sum falls by one step.")
+    box, xr, yr = (78, 26, 400, 250), (0, 2.1), (-10, 0)
+    ax = _panel(f, box, xr, yr, (1, 1), (0, 1, 2), (-10, -8, -6, -4, -2, 0), lambda v: str(10 ** int(v)), lambda v: "1" if v == 0 else "10" + "".join("⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".index(c)] for c in str(int(v))))
+    inv = lambda x: 1 / x  # noqa: E731
+    circ = lambda x: 4 * math.sqrt(max(0, 1 - x * x))  # noqa: E731
+
+    def simp(fn, a, b, n):
+        h = (b - a) / n
+        return h / 3 * (fn(a) + fn(b) + sum((4 if k % 2 else 2) * fn(a + k * h) for k in range(1, n)))
+
+    def trap(fn, a, b, n):
+        h = (b - a) / n
+        return h * (fn(a) / 2 + fn(b) / 2 + sum(fn(a + k * h) for k in range(1, n)))
+    left = lambda n: abs(trap(inv, 1, 2, n) + 0.25 / n - math.log(2))  # noqa: E731
+    rows = (
+        (left, "muted", "left sum"),
+        (lambda n: abs(simp(circ, 0, 1, n) - math.pi), "warn", "Simpson, upright"),
+        (lambda n: abs(trap(inv, 1, 2, n) - math.log(2)), "compare", "trapezoid"),
+        (lambda n: abs(simp(inv, 1, 2, n) - math.log(2)), "path", "Simpson"),
+    )
+    for fn, colour, word in rows:
+        pts = [(math.log10(n), math.log10(fn(n))) for n in (2, 4, 8, 16, 32, 64, 100)]
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            ax.seg(x0, y0, x1, y1, colour, 3)
+        for x, y in pts:
+            ax.dot(x, y, colour)
+        ax.label(*pts[-1], word, "ink" if colour == "muted" else colour, 14, "start", dx=12, dy=5 if word != "left sum" else 0, bold=True)
+    f.text(92, 17, "miss", "ink", 13, "start")
+    f.text(478, 316, "number of strips", "ink", 13, "end")
+    return f
+
+
+@figure("nu-ferry")
+def _():
+    f = Fig(660, 270, "The waterline of a ferry from above, pointed at the bow on the left and cut off at the stern on the right. Nine stations stand across it, 10 metres apart, with half widths from 0 over 8.4 to 3.0.")
+    x0, y0, s = 60, 122, 6.7
+    y = [0, 4.1, 6.6, 7.9, 8.4, 8.4, 8.0, 6.3, 3.0]
+    up = []
+    for k in range(0, 8, 2):
+        par = _parabola((10 * k, y[k]), (10 * k + 10, y[k + 1]), (10 * k + 20, y[k + 2]))
+        up += [(x0 + s * (10 * k + 20 * j / 24), par(10 * k + 20 * j / 24)) for j in range(25)]
+    v = 10
+    f.poly([(x, y0 - v * h) for x, h in up] + [(x, y0 + v * h) for x, h in reversed(up)], "path", "active", 2.6, closed=True)
+    f.line(x0 - 20, y0, x0 + 80 * s + 20, y0, "muted", 1.4, dash=True)
+    for k, h in enumerate(y):
+        x = x0 + 10 * k * s
+        f.line(x, y0 - v * h, x, y0 + v * h, "warn" if k % 2 else "ink", 2)
+        f.text(x, y0 + 114, str(10 * k), "ink", 13)
+        f.text(x, y0 + 138, "1" if k in (0, 8) else "4" if k % 2 else "2", "warn" if k % 2 else "ink", 15, bold=True)
+    f.text(x0 + 80 * s + 40, y0 + 5, "stern", "ink", 13)
+    f.text(x0 - 4, y0 - 14, "bow", "ink", 13, "end")
+    return f
+
+
+@figure("nu-heart")
+def _():
+    f = Fig(640, 290, "The concentration of dye against time. It rises from 0 to 8 at 9 seconds and falls to 0.9 at 24 seconds. From there a dashed tail continues towards 0. The area under the readings and the area under the tail are shaded differently.")
+    ax = _panel(f, (56, 26, 540, 206), (0, 40), (0, 9), (3, 2), range(0, 40, 6), (0, 2, 4, 6, 8), show, show)
+    y = [0, 1.2, 4.9, 8.0, 7.4, 5.0, 2.9, 1.6, 0.9]
+    for k in range(0, 8, 2):
+        par = _parabola((3 * k, y[k]), (3 * k + 3, y[k + 1]), (3 * k + 6, y[k + 2]))
+        _under(ax, par, 3 * k, 3 * k + 6, "active", 30)
+        ax.plot(par, "path", 3, domain=(3 * k, 3 * k + 6), samples=30)
+    tail = lambda t: 0.9 * math.exp(-0.1918 * (t - 24))  # noqa: E731
+    _under(ax, tail, 24, 40, "compare", 60)
+    ax.plot(tail, "compare", 3, domain=(24, 40), dash=True, samples=60)
+    for k, v in enumerate(y):
+        ax.dot(3 * k, v, "ink")
+    ax.label(9.5, 2.4, "94.5", "ink", 16, bold=True)
+    ax.label(28, 1.0, "tail: 4.7", "compare", 15, "start", dy=-8, bold=True)
+    f.text(72, 17, "milligrams per litre", "ink", 13, "start")
+    f.text(596, 276, "seconds", "ink", 13, "end")
+    return f
+
+
+@figure("nu-quarter")
+def _():
+    f = Fig(640, 340, "Left: a quarter circle with four strips and two parabolas through the readings. On the left half the first parabola covers the arc. Right: the last two strips enlarged. The second parabola runs clearly below the arc close to the upright edge.")
+    g = lambda x: math.sqrt(max(0, 1 - x * x))  # noqa: E731
+    p1 = _parabola((0, 1), (0.25, g(0.25)), (0.5, g(0.5)))
+    p2 = _parabola((0.5, g(0.5)), (0.75, g(0.75)), (1, 0))
+    arc = [(math.cos(math.radians(90 - a)), math.sin(math.radians(90 - a))) for a in range(0, 91, 2)]
+    ax = _panel(f, (44, 26, 256, 256), (0, 1.08), (0, 1.08), (0.25, 0.25), (0, 0.5, 1), (0, 0.5, 1), show, show)
+    bx = _panel(f, (376, 26, 232, 256), (0.5, 1.04), (0, 0.94), (0.25, 0.25), (0.5, 0.75, 1), (0, 0.25, 0.5, 0.75), show, show)
+    for a, pieces in ((ax, ((p1, 0, 0.5), (p2, 0.5, 1))), (bx, ((p2, 0.5, 1),))):
+        for par, lo, hi in pieces:
+            _under(a, par, lo, hi, "active", 50)
+        pts = [p for p in arc if p[0] >= (0 if a is ax else 0.5)]
+        pts = pts if a is ax else [(0.5, g(0.5))] + pts
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            a.seg(x0, y0, x1, y1, "path", 3)
+        for par, lo, hi in pieces:
+            a.plot(par, "warn", 2.6, domain=(lo, hi), dash=True, samples=60)
+        for x in (0, 0.25, 0.5, 0.75, 1):
+            if a is ax or x >= 0.5:
+                a.dot(x, g(x), "ink")
+    bx.label(0.93, 0.5, "arc", "path", 15, "start", dy=-6, bold=True)
+    bx.label(0.6, 0.45, "parabola", "warn", 15, "start", dx=8, bold=True)
+    f.text(172, 326, "four strips", "ink", 14)
+    f.text(492, 326, "the last two, enlarged", "ink", 14)
+    return f
+
+
+@figure("nu-dam")
+def _():
+    f = Fig(660, 300, "Left: three trapezoid-shaped cuts through the dam, nested, 10 metres wide at the top and 2, 5 and 8 metres high. Right: the area of the cut against the distance, rising from 28 over 100 to 208 on a curve that bends upwards. A straight dashed line joins the two ends above the curve, and the space between is shaded.")
+    x0, y0, s = 150, 46, 6.4
+    for h, colour in ((8, "path"), (5, "warn"), (2, "ink")):
+        f.poly([(x0 - 5 * s, y0), (x0 + 5 * s, y0), (x0 + (5 + 2 * h) * s, y0 + h * s * 2.4), (x0 - (5 + 2 * h) * s, y0 + h * s * 2.4)], colour, None, 2.6, closed=True)
+        f.text(x0, y0 + h * s * 2.4 - 8, f"{h} m", colour, 14, bold=True)
+    f.text(x0, y0 - 12, "10 m", "ink", 14)
+    f.text(x0, 220, "heights drawn enlarged", "ink", 13)
+    ax = _panel(f, (366, 26, 262, 214), (0, 62), (0, 220), (30, 50), (0, 30, 60), (0, 50, 100, 150, 200), show, show)
+    area = lambda x: 10 * (2 + x / 10) + 2 * (2 + x / 10) ** 2  # noqa: E731
+    xs = [60 * k / 40 for k in range(41)]
+    ax.area([(x, area(x)) for x in xs], "warn")
+    ax.plot(area, "path", 3, domain=(0, 60), samples=60)
+    ax.seg(0, 28, 60, 208, "warn", 2.4, dash=True)
+    for x in (0, 30, 60):
+        ax.dot(x, area(x), "ink")
+    ax.label(30, 118, "contract", "warn", 15, "end", dx=-8, dy=-14, bold=True)
+    ax.label(32, 100, "dam", "path", 15, "start", dx=8, dy=20, bold=True)
+    f.text(380, 17, "square metres", "ink", 13, "start")
+    f.text(628, 286, "metres along the road", "ink", 13, "end")
+    return f
+
+
+@figure("nu-fridge")
+def _():
+    f = Fig(660, 270, "Two rows with the same blocks of power, 5 minutes on and 10 minutes off, over two hours. In the upper row the readings come every 15 minutes, and all of them fall into a block. In the lower row there is one reading at a random moment in each quarter of an hour, and three of eight fall into a block.")
+    x0, w = 40, 4.85
+    rnd = (6.2, 17.1, 41.5, 47.0, 71.9, 83.4, 92.8, 112.6)
+    for y0, times in ((96, [2 + 15 * k for k in range(8)]), (214, rnd)):
+        for k in range(8):
+            f.rect(x0 + w * 15 * k, y0 - 52, w * 5, 52, "path", "path", 1)
+        f.line(x0 - 6, y0, x0 + w * 120 + 8, y0, "ink", 2)
+        for t in times:
+            on = t % 15 < 5
+            y = y0 - 52 if on else y0
+            f.line(x0 + w * t, y0 + 14, x0 + w * t, y, "warn", 2)
+            f.dot(x0 + w * t, y, "warn", 5.5)
+    f.text(x0, 30, "every 15 minutes: always 120 watts", "ink", 14, "start", bold=True)
+    f.text(x0, 148, "at a random moment of each quarter of an hour", "ink", 14, "start", bold=True)
+    f.text(x0 + w * 120, 252, "two hours", "ink", 13, "end")
+    return f
+
+
+@figure("nu-recall")
+def _():
+    f = Fig(560, 300, "Precision against recall between two settings, from recall 0.25 with precision 0.5 to recall 0.5 with precision 0.25. A dashed straight line joins them. The true curve sags below the line and passes 0.30 where the line has 0.375.")
+    ax = _panel(f, (60, 26, 440, 214), (0.2, 0.55), (0, 0.6), (0.05, 0.1), (0.2, 0.3, 0.4, 0.5), (0, 0.2, 0.4, 0.6), show, show)
+    true = lambda r: (20 * r) / (10 + 6 * (20 * r - 5))  # noqa: E731
+    line = lambda r: 0.75 - r  # noqa: E731
+    xs = [0.25 + 0.25 * k / 40 for k in range(41)]
+    _under(ax, true, 0.25, 0.5, "active", 60)
+    ax.area([(x, line(x)) for x in xs] + [(x, true(x)) for x in reversed(xs)], "warn")
+    ax.plot(true, "path", 3, domain=(0.25, 0.5), samples=80)
+    ax.seg(0.25, 0.5, 0.5, 0.25, "warn", 2.4, dash=True)
+    ax.dot(0.25, 0.5, "ink")
+    ax.dot(0.5, 0.25, "ink")
+    ax.label(0.385, line(0.385), "straight line", "warn", 15, "start", dx=8, dy=-8, bold=True)
+    ax.label(0.36, 0.15, "what the settings deliver", "ink", 14, bold=True)
+    ax.label(0.25, 0.5, "5 of 10 alarms", "ink", 13, "start", dx=6, dy=-10)
+    ax.label(0.5, 0.25, "10 of 40", "ink", 13, "start", dx=-2, dy=-12)
+    f.text(74, 17, "precision", "ink", 13, "start")
+    f.text(500, 286, "recall", "ink", 13, "end")
+    return f
+
+
+@figure("nu-ray")
+def _():
+    f = Fig(660, 380, "A ray from 2 to 6. Above, the density: haze of 0.1 up to 4, then a wall of density 10. Four samples at 2.5, 3.5, 4.2 and 5.5 are marked, and each value is held until the next sample. Below, the light that is left: it falls slowly from 1 to 0.84 and drops to 0 at 4.2.")
+    ax = _panel(f, (66, 30, 550, 116), (2, 6), (0, 12), (1, 5), (2, 3, 4, 5, 6), (0, 5, 10), show, show)
+    ax.area([(2, 0), (2, 0.5), (4, 0.5), (4, 10), (6, 10), (6, 0)], "active")
+    for x0, x1, y in ((2.5, 3.5, 0.5), (3.5, 4.2, 0.5), (4.2, 5.5, 10), (5.5, 6, 10)):
+        ax.seg(x0, y, x1, y, "warn", 4)
+    ax.seg(4.2, 0.5, 4.2, 10, "warn", 1.6, dash=True)
+    for x, y in ((2.5, 0.5), (3.5, 0.5), (4.2, 10), (5.5, 10)):
+        ax.dot(x, y, "ink")
+    ax.label(3, 2.2, "haze", "ink", 14, bold=True)
+    ax.label(5, 5, "wall", "ink", 14, bold=True)
+    f.text(80, 20, "density", "ink", 13, "start")
+    bx = _panel(f, (66, 206, 550, 130), (2, 6), (0, 1.15), (1, 0.5), (2, 3, 4, 5, 6), (0, 0.5, 1), show, show)
+    left = lambda t: math.exp(-0.1 * (t - 2)) if t < 4 else math.exp(-0.2 - 10 * (t - 4))  # noqa: E731
+    bx.plot(left, "path", 3, samples=400)
+    steps = [(2.5, 1.0), (3.5, 0.9048), (4.2, 0.8437), (4.75, 0.0)]
+    rule = lambda t: 1 if t < 2.5 else math.exp(-0.1 * (t - 2.5)) if t < 4.2 else 0.8437 * math.exp(-10 * (t - 4.2))  # noqa: E731
+    bx.plot(rule, "warn", 2.4, dash=True, samples=400)
+    for x, y in steps[:3]:
+        bx.dot(x, y, "ink")
+    bx.label(2.5, 1.0, "1", "ink", 13, dy=-10)
+    bx.label(3.5, 0.9048, "0.905", "ink", 13, dy=-12)
+    bx.label(4.2, 0.8437, "0.844", "ink", 13, "start", dx=8, dy=-2)
+    bx.label(4.75, 0.5, "dashed: as the rule sees it", "warn", 14, "start", bold=True)
+    bx.label(2.6, 0.5, "light that is left", "path", 14, "start", bold=True)
+    f.text(616, 372, "distance along the ray", "ink", 13, "end")
+    return f

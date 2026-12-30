@@ -1837,6 +1837,79 @@ function watcher(p) {
 }
 /* end of watcher */
 
+/* Three rules for an area over equal strips, and what twice as many strips are worth. */
+const ROOFS = {
+  smooth: { fn: (u) => 1.2 + Math.sin(1.5 * u), a: 0, b: 3, top: 2.2, area: 3.6 + (1 - Math.cos(4.5)) / 1.5 },
+  edge: { fn: (u) => Math.sqrt(Math.max(0, u)), a: 0, b: 1, top: 1, area: 2 / 3 },
+  corner: { fn: (u) => Math.abs(u - 0.3), a: 0, b: 1, top: 0.7, area: 0.29 },
+  turn: { fn: (u) => 1 / (5 + 3 * Math.cos(u)), a: 0, b: 2 * Math.PI, top: 0.5, area: Math.PI / 2 },
+};
+function roofSum(c, rule, n) {
+  const h = (c.b - c.a) / n;
+  const at = (k) => c.fn(c.a + k * h);
+  let s = 0;
+  if (rule === "middle") {
+    for (let k = 0; k < n; k++) s += at(k + 0.5);
+    return s * h;
+  }
+  for (let k = 0; k <= n; k++) {
+    const end = k === 0 || k === n;
+    s += (rule === "slanted" ? (end ? 0.5 : 1) : (end ? 1 : k % 2 ? 4 : 2) / 3) * at(k);
+  }
+  return s * h;
+}
+function roofs(p) {
+  const c = ROOFS[p.curve] || ROOFS.smooth;
+  const rule = p.rule === "slanted" || p.rule === "middle" ? p.rule : "parabola";
+  const n = Math.max(4, Math.min(32, 4 * Math.round(num(p.n, 4, 4, 32) / 4)));
+  const h = (c.b - c.a) / n;
+  const X = (u) => -9 + (18 * (u - c.a)) / (c.b - c.a);
+  const Y = (v) => -5.5 + (10.5 * v) / c.top;
+  const at = (k) => c.fn(c.a + k * h);
+  const roof = [];
+  for (let k = 0; k < n; k++) {
+    if (rule === "middle") roof.push([k, at(k + 0.5)], [k + 1, at(k + 0.5)]);
+    else if (rule === "slanted") roof.push([k, at(k)], [k + 1, at(k + 1)]);
+    else if (k % 2 === 0) {
+      const [l, m, r] = [at(k), at(k + 1), at(k + 2)];
+      for (let j = 0; j <= 16; j++) {
+        const s = j / 8 - 1;
+        roof.push([k + j / 8, m + ((r - l) / 2) * s + ((l + r) / 2 - m) * s * s]);
+      }
+    }
+  }
+  const line = roof.map(([k, v]) => [sx(X(c.a + k * h)), sy(Y(v))]);
+  const prims = [
+    { k: "path", id: "area", closed: true, fill: true, state: "active", width: 1, points: [[sx(-9), sy(-5.5)], ...line, [sx(9), sy(-5.5)]] },
+    segment("base", -9, -5.5, 9, -5.5, "muted", { width: 1.5 }),
+  ];
+  for (let k = 0; k <= n; k++) {
+    if (rule === "middle") {
+      if (k < n) prims.push(segment(`r${k}`, X(c.a + (k + 0.5) * h), -5.5, X(c.a + (k + 0.5) * h), Y(at(k + 0.5)), "muted", { width: 1.2 }));
+    } else prims.push(segment(`r${k}`, X(c.a + k * h), -5.5, X(c.a + k * h), Y(at(k)), "muted", { width: rule === "parabola" && k % 2 === 0 ? 2 : 1.2 }));
+  }
+  prims.push(...curve("f", (x) => Y(c.fn(c.a + ((x + 9) * (c.b - c.a)) / 18)), "path", { from: -9, to: 9, width: 3 }));
+  prims.push({ k: "path", id: "roof", state: "warn", width: 2, points: line });
+  const sum = roofSum(c, rule, n);
+  const miss = sum - c.area;
+  const before = roofSum(c, rule, n / 2) - c.area;
+  // Below this size the rounding of the computer is all that is left.
+  const exact = Math.abs(miss) < 1e-13;
+  const size = (v) => {
+    if (Math.abs(v) >= 0.001) return show(v, 4);
+    const e = Math.floor(Math.log10(Math.abs(v)));
+    return `${show(v / 10 ** e, 1)} · 10${String(e).replace("-", "⁻").replace(/\d/g, (d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d])}`;
+  };
+  const ratio = exact ? "" : show(before / miss, Math.abs(before / miss) < 100 ? 1 : 0);
+  const names = { slanted: "straight roofs", middle: "level roofs at the middle", parabola: "parabolas" };
+  return {
+    prims,
+    caption: `${n} strips with ${names[rule]} give ${show(sum, 6)}. The true area is ${show(c.area, 6)}. ${exact ? "The miss is below what the computer can show." : `The miss is ${size(miss)}. With ${n / 2} strips it was ${size(before)}, which is ${ratio} times as much.`}`,
+    panels: [{ label: "sum", value: show(sum, 6), state: "active" }, { label: "miss", value: exact ? "none" : size(miss), state: "warn" }, { label: "gain from doubling", value: exact ? "none left" : ratio, state: "path" }],
+  };
+}
+/* end of roofs */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -2002,6 +2075,11 @@ const FAMILIES = {
     title: "Somebody beside the road",
     fields: [{ name: "kind", label: "area", type: "select", value: "angle", options: [{ value: "angle", label: "angle: b / r²" }, { value: "distance", label: "distance: (x − a) / r²" }] }, slider("a", "level with a", -6, 6, 0.5, 2), slider("b", "to the side b", 0, 5, 0.25, 3), slider("from", "start", -9, 9, 0.5, 2), slider("to", "end", -9, 9, 0.5, 6)],
     build: watcher,
+  },
+  roofs: {
+    title: "Three rules, four curves",
+    fields: [{ name: "curve", label: "curve", type: "select", value: "smooth", options: [{ value: "smooth", label: "smooth hill" }, { value: "edge", label: "upright edge at the left" }, { value: "corner", label: "corner" }, { value: "turn", label: "one full turn" }] }, { name: "rule", label: "rule", type: "select", value: "parabola", options: [{ value: "slanted", label: "trapezoid" }, { value: "middle", label: "midpoint" }, { value: "parabola", label: "Simpson" }] }, slider("n", "strips", 4, 32, 4, 4)],
+    build: roofs,
   },
   columns: {
     title: "An area between two staircases",

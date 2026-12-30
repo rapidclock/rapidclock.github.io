@@ -10,7 +10,7 @@ prereqs:
   - /math/integral-calculus/substitution/
   - /math/functions/rational-functions/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/numerical-integration/
 ---
 
 ## The problem
@@ -164,7 +164,7 @@ If she steps onto the road, b = 0, the angle is 0 as long as you stay on one sid
 
 ### Step 7: One rule for all poles
 
-If [Stage 7](/math/complex-numbers/) is still fresh, look at this once more. x² − 4x + 13 does have zeros: 2 + 3i and 2 − 3i. That is exactly the place of the watcher, and its mirror image on the other side of the road. x − p is the arrow from the pole p to you. The logarithm of an arrow has two parts, the logarithm of its length and its angle (lesson 7.9). So
+If [Stage 7](/math/complex-numbers/) is still fresh, look at this once more. x² − 4x + 13 does have zeros: 2 + 3i and 2 − 3i. That is exactly the place of the watcher, and its mirror image on the other side of the road. x − p is the arrow from the pole p to you. The logarithm of an arrow has two parts, the logarithm of its length and its angle (lesson 7.11). So
 
 $$\int_a^b\frac{dx}{x - p} = \ln\frac{b - p}{a - p}$$
 

@@ -1381,6 +1381,8 @@
       url: /math/integral-calculus/trigonometric-integrals-and-substitutions/
     - title: Integrating Rational Functions
       url: /math/integral-calculus/integrating-rational-functions/
+    - title: Numerical Integration
+      url: /math/integral-calculus/numerical-integration/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

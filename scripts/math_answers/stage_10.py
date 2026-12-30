@@ -547,3 +547,98 @@ def _(a):
     a("paper, (a)", all(same(lambda x: (c + w - x * (1 - w * q)) / (c - x), 0, 0.6 * c, (1 - w * q) * 0.6 * c + w * (1 + c * q) * ln(2.5)) for c, w, q in ((0.333, 1 / 60, 28), (0.0833, 1 / 60, 0))), says="k(1 + aq)")
     a("paper, (c) and (d)", _all([(const(0.2137, 117, 0.333), "0.0407"), (const(0.9, 208, 0.0833), "0.0484"), (const(0.2137, 117, 0.333, 0), "0.0385"), (const(0.9, 208, 0.0833, 0), "0.0327"), (const(0.9834, 1052, 0.333, 0), "0.0226"), (const(0.575, 90, 0.0833), "0.0487")]), says="(c) 0.0407 and 0.0484. (d) 0.0385 and 0.0327: it falls.")
     a("paper, (e) and (f)", _all([(const(0.611, 0.05, 0.0208), "38"), (const(0.9834, 1052, 0.333), "0.0502"), (const(0.9734, 1052, 0.333), "0.0455"), (const(0.972, 1497, 0.0416), "0.0060"), (const(0.99, 1372, 0.0208), "0.0058")]), says="(e) 88 must be 38. (f) 0.0455 instead of 0.0502.")
+
+
+# ----- 10.9 numerical integration -----
+
+
+def _rule(f, a, b, n, kind="S"):
+    """T, M or S with n equal strips."""
+    h = (b - a) / n
+    if kind == "M":
+        return h * sum(f(a + (k + 0.5) * h) for k in range(n))
+    w = lambda k: (0.5 if k in (0, n) else 1) if kind == "T" else (1 if k in (0, n) else 4 if k % 2 else 2) / 3
+    return h * sum(w(k) * f(a + k * h) for k in range(n + 1))
+
+
+@page(S + "numerical-integration/")
+def _(a):
+    ln, sqrt, pi, exp = math.log, math.sqrt, math.pi, math.exp
+    lid, belly = pi * 28**2, pi * 35**2
+    a("opening and step 1", _all([(lid, "2463"), (belly, "3848"), (90 * lid / 1000, "221.7"), (90 * belly / 1000, "346.4"), (180 * belly / 1000, "692.7"), ((180 * belly + 90 * lid) / 3000, "304.8")]), says="304.8 \\text{ litres}")
+    barrel = lambda x: pi * (35 - 7 * ((x - 45) / 45) ** 2) ** 2
+    a("the barrel, stave bent like a parabola", rounds_to(_area(barrel, 0, 90, 4000) / 1000, "303.0") and rounds_to(304.8 / 303 * 1000 - 1000, "6"), says="The exact volume is then 303.0 litres.")
+    a("step 2", all(close(_rule(f, lo, hi, 2), v) for f, lo, hi, v in ((lambda x: x**3, 0, 2, 4), (lambda x: 7 * x * x - x + 2, -1, 5, 7 * 42 - 12 + 12), (lambda z: pi * (4 - z * z), -2, 2, 4 / 3 * pi * 8), (lambda z: 9 * (z / 5) ** 2, 0, 5, 15))), says="its two outer readings cancel.")
+    inv = lambda x: 1 / x
+    a("step 3", _all([(_rule(inv, 1, 2, 4, "T"), "0.69702"), (_rule(inv, 1, 2, 4), "0.69325"), (_rule(inv, 1, 2, 4, "T") - ln(2), "0.0039"), (_rule(inv, 1, 2, 4) - ln(2), "0.0001")]), says="The first misses by 0.0039, the second by 0.0001.")
+    miss = lambda n, kind: _rule(inv, 1, 2, n, kind) - ln(2)
+    a("step 4", _all([(miss(n, k), t) for n, row in ((2, "0.0152 -0.0074 0.0013"), (4, "0.0039 -0.0019 0.00011"), (8, "0.00097 -0.00049 0.0000074"), (16, "0.00024 -0.00012 0.0000005")) for k, t in zip("TMS", row.split())]) and 15 < miss(8, "S") / miss(16, "S") < 16, says="0.0000074")
+    bell = lambda x: exp(-x * x)
+    fourth = lambda x: (16 * x**4 - 48 * x * x + 12) * bell(x)
+    grid = [k / 1000 for k in range(1001)]
+    second = lambda x: (4 * x * x - 2) * bell(x)
+    a("step 5", _all([(_rule(bell, 0, 1, 4), "0.74686"), (0.25**4 / 180 * 12, "0.00026"), (_rule(bell, 0, 1, 4) - _area(bell, 0, 1, 20000), "0.00003"), (_area(bell, 0, 1, 20000), "0.746824")]) and max(abs(fourth(x)) for x in grid) == 12 and max(abs(second(x)) for x in grid) == 2 and 570 < sqrt(2 / 12 / 5e-7) < 580 and 18 < (12 / 180 / 5e-7) ** 0.25 < 20 and 0.7466 < 0.74686 - 0.00026 + 1e-9 and 0.74686 + 0.00026 < 0.7472, says="The area lies between 0.7466 and 0.7472.")
+    a("step 5, fourth derivative", all(abs((bell(x + 0.02) * -4 + bell(x - 0.02) * -4 + bell(x + 0.04) + bell(x - 0.04) + 6 * bell(x)) / 0.02**4 - fourth(x)) < 0.05 for x in (0, 0.4, 0.9)), says="(16x⁴ − 48x² + 12) e^(−x²)")
+    a("step 6", _all([(0.69325 - 0.69444, "-0.00119"), (-0.00119 / 15, "-0.00008"), (miss(4, "S"), "0.00011")]) and all(2.75 < (_rule(sqrt, 0, 1, n) - 2 / 3) / (_rule(sqrt, 0, 1, 2 * n) - 2 / 3) < 2.9 for n in (8, 64)), says="It is too large by 0.00011.")
+    turn = lambda t: 1 / (5 + 3 * math.cos(t))
+    a("step 8", _all([(_rule(turn, 0, 2 * pi, n, k), t) for n, k, t in ((4, "T", "1.610066"), (8, "T", "1.571275"), (16, "T", "1.5707964"), (4, "S", "1.492257"), (8, "S", "1.558345"), (16, "S", "1.570637"))] + [(pi / 2, "1.570796"), (0.0625 / 12 * 0.75, "0.0039"), (0.69702 - 0.00391, "0.69311")]), says="0.69702 − 0.00391 = 0.69311")
+    a("step 9", all(close(h * (y0 - y1) / ln(y0 / y1), _area(lambda x: y0 * exp(-ln(y0 / y1) / h * x), 0, h, 20000)) or abs(h * (y0 - y1) / ln(y0 / y1) - _area(lambda x: y0 * exp(-ln(y0 / y1) / h * x), 0, h, 20000)) < 1e-6 for h, y0, y1 in ((2, 40, 24), (4, 5, 2))), says="For such a curve this rule is exact with two readings")
+    f, f2 = (lambda x: math.sin(2 * x) + x**3), (lambda x: -4 * math.sin(2 * x) + 6 * x)
+    h = 0.7
+    a("derivation", abs(_area(lambda x: x * (h - x) / 2 * f2(x), 0, h, 20000) - (h / 2 * (f(0) + f(h)) - _area(f, 0, h, 20000))) < 1e-8 and close(_rule(lambda x: x**4, -h, h, 2) - 2 / 5 * h**5, 4 * h**5 / 15) and close(4 / 15, 24 / 90), says="4h⁵/15 = 24 · h⁵/90")
+
+    y = [0, 4.1, 6.6, 7.9, 8.4, 8.4, 8.0, 6.3, 3.0]
+    simp = lambda v, h: h / 3 * (v[0] + v[-1] + 4 * sum(v[1:-1:2]) + 2 * sum(v[2:-1:2]))
+    trap = lambda v, h: h * (sum(v) - (v[0] + v[-1]) / 2)
+    ship = 2 * simp(y, 10)
+    a("example 1", _all([(sum(y[1:8:2]), "26.7"), (sum(y[2:8:2]), "23.0"), (ship, "1039"), (2 * simp(y[::2], 20), "1043"), ((1043 - 1039) / 15, "0.3"), (2 * trap(y, 10), "1024"), (ship * 0.01 * 1.025, "10.6"), (216 / 10.6, "20"), (80 * 16.8, "1344"), (ship / 1344 * 100, "77")]), says="That is 10.6 tonnes.")
+    c = [0, 1.2, 4.9, 8.0, 7.4, 5.0, 2.9, 1.6, 0.9]
+    rate = ln(1.6 / 0.9) / 3
+    whole = simp(c, 3) + 0.9 / rate
+    a("example 2", _all([(simp(c, 3), "94.5"), (simp(c[::2], 6), "93.8"), ((94.5 - 93.8) / 15, "0.05"), (rate, "0.192"), (0.9 / 0.192, "4.7"), (8 / 99.2, "0.0806"), (8 / whole * 60, "4.8"), (8 / 94.5 * 60, "5.1")]), says="(c) 4.8 litres a minute.")
+    ring = lambda x: 4 * sqrt(max(0.0, 1 - x * x))
+    s8, s16, s32 = (_rule(ring, 0, 1, n) for n in (8, 16, 32))
+    a("example 3", _all([(s8, "3.12119"), (s16, "3.13440"), (s32, "3.13905"), ((s16 - s8) / (s32 - s16), "2.84"), ((s32 - s16) / 15, "0.0003"), (pi - s32, "0.0025"), (3.13905 + 0.00465 / 1.84, "3.14158")]) and 8 < (pi - s32) / ((s32 - s16) / 15) < 8.5 and close(_rule(lambda t: 4 * math.cos(t) ** 2, 0, pi / 2, 2, "T"), pi), says="\\frac{0.00465}{1.84} = 3.14158")
+
+    a(1, close(_rule(lambda x: x * x - 3 * x + 5, 0, 4, 2), 52 / 3) and close(_area(lambda x: x * x - 3 * x + 5, 0, 4), 52 / 3) and close(_rule(lambda x: x**3, 1, 3, 2), 20) and close(_rule(lambda x: x**4, 0, 2, 2) - 6.4, 2 / 180 * 24), says="(c) 6.667 instead of 6.4.")
+    g = lambda x: sqrt(1 + x**3)
+    a(2, _all([(_rule(g, 0, 2, 4, "T"), "3.2833"), (_rule(g, 0, 2, 4), "3.2396"), (_rule(g, 0, 2, 2), "3.2190"), ((3.2396 - 3.2190) / 15, "0.0014"), (_area(g, 0, 2, 20000), "3.2413")]), says="with a miss of about 0.0014, so 3.241.")
+    step = lambda x: 1.0 if x > 0.3 else 0.0
+    a(3, _all([(_rule(fn, 0, 1, n), t) for fn, row in ((sqrt, "0.6631 0.6654 0.6662"), (lambda x: abs(x - 0.3), "0.2917 0.2896 0.2901"), (step, "0.7083 0.7292 0.6979"), (lambda x: 1 / (1 + x), "0.693155 0.693148 0.693147")) for n, t in zip((8, 16, 32), row.split())]), says="A edge, 0.6666. B corner. C jump.")
+    ok = lambda n, p, d: 2 * (2 / n) ** p / d <= 1e-6
+    a(4, ok(817, 2, 12) and not ok(816, 2, 12) and ok(22, 4, 180) and not ok(20, 4, 180) and rounds_to(2 * (2 / 22) ** 4 / 180 * 1e7, "7.6"), says="817 and 22.")
+    bow = lambda x: 1 / (1 + x * x)
+    a(5, _all([(_rule(bow, 0, 1, 4, "T"), "0.782794"), (0.0625 / 12 / 2, "0.002604"), (_rule(bow, 0, 1, 4, "T") + 0.0625 / 24, "0.785398"), (pi / 4, "0.785398")]), says="repaired 0.785398.")
+    dam = lambda x: 10 * (2 + x / 10) + 2 * (2 + x / 10) ** 2
+    a(6, close(_rule(dam, 0, 60, 1, "T"), 7080) and close(_rule(dam, 0, 60, 2), 6360) and close(_area(dam, 0, 60), 6360) and close(_rule(dam, 0, 60, 2, "T"), 6540) and 720 * 14 == 10080 and 720 / 16 < 63.6 < 720 / 9 and rounds_to(720 / 6360 * 100, "11"), says="(d) 4 pieces.")
+    pieces = ((2, 40, 24.3), (2, 24.3, 14.7), (4, 14.7, 5.4), (4, 5.4, 2.0))
+    a(7, _all([(sum(h * (p + q) / 2 for h, p, q in pieces), "158.3"), (sum(h * (p - q) / ln(p / q) for h, p, q in pieces), "152.0"), (160 * (1 - exp(-3)), "152.0"), (158.3 / 152 * 100 - 100, "4")] + [(40 * exp(-0.25 * t), v) for t, v in ((2, "24.3"), (4, "14.7"), (8, "5.4"), (12, "2.0"))]) and all(rounds_to(h * (p - q) / ln(p / q), v) for (h, p, q), v in zip(pieces, ("63.0", "38.2", "37.1", "13.7"))), says="(a) 158.3. (b) 152.0.")
+    motor = lambda m: 120 if m % 15 < 5 else 0
+    day = lambda s, start: sum(motor(start + s * k) for k in range(24 * 60 * 15 // s)) / (24 * 60 * 15 // s) * 24 / 1000
+    a(8, close(day(15, 2), 2.88) and close(day(15, 7), 0) and close(day(5, 2), 0.96) and abs(day(7, 2) - 0.96) < 0.002 and [7 * k % 15 for k in range(8)] == [0, 7, 14, 6, 13, 5, 12, 4] and sorted(7 * k % 15 for k in range(15)) == list(range(15)) and 24 * 4 == 96, says="(a) 0.96 kWh. (b) 2.88 kWh or 0.")
+    p, q = 6378.137, 6356.752
+    way = lambda t: sqrt((p * math.sin(t)) ** 2 + (q * math.cos(t)) ** 2)
+    best = _rule(way, 0, pi / 2, 100, "T")
+    a(9, _all([(_rule(way, 0, pi / 2, 1, "T"), "10001.958"), (_rule(way, 0, pi / 2, 2, "T"), "10001.965"), (best, "10001.96548"), (way(pi / 4), "6367.4535"), ((best - 10000) / 10000 * 100, "0.0197"), (pi / 2 * q, "9985"), (pi / 2 * p, "10019")]) and 0.006 < best - _rule(way, 0, pi / 2, 1, "T") < 0.0075 and abs(best - _rule(way, 0, pi / 2, 2, "T")) < 0.001, says="(a) 10,001.958 km. (b) 10,001.965 km.")
+    pr = lambda x: (5 + x) / (10 + 6 * x)
+    piece = (5 / 6 + 5 / 9 * ln(4)) / 20
+    a(10, abs(_area(pr, 0, 5, 20000) / 20 - piece) < 1e-7 and _all([(0.25 * 0.375, "0.0938"), (piece, "0.0802"), (pr(2.5), "0.30"), (0.09375 / piece * 100 - 100, "17"), (_rule(pr, 0, 5, 2) / 20, "0.0813"), (_rule(pr, 0, 5, 2) / 20 / piece * 100 - 100, "1.3")]), says="(d) 17 per cent; 1.3 per cent.")
+    t = 1 / sqrt(3)
+    a(11, close(t * t * 2, 2 / 3) and _all([(1.5 - t / 2, "1.21132"), (1.5 + t / 2, "1.78868"), (inv(1.5 - t / 2), "0.82554"), (inv(1.5 + t / 2), "0.55907"), ((inv(1.5 - t / 2) + inv(1.5 + t / 2)) / 2, "0.69231"), ((inv(1.5 - t / 2) + inv(1.5 + t / 2)) / 2 - ln(2), "-0.0008"), (_rule(inv, 1, 2, 2), "0.69444")]), says="(c) 0.69231.")
+    waves = lambda x: 0.25 + sum((-1 / 3) ** k * math.cos(k * x) / 2 for k in range(1, 40))
+    a(12, all(abs(waves(x) - turn(x)) < 1e-9 for x in (0, 1, 2.5)) and all(abs(_rule(lambda x: math.cos(k * x), 0, 2 * pi, 8, "T")) < 1e-12 and abs(_rule(lambda x: math.sin(k * x), 0, 2 * pi, 8, "T")) < 1e-12 for k in range(1, 8)) and close(_rule(lambda x: math.cos(8 * x), 0, 2 * pi, 8, "T"), 2 * pi) and _all([(pi * 3.0**-8, "0.000479"), (_rule(turn, 0, 2 * pi, 8, "T") - pi / 2, "0.000479"), (pi * 3.0**-16 * 1e8, "7.3"), (ln(3.14e12), "28.8")]) and pi * 3.0**-27 < 1e-12 < pi * 3.0**-26, says="(b) 2π. (c) 0.000479. (d) 27.")
+    ts = [_rule(inv, 1, 2, n, "T") for n in (1, 2, 4, 8)]
+    ss = [(4 * v - u) / 3 for u, v in zip(ts, ts[1:])]
+    rs = [(16 * v - u) / 15 for u, v in zip(ss, ss[1:])]
+    a(13, all(close(s, _rule(inv, 1, 2, n)) for s, n in zip(ss, (2, 4, 8))) and _all(list(zip(ts, ("0.75", "0.708333", "0.697024", "0.694122"))) + list(zip(ss, ("0.694444", "0.693254", "0.693155"))) + list(zip(rs, ("0.693175", "0.693148")))) and rounds_to(((64 * rs[1] - rs[0]) / 63 - ln(2)) * 1e7, "3"), says="(c) 0.693175, 0.693148.")
+
+    den, col, gap = (0.1, 0.1, 10), (0.5, 0.5, 0.9), (1.0, 0.7, 1.3)
+    light, seen, plain, weights = 1.0, 0.0, 0.0, []
+    for s, k, d in zip(den, col, gap):
+        weights.append(light * (1 - exp(-s * d)))
+        seen, plain, light = seen + weights[-1] * k, plain + light * s * d * k, light * exp(-s * d)
+    a("paper, (c)", _all([(weights[0], "0.0952"), (weights[1], "0.0612"), (weights[2], "0.8437"), (seen, "0.8375"), (plain, "9.95"), (0.9 * 0.8437 * 13, "9.87")]) and abs(sum(weights) + light - 1) < 1e-12, says="(c) 0.8375, and 9.95 for the plain sum.")
+    haze, wall = (lambda x: exp(-0.1 * (x - 2)) * 0.05), (lambda x: exp(-0.2 - 10 * (x - 4)) * 9)
+    a("paper, (d)", abs(_area(haze, 2, 4) + _area(wall, 4, 6, 20000) - 0.8275) < 1e-4 and _all([(0.5 * (1 - exp(-0.2)), "0.0906"), (0.9 * exp(-0.2), "0.7369"), (0.5 * (1 - exp(-0.2)) + 0.9 * exp(-0.2), "0.8275")]), says="(d) 0.8275;")
+    fog = lambda x: exp(-x * x / 2) * x * x / 2
+    a("in code", rounds_to(_area(fog, 0, 2, 20000), "0.462809"), says="The exact value is 0.462809.")
