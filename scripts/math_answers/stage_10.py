@@ -1035,3 +1035,117 @@ def _(a):
     code = lambda t: 1 / (1 + exp(-1.8 * (t - 11.9)))
     a("paper", _all([(2 * ln(99), "9.19"), (2 * ln(99) / 1.8, "5.1"), (ln(300000) / 1.8, "7.0"), (exp(1.8), "6.0"), (ln(2) / 1.8 * 60, "23"), (0.7 / 1.8, "0.39")]) and near(code(9 + 21 / 60), 0.01, 1e-4) and near(code(14 + 27 / 60), 0.99, 1e-4), says="At 9:21 in the morning one machine in a hundred had it, at 14:27 only one in a hundred did not.")
     a("paper, work", _all([(1.8 * 4.295e9 / 1.08e9, "7.2"), (3600 * 10 * 300000 / 2**32, "2.51"), (ln(150000) / 0.9, "13.2")]), says="takes ln(150,000)/0.9 = 13.2 hours instead of 7.0.")
+
+
+# ----- Stage 10 mixed practice -----
+
+
+@page(S + "mixed-practice/")
+def _(a):
+    exp, ln, sqrt, sin, cos, tan, pi, e = math.exp, math.log, math.sqrt, math.sin, math.cos, math.tan, math.pi, math.e
+    atan, inf = math.atan, math.inf
+
+    # 1 charger
+    per = 0.75 / 2.4
+    slow = _area(lambda s: 0.75 / (150 - 2.4 * (s - 50)), 50, 80)
+    a(1, close(slow, per * ln(150 / 78), rel=1e-6) and _all([(30 / 150 * 60, "12"), (slow, "0.204"), (slow * 60, "12.3"), (per * ln(78 / 30) * 60, "17.9"), (22.5 / slow, "110"), (22.5 / 114 * 60, "11.8"), (22.5 / 78 * 60, "17.3"), (per, "0.3125")]), says="(a) 12 minutes. (b) 12.3 minutes. (c) 17.9 minutes; at about 80 per cent. (d) It is the average over the charge and not over the time.")
+    # 2 six integrals
+    six = [
+        (lambda x: x / (x * x + 9), lambda x: ln(x * x + 9) / 2, 0, 4, "0.511"),
+        (lambda x: x * x * exp(-x), lambda x: -(x * x + 2 * x + 2) * exp(-x), 0, 2, "0.647"),
+        (lambda x: x * x / (x * x + 9), lambda x: x - 3 * atan(x / 3), 0, 3, "0.644"),
+        (lambda x: cos(x) ** 3, lambda x: sin(x) - sin(x) ** 3 / 3, 0, pi / 2, "0.667"),
+        (lambda x: ln(x) / x**2, lambda x: -(ln(x) + 1) / x, 1, e, "0.264"),
+        (lambda x: 1 / (sqrt(x) * (1 + sqrt(x))), lambda x: 2 * ln(1 + sqrt(x)), 1, 9, "1.386"),
+    ]
+    a(2, all(rounds_to(big(q) - big(p), text) and close(_area(f, p, q), big(q) - big(p), rel=1e-6) for f, big, p, q, text in six), says="(a) 0.511. (b) 0.647. (c) 0.644. (d) ⅔. (e) 0.264. (f) 1.386.")
+    # 3 bicycles
+    out = lambda t: 20 * (t - 6) if t < 8 else max(40 - 15 * (t - 8), 10)
+    back = lambda t: min(max(10 * (t - 7), 0), 30)
+    stock, low, when = 60.0, 60.0, 6
+    for k in range(6000):
+        t = 6 + (k + 0.5) / 1000
+        stock += (back(t) - out(t)) / 1000
+        if stock < low:
+            low, when = stock, 6 + (k + 1) / 1000
+    a(3, close(when, 9.2, abs_=0.002) and close(low, 7, abs_=0.01) and close(stock, 55, abs_=0.01) and out(9.2) == back(9.2) == 22 or close(out(9.2), 22) and close(back(9.2), 22) and close(1.2 * 62 / 2, 37.2) and close(2.2 * 22 / 2, 24.2) and 15 + 53 == 68, says="(a) At 9:12, with 7. (b) 55. (c) At eight the number falls fastest. (d) 68.")
+    a("3, the whole morning", close(low, 7, abs_=0.01) and close(stock, 55, abs_=0.01) and close(when, 9.2, abs_=0.002), says="60 − 77.2 + 24.2 = 7 bicycles")
+    # 4 bow
+    pull = [0, 110, 230, 270, 270, 220, 80]
+    work = 0.1 / 3 * sum(w * p for w, p in zip((1, 4, 2, 4, 2, 4, 1), pull))
+    a(4, close(work, 116) and rounds_to(sqrt(2 * 0.8 * 116 / 0.025), "86") and close(2 * 0.8 * 116 / 0.025, 7424) and close(0.5 * 0.6 * 270, 81) and close(sqrt(2 * 0.8 * 81 / 0.025), 72) and rounds_to(0.1 * (sum(pull) - 40), "114"), says="(a) 116 joules. (b) 86 metres a second. (c) 72 metres a second. (d) A light hold and more energy.")
+    # 5 lamp
+    part = lambda h, r: 1 - h / sqrt(h * h + r * r)
+    ring = lambda h, r: _area(lambda s: h / (4 * pi * (h * h + s * s) ** 1.5) * 2 * pi * s, 0, r)
+    a(5, close(ring(2.5, 4), part(2.5, 4) / 2, rel=1e-6) and close(part(2.5, 2.5 * sqrt(3)), 0.5) and close(part(2.5, 2.5 * sqrt(99)), 0.9) and _all([(2.5 * sqrt(3), "4.3"), (2.5 * sqrt(99), "25"), (100 * part(2.5, 2.5), "29"), (100 * part(1.25, 2.5), "55"), (1 - 1 / sqrt(1.01), "0.00496")]), says="(a) ½L(1 − h/√(h² + r²)). (b) L/2. (c) 4.3 and 25 metres. (d) From 29 to 55 per cent.")
+    # 6 five mistakes
+    a(6, _all([((exp(4) - 1) / 2, "26.8"), ((exp(2) - 1) / 2, "3.19"), (2 * exp(4), "109")]) and close(_area(lambda x: x * exp(x * x), 0, 2), (exp(4) - 1) / 2, rel=1e-6) and close(_area(lambda x: x * x, 0, 3) / 3, 3) and close(_area(lambda x: sin(x) ** 2, 0.2, 1.7), 0.75 - (sin(3.4) - sin(0.4)) / 4, rel=1e-6) and close(_area(lambda x: abs(sin(x)), 0, 2 * pi), 4, rel=1e-5), says="(a) No value. (b) 26.8. (c) 3. (d) x/2 − ¼ sin 2x + C. (e) The integral is 0, the area is 4.")
+    # 7 snowplough
+    t0 = (sqrt(5) - 1) / 2
+    k = 2 / ln((t0 + 1) / t0)
+    a(7, close(k * ln((t0 + 2) / (t0 + 1)), 1) and close((t0 + 1) ** 3, t0 * (t0 + 2) ** 2) and _all([(t0, "0.618"), (60 * t0, "37"), (k, "2.078"), (k * ln((t0 + 3) / (t0 + 2)), "0.67"), (2.078 * ln(2.618 / 1.618), "1.000")]), says="(a) k/(T + t). (b) T = 0.618 hours, at 11:23. (c) 670 metres.")
+    # 8 hut
+    use = 8 / pi
+    th = math.asin(1 / pi)
+    store = _area(lambda t: 8 * sin(pi * (t - 6) / 12) - use, 6 + th * 12 / pi, 18 - th * 12 / pi)
+    a(8, _all([(192 / pi, "61.1"), (use, "2.55"), (use, "2.546"), (th, "0.3239"), (th * 12 / pi, "1.24"), (store, "33.7"), (100 * store / (192 / pi), "55"), (cos(th), "0.9480"), (3.820 * (16 * 0.9480 - 2.546 * 2.494), "33.7"), (14.47 * 2.546, "36.84"), (61.1 * (1 - 0.9480), "3.18"), (12 / pi, "3.820")]) and round(60 * (6 + th * 12 / pi)) == 7 * 60 + 14 and round(60 * (18 - th * 12 / pi)) == 16 * 60 + 46, says="(a) 61.1 kilowatt-hours, 2.55 kilowatts. (b) From 7:14 to 16:46. (c) 33.7 kilowatt-hours. (d) 55 per cent.")
+    # 9 coasting
+    drag = lambda v: 0.12 + 0.0003 * v * v
+    a(9, _all([(_area(lambda v: 1 / drag(v), 0, 30), "164"), (_area(lambda v: v / drag(v), 0, 30), "1964"), (_area(lambda v: 1 / drag(v), 20, 30), "33"), (_area(lambda v: 1 / drag(v), 0, 10), "77"), (atan(1.5), "0.9828"), (atan(0.5), "0.4636"), (1964 / 164, "12")]) and close(0.0003 * 400, 0.12) and close(30 / 0.12, 250), says="(a) 164 seconds. (b) 1,964 metres. (c) 20 metres a second; 33 and 77 seconds. (d) It never stops; it stops after 250 seconds.")
+    # 10 four logs
+    mid = lambda f, n: sum(f((j + 0.5) / n) for j in range(n)) / n
+    logs = [
+        (lambda x: exp(-x * x / 2), ("0.85588", "0.85569", "0.85564", "0.85563")),
+        (sqrt, ("0.66838", "0.66730", "0.66689", "0.66675")),
+        (lambda x: 1 / x, ("4.26651", "4.95935", "5.65242", "6.34554")),
+        (lambda x: 2 * pi / (2 + cos(2 * pi * x)), ("3.62758", "3.62760", "3.62760", "3.62760")),
+    ]
+    a(10, all(rounds_to(mid(f, n), text) for f, row in logs for n, text in zip((10, 20, 40, 80), row)) and rounds_to(0.85569 - 0.00019 / 3, "0.85563") and rounds_to(sqrt(pi / 2) * math.erf(1 / sqrt(2)), "0.855624") and rounds_to(2 * pi / sqrt(3), "3.627599"), says="(a) C, like 1/x. (b) B; it is upright at 0. (c) D. (d) 0.85563, the value of the last line.")
+    # 11 which have a value
+    half = _area(lambda u: 1 / (1 + u**3), 0, 1, 4000) + _area(lambda w: w / (1 + w**3), 0, 1, 4000)
+    a(11, close(half, 2 * pi / (3 * sqrt(3)), rel=1e-6) and rounds_to(2 * half, "2.418") and close(ln(ln(1e10)) - ln(ln(1e1)), ln(10)) and close((sqrt(10001) - sqrt(10000)) / 1e4 * 1e6, 0.5, rel=1e-4), says="(a) Yes. (b) Yes. (c) Yes, 2.418. (d) No. (e) No. (f) Yes.")
+    # 12 glasses
+    a(12, _all([(8 * 0.5 ** (1 / 2), "5.66"), (8 * 0.5 ** (1 / 3), "6.35"), (100 * (1 - (7 / 8) ** 3), "33")]) and F(1, 2) ** 3 == F(1, 8), says="(a) 4, 5.66 and 6.35 centimetres. (b) An eighth. (c) A third. (d) At (½) to the power 1/(2p + 1) of the height; p = 0.")
+    # 13 password
+    a(13, close(_area(lambda x: (x**3 * cos(x / 2) + 0.5) * sqrt(max(4 - x * x, 0)), -2, 2, 20000), pi, rel=1e-5) and close(_area(lambda x: 1 / (1 + exp(x)), -1, 1), 1, rel=1e-6) and close(_area(lambda x: sin(x) ** 3 / (sin(x) ** 3 + cos(x) ** 3), 0, pi / 2), pi / 4, rel=1e-6) and _all([(1 / (1 + e), "0.269"), (e / (1 + e), "0.731")]) and int(pi * 10**9) == 3141592653, says="(a) 3141592653. (b) 1. (c) π/4. (d) Pairs of values.")
+    # 14 air
+    a(14, close(1.2 * 8400, 10080) and rounds_to(10080 * 9.81 / 100, "989") and _all([(8400 * ln(2) / 10, "582"), (100 * (1 - exp(-11000 / 8400)), "73"), (11000 / 8400, "1.310")]) and close(_area(lambda h: h * exp(-h / 8400), 0, 400000, 20000) / _area(lambda h: exp(-h / 8400), 0, 400000, 20000), 8400, rel=1e-4), says="(a) 10,080 kilograms, 98,900 pascals. (b) 8,400 metres. (c) 5,820 metres; 73 per cent. (d) 8,400 metres.")
+    # 15 tilted cup
+    lying = _area(lambda y: 2.5 * y * 2 * sqrt(max(16 - y * y, 0)), 0, 4, 20000)
+    cross = _area(lambda x: 10 / 8 * (16 - x * x), -4, 4)
+    a(15, close(lying, cross, rel=1e-5) and close(cross, F(320, 3)) and _all([(80 * pi, "251"), (160 * pi, "503"), (cross, "107"), (200 / (3 * pi), "21")]), says="(a) 251 cubic centimetres. (b) and (c) 107 cubic centimetres. (d) 21 per cent, a good fifth.")
+    # 16 pyramid
+    vol = 230**2 * 147 / 3
+    lift = _area(lambda z: 2600 * 9.81 * z * 230**2 * (1 - z / 147) ** 2, 0, 147)
+    steps = sum((230 * (1 - k / 210)) ** 2 * 0.7 for k in range(210))
+    a(16, _all([(lift / 1e12, "2.43"), (vol / 1e6, "2.59"), (2.59e6 * 2600 * 9.81 * 36.75 / 1e12, "2.43"), (100 * (steps / vol - 1), "0.7"), (0.5 * 230**2 * 0.7 / 100, "185"), (lift / (6000 * 240000) / 10, "169")]) and close(_area(lambda u: u * (1 - u) ** 2, 0, 0.5) * 12, F(11, 16)), says="(a) 2.43 · 10¹² joules. (b) 7/8 of the stone, 69 per cent of the work. (c) About 1,700. (d) 0.7 per cent.")
+    # 17 night market
+    seen = lambda x: _area(lambda t: 600 * exp(-((t / 3) ** 2)), x, 2 * x)
+    best = max(range(500, 2500), key=lambda j: 1800 * sqrt(pi) / 2 * (math.erf(j / 1500) - math.erf(j / 3000))) / 1000
+    a(17, close(best, sqrt(3 * ln(2)), abs_=0.002) and _all([(best, "1.44"), (seen(best), "515"), (seen(1), "465"), (seen(2), "457"), (600 * ln(2), "416"), (math.erf(0.9614), "0.8261"), (math.erf(0.4807), "0.5034"), (1800 * 0.8862 * (0.8261 - 0.5034), "515")]) and round(60 * best) in (86, 87) and round(120 * best) == 173, says="(a) 1.44 hours after sunset. (b) 515. (c) It does not matter. (d) As early as possible; compare f(2x) with half of f(x).")
+    # 18 weather station
+    one = lambda t: 14 + 6 * cos(pi * (t - 15) / 12)
+    two = lambda t: one(t) + 2 * cos(pi * (t - 14) / 6)
+    old = lambda f: (f(7) + f(14) + 2 * f(21)) / 4
+    ends = lambda f: (max(f(t / 100) for t in range(2400)), min(f(t / 100) for t in range(2400)))
+    a(18, _all([(old(one), "14.70"), (old(two), "13.90"), (ends(two)[0], "21.9"), (ends(two)[1], "8.7"), (sum(ends(two)) / 2, "15.3"), (one(14), "19.80"), (two(7), "9.27"), (two(14), "21.80"), (two(21), "12.27")]) and close(one(7), 11) and close(sum(ends(one)) / 2, 14) and all(close(sum(f(t) for t in (1, 7, 13, 19)) / 4, 14) for f in (one, two)) and _all([(f(t), s) for f, row in ((one, ("8.80", "11.00", "19.20", "17.00")), (two, ("10.54", "9.27", "20.93", "15.27"))) for t, s in zip((1, 7, 13, 19), row)]), says="(a) 14; 14.70 and 14. (b) 14; 13.90 and 15.3. (c) 14.00 on both. (d) The change of the rule itself.")
+    # 19 water clock
+    top = 7.854e-7 * 2.801 / 1.389e-5
+    a(19, [(4 - h) ** 2 for h in range(5)] == [16, 9, 4, 1, 0] and _all([(pi * 0.0005**2 * 1e7, "7.854"), (sqrt(2 * 9.81 * 0.4), "2.801"), (0.05 / 3600 * 1e5, "1.389"), (top, "0.158"), (100 * sqrt(top / pi), "22.5"), (100 * sqrt(top / pi) * 0.5**0.25, "18.9"), (2 / 3 * top * 400, "42"), (42 / 28.8, "1.46"), (2 / 3 * 2.2, "1.47")]), says="(a) At 16, 9, 4, 1 and 0 centimetres. (b) y = x⁴, turned. (c) 22.5 and 18.9 centimetres. (d) 42 litres.")
+    # 20 capacitor
+    a(20, close(100 * 2.7**2, 729) and close(50 * 2.7**2, 364.5) and rounds_to(2 * 50 * 1.35**2, "182") and close(_area(lambda t: exp(-2 * t), 0, 30), 0.5, rel=1e-5), says="(a) CU², 729 joules. (b) ½CU², 364.5 joules. (c) 364.5 joules; not at all. (d) 182 joules; many small steps lose little.")
+    # 21 slides
+    acc = 9.81 * 2 / sqrt(20)
+    first = sqrt(2 * sqrt(8) / (9.81 / sqrt(2)))
+    quick = lambda p: (1.034 * (p - sin(p)), 1.034 * (1 - cos(p)))
+    a(21, _all([(sqrt(2 * sqrt(20) / acc), "1.43"), (acc, "4.387"), (first, "0.903"), (sqrt(4 * 9.81), "6.264"), (2 / sqrt(4 * 9.81), "0.319"), (first + 2 / sqrt(4 * 9.81), "1.22"), (3.508 * sqrt(1.034 / 9.81), "1.14"), (quick(3.508)[0], "4.00"), (quick(3.508)[1], "2.00"), (100 * (2 * 1.034 - 2), "7")]), says="(a) 1.43 seconds. (b) 1.22 seconds. (c) √(r/g) dφ for each piece; 1.14 seconds. (d) At the start; 1/√y has a finite area.")
+    # 22 dimmer
+    left = lambda w: 1 - w / pi + sin(2 * w) / (2 * pi)
+    a(22, close(2 / pi * _area(lambda x: sin(x) ** 2, 1.1, pi), left(1.1), rel=1e-6) and _all([(left(pi / 4), "0.909"), (left(pi / 2), "0.5"), (left(3 * pi / 4), "0.091"), (left(2), "0.2429"), (2 / pi * sin(2) ** 2, "0.5264"), (0.0071 / 0.5264, "0.013"), (math.degrees(1.987), "113.8"), (left(1.9866), "0.2500"), (100 * (1 - left(pi / 8)), "1.2")]), says="(a) P = 1 − α/π + (sin 2α)/(2π). (b) 0.909, 0.5 and 0.091. (c) 113.8 degrees. (d) In the middle.")
+    # 23 random factor
+    log = lambda p, q: _area(ln, p, q) / (q - p)
+    a(23, _all([(log(0.5, 1.5), "-0.0452"), (exp(-4.52), "0.0109"), (log(0.75, 1.25), "-0.0106"), (exp(-1.06), "0.35"), (ln(0.75) / 2, "-0.144")]), says="(a) 1; the mean stays 1,000. (b) The mean of the logarithm, −0.0452. (c) About 11. (d) A few very large fortunes carry the mean. (e) About 350.")
+    # 24 term by term
+    term = lambda x, j: (-1) ** j * x ** (2 * j + 1) / math.factorial(j) / (2 * j + 1)
+    total = lambda x, n: sum(term(x, j) for j in range(n))
+    a(24, _all([(total(1, n), s) for n, s in ((2, "0.66667"), (3, "0.76667"), (4, "0.74286"), (5, "0.74749"), (6, "0.74673"))] + [(term(2, j), s) for j, s in enumerate(("2", "-2.667", "3.2", "-3.048", "2.370", "-1.552", "0.875"))] + [(total(2, 5), "1.856"), (total(2, 6), "0.305"), (total(2, 12), "0.880"), (total(2, 16), "0.8821"), (sqrt(pi) / 2 * math.erf(1), "0.746824"), (sqrt(pi) / 2 * math.erf(2), "0.882081")]), says="(a) 0.74749. (b) In turn above and below. (c) At first the totals jump wildly, then they settle at the same value. (d) That the sum has a value, that it is the function, and that it may be integrated term by term.")

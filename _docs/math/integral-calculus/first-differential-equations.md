@@ -9,7 +9,7 @@ prereqs:
   - /math/integral-calculus/integrating-rational-functions/
   - /math/integral-calculus/improper-integrals/
 next:
-  - /math/integral-calculus/
+  - /math/integral-calculus/mixed-practice/
 ---
 
 ## The problem

@@ -3870,3 +3870,125 @@ def _():
     f.text(62, 14, "share infected", "ink", 13, "start")
     f.text(614, 298, "hour of the day", "ink", 13, "end")
     return f
+
+
+# -- 10.17 mixed practice ------------------------------------------------------
+
+
+@figure("mi-bikes")
+def _():
+    f = Fig(640, 330, "Bicycles per hour from 6 to 12 o'clock. The solid line rises from 0 at 6 to 40 at 8, falls to 10 at 10 and stays there. The dashed line is 0 until 7, rises to 30 at 10 and stays there.")
+    ax = _panel(f, (66, 36, 540, 246), (6, 12), (0, 44), (1, 10), (6, 7, 8, 9, 10, 11, 12), (0, 10, 20, 30, 40), lambda v: f"{v}:00", show)
+    out = ((6, 0), (8, 40), (10, 10), (12, 10))
+    back = ((6, 0), (7, 0), (10, 30), (12, 30))
+    for p, q in zip(out, out[1:]):
+        ax.seg(*p, *q, "path", 3)
+    for p, q in zip(back, back[1:]):
+        ax.seg(*p, *q, "compare", 3, dash="7 5")
+    ax.label(7.1, 30, "taken", "path", 15, "end", bold=True)
+    ax.label(11, 34, "brought back", "compare", 15, bold=True)
+    f.text(66, 18, "bicycles per hour", "ink", 13, "start")
+    f.text(336, 318, "time of day", "ink", 13)
+    return f
+
+
+@figure("mi-hut")
+def _():
+    f = Fig(660, 320, "Power over one day. A half wave from 6 to 18 o'clock with the top at 8 kilowatts, and a level line at 2.55 kilowatts. The part of the half wave above the line is shaded, and so are the parts below the line in the night, where the hut uses more than the cells give.")
+    ax = _panel(f, (56, 34, 580, 238), (0, 24), (0, 9), (3, 1), (0, 6, 12, 18, 24), (0, 2, 4, 6, 8), show, show)
+    use = 8 / math.pi
+    sun = lambda t: 8 * math.sin(math.pi * (t - 6) / 12) if 6 < t < 18 else 0.0
+    lo = 6 + math.asin(1 / math.pi) * 12 / math.pi
+    hi = 24 - lo
+    ts = [lo + (hi - lo) * k / 120 for k in range(121)]
+    ax.area([(t, sun(t)) for t in ts], "active")
+    for a, b in ((0, lo), (hi, 24)):
+        us = [a + (b - a) * k / 80 for k in range(81)]
+        ax.area([(a, use), (b, use)] + [(t, sun(t)) for t in reversed(us)], "compare")
+    ax.plot(sun, "active", 3, domain=(0, 24), samples=300)
+    ax.seg(0, use, 24, use, "ink", 2)
+    ax.label(12, 5.2, "into the battery", "ink", 14, bold=True)
+    ax.label(3, 1.2, "out of it", "ink", 14, bold=True)
+    ax.label(21, 1.2, "out of it", "ink", 14, bold=True)
+    ax.label(20.9, 3.1, "the hut uses 2.55 kW", "ink", 13)
+    f.text(56, 17, "power in kW", "ink", 13, "start")
+    f.text(346, 310, "time of day in hours", "ink", 13)
+    return f
+
+
+@figure("mi-glasses")
+def _():
+    f = Fig(640, 270, "Three glasses from the side, all equally high. A tumbler with upright walls, a bowl with a rounded bottom whose wall is a parabola, and a cocktail glass with straight slanted walls that meet in a point on a stem.")
+    top, low, k = 44, 212, 21
+    for cx, shape, word in ((110, lambda z: 2.6, "tumbler"), (320, lambda z: math.sqrt(z), "bowl"), (530, lambda z: 0.6 * z, "cocktail glass")):
+        left = [(cx - k * shape(8 - 8 * i / 60), low - k * (8 - 8 * i / 60)) for i in range(61)]
+        right = [(2 * cx - x, y) for x, y in reversed(left)]
+        f.poly(left + right, "path", "path", 2.5, closed=False)
+        f.text(cx, 22, word, "ink", 15, bold=True)
+    f.line(530, low, 530, 236, "path", 3)
+    f.line(502, 237, 558, 237, "path", 3)
+    f.line(292, 214, 348, 214, "path", 3)
+    f.line(22, top, 22, low, "muted", 1.5, arrow=True)
+    f.line(22, low, 22, top, "muted", 1.5, arrow=True)
+    f.text(28, 262, "8 cm deep", "muted", 13, "start")
+    return f
+
+
+@figure("mi-cup")
+def _():
+    f = Fig(640, 330, "The cup lies tilted, seen from the side, twice. On the left the level surface goes from the rim to the opposite edge of the bottom, and half of the cup is filled. On the right the cup is tilted further. The surface goes from the rim to the middle of the bottom, and only a corner is filled.")
+    k = 17
+    for ox, oy, far, word in ((150, 262, 8, "until the edge"), (450, 262, 4, "until the middle")):
+        t = math.atan2(10, far)
+        put = lambda u, v, t=t, ox=ox, oy=oy: (ox - k * (u * math.cos(t) - v * math.sin(t)) - 30, oy - k * (u * math.sin(t) + v * math.cos(t)))
+        a, b, c = put(0, 0), put(far, 0), put(0, 10)
+        f.poly([a, b, c], "compare", "compare", 1.5)
+        cup = [put(0, 10), put(0, 0), put(8, 0), put(8, 10)]
+        f.poly(cup, "ink", None, 3, closed=False)
+        f.line(b[0] - 22, b[1], c[0] + 26, c[1], "compare", 2, dash="5 4")
+        f.text((b[0] + c[0]) / 2, 22, word, "ink", 15, bold=True)
+    f.text(320, 318, "8 cm wide, 10 cm deep", "muted", 13)
+    return f
+
+
+@figure("mi-slides")
+def _():
+    f = Fig(660, 350, "Three slides from a platform 2 metres high to a point 4 metres away on the ground. One is straight. One goes down at 45 degrees and then runs along the ground. One is curved. It starts straight down, dips a little below the ground and comes up at the end.")
+    ax = _panel(f, (70, 34, 560, 268), (0, 4.2), (-0.2, 2.1), (1, 1), (0, 1, 2, 3, 4), (0, 1, 2), show, show)
+    ax.seg(0, 0, 4.2, 0, "ink", 1.5)
+    ax.seg(0, 2, 4, 0, "path", 3)
+    ax.seg(0, 2, 2, 0, "compare", 3, dash="8 5")
+    ax.seg(2, 0, 4, 0, "compare", 3, dash="8 5")
+    r, end = 1.0341, 3.5083
+    ps = [end * k / 120 for k in range(121)]
+    f.poly([(ax.X(r * (p - math.sin(p))), ax.Y(2 - r * (1 - math.cos(p)))) for p in ps], "done", None, 3.5)
+    ax.dot(0, 2, "ink")
+    ax.dot(4, 0, "ink")
+    ax.label(2.6, 1.0, "straight", "path", 15, bold=True)
+    ax.label(1.32, 1.08, "bent", "compare", 15, bold=True)
+    ax.label(0.62, 0.38, "curved", "done", 15, bold=True)
+    f.text(70, 18, "height in m", "ink", 13, "start")
+    f.text(350, 340, "distance in m", "ink", 13)
+    return f
+
+
+@figure("mi-dimmer")
+def _():
+    f = Fig(660, 290, "One full wave of the voltage over the angle from 0 to 360 degrees. In each half wave the part from 0 to alpha is only an outline, the part from alpha to the end of the half wave is shaded.")
+    ax = _panel(f, (40, 30, 590, 218), (0, 360), (-1.15, 1.15), (90, 0.5), (0, 180, 360), (), lambda v: f"{v}°", show)
+    wave = lambda d: math.sin(math.radians(d))
+    cut = 70
+    _under(ax, wave, cut, 180, "active")
+    _under(ax, wave, 180 + cut, 360, "active")
+    ax.plot(wave, "muted", 1.8, domain=(0, 360), dash="5 4", samples=240)
+    for a, b in ((cut, 180), (180 + cut, 360)):
+        ax.plot(wave, "active", 3, domain=(a, b), samples=160)
+        ax.seg(a, 0, a, wave(a), "active", 3)
+    ax.seg(0, 0, 360, 0, "ink", 1.5)
+    ax.seg(180, 0, 180 + cut, 0, "active", 3)
+    ax.seg(0, 0, cut, 0, "active", 3)
+    ax.label(cut / 2, -0.17, "α", "ink", 16, bold=True)
+    ax.label(180 + cut / 2, 0.17, "α", "ink", 16, bold=True)
+    f.text(40, 17, "voltage", "ink", 13, "start")
+    f.text(335, 282, "angle", "ink", 13)
+    return f
