@@ -28,8 +28,9 @@ CI compiles and runs all of them.
   connected components), strings (letters and bytes, KMP, Rabin-Karp,
   Aho-Corasick, edit distance), how to get from a task to a method, and 20 more
   problems without a label.
-- **Cybersecurity** is in the repository but not on the site: `hidden_tracks`
-  in `_config.yml` leaves it out. Remove it from that list to bring it back.
+- **Cybersecurity** is in the repository but not on the site: `_config.yml`
+  names it under `hidden_tracks` and its folder under `exclude`. Take it out of
+  both lists to bring it back.
 - **Languages**: Python, Rust and Go side by side: collections, files and
   networks, concurrency and async IO, each language's own features and
   patterns, and the libraries you meet in real projects.
