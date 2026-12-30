@@ -1443,3 +1443,182 @@ def _(a):
     shape = lambda v: v[0] / v[1]
     doubts = [v * 0.0025 for v in hall]
     a("code, one shared error", _all(((area(hall), "328.1"), (_line99(area, hall, doubts)[1], "1.160"), (shared(area)[0], "-1.638"), (shared(area)[1], "1.643"), (skirt(hall), "75.8"), (_line99(skirt, hall, doubts)[1], "0.140"), (shared(skirt)[0], "-0.190"), (shared(skirt)[1], "0.190"), (shape(hall), "1.835"), (_line99(shape, hall, doubts)[1], "0.006"))) and all(abs(v) < 1e-12 for v in shared(shape)), says="area        328.1     1.160          -1.638    1.643")
+
+
+# ----- 9.10 the second derivative -----
+
+
+def _diffs910(row):
+    """The gains from each number of a row to the next."""
+    return [b - a for a, b in zip(row, row[1:])]
+
+
+def _second910(row):
+    """The second differences of a row."""
+    return _diffs910(_diffs910(row))
+
+
+def _signs910(f, x):
+    """The signs of the slope and of the second derivative of f at x."""
+    return (1 if _slope(f, x) > 0 else -1, 1 if _second(f, x) > 0 else -1)
+
+
+def _curv910(f, x):
+    """The curvature of the graph of f at x."""
+    return abs(_second(f, x)) / (1 + _slope(f, x) ** 2) ** 1.5
+
+
+def _descend910(slope, w, rate, n):
+    """The places after each of n steps against the slope, from w, with the learning rate."""
+    path = []
+    for _ in range(n):
+        w = w - rate * slope(w)
+        path.append(w)
+    return path
+
+
+@page(S + "the-second-derivative/")
+def _(a):
+    sin, cos, tan, exp, ln, sqrt, pi = math.sin, math.cos, math.tan, math.exp, math.log, math.sqrt, math.pi
+    tanh, cosh, sinh, deg = math.tanh, math.cosh, math.sinh, math.degrees
+    flips = lambda f, x, d=0.05: _second(f, x - d) * _second(f, x + d) < 0  # the bend changes at x
+
+    share = [4, 10, 19, 31, 42, 50, 55]
+    gain = _diffs910(share)
+    a("opening, the counts", gain == [6, 9, 12, 11, 8, 5] and _second910(share) == [3, 3, -1, -3, -3], says="the change of the gain from week to week: +3, +3, −1, −3, −3")
+    rows = ((3, 39, 12, "3.25", "6.25"), (4, 28, 11, "2.55", "6.55"), (5, 20, 8, "2.50", "7.50"), (6, 15, 5, "3.00", "9.00"))
+    a("opening, the reports", all(70 - share[w] == miss and gain[w - 1] == g and rounds_to(miss / g, togo) and rounds_to(w + miss / g, end) for w, miss, g, togo, end in rows), says="| 4 | 28 | 11 | 2.55 | 6.55 |")
+    a("opening, the nurse", 5 - 3 == 2 and 55 + 2 == 57 and 5 - 3 - 3 < 0, says="The share would stop at 57.")
+
+    cubic = lambda x: x**3 - 6 * x**2 + 9 * x
+    a("step 1, the table", all(close(_second(cubic, x), 6 * x - 12, rel=1e-4) for x in (0.0, 1.0, 3.0)) and close(_second(lambda x: x**5, 2.0), 5 * 4 * 8, rel=1e-4) and close(_second(lambda x: exp(-0.5 * x), 1.0), 0.25 * exp(-0.5), rel=1e-4) and close(_second(ln, 2.0), -0.25, rel=1e-4) and close(_second(lambda t: sin(3 * t), 0.4), -9 * sin(1.2), rel=1e-4), says=r"| $$x^3 - 6x^2 + 9x$$ | $$3x^2 - 12x + 9$$ | $$6x - 12$$ |")
+    station_a = lambda p: 900 + 16 * p + 0.06 * p * p
+    station_b = lambda p: 3600 + 22 * p + 0.02 * p * p
+    a("step 1, the stations", close(_second(station_a, 200.0, h=1), 0.12, rel=1e-6) and close(_second(station_b, 400.0, h=1), 0.04, rel=1e-6) and close(0.12 / 0.04, 3) and 60**2 == 3600, says="the next one gets 12 cents dearer.")
+
+    a("step 2, the size of a rate", _signs910(lambda x: (x - 5) ** 2, 2.0) == (-1, 1) and all((_slope(lambda x, g=g: _slope(g, x, 1e-4) ** 2, 0.7, 1e-3) > 0) == (_signs910(g, 0.7)[0] == _signs910(g, 0.7)[1]) for g in (exp, sqrt, cos, lambda x: exp(-x))), says="| − | + | falls, slower and slower | |")
+
+    bond = lambda r: 1000 / (1 + r) ** 10
+    p2 = 110000 / 1.03**12
+    a("step 3, the bond", rounds_to(p2, "77152") and close(_second(bond, 0.03, h=1e-4), p2, rel=1e-4) and rounds_to(-_slope(bond, 0.03) * 0.01, "72.24") and rounds_to(bond(0.03) - bond(0.04), "68.53") and rounds_to(bond(0.02) - bond(0.03), "76.25"), says="The truth was a loss of 68.53 and a gain of 76.25.")
+    a("step 3, half the bend", rounds_to(0.5 * p2 * 0.01**2, "3.86") and rounds_to(72.24 - 68.53, "3.71") and rounds_to(76.25 - 72.24, "4.01") and rounds_to(bond(0.02) - (bond(0.03) - _slope(bond, 0.03) * 0.01), "4.01") and rounds_to(bond(0.04) - (bond(0.03) + _slope(bond, 0.03) * 0.01), "3.71"), says="The true differences are 3.71 and 4.01.")
+    wheat = lambda w: 2.4 * w - 0.2 * w * w
+    a("step 3, the rain", close(wheat(4), 6.4) and close(wheat(2), 4.0) and close(wheat(6), 7.2) and close((wheat(2) + wheat(6)) / 2, 5.6) and close(0.8 / 6.4, 1 / 8) and close(0.5 * 0.4 * 2**2, 0.8) and close(_second(wheat, 4.0), -0.4, rel=1e-4), says="The second harvests 4.0 and 7.2 in turn, on average 5.6.")
+    a("step 3, two means", close(0.5 * (ln(6) + ln(24)), ln(12)) and rounds_to(ln(12), "2.485") and rounds_to(ln(15), "2.708"), says=r"\ln \tfrac{6 + 24}{2} &= \ln 15 = 2.708")
+
+    s = lambda t: 1 / (1 + exp(-t))
+    a("step 4, the sigmoid", all(close(_second(s, t), s(t) * (1 - s(t)) * (1 - 2 * s(t)), rel=1e-4) for t in (-2.0, 0.7, 1.5)) and flips(s, 0.0) and close(s(0), 0.5), says="a sigmoid turns over exactly at half of its final height.")
+    later = [55, 58, 60, 61, 62]
+    a("step 4, what came later", _diffs910(later) == [3, 2, 1, 1] and (19 + 31) / 2 == 25 and 55 + 4 * 5 == 75, says="The straight line from week 6 had promised 75, the nurse 57, and the rule of the half 50.")
+    a("step 4, an inflection", close(cubic(2), 2) and close(_slope(cubic, 2.0), -3, rel=1e-6) and flips(cubic, 2.0) and 3 * 4 - 24 + 9 == -3, says=r"$$3 \cdot 4 - 24 + 9 = -3$$")
+    cbrt = lambda x: math.copysign(abs(x) ** (1 / 3), x)
+    a("step 4, two traps", not flips(lambda x: x**4, 0.0) and flips(cbrt, 0.0) and close(_second(cbrt, 1.0), -2 / 9, rel=1e-4) and _second(cbrt, -1.0) > 0, says=r"$$f''(x) = -\tfrac29 x^{-5/3}$$")
+
+    pos = lambda t: 500 * ((t / 25) ** 3 - (t / 25) ** 4 / 2)
+    speed = lambda t: 20 * (3 * (t / 25) ** 2 - 2 * (t / 25) ** 3)
+    acc = lambda t: 4.8 * (t / 25) * (1 - t / 25)
+    a("step 5, the train", all(close(_slope(pos, t), speed(t), rel=1e-6) and close(_slope(speed, t), acc(t), rel=1e-6) for t in (3.0, 11.0, 20.0)) and close(acc(12.5), 1.2) and close(70 * 1.2, 84) and rounds_to(84 / 9.8, "8.6") and pos(25) == 250, says="is then pushed forward with 70 · 1.2 = 84 newtons")
+    a("step 5, the jerk", close(4.8 / 25, 0.192) and close(_slope(acc, 0.0), 0.192, rel=1e-6) and rounds_to(0.192, "0.19"), says=r"= 0.192\,(1 - 2u)$$")
+
+    a("step 6, week 4", close((31 + 50) / 2, 40.5) and close(42 - 40.5, 1.5) and _second910([31, 42, 50]) == [-3], says="the middle of 31 and 50 is 40.5")
+    cubes = [n**3 for n in range(6)]
+    a("step 6, constant differences", _diffs910(cubes) == [1, 7, 19, 37, 61] and _second910(cubes) == [6, 12, 18, 24] and _diffs910(_second910(cubes)) == [6, 6, 6], says="the second are 6, 12, 18, 24 and the third are 6, 6, 6")
+    squares = [400, 441, 484, 592, 576, 625, 676]
+    a("step 6, the wrong entry", _diffs910(squares) == [41, 43, 108, -16, 49, 51] and _second910(squares) == [2, 65, -124, 65, 2] and [v - 2 for v in (65, -124, 65)] == [63, -126, 63] and 592 - 63 == 529 == 23**2, says="it should be 592 − 63 = 529")
+    a("step 6, noise", 4 * 3 / 1**2 == 12 > 9.81 and close(4 * 3 / 10**2, 0.12) and 4 * 0.5 == 2 < 3, says="and each second difference by up to 2")
+
+    a("step 7, the root of 29", close(5.4 - 0.5 * 0.002 * 16, 5.384) and rounds_to(sqrt(29), "5.38516") and rounds_to(5.4 - sqrt(29), "0.0148") and rounds_to(sqrt(29) - 5.384, "0.0012") and (sqrt(29) - 5.384) < 0.1 * (5.4 - sqrt(29)), says="The line misses by 0.0148 and the parabola by 0.0012, less than a tenth of that.")
+    reach = lambda t, bend: sqrt(2 * t / bend)
+    a("step 7, how far to trust", rounds_to(reach(10, 0.12), "12.9") and rounds_to(reach(10, 0.04), "22.4") and close(reach(10, 0.04) / reach(10, 0.12), sqrt(3)) and close(0.5 * 0.12 * 100**2, 600) and close(station_a(300) - station_a(200) - 100 * 40, 600), says=r"$$\sqrt{\tfrac{20}{0.12}} = 12.9$$")
+    d1, d2 = (lambda x: 1 - 1 / x**2), (lambda x: 2 / x**3)
+    x1 = 0.8 - d1(0.8) / d2(0.8)
+    x2 = x1 - d1(x1) / d2(x1)
+    a("step 7, the bottom", close(d1(0.8), -0.5625) and close(d2(0.8), 3.90625) and close(x1, 0.944) and rounds_to(x2, "0.9954") and rounds_to(x2 - d1(x2) / d2(x2), "0.99997"), says="Do it again from there and you get 0.9954, and a third time 0.99997.")
+
+    sales = lambda t: 40 + 9.5 * t + 0.5 * t * t
+    a("step 8, two scales", abs(_second(lambda t: ln(1.1**t), 3.0)) < 1e-6 and _second(lambda t: 1.1**t, 3.0) > 0 and all(_second(lambda t: ln(sales(t)), t) < 0 < _second(sales, t) for t in (1.0, 5.0, 10.0)) and close(_second(lambda t: ln(sales(t)), 4.0), 1 / sales(4) - (13.5 / sales(4)) ** 2, rel=1e-3), says="Before you say \"it is accelerating\", say on which scale.")
+    a("step 8, curvature and bend", rounds_to(100 * (1.01**1.5 - 1), "1.5") and rounds_to(2**1.5, "2.8"), says="For a slope of 0.1 they differ by 1.5 per cent, and for a slope of 1 by a factor of 2.8.")
+
+    f, w, p, q = exp, 0.3, 0.2, 1.7
+    c = w * p + (1 - w) * q
+    a("derivation, chord and tangent", w * f(p) + (1 - w) * f(q) > f(c) and all(f(x) >= f(c) + f(c) * (x - c) for x in (-1, 0, 1, 2, 3)) and abs(w * (p - c) + (1 - w) * (q - c)) < 1e-12, says=r"$$w\,f(p) + (1 - w)\,f(q) \ge f(c)$$")
+    outer, inner = (lambda u: u**3), (lambda x: sin(x) + 2)
+    x = 0.6
+    a("derivation, a chain", close(_second(lambda x: outer(inner(x)), x), 6 * inner(x) * cos(x) ** 2 + 3 * inner(x) ** 2 * -sin(x), rel=1e-4), says=r"\frac{dy}{du}\,\frac{d^2u}{dx^2}$$")
+    turn = lambda f, x, h: (math.atan(_slope(f, x + h)) - math.atan(_slope(f, x - h))) / sqrt((2 * h) ** 2 + (f(x + h) - f(x - h)) ** 2)
+    a("derivation, curvature", all(close(abs(turn(g, x, 1e-3)), _curv910(g, x), rel=1e-3) for g in (exp, lambda x: x * x) for x in (0.3, 1.0)), says=r"$$\frac{d\theta}{ds} = \frac{y''}{\bigl(1 + (y')^2\bigr)^{3/2}}$$")
+
+    level = lambda t: 20 * t / (t * t + 4)
+    level2 = lambda t: 40 * t * (t * t - 12) / (t * t + 4) ** 3
+    ti = sqrt(12)
+    a("example 1, the second derivative", all(close(_second(level, t), level2(t), rel=1e-3) for t in (0.5, 1.0, 2.0, 5.0)) and close(level2(1), -3.52) and close(level2(2), -1.25), says=r"$$C''(t) = \frac{40\,t\,(t^2 - 12)}{(t^2 + 4)^3}$$")
+    end = ti + (level(ti) - 3) / 0.625
+    a("example 1, the fastest fall", rounds_to(ti, "3.464") and round(60 * (ti - 3)) == 28 and rounds_to(level(ti), "4.330") and close(_slope(level, ti), -0.625, rel=1e-6) and flips(level, ti) and rounds_to(end, "5.59") and rounds_to(1.330 / 0.625, "2.13") and level(6) == 3 and round(60 * (6 - end)) == 24, says="The level falls fastest after 3 hours and 28 minutes")
+    lo, hi = (40 - sqrt(304)) / 18, (40 + sqrt(304)) / 18
+    a("example 1, around the peak", close(level(lo), 4.5) and close(level(hi), 4.5) and rounds_to(sqrt(304), "17.436") and rounds_to(lo, "1.25") and rounds_to(hi, "3.19") and rounds_to(hi - lo, "1.94") and rounds_to(sqrt(0.8), "0.894") and rounds_to(2 * sqrt(0.8), "1.79") and rounds_to(100 * (1 - 2 * sqrt(0.8) / (hi - lo)), "8"), says="The parabola says: above 4.5 from 1.11 to 2.89 hours, for 1.79 hours.")
+
+    height = [0.0, 3.3, 13.0, 28.9, 50.7, 73.4, 92.8, 109.1, 122.5, 133.2]
+    gains = [round(v, 1) for v in _diffs910(height)]
+    change = [round(v, 1) for v in _diffs910(gains)]
+    a("example 2a, the table", gains == [3.3, 9.7, 15.9, 21.8, 22.7, 19.4, 16.3, 13.4, 10.7] and change == [6.4, 6.2, 5.9, 0.9, -3.3, -3.1, -2.9, -2.7] and [round(4 * v, 1) for v in change] == [25.6, 24.8, 23.6, 3.6, -13.2, -12.4, -11.6, -10.8] and [round(2 * v, 1) for v in gains][-1] == 21.4, says="| 2.5 | 22.7 | 45.4 | −3.3 | −13.2 |")
+    a("example 2b, the drag", rounds_to((45.4 + 38.8) / 2, "42.1") and rounds_to((26.8 + 21.4) / 2, "24.1") and rounds_to((42.1 / 24.1) ** 2, "3.05") and rounds_to(3.4 / 1.0, "3.4") and rounds_to(13.2 - 9.8, "3.4") and rounds_to(10.8 - 9.8, "1.0"), says="The square of their ratio is 3.05, and the drag has fallen by a factor of 3.4.")
+    h = 24.1 / 10.8
+    a("example 2c, the top", rounds_to(133.2 - 109.1, "24.1") and rounds_to(h, "2.23") and rounds_to(4 + h, "6.23") and rounds_to(122.5 + 24.1 * h - 5.4 * h * h, "149.4") and rounds_to(24.1 * 2.23, "53.74") and rounds_to(5.4 * 2.23**2, "26.85"), says="The top comes at 4.0 + 2.23 = 6.23 seconds.")
+    bad = height[:6] + [96.8] + height[7:]
+    bad2 = [round(v, 1) for v in _second910(bad)]
+    a("example 2d, one bad reading", bad2[4:7] == [0.7, -11.1, 1.1] and [round(4 * v, 1) for v in bad2[4:7]] == [2.8, -44.4, 4.4] and [round(u - v, 1) for u, v in zip(bad2[4:7], change[4:7])] == [4.0, -8.0, 4.0], says="| 3.0 | −11.1 | −44.4 | −12.4 |")
+    a("example 2e, how good", close(4 * 0.05 / 0.25, 0.8) and close(4 * 0.5 / 0.05**2, 800) and close(4 * 0.5 / 0.25, 8) and close(2 * 0.05 / 0.5, 0.2), says=r"$$\frac{4 \cdot 0.5}{0.05^2} = \frac{2}{0.0025} = 800$$")
+
+    circle = lambda x: 50 - sqrt(2500 - x * x)
+    a("example 3, the blow", rounds_to(7 * 3.6, "25") and rounds_to(circle(5), "0.2506") and close(25 / 100, 0.25) and close(49 * 0.02, 0.98) and rounds_to(deg(math.atan(0.98 / 9.8)), "5.7"), says=r"$$a = v^2\,y'' = 49 \cdot 0.02 = 0.98$$")
+    trans = lambda x: x**3 / 6000
+    a("example 3, the transition", rounds_to(trans(20), "1.33") and close(_slope(trans, 20.0), 0.2, rel=1e-6) and close(_second(trans, 20.0), 0.02, rel=1e-4) and rounds_to(20 / 7, "2.86") and rounds_to(0.98 / 2.86, "0.34"), says=r"$$\frac{0.98}{2.86} = 0.34$$")
+    kap = 0.02 / 1.04**1.5
+    a("example 3, bend and curvature", rounds_to(1.04**1.5, "1.0606") and rounds_to(kap, "0.01886") and rounds_to(1 / kap, "53.0") and rounds_to(100 * (1 - kap / 0.02), "6") and rounds_to(49 * (0.02 - kap), "0.06") and 100 / 2000 == 0.05 and 1.0025**1.5 - 1 < 0.005, says="The radius there is 53.0 metres and not 50.")
+
+    seconds = ((lambda x: 5 * x**4 - 3 * x**2 + 8, lambda x: 60 * x**2 - 6), (lambda x: 1 / x, lambda x: 2 / x**3), (sqrt, lambda x: -0.25 * x**-1.5), (lambda x: exp(-3 * x), lambda x: 9 * exp(-3 * x)), (lambda x: sin(2 * x), lambda x: -4 * sin(2 * x)), (lambda x: x * exp(x), lambda x: (x + 2) * exp(x)), (lambda x: (3 * x + 1) ** 5, lambda x: 180 * (3 * x + 1) ** 3), (lambda x: 1 / (1 + x * x), lambda x: (6 * x * x - 2) / (1 + x * x) ** 3))
+    a(1, all(close(_second(f, x, h=1e-3), g(x), rel=1e-3) for f, g in seconds for x in (0.4, 1.3)) and close(-0.25 * 4**-1.5, -0.03125), says="(a) $$60x^2 - 6$$. (b) $$\\tfrac{2}{x^3}$$. (c) $$-\\tfrac14 x^{-3/2}$$, which is −0.03125 at 4. (d) $$9e^{-3t}$$. (e) $$-4\\sin 2t$$. (f) $$(x + 2)\\,e^x$$. (g) $$180\\,(3x + 1)^3$$. (h) $$\\tfrac{6x^2 - 2}{(1 + x^2)^3}$$.")
+    a(2, _second910([80, 74, 69, 65, 62]) == [1, 1, 1] and _diffs910([-18, -15, -11, -6]) == [3, 4, 5] and _diffs910([100, 97, 92]) == [-3, -5], says="(a) +, −. (b) −, −. (c) −, +. (d) −, +. (e) +, +. (f) +, −.")
+    fa = lambda x: x**4 - 4 * x**3
+    fb = lambda x: x * exp(-x)
+    fd = lambda x: math.copysign(abs(x) ** (5 / 3), x)
+    a(3, flips(fa, 0.0) and flips(fa, 2.0) and fa(2) == -16 and close(_slope(fa, 2.0), -16, rel=1e-6) and rounds_to(4 * 1.9**3 - 12 * 1.9**2, "-15.88") and rounds_to(4 * 2.1**3 - 12 * 2.1**2, "-15.88") and flips(fb, 2.0) and rounds_to(fb(2), "0.271") and not flips(lambda x: x**4 + x, 0.0) and flips(fd, 0.0) and _second(lambda x: 1 / x, -1.0) < 0 < _second(lambda x: 1 / x, 1.0), says="(a) Convex below 0 and above 2, concave between; inflections at (0, 0) and (2, −16). (b) Concave below 2, convex above; inflection at (2, 0.271). (c) Convex, no inflection. (d) Concave below 0, convex above; inflection at (0, 0). (e) Concave below 0, convex above, no inflection.")
+    st = lambda t: t**3 - 9 * t * t + 24 * t
+    vt = lambda t: 3 * (t - 2) * (t - 4)
+    a(4, all(close(_slope(st, t), vt(t), rel=1e-5) for t in (0.5, 3.0, 4.5)) and st(2) == 20 and st(4) == 16 and st(5) == 20 and vt(3) == -3 and 20 + 4 + 4 == 28 and rounds_to(vt(0.1), "22.23") and [(1 if vt(t) > 0 else -1) == (1 if 6 * t - 18 > 0 else -1) for t in (1, 2.5, 3.5, 4.5)] == [False, True, False, True], says="(a) $$v = 3(t - 2)(t - 4)$$, a = 6t − 18. (b) At 2 s at 20 m, and at 4 s at 16 m. (c) Faster from 2 to 3 and from 4 to 5 seconds, slower from 0 to 2 and from 3 to 4. (d) At 3 s, with 3 m/s. (e) 20 m from the start, after a way of 28 m.")
+    a(5, not flips(lambda x: x**6, 0.0) and close(_second(lambda x: x * x * sin(x), 1.2), 2 * sin(1.2) + 4.8 * cos(1.2) - 1.44 * sin(1.2), rel=1e-3) and close(_second(lambda t: cos(5 * t), 0.3), -25 * cos(1.5), rel=1e-3) and 3 - 4 == -1, says="(a) No inflection, the sign does not change. (b) True only for forward motion. (c) $$2\\sin x + 4x\\cos x - x^2\\sin x$$. (d) $$-25\\cos 5t$$. (e) −1 degree per hour per hour. (f) Slower growth is growth.")
+    sun = lambda t: 250 / (1 + 24 * exp(-0.1 * t))
+    peak = 10 * ln(24)
+    gomp = lambda W: W * ln(1 / W)
+    a(6, all(close(_slope(sun, t), 0.1 * sun(t) * (1 - sun(t) / 250), rel=1e-5) for t in (10.0, 40.0)) and close(sun(peak), 125) and rounds_to(peak, "31.8") and close(_slope(sun, peak), 6.25, rel=1e-6) and rounds_to(sun(20), "58.9") and rounds_to(sun(45), "197.4") and rounds_to(1 / exp(1), "0.368") and rounds_to(2 / exp(1), "0.736") and rounds_to(100 * (1 - 2 / exp(1)), "26") and all(gomp(1 / exp(1)) > gomp(1 / exp(1) + d) for d in (-0.02, 0.02)) and rounds_to(sun(24.8), "83.1") and rounds_to(125 - sun(24.8), "41.9"), says="(a) $$H'' = 0.1\\,H'\\left(1 - \\tfrac{2H}{250}\\right)$$. (b) At 125 cm, on day 31.8, with 6.25 cm a day. (c) Day 20: rises, faster and faster. Day 45: rises, slower and slower. (d) The logistic curve turns over at half of its final value. (e) At $$\\tfrac Ke$$, 37 per cent. The rule would give 26 per cent too little.")
+    sag = lambda x: 0.002 * (9 * x * x - x**3)
+    a(7, close(sag(3), 0.108) and close(_slope(sag, 3.0), 0.054, rel=1e-5) and rounds_to(deg(math.atan(0.054)), "3.1") and close(_second(sag, 0.0), 0.036, rel=1e-4) and abs(_second(sag, 3.0)) < 1e-6 and rounds_to(1 / 0.036, "27.8") and rounds_to((1 + 0.054**2) ** 1.5, "1.0044") and close(0.02 * 0.036, 0.00072), says="(a) 10.8 cm, at a slope of 0.054. (b) $$y'' = 0.036 - 0.012x$$: most at the fixed end, not at all at the free end. (c) 27.8 m; yes, the slopes are small. (d) 0.072 per cent, at the fixed end. (e) At y instead of $$y''$$.")
+    firm = [40, 50, 61, 73, 86, 100]
+    a(8, _diffs910(firm) == [10, 11, 12, 13, 14] and [sales(t) for t in range(6)] == firm and all(rounds_to(100 * g / b, shown) and rounds_to(ln(1 + g / b), lg) for g, b, shown, lg in zip(_diffs910(firm), firm, ("25.0", "22.0", "19.7", "17.8", "16.3"), ("0.223", "0.199", "0.180", "0.164", "0.151"))) and rounds_to(1 / 40 - (9.5 / 40) ** 2, "-0.0314") and rounds_to((9.5 / 40) ** 2, "0.0564") and rounds_to(9.5**2 / 40, "2.26"), says="(a) Gains 10 to 14, rising by 1: accelerating. (b) From 25.0 to 16.3 per cent: slowing. (c) $$(\\ln f)'' = -0.0314$$ at the start. (d) $$f''f > (f')^2$$. (e) Each should have named the unit.")
+    pix = [60, 60, 60, 80, 120, 160, 180, 180, 180]
+    sharp = lambda row, k: [row[0]] + [v - k * d for v, d in zip(row[1:-1], _second910(row))] + [row[-1]]
+    a(9, _second910(pix) == [0, 20, 20, 0, -20, -20, 0] and sharp(pix, 1) == [60, 60, 40, 60, 120, 180, 200, 180, 180] and sharp(pix, 4) == [60, 60, -20, 0, 120, 240, 260, 180, 180] and sharp([100, 100, 108, 100, 100], 1) == [100, 92, 124, 92, 100] and sum(pix) == sum(sharp(pix, 1)) == 1080 and max(_diffs910(pix)) == 40 and max(_diffs910(sharp(pix, 1))) == 60, says="(a) 0, 20, 20, 0, −20, −20, 0. (b) At 120, where the second difference changes its sign. (c) 60, 60, 40, 60, 120, 180, 200, 180, 180: steeper, with a halo. (d) Values of −20 and 260, which are cut off. (e) 124, with neighbours of 92: the noise is tripled.")
+    fuel = lambda x: 100 / x
+    a(10, fuel(5) - fuel(10) == 10 and fuel(20) - fuel(40) == 2.5 and 200 / (fuel(5) + fuel(20)) == 8 and (5 + 20) / 2 == 12.5 == (fuel(5) + fuel(20)) / 2 and rounds_to(200 / 12.5**3, "0.1024") and rounds_to(0.5 * 0.1024 * 7.5**2, "2.88") and close(12.5 - fuel(12.5), 4.5) and 200 / 5**3 == 1.6 and 15 < 1.6 / 0.1024 < 16 and 20000 / 100 * 10 == 2000 and 20000 / 100 * 2.5 == 500, says="(a) $$F = \\tfrac{100}{x}$$, $$F' < 0$$, $$F'' > 0$$: falls, slower and slower. (b) A, with 10 litres against 2.5. (c) 8, not 12.5. (d) 2.88 against 4.5 litres, because the bend changes a lot over the step. (e) Equal gains on that scale are not equal savings.")
+    ring = lambda z: (1 + z * z) ** -1.5
+    pair = lambda x: ring(x + 0.5) + ring(x - 0.5)
+    a(11, [math.factorial(n) for n in (3, 4, 5, 6)] == [6, 24, 120, 720] and rounds_to(cos(0.5), "0.87758") and all(cos(x) > 1 - x * x / 2 for x in (0.1, 0.5, 2)) and all(close(_second(ring, z), 3 * (4 * z * z - 1) / (1 + z * z) ** 3.5, rel=1e-3) for z in (0.0, 0.2, 1.0)) and flips(ring, 0.5) and abs(_second(pair, 0.0)) < 1e-5 and rounds_to(pair(0), "1.43108") and rounds_to(pair(0.1), "1.43092") and rounds_to(100 * (1 - pair(0.1) / pair(0)), "0.011") and rounds_to(100 * (1 - ring(0.1)), "1.48") and rounds_to(ring(0.1), "0.9852"), says="(a) The n-th, with the value n!: pauses for n = 3 and 5, valleys for 4 and 6. (b) Even: valley or hill by the sign. Odd: it passes through. (c) g rises through 0 with a pause, k has a valley. (d) $$g'' = \\tfrac{3(4z^2 - 1)}{(1 + z^2)^{7/2}}$$, 0 at half a radius. (e) d = 1, one radius. The field changes by 0.011 per cent instead of 1.48.")
+    half = lambda x: sqrt(9 - x * x)
+    low = -0.5 * ln(2)
+    a(12, all(close(_curv910(half, x), 1 / 3, rel=1e-3) for x in (-1.0, 0.5, 2.0)) and close(_second(half, 1.0), -9 / half(1) ** 3, rel=1e-3) and [rounds_to(0.5 * (1 + 4 * x * x) ** 1.5, shown) for x, shown in ((0, "0.5"), (1, "5.59"), (2, "35.0"))] == [True] * 3 and rounds_to(low, "-0.347") and rounds_to(0.5 / 1.5**3, "0.14815") and rounds_to(1 / sqrt(0.5 / 1.5**3), "2.60") and rounds_to(sqrt(0.5 / 1.5**3), "0.385") and rounds_to(_curv910(exp, -0.3), "0.3843") and rounds_to(_curv910(exp, -0.4), "0.3842") and rounds_to(sqrt(0.5 / 1.5**3), "0.3849") and rounds_to(sqrt(490.5), "22.1") and rounds_to(3.6 * sqrt(490.5), "80"), says="(a) $$y'' = -\\tfrac{R^2}{y^3}$$ and $$\\kappa = \\tfrac1R$$. (b) 0.5, 5.59 and 35.0. (c) At $$x = -\\tfrac12 \\ln 2$$, with the radius 2.60. (d) At 22.1 m/s, 80 km/h.")
+    fade = lambda t: exp(-t) * sin(4 * t)
+    y13 = lambda t: 2 * exp(t) - exp(2 * t)
+    a(13, all(abs(_second(fade, t) + 2 * _slope(fade, t) + 17 * fade(t)) < 1e-3 for t in (0.3, 1.1)) and all(close(cosh(x), sqrt(1 + sinh(x) ** 2)) and close(_curv910(cosh, x), 1 / cosh(x) ** 2, rel=1e-3) for x in (0.0, 1.5)) and all(r * r - 3 * r + 2 == 0 for r in (1, 2)) and y13(0) == 1 and abs(_slope(y13, 0.0)) < 1e-6 and all(abs(_second(y13, t) - 3 * _slope(y13, t) + 2 * y13(t)) < 1e-3 for t in (0.0, 0.8)), says="(a) The S terms and the K terms add up to 0; 17y is the spring and 2y′ the brake. (b) $$\\kappa = \\tfrac{1}{y^2}$$. (c) r = 1 and r = 2. (d) $$y = 2e^t - e^{2t}$$; one value for the place and one for the velocity.")
+
+    sg = lambda x: 1.7159 * tanh(2 * x / 3)
+    top = 1.5 * math.atanh(1 / sqrt(3))
+    a("paper, where it bends most", rounds_to(tanh(2 / 3), "0.58278") and rounds_to(sg(1), "1.0000") and rounds_to(top, "0.988") and rounds_to(abs(_second(sg, top)), "0.58707") and rounds_to(abs(_second(sg, 1.0)), "0.58699") and _second(sg, 1.0) < 0 and abs(_second(sg, top)) > max(abs(_second(sg, top + d)) for d in (-0.1, 0.1)), says="The place is 0.988, and the bend there is 0.58707 against 0.58699 at 1")
+    a("paper, the slopes", all(rounds_to(sg(x), v) and rounds_to(_slope(sg, x), m) for x, v, m in ((1.0, "1.000", "0.755"), (2.0, "1.493", "0.278"), (3.0, "1.654", "0.081"))) and rounds_to(_slope(sg, 0.0), "1.144") and 0.65 < 0.755 / 1.144 < 0.67, says="| 2 | 1.493 | 0.278 |")
+    cost1 = lambda W: 6 * (W - 2)
+    steps = {0.1: [3.2, 2.48, 2.192], 1 / 6: [2, 2, 2], 0.25: [0.5, 2.75, 1.625], 1 / 3: [-1, 5, -1], 0.4: [-2.2, 7.88, -6.232]}
+    a("paper, the length of a step", all(abs(got - w) < 1e-9 for r, want in steps.items() for got, w in zip(_descend910(cost1, 5.0, r, 3), want)) and cost1(5) == 18 and (18 - 0) / (5 - 2) == 6, says="| 0.4 | −1.4 | −2.2, 7.88, −6.232 |")
+    walk = lambda go, W=1.0: [W := go(W) for _ in range(3)]
+    ch, qu, co = walk(lambda W: W - tanh(W)), walk(lambda W: 2 * W / 3), walk(lambda W: W - tan(W))
+    a("paper, not a parabola", rounds_to(ch[0], "0.238") and rounds_to(ch[1], "0.0044") and 2.5e-8 < ch[2] < 3.5e-8 and [round(v, 3) for v in qu] == [0.667, 0.444, 0.296] and rounds_to(co[0], "-0.557") and rounds_to(co[1], "0.066") and rounds_to(co[2], "-0.0001"), says="| cos W | W − tan W | −0.557, 0.066, −0.0001 |")
+    a("paper, many weights", close(1 - 0.06 / 3, 0.98) and math.ceil(ln(0.01) / ln(0.98)) == 228, says="it takes 228 steps to get rid of 99 per cent of it")
+    a("code, the border", close(0.4 * 2**2, 1.6) and close(2 * (0.6 - 0.4 * 4), -2) and rounds_to(2 / 13, "0.15") and close(1 + 3 * 2**2, 13), says=r"$$w - 0.4\,(w + w^3) = w\,(0.6 - 0.4w^2)$$")

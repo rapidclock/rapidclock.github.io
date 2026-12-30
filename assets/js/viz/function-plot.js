@@ -963,6 +963,75 @@ function doubt(p) {
   };
 }
 
+// Value, slope and second derivative at one place, with the tangent and the
+// parabola that shares all three.
+const MOVES_WAVE = Math.PI / 5;
+const MOVES = [
+  { name: "y = 0.02x³ − 0.96x", f: (x) => 0.02 * x ** 3 - 0.96 * x, d: (x) => 0.06 * x * x - 0.96, dd: (x) => 0.12 * x },
+  {
+    name: "an S-curve",
+    f: (x) => 10 / (1 + Math.exp(-0.8 * x)) - 5,
+    d: (x) => { const s = 1 / (1 + Math.exp(-0.8 * x)); return 8 * s * (1 - s); },
+    dd: (x) => { const s = 1 / (1 + Math.exp(-0.8 * x)); return 6.4 * s * (1 - s) * (1 - 2 * s); },
+  },
+  { name: "a wave with period 10", f: (x) => 4 * Math.sin(MOVES_WAVE * x), d: (x) => 4 * MOVES_WAVE * Math.cos(MOVES_WAVE * x), dd: (x) => -4 * MOVES_WAVE ** 2 * Math.sin(MOVES_WAVE * x) },
+  { name: "y = x⁴/400 − 4", f: (x) => x ** 4 / 400 - 4, d: (x) => x ** 3 / 100, dd: (x) => (3 * x * x) / 100 },
+  { name: "y = 2.5 · cube root of x", f: (x) => 2.5 * Math.cbrt(x), d: (x) => (2.5 / 3) * Math.abs(x) ** (-2 / 3), dd: (x) => -(5 / 9) * Math.sign(x) * Math.abs(x) ** (-5 / 3) },
+];
+
+function moves(p) {
+  const which = Math.round(num(p.curve, 1, 1, 5));
+  const a = num(p.a, -6, -8, 8);
+  const { name, f, d, dd } = MOVES[which - 1];
+  const upright = which === 5 && Math.abs(a) < 0.05;
+  const y = f(a);
+  const m = upright ? NaN : d(a);
+  const c = upright ? NaN : dd(a);
+  const flat = Math.abs(m) < 0.0005;
+  const straight = Math.abs(c) < 0.0005;
+  const tangent = (x) => y + m * (x - a);
+  const parabola = (x) => tangent(x) + (c / 2) * (x - a) ** 2;
+  const from = Math.max(VIEW.x[0], a - 5);
+  const to = Math.min(VIEW.x[1], a + 5);
+  const prims = [
+    { k: "text", id: "eq", x: BOX.x + BOX.w - 8, y: BOX.y + BOX.h - 14, text: name, size: 14, variant: "mono", state: "path", anchor: "end" },
+    note("k1", 0, "solid: tangent", "new"),
+    note("k2", 1, "dashed: parabola", "warn"),
+  ];
+  if (upright) prims.push(segment("tan", 0, VIEW.y[0], 0, VIEW.y[1], "new", { width: 1.8 }));
+  else {
+    prims.push(...curve("par", parabola, "warn", { width: 1.8, dashed: true, from, to }));
+    prims.push(...curve("tan", tangent, "new", { width: 1.8, from, to }));
+  }
+  prims.push(...curve("base", f, "path"));
+  prims.push({ k: "dot", id: "place", x: sx(a), y: sy(y), r: 5.5, state: "active" });
+  let text;
+  if (upright) {
+    text = "At x = 0 the tangent of this curve is upright. There is no slope, and no second derivative either. All the same the bend changes here, from convex on the left to concave on the right. It is a point of inflection.";
+  } else {
+    text = `At x = ${show(a)} the curve is ${show(y)} high, its slope is ${show(m, 3)} and its second derivative is ${show(c, 3)}. `;
+    if (flat && straight) text += "Both are 0, and still this is no point of inflection. The second derivative is positive on both sides, so the bend does not change. It is a valley with a very flat bottom.";
+    else if (flat) text += c > 0 ? "The slope is 0 and it is rising: the bottom of a valley." : "The slope is 0 and it is falling: the top of a hill.";
+    else if (straight) text += `The bend changes from one side to the other here, so this is a point of inflection. Nowhere nearby does the curve ${m > 0 ? "rise" : "fall"} more steeply.`;
+    else {
+      const verb = m > 0 ? "rises" : "falls";
+      text += `Going to the right the curve ${verb}, ${m * c > 0 ? "faster and faster" : "more and more slowly"}. `;
+      text += c > 0 ? "The slope itself increases, so the curve is convex here and lies above its tangent." : "The slope itself decreases, so the curve is concave here and lies below its tangent.";
+    }
+    const side = a + 1 <= VIEW.x[1] ? 1 : -1;
+    text += ` One unit further on, the tangent is off by ${show(Math.abs(f(a + side) - tangent(a + side)), 3)} and the parabola by ${show(Math.abs(f(a + side) - parabola(a + side)), 3)}.`;
+  }
+  return {
+    prims,
+    caption: text,
+    panels: [
+      { label: "value", value: show(y), state: "active" },
+      { label: "slope", value: upright ? "none" : show(m, 3), state: "done" },
+      { label: "second derivative", value: upright ? "none" : show(c, 3), state: "warn" },
+    ],
+  };
+}
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -1053,6 +1122,11 @@ const FAMILIES = {
     title: "A doubt carried through a curve and through its tangent",
     fields: [slider("curve", "curve: 1 hill, 2 root, 3 reciprocal", 1, 3, 1, 3), slider("a", "the working point x", 1, 8, 0.1, 3), slider("u", "the doubt of x, to either side", 0.1, 2, 0.1, 1)],
     build: doubt,
+  },
+  moves: {
+    title: "Four ways to move: the value, the slope and the second derivative",
+    fields: [slider("curve", "curve, 1 to 5", 1, 5, 1, 1), slider("a", "the place x", -8, 8, 0.1, -6)],
+    build: moves,
   },
   columns: {
     title: "An area between two staircases",

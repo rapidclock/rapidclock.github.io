@@ -258,6 +258,9 @@
 - term: "cover-up rule"
   home: /math/advanced-algebra/partial-fractions/
   definition: "A fast way to split a fraction: cover one factor of the bottom and put its zero into what is left."
+- term: "curvature"
+  home: /math/differential-calculus/the-second-derivative/
+  definition: "How fast the direction of a curve turns for each unit of length along it. It is the size of y″ divided by (1 + y′²) to the power 3/2, and one over it is the radius of the circle that fits the curve best. Where the slope is small it is nearly the size of the second derivative."
 - term: "De Moivre's formula"
   home: /math/complex-numbers/powers-and-roots/
   definition: "To take the n-th power of a complex number, take the n-th power of its length and n times its angle."
@@ -549,6 +552,13 @@
   also: ["irrational number", "irrational numbers"]
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A number that is not a fraction of two whole numbers, such as √2 or π."
+- term: "Jensen's inequality"
+  home: /math/differential-calculus/the-second-derivative/
+  definition: "For a convex function the average of the values is at least the value of the average, and for a concave one at most. Only for a straight line are the two always equal."
+- term: "jerk"
+  auto: false
+  home: /math/differential-calculus/the-second-derivative/
+  definition: "The rate at which an acceleration changes: the third derivative of a position. People who stand in a vehicle feel it as a push that builds up slowly or comes as a blow."
 - term: "jump discontinuity"
   also: ["jump discontinuities"]
   home: /math/limits-and-continuity/continuity-and-the-intermediate-value-theorem/
@@ -771,6 +781,10 @@
 - term: "piecewise"
   home: /math/functions/functions-in-pieces/
   definition: "Given by different formulas on different stretches of the input."
+- term: "point of inflection"
+  also: ["points of inflection", "inflection point"]
+  home: /math/differential-calculus/the-second-derivative/
+  definition: "A point of a graph at which the bend changes from convex to concave or the other way round. On a smooth curve the second derivative is 0 there and changes its sign, and the slope is larger, or smaller, than at the places nearby."
 - term: "point-slope form"
   home: /math/algebra-refresher/lines/
   definition: "The equation of a line from its slope m and one of its points: y − y₁ = m(x − x₁)."
@@ -946,8 +960,12 @@
   definition: "The straight line through two points of a graph. Its slope is the average rate of change between them."
 - term: "second derivative"
   also: ["second derivatives"]
-  home: /math/differential-calculus/linear-approximation-and-error-propagation/
+  home: /math/differential-calculus/the-second-derivative/
   definition: "The derivative of the derivative, written f″: the rate at which the slope changes. Where it is negative the curve bends downward and lies below its tangents, and where it is positive it bends upward and lies above them."
+- term: "second difference"
+  also: ["second differences"]
+  home: /math/differential-calculus/the-second-derivative/
+  definition: "The change of the gains in a table with equal steps: the two neighbours of a value minus twice the value. Divided by the square of the step it estimates the second derivative."
 - term: "sector"
   also: ["sectors"]
   auto: false

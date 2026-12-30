@@ -11,7 +11,7 @@ prereqs:
   - /math/differential-calculus/implicit-differentiation-and-related-rates/
   - /math/trigonometry/small-angles/
 next:
-  - /math/differential-calculus/
+  - /math/differential-calculus/the-second-derivative/
 ---
 
 ## The problem

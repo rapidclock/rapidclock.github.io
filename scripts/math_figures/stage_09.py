@@ -3135,3 +3135,429 @@ def _():
     ax.label(430, 430, "an opponent: *n*", "warn", 13, "end", dx=-12, dy=-8, bold=True)
     ax.label(430, math.sqrt(430), "chance: √*n*", "path", 13, "middle", dy=-16, bold=True)
     return f
+
+
+# -- 9.10 the second derivative --------------------------------
+
+
+_SHARE = (4, 10, 19, 31, 42, 50, 55)
+
+
+@figure("sec-campaign")
+def _():
+    f = Fig(680, 340, "Two panels. Left: the share of adults with a first dose at the end of weeks 0 to 6: 4, 10, 19, 31, 42, 50 and 55 per cent, joined by a line that is steepest around week 3. A dashed level line marks the target of 70. Four straight dashed lines start at the points of weeks 3, 4, 5 and 6 and reach the target in weeks 6.25, 6.5, 7.5 and 9. A dashed curve starts at week 6 and levels off at 57. Right: a bar for the gain of each week, 6, 9, 12, 11, 8 and 5, and above the bars from week 2 on the change of the gain: +3, +3, −1, −3 and −3.")
+    ax = _panel(f, (52, 40, 330, 242), (0, 10), (0, 80), (1, 10), (0, 2, 4, 6, 8, 10), (0, 20, 40, 60, 80))
+    ax.label(0, 80, "per cent", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(10, 0, "end of week", "ink", 13, "end", dy=33)
+    ax.seg(0, 70, 10, 70, "ink", 1.4, dash=True)
+    ax.label(0.2, 70, "the target", "ink", 12.5, "start", dy=-9)
+    for w in (3, 4, 5, 6):
+        gain = _SHARE[w] - _SHARE[w - 1]
+        end = w + (70 - _SHARE[w]) / gain
+        ax.seg(w, _SHARE[w], end, 70, "compare", 1.6, dash=True)
+        ax.dot(end, 70, "compare", hollow=True)
+    ax.plot(lambda t: 55 + 3.5 * (t - 6) - 1.5 * (t - 6) ** 2 if t < 7.17 else 57.04, "warn", 2, domain=(6, 10), dash=True)
+    ax.label(10, 57, "the nurse: 57", "warn", 12.5, "end", dy=18, bold=True)
+    for w in range(6):
+        ax.seg(w, _SHARE[w], w + 1, _SHARE[w + 1], "path", 2.8)
+    for w, s in enumerate(_SHARE):
+        ax.dot(w, s, "path")
+    bx = _panel(f, (438, 40, 212, 242), (0.4, 6.6), (0, 16), (1, 2), (1, 2, 3, 4, 5, 6), (0, 4, 8, 12))
+    bx.label(0.4, 16, "gain in the week", "ink", 13, "start", dx=8, dy=-12)
+    bx.label(6.6, 0, "week", "ink", 13, "end", dy=33)
+    half = (bx.X(1) - bx.X(0.4)) * 0.62
+    for w in range(1, 7):
+        gain = _SHARE[w] - _SHARE[w - 1]
+        f.rect(bx.X(w) - half, bx.Y(gain), 2 * half, bx.Y(0) - bx.Y(gain), "path", "path", 1.2)
+        if w > 1:
+            c = gain - (_SHARE[w - 1] - _SHARE[w - 2])
+            bx.label(w, gain, f"{c:+d}".replace("-", "−"), "done" if c > 0 else "warn", 14, "middle", dy=-11, bold=True)
+    return f
+
+
+@figure("sec-four")
+def _():
+    f = Fig(660, 420, "Four small panels in two rows. Each shows a curve with three short tangent pieces, early, in the middle and late. Upper left: a rising curve that gets steeper, slope positive, second derivative positive. Upper right: a rising curve that gets flatter, slope positive, second derivative negative. Lower left: a falling curve that gets flatter, slope negative, second derivative positive. Lower right: a falling curve that gets steeper, slope negative, second derivative negative.")
+    up = lambda x: 0.4 + 3.2 * x * x  # noqa: E731
+    cases = (
+        ("rises, faster and faster", "*f*′ > 0,  *f*″ > 0", up, lambda x: 6.4 * x),
+        ("rises, slower and slower", "*f*′ > 0,  *f*″ < 0", lambda x: 4 - up(1 - x), lambda x: 6.4 * (1 - x)),
+        ("falls, slower and slower", "*f*′ < 0,  *f*″ > 0", lambda x: up(1 - x), lambda x: -6.4 * (1 - x)),
+        ("falls, faster and faster", "*f*′ < 0,  *f*″ < 0", lambda x: 4 - up(x), lambda x: -6.4 * x),
+    )
+    for i, (name, signs, g, slope) in enumerate(cases):
+        x0, y0 = 30 + (i % 2) * 320, 30 + (i // 2) * 200
+        ax = Axes(f, (x0, y0, 280, 130), (0, 1), (0, 4), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        colour = "done" if "″ > 0" in signs else "warn"
+        ax.plot(g, "path", 2.8, domain=(0, 1))
+        for x in (0.15, 0.5, 0.85):
+            w = 0.13 / math.hypot(1, slope(x) * 130 / 4 / 280)
+            ax.seg(x - w, g(x) - w * slope(x), x + w, g(x) + w * slope(x), colour, 3.4)
+            ax.dot(x, g(x), "ink")
+        f.text(x0 + 140, y0 - 11, name, "ink", 13.5, bold=True)
+        f.text(x0 + 140, y0 + 150, signs, colour, 13.5, bold=True)
+    return f
+
+
+@figure("sec-bend")
+def _():
+    f = Fig(680, 300, "Two panels. Left: a curve shaped like a bowl. Three tangents touch it and lie below it everywhere else. A chord joins two of its points and lies above the curve between them. Right: a curve shaped like a dome. Its three tangents lie above it, and its chord lies below it.")
+    for i, (title, sign) in enumerate((("convex: *f*″ > 0", 1), ("concave: *f*″ < 0", -1))):
+        g = (lambda x: 1.3 + 0.35 * (x - 3.8) ** 2) if sign > 0 else (lambda x: 5.9 - 0.35 * (x - 3.8) ** 2)
+        d = lambda x, s=sign: 0.7 * s * (x - 3.8)  # noqa: E731
+        ax = Axes(f, (24 + i * 336, 40, 300, 230), (0, 7.6), (0, 7.2), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+        for a in (1.2, 3.8, 5.8):
+            w = {1.2: 1.05, 3.8: 1.35, 5.8: 1.0}[a]
+            ax.seg(a - w, g(a) - w * d(a), a + w, g(a) + w * d(a), "done", 2)
+        p, q = 2.2, 7.1
+        ax.seg(p, g(p), q, g(q), "compare", 2.2)
+        ax.plot(g, "path", 3, domain=(0.05, 7.55))
+        for a in (1.2, 3.8, 5.8):
+            ax.dot(a, g(a), "done")
+        for a in (p, q):
+            ax.dot(a, g(a), "compare")
+        f.text(24 + i * 336 + 150, 24, title, "ink", 14, bold=True)
+        ax.label(4.9, g(p) + (g(q) - g(p)) * 2.7 / 4.9, "a chord", "compare", 13, "end", dx=-4, dy=-12 if sign > 0 else 20, bold=True)
+        ax.label(3.8, g(3.8), "a tangent", "done", 13, "middle", dx=-14, dy=20 if sign > 0 else -14, bold=True)
+    return f
+
+
+@figure("sec-rain")
+def _():
+    f = Fig(620, 330, "The yield in tonnes for each hectare against the rain in hundred millimetres, from 0 to 8. The curve rises, flattens and has its top near 6. Dots mark 4.0 tonnes at 2, 6.4 tonnes at 4 and 7.2 tonnes at 6. A straight line joins the dots at 2 and 6. Its middle, above 4, is at 5.6, and a thick bar reaches from there up to the curve at 6.4.")
+    ax = _panel(f, (58, 34, 500, 246), (0, 8), (0, 8), (1, 1), tuple(range(0, 9)), (0, 2, 4, 6, 8))
+    ax.label(0, 8, "tonnes", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(8, 0, "rain in hundred millimetres", "ink", 13, "end", dy=33)
+    g = lambda w: 2.4 * w - 0.2 * w * w  # noqa: E731
+    ax.plot(g, "path", 3, domain=(1, 7))
+    ax.seg(2, 4.0, 6, 7.2, "compare", 2.2)
+    ax.seg(4, 5.6, 4, 6.4, "warn", 5)
+    for w, note, dx, dy in ((2, "dry year: 4.0", 12, 14), (6, "wet year: 7.2", 0, -14)):
+        ax.dot(w, g(w), "compare")
+        ax.label(w, g(w), note, "ink", 13, "start" if w == 2 else "middle", dx=dx, dy=dy)
+    ax.dot(4, 6.4, "path")
+    ax.label(4, 6.4, "every year the same: 6.4", "path", 13, "end", dx=-8, dy=-12, bold=True)
+    ax.dot(4, 5.6, "compare")
+    ax.label(4, 5.6, "average of the two: 5.6", "compare", 13, "start", dx=10, dy=17, bold=True)
+    return f
+
+
+@figure("sec-inflect")
+def _():
+    f = Fig(690, 280, "Three panels. Left: an S-shaped curve with its tangent at the point in the middle, where it is steepest. The tangent lies below the curve to the left of the point and above it to the right. The curve is a bowl before the point and a dome after it. Middle: the graph of x to the fourth, a bowl with a very flat bottom at 0. Right: the cube root, which is a bowl to the left of 0, passes 0 upright and is a dome to the right.")
+    sg = lambda t: 1 / (1 + math.exp(-t))  # noqa: E731
+    ax = Axes(f, (24, 44, 206, 200), (-5, 5), (-0.12, 1.12), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    ax.seg(-2.3, 0.5 - 2.3 / 4, 2.3, 0.5 + 2.3 / 4, "done", 2)
+    ax.plot(sg, "path", 3, domain=(-5, 5))
+    ax.dot(0, 0.5, "warn")
+    ax.label(0, 0.5, "steepest here", "warn", 12.5, "start", dx=10, dy=8, bold=True)
+    ax.label(-4.8, sg(-3), "bowl", "path", 12.5, "start", dy=-14)
+    ax.label(4.8, sg(3), "dome", "path", 12.5, "end", dy=22)
+    f.text(127, 26, "an S-curve", "ink", 13.5, bold=True)
+    bx = Axes(f, (250, 44, 196, 174), (-1.6, 1.6), (0, 5), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    bx.plot(lambda x: x ** 4, "path", 3, domain=(-1.48, 1.48))
+    bx.dot(0, 0, "warn")
+    bx.label(0, 0, "*f*″ = 0, no change", "warn", 12.5, "middle", dy=22, bold=True)
+    f.text(348, 26, "*y* = *x*⁴", "ink", 13.5, bold=True)
+    cx = Axes(f, (468, 44, 200, 200), (-3, 3), (-1.7, 1.7), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    cx.plot(lambda x: math.copysign(abs(x) ** (1 / 3), x), "path", 3, domain=(-2.9, 2.9), samples=1200)
+    cx.dot(0, 0, "warn")
+    cx.label(0, 0, "a change, no *f*″", "warn", 12.5, "start", dx=12, dy=20, bold=True)
+    f.text(568, 26, "the cube root of *x*", "ink", 13.5, bold=True)
+    return f
+
+
+@figure("sec-train")
+def _():
+    f = Fig(640, 520, "Three panels below one another over the first 25 seconds of the train. Upper: the position in metres, a curve that rises from 0 to 250 and gets steeper all the way. Middle: the speed in metres a second, an S-shaped curve from 0 to 20, steepest at 12.5 seconds, where it is 10. Lower: the acceleration in metres per second squared, an arch from 0 up to 1.2 at 12.5 seconds and back to 0. A dashed vertical line at 12.5 seconds runs through all three.")
+    specs = (
+        ("position, m", (0, 250), (5, 50), (0, 100, 200), lambda t: 500 * ((t / 25) ** 3 - (t / 25) ** 4 / 2), "path"),
+        ("speed, m/s", (0, 20), (5, 5), (0, 10, 20), _metro, "done"),
+        ("acceleration, m/s²", (0, 1.5), (5, 0.5), (0, 0.5, 1.0, 1.5), _metro_acc, "warn"),
+    )
+    for i, (name, yr, grid, ys, g, colour) in enumerate(specs):
+        ax = _panel(f, (64, 34 + i * 164, 540, 112), (0, 25), yr, grid, (0, 5, 10, 15, 20, 25), ys, show if i < 2 else _one)
+        ax.seg(12.5, yr[0], 12.5, yr[1], "muted", 1.3, dash=True)
+        ax.plot(g, colour, 2.8, domain=(0, 25))
+        ax.dot(12.5, g(12.5), colour)
+        ax.label(0, yr[1], name, "ink", 13, "start", dx=10, dy=-11)
+        if i == 2:
+            ax.label(25, 0, "seconds", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("sec-table")
+def _():
+    f = Fig(680, 330, "Two panels. Left: three dots of a curve at equal steps h. A dashed chord joins the outer two. The middle dot lies below the chord, and a thick bar shows the distance, labelled half of the second difference. Right: bars for the second differences at the numbers 21 to 25: 2, 65, −124, 65 and 2.")
+    g = lambda x: 0.45 * (x - 0.6) ** 2 + 0.8  # noqa: E731
+    ax = Axes(f, (30, 36, 280, 240), (0, 4.4), (0, 6.2), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    xs = (0.9, 2.3, 3.7)
+    ax.plot(g, "path", 2.8, domain=(0.3, 3.95))
+    ax.seg(xs[0], g(xs[0]), xs[2], g(xs[2]), "compare", 1.8, dash=True)
+    mid = (g(xs[0]) + g(xs[2])) / 2
+    ax.seg(xs[1], g(xs[1]), xs[1], mid, "warn", 5)
+    for x, name in zip(xs, ("*x* − *h*", "*x*", "*x* + *h*")):
+        ax.seg(x, 0, x, g(x), "muted", 1.2, dash=True)
+        ax.dot(x, g(x), "ink")
+        ax.label(x, 0, name, "ink", 13.5, "middle", dy=17)
+    ax.label(xs[1], mid, "half of the", "warn", 12.5, "end", dx=-10, dy=-18, bold=True)
+    ax.label(xs[1], mid, "second difference", "warn", 12.5, "end", dx=-10, dy=-3, bold=True)
+    bx = _panel(f, (392, 36, 262, 240), (20.4, 25.6), (-140, 80), (1, 20), (), (-120, -80, -40, 0, 40, 80))
+    bx.label(20.4, 80, "second difference", "ink", 13, "start", dx=8, dy=-12)
+    half = (bx.X(21) - bx.X(20)) * 0.28
+    for n, v in zip(range(21, 26), (2, 65, -124, 65, 2)):
+        colour = "warn" if v < 0 else "path"
+        f.rect(bx.X(n) - half, bx.Y(max(v, 0)), 2 * half, abs(bx.Y(v) - bx.Y(0)), colour, colour, 1.2)
+        bx.label(n, v, str(v).replace("-", "−"), colour, 13, "middle", dy=-9 if v > 0 else 17, bold=True)
+        bx.label(n, -140, str(n), "ink", 13, "middle", dy=17)
+    bx.label(25.6, -140, "*n*", "ink", 13, "end", dy=33)
+    return f
+
+
+@figure("sec-parabola")
+def _():
+    f = Fig(680, 320, "Two panels. Left: a wavy curve with its tangent at a point on its way up and the parabola that has the same value, slope and bend there. The parabola follows the curve much farther than the tangent and leaves it in the end. Right: the miss of the tangent in dollars against the step in megawatts, from −30 to 30, for the two power stations. Both are bowls. That of station A reaches the level of 10 dollars at a step of 12.9 on each side, that of station B at 22.4.")
+    g = lambda x: 3.0 + 2.1 * math.sin(0.9 * (x - 1.8))  # noqa: E731
+    a = 2.5
+    m, c = 2.1 * 0.9 * math.cos(0.9 * (a - 1.8)), -2.1 * 0.81 * math.sin(0.9 * (a - 1.8))
+    ax = Axes(f, (28, 34, 290, 246), (0, 7.2), (0, 6.8), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    ax.seg(0.35, g(a) + m * (0.35 - a), 4.0, g(a) + m * (4.0 - a), "done", 2)
+    ax.plot(lambda x: g(a) + m * (x - a) + c / 2 * (x - a) ** 2, "warn", 2.2, domain=(0.45, 6.6), dash=True)
+    ax.plot(g, "path", 3, domain=(0.1, 6.9))
+    ax.dot(a, g(a), "ink")
+    ax.label(4.0, g(a) + m * (4.0 - a), "tangent", "done", 13, "start", dx=6, dy=4, bold=True)
+    ax.label(5.75, g(a) + m * 3.25 + c / 2 * 3.25 ** 2, "parabola", "warn", 13, "start", dx=8, dy=0, bold=True)
+    ax.label(5.0, g(5.0), "curve", "path", 13, "end", dx=-8, dy=8, bold=True)
+    bx = _panel(f, (400, 34, 252, 246), (-30, 30), (0, 25), (10, 5), (-30, -20, -10, 0, 10, 20, 30), (0, 10, 20))
+    bx.label(-30, 25, "the line misses by, $", "ink", 13, "start", dx=8, dy=-12)
+    bx.label(30, 0, "step in megawatts", "ink", 13, "end", dy=33)
+    bx.seg(-30, 10, 30, 10, "ink", 1.3, dash=True)
+    bx.plot(lambda h: 0.06 * h * h, "path", 2.8, domain=(-30, 30))
+    bx.plot(lambda h: 0.02 * h * h, "compare", 2.8, domain=(-30, 30))
+    for h, colour in ((math.sqrt(10 / 0.06), "path"), (math.sqrt(10 / 0.02), "compare")):
+        for s in (-1, 1):
+            bx.dot(s * h, 10, colour)
+            bx.seg(s * h, 0, s * h, 10, colour, 1.3, dash=True)
+    bx.label(-16.5, 0.06 * 16.5 ** 2, "A", "path", 14, "start", dx=8, dy=-4, bold=True)
+    bx.label(-27, 0.02 * 27 ** 2, "B", "compare", 14, "start", dx=9, dy=0, bold=True)
+    bx.label(12.9, 10, "12.9", "path", 12.5, "end", dx=-15, dy=17, bold=True)
+    bx.label(22.4, 10, "22.4", "compare", 12.5, "start", dx=5, dy=17, bold=True)
+    return f
+
+
+@figure("sec-log")
+def _():
+    f = Fig(680, 290, "Two panels over the years 0 to 20. Left: sales in millions, which grow from 40 to 430 along a curve that bends upward. Right: the natural logarithm of the same sales, which grows from 3.7 to 6.1 along a curve that bends downward.")
+    g = lambda t: 40 + 9.5 * t + 0.5 * t * t  # noqa: E731
+    ax = _panel(f, (56, 38, 262, 206), (0, 20), (0, 500), (5, 100), (0, 5, 10, 15, 20), (0, 100, 200, 300, 400, 500))
+    ax.label(0, 500, "sales, millions", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(20, 0, "years", "ink", 13, "end", dy=33)
+    ax.seg(0, g(0), 20, g(20), "muted", 1.3, dash=True)
+    ax.plot(g, "path", 3, domain=(0, 20))
+    bx = _panel(f, (396, 38, 262, 206), (0, 20), (3, 7), (5, 1), (0, 5, 10, 15, 20), (3, 4, 5, 6, 7))
+    bx.label(0, 7, "logarithm of the sales", "ink", 13, "start", dx=10, dy=-12)
+    bx.label(20, 3, "years", "ink", 13, "end", dy=33)
+    bx.seg(0, math.log(g(0)), 20, math.log(g(20)), "muted", 1.3, dash=True)
+    bx.plot(lambda t: math.log(g(t)), "warn", 3, domain=(0, 20))
+    return f
+
+
+@figure("sec-turn")
+def _():
+    f = Fig(640, 330, "A curve that climbs and gets steeper. Two points close to each other are marked on it, each with its tangent. Between them the curve has the length ds, and it goes dx to the right and y prime times dx up. Where the two tangents cross, the small angle between them is labelled d theta, the turning.")
+    g = lambda x: 0.09 * x ** 2.4 + 0.5  # noqa: E731
+    d = lambda x: 0.216 * x ** 1.4  # noqa: E731
+    ax = Axes(f, (30, 24, 580, 280), (0, 7.4), (0, 7.4 * 280 / 580), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    p, q = 2.2, 4.3
+    ax.plot(g, "path", 3, domain=(0.2, 4.95))
+    ax.seg(p - 1.3, g(p) - 1.3 * d(p), p + 2.95, g(p) + 2.95 * d(p), "done", 1.8)
+    ax.seg(q - 1.9, g(q) - 1.9 * d(q), q + 0.65, g(q) + 0.65 * d(q), "compare", 1.8)
+    ax.seg(p, g(p), q, g(p), "muted", 1.4, dash=True)
+    ax.seg(q, g(p), q, g(q), "muted", 1.4, dash=True)
+    ax.dot(p, g(p), "ink")
+    ax.dot(q, g(q), "ink")
+    f.brace(ax.X(p), ax.X(q), ax.Y(g(p)) + 8, "*dx*")
+    ax.label(q, (g(p) + g(q)) / 2, "*y*′ · *dx*", "ink", 13, "start", dx=9, dy=8)
+    m = 3.4
+    ax.label(m, g(m), "*ds*", "path", 14, "end", dx=-9, dy=-9, bold=True)
+    cx = (g(q) - q * d(q) - g(p) + p * d(p)) / (d(p) - d(q))
+    cy = g(p) + d(p) * (cx - p)
+    r = 118
+    f.arc(ax.X(cx), ax.Y(cy), r, math.degrees(math.atan(d(p))), math.degrees(math.atan(d(q))), "warn", 3)
+    t = (math.atan(d(p)) + math.atan(d(q))) / 2
+    f.text(ax.X(cx) + r * math.cos(t) + 26, ax.Y(cy) - r * math.sin(t) - 38, "the turning *dθ*", "warn", 13.5, "start", bold=True)
+    return f
+
+
+_DRUG = lambda t: 20 * t / (t * t + 4)  # noqa: E731
+
+
+@figure("sec-drug")
+def _():
+    f = Fig(650, 450, "Two panels over the hours 0 to 9. Upper: the level of the drug in milligrams per litre. It rises to 5 at 2 hours and falls. A dot marks the point of inflection at 3.46 hours and the level 4.33. The tangent there reaches the level 3 at 5.59 hours, and the curve reaches it at 6 hours. Lower: the rate of the level, which falls from 5 through 0 at 2 hours to its lowest value of −0.625 at 3.46 hours and then rises slowly towards 0.")
+    rate = lambda t: 20 * (4 - t * t) / (t * t + 4) ** 2  # noqa: E731
+    ti = math.sqrt(12)
+    ax = _panel(f, (58, 34, 560, 208), (0, 9), (0, 6), (1, 1), (), (0, 1, 2, 3, 4, 5, 6))
+    ax.label(0, 6, "level, mg/L", "ink", 13, "start", dx=10, dy=-12)
+    ax.seg(0, 3, 9, 3, "ink", 1.3, dash=True)
+    ax.seg(2.1, 4.330 - 0.625 * (2.1 - ti), 7.4, 4.330 - 0.625 * (7.4 - ti), "done", 2)
+    ax.plot(_DRUG, "path", 3, domain=(0, 9))
+    ax.dot(ti, _DRUG(ti), "warn")
+    ax.label(ti, _DRUG(ti), "fastest fall: 3.46 h", "warn", 13, "start", dx=8, dy=-12, bold=True)
+    ax.dot(5.592, 3, "done")
+    ax.label(5.592, 3, "5.59", "done", 13, "end", dx=-4, dy=18, bold=True)
+    ax.dot(6, 3, "path")
+    ax.label(6, 3, "6.00", "path", 13, "start", dx=6, dy=-10, bold=True)
+    ax.label(0.9, 5.1, "dome", "path", 13, "end")
+    ax.label(7.9, _DRUG(7.9), "bowl", "path", 13, "middle", dy=-13)
+    bx = _panel(f, (58, 282, 560, 124), (0, 9), (-1, 1), (1, 0.5), tuple(range(0, 10)), (-1, -0.5, 0, 0.5, 1), _one)
+    bx.label(0, 1, "rate, mg/L an hour", "ink", 13, "start", dx=10, dy=-11)
+    bx.label(9, -1, "hours", "ink", 13, "end", dy=33)
+    bx.seg(0, 0, 9, 0, "ink", 1.3)
+    bx.plot(rate, "warn", 3, domain=(1.3, 9))
+    bx.dot(ti, -0.625, "warn")
+    bx.label(ti, -0.625, "lowest: −0.625", "warn", 13, "start", dx=8, dy=19, bold=True)
+    return f
+
+
+_ROCKET = (0.0, 3.3, 13.0, 28.9, 50.7, 73.4, 92.8, 109.1, 122.5, 133.2, 141.3, 146.8, 149.8, 150.3, 148.5)
+
+
+@figure("sec-rocket")
+def _():
+    f = Fig(600, 320, "Ten dots that show the height of a rocket in metres every half second from 0 to 4.5 seconds: 0, 3.3, 13.0, 28.9, 50.7, 73.4, 92.8, 109.1, 122.5 and 133.2. They rise slowly at first, then steeply, then less steeply.")
+    ax = _panel(f, (58, 34, 510, 236), (0, 5), (0, 160), (0.5, 20), (0, 1, 2, 3, 4, 5), (0, 40, 80, 120, 160))
+    ax.label(0, 160, "height, m", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(5, 0, "seconds", "ink", 13, "end", dy=33)
+    for i, h in enumerate(_ROCKET[:10]):
+        ax.dot(i / 2, h, "path")
+    return f
+
+
+@figure("sec-top")
+def _():
+    f = Fig(620, 320, "The height of the rocket from 3 to 8 seconds. Filled dots mark the readings that the computer has, 109.1, 122.5 and 133.2 metres at 3.5, 4.0 and 4.5 seconds. A dashed parabola runs through them, reaches its top of 149.4 metres at 6.23 seconds and falls. Open dots show the later readings: 141.3, 146.8, 149.8, 150.3 and 148.5 metres at 5.0 to 7.0 seconds. The parabola stays within a metre of them up to 6 seconds and is about 3 metres too low at 7.")
+    ax = _panel(f, (58, 34, 530, 236), (3, 8), (100, 160), (0.5, 10), (3, 4, 5, 6, 7, 8), (100, 120, 140, 160))
+    ax.label(3, 160, "height, m", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(8, 100, "seconds", "ink", 13, "end", dy=33)
+    ax.plot(lambda t: 122.5 + 24.1 * (t - 4) - 5.4 * (t - 4) ** 2, "warn", 2.4, domain=(3.2, 8), dash=True)
+    top = 4 + 24.1 / 10.8
+    ax.seg(top, 100, top, 149.4, "warn", 1.3, dash=True)
+    ax.label(top, 149.4, "forecast top: 6.23 s, 149.4 m", "warn", 13, "middle", dy=-18, bold=True)
+    for i in range(7, 15):
+        ax.dot(i / 2, _ROCKET[i], "path", hollow=i > 9)
+    ax.label(4, 122.5, "what the computer has", "path", 13, "start", dx=14, dy=10, bold=True)
+    return f
+
+
+@figure("sec-tram")
+def _():
+    f = Fig(690, 330, "Left: the track seen from above, from 20 metres before the joint to 32 metres after it. It runs straight along a dashed line and then bends to the left, away from that line. The joint at 0 is marked, and there is no kink. Right: the sideways acceleration against the distance. For the plain arc it is 0 up to the joint, jumps there to 0.98 and stays. With a transition it climbs in a straight line from 0 at the joint to 0.98 at 20 metres and stays.")
+    arc = lambda x: 0 if x < 0 else 50 - math.sqrt(2500 - x * x)  # noqa: E731
+    k = 290 / 54
+    ax = Axes(f, (26, 60, 290, 200), (-21, 33), (-10, -10 + 200 / k), grid=0, ticks=0, xname="", yname="", tick_labels=False)
+    ax.seg(-20, 0, 32, 0, "muted", 1.3, dash=True)
+    for off in (-0.8, 0.8):
+        ax.plot(lambda x, o=off: arc(x) + o, "path", 2.4, domain=(-20, 32))
+    ax.dot(0, 0, "warn")
+    ax.label(0, 0, "the joint", "warn", 13, "start", dx=9, dy=24, bold=True)
+    ax.label(-20, 0, "straight", "path", 13, "start", dy=-16)
+    ax.label(24, arc(24), "radius 50 m", "path", 13, "end", dx=-14, dy=-10)
+    f.text(171, 30, "the track from above", "ink", 13.5, bold=True)
+    bx = _panel(f, (396, 60, 264, 200), (-20, 40), (0, 1.2), (10, 0.2), (-20, 0, 20, 40), (0, 0.4, 0.8, 1.2), _one)
+    bx.label(-20, 1.2, "sideways acceleration, m/s²", "ink", 13, "start", dx=-4, dy=-21)
+    bx.label(40, 0, "metres from the joint", "ink", 13, "end", dy=33)
+    bx.seg(-20, 0, 0, 0, "warn", 4)
+    bx.seg(0, 0, 0, 0.98, "warn", 1.6, dash=True)
+    bx.seg(0, 0.98, 40, 0.98, "warn", 3)
+    bx.dot(0, 0, "warn", hollow=True)
+    bx.dot(0, 0.98, "warn")
+    bx.seg(0, 0, 20, 0.98, "done", 3)
+    bx.label(-1, 0.98, "plain arc", "warn", 13, "end", dx=-6, dy=4, bold=True)
+    bx.label(12, 0.55, "with a transition", "done", 13, "start", dx=6, dy=10, bold=True)
+    return f
+
+
+@figure("sec-board")
+def _():
+    f = Fig(640, 270, "A diving board seen from the side. Its left end is clamped in a block. From there it runs to the right for 3 metres and sags, more and more, with an arrow for the weight of a person at the free end. A dashed level line shows where the board lies without the person. The sag at the end is labelled 10.8 centimetres. Near the block the board is marked: bent most. At the free end it is marked: straight.")
+    sx, sy = 160, 160 * 5
+    x0, y0 = 72, 90
+    y = lambda x: 0.002 * (9 * x * x - x ** 3)  # noqa: E731
+    pts = [(x0 + sx * i / 50 * 3, y0 + sy * y(i / 50 * 3)) for i in range(51)]
+    f.line(x0, y0, x0 + 3 * sx, y0, "muted", 1.3, dash=True)
+    f.poly([(a, b - 5) for a, b in pts] + [(a, b + 5) for a, b in reversed(pts)], "path", "path", 1.6, closed=True)
+    f.rect(x0 - 46, y0 - 34, 46, 68, "ink", None, 1.8)
+    for i in range(5):
+        f.line(x0 - 46, y0 - 20 + i * 13, x0 - 34, y0 - 32 + i * 13, "ink", 1.1)
+    xe, ye = pts[-1]
+    f.line(xe, ye - 62, xe, ye - 10, "warn", 3, arrow=True)
+    f.text(xe - 10, ye - 46, "a person", "warn", 13, "end", bold=True)
+    f.line(xe + 16, y0, xe + 16, ye, "ink", 1.4)
+    f.line(xe + 11, y0, xe + 21, y0, "ink", 1.4)
+    f.line(xe + 11, ye, xe + 21, ye, "ink", 1.4)
+    f.text(xe + 24, (y0 + ye) / 2 + 4, "10.8 cm", "ink", 13, "start")
+    f.text(x0 + 8, y0 + 38, "bent most", "ink", 13, "start", bold=True)
+    f.text(xe, ye + 28, "straight", "ink", 13, "middle", bold=True)
+    f.text(x0, 238, "*x* = 0", "ink", 13)
+    f.text(xe, 238, "*x* = 3 m", "ink", 13)
+    return f
+
+
+@figure("sec-pixels")
+def _():
+    f = Fig(600, 320, "Brightness against the place in the row for nine pixels. The row before sharpening: 60, 60, 60, 80, 120, 160, 180, 180, 180, a gentle rise. The row after: 60, 60, 40, 60, 120, 180, 200, 180, 180. It dips to 40 just before the edge, rises more steeply and overshoots to 200 just after it.")
+    ax = _panel(f, (58, 34, 510, 236), (0.5, 9.5), (0, 220), (1, 20), (1, 2, 3, 4, 5, 6, 7, 8, 9), (0, 40, 80, 120, 160, 200))
+    ax.label(0.5, 220, "brightness", "ink", 13, "start", dx=10, dy=-12)
+    ax.label(9.5, 0, "pixel", "ink", 13, "end", dy=33)
+    before = (60, 60, 60, 80, 120, 160, 180, 180, 180)
+    after = (60, 60, 40, 60, 120, 180, 200, 180, 180)
+    for row, colour, w in ((before, "path", 2.4), (after, "warn", 2.8)):
+        for i in range(8):
+            ax.seg(i + 1, row[i], i + 2, row[i + 1], colour, w, dash=colour == "path")
+        for i, v in enumerate(row):
+            ax.dot(i + 1, v, colour, hollow=colour == "path")
+    ax.label(3, 40, "dark line", "warn", 13, "middle", dy=22, bold=True)
+    ax.label(7, 200, "bright line", "warn", 13, "middle", dy=-13, bold=True)
+    ax.label(3.9, 78, "before", "path", 13, "end", dx=-10, dy=-12, bold=True)
+    ax.label(5.75, 165, "after", "warn", 13, "end", dx=-14, dy=0, bold=True)
+    return f
+
+
+@figure("sec-paper")
+def _():
+    f = Fig(690, 390, "Left, two panels over x from −4 to 4. Upper: the curve 1.7159 times the hyperbolic tangent of two thirds of x, which passes through −1 at −1 and through 1 at 1 and levels off beyond. Lower: its second derivative, which has a peak of 0.587 near −1, passes 0 at 0 and has a trough of −0.587 near 1. Right: the cost E = 3(W − 2)² + 1, a bowl with its bottom at 2. Three searches start at 5. With the rate one sixth the first step lands at 2. With 0.1 the steps land at 3.2, 2.48 and 2.19. With 0.4 they land at −2.2 and 7.88, each higher than before.")
+    g = lambda x: 1.7159 * math.tanh(2 * x / 3)  # noqa: E731
+    b = lambda x: -1.7159 * 8 / 9 * math.tanh(2 * x / 3) * (1 - math.tanh(2 * x / 3) ** 2)  # noqa: E731
+    ax = _panel(f, (48, 34, 268, 150), (-4, 4), (-2, 2), (1, 1), (), (-2, -1, 0, 1, 2))
+    ax.label(-4, 2, "*f*(*x*)", "ink", 13, "start", dx=6, dy=-11)
+    bx = _panel(f, (48, 216, 268, 130), (-4, 4), (-0.8, 0.8), (1, 0.4), (-4, -2, 0, 2, 4), (-0.8, -0.4, 0, 0.4, 0.8), _one)
+    bx.label(-4, 0.8, "*f*″(*x*)", "ink", 13, "start", dx=6, dy=-11)
+    bx.label(4, -0.8, "*x*", "ink", 13, "end", dy=33)
+    for x in (-1, 1):
+        ax.seg(x, -2, x, g(x), "muted", 1.3, dash=True)
+        bx.seg(x, 0.8, x, b(x), "muted", 1.3, dash=True)
+    ax.plot(g, "path", 3, domain=(-4, 4))
+    bx.plot(b, "warn", 3, domain=(-4, 4))
+    for x in (-1, 1):
+        ax.dot(x, g(x), "ink")
+        bx.dot(x, b(x), "ink")
+    e = lambda w: 3 * (w - 2) ** 2 + 1  # noqa: E731
+    cx = _panel(f, (400, 34, 262, 312), (-4, 8.6), (0, 110), (2, 20), (-4, -2, 0, 2, 4, 6, 8), (0, 20, 40, 60, 80, 100))
+    cx.label(-4, 110, "cost *E*", "ink", 13, "start", dx=8, dy=-11)
+    cx.label(8.6, 0, "weight *W*", "ink", 13, "end", dy=33)
+    cx.plot(e, "path", 2.8, domain=(-3.9, 7.95))
+    for rate, colour, n, w in ((0.4, "warn", 2, 2.2), (0.1, "compare", 3, 2.2), (1 / 6, "done", 1, 2.6)):
+        p = 5.0
+        for _i in range(n):
+            q = p - rate * 6 * (p - 2)
+            cx.seg(p, e(p), q, e(q), colour, w, dash=rate == 0.1)
+            cx.dot(q, e(q), colour)
+            p = q
+    cx.dot(5, e(5), "ink")
+    cx.label(5, e(5), "start", "ink", 13, "start", dx=8, dy=6, bold=True)
+    cx.label(-2.2, e(-2.2), "0.4", "warn", 13, "end", dx=-9, dy=2, bold=True)
+    cx.label(7.88, e(7.88), "0.4", "warn", 13, "end", dx=-9, dy=0, bold=True)
+    cx.label(3.5, 14.5, "1/6", "done", 13, "end", dx=-9, dy=2, bold=True)
+    cx.label(3.2, e(3.2), "0.1", "compare", 13, "start", dx=10, dy=7, bold=True)
+    return f
