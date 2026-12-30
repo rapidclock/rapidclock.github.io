@@ -129,7 +129,7 @@ The strip on top is the memory. Below it is the tensor you see. Step through, an
 
 ## Moving axes is not re-reading
 
-Step 3 of the visual is a mistake that people really make. The shapes match, no error appears, and the network trains on noise. Here it is with a picture you can recognise:
+The third choice in the visual, `reshape`, is a mistake that people really make. The shapes match, no error appears, and the network trains on noise. Here it is with a picture you can recognise:
 
 ```python
 """Moving axes and re-reading numbers are different things."""

@@ -40,7 +40,7 @@ Take 32 examples, one layer, no dropout, no schedule, a fixed seed. Get that to 
 
 ## The loud ones
 
-Nine messages, each caused on purpose. Cover the last column and guess first.
+Nine messages, each caused on purpose. Say what you think is wrong before you look at the table below them.
 
 ```python
 """The messages you will meet in the first month, caused on purpose."""

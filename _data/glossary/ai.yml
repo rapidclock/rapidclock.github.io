@@ -1412,6 +1412,9 @@
 - term: "motion model"
   home: /ai/monte-carlo/particle-filters/
   definition: "The rule, with its noise, for how the hidden state changes from one step to the next."
+- term: "MPS"
+  home: /ai/pytorch/devices/
+  definition: "Metal Performance Shaders, Apple's library for work on its GPUs. In PyTorch, the name of the device on a Mac with an Apple chip."
 - term: "multi-armed bandit"
   also: ["bandit", "bandits"]
   home: /ai/monte-carlo/monte-carlo-tree-search/
@@ -2142,6 +2145,9 @@
   home: /ai/neural-networks/convolutional-networks/
   auto: false
   definition: "How many positions a convolution filter moves between one output and the next."
+- term: "strides"
+  home: /ai/pytorch/tensors/
+  definition: "How many places to jump in memory to reach the next row or column of a tensor. Transposing swaps them and moves no numbers."
 - term: "strike"
   also: ["strike price"]
   home: /ai/monte-carlo/project-option-pricing/
@@ -2231,6 +2237,10 @@
   also: ["TD learning"]
   home: /ai/monte-carlo/reinforcement-learning/
   definition: "Updating a value estimate after every step, towards the reward plus the estimated value of the next state, without waiting for the episode to end."
+- term: "tensor"
+  also: ["tensors"]
+  home: /ai/pytorch/tensors/
+  definition: "A block of numbers with a shape, a type and a place (CPU or GPU). In PyTorch it can also remember how it was made, so that gradients can be worked out."
 - term: "tensor parallelism"
   home: /ai/llms/advanced-pre-training/
   definition: "Dividing the arithmetic of one layer across workers, for example by giving each worker part of a weight matrix."

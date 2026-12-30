@@ -4,12 +4,12 @@
 import { Recorder } from "./engine.js";
 
 const W = 640;
-const H = 372;
+const H = 352;
 const LETTER = new Set([0, 4, 8, 9, 10, 11]); // an L in a 3 x 4 picture
 const SIZE = 42;
 const GAP = 6;
 const STRIP = { x: 34, y: 62 };
-const GRID = { x: 34, y: 158 };
+const GRID = { x: 34, y: 150 };
 
 const VIEWS = {
   x: { name: "x", shape: [3, 4], jumps: [4, 1], start: 0 },
@@ -18,15 +18,6 @@ const VIEWS = {
   slice: { name: "x[:, 1:3]", shape: [3, 2], jumps: [4, 1], start: 1 },
   view: { name: "x.T.view(12)", shape: [4, 3], jumps: [1, 4], start: 0, flat: true },
 };
-
-const CODE = [
-  "for row in range(rows):",
-  "  for col in range(cols):",
-  "    place = (start",
-  "      + row * row_jump",
-  "      + col * col_jump)",
-  "    show(memory[place])",
-];
 
 const stripX = (i) => STRIP.x + i * (SIZE + GAP) + SIZE / 2;
 const shade = (value) => (LETTER.has(value) ? "path" : undefined);
@@ -39,7 +30,7 @@ function draw(view, v) {
   const scene = [{ k: "text", id: "t1", x: STRIP.x, y: 22, text: "Memory: one long strip", variant: "title", anchor: "start", size: 15 }];
   for (let i = 0; i < 12; i++) {
     const state = i === v.now ? "active" : shade(i);
-    scene.push(cell(`m${i}`, stripX(i), STRIP.y, i, state, { sub: String(i) }));
+    scene.push(cell(`m${i}`, stripX(i), STRIP.y, i, state));
   }
   if (v.from != null && v.now != null && v.from !== v.now) {
     scene.push({ k: "edge", id: "hop", x1: stripX(v.from), y1: STRIP.y - 20, x2: stripX(v.now), y2: STRIP.y - 20, bend: v.now > v.from ? -14 : 14, arrow: true, state: v.bad ? "warn" : "active" });
@@ -60,7 +51,7 @@ function draw(view, v) {
     scene.push({ k: "text", id: `n${i}`, x: left, y: GRID.y - 8 + i * 27, text: line.text, anchor: "start", variant: "mono", size: 15, state: line.state });
   });
   if (v.copy) {
-    v.copy.forEach((value, i) => scene.push(cell(`c${i}`, stripX(i) * 0.6 + 254, GRID.y + 150, value, shade(value), { w: 26, h: 28 })));
+    v.copy.forEach((value, i) => scene.push(cell(`c${i}`, stripX(i) * 0.6 + 254, GRID.y + 40, value, shade(value), { w: 26, h: 28 })));
   }
   return scene;
 }
@@ -68,10 +59,10 @@ function draw(view, v) {
 function rule(view) {
   const [rows, cols] = view.shape;
   return [
-    { text: `shape     (${rows}, ${cols})` },
-    { text: `start     ${view.start}` },
-    { text: `row jump  ${view.jumps[0]}` },
-    { text: `col jump  ${view.jumps[1]}` },
+    { text: `shape (${rows}, ${cols})` },
+    { text: `start at place ${view.start}` },
+    { text: `next row: jump ${view.jumps[0]}` },
+    { text: `next column: jump ${view.jumps[1]}` },
   ];
 }
 
@@ -93,7 +84,7 @@ function read(id, view) {
   const rec = new Recorder(() => draw(view, v));
   const [rows, cols] = view.shape;
   const panels = (place) => [{ label: "Place", value: place ?? "–" }];
-  rec.snap(INTRO[id], { line: 1, panels: panels() });
+  rec.snap(INTRO[id], { panels: panels() });
   for (let r = 0; r < rows; r++) {
     v.grid[r] = [];
     for (let c = 0; c < cols; c++) {
@@ -108,22 +99,22 @@ function read(id, view) {
         c === 0 && r > 0
           ? `Row ${r} begins at place ${place}: ${r} row jump${r > 1 ? "s" : ""} of ${view.jumps[0]} from the start.`
           : `Row ${r}, column ${c}: ${sum}. Fetch the number at place ${place}.`,
-        { line: c === 0 && r > 0 ? 4 : 5, panels: panels(place) },
+        { panels: panels(place) },
       );
     }
   }
   v.at = v.now = v.from = null;
   v.notes = rule(view);
-  rec.snap(END[id], { line: 6, panels: panels() });
+  rec.snap(END[id], { panels: panels() });
   return rec.frames;
 }
 
 function fail(view) {
   const order = [];
   for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) order.push(r + 4 * c);
-  const v = { grid: [0, 1, 2, 3].map((r) => [0, 1, 2].map((c) => r + 4 * c)), at: null, now: null, from: null, notes: [{ text: "wanted: one row of 12" }, { text: "start  0" }, { text: "jump   ?" }] };
+  const v = { grid: [0, 1, 2, 3].map((r) => [0, 1, 2].map((c) => r + 4 * c)), at: null, now: null, from: null, notes: [{ text: "wanted: one row of 12" }, { text: "start at place 0" }, { text: "jump: ?" }] };
   const rec = new Recorder(() => draw(view, v));
-  rec.snap("view(12) wants to read x.T as one long row, without copying. A single row has a start and one jump. Which jump gives the order 0, 4, 8, 1, 5, 9 ...?", { line: 1 });
+  rec.snap("view(12) wants to read x.T as one long row, without copying. A single row has a start and one jump. Which jump gives the order 0, 4, 8, 1, 5, 9 ...?");
   const jumps = [];
   for (let i = 0; i < 4; i++) {
     v.from = v.now;
@@ -131,18 +122,16 @@ function fail(view) {
     v.at = [Math.floor(i / 3), i % 3];
     if (i) jumps.push(order[i] - order[i - 1]);
     v.bad = i === 3;
-    v.notes = [{ text: "wanted: one row of 12" }, { text: "start  0" }, { text: `jumps  ${jumps.join(", ") || "?"}`, state: v.bad ? "warn" : undefined }];
+    v.notes = [{ text: "wanted: one row of 12" }, { text: "start at place 0" }, { text: `jumps: ${jumps.join(", ") || "?"}`, state: v.bad ? "warn" : undefined }];
     rec.snap(
-      i === 0 ? "The first number is at place 0." : i < 3 ? `Then place ${order[i]}: a jump of 4.` : "Then place 1: a jump of -7. So one jump isn't enough. With 4 you would land on place 12, behind the end of the strip.",
-      { line: 5 },
-    );
+      i === 0 ? "The first number is at place 0." : i < 3 ? `Then place ${order[i]}: a jump of 4.` : "Then place 1: a jump of -7. So one jump isn't enough. With 4 you would land on place 12, behind the end of the strip.");
   }
   v.now = v.from = v.at = null;
   v.notes = [{ text: "RuntimeError: view size is", state: "warn" }, { text: "not compatible with input", state: "warn" }, { text: "tensor's size and stride", state: "warn" }];
-  rec.snap("view never copies, so it gives up and says why: the size you asked for doesn't fit the jumps (PyTorch calls them strides).", { line: 5 });
+  rec.snap("view never copies, so it gives up and says why: the size you asked for doesn't fit the jumps (PyTorch calls them strides).");
   v.notes = [{ text: "x.T.reshape(12): a new strip" }];
   v.copy = order;
-  rec.snap("reshape helps itself: it copies the numbers into a new strip, in the order you see them. From then on it's a tensor of its own, and writing into it doesn't change x.", { line: 6 });
+  rec.snap("reshape helps itself: it copies the numbers into a new strip, in the order you see them. From then on it's a tensor of its own, and writing into it doesn't change x.");
   return rec.frames;
 }
 
@@ -154,7 +143,7 @@ export default {
     ["active", "being fetched"],
     ["warn", "doesn't fit"],
   ],
-  code: CODE,
+  layout: "wide",
   fields: [
     {
       name: "view",

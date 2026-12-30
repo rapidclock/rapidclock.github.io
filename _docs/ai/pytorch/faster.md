@@ -17,7 +17,7 @@ next:
 
 A run that takes ten minutes gets repeated twenty times a day. One that takes ten hours gets one try, and you hope. Speed decides how much you can learn about your own problem.
 
-The internet is full of switches that "make PyTorch twice as fast". Each of them does, for somebody. On this page we tried them on two real computers. One of the switches made training three times faster on the first, and a hundred times slower on the second.
+The internet is full of switches that "make PyTorch twice as fast". Each of them does, for somebody. On this page we tried them on two real computers. One of the switches made training nearly three times faster on the first, and a hundred times slower on the second.
 
 ## The mental model
 

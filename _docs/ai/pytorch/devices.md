@@ -86,7 +86,7 @@ trained on: cpu
 learned it: True
 ```
 
-On a Mac with an Apple chip the first line says `mps`, on a machine with an NVIDIA card `cuda`. MPS stands for Metal Performance Shaders, Apple's library for work on the GPU. You will also see the older way of asking, and it still works: `torch.cuda.is_available()` and `torch.backends.mps.is_available()`.
+On a Mac with an Apple chip the first line says `mps`, on a machine with an NVIDIA card `cuda`. **MPS** stands for Metal Performance Shaders, Apple's library for work on the GPU. You will also see the older way of asking, and it still works: `torch.cuda.is_available()` and `torch.backends.mps.is_available()`.
 
 Two habits make this painless. Pick the device **once**, at the top. And if you make a tensor inside `forward`, make it where the input is: `torch.zeros(n, device=x.device)`.
 
