@@ -505,7 +505,7 @@ So the robot was almost looking the right way with its second reading.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) The normal vector is (−f_x, −f_y, 1), divided by its length:
+(a) The normal vector is (−$$f_{x}$$, −$$f_{y}$$, 1), divided by its length:
 
 $$\mathbf n \cdot \mathbf s = \frac{0.5f_x - 0.5f_y + 0.707}{\sqrt{1 + f_x^2 + f_y^2}}$$
 

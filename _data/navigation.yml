@@ -1472,6 +1472,8 @@
       url: /math/multivariable-calculus/gradient-and-directional-derivatives/
     - title: The Chain Rule in Several Variables
       url: /math/multivariable-calculus/chain-rule-in-several-variables/
+    - title: "Jacobians, Hessians and Second-Order Approximation"
+      url: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
   - title: Glossary
     url: /math/glossary/
 - title: Languages

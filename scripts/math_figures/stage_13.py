@@ -815,3 +815,174 @@ def _():
     f.text(618, ax.Y(0) + 14, "u", "ink", 14)
     f.text(ax.X(0) + 14, 26, "v", "ink", 14)
     return f
+
+
+# -- 13.5 jacobians, hessians and second-order approximation -------------------------
+
+
+def _motor(f, x, y, r=10):
+    """A motor with its axle."""
+    f.hollow(x, y, "ink", r)
+    f.dot(x, y, "ink", 3)
+
+
+def _ten(p):
+    """Ten to the power p, with a raised exponent."""
+    return "10" + str(p).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")) if p else "1"
+
+
+def _pen(a, b, wide=125.0):
+    """Where the pen hangs when the strings have the lengths a and b; the depth is counted downwards."""
+    x = (a * a - b * b + wide * wide) / (2 * wide)
+    return x, math.sqrt(max(a * a - x * x, 0.0))
+
+
+@figure("mj-wall")
+def _():
+    f = Fig(620, 390, "Left: a wall with two motors at the upper corners, 125 centimetres apart, and a pen on two strings at 90 to the right and 120 down. Two arrows at the pen point along the strings. Right, enlarged: the asked level line and the drawn line, which hangs 1.3 centimetres lower in the middle.")
+    at = lambda x, y: (34 + 2.15 * x, 40 + 2.15 * y)  # noqa: E731
+    f.rect(*at(-8, -8), 141 * 2.15, 158 * 2.15, "muted", None, 1.2)
+    (x1, y1), (x2, y2), (px, py) = at(0, 0), at(125, 0), at(90, 120)
+    f.line(x1, y1, px, py, "path", 2.4)
+    f.line(x2, y2, px, py, "path", 2.4)
+    f.text(*at(42, 68), "a = 150", "path", 14, "end", bold=True)
+    f.text(*at(101, 66), "b = 125", "path", 14, "end", bold=True)
+    f.line(*at(50, 120), *at(90, 120), "done", 3)
+    f.line(px, py, *at(90 + 0.6 * 21, 120 + 0.8 * 21), "active", 3, arrow=True)
+    f.line(px, py, *at(90 - 0.28 * 21, 120 + 0.96 * 21), "active", 3, arrow=True)
+    _motor(f, x1, y1)
+    _motor(f, x2, y2)
+    f.dot(px, py, "ink", 5.5)
+    f.text(*at(62.5, -1), "125 cm", "ink", 13)
+    ax = _panel(f, (376, 96, 216, 190), (50, 90), (-1.6, 0.4), (10, 0.5), (50, 60, 70, 80, 90), ())
+    ax.seg(50, 0, 90, 0, "done", 3)
+    ends = (math.hypot(50, 120), math.hypot(75, 120)), (150.0, 125.0)
+    pts = []
+    for i in range(61):
+        t = i / 60
+        x, y = _pen(*(p + t * (q - p) for p, q in zip(*ends)))
+        pts.append((ax.X(min(max(x, 50), 90)), ax.Y(120 - y)))
+    f.poly(pts, "compare", None, 3)
+    ax.label(70, 0, "asked", "done", 14, dy=-12, bold=True)
+    ax.label(70, -1.317, "drawn", "compare", 14, dy=16, bold=True)
+    for v, s in ((0, "0"), (-1, "−1 cm")):
+        f.text(368, ax.Y(v), s, "muted", 12, "end")
+    f.text(484, 72, "the belly, enlarged", "ink", 14, bold=True)
+    f.text(484, 318, "cm from the left motor", "ink", 13)
+    return f
+
+
+@figure("mj-net")
+def _():
+    f = Fig(470, 420, "Arcs around two motors at the upper corners, every 10 centimetres of string. Near the line between the motors their cells are long and thin, further down nearly square, and at the bottom a little flattened.")
+    k = 3.0
+    at = lambda x, y: (47 + k * x, 34 + k * y)  # noqa: E731
+    for colour, turn in (("path", False), ("done", True)):
+        for r in range(20, 190, 10):
+            pts, runs = [], []
+            for i in range(1441):
+                t = math.pi * i / 1440
+                x, y = r * math.cos(t), r * math.sin(t)
+                if turn:
+                    x = 125 - x
+                if 0 <= x <= 125 and 0 <= y <= 120:
+                    pts.append(at(x, y))
+                elif pts:
+                    runs.append(pts)
+                    pts = []
+            runs.append(pts)
+            for run in runs:
+                if len(run) > 1:
+                    f.poly(run, colour, None, 1.3)
+    f.rect(*at(0, 0), 125 * k, 120 * k, "muted", None, 1)
+    for x in (0, 125):
+        _motor(f, *at(x, 0), 9)
+    f.text(235, 14, "thin cells: danger", "compare", 14, bold=True)
+    f.text(235, 408, "wide cells: safe", "ink", 14, bold=True)
+    return f
+
+
+@figure("mj-side")
+def _():
+    f = Fig(540, 250, "A long string from a motor on the left to a point. A step s at a right angle to it leads to a new end. An arc with the old length around the motor cuts the new string; the small piece beyond the arc is marked s squared over 2r.")
+    ox, oy, r, s = 40, 196, 400, 150
+    f.line(ox, oy, ox + r, oy, "path", 2.8)
+    f.line(ox, oy, ox + r, oy - s, "path", 2.8)
+    f.line(ox + r, oy, ox + r, oy - s, "active", 3.2, arrow=True)
+    arc = [(ox + r * math.cos(t / 60), oy - r * math.sin(t / 60)) for t in range(0, 23)]
+    f.poly(arc, "muted", None, 2.4, dash=True)
+    far = math.hypot(r, s)
+    cx, cy = ox + r * r / far, oy - r * s / far
+    f.line(cx, cy, ox + r, oy - s, "compare", 6)
+    _motor(f, ox, oy, 9)
+    f.text(ox + 210, oy + 18, "r", "path", 16, bold=True)
+    f.text(ox + r + 16, oy - 70, "s", "active", 16, "start", bold=True)
+    f.text(ox + r - 44, oy - s + 2, "about s²/(2r)", "compare", 15, "end", bold=True)
+    return f
+
+
+@figure("mj-loader")
+def _():
+    f = Fig(620, 290, "The upper end of an arm, twice. Left: the arm gets 2 metres longer at the same angle, and the crate goes 1 metre to the right and 1.7 metres up. Right: the arm gets half a metre longer and turns down a little, and the crate goes 1 metre to the right at the same height.")
+    k = 40
+    for ox, (r, t), colour, head in ((20, (22.0, math.radians(60)), "compare", "angle held"), (330, (20.5, math.radians(60) - 0.0433), "done", "height held")):
+        at = lambda x, y, ox=ox: (ox + k * (x - 6.8), 262 - k * (y - 13.6))  # noqa: E731
+        end = lambda r, t: (r * math.cos(t), r * math.sin(t))  # noqa: E731
+        cut = lambda r, t: (13.6 / math.tan(t), 13.6)  # noqa: E731
+        a, old, new = math.radians(60), end(20, math.radians(60)), end(r, t)
+        f.line(*at(6.9, old[1]), *at(13.4, old[1]), "muted", 1.4, dash=True)
+        f.line(*at(*cut(20, a)), *at(*old), "path", 7)
+        f.line(*at(*cut(r, t)), *at(*new), colour, 3)
+        f.line(*at(old[0], old[1] - 1.6), *at(new[0], old[1] - 1.6), "ink", 2, arrow=True)
+        f.text(at(new[0], 0)[0] + 10, at(0, old[1] - 1.6)[1], "1 m", "ink", 14, "start", bold=True)
+        f.line(*at(old[0], old[1] - 0.25), *at(old[0], old[1] - 1.9), "muted", 1.2)
+        f.line(*at(new[0], new[1] - 0.25), *at(new[0], old[1] - 1.9), "muted", 1.2)
+        for place, c in ((old, "path"), (new, colour)):
+            x, y = at(*place)
+            f.rect(x - 9, y - 9, 18, 18, c, c, 2)
+        f.text(ox + 140, 14, head, colour, 15, bold=True)
+        x, y = at(*new)
+        f.text(x + 18, y - 14, "r = 22, 60°" if colour == "compare" else "r = 20.5, 57.5°", colour, 14, "start", bold=True)
+        x, y = at(*old)
+        f.text(x - 18, y - 14, "r = 20, 60°", "path", 14, "end", bold=True)
+    return f
+
+
+@figure("mj-roof")
+def _():
+    f = Fig(500, 340, "A roof in space over a square floor, drawn with two families of straight lines. Two opposite corners are high, the other two touch the floor.")
+    s = _Space(f, 250, 226, 17, ex=(0.92, 0.36), ey=(0.92, -0.36), ez=(0, -1.25))
+    roof = lambda x, y: 3 + x * y / 12  # noqa: E731
+    corners = ((-6, -6), (6, -6), (6, 6), (-6, 6))
+    for (x1, y1), (x2, y2) in zip(corners, corners[1:] + corners[:1]):
+        s.seg((x1, y1, 0), (x2, y2, 0), "muted", 1.4, dash=True)
+    for x, y in ((6, 6), (-6, -6)):
+        s.seg((x, y, 0), (x, y, 6), "muted", 1.6)
+    for i in range(-6, 7):
+        s.seg((i, -6, roof(i, -6)), (i, 6, roof(i, 6)), "path", 1.9)
+        s.seg((-6, i, roof(-6, i)), (6, i, roof(6, i)), "done", 1.9)
+    return f
+
+
+@figure("mj-digits")
+def _():
+    f = Fig(520, 310, "The error against the step r, both in powers of ten. From the right it falls in a straight line down to about ten to the minus eight, and further to the left it rises again in jumps.")
+    ax = _panel(f, (70, 26, 420, 226), (-15, 0), (-9, 1), (1, 1), (), ())
+    grad = lambda a, b: ((a * b - 3) * b, (a * b - 3) * a)  # noqa: E731
+    pts = []
+    for i in range(0, 57):
+        p = -14 + i / 4
+        r = 10**p
+        g = [(u - v) / r for u, v in zip(grad(2 + r, 1 - r), grad(2.0, 1.0))]
+        pts.append((p, math.log10(max(math.hypot(g[0], g[1] + 3), 1e-9))))
+    for (u, v), (w, z) in zip(pts, pts[1:]):
+        ax.seg(u, v, w, z, "active", 2.2)
+    for v in (-15, -10, -5, 0):
+        f.text(ax.X(v), ax.Y(-9) + 16, _ten(v), "muted", 12.5)
+    for v in (-8, -4, 0):
+        f.text(62, ax.Y(v), _ten(v), "muted", 12.5, "end")
+    f.text(280, 298, "the step r", "ink", 13.5)
+    f.text(14, 12, "the error", "ink", 13.5, "start")
+    ax.label(-0.3, -6.5, "step too large", "ink", 14, "end", bold=True)
+    ax.label(-14.6, -6.5, "digits run out", "ink", 14, "start", bold=True)
+    return f

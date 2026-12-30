@@ -339,17 +339,17 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) f_x = 8xy. f_y = 4x² − 6y.
+(a) $$f_{x}$$ = 8xy. $$f_{y}$$ = 4x² − 6y.
 
 (b) $$f_x = y\,e^{xy}$$ and $$f_y = x\,e^{xy}$$, by the chain rule. The inner derivative is the other letter.
 
 (c) By the quotient rule, for x: (1 · (x + y) − x · 1)/(x + y)² = y/(x + y)². For y, x is a constant factor: −x/(x + y)².
 
-(d) f_x = x/√(x² + y²), and f_y = y/√(x² + y²). These are the cosine and the sine of the direction from the origin to the point.
+(d) $$f_{x}$$ = x/√(x² + y²), and $$f_{y}$$ = y/√(x² + y²). These are the cosine and the sine of the direction from the origin to the point.
 
 (e) For x it is a power, for y an exponential function: $$f_x = y\,x^{y-1}$$ and $$f_y = x^y \ln x$$. The two rules that people like to mix up stand side by side here. In lesson 9.6 the derivative of xˣ turned out to be the sum of the two, and in lesson 13.4 you will see why.
 
-**Check.** (c) at (3, 1): f_x = 1/16 = 0.0625. The slice gives 3.01/4.01 − 3/4 = 0.000623, for a step of 0.01.
+**Check.** (c) at (3, 1): $$f_{x}$$ = 1/16 = 0.0625. The slice gives 3.01/4.01 − 3/4 = 0.000623, for a step of 0.01.
 
 **Answer:** (a) 8xy and 4x² − 6y. (b) y e^(xy) and x e^(xy). (c) y/(x + y)² and −x/(x + y)². (d) x/√(x² + y²) and y/√(x² + y²). (e) y x^(y−1) and xʸ ln x.
 
@@ -417,11 +417,11 @@ $$\begin{aligned} \frac{13.0 - 11.0 - 15.8 + 12.6}{4 \cdot 2} &= \frac{-1.2}{8} 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) f_x = 3x²y + 2y² and f_y = x³ + 4xy. So f_xx = 6xy, f_yy = 4x. Mixed: from f_x by y: 3x² + 4y. From f_y by x: 3x² + 4y.
+(a) $$f_{x}$$ = 3x²y + 2y² and $$f_{y}$$ = x³ + 4xy. So $$f_{xx}$$ = 6xy, $$f_{yy}$$ = 4x. Mixed: from $$f_{x}$$ by y: 3x² + 4y. From $$f_{y}$$ by x: 3x² + 4y.
 
-(b) f_x = 1/(x + 2y) and f_y = 2/(x + 2y). So f_xx = −1/(x + 2y)², f_yy = −4/(x + 2y)². Mixed: −2/(x + 2y)² both times.
+(b) $$f_{x}$$ = 1/(x + 2y) and $$f_{y}$$ = 2/(x + 2y). So $$f_{xx}$$ = −1/(x + 2y)², $$f_{yy}$$ = −4/(x + 2y)². Mixed: −2/(x + 2y)² both times.
 
-(c) f_x = sin y and f_y = x cos y. So f_xx = 0, f_yy = −x sin y. Mixed: cos y both times.
+(c) $$f_{x}$$ = sin y and $$f_{y}$$ = x cos y. So $$f_{xx}$$ = 0, $$f_{yy}$$ = −x sin y. Mixed: cos y both times.
 
 **Check.** The mixed derivatives agree in all three, as they must.
 
@@ -446,7 +446,7 @@ $$\begin{aligned} \frac{13.0 - 11.0 - 15.8 + 12.6}{4 \cdot 2} &= \frac{-1.2}{8} 
 
 (c) False. xy/(x² + y²), with 0 at the origin, has both slopes 0 there and is not continuous.
 
-(d) True on a rectangle. D = hk · f_xy is then 0 for every smaller rectangle, and by Problem 13 of the last lesson f has this form.
+(d) True on a rectangle. D = hk · $$f_{xy}$$ is then 0 for every smaller rectangle, and by Problem 13 of the last lesson f has this form.
 
 (e) True. The definition uses only f(2 + h, 5) and f(2, 5). All other values of f do not matter.
 
@@ -612,11 +612,11 @@ $$f(x, y) = xy \cdot \frac{x^2 - y^2}{x^2 + y^2}$$
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) f(0, y) = 0. And f(h, y)/h = y · (h² − y²)/(h² + y²), which goes to y · (−1) = −y as h goes to 0. So f_x(0, y) = −y. This holds for y = 0, too, because f(h, 0) = 0.
+(a) f(0, y) = 0. And f(h, y)/h = y · (h² − y²)/(h² + y²), which goes to y · (−1) = −y as h goes to 0. So $$f_{x}$$(0, y) = −y. This holds for y = 0, too, because f(h, 0) = 0.
 
-(b) f(x, k)/k = x · (x² − k²)/(x² + k²), which goes to x. So f_y(x, 0) = x.
+(b) f(x, k)/k = x · (x² − k²)/(x² + k²), which goes to x. So $$f_{y}$$(x, 0) = x.
 
-(c) f_xy(0, 0) is the slope of f_x(0, y) = −y along y: −1. f_yx(0, 0) is the slope of f_y(x, 0) = x along x: +1. *Two different numbers.*
+(c) $$f_{xy}$$(0, 0) is the slope of $$f_{x}$$(0, y) = −y along y: −1. $$f_{yx}$$(0, 0) is the slope of $$f_{y}$$(x, 0) = x along x: +1. *Two different numbers.*
 
 (d) The mixed derivative exists at the origin, but it is not continuous there. Its values near the origin depend on the direction from which one comes, and so shrinking rectangles have no common limit: long flat ones give another number than tall narrow ones. In a formula from practice, without such a seam, you will not meet this.
 
@@ -628,23 +628,23 @@ $$f(x, y) = xy \cdot \frac{x^2 - y^2}{x^2 + y^2}$$
 
 **12.** Somebody gives you the two partial derivatives and wants the function back.
 
-- (a) f_x = 2xy + 1 and f_y = x² + 3y². Find f.
-- (b) f_x = y and f_y = −x. Try the same. Where does it break?
+- (a) $$f_{x}$$ = 2xy + 1 and $$f_{y}$$ = x² + 3y². Find f.
+- (b) $$f_{x}$$ = y and $$f_{y}$$ = −x. Try the same. Where does it break?
 - (c) Give a quick test that tells before any work whether there can be such an f.
-- (d) For which number c is there an f with f_x = cxy + y² and f_y = 3x² + 2xy? Find it.
+- (d) For which number c is there an f with $$f_{x}$$ = cxy + y² and $$f_{y}$$ = 3x² + 2xy? Find it.
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Undo ∂/∂x, with y as a constant: f = x²y + x + g(y). The "constant" of integration may contain y. Now f_y = x² + g′(y) must be x² + 3y². So g′ = 3y², g = y³ + c, and f = x²y + x + y³ + c.
+(a) Undo ∂/∂x, with y as a constant: f = x²y + x + g(y). The "constant" of integration may contain y. Now $$f_{y}$$ = x² + g′(y) must be x² + 3y². So g′ = 3y², g = y³ + c, and f = x²y + x + y³ + c.
 
-(b) f_x = y gives f = xy + g(y). Then f_y = x + g′(y), which must be −x. So g′(y) = −2x. But g′ may not contain x. There is no such function.
+(b) $$f_{x}$$ = y gives f = xy + g(y). Then $$f_{y}$$ = x + g′(y), which must be −x. So g′(y) = −2x. But g′ may not contain x. There is no such function.
 
 (c) If there is an f, then its mixed derivatives must agree: ∂(first)/∂y = ∂(second)/∂x. In (a): 2x and 2x. In (b): 1 and −1.
 
 (d) ∂/∂y of the first is cx + 2y, ∂/∂x of the second is 6x + 2y. So c = 6. Then f = 3x²y + xy² + const.
 
-**Check.** (d): f_x = 6xy + y², f_y = 3x² + 2xy.
+**Check.** (d): $$f_{x}$$ = 6xy + y², $$f_{y}$$ = 3x² + 2xy.
 
 In Stage 16 this test decides whether a field of forces has an energy.
 
@@ -664,15 +664,15 @@ In Stage 16 this test decides whether a field of forces has an energy.
 
 (a) 12√(tx · ty) = 12t√(xy).
 
-(b) x · f_x + y · f_y = f. This is *Euler's equation*. Rate times amount, added up over all ingredients, gives back the whole.
+(b) x · $$f_{x}$$ + y · $$f_{y}$$ = f. This is *Euler's equation*. Rate times amount, added up over all ingredients, gives back the whole.
 
-(c) Q_x = 6√(y/x) = 6 · 1.5 = 9 cakes per hour of help. Q_y = 6√(x/y) = 6 · 0.667 = 4 cakes per hour of the oven. Then 4 · 9 + 9 · 4 = 36 + 36 = 72 = Q. Nothing is left over. When everything is paid by what its last hour brings, exactly everything is given away.
+(c) $$Q_{x}$$ = 6√(y/x) = 6 · 1.5 = 9 cakes per hour of help. $$Q_{y}$$ = 6√(x/y) = 6 · 0.667 = 4 cakes per hour of the oven. Then 4 · 9 + 9 · 4 = 36 + 36 = 72 = Q. Nothing is left over. When everything is paid by what its last hour brings, exactly everything is given away.
 
-(d) The derivative of t² at t = 1 is 2, so x f_x + y f_y = 2f. Paid by the last hour, one would have to give away twice as much as there is. With growing returns this rule for pay cannot work.
+(d) The derivative of t² at t = 1 is 2, so x $$f_{x}$$ + y $$f_{y}$$ = 2f. Paid by the last hour, one would have to give away twice as much as there is. With growing returns this rule for pay cannot work.
 
 **Check.** For (d) try f = xy: x · y + y · x = 2xy.
 
-**Answer:** (a) Yes. (b) x f_x + y f_y = f. (c) 9 and 4 cakes per hour, and nothing is left. (d) x f_x + y f_y = 2f.
+**Answer:** (a) Yes. (b) x $$f_{x}$$ + y $$f_{y}$$ = f. (c) 9 and 4 cakes per hour, and nothing is left. (d) x $$f_{x}$$ + y $$f_{y}$$ = 2f.
 
 </details>
 

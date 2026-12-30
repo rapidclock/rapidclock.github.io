@@ -8,7 +8,7 @@ prereqs:
   - /math/multivariable-calculus/gradient-and-directional-derivatives/
   - /math/differential-calculus/the-chain-rule/
 next:
-  - /math/multivariable-calculus/
+  - /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
 ---
 
 ## The problem
@@ -96,7 +96,7 @@ $$\begin{aligned} \frac{\partial z}{\partial r} &= \frac{\partial z}{\partial x}
 
 Nothing new has happened. When r moves, θ waits, and the change runs over the roads that start at r.
 
-For polar coordinates, x = r cos θ and y = r sin θ. Walk outwards (r grows), and x gains cos θ and y gains sin θ for each metre. So ∂z/∂r = z_x cos θ + z_y sin θ. That is the slope in the direction away from the origin, a directional derivative.
+For polar coordinates, x = r cos θ and y = r sin θ. Walk outwards (r grows), and x gains cos θ and y gains sin θ for each metre. So ∂z/∂r = $$z_{x}$$ cos θ + $$z_{y}$$ sin θ. That is the slope in the direction away from the origin, a directional derivative.
 
 ### Step 6: One walk back instead of a million walks forward
 
@@ -274,7 +274,7 @@ Thirteen problems. Work each one on paper before you open its solution.
 
 (a) 2x · (−3 sin t) + 2y · 3 cos t = −18 cos t sin t + 18 sin t cos t = 0. Of course: z = 9 on the whole circle.
 
-(b) x = 4, y = −1. The rates: z_x = y² = 1, z_y = 2xy = −8, x′ = 2t = 4, y′ = −1. So 1 · 4 + (−8)(−1) = 12.
+(b) x = 4, y = −1. The rates: $$z_{x}$$ = y² = 1, $$z_{y}$$ = 2xy = −8, x′ = 2t = 4, y′ = −1. So 1 · 4 + (−8)(−1) = 12.
 
 (c) Both rates of z are 1/(x + y) = 1/(3eᵗ). So (eᵗ + 2eᵗ)/(3eᵗ) = 1.
 
@@ -294,21 +294,21 @@ Thirteen problems. Work each one on paper before you open its solution.
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) Three roads: f_x x′ + f_y y′ + f_z z′.
+(a) Three roads: $$f_{x}$$ x′ + $$f_{y}$$ y′ + $$f_{z}$$ z′.
 
-(b) Two roads from v: f_x x_v + f_y y_v.
+(b) Two roads from v: $$f_{x}$$ $$x_{v}$$ + $$f_{y}$$ $$y_{v}$$.
 
-(c) x reaches z directly and over y: dz/dx = f_x + f_y g′(x).
+(c) x reaches z directly and over y: dz/dx = $$f_{x}$$ + $$f_{y}$$ g′(x).
 
-(d) From t: over x to z; over x and then y to z; directly to y and then to z. Three roads: f_x h′ + f_y g_x h′ + f_y g_t.
+(d) From t: over x to z; over x and then y to z; directly to y and then to z. Three roads: $$f_{x}$$ h′ + $$f_{y}$$ $$g_{x}$$ h′ + $$f_{y}$$ $$g_{t}$$.
 
-**Check.** (c) with f = xy and g = x²: f_x + f_y g′ = x² + x · 2x = 3x². And z = x³.
+**Check.** (c) with f = xy and g = x²: $$f_{x}$$ + $$f_{y}$$ g′ = x² + x · 2x = 3x². And z = x³.
 
-**Answer:** (a) f_x x′ + f_y y′ + f_z z′. (b) f_x x_v + f_y y_v. (c) f_x + f_y g′. (d) f_x h′ + f_y g_x h′ + f_y g_t.
+**Answer:** (a) $$f_{x}$$ x′ + $$f_{y}$$ y′ + $$f_{z}$$ z′. (b) $$f_{x}$$ $$x_{v}$$ + $$f_{y}$$ $$y_{v}$$. (c) $$f_{x}$$ + $$f_{y}$$ g′. (d) $$f_{x}$$ h′ + $$f_{y}$$ $$g_{x}$$ h′ + $$f_{y}$$ $$g_{t}$$.
 
 </details>
 
-**3.** At a certain point all rates are known: z_x = 3, z_y = −2, x_u = 1, x_v = 2, y_u = 4, y_v = −1.
+**3.** At a certain point all rates are known: $$z_{x}$$ = 3, $$z_{y}$$ = −2, $$x_{u}$$ = 1, $$x_{v}$$ = 2, $$y_{u}$$ = 4, $$y_{v}$$ = −1.
 
 - (a) Find ∂z/∂u and ∂z/∂v.
 - (b) u grows by 0.01 and v by 0.03. By how much does z change?
@@ -452,7 +452,7 @@ $$x^{1/x}\left(\frac{1}{x^2} - \frac{\ln x}{x^2}\right) = x^{1/x}\cdot\frac{1 - 
 
 **9.** *The slope does not care about your grid.* Let z = f(x, y), with x = r cos θ and y = r sin θ.
 
-- (a) Find z_r and z_θ.
+- (a) Find $$z_{r}$$ and $$z_{\theta}$$.
 - (b) Show that $$z_x^2 + z_y^2 = z_r^2 + \tfrac{1}{r^2}z_\theta^2$$.
 - (c) What does the left side mean? Why must there be a 1/r² on the right?
 - (d) A radar at the origin finds: outwards it gets warmer by 0.3 degrees per kilometre. At a distance of 20 kilometres it gets warmer by 8 degrees per radian when one turns to the left. How large is the greatest slope there?
@@ -460,15 +460,15 @@ $$x^{1/x}\left(\frac{1}{x^2} - \frac{\ln x}{x^2}\right) = x^{1/x}\cdot\frac{1 - 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) z_r = z_x cos θ + z_y sin θ. z_θ = −z_x r sin θ + z_y r cos θ.
+(a) $$z_{r}$$ = $$z_{x}$$ cos θ + $$z_{y}$$ sin θ. $$z_{\theta}$$ = −$$z_{x}$$ r sin θ + $$z_{y}$$ r cos θ.
 
-(b) z_θ/r = −z_x sin θ + z_y cos θ. Square both and add. The mixed terms cancel, and cos² + sin² = 1 leaves z_x² + z_y².
+(b) $$z_{\theta}$$/r = −$$z_{x}$$ sin θ + $$z_{y}$$ cos θ. Square both and add. The mixed terms cancel, and cos² + sin² = 1 leaves $$z_{x}^2$$ + $$z_{y}^2$$.
 
-(c) It is the square of the length of the gradient. A step of one radian is r kilometres long. To get a slope per kilometre one must divide z_θ by r, and in the square by r².
+(c) It is the square of the length of the gradient. A step of one radian is r kilometres long. To get a slope per kilometre one must divide $$z_{\theta}$$ by r, and in the square by r².
 
 (d) 8 : 20 = 0.4 degrees per kilometre to the left. √(0.3² + 0.4²) = 0.5 degrees per kilometre.
 
-**Check.** f = x: z_r = cos θ, z_θ = −r sin θ. Then cos²θ + sin²θ = 1. ✓
+**Check.** f = x: $$z_{r}$$ = cos θ, $$z_{\theta}$$ = −r sin θ. Then cos²θ + sin²θ = 1. ✓
 
 **Answer:** (a) See above. (b) Squares and cos² + sin² = 1. (c) The square of the steepest slope; a radian is r long. (d) 0.5 degrees per kilometre.
 
@@ -506,25 +506,25 @@ F = 320, S = 920, Q = 23, P = 35.
 
 **11.** In lesson 13.2 you found that every function F(x − ct) + G(x + ct) satisfies the wave equation $$u_{tt} = c^2u_{xx}$$. Are there others?
 
-- (a) Use the new letters ξ = x − ct and η = x + ct. Write u_x and u_t with u_ξ and u_η.
-- (b) Do it again for u_xx and u_tt.
+- (a) Use the new letters ξ = x − ct and η = x + ct. Write $$u_{x}$$ and $$u_{t}$$ with $$u_{\xi}$$ and $$u_{\eta}$$.
+- (b) Do it again for $$u_{xx}$$ and $$u_{tt}$$.
 - (c) What does the wave equation become?
 - (d) Solve it. What have you proved?
 
 <details class="check" markdown="1">
 <summary>Solution</summary>
 
-(a) ξ_x = 1, η_x = 1, ξ_t = −c, η_t = c. So u_x = u_ξ + u_η, and u_t = c(u_η − u_ξ).
+(a) $$\xi_{x}$$ = 1, $$\eta_{x}$$ = 1, $$\xi_{t}$$ = −c, $$\eta_{t}$$ = c. So $$u_{x}$$ = $$u_{\xi}$$ + $$u_{\eta}$$, and $$u_{t}$$ = c($$u_{\eta}$$ − $$u_{\xi}$$).
 
-(b) The same rule for u_ξ and u_η: u_xx = u_ξξ + 2u_ξη + u_ηη, and u_tt = c²(u_ηη − 2u_ξη + u_ξξ).
+(b) The same rule for $$u_{\xi}$$ and $$u_{\eta}$$: $$u_{xx}$$ = $$u_{\xi \xi}$$ + 2$$u_{\xi \eta}$$ + $$u_{\eta \eta}$$, and $$u_{tt}$$ = c²($$u_{\eta \eta}$$ − 2$$u_{\xi \eta}$$ + $$u_{\xi \xi}$$).
 
-(c) u_tt − c²u_xx = −4c²u_ξη. So the equation says u_ξη = 0.
+(c) $$u_{tt}$$ − c²u_xx = −4c²u_ξη. So the equation says $$u_{\xi \eta}$$ = 0.
 
 (d) The mixed derivative is 0 everywhere, so by lesson 13.2 (Problem 5) u = F(ξ) + G(η). *Every* solution is a wave to the right plus a wave to the left. In the right letters the hard equation is a trivial one.
 
 **Check.** u = sin x cos ct solves it. It must be a sum of two waves: ½ sin(x − ct) + ½ sin(x + ct). ✓ (lesson 6.8)
 
-**Answer:** (a) u_x = u_ξ + u_η, u_t = c(u_η − u_ξ). (b) See above. (c) u_ξη = 0. (d) All solutions are F(x − ct) + G(x + ct).
+**Answer:** (a) $$u_{x}$$ = $$u_{\xi}$$ + $$u_{\eta}$$, $$u_{t}$$ = c($$u_{\eta}$$ − $$u_{\xi}$$). (b) See above. (c) $$u_{\xi \eta}$$ = 0. (d) All solutions are F(x − ct) + G(x + ct).
 
 </details>
 
@@ -556,7 +556,7 @@ $$I(a) = \int_0^1 \frac{x^a - 1}{\ln x}\,dx$$
 
 **13.** A van drives over a landscape z = f(x, y), with x and y as functions of the time.
 
-- (a) Differentiate z′ = f_x x′ + f_y y′ once more. (Each of the two rates depends on x and y as well.)
+- (a) Differentiate z′ = $$f_{x}$$ x′ + $$f_{y}$$ y′ once more. (Each of the two rates depends on x and y as well.)
 - (b) The result has two kinds of terms. What does each kind say in words?
 - (c) The van goes at a constant 20 metres per second straight to the east, over the top of a ridge with f = 30 − 0.01x². How large is z″? Compare it with g = 9.8 metres per second squared. What does the driver feel?
 - (d) At which speed do the wheels leave the ground?
@@ -568,7 +568,7 @@ $$I(a) = \int_0^1 \frac{x^a - 1}{\ln x}\,dx$$
 
 (b) The first three terms: the ground bends under the van, and this counts with the square of the speed. The last two: the van itself speeds up or turns, on a slope.
 
-(c) x″ = 0, y = 0 all the time. z″ = f_xx · 400 = −0.02 · 400 = −8. That is most of g. The driver presses on the seat with only 1.8 of 9.8, less than a fifth of the usual weight.
+(c) x″ = 0, y = 0 all the time. z″ = $$f_{xx}$$ · 400 = −0.02 · 400 = −8. That is most of g. The driver presses on the seat with only 1.8 of 9.8, less than a fifth of the usual weight.
 
 (d) −0.02v² = −9.8 gives v² = 490 and v = 22 metres per second, 80 kilometres per hour. Then the ground falls away faster than a stone.
 

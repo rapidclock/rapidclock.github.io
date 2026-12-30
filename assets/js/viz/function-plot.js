@@ -4092,6 +4092,64 @@ function ferry(p) {
 }
 /* end of ferry */
 
+/* A pen on two strings: the wall in true scale, and how far the drawn line leaves the level one. */
+function strings(p) {
+  const wide = 125;
+  const left = num(p.left, 50, 5, 60);
+  const right = num(p.right, 90, 65, 120);
+  const deep = num(p.deep, 120, 10, 150);
+  const parts = Math.round(num(p.parts, 1, 1, 10));
+  const lengths = (x) => [Math.hypot(x, deep), Math.hypot(wide - x, deep)];
+  const pen = (a, b) => { const x = (a * a - b * b + wide * wide) / (2 * wide); return [x, Math.sqrt(Math.max(a * a - x * x, 0))]; };
+  const drawn = [];
+  let worst = 0;
+  for (let i = 0; i < parts; i++) {
+    const [a0, b0] = lengths(left + ((right - left) * i) / parts);
+    const [a1, b1] = lengths(left + ((right - left) * (i + 1)) / parts);
+    const steps = Math.max(8, Math.round(64 / parts));
+    for (let j = i ? 1 : 0; j <= steps; j++) {
+      const t = j / steps;
+      const q = pen(a0 + t * (a1 - a0), b0 + t * (b1 - b0));
+      drawn.push(q);
+      worst = Math.max(worst, Math.abs(q[1] - deep));
+    }
+  }
+  const prims = [];
+  const k = 0.072;
+  const wx = (x) => sx(-9.3 + k * x);
+  const wy = (y) => sy(5.2 - k * y);
+  prims.push({ k: "path", id: "wall", points: [[-4, -6], [129, -6], [129, 154], [-4, 154], [-4, -6]].map(([x, y]) => [wx(x), wy(y)]), state: "muted", width: 1 });
+  const middle = (left + right) / 2;
+  prims.push({ k: "edge", id: "sa", x1: wx(0), y1: wy(0), x2: wx(middle), y2: wy(deep), state: "path", width: 1.8 });
+  prims.push({ k: "edge", id: "sb", x1: wx(wide), y1: wy(0), x2: wx(middle), y2: wy(deep), state: "path", width: 1.8 });
+  prims.push({ k: "dot", id: "ma", x: wx(0), y: wy(0), r: 6, state: "path" });
+  prims.push({ k: "dot", id: "mb", x: wx(wide), y: wy(0), r: 6, state: "path" });
+  prims.push({ k: "edge", id: "want", x1: wx(left), y1: wy(deep), x2: wx(right), y2: wy(deep), state: "done", width: 2.6 });
+  prims.push({ k: "path", id: "got", points: drawn.map(([x, y]) => [wx(x), wy(y)]), state: "active", width: 2.6 });
+  prims.push({ k: "text", id: "t1", x: wx(62.5), y: sy(6.2), text: "the wall", size: 14, state: "muted" });
+  prims.push({ k: "text", id: "t2", x: sx(5.6), y: sy(6.2), text: "too low by, in mm", size: 14, state: "muted" });
+  const scale = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500].find((v) => v >= worst * 10) || 1000;
+  const cx = (x) => sx(2.2 + (7.2 * (x - left)) / (right - left));
+  const cy = (v) => sy(4.2 - (8.6 * v) / scale);
+  prims.push({ k: "edge", id: "base", x1: cx(left), y1: cy(0), x2: cx(right), y2: cy(0), state: "done", width: 2.6 });
+  prims.push({ k: "edge", id: "down", x1: cx(left), y1: cy(0), x2: cx(left), y2: cy(scale * 1.03), state: "muted", width: 1.3, arrow: true });
+  for (const [id, v] of [["m0", 0], ["m1", scale / 2], ["m2", scale]]) prims.push({ k: "text", id, x: cx(left) - 20, y: cy(v), text: show(v, 2), size: 12, state: "muted" });
+  prims.push({ k: "path", id: "belly", points: drawn.map(([x, y]) => [cx(Math.max(left, Math.min(right, x))), cy((y - deep) * 10)]), state: "active", width: 3 });
+  const [a, b] = lengths(middle);
+  const det = (wide * deep) / (a * b);
+  const size = worst * 10;
+  return {
+    prims,
+    caption: size < 0.3 ? "Thinner than a pencil line. Nobody will see this belly." : parts === 1 ? "One piece: both ends are right, and in between the pen hangs too low." : `${parts} pieces: the pen is right at ${parts + 1} points, and hangs too low in between.`,
+    panels: [
+      { label: "largest error", value: `${show(size, size < 1 ? 3 : 1)} mm` },
+      { label: "strings in the middle", value: `${show(a, 1)} and ${show(b, 1)} cm` },
+      { label: "determinant of J there", value: show(det, 2) },
+    ],
+  };
+}
+/* end of strings */
+
 const FAMILIES = {
   line: {
     title: "A straight line: y = mx + b",
@@ -4483,6 +4541,17 @@ const FAMILIES = {
       slider("b", "one km further north, degrees", -0.1, 0.1, 0.01, -0.05),
     ],
     build: ferry,
+  },
+  strings: {
+    own: true,
+    title: "A level line on two strings",
+    fields: [
+      slider("left", "left end of the line, cm", 5, 60, 5, 50),
+      slider("right", "right end of the line, cm", 65, 120, 5, 90),
+      slider("deep", "depth below the motors, cm", 10, 150, 5, 120),
+      slider("parts", "number of pieces", 1, 10, 1, 1),
+    ],
+    build: strings,
   },
   columns: {
     title: "An area between two staircases",

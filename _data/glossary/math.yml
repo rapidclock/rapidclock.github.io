@@ -758,6 +758,10 @@
 - term: "harmonic series"
   home: /math/series-and-approximation/infinite-series/
   definition: "The series 1 + 1/2 + 1/3 + 1/4 + … Its terms go to 0, and still it has no sum. It is the standard example that small terms alone prove nothing."
+- term: "Hessian matrix"
+  also: [Hessian, Hessians]
+  home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
+  definition: "The symmetric table of all second derivatives of a function with one result. It says how much the function bends in each direction, and it is the Jacobian of the gradient."
 - term: "homogeneous system"
   also: ["homogeneous systems"]
   home: /math/linear-algebra/solving-linear-systems/
@@ -884,6 +888,10 @@
   also: ["irrational number", "irrational numbers"]
   home: /math/reading-and-reasoning/sets-and-intervals/
   definition: "A number that is not a fraction of two whole numbers, such as √2 or π."
+- term: "Jacobian matrix"
+  also: [Jacobian, Jacobians]
+  home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
+  definition: "The table of all partial derivatives of a map with several results. It has one row for each result and one column for each letter. Times a small step it gives the change of the results."
 - term: "Jensen's inequality"
   home: /math/differential-calculus/the-second-derivative/
   definition: "For a convex function the average of the values is at least the value of the average, and for a concave one at most. Only for a straight line are the two always equal."
@@ -1539,6 +1547,9 @@
   also: ["second differences"]
   home: /math/differential-calculus/the-second-derivative/
   definition: "The change of the gains in a table with equal steps: the two neighbours of a value minus twice the value. Divided by the square of the step it estimates the second derivative."
+- term: "second-order approximation"
+  home: /math/multivariable-calculus/jacobians-hessians-and-second-order-approximation/
+  definition: "The value at a point, plus the gradient times the step, plus half of the step times the Hessian times the step. Its error grows with the cube of the step."
 - term: "second-order reaction"
   also: ["second-order reactions"]
   home: /math/integral-calculus/integrating-rational-functions/

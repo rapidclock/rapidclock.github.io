@@ -148,7 +148,7 @@ def _(a):
     one, two = (lambda x, y: x * x * y + x + y**3), (lambda x, y: 3 * x * x * y + x * y * y)
     a(12, _near([d(one, 0, *p), d(one, 1, *p), d(two, 0, *p), d(two, 1, *p)], [2 * 0.91 + 1, 1.69 + 3 * 0.49, 6 * 0.91 + 0.49, 3 * 1.69 + 1.82], 1e-6), says="(a) x²y + x + y³ + c. (b) There is none, because g′(y) would have to contain x. (c) Compare the mixed derivatives. (d) c = 6, f = 3x²y + xy² + const.")
     cakes = lambda x, y: 12 * math.sqrt(x * y)
-    a(13, _all([(d(cakes, 0, 4, 9), "9.000"), (d(cakes, 1, 4, 9), "4.000")]) and close(cakes(4, 9), 72) and close(4 * 9 + 9 * 4, 72), says="(a) Yes. (b) x f_x + y f_y = f. (c) 9 and 4 cakes per hour, and nothing is left. (d) x f_x + y f_y = 2f.")
+    a(13, _all([(d(cakes, 0, 4, 9), "9.000"), (d(cakes, 1, 4, 9), "4.000")]) and close(cakes(4, 9), 72) and close(4 * 9 + 9 * 4, 72), says=r"(a) Yes. (b) x $$f_{x}$$ + y $$f_{y}$$ = f. (c) 9 and 4 cakes per hour, and nothing is left. (d) x $$f_{x}$$ + y $$f_{y}$$ = 2f.")
 
     worth = {10: 2.875, 15: 5.0, 20: 7.875}
     a("paper, bet", [x - 2 * worth[x] for x in (10, 15, 20)] == [4.25, 5.0, 4.25] and close((worth[20] - worth[10]) / 10, 0.5) and close((worth[20] - 10 + worth[10]) / 25, 0.03), says="That is the missing money, to the cent.")
@@ -254,7 +254,7 @@ def _(a):
     a("example 3", _all([(layer(1), "190"), (_rate(layer, 1), "181"), (200 - 0.1 * layer(1), "181"), (layer(2), "363"), (0.1 * layer(2), "36")]) and close(added(2), layer(2), abs_=1e-3), says="The rule gives 200 − 19.0 = 181.")
 
     a(1, close(_rate(lambda t: (3 * math.cos(t)) ** 2 + (3 * math.sin(t)) ** 2, 0.7), 0, abs_=1e-6) and close(_rate(lambda t: t * t * (1 - t) ** 2, 2), 12, abs_=1e-5) and close(_rate(lambda t: math.log(3 * math.exp(t)), 0.4), 1, abs_=1e-6), says="(a) 0. (b) 12. (c) 1.")
-    a(2, close(_rate(lambda x: x * x**2, 1.3), 3 * 1.3**2, abs_=1e-5) and _roads({("t", "x"): 2, ("x", "z"): 3, ("x", "y"): 5, ("y", "z"): 7, ("t", "y"): 11}, "t", "z") == 3 * 2 + 7 * 5 * 2 + 7 * 11, says="(a) f_x x′ + f_y y′ + f_z z′. (b) f_x x_v + f_y y_v. (c) f_x + f_y g′. (d) f_x h′ + f_y g_x h′ + f_y g_t.")
+    a(2, close(_rate(lambda x: x * x**2, 1.3), 3 * 1.3**2, abs_=1e-5) and _roads({("t", "x"): 2, ("x", "z"): 3, ("x", "y"): 5, ("y", "z"): 7, ("t", "y"): 11}, "t", "z") == 3 * 2 + 7 * 5 * 2 + 7 * 11, says=r"(a) $$f_{x}$$ x′ + $$f_{y}$$ y′ + $$f_{z}$$ z′. (b) $$f_{x}$$ $$x_{v}$$ + $$f_{y}$$ $$y_{v}$$. (c) $$f_{x}$$ + $$f_{y}$$ g′. (d) $$f_{x}$$ h′ + $$f_{y}$$ $$g_{x}$$ h′ + $$f_{y}$$ $$g_{t}$$.")
     a(3, _near(_times([[3, -2]], [[1, 2], [4, -1]])[0], (-5, 8)) and close(-5 * 0.01 + 8 * 0.03, 0.19) and -5 * 8 + 8 * 5 == 0, says="(a) −5 and 8. (b) 0.19. (c) 8 : 5.")
     root = lambda x: x ** (1 / x)
     a(4, all(close(_rate(root, x), root(x) * (1 - math.log(x)) / x**2, abs_=1e-5) for x in (0.7, 2, 5)) and close(_rate(lambda x: math.sin(x) ** math.cos(x), math.pi / 2), 0, abs_=1e-5) and _all([(root(math.e), "1.4447"), (root(2), "1.4142"), (root(3), "1.4422")]) and close(_rate(lambda x: x * math.exp(x) * math.cos(x), 0.8), math.exp(0.8) * (math.cos(0.8) + 0.8 * math.cos(0.8) - 0.8 * math.sin(0.8)), abs_=1e-5), says="(a) $$x^{1/x}(1 - \\ln x)/x^2$$. (b) 0. (c) eˣ(cos x + x cos x − x sin x).")
@@ -272,7 +272,7 @@ def _(a):
     fare = lambda b, g, h, n, lunch: (b + g * h) / n + lunch
     slopes = [_roads(bus, name, "P") for name in "BGHNL"]
     a(10, _near(slopes, [0.025, 0.2, 1, -0.575, 1]) and _near(_grad(fare, (600.0, 40.0, 8.0, 40.0, 12.0)), slopes, 1e-5) and fare(600, 40, 8, 40, 12) == 35 and rounds_to(fare(600, 40, 8, 41, 12), "34.44") and len(bus) == 8 and 4 + 4 + 3 + 2 + 1 == 14, says="(b) L 1, N −0.575, B 0.025, G 0.20, H 1.00. (c) 1 euro; 0.58 euros. (d) 8 against 14.")
-    a(11, all(close(math.sin(x) * math.cos(c * s), (math.sin(x - c * s) + math.sin(x + c * s)) / 2) for x, c, s in ((0.3, 2, 0.7), (1.9, 0.5, 3))), says="(a) u_x = u_ξ + u_η, u_t = c(u_η − u_ξ). (b) See above. (c) u_ξη = 0. (d) All solutions are F(x − ct) + G(x + ct).")
+    a(11, all(close(math.sin(x) * math.cos(c * s), (math.sin(x - c * s) + math.sin(x + c * s)) / 2) for x, c, s in ((0.3, 2, 0.7), (1.9, 0.5, 3))), says=r"(a) $$u_{x}$$ = $$u_{\xi}$$ + $$u_{\eta}$$, $$u_{t}$$ = c($$u_{\eta}$$ − $$u_{\xi}$$). (b) See above. (c) $$u_{\xi \eta}$$ = 0. (d) All solutions are F(x − ct) + G(x + ct).")
     odd = lambda x, p: (x**p - 1) / math.log(x)
     n = 20000
     a(12, _all([(math.log(3), "1.0986"), (odd(0.25, 2), "0.676"), (odd(0.75, 2), "1.521"), ((odd(0.25, 2) + odd(0.75, 2)) / 2, "1.099"), (odd(0.5, 1), "0.72")]) and close(sum(odd((i + 0.5) / n, 2) for i in range(n)) / n, math.log(3), abs_=1e-4), says="(a) $$x^a\\ln x$$. (b) 1/(a + 1). (c) 0, and ln(a + 1). (d) ln 3 = 1.099.")
@@ -290,3 +290,117 @@ def _(a):
     fix = lambda u, w, soft: (u - ex * (ex * u + ey * w + et) / (soft + ex**2 + ey**2), w - ey * (ex * u + ey * w + et) / (soft + ex**2 + ey**2))
     a("paper, work it", _near(fix(0, 0, 0), (0.24, 0.32)) and _near(fix(1, 0, 0), (0.88, -0.16)) and _near(fix(1, 0, 25), (0.94, -0.08)) and 4 * 2 - 3 * -1 == 11, says="it goes only half the way: (0.94, −0.08).")
     a("code, solution", 3 * 9 + 2 * 3 == 33 and close(_rate(lambda x: x**3 + x**2, 3), 33, abs_=1e-4), says="The slope is 3 · 9 + 2 · 3 = 33.")
+
+
+# ----- 13.5 Jacobians, Hessians and second-order approximation -----
+
+
+def _table(f, p, h=1e-5):
+    """The Jacobian of a map with several results, by a step to each side."""
+    columns = []
+    for i in range(len(p)):
+        up, low = list(p), list(p)
+        up[i] += h
+        low[i] -= h
+        columns.append([(u - v) / (2 * h) for u, v in zip(f(*up), f(*low))])
+    return [list(row) for row in zip(*columns)]
+
+
+def _bend(f, p, h=1e-3):
+    """The Hessian of a function at p, by the four corners."""
+    n = len(p)
+    at = lambda i, s, j, t: f(*[v + (s * h if k == i else 0) + (t * h if k == j else 0) for k, v in enumerate(p)])
+    return [[(at(i, 1, j, 1) - at(i, 1, j, -1) - at(i, -1, j, 1) + at(i, -1, j, -1)) / (4 * h * h) for j in range(n)] for i in range(n)]
+
+
+def _same(a, b, eps=1e-4):
+    """Two tables agree entry by entry."""
+    return all(_near(list(r), list(s), eps) for r, s in zip(a, b)) and len(a) == len(b)
+
+
+@page(S + "jacobians-hessians-and-second-order-approximation/")
+def _(a):
+    lengths = lambda x, y: (math.hypot(x, y), math.hypot(125 - x, y))
+
+    def pen(p, q):
+        x = (p * p - q * q + 125**2) / 250
+        return x, math.sqrt(p * p - x * x)
+
+    def belly(n, x0=50, x1=90, y=120):
+        worst = 0
+        for i in range(n):
+            one, two = lengths(x0 + (x1 - x0) * i / n, y), lengths(x0 + (x1 - x0) * (i + 1) / n, y)
+            worst = max(worst, max(pen(*(u + t / 200 * (v - u) for u, v in zip(one, two)))[1] - y for t in range(201)))
+        return worst
+
+    a("problem", _all([(lengths(50, 120)[0], "130.0"), (lengths(50, 120)[1], "141.5"), (lengths(90, 120)[0], "150.0"), (lengths(90, 120)[1], "125.0")]) and 1.3 < belly(1) < 1.33, says="In the middle it hangs more than a centimetre too low.")
+    a("step 1", _same(_table(lengths, (90.0, 120.0)), [[0.6, 0.8], [-0.28, 0.96]]), says="The left motor gives out 0.6 centimetres, the right motor takes in 0.28.")
+    a("step 2", _same(_table(pen, (150.0, 125.0)), [[1.2, -1], [0.35, 0.75]]) and close(_len((1.2, 0.35)), 1.25) and rounds_to(_det(_table(lengths, (62.5, 5.0))), "0.16") and rounds_to(pen(*(v + 1 for v in lengths(62.5, 5)))[1] - 5, "7"), says="the pen drops by 7.")
+    left = lambda x, y: math.hypot(x, y)
+    truth = lambda h: left(90 - h, 120) - 150
+    a("step 4", _all([(truth(40), "-20.00"), (truth(20), "-11.08"), (truth(10), "-5.778"), (truth(5), "-2.946"), (truth(20) + 12, "0.92"), (truth(10) + 6, "0.222"), (truth(5) + 3, "0.054")]), says="*Half the step, a quarter of the error.*")
+    second = lambda h: -0.6 * h + 0.5 * 0.64 / 150 * h * h
+    a("step 5", _same(_bend(left, (90.0, 120.0)), [[0.64 / 150, -0.48 / 150], [-0.48 / 150, 0.36 / 150]], 1e-6) and _all([(second(40), "-20.59"), (second(20), "-11.147"), (second(10), "-5.7867"), (truth(20), "-11.076"), (truth(10), "-5.7779"), (truth(40) - second(40), "0.59"), (truth(20) - second(20), "0.071"), (truth(10) - second(10), "0.0087"), (0.32 / 150 * 1600, "3.41")]), says="Now half the step brings an eighth of the error.")
+    a("step 6", rounds_to(100 / 300, "0.3") and rounds_to(math.hypot(150, 10) - 150, "0.33"), says="that is a third of a centimetre.")
+    p, q = 120**2 / lengths(70, 120)[0] ** 3, 120**2 / lengths(70, 120)[1] ** 3
+    mean = [(u + v) / 2 for u, v in zip(lengths(50, 120), lengths(90, 120))]
+    drop = _apply(_inverse(_table(lengths, (70.0, 120.0))), (200 * p, 200 * q))
+    a("step 7", _all([(p, "0.00537"), (q, "0.00626"), (200 * p, "1.07"), (200 * q, "1.25"), (drop[0], "-0.13"), (drop[1], "1.32"), (10 * belly(4), "0.9"), (10 * belly(10), "0.14")]) and _near([u - v for u, v in zip(mean, lengths(70, 120))], [200 * p, 200 * q], 0.01), says="0.13 to the left and 1.32 down.")
+
+    picture = lambda x, y, z: (x / z, y / z)
+    J = _table(picture, (2.0, 1.0, 10.0))
+    a("example 1", _same(J, [[0.1, 0, -0.02], [0, 0.1, -0.01]]) and _near([_dot(r, (-1, -0.5, -5)) for r in J], [0, 0], 1e-6) and _near([_dot(r, (-1, 0, -5)) for r in J], [0, 0.05], 1e-6), says="In the picture the gull does not move at all.")
+    stop = lambda v, t: v * t + v * v / 16
+    a("example 2", _near(_grad(stop, (20.0, 1.0)), (3.5, 20), 1e-5) and _same(_bend(stop, (20.0, 1.0)), [[0.125, 1], [1, 0]]) and stop(20, 1) == 45 and stop(24, 1.5) == 72 and 3.5 * 4 + 20 * 0.5 + 0.5 * (0.125 * 16 + 4) == 27, says="s(24, 1.5) = 36 + 36 = 72, and 45 + 27 = 72.")
+    arm = lambda r, t: (r * math.cos(t), r * math.sin(t))
+    back = _inverse(_table(arm, (20.0, math.pi / 3)))
+    turned = math.pi / 3 - 0.0433
+    a("example 3", _same(back, [[0.5, 0.866], [-0.0433, 0.025]], 1e-3) and _all([(2 * math.sin(math.pi / 3), "1.73"), (math.degrees(0.0433), "2.5"), (math.degrees(turned), "57.52"), (arm(20.5, turned)[0], "11.01"), (arm(20.5, turned)[1], "17.29"), (arm(20, math.pi / 3)[1], "17.32")]), says="give x = 11.01 and y = 17.29.")
+
+    a(1, _same(_table(lambda x, y: (x * x * y, x + y**3), (2.0, 1.0)), [[4, 4], [1, 3]]) and _same(_table(lambda x, y, z: (x * y * z, x + y + z), (1.0, 2.0, 3.0)), [[6, 3, 2], [1, 1, 1]]) and _same(_table(lambda t: (t * t, t**3, 2 * t), (1.0,)), [[2], [3], [2]]) and _same(_table(lambda x, y: (x * x - 3 * y,), (5.0, 1.0)), [[10, -3]]) and close(2.01**2, 4.0401), says="(a) (4, 4), (1, 3). (b) (6, 3, 2), (1, 1, 1). (c) A column 2, 3, 2. (d) The row (10, −3). (e) A.")
+    a(2, _same(_bend(lambda x, y: x**3 + x * y * y, (1.0, 2.0)), [[6, 4], [4, 2]]) and _same(_bend(lambda x, y: math.exp(x * y), (0.0, 0.0)), [[0, 1], [1, 0]]) and _same(_bend(lambda x, y: x * x - 4 * x * y + 5 * y * y, (0.3, 0.8)), [[2, -4], [-4, 10]]) and _same(_bend(lambda x, y, z: x * x * y + z * z, (1.0, 2.0, 3.0)), [[4, 2, 0], [2, 0, 0], [0, 0, 2]]), says="(a) (6, 4), (4, 2). (b) (0, 1), (1, 0). (c) (2, −4), (−4, 10). (d) (4, 2, 0), (2, 0, 0), (0, 0, 2).")
+    c = lambda x, y: 1 / ((1 - x) * (1 - y))
+    a(3, _all([(1 + 0.15 - 0.09 / 8, "1.13875"), (1.3**0.5, "1.14018"), (1 - 0.05 / 2, "0.975"), (math.cos(0.1) * math.cos(0.2), "0.97517"), (1 + 0.3 + 0.01 + 0.02 + 0.04, "1.37"), (c(0.1, 0.2), "1.3889")]) and _same(_bend(c, (0.0, 0.0)), [[2, 1], [1, 2]]), says="(a) 1 + ½(x + y) − ⅛(x + y)². (b) 1 − ½(x² + y²). (c) 1 + x + y + x² + xy + y².")
+    first, then = (lambda u, v: (u + v, u * v)), (lambda x, y: (x * x, x * y))
+    K, L = [[1, 1], [2, 1]], [[6, 0], [2, 3]]
+    a(4, _same(_table(first, (1.0, 2.0)), K) and _same(_table(then, (3.0, 2.0)), L) and _same(_table(lambda u, v: then(*first(u, v)), (1.0, 2.0)), _times(L, K)) and _same(_times(L, K), [[6, 6], [8, 5]]) and _same(_times(K, L), [[8, 3], [14, 3]]) and _det([[6, 6], [8, 5]]) == -18 == _det([[8, 3], [14, 3]]), says="(a) (6, 6), (8, 5). (b) The same. (c) They multiply: −18. (d) (8, 3), (14, 3), wrong.")
+    a(5, close(0.01 / 4, 0.0025), says="(a) False. (b) False. (c) False. (d) True. (e) True.")
+    back = _inverse([[0.9, 0.3], [0.2, 0.4]])
+    a(6, _all([(back[0][0], "1.33"), (back[1][0], "-0.67"), (15 * back[0][0], "20"), (15 * back[1][0], "-10")]), says="(a) (0.9, 0.3), (0.2, 0.4), columns. (b) +1.33 and −0.67. (c) 0.3 and 0.2 go to 0. (d) Much too far for a first-order formula.")
+    cos = lambda d: math.cos(math.radians(d))
+    a(7, _all([(1 / cos(25), "1.10"), (1 / cos(45), "1.41"), (1 / cos(25) ** 3, "1.34"), (1 / cos(45) ** 3, "2.83")]) and close(_slope(math.tan, 0.4), 1 / math.cos(0.4) ** 2, abs_=1e-5), says="(a) 1/cos²α. (b) 1/cos α. (c) 1.10 and 1.41 times. (d) 1/cos³α: 1.34 and 2.83. (e) In the middle, or further away.")
+    a(8, (120 * 9 + 80 * 7) / 2 == 820 and (120 * 7 + 80 * 9) / 2 == 780 and 100 * 8 == 800, says="(a) 100, 8, 800. (b) 820. (c) The mixed derivative times the mean of dg · ds. (d) 780. (e) When the mean of dg · ds is 0.")
+    roof = lambda x, y: 3 + x * y / 12
+    a(9, [roof(6, 6), roof(-6, 6), roof(-6, -6), roof(6, -6)] == [6, 0, 6, 0] and _same(_bend(roof, (1.0, 2.0)), [[0, 1 / 12], [1 / 12, 0]]) and close(_form([[0, 1 / 12], [1 / 12, 0]], (0.5**0.5, 0.5**0.5)), 1 / 12) and close(_form([[0, 1 / 12], [1 / 12, 0]], (0.5**0.5, -(0.5**0.5))), -1 / 12) and _near(_grad(roof, (3.0, 6.0)), (0.5, 0.25), 1e-6), says="(a) 6, 0, 6, 0. (b) 1/12 and −1/12, a saddle. (c) Along the axes. (d) z is linear in x and in y; two. (e) Along (−2, −1).")
+    near = [15.2, 14.4, 13.4, 14.2]
+    a(10, close(sum(near) / 4, 14.3) and close(4 * (sum(near) / 4 - 14), 1.2) and close(15.2 - 28 + 13.4, 0.6) and close(14.4 - 28 + 14.2, 0.6), says="(a) The slopes cancel. (b) 1.2 per km². (c) 0.6 and 0.6; not $$f_{xy}$$. (d) No. (e) Each place moves towards the mean of its neighbours.")
+    miss = lambda w, z: (w * w - 4, w * z - 1, math.sin(z))
+    E = lambda w, z: 0.5 * sum(r * r for r in miss(w, z))
+    spot = (1.3, 0.7)
+    J = _table(miss, spot)
+    JT = [list(r) for r in zip(*J)]
+    H = _times(JT, J)
+    for k in range(3):
+        extra = _bend(lambda w, z, k=k: miss(w, z)[k], spot)
+        H = [[H[i][j] + miss(*spot)[k] * extra[i][j] for j in (0, 1)] for i in (0, 1)]
+    a(11, _near(_grad(E, spot), _apply(JT, miss(*spot)), 1e-5) and _same(_bend(E, spot), H, 1e-3) and all(close((2 * w) ** 2 + (w * w - 4) * 2, 6 * w * w - 8) for w in (1, 2, 3)), says="(a) and (b) By chain and product rule. (c) For small deviations or nearly linear ones. (d) No second derivatives, and never a saddle.")
+    step = _apply(_inverse([[4.2, 2.2], [1.1, 2.1]]), (0.62, 0.31))
+    a(12, _near([2.1**2 + 1.1**2 - 5, 2.1 * 1.1 - 2], [0.62, 0.31]) and _near(list(step), [0.0969, 0.0969], 1e-4) and rounds_to(2.1 - step[0], "2.0031") and rounds_to(1.1 - step[1], "1.0031") and (2 + 1, 2 - 1) == (3, 1), says="(a) **d** = −J⁻¹F. (b) (2.0031, 1.0031). (c) (2, 1); from 0.1 to 0.003. (d) On the lines x = y and x = −y, where the curves touch or run side by side.")
+    square = lambda x, y: ((x * x - y * y), 2 * x * y)
+    turn = (complex(1.5, -0.8) * 2) * complex(0.3, 0.7)
+    a(13, _same(_table(square, (1.5, -0.8)), [[3, 1.6], [-1.6, 3]]) and _near(_apply([[3, 1.6], [-1.6, 3]], (0.3, 0.7)), (turn.real, turn.imag)), says="(a) (2x, −2y), (2y, 2x): it turns and stretches. (b) The same as multiplying by 2z. (c) It mirrors. (d) $$p_{x}$$ = $$q_{y}$$ and $$p_{y}$$ = −$$q_{x}$$. (You meet these two again in Stage 18.)")
+
+    grad = lambda w, z: ((w * z - 3) * z, (w * z - 3) * w)
+    a("paper, count along", _same(_table(grad, (2.0, 1.0)), [[1, 1], [1, 4]]) and _apply([[1, 1], [1, 4]], (1, -1)) == (0, -3), says="The last one is H**v** = (0, −3).")
+    six = lambda v: float(f"{v:.5e}")
+
+    def rough(r):
+        def g(w, z):
+            e = six(six(w * z) - 3)
+            return six(e * z), six(e * w)
+        return [six(six(u - v) / r) for u, v in zip(g(six(2 + r), six(1 - r)), g(2, 1))]
+
+    a("paper, six digits", _near(rough(0.1), (0.01, -3.31)) and _near(rough(0.001), (0.001, -3)) and _near(rough(0.000001), (1, 0)), says="The step is lost before the calculation starts")
+    m = 3 / 7
+    w = (2 + m, 1 + m)
+    a("paper, work it", _all([(m, "0.43"), (w[0], "2.43"), (w[1], "1.43"), (w[0] * w[1], "3.47"), ((w[0] * w[1] - 3) ** 2 / 2, "0.11"), (22 / 5, "4.4"), (95 / 22, "4.32"), ((5 + 13**0.5) / 2, "4.303")]) and [_apply([[1, 1], [1, 4]], v) for v in ((1, 1), (2, 5), (7, 22))] == [(2, 5), (7, 22), (29, 95)], says="They approach the largest eigenvalue")
