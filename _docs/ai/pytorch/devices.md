@@ -108,6 +108,8 @@ These are real timings from a MacBook Pro with an M1 Max (8 fast cores, 32 GB, P
 
 Each trip costs about a quarter of a millisecond, whatever is in it. If the work itself takes less, stay on the CPU. That gives a simple rule. Networks for tables and other small jobs: use the CPU. Photos, sound, text: use the GPU. And if you do use it, give it large batches.
 
+{% include drill.html id="pytorch-where" %}
+
 You can run the same measurement on your own machine: [bench_devices.py](/assets/labs/pytorch/bench_devices.py) needs `torch` and `torchvision`, and takes a few minutes.
 
 ### Do not ask all the time

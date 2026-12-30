@@ -431,7 +431,9 @@ If the model isn't yours, a **hook** lets you look in from the outside. [Buildin
 
 ## Your turn
 
-A colleague's network with 5 classes starts with a loss of 1.61, goes down to 0.02 in training, and has 20% accuracy in the test. The check-up finds nothing. What do you look at, and in which order?
+{% include drill.html id="pytorch-fault" %}
+
+And one without any code. A colleague's network with 5 classes starts with a loss of 1.61, goes down to 0.02 in training, and has 20% accuracy in the test. The check-up finds nothing. What do you look at, and in which order?
 
 <details class="check">
 <summary>An answer</summary>

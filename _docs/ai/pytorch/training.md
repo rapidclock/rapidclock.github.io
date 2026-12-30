@@ -359,7 +359,11 @@ You don't have to write all of it yourself forever. `transformers` has a `Traine
 
 ## Your turn
 
-The script above runs for a fixed 30 epochs. Set `EPOCHS` to 100, and make it stop as soon as the validation loss hasn't improved for 5 epochs. When does it stop, and what is the test result? Try it before you open the answer.
+First, one step of training and one measurement, line by line:
+
+{% include drill.html id="pytorch-step" %}
+
+Now with the real program. The script above runs for a fixed 30 epochs. Set `EPOCHS` to 100, and make it stop as soon as the validation loss hasn't improved for 5 epochs. When does it stop, and what is the test result? Try it before you open the answer.
 
 <details class="check" markdown="1">
 <summary>The change, and what happens</summary>
